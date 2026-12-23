@@ -33,7 +33,7 @@ inductive MmeRejectReason where
   deriving DecidableEq, Repr
 
 /-- EMM cause value for the reject reason (with the back-off timer T3346 for congestion). -/
-@[req "REQ-24301-5.5.3.2.5-001" "REQ-24301-5.5.3.2.5-002" "REQ-24301-5.5.3.2.5-003" "REQ-24301-5.5.3.2.5-004"]
+@[req "REQ-24301-5.5.3.2.5-001" "REQ-24301-5.5.3.2.5-004"]
 def mmeRejectCause : MmeRejectReason → Nat
   | .lipaNotAccepted => 10
   | .generalCongestion => 22
@@ -51,7 +51,7 @@ def mmeAssignsT3346 : MmeRejectReason → Bool
 
 /-- Reasons with a fixed cause: redirection #31, N1 to S1 without N26 #9, identity not derivable
 #9, feeder link #83, disaster roaming #80, location #78. -/
-@[req "REQ-24301-5.5.3.2.5-006" "REQ-24301-5.5.3.2.5-007" "REQ-24301-5.5.3.2.5-010" "REQ-24301-5.5.3.2.5-011"]
+@[req "REQ-24301-5.5.3.2.5-006" "REQ-24301-5.5.3.2.5-007" "REQ-24301-5.5.3.2.5-010"]
 def mmeRejectCauseFixed : MmeRejectReason → Nat
   | .coreNetworkRedirection => 31
   | .n1ToS1WithoutN26 => 9
@@ -71,11 +71,9 @@ def mayAddExtendedEmmCause (cause : Nat) (ciotIncompatible : Bool) : Bool := cau
 
 /-- With the current EPS security context retrievable the MME proceeds as for an accept; without
 it, it may ask for the IMSI before the actions of clause 4.4.4.3. -/
-@[req "REQ-24301-5.5.3.2.5-008" "REQ-24301-5.5.3.2.5-009"]
 def mmeSecurityContextAction (retrievable : Bool) : Bool × Bool := (retrievable, !retrievable)
 
 /-- S&F wait time and monitoring list choices that may accompany cause #83. -/
-@[req "REQ-24301-5.5.3.2.5-012" "REQ-24301-5.5.3.2.5-013" "REQ-24301-5.5.3.2.5-014" "REQ-24301-5.5.3.2.5-015"]
 def sfRejectParams (p : SfParams) : Bool := p.items > 0
 
 /-- A UE that does not indicate S&F support never gets cause #83. -/
@@ -84,30 +82,29 @@ def causeAllowedForUe (cause : Nat) (ueSupportsSf : Bool) : Bool := cause != 83 
 
 /-- Access technology utilization control in the reject: integrity protected, cause #15, type
 "current PLMN", and the current cell technology restricted. -/
-@[req "REQ-24301-5.5.3.2.5-019" "REQ-24301-5.5.3.2.5-020"]
+@[req "REQ-24301-5.5.3.2.5-020"]
 def atucRejectCorrect (integrityProtected : Bool) (cause : Nat) (typeCurrentPlmn restrictsCurrentRat : Bool) :
     Bool :=
   integrityProtected && cause == 15 && typeCurrentPlmn && restrictsCurrentRat
 
 /-- Disaster conditions no longer applying: #11 with a disaster return wait range, or #13. -/
-@[req "REQ-24301-5.5.3.2.5-021" "REQ-24301-5.5.3.2.5-022"]
 def disasterEndCause (plmnForbiddenForUe : Bool) : Nat := if plmnForbiddenForUe then 11 else 13
 
 /-- Forbidden TAIs reported when all TAIs of a satellite list are forbidden. -/
-@[req "REQ-24301-5.5.3.2.5-025" "REQ-24301-5.5.3.2.5-026" "REQ-24301-5.5.3.2.5-027" "REQ-24301-5.5.3.2.5-028"]
+@[req "REQ-24301-5.5.3.2.5-025"]
 def allTaisForbiddenReported (forbiddenForRoaming forbiddenRegional total : Nat) : Bool :=
-  total > 0 && (forbiddenForRoaming == total || forbiddenRegional == total)
+  total > 0 && forbiddenForRoaming + forbiddenRegional == total
 
 /-- Upon reception the UE stops T3430 and user data transmission if the message is integrity
 protected or the cause is not #25; an unprotected #25 or #78 is discarded. -/
-@[req "REQ-24301-5.5.3.2.5-023" "REQ-24301-5.5.3.2.5-024"]
+@[req "REQ-24301-5.5.3.2.5-024"]
 def ueOnRejectReceived (integrityProtected : Bool) (cause : Nat) : Bool × Bool :=
   let discard := !integrityProtected && (cause == 25 || cause == 78)
   (!discard && (integrityProtected || cause != 25), discard)
 
 /-- Forbidden TAIs in the reject are stored for the serving or equivalent PLMNs (roaming list
 only when no ATUC IE is present). -/
-@[req "REQ-24301-5.5.3.2.5-029" "REQ-24301-5.5.3.2.5-030" "REQ-24301-5.5.3.2.5-031"]
+@[req "REQ-24301-5.5.3.2.5-029" "REQ-24301-5.5.3.2.5-030"]
 def rejectForbiddenTais (stored received : List (Nat × Nat)) (plmns : List Nat) (atucPresent : Bool)
     (roaming : Bool) : List (Nat × Nat) :=
   if roaming && atucPresent then stored
@@ -230,7 +227,6 @@ def cause368Delegated (c : RejCtx) : RejectEffect :=
     { usimInvalidNonEps := true, counterNonGprsMax := c.integrityOk }
 
 /-- #8 with single-registration mode: 5GMM deregistered and 5U3, identities deleted. -/
-@[req "REQ-24301-5.5.3.2.5-040"]
 def cause8FiveGs (c : RejCtx) : RejectEffect := { fiveGHandled := c.singleReg }
 
 /-- #7: EU3, identities deleted, USIM invalid for EPS, EMM-DEREGISTERED, counter maximum. -/
@@ -243,7 +239,8 @@ def cause7State (c : RejCtx) : RejectEffect :=
 @[req "REQ-24301-5.5.3.2.5-045" "REQ-24301-5.5.3.2.5-046" "REQ-24301-5.5.3.2.5-047" "REQ-24301-5.5.3.2.5-048"]
 def cause7Rest (c : RejCtx) : RejectEffect :=
   RejectEffect.merge (delegated c)
-    { selectGeranUtran := c.csPsMode, neverReselectEutra := true }
+    { selectGeranUtran := c.csPsMode, neverReselectEutra := c.csPsMode,
+      csPsUpdateU2 := c.csPsMode }
 
 /-- #9: EU2, identities deleted, EMM-DEREGISTERED.NORMAL-SERVICE, automatic attach unless the
 request was for an emergency PDN connection. -/
@@ -277,7 +274,7 @@ def cause11_35Lists (c : RejCtx) : RejectEffect :=
     plmnSelection := true }
 
 /-- #11 and #35: delegated handling (5GMM details differ per cause). -/
-@[req "REQ-24301-5.5.3.2.5-064" "REQ-24301-5.5.3.2.5-065" "REQ-24301-5.5.3.2.5-066" "REQ-24301-5.5.3.2.5-067"]
+@[req "REQ-24301-5.5.3.2.5-064" "REQ-24301-5.5.3.2.5-065"]
 def cause11_35Delegated (c : RejCtx) : RejectEffect := delegated c
 
 /-- #11 with the Disaster return wait range IE and MINT-EPS: the stored range is replaced. -/
@@ -306,12 +303,18 @@ def cause13State (_c : RejCtx) : RejectEffect :=
 /-- #13: the current TAI goes to the list of forbidden tracking areas for roaming and leaves the
 TAI list; memorized when not integrity protected; otherwise PLMN selection. -/
 @[req "REQ-24301-5.5.3.2.5-077" "REQ-24301-5.5.3.2.5-078" "REQ-24301-5.5.3.2.5-079"]
-def cause13Lists (c : RejCtx) : RejectEffect :=
+def cause13Lists (c : RejCtx) (n1DualRegistration : Bool := false) : RejectEffect :=
   { storeTaiRoaming := true, removeTaiFromList := true, memorizeNonIntegrity := c.notProtected,
-    plmnSelection := !c.notProtected }
+    plmnSelection := !n1DualRegistration }
 
-@[req "REQ-24301-5.5.3.2.5-080" "REQ-24301-5.5.3.2.5-081" "REQ-24301-5.5.3.2.5-082"]
+@[req "REQ-24301-5.5.3.2.5-080" "REQ-24301-5.5.3.2.5-081"]
 def cause13Delegated (c : RejCtx) : RejectEffect := delegated c
+
+/-- A received disaster return wait range replaces the stored one in a UE supporting MINT-EPS. -/
+@[req "REQ-24301-5.5.3.2.5-082"]
+def storedDisasterReturnRange (supportsMintEps : Bool) (stored received : Option (Nat × Nat)) :
+    Option (Nat × Nat) :=
+  if supportsMintEps && received.isSome then received else stored
 
 /-- #14: EU3, identities deleted, counter reset, EMM-DEREGISTERED.PLMN-SEARCH. -/
 @[req "REQ-24301-5.5.3.2.5-083" "REQ-24301-5.5.3.2.5-084" "REQ-24301-5.5.3.2.5-085"]
@@ -328,17 +331,19 @@ def cause14Lists (c : RejCtx) : RejectEffect :=
 /-- #14: periodic update of a CS/PS UE still IMSI attached: update status U2, optional GERAN or UTRAN
 selection with E-UTRA capability disabled. -/
 @[req "REQ-24301-5.5.3.2.5-091" "REQ-24301-5.5.3.2.5-092" "REQ-24301-5.5.3.2.5-093"]
-def cause14Periodic (c : RejCtx) : RejectEffect :=
-  { selectGeranUtran := c.periodic && c.csPsMode, disableEutra := c.periodic && c.csPsMode,
-    csPsUpdateU2 := c.periodic && c.csPsMode }
+def cause14Periodic (c : RejCtx) (mode1 : Bool := false) (choosesGeranUtran : Bool := false) :
+    RejectEffect :=
+  let selects := c.periodic && c.csPsMode && mode1 && c.supportsAgbIu && choosesGeranUtran
+  { selectGeranUtran := selects, disableEutra := selects, csPsUpdateU2 := c.periodic && c.csPsMode }
 
 /-- #14: PLMN selection; S1 only or CS/PS mode 2 deletes the equivalent PLMN list. -/
-@[req "REQ-24301-5.5.3.2.5-094" "REQ-24301-5.5.3.2.5-095"]
-def cause14Selection (c : RejCtx) : RejectEffect :=
-  { plmnSelection := true, deletesEplmn := c.s1Only }
+@[req "REQ-24301-5.5.3.2.5-095"]
+def cause14Selection (c : RejCtx) (mode2 : Bool := false) : RejectEffect :=
+  let applies := c.periodic && c.csPsMode && (mode2 || c.s1Only)
+  { plmnSelection := applies, deletesEplmn := applies }
 
 /-- #14: delegated handling and counter reset. -/
-@[req "REQ-24301-5.5.3.2.5-096" "REQ-24301-5.5.3.2.5-097" "REQ-24301-5.5.3.2.5-098"]
+@[req "REQ-24301-5.5.3.2.5-096"]
 def cause14Delegated (c : RejCtx) : RejectEffect := delegated c
 
 /-- #15: EU3, counter reset, EMM-REGISTERED.LIMITED-SERVICE. -/
@@ -355,17 +360,24 @@ def cause15AtucStored (atucPresent typeCurrentPlmn integrityOk : Bool) : Bool :=
 /-- #15: the current TAI is stored as forbidden for roaming (memorized when not integrity protected)
 and removed from the TAI list. -/
 @[req "REQ-24301-5.5.3.2.5-103" "REQ-24301-5.5.3.2.5-104" "REQ-24301-5.5.3.2.5-105"]
-def cause15Lists (c : RejCtx) : RejectEffect :=
-  { storeTaiRoaming := true, memorizeNonIntegrity := c.notProtected, removeTaiFromList := true }
+def cause15Lists (c : RejCtx) (satelliteValueIncluded : Bool := false)
+    (atucIncluded : Bool := false) : RejectEffect :=
+  let stores := !(satelliteValueIncluded && !c.notProtected) && !(atucIncluded && !c.notProtected)
+  { storeTaiRoaming := stores, memorizeNonIntegrity := stores && c.notProtected,
+    removeTaiFromList := true }
 
 /-- #15 with the Extended EMM cause IE: the E-UTRA capability may be disabled in WB-S1 mode, NB-IoT
 in NB-S1 mode, satellite E-UTRAN when configured; otherwise a suitable cell is searched. -/
-@[req "REQ-24301-5.5.3.2.5-106" "REQ-24301-5.5.3.2.5-107" "REQ-24301-5.5.3.2.5-108" "REQ-24301-5.5.3.2.5-109"]
-def cause15Extended (wbS1 _nbS1 eutraDisablingAllowed satelliteDisablingAllowed integrityOk : Bool) :
-    RejectEffect :=
-  { disableEutra := (wbS1 && eutraDisablingAllowed) ||
-      (satelliteDisablingAllowed && integrityOk),
+@[req "REQ-24301-5.5.3.2.5-106" "REQ-24301-5.5.3.2.5-109"]
+def cause15Extended (wbS1 eutraNotAllowedValue supportsAndEnabled : Bool) : RejectEffect :=
+  { disableEutra := wbS1 && eutraNotAllowedValue && supportsAndEnabled,
     searchSuitableCell := true }
+
+/-- "Satellite E-UTRAN not allowed in PLMN" in a protected reject: a UE configured for satellite
+disabling disables the satellite E-UTRAN capability. -/
+@[req "REQ-24301-5.5.3.2.5-108"]
+def cause15DisablesSatellite (satelliteValue integrityOk configured : Bool) : Bool :=
+  satelliteValue && integrityOk && configured
 
 @[req "REQ-24301-5.5.3.2.5-110" "REQ-24301-5.5.3.2.5-111" "REQ-24301-5.5.3.2.5-112"]
 def cause15Search (c : RejCtx) : RejectEffect := RejectEffect.merge (delegated c) { searchSuitableCell := true }
@@ -376,19 +388,19 @@ def t3346Usable (present : Bool) (value : Nat) (deactivated : Bool) : Bool :=
   present && value != 0 && !deactivated
 
 /-- #22: abort, counter reset, EU2, ATTEMPTING-TO-UPDATE unless emergency. -/
-@[req "REQ-24301-5.5.3.2.5-114" "REQ-24301-5.5.3.2.5-115"]
+@[req "REQ-24301-5.5.3.2.5-115"]
 def cause22State (c : RejCtx) : RejectEffect :=
   { eu := some .eu2, resetsTauCounter := true,
     state := if c.emergencyPdn then .unchanged else .regAttemptingToUpdate }
 
 /-- T3346 handling: stopped if running, started with the received value when integrity protected,
 else with a random value of the default range. -/
-@[req "REQ-24301-5.5.3.2.5-116" "REQ-24301-5.5.3.2.5-117" "REQ-24301-5.5.3.2.5-118"]
+@[req "REQ-24301-5.5.3.2.5-117" "REQ-24301-5.5.3.2.5-118"]
 def t3346Start (integrityProtected : Bool) (received random : Nat) : Nat :=
   if integrityProtected then received else random
 
 /-- #22: delegated handling and user notification for MO MMTEL calls. -/
-@[req "REQ-24301-5.5.3.2.5-119" "REQ-24301-5.5.3.2.5-120" "REQ-24301-5.5.3.2.5-121"]
+@[req "REQ-24301-5.5.3.2.5-119" "REQ-24301-5.5.3.2.5-121"]
 def cause22Delegated (c : RejCtx) (moMmtel : Bool) : RejectEffect × Bool := (delegated c, moMmtel)
 
 /-- #25: EU3, counter reset, EMM-REGISTERED.LIMITED-SERVICE. -/
@@ -398,15 +410,15 @@ def cause25State (_c : RejCtx) : RejectEffect :=
 
 /-- #25: the CSG of the cell leaves the Allowed CSG list; an operator CSG entry follows the PLMN
 selection rules; a suitable cell is searched. -/
-@[req "REQ-24301-5.5.3.2.5-124" "REQ-24301-5.5.3.2.5-125" "REQ-24301-5.5.3.2.5-126"]
+@[req "REQ-24301-5.5.3.2.5-124"]
 def cause25Csg (allowed : List (Nat × Nat)) (csgId plmn : Nat) : List (Nat × Nat) :=
   allowed.filter (fun e => e != (csgId, plmn))
 
-@[req "REQ-24301-5.5.3.2.5-127" "REQ-24301-5.5.3.2.5-128"]
+@[req "REQ-24301-5.5.3.2.5-127"]
 def cause25Delegated (c : RejCtx) : RejectEffect := RejectEffect.merge (delegated c) { searchSuitableCell := true }
 
 /-- #31: EU3, counter reset, EMM-REGISTERED.LIMITED-SERVICE, N1 mode enabled and E-UTRA disabled. -/
-@[req "REQ-24301-5.5.3.2.5-129" "REQ-24301-5.5.3.2.5-130" "REQ-24301-5.5.3.2.5-131" "REQ-24301-5.5.3.2.5-132"]
+@[req "REQ-24301-5.5.3.2.5-129" "REQ-24301-5.5.3.2.5-130"]
 def cause31State (_c : RejCtx) : RejectEffect :=
   { eu := some .eu3, resetsTauCounter := true, state := .regLimited, disableEutra := true }
 
@@ -425,34 +437,33 @@ def cause36Lists (c : RejCtx) : RejectEffect :=
 
 /-- #40: EPS bearers deactivated locally, EMM-DEREGISTERED.NORMAL-SERVICE, new attach unless
 emergency; delegated handling of the GMM and 5GMM states. -/
-@[req "REQ-24301-5.5.3.2.5-139" "REQ-24301-5.5.3.2.5-140" "REQ-24301-5.5.3.2.5-141" "REQ-24301-5.5.3.2.5-142"]
+@[req "REQ-24301-5.5.3.2.5-139" "REQ-24301-5.5.3.2.5-140" "REQ-24301-5.5.3.2.5-141"]
 def cause40State (c : RejCtx) : RejectEffect :=
   RejectEffect.merge (delegated c)
     { deactivatesBearers := true, state := .deregNormal, startsAttach := !c.emergencyPdn }
 
 /-- #42: EU2, identities and equivalent PLMNs deleted, counter set to 5. -/
-@[req "REQ-24301-5.5.3.2.5-143" "REQ-24301-5.5.3.2.5-144" "REQ-24301-5.5.3.2.5-145"]
+@[req "REQ-24301-5.5.3.2.5-143" "REQ-24301-5.5.3.2.5-145"]
 def cause42State (_c : RejCtx) : RejectEffect :=
   { eu := some .eu2, deletesIdentity := true, deletesEplmn := true, setsTauCounter5 := true,
     disableEutra := true, state := .deregPlmnSearch, plmnSelection := true }
 
 /-- #42: legacy and 5GMM states set to deregistered and not updated. -/
-@[req "REQ-24301-5.5.3.2.5-146" "REQ-24301-5.5.3.2.5-147"]
 def cause42Delegated (c : RejCtx) : RejectEffect := delegated c
 
 /-- #42 from a cell not deployed with satellite features is an abnormal case (5.5.3.2.6). -/
 @[req "REQ-24301-5.5.3.2.5-148"]
-def cause42IsAbnormal (cellHasSatelliteFeatures : Bool) : Bool := !cellHasSatelliteFeatures
+def cause78IsAbnormal (cellHasSatelliteFeatures : Bool) : Bool := !cellHasSatelliteFeatures
 
 /-- #78: EU3, equivalent PLMNs and identities deleted, counter reset, with the stored data. -/
-@[req "REQ-24301-5.5.3.2.5-149" "REQ-24301-5.5.3.2.5-150" "REQ-24301-5.5.3.2.5-151" "REQ-24301-5.5.3.2.5-152"]
+@[req "REQ-24301-5.5.3.2.5-149" "REQ-24301-5.5.3.2.5-150" "REQ-24301-5.5.3.2.5-152"]
 def cause78State (c : RejCtx) : RejectEffect :=
   RejectEffect.merge (delegated c)
     { eu := some .eu3, deletesEplmn := true, deletesIdentity := true,
       resetsTauCounter := true }
 
 /-- #80: abort, EU2, PLMN-SEARCH, identities deleted, counter reset. -/
-@[req "REQ-24301-5.5.3.2.5-153" "REQ-24301-5.5.3.2.5-154" "REQ-24301-5.5.3.2.5-155"]
+@[req "REQ-24301-5.5.3.2.5-154" "REQ-24301-5.5.3.2.5-155"]
 def cause80State (_c : RejCtx) : RejectEffect :=
   { eu := some .eu2, deletesIdentity := true, resetsTauCounter := true, state := .deregPlmnSearch }
 
@@ -469,17 +480,28 @@ def cause80Lists (c : RejCtx) : RejectEffect :=
     { plmnSelection := true, counterPlmnMax := c.integrityOk }
 
 /-- #83: abort, counter reset, EU2, EMM-REGISTERED.ATTEMPTING-TO-UPDATE. -/
-@[req "REQ-24301-5.5.3.2.5-161"]
 def cause83State (_c : RejCtx) : RejectEffect :=
   { eu := some .eu2, resetsTauCounter := true, state := .regAttemptingToUpdate }
 
-/-- #83: T3451 and T3452 handling with the S&F wait time, protected or not. -/
-@[req "REQ-24301-5.5.3.2.5-162" "REQ-24301-5.5.3.2.5-163" "REQ-24301-5.5.3.2.5-164"]
-def sfRejectTimers (integrityProtected : Bool) (waitTime : Option Nat) : Bool × Option Nat :=
-  (true, if integrityProtected then waitTime else none)
+/-- Timers on a reject with a non-zero S&F wait time: T3451 and T3452 are stopped if running and
+T3452 is started with the received value, or, without integrity protection, with the value of
+clause 4.11.5.2 (`randomValue`). -/
+structure SfTimers where
+  stopsT3451 : Bool
+  stopsT3452 : Bool
+  startsT3452 : Nat
+  deriving DecidableEq, Repr
+
+@[req "REQ-24301-5.5.3.2.5-162" "REQ-24301-5.5.3.2.5-163"]
+def sfRejectTimers (integrityProtected : Bool) (waitTime : Option Nat) (randomValue : Nat) :
+    Option SfTimers :=
+  match waitTime with
+  | some w =>
+    if w == 0 then none
+    else some ⟨true, true, if integrityProtected then w else randomValue⟩
+  | none => none
 
 /-- #83: single-registration mode 5GMM state. -/
-@[req "REQ-24301-5.5.3.2.5-165"]
 def cause83FiveGs (c : RejCtx) : RejectEffect := { fiveGHandled := c.singleReg }
 
 /-- EMM cause #31 and #83 by a UE without the matching support are abnormal cases. -/
@@ -514,17 +536,16 @@ def rejectEffectFor (cause : Nat) (c : RejCtx) : RejectEffect :=
 
 /-- Failures of the emergency request due to abnormal cases: case a) follows 5.5.3.2.6 and informs
 the upper layers; cases b), c), d), f), k) and ka) follow 5.5.3.2.6. -/
-@[req "REQ-24301-5.5.3.2.5A-005" "REQ-24301-5.5.3.2.5A-006"]
+@[req "REQ-24301-5.5.3.2.5A-005"]
 def emergencyAbnormalInform (caseName : String) : Bool := caseName == "a"
 
 /-- 5.5.3.2.5B: access to RLOS follows 5.5.3.2.5, with skipped GERAN, UTRAN and E-UTRAN
 disabling actions while RLOS access is needed, and a new search in E-UTRAN. -/
-@[req "REQ-24301-5.5.3.2.5B-001" "REQ-24301-5.5.3.2.5B-002" "REQ-24301-5.5.3.2.5B-003"]
+@[req "REQ-24301-5.5.3.2.5B-003"]
 def rlosRejectSkipsAction (selectsGeranUtranOrDisablesEutra rlosStillNeeded : Bool) : Bool :=
   selectsGeranUtranOrDisablesEutra && rlosStillNeeded
 
 /-- RLOS: abnormal cases a) or b), c), d). -/
-@[req "REQ-24301-5.5.3.2.5B-006" "REQ-24301-5.5.3.2.5B-007"]
 def rlosAbnormalHandled (caseName : String) : Bool :=
   caseName == "a" || caseName == "b" || caseName == "c" || caseName == "d"
 

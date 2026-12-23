@@ -228,4 +228,11 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
 #guard pduEstPcfBridgeRouterArmed { tsnBridgeRouterTrigger := true } true == true
 #guard pduEstPcfDetNetMtu true (some 1400) == some 1400
 
+/-! An unfulfilled "Preferred" user plane security policy does not stop the resource setup. -/
+
+#guard (pduEstRanHandleN2 (some { tN2Sample with upSecurityPolicy := .preferred })
+  none true none [] true).nasForwardedToUe == true
+#guard (pduEstRanHandleN2 (some { tN2Sample with upSecurityPolicy := .required })
+  none true none [] true).nasForwardedToUe == false
+
 end FiveGLean.TS23502

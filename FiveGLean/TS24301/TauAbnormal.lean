@@ -48,9 +48,25 @@ except for an exceptional event request in NB-S1 mode. -/
 def tauBlockedByBarring (nbS1 barredOriginatingSignalling exceptionalEvent : Bool) : Bool :=
   barredOriginatingSignalling && !(nbS1 && exceptionalEvent)
 
-/-- With ACDC barring, a request for a higher ACDC category starts the procedure (call type per
-annex D); an uncategorized application barred by ACDC allows a categorized request. -/
-@[req "REQ-24301-5.5.3.2.6-004" "REQ-24301-5.5.3.2.6-005" "REQ-24301-5.5.3.2.6-006" "REQ-24301-5.5.3.2.6-007"]
+/-- Access class barring for "originating signalling" does not hold back the procedure when an MO
+MMTEL voice or video call or MO SMSoIP is started, the upper layers request an MO SMS over NAS or
+S102, or they request user plane resources for a request to which ACDC applies and the UE supports
+ACDC. -/
+@[req "REQ-24301-5.5.3.2.6-004"]
+def tauStartedDespiteBarring (accessClassBarred mmtelOrSmsoipStarted moSmsOverNasOrS102
+    userPlaneWithAcdc ueSupportsAcdc : Bool) : Bool :=
+  accessClassBarred && (mmtelOrSmsoipStarted || moSmsOverNasOrS102
+    || (userPlaneWithAcdc && ueSupportsAcdc))
+
+/-- An uncategorized application barred due to ACDC does not hold back a request for a certain
+ACDC category. -/
+@[req "REQ-24301-5.5.3.2.6-007"]
+def tauStartedForUncategorizedBarred (uncategorizedBarred categoryRequested ueSupportsAcdc : Bool) :
+    Bool :=
+  uncategorizedBarred && categoryRequested && ueSupportsAcdc
+
+/-- With a certain ACDC category barred, a request for a higher category starts the procedure. -/
+@[req "REQ-24301-5.5.3.2.6-006"]
 def tauStartedForAcdc (ueSupportsAcdc barredForCategory higherCategoryRequested : Bool) : Bool :=
   ueSupportsAcdc && barredForCategory && higherCategoryRequested
 
@@ -60,15 +76,27 @@ procedure; it may start when terminating calls are granted or a cell change occu
 def tauAfterPagingReject (rejected terminatingGrantedOrCellChange stillNecessary : Bool) : Bool :=
   if rejected then terminatingGrantedOrCellChange && stillNecessary else true
 
-/-- Case aa: the UE implementation specific counter is incremented; below MaxMinRetry T3411 starts
-with MinRetryTimer; at MaxMinRetry T3402 starts with MaxRetryTimer and the counter is set to 5. -/
-@[req "REQ-24301-5.5.3.2.6-010" "REQ-24301-5.5.3.2.6-011" "REQ-24301-5.5.3.2.6-012"]
-def implCounterAction (counter maxMinRetry : Nat) : TauFollowUp × Nat :=
-  let c := counter + 1
-  if c < maxMinRetry then (.retryAfterT3411, c) else (.waitT3402, c)
+/-- What case aa does with the UE implementation specific attempt counter. -/
+structure ImplCounterResult where
+  implCounter : Nat
+  startsT3411 : Option Nat := none
+  startsT3402 : Option Nat := none
+  setsTauCounter : Option Nat := none
+  deriving DecidableEq, Repr
 
-/-- The procedure is aborted for the failure cases, the NAS connection is released locally for
-a release, and the UE proceeds. -/
+/-- Case aa: the UE implementation specific counter is incremented; below MaxMinRetry T3411 starts
+with MinRetryTimer; at MaxMinRetry T3402 starts with MaxRetryTimer and the tracking area updating
+attempt counter is set to 5. -/
+@[req "REQ-24301-5.5.3.2.6-010" "REQ-24301-5.5.3.2.6-011" "REQ-24301-5.5.3.2.6-012"]
+def implCounterAction (counter maxMinRetry minRetryTimer maxRetryTimer : Nat) : ImplCounterResult :=
+  let c := counter + 1
+  if c < maxMinRetry then { implCounter := c, startsT3411 := some minRetryTimer }
+  else if c == maxMinRetry then
+    { implCounter := c, startsT3402 := some maxRetryTimer, setsTauCounter := some 5 }
+  else { implCounter := c }
+
+/-- The procedure is aborted for the failure cases; on T3430 timeout the NAS signalling connection
+is also released locally. -/
 structure AbortOutcome where
   aborted : Bool
   releasesNasLocally : Bool
@@ -76,49 +104,73 @@ structure AbortOutcome where
 
 @[req "REQ-24301-5.5.3.2.6-013" "REQ-24301-5.5.3.2.6-014" "REQ-24301-5.5.3.2.6-015" "REQ-24301-5.5.3.2.6-016"]
 def abortOutcome : AbnormalCase → AbortOutcome
-  | .lowerLayerFailureB => { aborted := true, releasesNasLocally := true }
-  | .t3430TimeoutC => { aborted := true, releasesNasLocally := false }
+  | .lowerLayerFailureB => { aborted := true, releasesNasLocally := false }
+  | .t3430TimeoutC => { aborted := true, releasesNasLocally := true }
   | .rejectOtherD => { aborted := true, releasesNasLocally := false }
   | .accessBarredAa => { aborted := true, releasesNasLocally := false }
   | _ => { aborted := false, releasesNasLocally := false }
 
 /-- A reject with EMM cause #95, #96, #97, #99 or #111 sets the counter to 5 (should), unless the
 request was for an emergency PDN connection. -/
-@[req "REQ-24301-5.5.3.2.6-017" "REQ-24301-5.5.3.2.6-018" "REQ-24301-5.5.3.2.6-019"]
+@[req "REQ-24301-5.5.3.2.6-018"]
 def counterAfterSevereCause (cause counter : Nat) (emergencyPdn : Bool) : Nat :=
   if !emergencyPdn && (cause == 95 || cause == 96 || cause == 97 || cause == 99 || cause == 111)
   then 5 else counter
 
 /-- A DETACH REQUEST during the procedure: aborted for "re-attach required" and "re-attach not
 required" detach types, ignored for the others (IMSI detach). -/
-@[req "REQ-24301-5.5.3.2.6-023" "REQ-24301-5.5.3.2.6-024" "REQ-24301-5.5.3.2.6-025"]
+@[req "REQ-24301-5.5.3.2.6-023" "REQ-24301-5.5.3.2.6-024"]
 def detachCollision (detachType : String) (cause : Nat) : Bool :=
   if detachType == "re-attach not required" && cause == 2 then false else detachType != "IMSI detach"
 
-/-- Transmission failure of the request: abort and start again at once, EU2; failure of the
-complete message with a TAI change: same; without TAI change when the TAI is not in the list. -/
-@[req "REQ-24301-5.5.3.2.6-027" "REQ-24301-5.5.3.2.6-028" "REQ-24301-5.5.3.2.6-029" "REQ-24301-5.5.3.2.6-030"]
-def transmissionFailureAction (taiChange taiInList : Bool) : Bool × Bool :=
-  (taiChange || !taiInList, true)
+/-- Abort, immediate restart and new EPS update status. -/
+structure RestartOutcome where
+  aborted : Bool
+  reinitiates : Bool
+  eu : Option EuStatus
+  deriving DecidableEq, Repr
 
-/-- "Extended wait time": with the low priority indicator T3346 starts and the counter resets;
-without it, in NB-S1 mode and not AC11 to 15, T3346 starts as well; otherwise ignored. -/
+/-- Case h, transmission failure of the request. -/
+@[req "REQ-24301-5.5.3.2.6-027" "REQ-24301-5.5.3.2.6-028"]
+def requestTransmissionFailure : RestartOutcome := ⟨true, true, some .eu2⟩
+
+/-- Case i, transmission failure of the complete message with a TAI change: the same when the
+current TAI is not in the TAI list; otherwise it is left to the implementation. -/
+@[req "REQ-24301-5.5.3.2.6-029" "REQ-24301-5.5.3.2.6-030"]
+def completeFailureWithTaiChange (taiInList : Bool) : Option RestartOutcome :=
+  if taiInList then none else some ⟨true, true, some .eu2⟩
+
+/-- What the UE does with a received wait time. -/
+structure WaitOutcome where
+  t3346 : Option Nat := none
+  t3448 : Option Nat := none
+  resetsTauCounter : Bool := false
+  deriving DecidableEq, Repr
+
+/-- "Extended wait time": with the low priority indicator T3346 starts with that value and the
+counter is reset; without it, in NB-S1 mode and not AC11 to 15, likewise; otherwise the value is
+ignored. -/
 @[req "REQ-24301-5.5.3.2.6-031" "REQ-24301-5.5.3.2.6-032" "REQ-24301-5.5.3.2.6-033"]
-def extendedWaitAction (lowPriorityIndicator nbS1 ac11to15 : Bool) : Bool :=
-  lowPriorityIndicator || (nbS1 && !ac11to15)
+def extendedWaitAction (lowPriorityIndicator nbS1 ac11to15 : Bool) (wait : Nat) : WaitOutcome :=
+  if lowPriorityIndicator || (nbS1 && !ac11to15) then
+    { t3346 := some wait, resetsTauCounter := true }
+  else {}
 
 /-- Extended wait time: abort, stay in the cell, EU2, ATTEMPTING-TO-UPDATE, normal cell
 reselection, and keep the eDRX parameters received in the last attach or update. -/
 def extendedWaitAbort (usedEdrx : Bool) : Bool := usedEdrx
 
-/-- "Extended wait time CP data": T3448 for UEs supporting it, T3346 with counter reset for NB-S1
-UEs that do not, ignored otherwise. -/
+/-- "Extended wait time CP data": T3448 with that value for NB-S1 UEs supporting it, T3346 with that
+value and counter reset for NB-S1 UEs that do not, ignored otherwise. -/
 @[req "REQ-24301-5.5.3.2.6-037" "REQ-24301-5.5.3.2.6-038" "REQ-24301-5.5.3.2.6-039"]
-def extendedWaitCpDataTimer (nbS1 supportsT3448 : Bool) : Option String :=
-  if nbS1 then (if supportsT3448 then some "T3448" else some "T3346") else none
+def extendedWaitCpDataTimer (nbS1 supportsT3448 : Bool) (wait : Nat) : WaitOutcome :=
+  if nbS1 then
+    (if supportsT3448 then { t3448 := some wait }
+     else { t3346 := some wait, resetsTauCounter := true })
+  else {}
 
 /-- With T3346 running, the procedure starts only in these situations (first group). -/
-@[req "REQ-24301-5.5.3.2.6-043" "REQ-24301-5.5.3.2.6-044" "REQ-24301-5.5.3.2.6-045" "REQ-24301-5.5.3.2.6-046"]
+@[req "REQ-24301-5.5.3.2.6-044" "REQ-24301-5.5.3.2.6-045" "REQ-24301-5.5.3.2.6-046"]
 def mayStartWithT3346A (connected paged ac11to15 : Bool) : Bool := connected || paged || ac11to15
 
 /-- Emergency PDN connection or CS fallback for an emergency call. -/
@@ -138,36 +190,56 @@ def mayStartWithT3346C (noLowPriorityPdn t3402t3411Stopped t3346FromLowPriority 
     Bool :=
   (noLowPriorityPdn && t3402t3411Stopped && t3346FromLowPriority) || imsiOffset || unavailability
 
+/-- States reached after a failed or held back tracking area update. -/
+inductive TauRetryState where
+  | registeredNormalService
+  | registeredAttemptingToUpdate
+  | registeredPlmnSearch
+  deriving DecidableEq, Repr
+
+/-- Update status, state and T3411 after a failed or held back tracking area update. -/
+structure RetryOutcome where
+  eu : EuStatus
+  state : TauRetryState
+  startsT3411 : Bool := false
+  deriving DecidableEq, Repr
+
 /-- When not started because of T3346, the update status becomes EU2 and the state
 ATTEMPTING-TO-UPDATE if the TAI is not in the list or the TIN is "P-TMSI". -/
-@[req "REQ-24301-5.5.3.2.6-055" "REQ-24301-5.5.3.2.6-056" "REQ-24301-5.5.3.2.6-057"]
-def tauNotStartedState (taiInList : Bool) (tin : Tin) : Bool := !taiInList || tin == .ptmsi
+@[req "REQ-24301-5.5.3.2.6-055"]
+def tauNotStartedState (taiInList : Bool) (tin : Tin) : Option RetryOutcome :=
+  if !taiInList || tin == .ptmsi then
+    some { eu := .eu2, state := .registeredAttemptingToUpdate }
+  else none
 
 /-- The "signalling active" flag is set only for AC11 to 15 UEs or for control plane CIoT EPS
 optimization (with or without overhead reduction). -/
-@[req "REQ-24301-5.5.3.2.6-058" "REQ-24301-5.5.3.2.6-059" "REQ-24301-5.5.3.2.6-060" "REQ-24301-5.5.3.2.6-061"]
+@[req "REQ-24301-5.5.3.2.6-059" "REQ-24301-5.5.3.2.6-060" "REQ-24301-5.5.3.2.6-061"]
 def maySetSignallingActive (ac11to15 cpCiot cpCiotOverhead : Bool) : Bool := ac11to15 || cpCiot || cpCiotOverhead
 
 /-- With T3447 running the "signalling active" or "active" flag requires paging, AC11 to 15, an
 emergency PDN connection or an IMSI offset request. -/
-@[req "REQ-24301-5.5.3.2.6-066" "REQ-24301-5.5.3.2.6-067" "REQ-24301-5.5.3.2.6-068" "REQ-24301-5.5.3.2.6-069"]
+@[req "REQ-24301-5.5.3.2.6-067" "REQ-24301-5.5.3.2.6-068" "REQ-24301-5.5.3.2.6-069"]
 def mayStartWithFlagsUnderT3447 (paged ac11to15 emergencyPdn imsiOffset : Bool) : Bool :=
   paged || ac11to15 || emergencyPdn || imsiOffset
 
-/-- User data transmission stops for the listed cases. -/
+/-- User data transmission stops for cases aa, b, c, d, e, k and ka, and for case f when the detach
+type is "re-attach required", or "re-attach not required" with another cause than #2. -/
 @[req "REQ-24301-5.5.3.2.6-072"]
-def stopsUserData : AbnormalCase → Bool
-  | .accessBarredAa => true
+def stopsUserData (c : AbnormalCase) (isCaseAa : Bool) (detachType : String) (cause : Nat) : Bool :=
+  match c with
+  | .accessBarredAa => isCaseAa
   | .lowerLayerFailureB => true
   | .t3430TimeoutC => true
   | .rejectOtherD => true
-  | .detachCollisionF => true
+  | .newTrackingAreaE => true
+  | .detachCollisionF => detachCollision detachType cause
   | .extendedWaitK => true
   | .extendedWaitCpDataKa => true
   | _ => false
 
 /-- For cases aa, b, c, d, k, ka, l and la, T3430 is stopped if still running. -/
-@[req "REQ-24301-5.5.3.2.6-073" "REQ-24301-5.5.3.2.6-074"]
+@[req "REQ-24301-5.5.3.2.6-074"]
 def stopsT3430 : AbnormalCase → Bool
   | .accessBarredAa => true
   | .lowerLayerFailureB => true
@@ -179,31 +251,93 @@ def stopsT3430 : AbnormalCase → Bool
   | .t3346RunningLa => true
   | _ => false
 
-/-- Counter increment (not beyond 5) for non-emergency requests in the cases of the first group. -/
+/-- Cases that count an attempt: aa, b, c, d, la, and k and ka when the wait time is ignored. -/
+def countsAttempt (c : AbnormalCase) (isCaseAa waitIgnored : Bool) : Bool :=
+  match c with
+  | .accessBarredAa => isCaseAa
+  | .lowerLayerFailureB => true
+  | .t3430TimeoutC => true
+  | .rejectOtherD => true
+  | .t3346RunningLa => true
+  | .extendedWaitK => waitIgnored
+  | .extendedWaitCpDataKa => waitIgnored
+  | _ => false
+
+/-- The attempt counter is incremented for a request that is not for an emergency PDN connection,
+unless it was already set to 5. -/
 @[req "REQ-24301-5.5.3.2.6-075"]
-def counterIncrement (counter : Nat) (emergencyPdn : Bool) : Nat :=
-  if emergencyPdn || counter == 5 then counter else counter + 1
+def counterIncrement (c : AbnormalCase) (isCaseAa waitIgnored emergencyPdn : Bool) (counter : Nat) :
+    Nat :=
+  if countsAttempt c isCaseAa waitIgnored && !emergencyPdn && counter != 5 then counter + 1
+  else counter
 
-/-- Counter below 5 and EU1 UPDATED: EMM-REGISTERED.NORMAL-SERVICE, T3411 started, and T3411 may
-be stopped in EMM-CONNECTED mode for a plain periodic update. -/
-@[req "REQ-24301-5.5.3.2.6-076" "REQ-24301-5.5.3.2.6-077" "REQ-24301-5.5.3.2.6-078"]
-def counterBelowFiveOutcome (counter : Nat) (updated periodicOnly : Bool) : Bool × Bool × Bool :=
-  (counter < 5 && updated, counter < 5, periodicOnly)
+/-- The circumstances that decide between items 3 and 4 of the abnormal cases. -/
+structure RetryCtx where
+  taiInList : Bool
+  updated : Bool
+  tinPtmsi : Bool := false
+  fromN1 : Bool := false
+  /-- The update was performed due to case g, m, n, za or zc of clause 5.5.3.2.2. -/
+  forcedCase : Bool := false
+  deriving DecidableEq, Repr
 
-/-- Counter below 5: T3411 started, EU2, ATTEMPTING-TO-UPDATE (non-emergency). -/
-@[req "REQ-24301-5.5.3.2.6-079" "REQ-24301-5.5.3.2.6-080" "REQ-24301-5.5.3.2.6-081"]
-def counterBelowFiveEu2 (counter : Nat) (emergencyPdn : Bool) : Bool := counter < 5 && !emergencyPdn
+/-- Item 3: the registration can be kept as it is. -/
+def keepsRegistration (counter : Nat) (x : RetryCtx) : Bool :=
+  counter < 5 && x.taiInList && x.updated && !x.tinPtmsi && !x.fromN1 && !x.forcedCase
 
-/-- Counter 5 or more: T3402 started when its network value is not zero, else the actions of its
-expiry; equivalent PLMN list deleted; ATTEMPTING-TO-UPDATE or PLMN-SEARCH. -/
+/-- Item 3: EU1 is kept, EMM-REGISTERED.NORMAL-SERVICE is entered and T3411 is started. -/
+@[req "REQ-24301-5.5.3.2.6-076" "REQ-24301-5.5.3.2.6-077"]
+def counterBelowFiveOutcome (counter : Nat) (x : RetryCtx) : Option RetryOutcome :=
+  if keepsRegistration counter x then
+    some { eu := .eu1, state := .registeredNormalService, startsT3411 := true }
+  else none
+
+/-- T3411 may also be stopped on entering EMM-CONNECTED mode for a periodic update, or a recovery
+after "RRC Connection failure", with no other reason and without T3324, T3412 extended value or
+Extended DRX parameters IE. -/
+@[req "REQ-24301-5.5.3.2.6-078"]
+def mayStopT3411InConnected (counter : Nat) (x : RetryCtx)
+    (periodicOrRrcRecovery otherReason includedTimerOrDrxIe : Bool) : Bool :=
+  keepsRegistration counter x && periodicOrRrcRecovery && !otherReason && !includedTimerOrDrxIe
+
+/-- Item 4: below 5 and the registration cannot be kept: for the counted cases T3411 is started,
+the status is EU2 and the state ATTEMPTING-TO-UPDATE (non-emergency requests). -/
+@[req "REQ-24301-5.5.3.2.6-079"]
+def counterBelowFiveEu2 (c : AbnormalCase) (isCaseAa waitIgnored emergencyPdn : Bool) (counter : Nat)
+    (x : RetryCtx) : Option RetryOutcome :=
+  if countsAttempt c isCaseAa waitIgnored && c != .t3346RunningLa && !emergencyPdn
+      && counter < 5 && !keepsRegistration counter x then
+    some { eu := .eu2, state := .registeredAttemptingToUpdate, startsT3411 := true }
+  else none
+
+/-- What the UE does when the attempt counter is equal to 5. -/
+structure CounterFiveResult where
+  startsT3402 : Option Nat
+  performsT3402ExpiryActions : Bool
+  eu : EuStatus
+  deletesEplmn : Bool
+  state : TauRetryState
+  deriving DecidableEq, Repr
+
+/-- Counter equal to 5: T3402 is started when the network value is not zero, otherwise the actions
+of its expiry are performed; EU2; the equivalent PLMN list is deleted and the state is
+ATTEMPTING-TO-UPDATE, or optionally PLMN-SEARCH. -/
 @[req "REQ-24301-5.5.3.2.6-082" "REQ-24301-5.5.3.2.6-083" "REQ-24301-5.5.3.2.6-084"]
-def counterFiveOutcome (t3402FromNetwork : Nat) : Bool × Bool := (t3402FromNetwork != 0, t3402FromNetwork == 0)
+def counterFiveOutcome (t3402FromNetwork : Nat) (choosesPlmnSearch : Bool) : CounterFiveResult :=
+  { startsT3402 := if t3402FromNetwork != 0 then some t3402FromNetwork else none,
+    performsT3402ExpiryActions := t3402FromNetwork == 0, eu := .eu2, deletesEplmn := true,
+    state := if choosesPlmnSearch then .registeredPlmnSearch else .registeredAttemptingToUpdate }
 
-/-- Without a PLMN search the UE selects GERAN, UTRAN or NG-RAN (except for case aa, where it
-may). -/
-@[req "REQ-24301-5.5.3.2.6-087" "REQ-24301-5.5.3.2.6-088" "REQ-24301-5.5.3.2.6-089"]
-def selectsOtherRat (c : AbnormalCase) (changesToPlmnSearch : Bool) : Option Bool :=
-  if changesToPlmnSearch then none else some (c != .accessBarredAa)
+/-- Strength of an action. -/
+inductive Strength where
+  | shall
+  | may
+  deriving DecidableEq, Repr
+
+/-- Without a PLMN search the UE attempts to select GERAN, UTRAN or NG-RAN; for case aa it may. -/
+@[req "REQ-24301-5.5.3.2.6-088" "REQ-24301-5.5.3.2.6-089"]
+def selectsOtherRat (isCaseAa changesToPlmnSearch : Bool) : Option Strength :=
+  if changesToPlmnSearch then none else some (if isCaseAa then .may else .shall)
 
 /-- Disabling the E-UTRA capability after selecting GERAN or UTRAN (may) or NG-RAN (not when
 "No E-UTRA Disabling In 5GS" is enabled). -/
@@ -218,10 +352,8 @@ def proceduresAfterRatSelection (psMode csPsMode ngRan : Bool) : String :=
 
 /-- 5.5.3.2.6A: SMS services status values not treated in 5.5.3.2.4A: T3430 stops, counter
 incremented unless it is 5, T3411 below 5 else T3402. -/
-@[req "REQ-24301-5.5.3.2.6A-001" "REQ-24301-5.5.3.2.6A-002" "REQ-24301-5.5.3.2.6A-003" "REQ-24301-5.5.3.2.6A-004"]
 def smsStatusAbnormal (counter : Nat) : SmsFailureResult := smsFailureCounterUpdate counter
 
-@[req "REQ-24301-5.5.3.2.6A-005" "REQ-24301-5.5.3.2.6A-006"]
 def smsStatusTimers (counter : Nat) : Bool × Bool :=
   let r := smsFailureCounterUpdate counter
   (r.startsT3411, r.startsT3402)
@@ -229,13 +361,12 @@ def smsStatusTimers (counter : Nat) : Bool × Bool :=
 /-- 5.5.3.2.7 (network): a lower layer failure before COMPLETE with an assigned GUTI aborts the
 procedure; old and new GUTI remain valid; the network may identify the UE, page with IMSI, and use
 alternative IMSI and paging probability values. -/
-@[req "REQ-24301-5.5.3.2.7-001" "REQ-24301-5.5.3.2.7-002"]
 def networkLowerLayerFailure (gutiAssigned completeReceived : Bool) : Bool × Bool :=
   (gutiAssigned && !completeReceived, gutiAssigned && !completeReceived)
 
 /-- Number of alternative IMSI values (and paging probability values) kept after the failure, by
 case: 1) two values, 2) and 3) one value and the IMSI. -/
-@[req "REQ-24301-5.5.3.2.7-004" "REQ-24301-5.5.3.2.7-005"]
+@[req "REQ-24301-5.5.3.2.7-005"]
 def alternativeValuesKept (caseNumber : Nat) : Nat := if caseNumber == 1 then 2 else 1
 
 /-- A request with a protocol error is rejected with one of the protocol error causes. -/
@@ -245,36 +376,46 @@ def protocolErrorCauseAllowed (cause : Nat) : Bool :=
 
 /-- T3450 expiry: the ACCEPT is retransmitted and T3450 restarted four times; the fifth expiry
 aborts the procedure; old and new GUTI stay valid meanwhile. -/
-@[req "REQ-24301-5.5.3.2.7-007" "REQ-24301-5.5.3.2.7-008"]
 def t3450Action (expiryCount : Nat) : Bool × Bool :=
   (1 ≤ expiryCount && expiryCount ≤ 4, expiryCount == 5)
 
 /-- A repeated request: if its IEs differ the previous procedure is aborted; if not, the ACCEPT is
 resent and T3450 restarted (except N1 to S1 in single-registration mode, where the new request is
 forwarded). -/
-@[req "REQ-24301-5.5.3.2.7-009" "REQ-24301-5.5.3.2.7-010" "REQ-24301-5.5.3.2.7-011" "REQ-24301-5.5.3.2.7-012"]
+@[req "REQ-24301-5.5.3.2.7-012"]
 def repeatedRequestAction (ieDiffer n1ToS1SingleReg : Bool) : String :=
   if ieDiffer then "abort previous and process new"
   else if n1ToS1SingleReg then "forward new request" else "resend accept"
 
-/-- Same for a repeated request before COMPLETE: continue the previous procedure. -/
+/-- What the network does with a repeated request. -/
+structure RepeatedOutcome where
+  continuesPrevious : Bool
+  treatsNewRequest : Bool
+  forwardsToSourceAmf : Bool
+  deriving DecidableEq, Repr
+
+/-- With identical IEs the previous procedure continues and the new request is not treated further;
+after an N1 to S1 change in EMM-IDLE of a single-registration UE the MME forwards it to the source
+AMF and continues the previous procedure. -/
 @[req "REQ-24301-5.5.3.2.7-013" "REQ-24301-5.5.3.2.7-014"]
-def repeatedRequestContinue (ieDiffer n1ToS1SingleReg : Bool) : Bool := !ieDiffer && !n1ToS1SingleReg
+def repeatedRequestContinue (ieDiffer n1ToS1SingleReg : Bool) : RepeatedOutcome :=
+  if ieDiffer then ⟨false, true, false⟩
+  else ⟨true, n1ToS1SingleReg, n1ToS1SingleReg⟩
 
 /-- Handover: the ACCEPT or REJECT that could not be delivered after an intra MME handover with the
 same TAI is retransmitted at completion, or after a failure with an existing S1 connection. -/
 @[req "REQ-24301-5.5.3.2.7-015" "REQ-24301-5.5.3.2.7-016"]
-def retransmitAfterHandover (intraMmeSameTai handoverFailed s1Exists : Bool) : Bool :=
-  intraMmeSameTai || (handoverFailed && s1Exists)
+def retransmitAfterHandover (intraMmeSameTai succeeded failed s1Exists : Bool) : Bool :=
+  (intraMmeSameTai && succeeded) || (failed && s1Exists)
 
 /-- Detach collision: abort and progress the detach for a "re-attach" type, or finish the update
 and detach afterwards. -/
-@[req "REQ-24301-5.5.3.2.7-017" "REQ-24301-5.5.3.2.7-018"]
 def networkDetachCollision (abortTau : Bool) : String :=
   if abortTau then "abort and detach" else "complete then detach"
 
-/-- A periodic update received by a new MME without EMM context may be rejected. -/
+/-- A periodic update received by a new MME without EMM context may be rejected with cause #10. -/
 @[req "REQ-24301-5.5.3.2.7-019"]
-def mayRejectPeriodicWithoutContext (periodic hasContext : Bool) : Bool := periodic && !hasContext
+def mayRejectPeriodicWithoutContext (periodic hasContext : Bool) : Option Nat :=
+  if periodic && !hasContext then some 10 else none
 
 end FiveGLean.TS24301.Tau

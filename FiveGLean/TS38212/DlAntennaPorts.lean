@@ -14,27 +14,26 @@ namespace FiveGLean.TS38212
 
 /-- Table 7.3.1.2.2-1, one codeword, rows 0 to 3. -/
 def dlAp1_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-1, one codeword, rows 4 to 7. -/
 def dlAp1_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-1, one codeword, rows 8 to 11. -/
 def dlAp1_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 2, [0, 2], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-1, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-156"]
 def dlAp1 : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := false,
     layers := (1, 4), transformPrecoding := false,
@@ -43,31 +42,30 @@ def dlAp1 : ApTable :=
 
 /-- Table 7.3.1.2.2-1A, one codeword, rows 0 to 3. -/
 def dlAp1A_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-1A, one codeword, rows 4 to 7. -/
 def dlAp1A_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-1A, one codeword, rows 8 to 11. -/
 def dlAp1A_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 2, [0, 2], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-1A, one codeword, rows 12 to 12. -/
 def dlAp1A_3 : List ApRow := [
-  ⟨12, 2, [0, 2, 3], 1, none⟩]
+  ⟨12, 2, [0, 2, 3], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-1A, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-165"]
 def dlAp1A : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := false,
     layers := (1, 4), transformPrecoding := false,
@@ -76,61 +74,60 @@ def dlAp1A : ApTable :=
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 0 to 3. -/
 def dlAp2_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 4 to 7. -/
 def dlAp2_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 8 to 11. -/
 def dlAp2_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 2, [0, 2], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 12 to 15. -/
 def dlAp2_3 : List ApRow := [
-  ⟨12, 2, [0], 2, none⟩,
-  ⟨13, 2, [1], 2, none⟩,
-  ⟨14, 2, [2], 2, none⟩,
-  ⟨15, 2, [3], 2, none⟩]
+  ⟨12, 2, [0], 2, none, none⟩,
+  ⟨13, 2, [1], 2, none, none⟩,
+  ⟨14, 2, [2], 2, none, none⟩,
+  ⟨15, 2, [3], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 16 to 19. -/
 def dlAp2_4 : List ApRow := [
-  ⟨16, 2, [4], 2, none⟩,
-  ⟨17, 2, [5], 2, none⟩,
-  ⟨18, 2, [6], 2, none⟩,
-  ⟨19, 2, [7], 2, none⟩]
+  ⟨16, 2, [4], 2, none, none⟩,
+  ⟨17, 2, [5], 2, none, none⟩,
+  ⟨18, 2, [6], 2, none, none⟩,
+  ⟨19, 2, [7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 20 to 23. -/
 def dlAp2_5 : List ApRow := [
-  ⟨20, 2, [0, 1], 2, none⟩,
-  ⟨21, 2, [2, 3], 2, none⟩,
-  ⟨22, 2, [4, 5], 2, none⟩,
-  ⟨23, 2, [6, 7], 2, none⟩]
+  ⟨20, 2, [0, 1], 2, none, none⟩,
+  ⟨21, 2, [2, 3], 2, none, none⟩,
+  ⟨22, 2, [4, 5], 2, none, none⟩,
+  ⟨23, 2, [6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 24 to 27. -/
 def dlAp2_6 : List ApRow := [
-  ⟨24, 2, [0, 4], 2, none⟩,
-  ⟨25, 2, [2, 6], 2, none⟩,
-  ⟨26, 2, [0, 1, 4], 2, none⟩,
-  ⟨27, 2, [2, 3, 6], 2, none⟩]
+  ⟨24, 2, [0, 4], 2, none, none⟩,
+  ⟨25, 2, [2, 6], 2, none, none⟩,
+  ⟨26, 2, [0, 1, 4], 2, none, none⟩,
+  ⟨27, 2, [2, 3, 6], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 28 to 30. -/
 def dlAp2_7 : List ApRow := [
-  ⟨28, 2, [0, 1, 4, 5], 2, none⟩,
-  ⟨29, 2, [2, 3, 6, 7], 2, none⟩,
-  ⟨30, 2, [0, 2, 4, 6], 2, none⟩]
+  ⟨28, 2, [0, 1, 4, 5], 2, none, none⟩,
+  ⟨29, 2, [2, 3, 6, 7], 2, none, none⟩,
+  ⟨30, 2, [0, 2, 4, 6], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-174"]
 def dlAp2 : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := false,
     layers := (1, 4), transformPrecoding := false,
@@ -139,10 +136,10 @@ def dlAp2 : ApTable :=
 
 /-- Table 7.3.1.2.2-2, two codewords, rows 0 to 3. -/
 def dlAp2cw2_0 : List ApRow := [
-  ⟨0, 2, [0, 1, 2, 3, 4], 2, none⟩,
-  ⟨1, 2, [0, 1, 2, 3, 4, 6], 2, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 4, 5, 6], 2, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 4, 5, 6, 7], 2, none⟩]
+  ⟨0, 2, [0, 1, 2, 3, 4], 2, none, none⟩,
+  ⟨1, 2, [0, 1, 2, 3, 4, 6], 2, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 4, 5, 6], 2, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 4, 5, 6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2, two codewords. -/
 def dlAp2cw2 : ApTable :=
@@ -153,62 +150,61 @@ def dlAp2cw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 0 to 3. -/
 def dlAp2A_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 4 to 7. -/
 def dlAp2A_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 8 to 11. -/
 def dlAp2A_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 2, [0, 2], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 12 to 15. -/
 def dlAp2A_3 : List ApRow := [
-  ⟨12, 2, [0], 2, none⟩,
-  ⟨13, 2, [1], 2, none⟩,
-  ⟨14, 2, [2], 2, none⟩,
-  ⟨15, 2, [3], 2, none⟩]
+  ⟨12, 2, [0], 2, none, none⟩,
+  ⟨13, 2, [1], 2, none, none⟩,
+  ⟨14, 2, [2], 2, none, none⟩,
+  ⟨15, 2, [3], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 16 to 19. -/
 def dlAp2A_4 : List ApRow := [
-  ⟨16, 2, [4], 2, none⟩,
-  ⟨17, 2, [5], 2, none⟩,
-  ⟨18, 2, [6], 2, none⟩,
-  ⟨19, 2, [7], 2, none⟩]
+  ⟨16, 2, [4], 2, none, none⟩,
+  ⟨17, 2, [5], 2, none, none⟩,
+  ⟨18, 2, [6], 2, none, none⟩,
+  ⟨19, 2, [7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 20 to 23. -/
 def dlAp2A_5 : List ApRow := [
-  ⟨20, 2, [0, 1], 2, none⟩,
-  ⟨21, 2, [2, 3], 2, none⟩,
-  ⟨22, 2, [4, 5], 2, none⟩,
-  ⟨23, 2, [6, 7], 2, none⟩]
+  ⟨20, 2, [0, 1], 2, none, none⟩,
+  ⟨21, 2, [2, 3], 2, none, none⟩,
+  ⟨22, 2, [4, 5], 2, none, none⟩,
+  ⟨23, 2, [6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 24 to 27. -/
 def dlAp2A_6 : List ApRow := [
-  ⟨24, 2, [0, 4], 2, none⟩,
-  ⟨25, 2, [2, 6], 2, none⟩,
-  ⟨26, 2, [0, 1, 4], 2, none⟩,
-  ⟨27, 2, [2, 3, 6], 2, none⟩]
+  ⟨24, 2, [0, 4], 2, none, none⟩,
+  ⟨25, 2, [2, 6], 2, none, none⟩,
+  ⟨26, 2, [0, 1, 4], 2, none, none⟩,
+  ⟨27, 2, [2, 3, 6], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 28 to 31. -/
 def dlAp2A_7 : List ApRow := [
-  ⟨28, 2, [0, 1, 4, 5], 2, none⟩,
-  ⟨29, 2, [2, 3, 6, 7], 2, none⟩,
-  ⟨30, 2, [0, 2, 4, 6], 2, none⟩,
-  ⟨31, 2, [0, 2, 3], 1, none⟩]
+  ⟨28, 2, [0, 1, 4, 5], 2, none, none⟩,
+  ⟨29, 2, [2, 3, 6, 7], 2, none, none⟩,
+  ⟨30, 2, [0, 2, 4, 6], 2, none, none⟩,
+  ⟨31, 2, [0, 2, 3], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-195"]
 def dlAp2A : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := false,
     layers := (1, 4), transformPrecoding := false,
@@ -217,10 +213,10 @@ def dlAp2A : ApTable :=
 
 /-- Table 7.3.1.2.2-2A, two codewords, rows 0 to 3. -/
 def dlAp2Acw2_0 : List ApRow := [
-  ⟨0, 2, [0, 1, 2, 3, 4], 2, none⟩,
-  ⟨1, 2, [0, 1, 2, 3, 4, 6], 2, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 4, 5, 6], 2, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 4, 5, 6, 7], 2, none⟩]
+  ⟨0, 2, [0, 1, 2, 3, 4], 2, none, none⟩,
+  ⟨1, 2, [0, 1, 2, 3, 4, 6], 2, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 4, 5, 6], 2, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 4, 5, 6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-2A, two codewords. -/
 def dlAp2Acw2 : ApTable :=
@@ -231,48 +227,47 @@ def dlAp2Acw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-3, one codeword, rows 0 to 3. -/
 def dlAp3_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3, one codeword, rows 4 to 7. -/
 def dlAp3_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3, one codeword, rows 8 to 11. -/
 def dlAp3_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 3, [0], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 3, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3, one codeword, rows 12 to 15. -/
 def dlAp3_3 : List ApRow := [
-  ⟨12, 3, [1], 1, none⟩,
-  ⟨13, 3, [2], 1, none⟩,
-  ⟨14, 3, [3], 1, none⟩,
-  ⟨15, 3, [4], 1, none⟩]
+  ⟨12, 3, [1], 1, none, none⟩,
+  ⟨13, 3, [2], 1, none, none⟩,
+  ⟨14, 3, [3], 1, none, none⟩,
+  ⟨15, 3, [4], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3, one codeword, rows 16 to 19. -/
 def dlAp3_4 : List ApRow := [
-  ⟨16, 3, [5], 1, none⟩,
-  ⟨17, 3, [0, 1], 1, none⟩,
-  ⟨18, 3, [2, 3], 1, none⟩,
-  ⟨19, 3, [4, 5], 1, none⟩]
+  ⟨16, 3, [5], 1, none, none⟩,
+  ⟨17, 3, [0, 1], 1, none, none⟩,
+  ⟨18, 3, [2, 3], 1, none, none⟩,
+  ⟨19, 3, [4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3, one codeword, rows 20 to 23. -/
 def dlAp3_5 : List ApRow := [
-  ⟨20, 3, [0, 1, 2], 1, none⟩,
-  ⟨21, 3, [3, 4, 5], 1, none⟩,
-  ⟨22, 3, [0, 1, 2, 3], 1, none⟩,
-  ⟨23, 2, [0, 2], 1, none⟩]
+  ⟨20, 3, [0, 1, 2], 1, none, none⟩,
+  ⟨21, 3, [3, 4, 5], 1, none, none⟩,
+  ⟨22, 3, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨23, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-213"]
 def dlAp3 : ApTable :=
   { dmrsType := 2, maxLength := 1, enhanced := false,
     layers := (1, 4), transformPrecoding := false,
@@ -281,8 +276,8 @@ def dlAp3 : ApTable :=
 
 /-- Table 7.3.1.2.2-3, two codewords, rows 0 to 1. -/
 def dlAp3cw2_0 : List ApRow := [
-  ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
-  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩]
+  ⟨0, 3, [0, 1, 2, 3, 4], 1, none, none⟩,
+  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3, two codewords. -/
 def dlAp3cw2 : ApTable :=
@@ -293,52 +288,51 @@ def dlAp3cw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-3A, one codeword, rows 0 to 3. -/
 def dlAp3A_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3A, one codeword, rows 4 to 7. -/
 def dlAp3A_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3A, one codeword, rows 8 to 11. -/
 def dlAp3A_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 3, [0], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 3, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3A, one codeword, rows 12 to 15. -/
 def dlAp3A_3 : List ApRow := [
-  ⟨12, 3, [1], 1, none⟩,
-  ⟨13, 3, [2], 1, none⟩,
-  ⟨14, 3, [3], 1, none⟩,
-  ⟨15, 3, [4], 1, none⟩]
+  ⟨12, 3, [1], 1, none, none⟩,
+  ⟨13, 3, [2], 1, none, none⟩,
+  ⟨14, 3, [3], 1, none, none⟩,
+  ⟨15, 3, [4], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3A, one codeword, rows 16 to 19. -/
 def dlAp3A_4 : List ApRow := [
-  ⟨16, 3, [5], 1, none⟩,
-  ⟨17, 3, [0, 1], 1, none⟩,
-  ⟨18, 3, [2, 3], 1, none⟩,
-  ⟨19, 3, [4, 5], 1, none⟩]
+  ⟨16, 3, [5], 1, none, none⟩,
+  ⟨17, 3, [0, 1], 1, none, none⟩,
+  ⟨18, 3, [2, 3], 1, none, none⟩,
+  ⟨19, 3, [4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3A, one codeword, rows 20 to 23. -/
 def dlAp3A_5 : List ApRow := [
-  ⟨20, 3, [0, 1, 2], 1, none⟩,
-  ⟨21, 3, [3, 4, 5], 1, none⟩,
-  ⟨22, 3, [0, 1, 2, 3], 1, none⟩,
-  ⟨23, 2, [0, 2], 1, none⟩]
+  ⟨20, 3, [0, 1, 2], 1, none, none⟩,
+  ⟨21, 3, [3, 4, 5], 1, none, none⟩,
+  ⟨22, 3, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨23, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3A, one codeword, rows 24 to 24. -/
 def dlAp3A_6 : List ApRow := [
-  ⟨24, 2, [0, 2, 3], 1, none⟩]
+  ⟨24, 2, [0, 2, 3], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3A, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-230"]
 def dlAp3A : ApTable :=
   { dmrsType := 2, maxLength := 1, enhanced := false,
     layers := (1, 4), transformPrecoding := false,
@@ -347,8 +341,8 @@ def dlAp3A : ApTable :=
 
 /-- Table 7.3.1.2.2-3A, two codewords, rows 0 to 1. -/
 def dlAp3Acw2_0 : List ApRow := [
-  ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
-  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩]
+  ⟨0, 3, [0, 1, 2, 3, 4], 1, none, none⟩,
+  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-3A, two codewords. -/
 def dlAp3Acw2 : ApTable :=
@@ -359,109 +353,108 @@ def dlAp3Acw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 0 to 3. -/
 def dlAp4_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 4 to 7. -/
 def dlAp4_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 8 to 11. -/
 def dlAp4_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 3, [0], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 3, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 12 to 15. -/
 def dlAp4_3 : List ApRow := [
-  ⟨12, 3, [1], 1, none⟩,
-  ⟨13, 3, [2], 1, none⟩,
-  ⟨14, 3, [3], 1, none⟩,
-  ⟨15, 3, [4], 1, none⟩]
+  ⟨12, 3, [1], 1, none, none⟩,
+  ⟨13, 3, [2], 1, none, none⟩,
+  ⟨14, 3, [3], 1, none, none⟩,
+  ⟨15, 3, [4], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 16 to 19. -/
 def dlAp4_4 : List ApRow := [
-  ⟨16, 3, [5], 1, none⟩,
-  ⟨17, 3, [0, 1], 1, none⟩,
-  ⟨18, 3, [2, 3], 1, none⟩,
-  ⟨19, 3, [4, 5], 1, none⟩]
+  ⟨16, 3, [5], 1, none, none⟩,
+  ⟨17, 3, [0, 1], 1, none, none⟩,
+  ⟨18, 3, [2, 3], 1, none, none⟩,
+  ⟨19, 3, [4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 20 to 23. -/
 def dlAp4_5 : List ApRow := [
-  ⟨20, 3, [0, 1, 2], 1, none⟩,
-  ⟨21, 3, [3, 4, 5], 1, none⟩,
-  ⟨22, 3, [0, 1, 2, 3], 1, none⟩,
-  ⟨23, 2, [0, 2], 1, none⟩]
+  ⟨20, 3, [0, 1, 2], 1, none, none⟩,
+  ⟨21, 3, [3, 4, 5], 1, none, none⟩,
+  ⟨22, 3, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨23, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 24 to 27. -/
 def dlAp4_6 : List ApRow := [
-  ⟨24, 3, [0], 2, none⟩,
-  ⟨25, 3, [1], 2, none⟩,
-  ⟨26, 3, [2], 2, none⟩,
-  ⟨27, 3, [3], 2, none⟩]
+  ⟨24, 3, [0], 2, none, none⟩,
+  ⟨25, 3, [1], 2, none, none⟩,
+  ⟨26, 3, [2], 2, none, none⟩,
+  ⟨27, 3, [3], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 28 to 31. -/
 def dlAp4_7 : List ApRow := [
-  ⟨28, 3, [4], 2, none⟩,
-  ⟨29, 3, [5], 2, none⟩,
-  ⟨30, 3, [6], 2, none⟩,
-  ⟨31, 3, [7], 2, none⟩]
+  ⟨28, 3, [4], 2, none, none⟩,
+  ⟨29, 3, [5], 2, none, none⟩,
+  ⟨30, 3, [6], 2, none, none⟩,
+  ⟨31, 3, [7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 32 to 35. -/
 def dlAp4_8 : List ApRow := [
-  ⟨32, 3, [8], 2, none⟩,
-  ⟨33, 3, [9], 2, none⟩,
-  ⟨34, 3, [10], 2, none⟩,
-  ⟨35, 3, [11], 2, none⟩]
+  ⟨32, 3, [8], 2, none, none⟩,
+  ⟨33, 3, [9], 2, none, none⟩,
+  ⟨34, 3, [10], 2, none, none⟩,
+  ⟨35, 3, [11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 36 to 39. -/
 def dlAp4_9 : List ApRow := [
-  ⟨36, 3, [0, 1], 2, none⟩,
-  ⟨37, 3, [2, 3], 2, none⟩,
-  ⟨38, 3, [4, 5], 2, none⟩,
-  ⟨39, 3, [6, 7], 2, none⟩]
+  ⟨36, 3, [0, 1], 2, none, none⟩,
+  ⟨37, 3, [2, 3], 2, none, none⟩,
+  ⟨38, 3, [4, 5], 2, none, none⟩,
+  ⟨39, 3, [6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 40 to 43. -/
 def dlAp4_10 : List ApRow := [
-  ⟨40, 3, [8, 9], 2, none⟩,
-  ⟨41, 3, [10, 11], 2, none⟩,
-  ⟨42, 3, [0, 1, 6], 2, none⟩,
-  ⟨43, 3, [2, 3, 8], 2, none⟩]
+  ⟨40, 3, [8, 9], 2, none, none⟩,
+  ⟨41, 3, [10, 11], 2, none, none⟩,
+  ⟨42, 3, [0, 1, 6], 2, none, none⟩,
+  ⟨43, 3, [2, 3, 8], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 44 to 47. -/
 def dlAp4_11 : List ApRow := [
-  ⟨44, 3, [4, 5, 10], 2, none⟩,
-  ⟨45, 3, [0, 1, 6, 7], 2, none⟩,
-  ⟨46, 3, [2, 3, 8, 9], 2, none⟩,
-  ⟨47, 3, [4, 5, 10, 11], 2, none⟩]
+  ⟨44, 3, [4, 5, 10], 2, none, none⟩,
+  ⟨45, 3, [0, 1, 6, 7], 2, none, none⟩,
+  ⟨46, 3, [2, 3, 8, 9], 2, none, none⟩,
+  ⟨47, 3, [4, 5, 10, 11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 48 to 51. -/
 def dlAp4_12 : List ApRow := [
-  ⟨48, 1, [0], 2, none⟩,
-  ⟨49, 1, [1], 2, none⟩,
-  ⟨50, 1, [6], 2, none⟩,
-  ⟨51, 1, [7], 2, none⟩]
+  ⟨48, 1, [0], 2, none, none⟩,
+  ⟨49, 1, [1], 2, none, none⟩,
+  ⟨50, 1, [6], 2, none, none⟩,
+  ⟨51, 1, [7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 52 to 55. -/
 def dlAp4_13 : List ApRow := [
-  ⟨52, 1, [0, 1], 2, none⟩,
-  ⟨53, 1, [6, 7], 2, none⟩,
-  ⟨54, 2, [0, 1], 2, none⟩,
-  ⟨55, 2, [2, 3], 2, none⟩]
+  ⟨52, 1, [0, 1], 2, none, none⟩,
+  ⟨53, 1, [6, 7], 2, none, none⟩,
+  ⟨54, 2, [0, 1], 2, none, none⟩,
+  ⟨55, 2, [2, 3], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 56 to 57. -/
 def dlAp4_14 : List ApRow := [
-  ⟨56, 2, [6, 7], 2, none⟩,
-  ⟨57, 2, [8, 9], 2, none⟩]
+  ⟨56, 2, [6, 7], 2, none, none⟩,
+  ⟨57, 2, [8, 9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-247"]
 def dlAp4 : ApTable :=
   { dmrsType := 2, maxLength := 2, enhanced := false,
     layers := (1, 4), transformPrecoding := false,
@@ -470,15 +463,15 @@ def dlAp4 : ApTable :=
 
 /-- Table 7.3.1.2.2-4, two codewords, rows 0 to 3. -/
 def dlAp4cw2_0 : List ApRow := [
-  ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
-  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 6], 2, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 6, 8], 2, none⟩]
+  ⟨0, 3, [0, 1, 2, 3, 4], 1, none, none⟩,
+  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 6], 2, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 6, 8], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, two codewords, rows 4 to 5. -/
 def dlAp4cw2_1 : List ApRow := [
-  ⟨4, 2, [0, 1, 2, 3, 6, 7, 8], 2, none⟩,
-  ⟨5, 2, [0, 1, 2, 3, 6, 7, 8, 9], 2, none⟩]
+  ⟨4, 2, [0, 1, 2, 3, 6, 7, 8], 2, none, none⟩,
+  ⟨5, 2, [0, 1, 2, 3, 6, 7, 8, 9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4, two codewords. -/
 def dlAp4cw2 : ApTable :=
@@ -489,110 +482,109 @@ def dlAp4cw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 0 to 3. -/
 def dlAp4A_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 4 to 7. -/
 def dlAp4A_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 8 to 11. -/
 def dlAp4A_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 3, [0], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 3, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 12 to 15. -/
 def dlAp4A_3 : List ApRow := [
-  ⟨12, 3, [1], 1, none⟩,
-  ⟨13, 3, [2], 1, none⟩,
-  ⟨14, 3, [3], 1, none⟩,
-  ⟨15, 3, [4], 1, none⟩]
+  ⟨12, 3, [1], 1, none, none⟩,
+  ⟨13, 3, [2], 1, none, none⟩,
+  ⟨14, 3, [3], 1, none, none⟩,
+  ⟨15, 3, [4], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 16 to 19. -/
 def dlAp4A_4 : List ApRow := [
-  ⟨16, 3, [5], 1, none⟩,
-  ⟨17, 3, [0, 1], 1, none⟩,
-  ⟨18, 3, [2, 3], 1, none⟩,
-  ⟨19, 3, [4, 5], 1, none⟩]
+  ⟨16, 3, [5], 1, none, none⟩,
+  ⟨17, 3, [0, 1], 1, none, none⟩,
+  ⟨18, 3, [2, 3], 1, none, none⟩,
+  ⟨19, 3, [4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 20 to 23. -/
 def dlAp4A_5 : List ApRow := [
-  ⟨20, 3, [0, 1, 2], 1, none⟩,
-  ⟨21, 3, [3, 4, 5], 1, none⟩,
-  ⟨22, 3, [0, 1, 2, 3], 1, none⟩,
-  ⟨23, 2, [0, 2], 1, none⟩]
+  ⟨20, 3, [0, 1, 2], 1, none, none⟩,
+  ⟨21, 3, [3, 4, 5], 1, none, none⟩,
+  ⟨22, 3, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨23, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 24 to 27. -/
 def dlAp4A_6 : List ApRow := [
-  ⟨24, 3, [0], 2, none⟩,
-  ⟨25, 3, [1], 2, none⟩,
-  ⟨26, 3, [2], 2, none⟩,
-  ⟨27, 3, [3], 2, none⟩]
+  ⟨24, 3, [0], 2, none, none⟩,
+  ⟨25, 3, [1], 2, none, none⟩,
+  ⟨26, 3, [2], 2, none, none⟩,
+  ⟨27, 3, [3], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 28 to 31. -/
 def dlAp4A_7 : List ApRow := [
-  ⟨28, 3, [4], 2, none⟩,
-  ⟨29, 3, [5], 2, none⟩,
-  ⟨30, 3, [6], 2, none⟩,
-  ⟨31, 3, [7], 2, none⟩]
+  ⟨28, 3, [4], 2, none, none⟩,
+  ⟨29, 3, [5], 2, none, none⟩,
+  ⟨30, 3, [6], 2, none, none⟩,
+  ⟨31, 3, [7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 32 to 35. -/
 def dlAp4A_8 : List ApRow := [
-  ⟨32, 3, [8], 2, none⟩,
-  ⟨33, 3, [9], 2, none⟩,
-  ⟨34, 3, [10], 2, none⟩,
-  ⟨35, 3, [11], 2, none⟩]
+  ⟨32, 3, [8], 2, none, none⟩,
+  ⟨33, 3, [9], 2, none, none⟩,
+  ⟨34, 3, [10], 2, none, none⟩,
+  ⟨35, 3, [11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 36 to 39. -/
 def dlAp4A_9 : List ApRow := [
-  ⟨36, 3, [0, 1], 2, none⟩,
-  ⟨37, 3, [2, 3], 2, none⟩,
-  ⟨38, 3, [4, 5], 2, none⟩,
-  ⟨39, 3, [6, 7], 2, none⟩]
+  ⟨36, 3, [0, 1], 2, none, none⟩,
+  ⟨37, 3, [2, 3], 2, none, none⟩,
+  ⟨38, 3, [4, 5], 2, none, none⟩,
+  ⟨39, 3, [6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 40 to 43. -/
 def dlAp4A_10 : List ApRow := [
-  ⟨40, 3, [8, 9], 2, none⟩,
-  ⟨41, 3, [10, 11], 2, none⟩,
-  ⟨42, 3, [0, 1, 6], 2, none⟩,
-  ⟨43, 3, [2, 3, 8], 2, none⟩]
+  ⟨40, 3, [8, 9], 2, none, none⟩,
+  ⟨41, 3, [10, 11], 2, none, none⟩,
+  ⟨42, 3, [0, 1, 6], 2, none, none⟩,
+  ⟨43, 3, [2, 3, 8], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 44 to 47. -/
 def dlAp4A_11 : List ApRow := [
-  ⟨44, 3, [4, 5, 10], 2, none⟩,
-  ⟨45, 3, [0, 1, 6, 7], 2, none⟩,
-  ⟨46, 3, [2, 3, 8, 9], 2, none⟩,
-  ⟨47, 3, [4, 5, 10, 11], 2, none⟩]
+  ⟨44, 3, [4, 5, 10], 2, none, none⟩,
+  ⟨45, 3, [0, 1, 6, 7], 2, none, none⟩,
+  ⟨46, 3, [2, 3, 8, 9], 2, none, none⟩,
+  ⟨47, 3, [4, 5, 10, 11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 48 to 51. -/
 def dlAp4A_12 : List ApRow := [
-  ⟨48, 1, [0], 2, none⟩,
-  ⟨49, 1, [1], 2, none⟩,
-  ⟨50, 1, [6], 2, none⟩,
-  ⟨51, 1, [7], 2, none⟩]
+  ⟨48, 1, [0], 2, none, none⟩,
+  ⟨49, 1, [1], 2, none, none⟩,
+  ⟨50, 1, [6], 2, none, none⟩,
+  ⟨51, 1, [7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 52 to 55. -/
 def dlAp4A_13 : List ApRow := [
-  ⟨52, 1, [0, 1], 2, none⟩,
-  ⟨53, 1, [6, 7], 2, none⟩,
-  ⟨54, 2, [0, 1], 2, none⟩,
-  ⟨55, 2, [2, 3], 2, none⟩]
+  ⟨52, 1, [0, 1], 2, none, none⟩,
+  ⟨53, 1, [6, 7], 2, none, none⟩,
+  ⟨54, 2, [0, 1], 2, none, none⟩,
+  ⟨55, 2, [2, 3], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 56 to 58. -/
 def dlAp4A_14 : List ApRow := [
-  ⟨56, 2, [6, 7], 2, none⟩,
-  ⟨57, 2, [8, 9], 2, none⟩,
-  ⟨58, 2, [0, 2, 3], 1, none⟩]
+  ⟨56, 2, [6, 7], 2, none, none⟩,
+  ⟨57, 2, [8, 9], 2, none, none⟩,
+  ⟨58, 2, [0, 2, 3], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-268"]
 def dlAp4A : ApTable :=
   { dmrsType := 2, maxLength := 2, enhanced := false,
     layers := (1, 4), transformPrecoding := false,
@@ -601,15 +593,15 @@ def dlAp4A : ApTable :=
 
 /-- Table 7.3.1.2.2-4A, two codewords, rows 0 to 3. -/
 def dlAp4Acw2_0 : List ApRow := [
-  ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
-  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 6], 2, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 6, 8], 2, none⟩]
+  ⟨0, 3, [0, 1, 2, 3, 4], 1, none, none⟩,
+  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 6], 2, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 6, 8], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, two codewords, rows 4 to 5. -/
 def dlAp4Acw2_1 : List ApRow := [
-  ⟨4, 2, [0, 1, 2, 3, 6, 7, 8], 2, none⟩,
-  ⟨5, 2, [0, 1, 2, 3, 6, 7, 8, 9], 2, none⟩]
+  ⟨4, 2, [0, 1, 2, 3, 6, 7, 8], 2, none, none⟩,
+  ⟨5, 2, [0, 1, 2, 3, 6, 7, 8, 9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-4A, two codewords. -/
 def dlAp4Acw2 : ApTable :=
@@ -620,54 +612,53 @@ def dlAp4Acw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-7, one codeword, rows 0 to 3. -/
 def dlAp7_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7, one codeword, rows 4 to 7. -/
 def dlAp7_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7, one codeword, rows 8 to 11. -/
 def dlAp7_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 2, [0, 2], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7, one codeword, rows 12 to 15. -/
 def dlAp7_3 : List ApRow := [
-  ⟨12, 1, [8], 1, none⟩,
-  ⟨13, 1, [9], 1, none⟩,
-  ⟨14, 1, [8, 9], 1, none⟩,
-  ⟨15, 2, [8], 1, none⟩]
+  ⟨12, 1, [8], 1, none, none⟩,
+  ⟨13, 1, [9], 1, none, none⟩,
+  ⟨14, 1, [8, 9], 1, none, none⟩,
+  ⟨15, 2, [8], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7, one codeword, rows 16 to 19. -/
 def dlAp7_4 : List ApRow := [
-  ⟨16, 2, [9], 1, none⟩,
-  ⟨17, 2, [10], 1, none⟩,
-  ⟨18, 2, [11], 1, none⟩,
-  ⟨19, 2, [8, 9], 1, none⟩]
+  ⟨16, 2, [9], 1, none, none⟩,
+  ⟨17, 2, [10], 1, none, none⟩,
+  ⟨18, 2, [11], 1, none, none⟩,
+  ⟨19, 2, [8, 9], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7, one codeword, rows 20 to 23. -/
 def dlAp7_5 : List ApRow := [
-  ⟨20, 2, [10, 11], 1, none⟩,
-  ⟨21, 1, [0, 1, 8], 1, none⟩,
-  ⟨22, 1, [0, 1, 8, 9], 1, none⟩,
-  ⟨23, 2, [0, 1, 8], 1, none⟩]
+  ⟨20, 2, [10, 11], 1, none, none⟩,
+  ⟨21, 1, [0, 1, 8], 1, none, none⟩,
+  ⟨22, 1, [0, 1, 8, 9], 1, none, none⟩,
+  ⟨23, 2, [0, 1, 8], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7, one codeword, rows 24 to 26. -/
 def dlAp7_6 : List ApRow := [
-  ⟨24, 2, [0, 1, 8, 9], 1, none⟩,
-  ⟨25, 2, [2, 3, 10], 1, none⟩,
-  ⟨26, 2, [2, 3, 10, 11], 1, none⟩]
+  ⟨24, 2, [0, 1, 8, 9], 1, none, none⟩,
+  ⟨25, 2, [2, 3, 10], 1, none, none⟩,
+  ⟨26, 2, [2, 3, 10, 11], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-311" "REQ-38212-7.3.1.2.2-312"]
 def dlAp7 : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := true,
     layers := (1, 4), transformPrecoding := false,
@@ -676,10 +667,10 @@ def dlAp7 : ApTable :=
 
 /-- Table 7.3.1.2.2-7, two codewords, rows 0 to 3. -/
 def dlAp7cw2_0 : List ApRow := [
-  ⟨0, 2, [0, 1, 2, 3, 8], 1, none⟩,
-  ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 8, 9, 10], 1, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 8, 9, 10, 11], 1, none⟩]
+  ⟨0, 2, [0, 1, 2, 3, 8], 1, none, none⟩,
+  ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 8, 9, 10], 1, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 8, 9, 10, 11], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7, two codewords. -/
 def dlAp7cw2 : ApTable :=
@@ -690,55 +681,54 @@ def dlAp7cw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-7A, one codeword, rows 0 to 3. -/
 def dlAp7A_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7A, one codeword, rows 4 to 7. -/
 def dlAp7A_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7A, one codeword, rows 8 to 11. -/
 def dlAp7A_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 2, [0, 2], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7A, one codeword, rows 12 to 15. -/
 def dlAp7A_3 : List ApRow := [
-  ⟨12, 1, [8], 1, none⟩,
-  ⟨13, 1, [9], 1, none⟩,
-  ⟨14, 1, [8, 9], 1, none⟩,
-  ⟨15, 2, [8], 1, none⟩]
+  ⟨12, 1, [8], 1, none, none⟩,
+  ⟨13, 1, [9], 1, none, none⟩,
+  ⟨14, 1, [8, 9], 1, none, none⟩,
+  ⟨15, 2, [8], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7A, one codeword, rows 16 to 19. -/
 def dlAp7A_4 : List ApRow := [
-  ⟨16, 2, [9], 1, none⟩,
-  ⟨17, 2, [10], 1, none⟩,
-  ⟨18, 2, [11], 1, none⟩,
-  ⟨19, 2, [8, 9], 1, none⟩]
+  ⟨16, 2, [9], 1, none, none⟩,
+  ⟨17, 2, [10], 1, none, none⟩,
+  ⟨18, 2, [11], 1, none, none⟩,
+  ⟨19, 2, [8, 9], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7A, one codeword, rows 20 to 23. -/
 def dlAp7A_5 : List ApRow := [
-  ⟨20, 2, [10, 11], 1, none⟩,
-  ⟨21, 1, [0, 1, 8], 1, none⟩,
-  ⟨22, 1, [0, 1, 8, 9], 1, none⟩,
-  ⟨23, 2, [0, 1, 8], 1, none⟩]
+  ⟨20, 2, [10, 11], 1, none, none⟩,
+  ⟨21, 1, [0, 1, 8], 1, none, none⟩,
+  ⟨22, 1, [0, 1, 8, 9], 1, none, none⟩,
+  ⟨23, 2, [0, 1, 8], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7A, one codeword, rows 24 to 27. -/
 def dlAp7A_6 : List ApRow := [
-  ⟨24, 2, [0, 1, 8, 9], 1, none⟩,
-  ⟨25, 2, [2, 3, 10], 1, none⟩,
-  ⟨26, 2, [2, 3, 10, 11], 1, none⟩,
-  ⟨27, 2, [0, 2, 3], 1, none⟩]
+  ⟨24, 2, [0, 1, 8, 9], 1, none, none⟩,
+  ⟨25, 2, [2, 3, 10], 1, none, none⟩,
+  ⟨26, 2, [2, 3, 10, 11], 1, none, none⟩,
+  ⟨27, 2, [0, 2, 3], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7A, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-329" "REQ-38212-7.3.1.2.2-330"]
 def dlAp7A : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := true,
     layers := (1, 4), transformPrecoding := false,
@@ -747,10 +737,10 @@ def dlAp7A : ApTable :=
 
 /-- Table 7.3.1.2.2-7A, two codewords, rows 0 to 3. -/
 def dlAp7Acw2_0 : List ApRow := [
-  ⟨0, 2, [0, 1, 2, 3, 8], 1, none⟩,
-  ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 8, 9, 10], 1, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 8, 9, 10, 11], 1, none⟩]
+  ⟨0, 2, [0, 1, 2, 3, 8], 1, none, none⟩,
+  ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 8, 9, 10], 1, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 8, 9, 10, 11], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-7A, two codewords. -/
 def dlAp7Acw2 : ApTable :=
@@ -761,123 +751,122 @@ def dlAp7Acw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 0 to 3. -/
 def dlAp8_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 4 to 7. -/
 def dlAp8_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 8 to 11. -/
 def dlAp8_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 2, [0, 2], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 12 to 15. -/
 def dlAp8_3 : List ApRow := [
-  ⟨12, 1, [8], 1, none⟩,
-  ⟨13, 1, [9], 1, none⟩,
-  ⟨14, 1, [8, 9], 1, none⟩,
-  ⟨15, 2, [8], 1, none⟩]
+  ⟨12, 1, [8], 1, none, none⟩,
+  ⟨13, 1, [9], 1, none, none⟩,
+  ⟨14, 1, [8, 9], 1, none, none⟩,
+  ⟨15, 2, [8], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 16 to 19. -/
 def dlAp8_4 : List ApRow := [
-  ⟨16, 2, [9], 1, none⟩,
-  ⟨17, 2, [10], 1, none⟩,
-  ⟨18, 2, [11], 1, none⟩,
-  ⟨19, 2, [8, 9], 1, none⟩]
+  ⟨16, 2, [9], 1, none, none⟩,
+  ⟨17, 2, [10], 1, none, none⟩,
+  ⟨18, 2, [11], 1, none, none⟩,
+  ⟨19, 2, [8, 9], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 20 to 23. -/
 def dlAp8_5 : List ApRow := [
-  ⟨20, 2, [10, 11], 1, none⟩,
-  ⟨21, 1, [0, 1, 8], 1, none⟩,
-  ⟨22, 1, [0, 1, 8, 9], 1, none⟩,
-  ⟨23, 2, [0, 1, 8], 1, none⟩]
+  ⟨20, 2, [10, 11], 1, none, none⟩,
+  ⟨21, 1, [0, 1, 8], 1, none, none⟩,
+  ⟨22, 1, [0, 1, 8, 9], 1, none, none⟩,
+  ⟨23, 2, [0, 1, 8], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 24 to 27. -/
 def dlAp8_6 : List ApRow := [
-  ⟨24, 2, [0, 1, 8, 9], 1, none⟩,
-  ⟨25, 2, [2, 3, 10], 1, none⟩,
-  ⟨26, 2, [2, 3, 10, 11], 1, none⟩,
-  ⟨27, 2, [0], 2, none⟩]
+  ⟨24, 2, [0, 1, 8, 9], 1, none, none⟩,
+  ⟨25, 2, [2, 3, 10], 1, none, none⟩,
+  ⟨26, 2, [2, 3, 10, 11], 1, none, none⟩,
+  ⟨27, 2, [0], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 28 to 31. -/
 def dlAp8_7 : List ApRow := [
-  ⟨28, 2, [1], 2, none⟩,
-  ⟨29, 2, [2], 2, none⟩,
-  ⟨30, 2, [3], 2, none⟩,
-  ⟨31, 2, [4], 2, none⟩]
+  ⟨28, 2, [1], 2, none, none⟩,
+  ⟨29, 2, [2], 2, none, none⟩,
+  ⟨30, 2, [3], 2, none, none⟩,
+  ⟨31, 2, [4], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 32 to 35. -/
 def dlAp8_8 : List ApRow := [
-  ⟨32, 2, [5], 2, none⟩,
-  ⟨33, 2, [6], 2, none⟩,
-  ⟨34, 2, [7], 2, none⟩,
-  ⟨35, 2, [0, 1], 2, none⟩]
+  ⟨32, 2, [5], 2, none, none⟩,
+  ⟨33, 2, [6], 2, none, none⟩,
+  ⟨34, 2, [7], 2, none, none⟩,
+  ⟨35, 2, [0, 1], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 36 to 39. -/
 def dlAp8_9 : List ApRow := [
-  ⟨36, 2, [2, 3], 2, none⟩,
-  ⟨37, 2, [4, 5], 2, none⟩,
-  ⟨38, 2, [6, 7], 2, none⟩,
-  ⟨39, 2, [0, 4], 2, none⟩]
+  ⟨36, 2, [2, 3], 2, none, none⟩,
+  ⟨37, 2, [4, 5], 2, none, none⟩,
+  ⟨38, 2, [6, 7], 2, none, none⟩,
+  ⟨39, 2, [0, 4], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 40 to 43. -/
 def dlAp8_10 : List ApRow := [
-  ⟨40, 2, [2, 6], 2, none⟩,
-  ⟨41, 2, [0, 1, 4], 2, none⟩,
-  ⟨42, 2, [2, 3, 6], 2, none⟩,
-  ⟨43, 2, [0, 1, 4, 5], 2, none⟩]
+  ⟨40, 2, [2, 6], 2, none, none⟩,
+  ⟨41, 2, [0, 1, 4], 2, none, none⟩,
+  ⟨42, 2, [2, 3, 6], 2, none, none⟩,
+  ⟨43, 2, [0, 1, 4, 5], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 44 to 47. -/
 def dlAp8_11 : List ApRow := [
-  ⟨44, 2, [2, 3, 6, 7], 2, none⟩,
-  ⟨45, 2, [0, 2, 4, 6], 2, none⟩,
-  ⟨46, 2, [8], 2, none⟩,
-  ⟨47, 2, [9], 2, none⟩]
+  ⟨44, 2, [2, 3, 6, 7], 2, none, none⟩,
+  ⟨45, 2, [0, 2, 4, 6], 2, none, none⟩,
+  ⟨46, 2, [8], 2, none, none⟩,
+  ⟨47, 2, [9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 48 to 51. -/
 def dlAp8_12 : List ApRow := [
-  ⟨48, 2, [10], 2, none⟩,
-  ⟨49, 2, [11], 2, none⟩,
-  ⟨50, 2, [12], 2, none⟩,
-  ⟨51, 2, [13], 2, none⟩]
+  ⟨48, 2, [10], 2, none, none⟩,
+  ⟨49, 2, [11], 2, none, none⟩,
+  ⟨50, 2, [12], 2, none, none⟩,
+  ⟨51, 2, [13], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 52 to 55. -/
 def dlAp8_13 : List ApRow := [
-  ⟨52, 2, [14], 2, none⟩,
-  ⟨53, 2, [15], 2, none⟩,
-  ⟨54, 2, [8, 9], 2, none⟩,
-  ⟨55, 2, [10, 11], 2, none⟩]
+  ⟨52, 2, [14], 2, none, none⟩,
+  ⟨53, 2, [15], 2, none, none⟩,
+  ⟨54, 2, [8, 9], 2, none, none⟩,
+  ⟨55, 2, [10, 11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 56 to 59. -/
 def dlAp8_14 : List ApRow := [
-  ⟨56, 2, [12, 13], 2, none⟩,
-  ⟨57, 2, [14, 15], 2, none⟩,
-  ⟨58, 2, [0, 1, 8], 2, none⟩,
-  ⟨59, 2, [0, 1, 8, 9], 2, none⟩]
+  ⟨56, 2, [12, 13], 2, none, none⟩,
+  ⟨57, 2, [14, 15], 2, none, none⟩,
+  ⟨58, 2, [0, 1, 8], 2, none, none⟩,
+  ⟨59, 2, [0, 1, 8, 9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 60 to 63. -/
 def dlAp8_15 : List ApRow := [
-  ⟨60, 2, [4, 5, 12], 2, none⟩,
-  ⟨61, 2, [4, 5, 12, 13], 2, none⟩,
-  ⟨62, 2, [2, 3, 10], 2, none⟩,
-  ⟨63, 2, [2, 3, 10, 11], 2, none⟩]
+  ⟨60, 2, [4, 5, 12], 2, none, none⟩,
+  ⟨61, 2, [4, 5, 12, 13], 2, none, none⟩,
+  ⟨62, 2, [2, 3, 10], 2, none, none⟩,
+  ⟨63, 2, [2, 3, 10, 11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 64 to 65. -/
 def dlAp8_16 : List ApRow := [
-  ⟨64, 2, [6, 7, 14], 2, none⟩,
-  ⟨65, 2, [6, 7, 14, 15], 2, none⟩]
+  ⟨64, 2, [6, 7, 14], 2, none, none⟩,
+  ⟨65, 2, [6, 7, 14, 15], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-347" "REQ-38212-7.3.1.2.2-348"]
 def dlAp8 : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := true,
     layers := (1, 4), transformPrecoding := false,
@@ -886,31 +875,31 @@ def dlAp8 : ApTable :=
 
 /-- Table 7.3.1.2.2-8, two codewords, rows 0 to 3. -/
 def dlAp8cw2_0 : List ApRow := [
-  ⟨0, 2, [0, 1, 2, 3, 8], 1, none⟩,
-  ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 8, 9, 10], 1, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 8, 9, 10, 11], 1, none⟩]
+  ⟨0, 2, [0, 1, 2, 3, 8], 1, none, none⟩,
+  ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 8, 9, 10], 1, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 8, 9, 10, 11], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, two codewords, rows 4 to 7. -/
 def dlAp8cw2_1 : List ApRow := [
-  ⟨4, 2, [0, 1, 2, 3, 4], 2, none⟩,
-  ⟨5, 2, [0, 1, 2, 3, 4, 6], 2, none⟩,
-  ⟨6, 2, [0, 1, 2, 3, 4, 5, 6], 2, none⟩,
-  ⟨7, 2, [0, 1, 2, 3, 4, 5, 6, 7], 2, none⟩]
+  ⟨4, 2, [0, 1, 2, 3, 4], 2, none, none⟩,
+  ⟨5, 2, [0, 1, 2, 3, 4, 6], 2, none, none⟩,
+  ⟨6, 2, [0, 1, 2, 3, 4, 5, 6], 2, none, none⟩,
+  ⟨7, 2, [0, 1, 2, 3, 4, 5, 6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, two codewords, rows 8 to 11. -/
 def dlAp8cw2_2 : List ApRow := [
-  ⟨8, 1, [0, 1, 4, 5, 8], 2, none⟩,
-  ⟨9, 1, [0, 1, 4, 5, 8, 12], 2, none⟩,
-  ⟨10, 1, [0, 1, 4, 5, 8, 9, 12], 2, none⟩,
-  ⟨11, 1, [0, 1, 4, 5, 8, 9, 12, 13], 2, none⟩]
+  ⟨8, 1, [0, 1, 4, 5, 8], 2, none, none⟩,
+  ⟨9, 1, [0, 1, 4, 5, 8, 12], 2, none, none⟩,
+  ⟨10, 1, [0, 1, 4, 5, 8, 9, 12], 2, none, none⟩,
+  ⟨11, 1, [0, 1, 4, 5, 8, 9, 12, 13], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, two codewords, rows 12 to 15. -/
 def dlAp8cw2_3 : List ApRow := [
-  ⟨12, 2, [0, 1, 4, 5, 8], 2, none⟩,
-  ⟨13, 2, [0, 1, 4, 5, 8, 12], 2, none⟩,
-  ⟨14, 2, [0, 1, 4, 5, 8, 9, 12], 2, none⟩,
-  ⟨15, 2, [0, 1, 4, 5, 8, 9, 12, 13], 2, none⟩]
+  ⟨12, 2, [0, 1, 4, 5, 8], 2, none, none⟩,
+  ⟨13, 2, [0, 1, 4, 5, 8, 12], 2, none, none⟩,
+  ⟨14, 2, [0, 1, 4, 5, 8, 9, 12], 2, none, none⟩,
+  ⟨15, 2, [0, 1, 4, 5, 8, 9, 12, 13], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8, two codewords. -/
 def dlAp8cw2 : ApTable :=
@@ -921,124 +910,123 @@ def dlAp8cw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 0 to 3. -/
 def dlAp8A_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 4 to 7. -/
 def dlAp8A_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 8 to 11. -/
 def dlAp8A_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 2, [0, 2], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 12 to 15. -/
 def dlAp8A_3 : List ApRow := [
-  ⟨12, 1, [8], 1, none⟩,
-  ⟨13, 1, [9], 1, none⟩,
-  ⟨14, 1, [8, 9], 1, none⟩,
-  ⟨15, 2, [8], 1, none⟩]
+  ⟨12, 1, [8], 1, none, none⟩,
+  ⟨13, 1, [9], 1, none, none⟩,
+  ⟨14, 1, [8, 9], 1, none, none⟩,
+  ⟨15, 2, [8], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 16 to 19. -/
 def dlAp8A_4 : List ApRow := [
-  ⟨16, 2, [9], 1, none⟩,
-  ⟨17, 2, [10], 1, none⟩,
-  ⟨18, 2, [11], 1, none⟩,
-  ⟨19, 2, [8, 9], 1, none⟩]
+  ⟨16, 2, [9], 1, none, none⟩,
+  ⟨17, 2, [10], 1, none, none⟩,
+  ⟨18, 2, [11], 1, none, none⟩,
+  ⟨19, 2, [8, 9], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 20 to 23. -/
 def dlAp8A_5 : List ApRow := [
-  ⟨20, 2, [10, 11], 1, none⟩,
-  ⟨21, 1, [0, 1, 8], 1, none⟩,
-  ⟨22, 1, [0, 1, 8, 9], 1, none⟩,
-  ⟨23, 2, [0, 1, 8], 1, none⟩]
+  ⟨20, 2, [10, 11], 1, none, none⟩,
+  ⟨21, 1, [0, 1, 8], 1, none, none⟩,
+  ⟨22, 1, [0, 1, 8, 9], 1, none, none⟩,
+  ⟨23, 2, [0, 1, 8], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 24 to 27. -/
 def dlAp8A_6 : List ApRow := [
-  ⟨24, 2, [0, 1, 8, 9], 1, none⟩,
-  ⟨25, 2, [2, 3, 10], 1, none⟩,
-  ⟨26, 2, [2, 3, 10, 11], 1, none⟩,
-  ⟨27, 2, [0], 2, none⟩]
+  ⟨24, 2, [0, 1, 8, 9], 1, none, none⟩,
+  ⟨25, 2, [2, 3, 10], 1, none, none⟩,
+  ⟨26, 2, [2, 3, 10, 11], 1, none, none⟩,
+  ⟨27, 2, [0], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 28 to 31. -/
 def dlAp8A_7 : List ApRow := [
-  ⟨28, 2, [1], 2, none⟩,
-  ⟨29, 2, [2], 2, none⟩,
-  ⟨30, 2, [3], 2, none⟩,
-  ⟨31, 2, [4], 2, none⟩]
+  ⟨28, 2, [1], 2, none, none⟩,
+  ⟨29, 2, [2], 2, none, none⟩,
+  ⟨30, 2, [3], 2, none, none⟩,
+  ⟨31, 2, [4], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 32 to 35. -/
 def dlAp8A_8 : List ApRow := [
-  ⟨32, 2, [5], 2, none⟩,
-  ⟨33, 2, [6], 2, none⟩,
-  ⟨34, 2, [7], 2, none⟩,
-  ⟨35, 2, [0, 1], 2, none⟩]
+  ⟨32, 2, [5], 2, none, none⟩,
+  ⟨33, 2, [6], 2, none, none⟩,
+  ⟨34, 2, [7], 2, none, none⟩,
+  ⟨35, 2, [0, 1], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 36 to 39. -/
 def dlAp8A_9 : List ApRow := [
-  ⟨36, 2, [2, 3], 2, none⟩,
-  ⟨37, 2, [4, 5], 2, none⟩,
-  ⟨38, 2, [6, 7], 2, none⟩,
-  ⟨39, 2, [0, 4], 2, none⟩]
+  ⟨36, 2, [2, 3], 2, none, none⟩,
+  ⟨37, 2, [4, 5], 2, none, none⟩,
+  ⟨38, 2, [6, 7], 2, none, none⟩,
+  ⟨39, 2, [0, 4], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 40 to 43. -/
 def dlAp8A_10 : List ApRow := [
-  ⟨40, 2, [2, 6], 2, none⟩,
-  ⟨41, 2, [0, 1, 4], 2, none⟩,
-  ⟨42, 2, [2, 3, 6], 2, none⟩,
-  ⟨43, 2, [0, 1, 4, 5], 2, none⟩]
+  ⟨40, 2, [2, 6], 2, none, none⟩,
+  ⟨41, 2, [0, 1, 4], 2, none, none⟩,
+  ⟨42, 2, [2, 3, 6], 2, none, none⟩,
+  ⟨43, 2, [0, 1, 4, 5], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 44 to 47. -/
 def dlAp8A_11 : List ApRow := [
-  ⟨44, 2, [2, 3, 6, 7], 2, none⟩,
-  ⟨45, 2, [0, 2, 4, 6], 2, none⟩,
-  ⟨46, 2, [8], 2, none⟩,
-  ⟨47, 2, [9], 2, none⟩]
+  ⟨44, 2, [2, 3, 6, 7], 2, none, none⟩,
+  ⟨45, 2, [0, 2, 4, 6], 2, none, none⟩,
+  ⟨46, 2, [8], 2, none, none⟩,
+  ⟨47, 2, [9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 48 to 51. -/
 def dlAp8A_12 : List ApRow := [
-  ⟨48, 2, [10], 2, none⟩,
-  ⟨49, 2, [11], 2, none⟩,
-  ⟨50, 2, [12], 2, none⟩,
-  ⟨51, 2, [13], 2, none⟩]
+  ⟨48, 2, [10], 2, none, none⟩,
+  ⟨49, 2, [11], 2, none, none⟩,
+  ⟨50, 2, [12], 2, none, none⟩,
+  ⟨51, 2, [13], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 52 to 55. -/
 def dlAp8A_13 : List ApRow := [
-  ⟨52, 2, [14], 2, none⟩,
-  ⟨53, 2, [15], 2, none⟩,
-  ⟨54, 2, [8, 9], 2, none⟩,
-  ⟨55, 2, [10, 11], 2, none⟩]
+  ⟨52, 2, [14], 2, none, none⟩,
+  ⟨53, 2, [15], 2, none, none⟩,
+  ⟨54, 2, [8, 9], 2, none, none⟩,
+  ⟨55, 2, [10, 11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 56 to 59. -/
 def dlAp8A_14 : List ApRow := [
-  ⟨56, 2, [12, 13], 2, none⟩,
-  ⟨57, 2, [14, 15], 2, none⟩,
-  ⟨58, 2, [0, 1, 8], 2, none⟩,
-  ⟨59, 2, [0, 1, 8, 9], 2, none⟩]
+  ⟨56, 2, [12, 13], 2, none, none⟩,
+  ⟨57, 2, [14, 15], 2, none, none⟩,
+  ⟨58, 2, [0, 1, 8], 2, none, none⟩,
+  ⟨59, 2, [0, 1, 8, 9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 60 to 63. -/
 def dlAp8A_15 : List ApRow := [
-  ⟨60, 2, [4, 5, 12], 2, none⟩,
-  ⟨61, 2, [4, 5, 12, 13], 2, none⟩,
-  ⟨62, 2, [2, 3, 10], 2, none⟩,
-  ⟨63, 2, [2, 3, 10, 11], 2, none⟩]
+  ⟨60, 2, [4, 5, 12], 2, none, none⟩,
+  ⟨61, 2, [4, 5, 12, 13], 2, none, none⟩,
+  ⟨62, 2, [2, 3, 10], 2, none, none⟩,
+  ⟨63, 2, [2, 3, 10, 11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 64 to 66. -/
 def dlAp8A_16 : List ApRow := [
-  ⟨64, 2, [6, 7, 14], 2, none⟩,
-  ⟨65, 2, [6, 7, 14, 15], 2, none⟩,
-  ⟨66, 2, [0, 2, 3], 1, none⟩]
+  ⟨64, 2, [6, 7, 14], 2, none, none⟩,
+  ⟨65, 2, [6, 7, 14, 15], 2, none, none⟩,
+  ⟨66, 2, [0, 2, 3], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-369" "REQ-38212-7.3.1.2.2-370"]
 def dlAp8A : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := true,
     layers := (1, 4), transformPrecoding := false,
@@ -1047,31 +1035,31 @@ def dlAp8A : ApTable :=
 
 /-- Table 7.3.1.2.2-8A, two codewords, rows 0 to 3. -/
 def dlAp8Acw2_0 : List ApRow := [
-  ⟨0, 2, [0, 1, 2, 3, 8], 1, none⟩,
-  ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 8, 9, 10], 1, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 8, 9, 10, 11], 1, none⟩]
+  ⟨0, 2, [0, 1, 2, 3, 8], 1, none, none⟩,
+  ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 8, 9, 10], 1, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 8, 9, 10, 11], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, two codewords, rows 4 to 7. -/
 def dlAp8Acw2_1 : List ApRow := [
-  ⟨4, 2, [0, 1, 2, 3, 4], 2, none⟩,
-  ⟨5, 2, [0, 1, 2, 3, 4, 6], 2, none⟩,
-  ⟨6, 2, [0, 1, 2, 3, 4, 5, 6], 2, none⟩,
-  ⟨7, 2, [0, 1, 2, 3, 4, 5, 6, 7], 2, none⟩]
+  ⟨4, 2, [0, 1, 2, 3, 4], 2, none, none⟩,
+  ⟨5, 2, [0, 1, 2, 3, 4, 6], 2, none, none⟩,
+  ⟨6, 2, [0, 1, 2, 3, 4, 5, 6], 2, none, none⟩,
+  ⟨7, 2, [0, 1, 2, 3, 4, 5, 6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, two codewords, rows 8 to 11. -/
 def dlAp8Acw2_2 : List ApRow := [
-  ⟨8, 1, [0, 1, 4, 5, 8], 2, none⟩,
-  ⟨9, 1, [0, 1, 4, 5, 8, 12], 2, none⟩,
-  ⟨10, 1, [0, 1, 4, 5, 8, 9, 12], 2, none⟩,
-  ⟨11, 1, [0, 1, 4, 5, 8, 9, 12, 13], 2, none⟩]
+  ⟨8, 1, [0, 1, 4, 5, 8], 2, none, none⟩,
+  ⟨9, 1, [0, 1, 4, 5, 8, 12], 2, none, none⟩,
+  ⟨10, 1, [0, 1, 4, 5, 8, 9, 12], 2, none, none⟩,
+  ⟨11, 1, [0, 1, 4, 5, 8, 9, 12, 13], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, two codewords, rows 12 to 15. -/
 def dlAp8Acw2_3 : List ApRow := [
-  ⟨12, 2, [0, 1, 4, 5, 8], 2, none⟩,
-  ⟨13, 2, [0, 1, 4, 5, 8, 12], 2, none⟩,
-  ⟨14, 2, [0, 1, 4, 5, 8, 9, 12], 2, none⟩,
-  ⟨15, 2, [0, 1, 4, 5, 8, 9, 12, 13], 2, none⟩]
+  ⟨12, 2, [0, 1, 4, 5, 8], 2, none, none⟩,
+  ⟨13, 2, [0, 1, 4, 5, 8, 12], 2, none, none⟩,
+  ⟨14, 2, [0, 1, 4, 5, 8, 9, 12], 2, none, none⟩,
+  ⟨15, 2, [0, 1, 4, 5, 8, 9, 12, 13], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-8A, two codewords. -/
 def dlAp8Acw2 : ApTable :=
@@ -1082,102 +1070,101 @@ def dlAp8Acw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 0 to 3. -/
 def dlAp9_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 4 to 7. -/
 def dlAp9_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 8 to 11. -/
 def dlAp9_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 3, [0], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 3, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 12 to 15. -/
 def dlAp9_3 : List ApRow := [
-  ⟨12, 3, [1], 1, none⟩,
-  ⟨13, 3, [2], 1, none⟩,
-  ⟨14, 3, [3], 1, none⟩,
-  ⟨15, 3, [4], 1, none⟩]
+  ⟨12, 3, [1], 1, none, none⟩,
+  ⟨13, 3, [2], 1, none, none⟩,
+  ⟨14, 3, [3], 1, none, none⟩,
+  ⟨15, 3, [4], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 16 to 19. -/
 def dlAp9_4 : List ApRow := [
-  ⟨16, 3, [5], 1, none⟩,
-  ⟨17, 3, [0, 1], 1, none⟩,
-  ⟨18, 3, [2, 3], 1, none⟩,
-  ⟨19, 3, [4, 5], 1, none⟩]
+  ⟨16, 3, [5], 1, none, none⟩,
+  ⟨17, 3, [0, 1], 1, none, none⟩,
+  ⟨18, 3, [2, 3], 1, none, none⟩,
+  ⟨19, 3, [4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 20 to 23. -/
 def dlAp9_5 : List ApRow := [
-  ⟨20, 3, [0, 1, 2], 1, none⟩,
-  ⟨21, 3, [3, 4, 5], 1, none⟩,
-  ⟨22, 3, [0, 1, 2, 3], 1, none⟩,
-  ⟨23, 2, [0, 2], 1, none⟩]
+  ⟨20, 3, [0, 1, 2], 1, none, none⟩,
+  ⟨21, 3, [3, 4, 5], 1, none, none⟩,
+  ⟨22, 3, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨23, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 24 to 27. -/
 def dlAp9_6 : List ApRow := [
-  ⟨24, 1, [12], 1, none⟩,
-  ⟨25, 1, [13], 1, none⟩,
-  ⟨26, 1, [12, 13], 1, none⟩,
-  ⟨27, 2, [12], 1, none⟩]
+  ⟨24, 1, [12], 1, none, none⟩,
+  ⟨25, 1, [13], 1, none, none⟩,
+  ⟨26, 1, [12, 13], 1, none, none⟩,
+  ⟨27, 2, [12], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 28 to 31. -/
 def dlAp9_7 : List ApRow := [
-  ⟨28, 2, [13], 1, none⟩,
-  ⟨29, 2, [14], 1, none⟩,
-  ⟨30, 2, [15], 1, none⟩,
-  ⟨31, 2, [12, 13], 1, none⟩]
+  ⟨28, 2, [13], 1, none, none⟩,
+  ⟨29, 2, [14], 1, none, none⟩,
+  ⟨30, 2, [15], 1, none, none⟩,
+  ⟨31, 2, [12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 32 to 35. -/
 def dlAp9_8 : List ApRow := [
-  ⟨32, 2, [14, 15], 1, none⟩,
-  ⟨33, 3, [12], 1, none⟩,
-  ⟨34, 3, [13], 1, none⟩,
-  ⟨35, 3, [14], 1, none⟩]
+  ⟨32, 2, [14, 15], 1, none, none⟩,
+  ⟨33, 3, [12], 1, none, none⟩,
+  ⟨34, 3, [13], 1, none, none⟩,
+  ⟨35, 3, [14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 36 to 39. -/
 def dlAp9_9 : List ApRow := [
-  ⟨36, 3, [15], 1, none⟩,
-  ⟨37, 3, [16], 1, none⟩,
-  ⟨38, 3, [17], 1, none⟩,
-  ⟨39, 3, [12, 13], 1, none⟩]
+  ⟨36, 3, [15], 1, none, none⟩,
+  ⟨37, 3, [16], 1, none, none⟩,
+  ⟨38, 3, [17], 1, none, none⟩,
+  ⟨39, 3, [12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 40 to 43. -/
 def dlAp9_10 : List ApRow := [
-  ⟨40, 3, [14, 15], 1, none⟩,
-  ⟨41, 3, [16, 17], 1, none⟩,
-  ⟨42, 1, [0, 1, 12], 1, none⟩,
-  ⟨43, 1, [0, 1, 12, 13], 1, none⟩]
+  ⟨40, 3, [14, 15], 1, none, none⟩,
+  ⟨41, 3, [16, 17], 1, none, none⟩,
+  ⟨42, 1, [0, 1, 12], 1, none, none⟩,
+  ⟨43, 1, [0, 1, 12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 44 to 47. -/
 def dlAp9_11 : List ApRow := [
-  ⟨44, 2, [0, 1, 12], 1, none⟩,
-  ⟨45, 2, [0, 1, 12, 13], 1, none⟩,
-  ⟨46, 2, [2, 3, 14], 1, none⟩,
-  ⟨47, 2, [2, 3, 14, 15], 1, none⟩]
+  ⟨44, 2, [0, 1, 12], 1, none, none⟩,
+  ⟨45, 2, [0, 1, 12, 13], 1, none, none⟩,
+  ⟨46, 2, [2, 3, 14], 1, none, none⟩,
+  ⟨47, 2, [2, 3, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 48 to 51. -/
 def dlAp9_12 : List ApRow := [
-  ⟨48, 3, [0, 1, 12], 1, none⟩,
-  ⟨49, 3, [0, 1, 12, 13], 1, none⟩,
-  ⟨50, 3, [2, 3, 14], 1, none⟩,
-  ⟨51, 3, [2, 3, 14, 15], 1, none⟩]
+  ⟨48, 3, [0, 1, 12], 1, none, none⟩,
+  ⟨49, 3, [0, 1, 12, 13], 1, none, none⟩,
+  ⟨50, 3, [2, 3, 14], 1, none, none⟩,
+  ⟨51, 3, [2, 3, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 52 to 53. -/
 def dlAp9_13 : List ApRow := [
-  ⟨52, 3, [4, 5, 16], 1, none⟩,
-  ⟨53, 3, [4, 5, 16, 17], 1, none⟩]
+  ⟨52, 3, [4, 5, 16], 1, none, none⟩,
+  ⟨53, 3, [4, 5, 16, 17], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-391" "REQ-38212-7.3.1.2.2-392"]
 def dlAp9 : ApTable :=
   { dmrsType := 2, maxLength := 1, enhanced := true,
     layers := (1, 4), transformPrecoding := false,
@@ -1186,22 +1173,22 @@ def dlAp9 : ApTable :=
 
 /-- Table 7.3.1.2.2-9, two codewords, rows 0 to 3. -/
 def dlAp9cw2_0 : List ApRow := [
-  ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
-  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 12], 1, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 12, 14], 1, none⟩]
+  ⟨0, 3, [0, 1, 2, 3, 4], 1, none, none⟩,
+  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 12], 1, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 12, 14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, two codewords, rows 4 to 7. -/
 def dlAp9cw2_1 : List ApRow := [
-  ⟨4, 2, [0, 1, 2, 3, 12, 13, 14], 1, none⟩,
-  ⟨5, 2, [0, 1, 2, 3, 12, 13, 14, 15], 1, none⟩,
-  ⟨6, 3, [0, 1, 2, 3, 12], 1, none⟩,
-  ⟨7, 3, [0, 1, 2, 3, 12, 14], 1, none⟩]
+  ⟨4, 2, [0, 1, 2, 3, 12, 13, 14], 1, none, none⟩,
+  ⟨5, 2, [0, 1, 2, 3, 12, 13, 14, 15], 1, none, none⟩,
+  ⟨6, 3, [0, 1, 2, 3, 12], 1, none, none⟩,
+  ⟨7, 3, [0, 1, 2, 3, 12, 14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, two codewords, rows 8 to 9. -/
 def dlAp9cw2_2 : List ApRow := [
-  ⟨8, 3, [0, 1, 2, 3, 12, 13, 14], 1, none⟩,
-  ⟨9, 3, [0, 1, 2, 3, 12, 13, 14, 15], 1, none⟩]
+  ⟨8, 3, [0, 1, 2, 3, 12, 13, 14], 1, none, none⟩,
+  ⟨9, 3, [0, 1, 2, 3, 12, 13, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9, two codewords. -/
 def dlAp9cw2 : ApTable :=
@@ -1212,103 +1199,102 @@ def dlAp9cw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 0 to 3. -/
 def dlAp9A_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 4 to 7. -/
 def dlAp9A_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 8 to 11. -/
 def dlAp9A_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 3, [0], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 3, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 12 to 15. -/
 def dlAp9A_3 : List ApRow := [
-  ⟨12, 3, [1], 1, none⟩,
-  ⟨13, 3, [2], 1, none⟩,
-  ⟨14, 3, [3], 1, none⟩,
-  ⟨15, 3, [4], 1, none⟩]
+  ⟨12, 3, [1], 1, none, none⟩,
+  ⟨13, 3, [2], 1, none, none⟩,
+  ⟨14, 3, [3], 1, none, none⟩,
+  ⟨15, 3, [4], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 16 to 19. -/
 def dlAp9A_4 : List ApRow := [
-  ⟨16, 3, [5], 1, none⟩,
-  ⟨17, 3, [0, 1], 1, none⟩,
-  ⟨18, 3, [2, 3], 1, none⟩,
-  ⟨19, 3, [4, 5], 1, none⟩]
+  ⟨16, 3, [5], 1, none, none⟩,
+  ⟨17, 3, [0, 1], 1, none, none⟩,
+  ⟨18, 3, [2, 3], 1, none, none⟩,
+  ⟨19, 3, [4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 20 to 23. -/
 def dlAp9A_5 : List ApRow := [
-  ⟨20, 3, [0, 1, 2], 1, none⟩,
-  ⟨21, 3, [3, 4, 5], 1, none⟩,
-  ⟨22, 3, [0, 1, 2, 3], 1, none⟩,
-  ⟨23, 2, [0, 2], 1, none⟩]
+  ⟨20, 3, [0, 1, 2], 1, none, none⟩,
+  ⟨21, 3, [3, 4, 5], 1, none, none⟩,
+  ⟨22, 3, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨23, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 24 to 27. -/
 def dlAp9A_6 : List ApRow := [
-  ⟨24, 1, [12], 1, none⟩,
-  ⟨25, 1, [13], 1, none⟩,
-  ⟨26, 1, [12, 13], 1, none⟩,
-  ⟨27, 2, [12], 1, none⟩]
+  ⟨24, 1, [12], 1, none, none⟩,
+  ⟨25, 1, [13], 1, none, none⟩,
+  ⟨26, 1, [12, 13], 1, none, none⟩,
+  ⟨27, 2, [12], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 28 to 31. -/
 def dlAp9A_7 : List ApRow := [
-  ⟨28, 2, [13], 1, none⟩,
-  ⟨29, 2, [14], 1, none⟩,
-  ⟨30, 2, [15], 1, none⟩,
-  ⟨31, 2, [12, 13], 1, none⟩]
+  ⟨28, 2, [13], 1, none, none⟩,
+  ⟨29, 2, [14], 1, none, none⟩,
+  ⟨30, 2, [15], 1, none, none⟩,
+  ⟨31, 2, [12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 32 to 35. -/
 def dlAp9A_8 : List ApRow := [
-  ⟨32, 2, [14, 15], 1, none⟩,
-  ⟨33, 3, [12], 1, none⟩,
-  ⟨34, 3, [13], 1, none⟩,
-  ⟨35, 3, [14], 1, none⟩]
+  ⟨32, 2, [14, 15], 1, none, none⟩,
+  ⟨33, 3, [12], 1, none, none⟩,
+  ⟨34, 3, [13], 1, none, none⟩,
+  ⟨35, 3, [14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 36 to 39. -/
 def dlAp9A_9 : List ApRow := [
-  ⟨36, 3, [15], 1, none⟩,
-  ⟨37, 3, [16], 1, none⟩,
-  ⟨38, 3, [17], 1, none⟩,
-  ⟨39, 3, [12, 13], 1, none⟩]
+  ⟨36, 3, [15], 1, none, none⟩,
+  ⟨37, 3, [16], 1, none, none⟩,
+  ⟨38, 3, [17], 1, none, none⟩,
+  ⟨39, 3, [12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 40 to 43. -/
 def dlAp9A_10 : List ApRow := [
-  ⟨40, 3, [14, 15], 1, none⟩,
-  ⟨41, 3, [16, 17], 1, none⟩,
-  ⟨42, 1, [0, 1, 12], 1, none⟩,
-  ⟨43, 1, [0, 1, 12, 13], 1, none⟩]
+  ⟨40, 3, [14, 15], 1, none, none⟩,
+  ⟨41, 3, [16, 17], 1, none, none⟩,
+  ⟨42, 1, [0, 1, 12], 1, none, none⟩,
+  ⟨43, 1, [0, 1, 12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 44 to 47. -/
 def dlAp9A_11 : List ApRow := [
-  ⟨44, 2, [0, 1, 12], 1, none⟩,
-  ⟨45, 2, [0, 1, 12, 13], 1, none⟩,
-  ⟨46, 2, [2, 3, 14], 1, none⟩,
-  ⟨47, 2, [2, 3, 14, 15], 1, none⟩]
+  ⟨44, 2, [0, 1, 12], 1, none, none⟩,
+  ⟨45, 2, [0, 1, 12, 13], 1, none, none⟩,
+  ⟨46, 2, [2, 3, 14], 1, none, none⟩,
+  ⟨47, 2, [2, 3, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 48 to 51. -/
 def dlAp9A_12 : List ApRow := [
-  ⟨48, 3, [0, 1, 12], 1, none⟩,
-  ⟨49, 3, [0, 1, 12, 13], 1, none⟩,
-  ⟨50, 3, [2, 3, 14], 1, none⟩,
-  ⟨51, 3, [2, 3, 14, 15], 1, none⟩]
+  ⟨48, 3, [0, 1, 12], 1, none, none⟩,
+  ⟨49, 3, [0, 1, 12, 13], 1, none, none⟩,
+  ⟨50, 3, [2, 3, 14], 1, none, none⟩,
+  ⟨51, 3, [2, 3, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 52 to 54. -/
 def dlAp9A_13 : List ApRow := [
-  ⟨52, 3, [4, 5, 16], 1, none⟩,
-  ⟨53, 3, [4, 5, 16, 17], 1, none⟩,
-  ⟨54, 2, [0, 2, 3], 1, none⟩]
+  ⟨52, 3, [4, 5, 16], 1, none, none⟩,
+  ⟨53, 3, [4, 5, 16, 17], 1, none, none⟩,
+  ⟨54, 2, [0, 2, 3], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-409" "REQ-38212-7.3.1.2.2-410"]
 def dlAp9A : ApTable :=
   { dmrsType := 2, maxLength := 1, enhanced := true,
     layers := (1, 4), transformPrecoding := false,
@@ -1317,22 +1303,22 @@ def dlAp9A : ApTable :=
 
 /-- Table 7.3.1.2.2-9A, two codewords, rows 0 to 3. -/
 def dlAp9Acw2_0 : List ApRow := [
-  ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
-  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 12], 1, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 12, 14], 1, none⟩]
+  ⟨0, 3, [0, 1, 2, 3, 4], 1, none, none⟩,
+  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 12], 1, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 12, 14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, two codewords, rows 4 to 7. -/
 def dlAp9Acw2_1 : List ApRow := [
-  ⟨4, 2, [0, 1, 2, 3, 12, 13, 14], 1, none⟩,
-  ⟨5, 2, [0, 1, 2, 3, 12, 13, 14, 15], 1, none⟩,
-  ⟨6, 3, [0, 1, 2, 3, 12], 1, none⟩,
-  ⟨7, 3, [0, 1, 2, 3, 12, 14], 1, none⟩]
+  ⟨4, 2, [0, 1, 2, 3, 12, 13, 14], 1, none, none⟩,
+  ⟨5, 2, [0, 1, 2, 3, 12, 13, 14, 15], 1, none, none⟩,
+  ⟨6, 3, [0, 1, 2, 3, 12], 1, none, none⟩,
+  ⟨7, 3, [0, 1, 2, 3, 12, 14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, two codewords, rows 8 to 9. -/
 def dlAp9Acw2_2 : List ApRow := [
-  ⟨8, 3, [0, 1, 2, 3, 12, 13, 14], 1, none⟩,
-  ⟨9, 3, [0, 1, 2, 3, 12, 13, 14, 15], 1, none⟩]
+  ⟨8, 3, [0, 1, 2, 3, 12, 13, 14], 1, none, none⟩,
+  ⟨9, 3, [0, 1, 2, 3, 12, 13, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-9A, two codewords. -/
 def dlAp9Acw2 : ApTable :=
@@ -1343,244 +1329,243 @@ def dlAp9Acw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 0 to 3. -/
 def dlAp10_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 4 to 7. -/
 def dlAp10_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 8 to 11. -/
 def dlAp10_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 3, [0], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 3, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 12 to 15. -/
 def dlAp10_3 : List ApRow := [
-  ⟨12, 3, [1], 1, none⟩,
-  ⟨13, 3, [2], 1, none⟩,
-  ⟨14, 3, [3], 1, none⟩,
-  ⟨15, 3, [4], 1, none⟩]
+  ⟨12, 3, [1], 1, none, none⟩,
+  ⟨13, 3, [2], 1, none, none⟩,
+  ⟨14, 3, [3], 1, none, none⟩,
+  ⟨15, 3, [4], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 16 to 19. -/
 def dlAp10_4 : List ApRow := [
-  ⟨16, 3, [5], 1, none⟩,
-  ⟨17, 3, [0, 1], 1, none⟩,
-  ⟨18, 3, [2, 3], 1, none⟩,
-  ⟨19, 3, [4, 5], 1, none⟩]
+  ⟨16, 3, [5], 1, none, none⟩,
+  ⟨17, 3, [0, 1], 1, none, none⟩,
+  ⟨18, 3, [2, 3], 1, none, none⟩,
+  ⟨19, 3, [4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 20 to 23. -/
 def dlAp10_5 : List ApRow := [
-  ⟨20, 3, [0, 1, 2], 1, none⟩,
-  ⟨21, 3, [3, 4, 5], 1, none⟩,
-  ⟨22, 3, [0, 1, 2, 3], 1, none⟩,
-  ⟨23, 2, [0, 2], 1, none⟩]
+  ⟨20, 3, [0, 1, 2], 1, none, none⟩,
+  ⟨21, 3, [3, 4, 5], 1, none, none⟩,
+  ⟨22, 3, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨23, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 24 to 27. -/
 def dlAp10_6 : List ApRow := [
-  ⟨24, 1, [12], 1, none⟩,
-  ⟨25, 1, [13], 1, none⟩,
-  ⟨26, 1, [12, 13], 1, none⟩,
-  ⟨27, 2, [12], 1, none⟩]
+  ⟨24, 1, [12], 1, none, none⟩,
+  ⟨25, 1, [13], 1, none, none⟩,
+  ⟨26, 1, [12, 13], 1, none, none⟩,
+  ⟨27, 2, [12], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 28 to 31. -/
 def dlAp10_7 : List ApRow := [
-  ⟨28, 2, [13], 1, none⟩,
-  ⟨29, 2, [14], 1, none⟩,
-  ⟨30, 2, [15], 1, none⟩,
-  ⟨31, 2, [12, 13], 1, none⟩]
+  ⟨28, 2, [13], 1, none, none⟩,
+  ⟨29, 2, [14], 1, none, none⟩,
+  ⟨30, 2, [15], 1, none, none⟩,
+  ⟨31, 2, [12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 32 to 35. -/
 def dlAp10_8 : List ApRow := [
-  ⟨32, 2, [14, 15], 1, none⟩,
-  ⟨33, 3, [12], 1, none⟩,
-  ⟨34, 3, [13], 1, none⟩,
-  ⟨35, 3, [14], 1, none⟩]
+  ⟨32, 2, [14, 15], 1, none, none⟩,
+  ⟨33, 3, [12], 1, none, none⟩,
+  ⟨34, 3, [13], 1, none, none⟩,
+  ⟨35, 3, [14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 36 to 39. -/
 def dlAp10_9 : List ApRow := [
-  ⟨36, 3, [15], 1, none⟩,
-  ⟨37, 3, [16], 1, none⟩,
-  ⟨38, 3, [17], 1, none⟩,
-  ⟨39, 3, [12, 13], 1, none⟩]
+  ⟨36, 3, [15], 1, none, none⟩,
+  ⟨37, 3, [16], 1, none, none⟩,
+  ⟨38, 3, [17], 1, none, none⟩,
+  ⟨39, 3, [12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 40 to 43. -/
 def dlAp10_10 : List ApRow := [
-  ⟨40, 3, [14, 15], 1, none⟩,
-  ⟨41, 3, [16, 17], 1, none⟩,
-  ⟨42, 1, [0, 1, 12], 1, none⟩,
-  ⟨43, 1, [0, 1, 12, 13], 1, none⟩]
+  ⟨40, 3, [14, 15], 1, none, none⟩,
+  ⟨41, 3, [16, 17], 1, none, none⟩,
+  ⟨42, 1, [0, 1, 12], 1, none, none⟩,
+  ⟨43, 1, [0, 1, 12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 44 to 47. -/
 def dlAp10_11 : List ApRow := [
-  ⟨44, 2, [0, 1, 12], 1, none⟩,
-  ⟨45, 2, [0, 1, 12, 13], 1, none⟩,
-  ⟨46, 2, [2, 3, 14], 1, none⟩,
-  ⟨47, 2, [2, 3, 14, 15], 1, none⟩]
+  ⟨44, 2, [0, 1, 12], 1, none, none⟩,
+  ⟨45, 2, [0, 1, 12, 13], 1, none, none⟩,
+  ⟨46, 2, [2, 3, 14], 1, none, none⟩,
+  ⟨47, 2, [2, 3, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 48 to 51. -/
 def dlAp10_12 : List ApRow := [
-  ⟨48, 3, [0, 1, 12], 1, none⟩,
-  ⟨49, 3, [0, 1, 12, 13], 1, none⟩,
-  ⟨50, 3, [2, 3, 14], 1, none⟩,
-  ⟨51, 3, [2, 3, 14, 15], 1, none⟩]
+  ⟨48, 3, [0, 1, 12], 1, none, none⟩,
+  ⟨49, 3, [0, 1, 12, 13], 1, none, none⟩,
+  ⟨50, 3, [2, 3, 14], 1, none, none⟩,
+  ⟨51, 3, [2, 3, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 52 to 55. -/
 def dlAp10_13 : List ApRow := [
-  ⟨52, 3, [4, 5, 16], 1, none⟩,
-  ⟨53, 3, [4, 5, 16, 17], 1, none⟩,
-  ⟨54, 3, [0], 2, none⟩,
-  ⟨55, 3, [1], 2, none⟩]
+  ⟨52, 3, [4, 5, 16], 1, none, none⟩,
+  ⟨53, 3, [4, 5, 16, 17], 1, none, none⟩,
+  ⟨54, 3, [0], 2, none, none⟩,
+  ⟨55, 3, [1], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 56 to 59. -/
 def dlAp10_14 : List ApRow := [
-  ⟨56, 3, [2], 2, none⟩,
-  ⟨57, 3, [3], 2, none⟩,
-  ⟨58, 3, [4], 2, none⟩,
-  ⟨59, 3, [5], 2, none⟩]
+  ⟨56, 3, [2], 2, none, none⟩,
+  ⟨57, 3, [3], 2, none, none⟩,
+  ⟨58, 3, [4], 2, none, none⟩,
+  ⟨59, 3, [5], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 60 to 63. -/
 def dlAp10_15 : List ApRow := [
-  ⟨60, 3, [6], 2, none⟩,
-  ⟨61, 3, [7], 2, none⟩,
-  ⟨62, 3, [8], 2, none⟩,
-  ⟨63, 3, [9], 2, none⟩]
+  ⟨60, 3, [6], 2, none, none⟩,
+  ⟨61, 3, [7], 2, none, none⟩,
+  ⟨62, 3, [8], 2, none, none⟩,
+  ⟨63, 3, [9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 64 to 67. -/
 def dlAp10_16 : List ApRow := [
-  ⟨64, 3, [10], 2, none⟩,
-  ⟨65, 3, [11], 2, none⟩,
-  ⟨66, 3, [0, 1], 2, none⟩,
-  ⟨67, 3, [2, 3], 2, none⟩]
+  ⟨64, 3, [10], 2, none, none⟩,
+  ⟨65, 3, [11], 2, none, none⟩,
+  ⟨66, 3, [0, 1], 2, none, none⟩,
+  ⟨67, 3, [2, 3], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 68 to 71. -/
 def dlAp10_17 : List ApRow := [
-  ⟨68, 3, [4, 5], 2, none⟩,
-  ⟨69, 3, [6, 7], 2, none⟩,
-  ⟨70, 3, [8, 9], 2, none⟩,
-  ⟨71, 3, [10, 11], 2, none⟩]
+  ⟨68, 3, [4, 5], 2, none, none⟩,
+  ⟨69, 3, [6, 7], 2, none, none⟩,
+  ⟨70, 3, [8, 9], 2, none, none⟩,
+  ⟨71, 3, [10, 11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 72 to 75. -/
 def dlAp10_18 : List ApRow := [
-  ⟨72, 3, [0, 1, 6], 2, none⟩,
-  ⟨73, 3, [2, 3, 8], 2, none⟩,
-  ⟨74, 3, [4, 5, 10], 2, none⟩,
-  ⟨75, 3, [0, 1, 6, 7], 2, none⟩]
+  ⟨72, 3, [0, 1, 6], 2, none, none⟩,
+  ⟨73, 3, [2, 3, 8], 2, none, none⟩,
+  ⟨74, 3, [4, 5, 10], 2, none, none⟩,
+  ⟨75, 3, [0, 1, 6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 76 to 79. -/
 def dlAp10_19 : List ApRow := [
-  ⟨76, 3, [2, 3, 8, 9], 2, none⟩,
-  ⟨77, 3, [4, 5, 10, 11], 2, none⟩,
-  ⟨78, 1, [0], 2, none⟩,
-  ⟨79, 1, [1], 2, none⟩]
+  ⟨76, 3, [2, 3, 8, 9], 2, none, none⟩,
+  ⟨77, 3, [4, 5, 10, 11], 2, none, none⟩,
+  ⟨78, 1, [0], 2, none, none⟩,
+  ⟨79, 1, [1], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 80 to 83. -/
 def dlAp10_20 : List ApRow := [
-  ⟨80, 1, [6], 2, none⟩,
-  ⟨81, 1, [7], 2, none⟩,
-  ⟨82, 1, [0, 1], 2, none⟩,
-  ⟨83, 1, [6, 7], 2, none⟩]
+  ⟨80, 1, [6], 2, none, none⟩,
+  ⟨81, 1, [7], 2, none, none⟩,
+  ⟨82, 1, [0, 1], 2, none, none⟩,
+  ⟨83, 1, [6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 84 to 87. -/
 def dlAp10_21 : List ApRow := [
-  ⟨84, 2, [0, 1], 2, none⟩,
-  ⟨85, 2, [2, 3], 2, none⟩,
-  ⟨86, 2, [6, 7], 2, none⟩,
-  ⟨87, 2, [8, 9], 2, none⟩]
+  ⟨84, 2, [0, 1], 2, none, none⟩,
+  ⟨85, 2, [2, 3], 2, none, none⟩,
+  ⟨86, 2, [6, 7], 2, none, none⟩,
+  ⟨87, 2, [8, 9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 88 to 91. -/
 def dlAp10_22 : List ApRow := [
-  ⟨88, 3, [12], 2, none⟩,
-  ⟨89, 3, [13], 2, none⟩,
-  ⟨90, 3, [14], 2, none⟩,
-  ⟨91, 3, [15], 2, none⟩]
+  ⟨88, 3, [12], 2, none, none⟩,
+  ⟨89, 3, [13], 2, none, none⟩,
+  ⟨90, 3, [14], 2, none, none⟩,
+  ⟨91, 3, [15], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 92 to 95. -/
 def dlAp10_23 : List ApRow := [
-  ⟨92, 3, [16], 2, none⟩,
-  ⟨93, 3, [17], 2, none⟩,
-  ⟨94, 3, [18], 2, none⟩,
-  ⟨95, 3, [19], 2, none⟩]
+  ⟨92, 3, [16], 2, none, none⟩,
+  ⟨93, 3, [17], 2, none, none⟩,
+  ⟨94, 3, [18], 2, none, none⟩,
+  ⟨95, 3, [19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 96 to 99. -/
 def dlAp10_24 : List ApRow := [
-  ⟨96, 3, [20], 2, none⟩,
-  ⟨97, 3, [21], 2, none⟩,
-  ⟨98, 3, [22], 2, none⟩,
-  ⟨99, 3, [23], 2, none⟩]
+  ⟨96, 3, [20], 2, none, none⟩,
+  ⟨97, 3, [21], 2, none, none⟩,
+  ⟨98, 3, [22], 2, none, none⟩,
+  ⟨99, 3, [23], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 100 to 103. -/
 def dlAp10_25 : List ApRow := [
-  ⟨100, 3, [12, 13], 2, none⟩,
-  ⟨101, 3, [14, 15], 2, none⟩,
-  ⟨102, 3, [16, 17], 2, none⟩,
-  ⟨103, 3, [18, 19], 2, none⟩]
+  ⟨100, 3, [12, 13], 2, none, none⟩,
+  ⟨101, 3, [14, 15], 2, none, none⟩,
+  ⟨102, 3, [16, 17], 2, none, none⟩,
+  ⟨103, 3, [18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 104 to 107. -/
 def dlAp10_26 : List ApRow := [
-  ⟨104, 3, [20, 21], 2, none⟩,
-  ⟨105, 3, [22, 23], 2, none⟩,
-  ⟨106, 1, [12], 2, none⟩,
-  ⟨107, 1, [13], 2, none⟩]
+  ⟨104, 3, [20, 21], 2, none, none⟩,
+  ⟨105, 3, [22, 23], 2, none, none⟩,
+  ⟨106, 1, [12], 2, none, none⟩,
+  ⟨107, 1, [13], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 108 to 111. -/
 def dlAp10_27 : List ApRow := [
-  ⟨108, 1, [18], 2, none⟩,
-  ⟨109, 1, [19], 2, none⟩,
-  ⟨110, 1, [12, 13], 2, none⟩,
-  ⟨111, 1, [18, 19], 2, none⟩]
+  ⟨108, 1, [18], 2, none, none⟩,
+  ⟨109, 1, [19], 2, none, none⟩,
+  ⟨110, 1, [12, 13], 2, none, none⟩,
+  ⟨111, 1, [18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 112 to 115. -/
 def dlAp10_28 : List ApRow := [
-  ⟨112, 2, [12, 13], 2, none⟩,
-  ⟨113, 2, [14, 15], 2, none⟩,
-  ⟨114, 2, [18, 19], 2, none⟩,
-  ⟨115, 2, [20, 21], 2, none⟩]
+  ⟨112, 2, [12, 13], 2, none, none⟩,
+  ⟨113, 2, [14, 15], 2, none, none⟩,
+  ⟨114, 2, [18, 19], 2, none, none⟩,
+  ⟨115, 2, [20, 21], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 116 to 119. -/
 def dlAp10_29 : List ApRow := [
-  ⟨116, 2, [0, 1, 12], 2, none⟩,
-  ⟨117, 2, [0, 1, 12, 13], 2, none⟩,
-  ⟨118, 2, [6, 7, 18], 2, none⟩,
-  ⟨119, 2, [6, 7, 18, 19], 2, none⟩]
+  ⟨116, 2, [0, 1, 12], 2, none, none⟩,
+  ⟨117, 2, [0, 1, 12, 13], 2, none, none⟩,
+  ⟨118, 2, [6, 7, 18], 2, none, none⟩,
+  ⟨119, 2, [6, 7, 18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 120 to 123. -/
 def dlAp10_30 : List ApRow := [
-  ⟨120, 2, [2, 3, 14], 2, none⟩,
-  ⟨121, 2, [2, 3, 14, 15], 2, none⟩,
-  ⟨122, 2, [8, 9, 20], 2, none⟩,
-  ⟨123, 2, [8, 9, 20, 21], 2, none⟩]
+  ⟨120, 2, [2, 3, 14], 2, none, none⟩,
+  ⟨121, 2, [2, 3, 14, 15], 2, none, none⟩,
+  ⟨122, 2, [8, 9, 20], 2, none, none⟩,
+  ⟨123, 2, [8, 9, 20, 21], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 124 to 127. -/
 def dlAp10_31 : List ApRow := [
-  ⟨124, 3, [0, 1, 12], 2, none⟩,
-  ⟨125, 3, [0, 1, 12, 13], 2, none⟩,
-  ⟨126, 3, [6, 7, 18], 2, none⟩,
-  ⟨127, 3, [6, 7, 18, 19], 2, none⟩]
+  ⟨124, 3, [0, 1, 12], 2, none, none⟩,
+  ⟨125, 3, [0, 1, 12, 13], 2, none, none⟩,
+  ⟨126, 3, [6, 7, 18], 2, none, none⟩,
+  ⟨127, 3, [6, 7, 18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 128 to 131. -/
 def dlAp10_32 : List ApRow := [
-  ⟨128, 3, [2, 3, 14], 2, none⟩,
-  ⟨129, 3, [2, 3, 14, 15], 2, none⟩,
-  ⟨130, 3, [8, 9, 20], 2, none⟩,
-  ⟨131, 3, [8, 9, 20, 21], 2, none⟩]
+  ⟨128, 3, [2, 3, 14], 2, none, none⟩,
+  ⟨129, 3, [2, 3, 14, 15], 2, none, none⟩,
+  ⟨130, 3, [8, 9, 20], 2, none, none⟩,
+  ⟨131, 3, [8, 9, 20, 21], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 132 to 135. -/
 def dlAp10_33 : List ApRow := [
-  ⟨132, 3, [4, 5, 16], 2, none⟩,
-  ⟨133, 3, [4, 5, 16, 17], 2, none⟩,
-  ⟨134, 3, [10, 11, 22], 2, none⟩,
-  ⟨135, 3, [10, 11, 22, 23], 2, none⟩]
+  ⟨132, 3, [4, 5, 16], 2, none, none⟩,
+  ⟨133, 3, [4, 5, 16, 17], 2, none, none⟩,
+  ⟨134, 3, [10, 11, 22], 2, none, none⟩,
+  ⟨135, 3, [10, 11, 22, 23], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-427" "REQ-38212-7.3.1.2.2-428"]
 def dlAp10 : ApTable :=
   { dmrsType := 2, maxLength := 2, enhanced := true,
     layers := (1, 4), transformPrecoding := false,
@@ -1589,50 +1574,50 @@ def dlAp10 : ApTable :=
 
 /-- Table 7.3.1.2.2-10, two codewords, rows 0 to 3. -/
 def dlAp10cw2_0 : List ApRow := [
-  ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
-  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 12], 1, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 12, 14], 1, none⟩]
+  ⟨0, 3, [0, 1, 2, 3, 4], 1, none, none⟩,
+  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 12], 1, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 12, 14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, two codewords, rows 4 to 7. -/
 def dlAp10cw2_1 : List ApRow := [
-  ⟨4, 2, [0, 1, 2, 3, 12, 13, 14], 1, none⟩,
-  ⟨5, 2, [0, 1, 2, 3, 12, 13, 14, 15], 1, none⟩,
-  ⟨6, 3, [0, 1, 2, 3, 12], 1, none⟩,
-  ⟨7, 3, [0, 1, 2, 3, 12, 14], 1, none⟩]
+  ⟨4, 2, [0, 1, 2, 3, 12, 13, 14], 1, none, none⟩,
+  ⟨5, 2, [0, 1, 2, 3, 12, 13, 14, 15], 1, none, none⟩,
+  ⟨6, 3, [0, 1, 2, 3, 12], 1, none, none⟩,
+  ⟨7, 3, [0, 1, 2, 3, 12, 14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, two codewords, rows 8 to 11. -/
 def dlAp10cw2_2 : List ApRow := [
-  ⟨8, 3, [0, 1, 2, 3, 12, 13, 14], 1, none⟩,
-  ⟨9, 3, [0, 1, 2, 3, 12, 13, 14, 15], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3, 6], 2, none⟩,
-  ⟨11, 2, [0, 1, 2, 3, 6, 8], 2, none⟩]
+  ⟨8, 3, [0, 1, 2, 3, 12, 13, 14], 1, none, none⟩,
+  ⟨9, 3, [0, 1, 2, 3, 12, 13, 14, 15], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3, 6], 2, none, none⟩,
+  ⟨11, 2, [0, 1, 2, 3, 6, 8], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, two codewords, rows 12 to 15. -/
 def dlAp10cw2_3 : List ApRow := [
-  ⟨12, 2, [0, 1, 2, 3, 6, 7, 8], 2, none⟩,
-  ⟨13, 2, [0, 1, 2, 3, 6, 7, 8, 9], 2, none⟩,
-  ⟨14, 1, [0, 1, 6, 7, 12], 2, none⟩,
-  ⟨15, 1, [0, 1, 6, 7, 12, 18], 2, none⟩]
+  ⟨12, 2, [0, 1, 2, 3, 6, 7, 8], 2, none, none⟩,
+  ⟨13, 2, [0, 1, 2, 3, 6, 7, 8, 9], 2, none, none⟩,
+  ⟨14, 1, [0, 1, 6, 7, 12], 2, none, none⟩,
+  ⟨15, 1, [0, 1, 6, 7, 12, 18], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, two codewords, rows 16 to 19. -/
 def dlAp10cw2_4 : List ApRow := [
-  ⟨16, 1, [0, 1, 6, 7, 12, 13, 18], 2, none⟩,
-  ⟨17, 1, [0, 1, 6, 7, 12, 13, 18, 19], 2, none⟩,
-  ⟨18, 2, [0, 1, 6, 7, 12], 2, none⟩,
-  ⟨19, 2, [0, 1, 6, 7, 12, 18], 2, none⟩]
+  ⟨16, 1, [0, 1, 6, 7, 12, 13, 18], 2, none, none⟩,
+  ⟨17, 1, [0, 1, 6, 7, 12, 13, 18, 19], 2, none, none⟩,
+  ⟨18, 2, [0, 1, 6, 7, 12], 2, none, none⟩,
+  ⟨19, 2, [0, 1, 6, 7, 12, 18], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, two codewords, rows 20 to 23. -/
 def dlAp10cw2_5 : List ApRow := [
-  ⟨20, 2, [0, 1, 6, 7, 12, 13, 18], 2, none⟩,
-  ⟨21, 2, [0, 1, 6, 7, 12, 13, 18, 19], 2, none⟩,
-  ⟨22, 3, [0, 1, 6, 7, 12], 2, none⟩,
-  ⟨23, 3, [0, 1, 6, 7, 12, 18], 2, none⟩]
+  ⟨20, 2, [0, 1, 6, 7, 12, 13, 18], 2, none, none⟩,
+  ⟨21, 2, [0, 1, 6, 7, 12, 13, 18, 19], 2, none, none⟩,
+  ⟨22, 3, [0, 1, 6, 7, 12], 2, none, none⟩,
+  ⟨23, 3, [0, 1, 6, 7, 12, 18], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, two codewords, rows 24 to 25. -/
 def dlAp10cw2_6 : List ApRow := [
-  ⟨24, 3, [0, 1, 6, 7, 12, 13, 18], 2, none⟩,
-  ⟨25, 3, [0, 1, 6, 7, 12, 13, 18, 19], 2, none⟩]
+  ⟨24, 3, [0, 1, 6, 7, 12, 13, 18], 2, none, none⟩,
+  ⟨25, 3, [0, 1, 6, 7, 12, 13, 18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10, two codewords. -/
 def dlAp10cw2 : ApTable :=
@@ -1643,248 +1628,247 @@ def dlAp10cw2 : ApTable :=
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 0 to 3. -/
 def dlAp10A_0 : List ApRow := [
-  ⟨0, 1, [0], 1, none⟩,
-  ⟨1, 1, [1], 1, none⟩,
-  ⟨2, 1, [0, 1], 1, none⟩,
-  ⟨3, 2, [0], 1, none⟩]
+  ⟨0, 1, [0], 1, none, none⟩,
+  ⟨1, 1, [1], 1, none, none⟩,
+  ⟨2, 1, [0, 1], 1, none, none⟩,
+  ⟨3, 2, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 4 to 7. -/
 def dlAp10A_1 : List ApRow := [
-  ⟨4, 2, [1], 1, none⟩,
-  ⟨5, 2, [2], 1, none⟩,
-  ⟨6, 2, [3], 1, none⟩,
-  ⟨7, 2, [0, 1], 1, none⟩]
+  ⟨4, 2, [1], 1, none, none⟩,
+  ⟨5, 2, [2], 1, none, none⟩,
+  ⟨6, 2, [3], 1, none, none⟩,
+  ⟨7, 2, [0, 1], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 8 to 11. -/
 def dlAp10A_2 : List ApRow := [
-  ⟨8, 2, [2, 3], 1, none⟩,
-  ⟨9, 2, [0, 1, 2], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3], 1, none⟩,
-  ⟨11, 3, [0], 1, none⟩]
+  ⟨8, 2, [2, 3], 1, none, none⟩,
+  ⟨9, 2, [0, 1, 2], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨11, 3, [0], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 12 to 15. -/
 def dlAp10A_3 : List ApRow := [
-  ⟨12, 3, [1], 1, none⟩,
-  ⟨13, 3, [2], 1, none⟩,
-  ⟨14, 3, [3], 1, none⟩,
-  ⟨15, 3, [4], 1, none⟩]
+  ⟨12, 3, [1], 1, none, none⟩,
+  ⟨13, 3, [2], 1, none, none⟩,
+  ⟨14, 3, [3], 1, none, none⟩,
+  ⟨15, 3, [4], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 16 to 19. -/
 def dlAp10A_4 : List ApRow := [
-  ⟨16, 3, [5], 1, none⟩,
-  ⟨17, 3, [0, 1], 1, none⟩,
-  ⟨18, 3, [2, 3], 1, none⟩,
-  ⟨19, 3, [4, 5], 1, none⟩]
+  ⟨16, 3, [5], 1, none, none⟩,
+  ⟨17, 3, [0, 1], 1, none, none⟩,
+  ⟨18, 3, [2, 3], 1, none, none⟩,
+  ⟨19, 3, [4, 5], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 20 to 23. -/
 def dlAp10A_5 : List ApRow := [
-  ⟨20, 3, [0, 1, 2], 1, none⟩,
-  ⟨21, 3, [3, 4, 5], 1, none⟩,
-  ⟨22, 3, [0, 1, 2, 3], 1, none⟩,
-  ⟨23, 2, [0, 2], 1, none⟩]
+  ⟨20, 3, [0, 1, 2], 1, none, none⟩,
+  ⟨21, 3, [3, 4, 5], 1, none, none⟩,
+  ⟨22, 3, [0, 1, 2, 3], 1, none, none⟩,
+  ⟨23, 2, [0, 2], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 24 to 27. -/
 def dlAp10A_6 : List ApRow := [
-  ⟨24, 1, [12], 1, none⟩,
-  ⟨25, 1, [13], 1, none⟩,
-  ⟨26, 1, [12, 13], 1, none⟩,
-  ⟨27, 2, [12], 1, none⟩]
+  ⟨24, 1, [12], 1, none, none⟩,
+  ⟨25, 1, [13], 1, none, none⟩,
+  ⟨26, 1, [12, 13], 1, none, none⟩,
+  ⟨27, 2, [12], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 28 to 31. -/
 def dlAp10A_7 : List ApRow := [
-  ⟨28, 2, [13], 1, none⟩,
-  ⟨29, 2, [14], 1, none⟩,
-  ⟨30, 2, [15], 1, none⟩,
-  ⟨31, 2, [12, 13], 1, none⟩]
+  ⟨28, 2, [13], 1, none, none⟩,
+  ⟨29, 2, [14], 1, none, none⟩,
+  ⟨30, 2, [15], 1, none, none⟩,
+  ⟨31, 2, [12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 32 to 35. -/
 def dlAp10A_8 : List ApRow := [
-  ⟨32, 2, [14, 15], 1, none⟩,
-  ⟨33, 3, [12], 1, none⟩,
-  ⟨34, 3, [13], 1, none⟩,
-  ⟨35, 3, [14], 1, none⟩]
+  ⟨32, 2, [14, 15], 1, none, none⟩,
+  ⟨33, 3, [12], 1, none, none⟩,
+  ⟨34, 3, [13], 1, none, none⟩,
+  ⟨35, 3, [14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 36 to 39. -/
 def dlAp10A_9 : List ApRow := [
-  ⟨36, 3, [15], 1, none⟩,
-  ⟨37, 3, [16], 1, none⟩,
-  ⟨38, 3, [17], 1, none⟩,
-  ⟨39, 3, [12, 13], 1, none⟩]
+  ⟨36, 3, [15], 1, none, none⟩,
+  ⟨37, 3, [16], 1, none, none⟩,
+  ⟨38, 3, [17], 1, none, none⟩,
+  ⟨39, 3, [12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 40 to 43. -/
 def dlAp10A_10 : List ApRow := [
-  ⟨40, 3, [14, 15], 1, none⟩,
-  ⟨41, 3, [16, 17], 1, none⟩,
-  ⟨42, 1, [0, 1, 12], 1, none⟩,
-  ⟨43, 1, [0, 1, 12, 13], 1, none⟩]
+  ⟨40, 3, [14, 15], 1, none, none⟩,
+  ⟨41, 3, [16, 17], 1, none, none⟩,
+  ⟨42, 1, [0, 1, 12], 1, none, none⟩,
+  ⟨43, 1, [0, 1, 12, 13], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 44 to 47. -/
 def dlAp10A_11 : List ApRow := [
-  ⟨44, 2, [0, 1, 12], 1, none⟩,
-  ⟨45, 2, [0, 1, 12, 13], 1, none⟩,
-  ⟨46, 2, [2, 3, 14], 1, none⟩,
-  ⟨47, 2, [2, 3, 14, 15], 1, none⟩]
+  ⟨44, 2, [0, 1, 12], 1, none, none⟩,
+  ⟨45, 2, [0, 1, 12, 13], 1, none, none⟩,
+  ⟨46, 2, [2, 3, 14], 1, none, none⟩,
+  ⟨47, 2, [2, 3, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 48 to 51. -/
 def dlAp10A_12 : List ApRow := [
-  ⟨48, 3, [0, 1, 12], 1, none⟩,
-  ⟨49, 3, [0, 1, 12, 13], 1, none⟩,
-  ⟨50, 3, [2, 3, 14], 1, none⟩,
-  ⟨51, 3, [2, 3, 14, 15], 1, none⟩]
+  ⟨48, 3, [0, 1, 12], 1, none, none⟩,
+  ⟨49, 3, [0, 1, 12, 13], 1, none, none⟩,
+  ⟨50, 3, [2, 3, 14], 1, none, none⟩,
+  ⟨51, 3, [2, 3, 14, 15], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 52 to 55. -/
 def dlAp10A_13 : List ApRow := [
-  ⟨52, 3, [4, 5, 16], 1, none⟩,
-  ⟨53, 3, [4, 5, 16, 17], 1, none⟩,
-  ⟨54, 3, [0], 2, none⟩,
-  ⟨55, 3, [1], 2, none⟩]
+  ⟨52, 3, [4, 5, 16], 1, none, none⟩,
+  ⟨53, 3, [4, 5, 16, 17], 1, none, none⟩,
+  ⟨54, 3, [0], 2, none, none⟩,
+  ⟨55, 3, [1], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 56 to 59. -/
 def dlAp10A_14 : List ApRow := [
-  ⟨56, 3, [2], 2, none⟩,
-  ⟨57, 3, [3], 2, none⟩,
-  ⟨58, 3, [4], 2, none⟩,
-  ⟨59, 3, [5], 2, none⟩]
+  ⟨56, 3, [2], 2, none, none⟩,
+  ⟨57, 3, [3], 2, none, none⟩,
+  ⟨58, 3, [4], 2, none, none⟩,
+  ⟨59, 3, [5], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 60 to 63. -/
 def dlAp10A_15 : List ApRow := [
-  ⟨60, 3, [6], 2, none⟩,
-  ⟨61, 3, [7], 2, none⟩,
-  ⟨62, 3, [8], 2, none⟩,
-  ⟨63, 3, [9], 2, none⟩]
+  ⟨60, 3, [6], 2, none, none⟩,
+  ⟨61, 3, [7], 2, none, none⟩,
+  ⟨62, 3, [8], 2, none, none⟩,
+  ⟨63, 3, [9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 64 to 67. -/
 def dlAp10A_16 : List ApRow := [
-  ⟨64, 3, [10], 2, none⟩,
-  ⟨65, 3, [11], 2, none⟩,
-  ⟨66, 3, [0, 1], 2, none⟩,
-  ⟨67, 3, [2, 3], 2, none⟩]
+  ⟨64, 3, [10], 2, none, none⟩,
+  ⟨65, 3, [11], 2, none, none⟩,
+  ⟨66, 3, [0, 1], 2, none, none⟩,
+  ⟨67, 3, [2, 3], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 68 to 71. -/
 def dlAp10A_17 : List ApRow := [
-  ⟨68, 3, [4, 5], 2, none⟩,
-  ⟨69, 3, [6, 7], 2, none⟩,
-  ⟨70, 3, [8, 9], 2, none⟩,
-  ⟨71, 3, [10, 11], 2, none⟩]
+  ⟨68, 3, [4, 5], 2, none, none⟩,
+  ⟨69, 3, [6, 7], 2, none, none⟩,
+  ⟨70, 3, [8, 9], 2, none, none⟩,
+  ⟨71, 3, [10, 11], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 72 to 75. -/
 def dlAp10A_18 : List ApRow := [
-  ⟨72, 3, [0, 1, 6], 2, none⟩,
-  ⟨73, 3, [2, 3, 8], 2, none⟩,
-  ⟨74, 3, [4, 5, 10], 2, none⟩,
-  ⟨75, 3, [0, 1, 6, 7], 2, none⟩]
+  ⟨72, 3, [0, 1, 6], 2, none, none⟩,
+  ⟨73, 3, [2, 3, 8], 2, none, none⟩,
+  ⟨74, 3, [4, 5, 10], 2, none, none⟩,
+  ⟨75, 3, [0, 1, 6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 76 to 79. -/
 def dlAp10A_19 : List ApRow := [
-  ⟨76, 3, [2, 3, 8, 9], 2, none⟩,
-  ⟨77, 3, [4, 5, 10, 11], 2, none⟩,
-  ⟨78, 1, [0], 2, none⟩,
-  ⟨79, 1, [1], 2, none⟩]
+  ⟨76, 3, [2, 3, 8, 9], 2, none, none⟩,
+  ⟨77, 3, [4, 5, 10, 11], 2, none, none⟩,
+  ⟨78, 1, [0], 2, none, none⟩,
+  ⟨79, 1, [1], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 80 to 83. -/
 def dlAp10A_20 : List ApRow := [
-  ⟨80, 1, [6], 2, none⟩,
-  ⟨81, 1, [7], 2, none⟩,
-  ⟨82, 1, [0, 1], 2, none⟩,
-  ⟨83, 1, [6, 7], 2, none⟩]
+  ⟨80, 1, [6], 2, none, none⟩,
+  ⟨81, 1, [7], 2, none, none⟩,
+  ⟨82, 1, [0, 1], 2, none, none⟩,
+  ⟨83, 1, [6, 7], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 84 to 87. -/
 def dlAp10A_21 : List ApRow := [
-  ⟨84, 2, [0, 1], 2, none⟩,
-  ⟨85, 2, [2, 3], 2, none⟩,
-  ⟨86, 2, [6, 7], 2, none⟩,
-  ⟨87, 2, [8, 9], 2, none⟩]
+  ⟨84, 2, [0, 1], 2, none, none⟩,
+  ⟨85, 2, [2, 3], 2, none, none⟩,
+  ⟨86, 2, [6, 7], 2, none, none⟩,
+  ⟨87, 2, [8, 9], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 88 to 91. -/
 def dlAp10A_22 : List ApRow := [
-  ⟨88, 3, [12], 2, none⟩,
-  ⟨89, 3, [13], 2, none⟩,
-  ⟨90, 3, [14], 2, none⟩,
-  ⟨91, 3, [15], 2, none⟩]
+  ⟨88, 3, [12], 2, none, none⟩,
+  ⟨89, 3, [13], 2, none, none⟩,
+  ⟨90, 3, [14], 2, none, none⟩,
+  ⟨91, 3, [15], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 92 to 95. -/
 def dlAp10A_23 : List ApRow := [
-  ⟨92, 3, [16], 2, none⟩,
-  ⟨93, 3, [17], 2, none⟩,
-  ⟨94, 3, [18], 2, none⟩,
-  ⟨95, 3, [19], 2, none⟩]
+  ⟨92, 3, [16], 2, none, none⟩,
+  ⟨93, 3, [17], 2, none, none⟩,
+  ⟨94, 3, [18], 2, none, none⟩,
+  ⟨95, 3, [19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 96 to 99. -/
 def dlAp10A_24 : List ApRow := [
-  ⟨96, 3, [20], 2, none⟩,
-  ⟨97, 3, [21], 2, none⟩,
-  ⟨98, 3, [22], 2, none⟩,
-  ⟨99, 3, [23], 2, none⟩]
+  ⟨96, 3, [20], 2, none, none⟩,
+  ⟨97, 3, [21], 2, none, none⟩,
+  ⟨98, 3, [22], 2, none, none⟩,
+  ⟨99, 3, [23], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 100 to 103. -/
 def dlAp10A_25 : List ApRow := [
-  ⟨100, 3, [12, 13], 2, none⟩,
-  ⟨101, 3, [14, 15], 2, none⟩,
-  ⟨102, 3, [16, 17], 2, none⟩,
-  ⟨103, 3, [18, 19], 2, none⟩]
+  ⟨100, 3, [12, 13], 2, none, none⟩,
+  ⟨101, 3, [14, 15], 2, none, none⟩,
+  ⟨102, 3, [16, 17], 2, none, none⟩,
+  ⟨103, 3, [18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 104 to 107. -/
 def dlAp10A_26 : List ApRow := [
-  ⟨104, 3, [20, 21], 2, none⟩,
-  ⟨105, 3, [22, 23], 2, none⟩,
-  ⟨106, 1, [12], 2, none⟩,
-  ⟨107, 1, [13], 2, none⟩]
+  ⟨104, 3, [20, 21], 2, none, none⟩,
+  ⟨105, 3, [22, 23], 2, none, none⟩,
+  ⟨106, 1, [12], 2, none, none⟩,
+  ⟨107, 1, [13], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 108 to 111. -/
 def dlAp10A_27 : List ApRow := [
-  ⟨108, 1, [18], 2, none⟩,
-  ⟨109, 1, [19], 2, none⟩,
-  ⟨110, 1, [12, 13], 2, none⟩,
-  ⟨111, 1, [18, 19], 2, none⟩]
+  ⟨108, 1, [18], 2, none, none⟩,
+  ⟨109, 1, [19], 2, none, none⟩,
+  ⟨110, 1, [12, 13], 2, none, none⟩,
+  ⟨111, 1, [18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 112 to 115. -/
 def dlAp10A_28 : List ApRow := [
-  ⟨112, 2, [12, 13], 2, none⟩,
-  ⟨113, 2, [14, 15], 2, none⟩,
-  ⟨114, 2, [18, 19], 2, none⟩,
-  ⟨115, 2, [20, 21], 2, none⟩]
+  ⟨112, 2, [12, 13], 2, none, none⟩,
+  ⟨113, 2, [14, 15], 2, none, none⟩,
+  ⟨114, 2, [18, 19], 2, none, none⟩,
+  ⟨115, 2, [20, 21], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 116 to 119. -/
 def dlAp10A_29 : List ApRow := [
-  ⟨116, 2, [0, 1, 12], 2, none⟩,
-  ⟨117, 2, [0, 1, 12, 13], 2, none⟩,
-  ⟨118, 2, [6, 7, 18], 2, none⟩,
-  ⟨119, 2, [6, 7, 18, 19], 2, none⟩]
+  ⟨116, 2, [0, 1, 12], 2, none, none⟩,
+  ⟨117, 2, [0, 1, 12, 13], 2, none, none⟩,
+  ⟨118, 2, [6, 7, 18], 2, none, none⟩,
+  ⟨119, 2, [6, 7, 18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 120 to 123. -/
 def dlAp10A_30 : List ApRow := [
-  ⟨120, 2, [2, 3, 14], 2, none⟩,
-  ⟨121, 2, [2, 3, 14, 15], 2, none⟩,
-  ⟨122, 2, [8, 9, 20], 2, none⟩,
-  ⟨123, 2, [8, 9, 20, 21], 2, none⟩]
+  ⟨120, 2, [2, 3, 14], 2, none, none⟩,
+  ⟨121, 2, [2, 3, 14, 15], 2, none, none⟩,
+  ⟨122, 2, [8, 9, 20], 2, none, none⟩,
+  ⟨123, 2, [8, 9, 20, 21], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 124 to 127. -/
 def dlAp10A_31 : List ApRow := [
-  ⟨124, 3, [0, 1, 12], 2, none⟩,
-  ⟨125, 3, [0, 1, 12, 13], 2, none⟩,
-  ⟨126, 3, [6, 7, 18], 2, none⟩,
-  ⟨127, 3, [6, 7, 18, 19], 2, none⟩]
+  ⟨124, 3, [0, 1, 12], 2, none, none⟩,
+  ⟨125, 3, [0, 1, 12, 13], 2, none, none⟩,
+  ⟨126, 3, [6, 7, 18], 2, none, none⟩,
+  ⟨127, 3, [6, 7, 18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 128 to 131. -/
 def dlAp10A_32 : List ApRow := [
-  ⟨128, 3, [2, 3, 14], 2, none⟩,
-  ⟨129, 3, [2, 3, 14, 15], 2, none⟩,
-  ⟨130, 3, [8, 9, 20], 2, none⟩,
-  ⟨131, 3, [8, 9, 20, 21], 2, none⟩]
+  ⟨128, 3, [2, 3, 14], 2, none, none⟩,
+  ⟨129, 3, [2, 3, 14, 15], 2, none, none⟩,
+  ⟨130, 3, [8, 9, 20], 2, none, none⟩,
+  ⟨131, 3, [8, 9, 20, 21], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 132 to 135. -/
 def dlAp10A_33 : List ApRow := [
-  ⟨132, 3, [4, 5, 16], 2, none⟩,
-  ⟨133, 3, [4, 5, 16, 17], 2, none⟩,
-  ⟨134, 3, [10, 11, 22], 2, none⟩,
-  ⟨135, 3, [10, 11, 22, 23], 2, none⟩]
+  ⟨132, 3, [4, 5, 16], 2, none, none⟩,
+  ⟨133, 3, [4, 5, 16, 17], 2, none, none⟩,
+  ⟨134, 3, [10, 11, 22], 2, none, none⟩,
+  ⟨135, 3, [10, 11, 22, 23], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 136 to 136. -/
 def dlAp10A_34 : List ApRow := [
-  ⟨136, 2, [0, 2, 3], 1, none⟩]
+  ⟨136, 2, [0, 2, 3], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, one codeword. -/
-@[req "REQ-38212-7.3.1.2.2-449" "REQ-38212-7.3.1.2.2-450"]
 def dlAp10A : ApTable :=
   { dmrsType := 2, maxLength := 2, enhanced := true,
     layers := (1, 4), transformPrecoding := false,
@@ -1893,50 +1877,50 @@ def dlAp10A : ApTable :=
 
 /-- Table 7.3.1.2.2-10A, two codewords, rows 0 to 3. -/
 def dlAp10Acw2_0 : List ApRow := [
-  ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
-  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
-  ⟨2, 2, [0, 1, 2, 3, 12], 1, none⟩,
-  ⟨3, 2, [0, 1, 2, 3, 12, 14], 1, none⟩]
+  ⟨0, 3, [0, 1, 2, 3, 4], 1, none, none⟩,
+  ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none, none⟩,
+  ⟨2, 2, [0, 1, 2, 3, 12], 1, none, none⟩,
+  ⟨3, 2, [0, 1, 2, 3, 12, 14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, two codewords, rows 4 to 7. -/
 def dlAp10Acw2_1 : List ApRow := [
-  ⟨4, 2, [0, 1, 2, 3, 12, 13, 14], 1, none⟩,
-  ⟨5, 2, [0, 1, 2, 3, 12, 13, 14, 15], 1, none⟩,
-  ⟨6, 3, [0, 1, 2, 3, 12], 1, none⟩,
-  ⟨7, 3, [0, 1, 2, 3, 12, 14], 1, none⟩]
+  ⟨4, 2, [0, 1, 2, 3, 12, 13, 14], 1, none, none⟩,
+  ⟨5, 2, [0, 1, 2, 3, 12, 13, 14, 15], 1, none, none⟩,
+  ⟨6, 3, [0, 1, 2, 3, 12], 1, none, none⟩,
+  ⟨7, 3, [0, 1, 2, 3, 12, 14], 1, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, two codewords, rows 8 to 11. -/
 def dlAp10Acw2_2 : List ApRow := [
-  ⟨8, 3, [0, 1, 2, 3, 12, 13, 14], 1, none⟩,
-  ⟨9, 3, [0, 1, 2, 3, 12, 13, 14, 15], 1, none⟩,
-  ⟨10, 2, [0, 1, 2, 3, 6], 2, none⟩,
-  ⟨11, 2, [0, 1, 2, 3, 6, 8], 2, none⟩]
+  ⟨8, 3, [0, 1, 2, 3, 12, 13, 14], 1, none, none⟩,
+  ⟨9, 3, [0, 1, 2, 3, 12, 13, 14, 15], 1, none, none⟩,
+  ⟨10, 2, [0, 1, 2, 3, 6], 2, none, none⟩,
+  ⟨11, 2, [0, 1, 2, 3, 6, 8], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, two codewords, rows 12 to 15. -/
 def dlAp10Acw2_3 : List ApRow := [
-  ⟨12, 2, [0, 1, 2, 3, 6, 7, 8], 2, none⟩,
-  ⟨13, 2, [0, 1, 2, 3, 6, 7, 8, 9], 2, none⟩,
-  ⟨14, 1, [0, 1, 6, 7, 12], 2, none⟩,
-  ⟨15, 1, [0, 1, 6, 7, 12, 18], 2, none⟩]
+  ⟨12, 2, [0, 1, 2, 3, 6, 7, 8], 2, none, none⟩,
+  ⟨13, 2, [0, 1, 2, 3, 6, 7, 8, 9], 2, none, none⟩,
+  ⟨14, 1, [0, 1, 6, 7, 12], 2, none, none⟩,
+  ⟨15, 1, [0, 1, 6, 7, 12, 18], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, two codewords, rows 16 to 19. -/
 def dlAp10Acw2_4 : List ApRow := [
-  ⟨16, 1, [0, 1, 6, 7, 12, 13, 18], 2, none⟩,
-  ⟨17, 1, [0, 1, 6, 7, 12, 13, 18, 19], 2, none⟩,
-  ⟨18, 2, [0, 1, 6, 7, 12], 2, none⟩,
-  ⟨19, 2, [0, 1, 6, 7, 12, 18], 2, none⟩]
+  ⟨16, 1, [0, 1, 6, 7, 12, 13, 18], 2, none, none⟩,
+  ⟨17, 1, [0, 1, 6, 7, 12, 13, 18, 19], 2, none, none⟩,
+  ⟨18, 2, [0, 1, 6, 7, 12], 2, none, none⟩,
+  ⟨19, 2, [0, 1, 6, 7, 12, 18], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, two codewords, rows 20 to 23. -/
 def dlAp10Acw2_5 : List ApRow := [
-  ⟨20, 2, [0, 1, 6, 7, 12, 13, 18], 2, none⟩,
-  ⟨21, 2, [0, 1, 6, 7, 12, 13, 18, 19], 2, none⟩,
-  ⟨22, 3, [0, 1, 6, 7, 12], 2, none⟩,
-  ⟨23, 3, [0, 1, 6, 7, 12, 18], 2, none⟩]
+  ⟨20, 2, [0, 1, 6, 7, 12, 13, 18], 2, none, none⟩,
+  ⟨21, 2, [0, 1, 6, 7, 12, 13, 18, 19], 2, none, none⟩,
+  ⟨22, 3, [0, 1, 6, 7, 12], 2, none, none⟩,
+  ⟨23, 3, [0, 1, 6, 7, 12, 18], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, two codewords, rows 24 to 25. -/
 def dlAp10Acw2_6 : List ApRow := [
-  ⟨24, 3, [0, 1, 6, 7, 12, 13, 18], 2, none⟩,
-  ⟨25, 3, [0, 1, 6, 7, 12, 13, 18, 19], 2, none⟩]
+  ⟨24, 3, [0, 1, 6, 7, 12, 13, 18], 2, none, none⟩,
+  ⟨25, 3, [0, 1, 6, 7, 12, 13, 18, 19], 2, none, none⟩]
 
 /-- Table 7.3.1.2.2-10A, two codewords. -/
 def dlAp10Acw2 : ApTable :=

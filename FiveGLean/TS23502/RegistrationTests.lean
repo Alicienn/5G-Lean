@@ -84,6 +84,11 @@ private def testGutiOther : RegGuti := { value := 102, guami := 9, scope := .oth
 #guard amfEvaluateSignallingRelease true true (some { start := some 5 }) == (false, true)
 #guard amfEvaluateSignallingRelease true false none == (false, false)
 #guard amfEvaluateSignallingRelease false false none == (true, false)
+-- A Release Request releases although a follow-on request is present.
+#guard amfEvaluateSignallingRelease true true none (releaseRequested := true) == (true, false)
+-- PDU Sessions to activate, or a start in CM-CONNECTED, keep the connection.
+#guard amfEvaluateSignallingRelease false false none (activatesSessions := true) == (false, false)
+#guard amfEvaluateSignallingRelease false false none (cmConnected := true) == (false, false)
 
 #guard amfPostNssaaAction [] [] [{ snssai := testSliceA, cause := 2 }]
   == .networkDeregister [{ snssai := testSliceA, cause := 2 }]

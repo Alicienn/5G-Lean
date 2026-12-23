@@ -50,13 +50,16 @@ LABELS = {
 CLOG = {"nRI": "x.nRI", "nRI,sTRP": "x.nRI", "nRI,NCJT": "x.nRI", "(v)": "x.v", "υ": "x.v",
         "(v1)": "x.v1", "(v2)": "x.v2", "N": "x.n", "(M1+M2+N)": "(x.m1 + x.m2 + x.n)",
         "(M1+M2)": "(x.m1 + x.m2)", "(KsCSI−RS)": "x.k", "(KsSRS-RSRP)": "x.k",
-        "(KSCSI-RS-MR)": "x.k", "(KsCSI-RS)": "x.k", "(KsSSB)": "x.k", "(KsCSI_config)": "x.k",
+        "(KSCSI-RS-MR)": "(x.k - x.mR)", "(KsCSI-RS)": "x.k", "(KsSSB)": "x.k", "(KsCSI_config)": "x.k",
         "(NMon+1)": "(x.mon + 1)"}
 NONZERO = {
     "⌈log2(K0)⌉ifmaxallowedrankis1;⌈log2(2K0)⌉otherwise": "x.k0",
     "⌈log2⌈2βM1Lmax⌉⌉ifmaxallowedrankis1;⌈log22⌈2βM1Lmax⌉⌉otherwise": "x.nzMax",
     "⌈log2⌈βMK1,max⌉⌉ifmaxallowedrankis1;⌈log22⌈βMK1,max⌉⌉otherwise": "x.nzMax",
 }
+# cells that the conversion leaves empty, read from the docx
+LOST = {("3", "li", "p2"): "⌈log2υ⌉", ("3", "li", "p4"): "min(2,⌈log2υ⌉)",
+        ("3", "li", "low"): "min(2,⌈log2υ⌉)", ("3", "li", "high"): "min(2,⌈log2υ⌉)"}
 
 
 def width(cell):
@@ -126,7 +129,10 @@ def main():
             label_ids = cell_ids(cells[0][0])
             for column, (no, cell) in zip(cols, values):
                 if not cell:
-                    continue
+                    # no sentence to link; the fact still completes the row of the label
+                    cell = LOST.get((suffix, field, column), "")
+                    if not cell:
+                        continue
                 checks.append((facts(function, field, column, cell), label_ids + cell_ids(no),
                                field))
                 label_ids = []

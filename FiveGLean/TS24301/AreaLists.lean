@@ -72,7 +72,7 @@ def onCause (l : ForbiddenLists) (cause : Nat) (t : Tai) : ForbiddenLists :=
   else l
 
 /-- TAIs received in an IE are added only for the serving or equivalent PLMNs. -/
-@[req "REQ-24301-5.3.2-005"]
+@[req "REQ-24301-5.3.2-005" "REQ-24301-5.5.2.3.2-018"]
 def onReceivedTais (l : ForbiddenLists) (plmns : List Nat) (roaming regional : List Tai) :
     ForbiddenLists :=
   { roaming := (roaming.filter fun t => t.plmn ∈ plmns).foldl insert l.roaming

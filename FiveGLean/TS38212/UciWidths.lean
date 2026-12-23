@@ -36,7 +36,8 @@ inductive Field where
 /-- The quantities that the formulas depend on. `nRI` is the number of allowed rank (or rank
 combination) values, `v` the rank (`v1`, `v2` those of a resource pair), `m1`, `m2` and `n` the
 numbers of resources `M1`, `M2` and resource pairs `N`, `k` a number of resources or report
-configurations, `mon` the number of monitoring occasions, `beams` is `L`, `k0` is `K0`, and
+configurations, `mR` is `M_R`, the number of resources configured to report their CSI without a
+CRI (`mr-SelectedResources`; 0 if it is not configured), `mon` the number of monitoring occasions, `beams` is `L`, `k0` is `K0`, and
 `nzMax` is the rounded product (`⌈2βM1Lmax⌉` or `⌈βMK1,max⌉`) that bounds the number of non-zero
 coefficients. -/
 structure Params where
@@ -48,6 +49,7 @@ structure Params where
   m2 : Nat := 1
   n : Nat := 1
   k : Nat := 1
+  mR : Nat := 0
   mon : Nat := 1
   beams : Nat := 1
   k0 : Nat := 1
@@ -189,13 +191,13 @@ def t8C (f : Field) (c : Col) (x : Params) : Option Nat :=
   | .cqiTb2 => some (if c = .high then 4 else 0)
   | .sbCqiTb1 => some 2
   | .sbCqiTb2 => some (if c = .high then 2 else 0)
-  | .cri => some (ceilLog2 x.k)
+  | .cri => some (ceilLog2 (x.k - x.mR))
   | _ => none
 
 /-- Table 6.3.2.1.2-8D, multi-resource reports with `typeII-r16`. -/
 def t8D (f : Field) (x : Params) : Option Nat :=
   match f with
-  | .cri => some (ceilLog2 x.k)
+  | .cri => some (ceilLog2 (x.k - x.mR))
   | f => t8 f x
 
 /-- Table 6.3.2.1.2-14. -/
