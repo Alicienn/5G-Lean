@@ -206,7 +206,7 @@ attribute [req "REQ-38212-6.3.1.3.1-004" "REQ-38212-6.3.1.3.1-005"] uciPolarPara
 attribute [req "REQ-38212-6.3.1.2.1-001" "REQ-38212-6.3.1.3.1-003" "REQ-38212-6.3.1.5-002"
   "REQ-38212-6.3.1.5-004"] uciPolarEncode
 attribute [req "REQ-38212-6.3.1.2.2-001" "REQ-38212-6.3.1.3.2-003"] uciSmallEncode
-attribute [req "REQ-38212-6.3.1.4-014"] eTot
+attribute [req "REQ-38212-6.3.1.4-013" "REQ-38212-6.3.1.4-014"] eTot
 
 /-- Table 6.3.1.4.1-1, UCI of a single part: `E_UCI = E_tot`. -/
 theorem eUciSingle_eq (Etot : Nat) : eUciSingle Etot = Etot := rfl
