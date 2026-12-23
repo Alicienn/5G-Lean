@@ -39,7 +39,8 @@ def counter_check(rows, links, reqs, verdict="ok", checker=CHK, take=None, batch
 
 
 def run(links, reqs, rows, e2e=None, plan=frozenset()):
-    per, errors = v.evaluate(links, e2e or {}, reqs, {TSN: list(enumerate(rows, 1))}, set(plan))
+    per, errors = v.evaluate(links, e2e or {}, reqs, {TSN: list(enumerate(rows, 1))},
+                             {ident: {"test:interop"} for ident in plan})
     return per[TSN], errors
 
 
@@ -95,6 +96,14 @@ def main():
     check("scenario that does not use the TS", s["state"] == "audited" and not e)
     s, e = run(links, reqs, checked + [behaviour, scenario], {"T.ok": [TSN]})
     check("unknown scenario id", len(e) == 1)
+    by_test = ["scenario", "E2E-REG", "test:interop", CHK, "2026-12-23"]
+    s, e = run(links, reqs, checked + [behaviour, by_test], plan={"E2E-REG"})
+    check("validated by a test", s["state"] == "validated" and not e)
+    by_test = ["scenario", "E2E-REG", "test:other", CHK, "2026-12-23"]
+    s, e = run(links, reqs, checked + [behaviour, by_test], plan={"E2E-REG"})
+    check("test the plan does not name", s["state"] == "audited" and not e)
+    check("plan rows", v.parse_plan("| `E2E-A` | x | `test:t`, `FiveGLean.E2E.b` |\n| E2E-B | y |\n")
+          == {"E2E-A": {"test:t", "FiveGLean.E2E.b"}})
     s, e = run(links, reqs, checked + [behaviour, ["waiver", CHK, "2026-12-23", "data only"]])
     check("waiver", s["state"] == "validated" and not e)
 

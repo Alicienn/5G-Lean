@@ -47,7 +47,7 @@ FIELDS = {"batch": 4, "link": 9, "check": 5, "probe": 9, "skip": 4,
           "behaviour": 5, "scenario": 5, "waiver": 4}
 AUDITOR = re.compile(r"aud-[0-9a-f]{6,16}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-E2E_ID = re.compile(r"^\|\s*`(E2E-[A-Z0-9-]+)`", re.M)
+E2E_ROW = re.compile(r"^\|\s*`(E2E-[A-Z0-9-]+)`(.*)$", re.M)
 
 
 def ts_of(req):
@@ -267,8 +267,14 @@ def behaviour_digest(links, reqs, mine):
 
 
 def scenario_ok(row, tsn, e2e, plan):
-    ident, theorem = row[0], row[1]
-    return ident in plan and tsn in e2e.get(theorem, [])
+    """A scenario counts when it is realized: by a theorem whose statement uses
+    the TS, or by a test that the row of the scenario names."""
+    ident, realized = row[0], row[1]
+    if ident not in plan:
+        return False
+    if realized.startswith("test:"):
+        return realized in plan[ident]
+    return tsn in e2e.get(realized, [])
 
 
 def evaluate(links, e2e, reqs, registry, plan):
@@ -317,8 +323,13 @@ def evaluate(links, e2e, reqs, registry, plan):
     return out, errors
 
 
-def plan_ids():
-    return set(E2E_ID.findall(E2E_PLAN.read_text(encoding="utf-8"))) if E2E_PLAN.exists() else set()
+def parse_plan(text):
+    """{scenario id: the code spans of its table row} of docs/E2E_PLAN.md."""
+    return {ident: set(re.findall(r"`([^`]+)`", rest)) for ident, rest in E2E_ROW.findall(text)}
+
+
+def e2e_plan():
+    return parse_plan(E2E_PLAN.read_text(encoding="utf-8")) if E2E_PLAN.exists() else {}
 
 
 def load_all():
@@ -336,7 +347,7 @@ SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rej
 
 def report(_args):
     links, e2e, reqs, registry, errors = load_all()
-    per, more = evaluate(links, e2e, reqs, registry, plan_ids())
+    per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
     errors += more
     total = {k: sum(v[k] for v in per.values()) for k in SUMMED}
     total["requirements"] = len(reqs)
@@ -357,7 +368,7 @@ def report(_args):
 
 def status(args):
     links, e2e, reqs, registry, errors = load_all()
-    per, more = evaluate(links, e2e, reqs, registry, plan_ids())
+    per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
     wanted = c.nodot(args.ts) if args.ts else None
     print(f"{'TS':9} {'state':10} {'links':>7} {'audited':>8} {'validated':>10} {'lapsed':>7}")
     for tsn, v in per.items():
@@ -691,14 +702,17 @@ def behaviour(args):
 def scenario(args):
     _, e2e = load_links()
     tsn = c.nodot(args.ts)
-    if args.id not in plan_ids():
+    if args.id not in e2e_plan():
         sys.exit(f"{args.id} is not in the first column of a table of docs/E2E_PLAN.md")
-    if args.theorem not in e2e:
-        sys.exit(f"{args.theorem} is not a theorem of FiveGLean/E2E")
-    if tsn not in e2e[args.theorem]:
-        sys.exit(f"the statement of {args.theorem} uses no declaration linked to TS {args.ts} "
-                 f"(it uses: {', '.join(map(dotted, e2e[args.theorem])) or 'none'})")
-    append(tsn, ["scenario", args.id, args.theorem, args.auditor, today()])
+    if args.by.startswith("test:"):
+        if args.by not in e2e_plan()[args.id]:
+            sys.exit(f"the row of {args.id} in docs/E2E_PLAN.md does not name `{args.by}`")
+    elif args.by not in e2e:
+        sys.exit(f"{args.by} is not a theorem of FiveGLean/E2E")
+    elif tsn not in e2e[args.by]:
+        sys.exit(f"the statement of {args.by} uses no declaration linked to TS {args.ts} "
+                 f"(it uses: {', '.join(map(dotted, e2e[args.by])) or 'none'})")
+    append(tsn, ["scenario", args.id, args.by, args.auditor, today()])
 
 
 def waiver(args):
@@ -754,7 +768,8 @@ def main():
     cmd("sample", sample, ts, auditor, size, ("--batch", {"required": True}))
     cmd("record", record, ts, ("--answers", {"required": True}))
     cmd("behaviour", behaviour, ts, auditor, ("--doc", {"required": True}))
-    cmd("scenario", scenario, ts, auditor, ("--id", {"required": True}), ("--theorem", {"required": True}))
+    cmd("scenario", scenario, ts, auditor, ("--id", {"required": True}),
+        ("--by", {"required": True, "help": "theorem of FiveGLean/E2E, or test:<name>"}))
     cmd("waiver", waiver, ts, auditor, ("--reason", {"required": True}))
     cmd("status", status, ("--ts", {}), ("--list", {"action": "store_true"}))
     cmd("report", report)

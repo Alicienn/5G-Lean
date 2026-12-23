@@ -49,7 +49,7 @@ One file per specification, `validation/<ts without dot>.tsv`, tab separated, wr
 | `probe` | same fields as `link`: one verdict of the counter-checker |
 | `skip` | batch, requirement id, declaration: a sampled link that had already lapsed |
 | `behaviour` | reviewer, date, digest of the links of the TS, file of the repository reporting the review |
-| `scenario` | scenario id, theorem, reviewer, date |
+| `scenario` | scenario id, theorem or `test:<name>`, reviewer, date |
 | `waiver` | reviewer, date, reason why no scenario applies |
 
 Auditor ids are random (`aud-1a2b3c4d`) and carry no name. A **batch** is the unit that is
@@ -152,11 +152,15 @@ After its links are audited or validated:
        python3 -I tools/validation.py behaviour --ts 24.501 --auditor aud-… --doc docs/TS24501-review.md
 
    It lapses when any link of the TS changes.
-2. **End-to-end scenarios.** For each scenario of [E2E_PLAN.md](E2E_PLAN.md) that covers the TS:
+2. **End-to-end scenarios.** Scenarios are the rows of the tables of
+   [E2E_PLAN.md](E2E_PLAN.md), with their id (`E2E-…`, never renamed or reused) in the first column
+   and, once realized, the theorem or the CI test (`test:<name>`) in the "Realized by" column. For
+   each one that covers the TS:
 
-       python3 -I tools/validation.py scenario --ts 24.501 --id E2E-… --theorem FiveGLean.E2E.… --auditor aud-…
+       python3 -I tools/validation.py scenario --ts 24.501 --id E2E-… --by FiveGLean.E2E.… --auditor aud-…
 
-   The tool and CI check that the theorem, or something its statement depends on, is linked to the
+   For a test, `--by test:<name>` must be named in the row of the scenario; that the test exercises
+   the TS is judged by the reviewer. For a theorem, the tool and CI check that the theorem, or something its statement depends on, is linked to the
    TS. This is a minimum: the reviewer still judges that the scenario exercises the behaviour. A
    scenario that is only planned does not count.
 3. **Waiver**, only for a specification without observable behaviour (data formats, tables):
