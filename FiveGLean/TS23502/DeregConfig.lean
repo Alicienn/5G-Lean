@@ -735,6 +735,9 @@ structure AmfState where
   pendingCagUpdated : Bool := false
   pendingSlicingChange : Bool := false
   serviceGapTimerRunning : Bool := false
+  /-- Network-initiated deregistration waiting for the UE to answer paging. -/
+  pendingPagedDereg :
+    Option (NetworkDeregTrigger × NetworkDeregType × AccessTarget × Bool) := none
   deriving DecidableEq, Repr
 
 /-- Return whether the AMF considers the UE reachable over the given access. -/
@@ -768,6 +771,7 @@ inductive AmfInput where
   | recvAnReleaseComplete (access : Access) (cause : AnReleaseCause)
       (activePduSessionIds : List Nat) (secondaryRatData : Option Nat)
       (sgCtx : ServiceGapContext)
+  | recvPagingResponse
   deriving DecidableEq, Repr
 
 /-- Helper: emit PCF AM/UE Policy Association termination messages if UE is deregistered
@@ -861,8 +865,10 @@ def amfHandleUeDeregRequest (s : AmfState) (deregType : UeDeregType)
      relMsgs ++ pcfMsgs ++ acceptMsg ++ n2RelMsg)
 
 /-- Handle a network-initiated deregistration trigger at the AMF (clause 4.2.2.3.3).
-Refuses to initiate deregistration when an emergency PDU Session is established, and
-explicitly sends Deregistration Request when the UE is CM-CONNECTED. -/
+Refuses to initiate deregistration when an emergency PDU Session is established (and then
+releases the other PDU Sessions), and explicitly sends Deregistration Request when the UE is
+CM-CONNECTED. A UE that is CM-IDLE over 3GPP access is paged first: nothing is released
+until it answers. A request from the UDM is acknowledged in every case. -/
 @[req "REQ-23502-4.2.2.3.3-003" "REQ-23502-4.2.2.3.3-005"]
 def amfHandleNetworkDeregTrigger (s : AmfState) (trigger : NetworkDeregTrigger)
     (deregType : NetworkDeregType) (target : AccessTarget) (fromUdm : Bool) :
@@ -871,7 +877,13 @@ def amfHandleNetworkDeregTrigger (s : AmfState) (trigger : NetworkDeregTrigger)
     -- Clause 4.2.2.3.3: AMF shall not initiate Deregistration when an emergency
     -- PDU Session is established; release non-emergency PDU Sessions instead.
     ({ s with sessions := s.sessions.filter (fun p => p.isEmergency) },
+     (if fromUdm then [.nudmUecmDeregNotificationAck s.supi] else []) ++
      nonEmergencyReleaseMsgs s.sessions)
+  else if trigger != .implicitTimerExpiry && !hasConnectedTarget s.cm target &&
+      target.covers .threeGpp && s.cm.threeGpp == .idle &&
+      s.rm.threeGpp == .registered then
+    ({ s with pendingPagedDereg := some (trigger, deregType, target, fromUdm) },
+     [.pagingRequest s.supi])
   else
     let (causeOpt, waitRangeOpt) := networkDeregCauseForTrigger trigger
     let rejected := match trigger with
@@ -881,8 +893,6 @@ def amfHandleNetworkDeregTrigger (s : AmfState) (trigger : NetworkDeregTrigger)
     let reqMsgs :=
       if !isImplicit && hasConnectedTarget s.cm target then
         [.networkDeregRequest deregType target rejected causeOpt waitRangeOpt]
-      else if !isImplicit && target.covers .threeGpp && s.cm.threeGpp == .idle then
-        [.pagingRequest s.supi]
       else []
     let udmMsgs :=
       (if fromUdm then [.nudmUecmDeregNotificationAck s.supi] else []) ++
@@ -997,6 +1007,12 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
        relMsgs ++ pcfMsgs)
   | .recvNetworkDeregTrigger trigger deregType target fromUdm =>
     amfHandleNetworkDeregTrigger s trigger deregType target fromUdm
+  | .recvPagingResponse =>
+    let s' := { s with cm := s.cm.set .threeGpp .connected, pendingPagedDereg := none }
+    match s.pendingPagedDereg with
+    | none => (s', [])
+    | some (trigger, deregType, target, fromUdm) =>
+      amfHandleNetworkDeregTrigger s' trigger deregType target fromUdm
   | .determineTargetNssai allowed rejected useNssf localTarget =>
     let (_, msgs) := amfDetermineTargetNssai allowed rejected useNssf localTarget
     (s, msgs)

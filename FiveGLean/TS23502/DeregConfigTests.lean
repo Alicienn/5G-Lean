@@ -143,6 +143,25 @@ def netDeregEmergencyRes :=
 #guard netDeregEmergencyRes.2.1.sessions == [sess3gppEmergency]
 #guard netDeregEmergencyRes.2.2.2 == [.nsmfReleaseSmContextRequest 10]
 
+-- A UDM request is acknowledged even when an emergency session blocks deregistration.
+#guard (amfStep amfWithEmergency (.recvNetworkDeregTrigger .subscriptionWithdrawn
+  .noReRegistration .threeGpp true)).2.contains (.nudmUecmDeregNotificationAck 42)
+
+-- A CM-IDLE UE is paged first; it receives the request after it answers.
+def amfIdle : AmfState :=
+  { testAmf with cm := { threeGpp := .idle, nonThreeGpp := .idle } }
+
+def pagedDereg :=
+  amfStep amfIdle (.recvNetworkDeregTrigger .plmnNotAllowedInLocation .noReRegistration
+    .threeGpp false)
+
+#guard pagedDereg.2 == [.pagingRequest 42]
+#guard pagedDereg.1.rm == amfIdle.rm && pagedDereg.1.sessions == amfIdle.sessions
+
+#guard (amfStep pagedDereg.1 .recvPagingResponse).2.contains
+  (.networkDeregRequest .noReRegistration .threeGpp [] (some .plmnNotAllowedInLocation) none)
+#guard (amfStep pagedDereg.1 .recvPagingResponse).1.rm.threeGpp == .deregistered
+
 -- PLMN not allowed in location cause.
 example : networkDeregCauseForTrigger .plmnNotAllowedInLocation =
     (some .plmnNotAllowedInLocation, none) := by decide
