@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38104.Bandwidth
+import FiveGLean.TS38104.OtaRx
 import FiveGLean.TS38104.Spurious
 import FiveGLean.TS38104.SyncRaster
 import FiveGLean.TS38104.Tx

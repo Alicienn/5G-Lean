@@ -457,6 +457,104 @@ def gen_receiver():
     (OUT / "Receiver.lean").write_text(text, encoding="utf-8")
 
 
+def scaled(value, scale):
+    """A decimal quantity such as '2.5025' as an integer number of 1/scale units."""
+    return round(float(value) * scale)
+
+
+def ota_offset_tables():
+    """Interferer offset tables of clauses 10.5, 10.7 and 10.8."""
+    body = []
+    rows = []
+    for r in table("10.5.1.2", "10.5.1.2-2"):
+        m = re.match(r"^±([\d.]+)$", r[1])
+        if m:
+            rows.append(f"⟨{int(r[0])}, {scaled(m[1], 10000)}⟩")
+    body.append(defn("otaAcsOffsets1O", "BwOffset", rows,
+                     "Table 10.5.1.2-2: ACS interferer centre offset in units of 100 Hz."))
+    rows = []
+    for r in table("10.5.1.3", "10.5.1.3-2"):
+        m = re.match(r"^±([\d.]+)$", r[2])
+        if m:
+            rows.append(f"⟨{int(r[1])}, {scaled(m[1], 100)}⟩")
+    half = len([r for r in rows])
+    fr21 = rows[:4]
+    fr22 = rows[4:half]
+    body.append(defn("otaAcsOffsetsFr21", "BwOffset", fr21,
+                     "Table 10.5.1.3-2, FR2-1: ACS interferer centre offset in units of 10 kHz."))
+    body.append(defn("otaAcsOffsetsFr22", "BwOffset", fr22,
+                     "Table 10.5.1.3-2, FR2-2: ACS interferer centre offset in units of 10 kHz."))
+    rows, last = [], None
+    for r in table("10.5.2.2", "10.5.2.2-3"):
+        m = re.match(r"^±\((\d+)\s*\+\s*m\*180\),\s*m=([\d, ]+)$", r[1])
+        if not m:
+            continue
+        ms = ", ".join(x.strip() for x in m[2].split(","))
+        for bw in r[0].split(","):
+            rows.append(f"⟨{int(bw)}, {int(m[1])}, [{ms}]⟩")
+    body.append(defn("otaNbBlockingOffsets", "NbOffset", rows,
+                     "Table 10.5.2.2-3: the interfering resource block is offset by the base value "
+                     "plus m times 180 kHz."))
+    for name, number, scale, doc in (
+            ("otaImdOffsets", "10.8.2-2", 1000, "Table 10.8.2-2: general intermodulation offsets."),
+            ("otaNbImdOffsets", "10.8.2-4", 1, "Table 10.8.2-4: narrowband intermodulation offsets.")):
+        pairs = {}
+        last = None
+        for r in table("10.8.2", number):
+            m = re.match(r"^±([\d.]+)$", r[1])
+            if not m:
+                continue
+            first = re.match(r"^(\d+)", r[0])
+            if first:
+                last = int(first[1])
+            kind = 0 if r[2].startswith("CW") else 1
+            pairs.setdefault(last, [None, None])[kind] = scaled(m[1], scale)
+        rows = [f"⟨{bw}, {cw}, {mod}⟩" for bw, (cw, mod) in pairs.items()]
+        body.append(defn(name, "ImdPair", rows, doc))
+    pairs, fr, last = {"FR2-1": {}, "FR2-2": {}}, None, None
+    for r in table("10.8.3", "10.8.3-2"):
+        m = re.match(r"^\[?±([\d.]+)\]?$", r[2])
+        if not m:
+            continue
+        fr = r[0] or fr
+        last = int(r[1]) if r[1] else last
+        kind = 0 if r[3].startswith("CW") else 1
+        pairs[fr].setdefault(last, [None, None])[kind] = scaled(m[1], 1000)
+    for fr, name in (("FR2-1", "otaImdOffsetsFr21"), ("FR2-2", "otaImdOffsetsFr22")):
+        rows = [f"⟨{bw}, {cw}, {mod}⟩" for bw, (cw, mod) in pairs[fr].items()]
+        body.append(defn(name, "ImdPair", rows, f"Table 10.8.3-2, {fr}: intermodulation offsets."))
+    rows = []
+    for r in table("10.7.3", "10.7.3-2"):
+        n = band_number(r[0])
+        if n is not None:
+            steps = ", ".join(str(scaled(v, 1000)) for v in r[1:7])
+            rows.append(f"⟨{n}, {steps}⟩")
+    body.append(defn("rxFSteps", "FStep", rows, "Table 10.7.3-2: step frequencies in MHz."))
+    return body
+
+
+def gen_ota_receiver():
+    body = []
+    sens = {"wideArea": ("1", "1a"), "mediumRange": ("2", "2a"), "localArea": ("3", "3a")}
+    for name, type_, clause, columns, doc in (
+            ("Sens", "SensRow", "10.3.2", (), "OTA reference sensitivity, without the offset"),
+            ("Dyn", "WantedRow", "10.4.2", (("interferer", 4),), "OTA dynamic range, without the offset"),
+            ("Ics", "WantedRow", "10.9.2", (("interferer", 4),),
+             "OTA in-channel selectivity, without the offset")):
+        for cls, numbers in sens.items():
+            for variant, number in zip(("general", "n104"), numbers):
+                short = {"wideArea": "Wa", "mediumRange": "Mr", "localArea": "La"}[cls]
+                rows = rx_rows(clause, f"{clause}-{number}", variant, cls, columns)
+                label = f"ota{name}{short}{variant[0].upper()}{variant[1:]}"
+                body.append(defn(label, type_, rows, f"Table {clause}-{number}: {doc}."))
+    body += ota_offset_tables()
+    header = RX_HEADER.replace("reference sensitivity, dynamic range and in-channel selectivity (clauses 7.2, 7.3, 7.8)",
+                               "OTA sensitivity, dynamic range and in-channel selectivity (clauses 10.3, 10.4, 10.9)")
+    header = header.replace("Levels in tenths of dBm.", "Levels in tenths of dBm, before subtracting Δ_OTAREFSENS.")
+    (OUT / "OtaReceiver.lean").write_text(header + "\n" + "\n".join(body) + "\nend FiveGLean.TS38104\n",
+                                          encoding="utf-8")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     gen_bands()
@@ -465,6 +563,7 @@ def main():
     gen_bandwidth()
     gen_nrb()
     gen_receiver()
+    gen_ota_receiver()
 
 
 if __name__ == "__main__":

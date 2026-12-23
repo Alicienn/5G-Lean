@@ -420,19 +420,6 @@ band. -/
 @[req "REQ-38104-9.7.5.3.2.2-001" "REQ-38104-9.7.5.3.2.1-001"]
 def spurious2OADdBm (_fKHz : Nat) : Int := -130
 
-/-- The step frequencies of table 9.7.5.3.2.3-2 in MHz. -/
-structure FStep where
-  /-- Band number. -/
-  band : Nat
-  /-- `F_step,1` to `F_step,6`. -/
-  f1 : Nat
-  f2 : Nat
-  f3 : Nat
-  f4 : Nat
-  f5 : Nat
-  f6 : Nat
-  deriving DecidableEq, Repr
-
 /-- Table 9.7.5.3.2.3-2. -/
 def fSteps : List FStep :=
   [⟨257, 18000, 23500, 25000, 31000, 32500, 41500⟩, ⟨258, 18000, 21000, 22750, 29000, 30750, 40500⟩,
