@@ -57,9 +57,7 @@ theorem targetsOf_target (s : Subscription) : ∀ x ∈ targetsOf s, x.2.2 = s.t
   obtain ⟨_, _, rfl⟩ := hx
   rfl
 
-/-- The consumer may suggest an expiry, and must create a new subscription to go
-on after it. -/
-@[req "REQ-23502-4.15.1-003" "REQ-23502-4.15.1-004"]
+/-- A subscription is active until its expiry time. -/
 def active (s : Subscription) (now : Timestamp) : Bool :=
   match s.expiry with
   | some t => now < t
@@ -84,14 +82,6 @@ def notifyOrStore (muted retrieval : Bool) (stored : List Nat) (event : Nat) :
     List Nat × List Nat :=
   if muted && !retrieval then ([], stored ++ [event]) else (stored ++ [event], [])
 
-/-- A UE newly managed by the NF may be selected by sampling, and partitioning
-applies to group or any-UE targets. -/
-@[req "REQ-23502-4.15.1-007" "REQ-23502-4.15.1-008"]
-def partitionable (t : Target) : Bool :=
-  match t with
-  | .group _ | .anyUe => true
-  | _ => false
-
 /-- The group reporting guard should be shorter than the maximum duration; when
 less time is left, it expires with the duration. -/
 @[req "REQ-23502-4.15.1-009" "REQ-23502-4.15.1-010"]
@@ -108,15 +98,6 @@ theorem guardDeadline_le (n g m : Nat) : guardDeadline n g (some m) ≤ m := by
 @[req "REQ-23502-4.15.1-011"]
 def flushOnExpiry (now maxEnd : Nat) (aggregated : List Nat) : List Nat × List Nat :=
   if maxEnd ≤ now then (aggregated, []) else ([], aggregated)
-
-/-- With a granularity of dynamics or reporting type, after the first
-notification only changes are notified. -/
-@[req "REQ-23502-4.15.1-012" "REQ-23502-4.15.1-013"]
-def notifyChanges (first : Bool) (previous current : List Nat) :
-    List Nat × List Nat :=
-  if first then (current, [])
-  else (current.filter fun x => !previous.contains x,
-    previous.filter fun x => !current.contains x)
 
 /-- Group subscribers may remove the whole group or members, and add new
 members. -/
@@ -136,23 +117,15 @@ structure Monitoring where
   currentLocation : Bool
   deriving DecidableEq, Repr
 
-/-- Monitoring capabilities are reached through the NEF; an AF may give a Maximum
-Detection Time and further parameters, request Idle Status Indication for
-reachability and availability after DDN failure, and choose last known or current
-location. -/
-@[req "REQ-23502-4.15.3.1-001" "REQ-23502-4.15.3.1-002" "REQ-23502-4.15.3.1-003"
-  "REQ-23502-4.15.3.1-004"]
-def monitoring (maxDetection : Option Nat) (idle : Bool) (current : Bool) : Monitoring :=
-  ⟨maxDetection, idle, current⟩
-
-/-- Idle Status Indication for availability after DDN failure, and the location
-type asked for. -/
-@[req "REQ-23502-4.15.3.1-005" "REQ-23502-4.15.3.1-006"]
+/-- The AF asks for the UEs last known to be in the area, or for an active search of
+the current ones. -/
+@[req "REQ-23502-4.15.3.1-006"]
 def locationList (m : Monitoring) (known : List Nat) (search : List Nat) : List Nat :=
   if m.currentLocation then search else known
 
 /-- A UE is considered unreachable after the Maximum Detection Time without
 communication. -/
+@[req "REQ-23502-4.15.3.1-002"]
 def unreachable (m : Monitoring) (silentFor : Nat) : Bool :=
   m.maxDetectionTime.any (· < silentFor)
 
@@ -164,13 +137,12 @@ structure Endpoints where
 
 /-- A NEF or UDM that is not the receiving NF adds its own endpoint, the same for
 all AMFs serving a group. -/
-@[req "REQ-23502-4.15.3.2.1-001" "REQ-23502-4.15.3.2.2-002"
-  "REQ-23502-4.15.3.2.2-003" "REQ-23502-4.15.3.2.3-003"]
+@[req "REQ-23502-4.15.3.2.1-001" "REQ-23502-4.15.3.2.2-002" "REQ-23502-4.15.3.2.3-003"]
 def endpoints (receiving self : Nat) : Endpoints :=
   ⟨receiving, if receiving == self then none else some self⟩
 
 /-- The same endpoint is used toward all serving AMFs of a group. -/
-@[req "REQ-23502-4.15.3.2.3-004"]
+@[req "REQ-23502-4.15.3.2.3-004" "REQ-23502-4.15.3.2.2-003"]
 def groupSubscriptions (amfs : List Nat) (e : Endpoints) : List (Nat × Endpoints) :=
   amfs.map fun a => (a, e)
 
@@ -179,11 +151,6 @@ or updating the record. -/
 @[req "REQ-23502-4.15.3.2.2-004" "REQ-23502-4.15.3.2.3-005" "REQ-23502-4.15.3.2.3-009"]
 def storeWithTimestamp (udr : List (Nat × Nat)) (info time : Nat) : List (Nat × Nat) :=
   udr.filter (·.1 != info) ++ [(info, time)]
-
-/-- Subscription limits a NEF or UDM may include. -/
-@[req "REQ-23502-4.15.3.2.2-001" "REQ-23502-4.15.3.2.3-001"]
-def limits (maxReports maxDuration mtc : Option Nat) : Option Nat × Option Nat × Option Nat :=
-  (maxReports, maxDuration, mtc)
 
 /-- The NEF takes DNN and S-NSSAI from the AF or maps the AF identifier. -/
 @[req "REQ-23502-4.15.3.2.3-002"]
@@ -212,16 +179,13 @@ abbrev Counters := List (Nat × Nat)
 def removeUes (c : Counters) (ues : List Nat) : Counters :=
   c.filter fun e => !ues.contains e.1
 
-/-- Adding UEs creates their subscriptions; a maximum number of reports resets
-their counters to that maximum. -/
-@[req "REQ-23502-4.15.3.2.2-006" "REQ-23502-4.15.3.2.2-007" "REQ-23502-4.15.3.2.2-011"
-  "REQ-23502-4.15.3.2.2-012"]
+/-- Adding UEs creates their subscriptions, each with its full number of reports. -/
+@[req "REQ-23502-4.15.3.2.2-007" "REQ-23502-4.15.3.2.2-012"]
 def addUes (c : Counters) (ues : List Nat) (maxReports : Nat) : Counters :=
   removeUes c ues ++ ues.map fun u => (u, maxReports)
 
-/-- The NEF variants of addition and counter setting. -/
-@[req "REQ-23502-4.15.3.2.3-007" "REQ-23502-4.15.3.2.3-008" "REQ-23502-4.15.3.2.3-012"
-  "REQ-23502-4.15.3.2.3-013"]
+/-- The same creation when the request comes through the NEF. -/
+@[req "REQ-23502-4.15.3.2.3-008" "REQ-23502-4.15.3.2.3-013"]
 def addUesViaNef (c : Counters) (ues : List Nat) (maxReports : Nat) : Counters :=
   addUes c ues maxReports
 
@@ -243,20 +207,6 @@ theorem report_ues (c : Counters) (u : Nat) : (report c u).map (·.1) = c.map (�
 @[req "REQ-23502-4.15.3.2.2-013" "REQ-23502-4.15.3.2.3-014"]
 def expire (now : Nat) (maxEnd : Option Nat) (subscriptions : List Nat) : List Nat :=
   if maxEnd.any (· ≤ now) then [] else subscriptions
-
-/-- Optional parameters of loss of connectivity and reachability requests. -/
-structure Reachability where
-  maxDetection : Option Nat
-  maxLatency : Option Nat
-  maxResponse : Option Nat
-  dlPackets : Option Nat
-  idleStatus : Bool
-  deriving DecidableEq, Repr
-
-/-- Loss of connectivity may carry the Maximum Detection Time; reachability may
-carry latency, response time, suggested packets and idle status. -/
-@[req "REQ-23502-4.15.3.2.3-017" "REQ-23502-4.15.3.2.3-018" "REQ-23502-4.15.3.2.3-019"]
-def udmToAmf (r : Reachability) : Option Nat := r.maxResponse
 
 /-- Subscribed timers of one UE at the UDM. -/
 structure Timers where
@@ -284,10 +234,6 @@ def raiseActive (t : Timers) (resp packets limit : Nat) : Timers :=
 def recompute (remaining : List (Nat × Nat)) (packets : List Nat) : Timers :=
   ⟨remaining.map (·.1) |>.min?, remaining.map (·.2) |>.max?, packets.sum⟩
 
-/-- A changed value may be told to the NEF, which tells the AF. -/
-@[req "REQ-23502-4.15.3.2.3-026"]
-def notifyApplied (old new : Timers) : Option Timers := if old == new then none else some new
-
 /-- With bulk subscription the NEF subscribes to all NFs giving the needed
 service, according to operator configuration. -/
 @[req "REQ-23502-4.15.3.2.4-001" "REQ-23502-4.15.3.2.4-002"]
@@ -296,23 +242,15 @@ def bulkTargets (configured : Bool) (nfs : List (Nat × Bool)) : List Nat :=
 
 /-- With a derivable DNN and S-NSSAI the UDM subscribes only at the SMFs with such
 sessions. -/
-@[req "REQ-23502-4.15.3.2.5-001"]
 def smfTargets (sessions : List (Nat × Dnn × Snssai)) (dnn : Dnn) (s : Snssai) : List Nat :=
   (sessions.filter fun x => x.2.1 == dnn && x.2.2 == s).map (·.1)
 
-/-- Availability after DDN failure: the AF may ask for idle status; after a DDN
-failure for an unreachable UE the AMF sets the notify-on-available flag per
-correlation id. -/
-@[req "REQ-23502-4.15.3.2.7-001" "REQ-23502-4.15.3.2.7-002" "REQ-23502-4.15.3.2.9-004"]
+/-- After a DDN failure for an unreachable UE the AMF sets the notify-on-available
+flag for the correlation id. -/
+@[req "REQ-23502-4.15.3.2.7-002"]
 def onDdnFailure (flags : List (Nat × Option Nat)) (correlation : Nat) (ue : Option Nat)
     (reachable : Bool) : List (Nat × Option Nat) :=
   if reachable then flags else (correlation, ue) :: flags
-
-/-- With an I-SMF, N4 information is requested from the SMF to activate or
-deactivate notifications, passing the traffic descriptor. -/
-@[req "REQ-23502-4.15.3.2.9-001" "REQ-23502-4.15.3.2.9-002"]
-def iSmfRequest (hasIsmf activate : Bool) (descriptor : Nat) : Option (Bool × Nat) :=
-  if hasIsmf then some (activate, descriptor) else none
 
 /-- A matching first downlink packet is notified when buffer notification was
 asked, and the SMF may then start the network triggered service request. -/
@@ -327,14 +265,14 @@ report when available. -/
 def immediateReport (oneTime immediate : Bool) (available : Option Nat) : Option Nat :=
   if oneTime || immediate then available else none
 
-/-- The NEF may look up NSACFs and, with several, ask for periodic reporting. -/
-@[req "REQ-23502-4.15.3.2.10.1-003" "REQ-23502-4.15.3.2.10.1-004"]
+/-- With several NSACFs the NEF may ask for periodic reporting. -/
+@[req "REQ-23502-4.15.3.2.10.1-004"]
 def reportingFromNsacfs (nsacfs : List Nat) (choose : Bool) : List Nat × Bool :=
   (nsacfs, nsacfs.length > 1 && choose)
 
-/-- Withdrawal for a group member: stop its notifications, reset its counter and
-keep the group subscription unless the whole group is withdrawn. -/
-@[req "REQ-23502-4.15.3.2.11-002" "REQ-23502-4.15.3.2.11-003" "REQ-23502-4.15.3.2.11-004"]
+/-- Withdrawal for a group member: stop its notifications and keep the group
+subscription unless the whole group is withdrawn. -/
+@[req "REQ-23502-4.15.3.2.11-002" "REQ-23502-4.15.3.2.11-004"]
 def withdrawMember (members : Counters) (ue : Nat) : Counters × Bool :=
   (removeUes members [ue], !(removeUes members [ue]).isEmpty)
 
@@ -350,24 +288,9 @@ inductive AfUeId where
   | msisdn (value : Nat)
   deriving DecidableEq, Repr
 
-/-- An AF may target a UE by address with DNN and/or S-NSSAI, which it gives or
-the NEF derives from the AF identifier. -/
-@[req "REQ-23502-4.15.3.2.13-001" "REQ-23502-4.15.3.2.13-002"
-  "REQ-23502-4.15.3.2.13-003"]
-def addressKey (a : Address) (fromAf : Option (Dnn × Snssai)) (derived : Dnn × Snssai) :
-    Address × (Dnn × Snssai) :=
-  (a, sessionKey fromAf derived)
-
-/-- The AF specific identifier is an External Identifier, or an MSISDN when its
-exposure is allowed and authorised, and is returned to be used later. -/
-@[req "REQ-23502-4.15.3.2.13-004" "REQ-23502-4.15.3.2.13-005"
-  "REQ-23502-4.15.3.2.13-006" "REQ-23502-4.15.3.2.13-007"]
-def afIdentifier (msisdnAllowed authorised : Bool) (external msisdn : Nat) : AfUeId :=
-  if msisdnAllowed && authorised then .msisdn msisdn else .external external
-
-/-- The AF may keep the identifier but not a mapping to the UE address, which may
+/-- The AF keeps no mapping between the identifier and the UE address, which may
 change. -/
-@[req "REQ-23502-4.15.3.2.13-008" "REQ-23502-4.15.3.2.13-009"]
+@[req "REQ-23502-4.15.3.2.13-009"]
 def afKeeps (id : AfUeId) (_address : Address) : AfUeId × Option Address := (id, none)
 
 /-- On an AMF change the new AMF creates the missing group subscription and
@@ -383,10 +306,260 @@ prioritized service. -/
 @[req "REQ-23502-4.15.4.2-002"]
 def subscribeReachability (prioritized : Bool) : Bool := !prioritized
 
-/-- AMF and SMF may store and update access, location and communication
-trends. -/
-@[req "REQ-23502-4.15.4.2-003" "REQ-23502-4.15.4.3-001"]
-def updateTrend (history : List Nat) (sample : Nat) (store : Bool) : List Nat :=
-  if store then sample :: history else history
+/-- The consumer suggests an expiry time; if operator policy lets the subscription
+expire, the producer determines the time it answers with. -/
+@[req "REQ-23502-4.15.1-003"]
+def expiryAnswer (suggested : Option Timestamp) (mayExpire : Bool)
+    (determine : Option Timestamp → Timestamp) : Option Timestamp :=
+  if mayExpire then some (determine suggested) else none
+
+/-- Once expired, a consumer that wants more notifications creates a new
+subscription. -/
+@[req "REQ-23502-4.15.1-004"]
+def renewal (s : Subscription) (now : Timestamp) (keepReceiving : Bool)
+    (fresh : Option Timestamp) : Option Subscription :=
+  if keepReceiving && !active s now then some { s with expiry := fresh } else none
+
+/-- Sampled UEs stay selected, and a newly managed UE may be drawn too. -/
+@[req "REQ-23502-4.15.1-007"]
+def sampleNewUe (selected : List Nat) (ue : Nat) (drawn : Bool) : List Nat :=
+  if drawn then selected ++ [ue] else selected
+
+/-- Partitioning criteria serve a group or any-UE subscription that uses a sampling
+ratio. -/
+@[req "REQ-23502-4.15.1-008"]
+def usesPartitioning (t : Target) (samplingRatio criteria : Option Nat) : Bool :=
+  (match t with
+    | .group _ | .anyUe => true
+    | _ => false) && samplingRatio.isSome && criteria.isSome
+
+/-- Whether a guard time follows the advice to be shorter than the maximum
+duration of reporting. -/
+@[req "REQ-23502-4.15.1-009"]
+def guardAdvised (guard maxDuration : Nat) : Bool := guard < maxDuration
+
+/-- With a granularity of dynamics, a change it describes is not notified; the
+first notification is always sent. -/
+@[req "REQ-23502-4.15.1-012"]
+def dynamicsNotify (granularity : Option (Nat → Nat → Bool)) (previous : Option Nat)
+    (current : Nat) : Bool :=
+  match previous with
+  | none => true
+  | some p => granularity.all fun describes => !describes p current
+
+/-- The events that appeared, disappeared and changed, as identifier and value. -/
+structure EventDelta where
+  appeared : List (Nat × Nat)
+  disappeared : List (Nat × Nat)
+  changed : List (Nat × Nat)
+  deriving DecidableEq, Repr
+
+/-- With a reporting type, notifications after the first one give what appeared,
+disappeared and changed since the previous one. -/
+@[req "REQ-23502-4.15.1-013"]
+def reportedEvents (reportingType : Bool) (previous : Option (List (Nat × Nat)))
+    (current : List (Nat × Nat)) : EventDelta :=
+  match reportingType, previous with
+  | true, some old =>
+    ⟨current.filter fun e => (old.lookup e.1).isNone,
+      old.filter fun e => (current.lookup e.1).isNone,
+      current.filter fun e => (old.lookup e.1).any (· != e.2)⟩
+  | _, _ => ⟨current, [], []⟩
+
+/-- The NEF must give access to every capability required for monitoring. -/
+@[req "REQ-23502-4.15.3.1-001"]
+def nefGivesAccess (required offeredByNef : List Nat) : Bool :=
+  required.all offeredByNef.contains
+
+/-- Kinds of monitoring requests. -/
+inductive MonitoringKind
+  | lossOfConnectivity
+  | reachability
+  | availabilityAfterDdnFailure
+  | location
+  deriving DecidableEq, Repr
+
+/-- An Idle Status Indication may be asked with reachability and with availability
+after DDN failure monitoring. -/
+@[req "REQ-23502-4.15.3.1-004" "REQ-23502-4.15.3.1-005" "REQ-23502-4.15.3.2.7-001"]
+def idleStatusAsked (kind : MonitoringKind) (afAsks : Bool) : Bool :=
+  afAsks && (kind == .reachability || kind == .availabilityAfterDdnFailure)
+
+/-- A limit or piece of information of a subscription. -/
+inductive Limit
+  | maxReports (value : Nat)
+  | maxDuration (value : Nat)
+  | mtcProvider (value : Nat)
+  deriving DecidableEq, Repr
+
+/-- A NEF or UDM subscription may carry a maximum number of reports, a maximum
+duration and the MTC Provider Information. -/
+@[req "REQ-23502-4.15.3.2.2-001" "REQ-23502-4.15.3.2.3-001"]
+def reportingLimits (maxReports maxDuration mtc : Option Nat) : List Limit :=
+  maxReports.toList.map .maxReports ++ maxDuration.toList.map .maxDuration ++
+    mtc.toList.map .mtcProvider
+
+/-- UEs removed from a group subscription with a maximum number of reports count as
+having made all of them: nothing is left to report. -/
+@[req "REQ-23502-4.15.3.2.2-006" "REQ-23502-4.15.3.2.2-011"
+  "REQ-23502-4.15.3.2.3-007" "REQ-23502-4.15.3.2.3-012"]
+def completeRemoved (c : Counters) (ues : List Nat) : Counters :=
+  c.map fun e => if ues.contains e.1 then (e.1, 0) else e
+
+/-- The same count at the AMF when the UE leaves the group. -/
+@[req "REQ-23502-4.15.3.2.11-003"]
+def completeWithdrawn (c : Counters) (ue : Nat) : Counters := completeRemoved c [ue]
+
+/-- A parameter of a loss of connectivity or reachability request. -/
+inductive ReachParam
+  | maxDetectionTime (value : Nat)
+  | maxLatency (value : Nat)
+  | maxResponseTime (value : Nat)
+  | suggestedDlPackets (value : Nat)
+  deriving DecidableEq, Repr
+
+/-- Loss of connectivity may carry the Maximum Detection Time; reachability the
+latency, the response time and the suggested number of downlink packets. -/
+@[req "REQ-23502-4.15.3.2.3-017" "REQ-23502-4.15.3.2.3-018"]
+def requestParams (kind : MonitoringKind) (detection latency response packets : Option Nat) :
+    List ReachParam :=
+  match kind with
+  | .lossOfConnectivity => detection.toList.map .maxDetectionTime
+  | .reachability => latency.toList.map .maxLatency ++
+      response.toList.map .maxResponseTime ++ packets.toList.map .suggestedDlPackets
+  | _ => []
+
+/-- The UDM may include the Maximum Response Time in its request to the AMF. -/
+@[req "REQ-23502-4.15.3.2.3-019"]
+def udmAmfParams (maxResponse : Option Nat) : List ReachParam :=
+  maxResponse.toList.map .maxResponseTime
+
+/-- Functions that exchange the messages below. -/
+inductive NfKind
+  | af
+  | nef
+  | smf
+  | iSmf
+  deriving DecidableEq, Repr
+
+/-- When the UDM changed a value, it may tell the NEF, which tells the AF. -/
+@[req "REQ-23502-4.15.3.2.3-026"]
+def appliedValueNotice (provided applied : Nat) (udmNotifies : Bool) : List (NfKind × Nat) :=
+  if provided != applied && udmNotifies then [(.nef, applied), (.af, applied)] else []
+
+/-- A subscription sent by the UDM to an SMF. -/
+structure SmfSubscribe where
+  smf : Nat
+  target : Target
+  trafficDescriptor : Nat
+  event : Nat
+  notificationEndpoint : Nat
+  deriving DecidableEq, Repr
+
+/-- Knowing the DNN and S-NSSAI, the UDM may subscribe only at the SMFs with such
+sessions, naming the UE or group, descriptor, event and NEF endpoint. -/
+@[req "REQ-23502-4.15.3.2.5-001"]
+def smfSubscriptions (sessions : List (Nat × Dnn × Snssai)) (dnn : Dnn) (s : Snssai)
+    (target : Target) (descriptor event nefEndpoint : Nat) : List SmfSubscribe :=
+  (smfTargets sessions dnn s).map fun smf => ⟨smf, target, descriptor, event, nefEndpoint⟩
+
+/-- On a DDN Failure status from the SMF the AMF sets the flag for the correlation
+id, with the UE identifier if available. -/
+@[req "REQ-23502-4.15.3.2.9-004"]
+def onDdnFailureStatus (flags : List (Nat × Option Nat)) (correlation : Nat)
+    (ue : Option Nat) : List (Nat × Option Nat) :=
+  (correlation, ue) :: flags
+
+/-- A request for N4 information. -/
+structure N4Request where
+  sender : NfKind
+  receiver : NfKind
+  activate : Bool
+  trafficDescriptor : Nat
+  deriving DecidableEq, Repr
+
+/-- With an I-SMF, the I-SMF may ask the SMF for N4 information deactivating the
+notifications, giving the traffic descriptor. -/
+@[req "REQ-23502-4.15.3.2.9-001"]
+def n4Deactivation (hasIsmf iSmfAsks : Bool) (descriptor : Nat) : Option N4Request :=
+  if hasIsmf && iSmfAsks then some ⟨.iSmf, .smf, false, descriptor⟩ else none
+
+/-- With an I-SMF, activation is asked for when local configuration says so. -/
+@[req "REQ-23502-4.15.3.2.9-002"]
+def n4Activation (hasIsmf localConfiguration : Bool) (descriptor : Nat) : Option N4Request :=
+  if hasIsmf && localConfiguration then some ⟨.iSmf, .smf, true, descriptor⟩ else none
+
+/-- The NEF may ask the NRF for the NSACFs responsible for the S-NSSAI. -/
+@[req "REQ-23502-4.15.3.2.10.1-003"]
+def nsacfQuery (queries : Bool) (registered : List (Nat × Snssai)) (s : Snssai) : List Nat :=
+  if queries then (registered.filter fun n => n.2 == s).map (·.1) else []
+
+/-- What an AF asks for about one UE. -/
+inductive AfService
+  | eventExposure
+  | parameterProvisioning
+  deriving DecidableEq, Repr
+
+/-- Through the NEF the AF may ask for exposure or provisioning for one UE that it
+identifies by addressing information. -/
+@[req "REQ-23502-4.15.3.2.13-001"]
+def addressedRequest (service : AfService) (address : Address) :
+    NfKind × AfService × Address :=
+  (.nef, service, address)
+
+/-- The address is an IP address allocated by the 5GC, or the MAC address of the UE
+when Ethernet PDU Sessions are targeted. -/
+@[req "REQ-23502-4.15.3.2.13-002"]
+def validAddress (a : Address) (ethernetTargeted : Bool) : Bool :=
+  match a with
+  | .ip _ => !ethernetTargeted
+  | .mac _ => ethernetTargeted
+
+/-- The DNN and the S-NSSAI come from the AF or are found by the NEF from the AF
+identity. -/
+@[req "REQ-23502-4.15.3.2.13-003"]
+def addressSlice (dnn : Option Dnn) (s : Option Snssai) (ofAf : Dnn × Snssai) : Dnn × Snssai :=
+  (dnn.getD ofAf.1, s.getD ofAf.2)
+
+/-- The AF specific identifier may be an External Identifier, or an MSISDN only if
+its exposure is allowed in the UDM and authorised by the operator. -/
+@[req "REQ-23502-4.15.3.2.13-004" "REQ-23502-4.15.3.2.13-005"]
+def afUeIdentifier (useMsisdn udmAllows operatorAuthorises : Bool) (external msisdn : Nat) :
+    AfUeId :=
+  if useMsisdn && udmAllows && operatorAuthorises then .msisdn msisdn else .external external
+
+/-- The 5GC may carry out the action and may give the identifier back to the AF. -/
+@[req "REQ-23502-4.15.3.2.13-006"]
+def addressedAnswer (carriesOut delivers : Bool) (id : AfUeId) : Bool × Option AfUeId :=
+  (carriesOut, if delivers then some id else none)
+
+/-- The AF may use the identifier given back in further requests about the UE. -/
+@[req "REQ-23502-4.15.3.2.13-007"]
+def furtherRequest (service : AfService) (answer : Bool × Option AfUeId) :
+    Option (NfKind × AfService × AfUeId) :=
+  answer.2.map fun id => (.nef, service, id)
+
+/-- Behaviour trends an AMF keeps. -/
+structure AmfTrends where
+  accessBehaviour : Nat
+  location : Nat
+  deriving DecidableEq, Repr
+
+/-- The AMF may store and update its access behaviour and location trends. -/
+@[req "REQ-23502-4.15.4.2-003"]
+def amfTrendUpdate (stores : Bool) (t : AmfTrends) (access location : Nat → Nat) : AmfTrends :=
+  if stores then ⟨access t.accessBehaviour, location t.location⟩ else t
+
+/-- Behaviour trends an SMF keeps. -/
+structure SmfTrends where
+  sessionBehaviour : Nat
+  communication : Nat
+  deriving DecidableEq, Repr
+
+/-- The SMF may store and update its session behaviour and communication trends. -/
+@[req "REQ-23502-4.15.4.3-001"]
+def smfTrendUpdate (stores : Bool) (t : SmfTrends) (session communication : Nat → Nat) :
+    SmfTrends :=
+  if stores then ⟨session t.sessionBehaviour, communication t.communication⟩ else t
 
 end FiveGLean.TS23502.Exposure

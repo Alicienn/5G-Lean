@@ -2243,3 +2243,97 @@ link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.14-001	FiveGLean.TS23502.
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.14-002	FiveGLean.TS23502.AfRequests.unaddressedRequest	b8901aa6dcbd803b	995dadc60b31c323	1b0a87815ebfeb33	a function returning its arguments
 link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.15-001	FiveGLean.TS23502.AfRequests.deviceInfo	b2785f5e530a4176	f4d83be3bbe8baf0	bacf5c2a7fe44e37	about device information, not who the AF belongs to
 link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.15-002	FiveGLean.TS23502.AfRequests.deviceInfo	56ccad45c3d9580b	f4d83be3bbe8baf0	bacf5c2a7fe44e37	fromAf.orElse derived
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-001	FiveGLean.TS23502.Exposure.targetsOf	fdd238077d23809a	ce34f53576a61a37	c8ebb2ed53d7f5eb	(e.id, e.filter, s.target)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-002	FiveGLean.TS23502.Exposure.targetsOf	66d928d23a97eef5	ce34f53576a61a37	c8ebb2ed53d7f5eb	s.events.map fun e => (e.id, e.filter, s.target)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.1-003	FiveGLean.TS23502.Exposure.active	4276bce33791ec40	2c8dc7bbd4606bcc	7f5dc1127861398f	nothing is suggested to the producer
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.1-004	FiveGLean.TS23502.Exposure.active	6f766210e71cf9f6	2c8dc7bbd4606bcc	7f5dc1127861398f	no new subscription
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-005	FiveGLean.TS23502.Exposure.modify	4b9c84ee954c6296	19c5645b45d58f86	a16c929776f5d74b	(s.events.filter fun e => !(remove.contains e.id || add.any (·.id == e.id))) ++ add
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-006	FiveGLean.TS23502.Exposure.notifyOrStore	83f88d5ee3190dce	b418a8e108ebc525	28f8601634e3978f	if muted && !retrieval then ([], stored ++ [event]) else (stored ++ [event], [])
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.1-007	FiveGLean.TS23502.Exposure.partitionable	163c46f73b6eb244	5beba8f4b654721b	d69fbadf2e1fb18f	about partitioning targets, not newly managed UEs
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.1-008	FiveGLean.TS23502.Exposure.partitionable	f383113c5a6ed447	5beba8f4b654721b	d69fbadf2e1fb18f	the sampling ratio is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.1-009	FiveGLean.TS23502.Exposure.guardDeadline	5049ce46b2c9e2c4	2cd8e233e1d88168	af04e96012977b97	the value of the guard time is not constrained
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-010	FiveGLean.TS23502.Exposure.guardDeadline	f0350d1f9cbde6fe	2cd8e233e1d88168	af04e96012977b97	min (now + guard) m
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-011	FiveGLean.TS23502.Exposure.flushOnExpiry	c0fdaae8281d58a8	9ea1f2784627e914	3a23badf69671083	if maxEnd ≤ now then (aggregated, []) else ([], aggregated)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.1-012	FiveGLean.TS23502.Exposure.notifyChanges	0963f51d976913d5	a54f93a5da9e0a52	eadcad5a61f0bc2f	no granularity of dynamics
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.1-013	FiveGLean.TS23502.Exposure.notifyChanges	7bfc70a37d91857c	a54f93a5da9e0a52	eadcad5a61f0bc2f	changed events and the reporting type are left out
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-014	FiveGLean.TS23502.Exposure.updateMembers	9298e1f20c9914ec	db7bcd843a046963	9f46aab16616b61b	if wholeGroup then [] else (members.filter fun m => !remove.contains m) ++ add
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-015	FiveGLean.TS23502.Exposure.updateMembers	1c32265ec7253c6d	db7bcd843a046963	9f46aab16616b61b	(members.filter fun m => !remove.contains m) ++ add
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.1-016	FiveGLean.TS23502.Exposure.mtcProvider	8187debc87b3337b	71138450dc6fad13	c9f05d894e00138f	fromAf.orElse nefDerives
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.3.1-001	FiveGLean.TS23502.Exposure.monitoring	efd228494caee177	e52a07ee309543eb	b6b2846eaa3cb68f	a record of options; nothing about access through the NEF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.1-002	FiveGLean.TS23502.Exposure.monitoring	4caea5512cdf69f4	e52a07ee309543eb	b6b2846eaa3cb68f	a record of its arguments
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.3.1-003	FiveGLean.TS23502.Exposure.monitoring	348d3bfd0774ab50	e52a07ee309543eb	b6b2846eaa3cb68f	header of a list
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.1-004	FiveGLean.TS23502.Exposure.monitoring	5e6e1f6d5a6162d7	e52a07ee309543eb	b6b2846eaa3cb68f	the reachability monitoring condition is left out
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.3.1-005	FiveGLean.TS23502.Exposure.locationList	3a24fd09e5cc98f2	5191d7d2d495bfed	43fee3198ddd294b	a location list, not the Idle Status Indication
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.1-006	FiveGLean.TS23502.Exposure.locationList	6bb1edd34acc7924	5191d7d2d495bfed	43fee3198ddd294b	if m.currentLocation then search else known
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.1-001	FiveGLean.TS23502.Exposure.endpoints	a6ee3c9ed2754843	d29eb4dae67eaf64	5b19c0d8c800fd8f	⟨receiving, if receiving == self then none else some self⟩
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-002	FiveGLean.TS23502.Exposure.endpoints	817e688b09ed15b0	d29eb4dae67eaf64	5b19c0d8c800fd8f	⟨receiving, if receiving == self then none else some self⟩
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.2-003	FiveGLean.TS23502.Exposure.endpoints	e985566c639d9be3	d29eb4dae67eaf64	5b19c0d8c800fd8f	nothing about all serving AMFs of a group
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-003	FiveGLean.TS23502.Exposure.endpoints	817e688b09ed15b0	d29eb4dae67eaf64	5b19c0d8c800fd8f	⟨receiving, if receiving == self then none else some self⟩
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-004	FiveGLean.TS23502.Exposure.groupSubscriptions	e985566c639d9be3	d8534a527e048423	bf1c7cca2a92752f	amfs.map fun a => (a, e)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-004	FiveGLean.TS23502.Exposure.storeWithTimestamp	441a982b3c754d58	019d72a771038e2a	356a2160ee1dcd83	udr.filter (·.1 != info) ++ [(info, time)]
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-005	FiveGLean.TS23502.Exposure.storeWithTimestamp	441a982b3c754d58	019d72a771038e2a	356a2160ee1dcd83	udr.filter (·.1 != info) ++ [(info, time)]
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-009	FiveGLean.TS23502.Exposure.storeWithTimestamp	441a982b3c754d58	019d72a771038e2a	356a2160ee1dcd83	udr.filter (·.1 != info) ++ [(info, time)]
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.2-001	FiveGLean.TS23502.Exposure.limits	3a60535caff9619d	ac59aa0a86afa773	57fbbc7d7766f647	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.3-001	FiveGLean.TS23502.Exposure.limits	2e061cb97fc7a227	ac59aa0a86afa773	57fbbc7d7766f647	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-002	FiveGLean.TS23502.Exposure.sessionKey	c041eca660812eeb	c151f8032dcc1239	49d28c2fc0c1b423	fromAf.getD local_
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-008	FiveGLean.TS23502.Exposure.udrStore	441a982b3c754d58	e7e5a6149e048404	58a486d9bb56a333	(key, now) :: table.filter (·.1 != key)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-015	FiveGLean.TS23502.Exposure.udrStore	441a982b3c754d58	e7e5a6149e048404	58a486d9bb56a333	(key, now) :: table.filter (·.1 != key)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-016	FiveGLean.TS23502.Exposure.udrStore	0b12ca24176b4cdb	e7e5a6149e048404	58a486d9bb56a333	(key, now) :: table.filter (·.1 != key)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.4-003	FiveGLean.TS23502.Exposure.udrStore	441a982b3c754d58	e7e5a6149e048404	58a486d9bb56a333	(key, now) :: table.filter (·.1 != key)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.11-001	FiveGLean.TS23502.Exposure.udrUpsert	0b12ca24176b4cdb	245175b97416fef4	49bdb31a5486258f	udrStore table key now
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.4-004	FiveGLean.TS23502.Exposure.udrUpsert	d4acd4c0d9491c8e	245175b97416fef4	49bdb31a5486258f	udrStore table key now
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-005	FiveGLean.TS23502.Exposure.removeUes	990232038e91082b	c005aef901542868	8af25cd6af2633f3	c.filter fun e => !ues.contains e.1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-010	FiveGLean.TS23502.Exposure.removeUes	7c9e2f7b5390295f	c005aef901542868	8af25cd6af2633f3	c.filter fun e => !ues.contains e.1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-006	FiveGLean.TS23502.Exposure.removeUes	ef582be0688870ca	c005aef901542868	8af25cd6af2633f3	c.filter fun e => !ues.contains e.1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-011	FiveGLean.TS23502.Exposure.removeUes	d23d557b73fd2571	c005aef901542868	8af25cd6af2633f3	c.filter fun e => !ues.contains e.1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-006	FiveGLean.TS23502.Exposure.addUes	4fb62b7bdd8677e0	872a770f01508d76	e34ceeaaa8fc632f	ues.map fun u => (u, maxReports)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-007	FiveGLean.TS23502.Exposure.addUes	c34da722bda27b23	872a770f01508d76	e34ceeaaa8fc632f	removeUes c ues ++ ues.map fun u => (u, maxReports)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-011	FiveGLean.TS23502.Exposure.addUes	b63dc5ef152b3964	872a770f01508d76	e34ceeaaa8fc632f	ues.map fun u => (u, maxReports)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-012	FiveGLean.TS23502.Exposure.addUes	de57e223f7495250	872a770f01508d76	e34ceeaaa8fc632f	removeUes c ues ++ ues.map fun u => (u, maxReports)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-007	FiveGLean.TS23502.Exposure.addUesViaNef	4fb62b7bdd8677e0	e1e7c045ad745119	f3b99dcac83f75a3	addUes c ues maxReports
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-008	FiveGLean.TS23502.Exposure.addUesViaNef	e7acfa06bb61b4d7	e1e7c045ad745119	f3b99dcac83f75a3	addUes c ues maxReports
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-012	FiveGLean.TS23502.Exposure.addUesViaNef	b63dc5ef152b3964	e1e7c045ad745119	f3b99dcac83f75a3	addUes c ues maxReports
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-013	FiveGLean.TS23502.Exposure.addUesViaNef	74fa5742cbbbae3a	e1e7c045ad745119	f3b99dcac83f75a3	addUes c ues maxReports
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-009	FiveGLean.TS23502.Exposure.report	cab2a0ddcecfefd0	e70b764878eff217	eedc6375472caf4b	c.map fun e => if e.1 == ue then (e.1, e.2 - 1) else e
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-010	FiveGLean.TS23502.Exposure.report	8013f0aa5ec587b5	e70b764878eff217	eedc6375472caf4b	c.map fun e => if e.1 == ue then (e.1, e.2 - 1) else e
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.2-013	FiveGLean.TS23502.Exposure.expire	6211c7b8098dd441	581e9a6dec0c8546	cecff2617271698f	if maxEnd.any (· ≤ now) then [] else subscriptions
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-014	FiveGLean.TS23502.Exposure.expire	6211c7b8098dd441	581e9a6dec0c8546	cecff2617271698f	if maxEnd.any (· ≤ now) then [] else subscriptions
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.3.2.3-017	FiveGLean.TS23502.Exposure.udmToAmf	4bd6720b0bd784a2	36b483acd16f04ce	a0f2a8690215e85b	returns the maximum response time; no detection time
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.3.2.3-018	FiveGLean.TS23502.Exposure.udmToAmf	ffcab779b28abf7e	36b483acd16f04ce	a0f2a8690215e85b	returns only the maximum response time
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.3-019	FiveGLean.TS23502.Exposure.udmToAmf	a36d4c84fba8b8d3	36b483acd16f04ce	a0f2a8690215e85b	a function returning a field of its argument
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-021	FiveGLean.TS23502.Exposure.setPeriodic	8d46f19c6e28ab37	81d5e7ecb7cbe934	6a17485bc8d6fe6f	t.periodicRegistration.elim v (min v)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-023	FiveGLean.TS23502.Exposure.raiseActive	1dffeafeda392f42	9990794b5c3e5a9c	2be5caa82477f00f	t.activeTime.elim resp (max resp)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-024	FiveGLean.TS23502.Exposure.raiseActive	391233a42e2dbb50	9990794b5c3e5a9c	2be5caa82477f00f	if t.dlPackets + packets ≤ limit then t.dlPackets + packets
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-022	FiveGLean.TS23502.Exposure.recompute	5d8389d808fb79a0	6b2c32b5d888c1ec	5fd003d43407f413	remaining.map (·.1) |>.min?
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.3-025	FiveGLean.TS23502.Exposure.recompute	da07dc38bfd0e951	6b2c32b5d888c1ec	5fd003d43407f413	remaining.map (·.2) |>.max?, packets.sum
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.3-026	FiveGLean.TS23502.Exposure.notifyApplied	62bc8ce0d5ddcf26	5f8cfda3fa14a199	b2374fbed123864b	the may is turned into a fixed notification
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.4-001	FiveGLean.TS23502.Exposure.bulkTargets	fed6f33b6df4680f	d5b535174f409c23	34f8a587293cc7f3	if configured then (nfs.filter (·.2)).map (·.1) else []
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.4-002	FiveGLean.TS23502.Exposure.bulkTargets	78354b43c5262d3b	d5b535174f409c23	34f8a587293cc7f3	(nfs.filter (·.2)).map (·.1)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.5-001	FiveGLean.TS23502.Exposure.smfTargets	e0f909d06bf30296	dc278fbf41b7b8de	9059b156af6955b7	the content of the messages is left out
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.3.2.7-001	FiveGLean.TS23502.Exposure.onDdnFailure	fea564b4379d6442	f8fc3e0efdff05dd	829ad62795c509ef	a flag table on failure, not the request of the AF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.7-002	FiveGLean.TS23502.Exposure.onDdnFailure	9b85c86498267a60	f8fc3e0efdff05dd	829ad62795c509ef	if reachable then flags else (correlation, ue) :: flags
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.9-004	FiveGLean.TS23502.Exposure.onDdnFailure	87129a1a8da7568d	f8fc3e0efdff05dd	829ad62795c509ef	adds a reachability condition; the case of a reachable UE is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.9-001	FiveGLean.TS23502.Exposure.iSmfRequest	3d2fef0db6a8be87	f0da1ef78f3599c6	055d4d84d8aad08f	the may is turned into a fixed request
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.9-002	FiveGLean.TS23502.Exposure.iSmfRequest	4005de3d636ff45d	f0da1ef78f3599c6	055d4d84d8aad08f	no local configuration and the may is forced
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.9-003	FiveGLean.TS23502.Exposure.onFirstPacket	9ec9243674398587	f65e6aafddc1381e	9367c4eac1a32447	(bufferNotification && matches_, bufferNotification && matches_ && startServiceRequest)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.10.1-001	FiveGLean.TS23502.Exposure.immediateReport	a6972b6d3b4730b9	ebc2da53a6077cd3	dd56cbf725056397	oneTime || immediate
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.10.1-002	FiveGLean.TS23502.Exposure.immediateReport	bc79f4cab86df5a9	ebc2da53a6077cd3	dd56cbf725056397	if oneTime || immediate then available else none
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.10.1-005	FiveGLean.TS23502.Exposure.immediateReport	503843a0bd099953	ebc2da53a6077cd3	dd56cbf725056397	if oneTime || immediate then available else none
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.10.1-003	FiveGLean.TS23502.Exposure.reportingFromNsacfs	395ca1a89a539dc9	4c82e7999fd69c2e	6cc6a3bd199e84c3	returns the list it is given
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.10.1-004	FiveGLean.TS23502.Exposure.reportingFromNsacfs	eca79b0827e7f003	4c82e7999fd69c2e	6cc6a3bd199e84c3	nsacfs.length > 1 && choose
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.11-002	FiveGLean.TS23502.Exposure.withdrawMember	27f5121563917640	066e1df089551378	374b62ba02c1c587	removeUes members [ue]
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.3.2.11-003	FiveGLean.TS23502.Exposure.withdrawMember	b63dc5ef152b3964	066e1df089551378	374b62ba02c1c587	removes the entry; the number of reports is not set
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.11-004	FiveGLean.TS23502.Exposure.withdrawMember	308873a86e9f3c34	066e1df089551378	374b62ba02c1c587	!(removeUes members [ue]).isEmpty
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.13-001	FiveGLean.TS23502.Exposure.addressKey	abc18876193b970a	1cc265c8eae03aaf	0c9b8b271a8f4c07	no NEF and no exposure or provisioning request
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.13-002	FiveGLean.TS23502.Exposure.addressKey	bcb5aa5a3b13853a	1cc265c8eae03aaf	0c9b8b271a8f4c07	the Ethernet condition is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.13-003	FiveGLean.TS23502.Exposure.addressKey	ae4aa348e354d357	1cc265c8eae03aaf	0c9b8b271a8f4c07	DNN and S-NSSAI cannot be given separately
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.13-004	FiveGLean.TS23502.Exposure.afIdentifier	4f09ab5edac0b7fb	ec9d131447da4d6c	1b1a0e442f9cf907	the may is turned into a fixed choice
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.13-005	FiveGLean.TS23502.Exposure.afIdentifier	357b71d8233d264c	ec9d131447da4d6c	1b1a0e442f9cf907	the may is turned into a fixed choice
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.3.2.13-006	FiveGLean.TS23502.Exposure.afIdentifier	28e4e9c74bdb5833	ec9d131447da4d6c	1b1a0e442f9cf907	no action carried out
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.3.2.13-007	FiveGLean.TS23502.Exposure.afIdentifier	09d7fa7d8f7a8a46	ec9d131447da4d6c	1b1a0e442f9cf907	no later request
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.3.2.13-008	FiveGLean.TS23502.Exposure.afKeeps	24677c5a9290f28e	90af4631ea464217	0d81a85894ef331b	informative remark on the means of the AF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.3.2.13-009	FiveGLean.TS23502.Exposure.afKeeps	43aaca48593cd698	90af4631ea464217	0d81a85894ef331b	(id, none)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.2-001	FiveGLean.TS23502.Exposure.newAmfSubscriptions	7ce03556c97d15cc	135e1242065c9003	21880fd48218ca1b	existing.any (fun e => e.1 == group && e.2 == endpoint)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.2-002	FiveGLean.TS23502.Exposure.subscribeReachability	8377101f4936a542	4c952bb1d02b65af	9fcb2dc1480a750f	!prioritized
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.2-003	FiveGLean.TS23502.Exposure.updateTrend	8bbc1aa5fb565654	3b8c09c372c651a2	f5c90b7fa59f3f07	no access behaviour or location trends
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.3-001	FiveGLean.TS23502.Exposure.updateTrend	c26602c6d3a58f7d	3b8c09c372c651a2	f5c90b7fa59f3f07	no access behaviour or communication trends
