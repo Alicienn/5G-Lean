@@ -562,3 +562,153 @@ link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.1.1-006	FiveGLean.TS33501.smc_iff_
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.2.0-037	FiveGLean.TS33501.smc_iff_authenticated	6c9199b37eaa2f1e	52682e4c8344d798	8993d0d68d92cdc7	amfStartsSmc (seafHandOver ksi abba known c) = true ↔
 link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.7.1.1-001	FiveGLean.TS33501.NodeConfig	0123e20c486259d2	797e77cc241f9eda	0a737985e03cf4f5	a structure with a field: nothing says the listed algorithms are the only ones the AMF uses
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.1.1-002	FiveGLean.TS33501.NodeConfig	8e128da626fbb474	797e77cc241f9eda	0a737985e03cf4f5	nas : AlgorithmLists
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.0-002	FiveGLean.TS33501.NodeConfig	4c917b2677984ffc	797e77cc241f9eda	0a737985e03cf4f5	as : AlgorithmLists
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.1-001	FiveGLean.TS33501.sourceHandoverRequest	76421eccdc6197a7	1e1d322e8d7b5462	8f6eb75af5768a8f	{ caps, source := current, sourceKind := kind }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.2-004	FiveGLean.TS33501.sourceTransparentContainer	bf827ded48ecc2d5	7df798df6086d2e2	80a64eba9fef3f33	SourceContainer := { source := current }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.0-004	FiveGLean.TS33501.amfInitialContextSetupCaps	458cf7fe8b29b695	39465060cd020fcc	9d1e843923e9f86b	{ caps := stored }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.2-001	FiveGLean.TS33501.amfHandoverRequestCaps	35d108985cd19cea	4c52cffb93841659	dcd484eea948e8c3	{ caps := stored }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.2-002	FiveGLean.TS33501.n2TargetSelect	7b2b3918c9e7d70a	36412c519324caf4	2ce2d548a5c3b5b7	nodeChooseAs c request.caps
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.7.3.1-005	FiveGLean.TS33501.pathSwitchCaps	b4817cd6cb66badf	b36e9868fe4b9689	eaea5431a1a76a4b	no Path-Switch message: a bare projection of the handover request's capabilities that states nothing about what the target sends to the AMF
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.1-009	FiveGLean.TS33501.targetOnAck	774fcb55165715dc	ceaeaa268e590871	f3269511f07fa95b	let caps' := ack.correctedCaps.getD caps
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.1-010	FiveGLean.TS33501.targetOnAck	ad58a205cba72e05	ceaeaa268e590871	f3269511f07fa95b	nodeChooseAs c caps'
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.1-011	FiveGLean.TS33501.targetOnAck	0b9f47ad27272bc7	ceaeaa268e590871	f3269511f07fa95b	if a = used then none else some { algs := a, ncc }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.4-002	FiveGLean.TS33501.targetResume	ce5d7ad6ad9a3f2a	3c0048b8ac8ef35b	f14ca52620190bef	if nodeChooseAs c r.caps = some r.used then .resume r.used else .rrcSetupFallback
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.4-003	FiveGLean.TS33501.resume_protects_with_derived_keys	1c81215c9740cf0d	db71df760b664858	e4fa9030408ea94b	.rrcResume (FiveGLean.Crypto.Kdf.algKey kgnb .rrcInt (UInt8.ofNat r.used.integrity.val) 128)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.7.3.4-004	FiveGLean.TS33501.resume_falls_back	94361e5be71e2ab9	b29a25fc5e5c6acb	480980a6ffe695eb	resumeReply c r kgnb = .rrcSetup
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.2.3.2-008	FiveGLean.TS33501.NetAs.pathSwitch	6a919a303d437c6e	4dadde079eba2cb1	3ff1988cca3f984b	let p := n.amf.next n.asKamf
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.2.3.2-012	FiveGLean.TS33501.NetAs.pathSwitch	0280025aa47ed3ce	4dadde079eba2cb1	3ff1988cca3f984b	pending := false, nsci := true
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.2.3.2-013	FiveGLean.TS33501.NetAs.pathSwitch	e7de61c16ce80ce9	4dadde079eba2cb1	3ff1988cca3f984b	let p := initialChain (kgnb n.kamf n.smcCount .threeGpp)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.2.3.2-001	FiveGLean.TS33501.NetAs.xnHandover	f3a280850fc1bdcf	85e1ca167d4a20fe	ef54151b22b9b25b	sourceDerive n.current n.unused t
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.2.3.2-002	FiveGLean.TS33501.NetAs.xnHandover	2f565cb3572f56d5	85e1ca167d4a20fe	ef54151b22b9b25b	let d := sourceDerive n.current n.unused t
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.4.4-012	FiveGLean.TS33501.NetAs.contextModification	a00c7c6f08d6591a	e4f77424f0505960	863720421c3fb30f	current := { key := kngStar k t, ncc := 0 }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.4.4-010	FiveGLean.TS33501.UeAs.contextModification	7269193d08007097	bc88365acab86203	e32c5ee26e4427d3	let k := kgnb u.kamf u.smcCount .threeGpp
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.4.4-011	FiveGLean.TS33501.UeAs.contextModification	34644b94430f9de8	bc88365acab86203	e32c5ee26e4427d3	current := { key := kngStar k t, ncc := 0 }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.9.4.4-015	FiveGLean.TS33501.contextModification_deletes_old_nh	e546e6ca5855afe3	9cdaa4572d6d53bd	26e7eced8f8a9df3	(n.contextModification t).unused = none
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-004	FiveGLean.TS33501.gnbUpActivation	f4f3e4e6c203d1ce	1efede668a6e86da	92080c818292aa83	(admitSession p c preferI preferC).map fun a
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-004	FiveGLean.TS33501.gnbUpActivation	9796ed4c2d2b5c30	1efede668a6e86da	92080c818292aa83	⟨activateDrbs a drbs⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-002	FiveGLean.TS33501.drbs_follow_policy	ce335f0cd146942c	519dd3ce3ce70c86	d056a5f9dc3ee10f	(p.integrity = .required → d.2.integrity = true)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-003	FiveGLean.TS33501.drbs_follow_policy	dc5cd4ca4e7eda85	519dd3ce3ce70c86	d056a5f9dc3ee10f	(p.integrity = .required → d.2.integrity = true)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-006	FiveGLean.TS33501.establishUp	4309fc53024cfb51	f355d67976cb7f9b	2b5d1e53342dd9ef	| none => .error .upProtectionNotPossible
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-007	FiveGLean.TS33501.not_needed_proceeds	a952789bbb716328	8f8ab3833c584e4a	9a19f669af83190f	establishUp ⟨.notNeeded, .notNeeded⟩ c i j = .ok ⟨false, false⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-001	FiveGLean.TS33501.smfSetupRequest	fad1c2d197b5dae7	ef9a6dea806566ae	671ff077bf5a8f9b	{ id := sessionId, policy }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-002	FiveGLean.TS33501.smfSetupRequest	e2145b3b512f5ad4	ef9a6dea806566ae	671ff077bf5a8f9b	{ id := sessionId, policy }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-008	FiveGLean.TS33501.sourceUpHandoverRequest	c289d6e82b19d27b	b09e3d724bb9c670	9b3541af86e757ef	sessions.map fun s => { id := s.id, policy := s.policy }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-019	FiveGLean.TS33501.smfHandoverPolicies	291006a906627e71	d0b071a1b0cf241c	264e65f823c97d6b	stored.filter fun s => handedOver.contains s.id
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-009	FiveGLean.TS33501.targetAdmits	497d3637af279d74	f5e3d376c3ffed73	a22d48f87824d50f	fun s => (s.id, .upProtectionNotPossible)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-020	FiveGLean.TS33501.targetAdmits	89628627131450f8	f5e3d376c3ffed73	a22d48f87824d50f	fun s => (s.id, .upProtectionNotPossible)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-021	FiveGLean.TS33501.targetAdmits	c147b3a1b728fd3a	f5e3d376c3ffed73	a22d48f87824d50f	(admitSession s.policy c preferI preferC).map (s.id, ·)
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.6.1-010	FiveGLean.TS33501.handover_command_follows_policy	cfc55736a5cb89ac	7c95ec0c6bcc0821	adf27b1098860d6f	only says what is in the command follows the policy: nothing states that every accepted session is indicated, an empty command would satisfy it
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-011	FiveGLean.TS33501.ueOnHandoverCommand	e3dd43d690c4c262	aa28261045e6f0e5	782d88af37b0189b	(a, upKeys kNgRanStar a algs)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-012	FiveGLean.TS33501.targetPathSwitchPolicies	05a43da8e30919cb	b3d69c7b142f3038	988198efad85bb83	received.filter fun s => r.accepted.any (·.1 == s.id)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-016	FiveGLean.TS33501.targetOnPolicyAck	d990a47b334c5f00	94be77b8a758e6f7	435a200728627723	let p := v.correction.getD policy
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.6.1-017	FiveGLean.TS33501.targetOnPolicyAck	e293fda6198fee44	94be77b8a758e6f7	435a200728627723	only a Bool: neither the intra-cell handover's RRC Connection Reconfiguration nor the new activation of the DRBs, and a Preferred policy can start it without any conflict
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-018	FiveGLean.TS33501.intraCellUpKeys	69ab2d89704a68e4	71c01cf4641ca7d3	22784b086736995b	upKeys (FiveGLean.Crypto.Kdf.kngranStarNr kgnb pci arfcn) a algs
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-022	FiveGLean.TS33501.ngEnbIntegrity	2e40c771463fa729	fe579557d4c30303	4b9f652f663926cb	activate r ueSupportsEia7 prefer
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-023	FiveGLean.TS33501.ngEnbAdmitDrbs	4544dca04cadc3fc	6f139af7f90bc698	13be7fe745686d5b	fun d => (d.1, .upProtectionNotPossible)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-024	FiveGLean.TS33501.ngEnbAdmitDrbs	028c928531e12b3f	6f139af7f90bc698	13be7fe745686d5b	drbs.filterMap fun d => (ngEnbIntegrity d.2 ueSupportsEia7 prefer).map (d.1, ·)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.4.3-001	FiveGLean.TS33501.eutra_ue_indicates_eia7	0f31367ce6eec390	eab88db3f42a0f4d	be70d9a4a6511b93	(7 : AlgId) ∈ ueEpsIntegrityBits supported true
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-005	FiveGLean.TS33501.configureDrb	f23fcec72b3d71b3	3bb9a603f8330db5	3684559d2deececb	hasKupInt := hasKupInt || a.integrity
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-006	FiveGLean.TS33501.configureDrb	9c738d625331c850	3bb9a603f8330db5	3684559d2deececb	hasKupEnc := hasKupEnc || a.confidentiality
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-008	FiveGLean.TS33501.configureDrb	0f3e4254ee444ce8	3bb9a603f8330db5	3684559d2deececb	hasKupInt := hasKupInt || a.integrity
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-009	FiveGLean.TS33501.configureDrb	a8bbb65da279b16b	3bb9a603f8330db5	3684559d2deececb	hasKupEnc := hasKupEnc || a.confidentiality
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-001	FiveGLean.TS33501.addDrb	4122e2f69df603dd	b68216c516ee5c52	f18a1b637a288a8f	some (configureDrb a hasKupInt hasKupEnc)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-003	FiveGLean.TS33501.no_drb_before_rrc_security	b3cb1761f121191e	885f51d6358164dd	e960e81fd4916247	addDrb false a i e = none
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.2-011	FiveGLean.TS33501.no_integrity_no_mac	ec27232cb8859584	fdd8b409992da2ca	024abc5ceb401f33	(FiveGLean.TS38323.protect cfg sec dir count sduType knrp sdu).pdu.macI = none
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.6.2-012	FiveGLean.TS33501.no_ciphering_clear	41fb241885f46c8c	42325269f4a4b4c4	ef0e224f4eeccbef	only that the enciphering primitive is the identity without an algorithm: nothing ties it to a DRB whose UP ciphering is not activated, nor to the PDU sent
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.6.2-007	FiveGLean.TS33501.complete_only_after_verification	ae89678c69e23039	5a9d18d0dbfd609f	25836f88ce65b5eb	restates the equality of two MAC values: no RRC Connection Reconfiguration message and no action of the UE
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.6.2-010	FiveGLean.TS33501.complete_only_after_verification	08982d075b1c0dd0	5a9d18d0dbfd609f	25836f88ce65b5eb	a Bool equality of MACs: no RRC Connection Reconfiguration Complete message is sent
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.3-001	FiveGLean.TS33501.pdcp_provides_confidentiality	c5b1c2ababdce87e	a7dede97ae26f57e	f3b0effae6451e23	(sec.encipher dir count r.plaintext).take (sdu.drop cfg.sdapHeaderLen).length
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.4.1-001	FiveGLean.TS33501.pdcp_provides_integrity	24321ed3d89c9978	4f2631ee3ba527ac	edd2b049aa086207	sec.macI dir count
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.5.1-004	FiveGLean.TS33501.pdcp_checks_integrity	ebadc3bcb905757e	10c36a4893ea9d44	c5e7a2e6f8f7f283	proves the check only when no ciphering algorithm is configured (hn), a restriction the sentence does not have
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.5.1-002	FiveGLean.TS33501.rrcReplayProtection	66e4de7d9dbafc40	aa844ca2707ceaf7	f88afa21a621f78f	takes no activation of integrity protection: only says the algorithm is not NIA0
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.5.3-001	FiveGLean.TS33501.capabilityProcedure	c26cf3bf9b2352e3	378357898d5363a0	e0c3d372a96f9553	else [.asSecurityMode, .capabilityTransfer]
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.5.3-002	FiveGLean.TS33501.mayStoreCapabilities	c2ec77d438a35261	d2e65631c62e3460	0b96f1e76eebfbef	one Bool about storing: nothing about not sending the capabilities to other network entities
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.1.1-001	FiveGLean.TS33501.service_request_partially_ciphered	d4260f4cdc706a23	05919ba49a36f20f	3fe3bf3744b9ac43	smallDataTreatment n .controlPlaneServiceRequest = ⟨n, true, false, true⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.1.1-004	FiveGLean.TS33501.nas_transport_protected	88774c1fcd806147	c1a1f281166783ca	61f64183394fb56f	smallDataTreatment n .ulNasTransport = ⟨n, true, true, false⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.1.1-006	FiveGLean.TS33501.nas_transport_protected	52d99a6e3e5106c5	c1a1f281166783ca	61f64183394fb56f	smallDataTreatment n .dlNasTransport = ⟨n, true, true, false⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.1.1-002	FiveGLean.TS33501.amfReceiveCpServiceRequest	bcc972fc80f00852	695c0296bd132d9e	6038cdc67c88e1f3	if verifyMessage message then some (decipher (containerOf message)) else none
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.1.2-002	FiveGLean.TS33501.cpReestablishRequest	c93a874d710fef74	9a2ab5105195983e	f5886ddeac65f847	⟨truncated, count % 32, ulNasMac⟩
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.1.2-005	FiveGLean.TS33501.dl_nas_mac_is_last_16_bits	0160ec78504562d2	34d9d787b913c14e	2fa2b9052d0f2e6b	only constrains the value when one is returned: a function that never sends DL_NAS_MAC satisfies it
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.1.2-006	FiveGLean.TS33501.ngEnbReestablishment	97bbc675aaee0e60	be7b0bd6473a79fc	52def488487ea937	fromAmf.map fun m => ⟨m⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.1.2-007	FiveGLean.TS33501.ue_completes_only_on_match	08c32ff171e71a8e	7f5e63ef2493dc3e	d669202cb5b49b53	ueAcceptsCpReestablishment stored r.dlNasMac = true ↔ r.dlNasMac = stored
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.1.2-008	FiveGLean.TS33501.ue_completes_only_on_match	25dbfbebe23eaee6	7f5e63ef2493dc3e	d669202cb5b49b53	ueAcceptsCpReestablishment stored r.dlNasMac = true ↔ r.dlNasMac = stored
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.2-001	FiveGLean.TS33501.amf_fresh_pair	67d19ac1a208b217	48436f451b8bb421	020eccc2a8b1628f	states only the branch where the policy asks for a new NH, not that the AMF checks its policy
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-002	FiveGLean.TS33501.amf_fresh_pair	0e4d8845045e23cb	48436f451b8bb421	020eccc2a8b1628f	(⟨(st.ncc + 1) % 8, nextHop k st.sync⟩, some (nextHop k st.sync, (st.ncc + 1) % 8))
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-003	FiveGLean.TS33501.amf_fresh_pair	cdd35160fc4d8b93	48436f451b8bb421	020eccc2a8b1628f	some (nextHop k st.sync, (st.ncc + 1) % 8)
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.4-004	FiveGLean.TS33501.amf_fresh_pair	d1f25f8aba88ceb8	48436f451b8bb421	020eccc2a8b1628f	states only the branch where the policy asks for a new NH, not that the AMF checks its policy
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.4-005	FiveGLean.TS33501.amf_keeps_pair_without_policy	b0f24530476206dc	49d831e958f4dc03	35f4062e0f206a83	only says a pair is sent only if the policy asks: neither the NCC increase nor the A.10 derivation
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-004	FiveGLean.TS33501.ngEnbStorePair	bad4d3c5240271e0	cf33a66c8b968cec	283f158cbee2de17	fresh.or unused
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.4-007	FiveGLean.TS33501.ngEnbStorePair	0fadcdeb195a943c	cf33a66c8b968cec	283f158cbee2de17	fresh.or unused
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-005	FiveGLean.TS33501.release_protected_with_irnti	1b379a84b2c9a45e	56b32392fb0f0d23	4d385565048b4033	(suspend c i).2.integrityProtected = true
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.2-006	FiveGLean.TS33501.release_protected_with_irnti	40ffd1bcab130616	56b32392fb0f0d23	4d385565048b4033	says nothing about the NCC in the release, nor that the I-RNTI is a fresh one
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-013	FiveGLean.TS33501.release_protected_with_irnti	4d9448992339438d	56b32392fb0f0d23	4d385565048b4033	(suspend c i).1.iRnti = some i
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-008	FiveGLean.TS33501.release_ncc	f0628ea6e7c640ab	fc2a72dd8f58e53b	d73f00aec3bac787	(suspend c i).2.ncc = (c.nh.map (·.2)).getD c.ncc
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-009	FiveGLean.TS33501.release_ncc	2d4f11031d49ee40	fc2a72dd8f58e53b	d73f00aec3bac787	(suspend c i).2.ncc = (c.nh.map (·.2)).getD c.ncc
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-011	FiveGLean.TS33501.suspend_kgnb	9f6e62da08619253	468709855f66ba47	dc7ea64d6732e0ab	(suspend c i).1.kgnb = (if (suspend c i).2.ncc = c.ncc then c.kgnb else none)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-012	FiveGLean.TS33501.suspend_kgnb	158f1badfe5680d7	468709855f66ba47	dc7ea64d6732e0ab	(suspend c i).1.ncc = c.ncc
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-010	FiveGLean.TS33501.suspend_keeps_only_rrcInt	276aca15156a086a	821c6ae30df0d2b8	e3ce2d4565d6f123	(suspend c i).1.krrcInt = c.krrcInt
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-007	FiveGLean.TS33501.freshIRnti_differs	d150f2e31cab4275	6571a2fbfe538062	8c3007a82105a28f	freshIRnti (some p) c ≠ p
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.2-014	FiveGLean.TS33501.ueOnSuspendRelease	ecf273c64c157a7b	9f254b7862a4ad1e	0fc4d3ee1e9c861b	deciphering and MAC-I check are one Bool passed in: no key, no MAC-I
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-015	FiveGLean.TS33501.ueOnSuspendRelease	83b7856589564c05	9f254b7862a4ad1e	0fc4d3ee1e9c861b	if decipheredAndVerified then received else stored
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-004	FiveGLean.TS33501.shortResume_inputs	5fcc4fd076c71170	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).key = k
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-005	FiveGLean.TS33501.shortResume_inputs	fac1dda93599b241	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).bearer = 31
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-006	FiveGLean.TS33501.shortResume_inputs	506f5d4a6b012716	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).direction = 1
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-007	FiveGLean.TS33501.shortResume_inputs	9ef92abc9976cef9	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).count = 2 ^ 32 - 1
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-008	FiveGLean.TS33501.shortResume_message	af89c6dc01cc19af	766a475d4f076df6	ccd839a99a43a037	(shortResumeInputs k ⟨c, p, r, t⟩).message = ⟨c, p, r, t⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-001	FiveGLean.TS33501.resume_request_uses_stored	e0a9c61656973b2e	7edf2806f988eb0e	a4dd9b21dce37907	c.iRnti = some i ∧ ∃ k, c.krrcInt = some k ∧ m = lsb 2 (e (shortResumeInputs k v))
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-002	FiveGLean.TS33501.resume_request_uses_stored	2f562e6a27f69de3	7edf2806f988eb0e	a4dd9b21dce37907	c.iRnti = some i
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-003	FiveGLean.TS33501.resume_request_uses_stored	f784d8bd76555d59	7edf2806f988eb0e	a4dd9b21dce37907	m = lsb 2 (e (shortResumeInputs k v))
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-009	FiveGLean.TS33501.resume_key_derivation	91aaaac6a76541cc	91bc499383dbb1ef	90f8bd119c2e47ef	resumeKey c pci earfcn = some (kngranStarEutra base pci earfcn)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.4-002	FiveGLean.TS33501.resume_key_derivation	90cb14b27344177e	91bc499383dbb1ef	90f8bd119c2e47ef	resumeKey c pci earfcn = some (kngranStarEutra base pci earfcn)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-010	FiveGLean.TS33501.resumeAsKeys	febe7e45fd640678	9ad5917f4a730ca2	1544fea09dbf716f	krrcInt := some (algKey kng .rrcInt integrity 128)
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-011	FiveGLean.TS33501.retrieved_context	9815a0aacc4da523	fcc89407d1a8c71b	e238b4195a967db7	only constrains the context when a response exists: nothing states that the source ng-eNB answers
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-012	FiveGLean.TS33501.retrieved_context	0dafd965a2d87472	fcc89407d1a8c71b	e238b4195a967db7	r.epsCapabilities = caps ∧ r.upPolicy = pol ∧ r.upActivation = up
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-013	FiveGLean.TS33501.fallback_unless_same_algorithms	a0099d176ff0c23c	40e8383331d32576	b6b80a9a84cedc5b	support is a Bool passed in: no algorithm of the last source cell is checked
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-014	FiveGLean.TS33501.fallback_unless_same_algorithms	31ce434d77460df2	40e8383331d32576	b6b80a9a84cedc5b	both conditions are Bools passed in: no algorithms, supported or preferred
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-015	FiveGLean.TS33501.target_resume_plan	5b0bbcf2bc06676c	8728c6649e16ce38	a03ac08511b9525b	(ciotTargetResume r).keys = resumeAsKeys r.kng r.ciphering r.integrity
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-016	FiveGLean.TS33501.target_resume_plan	8e141f9ce898eae2	8728c6649e16ce38	a03ac08511b9525b	(ciotTargetResume r).pdcpCounts = 0
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-017	FiveGLean.TS33501.target_resume_plan	d9d6a1ec4ff847c7	8728c6649e16ce38	a03ac08511b9525b	(ciotTargetResume r).ciphered = true ∧ (ciotTargetResume r).integrityProtected = true
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-018	FiveGLean.TS33501.target_resume_plan	9744570ad775f34f	8728c6649e16ce38	a03ac08511b9525b	the condition that the target can support the activation is left out: the source activation is always used
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-019	FiveGLean.TS33501.verified_resume_takes_new_keys	a1f2ca5b5cc07745	5865265e5729ef6b	88c86f7d63bc445b	nothing about deciphering with K_RRCenc: verification is a Bool
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-020	FiveGLean.TS33501.verified_resume_takes_new_keys	a1d58eebb4526956	5865265e5729ef6b	88c86f7d63bc445b	verification is a Bool: no PDCP MAC-I and no K_RRCint of the new K_NG-RAN
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-023	FiveGLean.TS33501.reject_keeps_context	c935a2550681cb34	ec61a35db709b03f	15e253d13478ce37	ueResumeOutcome false r = r.current
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-024	FiveGLean.TS33501.reject_keeps_context	f8065d64aac728dd	ec61a35db709b03f	15e253d13478ce37	resumeKey (ueResumeOutcome false r) pci e = resumeKey r.current pci e
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-021	FiveGLean.TS33501.resume_complete_protection	11648f3d7621e279	e49d918f4002902a	07c4352208875e9b	⟨1, r.derived.krrcInt, r.derived.krrcEnc, up⟩
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-022	FiveGLean.TS33501.resume_complete_protection	6af7d5ea9b95436b	e49d918f4002902a	07c4352208875e9b	the activation status is only copied into the Resume Complete record: no UP data is protected
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-025	FiveGLean.TS33501.path_switch_or_n2_resume	090dedeaaad88c10	c721c596fd46718a	df4c62a0af76c433	afterResume false = .pathSwitchRequest
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.4-003	FiveGLean.TS33501.path_switch_or_n2_resume	596fb3f7b4472ea1	c721c596fd46718a	df4c62a0af76c433	afterResume true = .n2ResumeRequest
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-027	FiveGLean.TS33501.earlyData_recovered	87164396fb74bc1e	50af5ebc03dc88a9	47685453a77d2123	a round trip of the cipher: nothing about the data going with the RRC Resume Request
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-028	FiveGLean.TS33501.earlyData_recovered	a93c2612753e1236	50af5ebc03dc88a9	47685453a77d2123	earlyData dec (algKey kng .upEnc ci 128) on
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-029	FiveGLean.TS33501.earlyData_recovered	4d9eb9b88148215d	50af5ebc03dc88a9	47685453a77d2123	(earlyData enc (algKey kng .upEnc ci 128) on data) = data
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.4-003	FiveGLean.TS33501.no_reject_without_security	40cf4ce1ec6ba75f	e0f92c021e5c5960	b56b89aa46e7ea9b	amfRejectNo5gc false c = none
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.4-004	FiveGLean.TS33501.ueActsOnNo5gc	7217bf975ecc3d51	d274243c6cbe40c5	8d7c0f4061cb6433	protectedMsg && verified
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.17.1-002	FiveGLean.TS33501.ltmAck	9190115c1eeeff8e	c3d104e6bfc26f5c	1493344ac43d5e17	(cells.filter accept).map fun c => ⟨c, select c, up c⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.17.1-003	FiveGLean.TS33501.reconfiguration_has_algorithms	bf2bddc01804b25a	dd4d1b1817445f15	ed42290168f413af	⟨c, s c, u c⟩ ∈ (ltmReconfiguration (ltmAck a s u cells)).candidates
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.17.1-004	FiveGLean.TS33501.ltm_update_when_key_changes	8711f7b41bc4ec4c	5769dcfb5d2a6029	38ab88dceaf72553	ltmUpdate n u base p a ncc cells ≠ none ↔ n = true ∨ u = true
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.17.1-005	FiveGLean.TS33501.ltm_update_keys	4e6a4e27fe1effa8	103b0a6ad0907372	eaa3613c7340deb7	some (cells.map fun c => (c, kngranStarNr base (p c) (a c), ncc))
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.17.2-002	FiveGLean.TS33501.cell_switch_keeps_sn_counter	df8d348ed486bd9b	25cb0a8b360b602d	eb0540ed3b11c9ef	(ueOnLtmCellSwitch kgnb n).ksn = ksn kgnb (natBE 2 n)
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.17.2-003	FiveGLean.TS33501.cell_switch_keeps_sn_counter	8e4480b3f2daabde	25cb0a8b360b602d	eb0540ed3b11c9ef	no encryption or integrity key is activated with the SN: only the counter and K_SN are returned
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.17.2-004	FiveGLean.TS33501.ksn_delivered_when_kgnb_available	f0d749ce0dc6a23e	3fa23a05baea70be	e269ec4505f80e5b	mnDeliverKsn (some k) n = some (ksn k (natBE 2 n))
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.17.2-005	FiveGLean.TS33501.snOnUplink	475c27a70dee588b	78478949d9331e52	6791eaf93a95184b	| none => (deferred ++ [msg], [])
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.1.2-001	FiveGLean.TS33501.mayTransfer	830e8a89db1980eb	699aa6f38ed2325b	d6113fa8ab8e0eb7	| .authenticationVector, _ => false
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.1.3-001	FiveGLean.TS33501.mayTransfer	ef71d33837db3574	699aa6f38ed2325b	d6113fa8ab8e0eb7	| .nonCurrentContext, _ => false
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.3.2.2-006	FiveGLean.TS33501.CommonNasContext	90a1aaa1c83ba8c9	747b108bbecbd659	85c50c640b1b0cc5	a record type states nothing about establishing the context at the first registration over either access
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.2.2-007	FiveGLean.TS33501.CommonNasContext	be13f5bce0d96a0e	747b108bbecbd659	85c50c640b1b0cc5	nonThreeGpp : Tx × Rx
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.2.2-005	FiveGLean.TS33501.CommonNasContext.counts	2b83c3d1ea48ae9c	559484fcaf924676	274711b198c193eb	| .nonThreeGpp => c.nonThreeGpp
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.2.2-004	FiveGLean.TS33501.registration_uses_common_context	fdf8de6771fb11cc	4932e5a965b54a37	7c767366ee3b368f	registrationContext (some c) fresh = c
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.3.2.2-002	FiveGLean.TS33501.amfMaySkipAuthentication	32e3f660940220a5	f83d8ec93fa871c5	f866852952b18ba3	that the UE is authenticated is a Bool passed in: nothing is checked
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.3.2.2-003	FiveGLean.TS33501.amfMaySkipAuthentication	05e1365fcb88b4c5	f83d8ec93fa871c5	f866852952b18ba3	that a context is available through the 5G-GUTI is a Bool passed in
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.4.2.1-002	FiveGLean.TS33501.UePlmnContexts	de2beabb89a22bfa	1436e235acbe1b71	a8cf5ba55c0cc890	contexts : List (String × CommonNasContext)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.2.1-001	FiveGLean.TS33501.UePlmnContexts.establish	581dce763c0ca3c8	20d8a642c53c4c82	78b4bd7c344bc99b	⟨(plmn, c) :: s.contexts.filter (·.1 != plmn)⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.2.1-002	FiveGLean.TS33501.UePlmnContexts.establish	6ee39371abd37b98	20d8a642c53c4c82	78b4bd7c344bc99b	| none => s
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.4.2.1-001	FiveGLean.TS33501.UePlmnContexts.establish	072f187b828fdd85	20d8a642c53c4c82	78b4bd7c344bc99b	⟨(plmn, c) :: s.contexts.filter (·.1 != plmn)⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.4.2.1-003	FiveGLean.TS33501.UePlmnContexts.establish	6ee39371abd37b98	20d8a642c53c4c82	78b4bd7c344bc99b	| none => s
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.2.1-003	FiveGLean.TS33501.UePlmnContexts.storedIn	d83699bf29c354f8	474e04f6de2af488	7b7bc9f6105ffe0f	s.contexts.map fun x => (x.1, keyStorage usim5g)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.2.1-004	FiveGLean.TS33501.UePlmnContexts.storedIn	c0fd230e14a5efac	474e04f6de2af488	7b7bc9f6105ffe0f	s.contexts.map fun x => (x.1, keyStorage usim5g)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.3.2.1-006	FiveGLean.TS33501.kausf_kept_after_deregistration	b525c140c9d76ebb	c8ae17b1f2bf0e6c	aef70c2af20587ef	(homeDeregister a s).kausf = s.kausf
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.3.1-003	FiveGLean.TS33501.SnCounter.take_spec	db792429d7ff26e5	8ed8961374afe5e7	5bc3b15df7407117	says the counter moves up by one, not that it is 1 after the first K_SN
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.3.1-004	FiveGLean.TS33501.SnCounter.take_increases	8bf768b6b7a821c8	c26c590a80eeebe6	f730aebeef28ceab	: a < b := by
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.2-001	FiveGLean.TS33501.SnCounter.takeMany_nodup	38ba0b0d2228976a	bb66b45a1c81f697	4e4cebb1e1ffc5ef	l.Nodup
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.2-002	FiveGLean.TS33501.SnCounter.takeMany_disjoint	cb9b140b9a9e2a34	f169b34a255b21ed	7025ccda58d61f4b	∀ x ∈ l, x ∉ m
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.2-008	FiveGLean.TS33501.SnCounter.take_after_many	60c09608a2a2a707	40d4f823f323bfcf	918b8d586e9b6623	∀ x ∈ l, x < v
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.3.1-001	FiveGLean.TS33501.MnKeys	7a73b4ff3b5fe1e1	c817f9972f813aa4	82c5560a310064c6	a record field of an unbounded counter type: nothing states 16 bits

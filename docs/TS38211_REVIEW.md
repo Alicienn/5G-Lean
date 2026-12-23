@@ -1,0 +1,53 @@
+# TS 38.211: review of the models against the specification
+
+This is the behaviour review asked by `docs/VALIDATION.md`: the text of the clauses, including the
+sentences that have no requirement identifier, was compared with the models in
+`FiveGLean/TS38211/`. It is separate from the link validation registry, which judges `@[req]` links
+one by one.
+
+## How complete is the specification
+
+Validated links say that what is linked is right, not that everything is linked or modelled. At the
+time of this review 2997 of the 6323 requirements of TS 38.211 are linked. Most of them are cells
+of three tables: precoding matrices (clause 6.3.1.5), PRACH configurations (clause 6.3.3.2) and
+layer mapping (clause 7.3.1.3). Outside these three clauses, 172 of 2932 requirements are linked.
+Many sentences of the other clauses are modelled without a link, and many are not modelled at all.
+
+## Read and compared (2026-12-23)
+
+| Clause | Procedure | Module | Result |
+|---|---|---|---|
+| 4 | Time units, numerologies, frames, resource grid, resource blocks, bandwidth parts, MBS resource, timing | `Frame` | No contradiction found. Not modelled: the conditions on the timing advance, DAPS and group half-duplex conditions, the carrier aggregation slot offsets. `halfDuplexGapOk` omits conditions of the text (it has no link). |
+| 5.1 | Modulation mapper | `Modulation` | No contradiction found. |
+| 5.2.1, 5.2.2 | Gold and type 1 low-PAPR sequences | `Sequences` | No contradiction found. `type1Base` does not reject `v = 1` for short lengths: the caller must respect it. |
+| 5.2.3 | Type 2 low-PAPR sequences | `Sequences` | Fixed the description: `type2` gives the sequence before the DFT, it claimed to be the sequence of the clause. The DFT is not modelled. |
+| 5.3.1 | OFDM symbol and cyclic prefix lengths | `Ofdm` | No contradiction found. The baseband sum itself is not modelled. |
+| 6.1 to 6.3.1 | Uplink ports, PUSCH scrambling, modulation, layer mapping, transform precoding, precoding | `Channels`, `LayerMap`, `Codebook*` | No contradiction found. Not modelled: selection of `n_ID` and `n_RNTI`, UCI placeholder bits, muting resources, VRB-to-PRB mapping of 6.3.1.7, inter-slot orthogonal cover codes. |
+| 6.3.2 | PUCCH | `PucchSeq`, `PucchData`, `PucchFormats` | No contradiction found. |
+| 6.3.3.1, 6.3.3.2 | PRACH sequences and configurations | `Prach*` | No contradiction found. |
+| 6.4.1.1 | PUSCH DM-RS | `Dmrs`, `DmrsTables` | No contradiction found. Not modelled: the DM-RS symbol positions, the low-PAPR sequence with transform precoding and its hopping, the enhanced DM-RS mapping, the choice of the scrambling identities. |
+| 6.4.1.2 | PUSCH PT-RS | `PtrsPusch`, `Ptrs` | No contradiction found. Not modelled: the sequence itself and the mapping without transform precoding (only the time index procedure is shared). |
+| 6.4.1.4 | SRS | `SrsSeq`, `SrsFreq`, `SrsBandwidth` | No contradiction found. Not modelled: the time position of the first symbol, cyclic shift and comb hopping, the SRS sequence group with hopping. |
+| 7.2 | Downlink antenna ports | `Channels` | No contradiction found. |
+| 7.3.1, 7.3.2 | PDSCH and PDCCH | `Channels`, `LayerMap` | No contradiction found. The VRB-to-PRB mapping of 7.3.1.6 is modelled with TS 38.214 (`TS38214/VrbPrb`), without the offset of DCI format 1_0 in a common search space nor the bundle rules of that case. The interleaver does not enforce the allowed values of `L` and `R`. |
+| 7.3.3.1 | PBCH scrambling | `Channels` | Fixed: `pbchV` had no value for `L̄max` = 10 and 20 (shared spectrum); the text uses three bits for every `L̄max` above 4. |
+| 7.4.1.1, 7.4.1.2 | PDSCH DM-RS and PT-RS | `Dmrs*`, `Ptrs` | No contradiction found. Not modelled: PT-RS resource element offset table 7.4.1.2.2-1, the adjustments of the DM-RS positions. |
+| 7.4.1.4, 7.4.2, 7.4.3 | PBCH DM-RS, synchronisation signals, SS/PBCH block | `Sync` | No contradiction found. Not modelled: the PBCH mapping order. |
+| 7.4.1.5 | CSI-RS | `CsiRsSeq`, `CsiRsWeights`, `CsiRsTable` | No contradiction found. |
+| 7.4.1.7 | Positioning reference signals | `Prs` | No contradiction found. Not modelled: the slot and muting conditions of 7.4.1.7.4. |
+| 7.4.4, 7.4.5 | Wake-up and low-power synchronisation signals | `LpssOok` | No contradiction found. Only the on-off keying sequences are modelled. |
+
+## Not modelled
+
+PDCCH DM-RS (7.4.1.3), PUCCH DM-RS (6.4.1.3), RIM reference signals (5.3.3, 7.4.1.6), the PRACH
+baseband signal (5.3.2), upconversion (5.4) and the whole of clause 8 (sidelink). There is nothing
+to compare for these.
+
+## Tables
+
+The tables were not read again in this review. The precoding matrices (6.3.1.5-9 and later), PRACH,
+sequence, SRS bandwidth, DM-RS port, CSI-RS aggregation and on-off keying tables are compared with
+the official document by `tools/check_ts38211_tables.py` (2609 links, no difference on
+2026-12-23). The other tables were not compared cell by cell here; their linked rows are judged in
+the registry, and the unlinked ones (for example the DM-RS symbol positions and the CSI-RS
+locations) were not checked by this review.

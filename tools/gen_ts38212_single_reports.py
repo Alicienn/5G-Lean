@@ -168,7 +168,8 @@ def uei(rows):
                          f"      (c.currentBeamReport = false → {absent(e, 'ueiReport c')})")
             proof = (f"fun c he => ⟨fun h => by rw [uei_current c h, he]; rfl,\n"
                      f"    uei_no_current c .{ev}⟩")
-            yield statement, proof, rid, f"the value for the indicated TCI state, event {event}"
+            measured = ("the best activated TCI state" if best else "the indicated TCI state")
+            yield statement, proof, rid, f"the value for {measured}, event {event}"
             continue
         elif row == "ZeropaddingbitsOP,ifneeded":
             continue

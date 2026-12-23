@@ -12,7 +12,8 @@ import FiveGLean.TS38211.LowPaprTables
 * 5.2.2: low-PAPR sequences of type 1: cyclic shift of a base sequence; Zadoff-Chu
   base sequences for `M_ZC ≥ 36`, the closed form of `M_ZC = 30` and the tables of
   `M_ZC ∈ {6, 12, 18, 24}`.
-* 5.2.3: low-PAPR sequences of type 2.
+* 5.2.3: low-PAPR sequences of type 2, up to the sequence `r̃` of the clause. The DFT that
+  turns `r̃` into the base sequence `r̄` is not modelled.
 
 Complex unit values are kept exact as a rational multiple of `π`: `Ph num den`
 stands for `e^{jπ·num/den}`. The equations were checked against the rendered specification
@@ -196,9 +197,10 @@ inductive Val2
   | pt (p : Modulation.Pt)
   deriving DecidableEq, Repr
 
-/-- Type 2 sequence (`c_init` is the Gold initialisation of clause 5.2.3.1,
-supplied by the caller): `M_ZC = 6` uses `e^{jφ(n)π/8}`, 12/18/24 use π/2-BPSK of
-the tabulated bits, `M_ZC ≥ 30` uses π/2-BPSK of the Gold sequence. -/
+/-- The sequence `r̃_{u,v}(n)` of type 2, before the DFT that gives the base sequence `r̄`
+(`c_init` is the Gold initialisation of clause 5.2.3.1, supplied by the caller):
+`M = 6` uses `e^{jφ(n)π/8}`, 12/18/24 use π/2-BPSK of the tabulated bits, `M ≥ 30` uses
+π/2-BPSK of the Gold sequence. -/
 def type2 (m u n cInit : Nat) : Option Val2 :=
   let bits (t : List (List Int)) : Option Val2 :=
     (t[u]?).bind fun row => (row[n]?).map fun b => .pt (Modulation.piHalfBpsk n b.toNat)

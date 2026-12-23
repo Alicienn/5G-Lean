@@ -1240,7 +1240,12 @@ require eps_session s1ap.ie-reencode
 require eps_session s1ap.message-reencode
 require eps_session s1ap.pdu-reencode
 require eps_session s1ap.ie-structure
-require eps_session eps.nas-plain
+require eps_session eps.nas-decode
+require eps_session eps.nas-reencode
+require eps_session eps.nas-ie-known
+require eps_session eps.bearer-id
+require eps_session eps.apn
+require eps_session eps.guti
 require eps_session s6a.decode
 require eps_session s6a.avp-flags
 require eps_session s6a.autn
@@ -1272,7 +1277,9 @@ require eps_wrong_key s1ap.ie-reencode
 require eps_wrong_key s1ap.message-reencode
 require eps_wrong_key s1ap.pdu-reencode
 require eps_wrong_key s1ap.ie-structure
-require eps_wrong_key eps.nas-plain
+require eps_wrong_key eps.nas-decode
+require eps_wrong_key eps.nas-reencode
+require eps_wrong_key eps.nas-ie-known
 require eps_wrong_key s6a.decode
 require eps_wrong_key s6a.avp-flags
 require eps_wrong_key s6a.autn
@@ -1284,7 +1291,9 @@ require eps_wrong_apn s1ap.ie-reencode
 require eps_wrong_apn s1ap.message-reencode
 require eps_wrong_apn s1ap.pdu-reencode
 require eps_wrong_apn s1ap.ie-structure
-require eps_wrong_apn eps.nas-plain
+require eps_wrong_apn eps.nas-decode
+require eps_wrong_apn eps.nas-reencode
+require eps_wrong_apn eps.nas-ie-known
 require eps_wrong_apn s6a.decode
 require eps_wrong_apn s6a.avp-flags
 require eps_wrong_apn s6a.autn

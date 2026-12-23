@@ -140,6 +140,24 @@ private def afterRel2 := releasePdrFteid afterRel1 1 2
 #guard afterRel2.bindings.length == 1
 #guard (releaseSessionFteids batchAllocRes.pool 1).bindings.isEmpty
 
+-- PDRs referring to one Traffic Endpoint share its F-TEID, within one request and in a later
+-- one, and removing the Traffic Endpoint frees it
+private def teFirst := allocateFteidsForRequest initPool 1
+  [ { pdrId := 1, trafficEndpointId := some 3, localFteidReq := { choose := true } },
+    { pdrId := 2, trafficEndpointId := some 3, localFteidReq := { choose := true } } ]
+private def teLater := allocateFteidsForRequest teFirst.pool 1
+  [{ pdrId := 4, trafficEndpointId := some 3, localFteidReq := { choose := true } }]
+#guard match teFirst.assigned, teLater.assigned with
+  | [(_, f1), (_, f2)], [(_, f4)] => f1 == f2 && f1 == f4
+  | _, _ => false
+#guard teLater.pool.bindings.length == 1
+#guard (releaseFteids teLater.pool 1 (.trafficEndpoint 3)).bindings.isEmpty
+
+-- The CP request for a shared F-TEID gets the same F-TEID for both PDRs
+#guard match (allocateFteidsForRequest initPool 1 (cpRequestSharedFteid [1, 2] 9)).assigned with
+  | [(_, f1), (_, f2)] => f1 == f2
+  | _ => false
+
 /-! ## Clause 5.6: Session handling and delta modification tests -/
 
 private def pdrInit : PdrSpec :=

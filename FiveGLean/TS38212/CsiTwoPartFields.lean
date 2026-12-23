@@ -26,7 +26,8 @@ namespace FiveGLean.TS38212.Csi.TwoPart
 
 /-- What a row of a mapping order table carries. `cqi1` and `cqi2` are the CQI of the first and
 second transport block, `nonZero0` and `nonZero1` the numbers of non-zero wideband amplitude
-coefficients `M0` and `M1`, `totalNonZero` the number `K^NZ`. -/
+coefficients `M0` and `M1`, `totalNonZero` the number `K^NZ`. `x2` also stands for the codebook
+index for 2 antenna ports. -/
 inductive Field where
   | cri | reportedCri | rank | rankCombination | layer | zeroPadding
   | x1 | x2 | x2Subband | cqi1 | cqi1Subband | cqi2 | cqi2Subband

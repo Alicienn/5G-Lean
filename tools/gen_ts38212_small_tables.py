@@ -196,7 +196,7 @@ def set_indication(t):
             elif re.fullmatch(r"IftherearetwoindicatedjointULTCIstates,thefirst.*first"
                               r"SRSresourceset,andthesecond.*secondSRSresourceset\.",
                               s.replace("joint/UL", "jointUL")):
-                out = f"{binder}appliedTci true {m_arg} {v} = some [1, 2]"
+                out = f"{binder}occasionTci true {m_arg} {v} = some [(1, 1), (2, 2)]"
             elif re.fullmatch(r"IfmultipanelSchemeSDMormultipanelSchemeSFNisconfigured,thisrow"
                               r"isreserved\.", s):
                 assert v == 3

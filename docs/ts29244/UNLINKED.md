@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2450 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2443 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -246,8 +246,7 @@ write next; a data type alone does not cover them.
 | 5.41.3 | 9 | 001-003 005-007 009 011-012 |
 | 5.42 | 2 | 001 004 |
 | 5.43 | 2 | 001 005 |
-| 5.5.1 | 2 | 002-003 |
-| 5.5.3 | 6 | 001-004 006-007 |
+| 5.5.1 | 1 | 002 |
 | 5.6.2 | 1 | 001 |
 | 5.6.3 | 8 | 001-007 010 |
 | 5.8.1 | 7 | 003 005 008-009 011-012 014 |
