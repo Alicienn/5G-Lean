@@ -2555,3 +2555,59 @@ link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.16.16.2-004	FiveGLean.TS23502.P
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.16.16.3-001	FiveGLean.TS23502.PolicyServices.forwardToHpcf	9e9fa99064ef6f88	c2fc9d637691b9a6	3958723736fc7933	no Policy Control Request Trigger sent to the V-PCF
 link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.16.16.3-002	FiveGLean.TS23502.PolicyServices.forwardToHpcf	e1d60bad6ed825ce	c2fc9d637691b9a6	3958723736fc7933	about forwarding capabilities, not about the BSF subscription in the VPLMN
 link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.16.16.3-003	FiveGLean.TS23502.PolicyServices.forwardToHpcf	da887c683f4769d4	c2fc9d637691b9a6	3958723736fc7933	about forwarding capabilities, not about policy decisions
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.4-001	FiveGLean.TS23502.NfDiscovery.candidates	29d1f90748efee9c	d4513709f93f46b3	6b83fb3707255033	only SUPI and S-NSSAI among the optional parameters
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.4-002	FiveGLean.TS23502.NfDiscovery.candidates	8d53dfa9f242bcb9	d4513709f93f46b3	6b83fb3707255033	no AMF Region ID, AMF Set ID or TAI
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.4-006	FiveGLean.TS23502.NfDiscovery.candidates	d974ca2bc38e50d4	d4513709f93f46b3	6b83fb3707255033	p.nfType == q.target && serves p q.supi
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.4-007	FiveGLean.TS23502.NfDiscovery.candidates	24ba071512ae30ee	d4513709f93f46b3	6b83fb3707255033	p.nfType == q.target && serves p q.supi
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.4-003	FiveGLean.TS23502.NfDiscovery.discover	d19b9f8aff703c44	6947daf9d79698db	255adf89822778ab	match q.preferredLocation with
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.4-005	FiveGLean.TS23502.NfDiscovery.discover	9393ea1811f9a2b1	6947daf9d79698db	255adf89822778ab	c.filter (·.location == l) ++ c.filter (·.location != l)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.4-008	FiveGLean.TS23502.NfDiscovery.chfAnswer	73f22913770c0206	10eb313c8d80ae91	9174661f1e87c42f	only the SUPI among the CHF query parameters
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.4-009	FiveGLean.TS23502.NfDiscovery.chfAnswer	f64e88beec320443	10eb313c8d80ae91	9174661f1e87c42f	fun p => (p.id, p.chfPair)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.4-010	FiveGLean.TS23502.NfDiscovery.chfAnswer	86c9a739006bbc88	10eb313c8d80ae91	9174661f1e87c42f	no range information is returned
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.4-004	FiveGLean.TS23502.NfDiscovery.forward	f47f47d1ba7e4886	0a59da99df34e492	924ec583f7663e8f	about keeping the requester identity, not about querying another NRF
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.5-001	FiveGLean.TS23502.NfDiscovery.forward	8b9c7ab272b376a8	0a59da99df34e492	924ec583f7663e8f	about keeping the requester identity, not about optional parameters
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.5-002	FiveGLean.TS23502.NfDiscovery.forward	e4348fab83e7ddee	0a59da99df34e492	924ec583f7663e8f	a function that returns its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.8-001	FiveGLean.TS23502.NfDiscovery.forward	00340fb1fedf447b	0a59da99df34e492	924ec583f7663e8f	a function that returns its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.5-003	FiveGLean.TS23502.NfDiscovery.hNrfAnswer	efb4a07922fe8210	d5d2cabc029feb9b	0aac7e7e3b636e4b	the may is forced and an empty local result is added as condition
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.5-004	FiveGLean.TS23502.NfDiscovery.hNrfAnswer	f99fe010cc4fb885	d5d2cabc029feb9b	0aac7e7e3b636e4b	no endpoint address of the NF Discovery service
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.3-001	FiveGLean.TS23502.NfDiscovery.purge	5285d12c854b3f19	68bffbd9bcd151a5	9ebd67a1c0925833	registry.filter fun p => !stale p
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.6.1-002	FiveGLean.TS23502.NfDiscovery.purge	8e728c4fd1906076	68bffbd9bcd151a5	9ebd67a1c0925833	about removing profiles, not about UPF registration
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.6.1-003	FiveGLean.TS23502.NfDiscovery.purge	c92c253613d3a266	68bffbd9bcd151a5	9ebd67a1c0925833	about removing profiles, not about UPF provisioning information
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.6.1-001	FiveGLean.TS23502.NfDiscovery.selectionNeedsNodeSetup	2007e30bac3c448e	f543328f690dacdc	4a789eb5f0148787	a negation of a flag, no node level step
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.9-001	FiveGLean.TS23502.NfDiscovery.cachedOrFetch	40ea16515539b501	ad32624fd3d1d5fc	b51c35d0ce9befeb	about cached targets, not about the request parameters
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.9-002	FiveGLean.TS23502.NfDiscovery.cachedOrFetch	772142c2f43d6b9c	ad32624fd3d1d5fc	b51c35d0ce9befeb	the choice between NRF and earlier information is forced
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.9-003	FiveGLean.TS23502.NfDiscovery.cachedOrFetch	4b0ffb84c50ed9ec	ad32624fd3d1d5fc	b51c35d0ce9befeb	about cached targets, not about the NWDAF subscription
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.9-004	FiveGLean.TS23502.NfDiscovery.cachedOrFetch	1ce01580f14c9f9e	ad32624fd3d1d5fc	b51c35d0ce9befeb	no subscription or notification before the request
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.9-005	FiveGLean.TS23502.NfDiscovery.scpSelect	f1f03ba05a41ed97	28ce2adb28e32f27	30fe515a48153033	the may is turned into a forced filter and there is no other selection input
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.9-006	FiveGLean.TS23502.NfDiscovery.scpSelect	660e3beb047ab280	28ce2adb28e32f27	30fe515a48153033	rejects only when no producer is left and does not update the SCP profile
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.9-007	FiveGLean.TS23502.NfDiscovery.scpSelect	7e5879bf3b08e8e4	28ce2adb28e32f27	30fe515a48153033	rejects the request but no overload control of TS 29.500
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.9-008	FiveGLean.TS23502.NfDiscovery.scpSelect	aa42bb3ae855a95b	28ce2adb28e32f27	30fe515a48153033	rejects the request but no overload control of TS 29.500
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.9-009	FiveGLean.TS23502.NfDiscovery.updatedResource	6e9cd264a890d877	0c4e1840ce095f84	4ff1c235e79a275b	if response == 0 then stored else response
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.10-001	FiveGLean.TS23502.NfDiscovery.delegatedRoute	bbcdb814029f6b81	37ac0849ccb9ae14	29e77cd4015b029b	no authorization by the NRF of the other PLMN
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.10-002	FiveGLean.TS23502.NfDiscovery.delegatedRoute	e5d3064b3ddc6266	37ac0849ccb9ae14	29e77cd4015b029b	about the route, not about the feature indications
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.10-003	FiveGLean.TS23502.NfDiscovery.delegatedRoute	3883f754651c47d5	37ac0849ccb9ae14	29e77cd4015b029b	no caching step, only a route chosen on a cache hit
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.10-004	FiveGLean.TS23502.NfDiscovery.delegatedRoute	1fabb21d47ba2934	37ac0849ccb9ae14	29e77cd4015b029b	the may is forced
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.10-005	FiveGLean.TS23502.NfDiscovery.reselect	f4b6d43c28cf728d	b7bacd3e11cf4719	cf963d17543035a3	about reselection, not about the NRF giving an SCP address
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.10-006	FiveGLean.TS23502.NfDiscovery.reselect	0a59674acddbad13	b7bacd3e11cf4719	cf963d17543035a3	about reselection, not about caching the response
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.10-007	FiveGLean.TS23502.NfDiscovery.reselect	5a99f02ab50c5b1e	b7bacd3e11cf4719	cf963d17543035a3	no role of the SCP in PLMN-1 and the may is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.10-009	FiveGLean.TS23502.NfDiscovery.reselect	e0cab5fcbf7ff839	b7bacd3e11cf4719	cf963d17543035a3	no role of the SCP in PLMN-2 and the may is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.10-008	FiveGLean.TS23502.NfDiscovery.targetSelects	c822621756f13169	c9203d51cf44302e	8f2bcb10c88a19cb	a flag, no selection of an instance or set
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.11-001	FiveGLean.TS23502.NfDiscovery.serviceRequest	e0bc9235592f5095	60e8e83bad3a2bcc	31001b57908ae793	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.11-002	FiveGLean.TS23502.NfDiscovery.serviceRequest	5417cb58326603dc	60e8e83bad3a2bcc	31001b57908ae793	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.1-001	FiveGLean.TS23502.NfDiscovery.serviceRequest	771e57d4fd7d628c	60e8e83bad3a2bcc	31001b57908ae793	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.2-003	FiveGLean.TS23502.NfDiscovery.serviceRequest	581a982a9ef0d7b7	60e8e83bad3a2bcc	31001b57908ae793	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.2-001	FiveGLean.TS23502.NfDiscovery.consumerBinding	863955cde9d08142	288bc125df147014	eda1c96b78b6e18f	a choice between two options given as arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.2-002	FiveGLean.TS23502.NfDiscovery.consumerBinding	cff4394bf9ac3561	288bc125df147014	eda1c96b78b6e18f	a choice between two options given as arguments
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.12.2-004	FiveGLean.TS23502.NfDiscovery.consumerBinding	99937c685829ec91	288bc125df147014	eda1c96b78b6e18f	response <|> stored
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.12.3-001	FiveGLean.TS23502.NfDiscovery.bindingInRequest	f254032433d2005d	f4afb4d2fe2e7c58	c217e838eb51ab93	if laterProducer then some
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.12.3-002	FiveGLean.TS23502.NfDiscovery.bindingInRequest	3476e910fa702259	f4afb4d2fe2e7c58	c217e838eb51ab93	some ⟨level, .otherService service⟩
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.12.3-003	FiveGLean.TS23502.NfDiscovery.bindingInRequest	c1573601609bbde2	f4afb4d2fe2e7c58	c217e838eb51ab93	no discovery of the endpoint of Instance A
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.4-001	FiveGLean.TS23502.NfDiscovery.subscribe	1ff7eee6314d74bf	00abe0543f4dddf6	7b7a68078477975b	no service name of the consumer in the binding
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.17.12.4-002	FiveGLean.TS23502.NfDiscovery.subscribe	cab38f1ba416f5cd	00abe0543f4dddf6	7b7a68078477975b	no notification and no notification endpoint
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.12.4-005	FiveGLean.TS23502.NfDiscovery.subscribe	7637720042f43916	00abe0543f4dddf6	7b7a68078477975b	producer.map fun l =>
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.12.4-009	FiveGLean.TS23502.NfDiscovery.subscribe	1d24faea4e98b126	00abe0543f4dddf6	7b7a68078477975b	notificationBinding := some ⟨level, .subscriptionEvents⟩
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.4-003	FiveGLean.TS23502.NfDiscovery.updateSubscription	5fd9261c1c230571	7a3bb5da3e8bc508	1d49745c58b189c7	neither the new subscription request nor the acknowledgement appears
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.12.4-004	FiveGLean.TS23502.NfDiscovery.updateSubscription	8c42cee17dc8271a	7a3bb5da3e8bc508	1d49745c58b189c7	correlationId := corr.getD s.correlationId
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.4-006	FiveGLean.TS23502.NfDiscovery.updateSubscription	6e38010da3564ca9	7a3bb5da3e8bc508	1d49745c58b189c7	neither the notification request nor the update response appears
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.4-007	FiveGLean.TS23502.NfDiscovery.onBehalf	3f5fc32eee5d71be	a6bc49e6b0185c51	5e01346cab3efcd3	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.17.12.4-008	FiveGLean.TS23502.NfDiscovery.onBehalf	c5df79ca91c7f7a9	a6bc49e6b0185c51	5e01346cab3efcd3	an example of the previous sentence
