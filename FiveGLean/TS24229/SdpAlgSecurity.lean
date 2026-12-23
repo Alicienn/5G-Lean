@@ -94,6 +94,11 @@ theorem e2aeAnswerToUe_rejected (f : E2aeFamily) (fb : Bool) (k : String → Str
     (m : AlgMedia) (h : m.port = 0) : e2aeAnswerToUe f fb k m = m := by
   simp [e2aeAnswerToUe, h]
 
+/-- Drop the potential "a=acap:x crypto" attributes of RFC 5939. -/
+def stripAcapCrypto (m : AlgMedia) : AlgMedia :=
+  { m with attrs := m.attrs.filter fun a =>
+      !(a.1 == "acap" && ((a.2.splitOn " ")[1]?.getD "").startsWith "crypto") }
+
 /-- An offer of the remote party is protected towards the UE unless the exchange ends in
 end-to-end security: the received keys are removed and "a=3ge2ae:applied" is added. -/
 @[req "REQ-24229-6.7.2.2-017" "REQ-24229-6.7.2.2-018" "REQ-24229-6.7.2.2-022"
@@ -102,7 +107,8 @@ def e2aeFromRemote (f : E2aeFamily) (endToEnd feedback : Bool) (key : String →
     (m : AlgMedia) : AlgMedia :=
   if endToEnd then m
   else
-    let m' := addKeys f key (m.strip ("3ge2ae" :: f.attrs))
+    let received := if f = .sdes then stripAcapCrypto m else m
+    let m' := addKeys f key (received.strip ("3ge2ae" :: f.attrs))
     { (m'.add "3ge2ae" "applied") with transport := f.secured feedback }
 
 @[req "REQ-24229-6.7.2.2-019" "REQ-24229-6.7.2.2-021"]

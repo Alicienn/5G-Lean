@@ -54,17 +54,16 @@ theorem assocPeriods_le_640 (ms : Nat) (l : List Nat) (h : assocPeriods ms = som
 /-! ### DU transmission timing -/
 
 /-- `N_delta` and `G_step` of the serving cell providing the Timing Delta MAC CE. -/
-@[req "REQ-38213-14-019" "REQ-38213-14-020" "REQ-38213-14-021"]
+@[req "REQ-38213-14-020" "REQ-38213-14-021"]
 def timingParams (fr1 : Bool) : Int × Int := if fr1 then (-70528, 64) else (-17664, 32)
 
 /-- Twice the time difference between the DU transmission of the parent and the reception by
 the IAB-MT, in units of `T_c`: `T_TA / 2 + (N_delta + T_delta G_step - N_TA,offset / 2) T_c`. -/
-@[req "REQ-38213-14-017"]
 def twiceTimeDiff (tTa nTaOffset tDelta : Int) (fr1 : Bool) : Int :=
   tTa + 2 * ((timingParams fr1).1 + tDelta * (timingParams fr1).2) - nTaOffset
 
 /-- The IAB node may use the difference for its DU timing only when it is positive. -/
-@[req "REQ-38213-14-023"]
+@[req "REQ-38213-14-017"]
 def duTimeDiff (tTa nTaOffset tDelta : Int) (fr1 : Bool) : Option Int :=
   let d := twiceTimeDiff tTa nTaOffset tDelta fr1
   if 0 < d then some d else none
@@ -92,7 +91,6 @@ inductive TxMode | case1 | case6 | case7
 
 /-- Without an indication the mode is Case-1; the indicated mode applies to all serving cells
 of the TAG. -/
-@[req "REQ-38213-14-025" "REQ-38213-14-026"]
 def txMode (indication : Option TxMode) : TxMode := indication.getD .case1
 
 /-- Where the IAB-MT transmission time comes from. -/
@@ -103,13 +101,12 @@ inductive TxTime
   deriving DecidableEq, Repr
 
 /-- `N_TA,offset,2 = T_offset,2 · 16 · 64 / 2^μ`. -/
-@[req "REQ-38213-14-029"]
 def nTaOffset2 (tOffset2 mu : Nat) : Nat := tOffset2 * 16 * 64 / 2 ^ mu
 
-/-- Case-1 is as for a UE, Case-6 follows the IAB-DU, Case-7 adds `N_TA,offset,2`. -/
-@[req "REQ-38213-14-027" "REQ-38213-14-028"]
-def txTime (mode : TxMode) (tTa tOffset2 mu : Nat) : TxTime :=
-  match mode with
+/-- Case-1 (also without an indication) is as for a UE, Case-6 follows the IAB-DU, Case-7 adds `N_TA,offset,2`. -/
+@[req "REQ-38213-14-027" "REQ-38213-14-028" "REQ-38213-14-026" "REQ-38213-14-029"]
+def txTime (indication : Option TxMode) (tTa tOffset2 mu : Nat) : TxTime :=
+  match txMode indication with
   | .case1 => .asUe
   | .case6 => .duTime
   | .case7 => .ta (tTa + nTaOffset2 tOffset2 mu)
@@ -136,7 +133,6 @@ def Slot.sym : Slot → Nat → Sym
     if s < u.getD 0 then .U else if slotLen - d.getD 0 ≤ s then .D else .F
 
 /-- Without a number there are no symbols of that direction at that end. -/
-@[req "REQ-38213-14-041" "REQ-38213-14-044"]
 theorem sym_explicit_none (s : Nat) (h : s < slotLen) :
     Slot.sym (.explicit none none) s = .F ∧ Slot.sym (.explicitIab none none) s = .F := by
   have hb : ¬(slotLen - (none : Option Nat).getD 0 ≤ s) := by
@@ -144,9 +140,45 @@ theorem sym_explicit_none (s : Nat) (h : s < slotLen) :
   have ha : ¬(s < (none : Option Nat).getD 0) := by simp
   constructor <;> simp only [Slot.sym, ha, hb, ite_false]
 
+/-- With `explicit`, a missing downlink number leaves no downlink symbols and a missing uplink
+number no uplink symbols. -/
+@[req "REQ-38213-14-041"]
+theorem explicit_missing (d u : Option Nat) (s : Nat) (h : s < slotLen) :
+    Slot.sym (.explicit none u) s ≠ .D ∧ Slot.sym (.explicit d none) s ≠ .U := by
+  constructor
+  · simp only [Slot.sym, Option.getD_none, Nat.not_lt_zero, ite_false]
+    split <;> simp
+  · have hn : ¬(slotLen - (none : Option Nat).getD 0 ≤ s) := by
+      simp only [slotLen, Option.getD_none] at h ⊢; omega
+    simp only [Slot.sym, hn, ite_false]
+    split <;> simp
+
+/-- The same with `explicit-IAB-MT`. -/
+@[req "REQ-38213-14-044"]
+theorem explicitIab_missing (d u : Option Nat) (s : Nat) (h : s < slotLen) :
+    Slot.sym (.explicitIab none d) s ≠ .U ∧ Slot.sym (.explicitIab u none) s ≠ .D := by
+  constructor
+  · simp only [Slot.sym, Option.getD_none, Nat.not_lt_zero, ite_false]
+    split <;> simp
+  · have hn : ¬(slotLen - (none : Option Nat).getD 0 ≤ s) := by
+      simp only [slotLen, Option.getD_none] at h ⊢; omega
+    simp only [Slot.sym, hn, ite_false]
+    split <;> simp
+
+/-- `explicit-IAB-MT`: the uplink number counts the first symbols, the downlink number the last
+ones, and the symbols between them are flexible. -/
+@[req "REQ-38213-14-043" "REQ-38213-14-045"]
+theorem explicitIab_parts (u d s : Nat) :
+    (s < u → Slot.sym (.explicitIab (some u) (some d)) s = .U) ∧
+      (u ≤ s → slotLen - d ≤ s → Slot.sym (.explicitIab (some u) (some d)) s = .D) ∧
+      (u ≤ s → s < slotLen - d → Slot.sym (.explicitIab (some u) (some d)) s = .F) := by
+  refine ⟨fun h => ?_, fun h1 h2 => ?_, fun h1 h2 => ?_⟩
+  · simp [Slot.sym, h]
+  · simp [Slot.sym, Nat.not_lt.2 h1, h2]
+  · simp [Slot.sym, Nat.not_lt.2 h1, Nat.not_le.2 h2]
+
 /-- `explicit` and `explicit-IAB-MT` with the same counts are mirror images of each other in
 direction. -/
-@[req "REQ-38213-14-043" "REQ-38213-14-045"]
 theorem explicit_mirror (a b : Option Nat) (s : Nat) :
     Slot.sym (.explicit a b) s = .D ↔ Slot.sym (.explicitIab a b) s = .U := by
   unfold Slot.sym
@@ -160,14 +192,14 @@ def dedicatedConfig {α : Type} (iabMt ue : Option α) : Option α := iabMt.or u
 
 /-- With simultaneous transmission and reception impossible, symbols flexible at both parent
 nodes follow the MCG scheduling. -/
-@[req "REQ-38213-14-046" "REQ-38213-14-047"]
+@[req "REQ-38213-14-047"]
 def flexibleWinner (mcg scg : Sym) (mcgDirection scgDirection : Sym) : Sym :=
   if mcg = .F && scg = .F then mcgDirection else if mcg = .F then scgDirection else mcg
 
 /-! ### Slot formats 56 to 96 -/
 
 /-- Table 14-2 formats, else those of Table 11.1.1-1. -/
-@[req "REQ-38213-14-049" "REQ-38213-14-050"]
+@[req "REQ-38213-14-050"]
 def iabFormat (i : Nat) : Option (List Sym) :=
   if 56 ≤ i ∧ i ≤ 96 then
     (iabRowStrings[i - 56]?).map fun s => s.toList.map Sym.ofChar

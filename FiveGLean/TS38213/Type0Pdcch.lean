@@ -556,7 +556,6 @@ inductive BandClass
 /-- Selection of the table from the SCS pair `{SS/PBCH block, PDCCH}` in kHz, the band class, and
 whether the operation is with shared spectrum channel access (FR1, Tables 13-1A, 13-4A) or in
 FR2-2 (Table 13-10A). Pairs without a table give `none`. -/
-@[req "REQ-38213-13-001"]
 def coreset0Table (ssbScs pdcchScs : Nat) (band : BandClass) (shared fr22 : Bool) :
     Option Coreset0Table :=
   match ssbScs, pdcchScs with
@@ -731,7 +730,6 @@ def monRow (t : MonTable) (i : Nat) : Option MonRow :=
 /-- Table of pattern 1 for the SCS configuration `mu` of the CORESET: Table 13-11 for FR1
 (`μ ∈ {0, 1}`), Table 13-12 for FR2-1, FR2-NTN and 120 kHz in FR2-2 (`μ ∈ {2, 3}`), Table 13-12A
 for 480 and 960 kHz (`μ ∈ {5, 6}`). -/
-@[req "REQ-38213-13-016"]
 def monTableFor (mu : Nat) : Option MonTable :=
   if mu ≤ 1 then some .m11
   else if mu ≤ 3 then some .m12
@@ -747,7 +745,6 @@ def xSlots : Nat := 40
 
 /-- The distance between the two monitoring slots of pattern 1: the slots are `n_0` and
 `n_0 + 1` for `μ ≤ 3`, `n_0 + 4` for `μ = 5` and `n_0 + 8` for `μ = 6`. -/
-@[req "REQ-38213-13-018" "REQ-38213-13-019" "REQ-38213-13-026" "REQ-38213-13-027"]
 def slotGap (mu : Nat) : Nat := if mu = 5 then 4 else if mu = 6 then 8 else 1
 
 /-- The index `n_0` of the first monitoring slot and the parity of the SFN for the SS/PBCH block
@@ -759,7 +756,7 @@ def monitoringSlot (r : MonRow) (mu i : Nat) : Nat × Nat :=
   (t % slotsPerFrame mu, (t / slotsPerFrame mu) % 2)
 
 /-- Pattern 1: the two slots over which the UE monitors the Type0-PDCCH CSS set. -/
-@[req "REQ-38213-13-014"]
+@[req "REQ-38213-13-014" "REQ-38213-13-016" "REQ-38213-13-018" "REQ-38213-13-019"]
 def type0SlotsPattern1 (r : MonRow) (mu i : Nat) : List Nat :=
   let n0 := (monitoringSlot r mu i).1
   [n0, n0 + slotGap mu]
@@ -831,12 +828,11 @@ def gscnOffsetFr1Neg (kSsb x : Nat) : Option Int :=
   else none
 
 /-- Table 13-16: GSCN offset for FR1. -/
-@[req "REQ-38213-13-383"]
 def gscnOffsetFr1 (kSsb x : Nat) : Option Int :=
   gscnOffsetFr1Pos kSsb x <|> gscnOffsetFr1Neg kSsb x
 
 /-- Table 13-17 (FR2): `k_SSB = 12` gives `1 + x`, `k_SSB = 13` gives `-(1 + x)`, 14 reserved. -/
-@[req "REQ-38213-13-397" "REQ-38213-13-404" "REQ-38213-13-405" "REQ-38213-13-406"]
+@[req "REQ-38213-13-404" "REQ-38213-13-405" "REQ-38213-13-406"]
 def gscnOffsetFr2 (kSsb x : Nat) : Option Int :=
   if x ≤ 255 then
     match kSsb with

@@ -225,17 +225,26 @@ inductive PhoneContextSource where
   | unknown
   deriving DecidableEq, Repr
 
-/-- The domain name is built from the access information, prefixed to the home domain. -/
+/-- The "domainlabel" syntax of RFC 3966. -/
+def isDomainLabel (s : String) : Bool :=
+  !s.isEmpty && s.all (fun c => c.isAlphanum || c == '-') && !s.startsWith "-" && !s.endsWith "-"
+
+/-- The domain name is built from the access information, prefixed to the home domain; an
+SSID that is not a domain label is left out. -/
 def phoneContextDomain (home : String) : PhoneContextSource → String
   | .plmn mcc mnc kind => String.intercalate "." [mcc, mnc, kind, home]
   | .snpn mcc mnc nid => String.intercalate "." [mcc, mnc, nid, "5gs-snpn", home]
   | .wlan ssid mac =>
-      String.intercalate "." ((if ssid.isEmpty then [] else [ssid]) ++ [mac, "i-wlan", home])
+      String.intercalate "." ((if isDomainLabel ssid then [ssid] else []) ++ [mac, "i-wlan", home])
   | .location v kind => String.intercalate "." [v, kind, home]
   | .unknown => "geo-local." ++ home
 
 #guard phoneContextDomain "home1.net" (.plmn "216" "01" "gprs") == "216.01.gprs.home1.net"
 #guard phoneContextDomain "home1.net" (.wlan "" "000cf1126028") == "000cf1126028.i-wlan.home1.net"
+#guard phoneContextDomain "home1.net" (.wlan "BU Airport" "000cf1126028") ==
+  "000cf1126028.i-wlan.home1.net"
+#guard phoneContextDomain "home1.net" (.wlan "BU-Airport" "000cf1126028") ==
+  "BU-Airport.000cf1126028.i-wlan.home1.net"
 
 /-- The originating UE does not populate "cpc" and "oli"; the operator language is in
 Accept-Language. -/
@@ -273,7 +282,15 @@ def parameterRoles (name : String) : List Role :=
   if name = "rcd-np" then [.applicationServer, .ibcfExit]
   else [.applicationServer, .proxy]
 
-/-- The thig-path URI is carried as a tag, a feature capability value or an identity. -/
-def thigPathCarriers : List UrnCarrier := [.featureTag, .featureCapability, .serviceHeader]
+/-- Where the thig-path URI may be carried. -/
+inductive ThigPathCarrier where
+  | featureCapability
+  | assertedIdentity
+  deriving DecidableEq, Repr
+
+/-- The thig-path URI is a "g.3gpp.thig-path" feature capability value or a
+P-Asserted-Identity value. -/
+@[req "REQ-24229-7.2A.19.2-001" "REQ-24229-7.2A.19.2-002" "REQ-24229-7.2A.19.2-003"]
+def thigPathCarriers : List ThigPathCarrier := [.featureCapability, .assertedIdentity]
 
 end FiveGLean.TS24229

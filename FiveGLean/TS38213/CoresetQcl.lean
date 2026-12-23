@@ -30,7 +30,7 @@ variable {R : Type}
 
 /-- Fallback of the activation command, the LTM cell switch command and the block found
 during the last random access procedure. -/
-@[req "REQ-38213-10.1-101" "REQ-38213-10.1-102" "REQ-38213-10.1-103" "REQ-38213-10.1-104"]
+@[req "REQ-38213-10.1-102" "REQ-38213-10.1-103"]
 def fallback (s : Sources R) : List R :=
   ((s.macCe.or s.ltmCandidate).or s.lastRachSsb).toList
 
@@ -46,7 +46,6 @@ def applyIndicated (a : Apply) (s : Sources R) : List R :=
 /-- CORESET 0: an indicated TCI state with `followUnifiedTCI-State` wins; else the applied
 first or second indicated state (never both for Type0/0A/2 with search space set 0); else
 the fallback. -/
-@[req "REQ-38213-10.1-090" "REQ-38213-10.1-091" "REQ-38213-10.1-092" "REQ-38213-10.1-096"]
 def coreset0 (type0SsZero : Bool) (apply : Option Apply) (s : Sources R) : List R :=
   match s.followUnified, s.indicated with
   | true, some r => [r]
@@ -71,7 +70,7 @@ theorem coreset0_indicated (b : Bool) (a : Option Apply) (s : Sources R) (r : R)
 /-- A CORESET other than 0 with no TCI state configured, or several configured and none
 activated yet, is assumed quasi co-located with the block of the initial access; with one
 configured state, or an activated one, with that state. -/
-@[req "REQ-38213-10.1-084" "REQ-38213-10.1-085" "REQ-38213-10.1-087" "REQ-38213-10.1-105"]
+@[req "REQ-38213-10.1-085" "REQ-38213-10.1-105"]
 def otherCoreset (configured : List R) (activated : List R) (initialSsb : R) : List R :=
   match activated, configured with
   | [], [r] => [r]
@@ -81,18 +80,16 @@ def otherCoreset (configured : List R) (activated : List R) (initialSsb : R) : L
 /-- After a reconfiguration with sync and before any activation command, the signal
 identified during that random access is used; an LTM candidate state applies when the LTM
 command indicated it. -/
-@[req "REQ-38213-10.1-086" "REQ-38213-10.1-088"]
 def afterSync (activated ltm : Option R) (rach : R) : R := (activated.or ltm).getD rach
 
 /-- A CORESET associated only with USS and Type3 CSS sets uses `TCI-State` of the unified
 list, as do CORESETs with other CSS sets when `followUnifiedTCI-State` is provided. -/
-@[req "REQ-38213-10.1-108" "REQ-38213-10.1-109"]
 def unifiedApplies (onlyUssType3 followUnified hasIndicated : Bool) : Bool :=
   hasIndicated && (onlyUssType3 || followUnified)
 
 /-- The same choice by `applyIndicatedTCI-State` for CORESETs other than 0; `none` only
 with common search sets other than Type3. -/
-@[req "REQ-38213-10.1-110" "REQ-38213-10.1-111" "REQ-38213-10.1-115" "REQ-38213-10.1-119"]
+@[req "REQ-38213-10.1-119"]
 def otherApplied (onlyUssType3 : Bool) (a : Apply) (s : Sources R) : Option (List R) :=
   if onlyUssType3 && a == .none then none else some (applyIndicated a s)
 
@@ -111,12 +108,11 @@ theorem otherApplied_css (s : Sources R) :
   simp [otherApplied, applyIndicated]
 
 /-- With two `coresetPoolIndex` values each pool follows its own indicated state. -/
-@[req "REQ-38213-10.1-120" "REQ-38213-10.1-122" "REQ-38213-10.1-123" "REQ-38213-10.1-125"]
 def byPool (pool : Nat) (first second : R) : R := if pool = 1 then second else first
 
 /-- With `SSB_MTC_AdditionalPCI` the activated states of at most one pool may use another
 physical cell. -/
-@[req "REQ-38213-10.1-127" "REQ-38213-10.1-128"]
+@[req "REQ-38213-10.1-128"]
 def additionalPciOk (otherPciPool0 otherPciPool1 : Bool) : Bool := !(otherPciPool0 && otherPciPool1)
 
 /-- A state activated for one cell of a simultaneous update list applies to every cell of

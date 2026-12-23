@@ -22,7 +22,6 @@ theorem slWins_cases (p u t : Nat) :
   refine ⟨rfl, rfl, rfl⟩
 
 /-- When the DL PUCCH wins, a single resource multiplexes its UCI. -/
-@[req "REQ-38213-9.2.5.0-010"]
 def singleResource (slWinsFirst : Bool) : Nat := if slWinsFirst then 2 else 1
 
 /-! ### Deferral of SPS HARQ-ACK (clause 9.2.5.4) -/
@@ -63,7 +62,6 @@ def stops : Carrier → Bool
 
 /-- The earliest second slot after `first` whose carrier ends the search, within the slots
 `first + 1 .. first + maxDefer`. -/
-@[req "REQ-38213-9.2.5.4-005" "REQ-38213-9.2.5.4-006"]
 def secondSlot (carrier : Nat → Carrier) (first maxDefer : Nat) : Option Nat :=
   ((List.range maxDefer).map (first + 1 + ·)).find? fun s => stops (carrier s)
 
@@ -90,7 +88,7 @@ def keptBit (deferral distance : Nat) (processReused : Bool) : Bool :=
   decide (distance ≤ deferral) && !processReused
 
 /-- The deferred bits are appended to the bits of the second slot. -/
-@[req "REQ-38213-9.2.5.4-012" "REQ-38213-9.2.5.4-015"]
+@[req "REQ-38213-9.2.5.4-012"]
 def thirdBits (fourth second : List Bool) : List Bool := fourth ++ second
 
 /-- Deferral is not provided together with repetitions on PUCCH resources of the same
@@ -100,7 +98,7 @@ def configOk (deferral repetition : Bool) : Bool := !(deferral && repetition)
 
 /-- Up to 11 UCI bits, `n_HARQ-ACK` is that of the fourth bits plus that of the deferred
 ones. -/
-@[req "REQ-38213-9.2.5.4-016" "REQ-38213-9.2.5.4-017" "REQ-38213-9.2.5.4-018"]
+@[req "REQ-38213-9.2.5.4-016"]
 def nHarq (n0 n1 oAck oSr oCsi : Nat) : Option Nat :=
   if oAck + oSr + oCsi ≤ 11 then some (n0 + n1) else none
 

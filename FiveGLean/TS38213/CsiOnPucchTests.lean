@@ -13,7 +13,7 @@ namespace FiveGLean.TS38213.CsiPucch
 #guard interlaces 25 20 (some 10) 10 (some 10) = .both
 #guard interlaces 45 20 (some 10) 10 (some 10) = .likeResourceSet 20
 #guard subband 3 false (fun n => n = 0) (fun n => n ≤ 1) = .part1Only 1
-#guard uciBits 2 1 [⟨0, 4, 3⟩, ⟨1, 5, 0⟩] 11 = 26
+#guard uciBits 2 1 [⟨0, 4, 3, false⟩, ⟨1, 5, 0, false⟩] 11 = 26
 #guard qm 2 true = 2
 
 end FiveGLean.TS38213.CsiPucch

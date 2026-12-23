@@ -138,7 +138,7 @@ private def mhFin : Ssc3MhState := ssc3MhFinish mhRel true true
 private def addMh : SscAddPsaState :=
   { mode := .ipv6MultiHoming, psa1 := 1, psa2 := 2,
     psa1Prefix := some 0x100, psa2Prefix := some 0x200 }
-#guard (sscAddPsaInstallFilters addMh 99).filters.length == 2
+#guard (sscAddPsaInstallFilters addMh 99 0x10 0x20).filters.length == 2
 #guard (sscAddPsaReconfigUe addMh true).ueReconfiguredForPsa1 == true
 
 -- Clause 4.3.5.5: remove additional PSA and BP or UL CL.
@@ -158,7 +158,7 @@ private def chgState : SscChangeAddPsaState :=
 -- Clause 4.3.5.7: simultaneous change of BP/UL CL and additional PSA.
 private def simState : SscSimChangeState :=
   { mode := .ulCl, psa1 := 1, sourceBp := 10, sourcePsa2 := sampleUpf1 }
-private def simInstalled : SscSimChangeState := sscSimInstallTargetFilters simState sampleUpf1 sampleUpf2
+private def simInstalled : SscSimChangeState := sscSimInstallTargetFilters simState sampleUpf1 sampleUpf2 1 2 3
 #guard simInstalled.filters.length == 3
 #guard (sscSimLateAfUlCl simInstalled .negative).targetBp == none
 #guard (sscSimLateAfUlCl simInstalled .negative).targetPsa3 == none
@@ -183,6 +183,15 @@ example : ssc3MultiStep s3Mod .releaseOldSession = s3Mod := by
 
 example : (sscEthHandoverSignal ethState true).expectEndMarker = false := by
   decide
+
+-- A Control Plane CIoT session is released over NAS only.
+#guard relRanStepsRun (relSmfToAmf { sampleSession with cpCiotEnabled := true } .normal) == false
+#guard relRanReleaseIndication 5 0 false == some 5
+#guard relRanReleaseIndication 5 1 false == none
+#guard relPcfRequestRelease 5 true == some { sessionId := 5 }
+#guard (sscSimSendEarlyNotif simState none true).earlyNotifSent == false
+#guard sscEthSourceStillDelivers 3 5 == true
+#guard sscEthSourceStillDelivers 5 5 == false
 
 -- Split trigger and reason helper checks.
 #guard relSmfExternalOrPolicyTrigger .dnCancelAuth == true

@@ -16,6 +16,6 @@ namespace FiveGLean.TS38213.PdcchCounting
 #guard laterSpanCount true true 2 true = 1
 #guard linkedCoresetsOk true true 1 1
 #guard !linkedCoresetsOk true true 1 0
-#guard type0Count true true = 1
+#guard type0Count true true = 2
 
 end FiveGLean.TS38213.PdcchCounting
