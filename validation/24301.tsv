@@ -3513,3 +3513,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.3.9-001	FiveGLean.TS24301.Messages
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.11.2.7-001	FiveGLean.TS24301.Messages.detachIes	4c45aabc2332ba0d	0c75402a9227b71a	3631c38b6df73e4b	ieIf r.needsStoreAndForward .storeAndForward
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.24.9-001	FiveGLean.TS24301.Messages.serviceRejectExtras	d9541021eabc2c25	02a5f158f1269a02	2f408bd34fc0855b	ieIf r.needsStoreAndForward .storeAndForward
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.24.2-001	FiveGLean.TS24301.Messages.serviceRejectTimers	638ec135fb07c1fd	e89a37450ef8a3c8	bdcd17866d25365b	ieIf (r.cause == 39) .t3442
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.34.2-001	FiveGLean.TS24301.Messages.serviceAcceptIes	7ccdcc4daf92eefe	854bcedaf33e7fc7	fafaed306e0ea7ef	ieIf r.indicatesBearers .bearerContextStatus
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.34.3-001	FiveGLean.TS24301.Messages.serviceAcceptIes	a40925ecc225f6bf	854bcedaf33e7fc7	fafaed306e0ea7ef	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.34.7-001	FiveGLean.TS24301.Messages.serviceAcceptIes	d9541021eabc2c25	854bcedaf33e7fc7	fafaed306e0ea7ef	ieIf r.needsStoreAndForward .storeAndForward
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.5.2-001	FiveGLean.TS24301.Messages.failureParameter	749b7fb2c42094bf	f652aca041c94c9f	2675b1adbfbd0d83	if cause = 21 then some auts else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.5.2-002	FiveGLean.TS24301.Messages.failureParameter	acc85b0aab2c98bb	f652aca041c94c9f	2675b1adbfbd0d83	if cause = 21 then some auts else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.9.2-001	FiveGLean.TS24301.Messages.csNotificationIes	3c19c830f0610611	b3384b3daa7aaf7e	7f39b0db4c565a13	(cli.map ((
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.9.3-001	FiveGLean.TS24301.Messages.csNotificationIes	3c19c830f0610611	b3384b3daa7aaf7e	7f39b0db4c565a13	(cli.map ((
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.9.4-001	FiveGLean.TS24301.Messages.csNotificationIes	3c19c830f0610611	b3384b3daa7aaf7e	7f39b0db4c565a13	(cli.map ((
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.9.5-001	FiveGLean.TS24301.Messages.csNotificationIes	a93431652abaa14a	b3384b3daa7aaf7e	7f39b0db4c565a13	(cli.map ((
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.13.4-003	FiveGLean.TS24301.Messages.daylightSavingIe	ea5095bfb001aeaf	9eb1cc48836c352d	22fb3eaaadfead33	if adjusted then some hours else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.13.5-004	FiveGLean.TS24301.Messages.daylightSavingIe	ea5095bfb001aeaf	9eb1cc48836c352d	22fb3eaaadfead33	if adjusted then some hours else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.13.4-002	FiveGLean.TS24301.Messages.timeZoneAreas	703210865d00a39a	0dd65a823677c5f5	38bbd5570570ba43	current :: taiList.getD []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.13.5-002	FiveGLean.TS24301.Messages.timeZoneAreas	926beca9f2c05b1a	0dd65a823677c5f5	38bbd5570570ba43	current :: taiList.getD []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.20.5-001	FiveGLean.TS24301.Messages.includesHashMme	2531101021defa30	8622d2a471ccd573	fa47e6da1a151d53	s.duringAttachOrTau && s.requestUnprotectedOrFailed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.20.6-001	FiveGLean.TS24301.Messages.includesReplayedCapability	4e68c01a97f41ed8	245d626e7d7046a3	5a3a6d6e980f27d3	s.mmeSupportsAdditionalCapability && s.duringAttachOrTau
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.21.2-001	FiveGLean.TS24301.Messages.smcCompleteIes	7fcb018768a48b20	88d88b4b5cafdf07	3068d6c435475b6f	ieIf imeisvRequested
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.21.3-001	FiveGLean.TS24301.Messages.smcCompleteIes	39796f2e34cd3e05	88d88b4b5cafdf07	3068d6c435475b6f	ongoingAttachOrTau && receivedHash.any (· != localHash)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.21.4-001	FiveGLean.TS24301.Messages.smcCompleteIes	a3dc67aaf444d3cd	88d88b4b5cafdf07	3068d6c435475b6f	wbS1 && capabilityIdRequested
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.27-001	FiveGLean.TS24301.Messages.sendsTauComplete	d10fe7c87bfc5918	df55588529b196cb	c67db9c4147c03a3	gutiChanged || tmsiAssigned
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.35.2-001	FiveGLean.TS24301.Messages.emmTransportHasContainer	2ef04c2c950cade7	54877c799fc6a2bf	dde177bc5a3139b7	dataTransport || overheadReductionServiceRequest
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.35.2-002	FiveGLean.TS24301.Messages.emmTransportHasContainer	741308c75d7bb3e5	54877c799fc6a2bf	dde177bc5a3139b7	dataTransport || overheadReductionServiceRequest
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.35.2-003	FiveGLean.TS24301.Messages.emmTransportHasContainer	25c0de77d45b8f08	54877c799fc6a2bf	dde177bc5a3139b7	dataTransport || overheadReductionServiceRequest
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-C-001	FiveGLean.TS24301.Storage.usimIdentityParams	7fcaac40524ba581	dcaa2becae720403	c9c0a38e79597b53	a constant list ignoring whether the USIM file is present
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-C-002	FiveGLean.TS24301.Storage.usimIdentityParams	f8405256c60b488a	dcaa2becae720403	c9c0a38e79597b53	a constant list ignoring whether the USIM file is present
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-C-003	FiveGLean.TS24301.Storage.usimIdentityParams	6c22212caf7574a0	dcaa2becae720403	c9c0a38e79597b53	a constant list ignoring whether the USIM file is present

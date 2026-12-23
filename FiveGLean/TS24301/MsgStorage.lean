@@ -30,18 +30,21 @@ inductive Param where
   | disasterReturnWait
   deriving DecidableEq, Repr
 
-/-- The parameters kept on the USIM when the corresponding file is present. -/
+/-- GUTI, last visited registered TAI and EPS update status are kept on the USIM when the
+corresponding file is present. -/
 @[req "REQ-24301-C-001",
   req "REQ-24301-C-002",
   req "REQ-24301-C-003",
   req "REQ-24301-C-004"]
-def usimIdentityParams : List Param := [.guti, .lastVisitedTai, .updateStatus]
+def usimIdentityParams (hasFile : Param → Bool) : List Param :=
+  [.guti, .lastVisitedTai, .updateStatus].filter hasFile
 
+/-- The CSG lists and the EPS security context, when the corresponding file is present. -/
 @[req "REQ-24301-C-005",
   req "REQ-24301-C-006",
   req "REQ-24301-C-007"]
-def usimAccessParams : List Param :=
-  [.allowedCsgList, .operatorCsgList, .securityContext]
+def usimAccessParams (hasFile : Param → Bool) : List Param :=
+  [.allowedCsgList, .operatorCsgList, .securityContext].filter hasFile
 
 /-- The parameters kept in non-volatile memory of the ME with the IMSI. -/
 @[req "REQ-24301-C-009",

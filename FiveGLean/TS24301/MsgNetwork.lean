@@ -46,7 +46,7 @@ def mayIncludeMmBackoff (r : Reject) : Bool := r.nasCongestionActive
 
 /-- T3448 may be sent while control plane data congestion control is active and the UE supports
 the timer. -/
-@[req "REQ-24301-8.2.24.4-001"]
+@[req "REQ-24301-8.2.24.4-001" "REQ-24301-8.2.34.3-001"]
 def mayIncludeCpBackoff (r : Reject) : Bool := r.cpCongestionActive && r.ueSupportsT3448
 
 /-- A network that uses the permission to send the lower bound timer. -/
@@ -76,11 +76,10 @@ def tauRejectIes (r : Reject) : List RejectIe :=
   ieIf r.needsStoreAndForward .storeAndForward
 
 @[req "REQ-24301-8.2.34.2-001",
-  req "REQ-24301-8.2.34.3-001",
   req "REQ-24301-8.2.34.7-001"]
 def serviceAcceptIes (r : Reject) : List RejectIe :=
   ieIf r.indicatesBearers .bearerContextStatus ++
-  ieIf (r.cpCongestionActive && r.ueSupportsT3448) .t3448 ++
+  ieIf (mayIncludeCpBackoff r) .t3448 ++
   ieIf r.needsStoreAndForward .storeAndForward
 
 /-! ## Authentication, security mode and transport (8.2.5, 8.2.20, 8.2.21, 8.2.35) -/
