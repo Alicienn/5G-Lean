@@ -94,77 +94,224 @@ theorem layers_roundtrip : (List.range 8).all (fun k => (List.range 6).all (fun 
       (mapLayers (row (k + 1)) (testData (row (k + 1)) M) M) M c) M ==
       mapLayers (row (k + 1)) (testData (row (k + 1)) M) M)) = true := by decide +kernel
 
-/-- The part of codeword `c` in the row for `v` layers: stride `s` and first layer `f` give the
-equations `x^(f+k)(i) = d^(c)(s i + k)`. -/
-def layerEqs (v c : Nat) : Option Part := (row v).parts.find? (·.cw == c)
-
-/-- Symbols per layer: `M = M^(q) / stride` for each codeword of the row (the strides). -/
-def symbolsPerLayer (v : Nat) : List Nat := (row v).parts.map (·.stride)
-
-@[req "REQ-38211-7.3.1.3-001" "REQ-38211-7.3.1.3-005"]
-def tableRows : List Row := table
-
-@[req "REQ-38211-7.3.1.3-010"]
-def eq1_0 := layerEqs 1 0
-
-@[req "REQ-38211-7.3.1.3-011"]
-def m1 := symbolsPerLayer 1
-
-@[req "REQ-38211-7.3.1.3-013" "REQ-38211-7.3.1.3-014"]
-def eq2_0 := layerEqs 2 0
-
-@[req "REQ-38211-7.3.1.3-016"]
-def m2 := symbolsPerLayer 2
-
-@[req "REQ-38211-7.3.1.3-018" "REQ-38211-7.3.1.3-019" "REQ-38211-7.3.1.3-020"]
-def eq3_0 := layerEqs 3 0
-
-@[req "REQ-38211-7.3.1.3-022"]
-def m3 := symbolsPerLayer 3
-
-@[req "REQ-38211-7.3.1.3-024" "REQ-38211-7.3.1.3-025" "REQ-38211-7.3.1.3-026" "REQ-38211-7.3.1.3-027"]
-def eq4_0 := layerEqs 4 0
-
-@[req "REQ-38211-7.3.1.3-029"]
-def m4 := symbolsPerLayer 4
-
-@[req "REQ-38211-7.3.1.3-031" "REQ-38211-7.3.1.3-032"]
-def eq5_0 := layerEqs 5 0
-
-@[req "REQ-38211-7.3.1.3-034"]
-def m5 := symbolsPerLayer 5
-
-@[req "REQ-38211-7.3.1.3-036" "REQ-38211-7.3.1.3-037" "REQ-38211-7.3.1.3-038"]
-def eq5_1 := layerEqs 5 1
-
-@[req "REQ-38211-7.3.1.3-041" "REQ-38211-7.3.1.3-042" "REQ-38211-7.3.1.3-043"]
-def eq6_0 := layerEqs 6 0
-
-@[req "REQ-38211-7.3.1.3-045"]
-def m6 := symbolsPerLayer 6
-
-@[req "REQ-38211-7.3.1.3-047" "REQ-38211-7.3.1.3-048" "REQ-38211-7.3.1.3-049"]
-def eq6_1 := layerEqs 6 1
-
-@[req "REQ-38211-7.3.1.3-052" "REQ-38211-7.3.1.3-053" "REQ-38211-7.3.1.3-054"]
-def eq7_0 := layerEqs 7 0
-
-@[req "REQ-38211-7.3.1.3-056"]
-def m7 := symbolsPerLayer 7
-
-@[req "REQ-38211-7.3.1.3-058" "REQ-38211-7.3.1.3-059" "REQ-38211-7.3.1.3-060" "REQ-38211-7.3.1.3-061"]
-def eq7_1 := layerEqs 7 1
-
-@[req "REQ-38211-7.3.1.3-064" "REQ-38211-7.3.1.3-065" "REQ-38211-7.3.1.3-066" "REQ-38211-7.3.1.3-067"]
-def eq8_0 := layerEqs 8 0
-
-@[req "REQ-38211-7.3.1.3-069"]
-def m8 := symbolsPerLayer 8
-
-@[req "REQ-38211-7.3.1.3-071" "REQ-38211-7.3.1.3-072" "REQ-38211-7.3.1.3-073" "REQ-38211-7.3.1.3-074"]
-def eq8_1 := layerEqs 8 1
-
+/-- Maps the symbols `d^(q)` of the codewords onto the `υ` layers `x^(0) .. x^(υ-1)` according
+to the row of Table 7.3.1.3-1, with `M` symbols per layer. -/
 @[req "REQ-38211-7.3.1.3-002" "REQ-38211-7.3.1.3-003" "REQ-38211-7.3.1.3-004"]
-def mapping := @mapLayers Nat _
+def mapCodewords {α : Type} [Inhabited α] (v : Nat) (d : Nat → List α) (M : Nat) : List (List α) :=
+  mapLayers (row v) d M
+
+/-- Symbol `i` of layer `l` when the part `p` of the row carries that layer. -/
+theorem mapLayers_getD {α : Type} [Inhabited α] (r : Row) (d : Nat → List α) (M l i : Nat)
+    (p : Part) (hl : l < r.layers) (hp : r.parts.find? (·.has l) = some p) (hi : i < M) :
+    ((mapLayers r d M).getD l []).getD i default =
+      (d p.cw).getD (p.stride * i + (l - p.first)) default := by
+  simp [mapLayers, List.getD_eq_getElem?_getD, hl, hp, hi]
+
+/-- Symbol `i` of layer `l` of the mapping for `v` layers. -/
+def x {α : Type} [Inhabited α] (v : Nat) (d : Nat → List α) (M l i : Nat) : α :=
+  ((mapCodewords v d M).getD l []).getD i default
+
+/-- Symbol `j` of codeword `q`. -/
+def cwSym {α : Type} [Inhabited α] (d : Nat → List α) (q j : Nat) : α := (d q).getD j default
+
+/-! ### The mapping equations of Table 7.3.1.3-1 -/
+
+section Equations
+
+variable {α : Type} [Inhabited α] (d : Nat → List α) (M i : Nat) (h : i < M)
+include h
+
+/-- One layer, codeword 0. -/
+@[req "REQ-38211-7.3.1.3-010"]
+theorem eq_one :
+    x 1 d M 0 i = cwSym d 0 (i) :=
+  (mapLayers_getD (row 1) d M 0 i ⟨0, 1, 0⟩ (by decide) rfl h).trans
+    (by simp [cwSym])
+
+/-- Two layers, codeword 0. -/
+@[req "REQ-38211-7.3.1.3-013" "REQ-38211-7.3.1.3-014"]
+theorem eq_two :
+    x 2 d M 0 i = cwSym d 0 (2 * i) ∧
+      x 2 d M 1 i = cwSym d 0 (2 * i + 1) :=
+  ⟨mapLayers_getD (row 2) d M 0 i ⟨0, 2, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 2) d M 1 i ⟨0, 2, 0⟩ (by decide) rfl h⟩
+
+/-- Three layers, codeword 0. -/
+@[req "REQ-38211-7.3.1.3-018" "REQ-38211-7.3.1.3-019" "REQ-38211-7.3.1.3-020"]
+theorem eq_three :
+    x 3 d M 0 i = cwSym d 0 (3 * i) ∧
+      x 3 d M 1 i = cwSym d 0 (3 * i + 1) ∧
+      x 3 d M 2 i = cwSym d 0 (3 * i + 2) :=
+  ⟨mapLayers_getD (row 3) d M 0 i ⟨0, 3, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 3) d M 1 i ⟨0, 3, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 3) d M 2 i ⟨0, 3, 0⟩ (by decide) rfl h⟩
+
+/-- Four layers, codeword 0. -/
+@[req "REQ-38211-7.3.1.3-024" "REQ-38211-7.3.1.3-025" "REQ-38211-7.3.1.3-026" "REQ-38211-7.3.1.3-027"]
+theorem eq_four :
+    x 4 d M 0 i = cwSym d 0 (4 * i) ∧
+      x 4 d M 1 i = cwSym d 0 (4 * i + 1) ∧
+      x 4 d M 2 i = cwSym d 0 (4 * i + 2) ∧
+      x 4 d M 3 i = cwSym d 0 (4 * i + 3) :=
+  ⟨mapLayers_getD (row 4) d M 0 i ⟨0, 4, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 4) d M 1 i ⟨0, 4, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 4) d M 2 i ⟨0, 4, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 4) d M 3 i ⟨0, 4, 0⟩ (by decide) rfl h⟩
+
+/-- Five layers, codeword 0. -/
+@[req "REQ-38211-7.3.1.3-031" "REQ-38211-7.3.1.3-032"]
+theorem eq_five_cw0 :
+    x 5 d M 0 i = cwSym d 0 (2 * i) ∧
+      x 5 d M 1 i = cwSym d 0 (2 * i + 1) :=
+  ⟨mapLayers_getD (row 5) d M 0 i ⟨0, 2, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 5) d M 1 i ⟨0, 2, 0⟩ (by decide) rfl h⟩
+
+/-- Five layers, codeword 1. -/
+@[req "REQ-38211-7.3.1.3-036" "REQ-38211-7.3.1.3-037" "REQ-38211-7.3.1.3-038"]
+theorem eq_five_cw1 :
+    x 5 d M 2 i = cwSym d 1 (3 * i) ∧
+      x 5 d M 3 i = cwSym d 1 (3 * i + 1) ∧
+      x 5 d M 4 i = cwSym d 1 (3 * i + 2) :=
+  ⟨mapLayers_getD (row 5) d M 2 i ⟨1, 3, 2⟩ (by decide) rfl h,
+    mapLayers_getD (row 5) d M 3 i ⟨1, 3, 2⟩ (by decide) rfl h,
+    mapLayers_getD (row 5) d M 4 i ⟨1, 3, 2⟩ (by decide) rfl h⟩
+
+/-- Six layers, codeword 0. -/
+@[req "REQ-38211-7.3.1.3-041" "REQ-38211-7.3.1.3-042" "REQ-38211-7.3.1.3-043"]
+theorem eq_six_cw0 :
+    x 6 d M 0 i = cwSym d 0 (3 * i) ∧
+      x 6 d M 1 i = cwSym d 0 (3 * i + 1) ∧
+      x 6 d M 2 i = cwSym d 0 (3 * i + 2) :=
+  ⟨mapLayers_getD (row 6) d M 0 i ⟨0, 3, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 6) d M 1 i ⟨0, 3, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 6) d M 2 i ⟨0, 3, 0⟩ (by decide) rfl h⟩
+
+/-- Six layers, codeword 1. -/
+@[req "REQ-38211-7.3.1.3-047" "REQ-38211-7.3.1.3-048" "REQ-38211-7.3.1.3-049"]
+theorem eq_six_cw1 :
+    x 6 d M 3 i = cwSym d 1 (3 * i) ∧
+      x 6 d M 4 i = cwSym d 1 (3 * i + 1) ∧
+      x 6 d M 5 i = cwSym d 1 (3 * i + 2) :=
+  ⟨mapLayers_getD (row 6) d M 3 i ⟨1, 3, 3⟩ (by decide) rfl h,
+    mapLayers_getD (row 6) d M 4 i ⟨1, 3, 3⟩ (by decide) rfl h,
+    mapLayers_getD (row 6) d M 5 i ⟨1, 3, 3⟩ (by decide) rfl h⟩
+
+/-- Seven layers, codeword 0. -/
+@[req "REQ-38211-7.3.1.3-052" "REQ-38211-7.3.1.3-053" "REQ-38211-7.3.1.3-054"]
+theorem eq_seven_cw0 :
+    x 7 d M 0 i = cwSym d 0 (3 * i) ∧
+      x 7 d M 1 i = cwSym d 0 (3 * i + 1) ∧
+      x 7 d M 2 i = cwSym d 0 (3 * i + 2) :=
+  ⟨mapLayers_getD (row 7) d M 0 i ⟨0, 3, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 7) d M 1 i ⟨0, 3, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 7) d M 2 i ⟨0, 3, 0⟩ (by decide) rfl h⟩
+
+/-- Seven layers, codeword 1. -/
+@[req "REQ-38211-7.3.1.3-058" "REQ-38211-7.3.1.3-059" "REQ-38211-7.3.1.3-060" "REQ-38211-7.3.1.3-061"]
+theorem eq_seven_cw1 :
+    x 7 d M 3 i = cwSym d 1 (4 * i) ∧
+      x 7 d M 4 i = cwSym d 1 (4 * i + 1) ∧
+      x 7 d M 5 i = cwSym d 1 (4 * i + 2) ∧
+      x 7 d M 6 i = cwSym d 1 (4 * i + 3) :=
+  ⟨mapLayers_getD (row 7) d M 3 i ⟨1, 4, 3⟩ (by decide) rfl h,
+    mapLayers_getD (row 7) d M 4 i ⟨1, 4, 3⟩ (by decide) rfl h,
+    mapLayers_getD (row 7) d M 5 i ⟨1, 4, 3⟩ (by decide) rfl h,
+    mapLayers_getD (row 7) d M 6 i ⟨1, 4, 3⟩ (by decide) rfl h⟩
+
+/-- Eight layers, codeword 0. -/
+@[req "REQ-38211-7.3.1.3-064" "REQ-38211-7.3.1.3-065" "REQ-38211-7.3.1.3-066" "REQ-38211-7.3.1.3-067"]
+theorem eq_eight_cw0 :
+    x 8 d M 0 i = cwSym d 0 (4 * i) ∧
+      x 8 d M 1 i = cwSym d 0 (4 * i + 1) ∧
+      x 8 d M 2 i = cwSym d 0 (4 * i + 2) ∧
+      x 8 d M 3 i = cwSym d 0 (4 * i + 3) :=
+  ⟨mapLayers_getD (row 8) d M 0 i ⟨0, 4, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 8) d M 1 i ⟨0, 4, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 8) d M 2 i ⟨0, 4, 0⟩ (by decide) rfl h,
+    mapLayers_getD (row 8) d M 3 i ⟨0, 4, 0⟩ (by decide) rfl h⟩
+
+/-- Eight layers, codeword 1. -/
+@[req "REQ-38211-7.3.1.3-071" "REQ-38211-7.3.1.3-072" "REQ-38211-7.3.1.3-073" "REQ-38211-7.3.1.3-074"]
+theorem eq_eight_cw1 :
+    x 8 d M 4 i = cwSym d 1 (4 * i) ∧
+      x 8 d M 5 i = cwSym d 1 (4 * i + 1) ∧
+      x 8 d M 6 i = cwSym d 1 (4 * i + 2) ∧
+      x 8 d M 7 i = cwSym d 1 (4 * i + 3) :=
+  ⟨mapLayers_getD (row 8) d M 4 i ⟨1, 4, 4⟩ (by decide) rfl h,
+    mapLayers_getD (row 8) d M 5 i ⟨1, 4, 4⟩ (by decide) rfl h,
+    mapLayers_getD (row 8) d M 6 i ⟨1, 4, 4⟩ (by decide) rfl h,
+    mapLayers_getD (row 8) d M 7 i ⟨1, 4, 4⟩ (by decide) rfl h⟩
+
+end Equations
+
+/-! ### Symbols per layer -/
+
+/-- `M_symb^layer` for `v` layers: every codeword of the row gives `M_symb^(q) / stride`
+symbols per layer, and all of them must agree. -/
+def layerLength (v : Nat) (Msymb : Nat → Nat) : Option Nat :=
+  match (row v).parts.map fun p => Msymb p.cw / p.stride with
+  | [] => none
+  | n :: ns => if ns.all (· == n) then some n else none
+
+/-- One layer: symbols per layer. -/
+@[req "REQ-38211-7.3.1.3-011"]
+theorem layerLength_one (M : Nat → Nat) (n : Nat) :
+    layerLength 1 M = some n ↔ n = M 0 := by
+  simp [layerLength, row, table]
+  exact eq_comm
+
+/-- Two layers: symbols per layer. -/
+@[req "REQ-38211-7.3.1.3-016"]
+theorem layerLength_two (M : Nat → Nat) (n : Nat) :
+    layerLength 2 M = some n ↔ n = M 0 / 2 := by
+  simp [layerLength, row, table]
+  exact eq_comm
+
+/-- Three layers: symbols per layer. -/
+@[req "REQ-38211-7.3.1.3-022"]
+theorem layerLength_three (M : Nat → Nat) (n : Nat) :
+    layerLength 3 M = some n ↔ n = M 0 / 3 := by
+  simp [layerLength, row, table]
+  exact eq_comm
+
+/-- Four layers: symbols per layer. -/
+@[req "REQ-38211-7.3.1.3-029"]
+theorem layerLength_four (M : Nat → Nat) (n : Nat) :
+    layerLength 4 M = some n ↔ n = M 0 / 4 := by
+  simp [layerLength, row, table]
+  exact eq_comm
+
+/-- Five layers: symbols per layer. -/
+@[req "REQ-38211-7.3.1.3-034"]
+theorem layerLength_five (M : Nat → Nat) (n : Nat) :
+    layerLength 5 M = some n ↔ n = M 0 / 2 ∧ n = M 1 / 3 := by
+  simp [layerLength, row, table]
+  omega
+
+/-- Six layers: symbols per layer. -/
+@[req "REQ-38211-7.3.1.3-045"]
+theorem layerLength_six (M : Nat → Nat) (n : Nat) :
+    layerLength 6 M = some n ↔ n = M 0 / 3 ∧ n = M 1 / 3 := by
+  simp [layerLength, row, table]
+  omega
+
+/-- Seven layers: symbols per layer. -/
+@[req "REQ-38211-7.3.1.3-056"]
+theorem layerLength_seven (M : Nat → Nat) (n : Nat) :
+    layerLength 7 M = some n ↔ n = M 0 / 3 ∧ n = M 1 / 4 := by
+  simp [layerLength, row, table]
+  omega
+
+/-- Eight layers: symbols per layer. -/
+@[req "REQ-38211-7.3.1.3-069"]
+theorem layerLength_eight (M : Nat → Nat) (n : Nat) :
+    layerLength 8 M = some n ↔ n = M 0 / 4 ∧ n = M 1 / 4 := by
+  simp [layerLength, row, table]
+  omega
+
+#guard layerLength 5 (fun q => if q = 0 then 4 else 6) = some 2
+#guard (layerLength 5 (fun _ => 6)).isNone
+#guard mapCodewords 5 (fun q => if q = 0 then [1, 2, 3, 4] else [5, 6, 7, 8, 9, 10]) 2 =
+  [[1, 3], [2, 4], [5, 8], [6, 9], [7, 10]]
 
 end FiveGLean.TS38211.LayerMap
