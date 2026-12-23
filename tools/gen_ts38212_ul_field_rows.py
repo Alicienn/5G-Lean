@@ -39,16 +39,19 @@ def row_checks(name, cells):
     c = [plain(x) for x in cells]
     if name in ("25", "25B"):
         return [port_check(int(c[0]), c[1], "scheduled DMRS port")]
-    if name == "25A":
-        return [port_check(int(c[0]), c[1], "scheduled DMRS port"),
-                port_check(int(c[3]), c[4], "scheduled DMRS port")]
-    if name in ("26", "26A"):
-        width = 1 if name == "26" else 2
-        msb, lsb = (0, 1), (3, 4) if name == "26" else (2, 3)
-        assert c[msb[1]].endswith("PTRS port 0") and c[lsb[1]].endswith("PTRS port 1"), c
+    if name in ("25A", "26", "26A"):
+        width = 2 if name == "26A" else 1
+        msb, lsb = (0, 1), (2, 3) if name == "26A" else (3, 4)
+        if name == "25A":
+            expect = "scheduled DMRS port"
+            assert "corresponding to SRS resource indicator field" in c[msb[1]], c
+            assert "corresponding to Second SRS resource indicator field" in c[lsb[1]], c
+        else:
+            expect = "DMRS port which shares"
+            assert c[msb[1]].endswith("PTRS port 0") and c[lsb[1]].endswith("PTRS port 1"), c
         v = int(c[msb[0]]) * 2 ** width + int(c[lsb[0]])
-        return [port_check(f"(ptrsSplit {width} {v}).1", c[msb[1]], "DMRS port which shares"),
-                port_check(f"(ptrsSplit {width} {v}).2", c[lsb[1]], "DMRS port which shares")]
+        return [port_check(f"(ptrsSplit {width} {v}).1", c[msb[1]], expect),
+                port_check(f"(ptrsSplit {width} {v}).2", c[lsb[1]], expect)]
     if name == "33":
         out = []
         for cell, offset in zip(c[1:], ("K0", "K2")):
