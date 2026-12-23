@@ -697,6 +697,8 @@ import FiveGLean.TS24301.EsmInformationElements
 import FiveGLean.TS24301.EsmInformationElementsTests
 import FiveGLean.TS24301.NasConnection
 import FiveGLean.TS24301.NasConnectionTests
+import FiveGLean.TS24301.Paging
+import FiveGLean.TS24301.PagingTests
 import FiveGLean.TS24301.SecurityModeControl
 import FiveGLean.TS24301.SecurityModeControlTests
 import FiveGLean.TS24301.TauGeneral
