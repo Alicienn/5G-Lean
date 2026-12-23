@@ -135,7 +135,8 @@ def main():
                 second.append(f".high .i17 (bitmapBits .{variant} x - x.knz / 2) 1")
                 group = 2 if key == "2" else 1
                 start, pieces = {
-                    "1a": (0, first), "1b": (n + 1, second), "1": (0, first + second),
+                    # A "1b" sentence starts with i2,4, the operand of the bits that "1a" counts.
+                    "1a": (0, first), "1b": (n, first[-1:] + second), "1": (0, first + second),
                     "2": (0, [".low .i24 (secondCount x) 3", ".low .i25 (secondCount x) 4",
                               ".low .i17 (x.knz / 2) 1"])}[key]
                 parts = []

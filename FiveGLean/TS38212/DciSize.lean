@@ -198,7 +198,7 @@ def DciSizes.withinBudget (s : DciSizes) (c : DciSizeConfig) : Bool :=
 /-- Step 4A: the number of resource blocks of the format 1_0 whose size the fallback formats of
 the UE-specific search space take: the size of CORESET 0 if it is configured for the cell, else
 that of the initial DL bandwidth part. -/
-@[req "REQ-38212-7.3.1.0-037" "REQ-38212-7.3.1.0-038" "REQ-38212-7.3.1.0-039"]
+@[req "REQ-38212-7.3.1.0-038" "REQ-38212-7.3.1.0-039"]
 def dciStep4ARbs (coreset0 : Option Nat) (initialDlBwp : Nat) : Nat :=
   coreset0.getD initialDlBwp
 

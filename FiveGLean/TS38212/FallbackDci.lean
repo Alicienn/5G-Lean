@@ -142,6 +142,12 @@ def crntiHarq : List Nat := [2, 2, 3, 3]
 def crnti10 (c : Cell) (nRB : Nat) : List Nat :=
   crntiHead nRB ++ crntiData ++ crntiHarq ++ [c.chan, c.chanReserved]
 
+/-- Step 4A of clause 7.3.1.0: the fields of format 1_0 monitored in a UE-specific search space,
+determined as in clause 7.3.1.2.1 with the number of resource blocks of `dciStep4ARbs`. -/
+@[req "REQ-38212-7.3.1.0-037"]
+def step4AFormat10 (c : Cell) (coreset0 : Option Nat) (initialDlBwp : Nat) : List Nat :=
+  crnti10 { c with css := false } (dciStep4ARbs coreset0 initialDlBwp)
+
 /-- P-RNTI, `m` bits of TRS availability indication. -/
 @[req "REQ-38212-7.3.1.2.1-070" "REQ-38212-7.3.1.2.1-072" "REQ-38212-7.3.1.2.1-075"
   "REQ-38212-7.3.1.2.1-092"]

@@ -1737,23 +1737,30 @@ MEAS_FIELDS = {
     "Predicted RSRP": ("predictedRsrp", False), "Differential predicted RSRP": ("predictedRsrp", True),
     "Time instance indicator": ("timeInstance", False), "RS-PAI": ("rsPai", False),
 }
-# Head of a row of a mapping order table -> `Quantity` and whether the value is differential.
-ORDER_HEADS = [
-    (r"CRI or SSBRI", "criOrSsbri", False), (r"Predicted CRI or SSBRI", "predictedCri", False),
-    (r"Differential predicted RSRP", "predictedRsrp", True), (r"Predicted RSRP", "predictedRsrp", False),
-    (r"Differential RSRP(?: of CRI or SSBRI)?", "rsrp", True), (r"RSRP(?: of CRI or SSBRI)?", "rsrp", False),
-    (r"Differential SINR(?: of CRI or SSBRI)?", "sinr", True), (r"SINR(?: of CRI or SSBRI)?", "sinr", False),
-    (r"Differential CLI-RSSI", "cliRssi", True), (r"CLI-RSSI", "cliRssi", False),
-    (r"CapabilityIndex", "capabilityIndex", False), (r"Resource set indicator", "resourceSet", False),
-    (r"Time instance indicator", "timeInstance", False), (r"MRI", "mri", False), (r"RS-PAI", "rsPai", False),
-    (r"Rank Combination Indicator", "rankCombination", False), (r"Rank Indicator", "ri", False),
-    (r"Two Layer Indicators", "li", False), (r"Layer Indicator", "li", False),
-    (r"Zero padding bits OP(?:,(?:1|M))?", "zeroPadding", False),
-    (r"PMI wideband information fields X1", "pmiX1", False),
-    (r"PMI wideband information fields X2", "pmiX2", False),
-    (r"Wideband CQI for the first TB", "cqiTb1", False), (r"Wideband CQI for the second TB", "cqiTb2", False),
-    (r"The (?:first|M-th) reported CRI", "cri", False), (r"CRI", "cri", False),
-]
+# Head of a row of a mapping order table, as printed -> `Quantity` and whether the value is
+# differential. A head is compared literally: a label that is not listed is not confirmed, and no
+# label is taken for a similar one. "CRI or SSBRI" and "Predicted CRI or SSBRI" are fields of
+# their own quantities: a `cri` or a `predictedCri` field does not carry the SSBRI alternative.
+ORDER_HEADS = {
+    "CRI or SSBRI": ("criOrSsbri", False), "Predicted CRI or SSBRI": ("predictedCriOrSsbri", False),
+    "Differential predicted RSRP": ("predictedRsrp", True), "Predicted RSRP": ("predictedRsrp", False),
+    "Differential RSRP": ("rsrp", True), "Differential RSRP of CRI or SSBRI": ("rsrp", True),
+    "RSRP": ("rsrp", False), "RSRP of CRI or SSBRI": ("rsrp", False),
+    "Differential SINR": ("sinr", True), "Differential SINR of CRI or SSBRI": ("sinr", True),
+    "SINR": ("sinr", False), "SINR of CRI or SSBRI": ("sinr", False),
+    "Differential CLI-RSSI": ("cliRssi", True), "CLI-RSSI": ("cliRssi", False),
+    "CapabilityIndex": ("capabilityIndex", False), "Resource set indicator": ("resourceSet", False),
+    "Time instance indicator": ("timeInstance", False), "MRI": ("mri", False), "RS-PAI": ("rsPai", False),
+    "Rank Combination Indicator": ("rankCombination", False), "Rank Indicator": ("ri", False),
+    "Two Layer Indicators": ("li", False), "Layer Indicator": ("li", False),
+    "Zero padding bits OP": ("zeroPadding", False), "Zero padding bits OP,1": ("zeroPadding", False),
+    "Zero padding bits OP,M": ("zeroPadding", False),
+    "PMI wideband information fields X1": ("pmiX1", False),
+    # `CsiField`: `pmiX2` also stands for the codebook index for 2 antenna ports.
+    "PMI wideband information fields X2": ("pmiX2", False),
+    "Wideband CQI for the first TB": ("cqiTb1", False), "Wideband CQI for the second TB": ("cqiTb2", False),
+    "The first reported CRI": ("cri", False), "The M-th reported CRI": ("cri", False), "CRI": ("cri", False),
+}
 
 
 def order_row(sentence):
@@ -1764,13 +1771,12 @@ def order_row(sentence):
     s = re.sub(r"# ?(?:L ?[*×] ?M\b)", "#L*M", s).replace("# ", "#")
     if sentence.strip() in ("...", "…"):
         return None
-    for pattern, quantity, differential in ORDER_HEADS:
-        m = re.match(f"(?:{pattern})(?![A-Za-z0-9-])", s)
-        if m:
-            head, s = m[0], s[m.end():]
-            break
-    else:
+    # the longest listed label that is printed here as whole words
+    head = max((x for x in ORDER_HEADS if re.match(re.escape(x) + r"(?![A-Za-z0-9-])", s)),
+               key=len, default=None)
+    if head is None:
         raise Unsupported(f"subject: {sentence}")
+    (quantity, differential), s = ORDER_HEADS[head], s[len(head):]
     found = collections.defaultdict(set)
 
     def take(pattern, name=None, value=None):
@@ -2230,7 +2236,7 @@ def judge(links, reqs, pos, doc, log):
             alternatives = cells_of(doc, pos[rid])
             if not alternatives:
                 log["unplaced"].append((rid, name, pos[rid][0][:80], pos[rid][2]))
-            elif (all if pos[rid][3] is not None else any)(
+            elif all(
                     alt <= verified or {(*cell, key(pos[rid][0])) for cell in alt} <= verified
                     for alt in alternatives):
                 cap, r, col = sorted(alternatives[0])[0]

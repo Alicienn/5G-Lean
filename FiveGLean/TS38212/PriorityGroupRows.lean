@@ -27,11 +27,13 @@ theorem t5A_1 (x : Sizes) :
 /-- Table 6.3.2.1.2-5A, group 1. -/
 @[req "REQ-38212-6.3.2.1.2-1781"]
 theorem t5A_2 (x : Sizes) :
-    InRow (group1 .r16 x) 4 (.high .i25 (firstCount x) 4) ∧
+    InRow (group1 .r16 x) 3 (.high .i24 (firstCount x) 3) ∧
+      (Part.high .i24 (firstCount x) 3).PriorityRule ∧
+      InRow (group1 .r16 x) 4 (.high .i25 (firstCount x) 4) ∧
       (Part.high .i25 (firstCount x) 4).PriorityRule ∧
       InRow (group1 .r16 x) 5 (.high .i17 (bitmapBits .r16 x - x.knz / 2) 1) ∧
       (Part.high .i17 (bitmapBits .r16 x - x.knz / 2) 1).PriorityRule :=
-  ⟨inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
+  ⟨inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
 
 /-- Table 6.3.2.1.2-5A, group 2. -/
 @[req "REQ-38212-6.3.2.1.2-1784"]
@@ -61,11 +63,13 @@ theorem t5B_1 (x : Sizes) :
 /-- Table 6.3.2.1.2-5B, group 1. -/
 @[req "REQ-38212-6.3.2.1.2-1795"]
 theorem t5B_2 (x : Sizes) :
-    InRow (group1 .r17 x) 2 (.high .i25 (firstCount x) 4) ∧
+    InRow (group1 .r17 x) 1 (.high .i24 (firstCount x) 3) ∧
+      (Part.high .i24 (firstCount x) 3).PriorityRule ∧
+      InRow (group1 .r17 x) 2 (.high .i25 (firstCount x) 4) ∧
       (Part.high .i25 (firstCount x) 4).PriorityRule ∧
       InRow (group1 .r17 x) 3 (.high .i17 (bitmapBits .r17 x - x.knz / 2) 1) ∧
       (Part.high .i17 (bitmapBits .r17 x - x.knz / 2) 1).PriorityRule :=
-  ⟨inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
+  ⟨inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
 
 /-- Table 6.3.2.1.2-5B, group 2. -/
 @[req "REQ-38212-6.3.2.1.2-1798"]
@@ -136,11 +140,13 @@ theorem t5F_2 (x : Sizes) :
 /-- Table 6.3.2.1.2-5F, group 1. -/
 @[req "REQ-38212-6.3.2.1.2-1855"]
 theorem t5F_3 (x : Sizes) :
-    InRow (group1 .doppler x) 5 (.high .i25 (firstCount x) 4) ∧
+    InRow (group1 .doppler x) 4 (.high .i24 (firstCount x) 3) ∧
+      (Part.high .i24 (firstCount x) 3).PriorityRule ∧
+      InRow (group1 .doppler x) 5 (.high .i25 (firstCount x) 4) ∧
       (Part.high .i25 (firstCount x) 4).PriorityRule ∧
       InRow (group1 .doppler x) 6 (.high .i17 (bitmapBits .doppler x - x.knz / 2) 1) ∧
       (Part.high .i17 (bitmapBits .doppler x - x.knz / 2) 1).PriorityRule :=
-  ⟨inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
+  ⟨inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
 
 /-- Table 6.3.2.1.2-5F, group 1. -/
 @[req "REQ-38212-6.3.2.1.2-1856"]
@@ -184,12 +190,14 @@ theorem t5G_1 (x : Sizes) :
 /-- Table 6.3.2.1.2-5G, group 1. -/
 @[req "REQ-38212-6.3.2.1.2-1871"]
 theorem t5G_2 (x : Sizes) :
-    InRow (group1 .cjtPortSelection x) 2 (.high .i25 (firstCount x) 4) ∧
+    InRow (group1 .cjtPortSelection x) 1 (.high .i24 (firstCount x) 3) ∧
+      (Part.high .i24 (firstCount x) 3).PriorityRule ∧
+      InRow (group1 .cjtPortSelection x) 2 (.high .i25 (firstCount x) 4) ∧
       (Part.high .i25 (firstCount x) 4).PriorityRule ∧
       InRow (group1 .cjtPortSelection x) 3 (.whole .i19) ∧
       InRow (group1 .cjtPortSelection x) 4 (.high .i17 (bitmapBits .cjtPortSelection x - x.knz / 2) 1) ∧
       (Part.high .i17 (bitmapBits .cjtPortSelection x - x.knz / 2) 1).PriorityRule :=
-  ⟨inRow rfl, Part.priorityRule _, inRow rfl, inRow rfl, Part.priorityRule _⟩
+  ⟨inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _, inRow rfl, inRow rfl, Part.priorityRule _⟩
 
 /-- Table 6.3.2.1.2-5G, group 2. -/
 @[req "REQ-38212-6.3.2.1.2-1874"]
@@ -245,11 +253,13 @@ theorem t5J_4 (x : Sizes) :
 @[req "REQ-38212-6.3.2.1.2-1925"]
 theorem t5J_5 (x : Sizes) :
     InRow multiRows 4 ((.nonReported .first, 1)) ∧
+      InRow (group1 .r16 x) 3 (.high .i24 (firstCount x) 3) ∧
+      (Part.high .i24 (firstCount x) 3).PriorityRule ∧
       InRow (group1 .r16 x) 4 (.high .i25 (firstCount x) 4) ∧
       (Part.high .i25 (firstCount x) 4).PriorityRule ∧
       InRow (group1 .r16 x) 5 (.high .i17 (bitmapBits .r16 x - x.knz / 2) 1) ∧
       (Part.high .i17 (bitmapBits .r16 x - x.knz / 2) 1).PriorityRule :=
-  ⟨inRow rfl, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
+  ⟨inRow rfl, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
 
 /-- Table 6.3.2.1.2-5J, group 2. -/
 @[req "REQ-38212-6.3.2.1.2-1928"]
@@ -278,11 +288,13 @@ theorem t5J_7 (x : Sizes) :
 @[req "REQ-38212-6.3.2.1.2-1932"]
 theorem t5J_8 (x : Sizes) :
     InRow multiRows 6 ((.nonReported .last, 1)) ∧
+      InRow (group1 .r16 x) 3 (.high .i24 (firstCount x) 3) ∧
+      (Part.high .i24 (firstCount x) 3).PriorityRule ∧
       InRow (group1 .r16 x) 4 (.high .i25 (firstCount x) 4) ∧
       (Part.high .i25 (firstCount x) 4).PriorityRule ∧
       InRow (group1 .r16 x) 5 (.high .i17 (bitmapBits .r16 x - x.knz / 2) 1) ∧
       (Part.high .i17 (bitmapBits .r16 x - x.knz / 2) 1).PriorityRule :=
-  ⟨inRow rfl, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
+  ⟨inRow rfl, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
 
 /-- Table 6.3.2.1.2-5J, group 2. -/
 @[req "REQ-38212-6.3.2.1.2-1935"]
@@ -311,11 +323,13 @@ theorem t5J_10 (x : Sizes) :
 @[req "REQ-38212-6.3.2.1.2-1939"]
 theorem t5J_11 (x : Sizes) :
     InRow multiRows 8 ((.reported .first, 1)) ∧
+      InRow (group1 .r16 x) 3 (.high .i24 (firstCount x) 3) ∧
+      (Part.high .i24 (firstCount x) 3).PriorityRule ∧
       InRow (group1 .r16 x) 4 (.high .i25 (firstCount x) 4) ∧
       (Part.high .i25 (firstCount x) 4).PriorityRule ∧
       InRow (group1 .r16 x) 5 (.high .i17 (bitmapBits .r16 x - x.knz / 2) 1) ∧
       (Part.high .i17 (bitmapBits .r16 x - x.knz / 2) 1).PriorityRule :=
-  ⟨inRow rfl, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
+  ⟨inRow rfl, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
 
 /-- Table 6.3.2.1.2-5J, group 2. -/
 @[req "REQ-38212-6.3.2.1.2-1942"]
@@ -344,11 +358,13 @@ theorem t5J_13 (x : Sizes) :
 @[req "REQ-38212-6.3.2.1.2-1946"]
 theorem t5J_14 (x : Sizes) :
     InRow multiRows 10 ((.reported .last, 1)) ∧
+      InRow (group1 .r16 x) 3 (.high .i24 (firstCount x) 3) ∧
+      (Part.high .i24 (firstCount x) 3).PriorityRule ∧
       InRow (group1 .r16 x) 4 (.high .i25 (firstCount x) 4) ∧
       (Part.high .i25 (firstCount x) 4).PriorityRule ∧
       InRow (group1 .r16 x) 5 (.high .i17 (bitmapBits .r16 x - x.knz / 2) 1) ∧
       (Part.high .i17 (bitmapBits .r16 x - x.knz / 2) 1).PriorityRule :=
-  ⟨inRow rfl, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
+  ⟨inRow rfl, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _, inRow rfl, Part.priorityRule _⟩
 
 /-- Table 6.3.2.1.2-5J, group 2. -/
 @[req "REQ-38212-6.3.2.1.2-1949"]
