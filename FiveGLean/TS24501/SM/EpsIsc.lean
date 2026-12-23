@@ -314,7 +314,7 @@ def ethernetPdnSupportImplied (d : S1Default) : Bool := d.pdnType == .ethernet
 session is an MA PDU session over non-3GPP access with a PDN connection as user-plane resource
 and the flow or rule already exists over non-3GPP access. -/
 @[req "REQ-24501-6.1.4.1-126" "REQ-24501-6.1.4.1-127" "REQ-24501-6.1.4.1-128"
-  "REQ-24501-6.1.4.1-130" "REQ-24501-6.1.4.1-131" "REQ-24501-6.1.4.1-132"]
+  "REQ-24501-6.1.4.1-132"]
 def createFlowOrRule (maNon3gppWithPdn existsOverNon3gpp : Bool) : Bool :=
   !(maNon3gppWithPdn && existsOverNon3gpp)
 

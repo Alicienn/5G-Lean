@@ -168,12 +168,10 @@ def Store.networkChange (st : Store) : Store := st
 /-! ## Events that stop timers -/
 
 /-- The USIM is removed: all timers are stopped. -/
-@[req "REQ-24501-6.4.1.4.3-084" "REQ-24501-6.4.1.4.3-088"]
 def Store.usimRemoved (_ : Store) : Store := []
 
 /-- The entry of the list of subscriber data (or selected PLMN subscription) of an SNPN is updated:
 timers of that SNPN subscription are stopped. -/
-@[req "REQ-24501-6.4.1.4.3-089" "REQ-24501-6.4.1.4.3-107"]
 def Store.snpnEntryUpdated (st : Store) (id sub : Nat) : Store :=
   st.filter fun e => !(e.nets == some [Net.snpn id sub])
 
