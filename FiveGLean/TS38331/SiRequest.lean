@@ -151,7 +151,8 @@ def messageRequest (kind : Kind) (acked : Bool) : List Action :=
   (match kind with | .system => siDefaults | .positioning => posSiDefaults)
     ++ .sendSystemInfoRequest kind :: if acked then [.acquire] else []
 
-/-- The request procedure, while no SDT procedure is ongoing. -/
+/-- The request procedure, only while no SDT procedure is ongoing. -/
+@[req "REQ-38331-5.2.2.3.3-001" "REQ-38331-5.2.2.3.3-022"]
 def request (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria) (kind : Kind)
     (acked : Bool) : List Action :=
   if sdtOngoing then []
@@ -195,7 +196,6 @@ theorem redcap_resources_only_for_redcap (u : UeKind) (c : Config) (k : Criteria
   exact key.1
 
 /-- No request leaves while SDT is ongoing. -/
-@[req "REQ-38331-5.2.2.3.3-001" "REQ-38331-5.2.2.3.3-022"]
 theorem no_request_during_sdt (u : UeKind) (c : Config) (k : Criteria) (kind : Kind) (a : Bool) :
     request true u c k kind a = [] := rfl
 
@@ -212,15 +212,14 @@ structure SiMessage where
 
 /-- `requested-SI-List` (or `requestedPosSI-List`): the needed messages that are
 not broadcast. -/
-@[req "REQ-38331-5.2.2.3.4-002" "REQ-38331-5.2.2.3.4-003"]
 def requestedList (l : List SiMessage) : List Nat :=
   (l.filter fun m => m.required && !m.broadcasting).map (·.id)
 
-/-- The `RRCSystemInfoRequest` is submitted to lower layers. -/
-@[req "REQ-38331-5.2.2.3.4-004"]
-theorem messageRequest_submits (kind : Kind) (acked : Bool) :
-    .sendSystemInfoRequest kind ∈ messageRequest kind acked := by
-  simp [messageRequest]
+/-- The `RRCSystemInfoRequest`: its list names the needed messages that are not
+broadcast, and it is submitted to lower layers. -/
+@[req "REQ-38331-5.2.2.3.4-002" "REQ-38331-5.2.2.3.4-003" "REQ-38331-5.2.2.3.4-004"]
+def systemInfoRequest (kind : Kind) (l : List SiMessage) : Action × List Nat :=
+  (.sendSystemInfoRequest kind, requestedList l)
 
 /-- A requested message is one the UE needs and that is not broadcast. -/
 theorem requested_iff (l : List SiMessage) (i : Nat) :
@@ -246,7 +245,9 @@ inductive ConnAction where
   | acquireSiMessages (ids : List Nat)
   deriving Repr, DecidableEq
 
-/-- Send the request and start the prohibit timer, if allowed. -/
+/-- Send the request (submit it to lower layers) and start the prohibit timer,
+if allowed. -/
+@[req "REQ-38331-5.2.2.3.6-006"]
 def dedicatedRequest (c : ConnectedCtx) : List ConnAction :=
   if c.onDemandConfigured && !c.t350Running then [.sendDedicatedSibRequest, .startT350] else []
 
@@ -259,33 +260,37 @@ def requestWithoutSearchSpace (c : ConnectedCtx) (needed : Bool) : List ConnActi
 /-- A UE supporting OD-SIB1 keeps the broadcast status of its stored SIB1 as the
 latest one, when SIB1 is not scheduled and `od-sib1-Config` is stored. -/
 @[req "REQ-38331-5.2.2.3.5-004"]
-def keepsStoredBroadcastStatus (sib1Scheduled odConfigStored : Bool) : Bool :=
-  !sib1Scheduled && odConfigStored
+def keepsStoredBroadcastStatus (odSib1Supported sib1Scheduled odConfigStored : Bool) : Bool :=
+  odSib1Supported && !sib1Scheduled && odConfigStored
 
-/-- With the search space: acquire the broadcast messages, and request the
-others when the prohibit timer allows it. -/
-@[req "REQ-38331-5.2.2.3.5-005" "REQ-38331-5.2.2.3.5-006" "REQ-38331-5.2.2.3.5-007"
-  "REQ-38331-5.2.2.3.5-008"]
-def requestWithSearchSpace (c : ConnectedCtx) (l : List SiMessage) : List ConnAction :=
+/-- With the search space, the needed SI messages (or requested posSIB
+messages) that are broadcast are acquired. -/
+@[req "REQ-38331-5.2.2.3.5-005" "REQ-38331-5.2.2.3.5-009"]
+def acquireBroadcast (l : List SiMessage) : List ConnAction :=
   let broadcast := (l.filter fun m => m.required && m.broadcasting).map (·.id)
-  let others := requestedList l
-  (if broadcast.isEmpty then [] else [.acquireSiMessages broadcast]) ++
-    if !others.isEmpty && !(dedicatedRequest c).isEmpty then
-      dedicatedRequest c ++ [.acquireSiMessages others]
-    else []
+  if broadcast.isEmpty then [] else [.acquireSiMessages broadcast]
 
-/-- The same split for the requested posSIBs. -/
-@[req "REQ-38331-5.2.2.3.5-009" "REQ-38331-5.2.2.3.5-010" "REQ-38331-5.2.2.3.5-011"
-  "REQ-38331-5.2.2.3.5-012"]
-def requestPosSibs (c : ConnectedCtx) (l : List SiMessage) : List ConnAction :=
-  requestWithSearchSpace c l
+/-- The others are requested when the prohibit timer allows it. -/
+@[req "REQ-38331-5.2.2.3.5-006" "REQ-38331-5.2.2.3.5-007" "REQ-38331-5.2.2.3.5-010"
+  "REQ-38331-5.2.2.3.5-011"]
+def requestNotBroadcast (c : ConnectedCtx) (l : List SiMessage) : List ConnAction :=
+  if (requestedList l).isEmpty then [] else dedicatedRequest c
+
+/-- With the search space: acquire the broadcast messages, request the others
+and acquire those requested. -/
+@[req "REQ-38331-5.2.2.3.5-008" "REQ-38331-5.2.2.3.5-012"]
+def requestWithSearchSpace (c : ConnectedCtx) (l : List SiMessage) : List ConnAction :=
+  acquireBroadcast l ++ requestNotBroadcast c l ++
+    if (requestNotBroadcast c l).isEmpty then [] else [.acquireSiMessages (requestedList l)]
 
 /-- No `DedicatedSIBRequest` leaves while T350 runs. -/
 theorem no_request_while_t350 (c : ConnectedCtx) (l : List SiMessage) (h : c.t350Running = true) :
     ConnAction.sendDedicatedSibRequest ∉ requestWithSearchSpace c l := by
   have : dedicatedRequest c = [] := by simp [dedicatedRequest, h]
+  have r : requestNotBroadcast c l = [] := by simp [requestNotBroadcast, this]
   unfold requestWithSearchSpace
-  simp [this]
+  rw [r]
+  simp [acquireBroadcast]
 
 /-! ## The `DedicatedSIBRequest` contents (5.2.2.3.6) -/
 
@@ -320,14 +325,6 @@ theorem no_periodic_without_ctrl (sibs : List Nat) (pos : List PosWish) :
     (dedicatedSibRequest sibs false pos).periodicPos = [] ∧
       (dedicatedSibRequest sibs false pos).requestedPos = pos.map (·.posSib) := by
   simp [dedicatedSibRequest, List.filter_eq_self.mpr]
-
-/-- When the request is allowed, the `DedicatedSIBRequest` is submitted to lower
-layers. -/
-@[req "REQ-38331-5.2.2.3.6-006"]
-theorem dedicated_request_submits (c : ConnectedCtx) (h : c.onDemandConfigured = true)
-    (t : c.t350Running = false) :
-    ConnAction.sendDedicatedSibRequest ∈ requestWithoutSearchSpace c true := by
-  simp [requestWithoutSearchSpace, dedicatedRequest, h, t]
 
 /-! ## Requesting OD-SIB1 (5.2.2.3.3) -/
 
@@ -413,10 +410,13 @@ private def odRequest (carrier : Carrier) (a : OdAnswer) : List OdAction :=
     | .maxAttemptsReached => [.unable]
 
 @[req "REQ-38331-5.2.2.3.3-056" "REQ-38331-5.2.2.3.3-057" "REQ-38331-5.2.2.3.3-058"]
-def odRequestNormal (a : OdAnswer) : List OdAction := odRequest .normal a
+def odRequestNormal (k : Criteria) (a : OdAnswer) : List OdAction :=
+  if k.selectNul then odRequest .normal a else []
 
 @[req "REQ-38331-5.2.2.3.3-059" "REQ-38331-5.2.2.3.3-060" "REQ-38331-5.2.2.3.3-061"]
-def odRequestSupplementary (a : OdAnswer) : List OdAction := odRequest .supplementary a
+def odRequestSupplementary (sulConfigured : Bool) (k : Criteria) (a : OdAnswer) :
+    List OdAction :=
+  if sulConfigured && k.selectSul then odRequest .supplementary a else []
 
 @[req "REQ-38331-5.2.2.3.3-062"]
 def odReselectionWhileWaiting (reselected : Bool) : List OdAction :=
