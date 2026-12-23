@@ -51,7 +51,7 @@ def contentRank : Content → Nat
 
 /-- The class of a transmission (smaller is more important). PRACH on a candidate cell and on
 the PCell come first, then PUCCH and PUSCH, then SRS and PRACH on other serving cells. -/
-@[req "REQ-38213-7.5-006" "REQ-38213-7.5-007"]
+@[req "REQ-38213-7.5-006" "REQ-38213-7.5-007" "REQ-38213-7.5-014" "REQ-38213-7.5-015"]
 def classRank (prioScellPrach : Bool) : Kind → Nat
   | .prachCandidate => 0
   | .prachPCell => 1
@@ -60,10 +60,17 @@ def classRank (prioScellPrach : Bool) : Kind → Nat
   | .prachSCell => if prioScellPrach then 3 else 4
   | .srsOther => 4
 
+/-- Among the last classes aperiodic SRS comes before semi-persistent and periodic SRS, and
+PRACH on another serving cell is below PUCCH and PUSCH. -/
+@[req "REQ-38213-7.5-017"]
+theorem srs_prach_order (p : Bool) (a : Nat) (b : Content) :
+    classRank p .srsAperiodic < classRank p .srsOther ∧
+      classRank p (.pucchPusch a b) < classRank p .prachSCell := by
+  cases p <;> simp [classRank]
+
 /-- Aperiodic SRS comes before semi-persistent and periodic SRS; with
 `prioSCellPRACH-OverSP-PeriodicSRS` a PRACH on a non-PCell serving cell does too. Without the
 parameter the clause lists that PRACH with SRS and gives it no order of its own (AMB-3860). -/
-@[req "REQ-38213-7.5-014" "REQ-38213-7.5-015" "REQ-38213-7.5-017"]
 def srsBeforeOther (prio : Bool) : Bool :=
   classRank prio .srsAperiodic < classRank prio .srsOther
 
@@ -86,7 +93,7 @@ structure Place where
 
 /-- The full priority key, compared lexicographically: class, larger priority index, content,
 primary cell, carrier. -/
-@[req "REQ-38213-7.5-008" "REQ-38213-7.5-009" "REQ-38213-7.5-018"]
+@[req "REQ-38213-7.5-008" "REQ-38213-7.5-018"]
 def key (prio : Bool) (k : Kind) (p : Place) : List Nat :=
   let (idx, cnt) := match k with
     | .pucchPusch i c => (100 - i, contentRank c)
@@ -227,8 +234,7 @@ def cellGroupLimit (mode : PcMode) (own total : Nat) (limited : Bool) : Nat :=
 
 /-- Dynamic sharing: the SCG maximum at the first symbol of an SCG occasion, from the MCG
 power actually determined there (`none` if the UE determines no MCG transmission). -/
-@[req "REQ-38213-7.6.2-015" "REQ-38213-7.6.2-018" "REQ-38213-7.6.2-019"
-  "REQ-38213-7.6.2-020"]
+@[req "REQ-38213-7.6.2-019" "REQ-38213-7.6.2-020"]
 def dynamicScgMax (pScg total : Nat) (mcgActual : Option Nat) : Nat :=
   match mcgActual with
   | some m => min pScg (total - m)
@@ -249,14 +255,13 @@ def tOffset (long : Bool) (base csi : List Nat × List Nat) : Nat :=
 /-- Whether the MCG transmission scheduled by a PDCCH counts for the SCG occasion: its last
 symbol is at least `T_offset` earlier than the first symbol of the occasion, or it is
 configured by higher layers. -/
-@[req "REQ-38213-7.6.2-016" "REQ-38213-7.6.2-017" "REQ-38213-7.6.2-025"]
+@[req "REQ-38213-7.6.2-016" "REQ-38213-7.6.2-017"]
 def countsForScg (pdcchLast : Option Nat) (scgFirst offset : Nat) (overlaps : Bool) : Bool :=
   overlaps && (match pdcchLast with | some l => decide (l + offset ≤ scgFirst) | none => true)
 
 /-- A UE does not expect an overlapping MCG transmission scheduled later than `T_offset`
 before the SCG occasion, nor to have to apply a later TPC command. -/
-@[req "REQ-38213-7.6.2-026" "REQ-38213-7.6.2-027" "REQ-38213-7.6.2-028"
-  "REQ-38213-7.6.2-030"]
+@[req "REQ-38213-7.6.2-027"]
 def lateForScg (pdcchLast scgFirst offset : Nat) : Bool := decide (scgFirst < pdcchLast + offset)
 
 /-- A positive TPC command in DCI format 2_2 or 2_3 received too late is not expected when the

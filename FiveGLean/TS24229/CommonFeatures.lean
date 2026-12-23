@@ -16,7 +16,7 @@ open FiveGLean.Spec
 
 /-- The S-CSCF may pass access network charging information to an AS; each entity may extract
 the transit IOI. -/
-@[req "REQ-24229-4.5.3.2-001" "REQ-24229-4.5.4A-001"]
+@[req "REQ-24229-4.5.4A-001"]
 def extractTransitIoi (v : Header) : List String :=
   (v.params.filter (·.name == "transit-ioi")).filterMap (·.value)
 
@@ -27,8 +27,6 @@ structure ChargingFunctions where
   deriving DecidableEq, Repr
 
 /-- At least one of "ccf" and "ecf" is needed; a second "ccf" or "ecf" is redundancy. -/
-@[req "REQ-24229-4.5.5-001" "REQ-24229-4.5.5-002" "REQ-24229-4.5.5-003"
-  "REQ-24229-4.5.5-004"]
 def ChargingFunctions.valid (c : ChargingFunctions) : Bool :=
   !c.ccf.isEmpty || !c.ecf.isEmpty
 
@@ -37,7 +35,6 @@ def ChargingFunctions.primary (c : ChargingFunctions) : Option String := c.ccf.h
 #guard ChargingFunctions.valid {} = false
 
 /-- An AS may treat a request as an emergency call. -/
-@[req "REQ-24229-4.7.3-001"]
 def asIdentifiesEmergency (fromUe asGenerated : Bool) : Bool := fromUe || asGenerated
 
 /-! ## Overlap signalling (clause 4.9) -/
@@ -58,8 +55,6 @@ def deterministicHop (seen : List ((String × String) × String)) (callId from_ 
 
 /-- Digit collection: 404 or 484 for an unknown or incomplete number, or a B2BUA collects
 the digits (annex N.2). -/
-@[req "REQ-24229-4.9.3.3-001" "REQ-24229-4.9.3.3-002" "REQ-24229-4.9.3.3-003"
-  "REQ-24229-4.9.3.3-004"]
 def onPartialNumber (found incompleteRecognised : Bool) : Option Nat :=
   if found then none else if incompleteRecognised then some 484 else some 404
 
@@ -67,7 +62,7 @@ def onPartialNumber (found incompleteRecognised : Bool) : Option Nat :=
 
 /-- Priority levels of different namespaces are unrelated: only levels of one namespace
 compare. -/
-@[req "REQ-24229-4.11-001" "REQ-24229-4.11-002"]
+@[req "REQ-24229-4.11-002"]
 def comparePriority (a b : String × Nat) : Option Bool :=
   if a.1 == b.1 then some (decide (a.2 ≤ b.2)) else none
 
@@ -77,7 +72,6 @@ theorem comparePriority_other (a b : String × Nat) (h : a.1 ≠ b.1) :
 
 /-- The P-CSCF marks an MPS REGISTER; attestation of priority and of calling identity is
 required or optional as the network demands. -/
-@[req "REQ-24229-4.11-003" "REQ-24229-4.11-004" "REQ-24229-4.11-005" "REQ-24229-4.12-001"]
 def markMps (mpsSubscribed : Bool) (value : String) (m : Msg) : Msg :=
   if mpsSubscribed then m.add [hdr "Resource-Priority" value] else m
 

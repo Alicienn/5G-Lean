@@ -39,7 +39,7 @@ structure PreferredUri where
 
 /-- A "+" user part with "user=phone" is compared as a tel URI; the header field value
 itself is not changed. -/
-@[req "REQ-24229-5.2.6.3.1-007" "REQ-24229-5.2.6.3.1-008"]
+@[req "REQ-24229-5.2.6.3.1-007"]
 def comparisonForm (u : PreferredUri) : String :=
   if u.scheme == "sip" && u.user.startsWith "+" && u.userPhone then "tel:" ++ u.user
   else if u.scheme == "tel" then "tel:" ++ u.user
@@ -111,8 +111,7 @@ def viaStamp (sentByIsFqdn : Bool) (sentBy source : String) (udp aka : Bool)
 /-! ## SIP signalling logging and roaming -/
 
 /-- Logging of a dialog (RFC 8497). -/
-@[req "REQ-24229-5.2.6.3.1-015" "REQ-24229-5.2.6.3.1-016" "REQ-24229-5.2.6.3.1-017"
-  "REQ-24229-5.2.6.3.2-001"]
+@[req "REQ-24229-5.2.6.3.1-015" "REQ-24229-5.2.6.3.1-016"]
 def logging (inProgress startTrigger stopTrigger : Bool) : Bool :=
   if inProgress then !stopTrigger else startTrigger
 
@@ -142,8 +141,8 @@ def markPremium (supported roaming premium : Bool) (kind uri : String) : String 
 /-! ## Abnormal cases (clause 5.2.6.3.2A) -/
 
 /-- The 504 sent when the next hop is unreachable and S-CSCF restoration is supported. -/
-@[req "REQ-24229-5.2.6.3.2A-001" "REQ-24229-5.2.6.3.2A-003" "REQ-24229-5.2.6.3.2A-004"
-  "REQ-24229-5.2.6.3.2A-005"]
+@[req "REQ-24229-5.2.6.3.2A-003" "REQ-24229-5.2.6.3.2A-004" "REQ-24229-5.2.6.3.2A-005"
+  "REQ-24229-5.2.6.3.2A-006"]
 def restorationResponse (pathUri reason : String) : Msg :=
   { start := .response 504,
     headers := [hdr "Content-Type" "application/3gpp-ims+xml",
@@ -157,7 +156,6 @@ def restorationResponse (pathUri reason : String) : Msg :=
 def assumedXmlVersion (indicated : Option Nat) : Nat := indicated.getD 1
 
 /-- The body asks for a restoration and a new initial registration. -/
-@[req "REQ-24229-5.2.6.3.2A-006" "REQ-24229-5.2.6.3.2A-007"]
 theorem restoration_is_504 (p r : String) : (restorationResponse p r).code? = some 504 := rfl
 
 /-- A request that maps to no IP association is silently discarded, unless it is an emergency
@@ -196,21 +194,20 @@ theorem verifyRoute_forward (e r l : List String) (b : Bool)
 
 /-- The preloaded route of an initial request or stand-alone request: own URI removed, then
 checked against the Service-Route, or an I-CSCF inserted for a static mode network. -/
-@[req "REQ-24229-5.2.6.3.3-001" "REQ-24229-5.2.6.3.3-002" "REQ-24229-5.2.6.3.3-003"
-  "REQ-24229-5.2.6.3.3-004"]
+@[req "REQ-24229-5.2.6.3.3-002" "REQ-24229-5.2.6.3.3-003" "REQ-24229-5.2.6.3.3-004"]
 def initialRoute (static : Bool) (icscf own : String) (serviceRoute route : List String)
     (replace : Bool) : RouteOutcome :=
   let route := if route.head? = some own then route.tail else route
   if static then .forward (icscf :: route) else verifyRoute serviceRoute route replace
 
-@[req "REQ-24229-5.2.6.3.7-001" "REQ-24229-5.2.6.3.7-002" "REQ-24229-5.2.6.3.7-003"]
+@[req "REQ-24229-5.2.6.3.7-002" "REQ-24229-5.2.6.3.7-003"]
 def standaloneRoute (static : Bool) (icscf own : String) (serviceRoute route : List String)
     (replace : Bool) : RouteOutcome :=
   initialRoute static icscf own serviceRoute route replace
 
 /-- A preloaded route that does not match is rejected with 400, or replaced by the
 Service-Route list. -/
-@[req "REQ-24229-5.2.6.3.3-005" "REQ-24229-5.2.6.3.3-006"]
+@[req "REQ-24229-5.2.6.3.3-005" "REQ-24229-5.2.6.3.3-006" "REQ-24229-5.2.6.3.5-007"]
 theorem verifyRoute_mismatch (e r : List String) (h : r ≠ e) :
     verifyRoute e r false = .reject400 ∧ verifyRoute e r true = .forward e := by
   simp [verifyRoute, h]
@@ -286,16 +283,16 @@ def assertIdentities (privileged : Bool) (parties : Parties) (displayName : Opti
 
 /-- The charging vector of a request: type 1 "orig-ioi" naming the sending network, no
 "term-ioi", and by local policy an "fe-addr". -/
-@[req "REQ-24229-5.2.6.3.3-010" "REQ-24229-5.2.6.3.3-011" "REQ-24229-5.2.6.3.3-012"
-  "REQ-24229-5.2.6.3.7-009"]
+@[req "REQ-24229-5.2.6.3.3-010" "REQ-24229-5.2.6.3.3-012" "REQ-24229-5.2.6.3.7-009"]
 def originatingVector (icid network : String) (feAddr : Option String) : Header :=
   { name := "P-Charging-Vector", value := "",
-    params := [pv "icid-value" icid, pv "orig-ioi" network] ++
+    params := [pv "icid-value" icid, pv "orig-ioi" ("Type 1" ++ network)] ++
       (feAddr.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
 
-@[req "REQ-24229-5.2.6.3.7-010" "REQ-24229-5.2.6.3.11-007" "REQ-24229-5.2.6.3.11-008"]
+@[req "REQ-24229-5.2.6.3.7-010" "REQ-24229-5.2.6.3.11-007" "REQ-24229-5.2.6.3.11-008"
+  "REQ-24229-5.2.6.3.3-011"]
 theorem originatingVector_ioi (i n : String) (f : Option String) :
-    (originatingVector i n f).paramValue? "orig-ioi" = some n ∧
+    (originatingVector i n f).paramValue? "orig-ioi" = some ("Type 1" ++ n) ∧
       (originatingVector i n f).hasParam "term-ioi" = false := by
   cases f <;> exact ⟨rfl, rfl⟩
 
@@ -305,7 +302,8 @@ theorem originatingVector_feAddr (i n a : String) :
     (originatingVector i n (some a)).paramValue? "fe-identifier" = some ("fe-addr=" ++ a) := rfl
 
 /-- Contact GRUUs and dialog data saved so that the P-CSCF can release the session. -/
-@[req "REQ-24229-5.2.6.3.3-013" "REQ-24229-5.2.6.3.5-013"]
+@[req "REQ-24229-5.2.6.3.3-013" "REQ-24229-5.2.6.3.5-013" "REQ-24229-5.2.6.4.4-020"
+  "REQ-24229-5.2.6.4.6-008"]
 def saveGruu (saved : List (String × String)) (gruu : Option String) (contact : String) :
     List (String × String) :=
   match gruu with
@@ -334,8 +332,7 @@ structure PcscfDialog where
   deriving DecidableEq, Repr
 
 /-- A 1xx or 2xx to an initial request is stored. -/
-@[req "REQ-24229-5.2.6.3.4-001" "REQ-24229-5.2.6.3.4-002" "REQ-24229-5.2.6.3.4-003"
-  "REQ-24229-5.2.6.3.4-004"]
+@[req "REQ-24229-5.2.6.3.4-002" "REQ-24229-5.2.6.3.4-003" "REQ-24229-5.2.6.3.4-004"]
 def storeDialog (id privateId publicId icid : String) (resp : Msg) : PcscfDialog :=
   { dialogId := id, privateId := privateId, publicId := publicId, icid := icid,
     recordRoute := resp.values "Record-Route",
@@ -344,7 +341,7 @@ def storeDialog (id privateId publicId icid : String) (resp : Msg) : PcscfDialog
 
 /-- The P-CSCF's own Record-Route entry towards the UE: the protected server port when there
 is a security association or TLS session, else an unprotected one. -/
-@[req "REQ-24229-5.2.6.3.4-005" "REQ-24229-5.2.6.3.4-006" "REQ-24229-5.2.6.3.6-001"]
+@[req "REQ-24229-5.2.6.3.4-005" "REQ-24229-5.2.6.3.4-006"]
 def ueRecordRoute (host : String) (protectedPort : Option Nat) (plainPort : Nat) : String :=
   "sip:" ++ host ++ ":" ++ toString (protectedPort.getD plainPort)
 
@@ -372,8 +369,8 @@ def dialogRoute (own : String) (recordRoute : List String) : List String :=
   recordRoute.reverse.filter (· != own)
 
 /-- A request of a dialog the originator is not in gets 403 and is not forwarded. -/
-@[req "REQ-24229-5.2.6.3.5-001" "REQ-24229-5.2.6.3.5-002" "REQ-24229-5.2.6.3.5-003"
-  "REQ-24229-5.2.6.3.5-004"]
+@[req "REQ-24229-5.2.6.3.5-002" "REQ-24229-5.2.6.3.5-003" "REQ-24229-5.2.6.3.5-005"
+  "REQ-24229-5.2.6.3.5-006"]
 def inDialogRoute (dialogs : List PcscfDialog) (dialogId publicId own : String)
     (route : List String) (replace : Bool) : RouteOutcome :=
   match dialogs.find? fun d => d.dialogId == dialogId && d.publicId == publicId with
@@ -382,12 +379,10 @@ def inDialogRoute (dialogs : List PcscfDialog) (dialogId publicId own : String)
     let route := if route.head? = some own then route.tail else route
     verifyRoute (dialogRoute own d.recordRoute) route replace
 
-@[req "REQ-24229-5.2.6.3.5-005" "REQ-24229-5.2.6.3.9-002" "REQ-24229-5.2.6.3.9-003"
-  "REQ-24229-5.2.6.3.9-004"]
 theorem unknown_dialog_403 (i p o : String) (r : List String) (b : Bool) :
     inDialogRoute [] i p o r b = .reject403 := rfl
 
-@[req "REQ-24229-5.2.6.3.5-006" "REQ-24229-5.2.6.3.5-007" "REQ-24229-5.2.6.3.5-008"]
+@[req "REQ-24229-5.2.6.3.5-008"]
 theorem inDialogRoute_forward (ds : List PcscfDialog) (i p o : String) (r l : List String)
     (b : Bool) (h : inDialogRoute ds i p o r b = .forward l) :
     ∃ d ∈ ds, d.dialogId = i ∧ l = dialogRoute o d.recordRoute := by
@@ -399,8 +394,8 @@ theorem inDialogRoute_forward (ds : List PcscfDialog) (i p o : String) (r l : Li
     exact ⟨d, List.mem_of_find?_eq_some hd, eq_of_beq (Bool.and_eq_true_iff.mp hp).1,
       verifyRoute_forward _ _ _ _ h⟩
 
-@[req "REQ-24229-5.2.6.3.9-001" "REQ-24229-5.2.6.3.9-005" "REQ-24229-5.2.6.3.9-006"
-  "REQ-24229-5.2.6.3.9-007"]
+@[req "REQ-24229-5.2.6.3.9-005" "REQ-24229-5.2.6.3.9-006" "REQ-24229-5.2.6.3.9-007"
+  "REQ-24229-5.2.6.3.9-002"]
 def subsequentRoute (dialogs : List PcscfDialog) (dialogId publicId own : String)
     (route : List String) (replace : Bool) : RouteOutcome :=
   inDialogRoute dialogs dialogId publicId own route replace
@@ -446,7 +441,7 @@ theorem inDialogVector_noTerm (d : PcscfDialog) (n : String) :
 @[req "REQ-24229-5.2.6.3.9-009" "REQ-24229-5.2.6.3.9-010"]
 theorem inDialogVector_subsequent (d : PcscfDialog) (n : String) :
     (inDialogVector d n).paramValue? "icid-value" = some d.icid ∧
-      (inDialogVector d n).paramValue? "orig-ioi" = some n := ⟨rfl, rfl⟩
+      (inDialogVector d n).paramValue? "orig-ioi" = some ("Type 1" ++ n) := ⟨rfl, rfl⟩
 
 def onTargetRefresh (d : PcscfDialog) (contact : String) (cseq : Nat) : PcscfDialog :=
   { d with contact := some contact, cseq := some cseq }
@@ -456,15 +451,14 @@ def onSubsequent (d : PcscfDialog) (cseq : Nat) : PcscfDialog := { d with cseq :
 /-! ## Unknown methods outside a dialog (clause 5.2.6.3.11) -/
 
 /-- The Service-Route list must appear in order within the preloaded route. -/
-@[req "REQ-24229-5.2.6.3.11-001" "REQ-24229-5.2.6.3.11-002" "REQ-24229-5.2.6.3.11-003"
-  "REQ-24229-5.2.6.3.11-004"]
+@[req "REQ-24229-5.2.6.3.11-003" "REQ-24229-5.2.6.3.11-004" "REQ-24229-5.2.6.3.11-005"]
 def unknownMethodRoute (serviceRoute route : List String) (replace : Bool) : RouteOutcome :=
   if serviceRoute.isSublist route then .forward route
   else if replace then .forward serviceRoute
   else .reject400
 
 /-- The other steps are those of a stand-alone request. -/
-@[req "REQ-24229-5.2.6.3.11-005" "REQ-24229-5.2.6.3.11-006"]
+@[req "REQ-24229-5.2.6.3.11-006"]
 def unknownMethodHops (atcf ibcf : Option String) (visited ibcfRequired : Bool)
     (route : List String) : List String := extraHop atcf ibcf visited ibcfRequired route
 
@@ -483,7 +477,7 @@ def unknownMethodFailure (try_ : String → Attempt) (icscfs : List String) : Na
 @[req "REQ-24229-5.2.6.3.5-015" "REQ-24229-5.2.6.3.5-017"]
 theorem inDialogVector_params (d : PcscfDialog) (n : String) :
     (inDialogVector d n).paramValue? "icid-value" = some d.icid ∧
-      (inDialogVector d n).paramValue? "orig-ioi" = some n := ⟨rfl, rfl⟩
+      (inDialogVector d n).paramValue? "orig-ioi" = some ("Type 1" ++ n) := ⟨rfl, rfl⟩
 
 /-- The restoration body asks for a new initial registration. -/
 @[req "REQ-24229-5.2.6.3.2A-009"]
@@ -514,5 +508,25 @@ def verifyIncluded (serviceRoute route : List String) : Bool :=
 @[req "REQ-24229-5.2.6.3.11-012" "REQ-24229-5.2.6.3.11-013"]
 theorem verifyIncluded_iff (sr route : List String) :
     verifyIncluded sr route = true ↔ sr.Sublist route := List.isSublist_iff_sublist
+
+/-- The restoration body carries the operator reason. -/
+@[req "REQ-24229-5.2.6.3.2A-007"]
+theorem restorationResponse_reason (path reason : String) :
+    (restorationResponse path reason).bodies = [("application/3gpp-ims+xml",
+      "<ims-3gpp version=\"1\"><alternative-service><type>restoration</type><reason>" ++
+        reason ++
+        "</reason><action>initial-registration</action></alternative-service></ims-3gpp>")] :=
+  rfl
+
+/-- A subsequent request of an unknown dialog is answered with 403, hence not forwarded. -/
+@[req "REQ-24229-5.2.6.3.9-003"]
+theorem subsequentRoute_unknown_dialog (ds : List PcscfDialog) (i p own : String)
+    (route : List String) (r : Bool) (h : ∀ d ∈ ds, ¬(d.dialogId = i ∧ d.publicId = p)) :
+    subsequentRoute ds i p own route r = .reject403 := by
+  have : ds.find? (fun d => d.dialogId == i && d.publicId == p) = none := by
+    rw [List.find?_eq_none]
+    intro d hd
+    simpa using h d hd
+  simp [subsequentRoute, inDialogRoute, this]
 
 end FiveGLean.TS24229

@@ -84,7 +84,40 @@ def repeated_sentence():
         check("matched by rank", [spec.locate(r, grouped) for r in published if r["id"] in ids] == [first, second])
 
 
+def authorship_rules():
+    """Creating, last changing or linking a declaration makes its verdict a self review."""
+    def parsed(body, ids='"REQ-24501-1.1-001"'):
+        return v.authorship.parse(f"namespace N\n\n@[req {ids}]\ndef f (x : Nat) : Nat := {body}\n\nend N\n",
+                                  v.strip_comments)
+
+    h = v.authorship.History()
+    h.apply([], [parsed("x")], "a")
+    h.apply([parsed("x")], [parsed("x + 1")], "b")
+    two = '"REQ-24501-1.1-001" "REQ-24501-1.1-002"'
+    h.apply([parsed("x + 1")], [parsed("x + 1", two)], "c")
+    h.apply([parsed("x + 1", two)], [parsed("x + 1  -- note", two)], "d")
+    h.apply([parsed("x + 1", two)], [{}, parsed("x + 1", two)], "e")  # moved to another file
+    check("creator, last writer and linker", h.authors("REQ-24501-1.1-002", "N.f") == {"a", "b", "c"})
+    check("another link of the same declaration", h.authors("REQ-24501-1.1-001", "N.f") == {"a", "b"})
+
+
+def deletion_rules():
+    """Removing an ok row is seen; moving it to another file or rewording it is not."""
+    row = "link\tB1.c\tok\tREQ-24501-1.1-001\tN.f\ta\tb\tc\tevidence"
+    files = {"1": row, "2": "", "3": row.replace("evidence", "other words")}
+
+    def gone(*changes):
+        return v.authorship.deletions(changes, lambda sha, path, new: files.get(sha, ""))
+
+    main_file, carried = "validation/24501.tsv", "validation/carried/24501.tsv"
+    check("a removed row", gone(("1", "2", main_file)) == {("24501", "B1.c", "REQ-24501-1.1-001", "N.f")})
+    check("a moved row", not gone(("1", "2", main_file), ("2", "1", carried)))
+    check("a reworded row", not gone(("1", "3", main_file)))
+
+
 def main():
+    deletion_rules()
+    authorship_rules()
     repeated_sentence()
     links, reqs = fixture()
     first = sorted(links)[0]
@@ -207,6 +240,25 @@ def main():
     check("only misread sentences are reread", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
     s, e = run(links, reqs, listed + registry(links, reqs, batch="B10.c"))
     check("a new reading counts", s["links_audited"] == 3)
+
+    mine = registry(links, reqs, batch="B10.c")
+    s, e = run(links, reqs, mine + [["self", "B10.c", *first]])
+    check("a verdict on own code is read again", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
+
+    taken = ["withdrawn", "B10.c", *first, "2026-12-23", "judged its own code"]
+    s, e = run(links, reqs, mine + [taken])
+    check("a withdrawn verdict does not count", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
+    copies = [r for r in mine if r[0] == "link"]
+    s, e = run(links, reqs, mine + [taken] + copies)
+    check("nor when its row comes back after a merge", s["links_audited"] == 2 and not e)
+    s, e = run(links, reqs, mine + [taken] + registry(links, reqs, batch="B11.c"))
+    check("a later reading counts", s["links_audited"] == 3 and not e)
+    lines = ["\t".join(r) for r in registry(links, reqs, batch="B12.c")]
+    old = {k: {**r, "own": "1" * 16, "own0": r["own"], "deps0": r["deps"],
+               "file": "f.lean", "uses": []} for k, r in links.items()}
+    one = "\t".join(["withdrawn", "B12.c", *first, "2026-12-23", "test"])
+    check("migrate leaves a withdrawn verdict behind",
+          len(v.migrated(lines + [one], old, reqs, {}, lambda *_: True)[0]) == 2)
 
     check("comments are not evidence", not v.evidence_ok("secret", v.strip_comments(
         "/-- secret -/\ndef f := 1 -- secret")))

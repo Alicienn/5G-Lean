@@ -19,7 +19,7 @@ inductive Dir | downlink | uplink | flexible
   deriving DecidableEq, Repr
 
 /-- The NCR-Fwd receives on the backhaul or transmits on the access link in DL symbols only. -/
-@[req "REQ-38213-20-008" "REQ-38213-20-009"]
+@[req "REQ-38213-20-009"]
 def dlForwarding (d : Dir) : Bool := d == .downlink
 
 /-- The NCR-Fwd receives on the access link or transmits on the backhaul in UL symbols only. -/
@@ -54,7 +54,7 @@ def backhaulTxSource (supportedAndIndicated unifiedForMt : Bool) : BackhaulTx :=
   else if unifiedForMt then .unifiedTci else .smallestPucchResource
 
 /-- Simultaneous control and backhaul links share the TCI state or the spatial filter. -/
-@[req "REQ-38213-20-012" "REQ-38213-20-013" "REQ-38213-20-025"]
+@[req "REQ-38213-20-012" "REQ-38213-20-013"]
 def sharedWithControl {α : Type} (simultaneous : Bool) (control backhaul : α) : α :=
   if simultaneous then control else backhaul
 
@@ -74,13 +74,13 @@ structure Resource where
 
 /-- The beam of overlapping semi-persistent (indicated) and periodic resources: the periodic
 one only if it alone has `priorityFlag`. -/
-@[req "REQ-38213-20-042" "REQ-38213-20-043" "REQ-38213-20-044" "REQ-38213-20-045"]
+@[req "REQ-38213-20-045"]
 def semiVsPeriodic (semiFlag periodicFlag : Bool) (semiBeam periodicBeam : Nat) : Nat :=
   if periodicFlag && !semiFlag then periodicBeam else semiBeam
 
 /-- The beam of a semi static resource against a DCI format 2_8 indication: the semi static one
 only with `priorityFlag`. -/
-@[req "REQ-38213-20-047" "REQ-38213-20-048" "REQ-38213-20-051" "REQ-38213-20-052"]
+@[req "REQ-38213-20-051" "REQ-38213-20-052"]
 def staticVsDynamic (flag : Bool) (staticBeam dynamicBeam : Nat) : Nat :=
   if flag then staticBeam else dynamicBeam
 
@@ -102,7 +102,7 @@ def beamsConsistent (beams : List Nat) : Bool := beams.eraseDups.length ≤ 1
 /-! ### Times -/
 
 /-- A MAC CE for the sets takes effect from the first slot after `k + 3 N_slot^subframe`. -/
-@[req "REQ-38213-20-030" "REQ-38213-20-031"]
+@[req "REQ-38213-20-031"]
 def macCeSlot (k mu : Nat) : Nat := k + 3 * 2 ^ mu + 1
 
 theorem macCeSlot_after (k mu : Nat) : k + 3 * 2 ^ mu < macCeSlot k mu := by
@@ -110,7 +110,7 @@ theorem macCeSlot_after (k mu : Nat) : k + 3 * 2 ^ mu < macCeSlot k mu := by
 
 /-- A periodic resource starts `slotOffset` slots after the period start and `symbolOffset`
 symbols into the slot, and lasts `duration` symbols. -/
-@[req "REQ-38213-20-027" "REQ-38213-20-028" "REQ-38213-20-029" "REQ-38213-20-034"]
+@[req "REQ-38213-20-029" "REQ-38213-20-034"]
 def resourceSymbols (periodStartSlot slotOffset symbolOffset symbolsPerSlot duration : Nat) :
     List Nat :=
   (List.range duration).map
@@ -121,7 +121,7 @@ theorem resourceSymbols_length (p s o n d : Nat) : (resourceSymbols p s o n d).l
 
 /-- An aperiodic resource is counted from the first reference slot that starts no earlier than
 the slot after the PDCCH by `delay` slots; with slot lengths in `T_c` or any common unit. -/
-@[req "REQ-38213-20-039" "REQ-38213-20-040"]
+@[req "REQ-38213-20-040"]
 def referenceSlot (pdcchSlot delay pdcchSlotLen refSlotLen : Nat) : Nat :=
   ((pdcchSlot + delay) * pdcchSlotLen + refSlotLen - 1) / refSlotLen
 

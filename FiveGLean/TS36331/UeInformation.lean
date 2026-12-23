@@ -53,11 +53,14 @@ def respond (secured : Bool) (stored : List Stored) (requested : List Report) :
     let rs := (stored.filter fun s => requested.contains s.report && eligible s).map (·.report)
     some { reports := rs, srb := if rs.contains .logMeas then .srb2 else .srb1 }
 
-/-- Upon confirmed delivery the sent reports are discarded; the mobility history
-is kept. -/
-@[req "REQ-36331-5.6.5.3-012" "REQ-36331-5.6.5.3-015" "REQ-36331-5.6.5.3-041"]
+/-- Upon confirmed delivery the sent RLF and connection establishment failure
+reports are discarded. The mobility history is kept, and so is the logged
+measurement report, whose sent entries alone are discarded
+(`UeInfoContents.logAfterDelivery`). -/
+@[req "REQ-36331-5.6.5.3-012" "REQ-36331-5.6.5.3-015"]
 def onDelivered (stored : List Stored) (sent : List Report) : List Stored :=
-  stored.filter fun s => s.report == .mobilityHistory || !sent.contains s.report
+  stored.filter fun s =>
+    s.report == .mobilityHistory || s.report == .logMeas || !sent.contains s.report
 
 /-- Nothing is reported without AS security. -/
 theorem unsecured_silent (st : List Stored) (rq : List Report) : respond false st rq = none := rfl

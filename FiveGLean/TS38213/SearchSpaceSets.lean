@@ -31,36 +31,30 @@ def allSsTypes : List SsType :=
 
 /-- Type0-PDCCH CSS set of the primary cell: SI-RNTI, and with `searchSpaceID = 0` the MCCH and
 MTCH DCI formats of broadcast. -/
-@[req "REQ-38213-10.1-004" "REQ-38213-10.1-005" "REQ-38213-10.1-006" "REQ-38213-10.1-007"]
+@[req "REQ-38213-10.1-005" "REQ-38213-10.1-006"]
 def type0Allows (r : Rnti) : Bool :=
   r == .si || r == .mcch || r == .gBroadcast || r == .multicastMcch || r == .gMulticast
 
 /-- Type0A: other system information. -/
-@[req "REQ-38213-10.1-008"]
 def type0AAllows (r : Rnti) : Bool := r == .si
 
 /-- Type0B: MCCH and MTCH of broadcast, and of multicast in RRC_INACTIVE. -/
-@[req "REQ-38213-10.1-009" "REQ-38213-10.1-010" "REQ-38213-10.1-011"]
 def type0BAllows (r : Rnti) : Bool :=
   r == .mcch || r == .gBroadcast || r == .multicastMcch || r == .gMulticast
 
 /-- Type1 (random access) and Type1A (SDT). -/
-@[req "REQ-38213-10.1-012"]
 def type1Allows (r : Rnti) : Bool := r == .ra || r == .msgB || r == .tc
 
-@[req "REQ-38213-10.1-013"]
 def type1AAllows (r : Rnti) : Bool := r == .c || r == .cs
 
 /-- Type2 (paging) and Type2A (paging early indication). -/
-@[req "REQ-38213-10.1-014"]
 def type2Allows (r : Rnti) : Bool := r == .p
 
-@[req "REQ-38213-10.1-015"]
 def type2AAllows (r : Rnti) : Bool := r == .pei
 
 /-- Type3: the common DCI formats; C-RNTI, MCS-C-RNTI, CS-RNTI and PS-RNTI on the primary cell
 only; the multicast RNTIs; broadcast on a secondary cell. -/
-@[req "REQ-38213-10.1-016" "REQ-38213-10.1-017" "REQ-38213-10.1-018" "REQ-38213-10.1-019"]
+@[req "REQ-38213-10.1-017" "REQ-38213-10.1-018" "REQ-38213-10.1-019"]
 def type3Allows (pcell : Bool) (r : Rnti) : Bool :=
   r == .int || r == .sfi || r == .tpcPusch || r == .tpcPucch || r == .tpcSrs || r == .ci ||
   r == .cellDtrx || r == .adaptSsb || r == .gMulticast || r == .gCs ||
@@ -68,13 +62,13 @@ def type3Allows (pcell : Bool) (r : Rnti) : Bool :=
   (!pcell && (r == .mcch || r == .gBroadcast))
 
 /-- UE-specific search space sets. -/
-@[req "REQ-38213-10.1-020" "REQ-38213-10.1-021"]
+@[req "REQ-38213-10.1-021"]
 def ussAllows (r : Rnti) : Bool :=
   r == .c || r == .mcsC || r == .spCsi || r == .cs || r == .sl || r == .slCs ||
   r == .slSpsV || r == .ncr
 
 /-- What a search space set of type `t` carries on a serving cell. -/
-@[req "REQ-38213-10.1-001" "REQ-38213-10.1-002" "REQ-38213-10.1-003"]
+@[req "REQ-38213-10.1-008" "REQ-38213-10.1-010" "REQ-38213-10.1-012" "REQ-38213-10.1-013"]
 def allows (t : SsType) (pcell : Bool) (r : Rnti) : Bool :=
   match t with
   | .type0 => pcell && type0Allows r
@@ -87,6 +81,13 @@ def allows (t : SsType) (pcell : Bool) (r : Rnti) : Bool :=
   | .type3 => type3Allows pcell r
   | .uss => ussAllows r
 
+/-- Type2 (paging) and Type2A (PEI) search space sets exist on the primary cell only. -/
+@[req "REQ-38213-10.1-014" "REQ-38213-10.1-015"]
+theorem allows_paging_primary (r : Rnti) :
+    allows .type2 false r = false ∧ allows .type2A false r = false ∧
+      allows .type2 true .p = true ∧ allows .type2A true .pei = true := by
+  cases r <;> decide
+
 /-- Only Type3 CSS sets and USS sets exist on secondary cells. -/
 theorem scell_only_type3_uss (t : SsType) (r : Rnti) (h : allows t false r = true) :
     t = .type3 ∨ t = .uss := by
@@ -98,7 +99,6 @@ inductive DciClass
   deriving Repr, DecidableEq
 
 /-- Classification by RNTI; `inactive` is reception in RRC_INACTIVE. -/
-@[req "REQ-38213-10.1-022"]
 def dciClass (inactive : Bool) : Rnti → DciClass
   | .c => .unicast
   | .cs => .unicast
@@ -112,13 +112,11 @@ def dciClass (inactive : Bool) : Rnti → DciClass
 
 /-- Table 10.1-1 gives the aggregation levels of the Type0, Type0A, Type2 and Type2A CSS sets
 (for Type2A the maximum numbers of candidates). -/
-@[req "REQ-38213-10.1-024" "REQ-38213-10.1-028" "REQ-38213-10.1-032" "REQ-38213-10.1-034"]
 def usesTable1011 (t : SsType) : Bool :=
   t == .type0 || t == .type0A || t == .type2 || t == .type2A
 
 /-- Table 10.1-1: aggregation levels and maximum candidates of the CSS sets of
 `searchSpaceSIB1`. -/
-@[req "REQ-38213-10.1-054"]
 theorem table1011_rows : type0Candidates = [(4, 4), (8, 2), (16, 1)] := rfl
 
 /-- With `searchSpaceID = 0` for the Type2A CSS set the occasions of clause 13 apply, with the
@@ -185,14 +183,14 @@ def yieldsToType1 (singleOrSameBand sameTypeD overlapsType1 : Bool) : Bool :=
 
 /-- DCI formats 0_0 and 1_0 with C-RNTI, MCS-C-RNTI or CS-RNTI are monitored in the CSS sets
 in slots where the UE monitors them with SI-, RA-, MsgB- or P-RNTI. -/
-@[req "REQ-38213-10.1-046" "REQ-38213-10.1-047" "REQ-38213-10.1-048" "REQ-38213-10.1-049"]
+@[req "REQ-38213-10.1-047" "REQ-38213-10.1-048" "REQ-38213-10.1-049"]
 def monitorsFallbackUnicast (hasCssSet hasUnicastRnti slotHasCommon : Bool) : Bool :=
   hasCssSet && hasUnicastRnti && slotHasCommon
 
 /-! ### CORESET configuration -/
 
 /-- At most 3 CORESETs, or 5 with two `coresetPoolIndex` values. -/
-@[req "REQ-38213-10.1-059" "REQ-38213-10.1-060" "REQ-38213-10.1-061"]
+@[req "REQ-38213-10.1-060" "REQ-38213-10.1-061"]
 def maxCoresets (twoPools : Bool) : Nat := if twoPools then 5 else 3
 
 /-- The parameters of `ControlResourceSet`. The DM-RS scrambling and the precoder granularity
@@ -215,7 +213,6 @@ def precoderOk (contiguousPrecoder : Bool) (subsets : Nat) : Bool :=
   !contiguousPrecoder || subsets ≤ 4
 
 /-- With two TCI states on a Type3 CSS CORESET the UE may assume both. -/
-@[req "REQ-38213-10.1-078"]
 def type3QclStates (tci : List Nat) : List Nat := tci.take 2
 
 /-- The CORESET RBs are within the union of the RB sets of the BWP. -/

@@ -43,13 +43,13 @@ theorem effective_none (base : Params) : effective ⟨none, none, none, none⟩ 
 
 /-- The second blocks are sent for the indicated number of half frames, or until
 deactivated when no number is indicated. -/
-@[req "REQ-38213-4.4-004" "REQ-38213-4.4-010" "REQ-38213-4.4-011"]
+@[req "REQ-38213-4.4-004"]
 def halfFrameActive (nBursts : Option Nat) (deactivated : Bool) (burst : Nat) : Bool :=
   !deactivated && nBursts.all (burst < ·)
 
 /-- The frames of the second blocks: `(SFN + SFN_offset) · 10 mod P = 0`, with the period
 `P` in ms. -/
-@[req "REQ-38213-4.4-012" "REQ-38213-4.4-013"]
+@[req "REQ-38213-4.4-012"]
 def frameHasBlocks (sfn sfnOffset periodMs : Nat) : Bool := ((sfn + sfnOffset) * 10) % periodMs == 0
 
 /-- With a period of at most 10 ms every frame has blocks. -/
@@ -71,7 +71,7 @@ def startSlot (candidateSlots : List Nat) (n m mu : Nat) : Option Nat :=
 /-- Deactivation by MAC CE: at `n + T` when that slot is not inside a burst of the second
 blocks (`burst = (first, last)`), otherwise at the slot of the last transmitted block that
 is not before `n + T`. -/
-@[req "REQ-38213-4.4-015" "REQ-38213-4.4-016" "REQ-38213-4.4-017"]
+@[req "REQ-38213-4.4-016" "REQ-38213-4.4-017"]
 def stopSlot (nT first last : Nat) (lastBlockSlots : List Nat) : Option Nat :=
   if first ≤ nT ∧ nT ≤ last then lastBlockSlots.find? (nT ≤ ·) else some nT
 

@@ -50,6 +50,7 @@ inductive SdpVerdict where
 
 /-- Disallowed media get 488 with an SDP of the allowed codecs, most preferred first; with
 no allowed codec possible 486 with warning 370; an encrypted offer may be rejected. -/
+@[req "REQ-24229-6.2-003" "REQ-24229-6.2-004" "REQ-24229-6.2-007" "REQ-24229-6.2-009"]
 def examineOffer (encrypted rejectEncrypted : Bool) (preferred : List Nat)
     (allowed : Nat → Bool) (offered : List Nat) : SdpVerdict :=
   if encrypted then (if rejectEncrypted then .reject else .accept)
@@ -58,7 +59,6 @@ def examineOffer (encrypted rejectEncrypted : Bool) (preferred : List Nat)
     | [] => .busy 370
     | c => .notAcceptable c
 
-@[req "REQ-24229-6.2-003" "REQ-24229-6.2-004" "REQ-24229-6.2-005" "REQ-24229-6.2-006"]
 theorem examineOffer_allowed (p : List Nat) (a : Nat → Bool) (o c : List Nat)
     (h : examineOffer false false p a o = .notAcceptable c) : ∀ x ∈ c, a x = true ∧ x ∈ p := by
   unfold examineOffer at h
@@ -73,7 +73,6 @@ theorem examineOffer_allowed (p : List Nat) (a : Nat → Bool) (o c : List Nat)
       obtain ⟨h1, h2⟩ := List.mem_filter.mp hx
       exact ⟨h2, h1⟩
 
-@[req "REQ-24229-6.2-007" "REQ-24229-6.2-008" "REQ-24229-6.2-009"]
 theorem examineOffer_busy (o : List Nat) (h : o.all (fun _ => false) = false) :
     examineOffer false false [] (fun _ => false) o = .busy 370 ∧
     examineOffer true true [] (fun _ => false) o = .reject := by
@@ -88,37 +87,41 @@ inductive OfferHandling where
   | forwardThenTerminate
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-6.2-010" "REQ-24229-6.2-011" "REQ-24229-6.2-012" "REQ-24229-6.2-013"]
+@[req "REQ-24229-6.2-012" "REQ-24229-6.2-013"]
 def onResponseOffer (is200 allowed : Bool) : OfferHandling :=
   if !is200 then .checkAnswerLater
   else if allowed then .examine
   else .forwardThenTerminate
 
-@[req "REQ-24229-6.2-014"]
 theorem encrypted_200_forwarded : onResponseOffer true false = .forwardThenTerminate := rfl
 
 /-- With NA(P)T the connection data may be rewritten; the same policy applies for the whole
 session and "b=RS"/"b=RR" may be read. -/
-@[req "REQ-24229-6.2-015" "REQ-24229-6.2-016" "REQ-24229-6.2-017"]
+@[req "REQ-24229-6.2-015"]
 def rewriteConnection (translated : Option String) (address : String) : String :=
   translated.getD address
 
 /-- ECN is not negotiated for multimedia priority service. -/
-@[req "REQ-24229-6.2-018"]
 def stripEcn (priorityService : Bool) (attrs : List (String × String)) :
     List (String × String) :=
   if priorityService then attrs.filter (·.1 != "ecn-capable-rtp") else attrs
 
-/-- The S-CSCF examines offers against policy and the service profile as the P-CSCF does. -/
-@[req "REQ-24229-6.3-001" "REQ-24229-6.3-002" "REQ-24229-6.3-003" "REQ-24229-6.3-004"]
+/-- The S-CSCF examines offers against policy and the service profile; media that are not
+allowed are answered with 488 and an SDP body, also when no codec remains. -/
+@[req "REQ-24229-6.3-001" "REQ-24229-6.3-005" "REQ-24229-6.3-002"]
 def scscfExamine (encrypted rejectEncrypted : Bool) (preferred : List Nat)
     (local_ subscription : Nat → Bool) (offered : List Nat) : SdpVerdict :=
-  examineOffer encrypted rejectEncrypted preferred (fun c => local_ c && subscription c) offered
+  match examineOffer encrypted rejectEncrypted preferred
+      (fun c => local_ c && subscription c) offered with
+  | .busy _ => .notAcceptable []
+  | v => v
 
-@[req "REQ-24229-6.3-005" "REQ-24229-6.3-006" "REQ-24229-6.3-007" "REQ-24229-6.3-008"]
+#guard scscfExamine false false [0] (fun _ => false) (fun _ => true) [0] == .notAcceptable []
+
+@[req "REQ-24229-6.3-008"]
 def scscfResponseOffer (is200 allowed : Bool) : OfferHandling := onResponseOffer is200 allowed
 
-@[req "REQ-24229-6.3-009" "REQ-24229-6.3-010"]
+@[req "REQ-24229-6.3-009"]
 theorem scscf_terminates_disallowed : scscfResponseOffer true false = .forwardThenTerminate := rfl
 
 /-! ## MGCF (clause 6.4) -/
@@ -151,25 +154,23 @@ def mgcfRequestsConfirmation (unmet inviteSupports configured : Bool) : Bool :=
 
 /-- No end-to-access-edge security and no bearer handling at the MGCF; data channel media get
 port zero; OMR per TS 29.079. -/
-@[req "REQ-24229-6.4.2-005" "REQ-24229-6.4.2-006" "REQ-24229-6.4.2-008"
-  "REQ-24229-6.4.3-001"]
+@[req "REQ-24229-6.4.2-008"]
 def mgcfDataChannels (ms : List (Bool × ImsMedia)) : List ImsMedia :=
   ms.map fun (dc, m) => if dc then { m with base := { m.base with port := 0 } } else m
 
 /-- ECN is answered or offered when the MGW handles ECN marked packets. -/
-@[req "REQ-24229-6.4.4-001" "REQ-24229-6.4.4-002"]
+@[req "REQ-24229-6.4.4-002"]
 def mgcfEcn (mgwHandlesEcn offered initiate : Bool) : Bool :=
   mgwHandlesEcn && (offered || initiate)
 
 /-! ## AS (clause 6.6) -/
 
 /-- The AS uses SDP according to its service; with an MRF as B2BUA it may support OMR. -/
-@[req "REQ-24229-6.6.1-001" "REQ-24229-6.6.1-002" "REQ-24229-6.6.1-003"]
+@[req "REQ-24229-6.6.1-003"]
 def asPerformsOmr (b2bua mrf omr : Bool) : Bool := b2bua && mrf && omr
 
 /-- Transcoding: the offer to the MRFC lists caller codecs and codecs towards the callee in
 separate media lines. -/
-@[req "REQ-24229-6.6.2-001" "REQ-24229-6.6.2-005"]
 def transcodingOffer (caller callee policyAllowed : List Nat) : List Nat × List Nat :=
   (caller.filter policyAllowed.contains, callee.filter policyAllowed.contains)
 
@@ -182,7 +183,6 @@ inductive TranscodingStep where
   | answerToCaller
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-6.6.2-002" "REQ-24229-6.6.2-003" "REQ-24229-6.6.2-004"]
 def nextStep : TranscodingStep → Option TranscodingStep
   | .offerToMrfc => some .offerToCallee
   | .offerToCallee => some .answerToMrfc
@@ -196,8 +196,6 @@ def isTransparentAttribute (name : String) : Bool :=
 
 /-- With an MRF in the path, "tra-contact" gets the MRF address and the other transparent
 attributes pass unchanged. -/
-@[req "REQ-24229-6.6.3-001" "REQ-24229-6.6.3-002" "REQ-24229-6.6.3-003"
-  "REQ-24229-6.6.3-004"]
 def mrfAttributes (address : String) (attrs : List (String × String)) : List (String × String) :=
   attrs.map fun a => if a.1 == "tra-contact" then (a.1, address) else a
 
@@ -209,7 +207,6 @@ theorem mrfAttributes_keeps (addr : String) (attrs : List (String × String))
   simp [hn]
 
 /-- An answer with "tra-m-line" configures the MRF to pass that media transparently. -/
-@[req "REQ-24229-6.6.3-006" "REQ-24229-6.6.3-007"]
 def mrfTransparent (attrs : List (String × String)) : Bool := attrs.any (·.1 == "tra-m-line")
 
 #guard nextStep .answerToCaller = none

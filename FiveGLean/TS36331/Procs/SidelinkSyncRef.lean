@@ -62,22 +62,33 @@ def Levels.qualifies (l : Levels) (c : Measured) : Bool := decide (l.minimum + l
 /-- The selected SyncRef UE is given up for a clearly stronger one of the same
 group, for a better group (a UE or GNSS), or when it falls below the minimum. -/
 @[req "REQ-36331-5.10.8.2-010"]
-def dropSyncRef (l : Levels) (current strongest : Measured) (gnssGroup : Nat)
-    (gnssBecameReliable : Bool) : Bool :=
-  (l.qualifies strongest &&
-      ((strongest.group == current.group && decide (current.rsrp + l.diffHyst < strongest.rsrp)) ||
-        decide (strongest.group < current.group))) ||
+def dropSyncRef (l : Levels) (current : Measured) (candidates : List Measured)
+    (gnssGroup : Nat) (gnssBecameReliable : Bool) : Bool :=
+  candidates.any (fun c => l.qualifies c && c.group == current.group &&
+      decide (current.rsrp + l.diffHyst < c.rsrp) &&
+      candidates.all (fun d => decide (d.rsrp ≤ c.rsrp))) ||
+    candidates.any (fun c => l.qualifies c && decide (c.group < current.group)) ||
     (gnssBecameReliable && decide (gnssGroup < current.group)) ||
     decide (current.rsrp < l.minimum)
 
 /-- A UE of the same group within the difference hysteresis does not replace the
 selected one: no ping-pong. -/
-theorem keeps_within_hysteresis (l : Levels) (cur s : Measured) (g : Nat)
-    (hg : s.group = cur.group) (hd : s.rsrp ≤ cur.rsrp + l.diffHyst)
-    (hm : l.minimum ≤ cur.rsrp) : dropSyncRef l cur s g false = false := by
-  have h1 : ¬ cur.rsrp + l.diffHyst < s.rsrp := by omega
-  have h2 : ¬ cur.rsrp < l.minimum := by omega
-  simp [dropSyncRef, hg, h1, h2]
+theorem keeps_within_hysteresis (l : Levels) (cur : Measured) (cands : List Measured) (g : Nat)
+    (hc : ∀ s ∈ cands, s.group = cur.group ∧ s.rsrp ≤ cur.rsrp + l.diffHyst)
+    (hm : l.minimum ≤ cur.rsrp) : dropSyncRef l cur cands g false = false := by
+  have h1 : cands.any (fun c => l.qualifies c && c.group == cur.group &&
+      decide (cur.rsrp + l.diffHyst < c.rsrp) &&
+      cands.all (fun d => decide (d.rsrp ≤ c.rsrp))) = false := by
+    rw [List.any_eq_false]
+    intro s hs
+    have : ¬ cur.rsrp + l.diffHyst < s.rsrp := by have := (hc s hs).2; omega
+    simp [this]
+  have h2 : cands.any (fun c => l.qualifies c && decide (c.group < cur.group)) = false := by
+    rw [List.any_eq_false]
+    intro s hs
+    simp [(hc s hs).1]
+  have h3 : ¬ cur.rsrp < l.minimum := by omega
+  simp [dropSyncRef, h1, h2, h3]
 
 /-- Selected GNSS is given up for a better ranked UE or when unreliable. -/
 @[req "REQ-36331-5.10.8.2-011"]
@@ -109,17 +120,20 @@ def candidates (concerned syncFreqList : List Nat) : List Nat :=
 a SyncRef UE of SLSSID 0, else any one synchronised to a cell. -/
 @[req "REQ-36331-5.10.8.2-030" "REQ-36331-5.10.8.2-031" "REQ-36331-5.10.8.2-032"
   "REQ-36331-5.10.8.2-033"]
-def carrierInCoverage (type : Option TxSync) (gnssReliable : Bool) (cands : List Nat)
-    (slssZero : Nat → Bool) : Option Nat :=
+def carrierInCoverage (type : Option TxSync) (gnssReliable : Bool)
+    (concerned syncFreqList : List Nat) (slssZero : Nat → Bool) : Option Nat :=
+  let cands := candidates concerned syncFreqList
   if type == some .enb || gnssReliable then cands.head?
   else (cands.find? slssZero).orElse fun _ => cands.head?
 
-theorem carrier_is_candidate (t : Option TxSync) (g : Bool) (c : List Nat) (z : Nat → Bool)
-    (f : Nat) (h : carrierInCoverage t g c z = some f) : f ∈ c := by
+theorem carrier_is_candidate (t : Option TxSync) (g : Bool) (c l : List Nat)
+    (z : Nat → Bool) (f : Nat) (h : carrierInCoverage t g c l z = some f) :
+    f ∈ candidates c l := by
   unfold carrierInCoverage at h
+  dsimp only at h
   split at h
   · exact List.mem_of_head? h
-  · cases hf : c.find? z with
+  · cases hf : (candidates c l).find? z with
     | none => rw [hf] at h; exact List.mem_of_head? h
     | some x =>
       rw [hf] at h
@@ -129,8 +143,9 @@ theorem carrier_is_candidate (t : Option TxSync) (g : Bool) (c : List Nat) (z : 
 /-- Out of coverage: any candidate with GNSS priority and reliable GNSS, else the
 one whose reference ranks best. -/
 @[req "REQ-36331-5.10.8.2-035" "REQ-36331-5.10.8.2-036" "REQ-36331-5.10.8.2-037"]
-def carrierOutOfCoverage (p : Priority) (gnssReliable : Bool) (cands : List Nat)
-    (found : Nat → Option Reference) : Option Nat :=
+def carrierOutOfCoverage (p : Priority) (gnssReliable : Bool)
+    (concerned syncFreqList : List Nat) (found : Nat → Option Reference) : Option Nat :=
+  let cands := candidates concerned syncFreqList
   if p == .gnss && gnssReliable then cands.head?
   else selectCarrier p (cands.filterMap fun f => (found f).map (f, ·))
 
@@ -200,8 +215,7 @@ def step (l : Levels) (sel : Selected) (m : Measurement) : Selected :=
   match sel with
   | .nothing => select l m.detected m.gnss
   | .ue _ =>
-    let strongest := (best l m.detected).getD m.current
-    if dropSyncRef l m.current strongest (m.gnss.getD 0) m.gnss.isSome then
+    if dropSyncRef l m.current m.detected (m.gnss.getD 0) m.gnss.isSome then
       select l m.detected m.gnss
     else .ue m.current
   | .gnss =>

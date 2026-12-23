@@ -31,6 +31,8 @@ structure Sftd where
   rsrp : Bool := false
   /-- `drx-SFTD-NeighMeas`. -/
   idlePeriods : Bool := false
+  /-- `numberOfReportsSent` of the `measId`. -/
+  reportsSent : Nat := 0
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.5.3.1-054" "REQ-38331-5.5.3.1-055" "REQ-38331-5.5.3.1-056"
@@ -42,7 +44,8 @@ def pscellTasks (s : Sftd) : List Task :=
 
 @[req "REQ-38331-5.5.3.1-058" "REQ-38331-5.5.3.1-059" "REQ-38331-5.5.3.1-060"]
 def neighbourTasks (s : Sftd) : List Task :=
-  .sftd .nrNeighbours s.idlePeriods :: (if s.rsrp then [.rsrp .nrNeighbours true] else [])
+  if s.eutra then []
+  else .sftd .nrNeighbours s.idlePeriods :: (if s.rsrp then [.rsrp .nrNeighbours true] else [])
 
 @[req "REQ-38331-5.5.3.1-061"]
 def cliTasks (cli : Bool) : List Task := if cli then [.cliResources] else []
@@ -50,7 +53,9 @@ def cliTasks (cli : Bool) : List Task := if cli then [.cliResources] else []
 /-- Reporting criteria are evaluated except for conditional triggers. -/
 @[req "REQ-38331-5.5.3.1-062"]
 def tasks (s : Option Sftd) (cli condTrigger : Bool) : List Task :=
-  (s.elim [] fun x => if x.pscell then pscellTasks x else neighbourTasks x) ++ cliTasks cli ++
+  (s.elim [] fun x =>
+    if x.reportsSent < 1 then (if x.pscell then pscellTasks x else neighbourTasks x) else []) ++
+    cliTasks cli ++
     (if condTrigger then [] else [.evaluateReporting])
 
 theorem cond_trigger_not_evaluated (s : Option Sftd) (cli : Bool) :
@@ -65,5 +70,7 @@ theorem cond_trigger_not_evaluated (s : Option Sftd) (cli : Bool) :
 /-! ## Examples -/
 
 #guard tasks none true false = [.cliResources, .evaluateReporting]
+-- SFTD is measured only until it has been reported once.
+#guard tasks (some { pscell := true, reportsSent := 1 }) false false = [.evaluateReporting]
 
 end FiveGLean.TS38331.MeasPerformance

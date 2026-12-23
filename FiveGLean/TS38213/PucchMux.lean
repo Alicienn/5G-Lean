@@ -79,8 +79,7 @@ def harqOnlyPucch (oAck : Nat) : Bool := oAck != 0
 
 /-- Without a PUCCH resource indicator field the first value of Table 9.2.3-2 is used; a one or
 two bit field maps to the first two or four values. -/
-@[req "REQ-38213-9.2.3-034" "REQ-38213-9.2.3-035" "REQ-38213-9.2.3-036"
-  "REQ-38213-9.2.3-046"]
+@[req "REQ-38213-9.2.3-036" "REQ-38213-9.2.3-046"]
 def resourceIndicator (bits : Nat) (field : Nat) : Nat := if bits = 0 then 0 else field
 
 theorem resourceIndicator_lt (bits field : Nat) (hb : bits ≤ 3) (hf : field < 2 ^ bits) :
@@ -92,11 +91,9 @@ theorem resourceIndicator_lt (bits field : Nat) (hb : bits ≤ 3) (hf : field < 
     omega
 
 /-- Format 0: cyclic shift `m_CS` of one HARQ-ACK bit (Table 9.2.3-3). -/
-@[req "REQ-38213-9.2.3-064" "REQ-38213-9.2.3-065" "REQ-38213-9.2.3-066"]
 def mcs1 (ack : Bool) : Nat := if ack then 6 else 0
 
 /-- Format 0: cyclic shift `m_CS` of two HARQ-ACK bits (Table 9.2.3-4). -/
-@[req "REQ-38213-9.2.3-072" "REQ-38213-9.2.3-073"]
 def mcs2 : Bool → Bool → Nat
   | false, false => 0
   | false, true => 3
@@ -174,7 +171,7 @@ def interlacesUsed (bits m0 nSc nSymb qm r : Nat) (hasSecond : Bool) : Nat :=
 /-! ### Code rate (Table 9.2.5.2-1) -/
 
 /-- `maxCodeRate` to the code rate in hundredths; 7 is reserved. -/
-@[req "REQ-38213-9.2.5.2-005" "REQ-38213-9.2.5.2-015" "REQ-38213-9.2.5.2-058"]
+@[req "REQ-38213-9.2.5.2-015"]
 def codeRate : Nat → Option Nat
   | 0 => some 8 | 1 => some 15 | 2 => some 25 | 3 => some 35 | 4 => some 45 | 5 => some 60
   | 6 => some 80 | _ => none
@@ -187,7 +184,6 @@ theorem codeRate_mono (a b x y : Nat) (hab : a < b) (ha : codeRate a = some x)
 /-! ### SR, LRR and UEI report indicator bits -/
 
 /-- The `⌈log2(K + 1)⌉` bits of `K` SRs and UEI report indicators; all zero is negative. -/
-@[req "REQ-38213-9.2.5.1-029" "REQ-38213-9.2.5.1-031" "REQ-38213-9.2.5.1-034"]
 def srBits (k : Nat) : Nat := Nat.clog 2 (k + 1)
 
 /-- The bits tell every SR occasion and the negative value apart. -/
@@ -205,7 +201,8 @@ structure SrEntry where
 
 /-- The reported value: a positive LRR first, else a positive UEIRI, else a positive SR, 0 for
 all negative. -/
-@[req "REQ-38213-9.2.5.1-030" "REQ-38213-9.2.5.1-032" "REQ-38213-9.2.5.1-033"]
+@[req "REQ-38213-9.2.5.1-030" "REQ-38213-9.2.5.1-033" "REQ-38213-9.2.5.1-031"
+  "REQ-38213-9.2.5.1-034"]
 def srValue (es : List SrEntry) : Nat :=
   let pick := (es.find? fun e => e.positive && e.lrr).orElse fun _ =>
     (es.find? fun e => e.positive && e.ueir).orElse fun _ => es.find? (·.positive)
@@ -255,7 +252,6 @@ theorem ueirSlotOccasion_every (n : Nat) : ueirSlotOccasion n 0 1 = true := by
 
 /-- One HARQ-ACK bit of each priority: the bit of priority 1 is first, for Table 9.2.3-4
 (format 0) or the QPSK symbol (format 1). -/
-@[req "REQ-38213-9.2.5.3-019" "REQ-38213-9.2.5.3-020" "REQ-38213-9.2.5.3-021"]
 def twoPriorityBits (highAck lowAck : Bool) : Bool × Bool := (highAck, lowAck)
 
 /-- The format 0 cyclic shift of one bit of each priority. -/
@@ -264,13 +260,13 @@ def mixedMcs (highAck lowAck : Bool) : Nat :=
 
 /-- The PUCCH resource set is chosen for `O_ACK,0 + O_ACK,1`, the SR bits of priority 1 counting
 with the second. -/
-@[req "REQ-38213-9.2.5.3-005" "REQ-38213-9.2.5.3-008" "REQ-38213-9.2.5.3-009"]
+@[req "REQ-38213-9.2.5.3-005"]
 def mixedUci (oAck0 oAck1 oSr1 : Nat) (format234 : Bool) : Nat :=
   oAck0 + oAck1 + (if format234 then oSr1 else 0)
 
 /-- The capacity test of two code rates `r_0` (priority 0) and `r_1` (priority 1):
 `(O_0 + O_CRC0) r_1 + (O_1 + O_CRC1) r_0 ≤ M N_sc N_symb Q_m r_0 r_1`, rates in hundredths. -/
-@[req "REQ-38213-9.2.5.3-011" "REQ-38213-9.2.5.3-025"]
+@[req "REQ-38213-9.2.5.3-025"]
 def mixedFits (o0 o1 m nSc nSymb qm r0 r1 : Nat) : Bool :=
   decide (100 * (o0 * r1 + o1 * r0) ≤ m * nSc * nSymb * qm * r0 * r1)
 
@@ -285,8 +281,7 @@ theorem mixedFits_equal_rate (o0 o1 m nSc nSymb qm r : Nat) (hr : 0 < r) :
   exact decide_eq_decide.2 (Nat.mul_le_mul_right_iff hr)
 
 /-- Over interlaces both are used when the first alone does not fit the bits. -/
-@[req "REQ-38213-9.2.5.3-023" "REQ-38213-9.2.5.3-024" "REQ-38213-9.2.5.3-026"
-  "REQ-38213-9.2.5.3-027"]
+@[req "REQ-38213-9.2.5.3-024" "REQ-38213-9.2.5.3-026" "REQ-38213-9.2.5.3-027"]
 def mixedInterlaces (o0 o1 m0 nSc nSymb qm r0 r1 : Nat) (hasSecond : Bool) : Nat :=
   if hasSecond && !mixedFits o0 o1 m0 nSc nSymb qm r0 r1 then 2 else 1
 
@@ -294,8 +289,7 @@ def mixedInterlaces (o0 o1 m0 nSc nSymb qm r0 r1 : Nat) (hasSecond : Bool) : Nat
 
 /-- Which PUCCH wins: `true` for the sidelink HARQ-ACK PUCCH. With a priority index 1 second
 PUCCH the sidelink one needs `sl-PriorityThreshold-UL-URLLC`. -/
-@[req "REQ-38213-9.2.5.0-002" "REQ-38213-9.2.5.0-005" "REQ-38213-9.2.5.0-007"
-  "REQ-38213-9.2.5.0-009"]
+@[req "REQ-38213-9.2.5.0-005" "REQ-38213-9.2.5.0-007" "REQ-38213-9.2.5.0-009"]
 def slWins (slPriority : Nat) (secondHighPriority : Bool) (urllcThreshold threshold : Option Nat) :
     Bool :=
   if secondHighPriority then urllcThreshold.any (decide <| slPriority < ·)

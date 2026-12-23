@@ -18,7 +18,7 @@ namespace FiveGLean.TS38213.PdcchCellLimits
 def cellLimit (perCell total : Nat) : Nat := min perCell total
 
 /-- For a cell with two `coresetPoolIndex` values the per-cell maximum is scaled by `γ`. -/
-@[req "REQ-38213-10.1-292" "REQ-38213-10.1-322" "REQ-38213-10.1-321"]
+@[req "REQ-38213-10.1-292" "REQ-38213-10.1-322"]
 def twoPoolCellLimit (gamma perCell total : Nat) : Nat := min (gamma * perCell) total
 
 /-- Per `coresetPoolIndex` value the plain limit applies. -/
@@ -33,7 +33,7 @@ theorem perPoolLimit_le_two (gamma perCell total : Nat) (h : 1 ≤ gamma) :
   omega
 
 /-- With slot groups the total is the maximum itself, scaled by `γ` for two pools. -/
-@[req "REQ-38213-10.1-308" "REQ-38213-10.1-309" "REQ-38213-10.1-310"]
+@[req "REQ-38213-10.1-308" "REQ-38213-10.1-309"]
 def groupTotal (twoPools : Bool) (gamma groupMax : Nat) : Nat :=
   if twoPools then gamma * groupMax else groupMax
 
@@ -71,7 +71,7 @@ def countedBwp (activated : Bool) (active firstActive : Nat) : Nat :=
 /-- For a multi-cell DCI format 0_3 or 1_3 the candidates are counted on the scheduling cell if
 it is in the set and only it has search space sets for them, else on the cell of the set with the
 same search space id as on the scheduling cell. -/
-@[req "REQ-38213-10.1-272" "REQ-38213-10.1-273" "REQ-38213-10.1-274"]
+@[req "REQ-38213-10.1-273" "REQ-38213-10.1-274"]
 def countingCell (scheduling : Nat) (schedulingInSet onlyScheduling : Bool)
     (cellWithSameId : Option Nat) : Option Nat :=
   if schedulingInSet && onlyScheduling then some scheduling else cellWithSameId

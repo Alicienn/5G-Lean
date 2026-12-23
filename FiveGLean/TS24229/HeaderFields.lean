@@ -43,8 +43,7 @@ def ImsHeader.sensitive : ImsHeader → Bool
 def outgoingHeaders (trusted : Bool) (hs : List ImsHeader) : List ImsHeader :=
   if trusted then hs else hs.filter (!·.sensitive)
 
-@[req "REQ-24229-7.2.15.5-002" "REQ-24229-7.2.12.5-003"
-  "REQ-24229-7.2.20.6-001" "REQ-24229-7.2.12.6-001"]
+@[req "REQ-24229-7.2.15.5-002" "REQ-24229-7.2.12.5-003" "REQ-24229-7.2.12.6-001"]
 theorem outgoingHeaders_untrusted (hs : List ImsHeader) :
     ∀ h ∈ outgoingHeaders false hs, h.sensitive = false := by
   intro h hh
@@ -80,13 +79,10 @@ def insertHeader (h : ImsHeader) (value : Option String) (policy : Bool)
 
 /-- The Restoration-Info value: the IMSI, quoted, added by the node that saw the downstream
 failure and used by upstream nodes to report it or to restore. -/
-@[req "REQ-24229-7.2.11.3-001" "REQ-24229-7.2.11.3-002"
-  "REQ-24229-7.2.11.3-003"]
+@[req "REQ-24229-7.2.11.3-001"]
 def restorationInfoFor (downstreamSilent : Bool) (imsi : String) : Option String :=
   if downstreamSilent then some ("\"" ++ imsi ++ "\"") else none
 
-@[req "REQ-24229-7.2.11.4-001" "REQ-24229-7.2.11.4-002"
-  "REQ-24229-7.2.11.5-001" "REQ-24229-7.2.11.5-002"]
 def restorationAllowed (isB2buaOrProxy receives408 : Bool) : Bool :=
   isB2buaOrProxy || receives408
 
@@ -98,22 +94,20 @@ structure RelayedCharge where
   relaySource : String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-7.2.12.3-001" "REQ-24229-7.2.12.3-002"
-  "REQ-24229-7.2.12.5-001" "REQ-24229-7.2.12.5-004"]
+@[req "REQ-24229-7.2.12.3-001"]
 def hdrRelayedCharge (chargingId : Option String) (self : String) (collector : Bool) :
     Option RelayedCharge :=
   if collector then chargingId.map fun c => { chargingId := c, relaySource := self } else none
 
 /-- A UA inside the administrative domain of a private network may insert it towards a next
 hop of the same domain and use it towards charging entities. -/
-@[req "REQ-24229-7.2.12.4-001" "REQ-24229-7.2.12.4-002"
-  "REQ-24229-7.2.12.4-003"]
+@[req "REQ-24229-7.2.12.4-002"]
 def uaInsertsRelayedCharge (inDomain nextHopInDomain : Bool) : Bool :=
   inDomain && nextHopInDomain
 
 /-- Trusted proxies sharing this information need a trust relationship and hop by hop
 integrity protection. -/
-@[req "REQ-24229-7.2.12.6-002" "REQ-24229-7.2.12.6-003"]
+@[req "REQ-24229-7.2.12.6-002"]
 def sharesRelayedCharge (trustRelationship integrityProtected : Bool) : Bool :=
   trustRelationship && integrityProtected
 
@@ -131,20 +125,18 @@ def pcscfRegisterShare (supports : Bool) : Option ResourceShare :=
   if supports then some .supported else none
 
 /-- A conflicting offer or answer of the served UE is reported with "no-media-sharing". -/
-@[req "REQ-24229-7.2.13.5-002" "REQ-24229-7.2.13.3-001"]
+@[req "REQ-24229-7.2.13.5-002"]
 def pcscfOnUeSdp (conflicts : Bool) : Option ResourceShare :=
   if conflicts then some .noMediaSharing else none
 
 /-- The AS (UA or proxy) sends sharing rules with their timestamp towards the served user. -/
-@[req "REQ-24229-7.2.13.4-001" "REQ-24229-7.2.13.4-002"
-  "REQ-24229-7.2.13.5-003" "REQ-24229-7.2.13.5-004"]
+@[req "REQ-24229-7.2.13.4-002" "REQ-24229-7.2.13.5-004"]
 def asResourceShare (rules : Option (String × Nat)) : ResourceShare :=
   match rules with
   | some (r, t) => .mediaSharing r t
   | none => .noMediaSharing
 
 /-- The P-CSCF extracts the rules of a "media-sharing" value. -/
-@[req "REQ-24229-7.2.13.5-005"]
 def sharingRules : ResourceShare → Option String
   | .mediaSharing r _ => some r
   | _ => none
@@ -156,8 +148,7 @@ theorem sharingRules_roundTrip (r : String) (t : Nat) :
 
 /-- The AS skips a service in conflict with an executed one, according to local policy, and
 records what it executed with the services possibly in conflict. -/
-@[req "REQ-24229-7.2.14.1-001" "REQ-24229-7.2.14.3-001"
-  "REQ-24229-7.2.14.3-002"]
+@[req "REQ-24229-7.2.14.3-001" "REQ-24229-7.2.14.3-002"]
 def executesService (conflicts : List (String × String)) (policyRunsAnyway : Bool)
     (executed : List String) (service : String) : Bool :=
   policyRunsAnyway || !executed.any fun e => conflicts.contains (e, service)
@@ -175,12 +166,12 @@ theorem recordService_mem (e c : List String) (s : String) : s ∈ recordService
 def isUpperHex (c : Char) : Bool := c.isDigit || ('A' ≤ c && c ≤ 'F')
 
 /-- A "ci-3gpp2" value of the given length in upper case hexadecimal. -/
-@[req "REQ-24229-7.2.15.3-001" "REQ-24229-7.2.15.3-002"
-  "REQ-24229-7.2.15.3-005" "REQ-24229-7.2.15.3-007"]
+@[req "REQ-24229-7.2.15.3-002"]
 def validCi3gpp2 (allowedLengths : List Nat) (v : List Char) : Bool :=
   allowedLengths.contains v.length && v.all isUpperHex
 
 /-- Lengths per access type: 1X 14, HRPD 34 or 40 (with Carrier-ID), UMB 32. -/
+@[req "REQ-24229-7.2.15.3-001" "REQ-24229-7.2.15.3-005" "REQ-24229-7.2.15.3-007"]
 def ci3gpp2Lengths (accessType : String) : List Nat :=
   if accessType = "3GPP2-1X" then [14]
   else if accessType = "3GPP2-1X-HRPD" then [34, 40]
@@ -216,23 +207,19 @@ def uaInsertsCellular (willing paniAllowed : Bool) : Bool := willing && paniAllo
 /-! ## Priority-Share, Response-Source (clauses 7.2.16 and 7.2.17) -/
 
 /-- A proxy may remove Priority-Share by local policy and either side may insert it. -/
-@[req "REQ-24229-7.2.16.3-001" "REQ-24229-7.2.16.4-001"
-  "REQ-24229-7.2.16.5-001"]
+@[req "REQ-24229-7.2.16.3-001"]
 def hdrPriorityShare (policyRemove : Bool) (value : Option String) : Option String :=
   if policyRemove then none else value
 
-@[req "REQ-24229-7.2.16.4-002" "REQ-24229-7.2.16.5-002"]
 def usesPriorityShare (value : Option String) : Bool := value.isSome
 
 /-- The sender of an error response is identified by a URN, sensitive information that may
 be removed when received from outside the trust domain. -/
-@[req "REQ-24229-7.2.17.1-001" "REQ-24229-7.2.17.3-001"
-  "REQ-24229-7.2.17.4-001" "REQ-24229-7.2.17.5-001"]
+@[req "REQ-24229-7.2.17.3-001" "REQ-24229-7.2.17.4-001" "REQ-24229-7.2.17.5-001"]
 def responseSource (errorResponse : Bool) (urn : String) : Option String :=
   if errorResponse then some urn else none
 
-@[req "REQ-24229-7.2.17.4-002" "REQ-24229-7.2.17.5-002"
-  "REQ-24229-7.2.17.6-001" "REQ-24229-7.2.17.6-002"]
+@[req "REQ-24229-7.2.17.6-002"]
 def receivedResponseSource (fromTrusted policyRemove : Bool) (v : Option String) :
     Option String := if !fromTrusted && policyRemove then none else v
 
@@ -260,12 +247,10 @@ def additionalIdentity (subscribed originating : Bool) (used contacted : String)
     Option String :=
   if subscribed then some (if originating then used else contacted) else none
 
-@[req "REQ-24229-7.2.20.5-001" "REQ-24229-7.2.20.6-001"]
 def forwardsAdditionalIdentity (trustForHeader : Bool) : Bool := trustForHeader
 
 /-- A downstream node decides from Priority-Verstat whether the priority and the
 "psap-callback" value can be trusted. -/
-@[req "REQ-24229-7.2.21.1-001"]
 def trustedPriority (verified : Bool) (priority : Nat) : Option Nat :=
   if verified then some priority else none
 

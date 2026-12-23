@@ -399,12 +399,18 @@ inductive ConfigFollowUp where
 /-- Select the follow-up path for a UE Configuration Update. A registration required by network
 policy although connectivity is not affected skips only step 3c, so step 4 still releases the
 UE. Without a registration requirement (step 3b) there is nothing to do. -/
-@[req "REQ-23502-4.2.4.2-026" "REQ-23502-4.2.4.2-030" "REQ-23502-4.2.4.2-031"]
+@[req "REQ-23502-4.2.4.2-026" "REQ-23502-4.2.4.2-030"]
 def selectConfigFollowUp (regRequested onlyWithoutIdleParams affectsSliceConnectivity : Bool) :
     ConfigFollowUp :=
   if !regRequested then .none
   else if !affectsSliceConnectivity && onlyWithoutIdleParams then .step3aImmediateReg
   else .step3cAnd4ReleaseThenReg
+
+/-- Whether the AMF indicates that a Registration procedure is required: when the new NSSAI
+affects ongoing connectivity, and also, based on its policy, when it does not. -/
+@[req "REQ-23502-4.2.4.2-031"]
+def amfRegistrationIndication (affectsSliceConnectivity policyRequires : Bool) : Bool :=
+  affectsSliceConnectivity || policyRequires
 
 /-- Determine whether the UE can start a required Mobility Registration Update now.
 Delayed while an emergency PDU Session is established (clause 4.2.4.2 step 4). -/
@@ -925,6 +931,16 @@ def amfHandleNetworkDeregTrigger (s : AmfState) (trigger : NetworkDeregTrigger)
         hasUePolicyAssoc := if allDereg then false else s.hasUePolicyAssoc },
      reqMsgs ++ udmMsgs ++ relMsgs ++ pcfMsgs ++ n2RelMsg)
 
+/-- When the Allowed CAG list changes for a validity condition, the AMF either updates the
+NG-RAN and keeps the NAS signalling connection, or, for a UE not receiving Emergency
+Services, releases the connection through AN Release without updating the list. -/
+@[req "REQ-23502-4.2.4.2-029"]
+def amfCagValidityChange (releaseChosen receivesEmergency : Bool) (allowedCag : List Nat) :
+    List ProtocolMsg :=
+  if releaseChosen && !receivesEmergency then
+    [.n2UeContextReleaseCommand .mobilityRestriction]
+  else [.ranMobilityRestrictionUpdate allowedCag]
+
 /-- Include the Mobility Restriction List in the N2 message carrying UE Configuration
 Update Command when the service area restriction was updated (clause 4.2.4.2). -/
 @[req "REQ-23502-4.2.4.2-005"]
@@ -936,7 +952,7 @@ def amfN2MobilityRestrictionList (serviceAreaUpdated : Bool) (params : UeConfigP
 CAG removal releases non-emergency UEs; CAG validity condition change either updates
 NG-RAN or releases non-emergency UEs; step 3c+4 releases unless a regulatory prioritized
 PDU Session is established (clause 4.2.4.2 steps 2c and 3c). -/
-@[req "REQ-23502-4.2.4.2-028" "REQ-23502-4.2.4.2-029" "REQ-23502-4.2.4.2-033"]
+@[req "REQ-23502-4.2.4.2-028" "REQ-23502-4.2.4.2-033"]
 def amfConfigCompleteReleaseMsgs (s : AmfState)
     (cagValidityAction : Option CagValidityAction) : List ProtocolMsg :=
   let cagForceRelease :=
@@ -1427,7 +1443,6 @@ theorem ueDereg_switchOff_no_accept (s : AmfState) (target : AccessTarget)
 
 /-- When secondary RAT usage reporting is required, AMF defers PDU Session release and sets
 `waitingForSecondaryRatReport`. -/
-@[req "REQ-23502-4.2.2.3.2-004"]
 theorem ueDereg_secondaryRat_defers_release (s : AmfState) (deregType : UeDeregType)
     (target : AccessTarget) :
     (amfStep s (.recvUeDeregRequest deregType target true)).1.waitingForSecondaryRatReport = true ∧
@@ -1553,7 +1568,6 @@ theorem amf_cag_removal_releases_non_emergency (s : AmfState)
 
 /-- When a CAG validity change selects updating NG-RAN and keeping the connection, no AN
 release is triggered when CAG removal and step 3c+4 do not apply (clause 4.2.4.2). -/
-@[req "REQ-23502-4.2.4.2-029"]
 theorem amf_cag_validity_keep_conn_no_release (s : AmfState)
     (hnoCag : s.pendingCagUpdated = false)
     (hnoFollow : s.pendingConfigFollowUp ≠ .step3cAnd4ReleaseThenReg) :
@@ -1562,7 +1576,6 @@ theorem amf_cag_validity_keep_conn_no_release (s : AmfState)
 
 /-- Transparent UE Policy delivery sends the container via DL NAS Transport when the UE is
 registered, reachable, and CM-CONNECTED on the preferred access (clause 4.2.4.3). -/
-@[req "REQ-23502-4.2.4.3-001"]
 theorem amf_policy_transfer_connected_delivers (s : AmfState) (supi : Nat)
     (container : List Nat) (acc : Access)
     (hreg : s.rm.get acc = .registered)

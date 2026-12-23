@@ -31,6 +31,9 @@ inductive Action where
   | applyDefaultSlRlc1
   | useRemoteCrnti (crnti : Nat)
   | releaseRelayPeer (id : Nat)
+  | addModRelayPeer (id : Nat)
+  | releaseU2uRemote (id : Nat)
+  | addModU2uRemote (id : Nat)
   deriving Repr, DecidableEq
 
 /-- `setup` or `release` with the lists of released and added peers. -/
@@ -48,14 +51,19 @@ def u2nRelayConfig : Setting → List Action
 
 /-- The U2U variant of the relay configuration. -/
 @[req "REQ-38331-5.3.5.15.1-006" "REQ-38331-5.3.5.15.1-007" "REQ-38331-5.3.5.15.1-008"]
-def u2uRelayConfig : Setting → List Action := u2nRelayConfig
+def u2uRelayConfig : Setting → List Action
+  | .setup rel add => rel.map .releaseU2uRemote ++ add.map .addModU2uRemote
+  | .release => [.releaseRelayOperation]
 
 /-- Release of a U2N Remote UE: only with an existing PC5-RRC connection,
-indicate the PC5 release and release its configuration, including indirectly
-connected children. -/
+indicate the PC5 release and release its configuration and that of the child
+UEs connected through it. -/
 @[req "REQ-38331-5.3.5.15.2-002" "REQ-38331-5.3.5.15.2-003"]
-def releaseU2nRemote (connected : List Nat) (id : Nat) : List Action :=
-  if id ∈ connected then [.indicatePc5Release id, .releaseRemoteConfig id] else []
+def releaseU2nRemote (connected : List Nat) (children : Nat → List Nat) (id : Nat) :
+    List Action :=
+  if id ∈ connected then
+    .indicatePc5Release id :: .releaseRemoteConfig id :: (children id).map .releaseChild
+  else []
 
 /-- Release of a U2U Remote UE: only its configuration. -/
 @[req "REQ-38331-5.3.5.15.2-005"]
@@ -63,8 +71,8 @@ def releaseU2uRemote (connected : List Nat) (id : Nat) : List Action :=
   if id ∈ connected then [.releaseRemoteConfig id] else []
 
 /-- Release requests for a peer without a PC5-RRC connection do nothing. -/
-theorem release_unconnected (c : List Nat) (id : Nat) (h : id ∉ c) :
-    releaseU2nRemote c id = [] ∧ releaseU2uRemote c id = [] := by
+theorem release_unconnected (c : List Nat) (children : Nat → List Nat) (id : Nat) (h : id ∉ c) :
+    releaseU2nRemote c children id = [] ∧ releaseU2uRemote c id = [] := by
   simp [releaseU2nRemote, releaseU2uRemote, h]
 
 /-- The channel that carries SRB1 after a configuration: a configured PC5 Relay
@@ -123,22 +131,24 @@ def remoteSrap (srapEstablished : Bool) (c : RemoteConfig) (slRlc1 : Bool) : Lis
       srb1Channel c.srb1Mapped slRlc1
   else []
 
-/-- The C-RNTI given by the network, and the release of the relay operation. -/
-@[req "REQ-38331-5.3.5.16-004" "REQ-38331-5.3.5.16-005" "REQ-38331-5.3.5.16-006"
-  "REQ-38331-5.3.5.16-007"]
-def remoteConfig (srapEstablished slRlc1 : Bool) : Option RemoteConfig → List Action
-  | some c => remoteSrap srapEstablished c slRlc1 ++ (c.crnti.map .useRemoteCrnti).toList
-  | none => [.releaseRelayOperation]
+/-- The C-RNTI of the PCell is the value of `sl-UEIdentityRemote`, if the
+configuration contains it. -/
+@[req "REQ-38331-5.3.5.16-007"]
+def remoteCrnti (c : RemoteConfig) : List Action := (c.crnti.map .useRemoteCrnti).toList
 
-/-- Without the remote UE configuration, the relay operation is released. -/
-@[req "REQ-38331-5.3.5.16-008"]
-theorem remote_release (srap slRlc1 : Bool) :
-    remoteConfig srap slRlc1 none = [.releaseRelayOperation] := rfl
+/-- The L2 U2N Remote UE applies `sl-L2RemoteUE-Config`: SRAP and the channel of
+SRB1, then the C-RNTI. Without a configuration (`release`), the relay operation
+related configurations are released. -/
+@[req "REQ-38331-5.3.5.16-004" "REQ-38331-5.3.5.16-005" "REQ-38331-5.3.5.16-006"
+  "REQ-38331-5.3.5.16-008"]
+def remoteConfig (srapEstablished slRlc1 : Bool) : Option RemoteConfig → List Action
+  | some c => remoteSrap srapEstablished c slRlc1 ++ remoteCrnti c
+  | none => [.releaseRelayOperation]
 
 /-- The U2U Remote UE applies `sl-L2RemoteUE-Config`. -/
 @[req "REQ-38331-5.3.5.16-010" "REQ-38331-5.3.5.16-011" "REQ-38331-5.3.5.16-012"]
 def u2uRemoteConfig : Setting → List Action
-  | .setup rel add => rel.map .releaseRelayPeer ++ add.map .addModRemote
+  | .setup rel add => rel.map .releaseRelayPeer ++ add.map .addModRelayPeer
   | .release => [.releaseRelayOperation]
 
 /-- Release of the U2U Relay UEs listed by the network. -/

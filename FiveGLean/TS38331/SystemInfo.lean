@@ -297,8 +297,8 @@ def siChangeMonitoring (c : MonitorCtx) : Monitoring :=
 /-- Monitoring for PWS notifications by an ETWS or CMAS capable UE. -/
 @[req "REQ-38331-5.2.2.2.2-007" "REQ-38331-5.2.2.2.2-008" "REQ-38331-5.2.2.2.2-009"
   "REQ-38331-5.2.2.2.2-010"]
-def pwsMonitoring (c : MonitorCtx) : Monitoring :=
-  monitorWith c .anyOccasionPerDefaultPagingCycle
+def pwsMonitoring (etwsOrCmasCapable : Bool) (c : MonitorCtx) : Monitoring :=
+  if etwsOrCmasCapable then monitorWith c .anyOccasionPerDefaultPagingCycle else .none
 
 /-- The bits of a Short Message that concern system information. -/
 structure ShortMessage where
@@ -367,7 +367,6 @@ theorem change_applies_at_boundary (c : ShortMessageCtx) (s : ShortMessage) (m n
 
 /-- Two repetitions of the indication within one modification period lead to the
 same acquisition frame. -/
-@[req "REQ-38331-5.2.2.2.2-001"]
 theorem repetitions_agree (m a b : Nat) (h : a / m = b / m) :
     nextBoundary m a = nextBoundary m b := by
   simp [nextBoundary, h]
@@ -588,6 +587,8 @@ theorem selectEmission_supported (supported : List Nat) (l : List NsPmax) (e : N
 #guard listWindow 3 20 20 = ⟨2, 0⟩
 #guard offsetPosWindow [8, 16, 8] 1 5 20 = ⟨8, 10⟩
 #guard nextBoundary 64 130 = 192
+#guard pwsMonitoring true { mode := .idle } = .ownPagingOccasion
+#guard pwsMonitoring false { mode := .idle } = .none
 #guard validSib {} (store {} (.sib 2) { plmn := 1, cellIdentity := 7 } 0)
   { plmn := 1, cellIdentity := 7 }
 #guard purge 10800 [store {} (.sib 2) { plmn := 1, cellIdentity := 7 } 0] = []
