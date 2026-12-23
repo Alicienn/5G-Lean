@@ -38,6 +38,7 @@ import FiveGLean.TS38133.InterCellL1Rsrp
 import FiveGLean.TS38133.CjtCalibration
 import FiveGLean.TS38133.L1Cli
 import FiveGLean.TS38133.MeasurementAccuracy
+import FiveGLean.TS38133.MeasurementContinuity
 import FiveGLean.TS38133.SideConditions
 import FiveGLean.TS38133.DelayProperties
 import FiveGLean.TS38133.NetworkRequirements
@@ -56,6 +57,7 @@ import FiveGLean.TS38133.TimingDiff
 import FiveGLean.TS38133.Handover
 import FiveGLean.TS38133.Reestablishment
 import FiveGLean.TS38133.Redirection
+import FiveGLean.TS38133.ReportingRules
 import FiveGLean.TS38133.RandomAccess
 import FiveGLean.TS38133.ConditionalHandover
 import FiveGLean.TS38133.HandoverNtn
