@@ -113,7 +113,6 @@ structure MonitorDdnmf where
   lifetime : Nat := 60
   margin : Nat := 10
 
-def causeScopeViolation : Nat := 8
 def causeInvalidTarget : Nat := 11
 def causeNoValidCode : Nat := 17
 

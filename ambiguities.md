@@ -7213,6 +7213,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Link.modPolicyCause`
 
+## AMB-2455411
+
+- **TS / clause**: TS 24.554 clauses 6.2.2.4 and 6.2.3.4
+- **Issue**: The UE is to discard an announce response unless its transaction ID matches a request with the command set to "announce", which read literally discards the answer to a "metadata_update" request.
+- **Interpretation chosen**: A response to a metadata update is processed like any other.
+- **Alternatives**: the literal reading.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Discovery.onAnnounceResponse`
+
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
