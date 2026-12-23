@@ -312,10 +312,12 @@ def rlcReestablishes (reestablishRlc : Option Unit) : Bool := reestablishRlc.isS
 
 /-! ## Physical layer and measurement requirements -/
 
-/-- The paging is received with wake-up signals where the cell uses them and the
-UE supports them. -/
+/-- Whether the UE attempts to receive paging: where the cell uses wake-up
+signals and the UE supports them, when the signal indicates it; otherwise it
+monitors paging as usual. -/
 @[req "REQ-36331-6.3.2-203" "REQ-36331-6.3.2-048"]
-def wusAttemptsPaging (supports used : Bool) : Bool := supports && used
+def wusAttemptsPaging (supports used signalIndicates : Bool) : Bool :=
+  if supports && used then signalIndicates else true
 
 /-- The PUCCH SCell that carries the feedback of an SCell: it stays when the
 field is not modified, also on a change of PUCCH SCell. -/

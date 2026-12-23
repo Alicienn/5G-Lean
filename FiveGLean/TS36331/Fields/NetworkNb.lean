@@ -137,15 +137,20 @@ def cbMsg3AnchorProbability (anchorResource : Bool) (signalled : Nat) : Nat :=
 def nprachAnchorProbability (anchorResource : Bool) (signalled : Nat) : Nat :=
   cbMsg3AnchorProbability anchorResource signalled
 
-/-- A distribution field that is not applicable is ignored. -/
+/-- `pagingDistribution` applies only with a `dl-ConfigListMixed` in which some
+carrier is configured for paging; otherwise the UE ignores it. The list holds,
+for each carrier, whether it is configured for paging. -/
 @[req "REQ-36331-6.7.3.1-011"]
-def pagingDistribution {α : Type} (applicable : Bool) (field : Option α) : Option α :=
-  if applicable then field else none
+def pagingDistribution {α : Type} (dlConfigListMixed : Option (List Bool)) (field : Option α) :
+    Option α :=
+  if (dlConfigListMixed.map fun l => l.any id).getD false then field else none
 
-/-- The same for `nprach-Distribution`. -/
+/-- `nprach-Distribution`: the same with `ul-ConfigListMixed` and random
+access. -/
 @[req "REQ-36331-6.7.3.1-015"]
-def nprachDistribution {α : Type} (applicable : Bool) (field : Option α) : Option α :=
-  pagingDistribution applicable field
+def nprachDistribution {α : Type} (ulConfigListMixed : Option (List Bool)) (field : Option α) :
+    Option α :=
+  pagingDistribution ulConfigListMixed field
 
 /-- The paging weights: `nB` times the total weight `W` of the paging carriers
 (TS 36.304) is at most 16384. -/
@@ -232,15 +237,16 @@ synchronises with the wake-up signal stays within the configured maximum. -/
 @[req "REQ-36331-6.7.3.2-063"]
 def relaxedDrxCycles (maximum skipped : Nat) : Bool := skipped ≤ maximum
 
-/-- A UE supporting WUS or GWUS attempts to receive paging in a cell that uses
-it. -/
+/-- A UE supporting WUS in a cell that uses it attempts to receive paging when
+the wake-up signal indicates it; otherwise it monitors paging as usual. -/
 @[req "REQ-36331-6.7.3.2-062"]
-def nbWusAttemptsPaging (supportsWus networkUsesWus : Bool) : Bool := supportsWus && networkUsesWus
+def nbWusAttemptsPaging (supportsWus networkUsesWus wusIndicates : Bool) : Bool :=
+  if supportsWus && networkUsesWus then wusIndicates else true
 
 /-- The same for GWUS. -/
 @[req "REQ-36331-6.7.3.2-014"]
-def nbGwusAttemptsPaging (supportsGwus networkUsesGwus : Bool) : Bool :=
-  nbWusAttemptsPaging supportsGwus networkUsesGwus
+def nbGwusAttemptsPaging (supportsGwus networkUsesGwus gwusIndicates : Bool) : Bool :=
+  nbWusAttemptsPaging supportsGwus networkUsesGwus gwusIndicates
 
 /-- A UE may include a timing advance report on a preconfigured uplink resource
 when configured to. -/
