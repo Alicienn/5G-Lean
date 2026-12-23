@@ -15,23 +15,41 @@ namespace FiveGLean.TS33501
 open FiveGLean.TS24501.Security FiveGLean.Crypto.Kdf
 
 /-- The Security Mode Command is integrity protected, not ciphered. -/
-@[req "REQ-33501-6.7.2-005"]
 def nasSmcProtection : MessageProtection := { integrity := true, ciphered := false }
 
 /-- It is what the activation order of clause 6.7.2 gives (`NasActivation.lean`). -/
 theorem nasSmcProtection_eq : nasSmcProtection = (amfEmitCommand {}).2 := rfl
 
-/-- After a successful authentication the AMF sends the Security Mode Command;
-its response to the initial message is ciphered and integrity protected. -/
-@[req "REQ-33501-6.4.6-012" "REQ-33501-6.4.6-018" "REQ-33501-6.4.6-019"]
-def amfInitialResponseProtection (authenticated : Bool) : Option MessageProtection :=
-  if authenticated then some { integrity := true, ciphered := true } else none
+/-- The integrity key of the Security Mode Command: K_NASint from the K_AMF that the ngKSI
+of the command indicates. -/
+def nasSmcIntegrityKey (contexts : List (Ksi × Octets)) (c : NasSmcCommand) (alg : UInt8) :
+    Option Octets :=
+  (contexts.lookup c.ngKsi).map fun kamf => algKey kamf .nasInt alg 128
 
-/-- The first message of an initial NAS exchange is the initial NAS message,
-protected when the UE has a context. -/
-@[req "REQ-33501-6.4.6-004" "REQ-33501-6.4.6-007"]
-def initialMessageProtection (ctx : Option SecCtx) : MessageProtection :=
-  { integrity := ctx.isSome, ciphered := false }
+/-- The command is integrity protected but not ciphered, with the NAS integrity key of the
+K_AMF that its ngKSI indicates. -/
+@[req "REQ-33501-6.7.2-005"]
+theorem nas_smc_protected (contexts : List (Ksi × Octets)) (c : NasSmcCommand) (alg : UInt8)
+    (kamf : Octets) (h : contexts.lookup c.ngKsi = some kamf) :
+    (amfEmitCommand {}).2 = { integrity := true, ciphered := false } ∧
+      nasSmcIntegrityKey contexts c alg = some (algKey kamf .nasInt alg 128) := by
+  refine ⟨rfl, ?_⟩
+  simp [nasSmcIntegrityKey, h]
+
+/-- The NAS message the AMF sends in step 3 of the initial NAS exchange. -/
+inductive AmfStep3 where
+  | securityModeCommand
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.4.6-012"]
+def amfStep3 (authenticationSuccessful : Bool) : Option AmfStep3 :=
+  if authenticationSuccessful then some .securityModeCommand else none
+
+/-- The protection of the AMF's response to the initial NAS message, sent once the security
+mode procedure completed. -/
+@[req "REQ-33501-6.4.6-018" "REQ-33501-6.4.6-019"]
+def amfStep5Protection (securityModeCompleted : Bool) : Option MessageProtection :=
+  if securityModeCompleted then some { integrity := true, ciphered := true } else none
 
 /-- What an AMF that got the context from the last visited AMF still has to do:
 with the old context it deciphers the container itself. -/
@@ -39,21 +57,46 @@ with the old context it deciphers the container itself. -/
 def amfSkipsAuthentication (oldContextFetched newKamfReceived : Bool) : Bool :=
   oldContextFetched || newKamfReceived
 
+/-- The keys below K_gNB, and K_NASint for checking the NAS SMC. -/
+structure ReactivationKeys where
+  kgnbKey : Octets
+  kRrcInt : Octets
+  kRrcEnc : Octets
+  kUpInt : Octets
+  kUpEnc : Octets
+  kNasInt : Octets
+  deriving DecidableEq, Repr
+
 /-- A Registration Request that asks to re-activate PDU sessions, with no NAS
 SMC before the AS SMC: its uplink NAS COUNT is the freshness parameter of K_gNB,
 from which the RRC and UP keys are derived; the NAS keys checking a NAS SMC use
 the algorithm identity that SMC names. -/
-@[req "REQ-33501-6.8.1.1.2.2-001" "REQ-33501-6.8.1.1.2.2-003" "REQ-33501-6.8.1.1.2.2-006" "REQ-33501-6.8.1.1.2.2-007"]
-def reactivationKeys (kamf : Octets) (registrationCount : UInt32) (smcIntegrity : UInt8)
-    (rrcIntegrity : UInt8) : Octets × Octets × Octets :=
+@[req "REQ-33501-6.8.1.1.2.2-003" "REQ-33501-6.8.1.1.2.2-006" "REQ-33501-6.8.1.1.2.2-007"]
+def reactivationKeys (kamf : Octets) (registrationCount : UInt32)
+    (smcIntegrity rrcInt rrcEnc upInt upEnc : UInt8) : ReactivationKeys :=
   let kg := initialKgnb kamf { triggering := registrationCount }
-  (kg, algKey kg .rrcInt rrcIntegrity 128, algKey kamf .nasInt smcIntegrity 128)
+  { kgnbKey := kg
+    kRrcInt := algKey kg .rrcInt rrcInt 128
+    kRrcEnc := algKey kg .rrcEnc rrcEnc 128
+    kUpInt := algKey kg .upInt upInt 128
+    kUpEnc := algKey kg .upEnc upEnc 128
+    kNasInt := algKey kamf .nasInt smcIntegrity 128 }
 
 /-- An AMF for which the UE uses a non-current context makes it current, and the
 gNB then activates AS security with an AS SMC. -/
-@[req "REQ-33501-6.8.1.1.2.2-002" "REQ-33501-6.8.1.1.2.2-004"]
+@[req "REQ-33501-6.8.1.1.2.2-002"]
 def amfReactivation (used : Ksi) (s : RmStore) (reactivate : Bool) : RmStore × Bool :=
   (amfAdoptUsedContext used s, reactivate)
+
+/-- What the gNB/ng-eNB does after the AMF asked for PDU sessions to be re-activated. -/
+inductive GnbReactivationStep where
+  | asSecurityModeCommand (kgnbKey : Octets)
+  | rrcReconfiguration
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.8.1.1.2.2-004"]
+def gnbAfterReactivation (kgnbKey : Octets) : List GnbReactivationStep :=
+  [.asSecurityModeCommand kgnbKey, .rrcReconfiguration]
 
 /-- K_AMF may come from an authentication on either access or from another AMF;
 RRC and UP keys are generated once bearers are protected. -/
@@ -65,8 +108,13 @@ inductive KamfOrigin where
 
 @[req "REQ-33501-6.8.1.2.1-003" "REQ-33501-6.8.1.2.1-006"]
 def asKeysWhenProtected (_ : KamfOrigin) (kamf : Octets) (count : UInt32)
-    (bearersProtected : Bool) : Option Octets :=
-  if bearersProtected then some (kgnb kamf count .threeGpp) else none
+    (rrcInt rrcEnc upInt upEnc : UInt8) (bearersProtected : Bool) :
+    Option (Octets × Octets × Octets × Octets) :=
+  let kg := kgnb kamf count .threeGpp
+  if bearersProtected then
+    some (algKey kg .rrcInt rrcInt 128, algKey kg .rrcEnc rrcEnc 128,
+      algKey kg .upInt upInt 128, algKey kg .upEnc upEnc 128)
+  else none
 
 /-- The AMF may set up radio bearer protection for pending downlink data or
 signalling when no PDU session re-activation was requested, sending K_gNB in
@@ -84,17 +132,48 @@ structure ResumeRequest where
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-6.8.2.1.3-001" "REQ-33501-6.8.2.1.3-002" "REQ-33501-6.8.2.1.3-003" "REQ-33501-6.8.2.1.3-008"]
-def ueResumeRequest (mac : ResumeMacInput → BitVec 16) (krrcInt varResumeMacInput : Octets)
-    (iRnti : Nat) : ResumeRequest :=
-  { iRnti, resumeMacI := mac (resumeMacInput krrcInt varResumeMacInput) }
+def ueResumeRequest (mac : ResumeMacInput → BitVec 16) (stored : AsContext)
+    (varResumeMacInput : Octets) : Option ResumeRequest := do
+  let k ← stored.krrcInt
+  let i ← stored.iRnti
+  pure { iRnti := i, resumeMacI := mac (resumeMacInput k varResumeMacInput) }
+
+/-- K_NG-RAN* for the target cell and the AS keys below it. -/
+structure ResumptionKeys where
+  kNgRanStar : Octets
+  kRrcInt : Octets
+  kRrcEnc : Octets
+  kUpInt : Octets
+  kUpEnc : Octets
+  deriving DecidableEq, Repr
+
+/-- The AS keys below a K_NG-RAN*, for the algorithms of the source cell. -/
+def keysBelow (k : Octets) (algs : ChosenAlgs) : ResumptionKeys :=
+  { kNgRanStar := k
+    kRrcInt := algKey k .rrcInt (UInt8.ofNat algs.integrity.val) 128
+    kRrcEnc := algKey k .rrcEnc (UInt8.ofNat algs.ciphering.val) 128
+    kUpInt := algKey k .upInt (UInt8.ofNat algs.integrity.val) 128
+    kUpEnc := algKey k .upEnc (UInt8.ofNat algs.ciphering.val) 128 }
 
 /-- K_NG-RAN* for the target cell, derived from K_gNB (horizontal) or NH
 (vertical), and the AS keys below it. -/
 @[req "REQ-33501-6.8.2.1.3-009" "REQ-33501-6.8.2.1.3-010"]
-def resumptionKeys (kgnbOrNh pci arfcnDl : Octets) (enc int : UInt8) :
-    Octets × Octets × Octets :=
-  let k := kngranStarNr kgnbOrNh pci arfcnDl
-  (k, algKey k .rrcInt int 128, algKey k .rrcEnc enc 128)
+def resumptionKeys (kgnbOrNh pci arfcnDl : Octets) (algs : ChosenAlgs) : ResumptionKeys :=
+  keysBelow (kngranStarNr kgnbOrNh pci arfcnDl) algs
+
+/-- A target that accepts the resumption derives the AS keys from the received K_NG-RAN*
+with the algorithms the UE used with the source cell. -/
+def targetResumptionKeys (c : NodeConfig) (r : RetrieveContextResponse) (kNgRanStar : Octets) :
+    Option ResumptionKeys :=
+  match targetResume c r with
+  | .resume a => some (keysBelow kNgRanStar a)
+  | .rrcSetupFallback => none
+
+@[req "REQ-33501-6.8.2.1.3-015"]
+theorem target_keys_with_source_algs (c : NodeConfig) (r : RetrieveContextResponse)
+    (k : Octets) (h : nodeChooseAs c r.caps = some r.used) :
+    targetResumptionKeys c r k = some (keysBelow k r.used) := by
+  simp [targetResumptionKeys, targetResume, h]
 
 /-- The context the source gNB returns to the target: the new K_NG-RAN*, its NCC,
 the UE capabilities, the UP policy and activation status and the used
@@ -114,12 +193,14 @@ def sourceRetrieveResponse (k : Octets) (ncc : Nat) (caps : UeSecurityCapabiliti
     RetrievedAsContext :=
   { kngranStar := k, ncc, caps, upPolicy := pol, upActivation := act, algorithms := algs }
 
-/-- RRCResume and RRCResumeComplete are both protected with the new keys; then
-the target runs a Path Switch, where AMF and SMF check capabilities and UP
-policy. -/
+/-- The security of RRCResume and RRCResumeComplete on SRB1: integrity protected and
+ciphered with the new RRC keys. -/
 @[req "REQ-33501-6.8.2.1.3-017" "REQ-33501-6.8.2.1.3-022"]
-def resumeProtection : MessageProtection := { integrity := true, ciphered := true }
+def resumeMessageSecurity (keys : ResumptionKeys) : MessageProtection × Octets × Octets :=
+  ({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
 
+/-- The target runs a Path Switch, where AMF and SMF check capabilities and UP
+policy. -/
 @[req "REQ-33501-6.8.2.1.3-025" "REQ-33501-6.8.2.1.3-026"]
 def pathSwitchChecks (storedCaps sentCaps : UeSecurityCapabilities) (storedPolicy sentPolicy : UpPolicy) :
     PathSwitchAck × SmfVerdict :=

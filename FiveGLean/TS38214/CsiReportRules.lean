@@ -84,8 +84,10 @@ theorem allowedWithSubConfigs_iff (q : ReportQuantity) : allowedWithSubConfigs q
 /-- At most 8 resources in a set for the quantities with RI, unless one of the exceptions
 (Doppler with `vectorLengthDD`, or inference prediction) with 12 aperiodic resources holds. -/
 @[req "REQ-38214-5.2.1.4.2-186"]
-def riResourcesValid (q : ReportQuantity) (exception : Bool) (resources : Nat) : Bool :=
-  !allowedWithSubConfigs q || exception || decide (resources ≤ 8)
+def riResourcesValid (q : ReportQuantity) (predictedPmi aperiodic : Bool) (resources : Nat) :
+    Bool :=
+  !allowedWithSubConfigs q || decide (resources ≤ 8) ||
+    (predictedPmi && aperiodic && resources == 12)
 
 /-- At most 16 aperiodic resources in a set for the beam and `none` quantities, when the
 resource setting is not one for channel prediction. -/
@@ -112,7 +114,6 @@ def liCodebookAllowed : Codebook → Bool
 
 /-- With a rank combination `{ν1, ν2}` the first LI picks a column among the first `ν1` layers
 and the second LI among the last `ν2`: the codeword layers each indicator ranges over. -/
-@[req "REQ-38214-5.2.1.4.2-191"]
 def liLayers (nu1 nu2 : Nat) : List Nat × List Nat :=
   (List.range nu1, List.range' nu1 nu2)
 
@@ -127,7 +128,9 @@ theorem liLayers_partition (nu1 nu2 : Nat) :
 
 /-- One report holds at most four SSBRIs. -/
 @[req "REQ-38214-5.2.1.4.2-197"]
-def ssbriReportValid (ssbris : List Nat) : Bool := decide (ssbris.length ≤ 4)
+def ssbriReportValid (servingPci : Nat) (configuredPcis reportedPcis : List Nat) : Bool :=
+  decide (reportedPcis.length ≤ 4) &&
+    reportedPcis.all fun p => p == servingPci || configuredPcis.contains p
 
 /-! ### Tests -/
 

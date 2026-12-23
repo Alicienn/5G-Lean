@@ -69,8 +69,9 @@ def templates(suffix):
     return {k: p + ("" if k == "1a" else "(basedon.*)?") for k, p in pats.items()}
 
 
-def plain(parts):
-    return "[" + ", ".join(parts) + "]"
+def in_row(layout, k, field):
+    """The statement and proof of one row: `field` is at row `k` of `layout`."""
+    return f"InRow {layout} {k} ({field})", "inRow rfl"
 
 
 def main():
@@ -87,7 +88,7 @@ def main():
         tid = f"{CLAUSE}-{suffix}"
         multi = suffix == "5J"
         pats = templates(suffix)
-        rows, label, last_cri = [], [], None  # rows: (statement, proof, ids, description)
+        rows, last_cri = [], None  # rows: (statement, proof, ids, description)
         for no, text, _ in st:
             if t_of.get(no) != tid:
                 continue
@@ -95,11 +96,10 @@ def main():
             found = next((i for i, (t, _) in enumerate(entry) if t == text), None)
             rid = [entry.pop(found)[1]] if found is not None else []
             flat = norm(text)
-            m = re.match(r"CSIpart2,group(\d)", flat)
-            if m:
-                label = rid
+            # The label of a group is a heading, not a requirement.
+            if re.match(r"CSIpart2,group(\d)", flat):
                 continue
-            cri, key, statement = None, None, None
+            cri, key, parts = None, None, None
             if multi:
                 for phrase, value in CRIS.items():
                     if "for" + phrase in flat:
@@ -108,16 +108,19 @@ def main():
             else:
                 flat = flat.replace("ThefollowingPMIfieldsX2", "ThefollowingPMIfieldsX2{cri}")
             if re.match(r"PMIfieldsX1", flat):
-                key, statement = 0, f"(group0 .{variant}).head? = some .x1"
+                key, parts = 0, [in_row(f"(group0 .{variant})", 0, ".x1")]
             elif flat.startswith("Thesecondtime-domainwidebandCQI"):
-                key, statement = 0, f"(group0 .{variant})[1]? = some .cqiSecondWideband"
+                key, parts = 0, [in_row(f"(group0 .{variant})", 1, ".cqiSecondWideband")]
             elif flat.startswith("Thesecondtime-domainsubbanddifferentialCQI"):
                 even = "alleven" in flat
                 assert even or "allodd" in flat, text
-                group, part = ((1, "cqiSecondSubbandEven") if even
-                               else (2, "cqiSecondSubbandOdd"))
+                assert "withincreasingorderofsubbandnumber" in flat, text
+                group, part, half, pos = (
+                    (1, "cqiSecondSubbandEven", "even", len(LEADING[variant]) + 3) if even
+                    else (2, "cqiSecondSubbandOdd", "odd", 3))
                 key = group
-                statement = f"(group{group} .{variant} x).getLast? = some .{part}"
+                parts = [in_row(f"(group{group} .{variant} x)", pos, f".{part}"),
+                         (f"TwoPart.InSubbandOrder .{half}", "TwoPart.inSubbandOrder _")]
             else:
                 key = next((k for k, p in pats.items() if re.fullmatch(p, flat)), None)
                 if key is None:
@@ -130,31 +133,27 @@ def main():
                 if variant == "cjtPortSelection":
                     second.append(".whole .i19")
                 second.append(f".high .i17 (bitmapBits .{variant} x - x.knz / 2) 1")
-                if key == "1a":
-                    statement = f"(group1 .{variant} x).take {n + 1} = {plain(first)}"
-                elif key == "1b":
-                    statement = (f"((group1 .{variant} x).drop {n + 1}).take {len(second)} = "
-                                 f"{plain(second)}")
-                elif key == "1":
-                    both = first + second
-                    statement = f"(group1 .{variant} x).take {len(both)} = {plain(both)}"
-                else:
-                    parts = [".low .i24 (secondCount x) 3", ".low .i25 (secondCount x) 4",
-                             ".low .i17 (x.knz / 2) 1"]
-                    statement = f"(group2 .{variant} x).take 3 = {plain(parts)}"
-                key = 2 if key == "2" else 1
+                group = 2 if key == "2" else 1
+                start, pieces = {
+                    "1a": (0, first), "1b": (n + 1, second), "1": (0, first + second),
+                    "2": (0, [".low .i24 (secondCount x) 3", ".low .i25 (secondCount x) 4",
+                              ".low .i17 (x.knz / 2) 1"])}[key]
+                parts = []
+                for offset, piece in enumerate(pieces):
+                    parts.append(in_row(f"(group{group} .{variant} x)", start + offset, piece))
+                    if piece.startswith((".high", ".low")):
+                        parts.append((f"(Part{piece}).PriorityRule", "Part.priorityRule _"))
+                key = group
             if multi:
                 # The second sentence of a row does not repeat the CRI.
                 cri = cri or last_cri
                 last_cri = cri
                 index = cri[0] if key == 0 else 4 + 2 * cri[0] + key - 1
-                statement = (f"multiRows[{index}]? = some ({cri[1]}, {key}) ∧\n      "
-                             + statement)
-                proof = "⟨rfl, rfl⟩"
-            else:
-                proof = "rfl"
-            rows.append((statement, proof, label + rid, f"group {key}"))
-            label = []
+                parts.insert(0, in_row("multiRows", index, f"({cri[1]}, {key})"))
+            statement = " ∧\n      ".join(s for s, _ in parts)
+            terms = ", ".join(t for _, t in parts)
+            proof = f"⟨{terms}⟩" if len(parts) > 1 else terms
+            rows.append((statement, proof, rid, f"group {key}"))
         assert {d for *_, d in rows} == {"group 0", "group 1", "group 2"}, (tid, rows)
         for number, (statement, proof, rid, doc) in enumerate(rows):
             binder = " (x : Sizes)" if " x" in statement else ""

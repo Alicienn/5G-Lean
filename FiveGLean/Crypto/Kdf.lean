@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.Crypto.Bytes
 import FiveGLean.Crypto.Sha256
 
 /-!
@@ -290,12 +291,32 @@ theorem kamfPrime_input_separation (c : UInt32) :
   simp at this
 
 /-- K_AUSF from CK, IK, SNN and SQN xor AK (A.2), 5G AKA. -/
-@[req "REQ-33501-A.2-001" "REQ-33501-A.2-002" "REQ-33501-A.2-003" "REQ-33501-A.2-004" "REQ-33501-A.2-005" "REQ-33501-A.2-006" "REQ-33501-A.2-007" "REQ-33501-A.2-008" "REQ-33501-A.2-009"]
+@[req "REQ-33501-A.2-001" "REQ-33501-A.2-002" "REQ-33501-A.2-003" "REQ-33501-A.2-004" "REQ-33501-A.2-005" "REQ-33501-A.2-006" "REQ-33501-A.2-009"]
 def kausf (ck ik snn sqnXorAk : List UInt8) : List UInt8 :=
   kdf (ck ++ ik) [fcKausf] [snn, sqnXorAk]
 
+/-- SQN as it enters the derivations and AUTN: XORed with AK, where an unused AK counts as
+all zeros (TS 33.102). -/
+@[req "REQ-33501-A.2-007"]
+def concealSqn (sqn : List UInt8) (ak : Option (List UInt8)) : List UInt8 :=
+  xorBytes sqn (ak.getD (List.replicate sqn.length 0))
+
+theorem concealSqn_no_ak (sqn : List UInt8) : concealSqn sqn none = sqn := by
+  simp only [concealSqn, Option.getD_none, xorBytes]
+  induction sqn with
+  | nil => rfl
+  | cons a t ih => simp [List.replicate_succ, ih]
+
+/-- CK' and IK' (A.3): the KDF of TS 33.402 clause A.2 with the serving network name as the
+access network identity, key `CK || IK`; CK' is the 128 most significant bits of the 256-bit
+output and IK' the 128 least significant bits. -/
+@[req "REQ-33501-A.3-001"]
+def ckIkPrime (ck ik snn sqnXorAk : List UInt8) : List UInt8 × List UInt8 :=
+  let out := kdf (ck ++ ik) [fcCkIkPrime] [snn, sqnXorAk]
+  (out.take 16, out.drop 16)
+
 /-- RES*/XRES* (A.4): 128 least significant bits of the KDF output. -/
-@[req "REQ-33501-A.4-001" "REQ-33501-A.4-002" "REQ-33501-A.4-003"]
+@[req "REQ-33501-A.4-001" "REQ-33501-A.4-002"]
 def resStar (ck ik snn rand res : List UInt8) : List UInt8 :=
   lsb 16 (kdf (ck ++ ik) [fcResStar] [snn, rand, res])
 
@@ -305,17 +326,40 @@ def hresStar (rand resStar : List UInt8) : List UInt8 :=
   lsb 16 (sha256 (rand ++ resStar))
 
 /-- K_SEAF from K_AUSF and the serving network name (A.6). -/
-@[req "REQ-33501-A.6-001" "REQ-33501-A.6-002" "REQ-33501-A.6-003" "REQ-33501-A.6-004" "REQ-33501-A.6-005" "REQ-33501-A.6-006"]
+@[req "REQ-33501-A.6-001" "REQ-33501-A.6-002" "REQ-33501-A.6-003" "REQ-33501-A.6-004" "REQ-33501-A.6-005"]
 def kseaf (kausf snn : List UInt8) : List UInt8 :=
   kdf kausf [fcKseaf] [snn]
 
 /-- K_AMF from K_SEAF, the SUPI string (IMSI or NAI, as bytes) and ABBA (A.7.0). -/
-@[req "REQ-33501-A.7.0-001" "REQ-33501-A.7.0-002" "REQ-33501-A.7.0-003" "REQ-33501-A.7.0-004" "REQ-33501-A.7.0-005" "REQ-33501-A.7.0-006" "REQ-33501-A.7.0-007"]
+@[req "REQ-33501-A.7.0-001" "REQ-33501-A.7.0-002"]
 def kamf (kseaf supi abba : List UInt8) : List UInt8 :=
   kdf kseaf [fcKamf] [supi, abba]
 
+/-- The SUPI types that can enter the K_AMF derivation, each written as the character string
+of TS 23.003 (IMSI digits, or the NAI form of an NSI, GLI or GCI). -/
+inductive SupiId where
+  | imsi (digits : String)
+  | nai (nai : String)
+  | gli (nai : String)
+  | gci (nai : String)
+  deriving DecidableEq, Repr
+
+/-- P0 of the K_AMF derivation: the SUPI as a character string, encoded as TS 33.220
+clause B.2.1.2 says (UTF-8 octets). -/
+@[req "REQ-33501-A.7.0-003" "REQ-33501-A.7.0-004" "REQ-33501-A.7.0-005" "REQ-33501-A.7.0-006"]
+def SupiId.p0 : SupiId → List UInt8
+  | .imsi s => utf8 s
+  | .nai s => utf8 s
+  | .gli s => utf8 s
+  | .gci s => utf8 s
+
+/-- K_AMF of a SUPI of any type (A.7.0). -/
+@[req "REQ-33501-A.7.0-007"]
+def kamfOfSupi (kseaf : List UInt8) (supi : SupiId) (abba : List UInt8) : List UInt8 :=
+  kamf kseaf supi.p0 abba
+
 /-- The only ABBA value defined so far, set by the SEAF (A.7.1). -/
-@[req "REQ-33501-A.7.1-001" "REQ-33501-A.7.1-002" "REQ-33501-A.7.1-003"]
+@[req "REQ-33501-A.7.1-002"]
 def abbaInitial : List UInt8 := [0x00, 0x00]
 
 /-- Algorithm type distinguishers (Table A.8-1). -/
@@ -332,27 +376,57 @@ theorem algType_code_injective : Function.Injective AlgType.code := by
   cases a <;> cases b <;> simp_all [AlgType.code]
 
 /-- Algorithm key of `nBits` bits (n at most 256) from K_AMF or K_gNB/K_SN (A.8): the n least significant bits of the KDF output (`nBits` is a multiple of 8 here). -/
-@[req "REQ-33501-A.8-001" "REQ-33501-A.8-002" "REQ-33501-A.8-003" "REQ-33501-A.8-004" "REQ-33501-A.8-005" "REQ-33501-A.8-006" "REQ-33501-A.8-007" "REQ-33501-A.8-008"]
+@[req "REQ-33501-A.8-001" "REQ-33501-A.8-002" "REQ-33501-A.8-003" "REQ-33501-A.8-004" "REQ-33501-A.8-005" "REQ-33501-A.8-008"]
 def algKey (key : List UInt8) (t : AlgType) (algId : UInt8) (nBits : Nat) : List UInt8 :=
   lsb (nBits / 8) (kdf key [fcAlgKey] [[t.code], [algId &&& 0x0F]])
 
+/-- Whether the algorithm type protects NAS, so that its key comes from K_AMF rather than
+from K_gNB or K_SN. -/
+def AlgType.isNas : AlgType → Bool
+  | .nasEnc | .nasInt => true
+  | _ => false
+
+/-- The algorithm key with the input key of the type: K_AMF between UE and AMF, K_gNB or K_SN
+between UE and gNB. -/
+@[req "REQ-33501-A.8-006" "REQ-33501-A.8-007"]
+def algKeyFor (kamf kgnbOrKsn : List UInt8) (t : AlgType) (algId : UInt8) (nBits : Nat) :
+    List UInt8 :=
+  algKey (if t.isNas then kamf else kgnbOrKsn) t algId nBits
+
 /-- K_gNB (and K_N3IWF, K_TNGF, ...) from K_AMF, uplink NAS COUNT and access type distinguisher (A.9). -/
-@[req "REQ-33501-A.9-001" "REQ-33501-A.9-002" "REQ-33501-A.9-003" "REQ-33501-A.9-004" "REQ-33501-A.9-005" "REQ-33501-A.9-006"]
+@[req "REQ-33501-A.9-001" "REQ-33501-A.9-004"]
 def kgnb (kamf : List UInt8) (nasCount : UInt32) (accessType : AccessType) : List UInt8 :=
   kdf kamf [fcKgnb] [natBE 4 nasCount.toNat, [accessType.code]]
 
+/-- K_gNB: access type distinguisher 3GPP (A.9). -/
+@[req "REQ-33501-A.9-002"]
+def kgnbThreeGpp (kamf : List UInt8) (ulCount : UInt32) : List UInt8 := kgnb kamf ulCount .threeGpp
+
+/-- K_N3IWF, K_WAGF, K_TWIF and K_TNGF: access type distinguisher non-3GPP (A.9). -/
+@[req "REQ-33501-A.9-003"]
+def keyNonThreeGpp (kamf : List UInt8) (ulCount : UInt32) : List UInt8 :=
+  kgnb kamf ulCount .nonThreeGpp
+
+/-- K_TWIF for an N5CW device, which has no NAS over non-3GPP access: uplink NAS COUNT 0. -/
+@[req "REQ-33501-A.9-005"]
+def ktwifN5cw (kamf : List UInt8) : List UInt8 := keyNonThreeGpp kamf 0
+
+/-- K_WAGF for an AUN3 device, which has no NAS over non-3GPP access: uplink NAS COUNT 0. -/
+@[req "REQ-33501-A.9-006"]
+def kwagfAun3 (kamf : List UInt8) : List UInt8 := keyNonThreeGpp kamf 0
+
 /-- NH from K_AMF and the SYNC input (A.10). -/
-@[req "REQ-33501-A.10-001" "REQ-33501-A.10-002" "REQ-33501-A.10-003"]
+@[req "REQ-33501-A.10-001" "REQ-33501-A.10-003"]
 def nextHop (kamf sync : List UInt8) : List UInt8 :=
   kdf kamf [fcNh] [sync]
 
 /-- K_NG-RAN* from K_gNB or NH, PCI (2 bytes) and ARFCN-DL (3 bytes) (A.11). -/
-@[req "REQ-33501-A.11-001" "REQ-33501-A.11-002"]
+@[req "REQ-33501-A.11-001"]
 def kngranStarNr (key pci arfcn : List UInt8) : List UInt8 :=
   kdf key [fcKngranNr] [pci, arfcn]
 
 /-- K_NG-RAN* from K_gNB or NH, PCI and EARFCN-DL (A.12). -/
-@[req "REQ-33501-A.12-001" "REQ-33501-A.12-002"]
+@[req "REQ-33501-A.12-001"]
 def kngranStarEutra (key pci earfcn : List UInt8) : List UInt8 :=
   kdf key [fcKngranEutra] [pci, earfcn]
 
@@ -384,12 +458,12 @@ def kamfFromKasmeHo (kasme nh : List UInt8) : List UInt8 :=
   kdf kasme [fcKamfHo] [nh]
 
 /-- K_SN from K_eNB or K_gNB and the SN counter (2 bytes) (A.16). -/
-@[req "REQ-33501-A.16-001" "REQ-33501-A.16-002" "REQ-33501-A.16-003" "REQ-33501-A.16-004" "REQ-33501-A.16-005"]
+@[req "REQ-33501-A.16-001" "REQ-33501-A.16-002"]
 def ksn (key snCounter : List UInt8) : List UInt8 :=
   kdf key [fcKsn] [snCounter]
 
 /-- SoR-MAC-I_AUSF (A.17); P2 is omitted when empty. -/
-@[req "REQ-33501-A.17-001" "REQ-33501-A.17-002" "REQ-33501-A.17-003"]
+@[req "REQ-33501-A.17-001" "REQ-33501-A.17-002"]
 def sorMacIAusf (kausf header counter extra : List UInt8) : List UInt8 :=
   lsb 16 (kdf kausf [fcSorAusf] ([header, counter] ++ (if extra.isEmpty then [] else [extra])))
 
@@ -414,14 +488,52 @@ def kasmeSrvcc (kamf dlCount : List UInt8) : List UInt8 :=
   kdf kamf [fcSrvcc] [dlCount]
 
 /-- K_TIPSec / K_TNAP / K_FT from K_TNGF or K_TWIF and the usage type (A.22). -/
-@[req "REQ-33501-A.22-001" "REQ-33501-A.22-002" "REQ-33501-A.22-003" "REQ-33501-A.22-004" "REQ-33501-A.22-005"]
+@[req "REQ-33501-A.22-001" "REQ-33501-A.22-005"]
 def ktnap (key : List UInt8) (usage : UsageType) : List UInt8 :=
   kdf key [fcTnap] [[usage.code]]
 
+/-- K_TIPSec: usage type IPSec (A.22). -/
+@[req "REQ-33501-A.22-002"]
+def ktipsec (ktngf : List UInt8) : List UInt8 := ktnap ktngf .ipsec
+
+/-- K_TNAP: usage type TNAP (A.22). -/
+@[req "REQ-33501-A.22-003"]
+def ktnapKey (key : List UInt8) : List UInt8 := ktnap key .tnap
+
+/-- K_FT: usage type TNAP key refresh with FT (A.22). -/
+@[req "REQ-33501-A.22-004"]
+def kft (key : List UInt8) : List UInt8 := ktnap key .tnapFtRefresh
+
 /-- K_IAB (A.23): the whole 256-bit output. -/
-@[req "REQ-33501-A.23-001" "REQ-33501-A.23-002" "REQ-33501-A.23-003" "REQ-33501-A.23-004" "REQ-33501-A.23-005" "REQ-33501-A.23-006" "REQ-33501-A.23-007" "REQ-33501-A.23-008" "REQ-33501-A.23-009" "REQ-33501-A.23-010" "REQ-33501-A.23-011"]
+@[req "REQ-33501-A.23-001" "REQ-33501-A.23-002" "REQ-33501-A.23-003" "REQ-33501-A.23-004" "REQ-33501-A.23-005" "REQ-33501-A.23-006"]
 def kiab (key cuIp duIp : List UInt8) : List UInt8 :=
   kdf key [fcKiab] [cuIp, duIp]
+
+/-- Which key the IAB-UE and the donor CU hold, which decides the input key of K_IAB. -/
+inductive IabKeyCase where
+  /-- Phase 1 setup, also the MN side of NR-DC. -/
+  | setup
+  /-- SN in EN-DC after dual connectivity. -/
+  | enDcSn
+  /-- SN in NR-DC after dual connectivity. -/
+  | nrDcSn
+  deriving DecidableEq, Repr
+
+/-- The input key of K_IAB: K_gNB, S-K_gNB or K_SN according to the case. -/
+@[req "REQ-33501-A.23-007" "REQ-33501-A.23-008" "REQ-33501-A.23-009"]
+def iabInputKey (c : IabKeyCase) (kgnbKey sKgnb ksnKey : List UInt8) : List UInt8 :=
+  match c with
+  | .setup => kgnbKey
+  | .enDcSn => sKgnb
+  | .nrDcSn => ksnKey
+
+/-- K_IAB-CU-CP: P0 is the IP address of the donor CU control plane. -/
+@[req "REQ-33501-A.23-010"]
+def kiabCuCp (key cuCpIp duIp : List UInt8) : List UInt8 := kiab key cuCpIp duIp
+
+/-- K_IAB-CU-UP: P0 is the IP address of the donor CU user plane. -/
+@[req "REQ-33501-A.23-011"]
+def kiabCuUp (key cuUpIp duIp : List UInt8) : List UInt8 := kiab key cuUpIp duIp
 
 end FiveGLean.Crypto.Kdf
 

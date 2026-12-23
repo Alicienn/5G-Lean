@@ -45,7 +45,6 @@ inductive Release where
 
 /-- Modulus of V(SD) for a flow, given the release of the core network the RR
 connection started with (clause 11.2.3.2.3.1.1). -/
-@[req "REQ-24007-11.2.3.2.3.1.1-003" "REQ-24007-11.2.3.2.3.1.1-004"]
 def modulus (cn : Release) : Flow → Nat
   | .mmCcSs => match cn with
     | .rel98OrEarlier => 2
@@ -122,8 +121,7 @@ Release 98 or earlier MS: identical numbers mean a duplicate. Release 99 or
 later MS on MM+CC+SS: accept only the increment by one modulo 4
 (clause 11.2.3.2.3.2.2). -/
 @[req "REQ-24007-11.2.3.2.3.2.2-001" "REQ-24007-11.2.3.2.3.2.2-002"
-  "REQ-24007-11.2.3.2.3.2.2-003" "REQ-24007-11.2.3.2.3.2.2-005"
-  "REQ-24007-11.2.3.2.3.2.2-006"]
+  "REQ-24007-11.2.3.2.3.2.2-003"]
 def cnAccepts (f : Flow) (ms : Release) (reference : Option Nat) (nsd : Nat) : Bool :=
   match reference with
   | none => true
@@ -139,11 +137,13 @@ def cnStep (f : Flow) (ms : Release) (reference : Option Nat) (nsd : Nat) :
     Option Nat × Bool :=
   if cnAccepts f ms reference nsd then (some nsd, true) else (reference, false)
 
-/-- MOCN redirection (clause 11.2.3.2.3): the redirecting CN node forwards the
-N(SD) of the last message received on the MM+CC+SS flow, which becomes the
-reference of the CN node the mobile station is redirected to. -/
-@[req "REQ-24007-11.2.3.2.3-001" "REQ-24007-11.2.3.2.3.2.2-004"]
-def redirect (lastReceived : Option Nat) : Option Nat := lastReceived
+/-- Clause 11.2.3.2.3.2.2, shared network with a MOCN configuration: the core
+network node the mobile station was redirected to compares the first MM+CC+SS
+message with the N(SD) received during the redirection procedure. -/
+@[req "REQ-24007-11.2.3.2.3.2.2-004" "REQ-24007-11.2.3.2.3.2.2-005"
+  "REQ-24007-11.2.3.2.3.2.2-006"]
+def cnFirstAfterRedirection (ms : Release) (nsdFromRedirection nsd : Nat) : Option Nat × Bool :=
+  cnStep .mmCcSs ms (some nsdFromRedirection) nsd
 
 /-- A Release 99 or later CN accepts the next number of the MS's sequence and
 discards a duplicate of the last accepted message. -/

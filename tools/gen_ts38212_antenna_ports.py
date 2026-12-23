@@ -181,9 +181,11 @@ def parse_row(cells, has_front):
 
 
 def lean_row(r):
-    v, c, ports, front, nscid = r
+    v, c, ports, front, nscid = r[:5]
+    occ = r[5] if len(r) > 5 else None
     ns = "none" if nscid is None else f"some {nscid}"
-    return f"⟨{v}, {c}, [{', '.join(map(str, ports))}], {front}, {ns}⟩"
+    oc = "none" if occ is None else f"some ({occ[0]}, {occ[1]})"
+    return f"⟨{v}, {c}, [{', '.join(map(str, ports))}], {front}, {ns}, {oc}⟩"
 
 
 def req_attr(ids):
@@ -204,8 +206,9 @@ def chunks(rows):
     return out
 
 
-def emit_table(out, name, doc, title_ids, params, layers, data, reserved):
-    """data: list of (row, ids). Column headings are not linked."""
+def emit_table(out, name, doc, params, layers, data, reserved):
+    """data: list of (row, ids). Captions and column headings are headings, not requirements:
+    they are not linked."""
     type_, ml, enh, tp = params
     parts = []
     for k, (rows, ids) in enumerate(chunks(data)):
@@ -217,7 +220,7 @@ def emit_table(out, name, doc, title_ids, params, layers, data, reserved):
                    + ",\n  ".join(lean_row(r) for r in rows) + "]\n")
     res = ", ".join(f"({a}, {b})" for a, b in reserved)
     body = " ++ ".join(parts) if parts else "[]"
-    out.append(f"/-- {doc}. -/\n{req_attr(title_ids[:CHUNK])}def {name} : ApTable :=\n"
+    out.append(f"/-- {doc}. -/\ndef {name} : ApTable :=\n"
                f"  {{ dmrsType := {type_}, maxLength := {ml}, enhanced := {str(enh).lower()},\n"
                f"    layers := ({layers[0]}, {layers[1]}), transformPrecoding := {str(tp).lower()},\n"
                f"    rows := {body},\n"
@@ -293,14 +296,16 @@ def uplink():
             if got[0] == "reserved":
                 reserved.append(got[1])
             else:
-                data.append((got[1], row_ids(ids, r)))
+                occ = [k for k, h in enumerate(head) if "Orthogonal sequence index" in h]
+                row = got[1]
+                if occ:
+                    assert len(occ) == 2 and "=2" in head[occ[0]].replace(" ", "")                         and "=4" in head[occ[1]].replace(" ", ""), (ident, head)
+                    row = (*row, tuple(int(re.sub(r"\D", "", r[k][1])) for k in occ))
+                data.append((row, row_ids(ids, r)))
         name = lean_name("ulAp", ident, seen)
         names.append(name)
         doc = f"Table {ident} (rank {rank})"
-        # A caption is linked only when the table carries every condition that it states.
-        unmodelled = "multipanel" in title or "BPSK" in title
-        title_ids = [] if unmodelled else [i for n in at for i in line_ids(ids, n)]
-        emit_table(out, name, doc, title_ids, (type_, ml, enh, tp), (rank, rank), data, reserved)
+        emit_table(out, name, doc, (type_, ml, enh, tp), (rank, rank), data, reserved)
     out.append("/-- All uplink antenna port tables, in the order of clause 7.3.1.1.2. -/\n"
                "def ulApTables : List ApTable :=\n  [" + ",\n   ".join(names) + "]\n")
     out.append("end FiveGLean.TS38212\n")
@@ -323,7 +328,6 @@ def downlink():
         width = head.index("Value", 1) if "Value" in head[1:] else len(head)
         sides = len(head) // width
         name0 = lean_name("dlAp", ident, seen)
-        title_ids = [i for n in at for i in line_ids(ids, n)]
         for side in range(sides):
             lo, hi = side * width, (side + 1) * width
             data, reserved = [], []
@@ -344,8 +348,7 @@ def downlink():
             names.append(name)
             doc = f"Table {ident}, {'one codeword' if side == 0 else 'two codewords'}"
             layers = (1, 4) if side == 0 else (5, 8)
-            emit_table(out, name, doc, title_ids if side == 0 else [], (type_, ml, enh, False),
-                       layers, data, reserved)
+            emit_table(out, name, doc, (type_, ml, enh, False), layers, data, reserved)
     out.append("/-- All downlink antenna port tables of clause 7.3.1.2.2. -/\n"
                "def dlApTables : List ApTable :=\n  [" + ",\n   ".join(names) + "]\n")
     out.append("end FiveGLean.TS38212\n")
