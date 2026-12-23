@@ -3045,3 +3045,28 @@ link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-5.3.7-019	FiveGLean.TS24301.General
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-020	FiveGLean.TS24301.General.afterSwitchOn	a6ffd1e3040d18b2	ffcaf052e7e7c933	90301a1403d9729b	if t < t1 then some (t1 - t)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-021	FiveGLean.TS24301.General.afterSwitchOn	aa72da65c8e3a5b3	ffcaf052e7e7c933	90301a1403d9729b	none => some t1
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-024	FiveGLean.TS24301.General.persist	62c3002011f59912	9d72b520e287b576	27a7f78a63d99e5b	inNonVolatile := n1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-025	FiveGLean.TS24301.General.onUiccRemoval	85686ed6fcf78d52	602d584ea199ea7c	14405481ddc5d25b	Counters := {}
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-027	FiveGLean.TS24301.General.startT3247	f866bf534f70eea6	dc28eb409c958112	c4270401f5ef2d33	the kind of reject message is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-029	FiveGLean.TS24301.General.roamingNotAllowed	0db5259e32197fe7	1f05bf37dbf7e5cc	2435f1b5d059ec07	the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-038	FiveGLean.TS24301.General.roamingNotAllowed	7a821a755d26db17	1f05bf37dbf7e5cc	2435f1b5d059ec07	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-032	FiveGLean.TS24301.General.forbidTracking	ca6b97b91a1dda81	da4c5a030954952c	3cdb62b54d366607	the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-045	FiveGLean.TS24301.General.forbidTracking	e3b3ec5bb80300d9	da4c5a030954952c	3cdb62b54d366607	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-028	FiveGLean.TS24301.General.onUsimCause	bc1aa915842297ea	26386acaf79089e0	4ab794f362672a4b	the causes are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-030	FiveGLean.TS24301.General.onUsimCause	e71d21ebd52de636	26386acaf79089e0	4ab794f362672a4b	the causes are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-033	FiveGLean.TS24301.General.onUsimCause	d0f0b74437cccf87	26386acaf79089e0	4ab794f362672a4b	the causes are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-035	FiveGLean.TS24301.General.onUsimCause	de90e6221bbbba17	26386acaf79089e0	4ab794f362672a4b	the causes are not inputs
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.3.7-034	FiveGLean.TS24301.General.followsProcedures	5667498cb1883133	77277322dc8eb51a	a9d01b0252137f5b	follows the general clauses only once the counter is at its maximum
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-036	FiveGLean.TS24301.General.followsProcedures	d529648c2b28eaa7	77277322dc8eb51a	a9d01b0252137f5b	!counterBelowMaximum
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-037	FiveGLean.TS24301.General.followsProcedures	beddba9da562a45a	77277322dc8eb51a	a9d01b0252137f5b	cause = 12 || cause = 13 || cause = 15
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-053	FiveGLean.TS24301.General.followsProcedures	8a6c252b8499f2e5	77277322dc8eb51a	a9d01b0252137f5b	cause = 80
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-031	FiveGLean.TS24301.General.onCause8FiveG	eae197ad1ec8c94c	64db8b624d120fb8	6064c86dbbe09b1b	the status, the counter and the deleted identities are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-039	FiveGLean.TS24301.General.onHomeForbidden	98d97b3c2a7af2ae	930ee47c1c0fa7b7	fd7ab80238cde5ef	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-040	FiveGLean.TS24301.General.onHomeForbidden	8e6250a09cc6846e	930ee47c1c0fa7b7	fd7ab80238cde5ef	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-041	FiveGLean.TS24301.General.gmmCause	501914f3457e31df	b16c1988dbf83031	f34aa44f16d8c623	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-042	FiveGLean.TS24301.General.gmmCause	03c5d2129dc30313	b16c1988dbf83031	f34aa44f16d8c623	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-043	FiveGLean.TS24301.General.fiveGHandling	dce7a6af7e553cc8	0c2ebd4a91bd371e	366bfcc98b8557d3	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-044	FiveGLean.TS24301.General.fiveGHandling	eddb03efcf268858	0c2ebd4a91bd371e	366bfcc98b8557d3	an unnamed result and the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-047	FiveGLean.TS24301.General.onVisitedReject	b85b8312fa1b9c1a	04c48609cca2f503	89a4eb7923fedaab	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-048	FiveGLean.TS24301.General.onVisitedReject	6d015801b15d524a	04c48609cca2f503	89a4eb7923fedaab	the home PLMN condition is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-054	FiveGLean.TS24301.General.onVisitedReject	a7c2d942be7a3865	04c48609cca2f503	89a4eb7923fedaab	cause = 80 then { c with disaster := bump maximum plmn c.disaster }
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-049	FiveGLean.TS24301.General.onCause31	96164bdbe800876a	8e6210d97c0a0f3c	b7ce9aa9c6f6b11b	the other actions of the sentence are not stated for the CIoT UE only

@@ -38,11 +38,11 @@ namespace FiveGLean.TS24301.General
 #guard extendedAfterAccept ⟨[1], [2], .country⟩ ⟨none, none, .country⟩ true false = some [2]
 #guard (onBarring { t3245 := some 3 } 9).t3245 = some 3
 #guard (onT3245Expiry { plmns := [1], invalidEps := true } false).plmns = []
-#guard startT3247 false false false 3 100 = some 37
-#guard startT3247 true false false 3 0 = none
-#guard (onUsimCause {} 2 7 true).2 = .searchCell
-#guard (onUsimCause { counters := { invalidGprs := 2 } } 2 7 true).2 = .followProcedures
-#guard gmmCause true 35 = some 11
+#guard startT3247 .attachReject false false false 3 100 = some 37
+#guard startT3247 .attachReject true false false 3 0 = none
+#guard (deregisterOnUsimCause {} (some 2) none 3 7).isSome
+#guard deregisterOnUsimCause { counters := { invalidGprs := 2 } } (some 2) none 3 7 = none
+#guard gmmAsCause true true 35 = some 11
 #guard (onVisitedReject {} 3 208 14).psAttempts = [(208, 1)]
 #guard removeCounted 3 [(1, 1), (2, 3)] [1, 2] = [2]
 #guard validForEps 3 (some 3) = false
