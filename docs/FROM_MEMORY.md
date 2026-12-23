@@ -117,6 +117,11 @@ conversion leaves blank).
 | 29.509 | 6.1.6.3.2 | `FiveGLean.TS29509.counterOctets` | none | big-endian two octets for CounterSoR and CounterUPU as KDF input | spec (TS 33.501 clause 6.14.2.3 (16 bit counter)) |
 | 29.509 | B.2 | `FiveGLean.TS29509.tlsKausf` | none | K_AUSF is the first 256 bits of the EAP-TLS EMSK (TS 33.501 annex B, not checked against the converted text) | spec (TS 33.501) |
 | 29.509 | 5.3.2.2.1 | `FiveGLean.TS29509.sorExtra` | none | choice of the P2 input of TS 33.501 annex A.17 (transparent information, else the list or secured packet) | spec (TS 33.501 annex A.17) |
+| 23.228 | 4.3.3.1 | `FiveGLean.TS23228.privateIdFromImsi` | none | the realm form `ims.mnc<MNC>.mcc<MCC>.3gppnetwork.org` is defined by TS 23.003 clause 13 | unchecked |
+| 23.228 | 4.13 | `FiveGLean.TS23228.mmtel` | none | the URN of the MMTel communication service identifier is defined in TS 24.173 | unchecked |
+| 23.228 | 5.1 | `FiveGLean.TS23228.ServiceData.port` (default 5060) | none | default SIP port of IETF RFC 3261 | unchecked |
+| 23.228 | Q.2.1 | `FiveGLean.TS23228.Omr.realmName` | none | the reserved realm names `IN:IP4` and `IN:IP6` are those of TS 29.079; TS 23.228 only asks for reserved names | unchecked |
+| 23.228 | Z.4 | `FiveGLean.TS23228.Dc.addEarlyMedia` | none | the P-Early-Media value `supported` is from IETF RFC 5009 | unchecked |
 | 23.401 | 5.4.5 | `TS23401.freshPti` (PTI values 1 to 254) | none | the PTI value range is defined in TS 24.007 / 24.301, not in the clause text | spec (TS 24.007 table 11.6) |
 | 23.401 | 5.3.1.2.6 | `TS23401.prefixExclude` (option code 67 for OPTION_PD_EXCLUDE) | none | the value is defined in IETF RFC 6603, not in the clause text | spec (RFC 6603) |
 | 24.229 | 5.1.1.2.1 | `rfc5626Defaults`, `retryUpperBound`, `retryDelay` (UeRegisterResponse.lean) | | RFC 5626 clause 4.5 flow recovery timers, defined outside the TS | spec (RFC 5626 clause 4.5) |
@@ -166,6 +171,9 @@ conversion leaves blank).
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
+| 38.331 | 5.5.4.11, 5.5.4.12 | `FiveGLean.TS38331.MeasEvents2.c1Enter`, `c1Leave`, `c2Enter`, `c2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 | spec |
+| 38.331 | 5.5.4.15 | `FiveGLean.TS38331.MeasEvents2.d1Enter`, `d1Leave`, `d2Enter`, `d2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 (D2 takes the form of D1) | spec |
+| 38.214 | 5.1.2.2.2 | `FiveGLean.TS38331.FieldPhy.decodeRiv`, `encodeRiv` | - | TS 38.331 gives only the reference to the resource indicator value; its formula (N = 275) is written from TS 38.214 | unchecked |
 | 36.413 | 8.12.4.2 | `FiveGLean.TS36413.pwsFailure` | - | the MME behaviour is delegated to TS 23.041; only "record the failed cells" is modelled | unchecked |
 | 36.413 | 8.2.3, 8.3 | `FiveGLean.TS36413.mmeHandleReport` | - | delegated to TS 23.401: usage reports appended to charging data, location and paging information replaced | unchecked |
 | 36.413 | 8.10.2.2, 8.10.4.2 | `FiveGLean.TS36413.TraceControl.mmeOnFailure`, `anonymise` | - | delegated to TS 32.422: a failed trace reference is dropped, the privacy indicator removes the subscriber identity | unchecked |

@@ -7036,6 +7036,110 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 
 ## AMB 29509: TS 29.509 AUSF services
 
+### AMB-2956201: TS 29.562 two names for the unsupported SIP authentication scheme error
+
+- **TS / clause**: TS 29.562, clauses 6.3.3.2.4.2 and 6.3.7.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The response table of the operation lists `UNSUPPORTED_SIP_AUTH_SCHEME` under 403, while Table 6.3.7.3-1 defines `UNSUPPORTED_SIP_AUTHENTICATION_SCHEME` with 501.
+- **Interpretation chosen**: The model follows the operation table (403, `UNSUPPORTED_SIP_AUTH_SCHEME`).
+- **Alternatives**: Answer 501 with the name of the application error table.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.Auth.generateSipAuthData`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956202: TS 29.562 two spellings of the identities mismatch error
+
+- **TS / clause**: TS 29.562, clauses 6.1.3.2.3.1, 6.1.4.2.2 and 6.1.7.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The S-CSCF registration table and Table 6.1.7.3-1 use `IDENTITIES_DO_NOT_MATCH`; the authorize operation table uses `IDENTITIES_DONT_MATCH`.
+- **Interpretation chosen**: The registration model answers `IDENTITIES_DO_NOT_MATCH`, the name defined in the application error table.
+- **Alternatives**: Treat the two strings as two different causes.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.Uecm.registerScscf`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956203: TS 29.562 GBA subscriptions require a 403 that no table lists
+
+- **TS / clause**: TS 29.562, clauses 5.5.2.3.2, 5.5.2.4.2, 6.4.3 and 6.4.7.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: Clauses 5.5.2.3.2 and 5.5.2.4.2 say `403 Forbidden` shall be returned when the operation is not authorized, but the response tables of the two resources and the application errors of Nhss_gbaSDM list no 403 cause.
+- **Interpretation chosen**: The model answers 403 as clause 5 requires; the conformance theorems assume an authorized request, and `gba_403_unlisted` records the gap.
+- **Alternatives**: Drop the 403 answer and follow the tables.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.gba_403_unlisted`, `FiveGLean.TS29562.gbaSubscribe_listed`, `FiveGLean.TS29562.gbaUnsubscribe_listed`, `FiveGLean.TS29562.Gba.subscribe`, `FiveGLean.TS29562.Gba.unsubscribe`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956204: TS 29.562 success status of a GBA subscription
+
+- **TS / clause**: TS 29.562, clause 5.5.2.3.2 and Table 6.4.3.3.3.1-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: Step 2a of clause 5.5.2.3.2 says the HSS responds with `200 OK`; Table 6.4.3.3.3.1-3 gives `201 Created` with a `Location` header.
+- **Interpretation chosen**: The model answers `201 Created`, the usual status of a `POST` that creates a resource.
+- **Alternatives**: Answer 200.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.Gba.subscribe`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956205: TS 29.562 clause 5.3.2.5.4 repeats clause 5.3.2.5.2
+
+- **TS / clause**: TS 29.562, clauses 5.3.2.5.2 and 5.3.2.5.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Clause 5.3.2.5.4 carries the same figure caption and text as clause 5.3.2.5.2 (modification of a subscription to notifications).
+- **Interpretation chosen**: Both clauses are read as the same behaviour.
+- **Alternatives**: Clause 5.3.2.5.4 was meant to describe a different resource, which the text does not allow to reconstruct.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.Sdm.modify_dataChange_repeated`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956206: TS 29.562 refusal of a pre-configured IP-SM-GW number
+
+- **TS / clause**: TS 29.562, clauses 5.3.2.7.6, 5.3.2.7.7 and 6.2.3.30.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: Clauses 5.3.2.7.6 and 5.3.2.7.7 say that a pre-configured number that cannot be overwritten or deleted is answered `403 Forbidden`; the response tables of the resource also list `409 Conflict` with `IP_SM_GW_CANNOT_BE_MODIFIED`.
+- **Interpretation chosen**: The model follows the procedure clauses (403, `OPERATION_NOT_ALLOWED`).
+- **Alternatives**: Answer 409 with `IP_SM_GW_CANNOT_BE_MODIFIED`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.Sdm.smsPut`, `FiveGLean.TS29562.Sdm.smsDelete`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956207: TS 29.562 resource URI of a shared data subscription
+
+- **TS / clause**: TS 29.562, clause 6.2.3.9.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The URI of the individual shared data subscription uses the API name `nhss-sdm`; the API of the service is `nhss-ims-sdm`.
+- **Interpretation chosen**: The generated resource keeps the path below the API root; the API name is taken from clause 6.2.1.
+- **Alternatives**: Serve this one resource under a second API name.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.apiSdm`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956208: TS 29.562 update rule of the repository data sequence number
+
+- **TS / clause**: TS 29.562, clause 5.3.2.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The text says that a sequence number of zero creates repository data and a greater one updates it, and Table 6.2.7.3-1 defines `OUT_OF_SYNC` for a wrong sequence number, but no clause says which value an update must carry.
+- **Interpretation chosen**: The successor rule is a parameter of the model (`follows`).
+- **Alternatives**: Assume the increment by one of the Sh interface (TS 29.328).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.Sdm.RepoHss.follows`, `FiveGLean.TS29562.Sdm.repositoryPut`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
 
 - **TS / clause**: TS 29.509, clauses 5.2.2.2.4 and B.2

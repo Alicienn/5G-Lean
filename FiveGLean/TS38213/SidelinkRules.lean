@@ -128,10 +128,6 @@ def resourceFromIndicator (set : List Nat) (indicator : Nat) : Option Nat := set
 @[req "REQ-38213-16.5-063"]
 def oneGrantPerPucch (grants : List Nat) : Bool := grants.eraseDups.length ≤ 1
 
-/-- The DCI format 3_0 CRC is scrambled with SL-RNTI or SL-CS-RNTI. -/
-@[req "REQ-38213-16.5-065"]
-def dci30Rnti : List String := ["SL-RNTI", "SL-CS-RNTI"]
-
 /-! ### Monitoring occasions of the semi-static and dynamic codebooks (clause 16.5.2.1) -/
 
 /-- The set of monitoring occasions depends on the PSFCH-to-HARQ timing values, the time gap and

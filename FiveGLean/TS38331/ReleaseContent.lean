@@ -1,0 +1,403 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 38.331 clause 5.3.8.3: actions on reception of RRCRelease
+
+The actions come in the order of the clause: timers, the unprotected case,
+redirection and priorities, idle measurements, then either suspension to
+RRC_INACTIVE or release to RRC_IDLE. The 60 ms delay is handled elsewhere.
+-/
+
+namespace FiveGLean.TS38331.ReleaseContent
+
+open FiveGLean.Spec
+
+inductive Act where
+  | stop (timer : String)
+  | start (timer : String)
+  | store (what : String)
+  | release (what : String)
+  | remove (what : String)
+  | apply (what : String)
+  | indicate (what : String)
+  | suspend (what : String)
+  | reestablish (what : String)
+  | goIdle (cause : String)
+  | enterInactive (relaySelection : Bool)
+  deriving Repr, DecidableEq
+
+def when_ (c : Bool) (l : List Act) : List Act := if c then l else []
+
+/-! ## Timers -/
+
+structure Timers where
+  t316 : Bool := false
+  fastMcgReporting : Bool := false
+  hasPScellGlobalId : Bool := false
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.8.3-003" "REQ-38331-5.3.8.3-004"]
+def inactivityTimers : List Act := [.stop "T380", .stop "T320"]
+
+/-- A running T316 is stopped; its elapsed time and the PSCell are recorded for
+the fast recovery report, or the report is cleared. -/
+@[req "REQ-38331-5.3.8.3-005" "REQ-38331-5.3.8.3-006" "REQ-38331-5.3.8.3-007"
+  "REQ-38331-5.3.8.3-008"]
+def fastRecovery (t : Timers) : List Act :=
+  when_ t.t316 (.stop "T316" ::
+    (if t.fastMcgReporting then
+      [.store "elapsedTimeT316",
+        .store (if t.hasPScellGlobalId then "pSCellId: global identity"
+          else "pSCellId: physical identity and frequency")]
+    else [.remove "VarRLF-Report"]))
+
+@[req "REQ-38331-5.3.8.3-009" "REQ-38331-5.3.8.3-010" "REQ-38331-5.3.8.3-011"]
+def otherTimers : List Act := [.stop "T350", .stop "T346g", .stop "T348"]
+
+/-! ## Without AS security -/
+
+/-- An unprotected release is honoured only for `waitTime`: the UE goes to
+idle with cause `other`. -/
+@[req "REQ-38331-5.3.8.3-012" "REQ-38331-5.3.8.3-013"]
+def unprotected : List Act := [.goIdle "other"]
+
+/-! ## Redirection and priorities -/
+
+structure Redirect where
+  toEutra : Bool := false
+  cnType : Option String := none
+  voiceFallback : Bool := false
+  priorities : Bool := false
+  t320 : Bool := false
+  deprioritisation : Bool := false
+  supportsDeprioritisation : Bool := false
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.8.3-014" "REQ-38331-5.3.8.3-015"]
+def redirection (r : Redirect) : List Act :=
+  when_ r.toEutra
+    (when_ r.cnType.isSome [.indicate "available CN types and cnType"]
+      ++ when_ r.voiceFallback [.indicate "release for EPS fallback"])
+
+/-- Dedicated priorities are stored, else the broadcast ones apply. -/
+@[req "REQ-38331-5.3.8.3-016" "REQ-38331-5.3.8.3-017" "REQ-38331-5.3.8.3-018"]
+def priorities (r : Redirect) : List Act :=
+  if r.priorities then
+    .store "cellReselectionPriorities" :: when_ r.t320 [.start "T320"]
+  else [.apply "broadcast reselection priorities"]
+
+@[req "REQ-38331-5.3.8.3-019" "REQ-38331-5.3.8.3-020"]
+def deprioritise (r : Redirect) : List Act :=
+  when_ (r.deprioritisation && r.supportsDeprioritisation)
+    [.start "T325", .store "deprioritisationReq"]
+
+/-! ## Idle measurement configuration -/
+
+structure IdleConfig where
+  t331Running : Bool := false
+  setup : Bool := false
+  /-- The optional fields present, by name. -/
+  fields : List String := []
+  deriving Repr, DecidableEq
+
+def idleFields : List String :=
+  ["measIdleCarrierListNR", "measIdleCarrierListEUTRA", "validityAreaList",
+    "measReselectionCarrierListNR", "measReselectionValidityDuration", "measIdleValidityDuration"]
+
+@[req "REQ-38331-5.3.8.3-021" "REQ-38331-5.3.8.3-022" "REQ-38331-5.3.8.3-023"
+  "REQ-38331-5.3.8.3-024"]
+def idleMeasurements (c : IdleConfig) : List Act :=
+  when_ c.t331Running [.stop "T331", .apply "5.7.8.3"]
+    ++ when_ c.setup ([.store "measIdleDuration", .start "T331"]
+      ++ (idleFields.filter c.fields.contains).map .store)
+
+@[req "REQ-38331-5.3.8.3-025" "REQ-38331-5.3.8.3-026" "REQ-38331-5.3.8.3-027"
+  "REQ-38331-5.3.8.3-028"]
+theorem present_field_stored (c : IdleConfig) (f : String) (h : c.setup = true)
+    (k : f ∈ idleFields) (p : f ∈ c.fields) : .store f ∈ idleMeasurements c := by
+  unfold idleMeasurements when_
+  simp [h, k, p]
+
+@[req "REQ-38331-5.3.8.3-029" "REQ-38331-5.3.8.3-030"]
+theorem nothing_stored_without_setup (c : IdleConfig) (f : String) (h : c.setup = false) :
+    .store f ∉ idleMeasurements c := by
+  unfold idleMeasurements when_
+  cases c.t331Running <;> simp [h]
+
+/-! ## Suspension -/
+
+inductive SetupRelease where
+  | absent
+  | setup
+  | release
+  deriving Repr, DecidableEq
+
+structure Suspend where
+  sdtDrbs : List Nat := []
+  sdtSrb2 : Bool := false
+  sdtConfigured : Bool := false
+  rlcBearers : List Nat := []
+  cgSdt : Bool := false
+  srsInactive : Bool := false
+  srsValidityNonPreconfig : SetupRelease := .absent
+  srsValidityPreconfig : SetupRelease := .absent
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.8.3-031" "REQ-38331-5.3.8.3-032"]
+def macAndConfig : List Act :=
+  [.release "default MAC cell group; reset MAC",
+    .apply "suspendConfig except nextHopChainingCount"]
+
+@[req "REQ-38331-5.3.8.3-033" "REQ-38331-5.3.8.3-034" "REQ-38331-5.3.8.3-035"
+  "REQ-38331-5.3.8.3-036"]
+def smallData (s : Suspend) : List Act :=
+  when_ s.sdtConfigured
+    (s.sdtDrbs.map (fun d => .apply s!"SDT on DRB {d}")
+      ++ when_ s.sdtSrb2 [.apply "SDT on SRB2"]
+      ++ s.rlcBearers.map (fun b => .reestablish s!"RLC bearer {b}")
+      ++ [.apply "PDCP SDU discard on SRB1 and SRB2"])
+
+@[req "REQ-38331-5.3.8.3-037" "REQ-38331-5.3.8.3-038" "REQ-38331-5.3.8.3-039"
+  "REQ-38331-5.3.8.3-040"]
+def resources (s : Suspend) : List Act :=
+  when_ (s.sdtConfigured && s.cgSdt)
+      [.apply "CG-SDT resources", .start "cg-SDT-TimeAlignmentTimer"]
+    ++ when_ s.srsInactive
+      [.apply "inactive positioning SRS", .start "inactivePosSRS-TimeAlignmentTimer"]
+    ++ (match s.srsValidityNonPreconfig with
+      | .setup => [.apply "validity area SRS", .start "inactivePosSRS-ValidityAreaTAT"]
+      | .release => [.release "validity area SRS"]
+      | .absent => [])
+
+@[req "REQ-38331-5.3.8.3-041" "REQ-38331-5.3.8.3-042"]
+def preconfiguredAreas (s : Suspend) : List Act :=
+  match s.srsValidityPreconfig with
+  | .setup => [.store "preconfigured SRS validity areas", .apply "5.7.20"]
+  | .release => [.remove "preconfigured SRS validity areas"]
+  | .absent => []
+
+@[req "REQ-38331-5.3.8.3-043" "REQ-38331-5.3.8.3-044" "REQ-38331-5.3.8.3-045"]
+def mobilityCleanup : List Act :=
+  [.release "LTM configuration", .remove "VarConditionalReconfig entries",
+    .remove "servingSecurityCellSetId"]
+
+/-! ### Conditional measurement identities -/
+
+structure MeasId where
+  id : Nat
+  object : Nat
+  report : Nat
+  condTrigger : Bool
+  deriving Repr, DecidableEq
+
+/-- Measurement identities for conditional triggers go with their report
+configurations, and with objects nothing else uses. -/
+@[req "REQ-38331-5.3.8.3-048"]
+def keptIds (ids : List MeasId) : List MeasId := ids.filter (!·.condTrigger)
+
+@[req "REQ-38331-5.3.8.3-046"]
+def removedReports (ids : List MeasId) : List Nat := (ids.filter (·.condTrigger)).map (·.report)
+
+@[req "REQ-38331-5.3.8.3-047"]
+def removedObjects (ids : List MeasId) : List Nat :=
+  (ids.filter fun m => m.condTrigger &&
+    ids.all fun k => k.object != m.object || k.condTrigger).map (·.object)
+
+theorem no_conditional_left (ids : List MeasId) : ∀ m ∈ keptIds ids, m.condTrigger = false := by
+  intro m h
+  simpa using (List.mem_filter.mp h).2
+
+theorem used_object_survives (ids : List MeasId) (m : MeasId) (h : m ∈ ids)
+    (k : m.condTrigger = false) : m.object ∉ removedObjects ids := by
+  unfold removedObjects
+  intro c
+  obtain ⟨x, hx, e⟩ := List.mem_map.mp c
+  have hp := (List.mem_filter.mp hx).2
+  simp only [Bool.and_eq_true, List.all_eq_true] at hp
+  have := hp.2 m h
+  simp [e, k] at this
+
+/-! ### Relay, NCR and application layer -/
+
+structure Roles where
+  ncr : Bool := false
+  ncrPeriodic : Bool := false
+  remoteUeNoMp : Bool := false
+  pc5Released : Bool := false
+  idleInactiveAppConfigs : List Nat := []
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.8.3-049" "REQ-38331-5.3.8.3-050"]
+def ncrForwarding (r : Roles) : List Act :=
+  when_ r.ncr [.indicate (if r.ncrPeriodic then "NCR-Fwd: continue periodic sets only"
+    else "NCR-Fwd: cease forwarding")]
+
+@[req "REQ-38331-5.3.8.3-051" "REQ-38331-5.3.8.3-052" "REQ-38331-5.3.8.3-053"]
+def srb1 (r : Roles) : List Act :=
+  if r.remoteUeNoMp then
+    if r.pc5Released then [.indicate "PC5 unicast link release"]
+    else [.reestablish "sidelink RLC for SRB1"]
+  else [.reestablish "RLC for SRB1"]
+
+@[req "REQ-38331-5.3.8.3-054" "REQ-38331-5.3.8.3-055" "REQ-38331-5.3.8.3-056"]
+def appLayer (r : Roles) : List Act :=
+  r.idleInactiveAppConfigs.flatMap fun i =>
+    [.indicate s!"release of RAN visible configuration {i}",
+      .remove s!"RAN visible reports of {i}", .apply "5.5b.1.2"]
+
+/-! ### The stored context -/
+
+structure Context where
+  kgnb : Nat
+  kRrcInt : Nat
+  ncc : Nat
+  cellIdentity : Nat
+  pci : Nat
+  cRnti : Nat
+  deriving Repr, DecidableEq
+
+structure ResumeReply where
+  /-- The release answers a resume request. -/
+  answersResume : Bool := false
+  kgnb : Nat := 0
+  kRrcInt : Nat := 0
+  receivedNcc : Nat := 0
+  cellIdentity : Nat := 0
+  cellPci : Nat := 0
+  cellCRnti : Nat := 0
+  /-- Present for a remote UE: its relay identity and the relay's cell. -/
+  remote : Option (Nat × Nat) := none
+  deriving Repr, DecidableEq
+
+/-- In reply to a resume the stored context takes the current keys, chaining
+count, cell and identity; a remote UE takes those of its relay. -/
+@[req "REQ-38331-5.3.8.3-058" "REQ-38331-5.3.8.3-059" "REQ-38331-5.3.8.3-060"
+  "REQ-38331-5.3.8.3-061"]
+def refresh (m : ResumeReply) : Context :=
+  { kgnb := m.kgnb, kRrcInt := m.kRrcInt, ncc := m.receivedNcc, cellIdentity := m.cellIdentity,
+    pci := m.remote.elim m.cellPci (·.2), cRnti := m.remote.elim m.cellCRnti (·.1) }
+
+@[req "REQ-38331-5.3.8.3-062" "REQ-38331-5.3.8.3-063" "REQ-38331-5.3.8.3-064"]
+theorem direct_ue_takes_cell_identity (m : ResumeReply) (h : m.remote = none) :
+    (refresh m).cRnti = m.cellCRnti ∧ (refresh m).pci = m.cellPci := by
+  simp [refresh, h]
+
+@[req "REQ-38331-5.3.8.3-057" "REQ-38331-5.3.8.3-065" "REQ-38331-5.3.8.3-066"]
+def resumeReplyActions : List Act :=
+  [.stop "T319", .store "nextHopChainingCount of the current KgNB", .stop "T319a"]
+
+def notInContext : List String :=
+  ["reconfigurationWithSync of the PCell", "reconfigurationWithSync of the PSCell",
+    "mobilityControlInfoSCG of the E-UTRA PSCell", "servingCellConfigCommonSIB",
+    "sl-L2RelayUE-Config", "sl-L2RemoteUE-Config", "aerial-Config", "cellDTX-DRX-Config"]
+
+/-- What goes in the Inactive AS context out of the current configuration. -/
+@[req "REQ-38331-5.3.8.3-069" "REQ-38331-5.3.8.3-070" "REQ-38331-5.3.8.3-071"
+  "REQ-38331-5.3.8.3-072"]
+def storedParameters (configured : List String) : List String :=
+  configured.filter (!notInContext.contains ·)
+
+@[req "REQ-38331-5.3.8.3-073" "REQ-38331-5.3.8.3-074" "REQ-38331-5.3.8.3-075"
+  "REQ-38331-5.3.8.3-076"]
+theorem excluded_not_stored (cfg : List String) (p : String) (h : p ∈ notInContext) :
+    p ∉ storedParameters cfg := by
+  simp [storedParameters, h]
+
+@[req "REQ-38331-5.3.8.3-067" "REQ-38331-5.3.8.3-068" "REQ-38331-5.3.8.3-077"]
+def freshContext : List Act :=
+  [.release "CSI logged measurement configuration",
+    .release "loggedDataCollectionAssistanceConfig",
+    .store "unconfirmed application layer report containers"]
+
+/-! ### Bearers, relaying and state -/
+
+structure Paths where
+  relayChannels : Bool := false
+  srap : Bool := false
+  slIndirect : Bool := false
+  n3cIndirect : Bool := false
+  n3cRelay : Bool := false
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.8.3-078" "REQ-38331-5.3.8.3-079" "REQ-38331-5.3.8.3-080"]
+def suspendBearers : List Act :=
+  [.suspend "SRBs and DRBs except SRB0 and broadcast MRBs",
+    .suspend "multicast MRBs not received in inactive",
+    .indicate "PDCP suspend"]
+
+@[req "REQ-38331-5.3.8.3-081" "REQ-38331-5.3.8.3-082" "REQ-38331-5.3.8.3-083"]
+def relayResources (p : Paths) : List Act :=
+  when_ p.relayChannels [.release "Uu relay RLC channels", .release "PC5 relay RLC channels"]
+    ++ when_ p.srap [.release "SRAP entity"]
+
+@[req "REQ-38331-5.3.8.3-084" "REQ-38331-5.3.8.3-085" "REQ-38331-5.3.8.3-086"
+  "REQ-38331-5.3.8.3-087"]
+def indirectPaths (p : Paths) : List Act :=
+  when_ p.slIndirect
+      [.release "cell identity and relay UE ID", .indicate "PC5 unicast link release"]
+    ++ when_ p.n3cIndirect
+      [.release "n3c-IndirectPathAddChange", .indicate "non-3GPP connection not used"]
+
+@[req "REQ-38331-5.3.8.3-088" "REQ-38331-5.3.8.3-089"]
+def n3cRelaying (p : Paths) : List Act :=
+  when_ p.n3cRelay
+    [.release "n3c-IndirectPathConfigRelay", .indicate "non-3GPP connection not used"]
+
+structure Final where
+  t380 : Bool := false
+  waitTime : Bool := false
+  t390 : Bool := false
+  remoteCapable : Bool := false
+  resumeIndication : Bool := false
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.8.3-090" "REQ-38331-5.3.8.3-091" "REQ-38331-5.3.8.3-092"]
+def waiting (f : Final) : List Act :=
+  when_ f.t380 [.start "T380"]
+    ++ when_ f.waitTime
+      [.start "T302", .indicate "barring for all access categories but 0 and 2"]
+
+@[req "REQ-38331-5.3.8.3-093" "REQ-38331-5.3.8.3-094" "REQ-38331-5.3.8.3-095"]
+def barringEnd (f : Final) : List Act :=
+  when_ f.t390 [.stop "T390", .apply "5.3.14.4"] ++ [.indicate "RRC connection suspended"]
+
+/-- A remote-capable UE may also select a relay. -/
+@[req "REQ-38331-5.3.8.3-096" "REQ-38331-5.3.8.3-097" "REQ-38331-5.3.8.3-098"]
+def enter (f : Final) : List Act :=
+  .enterInactive f.remoteCapable ::
+    when_ f.resumeIndication [.apply "paging with the stored full I-RNTI (5.3.2.3)"]
+
+structure Multicast where
+  setup : Bool := false
+  ptmForListenedSession : Bool := false
+  sameCell : Bool := false
+  mcch : Bool := false
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.8.3-099" "REQ-38331-5.3.8.3-100" "REQ-38331-5.3.8.3-101"]
+def multicast (m : Multicast) : List Act :=
+  when_ (m.setup && m.ptmForListenedSession && m.sameCell)
+      (.apply "multicast PTM configuration (5.10.3)"
+        :: when_ m.mcch [.apply "monitor multicast MCCH-RNTI (5.10.1.2)"])
+    ++ [.remove "logged CSI measurement entries"]
+
+/-- Without `suspendConfig` the release goes to idle. -/
+@[req "REQ-38331-5.3.8.3-102"]
+def withoutSuspend (suspendIncluded : Bool) : List Act :=
+  when_ (!suspendIncluded) [.goIdle "other"]
+
+theorem suspend_does_not_go_idle : withoutSuspend true = [] := rfl
+
+/-! ## Examples -/
+
+#guard fastRecovery {} = []
+#guard srb1 { remoteUeNoMp := true } = [.reestablish "sidelink RLC for SRB1"]
+#guard priorities {} = [.apply "broadcast reselection priorities"]
+#guard removedObjects [{ id := 1, object := 1, report := 1, condTrigger := true },
+  { id := 2, object := 1, report := 2, condTrigger := false }] = []
+#guard storedParameters ["drx-Config", "aerial-Config"] = ["drx-Config"]
+
+end FiveGLean.TS38331.ReleaseContent

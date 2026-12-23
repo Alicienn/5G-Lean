@@ -112,6 +112,23 @@ theorem fallback_other (items : List Item) (h : .other ∈ items) : fallback ite
     intro e; rw [e] at h; simp at h
   simp [h1, h2, h3]
 
+/-- A single SPS release falls back exactly when its counter DAI is 1. -/
+@[req "REQ-38213-9.1.2.2-005" "REQ-38213-9.1.2.2-018" "REQ-38213-9.1.2.2-027"]
+theorem fallback_release (c : Nat) : fallback [.spsRelease c] = true ↔ c = 1 := by
+  by_cases h : c = 1 <;> simp [fallback, h]
+
+/-- Any number of SPS receptions alone falls back. -/
+@[req "REQ-38213-9.1.2.2-006" "REQ-38213-9.1.2.2-019" "REQ-38213-9.1.2.2-028"]
+theorem fallback_spsOnly (n : Nat) : fallback (List.replicate (n + 1) .spsPdsch) = true := by
+  simp [fallback]
+
+/-- A single PDSCH scheduled by DCI format 1_0 or 4_1 falls back exactly when it is on the
+PCell with counter DAI 1. -/
+@[req "REQ-38213-9.1.2.2-007" "REQ-38213-9.1.2.2-020" "REQ-38213-9.1.2.2-029"]
+theorem fallback_single (c : Nat) (onPCell : Bool) :
+    fallback [.pdsch10 c onPCell] = true ↔ c = 1 ∧ onPCell = true := by
+  by_cases h : c = 1 <;> cases onPCell <;> simp [fallback, h]
+
 /-! ### SPS receptions (clause 9.1.2) -/
 
 /-- The SPS part: serving cells in order, then SPS configurations, then slots; a slot contributes
@@ -355,5 +372,17 @@ def onPusch (vDai : Nat) (items : List Item) : Bool := vDai == 1 || fallback ite
 @[req "REQ-38213-9.1.2.2-009" "REQ-38213-9.1.2.2-010" "REQ-38213-9.1.2.2-011"]
 def puschBit (detectedOccasion puschDciOccasion : Nat) (ack : Bool) : Bool :=
   ack && decide (detectedOccasion ≤ puschDciOccasion)
+
+/-- Without a DAI field in the scheduling of the PUSCH, a codebook is multiplexed only when the
+semi-static codebook is configured and something with enabled feedback was received for that
+PUSCH. -/
+@[req "REQ-38213-9.1.2.2-001" "REQ-38213-9.1.2.2-002" "REQ-38213-9.1.2.2-003"]
+def noDaiMultiplexes (semiStatic receivedForPusch : Bool) : Bool :=
+  semiStatic && receivedForPusch
+
+/-- A DCI format switching the DL BWP is too late when it is within `N2` symbols before the
+first symbol of the PUSCH that carries the HARQ-ACK. -/
+@[req "REQ-38213-9.1.2.2-012"]
+def bwpSwitchTooLate (dciEnd puschStart n2 : Nat) : Bool := decide (puschStart < dciEnd + n2)
 
 end FiveGLean.TS38213.Type1
