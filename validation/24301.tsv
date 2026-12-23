@@ -3320,3 +3320,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.6-077	FiveGLean.TS24301.Machin
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-012	FiveGLean.TS24301.Machine.Ue.onValidChallenge	01771f49e8d48160	b85e26e05595309a	fdeacbe6f36a810f	restartGuard cfg s
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-027	FiveGLean.TS24301.Machine.Ue.onValidChallenge	680ede177e7eecdc	b85e26e05595309a	fdeacbe6f36a810f	.stop .t3420
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-028	FiveGLean.TS24301.Machine.Ue.onValidChallenge	e77399b241fdc859	b85e26e05595309a	fdeacbe6f36a810f	[send .authResponse]
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.2.7-031	FiveGLean.TS24301.Machine.Ue.networkFailed	05b2f687646b9c00	3845f295e24cd7f8	7cdb2e639cf4380f	neither the local release request nor the barred cell
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-032	FiveGLean.TS24301.Machine.Ue.networkFailed	a09099c64366f0b0	3845f295e24cd7f8	7cdb2e639cf4380f	restartGuard cfg s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-005	FiveGLean.TS24301.Machine.Ue.onFailedChallenge	24063199aa794a18	277ed0952f56a3de	4feb1cebcf270083	stopProc
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-024	FiveGLean.TS24301.Machine.Ue.onFailedChallenge	24063199aa794a18	277ed0952f56a3de	4feb1cebcf270083	stopProc
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-046	FiveGLean.TS24301.Machine.Ue.onFailedChallenge	07769d942fc90669	277ed0952f56a3de	4feb1cebcf270083	if 2 ≤ s.authFails then networkFailed cfg s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-023	FiveGLean.TS24301.Machine.Ue.onDetachCmd	3a16936e62024a1b	661edb17dae63bb3	8358206ccfe241ef	else startDetach cfg s
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.3.2.6-063	FiveGLean.TS24301.Machine.Ue.onDetachCmd	6929d841a46e04e4	661edb17dae63bb3	8358206ccfe241ef	removal of the USIM is not modelled
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-020	FiveGLean.TS24301.Machine.Ue.onNewTrackingArea	a97d2577bcbcdb68	1cca474216ca0442	559922f54c827113	| .attaching => startAttach cfg s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.4-026	FiveGLean.TS24301.Machine.Ue.onNewTrackingArea	6abac0b99a5e4072	1cca474216ca0442	559922f54c827113	startTau cfg { s with detachAfterTau := true }
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.2.7-043	FiveGLean.TS24301.Machine.Ue.onLowerLayerFailure	4ba8467167fdab44	6bd356c4f5f02be0	4aadbff8203ae9c7	entering EMM-IDLE mode is not modelled
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-010	FiveGLean.TS24301.Machine.Ue.onLowerLayerFailure	1e3048ae8f3a362c	6bd356c4f5f02be0	4aadbff8203ae9c7	| .attaching => attachFailed cfg s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.4-006	FiveGLean.TS24301.Machine.Ue.onLowerLayerFailure	90a3a44748d3cd63	6bd356c4f5f02be0	4aadbff8203ae9c7	| .detaching => deregister s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-028	FiveGLean.TS24301.Machine.Ue.onTransmissionFailure	38b1e6d13e349f98	9299788f6e08f94b	ffd647b9eb22592f	| .attaching => startAttach cfg s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.4-031	FiveGLean.TS24301.Machine.Ue.onTransmissionFailure	cb3f306c08feec6a	9299788f6e08f94b	ffd647b9eb22592f	| .detaching => startDetach cfg s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-018	FiveGLean.TS24301.Machine.Ue.onAttachReject	41cb2cbc108c7013	748320a5a7b3e2f8	6c40d99d97dddd9b	if protocolCause cause then { s with attachCount := 4 }
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.3.2.6-065	FiveGLean.TS24301.Machine.Ue.onTauAccept	73d35b7e37cd6126	405f73ddbe432423	66a2e7807ff0c2d7	the deferral during the update is not stated here and the command started the detach at once
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.5-051	FiveGLean.TS24301.Machine.Ue.onTauReject	d5ed0bb82ff50df1	e994e1a992e95be6	d87e555689e9a7eb	else if cause = 9 || cause = 10 then startAttach cfg s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.5-056	FiveGLean.TS24301.Machine.Ue.onTauReject	ce9b278b706d2a7f	e994e1a992e95be6	d87e555689e9a7eb	else if cause = 9 || cause = 10 then startAttach cfg s
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.1.4.1-004	FiveGLean.TS24301.Machine.Ue.onServiceAccept	cdcaea26108dd84d	e1605bd709391280	19c4d84df32a0d5b	no service request attempt counter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.2-004	FiveGLean.TS24301.Machine.Ue.onDetachAccept	9871eccc176fe83a	c738a0a8258f2ac6	179db6ddb453678f	then deregister s else noChange s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.2-006	FiveGLean.TS24301.Machine.Ue.onDetachAccept	b9065946ad92585f	c738a0a8258f2ac6	179db6ddb453678f	then deregister s else noChange s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-025	FiveGLean.TS24301.Machine.Ue.detachWhileAttaching	5a3b1ce9e69cdaa5	8e3da5aabe6dc62f	990c67805d0fe65b	else deregister s [send .detachAccept]
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.1.2.6-026	FiveGLean.TS24301.Machine.Ue.detachWhileAttaching	c59fdd980a8093fd	8e3da5aabe6dc62f	990c67805d0fe65b	the local release of the signalling connection is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-027	FiveGLean.TS24301.Machine.Ue.detachWhileAttaching	dc5ac1ccfda44e5d	8e3da5aabe6dc62f	990c67805d0fe65b	if kind.keepsEps then noChange s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.6-023	FiveGLean.TS24301.Machine.Ue.detachWhileUpdating	9fe4f3743cdaefd8	6079c925dba319ed	df9b2e6274a24d6f	else deregister s [send .detachAccept]
