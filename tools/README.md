@@ -19,6 +19,12 @@ and the requirement identifiers (no sentence text) are public.
 
 `common.py` holds shared helpers.
 
+The sentences, and therefore which requirement ids can be matched, depend on the converter
+versions. CI runs on `ubuntu-latest`. On TS 38.212, pandoc 3.7.0.2 with LibreOffice 26.2
+reproduces the CI requirement list exactly; pandoc 3.1.3 with LibreOffice 24.2 (Ubuntu 24.04)
+misses 3033 of its sentences. Before linking requirements,
+compare the sha256 values of a local extraction with the `requirements` artifact of CI.
+
 * **lock_specs.py** expands the scope (ranges such as `29.500-29.599`) against
   the archive series listing, picks the latest Release 19 zip of each TS
   (version letter `j`; `v` = 3 base-36 digits for major.minor.patch, so
