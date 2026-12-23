@@ -31,14 +31,12 @@ inductive Reaction where
   deriving DecidableEq, Repr
 
 /-- The checks of clause 7 apply in this order of precedence. -/
-@[req "REQ-24301-7.1-001"]
 def precedence : List String :=
   ["7.2 too short", "7.3 PTI and bearer identity", "7.4 message type", "7.5 mandatory IE",
     "7.6 unknown and unforeseen IE", "7.7 non-mandatory IE", "7.8 semantics"]
 
 /-- Network handling is implementation dependent, with the mandatory and recommended behaviour of
 this clause assumed for extensions. -/
-@[req "REQ-24301-7.1-002", req "REQ-24301-7.1-003"]
 def assumedForExtensions (mandatoryOrRecommended : Bool) : Bool := mandatoryOrRecommended
 
 /-- A message too short to hold the message type is ignored. -/

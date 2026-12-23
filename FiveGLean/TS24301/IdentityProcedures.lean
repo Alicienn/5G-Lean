@@ -85,7 +85,6 @@ def atucUpdate (s : UeStore) (plmn : Nat) (supports : Bool) (c : Command) : UeSt
   | none => s
 
 /-- The UE's answer. -/
-@[req "REQ-24301-5.4.1.3-009"]
 def complete : String := "GUTI REALLOCATION COMPLETE"
 
 /-- The MME's records of the old and new values. -/
@@ -131,7 +130,6 @@ def paging (oldAttemptsLeft newAttemptsLeft : Nat) (newTai : Bool) : PageWith ×
   else (.imsi, false)
 
 /-- With a new TAI list and new GUTI paging, the new list replaces the old. -/
-@[req "REQ-24301-5.4.1.6-008"]
 def areaForNewTmsi (m : Mme) : List Nat := m.taiList
 
 /-- A response under the new paging keeps only the new values. -/
@@ -183,7 +181,6 @@ def onCollision : Collision → Handling
   | .extendedService => ⟨false, false, true⟩
 
 /-- After an abort a new reallocation may follow. -/
-@[req "REQ-24301-5.4.1.6-021"]
 def mayReallocateAgain (aborted : Bool) : Bool := aborted
 
 /-- Lower layer delivery failure. -/
@@ -236,7 +233,6 @@ def restart (duringTau duringAttach taiChanged inList : Bool) : Restart :=
   else if duringTau then .tau else if duringAttach then .attach else .upToUe
 
 /-- Other disturbances leave the re-run to the UE. -/
-@[req "REQ-24301-5.4.4.5-006"]
 def otherAbort : Restart := .upToUe
 
 /-- The network on a lower layer failure and T3470 expiry. -/
@@ -264,7 +260,6 @@ def retransmitsIdentity (f : Failure) : Bool := retransmits f
 /-! ## EMM information -/
 
 /-- The network may send information at any time during an EMM context. -/
-@[req "REQ-24301-5.4.5.1-002", req "REQ-24301-5.4.5.2-001"]
 def mayInform (emmContext : Bool) : Bool := emmContext
 
 /-- A UE supporting the message accepts it and may use the content, else it returns EMM STATUS

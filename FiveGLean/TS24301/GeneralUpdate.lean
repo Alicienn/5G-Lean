@@ -67,7 +67,6 @@ structure Offer where
   deriving DecidableEq, Repr
 
 /-- The network may send either or both lists in ATTACH ACCEPT or TAU ACCEPT. -/
-@[req "REQ-24301-5.3.7-005"]
 def offer (localList extended : Option (List Nat)) : Offer := ⟨localList, extended, .country⟩
 
 /-- The stored lists and the validity of the extended one. -/
@@ -165,7 +164,6 @@ def persist (c : Counters) (n1 : Bool) : Counters := { c with inNonVolatile := n
 def onUiccRemoval (_ : Counters) : Counters := {}
 
 /-- Power saving mode and MICO mode leave the counters. -/
-@[req "REQ-24301-5.3.7-026"]
 def onPowerMode (c : Counters) (_active : Bool) : Counters := c
 
 /-- Increment the counter of a PLMN while below the implementation maximum. -/
@@ -275,7 +273,6 @@ def fiveGHandling (singleRegistration : Bool) (cause : Nat) : Option (Nat ⊕ Un
   else none
 
 /-- The home handling ends with a search for a cell in the same PLMN. -/
-@[req "REQ-24301-5.3.7-046"]
 def homeSearch (_r : Registration) : Next := .searchCellSamePlmn
 
 /-- Outside the home PLMN, #11, #35 and #36 bump the attempt counter and #14 the PS one. -/

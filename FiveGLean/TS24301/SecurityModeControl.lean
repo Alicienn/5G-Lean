@@ -250,7 +250,6 @@ inductive Ask where
   deriving DecidableEq, Repr
 
 /-- The MME may ask for the IMEISV, at its choice. -/
-@[req "REQ-24301-5.4.3.2-033"]
 def imeisvRequested (mmeWants : Bool) : Bool := mmeWants
 
 /-- Whether the MME asks for the UE radio capability ID. -/
@@ -448,7 +447,6 @@ def answer (u : UeState) (c : Command) : UeAnswer :=
 def onReject (r : MmeRun) : MmeRun := { r with t3460 := false, triggerOngoing := false }
 
 /-- Both sides protect the reject and later messages with the context used before, if any. -/
-@[req "REQ-24301-5.4.3.5-004"]
 def contextAfterReject {α : Type} (before : Option α) (_offered : α) : Option α := before
 
 /-! ## 5.4.3.6 Abnormal cases in the UE -/

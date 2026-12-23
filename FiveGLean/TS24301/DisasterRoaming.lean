@@ -16,7 +16,6 @@ namespace FiveGLean.TS24301.Disaster
 open FiveGLean.Spec
 
 /-- A UE supporting MINT-EPS says so at attach and tracking area update. -/
-@[req "REQ-24301-4.12-001", req "REQ-24301-4.12-002"]
 def indication (supports : Bool) : Bool := supports
 
 /-- The procedure and type used on a PLMN selected for disaster roaming. -/

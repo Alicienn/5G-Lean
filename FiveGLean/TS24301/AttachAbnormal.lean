@@ -58,11 +58,9 @@ when the ESM cause is not #54. -/
 def mayCounterTo5ForCause19 (lowPriority : Bool) (esmCause : Nat) : Bool := !lowPriority && esmCause != 54
 
 /-- A retransmission towards a different APN may stop T3411 or T3402. -/
-@[req "REQ-24301-5.5.1.2.6-016"]
 def mayStopTimersForOtherApn (needsOtherApn : Bool) : Bool := needsOtherApn
 
 /-- An emergency handover attach stops T3411 and T3402. -/
-@[req "REQ-24301-5.5.1.2.6-017"]
 def stopsTimersForEmergencyHandover (requestTypeHandover : Bool) : Bool := requestTypeHandover
 
 /-- EMM causes #95, #96, #97, #99 and #111 set the counter to 5 (not for emergency). -/
@@ -104,7 +102,6 @@ is unsupported; otherwise ATTACH COMPLETE with the reject, or a detach. -/
 def esmFailureAction (emmRegWithoutPdn : Bool) : Bool := !emmRegWithoutPdn
 
 /-- NO-CELL-AVAILABLE after the abort. -/
-@[req "REQ-24301-5.5.1.2.6-032"]
 def abortEntersNoCellAvailable (aborted : Bool) : Bool := aborted
 
 /-- "Extended wait time": T3346 starts with it (and the counter resets) when the request had the
@@ -156,7 +153,6 @@ def attachCounterIncrement (counter : Nat) (emergencyAttach extendedWaitIgnored 
   if emergencyAttach || !extendedWaitIgnored || counter ≥ 5 then counter else counter + 1
 
 /-- When T3411 expires the attach is restarted if the ESM sublayer still requires it. -/
-@[req "REQ-24301-5.5.1.2.6-057"]
 def restartsOnT3411Expiry (esmRequires : Bool) : Bool := esmRequires
 
 /-- Counter 5: identities and lists deleted, EU2, T3402 started when its network value is not zero. -/

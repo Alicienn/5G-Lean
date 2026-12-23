@@ -51,7 +51,7 @@ structure Request where
 
 /-- The default bearer request: an EPS bearer identity, the PTI of the PDN connectivity request
 and the APN with both identifier parts. -/
-@[req "REQ-24301-6.4.1.2-004", req "REQ-24301-6.4.1.2-005", req "REQ-24301-6.4.1.2-006"]
+@[req "REQ-24301-6.4.1.2-005", req "REQ-24301-6.4.1.2-006"]
 def defaultRequest (ebi pti : Nat) (network operator : String) : Request :=
   ⟨ebi, some pti, none, network, operator⟩
 
@@ -102,7 +102,6 @@ def onDisconnect (m : Mme) (sameConnection : Bool) : Mme :=
   else m
 
 /-- A low priority indication of the PDN connectivity request is kept in the default context. -/
-@[req "REQ-24301-6.4.1.3-021"]
 def storeLowPriority (requestLow : Bool) : Bool := requestLow
 
 /-! ## The UE: T3396 and the accept -/
@@ -224,22 +223,15 @@ def sendsStateIndication (ueIndicated networkIndicated : Bool) : Bool :=
   ueIndicated && networkIndicated
 
 /-- Offered UE policy containers are relayed in both directions. -/
-@[req "REQ-24301-6.4.2.1-001", req "REQ-24301-6.4.2.3-017", req "REQ-24301-6.4.2.3-018"]
 def relayPolicy (received reply : Option Nat) : Option Nat × Option Nat := (received, reply)
 
 /-! ## Procedure context and failures -/
-
-/-- Who may start a dedicated activation and how it relates to the attach and service request. -/
-@[req "REQ-24301-6.4.2.1-002", req "REQ-24301-6.4.2.1-004"]
-def mayInitiate (wbS1 byUeResourceRequest serviceRequestDone : Bool) : Bool :=
-  wbS1 && (byUeResourceRequest || serviceRequestDone)
 
 /-- A failed attach or default activation fails the default and dedicated bearers. -/
 @[req "REQ-24301-6.4.1.1-001", req "REQ-24301-6.4.2.1-003"]
 def implicitlyFailed (attachFailed defaultFailed : Bool) : Bool := attachFailed || defaultFailed
 
 /-- A TFT may be given to the default bearer at any time and changed later. -/
-@[req "REQ-24301-6.4.1.1-002"]
 def assignTft (_current new : List Filter) : List Filter := new
 
 /-- How the UE rejects a default activation: an ESM failure to EMM during attach, with the reject

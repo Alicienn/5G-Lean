@@ -69,7 +69,6 @@ def onNbNotAllowed (cause : Nat) (extendedNbNotAllowed : Bool) (m : Memo) (plmn 
   if cause = 15 && extendedNbNotAllowed then ⟨true, plmn :: m.plmns⟩ else m
 
 /-- A connected UE releases the NAS signalling locally before selecting E-UTRAN. -/
-@[req "REQ-24301-4.9-013"]
 def releaseBeforeSelecting (connected : Bool) : Bool := connected
 
 /-! ## Disabling the satellite E-UTRAN capability (clause 4.9A) -/

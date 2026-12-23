@@ -115,7 +115,6 @@ def toS1 (withoutPdn : Bool) : Change :=
   if withoutPdn then .registeredAndUpdate else .deregisterAndAttach
 
 /-- With ISR both registrations and periodic timers are kept. -/
-@[req "REQ-24301-5.1.4-007"]
 def keepsBoth (isr : Bool) : Bool := isr
 
 /-! ## CS/PS modes -/
@@ -139,7 +138,6 @@ def reactsToMmTimer (onEutran reactivationDescribed : Bool) : Bool :=
   !onEutran || reactivationDescribed
 
 /-- The eCall only UE moving to E-UTRAN transfers T3242 and T3243 to T3444 and T3445. -/
-@[req "REQ-24301-5.1.5-006"]
 def onEcallMove (t3242 t3243 : Option Nat) : Option Nat × Option Nat := (t3242, t3243)
 
 /-! ## eCall inactivity (clause 5.5.4) -/
@@ -285,7 +283,6 @@ messages may be dropped. -/
 def onNetworkMessage (delivered : Bool) : Bool × Bool := (true, !delivered)
 
 /-- An EMM STATUS message causes no state transition. -/
-@[req "REQ-24301-5.7-001"]
 def onStatus (state : Nat) (_cause : Nat) : Nat := state
 
 end FiveGLean.TS24301.EmmExtra

@@ -45,7 +45,6 @@ coverage is lost. -/
 def sendTime (lossTime maxOffset random : Nat) : Nat := lossTime - random % (maxOffset + 1)
 
 /-- While the offset timer runs the UE attempts to update and sends no NAS signalling. -/
-@[req "REQ-24301-4.11.4-008"]
 def signallingBlocked (offsetRunning : Bool) : Bool := offsetRunning
 
 /-- The reasons that stop the offset timer. -/

@@ -154,7 +154,7 @@ def servingPlmnStarts (enabled started firstData : Bool) : Bool :=
   enabled && (started || firstData)
 
 /-- Messages the UE may still send within a limit. -/
-@[req "REQ-24301-6.3.8-002", req "REQ-24301-6.3.9-001", req "REQ-24301-6.3.9-002"]
+@[req "REQ-24301-6.3.8-002", req "REQ-24301-6.3.9-001"]
 def maySend (limit : Option Nat) (sent : Nat) : Bool := limit.all (sent < ·)
 
 /-- The serving PLMN information is discarded on registration to another PLMN. -/
@@ -206,7 +206,6 @@ inductive Procedure where
 def reportsStatus (supports : Bool) (p : Procedure) : Bool := supports && p != .other
 
 /-- Changes are only signalled when the network indicated support. -/
-@[req "REQ-24301-6.3.10-003"]
 def reportsChange (networkSupports : Bool) : Bool := networkSupports
 
 /-! ## Reliable Data Service -/
@@ -231,8 +230,7 @@ structure Uas where
   deriving DecidableEq, Repr
 
 /-- The options a UAS UE includes. -/
-@[req "REQ-24301-6.3.13.2-001", req "REQ-24301-6.3.13.2-002", req "REQ-24301-6.3.13.2-003",
-  req "REQ-24301-6.3.13.3-001"]
+@[req "REQ-24301-6.3.13.2-001", req "REQ-24301-6.3.13.2-003", req "REQ-24301-6.3.13.3-001"]
 def uasOptions (supports : Bool) (caa uss uavc : Option Nat) : Option Uas :=
   if supports then some ⟨caa, uss, uavc⟩ else none
 

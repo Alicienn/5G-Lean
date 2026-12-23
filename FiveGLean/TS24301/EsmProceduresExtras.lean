@@ -214,7 +214,6 @@ def mayNotify (ueSupports connection transaction : Bool) : Bool :=
   ueSupports && (connection || transaction)
 
 /-- The indicator goes up to the upper layer. -/
-@[req "REQ-24301-6.6.2.3-001"]
 def onNotification (indicator : Nat) : Nat × String := (indicator, "upper layer")
 
 /-- Retransmission after mobility. -/
@@ -299,7 +298,7 @@ structure Data where
   deriving DecidableEq, Repr
 
 /-- The UE passes data, bearer identity and release assistance to EMM. -/
-@[req "REQ-24301-6.6.4.2-003", req "REQ-24301-6.6.5.2-001"]
+@[req "REQ-24301-6.6.5.2-001"]
 def data (ebi : Nat) (payload : List Nat) (release : Option Nat) : Data :=
   ⟨ebi, payload, release⟩
 

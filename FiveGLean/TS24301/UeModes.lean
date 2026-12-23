@@ -285,12 +285,11 @@ def ceUeValue (voiceCentric ceAllowedSignalled : Bool) (normal ce : Nat) : Nat :
   if !voiceCentric && ceAllowedSignalled then ce else normal
 
 /-- The MME stores the CE mode B support and uses the CE values when not restricted. -/
-@[req "REQ-24301-4.8.1-004", req "REQ-24301-4.8.1-005"]
+@[req "REQ-24301-4.8.1-005"]
 def ceMmeValue (supportsModeB : Bool) (restricted : Bool) (normal ce : Nat) : Nat :=
   if supportsModeB && !restricted then ce else normal
 
 /-- Over satellite access, WB-S1/CE values apply to UE and MME. -/
-@[req "REQ-24301-4.8.2-001", req "REQ-24301-4.8.2-003"]
 def satelliteValue (_side : Side) (_f : Family) (ceTable : Nat) : Nat := ceTable
 
 end FiveGLean.TS24301.UeModes
