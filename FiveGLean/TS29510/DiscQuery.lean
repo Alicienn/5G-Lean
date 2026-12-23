@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.Optional
 import FiveGLean.TS29510.DataEnums
 
 /-!
@@ -8,11 +9,14 @@ import FiveGLean.TS29510.DataEnums
 
 For each parameter: which target NF types it may be used with, what it contains, when the requester
 shall send it and how the NRF filters or ranks the candidate profiles with it.
+
+A filter of an optional parameter takes an `Option`: an absent parameter filters nothing, which an
+empty list would not express (`supportsAny _ []` is `false`).
 -/
 
 namespace FiveGLean.TS29510.DiscQuery
 
-open FiveGLean.Spec FiveGLean.TS29502.Data FiveGLean.TS29510.Data
+open FiveGLean.Spec FiveGLean.Optional FiveGLean.TS29502.Data FiveGLean.TS29510.Data
 
 
 /-! ## Generic filtering and ranking -/
@@ -93,6 +97,15 @@ def filterByServices {α : Type} (names : Option (List String)) (offers : List (
 
 theorem filterByServices_none {α : Type} (o : List (Offer α)) : filterByServices none o = o := rfl
 
+/-- `service-names` only restricts the profiles. -/
+theorem filterByServices_profiles {α : Type} (names : Option (List String)) (o : List (Offer α)) :
+    ((filterByServices names o).map (·.profile)).Sublist (o.map (·.profile)) := by
+  cases names with
+  | none => exact List.Sublist.refl _
+  | some ns =>
+    simp only [filterByServices, List.map_map]
+    exact List.filter_sublist.map _
+
 theorem filterByServices_requested {α : Type} (ns : List String) (o : List (Offer α))
     (r : Offer α) (h : r ∈ filterByServices (some ns) o) : ∀ s ∈ r.services, s ∈ ns := by
   simp only [filterByServices, List.mem_map] at h
@@ -146,9 +159,13 @@ def allowedForSnpns {N : Type} [BEq N] (allowed : Option (List N)) (requester : 
   (allowed.map fun l => supportsAny l requester).getD true
 
 @[req "REQ-29510-6.2.3.2.3.1-026"]
-def byInstanceIdList {α : Type} (id : α → String) (wanted : List String) (available : List α) :
-    List α :=
-  available.filter fun p => wanted.contains (id p)
+def byInstanceIdList {α : Type} (id : α → String) (wanted : Option (List String))
+    (available : List α) : List α :=
+  available.filter fun p => wanted.all (·.contains (id p))
+
+theorem byInstanceIdList_isFilter {α : Type} (id : α → String) (l : List α) :
+    IsFilter l (byInstanceIdList id · l) :=
+  IsFilter.of_all (fun (w : List String) p => w.contains (id p)) l
 
 @[req "REQ-29510-6.2.3.2.3.1-027" "REQ-29510-6.2.3.2.3.1-028"]
 def hnrfUri : R :=
@@ -160,17 +177,28 @@ def hnrfUri : R :=
 def snssaisParam : R := permitted "snssais" .always ["S-NSSAIs of the NF instances sought"]
 
 @[req "REQ-29510-6.2.3.2.3.1-030"]
-def servesSlice {S : Type} [BEq S] (supported requested : List S) : Bool :=
-  supportsAny supported requested
+def servesSlice {S : Type} [BEq S] (supported : List S) (requested : Option (List S)) : Bool :=
+  requested.all (supportsAny supported ·)
+
+/-- `snssais` restricts the candidates; without it every candidate stays. -/
+theorem snssais_isFilter {α S : Type} [BEq S] (slices : α → List S) (l : List α) :
+    IsFilter l (fun r => l.filter fun c => servesSlice (slices c) r) :=
+  IsFilter.of_all (fun (r : List S) c => supportsAny (slices c) r) l
 
 /-- The slices reported in a profile are those requested that the instance supports, plus the
-requested additional ones it supports. -/
+requested additional ones it supports. Without `snssais` the profile keeps all of them. -/
 @[req "REQ-29510-6.2.3.2.3.1-031" "REQ-29510-6.2.3.2.3.1-034" "REQ-29510-6.2.3.2.3.1-035"]
-def reportedSlices {S : Type} [BEq S] (supported requested additional : List S) : List S :=
-  supported.filter fun s => requested.contains s || additional.contains s
+def reportedSlices {S : Type} [BEq S] (supported : List S) (requested : Option (List S))
+    (additional : List S) : List S :=
+  supported.filter fun s => requested.all fun r => r.contains s || additional.contains s
 
-theorem reportedSlices_supported {S : Type} [BEq S] (sup req add : List S) (s : S)
-    (h : s ∈ reportedSlices sup req add) : s ∈ sup := (List.mem_filter.mp h).1
+theorem reportedSlices_supported {S : Type} [BEq S] (sup : List S) (req : Option (List S))
+    (add : List S) (s : S) (h : s ∈ reportedSlices sup req add) : s ∈ sup :=
+  (List.mem_filter.mp h).1
+
+theorem reportedSlices_isFilter {S : Type} [BEq S] (sup add : List S) :
+    IsFilter sup (reportedSlices sup · add) :=
+  IsFilter.of_all (fun (r : List S) s => r.contains s || add.contains s) sup
 
 /-- With per-PLMN slices the match is over the target PLMNs, or any supported PLMN without the
 parameter. -/
@@ -178,6 +206,17 @@ parameter. -/
 def slicesInPlmns {P S : Type} [BEq P] (perPlmn : List (P × List S)) (targets : Option (List P)) :
     List S :=
   (perPlmn.filter fun e => (targets.map (·.contains e.1)).getD true).flatMap (·.2)
+
+/-- `target-plmn-list` only restricts the PLMNs whose slices count. -/
+theorem slicesInPlmns_none {P S : Type} [BEq P] (l : List (P × List S)) :
+    slicesInPlmns l none = l.flatMap (·.2) := by
+  have hf : (l.filter fun _ => true) = l := List.filter_eq_self.2 (by simp)
+  simp only [slicesInPlmns, Option.map_none, Option.getD_none, hf]
+
+theorem slicesInPlmns_narrows {P S : Type} [BEq P] (l : List (P × List S)) (t : Option (List P)) :
+    (slicesInPlmns l t).Sublist (slicesInPlmns l none) := by
+  rw [slicesInPlmns_none]
+  exact sublist_flatMap _ List.filter_sublist
 
 /-- The NF type specific information keeps the full list of slices. -/
 @[req "REQ-29510-6.2.3.2.3.1-033"]
@@ -206,7 +245,12 @@ def requesterPlmnSliceFilter {P S : Type} [BEq P] [BEq S]
   (allowed.map fun a => !(plmnSliceMatch a requester).isEmpty).getD true
 
 @[req "REQ-29510-6.2.3.2.3.1-046"]
-def nsiListFilter (served requested : List String) : Bool := supportsAny served requested
+def nsiListFilter (served : List String) (requested : Option (List String)) : Bool :=
+  requested.all (supportsAny served ·)
+
+theorem nsiList_isFilter {α : Type} (served : α → List String) (l : List α) :
+    IsFilter l (fun r => l.filter fun c => nsiListFilter (served c) r) :=
+  IsFilter.of_all (fun r c => supportsAny (served c) r) l
 
 /-! ## DNN and IP address index -/
 
@@ -266,10 +310,16 @@ def externalGroupTargets : List String := ["UDM", "UDR", "HSS", "TSCTSF"]
 @[req "REQ-29510-6.2.3.2.3.1-069" "REQ-29510-6.2.3.2.3.1-070"]
 def pfdDataTargets : List String := ["NEF"]
 
-/-- A NEF qualifies if it serves at least one of the applications or application functions. -/
+/-- A NEF qualifies if it serves at least one of the applications or application functions of
+`pfd-data`. -/
 @[req "REQ-29510-6.2.3.2.3.1-071"]
-def providesPfd (apps afs requestedApps requestedAfs : List String) : Bool :=
-  supportsAny apps requestedApps || supportsAny afs requestedAfs
+def providesPfd (apps afs : List String) (requested : Option (List String × List String)) : Bool :=
+  requested.all fun r => supportsAny apps r.1 || supportsAny afs r.2
+
+theorem providesPfd_isFilter {α : Type} (apps afs : α → List String) (l : List α) :
+    IsFilter l (fun r => l.filter fun c => providesPfd (apps c) (afs c) r) :=
+  IsFilter.of_all (fun (r : List String × List String) c =>
+    supportsAny (apps c) r.1 || supportsAny (afs c) r.2) l
 
 @[req "REQ-29510-6.2.3.2.3.1-074" "REQ-29510-6.2.3.2.3.1-075"]
 def dnaiTargets : List String := ["UPF", "SMF", "EASDF", "NEF"]
@@ -556,8 +606,9 @@ def analyticsIndTargets : List String := ["NWDAF"]
 def servingTargets : List String := ["DCCF", "NWDAF", "MFAF"]
 
 @[req "REQ-29510-6.2.3.2.3.1-195" "REQ-29510-6.2.3.2.3.1-196"]
-def supportsSomeAnalytics {I : Type} [BEq I] (offered requested : List I) : Bool :=
-  supportsAny offered requested
+def supportsSomeAnalytics {I : Type} [BEq I] (offered : List I) (requested : Option (List I)) :
+    Bool :=
+  requested.all (supportsAny offered ·)
 
 /-! ## MBS sessions -/
 
@@ -576,11 +627,14 @@ def servesSession (m : MbSmf) (ids : List String) (area : Option Nat) : Bool :=
 
 @[req "REQ-29510-6.2.3.2.3.1-201" "REQ-29510-6.2.3.2.3.1-202"
   "REQ-29510-6.2.3.2.3.1-205" "REQ-29510-6.2.3.2.3.1-206"]
-def findMbSmf (ids : List String) (area : Option Nat) (smfs : List MbSmf) : List MbSmf :=
-  smfs.filter fun m => servesSession m ids area
+def findMbSmf (ids : Option (List String)) (area : Option Nat) (smfs : List MbSmf) : List MbSmf :=
+  smfs.filter fun m => ids.all (servesSession m · area)
 
 theorem findMbSmf_sound (ids : List String) (a : Option Nat) (l : List MbSmf) (m : MbSmf)
-    (h : m ∈ findMbSmf ids a l) : servesSession m ids a = true := (List.mem_filter.mp h).2
+    (h : m ∈ findMbSmf (some ids) a l) : servesSession m ids a = true := (List.mem_filter.mp h).2
+
+theorem findMbSmf_isFilter (a : Option Nat) (l : List MbSmf) : IsFilter l (findMbSmf · a l) :=
+  IsFilter.of_all (fun ids m => servesSession m ids a) l
 
 /-- `area-session-id` needs exactly one MBS session identifier. -/
 @[req "REQ-29510-6.2.3.2.3.1-203" "REQ-29510-6.2.3.2.3.1-204"]
@@ -691,7 +745,8 @@ def completeProfile : R := holds "complete-profile" ["true"]
 def n32PurposesParam : R := permitted "n32-purposes" (.is "target SEPP") ["requested N32 purposes"]
 
 @[req "REQ-29510-6.2.3.2.3.1-245"]
-def seppSupportsSome (supported requested : List String) : Bool := supportsAny supported requested
+def seppSupportsSome (supported : List String) (requested : Option (List String)) : Bool :=
+  requested.all (supportsAny supported ·)
 
 @[req "REQ-29510-6.2.3.2.3.1-246"]
 def prioritizeFeatures {α : Type} (supportsPreferred : α → Bool) := preferFirst supportsPreferred
@@ -753,13 +808,23 @@ def trueOnlyMisc : List R :=
 /-! ## DNS security and indirect communication -/
 
 /-- EASDFs supporting one of the protocols; if no profile with the IE matches, those without
-it. -/
+it. Without `dns-sec-protoc` every candidate stays. -/
 @[req "REQ-29510-6.2.3.2.3.1-271" "REQ-29510-6.2.3.2.3.1-272"
   "REQ-29510-6.2.3.2.3.1-273" "REQ-29510-6.2.3.2.3.1-274"]
-def dnsSecurityFilter {α : Type} (protocols : α → Option (List String)) (requested : List String)
-    (l : List α) : List α :=
-  let hits := l.filter fun x => ((protocols x).map fun p => supportsAny p requested).getD false
-  if hits.isEmpty then l.filter fun x => (protocols x).isNone else hits
+def dnsSecurityFilter {α : Type} (protocols : α → Option (List String))
+    (requested : Option (List String)) (l : List α) : List α :=
+  match requested with
+  | none => l
+  | some r =>
+    let hits := l.filter fun x => ((protocols x).map fun p => supportsAny p r).getD false
+    if hits.isEmpty then l.filter fun x => (protocols x).isNone else hits
+
+theorem dnsSecurity_isFilter {α : Type} (protocols : α → Option (List String)) (l : List α) :
+    IsFilter l (dnsSecurityFilter protocols · l) := by
+  refine ⟨rfl, fun r => ?_⟩
+  unfold dnsSecurityFilter
+  dsimp only
+  split <;> exact List.filter_sublist
 
 @[req "REQ-29510-6.2.3.2.3.1-275" "REQ-29510-6.2.3.2.3.1-276" "REQ-29510-6.2.3.2.3.1-277"]
 def indComWithDelDisc : R :=
@@ -769,7 +834,12 @@ def indComWithDelDisc : R :=
 def indComWoDelDisc : R := holds "ind-com-wo-del-disc" ["true"] (.is "requester is NRF or SCP")
 
 @[req "REQ-29510-6.2.3.2.3.1-281" "REQ-29510-6.2.3.2.3.1-282" "REQ-29510-6.2.3.2.3.1-283"]
-def vendorIdFilter (ids : List String) (vendor : String) : Bool := ids.contains vendor
+def vendorIdFilter (ids : Option (List String)) (vendor : String) : Bool :=
+  ids.all (·.contains vendor)
+
+theorem vendorIds_isFilter {α : Type} (vendor : α → String) (l : List α) :
+    IsFilter l (fun ids => l.filter fun c => vendorIdFilter ids (vendor c)) :=
+  IsFilter.of_all (fun (ids : List String) c => ids.contains (vendor c)) l
 
 /-! ## UPF capabilities -/
 
@@ -807,31 +877,45 @@ def coversFeatures (clients : List (List Nat)) (requested : List Nat) : Bool :=
   requested.all fun f => clients.any (·.contains f)
 
 @[req "REQ-29510-6.2.3.2.3.1-303"]
-def contributingClients (clients : List (List Nat)) (requested : List Nat) : List (List Nat) :=
-  clients.filter fun c => supportsAny c requested
+def contributingClients (clients : List (List Nat)) (requested : Option (List Nat)) :
+    List (List Nat) :=
+  clients.filter fun c => requested.all (supportsAny c ·)
 
-#guard contributingClients [[1], [2], [3], [4], [1, 2]] [1, 2] == [[1], [2], [1, 2]]
+#guard contributingClients [[1], [2], [3], [4], [1, 2]] (some [1, 2]) == [[1], [2], [1, 2]]
+#guard contributingClients [[1], [2]] none == [[1], [2]]
+
+theorem contributingClients_isFilter (clients : List (List Nat)) :
+    IsFilter clients (contributingClients clients) :=
+  IsFilter.of_all (fun r c => supportsAny c r) clients
 
 theorem contributingClients_cover (clients : List (List Nat)) (req : List Nat)
     (h : coversFeatures clients req = true) :
-    coversFeatures (contributingClients clients req) req = true := by
+    coversFeatures (contributingClients clients (some req)) req = true := by
   simp only [coversFeatures, List.all_eq_true, List.any_eq_true] at h ⊢
   intro f hf
   obtain ⟨c, hc, hfc⟩ := h f hf
   refine ⟨c, List.mem_filter.mpr ⟨hc, ?_⟩, hfc⟩
-  simp only [supportsAny, List.any_eq_true]
+  simp only [Option.all_some, supportsAny, List.any_eq_true]
   exact ⟨f, hf, hfc⟩
 
 /-! ## Local offloading, AIML, PRA, AIoT -/
 
 @[req "REQ-29510-6.2.3.2.3.1-304" "REQ-29510-6.2.3.2.3.1-305"]
-def lomTai {T : Type} [BEq T] (served requested : List T) : Bool := supportsAny served requested
+def lomTai {T : Type} [BEq T] (served : List T) (requested : Option (List T)) : Bool :=
+  requested.all (supportsAny served ·)
 
 @[req "REQ-29510-6.2.3.2.3.1-306" "REQ-29510-6.2.3.2.3.1-307"]
 def aimlPositioningInd : R := holds "aiml-positioning-ind" ["true"]
 
 @[req "REQ-29510-6.2.3.2.3.1-308" "REQ-29510-6.2.3.2.3.1-309"]
-def supportsSomePra (supported requested : List String) : Bool := supportsAny supported requested
+def supportsSomePra (supported : List String) (requested : Option (List String)) : Bool :=
+  requested.all (supportsAny supported ·)
+
+/-- The "at least one of" parameters restrict the candidates only when present: analytics
+information, N32 purposes, offloading TAIs and PRA identifiers. -/
+theorem supportsSome_isFilter {α I : Type} [BEq I] (offered : α → List I) (l : List α) :
+    IsFilter l (fun r => l.filter fun c => r.all (supportsAny (offered c) ·)) :=
+  IsFilter.of_all (fun r c => supportsAny (offered c) r) l
 
 @[req "REQ-29510-6.2.3.2.3.1-310"]
 def praValueOk := Info.praIdOk
@@ -854,6 +938,18 @@ def upfServesAddress (ipDomain : Option String) (privateRanges : String → Nat 
 def matchQuery {α : Type} (supported : List String) (query : List (String × (α → Bool)))
     (candidate : α) : Bool :=
   (query.filter fun q => supported.contains q.1).all fun q => q.2 candidate
+
+/-- Omitting every parameter keeps every candidate, and one more parameter only restricts. -/
+theorem matchQuery_nil {α : Type} (s : List String) (c : α) : matchQuery s [] c = true := rfl
+
+theorem matchQuery_narrows {α : Type} (s : List String) (n : String) (f : α → Bool)
+    (q : List (String × (α → Bool))) (c : α) (h : matchQuery s ((n, f) :: q) c = true) :
+    matchQuery s q c = true := by
+  simp only [matchQuery, List.filter_cons] at h ⊢
+  split at h
+  · simp only [List.all_cons, Bool.and_eq_true] at h
+    exact h.2
+  · exact h
 
 theorem matchQuery_unsupported {α : Type} (s : List String) (n : String) (f : α → Bool)
     (q : List (String × (α → Bool))) (c : α) (h : n ∉ s) :

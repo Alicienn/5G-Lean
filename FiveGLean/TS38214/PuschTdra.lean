@@ -588,6 +588,14 @@ def invalidByOtherCellSsb (c : DirectionalContext) (ssbSymbol : Bool) : Bool :=
   ssbSymbol && c.handlingEnabled && c.halfDuplexCapability && !c.monitorsDci20 &&
     (!c.simultaneousRxTx || c.sameBandAsSsbCell)
 
+/-- A symbol of an SS/PBCH block of the first cell is invalid for type B repetitions on a
+cell of the same band of a half duplex UE handling directional collisions. -/
+@[req "REQ-38214-6.1.2.1-168"]
+theorem invalidByOtherCellSsb_sameBand (c : DirectionalContext) (h1 : c.handlingEnabled = true)
+    (h2 : c.halfDuplexCapability = true) (h3 : c.monitorsDci20 = false)
+    (h4 : c.sameBandAsSsbCell = true) : invalidByOtherCellSsb c true = true := by
+  simp [invalidByOtherCellSsb, h1, h2, h3, h4]
+
 /-! ### Checks -/
 
 #guard puschRepetitions ⟨1, 0, 14, false, none, none⟩ (some 4) = 4

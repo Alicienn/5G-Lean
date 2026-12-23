@@ -25,9 +25,13 @@ structure Keepalive where
 @[req "REQ-24554-7.2.5.2-001" "REQ-24554-7.2.5.2-002" "REQ-24554-7.2.5.2-003"]
 def mayKeepalive (k : Keepalive) : Bool := k.linkExists
 
-/-- Any signalling or user data from the peer restarts T5084. -/
+/-- Any signalling or user data from the peer restarts T5084. If a keep-alive is pending it
+also stops T5085, ends the procedure and increments the counter (7.2.5.5.1 d). -/
 @[req "REQ-24554-7.2.5.2-004"]
-def onPeerTraffic (k : Keepalive) : Keepalive := { k with t5084 := true }
+def onPeerTraffic (k : Keepalive) : Keepalive :=
+  if k.t5085.isRunning then
+    { k with t5085 := .idle, t5084 := true, counter := k.counter + 1 }
+  else { k with t5084 := true }
 
 @[req "REQ-24554-7.2.5.2-005"]
 def afterEstablishment : Keepalive := { counter := 0 }
@@ -142,10 +146,7 @@ inductive Disturbance where
 def onDisturbance (k : Keepalive) : Disturbance → Keepalive × Bool
   | .releaseNeeded => ({ k with t5085 := .idle }, true)
   | .unexpectedResponse => (k, false)
-  | .peerTraffic =>
-    if k.t5085.isRunning then
-      ({ k with t5085 := .idle, t5084 := true, counter := k.counter + 1 }, false)
-    else ({ k with t5084 := true }, false)
+  | .peerTraffic => (onPeerTraffic k, false)
 
 /-- A target whose T5086 expires checks the link or releases it. -/
 @[req "REQ-24554-7.2.5.5.2-001" "REQ-24554-7.2.5.5.2-002" "REQ-24554-7.2.5.5.2-003"]

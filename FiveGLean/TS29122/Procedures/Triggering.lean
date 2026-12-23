@@ -93,7 +93,8 @@ def replaceTrigger (s : Store Trigger) (id : String) (new : Trigger) (gate : Gat
       else afterBackend tsp s (·.put id new) (okOrNoContent returnResult)
 
 @[req "REQ-29122-4.4.6-012", req "REQ-29122-4.4.6-013"]
-def modifyTrigger (features : List String) (patch : Doc) (old : Doc) : Option Doc :=
+def modifyTrigger (features : List String) (patch : FiveGLean.Optional.MergePatch String String)
+    (old : Doc) : Option Doc :=
   if features.contains "PatchUpdate" then some (applyPatch old patch) else none
 
 /-- A failed check or a failed replacement leaves the transaction as it was. -/

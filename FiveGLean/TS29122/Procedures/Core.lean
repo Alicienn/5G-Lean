@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.Optional
 import FiveGLean.TS29122.Framework
 
 /-!
@@ -16,6 +17,7 @@ namespace FiveGLean.TS29122.Procs
 
 open FiveGLean.Spec
 open FiveGLean.TS29522.Proc (Answer Backend)
+open FiveGLean.Optional (MergePatch mergeDoc mergeDoc_null)
 
 /-! ## Resources -/
 
@@ -171,8 +173,12 @@ abbrev Doc := List (String × String)
 def unchanged (keys : List String) (old new : Doc) : Bool :=
   keys.all fun k => old.lookup k == new.lookup k
 
-/-- A partial update: the attributes of the patch replace the old ones. -/
-def applyPatch (old patch : Doc) : Doc :=
-  patch ++ old.filter fun e => (patch.lookup e.1).isNone
+/-- A partial update in JSON Merge Patch: an attribute that the patch does not name is kept,
+`null` removes it and a value replaces it. -/
+def applyPatch (old : Doc) (patch : MergePatch String String) : Doc := mergeDoc old patch
+
+theorem applyPatch_null (old : Doc) (patch : MergePatch String String) (k : String)
+    (h : patch.lookup k = some none) : (applyPatch old patch).lookup k = none :=
+  mergeDoc_null old patch k h
 
 end FiveGLean.TS29122.Procs
