@@ -202,7 +202,7 @@ theorem chooseSharing_reuse_no_list (k f : String) (l : List String) :
     chooseSharing true (some k) f l ≠ .noMediaSharing := by
   simp [chooseSharing]
 
-@[req "REQ-24229-5.7.1.20.3.1-009" "REQ-24229-5.7.1.20.3.1-010" "REQ-24229-5.7.1.20.3.1-007"]
+@[req "REQ-24229-5.7.1.20.3.1-009" "REQ-24229-5.7.1.20.3.1-007"]
 theorem chooseSharing_new (f : String) (l : List String) :
     chooseSharing true none f l = .share f l := rfl
 
@@ -297,5 +297,12 @@ theorem load_control_event (target : String) (expires : Nat) :
 @[req "REQ-24229-5.4.2.1A-002"]
 def scscfLoadControlSubscription (target : String) (expires : Nat) : Msg :=
   asLoadControlSubscribe target expires
+
+/-- A new sharing key is carried in the Resource-Share header field. -/
+@[req "REQ-24229-5.7.1.20.3.1-010"]
+theorem chooseSharing_new_in_header (initiator : Bool) (f : String) (l : List String) :
+    pv "sharing-key" f ∈
+      (resourceShareHeader initiator (chooseSharing true none f l)).params := by
+  simp [chooseSharing, resourceShareHeader]
 
 end FiveGLean.TS24229

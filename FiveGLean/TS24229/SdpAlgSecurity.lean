@@ -81,7 +81,7 @@ theorem e2aeAnswerToUe_secured (f : E2aeFamily) (fb : Bool) (k : String → Stri
     (m : AlgMedia) (h : m.port ≠ 0) : (e2aeAnswerToUe f fb k m).transport = f.secured fb := by
   simp [e2aeAnswerToUe, h]
 
-@[req "REQ-24229-6.7.2.2-014" "REQ-24229-6.7.2.2-047"]
+@[req "REQ-24229-6.7.2.2-014"]
 theorem e2aeAnswerToUe_dtls (fb : Bool) (k : String → String) (t : String) :
     (e2aeAnswerToUe .dtlsSrtp fb k { transport := t }).has "fingerprint" = true := by
   simp [e2aeAnswerToUe, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.has]
@@ -140,8 +140,8 @@ theorem e2aeFromRemote_udptl (k : String → String) (m : AlgMedia) :
 
 @[req "REQ-24229-6.7.2.2-054"]
 theorem e2aeFromRemote_udptl_applied (k : String → String) (m : AlgMedia) :
-    (e2aeFromRemote .udptl false false k m).has "3ge2ae" = true := by
-  simp [e2aeFromRemote, AlgMedia.add, AlgMedia.has]
+    ("3ge2ae", "applied") ∈ (e2aeFromRemote .udptl false false k m).attrs := by
+  simp [e2aeFromRemote, AlgMedia.add]
 
 /-- The UE answer to a protected offer loses the security attributes towards the remote
 party. -/
@@ -244,5 +244,11 @@ theorem e2aeFromRemote_replaces_keys (f : E2aeFamily) (fb : Bool) (k : String �
 theorem e2aeFromRemote_applied_value (f : E2aeFamily) (fb : Bool) (k : String → String)
     (m : AlgMedia) : ("3ge2ae", "applied") ∈ (e2aeFromRemote f false fb k m).attrs := by
   simp [e2aeFromRemote, AlgMedia.add]
+
+/-- The answer towards the served UE has a fingerprint for UDPTL media too. -/
+@[req "REQ-24229-6.7.2.2-047"]
+theorem e2aeAnswerToUe_udptl_fingerprint (fb : Bool) (k : String → String) (t : String) :
+    (e2aeAnswerToUe .udptl fb k { transport := t }).has "fingerprint" = true := by
+  simp [e2aeAnswerToUe, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.has]
 
 end FiveGLean.TS24229

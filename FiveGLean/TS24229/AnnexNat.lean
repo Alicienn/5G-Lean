@@ -608,7 +608,8 @@ theorem subsequent_via (rp : Bool) (s : String) (p : Nat) :
 
 /-- A request for a private address goes to the NAT address bound to it, over the TCP
 connection when there is one. -/
-@[req "REQ-24229-F.4.3.2-013" "REQ-24229-F.4.3.3-001" "REQ-24229-F.4.3.3-010"]
+@[req "REQ-24229-F.4.3.2-013" "REQ-24229-F.4.3.3-001" "REQ-24229-F.4.3.3-010"
+  "REQ-24229-F.4.3.3-012"]
 def natDeliver (tcpAvailable : Bool) (bindings : List ((String × Nat) × (String × Nat)))
     (privateAddress : String × Nat) : Option (String × Nat) :=
   if tcpAvailable then none else bindings.lookup privateAddress
@@ -632,7 +633,7 @@ theorem terminating_via (rp : Bool) (s : String) (p : Nat) :
     viaParameters true rp s p =
       ("received", s) :: if rp then [("rport", toString p)] else [] := rfl
 
-@[req "REQ-24229-F.4.3.3-012" "REQ-24229-F.4.3.3-013"]
+@[req "REQ-24229-F.4.3.3-013"]
 theorem subsequent_deliver_only_bound (b : List ((String × Nat) × (String × Nat)))
     (p q : String × Nat) (h : natDeliver false b p = some q) : b.lookup p = some q := h
 

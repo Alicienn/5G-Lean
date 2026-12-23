@@ -33,7 +33,7 @@ inductive TunnelPlan where
   | trusted
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-R.2.2.1-002" "REQ-24229-R.2.2.1-004" "REQ-24229-R.2.2.1-009"]
+@[req "REQ-24229-R.2.2.1-002" "REQ-24229-R.2.2.1-004"]
 def tunnelPlan (i : WlanInterface) (restrictiveSupported restrictive fab : Bool) : TunnelPlan :=
   match i with
   | .s2b => .ipsec (restrictiveSupported && restrictive) fab

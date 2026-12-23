@@ -509,7 +509,8 @@ def challengeTarget (tcp : Bool) (received : String) (rport : Nat) (connection :
 /-- On the 200 (OK): the lifetime of the set becomes the longer of its previous one and the
 registration plus 30 s. After an initial authentication the new set is used at once and the
 rest deleted; after a re-authentication the old one stays in use until the new one is. -/
-@[req "REQ-24229-5.2.2.2-035" "REQ-24229-5.2.2.2-039" "REQ-24229-5.2.2.2-041"]
+@[req "REQ-24229-5.2.2.2-035" "REQ-24229-5.2.2.2-039" "REQ-24229-5.2.2.2-041"
+  "REQ-24229-5.2.2.2-040"]
 def SaState.registered (s : SaState) (now registration : Nat) (initial : Bool) : SaState :=
   let lifetime (x : SaSet) : SaSet := { x with endsAt := max x.endsAt (now + registration + 30) }
   match s.temporary with
@@ -543,8 +544,7 @@ def SaState.purge (s : SaState) (now : Nat) : SaState :=
   { temporary := live s.temporary, current := live s.current, fresh := live s.fresh }
 
 /-- Re-authentication keeps the set that carried the request in use. -/
-@[req "REQ-24229-5.2.2.2-036" "REQ-24229-5.2.2.2-038" "REQ-24229-5.2.2.2-040"
-  "REQ-24229-5.2.2.2-037"]
+@[req "REQ-24229-5.2.2.2-036" "REQ-24229-5.2.2.2-038" "REQ-24229-5.2.2.2-037"]
 theorem reauth_keeps_current (s : SaState) (t : SaSet) (h : s.temporary = some t)
     (now r : Nat) : (s.registered now r false).current = s.current ∧
       (s.registered now r false).fresh.map (·.id) = some t.id := by

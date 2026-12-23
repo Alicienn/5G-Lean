@@ -61,7 +61,7 @@ theorem retarget_same (a b : Bool) : retarget true a b false = .continue_ := by
 
 /-- The asserted service must be subscribed (else 403 by operator option), and an ICSI is
 asserted when required. -/
-@[req "REQ-24229-5.4.3.3-015" "REQ-24229-5.4.3.3-016"]
+@[req "REQ-24229-5.4.3.3-015"]
 def subscribedService (asserted : Option String) (subscribed : List String) (reject : Bool) :
     Option Nat :=
   match asserted with

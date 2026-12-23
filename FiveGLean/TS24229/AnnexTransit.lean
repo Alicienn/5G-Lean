@@ -151,7 +151,7 @@ def transitResponseFromAs (st : TransitStore) (v : TransitVector) : TransitVecto
   { v with origIoi := st.origNonAs, termIoi := st.termNonAs, transitIoi := st.transit,
            relayedCharge := none }
 
-@[req "REQ-24229-I.3.2.1A-002" "REQ-24229-I.3.2.1A-011"]
+@[req "REQ-24229-I.3.2.1A-002" "REQ-24229-I.3.2.1A-011" "REQ-24229-I.3.2.1A-004"]
 theorem requestToAs_stores (n : String) (r : Bool) (st : TransitStore) (v : TransitVector) :
     (transitRequestToAs n r st v).1.origNonAs = v.origIoi ∧
       (transitRequestToAs n r st v).1.transit = v.transitIoi ∧
@@ -163,7 +163,7 @@ theorem requestToAs_type3 (n : String) (r : Bool) (st : TransitStore) (v : Trans
       (transitRequestToAs n r st v).2.relayedCharge = if r then v.transitIoi else none :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-24229-I.3.2.1A-004" "REQ-24229-I.3.2.1A-016"]
+@[req "REQ-24229-I.3.2.1A-016"]
 theorem requestFromAs_stores (st : TransitStore) (v : TransitVector) :
     (transitRequestFromAs st v).1.origAs = v.origIoi ∧
       (transitRequestFromAs st v).2.relayedCharge = none := ⟨rfl, rfl⟩
@@ -261,7 +261,7 @@ inductive LoopbackDirection where
 
 /-- A subsequent request keeps the "icid-value" and gets a type 2 (towards the terminating
 network) or type 1 (towards the originating network) "orig-ioi". -/
-@[req "REQ-24229-I.4.2-018" "REQ-24229-I.4.2-020" "REQ-24229-I.4.2-022"]
+@[req "REQ-24229-I.4.2-020" "REQ-24229-I.4.2-022"]
 def trfSubsequent (d : LoopbackDirection) (network : String) (v : TransitVector) :
     TransitVector :=
   let ioi := if d = .towardsTerminating then network else "Type 1" ++ network
@@ -333,5 +333,10 @@ Resource-Priority, when priority is supported. -/
 @[req "REQ-24229-5.2.9.1-004" "REQ-24229-5.2.9.2-003"]
 def pcscfPriority (supported : Bool) (current latest : Option Nat) : Option Nat :=
   transitPriority supported current latest
+
+/-- The TRF keeps the "icid-value" of a subsequent request. -/
+@[req "REQ-24229-I.4.2-018"]
+theorem trfSubsequent_retains_icid (d : LoopbackDirection) (network : String)
+    (v : TransitVector) : (trfSubsequent d network v).icid = v.icid := rfl
 
 end FiveGLean.TS24229
