@@ -30,7 +30,7 @@ structure Sources (α : Type) where
   /-- The value in the 4-step `RACH-ConfigGeneric` of the BWP. -/
   bwp : Option α := none
 
-@[req "REQ-38331-6.3.2-342" "REQ-38331-6.3.2-343" "REQ-38331-6.3.2-346" "REQ-38331-6.3.2-348"]
+@[req "REQ-38331-6.3.2-342" "REQ-38331-6.3.2-343" "REQ-38331-6.3.2-348"]
 def resolve {α : Type} (s : Sources α) : Option α :=
   s.own.orElse fun _ => if s.additional then s.sameAdditional else s.bwp
 
@@ -45,9 +45,14 @@ theorem additional_never_uses_bwp {α : Type} (s : Sources α) (h : s.own = none
 theorem plain_uses_bwp {α : Type} (s : Sources α) (h : s.own = none) (ha : s.additional = false) :
     resolve s = s.bwp := by simp [resolve, h, ha]
 
-@[req "REQ-38331-6.3.2-361"]
+@[req "REQ-38331-6.3.2-361" "REQ-38331-6.3.2-325"]
 def resolveAdditional {α : Type} (own sameAdditional : Option α) : Option α :=
   resolve { own, additional := true, sameAdditional }
+
+/-- An absent `msgA-PreambleReceivedTargetPower` is that of the 4-step
+configuration of the BWP. -/
+@[req "REQ-38331-6.3.2-346"]
+def msgATargetPower {α : Type} (own : Option α) (bwpFourStep : α) : α := own.getD bwpFourStep
 
 /-! ## When 2-step fields may be present -/
 
@@ -56,15 +61,24 @@ structure TwoStepContext where
   separateOccasions : Bool
   deriving Repr, DecidableEq
 
-/-- Some fields require that no 4-step RA is configured in the BWP, others
-allow it with separate RACH occasions. -/
-@[req "REQ-38331-6.3.2-344" "REQ-38331-6.3.2-347" "REQ-38331-6.3.2-351" "REQ-38331-6.3.2-354"]
-def mayBePresent (allowsSeparateOccasions : Bool) (c : TwoStepContext) : Bool :=
-  !c.fourStepConfigured || (allowsSeparateOccasions && c.separateOccasions)
+/-- A field that may be present only without 4-step RA in the BWP, or with
+separate RACH occasions. -/
+@[req "REQ-38331-6.3.2-344" "REQ-38331-6.3.2-351" "REQ-38331-6.3.2-354"
+  "REQ-38331-6.3.2-357"]
+def allowedWithSeparateOccasions (present : Bool) (c : TwoStepContext) : Bool :=
+  !present || !c.fourStepConfigured || c.separateOccasions
 
-@[req "REQ-38331-6.3.2-357" "REQ-38331-6.3.2-360"]
-theorem always_without_four_step (b : Bool) (c : TwoStepContext) (h : c.fourStepConfigured = false) :
-    mayBePresent b c = true := by simp [mayBePresent, h]
+@[req "REQ-38331-6.3.2-360"]
+theorem allowed_only_if (present : Bool) (c : TwoStepContext) :
+    allowedWithSeparateOccasions present c = true ↔
+      (present = true → c.fourStepConfigured = false ∨ c.separateOccasions = true) := by
+  obtain ⟨f, s⟩ := c
+  cases present <;> cases f <;> cases s <;> simp [allowedWithSeparateOccasions]
+
+/-- `msgA-PreambleReceivedTargetPower` may be present only without 4-step RA. -/
+@[req "REQ-38331-6.3.2-347"]
+def allowedWithoutFourStep (present : Bool) (c : TwoStepContext) : Bool :=
+  !present || !c.fourStepConfigured
 
 /-! ## Power and indices -/
 
@@ -72,12 +86,15 @@ theorem always_without_four_step (b : Bool) (c : TwoStepContext) (h : c.fourStep
 @[req "REQ-38331-6.3.2-338" "REQ-38331-6.3.2-345"]
 def validTargetPower (dbm : Int) : Bool := dbm % 2 == 0
 
-/-- PRACH configuration indices of 256 to 262 exist only in the extended
-field. -/
-@[req "REQ-38331-6.3.2-337" "REQ-38331-6.3.2-350"]
+@[req "REQ-38331-6.3.2-337"]
 def prachIndex (base : Nat) (extended : Option Nat) : Nat := extended.getD base
 
 theorem extended_replaces_base (b v : Nat) : prachIndex b (some v) = v := rfl
+
+/-- A `msgA-PRACH-ConfigurationIndex` of 256 to 262 counts as the extended field
+being configured. -/
+@[req "REQ-38331-6.3.2-350"]
+def treatedAsExtendedIndex (value : Nat) : Bool := decide (256 ≤ value ∧ value ≤ 262)
 
 /-- The response window of the extended field replaces the original one. -/
 @[req "REQ-38331-6.3.2-340"]
@@ -91,8 +108,9 @@ def usedOutsideEarlySync {α : Type} (earlySync : Bool) (value : Option α) : Op
 
 /-! ## Common configuration -/
 
-/-- The preamble counts are consistent with the SSB per occasion setting. -/
-@[req "REQ-38331-6.3.2-317" "REQ-38331-6.3.2-322" "REQ-38331-6.3.2-326" "REQ-38331-6.3.2-334"]
+/-- A total number of preambles is a multiple of the number of SSBs per RACH
+occasion. -/
+@[req "REQ-38331-6.3.2-322" "REQ-38331-6.3.2-334"]
 def multipleOfSsbPerOccasion (preambles ssbPerOccasion : Nat) : Bool :=
   preambles % ssbPerOccasion == 0
 
@@ -106,9 +124,13 @@ theorem two_step_and_four_step_fit (n p f : Nat) (h : validTwoStepPreambles n p 
   simp [validTwoStepPreambles] at h
   omega
 
-/-- The root sequence index and its length agree with
-`prach-ConfigurationIndex`, and the extended index replaces the original. -/
-@[req "REQ-38331-6.3.2-318" "REQ-38331-6.3.2-319"]
+/-- The length of the root sequence is that of the preamble format of the
+dedicated `prach-ConfigurationIndex`, when one is configured. -/
+@[req "REQ-38331-6.3.2-318"]
+def rootLengthValid (rootSequenceLength : Nat) (dedicatedFormatLength : Option Nat) : Bool :=
+  dedicatedFormatLength.all (rootSequenceLength == ·)
+
+@[req "REQ-38331-6.3.2-319"]
 def rootSequenceIndex (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
 
 /-- Preambles of group A are used below the transport block size threshold. -/
@@ -133,20 +155,48 @@ theorem eligible_above (t : Int) (m : List (Nat × Int)) :
   obtain ⟨hm, hp⟩ := List.mem_filter.mp hx
   exact ⟨x.2, hm, by simpa using hp⟩
 
-@[req "REQ-38331-6.3.2-142" "REQ-38331-6.3.2-325"]
-def featureValue {α : Type} (own twoStep commonSame : Option α) : Option α :=
-  own.orElse fun _ => twoStep.orElse fun _ => commonSame
+/-- An absent parameter of `separateMsgA-PUSCH-Config` is that of
+`RACH-ConfigCommonTwoStepRA` of the BWP. -/
+@[req "REQ-38331-6.3.2-142"]
+def separateMsgAParameter {α : Type} (own : Option α) (bwpTwoStep : α) : α := own.getD bwpTwoStep
 
 /-! ## Dedicated configuration (CFRA) -/
 
-@[req "REQ-38331-6.3.2-328" "REQ-38331-6.3.2-336"]
-def occasionsAndPreamble (occasions : List Nat) (preamble : Nat) : List (Nat × Nat) :=
-  occasions.map fun o => (o, preamble)
+structure CfraResource where
+  beam : Nat
+  occasions : List Nat
+  preamble : Nat
+  deriving Repr, DecidableEq
 
-/-- The power and window values of the dedicated configuration are ignored in
-favour of the common ones. -/
+/-- Contention free random access on a candidate beam uses the occasions and
+the preamble configured for that beam. -/
+@[req "REQ-38331-6.3.2-328" "REQ-38331-6.3.2-336"]
+def cfraResourceFor (resources : List CfraResource) (beam : Nat) : Option CfraResource :=
+  resources.find? (·.beam == beam)
+
+theorem cfra_resource_of_beam (l : List CfraResource) (b : Nat) (r : CfraResource)
+    (h : cfraResourceFor l b = some r) : r ∈ l ∧ r.beam = b :=
+  ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
+
+structure RachGeneric where
+  preambleReceivedTargetPower : Int
+  preambleTransMax : Nat
+  powerRampingStep : Nat
+  raResponseWindow : Nat
+  /-- The other fields. -/
+  others : Nat
+  deriving Repr, DecidableEq
+
+/-- Of the `rach-ConfigGeneric` of CFRA, the target power, the maximum number of
+transmissions, the ramping step and the response window are ignored in favour of
+those of `RACH-ConfigCommon`. -/
 @[req "REQ-38331-6.3.2-330"]
-def usedValue {α : Type} (_dedicated : Option α) (common : α) : α := common
+def cfraGeneric (dedicated common : RachGeneric) : RachGeneric :=
+  { dedicated with
+    preambleReceivedTargetPower := common.preambleReceivedTargetPower,
+    preambleTransMax := common.preambleTransMax,
+    powerRampingStep := common.powerRampingStep,
+    raResponseWindow := common.raResponseWindow }
 
 /-- A field ignored when CFRA configures its own MSG1 repetition number. -/
 @[req "REQ-38331-6.3.2-329"]
@@ -172,9 +222,14 @@ structure MsgA (α : Type) where
   initialBwp : Option α := none
   redCapInitialBwp : Option α := none
 
-/-- The configuration of the selected BWP, else of the initial one (the
-RedCap-specific one for RedCap UEs, when configured). -/
-@[req "REQ-38331-6.3.2-210" "REQ-38331-6.3.2-211" "REQ-38331-6.3.2-212" "REQ-38331-6.3.2-213"]
+/-- Without `msgA-PUSCH-Config` for the selected UL BWP, that of the initial UL
+BWP is used. -/
+@[req "REQ-38331-6.3.2-210"]
+def msgAPuschConfig {α : Type} (selected initial : Option α) : Option α := selected.or initial
+
+/-- The group A resources of the selected BWP, else of the initial one (the
+RedCap-specific one for (e)RedCap UEs, when configured). -/
+@[req "REQ-38331-6.3.2-212"]
 def msgAResources {α : Type} (c : MsgA α) (redCap : Bool) : Option α :=
   c.selectedBwp.orElse fun _ =>
     if redCap then c.redCapInitialBwp.orElse fun _ => c.initialBwp else c.initialBwp
@@ -182,9 +237,24 @@ def msgAResources {α : Type} (c : MsgA α) (redCap : Bool) : Option α :=
 theorem selected_bwp_wins {α : Type} (c : MsgA α) (r : Bool) (v : α) (h : c.selectedBwp = some v) :
     msgAResources c r = some v := by simp [msgAResources, h]
 
-@[req "REQ-38331-6.3.2-214" "REQ-38331-6.3.2-216" "REQ-38331-6.3.2-217" "REQ-38331-6.3.2-218"]
-def msgATimeDomain {α : Type} (own groupA : α) (present : Bool) : α :=
-  if present then own else groupA
+/-- MsgA uses the PUSCH resources of the preamble group. -/
+@[req "REQ-38331-6.3.2-211" "REQ-38331-6.3.2-213"]
+def msgAResourcesFor {α : Type} (group : Group) (groupA groupB : α) : α :=
+  match group with
+  | .a => groupA
+  | .b => groupB
+
+/-- Without `mappingTypeMsgA-PUSCH`, the mapping type of the time domain
+allocation applies. -/
+@[req "REQ-38331-6.3.2-214"]
+def msgAMappingType {α : Type} (configured : Option α) (ofTimeDomainAllocation : α) : α :=
+  configured.getD ofTimeDomainAllocation
+
+/-- The time domain allocation of MsgA PUSCH: `msgA-PUSCH-TimeDomainAllocation`,
+else `startSymbolAndLengthMsgA-PO`. -/
+@[req "REQ-38331-6.3.2-216" "REQ-38331-6.3.2-217" "REQ-38331-6.3.2-218"]
+def msgATimeDomain {α : Type} (timeDomainAllocation startSymbolAndLength : Option α) : Option α :=
+  timeDomainAllocation.or startSymbolAndLength
 
 @[req "REQ-38331-6.3.2-215"]
 def msgAAlpha (msgA msg3 : Option Nat) : Nat := (msgA.orElse fun _ => msg3).getD 1
@@ -193,7 +263,8 @@ def msgAAlpha (msgA msg3 : Option Nat) : Nat := (msgA.orElse fun _ => msg3).getD
 
 #guard resolve ({ bwp := some 3 } : Sources Nat) = some 3
 #guard resolve ({ additional := true, bwp := some 3 } : Sources Nat) = none
-#guard !mayBePresent false ⟨true, true⟩
+#guard !allowedWithoutFourStep true ⟨true, true⟩
+#guard allowedWithSeparateOccasions true ⟨true, true⟩
 #guard preambleGroup 100 200 = .a
 #guard msgAAlpha none none = 1
 

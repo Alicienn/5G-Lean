@@ -9,11 +9,11 @@ import FiveGLean.TS38212.UlAntennaPorts
 # TS 38.212 clause 7.3.1.1.2: field widths of DCI format 0_1 against its tables
 
 The field descriptions of format 0_1 give the number of bits of the precoding information and
-antenna port fields; the tables give the values. The precoding theorems are not linked to
-requirements, because the conditions that select a table are not modelled. This file proves
-that the two agree: for every
-precoding table the widths of its columns are exactly the stated ones, and every uplink antenna
-port table needs the stated width. The two disagreements are stated as theorems:
+antenna port fields; the tables give the values. This file proves that the two agree: for
+every precoding table the widths of its columns are exactly the stated ones, and every uplink
+antenna port table needs the stated width. The precoding theorems here are not linked to
+requirements: the choice of a table and its conditions are modelled and linked in
+`PmiChoice.lean` and `PmiChoiceSentences.lean`. The two disagreements are stated as theorems:
 Table 7.3.1.1.2-5L has a column with 1025 values where 10 bits are stated (F38212-3), and
 Table 7.3.1.1.2-18A has 18 values where 4 bits are stated (F38212-1).
 -/

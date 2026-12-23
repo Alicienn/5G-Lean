@@ -26,14 +26,27 @@ def combinationExtensionsValid {α β : Type} (base : List α)
     (extensions : List (Option (List β))) : Bool :=
   extensions.all (FieldMsg.parallelList base)
 
-@[req "REQ-38331-6.3.3-006" "REQ-38331-6.3.3-008" "REQ-38331-6.3.3-010"
-  "REQ-38331-6.3.3-032"]
-def bandPairExtensionValid {α β : Type} := @FieldMsg.parallelList α β
+/-- `supportedBandPairListNR-v1700` and `-v1900` follow the entries of
+`supportedBandPairListNR-r16`. -/
+@[req "REQ-38331-6.3.3-006" "REQ-38331-6.3.3-008"]
+def pairListsR16Valid {α β γ : Type} (r16 : List α) (v1700 : Option (List β))
+    (v1900 : Option (List γ)) : Bool :=
+  FieldMsg.parallelList r16 v1700 && FieldMsg.parallelList r16 v1900
 
-/-- Releases of the switching pair list a UE reports. -/
+@[req "REQ-38331-6.3.3-010"]
+def pairListR18Valid {α β : Type} (r18 : List α) (v1840 : Option (List β)) : Bool :=
+  FieldMsg.parallelList r18 v1840
+
+@[req "REQ-38331-6.3.3-032"]
+def bandListValid {α β : Type} (supportedBandListNR : List α) (v16c0 : Option (List β)) : Bool :=
+  FieldMsg.parallelList supportedBandListNR v16c0
+
+/-- The releases of the switching pair lists a UE reports: the Release 16 list
+always, with the Release 17 one for 2Tx-2Tx switching and the Release 19 one for
+3Tx switching between two bands. -/
 @[req "REQ-38331-6.3.3-005" "REQ-38331-6.3.3-007"]
 def switchingListReleases (twoTxBoth threeTxTwoBands : Bool) : List Nat :=
-  if threeTxTwoBands then [16, 19] else if twoTxBoth then [16, 17] else [16]
+  [16] ++ (if twoTxBoth then [17] else []) ++ (if threeTxTwoBands then [19] else [])
 
 /-- All unordered pairs of the uplink bands. -/
 @[req "REQ-38331-6.3.3-009"]
@@ -71,18 +84,20 @@ def switchingPeriods : Switching → Bool × Bool
 theorem one_tx_period_always (s : Switching) : (switchingPeriods s).1 = true := by
   cases s <;> rfl
 
-/-- The list for the `k`-th band (from 0) of an intra-band component has
-`k` entries less than the band list. -/
-@[req "REQ-38331-6.3.3-014" "REQ-38331-6.3.3-015" "REQ-38331-6.3.3-016"
-  "REQ-38331-6.3.3-017"]
-def entriesForBand (bands k : Nat) : Nat := bands - k
+/-- The entries listed for the `k`-th band (from 0) of `bandList`: one for that
+band and each band after it. -/
+def entriesFrom {α : Type} (bandList : List α) (k : Nat) : List α := bandList.drop k
 
-@[req "REQ-38331-6.3.3-018" "REQ-38331-6.3.3-019"]
-def entriesForEutraBand := entriesForBand
+/-- For the first band the entries are those of `bandList`. This is the rule
+for `srs-SwitchingSimultaneousList` and both switching time lists. -/
+@[req "REQ-38331-6.3.3-014" "REQ-38331-6.3.3-016" "REQ-38331-6.3.3-018"]
+theorem first_band_entries {α : Type} (bandList : List α) : entriesFrom bandList 0 = bandList := rfl
 
-theorem second_band_one_less (n : Nat) (h : 0 < n) : entriesForBand n 1 + 1 = n := by
-  unfold entriesForBand
-  omega
+/-- For the second band there is one entry less, the first of them for the
+second band. -/
+@[req "REQ-38331-6.3.3-015" "REQ-38331-6.3.3-017" "REQ-38331-6.3.3-019"]
+theorem second_band_entries {α : Type} (first second : α) (rest : List α) :
+    entriesFrom (first :: second :: rest) 1 = second :: rest := rfl
 
 /-- The entries follow the order of the NR bands of the inter-band
 combination. -/
@@ -101,10 +116,15 @@ def CodebookReported (supported singleCc perBand perCombination : Bool) : Prop :
 instance (a b c d : Bool) : Decidable (CodebookReported a b c d) := by
   unfold CodebookReported; infer_instance
 
-/-- The feature sets of one position across the bands of a combination. -/
+/-- The UE supports the choice of one feature set per band when all are at the
+same position of their `FeatureSetsPerBand`. -/
 @[req "REQ-38331-6.3.3-024"]
-def atPosition {α : Type} (perBand : List (List α)) (i : Nat) : List α :=
-  perBand.filterMap (·[i]?)
+def supportsCombination {α : Type} [BEq α] (perBand : List (List α)) (positions : Nat)
+    (choice : List α) : Bool :=
+  (List.range positions).any fun i => perBand.map (·[i]?) == choice.map some
+
+#guard supportsCombination [[1, 2], [3, 4]] 2 [2, 4]
+#guard !supportsCombination [[1, 2], [3, 4]] 2 [1, 4]
 
 /-- Drop the entries that another entry covers. -/
 @[req "REQ-38331-6.3.3-025"]
@@ -177,7 +197,7 @@ theorem mimo_limit_le (b : Bool) (p r : Nat) : mimoLimit b p r ≤ p := by
 
 /-- Fields of the FR differentiation are only set inside it. -/
 @[req "REQ-38331-6.3.3-031"]
-def frxDiffOnlyInside (insideDiff fieldSet : Bool) : Bool := insideDiff || !fieldSet
+def frxDiffOnlyInside (insideFr1Fr2Add fieldSet : Bool) : Bool := insideFr1Fr2Add || !fieldSet
 
 /-- The E-UTRA sidelink parameters carried, without the support combinations
 that are left out. -/
@@ -205,21 +225,46 @@ structure Combination where
   nrDc : Bool := false
   deriving Repr, DecidableEq
 
-/-- With the group 5 filter, a group 2 or 3 combination is left out when a
-group 5 one of at least the same capabilities is reported. -/
+/-- Whether an FR2 band combination is reported. `covered` says that a reported
+group 5 combination has the same or higher capabilities. -/
 @[req "REQ-38331-6.3.3-034"]
-def fallbackFiltered (f : Filter) (covered : Bool) (c : Combination) : Bool :=
-  f.fallbackGroup5 && covered && (c.fr2Group == some 2 || c.fr2Group == some 3)
+def reportedFr2 (f : Filter) (covered : Bool) (c : Combination) : Bool :=
+  if c.fr2Group == some 5 then f.fallbackGroup5
+  else !(f.fallbackGroup5 && covered && (c.fr2Group == some 2 || c.fr2Group == some 3))
 
-/-- The kinds of support a UE may indicate under a filter. -/
+/-- The kinds of support of a UE that depend on the request. -/
+structure Support where
+  neDc : Bool
+  nrDc : Bool
+  lowerMsd : Bool
+  ulTxSwitch : Bool
+  deriving Repr, DecidableEq
+
+/-- A kind of support is indicated exactly when the UE has it and the filter
+asks for it. -/
 @[req "REQ-38331-6.3.3-035" "REQ-38331-6.3.3-037" "REQ-38331-6.3.3-038"
   "REQ-38331-6.3.3-045"]
-def mayIndicate (f : Filter) : String → Bool
-  | "NE-DC" => f.neDc
-  | "NR-DC" => f.nrDc
-  | "lower MSD" => f.lowerMsd
-  | "UL Tx switching" => f.ulTxSwitch
-  | _ => true
+def indications (f : Filter) (ue : Support) : Support :=
+  { neDc := f.neDc && ue.neDc, nrDc := f.nrDc && ue.nrDc,
+    lowerMsd := f.lowerMsd && ue.lowerMsd, ulTxSwitch := f.ulTxSwitch && ue.ulTxSwitch }
+
+/-- What a band or feature set combination applies to. -/
+structure Applicability where
+  ca : Bool
+  enDc : Bool
+  neDc : Bool
+  nrDc : Bool
+  deriving Repr, DecidableEq
+
+/-- A combination is included when one of its uses is reported: carrier
+aggregation always, (NG)EN-DC unless omitted, NE-DC and NR-DC only on
+request. -/
+@[req "REQ-38331-6.3.3-035" "REQ-38331-6.3.3-037" "REQ-38331-6.3.3-040"]
+def includesCombination (f : Filter) (a : Applicability) : Bool :=
+  a.ca || (a.enDc && !f.omitEnDc) || (a.neDc && f.neDc) || (a.nrDc && f.nrDc)
+
+#guard !includesCombination { omitEnDc := true } ⟨false, true, false, false⟩
+#guard !includesCombination {} ⟨false, false, true, false⟩
 
 /-- The list a band combination is put in. -/
 @[req "REQ-38331-6.3.3-036"]
@@ -236,18 +281,20 @@ theorem both_go_to_main_list (c : Combination) (h : c.enDc = true) :
 def msdPowerClass (requested : Option Nat) (highestSupported : Nat) : Nat :=
   requested.getD highestSupported
 
-@[req "REQ-38331-6.3.3-040"]
-def omitted (f : Filter) (onlyEnDc : Bool) : Bool := f.omitEnDc && onlyEnDc
-
-/-- A cell grouping puts the listed bands in the MCG; it splits a pair if only
-one of the two is there. -/
+/-- A combination is reported for NR-DC with a requested cell grouping when the
+UE supports the listed bands in the MCG and the others in the SCG. `supports`
+takes the MCG bands and the SCG bands. -/
 @[req "REQ-38331-6.3.3-042" "REQ-38331-6.3.3-043"]
+def reportableForNrDc (supports : List Nat → List Nat → Bool) (mcg bands : List Nat) : Bool :=
+  supports (bands.filter mcg.contains) (bands.filter fun b => !mcg.contains b)
+
+/-- A cell grouping splits a pair of bands if only one of the two is in the
+MCG. -/
 def splits (mcg : List Nat) (a b : Nat) : Bool := mcg.contains a != mcg.contains b
 
 /-- The groupings indicated are those that keep together the bands the UE only
-supports in one cell group; where no such limit exists, the network is free
-to aggregate them. -/
-@[req "REQ-38331-6.3.3-041" "REQ-38331-6.3.3-044"]
+supports in one cell group. -/
+@[req "REQ-38331-6.3.3-044"]
 def indicatedGroupings (sameGroup : List (Nat × Nat)) (groupings : List (List Nat)) :
     List (List Nat) :=
   groupings.filter fun g => sameGroup.all fun p => !splits g p.1 p.2
@@ -263,14 +310,17 @@ theorem indicated_keeps_together (s : List (Nat × Nat)) (gs : List (List Nat)) 
 /-! ## Application layer measurements (6.3.4) -/
 
 @[req "REQ-38331-6.3.4-001"]
-def mayStartSession (area : Option (List Nat)) (cell : Nat) : Bool :=
+def startsInArea (area : Option (List Nat)) (cell : Nat) : Bool :=
   area.all (·.contains cell)
 
+structure RanVisible where
+  playoutDelayForMediaStartup : Bool := false
+  deriving Repr, DecidableEq
+
 structure AppMeas where
-  ranVisible : Bool := false
+  ranVisible : Option RanVisible := none
   segmentation : Bool := false
   sessionStatus : Option Bool := none
-  playoutDelay : Bool := false
   deriving Repr, DecidableEq
 
 /-- A field needing segmented reports is only configured with that
@@ -278,33 +328,26 @@ capability. -/
 @[req "REQ-38331-6.3.4-003" "REQ-38331-6.3.4-004"]
 def segmentationValid (ueSegments : Bool) (c : AppMeas) : Bool := !c.segmentation || ueSegments
 
-/-- What the UE reports for a session event under a configuration. -/
+structure AppReport where
+  ranVisible : Bool
+  sessionStatus : Bool
+  playoutDelay : Bool
+  deriving Repr, DecidableEq
+
+/-- What the UE reports under a configuration. `startOrStop` says that the
+measurement session starts or stops. -/
 @[req "REQ-38331-6.3.4-002" "REQ-38331-6.3.4-005" "REQ-38331-6.3.4-006"
   "REQ-38331-6.3.4-007"]
-def reported (c : AppMeas) (startOrStop : Bool) : List String :=
-  (if c.ranVisible then ["RAN visible report"] else [])
-    ++ (if c.sessionStatus == some true && startOrStop then ["session status"] else [])
-    ++ (if c.playoutDelay then ["playout delay"] else [])
+def reported (c : AppMeas) (startOrStop : Bool) : AppReport :=
+  { ranVisible := c.ranVisible.isSome,
+    sessionStatus := c.sessionStatus == some true && startOrStop,
+    playoutDelay := c.ranVisible.any (·.playoutDelayForMediaStartup) }
 
 theorem no_status_when_false (c : AppMeas) (e : Bool) (h : c.sessionStatus = some false) :
-    "session status" ∉ reported c e := by
-  unfold reported
-  rw [h]
-  cases c.ranVisible <;> cases c.playoutDelay <;> simp
+    (reported c e).sessionStatus = false := by
+  simp [reported, h]
 
 /-! ## Area, neighbour and other configuration (6.3.4) -/
-
-/-- A PLMN may appear in several entries, which all count. -/
-@[req "REQ-38331-6.3.4-008"]
-def cagsOf (list : List (Nat × List Nat)) (plmn : Nat) : List Nat :=
-  (list.filter (·.1 == plmn)).flatMap (·.2)
-
-#guard cagsOf [(1, [5]), (2, [6]), (1, [7])] 1 = [5, 7]
-
-/-- Ranges of physical cell identities may overlap. -/
-@[req "REQ-38331-6.3.4-009"]
-def inRanges (ranges : List (Nat × Nat)) (pci : Nat) : Bool :=
-  ranges.any fun r => r.1 ≤ pci && pci < r.1 + r.2
 
 @[req "REQ-38331-6.3.4-010"]
 def assumedCrsPorts (atLeastTwo : Bool) : Nat := if atLeastTwo then 2 else 1

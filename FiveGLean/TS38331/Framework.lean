@@ -29,8 +29,7 @@ inductive State where
   | connected
   deriving Repr, DecidableEq
 
-/-- Which DRX may be configured in each state, and by which layer the
-UE-specific one comes. -/
+/-- Which DRX may be configured in each state. -/
 @[req "REQ-38331-4.2.1-001" "REQ-38331-4.2.1-002" "REQ-38331-4.2.1-003"
   "REQ-38331-4.2.1-004"]
 def drxInState : State → List Drx
@@ -38,18 +37,50 @@ def drxInState : State → List Drx
   | .inactive => [.ueSpecific, .ptmBroadcast, .ptmMulticast]
   | .connected => [.ueSpecific, .ptmBroadcast, .ptmMulticast, .cellDtxDrx]
 
+inductive Layer where
+  | upper
+  | rrc
+  | lower
+  deriving Repr, DecidableEq
+
+/-- The layers that may configure the UE specific DRX. -/
+@[req "REQ-38331-4.2.1-001" "REQ-38331-4.2.1-003" "REQ-38331-4.2.1-005"]
+def ueSpecificDrxFrom : State → List Layer
+  | .idle => [.upper]
+  | .inactive => [.upper, .rrc]
+  | .connected => [.lower]
+
+/-- In connected state every kind of DRX may be configured. -/
 @[req "REQ-38331-4.2.1-005" "REQ-38331-4.2.1-006" "REQ-38331-4.2.1-007"]
+theorem every_drx_when_connected (d : Drx) : d ∈ drxInState .connected := by
+  cases d <;> decide
+
 theorem cell_dtx_only_connected (s : State) (h : Drx.cellDtxDrx ∈ drxInState s) :
     s = .connected := by
   cases s <;> simp_all [drxInState]
 
-/-- SRB1 carries RRC and, before SRB2, NAS messages; SRB2 has a lower priority
-and needs AS security. -/
-@[req "REQ-38331-4.2.2-001"]
-def srbForNas (srb2Established : Bool) : Nat := if srb2Established then 2 else 1
+inductive RrcContent where
+  | rrc
+  | nas
+  deriving Repr, DecidableEq
 
+/-- The SRB of a message: SRB1 for RRC messages and, until SRB2 is established,
+for NAS messages too. -/
+@[req "REQ-38331-4.2.2-001"]
+def srbFor (content : RrcContent) (srb2Established : Bool) : Nat :=
+  match content with
+  | .rrc => 1
+  | .nas => if srb2Established then 2 else 1
+
+/-- The default logical channel priority of SRB1 and SRB2, a lower number being
+a higher priority. -/
+def srbPriority (srb : Nat) : Nat := if srb = 2 then 3 else 1
+
+/-- SRB2 has a lower priority than SRB1 and is configured only once AS security
+is activated. -/
 @[req "REQ-38331-4.2.2-002"]
-def mayConfigureSrb2 (securityActivated : Bool) : Bool := securityActivated
+def srb2ConfigurationValid (srb2Configured securityActivated : Bool) : Bool :=
+  decide (srbPriority 1 < srbPriority 2) && (!srb2Configured || securityActivated)
 
 /-! ## Need codes (6.1.2) -/
 
@@ -66,7 +97,7 @@ inductive Origin where
   deriving Repr, DecidableEq
 
 /-- In system information, `Need M` and `Need N` are read as `Need R`. -/
-@[req "REQ-38331-6.1.2-001" "REQ-38331-6.1.2-002"]
+@[req "REQ-38331-6.1.2-002"]
 def effective (o : Origin) (need : Need) : Need :=
   match o, need with
   | .systemInformation, .m => .r
@@ -85,39 +116,49 @@ def onAbsent {α : Type} (o : Origin) (need : Need) (held : Option α) (specifie
   | .r => none
   | .s => specified
 
-/-- A condition may have a different need code for each of its parts; "the
-field is absent, Need R" releases it, "Need M" retains it. -/
-@[req "REQ-38331-6.1.2-003" "REQ-38331-6.1.2-004" "REQ-38331-6.1.2-008"
-  "REQ-38331-6.1.2-010"]
+/-- What an absence under one part of a condition does to the held value:
+"Need R" releases it, "Need M" retains it. -/
+@[req "REQ-38331-6.1.2-008" "REQ-38331-6.1.2-009" "REQ-38331-6.1.2-010"
+  "REQ-38331-6.1.2-011"]
 def conditionAbsent {α : Type} (part : Option Need) (held : Option α) : Option α :=
   match part with
   | some .r => none
   | _ => held
 
-/-- "Otherwise the field is absent" without a need code leaves the behaviour
-on the switch undefined: nothing changes in the model. -/
-@[req "REQ-38331-6.1.2-005" "REQ-38331-6.1.2-006" "REQ-38331-6.1.2-007"
-  "REQ-38331-6.1.2-009"]
-def otherwiseAbsent {α : Type} (held : Option α) : Option α := conditionAbsent none held
+/-- The need code that applies is that of the part of the condition that
+applies; parts are pairs of whether they apply and their need code. -/
+@[req "REQ-38331-6.1.2-003"]
+def absentUnderCondition {α : Type} (parts : List (Bool × Option Need)) (held : Option α) :
+    Option α :=
+  conditionAbsent ((parts.find? (·.1)).bind (·.2)) held
+
+/-- Under "Otherwise, the field is absent" the field is not configured. -/
+@[req "REQ-38331-6.1.2-005"]
+def otherwiseAbsentValid (otherwiseApplies fieldPresent : Bool) : Bool :=
+  !(otherwiseApplies && fieldPresent)
 
 theorem need_m_cannot_release {α : Type} (x : Option α) : conditionAbsent (some .m) x = x := rfl
 
-/-- Mixed need codes are avoided, and a parent's absence only releases its
-content if it says so; without a need code on the parent, the children's codes
-apply. -/
-@[req "REQ-38331-6.1.2-011" "REQ-38331-6.1.2-012" "REQ-38331-6.1.2-013"
-  "REQ-38331-6.1.2-014"]
-def onAbsentParent {α : Type} (parent : Option Need) (child : Need) (held : Option α) :
+/-- A parent's absence releases its content only if it says so; without a need
+code on the parent, the codes of the child fields apply. -/
+@[req "REQ-38331-6.1.2-013" "REQ-38331-6.1.2-014"]
+def onAbsentParent {α : Type} (parent : Option Need) (child : Need) (held specified : Option α) :
     Option α :=
   match parent with
   | some .r => none
   | some _ => held
-  | none => onAbsent .dedicated child held held
+  | none => onAbsent .dedicated child held specified
 
-/-- A list without add/mod and release lists replaces the whole current list,
-so `Need M` in its entries works as `Need R`. -/
-@[req "REQ-38331-6.1.3-001" "REQ-38331-6.1.3-002"]
+/-- A list without add/mod and release lists replaces the whole current list:
+every received entry is newly created. -/
+@[req "REQ-38331-6.1.3-001"]
 def replaceList {α : Type} (_current received : List α) : List α := received
+
+/-- In a newly created entry `Need M` has nothing to keep, so it acts as
+`Need R`. -/
+@[req "REQ-38331-6.1.3-002"]
+theorem need_m_in_new_entry_is_need_r {α : Type} (specified : Option α) :
+    onAbsent .dedicated .m none specified = onAbsent .dedicated .r none specified := rfl
 
 /-! ## Message classes (6.2.1, 6.6.1) -/
 
@@ -136,34 +177,98 @@ inductive Channel where
   | scch
   deriving Repr, DecidableEq
 
+inductive Sender where
+  | network
+  | ue
+  deriving Repr, DecidableEq
+
+inductive LogicalChannel where
+  | bcch
+  | ccch
+  | ccch1
+  | dcch
+  | mcch
+  | multicastMcch
+  | pcch
+  | sbcch
+  | scch
+  deriving Repr, DecidableEq
+
+inductive Transport where
+  | bch
+  | dlSch
+  | slBch
+  deriving Repr, DecidableEq
+
+/-- Who sends the messages of a message class, on which logical channel, and,
+where the class fixes it, over which transport channel. -/
+structure Route where
+  sender : Sender
+  logical : LogicalChannel
+  transport : Option Transport := none
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-6.2.1-001" "REQ-38331-6.2.1-002" "REQ-38331-6.2.1-003"
   "REQ-38331-6.2.1-004"]
-def downlink : List Channel := [.bcchBch, .bcchDlSch, .dlCcch, .dlDcch]
+def routeOf : Channel → Route
+  | .bcchBch => ⟨.network, .bcch, some .bch⟩
+  | .bcchDlSch => ⟨.network, .bcch, some .dlSch⟩
+  | .dlCcch => ⟨.network, .ccch, none⟩
+  | .dlDcch => ⟨.network, .dcch, none⟩
+  | .mcch => ⟨.network, .mcch, none⟩
+  | .multicastMcch => ⟨.network, .multicastMcch, none⟩
+  | .pcch => ⟨.network, .pcch, none⟩
+  | .ulCcch => ⟨.ue, .ccch, none⟩
+  | .ulCcch1 => ⟨.ue, .ccch1, none⟩
+  | .ulDcch => ⟨.ue, .dcch, none⟩
+  | .sbcchSlBch => ⟨.ue, .sbcch, some .slBch⟩
+  | .scch => ⟨.ue, .scch, none⟩
 
 @[req "REQ-38331-6.2.1-005" "REQ-38331-6.2.1-006" "REQ-38331-6.2.1-007"]
-def pointToMultipoint : List Channel := [.mcch, .multicastMcch, .pcch]
+theorem point_to_multipoint_from_network :
+    routeOf .mcch = ⟨.network, .mcch, none⟩ ∧
+      routeOf .multicastMcch = ⟨.network, .multicastMcch, none⟩ ∧
+      routeOf .pcch = ⟨.network, .pcch, none⟩ :=
+  ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-38331-6.2.1-008" "REQ-38331-6.2.1-009" "REQ-38331-6.2.1-010"]
-def uplink : List Channel := [.ulCcch, .ulCcch1, .ulDcch]
+@[req "REQ-38331-6.2.1-010"]
+theorem ul_dcch_from_ue : routeOf .ulDcch = ⟨.ue, .dcch, none⟩ := rfl
 
 @[req "REQ-38331-6.6.1-001" "REQ-38331-6.6.1-002"]
-def sidelink : List Channel := [.sbcchSlBch, .scch]
+theorem sidelink_from_ue :
+    routeOf .sbcchSlBch = ⟨.ue, .sbcch, some .slBch⟩ ∧ routeOf .scch = ⟨.ue, .scch, none⟩ :=
+  ⟨rfl, rfl⟩
 
-theorem every_channel_has_a_direction (c : Channel) :
-    c ∈ downlink ++ pointToMultipoint ++ uplink ++ sidelink := by
-  cases c <;> decide
-
-/-- The size in bits of the uplink CCCH messages. -/
+/-- The size in bits of the uplink CCCH messages, sent from the UE. -/
 def ccchBits : Channel → Option Nat
   | .ulCcch => some 48
   | .ulCcch1 => some 64
   | _ => none
 
+/-- The two uplink CCCH classes: 48 and 64 bits, from the UE to the network. -/
+@[req "REQ-38331-6.2.1-008" "REQ-38331-6.2.1-009"]
+theorem uplink_ccch_classes :
+    (routeOf .ulCcch = ⟨.ue, .ccch, none⟩ ∧ ccchBits .ulCcch = some 48) ∧
+      (routeOf .ulCcch1 = ⟨.ue, .ccch1, none⟩ ∧ ccchBits .ulCcch1 = some 64) :=
+  ⟨⟨rfl, rfl⟩, rfl, rfl⟩
+
 /-! ## PDU mapping and padding (8) -/
 
-/-- The leading bit of the value goes first, and so does the first bit of the
-PDU into the SDU of the lower layer, both ways. -/
-@[req "REQ-38331-8.2-001" "REQ-38331-8.2-002" "REQ-38331-8.2-003"]
+inductive LowerLayer where
+  | pdcp
+  | rlc
+  deriving Repr, DecidableEq
+
+/-- RRC PDUs are mapped to PDCP SDUs on DCCH and to RLC SDUs on PCCH, BCCH and
+CCCH. -/
+@[req "REQ-38331-8.2-001"]
+def lowerLayerOf : LogicalChannel → Option LowerLayer
+  | .dcch => some .pdcp
+  | .pcch | .bcch | .ccch | .ccch1 => some .rlc
+  | .mcch | .multicastMcch | .sbcch | .scch => none
+
+/-- The first bit of the PDU is the first bit of the SDU, and onwards. -/
+@[req "REQ-38331-8.2-002" "REQ-38331-8.2-003"]
 def toSdu (pdu : List Bool) : List Bool := pdu
 
 @[req "REQ-38331-8.2-004" "REQ-38331-8.2-005"]
@@ -203,9 +308,16 @@ theorem padding_fits (b : List Bool) (n : Nat) (h : b.length ≤ n) : (pad b n).
 
 /-! ## Temporary capability, timers, defaults and delays (7, 9, 12) -/
 
-/-- The last MUSIM restriction sent stays in force, including the loss of an
-SCG whose PSCell was to be released. -/
-@[req "REQ-38331-7.1.1-001" "REQ-38331-7.1.1-002"]
+/-- The temporary capability restriction that applies is the one of the last
+`UEAssistanceInformation` sent with `musim-CapRestriction`; `none` marks a
+message without it. -/
+@[req "REQ-38331-7.1.1-001"]
+def appliedRestriction {α : Type} (sent : List (Option α)) : Option α :=
+  (sent.filterMap id).getLast?
+
+/-- No SCG is supported when the index of the PSCell was among the cells to
+release. -/
+@[req "REQ-38331-7.1.1-002"]
 def scgSupported (cellsToRelease : List Nat) (pscellIndex : Nat) : Bool :=
   !cellsToRelease.contains pscellIndex
 
@@ -215,9 +327,17 @@ def expiryTime (start value : Nat) : Nat := start + value
 
 theorem zero_timer_expires_at_start (t : Nat) : expiryTime t 0 = t := rfl
 
-/-- Parameters without a listed default are not configured. -/
+/-- What a parameter is set to by default: the listed value, or else released
+or false, so that its feature is not configured. -/
+inductive DefaultSetting (α : Type) where
+  | listed (value : α)
+  | releaseOrFalse
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-9-001"]
-def defaultValue {α : Type} (listed : Option α) : Option α := listed
+def defaultSetting {α : Type} : Option α → DefaultSetting α
+  | some v => .listed v
+  | none => .releaseOrFalse
 
 /-- The processing delay runs from the end of reception to the readiness for
 the uplink grant, and an embedded message keeps its own requirement. -/

@@ -69,7 +69,10 @@
 29.518 UeCtxSrvccInfo UeContext # renamed in the model
 29.518 UeCtxRegStatusUpdateReqData UeRegStatusUpdateReqData # renamed in the model
 29.518 UeCtxCreatedData UeContextCreatedData # renamed in the model
+29.518 Resource - # URI and variables of a resource table, not the Resource type of TS 29.222
 29.519 InfluenceIndications TrafficInfluDataPatch # renamed in the model
+29.519 Resource - # URI and variables of a resource table, not the Resource type of TS 29.222
+29.522 Resource - # URI and variables of a resource table, not the Resource type of TS 29.222
 29.531 SupportedData SupportedNssaiAvailabilityData # renamed in the model
 29.531 AuthorizedData AuthorizedNssaiAvailabilityData # renamed in the model
 29.531 ReplacementSubscribeInfo SnssaiReplacementSubscribeInfo # renamed in the model
@@ -80,6 +83,7 @@
 29.548 UeToUePolicy UEToUEPolicy # renamed in the model
 29.549 MonitoringReporting MonitoringSubscription # renamed in the model
 29.549 MonitoringTargets MonitoringSubscription # renamed in the model
+29.549 Resource - # URI and variables of a resource table, not the Resource type of TS 29.222
 29.565 AsTimeParam AfAsTimeDistributionParam # renamed in the model
 29.565 AstiReq AccessTimeDistributionData # renamed in the model
 29.565 AstiStateNotification AstiConfigStateNotification # renamed in the model

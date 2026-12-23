@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Generate FiveGLean/TS29222/Apis/*.lean from the converted TS 29.222.
+
+The API definition clauses 8 (CAPIF core function) and 9 (API exposing function) use the same
+tables as the SEAL APIs of TS 29.549, so the table readers of gen_ts29549_api.py and the clause
+reader of gen_ts29558_api.py are reused. Only identifiers and codes are emitted, never
+specification prose. Each requirement sentence is linked to the declaration built from the table
+row that holds it. The conditional presence rules of the attribute descriptions are transcribed in
+ts29222_rules.txt. Every sentence already linked by a hand written module of FiveGLean/TS29222/ is
+left to it. A sentence that no table explains is an error: it has to be modelled by hand or waived in
+Waivers.md.
+
+Usage: python3 -I tools/gen_ts29222_api.py
+(after fetch_specs.py and convert_specs.py --ts 29.222)
+"""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gen_ts29549_api as g  # noqa: E402
+import gen_ts29558_api as v  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+HAND_DIR = ROOT / "FiveGLean" / "TS29222"
+OUT = HAND_DIR / "Apis"
+
+FILES = [("Discover", ["8.1."]), ("Publish", ["8.2."]), ("Events", ["8.3."]),
+         ("InvokerManagement", ["8.4."]), ("Security", ["8.5.", "9."]),
+         ("OtherApis", ["8.6.", "8.7.", "8.8.", "8.9.", "8.10.", "8.11."])]
+
+
+def hand_ids():
+    """Clause suffixes of the requirements linked in the hand written modules."""
+    out = set()
+    for path in sorted(HAND_DIR.glob("*.lean")):
+        out |= set(re.findall(r'"REQ-29222-([^"]+)"', path.read_text(encoding="utf-8")))
+    return out
+
+
+def waived_ids():
+    """Clause suffixes that Waivers.md leaves unformalized: the generator does not link them."""
+    text = (HAND_DIR / "Waivers.md").read_text(encoding="utf-8")
+    return set(re.findall(r"REQ-29222-([0-9A-Za-z.]+-\d{3})", text))
+
+
+def one_line(quote):
+    """Table cells may break over several lines and end in a note marker: keep the value only."""
+    return lambda s: quote(re.sub(r"\s*\(NOTE[^)]*\)", "", " ".join(s.split())))
+
+
+def configure():
+    g.q = one_line(g.q)
+    v.TS = "29222"
+    v.RAW = ROOT / "raw" / "29" / "29222"
+    v.RULES = Path(__file__).resolve().parent / "ts29222_rules.txt"
+    v.HAND = hand_ids()
+    v.API_PREFIX = r"(?:service-apis|published-apis|capif|api-|access-control|logs|open-api|aef-)"
+    v.USE_PATTERN = r"shall use the (?:CAPIF|AEF)"
+    g.attr_rules = v.attr_rules
+
+
+def main():
+    configure()
+    reqs, files = v.requirements()
+    waived = waived_ids()
+    reqs = {c: [r for r in rs if r[0][10:] not in waived] for c, rs in reqs.items()}
+    rules = v.load_rules()
+    OUT.mkdir(parents=True, exist_ok=True)
+    order = [c for c in files if c.startswith(("8.", "9."))]
+    linked, problems = set(), []
+    for fname, prefixes in FILES:
+        em = g.Emitter()
+        apis = {}
+        for cid in order:
+            if not any((cid + ".").startswith(p) for p in prefixes):
+                continue
+            text = re.sub(r"<span[^>]*>|</span>", "",
+                          (v.RAW / files[cid][0]).read_text(encoding="utf-8"))
+            key = ".".join(cid.split(".")[:2])
+            api = apis.setdefault(key, {"ops": [], "types": [], "enums": [], "features": []})
+            rs = reqs.get(cid, [])
+            if rs or "<table" in text or "\n|" in text:
+                v.clause(em, cid, files[cid][1], text, rs, rules, api)
+        for key, api in apis.items():
+            n = g.ident(key)
+            if api["ops"]:
+                em.lines.append(f"/-- Methods and notifications of the API of clause {key}. -/")
+                em.lines.append(f"def {n}_operations : List Operation :=\n  {g.lst(api['ops'])}\n")
+                em.lines.append("/-- Every redirect response of this API carries a `Location` "
+                                "header. -/")
+                em.lines.append(f"theorem {n}_redirects_located :\n    ∀ op ∈ {n}_operations, "
+                                "∀ r ∈ op.responses,\n      r.status = 307 ∨ r.status = 308 → "
+                                "r.status ∈ op.located := by decide\n")
+            if api["types"]:
+                em.lines.append(f"/-- Data types of the API of clause {key}. -/")
+                em.lines.append(f"def {n}_types : List DataType :=\n  {g.lst(api['types'])}\n")
+        body = "\n".join(em.lines)
+        for bad in re.findall(r"^def (\S+?_(?:refs\d*|apiName|apiVersion|uriClauses))\b", body,
+                              re.M):
+            problems.append(f"{fname}: sentence without a table: {bad}")
+        ns = "FiveGLean.TS29222.Apis"
+        head = ("/-\nCopyright (c) 2026 5G-Lean contributors. All rights reserved.\n-/\n"
+                "import FiveGLean.TS29549.Framework\n\n"
+                f"/-!\n# TS 29.222: CAPIF API definitions ({fname}, clause "
+                f"{', '.join(p.rstrip('.') for p in prefixes)})\n\n"
+                "Generated by `tools/gen_ts29222_api.py` from the specification tables.\n"
+                "Do not edit by hand.\n-/\n\n"
+                f"namespace {ns}\n\nopen FiveGLean.Spec\nopen FiveGLean.TS29549\n\n"
+                "set_option maxRecDepth 4000\n\n")
+        (OUT / f"{fname}.lean").write_text(head + body + f"\nend {ns}\n", encoding="utf-8")
+        linked |= em.linked
+        problems += em.problems
+    linked |= {f"REQ-29222-{h}" for h in v.HAND}
+    want = {i for rs in reqs.values() for i, _ in rs}
+    missing = sorted(want - linked)
+    print(f"linked {len(linked & want)}/{len(want)}; missing {len(missing)}; "
+          f"problems {len(problems)}")
+    for m in missing:
+        print("  missing", m[10:])
+    for p in problems[:40]:
+        print("  ", p)
+    return 1 if missing or problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -73,24 +73,46 @@ inductive F1cPath where
   | both
   deriving Repr, DecidableEq
 
+inductive MrDc where
+  | enDc
+  | nrDc
+  deriving Repr, DecidableEq
+
+/-- The F1-C transfer path of an IAB-MT: `f1c-TransferPath` in EN-DC and
+`f1c-TransferPathNRDC` in NR-DC. -/
 @[req "REQ-38331-6.3.2-036" "REQ-38331-6.3.2-037"]
-def f1cTransfer (configured : Option F1cPath) (dualConnectivity : Bool) : Option F1cPath :=
-  if dualConnectivity then configured else none
+def f1cPath (mode : MrDc) (enDcField nrDcField : Option F1cPath) : Option F1cPath :=
+  match mode with
+  | .enDc => enDcField
+  | .nrDc => nrDcField
 
 structure UplinkSwitching where
   configuredPorts : Nat
   nonCodebook : Bool
   deriving Repr, DecidableEq
 
-/-- Without the field, one uplink uses one antenna port and no non-codebook
-MIMO. -/
+/-- Without `uplinkTxSwitching-2T-Mode`, one of the uplinks configured with
+`uplinkTxSwitching` uses at most one antenna port on its SRS resources and no
+non-codebook MIMO. -/
 @[req "REQ-38331-6.3.2-044"]
-def defaultSwitchingSide (s : UplinkSwitching) : Bool := s.configuredPorts == 1 && !s.nonCodebook
+def oneTxSideValid (twoTxMode : Bool) (switching : List UplinkSwitching) : Bool :=
+  twoTxMode || switching.isEmpty
+    || switching.any fun s => decide (s.configuredPorts ≤ 1) && !s.nonCodebook
 
 /-! ## Handover and SCG deactivation fields -/
 
-/-- With `bfd-and-RLM` the deactivated SCG is still monitored, and beam failure
-recovery is not configured there. -/
+inductive Monitoring where
+  | rlm
+  | bfd
+  deriving Repr, DecidableEq
+
+/-- What the UE performs on the PSCell of a deactivated SCG. -/
+@[req "REQ-38331-6.3.2-045"]
+def deactivatedScgMonitoring (bfdAndRlm : Bool) : List Monitoring :=
+  if bfdAndRlm then [.rlm, .bfd] else []
+
+/-- With `bfd-and-RLM`, `beamFailure` is not configured in the radio link
+monitoring of the downlink BWP on which the UE detects beam failure. -/
 @[req "REQ-38331-6.3.2-045"]
 def bfdAndRlmValid (bfdAndRlm beamFailureConfigured : Bool) : Bool :=
   !bfdAndRlm || !beamFailureConfigured
@@ -101,9 +123,11 @@ structure RachLess where
   timingAdvance : Option Nat := none
   deriving Repr, DecidableEq
 
+/-- `targetNTA` is configured in every `rach-LessHO` of an
+`RRCReconfiguration`. -/
 @[req "REQ-38331-6.3.2-048"]
 def rachLessValid (inReconfiguration : Bool) (r : RachLess) : Bool :=
-  !inReconfiguration || (r.beam.isSome && r.timingAdvance.isSome)
+  !inReconfiguration || r.timingAdvance.isSome
 
 @[req "REQ-38331-6.3.2-050"]
 def srAtCellSwitch (idInCommand : Option Nat) (configured : List Nat) : Option Nat :=
@@ -111,12 +135,23 @@ def srAtCellSwitch (idInCommand : Option Nat) (configured : List Nat) : Option N
 
 /-! ## SCells, measurement gaps and DRX groups -/
 
-@[req "REQ-38331-6.3.2-052" "REQ-38331-6.3.2-053"]
-def gapActivation (preconfigured networkControlled : Bool) : Option Bool :=
-  if preconfigured then some networkControlled else none
+inductive GapMechanism where
+  | networkControlled
+  | autonomous
+  deriving Repr, DecidableEq
 
-/-- The gap bit of a gap that is not preconfigured is ignored. -/
-theorem bit_ignored (n : Bool) : gapActivation false n = none := rfl
+/-- How a preconfigured measurement gap is activated and deactivated, depending
+on whether `preConfGapStatus` is configured (on the BWP or the SCell). The bit
+of a gap that is not preconfigured is ignored. -/
+@[req "REQ-38331-6.3.2-012" "REQ-38331-6.3.2-013" "REQ-38331-6.3.2-052"
+  "REQ-38331-6.3.2-053"]
+def gapMechanism (preconfigured statusConfigured : Bool) : Option GapMechanism :=
+  if preconfigured then some (if statusConfigured then .networkControlled else .autonomous)
+  else none
+
+/-- A gap that is not preconfigured follows neither mechanism through this
+field. -/
+theorem bit_ignored (n : Bool) : gapMechanism false n = none := rfl
 
 inductive SCellState where
   | activated
@@ -140,15 +175,20 @@ def secondaryGroupFlag (groupConfigured added stored : Bool) : Bool :=
 
 /-! ## MAC cell group -/
 
-/-- One scheduling request configuration per failure detection set. -/
+/-- The scheduling request configuration used when a beam failure is detected
+on one failure detection set and not on the other: `schedulingRequestID-BFR` for
+set one, `schedulingRequestID-BFR2` for set two. -/
 @[req "REQ-38331-6.3.2-180" "REQ-38331-6.3.2-181"]
-def bfrSchedulingRequest (set1 set2 : Nat) (failedSet : Bool) : Nat :=
-  if failedSet then set1 else set2
+def bfrSchedulingRequest (bfr bfr2 : Nat) (failed1 failed2 : Bool) : Option Nat :=
+  if failed1 && !failed2 then some bfr
+  else if failed2 && !failed1 then some bfr2
+  else none
 
-/-- With enhanced skipping, the number of repetitions of the grant is used. -/
+/-- With enhanced uplink skipping, `REPETITION_NUMBER` of the uplink grant is
+one. -/
 @[req "REQ-38331-6.3.2-182"]
-def repetitionNumber (enhancedSkip : Bool) (grant configured : Nat) : Nat :=
-  if enhancedSkip then grant else configured
+def repetitionNumber (enhancedSkip : Bool) (indicated : Nat) : Nat :=
+  if enhancedSkip then 1 else indicated
 
 @[req "REQ-38331-6.3.2-183"]
 def preemptiveBsrAllowed (iabMt flag : Bool) : Bool := iabMt && flag

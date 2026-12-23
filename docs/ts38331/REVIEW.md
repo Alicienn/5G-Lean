@@ -44,3 +44,26 @@ The sample before this review gave 75 % right, 18 % shallow and 7.5 % wrong. The
 two samples are different and judged by the same reader; with 120 links, a
 difference of a few points is noise. The drop in wrong links is the expected
 effect of the review; the review did not set out to reduce shallow links.
+
+## Sub-clauses re-read in full
+
+These sub-clauses were read a second time on 2026-12-23 in the converted text,
+with their conditions and not only the sentences that carry an identifier, and
+the declarations were compared with them.
+
+| Sub-clause | Result |
+|---|---|
+| 5.3.5.3 | the reception procedure returned clause names; it is now executed on the dedicated configuration (`Reception.lean`) |
+| 5.3.5.5.1 | executed by `Reception.cellGroup` |
+| 5.5.2.1 | executed by `Reception.measLists` and `Reception.measSettings` |
+
+### Simplifications that remain in these sub-clauses
+
+- The completion message content (`ReconfigContent.lean`) takes several of the
+  conditions of the text as Boolean inputs, for example the availability of the
+  logged reports.
+- Dedicated paging, E-UTRA sidelink configuration, FR2 UL gap, MUSIM gaps and
+  positioning assistance are handed over as instructions; their procedures are
+  not run on this state.
+- The link between `Reception` and the UE machine reads SRB2 and the DRB lists
+  of `radioBearerConfig` only (`Dedicated.bearerView`).

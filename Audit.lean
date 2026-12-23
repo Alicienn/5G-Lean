@@ -1,4 +1,4 @@
-import FiveGLean.Core.Spec
+import FiveGLean.Core.Fingerprint
 
 /-!
 # Audit executable
@@ -8,12 +8,14 @@ library of the given root module (`FiveGLeanHeavy`), from its `.olean` files at 
 
 1. checks that no declaration of the library depends on `sorryAx` or on any
    axiom other than `propext`, `Classical.choice` and `Quot.sound`;
-2. writes every `@[req]` link to `<links.json>` for the coverage report.
+2. writes every `@[req]` link to `<links.json>` for the coverage report, with
+   the fingerprints of the declaration (see `FiveGLean/Core/Fingerprint.lean`)
+   that `tools/validation.py` compares with the review registry.
 
 Exit code 1 if the axiom check fails.
 
-The executable statically imports only `FiveGLean.Core.Spec` (for the `@[req]`
-extension). Importing the whole library would link Mathlib's native code into
+The executable statically imports only `FiveGLean.Core.Fingerprint` (for the
+`@[req]` extension and the fingerprints). Importing the whole library would link Mathlib's native code into
 the executable, which means compiling Mathlib from source. Build the library
 (`lake build`) before running the audit.
 -/
@@ -86,10 +88,9 @@ unsafe def main (args : List String) : IO UInt32 := do
         unless allowedAxioms.contains ax do
           failures := failures.push s!"{n} depends on {ax}"
   let links := FiveGLean.Spec.allLinks env
-  let json := Json.mkObj [("links", Json.arr (links.map fun l =>
-    Json.mkObj [("decl", toJson l.decl.toString), ("reqs", toJson l.reqs)]))]
+  let json := FiveGLean.Fingerprint.report env
   IO.FS.createDirAll ((System.FilePath.mk out).parent.getD ".")
-  IO.FS.writeFile out (json.pretty ++ "\n")
+  IO.FS.writeFile out (json.compress ++ "\n")
   IO.println s!"audit: {decls.size} declarations checked, {links.size} @[req] links written to {out}"
   if forbidden.isEmpty then
     return 0

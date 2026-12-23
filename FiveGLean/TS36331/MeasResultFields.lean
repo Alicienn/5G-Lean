@@ -51,8 +51,7 @@ structure Cgi where
 
 /-- For a CSG member cell with `si-RequestForHO`, only the permitted further
 PLMNs are included; without it all further PLMNs. -/
-@[req "REQ-36331-5.5.5.1-022" "REQ-36331-5.5.5.1-023" "REQ-36331-5.5.5.1-024"
-  "REQ-36331-5.5.5.1-025"]
+@[req "REQ-36331-5.5.5.1-023" "REQ-36331-5.5.5.1-024" "REQ-36331-5.5.5.1-025"]
 def plmnList (c : Cgi) (siRequestForHo reportsOpenCells : Bool) : Option (List Nat) :=
   if !siRequestForHo then some c.furtherPlmns
   else if c.csgMember then
@@ -123,8 +122,7 @@ structure Pool where
 
 /-- What is filled for one pool: with adjacent control and data a single value,
 else separate values when available. -/
-@[req "REQ-36331-5.5.5.1-056" "REQ-36331-5.5.5.1-057" "REQ-36331-5.5.5.1-058"
-  "REQ-36331-5.5.5.1-059"]
+@[req "REQ-36331-5.5.5.1-057" "REQ-36331-5.5.5.1-058" "REQ-36331-5.5.5.1-059"]
 def cbrResult (p : Pool) : Option Int × Option Int :=
   if p.adjacent then (p.pssch, none) else (p.pssch, p.pscch)
 

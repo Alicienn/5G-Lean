@@ -101,6 +101,11 @@ job before the build.
 declaration share few words. It needs the converted specifications. What it can and cannot tell,
 and the manual audit that calibrates it, are in `docs/LINK_ALIGNMENT.md`.
 
+## Review registry
+
+`validation.py` records the review of each `@[req]` link and computes what is audited and
+validated; `test_validation.py` tests its rules. Both run in CI. Procedure: `docs/VALIDATION.md`.
+
 ## API name check
 
 `check_api_names.py` fails if a URI, attribute name, enumeration value, error cause or feature name

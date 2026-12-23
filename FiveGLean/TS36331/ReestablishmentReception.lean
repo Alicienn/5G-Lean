@@ -44,14 +44,22 @@ structure Ctx where
   dlNasMacOk : Bool
   deriving Repr, DecidableEq
 
+/-- The keys derived, the user plane one only for a relay or a capable UE. -/
+@[req "REQ-36331-5.3.7.5-010" "REQ-36331-5.3.7.5-011" "REQ-36331-5.3.7.5-012"]
+def secKeys (c : Ctx) : List Action :=
+  [.deriveRrcInt, .deriveRrcEncUpEnc] ++
+  (if c.rn || c.upIntegrityCapable then [.deriveUpInt] else [])
+
+/-- A relay node also protects its data bearers. -/
+@[req "REQ-36331-5.3.7.5-013"]
+def relayIntegrity (c : Ctx) : List Action := if c.rn then [.drbIntegrity] else []
+
 /-- The path with AS security: every UE except an NB-IoT UE without it. -/
 @[req "REQ-36331-5.3.7.5-006" "REQ-36331-5.3.7.5-007" "REQ-36331-5.3.7.5-008"
   "REQ-36331-5.3.7.5-009"]
 def secured (c : Ctx) : List Action :=
-  [.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc, .deriveRrcInt,
-    .deriveRrcEncUpEnc] ++
-  (if c.rn || c.upIntegrityCapable then [.deriveUpInt] else []) ++ [.integrity] ++
-  (if c.rn then [.drbIntegrity] else []) ++ [.ciphering] ++
+  [.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc] ++ secKeys c ++
+  [.integrity] ++ relayIntegrity c ++ [.ciphering] ++
   (if c.nbIot then [] else [.measActions, .autonomousRemoval]) ++ [.submitComplete]
 
 /-- The NB-IoT path without AS security. -/
@@ -65,32 +73,27 @@ def unsecured (c : Ctx) : List Action :=
     (if c.cpCiotOnly then [] else [.resumeSrb1]) ++ [.resumeSrb1bis, .submitComplete]
 
 /-- The reception procedure. -/
-@[req "REQ-36331-5.3.7.5-001" "REQ-36331-5.3.7.5-047"]
 def receive (c : Ctx) : List Action :=
   if c.nbIot && !c.asSecurity then unsecured c else secured c
 
 /-- The derived keys come before integrity protection, which comes before
 ciphering, and integrity is activated before the message is submitted. -/
-@[req "REQ-36331-5.3.7.5-010" "REQ-36331-5.3.7.5-011" "REQ-36331-5.3.7.5-012"
-  "REQ-36331-5.3.7.5-013"]
 theorem secured_order (c : Ctx) :
     ∃ a b d, secured c = a ++ .integrity :: b ++ .ciphering :: d ∧
       .deriveRrcInt ∈ a ∧ .deriveRrcEncUpEnc ∈ a ∧ .submitComplete ∈ d := by
-  refine ⟨[.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc, .deriveRrcInt,
-    .deriveRrcEncUpEnc] ++ (if c.rn || c.upIntegrityCapable then [.deriveUpInt] else []),
-    if c.rn then [.drbIntegrity] else [],
+  refine ⟨[.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc] ++ secKeys c,
+    relayIntegrity c,
     (if c.nbIot then [] else [.measActions, .autonomousRemoval]) ++ [.submitComplete],
     ?_, ?_, ?_, ?_⟩
   · simp [secured]
-  all_goals simp
+  all_goals simp [secKeys]
 
 /-- A UE other than NB-IoT runs the measurement actions before submitting. -/
 @[req "REQ-36331-5.3.7.5-021" "REQ-36331-5.3.7.5-022" "REQ-36331-5.3.7.5-028"]
 theorem measurements_then_submit (c : Ctx) (h : c.nbIot = false) :
     ∃ a, secured c = a ++ [.measActions, .autonomousRemoval, .submitComplete] := by
-  refine ⟨[.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc, .deriveRrcInt,
-    .deriveRrcEncUpEnc] ++ (if c.rn || c.upIntegrityCapable then [.deriveUpInt] else []) ++
-    [.integrity] ++ (if c.rn then [.drbIntegrity] else []) ++ [.ciphering], ?_⟩
+  refine ⟨[.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc] ++ secKeys c ++
+    [.integrity] ++ relayIntegrity c ++ [.ciphering], ?_⟩
   simp [secured, h]
 
 /-- Without the control plane only restriction SRB1 is restored too. -/
@@ -143,14 +146,12 @@ def fill (s : Stored) : Info :=
     logWlan := log && s.loggedWlan, connEstFail := s.connEstFail, flightPath := s.flightPath }
 
 /-- Bluetooth and WLAN indications only come with the plain log. -/
-@[req "REQ-36331-5.3.7.5-017" "REQ-36331-5.3.7.5-018"]
 theorem side_logs (s : Stored) (h : (fill s).logBt = true ∨ (fill s).logWlan = true) :
     (fill s).log = true ∧ (fill s).mbsfnLog = false := by
   simp only [fill, Bool.and_eq_true, Bool.not_eq_true'] at h ⊢
   rcases h with ⟨⟨h1, h2⟩, _⟩ | ⟨⟨h1, h2⟩, _⟩ <;> exact ⟨⟨h1, h2⟩, h1⟩
 
 /-- Flight path information is indicated exactly when available. -/
-@[req "REQ-36331-5.3.7.5-020"]
 theorem flight_path (s : Stored) : (fill s).flightPath = s.flightPath := rfl
 
 /-- The NTN fields. -/
@@ -162,8 +163,7 @@ def ntnFields (ntn gnssCapable reporting : Bool) : Bool × Bool :=
 theorem no_fix_outside_ntn (g r : Bool) : ntnFields false g r = (false, false) := rfl
 
 /-- NB-IoT: the serving cell measurement and the EPC indications. -/
-@[req "REQ-36331-5.3.7.5-023" "REQ-36331-5.3.7.5-024" "REQ-36331-5.3.7.5-025"
-  "REQ-36331-5.3.7.5-042"]
+@[req "REQ-36331-5.3.7.5-024" "REQ-36331-5.3.7.5-025"]
 def nbFields (servingCellMeasInfo epc rlf anr : Bool) : Bool × Bool × Bool :=
   (servingCellMeasInfo, epc && rlf, epc && anr)
 

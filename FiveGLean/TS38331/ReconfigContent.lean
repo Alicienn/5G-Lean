@@ -4,18 +4,17 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 
 /-!
-# TS 38.331 clause 5.3.5.3: the other parts and the content of the completion
+# TS 38.331 clause 5.3.5.3: reporting state and the content of the completion
 
-The parts of an `RRCReconfiguration` after the radio bearers (see
-`ReconfigProc` for the parts up to them), and what the UE puts in
-`RRCReconfigurationComplete`.
+The reporting fields that a reconfiguration configures, what the UE puts in
+`RRCReconfigurationComplete`, how it submits it and what it does after a
+reconfiguration with sync. The reception procedure itself, which executes the
+parts of the message, is in `Reception`.
 -/
 
 namespace FiveGLean.TS38331.ReconfigContent
 
 open FiveGLean.Spec
-
-/-! ## The configuration parts -/
 
 /-- `setup` or `release` of a `SetupRelease` field. -/
 inductive Sr where
@@ -23,136 +22,12 @@ inductive Sr where
   | release
   deriving Repr, DecidableEq
 
-structure Fields where
-  radioBearer : Bool := false
-  radioBearer2 : Bool := false
-  measConfig : Bool := false
-  nas : List Nat := []
-  sib1 : Bool := false
-  systemInfo : Bool := false
-  posSystemInfo : Bool := false
-  allRequestedSibsAcquired : Bool := false
-  otherConfig : Bool := false
-  bapConfig : Bool := false
-  ipRelease : Bool := false
-  ipAddMod : Bool := false
-  conditional : Bool := false
-  sidelink : Bool := false
-  relay : Bool := false
-  remote : Bool := false
-  paging : Bool := false
-  v2xEutra : Bool := false
-  fr2Gap : Bool := false
-  musimGap : Bool := false
-  txTeg : Option Sr := none
-  aerial : Bool := false
-  slIndirect : Bool := false
-  n3cRemote : Bool := false
-  n3cRelay : Bool := false
-  ltm : Option Sr := none
-  ltmNrdc : Option Sr := none
-  ltmScg : Bool := false
-  skCounterRelease : Bool := false
-  skCounterAddMod : Bool := false
-  srsAggregation : Option Sr := none
-  deriving Repr, DecidableEq
-
+/-- A procedure that the reception procedure hands over to. -/
 inductive Act where
-  | radioBearer (second : Bool)
-  | measurement
-  | toUpper (nas : Nat)
-  | sib1
-  | systemInfo
-  | posSib
-  | stopT350
   | perform (clause : String)
   deriving Repr, DecidableEq
 
 def when_ (c : Bool) (l : List Act) : List Act := if c then l else []
-
-@[req "REQ-38331-5.3.5.3-022" "REQ-38331-5.3.5.3-023" "REQ-38331-5.3.5.3-024"]
-def bearersAndMeasurements (f : Fields) : List Act :=
-  when_ f.radioBearer [.radioBearer false] ++ when_ f.radioBearer2 [.radioBearer true]
-    ++ when_ f.measConfig [.measurement]
-
-/-- NAS messages go up one by one, in the order listed. -/
-@[req "REQ-38331-5.3.5.3-025"]
-def nasDelivery (f : Fields) : List Act := f.nas.map .toUpper
-
-theorem nas_in_order (f : Fields) : nasDelivery f = f.nas.map .toUpper := rfl
-
-/-- Dedicated SIB1, SI and positioning SI; T350 stops once everything asked
-for has come. -/
-@[req "REQ-38331-5.3.5.3-026" "REQ-38331-5.3.5.3-027" "REQ-38331-5.3.5.3-028"
-  "REQ-38331-5.3.5.3-029"]
-def systemInformation (f : Fields) : List Act :=
-  when_ f.sib1 [.sib1]
-    ++ when_ f.systemInfo (.systemInfo :: when_ f.allRequestedSibsAcquired [.stopT350])
-    ++ when_ f.posSystemInfo [.posSib]
-
-@[req "REQ-38331-5.3.5.3-030"]
-def posStopsT350 (f : Fields) : List Act :=
-  when_ (f.posSystemInfo && f.allRequestedSibsAcquired) [.stopT350]
-
-@[req "REQ-38331-5.3.5.3-031" "REQ-38331-5.3.5.3-032" "REQ-38331-5.3.5.3-033"
-  "REQ-38331-5.3.5.3-034"]
-def networkParts (f : Fields) : List Act :=
-  when_ f.otherConfig [.perform "5.3.5.9"] ++ when_ f.bapConfig [.perform "5.3.5.12"]
-    ++ when_ f.ipRelease [.perform "5.3.5.12a.1.1"] ++ when_ f.ipAddMod [.perform "5.3.5.12a.1.2"]
-
-@[req "REQ-38331-5.3.5.3-035" "REQ-38331-5.3.5.3-045" "REQ-38331-5.3.5.3-046"
-  "REQ-38331-5.3.5.3-047"]
-def conditionalAndSidelink (f : Fields) : List Act :=
-  when_ f.conditional [.perform "5.3.5.13"] ++ when_ f.sidelink [.perform "5.3.5.14"]
-    ++ when_ f.relay [.perform "5.3.5.15"] ++ when_ f.remote [.perform "5.3.5.16"]
-
-@[req "REQ-38331-5.3.5.3-048" "REQ-38331-5.3.5.3-049" "REQ-38331-5.3.5.3-050"
-  "REQ-38331-5.3.5.3-051"]
-def pagingAndGaps (f : Fields) : List Act :=
-  when_ f.paging [.perform "5.3.2.3"] ++ when_ f.v2xEutra [.perform "36.331 5.3.10"]
-    ++ when_ f.fr2Gap [.perform "5.3.5.13c"] ++ when_ f.musimGap [.perform "5.3.5.9a"]
-
-@[req "REQ-38331-5.3.5.3-062" "REQ-38331-5.3.5.3-063" "REQ-38331-5.3.5.3-064"]
-def positioningAndAerial (f : Fields) : List Act :=
-  (match f.txTeg with
-    | some .setup => [.perform "5.7.14"]
-    | some .release => [.perform "release positioning assistance configuration"]
-    | none => [])
-    ++ when_ f.aerial [.perform "aerial-Config"]
-
-@[req "REQ-38331-5.3.5.3-065" "REQ-38331-5.3.5.3-066" "REQ-38331-5.3.5.3-067"]
-def indirectPaths (f : Fields) : List Act :=
-  when_ f.slIndirect [.perform "5.3.5.17.2.2"] ++ when_ f.n3cRemote [.perform "5.3.5.17.3.2"]
-    ++ when_ f.n3cRelay [.perform "5.3.5.17.3.3"]
-
-@[req "REQ-38331-5.3.5.3-068" "REQ-38331-5.3.5.3-069"]
-def ltm (f : Fields) : List Act :=
-  match f.ltm with
-  | some .setup => [.perform "5.3.5.18.1"]
-  | some .release => [.perform "5.3.5.18.7"]
-  | none => []
-
-@[req "REQ-38331-5.3.5.3-070" "REQ-38331-5.3.5.3-071" "REQ-38331-5.3.5.3-072"
-  "REQ-38331-5.3.5.3-073"]
-def ltmNrdc (f : Fields) : List Act :=
-  match f.ltmNrdc with
-  | some .setup =>
-    when_ f.ltmScg [.perform "5.3.5.18.1"] ++ when_ f.skCounterRelease [.perform "5.3.5.18.10"]
-      ++ when_ f.skCounterAddMod [.perform "5.3.5.18.9"]
-  | some .release => [.perform "5.3.5.18.7"]
-  | none => []
-
-@[req "REQ-38331-5.3.5.3-074" "REQ-38331-5.3.5.3-075"]
-def srsAggregation (f : Fields) : List Act :=
-  match f.srsAggregation with
-  | some .setup => [.perform "SRS bandwidth aggregation"]
-  | some .release => [.perform "release SRS-PosResourceSetLinkedForAggBW"]
-  | none => []
-
-/-- An empty message causes nothing. -/
-theorem nothing_included_nothing_done :
-    bearersAndMeasurements {} ++ systemInformation {} ++ networkParts {}
-      ++ conditionalAndSidelink {} ++ pagingAndGaps {} ++ ltm {} ++ ltmNrdc {} = [] := rfl
 
 /-! ## Gap reporting and on demand SIB requests -/
 

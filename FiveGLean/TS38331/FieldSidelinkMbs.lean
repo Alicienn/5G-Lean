@@ -33,9 +33,11 @@ def superseding {α : Type} (r16 : α) (later : Option α) : α := later.getD r1
 
 theorem later_wins {α : Type} (a b : α) : superseding a (some b) = b := rfl
 
-/-- The UE transmits synchronisation only when the field says so. -/
+/-- Whether the UE transmits synchronisation information: as
+`networkControlledSyncTx` says, else by its own rule. -/
 @[req "REQ-38331-6.3.5-004"]
-def transmitsSync (field : Option Bool) : Bool := field.getD false
+def transmitsSync (networkControlledSyncTx : Option Bool) (ownRule : Bool) : Bool :=
+  networkControlledSyncTx.getD ownRule
 
 /-- A configured grant index is not reused for a PRS resource pool grant. -/
 @[req "REQ-38331-6.3.5-005"]
@@ -51,15 +53,16 @@ configured for it. -/
 @[req "REQ-38331-6.3.5-007" "REQ-38331-6.3.5-008"]
 def edThreshold (sharedOccupancy : Option Int) (own : Int) : Int := sharedOccupancy.getD own
 
-/-- A logical channel may use the listed type 1 grants if allowed, and no type
-1 grant otherwise. -/
+/-- The type 1 sidelink grants that a logical channel may use: with
+`sl-ConfiguredGrantType1Allowed` exactly those of the list, without it none. -/
 @[req "REQ-38331-6.3.5-009"]
-def usableGrants (type1Allowed : Bool) (listed type1 : List Nat) : List Nat :=
-  if type1Allowed then listed else listed.filter fun g => !type1.contains g
+def usableType1Grants (type1Allowed : Bool) (listed type1 : List Nat) : List Nat :=
+  if type1Allowed then type1.filter listed.contains else []
 
-theorem no_type1_unless_allowed (l t : List Nat) : ∀ g ∈ usableGrants false l t, g ∉ t := by
-  intro g hg
-  simpa using (List.mem_filter.mp hg).2
+/-- Without `sl-ConfiguredGrantType1Allowed` the list names no type 1 grant. -/
+@[req "REQ-38331-6.3.5-009"]
+def allowedCgListValid (type1Allowed : Bool) (listed type1 : List Nat) : Bool :=
+  type1Allowed || listed.all fun g => !type1.contains g
 
 /-- HARQ feedback on a logical channel needs PSFCH in some pool. -/
 @[req "REQ-38331-6.3.5-010"]
@@ -92,35 +95,37 @@ def subchannelsAllowed (minimum maximum used : Nat) : Bool := minimum ≤ used &
 @[req "REQ-38331-6.3.5-015" "REQ-38331-6.3.5-029"]
 def delayBoundMicros (units : Nat) : Nat := units * 500
 
-/-- Whether leaving the condition of a listed frequency is reported. -/
+/-- With `sl-ReportOnLeave`, the leaving condition of a frequency in the
+triggered list starts the reporting procedure. -/
 @[req "REQ-38331-6.3.5-016"]
-def reportsLeaving (configured left : Bool) : Bool := configured && left
-
-/-- An ignored field has no effect. -/
-@[req "REQ-38331-6.3.5-017"]
-def withoutIgnored {α β : Type} (used : α) (_ignored : β) : α := used
+def reportsLeaving (reportOnLeave : Bool) (triggered : List Nat) (leaving : Nat) : Bool :=
+  reportOnLeave && triggered.contains leaving
 
 /-- Without any dedicated A2X pool, a non-dedicated pool may serve A2X. -/
 @[req "REQ-38331-6.3.5-018"]
 def mayUseNonDedicatedForA2x (dedicatedA2x : List Bool) : Bool := !dedicatedA2x.contains true
 
-/-- Candidate PSFCH occasions and PRB sets correspond one to one. -/
+/-- The `occasions` candidate PSFCH occasions are associated with as many
+different PRB sets. -/
 @[req "REQ-38331-6.3.5-019" "REQ-38331-6.3.5-021"]
-def occasionsMatchSets (occasions prbSets : Nat) : Bool := occasions == prbSets
+def occasionsMatchSets (occasions : Nat) (prbSets : List (List Nat)) : Bool :=
+  prbSets.length == occasions && prbSets.eraseDups.length == occasions
 
 /-- The PSFCH candidate occasion offset, `o1` when not configured. -/
 @[req "REQ-38331-6.3.5-020"]
 def occasionOffset (configured : Option Nat) : Nat := configured.getD 1
 
-/-- Resources near a reserved one of higher priority (a smaller L1 value) the
-UE may avoid: `n` before and `m` after. -/
+/-- The resources near a reserved one that the UE may avoid: up to `n` before
+it when the reservation has higher priority (a smaller L1 value), and up to `m`
+after it when its symbols overlap the LBT of the resource. -/
 @[req "REQ-38331-6.3.5-022"]
-def mayAvoid (n m reserved resource ownPriority reservedPriority : Nat) : Bool :=
-  reservedPriority < ownPriority &&
-    ((resource < reserved && reserved ≤ resource + n) ||
-      (reserved < resource && resource ≤ reserved + m))
+def mayAvoid (n m reserved resource ownPriority reservedPriority : Nat)
+    (overlapsLbt : Bool) : Bool :=
+  (decide (reservedPriority < ownPriority) &&
+      decide (resource < reserved ∧ reserved ≤ resource + n)) ||
+    (overlapsLbt && decide (reserved < resource ∧ resource ≤ reserved + m))
 
-theorem equal_priority_not_avoided (n m r x p : Nat) : mayAvoid n m r x p p = false := by
+theorem nothing_avoided_without_cause (n m r x p : Nat) : mayAvoid n m r x p p false = false := by
   simp [mayAvoid]
 
 /-- Slots whose channel occupancy can be shared with the reservation are
@@ -141,12 +146,6 @@ def sdapDefaultsValid (defaults : List Bool) : Bool := defaults.count true ≤ 1
 
 /-! ## MBS broadcast and multicast (6.3.6) -/
 
-/-- The control resource set of MCCH and MTCH: the extra one if the common
-frequency resource has it. -/
-@[req "REQ-38331-6.3.6-001"]
-def controlSets {α : Type} (common : List α) (additional : Option α) : List α :=
-  common ++ additional.toList
-
 /-- The location and bandwidth of the common frequency resource is a resource
 indicator value in a grid of 275 resource blocks. -/
 @[req "REQ-38331-6.3.6-002" "REQ-38331-6.3.6-004"]
@@ -161,17 +160,14 @@ inductive Neighbours where
 /-- What the UE knows of a service in neighbour cells: an empty neighbour list
 says that none provides it; otherwise a missing per-service field says
 nothing. -/
-@[req "REQ-38331-6.3.6-003" "REQ-38331-6.3.6-006" "REQ-38331-6.3.6-007"]
+@[req "REQ-38331-6.3.6-006" "REQ-38331-6.3.6-007" "REQ-38331-6.3.6-009"
+  "REQ-38331-6.3.6-010"]
 def neighboursOfService (serviceCells : Option (List Nat)) (neighbourList : Option (List Nat)) :
     Neighbours :=
   match serviceCells, neighbourList with
   | some cs, _ => .providedIn cs
   | none, some [] => .notProvided
   | none, _ => .unknown
-
-/-- The multicast session list follows the same rule. -/
-@[req "REQ-38331-6.3.6-009" "REQ-38331-6.3.6-010"]
-def neighboursOfMulticast := neighboursOfService
 
 theorem unknown_without_information : neighboursOfService none none = .unknown := rfl
 
