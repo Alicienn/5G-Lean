@@ -60,3 +60,8 @@ replace session 736 model.dereg-request 40c0000757 40c0000756
 # answer for a QoS flow that was not requested
 replace session 374 model.pdu-setup-request 0000091c 0000141c
 replace session 377 model.pdu-setup-response 000000010001 000000010002
+
+# The model SMF (the configuration update and the content of the accept are ciphered downlink
+# messages: InteropHarness/Network.lean exercises their checks on refused messages)
+drop session 238 model.smf-accept
+drop session 583 model.smf-release
