@@ -661,9 +661,11 @@ import FiveGLean.TS38212.UciMuxTests
 import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.UlschMux
 import FiveGLean.TS38212.Links
+import FiveGLean.TS38212.SidelinkControl
 import FiveGLean.TS38212.TableRows
 import FiveGLean.TS38212.PrecodingTypes
 import FiveGLean.TS38212.PrecodingTables
+import FiveGLean.TS38212.MulticastDci
 import FiveGLean.TS38212.PrecodingChecks
 import FiveGLean.TS38212.AntennaPortTypes
 import FiveGLean.TS38212.UlAntennaPorts
