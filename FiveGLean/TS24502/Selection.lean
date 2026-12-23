@@ -121,6 +121,8 @@ structure Wlan where
   /-- SNPNs listed by ANQP or in the AAA connectivity list. -/
   snpns : List Nat := []
   homeDomainSnpn : Bool := false
+  /-- GINs of the SNPNs of the AAA connectivity list. -/
+  gins : List Nat := []
   deriving DecidableEq, Repr
 
 /-- The UE discovers WLANs with 802.11; ANQP is optional, and if supported the UE may ask
@@ -163,8 +165,10 @@ structure HomeNetwork where
   equivalentDomain : Bool := false
   registeredSnpn3gpp : Option Nat := none
   subscribedSnpn : Option Nat := none
-  /-- SNPNs and GINs reachable with credentials holder credentials. -/
+  /-- SNPNs of the preferred lists, reachable with credentials holder credentials. -/
   preferredSnpns : List Nat := []
+  /-- GINs of the credentials holder controlled prioritized list of GINs. -/
+  preferredGins : List Nat := []
 
 /-- With the home network indication set, a WLAN is listed only if it also leads to the
 home network: by PLMN or domain name lists outside SNPN access mode, by SNPN identities or
@@ -175,7 +179,7 @@ def inHomeList (h : HomeNetwork) (otherCriteria : Bool) (w : Wlan) : Bool :=
   (if h.nswo then
     (match h.registeredSnpn3gpp with | some s => w.snpns.contains s | none => false) ||
     (match h.subscribedSnpn with | some s => w.snpns.contains s | none => false) ||
-    h.preferredSnpns.any w.snpns.contains
+    h.preferredSnpns.any w.snpns.contains || h.preferredGins.any w.gins.contains
    else if h.snpnMode then
     (match h.registeredSnpn3gpp with
      | some s => w.snpns.contains s
