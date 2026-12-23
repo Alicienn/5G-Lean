@@ -839,7 +839,7 @@ def parseConsumerInfo (s : String) : Option (List ConsumerInfoEntry) :=
 
 /-- Check that `(authority, callback-uri-prefix)` pairs uniquely identify each consumer
 service instance (clause 5.2.3.3.7). -/
-@[req "REQ-29500-5.2.3.3.7-004"]
+@[req "REQ-29500-5.2.3.3.7-004" "REQ-29500-5.2.3.2.6-024"]
 def consumerCallbackPrefixesUnique (pairs : List (String × String)) : Bool :=
   let rec nodup : List (String × String) → Bool
     | [] => true
@@ -1762,7 +1762,7 @@ inductive UnsupportedQueryAction where
 /-- Handle unsupported query parameters according to clause 5.2.9:
 * safe methods (`GET`, `OPTIONS`): ignore unless `rejectSafe` applies (e.g. huge response);
 * non-safe methods (`POST`, `PUT`, `PATCH`, `DELETE`): reject with 400 `INVALID_QUERY_PARAM`. -/
-@[req "REQ-29500-5.2.9-001" "REQ-29500-5.2.9-002" "REQ-29500-5.2.9-003"]
+@[req "REQ-29500-5.2.9-001" "REQ-29500-5.2.9-002" "REQ-29500-5.2.9-003" "REQ-29500-6.6.2-022"]
 def handleUnsupportedQueryParams (method : HttpMethod) (unsupportedParams : List String)
     (supportedFeatures : Option String := none) (rejectSafe : Bool := false) :
     UnsupportedQueryAction :=

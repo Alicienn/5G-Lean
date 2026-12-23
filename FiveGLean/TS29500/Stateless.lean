@@ -94,7 +94,8 @@ inductive ChangeSignal where
   deriving DecidableEq, Repr
 
 /-- The signal carries the new peer (redirect or updated binding). -/
-@[req "REQ-29500-6.5.3.2-006" "REQ-29500-6.5.2.3-005" "REQ-29500-6.5.3.3-004"]
+@[req "REQ-29500-6.5.3.2-006" "REQ-29500-6.5.2.3-005" "REQ-29500-6.5.3.3-004"
+  "REQ-29500-6.5.2.2-008"]
 def ChangeSignal.namesNewPeer : ChangeSignal → Option String
   | .errorResponse s (some target) => if 300 ≤ s ∧ s < 400 then some target else none
   | _ => none
@@ -110,7 +111,8 @@ def reselect (announced : Option SetMember) (bound set : List SetMember)
 
 /-- Clauses 6.5.2.2, 6.5.3.2: replace authority and callback URI prefix; a missing port or
 prefix keeps the old value. -/
-@[req "REQ-29500-6.5.2.2-010" "REQ-29500-6.5.2.2-011"]
+@[req "REQ-29500-6.5.2.2-010" "REQ-29500-6.5.2.2-011" "REQ-29500-6.5.3.2-009"
+  "REQ-29500-6.5.3.2-010"]
 def moveNotificationUri (old : SbiUri) (new : SetMember) : SbiUri :=
   { old with authority := new.authority, port := new.port.orElse (fun _ => old.port),
              pathPrefix := new.pathPrefix.getD old.pathPrefix }
@@ -130,6 +132,9 @@ inductive MemberAnswer where
   | error (status : Nat)
   deriving DecidableEq, Repr
 
+/-- Clauses 6.5.2.2, 6.5.3.2: a member of a set handles a notification, redirects it to
+another member or answers with an error. -/
+@[req "REQ-29500-6.5.2.2-013" "REQ-29500-6.5.3.2-014"]
 def memberAnswer (canHandle : Bool) (other : Option String) : MemberAnswer :=
   if canHandle then .handle else match other with
     | some t => .redirect t
@@ -164,13 +169,15 @@ structure ProducerResilienceInfo where
   deriving DecidableEq, Repr
 
 /-- Clauses 6.5.2.3, 6.5.3.3: set members are found through NRF discovery. -/
-@[req "REQ-29500-6.5.2.3-002" "REQ-29500-6.5.3.3-002"]
+@[req "REQ-29500-6.5.2.3-002" "REQ-29500-6.5.3.3-002" "REQ-29500-6.5.3.2-003"]
 def discoverSet (nrf : List NfSetModel) (setId : String) : List SetMember :=
   ((nrf.find? (·.setId == setId)).map (·.members)).getD []
 
-/-- Clauses 6.5.2.3, 6.5.3.3: same detection signals as on the consumer side. -/
-@[req "REQ-29500-6.5.2.3-004" "REQ-29500-6.5.3.3-003"]
-def producerChanged : ChangeSignal → Bool
+/-- Clauses 6.5.2.2, 6.5.2.3, 6.5.3.2, 6.5.3.3: whether a signal reveals that the peer
+(service producer or consumer) has changed; both sides use the same signals. -/
+@[req "REQ-29500-6.5.2.3-004" "REQ-29500-6.5.3.3-003" "REQ-29500-6.5.2.2-007"
+  "REQ-29500-6.5.3.2-005"]
+def peerChanged : ChangeSignal → Bool
   | .errorResponse s _ => decide (300 ≤ s)
   | _ => true
 

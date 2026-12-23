@@ -129,7 +129,8 @@ def selectionTiers (b : BindingIndication) : List (BindingCandidate → Bool) :=
     fun c => has .nfset && c.sameNfSet ]
 
 /-- Select the first reachable candidate of the highest priority tier that has one. -/
-@[req "REQ-29500-6.12.1-024" "REQ-29500-6.12.2-005"]
+@[req "REQ-29500-6.12.1-024" "REQ-29500-6.12.2-005" "REQ-29500-6.12.3-010"
+  "REQ-29500-6.12.4-013"]
 def selectBound (b : BindingIndication) (cands : List BindingCandidate) :
     Option BindingCandidate :=
   (selectionTiers b).findSome? (fun tier => cands.find? (fun c => c.reachable && tier c))

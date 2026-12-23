@@ -243,6 +243,13 @@ theorem cseppToPsepp_no_target (p : ApiRoot) (r : CrossRequest) (h : r.targetApi
     (cseppToPsepp p r).scpApiRoot = r.scpApiRoot := by
   simp [cseppToPsepp, h]
 
+/-- Clause 6.10.12.3.3: the cSEPP forwards a received `3gpp-Sbi-Scp-apiRoot` header. -/
+@[req "REQ-29500-6.10.12.3.3-008"]
+theorem cseppToPsepp_keeps_scp (p : ApiRoot) (r : CrossRequest) :
+    (cseppToPsepp p r).scpApiRoot = r.scpApiRoot := by
+  unfold cseppToPsepp
+  split <;> rfl
+
 /-- Where the pSEPP sends a request. -/
 inductive TargetRoute where
   | viaScp (r : CrossRequest)

@@ -173,6 +173,13 @@ def onBehalfHeaders (intermediary : Option Cca) (source : Option Cca) : Option C
   | none, some s => some ⟨s, none⟩
   | none, none => none
 
+/-- Clause 6.7.5.3: the client credentials carry the assertion of the intermediate (MTLF), and
+the source credentials carry the assertion received from the source instance, if any. -/
+@[req "REQ-29500-6.7.5.3-001" "REQ-29500-6.7.5.3-002"]
+theorem onBehalfHeaders_intermediary (d : Cca) (s : Option Cca) :
+    onBehalfHeaders (some d) s = some ⟨d, s⟩ := by
+  cases s <;> rfl
+
 /-- Clauses 6.7.5.1, 6.7.5.2: all checks on both assertions. -/
 @[req "REQ-29500-6.7.5.1-005" "REQ-29500-6.7.5.2-005" "REQ-29500-6.7.5.2-006" "REQ-29500-6.7.5.2-007"]
 def checkCcaHeaders (h : CcaHeaders) (tokenSubject tokenSource : Option String) :

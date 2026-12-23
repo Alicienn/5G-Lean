@@ -90,7 +90,7 @@ theorem forwardLci_no_hop (r : List LciEntry) : ∀ e ∈ forwardLci r, isHopSco
 def worthAdvertising (threshold old new : Nat) : Bool := decide (threshold ≤ (old - new) + (new - old))
 
 /-- Clause 6.3.3.3: updates reach the receivers within the acceptable delay. -/
-@[req "REQ-29500-6.3.3.3-001"]
+@[req "REQ-29500-6.3.3.3-001" "REQ-29500-6.4.3.3-001"]
 def timelyConveyance (maxDelay changedAt conveyedAt : Nat) : Bool :=
   decide (conveyedAt ≤ changedAt + maxDelay)
 
@@ -164,7 +164,7 @@ def producerReportScopes : ControlScope → Bool
 
 /-- Messages that may carry LCI from each node: an SCP or SEPP adds at most one, in any
 direction. -/
-@[req "REQ-29500-6.3.3.4.1-010"]
+@[req "REQ-29500-6.3.3.4.1-010" "REQ-29500-6.3.3.4.1-001"]
 def maxOwnLciPerMessage : SbiNode → Option Nat
   | .producer => none
   | .scp | .sepp => some 1
