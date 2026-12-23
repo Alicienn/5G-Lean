@@ -58,6 +58,9 @@ inductive ReestablishmentCause where
 mo-VoiceCall, mo-VideoCall, mo-SMS, rna-Update, ...}`. -/
 def resumeCauseRnaUpdate : Fin 16 := 8
 
+/-- `ResumeCause` index of `mt-Access`. -/
+def resumeCauseMtAccess : Fin 16 := 2
+
 /-- Downlink RRC messages (DL-CCCH and DL-DCCH) read by the UE state machine. -/
 inductive DlMsg where
   /-- `RRCSetup` with its `radioBearerConfig` (SRB1). -/
@@ -104,6 +107,8 @@ inductive UlMsg where
   | rrcResumeComplete
   | rrcReestablishmentRequest (cause : ReestablishmentCause)
   | rrcReestablishmentComplete
+  /-- `MCGFailureInformation` (clause 5.7.3b). -/
+  | mcgFailureInformation
   deriving Repr, DecidableEq
 
 end FiveGLean.TS38331
