@@ -127,7 +127,8 @@ theorem protectedSentBy_cases (ip : String) (p : Nat) :
 def outboundSecurityClient : NatSecurityClient := natSecurityClient
 
 /-- Security-Client offers "ipsec-3gpp" for two pairs of security associations. -/
-@[req "REQ-24229-K.2.1.2.2.2-004" "REQ-24229-K.2.1.2.2.2-005" "REQ-24229-K.2.1.2.2.2-007"]
+@[req "REQ-24229-K.2.1.2.2.2-004" "REQ-24229-K.2.1.2.2.2-005" "REQ-24229-K.2.1.2.2.2-006"
+  "REQ-24229-K.2.1.2.2.2-007"]
 theorem outbound_security_client :
     outboundSecurityClient.mechanism = "ipsec-3gpp" ∧ outboundSecurityClient.saPairs = 2 :=
   ⟨rfl, rfl⟩

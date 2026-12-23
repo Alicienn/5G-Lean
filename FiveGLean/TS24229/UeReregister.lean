@@ -260,4 +260,71 @@ theorem securityVerify_mirrors (m : ChallengeMemory) :
 #guard !mustReregister { now := 599399, start := 0, interval := 600000 }
 #guard on503 ⟨["a", "b"], []⟩ 0 30 128 100 "a" = .reregisterSame 30
 
+/-- The 200 (OK) of a reregistration replaces the service route and the announced media
+security. -/
+@[req "REQ-24229-5.1.1.4.1-046" "REQ-24229-5.1.1.4.1-047"]
+theorem onReregisterOk_route (old : RegistrationState) (req resp : Msg) (bulk : Bool)
+    (impu : String) (now e : Nat) (nat v : Bool) :
+    (onReregisterOk old req resp bulk impu now e nat v).serviceRoute =
+        resp.values "Service-Route" ∧
+      (onReregisterOk old req resp bulk impu now e nat v).mediaSecurity =
+        storedMediaSecurity resp := ⟨rfl, rfl⟩
+
+/-- A protected reregistration with IMS AKA uses the protected server port in Contact and
+Via. -/
+@[req "REQ-24229-5.1.1.4.2-009" "REQ-24229-5.1.1.4.2-010"]
+theorem reregister_protected_ports (ps u : Nat) :
+    registerPorts .imsAka ps u true = some ⟨ps, ps⟩ := rfl
+
+/-- It offers new security association parameters and mirrors the Security-Server of the
+last successful authentication. -/
+@[req "REQ-24229-5.1.1.4.2-011" "REQ-24229-5.1.1.4.2-012"]
+theorem reregister_security_headers (ids : Identities) (m : ChallengeMemory)
+    (n : Option String) :
+    hdr "Security-Client" "ipsec-3gpp" ∈ reregisterSecurity .imsAka ids m n ∧
+      securityVerify m <:+ reregisterSecurity .imsAka ids m n := by
+  refine ⟨?_, List.suffix_append _ _⟩
+  simp [reregisterSecurity, securityClientSignalling, signallingMechanism]
+
+/-- The digest answer of a reregistration: the challenge response from the stored nonce, with
+"algorithm", "cnonce", "qop" and "nc". -/
+def digestAnswerAuthorization (ids : Identities) (nonce : Option String)
+    (response algorithm cnonce qop nc : String) : Header :=
+  let base := digestAuthorization ids nonce
+  { base with params := base.params ++
+      [pv "response" response, pv "algorithm" algorithm, pv "cnonce" cnonce, pv "qop" qop,
+       pv "nc" nc] }
+
+@[req "REQ-24229-5.1.1.4.3-006"]
+theorem digestAnswer_params (ids : Identities) (n r a c q k : String) :
+    (digestAnswerAuthorization ids (some n) r a c q k).paramValue? "nonce" = some n ∧
+      (digestAnswerAuthorization ids (some n) r a c q k).paramValue? "response" = some r ∧
+      (digestAnswerAuthorization ids (some n) r a c q k).paramValue? "nc" = some k :=
+  ⟨rfl, rfl, rfl⟩
+
+@[req "REQ-24229-5.1.1.4.3-007" "REQ-24229-5.1.1.4.3-008"]
+theorem digest_unprotected_ports (ps u : Nat) (p : Bool) :
+    registerPorts .sipDigestNoTls ps u p = some ⟨u, u⟩ := rfl
+
+/-- On a digest challenge the UE takes the nonce of the 401, replaces the stored one and
+answers with an Authorization header field. -/
+def onDigestNonce (ids : Identities) (m : ChallengeMemory) (wwwAuthenticate : Header)
+    (response cnonce nc : String) : ChallengeMemory × Header :=
+  let nonce := (wwwAuthenticate.paramValue? "nonce").getD ""
+  ({ m with nonce := nonce, response := response },
+    digestAnswerAuthorization ids (some nonce) response
+      ((wwwAuthenticate.paramValue? "algorithm").getD "") cnonce
+      ((wwwAuthenticate.paramValue? "qop").getD "") nc)
+
+@[req "REQ-24229-5.1.1.5.4-007" "REQ-24229-5.1.1.5.4-008"]
+theorem onDigestNonce_stores (ids : Identities) (m : ChallengeMemory) (w : Header)
+    (r c k : String) :
+    (onDigestNonce ids m w r c k).1.nonce = (w.paramValue? "nonce").getD "" := rfl
+
+@[req "REQ-24229-5.1.1.5.4-009" "REQ-24229-5.1.1.5.4-010"]
+theorem onDigestNonce_answers (ids : Identities) (m : ChallengeMemory) (w : Header)
+    (r c k : String) :
+    (onDigestNonce ids m w r c k).2.name = "Authorization" ∧
+      (onDigestNonce ids m w r c k).2.paramValue? "response" = some r := ⟨rfl, rfl⟩
+
 end FiveGLean.TS24229

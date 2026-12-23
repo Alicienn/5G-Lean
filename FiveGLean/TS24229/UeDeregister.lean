@@ -242,4 +242,31 @@ theorem afterNotify_other (bs : List Binding) (es : List RegElement) (b : Bindin
 #guard (onDeregisterOk ⟨[⟨"a", "c", 1⟩], [1], [], true⟩ "a" "c") = ⟨[], [], [], false⟩
 #guard dialogsToRelease [⟨1, "a", "c", false⟩, ⟨2, "a", "c", true⟩] ["a"] "c" true = [1]
 
+/-! ## Header fields of the deregistration -/
+
+@[req "REQ-24229-5.1.1.6.1-022" "REQ-24229-5.1.1.6.1-023" "REQ-24229-5.1.1.6.1-024"]
+theorem deregister_via_expires (c : UeConfig) (ids : Identities) (impu : String)
+    (s : DeregScope) (p : Bool) :
+    viaHeader c ∈ (buildDeregister c ids impu s p).headers ∧
+      hdr "Expires" "0" ∈ (buildDeregister c ids impu s p).headers ∧
+      (buildDeregister c ids impu s p).start =
+        .request "REGISTER" ("sip:" ++ ids.homeDomain) := by
+  refine ⟨?_, ?_, rfl⟩ <;> simp [buildDeregister]
+
+/-- The media plane mechanisms are still announced. -/
+@[req "REQ-24229-5.1.1.6.1-025"]
+theorem deregister_media_security (c : UeConfig) (ids : Identities) (impu : String)
+    (s : DeregScope) (p : Bool) :
+    ∀ h ∈ securityClientMedia c, h ∈ (buildDeregister c ids impu s p).headers := by
+  intro h hh
+  simp only [buildDeregister, List.mem_append]
+  exact .inl (.inr hh)
+
+@[req "REQ-24229-5.1.1.6.2-009" "REQ-24229-5.1.1.6.2-010"]
+theorem deregister_aka_security (ids : Identities) (m : ChallengeMemory) :
+    hdr "Security-Client" "ipsec-3gpp" ∈ akaDeregisterSecurity ids m ∧
+      securityVerify m <:+ akaDeregisterSecurity ids m := by
+  refine ⟨?_, List.suffix_append _ _⟩
+  simp [akaDeregisterSecurity, securityClientSignalling, signallingMechanism]
+
 end FiveGLean.TS24229

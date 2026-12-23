@@ -279,4 +279,62 @@ theorem onUseProxy_ne (l : PcscfList) (cur a : String) (h : onUseProxy l cur = s
   = .retryWithExpires 700000
 #guard (onServiceUnavailable ⟨["a"], []⟩ 0 1000 128 "a").2 = some .discover
 
+/-! ## What the 200 (OK) stores, and 305 (Use Proxy) -/
+
+@[req "REQ-24229-5.1.1.2.1-062" "REQ-24229-5.1.1.2.1-063" "REQ-24229-5.1.1.2.1-064"]
+theorem onRegisterOk_stores (req resp : Msg) (bulk : Bool) (impu : String) (now e : Nat)
+    (nat v : Bool) :
+    (onRegisterOk req resp bulk impu now e nat v).defaultIdentity =
+        (resp.values "P-Associated-URI").head? ∧
+      (onRegisterOk req resp bulk impu now e nat v).barred =
+        !(resp.values "P-Associated-URI").contains impu ∧
+      (onRegisterOk req resp bulk impu now e nat v).serviceRoute =
+        resp.values "Service-Route" := ⟨rfl, rfl, rfl⟩
+
+/-- What the UE does on 305 (Use Proxy). -/
+inductive UseProxyStep where
+  | releaseBearers
+  | discoverPcscf
+  | selectPcscf (address : String)
+  | initialRegistration
+  deriving DecidableEq, Repr
+
+/-- Release the media bearers, obtain an address other than the current one, register
+afresh. -/
+def useProxyPlan (l : PcscfList) (current : String) : List UseProxyStep :=
+  [.releaseBearers,
+   match onUseProxy l current with
+   | some a => .selectPcscf a
+   | none => .discoverPcscf,
+   .initialRegistration]
+
+@[req "REQ-24229-5.1.1.2.1-065" "REQ-24229-5.1.1.2.1-068"]
+theorem useProxy_releases_then_registers (l : PcscfList) (c : String) :
+    (useProxyPlan l c).head? = some .releaseBearers ∧
+      (useProxyPlan l c).getLast? = some .initialRegistration := ⟨rfl, rfl⟩
+
+@[req "REQ-24229-5.1.1.2.1-066" "REQ-24229-5.1.1.2.1-067"]
+theorem useProxy_selects_other (l : PcscfList) (c a : String)
+    (h : .selectPcscf a ∈ useProxyPlan l c) : a ≠ c ∧ a ∈ l.addresses := by
+  unfold useProxyPlan at h
+  cases hu : onUseProxy l c with
+  | none => simp [hu] at h
+  | some b =>
+    simp only [hu, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, false_or,
+      UseProxyStep.selectPcscf.injEq] at h
+    subst h
+    refine ⟨?_, List.mem_of_find?_eq_some hu⟩
+    simpa using List.find?_some hu
+
+/-- The same applies to a 305 on a reregistration. -/
+@[req "REQ-24229-5.1.1.4.1-048" "REQ-24229-5.1.1.4.1-049" "REQ-24229-5.1.1.4.1-050"
+  "REQ-24229-5.1.1.4.1-051"]
+theorem useProxy_reregistration (l : PcscfList) (c : String) :
+    useProxyPlan l c =
+      [.releaseBearers,
+       (onUseProxy l c).elim .discoverPcscf .selectPcscf,
+       .initialRegistration] := by
+  unfold useProxyPlan
+  cases onUseProxy l c <;> rfl
+
 end FiveGLean.TS24229
