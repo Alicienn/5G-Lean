@@ -28,8 +28,7 @@ inductive MobilityState where
 
 /-- The counting rule of the connected mode: the thresholds of
 `speedStatePars` compared with the number of handovers. -/
-@[req "REQ-38331-5.5.7.1-001" "REQ-38331-5.5.7.1-003" "REQ-38331-5.5.7.1-004"
-  "REQ-38331-5.5.7.1-005"]
+@[req "REQ-38331-5.5.7.1-001" "REQ-38331-5.5.7.1-004" "REQ-38331-5.5.7.1-005"]
 def detectState (handovers medium high : Nat) : MobilityState :=
   if high < handovers then .high else if medium < handovers then .medium else .normal
 
@@ -98,8 +97,7 @@ theorem registered_allowed (snpn : Bool) (r : Nat) (c : LogConfig) :
   cases snpn <;> simp [allowedNetworks]
 
 /-- Release T330, the configuration and the logged information. -/
-@[req "REQ-38331-5.5.7.1-026" "REQ-38331-5.5.7.1-027" "REQ-38331-5.5.7.1-028"
-  "REQ-38331-5.5.7.1-029"]
+@[req "REQ-38331-5.5.7.1-026" "REQ-38331-5.5.7.1-027" "REQ-38331-5.5.7.1-029"]
 def releaseLogging (_s : LogState) : LogState := {}
 
 /-- A new `LoggedMeasurementConfiguration` replaces whatever was there. -/
@@ -231,8 +229,7 @@ structure CsiTrigger where
 
 /-- Whether logging runs after this evaluation; without an event it runs while
 there is memory. -/
-@[req "REQ-38331-5.5.7.1-047" "REQ-38331-5.5.7.1-048" "REQ-38331-5.5.7.1-049"
-  "REQ-38331-5.5.7.1-050"]
+@[req "REQ-38331-5.5.7.1-048" "REQ-38331-5.5.7.1-049" "REQ-38331-5.5.7.1-050"]
 def csiLogging (trigger : Option CsiTrigger) (memoryFull running : Bool) : Bool :=
   if memoryFull then false
   else

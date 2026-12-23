@@ -157,8 +157,7 @@ theorem wf_dropWhere (s : VarMeas) (p : MeasId → Bool) (h : s.Wf) : (s.dropWhe
     exact kept_identity s p t.1 hk (h.timer t ht)
 
 /-- `measIdToRemoveList`. -/
-@[req "REQ-38331-5.5.2.2-001" "REQ-38331-5.5.2.2-002" "REQ-38331-5.5.2.2-003"
-  "REQ-38331-5.5.2.2-004"]
+@[req "REQ-38331-5.5.2.2-002" "REQ-38331-5.5.2.2-003" "REQ-38331-5.5.2.2-004"]
 def removeMeasIds (s : VarMeas) (ids : List Nat) : VarMeas :=
   s.dropWhere fun m => ids.contains m.id
 
@@ -170,13 +169,13 @@ def scellReportingToDisable (s : VarMeas) (ids : List Nat) : List Nat :=
     s.reports.any fun r => r.id == m.report && r.type == .onScellActivation
 
 /-- `measObjectToRemoveList`: the object, then every identity that used it. -/
-@[req "REQ-38331-5.5.2.4-001" "REQ-38331-5.5.2.4-002" "REQ-38331-5.5.2.4-003"]
+@[req "REQ-38331-5.5.2.4-002" "REQ-38331-5.5.2.4-003"]
 def removeObjects (s : VarMeas) (ids : List Nat) : VarMeas :=
   { s.dropWhere (fun m => ids.contains m.obj) with
     objects := s.objects.filter fun o => !ids.contains o.id }
 
 /-- `reportConfigToRemoveList`. -/
-@[req "REQ-38331-5.5.2.6-001" "REQ-38331-5.5.2.6-002" "REQ-38331-5.5.2.6-003"]
+@[req "REQ-38331-5.5.2.6-002" "REQ-38331-5.5.2.6-003"]
 def removeReports (s : VarMeas) (ids : List Nat) : VarMeas :=
   { s.dropWhere (fun m => ids.contains m.report) with
     reports := s.reports.filter fun r => !ids.contains r.id }
@@ -234,8 +233,7 @@ def startTimer (u : TimerUe) (rat : ObjRat) : ReportType → Option MeasTimer
 
 /-- One entry of `measIdToAddModList`: replace or add it, forget its report
 entry and timers, and start T321 or T322 when the report type asks for it. -/
-@[req "REQ-38331-5.5.2.3-001" "REQ-38331-5.5.2.3-002" "REQ-38331-5.5.2.3-003"
-  "REQ-38331-5.5.2.3-004"]
+@[req "REQ-38331-5.5.2.3-002" "REQ-38331-5.5.2.3-003" "REQ-38331-5.5.2.3-004"]
 def addModMeasId (u : TimerUe) (s : VarMeas) (m : MeasId) : VarMeas :=
   let s' := { s.forget [m.id] with measIds := upsert (·.id) m s.measIds }
   match s.objects.find? (·.id == m.obj), s.reports.find? (·.id == m.report) with
@@ -302,8 +300,7 @@ structure ObjectUpdate where
   deriving Repr
 
 /-- The entry after a received update: fields replaced, lists updated. -/
-@[req "REQ-38331-5.5.2.5-001" "REQ-38331-5.5.2.5-002" "REQ-38331-5.5.2.5-003"
-  "REQ-38331-5.5.2.5-004"]
+@[req "REQ-38331-5.5.2.5-002" "REQ-38331-5.5.2.5-003" "REQ-38331-5.5.2.5-004"]
 def mergeObject (old : Option MeasObject) (u : ObjectUpdate) : MeasObject :=
   let o := old.getD { id := u.id, rat := u.rat }
   { id := u.id, rat := u.rat, other := u.other,
@@ -327,8 +324,7 @@ def addModObject (delayKept : Bool) (s : VarMeas) (u : ObjectUpdate) : VarMeas :
 
 /-- One entry of `reportConfigToAddModList`: replace or add it, and forget the
 entries and timers of the identities that use it. -/
-@[req "REQ-38331-5.5.2.7-001" "REQ-38331-5.5.2.7-002" "REQ-38331-5.5.2.7-003"
-  "REQ-38331-5.5.2.7-004"]
+@[req "REQ-38331-5.5.2.7-002" "REQ-38331-5.5.2.7-003" "REQ-38331-5.5.2.7-004"]
 def addModReport (s : VarMeas) (r : ReportConfig) : VarMeas :=
   let s' := s.forget (s.idsWhere fun m => m.report == r.id)
   { s' with reports := upsert (·.id) r s.reports }
@@ -358,8 +354,7 @@ theorem wf_addModReport (s : VarMeas) (r : ReportConfig) (h : s.Wf) : (addModRep
 /-! ## Quantity configuration (5.5.2.8) -/
 
 /-- A new `quantityConfig` invalidates every report entry and timer. -/
-@[req "REQ-38331-5.5.2.8-001" "REQ-38331-5.5.2.8-002" "REQ-38331-5.5.2.8-003"
-  "REQ-38331-5.5.2.8-004"]
+@[req "REQ-38331-5.5.2.8-002" "REQ-38331-5.5.2.8-003" "REQ-38331-5.5.2.8-004"]
 def applyQuantityConfig (s : VarMeas) : VarMeas := s.forget (s.measIds.map (·.id))
 
 /-- The CSI logged measurement configurations of serving cells whose object
@@ -477,8 +472,7 @@ def applySetup (current : Option Nat) : Option SetupRelease → Option Nat
   | some .release => none
   | none => current
 
-@[req "REQ-38331-5.5.2.11-001" "REQ-38331-5.5.2.11-002" "REQ-38331-5.5.2.11-003"
-  "REQ-38331-5.5.2.11-004"]
+@[req "REQ-38331-5.5.2.11-002" "REQ-38331-5.5.2.11-003" "REQ-38331-5.5.2.11-004"]
 def gapSharingFr1 := applySetup
 
 @[req "REQ-38331-5.5.2.11-005" "REQ-38331-5.5.2.11-006" "REQ-38331-5.5.2.11-007"]
@@ -487,7 +481,7 @@ def gapSharingFr2 := applySetup
 @[req "REQ-38331-5.5.2.11-008" "REQ-38331-5.5.2.11-009" "REQ-38331-5.5.2.11-010"]
 def gapSharingUe := applySetup
 
-@[req "REQ-38331-5.5.2.12-001" "REQ-38331-5.5.2.12-002"]
+@[req "REQ-38331-5.5.2.12-002"]
 def effectiveWindow := applySetup
 
 /-- Applying the same command twice changes nothing more. -/
