@@ -1,0 +1,105 @@
+# Attribute rules of TS 29.562 clause 6.n.6, read by tools/gen_ts29562.py.
+# @<clause> <Type>, then nums|attribute|kind|argument. Kinds: R required when,
+# F forbidden when, O may, S should, T fixed value, C content source,
+# V value when (argument condition|value). Condition: -, atom, !c, a&b, a|b, @attr.
+@6.1.6.2.2 AuthorizationRequest
+001|visitedNetworkIdentifier|R|authorizationForRegistrationOrDeregistration
+002|impi|R|authorizationForRegistrationOrDeregistration
+@6.1.6.2.3 AuthorizationResponse
+001|cscfServerName|R|scscfNameStoredForImsSubscription
+002|scscfSelectionAssistanceInfo|R|!@cscfServerName
+@6.1.6.2.4 ScscfRestorationInfo
+001|restorationInfo|C|registrationInformationRequiredByScscfForUser
+@6.1.6.2.5 ScscfRestorationInfoRequest
+001|scscfRestorationInfoRequest|C|registrationInformationRequiredByScscfForUsers
+@6.1.6.2.6 ScscfRestorationInfoResponse
+001|scscfRestorationInfoResponse|C|responseForSpecificOrAllRegistrations
+@6.1.6.2.7 RestorationInfo
+001|path|C|commaSeparatedSipProxiesOfPathHeader
+002|contact|C|contactAddressesAndParametersOfContactHeader
+@6.1.6.2.8 UeSubscriptionInfo
+001|fromSipHeader|C|fromHeader
+002|toSipHeader|C|toHeader
+003|recordRoute|C|commaSeparatedRecordRouteHeaders
+004|contact|C|contactAddressesAndParametersOfContactHeader
+@6.1.6.2.9 PcscfSubscriptionInfo
+001|fromSipHeader|C|fromHeader
+002|toSipHeader|C|toHeader
+003|contact|C|contactAddressesAndParametersOfContactHeader
+@6.1.6.2.10 ScscfRegistration
+001|impi|O|originatingOrTerminatingRequestToUnregisteredPublicIdentity
+002|deregCallbackUri|C|uniqueWithinScscfSetForDeregisteredIdentity
+003|associatedImpis|F|singlePrivateIdentitySubscription
+004|irsImpus|R|receivedPublicIdentityBelongsToIrs
+005|wildcardedPui|R|publicIdentityWithinWildcardedPuiOfIrs
+006|wildcardedPsi|R|publicIdentityWithinUnregisteredWildcardedPsi
+007|wildcardedPsi|C|identityAffectedByRequestForScscf
+008|pcscfRestorationIndicator|C|hssExecutesPcscfRestorationWhenTrue
+009|pcscfRestorationIndicator|F|!imsRegistrationTypeUnregisteredUser&!imsRegistrationTypeAdministrativeDeregistration
+@6.1.6.2.11 ExtendedProblemDetails
+001|problemDetails|C|causeAttributeOfProblemDetails
+@6.1.6.2.12 AdditionalInfo
+001|cscfServerName|R|causeIdentityAlreadyRegistered
+@6.1.6.2.13 DeregistrationData
+001|associatedImpis|F|!isResponse
+002|emergencyRegisteredIdentities|F|!isResponse
+@6.1.6.2.16 ImsasRegistration
+001|deregCallbackUri|C|uniqueWithinImsAsSetForDeregisteredIdentity
+002|reassignmentInd|C|keepExistingImsAsRegistrationsWhenTrue
+003|reassignmentInd|C|replaceSameAsTypeAndDeregisterWhenAbsent
+004|asReassignmentCallbackUri|C|uniqueWithinImsAsSetForIdentity
+@6.2.6.2.10 PublicIdentity
+001|irsIsDefault|C|onlyOneDefaultPerSipAndTelUriFormat
+@6.2.6.2.11 ImsSdmSubscription
+001|monitoredResourceUris|C|absoluteUriOrAbsolutePathReference
+@6.2.6.2.13 PriorityLevels
+001|messagingPriority|O|servicePriorityListHasWpsNamespace
+@6.2.6.2.15 Ifc
+001|trigger|C|conditionsToContactApplicationServer
+002|appServer|C|applicationServerTriggeredAndItsData
+@6.2.6.2.17 Spt
+001|regType|C|registerMessagesMatchedByRegistrationKind
+002|regType|F|!sipMethodRegister|regTypeAppliesToAllRegistrationKinds
+003|regType|F|!sipMethodRegister
+@6.2.6.2.18 HeaderSipRequest
+001|content|C|presenceOrNegatedAbsenceOfHeaderWhenAbsent
+@6.2.6.2.19 SdpDescription
+001|content|C|presenceOrNegatedAbsenceOfSdpLineWhenAbsent
+@6.2.6.2.20 ApplicationServer
+001|sessionContinue|C|continueOrReleaseDialogIfAsUnreachable
+002|sessionContinue|C|trueMeansSessionContinues
+003|sessionContinue|C|falseOrAbsentMeansSessionReleased
+004|serviceInfoList|C|serviceInformationSentToApplicationServer
+@6.2.6.2.37 UeReachabilitySubscription
+001|expiry|C|suggestedMonitoringCessationTime
+@6.2.6.2.38 UeReachabilityNotification
+001|accessType|R|servingNodeAmf
+@6.2.6.2.44 IpSmGwAddress
+001|ipSmGwDiaUri|R|s6cSupported
+002|ipSmGwDiaRealm|R|s6cSupported
+003|ipSmGwSbiSupInd|R|providedInSmsRegistrationCreationOrUpdate
+@6.2.6.2.51 ScscfSelectionAssistanceInformation
+001|scscfCapabilityList|R|!@scscfNames
+002|scscfNames|C|sipUrlOfScscfAsInRfc3261
+003|scscfNames|R|!@scscfCapabilityList
+@6.3.6.2.2 AuthenticationInfoRequest
+001|resynchronizationInfo|F|!authSchemeImsAka
+002|resynchronizationInfo|F|!resynchronizationTriggered
+003|sipNumberAuthItems|F|!authSchemeImsAka
+@6.3.6.2.3 AuthenticationInfoResult
+001|3gAkaAvs|R|imsAkaRequested
+002|digestAuth|R|sipDigestUsed
+003|lineIdentifierList|R|nbaUsed
+004|ipAddress|R|gibaUsed
+@6.6.6.2.2 ImsEeSubscription
+001|notifId|C|uniqueWithNotificationUriPerConsumer
+002|notificationURI|C|suppliedByConsumerInCreatingPost
+003|subscrImsEvents|C|mapFromReferenceIdStringToEventConfiguration
+004|afId|C|originatingAfForAuthorization
+005|imsReportOptions|O|consumerDescribesReportGeneration
+006|imsReportOptions|C|absenceMeansOnEventDetection
+@6.6.6.2.3 CreatedImsEeSubscription
+001|statusEvents|R|immediateReportRequested
+002|statusEvents|R|eventStatusAvailableAtSubscriptionTime
+@6.6.6.2.6 ImsEeMonitoringRevoked
+001|revokedMonitoringEventList|C|mapFromReferenceIdStringToRevokedEvent
