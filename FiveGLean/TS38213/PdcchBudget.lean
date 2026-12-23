@@ -33,7 +33,6 @@ namespace FiveGLean.TS38213
 abbrev SpanCombo := Nat × Nat
 
 /-- Table 10.1-2A: candidates per span, `μ ∈ {0, 1}`, combination `(2,2)`, `(4,3)`, `(7,3)`. -/
-@[req "REQ-38213-10.1-248" "REQ-38213-10.1-249"]
 def maxCandidatesPerSpan (mu : Nat) (c : SpanCombo) : Option Nat :=
   match mu, c with
   | 0, (2, 2) => some 14 | 0, (4, 3) => some 28 | 0, (7, 3) => some 44
@@ -41,7 +40,6 @@ def maxCandidatesPerSpan (mu : Nat) (c : SpanCombo) : Option Nat :=
   | _, _ => none
 
 /-- Table 10.1-3A: non-overlapped CCEs per span. -/
-@[req "REQ-38213-10.1-267" "REQ-38213-10.1-268"]
 def maxCcesPerSpan (mu : Nat) (c : SpanCombo) : Option Nat :=
   match mu, c with
   | 0, (2, 2) => some 18 | 0, (4, 3) => some 36 | 0, (7, 3) => some 56
@@ -50,7 +48,6 @@ def maxCcesPerSpan (mu : Nat) (c : SpanCombo) : Option Nat :=
 
 /-- Table 10.1-2B: candidates per group of slots, `μ ∈ {5, 6}`, combination
 `(4,1)`, `(4,2)`, `(8,1)`, `(8,4)`; `none` for `-`. -/
-@[req "REQ-38213-10.1-251" "REQ-38213-10.1-252"]
 def maxCandidatesPerGroup (mu : Nat) (c : SpanCombo) : Option Nat :=
   match mu, c with
   | 5, (4, 1) => some 20 | 5, (4, 2) => some 20
@@ -58,7 +55,6 @@ def maxCandidatesPerGroup (mu : Nat) (c : SpanCombo) : Option Nat :=
   | _, _ => none
 
 /-- Table 10.1-3B: non-overlapped CCEs per group of slots. -/
-@[req "REQ-38213-10.1-270" "REQ-38213-10.1-271"]
 def maxCcesPerGroup (mu : Nat) (c : SpanCombo) : Option Nat :=
   match mu, c with
   | 5, (4, 1) => some 32 | 5, (4, 2) => some 32
@@ -71,7 +67,6 @@ def maxCcesPerGroup (mu : Nat) (c : SpanCombo) : Option Nat :=
 `n0 + r · n1`, where `n0` and `n1` are the numbers of configured downlink cells of
 the two sets (without and with two `coresetPoolIndex` values) and `r ∈ {1, 2}` is
 the reported `R`. -/
-@[req "REQ-38213-10.1-279" "REQ-38213-10.1-280" "REQ-38213-10.1-281"]
 def cellCapacity (reported : Option Nat) (n0 n1 r : Nat) : Nat := reported.getD (n0 + r * n1)
 
 /-- Weighted numbers of downlink cells per SCS configuration `μ = 0 … 3`. -/
@@ -81,7 +76,7 @@ abbrev CellsPerMu := List Nat
 `μ` (each entry of `cells` is `N_cells,0 + γ · N_cells,1` for one SCS), given the single-cell maximum `maxMu`: the plain per-cell maximum times the
 number of cells when the total number of cells is within the capability, and the
 proportional share `⌊cap · max · n_μ / Σ n⌋` otherwise. -/
-@[req "REQ-38213-10.1-282" "REQ-38213-10.1-288" "REQ-38213-10.1-291"]
+@[req "REQ-38213-10.1-288"]
 def multiCellBudget (cap : Nat) (cells : CellsPerMu) (mu maxMu : Nat) : Nat :=
   let n := cells.getD mu 0
   let total := cells.sum
@@ -120,7 +115,7 @@ structure CceUse where
   deriving DecidableEq, Repr
 
 /-- Number of non-overlapped CCEs of a collection. -/
-@[req "REQ-38213-10.1-254" "REQ-38213-10.1-255" "REQ-38213-10.1-256"]
+@[req "REQ-38213-10.1-255" "REQ-38213-10.1-256"]
 def countNonOverlapped (l : List CceUse) : Nat := l.eraseDups.length
 
 theorem countNonOverlapped_le (l : List CceUse) : countNonOverlapped l ≤ l.length := by
@@ -250,7 +245,6 @@ theorem allocUss_all (m c : Nat) (seen : List CceUse) (l : List SsAlloc)
       (by omega) (by omega)]
 
 /-- CSS sets must not exceed the budget (the UE does not expect that). -/
-@[req "REQ-38213-10.1-304"]
 def cssWithinBudget (cssCandidates cssCces maxCand maxCce : Nat) : Bool :=
   decide (cssCandidates ≤ maxCand) && decide (cssCces ≤ maxCce)
 
@@ -277,7 +271,7 @@ private def minBy (key : TypeDSet → Nat × Nat) : List TypeDSet → Option Typ
 /-- The set whose CORESET `typeD` properties are kept: the CSS set with the lowest
 index in the lowest-index cell containing a CSS set, if any; otherwise the USS set
 with the lowest index in the cell with the lowest index. -/
-@[req "REQ-38213-10.1-349" "REQ-38213-10.1-350"]
+@[req "REQ-38213-10.1-349" "REQ-38213-10.1-361"]
 def typeDWinner (l : List TypeDSet) : Option TypeDSet :=
   match minBy (fun s => (s.cell, s.ssIndex)) (l.filter (·.isCss)) with
   | some w => some w
@@ -368,7 +362,7 @@ theorem interleaveF_lt (nReg l r s x : Nat) (h : 0 < nReg / l) : interleaveF nRe
 
 /-- Table 10.4-1: minimum `searchSpaceSwitchDelay` in symbols for SCS
 configuration `μ` and UE processing capability 1 or 2. -/
-@[req "REQ-38213-10.4-009" "REQ-38213-10.4-010" "REQ-38213-10.4-011"]
+@[req "REQ-38213-10.4-009" "REQ-38213-10.4-010"]
 def switchDelayMin (mu : Nat) (cap2 : Bool) : Option Nat :=
   match mu, cap2 with
   | 0, false => some 25 | 1, false => some 25 | 2, false => some 25
@@ -404,18 +398,18 @@ structure SsgState where
 
 /-- Explicit switching with `SearchSpaceSwitchTrigger`: the flag of DCI 2_0 selects
 group 0 or 1; flag 1 starts the timer. -/
-@[req "REQ-38213-10.4-019" "REQ-38213-10.4-020" "REQ-38213-10.4-023" "REQ-38213-10.4-026"]
+@[req "REQ-38213-10.4-020" "REQ-38213-10.4-023" "REQ-38213-10.4-026"]
 def SsgState.byFlag (timerValue : Option Nat) (_ : SsgState) (flag : Bool) : SsgState :=
   if flag then { group := 1, timer := timerValue } else { group := 0, timer := none }
 
 /-- Implicit switching without trigger: a DCI detected in group 0 switches to
 group 1; any DCI in group 1 restarts the timer. -/
-@[req "REQ-38213-10.4-030" "REQ-38213-10.4-031" "REQ-38213-10.4-034"]
+@[req "REQ-38213-10.4-031" "REQ-38213-10.4-034"]
 def SsgState.byDci (timerValue : Option Nat) (s : SsgState) : SsgState :=
   if s.group = 0 then { group := 1, timer := timerValue } else { s with timer := timerValue }
 
 /-- One slot elapses: the timer is decremented; at expiry the UE returns to group 0. -/
-@[req "REQ-38213-10.4-016" "REQ-38213-10.4-017" "REQ-38213-10.4-027" "REQ-38213-10.4-035"]
+@[req "REQ-38213-10.4-017" "REQ-38213-10.4-027" "REQ-38213-10.4-035"]
 def SsgState.slot (s : SsgState) : SsgState :=
   match s.timer with
   | some t => if t ≤ 1 then { group := 0, timer := none } else { s with timer := some (t - 1) }
@@ -447,7 +441,6 @@ inductive Adapt
 /-- Interpretation of the PDCCH monitoring adaptation field (1 or 2 bits). `groups`:
 `searchSpaceGroupIdList-r17` provided; `nDur`: number of values in
 `pdcch-SkippingDurationList` (0 if not provided). -/
-@[req "REQ-38213-10.4-005" "REQ-38213-10.4-006"]
 def adaptField (groups : Bool) (nDur bits value : Nat) : Adapt :=
   if groups && nDur = 0 then
     if bits = 1 then (if value = 0 then .group 0 else .group 1)

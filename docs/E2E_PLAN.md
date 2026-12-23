@@ -65,7 +65,7 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 | `E2E-PDU-RELEASE` release of a PDU session | 2 | proof and capture | `FiveGLean.E2E.Release.ue_release_sound`, `test:session` |
 | `E2E-DEREGISTRATION` UE and network deregistration | 3 | proof; the capture loses the request (finding F4) | `FiveGLean.E2E.Dereg.dereg_sound`, `FiveGLean.E2E.DeregNetwork.dereg_sound` |
 | `E2E-XN-HANDOVER` Xn handover and path switch | 1 | proof and capture (N2 side; Xn is internal to the simulator) | `FiveGLean.E2E.xnHandover_sound`, `FiveGLean.E2E.xn_loss_sound`, `test:xn_handover`, `test:free5gc_xn_handover` |
-| `E2E-N2-HANDOVER` N2 handover | 1 | proof and capture | `FiveGLean.E2E.n2Handover_sound`, `FiveGLean.E2E.n2_loss_sound`, `test:n2_handover`, `test:free5gc_n2_handover` |
+| `E2E-N2-HANDOVER` N2 handover | 1 | proof and capture | `FiveGLean.E2E.n2Handover_sound`, `FiveGLean.E2E.n2_loss_sound`, `test:n2_handover`, `test:free5gc_n2_handover`, `test:ho_refused`, `test:ho_cancelled`, `test:ho_expired` |
 | `E2E-QOS-POLICY` QoS flow setup from a policy change | 2 | policy association proof only | `FiveGLean.E2E.Policy.establish_policies` |
 | `E2E-ROAMING` home routed registration and session through the SEPP | 2 | planned | |
 | `E2E-EPS-INTERWORKING` handover and idle mobility between 5GS and EPS | 2 | planned | |
@@ -128,8 +128,11 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 * **Observable:** containers, sessions and identifiers are carried unchanged; {NCC, NH} follow the
   chain of A.10; the target's downlink tunnel reaches the UPF; the source context is released.
 * **Failures tested:** wrong next hop, container, session, S-NSSAI, tunnel, source ID and UE NGAP ID.
-  **Not yet:** preparation failure, cancellation and timer expiry on real messages (proofs only).
-* **Does not prove:** the radio side, data forwarding, the Xn interface, the AMF machine.
+  Preparation failure, cancellation and TNGRELOCprep expiry of the N2 handover on real messages
+  (`test:ho_refused`, `test:ho_cancelled`, `test:ho_expired` and their `free5gc_` forms), each
+  followed by a second attempt. **Not yet:** expiry of TNGRELOCoverall, failure of the path switch.
+* **Does not prove:** the radio side, data forwarding, the Xn interface, the AMF machine on the
+  target connection.
 
 ### Releases and rejections
 

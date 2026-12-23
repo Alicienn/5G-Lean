@@ -29,7 +29,7 @@ def bitsOk (codebookProvided : Bool) (bits : Nat) : Bool := codebookProvided || 
 
 /-- With linked search space sets the CCE index and the CORESET are those of the set with the
 smaller index. -/
-@[req "REQ-38213-9.2.1-009"]
+@[req "REQ-38213-9.2.1-009" "REQ-38213-9.2.3-039"]
 def linkedSet (i j : Nat) : Nat := min i j
 
 structure Cand where
@@ -39,17 +39,19 @@ structure Cand where
   deriving Repr, DecidableEq
 
 /-- The case where the CCE index is taken from the level-16 candidate: the first set has the
-larger index, the first and third candidates share CCE and level, the second and fourth match
+larger index, the first and third candidates share the first CCE and have levels 8 and 16 or 16
+and 8, the second and fourth match
 them by index and level, the CORESET of the first set is one-symbol non-interleaved, and the
 second and fourth candidates start at different CCEs. -/
-@[req "REQ-38213-9.2.1-010" "REQ-38213-9.2.1-011" "REQ-38213-9.2.1-012" "REQ-38213-9.2.1-014"]
+@[req "REQ-38213-9.2.1-011" "REQ-38213-9.2.1-012" "REQ-38213-9.2.1-013" "REQ-38213-9.2.1-014"]
 def useLevel16 (set1 set2 : Nat) (c1 c2 c3 c4 : Cand) (nonInterleavedOneSymbol : Bool) : Bool :=
-  decide (set2 < set1) && c1.firstCce == c3.firstCce && c1.level == c3.level &&
+  decide (set2 < set1) && c1.firstCce == c3.firstCce &&
+    ((c1.level == 8 && c3.level == 16) || (c1.level == 16 && c3.level == 8)) &&
     c2.index == c1.index && c2.level == c1.level && c4.index == c3.index &&
     c4.level == c3.level && nonInterleavedOneSymbol && c2.firstCce != c4.firstCce
 
 /-- The first CCE of the level-16 candidate among the second and fourth ones. -/
-@[req "REQ-38213-9.2.1-013" "REQ-38213-9.2.1-015"]
+@[req "REQ-38213-9.2.1-015"]
 def level16Cce (c2 c4 : Cand) : Nat := if c2.level = 16 then c2.firstCce else c4.firstCce
 
 /-- The first and second hop of common resource `r`, in PRBs from the start of the uplink
@@ -71,14 +73,14 @@ theorem commonHops_swap (r nCs ulStart size offset nRb : Nat) (h : r < 8) :
   simp only [h0, h1, h2, ite_true, ite_false, Prod.swap_prod_mk]
 
 /-- Initial cyclic shift index `r mod N_CS`, for hopping and interlaced resources. -/
-@[req "REQ-38213-9.2.1-019" "REQ-38213-9.2.1-022" "REQ-38213-9.2.1-025"]
+@[req "REQ-38213-9.2.1-019" "REQ-38213-9.2.1-025"]
 def shiftIndex (r nCs : Nat) : Nat := r % nCs
 
 theorem shiftIndex_lt (r nCs : Nat) (h : 0 < nCs) : shiftIndex r nCs < nCs := Nat.mod_lt _ h
 
 /-- Interlace index of a common resource: `(m0 + r / N_CS) mod M`, `m0` being the PRB offset of
 the table. -/
-@[req "REQ-38213-9.2.1-023" "REQ-38213-9.2.1-024"]
+@[req "REQ-38213-9.2.1-024"]
 def interlaceIndex (m0 r nCs M : Nat) : Nat := (m0 + r / nCs) % M
 
 theorem interlaceIndex_lt (m0 r nCs M : Nat) (h : 0 < M) : interlaceIndex m0 r nCs M < M :=
@@ -89,7 +91,7 @@ theorem interlaceIndex_lt (m0 r nCs M : Nat) (h : 0 < M) : interlaceIndex m0 r n
 def interlaceCommonIndexOk (idx : Nat) : Bool := idx != 15
 
 /-- With interlaces the first symbol of some format 0 resources moves to 9. -/
-@[req "REQ-38213-9.2.1-026" "REQ-38213-9.2.1-027" "REQ-38213-9.2.1-028"]
+@[req "REQ-38213-9.2.1-027" "REQ-38213-9.2.1-028"]
 def firstSymbolOverride (idx r format base : Nat) : Nat :=
   if format = 0 ∧ ((idx = 0 ∧ 10 ≤ r) ∨ ((idx = 1 ∨ idx = 2) ∧ r = 15)) then 9 else base
 
@@ -102,7 +104,6 @@ def commonOcc (useInterlace : Bool) (idx r : Nat) : Nat :=
 /-! ### Dedicated resources -/
 
 /-- A dedicated PUCCH resource, with an index and the parameters of its format. -/
-@[req "REQ-38213-9.2.1-051" "REQ-38213-9.2.1-052" "REQ-38213-9.2.1-053" "REQ-38213-9.2.1-061"]
 structure Resource where
   id : Nat
   startingPrb : Nat
@@ -130,7 +131,6 @@ def secondPrb (x : Resource) (sbfdSymbols : Bool) : Option Nat :=
 
 /-- With interlaces the resource carries the first interlace, an optional second one and the
 RB set. -/
-@[req "REQ-38213-9.2.1-057" "REQ-38213-9.2.1-058" "REQ-38213-9.2.1-059"]
 def interlacesOf (x : Resource) : List Nat := x.interlace0.toList ++ x.interlace1.toList
 
 /-- Which of the indicated TCI states apply to the resource: 1, 2 or both (3). -/
@@ -179,11 +179,9 @@ def formatParams : Nat → FormatParams
 
 /-- With the extension of formats 2 and 3 a second interlace, or else an OCC length and index,
 can be given. -/
-@[req "REQ-38213-9.2.1-072"]
 def extension (hasSecondInterlace : Bool) : Bool × Bool := (hasSecondInterlace, !hasSecondInterlace)
 
 /-- Format 3 with the extension uses the lowest PRBs of the interlaces. -/
-@[req "REQ-38213-9.2.1-073"]
 def lowestPrbs (m : Nat) (interlaces : List Nat) : List Nat := interlaces.take m
 
 /-- The first symbol of a resource is relative to the sub-slot for a resource of a resource set
@@ -193,14 +191,14 @@ def symbolOrigin (slotStart subslotStart : Nat) (subslotConfigured harqResource 
   if subslotConfigured ∧ harqResource then subslotStart else slotStart
 
 /-- A resource set holds at most 32 resources for the first set and 8 for the others. -/
-@[req "REQ-38213-9.2.1-079" "REQ-38213-9.2.1-081" "REQ-38213-9.2.1-082"]
+@[req "REQ-38213-9.2.1-082"]
 def setSizeOk (setIdx nResources : Nat) : Bool := decide (nResources ≤ if setIdx = 0 then 32 else 8)
 
 /-! ### SPS PUCCH resources -/
 
 /-- The entry of `SPS-PUCCH-AN-List` for `o` bits: the first for up to 2 bits, then by the
 payload bounds `N1`, `N2` (1706 if absent) and 1706. -/
-@[req "REQ-38213-9.2.1-088" "REQ-38213-9.2.1-089" "REQ-38213-9.2.1-090" "REQ-38213-9.2.1-091"]
+@[req "REQ-38213-9.2.1-089" "REQ-38213-9.2.1-090" "REQ-38213-9.2.1-091"]
 def spsEntry (n1 n2 : Option Nat) (o : Nat) : Nat :=
   if o ≤ 2 then 0 else if o ≤ n1.getD 1706 then 1 else if o ≤ n2.getD 1706 then 2 else 3
 

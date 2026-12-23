@@ -106,11 +106,17 @@ def stripEcn (priorityService : Bool) (attrs : List (String × String)) :
     List (String × String) :=
   if priorityService then attrs.filter (·.1 != "ecn-capable-rtp") else attrs
 
-/-- The S-CSCF examines offers against policy and the service profile as the P-CSCF does. -/
-@[req "REQ-24229-6.3-001" "REQ-24229-6.3-005"]
+/-- The S-CSCF examines offers against policy and the service profile; media that are not
+allowed are answered with 488 and an SDP body, also when no codec remains. -/
+@[req "REQ-24229-6.3-001" "REQ-24229-6.3-005" "REQ-24229-6.3-002"]
 def scscfExamine (encrypted rejectEncrypted : Bool) (preferred : List Nat)
     (local_ subscription : Nat → Bool) (offered : List Nat) : SdpVerdict :=
-  examineOffer encrypted rejectEncrypted preferred (fun c => local_ c && subscription c) offered
+  match examineOffer encrypted rejectEncrypted preferred
+      (fun c => local_ c && subscription c) offered with
+  | .busy _ => .notAcceptable []
+  | v => v
+
+#guard scscfExamine false false [0] (fun _ => false) (fun _ => true) [0] == .notAcceptable []
 
 @[req "REQ-24229-6.3-008"]
 def scscfResponseOffer (is200 allowed : Bool) : OfferHandling := onResponseOffer is200 allowed

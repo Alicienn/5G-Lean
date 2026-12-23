@@ -106,15 +106,23 @@ request returns from an AS with the original dialog identifier. -/
 def criteriaList (originalDialogId : Option (List FilterCriterion))
     (built : List FilterCriterion) : List FilterCriterion := originalDialogId.getD built
 
+/-- The location parameter of the P-Access-Network-Info header field for a fixed access
+type. -/
+def referenceLocationParameter (access : String) : String :=
+  if ["ADSL", "ADSL2", "ADSL2+", "RADSL", "SDSL", "HDSL", "HDSL2", "G.SHDSL", "VDSL", "IDSL",
+      "xDSL"].contains access then "dsl-location"
+  else if ["GPON", "XGPON1", "IEEE-802.3ah"].contains access then "fiber-location"
+  else "eth-location"
+
 /-- The reference location of the HSS gives a network-provided P-Access-Network-Info when the
 request has none. -/
-@[req "REQ-24229-5.4.3.2-021"]
+@[req "REQ-24229-5.4.3.2-021" "REQ-24229-5.4.3.2-022"]
 def addReferenceLocation (reference : Option (String × String)) (pidf : Bool) (m : Msg) : Msg :=
   match reference with
   | some (access, location) =>
     if !pidf && !(m.all "P-Access-Network-Info").any (·.hasParam "network-provided") then
       let info : Header := { name := "P-Access-Network-Info", value := access,
-                             params := [pv "location" location, flag "network-provided"] }
+                             params := [pv (referenceLocationParameter access) location, flag "network-provided"] }
       m.add [info]
     else m
   | none => m
@@ -164,10 +172,20 @@ theorem toAs_no_term (t : Bool) (n : String) (v : Header) :
 def relayedCharge (policy : Bool) (v : Header) : Option Header :=
   if policy then (v.paramValue? "transit-ioi").map (hdr "Relayed-Charge") else none
 
-/-- By local policy the own "fe-addr" is added, unless an "fe-identifier" is already there. -/
+/-- By local policy the own "fe-addr" element is added to "fe-identifier", unless it is
+already there. -/
+@[req "REQ-24229-5.4.3.2-037"]
 def addFeIdentifier (own : Option String) (v : Header) : Header :=
-  if v.hasParam "fe-identifier" then v
-  else { v with params := v.params ++ (own.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
+  match own with
+  | none => v
+  | some a =>
+    let element := "fe-addr=" ++ a
+    match v.paramValue? "fe-identifier" with
+    | none => { v with params := v.params ++ [pv "fe-identifier" element] }
+    | some list =>
+      if (list.splitOn ",").contains element then v
+      else { v with params := v.params.map fun p =>
+        if p.name == "fe-identifier" then pv p.name (list ++ "," ++ element) else p }
 
 /-- A new ICID may be generated; the S-CSCF then keeps both. -/
 def icidFor (new : Option String) (old : String) : String × String := (new.getD old, old)
@@ -213,18 +231,30 @@ inductive Translation where
   | respond
   deriving DecidableEq, Repr
 
-/-- ENUM/DNS translation of a global number, when policy asks for it. -/
+/-- ENUM/DNS translation of a global number; local policy can switch it off for a
+"user=phone" SIP URI, not for a tel URI. -/
 @[req "REQ-24229-5.4.3.2-044" "REQ-24229-5.4.3.2-045" "REQ-24229-5.4.3.2-048"]
 def translate (policy annexI loopback : Bool) (enum : String → Option String) :
     TargetUri → Translation
-  | .sipPhone n | .telGlobal n =>
+  | .sipPhone n =>
     if !policy then .keep else if annexI || loopback then .keep
+    else match enum n with
+      | some u => .replace u
+      | none => .bgcf
+  | .telGlobal n =>
+    if annexI || loopback then .keep
     else match enum n with
       | some u => .replace u
       | none => .bgcf
   | .telLocal | .sipLocalNumber => .bgcf
   | .sipDialString => .respond
   | .presOrIm | .serviceUrn | .sipOther => .keep
+
+/-- A tel URI with a global number is translated whatever the local policy. -/
+@[req "REQ-24229-5.4.3.2-052"]
+theorem translate_tel_ignores_policy (p : Bool) (e : String → Option String) (n u : String)
+    (h : e n = some u) : translate p false false e (.telGlobal n) = .replace u := by
+  simp [translate, h]
 
 /-- pres, im and service URNs are never rewritten. -/
 @[req "REQ-24229-5.4.3.2-060" "REQ-24229-5.4.3.2-061"]
@@ -284,14 +314,15 @@ theorem forwardedCharging_clean (v : Header) :
   intro p hp
   simpa using hp.2
 
-/-- Number portability data: replace the Request-URI after a failed translation with no
-"npdi", else update it, adding "npdi" and "rn". -/
-@[req "REQ-24229-5.4.3.2-063"]
-def applyNp (npData : Option String) (translated hasNpdi : Bool) (uri : String) : String :=
+/-- Number portability data after a failed translation: the tel URI parameters are replaced
+by "npdi" and "rn" (required without "npdi", allowed with it). -/
+@[req "REQ-24229-5.4.3.2-062" "REQ-24229-5.4.3.2-063"]
+def applyNp (npData : Option String) (translated : Bool) (uri : String) : String :=
   match npData with
-  | some rn => if translated then uri else uri ++ (if hasNpdi then "" else ";npdi") ++
-      ";rn=" ++ rn
+  | some rn => if translated then uri else (uri.splitOn ";").headD uri ++ ";npdi;rn=" ++ rn
   | none => uri
+
+#guard applyNp (some "+1555") false "tel:+1666;npdi;rn=+1444" == "tel:+1666;npdi;rn=+1555"
 
 /-! ## Loopback routing and record-routing -/
 

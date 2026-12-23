@@ -326,6 +326,7 @@ def cause367Ntg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
 
 /-- Causes #12, #13, #15: proceed as in clauses 5.5.1 and 5.6.1; additionally the UE
 may try the other access if it is not registered over it yet. -/
+@[req "REQ-24501-5.3.20.2-036"]
 def causes121315 (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   let valid := if f.access == .threeGpp then c.ue.usimValidNon3gpp else c.ue.usimValid3gpp
   ⟨c, [.proceed] ++ mayTryOther cfg f valid true⟩
@@ -333,10 +334,9 @@ def causes121315 (cfg : Config) (f : Facts) (c : Ctx) : Out :=
 /-! ## Causes #11, #36, #73 -/
 
 /-- Causes #11, #36, #73 in the HPLMN or EHPLMN (over 3GPP and non-3GPP access). -/
-@[req "REQ-24501-5.3.20.2-038" "REQ-24501-5.3.20.2-039" "REQ-24501-5.3.20.2-040"
-  "REQ-24501-5.3.20.2-043" "REQ-24501-5.3.20.2-044" "REQ-24501-5.3.20.2-045"
-  "REQ-24501-5.3.20.2-046" "REQ-24501-5.3.20.2-047" "REQ-24501-5.3.20.2-048"
-  "REQ-24501-5.3.20.2-049"]
+@[req "REQ-24501-5.3.20.2-039" "REQ-24501-5.3.20.2-040" "REQ-24501-5.3.20.2-043"
+  "REQ-24501-5.3.20.2-044" "REQ-24501-5.3.20.2-046" "REQ-24501-5.3.20.2-047"
+  "REQ-24501-5.3.20.2-048" "REQ-24501-5.3.20.2-049"]
 def cause11Home (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if f.access == .threeGpp then
     let u0 := resetAttempts ((c.ue.modAcc .threeGpp notAllowed)) f
@@ -389,7 +389,6 @@ def cause80 (f : Facts) (c : Ctx) : Out :=
   ⟨{ c with disCnt := bump c.disCnt f.net c.ue.counterMax }, [.proceed]⟩
 
 /-- Dispatch on the cause (PLMN). -/
-@[req "REQ-24501-5.3.20.2-023" "REQ-24501-5.3.20.2-030" "REQ-24501-5.3.20.2-036"]
 def plmnCase (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if f.cause == 3 || f.cause == 6 || f.cause == 7 then
     (if f.access == .threeGpp then cause367Tg cfg f c else cause367Ntg cfg f c)

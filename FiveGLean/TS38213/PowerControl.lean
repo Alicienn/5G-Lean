@@ -42,7 +42,6 @@ def tenLog10 (x : Nat) : Int :=
 /-! ### TPC commands -/
 
 /-- Table 7.1.1-1 (accumulated column): accumulated `δ` in dB (PUSCH). -/
-@[req "REQ-38213-7.1.1-217" "REQ-38213-7.1.1-218" "REQ-38213-7.1.1-219" "REQ-38213-7.1.1-220"]
 def tpcAccumulated : Nat → Option Int
   | 0 => some (-1) | 1 => some 0 | 2 => some 1 | 3 => some 3 | _ => none
 
@@ -60,15 +59,24 @@ theorem tpcAccumulatedPucch_eq : tpcAccumulatedPucch = tpcAccumulated := by
   | _ + 4 => rfl
 
 /-- Table 7.1.1-1 (absolute column): absolute `δ` in dB (PUSCH). -/
-@[req "REQ-38213-7.1.1-217" "REQ-38213-7.1.1-218" "REQ-38213-7.1.1-219" "REQ-38213-7.1.1-220"]
+@[req "REQ-38213-7.1.1-205"]
 def tpcAbsolute : Nat → Option Int
   | 0 => some (-4) | 1 => some (-1) | 2 => some 1 | 3 => some 4 | _ => none
+
+/-- The rows of Table 7.1.1-1, accumulated and absolute columns. -/
+@[req "REQ-38213-7.1.1-217" "REQ-38213-7.1.1-218" "REQ-38213-7.1.1-219" "REQ-38213-7.1.1-220"]
+theorem tpc_rows :
+    (tpcAccumulated 0 = some (-1) ∧ tpcAbsolute 0 = some (-4)) ∧
+      (tpcAccumulated 1 = some 0 ∧ tpcAbsolute 1 = some (-1)) ∧
+      (tpcAccumulated 2 = some 1 ∧ tpcAbsolute 2 = some 1) ∧
+      (tpcAccumulated 3 = some 3 ∧ tpcAbsolute 3 = some 4) := by
+  decide
 
 /-- Closed loop adjustment state update for one transmission occasion, in
 milli-dB. In accumulation mode `δ` is added unless the UE has reached maximum
 power and `δ ≥ 0`, or minimum power and `δ ≤ 0`; in absolute mode the state is
 `δ`. `delta` is the sum of the TPC commands received in the window. -/
-@[req "REQ-38213-7.1.1-193" "REQ-38213-7.1.1-194" "REQ-38213-7.1.1-204" "REQ-38213-7.1.1-205"]
+@[req "REQ-38213-7.1.1-193" "REQ-38213-7.1.1-194" "REQ-38213-7.1.1-204"]
 def adjState (accumulate : Bool) (f delta : Int) (atMax atMin : Bool) : Int :=
   if accumulate then
     if (atMax && decide (0 ≤ delta)) || (atMin && decide (delta ≤ 0)) then f else f + delta
@@ -111,7 +119,7 @@ structure PuschPower where
   f : Int
 
 /-- Clause 7.1.1: `P_PUSCH = min(P_CMAX, P_0 + 10 log₁₀(2^μ M_RB) + α PL + Δ_TF + f)`. -/
-@[req "REQ-38213-7.1.1-007" "REQ-38213-7.1.1-008" "REQ-38213-7.1.1-010" "REQ-38213-7.1.1-099"]
+@[req "REQ-38213-7.1.1-007" "REQ-38213-7.1.1-008" "REQ-38213-7.1.1-010"]
 def puschPower (p : PuschPower) : Int :=
   min p.pcmax (p.p0 + bwTerm p.mu p.mRb + alphaPl p.alphaPct p.pl + p.deltaTf + p.f)
 
@@ -127,7 +135,7 @@ structure PucchPower where
   g : Int
 
 /-- Clause 7.2.1: `P_PUCCH = min(P_CMAX, P_0 + 10 log₁₀(2^μ M_RB) + PL + Δ_F + Δ_TF + g)`. -/
-@[req "REQ-38213-7.2.1-007" "REQ-38213-7.2.1-008" "REQ-38213-7.2.1-010" "REQ-38213-7.2.1-024"]
+@[req "REQ-38213-7.2.1-007" "REQ-38213-7.2.1-008" "REQ-38213-7.2.1-010"]
 def pucchPower (p : PucchPower) : Int :=
   min p.pcmax (p.p0 + bwTerm p.mu p.mRb + p.pl + p.deltaF + p.deltaTf + p.g)
 
@@ -142,7 +150,7 @@ structure SrsPower where
   h : Int
 
 /-- Clause 7.3.1: `P_SRS = min(P_CMAX, P_0 + 10 log₁₀(2^μ M_SRS) + α PL + h)`. -/
-@[req "REQ-38213-7.3.1-001" "REQ-38213-7.3.1-002" "REQ-38213-7.3.1-004" "REQ-38213-7.3.1-008"]
+@[req "REQ-38213-7.3.1-001" "REQ-38213-7.3.1-002" "REQ-38213-7.3.1-004"]
 def srsPower (p : SrsPower) : Int :=
   min p.pcmax (p.p0 + bwTerm p.mu p.mSrs + alphaPl p.alphaPct p.pl + p.h)
 

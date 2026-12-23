@@ -25,7 +25,7 @@ def monitorsPei {α : Type} (peiSearchSpace : Option α) : Bool := peiSearchSpac
 
 /-- With `searchSpaceID` 0 the monitoring occasions come from clause 13 and the SS/PBCH
 block; with a nonzero value from the search space set with that index. -/
-@[req "REQ-38213-10.1-036" "REQ-38213-10.1-040"]
+@[req "REQ-38213-10.1-040"]
 def occasionsFromClause13 (searchSpaceId : Nat) : Bool := searchSpaceId == 0
 
 /-- A UE with a C-RNTI and only a Type1 set monitors formats 0_0 and 1_0 there. -/
@@ -49,7 +49,7 @@ def twoPools (l : List Coreset) : Bool := l.any (·.pool == 1) && l.any (·.pool
 
 /-- At most 3 CORESETs with indexes below 12, or 5 with indexes below 16 with two
 `coresetPoolIndex` values. -/
-@[req "REQ-38213-10.1-060" "REQ-38213-10.1-061" "REQ-38213-10.1-064" "REQ-38213-10.1-065"]
+@[req "REQ-38213-10.1-060" "REQ-38213-10.1-061"]
 def coresetsOk (l : List Coreset) : Bool :=
   decide (l.length ≤ if twoPools l then 5 else 3) &&
     l.all (fun c => decide (c.id < if twoPools l then 16 else 12)) &&
@@ -62,7 +62,7 @@ theorem coresetsOk_le_five (l : List Coreset) (h : coresetsOk l = true) : l.leng
 
 /-- With `precoderGranularity` `allContiguousRBs`, at most four contiguous sets of RBs and no
 overlap with rate matched LTE CRS (unless supported) or an SS/PBCH block. -/
-@[req "REQ-38213-10.1-073" "REQ-38213-10.1-074" "REQ-38213-10.1-076" "REQ-38213-10.1-077"]
+@[req "REQ-38213-10.1-074" "REQ-38213-10.1-076" "REQ-38213-10.1-077"]
 def wideBandOk (rbSets : Nat) (overlapsCrs crsSupported overlapsSsb : Bool) : Bool :=
   decide (rbSets ≤ 4) && (!overlapsCrs || crsSupported) && !overlapsSsb
 
@@ -89,7 +89,7 @@ structure SearchSpace where
 
 /-- At most 10 sets with indexes 1 to 39, each with `offset < period` and
 `duration < period`. -/
-@[req "REQ-38213-10.1-130" "REQ-38213-10.1-131" "REQ-38213-10.1-133" "REQ-38213-10.1-135"]
+@[req "REQ-38213-10.1-130" "REQ-38213-10.1-131" "REQ-38213-10.1-135"]
 def searchSpacesOk (l : List SearchSpace) : Bool :=
   decide (l.length ≤ 10) && decide (l.map (·.id)).Nodup &&
     l.all fun s => decide (0 < s.id ∧ s.id < 40 ∧ s.offset < s.period ∧ s.duration < s.period)
@@ -113,14 +113,14 @@ def inOneSlot (firstSymbol duration : Nat) : Bool := decide (firstSymbol + durat
 /-- Cross carrier scheduling: the CIF is monitored when configured; no monitoring on a
 secondary cell scheduled from another cell; at most one scheduling cell per cell of a set;
 at least the own cell. -/
-@[req "REQ-38213-10.1-175" "REQ-38213-10.1-176" "REQ-38213-10.1-177" "REQ-38213-10.1-178"]
+@[req "REQ-38213-10.1-177" "REQ-38213-10.1-178"]
 def schedulingOk (cell : Nat) (schedulingCells : List Nat) (selfScheduled : Bool) : Bool :=
   decide (schedulingCells.length ≤ 1) && (!selfScheduled || schedulingCells.all (· == cell))
 
 /-! ### DCI size budget -/
 
 /-- At most 4 sizes of DCI formats per cell, of which at most 3 with C-RNTI. -/
-@[req "REQ-38213-10.1-219" "REQ-38213-10.1-220"]
+@[req "REQ-38213-10.1-219"]
 def sizeBudgetOk (formats : List (Nat × Bool)) : Bool :=
   decide ((formats.map (·.1)).eraseDups.length ≤ 4) &&
     decide (((formats.filter (·.2)).map (·.1)).eraseDups.length ≤ 3)
@@ -128,7 +128,7 @@ def sizeBudgetOk (formats : List (Nat × Bool)) : Bool :=
 /-- Sizes of multi cell formats 0_3 and 1_3 are counted on the scheduling cell when it is in
 the set and only it has search space sets for them, else on the cell of the set that has
 them. -/
-@[req "REQ-38213-10.1-221" "REQ-38213-10.1-222" "REQ-38213-10.1-223"]
+@[req "REQ-38213-10.1-222" "REQ-38213-10.1-223"]
 def sizeCountingCell (scheduling : Nat) (schedulingInSet onlyOnScheduling : Bool)
     (withSets : Nat) : Nat :=
   if schedulingInSet && onlyOnScheduling then scheduling else withSets
@@ -137,18 +137,23 @@ def sizeCountingCell (scheduling : Nat) (schedulingInSet onlyOnScheduling : Bool
 
 /-- At most 16 PDCCHs for DCI formats of a scheduled cell may have pending PDSCH or PUSCH
 at any time. -/
-@[req "REQ-38213-10.1-380"]
 def perCellOk (pending : Nat) : Bool := decide (pending ≤ 16)
 
 /-- With the carrier aggregation capability `N_cap` cells, at most `16 N_cap` PDCCHs for
 PDSCH receptions, and as many for PUSCH transmissions, over the cells. -/
-@[req "REQ-38213-10.1-384" "REQ-38213-10.1-385" "REQ-38213-10.1-386" "REQ-38213-10.1-390"]
+@[req "REQ-38213-10.1-385" "REQ-38213-10.1-386" "REQ-38213-10.1-391" "REQ-38213-10.1-392"]
 def overCellsOk (nCap pdsch pusch : Nat) : Bool :=
   decide (pdsch ≤ 16 * nCap) && decide (pusch ≤ 16 * nCap)
 
+/-- The `r17` limit: at most `16 N` pending PDCCHs for PDSCH and as many for PUSCH. -/
+@[req "REQ-38213-10.1-407" "REQ-38213-10.1-408"]
+theorem overCellsOk_iff (nCap pdsch pusch : Nat) :
+    overCellsOk nCap pdsch pusch = true ↔ pdsch ≤ 16 * nCap ∧ pusch ≤ 16 * nCap := by
+  simp [overCellsOk]
+
 /-- The same limit applies with `r16` capability, separately for `r15` and `r16` cells when
 both kinds are configured. -/
-@[req "REQ-38213-10.1-391" "REQ-38213-10.1-392" "REQ-38213-10.1-397" "REQ-38213-10.1-399"]
+@[req "REQ-38213-10.1-397" "REQ-38213-10.1-399"]
 def mixedOk (cap15 cap16 pdsch15 pusch15 pdsch16 pusch16 : Nat) : Bool :=
   overCellsOk cap15 pdsch15 pusch15 && overCellsOk cap16 pdsch16 pusch16
 
@@ -177,7 +182,7 @@ def perScheduledCell (counts : List (Nat × Nat)) (cell : Nat) : Nat :=
 
 /-- The number on a secondary cell (and, per span, on the primary cell) stays within what
 the UE can monitor there. -/
-@[req "REQ-38213-10.1-305" "REQ-38213-10.1-306"]
+@[req "REQ-38213-10.1-305"]
 def cellWithin (configured capability : Nat) : Bool := decide (configured ≤ capability)
 
 /-- A USS set without allocated candidates is not monitored. -/

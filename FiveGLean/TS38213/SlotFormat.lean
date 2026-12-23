@@ -37,7 +37,6 @@ def Sym.ofChar : Char → Sym
 
 /-- Table 11.1.1-1, formats 0 to 55: one string of fourteen symbols `D`, `U`, `F` per
 format (cells in `SlotFormatTable.lean`). -/
-@[req "REQ-38213-11.1.1-028"]
 def sfiTable : List String := sfiRowStrings
 
 /-- The slot format of a format index of Table 11.1.1-1; `none` for the
@@ -56,7 +55,6 @@ theorem sfiTable_wf : sfiTable.length = 56 ∧
 
 /-- A TDD pattern: period in slots, DL-only slots, DL symbols after them,
 UL-only slots, UL symbols before them. -/
-@[req "REQ-38213-11.1-007" "REQ-38213-11.1-008" "REQ-38213-11.1-009" "REQ-38213-11.1-010"]
 structure Pattern where
   period : Nat
   nDlSlots : Nat
@@ -84,13 +82,20 @@ def Pattern.sym (p : Pattern) (i s : Nat) : Sym :=
 
 /-- Symbol of slot `j` with `pattern1` followed by an optional `pattern2`
 (common configuration, clause 11.1); the pair repeats. -/
-@[req "REQ-38213-11.1-003" "REQ-38213-11.1-023" "REQ-38213-11.1-031" "REQ-38213-11.1-039"]
+@[req "REQ-38213-11.1-003" "REQ-38213-11.1-023" "REQ-38213-11.1-031"]
 def commonSym (p1 : Pattern) (p2 : Option Pattern) (j s : Nat) : Sym :=
   match p2 with
   | none => p1.sym (j % p1.period) s
   | some q =>
     let k := j % (p1.period + q.period)
     if k < p1.period then p1.sym k s else q.sym (k - p1.period) s
+
+/-- Symbol `s` of slot `j` of an active BWP with SCS configuration `μ`, where
+`f = 2^(μ − μ_ref)`: each symbol of the reference configuration covers `f` consecutive symbols,
+so that each reference slot covers `f` consecutive slots. -/
+@[req "REQ-38213-11.1-039"]
+def scaledSym (p1 : Pattern) (p2 : Option Pattern) (f j s : Nat) : Sym :=
+  commonSym p1 p2 ((14 * j + s) / f / 14) ((14 * j + s) / f % 14)
 
 /-- A slot configuration period of `us` microseconds is valid for the reference
 SCS configuration `mu` (`μ_ref ∈ {0, 1, 2, 3, 5, 6}`). The clause restricts
@@ -125,7 +130,6 @@ theorem sym_first_dl (p : Pattern) (h : 0 < p.nDlSlots) (s : Nat) : p.sym 0 s = 
 
 /-- Within a period, the last slot is uplink in every symbol if `u ≥ 1` and it
 is not a DL slot. -/
-@[req "REQ-38213-11.1-011" "REQ-38213-11.1-012"]
 theorem sym_last_ul (p : Pattern) (hu : 0 < p.nUlSlots) (hd : p.nDlSlots < p.period)
     (s : Nat) :
     p.sym (p.period - 1) s = .U := by
@@ -154,7 +158,7 @@ def DedSlot.sym : DedSlot → Nat → Sym
 
 /-- Combination of the common symbol with the dedicated one: the dedicated
 configuration overrides only flexible symbols. -/
-@[req "REQ-38213-11.1-068" "REQ-38213-11.1-079" "REQ-38213-11.1-083"]
+@[req "REQ-38213-11.1-068"]
 def overrideFlex (common ded : Sym) : Sym := if common = .F then ded else common
 
 /-- Downlink and uplink symbols of the common configuration are never
@@ -201,7 +205,7 @@ def sfiConsistent (semi : Sym) (x : Sym) : Bool := dedConsistent semi x && (semi
 downlink symbols, and in flexible symbols (when a DCI format indicates it);
 transmission in uplink symbols, and in flexible symbols when a DCI format,
 RAR UL grant, fallbackRAR UL grant or successRAR indicates it. -/
-@[req "REQ-38213-11.1-084" "REQ-38213-11.1-086" "REQ-38213-11.1.1-875"]
+@[req "REQ-38213-11.1-086" "REQ-38213-11.1.1-875"]
 def canReceive (eff : Sym) (indicatedByDci : Bool) : Bool :=
   match eff with
   | .D => true
@@ -215,9 +219,14 @@ def canTransmit (eff : Sym) (indicatedByDci : Bool) : Bool :=
   | .F => indicatedByDci
   | .D => false
 
+/-- Semi-statically downlink symbols are available for receptions and uplink symbols for
+transmissions. -/
+@[req "REQ-38213-11.1-084"]
+theorem available_directions (d : Bool) : canReceive .D d = true ∧ canTransmit .U d = true :=
+  ⟨rfl, rfl⟩
+
 /-- PDCCH in a CORESET symbol which is flexible by the semi-static
 configuration is received only if the SFI indicates downlink. -/
-@[req "REQ-38213-11.1.1-850"]
 def pdcchMonitorable (semi : Sym) (sfi : Option Sym) : Bool :=
   effectiveSym semi sfi = .D
 

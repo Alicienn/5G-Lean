@@ -156,12 +156,13 @@ def natContactTransport (behindNat useTcp : Bool) : Option String :=
 /-- A 401, protected or not, leads to the authentication procedures of annex F.2.1.2.5. -/
 def natUnauthorizedClause (_integrityProtected : Bool) : String := "F.2.1.2.5"
 
-/-- A 400 with warning 301 "incompatible network address format" makes the UE pick new ports
-and register again. -/
-@[req "REQ-24229-F.2.1.2.2-027"]
-def onIncompatibleAddress (behindNat challengeAnswered : Bool) : List String :=
+/-- A 400 with warning 301 "incompatible network address format" to a REGISTER without a
+challenge response: new ports on the initial registration, a new client port on a
+reregistration. -/
+@[req "REQ-24229-F.2.1.2.2-027" "REQ-24229-F.2.1.2.4-010"]
+def onIncompatibleAddress (behindNat reregistration : Bool) : List String :=
   if !behindNat then []
-  else if challengeAnswered then ["new-client-port", "resend-register"]
+  else if reregistration then ["new-client-port", "resend-register"]
   else ["new-server-port", "new-client-port", "initial-register"]
 
 /-! ## Reregistration (annex F.2.1.2.4) -/

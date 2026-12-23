@@ -296,14 +296,13 @@ theorem event_followups :
 
 /-! ## UE requests (annex K.2.1.4) -/
 
-/-- The Contact of a request: with a GRUU the instance ID and "ob", else the public address
-and protected server port. -/
+/-- The Contact of a request: the GRUU, else the public address and protected server port,
+in both cases with the instance ID and "ob". -/
+@[req "REQ-24229-K.2.1.4.1-008"]
 def outboundRequestContact (gruu : Option String) (instanceId publicHost : String)
     (port : Nat) : Header :=
-  match gruu with
-  | some g =>
-    { name := "Contact", value := g, params := [pv "+sip.instance" instanceId, flag "ob"] }
-  | none => hdr "Contact" ("sip:" ++ publicHost ++ ":" ++ toString port)
+  { name := "Contact", value := gruu.getD ("sip:" ++ publicHost ++ ":" ++ toString port),
+    params := [pv "+sip.instance" instanceId, flag "ob"] }
 
 @[req "REQ-24229-K.2.1.4.1-007"]
 theorem requestContact_gruu (g i h : String) (p : Nat) :

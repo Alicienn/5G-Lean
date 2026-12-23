@@ -17,11 +17,9 @@ namespace FiveGLean.TS38213.LpWus
 /-! ### LP-SS reception occasions -/
 
 /-- Consecutive slots needed for `k` LP-SS occasions with `perSlot` occasions per slot. -/
-@[req "REQ-38213-10.4C-009"]
 def lpssSlotCount (k perSlot : Nat) : Nat := (k + perSlot - 1) / perSlot
 
 /-- The slots hold an occasion for every transmitted SS/PBCH block. -/
-@[req "REQ-38213-10.4C-009"]
 theorem lpss_capacity (k perSlot : Nat) (h : 0 < perSlot) :
     k ≤ lpssSlotCount k perSlot * perSlot := by
   unfold lpssSlotCount
@@ -54,11 +52,11 @@ def lpssQcl (transmitted : List Nat) (k : Nat) : Option Nat := transmitted[k]?
 
 /-- Index of monitoring occasion `m` of SS/PBCH block `k`, with `perBeam` occasions per
 block. -/
-@[req "REQ-38213-10.4C-013" "REQ-38213-10.4C-014"]
+@[req "REQ-38213-10.4C-013"]
 def moIndex (perBeam k m : Nat) : Nat := k * perBeam + m
 
 /-- A wake-up occasion has `blocks * perBeam` monitoring occasions. -/
-@[req "REQ-38213-10.4C-013" "REQ-38213-10.4C-014"]
+@[req "REQ-38213-10.4C-013"]
 theorem moIndex_lt (blocks perBeam k m : Nat) (hk : k < blocks) (hm : m < perBeam) :
     moIndex perBeam k m < blocks * perBeam := by
   unfold moIndex
@@ -105,7 +103,6 @@ theorem occasionFrame_lead (pf lead : Nat) (hpf : pf < 1024) :
 /-! ### Time units available for wake-up monitoring -/
 
 /-- The repeating set of time units and the bitmap of the available ones. -/
-@[req "REQ-38213-10.4C-016" "REQ-38213-10.4D-017"]
 structure TimeUnits where
   slotsPerUnit : Nat
   bitmap : List Bool
@@ -197,19 +194,16 @@ theorem monitoredSymbols_spec (lpss : Nat → Bool) (actual : Nat) (available s 
 def poIndex (ueId n ns is perWusOccasion : Nat) : Nat :=
   (ueId % n * ns + is) % perWusOccasion
 
-@[req "REQ-38213-10.4C-037"]
 theorem poIndex_lt (ueId n ns is perWusOccasion : Nat) (h : 0 < perWusOccasion) :
     poIndex ueId n ns is perWusOccasion < perWusOccasion :=
   Nat.mod_lt _ h
 
 /-- Codepoint of subgroup `sg` of paging occasion `po` with `groups > 1` subgroups per
 occasion. -/
-@[req "REQ-38213-10.4C-038"]
 def subgroupCodepoint (groups po sg : Nat) : Nat :=
   if 1 < groups then po * (groups + 1) + sg else po
 
 /-- Codepoint that addresses all subgroups of paging occasion `po`. -/
-@[req "REQ-38213-10.4C-038"]
 def allCodepoint (groups po : Nat) : Nat :=
   if 1 < groups then (po + 1) * (groups + 1) - 1 else po
 
@@ -219,7 +213,6 @@ private theorem codepoint_div (groups po sg : Nat) (h : sg ≤ groups) :
     Nat.add_zero]
 
 /-- A codepoint of one subgroup never addresses all subgroups of any occasion. -/
-@[req "REQ-38213-10.4C-038"]
 theorem subgroup_ne_all (groups po po' sg : Nat) (hg : 1 < groups) (hs : sg < groups) :
     subgroupCodepoint groups po sg ≠ allCodepoint groups po' := by
   intro h
@@ -235,7 +228,6 @@ theorem subgroup_ne_all (groups po po' sg : Nat) (hg : 1 < groups) (hs : sg < gr
   omega
 
 /-- Different subgroups or occasions have different codepoints. -/
-@[req "REQ-38213-10.4C-038"]
 theorem subgroupCodepoint_inj (groups po po' sg sg' : Nat) (hg : 1 < groups)
     (hs : sg < groups) (hs' : sg' < groups)
     (h : subgroupCodepoint groups po sg = subgroupCodepoint groups po' sg') :
@@ -255,7 +247,6 @@ def monitorsPaging (groups po sg : Nat) (detected : List Nat) : Bool :=
     detected.contains (allCodepoint groups po)
 
 /-- The codepoint for all subgroups wakes every subgroup. -/
-@[req "REQ-38213-10.4C-039"]
 theorem all_wakes_every_subgroup (groups po sg : Nat) (detected : List Nat)
     (h : allCodepoint groups po ∈ detected) : monitorsPaging groups po sg detected = true := by
   simp [monitorsPaging, h]
@@ -273,14 +264,13 @@ def requiredAt (slot onDurationStart gap : Nat) : Bool :=
 
 /-- The monitoring occasions of a DRX cycle: from the first one not earlier than
 `timeOffset` slots before the on-duration, the configured number of them. -/
-@[req "REQ-38213-10.4D-009" "REQ-38213-10.4D-010"]
+@[req "REQ-38213-10.4D-010"]
 def monitoringOccasions (occasions : List Nat) (onDurationStart timeOffset count : Nat) :
     List Nat :=
   (occasions.filter (fun o => decide (onDurationStart - timeOffset ≤ o))).take count
 
 /-- No monitoring occasion starts before the time offset, and there are at most the configured
 number. -/
-@[req "REQ-38213-10.4D-010"]
 theorem monitoringOccasions_spec (occasions : List Nat) (start timeOffset count : Nat) :
     (∀ o ∈ monitoringOccasions occasions start timeOffset count, start - timeOffset ≤ o) ∧
       (monitoringOccasions occasions start timeOffset count).length ≤ count := by
@@ -293,13 +283,11 @@ theorem monitoringOccasions_spec (occasions : List Nat) (start timeOffset count 
 
 /-- With a PDCCH monitoring timer, the gap from the last monitoring occasion to the start of the
 timer is at least the reported time. -/
-@[req "REQ-38213-10.4D-014" "REQ-38213-10.4D-016"]
 def timerGapOk (lastOccasion timerStart reported : Nat) : Bool :=
   decide (lastOccasion + reported ≤ timerStart)
 
 /-- The PDCCH monitoring timer starts the configured time after the start of the first
 monitoring occasion. -/
-@[req "REQ-38213-10.4D-016"]
 def timerStart (firstOccasion timeOffset : Nat) : Nat := firstOccasion + timeOffset
 
 /-- The quasi co-location of the signal in connected state: the indicated unified TCI state when
@@ -310,7 +298,6 @@ def connectedQcl {Tci : Type} (indicatedUnified : Option Tci) (coresetTci : Tci)
 
 /-- A detected codepoint starts PDCCH monitoring on all applicable serving cells of the cell
 group. -/
-@[req "REQ-38213-10.4D-013" "REQ-38213-10.4D-031"]
 def cellsStartingPdcch (detected : Bool) (applicable : List Nat) : List Nat :=
   if detected then applicable else []
 
@@ -327,7 +314,7 @@ def connectedScsOk (signal activeBwp : Nat) : Prop := signal = activeBwp
 
 /-- The symbols of one LP-SS occasion are consecutive within a slot; one or two start symbols
 can be provided. -/
-@[req "REQ-38213-10.4C-006" "REQ-38213-10.4C-007"]
+@[req "REQ-38213-10.4C-006"]
 def lpssSymbols (start len : Nat) : List Nat := List.range' start len
 
 /-- A slot starts LP-SS occasions when it matches the periodicity and offset counted from SFN

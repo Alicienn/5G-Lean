@@ -430,7 +430,6 @@ def onInactiveToIdle : Mode → Mode
 5GMM-REGISTERED.LIMITED-SERVICE entered (see `St.limitedArmed`), the UE
 registers (mobility registration update) upon entering NORMAL-SERVICE if there is
 nothing pending. -/
-@[req "REQ-24501-5.3.1.4-043"]
 def limitedServiceRecovery (limitedServiceEnteredAfterRrcIdle : Bool) (s : UeState)
     (nothingPending : Bool) : Bool :=
   limitedServiceEnteredAfterRrcIdle && s == .registered .normalService && nothingPending
@@ -1268,7 +1267,8 @@ def rxStart (cfg : Cfg) (s : St) (a : Access) (r : Rx) :
   | [] => (s, [], [])
 
 /-- The handler of the machine. -/
-@[req "REQ-24501-5.3.1.1-001" "REQ-24501-5.3.1.4-011" "REQ-24501-5.3.1.3-078"]
+@[req "REQ-24501-5.3.1.1-001" "REQ-24501-5.3.1.3-078" "REQ-24501-5.3.1.4-011"
+  "REQ-24501-5.3.1.4-043"]
 def handle (cfg : Cfg) (ctx : TCtx ConnTimer) (s : St) :
     TEvent In ConnTimer → St × List (TimerCmd ConnTimer) × List Out
   | .input (.initialNas a id est p rcu) =>
