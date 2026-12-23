@@ -88,7 +88,8 @@ def gnssDirect (slssid : Nat) (inCoverage onAllocation3 : Bool) : Bool :=
 def gnssIndirect (slssid : Nat) (inCoverage onAllocation3 : Bool) : Bool :=
   (slssid == 0 && !inCoverage && !onAllocation3) || (slssid == 337 && !inCoverage)
 
-/-- Group under gNB or eNB priority. -/
+/-- Group under gNB or eNB priority. A source that a list does not name ranks
+7, after every listed one. -/
 @[req "REQ-38331-5.8.6.2-011" "REQ-38331-5.8.6.2-012" "REQ-38331-5.8.6.2-013"
   "REQ-38331-5.8.6.2-014"]
 def networkGroup : Source → Nat
@@ -97,7 +98,7 @@ def networkGroup : Source → Nat
     else if gnssDirect s cov alloc then 4
     else if gnssIndirect s cov alloc then 5 else 6
   | .gnss => 3
-  | .cell => 6
+  | .cell => 7
 
 /-- Under gNB or eNB priority, UEs timed indirectly by GNSS come after those
 timed by it, and all other UEs last. -/
@@ -117,7 +118,7 @@ def gnssGroup : Source → Nat
     if gnssDirect s cov alloc then 1
     else if gnssIndirect s cov alloc then 2
     else if inCoverageSet s then (if cov then 4 else 5) else 6
-  | .gnss => 0
+  | .gnss => 7
   | .cell => 3
 
 /-- Under GNSS priority, in-coverage reference UEs come after the cells. -/
@@ -142,7 +143,7 @@ theorem gnss_lower_groups (alloc : Bool) :
 def gnssOnlyGroup : Source → Nat
   | .ue s cov alloc =>
     if gnssDirect s cov alloc then 1 else if gnssIndirect s cov alloc then 2 else 3
-  | .gnss => 0
+  | .gnss => 7
   | .cell => 7
 
 def group : Mode → Source → Nat

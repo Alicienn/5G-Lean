@@ -93,10 +93,21 @@ inductive Timer where
   | t3415
   deriving DecidableEq, Repr
 
-/-- Timer started with the paging request to the lower layer. -/
-@[req "REQ-24301-5.6.2.2.1.1-018", req "REQ-24301-5.6.2.2.1.1-019"]
+/-- The guard timer of the paging procedure. -/
+@[req "REQ-24301-5.6.2.2.1.1-019"]
 def timerFor (edrxAccepted emergencyPdn : Bool) : Timer :=
   if edrxAccepted && !emergencyPdn then .t3415 else .t3413
+
+/-- What the EMM entity does to initiate the procedure. -/
+structure Initiation where
+  requestsLowerLayerToPage : Bool
+  startsTimer : Timer
+  deriving DecidableEq, Repr
+
+/-- The EMM entity asks the lower layer to start paging and starts the guard timer. -/
+@[req "REQ-24301-5.6.2.2.1.1-018"]
+def initiatePaging (edrxAccepted emergencyPdn : Bool) : Initiation :=
+  { requestsLowerLayerToPage := true, startsTimer := timerFor edrxAccepted emergencyPdn }
 
 /-- A started T3415 is shorter than T3-RESPONSE. -/
 @[req "REQ-24301-5.6.2.2.1.1-021"]
@@ -113,9 +124,10 @@ structure PagingParameters where
 @[req "REQ-24301-5.6.2.2.1.1-020", req "REQ-24301-5.6.2.2.1.1-022",
   req "REQ-24301-5.6.2.2.1.1-023", req "REQ-24301-5.6.2.2.1.1-024"]
 def parameters (voiceData voiceIndicationSupported wantsCsg emergencyPdn : Bool)
-    (csg : List Nat) (probability : Option Nat) : PagingParameters :=
+    (subscribedCsg expiredCsg : List Nat) (probability : Option Nat) : PagingParameters :=
   ⟨voiceData && voiceIndicationSupported,
-    if wantsCsg && !emergencyPdn then some csg else none, probability⟩
+    if wantsCsg && !emergencyPdn then some (subscribedCsg ++ expiredCsg) else none,
+    probability⟩
 
 /-! ## 5.6.2.2.1.1 Response of the UE -/
 
@@ -259,6 +271,11 @@ inductive UpdateStatus where
   | roamingNotAllowed
   deriving DecidableEq, Repr
 
+/-- The GMM parameters of TS 24.008. -/
+inductive GmmParameter where
+  | gmmState | gprsUpdateStatus | pTmsi | pTmsiSignature | rai | gprsCksn
+  deriving DecidableEq, Repr
+
 /-- UE registration state affected by a paging with the IMSI. -/
 structure Ue where
   procedureOngoing : Bool
@@ -272,7 +289,7 @@ structure Ue where
   status : UpdateStatus
   deregistered : Bool
   t3396 : Bool
-  gmmHandled : Bool := false
+  gmmHandled : List GmmParameter := []
   forbiddenListsIgnored : Bool := false
   deriving DecidableEq, Repr
 
@@ -294,7 +311,12 @@ too, and the following attach ignores the forbidden tracking area lists. -/
 @[req "REQ-24301-5.6.2.2.2-010", req "REQ-24301-5.6.2.2.2-013"]
 def onImsiPaging (u : Ue) (twoGOrThreeG : Bool) : Ue :=
   let d := deleteRegistration (localDetach u)
-  { d with gmmHandled := twoGOrThreeG, forbiddenListsIgnored := true }
+  { d with
+    gmmHandled :=
+      if twoGOrThreeG then
+        [.gmmState, .gprsUpdateStatus, .pTmsi, .pTmsiSignature, .rai, .gprsCksn]
+      else []
+    forbiddenListsIgnored := true }
 
 /-- Attach performed after the local detach. -/
 inductive Attach where
@@ -315,10 +337,11 @@ restriction is "all" or "all except specified PDN connections". -/
 def csPagingAllowed (imsiAttached : Bool) (r : Restriction) : Bool :=
   imsiAttached && r ≠ .all && r ≠ .exceptPdn
 
-/-- CSG list of a CS fallback paging. -/
+/-- CSG list of a CS fallback paging, with both the expired and the not expired subscriptions. -/
 @[req "REQ-24301-5.6.2.3.1-005", req "REQ-24301-5.6.2.3.1-006"]
-def csCsgList (wantsCsg emergencyPdn : Bool) (csg : List Nat) : Option (List Nat) :=
-  if wantsCsg && !emergencyPdn then some csg else none
+def csCsgList (wantsCsg emergencyPdn : Bool) (subscribedCsg expiredCsg : List Nat) :
+    Option (List Nat) :=
+  if wantsCsg && !emergencyPdn then some (subscribedCsg ++ expiredCsg) else none
 
 /-- CS SERVICE NOTIFICATION, with the optional CS service parameters. -/
 structure Notification where

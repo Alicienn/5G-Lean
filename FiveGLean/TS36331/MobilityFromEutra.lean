@@ -61,6 +61,12 @@ def handover (rat : Rat) (systemInfo : Bool) : List Step :=
   | .cdma1xrtt => [.forwardToCdma rat]
   | .cdmaHrpd => [.forwardToCdma rat]
 
+/-- The handover to UTRA or GERAN: the mobility is initiated towards that
+technology and the target cell is accessed. -/
+@[req "REQ-36331-5.4.3.3-009" "REQ-36331-5.4.3.3-011"]
+def utraGeran (rat : Rat) : List Step :=
+  if rat = .utra ∨ rat = .geran then handover rat false else []
+
 /-- A timer started with a given value. -/
 structure TimerStart where
   timer : Nat

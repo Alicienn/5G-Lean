@@ -143,12 +143,11 @@ def resetEntries (v : VarMeas) (p : MeasId → Bool) : VarMeas :=
 theorem wf_resetEntries (v : VarMeas) (p : MeasId → Bool) (h : v.Wf) : (resetEntries v p).Wf :=
   ⟨h.object, h.report, fun e he => h.entry e (List.mem_filter.mp he).1⟩
 
-@[req "REQ-38331-5.8.10.2.5-002" "REQ-38331-5.8.10.2.5-003" "REQ-38331-5.8.10.2.5-004"]
+@[req "REQ-38331-5.8.10.2.5-002" "REQ-38331-5.8.10.2.5-003" "REQ-38331-5.8.10.2.5-005"]
 def addObject (v : VarMeas) (o : Nat) : VarMeas :=
   let v' := resetEntries v fun m => m.object == o
   if v.objects.contains o then v' else { v' with objects := o :: v'.objects }
 
-@[req "REQ-38331-5.8.10.2.5-005"]
 theorem wf_addObject (v : VarMeas) (o : Nat) (h : v.Wf) : (addObject v o).Wf := by
   have h' := wf_resetEntries v (fun m => m.object == o) h
   unfold addObject
@@ -157,12 +156,11 @@ theorem wf_addObject (v : VarMeas) (o : Nat) (h : v.Wf) : (addObject v o).Wf := 
   · exact h'
   · exact ⟨fun m hm => List.mem_cons_of_mem _ (h'.object m hm), h'.report, h'.entry⟩
 
-@[req "REQ-38331-5.8.10.2.7-002" "REQ-38331-5.8.10.2.7-003" "REQ-38331-5.8.10.2.7-004"]
+@[req "REQ-38331-5.8.10.2.7-003" "REQ-38331-5.8.10.2.7-004" "REQ-38331-5.8.10.2.7-005"]
 def addReport (v : VarMeas) (r : Nat) : VarMeas :=
   let v' := resetEntries v fun m => m.report == r
   if v.reports.contains r then v' else { v' with reports := r :: v'.reports }
 
-@[req "REQ-38331-5.8.10.2.7-005"]
 theorem wf_addReport (v : VarMeas) (r : Nat) (h : v.Wf) : (addReport v r).Wf := by
   have h' := wf_resetEntries v (fun m => m.report == r) h
   unfold addReport
@@ -230,16 +228,23 @@ inductive RsType where
   | slPrs
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.10.3.1-001" "REQ-38331-5.8.10.3.1-003" "REQ-38331-5.8.10.3.1-004"]
-def derive (v : VarMeas) (rsType : Nat → RsType) : List (Nat × RsType) :=
-  v.ids.map fun m => (m.id, rsType m.object)
+/-- The results derived for a measurement identity: the trigger quantity and
+each report quantity, on the reference signal of the measurement object. -/
+@[req "REQ-38331-5.8.10.3.1-003" "REQ-38331-5.8.10.3.1-004"]
+def quantitiesToDerive (rs : RsType) (trigger : Nat) (reportQuantities : List Nat) :
+    List (Nat × RsType) :=
+  (if reportQuantities.contains trigger then reportQuantities
+    else trigger :: reportQuantities).map fun q => (q, rs)
 
-@[req "REQ-38331-5.8.10.3.1-005"]
-def evaluated (v : VarMeas) : List Nat := v.ids.map (·.id)
+theorem trigger_is_derived (rs : RsType) (t : Nat) (l : List Nat) :
+    (t, rs) ∈ quantitiesToDerive rs t l := by
+  unfold quantitiesToDerive
+  split
+  next h => exact List.mem_map.mpr ⟨t, List.contains_iff_mem.mp h, rfl⟩
+  next => exact List.mem_map.mpr ⟨t, List.mem_cons_self, rfl⟩
 
-/-- The quantity is filtered in layer 3 after it is measured on the frequency
-of the object. -/
-@[req "REQ-38331-5.8.10.3.2-001" "REQ-38331-5.8.10.3.2-003" "REQ-38331-5.8.10.3.2-004"]
+/-- The quantity is filtered in layer 3 after it is measured. -/
+@[req "REQ-38331-5.8.10.3.2-004"]
 def filtered (l3 : Int → Int → Int) (previous : Option Int) (measured : Int) : Int :=
   match previous with
   | some p => l3 p measured
@@ -270,17 +275,17 @@ theorem s_events_exclusive (ms hys thresh : Int) (h : 0 ≤ hys) :
 /-! ## Reporting entries (5.8.10.4.1) -/
 
 /-- The first fulfilment creates the entry; a further frequency joins it. Both
-restart the count of reports. -/
-@[req "REQ-38331-5.8.10.4.1-002" "REQ-38331-5.8.10.4.1-003" "REQ-38331-5.8.10.4.1-004"]
-def enter (e : Option ReportEntry) (measId frequency : Nat) : ReportEntry :=
+restart the count of reports and initiate the reporting procedure. -/
+@[req "REQ-38331-5.8.10.4.1-002" "REQ-38331-5.8.10.4.1-003" "REQ-38331-5.8.10.4.1-004"
+  "REQ-38331-5.8.10.4.1-005"]
+def enter (e : Option ReportEntry) (measId frequency : Nat) : ReportEntry × Bool :=
   match e with
-  | none => { measId, numberSent := 0, frequencies := [frequency] }
-  | some e => { e with numberSent := 0, frequencies := frequency :: e.frequencies }
+  | none => ({ measId, numberSent := 0, frequencies := [frequency] }, true)
+  | some e => ({ e with numberSent := 0, frequencies := frequency :: e.frequencies }, true)
 
-@[req "REQ-38331-5.8.10.4.1-005" "REQ-38331-5.8.10.4.1-006" "REQ-38331-5.8.10.4.1-007"
-  "REQ-38331-5.8.10.4.1-008"]
+@[req "REQ-38331-5.8.10.4.1-006" "REQ-38331-5.8.10.4.1-007" "REQ-38331-5.8.10.4.1-008"]
 theorem enter_initiates_fresh (e : Option ReportEntry) (i f : Nat) :
-    (enter e i f).numberSent = 0 ∧ f ∈ (enter e i f).frequencies := by
+    (enter e i f).1.numberSent = 0 ∧ f ∈ (enter e i f).1.frequencies ∧ (enter e i f).2 = true := by
   cases e <;> simp [enter]
 
 /-- Leaving removes the frequency; a report follows with `sl-ReportOnLeave`,
@@ -303,9 +308,11 @@ theorem leave_removes_frequency (e e' : ReportEntry) (f : Nat) (r : Bool)
     rename_i hr
     simpa using hr
 
+/-- A periodical report starts an entry and initiates the reporting
+procedure. -/
 @[req "REQ-38331-5.8.10.4.1-013" "REQ-38331-5.8.10.4.1-014" "REQ-38331-5.8.10.4.1-015"]
-def periodic (measId : Nat) (frequency : Nat) : ReportEntry :=
-  { measId, numberSent := 0, frequencies := [frequency] }
+def periodic (measId : Nat) (frequency : Nat) : ReportEntry × Bool :=
+  ({ measId, numberSent := 0, frequencies := [frequency] }, true)
 
 /-! ## The measurement report (5.8.10.5.1) -/
 
@@ -315,8 +322,7 @@ structure Report where
   resultSlPrs : Option Int := none
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.10.5.1-001" "REQ-38331-5.8.10.5.1-002" "REQ-38331-5.8.10.5.1-003"
-  "REQ-38331-5.8.10.5.1-004"]
+@[req "REQ-38331-5.8.10.5.1-002" "REQ-38331-5.8.10.5.1-003" "REQ-38331-5.8.10.5.1-004"]
 def report (measId : Nat) (rs : RsType) (value : Int) : Report :=
   match rs with
   | .dmrs => { measId, resultDmrs := some value }
@@ -348,7 +354,6 @@ theorem last_periodical_drops_identity (e : ReportEntry) (amount : Nat)
   simp [afterReport, Nat.not_lt.mpr h]
 
 /-- The periodical timer only runs while reports remain to be sent. -/
-@[req "REQ-38331-5.8.10.5.1-010"]
 theorem timer_only_while_reports_remain (e : ReportEntry) (n : Nat) (p : Bool) (e' : ReportEntry)
     (h : (afterReport e n p).entry = some e') (ht : e'.timerRunning = true) : e'.numberSent < n := by
   unfold afterReport at h

@@ -264,7 +264,8 @@ def DrxMachine (c : DrxConfig) : TimedMachine DrxState DrxInput DrxOutput DrxTim
 /-- Conditions of Active Time that come from other procedures: random access
 timers (`ra-ContentionResolutionTimer`, `msgB-ResponseWindow`), a pending SR
 sent on PUCCH, a C-RNTI PDCCH awaited after an RAR, RACH-less LTM or handover,
-a mode-A UE-initiated CSI report awaiting its PDCCH. -/
+a mode-A UE-initiated CSI report awaiting its PDCCH, and `lpwus-PDCCH-MonitoringTimer`
+(started by an LP-WUS indication). -/
 structure ActiveFlags where
   raContentionResolutionRunning : Bool := false
   msgBResponseWindowRunning : Bool := false
@@ -273,12 +274,13 @@ structure ActiveFlags where
   rachLessLtmOngoing : Bool := false
   rachLessHoOngoing : Bool := false
   awaitingCsiPdcch : Bool := false
+  lpwusMonitoringRunning : Bool := false
   deriving Repr
 
 def ActiveFlags.any (f : ActiveFlags) : Bool :=
   f.raContentionResolutionRunning || f.msgBResponseWindowRunning || f.srPendingOnPucch
   || f.awaitingCRntiPdcchAfterRar || f.rachLessLtmOngoing || f.rachLessHoOngoing
-  || f.awaitingCsiPdcch
+  || f.awaitingCsiPdcch || f.lpwusMonitoringRunning
 
 /-- Some DL or UL retransmission timer runs. -/
 def anyRetx (ts : Timers DrxTimer) : Bool :=

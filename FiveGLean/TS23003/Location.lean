@@ -471,8 +471,12 @@ inductive Node where
 /-- CSG Type: the type of a CSG identity in a human readable form, possibly
 without a text component. When there is a text component it is UTF-8 coded and
 at most 12 characters long. -/
-@[req "REQ-23003-4.9-001" "REQ-23003-4.9-003" "REQ-23003-4.9-004"]
+@[req "REQ-23003-4.9-001" "REQ-23003-4.9-004"]
 def CsgType := { t : Option String // ∀ s, t = some s → s.length ≤ 12 }
+
+/-- The coded text component: UTF-8, with a variable number of octets per character. -/
+@[req "REQ-23003-4.9-003"]
+def CsgType.textOctets (t : CsgType) : Option ByteArray := t.val.map String.toUTF8
 
 /-- Builds a CSG Type with text. -/
 def CsgType.ofText? (s : String) : Option CsgType :=

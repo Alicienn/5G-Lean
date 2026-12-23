@@ -618,12 +618,18 @@ theorem DF_epdgTail (b : Bool) : DF (sosLabels b ++ [L "epdg", L "epc"]) := by
 /-- The 'Operator Identifier based ePDG FQDN' (clause 19.4.2.9.2) and its emergency
 variant (clause 19.4.2.9A.2): `[sos.]epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
 @[req "REQ-23003-19.4.2.9.2-001" "REQ-23003-19.4.2.9.2-002" "REQ-23003-19.4.2.9.2-003"
-  "REQ-23003-19.4.2.9.2-004" "REQ-23003-19.4.2.9.2-005" "REQ-23003-19.4.2.9.2-006"
-  "REQ-23003-19.4.2.9.2-007" "REQ-23003-19.4.2.9.2-008" "REQ-23003-19.4.2.9.2-009"
-  "REQ-23003-19.4.2.9.2-010" "REQ-23003-19.4.2.9A.2-001" "REQ-23003-19.4.2.9A.2-002"]
+  "REQ-23003-19.4.2.9.2-004" "REQ-23003-19.4.2.9.2-005" "REQ-23003-19.4.2.9.2-007"
+  "REQ-23003-19.4.2.9.2-008" "REQ-23003-19.4.2.9.2-009" "REQ-23003-19.4.2.9.2-010"
+  "REQ-23003-19.4.2.9A.2-001" "REQ-23003-19.4.2.9A.2-002"]
 def epdgOiFqdn : Codec (At Bool) :=
   plmnCodec (fun b => sosLabels b ++ [L "epdg", L "epc"]) epdgTailParse
     (by intro b r; exact epdgTailParse_tail b r) DF_epdgTail spub DF_spub
+
+/-- When roaming, the Operator Identifier based ePDG FQDN is built as described above
+with the MNC and MCC of the VPLMN or of the HPLMN. -/
+@[req "REQ-23003-19.4.2.9.2-006"]
+def epdgOiFqdnRoaming (sos visited : Bool) (hplmn vplmn : PlmnId) : List Label :=
+  epdgOiFqdn.labels ⟨if visited then vplmn else hplmn, sos⟩
 
 /-- Labels before the PLMN of the 2-octet TAC ePDG FQDN. -/
 def epdgTaiPre (x : Bool × Tac) : List Label :=
@@ -941,9 +947,8 @@ theorem naptr_other_mcc_allowed :
 /-- The formats an ePDG FQDN may take (non-emergency, clause 19.4.2.9.1, and
 emergency, clause 19.4.2.9A.1, selected by the `sos` flag inside each payload),
 including a name configured in the UE by the HPLMN, which may have any format. -/
-@[req "REQ-23003-19.4.2.9.1-001" "REQ-23003-19.4.2.9.1-002" "REQ-23003-19.4.2.9.1-003"
-  "REQ-23003-19.4.2.9.1-004" "REQ-23003-19.4.2.9A.1-001" "REQ-23003-19.4.2.9A.1-002"
-  "REQ-23003-19.4.2.9A.1-003" "REQ-23003-19.4.2.9A.1-004"]
+@[req "REQ-23003-19.4.2.9.1-002" "REQ-23003-19.4.2.9.1-003" "REQ-23003-19.4.2.9.1-004"
+  "REQ-23003-19.4.2.9A.1-002" "REQ-23003-19.4.2.9A.1-003" "REQ-23003-19.4.2.9A.1-004"]
 inductive EpdgFqdn where
   | operatorId (x : At Bool)
   | tai (x : At (Bool × Tac))
@@ -958,6 +963,17 @@ def EpdgFqdn.labels : EpdgFqdn → List Label
   | .lai x => epdgLaiFqdn.labels x
   | .tai5g x => epdgTai5gFqdn.labels x
   | .configured l => l
+
+/-- The formats for a service: a constructed ePDG FQDN for non-emergency bearer services
+is one of the four formats without `sos`, one for emergency bearer services one of the four
+with `sos`; a configured name may have any format. -/
+@[req "REQ-23003-19.4.2.9.1-001" "REQ-23003-19.4.2.9A.1-001"]
+def EpdgFqdn.ForService (emergency : Bool) : EpdgFqdn → Prop
+  | .operatorId x => x.data = emergency
+  | .tai x => x.data.1 = emergency
+  | .lai x => x.data.1 = emergency
+  | .tai5g x => x.data.1 = emergency
+  | .configured _ => True
 
 /-- The emergency variants differ from the non-emergency ones exactly by the
 `sos` label inserted before `epdg.epc`. -/
@@ -1116,9 +1132,19 @@ def prefixedCodec (pre a b : String) (_hpre : pre.toList.all (· != '.') = true)
 /-- The Local Home Network-ID FQDN `lhn<LHN name>.lhn.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`
 (the MNC and MCC are those of the visited network). The LHN name is an operator
 choice whose labels follow clause 19.4.2.1. -/
-@[req "REQ-23003-19.4.2.11-001" "REQ-23003-19.4.2.11-002" "REQ-23003-19.4.2.11-003"]
+@[req "REQ-23003-19.4.2.11-002" "REQ-23003-19.4.2.11-003"]
 def lhnFqdn : Codec (At (PrefixedName "lhn")) :=
   prefixedCodec "lhn" "lhn" "epc" (by decide) (by decide) (by decide)
+
+/-- The two networks of a roaming UE. -/
+structure RoamingPlmns where
+  home : PlmnId
+  visited : PlmnId
+
+/-- The subdomain of the Local Home Network FQDN: the label `lhn` added to the beginning
+of the Home Network Realm/Domain built from the MNC and MCC of the visited network. -/
+@[req "REQ-23003-19.4.2.11-001"]
+def lhnSubdomain (n : RoamingPlmns) : List Label := L "lhn" :: homeRealm.labels n.visited
 
 /-- The PGW Set FQDN `set<Set Id>.pgwset.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`
 (three-digit MNC). The Set Id consists of letters, digits and hyphens and ends
@@ -1233,7 +1259,6 @@ example : apnToFqdn ["internet", "province1", "mnc015", "mcc234", "gprs"] =
 
 /-- Step 1 to 3 of clause 19.2: split the first 5 or 6 digits of the IMSI into MCC and
 MNC (the number of MNC digits is given by the caller, see the NOTE of the clause). -/
-@[req "REQ-23003-19.2-006" "REQ-23003-19.2-007"]
 def imsiPlmn? (imsi : List Digit) (twoDigitMnc : Bool) : Option PlmnId :=
   match imsi with
   | a :: b :: c :: d :: e :: rest =>
@@ -1244,7 +1269,7 @@ def imsiPlmn? (imsi : List Digit) (twoDigitMnc : Bool) : Option PlmnId :=
   | _ => none
 
 /-- The Home Network Realm/Domain of an IMSI. -/
-@[req "REQ-23003-19.2-008" "REQ-23003-19.2-009" "REQ-23003-19.2-006"]
+@[req "REQ-23003-19.2-008" "REQ-23003-19.2-009" "REQ-23003-19.2-006" "REQ-23003-19.2-007"]
 def imsiHomeRealm (imsi : List Digit) (twoDigitMnc : Bool) : Option (List Char) :=
   (imsiPlmn? imsi twoDigitMnc).map homeRealm.toChars
 

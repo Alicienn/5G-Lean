@@ -93,8 +93,10 @@ theorem one_identity (a b : Option Nat) (c : Nat) (n : List UInt8) :
 /-- The request that lower layers cancel early data for. -/
 inductive Cancelled
   | earlyDataRequest
-  /-- A resume request on EPC, not caused by the grant of the response. -/
-  | resumeEpc
+  /-- A resume request for early data on EPC; `nonEdtGrant` says that the
+  fallback is due to the random access response grant not being for early
+  data. -/
+  | resumeEpc (nonEdtGrant : Bool)
   deriving Repr, DecidableEq
 
 /-- The next message after a cancellation. -/
@@ -109,15 +111,17 @@ structure Fallback where
   startT300 : Bool
   /-- The actions of clause 5.3.3.9a are performed. -/
   resumeFallback : Bool
-  next : Next
+  /-- The message whose transmission is initiated, if any. -/
+  next : Option Next
   deriving Repr, DecidableEq
 
 /-- The fallback after lower layers cancel early data. -/
 @[req "REQ-36331-5.3.3.3-053" "REQ-36331-5.3.3.3-054" "REQ-36331-5.3.3.3-055"
   "REQ-36331-5.3.3.3-056"]
 def onEdtCancelled : Cancelled → Fallback
-  | .earlyDataRequest => ⟨true, false, .connectionRequest⟩
-  | .resumeEpc => ⟨true, true, .resumeRequest⟩
+  | .earlyDataRequest => ⟨true, false, some .connectionRequest⟩
+  | .resumeEpc false => ⟨true, true, some .resumeRequest⟩
+  | .resumeEpc true => ⟨true, false, none⟩
 
 /-- The stored `pur-Config` updates on indications from lower layers. -/
 structure Pur where
