@@ -112,7 +112,6 @@ theorem gate_logUp_stable (m : Machine σ (NgMsg ⊕ ι) (NgMsg ⊕ ο)) : (gate
 /-- In every state reachable from any sequence of inputs (messages, environment inputs, phase
 changes), every message processed by the gated machine was received when the phase was `.up`. In
 particular a request is never processed before the NG Setup made the interface `up`. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gate_log_up (m : Machine σ (NgMsg ⊕ ι) (NgMsg ⊕ ο)) (is : List (NgMsg ⊕ GateIn ι)) :
     ∀ e ∈ ((gate m).run (gate m).init is).1.log, e.2 = .up :=
   Machine.invariant (P := LogUp) (by intro e he; simp [gate] at he) (gate_logUp_stable m) is
@@ -180,7 +179,6 @@ theorem glink_logUp_stable (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia 
 /-- For every link kind, configuration and schedule (including the phase changes of both nodes), no
 request (nor any other group message) is processed by a gated PDU session machine before its
 interface phase is `.up`. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gated_net_log_up (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia : Hdr)
     (is : List (NetInput (GateIn GnbEnv) (GateIn AmfEnv))) :
     let n := ((glink kind cg ca ig ia).run (glink kind cg ca ig ia).init is).1
