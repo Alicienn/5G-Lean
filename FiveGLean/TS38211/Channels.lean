@@ -17,8 +17,7 @@ import FiveGLean.TS38211.Modulation
 * PUSCH transform precoding size constraint.
 * PDCCH: CCE and aggregation levels, REG bundles, CCE-to-REG mapping with the block interleaver.
 
-The equations are not in the converted text (AMB-3850); the initialisation values
-and the interleaver below are those of the specification.
+The initialisation values were checked against the equations of the specification.
 -/
 
 namespace FiveGLean.TS38211.Channels
@@ -26,6 +25,10 @@ namespace FiveGLean.TS38211.Channels
 open Modulation
 
 /-! ## Antenna ports -/
+
+/-- First antenna port of the positioning reference signals. -/
+@[req "REQ-38211-7.2-007"]
+def prsFirstPort : Nat := 5000
 
 /-- First antenna port number of each channel or signal family. -/
 inductive PortFamily
@@ -39,6 +42,7 @@ def PortFamily.firstPortDl : PortFamily → Option Nat
   | .pdcch => some 2000
   | .csiRs => some 3000
   | .ssPbch => some 4000
+  | .prs => some prsFirstPort
   | _ => none
 
 @[req "REQ-38211-6.2-003" "REQ-38211-6.2-004" "REQ-38211-6.2-005" "REQ-38211-6.2-006"]
@@ -49,28 +53,40 @@ def PortFamily.firstPortUl : PortFamily → Option Nat
   | .prach => some 4000
   | _ => none
 
-@[req "REQ-38211-7.2-007"]
-def prsFirstPort : Nat := 5000
-
 /-- Downlink and uplink families never share a port number except by design: within
 the downlink the starting ports are pairwise distinct. -/
 theorem dl_ports_distinct :
-    [PortFamily.pdsch, .pdcch, .csiRs, .ssPbch].map PortFamily.firstPortDl
+    [PortFamily.pdsch, .pdcch, .csiRs, .ssPbch, .prs].map PortFamily.firstPortDl
       |>.Nodup := by decide
 
 /-! ## Scrambling initialisation -/
 
 /-- PDSCH: `c_init = n_RNTI · 2^15 + q · 2^14 + n_ID`, `q` the codeword index. -/
-@[req "REQ-38211-7.3.1.1-006" "REQ-38211-7.3.1.1-018"]
+@[req "REQ-38211-7.3.1.1-006"]
 def pdschCinit (nRnti q nId : Nat) : Nat := nRnti * 2 ^ 15 + q * 2 ^ 14 + nId
 
-/-- PUSCH: `c_init = n_RNTI · 2^15 + n_ID` (one codeword); msgA PUSCH uses
-`n_RNTI = RA-RNTI` and `n_ID` of `msgA-DataScramblingIndex`. -/
-@[req "REQ-38211-6.3.1.1-018" "REQ-38211-6.3.1.1-024" "REQ-38211-6.3.1.1-029"]
-def puschCinit (nRnti nId : Nat) : Nat := nRnti * 2 ^ 15 + nId
+/-- A PUSCH transmission as seen by the scrambling: the msgA transmission of a two-step
+random access (`n_RNTI` is the RA-RNTI, `n_RAPID` the preamble index) or any other one
+(`q` is the codeword index). -/
+inductive PuschTx
+  | msgA (raRnti nRapid : Nat)
+  | other (nRnti q : Nat)
+  deriving DecidableEq, Repr
+
+/-- PUSCH: `c_init = n_RNTI · 2^16 + n_RAPID · 2^10 + n_ID` for msgA and
+`n_RNTI · 2^15 + q · 2^14 + n_ID` otherwise. -/
+@[req "REQ-38211-6.3.1.1-018"]
+def puschCinit (tx : PuschTx) (nId : Nat) : Nat :=
+  match tx with
+  | .msgA raRnti nRapid => raRnti * 2 ^ 16 + nRapid * 2 ^ 10 + nId
+  | .other nRnti q => nRnti * 2 ^ 15 + q * 2 ^ 14 + nId
+
+/-- Outside msgA the PUSCH initialisation has the same form as the PDSCH one. -/
+theorem puschCinit_other (nRnti q nId : Nat) :
+    puschCinit (.other nRnti q) nId = pdschCinit nRnti q nId := rfl
 
 /-- PDCCH: `c_init = (n_RNTI · 2^16 + n_ID) mod 2^31`. -/
-@[req "REQ-38211-7.3.2.3-005" "REQ-38211-7.3.2.3-010"]
+@[req "REQ-38211-7.3.2.3-005"]
 def pdcchCinit (nRnti nId : Nat) : Nat := (nRnti * 2 ^ 16 + nId) % 2 ^ 31
 
 /-- PBCH: `c_init = N_ID^cell` at the start of each SS/PBCH block. -/
@@ -224,31 +240,45 @@ def tpDftSize (mRb : Nat) : Nat := mRb * 12
 
 /-! ## PDCCH: CCE, REG bundles, interleaver (7.3.2.1, 7.3.2.2) -/
 
-/-- Table 7.3.2.1-1: aggregation level `L` equals the number of CCEs. -/
+/-- Table 7.3.2.1-1, rows `(aggregation level, number of CCEs)` up to 8. -/
 @[req "REQ-38211-7.3.2.1-004" "REQ-38211-7.3.2.1-005" "REQ-38211-7.3.2.1-006" "REQ-38211-7.3.2.1-007"]
-def aggregationLevels : List Nat := [1, 2, 4, 8, 16]
+def aggregationRows : List (Nat × Nat) := [(1, 1), (2, 2), (4, 4), (8, 8)]
 
-/-- The 16 CCE level of Table 7.3.2.1-1. -/
+/-- The 16 CCE row of Table 7.3.2.1-1. -/
 @[req "REQ-38211-7.3.2.1-008"]
-def maxAggregationLevel : Nat := 16
+def aggregationRow16 : Nat × Nat := (16, 16)
 
-/-- A CCE consists of 6 REGs; a REG is one resource block during one OFDM symbol. -/
+/-- In every row of Table 7.3.2.1-1 the aggregation level is the number of CCEs. -/
+theorem aggregation_level_eq_cces : ∀ r ∈ aggregationRows ++ [aggregationRow16], r.1 = r.2 := by
+  decide
+
+/-- Resource elements `(k, l)` of the CCE made of the given REGs `(resource block, symbol)`:
+six REGs, each one resource block (12 subcarriers) during one OFDM symbol. -/
 @[req "REQ-38211-7.3.2.2-002"]
-def regsPerCce : Nat := 6
+def cceRes (regs : List (Nat × Nat)) : Option (List (Nat × Nat)) :=
+  if regs.length = 6 then
+    some (regs.flatMap fun r => (List.range 12).map fun k => (12 * r.1 + k, r.2))
+  else none
 
-/-- CORESET: `N_RB` resource blocks, `N_symb` symbols (1 to 3). Number of REGs. -/
-@[req "REQ-38211-7.3.2.2-003" "REQ-38211-7.3.2.2-001"]
-def coresetRegs (nRb nSym : Nat) : Nat := nRb * nSym
+/-- A CORESET of `nRb` resource blocks and `nSymb` symbols, `nSymb ∈ {1, 2, 3}`: its REGs
+`(resource block, symbol)`. -/
+@[req "REQ-38211-7.3.2.2-001"]
+def coresetRegList (nRb nSymb : Nat) : Option (List (Nat × Nat)) :=
+  if nSymb ∈ [1, 2, 3] then
+    some ((List.range nRb).flatMap fun rb => (List.range nSymb).map fun l => (rb, l))
+  else none
 
-/-- REG number of resource block `rb` and symbol `l` (time-first numbering). -/
-def regIndex (nSym rb l : Nat) : Nat := rb * nSym + l
+/-- REG number of resource block `rb` and symbol `l`: time-first, starting with 0 for the
+first symbol and the lowest-numbered resource block of the CORESET. -/
+@[req "REQ-38211-7.3.2.2-003"]
+def regIndex (nSymb rb l : Nat) : Nat := rb * nSymb + l
 
 /-- Number of REG bundles `B = N_REG / L`. -/
 def regBundleCount (nReg bundleSize : Nat) : Nat := nReg / bundleSize
 
 /-- The block interleaver `f(x) = (r C + c + n_shift) mod (N_REG / L)` with
 `x = c R + r`, `r = 0 .. R-1`, `c = 0 .. C-1` and `C = N_REG / (L R)`. -/
-@[req "REQ-38211-7.3.2.2-011" "REQ-38211-7.3.2.2-019" "REQ-38211-7.3.2.2-020"]
+@[req "REQ-38211-7.3.2.2-011"]
 def reggInterleave (nReg bundleSize rr nShift x : Nat) : Nat :=
   let b := nReg / bundleSize
   let c := b / rr
@@ -258,6 +288,26 @@ def reggInterleave (nReg bundleSize rr nShift x : Nat) : Nat :=
 
 /-- Non-interleaved mapping: `f(x) = x`. -/
 def regNonInterleaved (x : Nat) : Nat := x
+
+/-- CCE-to-REG mapping of a CORESET with its higher-layer parameters. -/
+inductive CceRegMapping
+  | nonInterleaved
+  | interleaved (regBundleSize interleaverSize nShift : Nat)
+  deriving DecidableEq, Repr
+
+/-- `L` is 6 for the non-interleaved mapping and `reg-BundleSize` for the interleaved one. -/
+@[req "REQ-38211-7.3.2.2-019"]
+def regBundleSize : CceRegMapping → Nat
+  | .nonInterleaved => 6
+  | .interleaved bundleSize _ _ => bundleSize
+
+/-- The bundle permutation `f` of a mapping: `R` is `interleaverSize`. -/
+@[req "REQ-38211-7.3.2.2-020"]
+def cceRegPerm (m : CceRegMapping) (nReg x : Nat) : Nat :=
+  match m with
+  | .nonInterleaved => regNonInterleaved x
+  | .interleaved bundleSize interleaverSize nShift =>
+    reggInterleave nReg bundleSize interleaverSize nShift x
 
 /-- REG bundles of CCE `j`: `f(6 j / L + k)` for `k = 0 .. 6/L - 1`. -/
 def cceBundles (f : Nat → Nat) (bundleSize j : Nat) : List Nat :=
@@ -319,6 +369,14 @@ theorem interleave_injective (nReg bundleSize rr nShift x y : Nat)
 #guard (((List.range 12).map (reggInterleave 12 1 3 5)).toArray.qsort (· < ·)).toList == List.range 12
 #guard cceBundles (reggInterleave 48 6 2 0) 6 3 == [5]
 #guard pdschCinit 0x1234 1 55 = 0x1234 * 32768 + 16384 + 55
+#guard puschCinit (.msgA 3 5) 7 = 3 * 65536 + 5 * 1024 + 7
+#guard puschCinit (.other 3 1) 7 = 3 * 32768 + 16384 + 7
+#guard PortFamily.firstPortDl .prs = some 5000
+#guard (cceRes [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1)]).map List.length = some 72
+#guard coresetRegList 2 3 = some [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)]
+#guard (coresetRegList 2 4).isNone
+#guard (coresetRegList 4 3).bind (·[regIndex 3 2 1]?) = some (2, 1)
+#guard regBundleSize .nonInterleaved = 6 && cceRegPerm .nonInterleaved 48 7 = 7
 #guard pdcchCinit 0xFFFF 1023 = (0xFFFF * 65536 + 1023) % 2147483648
 #guard tpRbValid 1 && tpRbValid 6 && tpRbValid 25 && tpRbValid 50 && !tpRbValid 7 && !tpRbValid 0
 #guard layerMap 2 [1, 2, 3, 4] ([] : List Nat) = some [[1, 3], [2, 4]]
