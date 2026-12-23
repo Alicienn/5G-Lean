@@ -49,7 +49,7 @@ def mayPreempt (capability : Nat) : Bool := capability == 1
 
 /-- `Pre-emptionVulnerability`: index 0 "not pre-emptable", 1 "pre-emptable": the QoS flow shall
 not, respectively may, be pre-empted by other QoS flows. -/
-@[req "REQ-38413-9.3.1.19-001" "REQ-38413-9.3.1.19-003"]
+@[req "REQ-38413-9.3.1.19-003"]
 def mayBePreempted (vulnerability : Nat) : Bool := vulnerability == 1
 
 /-- A new flow with capability `cap` may pre-empt an existing flow with vulnerability `vul`. -/
@@ -139,7 +139,6 @@ theorem PdcpCount.count_lt {n : Nat} (hn : n ≤ 32) (c : PdcpCount n) (h : c.va
 
 /-- The COUNT that the target NG-RAN node should assign to the next downlink PDCP SDU not
 having a sequence number yet (*DL COUNT Value* of the DRB status transfer). -/
-@[req "REQ-38413-9.3.1.108-001" "REQ-38413-9.3.1.108-002"]
 def targetNextDlCount {n : Nat} (dl : PdcpCount n) : Nat := dl.count
 
 /-- The receiving NG-RAN node should discard the forwarded DL SDUs associated with COUNT values
@@ -211,7 +210,6 @@ def loggedCagListOk (l : List (Nat × Nat)) : Bool :=
 
 /-- The Radio Network Layer does not interpret the address: it passes the bits unchanged to
 the Transport Layer. -/
-@[req "REQ-38413-9.3.2.4-001"]
 def rnlToTransport (address : List Bool) : List Bool := address
 
 /-- `BIT STRING (SIZE(1..160, ...))` root range. -/
@@ -220,9 +218,14 @@ def tlaInRoot (a : List Bool) : Bool := decide (1 ≤ a.length ∧ a.length ≤ 
 /-- The *Data Forwarding Response E-RAB List*: 1 to `maxnoofE-RABs` = 256 items, each an E-RAB ID
 and a DL forwarding UP TNL information (here its bit string); the same TNL information may be
 given for several E-RABs. -/
-@[req "REQ-38413-9.3.1.121-001"]
 def dataForwardingResponseOk (items : List (Nat × List Bool)) : Bool :=
   decide (1 ≤ items.length ∧ items.length ≤ 256) && (items.map (·.1)).Nodup
+
+/-- The same DL Forwarding UP TNL Information may appear for several E-RABs of the list. -/
+@[req "REQ-38413-9.3.1.121-001"]
+theorem same_forwarding_tnl_for_several_erabs (a b : Nat) (tnl : List Bool) (h : a ≠ b) :
+    dataForwardingResponseOk [(a, tnl), (b, tnl)] = true := by
+  simp [dataForwardingResponseOk, h]
 
 theorem shared_tnl_allowed (a b : Nat) (_hab : a ≠ b) (t : List Bool) :
     ((a, t) :: [(b, t)]).map (·.1) = [a, b] := rfl
@@ -231,7 +234,6 @@ theorem shared_tnl_allowed (a b : Nat) (_hab : a ≠ b) (t : List Bool) :
 
 /-- The UE security capabilities received from NAS signalling are forwarded to NG-RAN nodes
 without modification or truncation. -/
-@[req "REQ-38413-9.3.1.86-001"]
 def forwardSecurityCapabilities (received : Val) : Val := received
 
 /-- The four bitmaps of the capabilities are present with 16 bits each. -/
@@ -248,17 +250,14 @@ theorem forwardSecurityCapabilities_complete (v : Val) (h : securityCapabilities
 target core network node. -/
 def forwardNssaiInfo (v : Val) : Val := v
 
-@[req "REQ-38413-9.3.3.27-001"]
 theorem configuredNssai_transparent (v : Val) :
     lSourceToTarget_AMFInformationReroute.get (forwardNssaiInfo v) "configuredNSSAI" =
       lSourceToTarget_AMFInformationReroute.get v "configuredNSSAI" := rfl
 
-@[req "REQ-38413-9.3.3.27-002"]
 theorem rejectedNssaiInPlmn_transparent (v : Val) :
     lSourceToTarget_AMFInformationReroute.get (forwardNssaiInfo v) "rejectedNSSAIinPLMN" =
       lSourceToTarget_AMFInformationReroute.get v "rejectedNSSAIinPLMN" := rfl
 
-@[req "REQ-38413-9.3.3.27-003"]
 theorem rejectedNssaiInTa_transparent (v : Val) :
     lSourceToTarget_AMFInformationReroute.get (forwardNssaiInfo v) "rejectedNSSAIinTA" =
       lSourceToTarget_AMFInformationReroute.get v "rejectedNSSAIinTA" := rfl
