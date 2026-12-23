@@ -217,7 +217,6 @@ def selectVector {α : Type} (held fromHss : List α) : Option α :=
 
 /-- The 401 stores the icid, adds "Require: outbound" when the first Path URI has "ob", and
 starts reg-await-auth. -/
-@[req "REQ-24229-5.4.1.2.1-016"]
 def challengeState (rand : String) (request : Msg) : ChallengeState :=
   { rand := rand, regAwaitAuth := true,
     icid := (request.header? "P-Charging-Vector").bind (·.paramValue? "icid-value") }
@@ -239,7 +238,8 @@ structure AkaVector where
 /-- The WWW-Authenticate header field with IMS AKA: keys for the P-CSCF with
 "integrity-protected" "no", none with IPsec-less AKAv2. -/
 @[req "REQ-24229-5.4.1.2.1A-001" "REQ-24229-5.4.1.2.1A-002" "REQ-24229-5.4.1.2.1A-003"
-  "REQ-24229-5.4.1.2.1A-004"]
+  "REQ-24229-5.4.1.2.1A-004" "REQ-24229-5.4.1.2.1A-007" "REQ-24229-5.4.1.2.1A-008"
+  "REQ-24229-5.4.1.2.1A-009"]
 def akaChallengeHeader (realm algorithm : String) (keysForPcscf : Bool) (v : AkaVector) :
     Header :=
   { name := "WWW-Authenticate", value := "Digest",
@@ -257,7 +257,7 @@ theorem storeRand_latest (s : ChallengeState) (v w : AkaVector) :
 /-- With SIP digest one WWW-Authenticate per algorithm, in order of preference; "qop" is
 "auth" when the vector has none. -/
 @[req "REQ-24229-5.4.1.2.1B-001" "REQ-24229-5.4.1.2.1B-002" "REQ-24229-5.4.1.2.1B-003"
-  "REQ-24229-5.4.1.2.1B-004"]
+  "REQ-24229-5.4.1.2.1B-004" "REQ-24229-5.4.1.2.1B-006"]
 def digestChallengeHeaders (algorithms : List String) (realm nonce : String)
     (qop : Option String) : List Header :=
   algorithms.map fun a =>
@@ -265,7 +265,7 @@ def digestChallengeHeaders (algorithms : List String) (realm nonce : String)
       params := [pv "realm" realm, pv "nonce" nonce, pv "algorithm" a,
         pv "qop" (qop.getD "auth")] }
 
-@[req "REQ-24229-5.4.1.2.1B-005" "REQ-24229-5.4.1.2.1B-006" "REQ-24229-5.4.1.2.1B-007"]
+@[req "REQ-24229-5.4.1.2.1B-005" "REQ-24229-5.4.1.2.1B-007"]
 theorem digestChallenge_order (l : List String) (r n : String) (q : Option String) :
     (digestChallengeHeaders l r n q).map (·.paramValue? "algorithm") = l.map some := by
   induction l with

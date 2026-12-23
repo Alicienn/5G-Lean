@@ -293,6 +293,8 @@ def mayCloseConnection (behindNat registered : Bool) : Bool := !(behindNat && re
 inductive Reception where
   /-- Protected by the temporary set of the ongoing authentication, with a response. -/
   | temporaryWithResponse
+  /-- Protected by the temporary set, without an authentication challenge response. -/
+  | temporaryWithoutResponse
   /-- Protected by the set of the last successful authentication. -/
   | established
   | unprotected
@@ -302,7 +304,7 @@ inductive Reception where
 @[req "REQ-24229-5.2.2.2-001" "REQ-24229-5.2.2.2-002"]
 def akaIntegrity : Reception → String
   | .temporaryWithResponse | .established => "yes"
-  | .unprotected => "no"
+  | .temporaryWithoutResponse | .unprotected => "no"
 
 /-- The two directions of the flow from the P-CSCF: its protected client port to the UE's
 protected server port over UDP, and the reverse direction on its protected server port. -/
@@ -349,7 +351,7 @@ user identity must be the one challenged. -/
 def akaCheck (i : SecInput) : SecCheck :=
   match i.reception with
   | .unprotected => if i.client.isSome then .forward else .reject4xx
-  | .temporaryWithResponse =>
+  | .temporaryWithResponse | .temporaryWithoutResponse =>
     if i.verify != some i.sentServer || i.client != some i.challengedClient then .reject4xx
     else if i.privateId != i.challengedId then .reject403
     else .forward

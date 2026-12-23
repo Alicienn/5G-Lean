@@ -30,8 +30,8 @@ structure ScscfBinding where
 
 /-- The bindings replaced by a new registration without multiple registrations: every one of
 the same private user identity with another contact address that has not expired. -/
-@[req "REQ-24229-5.4.1.2.1D-003" "REQ-24229-5.4.1.2.1D-004" "REQ-24229-5.4.1.2.2E-007"
-  "REQ-24229-5.4.1.2.2E-008"]
+@[req "REQ-24229-5.4.1.2.1D-003" "REQ-24229-5.4.1.2.1D-004" "REQ-24229-5.4.1.2.1D-012"
+  "REQ-24229-5.4.1.2.2E-007" "REQ-24229-5.4.1.2.2E-008" "REQ-24229-5.4.1.2.2E-014"]
 def oldContacts (bs : List ScscfBinding) (now : Nat) (new : ScscfBinding) :
     List ScscfBinding :=
   bs.filter fun b => b.privateId == new.privateId && b.contact != new.contact &&
@@ -63,14 +63,15 @@ def onFlowUpdate (u : FlowUpdate) (dialogs subscribers : List String) : List Msg
   if u = .replace then replaceFlow dialogs subscribers else []
 
 /-- The Path list is kept, in order, bound to the contact. -/
-@[req "REQ-24229-5.4.1.2.1E-012" "REQ-24229-5.4.1.2.2-023" "REQ-24229-5.4.1.2.2A-018"
-  "REQ-24229-5.4.1.2.2E-012"]
+@[req "REQ-24229-5.4.1.2.1E-012" "REQ-24229-5.4.1.2.2-023" "REQ-24229-5.4.1.2.2-025"
+  "REQ-24229-5.4.1.2.2A-018" "REQ-24229-5.4.1.2.2A-032" "REQ-24229-5.4.1.2.2E-012"]
 def preloadedRoutes (register : Msg) : List String := register.values "Path"
 
 /-- The registration lifetime the S-CSCF grants: a request below the minimum gets 423, one
 above the local maximum is reduced. -/
-@[req "REQ-24229-5.4.1.2.1E-013" "REQ-24229-5.4.1.2.2-024" "REQ-24229-5.4.1.2.2A-019"
-  "REQ-24229-5.4.1.2.2E-013"]
+@[req "REQ-24229-5.4.1.2.1E-013" "REQ-24229-5.4.1.2.2-024" "REQ-24229-5.4.1.2.2-026"
+  "REQ-24229-5.4.1.2.2-027" "REQ-24229-5.4.1.2.2A-019" "REQ-24229-5.4.1.2.2A-033"
+  "REQ-24229-5.4.1.2.2A-034" "REQ-24229-5.4.1.2.2E-013"]
 def grantLifetime (minimum maximum requested : Nat) : Nat ⊕ Nat :=
   if requested < minimum then .inl 423 else .inr (min requested maximum)
 
@@ -112,10 +113,19 @@ theorem lineCheck_authenticated (ids : List String) (l : Option String)
       | some x => exact ⟨x, by simpa using ha, rfl⟩
     · cases h
 
+/-- What a NASS-IMS bundled REGISTER leads to. -/
+inductive NassStep where
+  /-- The procedure of an unprotected REGISTER (line identifier check). -/
+  | unprotectedProcedure
+  /-- The 200 (OK) of clause 5.4.1.2.2F straight away. -/
+  | respond200
+  deriving DecidableEq, Repr
+
 /-- A new contact of a registered identity goes through the unprotected procedure; a
 registration of an existing contact ends with the 200 (OK) of clause 5.4.1.2.2F. -/
 @[req "REQ-24229-5.4.1.2.1D-001" "REQ-24229-5.4.1.2.1D-002" "REQ-24229-5.4.1.2.1D-011"]
-def nassCase (registered sameContact : Bool) : Bool := registered && sameContact
+def nassCase (registered sameContact : Bool) : NassStep :=
+  if registered && sameContact then .respond200 else .unprotectedProcedure
 
 /-- One flow too many is refused with 403, in each procedure. -/
 @[req "REQ-24229-5.4.1.2.1D-005" "REQ-24229-5.4.1.2.1D-006" "REQ-24229-5.4.1.2.1E-004"
@@ -151,10 +161,8 @@ theorem gprsCheck_refresh (s : Option String) (h a : String) (hs : s.any (a == �
     (hh : (a == h) = false) : gprsCheck false s h a = some 403 := by
   simp [gprsCheck, hs, hh]
 
-/-- The identities of the user are kept from the HSS; deregistration deletes the stored IP
-address. -/
-@[req "REQ-24229-5.4.1.2.1E-001" "REQ-24229-5.4.1.2.1E-002" "REQ-24229-5.4.1.2.1E-003"
-  "REQ-24229-5.4.1.2.1E-014"]
+/-- Deregistration deletes the stored IP address of the user. -/
+@[req "REQ-24229-5.4.1.2.1E-014"]
 def forgetAddress (table : List (String × String)) (privateId : String) :
     List (String × String) := table.filter (·.1 != privateId)
 
@@ -181,20 +189,21 @@ def mustAuthenticate (aka : Bool) (integrity : String) (chooses : Bool) : Bool :
   chooses || !(if aka then integrity == "yes" || integrity == "tls-connected"
     else integrity == "tls-yes")
 
-/-- Without an ongoing authentication and without re-authentication. -/
+/-- Without an ongoing authentication and without re-authentication. The 439 check is step 4B
+of the clause: it applies both to a registered identity and to one not yet registered. -/
 @[req "REQ-24229-5.4.1.2.2-006" "REQ-24229-5.4.1.2.2-007" "REQ-24229-5.4.1.2.2-008"
   "REQ-24229-5.4.1.2.2-009"]
 def afterAuthentication (expires : Nat) (hasRegId outboundSupported pathOb newContact
     registered : Bool) : ProtectedStep :=
   if expires = 0 then .deregister
   else if !hasRegId && newContact then .reject403
-  else if !registered then .registerNew
   else if hasRegId && outboundSupported && !pathOb then .reject439
+  else if !registered then .registerNew
   else .register
 
 @[req "REQ-24229-5.4.1.2.2-010"]
-theorem no_outbound_support (e : Nat) (h : e ≠ 0) :
-    afterAuthentication e true true false false true = .reject439 := by
+theorem no_outbound_support (e : Nat) (h : e ≠ 0) (newContact registered : Bool) :
+    afterAuthentication e true true false newContact registered = .reject439 := by
   simp [afterAuthentication, h]
 
 /-- The challenge running: same Call-ID, timer stopped, then the response must match; the
@@ -227,7 +236,8 @@ def reauthentication (hasDigestResponse : Bool) : ProtectedStep :=
 
 /-- The fields a digest answer must repeat for the SHA and MD5 algorithms. -/
 @[req "REQ-24229-5.4.1.2.2A-007" "REQ-24229-5.4.1.2.2A-008" "REQ-24229-5.4.1.2.2A-009"
-  "REQ-24229-5.4.1.2.2A-010"]
+  "REQ-24229-5.4.1.2.2A-010" "REQ-24229-5.4.1.2.2A-027" "REQ-24229-5.4.1.2.2A-028"
+  "REQ-24229-5.4.1.2.2A-029" "REQ-24229-5.4.1.2.2A-030" "REQ-24229-5.4.1.2.2A-031"]
 def digestFieldsOk (challenge answer : Header) : Bool :=
   ["realm", "algorithm", "nonce"].all (fun p => answer.paramValue? p == challenge.paramValue? p)
     && answer.hasParam "cnonce" && answer.hasParam "nc"
@@ -304,7 +314,8 @@ theorem associatedUris_length (ids : List HssIdentity) :
 
 /-- The Service-Route: an S-CSCF URI of its own for each registration and flow, an IBCF first
 when topology hiding is required. -/
-@[req "REQ-24229-5.4.1.2.2F-010" "REQ-24229-5.4.1.2.2F-011" "REQ-24229-5.4.1.2.2F-012"]
+@[req "REQ-24229-5.4.1.2.2F-010" "REQ-24229-5.4.1.2.2F-011" "REQ-24229-5.4.1.2.2F-012"
+  "REQ-24229-5.4.1.2.2F-016"]
 def serviceRoute (scscfUri : String) (registration : Nat) (flow : Option Nat)
     (ibcf : Option String) (iotl : Bool) : List Header :=
   let own := scscfUri ++ ";orig;r=" ++ toString registration ++
@@ -328,7 +339,7 @@ structure OkInput where
 
 /-- The 200 (OK) of clause 5.4.1.2.2F. -/
 @[req "REQ-24229-5.4.1.2.2F-001" "REQ-24229-5.4.1.2.2F-002" "REQ-24229-5.4.1.2.2F-007"
-  "REQ-24229-5.4.1.2.2F-013"]
+  "REQ-24229-5.4.1.2.2F-013" "REQ-24229-5.4.1.2.2-029" "REQ-24229-5.4.1.2.2A-036"]
 def successResponse (i : OkInput) (route : List Header) : Msg :=
   let vector : Header :=
     { name := "P-Charging-Vector"
