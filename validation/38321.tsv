@@ -3284,3 +3284,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-033	FiveGLean.TS38321.scellMonit
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-003	FiveGLean.TS38321.activate	35f33f7a3462daf6	776c85d6add20954	1c6dd6394e80d137	(if wasDeactivated && trs then [ScellOutput.indicateTrs] else [])
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-006	FiveGLean.TS38321.activate	a3a309fd2079643d	776c85d6add20954	1c6dd6394e80d137	(if cfg.csiLogging then [ScellOutput.csiLogging] else [])
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-010	FiveGLean.TS38321.activate	00386c23642d67d1	776c85d6add20954	1c6dd6394e80d137	(if cfg.firstBwpDormant then [ScellOutput.stopBwpInactivityTimer]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-011	FiveGLean.TS38321.activate	646eafa4746cbe05	776c85d6add20954	1c6dd6394e80d137	[.activateFirstBwps]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-012	FiveGLean.TS38321.activate	f794df1bd6b48a8e	776c85d6add20954	1c6dd6394e80d137	| some v => [.start .sCellDeactivationTimer v]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-013	FiveGLean.TS38321.activate	72330ae8ebde4d39	776c85d6add20954	1c6dd6394e80d137	(if dormant then [] else [.reinitSuspendedCgType1, .triggerPhr])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-014	FiveGLean.TS38321.activate	74360c974dfe7e3b	776c85d6add20954	1c6dd6394e80d137	.triggerPhr
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-024	FiveGLean.TS38321.scellHandle	c079c9cf7542dfb6	ace64cf27d83e0d2	228ddd5063f288af	| some v => [.start .sCellDeactivationTimer v]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-035	FiveGLean.TS38321.scellHandle	a258654bb1bfa5c5	ace64cf27d83e0d2	228ddd5063f288af	| .input (.macCe true _ trs) => activate cfg s (!s.activated) trs true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-025	FiveGLean.TS38321.scellBehavior	74cd768ba9de5759	cd83debd1984d745	d4a5d1655eb99d73	srs := false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-026	FiveGLean.TS38321.scellBehavior	8957f407fb8d60aa	cd83debd1984d745	d4a5d1655eb99d73	csi := false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-028	FiveGLean.TS38321.scellBehavior	b1e0ca10727ff5e7	cd83debd1984d745	d4a5d1655eb99d73	ulSch := false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-029	FiveGLean.TS38321.scellBehavior	6774dcbafe7d21d9	cd83debd1984d745	d4a5d1655eb99d73	rach := false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-030	FiveGLean.TS38321.scellBehavior	6030fba4ef7d78a7	cd83debd1984d745	d4a5d1655eb99d73	pdcch := false
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.9-031	FiveGLean.TS38321.scellBehavior	2cc7288a18c2ef40	cd83debd1984d745	d4a5d1655eb99d73	PDCCH monitoring for the SCell (on its scheduling cell) is not carried: the code has one pdcch flag of the SCell BWP behaviour, while activation distinguishes monitoring on and for the SCell
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-032	FiveGLean.TS38321.scellBehavior	95f4730b355c561c	cd83debd1984d745	d4a5d1655eb99d73	pucch := false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-036	FiveGLean.TS38321.harqFeedbackSuppressedByInterruption	9b32c1077efd2110	13cdb9687ebcc101	87f76468a9e21837	!containsScellActDeactCe && impactedBy38133
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-003	FiveGLean.TS38321.scgActivateRaAction	2efe05e0d2ad39bf	1a5f81f838df37b8	a09d2417209cbd8f	if bfiAtMax || !ptagTatRunning then [.indicateRaNeeded] else []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-004	FiveGLean.TS38321.scgActivateSetupActions	52e51e5c233732e5	9901cf733c77ef6a	259a3127d4ac29a3	.activateScg
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-005	FiveGLean.TS38321.scgActivateSetupActions	23b584aeafbaa0e8	9901cf733c77ef6a	259a3127d4ac29a3	.reinitCgType1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-006	FiveGLean.TS38321.scgActivateNormalTxActions	a3adc8da561a9380	0e5238f514d2bba9	5cceccaa32988d53	.normalOp .srs
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-007	FiveGLean.TS38321.scgActivateNormalTxActions	e94f86c2a7dc5ee5	0e5238f514d2bba9	5cceccaa32988d53	.normalOp .csiReport
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-008	FiveGLean.TS38321.scgActivateNormalTxActions	60899047fab75903	0e5238f514d2bba9	5cceccaa32988d53	.normalOp .pdcchMonitoring
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-009	FiveGLean.TS38321.scgActivateNormalTxActions	8ead8aab0da60a82	0e5238f514d2bba9	5cceccaa32988d53	.normalOp .pucch
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-010	FiveGLean.TS38321.scgActivateRachBjActions	7284c1f706a47a0f	b5c3ea4db071f242	187bc5559edc8eb7	.normalOp .rach
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-011	FiveGLean.TS38321.scgActivateRachBjActions	d87f29d56fcfa9b1	b5c3ea4db071f242	187bc5559edc8eb7	.initBj
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-012	FiveGLean.TS38321.scgDeactivateGroupActions	ea114f29604b5892	adc96ddc007ee7e5	a8f0f99690b38837	.deactivateScells
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.29-013	FiveGLean.TS38321.scgDeactivateGroupActions	107cd5bfcebe1906	adc96ddc007ee7e5	a8f0f99690b38837	.deactivateScg
