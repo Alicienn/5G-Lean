@@ -3543,3 +3543,66 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.5.3-012	FiveGLean.TS36331.UeInfo.o
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.5.3-015	FiveGLean.TS36331.UeInfo.onDelivered	514c569ce61443f0	6d175651a2b7e1bc	afdd0542cdd6d9b7	!sent.contains s.report
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.15.4-005	FiveGLean.TS36331.Wlan.step	d2a3f344f666ed96	aa66e6f93e5f4eb0	57477e8a332aafd7	| .failedRadioLink => onFailure s .failureWlanRadioLink
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.15.4-006	FiveGLean.TS36331.Wlan.step	4e21669e190f7726	aa66e6f93e5f4eb0	57477e8a332aafd7	| .failedUnavailable => onFailure s .failureWlanUnavailable
+check	36331-f7590646-12dd48	aud-9cd1d861	2026-12-23	39653a1840343886
+skip	36331-f7590646-12dd48	REQ-36331-5.3.3.4-059	FiveGLean.TS36331.CompleteOptions.ciot
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.3.3.4-166	FiveGLean.TS36331.ResumeReception.stopResumeTimers	c2c472a409f2168f	cb6dfdf309fda33c	92be73d11d4f655b	running.filter fun t => !stopList.contains t
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.3.3.8-007	FiveGLean.TS36331.RejectReception.deprioritisationSteps	366545f3c5a787d3	913093d9b191a681	78b1e1a0afc417c3	when_ supported [.startT325 t, .storeDeprioritisation]
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.3.3.3-090	FiveGLean.TS36331.RequestTransmission.security	4a6e4c1e3f5d0a89	4209ca87df4423eb	839cda3027d48783	.deriveRrcInt s.integrity
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.5.2.3-007	FiveGLean.TS36331.CgiTimer.eutraMs	db58e8737fec1f5f	c8d31d094981c065	d7c05c574a157a43	| true, false => 150
+probe	36331-f7590646-12dd48	hollow	REQ-36331-5.5.4.1-080	FiveGLean.TS36331.MeasTriggering.amount_one	5d70bae20b79484a	8e34546157d3468e	a61699a58911ead7	the SSTD pair, SFTD pair and SFTD maximal delay alternatives are not in the code
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.9-023	FiveGLean.TS36331.SibActions.releasesPur	af3fe6a02a1a6d75	0f80877115b09754	c9c77b82ea51066b	idle && configured && !supports s suspended fiveGc
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.3.12-048	FiveGLean.TS36331.LeaveActions.lastActions	f103c37d934bcf4f	a44791683014d08b	405a51403dd5b5eb	when_ lwa [.releaseLwa]
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.5.5.1-044	FiveGLean.TS36331.MeasResultFields.rssiFields	a6f47bcd26f79a12	7905a83f889efa0d	7f829d97072ecb0f	if configured then some (occupancy samples threshold) else none
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-009	FiveGLean.TS36331.ReestablishmentRequest.suitable	89e6fdad97b0eec1	ef58fba1d9d88622	eb77d6caa46d9d9b	when_ (!applying && condReconf) ([.suspendRbs, .resetMac]
+probe	36331-f7590646-12dd48	ok	REQ-36331-5.3.11.3-022	FiveGLean.TS36331.RlfActions.report	32cafb609ab34e88	f17443e955238b01	ca5788b7e56e294b	| .t314Expiry => some .earlyOutOfSync
+check	36331-f7590646-441755.c	aud-9cd1d861	2026-12-23	b7c66b349a3fdcb3
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.8.2-005	FiveGLean.TS36331.Procs.Logging.logsOnReturn	53c20ed8feb73600	3937c38dcab7e7ce	8436aebf87ff83cb	after.state == .campedNormally && after.rplmnListed && after.inArea
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.7.4-005	FiveGLean.TS36331.Procs.ErrorHandling.faulty_child_reaches_parent	15653ca5147c1eaf	649582c908595151	0a9f2f79d495686f	handle (.group mandatory children) = if mandatory then none else some none
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.8.5.3-004	FiveGLean.TS36331.Mbms.serviceOfInterest	53a8155a892cd57c	addeffad43dfa91c	58d5130b52a56da3	s.scPtmCapable && s.wanted && s.ongoing && s.onInterestFreq
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.5.4.1-049	FiveGLean.TS36331.MeasTriggering.leave	256f266870c7d90e	a99708751db0165a	48af5d62c5aa6793	(if reportOnLeave then [.report] else [])
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.10.2.3-010	FiveGLean.TS36331.Procs.SidelinkUeInfo.relay_one_to_many	85fd5eafa05cb482	45b890520ce02507	44456add0dc95c47	(contents n).ueTypeRelay = some true
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.3.3-005	FiveGLean.TS36331.Capability.containers	a8ce241f26412157	d465dc514e39c93a	09d1c4147e338b0f	request.filter s.has
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.1.3-005	FiveGLean.TS36331.Procs.InfoTransfer.timeActions	9751ce795760493d	1f657c04d0e51b35	a46e7efc6903110f	if uncertainty then [.calculateInaccuracy] else []
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.15.3-003	FiveGLean.TS36331.Wlan.onExpiry	6f6214731693c4aa	d5cc5cd7426b45d2	694c938c618f0223	sendReport { s with t351 := false, monitoring := false } .failureTimeout
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.2-081	FiveGLean.TS36331.Fields.Behaviour.uplinkOnlyRohcDirections	2853394cd35f63f3	7e9eeba5b1504880	fc097281645f6223	(profiles, [])
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.1-027	FiveGLean.TS36331.Fields.SystemInfo.frequenciesOfInterest	1f01fe36d2fc9513	214c199775465c32	d050bbd02554d133	sais.flatMap frequencyOfSai
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.16.2-006	FiveGLean.TS36331.Procs.WlanConfig.steerFromWlan_clears	cc581eafa16fe656	451ab74c1b51ac35	857d7ab7bea879af	r.2 = .moveFromWlan ∧ r.1.mobilitySet = []
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.21.3-003	FiveGLean.TS36331.Procs.InfoTransfer.rlcReport	7364518b7f3ca6a4	b33bc72e82f0c125	a1ceeef71ae8139b	⟨some logicalChannel, some cellGroup, some (.inl failureType)⟩
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.7.3.6-003	FiveGLean.TS36331.Fields.Capability.npdschMultiTbNeedsTwoHarq	1e2812b31debbee2	e54ea959a3de0056	8a35eb3a7e5c2447	needs .npdschMultiTb [.twoHarqProcesses]
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.2-009	FiveGLean.TS36331.Fields.Defaults.cqiTable	bed87e7af5f64051	6f10e83cfb192dfd	aebd68cb62d49197	else .table7231
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.10.7.2-013	FiveGLean.TS36331.Procs.SidelinkSync.commOutOfCoverage	20c03316502894f0	147fd3c5581d8e6e	fe12746045eb898f	if outOfCoverageTrigger threshold syncRefRsrp then ⟨true, true⟩ else silent
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.2-180	FiveGLean.TS36331.Fields.Defaults.cqiTableStti	83c7d2daaab18b07	71db38af0175b865	9339fec969a44b83	cqiTable altCqiTable altCqiTable1024
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.4-010	FiveGLean.TS36331.Fields.Procedures.emissionApplied	d0dd1519e872d745	b0965c8ced0d947c	a09474a8b8dfe5ab	if sameBandUlSCells ≤ releasedAfterHandover then pCellValue else sibValue
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.2.2-078	FiveGLean.TS36331.Fields.Procedures.includesNrRachReport	dee2061454b49e70	dce5df97f52102b4	c478e94d6c314693	includesRachReport requested stored
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.7.3.2-045	FiveGLean.TS36331.Fields.PresenceOther.physicalNbTwoHarq	6025da4def165123	2658e8669b608970	850e6b68936ca7ab	optionalElseDelete twoHarqProcessesConfigured .or
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.6-122	FiveGLean.TS36331.Fields.CapabilityLists.wlanThresholdHigh	110df04a64146347	48d70c9f51a44625	7639e1258b4d4917	onAllSymbolsWb <|> onAllSymbols <|> wb <|> narrow
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.6-006	FiveGLean.TS36331.Fields.CapabilityLists.classmark2Valid	5f8954abfa1bc3a0	b038faec9ba2b86e	8c53d7cff13c6faf	octets.take 2 == [0x33, 3]
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.26.2-002	FiveGLean.TS36331.LinkFailure.mcgFailure	3de057b5bb3de3a1	d7834bf00715d270	d8015d481c2be10f	mcgSuspended := true, t310 := false
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.2.1-008	FiveGLean.TS36331.Fields.MessageClasses.dlCcch	6bdbd7a846166dec	85c142ffccabdb2b	2014589c37e2b15b	{ direction := .downlink, channel := .ccch }
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.8-005	FiveGLean.TS36331.Fields.Sidelink.reservationPeriods	c449717f689f3ef1	e76857e2d1d35abf	525085e437528def	pool.getD selectionConfig
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.2.2-013	FiveGLean.TS36331.Fields.Defaults.mbmsCfi	65e5acc1cfd809d9	74236b86545e458d	434b057c41cd420f	if field == 0 then none else some field
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.7.3.2-047	FiveGLean.TS36331.Fields.NetworkNb.pur16QamMcs	897d9be135fbd71c	da93af6829355a66	47cba1a9ccadba47	if singleTone || 7 < signalled then none else some (signalled + 14)
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.16.2-004	FiveGLean.TS36331.Procs.WlanConfig.receiveRclwi	001c8bb88c8682de	ac244e2387de3bbe	56cf1b5dc247224b	({ s with rclwi := true, mobilitySet := ids, monitoring := true }, .moveToWlan ids)
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.2.2-002	FiveGLean.TS36331.Procs.InfoTransfer.mayInitiate	69a213c05a7f542a	ad7dcdd7154a5b24	7fc2cdf661ec99cb	| .cdma2000 => connected && srb2Established
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.6.6.3-004	FiveGLean.TS36331.Procs.Logging.reportPlmns	091e15227c9e07b9	0dba92cf228aa146	442f5e861a31aa5b	rplmn :: configured.getD []
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.10.8.2-047	FiveGLean.TS36331.SyncPriority.carrierGnss	18cd97780c6ba7b3	2778975fb691c452	70b2033a06f32a1b	def carrierGnss (u : SyncUe) : Nat := groupGnss u - 1
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.7.3.2-059	FiveGLean.TS36331.Fields.NetworkNb.reorderingExtOk	48a1a1a08d4b5643	19aeb654a846113e	ed0f879d346d6033	!configured || twoHarqProcesses
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.3.6.3-005	FiveGLean.TS36331.Transfer.counterCheck	ab2a1d4fbbecd5b9	b7f5d5dba2c1ef10	cadf787c99cbc083	drbs.filterMap (checkDrb msb)
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.1-008	FiveGLean.TS36331.Fields.Ext.releasedBelow	d1ed2339c6ab1512	c52478e8cf8b653c	d44eb55c293c29ab	| none => releasedBelow children
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.3.10.3-028	FiveGLean.TS36331.DrbDc.establishDc	e996a905da379bdf	40bf39e9f3f9dd79	ad7b18e226f62e73	[.indicate epsBearerIdentity]
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.5-049	FiveGLean.TS36331.Fields.Measurement.wlanReportCapacityAndBand	b5ff45ba47d28896	62a0915ed7b1366f	0fffb4bab01d978f	requested.filter fun m => m == .band || available.contains m
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.7.5-001	FiveGLean.TS36331.Procs.ErrorHandling.comprehendedPrefix	58d17878eb78b4f6	a35e7d212fa57777	05b06f760cc7aa5b	fields.takeWhile comprehends
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.3.3.13-005	FiveGLean.TS36331.Access.acdcAllowed	a19438bcaf8095c1	9e5cbcb3510477c3	ef43e64f6147a673	| some f => passes f rand
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.5.4.1-045	FiveGLean.TS36331.MeasTriggering.enter_more	526d20f3b33752b5	bb3003833c275a65	cbb1363f0087f693	[.resetCount, .add (ids.filter fun x => !l.contains x)]
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.5-067	FiveGLean.TS36331.Fields.Network.rsrpExtensionOk	ee6a425d005bebdc	3500781b06d4e544	8028fbaa1252da0f	extended.isNone || original == 0
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.3.3.2-070	FiveGLean.TS36331.InitiationSteps.nbDefaults	c3e5fd14cb6a780b	2df48505ae586ff7	2a573711a138c623	[.physicalDefault, .macDefault, .ccchConfig]
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.3.7.5-044	FiveGLean.TS36331.ReestablishmentReception.ntnFields	64d68a64638af456	23a7a15f35b77850	01d8fcc96ea7b0ab	if gnssCapable && reporting then [.gnssPositionFixDuration] else []
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.6-116	FiveGLean.TS36331.Fields.Capability.m2NeedsDlCategory	4a3129e26d64bc00	b19917d20b5ec669	66722900c8a6286f	needs .ueCategoryM2 [.ueCategoryDlV1310]
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.3.10.3-101	FiveGLean.TS36331.RadioConfig.scellStateOnModify	f929f97083444948	e7a7ca22b670793f	e3ee0e89217e68b7	if inResume || inNrEmbedded then some (scellStateOnAdd indicated) else none
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.7.3.6-002	FiveGLean.TS36331.Fields.Capability.bundlingNeedsInterleaving	97ad8059fa263f70	70a7080e09b2d9c7	906cd8b58771792f	needs .multiTbHarqAckBundling [.npdschMultiTbInterleaving]
+probe	36331-f7590646-441755.c	hollow	REQ-36331-6.3.6-074	FiveGLean.TS36331.Fields.CapabilityLists.srsPairEntries	3bef88c54b90fbab	95dcd7dc74e724fb	84070259b7ee3093	only the number of entries is modelled; the same order as in bandParameterList is left out
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.10.7.4-007	FiveGLean.TS36331.Procs.SidelinkSync.reserved_follows_trigger	4f222aecc2df6d16	baea20303df8d291	76715185bf33f197	(mib (.cell c .discovery)).reserved = c.sib19Reserved.getD 0
+probe	36331-f7590646-441755.c	ok	REQ-36331-5.8.5.3-001	FiveGLean.TS36331.Procs.MbmsControl.frequencyOfInterest	0afb17f4d5df97ec	3531276326be9b44	9c7624d08ce3d3f3	sessionActive && announcedOrReceiveOnly && capable
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.5-036	FiveGLean.TS36331.Fields.Measurement.reportsLeavingCell	4496b0e7c9ad34a0	8edd7fdb734acb54	b6e4a892dcfe09a3	reportOnLeave && (inCellsTriggeredList || eventD1OrD2)
+probe	36331-f7590646-441755.c	hollow	REQ-36331-6.3.6-024	FiveGLean.TS36331.Fields.CapabilityLists.bandEntryInOneGroup	b74108692ef56f94	e82280bae0087f7a	52ae96cf7911cfd7	the condition of a band combination entry of two or more band entries is left out, so a single band entry would be restricted too
+probe	36331-f7590646-441755.c	ok	REQ-36331-6.3.1-004	FiveGLean.TS36331.Fields.SystemInfo.indicatesUdtRestriction	1b236d6e14e46a94	4b6402de035526b9	8698a5ffcdd83d33	restricting && !validAccessClasses.any
