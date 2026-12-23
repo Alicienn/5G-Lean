@@ -61,7 +61,9 @@ theorem bitsVal_natBits (w v : Nat) (h : v < 2 ^ w) : bitsVal (natBits w v) = v 
     rw [natBits_succ, bitsVal_append_bit, ih (v / 2) (by rw [Nat.pow_succ] at h; omega)]
     rcases Nat.mod_two_eq_zero_or_one v with hm | hm <;> simp [hm] <;> omega
 
-/-- The bits of a list of `(width, value)` fields, the first field first. -/
+/-- The bits of a list of `(width, value)` fields, the first field first and the most
+significant bit of each field first. -/
+@[req "REQ-38212-7.3.1-030"]
 def encodeFields : List (Nat × Nat) → Bits
   | [] => []
   | (w, v) :: fs => natBits w v ++ encodeFields fs
@@ -93,7 +95,7 @@ theorem decode_encode (fs : List (Nat × Nat)) (pad : Bits) (h : ∀ f ∈ fs, f
 /-! ## Widths which depend on the configuration -/
 
 /-- `⌈log₂(N(N+1)/2)⌉`: resource allocation type 1 over `N` resource blocks. -/
-@[req "REQ-38212-7.3.1.2.1-005" "REQ-38212-7.3.1.1.1-006" "REQ-38212-7.3.1.1.1-011"]
+@[req "REQ-38212-7.3.1.2.1-005" "REQ-38212-7.3.1.1.1-011"]
 def fdraBits (nRB : Nat) : Nat := clog (nRB * (nRB + 1) / 2)
 
 /-- What of the cell decides the widths of the fallback formats. -/
@@ -177,17 +179,21 @@ structure Order where
 def Order.cellBits (o : Order) : Nat := if o.candidates = 0 then 0 else clog (o.candidates + 1)
 
 /-- `Y₁`: the cell indicator and the retransmission indicator. -/
+@[req "REQ-38212-7.3.1.2.1-051"]
 def Order.y1 (o : Order) : Nat := if o.candidates = 0 then 0 else o.cellBits + 1
 
-/-- The reserved bits of a PDCCH order. -/
-@[req "REQ-38212-7.3.1.2.1-047"]
+/-- The reserved bits of a PDCCH order: `12` or `10` minus `Y₁ … Y₅`, where `Y₂ … Y₅` are one
+for each of the four optional one-bit fields that is present. -/
+@[req "REQ-38212-7.3.1.2.1-048" "REQ-38212-7.3.1.2.1-049" "REQ-38212-7.3.1.2.1-052"
+  "REQ-38212-7.3.1.2.1-053"]
 def orderReserved (c : Cell) (o : Order) : Nat :=
   (if c.shared1 || (c.fr22 && c.css) then 12 else 10) - o.y1 - o.association.toNat -
     o.pathlossOffset.toNat - o.prachResource.toNat - o.rachOccasion.toNat
 
+attribute [req "REQ-38212-7.3.1.2.1-054" "REQ-38212-7.3.1.2.1-055"] orderReserved
+
 /-- PDCCH order: format 1_0 with C-RNTI and all ones in the frequency domain assignment. -/
-@[req "REQ-38212-7.3.1.2.1-006" "REQ-38212-7.3.1.2.1-007" "REQ-38212-7.3.1.2.1-012"
-  "REQ-38212-7.3.1.2.1-014"]
+@[req "REQ-38212-7.3.1.2.1-007" "REQ-38212-7.3.1.2.1-012" "REQ-38212-7.3.1.2.1-014"]
 def order10 (c : Cell) (nRB : Nat) (o : Order) : List Nat :=
   [1, fdraBits nRB, 6, 1, 6, 4, o.cellBits, o.association.toNat,
     if o.candidates = 0 then 0 else 1, o.pathlossOffset.toNat, o.prachResource.toNat,
@@ -336,12 +342,28 @@ theorem allOnes_not_allocation (nRB : Nat) (h : 2 ≤ nRB) :
   unfold fdraBits
   omega
 
+/-- Format 1_0 with the given frequency domain assignment is a PDCCH order: its CRC is
+scrambled by C-RNTI and all bits of the assignment are ones. -/
+@[req "REQ-38212-7.3.1.2.1-006"]
+def isPdcchOrder (cRnti : Bool) (nRB fdra : Nat) : Bool :=
+  cRnti && fdra == 2 ^ fdraBits nRB - 1
+
+/-- With at least two resource blocks a PDCCH order is never a type 1 allocation. -/
+theorem isPdcchOrder_not_allocation (nRB fdra : Nat) (h : 2 ≤ nRB)
+    (ho : isPdcchOrder true nRB fdra = true) : nRB * (nRB + 1) / 2 ≤ fdra := by
+  have hf : fdra = 2 ^ fdraBits nRB - 1 := by simpa [isPdcchOrder] using ho
+  have hle : nRB * (nRB + 1) / 2 ≤ 2 ^ clog (nRB * (nRB + 1) / 2) :=
+    FiveGLean.TS38214.Csi.le_two_pow_ceilLog2 _
+  have hne := triangular_ne_two_pow nRB (clog (nRB * (nRB + 1) / 2)) h
+  unfold fdraBits at hf
+  omega
+
 /-! ## Format 0_0 -/
 
 /-- The frequency domain assignment of format 0_0: with interlaced allocation 5 or 6 bits plus
 `Y`, else resource allocation type 1 (with frequency hopping the offset takes the most
 significant of these bits). -/
-@[req "REQ-38212-7.3.1.1.1-012" "REQ-38212-7.3.1.1.1-013" "REQ-38212-7.3.1.1.1-014"
+@[req "REQ-38212-7.3.1.1.1-006" "REQ-38212-7.3.1.1.1-013" "REQ-38212-7.3.1.1.1-014"
   "REQ-38212-7.3.1.1.1-016"]
 def fdra00 (interlace : Option (Bool × Nat)) (css : Bool) (nRB : Nat) : Nat :=
   match interlace with

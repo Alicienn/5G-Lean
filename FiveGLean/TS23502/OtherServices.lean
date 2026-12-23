@@ -7,7 +7,7 @@ import FiveGLean.TS23502.Nsac
 /-!
 # TS 23.502: UDR, UDSF, NSACF, UPF and other NF services (clauses 5.2.12 to 5.2.29)
 
-The optional information of the service operations as catalogues, and the rules
+Information items of the service operations as catalogues, and the rules
 those operations impose as executable functions.
 -/
 

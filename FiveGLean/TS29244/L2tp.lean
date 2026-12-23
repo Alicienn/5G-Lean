@@ -13,7 +13,6 @@ instance and LNS.
 namespace FiveGLean.TS29244.L2tp
 
 /-- What identifies a tunnel. -/
-@[req "REQ-29244-5.31.1-001" "REQ-29244-5.31.1-004" "REQ-29244-5.31.1-005"]
 structure TunnelKey where
   networkInstance : Nat
   lns : Nat
@@ -26,12 +25,9 @@ inductive Role where
   deriving DecidableEq, Repr
 
 /-- The UP function is the LAC. -/
-@[req "REQ-29244-5.31.1-002"]
 def upRole : Role := .lac
 
 /-- The L2TP Session Information. -/
-@[req "REQ-29244-5.31.2-002" "REQ-29244-5.31.2-003" "REQ-29244-5.31.2-004"
-  "REQ-29244-5.31.2-005"]
 structure SessionInfo where
   calledNumber : Option String
   callingNumber : Option String
@@ -42,7 +38,6 @@ structure SessionInfo where
   deriving DecidableEq, Repr
 
 /-- The user authentication parameters. -/
-@[req "REQ-29244-5.31.2-006"]
 structure Authentication where
   type : Nat
   username : String
@@ -50,7 +45,6 @@ structure Authentication where
   deriving DecidableEq, Repr
 
 /-- The L2TP Tunnel Information. -/
-@[req "REQ-29244-5.31.2-007" "REQ-29244-5.31.2-008"]
 structure TunnelInfo where
   lns : Nat
   password : Option (List UInt8)
@@ -58,7 +52,6 @@ structure TunnelInfo where
   deriving DecidableEq, Repr
 
 /-- The CP function requests an L2TP session when both sides support L2TP. -/
-@[req "REQ-29244-5.31.1-003" "REQ-29244-5.31.2-001"]
 def requestL2tp (cp up needed : Bool) : Bool := cp && up && needed
 
 /-- The tunnels and sessions of the UP function. -/
@@ -70,8 +63,7 @@ structure State where
 /-- Setup reuses a tunnel (possibly established from local configuration) and only
 adds a session; otherwise it sets up tunnel and session. Returns whether a tunnel
 was created. -/
-@[req "REQ-29244-5.31.2-009" "REQ-29244-5.31.2-010" "REQ-29244-5.31.2-011"
-  "REQ-29244-5.31.2-012"]
+@[req "REQ-29244-5.31.2-009" "REQ-29244-5.31.2-011" "REQ-29244-5.31.2-012"]
 def setup (st : State) (session : Nat) (k : TunnelKey) : State × Bool :=
   if st.tunnels.contains k then ({ st with sessions := (session, k) :: st.sessions }, false)
   else (⟨k :: st.tunnels, (session, k) :: st.sessions⟩, true)
@@ -80,8 +72,6 @@ theorem setup_tunnel (st : State) (s : Nat) (k : TunnelKey) : k ∈ (setup st s 
   by_cases h : k ∈ st.tunnels <;> simp [setup, h]
 
 /-- The response of the UP function. -/
-@[req "REQ-29244-5.31.2-013" "REQ-29244-5.31.2-014" "REQ-29244-5.31.2-015"
-  "REQ-29244-5.31.2-016"]
 structure Response where
   lns : Option Nat
   failure : Option Nat
@@ -116,7 +106,6 @@ inductive LnsEvent where
   deriving DecidableEq, Repr
 
 /-- The PFCP sessions the UP function then terminates and reports as deleted. -/
-@[req "REQ-29244-5.31.3-003" "REQ-29244-5.31.3-004" "REQ-29244-5.31.3-005"]
 def terminated (st : State) : LnsEvent → List Nat
   | .sessionTerminated s => (st.sessions.filter (·.1 == s)).map (·.1)
   | .tunnelTerminated k => (st.sessions.filter (·.2 == k)).map (·.1)

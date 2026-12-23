@@ -70,9 +70,10 @@ structure Chargeable where
   backgroundRef : Option Nat
   deriving DecidableEq, Repr
 
-/-- Creating the chargeable party. -/
+/-- Creating the chargeable party, with sponsoring started or stopped. -/
 @[req "REQ-23502-4.15.6.4-001"]
-def requestChargeable (ref : Option Nat) : Chargeable := ⟨true, ref⟩
+def requestChargeable (sponsored : Bool) (ref : Option Nat) : Chargeable :=
+  ⟨sponsored, ref⟩
 
 /-- Updating the sponsoring status of an ongoing AF session. -/
 @[req "REQ-23502-4.15.6.5-001"]
@@ -143,11 +144,13 @@ def authorise (r : SessionRequest) (granted limit requested : Nat) : Option Sess
   if granted + requested ≤ limit then some r else none
 
 /-- Whether the NEF involves the TSCTSF, from QoS, AF identifier or traffic
-parameters, with a configured address. -/
+parameters, given a TSCTSF address, locally configured or discovered from the
+NRF. -/
 @[req "REQ-23502-4.15.6.6-011" "REQ-23502-4.15.6.6-012" "REQ-23502-4.15.6.6-013"]
 def usesTsctsf (r : SessionRequest) (timeSensitiveAfs : List Nat)
-    (configuredAddress : Option Nat) : Bool :=
-  configuredAddress.isSome && (r.traffic.isSome || timeSensitiveAfs.contains r.af)
+    (configuredAddress discoveredAddress : Option Nat) : Bool :=
+  (configuredAddress.isSome || discoveredAddress.isSome) &&
+    (r.traffic.isSome || timeSensitiveAfs.contains r.af)
 
 /-- The PCF may derive the Priority Level from the requested priority, generate
 PCC rules for multiplexed media and include the multi-modal service ID. -/
@@ -305,12 +308,16 @@ transaction id and optional timer, and existing entries are reported at once. -/
 def udrSubscribe (entries : List (Nat × Nat)) (key : Nat) : List (Nat × Nat) :=
   entries.filter (·.1 == key)
 
-/-- With an SM policy association present the PCF may use application detection
-before assigning a service area or RFSP, then decides and may modify the AM
-association. -/
+/-- A policy that depends on an application in use waits for its detection, one that
+depends on an SM policy association waits for its establishment; otherwise the PCF
+decides at once. The decision may modify the AM association. -/
 @[req "REQ-23502-4.15.6.9.3-004" "REQ-23502-4.15.6.9.3-005"]
-def amDecision (smAssociation detected : Bool) (value : Nat) : Option Nat :=
-  if smAssociation && detected then some value else none
+def amDecision (needsApp needsSm detected established : Bool) (value : Nat) :
+    Option Nat :=
+  if (needsApp && !detected) || (needsSm && !established) then none else some value
+
+#guard amDecision false false false false 7 = some 7
+#guard amDecision true false false true 7 = none
 
 /-- Route selection parameters of the URSP guidance. -/
 structure Route where
@@ -432,14 +439,18 @@ def creation (qos : Qos) (alternatives : List Qos) (threshold : Option Nat)
     (subset : List Nat) : Qos × List Qos × Option Nat × List Nat :=
   (qos, alternatives, threshold, subset)
 
-/-- With a threshold the AF also subscribes to rate monitoring; the NEF
-authorises, and gives target and direct notification to each PCF. -/
+/-- Unless authorisation fails, the NEF sends one request per PCF with itself as
+target and direct notification. Consolidated data rate monitoring is activated only
+when both a threshold and a data rate monitoring subscription are provided. -/
 @[req "REQ-23502-4.15.6.13.2-005" "REQ-23502-4.15.6.13.2-006"
   "REQ-23502-4.15.6.13.2-007"]
-def pcfRequests (threshold : Option Nat) (monitoringSubscribed : Bool) (nef : Nat)
-    (pcfs : List Nat) : Option (List (Nat × Nat × Bool)) :=
-  if threshold.isSome && !monitoringSubscribed then none
-  else some (pcfs.map fun p => (p, nef, true))
+def pcfRequests (authorised : Bool) (threshold : Option Nat) (monitoringSubscribed : Bool)
+    (nef : Nat) (pcfs : List Nat) : Option (List (Nat × Nat × Bool) × Bool) :=
+  if authorised then
+    some (pcfs.map fun p => (p, nef, true), threshold.isSome && monitoringSubscribed)
+  else none
+
+#guard pcfRequests true (some 5) false 1 [2] = some ([(2, 1, true)], false)
 
 /-- On update the NEF authorises again and subscribes at the PCFs of added
 addresses. -/

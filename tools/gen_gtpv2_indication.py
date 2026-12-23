@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate the TS 29.274 Indication IE flags (clause 8.12) as Lean data.
 
-Flag names and positions come from Figure 8.12-1; each requirement id is
-attached to the flag whose bit description contains its sentence. No
+Flag names and positions come from Figure 8.12-1. A flag is only a position, so
+it carries a requirement id only for a sentence that says nothing but the name
+of the bit (`POSITION_ONLY`); what a set flag means is not formalized here. No
 specification prose is copied.
 
 Usage: python3 -I tools/gen_gtpv2_indication.py
@@ -14,10 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from gen_gtpv2_tables import RAW, chunks, norm, requirements  # noqa: E402
+from gen_gtpv2_tables import RAW, norm, requirements  # noqa: E402
 
 OUT = ROOT / "FiveGLean" / "TS29274" / "Ie" / "Indication.lean"
 RENAME = {"ppon/ppei": "ppon"}
+POSITION_ONLY = re.compile(r"\\?-?\s*Bit \d\s*(\\?[–-])\s*[A-Za-z0-9_\-/\\]+( \([^)]*\))?[.:]?")
 
 HEADER = '''/-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
@@ -55,7 +57,7 @@ def Flag.isSet (f : Flag) (value : List UInt8) : Bool :=
 
 /-- Value of the IE limited to the flags applicable to a message: all other
 flags are discarded by the receiver. -/
-@[req "REQ-29274-8.12-001" "REQ-29274-8.12-002"]
+@[req "REQ-29274-8.12-002"]
 def applicableFlags (applicable : List Flag) (value : List UInt8) : List Flag :=
   applicable.filter (·.isSet value)
 
@@ -101,7 +103,7 @@ def main():
     reqs, cursor, missed = {}, 0, []
     for n, sentence in requirements("8.12"):
         rid = f"REQ-29274-8.12-{n:03d}"
-        if rid not in known or n <= 3:
+        if rid not in known or n <= 3 or not POSITION_ONLY.fullmatch(sentence.strip()):
             continue
         probe = norm(sentence)[:60]
         hit = next((i for i in range(cursor, len(spans)) if probe in spans[i][1]), None)
@@ -116,12 +118,9 @@ def main():
         if name[0].isdigit():
             name = "x" + name
         names.append(name)
-        groups = chunks(reqs.get((o, b), []))
-        first = "@[req " + " ".join(f'"{i}"' for i in groups[0]) + "]\n" if groups else ""
-        out.append(f"/-- {label}: octet {o}, bit {b}. -/\n{first}def {name} : Flag := ⟨{o}, {b}⟩\n")
-        for j, group in enumerate(groups[1:]):
-            out.append("@[req " + " ".join(f'"{i}"' for i in group) + "]\n"
-                       f"theorem {name}_position{j + 1} : {name} = ⟨{o}, {b}⟩ := rfl\n")
+        ids = reqs.get((o, b), [])
+        attribute = "@[req " + " ".join(f'"{i}"' for i in ids) + "]\n" if ids else ""
+        out.append(f"/-- {label}: octet {o}, bit {b}. -/\n{attribute}def {name} : Flag := ⟨{o}, {b}⟩\n")
     out.append("/-- Every flag of the figure. -/\ndef all : List Flag :=\n  [ "
                + ",\n    ".join(names) + " ]\n")
     out.append("theorem all_nodup : all.Nodup := by decide\n")

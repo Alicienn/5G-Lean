@@ -13,13 +13,9 @@ open FiveGLean.Core FiveGLean.Spec
 
 /-- Response content after a rejection: only the Cause, plus the few IEs that
 clause 6.1.1 lets a rejection carry. -/
-@[req "REQ-29274-6.1.1-018" "REQ-29274-6.1.1-019" "REQ-29274-6.1.1-002" "REQ-29274-6.1.1-001"]
+@[req "REQ-29274-6.1.1-018" "REQ-29274-6.1.1-019"]
 def allowedInRejection (ieType : Nat) : Bool :=
-  [2, 3, 78, 86, 181, 180, 93].contains ieType
-
-/-- Failure Indication messages have only rejection cause values. -/
-@[req "REQ-29274-6.1.1-025"]
-def failureIndicationCauseOk (cause : Nat) : Bool := decide (64 ≤ cause)
+  [2, 3, 78, 86, 181, 180, 93, 151].contains ieType
 
 /-- Grouped IEs of one type and purpose share their instance value, and grouped
 IEs for different purposes differ. -/
@@ -30,7 +26,7 @@ def instancesOk (items : List (Nat × Nat × Nat)) : Bool :=
 
 /-- Messages of the S3, S10, S16 and N26 interfaces are sent per UE, those of
 S2a, S2b, S4, S11, S5 and S8 per PDN connection. -/
-@[req "REQ-29274-6.2-001" "REQ-29274-6.2-002"]
+@[req "REQ-29274-6.2-001"]
 def perUe (interface : String) : Bool := ["S3", "S10", "S16", "N26"].contains interface
 
 end FiveGLean.TS29274

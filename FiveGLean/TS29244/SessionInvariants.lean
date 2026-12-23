@@ -162,6 +162,18 @@ theorem rulesOk_set {s s' : SessionProcState} (h : RulesOk s) (k : Seid) (ctx : 
   · subst h'; exact hc
   · exact h p h'
 
+/-- A received Association Release Request keeps the rules of the remaining sessions. -/
+theorem upRelease_rulesOk (s : SessionProcState) (req : AssocReleaseReqMsg) (h : RulesOk s) :
+    RulesOk (handleUpAssocReleaseReq s req).1 := by
+  simp only [handleUpAssocReleaseReq]
+  split
+  · intro p hp
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    split
+    · exact h q hq
+    · exact h q hq
+  · exact rulesOk_of_subset h fun p hp => (List.mem_filter.mp hp).1
+
 theorem upStep_rulesOk (s : SessionProcState) (i : UpInput) (h : RulesOk s) :
     RulesOk (upStep s i) := by
   cases i with
@@ -201,26 +213,17 @@ theorem upStep_rulesOk (s : SessionProcState) (i : UpInput) (h : RulesOk s) :
   | associationUpdate req =>
     simp only [upStep, handleUpAssocUpdateReq]
     split <;> exact h
-  | associationRelease req =>
-    simp only [upStep, handleUpAssocReleaseReq]
-    split
-    · intro p hp
-      obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-      split
-      · exact h q hq
-      · exact h q hq
-    · exact rulesOk_of_subset h fun p hp => (List.mem_filter.mp hp).1
+  | associationRelease req => exact upRelease_rulesOk s req h
   | releaseTimer peer expired =>
     simp only [upStep, upAssocReleaseOnTimerExpiry]
     split
     · exact h
     · split
       · exact h
-      · exact rulesOk_of_subset h fun p hp => (List.mem_filter.mp hp).1
+      · exact upRelease_rulesOk s _ h
 
 /-- Whatever messages a UP function receives, in any order, every rule that one of its sessions
 references exists in that session. -/
-@[req "REQ-29244-5.2.1-034"]
 theorem up_rules_never_dangle (s : SessionProcState) (inputs : List UpInput)
     (h : s.sessions = []) : RulesOk (inputs.foldl upStep s) := by
   have h0 : RulesOk s := fun p hp => by simp [h] at hp
@@ -343,7 +346,6 @@ def bufferStep (r : BufferRun) : BufferEvent → BufferRun
 open Forwarding in
 /-- Every packet that reached the buffer is still held, was forwarded, was dropped on an
 instruction of the CP function, or was not accepted: none disappears. -/
-@[req "REQ-29244-5.2.4.2-008"]
 theorem buffer_conserves_packets (events : List BufferEvent) :
     let r := events.foldl bufferStep {}
     r.arrived = r.buffer.entries.length + r.forwarded + r.dropped + r.refused := by

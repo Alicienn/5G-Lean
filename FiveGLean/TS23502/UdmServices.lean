@@ -6,7 +6,7 @@ import FiveGLean.Core.Spec
 /-!
 # TS 23.502: UDM, AUSF and CHF related services (clauses 5.2.3 to 5.2.5, 5.2.16 and 5.2.18)
 
-The optional information of the service operations as catalogues, and the rules
+Information items of the service operations as catalogues, and the rules
 those operations impose as executable functions.
 -/
 

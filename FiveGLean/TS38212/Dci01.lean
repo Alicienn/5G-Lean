@@ -11,9 +11,10 @@ import FiveGLean.TS38212.UlAntennaPorts
 The field descriptions of format 0_1 give the number of bits of the precoding information and
 antenna port fields; the tables give the values. This file proves that the two agree: for
 every precoding table the widths of its columns are exactly the stated ones, and every uplink
-antenna port table needs the stated width. The precoding theorems here are not linked to
-requirements: the choice of a table and its conditions are modelled and linked in
-`PmiChoice.lean` and `PmiChoiceSentences.lean`. The two disagreements are stated as theorems:
+antenna port table needs the stated width. The theorems here are not linked to requirements:
+each sentence also says which table applies when. For precoding this is modelled and linked in
+`PmiChoice.lean` and `PmiChoiceSentences.lean`; the choice of an antenna port table is not
+modelled. The two disagreements are stated as theorems:
 Table 7.3.1.1.2-5L has a column with 1025 values where 10 bits are stated (F38212-3), and
 Table 7.3.1.1.2-18A has 18 values where 4 bits are stated (F38212-1).
 -/
@@ -152,35 +153,25 @@ def apWidth (transformPrecoding : Bool) (dmrsType maxLength : Nat) (enhanced : B
     t.dmrsType == dmrsType && t.maxLength == maxLength && t.enhanced == enhanced).all
       fun t => clog t.size == bits
 
-@[req "REQ-38212-7.3.1.1.2-190" "REQ-38212-7.3.1.1.2-191"]
 theorem antennaPorts_tp1 : apWidth true 1 1 false 2 = true := by decide +kernel
 
-@[req "REQ-38212-7.3.1.1.2-192" "REQ-38212-7.3.1.1.2-193"]
 theorem antennaPorts_tp2 : apWidth true 1 2 false 4 = true := by decide +kernel
 
-@[req "REQ-38212-7.3.1.1.2-194"]
 theorem antennaPorts_type1_len1 : apWidth false 1 1 false 3 = true := by decide +kernel
 
-@[req "REQ-38212-7.3.1.1.2-195"]
 theorem antennaPorts_type1_len2 : apWidth false 1 2 false 4 = true := by decide +kernel
 
-@[req "REQ-38212-7.3.1.1.2-197"]
 theorem antennaPorts_type2_len2 : apWidth false 2 2 false 5 = true := by decide +kernel
 
-@[req "REQ-38212-7.3.1.1.2-198"]
 theorem antennaPorts_enh_type1_len1 : apWidth false 1 1 true 4 = true := by decide +kernel
 
-@[req "REQ-38212-7.3.1.1.2-199"]
 theorem antennaPorts_enh_type1_len2 : apWidth false 1 2 true 5 = true := by decide +kernel
 
-@[req "REQ-38212-7.3.1.1.2-200"]
 theorem antennaPorts_enh_type2_len1 : apWidth false 2 1 true 5 = true := by decide +kernel
 
-@[req "REQ-38212-7.3.1.1.2-201"]
 theorem antennaPorts_enh_type2_len2 : apWidth false 2 2 true 6 = true := by decide +kernel
 
 /-- `dmrs-Type=2`, `maxLength=1`: every table needs the stated 4 bits except Table -18A. -/
-@[req "REQ-38212-7.3.1.1.2-196"]
 theorem antennaPorts_type2_len1 :
     ((ulApTables.filter fun t => !t.transformPrecoding && t.dmrsType == 2 && t.maxLength == 1 &&
       !t.enhanced).filter fun t => clog t.size != 4) = [ulAp18A] := by decide +kernel

@@ -6,7 +6,7 @@ import FiveGLean.Core.Spec
 /-!
 # TS 23.502: SMF services (clause 5.2.8)
 
-The optional information of the service operations as catalogues, and the rules
+Information items of the service operations as catalogues, and the rules
 those operations impose as executable functions.
 -/
 

@@ -87,11 +87,11 @@ inductive AmTrigger where
 def modifyAm (p : PcfPolicy) : AmTrigger → List Action
   | .amfTrigger changed =>
       (if p.usesNwdaf && !p.roaming then [.nwdafSubscribe] else []) ++
-      (if changed && p.usesChf then [.chfModifyReport] else []) ++ [.answer]
+      (if changed && p.usesChf && !p.roaming then [.chfModifyReport] else []) ++ [.answer]
   | .relocation _ =>
       (if p.usesNwdaf && !p.roaming then [.nwdafSubscribe] else []) ++ [.answer]
   | .pcfEvent => [.answer]
-  | .analytics => (if p.usesNwdaf then [.nwdafSubscribe] else []) ++ [.answer]
+  | .analytics => (if p.usesNwdaf && !p.roaming then [.nwdafSubscribe] else []) ++ [.answer]
 
 /-- Fields the AMF may add when the AMF is relocated, and the updated decision
 returned by the (V-)PCF. -/
@@ -120,11 +120,13 @@ def amUpdate (items : List AmItem) (byAnalytics resubscribe : Bool) :
     List AmItem × List Action :=
   (items, if byAnalytics && resubscribe then [.nwdafSubscribe] else [])
 
-/-- AM Policy Association Termination initiated by the AMF. -/
+/-- AM Policy Association Termination initiated by the AMF. A PCF that subscribed
+to policy counters, which only happens without roaming, unsubscribes. -/
 @[req "REQ-23502-4.16.3.2-001" "REQ-23502-4.16.3.2-002" "REQ-23502-4.16.3.2-003"]
 def terminateAm (p : PcfPolicy) : List Action :=
   (if p.usesNwdaf && !p.roaming then [.nwdafUnsubscribe] else []) ++
   (if p.registersBsf then [.bsfDeregister] else []) ++
+  (if p.usesChf && !p.roaming then [.chfTerminateReport] else []) ++
   (if p.storesCounters then [.udrStoreCounters] else []) ++ [.answer]
 
 /-- Inputs of the SM Policy Association establishment at the PCF. -/
@@ -276,6 +278,13 @@ theorem lastSession_releases_counters (p : PcfPolicy) (r : Remaining)
     (hc : p.usesChf = true) (h0 : r.sessionsNeedingCounters = 0) :
     Action.chfTerminateReport ∈ terminateSm p r := by
   simp [terminateSm, hc, h0]
+
+/-- No subscription to policy counters survives the AM Policy Association. -/
+theorem terminateAm_releases_counters (p : PcfPolicy)
+    (h : spendingLimitInteraction p = true) : Action.chfTerminateReport ∈ terminateAm p := by
+  simp only [spendingLimitInteraction, Bool.and_eq_true, Bool.not_eq_eq_eq_not,
+    Bool.not_true] at h
+  simp [terminateAm, h.1, h.2]
 
 /-- A rejected SM association has no effect at any peer. -/
 theorem rejected_no_side_effect (p : PcfPolicy) (c : SmContext)

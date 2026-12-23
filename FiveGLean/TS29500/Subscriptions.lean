@@ -28,7 +28,7 @@ inductive SubDirection where
   deriving DecidableEq, Repr
 
 /-- Clause 6.2.1: who is the HTTP client on the connection of each direction. -/
-@[req "REQ-29500-6.2.1-001" "REQ-29500-6.2.1-002" "REQ-29500-6.2.1-003" "REQ-29500-6.2.1-004"]
+@[req "REQ-29500-6.2.1-003" "REQ-29500-6.2.1-004"]
 def httpClientOf : SubDirection → SubRole
   | .subscribe => .consumer
   | .notify => .producer
@@ -37,7 +37,6 @@ theorem httpClientOf_injective : ∀ a b, httpClientOf a = httpClientOf b → a 
   intro a b; cases a <;> cases b <;> simp [httpClientOf]
 
 /-- A subscription's notification target. -/
-@[req "REQ-29500-6.2.1-005"]
 structure NotificationTarget where
   callbackUri : String
   correlationId : String
@@ -45,7 +44,6 @@ structure NotificationTarget where
 
 /-- Where the callback comes from: an explicit subscription, or a standalone notification
 (implicit subscription or default notification, TS 29.501 clause 5.3.7). -/
-@[req "REQ-29500-6.2.1-006"]
 inductive NotificationOrigin where
   | subscription (t : NotificationTarget)
   | standalone (callbackUri : String)
@@ -71,22 +69,21 @@ def resolveCallback (mode : CommMode) (a : UriHost) : Resolution :=
 /- Clause 6.2.2 uses the `3gpp-Sbi-Consumer-Info` entries of clause 5.2.3.3.7
 (`ConsumerInfoEntry`): versions, features, encodings and callback roots. -/
 /-- Whether a consumer advertises the information used by an intermediate NF. -/
-@[req "REQ-29500-6.2.2-001" "REQ-29500-6.2.2-006" "REQ-29500-6.2.2-007" "REQ-29500-6.2.2-008"]
 def ConsumerInfoEntry.forIntermediate (e : ConsumerInfoEntry) : Bool :=
   e.isValid && !e.intermediateNf
 
-/-- Clause 6.2.2: the highest API version supported by the intermediate NF and, when it
-indicated its versions, by the consumer. -/
+/-- Clause 6.2.2: the highest API version offered by the target NF that the intermediate NF
+and, when it indicated its versions, the consumer support. -/
 @[req "REQ-29500-6.2.2-002"]
-def invokedVersion (intermediate : List Nat) (consumer : Option (List Nat)) : Option Nat :=
-  (intermediate.filter (fun v => match consumer with
+def invokedVersion (target intermediate : List Nat) (consumer : Option (List Nat)) : Option Nat :=
+  (target.filter (fun v => intermediate.contains v && match consumer with
     | some c => c.contains v
     | none => true)).max?
 
-theorem invokedVersion_supported (i c : List Nat) (v : Nat)
-    (h : invokedVersion i (some c) = some v) : v ∈ i ∧ v ∈ c := by
+theorem invokedVersion_supported (t i c : List Nat) (v : Nat)
+    (h : invokedVersion t i (some c) = some v) : v ∈ t ∧ v ∈ i ∧ v ∈ c := by
   have := List.max?_mem h
-  simp only [List.mem_filter, List.contains_iff_mem] at this
+  simp only [List.mem_filter, Bool.and_eq_true, List.contains_iff_mem] at this
   exact this
 
 /-- Clause 6.2.2: the intermediate relays every received header and may add one for itself,
@@ -101,7 +98,6 @@ theorem relayConsumerInfo_keeps (r : List ConsumerInfoEntry) (o : Option Consume
 
 /-- Features and encodings the target NF uses for notifications sent straight to the
 consumer. -/
-@[req "REQ-29500-6.2.2-004"]
 def directNotificationOptions (info : ConsumerInfoEntry) : Option String × Option String :=
   (info.supportedFeatures, info.acceptEncoding)
 
@@ -121,7 +117,6 @@ theorem adaptCallbackRoot_vplmn (r : CallbackRoot) (i : ConsumerInfoEntry) :
     adaptCallbackRoot false r i = r := rfl
 
 /-- Clause 6.2.2: an AMF keeps the headers across inter-AMF mobility. -/
-@[req "REQ-29500-6.2.2-015"]
 def amfMobilityTransfer (stored : List ConsumerInfoEntry) : List ConsumerInfoEntry := stored
 
 /-- Clause 6.2.2: the target AMF picks the root by the consumer's PLMN. -/
@@ -149,7 +144,7 @@ inductive SubscriptionAction where
   deriving DecidableEq, Repr
 
 /-- Clause 6.2.3. -/
-@[req "REQ-29500-6.2.3-001" "REQ-29500-6.2.3-002" "REQ-29500-6.2.3-003" "REQ-29500-6.2.3-004"]
+@[req "REQ-29500-6.2.3-001" "REQ-29500-6.2.3-002" "REQ-29500-6.2.3-003"]
 def onNotifyResponse (r : NotifyResponse) : SubscriptionAction :=
   if r.status = 400 ∧ r.cause = some "RESOURCE_CONTEXT_NOT_FOUND" then .shouldTerminate
   else if r.status = 404 then
