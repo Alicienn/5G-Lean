@@ -195,11 +195,11 @@ def releaseAndLpwus (release lpwus : Option Bool) (s : State) : State :=
   let s1 := (release.map (fun b => set .releasePreference b s)).getD s
   (lpwus.map (fun b => set .lpwusOffset b s1)).getD s1
 
-/-- With `obtainCommonLocation`, later reports carry the available detailed
-location. -/
+/-- With `obtainCommonLocation`, every later report that can carry a location
+includes the detailed location that is available. -/
 @[req "REQ-38331-5.3.5.9-025"]
-def includeLocation (obtainCommonLocation locationAvailable : Bool) : Bool :=
-  obtainCommonLocation && locationAvailable
+def reportedLocation (location : Option Nat) (s : State) : Option Nat :=
+  if .obtainCommonLocation ∈ s.configured then location else none
 
 /-! ## MUSIM gaps -/
 

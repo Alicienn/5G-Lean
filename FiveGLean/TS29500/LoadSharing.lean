@@ -430,7 +430,6 @@ def adaptAbatementStep (step p rejected : Nat) : Nat :=
 
 /-- While the server is overloaded the rejections decrease at every step, and once the overload
 ceases the server accepts everything and the throttling is removed. -/
-@[req "REQ-29500-6.4.2.2-004"]
 theorem adaptAbatement_converges (offered capacity p step : Nat) (hstep : 100 ≤ offered * step)
     (hp : p + step ≤ 100) :
     (0 < stillRejected offered capacity p →
@@ -455,6 +454,45 @@ theorem adaptAbatement_converges (offered capacity p step : Nat) (hstep : 100 �
     have h0 : stillRejected offered capacity p = 0 := by unfold stillRejected; omega
     exact ⟨h0, by simp [adaptAbatementStep, h0]⟩
 
+/-- Requests the server accepts when the consumer throttles `p` percent of the offered load. -/
+def acceptedRequests (offered capacity p : Nat) : Nat := min capacity (offered - offered * p / 100)
+
+/-- Clause 6.4.2.2: the consumer counts the rejected and the timed-out requests. While some fail
+it abates more, so that rejections fall and accepted requests do not; once the overload ceases
+nothing is rejected and the abatement is withdrawn step by step. -/
+@[req "REQ-29500-6.4.2.2-004"]
+theorem abatement_on_failures (offered capacity p step timedOut : Nat)
+    (hstep : 100 ≤ offered * step) (hp : p + step ≤ 100) :
+    let failed := stillRejected offered capacity p + timedOut
+    let p' := adaptAbatementStep step p failed
+    (0 < failed → p' = p + step) ∧
+    (0 < stillRejected offered capacity p →
+      stillRejected offered capacity p' < stillRejected offered capacity p) ∧
+    (0 < failed → 0 < stillRejected offered capacity p' →
+      acceptedRequests offered capacity p' = acceptedRequests offered capacity p) ∧
+    (offered ≤ capacity → timedOut = 0 →
+      stillRejected offered capacity p = 0 ∧ p' = p - step) := by
+  intro failed p'
+  have hup : 0 < failed → p' = p + step := by
+    intro h
+    simp only [p', adaptAbatementStep, h, ite_true]
+    omega
+  have hmul : offered * (p + step) = offered * p + offered * step := Nat.mul_add _ _ _
+  refine ⟨hup, fun h => ?_, fun hf h => ?_, fun h ht => ?_⟩
+  · rw [hup (show 0 < stillRejected offered capacity p + timedOut by omega)]
+    have hle : offered * (p + step) / 100 ≤ offered := by
+      have : offered * (p + step) ≤ offered * 100 := Nat.mul_le_mul_left _ hp
+      omega
+    unfold stillRejected at h ⊢
+    omega
+  · rw [hup hf] at h ⊢
+    unfold stillRejected at h
+    unfold acceptedRequests
+    omega
+  · have h0 : stillRejected offered capacity p = 0 := by unfold stillRejected; omega
+    refine ⟨h0, ?_⟩
+    simp only [p', failed, h0, ht, adaptAbatementStep, Nat.add_zero, Nat.lt_irrefl, ite_false]
+
 /-! ## Clause 6.4.3.4.1: overlapping scopes -/
 
 /-- The SMF service instance (or other NF service instance) a request targets. -/
@@ -472,6 +510,12 @@ def finestScopes (t : OciTarget) : List (ControlScope × Option (String × Strin
     some (.nfInstance t.nfInstance)].filterMap id).flatMap
     (fun s => (t.slice.map (fun d => [(s, some d), (s, none)])).getD [(s, none)])
 
+/-- Clause 6.4.3.4.1: the reduction applied towards a target is that of the first valid OCI
+found going from its finest scope to its coarsest (`finestScopes`). -/
+@[req "REQ-29500-6.4.3.4.1-013"]
+def targetReduction (now : Nat) (store : List OverloadRecord) (t : OciTarget) : Nat :=
+  effectiveReduction now store (finestScopes t)
+
 /-- With a valid OCI for the service instance, it is applied whatever the coarser scopes say. -/
 @[req "REQ-29500-6.4.3.4.1-009"]
 theorem effectiveReduction_instance (now m : Nat) (store : List OverloadRecord) (t : OciTarget)
@@ -482,7 +526,6 @@ theorem effectiveReduction_instance (now m : Nat) (store : List OverloadRecord) 
 
 /-- For an NF (SMF) instance, the S-NSSAI/DNN information is finer than the information on the
 whole instance. -/
-@[req "REQ-29500-6.4.3.4.1-013"]
 theorem effectiveReduction_slice (now m : Nat) (store : List OverloadRecord) (t : OciTarget)
     (d : String × String) (hs : t.slice = some d) (hset : t.serviceSet = none)
     (h1 : lookupOci now store (.nfServiceInstance t.serviceInstance) (some d) = none)

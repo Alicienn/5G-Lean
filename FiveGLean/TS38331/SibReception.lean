@@ -173,12 +173,13 @@ def accessEntry (selected : Nat) (viaNpn : Bool) (npn plmn : List AccessEntry) :
 /-- An inactive UE does not use the configuration of a feature that the serving
 cell does not support. -/
 @[req "REQ-38331-5.2.2.4.2-023"]
-def usableFeatures (cellSupports : List Nat) (configured : List Nat) : List Nat :=
-  configured.filter cellSupports.contains
+def usableFeatures (mode : Mode) (cellSupports configured : List Nat) : List Nat :=
+  if mode = .inactive then configured.filter cellSupports.contains else configured
 
-theorem usableFeatures_supported (s c : List Nat) : ∀ f ∈ usableFeatures s c, f ∈ s := by
+theorem usableFeatures_supported (s c : List Nat) : ∀ f ∈ usableFeatures .inactive s c, f ∈ s := by
   intro f hf
-  simpa using (List.mem_filter.mp hf).2
+  simp only [usableFeatures, ite_true, List.mem_filter, List.contains_iff_mem] at hf
+  exact hf.2
 
 /-! ## SIB2 and SIB4: uplink emission and power (5.2.2.4.3, 5.2.2.4.5) -/
 
@@ -193,10 +194,24 @@ structure BandEmissions where
 def bandList (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : List NsPmax :=
   if aerialUe && (selectEmission supported b.aerialList).isSome then b.aerialList else b.list
 
-@[req "REQ-38331-5.2.2.4.3-002" "REQ-38331-5.2.2.4.3-003" "REQ-38331-5.2.2.4.3-004"
-  "REQ-38331-5.2.2.4.3-005"]
+/-- SIB2 and SIB4: the first value the UE supports, taken from the aerial list by
+an aerial UE that supports one of them. -/
+@[req "REQ-38331-5.2.2.4.3-002" "REQ-38331-5.2.2.4.3-003" "REQ-38331-5.2.2.4.5-002"
+  "REQ-38331-5.2.2.4.5-003"]
+def bandEntry (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : Option NsPmax :=
+  selectEmission supported (bandList supported aerialUe b)
+
+/-- `additionalPmax` of the selected entry when it is present, `p-Max`
+otherwise. -/
+@[req "REQ-38331-5.2.2.4.3-004" "REQ-38331-5.2.2.4.3-005" "REQ-38331-5.2.2.4.5-004"
+  "REQ-38331-5.2.2.4.5-005"]
+def appliedPmax (entry : Option NsPmax) (pMax : Option Int) : Option Int :=
+  (entry.bind (·.additionalPmax)).or pMax
+
+/-- The power of the normal uplink of one band. -/
 def sib2Normal (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : UlPower :=
-  uplinkPower supported (bandList supported aerialUe b) b.pMax
+  ⟨(bandEntry supported aerialUe b).map (·.emission),
+    appliedPmax (bandEntry supported aerialUe b) b.pMax⟩
 
 /-- The supplementary uplink band of SIB2; without a supported value only
 `p-Max` applies. -/
@@ -213,7 +228,7 @@ def sib2Uplink (mode : Mode) (supported : List Nat) (aerialUe : Bool) (b : BandE
     (sul : Option BandEmissions) : Option (UlPower × Option UlPower) :=
   if mode.camping then
     some (sib2Normal supported aerialUe b,
-      if (selectEmission supported (bandList supported aerialUe b)).isSome then
+      if (bandEntry supported aerialUe b).isSome then
         sul.map (sib2Supplementary supported)
       else none)
   else none
@@ -222,15 +237,16 @@ def sib2Uplink (mode : Mode) (supported : List Nat) (aerialUe : Bool) (b : BandE
 theorem non_aerial_uses_list (supported : List Nat) (b : BandEmissions) :
     bandList supported false b = b.list := rfl
 
-@[req "REQ-38331-5.2.2.4.5-002" "REQ-38331-5.2.2.4.5-003" "REQ-38331-5.2.2.4.5-004"
-  "REQ-38331-5.2.2.4.5-005"]
-def sib4Normal (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : UlPower :=
-  sib2Normal supported aerialUe b
-
+/-- The supplementary uplink of an inter-frequency carrier of SIB4: without a
+`frequencyBandListSUL`, or without a supported value in it, only `p-Max`
+applies. -/
 @[req "REQ-38331-5.2.2.4.5-006" "REQ-38331-5.2.2.4.5-007" "REQ-38331-5.2.2.4.5-008"
   "REQ-38331-5.2.2.4.5-009"]
-def sib4Supplementary (supported : List Nat) (sul : BandEmissions) : UlPower :=
-  sib2Supplementary supported sul
+def sib4Supplementary (supported : List Nat) (sul : Option BandEmissions) (pMax : Option Int) :
+    UlPower :=
+  match sul with
+  | some u => uplinkPower supported u.list u.pMax
+  | none => ⟨none, pMax⟩
 
 /-- The kind of UE that the inter-frequency list extensions distinguish. -/
 inductive InterFreqUe where
@@ -257,14 +273,15 @@ emission value supported on the normal uplink. -/
 def sib4Carrier (supported : List Nat) (aerialUe considered downlinkOnly : Bool)
     (b : BandEmissions) (sul : Option BandEmissions) : Option (UlPower × Option UlPower) :=
   if !considered || downlinkOnly then none
-  else some (sib4Normal supported aerialUe b,
-    if (selectEmission supported (bandList supported aerialUe b)).isSome then
-      sul.map (sib4Supplementary supported)
+  else some (sib2Normal supported aerialUe b,
+    if (bandEntry supported aerialUe b).isSome then
+      some (sib4Supplementary supported sul b.pMax)
     else none)
 
-/-- With T331 running, an idle or inactive UE performs 5.7.8.1a. -/
-@[req "REQ-38331-5.2.2.4.5-011"]
-def sib4IdleMeasurements (mode : Mode) (t331Running : Bool) : Bool :=
+/-- On SIB4 or SIB11, an idle or inactive UE with T331 running performs
+5.7.8.1a. -/
+@[req "REQ-38331-5.2.2.4.5-011" "REQ-38331-5.2.2.4.12-002"]
+def idleMeasurementsOnSib (mode : Mode) (t331Running : Bool) : Bool :=
   (mode == .idle || mode == .inactive) && t331Running
 
 /-! ## Warning messages: SIB6, SIB7, SIB8 (5.2.2.4.7 to 5.2.2.4.9) -/
@@ -410,8 +427,7 @@ def Sib8.stored (s : Sib8) (w : Warning) : Option (List Segment) :=
 /-- Forget a warning. -/
 def Sib8.forget (s : Sib8) (w : Warning) : Sib8 := s.filter (·.1 != w)
 
-/-- A SIB8 that carries the whole message is forwarded at once. -/
-@[req "REQ-38331-5.2.2.4.9-002"]
+/-- A SIB8 that carries the whole message. -/
 def sib8Whole (seg : Segment) : Bool := seg.number == 0 && seg.last
 
 /-- Add a segment to a running assembly. -/
@@ -431,7 +447,9 @@ def sib8Finish (s : Sib8) (w : Warning) (segments : List Segment) : Sib8 × Opti
   "REQ-38331-5.2.2.4.9-014"]
 def sib8Start (s : Sib8) (seg : Segment) : Sib8 := sib8Store s seg.warning [seg]
 
-/-- Reception of one segment of SIB8. -/
+/-- Reception of one segment of SIB8: a SIB8 that carries the whole message is
+forwarded at once. -/
+@[req "REQ-38331-5.2.2.4.9-002"]
 def receiveSib8 (s : Sib8) (seg : Segment) : Sib8 × Option Delivery :=
   if sib8Whole seg then (s, some (sib7Deliver seg.warning [seg]))
   else
@@ -706,17 +724,12 @@ def sib18Effects (gins : List (Nat × List Nat)) : List Effect :=
 def sib15Effects (sharing : List Nat) (info : List (Nat × Nat)) : List Effect :=
   (info.filter fun e => sharing.contains e.1).map fun e => .forwardDisasterRoaming e.1 e.2
 
-/-- SIB11 in idle or inactive with T331 running: perform 5.7.8.1a. -/
-@[req "REQ-38331-5.2.2.4.12-002"]
-def sib11IdleMeasurements (mode : Mode) (t331Running : Bool) : Bool :=
-  sib4IdleMeasurements mode t331Running
-
 /-! ### SIB9: time synchronisation status (5.2.2.4.10) -/
 
 /-- The gNB identity is the `gNB-ID-Length` leftmost bits of the 36 bit cell
 identity, taken with the network identity from the first NPN entry when an NPN
 capable UE is in an NPN-only cell, and from the first PLMN entry otherwise. -/
-@[req "REQ-38331-5.2.2.4.10-002" "REQ-38331-5.2.2.4.10-003" "REQ-38331-5.2.2.4.10-004"]
+@[req "REQ-38331-5.2.2.4.10-003" "REQ-38331-5.2.2.4.10-004"]
 def globalGnbId (npnCapable npnOnly : Bool) (npn plmn : AccessEntry) (gnbIdLength : Nat) :
     Nat × Nat :=
   let e := if npnCapable && npnOnly then npn else plmn
@@ -730,7 +743,8 @@ structure VarTssInfo where
 
 /-- SIB9 with `eventID-TSS`, when upper layers requested it: the result says
 whether they are told that the clock quality may have changed. -/
-@[req "REQ-38331-5.2.2.4.10-005" "REQ-38331-5.2.2.4.10-006" "REQ-38331-5.2.2.4.10-007"]
+@[req "REQ-38331-5.2.2.4.10-002" "REQ-38331-5.2.2.4.10-005" "REQ-38331-5.2.2.4.10-006"
+  "REQ-38331-5.2.2.4.10-007"]
 def receiveEventId (requested : Bool) (s : VarTssInfo) (eventId : Nat) (gnb : Nat × Nat) :
     VarTssInfo × Bool :=
   if !requested then (s, false)
@@ -753,7 +767,7 @@ theorem same_eventId_silent (r : Bool) (s : VarTssInfo) (e : Nat) (g : Nat × Na
 /-- A connected UE in an NTN cell starts T430 from the epoch time of SIB19, for
 the uplink synchronisation validity duration. -/
 @[req "REQ-38331-5.2.2.4.21-002"]
-def t430Expiry (mode : Mode) (ntnCell : Bool) (epoch validity : Nat) : Option Nat :=
+def startT430 (mode : Mode) (ntnCell : Bool) (epoch validity : Nat) : Option Nat :=
   match mode with
   | .connected _ => if ntnCell then some (epoch + validity) else none
   | _ => none
@@ -765,9 +779,11 @@ structure Sib26 where
   validCells : List Nat := []
   deriving Repr
 
-/-- The received SIB26 replaces the stored one. -/
+/-- The received SIB26 is stored for its cell, in place of an older one of the
+same cell. -/
 @[req "REQ-38331-5.2.2.4.28-002"]
-def storeSib26 (_stored : Option Sib26) (received : Sib26) : Option Sib26 := some received
+def storeSib26 (stored : List Sib26) (received : Sib26) : List Sib26 :=
+  received :: stored.filter (·.cell != received.cell)
 
 /-- The stored SIB26 serves the OD-SIB1 acquisition of its own cell and of the
 listed cells. -/

@@ -96,6 +96,8 @@ structure ReconfigSync where
   ltmConditions : Bool := false
   /-- `NTN-Config` is configured for the target cell. -/
   ntn : Bool := false
+  /-- DL synchronisation to the LTM candidate cell has already been acquired. -/
+  dlSynced : Bool := false
   /-- SCell indices in `sCellToAddModList` of the same message. -/
   sCellsToAddMod : List Nat := []
   deriving Repr, DecidableEq
@@ -164,9 +166,9 @@ inductive Action where
   | rlmBwpDeactivatedScg
   | activeDownlinkBwp
   | logMeasurements
-  | lowMobilityEvaluation
-  | goodCellRlmEvaluation
-  | goodCellBfdEvaluation
+  | mayEvaluateLowMobility
+  | mayEvaluateGoodCellRlm
+  | mayEvaluateGoodCellBfd
   | releaseSCell (index : Nat)
   | addSCell (index : Nat)
   | setSCellActivated (index : Nat) (activated : Bool)
@@ -215,18 +217,19 @@ def syncTarget (c : Ctx) (m : ReconfigSync) : List Action :=
   | none =>
     (if c.mcg || !c.scgDeactivated then [.startT304 m.t304] else []) ++
     [.targetSpCell m.frequencyInfoDL m.physCellId] ++
-    (if m.ltm then [.modifyLtmConditions, .synchroniseDl]
+    (if m.ltm then .modifyLtmConditions :: (if m.dlSynced then [] else [.synchroniseDl])
      else if m.targetDiffers then
        (if m.ltmConditions then [.modifyLtmConditions] else []) ++ [.synchroniseDl]
      else []) ++
     [.applyBcchConfig, .acquireMib] ++
     (if m.ntn then [.startT430] else [])
 
-/-- With a DAPS bearer, a second MAC entity and the RLC entities of the DAPS
+/-- Without `sl-PathSwitchConfig`: with a DAPS bearer, a second MAC entity and the RLC entities of the DAPS
 bearers and SRBs are set up for the target cell group; otherwise the MAC is
 reset and the SCells that are not in the add/mod list are deactivated. -/
 def syncMac (c : Ctx) (m : ReconfigSync) (g : Group) : List Action :=
-  if c.dapsConfigured then
+  if m.pathSwitch.isSome then []
+  else if c.dapsConfigured then
     [.createTargetMac] ++
     ((g.bearers.filter (fun b => b.daps || b.served.isSrb)).flatMap
       (fun b => [.establishTargetRlc b.lcid, .establishTargetLch b.lcid])) ++
@@ -240,7 +243,7 @@ def syncMac (c : Ctx) (m : ReconfigSync) (g : Group) : List Action :=
 
 /-- The SCells that the procedure keeps deactivated. -/
 def syncDeactivate (c : Ctx) (m : ReconfigSync) (g : Group) : Group :=
-  if c.dapsConfigured then g
+  if m.pathSwitch.isSome || c.dapsConfigured then g
   else { g with sCells := g.sCells.map (fun s =>
     if s.index ∈ m.sCellsToAddMod then s else { s with activated := false }) }
 
@@ -252,7 +255,7 @@ def reconfigWithSync (c : Ctx) (m : ReconfigSync) (g : Group) : Step :=
   else
     (syncDeactivate c m g,
       syncTimers c ++ syncTarget c m ++ syncMac c m g ++
-      (if c.l2Remote && !m.keepIndirectPath then [.releasePc5Link] else []))
+      (if m.pathSwitch.isNone && c.l2Remote && !m.keepIndirectPath then [.releasePc5Link] else []))
 
 /-- Without AS security nothing else happens. -/
 theorem sync_needs_security (c : Ctx) (m : ReconfigSync) (g : Group) (h : c.asSecurity = false) :
@@ -285,8 +288,10 @@ theorem no_t304_on_path_switch (c : Ctx) (m : ReconfigSync) (g : Group) (ps : Pa
       cases m.keepIndirectPath <;> cases c.l2Remote <;> simp
     cases c.l2Remote <;> cases m.keepIndirectPath <;> simp [h1, h2, h3]
 
-/-- The MAC entity is reset exactly when no DAPS bearer is configured. -/
-theorem resetMac_iff_no_daps (c : Ctx) (m : ReconfigSync) (g : Group) (h : c.asSecurity = true) :
+/-- Without a path switch, the MAC entity is reset exactly when no DAPS bearer is
+configured. -/
+theorem resetMac_iff_no_daps (c : Ctx) (m : ReconfigSync) (g : Group) (h : c.asSecurity = true)
+    (hp : m.pathSwitch = none) :
     Action.resetMac ∈ (reconfigWithSync c m g).2 ↔ c.dapsConfigured = false := by
   have h1 : Action.resetMac ∉ syncTimers c := by
     unfold syncTimers
@@ -300,7 +305,7 @@ theorem resetMac_iff_no_daps (c : Ctx) (m : ReconfigSync) (g : Group) (h : c.asS
         cases m.ltmConditions <;> cases m.ntn <;> simp
   have h3 : Action.resetMac ∈ syncMac c m g ↔ c.dapsConfigured = false := by
     unfold syncMac
-    cases c.dapsConfigured <;> simp
+    cases c.dapsConfigured <;> simp [hp]
   unfold reconfigWithSync
   simp only [h, Bool.not_true, Bool.false_eq_true, ite_false, List.mem_append, h1, h2, h3,
     false_or]
@@ -336,7 +341,8 @@ def modifyRlc (c : Ctx) (b : RlcBearer) (m : RlcConfig) : List Action :=
     [.reconfigureTargetRlc m.lcid, .reconfigureTargetLch m.lcid]
   else
     (if m.reestablishRlc then [.reestablishRlc m.lcid] else []) ++
-    [.reconfigureRlc m.lcid, .reconfigureLch m.lcid]
+    [.reconfigureRlc m.lcid, .reconfigureLch m.lcid] ++
+    (if m.mbs then [.associateMbs m.lcid] else [])
 
 /-- The RLC and logical channel configuration of a new logical channel; an SRB
 may use the default configuration of clause 9.2. -/
@@ -348,12 +354,12 @@ def establishRlcBearer (m : RlcConfig) : List Action :=
   [.associatePdcp m.lcid m.served]
 
 /-- One entry of the add/mod list. -/
-@[req "REQ-38331-5.3.5.5.4-001" "REQ-38331-5.3.5.5.4-005" "REQ-38331-5.3.5.5.4-006"
+@[req "REQ-38331-5.3.5.5.4-005" "REQ-38331-5.3.5.5.4-006"
   "REQ-38331-5.3.5.5.4-007"]
 def addModRlc (c : Ctx) (g : Group) (m : RlcConfig) : Step :=
   match g.bearers.find? (fun b => b.lcid = m.lcid) with
   | some b =>
-    (g, modifyRlc c b m ++ (if m.mbs then [.associateMbs m.lcid] else []))
+    (g, modifyRlc c b m)
   | none =>
     ({ g with bearers := g.bearers ++ [⟨m.lcid, m.served, m.daps⟩] }, establishRlcBearer m)
 
@@ -460,6 +466,9 @@ structure SpCellDedicated where
 /-- `SpCellConfig`. -/
 structure SpCellConfig where
   rlf : Option RlfSetting := none
+  /-- Dedicated `rlf-TimersAndConstants` is already configured for this cell
+  group. -/
+  rlfConfigured : Bool := false
   dedicated : Option SpCellDedicated := none
   lowMobility : Bool := false
   goodCellRlm : Bool := false
@@ -471,7 +480,8 @@ structure SpCellConfig where
 def remoteUeTimers (sp : SpCellConfig) : List Action :=
   match sp.rlf with
   | some .setup => [.useDedicatedT311]
-  | _ => [.useSib1T311]
+  | some .release => [.useSib1T311]
+  | none => if sp.rlfConfigured then [] else [.useSib1T311]
 
 /-- The RLF timers of the cell group, from the dedicated configuration or
 from SIB1. -/
@@ -479,7 +489,7 @@ from SIB1. -/
 def spCellTimers (c : Ctx) (sp : SpCellConfig) : List Action :=
   match sp.rlf with
   | some r => rlfSetting c r
-  | none => [.useSib1Values c.dapsConfigured]
+  | none => if sp.rlfConfigured then [] else [.useSib1Values c.dapsConfigured]
 
 /-- The dedicated SpCell configuration and the active bandwidth parts. -/
 @[req "REQ-38331-5.3.5.5.7-007"]
@@ -499,9 +509,9 @@ def spCell (c : Ctx) (sp : SpCellConfig) : List Action :=
   (match sp.dedicated with
    | some d => if c.l2RemoteNoMp then [] else spCellDedicated c d
    | none => []) ++
-  (if sp.lowMobility then [.lowMobilityEvaluation] else []) ++
-  (if sp.goodCellRlm then [.goodCellRlmEvaluation] else []) ++
-  (if sp.goodCellBfd then [.goodCellBfdEvaluation] else [])
+  (if sp.lowMobility then [.mayEvaluateLowMobility] else []) ++
+  (if sp.goodCellRlm then [.mayEvaluateGoodCellRlm] else []) ++
+  (if sp.goodCellBfd then [.mayEvaluateGoodCellBfd] else [])
 
 /-! ## SCells (5.3.5.5.8, 5.3.5.5.9) -/
 
@@ -522,7 +532,7 @@ structure SCellConfig where
 
 /-- Optional evaluations and logging that an SCell entry configures. -/
 def sCellExtras (m : SCellConfig) : List Action :=
-  (if m.goodCellBfd then [.goodCellBfdEvaluation] else []) ++
+  (if m.goodCellBfd then [.mayEvaluateGoodCellBfd] else []) ++
   (if m.loggedCsi then [.logMeasurements] else [])
 
 /-- Addition of an SCell, activated only when `sCellState` is included. -/
@@ -571,7 +581,7 @@ def releaseBhChannels (ids : List Nat) (g : Group) : Step :=
     (g.bhChannels.filter (· ∈ ids)).map .releaseBhChannel)
 
 /-- Modification of a configured BH RLC channel. -/
-@[req "REQ-38331-5.3.5.5.11-001" "REQ-38331-5.3.5.5.11-002" "REQ-38331-5.3.5.5.11-003"
+@[req "REQ-38331-5.3.5.5.11-002" "REQ-38331-5.3.5.5.11-003"
   "REQ-38331-5.3.5.5.11-004"]
 def reconfigureBhActions (id : Nat) (reestablish : Bool) : List Action :=
   (if reestablish then [.reestablishBhRlc id] else []) ++
@@ -594,13 +604,13 @@ theorem new_bhChannel_established (g : Group) (id : Nat) (r : Bool) (h : id ∉ 
   simp [modifyBhChannel, establishBhChannelStep, h]
 
 /-- Release the listed Uu relay RLC channels. -/
-@[req "REQ-38331-5.3.5.5.12-001" "REQ-38331-5.3.5.5.12-002" "REQ-38331-5.3.5.5.12-003"]
+@[req "REQ-38331-5.3.5.5.12-002" "REQ-38331-5.3.5.5.12-003"]
 def releaseRelayChannels (ids : List Nat) (g : Group) : Step :=
   ({ g with relayChannels := g.relayChannels.filter (· ∉ ids) },
     (g.relayChannels.filter (· ∈ ids)).map .releaseRelayChannel)
 
 /-- Modification of a configured Uu relay RLC channel. -/
-@[req "REQ-38331-5.3.5.5.13-001" "REQ-38331-5.3.5.5.13-002" "REQ-38331-5.3.5.5.13-003"
+@[req "REQ-38331-5.3.5.5.13-002" "REQ-38331-5.3.5.5.13-003"
   "REQ-38331-5.3.5.5.13-004"]
 def reconfigureRelayActions (id : Nat) (reestablish : Bool) : List Action :=
   (if reestablish then [.reestablishRelayRlc id] else []) ++
