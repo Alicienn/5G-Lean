@@ -12,6 +12,8 @@ import FiveGLean.TS38133.InterruptionTables
 import FiveGLean.TS38133.Interruptions
 import FiveGLean.TS38133.SCellActivation
 import FiveGLean.TS38133.SCellVariants
+import FiveGLean.TS38133.BeamFailure
+import FiveGLean.TS38133.BeamFailureVariants
 import FiveGLean.TS38133.TxTiming
 import FiveGLean.TS38133.TxAdjust
 import FiveGLean.TS38133.TimerTa
