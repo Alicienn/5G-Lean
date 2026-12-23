@@ -42,3 +42,25 @@ open FiveGLean.TS23502
 #guard EpsN26Handover.flowsToRemoveAfterHandover true [1, 2] [1] == some [2]
 #guard EpsN26Handover.initiateCancel false false .timerExpiry == some (.timerExpiry, .mme)
 #guard (EpsN26Handover.onRelocationCancel false [⟨1, true⟩, ⟨2, false⟩] [8]).1 == [⟨2, false⟩]
+
+#guard EpsN26Idle.mayObtainContext .ueContextTransfer false false
+#guard !EpsN26Idle.mayObtainContext .udsfQuery true false
+#guard EpsN26Idle.emergencyOnlySecurity true true true false == (false, true)
+#guard EpsN26Idle.releaseDeletedBearers [5] [⟨5, [1], [1]⟩, ⟨6, [2], [2]⟩] == [⟨5, [1], [1]⟩]
+#guard (EpsN26Idle.releaseOthers ⟨5, 1, true, 1⟩ [⟨5, 1, true, 1⟩, ⟨6, 9, false, 1⟩,
+  ⟨7, 9, false, 2⟩]) == some ⟨1, [6]⟩
+#guard !EpsN26Idle.mayProvideRule true .qosEnforcement
+#guard EpsN26Idle.steeringAnswer .attach true (fun _ => 15) == .reject 15
+#guard (EpsN26Idle.ueStoreFromPco ⟨none, some (1, 2), none⟩ ⟨some [3], none, none⟩).snssai
+  == some (1, 2)
+#guard EpsN26Idle.mmeAfterAcknowledge 1 2 false == 1
+
+#guard !EpsWithoutN26.releasesAddress true
+#guard !EpsWithoutN26.sendsReleaseCommand (EpsWithoutN26.hSmfReleaseUpdate true)
+#guard !EpsWithoutN26.deletesSmPolicy true
+#guard EpsWithoutN26.parseUpdateFlag "update" == some .update
+#guard EpsWithoutN26.parseUpdateFlag "remove" == none
+#guard (EpsWithoutN26.countOtherNf true ⟨[1]⟩ 2 7).2 == 7
+#guard !EpsWithoutN26.validNsacfAssignment 2 1 3
+#guard EpsWithoutN26.epdgSelectGateway true false true true == some .combined
+#guard (EpsWithoutN26.cnTypeSubscribe 1 (some 60)).durationOfReporting == some 60
