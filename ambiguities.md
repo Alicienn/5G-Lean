@@ -7275,3 +7275,68 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-22.
+
+### AMB-3810401: First measurement centre of a 1 MHz mask segment
+
+- **TS / clause**: TS 38.104, clause 6.6.4.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: table 6.6.4.2.1-2a starts its last segment at f_offset = 6.05 MHz (Δf ≥ 6 MHz) although its measurement bandwidth is 1 MHz, which puts the first filter centre at 6.5 MHz, as tables 6.6.4.2.1-2 and 6.6.4.2.2.1-2 do with 10.5 MHz. Its note 1 also gives the sub-block gap limit per 100 kHz although the segment is measured in 1 MHz.
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: f_offset = 6.5 MHz.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.waAAbove3`, `FiveGLean.TS38104.segment_start`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810403: Strictness of the CACLR lower bounds
+
+- **TS / clause**: TS 38.104, clause 6.6.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: table 6.6.3.2-3 writes the lower bound of the gap as strict (10 < Wgap) for one carrier width and non-strict (10 ≤ Wgap) for the other, and the reverse at 40 MHz (40 ≤ Wgap, 40 < Wgap).
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: both bounds non-strict, as in the other rows.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.caclrWindowKHz`, `FiveGLean.TS38104.caclr_bounds_asymmetry`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810404: Step in the 10 MHz mask of band n46
+
+- **TS / clause**: TS 38.104, clause 6.6.4.2.4A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: in table 6.6.4.2.4A-1 the sloped segment ends at P - 49.5 dB at 10.05 MHz while the next one is P - 59.5 dB. All the other sloped segments of clause 6.6.4 are continuous, so the slope or the level may be wrong.
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: a slope of 22/5 dB/MHz, which would be continuous.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.sharedA1`, `FiveGLean.TS38104.sharedA1_step`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810405: Strict or non-strict ACLR limit
+
+- **TS / clause**: TS 38.104, clause 6.6.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: clause 6.6.3.2 requires the ACLR to be higher than the tabulated value, clause 6.6.3.4 greater than or equal to it.
+- **Interpretation chosen**: each sentence is encoded as written.
+- **Alternatives**: non-strict everywhere.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.AclrHigherThan`, `FiveGLean.TS38104.GroupRatioOk`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810406: Declared limits of bands n50 and n75 above 1518 MHz
+
+- **TS / clause**: TS 38.104, clause 6.6.5.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the sentence says that the maximum level of emissions shall be defined according to PEM,n50/n75,a nor PEM,n50/n75,b (REQ-38104-6.6.5.2.3-007).
+- **Interpretation chosen**: "nor" is read as "and": each limit applies in its own frequency range, as table 6.6.5.2.3-5 says.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.N50DeclaredOk`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.

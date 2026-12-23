@@ -151,3 +151,7 @@ conversion leaves blank).
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
+| 38.104 | 6.6.3.2, 6.6.4.2.1 to 6.6.4.2.4, 6.6.5.2 | emission limit tables of `FiveGLean.TS38104` (`aclr*`, `waA*`, `waB*`, `mr*`, `la*`, `*Rows`, `colocationDdBm`) | 3810401 | transcribed by hand from the converted tables; ramp equations of the Wide Area tables are blank in the conversion | spec (rendered pages and the converted tables) |
+| 38.104 | 6.6.4.2.4A | `FiveGLean.TS38104.sharedA1`, `sharedA2`, `sharedGap1` to `sharedGap3` | 3810404 | the equations are cut in the rendering | spec (equation text of the locked docx) |
+| 38.104 | 5.4.2, 5.4.3, 5.3 | global raster, GSCN formulas and SBFD/CA spacing rules of `ChannelRaster.lean`, `SyncRaster.lean`, `Bandwidth.lean` | none | formulas copied by hand from the clause text | spec |
+| 38.104 | 6.1 to 6.5 | constants and formulas of `FiveGLean.TS38104` `Tx.lean` | none | transcribed by hand from the clause text and tables | spec |
