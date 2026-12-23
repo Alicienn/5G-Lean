@@ -178,7 +178,10 @@ completes, one that fails and one that the source cancels are all reachable. No 
 an Xn handover, a cancellation for a radio reason and a UE-requested release are not composed.
 
 The state space is explored by `Memo.check` (`E2E/Memo.lean`), which visits each state once; the
-tree walked by `Explore.check` is several orders of magnitude larger here. The kernel needs about
+tree walked by `Explore.check` is several orders of magnitude larger here. Measured on this
+proof: 2430 states and 8724 transitions; about a third of the memory goes to comparing states and
+the rest to evaluating successors in the kernel, so a cheaper comparison alone cannot bring it into
+the default build. The kernel needs about
 13 GB of memory for this proof, so it is **not part of the default build**: it lives in the separate
 library `FiveGLeanHeavy`, built by the `Heavy proofs` workflow (with swap) on changes to it or to
 the files it builds on. That job is not part of the main CI: a change can be merged while it still
