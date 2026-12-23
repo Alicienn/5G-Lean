@@ -412,8 +412,13 @@ def m8 := run cfgG cfgA [.envA (.initiate btr), .deliverAB,
 #guard (aE m8).any (fun | .mbSmf _ "downlinkTermination" u => u == tnlU | _ => false)
 #guard (gE m8).any fun | .outcome _ r => accepted r | _ => false
 def m9 := run cfgG cfgA [.envA (.initiate btr), .deliverAB,
-  .envB (.decide (pendOf btr) (.reject (.transport 0) [])), .deliverBA]
+  .envB (.decide (pendOf btr)
+    (.reject (.transport 0) [(idBroadcastTransportFailureTransfer, .octets [1])])), .deliverBA]
 #guard (gE m9).any fun | .outcome _ r => r.kind == .unsuccessful | _ => false
+-- without the mandatory failure transfer the AMF does not send the failure
+def m10 := run cfgG cfgA [.envA (.initiate btr), .deliverAB,
+  .envB (.decide (pendOf btr) (.reject (.transport 0) [])), .deliverBA]
+#guard !(gE m10).any fun | .outcome .. => true | _ => false
 
 -- Distribution setup: unicast, multicast, location dependent.
 def areaS : Val := .int 3
