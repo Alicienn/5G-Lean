@@ -73,8 +73,7 @@ def buildDer (c : AccessContext) : Der :=
 
 /-- The request identifies the user in NAI form, with the leading digit which selects the
 authentication scheme, and carries the EAP payload. -/
-@[req "REQ-29273-4.1.2.1.1-001" "REQ-29273-4.1.2.1.1-002"
-  "REQ-29273-4.1.2.1.1-003" "REQ-29273-4.1.2.1.1-004"]
+@[req "REQ-29273-4.1.2.1.1-001" "REQ-29273-4.1.2.1.1-004"]
 theorem der_identity (c : AccessContext) : (buildDer c).userName = c.imsiNai ∧
     (buildDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
@@ -116,8 +115,7 @@ theorem der_location (c : AccessContext) : (buildDer c).location = c.location �
   unfold buildDer at h
   cases hl : c.location <;> simp [hl] at h ⊢
 
-@[req "REQ-29273-4.1.2.1.1-021" "REQ-29273-4.1.2.1.1-022"
-  "REQ-29273-4.1.2.1.1-023" "REQ-29273-4.1.2.1.1-024"]
+@[req "REQ-29273-4.1.2.1.1-021" "REQ-29273-4.1.2.1.1-022"]
 theorem der_priority (c : AccessContext) : (buildDer c).highPriority = c.accessPriority ∧
     (buildDer c).userName = c.imsiNai := ⟨rfl, rfl⟩
 
@@ -162,7 +160,7 @@ def buildDea (d : AnswerData) : Dea :=
     mps := d.mpsSubscribed }
 
 /-- The result is carried, SWa errors in Experimental-Result. -/
-@[req "REQ-29273-4.1.2.1.1-027" "REQ-29273-4.1.2.1.1-028" "REQ-29273-4.1.2.1.1-029"]
+@[req "REQ-29273-4.1.2.1.1-027"]
 theorem dea_result (d : AnswerData) : (buildDea d).result = d.result := rfl
 
 /-- The session alive time and the key only with success. -/
@@ -177,7 +175,7 @@ theorem dea_success (d : AnswerData) :
   · cases hr : d.result <;> simp [buildDea, hr] at h ⊢
 
 /-- The trust relationship says UNTRUSTED. -/
-@[req "REQ-29273-4.1.2.1.1-041" "REQ-29273-4.1.2.1.1-042" "REQ-29273-4.1.2.1.1-043"]
+@[req "REQ-29273-4.1.2.1.1-041" "REQ-29273-4.1.2.1.1-042"]
 theorem dea_untrusted (d : AnswerData) : (buildDea d).trustRelationship = false := rfl
 
 /-- The permanent identity only for a successful fixed broadband access, without the digit. -/
@@ -264,13 +262,11 @@ def startReauth (s : ReauthState) : EapMethod × Option String :=
 and DEA with the same Session-Id. -/
 def reauthSteps : List Cmd := [.rar, .der]
 
-@[req "REQ-29273-4.1.2.4.1-001" "REQ-29273-4.1.2.4.1-002"
-  "REQ-29273-4.1.2.4.1-003" "REQ-29273-4.1.2.4.1-004"]
+@[req "REQ-29273-4.1.2.4.1-002" "REQ-29273-4.1.2.4.1-003"]
 theorem reauth_two_steps : reauthSteps.length = 2 ∧ reauthSteps.head? = some .rar ∧
     ReauthType.authorizeAuthenticate.value = 1 := ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-29273-4.1.2.4.1-005" "REQ-29273-4.1.2.4.1-006"
-  "REQ-29273-4.1.2.4.1-007" "REQ-29273-4.1.2.4.1-008"]
+@[req "REQ-29273-4.1.2.4.1-005" "REQ-29273-4.1.2.4.1-007"]
 theorem reauth_commands : Cmd.rar.code = 258 ∧ reauthSteps = [.rar, .der] ∧
     procedureFor .authorizeAuthenticate = .authenticationAndAuthorization := ⟨rfl, rfl, rfl⟩
 
@@ -303,8 +299,7 @@ theorem rar_routing (u h : String) (s : Nat) (t : ReauthType) (d : Char) (rest :
 theorem raa_result (r : Result) :
     r.avps.resultCode.isSome = true ↔ r.avps.experimental.isNone = true := sta_result r
 
-@[req "REQ-29273-4.1.2.4.1-021" "REQ-29273-4.1.2.4.1-022"
-  "REQ-29273-4.1.2.4.1-023" "REQ-29273-4.1.2.4.1-024"]
+@[req "REQ-29273-4.1.2.4.1-021" "REQ-29273-4.1.2.4.1-024"]
 theorem reauth_der (c : AccessContext) : (buildDer c).userName = c.imsiNai ∧
     (buildDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
@@ -312,14 +307,12 @@ theorem reauth_der (c : AccessContext) : (buildDer c).userName = c.imsiNai ∧
 theorem reauth_der_type (c : AccessContext) : (buildDer c).authRequestType = 3 ∧
     (buildDer c).highPriority = c.accessPriority := ⟨rfl, rfl⟩
 
-@[req "REQ-29273-4.1.2.4.1-028" "REQ-29273-4.1.2.4.1-029"
-  "REQ-29273-4.1.2.4.1-030" "REQ-29273-4.1.2.4.1-031"]
+@[req "REQ-29273-4.1.2.4.1-028" "REQ-29273-4.1.2.4.1-031"]
 theorem reauth_der_identity (c : AccessContext) : (buildDer c).userName = c.imsiNai ∧
     (buildDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
 /-- The answer: result, session alive time, interim interval, key and MPS. -/
-@[req "REQ-29273-4.1.2.4.1-032" "REQ-29273-4.1.2.4.1-033"
-  "REQ-29273-4.1.2.4.1-034" "REQ-29273-4.1.2.4.1-035"]
+@[req "REQ-29273-4.1.2.4.1-033"]
 theorem reauth_answer (d : AnswerData) : (buildDea d).result = d.result := rfl
 
 @[req "REQ-29273-4.1.2.4.1-036" "REQ-29273-4.1.2.4.1-037"
@@ -368,8 +361,8 @@ def SuciNai.routingRealm (n : SuciNai) : String := n.visitedRealm.getD n.homeRea
 a proxy in the VPLMN, and EAP-AKA' as the method. -/
 def nswoMethod : EapMethod := .akaPrime
 
-@[req "REQ-29273-4.1.2.5-001" "REQ-29273-4.1.2.5-002"
-  "REQ-29273-4.1.2.5-003" "REQ-29273-4.1.2.5-004"]
+@[req "REQ-29273-4.1.2.5-002" "REQ-29273-4.1.2.5-003"
+  "REQ-29273-4.1.2.5-004"]
 theorem nswo_identity (s h v : String) :
     (SuciNai.mk s h (some v)).routingRealm = v ∧ (SuciNai.mk s h none).routingRealm = h ∧
       nswoMethod = .akaPrime := ⟨rfl, rfl, rfl⟩
@@ -391,12 +384,19 @@ theorem nswo_msk (m : List UInt8) : (nswofAnswer m).msk = some m ∧ .rar ∉ ns
 /-- The RAR is sent by the server with the R bit, the RAA by the access network without. -/
 def rarHeader : Header := ⟨.rar, true, .aaaServer, .access⟩
 
-@[req "REQ-29273-4.2.2.4.1-001" "REQ-29273-4.2.2.4.1-002"]
+@[req "REQ-29273-4.2.2.4.1-001"]
 theorem rar_command : rarHeader.cmd.code = 258 ∧ rarHeader.request = true ∧
     rarHeader.sender = .aaaServer := ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-29273-4.2.2.4.2-001" "REQ-29273-4.2.2.4.2-002"]
+@[req "REQ-29273-4.2.2.4.2-001"]
 theorem raa_command : rarHeader.answer.cmd.code = 258 ∧ rarHeader.answer.request = false ∧
     rarHeader.answer.receiver = .aaaServer := ⟨rfl, rfl, rfl⟩
+
+/-- How the errors of this message are carried. -/
+@[req "REQ-29273-4.1.2.1.1-028" "REQ-29273-4.1.2.1.1-029"
+  "REQ-29273-4.1.2.4.1-034" "REQ-29273-4.1.2.4.1-035"]
+theorem swa_error_avps (r : Result) (h : r.family = .experimental) :
+    r.avps = ⟨none, some (FiveGLean.TS29212.vendor3gpp, r.code)⟩ :=
+  (Result.avps_by_family r).2 h
 
 end FiveGLean.TS29273.Swa

@@ -253,7 +253,7 @@ theorem userData_registration (d : UserData) (h : userDataValid .registration d 
   intro e
   simp [e] at h4
 
-@[req "REQ-29273-8.2.3.1-013" "REQ-29273-8.2.3.19-004"]
+@[req "REQ-29273-8.2.3.1-013"]
 theorem userData_trace (d : UserData) :
     userDataValid .traceForRegistered d = d.traceInfo.isSome ∧
       userDataValid .emergencyInfoOnly d = d.emergencyInfo.isSome := ⟨rfl, rfl⟩
@@ -440,7 +440,7 @@ def swxAvpCodes : List (String × Nat) :=
     ("3GPP-AAA-Server-Name", 318), ("ERP-Authorization", 1541), ("AN-Trusted", 1503)]
 
 /-- Every AVP has its own code, and bit 0 of a mask is the least significant one. -/
-@[req "REQ-29273-8.2.3.0-001" "REQ-29273-8.2.3.0-002" "REQ-29273-8.2.3.0-003"]
+@[req "REQ-29273-8.2.3.0-001"]
 theorem swx_codes_distinct : (swxAvpCodes.map (·.2)).Nodup ∧ Nat.testBit 0x00000001 0 = true := by
   decide
 

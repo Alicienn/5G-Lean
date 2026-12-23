@@ -144,7 +144,7 @@ theorem s2a_reported (c : AccessContext) (o : S2aOutcome) (h : c.scmAuthorised =
 the access network; without a Home Agent address it does not assign one by DHCPv6. -/
 def dhcpHaAssignment (address : Option String) : Bool := address.isSome
 
-@[req "REQ-29273-5.1.2.1.1-023" "REQ-29273-5.1.2.1.1-024" "REQ-29273-5.1.2.1.1-025"]
+@[req "REQ-29273-5.1.2.1.1-024" "REQ-29273-5.1.2.1.1-025"]
 theorem no_ha_no_dhcp : dhcpHaAssignment none = false ∧ dhcpHaAssignment (some "ha") = true :=
   ⟨rfl, rfl⟩
 
@@ -172,7 +172,7 @@ theorem decorated_route (n : Nai) (r : String) (h : n.decoration = some r) :
 def pgwAddress (resolve : String → String) : Swm.PgwId → String
   | id => Swm.resolvePgw resolve id
 
-@[req "REQ-29273-5.1.2.1.1-029" "REQ-29273-5.1.2.1.1-030"]
+@[req "REQ-29273-5.1.2.1.1-030"]
 theorem pgw_fqdn_resolved (resolve : String → String) (f : String) :
     pgwAddress resolve (.fqdn f) = resolve f := rfl
 
@@ -233,7 +233,7 @@ theorem proxy_anid_rejected (c : ProxyContext) (h : c.anidDefined = false) :
 be in the VPLMN. -/
 def proxyTrust (policy : String → Bool → Bool) (anid : String) : Bool := policy anid true
 
-@[req "REQ-29273-5.1.2.1.3-011" "REQ-29273-5.1.2.1.3-012" "REQ-29273-5.1.2.1.3-013"]
+@[req "REQ-29273-5.1.2.1.3-011" "REQ-29273-5.1.2.1.3-012"]
 theorem proxy_trust_assumes_visited (p : String → Bool → Bool) (a : String) :
     proxyTrust p a = p a true := rfl
 
@@ -289,22 +289,18 @@ theorem proxy_erp_keys (k : List UInt8) (f : Bool) :
 
 /-! ## The trusted non-3GPP access network (clause 5.1.2.1.4) -/
 
-/-- When the access network initiates the procedure. -/
-def startsAuthentication (attach : Bool) : Bool := attach
-
 /-- It starts at attach and relays EAP; on an IMEI request it asks the proxy to check. -/
 def twanDerFlags (deaRequestsImei : Bool) (imei : Option String) : Bool × Option String :=
   if deaRequestsImei then (true, imei) else (false, none)
 
-@[req "REQ-29273-5.1.2.1.4-001" "REQ-29273-5.1.2.1.4-002" "REQ-29273-5.1.2.1.4-003"]
-theorem twan_initiates (i : Option String) : startsAuthentication true = true ∧
-    twanDerFlags true i = (true, i) := ⟨rfl, rfl⟩
+@[req "REQ-29273-5.1.2.1.4-003"]
+theorem twan_initiates (i : Option String) : twanDerFlags true i = (true, i) := rfl
 
 /-- The user data of PMIPv6, GTPv2 or MIPv4 FA-CoA are stored and used on success. -/
 def storedData (nbmOrMip4 : Bool) (data : List String) (r : Result) : Option (List String) :=
   if nbmOrMip4 && r == .success then some data else none
 
-@[req "REQ-29273-5.1.2.1.4-004" "REQ-29273-5.1.2.1.4-005" "REQ-29273-5.1.2.1.4-006"]
+@[req "REQ-29273-5.1.2.1.4-004" "REQ-29273-5.1.2.1.4-006"]
 theorem data_stored (d : List String) (resolve : String → String) (f : String) :
     storedData true d .success = some d ∧ pgwAddress resolve (.fqdn f) = resolve f :=
   ⟨rfl, rfl⟩
@@ -381,7 +377,7 @@ request in the UE identity or the answer. -/
 def emergencyRequested (emergencyNai : Bool) (serverIndication : Bool) : Bool :=
   emergencyNai || serverIndication
 
-@[req "REQ-29273-5.1.2.1.4-022" "REQ-29273-5.1.2.1.4-023" "REQ-29273-5.1.2.1.4-024"]
+@[req "REQ-29273-5.1.2.1.4-022" "REQ-29273-5.1.2.1.4-024"]
 theorem emergency_recognised : emergencyRequested true false = true ∧
     emergencyRequested false true = true := ⟨rfl, rfl⟩
 

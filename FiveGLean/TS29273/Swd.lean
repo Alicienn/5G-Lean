@@ -129,8 +129,7 @@ theorem chaining_sgw (p : ProxyPolicy) (q : Nat) (h : p.chaining = true) :
 
 /-! ## The DER through SWd (table 6.1.2.1.1/1) -/
 
-@[req "REQ-29273-6.1.2.1.1-010" "REQ-29273-6.1.2.1.1-011"
-  "REQ-29273-6.1.2.1.1-012" "REQ-29273-6.1.2.1.1-013"]
+@[req "REQ-29273-6.1.2.1.1-010" "REQ-29273-6.1.2.1.1-013"]
 theorem der_identity (c : AccessContext) : (buildDer c).userName = c.identity ∧
     (buildDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
@@ -138,14 +137,16 @@ theorem der_identity (c : AccessContext) : (buildDer c).userName = c.identity �
 theorem der_type_layer2 (c : AccessContext) : (buildDer c).authRequestType = 3 ∧
     (buildDer c).layer2 = c.layer2 := ⟨rfl, rfl⟩
 
-@[req "REQ-29273-6.1.2.1.1-017" "REQ-29273-6.1.2.1.1-018" "REQ-29273-6.1.2.1.1-019"]
+@[req "REQ-29273-6.1.2.1.1-017" "REQ-29273-6.1.2.1.1-018"]
 theorem der_capabilities (c : AccessContext) : (buildDer c).qos = c.supportsQos ∧
     (buildDer c).mip6 = c.supports := ⟨rfl, rfl⟩
 
 @[req "REQ-29273-6.1.2.1.1-020" "REQ-29273-6.1.2.1.1-021" "REQ-29273-6.1.2.1.1-022"]
 theorem der_mobility_flags (c : AccessContext) :
     (buildDer c).mip6.pmip6 = c.supports.pmip6 ∧ (buildDer c).mip6.gtpv2 = c.supports.gtpv2 ∧
-      (buildDer c).mip6.mip4 = c.supports.mip4 := ⟨rfl, rfl, rfl⟩
+      (buildDer c).mip6.mip4 = c.supports.mip4 ∧
+      (buildDer c).mip6.integrated = c.supports.integrated :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The access type, the access network identity, the visited network identifier and the names.
 The names are only present for a network which is not the home one. -/

@@ -272,7 +272,7 @@ def buildSar (c : SarContext) : Sar :=
     emergencyIndication := c.sat = .pgwUpdate && c.emergencySelected }
 
 /-- The SAR carries the IMSI and the type of procedure; an unknown type is an error. -/
-@[req "REQ-29273-8.1.2.2.2.1-001" "REQ-29273-8.1.2.2.2.1-002" "REQ-29273-8.1.2.2.2.1-003"]
+@[req "REQ-29273-8.1.2.2.2.1-001" "REQ-29273-8.1.2.2.2.1-002"]
 theorem sar_contents (c : SarContext) : (buildSar c).userName = c.imsi ∧
     (buildSar c).sat = c.sat ∧ satStores .restoration = true := ⟨rfl, rfl, rfl⟩
 
@@ -350,7 +350,7 @@ theorem saa_profile (i : String) (d : UserData) (s : Sat)
   rcases h with h | h <;> simp [buildSaa, h]
 
 /-- The other server's name is returned when the user is registered elsewhere. -/
-@[req "REQ-29273-8.1.2.2.2.1-027" "REQ-29273-8.1.2.2.2.1-028" "REQ-29273-8.1.2.2.2.1-029"]
+@[req "REQ-29273-8.1.2.2.2.1-027" "REQ-29273-8.1.2.2.2.1-028"]
 theorem saa_server_name (i : String) (s : Sat) (d : UserData) (n : String) :
     (buildSaa i s .identityAlreadyRegistered d (some n)).aaaServerName = some n := rfl
 
@@ -378,7 +378,7 @@ theorem rtr_result (r : Result) (h : r.family = .experimental) :
     r.avps.resultCode = none ∧ supportedFeatureAvp 1 = some (featureListId, 1) :=
   ⟨(experimental_encoding r h).1, rfl⟩
 
-@[req "REQ-29273-8.1.2.2.3.1-009" "REQ-29273-8.1.2.2.3.1-010"]
+@[req "REQ-29273-8.1.2.2.3.1-010"]
 theorem rtr_success : Result.success.avps.resultCode = some 2001 ∧
     supportedFeatureAvp 0 = none := ⟨rfl, rfl⟩
 
@@ -465,8 +465,7 @@ def buildPpa (r : Result) (f : PprFlags) (info zone : Option String) : Ppa :=
     accessNetworkInfo := if f.accessNetworkInfo then info else none
     localTimeZone := if f.localTimeZone then zone else none }
 
-@[req "REQ-29273-8.1.2.3.1-011" "REQ-29273-8.1.2.3.1-012"
-  "REQ-29273-8.1.2.3.1-013" "REQ-29273-8.1.2.3.1-014"]
+@[req "REQ-29273-8.1.2.3.1-011" "REQ-29273-8.1.2.3.1-012"]
 theorem ppa_result (r : Result) (f : PprFlags) (i z : Option String) :
     (buildPpa r f i z).result = r ∧ supportedFeatureAvp 2 = some (1, 2) := ⟨rfl, rfl⟩
 
@@ -481,11 +480,13 @@ theorem ppa_info (r : Result) (i z : Option String) (f : PprFlags) :
 /-! ### HSS behaviour (clause 8.1.2.3.2) -/
 
 /-- The HSS updates the profile and requests information. -/
-@[req "REQ-29273-8.1.2.3.2-001" "REQ-29273-8.1.2.3.2-002" "REQ-29273-8.1.2.3.2-003"]
+@[req "REQ-29273-8.1.2.3.2-002" "REQ-29273-8.1.2.3.2-003"]
 theorem hss_ppr_info (i s : String) (d : UserData) :
     (buildPpr i s .accessNetworkInfo d).userData = {} ∧
       (buildPpr i s .localTimeZone d).userData = {} ∧
-      (buildPpr i s .accessNetworkInfo d).userData.isEmpty = true := ⟨rfl, rfl, rfl⟩
+      (buildPpr i s .accessNetworkInfo d).userData.isEmpty = true ∧
+      (buildPpr i s .accessNetworkInfo d).flags.accessNetworkInfo = true :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Only an indicated feature lets the HSS push for it. -/
 @[req "REQ-29273-8.1.2.3.2-004"]
@@ -641,8 +642,8 @@ def UserList.affects (u : UserList) (imsi : String) : Bool :=
   | .imsiPrefixes l => l.any (fun p => imsi.startsWith p)
 
 /-- The list holds either the empty string or leading digits of IMSIs. -/
-@[req "REQ-29273-8.1.2.4.1.1-001" "REQ-29273-8.1.2.4.1.1-002"
-  "REQ-29273-8.1.2.4.1.1-003" "REQ-29273-8.1.2.4.1.1-011"]
+@[req "REQ-29273-8.1.2.4.1.1-002" "REQ-29273-8.1.2.4.1.1-003"
+  "REQ-29273-8.1.2.4.1.1-011"]
 theorem userList_all (imsi : String) : UserList.all.affects imsi = true ∧
     UserList.all.encode = [""] := ⟨rfl, rfl⟩
 
@@ -680,7 +681,9 @@ theorem reset_result : Result.success.avps.resultCode = some 2001 ∧
 the Reset-Indication bit. -/
 @[req "REQ-29273-8.1.2.4.1.2-001" "REQ-29273-8.1.2.4.1.2-002" "REQ-29273-8.1.2.4.1.2-003"]
 theorem resetPpr_unsupported (i n : String) :
-    resetPpr [] i n = none ∧ (resetPpr [.hssRestoration] i n).isSome = true := ⟨rfl, rfl⟩
+    resetPpr [] i n = none ∧ (resetPpr [.hssRestoration] i n).isSome = true ∧
+      (resetPpr [.hssRestoration] i n).map (·.flags.reset) = some true :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- A user at the AAA Server with the mark of a pending restoration. -/
 structure ServerUser where
@@ -761,8 +764,8 @@ theorem activeWildcard_fields (c : Nat) (l : List (String × String)) :
       (activeWildcard c l).serviceSelection = none := ⟨rfl, rfl, rfl⟩
 
 /-- The restoration answer: result and supported features. -/
-@[req "REQ-29273-8.1.2.4.2.1-006" "REQ-29273-8.1.2.4.2.1-007"
-  "REQ-29273-8.1.2.4.2.1-008" "REQ-29273-8.1.2.4.2.1-009"]
+@[req "REQ-29273-8.1.2.4.2.1-006" "REQ-29273-8.1.2.4.2.1-008"
+  "REQ-29273-8.1.2.4.2.1-009"]
 theorem restoration_answer : Result.success.avps.resultCode = some 2001 ∧
     supportedFeatureAvp 1 = some (featureListId, 1) ∧
     Result.userUnknown.avps.resultCode = none ∧
@@ -907,5 +910,19 @@ theorem priority_from_profile (i : PriorityInputs) :
 @[req "REQ-29273-8.1.1-001"]
 theorem swx_static_qos (p : ProfileSource) : SwxFunction.profile.command = .sar ∧
     (profileOf p).ueAmbr = some p.ueAmbr := ⟨rfl, rfl⟩
+
+/-- How the errors of this message are carried. -/
+@[req "REQ-29273-8.1.2.2.3.1-009" "REQ-29273-8.1.2.3.1-013"
+  "REQ-29273-8.1.2.3.1-014"]
+theorem swx_error_avps (r : Result) (h : r.family = .experimental) :
+    r.avps = ⟨none, some (FiveGLean.TS29212.vendor3gpp, r.code)⟩ :=
+  (Result.avps_by_family r).2 h
+
+/-- A Server-Assignment-Type which SWx does not use is an error and changes nothing. -/
+@[req "REQ-29273-8.1.2.2.2.1-003"]
+theorem sar_other_type (r : HssUser) (q : AssignRequest) (h : Accepted r q) (v : Nat)
+    (ht : q.sat = .other v) : sar (some r) q = (some r, .error .unableToComply) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  simp [sar, h1, h2, h3, ht]
 
 end FiveGLean.TS29273.Swx

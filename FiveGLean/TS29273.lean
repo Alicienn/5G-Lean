@@ -16,3 +16,4 @@ import FiveGLean.TS29273.S6bMessages
 import FiveGLean.TS29273.S6bNodes
 import FiveGLean.TS29273.Eir
 import FiveGLean.TS29273.Overload
+import FiveGLean.TS29273.Registration

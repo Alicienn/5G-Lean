@@ -200,7 +200,7 @@ theorem drmp_interfaces : drmpInterfaces.length = 6 ∧ .eir ∉ drmpInterfaces 
 
 /-- A sender determines the priority by policy and includes DRMP; the response is handled by its
 own DRMP, else by the request's. -/
-@[req "REQ-29273-D.2-003" "REQ-29273-D.2-004" "REQ-29273-D.2-005"]
+@[req "REQ-29273-D.2-005"]
 theorem sender_rules (p : Nat) (r : Option Nat) :
     requestDrmp (some p) = some p ∧ responsePriority (some p) none = some p ∧
       responsePriority (some p) r = r.or (some p) := ⟨rfl, rfl, rfl⟩
@@ -249,7 +249,7 @@ def nextHop (reports : List LoadReport) : Option String :=
 @[req "REQ-29273-F.2.1-001"]
 theorem swx_load_roles : overloadRoles .swx = ⟨.aaaServer, .hss⟩ := rfl
 
-@[req "REQ-29273-F.2.2-001" "REQ-29273-F.2.2-002"]
+@[req "REQ-29273-F.2.2-001"]
 theorem hss_load_report (n : String) (v : Nat) : (answerLoad n v).kind = .host ∧
     (answerLoad n v).value = v := ⟨rfl, rfl⟩
 
@@ -267,7 +267,7 @@ theorem next_hop_reported (r : List LoadReport) (s : String) (h : nextHop r = so
 @[req "REQ-29273-F.3.1-001"]
 theorem sta_load_roles : overloadRoles .sta = ⟨.access, .aaaServer⟩ := rfl
 
-@[req "REQ-29273-F.3.2-001" "REQ-29273-F.3.2-002"]
+@[req "REQ-29273-F.3.2-001"]
 theorem sta_server_load (n : String) (v : Nat) : (answerLoad n v).kind = .host := rfl
 
 @[req "REQ-29273-F.3.3-001"]
@@ -277,7 +277,7 @@ theorem access_next_hop (r : List LoadReport) (s : String) (h : nextHop r = some
 @[req "REQ-29273-F.4.1-001"]
 theorem s6b_load_roles : overloadRoles .s6b = ⟨.pgw, .aaaServer⟩ := rfl
 
-@[req "REQ-29273-F.4.2-001" "REQ-29273-F.4.2-002"]
+@[req "REQ-29273-F.4.2-001"]
 theorem s6b_server_load (n : String) (v : Nat) : (answerLoad n v).source = n := rfl
 
 @[req "REQ-29273-F.4.3-001"]

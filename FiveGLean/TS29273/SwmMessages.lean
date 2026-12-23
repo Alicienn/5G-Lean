@@ -86,8 +86,7 @@ def buildDer (c : EpdgContext) : Der :=
 
 /-- The DER identifies the user, carries the EAP payload and asks for authentication and
 authorization. -/
-@[req "REQ-29273-7.1.2.1.1-018" "REQ-29273-7.1.2.1.1-019"
-  "REQ-29273-7.1.2.1.1-020" "REQ-29273-7.1.2.1.1-021"]
+@[req "REQ-29273-7.1.2.1.1-018" "REQ-29273-7.1.2.1.1-021"]
 theorem der_identity (c : EpdgContext) : (buildDer c).userName = c.nai ∧
     (buildDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
@@ -139,7 +138,7 @@ theorem der_failure_ip (c : EpdgContext) : (buildDer c).aaaFailure = c.serverUna
 
 /-- The terminal information is set to the equipment identity when available; for an untrusted
 WLAN it holds the IMEI and the software version. -/
-@[req "REQ-29273-7.1.2.1.1-042" "REQ-29273-7.1.2.1.1-043" "REQ-29273-7.1.2.1.1-044"]
+@[req "REQ-29273-7.1.2.1.1-042" "REQ-29273-7.1.2.1.1-043"]
 theorem der_terminal (c : EpdgContext) : (buildDer c).terminal = c.imei := rfl
 
 /-- An ePDG that supports emergency services sets the Emergency-Indication bit when the UE asked
@@ -252,8 +251,7 @@ def buildDea (c : AnswerContext) : Dea :=
     mps := mpsAvp c.mps c.operatorMps
     trace := c.trace }
 
-@[req "REQ-29273-7.1.2.1.1-047" "REQ-29273-7.1.2.1.1-048"
-  "REQ-29273-7.1.2.1.1-049" "REQ-29273-7.1.2.1.1-050"]
+@[req "REQ-29273-7.1.2.1.1-047" "REQ-29273-7.1.2.1.1-050"]
 theorem dea_identity (c : AnswerContext) : (buildDea c).userName = c.nai ∧
     (buildDea c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
@@ -306,8 +304,7 @@ theorem dea_apns (c : AnswerContext) (h : (buildDea c).apns ≠ []) :
   · exact absurd rfl h
 
 /-- Trace data is included when signalling based activation is used. -/
-@[req "REQ-29273-7.1.2.1.1-075" "REQ-29273-7.1.2.1.1-076"
-  "REQ-29273-7.1.2.1.1-077" "REQ-29273-7.1.2.1.1-081"]
+@[req "REQ-29273-7.1.2.1.1-075" "REQ-29273-7.1.2.1.1-081"]
 theorem dea_trace_msisdn (c : AnswerContext) : (buildDea c).trace = c.trace ∧
     (buildDea c).msisdn = c.msisdn := ⟨rfl, rfl⟩
 
@@ -316,8 +313,7 @@ def traceDataAvps : List String :=
   ["Trace-Reference", "Trace-Depth-List", "Trace-Event-List", "Trace-Collection-Entity",
     "Trace-Interface-List", "Trace-NE-Type-List", "Trace-Depth"]
 
-@[req "REQ-29273-7.1.2.1.1-078" "REQ-29273-7.1.2.1.1-079"
-  "REQ-29273-7.1.2.1.1-080" "REQ-29273-7.1.2.1.1-112"]
+@[req "REQ-29273-7.1.2.1.1-078" "REQ-29273-7.1.2.1.1-112"]
 theorem trace_avps : "Trace-Reference" ∈ traceDataAvps ∧ "Trace-Depth-List" ∈ traceDataAvps ∧
     "Trace-Event-List" ∈ traceDataAvps ∧ "Trace-Collection-Entity" ∈ traceDataAvps := by decide
 
@@ -326,7 +322,6 @@ theorem trace_avps : "Trace-Reference" ∈ traceDataAvps ∧ "Trace-Depth-List" 
 theorem trace_avps_2 : "Trace-Depth" ∈ traceDataAvps ∧ "Trace-Interface-List" ∈ traceDataAvps ∧
     "Trace-NE-Type-List" ∈ traceDataAvps ∧ traceDataAvps.length = 7 := by decide
 
-@[req "REQ-29273-7.1.2.1.1-117"]
 theorem trace_ne_type : "Trace-NE-Type-List" ∈ traceDataAvps := by decide
 
 /-- The authorization lifetime is carried on success. -/
@@ -394,8 +389,7 @@ theorem dea_emergency (c : AnswerContext) (p : String) (h : (buildDea c).emergen
 theorem dea_usage_restrictions (c : AnswerContext) : (buildDea c).usageType = c.usageType ∧
     (buildDea c).coreRestrictions = c.coreRestrictions := ⟨rfl, rfl⟩
 
-@[req "REQ-29273-7.1.2.1.1-099" "REQ-29273-7.1.2.1.1-101"
-  "REQ-29273-7.1.2.1.1-102" "REQ-29273-7.1.2.1.1-103"]
+@[req "REQ-29273-7.1.2.1.1-099"]
 theorem dea_mps_apn (c : AnswerContext) : (buildDea c).mps = mpsAvp c.mps c.operatorMps := rfl
 
 /-- The APN configuration carries the QoS profile, the static addresses, the allowed PDN types,
@@ -456,7 +450,7 @@ def buildAar (c : AarContext) : Aar :=
     highPriority := c.uePriority && c.operatorAllowsPriority }
 
 /-- The AAR is authorization only and identifies the user by its permanent identity. -/
-@[req "REQ-29273-7.1.2.2.1-008" "REQ-29273-7.1.2.2.1-009" "REQ-29273-7.1.2.2.1-010"]
+@[req "REQ-29273-7.1.2.2.1-008"]
 theorem aar_identity (c : AarContext) : (buildAar c).userName = c.nai := rfl
 
 @[req "REQ-29273-7.1.2.2.1-011" "REQ-29273-7.1.2.2.1-012"]
@@ -541,8 +535,7 @@ def buildAaa (c : AaaContext) : Aaa :=
     coreRestrictions := c.coreRestrictions
     mps := mpsAvp c.mps c.operatorMps }
 
-@[req "REQ-29273-7.1.2.2.1-016" "REQ-29273-7.1.2.2.1-017"
-  "REQ-29273-7.1.2.2.1-018" "REQ-29273-7.1.2.2.1-019"]
+@[req "REQ-29273-7.1.2.2.1-016" "REQ-29273-7.1.2.2.1-019"]
 theorem aaa_identity (c : AaaContext) : (buildAaa c).userName = c.nai ∧
     (buildAaa c).requestType = 2 := ⟨rfl, rfl⟩
 
@@ -585,8 +578,7 @@ AVPs. -/
 theorem aaa_trace (d r : String) : traceAvp true d r = .inl d ∧ traceAvp false d r = .inr r ∧
     "Trace-Reference" ∈ traceDataAvps := ⟨rfl, rfl, by decide⟩
 
-@[req "REQ-29273-7.1.2.2.1-035" "REQ-29273-7.1.2.2.1-036"
-  "REQ-29273-7.1.2.2.1-037" "REQ-29273-7.1.2.2.1-038"]
+@[req "REQ-29273-7.1.2.2.1-037" "REQ-29273-7.1.2.2.1-038"]
 theorem aaa_msisdn_charging (c : AaaContext) : (buildAaa c).msisdn = c.msisdn ∧
     (buildAaa c).chargingData = c.chargingData := ⟨rfl, rfl⟩
 
@@ -599,7 +591,7 @@ theorem aaa_time_location (c : AaaContext) (h : c.result = .success) :
   simp [buildAaa, hw]
 
 @[req "REQ-29273-7.1.2.2.1-043" "REQ-29273-7.1.2.2.1-044"
-  "REQ-29273-7.1.2.2.1-045" "REQ-29273-7.1.2.2.1-046"]
+  "REQ-29273-7.1.2.2.1-045"]
 theorem aaa_restrictions_mps (c : AaaContext) : (buildAaa c).coreRestrictions = c.coreRestrictions
     ∧ (buildAaa c).mps = mpsAvp c.mps c.operatorMps := ⟨rfl, rfl⟩
 
@@ -632,7 +624,7 @@ theorem aaa_apn_contents_sipto (a : ApnProfile) :
 theorem aaa_trace_avps : "Trace-Reference" ∈ traceDataAvps ∧ "Trace-Depth" ∈ traceDataAvps ∧
     "Trace-Event-List" ∈ traceDataAvps ∧ "Trace-Collection-Entity" ∈ traceDataAvps := by decide
 
-@[req "REQ-29273-7.1.2.2.1-062" "REQ-29273-7.1.2.2.1-063"]
+@[req "REQ-29273-7.1.2.2.1-062"]
 theorem aaa_trace_avps_2 : "Trace-Interface-List" ∈ traceDataAvps ∧
     "Trace-NE-Type-List" ∈ traceDataAvps := by decide
 
@@ -651,8 +643,7 @@ structure Sta where
 def buildStr (nai : String) (sid cause : Nat) : Str := ⟨nai, sid, cause⟩
 
 /-- The request carries the permanent identity and the reason; the answer the result. -/
-@[req "REQ-29273-7.1.2.3.1-003" "REQ-29273-7.1.2.3.1-004"
-  "REQ-29273-7.1.2.3.1-005" "REQ-29273-7.1.2.3.1-006"]
+@[req "REQ-29273-7.1.2.3.1-003" "REQ-29273-7.1.2.3.1-006"]
 theorem str_contents (n : String) (s c : Nat) : (buildStr n s c).userName = n ∧
     (buildStr n s c).cause = c := ⟨rfl, rfl⟩
 
@@ -677,7 +668,7 @@ theorem asr_contents (n : String) (s : Nat) (a b : Bool) : (buildAsr n s a b).us
   exact ⟨rfl, strExpected_asr a b⟩
 
 /-- The following STR says DIAMETER_ADMINISTRATIVE and is answered with success. -/
-@[req "REQ-29273-7.1.2.4.1-008" "REQ-29273-7.1.2.4.1-009" "REQ-29273-7.1.2.4.1-010"]
+@[req "REQ-29273-7.1.2.4.1-008" "REQ-29273-7.1.2.4.1-009"]
 theorem asr_str_cause : terminationAdministrative = 4 ∧
     (strAfterAbort ⟨1, "u", true⟩ .success) = some 4 ∧ Result.success.code = 2001 :=
   ⟨rfl, rfl, rfl⟩
@@ -697,19 +688,17 @@ def reAuthAuthorizeOnly : Nat := 0
 def buildRar (nai : String) (sid : Nat) (epdg : String) : Rar :=
   ⟨nai, sid, reAuthAuthorizeOnly, epdg⟩
 
-@[req "REQ-29273-7.1.2.5.1-011" "REQ-29273-7.1.2.5.1-012"
-  "REQ-29273-7.1.2.5.1-013" "REQ-29273-7.1.2.5.1-014"]
+@[req "REQ-29273-7.1.2.5.1-011" "REQ-29273-7.1.2.5.1-016"]
 theorem rar_contents (n e : String) (s : Nat) : (buildRar n s e).userName = n ∧
     (buildRar n s e).destinationHost = e := ⟨rfl, rfl⟩
 
 /-- The request type of an unsolicited re-authorization is AUTHORIZE_ONLY. -/
-@[req "REQ-29273-7.1.2.5.1-015" "REQ-29273-7.1.2.5.1-016"]
+@[req "REQ-29273-7.1.2.5.1-015" "REQ-29273-7.1.2.5.1-014"]
 theorem rar_authorize_only (n e : String) (s : Nat) :
     (buildRar n s e).requestType = reAuthAuthorizeOnly := rfl
 
 /-- The answer identifies the user and reports the result. -/
-@[req "REQ-29273-7.1.2.5.1-017" "REQ-29273-7.1.2.5.1-018"
-  "REQ-29273-7.1.2.5.1-019" "REQ-29273-7.1.2.5.1-020"]
+@[req "REQ-29273-7.1.2.5.1-020"]
 theorem raa_result : Result.success.code = 2001 ∧ Result.unknownSessionId.code = 5002 := ⟨rfl, rfl⟩
 
 end FiveGLean.TS29273.Swm

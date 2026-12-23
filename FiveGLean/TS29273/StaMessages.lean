@@ -133,19 +133,18 @@ def buildDer (c : AccessContext) : Der :=
     highPriority := c.accessPriority && c.operatorAllowsPriority }
 
 /-- The request identifies the user and carries the EAP payload. -/
-@[req "REQ-29273-5.1.2.1.1-032" "REQ-29273-5.1.2.1.1-033"
-  "REQ-29273-5.1.2.1.1-035" "REQ-29273-5.1.2.1.1-036"]
+@[req "REQ-29273-5.1.2.1.1-032" "REQ-29273-5.1.2.1.1-035"]
 theorem der_identity (c : AccessContext) : (buildDer c).userName = c.identity ∧
     (buildDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
 /-- The request asks for authentication and authorization and carries the layer 2 address. -/
-@[req "REQ-29273-5.1.2.1.1-037" "REQ-29273-5.1.2.1.1-038"]
+@[req "REQ-29273-5.1.2.1.1-037" "REQ-29273-5.1.2.1.1-038"
+  "REQ-29273-5.1.2.1.1-036"]
 theorem der_type_layer2 (c : AccessContext) : (buildDer c).authRequestType = 3 ∧
     (buildDer c).layer2 = c.layer2 := ⟨rfl, rfl⟩
 
 /-- The QoS capabilities and the mobility capabilities are those of the access network. -/
-@[req "REQ-29273-5.1.2.1.1-039" "REQ-29273-5.1.2.1.1-040"
-  "REQ-29273-5.1.2.1.1-041" "REQ-29273-5.1.2.1.1-042"]
+@[req "REQ-29273-5.1.2.1.1-039" "REQ-29273-5.1.2.1.1-040"]
 theorem der_capabilities (c : AccessContext) : (buildDer c).qos = c.supportsQos ∧
     (buildDer c).mip6 = c.supports := ⟨rfl, rfl⟩
 
@@ -173,8 +172,7 @@ theorem der_network_name (c : AccessContext) :
   refine ⟨fun h => ?_, fun h => ?_⟩ <;> simp [buildDer, h]
 
 /-- The visited network identifier identifies the visited network when present. -/
-@[req "REQ-29273-5.1.2.1.1-053" "REQ-29273-5.1.2.1.1-054"
-  "REQ-29273-5.1.2.1.1-055" "REQ-29273-5.1.2.1.1-056"]
+@[req "REQ-29273-5.1.2.1.1-055"]
 theorem der_visited (c : AccessContext) : (buildDer c).visitedNetwork = c.visitedNetwork := rfl
 
 /-- The APN and the terminal information are those available to the access network. -/
@@ -265,12 +263,8 @@ theorem der_erp_priority (c : AccessContext) : (buildDer c).erpRealm = c.erpReal
   ⟨rfl, by simp [buildDer]⟩
 
 /-- References of the request table to the clause 4 definitions of identity and EAP. -/
-@[req "REQ-29273-5.1.2.1.1-034" "REQ-29273-5.1.2.1.1-060"
-  "REQ-29273-5.1.2.1.1-075" "REQ-29273-5.1.2.1.1-076"]
+@[req "REQ-29273-5.1.2.1.1-075"]
 theorem der_leading_digit (c : AccessContext) : (buildDer c).userName = c.identity := rfl
-
-@[req "REQ-29273-5.1.2.1.1-077"]
-theorem der_identity_again (c : AccessContext) : (buildDer c).userName = c.identity := rfl
 
 /-! ## The answer (table 5.1.2.1.1/2) -/
 
@@ -448,11 +442,6 @@ theorem dea_eap (d : Decision) (a : AnswerData) (h1 : a.authenticated = true) (h
     (buildDea d a).eapPayload = none := by
   simp [buildDea, h1, h2, h3, h4]
 
-/-- STa errors are sent in Experimental-Result. -/
-@[req "REQ-29273-5.1.2.1.1-082" "REQ-29273-5.1.2.1.1-083"]
-theorem dea_errors (d : Decision) (a : AnswerData) :
-    (buildDea d a).result = d.result := rfl
-
 /-- The session alive time and the master key come only with success. -/
 @[req "REQ-29273-5.1.2.1.1-084" "REQ-29273-5.1.2.1.1-085" "REQ-29273-5.1.2.1.1-086"]
 theorem dea_success_only (d : Decision) (a : AnswerData) :
@@ -617,7 +606,7 @@ theorem dea_faRk (d : Decision) (a : AnswerData) (h1 : d.mip4 = true)
   simp [buildDea, h1, h2, h3]
 
 /-- Trace activation is relayed; the data are either activation or removal. -/
-@[req "REQ-29273-5.1.2.1.1-128" "REQ-29273-5.1.2.1.1-129" "REQ-29273-5.1.2.1.1-130"]
+@[req "REQ-29273-5.1.2.1.1-128"]
 theorem dea_trace (d : Decision) (a : AnswerData) : (buildDea d a).trace = a.trace := rfl
 
 /-- Streaming reporting carries the consumer URI and then the collection entity is ignored. -/
@@ -753,20 +742,10 @@ def ApnEntry.ofSubscribed (p : SubscribedApn) : ApnEntry :=
     visitedNetwork := p.visitedNetwork, sipto := p.sipto, haApn := p.haApn }
 
 /-- The APN name and QoS profile are those of the subscription. -/
-@[req "REQ-29273-5.1.2.1.1-179" "REQ-29273-5.1.2.1.1-180"
-  "REQ-29273-5.1.2.1.1-181" "REQ-29273-5.1.2.1.1-182"]
+@[req "REQ-29273-5.1.2.1.1-179" "REQ-29273-5.1.2.1.1-180"]
 theorem apnEntry_apn (p : SubscribedApn) : (ApnEntry.ofSubscribed p).apn = p.apn ∧
     (ApnEntry.ofSubscribed p).qos = p.qos ∧ (ApnEntry.ofSubscribed p).staticIp = p.staticIp ∧
     (ApnEntry.ofSubscribed p).pdnTypes = p.pdnTypes := ⟨rfl, rfl, rfl, rfl⟩
-
-/-- So are the PDN GW identity and allocation type, the dynamic address permission, the AMBR,
-the visited network, the SIPTO permission and the HA-APN. -/
-@[req "REQ-29273-5.1.2.1.1-183" "REQ-29273-5.1.2.1.1-184"
-  "REQ-29273-5.1.2.1.1-187" "REQ-29273-5.1.2.1.1-188"]
-theorem apnEntry_identity (p : SubscribedApn) : (ApnEntry.ofSubscribed p).pgw = p.pgw ∧
-    (ApnEntry.ofSubscribed p).pgwAllocation = p.pgwAllocation ∧
-    (ApnEntry.ofSubscribed p).ambr = p.ambr ∧
-    (ApnEntry.ofSubscribed p).sipto = p.sipto := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The trace parameters of a Trace-Data AVP: the reference, depth, events and collection
 entity, and for the PDN GW the interfaces and node type. -/
@@ -810,5 +789,11 @@ theorem dea_default_apn_ref (d : Decision) (a : AnswerData) (s : String)
 theorem dea_default_apn_ref2 (d : Decision) (a : AnswerData) (s : String)
     (h : (buildDea d a).defaultApn = some s) : d.trusted = true :=
   (dea_default_apn d a s h).2.1
+
+/-- How the errors of this message are carried. -/
+@[req "REQ-29273-5.1.2.1.1-082" "REQ-29273-5.1.2.1.1-083"]
+theorem dea_error_avps (r : Result) (h : r.family = .experimental) :
+    r.avps = ⟨none, some (FiveGLean.TS29212.vendor3gpp, r.code)⟩ :=
+  (Result.avps_by_family r).2 h
 
 end FiveGLean.TS29273.Sta

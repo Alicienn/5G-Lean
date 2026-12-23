@@ -43,8 +43,7 @@ def EpdgSessions.newSa (e : EpdgSessions) (ue : Nat) : EpdgSessions × Nat :=
 
 /-- The procedure runs between ePDG and AAA Server/Proxy and starts with the UE's tunnel
 establishment request, forwarding the IKEv2 exchange. -/
-@[req "REQ-29273-7.1.2.1.1-001" "REQ-29273-7.1.2.1.1-002"
-  "REQ-29273-7.1.2.1.1-003" "REQ-29273-7.1.2.1.1-004"]
+@[req "REQ-29273-7.1.2.1.1-003" "REQ-29273-7.1.2.1.1-004"]
 theorem newSa_start (e : EpdgSessions) (ue : Nat) :
     (e.newSa ue).2 = e.next ∧ ((e.newSa ue).1.sa.head?) = some (e.next, ue) := ⟨rfl, rfl⟩
 
@@ -75,7 +74,6 @@ theorem s2b_any_variant (f : Mip6Flags) (h : nbmAllowed f = true) :
   intro hp
   simpa [hp] using h
 
-@[req "REQ-29273-7.1.2.1.1-009" "REQ-29273-7.1.2.1.1-010" "REQ-29273-7.1.2.1.1-016"]
 theorem s2b_no_nbm : s2bAllowed { assignLocalIp := true } = [] ∧
     s2bAllowed (authorizedMip6 false true false) = [] := ⟨rfl, rfl⟩
 
@@ -95,8 +93,7 @@ def resolvePgw (resolve : String → String) : PgwId → String
   | .fqdn n => resolve n
   | .address a => a
 
-@[req "REQ-29273-7.1.2.1.1-011" "REQ-29273-7.1.2.1.1-012"
-  "REQ-29273-7.1.2.1.1-013" "REQ-29273-7.1.2.1.1-014"]
+@[req "REQ-29273-7.1.2.1.1-014"]
 theorem resolvePgw_cases (r : String → String) (n a : String) :
     resolvePgw r (.fqdn n) = r n ∧ resolvePgw r (.address a) = a := ⟨rfl, rfl⟩
 
@@ -134,10 +131,12 @@ def serverAfterHss : HssReply → RedirectAnswer
 /-- The HSS errors are relayed, and another server's registration yields a redirect with its
 Diameter URI. -/
 @[req "REQ-29273-7.1.2.1.2-003" "REQ-29273-7.1.2.1.2-004" "REQ-29273-7.1.2.1.2-005"]
-theorem serverAfterHss_errors (s : String) :
+theorem serverAfterHss_errors (p : Profile) (s : String) :
     (serverAfterHss .unknown).result = .userUnknown ∧
       (serverAfterHss (.otherServer s)).result = .redirect ∧
-      (serverAfterHss (.otherServer s)).redirectHosts = ["aaa://" ++ s] := ⟨rfl, rfl, rfl⟩
+      (serverAfterHss (.otherServer s)).redirectHosts = ["aaa://" ++ s] ∧
+      (serverAfterHss (.ok p)).result = authorize p :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The IMEI check of the home network server, when policy requires it for an ePDG in the
 HPLMN. -/
@@ -145,7 +144,7 @@ def serverImeiCheck (required homeEpdg : Bool) (status : Option EquipmentStatus)
     (continueUnknown : Bool) : Result :=
   if required && homeEpdg then imeiCheck status continueUnknown else .success
 
-@[req "REQ-29273-7.1.2.1.2-007" "REQ-29273-7.1.2.1.2-008" "REQ-29273-7.1.2.1.2-009"]
+@[req "REQ-29273-7.1.2.1.2-007" "REQ-29273-7.1.2.1.2-008"]
 theorem serverImei_stop (c : Bool) :
     serverImeiCheck true true (some .blacklisted) c = .illegalEquipment ∧
       serverImeiCheck false true (some .blacklisted) c = .success := ⟨rfl, rfl⟩
@@ -170,7 +169,7 @@ authentication data. -/
 def authMethodRun (ok exception : Bool) : Result :=
   if exception then otherCase else if ok then .success else .authorizationRejected
 
-@[req "REQ-29273-7.1.2.1.2-014" "REQ-29273-7.1.2.1.2-015"]
+@[req "REQ-29273-7.1.2.1.2-015"]
 theorem exception_unableToComply (ok : Bool) : authMethodRun ok true = .unableToComply := rfl
 
 /-- A DSMIPv6 S6b session gets the trust relationship. -/
@@ -223,8 +222,8 @@ theorem homeAgent_static (s : String) (f : String → String) (e : String) :
 
 /-- The flags of the request show whether the ePDG supports NBM; the server's decision is in the
 answer flags. -/
-@[req "REQ-29273-7.1.2.1.2-027" "REQ-29273-7.1.2.1.2-028"
-  "REQ-29273-7.1.2.1.2-029" "REQ-29273-7.1.2.1.2-030"]
+@[req "REQ-29273-7.1.2.1.2-027" "REQ-29273-7.1.2.1.2-029"
+  "REQ-29273-7.1.2.1.2-030"]
 theorem server_nbm_decision :
     answerFlags .nbm = some { pmip6 := true, gtpv2 := true } ∧
       nbmAllowed { pmip6 := true } = true ∧ nbmAllowed { gtpv2 := true } = true :=
@@ -240,7 +239,7 @@ Service-Selection when it is what authorized the request. -/
 def serviceSelectionValue (requested : String) (wildcardAuthorized : Bool) : String :=
   if wildcardAuthorized then "*" else requested
 
-@[req "REQ-29273-7.1.2.1.2-033" "REQ-29273-7.1.2.1.2-034" "REQ-29273-7.1.2.1.2-035"]
+@[req "REQ-29273-7.1.2.1.2-033" "REQ-29273-7.1.2.1.2-035"]
 theorem wildcard_selection (a : String) : serviceSelectionValue a true = "*" ∧
     serviceSelectionValue a false = a ∧ Result.success.code = 2001 := ⟨rfl, rfl, rfl⟩
 
@@ -249,7 +248,7 @@ non-roaming user. -/
 def emergencyInfoToSend (emergency roaming : Bool) (fromHss : Option String) : Option String :=
   if emergency && !roaming then fromHss else none
 
-@[req "REQ-29273-7.1.2.1.2-036" "REQ-29273-7.1.2.1.2-037"]
+@[req "REQ-29273-7.1.2.1.2-036"]
 theorem emergencyInfo_roaming (p : Option String) :
     emergencyInfoToSend true true p = none ∧ emergencyInfoToSend true false p = p := ⟨rfl, rfl⟩
 
@@ -271,16 +270,10 @@ def precedence (emergency : Bool) : Nat := if emergency then 0 else 1
 @[req "REQ-29273-7.1.2.1.2-040" "REQ-29273-7.1.2.1.2-041"]
 theorem emergency_precedence : precedence true < precedence false := by decide
 
-/-- WLAN location known to the server is passed to the ePDG with its timestamp. -/
-def locationForEpdg (stored : Option (String × Option Nat)) : Option (String × Option Nat) := stored
-
-@[req "REQ-29273-7.1.2.1.2-042" "REQ-29273-7.1.2.1.2-043"]
-theorem location_passed (l : Option (String × Option Nat)) : locationForEpdg l = l := rfl
-
 /-! ### Emergency sessions -/
 
 /-- When all UEs may, the SWx procedures and the authorization checks are skipped. -/
-@[req "REQ-29273-7.1.2.1.2-044" "REQ-29273-7.1.2.1.2-045"]
+@[req "REQ-29273-7.1.2.1.2-044"]
 theorem swm_emergency_all (u : EmergencyUe) : emergencyAdmission .allUes u = .admit ∧
     fetchNeeded {} = true := ⟨rfl, rfl⟩
 
@@ -335,12 +328,11 @@ def proxyImeiCheck (required visitedEpdg : Bool) (status : Option EquipmentStatu
   else ⟨.success, false⟩
 
 /-- A stopped procedure is answered with illegal equipment and terminated at the server. -/
-@[req "REQ-29273-7.1.2.1.3-001" "REQ-29273-7.1.2.1.3-002"
-  "REQ-29273-7.1.2.1.3-003" "REQ-29273-7.1.2.1.3-004"]
+@[req "REQ-29273-7.1.2.1.3-003" "REQ-29273-7.1.2.1.3-004"]
 theorem proxy_imei_stop (c : Bool) :
     proxyImeiCheck true true (some .blacklisted) c = ⟨.illegalEquipment, true⟩ := rfl
 
-@[req "REQ-29273-7.1.2.1.3-005" "REQ-29273-7.1.2.1.3-006" "REQ-29273-7.1.2.1.3-007"]
+@[req "REQ-29273-7.1.2.1.3-005" "REQ-29273-7.1.2.1.3-006"]
 theorem proxy_imei_messages (c : Bool) :
     (proxyImeiCheck true true (some .blacklisted) c).answer = .illegalEquipment ∧
       (proxyImeiCheck true true (some .blacklisted) c).sendStrToServer = true ∧
@@ -427,7 +419,7 @@ theorem handover_uses_info (p d : String) :
 def s2bChoice (configured : Option S2bVariant) (fromDns : List S2bVariant) : Option S2bVariant :=
   configured.or fromDns.head?
 
-@[req "REQ-29273-7.1.2.1.4-012" "REQ-29273-7.1.2.1.4-013"]
+@[req "REQ-29273-7.1.2.1.4-013"]
 theorem s2b_configured (v : S2bVariant) (l : List S2bVariant) :
     s2bChoice (some v) l = some v ∧ s2bChoice none (v :: l) = some v := ⟨rfl, rfl⟩
 
@@ -444,7 +436,7 @@ theorem selectSmfPgw_restricted (a b : Bool) : selectSmfPgw a true b = false := 
 be resolved to the home agent address for DSMIPv6. -/
 def startsTraceAtPgw (gtp traceData : Bool) : Bool := gtp && traceData
 
-@[req "REQ-29273-7.1.2.1.4-016" "REQ-29273-7.1.2.1.4-017"]
+@[req "REQ-29273-7.1.2.1.4-016"]
 theorem trace_started : startsTraceAtPgw true true = true ∧ startsTraceAtPgw false true = false :=
   ⟨rfl, rfl⟩
 
@@ -531,8 +523,8 @@ def AarTrigger.purpose : AarTrigger → List String
   | .outerAddressChange => ["update local IP", "retrieve WLAN location"]
   | .profileModification => ["update authorization"]
 
-@[req "REQ-29273-7.1.2.2.1-001" "REQ-29273-7.1.2.2.1-002"
-  "REQ-29273-7.1.2.2.1-003" "REQ-29273-7.1.2.2.1-004"]
+@[req "REQ-29273-7.1.2.2.1-002" "REQ-29273-7.1.2.2.1-003"
+  "REQ-29273-7.1.2.2.1-004"]
 theorem aar_triggers : AarTrigger.outerAddressChange.purpose.length = 2 ∧
     "update local IP" ∈ AarTrigger.outerAddressChange.purpose ∧
     "update authorization" ∈ AarTrigger.reauthRequest.purpose := by decide
@@ -577,7 +569,7 @@ downloaded with the authentication data. -/
 def aaaLocation (requested : Bool) (known : Option (String × Option Nat)) :
     Option (String × Option Nat) := if requested then known else none
 
-@[req "REQ-29273-7.1.2.2.2-007" "REQ-29273-7.1.2.2.2-008" "REQ-29273-7.1.2.2.2-009"]
+@[req "REQ-29273-7.1.2.2.2-007"]
 theorem location_on_request (k : Option (String × Option Nat)) :
     aaaLocation true k = k ∧ aaaLocation false k = none := ⟨rfl, rfl⟩
 
@@ -617,7 +609,7 @@ theorem proxy_records :
 IKE SA only for a location request. -/
 def locationSas (sas : List Nat) : List Nat := sas.take 1
 
-@[req "REQ-29273-7.1.2.2.4-001" "REQ-29273-7.1.2.2.4-003" "REQ-29273-7.1.2.2.4-008"]
+@[req "REQ-29273-7.1.2.2.4-003"]
 theorem location_one_sa (s : Nat) (t : List Nat) : locationSas (s :: t) = [s] := rfl
 
 /-- After the answer the ePDG stores the APN data and authorizes address types from it, or
@@ -641,7 +633,7 @@ def traceOnAnswer (gtp : Bool) (t : String ⊕ String) : Option String :=
   | .inl d => if gtp then some ("activate " ++ d) else none
   | .inr r => if gtp then some ("deactivate " ++ r) else none
 
-@[req "REQ-29273-7.1.2.2.4-009" "REQ-29273-7.1.2.2.4-010" "REQ-29273-7.1.2.2.4-011"]
+@[req "REQ-29273-7.1.2.2.4-009" "REQ-29273-7.1.2.2.4-010"]
 theorem trace_stop (r : String) : traceOnAnswer true (.inr r) = some ("deactivate " ++ r) ∧
     startsTraceAtPgw true true = true := ⟨rfl, rfl⟩
 
@@ -650,16 +642,15 @@ def epdgLocationOnAaa (stored : Option String) (requested : Bool) (answer : Opti
     Option String := if requested then answer else answer.or stored
 
 @[req "REQ-29273-7.1.2.2.4-012" "REQ-29273-7.1.2.2.4-013" "REQ-29273-7.1.2.2.4-014"]
-theorem location_deleted (s : Option String) : epdgLocationOnAaa s true none = none ∧
-    selectSmfPgw true true true = false := ⟨rfl, rfl⟩
+theorem location_deleted (x : String) (s : Option String) : epdgLocationOnAaa s true none = none ∧
+    selectSmfPgw true true true = false ∧
+      epdgLocationOnAaa s true (some x) = some x :=
+  ⟨rfl, rfl, rfl⟩
 
-/-- A change of the core network restrictions may trigger the detach. -/
-def detachOnRestriction (restrictedNow : Bool) : Bool := restrictedNow
-
-@[req "REQ-29273-7.1.2.2.4-015" "REQ-29273-7.1.2.2.4-016"]
-theorem detach_and_priority (c : AarContext) : detachOnRestriction true = true ∧
-    ((buildAar c).highPriority = true ↔ c.uePriority = true ∧ c.operatorAllowsPriority = true) :=
-  ⟨rfl, aar_priority c⟩
+@[req "REQ-29273-7.1.2.2.4-016"]
+theorem detach_and_priority (c : AarContext) :
+    (buildAar c).highPriority = true ↔ c.uePriority = true ∧ c.operatorAllowsPriority = true :=
+  aar_priority c
 
 @[req "REQ-29273-7.1.2.2.4-017" "REQ-29273-7.1.2.2.4-018"]
 theorem epdg_aaa_priority : prioritised ⟨false, true⟩ = true ∧ prioritised ⟨false, false⟩ = false :=
@@ -737,8 +728,7 @@ def epdgOnRar (l : List ActiveSession) (sid : Nat) (user : String) : ReauthOutco
 
 /-- The procedure modifies authorization parameters, for example after a subscriber profile
 change in the HSS. -/
-@[req "REQ-29273-7.1.2.5.1-001" "REQ-29273-7.1.2.5.1-002"
-  "REQ-29273-7.1.2.5.1-003" "REQ-29273-7.1.2.5.1-004"]
+@[req "REQ-29273-7.1.2.5.1-004"]
 theorem rar_issued (n e : String) (s : Nat) : (buildRar n s e).sessionId = s ∧
     (buildRar n s e).requestType = 0 := ⟨rfl, rfl⟩
 
@@ -749,7 +739,7 @@ AAR and AAA. -/
 theorem rar_triggers_aar (sid : Nat) (u : String) :
     (epdgOnRar [⟨sid, u⟩] sid u).startsAar = true := by simp [epdgOnRar]
 
-@[req "REQ-29273-7.1.2.5.1-009" "REQ-29273-7.1.2.5.1-010"]
+@[req "REQ-29273-7.1.2.5.1-009"]
 theorem rar_commands : Cmd.aar.code = 265 ∧ Cmd.rar.code = 258 := ⟨rfl, rfl⟩
 
 @[req "REQ-29273-7.1.2.5.2-001"]
@@ -794,7 +784,7 @@ def swmAvpCodes : List (String × Nat) :=
     ("High-Priority-Access-Info", 1542)]
 
 /-- Every AVP has its own code, and bit 0 of a mask is the least significant one. -/
-@[req "REQ-29273-7.2.3.1-001" "REQ-29273-7.2.3.1-002" "REQ-29273-7.2.3.1-003"]
+@[req "REQ-29273-7.2.3.1-001"]
 theorem swm_codes_distinct : (swmAvpCodes.map (·.2)).Nodup ∧ Nat.testBit 0x00000001 0 = true := by
   decide
 

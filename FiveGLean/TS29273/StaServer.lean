@@ -40,7 +40,7 @@ theorem anidEntitled_config (allowed : String → List String) (v a : String)
 def needsSwx (haveValid : Bool) : Bool := !haveValid
 
 @[req "REQ-29273-5.1.2.1.2-004" "REQ-29273-5.1.2.1.2-005"
-  "REQ-29273-5.1.2.1.2-024" "REQ-29273-5.1.2.1.2-025"]
+  "REQ-29273-5.1.2.1.2-025"]
 theorem swx_when_missing : needsSwx false = true ∧ needsSwx true = false := ⟨rfl, rfl⟩
 
 /-! ## Mobile Equipment check -/
@@ -72,7 +72,7 @@ def imeiStops (status : Option EquipmentStatus) (continueUnknown : Bool) : Optio
   if imeiCheck status continueUnknown = .success then none else some (true, .illegalEquipment)
 
 @[req "REQ-29273-5.1.2.1.2-008" "REQ-29273-5.1.2.1.2-009"
-  "REQ-29273-5.1.2.1.2-010" "REQ-29273-5.1.2.1.2-014"]
+  "REQ-29273-5.1.2.1.2-010"]
 theorem imei_prohibited (c : Bool) :
     imeiStops (some .blacklisted) c = some (true, .illegalEquipment) := rfl
 
@@ -182,7 +182,7 @@ theorem trust_to_pgw : trustToPgw true true = true := rfl
 def akaResult (ok exception : Bool) : Result :=
   if exception then .unableToComply else if ok then .success else .authorizationRejected
 
-@[req "REQ-29273-5.1.2.1.2-035" "REQ-29273-5.1.2.1.2-036"]
+@[req "REQ-29273-5.1.2.1.2-036"]
 theorem aka_exception (ok : Bool) : akaResult ok true = .unableToComply := rfl
 
 /-! ## Authorization checks -/
@@ -390,7 +390,7 @@ theorem download_apns (e : Bool) : (downloadFor e).vectors = true ∧
 def meiToSend (epc nswo : Bool) (mei : Option String) : Option String :=
   if epc || nswo then mei else none
 
-@[req "REQ-29273-5.1.2.1.2-071" "REQ-29273-5.1.2.1.2-072"]
+@[req "REQ-29273-5.1.2.1.2-071"]
 theorem mei_sent (m : Option String) : meiToSend true false m = m ∧
     meiToSend false true m = m ∧ meiToSend false false m = none := ⟨rfl, rfl, rfl⟩
 

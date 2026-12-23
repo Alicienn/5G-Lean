@@ -103,7 +103,7 @@ def s6bProfile : S6bMobility → String
 /-- With PMIPv6 or GTPv2 the LMA-to-AAA functionality updates the PDN GW identity and protocol;
 with the S2c reference point the PDN GW acts as the home agent of RFC 5778 and follows
 TS 33.402. -/
-@[req "REQ-29273-9.2.1-005" "REQ-29273-9.2.1-006" "REQ-29273-9.2.1-007"]
+@[req "REQ-29273-9.2.1-005" "REQ-29273-9.2.1-006"]
 theorem s6bProfile_values : s6bProfile .pmipOrGtp = "RFC 5779 (LMA to AAA)" ∧
     s6bProfile .dsmip = "RFC 5778 (HA) with the behaviour of TS 33.402" := ⟨rfl, rfl⟩
 
@@ -206,6 +206,13 @@ def Result.avps (r : Result) : ResultAvps :=
   | .base => ⟨some r.code, none⟩
   | .experimental => ⟨none, some (vendor3gpp, r.code)⟩
 
+/-- A base result goes in Result-Code, a 3GPP one in Experimental-Result with the 3GPP
+Vendor-Id. -/
+theorem Result.avps_by_family (r : Result) :
+    (r.family = .base → r.avps = ⟨some r.code, none⟩) ∧
+      (r.family = .experimental → r.avps = ⟨none, some (vendor3gpp, r.code)⟩) := by
+  constructor <;> intro h <;> simp [Result.avps, h]
+
 /-- Exactly one of Result-Code and Experimental-Result is present. -/
 theorem avps_exactly_one (r : Result) :
     r.avps.resultCode.isSome = !r.avps.experimental.isSome := by
@@ -243,7 +250,7 @@ theorem experimental_encoding (r : Result) (h : r.family = .experimental) :
   cases r <;> first | exact ⟨rfl, rfl⟩ | exact absurd h (by decide)
 
 /-- Transient failures may be retried, and the base protocol values apply. -/
-@[req "REQ-29273-10.4.1-001" "REQ-29273-10.4.1-002"]
+@[req "REQ-29273-10.4.1-001"]
 theorem transient_retry (r : Result) : mayRetry r = r.transient := rfl
 
 /-- The node that originates a 3GPP result, per the sub-clauses of 10.3. -/
@@ -410,8 +417,10 @@ theorem tryHosts_none (ok : String → Bool) (hs : List String) :
   simp [tryHosts, List.find?_eq_none]
 
 /-- The same information element applies on SWm and S6b. -/
-@[req "REQ-29273-5.1.2.1.1-116" "REQ-29273-5.1.2.1.1-117" "REQ-29273-7.1.2.1.1-056"]
-theorem tryHosts_empty (ok : String → Bool) : tryHosts ok [] = none := rfl
+@[req "REQ-29273-5.1.2.1.1-116" "REQ-29273-5.1.2.1.1-117"]
+theorem tryHosts_exhausted (ok : String → Bool) (hosts : List String) :
+    tryHosts ok hosts = none ↔ ∀ h ∈ hosts, ok h = false := by
+  simp [tryHosts]
 
 @[req "REQ-29273-7.1.2.1.1-057" "REQ-29273-7.1.2.1.1-058"
   "REQ-29273-7.1.2.1.1-059" "REQ-29273-7.1.2.1.1-060"]
@@ -420,8 +429,7 @@ theorem redirect_uri_swm (s : String) (ok : String → Bool)
     tryHosts ok (redirectAnswer s).redirectHosts = some ("aaa://" ++ s) := by
   simp [tryHosts, redirectAnswer, h]
 
-@[req "REQ-29273-7.1.2.1.1-061" "REQ-29273-7.1.2.1.1-062"
-  "REQ-29273-9.1.2.1.1-055" "REQ-29273-9.1.2.1.1-056"]
+@[req "REQ-29273-9.1.2.1.1-055" "REQ-29273-9.1.2.1.1-056"]
 theorem redirect_swm_s6b (s : String) : (redirectAnswer s).redirectHosts.length = 1 ∧
     (redirectAnswer s).result = .redirect := ⟨rfl, rfl⟩
 
@@ -431,8 +439,7 @@ theorem redirect_s6b (s : String) (ok : String → Bool) (h : ok ("aaa://" ++ s)
     tryHosts ok (redirectAnswer s).redirectHosts = none := by
   simp [tryHosts, redirectAnswer, h]
 
-@[req "REQ-29273-9.1.2.1.1-061" "REQ-29273-9.1.2.2.1-041"
-  "REQ-29273-9.1.2.2.1-042" "REQ-29273-9.1.2.2.1-043"]
+@[req "REQ-29273-9.1.2.2.1-041" "REQ-29273-9.1.2.2.1-042"]
 theorem redirect_s6b_auth (s : String) : (redirectAnswer s).redirectHosts.length = 1 := rfl
 
 @[req "REQ-29273-9.1.2.2.1-044" "REQ-29273-9.1.2.2.1-045"
@@ -442,8 +449,7 @@ theorem redirect_s6b_auth_first (s : String) (ok : String → Bool)
     tryHosts ok (redirectAnswer s).redirectHosts = some ("aaa://" ++ s) :=
   redirect_uri_swm s ok h
 
-@[req "REQ-29273-9.1.2.6.1-030" "REQ-29273-9.1.2.6.1-031"
-  "REQ-29273-9.1.2.6.1-032" "REQ-29273-9.1.2.6.1-033"]
+@[req "REQ-29273-9.1.2.6.1-030" "REQ-29273-9.1.2.6.1-031"]
 theorem redirect_mip4 (s : String) : (redirectAnswer s).result = .redirect ∧
     (redirectAnswer s).redirectHosts = ["aaa://" ++ s] := ⟨rfl, rfl⟩
 
@@ -513,6 +519,7 @@ theorem strExpected_asr (n e : Bool) : strExpected (asrAuthSessionState n e) = n
 def proxyAsrState (proxyNeedsStr : Bool) (fromServer : Option Nat) : Option Nat :=
   if proxyNeedsStr && !strExpected fromServer then some stateMaintained else fromServer
 
+@[req "REQ-29273-7.1.2.4.3-004"]
 theorem proxy_override_iff (p : Bool) (s : Option Nat) (h : proxyAsrState p s ≠ s) :
     p = true ∧ strExpected s = false := by
   unfold proxyAsrState at h
@@ -563,7 +570,7 @@ theorem swm_proxy_asr (p : ProxyState) (sid : Nat) :
     proxyRoute .aaaServer .epdg = .epdg ∧ (p.release sid .success).lookup sid = none :=
   ⟨rfl, release_success p sid⟩
 
-@[req "REQ-29273-7.1.2.4.3-002" "REQ-29273-7.1.2.4.3-003" "REQ-29273-7.1.2.4.3-004"]
+@[req "REQ-29273-7.1.2.4.3-002" "REQ-29273-7.1.2.4.3-003"]
 theorem swm_proxy_override :
     proxyAsrState true (some noStateMaintained) = some stateMaintained ∧
       (proxyOnStr true).forwarded = false ∧ (proxyOnStr true).localAnswer = some .success :=

@@ -75,8 +75,7 @@ def buildDsmipDer (c : DsmipContext) : DsmipDer :=
 
 /-- The user is identified in NAI form with the leading digit, the request asks for
 authentication and authorization, and carries the EAP payload. -/
-@[req "REQ-29273-9.1.2.1.1-001" "REQ-29273-9.1.2.1.1-002"
-  "REQ-29273-9.1.2.1.1-003" "REQ-29273-9.1.2.1.1-004"]
+@[req "REQ-29273-9.1.2.1.1-001" "REQ-29273-9.1.2.1.1-002"]
 theorem der_identity (c : DsmipContext) : (buildDsmipDer c).userName = c.nai ∧
     (buildDsmipDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
@@ -92,7 +91,7 @@ theorem der_plmn (c : DsmipContext) :
 
 /-- The access type when available, and the FQDN and IP addresses of the PDN GW. -/
 @[req "REQ-29273-9.1.2.1.1-010" "REQ-29273-9.1.2.1.1-011"
-  "REQ-29273-9.1.2.1.1-012" "REQ-29273-9.1.2.1.1-013"]
+  "REQ-29273-9.1.2.1.1-012"]
 theorem der_pgw (c : DsmipContext) : (buildDsmipDer c).accessType = c.accessType ∧
     (buildDsmipDer c).identity = c.identity ∧ (buildDsmipDer c).addresses = c.addresses :=
   ⟨rfl, rfl, rfl⟩
@@ -103,7 +102,7 @@ theorem der_profile (c : DsmipContext) : (buildDsmipDer c).mip6.pmip6 = false �
     (buildDsmipDer c).mip6.mip4 = false := ⟨rfl, rfl⟩
 
 /-- The APN is included only when the UE sent one. -/
-@[req "REQ-29273-9.1.2.1.1-016" "REQ-29273-9.1.2.1.1-017" "REQ-29273-9.1.2.1.1-018"]
+@[req "REQ-29273-9.1.2.1.1-017" "REQ-29273-9.1.2.1.1-018"]
 theorem der_apn (c : DsmipContext) : (buildDsmipDer c).apn = c.apnFromUe := rfl
 
 /-- Without an APN from the UE the PDN GW identity is assigned to the default APN. -/
@@ -113,7 +112,7 @@ theorem apn_default_when_absent (fallback : String) :
 
 /-- The QoS capabilities request a static QoS profile, at the initial attach. -/
 @[req "REQ-29273-9.1.2.1.1-020" "REQ-29273-9.1.2.1.1-021"
-  "REQ-29273-9.1.2.1.1-022" "REQ-29273-9.1.2.1.1-024"]
+  "REQ-29273-9.1.2.1.1-024"]
 theorem der_qos_coa (c : DsmipContext) : (buildDsmipDer c).qosCapability = c.qosCapability ∧
     (buildDsmipDer c).careOfAddress = c.careOfAddress := ⟨rfl, rfl⟩
 
@@ -126,8 +125,7 @@ theorem der_failure_ip (c : DsmipContext) : (buildDsmipDer c).aaaFailure = c.aaa
   simp [buildDsmipDer, h]
 
 /-- The same identity and EAP rules hold for the following requests. -/
-@[req "REQ-29273-9.1.2.1.1-028" "REQ-29273-9.1.2.1.1-029"
-  "REQ-29273-9.1.2.1.1-030" "REQ-29273-9.1.2.1.1-031"]
+@[req "REQ-29273-9.1.2.1.1-028" "REQ-29273-9.1.2.1.1-031"]
 theorem der_next (c : DsmipContext) : (buildDsmipDer c).userName = c.nai ∧
     (buildDsmipDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
@@ -251,18 +249,17 @@ theorem dsmip_redirect_order (ok : String → Bool) (l : List String) (s : Strin
 /-- The trust relationship is included when the server can decide it, and the trace activation
 when the HSS activated it. -/
 @[req "REQ-29273-9.1.2.1.1-062" "REQ-29273-9.1.2.1.1-063"
-  "REQ-29273-9.1.2.1.1-064" "REQ-29273-9.1.2.1.1-065"]
+  "REQ-29273-9.1.2.1.1-064"]
 theorem dea_trust_trace (d : DsmipData) : (buildDsmipDea d).trusted = d.trusted ∧
     (buildDsmipDea d).trace = d.trace := ⟨rfl, rfl⟩
 
 /-- The content of the trace data, as for STa. -/
-@[req "REQ-29273-9.1.2.1.1-066" "REQ-29273-9.1.2.1.1-067"
-  "REQ-29273-9.1.2.1.1-068" "REQ-29273-9.1.2.1.1-069"]
+@[req "REQ-29273-9.1.2.1.1-068" "REQ-29273-9.1.2.1.1-069"]
 theorem dea_trace_data (u : String) (c : Option String) : traceSink (some u) c true = some u :=
   rfl
 
-@[req "REQ-29273-9.1.2.1.1-070" "REQ-29273-9.1.2.1.1-071"
-  "REQ-29273-9.1.2.1.1-072" "REQ-29273-9.1.2.1.1-073"]
+@[req "REQ-29273-9.1.2.1.1-071" "REQ-29273-9.1.2.1.1-072"
+  "REQ-29273-9.1.2.1.1-073"]
 theorem dea_trace_fields (r col : String) (n : Nat) (ev : List Nat) (i : Option (List Nat)) :
     (traceForPgw r n ev col i).reference = r ∧ (traceForPgw r n ev col i).depth = n ∧
       (traceForPgw r n ev col i).events = ev := ⟨rfl, rfl, rfl⟩
@@ -329,13 +326,12 @@ def buildAar (c : AuthContext) : Aar :=
     emergencyIndication := c.emergency }
 
 /-- The PDN GW updates its identity to the server and HSS, and may get static QoS data. -/
-@[req "REQ-29273-9.1.2.2.1-001" "REQ-29273-9.1.2.2.1-002"
-  "REQ-29273-9.1.2.2.1-003" "REQ-29273-9.1.2.2.1-004"]
+@[req "REQ-29273-9.1.2.2.1-004"]
 theorem aar_identity (c : AuthContext) : (buildAar c).userName = c.identity ∧
     (buildAar c).apn = c.apn := ⟨rfl, rfl⟩
 
 /-- The request asks for authorization only. -/
-@[req "REQ-29273-9.1.2.2.1-005" "REQ-29273-9.1.2.2.1-006" "REQ-29273-9.1.2.2.1-007"]
+@[req "REQ-29273-9.1.2.2.1-006" "REQ-29273-9.1.2.2.1-007"]
 theorem aar_authorize_only (c : AuthContext) : (buildAar c).authRequestType = 2 := rfl
 
 /-- The PDN GW identity is on the first request of an APN, and for emergency connections. -/
@@ -487,14 +483,13 @@ theorem aaa_trace (d : AuthData) (h : (buildAaa d).trace ≠ none) : d.protocol 
   · rfl
   · simp [hp] at h
 
-@[req "REQ-29273-9.1.2.2.1-052" "REQ-29273-9.1.2.2.1-053"
-  "REQ-29273-9.1.2.2.1-054" "REQ-29273-9.1.2.2.1-055"]
+@[req "REQ-29273-9.1.2.2.1-054" "REQ-29273-9.1.2.2.1-055"]
 theorem aaa_trace_streaming (u : String) (c : Option String) :
     traceSink (some u) c true = some u := rfl
 
 /-- The APN entries carry the subscription fields, and need not be sent for GTPv2. -/
-@[req "REQ-29273-9.1.2.2.1-056" "REQ-29273-9.1.2.2.1-057"
-  "REQ-29273-9.1.2.2.1-058" "REQ-29273-9.1.2.2.1-059"]
+@[req "REQ-29273-9.1.2.2.1-057" "REQ-29273-9.1.2.2.1-058"
+  "REQ-29273-9.1.2.2.1-059"]
 theorem aaa_apn_entry (p : SubscribedApn) : (ApnEntry.ofSubscribed p).pgw = p.pgw ∧
     (ApnEntry.ofSubscribed p).qos = p.qos ∧ (ApnEntry.ofSubscribed p).ambr = p.ambr :=
   ⟨rfl, rfl, rfl⟩
@@ -548,13 +543,12 @@ def buildMip4Request (c : Mip4Context) : Mip4Request :=
     mnHaSpi := if c.hasKeyForSpi then none else some c.spi }
 
 /-- Security parameters are exchanged, and the request names the user. -/
-@[req "REQ-29273-9.1.2.6.1-001" "REQ-29273-9.1.2.6.1-002"
-  "REQ-29273-9.1.2.6.1-003" "REQ-29273-9.1.2.6.1-004"]
+@[req "REQ-29273-9.1.2.6.1-004"]
 theorem mip4_identity (c : Mip4Context) : (buildMip4Request c).userName = c.identity ∧
     (buildMip4Request c).pgwIdentity = c.pgwIdentity := ⟨rfl, rfl⟩
 
-@[req "REQ-29273-9.1.2.6.1-005" "REQ-29273-9.1.2.6.1-006"
-  "REQ-29273-9.1.2.6.1-007" "REQ-29273-9.1.2.6.1-008"]
+@[req "REQ-29273-9.1.2.6.1-006" "REQ-29273-9.1.2.6.1-007"
+  "REQ-29273-9.1.2.6.1-008"]
 theorem mip4_type (c : Mip4Context) : (buildMip4Request c).authRequestType = 2 ∧
     (buildMip4Request c).pgwIdentity = c.pgwIdentity := ⟨rfl, rfl⟩
 
@@ -566,7 +560,7 @@ theorem mip4_plmn (c : Mip4Context) :
 
 /-- The MIP4_SUPPORTED flag is set, and the APN of the RRQ is passed on. -/
 @[req "REQ-29273-9.1.2.6.1-011" "REQ-29273-9.1.2.6.1-012"
-  "REQ-29273-9.1.2.6.1-013" "REQ-29273-9.1.2.6.1-014"]
+  "REQ-29273-9.1.2.6.1-014"]
 theorem mip4_features (c : Mip4Context) : (buildMip4Request c).features.mip4 = true ∧
     (buildMip4Request c).apn = c.apnFromRrq := ⟨rfl, rfl⟩
 
@@ -694,8 +688,7 @@ def terminationFor (handover : Bool) : Nat := if handover then 7 else 1
 
 /-- The PDN GW terminates a session identified by its Session-Id, naming the permanent identity
 and the reason. -/
-@[req "REQ-29273-9.1.2.3.1-001" "REQ-29273-9.1.2.3.1-002"
-  "REQ-29273-9.1.2.3.1-003" "REQ-29273-9.1.2.3.1-004"]
+@[req "REQ-29273-9.1.2.3.1-002" "REQ-29273-9.1.2.3.1-003"]
 theorem str_contents (sid : Nat) (u : String) (h : Bool) :
     (⟨sid, u, terminationFor h⟩ : Str).userName = u ∧
       (⟨sid, u, terminationFor h⟩ : Str).sessionId = sid := ⟨rfl, rfl⟩
@@ -766,8 +759,8 @@ theorem rar_flags (u : String) (t : Bool) :
       (buildRar u t true).flags = ⟨false, true⟩ := by
   cases t <;> exact ⟨rfl, rfl⟩
 
-@[req "REQ-29273-9.1.2.5.1-003" "REQ-29273-9.1.2.5.1-004"
-  "REQ-29273-9.1.2.5.1-005" "REQ-29273-9.1.2.5.1-006"]
+@[req "REQ-29273-9.1.2.5.1-003" "REQ-29273-9.1.2.5.1-005"
+  "REQ-29273-9.1.2.5.1-006"]
 theorem rar_contents (u : String) (t r : Bool) : (buildRar u t r).userName = u ∧
     (buildRar u t r).requestType = .authorizeOnly := ⟨rfl, rfl⟩
 
@@ -777,8 +770,7 @@ theorem raa_result (r : Result) :
     r.avps.resultCode.isSome = true ↔ r.avps.experimental.isNone = true := sta_result r
 
 /-- The authorization request after a re-authorization request asks for authorization only. -/
-@[req "REQ-29273-9.1.2.5.1-011" "REQ-29273-9.1.2.5.1-012"
-  "REQ-29273-9.1.2.5.1-013" "REQ-29273-9.1.2.5.1-014"]
+@[req "REQ-29273-9.1.2.5.1-011" "REQ-29273-9.1.2.5.1-013"]
 theorem aar_after_rar (c : AuthContext) : (buildAar c).userName = c.identity ∧
     (buildAar c).authRequestType = 2 := ⟨rfl, rfl⟩
 
@@ -800,8 +792,7 @@ theorem aar_after_rar_qos (c : AuthContext) (h : (buildAar c).qosCapability ≠ 
     c.initial = true := (aar_qos c h).1
 
 /-- Result codes 1xxx are for multi round exchanges, 2xxx for success. -/
-@[req "REQ-29273-9.1.2.5.1-024" "REQ-29273-9.1.2.5.1-025"
-  "REQ-29273-9.1.2.5.1-026" "REQ-29273-9.1.2.5.1-027"]
+@[req "REQ-29273-9.1.2.5.1-024" "REQ-29273-9.1.2.5.1-026"]
 theorem result_families : Result.multiRoundAuth.code / 1000 = 1 ∧ Result.success.code / 1000 = 2 :=
   by decide
 
@@ -832,8 +823,7 @@ theorem reauth_answer_trace_data (d : AuthData) (h : d.protocol = .pmip) :
     (buildAaa d).trace = d.trace := by
   simp [buildAaa, h]
 
-@[req "REQ-29273-9.1.2.5.1-040" "REQ-29273-9.1.2.5.1-041"
-  "REQ-29273-9.1.2.5.1-042" "REQ-29273-9.1.2.5.1-043"]
+@[req "REQ-29273-9.1.2.5.1-042" "REQ-29273-9.1.2.5.1-043"]
 theorem reauth_answer_trace (u : String) (c : Option String) :
     traceSink (some u) c true = some u := rfl
 
@@ -846,8 +836,8 @@ def sendTrustOnS6b (triggeredByAccessAuth s6bSession : Bool) (trusted : Bool) : 
 theorem trust_on_s6b (t : Bool) : sendTrustOnS6b true true t = some t ∧
     sendTrustOnS6b false true t = none := ⟨rfl, rfl⟩
 
-@[req "REQ-29273-9.1.2.5.1-046" "REQ-29273-9.1.2.5.1-047"
-  "REQ-29273-9.1.2.5.1-048" "REQ-29273-9.1.2.5.1-049"]
+@[req "REQ-29273-9.1.2.5.1-047" "REQ-29273-9.1.2.5.1-048"
+  "REQ-29273-9.1.2.5.1-049"]
 theorem reauth_apn_entry (p : SubscribedApn) : (ApnEntry.ofSubscribed p).qos = p.qos ∧
     (ApnEntry.ofSubscribed p).staticIp = p.staticIp ∧
     (ApnEntry.ofSubscribed p).vplmnDynamic = p.vplmnDynamic := ⟨rfl, rfl, rfl⟩
@@ -863,5 +853,11 @@ theorem reauth_trace_fields (r c : String) (n : Nat) (ev : List Nat) (i : Option
 theorem reauth_trace_interfaces (r c : String) (n : Nat) (ev : List Nat) (all : List Nat) :
     tracedInterfaces all (traceForPgw r n ev c none) = all ∧
       (traceForPgw r n ev c none).nodeType = "PDN GW" := ⟨rfl, rfl⟩
+
+/-- How the errors of this message are carried. -/
+@[req "REQ-29273-9.1.2.5.1-025" "REQ-29273-9.1.2.5.1-027"]
+theorem s6b_error_avps (r : Result) (h : r.family = .experimental) :
+    r.avps = ⟨none, some (FiveGLean.TS29212.vendor3gpp, r.code)⟩ :=
+  (Result.avps_by_family r).2 h
 
 end FiveGLean.TS29273.S6b

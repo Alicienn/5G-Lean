@@ -113,15 +113,6 @@ def staFeatureListId : Nat := 1
 @[req "REQ-29273-5.2.3.10-001"]
 theorem sta_feature_list : staFeatureListId = 1 := rfl
 
-/-- The network name AVPs hold the value field of the EAP-AKA' name attribute, unchanged. -/
-def nameAvp (attributeValue : List UInt8) : List UInt8 := attributeValue
-
-@[req "REQ-29273-5.2.3.14-001"]
-theorem full_name_value (v : List UInt8) : nameAvp v = v := rfl
-
-@[req "REQ-29273-5.2.3.15-001"]
-theorem short_name_value (v : List UInt8) : nameAvp v = v := rfl
-
 /-- Transport-Access-Type BBF. -/
 def transportBbf : Nat := 0
 

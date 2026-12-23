@@ -104,8 +104,7 @@ def serverResult (differentPgw relocate differentServer : Bool) : Result :=
 Service-Selection of the APN configuration with the mobility features. -/
 def apnsReturned (requested : String) (wildcard : Bool) : String := if wildcard then "*" else requested
 
-@[req "REQ-29273-9.1.2.1.3-001" "REQ-29273-9.1.2.1.3-002"
-  "REQ-29273-9.1.2.1.3-003" "REQ-29273-9.1.2.1.3-004"]
+@[req "REQ-29273-9.1.2.1.3-002" "REQ-29273-9.1.2.1.3-003"]
 theorem success_and_wildcard (a : String) : serverResult false false false = .success ∧
     apnsReturned a true = "*" ∧ apnsReturned a false = a := ⟨rfl, rfl, rfl⟩
 
@@ -270,8 +269,8 @@ def withoutProfile : ProfileFetch → RedirectAnswer × Bool
   | .userUnknown => (⟨.userUnknown, []⟩, false)
   | .profile => (⟨.authorizationRejected, []⟩, true)
 
-@[req "REQ-29273-9.1.2.2.3-010" "REQ-29273-9.1.2.2.3-011"
-  "REQ-29273-9.1.2.2.3-012" "REQ-29273-9.1.2.2.3-013"]
+@[req "REQ-29273-9.1.2.2.3-011" "REQ-29273-9.1.2.2.3-012"
+  "REQ-29273-9.1.2.2.3-013"]
 theorem without_profile (s : String) : (withoutProfile (.otherServer s)).1.redirectHosts =
     ["aaa://" ++ s] ∧ (withoutProfile .userUnknown).1.result = .userUnknown := ⟨rfl, rfl⟩
 
@@ -382,7 +381,7 @@ theorem pgw_asr (s : Bool) : (pgwOnAsr false true true s).result = .unknownSessi
 
 /-- A failed termination gives DIAMETER_UNABLE_TO_COMPLY, and a required STR has the cause
 ADMINISTRATIVE. -/
-@[req "REQ-29273-9.1.2.4.2-005" "REQ-29273-9.1.2.4.2-006" "REQ-29273-9.1.2.4.2-007"]
+@[req "REQ-29273-9.1.2.4.2-006" "REQ-29273-9.1.2.4.2-007"]
 theorem pgw_asr_failure (d n : Bool) : (pgwOnAsr true d false n).result = .unableToComply ∧
     (pgwOnAsr true d true true).sendStr = true ∧ terminationAdministrative = 4 := ⟨rfl, rfl, rfl⟩
 
@@ -507,7 +506,7 @@ theorem reauth_trace_effects (d r : String) (i : Option (String ⊕ String)) :
 /-! ## MIPv4 (clauses 9.1.2.6.2 to 9.1.2.6.4) -/
 
 /-- On an RRQ the PDN GW asks for authorization with the APN of the RRQ. -/
-@[req "REQ-29273-9.1.2.6.2-001" "REQ-29273-9.1.2.6.2-002" "REQ-29273-9.1.2.6.2-003"]
+@[req "REQ-29273-9.1.2.6.2-001" "REQ-29273-9.1.2.6.2-002"]
 theorem mip4_rrq (c : Mip4Context) : (buildMip4Request c).apn = c.apnFromRrq ∧
     (buildMip4Request c).userName = c.identity ∧
     (buildMip4Request c).authRequestType = 2 := ⟨rfl, rfl, rfl⟩
@@ -564,11 +563,11 @@ theorem mip4_proxy (s : ProxyState) (sid : Nat) (m r : Nat) :
 def rarHeader : Header := ⟨.rar, true, .aaaServer, .pgw⟩
 
 /-- The RAR is command 258 with the R bit, from the server or proxy to the PDN GW. -/
-@[req "REQ-29273-9.2.2.6.1-001" "REQ-29273-9.2.2.6.1-002"]
+@[req "REQ-29273-9.2.2.6.1-001"]
 theorem rar_command : rarHeader.cmd.code = 258 ∧ rarHeader.request = true ∧
     rarHeader.receiver = .pgw := ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-29273-9.2.2.6.2-001" "REQ-29273-9.2.2.6.2-002"]
+@[req "REQ-29273-9.2.2.6.2-001"]
 theorem raa_command : rarHeader.answer.cmd.code = 258 ∧ rarHeader.answer.request = false ∧
     rarHeader.answer.sender = .pgw := ⟨rfl, rfl, rfl⟩
 

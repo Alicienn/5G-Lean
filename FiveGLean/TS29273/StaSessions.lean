@@ -44,20 +44,19 @@ def buildRar (identity : String) (sid : Nat) (t : ReauthType) (lastOriginHost : 
 
 /-- The RAR identifies the user, states authorize only or authenticate and authorize, and is
 routed to the node which sent an earlier message. -/
-@[req "REQ-29273-5.1.2.3.1-023" "REQ-29273-5.1.2.3.1-024"
-  "REQ-29273-5.1.2.3.1-025" "REQ-29273-5.1.2.3.1-026"]
+@[req "REQ-29273-5.1.2.3.1-023" "REQ-29273-5.1.2.3.1-026"]
 theorem rar_contents (u h : String) (s : Nat) (t : ReauthType) :
     (buildRar u s t h).userName = u ∧ (buildRar u s t h).requestType = t ∧
       (buildRar u s t h).destination = h := ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-29273-5.1.2.3.1-027" "REQ-29273-5.1.2.3.1-028"
-  "REQ-29273-5.1.2.3.1-029" "REQ-29273-5.1.2.3.1-030"]
+@[req "REQ-29273-5.1.2.3.1-027"]
 theorem reauth_values :
     ReauthType.authorizeOnly.value = 0 ∧ ReauthType.authorizeAuthenticate.value = 1 :=
   ⟨rfl, rfl⟩
 
 /-- The IMSI based identity of the RAR has no leading digit. -/
-@[req "REQ-29273-5.1.2.3.1-031" "REQ-29273-5.1.2.3.1-036" "REQ-29273-5.1.2.3.1-037"]
+@[req "REQ-29273-5.1.2.3.1-031" "REQ-29273-5.1.2.3.1-036"
+  "REQ-29273-5.1.2.3.1-037" "REQ-29273-5.1.2.3.1-025"]
 theorem rar_identity_digit (d : Char) (rest : List Char) :
     stripSchemeDigit (String.ofList (d :: rest)) = String.ofList rest := by
   simp [stripSchemeDigit]
@@ -73,8 +72,7 @@ session is reported, else it accepts. -/
 def raaResult (authenticateOnly known : Bool) : Result :=
   if authenticateOnly then .invalidAvpValue else if known then .success else .userUnknown
 
-@[req "REQ-29273-5.1.2.3.1-032" "REQ-29273-5.1.2.3.1-033"
-  "REQ-29273-5.1.2.3.1-034" "REQ-29273-5.1.2.3.1-035"]
+@[req "REQ-29273-5.1.2.3.1-032"]
 theorem raa_disposition (k : Bool) : raaResult true k = .invalidAvpValue ∧
     raaResult false true = .success ∧ raaResult false false = .userUnknown := ⟨rfl, rfl, rfl⟩
 
@@ -97,12 +95,9 @@ def procedureFor : ReauthType → ReauthProcedure
 
 /-- A RAR makes the access network invoke at once the authorization, resp. the authentication
 and authorization, procedure. -/
-@[req "REQ-29273-5.1.2.3.1-001" "REQ-29273-5.1.2.3.1-002"
-  "REQ-29273-5.1.2.3.1-003" "REQ-29273-5.1.2.3.1-004"]
+@[req "REQ-29273-5.1.2.3.1-002"]
 theorem procedure_authorize : procedureFor .authorizeOnly = .authorization := rfl
 
-@[req "REQ-29273-5.1.2.3.1-005" "REQ-29273-5.1.2.3.1-006"
-  "REQ-29273-5.1.2.3.1-007" "REQ-29273-5.1.2.3.1-008"]
 theorem procedure_authenticate :
     procedureFor .authorizeAuthenticate = .authenticationAndAuthorization := rfl
 
@@ -122,8 +117,7 @@ def ReauthTrigger.procedure : ReauthTrigger → ReauthProcedure
   | .subscriptionChange => .authorization
   | .timer => .authenticationAndAuthorization
 
-@[req "REQ-29273-5.1.2.3.1-009" "REQ-29273-5.1.2.3.1-010"
-  "REQ-29273-5.1.2.3.1-011" "REQ-29273-5.1.2.3.1-012"]
+@[req "REQ-29273-5.1.2.3.1-011" "REQ-29273-5.1.2.3.1-012"]
 theorem access_check_authorization :
     ReauthTrigger.accessNetworkCheck.procedure = .authorization := rfl
 
@@ -135,8 +129,7 @@ def commandsFor : ReauthTrigger → List Cmd
   | .subscriptionChange => [.rar, .aar]
   | .timer => [.rar, .der]
 
-@[req "REQ-29273-5.1.2.3.1-013" "REQ-29273-5.1.2.3.1-017"
-  "REQ-29273-5.1.2.3.1-018" "REQ-29273-5.1.2.3.1-019"]
+@[req "REQ-29273-5.1.2.3.1-017" "REQ-29273-5.1.2.3.1-018"]
 theorem reauth_commands (t : ReauthType) : commandsFor .accessNetworkCheck = [.aar] ∧
     (commandsFor (.serverRar t)).head? = some .rar ∧ commandsFor .timer = [.rar, .der] :=
   ⟨rfl, rfl, rfl⟩
@@ -299,8 +292,7 @@ def buildReauthAnswer (d : ReauthData) : ReauthAnswer :=
     mps := d.mpsSubscribed }
 
 /-- The answer of a re-authorization is grouped into a result, errors in Experimental-Result. -/
-@[req "REQ-29273-5.1.2.3.1-047" "REQ-29273-5.1.2.3.1-048"
-  "REQ-29273-5.1.2.3.1-049" "REQ-29273-5.1.2.3.1-050"]
+@[req "REQ-29273-5.1.2.3.1-047"]
 theorem reauth_answer_result (d : ReauthData) :
     (buildReauthAnswer d).result = d.result ∧ (buildReauthAnswer d).requestType = 2 :=
   ⟨rfl, rfl⟩
@@ -345,7 +337,7 @@ theorem reauth_apns (d : ReauthData) :
   cases h : (!d.emergencyInitially && d.result == .success) <;> simp_all
 
 /-- Home Agent information with DHCPv6 based discovery, and the charging data. -/
-@[req "REQ-29273-5.1.2.3.1-062" "REQ-29273-5.1.2.3.1-063"]
+@[req "REQ-29273-5.1.2.3.1-063"]
 theorem reauth_charging (d : ReauthData) : (buildReauthAnswer d).charging = d.charging := rfl
 
 /-- The modified UE AMBR for HRPD with success. -/
@@ -371,8 +363,7 @@ def reauthTrace (signallingBased : Bool) (t : Option (TraceAction × Bool)) :
     Option (TraceAction × Bool) :=
   if signallingBased then t else none
 
-@[req "REQ-29273-5.1.2.3.1-068" "REQ-29273-5.1.2.3.1-069"
-  "REQ-29273-5.1.2.3.1-070" "REQ-29273-5.1.2.3.1-071"]
+@[req "REQ-29273-5.1.2.3.1-068"]
 theorem reauth_trace (t : Option (TraceAction × Bool)) :
     reauthTrace true t = t ∧ reauthTrace false t = none := ⟨rfl, rfl⟩
 
@@ -403,8 +394,7 @@ theorem reauth_usage_mps (d : ReauthData) : (buildReauthAnswer d).usageType = d.
 
 /-- The DER of a re-authentication: the same as the initial one, with authentication and
 authorization. -/
-@[req "REQ-29273-5.1.2.3.1-080" "REQ-29273-5.1.2.3.1-081"
-  "REQ-29273-5.1.2.3.1-082" "REQ-29273-5.1.2.3.1-083"]
+@[req "REQ-29273-5.1.2.3.1-080" "REQ-29273-5.1.2.3.1-083"]
 theorem reauthentication_request (c : AccessContext) : (buildDer c).userName = c.identity ∧
     (buildDer c).eapPayload = c.eap ∧ (buildDer c).authRequestType = 3 := ⟨rfl, rfl, rfl⟩
 
@@ -413,14 +403,12 @@ theorem reauthentication_priority (c : AccessContext) : (buildDer c).authRequest
     ((buildDer c).highPriority = true ↔ c.accessPriority = true ∧
       c.operatorAllowsPriority = true) := ⟨rfl, by simp [buildDer]⟩
 
-@[req "REQ-29273-5.1.2.3.1-087" "REQ-29273-5.1.2.3.1-088"
-  "REQ-29273-5.1.2.3.1-089" "REQ-29273-5.1.2.3.1-090"]
+@[req "REQ-29273-5.1.2.3.1-087" "REQ-29273-5.1.2.3.1-090"]
 theorem reauthentication_identity (c : AccessContext) :
     (buildDer c).userName = c.identity ∧ (buildDer c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
 /-- The answer of a re-authentication follows the rules of the initial answer. -/
-@[req "REQ-29273-5.1.2.3.1-091" "REQ-29273-5.1.2.3.1-092"
-  "REQ-29273-5.1.2.3.1-093" "REQ-29273-5.1.2.3.1-094"]
+@[req "REQ-29273-5.1.2.3.1-091" "REQ-29273-5.1.2.3.1-092"]
 theorem reauthentication_answer (d : Decision) (a : AnswerData) :
     (buildDea d a).result = d.result ∧ (buildDea d a).authRequestType = 3 := ⟨rfl, rfl⟩
 
@@ -446,8 +434,7 @@ theorem reauth_apn_data_rule (t e : Bool) (r : Result) :
     reauthApnData t e r = true ↔ t = true ∧ e = false ∧ r = .success := by
   simp [reauthApnData, and_assoc]
 
-@[req "REQ-29273-5.1.2.3.1-106" "REQ-29273-5.1.2.3.1-107"
-  "REQ-29273-5.1.2.3.1-108" "REQ-29273-5.1.2.3.1-109"]
+@[req "REQ-29273-5.1.2.3.1-107"]
 theorem reauthentication_charging (d : Decision) (a : AnswerData) :
     (buildDea d a).charging = a.charging := rfl
 
@@ -456,8 +443,7 @@ theorem reauthentication_faRk (d : Decision) (a : AnswerData) (h1 : d.mip4 = tru
     (h2 : a.mnFaSupported = true) (h3 : d.result = .success) :
     (buildDea d a).faRk = a.faRk := dea_faRk d a h1 h2 h3
 
-@[req "REQ-29273-5.1.2.3.1-112" "REQ-29273-5.1.2.3.1-113"
-  "REQ-29273-5.1.2.3.1-114" "REQ-29273-5.1.2.3.1-115"]
+@[req "REQ-29273-5.1.2.3.1-112"]
 theorem reauthentication_trace (d : Decision) (a : AnswerData) :
     (buildDea d a).trace = a.trace := rfl
 
@@ -501,14 +487,14 @@ theorem reauth_apn_fields2 (p : SubscribedApn) :
       (ApnEntry.ofSubscribed p).haApn = p.haApn ∧
       (ApnEntry.ofSubscribed p).qos = p.qos := ⟨rfl, rfl, rfl, rfl⟩
 
-@[req "REQ-29273-5.1.2.3.1-137" "REQ-29273-5.1.2.3.1-138"
-  "REQ-29273-5.1.2.3.1-139" "REQ-29273-5.1.2.3.1-140"]
+@[req "REQ-29273-5.1.2.3.1-138" "REQ-29273-5.1.2.3.1-139"
+  "REQ-29273-5.1.2.3.1-140"]
 theorem reauth_trace_fields (r c : String) (d : Nat) (ev : List Nat) (i : Option (List Nat)) :
     (traceForPgw r d ev c i).reference = r ∧ (traceForPgw r d ev c i).depth = d ∧
       (traceForPgw r d ev c i).events = ev := ⟨rfl, rfl, rfl⟩
 
 @[req "REQ-29273-5.1.2.3.1-141" "REQ-29273-5.1.2.3.1-142"
-  "REQ-29273-5.1.2.3.1-143" "REQ-29273-5.1.2.3.1-144"]
+  "REQ-29273-5.1.2.3.1-143"]
 theorem reauth_trace_fields2 (r c : String) (d : Nat) (ev : List Nat) (all : List Nat) :
     (traceForPgw r d ev c none).collector = c ∧
       tracedInterfaces all (traceForPgw r d ev c none) = all ∧
@@ -518,27 +504,35 @@ theorem reauth_trace_fields2 (r c : String) (d : Nat) (ev : List Nat) (all : Lis
   "REQ-29273-5.1.2.3.1-147" "REQ-29273-5.1.2.3.1-148"]
 theorem reauth_apn_fields3 (p : SubscribedApn) :
     (ApnEntry.ofSubscribed p).ambr = p.ambr ∧ (ApnEntry.ofSubscribed p).staticIp = p.staticIp ∧
-      (ApnEntry.ofSubscribed p).pdnTypes = p.pdnTypes := ⟨rfl, rfl, rfl⟩
+      (ApnEntry.ofSubscribed p).pdnTypes = p.pdnTypes ∧
+      (ApnEntry.ofSubscribed p).qos = p.qos :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-29273-5.1.2.3.1-149" "REQ-29273-5.1.2.3.1-150"
   "REQ-29273-5.1.2.3.1-151" "REQ-29273-5.1.2.3.1-152"]
 theorem reauth_apn_fields4 (p : SubscribedApn) :
     (ApnEntry.ofSubscribed p).pgw = p.pgw ∧
       (ApnEntry.ofSubscribed p).pgwAllocation = p.pgwAllocation ∧
-      (ApnEntry.ofSubscribed p).vplmnDynamic = p.vplmnDynamic := ⟨rfl, rfl, rfl⟩
+      (ApnEntry.ofSubscribed p).vplmnDynamic = p.vplmnDynamic ∧
+      (ApnEntry.ofSubscribed p).ambr = p.ambr :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-29273-5.1.2.3.1-153" "REQ-29273-5.1.2.3.1-154"
   "REQ-29273-5.1.2.3.1-155" "REQ-29273-5.1.2.3.1-156"]
 theorem reauth_apn_fields5 (p : SubscribedApn) :
     (ApnEntry.ofSubscribed p).visitedNetwork = p.visitedNetwork ∧
-      (ApnEntry.ofSubscribed p).haApn = p.haApn ∧ (ApnEntry.ofSubscribed p).qos = p.qos :=
-  ⟨rfl, rfl, rfl⟩
+      (ApnEntry.ofSubscribed p).haApn = p.haApn ∧ (ApnEntry.ofSubscribed p).qos = p.qos ∧
+      (ApnEntry.ofSubscribed p).pgw = p.pgw :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-29273-5.1.2.3.1-157" "REQ-29273-5.1.2.3.1-158"
   "REQ-29273-5.1.2.3.1-159" "REQ-29273-5.1.2.3.1-160"]
 theorem reauth_trace_fields3 (r c : String) (d : Nat) (ev : List Nat) (i : Option (List Nat)) :
-    (traceForPgw r d ev c i).collector = c ∧ (traceForPgw r d ev c i).interfaces = i :=
-  ⟨rfl, rfl⟩
+    (traceForPgw r d ev c i).collector = c ∧ (traceForPgw r d ev c i).interfaces = i ∧
+      (traceForPgw r d ev c i).reference = r ∧
+      (traceForPgw r d ev c i).depth = d ∧
+      (traceForPgw r d ev c i).events = ev :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-29273-5.1.2.3.1-161" "REQ-29273-5.1.2.3.1-162"]
 theorem reauth_trace_fields4 (r c : String) (d : Nat) (ev : List Nat) (i : Option (List Nat)) :
@@ -590,10 +584,11 @@ theorem lookup_by_session (l : List (Nat × String)) (sid : Nat) (u : String)
     exact this ▸ hm
 
 /-- The HSS is asked for data when optimized idle mode mobility is requested. -/
-def needsHssData (optimizedIdle : Bool) : Bool := optimizedIdle
+def needsHssData (optimizedIdle haveValid : Bool) : Bool := optimizedIdle || needsSwx haveValid
 
-@[req "REQ-29273-5.1.2.3.2-010" "REQ-29273-5.1.2.3.2-011"]
-theorem optimized_idle_fetch : needsHssData true = true ∧ needsSwx false = true := ⟨rfl, rfl⟩
+@[req "REQ-29273-5.1.2.3.2-011"]
+theorem optimized_idle_fetch :
+    needsHssData true true = true ∧ needsHssData false true = false := ⟨rfl, rfl⟩
 
 /-- Re-authentication: a full or fast one, vectors fetched when a full one has none, with a
 reduced message content. -/
@@ -609,7 +604,7 @@ theorem full_reauth_fetch (n : Nat) : vectorsNeeded true 0 = true ∧
 def reauthContext (initial : AccessContext) (eap : List UInt8) : AccessContext :=
   { initial with eap := eap }
 
-@[req "REQ-29273-5.1.2.3.2-016"]
+@[req "REQ-29273-5.1.2.3.2-015"]
 theorem initial_elements_kept (c : AccessContext) (eap : List UInt8) :
     (reauthContext c eap).anid = c.anid ∧ (reauthContext c eap).accessType = c.accessType ∧
       (reauthContext c eap).visitedNetwork = c.visitedNetwork ∧
@@ -689,7 +684,7 @@ theorem emergency_survives (a b : String) :
 and time zone are sent in the re-authorization. -/
 def traceSession (gtp traceData : Bool) : Bool := gtp && traceData
 
-@[req "REQ-29273-5.1.2.3.4-012" "REQ-29273-5.1.2.3.4-013" "REQ-29273-5.1.2.3.4-014"]
+@[req "REQ-29273-5.1.2.3.4-012" "REQ-29273-5.1.2.3.4-014"]
 theorem trace_session (c : ReauthContext) : traceSession true true = true ∧
     (buildReauthRequest c).accessNetworkInfo = c.accessNetworkInfo ∧
     (buildReauthRequest c).localTimeZone = c.localTimeZone := ⟨rfl, rfl, rfl⟩
@@ -715,8 +710,7 @@ structure Str where
 def buildStr (user : String) (afterAbort : Bool) : Str := ⟨user, terminationCause afterAbort⟩
 
 /-- The STR removes the access information from the server and states the reason. -/
-@[req "REQ-29273-5.1.2.4.1-001" "REQ-29273-5.1.2.4.1-002"
-  "REQ-29273-5.1.2.4.1-003" "REQ-29273-5.1.2.4.1-004"]
+@[req "REQ-29273-5.1.2.4.1-002" "REQ-29273-5.1.2.4.1-004"]
 theorem str_contents (u : String) (a : Bool) : (buildStr u a).userName = u ∧
     (buildStr u false).cause = 1 ∧ (buildStr u true).cause = 4 := ⟨rfl, rfl, rfl⟩
 
@@ -772,7 +766,7 @@ theorem detach_order (n e : Bool) : (detachOrder true).head? = some .s6b ∧
 def asrAnswer (known : Bool) : Result := if known then .success else .userUnknown
 
 @[req "REQ-29273-5.1.2.2.2-005" "REQ-29273-5.1.2.2.2-006"
-  "REQ-29273-5.1.2.2.2-007" "REQ-29273-5.1.2.2.2-008"]
+  "REQ-29273-5.1.2.2.2-008"]
 theorem asr_answered : asrAnswer false = .userUnknown ∧ asrAnswer true = .success := ⟨rfl, rfl⟩
 
 /-- When asked, the access network sends an STR with ADMINISTRATIVE cause, answered with
@@ -792,9 +786,22 @@ theorem asr_identity (u : String) (a : Bool) (n e : Bool) :
   refine ⟨rfl, ?_⟩
   cases n <;> cases e <;> simp [asrAuthSessionState, noStateMaintained, stateMaintained]
 
-@[req "REQ-29273-5.1.2.2.1-006" "REQ-29273-5.1.2.2.1-007"
-  "REQ-29273-5.1.2.2.1-008" "REQ-29273-5.1.2.2.1-009"]
+@[req "REQ-29273-5.1.2.2.1-007" "REQ-29273-5.1.2.2.1-008"]
 theorem abort_result (u : String) : (buildStr u true).cause = 4 ∧
     Result.success.code = 2001 := ⟨rfl, rfl⟩
+
+/-- How the errors of this message are carried. -/
+@[req "REQ-29273-5.1.2.3.1-033" "REQ-29273-5.1.2.3.1-034"
+  "REQ-29273-5.1.2.3.1-035" "REQ-29273-5.1.2.3.1-048"]
+theorem raa_error_avps (r : Result) (h : r.family = .experimental) :
+    r.avps = ⟨none, some (FiveGLean.TS29212.vendor3gpp, r.code)⟩ :=
+  (Result.avps_by_family r).2 h
+
+/-- How the errors of this message are carried. -/
+@[req "REQ-29273-5.1.2.3.1-049" "REQ-29273-5.1.2.3.1-050"
+  "REQ-29273-5.1.2.3.1-093" "REQ-29273-5.1.2.3.1-094"]
+theorem reauth_error_avps (r : Result) (h : r.family = .experimental) :
+    r.avps = ⟨none, some (FiveGLean.TS29212.vendor3gpp, r.code)⟩ :=
+  (Result.avps_by_family r).2 h
 
 end FiveGLean.TS29273.Sta
