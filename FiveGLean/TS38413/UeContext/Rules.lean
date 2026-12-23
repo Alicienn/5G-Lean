@@ -158,15 +158,11 @@ Information, Hashed UE Identity Index Value, CN MT Communication Handling,
 LP-WUSPS Assistance Information, Further Extended UE Identity Index Value,
 LP-WUS Disable Indication. -/
 @[req "REQ-38413-8.3.1.2-025" "REQ-38413-8.3.1.2-026" "REQ-38413-8.3.1.2-027"
-  "REQ-38413-8.3.1.2-028" "REQ-38413-8.3.1.2-029" "REQ-38413-8.3.1.2-030"
-  "REQ-38413-8.3.1.2-031" "REQ-38413-8.3.1.2-032" "REQ-38413-8.3.1.2-033"
-  "REQ-38413-8.3.1.2-034" "REQ-38413-8.3.1.2-035" "REQ-38413-8.3.1.2-036"
-  "REQ-38413-8.3.1.2-037" "REQ-38413-8.3.1.2-038" "REQ-38413-8.3.1.2-039"
-  "REQ-38413-8.3.4.2-009" "REQ-38413-8.3.4.2-010" "REQ-38413-8.3.4.2-011"
-  "REQ-38413-8.3.4.2-012" "REQ-38413-8.3.4.2-013" "REQ-38413-8.3.4.2-014"
-  "REQ-38413-8.3.4.2-015" "REQ-38413-8.3.4.2-016" "REQ-38413-8.3.4.2-017"
-  "REQ-38413-8.3.4.2-018" "REQ-38413-8.3.4.2-019" "REQ-38413-8.3.4.2-020"
-  "REQ-38413-8.3.4.2-021" "REQ-38413-8.3.4.2-022" "REQ-38413-8.3.4.2-023"]
+  "REQ-38413-8.3.1.2-028" "REQ-38413-8.3.1.2-029" "REQ-38413-8.3.1.2-031"
+  "REQ-38413-8.3.1.2-032" "REQ-38413-8.3.1.2-035" "REQ-38413-8.3.4.2-009"
+  "REQ-38413-8.3.4.2-010" "REQ-38413-8.3.4.2-011" "REQ-38413-8.3.4.2-012"
+  "REQ-38413-8.3.4.2-013" "REQ-38413-8.3.4.2-014" "REQ-38413-8.3.4.2-015"
+  "REQ-38413-8.3.4.2-016" "REQ-38413-8.3.4.2-019"]
 def cnaiRules : List Rule :=
   [ supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 1)),
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 3)),
@@ -189,15 +185,16 @@ def cnaiRules : List Rule :=
 Security Key, the NAS-PDU, the PDU session list, the Mobility Restriction List
 conditions, the CE-mode-B Restricted conditions and the Trace Activation are
 handled by explicit code in `Gnb.lean`. -/
-@[req "REQ-38413-8.3.1.2-005" "REQ-38413-8.3.1.2-006" "REQ-38413-8.3.1.2-022"
-  "REQ-38413-8.3.1.2-023" "REQ-38413-8.3.1.2-024" "REQ-38413-8.3.1.2-040"
+@[req "REQ-38413-8.3.1.2-005" "REQ-38413-8.3.1.2-022" "REQ-38413-8.3.1.2-024"
+  "REQ-38413-8.3.1.2-033" "REQ-38413-8.3.1.2-034" "REQ-38413-8.3.1.2-037"
+  "REQ-38413-8.3.1.2-038" "REQ-38413-8.3.1.2-039" "REQ-38413-8.3.1.2-040"
   "REQ-38413-8.3.1.2-041" "REQ-38413-8.3.1.2-042" "REQ-38413-8.3.1.2-043"
   "REQ-38413-8.3.1.2-044" "REQ-38413-8.3.1.2-045" "REQ-38413-8.3.1.2-046"
   "REQ-38413-8.3.1.2-047" "REQ-38413-8.3.1.2-048" "REQ-38413-8.3.1.2-049"
   "REQ-38413-8.3.1.2-051" "REQ-38413-8.3.1.2-052" "REQ-38413-8.3.1.2-053"
-  "REQ-38413-8.3.1.2-054" "REQ-38413-8.3.1.2-055" "REQ-38413-8.3.1.2-056"
-  "REQ-38413-8.3.1.2-057" "REQ-38413-8.3.1.2-058" "REQ-38413-8.3.1.2-059"
-  "REQ-38413-8.3.1.2-062" "REQ-38413-8.3.1.2-065"]
+  "REQ-38413-8.3.1.2-055" "REQ-38413-8.3.1.2-056" "REQ-38413-8.3.1.2-057"
+  "REQ-38413-8.3.1.2-058" "REQ-38413-8.3.1.2-059" "REQ-38413-8.3.1.2-062"
+  "REQ-38413-8.3.1.2-065"]
 def icsRules : List Rule :=
   [ storeUse (T idUEAggregateMaximumBitRate),
     { key := T idMobilityRestrictionList, store := true, use := true },
@@ -245,30 +242,29 @@ def icsRules : List Rule :=
     supStoreUse (T idUESliceMaximumBitRateList),
     supStoreUse (T idAerialUEsubscriptionInformation),
     supUse (T idUERadioCapabilityForPaging),
-    supStore (T idAMFUENGAPID2) ] ++ cnaiRules
+    supStoreUse (T idAMFUENGAPID2) ] ++ cnaiRules
 
 /-- Retention rules of the UE CONTEXT MODIFICATION REQUEST (clause 8.3.4.2): the
 information of the request replaces what was held. The Security Key, UE Security
 Capabilities, New AMF UE NGAP ID, RRC Inactive Transition Report Request and the
 QMC Deactivation are handled with the rules `modExtra` and explicit code. -/
-@[req "REQ-38413-8.3.4.2-001" "REQ-38413-8.3.4.2-002" "REQ-38413-8.3.4.2-003"
-  "REQ-38413-8.3.4.2-004" "REQ-38413-8.3.4.2-005" "REQ-38413-8.3.4.2-006"
-  "REQ-38413-8.3.4.2-007" "REQ-38413-8.3.4.2-008" "REQ-38413-8.3.4.2-024"
-  "REQ-38413-8.3.4.2-028" "REQ-38413-8.3.4.2-030" "REQ-38413-8.3.4.2-031"
-  "REQ-38413-8.3.4.2-032" "REQ-38413-8.3.4.2-033" "REQ-38413-8.3.4.2-034"
-  "REQ-38413-8.3.4.2-035" "REQ-38413-8.3.4.2-036" "REQ-38413-8.3.4.2-037"
-  "REQ-38413-8.3.4.2-038" "REQ-38413-8.3.4.2-039" "REQ-38413-8.3.4.2-040"
-  "REQ-38413-8.3.4.2-041" "REQ-38413-8.3.4.2-042" "REQ-38413-8.3.4.2-043"
-  "REQ-38413-8.3.4.2-044" "REQ-38413-8.3.4.2-045" "REQ-38413-8.3.4.2-046"
-  "REQ-38413-8.3.4.2-047" "REQ-38413-8.3.4.2-048" "REQ-38413-8.3.4.2-049"
+@[req "REQ-38413-8.3.4.2-002" "REQ-38413-8.3.4.2-003" "REQ-38413-8.3.4.2-004"
+  "REQ-38413-8.3.4.2-005" "REQ-38413-8.3.4.2-006" "REQ-38413-8.3.4.2-007"
+  "REQ-38413-8.3.4.2-008" "REQ-38413-8.3.4.2-017" "REQ-38413-8.3.4.2-018"
+  "REQ-38413-8.3.4.2-021" "REQ-38413-8.3.4.2-022" "REQ-38413-8.3.4.2-023"
+  "REQ-38413-8.3.4.2-024" "REQ-38413-8.3.4.2-028" "REQ-38413-8.3.4.2-030"
+  "REQ-38413-8.3.4.2-031" "REQ-38413-8.3.4.2-032" "REQ-38413-8.3.4.2-033"
+  "REQ-38413-8.3.4.2-034" "REQ-38413-8.3.4.2-035" "REQ-38413-8.3.4.2-036"
+  "REQ-38413-8.3.4.2-037" "REQ-38413-8.3.4.2-038" "REQ-38413-8.3.4.2-039"
+  "REQ-38413-8.3.4.2-041" "REQ-38413-8.3.4.2-042" "REQ-38413-8.3.4.2-044"
+  "REQ-38413-8.3.4.2-045" "REQ-38413-8.3.4.2-047" "REQ-38413-8.3.4.2-048"
   "REQ-38413-8.3.4.2-050" "REQ-38413-8.3.4.2-051" "REQ-38413-8.3.4.2-052"
   "REQ-38413-8.3.4.2-053" "REQ-38413-8.3.4.2-054" "REQ-38413-8.3.4.2-055"
-  "REQ-38413-8.3.4.2-056" "REQ-38413-8.3.4.2-057" "REQ-38413-8.3.4.2-058"
-  "REQ-38413-8.3.4.2-059" "REQ-38413-8.3.4.2-060" "REQ-38413-8.3.4.2-061"
+  "REQ-38413-8.3.4.2-056" "REQ-38413-8.3.4.2-060" "REQ-38413-8.3.4.2-061"
   "REQ-38413-8.3.4.2-062" "REQ-38413-8.3.4.2-063" "REQ-38413-8.3.4.2-064"
-  "REQ-38413-8.3.4.2-065" "REQ-38413-8.3.4.2-066" "REQ-38413-8.3.4.2-067"
-  "REQ-38413-8.3.4.2-068" "REQ-38413-8.3.4.2-069" "REQ-38413-8.3.4.2-070"
-  "REQ-38413-8.3.4.2-071" "REQ-38413-8.3.4.2-072"]
+  "REQ-38413-8.3.4.2-066" "REQ-38413-8.3.4.2-067" "REQ-38413-8.3.4.2-068"
+  "REQ-38413-8.3.4.2-069" "REQ-38413-8.3.4.2-070" "REQ-38413-8.3.4.2-071"
+  "REQ-38413-8.3.4.2-072"]
 def modRules : List Rule :=
   [ authRule (T idIABAuthorized),
     authRule (T idMobileIABAuthorized),
@@ -296,7 +292,7 @@ def modRules : List Rule :=
     supStoreUse (T idTimeSyncAssistanceInfo),
     supStoreUse (T idQMCConfigInfo),
     mayUseRule (T idQMCConfigInfo),
-    { key := T idQMCDeactivation, cond := .supported, use := true, drops := [T idQMCConfigInfo] },
+    { key := T idQMCDeactivation, cond := .supported, use := true },
     supStoreUse (T idUESliceMaximumBitRateList),
     { key := T idManagementBasedMDTPLMNModificationList, cond := .supported, store := true,
       as := T idManagementBasedMDTPLMNList, use := true },
@@ -308,6 +304,32 @@ def modRules : List Rule :=
     supStoreUse (T idSLPositioningRangingServiceInfo),
     { key := .sub idSLPositioningRangingServiceInfo (.root 0), cond := .supported, stop := true } ]
     ++ cnaiRules
+
+/-- The stored QMC Configuration Information `info` without the configurations
+whose QoE Reference is listed in the QMC Deactivation IE `dea`; `none` when no
+configuration remains. -/
+def qmcRemaining (info dea : Val) : Option Val :=
+  match info, dea.rootAt? 0 with
+  | .seq (some (.seqOf items) :: rest) ext, some (.seqOf refs) =>
+    let kept := items.filter fun it =>
+      match (it.rootAt? 0).bind fun cfg => cfg.rootAt? 0 with
+      | some ref => !refs.contains ref
+      | none => true
+    if kept.isEmpty then none else some (.seq (some (.seqOf kept) :: rest) ext)
+  | _, _ => some info
+
+/-- The QMC configurations listed in a supported QMC Deactivation IE are removed
+from the information held (the node is told to stop them by `modRules`). -/
+@[req "REQ-38413-8.3.4.2-058"]
+def deactivateQmc (p : Params) (m : NgMsg) (s : Store) : Store :=
+  match m.find? idQMCDeactivation, s.get? (.top idQMCConfigInfo) with
+  | some dea, some info =>
+    if p.supports (.top idQMCDeactivation) then
+      match qmcRemaining info dea with
+      | some v => s.put (.top idQMCConfigInfo) v
+      | none => s.drop (.top idQMCConfigInfo)
+    else s
+  | _, _ => s
 
 /-- Retention rules of the CONNECTION ESTABLISHMENT INDICATION (clause 8.3.6.2).
 The End Indication, DL CP Security Information, CE-mode-B Restricted and the
@@ -343,7 +365,6 @@ inductive RangingReading where
 /-- The rules of the CONNECTION ESTABLISHMENT INDICATION for a reading of
 REQ-38413-8.3.6.2-007 (AMB-6403): `ceiIe` adds the Ranging and Sidelink Positioning Service
 Information IE, `asWritten` does not (the sentence is about the HANDOVER REQUEST). -/
-@[req "REQ-38413-8.3.6.2-007"]
 def connEstRulesFor : RangingReading → List Rule
   | .asWritten => connEstRules
   | .ceiIe => connEstRules ++ [supStoreUse (T idSLPositioningRangingServiceInfo)]
@@ -371,11 +392,12 @@ def ueInfoRules : List Rule :=
 /-- Rules of the AMF for the information received in messages of the gNB:
 stored "if supported". Used for the UE CONTEXT SUSPEND REQUEST, UE CONTEXT
 RESUME REQUEST and UE CONTEXT RELEASE COMPLETE. -/
-@[req "REQ-38413-8.3.3.2-004" "REQ-38413-8.3.3.2-005" "REQ-38413-8.3.3.2-007"
-  "REQ-38413-8.3.11.2-003" "REQ-38413-8.3.11.2-004" "REQ-38413-8.3.11.2-007"
-  "REQ-38413-8.3.12.2-010" "REQ-38413-8.3.12.2-011" "REQ-38413-8.3.12.2-013"]
+@[req "REQ-38413-8.3.3.2-005" "REQ-38413-8.3.3.2-007" "REQ-38413-8.3.11.2-003"
+  "REQ-38413-8.3.11.2-004" "REQ-38413-8.3.11.2-007" "REQ-38413-8.3.12.2-010"
+  "REQ-38413-8.3.12.2-011" "REQ-38413-8.3.12.2-013"]
 def amfRetainRules : List Rule :=
-  [ supStoreUse (T idInfoOnRecommendedCellsAndRANNodesForPaging),
+  [ supStore (T idInfoOnRecommendedCellsAndRANNodesForPaging),
+    mayUseRule (T idInfoOnRecommendedCellsAndRANNodesForPaging),
     supStoreUse (T idPagingAssisDataforCEcapabUE),
     { key := T idUserLocationInformation, cond := .supported, use := true } ]
 

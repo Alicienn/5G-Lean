@@ -153,7 +153,8 @@ def applyCeModeB (cfg : GnbCfg) (m : NgMsg) (st : Store) : Store × List Eff :=
   "REQ-38413-8.3.1.2-007" "REQ-38413-8.3.1.2-011" "REQ-38413-8.3.1.2-012"
   "REQ-38413-8.3.1.2-013" "REQ-38413-8.3.1.2-014" "REQ-38413-8.3.1.2-015"
   "REQ-38413-8.3.1.2-016" "REQ-38413-8.3.1.2-017" "REQ-38413-8.3.1.2-018"
-  "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021" "REQ-38413-8.3.1.2-031"
+  "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021" "REQ-38413-8.3.1.2-030"
+  "REQ-38413-8.3.1.2-031"
   "REQ-38413-8.3.1.2-050" "REQ-38413-8.3.1.2-060" "REQ-38413-8.3.1.2-061"
   "REQ-38413-8.3.1.2-063" "REQ-38413-8.3.1.2-064" "REQ-38413-8.3.1.2-066"
   "REQ-38413-8.3.1.2-067" "REQ-38413-8.3.1.2-068" "REQ-38413-8.3.1.2-069"
@@ -334,7 +335,7 @@ def modResultStep (cfg : GnbCfg) (s : GnbState) (r : ModResult) : GRes :=
       let (st, effs) := applyRules cfg.params modRules m c.store
       let reqIe := m.has idRRCInactiveTransitionReportRequest &&
         cfg.params.supports (.top idRRCInactiveTransitionReportRequest)
-      let c' := { c with store := st, report := reportOfMod cfg c m }
+      let c' := { c with store := deactivateQmc cfg.params m st, report := reportOfMod cfg c m }
       let resp := modResponse a rn (if reqIe then some c.rrc else none) (if reqIe then r.uli else none)
       ({ s with mod := none, ctx := some c' }, [], effOuts effs ++ [.inl resp])
     else

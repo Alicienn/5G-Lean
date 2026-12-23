@@ -739,3 +739,140 @@ link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-002	FiveGLean.TS38413.Mobility.a
 link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-009	FiveGLean.TS38413.Mobility.aPathSwitch	4cb60cae83aaa50f	d297d70b376d54e7	4b083c1c231c566f	let noPdu := ids.contains noPduSessionId && cfg.ueIsIabMt && cfg.supports "psIabNoPdu"
 link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.4-001	FiveGLean.TS38413.Mobility.aPathSwitch	b2e93d7d805f761c	d297d70b376d54e7	4b083c1c231c566f	if !noPdu && hasDuplicates ids then
 link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-107	FiveGLean.TS38413.Mobility.rrcStateChange	40d38818b634e921	29fc0733fb337aee	26393a753fddfe8f	| .subsequent => (s1, [], [.inl (rrcReportMsg a r inactive uli)])
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-030	FiveGLean.TS38413.UeContext.cnaiRules	7ed3a3f02746daf0	63a61f665a962b6b	f375981e32ce0f1b	cnaiRules only uses the paging capability; it does not check and update it (icsAccept does).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-033	FiveGLean.TS38413.UeContext.cnaiRules	35927c1e3b0be895	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-034	FiveGLean.TS38413.UeContext.cnaiRules	b6f3072877c1ecd6	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-036	FiveGLean.TS38413.UeContext.cnaiRules	09da40ec253ecc2c	63a61f665a962b6b	f375981e32ce0f1b	No store in cnaiRules and the MT communication request is not modelled.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-037	FiveGLean.TS38413.UeContext.cnaiRules	6c758ea54eed4335	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-038	FiveGLean.TS38413.UeContext.cnaiRules	81ff81d2fba4621b	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-039	FiveGLean.TS38413.UeContext.cnaiRules	9054436633933969	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.4.2-017	FiveGLean.TS38413.UeContext.cnaiRules	35927c1e3b0be895	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.4.2-018	FiveGLean.TS38413.UeContext.cnaiRules	b6f3072877c1ecd6	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.4.2-020	FiveGLean.TS38413.UeContext.cnaiRules	09da40ec253ecc2c	63a61f665a962b6b	f375981e32ce0f1b	No store in cnaiRules and the MT communication request is not modelled.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.4.2-021	FiveGLean.TS38413.UeContext.cnaiRules	6c758ea54eed4335	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.4.2-022	FiveGLean.TS38413.UeContext.cnaiRules	81ff81d2fba4621b	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.4.2-023	FiveGLean.TS38413.UeContext.cnaiRules	9054436633933969	63a61f665a962b6b	f375981e32ce0f1b	The sentence requires storing; cnaiRules has no store (the containing rule tables do).
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.3.1.2-006	FiveGLean.TS38413.UeContext.icsRules	f9bc20cf961eecc1	1b2fa7555168cd8c	c34adef50290ce43	Lead-in sentence; the obligations are in the listed items.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-023	FiveGLean.TS38413.UeContext.icsRules	4865db8877025451	1b2fa7555168cd8c	c34adef50290ce43	The rule is on the whole QMC configuration; the assistance information and the overload condition are absent.
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.3.1.2-054	FiveGLean.TS38413.UeContext.icsRules	78992ae5cdedabe4	1b2fa7555168cd8c	c34adef50290ce43	No rule for the PDU Session Expected UE Activity Behaviour IE.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.1.2-065	FiveGLean.TS38413.UeContext.icsRules	f22899b8fe0139ae	1b2fa7555168cd8c	c34adef50290ce43	The AMF UE NGAP ID 2 is stored but never used.
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.3.4.2-001	FiveGLean.TS38413.UeContext.modRules	e4007f4b95759710	5f4d858b775ffaab	2bfeedd62fecfb0f	Lead-in sentence; the obligations are in the listed items.
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.3.4.2-040	FiveGLean.TS38413.UeContext.modRules	b29e56fb96965788	5f4d858b775ffaab	2bfeedd62fecfb0f	Lead-in sentence; the obligations are in the listed items.
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.3.4.2-043	FiveGLean.TS38413.UeContext.modRules	3d89fbb07f9e4349	5f4d858b775ffaab	2bfeedd62fecfb0f	Lead-in sentence; the obligations are in the listed items.
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.3.4.2-046	FiveGLean.TS38413.UeContext.modRules	453f7b51622ebde8	5f4d858b775ffaab	2bfeedd62fecfb0f	Lead-in sentence; the obligations are in the listed items.
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.3.4.2-049	FiveGLean.TS38413.UeContext.modRules	b14eb4100cb04f39	5f4d858b775ffaab	2bfeedd62fecfb0f	Lead-in sentence; the obligations are in the listed items.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.4.2-057	FiveGLean.TS38413.UeContext.modRules	4865db8877025451	5f4d858b775ffaab	2bfeedd62fecfb0f	The rule is on the whole QMC configuration; the assistance information and the overload condition are absent.
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.3.4.2-058	FiveGLean.TS38413.UeContext.modRules	43e2a3a729bf70fb	5f4d858b775ffaab	2bfeedd62fecfb0f	The rule drops the whole QMC configuration instead of the configurations listed in the IE.
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.3.4.2-059	FiveGLean.TS38413.UeContext.modRules	672c8ae2308e8dd0	5f4d858b775ffaab	2bfeedd62fecfb0f	Lead-in sentence; the obligations are in the listed items.
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.3.4.2-065	FiveGLean.TS38413.UeContext.modRules	9afcaf302f27ea79	5f4d858b775ffaab	2bfeedd62fecfb0f	Lead-in sentence; the obligations are in the listed items.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.6.2-007	FiveGLean.TS38413.UeContext.connEstRulesFor	abae721472bf00d5	b66c21d71be3865e	9fe0a6f66b2aac6f	As written the sentence is about HANDOVER REQUEST, which is not modelled.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.11.2-003	FiveGLean.TS38413.UeContext.amfRetainRules	72b9f441f408f26c	0852d3e2f5052c51	de2d70c2f334c6ab	'may use' is encoded as an unconditional use.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.12.2-010	FiveGLean.TS38413.UeContext.amfRetainRules	f77530d8411ad128	0852d3e2f5052c51	de2d70c2f334c6ab	'may use' is encoded as an unconditional use.
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.3.3.2-004	FiveGLean.TS38413.UeContext.amfRetainRules	e3429bc8950db520	0852d3e2f5052c51	de2d70c2f334c6ab	The sentence has no 'if supported' qualifier; the rule requires support.
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.3.3.2-005	FiveGLean.TS38413.UeContext.amfRetainRules	35e68a0949a068ee	0852d3e2f5052c51	de2d70c2f334c6ab	'may use' is encoded as an unconditional use.
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-025	FiveGLean.TS38413.UeContext.cnaiRules	15be42a735c967be	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 1)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-026	FiveGLean.TS38413.UeContext.cnaiRules	37fcdbc48a77914e	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 3)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-027	FiveGLean.TS38413.UeContext.cnaiRules	1c2f0231c26120ed	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 5)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-028	FiveGLean.TS38413.UeContext.cnaiRules	e481e163c59ec019	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idEUTRAPagingeDRXInformation)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-029	FiveGLean.TS38413.UeContext.cnaiRules	2a1180f8465633ae	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idExtendedUEIdentityIndexValue)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-031	FiveGLean.TS38413.UeContext.cnaiRules	eaca0f7a807e6916	63a61f665a962b6b	f375981e32ce0f1b	{ key := micoAllPlmnKey, cond := .supported, use := true,
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-032	FiveGLean.TS38413.UeContext.cnaiRules	6d4225dc5c5cad31	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idNRPagingeDRXInformation)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-035	FiveGLean.TS38413.UeContext.cnaiRules	70f5627f0fd729cd	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idHashedUEIdentityIndexValue)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-009	FiveGLean.TS38413.UeContext.cnaiRules	15be42a735c967be	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 1)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-010	FiveGLean.TS38413.UeContext.cnaiRules	37fcdbc48a77914e	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 3)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-011	FiveGLean.TS38413.UeContext.cnaiRules	1c2f0231c26120ed	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 5)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-012	FiveGLean.TS38413.UeContext.cnaiRules	e481e163c59ec019	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idEUTRAPagingeDRXInformation)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-013	FiveGLean.TS38413.UeContext.cnaiRules	2a1180f8465633ae	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idExtendedUEIdentityIndexValue)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-014	FiveGLean.TS38413.UeContext.cnaiRules	ee28bdd9f7c1c84c	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idUERadioCapabilityForPaging)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-015	FiveGLean.TS38413.UeContext.cnaiRules	eaca0f7a807e6916	63a61f665a962b6b	f375981e32ce0f1b	{ key := micoAllPlmnKey, cond := .supported, use := true,
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-016	FiveGLean.TS38413.UeContext.cnaiRules	6d4225dc5c5cad31	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idNRPagingeDRXInformation)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-019	FiveGLean.TS38413.UeContext.cnaiRules	70f5627f0fd729cd	63a61f665a962b6b	f375981e32ce0f1b	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idHashedUEIdentityIndexValue)),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-005	FiveGLean.TS38413.UeContext.icsRules	408258716bc1dedd	a960833ecadbd201	8bd424bd611cef2f	supUse (T idMaskedIMEISV)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-022	FiveGLean.TS38413.UeContext.icsRules	18364f146d1993b1	a960833ecadbd201	8bd424bd611cef2f	supUse (T idQMCConfigInfo)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-024	FiveGLean.TS38413.UeContext.icsRules	69a5d02429046cb2	a960833ecadbd201	8bd424bd611cef2f	supStoreUse (T idCoreNetworkAssistanceInformationForInactive)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-040	FiveGLean.TS38413.UeContext.icsRules	eef20cbece65036a	a960833ecadbd201	8bd424bd611cef2f	mayUseRule (T idCNAssistedRANTuning)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-041	FiveGLean.TS38413.UeContext.icsRules	e451417cd7bcca17	a960833ecadbd201	8bd424bd611cef2f	supStore (T idRRCInactiveTransitionReportRequest)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-042	FiveGLean.TS38413.UeContext.icsRules	1229c8ed18f80c0b	a960833ecadbd201	8bd424bd611cef2f	mayUseRule (T idEmergencyFallbackIndicator)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-043	FiveGLean.TS38413.UeContext.icsRules	9a8b393370b0e994	a960833ecadbd201	8bd424bd611cef2f	{ key := T idOldAMF, store := true },
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-044	FiveGLean.TS38413.UeContext.icsRules	8a0e46373cbf2ffe	a960833ecadbd201	8bd424bd611cef2f	supStore (T idExtendedOldAMF)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-045	FiveGLean.TS38413.UeContext.icsRules	6820b1eef8316907	a960833ecadbd201	8bd424bd611cef2f	supStoreUse (T idRedirectionVoiceFallback)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-046	FiveGLean.TS38413.UeContext.icsRules	2e98134cf42fd535	a960833ecadbd201	8bd424bd611cef2f	{ key := T idLocationReportingRequestType, use := true },
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-047	FiveGLean.TS38413.UeContext.icsRules	9b4c2274979b630b	a960833ecadbd201	8bd424bd611cef2f	supStoreUse (T idEnhancedCoverageRestriction)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-048	FiveGLean.TS38413.UeContext.icsRules	190db39639b13511	a960833ecadbd201	8bd424bd611cef2f	supUse (T idExtendedConnectedTime)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-049	FiveGLean.TS38413.UeContext.icsRules	c56af3c11938c9d8	a960833ecadbd201	8bd424bd611cef2f	supStore (T idUEDifferentiationInfo)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-051	FiveGLean.TS38413.UeContext.icsRules	25da7bf00a73c586	a960833ecadbd201	8bd424bd611cef2f	supStore (T idUEUPCIoTSupport)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-052	FiveGLean.TS38413.UeContext.icsRules	57277b1cd09e6bbb	a960833ecadbd201	8bd424bd611cef2f	supStoreUse (T idManagementBasedMDTPLMNList)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-053	FiveGLean.TS38413.UeContext.icsRules	d952884b4fe4ad77	a960833ecadbd201	8bd424bd611cef2f	supUse (T idUERadioCapabilityID)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-055	FiveGLean.TS38413.UeContext.icsRules	f9b4d6e45505f395	a960833ecadbd201	8bd424bd611cef2f	supStoreUse (T idTimeSyncAssistanceInfo)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-056	FiveGLean.TS38413.UeContext.icsRules	b5c9bf46afeb13d7	a960833ecadbd201	8bd424bd611cef2f	mayUseRule (T idTargetNSSAIInformation)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-057	FiveGLean.TS38413.UeContext.icsRules	7f0262311639527c	a960833ecadbd201	8bd424bd611cef2f	supStoreUse (T idPartiallyAllowedNSSAI)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-058	FiveGLean.TS38413.UeContext.icsRules	962828ed53d971f3	a960833ecadbd201	8bd424bd611cef2f	supStoreUse (T idUESliceMaximumBitRateList)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-059	FiveGLean.TS38413.UeContext.icsRules	19081d32e05d608d	a960833ecadbd201	8bd424bd611cef2f	supStoreUse (T idAerialUEsubscriptionInformation)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-062	FiveGLean.TS38413.UeContext.icsRules	586ddfdd93077a4f	a960833ecadbd201	8bd424bd611cef2f	supUse (T idUERadioCapabilityForPaging)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-002	FiveGLean.TS38413.UeContext.modRules	f52e4345300237f5	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idMobileIABAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-003	FiveGLean.TS38413.UeContext.modRules	254a5362ebc1e7ce	fc806b8c93929ad3	42249e62f1ce7a5b	{ key := T idSecurityKey, store := true, use := true },
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-004	FiveGLean.TS38413.UeContext.modRules	64107384798bd8f1	fc806b8c93929ad3	42249e62f1ce7a5b	{ key := T idUESecurityCapabilities, store := true, use := true },
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-005	FiveGLean.TS38413.UeContext.modRules	9a72c26e43f4d657	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idIndexToRFSP)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-006	FiveGLean.TS38413.UeContext.modRules	bf60542ee5b82058	fc806b8c93929ad3	42249e62f1ce7a5b	mayUseRule (T idRANPagingPriority)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-007	FiveGLean.TS38413.UeContext.modRules	d3f8776249c43a24	fc806b8c93929ad3	42249e62f1ce7a5b	storeUse (T idUEAggregateMaximumBitRate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-008	FiveGLean.TS38413.UeContext.modRules	bacfff571dc407d2	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idCoreNetworkAssistanceInformationForInactive)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-024	FiveGLean.TS38413.UeContext.modRules	2828ccfcbf3b226d	fc806b8c93929ad3	42249e62f1ce7a5b	mayUseRule (T idCNAssistedRANTuning)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-028	FiveGLean.TS38413.UeContext.modRules	dbded72f4e4c7cb3	fc806b8c93929ad3	42249e62f1ce7a5b	{ key := T idEmergencyFallbackIndicator, cond := .chosen, use := true },
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-030	FiveGLean.TS38413.UeContext.modRules	5d91f47fcfe9e363	fc806b8c93929ad3	42249e62f1ce7a5b	storeUse (T idNewGUAMI) |> fun r => { r with as := T idGUAMI },
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-031	FiveGLean.TS38413.UeContext.modRules	8b09d203bd0add9e	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idSRVCCOperationPossible)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-032	FiveGLean.TS38413.UeContext.modRules	c06e5ec9cfea8a9c	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idNRV2XServicesAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-033	FiveGLean.TS38413.UeContext.modRules	587c61161993a3c5	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idNRV2XServicesAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-034	FiveGLean.TS38413.UeContext.modRules	bbc19ceb040e6aec	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idLTEV2XServicesAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-035	FiveGLean.TS38413.UeContext.modRules	4eb8f0af77dabb1d	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idLTEV2XServicesAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-036	FiveGLean.TS38413.UeContext.modRules	0f538bee322bb9a2	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idNRA2XServicesAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-037	FiveGLean.TS38413.UeContext.modRules	6cd819d7a2a65141	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idNRA2XServicesAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-038	FiveGLean.TS38413.UeContext.modRules	e1bbe047b943332e	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idLTEA2XServicesAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-039	FiveGLean.TS38413.UeContext.modRules	bf155e9d7ebb9799	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idLTEA2XServicesAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-041	FiveGLean.TS38413.UeContext.modRules	6b4328ee6f8aa71f	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idNRUESidelinkAggregateMaximumBitrate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-042	FiveGLean.TS38413.UeContext.modRules	540b12e6cd3d4407	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idNRUESidelinkAggregateMaximumBitrate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-044	FiveGLean.TS38413.UeContext.modRules	83b75251ae620ef2	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idLTEUESidelinkAggregateMaximumBitrate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-045	FiveGLean.TS38413.UeContext.modRules	c640163d100fe33b	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idLTEUESidelinkAggregateMaximumBitrate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-047	FiveGLean.TS38413.UeContext.modRules	b00b8fc265c25cc3	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idNRA2XUEPC5AggregateMaximumBitRate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-048	FiveGLean.TS38413.UeContext.modRules	0c8b3126dd571ae0	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idNRA2XUEPC5AggregateMaximumBitRate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-050	FiveGLean.TS38413.UeContext.modRules	7e2857e6ef42a1de	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idLTEA2XUEPC5AggregateMaximumBitRate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-051	FiveGLean.TS38413.UeContext.modRules	6313b283bdcf659d	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idLTEA2XUEPC5AggregateMaximumBitRate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-052	FiveGLean.TS38413.UeContext.modRules	dffd44315af0640b	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idPC5QoSParameters)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-053	FiveGLean.TS38413.UeContext.modRules	32b6c255970e094a	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idA2XPC5QoSParameters)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-054	FiveGLean.TS38413.UeContext.modRules	48ed82c833e2c09f	fc806b8c93929ad3	42249e62f1ce7a5b	supUse (T idUERadioCapabilityID)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-055	FiveGLean.TS38413.UeContext.modRules	c296e3d8c759acb4	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idTimeSyncAssistanceInfo)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-056	FiveGLean.TS38413.UeContext.modRules	7b6dafb8766749df	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idQMCConfigInfo)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-060	FiveGLean.TS38413.UeContext.modRules	59d280c257f541e1	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idUESliceMaximumBitRateList)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-061	FiveGLean.TS38413.UeContext.modRules	b65ef46f19b3a652	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idUESliceMaximumBitRateList)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-062	FiveGLean.TS38413.UeContext.modRules	fba817a0170e4bf4	fc806b8c93929ad3	42249e62f1ce7a5b	{ key := T idManagementBasedMDTPLMNModificationList, cond := .supported, store := true,
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-063	FiveGLean.TS38413.UeContext.modRules	c56a5d63390770f1	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idFiveGProSeAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-064	FiveGLean.TS38413.UeContext.modRules	313a2f988a028cc1	fc806b8c93929ad3	42249e62f1ce7a5b	authRule (T idFiveGProSeAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-066	FiveGLean.TS38413.UeContext.modRules	1d8bf55010a66bc5	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idFiveGProSeUEPC5AggregateMaximumBitRate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-067	FiveGLean.TS38413.UeContext.modRules	6b014d14cdfc8f81	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idFiveGProSeUEPC5AggregateMaximumBitRate)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-068	FiveGLean.TS38413.UeContext.modRules	fbe9ec33bee4d87d	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idFiveGProSePC5QoSParameters)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-069	FiveGLean.TS38413.UeContext.modRules	233d40cdaa005f27	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idNetworkControlledRepeaterAuthorized)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-070	FiveGLean.TS38413.UeContext.modRules	2cfead8827ebfa80	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idAerialUEsubscriptionInformation)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-071	FiveGLean.TS38413.UeContext.modRules	4457590b9e0b9d09	fc806b8c93929ad3	42249e62f1ce7a5b	supStoreUse (T idSLPositioningRangingServiceInfo)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-072	FiveGLean.TS38413.UeContext.modRules	95c1b943b035c1ce	fc806b8c93929ad3	42249e62f1ce7a5b	{ key := .sub idSLPositioningRangingServiceInfo (.root 0), cond := .supported, stop := true } ]
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-002	FiveGLean.TS38413.UeContext.connEstRules	0bcd1376df5656b1	8a06d67ed3979000	951d26211905f093	storeUse (T idUERadioCapability)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-004	FiveGLean.TS38413.UeContext.connEstRules	a83183576e3792dc	8a06d67ed3979000	951d26211905f093	storeUse (T idSNSSAI)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-005	FiveGLean.TS38413.UeContext.connEstRules	c2da5187a4ab9ad7	8a06d67ed3979000	951d26211905f093	storeUse (T idAllowedNSSAI)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-006	FiveGLean.TS38413.UeContext.connEstRules	086acc715d4d5e01	8a06d67ed3979000	951d26211905f093	supStore (T idPartiallyAllowedNSSAI) |> fun r => { r with use := true },
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-008	FiveGLean.TS38413.UeContext.connEstRules	60b9873c4ece27b3	8a06d67ed3979000	951d26211905f093	supStore (T idUEDifferentiationInfo)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-010	FiveGLean.TS38413.UeContext.connEstRules	25bd5055fde936b2	8a06d67ed3979000	951d26211905f093	supStoreUse (T idNBIoTUEPriority)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-011	FiveGLean.TS38413.UeContext.connEstRules	c8c3f68e71ea4fd5	8a06d67ed3979000	951d26211905f093	supStoreUse (T idEnhancedCoverageRestriction)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-013	FiveGLean.TS38413.UeContext.connEstRules	fd20b454bacfd31d	8a06d67ed3979000	951d26211905f093	supUse (T idUERadioCapabilityID)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-014	FiveGLean.TS38413.UeContext.connEstRules	a733efd188844cdc	8a06d67ed3979000	951d26211905f093	supUse (T idMaskedIMEISV)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-015	FiveGLean.TS38413.UeContext.connEstRules	919dd8caf254c0fc	8a06d67ed3979000	951d26211905f093	{ key := T idOldAMF, store := true },
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.6.2-016	FiveGLean.TS38413.UeContext.connEstRules	80d1327ee9136a14	8a06d67ed3979000	951d26211905f093	supStore (T idExtendedOldAMF)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.2-001	FiveGLean.TS38413.UeContext.ueInfoRules	b7ef84c4e5b0ca81	cc9ea67acfd5e4d0	ed8261adacbe0713	storeUse (T idNBIoTUEPriority)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.2-002	FiveGLean.TS38413.UeContext.ueInfoRules	25b7529bc4ea60fa	cc9ea67acfd5e4d0	ed8261adacbe0713	storeUse (T idUERadioCapability)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.2-003	FiveGLean.TS38413.UeContext.ueInfoRules	74d71867f9f35362	cc9ea67acfd5e4d0	ed8261adacbe0713	storeUse (T idSNSSAI)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.2-004	FiveGLean.TS38413.UeContext.ueInfoRules	eddda8a34d6abd5b	cc9ea67acfd5e4d0	ed8261adacbe0713	storeUse (T idAllowedNSSAI)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.2-005	FiveGLean.TS38413.UeContext.ueInfoRules	898de039a8736f14	cc9ea67acfd5e4d0	ed8261adacbe0713	supStoreUse (T idPartiallyAllowedNSSAI)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.2-006	FiveGLean.TS38413.UeContext.ueInfoRules	b9daefc1bb3d0ec7	cc9ea67acfd5e4d0	ed8261adacbe0713	supStore (T idUEDifferentiationInfo)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.2-007	FiveGLean.TS38413.UeContext.ueInfoRules	b7725774a801b714	cc9ea67acfd5e4d0	ed8261adacbe0713	supUse (T idMaskedIMEISV)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.11.2-004	FiveGLean.TS38413.UeContext.amfRetainRules	6637c4b881f4ee20	75730717f12e8470	34a5b2bafbd70fc3	supStoreUse (T idPagingAssisDataforCEcapabUE)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.11.2-007	FiveGLean.TS38413.UeContext.amfRetainRules	cb4e850eeef2085d	75730717f12e8470	34a5b2bafbd70fc3	{ key := T idUserLocationInformation, cond := .supported, use := true }
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.12.2-011	FiveGLean.TS38413.UeContext.amfRetainRules	c90eb719282b4a5a	75730717f12e8470	34a5b2bafbd70fc3	supStoreUse (T idPagingAssisDataforCEcapabUE)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.12.2-013	FiveGLean.TS38413.UeContext.amfRetainRules	1544e0399279bf13	75730717f12e8470	34a5b2bafbd70fc3	{ key := T idUserLocationInformation, cond := .supported, use := true }
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.3.2-007	FiveGLean.TS38413.UeContext.amfRetainRules	1385a74a698ab514	75730717f12e8470	34a5b2bafbd70fc3	supStoreUse (T idPagingAssisDataforCEcapabUE)

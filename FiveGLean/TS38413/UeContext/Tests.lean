@@ -279,13 +279,20 @@ def mod7 (old : Bool) := run (ctxUp ++ [aEnv (.sendMod [ie idNewAMFUENGAPID .rej
 #guard ((mod7 false).1.ab.head?.bind (·.amfUeId)) == some 70
 
 /-- QMC deactivation and Management Based MDT PLMN modification list. -/
-def mod8 := run (ctxUp ++ [aEnv (.sendMod [ie idQMCConfigInfo .ignore (.int 1)]), toGnb,
+def qoeRef (n : UInt8) : Val := .octets [0, 0, 0, 0, 0, n]
+def qmcConfig (refs : List UInt8) : Val :=
+  .seq [some (.seqOf (refs.map fun n => .seq [some (.seq [some (qoeRef n)] [])] []))] []
+def qmcDeactivate (refs : List UInt8) : Val := .seq [some (.seqOf (refs.map qoeRef))] []
+
+def mod8 := run (ctxUp ++ [aEnv (.sendMod [ie idQMCConfigInfo .ignore (qmcConfig [1])]), toGnb,
   gEnv (.modResult { ok := true }), toAmf,
-  aEnv (.sendMod [ie idQMCDeactivation .ignore (.enum 0),
+  aEnv (.sendMod [ie idQMCDeactivation .ignore (qmcDeactivate [1]),
                   ie idManagementBasedMDTPLMNModificationList .ignore (.int 4)]), toGnb,
   gEnv (.modResult { ok := true }), toAmf])
 #guard ((gs mod8).ctx.map fun c => c.store.get? (.top idQMCConfigInfo)) == some none
 #guard ((gs mod8).ctx.map fun c => c.store.get? (.top idManagementBasedMDTPLMNList)) == some (some (.int 4))
+-- only the listed configurations are deactivated
+#guard qmcRemaining (qmcConfig [1, 2]) (qmcDeactivate [1]) == some (qmcConfig [2])
 
 /-! ## RRC Inactive Transition Report -/
 
