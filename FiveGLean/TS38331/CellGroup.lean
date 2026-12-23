@@ -310,7 +310,7 @@ theorem resetMac_iff_no_daps (c : Ctx) (m : ReconfigSync) (g : Group) (h : c.asS
 
 /-- Release of the logical channels of `ids` (release list, SCG release or LTM
 cell switch) that are configured in the cell group. -/
-@[req "REQ-38331-5.3.5.5.3-001" "REQ-38331-5.3.5.5.3-002" "REQ-38331-5.3.5.5.3-003"]
+@[req "REQ-38331-5.3.5.5.3-002" "REQ-38331-5.3.5.5.3-003"]
 def releaseRlcBearers (ids : List Nat) (g : Group) : Step :=
   ({ g with bearers := g.bearers.filter (fun b => b.lcid ∉ ids) },
     (g.bearers.filter (fun b => b.lcid ∈ ids)).flatMap
@@ -408,7 +408,6 @@ def tagConfig (m : MacConfig) (g : Group) : Step :=
     m.tagAddMod.map (fun t => if t ∈ kept then .reconfigureTag t else .addTag t))
 
 /-- The MAC entity configuration of the cell group. -/
-@[req "REQ-38331-5.3.5.5.5-001"]
 def macCellGroup (c : Ctx) (m : MacConfig) (g : Group) : Step :=
   let r1 := macMain c g
   let r2 := tagConfig m r1.1
@@ -424,7 +423,7 @@ inductive RlfSetting where
 
 /-- Release of `rlf-TimersAndConstants`: back to the values of SIB1 (for the
 target cell group with a DAPS bearer). -/
-@[req "REQ-38331-5.3.5.5.6-001" "REQ-38331-5.3.5.5.6-002" "REQ-38331-5.3.5.5.6-003"]
+@[req "REQ-38331-5.3.5.5.6-002" "REQ-38331-5.3.5.5.6-003"]
 def rlfRelease (c : Ctx) : List Action := [.useSib1Values c.dapsConfigured]
 
 /-- Dedicated values, configured for the target cell group with a DAPS bearer. -/
@@ -468,7 +467,7 @@ structure SpCellConfig where
   deriving Repr, DecidableEq
 
 /-- Timers of an L2 U2N Remote UE without multi-path: only T311. -/
-@[req "REQ-38331-5.3.5.5.7-001" "REQ-38331-5.3.5.5.7-002" "REQ-38331-5.3.5.5.7-003"]
+@[req "REQ-38331-5.3.5.5.7-002" "REQ-38331-5.3.5.5.7-003"]
 def remoteUeTimers (sp : SpCellConfig) : List Action :=
   match sp.rlf with
   | some .setup => [.useDedicatedT311]
@@ -507,7 +506,7 @@ def spCell (c : Ctx) (sp : SpCellConfig) : List Action :=
 /-! ## SCells (5.3.5.5.8, 5.3.5.5.9) -/
 
 /-- Release the listed SCells that are configured. -/
-@[req "REQ-38331-5.3.5.5.8-001" "REQ-38331-5.3.5.5.8-002"]
+@[req "REQ-38331-5.3.5.5.8-002"]
 def releaseSCells (ids : List Nat) (g : Group) : Step :=
   ({ g with sCells := g.sCells.filter (fun s => s.index ∉ ids) },
     (g.sCells.filter (fun s => s.index ∈ ids)).map (fun s => .releaseSCell s.index))
@@ -527,7 +526,7 @@ def sCellExtras (m : SCellConfig) : List Action :=
   (if m.loggedCsi then [.logMeasurements] else [])
 
 /-- Addition of an SCell, activated only when `sCellState` is included. -/
-@[req "REQ-38331-5.3.5.5.9-001" "REQ-38331-5.3.5.5.9-002" "REQ-38331-5.3.5.5.9-003"]
+@[req "REQ-38331-5.3.5.5.9-002" "REQ-38331-5.3.5.5.9-003"]
 def addSCellEntry (g : Group) (m : SCellConfig) : Step :=
   ({ g with sCells := g.sCells ++ [⟨m.index, m.stateActivated⟩] },
     [.addSCell m.index, .setSCellActivated m.index m.stateActivated] ++ sCellExtras m)
@@ -566,7 +565,7 @@ theorem new_scell_deactivated (fromSync : Bool) (g : Group) (m : SCellConfig)
 /-! ## IAB, relay channels and NCR (5.3.5.5.10 to 5.3.5.5.14) -/
 
 /-- Release the listed BH RLC channels of the cell group. -/
-@[req "REQ-38331-5.3.5.5.10-001" "REQ-38331-5.3.5.5.10-002" "REQ-38331-5.3.5.5.10-003"]
+@[req "REQ-38331-5.3.5.5.10-002" "REQ-38331-5.3.5.5.10-003"]
 def releaseBhChannels (ids : List Nat) (g : Group) : Step :=
   ({ g with bhChannels := g.bhChannels.filter (· ∉ ids) },
     (g.bhChannels.filter (· ∈ ids)).map .releaseBhChannel)
@@ -625,8 +624,7 @@ theorem new_relayChannel_established (g : Group) (id : Nat) (r : Bool) (h : id �
 
 /-- `ncr-FwdConfig`: `setup` (with or without periodic forwarding resources) or
 `release`. -/
-@[req "REQ-38331-5.3.5.5.14-001" "REQ-38331-5.3.5.5.14-002" "REQ-38331-5.3.5.5.14-003"
-  "REQ-38331-5.3.5.5.14-004"]
+@[req "REQ-38331-5.3.5.5.14-002" "REQ-38331-5.3.5.5.14-003" "REQ-38331-5.3.5.5.14-004"]
 def ncrConfig (setup periodic : Bool) (g : Group) : Step :=
   if setup then ({ g with ncrForwarding := g.ncrForwarding || periodic },
     if periodic then [.ncrForward] else [])

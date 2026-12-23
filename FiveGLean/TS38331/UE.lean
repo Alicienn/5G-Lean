@@ -256,7 +256,6 @@ abbrev Reaction := UE × List (TimerCmd T) × List Output
 `drb-ToReleaseList` (5.3.5.6.4), then add SRB2 and the DRBs of
 `drb-ToAddModList` that are not part of the current configuration (5.3.5.6.3,
 5.3.5.6.5). -/
-@[req "REQ-38331-5.3.5.6.1-001"]
 def Bearers.apply (b : Bearers) (c : RadioBearerConfig) : Bearers :=
   let kept := b.drbs.filter (fun d => d ∉ c.drbToRelease)
   { b with
@@ -267,7 +266,7 @@ def Bearers.apply (b : Bearers) (c : RadioBearerConfig) : Bearers :=
 modelled): an access attempt is barred when T302 is running and the access
 category is neither '0' nor '2'; otherwise category '0' is allowed and the other
 categories follow the barring check of 5.3.14.5 (`uacAllowed`). -/
-@[req "REQ-38331-5.3.14.2-001" "REQ-38331-5.3.14.2-003" "REQ-38331-5.3.14.2-004"]
+@[req "REQ-38331-5.3.14.2-003" "REQ-38331-5.3.14.2-004"]
 def accessBarred (ctx : TCtx T) (cat : Fin 64) (uacAllowed : Bool) : Bool :=
   if ctx.timers.isRunning .t302 && cat.val ≠ 0 && cat.val ≠ 2 then true
   else if cat.val = 0 then false
@@ -314,7 +313,7 @@ cases of clauses 5.3.5.8.2 and 5.3.7.2): if AS security has not been activated,
 go to `RRC_IDLE` with release cause 'other'; if it has been activated but SRB2
 and at least one DRB have not been set up, go to `RRC_IDLE` with release cause
 'RRC connection failure'; otherwise initiate the re-establishment procedure. -/
-@[req "REQ-38331-5.3.10.3-001" "REQ-38331-5.3.10.3-008"]
+@[req "REQ-38331-5.3.10.3-008"]
 def mcgFailure (cfg : Config) (ctx : TCtx T) (s : UE) (cause : ReestablishmentCause) :
     Reaction :=
   if !s.security then goIdle ctx .other none
@@ -338,8 +337,7 @@ def radioLinkFailure (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
 
 /-- "If T302 is running: stop timer T302 and perform the actions of clause
 5.3.14.4" (barring alleviation). -/
-@[req "REQ-38331-5.3.3.4-025" "REQ-38331-5.3.3.4-026" "REQ-38331-5.3.14.4-001"
-  "REQ-38331-5.3.14.4-004"]
+@[req "REQ-38331-5.3.3.4-025" "REQ-38331-5.3.3.4-026" "REQ-38331-5.3.14.4-004"]
 def stopT302 (ctx : TCtx T) : List (TimerCmd T) × List Output :=
   if ctx.timers.isRunning .t302 then ([.stop .t302], [.upper .barringAlleviated]) else ([], [])
 
@@ -349,7 +347,6 @@ in response to `RRCResumeRequest` (5.3.13.7) or `RRCReestablishmentRequest`
 context, release the radio bearers except SRB0 and indicate fallback to upper
 layers. Then stop T300, T301 and T319, configure the radio bearers (SRB1),
 enter `RRC_CONNECTED` and send `RRCSetupComplete`. -/
-@[req "REQ-38331-5.3.3.4-001"]
 def onRrcSetup (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig) : Reaction :=
   let fallback := s.proc != .establishing
   let st : UE := { rrc := .connected, bearers := ({ srb1 := true } : Bearers).apply rb }
@@ -366,7 +363,6 @@ inform upper layers of the failure to set up, or to resume (resume triggered by
 upper layers), the RRC connection, or set `pendingRNA-Update` (resume triggered
 by an RNA update). After a rejected resume the UE stays in `RRC_INACTIVE` with
 its stored context. -/
-@[req "REQ-38331-5.3.15.2-001"]
 def onRrcReject (ctx : TCtx T) (s : UE) (waitTime : Option (Fin 16)) : Reaction :=
   let byUpper := s.proc = .establishing || s.resumeByUpper
   let wcmds : List (TimerCmd T) := match waitTime with
@@ -390,7 +386,6 @@ the security layer's (TS 33.501, `FiveGLean.TS33501`); the outcome of the
 integrity check is `integrityOk`. On success: consider AS security activated
 and send `SecurityModeComplete`. Otherwise: continue with the previous
 configuration and send `SecurityModeFailure`. -/
-@[req "REQ-38331-5.3.4.3-001"]
 def onSecurityModeCommand (s : UE) (integrityOk : Bool) : Reaction :=
   if integrityOk then ({ s with security := true }, [], [.ul .securityModeComplete])
   else (s, [], [.ul .securityModeFailure])
@@ -406,8 +401,7 @@ Otherwise: for a reconfiguration with sync, keep the radio bearers of the source
 cell, stop T310, T312 and T316 and start T304; configure the radio bearers
 (5.3.5.6), resume SRB2 and the DRBs if this is the first reconfiguration after
 re-establishment, and send `RRCReconfigurationComplete`. -/
-@[req "REQ-38331-5.3.5.3-001" "REQ-38331-5.3.5.8.2-001" "REQ-38331-5.3.5.6.1-001"
-  "REQ-38331-5.3.7.4-008"]
+@[req "REQ-38331-5.3.7.4-008"]
 def onRrcReconfiguration (cfg : Config) (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig)
     (withSync : Option (Fin 8)) (canComply : Bool) : Reaction :=
   if !canComply || (withSync.isSome && !s.security) then
@@ -433,7 +427,7 @@ indicate the suspension to upper layers and enter `RRC_INACTIVE`. The radio link
 monitoring timers T304, T310 and T312 are stopped too: the text does not say so,
 but there is no SpCell in `RRC_INACTIVE` (AMB-3833101). Without
 `suspendConfig`: go to `RRC_IDLE` with release cause 'other'. -/
-@[req "REQ-38331-5.3.8.3-001" "REQ-38331-5.3.13.9-001" "REQ-38331-5.3.13.9-002"]
+@[req "REQ-38331-5.3.13.9-002"]
 def onRrcRelease (ctx : TCtx T) (s : UE) (suspend : Option SuspendConfig)
     (waitTime : Option (Fin 16)) : Reaction :=
   -- While resuming, SRB1 is protected with the keys restored from the UE
@@ -463,7 +457,6 @@ the used `nextHopChainingCount`, stop T302 with barring alleviation if it runs,
 clear `pendingRNA-Update`, apply the radio bearer configuration, resume SRB2 and
 the DRBs, re-activate AS security, enter `RRC_CONNECTED`, indicate the resumption to upper layers and
 send `RRCResumeComplete`. -/
-@[req "REQ-38331-5.3.13.4-001"]
 def onRrcResume (ctx : TCtx T) (ctxStored : InactiveCtx) (rb : RadioBearerConfig) : Reaction :=
   let b := { ctxStored.bearers with srb1 := true, suspended := false }.apply rb
   let (c302, o302) := stopT302 ctx
@@ -477,7 +470,6 @@ integrity check of the message fails, go to `RRC_IDLE` with release cause
 'RRC connection failure'; otherwise resume integrity protection and ciphering
 on SRB1 with the refreshed keys and send `RRCReestablishmentComplete`. SRB2
 and the DRBs stay suspended until the next reconfiguration. -/
-@[req "REQ-38331-5.3.7.5-001"]
 def onRrcReestablishment (ctx : TCtx T) (s : UE) (ncc : Fin 8) (integrityOk : Bool) :
     Reaction :=
   if !integrityOk then goIdle ctx .rrcConnectionFailure none
@@ -522,7 +514,6 @@ re-establishment procedure (clause 5.3.7.2), or go to `RRC_IDLE` with release
 cause 'RRC connection failure' if SRB2 and at least one DRB are not set up
 (clause 5.3.7.1, `mcgFailure`); while resuming, go to `RRC_IDLE` with release
 cause 'RRC Resume failure' (clause 5.3.13.5). -/
-@[req "REQ-38331-5.3.13.5-001"]
 def onIntegrityFailure (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
   if s.rrc = .connected && s.proc = .none && s.security then
     mcgFailure cfg ctx s .otherFailure

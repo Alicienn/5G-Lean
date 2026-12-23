@@ -65,7 +65,7 @@ def DiChannel.countsTx : DiChannel → Bool
   | _ => false
 
 /-- The handler. -/
-@[req "REQ-38321-5.19-002" "REQ-38321-5.19-003" "REQ-38321-5.19-004"]
+@[req "REQ-38321-5.19-003" "REQ-38321-5.19-004"]
 def diHandle (cfg : DiConfig) (_ : TCtx DiTimer) (s : Unit) :
     TEvent DiInput DiTimer → Unit × List (TimerCmd DiTimer) × List DiOutput
   | .input (.received ch) =>

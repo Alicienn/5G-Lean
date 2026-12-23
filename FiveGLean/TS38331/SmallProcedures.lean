@@ -66,7 +66,7 @@ theorem cut_fits {α : Type} (m : Nat) (h : 0 < m) (pdu : List α) :
     · exact List.length_take_le _ _
     · exact ih p hp
 
-@[req "REQ-38331-5.7.7.2-001" "REQ-38331-5.7.7.2-002"]
+@[req "REQ-38331-5.7.7.2-002"]
 def transferUl {α : Type} (maxSdu : Nat) (h : 0 < maxSdu) (pdu : List α) :
     List (Segment (List α)) :=
   segments (cut maxSdu h pdu)
@@ -137,8 +137,7 @@ def mayReport (configured srb4 srb5 : Bool) : Bool := configured && (srb4 || srb
 
 /-- The idle configuration not yet sent, with the latest session status (stop
 if none came). -/
-@[req "REQ-38331-5.7.16.2-002" "REQ-38331-5.7.16.2-003" "REQ-38331-5.7.16.2-004"
-  "REQ-38331-5.7.16.2-005"]
+@[req "REQ-38331-5.7.16.2-003" "REQ-38331-5.7.16.2-004" "REQ-38331-5.7.16.2-005"]
 def idlePart (c : AppConfig) : Option Nat × Option Bool :=
   if c.idleConfigSent then (none, none)
   else (c.storedIdleConfig, if c.statusReporting then some (c.lastStatus.getD false) else none)
@@ -186,7 +185,7 @@ structure Switch where
 
 /-- A soft switch capable UE may synchronise to the new satellite between the
 start time and `t-Service`; otherwise at `t-Service`. -/
-@[req "REQ-38331-5.7.19-001" "REQ-38331-5.7.19-002" "REQ-38331-5.7.19-005"]
+@[req "REQ-38331-5.7.19-002" "REQ-38331-5.7.19-005"]
 def syncWindow (s : Switch) (softCapable : Bool) : Nat × Nat :=
   match softCapable, s.serviceStart with
   | true, some t => (t, s.serviceEnd)
@@ -203,7 +202,7 @@ def atServiceEnd (s : Switch) : List String × Nat :=
 /-! ## General rules -/
 
 /-- Messages are handled one at a time, in order of arrival. -/
-@[req "REQ-38331-5.1.2-001" "REQ-38331-5.1.2-002"]
+@[req "REQ-38331-5.1.2-002"]
 def process {σ μ : Type} (handle : σ → μ → σ) (s : σ) (messages : List μ) : σ :=
   messages.foldl handle s
 
@@ -226,8 +225,7 @@ def fr22Layers (preferred : Option (Nat × Nat)) : List (String × Nat) :=
 /-- On a sidelink reset, the configuration received from the peer, the
 sidelink DRBs, the additional RLC bearer and the sidelink MAC go, the MAC
 being kept for an end-to-end L2 U2U connection. -/
-@[req "REQ-38331-5.8.9.1.10-001" "REQ-38331-5.8.9.1.10-002" "REQ-38331-5.8.9.1.10-003"
-  "REQ-38331-5.8.9.1.10-004"]
+@[req "REQ-38331-5.8.9.1.10-002" "REQ-38331-5.8.9.1.10-003" "REQ-38331-5.8.9.1.10-004"]
 def sidelinkResetActions (additionalBearer : Bool) : List String :=
   ["release peer configuration", "release sidelink DRBs"]
     ++ (if additionalBearer then ["release additional RLC bearer"] else [])

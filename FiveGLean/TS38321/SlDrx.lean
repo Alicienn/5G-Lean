@@ -42,7 +42,7 @@ open FiveGLean.Core FiveGLean.Spec
 profiles of the destination in `sl-DRX-GC-BC-PerQoS-List` and, if at least one QoS profile
 cannot be mapped, the value of `sl-DefaultDRX-GC-BC`. A single value is selected as it is,
 several values: the shortest. -/
-@[req "REQ-38321-5.28.2-001" "REQ-38321-5.28.2-002" "REQ-38321-5.28.2-003"]
+@[req "REQ-38321-5.28.2-002" "REQ-38321-5.28.2-003"]
 def slSelectCycle (mapped : List Nat) (dflt : Option Nat) (anyUnmapped : Bool) : Option Nat :=
   (mapped ++ (if anyUnmapped then dflt.toList else [])).min?
 
@@ -80,7 +80,6 @@ theorem slStartOffset_lt (dst cycle : Nat) (h : 0 < cycle) : slStartOffset dst c
 theorem slSlotOffset_lt (dst n : Nat) (h : 0 < n) : slSlotOffset dst n < n := Nat.mod_lt _ h
 
 /-- Start of an SL DRX cycle: `[(DFN x 10) + subframe number] modulo cycle = sl-drx-StartOffset`. -/
-@[req "REQ-38321-5.28.2-010" "REQ-38321-5.28.2-011"]
 def slCycleStart (cycle startOffset dfn sub : Nat) : Bool :=
   decide ((dfn * 10 + sub) % cycle = startOffset)
 
@@ -177,6 +176,8 @@ inductive SlDrxTimer where
   /-- The delay `sl-drx-SlotOffset` before the on-duration timer starts. -/
   | slotOffset
   | inactivity
+  /-- The delay to the first slot after an SCI reception, where the inactivity timer starts. -/
+  | inactivityDelay
   | rtt (h : SlDrxHarqId)
   | retx (h : SlDrxHarqId)
   deriving Repr, DecidableEq
@@ -184,7 +185,7 @@ inductive SlDrxTimer where
 instance : Inhabited SlDrxTimer := ⟨.onDuration⟩
 
 instance : Enum SlDrxTimer where
-  all := [.onDuration, .slotOffset, .inactivity] ++ (List.finRange 16).map .rtt
+  all := [.onDuration, .slotOffset, .inactivity, .inactivityDelay] ++ (List.finRange 16).map .rtt
     ++ (List.finRange 16).map .retx
   complete t := by
     cases t <;> simp [List.mem_append, List.mem_map, List.mem_finRange]
@@ -211,16 +212,16 @@ structure SlDrxState where
 inductive SlDrxInput where
   /-- Beginning of a subframe. -/
   | subframe (dfn sub : Nat)
-  /-- An SCI indicating a new SL transmission whose IDs match the intended source and destination
-  (unicast pair) or the destination (groupcast): the inactivity timer starts or restarts in the
-  first slot after the SCI reception. -/
+  /-- An SCI, received by monitoring in Active Time, that indicates a new SL transmission.
+  `idsMatch`: its Layer-1 IDs and cast type match the intended source and destination (unicast
+  pair) or the destination (groupcast). -/
   | sciNewTx (idsMatch : Bool)
   /-- An SCI that indicates an SL transmission for Sidelink process `h`: the RTT timer starts after
   `delay` slots with the value `rtt` (so it expires `delay + rtt` slots from now); the
   retransmission timer of the process is stopped. -/
   | sciTx (h : SlDrxHarqId) (delay rtt : Nat)
   /-- The data of process `h` was decoded (`ok`) or not; or the NACK was not transmitted because
-  of UL/SL prioritization. -/
+  of UL/SL prioritization (unicast). -/
   | decoded (h : SlDrxHarqId) (ok : Bool)
   | nackNotTransmitted (h : SlDrxHarqId)
   /-- An SL DRX Command MAC CE for the pair of a unicast. -/
@@ -231,6 +232,12 @@ inductive SlDrxOutput where
   | onDurationStarted
   deriving Repr, DecidableEq
 
+/-- The SL DRX timers of one destination: the on-duration timer starts `sl-drx-SlotOffset` after
+the beginning of a subframe where the cycle starts; the inactivity timer starts or restarts in the
+first slot after an SCI that indicates a new transmission; the retransmission timer starts when the
+HARQ RTT timer of a process with pending data expires. -/
+@[req "REQ-38321-5.28.2-009" "REQ-38321-5.28.2-011" "REQ-38321-5.28.2-013"
+  "REQ-38321-5.28.2-014"]
 def slDrxHandle (c : SlDrxConfig) (_ : TCtx SlDrxTimer) (s : SlDrxState) :
     TEvent SlDrxInput SlDrxTimer → SlDrxState × List (TimerCmd SlDrxTimer) × List SlDrxOutput
   | .input (.subframe dfn sub) =>
@@ -238,7 +245,7 @@ def slDrxHandle (c : SlDrxConfig) (_ : TCtx SlDrxTimer) (s : SlDrxState) :
       if c.slotOffsetTicks = 0 then (s, [.start .onDuration c.onDurationTicks], [.onDurationStarted])
       else (s, [.start .slotOffset c.slotOffsetTicks], [])
     else (s, [], [])
-  | .input (.sciNewTx m) => (s, if m then [.start .inactivity c.inactivityTicks] else [], [])
+  | .input (.sciNewTx m) => (s, if m then [.start .inactivityDelay 1] else [], [])
   | .input (.sciTx h delay rtt) => (s, [.start (.rtt h) (delay + rtt), .stop (.retx h)], [])
   | .input (.decoded h ok) =>
     ({ s with pendingRetx := if ok then s.pendingRetx.filter (· ≠ h)
@@ -248,20 +255,18 @@ def slDrxHandle (c : SlDrxConfig) (_ : TCtx SlDrxTimer) (s : SlDrxState) :
     ({ s with pendingRetx := if h ∈ s.pendingRetx then s.pendingRetx else h :: s.pendingRetx }, [], [])
   | .input .drxCommand => (s, [.stop .onDuration, .stop .inactivity], [])
   | .expiry .slotOffset => (s, [.start .onDuration c.onDurationTicks], [.onDurationStarted])
+  | .expiry .inactivityDelay => (s, [.start .inactivity c.inactivityTicks], [])
   | .expiry (.rtt h) =>
     (s, if h ∈ s.pendingRetx then [.start (.retx h) c.retxTicks] else [], [])
   | .expiry _ => (s, [], [])
 
 /-- One destination's SL DRX as a timed machine. -/
-@[req "REQ-38321-5.28.1-001" "REQ-38321-5.28.2-008" "REQ-38321-5.28.2-009" "REQ-38321-5.28.2-010"
-  "REQ-38321-5.28.2-011" "REQ-38321-5.28.2-013" "REQ-38321-5.28.2-014"]
 def SlDrxMachine (c : SlDrxConfig) : TimedMachine SlDrxState SlDrxInput SlDrxOutput SlDrxTimer where
   init := {}
   handle := slDrxHandle c
 
 /-- When the RTT timer of a process expires and its data was not decoded (or its NACK was not
 transmitted), the retransmission timer starts. -/
-@[req "REQ-38321-5.28.2-009"]
 theorem slRtt_expiry_retx (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) (h : SlDrxHarqId)
     (hp : h ∈ s.pendingRetx) :
     (slDrxHandle c ctx s (.expiry (.rtt h))).2.1 = [.start (.retx h) c.retxTicks] := by
@@ -271,9 +276,12 @@ theorem slRtt_expiry_retx (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxSt
 theorem slDrxCommand_stops (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) :
     (slDrxHandle c ctx s (.input .drxCommand)).2.1 = [.stop .onDuration, .stop .inactivity] := rfl
 
-/-- An SCI that indicates a new transmission for the destination starts the inactivity timer. -/
+/-- An SCI that indicates a new transmission for the destination starts the inactivity timer in the
+next slot. -/
 theorem slSciNewTx_starts_inactivity (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) :
-    (slDrxHandle c ctx s (.input (.sciNewTx true))).2.1 = [.start .inactivity c.inactivityTicks] := rfl
+    (slDrxHandle c ctx s (.input (.sciNewTx true))).2.1 = [.start .inactivityDelay 1] ∧
+      (slDrxHandle c ctx s (.expiry .inactivityDelay)).2.1 =
+        [.start .inactivity c.inactivityTicks] := ⟨rfl, rfl⟩
 
 /-! ## SL Active time (5.28.2, 5.28.3) -/
 
@@ -348,7 +356,7 @@ def slTxActive (ts : Timers SlDrxTimer) (f : SlActiveFlags) (future : Bool) : Bo
 
 /-- The transmitting UE of a groupcast new transmission starts or restarts `sl-DRX-GC-InactivityTimer`
 for the Destination Layer-2 ID in the first slot after the SCI transmission. -/
-@[req "REQ-38321-5.28.3-003" "REQ-38321-5.28.3-004"]
+@[req "REQ-38321-5.28.3-004"]
 def slGroupcastTxInactivity (c : SlDrxConfig) (newTxGroupcast : Bool) : List (TimerCmd SlDrxTimer) :=
   if newTxGroupcast then [.start .inactivity c.inactivityTicks] else []
 
