@@ -1,0 +1,296 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 24.301 clauses 4.2 to 4.3, 4.6 to 4.8: coordination, operation modes and NAS timers
+
+Computable model of the coordination between EMM and ESM, the NAS signalling low priority
+indication, the UE's modes of operation and the transitions of the tables of clause 4.3.2, the
+relay node and the NAS timer values of NB-S1 and WB-S1/CE modes. Every `@[req]` declaration cites
+at most four requirements, all of which it encodes.
+-/
+
+namespace FiveGLean.TS24301.UeModes
+
+open FiveGLean.Spec
+
+/-! ## Coordination between EMM and ESM -/
+
+/-- The EMM procedure in progress. -/
+inductive Emm where
+  | attach
+  | serviceRequest (userDataViaControlPlane : Bool)
+  | other
+  | none
+  deriving DecidableEq, Repr
+
+/-- The dedicated bearer activation cannot complete before attach and default bearer
+activation have completed. -/
+@[req "REQ-24301-4.2-001"]
+def dedicatedMayComplete (attachDone defaultDone : Bool) : Bool := attachDone && defaultDone
+
+/-- The MME suspends ESM messages during EMM procedures, except attach and service request, where
+it may during the latter. -/
+@[req "REQ-24301-4.2-002", req "REQ-24301-4.2-003"]
+def mmeSuspends (e : Emm) (choosesDuringSr : Bool) : Bool :=
+  match e with
+  | .none | .attach => false
+  | .serviceRequest _ => choosesDuringSr
+  | .other => true
+
+/-- Handover into a tracking area outside the TAI list suspends ESM until the update is done. -/
+@[req "REQ-24301-4.2-004"]
+def mmeSuspendsForHandover (handoverOngoing targetInList updateDone : Bool) : Bool :=
+  handoverOngoing && !targetInList && !updateDone
+
+/-- The UE suspends ESM messages during EMM procedures, except attach and a service request for
+user data over the control plane. -/
+@[req "REQ-24301-4.2-005"]
+def ueSuspends : Emm → Bool
+  | .none | .attach | .serviceRequest true => false
+  | _ => true
+
+/-! ## NAS signalling low priority -/
+
+/-- The situations in which the indicator is set to "not configured". -/
+structure Situation where
+  emergencyAttach : Bool
+  emergencyPdnEmm : Bool
+  upperLayersNotLow : Bool
+  esmForNotLowPdn : Bool
+  emmWithNotLowPdn : Bool
+  csfbEmergency : Bool
+  ac11to15 : Bool
+  paging : Bool
+  dualPriority : Bool
+  deriving DecidableEq, Repr
+
+/-- Exceptions common to all low priority UEs. -/
+@[req "REQ-24301-4.2A-002", req "REQ-24301-4.2A-003", req "REQ-24301-4.2A-007",
+  req "REQ-24301-4.2A-008"]
+def commonException (s : Situation) : Bool :=
+  s.emergencyAttach || s.emergencyPdnEmm || s.csfbEmergency || s.ac11to15
+
+/-- Exceptions of dual priority UEs. -/
+@[req "REQ-24301-4.2A-004", req "REQ-24301-4.2A-005", req "REQ-24301-4.2A-006"]
+def dualException (s : Situation) : Bool :=
+  s.dualPriority && (s.upperLayersNotLow || s.esmForNotLowPdn || s.emmWithNotLowPdn)
+
+/-- The value of the low priority indicator of a UE configured for low priority. -/
+@[req "REQ-24301-4.2A-001", req "REQ-24301-4.2A-009"]
+def lowPriorityIndicator (configured : Bool) (s : Situation) : Bool :=
+  configured && !(commonException s || dualException s || s.paging)
+
+/-- The network may use the indication for congestion control. -/
+@[req "REQ-24301-4.2A-010"]
+def congestionCandidate (indicator controlActive : Bool) : Bool := indicator && controlActive
+
+/-! ## Modes of operation -/
+
+/-- The UE's modes of operation. -/
+inductive Mode where
+  | ps1
+  | ps2
+  | csPs1
+  | csPs2
+  deriving DecidableEq, Repr
+
+/-- The mode from the registration (EPS only or EPS and non-EPS) and the usage setting. -/
+@[req "REQ-24301-4.3.1-001", req "REQ-24301-4.3.1-002", req "REQ-24301-4.3.1-003"]
+def modeEpsOnly (voiceCentric : Bool) : Mode := if voiceCentric then .ps1 else .ps2
+
+/-- The modes of a UE registered to both EPS and non-EPS services. -/
+@[req "REQ-24301-4.3.1-004", req "REQ-24301-4.3.1-005"]
+def modeBoth (voiceCentric : Bool) : Mode := if voiceCentric then .csPs1 else .csPs2
+
+/-- CS fallback and SMS over SGs require a CS/PS mode; IMS use follows the voice domain
+preference. -/
+@[req "REQ-24301-4.3.1-006", req "REQ-24301-4.3.1-007", req "REQ-24301-4.3.1-010",
+  req "REQ-24301-4.3.1-011"]
+def allowedModes (csfb smsOverSgs : Bool) (m : Mode) : Bool :=
+  if csfb || smsOverSgs then m = .csPs1 || m = .csPs2 else true
+
+/-- Fallback to other radio access for emergency calls that cannot fall back. -/
+inductive EmergencyStep where
+  | disableEutraAllowCallback
+  | selectGeranUtran
+  | selectCdma1x
+  | establish
+  deriving DecidableEq, Repr
+
+/-- Steps of an emergency call over CS fallback or 1xCS fallback that cannot be performed. -/
+@[req "REQ-24301-4.3.1-008", req "REQ-24301-4.3.1-009"]
+def emergencyWithoutCsfb (onex imsVoiceUnavailable : Bool) : List EmergencyStep :=
+  if onex then [.selectCdma1x, .establish]
+  else [.selectGeranUtran] ++ (if imsVoiceUnavailable then [.disableEutraAllowCallback] else []) ++
+    [.establish]
+
+/-! ## Changes of setting (clause 4.3.2) -/
+
+/-- What a change leads to. -/
+inductive Action where
+  | disableEutra
+  | mayDisableEutra
+  | reenableEutra
+  | combinedTauWithImsiAttach
+  | combinedTauSmsOnly
+  | toCsPs (m : Mode)
+  | mayToPsAndDetachNonEps
+  | nothing
+  deriving DecidableEq, Repr
+
+/-- Facts read by the tables of clause 4.3.2. -/
+structure Facts where
+  imsVoiceUnavailable : Bool
+  csfbUnavailable : Bool
+  csfbNotPreferredOrSmsOnly : Bool
+  eutraDisabled : Bool
+  stayInEutran : Bool
+  attemptingMmWithT3402 : Bool
+  csVoiceCapable : Bool
+  smsOverIp : Bool
+  unsuccessfulIms : Bool
+  deriving DecidableEq, Repr
+
+/-- Change of the usage setting (tables 4.3.2.2.1 and 4.3.2.2.2). -/
+@[req "REQ-24301-4.3.2.2-001", req "REQ-24301-4.3.2.2-002"]
+def onUsageSetting (m : Mode) (toVoice : Bool) (f : Facts) : Action :=
+  if toVoice then
+    match m with
+    | .ps1 | .ps2 =>
+      if f.imsVoiceUnavailable then
+        (if f.stayInEutran then .combinedTauWithImsiAttach else .disableEutra)
+      else .nothing
+    | _ =>
+      if f.imsVoiceUnavailable && (f.csfbUnavailable || f.csfbNotPreferredOrSmsOnly) then
+        .disableEutra
+      else .nothing
+  else if f.eutraDisabled then .reenableEutra else .nothing
+
+/-- The voice domain preferences for E-UTRAN. -/
+inductive Preference where
+  | csOnly
+  | imsOnly
+  | csPreferred
+  | imsPreferred
+  deriving DecidableEq, Repr
+
+/-- The CS/PS mode matching a PS mode. -/
+def csPsOf : Mode → Mode
+  | .ps1 => .csPs1
+  | .ps2 => .csPs2
+  | m => m
+
+/-- Change of the voice domain preference (tables 4.3.2.3.1 and 4.3.2.3.2). A re-enabling waits
+while an RR or RRC connection exists. -/
+@[req "REQ-24301-4.3.2.3-001", req "REQ-24301-4.3.2.3-002", req "REQ-24301-4.3.2.3-003"]
+def onPreference (m : Mode) (old new : Preference) (f : Facts) (disabledByPreference rrc : Bool) :
+    List Action :=
+  match m with
+  | .ps1 | .ps2 =>
+    if (old = .imsOnly || old = .imsPreferred) && (new = .csOnly || new = .csPreferred) then
+      [.toCsPs (csPsOf m), .combinedTauWithImsiAttach]
+    else []
+  | _ =>
+    if new = .imsOnly && f.smsOverIp && !f.imsVoiceUnavailable then [.mayToPsAndDetachNonEps]
+    else if new = .csOnly && m = .csPs1 && (f.csfbUnavailable || f.csfbNotPreferredOrSmsOnly) then
+      [.disableEutra]
+    else if old = .csOnly && new ≠ .csOnly && disabledByPreference && !rrc then [.reenableEutra]
+    else []
+
+/-- Change of the availability for voice calls in the IMS (tables 4.3.2.4.1 to 4.3.2.4.3). -/
+@[req "REQ-24301-4.3.2.4-001", req "REQ-24301-4.3.2.4-002"]
+def onImsAvailability (m : Mode) (pref : Preference) (f : Facts) : Action :=
+  if !f.imsVoiceUnavailable && !f.unsuccessfulIms then .nothing
+  else match m with
+    | .ps1 =>
+      if pref = .imsPreferred then .toCsPs .csPs1
+      else if pref = .imsOnly && f.smsOverIp then .disableEutra
+      else if f.smsOverIp && !f.csVoiceCapable then .mayDisableEutra else .nothing
+    | .ps2 =>
+      if pref = .imsPreferred then .toCsPs .csPs2
+      else if f.unsuccessfulIms && f.smsOverIp && (pref = .imsOnly || !f.csVoiceCapable) then
+        .combinedTauSmsOnly
+      else .nothing
+    | .csPs1 =>
+      if f.csfbUnavailable || f.csfbNotPreferredOrSmsOnly then .disableEutra
+      else if f.attemptingMmWithT3402 then .mayDisableEutra else .nothing
+    | .csPs2 => .nothing
+
+/-- Change of the configuration on the use of SMS (tables 4.3.2.5.1 and 4.3.2.5.2). -/
+@[req "REQ-24301-4.3.2.5-001", req "REQ-24301-4.3.2.5-002"]
+def onSmsConfiguration (m : Mode) (preferIp : Bool) (imsSms : Bool) (pref : Preference)
+    (f : Facts) : List Action :=
+  match m with
+  | .ps1 | .ps2 =>
+    if !preferIp || !imsSms then [.toCsPs (csPsOf m), .combinedTauWithImsiAttach] else []
+  | _ =>
+    if preferIp && imsSms && (!f.csVoiceCapable || pref = .imsOnly) then [.mayToPsAndDetachNonEps]
+    else []
+
+/-! ## Relay nodes -/
+
+/-- A relay node supports every procedure mandatory for an S1 mode only UE. -/
+@[req "REQ-24301-4.6.1-001"]
+def relaySupports (mandatoryS1 : List String) (supported : List String) : Bool :=
+  mandatoryS1.all (· ∈ supported)
+
+/-! ## NAS timer values -/
+
+/-- The side that computes the timer, which selects the table. -/
+inductive Side where
+  | ue
+  | mme
+  deriving DecidableEq, Repr
+
+/-- The signalling family of the timer. -/
+inductive Family where
+  | emm
+  | esm
+  deriving DecidableEq, Repr
+
+/-- The NB-S1 extension: 240 s for EMM, 180 s for ESM timers. -/
+def nbExtra : Family → Nat
+  | .emm => 240
+  | .esm => 180
+
+/-- NB-S1 mode, UE: the table value plus the extension. -/
+@[req "REQ-24301-4.7-001", req "REQ-24301-4.7-002", req "REQ-24301-4.7-003"]
+def nbUeValue (f : Family) (table : Nat) : Nat := table + nbExtra f
+
+/-- NB-S1 mode, MME: the network table value plus the extension. -/
+@[req "REQ-24301-4.7-005", req "REQ-24301-4.7-006", req "REQ-24301-4.7-007"]
+def nbMmeValue (f : Family) (networkTable : Nat) : Nat := networkTable + nbExtra f
+
+/-- A running procedure keeps the value computed when it started. -/
+structure Procedure where
+  value : Option Nat
+  deriving DecidableEq, Repr
+
+/-- Compute at start only; kept until completion, restart or abort. -/
+@[req "REQ-24301-4.7-004", req "REQ-24301-4.7-008", req "REQ-24301-4.8.1-003",
+  req "REQ-24301-4.8.1-006"]
+def valueDuring (p : Procedure) (current : Nat) : Nat := p.value.getD current
+
+/-- Satellite access: the same rule. -/
+@[req "REQ-24301-4.8.2-002", req "REQ-24301-4.8.2-004"]
+def satelliteValueDuring (p : Procedure) (current : Nat) : Nat := valueDuring p current
+
+/-- WB-S1/CE: the UE uses the CE table values when the restriction allows, and not before the
+network says so when it supports CE mode B without satellite access. -/
+@[req "REQ-24301-4.8.1-001", req "REQ-24301-4.8.1-002"]
+def ceUeValue (voiceCentric ceAllowedSignalled : Bool) (normal ce : Nat) : Nat :=
+  if !voiceCentric && ceAllowedSignalled then ce else normal
+
+/-- The MME stores the CE mode B support and uses the CE values when not restricted. -/
+@[req "REQ-24301-4.8.1-004", req "REQ-24301-4.8.1-005"]
+def ceMmeValue (supportsModeB : Bool) (restricted : Bool) (normal ce : Nat) : Nat :=
+  if supportsModeB && !restricted then ce else normal
+
+/-- Over satellite access, WB-S1/CE values apply to UE and MME. -/
+@[req "REQ-24301-4.8.2-001", req "REQ-24301-4.8.2-003"]
+def satelliteValue (_side : Side) (_f : Family) (ceTable : Nat) : Nat := ceTable
+
+end FiveGLean.TS24301.UeModes

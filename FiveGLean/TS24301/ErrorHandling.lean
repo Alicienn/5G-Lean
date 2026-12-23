@@ -1,0 +1,304 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 24.301 clause 7: handling of unknown, unforeseen and erroneous protocol data
+
+Computable model of the handling of too short messages, erroneous PTI and EPS bearer identity,
+unknown message types, mandatory IE errors, unknown or repeated IEs and semantically incorrect
+messages. Every `@[req]` declaration cites at most four requirements, all of which it encodes.
+-/
+
+namespace FiveGLean.TS24301.Errors
+
+open FiveGLean.Spec
+
+/-- Who receives the message. -/
+inductive Side where
+  | ue
+  | network
+  deriving DecidableEq, Repr
+
+/-- The reaction to erroneous data. -/
+inductive Reaction where
+  | ignore
+  | ignoreOrTreat
+  | reject (cause : Nat)
+  | status (cause : Nat)
+  | accept
+  deriving DecidableEq, Repr
+
+/-- The checks of clause 7 apply in this order of precedence. -/
+@[req "REQ-24301-7.1-001"]
+def precedence : List String :=
+  ["7.2 too short", "7.3 PTI and bearer identity", "7.4 message type", "7.5 mandatory IE",
+    "7.6 unknown and unforeseen IE", "7.7 non-mandatory IE", "7.8 semantics"]
+
+/-- Network handling is implementation dependent, with the mandatory and recommended behaviour of
+this clause assumed for extensions. -/
+@[req "REQ-24301-7.1-002", req "REQ-24301-7.1-003"]
+def assumedForExtensions (mandatoryOrRecommended : Bool) : Bool := mandatoryOrRecommended
+
+/-- A message too short to hold the message type is ignored. -/
+@[req "REQ-24301-7.2-001"]
+def onTooShort (length minimum : Nat) : Option Reaction :=
+  if length < minimum then some .ignore else none
+
+/-! ## PTI (clause 7.3.1) -/
+
+/-- The class of a PTI value. -/
+inductive Pti where
+  | unassigned
+  | reserved
+  | matching
+  | unmatched
+  deriving DecidableEq, Repr
+
+/-- The messages whose PTI handling differs. -/
+inductive Message where
+  | pdnConnectivityRequest
+  | pdnDisconnectRequest
+  | allocationRequest
+  | modificationRequest
+  | informationResponse
+  | pdnConnectivityReject
+  | pdnDisconnectReject
+  | allocationReject
+  | modificationReject
+  | informationRequest
+  | notification
+  | activateDefault
+  | activateDedicated
+  | modify
+  | deactivate
+  | dataTransport
+  | emmTransport
+  | other
+  deriving DecidableEq, Repr
+
+/-- The network's requests that can be rejected for a bad PTI. -/
+@[req "REQ-24301-7.3.1-002", req "REQ-24301-7.3.1-003", req "REQ-24301-7.3.1-004",
+  req "REQ-24301-7.3.1-005"]
+def rejectsBadPti : Message → Bool
+  | .pdnConnectivityRequest | .pdnDisconnectRequest | .allocationRequest
+  | .modificationRequest => true
+  | _ => false
+
+/-- The network's handling of a bad or unmatched PTI. -/
+@[req "REQ-24301-7.3.1-001", req "REQ-24301-7.3.1-006", req "REQ-24301-7.3.1-007",
+  req "REQ-24301-7.3.1-008"]
+def networkPti (m : Message) (p : Pti) : Option Reaction :=
+  match p with
+  | .unassigned | .reserved =>
+    if rejectsBadPti m then some (.reject 81)
+    else if m = .informationResponse || p = .reserved then some .ignore else none
+  | .unmatched => some (.status 81)
+  | .matching => none
+
+/-- The UE ignores a reject it cannot correlate. -/
+@[req "REQ-24301-7.3.1-010", req "REQ-24301-7.3.1-011", req "REQ-24301-7.3.1-012",
+  req "REQ-24301-7.3.1-013"]
+def ignoresUncorrelatedReject : Message → Bool
+  | .pdnConnectivityReject | .pdnDisconnectReject | .allocationReject
+  | .modificationReject => true
+  | _ => false
+
+/-- The UE's handling of ESM INFORMATION REQUEST and NOTIFICATION. -/
+@[req "REQ-24301-7.3.1-014", req "REQ-24301-7.3.1-015", req "REQ-24301-7.3.1-016",
+  req "REQ-24301-7.3.1-018"]
+def uePtiSimple (m : Message) (p : Pti) : Option Reaction :=
+  match m, p with
+  | .informationRequest, .unassigned | .informationRequest, .reserved => some .ignore
+  | .informationRequest, .unmatched => some (.status 47)
+  | .notification, .unassigned => none
+  | .notification, .unmatched => some (.status 47)
+  | _, _ => none
+
+/-- A reserved PTI in a NOTIFICATION gets STATUS #81. -/
+@[req "REQ-24301-7.3.1-017"]
+def notificationReserved (p : Pti) : Option Reaction :=
+  if p = .reserved then some (.status 81) else none
+
+/-- Activation of a default bearer with an unmatched PTI: accept a retransmission, else reject
+#47; a reserved or unassigned one is rejected #81. -/
+@[req "REQ-24301-7.3.1-019", req "REQ-24301-7.3.1-020", req "REQ-24301-7.3.1-021"]
+def onActivateDefault (p : Pti) (retransmission : Bool) : Option Reaction :=
+  match p with
+  | .unmatched => some (if retransmission then .accept else .reject 47)
+  | .reserved | .unassigned => some (.reject 81)
+  | .matching => none
+
+/-- Dedicated activation: the same for unmatched, #81 only for reserved. -/
+@[req "REQ-24301-7.3.1-022", req "REQ-24301-7.3.1-023", req "REQ-24301-7.3.1-024"]
+def onActivateDedicated (p : Pti) (retransmission : Bool) : Option Reaction :=
+  match p with
+  | .unmatched => some (if retransmission then .accept else .reject 47)
+  | .reserved => some (.reject 81)
+  | _ => none
+
+/-- Modification. -/
+@[req "REQ-24301-7.3.1-025", req "REQ-24301-7.3.1-026", req "REQ-24301-7.3.1-027"]
+def onModify (p : Pti) (retransmission : Bool) : Option Reaction :=
+  onActivateDedicated p retransmission
+
+/-- Deactivation: accept a retransmission, else STATUS #47. -/
+@[req "REQ-24301-7.3.1-028", req "REQ-24301-7.3.1-029"]
+def onDeactivatePti (p : Pti) (retransmission : Bool) : Option Reaction :=
+  match p with
+  | .reserved | .unmatched => some (if retransmission then .accept else .status 47)
+  | _ => none
+
+/-- The UE's handling of all other ESM messages: ignore a reserved or unmatched PTI. -/
+@[req "REQ-24301-7.3.1-009", req "REQ-24301-7.3.1-030"]
+def ueOtherPti (p : Pti) : Option Reaction :=
+  if p = .reserved || p = .unmatched then some .ignore else none
+
+/-! ## EPS bearer identity (clause 7.3.2) -/
+
+/-- The class of a bearer identity. -/
+inductive Ebi where
+  | unassigned
+  | assignedKnown
+  | assignedUnknown
+  | reserved
+  deriving DecidableEq, Repr
+
+/-- Transaction requests must not carry an identity. -/
+@[req "REQ-24301-7.3.2-002", req "REQ-24301-7.3.2-003", req "REQ-24301-7.3.2-004",
+  req "REQ-24301-7.3.2-005"]
+def networkTransactionEbi (m : Message) (e : Ebi) : Option Reaction :=
+  if rejectsBadPti m && e != .unassigned then some (.reject 43) else none
+
+/-- The network's other cases. -/
+@[req "REQ-24301-7.3.2-001", req "REQ-24301-7.3.2-006", req "REQ-24301-7.3.2-007",
+  req "REQ-24301-7.3.2-008"]
+def networkOtherEbi (m : Message) (e : Ebi) : Option Reaction :=
+  match m with
+  | .informationResponse => if e = .unassigned then none else some .ignore
+  | .dataTransport | .emmTransport =>
+    if e = .reserved || e = .assignedUnknown then some (.status 43) else none
+  | _ => if e = .reserved || e = .assignedUnknown then some .ignore else none
+
+/-- The UE ignores a reject carrying an identity. -/
+@[req "REQ-24301-7.3.2-010", req "REQ-24301-7.3.2-011", req "REQ-24301-7.3.2-012",
+  req "REQ-24301-7.3.2-013"]
+def ueRejectEbi (m : Message) (e : Ebi) : Option Reaction :=
+  if ignoresUncorrelatedReject m && e != .unassigned then some .ignore else none
+
+/-- Information request, notification and default activation. -/
+@[req "REQ-24301-7.3.2-009", req "REQ-24301-7.3.2-014", req "REQ-24301-7.3.2-015",
+  req "REQ-24301-7.3.2-016"]
+def ueEbiStatus (m : Message) (e : Ebi) (ptiUnassigned : Bool) : Option Reaction :=
+  match m with
+  | .informationRequest => if e = .unassigned then none else some (.status 43)
+  | .notification =>
+    if e = .reserved || e = .assignedUnknown || (ptiUnassigned && e = .unassigned) then
+      some (.status 43)
+    else none
+  | .activateDefault => if e = .unassigned || e = .reserved then some (.reject 43) else none
+  | _ => none
+
+/-- Dedicated activation and modification. -/
+@[req "REQ-24301-7.3.2-017", req "REQ-24301-7.3.2-018"]
+def ueEbiReject (m : Message) (e : Ebi) : Option Reaction :=
+  match m with
+  | .activateDedicated => if e = .unassigned || e = .reserved then some (.reject 43) else none
+  | .modify =>
+    if e = .unassigned || e = .reserved || e = .assignedUnknown then some (.reject 43) else none
+  | _ => none
+
+/-- Deactivation accepts with the received identity; data transport gets STATUS; other messages
+are ignored. -/
+@[req "REQ-24301-7.3.2-019", req "REQ-24301-7.3.2-020", req "REQ-24301-7.3.2-021"]
+def ueEbiRest (m : Message) (e : Ebi) : Option Reaction :=
+  let bad := e = .unassigned || e = .reserved || e = .assignedUnknown
+  match m with
+  | .deactivate => if bad then some .accept else none
+  | .dataTransport | .emmTransport =>
+    if e = .reserved || e = .assignedUnknown then some (.status 43) else none
+  | _ => if bad then some .ignore else none
+
+/-! ## Message type, mandatory IE and IE errors -/
+
+/-- Unknown or unimplemented types get STATUS #97; the network may only ignore. An incompatible
+message gets #98 from the UE. -/
+@[req "REQ-24301-7.4-001", req "REQ-24301-7.4-002", req "REQ-24301-7.4-003"]
+def onBadType (side : Side) (unknownType incompatible : Bool) : Option Reaction :=
+  if unknownType then some (.status 97)
+  else if incompatible && side = .ue then some (.status 98) else none
+
+/-- The UE's answers to messages with a mandatory IE error that are not status reports. -/
+@[req "REQ-24301-7.5.3-002", req "REQ-24301-7.5.3-003", req "REQ-24301-7.5.3-004",
+  req "REQ-24301-7.5.3-005"]
+def ueMandatory : Message → Option Reaction
+  | .activateDefault | .activateDedicated | .modify => some (.reject 96)
+  | .deactivate => some .accept
+  | _ => none
+
+/-- The network's answers. -/
+@[req "REQ-24301-7.5.3-008", req "REQ-24301-7.5.3-009", req "REQ-24301-7.5.3-010",
+  req "REQ-24301-7.5.3-011"]
+def networkMandatory (m : Message) : Option Reaction :=
+  if rejectsBadPti m then some (.reject 96) else none
+
+/-- A deactivation with a mandatory IE error releases the bearer resources; both sides follow the
+procedures. -/
+@[req "REQ-24301-7.5.3-001", req "REQ-24301-7.5.3-006", req "REQ-24301-7.5.3-007"]
+def releasesResources (side : Side) (m : Message) : Bool := side = .ue && m = .deactivate
+
+/-- Mandatory IE errors of messages outside clause 7.5.3: the UE returns STATUS #96, the network
+may treat or ignore. -/
+@[req "REQ-24301-7.5.1-001", req "REQ-24301-7.5.1-002"]
+def ueMandatoryOther (m : Message) : Reaction := (ueMandatory m).getD (.status 96)
+
+/-- The network side. -/
+@[req "REQ-24301-7.5.1-003", req "REQ-24301-7.5.1-004", req "REQ-24301-7.5.1-005",
+  req "REQ-24301-7.5.1-006"]
+def networkMandatoryOther (m : Message) : Reaction := (networkMandatory m).getD .ignoreOrTreat
+
+/-- The ESM container of these messages is only checked for presence and length. -/
+@[req "REQ-24301-7.5.2-001"]
+def checksContainer (presence length _semantics : Bool) : Bool := presence && length
+
+/-- An IE of a received message. -/
+structure Ie where
+  known : Bool
+  comprehensionRequired : Bool
+  inOrder : Bool
+  deriving DecidableEq, Repr
+
+/-- Unknown and out of sequence IEs not marked "comprehension required" are ignored. -/
+@[req "REQ-24301-7.6.1-001", req "REQ-24301-7.6.1-002", req "REQ-24301-7.6.2-001",
+  req "REQ-24301-7.6.2-002"]
+def ignoredIe (i : Ie) : Bool := (!i.known || !i.inOrder) && !i.comprehensionRequired
+
+/-- Repeated IEs: only the first ones up to the specified repetitions are handled. -/
+@[req "REQ-24301-7.6.3-001", req "REQ-24301-7.6.3-002", req "REQ-24301-7.6.3-003",
+  req "REQ-24301-7.6.3-004"]
+def handled (limit : Option Nat) (occurrences : List Nat) : List Nat :=
+  occurrences.take (limit.getD 1)
+
+/-- Syntactically incorrect optional IEs count as absent. -/
+@[req "REQ-24301-7.7.1-001", req "REQ-24301-7.7.1-002"]
+def optionalIe (value : Option Nat) (wellFormed : Bool) : Option Nat :=
+  if wellFormed then value else none
+
+/-- Conditional IE errors: the UE ignores and returns STATUS #100; the network may treat or
+ignore. -/
+@[req "REQ-24301-7.7.2-001", req "REQ-24301-7.7.2-002", req "REQ-24301-7.7.2-003",
+  req "REQ-24301-7.7.2-004"]
+def conditionalError : Side → Reaction
+  | .ue => .status 100
+  | .network => .ignoreOrTreat
+
+/-- A semantically incorrect message without a foreseen reaction is ignored with STATUS #95; the
+network does not normally send the status. -/
+@[req "REQ-24301-7.8-001", req "REQ-24301-7.8-002", req "REQ-24301-7.8-003"]
+def onSemantic (side : Side) (foreseen : Option Reaction) : Reaction :=
+  match foreseen with
+  | some r => r
+  | none => if side = .ue then .status 95 else .ignore
+
+end FiveGLean.TS24301.Errors
