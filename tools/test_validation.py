@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Tests of the review registry rules (tools/validation.py). No specification text needed.
+
+Usage: python3 -I tools/test_validation.py
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import validation as v  # noqa: E402
+
+TSN = "24501"
+AUD, CHK = "aud-000001", "aud-000002"
+
+
+def fixture(n=3):
+    reqs = {f"REQ-{TSN}-5.1-{i:03d}": {"sha256": f"{i:064x}"} for i in range(1, n + 1)}
+    links = {(r, f"D.f{i}"): {"own": "a", "deps": "b"} for i, r in enumerate(sorted(reqs))}
+    return links, reqs
+
+
+def row(kind, batch, verdict, key, links, reqs):
+    return [kind, batch, verdict, *key, *v.current(links, reqs, key), "note"]
+
+
+def registry(links, reqs, verdicts=None, batch="B1", auditor=AUD):
+    keys = sorted(links)
+    verdicts = verdicts or ["ok"] * len(keys)
+    return [["batch", batch, auditor, "2026-12-23"]] + [
+        row("link", batch, verdict, k, links, reqs) for k, verdict in zip(keys, verdicts)]
+
+
+def counter_check(rows, links, reqs, verdict="ok", checker=CHK, take=None, batch="B1"):
+    batches, _, _ = v.parse(TSN, list(enumerate(rows)), reqs)
+    b = batches[batch]
+    order = b.order()[:v.SAMPLE if take is None else take]
+    return rows + [["check", batch, checker, "2026-12-23", b.digest()]] + [
+        row("probe", batch, verdict if i == 0 else "ok", k, links, reqs) for i, k in enumerate(order)]
+
+
+def run(links, reqs, rows, e2e=None, plan=frozenset()):
+    per, errors = v.evaluate(links, e2e or {}, reqs, {TSN: list(enumerate(rows, 1))}, set(plan))
+    return per[TSN], errors
+
+
+def check(name, cond):
+    if not cond:
+        raise AssertionError(name)
+
+
+def main():
+    links, reqs = fixture()
+    first = sorted(links)[0]
+
+    s, e = run(links, reqs, [])
+    check("no verdict", s["state"] == "coded" and s["links_audited"] == 0 and not e)
+
+    rows = registry(links, reqs)
+    s, e = run(links, reqs, rows)
+    check("audited", s["state"] == "audited" and s["requirements_audited"] == 3 and not e)
+    check("not validated without counter-check", s["requirements_validated"] == 0)
+
+    changed = dict(links)
+    changed[first] = {"own": "c", "deps": "b"}
+    s, e = run(changed, reqs, rows)
+    check("own change lapses", s["state"] == "coded" and s["links_stale"] == 1 and not e)
+    changed[first] = {"own": "a", "deps": "c"}
+    s, e = run(changed, reqs, rows)
+    check("dependency change lapses", s["links_stale"] == 1 and not e)
+    newreqs = dict(reqs)
+    newreqs[first[0]] = {"sha256": "f" * 64}
+    s, e = run(links, newreqs, rows)
+    check("sentence change lapses", s["links_stale"] == 1 and not e)
+
+    bad = registry(links, reqs, ["wrong", "ok", "ok"])
+    s, e = run(links, reqs, bad)
+    check("rejected link still linked", s["links_rejected"] == 1 and len(e) == 1)
+    s, e = run(changed, reqs, bad)
+    check("fixed link no longer blocks", not e and s["links_stale"] == 1)
+    s, e = run({k: x for k, x in links.items() if k != first}, reqs, bad)
+    check("removed link no longer blocks", not e and s["state"] == "audited")
+
+    checked = counter_check(rows, links, reqs)
+    s, e = run(links, reqs, checked)
+    check("validated links", s["requirements_validated"] == 3 and not e)
+    check("state needs behaviour and scenario", s["state"] == "audited")
+    digest = v.behaviour_digest(links, reqs, sorted(links))
+    behaviour = ["behaviour", CHK, "2026-12-23", digest, "docs/x.md"]
+    scenario = ["scenario", "E2E-REG", "T.ok", CHK, "2026-12-23"]
+    s, e = run(links, reqs, checked + [behaviour])
+    check("still needs a scenario", s["state"] == "audited")
+    s, e = run(links, reqs, checked + [behaviour, scenario], {"T.ok": [TSN]}, {"E2E-REG"})
+    check("validated", s["state"] == "validated" and not e)
+    s, e = run(links, reqs, checked + [behaviour, scenario], {"T.ok": []}, {"E2E-REG"})
+    check("scenario that does not use the TS", s["state"] == "audited" and not e)
+    s, e = run(links, reqs, checked + [behaviour, scenario], {"T.ok": [TSN]})
+    check("unknown scenario id", len(e) == 1)
+    s, e = run(links, reqs, checked + [behaviour, ["waiver", CHK, "2026-12-23", "data only"]])
+    check("waiver", s["state"] == "validated" and not e)
+
+    s, e = run(links, reqs, counter_check(rows, links, reqs, verdict="hollow"))
+    check("one defect voids the batch", s["links_audited"] == 0 and s["links_rejected"] == 1 and len(e) == 1)
+
+    s, e = run(links, reqs, counter_check(rows, links, reqs, checker=AUD))
+    check("own batch", any("own auditor" in x for x in e))
+    s, e = run(links, reqs, counter_check(rows, links, reqs, take=2))
+    check("partial check", s["requirements_validated"] == 0 and not e)
+    partial = counter_check(rows, links, reqs, take=2)
+    order = v.parse(TSN, list(enumerate(rows)), reqs)[0]["B1"].order()
+    partial[-1] = row("probe", "B1", "ok", order[2], links, reqs)
+    s, e = run(links, reqs, partial)
+    check("hand-picked probe", any("seeded sample" in x for x in e))
+    late = checked + [row("link", "B1", "ok", first, changed, reqs)]
+    s, e = run(links, reqs, late)
+    check("batch is sealed", any("changed after" in x for x in e))
+
+    big_links, big_reqs = fixture(200)
+    big = registry(big_links, big_reqs)
+    s, e = run(big_links, big_reqs, counter_check(big, big_links, big_reqs, take=119))
+    check("119 probes are not enough", s["requirements_validated"] == 0 and not e)
+    s, e = run(big_links, big_reqs, counter_check(big, big_links, big_reqs))
+    check("120 probes validate the batch", s["requirements_validated"] == 200 and not e)
+
+    s, e = run(links, reqs, [["link", "nobatch", "ok", *first, "a", "b", "c", "n"]])
+    check("missing batch row", len(e) == 1)
+
+    check("comments are not evidence", not v.evidence_ok("secret", v.strip_comments(
+        "/-- secret -/\ndef f := 1 -- secret")))
+    check("attributes are not evidence", not v.evidence_ok("REQ-24501", v.strip_comments(
+        '@[req "REQ-24501-5.1-001"]\ndef f := 1')))
+    check("code is evidence", v.evidence_ok("x + 10", v.strip_comments("def f (x : Nat) :=\n  x + 10")))
+    check("ts with a part", v.ts_of("REQ-38101-1-5.2-003") == "38101-1")
+    print("test_validation: all passed")
+
+
+if __name__ == "__main__":
+    main()

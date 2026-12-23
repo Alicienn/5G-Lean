@@ -23,6 +23,8 @@ jobs:
         run: python3 -I tools/check_req_links.py
       - name: Test the requirement extractor (no specification needed)
         run: python3 -I tools/test_extract_reqs.py
+      - name: Test the rules of the review registry
+        run: python3 -I tools/test_validation.py
       # Only the outputs of this project are cached (.lake/build). The Lean
       # packages are cloned and Mathlib is downloaded by `lake exe cache get`,
       # which is as fast as restoring them. Caching all of .lake took 2.7 GB per
@@ -219,6 +221,8 @@ jobs:
           merge-multiple: true
       - name: Coverage report (fails on links to unknown requirements)
         run: python3 -I tools/coverage.py
+      - name: Validation states (fails on an incoherent review registry, not on lapsed verdicts)
+        run: python3 -I tools/validation.py report
       - name: Publish summary
         if: always()
         run: cat build/coverage.md >> "$GITHUB_STEP_SUMMARY"
@@ -226,4 +230,6 @@ jobs:
         if: always()
         with:
           name: coverage
-          path: build/coverage.*
+          path: |
+            build/coverage.*
+            build/validation.json

@@ -1,0 +1,173 @@
+# Validation of the requirement links
+
+## The rule
+
+A `@[req]` link says that a Lean declaration formalizes a sentence of a specification. The goal is
+**no wrong link**: a link counts as validated only after it was read, and a known wrong or hollow
+link is never left in place. Sampling is not a way to tolerate errors. It only detects an audit
+that was done badly.
+
+1. **Every link is read**, not a sample, against the whole sentence, by a reviewer who did not
+   write the code.
+2. **No known wrong or hollow link.** A doubtful link is fixed or removed in the same pull request.
+3. **Counter-check.** A second reviewer reads 120 random links of the audited batch. One defect and
+   the whole batch is audited again.
+4. **Behaviour too.** The procedures are compared with the full text, the theorems are read, and
+   everything written from memory ([FROM_MEMORY.md](FROM_MEMORY.md)) is checked again.
+5. **Exercised end to end.** A specification that describes observable behaviour is covered by
+   end-to-end scenarios ([E2E_PLAN.md](E2E_PLAN.md)), or has a written waiver.
+
+No zero can be proved for the errors nobody found yet. What this process guarantees is that every
+validated link was read twice or belongs to a batch whose sample had no defect, and that a known
+defect cannot stay or come back.
+
+Audits made before this registry existed (samples, [LINK_ALIGNMENT.md](LINK_ALIGNMENT.md)) validate
+nothing: every link starts as `coded`.
+
+## States
+
+| State | A link | A specification (TS) |
+|---|---|---|
+| `coded` | no verdict, or the verdict lapsed | some link is not audited |
+| `audited` | a reviewer judged it `ok` and nothing changed since | every link is audited |
+| `validated` | audited, in a batch that passed its counter-check | every link is validated, the behaviour review is current, and a scenario or a waiver is recorded |
+
+The dashboard shows **requirements linked** and **requirements validated** (every link of the
+requirement is validated). A validated specification can still have requirements that are not
+linked: completeness is the first number, correctness the second.
+
+## The registry
+
+One file per specification, `validation/<ts without dot>.tsv`, tab separated, written by
+`tools/validation.py` and only appended to. Sentences are never stored (copyright).
+
+| Row | Fields |
+|---|---|
+| `batch` | batch id, auditor, date |
+| `link` | batch, verdict, requirement id, declaration, sentence hash, `own`, `deps`, evidence or note |
+| `check` | batch, counter-checker, date, digest of the batch at the time of the draw |
+| `probe` | same fields as `link`: one verdict of the counter-checker |
+| `skip` | batch, requirement id, declaration: a sampled link that had already lapsed |
+| `behaviour` | reviewer, date, digest of the links of the TS, file of the repository reporting the review |
+| `scenario` | scenario id, theorem, reviewer, date |
+| `waiver` | reviewer, date, reason why no scenario applies |
+
+Auditor ids are random (`aud-1a2b3c4d`) and carry no name. A **batch** is the unit that is
+counter-checked: it gathers what one auditor records for one TS until its counter-check starts.
+
+### What makes a verdict lapse
+
+A verdict is bound to three hashes. When one changes, the link is `coded` again. Nothing has to be
+edited and CI does not fail: the validated figure just drops.
+
+* **The sentence** (`sha256` of the requirement list of CI).
+* **`own`**: the elaborated declaration itself (name, type, body; for a theorem its statement; for a
+  type its constructors, field names and field defaults).
+* **`deps`**: `own` plus everything of this library the declaration depends on, transitively. A
+  function reads differently when a helper, a table or a state type changes under it, so this is
+  covered too.
+
+`lake exe audit` computes `own` and `deps` from the compiled terms
+(`FiveGLean/Core/Fingerprint.lean`). Comments, docstrings, formatting, binder names and proofs do not
+change them.
+
+Limits:
+
+* `deps` is deliberately broad. Adding a constructor to a shared message type lapses every link
+  whose declaration mentions that type, even when its meaning did not move. Stabilise shared types
+  before auditing the specifications built on them.
+* Constants of Lean and Mathlib are compared by name only. They are pinned by `lean-toolchain` and
+  `lake-manifest.json`.
+* A toolchain upgrade can change the elaborated terms and lapse every verdict.
+* Renaming a declaration makes a new link. Moving it to another file changes nothing.
+* The hashes are 64-bit change detectors, not a protection against a forger.
+* The registry is a file of the repository: CI checks that it is coherent, not that a reviewer
+  really read. Who did not write the code is not checked either.
+
+## Auditor procedure
+
+1. **Prepare.** `lake` is only needed once you change code.
+
+       python3 -I tools/validation.py fetch          # links.json and requirements.json from CI
+       python3 -I tools/validation.py new-auditor    # once per auditor session
+
+   Convert the specification **as CI does** (see `tools/README.md`), otherwise some sentences are
+   not found:
+
+       python3 -I tools/fetch_specs.py --ts 24.501
+       python3 -I tools/convert_specs.py --ts 24.501
+
+2. **Read.** `next` prints up to 25 links: each sentence with the lines that introduce it, then the
+   whole declaration and where the library declarations it uses are.
+
+       python3 -I tools/validation.py next --ts 24.501 --auditor aud-1a2b3c4d --n 15
+
+   Read the definitions the declaration uses when its meaning depends on them.
+
+3. **Judge** each item and write one line per item in a scratch file.
+
+   | Verdict | Meaning |
+   |---|---|
+   | `ok` | the code states the whole content of the sentence: the actor, the action, every condition and every value, in the right direction. A documented simplification that loses none of these is fine. Quote the piece of code that carries it |
+   | `hollow` | the right subject, but content is missing: only a name, a type or a constant; a theorem that restates a definition; a function that returns its argument; a condition or a case left out |
+   | `wrong` | about something else, or contradicts the sentence |
+   | `noreq` | the sentence is not a requirement (heading of a table, `else`, bare reference), so a link to it inflates the coverage |
+
+   Judge the code. The docstring, the name and the module header are not evidence. A sentence that
+   is one cell of a table is judged in its row and column. When in doubt, it is not `ok`.
+
+       python3 -I tools/validation.py record --ts 24.501 --answers answers.txt
+
+   Recording takes only links that were just shown, one line each: there is no bulk verdict.
+
+4. **Fix.** For every verdict that is not `ok`, fix the declaration or remove the link, in the same
+   pull request. Then rebuild (`lake build && lake exe audit build/links.json`) and run `next` again:
+   the fixed links are unreviewed. CI fails while a rejected link is unchanged.
+
+5. **Repeat** until `next` has nothing left, then open a pull request with the registry file.
+
+## Counter-checker procedure
+
+You must not be the auditor of the batch.
+
+1. Prepare as above, with your own `new-auditor` id. `status --ts 24.501 --list` names the batches.
+2. `sample --ts 24.501 --batch <id> --auditor <you>` shows the next links of the sample. The sample
+   is 120 links (all of them in a smaller batch) drawn with a seed derived from the batch, so
+   nobody chooses it. You do not see the first verdicts.
+3. `record --ts 24.501 --answers FILE`, with one line for **every** item shown. Run `sample` again
+   until the sample is complete.
+4. A single verdict that is not `ok` voids the batch: its links are due for a new audit, in a new
+   batch. Fix or unlink the defect you found.
+
+A batch is sealed when its counter-check starts.
+
+## Closing a specification
+
+After its links are audited or validated:
+
+1. **Behaviour review.** Read the whole text of the procedures against the model and its theorems,
+   and check the rows of the TS in [FROM_MEMORY.md](FROM_MEMORY.md). Report it in a file of the
+   repository, then:
+
+       python3 -I tools/validation.py behaviour --ts 24.501 --auditor aud-… --doc docs/TS24501-review.md
+
+   It lapses when any link of the TS changes.
+2. **End-to-end scenarios.** For each scenario of [E2E_PLAN.md](E2E_PLAN.md) that covers the TS:
+
+       python3 -I tools/validation.py scenario --ts 24.501 --id E2E-… --theorem FiveGLean.E2E.… --auditor aud-…
+
+   The tool and CI check that the theorem, or something its statement depends on, is linked to the
+   TS. This is a minimum: the reviewer still judges that the scenario exercises the behaviour. A
+   scenario that is only planned does not count.
+3. **Waiver**, only for a specification without observable behaviour (data formats, tables):
+
+       python3 -I tools/validation.py waiver --ts 38.104 --auditor aud-… --reason "…"
+
+## What CI checks
+
+`python3 -I tools/validation.py report` runs in the Coverage job. It fails when the registry is
+incoherent: malformed row, unknown requirement, a batch counter-checked by its own auditor or
+changed after its counter-check started, probes that are not the seeded sample, unknown scenario id,
+or **a rejected link that is still there, unchanged**. It never fails because verdicts lapsed. It
+writes `build/validation.json`, which the dashboard reads.
+`python3 -I tools/test_validation.py` tests these rules.
