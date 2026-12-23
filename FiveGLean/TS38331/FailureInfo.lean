@@ -212,18 +212,20 @@ theorem best_first_sorted (cells : List (Nat × Int)) :
 theorem best_first_perm (cells : List (Nat × Int)) : (bestFirst cells).Perm cells :=
   List.mergeSort_perm _ _
 
-/-- Which frequency fields an entry of a measurement object carries. -/
+/-- The fields an entry of a measurement object carries. -/
 structure FreqFields where
   ssbFrequency : Bool
   refFreqCsiRs : Bool
+  /-- The available quantities of the serving cell. -/
+  measResultServingCell : List Int
   deriving Repr, DecidableEq
 
 /-- One entry per measured object; the fields follow the `rsType` of its
 reporting configurations. -/
 @[req "REQ-38331-5.7.3.4-002" "REQ-38331-5.7.3.4-003" "REQ-38331-5.7.3.4-004"
   "REQ-38331-5.7.3.4-005"]
-def scgEntry (ssbConfigured csiRsConfigured : Bool) : FreqFields :=
-  ⟨ssbConfigured, csiRsConfigured⟩
+def scgEntry (ssbConfigured csiRsConfigured : Bool) (servingAvailable : List Int) : FreqFields :=
+  ⟨ssbConfigured, csiRsConfigured, servingAvailable⟩
 
 @[req "REQ-38331-5.7.3.5-014" "REQ-38331-5.7.3.5-015" "REQ-38331-5.7.3.5-016"
   "REQ-38331-5.7.3.5-017"]

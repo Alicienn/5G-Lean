@@ -27,3 +27,18 @@ formalized nothing.
 | 5.3.5.13.8-073, 5.3.5.18.6-001, 5.8.9.3-001, 5.8.9.3-002, 5.8.9.4.1-002, C-001 | lead-ins of a list |
 | 5.7.3.5-026, 5.7.4.3-158, 5.7.4.3-164 | a name or a submission, with no condition or content modelled |
 | 6.3.2-201, 6.3.2-268, 8.1-001, 9.2-001, 5.3.10.5-002, 5.7.10.3-050, 5.7.10.5-020, 5.7.10.5-023, 6.3.2-007 | the declaration did not state the sentence |
+
+## Removed by the sentence-by-sentence re-read
+
+The declaration carrying each of these did not state it.
+
+| Sentences | Why |
+|---|---|
+| 5.2.1-002, 5.3.5.13.1-001, 5.8.10.1-001, 5.10.3.1-001 | permissions, for the network or the UE |
+| 5.3.5.18.1-001, 5.3.5.18.1-002, 5.8.10.1-002, 6.2.2-060, 6.3.2-230, 6.3.2-240, 6.3.2-244, 6.3.2-274, 6.3.2-292, 6.3.2-431, 11.2.2-005 | descriptions of an IE or a field, with no behaviour |
+| 5.8.9.4.1-001, 5.10.1.1-001, 6.3.2-235, 6.3.2-271, 6.3.2-289, 6.3.2-316, 6.3.2-508, 6.3.2-509 | statements about the network or about contents that are not modelled |
+| 5.3.5.18.1-004 | lead-in of a list |
+| 6.3.2-092 | the reference signal of event evaluation is not modelled |
+| 5.8.9.8.2-019 | a submission, with no content modelled |
+| 6.3.2-046, 6.3.2-047, 6.3.2-049 | the use of the indicated beam and timing advance is not modelled |
+

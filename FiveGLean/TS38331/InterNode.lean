@@ -38,7 +38,7 @@ def powerHeadrooms (twoPhr : Bool) : Nat := if twoPhr then 2 else 1
 
 /-- Additional information may go to the other node to set the SCG
 configuration, and an empty measurement entry stands for no results. -/
-@[req "REQ-38331-11.2.2-005" "REQ-38331-11.2.2-006"]
+@[req "REQ-38331-11.2.2-006"]
 def measResultPerMo (results : List (Option Nat)) : List (Option Nat) :=
   if results.isEmpty then [none] else results
 

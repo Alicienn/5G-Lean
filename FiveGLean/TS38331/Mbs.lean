@@ -91,7 +91,6 @@ def multicastAcquires (configured newCellWithSib24 knownUnavailable notified : B
 
 /-- When told to stop monitoring every joined session, the UE stops
 monitoring the multicast MCCH RNTI. -/
-@[req "REQ-38331-5.10.1.1-001"]
 def monitorsMulticastMcch (joined stopped : List Nat) : Bool := !joined.all stopped.contains
 
 theorem all_stopped_no_monitoring (j : List Nat) : monitorsMulticastMcch j j = false := by
@@ -166,7 +165,7 @@ def lowerLayerConfig (schedulingInfo searchSpace pdsch : Option Nat) :
 @[req "REQ-38331-5.9.3.3-007" "REQ-38331-5.10.3.2-007"]
 def receives (rnti : Nat) (stopped : List Nat) : Bool := !stopped.contains rnti
 
-@[req "REQ-38331-5.10.3.1-001" "REQ-38331-5.9.3.2-001" "REQ-38331-5.9.3.2-002"]
+@[req "REQ-38331-5.9.3.2-001" "REQ-38331-5.9.3.2-002"]
 def mrbWanted (sessionOngoing interested inArea capable : Bool) : Bool :=
   sessionOngoing && interested && inArea && capable
 
