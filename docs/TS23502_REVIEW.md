@@ -25,6 +25,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.3.2.3 | Secondary authentication by a DN-AAA server | `SecondaryAuth` | No contradiction found. |
 | 4.3.2.2.1 | PDU session establishment, non-roaming and local breakout | `PduEstablishment` | Fixed: the (R)AN set up no resources when a "Preferred" user plane security policy could not be fulfilled; a failed establishment unsubscribed the session management data even with another session on the same DNN and S-NSSAI. |
 | 4.3.3.2 | PDU session modification, non-roaming | `PduModification` | Fixed: a QoS flow whose modification the (R)AN rejected was removed; it keeps its previous configuration (TS 38.413 clause 8.2.3.2). |
+| 4.3.3.3 | PDU session modification, home routed | `PduModification` | No contradiction found (one rule not modelled, see below). |
 | 4.3.4.2, 4.3.4.3 | PDU session release, non-roaming and home routed | `PduRelease` | Fixed: the skip indicator depended on a free input, while the SMF always includes it except to change an SSC mode 2 anchor; the AMF could release the SM context alone only on a status mismatch. |
 | 4.9.1.2 | Xn based handover | `Handover` | No contradiction found. The module is a set of separate rules, not a state machine (see below). |
 | 4.9.1.3.1 to 4.9.1.3.3 | N2 based handover | `Handover` | No contradiction found. Same limit: separate rules; the composed run is in `FiveGLean/E2E`. |
@@ -34,7 +35,6 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | Clause | Procedure | Module |
 |---|---|---|
 | 4.3.2.2.3, 4.3.2.4 | SMF selection, L2TP | `PduEstablishment` |
-| 4.3.3.3 | PDU session modification, home routed | `PduModification` (only the steps on rejected QoS flows) |
 
 ## Not read in this review
 
@@ -65,3 +65,5 @@ as far as the review saw, but no theorem speaks about them.
 - 4.3.2.2.1 step 2: rejection of a move between accesses when the SMF belongs to another PLMN
   than the AMF and the HPLMN.
 - 4.3.2.2.1 step 14: the update of the UE QoS rules after the (R)AN rejected QoS flows.
+- 4.3.3.3 step 3: the H-SMF changing a PDU session to always-on without a UE request, and the
+  V-SMF decision on it.
