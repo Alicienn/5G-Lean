@@ -152,12 +152,12 @@ def applyCeModeB (cfg : GnbCfg) (m : NgMsg) (st : Store) : Store × List Eff :=
   | none => (st, [])
 
 @[req "REQ-38413-8.3.1.2-002" "REQ-38413-8.3.1.2-004" "REQ-38413-8.3.1.2-012"
-  "REQ-38413-8.3.1.2-014" "REQ-38413-8.3.1.2-015" "REQ-38413-8.3.1.2-016"
-  "REQ-38413-8.3.1.2-018" "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021"
-  "REQ-38413-8.3.1.2-030" "REQ-38413-8.3.1.2-031" "REQ-38413-8.3.1.2-050"
-  "REQ-38413-8.3.1.2-060" "REQ-38413-8.3.1.2-061" "REQ-38413-8.3.1.2-063"
-  "REQ-38413-8.3.1.2-064" "REQ-38413-8.3.1.2-066" "REQ-38413-8.3.1.2-068"
-  "REQ-38413-8.3.1.2-069" "REQ-38413-8.3.1.4-005" "REQ-38413-8.3.1.4-006"]
+  "REQ-38413-8.3.1.2-014" "REQ-38413-8.3.1.2-016" "REQ-38413-8.3.1.2-018"
+  "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021" "REQ-38413-8.3.1.2-030"
+  "REQ-38413-8.3.1.2-031" "REQ-38413-8.3.1.2-050" "REQ-38413-8.3.1.2-060"
+  "REQ-38413-8.3.1.2-061" "REQ-38413-8.3.1.2-063" "REQ-38413-8.3.1.2-064"
+  "REQ-38413-8.3.1.2-066" "REQ-38413-8.3.1.2-068" "REQ-38413-8.3.1.2-069"
+  "REQ-38413-8.3.1.4-005" "REQ-38413-8.3.1.4-006"]
 def icsAccept (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (a r : Nat) : GnbState × List GnbOut :=
   let req := ((m.find? idPDUSessionResourceSetupListCxtReq).map pduIds).getD []
   let (st, effs) := applyRules cfg.params icsRules m []
@@ -330,7 +330,7 @@ def recvMod (_cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
 
 /-- The result of the UE context modification. -/
 @[req "REQ-38413-8.3.4.2-025" "REQ-38413-8.3.4.2-026" "REQ-38413-8.3.4.2-027"
-  "REQ-38413-8.3.4.3-001" "REQ-38413-8.3.4.3-002" "REQ-38413-8.3.4.2-029"]
+  "REQ-38413-8.3.4.3-001" "REQ-38413-8.3.4.3-002"]
 def modResultStep (cfg : GnbCfg) (s : GnbState) (r : ModResult) : GRes :=
   match s.mod, s.ctx, s.amfId, s.ranId with
   | some m, some c, some a, some rn =>
@@ -342,7 +342,9 @@ def modResultStep (cfg : GnbCfg) (s : GnbState) (r : ModResult) : GRes :=
       let resp := modResponse a rn (if reqIe then some c.rrc else none) (if reqIe then r.uli else none)
       ({ s with mod := none, ctx := some c' }, [], effOuts effs ++ [.inl resp])
     else
-      let id := if cfg.failureUsesOldAmfId then (s.oldAmfIds.head?.getD a) else a
+      -- "Old AMF UE NGAP ID" exists only when the request carried a New AMF UE NGAP ID
+      let id := if cfg.failureUsesOldAmfId && m.has idNewAMFUENGAPID
+        then (s.oldAmfIds.head?.getD a) else a
       ({ s with mod := none }, [], [.inl (modFailure id rn r.cause)])
   | _, _, _, _ => (s, [], [.inr (.notApplicable "modification result")])
 
@@ -397,7 +399,6 @@ def recvCei (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   | _, _ => (s, [], [.inr (.protocolError (.protocol .semanticError))])
 
 /-- The UE radio capability is received from the lower layer: send it to the AMF. -/
-@[req "REQ-38413-8.3.1.2-069" "REQ-38413-8.3.6.2-017"]
 def ueRadioCapStep (s : GnbState) (cap : Val) (forPaging : Option Val) : GRes :=
   match s.amfId, s.ranId with
   | some a, some r =>

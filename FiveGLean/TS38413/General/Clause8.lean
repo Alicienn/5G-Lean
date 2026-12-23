@@ -89,6 +89,23 @@ contained in the DOWNLINK NAS TRANSPORT message. -/
 def cagAccessAllowed (m : NgMsg) : Bool :=
   decide (m.ep = .downlinkNASTransport ∧ m.kind = .initiating) && (allowedPniNpnList m).isSome
 
+/-- The *Allowed PNI-NPN List* carried in the *Mobility Restriction List* of a HANDOVER REQUEST
+or of an INITIAL CONTEXT SETUP REQUEST. -/
+def requestPniNpnList (m : NgMsg) : Option Val :=
+  ((msgGet lHandoverRequest m "MobilityRestrictionList").or
+      (msgGet lInitialContextSetupRequest m "MobilityRestrictionList")).bind fun mrl =>
+    (lMobilityRestrictionList.get mrl "NPN-MobilityInformation").bind fun
+      | .choice 1 v => lPNI_NPN_MobilityInformation.get v "allowed-PNI-NPI-List"
+      | _ => none
+
+/-- 8.4.2.2 and 8.3.1.2: roaming or access to CAG cells is only allowed if the *Allowed
+PNI-NPN List* IE is contained in the HANDOVER REQUEST or INITIAL CONTEXT SETUP REQUEST. -/
+@[req "REQ-38413-8.4.2.2-037" "REQ-38413-8.3.1.2-015"]
+def requestAllowsCag (m : NgMsg) : Bool :=
+  decide (m.kind = .initiating ∧
+      (m.ep = .handoverResourceAllocation ∨ m.ep = .initialContextSetup)) &&
+    (requestPniNpnList m).isSome
+
 theorem cagAccess_requires_list (m : NgMsg) (h : cagAccessAllowed m = true) :
     (allowedPniNpnList m).isSome = true := by
   simp only [cagAccessAllowed, Bool.and_eq_true] at h
