@@ -453,6 +453,7 @@ import FiveGLean.TS36331.SCellGroup
 import FiveGLean.TS36331.MeasApplicability
 import FiveGLean.TS36331.SibActions
 import FiveGLean.TS36331.Eab
+import FiveGLean.TS36331.ReselectionDuringAccess
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
