@@ -25,14 +25,25 @@ inductive PuschGrant where
 
 /-- A configured grant is Type 1 with `rrc-ConfiguredUplinkGrant`, Type 2 without it
 and activated by DCI. -/
-@[req "REQ-38214-6.1-001" "REQ-38214-6.1-002" "REQ-38214-6.1-003"]
+@[req "REQ-38214-6.1-002" "REQ-38214-6.1-003"]
 def configuredGrantType (hasRrcGrant activationDci : Bool) : Option PuschGrant :=
   if hasRrcGrant then some .type1 else if activationDci then some .type2 else none
 
-/-- Several configured grants, of either type, may be active on a BWP, and a
-configured grant has at most 4 layers. -/
-@[req "REQ-38214-6.1-004" "REQ-38214-6.1-011"]
+/-- A PUSCH is scheduled dynamically by an UL grant in a DCI, or is a configured grant of Type 1
+or Type 2. -/
+@[req "REQ-38214-6.1-001"]
+def puschGrantKind (dynamicUlGrant hasRrcGrant activationDci : Bool) : Option PuschGrant :=
+  if dynamicUlGrant then some .dynamic else configuredGrantType hasRrcGrant activationDci
+
+/-- A configured grant PUSCH has at most 4 layers. -/
+@[req "REQ-38214-6.1-011"]
 def configuredGrantsOk (layers : List Nat) : Bool := layers.all (· ≤ 4)
+
+/-- With `configuredGrantConfigToAddModList`, more than one configured grant configuration, of
+Type 1 or Type 2, may be active at the same time on an active BWP; otherwise at most one. -/
+@[req "REQ-38214-6.1-004"]
+def activeConfiguredGrantsOk (addModListConfigured : Bool) (active : Nat) : Bool :=
+  addModListConfigured || decide (active ≤ 1)
 
 /-- A UE has at most 64 `TCI-UL-State`s per BWP. -/
 @[req "REQ-38214-6.1-005"]
@@ -51,6 +62,7 @@ inductive PuschParamName where
   | powerControlLoop
   | pathlossReference
   | mcsTable
+  | mcsTableTransformPrecoder
   | transformPrecoder
   | other
   deriving DecidableEq, Repr
@@ -75,7 +87,7 @@ control, MCS tables and transform precoder. -/
 @[req "REQ-38214-6.1-025"]
 def retxParamSource : PuschParamName → PuschConfigSource
   | .p0NominalWithoutGrant | .p0Alpha | .powerControlLoop | .pathlossReference | .mcsTable
-  | .transformPrecoder => .configuredGrantConfig
+  | .mcsTableTransformPrecoder | .transformPrecoder => .configuredGrantConfig
   | _ => .puschConfig
 
 /-- A configured grant with `transformPrecoder` applies `tp-pi2BPSK` of
@@ -94,48 +106,99 @@ transmission. -/
 @[req "REQ-38214-6.1-026"]
 def retxUplinkOk (initial retx : Nat) : Bool := initial == retx
 
-/-- A detected DCI 0_0/0_1/0_2/0_3 gives a PUSCH unless no transport block is made;
-with `UL-SCH indicator` 0 and only CSI with `reportQuantity` `none`, only the CSI
-request is used and no PUSCH is sent. -/
-@[req "REQ-38214-6.1-027" "REQ-38214-6.1-028" "REQ-38214-6.1-029"]
-def transmitsPusch (ulSchIndicator : Bool) (csiRequest : Nat) (allReportsNone noTb : Bool) :
-    Bool :=
-  !(!ulSchIndicator && decide (0 < csiRequest) && allReportsNone) && !noTb
+/-- What the UE does with a detected UL DCI. -/
+inductive PuschDciOutcome where
+  | transmit
+  /-- All fields but the CSI request are ignored and the PUSCH is not transmitted. -/
+  | csiRequestOnly
+  /-- No transport block is generated (TS 38.321). -/
+  | noTransportBlock
+  deriving DecidableEq, Repr
+
+/-- DCI 0_0, 0_1, 0_2 or 0_3: the UE transmits the PUSCH unless it generates no transport block.
+With `UL-SCH indicator` 0, a non-zero CSI request and `reportQuantity` `none` for all triggered
+reports, it uses only the CSI request and transmits no PUSCH. -/
+@[req "REQ-38214-6.1-027" "REQ-38214-6.1-028"]
+def puschDciOutcome (ulSchIndicator : Bool) (csiRequest : Nat) (allReportsNone noTb : Bool) :
+    PuschDciOutcome :=
+  if !ulSchIndicator && decide (0 < csiRequest) && allReportsNone then .csiRequestOnly
+  else if ulSchIndicator && noTb then .noTransportBlock
+  else .transmit
+
+/-- The serving cells whose PUSCH DCI 0_3 gives: when it only requests CSI with `reportQuantity`
+`none`, the fields of the PUSCH that would carry the report, on the scheduled cell with the
+smallest index, are ignored and that PUSCH is not transmitted. -/
+@[req "REQ-38214-6.1-029"]
+def dci03PuschCells (ulSchIndicator : Bool) (csiRequest : Nat) (allReportsNone : Bool)
+    (cells : List Nat) : List Nat :=
+  if !ulSchIndicator && decide (0 < csiRequest) && allReportsNone then
+    cells.filter fun c => some c != cells.min?
+  else cells
 
 /-! ### HARQ process IDs -/
 
-/-- Number of HARQ processes the UE may assume at most: configured, else 16; up to 32
-by capability. -/
-@[req "REQ-38214-6.1-066" "REQ-38214-6.1-067"]
+/-- A cell supports 16 uplink HARQ processes, or up to 32 by capability. -/
+@[req "REQ-38214-6.1-066"]
+def ulHarqSupported (capability32 : Bool) (processes : Nat) : Bool :=
+  decide (processes ≤ if capability32 then 32 else 16)
+
+/-- The number of uplink HARQ processes the UE may assume at most: `nrofHARQ-ProcessesForPUSCH`,
+16 without it. -/
+@[req "REQ-38214-6.1-067"]
 def ulHarqProcesses (configured : Option Nat) : Nat := configured.getD 16
 
-/-- The HARQ process IDs of the PUSCHs of one DCI: the DCI value for the first valid one,
-then `+1` for each valid one, modulo the number of processes; `none` for PUSCHs
-not transmitted because of DL or SS/PBCH symbols. -/
-@[req "REQ-38214-6.1-030" "REQ-38214-6.1-031" "REQ-38214-6.1-032"]
-def multiPuschHarqIds (n : Nat) : Nat → List Bool → List (Option Nat)
-  | _, [] => []
-  | h, true :: rest => some (h % n) :: multiPuschHarqIds n (h % n + 1) rest
-  | h, false :: rest => none :: multiPuschHarqIds n h rest
+/-- What the symbols of one PUSCH of a multi-PUSCH DCI or of one configured grant occasion
+collide with. -/
+structure GrantSymbols where
+  /-- A DL symbol of the TDD configuration that is not indicated as SBFD. -/
+  dlSymbol : Bool := false
+  /-- A symbol of an SS/PBCH block of `ssb-PositionsInBurst`. -/
+  ssbSymbol : Bool := false
+  /-- A symbol that is not of the valid symbol type (clause 6.1.2.1a). -/
+  invalidSymbolType : Bool := false
+  /-- SBFD and non-SBFD symbols together (clause 6.1.2.1a). -/
+  acrossSbfd : Bool := false
 
-theorem multiPuschHarqIds_length (n h : Nat) (v : List Bool) :
-    (multiPuschHarqIds n h v).length = v.length := by
+/-- The PUSCH is transmitted: it collides with none of these. -/
+def GrantSymbols.valid (g : GrantSymbols) : Bool :=
+  !(g.dlSymbol || g.ssbSymbol || g.invalidSymbolType || g.acrossSbfd)
+
+/-- The HARQ process IDs of the PUSCHs of one DCI: the DCI value for the first one that does not
+collide, then `+1` for each further one in the scheduled order, modulo
+`nrofHARQ-ProcessesForPUSCH` (16 without it); a colliding PUSCH has none and does not advance
+the ID. -/
+@[req "REQ-38214-6.1-030" "REQ-38214-6.1-031" "REQ-38214-6.1-032"]
+def multiPuschHarqIds (configured : Option Nat) : Nat → List GrantSymbols → List (Option Nat)
+  | _, [] => []
+  | h, g :: rest =>
+    if g.valid then
+      some (h % ulHarqProcesses configured) ::
+        multiPuschHarqIds configured (h % ulHarqProcesses configured + 1) rest
+    else none :: multiPuschHarqIds configured h rest
+
+theorem multiPuschHarqIds_length (c : Option Nat) (h : Nat) (v : List GrantSymbols) :
+    (multiPuschHarqIds c h v).length = v.length := by
   induction v generalizing h with
   | nil => rfl
-  | cons a t ih => cases a <;> simp [multiPuschHarqIds, ih]
+  | cons a t ih =>
+    unfold multiPuschHarqIds
+    split <;> simp [ih]
 
-theorem multiPuschHarqIds_lt (n h : Nat) (hn : 0 < n) (v : List Bool) :
-    ∀ i ∈ (multiPuschHarqIds n h v).filterMap id, i < n := by
+theorem multiPuschHarqIds_lt (c : Option Nat) (h : Nat) (hn : 0 < ulHarqProcesses c)
+    (v : List GrantSymbols) :
+    ∀ i ∈ (multiPuschHarqIds c h v).filterMap id, i < ulHarqProcesses c := by
   induction v generalizing h with
   | nil => simp [multiPuschHarqIds]
   | cons a t ih =>
-    cases a
-    · simpa [multiPuschHarqIds] using ih h
-    · intro i hi
-      simp only [multiPuschHarqIds, List.filterMap_cons, id, List.mem_cons] at hi
+    intro i hi
+    unfold multiPuschHarqIds at hi
+    split at hi
+    · simp only [List.filterMap_cons, id, List.mem_cons] at hi
       rcases hi with rfl | hi
       · exact Nat.mod_lt _ hn
       · exact ih _ i hi
+    · simp only [List.filterMap_cons, id] at hi
+      exact ih _ i hi
 
 /-! ### Scheduling restrictions -/
 
@@ -153,26 +216,42 @@ structure PuschSchedule where
   puschEnd : Nat
   deriving DecidableEq, Repr
 
-/-- In-order scheduling: a later ending PDCCH does not give an earlier PUSCH. -/
+/-- For two HARQ processes of a cell: a PUSCH scheduled by a later ending PDCCH does not start
+before the end of the earlier scheduled PUSCH. With two `coresetPoolIndex` values, PDCCHs of
+different pools and the out-of-order capability, it may. -/
 @[req "REQ-38214-6.1-034" "REQ-38214-6.1-038"]
 def inOrderOk (a b : PuschSchedule) (differentPoolsWithCapability : Bool) : Bool :=
   differentPoolsWithCapability ||
-    (decide (a.pdcchEnd < b.pdcchEnd → a.puschStart < b.puschStart) &&
-      decide (b.pdcchEnd < a.pdcchEnd → b.puschStart < a.puschStart))
+    (decide (a.pdcchEnd < b.pdcchEnd → a.puschEnd ≤ b.puschStart) &&
+      decide (b.pdcchEnd < a.pdcchEnd → b.puschEnd ≤ a.puschStart))
 
 /-- With two PDCCH candidates the later ending one defines the PDCCH end. -/
 @[req "REQ-38214-6.1-035"]
 def pdcchEndSymbol (e1 e2 : Nat) : Nat := max e1 e2
 
-/-- A new grant for a HARQ process is not expected before the end of its previous
-PUSCH, for TC-RNTI after a RAR or TC-RNTI grant and for C-RNTI, CS-RNTI and
-MCS-C-RNTI after grants of the same kind. -/
+/-- What scheduled a PUSCH. -/
+inductive PuschGrantSource where
+  /-- DCI 0_0 with CRC scrambled by TC-RNTI. -/
+  | dci00TcRnti
+  /-- The UL grant of a random access response. -/
+  | rarGrant
+  /-- DCI with CRC scrambled by C-RNTI, CS-RNTI or MCS-C-RNTI. -/
+  | dciCRnti
+  | other
+  deriving DecidableEq, Repr
+
+/-- A new DCI for a HARQ process is not expected before the end of the last PUSCH of that
+process: DCI 0_0 with TC-RNTI after a PUSCH of DCI 0_0 with TC-RNTI or of a RAR grant, a DCI
+with C-RNTI, CS-RNTI or MCS-C-RNTI after a PUSCH of such a DCI. -/
 @[req "REQ-38214-6.1-036" "REQ-38214-6.1-037"]
-def harqReuseOk (dciArrival previousPuschEnd : Nat) : Bool := decide (previousPuschEnd ≤ dciArrival)
+def harqReuseOk (new previous : PuschGrantSource) (dciArrival previousPuschEnd : Nat) : Bool :=
+  let restricted :=
+    (new == .dci00TcRnti && (previous == .dci00TcRnti || previous == .rarGrant)) ||
+      (new == .dciCRnti && previous == .dciCRnti)
+  !restricted || decide (previousPuschEnd ≤ dciArrival)
 
 /-- A dynamic PUSCH overlapping a configured grant occasion starting at `j` needs `N_2`
 symbols and `T_switch` between the PDCCH end `i` and `j`. -/
-@[req "REQ-38214-6.1-050" "REQ-38214-6.1-053" "REQ-38214-6.1-054" "REQ-38214-6.1-057"]
 def dgCgGapOk (pdcchEnd cgStart n2 tSwitch : Nat) : Bool :=
   decide (pdcchEnd + 1 + n2 + tSwitch ≤ cgStart)
 
@@ -184,9 +263,29 @@ def dgCgRestrictionApplies (prioParams samePriority sTx2Panel samePool : Bool) :
 
 /-- An ACK in CG-DFI terminates the repetitions starting at least `N_2` symbols after
 the PDCCH end. -/
-@[req "REQ-38214-6.1-055" "REQ-38214-6.1-056"]
+@[req "REQ-38214-6.1-055"]
 def cgDfiTerminates (pdcchEnd repetitionStart n2 : Nat) : Bool :=
   decide (pdcchEnd + 1 + n2 ≤ repetitionStart)
+
+/-- A PDCCH does not schedule a PUSCH overlapping a configured grant occasion starting at `j`
+unless `N_2` symbols and `T_switch` separate the PDCCH end `i` and `j`, when the priority and
+panel conditions of `dgCgRestrictionApplies` hold. -/
+@[req "REQ-38214-6.1-050"]
+def dgCgOverlapOk (overlapsOccasion prioParams samePriority sTx2Panel samePool : Bool)
+    (pdcchEnd cgStart n2 tSwitch : Nat) : Bool :=
+  !(overlapsOccasion && dgCgRestrictionApplies prioParams samePriority sTx2Panel samePool) ||
+    dgCgGapOk pdcchEnd cgStart n2 tSwitch
+
+/-- Nor a PUSCH of a HARQ process with a configured grant occasion of that process starting
+after `i` closer than `N_2` symbols and `T_switch`. -/
+@[req "REQ-38214-6.1-057"]
+def dgCgSameHarqOk (sameHarqProcess : Bool) (pdcchEnd cgStart n2 tSwitch : Nat) : Bool :=
+  !(sameHarqProcess && decide (pdcchEnd < cgStart)) || dgCgGapOk pdcchEnd cgStart n2 tSwitch
+
+/-- The subcarrier spacing of `N_2` and of the symbol duration in these timelines: the smaller
+one of the PUSCH and of the PDCCH (scheduling the PUSCH or indicating CG-DFI). -/
+@[req "REQ-38214-6.1-053" "REQ-38214-6.1-056" "REQ-38214-6.1-058"]
+def cgTimelineMu (muPusch muPdcch : Nat) : Nat := min muPusch muPdcch
 
 /-! ### Spatial relation and TCI states of PUSCH -/
 
@@ -196,13 +295,22 @@ relation with the lower ID when it has two. -/
 def dci00SpatialRelation (pucch : List (Nat × List Nat)) : Option Nat :=
   ((pucch.map (·.1)).min?.bind fun m => pucch.find? (·.1 == m)).bind (·.2.min?)
 
-/-- Without PUCCH resources, or none with a spatial relation, and with
-`enableDefaultBeamPL-ForPUSCH0-0` in connected mode, the CORESET QCL applies; its
-first state with SFN and `sfn-DefaultUL-BeamSetup-r17`. -/
+/-- With `enableDefaultBeamPL-ForPUSCH0-0` in connected mode, without PUCCH resources or with
+none configured with a spatial relation, DCI 0_0 follows the `typeD` RS of the QCL assumption of
+the CORESET with the lowest ID; of a CORESET with two TCI states the first, when
+`sfnSchemePdcch` is configured and the UE supports `sfn-DefaultUL-BeamSetup-r17`.
+`pucchRelations` lists the spatial relations of each PUCCH resource, `coresets` the ID and TCI
+states of each CORESET. -/
 @[req "REQ-38214-6.1-062" "REQ-38214-6.1-063" "REQ-38214-6.1-064" "REQ-38214-6.1-065"]
-def dci00DefaultState (enabled connected pucchHasRelation : Bool) (coresetStates : List Nat) :
-    Option Nat :=
-  if enabled && connected && !pucchHasRelation then coresetStates.head? else none
+def dci00DefaultState (enabled connected : Bool) (pucchRelations : List (List Nat))
+    (coresets : List (Nat × List Nat)) (sfnSchemePdcch sfnDefaultUlBeam : Bool) : Option Nat :=
+  if enabled && connected && pucchRelations.all List.isEmpty then
+    ((coresets.map (·.1)).min?.bind fun m => coresets.find? (·.1 == m)).bind fun c =>
+      match c.2 with
+      | [state] => some state
+      | [first, _] => if sfnSchemePdcch && sfnDefaultUlBeam then some first else none
+      | _ => none
+  else none
 
 /-- The reference RS types of the UL spatial filter: CSI-RS with repetition or
 `trs-Info`, and for `TCI-UL-State` also SRS for beam management or SS/PBCH. -/
@@ -232,11 +340,35 @@ inductive PuschTciChoice where
 /-- With two indicated states: DCI 0_0 takes the first; a Type 1 grant follows
 `applyIndicatedTCI-State`; with two pools they are those of pool 0 and 1 and both is
 not allowed. -/
-@[req "REQ-38214-6.1-021" "REQ-38214-6.1-022" "REQ-38214-6.1-024"]
+@[req "REQ-38214-6.1-021"]
 def puschTci (dci00 : Bool) (configured : Option PuschTciChoice) (twoPools : Bool) :
     Option PuschTciChoice :=
   if dci00 then some .first
   else configured.filter fun c => !(twoPools && c == .both)
+
+/-- A UE with a Type 1 configured grant is expected to have `applyIndicatedTCI-State`, naming the
+first, the second or both indicated states. -/
+@[req "REQ-38214-6.1-022"]
+def type1CgTciConfigured (applyIndicatedTciState : Option PuschTciChoice) : Bool :=
+  applyIndicatedTciState.isSome
+
+/-- With two `coresetPoolIndex` values the first and second indicated states are those of pool 0
+and 1, and `applyIndicatedTCI-State` does not indicate both. -/
+@[req "REQ-38214-6.1-024"]
+def poolOfAppliedState : PuschTciChoice → Option Nat
+  | .first => some 0
+  | .second => some 1
+  | .both => none
+
+/-- A Type 1 grant of `multiPanelSchemeSDM` or `SFN` without `srs-ResourceIndicator2` and
+`precodingAndNumberOfLayers2` goes with the SRS resource set of the indicated state that
+applies: the first set for the first state, the second for the second. -/
+@[req "REQ-38214-6.1-045"]
+def multiPanelCgSrsSet (multiPanelScheme hasSecondIndication : Bool) :
+    PuschTciChoice → Option (Fin 2)
+  | .first => if multiPanelScheme && !hasSecondIndication then some 0 else none
+  | .second => if multiPanelScheme && !hasSecondIndication then some 1 else none
+  | .both => none
 
 /-- With `both`, the first state goes with the occasions or ports of the first SRS
 resource set and the second with those of the second. -/
@@ -247,30 +379,54 @@ def puschTciOfSrsSet (choice : PuschTciChoice) (srsSet : Fin 2) : Nat :=
   | .second => 1
   | .both => srsSet.val
 
-/-- Each TCI state has at most one TAG per `coresetPoolIndex`, and with one pool a
-`tag-Id-ptr` selects the TAG. -/
-@[req "REQ-38214-6.1-007" "REQ-38214-6.1-008" "REQ-38214-6.1-009"]
+/-- The TCI states associated with one `coresetPoolIndex` do not correspond to two TAGs
+(`states` lists the pool and TAG of each). -/
+@[req "REQ-38214-6.1-008"]
 def tagPerPoolOk (states : List (Nat × Nat)) : Bool :=
   states.all fun a => states.all fun b => a.1 != b.1 || a.2 == b.2
 
-/-- With two SRS resource sets and two pools with `sTx-2Panel` (or SDM/SFN): the same
-number of SRS resources in both sets and one PT-RS port. -/
-@[req "REQ-38214-6.1-043" "REQ-38214-6.1-044" "REQ-38214-6.1-047" "REQ-38214-6.1-048"]
-def stx2PanelConfigOk (srsSetSizes : List Nat) (ptrsMaxPorts : Option Nat) : Bool :=
-  srsSetSizes.length == 2 && (srsSetSizes.all fun a => srsSetSizes.all (· == a)) &&
-    ptrsMaxPorts.all (· == 1)
+/-- With `tag2-Id` and a `dl-OrJointTCI-StateList` or `TCI-UL-State` list, each TCI state has a
+`tag-Id-ptr` for the uplink timing, with two `coresetPoolIndex` values as with one or none. -/
+@[req "REQ-38214-6.1-007" "REQ-38214-6.1-009"]
+def tagPointersOk (tag2Configured tciStateList : Bool) (tagPointers : List (Option Nat)) : Bool :=
+  !(tag2Configured && tciStateList) || tagPointers.all Option.isSome
 
-/-- Two PUSCHs of different `coresetPoolIndex` values may overlap in time, each
-associated with its SRS resource set; without the SRS resource set indicator. -/
-@[req "REQ-38214-6.1-039" "REQ-38214-6.1-040" "REQ-38214-6.1-041" "REQ-38214-6.1-042"]
-def overlappingPuschAllowed (stx2Panel twoPools : Bool) (pool1 pool2 : Nat) (sriSetIndicator : Bool) :
-    Bool :=
-  stx2Panel && twoPools && pool1 != pool2 && !sriSetIndicator
+/-- With `sTx-2Panel` and two `coresetPoolIndex` values: two SRS resource sets for codebook or
+non-codebook use, with the same number of resources, and one PT-RS port if UL PT-RS is
+configured. -/
+@[req "REQ-38214-6.1-043" "REQ-38214-6.1-044" "REQ-38214-6.1-048"]
+def stx2PanelConfigOk (stx2Panel twoPools : Bool) (srsSetSizes : List Nat)
+    (ptrsMaxPorts : Option Nat) : Bool :=
+  !(stx2Panel && twoPools) ||
+    (srsSetSizes.length == 2 && (srsSetSizes.all fun a => srsSetSizes.all (· == a)) &&
+      ptrsMaxPorts.all (· == 1))
 
-/-- With a single SRS resource set for DCI 0_2 and `sTx-2Panel`, only CORESETs of
-pool 0 are monitored. -/
+/-- How a PUSCH is associated with a `coresetPoolIndex`. -/
+inductive PuschPoolLink where
+  /-- A Type 1 grant: by `srs-ResourceSetId`, the first or the second SRS resource set. -/
+  | type1 (srsSet : Fin 2)
+  /-- A DCI: by the pool of its CORESET. -/
+  | dci (coresetPool : Nat)
+  deriving DecidableEq, Repr
+
+/-- The pool of an association. -/
+def PuschPoolLink.pool : PuschPoolLink → Nat
+  | .type1 srsSet => srsSet.val
+  | .dci coresetPool => coresetPool
+
+/-- With two SRS resource sets, `sTx-2Panel` and two pools, two PUSCHs of different pools, from
+DCIs or configured grants, may overlap in time, whatever their frequency allocations; no DCI
+has the SRS Resource Set Indicator field. -/
+@[req "REQ-38214-6.1-040" "REQ-38214-6.1-041" "REQ-38214-6.1-042"]
+def overlappingPuschAllowed (twoSrsSets stx2Panel twoPools : Bool) (first second : PuschPoolLink)
+    (sriSetIndicator : Bool) : Bool :=
+  twoSrsSets && stx2Panel && twoPools && first.pool != second.pool && !sriSetIndicator
+
+/-- With `sTx-2Panel` and two pools, a UE monitoring DCI 0_2 with a single SRS resource set in
+`srs-ResourceSetToAddModListDCI-0-2` monitors only CORESETs of pool 0. -/
 @[req "REQ-38214-6.1-049"]
-def monitoredPool (dci02SingleSet : Bool) (pool : Nat) : Bool := !dci02SingleSet || pool == 0
+def monitoredPool (stx2Panel twoPools monitorsDci02SingleSet : Bool) (pool : Nat) : Bool :=
+  !(stx2Panel && twoPools && monitorsDci02SingleSet) || pool == 0
 
 /-! ### Transmission schemes (clause 6.1.1) -/
 
@@ -539,7 +695,8 @@ def type1GrantOk (setId sri2 precoding2 : Bool) (cfg : TxConfig) : Bool :=
 
 /-! ### Checks -/
 
-#guard multiPuschHarqIds 16 14 [true, false, true, true] = [some 14, none, some 15, some 0]
+#guard multiPuschHarqIds none 14 [{}, { dlSymbol := true }, {}, {}] =
+  [some 14, none, some 15, some 0]
 #guard dci00SpatialRelation [(3, [7, 4]), (1, [9, 2])] = some 2
 #guard sriTransmission [1, 5, 9] [8, 6] = some 5
 #guard srisUsed 2 = some 2 && srisUsed 3 = none
