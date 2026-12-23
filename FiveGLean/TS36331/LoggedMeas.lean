@@ -30,7 +30,8 @@ structure State where
 
 /-- `LoggedMeasurementConfiguration` (clause 5.6.6.3): discard the previous
 configuration and log, store the new one and start T330. -/
-@[req "REQ-36331-5.6.6.3-002" "REQ-36331-5.6.6.3-003" "REQ-36331-5.6.6.3-012"]
+@[req "REQ-36331-5.6.6.3-001" "REQ-36331-5.6.6.3-002" "REQ-36331-5.6.6.3-003"
+  "REQ-36331-5.6.6.3-012"]
 def configure (_s : State) (loggingInterval loggingDuration : Nat)
     (areaConfiguration : Option Nat) : State :=
   { config := some loggingInterval, t330 := loggingDuration, area := areaConfiguration }
