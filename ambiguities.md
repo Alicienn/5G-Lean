@@ -6255,6 +6255,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38213.Prach.mappedGroups`, `FiveGLean.TS38213.Prach.ssbsOfOccasion`, `FiveGLean.TS38213.Prach.usedOccasions`
 
+### AMB-3862: TS 38.213 clause 17.2: a configured PDSCH against a configured UL transmission with UL prioritised
+
+- **TS / clause**: TS 38.213, clause 17.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: for a collision capable half-duplex UE on an NTN cell in RRC_CONNECTED, a PDSCH, CSI-RS or PRS is received "if the HD-UE is not provided ntn-RedcapPrioritizeUL-Semistatic", and the UL transmission is made with the parameter only "if the PDCCH reception is not according to a Type0/0A/1/2-PDCCH CSS set". Neither bullet covers a PDSCH, CSI-RS or PRS when the parameter is provided.
+- **Interpretation chosen**: the model states no choice for that case (`none`).
+- **Alternatives**: the UL transmission is made, as the name of the parameter suggests; or the DL reception is kept.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.RedCap.semiStaticCollision`
+
 ### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
 
 - **TS / clause**: TS 38.214, clause 5.1.4.1
