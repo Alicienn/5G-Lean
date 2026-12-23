@@ -80,7 +80,7 @@ class Tokens:
             out.append("o" + oid_contents(v["oid"]).hex())
         elif t == "UTF8String":
             out.append("o" + v.encode("utf-8").hex())
-        elif t in CHAR_KINDS:
+        elif t in CHAR_KINDS or t == "UTCTime":
             out.append(f"c{len(v)}")
             out.extend(str(ord(ch)) for ch in v)
         elif t == "SEQUENCE":
