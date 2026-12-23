@@ -3756,3 +3756,53 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.10.3-023	FiveGLean.TS36331.DrbDc.e
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.10.3-024	FiveGLean.TS36331.DrbDc.establishSplit	cb26a149e3e02195	943a965d7afc88b3	9881b5a92a78fe8f	.establishRlc .scg false
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.10.3-025	FiveGLean.TS36331.DrbDc.establishScg	f2be160c5d6bc8df	419743f471bc9f9c	81c171a4d540ab07	.establishPdcp .scg
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.10.3-026	FiveGLean.TS36331.DrbDc.establishScg	5e42b4154d2a3a96	419743f471bc9f9c	81c171a4d540ab07	.establishRlc .scg false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.10.3-027	FiveGLean.TS36331.DrbDc.establishScg	0f7113605331c691	419743f471bc9f9c	81c171a4d540ab07	[.establishRlc .scg true, .associateEutraPdcp]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.10.3-028	FiveGLean.TS36331.DrbDc.establishDc	e996a905da379bdf	40bf39e9f3f9dd79	ad7b18e226f62e73	[.indicate epsBearerIdentity]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-006	FiveGLean.TS36331.Eab.threshold	7ce898b1e97cf6de	24696f54786ac8d6	267b9cf480bd5d9b	if a.rsrp < t then .barred else .levels i
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-007	FiveGLean.TS36331.Eab.threshold	a19438bcaf8095c1	24696f54786ac8d6	267b9cf480bd5d9b	if a.rsrp < t then .barred else .levels i
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-008	FiveGLean.TS36331.Eab.threshold	dbfddf94b80d67af	24696f54786ac8d6	267b9cf480bd5d9b	if a.rsrp < t then .barred else .levels i
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-002	FiveGLean.TS36331.Eab.rsrpCheck	ea9f469325d27eab	1dc48490458c8db1	6cff55bfb6347b83	| .thresh0 => .barredInEnhanced
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-003	FiveGLean.TS36331.Eab.rsrpCheck	a19438bcaf8095c1	1dc48490458c8db1	6cff55bfb6347b83	| .thresh1 => threshold a 1
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-004	FiveGLean.TS36331.Eab.rsrpCheck	fc057a73114acd5d	1dc48490458c8db1	6cff55bfb6347b83	| .thresh1 => threshold a 1
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-005	FiveGLean.TS36331.Eab.rsrpCheck	a19438bcaf8095c1	1dc48490458c8db1	6cff55bfb6347b83	| .thresh2 => threshold a 2
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-009	FiveGLean.TS36331.Eab.classBarred	a19438bcaf8095c1	f72a233c35ba8257	f7a4aa4d3bd9374b	c.inCategory && accessClass < 10 && c.bitmap.getD accessClass false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-010	FiveGLean.TS36331.Eab.classBarred	b926de14c4cb7afb	f72a233c35ba8257	f7a4aa4d3bd9374b	c.inCategory && accessClass < 10 && c.bitmap.getD accessClass false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-012	FiveGLean.TS36331.Eab.classBarred	a19438bcaf8095c1	f72a233c35ba8257	f7a4aa4d3bd9374b	c.inCategory && accessClass < 10 && c.bitmap.getD accessClass false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-013	FiveGLean.TS36331.Eab.classBarred	b926de14c4cb7afb	f72a233c35ba8257	f7a4aa4d3bd9374b	c.inCategory && accessClass < 10 && c.bitmap.getD accessClass false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-011	FiveGLean.TS36331.Eab.applicable	6fbe7755592af0cb	9788c5d392e925ee	107132c821c0261b	| .perPlmn l => (l.lookup plmn).join
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-014	FiveGLean.TS36331.Eab.bitmapBarred	b926de14c4cb7afb	20bd6162e07df65b	2552a6a0b1f66bb7	| none => false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.12-015	FiveGLean.TS36331.Eab.check	b926de14c4cb7afb	b67aee7c0a3bc7d2	2f8743fa2c1dffa3	| none => (.unrestricted, false)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-002	FiveGLean.TS36331.Access.Sib2Barring.forPlmn	a989491a8ea62c6a	55e7759680a9b71d	32bf0162280e51ef	s.perPlmn.lookup plmnIndex
+link	36331-9cd1d861-953e4e.c	wrong	REQ-36331-5.3.3.2-003	FiveGLean.TS36331.Access.Sib2Barring.forPlmn	fd3eec9798eff681	55e7759680a9b71d	32bf0162280e51ef	the per-PLMN entry carries ac-BarringForEmergency, but the code keeps the common emergency barring and ignores the one of the selected entry
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-004	FiveGLean.TS36331.Access.Sib2Barring.forPlmn	6ea31ade947c5fcd	55e7759680a9b71d	32bf0162280e51ef	| none => s
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-077	FiveGLean.TS36331.Access.emergencyBarred	a19438bcaf8095c1	52c2d3c1025c95c9	40b6886de912de8f	special.all fun c => !b.unbarredSpecial.contains c
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-078	FiveGLean.TS36331.Access.emergencyBarred	a19438bcaf8095c1	52c2d3c1025c95c9	40b6886de912de8f	| [] => true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-080	FiveGLean.TS36331.Access.epcAllowed	a2897c18be9684eb	7c50151278ce94fc	b187573c7224b12f	acCheck (t.t302 || t.t303) s.moData
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-083	FiveGLean.TS36331.Access.epcAllowed	26290b21b7eb4643	7c50151278ce94fc	b187573c7224b12f	acCheck (t.t302 || t.t305) s.moSignalling
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-019	FiveGLean.TS36331.Access.reportedBarring	28928195834e094a	436d1fc54a888760	bd90a2036833488f	if t.t302 then some .mobileTerminating else none
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.7-002	FiveGLean.TS36331.Access.onT302End	74c89ae243ea6d12	47054ea80647b27b	675b6367b869770f	.mobileTerminating ::
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.7-003	FiveGLean.TS36331.Access.onT302End	efe22cfdedb00b0d	47054ea80647b27b	675b6367b869770f	(if t.t303 then [] else [.moData])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.7-004	FiveGLean.TS36331.Access.onT302End	95182988967e5881	47054ea80647b27b	675b6367b869770f	(if t.t305 then [] else [.moSignalling])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.7-005	FiveGLean.TS36331.Access.onT302End	033146af8cd5bf61	47054ea80647b27b	675b6367b869770f	(if t.t306 then [] else [.moCsfb])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-034	FiveGLean.TS36331.Establishment.releasesPower	74ecde114c23acaf	f26d38feb131efc1	802b35c8f3bf6acb	[.pMaxEutra, .pMaxUeFr1, .tdmPattern]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-035	FiveGLean.TS36331.Establishment.releasesPower	15e70ba28ef05f2b	f26d38feb131efc1	802b35c8f3bf6acb	[.pMaxEutra, .pMaxUeFr1, .tdmPattern]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-036	FiveGLean.TS36331.Establishment.releasesPower	d763a25ae38dd9af	f26d38feb131efc1	802b35c8f3bf6acb	[.pMaxEutra, .pMaxUeFr1, .tdmPattern]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-037	FiveGLean.TS36331.Establishment.releasesPower	db7b0704c2fd8243	f26d38feb131efc1	802b35c8f3bf6acb	++ [.otherConfigScg]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-042	FiveGLean.TS36331.Establishment.releasesReporting	abd8a36d8e3523d6	130c6cba1f9694ff	4866ceaed444052f	[.powerPrefIndication, .reportProximity, .obtainLocation, .btNameList]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-043	FiveGLean.TS36331.Establishment.releasesReporting	541ed4b7c93b623a	130c6cba1f9694ff	4866ceaed444052f	[.powerPrefIndication, .reportProximity, .obtainLocation, .btNameList]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-044	FiveGLean.TS36331.Establishment.releasesAssistance	9fa853ee855c6050	08a33fb8ab1eed48	8f8e20d4f9d7c5ef	[.wlanNameList, .measUncomBarPre, .idcConfig, .spsAssistanceInfoReport]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-045	FiveGLean.TS36331.Establishment.releasesAssistance	916d65a026c29929	08a33fb8ab1eed48	8f8e20d4f9d7c5ef	[.wlanNameList, .measUncomBarPre, .idcConfig, .spsAssistanceInfoReport]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-046	FiveGLean.TS36331.Establishment.releasesAssistance	ab6d13c3cc2f07ba	08a33fb8ab1eed48	8f8e20d4f9d7c5ef	[.wlanNameList, .measUncomBarPre, .idcConfig, .spsAssistanceInfoReport]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-047	FiveGLean.TS36331.Establishment.releasesAssistance	e5c3e1972df147f8	08a33fb8ab1eed48	8f8e20d4f9d7c5ef	[.wlanNameList, .measUncomBarPre, .idcConfig, .spsAssistanceInfoReport]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-049	FiveGLean.TS36331.Establishment.releasesScg	35d8ced58667e04a	7966a7f9cc30ff20	8ef53a8159f3d74b	[.scgDeactivationPreference, .measSubframePatternPCell]
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-5.3.3.2-050	FiveGLean.TS36331.Establishment.releasesScg	66003dc697ad5cf2	7966a7f9cc30ff20	8ef53a8159f3d74b	the exception that the DRB configuration of drb-ToAddModListSCG is kept is left out
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-051	FiveGLean.TS36331.Establishment.releasesScg	5d51fb668d3a5a13	7966a7f9cc30ff20	8ef53a8159f3d74b	++ [.naicsPCell]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-056	FiveGLean.TS36331.Establishment.releasesOthers	2674af606c904668	757b0f3999e5286c	c5f75b330f384ba3	[.bwPreference, .delayBudgetReporting, .ailcBit, .uplinkDataCompression]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-057	FiveGLean.TS36331.Establishment.releasesOthers	da71614da83c05a2	757b0f3999e5286c	c5f75b330f384ba3	[.bwPreference, .delayBudgetReporting, .ailcBit, .uplinkDataCompression]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-099	FiveGLean.TS36331.Establishment.applyDefaults	9b2229dffc1cca80	9b271367cba71ad2	c42aa94af3f91cd7	{ s with physical := true, sps := true, mac := true, ccch := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-100	FiveGLean.TS36331.Establishment.applyDefaults	ecf7e9b117d7121d	9b271367cba71ad2	c42aa94af3f91cd7	{ s with physical := true, sps := true, mac := true, ccch := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-101	FiveGLean.TS36331.Establishment.applyDefaults	91e94be9fc9daad1	9b271367cba71ad2	c42aa94af3f91cd7	{ s with physical := true, sps := true, mac := true, ccch := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-102	FiveGLean.TS36331.Establishment.applyDefaults	c3e5fd14cb6a780b	9b271367cba71ad2	c42aa94af3f91cd7	{ s with physical := true, sps := true, mac := true, ccch := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-053	FiveGLean.TS36331.FieldRules.drxField	8c915e5d10d4fcde	bd6cd8fe81886dc4	089a2637aa4d754b	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-060	FiveGLean.TS36331.FieldRules.drxField	651fc623cbbedd91	bd6cd8fe81886dc4	089a2637aa4d754b	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-063	FiveGLean.TS36331.FieldRules.drxField	a6e2a45b752c0dcc	bd6cd8fe81886dc4	089a2637aa4d754b	effective base ext
