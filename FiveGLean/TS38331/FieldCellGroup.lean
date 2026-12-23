@@ -18,10 +18,12 @@ open FiveGLean.Spec
 /-! ## Simultaneous update lists -/
 
 /-- Two lists of serving cell indexes share no cell. -/
-@[req "REQ-38331-6.3.2-038" "REQ-38331-6.3.2-040" "REQ-38331-6.3.2-042"]
+@[req "REQ-38331-6.3.2-038" "REQ-38331-6.3.2-040"]
 def disjoint (a b : List Nat) : Bool := a.all fun c => !b.contains c
 
-/-- All the lists of a set are pairwise disjoint. -/
+/-- All the lists of a set are pairwise disjoint: different lists contain no
+serving cell in common. -/
+@[req "REQ-38331-6.3.2-042"]
 def pairwiseDisjoint : List (List Nat) → Bool
   | [] => true
   | l :: rest => rest.all (disjoint l) && pairwiseDisjoint rest

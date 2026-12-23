@@ -204,7 +204,6 @@ end SNssai
 
 /-- The SNN: a UTF-8 string without terminating null characters. Kept as octets;
 the predicate says the octets are valid UTF-8 and contain no null character. -/
-@[req "REQ-24501-9.12.1-001"]
 structure Snn where
   octets : Bytes
   deriving Repr, DecidableEq

@@ -71,8 +71,9 @@ def carrier (received previous : Option Nat) : Carrier :=
   | some c => .dedicated c
   | none => .systemInformation
 
-/-- A new carrier without the SPS BSR configuration clears pending grants. -/
+/-- A received `carrierConfigDedicated` without `sr-SPS-BSR-Config` in the
+scheduling request configuration clears pending BSR grants. -/
 @[req "REQ-36331-5.3.10.6-007"]
-def clearsBsrGrants (received srSpsBsr : Bool) : Bool := received && !srSpsBsr
+def clearsBsrGrants (carrierReceived srSpsBsr : Bool) : Bool := carrierReceived && !srSpsBsr
 
 end FiveGLean.TS36331.PhysicalDedicated

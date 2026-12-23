@@ -134,8 +134,6 @@ def ReqCtx.supports (c : ReqCtx) (t : PduSessionType) : Bool := decide (t ∈ c.
 /-! ## The causes mandated by the clause -/
 
 /-- Does the context mandate the cause #28 "unknown PDU session type"? -/
-@[req "REQ-24501-6.4.1.4.1-004" "REQ-24501-6.4.1.4.1-006" "REQ-24501-6.4.1.4.1-007"
-  "REQ-24501-6.4.1.4.1-008" "REQ-24501-6.4.1.4.1-009"]
 def mandates28 (c : ReqCtx) : Bool :=
   match c.reqType with
   | some .ipv6 => !c.supports .ipv4 && !c.supports .ipv6
@@ -148,18 +146,15 @@ def mandates28 (c : ReqCtx) : Bool :=
 
 /-- Does the context mandate #50 "PDU session type IPv4 only allowed"? The request is IPv6 and the
 DNN is limited to IPv4 only. -/
-@[req "REQ-24501-6.4.1.4.1-003"]
 def mandates50 (c : ReqCtx) : Bool :=
   c.reqType == some .ipv6 && c.supports .ipv4 && !c.supports .ipv6
 
 /-- Does the context mandate #51 "PDU session type IPv6 only allowed"? -/
-@[req "REQ-24501-6.4.1.4.1-005"]
 def mandates51 (c : ReqCtx) : Bool :=
   c.reqType == some .ipv4 && c.supports .ipv6 && !c.supports .ipv4
 
 /-- Does the context mandate #68 "not supported SSC mode"? Mandated only when the SMF decides to
 reject, which `rejectDecided` models. -/
-@[req "REQ-24501-6.4.1.4.1-010"]
 def mandates68 (c : ReqCtx) : Bool :=
   match c.ssc with
   | some m => !decide (m ∈ c.sscAllowed)
@@ -167,34 +162,33 @@ def mandates68 (c : ReqCtx) : Bool :=
 
 /-- Does the context mandate #33 "requested service option not subscribed" (MA PDU session not
 allowed)? -/
-@[req "REQ-24501-6.4.1.4.1-011"]
 def mandates33 (c : ReqCtx) : Bool := c.isMa && !c.maAllowed
 
 /-- Does the context mandate #86 "UAS services not allowed"? -/
-@[req "REQ-24501-6.4.1.4.1-012" "REQ-24501-6.4.1.4.1-021"]
 def mandates86 (c : ReqCtx) : Bool :=
   (c.c2 && (!c.hasCaaId || !c.hasAaPayload || c.uasNfDenies)) || (c.uuaaNeeded && !c.hasCaaId)
 
 /-- Does the context mandate #82 "maximum data rate per UE for user-plane integrity protection is
 too low"? -/
-@[req "REQ-24501-6.4.1.4.1-013"]
 def mandates82 (c : ReqCtx) : Bool := c.access3gpp && c.upIntegrityRequired && !c.upRatesSufficient
 
 /-- Does the context mandate #46 "out of LADN service area"? -/
-@[req "REQ-24501-6.4.1.4.1-014"]
 def mandates46 (c : ReqCtx) : Bool := c.ladn && !c.insideLadnArea
 
 /-- Does the context mandate #29 "user authentication or authorization failed"? -/
-@[req "REQ-24501-6.4.1.4.1-015" "REQ-24501-6.4.1.4.1-016"]
 def mandates29 (c : ReqCtx) : Bool := c.dnAuthFailure != .none
 
 /-- Does the context mandate #26 "insufficient resources"? -/
-@[req "REQ-24501-6.4.1.4.1-020"]
 def mandates26 (c : ReqCtx) : Bool := c.upfResourcesUnavailable
 
 /-- The causes the clause mandates (shall) for a request context, in the order of the clause.
 The clause does not say which one applies when several hold (AMB 24501-SM-EstAbn-1); `Policy`
 selects one. -/
+@[req "REQ-24501-6.4.1.4.1-003" "REQ-24501-6.4.1.4.1-004" "REQ-24501-6.4.1.4.1-005"
+  "REQ-24501-6.4.1.4.1-006" "REQ-24501-6.4.1.4.1-007" "REQ-24501-6.4.1.4.1-008"
+  "REQ-24501-6.4.1.4.1-009" "REQ-24501-6.4.1.4.1-011" "REQ-24501-6.4.1.4.1-012"
+  "REQ-24501-6.4.1.4.1-013" "REQ-24501-6.4.1.4.1-014" "REQ-24501-6.4.1.4.1-020"
+  "REQ-24501-6.4.1.4.1-021"]
 def mandated (c : ReqCtx) : List Cause5GSM :=
   (if mandates50 c then [cause 50] else []) ++
   (if mandates28 c then [cause 28] else []) ++
@@ -318,8 +312,7 @@ def Extras.filter (e : Extras) (cs : Cause5GSM) (hp : Bool) (rt : ReqType) : Ext
 
 /-- Build the reject message for a chosen cause: the mandated companion IEs (Allowed SSC mode
 with #68, EAP failure or service-level-AA response with #29) and the permitted extras. -/
-@[req "REQ-24501-6.4.1.4.1-001" "REQ-24501-6.4.1.4.1-002" "REQ-24501-6.4.1.4.1-027"
-  "REQ-24501-6.4.1.4.1-010" "REQ-24501-6.4.1.4.1-015" "REQ-24501-6.4.1.4.1-016"]
+@[req "REQ-24501-6.4.1.4.1-001" "REQ-24501-6.4.1.4.1-002"]
 def build (c : ReqCtx) (cs : Cause5GSM) (e : Extras) : Reject :=
   let e' := e.filter cs c.highPriority c.requestType
   { cause := cs
@@ -332,6 +325,7 @@ def build (c : ReqCtx) (cs : Cause5GSM) (e : Extras) : Reject :=
 /-- The SMF's reaction to a request that the connectivity cannot serve: the reject message for
 the cause the policy picks among the mandated ones (`none` when no rule applies, that is, when the
 connectivity is not rejected for one of the listed reasons). -/
+@[req "REQ-24501-6.4.1.4.1-010" "REQ-24501-6.4.1.4.1-015" "REQ-24501-6.4.1.4.1-016"]
 def reject (pol : Policy) (c : ReqCtx) (e : Extras) : Option Reject :=
   (pol.pick (mandated c)).map (fun cs => build c cs e)
 

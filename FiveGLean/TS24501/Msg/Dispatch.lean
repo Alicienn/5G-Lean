@@ -77,7 +77,6 @@ def NasPdu.decode (bs : Bytes) : Except DecodeError NasPdu :=
       | .error e => .error e
 
 /-- Well-formed PDUs. `psi` and `pti` are zero for 5GMM, which has neither. -/
-@[req "REQ-24501-9.8-001"]
 def NasPdu.WellFormed : NasPdu → Prop
   | .plain s psi pti b =>
     ((s.proto = .fiveGMM ∧ psi = 0 ∧ pti = 0) ∨ s.proto = .fiveGSM) ∧

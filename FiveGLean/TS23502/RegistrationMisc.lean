@@ -60,6 +60,9 @@ structure RerouteContext where
   initialAmfInTargetSet : Bool := true
   candidateAmfAvailable : Bool := true
   ranCanSelectTarget : Bool := true
+  /-- The UE was in CM-CONNECTED state: the request arrived as Uplink NAS Transport, and the
+  re-allocation via the (R)AN is not supported (NOTE 4). -/
+  ueCmConnected : Bool := false
   deriving DecidableEq, Repr
 
 /-- Select a safe AMF re-allocation route from registration and discovery facts. -/
@@ -68,7 +71,8 @@ structure RerouteContext where
 def selectRegistrationReroute (c : RerouteContext) : RegistrationReroute :=
   if !c.rerouteNeeded then .keepAtInitialAmf
   else if c.securityAssociationEstablished then .forwardDirectly
-  else if !c.initialAmfInTargetSet && !c.candidateAmfAvailable && c.ranCanSelectTarget then
+  else if !c.ueCmConnected && !c.initialAmfInTargetSet && !c.candidateAmfAvailable &&
+      c.ranCanSelectTarget then
     .forwardViaRan
   else .forwardDirectly
 
