@@ -397,14 +397,21 @@ theorem encodeAmbr_above_max (r : Nat) (h : 65280000 < r) :
       · omega
       · rfl
 
-/-- Downlink rates above 8640 kbps set octet 3 to 254; above 65280 Mbps octet 5 is 250, octet 7
+theorem encodeAmbr_ext_value (r : Nat) (h : 8640 < r) (h' : r ≤ 256000) :
+    (encodeAmbr r).ext = encodeExt r := by
+  unfold encodeAmbr
+  rw [ite_eq_right (by omega), ite_eq_left h']
+
+/-- Downlink rates above 8640 kbps set octet 3 to 254 and are coded in octet 5; above 65280 Mbps octet 5 is 250, octet 7
 is 254 and the extended APN-AMBR IE carries the rate. -/
 @[req "REQ-24301-9.9.4.2-003", req "REQ-24301-9.9.4.2-006"]
 theorem ambr_downlink (dl : Nat) :
-    (8640 < dl → (encodeAmbr dl).base = 254 ∧ (encodeAmbr dl).ext ≠ 0) ∧
+    (8640 < dl → (encodeAmbr dl).base = 254 ∧ (encodeAmbr dl).ext ≠ 0 ∧
+        (dl ≤ 256000 → (encodeAmbr dl).ext = encodeExt dl)) ∧
       (65280000 < dl → (encodeAmbr dl).ext = 250 ∧ (encodeAmbr dl).ext2 = 254 ∧
         (encodeAmbr dl).extendedIe = true) :=
-  ⟨fun h => ⟨encodeAmbr_above_base dl h, encodeAmbr_ext_pos dl h⟩, fun h => by rw [encodeAmbr_above_max dl h]; exact ⟨rfl, rfl, rfl⟩⟩
+  ⟨fun h => ⟨encodeAmbr_above_base dl h, encodeAmbr_ext_pos dl h, encodeAmbr_ext_value dl h⟩,
+    fun h => by rw [encodeAmbr_above_max dl h]; exact ⟨rfl, rfl, rfl⟩⟩
 
 /-- Uplink rates above 65280 Mbps set octet 8 to 254 and use the extended APN-AMBR IE. -/
 @[req "REQ-24301-9.9.4.2-007"]

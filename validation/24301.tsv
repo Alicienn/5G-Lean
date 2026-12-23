@@ -2695,3 +2695,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-050	FiveGLean.TS24301.BitRate.
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-011	FiveGLean.TS24301.BitRate.base_returned	eb2cc045b3f44f8a	8e2a71f7d1f488cf	8b52c56f4555120f	negotiated .base q.mbrUl ≤ 255
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-014	FiveGLean.TS24301.BitRate.base_returned	eb2cc045b3f44f8a	8e2a71f7d1f488cf	8b52c56f4555120f	negotiated .base q.mbrUl ≤ 255
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-019	FiveGLean.TS24301.BitRate.base_returned	eb2cc045b3f44f8a	8e2a71f7d1f488cf	8b52c56f4555120f	negotiated .base q.mbrUl ≤ 255
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-022	FiveGLean.TS24301.BitRate.base_returned	eb2cc045b3f44f8a	8e2a71f7d1f488cf	8b52c56f4555120f	negotiated .base q.mbrUl ≤ 255
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-025	FiveGLean.TS24301.BitRate.ext_returned	eb2cc045b3f44f8a	739f2ed14ccccc0f	c048df527c6634c3	negotiated .ext q.mbrUl ≤ 250
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-028	FiveGLean.TS24301.BitRate.ext_returned	eb2cc045b3f44f8a	739f2ed14ccccc0f	c048df527c6634c3	negotiated .ext q.mbrUl ≤ 250
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-031	FiveGLean.TS24301.BitRate.ext_returned	eb2cc045b3f44f8a	739f2ed14ccccc0f	c048df527c6634c3	negotiated .ext q.mbrUl ≤ 250
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-034	FiveGLean.TS24301.BitRate.ext_returned	eb2cc045b3f44f8a	739f2ed14ccccc0f	c048df527c6634c3	negotiated .ext q.mbrUl ≤ 250
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-037	FiveGLean.TS24301.BitRate.ext2_returned	eb2cc045b3f44f8a	740cc4cfb5954208	356c11563c0617ef	negotiated .ext2 q.mbrUl ≤ 246
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-041	FiveGLean.TS24301.BitRate.ext2_returned	eb2cc045b3f44f8a	740cc4cfb5954208	356c11563c0617ef	negotiated .ext2 q.mbrUl ≤ 246
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-045	FiveGLean.TS24301.BitRate.ext2_returned	eb2cc045b3f44f8a	740cc4cfb5954208	356c11563c0617ef	negotiated .ext2 q.mbrUl ≤ 246
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-049	FiveGLean.TS24301.BitRate.ext2_returned	eb2cc045b3f44f8a	740cc4cfb5954208	356c11563c0617ef	negotiated .ext2 q.mbrUl ≤ 246
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-015	FiveGLean.TS24301.BitRate.maySendMaximumRates	b9b28afffa92f9c4	d0a649cfafec32c8	764b845d77f4d06f	!(ul == 0 && dl == 0)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-016	FiveGLean.TS24301.BitRate.isSyntacticalError	d6ba11a010853a4e	4186c53b4c9f40d0	3a6f8bc5d6e58e43	ul == 0 && dl == 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-001	FiveGLean.TS24301.BitRate.optional_octets	105e19811334ff30	a7263d55460c442f	1ea84e3da20a9693	(includesOctet n 4 = true → includesOctet n 7 = true)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-002	FiveGLean.TS24301.BitRate.optional_octets	687f9397e07bd2fa	a7263d55460c442f	1ea84e3da20a9693	(includesOctet n 8 = true → includesOctet n 11 = true)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-003	FiveGLean.TS24301.BitRate.optional_octets	f06e20376f207399	a7263d55460c442f	1ea84e3da20a9693	(includesOctet n 12 = true → includesOctet n 15 = true)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-004	FiveGLean.TS24301.BitRate.networkSupports	840f72e9ade2b0b5	afc45d43d75ce84a	c17a2acc297b7c2f	qci == 0 || definedQcis.contains qci
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-005	FiveGLean.TS24301.BitRate.ueQci	c648a6eab57cec86	d66ebc1202f254dc	fe4f58fe5709d2af	definedQcis.find? (fun q => isGbr q == hasRates)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-006	FiveGLean.TS24301.BitRate.ueQci	367f8c2be1d899b9	d66ebc1202f254dc	fe4f58fe5709d2af	(fun q => isGbr q == hasRates), received⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-007	FiveGLean.TS24301.BitRate.ueQci	82a8d1d907ae83a0	d66ebc1202f254dc	fe4f58fe5709d2af	(fun q => isGbr q == hasRates), received⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.3-008	FiveGLean.TS24301.BitRate.effectiveRates	61743acb8135c387	20c59537984d75c0	37db7da2459832c7	if isGbr qci then some r else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-001	FiveGLean.TS24301.BitRate.ambr_optional_octets	3fa2d9d553d100c2	0bcd5c820513cc0f	fbb212920f32ce93	(includesOctet n 5 = true → includesOctet n 6 = true)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-002	FiveGLean.TS24301.BitRate.ambr_optional_octets	1695270e579f8285	0bcd5c820513cc0f	fbb212920f32ce93	(includesOctet n 7 = true → includesOctet n 8 = true)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-9.9.4.2-003	FiveGLean.TS24301.BitRate.ambr_downlink	a31950a4a44454e9	ac1a13d84916bbad	ce485130dde2529b	the value in octet 5 is only asserted non zero
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-006	FiveGLean.TS24301.BitRate.ambr_downlink	28775860b3dd8a4c	ac1a13d84916bbad	ce485130dde2529b	(encodeAmbr dl).ext = 250 ∧ (encodeAmbr dl).ext2 = 254
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-007	FiveGLean.TS24301.BitRate.ambr_uplink	ceaf169024e8988a	096cee1c14d101ca	a051600f2b6c27ef	(encodeAmbr ul).ext2 = 254
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-004	FiveGLean.TS24301.BitRate.readAmbrExt	d25d630c7641519a	8780c3c042fc5e42	1d55306f635ffd8f	min v 250
