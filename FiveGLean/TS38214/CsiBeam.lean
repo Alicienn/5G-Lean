@@ -39,7 +39,6 @@ def binLower (lo : Int) (step : Nat) (i : Nat) : Int := lo + (i - 1 : Nat) * ste
 /-- 7-bit L1-RSRP index of TS 38.133 Table 10.1.6.1-1: `RSRP_16` below `-140 dBm`,
 `RSRP_n` for `-140 + (n-17) ≤ x < -140 + (n-16)`, and `RSRP_113 ≥ -44 dBm`
 (`RSRP_0` to `RSRP_15` are not valid for L1-RSRP). -/
-@[req "REQ-38214-5.2.1.4.3-007"]
 def rsrpIndex (x : Int) : Nat := 16 + quantAbs (-1400) 10 97 x
 
 /-- 4-bit differential L1-RSRP index (2 dB steps; `15` means `≤ -30 dB`). -/
@@ -50,11 +49,10 @@ def rsrpDiffIndex (best x : Int) : Nat := quantDiff 20 (best - x)
 
 /-- 7-bit L1-SINR index: `SINR_0 < -23 dB`, `SINR_n` for
 `-23 + (n-1)/2 ≤ x < -23 + n/2`, and `SINR_127 ≥ 40 dB`. -/
-@[req "REQ-38214-5.2.1.4.4-003"]
 def sinrIndex (x : Int) : Nat := quantAbs (-230) 5 127 x
 
 /-- 4-bit differential L1-SINR index (1 dB steps; `15` means `≤ -15 dB`). -/
-@[req "REQ-38214-5.2.1.4.4-003" "REQ-38214-5.2.1.4.4-004"]
+@[req "REQ-38214-5.2.1.4.4-004"]
 def sinrDiffIndex (best x : Int) : Nat := quantDiff 10 (best - x)
 
 /-- Number of bits of the absolute and the differential field. -/
@@ -87,7 +85,6 @@ theorem rsrpIndex_lt (x : Int) : rsrpIndex x < 2 ^ absBits := by
   unfold rsrpIndex absBits; omega
 
 /-- Every L1-SINR index fits in the 7-bit field. -/
-@[req "REQ-38214-5.2.1.4.4-003"]
 theorem sinrIndex_lt (x : Int) : sinrIndex x < 2 ^ absBits := by
   have := quantAbs_le (-230) 5 127 x
   unfold sinrIndex absBits; omega
@@ -144,7 +141,6 @@ def validNrofReported (n : Nat) : Bool := 1 ≤ n && n ≤ 4
 /-- Clause 5.2.1.4.3 / 5.2.1.4.4: differential reporting is used when more than
 one beam is reported or group based beam reporting is enabled; a single beam
 is reported as an absolute value. -/
-@[req "REQ-38214-5.2.1.4.4-003"]
 def usesDifferential (nrofReportedRS : Nat) (groupBased : Bool) : Bool :=
   decide (1 < nrofReportedRS) || groupBased
 
@@ -230,7 +226,6 @@ def buildReport (q : BeamQuantity) (n : Nat) (ms : List BeamMeas) : Option BeamR
 
 /-- Time instance indicator of P-L1-RSRP reporting: `⌈log₂ N⌉` bits for
 `nrofTimeInstance = N` (clause 5.2.1.4.3). -/
-@[req "REQ-38214-5.2.1.4.3-028"]
 def timeInstanceBits (nrofTimeInstance : Nat) : Nat := ceilLog2 nrofTimeInstance
 
 /-- The report lists `n` ids and `n - 1` differential values. -/
