@@ -754,6 +754,15 @@ def fwdCfg : Cfg := { cfg with codec := { cfg.codec with dec := fun t v => match
 def typed (t : Nat) : NgMsg := mkHandoverRequest 40 { reqC with handoverType := t }
 #guard !(directForwardingDirs fwdCfg (typed 0)).isEmpty
 #guard (directForwardingDirs fwdCfg (typed 2)).isEmpty
+-- with the No PDU Session Indication the setup list is ignored, its directives included
+def fwdHandling (m : NgMsg) : List Handling :=
+  (hoDirs fwdCfg m).filterMap fun
+    | .inr (.directive d) => if d.key == "hoDirectFwdPath" then some d.handling else none
+    | _ => none
+#guard fwdHandling (typed 0) == [.assignForwarding]
+#guard fwdHandling (mkHandoverRequest 40
+  { reqC with extra := [ie idNoPDUSessionIndication .ignore .null, ie idMobileIABAuthorized .ignore .null] })
+  == [.ignore]
 def cmdTyped (t : Nat) : NgMsg := mkHandoverCommand 7 9 t none (some [(1, [1])]) none [4]
 #guard !(dlForwardingDrbDirs fwdCfg (cmdTyped 0)).isEmpty
 #guard (dlForwardingDrbDirs fwdCfg (cmdTyped 1)).isEmpty
