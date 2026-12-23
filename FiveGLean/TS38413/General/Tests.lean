@@ -39,8 +39,8 @@ private def dynGbrParams (complete : Bool) : Val :=
   .seq [some (.choice 1 (.seq [none, none, none, none, if complete then some (.enum 1) else none,
                                 if complete then some (.int 100) else none, none, none] [])),
         some (.seq [] []), some (.seq [] []), none, none, none] []
-#guard dynGbrRule.violated nonGbr (dynGbrParams false)
-#guard !dynGbrRule.violated nonGbr (dynGbrParams true)
+#guard dynDelayCriticalRule.violated nonGbr (dynGbrParams false)
+#guard !dynDelayCriticalRule.violated nonGbr (dynGbrParams true)
 
 -- extension IE looked up by ProtocolIE-ID
 private def idCnDl : Nat := (lDynamic5QIDescriptor.idOf "CNPacketDelayBudgetDL").getD 0
@@ -132,11 +132,11 @@ private def errInd (tmsi : Bool) : NgMsg :=
 
 /-! ## Clauses 4.1, 6, 9.1 -/
 
-#guard decideFunctionality .class1 .shall true true false false == .reportUnsuccessful
-#guard decideFunctionality .class2 .shall true true false false == .skipLocally
-#guard decideFunctionality .class1 .shallIfSupported true false false true == .proceedInforming
-#guard decideFunctionality .class1 .shallIfSupported true false false false == .proceedSilently
-#guard decideFunctionality .class1 .shall false false false false == .perform
+#guard decideFunctionality .class1 .shall true true false false (.protocol .semanticError) == .reportUnsuccessful (.protocol .semanticError)
+#guard decideFunctionality .class2 .shall true true false false (.protocol .semanticError) == .skipLocally
+#guard decideFunctionality .class1 .shallIfSupported true false false true (.protocol .semanticError) == .proceedInforming
+#guard decideFunctionality .class1 .shallIfSupported true false false false (.protocol .semanticError) == .proceedSilently
+#guard decideFunctionality .class1 .shall false false false false (.protocol .semanticError) == .notRequired
 
 private def specs : List IESpec :=
   [⟨10, .reject, .mandatory, true, true⟩, ⟨19, .ignore, .optional, true, true⟩,
@@ -198,8 +198,8 @@ private def toyVal : Val := .seq [some (.int 1), some (.int 255)] []
   some (.seqOf [.seq [some (.int 45), some (.enum 1), some (.int 9)] []])] []) == .byNrCgi (.int 9)
 #guard targetGnbIdentity false (.seq [some (.int 1), some (.int 2), none] []) == .byGlobalRanNodeId (.int 1)
 
-#guard decideFunctionality .class2 .shallIfSupported true true false false == .skipLocally
-#guard decideFunctionality .class1 .shallIfSupported true true false false == .reportUnsuccessful
+#guard decideFunctionality .class2 .shallIfSupported true true false false (.protocol .semanticError) == .skipLocally
+#guard decideFunctionality .class1 .shallIfSupported true true false false (.protocol .semanticError) == .reportUnsuccessful (.protocol .semanticError)
 #guard !errorIndication5gSTmsiRule.erroneous nonGbr (msgVal (errInd true))
 
 end FiveGLean.TS38413.General

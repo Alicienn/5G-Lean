@@ -50,13 +50,11 @@ def inObjectSetOrder (specs : List IESpec) (ies : List RxIE) : Bool := orderedOk
 
 /-- The message is constructed according to the PDU definitions module and the additional rules
 of clause 9.4.1 (`specs` are the object set entries of the message). -/
-@[req "REQ-38413-9.4.1-001"]
 def wellConstructed (specs : List IESpec) (ies : List RxIE) : Bool :=
   inObjectSetOrder specs ies && mandatoryExactlyOnce specs ies && optionalAtMostOnce specs ies
 
 /-- A message not constructed as defined is an abstract syntax error (case of clause 10.3.6):
 here the order and multiplicity part, which is what `structuralError` of clause 10 detects. -/
-@[req "REQ-38413-9.4.1-010"]
 def constructionError (specs : List IESpec) (ies : List RxIE) : Bool := structuralError specs ies
 
 theorem misordered_is_construction_error (specs : List IESpec) (ies : List RxIE)
@@ -64,20 +62,34 @@ theorem misordered_is_construction_error (specs : List IESpec) (ies : List RxIE)
   simp [constructionError, structuralError, inObjectSetOrder] at *
   simp [h]
 
-/-- The receiver of an initiating message that is not constructed as defined does not execute
-the procedure (it is handled as the abstract syntax error "falsely constructed message" of clause
-10.3.6, or as "reject" of clause 10.3.4.2 when the message also has a not comprehended "reject" IE
-and the policy returns that cause first: the procedure is not executed for every value of
-`Policy.falselyConstructedFirst`, AMB-6001). -/
+/-- A received message not constructed as defined (wrong order or too many occurrences) is an
+abstract syntax error handled as clause 10.3.6 says: an initiating message is not executed and
+is terminated with the cause "Falsely Constructed Message" (or "Reject", when there is also a
+not comprehended "reject" IE and the policy returns that cause first, AMB-6001); a response
+message ends the procedure unsuccessfully with local error handling. -/
 @[req "REQ-38413-9.4.1-010"]
-theorem construction_error_not_executed (r : Receiver) (pol : Policy) (ep : EP) (m : RxMsg)
-    (hk : m.kind = .initiating)
-    (he : structuralError (r.spec ep m.kind) m.ies = true) :
-    (iesVerdict r pol ep m).execute = false := by
-  unfold iesVerdict RanAp.Crit.iesVerdict
-  unfold RanAp.Crit.terminate
-  simp only [hk]
-  split <;> simp_all <;> split <;> simp_all
+theorem not_constructed_handled_as_10_3_6 (r : Receiver) (pol : Policy) (ep : EP) (m : RxMsg)
+    (h : inObjectSetOrder (r.spec ep m.kind) m.ies = false) :
+    (m.kind = .initiating → ∃ c, (c = .protocol .abstractSyntaxErrorFalselyConstructedMessage ∨
+        c = .protocol .abstractSyntaxErrorReject) ∧
+      iesVerdict r pol ep m =
+        terminate r ep m c (diagsOf (r.spec ep m.kind) m.ies)) ∧
+    (m.kind ≠ .initiating → iesVerdict r pol ep m = ⟨false, .localError⟩) := by
+  have hs : structuralError (r.spec ep m.kind) m.ies = true :=
+    misordered_is_construction_error _ _ h
+  constructor
+  · intro hk
+    rw [hk] at hs ⊢
+    unfold iesVerdict terminate RanAp.Crit.iesVerdict
+    simp only [hk, hs, Bool.true_and]
+    split
+    · exact ⟨_, Or.inl rfl, rfl⟩
+    · split
+      · exact ⟨_, Or.inr rfl, rfl⟩
+      · exact ⟨_, Or.inl rfl, rfl⟩
+  · intro hk
+    unfold iesVerdict RanAp.Crit.iesVerdict
+    cases hc : m.kind <;> simp_all
 
 /-- An IE container list: a top-level IE whose value is a list. The container list is an IE of its
 own (it carries its own `ProtocolIE-ID`) and holds the list elements. -/
@@ -122,7 +134,6 @@ def privateMessageAllowed (_use : PrivateUse) (basic : Bool) : Bool := !basic
 
 /-- Basic functionality is standardised, that is carried by the standard elementary procedures,
 never by the private message. -/
-@[req "REQ-38413-9.4.2-004"]
 def basicFunctionalityCarrier (m : NgMsg) (basic : Bool) : Bool :=
   !basic || decide (m.ep ≠ .privateMessage)
 
@@ -149,7 +160,6 @@ def TransferSyntax.decode (ts : TransferSyntax) (os : List UInt8) : Option Val :
   PER.aperDecode ts.env ts.pdu os
 
 /-- The transfer syntax is the aligned variant (alignment flag `true`), not the unaligned one. -/
-@[req "REQ-38413-9.5-001"]
 theorem encode_is_aligned (ts : TransferSyntax) (v : Val) :
     ts.encode v = PER.encodeBytes ts.env true PER.defaultFuel ts.pdu v := rfl
 

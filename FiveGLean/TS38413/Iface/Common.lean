@@ -89,6 +89,7 @@ def connIds (gnb : Bool) (c : Conn) : ConnItem := if gnb then (c.rem, c.loc) els
 
 /-- A non-empty item identifies the connections that have the AMF UE NGAP ID and/or
 the RAN UE NGAP ID it carries. -/
+@[req "REQ-38413-8.7.4.4.1-001" "REQ-38413-8.7.4.4.2-001"]
 def itemMatches (gnb : Bool) (it : ConnItem) (c : Conn) : Bool :=
   !it.isEmpty && (it.1.isNone || it.1 == (connIds gnb c).1) &&
     (it.2.isNone || it.2 == (connIds gnb c).2)
@@ -101,6 +102,8 @@ def scopeMatches (gnb : Bool) : ResetScope → Conn → Bool
 def splitScope (gnb : Bool) (s : ResetScope) (tbl : List Conn) : List Conn × List Conn :=
   (tbl.filter (!scopeMatches gnb s ·), tbl.filter (scopeMatches gnb s ·))
 
+@[req "REQ-38413-8.7.4.2.1-009" "REQ-38413-8.7.4.2.1-010" "REQ-38413-8.7.4.2.2-010"
+  "REQ-38413-8.7.4.2.2-011"]
 def resetItemVal (it : ConnItem) : Val := mkSeq [it.1.map (.int ·), it.2.map (.int ·), none]
 
 def resetItemOf (v : Val) : ConnItem := ((comp? v 0).bind nat?, (comp? v 1).bind nat?)
@@ -124,21 +127,25 @@ def resetMsg (cause : Cause) (s : ResetScope) : NgMsg :=
 /-- The items of the NG RESET ACKNOWLEDGE: same order as received, unknown connections
 included; empty items are returned only when `echoEmpty` (they may be omitted). Each
 item carries exactly the identifiers of the received item. -/
-@[req "REQ-38413-8.7.4.2.1-006" "REQ-38413-8.7.4.2.1-007" "REQ-38413-8.7.4.2.1-008"
-  "REQ-38413-8.7.4.2.1-009" "REQ-38413-8.7.4.2.1-010" "REQ-38413-8.7.4.2.2-007"
-  "REQ-38413-8.7.4.2.2-008" "REQ-38413-8.7.4.2.2-009" "REQ-38413-8.7.4.2.2-010"
-  "REQ-38413-8.7.4.2.2-011" "REQ-38413-8.7.4.4.1-001" "REQ-38413-8.7.4.4.1-002"
-  "REQ-38413-8.7.4.4.2-001" "REQ-38413-8.7.4.4.2-002"]
+@[req "REQ-38413-8.7.4.2.1-007" "REQ-38413-8.7.4.2.1-008" "REQ-38413-8.7.4.2.2-008"
+  "REQ-38413-8.7.4.2.2-009"]
 def ackItems (echoEmpty : Bool) (items : List ConnItem) : List ConnItem :=
   items.filter fun it => echoEmpty || !it.isEmpty
 
 /-- The NG RESET ACKNOWLEDGE for a scope. -/
+@[req "REQ-38413-8.7.4.2.1-006" "REQ-38413-8.7.4.2.2-007" "REQ-38413-8.7.4.4.1-002"
+  "REQ-38413-8.7.4.4.2-002"]
 def resetAckMsg (echoEmpty : Bool) : ResetScope → NgMsg
   | .all => mkMsg .ngReset .successful []
   | .part items =>
     mkMsg .ngReset .successful
       [ie idUEAssociatedLogicalNGConnectionList .ignore
         (.seqOf ((ackItems echoEmpty items).map fun i => resetItemVal (i.1, i.2)))]
+
+/-- The two UE NGAP IDs of a received UE-associated message, when it carries both: an ERROR
+INDICATION in response to it includes them. -/
+def ueIdsOf (m : NgMsg) : Option (Nat × Nat) :=
+  m.amfUeId.bind fun a => m.ranUeId.map (a, ·)
 
 /-! ## NSSAI checks of clauses 8.6.1.3, 8.6.2.3 and 8.6.5.3 -/
 

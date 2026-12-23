@@ -229,20 +229,40 @@ def dynCnPdbUlRule : SemRule where
   trig := fun f _ => f "gbrFlow"
   tgt := fun v => lDynamic5QIDescriptor.has v "CNPacketDelayBudgetUL"
 
-/-- 9.3.1.18 (condition `ifGBRflow`): *Delay Critical* and *Averaging Window* of a dynamic 5QI
-descriptor are present if the *GBR QoS Flow Information* IE is present in the *QoS Flow Level
-QoS Parameters*; the rule is stated on the latter (`qosCharacteristics` choice: dynamic 5QI is
-alternative 1). -/
-@[req "REQ-38413-9.3.1.18-004"]
-def dynGbrRule : SemRule where
-  key := "QosFlowLevelQosParameters.dynamic5QI.delayCriticalAndAveragingWindow"
+/-- The dynamic 5QI descriptor of a *QoS Flow Level QoS Parameters* value, if that is the
+chosen *QoS Characteristics*. -/
+def dynamicDescriptor (v : Val) : Option Val :=
+  match lQosFlowLevelQosParameters.get v "qosCharacteristics" with
+  | some (.choice 1 d) => some d
+  | _ => none
+
+/-- The QoS characteristics are a dynamic 5QI. -/
+def isDynamic (v : Val) : Bool := (dynamicDescriptor v).isSome
+
+/-- The dynamic 5QI descriptor of the value holds the component or IE `n`. -/
+def dynamicHas (v : Val) (n : String) : Bool :=
+  (dynamicDescriptor v).any fun d => lDynamic5QIDescriptor.has d n
+
+/-- *Delay Critical* of a dynamic 5QI descriptor: conditional on a GBR QoS flow (*GBR QoS Flow
+Information* present), so included exactly when that IE is present and the flow has a dynamic
+descriptor. -/
+def dynDelayCriticalRule : SemRule where
+  key := "QosFlowLevelQosParameters.dynamic5QI.delayCritical"
   kind := .requiredIf
-  trig := fun _ v => lQosFlowLevelQosParameters.has v "gBR-QosInformation"
-  tgt := fun v =>
-    match lQosFlowLevelQosParameters.get v "qosCharacteristics" with
-    | some (.choice 1 d) => lDynamic5QIDescriptor.has d "delayCritical" &&
-        lDynamic5QIDescriptor.has d "averagingWindow"
-    | _ => true
+  trig := fun _ v => lQosFlowLevelQosParameters.has v "gBR-QosInformation" && isDynamic v
+  tgt := fun v => dynamicHas v "delayCritical"
+
+/-- *Averaging Window* of a dynamic 5QI descriptor, conditional in the same way. -/
+def dynAveragingWindowRule : SemRule where
+  key := "QosFlowLevelQosParameters.dynamic5QI.averagingWindow"
+  kind := .requiredIf
+  trig := fun _ v => lQosFlowLevelQosParameters.has v "gBR-QosInformation" && isDynamic v
+  tgt := fun v => dynamicHas v "averagingWindow"
+
+/-- The two conditional IEs of the dynamic 5QI descriptor that the condition *ifGBRflow*
+governs. -/
+@[req "REQ-38413-9.3.1.18-004"]
+def dynGbrRules : List SemRule := [dynDelayCriticalRule, dynAveragingWindowRule]
 
 /-- 9.3.1.27 (condition `ifIntegrityProtectionRequiredorPreferred`): `IntegrityProtectionIndication`
 required 0, preferred 1, not needed 2. -/
@@ -368,7 +388,6 @@ def qmcContainerRule : SemRule where
 
 /-- 9.3.2.13: *Data Forwarding Accepted* may be included also for flows forwarded over DRB
 forwarding tunnels (a permission without consequence for the receiver). -/
-@[req "REQ-38413-9.3.2.13-001"]
 def dataForwardingAcceptedRule : SemRule where
   key := "QosFlowItemWithDataForwarding.dataForwardingAccepted"
   kind := .permitted
@@ -443,7 +462,7 @@ def pathSwitchCnPdbUlRule : SemRule where
 def allRules : List SemRule :=
   [ctxSetupAmbrRule, relocSnssaiRule, relocAllowedNssaiRule, relocPartiallyAllowedRule,
    hoCommandNasSecRule, errorIndication5gSTmsiRule, monitorDlThresholdsRule, monitorUlThresholdsRule,
-   gbrInfoRule, reflectiveQosRule, additionalQosFlowInfoRule, dynMdbvRule, dynCnPdbDlRule, dynCnPdbUlRule, dynGbrRule,
+   gbrInfoRule, reflectiveQosRule, additionalQosFlowInfoRule, dynMdbvRule, dynCnPdbDlRule, dynCnPdbUlRule, dynDelayCriticalRule, dynAveragingWindowRule,
    maxIpRateUlRule, nonDynCnPdbDlRule, nonDynCnPdbUlRule, locReportCancelRule,
    tuningExpectedBehaviourRule, pduSessionPairIdRule, altMdbvRule, mdtM1Rule, mdtM4Rule, mdtM5Rule,
    mdtM6Rule, mdtM7Rule, m1A2Rule, m1PeriodicRule, m1BeamRule, timeSyncBudgetRule, qmcContainerRule,
