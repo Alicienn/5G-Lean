@@ -4231,3 +4231,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-196	FiveGLean.TS36331.Fields.Ove
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-020	FiveGLean.TS36331.Fields.Override.nasList	9e84759b1ef4f3c8	f34a286b6aa49d5a	76054174fbf41537	suffixed base r15
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-026	FiveGLean.TS36331.Fields.Override.psCellIndex	ca5b1b36d7b80cb2	f04d7eea9d245faf	f2b6b800da909e5b	suffixed r12 r13
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-064	FiveGLean.TS36331.Fields.Override.siWindowLength	01d5e42647f2d37e	2f2b8ea46fdb9508	fa0ddb658afe1c43	if blOrCe then suffixed base br else base
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-065	FiveGLean.TS36331.Fields.Override.siWindowLength	0f1551b59d07e034	2f2b8ea46fdb9508	fa0ddb658afe1c43	if blOrCe then suffixed base br else base
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-042	FiveGLean.TS36331.Fields.Override.scMcchModificationPeriod	61387509ea607b0a	cfae1682e177a37c	fa3e4701521d7f5b	suffixed r13 v1470
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-043	FiveGLean.TS36331.Fields.Override.scMcchRepetitionPeriod	99d40ce1dfa27577	227c9e53b5ce6727	29f3015e8eb26487	suffixed r13 v1470
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-053	FiveGLean.TS36331.Fields.Override.ac1SelectAssistInfo	c03d65f2efd449bd	8fbc64782d7f032a	dfc72d4230a7e1c7	suffixed r15 r16
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.7-001	FiveGLean.TS36331.Fields.Override.mcchModificationPeriod	972ce0a1ce618e80	bb8144a88930d447	242da0275f945faf	suffixed r9 v1430
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.7-002	FiveGLean.TS36331.Fields.Override.mcchRepetitionPeriod	90fa52031429a6cd	c55ac0ea91267e43	0992c80a20803e1b	suffixed r9 v1430
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.7-008	FiveGLean.TS36331.Fields.Override.mchSchedulingPeriod	3877e6268d50054f	ba28b27ec0d95f1f	cb1e962156f4c35b	suffixed (suffixed r12 v1430) v1900
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.4-003	FiveGLean.TS36331.Fields.Override.arfcn	110ee65e23f31be5	09b80e1de8c89621	3897c1032fcd85eb	suffixed original v9e0
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.4-009	FiveGLean.TS36331.Fields.Override.freqBandIndicator	72bf358d5169a556	9553a06c782b7842	fb0f50cf9d97436f	suffixed original v9e0
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.5-013	FiveGLean.TS36331.Fields.Override.ssbSubcarrierSpacing	6d55b105a3543a20	55739a0d8eed957b	77868554cc2405eb	suffixed r16 r17
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.5-024	FiveGLean.TS36331.Fields.Override.measDurationNr	d4d2401b30d2cd29	033a7d187e7b36dc	fd83f164acaac7cb	suffixed r16 r17
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.5-026	FiveGLean.TS36331.Fields.Override.ssbPositionQcl	cfa4c1436debfc7f	42e3c4eda2afccbe	a6acfc7814d52197	suffixed r16 r17
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.5-070	FiveGLean.TS36331.Fields.Override.rsrqRange	fdc197dccc0ec9ca	392f80edf0e1c3c1	d8e557de1901eb97	suffixed original v1250
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-011	FiveGLean.TS36331.Fields.Override.discTfIndexList	cd693f6099658c04	469dd444189195d1	943c91888e10a2cb	| some l => some l
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-025	FiveGLean.TS36331.Fields.Override.syncOffsetIndicator	03dcd4f8b87ec6e5	4ccbed20d9c460db	9cbff7d81a5207ef	suffixed r12 v1430
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-118	FiveGLean.TS36331.Fields.Override.ceTimer	79e2fd9a98962548	c69675dd1dee4104	d177d3fcb84aa6cb	if supportsCeModeB then suffixed (suffixed base v1310) v1330 else base
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-119	FiveGLean.TS36331.Fields.Override.t300	3db7f37c42ca3f03	4fb8959eae7cbb74	53aba9abaa315b9b	if edtOrPurData then suffixed base r15 else base
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.6-017	FiveGLean.TS36331.Fields.Override.nbTimer	2496f05810371900	e316fe98fe132fdc	ebe21f4be1b1a983	suffixed (suffixed r13 v1350) v1530
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.6-018	FiveGLean.TS36331.Fields.Override.nbT300	30f108226976166c	02066cf16019ac45	373547a8b3b7a50f	t300 edtOrPurData base r15
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-127	FiveGLean.TS36331.Fields.Override.contentionResolutionTimer	9aeb6d80beccf57b	ffaeb840e07134e9	27c67aae9fc8bdaf	if edt then suffixed base r15 else base
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-049	FiveGLean.TS36331.Fields.Override.nbContentionResolutionTimer	9aeb6d80beccf57b	7bf7c888365db0aa	8aeca6c0e07ba48f	contentionResolutionTimer edt base r15
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-002	FiveGLean.TS36331.Fields.Override.sIntraSearchP	3a16cefd4c44c627	95455a4fdeb6834e	81c1ea4df87c1ff3	suffixed base v1360
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-022	FiveGLean.TS36331.Fields.Override.sib31KMac	9fe65dfd8c93ea9e	8a8285c43c9cb75e	70e20f8bc72694d7	suffixed r17 r19
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-023	FiveGLean.TS36331.Fields.Override.sib33KMac	9fe65dfd8c93ea9e	1afc72d86cba8d62	895d354b1ab1b35b	suffixed r17 r19
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-006	FiveGLean.TS36331.Fields.Override.carrierFreqOffset	0126732ebeeb00a6	f41a515024983bec	4db557c875df9a8f	if duplex == .tdd then suffixed r13 v1550 else r13
