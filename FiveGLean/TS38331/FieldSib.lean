@@ -65,30 +65,25 @@ theorem candidates_subset (b : Bool) (l : Option (List Nat)) (all : List Nat) :
   · exact (List.mem_filter.mp hf).1
   · exact hf
 
-/-- Where the SSB index of neighbours may be taken from the timing of a
-detected cell. -/
-@[req "REQ-38331-6.3.1-006"]
-def ssbIndexTimingSource (useDetectedCell : Bool) (servingTiming detected : Nat) : Nat :=
-  if useDetectedCell then detected else servingTiming
+inductive SibHighSpeed where
+  /-- Enhanced inter-frequency RRM requirements in idle and inactive state. -/
+  | nrInterFrequency
+  /-- Enhanced NR to E-UTRA inter-RAT measurement requirements. -/
+  | eutraInterRat
+  deriving Repr, DecidableEq
 
-/-- High speed requirements apply to a supporting UE where the field is set. -/
+/-- The high speed requirements that the fields of SIB4 and SIB5 switch on. -/
 @[req "REQ-38331-6.3.1-007" "REQ-38331-6.3.1-016"]
-def highSpeedRequirements (field supported : Bool) : Bool := field && supported
-
-/-- A mobile IAB node uses a PCI of the signalled range. -/
-@[req "REQ-38331-6.3.1-010" "REQ-38331-6.3.1-011"]
-def mayBeMobileIab (deployed : Bool) (range : Option (Nat × Nat)) (pci : Nat) : Bool :=
-  deployed || range.any fun r => r.1 ≤ pci && pci < r.1 + r.2
-
-/-- The ignored field has no effect. -/
-@[req "REQ-38331-6.3.1-015"]
-def withoutIgnored {α β : Type} (used : α) (_ignored : β) : α := used
+def sibHighSpeed (interFreqField supportsInterFreq idleOrInactive eutraCarrierField : Bool) :
+    List SibHighSpeed :=
+  (if interFreqField && supportsInterFreq && idleOrInactive then [.nrInterFrequency] else [])
+    ++ (if eutraCarrierField then [.eutraInterRat] else [])
 
 /-! ## Time and dynamic content (SIB9, SIB19) -/
 
 /-- UTC at the UE: in an NTN cell the time is given at the uplink
 synchronisation reference point, so the delay from it is added. -/
-@[req "REQ-38331-6.3.1-017" "REQ-38331-6.3.1-018"]
+@[req "REQ-38331-6.3.1-018"]
 def timeAtUe (ntn : Bool) (indicated delayFromReference : Nat) : Nat :=
   if ntn then indicated + delayFromReference else indicated
 
@@ -107,9 +102,13 @@ structure SiContent where
 @[req "REQ-38331-6.3.1-019" "REQ-38331-6.3.1-024" "REQ-38331-6.3.1-034"]
 def notifiable (old new : SiContent) : Bool := old.rest != new.rest
 
+/-- Whether a change of content modifies `valueTag`. -/
+@[req "REQ-38331-6.3.1-019" "REQ-38331-6.3.1-024"]
+def valueTagModified (old new : SiContent) : Bool := old.rest != new.rest
+
 theorem excluded_fields_do_not_notify (c : SiContent) (t m p : Nat) :
-    notifiable c ⟨t, m, p, c.rest⟩ = false := by
-  simp [notifiable]
+    notifiable c ⟨t, m, p, c.rest⟩ = false ∧ valueTagModified c ⟨t, m, p, c.rest⟩ = false := by
+  simp [notifiable, valueTagModified]
 
 /-! ## Segmented containers, SNPNs, repetitions -/
 

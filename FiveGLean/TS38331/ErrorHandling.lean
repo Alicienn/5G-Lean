@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.Framework
 
 /-!
 # TS 38.331 clause 10: generic error handling
@@ -13,6 +14,7 @@ with their propagation up the nesting levels, and abstract syntax errors.
 namespace FiveGLean.TS38331.ErrHandling
 
 open FiveGLean.Spec
+open FiveGLean.TS38331.Framework (LogicalChannel)
 
 /-! ## Comprehension (10.1) -/
 
@@ -45,9 +47,18 @@ def onDecode {S M : Type} (handle : M → S → S) (state : S) : Option M → S
   | none => state
   | some m => handle m state
 
+/-- The channels on which a message with invalid abstract syntax is ignored
+by this rule: all but DCCH and SCCH. -/
+def ignoresInvalidSyntax : LogicalChannel → Bool
+  | .dcch | .scch => false
+  | _ => true
+
+/-- The state after a message with invalid abstract syntax: unchanged on the
+listed channels, where the message is ignored; nothing is stated for DCCH and
+SCCH. -/
 @[req "REQ-38331-10.2-001" "REQ-38331-10.2-002"]
-theorem undecodable_ignored {S M : Type} (handle : M → S → S) (state : S) :
-    onDecode handle state none = state := rfl
+def onInvalidSyntax {S : Type} (channel : LogicalChannel) (state : S) : Option S :=
+  if ignoresInvalidSyntax channel then some state else none
 
 inductive Treatment (α : Type) where
   | useDefault (d : α)
@@ -65,24 +76,15 @@ def notComprehendedValue {α : Type} (default? : Option α) (optional : Bool) : 
   | some d => .useDefault d
   | none => if optional then .asAbsent else .mandatoryAbsent
 
-/-- After a field that the UE does not comprehend, the rest of the message is
-taken as absent. -/
+/-- A field that the UE does not comprehend is left out; the rest of the message
+is treated as usual, as if that field was absent. -/
 @[req "REQ-38331-10.5-001" "REQ-38331-10.5-002"]
-def truncate {α : Type} (comprehended : α → Bool) (fields : List α) : List α :=
-  fields.takeWhile comprehended
+def withoutNotComprehended {α : Type} (comprehended : α → Bool) (fields : List α) : List α :=
+  fields.filter comprehended
 
-theorem truncate_comprehended {α : Type} (p : α → Bool) (l : List α) :
-    ∀ x ∈ truncate p l, p x = true := by
-  induction l with
-  | nil => simp [truncate]
-  | cons a as ih =>
-    intro x hx
-    simp only [truncate, List.takeWhile_cons] at hx
-    split at hx
-    · rcases List.mem_cons.mp hx with rfl | hx
-      · assumption
-      · exact ih x hx
-    · cases hx
+theorem later_fields_kept {α : Type} (p : α → Bool) (before after : List α) (x : α)
+    (h : x ∈ after) (hx : p x = true) : x ∈ withoutNotComprehended p (before ++ after) :=
+  List.mem_filter.mpr ⟨List.mem_append_right _ h, hx⟩
 
 /-! ## Missing mandatory fields (10.4) -/
 
@@ -151,9 +153,15 @@ theorem cleanEntries_stable : ∀ (es : List Field), cleanEntries (cleanEntries 
     | some f' => simp [cleanEntries, hf, clean_stable f f' hf, cleanEntries_stable rest]
 end
 
-/-- Where the message was received decides whether 10.4 applies (on DCCH,
-CCCH and SCCH the behaviour is unspecified); if the error reaches the message
-level the message is ignored. -/
+/-- The channels on which the nested handling of a missing mandatory field
+applies: on DCCH, CCCH and SCCH the behaviour is unspecified. -/
+@[req "REQ-38331-10.4-001"]
+def nestedHandlingApplies : LogicalChannel → Bool
+  | .dcch | .ccch | .ccch1 | .scch => false
+  | _ => true
+
+/-- An entry of a list in error is dropped, an erroneous field makes its parent
+erroneous up to the message level, where the message is ignored (`none`). -/
 @[req "REQ-38331-10.4-005" "REQ-38331-10.4-002" "REQ-38331-10.4-003"
   "REQ-38331-10.4-004"]
 def received (message : Field) : Option Field := clean message
@@ -164,7 +172,6 @@ theorem received_is_fixed_point (m c : Field) (h : received m = some c) : receiv
   clean_stable m c h
 
 /-- An optional member in error is dropped, a mandatory one propagates. -/
-@[req "REQ-38331-10.4-001"]
 theorem mandatory_error_propagates (rest : List (Bool × Field)) :
     clean (.seq ((true, .leaf false) :: rest)) = none := by
   simp [clean, cleanMembers]
