@@ -1,4 +1,4 @@
-# TS 38.331 sentences of clause 5.3 left unlinked
+# TS 38.331 sentences left unlinked
 
 These sentences were linked to the UE state machine before the audit of
 2026-12-23, but no declaration states them: the action belongs to another layer
@@ -14,3 +14,16 @@ formalized, so it was removed.
 | 5.3.3.4-018 | cell group configuration of `masterCellGroup` at `RRCSetup` (the model's message has no `masterCellGroup`; the link pointed at a timer step) |
 | 5.3.4.3-002, 5.3.4.3-003, 5.3.4.3-005, 5.3.4.3-006, 5.3.4.3-008 | derivation of the AS keys and ciphering configuration of lower layers |
 | 5.3.7.5-004, 5.3.7.5-006, 5.3.7.5-007, 5.3.13.4-024 | AS key update and derivation |
+
+## Removed with the hollow links
+
+These were linked to identity functions, constant names or permissions, which
+formalized nothing.
+
+| Sentences | Why |
+|---|---|
+| 5.5.3.3-001, 5.5.3.3-002, 5.10.3.1-002, 11.1-001, 11.2.2-007, 5.2.2.4.10-001, 5.3.5.18.1-003, 6.3.2-267, 6.3.2-495, 6.5-001 | permissions, for the network or the UE |
+| 6.3.2-009, 6.3.2-403, 6.3.2-515, 6.3.2-259, 6.3.2-410, 6.3.2-034 | flags whose action is in PDCP, RLC or MAC |
+| 5.3.5.13.8-073, 5.3.5.18.6-001, 5.8.9.3-001, 5.8.9.3-002, 5.8.9.4.1-002, C-001 | lead-ins of a list |
+| 5.7.3.5-026, 5.7.4.3-158, 5.7.4.3-164 | a name or a submission, with no condition or content modelled |
+| 6.3.2-201, 6.3.2-268, 8.1-001, 9.2-001 | the declaration did not state the sentence |

@@ -276,10 +276,16 @@ theorem n311_stops_t310 (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- A measurement report with `useT312` while T310 runs starts T312. -/
 @[req "REQ-38331-5.5.4.1-022"]
-theorem t312_starts (cfg : Config) (ctx : TCtx T) (s : UE) (v : Fin 8)
+theorem t312_starts (cfg : Config) (ctx : TCtx T) (s : UE) (v : Fin 8) (hs : s.security = true)
     (h : ctx.timers.isRunning .t310 = true) (h' : ctx.timers.isRunning .t312 = false) :
     (onInput cfg ctx s (.lower (.t312Report v))).2.1 = [.start .t312 (msOfT312 v)] := by
-  simp [onInput, h, h']
+  simp [onInput, hs, h, h']
+
+/-- Without activated AS security no measurement report starts T312. -/
+@[req "REQ-38331-5.5.4.1-001"]
+theorem no_t312_without_security (cfg : Config) (ctx : TCtx T) (s : UE) (v : Fin 8)
+    (hs : s.security = false) : (onInput cfg ctx s (.lower (.t312Report v))).2.1 = [] := by
+  simp [onInput, hs]
 
 /-- Radio link failure with fast MCG link recovery: T310 and T312 stop, T316
 starts and `MCGFailureInformation` is sent. -/
