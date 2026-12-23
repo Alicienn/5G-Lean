@@ -6214,3 +6214,13 @@ link	24229-c8ccef55-0664c4	ok	REQ-24229-F.2.1.2.5.1-008	FiveGLean.TS24229.onAnsw
 link	24229-c8ccef55-0664c4	ok	REQ-24229-K.2.1.2.5.1-009	FiveGLean.TS24229.onAnswerOutcome	32ca78d1213cfc9d	4a6657cb131c47e2	2a3e96b057050beb	else if deadline ≤ now then .failed
 link	24229-c8ccef55-0664c4	ok	REQ-24229-5.1.1.4.4-005	FiveGLean.TS24229.signallingMechanism	700c646bbe59645e	0c5ea8c06538663d	c60b77fec259795b	.sipDigestTls => some "tls"
 link	24229-c8ccef55-0664c4	ok	REQ-24229-5.1.1.2.4-003	FiveGLean.TS24229.buildSecureRegister	8b8a27129eab4cc2	a5b839a5316a936b	90a5c16539a89c5b	securityClientSignalling c.scheme
+link	24229-c8ccef55-0664c4	ok	REQ-24229-U.3.2.4-001	FiveGLean.TS24229.marksPackets	272dee3213ce89fb	fa3835673749766b	2a7387effe225083	supports && policy && ((audioOffer && telephony) || featureHint)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.1E-003	FiveGLean.TS24229.derivePrivateIdentity	d9863d16e7a2d55a	485a2969380a6c87	4e571c9f17216a2f	takeWhile fun c => c != ':' && c != ';'
+link	24229-c8ccef55-0664c4	ok	REQ-24229-O.2.2.5.2-006	FiveGLean.TS24229.hrpd_new_flows	eeb2289037ad2f6b	cb9a374230e11cb5	52cec227f2a9cf33	hrpdOnFurtherProvisional false true = .establish
+link	24229-c8ccef55-0664c4	ok	REQ-24229-O.2.2.5.2-007	FiveGLean.TS24229.hrpd_new_flows	b1fa1a19dfe3abe2	cb9a374230e11cb5	52cec227f2a9cf33	hrpdOnFurtherProvisional false true = .establish
+link	24229-c8ccef55-0664c4	ok	REQ-24229-I.5.2-004	FiveGLean.TS24229.asLoadControlSubscribe	d56801a081ee062b	9d3165c7e3b70065	c57e6acc14514847	hdr "Expires" (toString expires)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-I.2-010	FiveGLean.TS24229.bgcfIotl	16048377aa36e519	2c936908d87f4e82	aa48d118fa4ac06f	";user=phone;iotl=homeA-homeB"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-K.2.2.5.4-001	FiveGLean.TS24229.emergencyUri	f14356bb187386ee	def3e7fec927aa35	aa201d44078df847	if uri.startsWith "urn:service:sos" then uri
+link	24229-c8ccef55-0664c4	ok	REQ-24229-I.3.2.2-001	FiveGLean.TS24229.DialogTokens.issue	95c9937deb73e8d8	557eaa85490301ca	405917f44c1d261b	issued := (t.next, dialog) :: t.issued
+link	24229-c8ccef55-0664c4	ok	REQ-24229-L.3.3.2.2-008	FiveGLean.TS24229.gprsCheck	3bb2f3175daa0e52	c47e57466ab9d97d	7e1302bcc35e7d6b	if isPrefix then address.startsWith s else address == s
+link	24229-c8ccef55-0664c4	ok	REQ-24229-L.3.3.2.2-018	FiveGLean.TS24229.awaitedAnswer_running	31cf60e3f8db7f82	8e94226b9422acff	2d38f593c290178f	c = d ∧ t = none
