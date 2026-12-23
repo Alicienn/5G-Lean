@@ -5554,3 +5554,23 @@ link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.24-002	FiveGLean.TS24501.IE.Sm.
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.26-001	FiveGLean.TS24501.IE.Sm.ResidenceTime.tooBig	72276ddf55843d6f	75c7b3f5dc98767e	cd66564adcf71807	⟨[0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F]⟩
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.28-001	FiveGLean.TS24501.IE.Sm.EhcCidLength.ofBits	0e0ed6e1597ab877	9b6b039f05ed6fbd	d29ba1489b4fe787	| _ => bits7
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.28-002	FiveGLean.TS24501.IE.Sm.EthernetHeaderCompressionConfig.encode	4c5baa0ffab5c9fc	ce70ede03d1df1e1	17568369e1d0c223	[octet e.cidLength.toBits]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.29-001	FiveGLean.TS24501.IE.Sm.RemoteUeContext.oct6	c45e269f00bf37ea	e83d8454e8ad773e	44440e0b4d8fe78f	octet (8 * fmtBits f + t.bits)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.30-001	FiveGLean.TS24501.IE.Sm.MbsRequest.enc	30fa0da9a6457b24	fa735e92a6a62e1c	95231408079b3197	r.oct4 :: r.sid.enc
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.33-001	FiveGLean.TS24501.IE.Sm.Rsn.encode	2a13df537863149d	dc8d2937c03b85aa	1c7d37d4f73f4a2f	| v2 => [1]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.31-008	FiveGLean.TS24501.IE.Sm.MbsKeySet.enc	9c7c579ccb4f6da8	efad555da8c99324	85f85043b7574e73	octet (bn k.mtk.isSome)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.31-001	FiveGLean.TS24501.IE.Sm.ReceivedMbsInfo.causeOk	62b4343008278993	e00463058cdf5fc1	607c267c89d32a2f	i.decision.hasCause = false → i.cause = 0
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.31-003	FiveGLean.TS24501.IE.Sm.ReceivedMbsInfo.oct5	6987521009acb0ca	cd802af9e90da318	d5a91a1470b22ed7	octet (bn i.ip.isSome + 2 * i.timers.bits + 8 * bn i.security.isSome +
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.31-002	FiveGLean.TS24501.IE.Sm.ReceivedMbsInfo.enc	a5cfc06e79930785	ff80d8b37d518e94	f97aa7e73923940f	(i.ip.map MbsIp.enc).getD []
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.34-004	FiveGLean.TS24501.IE.Sm.Mcc3.enc	5025cbfddb607162	af9eedac5eb339a3	77bcdcc56d08644b	ofNibbles 15 (PlmnId.fin16 m.d3)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.34-001	FiveGLean.TS24501.IE.Sm.EcsAddressIe.decode	206803f1f7660e58	d398713b68c8b4ed	8c498ed9084295eb	match EcsAddr.dec (fld h 0 4) rest with
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.34-003	FiveGLean.TS24501.IE.Sm.EcsAddressIe.passedToUpperLayers	de57c6c6a95b3182	2872bcf5af6d5ffb	ab82076ec7a0adeb	| unspecified _ rest => some rest
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.36-002	FiveGLean.TS24501.IE.Sm.N3qaiParam.discardUnsupported	f094475a9d53380e	d9d52edb7fad4fc9	57c7a8ca3e740fd7	ps.filter (fun p => supported p.toTlv.id)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.36-001	FiveGLean.TS24501.IE.Sm.N3qai.validQfis	282007182d03b7ef	72e668f3e46d855d	6a3dadc827aa3faf	qs.filter (fun q => 1 ≤ q.toNat && q.toNat ≤ 63)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.37-001	FiveGLean.TS24501.IE.Sm.DelayBudgetItem.encBase	3f8d6465d92d074d	bc9dd9f3c6cede99	96c8c2b21d6db05b	((d.qfis.map (fun l => octet l.length :: l)).getD [])
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.37-003	FiveGLean.TS24501.IE.Sm.DelayBudgetItem.ignoreSpareQfis	282007182d03b7ef	68fcfa1d322eb561	bcc25d75729c1e47	l.filter (fun q => 1 ≤ q.toNat && q.toNat ≤ 63)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.37-004	FiveGLean.TS24501.IE.Sm.DelayBudgets.encode	1151e5ba90ebd11c	1a9cefd70886f2b8	bda563fdc6b578ab	(b.plain.flatMap (DelayBudgetItem.encBase false))
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.37-003	FiveGLean.TS24501.IE.Sm.DelayBudgets.ignoreSpare	282007182d03b7ef	dde42112e044489e	ba55aa80cd5297a3	b.plain.map DelayBudgetItem.ignoreSpareQfis
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.38-001	FiveGLean.TS24501.IE.Sm.UrspReport.dec	9e49746c5014b180	538613a72f06ce34	059b229eb9639acb	if n = 0 then Option.none
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.39-003	FiveGLean.TS24501.IE.Sm.RtpPayloadInfo.usableTypes	282007182d03b7ef	9cb1230bac3dd7d8	4f86873b823d3c47	p.types.filter (·.toNat < 128)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.41-001	FiveGLean.TS24501.IE.Sm.ConnInfo.enc	2668b94be555b328	fe49f582f9e59f47	2ffc97a3ab40cbab	| ipv4 a rs => octet (bn a.isSome + 2 * bn (hasR rs)) :: (a.getD [] ++ rangesEnc rs)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.41-002	FiveGLean.TS24501.IE.Sm.ConnInfo.enc	f362e95483b6d8b8	fe49f582f9e59f47	2ffc97a3ab40cbab	octet (bn (decide (v.val = 2)) + 2 * bn (hasR rs)) :: (v.bytes ++ rangesEnc rs)
