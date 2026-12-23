@@ -346,6 +346,10 @@ import FiveGLean.TS38213.Type2McLoop
 import FiveGLean.TS38213.Type2McLoopTests
 import FiveGLean.TS38213.Type2Groups
 import FiveGLean.TS38213.Type2GroupsTests
+import FiveGLean.TS38213.PucchRes
+import FiveGLean.TS38213.PucchResTests
+import FiveGLean.TS38213.PucchSpatial
+import FiveGLean.TS38213.PucchSpatialTests
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
