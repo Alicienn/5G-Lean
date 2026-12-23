@@ -23,13 +23,16 @@ structure UdmGetResponse (Av : Type) where
   akma : Option Octets
   deriving Repr
 
-@[req "REQ-33501-6.1.3.2.0-004" "REQ-33501-6.1.3.2.0-005"]
-def udmResponseAka (he : HeAv) (routingIndicator : Option Octets) : UdmGetResponse HeAv :=
-  { av := he, method := .fiveGAka, akma := routingIndicator }
+/-- The UDM returns the 5G HE AV to the AUSF, marked for 5G AKA; `akmaSubscription` is the
+Routing indicator of a subscriber that has an AKMA subscription. -/
+@[req "REQ-33501-6.1.3.2.0-004" "REQ-33501-6.1.3.2.0-005" "REQ-33501-6.2.2.1-004"]
+def udmResponseAka (he : HeAv) (akmaSubscription : Option Octets) : UdmGetResponse HeAv :=
+  { av := he, method := .fiveGAka, akma := akmaSubscription }
 
-@[req "REQ-33501-6.1.3.1-004"]
-def udmResponseEap (av : AvPrime) (routingIndicator : Option Octets) : UdmGetResponse AvPrime :=
-  { av, method := .eapAkaPrime, akma := routingIndicator }
+/-- The UDM sends AV' to the AUSF, marked for EAP-AKA'. -/
+@[req "REQ-33501-6.1.3.1-003" "REQ-33501-6.1.3.1-004" "REQ-33501-6.2.2.1-004"]
+def udmResponseEap (av : AvPrime) (akmaSubscription : Option Octets) : UdmGetResponse AvPrime :=
+  { av, method := .eapAkaPrime, akma := akmaSubscription }
 
 /-- The NAS Authentication Request of 5G AKA: RAND, AUTN, ngKSI and ABBA. -/
 structure AkaAuthRequest where
@@ -43,26 +46,37 @@ structure AkaAuthRequest where
 def seafAkaRequest (av : SeAv) (ngKsi : Nat) : AkaAuthRequest :=
   { rand := av.rand, autn := av.autn, ngKsi, abba := seafAbba }
 
+/-- The UE derives K_AMF with the ABBA of the Authentication Request it received. -/
+@[req "REQ-33501-A.7.1-003"]
+def ueKamfFromRequest (kseafUe supi : Octets) (request : AkaAuthRequest) : Octets :=
+  ueKamf kseafUe supi request.abba
+
+/-- The ABBA the UE puts in the K_AMF derivation is the one the SEAF provided. -/
+@[req "REQ-33501-A.7.1-001"]
+theorem abba_provided_by_seaf (kseafUe supi : Octets) (av : SeAv) (ngKsi : Nat) :
+    ueKamfFromRequest kseafUe supi (seafAkaRequest av ngKsi) =
+      FiveGLean.Crypto.Kdf.kamf kseafUe supi seafAbba :=
+  rfl
+
 /-- The request shows the USIM exactly the values of the SE AV. -/
 theorem seafAkaRequest_challenge (av : SeAv) (k : Nat) :
     (seafAkaRequest av k).rand = av.rand ∧ (seafAkaRequest av k).autn = av.autn := ⟨rfl, rfl⟩
 
-/-- The EAP-Success the SEAF sends to the UE also carries ngKSI and ABBA. -/
-@[req "REQ-33501-6.1.3.1-025" "REQ-33501-6.1.3.1-026"]
-def seafEapSuccess (s : SeafEapSession) (eapSuccess : Octets) : EapNas := seafForward s eapSuccess
-
-/-- The EAP packets that pass the SEAF in either direction are not changed. -/
-@[req "REQ-33501-6.1.3.1-005" "REQ-33501-6.1.3.1-018" "REQ-33501-6.1.3.1-022"]
-def seafRelay (eap : Octets) : Octets := eap
-
-/-- The USIM answer to a challenge it cannot accept (MAC or synchronisation
-failure) is a failure for the whole run. -/
-@[req "REQ-33501-6.1.3.1-016" "REQ-33501-6.1.3.2.0-014"]
-theorem usim_rejection_fails (k : EapKeys) (usim : Usim) (rand autn snn : Octets)
-    (h : usim rand autn = .macFailure) :
-    uePeer k usim rand autn snn = .error .macFailure ∧
-      ueAuthenticate usim rand autn snn = .failure .macFailure := by
-  simp [uePeer, ueAuthenticate, h]
+/-- If the USIM rejects AUTN, for a wrong MAC or a stale sequence number, the ME answers with
+the failure of clause 6.1.3 and no keys are derived. -/
+@[req "REQ-33501-6.1.3.1-016"]
+theorem usim_rejection_fails (k : EapKeys) (usim : Usim) (rand autn snn : Octets) :
+    (usim rand autn = .macFailure →
+      uePeer k usim rand autn snn = .error .macFailure ∧
+        ueAuthenticate usim rand autn snn = .failure .macFailure) ∧
+    (∀ auts, usim rand autn = .syncFailure auts →
+      uePeer k usim rand autn snn = .error (.syncFailure auts) ∧
+        ueAuthenticate usim rand autn snn = .failure (.syncFailure auts)) := by
+  constructor
+  · intro h
+    simp [uePeer, ueAuthenticate, h]
+  · intro auts h
+    simp [uePeer, ueAuthenticate, h]
 
 /-- What the ME keeps of the USIM answer: a GPRS Kc the USIM computed is ignored
 and stored nowhere. -/
@@ -90,10 +104,17 @@ structure SeafWait where
 def seafOnNoResponse (id : InitialIdentity) : SeafWait :=
   { reportFailureToAusf := true, action := onSeafFailure id }
 
-/-- After an Authentication Failure from the UE the AMF/SEAF may authenticate
-again, according to its policy. -/
+/-- What the AMF/SEAF can do after an Authentication Failure of the UE: nothing more, or
+initiate a new authentication with a new Authentication Request. -/
+inductive AfterAuthFailure : FailureCause → Option AkaAuthRequest → Prop where
+  | stop (c : FailureCause) : AfterAuthFailure c none
+  | again (c : FailureCause) (av : SeAv) (ngKsi : Nat) :
+      AfterAuthFailure c (some (seafAkaRequest av ngKsi))
+
+/-- Whatever the cause of the failure, a new authentication is allowed. -/
 @[req "REQ-33501-6.1.3.3.1-002"]
-def amfMayReauthenticate (policy : FailureCause → Bool) (c : FailureCause) : Bool := policy c
+theorem new_authentication_allowed (c : FailureCause) (av : SeAv) (ngKsi : Nat) :
+    AfterAuthFailure c (some (seafAkaRequest av ngKsi)) := .again c av ngKsi
 
 /-- The AUSF reports every finished authentication to the UDM, with the SUPI,
 time, method and serving network name. -/
@@ -108,37 +129,54 @@ def anchorKey : Confirmation → Option Octets
   | .success k _ => some k
   | .failure => none
 
-/-- Reasons for which the UDM asks for a new primary authentication. -/
+/-- The event for which the UDM may ask for a new primary authentication. -/
 inductive ReauthReason where
+  /-- A procedure initiated by the UE, such as a registration. -/
   | ueProcedure
+  /-- A procedure towards the UE, such as SoR or UPU. -/
   | towardsUeProcedure
-  | nfRequest (supi : Octets)
-  | operatorPolicy
+  /-- A request of another network function. -/
+  | nfRequest
   deriving DecidableEq, Repr
 
-/-- The UDM's local authentication policy decides for each reason. -/
-@[req "REQ-33501-6.1.5.2-001" "REQ-33501-6.1.5.2-002" "REQ-33501-6.1.5.2-004" "REQ-33501-6.1.5.2-005"]
-def udmTriggersAuthentication (policy : ReauthReason → Bool) (r : ReauthReason) : Bool := policy r
+/-- The operator authentication policy configured in the UDM. -/
+structure UdmAuthPolicy where
+  onUeProcedure : Bool
+  onTowardsUeProcedure : Bool
+  onNfRequest : Bool
+  deriving DecidableEq, Repr
 
-/-- The ARPF derives K_AUSF for 5G AKA and CK', IK' for EAP-AKA'. -/
-@[req "REQ-33501-6.2.2.1-003" "REQ-33501-6.2.2.1-006"]
-def arpfOutput : AuthMethod → List KeyName
-  | .fiveGAka => [.kausf]
-  | .eapAkaPrime => [.ckPrime, .ikPrime]
+/-- The UDM initiates primary authentication on an event when its local policy says so. -/
+@[req "REQ-33501-6.1.5.2-001" "REQ-33501-6.1.5.2-002"]
+def udmTriggersAuthentication (p : UdmAuthPolicy) : ReauthReason → Bool
+  | .ueProcedure => p.onUeProcedure
+  | .towardsUeProcedure => p.onTowardsUeProcedure
+  | .nfRequest => p.onNfRequest
 
-theorem arpfOutput_derived (m : AuthMethod) : ∀ n ∈ arpfOutput m, n ∈ Entity.derives .arpf := by
-  cases m <;> simp [arpfOutput, Entity.derives]
+/-- The Nudm_UECM_AuthTrigger Request of a network function. -/
+@[req "REQ-33501-6.1.5.2-004"]
+structure AuthTriggerRequest where
+  supi : Octets
+  deriving DecidableEq, Repr
 
-/-- The AUSF derives K_AUSF for EAP-AKA' (with 5G AKA it receives it from the
-UDM/ARPF) and then K_SEAF. -/
-@[req "REQ-33501-6.2.2.1-005" "REQ-33501-6.2.2.1-010"]
-def ausfDerivesFor : AuthMethod → List KeyName
-  | .eapAkaPrime => [.kausf, .kseaf]
-  | .fiveGAka => [.kseaf]
+/-- The answer of the UDM to such a request, with the SUPI whose authentication it starts. -/
+structure AuthTriggerResult where
+  acknowledged : Bool
+  reauthenticate : Option Octets
+  deriving DecidableEq, Repr
 
-/-- The AMF derives K_AMF' for another AMF when its policy says so, and the
-receiving AMF uses it as its K_AMF. -/
-@[req "REQ-33501-6.2.2.1-014" "REQ-33501-6.2.2.1-015"]
+/-- The UDM acknowledges the request and, if its policy says so, authenticates that SUPI. -/
+def udmOnAuthTrigger (p : UdmAuthPolicy) (r : AuthTriggerRequest) : AuthTriggerResult :=
+  { acknowledged := true
+    reauthenticate := if udmTriggersAuthentication p .nfRequest then some r.supi else none }
+
+/-- The request is acknowledged whatever the policy decides. -/
+@[req "REQ-33501-6.1.5.2-005"]
+theorem auth_trigger_acknowledged (p : UdmAuthPolicy) (r : AuthTriggerRequest) :
+    (udmOnAuthTrigger p r).acknowledged = true := rfl
+
+/-- The AMF derives K_AMF' for another AMF when its policy says so. -/
+@[req "REQ-33501-6.2.2.1-014"]
 def amfKeyForTransfer (deriveNew : Bool) (m : Mobility) (kamf : Octets) : Octets :=
   if deriveNew then kamfPrime kamf m else kamf
 
@@ -147,44 +185,66 @@ def amfKeyForTransfer (deriveNew : Bool) (m : Mobility) (kamf : Octets) : Octets
 def amfNasKeys (kamf : Octets) (integrity ciphering : UInt8) : Octets × Octets :=
   (algKey kamf .nasInt integrity 128, algKey kamf .nasEnc ciphering 128)
 
-/-- The access-network keys the AMF derives from K_AMF, received from the SEAF or
-as K_AMF' from another AMF. -/
-@[req "REQ-33501-6.2.2.1-017" "REQ-33501-6.2.2.1-021"]
+/-- K_NASint is derived from K_AMF for one integrity algorithm, and serves NAS integrity
+only. -/
+@[req "REQ-33501-6.2.1-001"]
+theorem knasInt_from_kamf (kamf : Octets) (integrity ciphering : UInt8) :
+    (amfNasKeys kamf integrity ciphering).1 = algKey kamf .nasInt integrity 128 ∧
+      KeyName.parents .knasInt = [.kamf] ∧ KeyName.knasInt.purpose = some .nasIntegrity :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- K_NASenc is derived from K_AMF for one ciphering algorithm, and serves NAS ciphering
+only. -/
+@[req "REQ-33501-6.2.1-002"]
+theorem knasEnc_from_kamf (kamf : Octets) (integrity ciphering : UInt8) :
+    (amfNasKeys kamf integrity ciphering).2 = algKey kamf .nasEnc ciphering 128 ∧
+      KeyName.parents .knasEnc = [.kamf] ∧ KeyName.knasEnc.purpose = some .nasCiphering :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- The access-network key the AMF derives from K_AMF. -/
+@[req "REQ-33501-6.2.2.1-017"]
 def amfAccessKey (kamf : Octets) (ulCount : UInt32) (a : AccessType) : Octets :=
   kgnb kamf ulCount a
 
-/-- The NH and its chaining counter that the AMF sends to a gNB or another AMF. -/
-structure NhWithCounter where
-  nh : Octets
-  ncc : Fin 8
+/-- The key that the Initial Context Setup Request carries to the gNB: K_gNB and no NH. -/
+@[req "REQ-33501-6.9.2.1.1-002"]
+structure InitialContextSetupKey where
+  kgnb : Octets
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.2.2.1-020"]
-def amfNextHop (kamf sync : Octets) (previousNcc : Fin 8) : NhWithCounter :=
-  { nh := nextHop kamf sync, ncc := previousNcc + 1 }
+/-- The AMF derives K_gNB and sends it to the gNB. -/
+@[req "REQ-33501-6.2.2.1-018"]
+def amfSendKgnb (kamf : Octets) (ulCount : UInt32) : InitialContextSetupKey :=
+  { kgnb := amfAccessKey kamf ulCount .threeGpp }
 
-/-- K_N3IWF is the MSK of IKEv2 between UE and N3IWF. -/
-@[req "REQ-33501-6.2.2.1-023"]
-def n3iwfMsk (kN3iwf : Octets) : Octets := kN3iwf
+/-- What the ME derives below K_AMF. -/
+structure MeSubkeys where
+  knasInt : Octets
+  knasEnc : Octets
+  kgnb : Octets
+  kn3iwf : Octets
+  deriving DecidableEq, Repr
 
-/-- What the UE's USIM and ME do with the key material: the USIM holds K and
-(if provisioned) the home network public key, the ME derives every later key. -/
+/-- The ME derives every later key from its K_AMF. -/
+@[req "REQ-33501-6.2.2.2-017"]
+def meSubkeys (kamfUe : Octets) (integrity ciphering : UInt8) (ulCount : UInt32) : MeSubkeys :=
+  { knasInt := algKey kamfUe .nasInt integrity 128
+    knasEnc := algKey kamfUe .nasEnc ciphering 128
+    kgnb := kgnb kamfUe ulCount .threeGpp
+    kn3iwf := kgnb kamfUe ulCount .nonThreeGpp }
+
+/-- The ME and the AMF agree on the keys when both use the same K_AMF. -/
+theorem me_amf_subkeys_agree (kamf : Octets) (i c : UInt8) (n : UInt32) :
+    ((meSubkeys kamf i c n).knasInt, (meSubkeys kamf i c n).knasEnc) = amfNasKeys kamf i c ∧
+      (meSubkeys kamf i c n).kgnb = (amfSendKgnb kamf n).kgnb := ⟨rfl, rfl⟩
+
+/-- What the USIM holds: K and, if provisioned by the home operator, the home network public
+key used to conceal the SUPI. -/
+@[req "REQ-33501-6.2.2.2-003"]
 structure UsimContent where
   k : Octets
   homeNetworkPublicKey : Option Octets
   deriving Repr
-
-@[req "REQ-33501-6.2.2.2-002" "REQ-33501-6.2.2.2-003"]
-def usimOutput (u : UsimContent) (usim : Usim) (rand autn : Octets) : UsimAnswer :=
-  if validLongTermKey u.k then usim rand autn else .macFailure
-
-/-- The ME derives K_AUSF, K_SEAF, K_AMF and the keys below K_AMF. -/
-@[req "REQ-33501-6.2.2.2-004" "REQ-33501-6.2.2.2-011" "REQ-33501-6.2.2.2-014" "REQ-33501-6.2.2.2-017"]
-def meKeys : List KeyName := Entity.derives .me
-
-theorem me_has_all_below_kausf :
-    [.kausf, .kseaf, .kamf, .knasInt, .kgnb, .krrcInt, .kupEnc].all (meKeys.contains ·) := by
-  decide
 
 /-- K_SEAF and K_AMF go where K_AUSF goes. -/
 @[req "REQ-33501-6.2.2.2-013" "REQ-33501-6.2.2.2-016"]
@@ -217,19 +277,8 @@ structure StoredNasKey where
 def storeNasKey (ksi : Ksi) (kamf : Octets) (guti : Option Octets) : StoredNasKey :=
   { ksi, kamf, guti }
 
-/-- A UE without a valid K_AMF sends ngKSI `111`; the network may then run
-authentication again. -/
-@[req "REQ-33501-6.2.3.3-005" "REQ-33501-6.2.3.3-006"]
-def networkMustObtainKamf (sent : Bool × Fin 8) : Bool := (decodeNgKsi sent).isNone
-
-theorem no_key_triggers : networkMustObtainKamf (encodeNgKsi none) = true := by decide
-
-/-- The ME stores the context of each PLMN on the USIM when it has the 5G
-parameters storage, else in non-volatile memory; the latest K_AUSF is used by UE
-and home network whatever the access that produced it. -/
-@[req "REQ-33501-6.3.2.1-003" "REQ-33501-6.3.2.1-004"]
-def plmnContextStorage (usim5g : Bool) : Storage := keyStorage usim5g
-
+/-- The latest K_AUSF is the one of the latest successful primary authentication, whatever
+access produced it. -/
 @[req "REQ-33501-6.3.2.1-005"]
 def latestKausf (produced : List (Access × Octets)) : Option Octets :=
   produced.getLast?.map (·.2)

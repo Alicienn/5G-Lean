@@ -33,10 +33,26 @@ def CrsPattern.overlaps (a b : CrsPattern) : Bool := a.first < b.last && b.first
 /-- `a` lies fully on top of `b` in frequency. -/
 def CrsPattern.covers (a b : CrsPattern) : Bool := a.first == b.first && a.last == b.last
 
-@[req "REQ-38331-6.3.2-440" "REQ-38331-6.3.2-444" "REQ-38331-6.3.2-446"]
 def nonOverlapping : List CrsPattern → Bool
   | [] => true
   | p :: rest => rest.all (fun q => !p.overlaps q) && nonOverlapping rest
+
+/-- The patterns of an accepted list are non-overlapping in frequency: no
+resource block lies in two of them. -/
+@[req "REQ-38331-6.3.2-440" "REQ-38331-6.3.2-444" "REQ-38331-6.3.2-446"]
+theorem no_shared_frequency (ps : List CrsPattern) (h : nonOverlapping ps = true) :
+    ps.Pairwise fun a b =>
+      ∀ f, ¬((a.first ≤ f ∧ f < a.last) ∧ b.first ≤ f ∧ f < b.last) := by
+  induction ps with
+  | nil => exact .nil
+  | cons p rest ih =>
+    simp only [nonOverlapping, Bool.and_eq_true] at h
+    refine .cons (fun q hq f hf => ?_) (ih h.2)
+    have hpq := List.all_eq_true.mp h.1 q hq
+    have : p.overlaps q = true := by
+      simp only [CrsPattern.overlaps, Bool.and_eq_true, decide_eq_true_eq]
+      omega
+    simp [this] at hpq
 
 /-- The k-th pattern of the second list lies on the k-th of the first. -/
 @[req "REQ-38331-6.3.2-442" "REQ-38331-6.3.2-447" "REQ-38331-6.3.2-448"]
@@ -80,15 +96,31 @@ def JointTable.cells (t : JointTable) : List Nat := (t.scheduled.filter (·.2)).
 
 /-- A row of a joint table of rate matching, SRS request, TCI or ZP CSI-RS
 triggers has one entry per cell that the table indexes. -/
-@[req "REQ-38331-6.3.2-465" "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467"
-  "REQ-38331-6.3.2-470"]
 def JointTable.Valid (t : JointTable) : Bool := t.rows.all (·.length == t.cells.length)
 
 /-- The entry of a row for a cell: entries follow the order of the cells. -/
-@[req "REQ-38331-6.3.2-465" "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467"
-  "REQ-38331-6.3.2-470"]
 def JointTable.entryFor (t : JointTable) (row : List Nat) (cell : Nat) : Option Nat :=
   row[t.cells.idxOf cell]?
+
+/-- What the DCI indicates for a cell: the entry of the row, read on the
+bandwidth part of that cell that the DCI indicates, in the values applicable to
+that cell and bandwidth part. -/
+def JointTable.meaning {α : Type} (t : JointTable) (row : List Nat) (cell bwp : Nat)
+    (applicable : Nat → Nat → Nat → Option α) : Option α :=
+  (t.entryFor row cell).bind (applicable cell bwp)
+
+/-- A row of a valid table has one entry per indexed cell, the `i`-th entry is
+for the `i`-th cell, and it is read on the indicated bandwidth part. -/
+@[req "REQ-38331-6.3.2-465" "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467"
+  "REQ-38331-6.3.2-470"]
+theorem JointTable.entry_per_cell {α : Type} (t : JointTable) (h : t.Valid = true)
+    (hn : t.cells.Nodup) (row : List Nat) (hr : row ∈ t.rows) (i : Nat) (hi : i < t.cells.length)
+    (bwp : Nat) (applicable : Nat → Nat → Nat → Option α) :
+    row.length = t.cells.length ∧
+      t.meaning row t.cells[i] bwp applicable
+        = (row[i]?).bind (applicable t.cells[i] bwp) := by
+  refine ⟨by simpa using List.all_eq_true.mp h row hr, ?_⟩
+  simp [JointTable.meaning, JointTable.entryFor, hn.idxOf_getElem i hi]
 
 /-- The bandwidth parts that a row of a joint TDRA table has an index for: cell
 by cell in the order of the list, by increasing BWP identity within a cell. -/
@@ -97,14 +129,43 @@ def tdraSlots (cells : List (Nat × List Nat)) : List (Nat × Nat) :=
 
 /-- A row of a joint TDRA table has as many indices as there are bandwidth parts
 that the DCI can schedule over all listed cells. -/
-@[req "REQ-38331-6.3.2-468" "REQ-38331-6.3.2-469"]
 def tdraTableValid (rows : List (List Nat)) (cells : List (Nat × List Nat)) : Bool :=
   rows.all (·.length == (tdraSlots cells).length)
 
 /-- The index of a row for a bandwidth part of a cell. -/
-@[req "REQ-38331-6.3.2-468" "REQ-38331-6.3.2-469"]
 def tdraIndexFor (cells : List (Nat × List Nat)) (row : List Nat) (cell bwp : Nat) : Option Nat :=
   row[(tdraSlots cells).idxOf (cell, bwp)]?
+
+/-- The DCI format whose TDRA table an index of a joint table points into. -/
+inductive TdraTableDci where
+  | dci01
+  | dci03
+  | dci11
+  | dci13
+  deriving Repr, DecidableEq
+
+/-- DCI 0_3 and 1_3 indices point into the table of DCI 0_1 and 1_1 with
+`TDRA-FieldIndexDCI-0-3-r18` and `-1-3-r18`, into their own with the `-r19`
+fields. -/
+def tdraTableOf (downlink r19 : Bool) : TdraTableDci :=
+  match downlink, r19 with
+  | false, false => .dci01
+  | false, true => .dci03
+  | true, false => .dci11
+  | true, true => .dci13
+
+/-- The TDRA of a bandwidth part of a cell that a row of the joint table gives:
+the table it is in and the index there. `none` if the row does not have one
+index per schedulable bandwidth part. -/
+@[req "REQ-38331-6.3.2-468" "REQ-38331-6.3.2-469"]
+def tdraEntry (downlink r19 : Bool) (cells : List (Nat × List Nat)) (row : List Nat)
+    (cell bwp : Nat) : Option (TdraTableDci × Nat) :=
+  if tdraTableValid [row] cells then
+    (tdraIndexFor cells row cell bwp).map (tdraTableOf downlink r19, ·)
+  else none
+
+#guard tdraEntry true false [(2, [1, 0]), (1, [3])] [4, 5, 6] 2 1 = some (.dci11, 5)
+#guard tdraEntry false true [(2, [1, 0]), (1, [3])] [4, 5] 2 1 = none
 
 /-- Every row of a valid table has one entry per indexed cell. -/
 theorem row_length (t : JointTable) (h : t.Valid = true) :
@@ -287,14 +348,22 @@ def rateMatchedAround (dedicated common : List (List Nat)) (resourceElement : Na
 
 /-- Rate match patterns with the same identity in the dedicated or common
 configuration and in SIB20 or on MCCH are identical. -/
-@[req "REQ-38331-6.3.2-453" "REQ-38331-6.3.2-480"]
 def consistentRateMatch (own broadcast : List (Nat × Nat)) : Bool :=
   own.all fun p => broadcast.all fun q => p.1 != q.1 || p.2 == q.2
 
 /-- The number of configured rate match patterns: a shared one counts once. -/
-@[req "REQ-38331-6.3.2-453" "REQ-38331-6.3.2-480"]
 def rateMatchPatternCount (own broadcast : List (Nat × Nat)) : Nat :=
   ((own ++ broadcast).map (·.1)).eraseDups.length
+
+/-- The total number of rate match patterns of the serving cell configuration
+and SIB20 or MCCH, `none` if a shared identity has two different
+configurations, which is not allowed. -/
+@[req "REQ-38331-6.3.2-453" "REQ-38331-6.3.2-480"]
+def totalRateMatchPatterns (own broadcast : List (Nat × Nat)) : Option Nat :=
+  if consistentRateMatch own broadcast then some (rateMatchPatternCount own broadcast) else none
+
+#guard totalRateMatchPatterns [(1, 7), (2, 8)] [(1, 7)] = some 2
+#guard totalRateMatchPatterns [(1, 7)] [(1, 9)] = none
 
 theorem same_id_same_pattern (own bc : List (Nat × Nat)) (h : consistentRateMatch own bc = true)
     (p q : Nat × Nat) (hp : p ∈ own) (hq : q ∈ bc) (hid : p.1 = q.1) : p.2 = q.2 := by
@@ -347,15 +416,21 @@ def commonMatchesBroadcast (common broadcast : List (String × Nat)) : Bool :=
   common.all fun p =>
     p.1 = "controlResourceSetZero" || p.1 = "searchSpaceZero" || broadcast.contains p
 
-/-- Among the preamble sets that a feature maps to, the one of highest priority,
-the lowest value, is used. -/
+/-- The preamble sets left after the feature priorities: each set is the list of
+features it is configured with, and the features of the procedure are taken in
+order of priority, a lower value being higher; each one keeps the sets that have
+it, if any of those left has it (TS 38.321 clause 5.1.1d). -/
 @[req "REQ-38331-6.3.2-476"]
-def preferredPreambles (priority : Nat → Nat) : List Nat → Option Nat
-  | [] => none
-  | f :: rest =>
-    match preferredPreambles priority rest with
-    | some g => some (if priority g < priority f then g else f)
-    | none => some f
+def preferredPreambles (priority : Nat → Nat) (applicable : List Nat)
+    (sets : List (List Nat)) : List (List Nat) :=
+  (applicable.mergeSort fun a b => decide (priority a ≤ priority b)).foldl
+    (fun kept f =>
+      let having := kept.filter (·.contains f)
+      if having.isEmpty then kept else having)
+    sets
+
+#guard preferredPreambles (· % 10) [2, 1] [[2], [1], [1, 2]] = [[1, 2]]
+#guard preferredPreambles (fun f => if f = 2 then 0 else 1) [1, 2] [[1], [2]] = [[2]]
 
 /-- With `ra-ChannelAccess`, msg1 or msgA is sent only after the channel access
 procedure succeeded. -/

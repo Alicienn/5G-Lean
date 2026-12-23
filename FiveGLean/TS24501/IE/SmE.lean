@@ -32,7 +32,6 @@ open FiveGLean.Core FiveGLean.Core.Bytes
 /-- Session-AMBR for downlink and uplink: unit octet and a two-octet value each. The unit
 coding is the one of `BitRate.unitKbps` ("Other values shall be interpreted as multiples of
 256 Pbps in this version of the protocol"). -/
-@[req "REQ-24501-9.11.4.14-001"]
 structure SessionAmbr where
   downlink : BitRate
   uplink : BitRate

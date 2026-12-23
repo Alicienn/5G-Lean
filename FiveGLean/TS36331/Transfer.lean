@@ -17,12 +17,13 @@ namespace FiveGLean.TS36331.Transfer
 /-! ## Counter check -/
 
 /-- An established DRB with its COUNT values; `none` for the unused direction
-of a uni-directional bearer. For NR PDCP they are `TX_NEXT - 1` and
-`RX_NEXT - 1`. -/
+of a uni-directional bearer. -/
 structure DrbCount where
   drb : Nat
   ul : Option Nat
   dl : Option Nat
+  /-- With NR PDCP `ul` and `dl` are `TX_NEXT` and `RX_NEXT`. -/
+  nrPdcp : Bool
   deriving Repr, DecidableEq
 
 /-- One entry of `drb-CountMSB-InfoList`. -/
@@ -45,7 +46,8 @@ def msbOf (count : Nat) : Nat := count / 128
 /-- The report of an established DRB: nothing when the network's most
 significant bits match both directions. -/
 def checkDrb (msb : List MsbInfo) (c : DrbCount) : Option CountInfo :=
-  let r : CountInfo := ⟨c.drb, c.ul.getD 0, c.dl.getD 0⟩
+  let count := fun v : Option Nat => (v.map fun n => if c.nrPdcp then n - 1 else n).getD 0
+  let r : CountInfo := ⟨c.drb, count c.ul, count c.dl⟩
   match msb.find? fun m => m.drb == c.drb with
   | none => some r
   | some m => if msbOf r.ul == m.ulMsb && msbOf r.dl == m.dlMsb then none else some r
@@ -128,7 +130,7 @@ def onCsfbParametersResponse (rand : List UInt8) (mobilityParameters : List UInt
     List UInt8 × List UInt8 := (rand, mobilityParameters)
 
 -- DRB 1 matches, DRB 2 does not, DRB 3 is unknown to the UE.
-example : counterCheck [⟨1, some 130, some 5⟩, ⟨2, some 10, none⟩]
+example : counterCheck [⟨1, some 130, some 5, false⟩, ⟨2, some 11, none, true⟩]
     [⟨1, 1, 0⟩, ⟨2, 4, 0⟩, ⟨3, 2, 1⟩] = [⟨2, 10, 0⟩, ⟨3, 256, 128⟩] := by decide
 
 example : onDlTransfer (some .nas) [1] = some (.toNas [1]) := by decide

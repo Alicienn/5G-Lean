@@ -173,6 +173,8 @@ structure SrMsg where
   nasContainer : Bool := false
   /-- PDU session status reported by the UE, if any. -/
   sessionStatus : Option (List PduSessionId) := none
+  /-- The request is for regulatory prioritized services, such as an emergency service. -/
+  regulatory : Bool := false
   deriving DecidableEq, Repr
 
 /-- The NAS message container is required for an initial NAS message with non-cleartext IEs. -/
@@ -238,6 +240,8 @@ structure AmfCtx where
   nbIot : Bool := false
   /-- Maximum number of user plane resources (0, 1 or 2). -/
   maxUp : Nat := 2
+  /-- The AMF paged or notified the UE and waits for the answer. -/
+  awaitingMtResponse : Bool := false
   deriving DecidableEq, Repr
 
 /-- The AMF may steer the UE from 5GC, taking into account the Preferred and Supported
@@ -245,9 +249,19 @@ Network Behaviour and the availability of EPC. -/
 @[req "REQ-23502-4.2.3.2-008" "REQ-23502-4.2.3.2-009"]
 def steeringPermitted (a : AmfCtx) : Bool := a.steer && a.epcAvailable && a.behaviourAllowsEpc
 
+/-- A request that the Service Gap timer does not stop: the answer to a paging or
+notification of the network, regulatory prioritized services or exception reporting. -/
+def gapExempt (a : AmfCtx) (m : SrMsg) : Bool :=
+  a.awaitingMtResponse || m.regulatory || m.an.cause == .moExceptionData
+
+/-- A request that a Non-Allowed Area does not stop: one marked as exempt, the answer to a
+paging or notification of the network, or regulatory prioritized services. -/
+def areaExempt (a : AmfCtx) (m : SrMsg) : Bool :=
+  m.exempt || a.awaitingMtResponse || m.regulatory
+
 /-- AMF decision on the Service Request: `none` accepts, `some c` rejects with cause `c`.
-An unprotected message is rejected; a Non-Allowed Area UE with the exemption indication
-is not rejected for the area; the Service Gap and the satellite PLMN check may reject. -/
+An unprotected message is rejected; the Service Gap, the Non-Allowed Area (TS 23.501
+clause 5.3.4.1.1) and the satellite PLMN check may reject. -/
 @[req "REQ-23502-4.2.3.2-008" "REQ-23502-4.2.3.2-028"
   "REQ-23502-4.2.3.2-033" "REQ-23502-4.2.3.2-034"]
 def amfDecide (a : AmfCtx) (m : SrMsg) : Option RejectCause :=
@@ -255,8 +269,8 @@ def amfDecide (a : AmfCtx) (m : SrMsg) : Option RejectCause :=
   else if a.rm = .deregistered then some .registrationRequired
   else if a.verifyLocation = true ∧ a.plmnAllowedHere = false then some .plmnNotAllowedHere
   else if steeringPermitted a = true then some .steering
-  else if a.cm = .idle ∧ 0 < a.serviceGapRemaining then some .serviceGap
-  else if a.nonAllowedArea = true ∧ m.exempt = false then some .nonAllowedArea
+  else if a.cm = .idle ∧ 0 < a.serviceGapRemaining ∧ gapExempt a m = false then some .serviceGap
+  else if a.nonAllowedArea = true ∧ areaExempt a m = false then some .nonAllowedArea
   else none
 
 /-- UE reaction to a Service Reject. -/
@@ -283,7 +297,9 @@ def activateSet (a : AmfCtx) (m : SrMsg) (ueIdle : Bool) : List PduSession :=
     (decide (s.id ∈ m.toActivate) || decide (s.id ∈ m.allowed) ||
       (ueIdle && m.access == .threeGpp && s.redundant && s.access == .threeGpp)) &&
     !decide (s.id ∈ a.refused)
-  if a.nbIot then cand.take a.maxUp else cand
+  -- in a Non-Allowed Area only regulatory prioritized services get user plane resources
+  if a.nonAllowedArea && !m.regulatory then []
+  else if a.nbIot then cand.take a.maxUp else cand
 
 /-- The AMF notifies the SMF that non-3GPP sessions can be re-activated, for an NB-N1 mode
 UE within its maximum number of user plane resources. -/
@@ -316,9 +332,8 @@ def sessionsToRelease (a : AmfCtx) (m : SrMsg) : List PduSessionId :=
 def updateRestriction (a : AmfCtx) (m : SrMsg) : Option Nat :=
   if m.access = .nonThreeGpp then a.pagingRestriction
   else if m.releaseRequest = false ∧ m.rejectPaging = false then none
-  else match m.pagingRestriction with
-    | some r => if a.acceptRestriction then some r else a.pagingRestriction
-    | none => if m.releaseRequest then none else a.pagingRestriction
+  else if a.acceptRestriction then m.pagingRestriction
+  else none
 
 /-- Forbidden TAIs reported in the Service Accept: some but not all received TAIs are forbidden. -/
 @[req "REQ-23502-4.2.3.2-059"]
@@ -416,9 +431,9 @@ theorem unprotected_rejected (a : AmfCtx) (m : SrMsg) (h : m.integrityProtected 
 theorem exempt_not_area_rejected (a : AmfCtx) (m : SrMsg) (h : m.exempt = true) :
     amfDecide a m ≠ some .nonAllowedArea := by
   intro hc
-  simp only [amfDecide, h] at hc
+  simp only [amfDecide] at hc
   repeat' (split at hc)
-  all_goals simp_all
+  all_goals simp_all [areaExempt]
 
 /-- An accepted Reject Paging Indication releases N1 and establishes no user plane. -/
 @[req "REQ-23502-4.2.3.2-006"]
@@ -440,8 +455,10 @@ theorem activateSet_sound (a : AmfCtx) (m : SrMsg) (idle : Bool) (s : PduSession
       (idle && m.access == .threeGpp && s.redundant && s.access == .threeGpp)) &&
     !decide (s.id ∈ a.refused) := by
     split at h
-    · exact List.mem_of_mem_take h
-    · exact h
+    · cases h
+    · split at h
+      · exact List.mem_of_mem_take h
+      · exact h
   simp only [List.mem_filter, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
     Bool.not_eq_true', decide_eq_false_iff_not] at h'
   obtain ⟨hs, ⟨hc, hr⟩⟩ := h'
@@ -467,8 +484,10 @@ theorem activateSet_subset_requested (a : AmfCtx) (m : SrMsg) (idle : Bool) (s :
 @[req "REQ-23502-4.2.3.2-039"]
 theorem activateSet_nbIot_bound (a : AmfCtx) (m : SrMsg) (idle : Bool) (h : a.nbIot = true) :
     (activateSet a m idle).length ≤ a.maxUp := by
-  simp only [activateSet, h, ite_true, List.length_take]
-  exact Nat.min_le_left _ _
+  simp only [activateSet, h, ite_true]
+  split
+  · exact Nat.zero_le _
+  · exact List.length_take_le _ _
 
 /-- Every session the UE lists belongs to the access of the Service Request and is eligible. -/
 @[req "REQ-23502-4.2.3.2-018" "REQ-23502-4.2.3.2-024" "REQ-23502-4.2.3.2-025"]

@@ -33,7 +33,6 @@ inductive PD where
 namespace PD
 
 /-- Table 11.2: the PD value of each entry. -/
-@[req "REQ-24007-11.2.3.1.1-001" "REQ-24007-11.2.3.1.1-002"]
 def toNibble : PD → Fin 16
   | groupCallControl => 0 | broadcastCallControl => 1 | esm => 2 | callControl => 3
   | gttp => 4 | mm => 5 | rr => 6 | emm => 7 | gmm => 8 | sms => 9 | sm => 10 | ss => 11
@@ -75,7 +74,6 @@ inductive EPD where
 namespace EPD
 
 /-- Table 11.2.3.1.1A.1: `0010 1110` for 5GSM, `0111 1110` for 5GMM. -/
-@[req "REQ-24007-11.2.3.1.1A-001" "REQ-24007-11.2.3.1.1A-002"]
 def toOctet : EPD → UInt8
   | fiveGSM => 0x2E
   | fiveGMM => 0x7E
@@ -140,22 +138,34 @@ inductive NetworkUnknownDiscriminatorAction where
   deriving Repr, DecidableEq
 
 /-- Actions the network may take on an unknown PD (clause 11.2.3.1.1). -/
-@[req "REQ-24007-11.2.3.1.1-001"]
 def NetworkUnknownDiscriminatorAction.allowedForPD : NetworkUnknownDiscriminatorAction → Bool
   | .ignore | .channelRelease => true
   | _ => false
 
 /-- Actions the network may take on an unknown EPD (clause 11.2.3.1.1A). -/
-@[req "REQ-24007-11.2.3.1.1A-001"]
 def NetworkUnknownDiscriminatorAction.allowedForEPD : NetworkUnknownDiscriminatorAction → Bool
   | .ignore | .rrcReleaseEutra | .rrcReleaseNr => true
   | _ => false
+
+/-- Clause 11.2.3.1.1: on a PD that table 11.2 does not specify, the network
+may ignore the message or initiate the channel release procedure. -/
+@[req "REQ-24007-11.2.3.1.1-001"]
+def NetworkUnknownDiscriminatorAction.permittedOnUnknownPD (octet1 : UInt8)
+    (a : NetworkUnknownDiscriminatorAction) : Bool :=
+  (PD.ofNibble? (lo octet1)).isNone && a.allowedForPD
+
+/-- Clause 11.2.3.1.1A: on an EPD that table 11.2.3.1.1A.1 does not specify,
+the network may ignore the message or initiate the RRC connection release
+procedure of TS 36.331 or of TS 38.331. -/
+@[req "REQ-24007-11.2.3.1.1A-001"]
+def NetworkUnknownDiscriminatorAction.permittedOnUnknownEPD (octet1 : UInt8)
+    (a : NetworkUnknownDiscriminatorAction) : Bool :=
+  PD.ofNibble? (lo octet1) == some .extension && (EPD.ofOctet? octet1).isNone && a.allowedForEPD
 
 /-- Network side: the protocol of a message, or, for an unknown PD or EPD,
 the action chosen by the implementation among the permitted ones. The choice
 is a parameter: `onUnknownPD` and `onUnknownEPD` must satisfy
 `allowedForPD`/`allowedForEPD` (see `networkProtocolOf_allowed`). -/
-@[req "REQ-24007-11.2.3.1.1-001" "REQ-24007-11.2.3.1.1A-001"]
 def networkProtocolOf (onUnknownPD onUnknownEPD : NetworkUnknownDiscriminatorAction)
     (octet1 : UInt8) : Except NetworkUnknownDiscriminatorAction L3Protocol :=
   match PD.ofNibble? (lo octet1) with
@@ -187,8 +197,6 @@ theorem networkProtocolOf_allowed {a b : NetworkUnknownDiscriminatorAction} {o :
 
 /-- The possible uses of bits 5 to 8 of octet 1, fixed for a given PD and SAP
 by the protocol (clause 11.2.3.1.2). -/
-@[req "REQ-24007-11.2.3.1.2-001" "REQ-24007-11.2.3.1.3-001" "REQ-24007-11.2.3.1.4-001"
-  "REQ-24007-11.2.3.1.5-001" "REQ-24007-11.2.3.1.6-001"]
 inductive HighNibbleUse where
   /-- Skip indicator: a spare field unless the protocol says otherwise. -/
   | skipIndicator
@@ -215,9 +223,13 @@ inductive SPD where
   deriving Repr, DecidableEq
 
 /-- Table 11.4 decoding. -/
-@[req "REQ-24007-11.2.3.1.4-001"]
 def SPD.ofNibble (n : Fin 16) : SPD :=
   if n = 0 then .skipIndicator else if n = 1 then .cts else .reserved n
+
+/-- Clause 11.2.3.1.4: the sub-protocol discriminator is in bits 5 to 8 of
+octet 1. -/
+@[req "REQ-24007-11.2.3.1.4-001"]
+def spdField (octet1 : UInt8) : SPD := SPD.ofNibble (hi octet1)
 
 /-- Table 11.5: EPS bearer identity in bits 8 to 5 of octet 1; `0000` means no
 EPS bearer identity assigned. -/
@@ -249,7 +261,7 @@ namespace TI
 /-- Values allowed by table 11.3: 0 to 6 without the extension; 7 to 127 with
 it, and the extension only when the protocol allows it (TIE values 0 to 6 are
 reserved, so a value below 7 never uses the extension). -/
-@[req "REQ-24007-11.2.3.1.3-002" "REQ-24007-11.2.3.1.3-003"]
+@[req "REQ-24007-11.2.3.1.3-002"]
 def WellFormed (extensionAllowed : Bool) (t : TI) : Prop :=
   t.value ≤ 6 ∨ (extensionAllowed = true ∧ 7 ≤ t.value ∧ t.value ≤ 127)
 
@@ -268,7 +280,7 @@ def tie (v : Nat) : Fin 128 := ⟨v % 128, Nat.mod_lt _ (by decide)⟩
 /-- Encodes the TI together with the PD in bits 4 to 1 of octet 1. The
 extension octet (EXT bit 8 = `1`, TIE in bits 7 to 1) is used exactly when the
 value is 7 or more (clause 11.2.3.1.3). -/
-@[req "REQ-24007-11.2.3.1.3-003"]
+@[req "REQ-24007-11.2.3.1.3-003" "REQ-24007-11.2.3.1.3-001"]
 def encode (pd : Fin 16) (t : TI) : Bytes :=
   if t.value ≤ 6 then [ofNibbles (highNibble t.flag t.value) pd]
   else [ofNibbles (highNibble t.flag 7) pd, IE.extOctet true (tie t.value)]
@@ -277,7 +289,7 @@ def encode (pd : Fin 16) (t : TI) : Bytes :=
 TI value of octet 1 is ignored and taken from TIE. TIE values 0 to 6 are
 reserved. An EXT bit set to `0` (a further extension, reserved for future
 evolution) is not decoded (see AMB-0002). -/
-@[req "REQ-24007-11.2.3.1.3-002" "REQ-24007-11.2.3.1.3-006"]
+@[req "REQ-24007-11.2.3.1.3-002"]
 def decode (extensionAllowed : Bool) : Decoder (Fin 16 × TI) := fun bs =>
   match bs with
   | [] => .error (.truncated 1 0)
@@ -329,7 +341,6 @@ theorem decode_encode (ext : Bool) (pd : Fin 16) (t : TI) (h : t.WellFormed ext)
 
 /-- The TI flag a sender puts in a message: `0` when it originated the
 transaction, `1` otherwise (table 11.3). -/
-@[req "REQ-24007-11.2.3.1.3-005"]
 def flagFor (senderOriginated : Bool) : Bool := !senderOriginated
 
 /-- A transaction as seen by one side: who originated it and its TI value. -/
@@ -342,7 +353,6 @@ structure TransactionKey where
 
 /-- The transaction a received TI refers to: flag `0` means the peer (the
 sender) originated it, flag `1` means this side did. -/
-@[req "REQ-24007-11.2.3.1.3-004" "REQ-24007-11.2.3.1.3-005"]
 def receivedKey (t : TI) : TransactionKey := ⟨t.flag, t.value⟩
 
 /-- The receiver identifies the transaction the sender meant. -/
@@ -372,7 +382,6 @@ inductive PTI where
 
 /-- Table 11.6 decoding (a 5GSM message carries the PTI in octet 3, clause
 11.2.3.1). -/
-@[req "REQ-24007-11.2.3.1.6-003" "REQ-24007-5.1-001" "REQ-24007-5.1-002"]
 def PTI.ofOctet (b : UInt8) : PTI :=
   if b.toNat = 0 then .unassigned else if b.toNat = 255 then .reserved else .value b.toNat
 
@@ -387,16 +396,16 @@ inductive PSI where
   deriving Repr, DecidableEq
 
 /-- Table 11.2.3.1b.1 decoding (octet 2 of a 5GSM message). -/
-@[req "REQ-24007-11.2.3.1.6-004"]
 def PSI.ofOctet (b : UInt8) : PSI :=
   if b.toNat = 0 then .unassigned else if b.toNat ≤ 15 then .value b.toNat else .reserved b.toNat
 
 /-! ## Message type octet (clause 11.2.3.2.2) -/
 
-/-- A message shorter than 16 bits, received where a standard L3 message is
-expected, is ignored. -/
-@[req "REQ-24007-11.2.3.2.2-001"]
-def tooShortToProcess (msg : Bytes) : Bool := msg.length < 2
+/-- Clauses 11.2.3.2.1 and 11.2.3.2.2: where a standard L3 message is
+expected, a message shorter than 16 bits is ignored (`none`). -/
+@[req "REQ-24007-11.2.3.2.1-001" "REQ-24007-11.2.3.2.2-001"]
+def acceptStandardMessage (msg : Bytes) : Option Bytes :=
+  if msg.length < 2 then none else some msg
 
 /-- Default value of bit 8 of the message type (clause 11.2.3.2.2): `1` for
 ESM and 5GSM, `0` otherwise. -/
@@ -427,7 +436,6 @@ inductive MessageTypeDiagnosis where
 transmission functionality of the RR and/or access stratum layer, in which case
 these bits may carry a send sequence number and are not checked here (see
 AMB-0001 for 5GS). An RR entity checks bit 8 only. -/
-@[req "REQ-24007-11.2.3.2.2-002" "REQ-24007-11.2.3.2.2-003"]
 def checkDefaultBits (p : L3Protocol) (usesLowerLayerTransport : Bool) (mt : UInt8) : Bool :=
   if p == .rr then bit mt 8 == defaultBit8 p
   else if usesLowerLayerTransport then true
@@ -440,8 +448,7 @@ direction and SAP, the allowed message types and those implemented by the
 receiver. Analysis of the message stops at the first non-`ok` diagnosis, so
 the receiver is not forced to analyse the message further; the reaction is
 left to the protocol specification (clause 11.2.3.2.2). -/
-@[req "REQ-24007-11.2.3.2.2-002" "REQ-24007-11.2.3.2.2-003" "REQ-24007-11.2.3.2.2-004"
-  "REQ-24007-11.2.3.2.2-005" "REQ-24007-11.2.3.2.2-006"]
+@[req "REQ-24007-11.2.3.2.2-002" "REQ-24007-11.2.3.2.2-003" "REQ-24007-11.2.3.2.2-005"]
 def diagnoseMessageType (p : L3Protocol) (usesLowerLayerTransport : Bool)
     (allowed implemented : UInt8 → Bool) (mt : UInt8) : MessageTypeDiagnosis :=
   if !checkDefaultBits p usesLowerLayerTransport mt then .notDefinedForPD
@@ -455,8 +462,7 @@ its default value (`0`, or `1` for SM, no default for RR) unless the entity uses
 the transmission functionality of the RR layer (send sequence number). Any
 other message type not in the protocol's list is "not defined for the PD",
 and analysis stops at the first non-`ok` diagnosis. -/
-@[req "REQ-24007-11.2.3.2.1-002" "REQ-24007-11.2.3.2.1-003" "REQ-24007-11.2.3.2.1-004"
-  "REQ-24007-11.2.3.2.1-005" "REQ-24007-11.2.3.2.1-006"]
+@[req "REQ-24007-11.2.3.2.1-002" "REQ-24007-11.2.3.2.1-003" "REQ-24007-11.2.3.2.1-005"]
 def diagnoseMessageTypeRel98 (p : L3Protocol) (usesRrTransport : Bool)
     (allowed implemented : UInt8 → Bool) (mt : UInt8) : MessageTypeDiagnosis :=
   let bit7ok := usesRrTransport || p == .rr || (bit mt 7 == (p == .sm))
@@ -465,17 +471,9 @@ def diagnoseMessageTypeRel98 (p : L3Protocol) (usesRrTransport : Bool)
   else if !implemented mt then .notImplemented
   else .ok
 
-/-- Clause 11.2.3.2.1: a message shorter than 16 bits is ignored (as in
-clause 11.2.3.2.2). -/
-@[req "REQ-24007-11.2.3.2.1-001"]
-theorem tooShort_rel98 (msg : Bytes) : tooShortToProcess msg = decide (msg.length < 2) := by
-  simp [tooShortToProcess]
-
 /-! ## 5GS header (clause 11.2.3.1) -/
 
 /-- The header of a 5GS NAS message. -/
-@[req "REQ-24007-11.2.3.1.6-002" "REQ-24007-11.2.3.1.6-003" "REQ-24007-11.2.3.1.6-004"
-  "REQ-24007-5.1-002"]
 inductive Header5GS where
   /-- Plain 5GMM: EPD, spare half octet and security header type, message type
   (three octets). -/
@@ -491,6 +489,7 @@ inductive Header5GS where
 namespace Header5GS
 
 /-- Encoding; spare half octets are sent as `0000`. -/
+@[req "REQ-24007-11.2.3.1.6-003" "REQ-24007-11.2.3.1.6-004" "REQ-24007-5.1-002"]
 def encode : Header5GS → Bytes
   | plain5GMM sht mt => [EPD.fiveGMM.toOctet, ofNibbles 0 sht, mt]
   | plain5GSM psi pti mt => [EPD.fiveGSM.toOctet, psi, pti, mt]

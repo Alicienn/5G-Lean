@@ -31,7 +31,7 @@ structure Results where
   deriving Repr, DecidableEq
 
 /-- The neighbour list: applicable cells, best first, at most `max`. -/
-@[req "REQ-36331-5.5.5.1-009" "REQ-36331-5.5.5.1-012"]
+@[req "REQ-36331-5.5.5.1-012"]
 def neighbours (max : Nat) (applicable : List Cell) : List Cell :=
   (applicable.mergeSort fun a b => b.quantity ≤ a.quantity).take max
 

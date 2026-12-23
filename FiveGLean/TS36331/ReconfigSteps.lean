@@ -13,11 +13,12 @@ namespace FiveGLean.TS36331.ReconfigSteps
 
 inductive Step
   | resetSourceMac
-  | reestablishSourceRlc
-  | releaseSourceRlc
-  | releaseDaps
-  | releaseSourcePdcp
-  | releaseSourceSrbRlc
+  | releaseSourceMac
+  | reestablishSourceRlc (drb : Nat)
+  | releaseSourceRlc (drb : Nat)
+  | releaseDaps (drb : Nat)
+  | releaseSourcePdcp (srb : Nat)
+  | releaseSourceSrbRlc (srb : Nat)
   | releaseSourcePhysical
   | radioConfiguration
   | radioResource
@@ -53,16 +54,17 @@ inductive Step
 
 private def when_ (b : Bool) (s : List Step) : List Step := if b then s else []
 
-/-- `daps-SourceRelease` releases the source cell group and keeps the target. -/
-def dapsBearer : List Step := [.reestablishSourceRlc, .releaseSourceRlc, .releaseDaps]
+/-- The source side of one DAPS bearer. -/
+def dapsBearer (drb : Nat) : List Step :=
+  [.reestablishSourceRlc drb, .releaseSourceRlc drb, .releaseDaps drb]
 
-@[req "REQ-36331-5.3.5.3-004"
-  "REQ-36331-5.3.5.3-008"
-  "REQ-36331-5.3.5.3-009"
+/-- `daps-SourceRelease` releases the source cell group and keeps the target. -/
+@[req "REQ-36331-5.3.5.3-004" "REQ-36331-5.3.5.3-008" "REQ-36331-5.3.5.3-009"
   "REQ-36331-5.3.5.3-010"]
-def dapsRelease (bearers : List Nat) : List Step :=
-  .resetSourceMac :: (bearers.flatMap fun _ => dapsBearer) ++
-  [.releaseSourcePdcp, .releaseSourceSrbRlc, .releaseSourcePhysical]
+def dapsRelease (dapsBearers srbs : List Nat) : List Step :=
+  [.resetSourceMac, .releaseSourceMac] ++ dapsBearers.flatMap dapsBearer ++
+  (srbs.flatMap fun srb => [.releaseSourcePdcp srb, .releaseSourceSrbRlc srb]) ++
+  [.releaseSourcePhysical]
 
 /-- What the message carries. -/
 structure Msg where
@@ -72,8 +74,12 @@ structure Msg where
   scellAddMod : Bool
   groupRelease : Bool
   groupAddMod : Bool
-  scg : Bool
-  mrDcRelease : Bool
+  scgConfiguration : Bool
+  /-- A held split DRB has `pdcp-Config`. -/
+  splitDrbWithPdcpConfig : Bool
+  drbToAddMod : Bool
+  nrConfigRelease : Bool
+  endcReleaseAndAdd : Bool
   skCounter : Bool
   nrSecondary : Bool
   bearer1 : Bool
@@ -85,13 +91,16 @@ structure Msg where
   measConfig : Bool
   otherConfig : Bool
   obtainLocation : Bool
-  sidelink : Bool
+  slDiscConfig : Bool
+  slCommConfig : Bool
   v2x : Bool
   nrSidelink : Bool
   wlanOffload : Bool
   rclwi : Bool
   lwa : Bool
   lwip : Bool
+  /-- The message ends RRC connection establishment. -/
+  atSetup : Bool
   noUlGapsNeeded : Bool
   condReconfig : Bool
   firstAfterReestablishment : Bool
@@ -101,14 +110,16 @@ structure Msg where
   "REQ-36331-5.3.5.3-017"]
 def cells (m : Msg) : List Step :=
   when_ (m.firstAfterReestablishment && m.fullConfig) [.radioConfiguration] ++
-  when_ (!(m.firstAfterReestablishment && m.fullConfig) && m.dedicated) [.radioResource] ++ when_ m.scellRelease [.scellRelease] ++
+  when_ m.dedicated [.radioResource] ++ when_ m.scellRelease [.scellRelease] ++
   when_ m.scellAddMod [.scellAddMod]
 
 @[req "REQ-36331-5.3.5.3-018" "REQ-36331-5.3.5.3-019" "REQ-36331-5.3.5.3-020"
   "REQ-36331-5.3.5.3-021"]
 def groups (m : Msg) : List Step :=
   when_ m.groupRelease [.scellGroupRelease] ++ when_ m.groupAddMod [.scellGroupAddMod] ++
-  when_ m.scg [.scgReconfiguration] ++ when_ m.mrDcRelease [.mrDcRelease]
+  when_ (m.scgConfiguration || m.splitDrbWithPdcpConfig && m.dedicated && m.drbToAddMod)
+    [.scgReconfiguration] ++
+  when_ (m.nrConfigRelease || m.endcReleaseAndAdd) [.mrDcRelease]
 
 @[req "REQ-36331-5.3.5.3-022" "REQ-36331-5.3.5.3-023" "REQ-36331-5.3.5.3-024"
   "REQ-36331-5.3.5.3-025"]
@@ -130,7 +141,8 @@ def measurement (m : Msg) : List Step :=
 @[req "REQ-36331-5.3.5.3-034" "REQ-36331-5.3.5.3-035" "REQ-36331-5.3.5.3-036"
   "REQ-36331-5.3.5.3-037"]
 def sidelinks (m : Msg) : List Step :=
-  when_ m.obtainLocation [.attemptLocation] ++ when_ m.sidelink [.sidelink] ++
+  when_ m.obtainLocation [.attemptLocation] ++
+  when_ (m.slDiscConfig || m.slCommConfig) [.sidelink] ++
   when_ m.v2x [.v2xSidelink] ++ when_ m.nrSidelink [.nrSidelink]
 
 @[req "REQ-36331-5.3.5.3-038" "REQ-36331-5.3.5.3-039" "REQ-36331-5.3.5.3-040"
@@ -141,7 +153,7 @@ def offload (m : Msg) : List Step :=
 
 @[req "REQ-36331-5.3.5.3-042" "REQ-36331-5.3.5.3-043"]
 def tail (m : Msg) : List Step :=
-  when_ m.noUlGapsNeeded [.stopUlGaps] ++ when_ m.condReconfig [.conditional]
+  when_ (m.atSetup && m.noUlGapsNeeded) [.stopUlGaps] ++ when_ m.condReconfig [.conditional]
 
 def steps (m : Msg) : List Step :=
   cells m ++ groups m ++ nr m ++ broadcast m ++ measurement m ++ sidelinks m ++ offload m ++ tail m
@@ -169,7 +181,8 @@ structure Held where
 @[req "REQ-36331-5.3.5.3-044" "REQ-36331-5.3.5.3-045" "REQ-36331-5.3.5.3-046"
   "REQ-36331-5.3.5.3-047"]
 def complete (h : Held) : Complete :=
-  ⟨h.gapRequested, h.gapRequested, h.reducedPerformance, h.nrSecondary, h.selectedCond⟩
+  ⟨h.gapRequested, h.gapRequested, h.reducedPerformance, h.nrSecondary,
+    if h.nrSecondary then h.selectedCond else none⟩
 
 /-- How the message is sent. -/
 inductive Transfer
@@ -178,6 +191,21 @@ inductive Transfer
   deriving Repr, DecidableEq
 
 @[req "REQ-36331-5.3.5.3-050"]
-def transfer (receivedViaNr : Bool) : Transfer := if receivedViaNr then .embeddedNr else .srb1
+def transfer (neDc : Bool) : Transfer := if neDc then .embeddedNr else .srb1
+
+/-- What the UE does when it cannot comply with a reconfiguration, after it has
+kept the previous configuration (clause 5.3.5.5). -/
+inductive ComplianceFailure
+  /-- In NE-DC, re-establishment of TS 38.331. -/
+  | nrReestablishment
+  /-- Leave `RRC_CONNECTED` with release cause 'other'. -/
+  | leaveOther
+  | reestablish
+  deriving Repr, DecidableEq
+
+@[req "REQ-36331-5.3.5.5-004" "REQ-36331-5.3.5.5-005"]
+def onCannotComply (neDc securityActivated : Bool) : ComplianceFailure :=
+  if neDc then .nrReestablishment
+  else if !securityActivated then .leaveOther else .reestablish
 
 end FiveGLean.TS36331.ReconfigSteps

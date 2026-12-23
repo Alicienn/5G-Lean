@@ -158,10 +158,13 @@ def sDeact : Store := e0.onReject 1 ⟨29⟩ rj dir0 (some .deactivated)
 #guard !sDeact.usimRemoved.blocked { net := plmn1, dnn := some 10, snssai := some 20 }
 -- A general timer applies in the registered PLMN only.
 #guard !sDeact.blocked { net := .plmn 2, dnn := some 10, snssai := some 20 }
--- Equivalent PLMNs: the timer applies there as well.
-def sEq : Store := e0.onReject 1 ⟨29⟩ { rj with equivalents := [.plmn 1, .plmn 2] } dir0
-  (some .deactivated)
+-- Re-attempt not allowed in equivalent PLMNs (EPLMNC set): the timer applies there as well.
+def sEq : Store := e0.onReject 1 ⟨29⟩
+  { rj with equivalents := [.plmn 1, .plmn 2], eplmnc := true } dir0 (some .deactivated)
 #guard sEq.blocked { net := .plmn 2, dnn := some 10, snssai := some 20 }
+-- Re-attempt allowed in equivalent PLMNs: the timer applies in the registered PLMN only.
+#guard !(e0.onReject 1 ⟨29⟩ { rj with equivalents := [.plmn 1, .plmn 2] } dir0
+  (some .deactivated)).blocked { net := .plmn 2, dnn := some 10, snssai := some 20 }
 -- Cause #27 without Back-off timer value IE: default 12 minutes, or the SM Retry Timer value.
 #guard (e0.onReject 1 ⟨27⟩ { rj with inHplmnOrEhplmn := false, smRetry := some 5 } dir0
   none) = [{ (entryFor ⟨27⟩ rj) with status := .running 720 }]

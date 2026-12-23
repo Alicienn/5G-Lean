@@ -109,10 +109,10 @@ def usedOutsideEarlySync {α : Type} (earlySync : Bool) (value : Option α) : Op
 /-! ## Common configuration -/
 
 /-- A total number of preambles is a multiple of the number of SSBs per RACH
-occasion. -/
+occasion, if that is configured. -/
 @[req "REQ-38331-6.3.2-322" "REQ-38331-6.3.2-334"]
-def multipleOfSsbPerOccasion (preambles ssbPerOccasion : Nat) : Bool :=
-  preambles % ssbPerOccasion == 0
+def multipleOfSsbPerOccasion (preambles : Nat) (ssbPerOccasion : Option Nat) : Bool :=
+  ssbPerOccasion.all fun n => preambles % n == 0
 
 /-- A 2-step preamble count leaves the contention-based 4-step ones free. -/
 @[req "REQ-38331-6.3.2-323"]

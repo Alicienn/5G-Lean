@@ -82,3 +82,10 @@ moved.
 - 5.8.9.1.10-060 configures the MAC logical channel of 9.1.1.4, which is not
   modelled. 5.8.9.1.10-063 is the lead-in of the modification steps.
 
+
+## Removed by the second review outside clause 5
+
+| Sentences | Why |
+|---|---|
+| 10.2-001, 10.4-001 | lead-ins of a list |
+| 6.3.5-006 | the unit of the sidelink DRX timers is not modelled: the declaration was an addition |

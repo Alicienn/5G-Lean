@@ -83,20 +83,17 @@ theorem requestType_isIp (cap : IpCapability) (p : PduSessionType) :
   cases cap <;> cases p <;> rfl
 
 /-- The type respects the capability: an IPv4-only UE never asks for IPv6 and conversely. -/
-@[req "REQ-24501-6.2.4.2-002" "REQ-24501-6.2.4.2-003" "REQ-24501-6.2.4.2-004"]
 theorem requestType_respects (cap : IpCapability) (p : PduSessionType) :
     (cap = .v4Only → (requestType cap p).hasV6 = false) ∧
     (cap = .v6Only → (requestType cap p).hasV4 = false) := by
   constructor <;> (intro h; subst h; rfl)
 
 /-- A UE of unknown IP capability requests IPv4v6. -/
-@[req "REQ-24501-6.2.4.2-005"]
 theorem requestType_unknown (p : PduSessionType) : requestType .unknown p = .ipv4v6 := rfl
 
 /-- What the UE puts in the Extended protocol configuration options IE of the request about
 IPv4 address assignment: "If the UE wants to use DHCPv4 for IPv4 address assignment, it shall
 indicate that to the network". -/
-@[req "REQ-24501-6.2.4.2-006"]
 def dhcpv4Indication (wantsDhcpv4 : Bool) : Bool := wantsDhcpv4
 
 theorem dhcpv4Indication_of_wants (w : Bool) (h : w = true) : dhcpv4Indication w = true := h
@@ -107,8 +104,7 @@ theorem dhcpv4Indication_of_wants (w : Bool) (h : w = true) : dhcpv4Indication w
 session type: an IPv4 address for IPv4, an interface identifier for the IPv6 link local address
 for IPv6, both for IPv4v6; none for Ethernet and Unstructured. The IPv6 prefix itself is never
 sent in the IE (it is obtained by stateless address autoconfiguration, clause 6.2.4.1). -/
-@[req "REQ-24501-6.2.4.1-001" "REQ-24501-6.2.4.2-008" "REQ-24501-6.2.4.2-009"
-  "REQ-24501-6.2.4.2-010"]
+@[req "REQ-24501-6.2.4.2-008" "REQ-24501-6.2.4.2-009" "REQ-24501-6.2.4.2-010"]
 def addressInfo (selected : PduSessionType) (v4 iid : List UInt8) : Option PduAddressInfo :=
   match selected with
   | .ipv4 => some (.ipv4 v4)
@@ -145,19 +141,15 @@ def addressMatches (selected : PduSessionType) : Option PduAddressInfo → Bool
   | none => !selected.isIp
 
 /-- The information built for a selected type matches it. -/
-@[req "REQ-24501-6.2.4.2-008" "REQ-24501-6.2.4.2-009" "REQ-24501-6.2.4.2-010"]
 theorem addressInfo_matches (s : PduSessionType) (v4 iid : List UInt8) :
     addressMatches s (addressInfo s v4 iid) = true := by
   cases s <;> rfl
 
 /-- IPv4 type: the address is an IPv4 address; IPv6 type: an interface identifier only. -/
-@[req "REQ-24501-6.2.4.2-008"]
 theorem addressInfo_ipv4 (v4 iid : List UInt8) : addressInfo .ipv4 v4 iid = some (.ipv4 v4) := rfl
 
-@[req "REQ-24501-6.2.4.2-009"]
 theorem addressInfo_ipv6 (v4 iid : List UInt8) : addressInfo .ipv6 v4 iid = some (.ipv6 iid) := rfl
 
-@[req "REQ-24501-6.2.4.2-010"]
 theorem addressInfo_ipv4v6 (v4 iid : List UInt8) :
     addressInfo .ipv4v6 v4 iid = some (.ipv4v6 iid v4) := rfl
 
@@ -166,7 +158,6 @@ Unstructured type has no address either). -/
 theorem addressInfo_ethernet (v4 iid : List UInt8) : addressInfo .ethernet v4 iid = none := rfl
 
 /-- The W-AGF suggestion is honoured for IPv6-capable types. -/
-@[req "REQ-24501-6.2.4.1-002"]
 theorem allocatedInterfaceId_suggested (s : PduSessionType) (h : s.hasV6 = true)
     (sug own : List UInt8) : allocatedInterfaceId s true (some sug) own = sug := by
   simp [allocatedInterfaceId, h]
@@ -221,9 +212,8 @@ def requiredActions (a : Actor) (t : PduSessionType) (managed : ManagedFlag)
 /-- The actions that the entity may take. `pd` says whether additional prefixes are requested
 (a ProSe relay that indicates "IPv6 Router" must be able to), `acs` whether the 5G-RG obtains
 ACS information. -/
-@[req "REQ-24501-6.2.4.1-006" "REQ-24501-6.2.4.1-009" "REQ-24501-6.2.4.1-010"
-  "REQ-24501-6.2.4.3-002" "REQ-24501-6.2.4.3-003" "REQ-24501-6.2.4.3-007"
-  "REQ-24501-6.2.4.3-008" "REQ-24501-6.2.4.3-012"]
+@[req "REQ-24501-6.2.4.1-010" "REQ-24501-6.2.4.3-002" "REQ-24501-6.2.4.3-003"
+  "REQ-24501-6.2.4.3-007" "REQ-24501-6.2.4.3-008"]
 def optionalActions (a : Actor) (t : PduSessionType) (managed : ManagedFlag) :
     List UeAction :=
   (if t.hasV4 then [.ipv4ConfigViaDhcpv4] else []) ++
@@ -241,14 +231,12 @@ theorem requiredActions_ipv4 (a : Actor) (m n : Bool) :
   cases a <;> simp [requiredActions, PduSessionType.hasV4, PduSessionType.hasV6]
 
 /-- A UE of IPv6 type builds the link local address and obtains the /64 prefix by SLAAC. -/
-@[req "REQ-24501-6.2.4.1-007" "REQ-24501-6.2.4.1-008"]
 theorem requiredActions_ue_ipv6 (m n : Bool) :
     requiredActions .ue .ipv6 m n = [.ipv6LinkLocalFromInterfaceId, .ipv6PrefixViaSlaac] := by
   simp [requiredActions, PduSessionType.hasV4, PduSessionType.hasV6]
 
 /-- With the managed flag set to zero the 5G-RG obtains the /64 prefix via SLAAC; with the flag
 set to one it obtains the IPv6 address via DHCPv6 IA_NA. -/
-@[req "REQ-24501-6.2.4.3-001" "REQ-24501-6.2.4.3-006"]
 theorem requiredActions_rg_ipv6 (n : Bool) :
     requiredActions .rgOrWagf .ipv6 false n = [.ipv6PrefixViaSlaac] ∧
     requiredActions .rgOrWagf .ipv6 true n = [.ipv6AddressViaDhcpv6IaNa] := by
@@ -291,20 +279,17 @@ def solicit (a : Actor) (managed : ManagedFlag) (n : Nat) (rapid pdExclude withI
   requestingRouter := true
 
 /-- Every Solicit is sent by a Requesting Router with at least one IA_PD option. -/
-@[req "REQ-24501-6.2.4.2-012" "REQ-24501-6.2.4.3-004" "REQ-24501-6.2.4.3-009"]
 theorem solicit_requestingRouter (a : Actor) (m : ManagedFlag) (n : Nat) (r p i : Bool) :
     (solicit a m n r p i).requestingRouter = true ∧ 1 ≤ (solicit a m n r p i).iaPdCount :=
   ⟨rfl, by simp [solicit]⟩
 
 /-- A UE (other than a 5G-RG or W-AGF) always includes OPTION_PD_EXCLUDE. -/
-@[req "REQ-24501-6.2.4.2-013" "REQ-24501-6.2.4.4-002"]
 theorem solicit_ue_pdExclude (m : ManagedFlag) (n : Nat) (r p i : Bool) :
     (solicit .ue m n r p i).oroPdExclude = true ∧
     (solicit .proseRelay m n r p i).oroPdExclude = true := ⟨rfl, rfl⟩
 
 /-- IA_NA is only sent together with IA_PD by a 5G-RG or W-AGF whose Router Advertisement had
 the managed flag set to one. -/
-@[req "REQ-24501-6.2.4.3-011"]
 theorem solicit_iaNa (a : Actor) (m : ManagedFlag) (n : Nat) (r p i : Bool)
     (h : (solicit a m n r p i).iaNa = true) : a = .rgOrWagf ∧ m = true := by
   cases a <;> simp_all [solicit]

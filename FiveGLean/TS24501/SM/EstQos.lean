@@ -142,10 +142,10 @@ def flowErrs (c : QosCtx) (defQfi : Option Nat) (cur : List QosFlowDescription)
 
 /-- Reaction to an error of a QoS rule or flow description. `none`: no error is diagnosed (case 6
 of the non-default rule replaced by a non-default one, case 8a). -/
-@[req "REQ-24501-6.4.1.3-075" "REQ-24501-6.4.1.3-076" "REQ-24501-6.4.1.3-077" "REQ-24501-6.4.1.3-078"
-  "REQ-24501-6.4.1.3-079" "REQ-24501-6.4.1.3-080" "REQ-24501-6.4.1.3-081" "REQ-24501-6.4.1.3-082"
-  "REQ-24501-6.4.1.3-083" "REQ-24501-6.4.1.3-084" "REQ-24501-6.4.1.3-085" "REQ-24501-6.4.1.3-086"
-  "REQ-24501-6.4.1.3-087" "REQ-24501-6.4.1.3-088" "REQ-24501-6.4.1.3-089" "REQ-24501-6.4.1.3-090"]
+@[req "REQ-24501-6.4.1.3-075" "REQ-24501-6.4.1.3-077" "REQ-24501-6.4.1.3-078"
+  "REQ-24501-6.4.1.3-080" "REQ-24501-6.4.1.3-083" "REQ-24501-6.4.1.3-084" "REQ-24501-6.4.1.3-085"
+  "REQ-24501-6.4.1.3-086" "REQ-24501-6.4.1.3-087" "REQ-24501-6.4.1.3-088" "REQ-24501-6.4.1.3-089"
+  "REQ-24501-6.4.1.3-090"]
 def reaction (cur : List QosRule) (defaultQfi : Option Nat) (it : Item) (e : QosErr) : Option Action :=
   match it with
   | .rule r =>

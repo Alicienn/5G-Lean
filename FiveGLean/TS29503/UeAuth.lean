@@ -24,7 +24,7 @@ namespace FiveGLean.TS29503.Ueau
 
 open FiveGLean.Spec FiveGLean.TS29500 FiveGLean.TS29518.Api
 open FiveGLean.TS29509 (AuthType)
-open FiveGLean.TS33501 (Octets HeAv AvPrime EapKeys SuciFields udmHeAv udmAvPrime sidfDeconceal)
+open FiveGLean.TS33501 (Octets HeAv AvPrime SuciFields udmHeAv udmAvPrime sidfDeconceal)
 open FiveGLean.TS29571 (SupportedFeatures)
 
 /-! ## Data types (clause 6.3.6) -/
@@ -171,7 +171,6 @@ structure Env where
   `none` when AUTS does not verify. The last argument numbers the vectors of one
   request. -/
   arpf : String → Option Resync → Nat → Option Quintet
-  eapKeys : EapKeys
   /-- The realms for which an anonymous SUCI is authorized. -/
   realmAllowed : String → Bool
 
@@ -276,7 +275,7 @@ def authorizedResult (e : Env) (snnBytes : String → Octets) (s : AuthSub) (id 
       match e.arpf s.supi q.resynchronizationInfo 0 with
       | Option.none => .error rejected
       | some x =>
-        match udmAvPrime e.eapKeys x.rand x.autn x.xres x.ck x.ik (snnBytes q.servingNetworkName) with
+        match udmAvPrime x.rand x.autn x.xres x.ck x.ik (snnBytes q.servingNetworkName) with
         | Option.none => .error rejected
         | some av => .ok (resultFor s (.method .eapAkaPrime) (some (.eapAkaPrime av)) id (routingOf s id))
     | .method m => .ok (resultFor s (.method m) Option.none id (routingOf s id))
@@ -435,7 +434,7 @@ theorem eap_vector_separation (e : Env) (f : String → Octets) (s : AuthSub) (i
         split at h
         · cases h
         · rename_i av hav
-          exact ⟨x, hx, FiveGLean.TS33501.avPrime_separation_bit _ _ _ _ _ _ _ _ hav⟩
+          exact ⟨x, hx, FiveGLean.TS33501.avPrime_separation_bit _ _ _ _ _ _ _ hav⟩
     · rename_i m _ h2 _
       cases h
       simp only [resultFor, Method.method.injEq] at hm
@@ -794,7 +793,7 @@ def generateProSeAv (e : Env) (snn : Octets) (id : UeIdentity) (resync : Option 
         match e.arpf supi resync 0 with
         | Option.none => .error rejected
         | some x =>
-          match udmAvPrime e.eapKeys x.rand x.autn x.xres x.ck x.ik snn with
+          match udmAvPrime x.rand x.autn x.xres x.ck x.ik snn with
           | Option.none => .error rejected
           | some av => .ok { authType := .method .eapAkaPrime, vectors := [av],
                              supi := if id.isSuci then some s.supi else Option.none }

@@ -23,7 +23,8 @@ Found while preparing this plan:
 | No NGAP message built by a machine was ever encoded | Closed for the PDU session lists (`InteropHarness/Builders.lean`); it found four builders that could not be encoded, now fixed |
 | The PDU Session Resource machines take an abstract transfer codec; only toy codecs exist | Open |
 | The NAS authentication and security mode control machines were never driven by decoded NAS messages | Closed: `InteropHarness/Endpoints.lean` |
-| The registration, service request and 5GSM state machines are never driven by decoded NAS messages | Open |
+| REGISTRATION ACCEPT and PDU SESSION ESTABLISHMENT ACCEPT never reached the UE machines as octets | Closed: `InteropHarness/Sessions.lean` |
+| The AMF and SMF sides of registration and session establishment, service request, release and deregistration machines are never driven by decoded NAS messages | Open |
 | SBI messages are read as JSON by the harness; no model of the SBI services is run | Open |
 | RRC is absent from every composition | Open |
 
@@ -120,13 +121,16 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 machine. `E2E-PDU-RELEASE` (4.3.4) checks the 5GSM messages and their delivery.
 `E2E-REJECT-SLICE` (cause #62) and `E2E-REJECT-DNN` (cause #91, TS 24.501 5.4.5) check the cause and,
 for the DNN, how the refused 5GSM message returns to the UE. `E2E-DEREGISTRATION` (4.2.2.3): the
-captured request is lost (finding F4); the failure cases are in the proofs.
+captured request is lost (finding F4); the model UE builds the request that was meant, and the
+failure cases are in the proofs.
 
 ## Next steps, in order
 
 1. **PDU session transfer codec** for the `PduSession` machines (PER of the setup request and response
    transfers), so that they replay the captured setups like the UE context machine does.
-2. **5GMM and 5GSM state machines** driven by the decoded NAS messages of the captures.
+2. **The remaining 5GMM and 5GSM state machines** on the decoded NAS messages of the captures: the
+   AMF and SMF sides, and the service request. The UE side of the registration, the configuration
+   update, the session establishment and release and the de-registration is done.
 3. **A second UE and node implementation** (for example srsRAN or OpenAirInterface), which also gives
    Xn and N2 handover captures: UERANSIM does not provide them here.
 4. **Service request that succeeds**, and a QoS flow added by a policy change.

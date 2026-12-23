@@ -41,6 +41,9 @@ structure Ue where
   /-- UL segmentation support with the network indication for each form. -/
   segmentation : Bool := false
   maxCapaSegmentation : Bool := false
+  /-- A GNSS position fix in RRC_CONNECTED is supported. -/
+  gnssFix : Bool := false
+  /-- `gnss-PositionFixDurationReporting` is in SIB2. -/
   gnssFixReporting : Bool := false
   deriving Repr, DecidableEq
 
@@ -66,6 +69,12 @@ def ciot (ue : Ue) (u : Upper) : Bool × Bool × Bool × Bool :=
   (ue.ciotEps && u.attachWithoutPdn, ue.ciotEps && u.upCiot,
     ue.ciotEps && !ue.nbIot && u.cpCiot, ue.ciot5gs && !ue.nbIot && u.cpCiot5gs)
 
+/-- UL gaps, IAB and the largest segment count, the last not for NB-IoT and only
+during an attach or tracking area update. -/
+@[req "REQ-36331-5.3.3.4-082" "REQ-36331-5.3.3.4-145" "REQ-36331-5.3.3.4-148"]
+def flags (ue : Ue) (u : Upper) : Bool × Bool × Bool :=
+  (ue.needsUlGaps, ue.iab, ue.maxCapaSegmentation && !ue.nbIot && u.attachOrTau)
+
 /-- Assemble the optional fields. -/
 @[req "REQ-36331-5.3.3.4-063" "REQ-36331-5.3.3.4-070" "REQ-36331-5.3.3.4-071"
   "REQ-36331-5.3.3.4-081"]
@@ -75,18 +84,10 @@ def setupOptions (ue : Ue) (u : Upper) : SetupOptions :=
     rnSubframeConfigReq := ue.rn
     dcnId := if ue.epc then u.dcnId else none
     lteM := !ue.epc && ue.bl
-    rlos := !ue.epc && u.rlosAccess
-    ulGaps := ue.needsUlGaps
-    iabNode := ue.iab
-    maxCapaSegments := ue.maxCapaSegmentation && !ue.nbIot && u.attachOrTau }
-
-/-- UL gaps, IAB and the largest segment count. -/
-@[req "REQ-36331-5.3.3.4-082" "REQ-36331-5.3.3.4-145" "REQ-36331-5.3.3.4-148"]
-theorem setup_flags (ue : Ue) (u : Upper) :
-    (setupOptions ue u).ulGaps = ue.needsUlGaps ∧ (setupOptions ue u).iabNode = ue.iab ∧
-      (setupOptions ue u).maxCapaSegments =
-        (ue.maxCapaSegmentation && !ue.nbIot && u.attachOrTau) := by
-  simp [setupOptions]
+    rlos := !ue.nbIot && u.rlosAccess
+    ulGaps := (flags ue u).1
+    iabNode := (flags ue u).2.1
+    maxCapaSegments := (flags ue u).2.2 }
 
 /-- UL segmentation may be indicated, never for NB-IoT. -/
 @[req "REQ-36331-5.3.3.4-084"]
@@ -109,13 +110,20 @@ and requested by the system information. -/
 @[req "REQ-36331-5.3.3.4-146" "REQ-36331-5.3.3.4-147" "REQ-36331-5.3.3.4-209"
   "REQ-36331-5.3.3.4-210"]
 def gnss (ue : Ue) (remaining fixDuration : Nat) : Gnss :=
-  if ue.ntn then ⟨some remaining, if ue.gnssFixReporting then some fixDuration else none⟩
+  if ue.ntn then
+    ⟨some remaining, if ue.gnssFix && ue.gnssFixReporting then some fixDuration else none⟩
   else ⟨none, none⟩
 
-/-- The stored mobility state and other items of NB-IoT and resume. -/
-@[req "REQ-36331-5.3.3.4-067" "REQ-36331-5.3.3.4-197"]
+/-- The mobility state before connecting is sent by an EPC UE other than
+NB-IoT. -/
+@[req "REQ-36331-5.3.3.4-067"]
 def mobilityState (epc nbIot : Bool) (stateBeforeConnected : Nat) : Option Nat :=
   if epc && !nbIot then some stateBeforeConnected else none
+
+/-- In the resume complete message it is sent when resuming from suspension. -/
+@[req "REQ-36331-5.3.3.4-197"]
+def resumeMobilityState (nbIot fromSuspended : Bool) (stateBeforeConnected : Nat) : Option Nat :=
+  if !nbIot && fromSuspended then some stateBeforeConnected else none
 
 /-- The stored `pur-ConfigID` is sent unless the setup answers a transmission
 using that resource. -/
@@ -137,16 +145,19 @@ structure ResumeReports where
   measResultListIdleNr : Option (List Nat)
   deriving Repr, DecidableEq
 
-/-- Each list takes the stored report of its kind. -/
+/-- When the resume message has `idleModeMeasurementReq` (not for NB-IoT), each
+list takes the stored report of its kind. -/
 @[req "REQ-36331-5.3.3.4-200" "REQ-36331-5.3.3.4-201" "REQ-36331-5.3.3.4-202"]
-def resumeReports (v : IdleReports) : ResumeReports := ⟨v.eutraR15, v.eutraR16, v.nr⟩
+def resumeReports (nbIot requested : Bool) (v : IdleReports) : ResumeReports :=
+  if !nbIot && requested then ⟨v.eutraR15, v.eutraR16, v.nr⟩ else ⟨none, none, none⟩
 
-/-- The stored reports are discarded only once delivery is confirmed. -/
+/-- The requested reports are discarded only once delivery is confirmed. -/
 @[req "REQ-36331-5.3.3.4-203"]
-def afterDelivery (confirmed : Bool) (v : IdleReports) : IdleReports :=
-  if confirmed then {} else v
+def afterDelivery (nbIot requested confirmed : Bool) (v : IdleReports) : IdleReports :=
+  if !nbIot && requested && confirmed then {} else v
 
-theorem kept_until_confirmed (v : IdleReports) : afterDelivery false v = v := rfl
+theorem kept_until_confirmed (n r : Bool) (v : IdleReports) : afterDelivery n r false v = v := by
+  simp [afterDelivery]
 
 /-- The serving cell measurements are included for NB-IoT when the system
 information asks and the UE supports it. -/

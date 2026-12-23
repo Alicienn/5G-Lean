@@ -85,15 +85,21 @@ class Table:
         return [i for no in range(line, self.ends[line]) for i in g.line_ids(self.ids, no)]
 
     def emit(self, items, doc, binders="", hyps="", proof=None):
-        """`items`: (statement, proof term, ids) per check."""
+        """`items`: (statement, proof term, ids) per check. Checks of the same cell (same ids)
+        stay together, so that the declaration that carries a link states the cell for every
+        rank and codebook mode of its row."""
+        merged = {}
+        for n, (statement, term, ids) in enumerate(items):
+            key = tuple(dict.fromkeys(ids)) or n
+            merged.setdefault(key, []).append((statement, term))
         groups, cur, cur_ids = [], [], []
-        for statement, term, ids in items:
+        for key, pairs in merged.items():
+            ids = list(key) if isinstance(key, tuple) else []
             for piece in [ids[i:i + 4] for i in range(0, len(ids), 4)] or [[]]:
                 if cur and len(cur_ids) + len(piece) > 4:
                     groups.append((cur, cur_ids))
                     cur, cur_ids = [], []
-                if (statement, term) not in cur:
-                    cur.append((statement, term))
+                cur += [pair for pair in pairs if pair not in cur]
                 cur_ids = cur_ids + piece
         if cur:
             groups.append((cur, cur_ids))
@@ -128,7 +134,12 @@ def table1(t, rows):
                   ("4 < p.ports", True), ("p.ports = 4", False),
                   ("p.ports = 8 ∨ p.ports = 12", False), ("16 ≤ p.ports", False),
                   (None, False), (None, False), (None, False), (None, False)]
-    for row, (ports, n2) in zip(data, conditions):
+    # the whole condition of each row label, as hypotheses
+    labels = ["(_hp : 2 < p.ports) (_hn : 1 < p.n2)", "(_hp : 2 < p.ports)", None,
+              "(_hn : 1 < p.n2)", None, None, None, None, None,
+              "(_hp : p.n1 = 4 ∧ p.n2 = 1)", "(_hp : 2 < p.n1 ∧ p.n2 = 2)",
+              "(_hp : (4 < p.n1 ∧ p.n2 = 1) ∨ (p.n1 = 2 ∧ p.n2 = 2) ∨ (2 < p.n1 ∧ 2 < p.n2))"]
+    for row, (ports, n2), extra in zip(data, conditions, labels):
         cells = [c for _, c in row]
         label, values = norm(cells[0]), [norm(c) for c in cells[1:]]
         ranks = ranks_of(label)
@@ -176,10 +187,18 @@ def table1(t, rows):
                 call = f"sp_rank58 p m {v} (by decide)"
             items.append((f"(spPmiBits p m {v}).i13 = {i13}", f"({call}).1", t.cell_ids(row[2])))
             items.append((f"(spPmiBits p m {v}).i2 = {i2}", f"({call}).2", t.cell_ids(row[3])))
-        items[0] = (items[0][0], items[0][1], label_ids + items[0][2])
+        items = with_label(items, label_ids)
+        if extra:
+            hyps.insert(0, extra)
         hyp = " ".join(dict.fromkeys(hyps))
         t.emit(items, f"rank {' or '.join(map(str, ranks))}",
                "(p : Panel) (m : CodebookMode)", hyp)
+
+
+def with_label(items, label_ids):
+    """Attach the ids of the row label to every check of the first cell."""
+    first = items[0][2]
+    return [(s, t, label_ids + ids if ids == first else ids) for s, t, ids in items]
 
 
 def header_of(rows, names, skip_blank):
@@ -204,13 +223,7 @@ def header_of(rows, names, skip_blank):
     raise AssertionError("no column names")
 
 
-def check_names(t, rows, lean_names, names, skip_blank=False):
-    items = [(f'{lean_names}[{k}]? = some "{names[k]}"', "rfl", t.cell_ids(cell))
-             for k, cell in header_of(rows, names, skip_blank)]
-    t.emit(items, "column names")
-
-
-def column_table(t, rows, names, lean_names, cases):
+def column_table(t, rows, names, cases):
     """`cases(label)`: list of (model term, binders) per rank of the row."""
     for row in rows:
         if not is_rank(row):
@@ -223,13 +236,13 @@ def column_table(t, rows, names, lean_names, cases):
             for k, cell in enumerate(cells):
                 items.append((f"({term})[{k}]? = some ({value(cell[1])})", "rfl",
                               t.cell_ids(cell)))
-        items[0] = (items[0][0], items[0][1], t.cell_ids(row[0]) + items[0][2])
+        items = with_label(items, t.cell_ids(row[0]))
         t.emit(items, f"rank {' or '.join(map(str, ranks_of(label)))}", binders)
 
 
 def table2(t, rows):
     names = ["i1,3", "i1,4,1", "i1,4,2", "i1,4,3", "i2", "i2,0", "i2,1", "i2,2"]
-    check_names(t, rows, "mpColumnNames", names, skip_blank=True)
+    header_of(rows, names, skip_blank=True)
     seen = 0
     for row in rows:
         if not is_rank(row):
@@ -240,13 +253,14 @@ def table2(t, rows):
         mode = int(re.search(r"codebookMode=(\d)", label)[1])
         ranks = ranks_of(label)
         # `N1 N2 = 2` for the rows of rank 2 alone and of rank 3 or 4, `> 2` for ranks 2 to 4.
-        two = "false" if ranks == [2, 3, 4] else "true"
+        # Rank 1 has no condition on `N1 N2`: both cases are stated.
+        twos = ["true", "false"] if ranks == [1] else ["false" if ranks == [2, 3, 4] else "true"]
         cells = row[1:]
         assert len(cells) == 1 + len(names), (label, len(cells))
         items = [(f"(mpColumns {ng} {two} .mode{mode} {v})[{k}]? = some ({value(cell[1])})",
                   "rfl", t.cell_ids(cell))
-                 for v in ranks for k, cell in enumerate(cells[1:])]
-        items[0] = (items[0][0], items[0][1], t.cell_ids(row[0]) + items[0][2])
+                 for v in ranks for two in twos for k, cell in enumerate(cells[1:])]
+        items = with_label(items, t.cell_ids(row[0]))
         t.emit(items, f"Ng = {ng}, codebookMode {mode}, rank {' or '.join(map(str, ranks))}")
         seen += 1
     assert seen == 12, seen
@@ -278,17 +292,11 @@ def main():
             assert len(header) == 1
             table1(t, rows)
         elif name == "1A":
-            check_names(t, rows, "r19ModeANames",
-                        ["(i1,1,i1,2)", "i1,3", "(i1,1,2,i1,2,2)", "(i1,1,3,i1,2,3)",
-                         "(i1,1,4,i1,2,4)", "i2"])
-            column_table(t, rows, range(6), "r19ModeANames",
+            column_table(t, rows, range(6),
                          lambda label: [(f"r19ModeA p {v} i13", "(p : Panel) (i13 : Nat)")
                                         for v in ranks_of(label)])
         elif name == "1B":
-            check_names(t, rows, "r19ModeBNames",
-                        ["i1,1", "i1,2,1", "i1,2,2", "i1,2,3", "i1,2,4", "i1,2", "i2,1", "i2,2",
-                         "i2,3", "i2,4"])
-            column_table(t, rows, range(10), "r19ModeBNames",
+            column_table(t, rows, range(10),
                          lambda label: [(f"r19ModeB p {v}", "(p : Panel)") for v in ranks_of(label)])
         elif name == "2":
             table2(t, rows)
@@ -296,12 +304,12 @@ def main():
             names = ["(i1,1,1,i1,2,1)", "i1,3,1", "(i1,1,2,i1,2,2)", "i1,3,2",
                      "(i1,1,3,i1,2,3)", "i1,3,3", "(i1,1,4,i1,2,4)", "i1,3,4", "i1,4,1", "i1,4,2",
                      "i1,4,3", "i2,1", "i2,2", "i2,3", "i2,4"]
-            check_names(t, rows, "mpR19Names", names)
+            header_of(rows, names, skip_blank=False)
 
             def cases(label):
                 ng = int(re.search(r"Ng=(\d)", re.sub(r"[_{}]", "", label))[1])
                 return [(f"mpR19Bits p {ng} {v}", "(p : Panel)") for v in ranks_of(label)]
-            column_table(t, rows, names, "mpR19Names", cases)
+            column_table(t, rows, names, cases)
         seen.append(name)
     assert seen == ["1", "1A", "1B", "2", "2A"], seen
     out.append("\nend FiveGLean.TS38212.Csi\n")

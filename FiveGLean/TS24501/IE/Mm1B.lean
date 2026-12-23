@@ -122,8 +122,8 @@ def setPtr (s : Fin 1024) (p : Fin 64) : Bytes :=
 /-- Odd/even indication: `true` for an odd number of identity digits. -/
 def oddFlag (rest : List (Fin 10)) : Bool := rest.length % 2 == 0
 
-@[req "REQ-24501-9.11.3.4-004" "REQ-24501-9.11.3.4-005" "REQ-24501-9.11.3.4-006"
-  "REQ-24501-9.11.3.4-014" "REQ-24501-9.11.3.4-016" "REQ-24501-9.11.3.4-017"]
+@[req "REQ-24501-9.11.3.4-004" "REQ-24501-9.11.3.4-006" "REQ-24501-9.11.3.4-014"
+  "REQ-24501-9.11.3.4-016" "REQ-24501-9.11.3.4-017"]
 def encode : MobileIdentity → Bytes
   | noIdentity => [octet 0]
   | suciImsi p r s k o =>

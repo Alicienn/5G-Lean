@@ -46,7 +46,6 @@ def authenticationResponse : MsgSpec where
   ]
 
 /-- AUTHENTICATION RESULT (clause 8.2.3). -/
-@[req "REQ-24501-8.2.3.2-001" "REQ-24501-8.2.3.3-001"]
 def authenticationResult : MsgSpec where
   name := "AUTHENTICATION RESULT"
   clause := "8.2.3"
@@ -64,7 +63,6 @@ def authenticationResult : MsgSpec where
   ]
 
 /-- AUTHENTICATION FAILURE (clause 8.2.4). -/
-@[req "REQ-24501-8.2.4.2-001" "REQ-24501-8.2.4.2-002"]
 def authenticationFailure : MsgSpec where
   name := "AUTHENTICATION FAILURE"
   clause := "8.2.4"
@@ -79,7 +77,6 @@ def authenticationFailure : MsgSpec where
   ]
 
 /-- AUTHENTICATION REJECT (clause 8.2.5). -/
-@[req "REQ-24501-8.2.5.1-001"]
 def authenticationReject : MsgSpec where
   name := "AUTHENTICATION REJECT"
   clause := "8.2.5"
@@ -92,7 +89,7 @@ def authenticationReject : MsgSpec where
   ]
 
 /-- REGISTRATION REQUEST (clause 8.2.6). -/
-@[req "REQ-24501-8.2.6.10-001" "REQ-24501-8.2.6.11-001" "REQ-24501-8.2.6.12-001" "REQ-24501-8.2.6.12-002" "REQ-24501-8.2.6.13-001" "REQ-24501-8.2.6.14-001" "REQ-24501-8.2.6.15-001" "REQ-24501-8.2.6.16-001" "REQ-24501-8.2.6.16-002" "REQ-24501-8.2.6.17-001" "REQ-24501-8.2.6.17A-001" "REQ-24501-8.2.6.18-001" "REQ-24501-8.2.6.18-002" "REQ-24501-8.2.6.18-003" "REQ-24501-8.2.6.18-004" "REQ-24501-8.2.6.18-005" "REQ-24501-8.2.6.18-006" "REQ-24501-8.2.6.19-001" "REQ-24501-8.2.6.2-001" "REQ-24501-8.2.6.20-001" "REQ-24501-8.2.6.20-002" "REQ-24501-8.2.6.20-003" "REQ-24501-8.2.6.20-004" "REQ-24501-8.2.6.21-001" "REQ-24501-8.2.6.22-001" "REQ-24501-8.2.6.23-001" "REQ-24501-8.2.6.24-001" "REQ-24501-8.2.6.25-001" "REQ-24501-8.2.6.26-001" "REQ-24501-8.2.6.27-001" "REQ-24501-8.2.6.28-001" "REQ-24501-8.2.6.29-001" "REQ-24501-8.2.6.3-001" "REQ-24501-8.2.6.30-001" "REQ-24501-8.2.6.32-001" "REQ-24501-8.2.6.33-001" "REQ-24501-8.2.6.34-001" "REQ-24501-8.2.6.35-001" "REQ-24501-8.2.6.35-002" "REQ-24501-8.2.6.36-001" "REQ-24501-8.2.6.37-001" "REQ-24501-8.2.6.38-001" "REQ-24501-8.2.6.39-001" "REQ-24501-8.2.6.4-001" "REQ-24501-8.2.6.40-001" "REQ-24501-8.2.6.41-001" "REQ-24501-8.2.6.42-001" "REQ-24501-8.2.6.43-001" "REQ-24501-8.2.6.6-001" "REQ-24501-8.2.6.7-001" "REQ-24501-8.2.6.8-001" "REQ-24501-8.2.6.9-001"]
+@[req "REQ-24501-8.2.6.10-001"]
 def registrationRequest : MsgSpec where
   name := "REGISTRATION REQUEST"
   clause := "8.2.6"
@@ -151,7 +148,7 @@ def registrationRequest : MsgSpec where
   ]
 
 /-- REGISTRATION ACCEPT (clause 8.2.7). -/
-@[req "REQ-24501-8.2.7.10-001" "REQ-24501-8.2.7.11-001" "REQ-24501-8.2.7.12-001" "REQ-24501-8.2.7.13-001" "REQ-24501-8.2.7.14-001" "REQ-24501-8.2.7.15-001" "REQ-24501-8.2.7.16-001" "REQ-24501-8.2.7.16-002" "REQ-24501-8.2.7.17-001" "REQ-24501-8.2.7.18-001" "REQ-24501-8.2.7.19-001" "REQ-24501-8.2.7.2-001" "REQ-24501-8.2.7.20-001" "REQ-24501-8.2.7.21-001" "REQ-24501-8.2.7.23-001" "REQ-24501-8.2.7.24-001" "REQ-24501-8.2.7.25-001" "REQ-24501-8.2.7.26-001" "REQ-24501-8.2.7.26-002" "REQ-24501-8.2.7.26A-001" "REQ-24501-8.2.7.27-001" "REQ-24501-8.2.7.27-002" "REQ-24501-8.2.7.27-003" "REQ-24501-8.2.7.28-001" "REQ-24501-8.2.7.28-002" "REQ-24501-8.2.7.28-003" "REQ-24501-8.2.7.29-001" "REQ-24501-8.2.7.3-001" "REQ-24501-8.2.7.30-001" "REQ-24501-8.2.7.32-001" "REQ-24501-8.2.7.33-001" "REQ-24501-8.2.7.34-001" "REQ-24501-8.2.7.36-001" "REQ-24501-8.2.7.37-001" "REQ-24501-8.2.7.37-002" "REQ-24501-8.2.7.37-003" "REQ-24501-8.2.7.37-004" "REQ-24501-8.2.7.37-005" "REQ-24501-8.2.7.38-001" "REQ-24501-8.2.7.39-001" "REQ-24501-8.2.7.39-002" "REQ-24501-8.2.7.39-003" "REQ-24501-8.2.7.39-004" "REQ-24501-8.2.7.39-005" "REQ-24501-8.2.7.4-001" "REQ-24501-8.2.7.40-001" "REQ-24501-8.2.7.41-001" "REQ-24501-8.2.7.41-002" "REQ-24501-8.2.7.42-001" "REQ-24501-8.2.7.43-001" "REQ-24501-8.2.7.44-001" "REQ-24501-8.2.7.45-001" "REQ-24501-8.2.7.46-001" "REQ-24501-8.2.7.47-001" "REQ-24501-8.2.7.5-001" "REQ-24501-8.2.7.5-002" "REQ-24501-8.2.7.5-003" "REQ-24501-8.2.7.5-004" "REQ-24501-8.2.7.5-005" "REQ-24501-8.2.7.5-006" "REQ-24501-8.2.7.50-001" "REQ-24501-8.2.7.51-001" "REQ-24501-8.2.7.51-002" "REQ-24501-8.2.7.52-001" "REQ-24501-8.2.7.53-001" "REQ-24501-8.2.7.54.1-001" "REQ-24501-8.2.7.54.1-002" "REQ-24501-8.2.7.54.2-001" "REQ-24501-8.2.7.54.3-001" "REQ-24501-8.2.7.54.5-001" "REQ-24501-8.2.7.54.6-001" "REQ-24501-8.2.7.55-001" "REQ-24501-8.2.7.56-001" "REQ-24501-8.2.7.57-001" "REQ-24501-8.2.7.58-001" "REQ-24501-8.2.7.59-001" "REQ-24501-8.2.7.6-001" "REQ-24501-8.2.7.60-001" "REQ-24501-8.2.7.61-001" "REQ-24501-8.2.7.63-001" "REQ-24501-8.2.7.64-001" "REQ-24501-8.2.7.7-001" "REQ-24501-8.2.7.8-001" "REQ-24501-8.2.7.8-002" "REQ-24501-8.2.7.9-001"]
+@[req "REQ-24501-8.2.7.15-001" "REQ-24501-8.2.7.18-001" "REQ-24501-8.2.7.19-001" "REQ-24501-8.2.7.2-001" "REQ-24501-8.2.7.20-001" "REQ-24501-8.2.7.21-001" "REQ-24501-8.2.7.3-001" "REQ-24501-8.2.7.4-001" "REQ-24501-8.2.7.43-001" "REQ-24501-8.2.7.44-001" "REQ-24501-8.2.7.45-001" "REQ-24501-8.2.7.46-001" "REQ-24501-8.2.7.56-001" "REQ-24501-8.2.7.57-001" "REQ-24501-8.2.7.60-001" "REQ-24501-8.2.7.61-001" "REQ-24501-8.2.7.64-001" "REQ-24501-8.2.7.8-001"]
 def registrationAccept : MsgSpec where
   name := "REGISTRATION ACCEPT"
   clause := "8.2.7"
@@ -228,7 +225,7 @@ def registrationAccept : MsgSpec where
   ]
 
 /-- REGISTRATION COMPLETE (clause 8.2.8). -/
-@[req "REQ-24501-8.2.8.2-001" "REQ-24501-8.2.8.2-002"]
+@[req "REQ-24501-8.2.8.2-001"]
 def registrationComplete : MsgSpec where
   name := "REGISTRATION COMPLETE"
   clause := "8.2.8"
@@ -241,7 +238,7 @@ def registrationComplete : MsgSpec where
   ]
 
 /-- REGISTRATION REJECT (clause 8.2.9). -/
-@[req "REQ-24501-8.2.9.10-001" "REQ-24501-8.2.9.13-001" "REQ-24501-8.2.9.14-001" "REQ-24501-8.2.9.15-001" "REQ-24501-8.2.9.2-001" "REQ-24501-8.2.9.3-001" "REQ-24501-8.2.9.5-001" "REQ-24501-8.2.9.6-001" "REQ-24501-8.2.9.7-001" "REQ-24501-8.2.9.8-001" "REQ-24501-8.2.9.9-001"]
+@[req "REQ-24501-8.2.9.8-001"]
 def registrationReject : MsgSpec where
   name := "REGISTRATION REJECT"
   clause := "8.2.9"
@@ -270,7 +267,6 @@ def registrationReject : MsgSpec where
   ]
 
 /-- UL NAS TRANSPORT (clause 8.2.10). -/
-@[req "REQ-24501-8.2.10.10-001" "REQ-24501-8.2.10.11-001" "REQ-24501-8.2.10.12-001" "REQ-24501-8.2.10.2-001" "REQ-24501-8.2.10.3-001" "REQ-24501-8.2.10.4-001" "REQ-24501-8.2.10.5-001" "REQ-24501-8.2.10.6-001" "REQ-24501-8.2.10.7-001" "REQ-24501-8.2.10.8-001" "REQ-24501-8.2.10.9-001" "REQ-24501-8.2.10.9-002" "REQ-24501-8.2.10.9-003"]
 def ulNasTransport : MsgSpec where
   name := "UL NAS TRANSPORT"
   clause := "8.2.10"
@@ -297,7 +293,6 @@ def ulNasTransport : MsgSpec where
   ]
 
 /-- DL NAS TRANSPORT (clause 8.2.11). -/
-@[req "REQ-24501-8.2.11.2-001" "REQ-24501-8.2.11.4-001" "REQ-24501-8.2.11.5-001" "REQ-24501-8.2.11.6-001"]
 def dlNasTransport : MsgSpec where
   name := "DL NAS TRANSPORT"
   clause := "8.2.11"
@@ -318,7 +313,6 @@ def dlNasTransport : MsgSpec where
   ]
 
 /-- DEREGISTRATION REQUEST (clause 8.2.12). -/
-@[req "REQ-24501-8.2.12.2-001" "REQ-24501-8.2.12.3-001"]
 def deregistrationRequest : MsgSpec where
   name := "DEREGISTRATION REQUEST"
   clause := "8.2.12"
@@ -346,7 +340,7 @@ def deregistrationAccept : MsgSpec where
   nonImperative := []
 
 /-- DEREGISTRATION REQUEST (clause 8.2.14). -/
-@[req "REQ-24501-8.2.14.3-001" "REQ-24501-8.2.14.4-001" "REQ-24501-8.2.14.5-001" "REQ-24501-8.2.14.6-001" "REQ-24501-8.2.14.7-001" "REQ-24501-8.2.14.7A-001" "REQ-24501-8.2.14.8-001"]
+@[req "REQ-24501-8.2.14.4-001" "REQ-24501-8.2.14.7-001"]
 def deregistrationRequestC8_2_14 : MsgSpec where
   name := "DEREGISTRATION REQUEST"
   clause := "8.2.14"
@@ -382,7 +376,6 @@ def deregistrationAcceptC8_2_15 : MsgSpec where
   nonImperative := []
 
 /-- SERVICE REQUEST (clause 8.2.16). -/
-@[req "REQ-24501-8.2.16.2-001" "REQ-24501-8.2.16.3-001" "REQ-24501-8.2.16.4-001" "REQ-24501-8.2.16.5-001" "REQ-24501-8.2.16.6-001" "REQ-24501-8.2.16.7-001"]
 def serviceRequest : MsgSpec where
   name := "SERVICE REQUEST"
   clause := "8.2.16"
@@ -404,7 +397,7 @@ def serviceRequest : MsgSpec where
   ]
 
 /-- SERVICE ACCEPT (clause 8.2.17). -/
-@[req "REQ-24501-8.2.17.2-001" "REQ-24501-8.2.17.3-001" "REQ-24501-8.2.17.4-001" "REQ-24501-8.2.17.6-001" "REQ-24501-8.2.17.7-001"]
+@[req "REQ-24501-8.2.17.7-001"]
 def serviceAccept : MsgSpec where
   name := "SERVICE ACCEPT"
   clause := "8.2.17"
@@ -424,7 +417,7 @@ def serviceAccept : MsgSpec where
   ]
 
 /-- SERVICE REJECT (clause 8.2.18). -/
-@[req "REQ-24501-8.2.18.2-001" "REQ-24501-8.2.18.3-001" "REQ-24501-8.2.18.5-001" "REQ-24501-8.2.18.6-001" "REQ-24501-8.2.18.7-001" "REQ-24501-8.2.18.8-001" "REQ-24501-8.2.18.9-001"]
+@[req "REQ-24501-8.2.18.7-001"]
 def serviceReject : MsgSpec where
   name := "SERVICE REJECT"
   clause := "8.2.18"
@@ -449,7 +442,7 @@ def serviceReject : MsgSpec where
   ]
 
 /-- CONFIGURATION UPDATE COMMAND (clause 8.2.19). -/
-@[req "REQ-24501-8.2.19.10-001" "REQ-24501-8.2.19.11-001" "REQ-24501-8.2.19.12-001" "REQ-24501-8.2.19.13-001" "REQ-24501-8.2.19.14-001" "REQ-24501-8.2.19.15-001" "REQ-24501-8.2.19.16-001" "REQ-24501-8.2.19.17-001" "REQ-24501-8.2.19.18-001" "REQ-24501-8.2.19.19-001" "REQ-24501-8.2.19.2-001" "REQ-24501-8.2.19.20-001" "REQ-24501-8.2.19.21-001" "REQ-24501-8.2.19.22-001" "REQ-24501-8.2.19.23-001" "REQ-24501-8.2.19.24-001" "REQ-24501-8.2.19.25-001" "REQ-24501-8.2.19.26-001" "REQ-24501-8.2.19.27-001" "REQ-24501-8.2.19.27-002" "REQ-24501-8.2.19.28-001" "REQ-24501-8.2.19.29-001" "REQ-24501-8.2.19.3-001" "REQ-24501-8.2.19.30-001" "REQ-24501-8.2.19.31-001" "REQ-24501-8.2.19.32-001" "REQ-24501-8.2.19.33-001" "REQ-24501-8.2.19.34-001" "REQ-24501-8.2.19.35-001" "REQ-24501-8.2.19.36-001" "REQ-24501-8.2.19.37-001" "REQ-24501-8.2.19.38-001" "REQ-24501-8.2.19.39-001" "REQ-24501-8.2.19.4-001" "REQ-24501-8.2.19.40-001" "REQ-24501-8.2.19.41-001" "REQ-24501-8.2.19.42-001" "REQ-24501-8.2.19.43-001" "REQ-24501-8.2.19.44-001" "REQ-24501-8.2.19.45-001" "REQ-24501-8.2.19.47-001" "REQ-24501-8.2.19.48-001" "REQ-24501-8.2.19.5-001" "REQ-24501-8.2.19.6-001" "REQ-24501-8.2.19.7-001" "REQ-24501-8.2.19.8-001" "REQ-24501-8.2.19.9-001"]
+@[req "REQ-24501-8.2.19.10-001" "REQ-24501-8.2.19.11-001" "REQ-24501-8.2.19.19-001" "REQ-24501-8.2.19.28-001" "REQ-24501-8.2.19.29-001" "REQ-24501-8.2.19.3-001" "REQ-24501-8.2.19.30-001" "REQ-24501-8.2.19.39-001" "REQ-24501-8.2.19.4-001" "REQ-24501-8.2.19.40-001" "REQ-24501-8.2.19.41-001" "REQ-24501-8.2.19.42-001" "REQ-24501-8.2.19.43-001" "REQ-24501-8.2.19.44-001" "REQ-24501-8.2.19.45-001" "REQ-24501-8.2.19.48-001" "REQ-24501-8.2.19.6-001" "REQ-24501-8.2.19.7-001" "REQ-24501-8.2.19.8-001" "REQ-24501-8.2.19.9-001"]
 def configurationUpdateCommand : MsgSpec where
   name := "CONFIGURATION UPDATE COMMAND"
   clause := "8.2.19"
@@ -556,7 +549,6 @@ def notification : MsgSpec where
   nonImperative := []
 
 /-- NOTIFICATION RESPONSE (clause 8.2.24). -/
-@[req "REQ-24501-8.2.24.2-001"]
 def notificationResponse : MsgSpec where
   name := "NOTIFICATION RESPONSE"
   clause := "8.2.24"
@@ -569,7 +561,6 @@ def notificationResponse : MsgSpec where
   ]
 
 /-- SECURITY MODE COMMAND (clause 8.2.25). -/
-@[req "REQ-24501-8.2.25.2-001" "REQ-24501-8.2.25.4-001" "REQ-24501-8.2.25.5-001" "REQ-24501-8.2.25.5-002" "REQ-24501-8.2.25.5-003" "REQ-24501-8.2.25.7-001" "REQ-24501-8.2.25.8-001" "REQ-24501-8.2.25.9-001"]
 def securityModeCommand : MsgSpec where
   name := "SECURITY MODE COMMAND"
   clause := "8.2.25"
@@ -593,7 +584,6 @@ def securityModeCommand : MsgSpec where
   ]
 
 /-- SECURITY MODE COMPLETE (clause 8.2.26). -/
-@[req "REQ-24501-8.2.26.2-001" "REQ-24501-8.2.26.3-001" "REQ-24501-8.2.26.4-001" "REQ-24501-8.2.26.4-002"]
 def securityModeComplete : MsgSpec where
   name := "SECURITY MODE COMPLETE"
   clause := "8.2.26"
@@ -620,7 +610,6 @@ def fivegmmStatus : MsgSpec where
   nonImperative := []
 
 /-- CONTROL PLANE SERVICE REQUEST (clause 8.2.30). -/
-@[req "REQ-24501-8.2.30.10-001" "REQ-24501-8.2.30.11-001" "REQ-24501-8.2.30.12-001" "REQ-24501-8.2.30.13-001" "REQ-24501-8.2.30.2-001" "REQ-24501-8.2.30.3-001" "REQ-24501-8.2.30.4-001" "REQ-24501-8.2.30.5-001" "REQ-24501-8.2.30.6-001" "REQ-24501-8.2.30.7-001" "REQ-24501-8.2.30.7-002" "REQ-24501-8.2.30.7-003" "REQ-24501-8.2.30.8-001" "REQ-24501-8.2.30.9-001"]
 def controlPlaneServiceRequest : MsgSpec where
   name := "CONTROL PLANE SERVICE REQUEST"
   clause := "8.2.30"
@@ -699,7 +688,6 @@ def relayKeyRequest : MsgSpec where
   nonImperative := []
 
 /-- RELAY KEY ACCEPT (clause 8.2.35). -/
-@[req "REQ-24501-8.2.35.2-001"]
 def relayKeyAccept : MsgSpec where
   name := "RELAY KEY ACCEPT"
   clause := "8.2.35"
@@ -755,7 +743,6 @@ def relayAuthenticationResponse : MsgSpec where
   nonImperative := []
 
 /-- PDU SESSION ESTABLISHMENT REQUEST (clause 8.3.1). -/
-@[req "REQ-24501-8.3.1.10-001" "REQ-24501-8.3.1.10-002" "REQ-24501-8.3.1.10-003" "REQ-24501-8.3.1.10-004" "REQ-24501-8.3.1.11-001" "REQ-24501-8.3.1.12-001" "REQ-24501-8.3.1.12-002" "REQ-24501-8.3.1.12-003" "REQ-24501-8.3.1.13-001" "REQ-24501-8.3.1.14-001" "REQ-24501-8.3.1.14-002" "REQ-24501-8.3.1.14-003" "REQ-24501-8.3.1.14-004" "REQ-24501-8.3.1.15-001" "REQ-24501-8.3.1.16-001" "REQ-24501-8.3.1.18-001" "REQ-24501-8.3.1.19-001" "REQ-24501-8.3.1.2-001" "REQ-24501-8.3.1.4-001" "REQ-24501-8.3.1.7-001"]
 def pduSessionEstablishmentRequest : MsgSpec where
   name := "PDU SESSION ESTABLISHMENT REQUEST"
   clause := "8.3.1"
@@ -787,7 +774,6 @@ def pduSessionEstablishmentRequest : MsgSpec where
   ]
 
 /-- PDU SESSION ESTABLISHMENT ACCEPT (clause 8.3.2). -/
-@[req "REQ-24501-8.3.2.11-001" "REQ-24501-8.3.2.14-001" "REQ-24501-8.3.2.15-001" "REQ-24501-8.3.2.16-001" "REQ-24501-8.3.2.17-001" "REQ-24501-8.3.2.17-002" "REQ-24501-8.3.2.17-003" "REQ-24501-8.3.2.17-004" "REQ-24501-8.3.2.18-001" "REQ-24501-8.3.2.18-002" "REQ-24501-8.3.2.18-003" "REQ-24501-8.3.2.18-004" "REQ-24501-8.3.2.19-001" "REQ-24501-8.3.2.20-001" "REQ-24501-8.3.2.5-001" "REQ-24501-8.3.2.6-001"]
 def pduSessionEstablishmentAccept : MsgSpec where
   name := "PDU SESSION ESTABLISHMENT ACCEPT"
   clause := "8.3.2"
@@ -825,7 +811,6 @@ def pduSessionEstablishmentAccept : MsgSpec where
   ]
 
 /-- PDU SESSION ESTABLISHMENT REJECT (clause 8.3.3). -/
-@[req "REQ-24501-8.3.3.2-001" "REQ-24501-8.3.3.4A-001" "REQ-24501-8.3.3.6-001" "REQ-24501-8.3.3.7-001" "REQ-24501-8.3.3.7-002" "REQ-24501-8.3.3.8-001"]
 def pduSessionEstablishmentReject : MsgSpec where
   name := "PDU SESSION ESTABLISHMENT REJECT"
   clause := "8.3.3"
@@ -875,7 +860,6 @@ def pduSessionAuthenticationComplete : MsgSpec where
   ]
 
 /-- PDU SESSION AUTHENTICATION RESULT (clause 8.3.6). -/
-@[req "REQ-24501-8.3.6.2-001"]
 def pduSessionAuthenticationResult : MsgSpec where
   name := "PDU SESSION AUTHENTICATION RESULT"
   clause := "8.3.6"
@@ -889,7 +873,6 @@ def pduSessionAuthenticationResult : MsgSpec where
   ]
 
 /-- PDU SESSION MODIFICATION REQUEST (clause 8.3.7). -/
-@[req "REQ-24501-8.3.7.11-001" "REQ-24501-8.3.7.15-001" "REQ-24501-8.3.7.18-001" "REQ-24501-8.3.7.4-001" "REQ-24501-8.3.7.5-001" "REQ-24501-8.3.7.6-001"]
 def pduSessionModificationRequest : MsgSpec where
   name := "PDU SESSION MODIFICATION REQUEST"
   clause := "8.3.7"
@@ -918,7 +901,6 @@ def pduSessionModificationRequest : MsgSpec where
   ]
 
 /-- PDU SESSION MODIFICATION REJECT (clause 8.3.8). -/
-@[req "REQ-24501-8.3.8.2-001" "REQ-24501-8.3.8.2A-001" "REQ-24501-8.3.8.4-001"]
 def pduSessionModificationReject : MsgSpec where
   name := "PDU SESSION MODIFICATION REJECT"
   clause := "8.3.8"
@@ -936,7 +918,6 @@ def pduSessionModificationReject : MsgSpec where
   ]
 
 /-- PDU SESSION MODIFICATION COMMAND (clause 8.3.9). -/
-@[req "REQ-24501-8.3.9.13-001" "REQ-24501-8.3.9.14-001" "REQ-24501-8.3.9.16-001" "REQ-24501-8.3.9.16-002" "REQ-24501-8.3.9.16-003" "REQ-24501-8.3.9.16-004" "REQ-24501-8.3.9.16-005" "REQ-24501-8.3.9.17-001" "REQ-24501-8.3.9.18-001" "REQ-24501-8.3.9.5-001"]
 def pduSessionModificationCommand : MsgSpec where
   name := "PDU SESSION MODIFICATION COMMAND"
   clause := "8.3.9"
@@ -967,7 +948,6 @@ def pduSessionModificationCommand : MsgSpec where
   ]
 
 /-- PDU SESSION MODIFICATION COMPLETE (clause 8.3.10). -/
-@[req "REQ-24501-8.3.10.3-001"]
 def pduSessionModificationComplete : MsgSpec where
   name := "PDU SESSION MODIFICATION COMPLETE"
   clause := "8.3.10"
@@ -1022,7 +1002,7 @@ def pduSessionReleaseReject : MsgSpec where
   ]
 
 /-- PDU SESSION RELEASE COMMAND (clause 8.3.14). -/
-@[req "REQ-24501-8.3.14.2-001" "REQ-24501-8.3.14.5-001" "REQ-24501-8.3.14.7-001" "REQ-24501-8.3.14.8-001"]
+@[req "REQ-24501-8.3.14.2-001"]
 def pduSessionReleaseCommand : MsgSpec where
   name := "PDU SESSION RELEASE COMMAND"
   clause := "8.3.14"
