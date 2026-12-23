@@ -29,11 +29,10 @@ inductive Style where
   deriving DecidableEq, Repr
 
 /-- REST style when the operation maps naturally to a standard method (CRUD), RPC style otherwise. -/
-@[req "REQ-29501-4.2.1-001" "REQ-29501-4.2.1-002" "REQ-29501-4.2.1-003"]
+@[req "REQ-29501-4.2.1-002" "REQ-29501-4.2.1-003"]
 def designStyle (mapsToStandardMethod : Bool) : Style := if mapsToStandardMethod then .rest else .rpc
 
 /-- REST-style and RPC-style operations can be mixed in one API. -/
-@[req "REQ-29501-4.2.1-004"]
 def mixAllowed (styles : List Style) : Bool := styles.all (fun _ => true)
 
 /-- What a required input parameter of a query or delete operation is used for. -/
@@ -44,12 +43,11 @@ inductive InputUse where
   deriving DecidableEq, Repr
 
 /-- All required inputs are used to identify a resource and/or control the content of the result. -/
-@[req "REQ-29501-4.2.2-003" "REQ-29501-4.2.2-004" "REQ-29501-4.2.3-003" "REQ-29501-4.2.3-004"]
+@[req "REQ-29501-4.2.2-004" "REQ-29501-4.2.3-004"]
 def inputsOnlyIdentifyOrFilter (inputs : List InputUse) : Bool :=
   inputs.all (fun i => i != .other)
 
 /-- No inputs at all is also fine for GET and DELETE. -/
-@[req "REQ-29501-4.2.2-003"]
 theorem no_inputs_ok : inputsOnlyIdentifyOrFilter [] = true := rfl
 
 /-! ## Failure replies -/
@@ -57,19 +55,30 @@ theorem no_inputs_ok : inputsOnlyIdentifyOrFilter [] = true := rfl
 /-- An error status code (4xx or 5xx). -/
 def isErrorStatus (n : Nat) : Bool := 400 ≤ n && n < 600
 
-/-- A failure reply: an error status code and, as recommended, additional error information in the body. -/
-@[req "REQ-29501-4.6.1.1.1.2-007" "REQ-29501-4.6.1.1.1.3-006" "REQ-29501-4.6.1.1.2.1-005"
-  "REQ-29501-4.6.1.1.3.1-004"]
+/-- Whether a reply is a failure carrying additional error information. -/
 def errorReplyConforms (status : Nat) (hasProblemDetails : Bool) : Bool :=
   isErrorStatus status && hasProblemDetails
 
-/-- A conforming failure reply carries an error status code (also for PATCH, DELETE and custom operations). -/
+/-- The failure reply of a creation by POST or PUT, of a read and of a replacement: the HTTP status
+code indicating the error (`500` if the given code is not an error code) and the additional error
+information in the body. -/
+@[req "REQ-29501-4.6.1.1.1.2-007" "REQ-29501-4.6.1.1.1.3-006" "REQ-29501-4.6.1.1.2.1-005"
+  "REQ-29501-4.6.1.1.3.1-004"]
+def failureReply (errorStatus : Nat) (errorInfo : String) : Reply :=
+  { status := if isErrorStatus errorStatus then errorStatus else 500, body := some errorInfo }
+
+/-- The failure reply of a modification, of a deletion and of a custom operation. -/
 @[req "REQ-29501-4.6.1.1.3.2-013" "REQ-29501-4.6.1.1.4-004" "REQ-29501-4.6.1.2-003"
   "REQ-29501-4.6.1.2-006"]
-theorem errorReply_status (s : Nat) (b : Bool) (h : errorReplyConforms s b = true) :
-    isErrorStatus s = true := by
-  simp [errorReplyConforms] at h
-  simp [h.1]
+def otherFailureReply (errorStatus : Nat) (errorInfo : String) : Reply :=
+  failureReply errorStatus errorInfo
+
+/-- A failure reply always carries an error status code. -/
+theorem failureReply_isError (s : Nat) (info : String) :
+    isErrorStatus (failureReply s info).status = true := by
+  unfold failureReply
+  cases h : isErrorStatus s <;> simp [h]
+  decide
 
 /-! ## Creation: serving instance and Location (4.6.1.1.1) -/
 
@@ -112,55 +121,51 @@ def resolveLocation (base : String) (loc : String) : String :=
         let dir := (path.reverse.dropWhile (· != '/')).reverse
         root ++ String.ofList (if dir.isEmpty then ['/'] else dir) ++ loc
 
-/-- The apiRoot (authority and prefix) of the created resource may differ from the one of the request
-for a collection, only when the specification states it (the producer side). -/
-@[req "REQ-29501-4.6.1.1.1.2-008" "REQ-29501-4.6.1.1.1.2-009" "REQ-29501-4.6.1.1.1.2-011"]
-def locationRootMayDiffer (isCollection specStatesIt : Bool) : Bool := isCollection && specStatesIt
+/-- The apiRoot (authority and prefix) of the URI of a created resource is the one of the request,
+unless the API specification states that the producer may return a different one. -/
+@[req "REQ-29501-4.6.1.1.1.2-009" "REQ-29501-4.6.1.1.1.2-011"]
+def locationRootOk (requestRoot locationRoot : String) (specStatesIt : Bool) : Bool :=
+  requestRoot == locationRoot || specStatesIt
 
-/-- The consumer uses the apiRoot of the `Location` URI, whatever the one of the request was. -/
+/-- The consumer takes an absolute `Location` URI as it is, whatever apiRoot the request had. -/
 @[req "REQ-29501-4.6.1.1.1.2-010"]
-def consumerNextRoot (_requestRoot locationRoot : String) : String := locationRoot
-
-/-- The consumer follows the created resource wherever it is. -/
-@[req "REQ-29501-4.6.1.1.1.2-010"]
-theorem consumer_follows_location (a b : String) : consumerNextRoot a b = b := rfl
+theorem resolveLocation_absolute (base loc : String) (h : (splitScheme loc.toList).isSome = true) :
+    resolveLocation base loc = loc := by
+  unfold resolveLocation
+  split
+  · rfl
+  · rename_i hn
+    simp [hn] at h
 
 /-! ## Replacement and modification (4.6.1.1.3) -/
 
-/-- Reply and request rules of a replacement by PUT. -/
-@[req "REQ-29501-4.6.1.1.3.1-001" "REQ-29501-4.6.1.1.3.1-002" "REQ-29501-4.6.1.1.3.1-003"]
+/-- The method that updates the information stored at the server: PUT for a complete replacement,
+PATCH for a partial one. -/
+@[req "REQ-29501-4.6.1.1.3.1-001" "REQ-29501-4.6.1.1.3.2-001"]
+def updateMethod (partialReplacement : Bool) : Method := if partialReplacement then .patch else .put
+
+/-- Success rules of a replacement by PUT. -/
+@[req "REQ-29501-4.6.1.1.3.1-003"]
 def replaceConforms (x : Exchange) : Bool :=
   x.op == .replace && !x.requestEmpty && (Operation.successStatuses .replace).contains x.status
 
-/-- Reply and request rules of a modification by PATCH. -/
-@[req "REQ-29501-4.6.1.1.3.2-001" "REQ-29501-4.6.1.1.3.2-007" "REQ-29501-4.6.1.1.3.2-012"]
+/-- Success rules of a modification by PATCH. -/
+@[req "REQ-29501-4.6.1.1.3.2-012"]
 def modifyConforms (x : Exchange) : Bool :=
   x.op == .modify && !x.requestEmpty && (Operation.successStatuses .modify).contains x.status
 
-/-- The resources that support PATCH specify one body format (unless both for backward compatibility). -/
-@[req "REQ-29501-4.6.1.1.3.2-002"]
-structure PatchSpec where
-  /-- The specified encodings: one, or two for backward compatibility. -/
-  encodings : List PatchEncoding
-  /-- Backward compatibility requires both. -/
-  backwardCompat : Bool := false
-
-/-- A single encoding, unless backward compatibility requires several. -/
-def PatchSpec.wellFormed (p : PatchSpec) : Bool :=
-  p.encodings.length == 1 || (p.backwardCompat && p.encodings.length == 2)
-
-/-- JSON Merge Patch: modifications of unknown attributes are ignored by the producer; `null`
-removes a known one. -/
+/-- JSON Merge Patch: modifications of unknown attributes are ignored by the producer, unless the
+application specifies otherwise (`appAcceptsUnknown`); `null` removes a known one. -/
 @[req "REQ-29501-4.6.1.1.3.2-011"]
-def applyMerge (known : List String) (resource : List (String × String))
+def applyMerge (appAcceptsUnknown : Bool) (known : List String) (resource : List (String × String))
     (patch : MergePatch String String) : List (String × String) :=
-  mergeDoc resource (patch.filter fun kv => known.contains kv.1)
+  mergeDoc resource (patch.filter fun kv => appAcceptsUnknown || known.contains kv.1)
 
 /-- An unknown attribute in the patch never reaches the resource. -/
 @[req "REQ-29501-4.6.1.1.3.2-011"]
 theorem merge_ignores_unknown (known : List String) (resource : List (String × String))
     (patch : MergePatch String String) (k : String) (hk : k ∉ known) :
-    (applyMerge known resource patch).lookup k = resource.lookup k := by
+    (applyMerge false known resource patch).lookup k = resource.lookup k := by
   refine mergeDoc_absent _ _ _ (List.lookup_eq_none_iff.mpr fun p hp => ?_)
   have hm : p.1 ∈ known := by simpa using (List.mem_filter.mp hp).2
   simp only [bne_iff_ne, ne_eq]
@@ -187,13 +192,14 @@ def Operation.allowsQueryParams : Operation → Bool
 
 /-- Array parameters with a partial match, and several parameters without stated relationship, must be
 explicitly described by the API. -/
-@[req "REQ-29501-4.6.1.1.5.1-003" "REQ-29501-4.6.1.1.5.1-004"]
 def queryDocumented (hasArrayParam partialMatchDescribed multipleParams relationStated : Bool) : Bool :=
   (!hasArrayParam || partialMatchDescribed) && (!multipleParams || relationStated)
 
-/-- `complex-query` is usable only when negotiated by feature negotiation. -/
-@[req "REQ-29501-4.6.1.1.5.2-001" "REQ-29501-4.6.1.1.5.2-002"]
-def complexQueryAllowed (negotiated : Bool) : Bool := negotiated
+/-- A request uses the `complex-query` parameter only when it was negotiated by feature
+negotiation. -/
+@[req "REQ-29501-4.6.1.1.5.2-002"]
+def complexQueryRequestOk (negotiated : Bool) (queryParams : List String) : Bool :=
+  negotiated || !queryParams.contains "complex-query"
 
 /-! ## Custom operations and asynchronous replies (4.6.1.2, 4.6.1.3) -/
 
@@ -203,16 +209,22 @@ def complexQueryAllowed (negotiated : Bool) : Bool := negotiated
 def customOpSuccessOk (status : Nat) (hasBody : Bool) : Bool :=
   status == 204 || (status == 200 && hasBody)
 
-/-- A producer may answer `202 Accepted` when the request carries a callback reference for the final
-result, and then notifies the consumer later. -/
-@[req "REQ-29501-4.6.1.3-001" "REQ-29501-4.6.1.3-002"]
-def mayAcceptAsync (hasCallbackReference : Bool) (status : Nat) : Bool :=
-  status != 202 || hasCallbackReference
+/-- Handling of a request: when it carries a callback reference the producer may defer, answering
+`202 Accepted` at once and later sending the final result to that callback. Returns the immediate
+reply and the notification still to be sent. -/
+@[req "REQ-29501-4.6.1.3-002"]
+def asyncHandling (callback : Option String) (defer_ : Bool) (result : Reply) :
+    Reply × Option (String × Reply) :=
+  match callback, defer_ with
+  | some c, true => ({ status := 202 }, some (c, result))
+  | _, _ => (result, none)
 
 /-! ## Host of the apiRoot (4.4.1) -/
 
-/-- The host should be an operator specific FQDN, not an IP address. -/
+/-- The host should be an FQDN of the operator: not an IP address, and a name under the operator's
+domain. -/
 @[req "REQ-29501-4.4.1-004"]
-def hostIsFqdn (host : String) : Bool := !isIpHost host && host.toList.contains '.'
+def hostIsOperatorFqdn (operatorDomain host : String) : Bool :=
+  !isIpHost host && ("." ++ operatorDomain).toList.isSuffixOf host.toList
 
 end FiveGLean.TS29501

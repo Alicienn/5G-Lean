@@ -34,27 +34,37 @@ open FiveGLean.TS29501
     { major := 1, minor := 0, patch := 0, nonFrozen := some 12, build := ["x".toList] }].all
   fun v => parseVersion (renderVersion v) == some v)
 
--- bump rules
-#guard applyChange { major := 1, minor := 2, patch := 3 } .incompatible == { major := 2, minor := 0, patch := 0 }
-#guard applyChange { major := 1, minor := 2, patch := 3 } .feature == { major := 1, minor := 3, patch := 0 }
-#guard applyChange { major := 1, minor := 2, patch := 3 } .correction == { major := 1, minor := 2, patch := 4 }
-#guard applyChange { major := 1, minor := 2, patch := 3, nonFrozen := some 5 } .feature ==
-  { major := 1, minor := 3, patch := 0, nonFrozen := some 1 }
-#guard applyChange { major := 1, minor := 0, patch := 0, nonFrozen := some 5 } .furtherNonFrozen ==
-  { major := 1, minor := 0, patch := 0, nonFrozen := some 6 }
+-- bump rules, frozen and non-frozen
+#guard applyFrozen { major := 1, minor := 2, patch := 3 } .incompatible == { major := 2, minor := 0, patch := 0 }
+#guard applyFrozen { major := 1, minor := 2, patch := 3 } .feature == { major := 1, minor := 3, patch := 0 }
+#guard applyFrozen { major := 1, minor := 2, patch := 3 } .correction == { major := 1, minor := 2, patch := 4 }
+private def frozen : ApiVersion := { major := 1, minor := 2, patch := 3 }
+private def dev : ApiVersion := applyNonFrozen frozen frozen .feature
+#guard dev == { major := 1, minor := 3, patch := 0, nonFrozen := some 1 }
+-- a second feature or a correction only moves `alpha.n`
+#guard applyNonFrozen frozen dev .feature == { dev with nonFrozen := some 2 }
+#guard applyNonFrozen frozen dev .correction == { dev with nonFrozen := some 2 }
+-- the first incompatible change increments MAJOR once
+#guard applyNonFrozen frozen dev .incompatible == { major := 2, minor := 0, patch := 0, nonFrozen := some 1 }
+#guard applyNonFrozen frozen (applyNonFrozen frozen dev .incompatible) .incompatible ==
+  { major := 2, minor := 0, patch := 0, nonFrozen := some 2 }
+#guard applyReleaseChange frozen frozen .feature true == { frozen with nonFrozen := some 1 }
 #guard freeze { major := 1, minor := 0, patch := 0, nonFrozen := some 6 } == { major := 1, minor := 0, patch := 0 }
 #guard freezeConsistent false initialVersion && freezeConsistent true (freeze initialVersion)
 #guard !freezeConsistent true initialVersion
-#guard nextTsVersion initialVersion [] true == { major := 1, minor := 0, patch := 0 }
-#guard nextTsVersion { major := 1, minor := 0, patch := 0 } [] false == { major := 1, minor := 0, patch := 0 }
+#guard nextTsVersion initialVersion initialVersion [] true == { major := 1, minor := 0, patch := 0 }
+#guard nextTsVersion frozen frozen [] false == frozen
+#guard withBuild frozen ["op".toList] == some { frozen with build := ["op".toList] }
+#guard withBuild initialVersion ["op".toList] == none
 
 -- resource URI
 #guard uriVersion { major := 2, minor := 7, patch := 1, nonFrozen := some 3 } == "v2"
 #guard openApiInfoVersion initialVersion == "1.0.0-alpha.1"
 
 -- support and withdrawal
-#guard mustSupportPreviousMajor 10 10 false && !mustSupportPreviousMajor 11 10 false
-#guard !mustSupportPreviousMajor 5 10 true
+#guard mustSupportPreviousMajor 10 10 [frozen] [] && !mustSupportPreviousMajor 11 10 [frozen] []
+#guard !mustSupportPreviousMajor 5 10 [frozen] [frozen]
+#guard !mustSupportPreviousMajor 5 10 [frozen, initialVersion] [frozen]
 #guard shouldDeprecate 11 10 && !shouldDeprecate 10 10
 #guard !mayBeWithdrawn initialVersion && mayBeWithdrawn (freeze initialVersion)
 

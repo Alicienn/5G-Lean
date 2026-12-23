@@ -36,39 +36,50 @@ open FiveGLean.TS29501
 
 #guard consumerMustResubscribe 600 (some 500) true && !consumerMustResubscribe 400 (some 500) true
 #guard !consumerMustResubscribe 600 none true && !consumerMustResubscribe 600 (some 500) false
-#guard expiriesSpread [1, 2, 3] && !expiriesSpread [1, 2, 2]
-#guard subscriptionFailureOk 404 true && !subscriptionFailureOk 201 true
+#guard subscriptionActive 600 none && !subscriptionActive 600 (some 600)
+#guard emitsNotification 1 [] none "e" && emitsNotification 1 ["e"] (some 2) "e"
+#guard !emitsNotification 1 ["f"] none "e" && !emitsNotification 2 [] (some 2) "e"
+#guard expiriesSpread 1 [1, 2, 3] && !expiriesSpread 1 [1, 2, 2] && expiriesSpread 2 [1, 2, 2]
+#guard confirmExpiry 100 50 (some 500) == some 150 && confirmExpiry 100 900 (some 500) == some 500
+#guard confirmExpiry 100 50 none == some 150 && confirmExpiry 100 50 (some 10) == some 150
+#guard subscriptionCreatedReply "https://a.b/s/1" "r" ==
+  { status := 201, location := some "https://a.b/s/1", body := some "r" }
+#guard subscriptionFailureReply 404 "x" == { status := 404, body := some "x" }
 
-private def putReq : UpdateRequest :=
-  { method := .put, toIndividualSubscription := true, hasContent := true, expiry := some 500 }
-private def patchReq : UpdateRequest := { putReq with method := .patch }
+private def info : SubscribeRequest := { callbackUri := "https://a.b/c", suggestedExpiry := some 500 }
+private def putReq : UpdateRequest := putSubscriptionRequest "/s/1" info
+private def patchReq : UpdateRequest := patchSubscriptionRequest "/s/1" [("x", none)] (some 500)
 
-#guard putRequestOk putReq && !putRequestOk patchReq && patchRequestOk patchReq
-#guard !putRequestOk { putReq with toIndividualSubscription := false }
-#guard putReplyOk putReq { status := 204, hasBody := false }
-#guard putReplyOk putReq { status := 200, hasBody := true, expiry := some 400 }
-#guard !putReplyOk putReq { status := 200, hasBody := true, expiry := some 900 }
-#guard !putReplyOk putReq { status := 204, hasBody := true }
-#guard expiryAfterPut putReq { status := 204, hasBody := false } == some 500
-#guard expiryAfterPut putReq { status := 200, hasBody := true, expiry := some 300 } == some 300
-#guard patchReplyOk patchReq { status := 204, hasBody := false }
-#guard !patchReplyOk patchReq { status := 200, hasBody := true, expiry := none }
-#guard patchReplyOk patchReq { status := 200, hasBody := true, expiry := some 450 }
-#guard updateRefusalStatus false true == some 404 && updateRefusalStatus true false == some 403
-#guard updateRefusalStatus true true == none
+#guard putReq.method == .put && putReq.target == "/s/1" && putReq.expiry == some 500
+#guard putReq.content == some (.replacement info)
+#guard patchReq.method == .patch && patchReq.content == some (.modification [("x", none)])
+#guard putSubscriptionReply 100 900 putReq true "r" == { status := 204 }
+#guard putSubscriptionReply 100 50 putReq false "r" ==
+  { status := 200, body := some "r", expiry := some 150 }
+#guard patchSubscriptionReply 100 900 patchReq false "m" ==
+  { status := 200, body := some "m", expiry := some 500 }
+#guard expiryAfterPut putReq { status := 204 } == some 500
+#guard expiryAfterPut putReq { status := 200, body := some "r", expiry := some 300 } == some 300
+#guard expiryAfterPatch (some 90) patchReq { status := 204 } == some 500
+#guard expiryAfterPatch (some 90) (patchSubscriptionRequest "/s/1" [] none) { status := 204 } == some 90
+#guard updateRefusal false true "x" == some { status := 404 }
+#guard updateRefusal true false "x" == some { status := 403, body := some "x" }
+#guard updateRefusal true true "x" == none
 
-#guard unsubscribeOk { method := .delete, toIndividualSubscription := true, hasContent := false } 204 true
-#guard !unsubscribeOk { method := .delete, toIndividualSubscription := true, hasContent := true } 204 true
+#guard unsubscribeRequest "/s/1" == { method := .delete, target := "/s/1", content := none }
+#guard unsubscribeReply == { status := 204 }
 
-#guard notificationOk .post true false 204 true && notificationOk .post true true 200 false
-#guard !notificationOk .post true true 204 true && !notificationOk .put true false 204 true
+#guard notificationRequest "/cb" "n" == (.post, "/cb", "n")
+#guard notificationReply none == { status := 204 } && notificationReply (some "i") == { status := 200, body := some "i" }
+#guard notificationFailureReply 500 "x" == { status := 500, body := some "x" }
 #guard defaultSubscriptionAllowed true "https://nf.example.org/cb"
 #guard scopeSpecified true (some .collectionOnly) && !scopeSpecified true none && scopeSpecified false none
-#guard notificationFailureOk 500 true
 
 #guard nextUri "https://amf1.example.org:8080/namf-comm/v1/ue-contexts/1" "amf2.example.org" ==
   "https://amf2.example.org/namf-comm/v1/ue-contexts/1"
-#guard amfHandling true "x" == (200, none) && amfHandling false "https://amf2/x" == (307, some "https://amf2/x")
+#guard amfHandling true (readReply "r") (some "u") == readReply "r"
+#guard amfHandling false (readReply "r") (some "https://amf2/x") == { status := 307, location := some "https://amf2/x" }
+#guard amfHandling false (readReply "r") none == { status := 404 }
 #guard acceptsNotificationFrom [1, 2, 3] 2 && !acceptsNotificationFrom [1, 2, 3] 9
 
 end FiveGLean.TS29501.SubscriptionTests
