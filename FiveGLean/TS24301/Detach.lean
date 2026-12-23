@@ -632,7 +632,8 @@ def cause368Counters (c : UeCtx) : List CauseAction :=
 @[req "REQ-24301-5.5.2.3.2-033" "REQ-24301-5.5.2.3.2-034"]
 def cause368Single (c : UeCtx) (cause : Nat) : List CauseAction :=
   when c.singleRegistration
-    ([.handle5gmmPer24501] ++ when (cause == 8) [.set5gmmDeregistered5U3, .delete5gGuti])
+    (when (cause == 3 || cause == 6) [.handle5gmmPer24501] ++
+      when (cause == 8) [.set5gmmDeregistered5U3, .delete5gGuti])
 
 /-- Cause #7, first part. -/
 @[req "REQ-24301-5.5.2.3.2-035" "REQ-24301-5.5.2.3.2-037" "REQ-24301-5.5.2.3.2-038"]

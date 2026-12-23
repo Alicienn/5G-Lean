@@ -2318,3 +2318,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.5-001	FiveGLean.TS24301.Transpor
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.4-028	FiveGLean.TS24301.Detach.txFailureWithTaiChange	6abac0b99a5e4072	9275e344e67968f7	66d879c83ab1ba47	else taChange usimRemovalOrSwitchOff
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.4-029	FiveGLean.TS24301.Detach.txFailureWithTaiChange	73c586a4e72e7691	9275e344e67968f7	66d879c83ab1ba47	else taChange usimRemovalOrSwitchOff
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-023	FiveGLean.TS24301.Detach.cause2	b8edf3aa31d6ae04	0cf2d4dd209f288d	4c1642674aa0468f	.handleMmGmmPer24008
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.5.2.3.2-033	FiveGLean.TS24301.Detach.cause368Single	afa7065b65298008	c5f7cd0ede7ff3b8	e06563f56c2e1107	the 5GMM handling is also applied for cause #8, the sentence limits it to #3 and #6
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-034	FiveGLean.TS24301.Detach.cause368Single	a83aea3e68374e26	c5f7cd0ede7ff3b8	e06563f56c2e1107	.set5gmmDeregistered5U3, .delete5gGuti
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-043	FiveGLean.TS24301.Detach.cause11Core	2477220e944c6682	fe6ac584f51a6992	93266fd0009a08c3	.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-044	FiveGLean.TS24301.Detach.cause11Core	22de7182c6465101	fe6ac584f51a6992	93266fd0009a08c3	.deleteEquivalentPlmns, .resetAttachCounter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-045	FiveGLean.TS24301.Detach.cause11Core	8ce832906594699d	fe6ac584f51a6992	93266fd0009a08c3	.storeForbiddenPlmn, .startT3245IfConfigured
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-046	FiveGLean.TS24301.Detach.cause11Core	adcaebd19dcbbad4	fe6ac584f51a6992	93266fd0009a08c3	when c.integrityChecked [.setPlmnCounterMax]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-047	FiveGLean.TS24301.Detach.cause11Rest	18188ce8b5a32800	8b6c2044c57dc88a	4767a72900119a23	.plmnSelection
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-048	FiveGLean.TS24301.Detach.cause11Rest	c3baae0485137224	8b6c2044c57dc88a	4767a72900119a23	when c.agbOrIu [.handleMmGmmPer24008]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-049	FiveGLean.TS24301.Detach.cause11Rest	d59a63b53dae782b	8b6c2044c57dc88a	4767a72900119a23	when c.singleRegistration [.handle5gmmPer24501]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-050	FiveGLean.TS24301.Detach.cause11Rest	01a74a92c432bc03	8b6c2044c57dc88a	4767a72900119a23	when (c.mintEps && c.disasterWaitPresent) [.storeDisasterReturnWait]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-051	FiveGLean.TS24301.Detach.cause12Core	2477220e944c6682	5ab683dc7e69d4dd	2ebc0b5c743656ab	.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-052	FiveGLean.TS24301.Detach.cause12Core	4353ccae4a5a88bf	5ab683dc7e69d4dd	2ebc0b5c743656ab	.enterState .deregisteredLimitedService
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-053	FiveGLean.TS24301.Detach.cause12Core	ef7865269a8bdbba	5ab683dc7e69d4dd	2ebc0b5c743656ab	.storeCurrentTaiForbiddenRegional
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-057	FiveGLean.TS24301.Detach.cause13Core	2477220e944c6682	377f9a164af520f1	c9da29a1fc76f987	.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-058	FiveGLean.TS24301.Detach.cause13Core	8214645be528c785	377f9a164af520f1	c9da29a1fc76f987	.enterState .deregisteredPlmnSearch
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-059	FiveGLean.TS24301.Detach.cause13Core	e49df08d2391bf97	377f9a164af520f1	c9da29a1fc76f987	.storeCurrentTaiForbiddenRoaming
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-060	FiveGLean.TS24301.Detach.cause13Core	d4b8f174a58d6bea	377f9a164af520f1	c9da29a1fc76f987	.plmnSelection
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-065	FiveGLean.TS24301.Detach.cause14Core	ca84d2a53b5cc097	b188a0dc3c718a39	5ca3fcd243cd768f	.setEuStatus3RoamingNotAllowed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-066	FiveGLean.TS24301.Detach.cause14Core	ffb450a5e6635526	b188a0dc3c718a39	5ca3fcd243cd768f	.deleteGutiTaiKsi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-067	FiveGLean.TS24301.Detach.cause14Core	84e0eb7703162c72	b188a0dc3c718a39	5ca3fcd243cd768f	.resetAttachCounter,
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-068	FiveGLean.TS24301.Detach.cause14Core	e5a8a195ee32fa00	b188a0dc3c718a39	5ca3fcd243cd768f	.forbiddenPlmnsForGprs, .startT3245IfConfigured
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-077	FiveGLean.TS24301.Detach.cause14Single	fcca4ed04726b866	6b86465e5f973b6a	06223cafed358573	.set5gmmDeregistered5U3, .delete5gGuti
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-078	FiveGLean.TS24301.Detach.cause14Single	f7c6659bc357973f	6b86465e5f973b6a	06223cafed358573	.resetRegistrationCounter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-079	FiveGLean.TS24301.Detach.cause15Core	2477220e944c6682	cbbf2f9965ccccd0	0a8855dd74422207	.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-080	FiveGLean.TS24301.Detach.cause15Core	4353ccae4a5a88bf	cbbf2f9965ccccd0	0a8855dd74422207	.resetAttachCounter,
