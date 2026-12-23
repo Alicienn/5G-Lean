@@ -1136,3 +1136,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-013	FiveGLean.TS33501.ueReestab
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-014	FiveGLean.TS33501.targetReestablish	5b8d8320b99e4d58	b2aad6ac697b5916	bea8c2a3fb75a5f3	p.token == tok
 link	33501-18c29732-835c86.f.c	wrong	REQ-33501-6.11-018	FiveGLean.TS33501.targetReestablish	ca949c3acb2109c7	b2aad6ac697b5916	bea8c2a3fb75a5f3	A target without a prepared entry answers RRCSetup at once instead of asking the source, and the fetch path does not check the supported algorithms.
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.11-017	FiveGLean.TS33501.targetAfterFetch	5fcf0204be0b2846	60536c15e53fbc28	9cf2c71d044ceb8f	Only the context fetch path; the NCC received during preparation is not covered.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-015	FiveGLean.TS33501.sourceRetrieveReply	fb4393f86337a818	87c9dd7d1239278f	95f2cc3ee2bc600f	verified.map fun pair => { pair, algs, caps }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-019	FiveGLean.TS33501.ueReestablishmentKey	405dcca1220ef53b	3b832fda07630819	91b3a83c65097333	ueHandover kamf current nh ncc t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-020	FiveGLean.TS33501.ueReestablishmentKey	f8095ecace0f281e	3b832fda07630819	91b3a83c65097333	ueHandover kamf current nh ncc t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-021	FiveGLean.TS33501.ueReestablishmentKey	82e1d806718397f9	3b832fda07630819	91b3a83c65097333	ueHandover kamf current nh ncc t
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.11-024	FiveGLean.TS33501.ueOnReply	3356527088e8fb36	6fbf3b10511f54c4	056b3ae719b1218f	The Complete message is only a label: neither its protection nor the use of the new RRC keys is stated.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-026	FiveGLean.TS33501.ueOnReply	5acbf7ca1ef88caa	6fbf3b10511f54c4	056b3ae719b1218f	| .rrcSetup => .setupAsIdle
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.11-016	FiveGLean.TS33501.verified_token_new_rrc_keys	5099da6c8fcace9f	654d350b809e4310	83b87d5389a5f95b	Only the verification by the target; the case where the source verified the token is not covered.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-022	FiveGLean.TS33501.ueReestablishmentRrcKeys	1f27103cafcb08b0	a0bae224af847992	7d08eaf54d24b8ab	reestablishmentRrcKeys (ueReestablishmentKey kamf current nh ncc t).key algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-023	FiveGLean.TS33501.ueVerifiesReestablishment	7fd85ad6b476386e	885cbf8a865f3ad6	4e199334e5082f23	macI == nia kRrcInt message
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.11-025	FiveGLean.TS33501.srb1AfterReestablishment	2581118a8a5d4a38	34a3d0b8e8dc7778	ceacdf9b89ffa44b	A constant pair of flags: no statement about the messages of the reconfiguration.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-012	FiveGLean.TS33501.targetPrepared	dc468f47359e3dbd	7c55c6c0628b16d6	7cafcd4a5d18ba23	else fromSource
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-003	FiveGLean.TS33501.NasSmcCommand	03fa8f00ced67b38	81c0024a41f18851	5483de6a9f5ff9c8	abba : Option Octets := none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-004	FiveGLean.TS33501.horizontal_derivation_flagged	4d6c8c432f4aa1dc	7db98faf5514dbc3	6c99ffec4a33f637	c.kamfChangeFlag = f
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.6-014	FiveGLean.TS33501.ueSmcAnswer	62681b151f014fc8	a026e76b576504ad	41b0f9ecd3ce3613	if verified then .complete
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.7.2-009	FiveGLean.TS33501.ueSmcAnswer	90f99de56c72ef0a	a026e76b576504ad	41b0f9ecd3ce3613	The verification is an input Boolean; the check is stated by ueVerifiesCommand.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-012	FiveGLean.TS33501.ueSmcAnswer	46eadf9ee09e2504	a026e76b576504ad	41b0f9ecd3ce3613	if c.peiRequested then some pei else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-015	FiveGLean.TS33501.ueSmcAnswer	4401ab46e12c8056	a026e76b576504ad	41b0f9ecd3ce3613	else .reject
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-009	FiveGLean.TS33501.ueVerifiesCommand	90f99de56c72ef0a	cfa24353d9518cc9	c4a6fe1fdd986f1b	decide (c.replayedCaps = stored) && macOk
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-011	FiveGLean.TS33501.verified_command_starts_protection	f3a699e654eddf68	8d81f91daecaa321	f010834497ab159b	(⟨true, true, true, true⟩, contexts.lookup c.ngKsi)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-016	FiveGLean.TS33501.rejected_command_keeps_previous	4d86f2e6d9b255bb	e809d4e97b817048	130905cff66188c3	contextAfterSmc previous new false = previous
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-017	FiveGLean.TS33501.reject_without_context_unprotected	805141293d30d81d	771478470e8f13e5	281815de257e0fab	protectionOf (contextAfterSmc none new false) = .unprotected
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-019	FiveGLean.TS33501.nasCipheringOn	954c353ca7f1a5d0	2b95199620bdc058	67405f1c16391987	amfRun (if completeReceived then [.sendCommand, .completeOk] else [.sendCommand])
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.3.6-002	FiveGLean.TS33501.amfEmergencyAlgs	16314d9152f28aa3	3b2e53adadfa319b	cd011fbe424f97a3	if allowed then some nullAlgs else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.3.6-003	FiveGLean.TS33501.amfEmergencyAlgs	0839594ec5455383	3b2e53adadfa319b	cd011fbe424f97a3	if allowed then some nullAlgs else none
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.7.3.6-004	FiveGLean.TS33501.amfEmergencyAlgs	24b390737ee235fd	3b2e53adadfa319b	cd011fbe424f97a3	Only the algorithm selection: the capabilities sent to the gNB, the other item of the list, are not covered.

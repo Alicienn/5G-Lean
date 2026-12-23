@@ -1,4 +1,5 @@
 self	33501-18c29732-835c86.f.c	REQ-33501-6.11-014	FiveGLean.TS33501.targetReestablish
+self	33501-18c29732-835c86.f.c	REQ-33501-6.11-026	FiveGLean.TS33501.ueOnReply
 self	33501-18c29732-835c86.f.c	REQ-33501-6.15.2.1-023	FiveGLean.TS33501.header_capability_learned
 self	33501-18c29732-835c86.f.c	REQ-33501-6.4.3.3-001	FiveGLean.TS33501.failed_integrity_discarded
 self	33501-18c29732-835c86.f.c	REQ-33501-6.9.2.3.4-006	FiveGLean.TS33501.ueOnNasc_new_kamf

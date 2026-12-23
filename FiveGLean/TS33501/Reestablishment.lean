@@ -163,17 +163,32 @@ theorem reestablishment_keys_agree (kamf : Octets) (current nh : Chain) (c : Can
       kngStar current.key c.target := by
   simp [ueReestablishmentKey, ueHandover]
 
-/-- The UE answers a verified RRCReestablishment with a protected Complete, and
-starts again on RRCSetup. -/
+/-- A message on SRB1 with the keys that protect it. -/
+structure Srb1Pdu where
+  message : Octets
+  integrityKey : Option Octets
+  cipheringKey : Option Octets
+  deriving DecidableEq, Repr
+
+/-- A message sent on SRB1 after the re-establishment: integrity protected with the new
+K_RRCint and ciphered with the new K_RRCenc. -/
+def srb1Pdu (keys : Octets × Octets) (message : Octets) : Srb1Pdu :=
+  { message, integrityKey := some keys.1, cipheringKey := some keys.2 }
+
+/-- The UE's reaction to the target's answer. -/
 inductive UeReaction where
-  | completeProtected
+  | sendComplete (pdu : Srb1Pdu)
   | rejectUnverified
   | setupAsIdle
   deriving DecidableEq, Repr
 
+/-- The UE answers a verified RRCReestablishment with RRCReestablishmentComplete, protected
+with the new RRC keys, and on RRCSetup sets up the connection as from RRC_IDLE. -/
 @[req "REQ-33501-6.11-024" "REQ-33501-6.11-026"]
-def ueOnReply (macOk : Bool) : ReestablishmentReply → UeReaction
-  | .reestablishment _ _ => if macOk then .completeProtected else .rejectUnverified
+def ueOnReply (macOk : Bool) (keys : Octets × Octets) (complete : Octets) :
+    ReestablishmentReply → UeReaction
+  | .reestablishment _ _ =>
+    if macOk then .sendComplete (srb1Pdu keys complete) else .rejectUnverified
   | .rrcSetup => .setupAsIdle
 
 /-! ## Request handling with and without a prepared cell (clause 6.11) -/
@@ -207,23 +222,33 @@ def reestablishmentRrcKeys (kgnb : Octets) (algs : ChosenAlgs) : Octets × Octet
   (algKey kgnb .rrcInt (UInt8.ofNat algs.integrity.val) 128,
     algKey kgnb .rrcEnc (UInt8.ofNat algs.ciphering.val) 128)
 
-/-- The K_gNB and RRC keys the target uses after a successful token verification. -/
+/-- The K_gNB and RRC keys the target uses after a successful token verification, its own
+or that of the source. -/
 def targetSecurityAfterToken (prepared : List Prepared) (cellId : Octets) (tok : BitVec 16)
-    (supportsSourceAlgs : Bool) (ncc : Nat) (algs : ChosenAlgs) :
-    Option (Octets × Octets × Octets) :=
-  match targetReestablish prepared cellId tok supportsSourceAlgs ncc none with
+    (supportsSourceAlgs : Bool) (ncc : Nat) (fromSource : Option FetchedSecurityContext)
+    (algs : ChosenAlgs) : Option (Octets × Octets × Octets) :=
+  match targetReestablish prepared cellId tok supportsSourceAlgs ncc fromSource with
   | .reestablishment kgnb _ => some (kgnb, reestablishmentRrcKeys kgnb algs)
   | .rrcSetup => none
 
-/-- With the token verified and the source algorithms supported, the target uses the
-K_NG-RAN* of the selected cell as K_gNB and derives new RRC keys from it with the source
-algorithms. -/
+/-- With the source algorithms supported, after a token verified by the target (prepared
+cell) or by the source (context fetch), the target uses the K_NG-RAN* of the selected cell
+as K_gNB and derives new RRC keys from it with the source algorithms. -/
 @[req "REQ-33501-6.11-016"]
 theorem verified_token_new_rrc_keys (prepared : List Prepared) (cellId : Octets) (n : Nat)
-    (algs : ChosenAlgs) (p : Prepared) (h : prepared.find? (·.cellId == cellId) = some p) :
-    targetSecurityAfterToken prepared cellId p.token true n algs =
-      some (p.kngranStar, reestablishmentRrcKeys p.kngranStar algs) := by
-  simp [targetSecurityAfterToken, targetReestablish, h]
+    (algs : ChosenAlgs) :
+    (∀ p, prepared.find? (·.cellId == cellId) = some p →
+      targetSecurityAfterToken prepared cellId p.token true n none algs =
+        some (p.kngranStar, reestablishmentRrcKeys p.kngranStar algs)) ∧
+      (∀ (tok : BitVec 16) (c : FetchedSecurityContext),
+        prepared.find? (·.cellId == cellId) = none →
+          targetSecurityAfterToken prepared cellId tok true n (some c) algs =
+            some (c.pair.key, reestablishmentRrcKeys c.pair.key algs)) := by
+  constructor
+  · intro p h
+    simp [targetSecurityAfterToken, targetReestablish, h]
+  · intro tok c h
+    simp [targetSecurityAfterToken, targetReestablish, targetAfterRetrieve, h]
 
 /-- The UE derives the new RRC keys from its new K_gNB and the source algorithms. -/
 @[req "REQ-33501-6.11-022"]
@@ -237,19 +262,17 @@ def ueVerifiesReestablishment (nia : Octets → Octets → BitVec 32) (kRrcInt m
     (macI : BitVec 32) : Bool :=
   macI == nia kRrcInt message
 
-/-- The security of SRB1 from RRCReestablishmentComplete on: integrity protection and
-ciphering are both on, with the new keys, for every message including the reconfiguration
-that brings back the other bearers. -/
-structure Srb1Security where
-  kRrcInt : Octets
-  kRrcEnc : Octets
-  integrityProtected : Bool
-  ciphered : Bool
-  deriving DecidableEq, Repr
+/-- The messages of the reconfiguration that brings back the other radio bearers. -/
+def reconfigurationPdus (keys : Octets × Octets) (messages : List Octets) : List Srb1Pdu :=
+  messages.map (srb1Pdu keys)
 
+/-- The reconfiguration only includes integrity protected and ciphered messages. -/
 @[req "REQ-33501-6.11-025"]
-def srb1AfterReestablishment (keys : Octets × Octets) : Srb1Security :=
-  { kRrcInt := keys.1, kRrcEnc := keys.2, integrityProtected := true, ciphered := true }
+theorem reconfiguration_all_protected (keys : Octets × Octets) (messages : List Octets)
+    (p : Srb1Pdu) (h : p ∈ reconfigurationPdus keys messages) :
+    p.integrityKey = some keys.1 ∧ p.cipheringKey = some keys.2 := by
+  obtain ⟨m, _, rfl⟩ := List.mem_map.mp h
+  exact ⟨rfl, rfl⟩
 
 /-- The UE's token is accepted by the source. -/
 theorem source_accepts_ue_token (mac : TokenInput → BitVec 32) (krrcInt cRnti sourcePci : Octets)
