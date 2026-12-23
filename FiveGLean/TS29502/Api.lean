@@ -388,7 +388,7 @@ def r500ProblemDetails : Response :=
 
 def r503PduSessionCreateError : Response :=
   { status := 503, body := "PduSessionCreateError",
-    causes := ["DNN_CONGESTION", "S_NSSAI"] }
+    causes := ["DNN_CONGESTION", "S_NSSAI_CONGESTION"] }
 
 def r503ProblemDetails : Response :=
   { status := 503, body := "ProblemDetails", proxyOnly := true, emptyFromSmf := true }
@@ -571,7 +571,7 @@ def r308RedirectResponse : Response :=
 @[req "REQ-29502-6.1.3.7.3.1-001" "REQ-29502-6.1.3.7.3.1-002"]
 def operation : Operation where
   method := "POST"
-  path := "{statusNotificationUri}"
+  path := "{vsmfPduSessionUri}"
   request := "StatusNotification"
   responses := [
     r204Empty, r307RedirectResponse, r308RedirectResponse]

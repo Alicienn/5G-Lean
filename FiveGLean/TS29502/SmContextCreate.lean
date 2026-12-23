@@ -1121,7 +1121,7 @@ def mkSmContextCreateError (d : SmContextCreateData) (cause : SmCreateErrorCause
     (n2SmInfo : Option SmCreateN2SmInfo := none) : SmContextCreateError :=
   { cause := cause
   , problemDetails := { status := some cause.httpStatus, cause := some cause.toToken }
-  , n1SmReject := if shouldIncludeN1SmReject d cause then some "PDU_SESSION_REJECT" else none
+  , n1SmReject := if shouldIncludeN1SmReject d cause then some "PDU SESSION ESTABLISHMENT REJECT" else none
   , n2SmInfo := n2SmInfo }
 
 /-- Created resource URI returned in the HTTP `Location` header. -/
@@ -1597,7 +1597,7 @@ def checkEpsHandoverSessionFound (env : SmCreateEnv) :
 def checkXnPathSwitchRejection (env : SmCreateEnv) :
     Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
   if env.xnPathSwitchFailed then
-    some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_FAILED"))
+    some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_REQ_FAIL"))
   else none
 
 /-- Check whether the request must be rejected before creating or updating a context. -/
@@ -1666,7 +1666,7 @@ def buildEpsIdleCreatedData (role : SmCreateNodeRole) (ref : Nat)
 /-- Build N2 Handover Request Transfer for EPS-to-5GS HO preparation (5.2.2.2.3). -/
 @[req "REQ-29502-5.2.2.2.3-008"]
 def buildEpsHoN2SmInfo (fwdMode : SmCreateForwardingMode) : SmCreateN2SmInfo :=
-  .handoverRequestTransfer (fwdMode == .direct) "HO_REQ"
+  .handoverRequestTransfer (fwdMode == .direct) "PDU_RES_SETUP_REQ"
 
 /-- Optional UDM and PCF group IDs returned on EPS-to-5GS HO preparation (5.2.2.2.3). -/
 @[req "REQ-29502-5.2.2.2.3-012" "REQ-29502-5.2.2.2.3-013"]
@@ -1701,7 +1701,7 @@ def buildN2HoCreatedData (role : SmCreateNodeRole) (ref : Nat)
   , sNssai := responseSnssai role d
   , gpsi := resolveResponseGpsi d env.knownGpsi
   , hoState := some .preparing
-  , n2SmInfo := some (.handoverRequestTransfer false "N2_HO_REQ")
+  , n2SmInfo := some (.handoverRequestTransfer false "PDU_RES_SETUP_REQ")
   , updatedExisting := updatedExisting }
 
 /-- Build `SmContextCreatedData` for Service Request mobility (5.2.2.2.6). -/
@@ -2305,7 +2305,7 @@ theorem checkEpsDefaultBearerRejection_inactive (pdn : SmCreateEpsPdnConnection)
 flag to `true` in the N2 Handover Request Transfer IE. -/
 @[req "REQ-29502-5.2.2.2.3-008"]
 theorem epsHo_direct_sets_forwarding_flag :
-    buildEpsHoN2SmInfo .direct = .handoverRequestTransfer true "HO_REQ" := rfl
+    buildEpsHoN2SmInfo .direct = .handoverRequestTransfer true "PDU_RES_SETUP_REQ" := rfl
 
 /-- Theorem (5.2.2.2.3-014): a successful EPS-to-5GS handover preparation response
 returns `201` with a matching `Location` header. -/
@@ -2347,7 +2347,7 @@ theorem smContextCreate_xn_success_status (st : SmCreateState)
 theorem checkXnPathSwitchRejection_failed (env : SmCreateEnv)
     (h : env.xnPathSwitchFailed = true) :
     checkXnPathSwitchRejection env =
-      some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_FAILED")) := by
+      some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_REQ_FAIL")) := by
   simp [checkXnPathSwitchRejection, h]
 
 /-- Theorem (5.2.2.2.5-008): `buildN2HoCreatedData` sets `hoState` to `PREPARING` and
@@ -2357,7 +2357,7 @@ theorem buildN2HoCreatedData_sets_preparing (role : SmCreateNodeRole) (ref : Nat
     (d : SmContextCreateData) (env : SmCreateEnv) (upd : Bool) :
     (buildN2HoCreatedData role ref d env upd).hoState = some .preparing ∧
     (buildN2HoCreatedData role ref d env upd).n2SmInfo =
-      some (.handoverRequestTransfer false "N2_HO_REQ") := ⟨rfl, rfl⟩
+      some (.handoverRequestTransfer false "PDU_RES_SETUP_REQ") := ⟨rfl, rfl⟩
 
 /-- Theorem (5.2.2.2.5-009): a successful N2-based handover response returns `201` with
 a matching `Location` header. -/

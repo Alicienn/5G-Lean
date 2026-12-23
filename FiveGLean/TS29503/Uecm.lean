@@ -923,7 +923,7 @@ theorem patchSmf_missing (u : Ue) (p : Nat) (q : String) (c : List String)
 @[req "REQ-29503-5.3.2.6.6-001" "REQ-29503-5.3.2.6.6-002" "REQ-29503-5.3.2.6.6-003" "REQ-29503-5.3.2.6.6-004"]
 def patchSmsf (u : Ue) (a : Access) (requester : String) (changes : List String) :
     Reply PatchAnswer :=
-  patchAnswer ((u.smsf a).map (·.smsfInstanceId)) requester ["memoryAvailableIndication"] changes true
+  patchAnswer ((u.smsf a).map (·.smsfInstanceId)) requester ["ueMemoryAvailableInd"] changes true
 
 /-- The non-3GPP SMSF patch request and its errors. -/
 @[req "REQ-29503-5.3.2.6.7-001" "REQ-29503-5.3.2.6.7-002" "REQ-29503-5.3.2.6.7-003" "REQ-29503-5.3.2.6.7-004"]

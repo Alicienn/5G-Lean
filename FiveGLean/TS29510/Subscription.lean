@@ -389,7 +389,7 @@ inductive SubBody where
   | profile (p : NfProfile)
   | shared (id : String) (c : List (String × String))
   | sharedList (items : List (String × List (String × String)))
-  | problem (cause : String) (ids : List String)
+  | problem (cause : Option String) (ids : List String)
   deriving DecidableEq, Repr
 
 /-- HTTP-level response for subscription, retrieval and notification operations. -/
@@ -456,7 +456,7 @@ inductive SubRequest where
 /-! ## Helpers -/
 
 /-- Build a problem response. -/
-def subProblem (code : Nat) (cause : String) (ids : List String := []) : SubResponse :=
+def subProblem (code : Nat) (cause : Option String) (ids : List String := []) : SubResponse :=
   { code, body := .problem cause ids }
 
 /-- Whether a subscription is still active at logical time `now`. -/
@@ -687,7 +687,7 @@ def consumerReceiveNotif (cs : SubConsumerState) (n : SubNotification) :
   | some uri => (cs, { code := 307, location := some uri })
   | none =>
     if !cs.validCallbackUris.contains n.callbackUri then
-      (cs, subProblem 404 "SUBSCRIPTION_NOT_FOUND")
+      (cs, subProblem 404 (some "SUBSCRIPTION_NOT_FOUND"))
     else
       let cs' := applyDeltas cs n.nfInstanceId n.profileChanges
       (cs', { code := 204 })
@@ -698,21 +698,21 @@ def consumerReceiveNotif (cs : SubConsumerState) (n : SubNotification) :
 @[req "REQ-29510-5.2.2.5.1-001" "REQ-29510-5.2.2.5.2-012" "REQ-29510-5.2.2.5.2-013"]
 def doSubscribe (st : SubState) (body : Option SubData) : SubState × SubResponse :=
   match body with
-  | none => (st, subProblem 400 "MANDATORY_IE_INCORRECT")
+  | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"))
   | some d =>
     if d.nfStatusNotificationUri.isEmpty then
-      (st, subProblem 400 "MANDATORY_IE_INCORRECT")
+      (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"))
     else if !verifyTlsClient d.auth then
-      (st, subProblem 400 "INVALID_CLIENT")
+      (st, subProblem 400 (some "INVALID_CLIENT"))
     else if match d.subscrCond with
             | .sharedDataIds _ => !st.subCfg.sharedDataRetrievalFeature
             | _ => false then
-      (st, subProblem 501 "UNSUPPORTED_FEATURE")
+      (st, subProblem 501 none)
     else if !checkCreateAuthorization st d then
-      (st, subProblem 403 "UNAUTHORIZED_SUBSCRIPTION")
+      (st, subProblem 403 (some "SUBSCRIPTION_NOT_ALLOWED"))
     else if d.completeProfileSubscription && !d.auth.completeProfileAuthorized &&
             st.subCfg.rejectUnauthorizedCompleteProfile then
-      (st, subProblem 403 "UNAUTHORIZED_COMPLETE_PROFILE")
+      (st, subProblem 403 (some "SUBSCRIPTION_NOT_ALLOWED"))
     else
       let subId := "sub" ++ toString st.nextSubId
       let granted := d.completeProfileSubscription && d.auth.completeProfileAuthorized
@@ -742,13 +742,13 @@ in both the `Location` header and the response body. -/
 def doSubscribeInterPlmn (st : SubState) (body : Option SubData) (homeOrigId : String)
     (homeRes : SubResponse) : SubState × SubResponse :=
   match body with
-  | none => (st, subProblem 400 "MANDATORY_IE_INCORRECT")
+  | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"))
   | some d =>
     match d.plmnId with
-    | none => (st, subProblem 400 "MANDATORY_IE_INCORRECT")
+    | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"))
     | some plmn =>
       if st.subCfg.homeOAuthRequired && !d.auth.hasOAuthToken then
-        (st, subProblem 401 "UNAUTHORIZED")
+        (st, subProblem 401 none)
       else if homeRes.code == 201 then
         let modId := formatInterPlmnSubId plmn homeOrigId
         let loc := subLocation st.subCfg.apiRoot modId
@@ -767,10 +767,10 @@ body and created resource `Location` URI (whose apiRoot may differ). -/
 def doSubscribeForward (st : SubState) (body : Option SubData) (targetRes : SubResponse) :
     SubState × SubResponse :=
   match body with
-  | none => (st, subProblem 400 "MANDATORY_IE_INCORRECT")
+  | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"))
   | some d =>
     match selectNextHopNrf st d with
-    | none => (st, subProblem 500 "NEXT_HOP_NRF_NOT_FOUND")
+    | none => (st, subProblem 500 none)
     | some _ => (st, targetRes)
 
 /-- Intermediate redirecting NRF-2 response (HTTP 307 pointing to NRF-3, clause 5.2.2.5.5). -/
@@ -785,7 +785,7 @@ def doSubscribeRedirectHop (nrf3Uri : String) : SubResponse :=
 def doSubscribeRedirect (st : SubState) (body : Option SubData) (nrf3Uri : String)
     (targetRes : SubResponse) : SubState × SubResponse :=
   match body with
-  | none => (st, subProblem 400 "MANDATORY_IE_INCORRECT")
+  | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"))
   | some _ =>
     let redir := doSubscribeRedirectHop nrf3Uri
     if redir.code == 307 && redir.location.isSome then (st, targetRes)
@@ -798,11 +798,11 @@ verbatim, or 200 with the updated subscription representation if capped/assigned
 def doUpdateSub (st : SubState) (subId : String) (patch : Option SubPatch) :
     SubState × SubResponse :=
   match kvFind st.subs subId with
-  | none => (st, subProblem 404 "SUBSCRIPTION_NOT_FOUND")
+  | none => (st, subProblem 404 (some "SUBSCRIPTION_NOT_FOUND"))
   | some e =>
     match patch with
-    | none => (st, subProblem 400 "MANDATORY_IE_INCORRECT")
-    | some (.otherAttr _ _) => (st, subProblem 400 "INVALID_PATCH_OPERATION")
+    | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"))
+    | some (.otherAttr _ _) => (st, subProblem 400 none)
     | some (.replaceValidity reqT) =>
       let assigned := assignValidity st.subCfg st.now (some reqT)
       let e' : SubEntry := { e with validityTime := assigned }
@@ -829,11 +829,11 @@ routing tag) and forwarding the PATCH with the original subscription ID (clause 
 def doUpdateSubInterPlmn (st : SubState) (subId : String) (patch : Option SubPatch)
     (remoteRes : SubResponse) : SubState × SubResponse × Option String :=
   match resolveInterPlmnOrigId subId with
-  | none => (st, subProblem 400 "INVALID_SUBSCRIPTION_ID", none)
+  | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"), none)
   | some (_, _, origId) =>
     match patch with
-    | none => (st, subProblem 400 "MANDATORY_IE_INCORRECT", none)
-    | some (.otherAttr _ _) => (st, subProblem 400 "INVALID_PATCH_OPERATION", none)
+    | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"), none)
+    | some (.otherAttr _ _) => (st, subProblem 400 none, none)
     | some (.replaceValidity _) => (st, remoteRes, some origId)
 
 /-- Remove a subscription in the same PLMN (clause 5.2.2.7.1, 5.2.2.7.2). -/
@@ -841,7 +841,7 @@ def doUpdateSubInterPlmn (st : SubState) (subId : String) (patch : Option SubPat
   "REQ-29510-5.2.2.7.2-004" "REQ-29510-5.2.2.7.2-005"]
 def doUnsubscribe (st : SubState) (subId : String) : SubState × SubResponse :=
   match kvFind st.subs subId with
-  | none => (st, subProblem 404 "SUBSCRIPTION_NOT_FOUND")
+  | none => (st, subProblem 404 (some "SUBSCRIPTION_NOT_FOUND"))
   | some _ => ({ st with subs := kvErase st.subs subId }, { code := 204 })
 
 /-- Remove an inter-PLMN subscription by stripping the PLMN/SNPN prefix (and any HPLMN
@@ -851,7 +851,7 @@ routing tag) and forwarding the empty DELETE with the original subscription ID
 def doUnsubscribeInterPlmn (st : SubState) (subId : String) (remoteRes : SubResponse) :
     SubState × SubResponse × Option String :=
   match resolveInterPlmnOrigId subId with
-  | none => (st, subProblem 400 "INVALID_SUBSCRIPTION_ID", none)
+  | none => (st, subProblem 400 (some "MANDATORY_IE_INCORRECT"), none)
   | some (_, _, origId) => (st, remoteRes, some origId)
 
 /-- Retrieve the list of registered NF instance URIs, optionally filtered by `nfType`
@@ -860,8 +860,8 @@ and limited by `limit` (`NFListRetrieval`, clause 5.2.2.8). -/
   "REQ-29510-5.2.2.8.1-004" "REQ-29510-5.2.2.8.1-006"]
 def doListNfs (st : SubState) (nfType : Option String) (limit : Option Nat)
     (auth : SubAuthContext) (validQuery : Bool) : SubResponse :=
-  if !auth.listRetrievalAllowed then subProblem 403 "FORBIDDEN"
-  else if !validQuery then subProblem 400 "INVALID_QUERY_PARAM"
+  if !auth.listRetrievalAllowed then subProblem 403 none
+  else if !validQuery then subProblem 400 (some "INVALID_QUERY_PARAM")
   else
     let matching := st.nrf.nfs.filter fun (_, e) =>
       match nfType with
@@ -879,9 +879,9 @@ clause 5.2.2.9). -/
   "REQ-29510-5.2.2.9.1-004"]
 def doGetNfProfile (st : SubState) (rawId : String) (auth : SubAuthContext) : SubResponse :=
   let id := normId rawId
-  if auth.forbiddenProfileIds.contains id then subProblem 403 "FORBIDDEN"
+  if auth.forbiddenProfileIds.contains id then subProblem 403 none
   else match st.nrf.findNf id with
-  | none => subProblem 404 "NF_INSTANCE_NOT_FOUND"
+  | none => subProblem 404 none
   | some e => { code := 200, body := .profile e.profile }
 
 /-- Lookup shared data locally, falling back to the higher-level NRF store when configured. -/
@@ -896,9 +896,9 @@ falling back to a higher-level NRF when not present locally. -/
   "REQ-29510-5.2.2.10-004" "REQ-29510-5.2.2.10-005"]
 def doGetSharedData (st : SubState) (rawId : String) : SubResponse :=
   let id := normId rawId
-  if !st.subCfg.sharedDataRetrievalFeature then subProblem 501 "UNSUPPORTED_FEATURE"
+  if !st.subCfg.sharedDataRetrievalFeature then subProblem 501 none
   else match lookupSharedWithFallback st id with
-  | none => subProblem 404 "SHARED_DATA_NOT_FOUND"
+  | none => subProblem 404 none
   | some c => { code := 200, body := .shared id c }
 
 /-- Retrieve a list of Shared Data resources (`SharedDataListRetrieval`, clause 5.2.2.11),
@@ -907,8 +907,8 @@ a higher-level NRF. -/
 @[req "REQ-29510-5.2.2.11-001" "REQ-29510-5.2.2.11-002"
   "REQ-29510-5.2.2.11-004" "REQ-29510-5.2.2.11-006"]
 def doGetSharedDataList (st : SubState) (rawIds : List String) : SubResponse :=
-  if !st.subCfg.sharedDataRetrievalFeature then subProblem 501 "UNSUPPORTED_FEATURE"
-  else if rawIds.isEmpty then subProblem 400 "MANDATORY_IE_INCORRECT"
+  if !st.subCfg.sharedDataRetrievalFeature then subProblem 501 none
+  else if rawIds.isEmpty then subProblem 400 (some "MANDATORY_IE_INCORRECT")
   else
     let found := rawIds.filterMap fun rawId =>
       let id := normId rawId
@@ -925,7 +925,7 @@ def subStep (st : SubState) (r : SubRequest) :
   match st.subCfg.redirectTo with
   | some uri => (st, { code := 307, location := some uri }, [])
   | none =>
-    if st.subCfg.internalError then (st, subProblem 500 "SYSTEM_FAILURE", [])
+    if st.subCfg.internalError then (st, subProblem 500 (some "SYSTEM_FAILURE"), [])
     else match r with
     | .subscribe d =>
       let (st', res) := doSubscribe st d
@@ -1058,7 +1058,7 @@ theorem subStep_redirect (st : SubState) (r : SubRequest) (uri : String)
 with ProblemDetails. -/
 theorem subStep_internal_error (st : SubState) (r : SubRequest)
     (h : st.subCfg.redirectTo = none) (h2 : st.subCfg.internalError = true) :
-    subStep st r = (st, subProblem 500 "SYSTEM_FAILURE", []) := by
+    subStep st r = (st, subProblem 500 (some "SYSTEM_FAILURE"), []) := by
   simp [subStep, h, h2]
 
 /-! ### Notification soundness and redaction -/
@@ -1207,7 +1207,7 @@ theorem unsubscribe_removes (st : SubState) (subId : String) :
 @[req "REQ-29510-5.2.2.7.2-005"]
 theorem unsubscribe_unknown_404 (st : SubState) (subId : String)
     (h : kvFind st.subs subId = none) :
-    doUnsubscribe st subId = (st, subProblem 404 "SUBSCRIPTION_NOT_FOUND") := by
+    doUnsubscribe st subId = (st, subProblem 404 (some "SUBSCRIPTION_NOT_FOUND")) := by
   simp only [doUnsubscribe, h]
 
 /-- Removing a known subscription returns 204 with an empty body. -/
@@ -1322,7 +1322,7 @@ state unchanged. -/
 theorem updateSub_other_attr_400 (st : SubState) (subId path val : String) (e : SubEntry)
     (h : kvFind st.subs subId = some e) :
     doUpdateSub st subId (some (.otherAttr path val)) =
-      (st, subProblem 400 "INVALID_PATCH_OPERATION") := by
+      (st, subProblem 400 none) := by
   simp [doUpdateSub, h]
 
 /-! ### Inter-PLMN statelessness and ID encoding -/
@@ -1474,14 +1474,14 @@ theorem getSharedData_fallback_higher_nrf (st : SubState) (rawId : String) (e : 
 @[req "REQ-29510-5.2.2.8.1-007"]
 theorem listNfs_forbidden_403 (st : SubState) (nfType : Option String) (limit : Option Nat)
     (auth : SubAuthContext) (validQuery : Bool) (h : auth.listRetrievalAllowed = false) :
-    doListNfs st nfType limit auth validQuery = subProblem 403 "FORBIDDEN" := by
+    doListNfs st nfType limit auth validQuery = subProblem 403 none := by
   simp [doListNfs, h]
 
 /-- Invalid query parameters on `NFListRetrieval` return 400 Bad Request. -/
 @[req "REQ-29510-5.2.2.8.1-008"]
 theorem listNfs_invalid_query_400 (st : SubState) (nfType : Option String) (limit : Option Nat)
     (auth : SubAuthContext) (ha : auth.listRetrievalAllowed = true) :
-    doListNfs st nfType limit auth false = subProblem 400 "INVALID_QUERY_PARAM" := by
+    doListNfs st nfType limit auth false = subProblem 400 (some "INVALID_QUERY_PARAM") := by
   simp [doListNfs, ha]
 
 /-- Every returned URI in `NFListRetrieval` conforms to `nfLocation` and the returned
@@ -1505,7 +1505,7 @@ theorem listNfs_uris_and_limit (st : SubState) (nfType : Option String) (n : Nat
 @[req "REQ-29510-5.2.2.9.1-004"]
 theorem getNfProfile_forbidden_403 (st : SubState) (rawId : String) (auth : SubAuthContext)
     (h : auth.forbiddenProfileIds.contains (normId rawId) = true) :
-    doGetNfProfile st rawId auth = subProblem 403 "FORBIDDEN" := by
+    doGetNfProfile st rawId auth = subProblem 403 none := by
   simp only [doGetNfProfile, h, ↓reduceIte]
 
 /-- `SharedDataListRetrieval` returns 200 OK even when only a subset of requested IDs
@@ -1529,7 +1529,7 @@ theorem applyDelta_ignores_unknown_modify (cs : SubConsumerState) (nfId svc deta
 @[req "REQ-29510-5.2.2.6.2-015"]
 theorem consumerReceiveNotif_invalid_uri_404 (cs : SubConsumerState) (n : SubNotification)
     (hr : cs.redirectTo = none) (hu : cs.validCallbackUris.contains n.callbackUri = false) :
-    consumerReceiveNotif cs n = (cs, subProblem 404 "SUBSCRIPTION_NOT_FOUND") := by
+    consumerReceiveNotif cs n = (cs, subProblem 404 (some "SUBSCRIPTION_NOT_FOUND")) := by
   simp only [consumerReceiveNotif, hr, hu, Bool.not_false, ↓reduceIte]
 
 /-- Consumer returns 307 with `Location` on redirection. -/
@@ -1590,20 +1590,20 @@ theorem subscribe_shared_data_disabled (st : SubState) (d : SubData) (ids : List
     (htls : verifyTlsClient d.auth = true)
     (hcond : d.subscrCond = .sharedDataIds ids)
     (hfeat : st.subCfg.sharedDataRetrievalFeature = false) :
-    doSubscribe st (some d) = (st, subProblem 501 "UNSUPPORTED_FEATURE") := by
+    doSubscribe st (some d) = (st, subProblem 501 none) := by
   simp [doSubscribe, huri, htls, hcond, hfeat]
 
 /-- Missing callback URI or undecodable body in `doSubscribe` returns 400. -/
 @[req "REQ-29510-5.2.2.5.2-003" "REQ-29510-5.2.2.5.2-015"]
 theorem subscribe_bad_body_400 (st : SubState) :
-    doSubscribe st none = (st, subProblem 400 "MANDATORY_IE_INCORRECT") := rfl
+    doSubscribe st none = (st, subProblem 400 (some "MANDATORY_IE_INCORRECT")) := rfl
 
 /-- TLS certificate mismatch in `doSubscribe` returns 400 `INVALID_CLIENT`. -/
 @[req "REQ-29510-5.2.2.5.2-017"]
 theorem subscribe_tls_mismatch_400 (st : SubState) (d : SubData)
     (huri : d.nfStatusNotificationUri.isEmpty = false)
     (htls : verifyTlsClient d.auth = false) :
-    doSubscribe st (some d) = (st, subProblem 400 "INVALID_CLIENT") := by
+    doSubscribe st (some d) = (st, subProblem 400 (some "INVALID_CLIENT")) := by
   simp [doSubscribe, huri, htls]
 
 /-- Unauthorized single-NF subscription request is rejected with 403. -/
@@ -1613,7 +1613,7 @@ theorem subscribe_single_unauthorized_403 (st : SubState) (d : SubData)
     (htls : verifyTlsClient d.auth = true)
     (hnsd : ∀ ids, d.subscrCond ≠ .sharedDataIds ids)
     (hunauth : checkCreateAuthorization st d = false) :
-    doSubscribe st (some d) = (st, subProblem 403 "UNAUTHORIZED_SUBSCRIPTION") := by
+    doSubscribe st (some d) = (st, subProblem 403 (some "SUBSCRIPTION_NOT_ALLOWED")) := by
   unfold doSubscribe
   cases hc : d.subscrCond <;>
     simp [huri, htls, hunauth]
@@ -1629,7 +1629,7 @@ theorem subscribe_unauth_complete_profile_rejected (st : SubState) (d : SubData)
     (hcomp : d.completeProfileSubscription = true)
     (hno : d.auth.completeProfileAuthorized = false)
     (hrej : st.subCfg.rejectUnauthorizedCompleteProfile = true) :
-    doSubscribe st (some d) = (st, subProblem 403 "UNAUTHORIZED_COMPLETE_PROFILE") := by
+    doSubscribe st (some d) = (st, subProblem 403 (some "SUBSCRIPTION_NOT_ALLOWED")) := by
   unfold doSubscribe
   cases hc : d.subscrCond <;>
     simp [huri, htls, hauth, hcomp, hno, hrej]
@@ -1639,7 +1639,7 @@ theorem subscribe_unauth_complete_profile_rejected (st : SubState) (d : SubData)
 theorem subscribeInterPlmn_missing_plmn_400 (st : SubState) (d : SubData) (homeOrigId : String)
     (homeRes : SubResponse) (hp : d.plmnId = none) :
     doSubscribeInterPlmn st (some d) homeOrigId homeRes =
-      (st, subProblem 400 "MANDATORY_IE_INCORRECT") := by
+      (st, subProblem 400 (some "MANDATORY_IE_INCORRECT")) := by
   simp [doSubscribeInterPlmn, hp]
 
 /-- Inter-PLMN subscription returns 401 when home NRF OAuth2 is required and no token is sent. -/
@@ -1649,7 +1649,7 @@ theorem subscribeInterPlmn_oauth_401 (st : SubState) (d : SubData) (plmn : SubPl
     (hp : d.plmnId = some plmn) (ho : st.subCfg.homeOAuthRequired = true)
     (ht : d.auth.hasOAuthToken = false) :
     doSubscribeInterPlmn st (some d) homeOrigId homeRes =
-      (st, subProblem 401 "UNAUTHORIZED") := by
+      (st, subProblem 401 none) := by
   simp [doSubscribeInterPlmn, hp, ho, ht]
 
 /-- Inter-PLMN subscription internal error and redirection return 500 and 307 respectively. -/
@@ -1661,7 +1661,7 @@ theorem subStep_subscribeInterPlmn_error_and_redirect (st : SubState)
         (st, { code := 307, location := some uri }, [])) ∧
     (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
       subStep st (.subscribeInterPlmn d homeOrigId homeRes) =
-        (st, subProblem 500 "SYSTEM_FAILURE", [])) := by
+        (st, subProblem 500 (some "SYSTEM_FAILURE"), [])) := by
   exact ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
 
 /-- Forwarding preserves NRF-2's response (201 or 4xx/5xx) when a next-hop NRF exists. -/
@@ -1699,7 +1699,7 @@ theorem subStep_updateSub_error_and_redirect (st : SubState) (subId : String)
     (st.subCfg.redirectTo = some uri →
       subStep st (.updateSub subId p) = (st, { code := 307, location := some uri }, [])) ∧
     (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
-      subStep st (.updateSub subId p) = (st, subProblem 500 "SYSTEM_FAILURE", [])) :=
+      subStep st (.updateSub subId p) = (st, subProblem 500 (some "SYSTEM_FAILURE"), [])) :=
   ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
 
 /-- Inter-PLMN subscription update forwards the home NRF's response (204, 200, or error)
@@ -1721,7 +1721,7 @@ theorem subStep_updateSubInterPlmn_error_and_redirect (st : SubState) (subId : S
         (st, { code := 307, location := some uri }, [])) ∧
     (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
       subStep st (.updateSubInterPlmn subId p remoteRes) =
-        (st, subProblem 500 "SYSTEM_FAILURE", [])) :=
+        (st, subProblem 500 (some "SYSTEM_FAILURE"), [])) :=
   ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
 
 /-- Shared data change notifications are suppressed when `Shared-Data-Retrieval` is disabled. -/
@@ -1798,7 +1798,7 @@ theorem subStep_listNfs_error_and_redirect (st : SubState) (nfType : Option Stri
         (st, { code := 307, location := some uri }, [])) ∧
     (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
       subStep st (.listNfs nfType limit auth valid) =
-        (st, subProblem 500 "SYSTEM_FAILURE", [])) :=
+        (st, subProblem 500 (some "SYSTEM_FAILURE"), [])) :=
   ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
 
 /-- `NFProfileRetrieval` internal error and redirection return 500 and 307 respectively. -/
@@ -1808,7 +1808,7 @@ theorem subStep_getNfProfile_error_and_redirect (st : SubState) (id : String)
     (st.subCfg.redirectTo = some uri →
       subStep st (.getNfProfile id auth) = (st, { code := 307, location := some uri }, [])) ∧
     (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
-      subStep st (.getNfProfile id auth) = (st, subProblem 500 "SYSTEM_FAILURE", [])) :=
+      subStep st (.getNfProfile id auth) = (st, subProblem 500 (some "SYSTEM_FAILURE"), [])) :=
   ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
 
 /-- `SharedDataRetrieval` redirection returns 307 with `Location`. -/

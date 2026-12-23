@@ -33,6 +33,7 @@ def ueAuthApi : ApiDef :=
       ⟨"NETWORK_FAILURE", 504, false, false, false⟩,
       ⟨"AV_GENERATION_PROBLEM", 500, false, false, false⟩,
       ⟨"UNSUPPORTED_PROTECTION_SCHEME", 501, false, false, false⟩],
+    featureOps := ["UEAuthentication", "EapSession", "ProSeAuthentication", "ProSeEapSession"],
     features := [(1, "ES3XX", true)] }
 
 /-- The API URI and version of `Nausf_UEAuthentication`. -/
@@ -45,6 +46,7 @@ theorem ueAuth_uri (root : String) :
 def sorApi : ApiDef :=
   { apiName := "nausf-sorprotection",
     errors := [⟨"COUNTER_WRAP", 503, false, false, false⟩],
+    featureOps := ["SorProtection"],
     features := [(1, "ES3XX", true)] }
 
 /-- The API URI and version of `Nausf_SoRProtection`. -/
@@ -57,12 +59,19 @@ theorem sor_uri (root : String) :
 def upuApi : ApiDef :=
   { apiName := "nausf-upuprotection",
     errors := [⟨"COUNTER_WRAP", 503, false, false, false⟩],
+    featureOps := ["UpuProtection"],
     features := [(1, "ES3XX", true), (2, "upuTransparentSupport", false)] }
 
 /-- The API URI and version of `Nausf_UPUProtection`. -/
 @[req "REQ-29509-6.3.1-005" "REQ-29509-6.3.1-006"]
 theorem upu_uri (root : String) :
     apiUri root upuApi = root ++ "/" ++ "nausf-upuprotection" ++ "/" ++ "v1" := rfl
+
+/-- The feature controlled operations have to announce the features of the consumer. -/
+theorem feature_operations_announce :
+    requestFeaturesOk ueAuthApi "UEAuthentication" none true = false ∧
+      requestFeaturesOk sorApi "SorProtection" none true = false ∧
+      requestFeaturesOk upuApi "UpuProtection" none true = false := by decide
 
 /-! ## HTTP and content types (clauses 6.x.2) -/
 

@@ -104,6 +104,8 @@ def resource(cid, text):
     elif uri:
         suffix = "{" + uri[1] + "}" + uri[2]
     assert suffix, text[:200]
+    # AMB-2956209: the OpenAPI spelling, not the one of clause 6.2.3.14.2.
+    suffix = suffix.replace("service-trace-level-information", "service-level-trace-information")
     return f"{{ uri := {q(suffix)}, variables := {lst(q(x) for x in vars_)} }}"
 
 
@@ -165,7 +167,8 @@ open FiveGLean.Spec FiveGLean.TS29518.Api
         if var_reqs or (not op["method"] and "URI variables" in text):
             for i in var_reqs[:4]:
                 remaining.pop(i)
-            out.append(f"/-- Resource of clause {cid}. -/\n{attr(var_reqs[:4])}def resource_{name} : Resource :=\n"
+            amb = " See AMB-2956209." if cid == "6.2.3.14.2" else ""
+            out.append(f"/-- Resource of clause {cid}.{amb} -/\n{attr(var_reqs[:4])}def resource_{name} : Resource :=\n"
                        f"  {resource(cid, text)}\n")
         left += list(remaining.items())
     out.append(f"/-- Every operation of {api} read from the tables. -/\ndef operations : List Operation :=\n"

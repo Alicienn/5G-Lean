@@ -145,6 +145,11 @@ def DiscoveryQuery.matches (q : DiscoveryQuery) (p : NfProfile) : Bool :=
     q.targetNfSetId.all (fun sid => kvFind p.other "nfSetId" == some sid) &&
     q.serviceName.all p.nfServices.contains
 
+/-- The authorization attributes of an NF profile (clause 6.2.6.2.3). -/
+def authorizationAttributes : List String :=
+  ["allowedPlmns", "allowedSnpns", "allowedNfTypes", "allowedNfDomains", "allowedNssais",
+    "allowedRuleSet"]
+
 /-- Project an NF profile for a discovery response. Generic fields, `customInfo`
 (when present), and vendor-specific/other attributes are preserved. When
 `includeComplete` is false, authorization attributes are stripped. -/
@@ -152,7 +157,7 @@ def DiscoveryQuery.matches (q : DiscoveryQuery) (p : NfProfile) : Bool :=
   "REQ-29510-5.3.2.2.2-020" "REQ-29510-5.3.2.2.2-021"]
 def projectProfile (p : NfProfile) (includeComplete : Bool := true) : NfProfile :=
   if includeComplete then p
-  else { p with other := p.other.filter (fun kv => kv.1 != "authRules") }
+  else { p with other := p.other.filter (fun kv => !authorizationAttributes.contains kv.1) }
 
 /-- Projection always preserves `customInfo` when available. -/
 @[req "REQ-29510-5.3.2.2.2-020"]
@@ -719,7 +724,7 @@ inductive DiscBody where
   | searchResult (r : SearchResult)
   | scpRouting (info : ScpRoutingInfo)
   | scpSub (sub : ScpRoutingSubscription)
-  | problem (cause : String) (detail : String := "")
+  | problem (cause : Option String) (detail : String := "")
   deriving DecidableEq, Repr
 
 /-- HTTP-level response for `Nnrf_NFDiscovery` operations. -/
@@ -730,7 +735,7 @@ structure DiscResponse where
   deriving DecidableEq, Repr
 
 /-- Build a discovery ProblemDetails response. -/
-def discProblem (code : Nat) (cause : String) (detail : String := "") : DiscResponse :=
+def discProblem (code : Nat) (cause : Option String) (detail : String := "") : DiscResponse :=
   { code, body := .problem cause detail }
 
 /-- Discovery service requests covering clauses 5.3.2.2 to 5.3.2.6. -/
@@ -753,9 +758,9 @@ inductive DiscRequest where
   | targetPlmnResolution (query : DiscoveryQuery)
   /-- `GET /nnrf-disc/v1/scp-domain-routing-info` (global or `local=true`). -/
   | scpRoutingGet (localOnly : Bool := false)
-  /-- `POST /nnrf-disc/v1/scp-domain-routing-info-subscriptions`. -/
+  /-- `POST /nnrf-disc/v1/scp-domain-routing-info-subs`. -/
   | scpRoutingSubscribe (req : ScpRoutingSubRequest) (now : Nat := 0)
-  /-- `DELETE /nnrf-disc/v1/scp-domain-routing-info-subscriptions/{subId}`. -/
+  /-- `DELETE /nnrf-disc/v1/scp-domain-routing-info-subs/{subId}`. -/
   | scpRoutingUnsubscribe (req : ScpRoutingUnsubRequest)
   deriving DecidableEq, Repr
 
@@ -768,17 +773,17 @@ def doNfDiscover (st : DiscState) (q : DiscoveryQuery)
     (invalidQuery : Bool := false) (tlsClientValid : Bool := true)
     (authorizedComplete : Bool := true) : DiscResponse :=
   if !tlsClientValid then
-    discProblem 400 "INVALID_CLIENT"
+    discProblem 400 (some "INVALID_CLIENT")
   else if invalidQuery then
-    discProblem 400 "INVALID_QUERY_PARAM"
+    discProblem 400 (some "INVALID_QUERY_PARAM")
   else
     let typeAllowed := match st.allowedNfTypes, q.targetNfType with
       | some allowed, some t => allowed.contains t
       | _, _ => true
     if !typeAllowed then
-      discProblem 403 "ACCESS_NOT_ALLOWED"
+      discProblem 403 none
     else if q.requestCompleteProfile && !authorizedComplete && st.rejectUnauthorizedComplete then
-      discProblem 403 "COMPLETE_PROFILE_NOT_AUTHORIZED"
+      discProblem 403 none
     else
       let includeComplete := !q.requestCompleteProfile || authorizedComplete
       let profiles := (st.nrf.discover q).map (fun p => projectProfile p includeComplete)
@@ -786,7 +791,7 @@ def doNfDiscover (st : DiscState) (q : DiscoveryQuery)
         if q.requesterFeatures.contains "Enh-NF-Discovery" then
           profiles.map (fun p => (p.nfInstanceId, { nfInstanceId := p.nfInstanceId, nfType := p.nfType }))
         else []
-      let noMatch := if profiles.isEmpty then some "NO_MATCHING_NF_PROFILE" else none
+      let noMatch := if profiles.isEmpty then some "QUERY_PARAMS_COMBINATION_NO_MATCH" else none
       { code := 200
         body := .searchResult
           { validityPeriod := st.validityPeriod
@@ -799,7 +804,7 @@ def doNfDiscover (st : DiscState) (q : DiscoveryQuery)
 @[req "REQ-29510-5.3.2.2.2-015"]
 theorem discover_invalid_client (st : DiscState) (q : DiscoveryQuery)
     (inv auth : Bool) :
-    doNfDiscover st q inv false auth = discProblem 400 "INVALID_CLIENT" := by
+    doNfDiscover st q inv false auth = discProblem 400 (some "INVALID_CLIENT") := by
   simp [doNfDiscover]
 
 /-- An unauthorized complete-profile request is either rejected with `403` or served
@@ -809,7 +814,7 @@ theorem unauthorized_complete_handled (st : DiscState) (q : DiscoveryQuery)
     (hreq : q.requestCompleteProfile = true) :
     (doNfDiscover st q false true false).code = 403 ∨
     ∃ r, (doNfDiscover st q false true false).body = .searchResult r ∧
-      ∀ p ∈ r.nfInstances, ∀ k v, (k, v) ∈ p.other → k ≠ "authRules" := by
+      ∀ p ∈ r.nfInstances, ∀ k v, (k, v) ∈ p.other → k ∉ authorizationAttributes := by
   unfold doNfDiscover
   simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, hreq, Bool.true_and]
   cases htype : (match st.allowedNfTypes, q.targetNfType with
@@ -828,8 +833,10 @@ theorem unauthorized_complete_handled (st : DiscState) (q : DiscoveryQuery)
       simp only [List.mem_map, projectProfile, Bool.or_self,
         Bool.false_eq_true, ↓reduceIte] at hp
       obtain ⟨q', _, rfl⟩ := hp
-      simp only [List.mem_filter, bne_iff_ne] at hkv
-      exact hkv.2
+      simp only [List.mem_filter, Bool.not_eq_true'] at hkv
+      intro hk
+      have := List.contains_iff_mem.mpr hk
+      simp_all
 
 /-- Execute inter-PLMN `NFDiscover` with `target-plmn-list`, OAuth2 check, and
 IP-address stripping. -/
@@ -839,9 +846,9 @@ def doInterPlmnDiscover (st : DiscState) (q : DiscoveryQuery)
     (hasAccessToken : Bool := true) (mode : IndirectCommMode := .direct)
     (simplify : Bool := false) : DiscResponse :=
   if q.targetPlmnList.isEmpty then
-    discProblem 400 "MISSING_TARGET_PLMN_LIST"
+    discProblem 400 (some "MANDATORY_QUERY_PARAM_MISSING")
   else if st.interPlmn.oauth2Required && !hasAccessToken then
-    discProblem 401 "UNAUTHORIZED"
+    discProblem 401 none
   else
     let fwdQ := adjustQueryForCache st.interPlmn (forwardInterPlmnQuery st.interPlmn q)
     let matched := st.nrf.discover fwdQ
@@ -856,7 +863,7 @@ with a `Location` header pointing to the next-hop NRF, or `404` when unknown. -/
 def doIntermediateRedirect (st : DiscState) (q : DiscoveryQuery) : DiscResponse :=
   match findNextHop st.nextHops q with
   | some uri => { code := 307, location := some uri }
-  | none => discProblem 404 "NEXT_HOP_NRF_NOT_FOUND"
+  | none => discProblem 404 none
 
 /-- When a next-hop NRF exists, redirection returns `307` with that URI in `Location`. -/
 @[req "REQ-29510-5.3.2.2.4-002" "REQ-29510-5.3.2.2.4-006"]
@@ -873,7 +880,7 @@ def doIntermediateForward (st : DiscState) (q : DiscoveryQuery) :
     Option String × DiscResponse :=
   match findNextHop st.nextHops q with
   | some uri => (some uri, doNfDiscover st q)
-  | none => (none, discProblem 404 "NEXT_HOP_NRF_NOT_FOUND")
+  | none => (none, discProblem 404 none)
 
 /-- A forwarding NRF selects the matching next-hop NRF URI when present. -/
 theorem intermediate_forward_route (st : DiscState) (q : DiscoveryQuery) (uri : String)
@@ -891,9 +898,9 @@ execute inter-PLMN discovery toward the resolved PLMN. -/
 @[req "REQ-29510-5.3.2.2.6-001"]
 def doTargetPlmnResolution (st : DiscState) (q : DiscoveryQuery) : DiscResponse :=
   if !q.targetNwResolution then
-    discProblem 400 "MISSING_TARGET_NW_RESOLUTION"
+    discProblem 400 (some "MANDATORY_QUERY_PARAM_MISSING")
   else match q.gpsi.bind (kvFind st.gpsiPlmnMap) with
-  | none => discProblem 404 "TARGET_PLMN_NOT_RESOLVED"
+  | none => discProblem 404 none
   | some targetPlmn =>
     doInterPlmnDiscover st { q with targetPlmnList := [targetPlmn] }
 
@@ -907,7 +914,7 @@ def doScpRoutingGet (st : DiscState) (localOnly : Bool := false) : DiscResponse 
 
 /-- The `Location` URI of an SCP domain routing information subscription. -/
 def scpSubLocation (subId : String) : String :=
-  "/nnrf-disc/v1/scp-domain-routing-info-subscriptions/" ++ subId
+  "/nnrf-disc/v1/scp-domain-routing-info-subs/" ++ subId
 
 /-- Whether an SCP routing subscription is still valid at timestamp `now`. -/
 def isSubscriptionValid (sub : ScpRoutingSubscription) (now : Nat) : Bool :=
@@ -918,7 +925,7 @@ def isSubscriptionValid (sub : ScpRoutingSubscription) (now : Nat) : Bool :=
 def doScpRoutingSubscribe (st : DiscState) (req : ScpRoutingSubRequest)
     (now : Nat := 0) : DiscState × DiscResponse :=
   if req.callbackUri.isEmpty then
-    (st, discProblem 400 "MANDATORY_IE_INCORRECT")
+    (st, discProblem 400 (some "MANDATORY_IE_INCORRECT"))
   else
     let subId := "sub-" ++ toString st.nextSubId
     let sub : ScpRoutingSubscription :=
@@ -939,9 +946,9 @@ def handleScpRoutingNotifyResponse (code : Nat) : Bool :=
 def doScpRoutingUnsubscribe (st : DiscState) (req : ScpRoutingUnsubRequest) :
     DiscState × DiscResponse :=
   if !req.bodyEmpty then
-    (st, discProblem 400 "UNEXPECTED_BODY")
+    (st, discProblem 400 (some "INVALID_MSG_FORMAT"))
   else match kvFind st.scpSubs req.subId with
-  | none => (st, discProblem 404 "SUBSCRIPTION_NOT_FOUND")
+  | none => (st, discProblem 404 (some "SUBSCRIPTION_NOT_FOUND"))
   | some _ =>
     ({ st with scpSubs := kvErase st.scpSubs req.subId },
      { code := 204, body := .empty })
@@ -953,7 +960,7 @@ def discStep (st : DiscState) (r : DiscRequest) : DiscState × DiscResponse :=
   match st.nrf.cfg.redirectTo with
   | some uri => (st, { code := 307, location := some uri })
   | none =>
-    if st.nrf.cfg.internalError then (st, discProblem 500 "SYSTEM_FAILURE")
+    if st.nrf.cfg.internalError then (st, discProblem 500 (some "SYSTEM_FAILURE"))
     else match r with
     | .nfDiscover q inv tls auth => (st, doNfDiscover st q inv tls auth)
     | .interPlmnDiscover q tok mode simp => (st, doInterPlmnDiscover st q tok mode simp)
@@ -973,7 +980,7 @@ theorem discStep_redirect (st : DiscState) (r : DiscRequest) (uri : String)
 /-- Internal errors leave state unchanged and return `500` with ProblemDetails. -/
 theorem discStep_internal_error (st : DiscState) (r : DiscRequest)
     (h1 : st.nrf.cfg.redirectTo = none) (h2 : st.nrf.cfg.internalError = true) :
-    discStep st r = (st, discProblem 500 "SYSTEM_FAILURE") := by
+    discStep st r = (st, discProblem 500 (some "SYSTEM_FAILURE")) := by
   simp [discStep, h1, h2]
 
 /-- Subscribing and immediately unsubscribing removes the subscription. -/
@@ -1008,7 +1015,7 @@ def discRequestUri : DiscRequest → String
   | .targetPlmnResolution _ => "/nnrf-disc/v1/nf-instances"
   | .scpRoutingGet true => "/nnrf-disc/v1/scp-domain-routing-info?local=true"
   | .scpRoutingGet false => "/nnrf-disc/v1/scp-domain-routing-info"
-  | .scpRoutingSubscribe _ _ => "/nnrf-disc/v1/scp-domain-routing-info-subscriptions"
+  | .scpRoutingSubscribe _ _ => "/nnrf-disc/v1/scp-domain-routing-info-subs"
   | .scpRoutingUnsubscribe req => scpSubLocation req.subId
 
 /-- Provenance of routing entries used by an intermediate forwarding NRF (clause 5.3.2.2.5). -/
@@ -1037,7 +1044,7 @@ theorem considerCache_superset_denied_by_policy (policy : CachePolicy) (cached :
 /-- Invalid query parameters on `NFDiscover` return 400 Bad Request. -/
 @[req "REQ-29510-5.3.2.2.2-013"]
 theorem discover_invalid_query_400 (st : DiscState) (q : DiscoveryQuery) (auth : Bool) :
-    doNfDiscover st q true true auth = discProblem 400 "INVALID_QUERY_PARAM" := by
+    doNfDiscover st q true true auth = discProblem 400 (some "INVALID_QUERY_PARAM") := by
   simp [doNfDiscover]
 
 /-- Disallowed target NF type on `NFDiscover` returns 403 Forbidden. -/
@@ -1046,7 +1053,7 @@ theorem discover_forbidden_403 (st : DiscState) (q : DiscoveryQuery)
     (allowed : List String) (t : String)
     (ha : st.allowedNfTypes = some allowed) (ht : q.targetNfType = some t)
     (hn : allowed.contains t = false) :
-    doNfDiscover st q false true true = discProblem 403 "ACCESS_NOT_ALLOWED" := by
+    doNfDiscover st q false true true = discProblem 403 none := by
   simp only [doNfDiscover, ha, ht, hn, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
 
 /-- Delegated indirect communication mode returns empty profile lists with the flag set. -/
@@ -1074,14 +1081,14 @@ theorem discStep_intermediateRedirect_error_and_redirect (st : DiscState) (q : D
     (st.nrf.cfg.redirectTo = some uri →
       discStep st (.intermediateRedirect q) = (st, { code := 307, location := some uri })) ∧
     (st.nrf.cfg.redirectTo = none → st.nrf.cfg.internalError = true →
-      discStep st (.intermediateRedirect q) = (st, discProblem 500 "SYSTEM_FAILURE")) :=
+      discStep st (.intermediateRedirect q) = (st, discProblem 500 (some "SYSTEM_FAILURE"))) :=
   ⟨discStep_redirect st _ uri, discStep_internal_error st _⟩
 
 /-- Intermediate forwarding NRF error responses. -/
 @[req "REQ-29510-5.3.2.2.5-007" "REQ-29510-5.3.2.2.5-008" "REQ-29510-5.3.2.2.5-009"]
 theorem discStep_intermediateForward_internal_error (st : DiscState) (q : DiscoveryQuery)
     (h1 : st.nrf.cfg.redirectTo = none) (h2 : st.nrf.cfg.internalError = true) :
-    discStep st (.intermediateForward q) = (st, discProblem 500 "SYSTEM_FAILURE") :=
+    discStep st (.intermediateForward q) = (st, discProblem 500 (some "SYSTEM_FAILURE")) :=
   discStep_internal_error st _ h1 h2
 
 /-- Intermediate forwarding NRF redirection responses (duplicate spec sentences). -/
@@ -1095,7 +1102,7 @@ theorem discStep_intermediateForward_redirect (st : DiscState) (q : DiscoveryQue
 @[req "REQ-29510-5.3.2.2.6-001"]
 theorem targetPlmnResolution_requires_flag (st : DiscState) (q : DiscoveryQuery)
     (h : q.targetNwResolution = false) :
-    doTargetPlmnResolution st q = discProblem 400 "MISSING_TARGET_NW_RESOLUTION" := by
+    doTargetPlmnResolution st q = discProblem 400 (some "MANDATORY_QUERY_PARAM_MISSING") := by
   simp [doTargetPlmnResolution, h]
 
 /-- `SCPDomainRoutingInfoGet` returns 200 with local or aggregated routing info. -/
@@ -1110,14 +1117,14 @@ theorem scpRoutingGet_local_and_global (st : DiscState) :
 @[req "REQ-29510-5.3.2.3-003" "REQ-29510-5.3.2.3-007"]
 theorem discStep_scpRoutingGet_error (st : DiscState) (loc : Bool)
     (h1 : st.nrf.cfg.redirectTo = none) (h2 : st.nrf.cfg.internalError = true) :
-    discStep st (.scpRoutingGet loc) = (st, discProblem 500 "SYSTEM_FAILURE") :=
+    discStep st (.scpRoutingGet loc) = (st, discProblem 500 (some "SYSTEM_FAILURE")) :=
   discStep_internal_error st _ h1 h2
 
 /-- `SCPDomainRoutingInfoSubscribe` rejects an empty callback URI with 400. -/
 @[req "REQ-29510-5.3.2.4-007"]
 theorem scpRoutingSubscribe_empty_cb_400 (st : DiscState) (req : ScpRoutingSubRequest)
     (now : Nat) (h : req.callbackUri.isEmpty = true) :
-    doScpRoutingSubscribe st req now = (st, discProblem 400 "MANDATORY_IE_INCORRECT") := by
+    doScpRoutingSubscribe st req now = (st, discProblem 400 (some "MANDATORY_IE_INCORRECT")) := by
   simp [doScpRoutingSubscribe, h]
 
 /-- `buildScpRoutingNotify` preserves callback URI, routing info, and `localInd`. -/
@@ -1138,7 +1145,7 @@ theorem handleScpRoutingNotifyResponse_spec (code : Nat) :
 @[req "REQ-29510-5.3.2.6-005"]
 theorem scpRoutingUnsubscribe_unknown_404 (st : DiscState) (subId : String)
     (h : kvFind st.scpSubs subId = none) :
-    doScpRoutingUnsubscribe st { subId } = (st, discProblem 404 "SUBSCRIPTION_NOT_FOUND") := by
+    doScpRoutingUnsubscribe st { subId } = (st, discProblem 404 (some "SUBSCRIPTION_NOT_FOUND")) := by
   simp [doScpRoutingUnsubscribe, h]
 
 end FiveGLean.TS29510

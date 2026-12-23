@@ -132,6 +132,10 @@ jobs:
         with:
           name: requirements
           path: build/requirements.json
+      - name: Check the protocol names of the API modules
+        run: |
+          python3 -m pip install -r tools/requirements-api.txt
+          python3 -I tools/check_api_names.py
 
   asn1:
     name: ASN.1 schemas and differential tests

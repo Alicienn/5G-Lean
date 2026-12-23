@@ -51,11 +51,11 @@ def mayProvision (f : Features) (information : String) : Bool :=
   | _ => false
 
 /-- The PCF asks for a confirmation of resource allocation through the
-"RES_ALLO" trigger of clause 4.2.6.5.5. -/
+"SUCC_RES_ALLO" trigger of clause 4.2.6.5.5. -/
 @[req "REQ-29512-4.2.2.12-001"]
 def requestResourceNotification (wanted : Bool) (d : SmPolicyDecision) : SmPolicyDecision :=
   if wanted then
-    { d with policyCtrlReqTriggers := d.policyCtrlReqTriggers ++ ["RES_ALLO"] }
+    { d with policyCtrlReqTriggers := d.policyCtrlReqTriggers ++ ["SUCC_RES_ALLO"] }
   else d
 
 /-- The access network charging identifier sent by the SMF. `pcfString` is

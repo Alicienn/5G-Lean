@@ -164,7 +164,7 @@ def offloadingPolicyPath (c : HrSbo) (policy : Option String) : Option (String �
 /-- The V-SMF subscribes to AF traffic influence data at the V-NEF, which notifies it. -/
 @[req "REQ-29513-5.5.3.4-007" "REQ-29513-5.5.3.4-008"]
 def vSmfInfluenceCalls (changed : Bool) : List Call :=
-  [⟨.smf, .nef, "Nnef_TrafficInfluenceData_Subscribe", .post, "traffic-influence-data"⟩] ++
+  [⟨.smf, .nef, "Nnef_TrafficInfluenceData_Subscribe", .post, "nnef-traffic-influence-data"⟩] ++
   onlyIf changed ⟨.nef, .smf, "Nnef_TrafficInfluenceData_Notify", .post, "notification URI"⟩
 
 /-! ### Background data transfer, clauses 5.5.4 and 5.5.5 -/

@@ -241,13 +241,20 @@ structure MonitoringRequest where
   targets : List String
   deriving Repr
 
+/-- The reporting a request asks for: `reportingMode` `ONE_TIME`, or an
+immediate report (`immRep`). -/
+inductive ReportingKind
+  | oneTime
+  | immediate
+  deriving DecidableEq, Repr
+
 /-- What the VAL server asks for: immediate reporting, or one-time reporting,
 which needs `immRep` as well. -/
 @[req "REQ-29549-5.5.3.2.2.2-003" "REQ-29549-5.5.3.2.2.2-004"
   "REQ-29549-5.5.3.2.2.2-005"]
-def reportingKind (r : MonitoringRequest) : Option String :=
-  if r.oneTime && r.immRep then some "ONE_TIME"
-  else if r.immRep then some "IMMEDIATE"
+def reportingKind (r : MonitoringRequest) : Option ReportingKind :=
+  if r.oneTime && r.immRep then some .oneTime
+  else if r.immRep then some .immediate
   else none
 
 /-- Report returned with the created subscription. -/
@@ -311,7 +318,7 @@ def retrievalRequest (targets : List String) : MonitoringRequest :=
 
 /-- Such a request is a one-time report. -/
 theorem retrievalRequest_kind (t : List String) :
-    reportingKind (retrievalRequest t) = some "ONE_TIME" := rfl
+    reportingKind (retrievalRequest t) = some .oneTime := rfl
 
 /-! ## Time-sensitive communication streams -/
 

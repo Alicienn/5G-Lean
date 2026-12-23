@@ -84,6 +84,14 @@ job before the build.
 declaration share few words. It needs the converted specifications. What it can and cannot tell,
 and the manual audit that calibrates it, are in `docs/LINK_ALIGNMENT.md`.
 
+## API name check
+
+`check_api_names.py` fails if a URI, attribute name, enumeration value, error cause or feature name
+written in an API module is not found in the specification (OpenAPI files and converted text).
+Correct findings are listed with their reason in `api_names_allow.txt`. It needs the fetched and
+converted specifications and `requirements-api.txt`, and runs in the CI specifications job. Checks
+and limits: `docs/API_NAMES.md`.
+
 ## Typical run
 
     python3 -I tools/lock_specs.py
@@ -94,7 +102,7 @@ and the manual audit that calibrates it, are in `docs/LINK_ALIGNMENT.md`.
 
 ## Known limitations
 
-* The 29.5xx zips also ship OpenAPI `.yaml` files; they are not used yet.
+* The OpenAPI `.yaml` files of the 29.5xx zips are only used by `check_api_names.py`.
 * Normative keywords are matched lexically; a "may" that is not a permission
   is still counted. Sentence splitting is heuristic.
 * The conversion is CPU-bound (pandoc takes 20-60 s on large specs); it runs
