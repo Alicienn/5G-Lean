@@ -163,8 +163,7 @@ def modApplyRuleChanges (rules : List ModQosRule) (chgs : List ModQosRuleChange)
 /-! ## Common signalling information elements -/
 
 /-- Protocol Configuration Options (PCO) subset relevant to PDU Session Modification. -/
-@[req "REQ-23502-4.3.3.2-004" "REQ-23502-4.3.3.2-007" "REQ-23502-4.3.3.2-008"
-  "REQ-23502-4.3.3.3-002"]
+@[req "REQ-23502-4.3.3.2-007"]
 structure ModPco where
   psDataOffStatus : Option Bool := none
   easRediscoveryCap : Bool := false
@@ -227,7 +226,6 @@ structure ModDcTunnelChange where
   deriving DecidableEq, Repr
 
 /-- User Location Information included by (R)AN in step 6. -/
-@[req "REQ-23502-4.3.3.2-081"]
 structure ModUserLocationInfo where
   servingCellId : Nat
   psCellId : Option Nat := none
@@ -247,7 +245,6 @@ structure ModNon3gppDevInfo where
   deriving DecidableEq, Repr
 
 /-- Action taken by the SMF for network slice replacement (step 1h / 3a). -/
-@[req "REQ-23502-4.3.3.2-053"]
 inductive ModSliceReplaceAction where
   | retain (altSNssai : Nat)
   | reestablishSsc3 (altSNssai : Nat)
@@ -557,16 +554,14 @@ def modSmfBindSegregation (honorSegregation : Bool) (newQfi existingQfi : Nat) :
 
 /-- SMF decision on redundant transmission using NWDAF experience analytics (step 2a). -/
 @[req "REQ-23502-4.3.3.2-042"]
-def modSmfDecideRedundantTx (nwdafRecommends : Bool) (currentlyActive : Bool)
+def modSmfDecideRedundantTx (analytics : Option Bool) (currentlyActive : Bool)
     (policyAllows : Bool) : Bool :=
-  policyAllows && (nwdafRecommends || currentlyActive)
+  policyAllows && analytics.getD currentlyActive
 
 /-- SMF adjustment of dynamic CN PDB using Requested Non-3GPP Delay Budget (step 3a). -/
 @[req "REQ-23502-4.3.3.2-049"]
 def modSmfAdjustCnPdb (basePdb : Nat) (reqNon3gppDelayBudget : Option Nat) : Nat :=
-  match reqNon3gppDelayBudget with
-  | some budget => if budget < basePdb then basePdb - budget else 0
-  | none => basePdb
+  basePdb + reqNon3gppDelayBudget.getD 0
 
 /-- SMF decision on network slice replacement for a PDU session (step 3a). -/
 @[req "REQ-23502-4.3.3.2-053"]
@@ -663,7 +658,7 @@ def modSmfBuildN4Rule (pcc : ModPccRule) (op : FlowOp)
     distinctN3Tunnel := modSmfN4DistinctN3 pcc tsnDistinctN3 }
 
 /-- SMF builds the step-2a N4 Session Modification Request. -/
-@[req "REQ-23502-4.3.3.2-033" "REQ-23502-4.3.3.2-035"]
+@[req "REQ-23502-4.3.3.2-033"]
 def modSmfBuildN4Update (pduSessionId : Nat) (rules : List ModN4Rule) : ModN4Request :=
   { pduSessionId := pduSessionId, rules := rules }
 
@@ -771,7 +766,6 @@ def modSmfN1EdcDecision (ueEdcCap : Bool) (edcDecision : ModEdcDecision) : ModEd
   if ueEdcCap then edcDecision else .none
 
 /-- Forward per-QoS-flow Non-3GPP QoS Assistance Information for PIN PDU sessions. -/
-@[req "REQ-23502-4.3.3.2-056"]
 def modSmfN1Non3gppQosAssist (info : List (Nat × Nat)) : List (Nat × Nat) :=
   info
 
@@ -854,8 +848,8 @@ def modAmfForwardToRan (ctx : ModSessionContext) (n2 : Option ModN2SmInfo)
     (some { pduSessionId := ctx.pduSessionId, n2Info := n2, n1Command := n1 }, none)
 
 /-- N2 PDU Session Ack returned by (R)AN to AMF in step 6. -/
-@[req "REQ-23502-4.3.3.2-074" "REQ-23502-4.3.3.2-078" "REQ-23502-4.3.3.2-080"
-  "REQ-23502-4.3.3.2-081"]
+@[req "REQ-23502-4.3.3.2-074" "REQ-23502-4.3.3.2-078"
+  "REQ-23502-4.3.3.2-080"]
 structure ModN2Ack where
   pduSessionId : Nat
   wholeN2Failed : Bool := false
@@ -1297,7 +1291,7 @@ theorem mod_hr_rejected_flows_keep_previous (ctx : ModSessionContext)
 
 /-- Every QoS rule change passed to `modSmfBuildN1Command` appears in the N1 SM command sent
 to the UE (preserving rule identity and operation). -/
-@[req "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-051"]
+@[req "REQ-23502-4.3.3.2-051"]
 theorem mod_ue_informed_of_every_rule_change (ctx : ModSessionContext)
     (ruleChanges : List ModQosRuleChange)
     (ueAo aoOk hr vsmfOk ulDesc ueEdc : Bool) (edcDec : ModEdcDecision)
@@ -1519,7 +1513,6 @@ theorem mod_hr_vsmf_partial_accept (vsmfAllows : ModQosFlowChange → Bool)
 
 /-- Rules unrelated to the updated Non-3GPP device ID remain unchanged after
 `modUpdateNon3gppRules`. -/
-@[req "REQ-23502-4.3.3.2-015"]
 theorem mod_pcf_updates_only_matching_non3gpp_rules (rules : List ModPccRule) (devId : Nat)
     (r : ModPccRule) (hr : r ∈ rules) (hOther : r.non3gppDeviceId ≠ some devId) :
     r ∈ modUpdateNon3gppRules rules devId := by
