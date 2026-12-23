@@ -4,7 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 
 /-!
-# TS 38.331 clauses 5.3.5.8.3 and 5.4.3.5: failed reconfiguration with sync and
+# TS 38.331 clause 5.3.5.8.3: failed reconfiguration with sync and
 failed handover to another RAT
 -/
 
@@ -66,37 +66,8 @@ theorem scg_failure_keeps_connection (k : Kind)
     · cases n <;> simp [syncFailure] at h
   | fromOtherRat => simp [syncFailure] at h
 
-structure MobilityFromNr where
-  /-- The connection to the target could not be established. -/
-  targetFailed : Bool
-  emergencyOrVoiceFallback : Bool := false
-  /-- A suitable E-UTRA cell, or an acceptable one for an ongoing emergency
-  call, was selected. -/
-  eutraCellSelected : Bool := false
-  eutraTarget : Bool := false
-  interRatReport : Bool := false
-  deriving Repr, DecidableEq
-
-@[req "REQ-38331-5.4.3.5-006" "REQ-38331-5.4.3.5-007" "REQ-38331-5.4.3.5-009"
-  "REQ-38331-5.4.3.5-010"]
-def mobilityFailure (m : MobilityFromNr) : Recovery :=
-  if m.targetFailed && m.emergencyOrVoiceFallback && m.eutraCellSelected then
-    { action := .idle "RRC connection failure" }
-  else { action := .reestablish, revertSource := true }
-
-@[req "REQ-38331-5.4.3.5-008"]
-def storesHandoverFailure (m : MobilityFromNr) : Bool := m.eutraTarget && m.interRatReport
-
-theorem reverts_before_reestablishing (m : MobilityFromNr)
-    (h : (mobilityFailure m).action = .reestablish) : (mobilityFailure m).revertSource = true := by
-  unfold mobilityFailure at h ⊢
-  split at h
-  · simp at h
-  · next c => simp [c]
-
 /-! ## Examples -/
 
-#guard (mobilityFailure { targetFailed := true }).action = .reestablish
 #guard (syncFailure (.scg false true)).revertSource = false
 
 end FiveGLean.TS38331.SyncFailure
