@@ -7641,6 +7641,22 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23
 
+### AMB-3621310: slot format releases also pass the activation check
+
+- **TS / clause**: TS 36.213, clause 9.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: for DCI formats 7-0A/7-0B and 7-1 the release fields of Table 9.2-1A include all the
+  activation fields of Table 9.2-1 with their values, so a release also satisfies the activation
+  conditions; the clause does not say which check applies.
+- **Interpretation chosen**: the release conditions are tested first.
+- **Alternatives**: activation first, which makes release impossible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36213.Sps.validate`,
+  `FiveGLean.TS36213.Sps.slot_release_passes_activation`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
+
 ### AMB-3641301: "does not admit at least one non-GBR E-RAB"
 
 - **TS / clause**: TS 36.413, clause 8.4.2.3
