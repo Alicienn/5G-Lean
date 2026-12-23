@@ -103,7 +103,6 @@ structure Policy where
   eapSuccess : Bool := false
   alwaysOnNeeded : Bool := false
   maSession : Bool := false
-  atsssContent : Bool := true
   cpOnly : Bool := false
   rdsAccepted : Bool := false
   edcAllowed : Bool := false
@@ -129,7 +128,7 @@ structure Policy where
   deriving Inhabited
 
 /-- The selected PDU session type and the 5GSM cause of the ACCEPT (clause 6.4.1.3). -/
-@[req "REQ-24501-6.4.1.3-027" "REQ-24501-6.4.1.3-028" "REQ-24501-6.4.1.3-029"]
+@[req "REQ-24501-6.4.1.3-028" "REQ-24501-6.4.1.3-029"]
 def selectType (req : Option PduSessionType) (pol : Policy) : PduSessionType × Option Cause5GSM :=
   match req with
   | some .ipv4v6 =>
@@ -152,7 +151,7 @@ theorem clampSsc_no_mode3 (ty : PduSessionType) (m : SscMode)
 /-- The selected SSC mode (clause 6.4.1.3): "SSC mode 1" for an emergency PDU session; the requested
 mode if the SMF accepts it, otherwise the default mode; for "Ethernet" and "Unstructured" only
 "SSC mode 1" or "SSC mode 2". -/
-@[req "REQ-24501-6.4.1.3-017" "REQ-24501-6.4.1.3-018" "REQ-24501-6.4.1.3-019" "REQ-24501-6.4.1.3-020"
+@[req "REQ-24501-6.4.1.3-018" "REQ-24501-6.4.1.3-019" "REQ-24501-6.4.1.3-020"
   "REQ-24501-6.4.1.3-021" "REQ-24501-6.4.1.3-022"]
 def selectSsc (emergency : Bool) (ty : PduSessionType) (req : Option SscMode) (pol : Policy) : SscMode :=
   if emergency then .mode1
@@ -191,7 +190,7 @@ def epcoTx (v : ReqView) (pol : Policy) (ueEdc : Bool) : List EpcoRx :=
   (if pol.urspInEps && v.epco.contains .urspProvisioningInEps then [.urspProvisioningInEps] else [])
 
 /-- The flow descriptions are required by the conditions of clause 6.4.1.3. -/
-@[req "REQ-24501-6.4.1.3-006" "REQ-24501-6.4.1.3-007" "REQ-24501-6.4.1.3-008" "REQ-24501-6.4.1.3-009"
+@[req "REQ-24501-6.4.1.3-007" "REQ-24501-6.4.1.3-008" "REQ-24501-6.4.1.3-009"
   "REQ-24501-6.4.1.3-010"]
 def flowsRequired (pol : Policy) : Bool :=
   pol.hasGbrFlow || pol.qfiDiffers5qi || pol.mappableToEps || pol.relaying
@@ -199,7 +198,6 @@ def flowsRequired (pol : Policy) : Bool :=
 /-- The interworking contexts are consistent with the flow descriptions: each mapped EPS bearer
 context created has a flow description carrying its EPS bearer identity and each EPS bearer identity
 of a created flow description has a mapped context (clause 6.4.1.3). -/
-@[req "REQ-24501-6.4.1.3-014" "REQ-24501-6.4.1.3-015"]
 def epsConsistent (flows : Option (List QosFlowDescription)) (mapped : Option (List MappedEpsBearerContext)) : Bool :=
   let fl := flows.getD []
   let ms := mapped.getD []
@@ -210,14 +208,13 @@ def epsConsistent (flows : Option (List QosFlowDescription)) (mapped : Option (L
     | _ => true)
 
 /-- The PDU SESSION ESTABLISHMENT ACCEPT of the SMF. -/
-@[req "REQ-24501-6.4.1.3-001" "REQ-24501-6.4.1.3-002" "REQ-24501-6.4.1.3-003" "REQ-24501-6.4.1.3-004"
-  "REQ-24501-6.4.1.3-011" "REQ-24501-6.4.1.3-012" "REQ-24501-6.4.1.3-013" "REQ-24501-6.4.1.3-023"
-  "REQ-24501-6.4.1.3-024" "REQ-24501-6.4.1.3-025" "REQ-24501-6.4.1.3-026" "REQ-24501-6.4.1.3-034"
-  "REQ-24501-6.4.1.3-035" "REQ-24501-6.4.1.3-036" "REQ-24501-6.4.1.3-037" "REQ-24501-6.4.1.3-041"
-  "REQ-24501-6.4.1.3-042" "REQ-24501-6.4.1.3-043" "REQ-24501-6.4.1.3-044" "REQ-24501-6.4.1.3-045"
-  "REQ-24501-6.4.1.3-046" "REQ-24501-6.4.1.3-047" "REQ-24501-6.4.1.3-048" "REQ-24501-6.4.1.3-049"
-  "REQ-24501-6.4.1.3-050" "REQ-24501-6.4.1.3-051" "REQ-24501-6.4.1.3-052" "REQ-24501-6.4.1.3-053"
-  "REQ-24501-6.4.1.3-054" "REQ-24501-6.4.1.3-055" "REQ-24501-6.4.1.3-062" "REQ-24501-6.4.1.3-147" "REQ-24501-6.4.1.3-183"]
+@[req "REQ-24501-6.4.1.3-001" "REQ-24501-6.4.1.3-003" "REQ-24501-6.4.1.3-004"
+  "REQ-24501-6.4.1.3-011" "REQ-24501-6.4.1.3-012" "REQ-24501-6.4.1.3-023" "REQ-24501-6.4.1.3-024"
+  "REQ-24501-6.4.1.3-026" "REQ-24501-6.4.1.3-034" "REQ-24501-6.4.1.3-035" "REQ-24501-6.4.1.3-036"
+  "REQ-24501-6.4.1.3-037" "REQ-24501-6.4.1.3-041" "REQ-24501-6.4.1.3-042" "REQ-24501-6.4.1.3-044"
+  "REQ-24501-6.4.1.3-046" "REQ-24501-6.4.1.3-047" "REQ-24501-6.4.1.3-051" "REQ-24501-6.4.1.3-053"
+  "REQ-24501-6.4.1.3-054" "REQ-24501-6.4.1.3-055" "REQ-24501-6.4.1.3-183" "REQ-24501-6.4.1.3-048"
+  "REQ-24501-6.4.1.3-052"]
 def smfAccept (v : ReqView) (pol : Policy) (ueEdc wagf : Bool) : Option AcceptMsg :=
   let ty := (selectType v.sessionType pol).1
   let cause := (selectType v.sessionType pol).2
@@ -246,7 +243,7 @@ def smfAccept (v : ReqView) (pol : Policy) (ueEdc wagf : Bool) : Option AcceptMs
           then some ⟨pol.networkEptS1 && ty == .ethernet && (v.capability.map (·.eptS1)).getD false,
                      pol.smfNaps && v.napsFromAmf, 0⟩
           else none
-        atsss := if pol.maSession && pol.atsssContent then some ⟨[]⟩ else none
+        atsss := if pol.maSession then some ⟨[]⟩ else none
         cpOnly := pol.cpOnly
         ipHc := pol.ipHcConfig && v.ipHc
         ehc := pol.ehcConfig && v.ehc

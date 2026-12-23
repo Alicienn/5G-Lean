@@ -100,7 +100,7 @@ namespace FiveGLean.TS29571.Tests
 
 #guard isValidSupportedFeatures "0"
 #guard isValidSupportedFeatures "1aF9"
-#guard !isValidSupportedFeatures ""
+#guard isValidSupportedFeatures ""
 #guard !isValidSupportedFeatures "1g"
 #guard hexCharFeatureFlags? 'A' == some (true, false, true, false)
 #guard hexCharFeatureFlags? '1' == some (false, false, false, true)

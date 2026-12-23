@@ -18,13 +18,11 @@ namespace FiveGLean.TS29571
 open FiveGLean.Spec
 
 /-- The mixed IPv4/IPv6 notation is rejected; an individual `/128` prefix is allowed. -/
-@[req "REQ-29571-A.2-001" "REQ-29571-A.2-002" "REQ-29571-A.2-003" "REQ-29571-A.2-004"]
 theorem ipv6_openapi_statements :
     isValidIpv6Addr "::ffff:192.0.2.1" = false ∧ isValidIpv6Prefix "2001:db8::1/128" = true := by
   decide +kernel
 
 /-- The presence conditions of the `ServiceAreaRestriction` schema. -/
-@[req "REQ-29571-A.2-135" "REQ-29571-A.2-136" "REQ-29571-A.2-137"]
 theorem ServiceAreaRestriction.valid_conditions (s : ServiceAreaRestriction) (h : s.valid = true) :
     s.restrictionType.isSome = s.areas.isSome ∧
     (s.restrictionType = some .notAllowedAreas → s.maxNumOfTAs = none) ∧
@@ -37,7 +35,6 @@ theorem ServiceAreaRestriction.valid_conditions (s : ServiceAreaRestriction) (h 
   · simpa [e] using h6
 
 /-- `RETRIEVAL` sends the stored events and mutes the subscription again. -/
-@[req "REQ-29571-A.2-111"]
 theorem NotificationFlag.retrieval_sends_buffered {α : Type} (st : SubscriptionMuteState α) :
     (NotificationFlag.retrieval.apply st).2 = st.buffered ∧
     (NotificationFlag.retrieval.apply st).1.muted = true := by

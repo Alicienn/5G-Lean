@@ -41,30 +41,28 @@ theorem initDecision_psDataOff (f : InitFacts) (hp : f.purpose = .psDataOff)
 (clause 6.4.2.2). -/
 @[req "REQ-24501-6.4.2.2-003"]
 theorem initDecision_emergency (f : InitFacts) (he : f.emergency = true)
-    (hp : f.purpose ≠ .s1Capabilities) (hc : f.cpOnly = false) (hr : f.errorCase = false) :
+    (hp : f.purpose ≠ .s1Capabilities) (hr : f.errorCase = false) :
     initDecision f = .refused := by
   unfold initDecision
-  simp [he, hp, hc, hr]
+  split_ifs <;> simp_all
 
 /-- Revoking reflective QoS under a running or deactivated timer becomes a release. -/
 @[req "REQ-24501-6.4.2.1-002"]
 theorem initDecision_revoke (f : InitFacts) (hp : f.purpose = .revokeRqos)
     (hb : f.blocked = true) (hc : f.cpOnly = false)
-    (hl : ¬ (f.ladn = true ∧ f.outsideLadnArea = true))
     (he : f.emergency = false ∨ f.errorCase = true) :
     initDecision f = .initiateRelease := by
   unfold initDecision
   rcases he with he | he <;> simp_all [Purpose.appliesToCpOnly]
 
-/-- Outside the LADN service area only the PS data off indication is performed (clause
-6.4.2.2). -/
+/-- Outside the LADN service area only the PS data off indication is performed; otherwise the
+procedure is refused or replaced by a release (clause 6.4.2.2). -/
 @[req "REQ-24501-6.4.2.2-004"]
 theorem initDecision_ladn (f : InitFacts) (hl : f.ladn = true) (ho : f.outsideLadnArea = true)
-    (hp : f.purpose ≠ .psDataOff) (hc : f.cpOnly = false ∨ f.purpose.appliesToCpOnly = true)
-    (he : f.emergency = false ∨ f.purpose = .s1Capabilities ∨ f.errorCase = true) :
-    initDecision f = .refused := by
+    (hp : f.purpose ≠ .psDataOff) :
+    initDecision f = .refused ∨ initDecision f = .initiateRelease := by
   unfold initDecision
-  rcases hc with hc | hc <;> rcases he with he | he | he <;> simp_all
+  split_ifs <;> simp_all
 
 /-! ## The request -/
 
@@ -73,7 +71,7 @@ theorem buildContent_pti (f : ModFacts) (p : Pti) : (buildContent f p).pti = p :
   split <;> rfl
 
 /-- The Non-3GPP device information IE stands alone (clause 6.4.2.2). -/
-@[req "REQ-24501-6.4.2.2-059" "REQ-24501-6.4.2.2-060"]
+@[req "REQ-24501-6.4.2.2-059"]
 theorem buildContent_non3gpp (f : ModFacts) (p : Pti) (h : f.init.purpose = .non3gppDevice) :
     buildContent f p = { pti := p, non3gppDev := f.devices } := by
   unfold buildContent
@@ -92,8 +90,7 @@ theorem transportOf_psi (f : ModFacts) (c : ReqContent) : (transportOf f c).psi 
 /-- The QoS rules and flow descriptions of a request are well formed (clause 6.4.2.2): a new
 rule has no QRI, at most one new flow description is requested. A flow with the QFI 0 stands for
 a new one, so the existing QFIs given by the UE are not 0. -/
-@[req "REQ-24501-6.4.2.2-007" "REQ-24501-6.4.2.2-008" "REQ-24501-6.4.2.2-009"
-  "REQ-24501-6.4.2.2-010"]
+@[req "REQ-24501-6.4.2.2-010"]
 theorem buildQos_wf (rs : List RuleIntent) (fs : List FlowIntent)
     (h : ∀ i ∈ fs, i.existingQfi ≠ some 0) : QosWf (buildRules rs) (buildFlows fs) := by
   constructor
@@ -127,7 +124,6 @@ theorem buildQos_wf (rs : List RuleIntent) (fs : List FlowIntent)
 
 /-- A rule operation other than "create" is only requested for rules whose packet filters the UE
 created. -/
-@[req "REQ-24501-6.4.2.2-006"]
 theorem buildRules_length (is : List RuleIntent) : (buildRules is).length ≤ is.length := by
   unfold buildRules
   simp only [List.length_map]
@@ -149,7 +145,6 @@ theorem rqosBit_revoke (f : ModFacts) (h : f.init.purpose = .revokeRqos) (hc : f
   simp [h, hc]
 
 /-- A join request omits the sessions known to be outside their MBS service area. -/
-@[req "REQ-24501-6.4.2.2-017"]
 theorem buildMbs_join_length (es : List MbsEntry) : (buildMbs .join es).infos.length ≤ es.length := by
   unfold buildMbs
   simp only [List.length_map, beq_self_eq_true, ite_true]
@@ -185,7 +180,7 @@ theorem applyEvent_noStop (t : Table) :
       applyEvent t .otherAccessRegistration = t := ⟨rfl, rfl, rfl⟩
 
 /-- A value of zero stops the timer and starts none (the UE may send again). -/
-@[req "REQ-24501-6.4.2.4.2-077" "REQ-24501-6.4.2.4.2-120" "REQ-24501-6.4.2.4.3-018"]
+@[req "REQ-24501-6.4.2.4.2-120"]
 theorem onReject_zero_congestion (c : Ctx) (r : Reject) (t : Table) (k : BoKind)
     (hk : classify r.cause = .congestion k) (hv : r.value = some .zero) :
     (onReject c r t).table = stopFor c k t := by
@@ -193,7 +188,6 @@ theorem onReject_zero_congestion (c : Ctx) (r : Reject) (t : Table) (k : BoKind)
   simp [hk, hv, congestionEntry]
 
 /-- Without a Back-off timer value the table is unchanged for the congestion causes. -/
-@[req "REQ-24501-6.4.2.4.2-032" "REQ-24501-6.4.2.4.2-093" "REQ-24501-6.4.2.4.2-130"]
 theorem onReject_noValue (c : Ctx) (r : Reject) (t : Table) (k : BoKind)
     (hk : classify r.cause = .congestion k) (hv : r.value = none) :
     (onReject c r t).table = t := by
@@ -228,7 +222,6 @@ theorem classify_total (n : Nat) :
 
 /-- A timer of the established session that is deactivated blocks sending until an event
 (clause 6.4.2.4.2, T3396). -/
-@[req "REQ-24501-6.4.2.4.2-012" "REQ-24501-6.4.2.4.2-014" "REQ-24501-6.4.2.4.2-015"]
 theorem deactivated_t3396_blocks (c : Ctx) (r : Reject) (t : Table) (d : Nat)
     (hc : r.cause = 26) (hv : r.value = some .deactivated) (hk : c.key.dnn = some d)
     (stickyOn : Bool) (eq : Nat → Nat → Bool) :
@@ -261,7 +254,6 @@ theorem emergency_est_not_blocked (stickyOn : Bool) (eq : Nat → Nat → Bool) 
   cases hk : e.kind <;> simp [h1, h2]
 
 /-- The exempt modification (PS data off indication) is never blocked. -/
-@[req "REQ-24501-6.4.2.1-001"]
 theorem exempt_not_blocked (stickyOn : Bool) (eq : Nat → Nat → Bool) (t : Table)
     (a : Attempt) (h1 : a.msg = .modReq true) : blocks stickyOn eq t a = false := by
   unfold blocks
@@ -272,7 +264,6 @@ theorem exempt_not_blocked (stickyOn : Bool) (eq : Nat → Nat → Bool) (t : Ta
 
 /-- Power-off restore (clause 6.4.2.4.2): the restart value is at most `t1`, positive, and
 `t1 - t` when `t` is known. -/
-@[req "REQ-24501-6.4.2.4.2-035" "REQ-24501-6.4.2.4.2-036"]
 theorem restoreAfterPowerOff_le (t1 : Nat) (t : Option Nat) (v : Nat)
     (h : restoreAfterPowerOff t1 t = some v) : v ≤ t1 := by
   unfold restoreAfterPowerOff at h
@@ -357,7 +348,6 @@ theorem backoff_not_included (cause : Nat)
       Cause.insufficientResourcesSlice]
 
 /-- The QoS rules created by a request all get the same QFI. -/
-@[req "REQ-24501-6.4.2.2-011"]
 theorem assignedQfis_same (qfi : Nat) (rules : List QosRuleReq) : ∀ q ∈ assignedQfis qfi rules, q = qfi := by
   intro q hq
   unfold assignedQfis at hq
@@ -366,7 +356,6 @@ theorem assignedQfis_same (qfi : Nat) (rules : List QosRuleReq) : ∀ q ∈ assi
   rfl
 
 /-- The capabilities ensured by the SMF never include MPQUIC-E (clause 6.4.2.2). -/
-@[req "REQ-24501-6.4.2.2-064" "REQ-24501-6.4.2.2-065" "REQ-24501-6.4.2.2-066"]
 theorem smfAtsss_noE (ue : UeAtsss) (d : DnnAtsss) (dl ul : Cap) (h : smfAtsss ue d = some (dl, ul)) :
     dl.steering.mpquicE = false ∧ ul.steering.mpquicE = false := by
   unfold smfAtsss at h
@@ -377,7 +366,6 @@ theorem smfAtsss_noE (ue : UeAtsss) (d : DnnAtsss) (dl ul : Cap) (h : smfAtsss u
 /-! ## Release (SMF) -/
 
 /-- The causes of a PDU SESSION RELEASE REJECT. -/
-@[req "REQ-24501-6.4.3.4-002"]
 theorem smfRel_cause (pol : Policy) (i : SmfRelIn) (c : Nat) (h : smfRel pol i = .sendRelReject c) :
     c = 35 ∨ c = 43 ∨ Cause.isProtocolError c := by
   unfold smfRel at h

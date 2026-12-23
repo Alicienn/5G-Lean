@@ -194,13 +194,9 @@ inductive ResetEvent where
   | newPlmn | switchOff | usimRemoved | snpnEntryUpdated
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-6.4.1.3-111" "REQ-24501-6.4.1.3-112" "REQ-24501-6.4.1.3-113" "REQ-24501-6.4.1.3-114"
-  "REQ-24501-6.4.1.3-115" "REQ-24501-6.4.1.3-116" "REQ-24501-6.4.1.3-117" "REQ-24501-6.4.1.3-118"
-  "REQ-24501-6.4.1.3-119" "REQ-24501-6.4.1.3-120" "REQ-24501-6.4.1.3-121" "REQ-24501-6.4.1.3-122"]
 def Lockout.reset (_ : ResetEvent) (_ : Lockout) : Lockout := .none
 
 /-- The lockout set by an ACCEPT for a request of "IPv4v6". -/
-@[req "REQ-24501-6.4.1.3-110" "REQ-24501-6.4.1.3-111" "REQ-24501-6.4.1.3-117"]
 def lockoutOf (requested : PduSessionType) (m : AcceptMsg) : Lockout :=
   if requested == .ipv4v6 then
     match m.pduType, m.cause with
@@ -229,9 +225,9 @@ def Lockout.blocks : Lockout → PduSessionType → Bool
 /-! ## The mapped EPS bearer contexts -/
 
 /-- The reaction to the errors of the mapped EPS bearer contexts (clause 6.4.1.3 a and b). -/
-@[req "REQ-24501-6.4.1.3-096" "REQ-24501-6.4.1.3-097" "REQ-24501-6.4.1.3-098" "REQ-24501-6.4.1.3-099"
-  "REQ-24501-6.4.1.3-100" "REQ-24501-6.4.1.3-101" "REQ-24501-6.4.1.3-102" "REQ-24501-6.4.1.3-103"
-  "REQ-24501-6.4.1.3-104" "REQ-24501-6.4.1.3-105"]
+@[req "REQ-24501-6.4.1.3-096" "REQ-24501-6.4.1.3-098" "REQ-24501-6.4.1.3-099"
+  "REQ-24501-6.4.1.3-100" "REQ-24501-6.4.1.3-101" "REQ-24501-6.4.1.3-102" "REQ-24501-6.4.1.3-104"
+  "REQ-24501-6.4.1.3-105"]
 def epsActions (cfg : AccCfg) (ownEbis otherEbis : List Nat) (ms : List MappedEpsBearerContext) :
     List Action :=
   (ms.foldl (fun (acc : List MappedEpsBearerContext × List Action) c =>
@@ -263,7 +259,6 @@ def defaultQfi (rules : List QosRule) : Option Nat := (rules.find? (·.dqr)).bin
 
 /-- The mapped EPS bearer contexts exist but none is associated (through the EPS bearer identity of
 the QoS flow description) with the default QoS rule. -/
-@[req "REQ-24501-6.4.1.3-108"]
 def noneAssociatedWithDefault (rules : List QosRule) (flows : List QosFlowDescription)
     (ms : List MappedEpsBearerContext) : Bool :=
   !ms.isEmpty &&
@@ -311,9 +306,7 @@ structure Result where
   deriving DecidableEq
 
 /-- The MBS handling of the Received MBS container (clause 6.4.1.3). -/
-@[req "REQ-24501-6.4.1.3-159" "REQ-24501-6.4.1.3-160" "REQ-24501-6.4.1.3-161" "REQ-24501-6.4.1.3-162"
-  "REQ-24501-6.4.1.3-163" "REQ-24501-6.4.1.3-164" "REQ-24501-6.4.1.3-165" "REQ-24501-6.4.1.3-166"
-  "REQ-24501-6.4.1.3-167" "REQ-24501-6.4.1.3-168"]
+@[req "REQ-24501-6.4.1.3-159" "REQ-24501-6.4.1.3-160" "REQ-24501-6.4.1.3-163"]
 def mbsInds (c : ReceivedMbsContainer) : List Bytes × List Ind :=
   c.infos.foldl (fun (acc : List Bytes × List Ind) i =>
     match i.decision with
@@ -331,10 +324,9 @@ def mbsInds (c : ReceivedMbsContainer) : List Bytes × List Ind :=
     | _ => acc) ([], [])
 
 /-- The indications of the EPCO parameters of the ACCEPT. -/
-@[req "REQ-24501-6.4.1.3-129" "REQ-24501-6.4.1.3-130" "REQ-24501-6.4.1.3-131" "REQ-24501-6.4.1.3-132"
-  "REQ-24501-6.4.1.3-133" "REQ-24501-6.4.1.3-136" "REQ-24501-6.4.1.3-138" "REQ-24501-6.4.1.3-142"
-  "REQ-24501-6.4.1.3-143" "REQ-24501-6.4.1.3-154" "REQ-24501-6.4.1.3-156" "REQ-24501-6.4.1.3-158"
-  "REQ-24501-6.4.1.3-176" "REQ-24501-6.4.1.3-178" "REQ-24501-6.4.1.3-182"]
+@[req "REQ-24501-6.4.1.3-129" "REQ-24501-6.4.1.3-130" "REQ-24501-6.4.1.3-142"
+  "REQ-24501-6.4.1.3-154" "REQ-24501-6.4.1.3-156" "REQ-24501-6.4.1.3-158" "REQ-24501-6.4.1.3-176"
+  "REQ-24501-6.4.1.3-178" "REQ-24501-6.4.1.3-182"]
 def epcoInds (cfg : AccCfg) : EpcoRx → List Ind
   | e@(.ipv4LinkMtu _) | e@(.ethernetFramePayloadMtu _) | e@(.unstructuredLinkMtu _)
   | e@(.nonIpLinkMtu _) => [.mtu e]
@@ -352,8 +344,7 @@ def epcoInds (cfg : AccCfg) : EpcoRx → List Ind
 /-- The EPCO parameters the UE stores: with CIoT 5GS optimizations the small data rate control and
 APN rate control parameters (each replaces the previous one of its kind; the status replaces the
 status). -/
-@[req "REQ-24501-6.4.1.3-131" "REQ-24501-6.4.1.3-132" "REQ-24501-6.4.1.3-133" "REQ-24501-6.4.1.3-137"
-  "REQ-24501-6.4.1.3-139"]
+@[req "REQ-24501-6.4.1.3-137" "REQ-24501-6.4.1.3-139"]
 def epcoStore (cfg : AccCfg) (old : List EpcoRx) (rx : List EpcoRx) : List EpcoRx :=
   let storable : EpcoRx → Bool
     | .smallDataRate _ | .additionalSmallDataRateExceptionData _ | .initialSmallDataRate _
@@ -373,15 +364,13 @@ def epcoStore (cfg : AccCfg) (old : List EpcoRx) (rx : List EpcoRx) : List EpcoR
 /-- The handling of the PDU SESSION ESTABLISHMENT ACCEPT by the UE, for the request of the kind `i`
 with the requested PDU session type `requested`; `old` is the PDU session context stored before
 (for a handover or the second access of an MA PDU session). -/
-@[req "REQ-24501-6.4.1.3-063" "REQ-24501-6.4.1.3-064" "REQ-24501-6.4.1.3-065" "REQ-24501-6.4.1.3-066"
-  "REQ-24501-6.4.1.3-067" "REQ-24501-6.4.1.3-068" "REQ-24501-6.4.1.3-069" "REQ-24501-6.4.1.3-070"
-  "REQ-24501-6.4.1.3-071" "REQ-24501-6.4.1.3-072" "REQ-24501-6.4.1.3-073" "REQ-24501-6.4.1.3-074"
-  "REQ-24501-6.4.1.3-091" "REQ-24501-6.4.1.3-092" "REQ-24501-6.4.1.3-093" "REQ-24501-6.4.1.3-094"
-  "REQ-24501-6.4.1.3-095" "REQ-24501-6.4.1.3-108" "REQ-24501-6.4.1.3-109" "REQ-24501-6.4.1.3-123"
-  "REQ-24501-6.4.1.3-124" "REQ-24501-6.4.1.3-125" "REQ-24501-6.4.1.3-126" "REQ-24501-6.4.1.3-127"
-  "REQ-24501-6.4.1.3-128" "REQ-24501-6.4.1.3-135" "REQ-24501-6.4.1.3-149" "REQ-24501-6.4.1.3-172"
-  "REQ-24501-6.4.1.3-173" "REQ-24501-6.4.1.3-174" "REQ-24501-6.4.1.3-181" "REQ-24501-6.4.1.3-188"
-  "REQ-24501-6.4.1.3-190"]
+@[req "REQ-24501-6.4.1.3-064" "REQ-24501-6.4.1.3-066" "REQ-24501-6.4.1.3-067"
+  "REQ-24501-6.4.1.3-068" "REQ-24501-6.4.1.3-069" "REQ-24501-6.4.1.3-070" "REQ-24501-6.4.1.3-071"
+  "REQ-24501-6.4.1.3-072" "REQ-24501-6.4.1.3-073" "REQ-24501-6.4.1.3-074" "REQ-24501-6.4.1.3-091"
+  "REQ-24501-6.4.1.3-092" "REQ-24501-6.4.1.3-093" "REQ-24501-6.4.1.3-094" "REQ-24501-6.4.1.3-109"
+  "REQ-24501-6.4.1.3-123" "REQ-24501-6.4.1.3-124" "REQ-24501-6.4.1.3-125" "REQ-24501-6.4.1.3-126"
+  "REQ-24501-6.4.1.3-127" "REQ-24501-6.4.1.3-128" "REQ-24501-6.4.1.3-149" "REQ-24501-6.4.1.3-172"
+  "REQ-24501-6.4.1.3-173" "REQ-24501-6.4.1.3-108"]
 def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionType)
     (old : Stored) (m : AcceptMsg) : Result :=
   -- the stored information that is deleted before the new one is processed
@@ -411,8 +400,10 @@ def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionTy
     (cfg.supportsS1 && !cfg.supportsNonIpPdn && m.pduType == .ethernet && !cfg.ethS1)
   let disaster := cfg.disasterRoaming && !cfg.emergency
   let stripping := (noEps || disaster) && flows1.any hasEbi
-  let flows2 := if noEps || disaster then flows1.map stripEbi else flows1
   let mappedIn := m.mapped.getD []
+  -- no mapped context goes with the default QoS rule: the contexts are deleted and so are the EBIs
+  let noneAssoc := !disaster && noneAssociatedWithDefault rules1 flows1 mappedIn
+  let flows2 := if noEps || disaster || noneAssoc then flows1.map stripEbi else flows1
   let mapped1 :=
     if disaster then [] else base.mapped ++ mappedIn
   let ownEbis := base.mapped.map (·.ebi.val)
@@ -421,7 +412,6 @@ def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionTy
     else if noEps && stripping then
       mappedIn.map (fun c => .deleteEps c.ebi.val 85)
     else epsActions cfg ownEbis [] mappedIn
-  let noneAssoc := !disaster && noneAssociatedWithDefault rules1 flows1 mappedIn
   let epsActs2 :=
     if noneAssoc then mappedIn.map (fun c => .deleteEps c.ebi.val 85) else epsActs
   let limit : List Action :=
@@ -472,7 +462,7 @@ def sdrcInUse (initialExpired : Bool) (initial regular : Option Bytes) : Option 
 
 /-- T3587 across a switch off (clause 6.4.1.3): with `t1` ticks remaining at switch off and `t`
 elapsed ticks until switch on, the timer is restarted with `t1 - t` iff `t1 > t`. -/
-@[req "REQ-24501-6.4.1.3-169" "REQ-24501-6.4.1.3-170"]
+@[req "REQ-24501-6.4.1.3-170"]
 def t3587AfterSwitchOn (t1 t : Nat) : Option Nat := if t < t1 then some (t1 - t) else none
 
 theorem t3587_restart (t1 t : Nat) : (t3587AfterSwitchOn t1 t).isSome = true ↔ t < t1 := by

@@ -445,7 +445,6 @@ def dec : Bytes → Option (UrspReport × Bytes)
   | [] => Option.none
 
 /-- At least one and at most 255 identifiers. -/
-@[req "REQ-24501-9.11.4.38-001"]
 def wf (r : UrspReport) : Prop := 1 ≤ r.caps.length ∧ r.caps.length < 256
 
 theorem dec_enc (r : UrspReport) (rest : Bytes) (h : r.wf) :

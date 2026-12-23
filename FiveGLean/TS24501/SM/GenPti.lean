@@ -61,7 +61,7 @@ inductive PtiCause where
 `assigned` (it shall be valid, see `Pti.valid`); a response echoes the PTI of the request or
 command received; a command echoes the PTI of the request that triggered it and carries
 "no procedure transaction identity assigned" otherwise. -/
-@[req "REQ-24501-6.2.1-001" "REQ-24501-6.2.1-002" "REQ-24501-6.2.1-003" "REQ-24501-6.2.1-004"]
+@[req "REQ-24501-6.2.1-002" "REQ-24501-6.2.1-003" "REQ-24501-6.2.1-004"]
 def ptiToSend (role : PtiRole) (assigned : Pti) (cause : PtiCause) : Pti :=
   match role, cause with
   | .request, _ => assigned
@@ -72,43 +72,35 @@ def ptiToSend (role : PtiRole) (assigned : Pti) (cause : PtiCause) : Pti :=
   | .command, _ => noPti
 
 /-- The sender-side check of requirement 6.2.1-001: a request carries a valid PTI. -/
-@[req "REQ-24501-6.2.1-001"]
 def requestWellFormed (assigned : Pti) : Bool := Pti.valid assigned
 
 /-- A response echoes the PTI of the request it answers. -/
-@[req "REQ-24501-6.2.1-002"]
 theorem response_echoes_request (a p : Pti) :
     ptiToSend .response a (.receivedRequest p) = p := rfl
 
 /-- A response echoes the PTI of the command it answers. -/
-@[req "REQ-24501-6.2.1-002"]
 theorem response_echoes_command (a p : Pti) :
     ptiToSend .response a (.receivedCommand p) = p := rfl
 
 /-- A command sent as a result of a request carries the PTI of that request. -/
-@[req "REQ-24501-6.2.1-003"]
 theorem command_echoes_request (a p : Pti) :
     ptiToSend .command a (.receivedRequest p) = p := rfl
 
 /-- A command that is not a result of a request carries "no procedure transaction identity
 assigned", whatever the sender had assigned. -/
-@[req "REQ-24501-6.2.1-004"]
 theorem command_unsolicited (a : Pti) : ptiToSend .command a .none = noPti := rfl
 
 /-- A command sent while handling a command received (never a request) is also unsolicited. -/
-@[req "REQ-24501-6.2.1-004"]
 theorem command_after_command (a p : Pti) :
     ptiToSend .command a (.receivedCommand p) = noPti := rfl
 
 /-- A request carries the assigned PTI, which is valid when the check passes. -/
-@[req "REQ-24501-6.2.1-001"]
 theorem request_valid (a : Pti) (c : PtiCause) (h : requestWellFormed a = true) :
     Pti.valid (ptiToSend .request a c) = true := h
 
 /-- The PTI of a response or of a triggered command is the PTI of the message it follows, so
 the whole transaction (request, triggered command, response) carries one PTI (figures 6.2.1.1
 to 6.2.1.3). -/
-@[req "REQ-24501-6.2.1-002" "REQ-24501-6.2.1-003"]
 theorem transaction_single_pti (a : Pti) :
     let req := ptiToSend .request a .none
     let cmd := ptiToSend .command 0 (.receivedRequest req)

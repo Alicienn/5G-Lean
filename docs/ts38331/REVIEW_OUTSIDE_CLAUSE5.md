@@ -30,3 +30,33 @@ listed in UNLINKED.md). One link was added.
   SS/PBCH block index of a candidate with shared spectrum (TS 38.213
   clause 4.1).
 - Clause 5 is reviewed separately (REVIEW.md).
+
+## Second review
+
+On 2026-12-23 a reader who had not written these models read the 824 links that
+were then linked outside clause 5, each full sentence against the whole
+declaration, and recorded the verdicts with `tools/validation.py`
+(`validation/38331.tsv`).
+
+| Verdict | Links |
+|---|---|
+| right | 721 |
+| hollow (a part or a condition of the sentence missing) | 84 |
+| wrong | 17 |
+| no requirement of its own (lead-in) | 2 |
+
+So about one link in eight that had passed the first review was still not right.
+The main errors found: a CSI logging period counted in slots instead of resource
+occasions, the PUCCH mapping pattern used for PUSCH repetitions, a
+`keySetChangeIndicator` set to false taken as no new `KgNB`, pairs and resource
+set limits too strict or too loose, a whole list entry kept when an optional
+part of it missed a mandatory field, and absence markers of intermediate
+releases not comprehended.
+
+Three of the rejections (6.3.2-440, 444, 446, LTE CRS patterns) were errors of
+the review itself: the model takes the upper bound as excluded and is right.
+The links now point to a theorem that states it.
+
+The declarations rewritten after this second review have again one reader, their
+author. `tools/validation.py status --ts 38.331 --list` shows them as `stale` or
+`coded`.
