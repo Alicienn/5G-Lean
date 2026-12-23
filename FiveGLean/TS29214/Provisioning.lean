@@ -761,6 +761,7 @@ def modifyQosHint (c : MediaComponent) (latency loss : Option Nat) (flus : Optio
 def withSharingKeys (c : MediaComponent) (ul dl : Option Nat) : MediaComponent :=
   { c with sharingKeyUl := ul, sharingKeyDl := dl }
 
+@[req "REQ-29214-4.4.1-024"]
 theorem withSharingKeys_share (c d : MediaComponent) (k : Nat) :
     mayShare (withSharingKeys c (some k) none) (withSharingKeys d (some k) none) .uplink =
       true := by
