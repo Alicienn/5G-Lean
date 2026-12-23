@@ -1,0 +1,330 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 38.331 clause 5.3.5.13: conditional reconfiguration
+
+The variable `VarConditionalReconfig` and the procedures on it: entry removal
+(5.3.5.13.2), addition and modification (5.3.5.13.3), evaluation of the
+execution conditions (5.3.5.13.4), selection of the cell to execute
+(5.3.5.13.5), the subsequent CPAC reference configuration (5.3.5.13.6) and
+the `sk-Counter` lists (5.3.5.13.7). The network configures candidate cells;
+the UE evaluates the events of each entry and executes one triggered entry. The
+choice among several triggered cells is left to the implementation and is
+therefore a parameter.
+-/
+
+namespace FiveGLean.TS38331.Conditional
+
+open FiveGLean.Spec
+
+/-- The cell group a `condRRCReconfig` reconfigures with synchronisation. -/
+inductive Target where
+  /-- A reconfiguration with sync of the MCG (with `condExecutionCondPSCell`
+  for an associated PSCell). -/
+  | pcell (pci : Nat) (pscellPci : Option Nat)
+  /-- A reconfiguration with sync of the SCG. -/
+  | pscell (pci : Nat)
+  deriving Repr, DecidableEq
+
+/-- An entry of `VarConditionalReconfig`. -/
+structure Entry where
+  id : Nat
+  /-- `condExecutionCond` or `condExecutionCondPSCell`: the `measId`s. -/
+  measIds : List Nat
+  /-- The `measId`s of `condExecutionCondSCG`. -/
+  scgMeasIds : List Nat := []
+  target : Target
+  subsequent : Bool := false
+  /-- The conditions of the subsequent candidates, by `condReconfigId`. -/
+  execConds : List (Nat × List Nat) := []
+  securityCellSetId : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- `VarConditionalReconfig`. -/
+structure Var where
+  entries : List Entry := []
+  referenceConfig : Option Nat := none
+  /-- `sk-CounterList` per `securityCellSetId`. -/
+  skLists : List (Nat × List Nat) := []
+  servingSecurityCellSetId : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- Identifiers of the entries are distinct. -/
+def IdsUnique (v : Var) : Prop := (v.entries.map (·.id)).Nodup
+
+/-- Removal of the listed `condReconfigId`s (5.3.5.13.2). -/
+@[req "REQ-38331-5.3.5.13.2-001" "REQ-38331-5.3.5.13.2-002"]
+def remove (ids : List Nat) (v : Var) : Var :=
+  { v with entries := v.entries.filter (fun e => e.id ∉ ids) }
+
+theorem remove_unique (ids : List Nat) (v : Var) (h : IdsUnique v) : IdsUnique (remove ids v) :=
+  h.sublist (List.Sublist.map _ List.filter_sublist)
+
+/-- The fields received for one `condReconfigId`; an absent field keeps the
+stored value. -/
+structure Update where
+  id : Nat
+  measIds : Option (List Nat) := none
+  scgMeasIds : Option (List Nat) := none
+  target : Option Target := none
+  subsequent : Bool := false
+  addExecConds : List (Nat × List Nat) := []
+  releaseExecConds : List Nat := []
+  securityCellSetId : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- Merge the subsequent execution conditions: replace or add, then release. -/
+@[req "REQ-38331-5.3.5.13.3-003" "REQ-38331-5.3.5.13.3-004" "REQ-38331-5.3.5.13.3-005"]
+def mergeExecConds (old add : List (Nat × List Nat)) (release : List Nat) :
+    List (Nat × List Nat) :=
+  let kept := old.filter (fun c => c.1 ∉ add.map (·.1))
+  (kept ++ add).filter (fun c => c.1 ∉ release)
+
+/-- Modification of a stored entry. -/
+@[req "REQ-38331-5.3.5.13.3-001" "REQ-38331-5.3.5.13.3-002"]
+def modifyEntry (e : Entry) (u : Update) : Entry :=
+  { e with
+    measIds := u.measIds.getD e.measIds
+    scgMeasIds := u.scgMeasIds.getD e.scgMeasIds
+    target := u.target.getD e.target
+    subsequent := e.subsequent || u.subsequent
+    execConds := if u.subsequent then mergeExecConds e.execConds u.addExecConds u.releaseExecConds
+      else e.execConds
+    securityCellSetId := u.securityCellSetId <|> e.securityCellSetId }
+
+/-- A new entry; the network sends the conditions and the configuration. -/
+def newEntry (u : Update) : Entry :=
+  { id := u.id, measIds := u.measIds.getD [], scgMeasIds := u.scgMeasIds.getD [],
+    target := u.target.getD (.pscell 0), subsequent := u.subsequent,
+    execConds := u.addExecConds, securityCellSetId := u.securityCellSetId }
+
+/-- Addition or modification of one `condReconfigId` (5.3.5.13.3). -/
+def addMod (v : Var) (u : Update) : Var :=
+  if v.entries.any (fun e => e.id = u.id) then
+    { v with entries := v.entries.map (fun e => if e.id = u.id then modifyEntry e u else e) }
+  else { v with entries := v.entries ++ [newEntry u] }
+
+theorem addMod_unique (v : Var) (u : Update) (h : IdsUnique v) : IdsUnique (addMod v u) := by
+  unfold IdsUnique addMod at *
+  split
+  · have : (v.entries.map (fun e => if e.id = u.id then modifyEntry e u else e)).map (·.id) =
+        v.entries.map (·.id) := by
+      rw [List.map_map]
+      refine List.map_congr_left (fun e _ => ?_)
+      simp only [Function.comp]
+      split <;> simp [modifyEntry]
+    rw [this]; exact h
+  · rename_i hn
+    simp only [List.map_append, List.map_cons, List.map_nil, newEntry]
+    rw [List.nodup_append]
+    refine ⟨h, by simp, ?_⟩
+    intro a ha b hb
+    simp only [List.mem_singleton] at hb
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
+    subst hb
+    intro heq
+    exact hn (List.any_eq_true.mpr ⟨e, he, by simp [heq]⟩)
+
+/-- After the addition or modification an entry with the identifier exists. -/
+theorem addMod_present (v : Var) (u : Update) : ∃ e ∈ (addMod v u).entries, e.id = u.id := by
+  unfold addMod
+  split
+  · rename_i h
+    obtain ⟨e, he, hi⟩ := List.any_eq_true.mp h
+    have hid : e.id = u.id := of_decide_eq_true hi
+    exact ⟨modifyEntry e u, List.mem_map.mpr ⟨e, he, by simp [hid]⟩, by simp [modifyEntry, hid]⟩
+  · exact ⟨newEntry u, by simp, rfl⟩
+
+/-- Store or release the subsequent CPAC reference configuration. -/
+@[req "REQ-38331-5.3.5.13.6-001" "REQ-38331-5.3.5.13.6-002" "REQ-38331-5.3.5.13.6-003"
+  "REQ-38331-5.3.5.13.6-004"]
+def referenceConfig (setup : Option Nat) (v : Var) : Var :=
+  { v with referenceConfig := setup }
+
+/-- Add or replace the `sk-CounterList` of each received set, then release the
+listed sets. -/
+@[req "REQ-38331-5.3.5.13.7-001" "REQ-38331-5.3.5.13.7-002" "REQ-38331-5.3.5.13.7-003"
+  "REQ-38331-5.3.5.13.7-004"]
+def skCounterLists (addMod : List (Nat × List Nat)) (release : List Nat) (v : Var) : Var :=
+  let kept := v.skLists.filter (fun c => c.1 ∉ addMod.map (·.1))
+  { v with skLists := (kept ++ addMod).filter (fun c => c.1 ∉ release) }
+
+/-- A released set has no list left. -/
+theorem skCounterLists_released (am : List (Nat × List Nat)) (rel : List Nat) (v : Var) :
+    ∀ c ∈ (skCounterLists am rel v).skLists, c.1 ∉ rel := by
+  intro c hc
+  simp only [skCounterLists, List.mem_filter, decide_eq_true_eq] at hc
+  exact hc.2
+
+/-! ## Evaluation of the execution conditions (5.3.5.13.4) -/
+
+/-- What the measurements report for one event of one entry and cell. -/
+structure EventObs where
+  measId : Nat
+  /-- The entry condition held during `timeToTrigger`. -/
+  entry : Bool
+  /-- The leaving condition held during `timeToTrigger`. -/
+  leaving : Bool
+  modified : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The events of an entry that are considered fulfilled, after one
+evaluation: the entry condition fulfils an event, a modification or the leaving
+condition cancels it, otherwise it keeps its state. -/
+def stepFulfilled (fulfilled : List Nat) (o : EventObs) : List Nat :=
+  if o.modified || o.leaving then fulfilled.filter (· ≠ o.measId)
+  else if o.entry then o.measId :: fulfilled.filter (· ≠ o.measId)
+  else fulfilled
+
+/-- An event with an unfulfilled entry condition is not added. -/
+theorem stepFulfilled_needs_entry (f : List Nat) (o : EventObs) (h : o.entry = false) :
+    ∀ m ∈ stepFulfilled f o, m ∈ f := by
+  intro m hm
+  unfold stepFulfilled at hm
+  split at hm
+  · exact (List.mem_filter.mp hm).1
+  · simpa [h] using hm
+
+/-- Which `measIds` an entry must have fulfilled: with `condExecutionCondSCG`
+and a subsequent entry the MCG condition is ignored. -/
+def requiredMeasIds (e : Entry) : List Nat :=
+  if e.subsequent && !e.scgMeasIds.isEmpty then e.scgMeasIds else e.measIds ++ e.scgMeasIds
+
+/-- The cell of an entry is triggered when all its events are fulfilled, or,
+with one NES event and one other event, when at least one is. -/
+def triggered (fulfilled : List Nat) (nesPair : Bool) (e : Entry) : Bool :=
+  if nesPair then (requiredMeasIds e).any (· ∈ fulfilled)
+  else (requiredMeasIds e).all (· ∈ fulfilled)
+
+/-- The candidate cell an entry is evaluated on, given the current PSCell and
+the PSCells that already have a subsequent entry. -/
+@[req "REQ-38331-5.3.5.13.4-002" "REQ-38331-5.3.5.13.4-003" "REQ-38331-5.3.5.13.4-004"
+  "REQ-38331-5.3.5.13.4-005"]
+def applicable (pscell : Option Nat) (subsequentOnPscell : Bool) (e : Entry) : Bool :=
+  match e.target with
+  | .pcell _ _ => true
+  | .pscell p => pscell ≠ some p && (!e.subsequent || !subsequentOnPscell)
+
+/-- The entries whose cell is triggered. -/
+@[req "REQ-38331-5.3.5.13.4-001" "REQ-38331-5.3.5.13.4-006"]
+def evaluate (fulfilled : List Nat) (pscell : Option Nat) (subsequentOnPscell : Bool) (v : Var) :
+    List Entry :=
+  v.entries.filter (fun e => applicable pscell subsequentOnPscell e && triggered fulfilled false e)
+
+/-- A triggered entry has all its required events fulfilled. -/
+theorem evaluate_all_fulfilled (f : List Nat) (p : Option Nat) (b : Bool) (v : Var) :
+    ∀ e ∈ evaluate f p b v, ∀ m ∈ requiredMeasIds e, m ∈ f := by
+  intro e he m hm
+  simp only [evaluate, List.mem_filter, Bool.and_eq_true, triggered, Bool.false_eq_true,
+    ite_false, List.all_eq_true, decide_eq_true_eq] at he
+  exact he.2.2 m hm
+
+/-! ## Execution (5.3.5.13.5) -/
+
+/-- A triggered PCell with an associated PSCell. -/
+def isPair (e : Entry) : Bool :=
+  match e.target with
+  | .pcell _ (some _) => true
+  | _ => false
+
+/-- Select the entry to execute: a PCell/PSCell pair when one is triggered,
+otherwise any triggered cell. `pick` is the implementation's choice. -/
+@[req "REQ-38331-5.3.5.13.5-001" "REQ-38331-5.3.5.13.5-002" "REQ-38331-5.3.5.13.5-003"
+  "REQ-38331-5.3.5.13.5-004"]
+def select (pick : List Entry → Option Entry) (l : List Entry) : Option Entry :=
+  if (l.filter isPair).isEmpty then pick l else pick (l.filter isPair)
+
+/-- How the selected entry is executed. -/
+inductive Execution where
+  /-- Subsequent CPAC actions (5.3.5.13.8). -/
+  | subsequentCpac (id : Nat)
+  /-- Apply the stored `condRRCReconfig` (5.3.5.3). -/
+  | applyStored (id : Nat)
+  deriving Repr, DecidableEq
+
+/-- The selected entry is executed by the subsequent CPAC actions when it has a
+`subsequentCondReconfig`, and by applying the stored reconfiguration
+otherwise. -/
+@[req "REQ-38331-5.3.5.13.5-005" "REQ-38331-5.3.5.13.5-006" "REQ-38331-5.3.5.13.5-007"]
+def execute (e : Entry) : Execution :=
+  if e.subsequent then .subsequentCpac e.id else .applyStored e.id
+
+/-- The selection is one of the triggered entries, when the choice is. -/
+theorem select_mem (pick : List Entry → Option Entry)
+    (hp : ∀ l e, pick l = some e → e ∈ l) (l : List Entry) (e : Entry)
+    (h : select pick l = some e) : e ∈ l := by
+  unfold select at h
+  split at h
+  · exact hp _ _ h
+  · exact (List.mem_filter.mp (hp _ _ h)).1
+
+/-- A pair is preferred over a single cell. -/
+theorem select_prefers_pair (pick : List Entry → Option Entry)
+    (hp : ∀ l e, pick l = some e → e ∈ l) (l : List Entry) (e p : Entry) (hpl : p ∈ l)
+    (hpair : isPair p = true) (h : select pick l = some e) : isPair e = true := by
+  unfold select at h
+  have : (l.filter isPair).isEmpty = false := by
+    rw [List.isEmpty_eq_false_iff_exists_mem]
+    exact ⟨p, List.mem_filter.mpr ⟨hpl, hpair⟩⟩
+  rw [this] at h
+  exact (List.mem_filter.mp (hp _ _ h)).2
+
+/-! ## Two variables and the E-UTRA trigger condition -/
+
+/-- The signalling path of a `conditionalReconfiguration` in NR-DC. -/
+inductive Path where
+  | srb1
+  | srb3
+  /-- In an `RRCReconfiguration` embedded in one received via SRB1. -/
+  | embedded
+  deriving Repr, DecidableEq
+
+/-- Which of the two independent `VarConditionalReconfig` receives it: the MCG
+one for SRB1, the SCG one for SRB3 or an embedded message. A complementary CHO
+only configuration is an ordinary entry of the MCG variable. -/
+@[req "REQ-38331-5.3.5.13.1-001" "REQ-38331-5.3.5.13.1-002" "REQ-38331-5.3.5.13.1-003"
+  "REQ-38331-5.3.5.13.1-004"]
+def variableOf : Path → Bool
+  | .srb1 => false
+  | .srb3 | .embedded => true
+
+/-- The UE's two variables; `true` selects the SCG one. -/
+structure Both where
+  mcg : Var := {}
+  scg : Var := {}
+  deriving Repr, DecidableEq
+
+/-- A removal in one variable leaves the other unchanged. -/
+def removeFrom (b : Both) (p : Path) (ids : List Nat) : Both :=
+  if variableOf p then { b with scg := remove ids b.scg }
+  else { b with mcg := remove ids b.mcg }
+
+theorem removeFrom_independent (b : Both) (ids : List Nat) :
+    (removeFrom b .srb3 ids).mcg = b.mcg ∧ (removeFrom b .srb1 ids).scg = b.scg := by
+  simp [removeFrom, variableOf]
+
+/-- The E-UTRA `CondReconfigExecCondSCG` of an entry of the LTE variable
+(TS 36.331): events are kept as in the NR case. -/
+@[req "REQ-38331-5.3.5.13.4-007" "REQ-38331-5.3.5.13.4-008"]
+def stepEutra (fulfilled : List Nat) (o : EventObs) : List Nat := stepFulfilled fulfilled o
+
+/-- When all events of the condition are fulfilled, the NR target cell of the
+stored message is triggered and executed (TS 36.331, 5.3.5.9.4 and 5.3.5.9.5). -/
+@[req "REQ-38331-5.3.5.13.4-009" "REQ-38331-5.3.5.13.4-010"]
+def eutraTriggered (fulfilled measIds : List Nat) : Bool := measIds.all (· ∈ fulfilled)
+
+/-! ## Executed examples -/
+
+def exVar : Var :=
+  addMod (addMod {} { id := 1, measIds := some [4], target := some (.pscell 7) })
+    { id := 2, measIds := some [5, 6], target := some (.pcell 8 (some 9)) }
+
+#guard (evaluate [4, 5, 6] none false exVar).map (·.id) = [1, 2]
+#guard (select List.head? (evaluate [4, 5, 6] none false exVar)).map (·.id) = some 2
+#guard (evaluate [4, 5] none false exVar).map (·.id) = [1]
+#guard (remove [1] exVar).entries.map (·.id) = [2]
+
+end FiveGLean.TS38331.Conditional

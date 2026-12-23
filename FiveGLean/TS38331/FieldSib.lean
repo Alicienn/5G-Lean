@@ -1,0 +1,189 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+import FiveGLean.TS38331.FieldMessages
+import FiveGLean.TS38331.FieldPhy
+
+/-!
+# TS 38.331 clause 6.3.1: field descriptions of the system information blocks
+
+What the UE does with the fields of SIB2 to SIB26, and what the network has
+to respect when it fills them.
+-/
+
+namespace FiveGLean.TS38331.FieldSib
+
+open FiveGLean.Spec
+
+/-! ## Cell reselection (SIB2, SIB3, SIB4, SIB5) -/
+
+/-- Without the permitting field, high priority frequencies are only relaxed
+past their search threshold when both relaxation criteria hold. -/
+@[req "REQ-38331-6.3.1-001"]
+def mayRelaxHighPriority (field lowMobility notAtCellEdge : Bool) : Bool :=
+  field || (lowMobility && notAtCellEdge)
+
+theorem relax_needs_both_criteria (l e : Bool) (h : mayRelaxHighPriority false l e = true) :
+    l = true ∧ e = true := by
+  simpa [mayRelaxHighPriority] using h
+
+/-- The `p-Max` of an FR2 carrier is ignored in this release. -/
+@[req "REQ-38331-6.3.1-002" "REQ-38331-6.3.1-012" "REQ-38331-6.3.1-031"]
+def appliedPMax (fr2 : Bool) (pMax : Option Int) : Option Int := if fr2 then none else pMax
+
+theorem fr2_power_is_rf_only (p : Option Int) : appliedPMax true p = none := rfl
+
+/-- A UE with fewer SMTCs than listed picks which to use. -/
+@[req "REQ-38331-6.3.1-003" "REQ-38331-6.3.1-013"]
+def SmtcChoice (supported : Nat) (listed chosen : List Nat) : Prop :=
+  chosen.length ≤ supported ∧ ∀ c ∈ chosen, c ∈ listed
+
+theorem first_smtcs_are_a_choice (n : Nat) (l : List Nat) : SmtcChoice n l (l.take n) :=
+  ⟨List.length_take_le _ _, fun _ h => List.mem_of_mem_take h⟩
+
+/-- The extension lists of SIB3, SIB4 and SIB5 are parallel to their base
+lists. -/
+@[req "REQ-38331-6.3.1-004" "REQ-38331-6.3.1-008" "REQ-38331-6.3.1-009"
+  "REQ-38331-6.3.1-014"]
+def extensionsValid {α β : Type} (base : List α) (extensions : List (Option (List β))) : Bool :=
+  extensions.all (FieldMsg.parallelList base)
+
+/-- A two antenna XR UE only reselects among the listed NR frequencies. -/
+@[req "REQ-38331-6.3.1-005"]
+def candidateFrequencies (twoRxXr : Bool) (listed : Option (List Nat)) (all : List Nat) :
+    List Nat :=
+  match twoRxXr, listed with
+  | true, some l => all.filter l.contains
+  | _, _ => all
+
+theorem candidates_subset (b : Bool) (l : Option (List Nat)) (all : List Nat) :
+    ∀ f ∈ candidateFrequencies b l all, f ∈ all := by
+  intro f hf
+  unfold candidateFrequencies at hf
+  split at hf
+  · exact (List.mem_filter.mp hf).1
+  · exact hf
+
+/-- Where the SSB index of neighbours may be taken from the timing of a
+detected cell. -/
+@[req "REQ-38331-6.3.1-006"]
+def ssbIndexTimingSource (useDetectedCell : Bool) (servingTiming detected : Nat) : Nat :=
+  if useDetectedCell then detected else servingTiming
+
+/-- High speed requirements apply to a supporting UE where the field is set. -/
+@[req "REQ-38331-6.3.1-007" "REQ-38331-6.3.1-016"]
+def highSpeedRequirements (field supported : Bool) : Bool := field && supported
+
+/-- A mobile IAB node uses a PCI of the signalled range. -/
+@[req "REQ-38331-6.3.1-010" "REQ-38331-6.3.1-011"]
+def mayBeMobileIab (deployed : Bool) (range : Option (Nat × Nat)) (pci : Nat) : Bool :=
+  deployed || range.any fun r => r.1 ≤ pci && pci < r.1 + r.2
+
+/-- The ignored field has no effect. -/
+@[req "REQ-38331-6.3.1-015"]
+def withoutIgnored {α β : Type} (used : α) (_ignored : β) : α := used
+
+/-! ## Time and dynamic content (SIB9, SIB19) -/
+
+/-- UTC at the UE: in an NTN cell the time is given at the uplink
+synchronisation reference point, so the delay from it is added. -/
+@[req "REQ-38331-6.3.1-017" "REQ-38331-6.3.1-018"]
+def timeAtUe (ntn : Bool) (indicated delayFromReference : Nat) : Nat :=
+  if ntn then indicated + delayFromReference else indicated
+
+theorem time_not_before_indicated (n : Bool) (t d : Nat) : t ≤ timeAtUe n t d := by
+  unfold timeAtUe
+  split <;> omega
+
+/-- System information content, with the parts that change without notice. -/
+structure SiContent where
+  timeInfoUtc : Nat := 0
+  movingReferenceLocation : Nat := 0
+  posSiBroadcastStatus : Nat := 0
+  rest : List Nat := []
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-6.3.1-019" "REQ-38331-6.3.1-024" "REQ-38331-6.3.1-034"]
+def notifiable (old new : SiContent) : Bool := old.rest != new.rest
+
+theorem excluded_fields_do_not_notify (c : SiContent) (t m p : Nat) :
+    notifiable c ⟨t, m, p, c.rest⟩ = false := by
+  simp [notifiable]
+
+/-! ## Segmented containers, SNPNs, repetitions -/
+
+/-- A broadcast segment keeps the SIB within the 2976 bits of an SI
+message. -/
+@[req "REQ-38331-6.3.1-020" "REQ-38331-6.3.1-021" "REQ-38331-6.3.1-022"
+  "REQ-38331-6.3.1-028"]
+def segmentFits (overhead segment : Nat) : Bool := overhead + segment ≤ 2976
+
+/-- With no SNPN named, all group IDs of the element belong to the single
+broadcast SNPN. -/
+@[req "REQ-38331-6.3.1-023"]
+def snpnOfGin (named : Option Nat) (broadcast : List Nat) : Option Nat :=
+  named.or (match broadcast with | [s] => some s | _ => none)
+
+theorem single_snpn_gets_all (s : Nat) : snpnOfGin none [s] = some s := rfl
+
+/-- Repetition factor 1 never comes alone. -/
+@[req "REQ-38331-6.3.1-025"]
+def repetitionFactorsValid (factors : List Nat) : Bool :=
+  !factors.contains 1 || factors.any (· != 1)
+
+#guard repetitionFactorsValid [1] = false
+#guard repetitionFactorsValid [1, 4] = true
+
+/-! ## MBS (SIB20, SIB21) -/
+
+@[req "REQ-38331-6.3.1-026"]
+def inMcchWindow (start duration slot : Nat) : Bool := start ≤ slot && slot < start + duration
+
+/-- All the intra-frequency service areas count towards the frequencies of
+interest. -/
+@[req "REQ-38331-6.3.1-027"]
+def currentFrequencyOfInterest (intraFsais interested : List Nat) : Bool :=
+  intraFsais.any interested.contains
+
+theorem of_interest_iff (a b : List Nat) :
+    currentFrequencyOfInterest a b = true ↔ ∃ x ∈ a, x ∈ b := by
+  simp [currentFrequencyOfInterest]
+
+/-! ## Small carriers and SIB1 request (SIB26) -/
+
+/-- The carrier configured for a reduced transmission bandwidth. -/
+@[req "REQ-38331-6.3.1-029"]
+def configuredBandwidth (transmissionPrb : Nat) : Nat :=
+  if transmissionPrb = 12 then 15 else if transmissionPrb = 20 then 25 else transmissionPrb
+
+/-- The location and bandwidth is a resource indicator value in a grid of
+275 resource blocks. -/
+@[req "REQ-38331-6.3.1-030"]
+def locationAndBandwidth (riv : Nat) : Nat × Nat := FieldPhy.decodeRiv riv
+
+/-- Beams above the threshold may carry a SIB1 request. -/
+@[req "REQ-38331-6.3.1-032"]
+def sib1RequestBeams (threshold : Int) (beams : List (Nat × Int)) : List (Nat × Int) :=
+  beams.filter fun b => decide (threshold < b.2)
+
+@[req "REQ-38331-6.3.1-033"]
+def firstSupportedBand (listed : List Nat) (supported : Nat → Bool) : Option Nat :=
+  listed.find? supported
+
+theorem first_band_is_supported (l : List Nat) (s : Nat → Bool) (b : Nat)
+    (h : firstSupportedBand l s = some b) : s b = true ∧ b ∈ l :=
+  ⟨List.find?_some h, List.mem_of_find?_eq_some h⟩
+
+/-! ## Positioning SI scheduling -/
+
+/-- The positioning SI messages may be shifted by 8 radio frames, only when
+the shortest period of the other SI messages is 80 ms. -/
+@[req "REQ-38331-6.3.1-035"]
+def posSiOffset (offsetUsed : Bool) (periodsMs : List Nat) : Option Nat :=
+  if offsetUsed then (if periodsMs.min? = some 80 then some 8 else none) else some 0
+
+#guard posSiOffset true [160, 80] = some 8
+#guard posSiOffset true [160] = none
+
+end FiveGLean.TS38331.FieldSib
