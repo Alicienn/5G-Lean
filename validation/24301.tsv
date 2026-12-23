@@ -3438,3 +3438,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.12.4-002	FiveGLean.TS24301.Message
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.10.9-001	FiveGLean.TS24301.Messages.Esm.extendedQosIe	689e118c6babdd69	8a3121ce15c878aa	ee848561b6c3e64b	wantsToSend && values.any (basicMaximum < ·)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.15-001	FiveGLean.TS24301.Messages.Esm.extendedQosIe	cd26d62bb343d0c9	8a3121ce15c878aa	ee848561b6c3e64b	wantsToSend && values.any (basicMaximum < ·)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.3.11-001	FiveGLean.TS24301.Messages.Esm.extendedQosIe	cd26d62bb343d0c9	8a3121ce15c878aa	ee848561b6c3e64b	wantsToSend && values.any (basicMaximum < ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.8.6-001	FiveGLean.TS24301.Messages.Esm.extendedQosIe	689e118c6babdd69	8a3121ce15c878aa	ee848561b6c3e64b	wantsToSend && values.any (basicMaximum < ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.14-001	FiveGLean.TS24301.Messages.Esm.extendedAmbrIe	eba9424bf7fabae9	5bb89ee8174616a8	d244b36c9d2dd11b	wantsToSendOrChanged && values.any (basicMaximum < ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.17-001	FiveGLean.TS24301.Messages.Esm.extendedAmbrIe	67e1eb19df0f090e	5bb89ee8174616a8	d244b36c9d2dd11b	wantsToSendOrChanged && values.any (basicMaximum < ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.8-001	FiveGLean.TS24301.Messages.Esm.activationCause	d2a1e6c3bf2424ba	5a5258d2b1f512e0	ef894edc34c6384b	if requested = allocated then none else some cause
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.15-001	FiveGLean.TS24301.Messages.Esm.localAddressElement	92bf793d6dd20230	185526a68df59a2f	5a369cfbf5f766c7	if netSupportsLocalIp && pdn.isIp then some (if epcoEndToEnd then .extendedPco else .pco)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.9-001	FiveGLean.TS24301.Messages.Esm.localAddressElement	40bbd4d12b09b8e3	185526a68df59a2f	5a369cfbf5f766c7	if netSupportsLocalIp && pdn.isIp then some (if epcoEndToEnd then .extendedPco else .pco)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.10-001	FiveGLean.TS24301.Messages.Esm.activationIndications	b7ba097952574d4f	cedc0a90588277f2	fcb54c93d341be47	lipaIndicationConfigured && isLipa
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.10-002	FiveGLean.TS24301.Messages.Esm.activationIndications	adde5534162b3a20	cedc0a90588277f2	fcb54c93d341be47	lipaIndicationConfigured && isLipa
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.10-003	FiveGLean.TS24301.Messages.Esm.activationIndications	7c2341cc2088564f	cedc0a90588277f2	fcb54c93d341be47	lipaIndicationConfigured && isLipa
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.14-001	FiveGLean.TS24301.Messages.Esm.activationIndications	6f8d04d9f02af1cc	cedc0a90588277f2	fcb54c93d341be47	ieIf controlPlaneOnly
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.13-001	FiveGLean.TS24301.Messages.Esm.networkHeaderCompression	aab593e040613c78	004e910d45c37241	1d014b12583b0e9b	accepted.isIp && controlPlaneCiot
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.13-002	FiveGLean.TS24301.Messages.Esm.networkHeaderCompression	256c9c1333015c35	004e910d45c37241	1d014b12583b0e9b	accepted.isIp && controlPlaneCiot
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.13-003	FiveGLean.TS24301.Messages.Esm.networkHeaderCompression	d0a1c23b88f5f748	004e910d45c37241	1d014b12583b0e9b	accepted.isIp && controlPlaneCiot
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.16-001	FiveGLean.TS24301.Messages.Esm.servingRateControlIe	f25ff2375aaf80a0	7cc846929e4fa3bd	72ed815425d387ab	if indicate then some maximumPerSixMinutes else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.7.3-001	FiveGLean.TS24301.Messages.Esm.allocationRejectIes	3c223cbd2a9d464c	028a48d0fb888971	087d09ed29995c93	backoff && cause != 65
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.7.4-001	FiveGLean.TS24301.Messages.Esm.allocationRejectIes	0594b3cba9cbae6f	028a48d0fb888971	087d09ed29995c93	backoff && cause != 65 && cause != 26
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.9.3-001	FiveGLean.TS24301.Messages.Esm.modificationRejectIes	93496725d31edab6	7e1a4eae5bb7258a	ac98f52fcf7b228f	ieIf backoff
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.9.4-001	FiveGLean.TS24301.Messages.Esm.modificationRejectIes	0594b3cba9cbae6f	7e1a4eae5bb7258a	ac98f52fcf7b228f	ieIf (backoff && cause != 26)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.12.3-001	FiveGLean.TS24301.Messages.Esm.deactivationT3396	7f3ea5a67b4d51e3	3f726e81381ba464	8d60e9c2eb5dd483	if cause = 26 then value else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.19.3-001	FiveGLean.TS24301.Messages.Esm.connectivityRejectBackoff	87db154ed43f3a62	c37fea2432f73478	f6c1071181042ecb	if cause ∈ noBackoffCauses then none else value
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.19.4-001	FiveGLean.TS24301.Messages.Esm.connectivityRejectReattempt	18d6f5d717c8d7a9	1bb515ff0178857f	355848e0d82dff07	decide (cause ∈ reattemptCauses) || (backoffIncluded && cause != 26)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-001	FiveGLean.TS24301.Messages.Esm.responsePcoForData	38177224d4dcaa69	e650f374c3d147f9	c973f9d7aee63fb7	o.duringAttach && o.wishesProtectedData && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-002	FiveGLean.TS24301.Messages.Esm.responsePcoForData	7316e289c932b91b	e650f374c3d147f9	c973f9d7aee63fb7	o.duringAttach && o.wishesProtectedData && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-003	FiveGLean.TS24301.Messages.Esm.responsePcoForData	d9d6cddfbce90876	e650f374c3d147f9	c973f9d7aee63fb7	o.duringAttach && o.wishesProtectedData && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-004	FiveGLean.TS24301.Messages.Esm.responsePcoForData	fd687f667ce3f98f	e650f374c3d147f9	c973f9d7aee63fb7	o.duringAttach && o.wishesProtectedData && usesPco o
