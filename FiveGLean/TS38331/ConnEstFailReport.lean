@@ -38,7 +38,7 @@ structure Failure where
 
 /-- The former report joins the list when the failure is in another cell of the
 same network and there is room. -/
-@[req "REQ-38331-5.3.3.7-005"]
+@[req "REQ-38331-5.3.3.7-005" "REQ-38331-5.3.13.5-002"]
 def archive (s : Store) (f : Failure) : List Report :=
   match s.current with
   | some r =>
@@ -48,7 +48,7 @@ def archive (s : Store) (f : Failure) : List Report :=
   | none => s.history
 
 /-- The counter restarts for another network or cell, and stops at 8. -/
-@[req "REQ-38331-5.3.3.7-006" "REQ-38331-5.3.3.7-013"]
+@[req "REQ-38331-5.3.3.7-006" "REQ-38331-5.3.3.7-013" "REQ-38331-5.3.13.5-003"]
 def counter (s : Store) (f : Failure) : Nat :=
   match s.current with
   | some r =>
@@ -57,7 +57,7 @@ def counter (s : Store) (f : Failure) : Nat :=
     else 1
   | none => 1
 
-@[req "REQ-38331-5.3.3.7-007"]
+@[req "REQ-38331-5.3.3.7-007" "REQ-38331-5.3.13.5-004"]
 def pruneHistory (f : Failure) (history : List Report) : List Report :=
   if f.multipleReports && history.any (·.network != f.network) then [] else history
 

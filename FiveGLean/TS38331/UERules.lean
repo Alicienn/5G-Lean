@@ -519,6 +519,33 @@ theorem resume_unsuspends (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConf
     (onRrcResume ctx c rb).1.bearers.suspended = false :=
   rfl
 
+/-- An allowed resume starts T319, or T319a for small data transmission. -/
+@[req "REQ-38331-5.3.13.2-084" "REQ-38331-5.3.13.2-086"]
+theorem resume_starts_timer (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64)
+    (cause : Fin 16) (allowed : Bool) (tr : ResumeTrigger) (sdt : Option (Fin 9))
+    (h : accessBarred ctx cat allowed = false) :
+    (initiateResume cfg ctx s cat cause allowed tr sdt).2.1 =
+      [match sdt with
+        | none => .start .t319 (msOfT300 cfg.tc.t319)
+        | some v => .start .t319a (msOfT319a v)] := by
+  cases sdt <;> simp [initiateResume, h]
+
+/-- The resume ends in `RRC_CONNECTED`, announced to upper layers, with a
+running T302 stopped. -/
+@[req "REQ-38331-5.3.13.4-054" "REQ-38331-5.3.13.4-055"]
+theorem resume_connects (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
+    (onRrcResume ctx c rb).1.rrc = .connected ∧
+      .upper .resumed ∈ (onRrcResume ctx c rb).2.2 := by
+  simp [onRrcResume]
+
+@[req "REQ-38331-5.3.13.4-052" "REQ-38331-5.3.13.4-053"]
+theorem resume_stops_t302 (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig)
+    (h : ctx.timers.isRunning .t302 = true) :
+    .stop .t302 ∈ (onRrcResume ctx c rb).2.1 ∧
+      (stopT302 ctx).2 ⊆ (onRrcResume ctx c rb).2.2 := by
+  refine ⟨by simp [onRrcResume, stopT302, h], fun x hx => ?_⟩
+  simp [onRrcResume, hx]
+
 /-- A UE that cannot comply with `RRCResume`, or fails its integrity check, ends
 the resume with 'RRC Resume failure'. -/
 @[req "REQ-38331-5.3.13.11-002"]

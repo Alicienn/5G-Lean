@@ -53,18 +53,22 @@ the declarations were compared with them.
 
 | Sub-clause | Result |
 |---|---|
-| 5.3.5.3 | the reception procedure returned clause names; it is now executed on the dedicated configuration (`Reception.lean`) |
+| 5.3.5.3 | the reception procedure returned clause names; it is now executed on the dedicated configuration (`Reception.lean`), followed by the completion (`Completion.lean`), whose conditions were compared with the text and several of them were missing |
 | 5.3.5.5.1 | executed by `Reception.cellGroup` |
 | 5.5.2.1 | executed by `Reception.measLists` and `Reception.measSettings` |
 | 5.3.7 | the three modules of constant lists and strings are replaced by `Reestablishment.lean`, which acts on the dedicated configuration |
 | 5.3.10 | lists of strings are replaced by typed decisions and report fields; some report conditions that were missing were added; the failure cause is stored by `Dedicated` |
 | 5.3.11 | the releases are stated on the dedicated configuration (`IdleCleanup.lean`) and run by `Dedicated` |
+| 5.3.13.1, 5.3.13.2, 5.3.13.3, 5.3.13.4 up to the message content, 5.3.13.5, 5.3.13.6 | the lists of strings are replaced by `Resume.lean`, which releases, restores and configures the dedicated configuration and is run by `Dedicated`; links on lead-in sentences and duplicated records were removed |
 
 ### Simplifications that remain in these sub-clauses
 
-- The completion message content (`ReconfigContent.lean`) takes several of the
-  conditions of the text as Boolean inputs, for example the availability of the
-  logged reports.
+- The completion (`Completion.lean`) takes the variables of other
+  specifications and of measurements as inputs (`Completion.Ctx`), for example
+  the networks of the stored reports, the flight path changes and the CSI
+  applicability status.
+- The actions on successful random access (5.3.5.3-159 to 177) are a separate
+  function that the combined machine does not run.
 - Dedicated paging, E-UTRA sidelink configuration, FR2 UL gap, MUSIM gaps and
   positioning assistance are handed over as instructions; their procedures are
   not run on this state.
@@ -87,3 +91,10 @@ the declarations were compared with them.
 - Going to `RRC_IDLE` keeps the measurement identities that are not
   conditional: clause 5.3.11 only asks to remove the conditional ones. This is a
   literal reading.
+- The completion content of `RRCResumeComplete` (from 5.3.13.4-059) is still in
+  `ResumeContent.lean` with string field names; it was not re-read in this pass.
+- The bearers restored for small data transmission (5.3.13.3) are indications to
+  lower layers from a list of bearers given as input; the RLC and PDCP
+  configurations themselves are not modelled.
+- `Dedicated` suspends SRB2 and the DRBs when the connection is suspended and
+  resumes all of them on `RRCResume`.
