@@ -240,9 +240,12 @@ def tRes := slTxGrant tEnt tG tCh
 #guard slFlushBuffer none 4 true false false == true
 #guard slFlushBuffer none 4 true true false == false
 
-#guard slGenerateTx true true true == [.transmitSci, .generateTransmission, .monitorPsfch, .determinePucchAck]
-#guard slGenerateTx true false false == [.transmitSci, .generateTransmission]
-#guard slGenerateTx false true true == []
+#guard slGenerateTx true false false false true true
+  == [.transmitSci, .generateTransmission, .monitorPsfch, .determinePucchAck]
+#guard slGenerateTx false true false false false false == [.transmitSci, .generateTransmission]
+#guard slGenerateTx false false true false false false == [.transmitSci, .generateTransmission]
+#guard slGenerateTx false false false true false false == [.transmitSci, .generateTransmission]
+#guard slGenerateTx false false false false true true == []
 #guard slMayTransmit { noUlConflict := false } == false
 #guard slMayTransmit { noUlConflict := false, cannotSimultaneous := true, ulThres := some 3, ulHighestPriority := 5,
                        slThres := some 4, slPriority := 2 } == true
