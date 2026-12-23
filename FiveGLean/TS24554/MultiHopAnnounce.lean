@@ -54,6 +54,11 @@ structure RscPolicy where
   snssaiAllowed : Bool := true
   /-- The configured maximum number of hops. -/
   maxHops : Nat
+  /-- Multi-hop relaying is allowed for the relay service code. -/
+  multiHopAllowed : Bool := true
+  securitySupported : Bool := true
+  /-- The PDU session parameters for relayed traffic are configured (layer-3). -/
+  pduSessionConfigured : Bool := true
   deriving Repr, DecidableEq
 
 structure RelayUe where
@@ -64,6 +69,7 @@ structure RelayUe where
   servingNcgi : Nat := 0
   servingTai : Nat := 0
   inNonAllowedArea : Bool := false
+  t3346Running : Bool := false
   served : Bool := true
   rrcContainer : Option (List UInt8) := none
   hasResources : Bool := true
@@ -72,7 +78,9 @@ structure RelayUe where
 
 @[req "REQ-24554-8.2.15.3-372" "REQ-24554-8.2.15.3-375" "REQ-24554-8.2.15.3-376"]
 def mayServe (r : RelayUe) (p : RscPolicy) : Bool :=
-  !(r.layer3 && p.emergency) && p.snssaiAllowed && (!r.inNonAllowedArea || p.highPriority)
+  p.securitySupported && !r.t3346Running &&
+    (!r.layer3 || (!p.emergency && p.multiHopAllowed && p.snssaiAllowed &&
+      (!r.inNonAllowedArea || p.highPriority)))
 
 theorem layer3_no_emergency (r : RelayUe) (p : RscPolicy) (h : r.layer3 = true)
     (e : p.emergency = true) : mayServe r p = false := by simp [mayServe, h, e]
@@ -95,6 +103,12 @@ theorem chosen_limit_below_maximum (u : Option Nat) (m l : Nat)
   rw [Option.filter_eq_some_iff] at h
   simpa using h.2
 
+/-- An idle UE served by NG-RAN that needs radio resources performs a service request
+first. -/
+@[req "REQ-24554-8.2.15.3-377"]
+def mustRequestService (servedByNgRan idle needsResources : Bool) : Bool :=
+  servedByNgRan && idle && needsResources
+
 /-! ## Announcement by the multi-hop relay -/
 
 def build (sec : Pc5Security) (s : Sender) (r : RelayUe) (rsc : Nat) : Message :=
@@ -104,11 +118,10 @@ def build (sec : Pc5Security) (s : Sender) (r : RelayUe) (rsc : Nat) : Message :
     hasResources := r.hasResources, mic := sec.mic [UInt8.ofNat rsc] s.counter,
     counterLsb := s.counter.extractLsb' 0 4 }
 
-@[req "REQ-24554-8.2.15.3-377" "REQ-24554-8.2.15.3-378" "REQ-24554-8.2.15.3-379"
-  "REQ-24554-8.2.15.3-380"]
+@[req "REQ-24554-8.2.15.3-378" "REQ-24554-8.2.15.3-379" "REQ-24554-8.2.15.3-380"]
 def announce (sec : Pc5Security) (s : Sender) (r : RelayUe) (p : RscPolicy)
     (upperLimit : Option Nat) (rootRelay : Bool) : Option Send :=
-  if mayServe r p && maySend s then
+  if mayServe r p && (!r.layer3 || p.pduSessionConfigured) && maySend s then
     some { message :=
              { build sec s r p.rsc with
                hopLimit := chosenHopLimit upperLimit p.maxHops,

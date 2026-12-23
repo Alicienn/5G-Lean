@@ -87,6 +87,9 @@ structure Filter where
   lifetime : Nat
   /-- T5065 or T5067 run by the DDNMF. -/
   guard : Nat
+  /-- The filter matches both the prefix and the suffix of the code (application-controlled
+  extension). -/
+  suffix : Bool := false
   deriving Repr, DecidableEq
 
 structure MonitorEntry where
@@ -111,9 +114,12 @@ structure MonitorDdnmf where
   cipheringSupported : Nat → Bool := fun _ => true
   entries : List MonitorEntry := []
   lifetime : Nat := 60
-  margin : Nat := 10
+  /-- T5065 and T5067 exceed T5064 and T5066 by 4 minutes by default. -/
+  margin : Nat := 4
+  /-- Current time and max offset sent to the UE. -/
+  now : Nat := 0
+  maxOffset : Nat := 0
 
-def causeScopeViolation : Nat := 8
 def causeInvalidTarget : Nat := 11
 def causeNoValidCode : Nat := 17
 
@@ -135,10 +141,12 @@ def monitorRefusal (d : MonitorDdnmf) (r : MonitorRequest) : Option Nat :=
   else if !d.applicationAuthorised r.proseId then some causeInvalidApplication
   else if !d.appIdKnown r.appId then
     some (if r.kind = .openDiscovery then causeUnknownAppId else causeUnknownRpauid)
-  else if !d.ueAuthorised || !d.countryAllowed r.appId || !d.appIdOwned r.appId then
-    some causeUeAuthorization
+  else if !d.ueAuthorised || !d.appIdOwned r.appId then some causeUeAuthorization
+  else if !d.countryAllowed r.appId then
+    some (if r.kind = .openDiscovery then causeScopeViolation else causeUeAuthorization)
   else if !d.scopeAllowed r.appId then some causeScopeViolation
-  else if (findMonitorEntry d r.entryId).any (·.appId != r.appId) then some causeUnknownEntry
+  else if r.kind = .restricted && (findMonitorEntry d r.entryId).any (·.appId != r.appId) then
+    some causeUnknownEntry
   else if r.ace = some .applicationControlled && !d.aceAuthorised then
     some causeAceUnauthorized
   else if r.ace = none && d.applicationUsesAce r.appId then some causeInvalidApplication
@@ -148,54 +156,109 @@ def monitorRefusal (d : MonitorDdnmf) (r : MonitorRequest) : Option Nat :=
     some (if r.kind = .openDiscovery then causeNoValidCode else causeInvalidTarget)
   else none
 
-@[req "REQ-24554-6.2.4.5-001" "REQ-24554-6.2.4.5-002" "REQ-24554-6.2.4.5-003"
-  "REQ-24554-6.2.4.5-004"]
+@[req "REQ-24554-6.2.4.5-002" "REQ-24554-6.2.5.5-002"]
 theorem monitorRefusal_application (d : MonitorDdnmf) (r : MonitorRequest)
     (s : r.stop = false) (h : d.applicationAuthorised r.proseId = false) :
     monitorRefusal d r = some causeInvalidApplication := by simp [monitorRefusal, s, h]
 
-@[req "REQ-24554-6.2.4.5-005" "REQ-24554-6.2.4.5-006" "REQ-24554-6.2.4.5-008"
-  "REQ-24554-6.2.4.5-009"]
-theorem accepted_monitor_authorised (d : MonitorDdnmf) (r : MonitorRequest)
-    (s : r.stop = false) (h : monitorRefusal d r = none) :
+@[req "REQ-24554-6.2.4.5-003" "REQ-24554-6.2.5.5-003"]
+theorem monitorRefusal_unknown_id (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (a : d.applicationAuthorised r.proseId = true) (h : d.appIdKnown r.appId = false) :
+    monitorRefusal d r =
+      some (if r.kind = .openDiscovery then causeUnknownAppId else causeUnknownRpauid) := by
+  simp [monitorRefusal, s, a, h]
+
+@[req "REQ-24554-6.2.4.5-004" "REQ-24554-6.2.5.5-006" "REQ-24554-6.2.5.5-007"]
+theorem monitorRefusal_ue (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (a : d.applicationAuthorised r.proseId = true) (k : d.appIdKnown r.appId = true)
+    (n : d.ueAuthorised = false ∨ d.appIdOwned r.appId = false) :
+    monitorRefusal d r = some causeUeAuthorization := by
+  rcases n with n | n <;> simp [monitorRefusal, s, a, k, n]
+
+/-- A country the UE may not monitor, or whose database the DDNMF has no access to. -/
+@[req "REQ-24554-6.2.4.5-005" "REQ-24554-6.2.4.5-006"]
+theorem monitorRefusal_scope (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (a : d.applicationAuthorised r.proseId = true) (k : d.appIdKnown r.appId = true)
+    (u : d.ueAuthorised = true) (w : d.appIdOwned r.appId = true)
+    (n : d.countryAllowed r.appId = false ∨ d.scopeAllowed r.appId = false)
+    (o : r.kind = .openDiscovery) : monitorRefusal d r = some causeScopeViolation := by
+  cases c : d.countryAllowed r.appId
+  · simp [monitorRefusal, s, a, k, u, w, c, o]
+  · have n' : d.scopeAllowed r.appId = false := by simpa [c] using n
+    simp [monitorRefusal, s, a, k, u, w, c, n']
+
+/-- Every check an accepted monitor request has passed. -/
+@[req "REQ-24554-6.2.5.3-008"]
+theorem accepted_monitor_checks (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) :
     d.ueAuthorised = true ∧ d.countryAllowed r.appId = true ∧
+    (r.kind = .restricted →
+      ∀ e, findMonitorEntry d r.entryId = some e → e.appId = r.appId) ∧
+    (r.ace = some .applicationControlled → d.aceAuthorised = true) ∧
+    (r.ace = none → d.applicationUsesAce r.appId = false) ∧
+    (∀ c, r.cipheringCapability = some c → d.cipheringSupported c = true) ∧
     (targetsOf d r).isEmpty = false := by
   unfold monitorRefusal at h
-  rw [s] at h
-  repeat' split at h
-  all_goals try contradiction
-  simp_all
+  simp only [s, Bool.false_eq_true, ite_false] at h
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨h3, h⟩ := ite_some_eq_none h
+  obtain ⟨h4, h⟩ := ite_some_eq_none h
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨h6, h⟩ := ite_some_eq_none h
+  obtain ⟨h7, h⟩ := ite_some_eq_none h
+  obtain ⟨h8, h⟩ := ite_some_eq_none h
+  obtain ⟨h9, h⟩ := ite_some_eq_none h
+  obtain ⟨h10, _⟩ := ite_some_eq_none h
+  refine ⟨?_, by simpa using h4, fun k e f => ?_, fun a => ?_, fun n => ?_, fun c e => ?_,
+    by simpa using h10⟩
+  · cases u : d.ueAuthorised <;> simp_all
+  · simpa [k, f] using h6
+  · simpa [a] using h7
+  · simpa [n] using h8
+  · simpa [e] using h9
+
+@[req "REQ-24554-6.2.4.3-009" "REQ-24554-6.2.4.5-009" "REQ-24554-6.2.4.5-010"
+  "REQ-24554-6.2.5.5-008"]
+theorem accepted_monitor_ace (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) :
+    (r.ace = some .applicationControlled → d.aceAuthorised = true) ∧
+    (r.ace = none → d.applicationUsesAce r.appId = false) :=
+  have c := accepted_monitor_checks d r s h
+  ⟨c.2.2.2.1, c.2.2.2.2.1⟩
+
+/-- No code (open) or no eligible target (restricted) means a refusal. -/
+@[req "REQ-24554-6.2.4.5-008" "REQ-24554-6.2.5.5-004"]
+theorem accepted_has_targets (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) : (targetsOf d r).isEmpty = false :=
+  (accepted_monitor_checks d r s h).2.2.2.2.2.2
+
+@[req "REQ-24554-6.2.5.5-005"]
+theorem accepted_monitor_entry_matches (d : MonitorDdnmf) (r : MonitorRequest)
+    (s : r.stop = false) (h : monitorRefusal d r = none) (k : r.kind = .restricted)
+    (e : MonitorEntry) (f : findMonitorEntry d r.entryId = some e) : e.appId = r.appId :=
+  (accepted_monitor_checks d r s h).2.2.1 k e f
+
+@[req "REQ-24554-6.2.5.5-010"]
+theorem accepted_ciphering (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) (c : Nat) (e : r.cipheringCapability = some c) :
+    d.cipheringSupported c = true :=
+  (accepted_monitor_checks d r s h).2.2.2.2.2.1 c e
 
 @[req "REQ-24554-6.2.4.5-007" "REQ-24554-6.2.5.5-009"]
 theorem stop_unknown_monitor (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = true)
     (h : findMonitorEntry d r.entryId = none) : monitorRefusal d r = some causeUnknownEntry := by
   simp [monitorRefusal, s, h]
 
-@[req "REQ-24554-6.2.4.5-010" "REQ-24554-6.2.5.5-001" "REQ-24554-6.2.5.5-002"
-  "REQ-24554-6.2.5.5-003"]
-theorem monitorRefusal_rpauid (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
-    (a : d.applicationAuthorised r.proseId = true) (h : d.appIdKnown r.appId = false)
-    (k : r.kind = .restricted) : monitorRefusal d r = some causeUnknownRpauid := by
-  simp [monitorRefusal, s, a, h, k]
-
-@[req "REQ-24554-6.2.5.5-004" "REQ-24554-6.2.5.5-005" "REQ-24554-6.2.5.5-006"
-  "REQ-24554-6.2.5.5-007"]
-theorem accepted_targets_eligible (d : MonitorDdnmf) (r : MonitorRequest)
-    (k : r.kind = .restricted) : targetsOf d r = d.eligible r.appId r.targets := by
-  simp [targetsOf, k]
-
-@[req "REQ-24554-6.2.5.5-008" "REQ-24554-6.2.5.5-010"]
-theorem accepted_ciphering (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
-    (h : monitorRefusal d r = none) (c : Nat) (e : r.cipheringCapability = some c) :
-    d.cipheringSupported c = true := by
-  unfold monitorRefusal at h
-  rw [s] at h
-  repeat' split at h
-  all_goals try contradiction
-  simp_all
+/-- Whether application-controlled extension is used: the DDNMF's configuration decides
+for a restricted request, and the UE has to ask for it for an open one. -/
+def aceUsed (d : MonitorDdnmf) (r : MonitorRequest) : Bool :=
+  match r.kind with
+  | .openDiscovery => r.ace == some .applicationControlled && d.applicationUsesAce r.appId
+  | .restricted => d.applicationUsesAce r.appId
 
 def makeFilters (d : MonitorDdnmf) (r : MonitorRequest) : List Filter :=
-  (targetsOf d r).map fun t => ⟨t, d.lifetime, d.lifetime + d.margin + 1⟩
+  (targetsOf d r).map fun t => ⟨t, d.lifetime, d.lifetime + max d.margin 1, aceUsed d r⟩
 
 @[req "REQ-24554-6.2.4.3-016" "REQ-24554-6.2.5.3-012"]
 theorem filter_guard_longer (d : MonitorDdnmf) (r : MonitorRequest) :
@@ -205,9 +268,29 @@ theorem filter_guard_longer (d : MonitorDdnmf) (r : MonitorRequest) :
   obtain ⟨_, _, rfl⟩ := hf
   simp; omega
 
+/-- With application-controlled extension every filter matches prefix and suffix; for a
+restricted request the configured setting applies, whatever the UE asked for. -/
+@[req "REQ-24554-6.2.4.3-010" "REQ-24554-6.2.4.3-012" "REQ-24554-6.2.5.3-009"
+  "REQ-24554-6.2.5.3-011"]
+theorem filters_suffix (d : MonitorDdnmf) (r : MonitorRequest) :
+    (∀ f ∈ makeFilters d r, f.suffix = aceUsed d r) ∧
+    (r.kind = .restricted → aceUsed d r = d.applicationUsesAce r.appId) := by
+  refine ⟨fun f hf => ?_, fun k => by simp [aceUsed, k]⟩
+  simp [makeFilters] at hf
+  obtain ⟨_, _, rfl⟩ := hf
+  rfl
+
+/-- The ACE enabled indicator of the answer: always present for a restricted request, and
+for an open one if the UE included it. -/
+def answerAce (d : MonitorDdnmf) (r : MonitorRequest) : Option Ace :=
+  match r.kind with
+  | .openDiscovery => r.ace.map fun _ => aceOf (aceUsed d r)
+  | .restricted => some (aceOf (aceUsed d r))
+
 inductive MonitorResponse where
   | removed (transaction entryId : Nat)
-  | accepted (transaction entryId : Nat) (filters : List Filter) (ace : Ace)
+  | accepted (transaction entryId : Nat) (filters : List Filter) (ace : Option Ace)
+      (time maxOffset : Nat)
   | rejected (transaction cause : Nat)
   deriving Repr, DecidableEq
 
@@ -233,7 +316,7 @@ def handleMonitor (d : MonitorDdnmf) (r : MonitorRequest) : MonitorDdnmf × Moni
       let fs := makeFilters d r
       ({ removeMonitorEntry d id with
           entries := ⟨id, r.appId, fs⟩ :: (removeMonitorEntry d id).entries },
-       .accepted r.transaction id fs (r.ace.getD .normal))
+       .accepted r.transaction id fs (answerAce d r) d.now d.maxOffset)
 
 /-- Stopping removes the entry and echoes its identifier. -/
 @[req "REQ-24554-6.2.4.3-006" "REQ-24554-6.2.5.3-001" "REQ-24554-6.2.5.3-002"]
@@ -250,42 +333,70 @@ def informPlmns (own : Nat) (plmnOf : Nat → Option Nat) (targets : List Nat) :
 
 /-- The filters cover every target; a PLMN-specific code is matched over the whole PLMN
 identity, and application-controlled extension covers prefix and suffix. -/
-@[req "REQ-24554-6.2.4.3-009" "REQ-24554-6.2.4.3-010" "REQ-24554-6.2.4.3-011"
-  "REQ-24554-6.2.4.3-012"]
+@[req "REQ-24554-6.2.4.3-011"]
 theorem filters_cover (d : MonitorDdnmf) (r : MonitorRequest) :
     (makeFilters d r).map Filter.target = targetsOf d r := by
   simp [makeFilters, List.map_map, Function.comp_def]
 
 /-- A filter matches a received code when they agree on every bit of the mask. -/
-@[req "REQ-24554-6.2.4.3-013" "REQ-24554-6.2.4.3-014" "REQ-24554-6.2.4.3-015"]
 def maskMatches (code mask received : BitVec 184) : Bool := received &&& mask == code &&& mask
 
 theorem maskMatches_self (code mask : BitVec 184) : maskMatches code mask code = true := by
   simp [maskMatches]
 
+/-- A country-specific or global filter hides the PLMN part: codes that differ only there
+match alike. -/
+@[req "REQ-24554-6.2.4.3-013"]
+theorem maskMatches_hidden (code mask received other plmn : BitVec 184)
+    (hidden : mask &&& plmn = 0) (same : received &&& ~~~plmn = other &&& ~~~plmn) :
+    maskMatches code mask received = maskMatches code mask other := by
+  have h : ∀ x : BitVec 184, x &&& mask = x &&& ~~~plmn &&& mask := by
+    intro x
+    ext i hi
+    have h0 := congrArg (fun v : BitVec 184 => v.getLsbD i) hidden
+    simp [hi] at h0 ⊢
+    cases hm : mask[i] <;> cases hp : plmn[i] <;> simp_all
+  simp only [maskMatches, h received, h other, same]
+
+/-- A PLMN-specific filter keeps the whole PLMN identity in its mask: a match means the
+received code has the PLMN identity of the filter's code. -/
+@[req "REQ-24554-6.2.4.3-014" "REQ-24554-6.2.4.3-015"]
+theorem maskMatches_plmn (code mask received plmn : BitVec 184) (full : plmn &&& mask = plmn)
+    (h : maskMatches code mask received = true) : received &&& plmn = code &&& plmn := by
+  simp only [maskMatches, beq_iff_eq] at h
+  have e : ∀ x : BitVec 184, x &&& plmn = x &&& mask &&& plmn := by
+    intro x
+    rw [BitVec.and_assoc, BitVec.and_comm mask plmn, full]
+  rw [e received, h, ← e code]
+
 @[req "REQ-24554-6.2.4.3-019" "REQ-24554-6.2.4.3-020" "REQ-24554-6.2.4.3-021"
-  "REQ-24554-6.2.4.3-022"]
+  "REQ-24554-6.2.4.3-025"]
 theorem accept_monitor (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
     (h : monitorRefusal d r = none) :
-    (handleMonitor d r).2 =
-      .accepted r.transaction (entryIdFor d r) (makeFilters d r) (r.ace.getD .normal) := by
+    (handleMonitor d r).2 = .accepted r.transaction (entryIdFor d r) (makeFilters d r)
+      (answerAce d r) d.now d.maxOffset := by
   simp [handleMonitor, h, s]
 
-@[req "REQ-24554-6.2.4.3-023" "REQ-24554-6.2.4.3-024" "REQ-24554-6.2.4.3-025"
-  "REQ-24554-6.2.5.3-006"]
+@[req "REQ-24554-6.2.4.3-022" "REQ-24554-6.2.4.3-023"]
+theorem answerAce_open (d : MonitorDdnmf) (r : MonitorRequest) (k : r.kind = .openDiscovery)
+    (a : Ace) (h : r.ace = some a) : answerAce d r = some (aceOf (aceUsed d r)) := by
+  simp [answerAce, k, h]
+
+@[req "REQ-24554-6.2.4.3-024" "REQ-24554-6.2.5.3-006"]
+theorem accept_monitor_state (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) :
+    ⟨entryIdFor d r, r.appId, makeFilters d r⟩ ∈ (handleMonitor d r).1.entries := by
+  simp [handleMonitor, h, s]
+
+@[req "REQ-24554-6.2.4.5-001" "REQ-24554-6.2.5.5-001"]
 theorem refused_monitor_unchanged (d : MonitorDdnmf) (r : MonitorRequest) (c : Nat)
     (h : monitorRefusal d r = some c) :
     handleMonitor d r = (d, .rejected r.transaction c) := by simp [handleMonitor, h]
 
-/-- The application server resolves the targets of a restricted request; the DDNMF's
-configuration decides about application-controlled extension. -/
-@[req "REQ-24554-6.2.5.3-007" "REQ-24554-6.2.5.3-008" "REQ-24554-6.2.5.3-009"
-  "REQ-24554-6.2.5.3-010"]
+/-- The application server resolves the targets of a restricted request. -/
+@[req "REQ-24554-6.2.5.3-007" "REQ-24554-6.2.5.3-010"]
 theorem one_filter_per_target (d : MonitorDdnmf) (r : MonitorRequest) :
     (makeFilters d r).length = (targetsOf d r).length := by simp [makeFilters]
-
-@[req "REQ-24554-6.2.5.3-011"]
-def effectiveAce (configured : Ace) (_requested : Option Ace) : Ace := configured
 
 @[req "REQ-24554-6.2.5.3-014"]
 theorem update_keeps_id (d : MonitorDdnmf) (r : MonitorRequest)
@@ -315,7 +426,7 @@ def selectedCiphering (supported : List Nat) (associated : Nat) : Option Nat :=
 def restrictedMonitorAccept (r : MonitorRequest) (id : Nat) (fs : List Filter)
     (data security : List UInt8) (time offset : Nat) (policies : Option (List UInt8))
     (algorithm : Option Nat) : MonitorAccept :=
-  { transaction := r.transaction, filters := fs, ace := r.ace.getD .normal, entryId := id,
+  { transaction := r.transaction, filters := fs, ace := aceOf (fs.any (·.suffix)), entryId := id,
     appData := data, securityParameter := security, currentTime := time, maxOffset := offset,
     securityPolicies := policies, cipheringAlgorithm := algorithm }
 
@@ -325,7 +436,8 @@ theorem restrictedMonitorAccept_fields (r : MonitorRequest) (id : Nat) (fs : Lis
     (a s : List UInt8) (t o : Nat) (p : Option (List UInt8)) (g : Option Nat) :
     (restrictedMonitorAccept r id fs a s t o p g).entryId = id ∧
     (restrictedMonitorAccept r id fs a s t o p g).appData = a ∧
-    (restrictedMonitorAccept r id fs a s t o p g).securityParameter = s := ⟨rfl, rfl, rfl⟩
+    (restrictedMonitorAccept r id fs a s t o p g).securityParameter = s ∧
+    (restrictedMonitorAccept r id fs a s t o p g).currentTime = t := ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-24554-6.2.5.3-024"]
 theorem restrictedMonitorAccept_policies (r : MonitorRequest) (id : Nat) (fs : List Filter)
@@ -366,6 +478,7 @@ structure UeFilters where
   filters : List Filter := []
   clock : Nat := 0
   maxOffset : Nat := 0
+  cipheringAlgorithm : Option Nat := none
   monitoring : Bool := false
   deriving Repr, DecidableEq
 
@@ -374,52 +487,69 @@ acceptance replaces the filters, which drops the ones no longer authorised and s
 timers of the rest. -/
 @[req "REQ-24554-6.2.4.4-001" "REQ-24554-6.2.4.4-002" "REQ-24554-6.2.4.4-003"
   "REQ-24554-6.2.4.4-004"]
-def onMonitorResponse (u : UeFilters) (m : MonitorResponse) (time offset : Nat) : UeFilters :=
+def onMonitorResponse (u : UeFilters) (m : MonitorResponse) : UeFilters :=
   match u.pending, m with
   | some p, .removed t i =>
     if t = p.transaction ∧ i = p.entryId then
       { u with pending := none, filters := [], monitoring := false }
     else u
-  | some p, .accepted t i fs _ =>
+  | some p, .accepted t i fs _ time offset =>
     if t = p.transaction then
-      { pending := none, entryId := i, filters := fs, clock := time, maxOffset := offset,
+      { u with
+        pending := none, entryId := i, filters := fs, clock := time, maxOffset := offset,
         monitoring := true }
     else u
   | some p, .rejected t _ => if t = p.transaction then { u with pending := none } else u
   | none, _ => u
 
-@[req "REQ-24554-6.2.4.4-005" "REQ-24554-6.2.4.4-006" "REQ-24554-6.2.4.4-007"
-  "REQ-24554-6.2.4.4-008"]
+@[req "REQ-24554-6.2.4.4-005" "REQ-24554-6.2.4.4-007" "REQ-24554-6.2.5.4-008"
+  "REQ-24554-6.2.5.4-009"]
 theorem accept_filters (u : UeFilters) (p : MonitorRequest) (i : Nat) (fs : List Filter)
-    (a : Ace) (time offset : Nat) (h : u.pending = some p) :
-    (onMonitorResponse u (.accepted p.transaction i fs a) time offset).filters = fs ∧
-    (onMonitorResponse u (.accepted p.transaction i fs a) time offset).clock = time := by
+    (a : Option Ace) (time offset : Nat) (h : u.pending = some p) :
+    (onMonitorResponse u (.accepted p.transaction i fs a time offset)).filters = fs ∧
+    (onMonitorResponse u (.accepted p.transaction i fs a time offset)).clock = time ∧
+    (onMonitorResponse u (.accepted p.transaction i fs a time offset)).maxOffset = offset := by
   simp [onMonitorResponse, h]
 
 @[req "REQ-24554-6.2.5.4-001" "REQ-24554-6.2.5.4-002" "REQ-24554-6.2.5.4-003"
   "REQ-24554-6.2.5.4-004"]
-theorem removal_stops_monitoring (u : UeFilters) (p : MonitorRequest) (time offset : Nat)
-    (h : u.pending = some p) :
-    (onMonitorResponse u (.removed p.transaction p.entryId) time offset).monitoring = false ∧
-    (onMonitorResponse u (.removed p.transaction p.entryId) time offset).filters = [] := by
+theorem removal_stops_monitoring (u : UeFilters) (p : MonitorRequest) (h : u.pending = some p) :
+    (onMonitorResponse u (.removed p.transaction p.entryId)).monitoring = false ∧
+    (onMonitorResponse u (.removed p.transaction p.entryId)).filters = [] := by
   simp [onMonitorResponse, h]
 
-@[req "REQ-24554-6.2.5.4-005" "REQ-24554-6.2.5.4-006" "REQ-24554-6.2.5.4-007"
-  "REQ-24554-6.2.5.4-008"]
+@[req "REQ-24554-6.2.5.4-005" "REQ-24554-6.2.5.4-006" "REQ-24554-6.2.5.4-007"]
 theorem update_drops_unauthorised (u : UeFilters) (p : MonitorRequest) (i : Nat)
-    (fs : List Filter) (a : Ace) (time offset : Nat) (h : u.pending = some p) (f : Filter)
-    (n : f ∉ fs) :
-    f ∉ (onMonitorResponse u (.accepted p.transaction i fs a) time offset).filters := by
+    (fs : List Filter) (a : Option Ace) (time offset : Nat) (h : u.pending = some p)
+    (f : Filter) (n : f ∉ fs) :
+    f ∉ (onMonitorResponse u (.accepted p.transaction i fs a time offset)).filters := by
   simp [onMonitorResponse, h, n]
 
-@[req "REQ-24554-6.2.5.4-009" "REQ-24554-6.2.5.4-010" "REQ-24554-6.2.5.4-011"
-  "REQ-24554-6.2.5.4-012"]
+@[req "REQ-24554-6.2.4.4-006" "REQ-24554-6.2.5.4-010"]
 theorem other_transaction_ignored (u : UeFilters) (p : MonitorRequest) (i t : Nat)
-    (fs : List Filter) (a : Ace) (time offset : Nat) (h : u.pending = some p)
-    (n : t ≠ p.transaction) : onMonitorResponse u (.accepted t i fs a) time offset = u := by
+    (fs : List Filter) (a : Option Ace) (time offset : Nat) (h : u.pending = some p)
+    (n : t ≠ p.transaction) :
+    onMonitorResponse u (.accepted t i fs a time offset) = u := by
   simp [onMonitorResponse, h, n]
 
-@[req "REQ-24554-6.2.5.4-013"]
+/-- The acceptance of a restricted request also stores the selected ciphering algorithm. -/
+def onRestrictedAccept (u : UeFilters) (m : MonitorAccept) : UeFilters :=
+  match u.pending with
+  | some p =>
+    if m.transaction = p.transaction then
+      { onMonitorResponse u (.accepted m.transaction m.entryId m.filters (some m.ace)
+          m.currentTime m.maxOffset) with cipheringAlgorithm := m.cipheringAlgorithm }
+    else u
+  | none => u
+
+@[req "REQ-24554-6.2.5.4-011" "REQ-24554-6.2.5.4-012"]
+theorem restricted_accept_stored (u : UeFilters) (p : MonitorRequest) (m : MonitorAccept)
+    (h : u.pending = some p) (k : m.transaction = p.transaction) :
+    (onRestrictedAccept u m).clock = m.currentTime ∧
+    (onRestrictedAccept u m).cipheringAlgorithm = m.cipheringAlgorithm := by
+  simp [onRestrictedAccept, onMonitorResponse, h, k]
+
+@[req "REQ-24554-6.2.4.4-008" "REQ-24554-6.2.5.4-013"]
 def mayMonitorPc5 (u : UeFilters) : Bool := u.monitoring && !u.filters.isEmpty
 
 /-! ## Abnormal cases (6.2.4.6, 6.2.5.6) -/
@@ -428,11 +558,11 @@ def mayMonitorPc5 (u : UeFilters) : Bool := u.monitoring && !u.filters.isEmpty
   "REQ-24554-6.2.4.6.1-004"]
 def monitorRecover : Abnormal → Recovery := recover
 
-@[req "REQ-24554-6.2.4.6.1-005" "REQ-24554-6.2.5.6.1-001" "REQ-24554-6.2.5.6.1-002"
+@[req "REQ-24554-6.2.5.6.1-001" "REQ-24554-6.2.5.6.1-002"
   "REQ-24554-6.2.5.6.1-003"]
 theorem monitorRecover_eq (a : Abnormal) : monitorRecover a = recover a := rfl
 
-@[req "REQ-24554-6.2.5.6.1-004" "REQ-24554-6.2.5.6.1-005"]
+@[req "REQ-24554-6.2.4.6.1-005" "REQ-24554-6.2.5.6.1-004" "REQ-24554-6.2.5.6.1-005"]
 def restartMonitoring (authorisedInNewPlmn registered : Bool) : Bool :=
   restartAfterPlmnChange authorisedInNewPlmn registered
 

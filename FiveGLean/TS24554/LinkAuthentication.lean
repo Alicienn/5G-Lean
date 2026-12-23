@@ -21,20 +21,23 @@ structure AuthCtx where
   hasKnrpForId : Bool := false
   wantsNewKnrp : Bool := false
   rekeyWithReauth : Bool := false
+  /-- The link is to get non-null signalling integrity protection. -/
+  nonNullIntegrity : Bool := true
   deriving Repr, DecidableEq
 
-/-- The request is addressed to this UE and no usable KNRP exists, or the peer asked for
-re-authentication. -/
+/-- For non-null integrity protection: the request is addressed to this UE and no usable
+KNRP exists, or the peer asked for re-authentication. -/
 @[req "REQ-24554-7.2.12.2-001" "REQ-24554-7.2.12.2-002" "REQ-24554-7.2.12.2-003"
   "REQ-24554-7.2.12.2-004"]
 def mayAuthenticate (c : AuthCtx) : Bool :=
-  c.rekeyWithReauth ||
-  ((c.targetInfoMatches || (c.targetInfoAbsent && c.interestedInService)) &&
-    (!c.knrpIdIncluded || !c.hasKnrpForId || c.wantsNewKnrp))
+  c.nonNullIntegrity && (c.rekeyWithReauth ||
+    ((c.targetInfoMatches || (c.targetInfoAbsent && c.interestedInService)) &&
+      (!c.knrpIdIncluded || !c.hasKnrpForId || c.wantsNewKnrp)))
 
 @[req "REQ-24554-7.2.12.2-005"]
-theorem reauth_allows (c : AuthCtx) (h : c.rekeyWithReauth = true) : mayAuthenticate c = true := by
-  simp [mayAuthenticate, h]
+theorem reauth_allows (c : AuthCtx) (h : c.rekeyWithReauth = true)
+    (n : c.nonNullIntegrity = true) : mayAuthenticate c = true := by
+  simp [mayAuthenticate, h, n]
 
 structure AuthRequest where
   keyContainer : Bool := true
@@ -60,24 +63,47 @@ inductive AuthAnswer where
   | reject (cause : Cause)
   deriving Repr, DecidableEq
 
-/-- The target adopts a newly assigned peer ID and accepts while it has room for links. -/
-@[req "REQ-24554-7.2.12.3-001" "REQ-24554-7.2.12.3-002" "REQ-24554-7.2.12.3-003"]
-def answerAuth (links maxLinks : Nat) (acceptable : Bool) (failure : Cause) : AuthAnswer :=
-  if maxLinks ≤ links then .reject .lackOfResources
-  else if acceptable then .response else .reject failure
+/-- A newly assigned layer-2 ID of the initiating UE replaces the old one. -/
+@[req "REQ-24554-7.2.12.3-001"]
+def adoptPeerL2 (old : Nat) (new : Option Nat) : Nat := new.getD old
 
-@[req "REQ-24554-7.2.12.3-004" "REQ-24554-7.2.12.3-005" "REQ-24554-7.2.12.5-003"]
-theorem full_target_rejects (n m : Nat) (a : Bool) (f : Cause) (h : m ≤ n) :
-    answerAuth n m a f = .reject .lackOfResources := by simp [answerAuth, h]
+/-- The target answers while it has room for links, and otherwise rejects with cause #5; a
+request it cannot accept is rejected with cause #6. -/
+@[req "REQ-24554-7.2.12.3-002" "REQ-24554-7.2.12.3-003" "REQ-24554-7.2.12.5-001"
+  "REQ-24554-7.2.12.5-002"]
+def answerAuth (links maxLinks : Nat) (acceptable : Bool) : AuthAnswer :=
+  if maxLinks ≤ links then .reject .lackOfResources
+  else if acceptable then .response else .reject .authenticationFailure
+
+@[req "REQ-24554-7.2.12.5-003"]
+theorem full_target_rejects (n m : Nat) (a : Bool) (h : m ≤ n) :
+    answerAuth n m a = .reject .lackOfResources := by simp [answerAuth, h]
+
+structure AuthResponse where
+  keyContainer : Bool := true
+  sourceL2 : Nat
+  destinationL2 : Nat
+  deriving Repr, DecidableEq
+
+/-- The response carries the key material and goes back to the initiating UE. -/
+@[req "REQ-24554-7.2.12.3-004" "REQ-24554-7.2.12.3-005"]
+def buildAuthResponse (ownL2 initiatorL2 : Nat) : AuthResponse :=
+  { sourceL2 := ownL2, destinationL2 := initiatorL2 }
 
 @[req "REQ-24554-7.2.12.4-001"]
 def onAuthResponse (acceptable : Bool) : Supervision × Bool :=
   (.idle, acceptable)
 
+/-- The reject goes to the lower layers with both layer-2 IDs. -/
+@[req "REQ-24554-7.2.12.5-004"]
+structure AuthRejectTransmission where
+  cause : Cause
+  initiatingL2Id : Nat
+  targetL2Id : Nat
+
 /-- A rejection aborts the triggering procedure; the target does so only for an
 establishment that named it. -/
-@[req "REQ-24554-7.2.12.5-001" "REQ-24554-7.2.12.5-002" "REQ-24554-7.2.12.5-004"
-  "REQ-24554-7.2.12.5-005"]
+@[req "REQ-24554-7.2.12.5-005"]
 def targetAbortsTrigger (establishment targetNamed : Bool) : Bool := establishment && targetNamed
 
 @[req "REQ-24554-7.2.12.5-006"]
@@ -96,8 +122,12 @@ def failAuth (fromUpperLayers : Bool) : AuthFailure × Supervision := (⟨fromUp
 @[req "REQ-24554-7.2.12.6-005"]
 def onAuthFailure : String × String := ("abort triggering procedure", "authentication failed")
 
-@[req "REQ-24554-7.2.12.7.1-001" "REQ-24554-7.2.12.7.1-002" "REQ-24554-7.2.12.7.1-003"]
+@[req "REQ-24554-7.2.12.7.1-001" "REQ-24554-7.2.12.7.1-002"]
 def onT5092 (max : Nat) (s : Supervision) : Supervision := s.expire max
+
+/-- The link is no longer needed: the procedure and the one that triggered it are aborted. -/
+@[req "REQ-24554-7.2.12.7.1-003"]
+def onLinkNoLongerNeeded : Supervision × Bool := (.idle, true)
 
 @[req "REQ-24554-7.2.12.7.1-004"]
 def onReleaseDuringAuth (_timers : List Nat) : List Nat × Supervision := ([], .idle)
@@ -130,9 +160,10 @@ def buildRelayUpdate (ownNewL2 : Nat) (old new : EndUeIdentity) : RelayUpdateReq
 @[req "REQ-24554-7.2.13.2-005" "REQ-24554-7.2.13.2-006" "REQ-24554-7.2.13.2-007"
   "REQ-24554-7.2.13.2-008"]
 theorem relayUpdate_old_with_new (l : Nat) (o n : EndUeIdentity) :
-    (n.ip = none → (buildRelayUpdate l o n).oldIp = none) ∧
-    (buildRelayUpdate l o n).newIp = n.ip := by
-  refine ⟨fun h => by simp [buildRelayUpdate, h], rfl⟩
+    (buildRelayUpdate l o n).oldIp = (if n.ip.isSome then o.ip else none) ∧
+    (buildRelayUpdate l o n).oldAppId = (if n.appId.isSome then o.appId else none) ∧
+    (buildRelayUpdate l o n).newAppId = n.appId ∧
+    (buildRelayUpdate l o n).newIp = n.ip := ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-24554-7.2.13.2-009" "REQ-24554-7.2.13.2-010"]
 def sendRelayUpdate (s : Supervision) : Option Supervision :=
@@ -157,15 +188,26 @@ def updateStored (s : EndUeIdentity) (r : RelayUpdateRequest) : EndUeIdentity :=
 def acceptRelayUpdate (r : RelayUpdateRequest) (ownNewL2 : Nat) : RelayUpdateAccept :=
   { targetNewL2 := ownNewL2, relayNewL2 := r.newL2, echoed := r }
 
-@[req "REQ-24554-7.2.13.3-007" "REQ-24554-7.2.13.3-008" "REQ-24554-7.2.13.3-009"
-  "REQ-24554-7.2.13.3-010"]
-theorem accept_echoes (r : RelayUpdateRequest) (l : Nat) :
-    (acceptRelayUpdate r l).echoed = r ∧ (acceptRelayUpdate r l).relayNewL2 = r.newL2 :=
-  ⟨rfl, rfl⟩
+@[req "REQ-24554-7.2.13.3-007"]
+theorem accept_relayL2 (r : RelayUpdateRequest) (l : Nat) :
+    (acceptRelayUpdate r l).relayNewL2 = r.newL2 := rfl
 
-/-- Until traffic with the new identifiers arrives, the old ones keep being accepted. -/
-@[req "REQ-24554-7.2.13.3-011" "REQ-24554-7.2.13.3-012" "REQ-24554-7.2.13.3-013"
-  "REQ-24554-7.2.13.3-014"]
+/-- The old and new addresses and application IDs are sent back as received. -/
+@[req "REQ-24554-7.2.13.3-008" "REQ-24554-7.2.13.3-009" "REQ-24554-7.2.13.3-010"
+  "REQ-24554-7.2.13.3-011"]
+theorem accept_echoes (r : RelayUpdateRequest) (l : Nat) :
+    (acceptRelayUpdate r l).echoed = r := rfl
+
+/-- The accept goes to the lower layers with the old layer-2 IDs of both sides. -/
+@[req "REQ-24554-7.2.13.3-012"]
+structure RelayAcceptTransmission where
+  accept : RelayUpdateAccept
+  targetOldL2 : Nat
+  relayOldL2 : Nat
+
+/-- Until traffic with the new layer-2 ID or address arrives, the old one keeps being
+accepted. -/
+@[req "REQ-24554-7.2.13.3-013" "REQ-24554-7.2.13.3-014"]
 def acceptsOld (seenNewTraffic : Bool) : Bool := !seenNewTraffic
 
 /-- With several target end UEs the relay may wait for all of them before stopping
@@ -179,8 +221,19 @@ inductive RelayUpdateAnswer where
   | reject (cause : Cause)
   deriving Repr, DecidableEq
 
-@[req "REQ-24554-7.2.13.5-001" "REQ-24554-7.2.13.5-002" "REQ-24554-7.2.13.5-003"
-  "REQ-24554-7.2.13.5-004"]
+/-- The only cause the target end UE gives: #17. -/
+@[req "REQ-24554-7.2.13.5-001" "REQ-24554-7.2.13.5-002"]
+def rejectRelayUpdate : RelayUpdateAnswer := .reject .unknownInitiator
+
+/-- The reject goes to the lower layers with both layer-2 IDs. -/
+@[req "REQ-24554-7.2.13.5-003"]
+structure RelayRejectTransmission where
+  cause : Cause
+  relayL2Id : Nat
+  targetL2Id : Nat
+
+/-- The relay stops T5097 and remembers the failing end UE for the source. -/
+@[req "REQ-24554-7.2.13.5-004"]
 def onRelayUpdateReject (failing : Nat) : Supervision × List Nat := (.idle, [failing])
 
 @[req "REQ-24554-7.2.13.6.1-001" "REQ-24554-7.2.13.6.1-002"]
