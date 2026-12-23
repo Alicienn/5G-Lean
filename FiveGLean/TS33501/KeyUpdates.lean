@@ -25,6 +25,7 @@ structure HeldContext where
 inductive ContextResponse where
   | notRetrievable
   | current (supi : Octets) (ctx : Option SecCtx) (nonCurrent : Option SecCtx)
+  /-- The response after a horizontal derivation; it stands for keyAmfHDerivationInd. -/
   | derived (supi : Octets) (kamf : Octets) (ksi : Ksi) (caps : UeSecurityCapabilities)
   deriving DecidableEq, Repr
 
@@ -45,17 +46,42 @@ def sourceContextRequest (found : Option HeldContext) (integrityOk horizontal : 
       | none => .current h.supi none h.nonCurrent
     else .current h.supi h.current h.nonCurrent
 
-@[req "REQ-33501-6.9.3-008" "REQ-33501-6.9.3-005" "REQ-33501-6.9.3-006" "REQ-33501-6.9.3-007"]
+@[req "REQ-33501-6.9.3-008"]
 theorem unidentified_or_tampered (h : Option HeldContext) (hz : Bool) (u : UInt32) (k : Ksi)
     (c : UeSecurityCapabilities) : sourceContextRequest h false hz u k c = .notRetrievable := by
   cases h <;> rfl
 
 /-- With a horizontal derivation nothing of the old context travels. -/
-@[req "REQ-33501-6.9.3-013" "REQ-33501-6.9.3-014" "REQ-33501-6.9.3-015" "REQ-33501-6.9.3-011"]
+@[req "REQ-33501-6.9.3-005" "REQ-33501-6.9.3-006" "REQ-33501-6.9.3-007" "REQ-33501-6.9.3-013"]
 theorem horizontal_sends_only_new (h : HeldContext) (x : SecCtx) (u : UInt32) (k : Ksi)
     (c : UeSecurityCapabilities) (hc : h.current = some x) :
     sourceContextRequest (some h) true true u k c =
       .derived h.supi (kamfPrime x.kamf (.idle u)) k c := by
+  simp [sourceContextRequest, hc]
+
+/-- The local policy of the source AMF decides between a horizontal derivation and the
+transfer of the current context. -/
+@[req "REQ-33501-6.9.3-011" "REQ-33501-6.9.3-014"]
+theorem local_policy_decides_horizontal (h : HeldContext) (x : SecCtx) (u : UInt32) (k : Ksi)
+    (c : UeSecurityCapabilities) (hc : h.current = some x) :
+    sourceContextRequest (some h) true true u k c =
+        .derived h.supi (kamfPrime x.kamf (.idle u)) k c ∧
+      sourceContextRequest (some h) true false u k c = .current h.supi h.current h.nonCurrent := by
+  simp [sourceContextRequest, hc]
+
+/-- What the source AMF keeps after answering: after a horizontal derivation it deletes its
+non-current context. -/
+def sourceAfterResponse (h : HeldContext) (horizontal : Bool) : HeldContext :=
+  if horizontal then { h with nonCurrent := none } else h
+
+/-- A horizontal derivation sends neither the old K_AMF nor a non-current context, and the
+source AMF deletes its non-current context. -/
+@[req "REQ-33501-6.9.3-015"]
+theorem old_context_not_transferred (h : HeldContext) (x : SecCtx) (u : UInt32) (k : Ksi)
+    (c : UeSecurityCapabilities) (hc : h.current = some x) :
+    (∃ supi kamf ksi caps, sourceContextRequest (some h) true true u k c =
+        .derived supi kamf ksi caps) ∧ (sourceAfterResponse h true).nonCurrent = none := by
+  refine ⟨⟨h.supi, kamfPrime x.kamf (.idle u), k, c, ?_⟩, rfl⟩
   simp [sourceContextRequest, hc]
 
 /-- What the target AMF does with the answer. -/
@@ -66,13 +92,31 @@ inductive TargetStep where
   with the change flag, new counts and new NAS keys. -/
   | smcWithKamfChange
   | authenticate
+  /-- Use the received security context and protect the NAS messages, authentication
+  included, with it. -/
+  | useReceivedContext
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.3-009" "REQ-33501-6.9.3-010" "REQ-33501-6.9.3-016" "REQ-33501-6.9.3-017"]
+@[req "REQ-33501-6.9.3-009" "REQ-33501-6.9.3-010" "REQ-33501-6.9.3-016"]
 def targetOnContext (useDerived : Bool) : ContextResponse → TargetStep
   | .notRetrievable => .identifyUser
   | .current _ _ _ => .storeContext
   | .derived _ _ _ _ => if useDerived then .smcWithKamfChange else .authenticate
+
+/-- The NAS Security Mode Command of a K_AMF change without authentication. -/
+structure KamfChangeSmc where
+  kamfChangeFlag : Bool
+  replayedCapabilities : UeSecurityCapabilities
+  algs : ChosenAlgs
+  ksi : Ksi
+  deriving DecidableEq, Repr
+
+/-- The target AMF that uses the received K_AMF sends the change flag set, with the replayed
+UE security capabilities, the selected algorithms and the ngKSI of the new K_AMF. -/
+@[req "REQ-33501-6.9.3-017"]
+def targetSmcWithKamfChange (caps : UeSecurityCapabilities) (algs : ChosenAlgs) (ksi : Ksi) :
+    KamfChangeSmc :=
+  { kamfChangeFlag := true, replayedCapabilities := caps, algs, ksi }
 
 /-- The target resets the NAS COUNTs, derives new NAS keys and integrity
 protects the command with the new K_NASint. -/
@@ -82,7 +126,7 @@ structure NewNasKeys where
   counts : NasCountPairs
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.3-018" "REQ-33501-6.9.3-019"]
+@[req "REQ-33501-6.9.3-018"]
 def targetNewNasKeys (kamf : Octets) (a : ChosenAlgs) : NewNasKeys :=
   let k := amfNasKeys kamf (UInt8.ofNat a.integrity.val) (UInt8.ofNat a.ciphering.val)
   { kNasInt := k.1, kNasEnc := k.2, counts := {} }
@@ -96,29 +140,50 @@ structure UeRekeyed where
   as : Chain
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.3-020" "REQ-33501-6.9.3-021" "REQ-33501-6.9.3-022" "REQ-33501-6.9.3-023"]
+@[req "REQ-33501-6.9.3-020" "REQ-33501-6.9.3-021" "REQ-33501-6.9.3-023"]
 def ueOnSmcWithChange (kamf : Octets) (ksi : Ksi) (regCount : UInt32) (a : ChosenAlgs) : UeRekeyed :=
   let k := kamfPrime kamf (.idle regCount)
   { kamf := k, ksi, nas := targetNewNasKeys k a,
     as := initialChain (kgnb k regCount .threeGpp) }
 
 /-- UE and source AMF obtain the same new K_AMF. -/
-@[req "REQ-33501-6.9.3-024"]
 theorem ue_rekey_matches (h : HeldContext) (x : SecCtx) (u : UInt32) (k k' : Ksi)
     (c : UeSecurityCapabilities) (a : ChosenAlgs) (hc : h.current = some x) :
     sourceContextRequest (some h) true true u k c =
       .derived h.supi (ueOnSmcWithChange x.kamf k' u a).kamf k c := by
   simp [sourceContextRequest, hc, ueOnSmcWithChange]
 
-/-- After a successful registration the ME replaces K_AMF and ngKSI on USIM and
-ME. -/
+/-- The UE associates the new initial K_gNB with NCC 0 and resets the NAS COUNTs. -/
+@[req "REQ-33501-6.9.3-024"]
+theorem ue_rekey_resets (kamf : Octets) (ksi : Ksi) (u : UInt32) (a : ChosenAlgs) :
+    (ueOnSmcWithChange kamf ksi u a).as.ncc = 0 ∧
+      (ueOnSmcWithChange kamf ksi u a).nas.counts = {} :=
+  ⟨rfl, rfl⟩
+
+/-- The UE, deriving the same K_AMF, computes the same integrity check of the command as the
+target AMF that protected it with the new K_NASint. -/
+@[req "REQ-33501-6.9.3-019" "REQ-33501-6.9.3-022"]
+theorem ue_verifies_target_smc (mac : Octets → Octets → BitVec 32) (kamf smc : Octets)
+    (ksi : Ksi) (u : UInt32) (a : ChosenAlgs) :
+    mac (targetNewNasKeys (kamfPrime kamf (.idle u)) a).kNasInt smc =
+      mac (ueOnSmcWithChange kamf ksi u a).nas.kNasInt smc :=
+  rfl
+
+/-- K_AMF and ngKSI as stored on the USIM and in the ME. -/
+structure MeStores where
+  usim : Octets × Ksi
+  me : Octets × Ksi
+  deriving DecidableEq, Repr
+
+/-- After a successful registration the ME replaces K_AMF and ngKSI on both USIM and ME. -/
 @[req "REQ-33501-6.9.3-025"]
-def meReplaceStored (success : Bool) (new : Octets × Ksi) (old : Octets × Ksi) : Octets × Ksi :=
-  if success then new else old
+def meReplaceStored (success : Bool) (new : Octets × Ksi) (s : MeStores) : MeStores :=
+  if success then { usim := new, me := new } else s
 
 /-! ## Re-keying and refresh (clause 6.9.4) -/
 
-/-- Reasons for changing AS keys on the fly. -/
+/-- The AS key changes on the fly. -/
+@[req "REQ-33501-6.9.4.1-004"]
 inductive AsKeyChange where
   | pdcpCountWrap
   | newAka
@@ -127,76 +192,120 @@ inductive AsKeyChange where
   | newKgnbFromKamf
   deriving DecidableEq, Repr
 
-/-- Who initiates it: the gNB refreshes when a PDCP COUNT would be reused, the AMF
-re-keys when a different AS context is activated. -/
-inductive Initiator where
-  | gnb
-  | amf
-  deriving DecidableEq, Repr
+/-- The gNB refreshes K_gNB and the AS keys below it when a PDCP COUNT is about to be re-used
+with the same radio bearer identity and K_gNB. -/
+@[req "REQ-33501-6.9.4.1-001"]
+def gnbKeyRefresh (count limit : Nat) (kgnbKey : Octets) (cell : TargetCell) (enc int : UInt8) :
+    Option (Octets × AsKeys) :=
+  if limit ≤ count then some (kngStar kgnbKey cell, gnbAsKeys (kngStar kgnbKey cell) enc int)
+  else none
 
-@[req "REQ-33501-6.9.4.1-001" "REQ-33501-6.9.4.1-002" "REQ-33501-6.9.4.1-003" "REQ-33501-6.9.4.1-004"]
-def initiatorOf : AsKeyChange → Initiator
-  | .pdcpCountWrap => .gnb
-  | _ => .amf
+/-- The AMF re-keys the AS when a security context other than the active one is to be
+activated, by sending a fresh K_gNB from it. -/
+@[req "REQ-33501-6.9.4.1-002" "REQ-33501-6.9.4.1-003"]
+def amfAsRekey (activeKamf newKamf : Octets) (ulCount : UInt32) : Option InitialContextSetupKey :=
+  if newKamf = activeKamf then none else some (amfSendKgnb newKamf ulCount)
 
-/-- A radio bearer identity with the same K_gNB must not reuse a PDCP COUNT. -/
-def refreshNeeded (count limit : Nat) : Bool := limit ≤ count
+/-- The AMF re-keys K_NASint and K_NASenc when a NAS security context (K_AMF and algorithms)
+other than the active one is to be activated. -/
+def amfNasKeyChange (active new : Octets × ChosenAlgs) : Option NewNasKeys :=
+  if new = active then none else some (targetNewNasKeys new.1 new.2)
 
-/-- The order of a re-keying of the whole hierarchy. -/
-inductive RekeyStep where
-  | kamf
-  | nasKeys
-  | kgnbAndBelow
-  deriving DecidableEq, Repr
+@[req "REQ-33501-6.9.4.1-005" "REQ-33501-6.9.4.1-006"]
+theorem nas_rekey_on_new_context (active new : Octets × ChosenAlgs) (h : new ≠ active) :
+    amfNasKeyChange active new = some (targetNewNasKeys new.1 new.2) := by
+  simp [amfNasKeyChange, h]
 
-@[req "REQ-33501-6.9.4.1-005" "REQ-33501-6.9.4.1-006" "REQ-33501-6.9.4.1-007"]
-def fullRekeying : List RekeyStep := [.kamf, .nasKeys, .kgnbAndBelow]
+/-- After a primary authentication the new NAS keys come from the new K_AMF (Annex A.8). -/
+@[req "REQ-33501-6.9.4.2-001"]
+theorem new_nas_keys_from_new_kamf (active : Octets × ChosenAlgs) (kamf : Octets)
+    (a : ChosenAlgs) (h : (kamf, a) ≠ active) :
+    ∃ keys, amfNasKeyChange active (kamf, a) = some keys ∧
+      keys.kNasInt = algKey kamf .nasInt (UInt8.ofNat a.integrity.val) 128 ∧
+      keys.kNasEnc = algKey kamf .nasEnc (UInt8.ofNat a.ciphering.val) 128 := by
+  refine ⟨_, nas_rekey_on_new_context active (kamf, a) h, rfl, rfl⟩
+
+/-- Re-keying of the whole hierarchy from a new K_AMF: the NAS keys come from it, and K_gNB
+from it with the uplink NAS COUNT of the NAS SMC that took the NAS keys into use. -/
+@[req "REQ-33501-6.9.4.1-007"]
+def rekeyHierarchy (newKamf : Octets) (a : ChosenAlgs) (smcCount : UInt32) :
+    NewNasKeys × InitialContextSetupKey :=
+  (targetNewNasKeys newKamf a, amfSendKgnb newKamf smcCount)
 
 /-- NAS keys must change before the COUNT wraps; the AMF can authenticate, take a
 native context with low counts, or derive horizontally. -/
 inductive NasRekeyAction where
   | authenticate
-  | horizontalKamf
+  /-- Horizontal derivation with this uplink NAS COUNT of an initial NAS message. -/
+  | horizontalKamf (ulCount : UInt32)
   | useNativeContext
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.4.2-001" "REQ-33501-6.9.4.2-002" "REQ-33501-6.9.4.3-001"]
-def amfNasRekey (aboutToWrap policyRefresh : Bool) (nativeLowCount horizontal : Bool) :
-    Option NasRekeyAction :=
+/-- `initialMessage` is the uplink NAS COUNT of a received initial NAS message on which the
+local policy chooses a horizontal derivation. -/
+@[req "REQ-33501-6.9.4.2-002" "REQ-33501-6.9.4.3-001"]
+def amfNasRekey (aboutToWrap policyRefresh nativeLowCount : Bool)
+    (initialMessage : Option UInt32) : Option NasRekeyAction :=
   if !(aboutToWrap || policyRefresh) then none
-  else if horizontal then some .horizontalKamf
-  else if nativeLowCount then some .useNativeContext
-  else some .authenticate
+  else match initialMessage with
+    | some c => some (.horizontalKamf c)
+    | none => if nativeLowCount then some .useNativeContext else some .authenticate
 
-theorem rekey_before_wrap (p n h : Bool) : (amfNasRekey true p n h).isSome = true := by
-  cases p <;> cases n <;> cases h <;> rfl
+theorem rekey_before_wrap (p n : Bool) (m : Option UInt32) :
+    (amfNasRekey true p n m).isSome = true := by
+  cases m <;> cases n <;> simp [amfNasRekey]
 
-/-- After a horizontal refresh both sides reset the NAS counters, and with AS
-security in place derive a new initial K_gNB with NCC 0. -/
+/-- After a horizontal refresh both sides derive K_AMF' with the uplink NAS COUNT of the
+initial NAS message and new NAS keys for the algorithms in use with zero COUNTs, and with AS
+security in place a new initial K_gNB with NCC 0. -/
 @[req "REQ-33501-6.9.4.3-002" "REQ-33501-6.9.4.3-003" "REQ-33501-6.9.4.3-004"]
-def refreshKamf (kamf : Octets) (ulCount : UInt32) (asActive : Bool) :
-    Octets × NasCountPairs × Option Chain :=
+def refreshKamf (kamf : Octets) (ulCount : UInt32) (a : ChosenAlgs) (asActive : Bool) :
+    NewNasKeys × Option Chain :=
   let k := kamfPrime kamf (.idle ulCount)
-  (k, {}, if asActive then some (initialChain (kgnb k ulCount .threeGpp)) else none)
+  (targetNewNasKeys k a,
+    if asActive then some (initialChain (kgnb k ulCount .threeGpp)) else none)
 
-/-- On a key change on the fly the UE derives a temporary K_gNB from K_AMF and the
-uplink COUNT of the last Security Mode Complete, then K_NG-RAN* from it; the gNB
-uses the same K_gNB received from the AMF. A K_gNB derived from the current
-K_AMF needs a NAS SMC first. -/
-@[req "REQ-33501-6.9.4.4-010" "REQ-33501-6.9.4.4-011" "REQ-33501-6.9.4.4-012" "REQ-33501-6.9.4.4-006"]
+/-- On a key change on the fly the UE derives a temporary K_gNB from K_AMF and the uplink
+NAS COUNT of the last Security Mode Complete, then K_NG-RAN* from it; the gNB uses the same
+K_gNB received from the AMF. -/
+@[req "REQ-33501-6.9.4.4-010" "REQ-33501-6.9.4.4-011" "REQ-33501-6.9.4.4-012"]
 def onTheFlyKey (kamf : Octets) (smcCount : UInt32) (t : TargetCell) : Octets :=
   kngStar (kgnb kamf smcCount .threeGpp) t
 
-/-- The gNB signals the change and runs it as an intra-cell handover. -/
+/-- A new K_gNB from the current K_AMF needs a fresh uplink NAS COUNT, from a NAS SMC run
+first (`freshSmcCount`). -/
+@[req "REQ-33501-6.9.4.4-005" "REQ-33501-6.9.4.4-006"]
+def amfKgnbFromCurrentKamf (kamf : Octets) (freshSmcCount : Option UInt32) :
+    Option InitialContextSetupKey :=
+  freshSmcCount.map (amfSendKgnb kamf)
+
+/-- The temporary K_gNB of the UE after a handover with a NASC is processed as in a key
+change on the fly. -/
+@[req "REQ-33501-6.9.2.3.4-015"]
+theorem temporary_kgnb_processed (s old : UeNas) (c : UInt32) (t : TargetCell) :
+    (ueTemporaryKgnb (some s) old true true c).2.map (kngStar · t) =
+      some (onTheFlyKey s.kamf reservedCount t) :=
+  rfl
+
+/-- The command of the intra-cell handover that changes the current K_gNB. -/
 structure IntraCellHandover where
   keyChange : Bool
+  cell : TargetCell
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.4.4-007" "REQ-33501-6.9.4.4-008" "REQ-33501-6.9.4.4-009" "REQ-33501-6.9.4.5-001"]
-def onTheFlyHandover : IntraCellHandover := { keyChange := true }
+/-- The gNB indicates the key change on the fly and runs an intra-cell handover, with the
+same K_NG-RAN* derivation as any handover, on the current cell. -/
+@[req "REQ-33501-6.9.4.4-007" "REQ-33501-6.9.4.4-009" "REQ-33501-6.9.4.5-001"]
+def onTheFlyHandover (kgnbTemp : Octets) (current : TargetCell) : IntraCellHandover × Octets :=
+  ({ keyChange := true, cell := current }, kngStar kgnbTemp current)
 
-/-- Conditions for an AS re-keying, and a failed one requiring another NAS SMC
-first. -/
+@[req "REQ-33501-6.9.4.4-008"]
+theorem on_the_fly_is_normal_derivation (kgnbTemp : Octets) (current : TargetCell) :
+    (onTheFlyHandover kgnbTemp current).2 =
+      (sourceDerive (initialChain kgnbTemp) none current).key :=
+  rfl
+
+/-- The conditions for an AS re-keying, and a failed one requiring another NAS SMC first. -/
 structure RekeyState where
   needsNasSmc : Bool := false
   deriving DecidableEq, Repr
@@ -206,13 +315,35 @@ def mayRekeyAs : AsKeyChange → Bool
   | .pdcpCountWrap => false
   | _ => true
 
-@[req "REQ-33501-6.9.4.4-013" "REQ-33501-6.9.4.4-005"]
 def afterAsRekey (succeeded : Bool) : RekeyState := { needsNasSmc := !succeeded }
 
-/-- NH bookkeeping: old NH values are deleted after a context modification. -/
-@[req "REQ-33501-6.9.4.4-015" "REQ-33501-6.9.4.4-016" "REQ-33501-6.9.4.4-017"]
-def afterContextModification (kamfCurrent : Octets) (newKgnb : Octets) : Chain × Option Octets :=
-  (initialChain newKgnb, some kamfCurrent)
+def afterNasSmc (_ : RekeyState) : RekeyState := { needsNasSmc := false }
+
+def amfMayStartAsRekey (s : RekeyState) : Bool := !s.needsNasSmc
+
+/-- After a failed AS re-keying the AMF completes another NAS SMC before the next one. -/
+@[req "REQ-33501-6.9.4.4-013"]
+theorem rekey_after_failure_needs_smc :
+    amfMayStartAsRekey (afterAsRekey false) = false ∧
+      amfMayStartAsRekey (afterNasSmc (afterAsRekey false)) = true :=
+  ⟨rfl, rfl⟩
+
+/-- The NH chain after a context modification: it starts again at the new K_gNB, and the
+next NH comes from the K_AMF of the current NAS context. -/
+def afterContextModification (kamfCurrent newKgnb : Octets) (_old : Chain) : Chain × Chain :=
+  (initialChain newKgnb, (initialChain newKgnb).next kamfCurrent)
+
+/-- No old NH survives the context modification. -/
+@[req "REQ-33501-6.9.4.4-015"]
+theorem old_nh_deleted (kamfCurrent newKgnb : Octets) (old old' : Chain) :
+    afterContextModification kamfCurrent newKgnb old =
+      afterContextModification kamfCurrent newKgnb old' :=
+  rfl
+
+@[req "REQ-33501-6.9.4.4-016"]
+theorem fresh_nh_from_current_kamf (kamfCurrent newKgnb : Octets) (old : Chain) :
+    (afterContextModification kamfCurrent newKgnb old).2.key = nextHop kamfCurrent newKgnb :=
+  rfl
 
 /-! ## Synchronization of security procedures (clause 6.9.5) -/
 
@@ -230,7 +361,8 @@ structure Ongoing where
 inductive AmfAction where
   | nasSecurityModeCommand
   | n2NewKeyProcedure
-  | interAmfHandover
+  /-- An inter-AMF or inter-system handover, with or without a change of K_AMF. -/
+  | interAmfHandover (kamfChange : Bool)
   | downlinkNas
   | contextTransfer
   | primaryAuthentication
@@ -241,14 +373,20 @@ inductive AmfAction where
 def mayStart (o : Ongoing) : AmfAction → Bool
   | .n2NewKeyProcedure => !o.nasSmc
   | .nasSecurityModeCommand => !o.n2NewKey && !o.authentication && !o.nasSmc
-  | .interAmfHandover => !o.nasSmc && !o.n2NewKey
+  | .interAmfHandover kamfChange => !o.nasSmc && (kamfChange || !o.n2NewKey)
   | .downlinkNas => !o.interAmfHandover
   | .contextTransfer => !o.nasSmc
   | .primaryAuthentication => !o.nasSmc && !o.authentication
 
-@[req "REQ-33501-6.9.5.1-007" "REQ-33501-6.9.5.2-004"]
+@[req "REQ-33501-6.9.5.1-007"]
 theorem no_downlink_during_handover (o : Ongoing) (h : o.interAmfHandover = true) :
     mayStart o .downlinkNas = false := by
+  simp [mayStart, h]
+
+/-- The context of a UE is not transferred while a NAS SMC is running. -/
+@[req "REQ-33501-6.9.5.2-004"]
+theorem no_transfer_during_smc (o : Ongoing) (h : o.nasSmc = true) :
+    mayStart o .contextTransfer = false := by
   simp [mayStart, h]
 
 /-- Never a NAS SMC and a new-key N2 procedure at once. -/
@@ -257,10 +395,15 @@ theorem smc_and_n2_exclusive (o : Ongoing) :
       (o.nasSmc = true → mayStart o .n2NewKeyProcedure = false) := by
   constructor <;> intro h <;> simp [mayStart, h]
 
-/-- With two NAS connections, authentication or SMC runs on one at a time, and a
-second registration waits for the first authentication. -/
-@[req "REQ-33501-6.9.5.2-002" "REQ-33501-6.9.5.2-003" "REQ-33501-6.9.5.2-005"]
+/-- With two NAS connections, the AMF starts authentication or a NAS SMC on one only when
+neither runs on the other. -/
+@[req "REQ-33501-6.9.5.2-002" "REQ-33501-6.9.5.2-003"]
 def mayStartOnSecondConnection (first : Ongoing) : Bool := !first.authentication && !first.nasSmc
+
+/-- The UE registers over a second NAS connection only after the primary authentication on
+the first one is complete. -/
+@[req "REQ-33501-6.9.5.2-005"]
+def ueMayRegisterSecond (first : Ongoing) : Bool := !first.authentication
 
 /-! ## AMF re-allocation by NAS reroute (clause 6.9.6) -/
 
@@ -281,33 +424,51 @@ received context for protected messages, authentication included. -/
 @[req "REQ-33501-6.9.6-004" "REQ-33501-6.9.6-005"]
 def targetAfterReroute : ContextResponse → TargetStep
   | .derived _ _ _ _ => .smcWithKamfChange
-  | .current _ _ _ => .storeContext
+  | .current _ _ _ => .useReceivedContext
   | .notRetrievable => .identifyUser
 
-/-! ## Context modification and handover completion (clause 6.9.2) -/
+/-! ## Context modification and handover (clause 6.9.2) -/
 
-/-- A fresh K_gNB from K_AMF is sent to the serving gNB/ng-eNB, which, as the UE,
-derives K_NG-RAN* from it and uses that as K_gNB. -/
-@[req "REQ-33501-6.9.2.2-001" "REQ-33501-6.9.2.2-002" "REQ-33501-6.9.2.2-003"]
-def contextModificationKey (kamf : Octets) (count : UInt32) (t : TargetCell) : Octets :=
-  onTheFlyKey kamf count t
+/-- The message that modifies the security context in the gNB, with the fresh K_gNB. -/
+structure UeContextModification where
+  kgnb : Octets
+  deriving DecidableEq, Repr
 
-/-- The gNB tells the UE the NCC used in the Handover Command. -/
-@[req "REQ-33501-6.9.2.3.1-005"]
-def handoverCommandNcc (derived : Chain) : Fin 8 := derived.ncc
+/-- The AMF computes a fresh K_gNB from K_AMF (Annex A.9) and transfers it to the gNB. -/
+@[req "REQ-33501-6.9.2.2-001" "REQ-33501-6.9.2.2-002"]
+def amfContextModification (kamf : Octets) (count : UInt32) : UeContextModification :=
+  ⟨kgnb kamf count .threeGpp⟩
 
-/-- When the handover signalling with the UE is complete the target sends the
-Path Switch Request; with a new K_AMF not yet used it should run an intra-cell
-handover at once. -/
-@[req "REQ-33501-6.9.2.3.2-007" "REQ-33501-6.9.2.3.2-017"]
-def targetAfterHandover (handoverComplete nsci : Bool) : Bool × Bool :=
-  (handoverComplete, handoverComplete && nsci)
+/-- The gNB and the UE compute K_NG-RAN* from the fresh K_gNB and use it as their K_gNB. -/
+def useFreshKgnb (m : UeContextModification) (cell : TargetCell) : Octets := kngStar m.kgnb cell
 
-/-- A conditional handover uses the parameters of the cell the UE selects; a NASC
-in the Handover Command updates the NAS context. -/
+@[req "REQ-33501-6.9.2.2-003"]
+theorem gnb_and_ue_use_fresh_kng_ran (kamf : Octets) (count : UInt32) (cell : TargetCell) :
+    useFreshKgnb (amfContextModification kamf count) cell = onTheFlyKey kamf count cell :=
+  rfl
+
+/-- In a conditional handover the UE derives with the parameters of the cell it selects, and
+processes a NASC of the Handover Command to update its NAS security context. -/
 @[req "REQ-33501-6.9.2.3.4-002" "REQ-33501-6.9.2.3.4-003"]
-def conditionalHandoverKey (key : Octets) (selected : TargetCell) (nasc : Option Nasc) :
-    Octets × Bool :=
-  (kngStar key selected, nasc.isSome)
+def conditionalHandoverKey (valid : Octets → Nasc → Bool) (key : Octets)
+    (selected : TargetCell) (nasc : Option Nasc) (s : UeNas) : Octets × Option UeNas :=
+  (kngStar key selected,
+    match nasc with
+    | none => some s
+    | some n => ueOnNasc valid n s)
+
+/-- A changed K_AMF or changed algorithms reach the UE in a NASC at N2 handover and in a NAS
+SMC at mobility registration update. -/
+@[req "REQ-33501-6.9.2.1.2-001"]
+theorem changed_context_reaches_ue (m : CreateUeContext) (algs : ChosenAlgs) (changed : Bool)
+    (nia : NascMacInput → BitVec 32) (enc : Bool → UInt32 → Ksi → ChosenAlgs → Octets)
+    (h : (m.keyAmfHDerivationInd || changed) = true) (supi kamf : Octets) (k : Ksi)
+    (caps : UeSecurityCapabilities) :
+    (buildNasc m algs changed nia enc).isSome = true ∧
+      targetOnContext true (.derived supi kamf k caps) = .smcWithKamfChange := by
+  refine ⟨?_, rfl⟩
+  unfold buildNasc
+  rw [h]
+  rfl
 
 end FiveGLean.TS33501

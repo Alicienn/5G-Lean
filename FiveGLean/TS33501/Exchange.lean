@@ -194,7 +194,8 @@ theorem knasEnc_from_kamf (kamf : Octets) (integrity ciphering : UInt8) :
 def amfAccessKey (kamf : Octets) (ulCount : UInt32) (a : AccessType) : Octets :=
   kgnb kamf ulCount a
 
-/-- The key that the Initial Context Setup Request carries to the gNB. -/
+/-- The key that the Initial Context Setup Request carries to the gNB: K_gNB and no NH. -/
+@[req "REQ-33501-6.9.2.1.1-002"]
 structure InitialContextSetupKey where
   kgnb : Octets
   deriving DecidableEq, Repr
