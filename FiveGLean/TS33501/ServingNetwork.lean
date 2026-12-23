@@ -18,17 +18,18 @@ namespace FiveGLean.TS33501
 open FiveGLean.Crypto FiveGLean.Crypto.Kdf
 
 /-- The service code of the serving network name. -/
-@[req "REQ-33501-6.1.1.4.2-002" "REQ-33501-6.1.1.4.3-002"]
 def serviceCode : String := "5G"
 
 /-- The serving network name as built by the UE, from the SN Id of the network it
 is authenticating to. -/
-@[req "REQ-33501-6.1.1.4.2-001" "REQ-33501-6.1.1.4.2-003" "REQ-33501-6.1.1.4.2-004"]
+@[req "REQ-33501-6.1.1.4.2-001" "REQ-33501-6.1.1.4.2-003" "REQ-33501-6.1.1.4.2-004"
+  "REQ-33501-6.1.1.4.2-002"]
 def ueServingNetworkName (snId : String) : String := serviceCode ++ ":" ++ snId
 
 /-- The serving network name as built by the SEAF, from the SN Id of the serving
 network to which the AUSF sends the authentication data. -/
-@[req "REQ-33501-6.1.1.4.3-001" "REQ-33501-6.1.1.4.3-003" "REQ-33501-6.1.1.4.3-004"]
+@[req "REQ-33501-6.1.1.4.3-001" "REQ-33501-6.1.1.4.3-003" "REQ-33501-6.1.1.4.3-004"
+  "REQ-33501-6.1.1.4.3-002"]
 def seafServingNetworkName (snId : String) : String := serviceCode ++ ":" ++ snId
 
 /-- UE and SEAF build the same name from the same SN Id. -/
@@ -88,7 +89,7 @@ def kseafForSnId (kAusf : List UInt8) (snId : String) : List UInt8 :=
 /-- Anchor key binding: two different serving network names give different KDF
 input strings for K_SEAF, so K_SEAF is specific to the serving network (up to
 collisions of HMAC-SHA-256). -/
-@[req "REQ-33501-6.1.1.3-001" "REQ-33501-6.1.1.3-004"]
+@[req "REQ-33501-6.1.1.3-001" "REQ-33501-6.1.1.3-004" "REQ-33501-5.1.2-003"]
 theorem kseaf_input_binds_name (a b : String)
     (h : inputString [0x6C] [utf8 a] = inputString [0x6C] [utf8 b]) : a = b :=
   utf8_inj (inputString_single_inj _ _ _ h)

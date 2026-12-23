@@ -54,8 +54,7 @@ def subscribeContentOk (m : Msg) (defaultId : String) : Bool :=
 
 /-- On the dialog establishing NOTIFY the UE stores the dialog and takes the expiration time
 from the "expires" parameter of Subscription-State, else from Expires of the 2xx. -/
-@[req "REQ-24229-5.1.1.3-013" "REQ-24229-5.1.1.3-014" "REQ-24229-5.1.1.3-015"
-  "REQ-24229-5.1.1.3-016"]
+@[req "REQ-24229-5.1.1.3-013" "REQ-24229-5.1.1.3-014" "REQ-24229-5.1.1.3-015"]
 def onFirstNotify (dialog now : Nat) (stateExpires : Option Nat) (okExpires : Nat) :
     RegSubscription :=
   ⟨dialog, now + stateExpires.getD okExpires⟩

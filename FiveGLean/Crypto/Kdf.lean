@@ -431,11 +431,24 @@ def kngranStarEutra (key pci earfcn : List UInt8) : List UInt8 :=
   kdf key [fcKngranEutra] [pci, earfcn]
 
 /-- K_AMF' on mobility (A.13): direction 0x01 for handover, 0x00 for idle mode. -/
-@[req "REQ-33501-A.13-001" "REQ-33501-A.13-002" "REQ-33501-A.13-003" "REQ-33501-A.13-004"]
+@[req "REQ-33501-A.13-001" "REQ-33501-A.13-002"]
 def kamfPrime (kamf : List UInt8) (m : Mobility) : List UInt8 :=
   match m with
   | .handover c => kdf kamf [fcKamfPrime] [[0x01], natBE 4 c.toNat]
   | .idle c => kdf kamf [fcKamfPrime] [[0x00], natBE 4 c.toNat]
+
+/-- K_AMF' in a handover: the downlink NAS COUNT of the 3GPP access. -/
+@[req "REQ-33501-A.13-003"]
+def kamfPrimeInHandover (kamf : List UInt8) (downlinkCount : AccessType → UInt32) :
+    List UInt8 :=
+  kamfPrime kamf (.handover (downlinkCount .threeGpp))
+
+/-- K_AMF' in idle mode mobility: the uplink NAS COUNT of the 3GPP access that the
+Registration Request used. -/
+@[req "REQ-33501-A.13-004"]
+def kamfPrimeInIdleMobility (kamf : List UInt8)
+    (registrationRequestCount : AccessType → UInt32) : List UInt8 :=
+  kamfPrime kamf (.idle (registrationRequestCount .threeGpp))
 
 /-- K'_ASME from K_AMF at idle mode mobility 5G to EPS (A.14.1). -/
 @[req "REQ-33501-A.14.1-001" "REQ-33501-A.14.1-002"]

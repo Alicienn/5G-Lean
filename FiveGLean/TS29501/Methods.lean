@@ -63,33 +63,35 @@ def Method.idempotent : Method → Bool
   | .post => false
   | _ => true
 
-/-- Method choice for a query operation: GET when all required inputs identify a resource or
-control the result, and GET shall not be used for a non-safe or non-idempotent operation. -/
-@[req "REQ-29501-4.2.2-001" "REQ-29501-4.2.2-002" "REQ-29501-4.2.2-005" "REQ-29501-4.2.2-006"]
-def queryMethod (safeAndIdempotent : Bool) (inputsOnlyIdentifyOrFilter : Bool) : Option Method :=
-  if safeAndIdempotent && inputsOnlyIdentifyOrFilter then some .get else none
+/-- Method choice for a query operation. Each element of `requiredInputs` says whether that required
+input parameter identifies a resource or controls the content of the result. GET is chosen when
+there is no required input or all of them are of that kind, and never for an operation that is not
+safe or not idempotent. -/
+@[req "REQ-29501-4.2.2-002" "REQ-29501-4.2.2-005" "REQ-29501-4.2.2-006"]
+def queryMethod (safe idempotent : Bool) (requiredInputs : List Bool) : Option Method :=
+  if safe && idempotent && requiredInputs.all id then some .get else none
 
-/-- Method choice for a delete operation: DELETE when all required inputs identify the resource or
-control the result; never for a non-idempotent operation. -/
-@[req "REQ-29501-4.2.3-001" "REQ-29501-4.2.3-002" "REQ-29501-4.2.3-005" "REQ-29501-4.2.3-006"]
-def deleteMethod (idempotent : Bool) (inputsOnlyIdentifyOrFilter : Bool) : Option Method :=
-  if idempotent && inputsOnlyIdentifyOrFilter then some .delete else none
+/-- Method choice for a delete operation: DELETE when there is no required input or all of them
+identify the resource or control the result, and never for a non-idempotent operation. -/
+@[req "REQ-29501-4.2.3-002" "REQ-29501-4.2.3-005" "REQ-29501-4.2.3-006"]
+def deleteMethod (idempotent : Bool) (requiredInputs : List Bool) : Option Method :=
+  if idempotent && requiredInputs.all id then some .delete else none
 
 /-- GET is chosen only for safe operations. -/
 @[req "REQ-29501-4.2.2-006"]
-theorem queryMethod_safe (a b : Bool) (m : Method) (h : queryMethod a b = some m) : a = true := by
+theorem queryMethod_safe (safe idem : Bool) (inputs : List Bool) (m : Method)
+    (h : queryMethod safe idem inputs = some m) : safe = true ∧ idem = true := by
   unfold queryMethod at h
-  cases a <;> simp_all
+  cases safe <;> cases idem <;> simp_all
 
 /-- DELETE is chosen only for idempotent operations. -/
 @[req "REQ-29501-4.2.3-006"]
-theorem deleteMethod_idempotent (a b : Bool) (m : Method) (h : deleteMethod a b = some m) :
-    a = true := by
+theorem deleteMethod_idempotent (idem : Bool) (inputs : List Bool) (m : Method)
+    (h : deleteMethod idem inputs = some m) : idem = true := by
   unfold deleteMethod at h
-  cases a <;> simp_all
+  cases idem <;> simp_all
 
 /-- Success status codes of each operation. -/
-@[req "REQ-29501-4.6.1.1.1.2-002" "REQ-29501-4.6.1.1.1.3-002" "REQ-29501-4.6.1.1.2.1-004"]
 def Operation.successStatuses : Operation → List Nat
   | .createPost | .createPut => [201]
   | .read | .query => [200]
@@ -103,7 +105,6 @@ def Operation.requestBodyEmpty : Operation → Bool
   | _ => false
 
 /-- Whether a `Location` header with the URI of the created resource shall be present. -/
-@[req "REQ-29501-4.6.1.1.1.2-002" "REQ-29501-4.6.1.1.1.3-002"]
 def Operation.locationRequired : Operation → Bool
   | .createPost | .createPut => true
   | _ => false
@@ -123,7 +124,7 @@ structure Exchange where
   deriving DecidableEq, Repr
 
 /-- The exchange follows the success rules of its operation. -/
-@[req "REQ-29501-4.6.1.1.1.2-001" "REQ-29501-4.6.1.1.1.3-001" "REQ-29501-4.6.1.1.2.1-003"]
+@[req "REQ-29501-4.6.1.1.2.1-003"]
 def successConforms (x : Exchange) : Bool :=
   x.op.successStatuses.contains x.status &&
   (!x.op.requestBodyEmpty || x.requestEmpty) &&
@@ -132,17 +133,58 @@ def successConforms (x : Exchange) : Bool :=
   ((x.op != .read && x.op != .query) || !x.responseEmpty || x.status == 200)
 
 /-- A successful DELETE has an empty response body. -/
-@[req "REQ-29501-4.6.1.1.4-003"]
 theorem delete_success_empty (x : Exchange) (h : x.op = .delete) (hc : successConforms x = true) :
     x.responseEmpty = true := by
   simp [successConforms, h] at hc
   exact hc.2
 
 /-- A creation reply always carries the `Location` header. -/
-@[req "REQ-29501-4.6.1.1.1.2-002" "REQ-29501-4.6.1.1.1.3-002"]
 theorem create_has_location (x : Exchange) (h : x.op = .createPost ∨ x.op = .createPut)
     (hc : successConforms x = true) : x.hasLocation = true := by
   rcases h with h | h <;> simp [successConforms, h, Operation.locationRequired] at hc <;> exact hc.2
+
+/-! ## Replies of the standard operations -/
+
+/-- The parts of a reply that clause 4.6.1.1 constrains. -/
+structure Reply where
+  /-- Status code. -/
+  status : Nat
+  /-- `Location` header. -/
+  location : Option String := none
+  /-- Content. -/
+  body : Option String := none
+  deriving DecidableEq, Repr
+
+/-- Success reply of a creation by POST or PUT: `201 Created`, `Location` holding the URI of the
+created resource, and its representation as content. -/
+@[req "REQ-29501-4.6.1.1.1.2-002" "REQ-29501-4.6.1.1.1.3-002"]
+def createdReply (uri representation : String) : Reply :=
+  { status := 201, location := some uri, body := some representation }
+
+/-- Success reply of a read: `200 OK` with the representation of the resource. -/
+@[req "REQ-29501-4.6.1.1.2.1-004"]
+def readReply (representation : String) : Reply := { status := 200, body := some representation }
+
+/-- Success reply of a deletion: `204 No Content` with empty content. -/
+@[req "REQ-29501-4.6.1.1.4-003"]
+def deleteReply : Reply := { status := 204 }
+
+/-- Reply to a PUT (creation or replacement): when it is not supported for the resource,
+`403 Forbidden` with additional error information. -/
+@[req "REQ-29501-4.6.1.1.1.3-007" "REQ-29501-4.6.1.1.3.1-005"]
+def putReply (supported : Bool) (onSupported : Reply) (errorInfo : String) : Reply :=
+  if supported then onSupported else { status := 403, body := some errorInfo }
+
+/-- Reply to a query on a resource that does not exist: `404 Not Found`, with the cause if the
+server gives one. -/
+@[req "REQ-29501-4.6.1.1.2.2-006"]
+def missingResourceReply (cause : Option String) : Reply := { status := 404, body := cause }
+
+/-- The content of a POST that creates a resource: a representation that carries no identifier of
+the child resource (`childIdAttr`). -/
+@[req "REQ-29501-4.6.1.1.1.2-001"]
+def postContentOk (childIdAttr : String) (content : List (String × String)) : Bool :=
+  !content.isEmpty && content.all (fun kv => kv.1 != childIdAttr)
 
 /-- A host is an IP address literal: dotted digits or an IPv6 literal. -/
 def isIpHost (h : String) : Bool :=
@@ -152,15 +194,13 @@ def isIpHost (h : String) : Bool :=
 /-- With an `https` `Location`, the authority shall be an FQDN, not an IP address. -/
 @[req "REQ-29501-4.6.1.1.1.2-005" "REQ-29501-4.6.1.1.1.3-005"]
 def locationAuthorityOk (scheme : Scheme) (host : String) : Bool :=
-  scheme == .http || !isIpHost host
-
-/-- A `PUT` that is not supported for creation (resp. replacement) is answered `403 Forbidden`. -/
-@[req "REQ-29501-4.6.1.1.1.3-007" "REQ-29501-4.6.1.1.3.1-005"]
-def putUnsupportedStatus : Nat := 403
+  scheme == .http ||
+  (!isIpHost host && (splitChar '.' host.toList).length ≥ 2 &&
+    (splitChar '.' host.toList).all (fun label => !label.isEmpty))
 
 /-- Query of a Collection or Store: the matching sub-resources, `200 OK` with an empty array when
 none matches, `404 Not Found` when the resource does not exist. -/
-@[req "REQ-29501-4.6.1.1.2.2-004" "REQ-29501-4.6.1.1.2.2-005" "REQ-29501-4.6.1.1.2.2-006"]
+@[req "REQ-29501-4.6.1.1.2.2-004" "REQ-29501-4.6.1.1.2.2-005"]
 def queryCollection {α : Type} (exists_ : Bool) (entries : List α) (filter : α → Bool) :
     Nat × List α :=
   if exists_ then (200, entries.filter filter) else (404, [])
@@ -207,9 +247,14 @@ def PatchEncoding.contentType : PatchEncoding → String
   | .multipartMixed => "multipart/mixed"
 
 /-- Distinct encodings have distinct content types. -/
-@[req "REQ-29501-4.6.1.1.3.2-006"]
 theorem contentType_injective (a b : PatchEncoding) (h : a.contentType = b.contentType) : a = b := by
   cases a <;> cases b <;> simp_all [PatchEncoding.contentType]
+
+/-- The PATCH encodings specified for a resource: a single one, or two when backward
+compatibility requires supporting both. -/
+@[req "REQ-29501-4.6.1.1.3.2-006" "REQ-29501-4.6.1.1.3.2-002"]
+def patchEncodingsOk (specified : List PatchEncoding) (backwardCompatibility : Bool) : Bool :=
+  specified.length == 1 || (backwardCompatibility && specified.length == 2 && specified.Nodup)
 
 /-! ## Query parameters (clause 4.6.1.1.5) -/
 

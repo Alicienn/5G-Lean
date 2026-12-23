@@ -52,7 +52,7 @@ structure VarReport where
   deriving Repr, DecidableEq
 
 /-- The trace settings and the signalling type go into the report variable. -/
-@[req "REQ-36331-5.6.6.3-001" "REQ-36331-5.6.6.3-006" "REQ-36331-5.6.6.3-013"]
+@[req "REQ-36331-5.6.6.3-006" "REQ-36331-5.6.6.3-013"]
 def storeReport (r : Received) : VarReport := ⟨r.traceFields, r.sigLoggedType⟩
 
 /-- The measurement settings go into the configuration variable. -/
@@ -120,10 +120,12 @@ structure Situation where
   inArea : Bool
   deriving Repr, DecidableEq
 
-/-- Whether the UE logs in an interval, without MBSFN logging. -/
+/-- Whether the UE logs in an interval while T330 runs, without MBSFN
+logging. -/
 @[req "REQ-36331-5.6.8.2-001" "REQ-36331-5.6.8.2-004" "REQ-36331-5.6.8.2-006"]
-def logsInInterval (trigger : Trigger) (suspended : Bool) (s : Situation) : Bool :=
-  !suspended &&
+def logsInInterval (t330Running : Bool) (trigger : Trigger) (suspended : Bool)
+    (s : Situation) : Bool :=
+  t330Running && !suspended &&
   match trigger with
   | .outOfCoverage => s.state == .anyCellSelection
   | .eventL1 met => s.state == .campedNormally && s.rplmnListed && s.inArea && met
@@ -142,13 +144,13 @@ def logsOnReturn (trigger : Trigger) (before after : Situation) : Bool :=
 PLMN inside the area. -/
 @[req "REQ-36331-5.6.8.2-007" "REQ-36331-5.6.8.2-008"]
 theorem periodic_logs_iff (s : Situation) :
-    logsInInterval .periodic false s = true ↔
+    logsInInterval true .periodic false s = true ↔
       s.state = .anyCellSelection ∨
         (s.state = .campedNormally ∧ s.rplmnListed = true ∧ s.inArea = true) := by
   simp [logsInInterval, and_assoc]
 
-theorem suspended_logs_nothing (t : Trigger) (s : Situation) :
-    logsInInterval t true s = false := by
+theorem suspended_logs_nothing (r : Bool) (t : Trigger) (s : Situation) :
+    logsInInterval r t true s = false := by
   simp [logsInInterval]
 
 /-- MBSFN logging: camped or connected, in a listed PLMN and area, for the
@@ -183,7 +185,6 @@ structure Beacon where
   deriving Repr, DecidableEq
 
 /-- WLAN and Bluetooth results are listed in order of decreasing RSSI. -/
-@[req "REQ-36331-5.6.8.2-014" "REQ-36331-5.6.8.2-015"]
 def byRssi (results : List Beacon) : List Beacon :=
   results.mergeSort fun a b => decide (b.rssi ≤ a.rssi)
 
@@ -209,7 +210,7 @@ structure Details where
 
 /-- Detailed location and short range results that became available, the latter
 only for a configured name list. -/
-@[req "REQ-36331-5.6.8.2-013"]
+@[req "REQ-36331-5.6.8.2-013" "REQ-36331-5.6.8.2-014" "REQ-36331-5.6.8.2-015"]
 def entryDetails (coordinates : Option Nat) (wlanConfigured btConfigured : Bool)
     (wlan bluetooth : List Beacon) : Details :=
   ⟨coordinates, if wlanConfigured then byRssi wlan else [],
@@ -258,13 +259,14 @@ def servingSource (state : CellState) (eventConfigured rplmnListed inArea : Bool
     else .allZeros
   else .campedCell
 
-/-- Zeros mark the identity and results as unavailable. -/
+/-- Zeros mark the identity and results as unavailable: in any cell selection,
+with an event trigger, when the PLMN or area condition of the last suitable cell
+fails. -/
 @[req "REQ-36331-5.6.8.2-028"]
-theorem zeros_only_in_cell_selection (st : CellState) (e r a : Bool)
-    (h : servingSource st e r a = .allZeros) :
-    st = .anyCellSelection ∧ e = true ∧ (r && a) = false := by
-  unfold servingSource at h
-  cases st <;> cases e <;> cases r <;> cases a <;> simp at h ⊢
+theorem zeros_iff (st : CellState) (e r a : Bool) :
+    servingSource st e r a = .allZeros ↔
+      st = .anyCellSelection ∧ e = true ∧ (r && a) = false := by
+  cases st <;> cases e <;> cases r <;> cases a <;> simp [servingSource]
 
 @[req "REQ-36331-5.6.8.2-029" "REQ-36331-5.6.8.2-030"]
 theorem camped_cell_outside_selection (st : CellState) (e r a : Bool)

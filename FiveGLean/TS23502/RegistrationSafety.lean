@@ -86,7 +86,6 @@ theorem ueApplyRegReject_get (s : RegUeState) (a : Access) (rej : RegReject) :
 
 /-- After a registration run, accepted or rejected, the UE and the AMF have the same RM
 state for the access, provided they had it before. -/
-@[req "REQ-23502-4.2.2.2.2-058"]
 theorem runGeneralRegistration_rm_consistent (cfg : RegAmfConfig) (inp : RegUeBuildInput)
     (tais : List TrackingArea) (cell : Nat) (sub : RegSubscriptionData) (sys : RegSystemState) :
     (runGeneralRegistration cfg inp tais cell sub sys).1.ue.rm.get cfg.access =
@@ -193,7 +192,6 @@ theorem amfSliceVerdict_allowed {cfg : RegAmfConfig} {req : RegRequest}
 
 /-- Every S-NSSAI of the Allowed NSSAI is subscribed, available in the Tracking Area and, if
 it is subject to NSSAA, already authorised. -/
-@[req "REQ-23502-4.2.2.2.2-098"]
 theorem amfEvaluateNssai_allowed_sound (cfg : RegAmfConfig) (req : RegRequest)
     (sub : RegSubscriptionData) (s : RegSnssai) (h : s ∈ (amfEvaluateNssai cfg req sub).1) :
     s ∈ sub.subscribedSnssais ∧ s ∈ cfg.availableSnssaisInTa ∧

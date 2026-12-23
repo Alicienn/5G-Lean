@@ -23,7 +23,6 @@ open FiveGLean.Core FiveGLean.TS24501.SM FiveGLean.TS24501.SM.ModRel FiveGLean.S
 theorem commandPti_eq : commandPti = noPti := rfl
 theorem completePti_eq : completePti = noPti := rfl
 
-@[req "REQ-24501-6.3.1.1-001" "REQ-24501-6.3.1A.1-001"]
 theorem aaAllowed_emergency : aaAllowed true = false := rfl
 
 /-- No authentication starts for an emergency PDU session. -/

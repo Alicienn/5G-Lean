@@ -96,10 +96,13 @@ carriers is not included. -/
 def cchMaxCcsIff : Rule :=
   ⟨fun _ => true, fun h => h .cchMaxNumCCs == (h .cchRefRecTypeA || h .cchRefRecTypeB)⟩
 
-/-- Without `cch-InterfMitigation-MaxNumCCs` the UE performs CCH interference
-mitigation on at most one downlink carrier. -/
+/-- The downlink carriers on which CCH interference mitigation may be counted
+on: one, on a CA configuration of at most `cch-InterfMitigation-MaxNumCCs`
+downlink carriers, and none otherwise. The parameter bounds the configuration
+size, not the number of carriers that mitigate. -/
 @[req "REQ-36331-6.3.6-014"]
-def cchImCarriers (maxNumCcs : Option Nat) : Nat := maxNumCcs.getD 1
+def cchImCarriers (maxNumCcs : Option Nat) (configuredCcs : Nat) : Nat :=
+  if (maxNumCcs.map fun m => decide (configuredCcs ≤ m)).getD false then 1 else 0
 
 /-- CRS interference mitigation in TM10 comes with CRS interference handling. -/
 @[req "REQ-36331-6.3.6-015"]

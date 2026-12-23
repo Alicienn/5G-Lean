@@ -319,18 +319,15 @@ def resetBjActions (k : ResetKind) (sidelinkMode1 : Bool) : List ResetAction :=
     (if sidelinkMode1 then [.initSBjZero] else [])
 
 /-- Clause 5.12: timer handling for SCG deactivation with `bfd-and-RLM = true`. -/
-@[req "REQ-38321-5.12-007"]
 def resetScgDeactBfdTimers : List ResetAction :=
   [.stopTimersExcept ["beamFailureDetectionTimer of PSCell", "timeAlignmentTimer"]]
 
 /-- Clause 5.12: timer handling for reconfiguration with sync. -/
-@[req "REQ-38321-5.12-008" "REQ-38321-5.12-009"]
 def resetReconfWithSyncTimers : List ResetAction :=
   [.stopTimersExcept ["MBS broadcast DRX timers", "ltm-TimeAlignmentTimer",
      "ltm-TimeAlignmentTimerTag2"], .considerTatExpired ["timeAlignmentTimer"]]
 
 /-- Clause 5.12: timer handling for any other reset. -/
-@[req "REQ-38321-5.12-010" "REQ-38321-5.12-011"]
 def resetOtherTimers : List ResetAction :=
   [.stopTimersExcept ["MBS broadcast DRX timers"],
    .considerTatExpired ["timeAlignmentTimer", "inactivePosSRS-TimeAlignmentTimer",
@@ -420,6 +417,41 @@ theorem reset_stops_ra (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) 
 theorem reset_flushes_dl (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
     ResetAction.flushDlSoftBuffersExceptBroadcast ∈ resetActions k m := by
   cases k <;> simp [resetActions, resetDlAndTempActions] at h ⊢
+
+/-- On SCG deactivation with `bfd-and-RLM` true, all running timers are stopped except the
+`beamFailureDetectionTimer` of the PSCell and the `timeAlignmentTimer`s. -/
+@[req "REQ-38321-5.12-007"]
+theorem reset_timers_scgDeactivation_bfd (m : Bool) :
+    ResetAction.stopTimersExcept ["beamFailureDetectionTimer of PSCell", "timeAlignmentTimer"]
+      ∈ resetActions (.scgDeactivation true) m := by
+  simp [resetActions, resetScgDeactBfdTimers]
+
+/-- On a reset triggered by reconfiguration with sync, all running timers are stopped except the
+MBS broadcast DRX and LTM time alignment timers, and the `timeAlignmentTimer`s are considered
+expired. -/
+@[req "REQ-38321-5.12-008" "REQ-38321-5.12-009"]
+theorem reset_timers_reconfWithSync (m : Bool) :
+    ResetAction.stopTimersExcept ["MBS broadcast DRX timers", "ltm-TimeAlignmentTimer",
+        "ltm-TimeAlignmentTimerTag2"] ∈ resetActions .reconfWithSync m ∧
+      ResetAction.considerTatExpired ["timeAlignmentTimer"] ∈ resetActions .reconfWithSync m := by
+  simp [resetActions, resetReconfWithSyncTimers]
+
+/-- On any other reset (neither RRCResume / RRCSetup, nor SCG deactivation with `bfd-and-RLM`
+true, nor reconfiguration with sync), all running timers are stopped except the MBS broadcast DRX
+timers, and the time alignment timers are considered expired. -/
+@[req "REQ-38321-5.12-010" "REQ-38321-5.12-011"]
+theorem reset_timers_other (k : ResetKind) (h1 : k ≠ .rrcResumeOrSetup)
+    (h2 : k ≠ .scgDeactivation true) (h3 : k ≠ .reconfWithSync) (m : Bool) :
+    ResetAction.stopTimersExcept ["MBS broadcast DRX timers"] ∈ resetActions k m ∧
+      ResetAction.considerTatExpired ["timeAlignmentTimer", "inactivePosSRS-TimeAlignmentTimer",
+        "cg-SDT-TimeAlignmentTimer"] ∈ resetActions k m := by
+  unfold resetActions
+  split
+  · exact absurd rfl h1
+  · split
+    · exact absurd rfl h2
+    · exact absurd rfl h3
+    · simp [resetOtherTimers]
 
 /-- ... and cancels every triggered procedure of the list. -/
 theorem reset_cancels (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) (c : Cancellable) :

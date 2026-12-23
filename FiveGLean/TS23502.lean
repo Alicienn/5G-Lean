@@ -20,6 +20,7 @@ import FiveGLean.TS23502.N2MiscTests
 import FiveGLean.TS23502.RegistrationMisc
 import FiveGLean.TS23502.RegistrationMiscTests
 import FiveGLean.TS23502.Registration
+import FiveGLean.TS23502.RegistrationRules
 import FiveGLean.TS23502.RegistrationTests
 import FiveGLean.TS23502.RegistrationSafety
 import FiveGLean.TS23502.Nsac

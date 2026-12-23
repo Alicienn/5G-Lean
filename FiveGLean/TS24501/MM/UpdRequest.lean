@@ -461,7 +461,7 @@ NG-RAN-RCU "UE radio capability update needed") and for other reasons; the SMS
 requested bit follows the need for SMS over NAS in case l (also when no longer
 required: bit not set) and is otherwise the value of the last request. -/
 @[req "REQ-24501-5.5.1.3.2-030" "REQ-24501-5.5.1.3.2-031" "REQ-24501-5.5.1.3.2-032"
-  "REQ-24501-5.5.1.3.2-127" "REQ-24501-5.5.1.3.2-130"]
+  "REQ-24501-5.5.1.3.2-127" "REQ-24501-5.5.1.3.2-130" "REQ-24501-8.2.6.20-003"]
 def updateTypeIe (cfg : Config) : Option UpdateTypeIe :=
   let ts := cfg.sit.triggers
   let rcu := ts.contains .n
@@ -522,7 +522,7 @@ non-3GPP; the sessions that are allowed over 3GPP access and not blocked by the
 3GPP PS data off status; as in clause 5.3.5.2 in a non-allowed area. -/
 @[req "REQ-24501-5.5.1.3.2-072" "REQ-24501-5.5.1.3.2-073" "REQ-24501-5.5.1.3.2-074"
   "REQ-24501-5.5.1.3.2-075" "REQ-24501-5.5.1.3.2-120" "REQ-24501-5.5.1.3.2-153"
-  "REQ-24501-5.5.1.3.2-156"]
+  "REQ-24501-5.5.1.3.2-156" "REQ-24501-8.2.6.13-001"]
 def allowedPduSessionStatus (cfg : Config) : Option (List Nat) :=
   let ts := cfg.sit.triggers
   if !cfg.sit.pagedNon3gpp || musimOrUnavail cfg ts then none
@@ -624,7 +624,8 @@ HPLMN S-NSSAIs of each PDN connection (inter-system change to a visited PLMN) or
 PDU session (N1 mode to N1 mode in a visited PLMN). The sum with the requested NSSAI is
 at most eight. -/
 @[req "REQ-24501-5.5.1.3.2-082" "REQ-24501-5.5.1.3.2-083" "REQ-24501-5.5.1.3.2-084"
-  "REQ-24501-5.5.1.3.2-094" "REQ-24501-5.5.1.3.2-095" "REQ-24501-5.5.1.3.2-096"]
+  "REQ-24501-5.5.1.3.2-094" "REQ-24501-5.5.1.3.2-095" "REQ-24501-5.5.1.3.2-096"
+  "REQ-24501-8.2.6.28-001"]
 def requestedMappedNssaiUpd (cfg : Config) (ts : List Trigger) : Option (List Bytes) :=
   let sit := cfg.sit
   let n := cfg.base.nssai
@@ -781,7 +782,8 @@ def unavailabilityIe (cfg : Config) (ts : List Trigger) : Option UnavailabilityI
   "REQ-24501-5.5.1.3.2-175" "REQ-24501-5.5.1.3.2-176" "REQ-24501-5.5.1.3.2-177"
   "REQ-24501-5.5.1.3.2-208" "REQ-24501-5.5.1.3.2-212" "REQ-24501-5.5.1.3.2-018"
   "REQ-24501-5.5.1.3.2-019" "REQ-24501-5.5.1.3.2-020" "REQ-24501-5.5.1.3.2-170"
-  "REQ-24501-5.5.1.3.2-171"]
+  "REQ-24501-5.5.1.3.2-171" "REQ-24501-8.2.6.16-001" "REQ-24501-8.2.6.23-001"
+  "REQ-24501-8.2.6.34-001" "REQ-24501-8.2.6.41-001"]
 def requestOf (cfg : Config) (u : UeMm) : UpdateRequest :=
   let ts := cfg.sit.triggers
   let sel := selectIdentityUpd cfg u

@@ -255,7 +255,7 @@ structure PathSwitchKeys where
   nsci : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.2.3.2-010" "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-013" "REQ-33501-6.9.2.3.2-014"]
+@[req "REQ-33501-6.9.2.3.2-010" "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-014"]
 def amfPathSwitchKeys (kamf : Octets) (c : Chain) (newKamf : Option (Octets × UInt32)) :
     PathSwitchKeys :=
   match newKamf with

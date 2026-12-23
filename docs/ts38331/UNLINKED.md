@@ -132,3 +132,9 @@ each other's declarations). They are now on the right ones.
 | Sentences | Why |
 |-----------|-----|
 | 5.3.5.13.8-001, -028 and -031 | lead-ins |
+
+## Removed by the second batch of clause 5.3
+
+| Sentences | Why |
+|-----------|-----|
+| 5.3.5.18.7-001 | lead-in |

@@ -36,8 +36,7 @@ inductive Obligation where
   deriving DecidableEq, Repr
 
 /-- A mandatory status is a static obligation, an "i" status forbids changing the content. -/
-@[req "REQ-24229-A.1.2-001" "REQ-24229-A.1.2-002"
-  "REQ-24229-A.1.2-003" "REQ-24229-A.1.2-004"]
+@[req "REQ-24229-A.1.2-001" "REQ-24229-A.1.2-004"]
 def ProfileStatus.obligation : ProfileStatus → Obligation
   | .mandatory => .must
   | .optional => .may
@@ -47,8 +46,6 @@ def ProfileStatus.obligation : ProfileStatus → Obligation
   | .oneOf _ => .may
 
 /-- "i" is meant for transparent parameters in received PDUs; other uses keep the content. -/
-@[req "REQ-24229-A.1.2-005" "REQ-24229-A.1.2-006"
-  "REQ-24229-A.1.2-007"]
 def forwardContent (status : ProfileStatus) (content changed : String) : String :=
   if status = .irrelevant then content else changed
 
@@ -78,29 +75,27 @@ structure PdpContext where
 
 /-- A dedicated context sets the IM CN subsystem signalling flag; a general purpose one does
 not, and may carry media too. -/
-@[req "REQ-24229-B.2.2.1-006" "REQ-24229-B.2.2.1-007"
-  "REQ-24229-B.2.2.1-008" "REQ-24229-B.2.2.1-009"]
+@[req "REQ-24229-B.2.2.1-006" "REQ-24229-B.2.2.1-009"]
 def signallingContext (dedicated : Bool) : PdpContext := { signallingFlag := dedicated }
 
 /-- A context whose flag was not echoed is general purpose. -/
-@[req "REQ-24229-B.2.2.1-010" "REQ-24229-B.2.2.1-012"]
 def isDedicated (flagReceived : Bool) : Bool := flagReceived
 
 /-- The context for SIP signalling exists before IMS and stays active while registered; it
 gives the UE what it needs to build an address. -/
-@[req "REQ-24229-B.2.2.1-001" "REQ-24229-B.2.2.1-002"
-  "REQ-24229-B.2.2.1-003" "REQ-24229-B.2.2.1-004"]
+@[req "REQ-24229-B.2.2.1-003"]
 def imsReady (registered active : Bool) : Bool := !registered || active
 
 /-- The access point name comes from the configured reading rule when the UE has one; the
 bearer establishment options are the UE's choice. -/
-@[req "REQ-24229-B.2.2.1-005" "REQ-24229-B.2.2.1-011"]
+@[req "REQ-24229-B.2.2.1-011" "REQ-24229-L.2.2.1-002" "REQ-24229-O.2.2.1-017"
+  "REQ-24229-R.2.2.1-027"]
 def accessPointName (ruleSupported : Bool) (ruled default_ : String) : String :=
   if ruleSupported then ruled else default_
 
 /-- The UE asks for a P-CSCF address in the protocol configuration options and ranks the
 list it receives top down. -/
-@[req "REQ-24229-B.2.2.1-013" "REQ-24229-B.2.2.1-014"]
+@[req "REQ-24229-B.2.2.1-014" "REQ-24229-L.2.2.1-017" "REQ-24229-U.2.2.1-009"]
 def preferredPcscf (list : List String) : Option String := list.head?
 
 /-- P-CSCF discovery methods of GPRS. -/
@@ -139,8 +134,6 @@ theorem isim_method (f : DiscoveryFacts) (h1 : f.homeSought = true) (h2 : f.roam
 
 /-- Method I selects by the SIP server option order; received method II addresses are
 ignored or used without a DHCP query. -/
-@[req "REQ-24229-B.2.2.1-016" "REQ-24229-B.2.2.1-024"
-  "REQ-24229-B.2.2.1-025"]
 def usesDhcp (receivedByMethodII : Bool) : Bool := !receivedByMethodII
 
 /-- When all method II P-CSCFs are used up the signalling only bearer is released (not the
@@ -158,8 +151,7 @@ def allPcscfsUsed (onlySignalling emergency : Bool) : List Recovery :=
     [.rediscover, .initialRegistration]
 
 /-- A DNS server address may be requested, and the addresses of another IP-CAN are kept. -/
-@[req "REQ-24229-B.2.2.1-030" "REQ-24229-B.2.2.1-031"
-  "REQ-24229-B.2.2.1-032"]
+@[req "REQ-24229-B.2.2.1-032"]
 def keepsPcscfs (sameAddress registered : Bool) (old new : List String) : List String :=
   if sameAddress && registered then old else new
 
@@ -173,17 +165,16 @@ structure ModifyOptions where
 
 /-- A modification neither changes the dedicated or general nature, nor sets the flag, nor
 asks for a P-CSCF. -/
-@[req "REQ-24229-B.2.2.1A-001" "REQ-24229-B.2.2.1A-002"
-  "REQ-24229-B.2.2.1A-003"]
+@[req "REQ-24229-B.2.2.1A-002" "REQ-24229-B.2.2.1A-003"]
 def modifyOptions : ModifyOptions := {}
 
-@[req "REQ-24229-B.2.2.1A-004"]
+@[req "REQ-24229-B.2.2.1A-004" "REQ-24229-L.2.2.1A-005" "REQ-24229-U.2.2.1A-005"
+  "REQ-24229-O.2.2.1A-003"]
 def pcscfFromModifyResponse (_ : List String) : Option String := none
 
 /-- After a network deactivation the signalling context is activated again; if it was
 dedicated, the media contexts are removed, and the UE registers anew. -/
-@[req "REQ-24229-B.2.2.1B-001" "REQ-24229-B.2.2.1B-002"
-  "REQ-24229-B.2.2.1B-003"]
+@[req "REQ-24229-B.2.2.1B-003"]
 def reactivate (dedicated allDeactivated available : Bool) (media : List Nat) :
     List Nat × Bool :=
   (if dedicated then [] else media, allDeactivated && available)
@@ -206,22 +197,19 @@ theorem pcscfFromList_keeps (c : String) (l : List String) (h : l.contains c = t
 
 /-- A silent P-CSCF is replaced using method I, III or IV; the registration waits for the end
 of an ongoing session only after a network provided list. -/
-@[req "REQ-24229-B.2.2.1C-005" "REQ-24229-B.2.2.1C-006"
-  "REQ-24229-B.2.2.1C-007"]
+@[req "REQ-24229-B.2.2.1C-007"]
 def registersNow (fromNetworkList ongoingSession : Bool) : Bool :=
   !(fromNetworkList && ongoingSession)
 
 /-! ## Session, mobility and cell selection (annexes B.2.2.2 to B.2.2.4) -/
 
 /-- The TS 24.008 and radio specification procedures apply unchanged. -/
-@[req "REQ-24229-B.2.2.2-001" "REQ-24229-B.2.2.3-001"
-  "REQ-24229-B.2.2.4-001"]
 def underlyingProcedures : List String := ["TS 24.008", "TS 25.304", "TS 44.018"]
 
 /-! ## Media PDP contexts (annexes B.2.2.5 and B.2A) -/
 
 /-- Additional contexts for media are secondary to the signalling context. -/
-@[req "REQ-24229-B.2.2.5.1-001" "REQ-24229-B.2.2.5.1-002"]
+@[req "REQ-24229-B.2.2.5.1-002"]
 def mediaContext (signallingId : Nat) : PdpContext := { secondaryOf := some signallingId }
 
 /-- A UE configured not to initiate allocation waits for the network. -/
@@ -231,8 +219,7 @@ def mayActivate (configuredNotToInitiate bothAllow networkSilent : Bool) : Bool 
 
 /-- Grouped media (RFC 3524) get one context per group; ungrouped media may be grouped
 freely, and a UE unable to do it negotiates by RFC 3264 or RFC 3388. -/
-@[req "REQ-24229-B.2.2.5.1A-002" "REQ-24229-B.2.2.5.1A-003"
-  "REQ-24229-B.2.2.5.1A-004" "REQ-24229-B.2.2.5.1A-005"]
+@[req "REQ-24229-B.2.2.5.1A-002"]
 def contextsForMedia (groups : Option (List (List Nat))) (media : List Nat)
     (canSplit : Bool) : List (List Nat) :=
   match groups with
@@ -249,8 +236,7 @@ def contextForToken (groupingRequired : Bool) (existingWithToken free : Option N
 
 /-- A modification for a new token lists all tokens and flow identifiers of the sessions on
 the context. -/
-@[req "REQ-24229-B.2.2.5.1A-010" "REQ-24229-B.2.2.5.1A-011"
-  "REQ-24229-B.2.2.5.1A-012" "REQ-24229-B.2.2.5.1A-013"]
+@[req "REQ-24229-B.2.2.5.1A-010" "REQ-24229-B.2.2.5.1A-013"]
 def addToken (c : PdpContext) (token : Nat) (flows : List Nat) : PdpContext :=
   { c with tokens := c.tokens ++ [(token, flows)] }
 
@@ -260,13 +246,12 @@ theorem addToken_keeps (c : PdpContext) (t : Nat) (f : List Nat) :
   simp [addToken, hx]
 
 /-- Background or interactive classes need no token; then modification only for QoS. -/
-@[req "REQ-24229-B.2.2.5.1A-014" "REQ-24229-B.2.2.5.1A-015"]
+@[req "REQ-24229-B.2.2.5.1A-015"]
 def needsModification (backgroundOrInteractive qosChange : Bool) : Bool :=
   !backgroundOrInteractive || qosChange
 
 /-- When a session ends its token and flow identifiers are removed. -/
-@[req "REQ-24229-B.2.2.5.1A-016" "REQ-24229-B.2.2.5.1A-017"
-  "REQ-24229-B.2.2.5.1A-018" "REQ-24229-B.2.2.5.1A-019"]
+@[req "REQ-24229-B.2.2.5.1A-017" "REQ-24229-B.2.2.5.1A-018" "REQ-24229-B.2.2.5.1A-019"]
 def removeToken (c : PdpContext) (token : Nat) : PdpContext :=
   { c with tokens := c.tokens.filter (·.1 != token) }
 
@@ -278,17 +263,15 @@ theorem removeToken_gone (c : PdpContext) (t : Nat) :
 /-- The received token goes transparently to the core network in the traffic flow template
 with the flow identifiers; only the first of several tokens counts, and the signalling flag
 is never set for media. -/
-@[req "REQ-24229-B.2.2.5.1A-020" "REQ-24229-B.2.2.5.1A-021"
-  "REQ-24229-B.2.2.5.1A-022" "REQ-24229-B.2.2.5.1A-023"]
+@[req "REQ-24229-B.2.2.5.1A-020"]
 def tokenForTemplate (received : List Nat) : Option Nat := received.head?
 
-@[req "REQ-24229-B.2.2.5.1A-024" "REQ-24229-B.2.2.5.1A-025"]
+@[req "REQ-24229-B.2.2.5.1A-024"]
 theorem tokenForTemplate_first (t : Nat) (r : List Nat) : tokenForTemplate (t :: r) = some t :=
   rfl
 
 /-- The UE ties a network activated or modified context to the ongoing SIP session. -/
-@[req "REQ-24229-B.2.2.5.1B-001" "REQ-24229-B.2.2.5.1B-002"
-  "REQ-24229-B.2.2.5.1B-003"]
+@[req "REQ-24229-B.2.2.5.1B-001"]
 def correlatedSession (templateFlows : List Nat) (sessions : List (Nat × List Nat)) :
     Option Nat :=
   (sessions.find? fun s => templateFlows.any s.2.contains).map (·.1)
@@ -305,8 +288,7 @@ inductive ContextAction where
 def onFurtherProvisional (fitsExisting newFlows : Bool) : ContextAction :=
   if fitsExisting then .nothing else if newFlows then .establish else .modify
 
-@[req "REQ-24229-B.2.2.5.2-005" "REQ-24229-B.2.2.5.2-006"
-  "REQ-24229-B.2.2.5.2-007"]
+@[req "REQ-24229-B.2.2.5.2-006" "REQ-24229-B.2.2.5.2-007"]
 theorem forked_new_flows : onFurtherProvisional false true = .establish := rfl
 
 /-- The first 200 (OK) releases the unneeded resources. -/
@@ -326,7 +308,6 @@ def dialogsToReoffer (changed : Bool) (dialogs : List Nat) : List Nat :=
 
 /-- With network initiated reservation and unmet local resources the terminating UE answers
 without waiting. -/
-@[req "REQ-24229-B.2A.2-001"]
 def answersWithoutReserving (offerMeetsRemote preconditions networkInitiated : Bool) : Bool :=
   offerMeetsRemote && preconditions && networkInitiated
 
@@ -334,8 +315,6 @@ def answersWithoutReserving (offerMeetsRemote preconditions networkInitiated : B
 
 /-- The emergency bearers are used for signalling and media when supported; the UE first
 registers for emergency on a context for emergency bearer services. -/
-@[req "REQ-24229-B.2.2.6.1-001" "REQ-24229-B.2.2.6.1-002"
-  "REQ-24229-B.2.2.6.1-003"]
 def emergencyContext (coreSupports : Bool) : Option PdpContext :=
   if coreSupports then some {} else none
 
@@ -355,7 +334,7 @@ def isEmergencyNumber (me usim local_ : List String) (n : String) : Bool :=
 
 /-- The emergency context is released when the registration expires, and a failed call goes
 to domain selection again. -/
-@[req "REQ-24229-B.2.2.6.1-007" "REQ-24229-B.2.2.6.1-008"]
+@[req "REQ-24229-B.2.2.6.1-008"]
 def onEmergencyOutcome (status : Nat) : Bool := 300 ≤ status && status != 380
 
 /-- A number without a service type maps to "urn:service:sos"; with several types the home
@@ -381,19 +360,16 @@ def sendableUrn (urn : String) : Bool :=
   urn != "urn:service:sos.ecall.manual" && urn != "urn:service:sos.ecall.automatic"
 
 /-- In the circuit switched domain an emergency call follows TS 24.008. -/
-@[req "REQ-24229-B.5-001"]
 def csEmergencySpecification : String := "TS 24.008"
 
 /-! ## Registration and data off (annex B.3) -/
 
 /-- Changing to an IP-CAN of annex R reregisters. -/
-@[req "REQ-24229-B.3.1.0-001"]
 def reregisterOnChange (toAnnexRAccess : Bool) : Bool := toAnnexRAccess
 
 /-- With data off active only exempt services appear in the ICSI feature tag, and the status
 is in every REGISTER. -/
-@[req "REQ-24229-B.3.1.0-002" "REQ-24229-B.3.1.0-003"
-  "REQ-24229-B.3.1.0-004"]
+@[req "REQ-24229-B.3.1.0-003"]
 def registeredServices (dataOff : Bool) (exempt services : List String) : List String :=
   if dataOff then services.filter exempt.contains else services
 
@@ -405,12 +381,11 @@ theorem dataOff_only_exempt (e s : List String) :
 
 /-- The registration handling policy of the USIM, ISIM or management object; the EF file
 wins. -/
-@[req "REQ-24229-B.3.1.0-005" "REQ-24229-B.3.1.0-006"
-  "REQ-24229-B.3.1.0-007" "REQ-24229-B.3.1.0-008"]
+@[req "REQ-24229-B.3.1.0-007" "REQ-24229-B.3.1.0-008" "REQ-24229-B.3.1.0-009"
+  "REQ-24229-B.3.1.0-010"]
 def registrationPolicy (usimFile isimFile managementObject : Option Bool) : Option Bool :=
   (usimFile.or isimFile).or managementObject
 
-@[req "REQ-24229-B.3.1.0-009" "REQ-24229-B.3.1.0-010"]
 theorem file_takes_precedence (v : Bool) (i m : Option Bool) :
     registrationPolicy (some v) i m = some v := rfl
 
@@ -422,23 +397,17 @@ inductive VopsReaction where
   | deregister
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-B.3.1.0-011" "REQ-24229-B.3.1.0-012"
-  "REQ-24229-B.3.1.0-013"]
 def onNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   if ongoingSession then .waitForSessionEnd
   else if deregisterPolicy then .deregister else .reregisterIndependent
 
-@[req "REQ-24229-B.3.1.1-001"]
 def includesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause51
 
 /-- Without precondition support and with network reservation the UE does not alert but
 sends a reliable 183 with the answer, or an offer. -/
-@[req "REQ-24229-B.3.1.4-001" "REQ-24229-B.3.1.4-002"
-  "REQ-24229-B.3.1.4-003" "REQ-24229-B.3.1.4-004"]
+@[req "REQ-24229-B.3.1.4-002" "REQ-24229-B.3.1.4-003" "REQ-24229-B.3.1.4-007"]
 def progressWithoutResources (reliableSupported : Bool) : Nat × Bool := (183, reliableSupported)
 
-@[req "REQ-24229-B.3.1.4-005" "REQ-24229-B.3.1.4-006"
-  "REQ-24229-B.3.1.4-007" "REQ-24229-B.3.1.4-008"]
 theorem progress_is_183 (r : Bool) : (progressWithoutResources r).1 = 183 := rfl
 
 /-! ### 3GPP PS data off (annex B.3.1.5, shared with annexes L and U) -/
@@ -523,7 +492,6 @@ theorem file_exempt_precedence (c : ExemptConfig) (l m : List String)
     exemptServices { c with moExempt := some m } loc = exemptServices c loc := by
   cases loc <;> simp [exemptServices, h]
 
-@[req "REQ-24229-B.3.1.5-004" "REQ-24229-B.3.1.5-007"]
 theorem file_roaming_precedence (c : ExemptConfig) (l m : List String)
     (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
     exemptServices { c with moRoaming := some m } loc = exemptServices c loc := by
@@ -550,7 +518,7 @@ def emergencyBearerCheck (emergencyConnection emergencyRegister : Bool) : Option
   if emergencyConnection && !emergencyRegister then some 403 else none
 
 /-- Resource and priority sharing follow annex L when supported, with PCC and by policy. -/
-@[req "REQ-24229-B.3.2.6-001" "REQ-24229-B.3.2.7-001"]
+@[req "REQ-24229-B.3.2.6-001" "REQ-24229-B.3.2.7-001" "REQ-24229-O.3.2.6-001"]
 def appliesSharing (supported pcc policy : Bool) : Bool := supported && pcc && policy
 
 /-! ## UICC (annex C) -/
@@ -563,8 +531,7 @@ structure DerivedIdentities where
   deriving DecidableEq, Repr
 
 /-- They are derived anew at every UICC change and discarded when it is removed. -/
-@[req "REQ-24229-C.2-001" "REQ-24229-C.2-002"
-  "REQ-24229-C.2-003" "REQ-24229-C.2-004"]
+@[req "REQ-24229-C.2-001" "REQ-24229-C.2-002" "REQ-24229-C.2-003"]
 def deriveIdentities (imsi domain : String) : DerivedIdentities :=
   { privateId := imsi ++ "@" ++ domain, temporaryPublicId := "sip:" ++ imsi ++ "@" ++ domain,
     homeDomain := domain }
@@ -577,19 +544,41 @@ theorem removed_discards (d : String) : onUiccChange none d = none := rfl
 
 /-- IARIs of the UICC applications are added to those of the ME at registration, and the
 requests of UICC applications are sent with the header fields the procedures need. -/
-@[req "REQ-24229-C.3A-001" "REQ-24229-C.3A-002"
-  "REQ-24229-C.3A-003" "REQ-24229-C.3A-004"]
+@[req "REQ-24229-C.3A-001"]
 def registeredIaris (uicc me : List String) : List String := (uicc ++ me).eraseDups
 
 /-- A change of EFUICCIARI reregisters; other changes wait for a network or user initiated
 deregistration. -/
-@[req "REQ-24229-C.4-001" "REQ-24229-C.4-002"]
 def reactsToEfChange (efUiccIari : Bool) : Bool := efUiccIari
 
 /-- Once the network-triggered activation has finished, the bearer procedures run again and,
 with a P-CSCF, the UE registers. -/
-@[req "REQ-24229-B.2.2.1B-004"]
 theorem reactivate_registers (media : List Nat) :
     (reactivate false true true media).2 = true := rfl
+
+/-- Method IV: the P-CSCF is sought in the home network, the UE roams and the management object
+has the list. -/
+@[req "REQ-24229-B.2.2.1-016"]
+theorem discoveryMethod_methodIV (f : DiscoveryFacts) (h : f.homeSought = true)
+    (r : f.roaming = true) (p : f.moPresent = true) (l : f.moHasList = true) :
+    discoveryMethod f = .methodIV := by
+  simp [discoveryMethod, h, r, p, l]
+
+/-- Without an ISIM the private and temporary public user identities are derived from the
+IMSI. -/
+@[req "REQ-24229-5.1.1.1A-003" "REQ-24229-5.1.1.1A-004"]
+def identitiesWithoutIsim (imsi domain : String) : DerivedIdentities :=
+  deriveIdentities imsi domain
+
+/-- In the VPLMN the roaming exempt node of the USIM file is used instead of the one of the
+management object, whatever the latter contains. -/
+@[req "REQ-24229-B.3.1.5-004" "REQ-24229-B.3.1.5-007"]
+theorem file_roaming_node_wins (c : ExemptConfig) (l m m' : List String)
+    (h : c.fileRoaming = some l) (loc : DataOffLocation) :
+    exemptServices { c with moRoaming := some m } loc =
+        exemptServices { c with moRoaming := some m' } loc ∧
+      ∀ x ∈ l, x ∈ exemptServices { c with moRoaming := some m } .visited := by
+  refine ⟨by cases loc <;> simp [exemptServices, h], fun x hx => ?_⟩
+  simp [exemptServices, h, hx]
 
 end FiveGLean.TS24229

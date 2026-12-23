@@ -24,6 +24,8 @@ NODES = {
     "172.30.0.13": "udr", "172.30.0.14": "pcf", "172.30.0.15": "nssf", "172.30.0.16": "bsf",
     "172.30.0.20": "amf", "172.30.0.21": "smf", "172.30.0.22": "upf", "172.30.0.30": "gnb",
     "172.30.0.31": "ue",
+    # PacketRusher: its two gNBs (its UE has no address of its own).
+    "172.30.0.32": "gnb", "172.30.0.33": "gnb2",
 }
 NGAP_PORT = 38412
 SBI_PORT = 7777
@@ -83,7 +85,8 @@ def ngap_sctp(path):
 
 
 def udp(path, port, proto):
-    rows = tshark(path, f"udp.dstport=={port}", ["frame.number", "ip.src", "ip.dst", "udp.payload"])
+    # An ICMP error quotes the datagram that caused it: that is not a message of the protocol.
+    rows = tshark(path, f'udp.dstport=={port} && !(frame.protocols contains "ip:icmp:ip")', ["frame.number", "ip.src", "ip.dst", "udp.payload"])
     for frame, src, dst, payload in rows:
         data = bytes.fromhex(payload.replace(":", "").split(",")[0])
         # PFCP message types 1 and 2 are the heartbeats.

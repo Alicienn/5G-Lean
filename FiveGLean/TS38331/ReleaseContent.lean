@@ -37,10 +37,17 @@ structure Timers where
   t316 : Bool := false
   fastMcgReporting : Bool := false
   hasPScellGlobalId : Bool := false
+  /-- The other timers that are running. -/
+  t380 : Bool := false
+  t320 : Bool := false
+  t350 : Bool := false
+  t346g : Bool := false
+  t348 : Bool := false
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.3.8.3-003" "REQ-38331-5.3.8.3-004"]
-def inactivityTimers : List Act := [.stop "T380", .stop "T320"]
+def inactivityTimers (t : Timers) : List Act :=
+  when_ t.t380 [.stop "T380"] ++ when_ t.t320 [.stop "T320"]
 
 /-- A running T316 is stopped; its elapsed time and the PSCell are recorded for
 the fast recovery report, or the report is cleared. -/
@@ -55,7 +62,8 @@ def fastRecovery (t : Timers) : List Act :=
     else [.remove "VarRLF-Report"]))
 
 @[req "REQ-38331-5.3.8.3-009" "REQ-38331-5.3.8.3-010" "REQ-38331-5.3.8.3-011"]
-def otherTimers : List Act := [.stop "T350", .stop "T346g", .stop "T348"]
+def otherTimers (t : Timers) : List Act :=
+  when_ t.t350 [.stop "T350"] ++ when_ t.t346g [.stop "T346g"] ++ when_ t.t348 [.stop "T348"]
 
 /-! ## Without AS security -/
 
@@ -152,10 +160,21 @@ structure Suspend where
   srsValidityPreconfig : SetupRelease := .absent
   deriving Repr, DecidableEq
 
+/-- What the UE holds that a suspension releases or keeps. -/
+structure Held where
+  defaultMacGroup : Bool := false
+  condReconfig : Bool := false
+  securityCellSetId : Bool := false
+  csiLogConfig : Bool := false
+  loggedDataAssistance : Bool := false
+  /-- Application layer report containers not confirmed as transmitted. -/
+  reportContainers : List Nat := []
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-5.3.8.3-031" "REQ-38331-5.3.8.3-032"]
-def macAndConfig : List Act :=
-  [.release "default MAC cell group; reset MAC",
-    .apply "suspendConfig except nextHopChainingCount"]
+def macAndConfig (h : Held) : List Act :=
+  .apply "MAC reset" :: when_ h.defaultMacGroup [.release "default MAC cell group"]
+    ++ [.apply "suspendConfig except nextHopChainingCount"]
 
 @[req "REQ-38331-5.3.8.3-033" "REQ-38331-5.3.8.3-034" "REQ-38331-5.3.8.3-035"
   "REQ-38331-5.3.8.3-036"]
@@ -187,9 +206,10 @@ def preconfiguredAreas (s : Suspend) : List Act :=
   | .absent => []
 
 @[req "REQ-38331-5.3.8.3-043" "REQ-38331-5.3.8.3-044" "REQ-38331-5.3.8.3-045"]
-def mobilityCleanup : List Act :=
-  [.release "LTM configuration", .remove "VarConditionalReconfig entries",
-    .remove "servingSecurityCellSetId"]
+def mobilityCleanup (h : Held) : List Act :=
+  .apply "LTM configuration release (5.3.5.18.7)" ::
+    when_ h.condReconfig [.remove "VarConditionalReconfig entries"]
+    ++ when_ h.securityCellSetId [.remove "servingSecurityCellSetId"]
 
 /-! ### Conditional measurement identities -/
 
@@ -277,6 +297,10 @@ structure ResumeReply where
   cellCRnti : Nat := 0
   /-- Present for a remote UE: its relay identity and the relay's cell. -/
   remote : Option (Nat × Nat) := none
+  /-- The chaining count associated with the current KgNB. -/
+  currentNcc : Nat := 0
+  t319 : Bool := false
+  t319a : Bool := false
   deriving Repr, DecidableEq
 
 /-- In reply to a resume the stored context takes the current keys, chaining
@@ -298,9 +322,13 @@ theorem remote_ue_takes_relay_cell (m : ResumeReply) (ue pci : Nat) (h : m.remot
     (refresh m).pci = pci ∧ (refresh m).cRnti = ue := by
   simp [refresh, h]
 
-@[req "REQ-38331-5.3.8.3-057" "REQ-38331-5.3.8.3-065" "REQ-38331-5.3.8.3-066"]
-def resumeReplyActions : List Act :=
-  [.stop "T319", .store "nextHopChainingCount of the current KgNB", .stop "T319a"]
+/-- The stored chaining count ends up as the one of the current KgNB. -/
+@[req "REQ-38331-5.3.8.3-065"]
+def storedAfterReply (m : ResumeReply) : Context := { refresh m with ncc := m.currentNcc }
+
+@[req "REQ-38331-5.3.8.3-057" "REQ-38331-5.3.8.3-066"]
+def resumeReplyActions (m : ResumeReply) : List Act :=
+  when_ m.t319 [.stop "T319"] ++ when_ m.t319a [.stop "T319a"]
 
 def notInContext : List String :=
   ["reconfigurationWithSync of the PCell", "reconfigurationWithSync of the PSCell",
@@ -320,30 +348,54 @@ theorem excluded_not_stored (cfg : List String) (p : String) (h : p ∈ notInCon
   simp [storedParameters, h]
 
 @[req "REQ-38331-5.3.8.3-067" "REQ-38331-5.3.8.3-068" "REQ-38331-5.3.8.3-077"]
-def freshContext : List Act :=
-  [.release "CSI logged measurement configuration",
-    .release "loggedDataCollectionAssistanceConfig",
-    .store "unconfirmed application layer report containers"]
+def freshContext (h : Held) : List Act :=
+  when_ h.csiLogConfig [.release "CSI logged measurement configuration"]
+    ++ when_ h.loggedDataAssistance [.release "loggedDataCollectionAssistanceConfig"]
+    ++ h.reportContainers.map fun i => .store s!"application layer report container {i}"
 
 /-! ### Bearers, relaying and state -/
 
 structure Paths where
-  relayChannels : Bool := false
+  uuRelayChannels : Bool := false
+  pc5RelayChannels : Bool := false
   srap : Bool := false
   slIndirect : Bool := false
   n3cIndirect : Bool := false
   n3cRelay : Bool := false
   deriving Repr, DecidableEq
 
+inductive BearerKind where
+  | srb0
+  | srb
+  | drb
+  | broadcastMrb
+  /-- With whether its multicast session is configured for reception in
+  `RRC_INACTIVE`. -/
+  | multicastMrb (inactiveReception : Bool)
+  deriving Repr, DecidableEq
+
+structure Bearer where
+  id : Nat
+  kind : BearerKind
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-5.3.8.3-078" "REQ-38331-5.3.8.3-079" "REQ-38331-5.3.8.3-080"]
-def suspendBearers : List Act :=
-  [.suspend "SRBs and DRBs except SRB0 and broadcast MRBs",
-    .suspend "multicast MRBs not received in inactive",
-    .indicate "PDCP suspend"]
+def suspendBearers (bearers : List Bearer) : List Act :=
+  bearers.flatMap fun b =>
+    match b.kind with
+    | .srb => [.suspend s!"SRB {b.id}"]
+    | .drb => [.suspend s!"DRB {b.id}", .indicate s!"PDCP suspend of DRB {b.id}"]
+    | .multicastMrb false =>
+      [.suspend s!"multicast MRB {b.id}", .indicate s!"PDCP suspend of MRB {b.id}"]
+    | _ => []
+
+theorem srb0_and_broadcast_stay (i : Nat) :
+    suspendBearers [⟨i, .srb0⟩, ⟨i, .broadcastMrb⟩, ⟨i, .multicastMrb true⟩] = [] := rfl
 
 @[req "REQ-38331-5.3.8.3-081" "REQ-38331-5.3.8.3-082" "REQ-38331-5.3.8.3-083"]
 def relayResources (p : Paths) : List Act :=
-  when_ p.relayChannels [.release "Uu relay RLC channels", .release "PC5 relay RLC channels"]
+  when_ p.uuRelayChannels [.release "Uu relay RLC channels"]
+    ++ when_ p.pc5RelayChannels [.release "PC5 relay RLC channels"]
     ++ when_ p.srap [.release "SRAP entity"]
 
 @[req "REQ-38331-5.3.8.3-084" "REQ-38331-5.3.8.3-085" "REQ-38331-5.3.8.3-086"
@@ -414,6 +466,8 @@ structure Inactive where
   paths : Paths := {}
   final : Final := {}
   multicast : Multicast := {}
+  held : Held := {}
+  bearers : List Bearer := []
   deriving Repr, DecidableEq
 
 structure Release where
@@ -426,13 +480,14 @@ structure Release where
   suspend : Option Inactive := none
   deriving Repr, DecidableEq
 
-def timerActions (t : Timers) : List Act := inactivityTimers ++ fastRecovery t ++ otherTimers
+def timerActions (t : Timers) : List Act :=
+  inactivityTimers t ++ fastRecovery t ++ otherTimers t
 
 def suspendActions (s : Inactive) : List Act :=
-  macAndConfig ++ smallData s.cfg ++ resources s.cfg ++ preconfiguredAreas s.cfg ++ mobilityCleanup
-    ++ ncrForwarding s.roles ++ srb1 s.roles ++ appLayer s.roles
-    ++ (if s.reply.answersResume then resumeReplyActions else freshContext)
-    ++ suspendBearers ++ relayResources s.paths ++ indirectPaths s.paths ++ n3cRelaying s.paths
+  macAndConfig s.held ++ smallData s.cfg ++ resources s.cfg ++ preconfiguredAreas s.cfg
+    ++ mobilityCleanup s.held ++ ncrForwarding s.roles ++ srb1 s.roles ++ appLayer s.roles
+    ++ (if s.reply.answersResume then resumeReplyActions s.reply else freshContext s.held)
+    ++ suspendBearers s.bearers ++ relayResources s.paths ++ indirectPaths s.paths ++ n3cRelaying s.paths
     ++ waiting s.final ++ barringEnd s.final ++ enter s.final ++ multicast s.multicast
 
 /-- All actions on a `RRCRelease`, in the order of the clause. -/
@@ -458,8 +513,8 @@ private theorem countP_when (c : Bool) (l : List Act) (h : l.countP Act.isExit =
   cases c <;> simp [when_, h]
 
 private theorem exits_timers (t : Timers) : (timerActions t).countP Act.isExit = 0 := by
-  obtain ⟨a, b, c⟩ := t
-  cases a <;> cases b <;> cases c <;> decide
+  obtain ⟨a, b, c, d, e, f, g, h⟩ := t
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;> cases g <;> cases h <;> rfl
 
 private theorem exits_redirect (r : Redirect) :
     (redirection r ++ priorities r ++ deprioritise r).countP Act.isExit = 0 := by
@@ -495,8 +550,8 @@ private theorem exits_roles (r : Roles) :
 
 private theorem exits_paths (p : Paths) :
     (relayResources p ++ indirectPaths p ++ n3cRelaying p).countP Act.isExit = 0 := by
-  obtain ⟨a, b, c, d, e⟩ := p
-  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
+  obtain ⟨a, a', b, c, d, e⟩ := p
+  cases a <;> cases a' <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
 
 private theorem exits_final (f : Final) :
     (waiting f ++ barringEnd f).countP Act.isExit = 0 ∧ (enter f).countP Act.isExit = 1 := by
@@ -507,18 +562,47 @@ private theorem exits_multicast (m : Multicast) : (multicast m).countP Act.isExi
   obtain ⟨a, b, c, d⟩ := m
   cases a <;> cases b <;> cases c <;> cases d <;> rfl
 
+private theorem exits_held (s : Inactive) :
+    (macAndConfig s.held).countP Act.isExit = 0 ∧ (mobilityCleanup s.held).countP Act.isExit = 0 ∧
+      (if s.reply.answersResume then resumeReplyActions s.reply
+        else freshContext s.held).countP Act.isExit = 0 ∧
+      (suspendBearers s.bearers).countP Act.isExit = 0 := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · cases h : s.held.defaultMacGroup <;> simp [macAndConfig, when_, h, Act.isExit]
+  · cases h : s.held.condReconfig <;> cases k : s.held.securityCellSetId <;>
+      simp [mobilityCleanup, when_, h, k, Act.isExit]
+  · rw [List.countP_eq_zero]
+    intro x hx
+    split at hx
+    · cases h : s.reply.t319 <;> cases k : s.reply.t319a <;>
+        simp [resumeReplyActions, when_, h, k] at hx <;> rcases hx with rfl | rfl <;> simp [Act.isExit]
+    · simp only [freshContext, List.mem_append, List.mem_map] at hx
+      rcases hx with (hx | hx) | ⟨_, _, rfl⟩
+      · cases h : s.held.csiLogConfig <;> simp [when_, h] at hx
+        subst hx; simp [Act.isExit]
+      · cases h : s.held.loggedDataAssistance <;> simp [when_, h] at hx
+        subst hx; simp [Act.isExit]
+      · simp [Act.isExit]
+  · rw [List.countP_eq_zero]
+    intro x hx
+    obtain ⟨b, _, hb⟩ := List.mem_flatMap.1 hx
+    obtain ⟨i, k⟩ := b
+    cases k with
+    | multicastMrb r => cases r <;> simp at hb; rcases hb with rfl | rfl <;> simp [Act.isExit]
+    | srb0 => simp at hb
+    | broadcastMrb => simp at hb
+    | srb => simp at hb; subst hb; simp [Act.isExit]
+    | drb => simp at hb; rcases hb with rfl | rfl <;> simp [Act.isExit]
+
 private theorem exits_suspend (s : Inactive) : (suspendActions s).countP Act.isExit = 1 := by
   have h1 := exits_resources s.cfg
   have h2 := exits_roles s.roles
   have h3 := exits_paths s.paths
   have h4 := exits_final s.final
-  have h5 : (if s.reply.answersResume then resumeReplyActions else freshContext).countP
-      Act.isExit = 0 := by cases s.reply.answersResume <;> rfl
+  obtain ⟨h5, h6, h7, h8⟩ := exits_held s
   simp only [List.countP_append] at h1 h2 h3 h4
-  simp only [suspendActions, List.countP_append, exits_smallData, exits_multicast, h4.2, h5]
-  have h6 : macAndConfig.countP Act.isExit = 0 := rfl
-  have h7 : mobilityCleanup.countP Act.isExit = 0 := rfl
-  have h8 : suspendBearers.countP Act.isExit = 0 := rfl
+  simp only [suspendActions, List.countP_append, exits_smallData, exits_multicast, h4.2, h5, h6,
+    h7, h8]
   omega
 
 /-- Whatever it carries, a release takes the UE out of `RRC_CONNECTED` exactly

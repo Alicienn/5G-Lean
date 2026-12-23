@@ -157,13 +157,13 @@ def modAttempt (st : UeSt) (exempt : Bool) : Attempt :=
 a PTI value currently not used, the request message, its transport by the NAS transport
 procedure and the start of T3581; the PDU session enters PDU SESSION MODIFICATION PENDING.
 Reflective QoS support is never indicated again once revoked. -/
-@[req "REQ-24501-6.4.2.2-001" "REQ-24501-6.4.2.2-002" "REQ-24501-6.4.2.2-021"
-  "REQ-24501-6.4.2.2-051"]
 def modInitFacts (cfg : Config) (st : UeSt) (f : ModFacts) : ModFacts :=
   { f with init := { f.init with
       blocked := f.init.blocked ||
         blocks cfg.stickyOn cfg.eqNet st.table (modAttempt st f.init.purpose.exemptFromBackoff) } }
 
+@[req "REQ-24501-6.4.2.2-001" "REQ-24501-6.4.2.2-002" "REQ-24501-6.4.2.2-021"
+  "REQ-24501-6.4.2.2-051"]
 def startMod (cfg : Config) (st : UeSt) (f : ModFacts) (overN1 : Bool) : Step :=
   if st.mod.isSome || st.sess != .pduSessionActive then (st, [], [.refused])
   else
@@ -187,7 +187,6 @@ def startMod (cfg : Config) (st : UeSt) (f : ModFacts) (overN1 : Bool) : Step :=
 
 /-- A deferred modification starts when the timers expired or 5GMM-REGISTERED.NORMAL-SERVICE is
 entered. -/
-@[req "REQ-24501-6.4.2.1-003" "REQ-24501-6.4.2.1-004"]
 def startDeferred (cfg : Config) (st : UeSt) : Step :=
   match st.deferred with
   | none => (st, [], [])
@@ -230,9 +229,8 @@ rejected join is considered rejected and for a leave the UE locally leaves the m
 sessions. #43: local release (clause 6.4.2.5 b)). #31 after the deletion of non-default QoS
 rules: local release and registration or the release procedure (clause 6.4.2.5 i)). The back-off
 timers follow clauses 6.4.2.4.2 and 6.4.2.4.3. -/
-@[req "REQ-24501-6.4.2.4.1-011" "REQ-24501-6.4.2.4.1-012" "REQ-24501-6.4.2.4.1-013"
-  "REQ-24501-6.4.2.5-003" "REQ-24501-6.4.2.5-013" "REQ-24501-6.4.2.5-014"
-  "REQ-24501-6.4.2.5-015"]
+@[req "REQ-24501-6.4.2.4.1-011" "REQ-24501-6.4.2.4.1-012" "REQ-24501-6.4.2.5-003"
+  "REQ-24501-6.4.2.5-013" "REQ-24501-6.4.2.5-014" "REQ-24501-6.4.2.5-015"]
 def rxModReject (cfg : Config) (st : UeSt) (pti : Pti) (r : Reject) : Step :=
   match st.mod with
   | none => (st, [], [.ignoreMsg])

@@ -79,7 +79,7 @@ def isTauRauHandover : Procedure → Bool
 
 /-- What a condition says about an element. -/
 inductive Presence where
-  | shall | may | none
+  | shall | should | may | none
   deriving DecidableEq, Repr
 
 end FiveGLean.TS29274.Conditions

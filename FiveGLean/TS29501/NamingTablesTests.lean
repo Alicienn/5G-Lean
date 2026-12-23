@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29501.DataModel
 import FiveGLean.TS29501.Tables
 
 /-!
@@ -43,6 +44,8 @@ private def verbs : String → Bool := fun s => s.startsWith "modify" || s.start
 
 #guard queryParamNameOk "supported-features" && !queryParamNameOk "supportedFeatures"
 #guard queryVariableOk "{supportedFeatures}" && !queryVariableOk "supportedFeatures"
+#guard pathVariableOk "{ueId}" && !pathVariableOk "ueId" && !pathVariableOk "{UeId}"
+#guard dataTypeColumnOk false "n/a" && !dataTypeColumnOk false "Foo" && customDataTypeColumnOk true "Foo"
 #guard attributeNameOk "smContextRef" && !attributeNameOk "sm_context_ref"
 #guard arrayNameOk true "snssais" && !arrayNameOk true "snssai" && arrayNameOk false "snssai"
 #guard enumValueOk "ACTIVATED" && !enumValueOk "Activated"
@@ -50,7 +53,7 @@ private def verbs : String → Bool := fun s => s.startsWith "modify" || s.start
 
 -- presence
 #guard presenceOk .M false true && !presenceOk .M true false
-#guard presenceOk .C true true && !presenceOk .C true false && presenceOk .C false false
+#guard presenceOk .C true true && !presenceOk .C true false && presenceOk .C false false && presenceOk .C false true
 #guard presenceOk .O false true && presenceOk .O false false
 
 private def elemOk : String → JsonVal → Bool

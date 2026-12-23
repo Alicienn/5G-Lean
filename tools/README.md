@@ -90,6 +90,10 @@ separate entries. The portal pager only works as an ASP.NET postback, which
 
 ## Requirement link check
 
+`check_imports.py` fails and names every module under `FiveGLean/` that `FiveGLean.lean` does not
+import, directly or not (such a module is never built or audited). A module meant to stay apart goes
+in its `EXCEPTIONS`, with the reason.
+
 `check_req_links.py [path ...]` fails if a Lean `@[req ...]` attribute links more than 4
 requirement ids (default paths: `FiveGLean/TS38213` and `FiveGLean/TS38214`). The rule: at most 4
 ids per declaration, and every linked requirement must really be encoded by that declaration; a

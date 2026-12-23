@@ -106,17 +106,20 @@ inductive PpwRx where
   | receiveNothing
   deriving Repr, DecidableEq
 
-/-- Reception during the affected symbols of an activated PPW where PRS has higher priority than
-DL channels and signals; `raTimerRunning`: `ra-ResponseWindow`, `ra-ContentionResolutionTimer`
-or `msgB-ResponseWindow` is running. -/
-@[req "REQ-38321-5.24-002" "REQ-38321-5.24-003" "REQ-38321-5.24-004"]
+/-- Reception inside the window: `raTimerRunning`: `ra-ResponseWindow`,
+`ra-ContentionResolutionTimer` or `msgB-ResponseWindow` is running. -/
 def ppwRx (raTimerRunning : Bool) : PpwRx :=
   if raTimerRunning then .monitorPdcchForRa else .receiveNothing
 
-/-- Outside the affected symbols (no activated PPW, or PRS without priority) the clause imposes
-nothing: `none`. -/
+/-- Reception during the affected symbols of an activated PPW where PRS has higher priority than
+DL channels and signals: the PDCCH is monitored for Random Access while one of its windows or
+timers runs, and nothing is received otherwise. Outside those symbols (no activated PPW, or PRS
+without priority) the clause imposes nothing: `none`. -/
+@[req "REQ-38321-5.24-002" "REQ-38321-5.24-003" "REQ-38321-5.24-004"]
 def ppwRxIn (ppwActive prsHigherPriority raTimerRunning : Bool) : Option PpwRx :=
-  if ppwActive && prsHigherPriority then some (ppwRx raTimerRunning) else none
+  if ppwActive && prsHigherPriority then
+    some (if raTimerRunning then .monitorPdcchForRa else .receiveNothing)
+  else none
 
 theorem ppwRx_outside_window (a p r : Bool) (h : (a && p) = false) : ppwRxIn a p r = none := by
   simp [ppwRxIn, h]

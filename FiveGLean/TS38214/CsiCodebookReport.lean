@@ -118,7 +118,7 @@ theorem remapBasis_strongest (n3 s : Nat) (h : s < n3) (l : List Nat) (hs : s �
 
 /-- `i1,8` of a layer: for rank 1 the number of nonzero coefficients of `f = 0` before the
 strongest one (the bitmap `κ^(3)` has a one at `i*`), for higher ranks `i*` itself. -/
-@[req "REQ-38214-5.2.2.2.8-254" "REQ-38214-5.2.2.2.8-256" "REQ-38214-5.2.2.2.10-173"]
+@[req "REQ-38214-5.2.2.2.8-254" "REQ-38214-5.2.2.2.8-256"]
 def strongestIndicator (rank : Nat) (bitmapF0 : List Bool) (iStar : Nat) : Nat :=
   if rank = 1 then (bitmapF0.take (iStar + 1)).count true - 1 else iStar
 
@@ -173,7 +173,7 @@ theorem reportedPolarisation_other (i l : Nat) (_h : i / l < 2) :
 
 /-- `N4 ∈ {1, 2, 4, 8}` slot intervals; with `N4 = 1` the Release 16 codebook indices are
 used. -/
-@[req "REQ-38214-5.2.2.2.10-020" "REQ-38214-5.2.2.2.10-021"]
+@[req "REQ-38214-5.2.2.2.10-021" "REQ-38214-5.2.2.2.10-022"]
 def usesDopplerBasis (n4 : Nat) : Option Bool :=
   if n4 = 1 then some false else if n4 = 2 ∨ n4 = 4 ∨ n4 = 8 then some true else none
 
@@ -182,7 +182,6 @@ def usesDopplerBasis (n4 : Nat) : Option Bool :=
 def offsetIndex (d : Nat) : Option Nat := if d = 0 then none else some (d - 1)
 
 /-- The joint transmission codebooks: `N_L ∈ {1, 2, 4}` port or beam combinations. -/
-@[req "REQ-38214-5.2.2.2.9-003"]
 def combinationCountValid (n : Nat) : Bool := n == 1 || n == 2 || n == 4
 
 /-- Every CSI-RS resource of the set has `2 N1 N2` ports. -/

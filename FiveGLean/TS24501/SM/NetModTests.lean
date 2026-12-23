@@ -174,7 +174,9 @@ def old1 : OldSession := { psi := 5, assocAccess := .nonThreeGpp, pduType := 1, 
 #guard (reestablish [1, 2] old1 none).map (·.oldPsi) == some 5
 #guard (reestablish [] old1 none).map (·.snssai) == some 10
 #guard (reestablish [] old1 (some ⟨.alternative, 40, some 41⟩)).map (·.snssai) == some 11
-#guard (reestablish [] old1 (some ⟨.alternative, 40, some 41⟩)).map (·.alternative) == some (some 41)
+#guard (reestablish [] old1 (some ⟨.alternative, 40, some 41⟩)).map (·.alternative) == some (some 40)
+#guard (reestablish [] old1 (some ⟨.alternative, 40, some 41⟩)).map (·.alternativeMapped)
+  == some (some 41)
 #guard (reestablish [] old1 (some ⟨.replaced, 40, some 41⟩)).map (·.snssai) == some 40
 #guard (reestablish [] old1 (some ⟨.replaced, 40, some 41⟩)).map (·.mappedSnssai) == some (some 41)
 #guard (reestablish (List.range' 1 15) old1 none).isNone
@@ -193,6 +195,7 @@ def e0 (op : EpsOp) : EpsFacts := { op := op }
 #guard contextVerdict { e0 .modify with existsHere := true, hasTft := true, conflictingFilter := true }
   == .deleteContext 44
 #guard contextVerdict { e0 .modify with existsHere := true, hasTft := true, duplicateIdsWithOld := true, duplicateIdsInRequest := true } == .deleteContext 45
+#guard contextVerdict { e0 .modify with existsHere := true, hasTft := true, duplicateIdsInRequest := true } == .deleteContext 45
 #guard contextVerdict { e0 .modify with existsHere := true, hasTft := true, duplicateIdsWithOld := true }
   == .ok
 #guard contextVerdict { e0 .modify with existsHere := true, hasTft := true, duplicatePrecedence := true, oldDuplicateInDefault := true } == .deleteContext 45
@@ -237,8 +240,8 @@ def c0 : QCtx := { existingRules := [defRule, otherRule], existingFlows := [fd 1
 #guard qosVerdict c0 [mkRuleF 2 .create false [pf 3] 100 1] [] == .accept []
 -- Case 7: create with the identifier of the default rule is rejected.
 #guard qosVerdict c0 [mkRuleF 1 .create false [pf 3] 90 1] [] == .reject 83
--- Case 5: same precedence as a non-default rule: accept, then delete with #83.
-#guard qosVerdict c0 [mkRuleF 3 .create false [pf 3] 100 1] [] == .accept [.deleteRule 3 83]
+-- Case 5: same precedence as a non-default rule: accept, then delete the old rule with #83.
+#guard qosVerdict c0 [mkRuleF 3 .create false [pf 3] 100 1] [] == .accept [.deleteRule 2 83]
 -- Case b1: IP type, empty list.
 #guard qosVerdict c0 [mkRuleF 3 .create false [] 90 1] [] == .reject 84
 -- Case b2: delete with non-empty list.

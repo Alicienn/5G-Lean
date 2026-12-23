@@ -69,7 +69,7 @@ def choice (r : Request) : Choice :=
   | .network => { category := some 0 }
   | .upperLayers => upperChoice r
   | .rnaUpdate => rnaChoice r.emergency
-  | .srsPositioning => srsChoice r.emergency
+  | .srsPositioning => if r.afterMpsRedirect then upperChoice r else srsChoice r.emergency
   | .reselectionWithValidityArea => reselectionChoice r.emergency
 
 structure Outcome where
@@ -93,7 +93,7 @@ theorem rna_pending_only_when_barred (r : Request) (h : (accessControl r).pendin
   · simp at h
 
 theorem emergency_uses_category_two (r : Request) (e : r.emergency = true)
-    (t : r.trigger ≠ .network) (u : r.trigger ≠ .upperLayers) :
+    (m : r.afterMpsRedirect = false) (t : r.trigger ≠ .network) (u : r.trigger ≠ .upperLayers) :
     (choice r).category = some 2 := by
   unfold choice
   cases k : r.trigger <;> simp_all [rnaChoice, srsChoice, reselectionChoice]

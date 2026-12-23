@@ -37,13 +37,11 @@ def maskBits (bitLen : Nat) (m : List UInt8) : List UInt8 :=
     else b &&& (0xFF <<< (UInt8.ofNat (8 - (bitLen - 8 * i))))
 
 /-- 128-NEA2 keystream-XOR (the same operation encrypts and decrypts). -/
-@[req "REQ-33501-D.2.1.1-001" "REQ-33501-D.2.1.1-002" "REQ-33501-D.2.1.1-003"]
 def nea2 (key : List UInt8) (count : UInt32) (bearer : UInt8) (dir : Bool)
     (bitLen : Nat) (msg : List UInt8) : List UInt8 :=
   maskBits bitLen (Aes.ctr key (header count bearer dir ++ List.replicate 8 0) (maskBits bitLen msg))
 
 /-- 128-NIA2: 32-bit MAC of a message of whole octets. -/
-@[req "REQ-33501-D.3.1.1-001"]
 def nia2 (key : List UInt8) (count : UInt32) (bearer : UInt8) (dir : Bool)
     (msg : List UInt8) : List UInt8 :=
   (Aes.cmac key (header count bearer dir ++ msg)).take 4

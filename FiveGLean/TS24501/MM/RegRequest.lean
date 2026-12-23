@@ -625,7 +625,7 @@ def capabilityOf (cfg : Config) (k : Kind) : Capability :=
 
 /-- The NAS message container IE: included with a valid 5G NAS security context
 when the UE needs to send non-cleartext IEs. -/
-@[req "REQ-24501-5.5.1.2.2-093" "REQ-24501-5.5.1.2.2-094"]
+@[req "REQ-24501-5.5.1.2.2-093" "REQ-24501-5.5.1.2.2-094" "REQ-24501-8.2.6.21-001"]
 def nasContainerIncluded (cfg : Config) (u : UeMm) : Bool :=
   (u.acc cfg.access).store.current.isSome && cfg.needsNonCleartextIes
 
@@ -670,7 +670,10 @@ def disasterIe (cfg : Config) (id : IdentitySel) (k : Kind) : Option Bytes :=
   "REQ-24501-5.5.1.2.2-088" "REQ-24501-5.5.1.2.2-089" "REQ-24501-5.5.1.2.2-090"
   "REQ-24501-5.5.1.2.2-095" "REQ-24501-5.5.1.2.2-097" "REQ-24501-5.5.1.2.2-099"
   "REQ-24501-5.5.1.2.2-101" "REQ-24501-5.5.1.2.2-109" "REQ-24501-5.5.1.2.2-110"
-  "REQ-24501-5.5.1.2.2-115" "REQ-24501-5.5.1.2.2-116" "REQ-24501-5.5.1.2.2-117"]
+  "REQ-24501-5.5.1.2.2-115" "REQ-24501-5.5.1.2.2-116" "REQ-24501-5.5.1.2.2-117"
+  "REQ-24501-8.2.6.11-001" "REQ-24501-8.2.6.20-002" "REQ-24501-8.2.6.25-001"
+  "REQ-24501-8.2.6.26-001" "REQ-24501-8.2.6.33-001" "REQ-24501-8.2.6.35-002"
+  "REQ-24501-8.2.6.6-001" "REQ-24501-8.2.6.29-001"]
 def requestOf (cfg : Config) (u : UeMm) (k : Kind) : RegistrationRequest :=
   let sel := selectIdentity cfg u k
   let cap := capabilityOf cfg k

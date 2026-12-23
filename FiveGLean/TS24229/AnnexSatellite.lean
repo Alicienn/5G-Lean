@@ -39,13 +39,12 @@ theorem no_satellite_no_start (p : Bool) (f : RoutingFacts) (h : f.servingSatell
 
 /-- The originating side first allocates a ground gateway and sends its satellite identifier
 with the offer. -/
-@[req "REQ-24229-Y.2.2.1-002" "REQ-24229-Y.2.2.1-003"]
+@[req "REQ-24229-Y.2.2.1-002"]
 def initialOffer (local_ : String) : Gateway × String := (.ground, local_)
 
 /-- The gateway moves to the satellite only when the remote side reports a satellite and has
 activated optimized routing. -/
-@[req "REQ-24229-Y.2.2.1-004" "REQ-24229-Y.2.2.1-005"
-  "REQ-24229-Y.2.2.1-006"]
+@[req "REQ-24229-Y.2.2.1-004"]
 def selectGateway (local_ : String) (remote : Option String) (remoteActivated : Bool) :
     Gateway :=
   match remote with
@@ -62,12 +61,11 @@ structure SatelliteParameter where
   networkProvided : Bool := false
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-Y.2.2.1-007" "REQ-24229-Y.2.2.1-008"]
+@[req "REQ-24229-Y.2.2.1-008" "REQ-24229-Y.2.2.1-010"]
 def addSatelliteParameter (id : String) : SatelliteParameter :=
   { satelliteId := id, networkProvided := true }
 
-@[req "REQ-24229-Y.2.2.1-009" "REQ-24229-Y.2.2.1-010"
-  "REQ-24229-Y.2.2.1-011"]
+@[req "REQ-24229-Y.2.2.1-009"]
 def keepReceivedParameter (discardPolicy : Bool) (p : SatelliteParameter) : Bool :=
   p.networkProvided || !discardPolicy
 
@@ -81,8 +79,7 @@ structure SatellitePair where
   remote : String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-Y.2.2.1-012" "REQ-24229-Y.2.2.1-013"
-  "REQ-24229-Y.2.2.1-014" "REQ-24229-Y.2.2.1-015"]
+@[req "REQ-24229-Y.2.2.1-012" "REQ-24229-Y.2.2.1-013" "REQ-24229-Y.2.2.1-014"]
 def storeSatellite (p : SatellitePair) (pairs : List SatellitePair) : List SatellitePair :=
   p :: pairs.filter (·.dialog != p.dialog)
 
@@ -94,7 +91,7 @@ theorem one_pair_per_dialog (p : SatellitePair) (l : List SatellitePair) :
 
 /-- With early media the satellite gateway is allocated and the ground one is released only
 once the renegotiated answer arrives. -/
-@[req "REQ-24229-Y.2.2.2-001" "REQ-24229-Y.2.2.2-002"]
+@[req "REQ-24229-Y.2.2.2-002"]
 def earlyMediaGateways (optimize renegotiated : Bool) : List String :=
   if !optimize then ["ground"] else if renegotiated then ["satellite"]
   else ["ground", "satellite"]
@@ -104,8 +101,7 @@ theorem ground_released_after_renegotiation :
 
 /-- A satellite change derives the target from the DNAI: optimized routing moves to the new
 satellite with a re-INVITE through the IMS AS, else falls back to the ground. -/
-@[req "REQ-24229-Y.2.2.3-001" "REQ-24229-Y.2.2.3-002"
-  "REQ-24229-Y.2.2.3-003"]
+@[req "REQ-24229-Y.2.2.3-003"]
 def onSatelliteChange (target : String) (canContinue : Bool) : Gateway × Bool :=
   if canContinue then (.satellite target, true) else (.ground, false)
 

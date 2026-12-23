@@ -1128,3 +1128,14 @@ link	23003-d1c83466-6020c3	ok	REQ-23003-14.8-003	FiveGLean.TS23003.Wlan.emergenc
 link	23003-d1c83466-6020c3	hollow	REQ-23003-14.8-004	FiveGLean.TS23003.Wlan.emergencyIdNai	a7a3318f4c1d0781	ef9b9c07e2b83c59	e13ce52f618a592f	the sentence introduces IMEI first and MAC only if the IMEI is not available, the preference is not stated
 link	23003-d1c83466-6020c3	ok	REQ-23003-14.8-005	FiveGLean.TS23003.Wlan.emergencyIdNai	bb46647dde2d3430	ef9b9c07e2b83c59	e13ce52f618a592f	realmChars "sos.wlan".toList false visited
 link	23003-d1c83466-6020c3	ok	REQ-23003-14.8-006	FiveGLean.TS23003.Wlan.emergencyIdNai	d6c2e01158888862	ef9b9c07e2b83c59	e13ce52f618a592f	realmChars "sos.wlan".toList false visited
+batch	23003-d1c83466-7c91ed.c	aud-d1c83466	2026-12-23
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.3-007	FiveGLean.TS23003.Fqdn5Gc.N3iwf.taiFqdn24	1e9d26cdcd4a02e0	863767bac75b7088	3c55f3c7b64f8823	tai24.print [] t
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.3-008	FiveGLean.TS23003.Fqdn5Gc.N3iwf.taiFqdn24	5a8c169fc3f617d7	863767bac75b7088	3c55f3c7b64f8823	tai24.print [] t
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-011	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	6e1c81c1b3d51699	c93706e9470b9eee	96a4b9e6e0bfb90f	lit "pub", lit "3gppnetwork", lit "org"]
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-017	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	247d8d977e670790	c93706e9470b9eee	96a4b9e6e0bfb90f	x.country.toChars.length = 3
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-018	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	16491653d35cb5fd	c93706e9470b9eee	96a4b9e6e0bfb90f	x.country.toChars.length = 3
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	a9f88fa439bfab56	6ce763ab279a1ecc	9c4bbc88f1bde9c7	amfSetSnpn.print [] k
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnDomain	a9f88fa439bfab56	e246252b529cfa2f	34e15b44615d6787	lit "amfset"] ++ dom.labels)
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-10.4.2-007	FiveGLean.TS23003.Apn.Ifpei	4c2d1db8580b9aa7	177dbd45ef320a63	ab6e74093b136a12	snr : Fin (10 ^ 6)
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-19.4.2.9.3-009	FiveGLean.TS23003.Epc.epdgTai5gFqdn	9e6697b5e7de47cc	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
+link	23003-d1c83466-7c91ed.c	ok	REQ-23003-19.4.2.9.3-010	FiveGLean.TS23003.Epc.epdgTai5gFqdn	59bff911dd382fa6	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
