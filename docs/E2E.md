@@ -171,7 +171,8 @@ TS 29.502 and TS 29.244. No message is lost, and handover cancellation, Xn hando
 UE-requested release are not composed.
 
 The state space is explored by `Memo.check` (`E2E/Memo.lean`), which visits each state once; the
-tree walked by `Explore.check` is several orders of magnitude larger here.
+tree walked by `Explore.check` is several orders of magnitude larger here. The kernel needs about
+13 GB of memory for this proof, so CI adds swap to its runner.
 
 ## LTE handover and EN-DC with lost messages
 

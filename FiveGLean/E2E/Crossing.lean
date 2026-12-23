@@ -3,6 +3,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.E2E.Release
 import FiveGLean.E2E.Memo
+-- Not used: it keeps the two most memory hungry proofs from being checked at the same time.
+import FiveGLean.E2E.Policy
 
 /-!
 # A network-requested release crossed with an N2 handover
