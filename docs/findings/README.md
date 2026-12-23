@@ -153,7 +153,7 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38214-1](F38214-1-restriction-vector-group.md) | TS 38.214 5.2.2.2.1a, `G_a(x1, x2)` | spec error | low |
 | [F38214-2](F38214-2-activated-tci-state-count.md) | TS 38.214 5.1.5, activation of TCI states | inconsistency | low |
 | [F38214-3](F38214-3-predicted-quantity-typo.md) | TS 38.214 5.2.1.4.2, predicted report with time instances | spec error | low |
-| [F38214-4](F38214-4-reported-coefficient-condition.md) | TS 38.214 5.2.2.2.5 and 5.2.2.2.7, reported `k^(2)` and `c` | spec error | low |
+| [F38214-4](F38214-4-reported-coefficient-condition.md) | TS 38.214 5.2.2.2.5 and 5.2.2.2.7 to 5.2.2.2.10, reported `k^(2)` and `c` | spec error | low |
 
 ### TS 29.222 (prefix F29222)
 

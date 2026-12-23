@@ -131,3 +131,57 @@ A random sample of 120 links taken between the two passes, judged on full
 sentences, found 89 right (74 %), 23 weak (19 %) and 8 wrong (7 %). The wrong
 ones were corrected. This pass was done by one reader: the rewritten models
 need a second one.
+
+## Re-read of clauses 5.9 and 5.10
+
+Every link of `Mbs.lean` was read against the whole sentence and the condition
+lines of its clause. Defects found and rewritten:
+
+* aliases for the multicast MRB and multicast acquisition procedures (they are
+  different: other default configuration, other triggers);
+* string lists for the lower layer configuration and the message contents;
+* an SDAP entity per MRB, released even with another MRB of the session;
+* broadcast reception that could be stopped like multicast reception;
+* missing conditions: paging, release and new-cell triggers of the multicast
+  acquisition, the `SIB21` mapping of a frequency of interest, the second case
+  of a service of interest, the non-serving cell fields of the indication and
+  the `SIB20` cases that send it again.
+
+The rewritten model has one reader, its author.
+
+## Re-read of clauses 5.1, 5.4 and 5.6
+
+Defects found and rewritten:
+
+* `stopT316` cleared the RLF report when T316 was not running and kept it when
+  the UE had no fast MCG recovery report, the opposite of 5.4.3.3;
+* two modules each for the releases of 5.4.3.4 and for the failure of 5.4.3.5,
+  with string lists for the releases;
+* the default configurations of 5.4.2.3 were strings and the reconfiguration was
+  not run;
+* a too large capability message without segmentation was "not possible",
+  whereas 5.6.1.3 submits it;
+* band combination filtering ignored the per-band maxima, the `eutra` RAT type
+  and uplink releases as fallbacks; several fields were identity functions or
+  theorems restating a definition.
+
+The rewritten models have one reader, their author.
+
+## Re-read of the oldest modules of clause 5.3
+
+Modules not re-read since they were written. Defects found and rewritten:
+
+* subsequent CPAC applied the bearer actions of an SCG entry to an MCG entry and
+  the reverse (5.3.5.13.8), and the SRB3/SRB5 actions to both;
+* an LTM switch on the MCG left the bearers of the secondary key without new
+  keys (5.3.5.18.6-036 to -043);
+* RLC was reset when the candidate had no `ltm-NoResetID` although one was
+  stored, and `ltm-UE-MeasuredTA-ID` was never stored;
+* constant lists and strings stood for the release exceptions and default
+  configurations; they now filter configuration items and give values;
+* RRC setup applied the direct defaults to a remote UE and the relay ones to
+  others (5.3.3.2);
+* SpCell activation made a deactivated SCG's first bandwidth part active and
+  restarted link monitoring even when no monitored signal changed (5.3.5.5.7).
+
+The rewritten models have one reader, their author.

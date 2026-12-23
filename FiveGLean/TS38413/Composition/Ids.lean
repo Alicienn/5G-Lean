@@ -25,7 +25,6 @@ open FiveGLean.Core FiveGLean.TS38413 FiveGLean.TS38413.Iface
 
 /-- A local UE NGAP ID identifies at most one connection, at the NG-RAN node and at the AMF, and
 the identifiers in the tables were all allocated (they are below the allocation counters). -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003" "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
 theorem ids_consistent (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) :
     Consistent n.a.conns ∧ Consistent n.b.conns ∧
@@ -35,7 +34,6 @@ theorem ids_consistent (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
 
 /-- Every complete connection of the NG-RAN node comes from a DOWNLINK NAS TRANSPORT that the AMF
 sent and delivered, with exactly these identifiers. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003" "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
 theorem ids_pair_provenance (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) {r a : Nat}
     (hc : (⟨some r, some a⟩ : Conn) ∈ n.a.conns) :
@@ -47,7 +45,6 @@ theorem ids_pair_provenance (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : N
 /-- UE NGAP ID pair consistency. For every connection `(r, a)` of the NG-RAN node, the AMF has the
 connection `(a, r)`, or the AMF sent a DOWNLINK NAS TRANSPORT announcing `(a, r)` and later a message
 that releases connections. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003" "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
 theorem ids_pair_agreement (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) {r a : Nat}
     (hc : (⟨some r, some a⟩ : Conn) ∈ n.a.conns) :
@@ -68,7 +65,6 @@ theorem relAfter_exists {P Q : NgMsg → Prop} {l : List NgMsg} (h : RelAfter P 
 
 /-- As long as the AMF has sent no message that releases connections, the connections of the
 NG-RAN node with both identifiers are exactly known to the AMF. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003" "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
 theorem ids_pair_agreement_no_release (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) (hnr : ∀ m ∈ n.sentBA, ¬ RelMsg m) {r a : Nat}
     (hc : (⟨some r, some a⟩ : Conn) ∈ n.a.conns) :
@@ -80,7 +76,6 @@ theorem ids_pair_agreement_no_release (kind : LinkKind) (cg : GnbCfg) (ca : AmfC
 
 /-- On a reliable link, if the AMF does not hold the connection `(a, r)` of the NG-RAN node, a
 message that releases connections is in flight towards the NG-RAN node or was delivered to it. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003" "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
 theorem ids_pair_agreement_reliable (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link .reliable cg ca).toLTS.Reachable n) {r a : Nat}
     (hc : (⟨some r, some a⟩ : Conn) ∈ n.a.conns) (hmiss : (⟨some a, some r⟩ : Conn) ∉ n.b.conns) :

@@ -616,9 +616,6 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-153	FiveGLean.TS38214.tegOk	c7ba
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-154	FiveGLean.TS38214.tegOk	ee1d8ce0c7912e28	7a8779357a3e62a3	4d5005b1646bb033	errors.all fun a => errors.all fun b => decide (a - b ≤ margin)
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-155	FiveGLean.TS38214.DlPrsProcessing.associationsComplete	bf8696bd8c9c9aa9	536b40aeb86695fe	104ff623a1a009ab	!requested || measurements.all fun m => m.2.isSome
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-162	FiveGLean.TS38214.DlPrsProcessing.associationsComplete	f313bb9e2a556b3a	536b40aeb86695fe	104ff623a1a009ab	!requested || measurements.all fun m => m.2.isSome
-link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-156	FiveGLean.TS38214.tegMeasurementsOk	e872fe975fc8bb80	bdb8d2db07e1a42f	72150b8b65c631ef	perTegPerId.all (· ≤ 4)
-link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-163	FiveGLean.TS38214.tegMeasurementsOk	12583e51eb8012a9	bdb8d2db07e1a42f	72150b8b65c631ef	perTegPerId.all (· ≤ 4)
-link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-166	FiveGLean.TS38214.tegMeasurementsOk	2f59bed628b22e62	bdb8d2db07e1a42f	72150b8b65c631ef	perTegPerId.all (· ≤ 4)
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-168	FiveGLean.TS38214.tegPerResourceOk	d65c6778c5c7f95d	cfa40f2630d3f3e3	e91709e71a9e2c87	decide (tegIds.eraseDups.length ≤ 8)
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-176	FiveGLean.TS38214.prsIdleConfigOk	56b23515cf4cb89b	bed8ad42115fb159	8584cb4dc4b55dd3	!insideInitialBwp || (scs == bwpScs && ecp == bwpEcp)
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-175	FiveGLean.TS38214.DlPrsProcessing.numerologyAllowed	667cc1fd12721aa7	aa7feb28ce99d31a	e41b5f5efb27021b	outsideInitialBwp || sameNumerology

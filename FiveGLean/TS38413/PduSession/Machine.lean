@@ -145,8 +145,7 @@ def Item.plain (id : PsId) (t : Octets) : Item := ⟨id, none, none, t⟩
 /-- Build the Setup Response for the entries of a request, given the answers of
 the environment. -/
 @[req "REQ-38413-8.2.1.2-005" "REQ-38413-8.2.1.2-006" "REQ-38413-8.2.1.2-058"
-  "REQ-38413-8.2.1.2-059" "REQ-38413-8.2.1.2-060" "REQ-38413-8.2.1.2-061"
-  "REQ-38413-8.2.1.2-063" "REQ-38413-8.2.1.2-076" "REQ-38413-8.2.1.2-080"]
+  "REQ-38413-8.2.1.2-059" "REQ-38413-8.2.1.2-063"]
 def setupStep (cfg : GnbCfg) (ans : PsId → SetupAns)
     (acc : List Sess × List Item × List Item × List GnbOut) (e : PEntry SetupTransfer) :
     List Sess × List Item × List Item × List GnbOut :=
@@ -161,6 +160,7 @@ def setupStep (cfg : GnbCfg) (ans : PsId → SetupAns)
         acc.2.2.2 ++ (e.nas.map (GnbOut.nasToUe (some e.id))).toList ++
           (if vs.isEmpty then [] else [GnbOut.preempt vs]))
 
+@[req "REQ-38413-8.2.1.2-076"]
 def finishSetup (cfg : GnbCfg) (s : GnbState) (es : List (PEntry SetupTransfer))
     (ans : PsId → SetupAns) : GnbState × NgMsg × List GnbOut :=
   let (ss, ok, bad, outs) := es.foldl (setupStep cfg ans) (s.sessions, [], [], [])
@@ -168,6 +168,7 @@ def finishSetup (cfg : GnbCfg) (s : GnbState) (es : List (PEntry SetupTransfer))
 
 /-- Settle one entry of a Modify Request: the session is reported in the list of successful or of
 failed sessions, and its context is updated when it succeeded. -/
+@[req "REQ-38413-8.2.3.2-039" "REQ-38413-8.2.3.2-040"]
 def modifyStep (cfg : GnbCfg) (ans : PsId → ModAns)
     (acc : List Sess × List Item × List Item × List GnbOut) (e : PEntry ModTransfer) :
     List Sess × List Item × List Item × List GnbOut :=
@@ -192,7 +193,7 @@ def modifyStep (cfg : GnbCfg) (ans : PsId → ModAns)
              | _ => []))
 
 @[req "REQ-38413-8.2.3.2-026" "REQ-38413-8.2.3.2-045" "REQ-38413-8.2.3.2-058"
-  "REQ-38413-8.2.3.2-049" "REQ-38413-8.2.3.2-048"]
+  "REQ-38413-8.2.3.2-049"]
 def finishModify (cfg : GnbCfg) (s : GnbState) (es : List (PEntry ModTransfer))
     (ans : PsId → ModAns) : GnbState × NgMsg × List GnbOut :=
   let (ss, ok, bad, outs) := es.foldl (modifyStep cfg ans) (s.sessions, [], [], [])
@@ -207,8 +208,7 @@ def failEntries {T : Type} (c : Cause) (es : List (PEntry T)) : List (PEntry T) 
 /-- Release: the distinct PDU sessions are released, the duplicates ignored. -/
 @[req "REQ-38413-8.2.2.2-002" "REQ-38413-8.2.2.2-003" "REQ-38413-8.2.2.2-004"
   "REQ-38413-8.2.2.2-006" "REQ-38413-8.2.2.2-010" "REQ-38413-8.2.2.4-001"
-  "REQ-38413-8.2.2.2-001" "REQ-38413-8.2.2.2-005" "REQ-38413-8.2.2.2-007"
-  "REQ-38413-8.2.2.2-008" "REQ-38413-8.2.2.2-009"]
+  "REQ-38413-8.2.2.2-005" "REQ-38413-8.2.2.2-007"]
 def doRelease (cfg : GnbCfg) (s : GnbState) (r : RelCmd) : GnbState × NgMsg × List GnbOut :=
   let ids := dedup (r.items.map (·.id))
   let item := fun (id : PsId) =>
@@ -259,8 +259,7 @@ def confirmStep (cfg : GnbCfg) (c : Resp) (acc : GnbState × List GnbOut) (p : P
           ({ s with sessions := s.sessions.map fun x => if x.id == p.id then ses' else x }, outs)
 
 @[req "REQ-38413-8.2.5.2-016" "REQ-38413-8.2.5.2-017" "REQ-38413-8.2.5.2-018"
-  "REQ-38413-8.2.5.2-019" "REQ-38413-8.2.5.2-012" "REQ-38413-8.2.5.2-013"
-  "REQ-38413-8.2.5.2-014" "REQ-38413-8.2.5.2-015"]
+  "REQ-38413-8.2.5.2-019"]
 def applyConfirm (cfg : GnbCfg) (s : GnbState) (ps : List PendInd) (c : Resp) :
     GnbState × List GnbOut :=
   ps.foldl (confirmStep cfg c) (s, [])
@@ -275,9 +274,8 @@ def imsOuts {T : Type} (cfg : GnbCfg) (es : List (PEntry T)) : List GnbOut :=
         then some (GnbOut.imsFallback e.id) else none
 
 /-- Reception of a PDU SESSION RESOURCE SETUP REQUEST. -/
-@[req "REQ-38413-8.2.1.2-001" "REQ-38413-8.2.1.2-002" "REQ-38413-8.2.1.2-003"
-  "REQ-38413-8.2.1.2-007" "REQ-38413-8.2.1.2-067" "REQ-38413-8.2.1.2-068"
-  "REQ-38413-8.2.1.2-070" "REQ-38413-8.2.1.2-079"]
+@[req "REQ-38413-8.2.1.2-002" "REQ-38413-8.2.1.2-003" "REQ-38413-8.2.1.2-007"
+  "REQ-38413-8.2.1.2-065"]
 def onSetupReq (cfg : GnbCfg) (s : GnbState) (r : SetupReq) : GnbState × List GOut :=
   let active := s.sessions.map (·.id)
   let dups := dupIds (r.items.map (·.id))
@@ -298,8 +296,8 @@ def onSetupReq (cfg : GnbCfg) (s : GnbState) (r : SetupReq) : GnbState × List G
       (pre ++ [GnbOut.allocateSetup s.nextTag req]).map Sum.inr)
 
 /-- Reception of a PDU SESSION RESOURCE MODIFY REQUEST. -/
-@[req "REQ-38413-8.2.3.2-001" "REQ-38413-8.2.3.2-002" "REQ-38413-8.2.3.2-003"
-  "REQ-38413-8.2.3.2-069"]
+@[req "REQ-38413-8.2.3.2-002" "REQ-38413-8.2.3.2-003"
+  "REQ-38413-8.2.3.2-060"]
 def onModReq (cfg : GnbCfg) (s : GnbState) (r : ModReq) : GnbState × List GOut :=
   let known := s.sessions.map (·.id)
   let dups := dupIds (r.items.map (·.id))
@@ -357,7 +355,7 @@ def onHandover (cfg : GnbCfg) (s : GnbState) (k : HoKind) : GnbState × List GOu
 
 /-- Initiation of PDU SESSION RESOURCE NOTIFY. -/
 @[req "REQ-38413-8.2.4.2-001" "REQ-38413-8.2.4.2-002" "REQ-38413-8.2.4.2-009"
-  "REQ-38413-8.2.4.2-010" "REQ-38413-8.2.4.2-011"]
+  "REQ-38413-8.2.4.2-011"]
 def onNotify (cfg : GnbCfg) (s : GnbState) (flows : List (PsId × NotifyTr))
     (rel : List (PsId × NotifyRel)) : GnbState × List GOut :=
   let step := fun (acc : List Sess × List Item) (p : PsId × NotifyTr) =>
@@ -379,7 +377,7 @@ def onNotify (cfg : GnbCfg) (s : GnbState) (flows : List (PsId × NotifyTr))
     [Sum.inl (Notify.toMsg ⟨s.ids, ni, ri, cfg.uliOpt⟩)])
 
 /-- Initiation of PDU SESSION RESOURCE MODIFY INDICATION. -/
-@[req "REQ-38413-8.2.5.2-004" "REQ-38413-8.2.5.2-020"]
+@[req "REQ-38413-8.2.5.2-020"]
 def onModInd (cfg : GnbCfg) (s : GnbState) (items : List (PsId × ModIndTr)) :
     GnbState × List GOut :=
   let its := items.filterMap fun p =>
@@ -479,8 +477,7 @@ inductive AmfOut where
 response or of a message of the NG-RAN node (the SMF handles their content,
 including the secondary RAT usage information). -/
 @[req "REQ-38413-8.2.1.2-064" "REQ-38413-8.2.3.2-057" "REQ-38413-8.2.4.2-012"
-  "REQ-38413-8.2.4.2-013" "REQ-38413-8.2.5.2-001" "REQ-38413-8.2.5.2-010"
-  "REQ-38413-8.2.5.2-022" "REQ-38413-8.2.2.2-009" "REQ-38413-8.2.3.2-067"]
+  "REQ-38413-8.2.5.2-001"]
 def fwd (ep : EP) (ok : Bool) (is : List Item) : List AmfOut :=
   is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
 
@@ -494,7 +491,7 @@ other procedure is pending (clause 8.2.5.2), a response consumes the oldest
 pending request, and the AMF reports the result for each PDU session of a
 Modify Indication in the Modify Confirm. -/
 @[req "REQ-38413-8.2.5.2-011" "REQ-38413-8.2.5.2-021" "REQ-38413-8.2.5.2-012"
-  "REQ-38413-8.2.5.2-013" "REQ-38413-8.2.5.2-014" "REQ-38413-8.2.5.2-015"]
+  "REQ-38413-8.2.5.2-015" "REQ-38413-8.2.1.2-067"]
 def amfStep (cfg : AmfCfg) (s : AmfState) : NgMsg ⊕ AmfEnv → AmfState × List (NgMsg ⊕ AmfOut)
   | .inl m =>
     let bad := fun (o : AmfOut) => (s, [Sum.inr o])

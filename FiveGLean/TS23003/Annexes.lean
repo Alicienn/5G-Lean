@@ -167,6 +167,7 @@ structure IdName (kind : String) where
 
 namespace IdName
 
+@[req "REQ-23003-C.2-002" "REQ-23003-C.3-003"]
 def text {kind : String} (n : IdName kind) : List Char :=
   kind.toList ++ (hexFixedUpper 4 n.id.val ++ ('.' :: printTail gprs n.plmn))
 
@@ -201,13 +202,11 @@ abbrev SgsnName := IdName "sgsn"
 abbrev RncName := IdName "rnc"
 
 /-- C.2: a GSN is referred to by a logical name. -/
-@[req "REQ-23003-C.2-002"]
 theorem sgsnName_digits (n : SgsnName) :
     (∀ c ∈ hexFixedUpper 4 n.id.val, isHexUpperChar c = true) ∧ ThreeDigitCoding n.plmn :=
   ⟨hexFixedUpper_hexChars _ _, threeDigitCoding _⟩
 
 /-- C.3: the target ID name. -/
-@[req "REQ-23003-C.3-003"]
 theorem rncName_digits (n : RncName) :
     (∀ c ∈ hexFixedUpper 4 n.id.val, isHexUpperChar c = true) ∧ ThreeDigitCoding n.plmn :=
   ⟨hexFixedUpper_hexChars _ _, threeDigitCoding _⟩
@@ -357,7 +356,7 @@ def acquireFromDns {Addr : Type} (dns : List Char → Option Addr) (oldRai : Rai
 /-- Each PLMN should include at least one DNS server (a recommendation on the network
 configuration). -/
 @[req "REQ-23003-C.1-004"]
-def HasDnsServer {Server : Type} (servers : List Server) : Prop := servers ≠ []
+def HasDnsServer {Server : Type} (servers : PlmnId → List Server) : Prop := ∀ p, servers p ≠ []
 
 /-- Where the NRI-to-SGSN assignments come from: configured by O&M in the new SGSN, or
 retrieved from a DNS server. -/
@@ -718,7 +717,8 @@ inductive Decision where
 /-- The responsible working group checks the CR (once a format has been chosen) and either
 endorses or rejects it. -/
 @[req "REQ-23003-E-005"]
-def wgDecision (checkOk : Bool) : Decision := if checkOk then .endorse else .reject
+def wgDecision (check : Subdomain → Bool) (cr : ChangeRequest) : Decision :=
+  if check cr.subdomain then .endorse else .reject
 
 /-- The recipients of the Liaison Statement. -/
 inductive Recipient where

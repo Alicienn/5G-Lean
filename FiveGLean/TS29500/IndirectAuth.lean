@@ -233,7 +233,7 @@ theorem sourceScpToSepp_no_target (s : ApiRoot) (t : Option ApiRoot) :
 /-- Clause 6.10.12.3.3: cSEPP to pSEPP. A request with a target address follows clause
 6.1.4.3.4; without one the apiRoot becomes the pSEPP (inside the protected message with
 PRINS), without target header, keeping `3gpp-Sbi-Scp-apiRoot`. -/
-@[req "REQ-29500-6.10.12.3.3-004" "REQ-29500-6.10.12.3.3-005" "REQ-29500-6.10.12.3.3-006"
+@[req "REQ-29500-6.10.12.3.3-004" "REQ-29500-6.10.12.3.3-006"
   "REQ-29500-6.10.12.3.3-007"]
 def cseppToPsepp (psepp : ApiRoot) (r : CrossRequest) : CrossRequest :=
   if r.targetApiRoot.isSome then r else { r with root := psepp }
@@ -242,6 +242,24 @@ theorem cseppToPsepp_no_target (p : ApiRoot) (r : CrossRequest) (h : r.targetApi
     (cseppToPsepp p r).root = p ∧ (cseppToPsepp p r).targetApiRoot = none ∧
     (cseppToPsepp p r).scpApiRoot = r.scpApiRoot := by
   simp [cseppToPsepp, h]
+
+/-- What the cSEPP builds under PRINS: the request inside the protected message. -/
+structure PrinsProtected where
+  encapsulated : CrossRequest
+
+/-- Clause 6.10.12.3.3, PRINS, request without target address: the encapsulated request goes
+to the pSEPP. -/
+def cseppPrinsProtect (psepp : ApiRoot) (r : CrossRequest) : PrinsProtected :=
+  { encapsulated := cseppToPsepp psepp r }
+
+/-- Clause 6.10.12.3.3, PRINS: a received `3gpp-Sbi-Scp-apiRoot` header is forwarded in the
+encapsulated protected message. -/
+@[req "REQ-29500-6.10.12.3.3-005"]
+theorem cseppPrinsProtect_forwards_scpApiRoot (psepp scp : ApiRoot) (r : CrossRequest)
+    (received : r.scpApiRoot = some scp) :
+    (cseppPrinsProtect psepp r).encapsulated.scpApiRoot = some scp := by
+  unfold cseppPrinsProtect cseppToPsepp
+  split <;> exact received
 
 /-- Clause 6.10.12.3.3: the cSEPP forwards a received `3gpp-Sbi-Scp-apiRoot` header. -/
 @[req "REQ-29500-6.10.12.3.3-008"]

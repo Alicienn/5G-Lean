@@ -258,8 +258,9 @@ theorem cjtReported_total {α : Type*} [DecidableEq α] (positions : List α)
     omega
 
 /-- The coefficients of a layer that are not reported because their `k⁽³⁾` is zero: the remaining
-`2 (∑ L) M_υ - K_l^NZ` of the positions. -/
-@[req "REQ-38214-5.2.2.2.8-266" "REQ-38214-5.2.2.2.8-267"]
+`2 (∑ L) M_υ - K_l^NZ` of the positions (`(∑ K₁) M - K_l^NZ` for port selection). -/
+@[req "REQ-38214-5.2.2.2.8-266" "REQ-38214-5.2.2.2.8-267" "REQ-38214-5.2.2.2.9-251"
+  "REQ-38214-5.2.2.2.9-252"]
 def cjtNotReported {α : Type*} (positions : List α) (k3 : α → Bool) : List α :=
   positions.filter fun p => !k3 p
 
@@ -331,7 +332,7 @@ def cjtPolarisationEntries {V : Type*} (ω : K) (t : Nat) (d : Nat → Nat) (bea
 
 /-- `γ = ∑_{j<N0} ∑_{i<2L_σⱼ} (p⁽¹⁾_{⌊i/L_σⱼ⌋})² |∑_f y p⁽²⁾ φ|²`, with `s` the frequency sum and
 `sc` its complex conjugate. -/
-@[req "REQ-38214-5.2.2.2.8-291"]
+@[req "REQ-38214-5.2.2.2.8-291" "REQ-38214-5.2.2.2.9-276"]
 def cjtGamma (n0 : Nat) (L : Nat → Nat) (p1 : Nat → K) (s sc : Nat → Nat → K) : K :=
   ∑ j ∈ Finset.range n0, eGamma (L j) p1 (s j) (sc j)
 
