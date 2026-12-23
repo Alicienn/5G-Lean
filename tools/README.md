@@ -25,6 +25,10 @@ reproduces the CI requirement list exactly; pandoc 3.1.3 with LibreOffice 24.2 (
 misses 3033 of its sentences. Before linking requirements,
 compare the sha256 values of a local extraction with the `requirements` artifact of CI.
 
+Some entries of the requirement list are markup alone: the fence of a formula block, or a
+table row without any value (696 of the 10396 entries of TS 38.212). The TS 38.212 generators
+do not link them; hand-written links should not either.
+
 * **lock_specs.py** expands the scope (ranges such as `29.500-29.599`) against
   the archive series listing, picks the latest Release 19 zip of each TS
   (version letter `j`; `v` = 3 base-36 digits for major.minor.patch, so
