@@ -22,6 +22,7 @@ Everyone:
   report                                 CI: check the registry, write build/validation.json
   check-scripts                          CI: run the comparison scripts again
   migrate                                carry verdicts recorded without parameter names over
+  recheck [--ts 24.501]                  list the sentences whose context older versions showed wrong
 
 Needs build/links.json and build/requirements.json. `next` and `sample` also need
 the converted specification in raw/ (copyrighted: sentences are only printed).
@@ -50,7 +51,7 @@ SAMPLE = 120
 REJECTS = ("wrong", "hollow", "noreq")
 VERDICTS = ("ok",) + REJECTS
 FIELDS = {"batch": 4, "link": 9, "check": 5, "probe": 9, "skip": 4,
-          "behaviour": 5, "scenario": 5, "waiver": 4, "script": 3}
+          "behaviour": 5, "scenario": 5, "waiver": 4, "script": 3, "rechecked": 2, "context": 2}
 AUDITOR = re.compile(r"aud-[0-9a-f]{6,16}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 REQ_ID = re.compile(r"REQ-\d{5}(?:-\d+)*-[A-Za-z0-9.]+-\d{3,}")
@@ -120,8 +121,9 @@ def load_registry(root=None):
     """{tsn: [(line number, fields)]} and the malformed-row errors."""
     rows, errors = {}, []
     root = root or REGISTRY
-    # carried/ holds the verdicts that `migrate` bound to newer fingerprints.
-    paths = sorted(root.glob("*.tsv")) + sorted(root.glob("carried/*.tsv")) if root.exists() else []
+    # carried/ holds the verdicts that `migrate` bound to newer fingerprints,
+    # recheck/ the requirements whose context older versions of `next` showed wrong.
+    paths = [p for sub in ("", "carried/", "recheck/") for p in sorted(root.glob(sub + "*.tsv"))]
     for path in paths:
         mine = rows.setdefault(path.stem, [])
         for n, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
@@ -137,10 +139,16 @@ def load_registry(root=None):
 
 # ---------------------------------------------------------------- evaluation
 
+# Ends the id of a batch read with the context of the right occurrence. Older
+# versions showed the lines before the first occurrence of a repeated sentence.
+CONTEXT_MARK = ".c"
+
+
 class Batch:
     def __init__(self, auditor):
         self.auditor = auditor
         self.script = None  # the comparison script that judged the batch, if not read
+        self.misread = set()  # keys whose ok verdict was given on a possibly wrong context
         self.rows = []     # link rows: (key, hashes, verdict)
         self.checks = {}   # checker -> population digest
         self.probes = []   # (checker, key, hashes, verdict)
@@ -243,6 +251,11 @@ def parse(tsn, rows, reqs):
             if not f[3].strip():
                 bad(n, "a waiver needs a reason")
             extra[kind].append(f[1:])
+    checked = any(f[0] == "rechecked" for _, f in rows)
+    wrong = {f[1] for _, f in rows if f[0] == "context"}
+    for name, batch in batches.items():
+        if not batch.script and not name.endswith(CONTEXT_MARK):
+            batch.misread = {k for k, _, _ in batch.rows if not checked or k[0] in wrong}
     # Probes last: they are compared with the sealed content of their batch.
     for n, f in rows:
         if f[0] != "probe" or f[1] not in batches or f[2] not in VERDICTS:
@@ -266,8 +279,8 @@ def parse(tsn, rows, reqs):
 
 
 def link_states(batches, links, reqs, mine):
-    """{key: rejected | validated | audited | stale | coded} for the current links of a TS."""
-    ok, rejected, seen = {}, set(), set()
+    """{key: rejected | validated | audited | recheck | stale | coded} for the current links of a TS."""
+    ok, rejected, seen, misread = {}, set(), set(), set()
     for batch in batches.values():
         passed, void = batch.passed(links, reqs), batch.void()
         for key, hashes, verdict in batch.rows + [(k, h, v) for _, k, h, v in batch.probes]:
@@ -278,9 +291,12 @@ def link_states(batches, links, reqs, mine):
                 continue
             if verdict != "ok":
                 rejected.add(key)
+            elif key in batch.misread:
+                misread.add(key)
             elif not void:
                 ok[key] = "validated" if passed or ok.get(key) == "validated" else "audited"
-    return {k: "rejected" if k in rejected else ok.get(k) or ("stale" if k in seen else "coded") for k in mine}
+    return {k: "rejected" if k in rejected else ok.get(k)
+            or ("recheck" if k in misread else "stale" if k in seen else "coded") for k in mine}
 
 
 def scripted_links(batches, links, reqs):
@@ -335,7 +351,7 @@ def evaluate(links, e2e, reqs, registry, plan):
         scenarios = sorted({r[0] for r in extra["scenario"] if scenario_ok(r, tsn, e2e, plan)})
         waivers = [r[2] for r in extra["waiver"]]
         counts = {s: sum(v == s for v in states.values())
-                  for s in ("validated", "audited", "stale", "coded", "rejected")}
+                  for s in ("validated", "audited", "recheck", "stale", "coded", "rejected")}
         if not mine:
             state = "none"
         elif counts["validated"] == len(mine) and fresh_behaviour and (scenarios or waivers):
@@ -348,6 +364,7 @@ def evaluate(links, e2e, reqs, registry, plan):
             "state": state, "links": len(mine),
             "links_audited": counts["audited"] + counts["validated"], "links_validated": counts["validated"],
             "links_stale": counts["stale"], "links_rejected": counts["rejected"],
+            "links_recheck": counts["recheck"],
             "links_scripted": len(scripted_links(batches, links, reqs)),
             "requirements_linked": len(per_req),
             "requirements_audited": sum(s <= {"audited", "validated"} for s in per_req.values()),
@@ -376,6 +393,7 @@ def load_all():
 # ---------------------------------------------------------------- report
 
 SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rejected", "links_scripted",
+          "links_recheck",
           "requirements_linked", "requirements_audited", "requirements_validated")
 
 
@@ -391,7 +409,8 @@ def report(_args):
     line = (f"validation: {total['requirements_linked']} requirements linked, "
             f"{total['requirements_audited']} audited, {total['requirements_validated']} validated "
             f"(of {total['requirements']}); {total['links_scripted']} link(s) compared by script, not read; "
-            f"{total['links_stale']} verdict(s) lapsed, {len(errors)} error(s)")
+            f"{total['links_stale']} verdict(s) lapsed, {total['links_recheck']} to reread (wrong context shown), "
+            f"{len(errors)} error(s)")
     print(line)
     md = c.BUILD / "coverage.md"
     if md.exists():
@@ -427,44 +446,81 @@ def status(args):
 
 # ---------------------------------------------------------------- showing texts
 
-def sentences_of(tsn):
-    """{sha256: sentence}, and what is needed to show the context of a sentence."""
+class Spec:
+    """The converted text of one TS: the sentence and the place of every requirement."""
+
+    def __init__(self, tsdir):
+        meta = json.loads((tsdir / "index.json").read_text(encoding="utf-8"))
+        self.dir, self.descriptive = tsdir, meta["ts"] in ex.DESCRIPTIVE
+        self.clauses = {cl["clause"]: cl for cl in meta["clauses"]}
+        self.texts, self.positions, self.files = {}, {}, {}
+        _, local = ex.process_ts(tsdir, texts=self.texts, positions=self.positions)
+        self.occurrences = self.group(local)
+
+    @staticmethod
+    def group(reqs):
+        """{(clause, sentence hash): ids in the order of their number}."""
+        out = {}
+        for r in sorted(reqs, key=lambda r: (r["clause"], r["n"])):
+            out.setdefault((r["clause"], r["sha256"]), []).append(r["id"])
+        return out
+
+    def locate(self, req, published):
+        """The local id of the same occurrence as requirement `req` of CI, or None.
+        `published` is `group` of the CI requirements of the TS: a repeated sentence
+        is matched by its rank, as local numbers can be shifted."""
+        key = (req["clause"], req["sha256"])
+        mine, theirs = self.occurrences.get(key, []), published.get(key, [])
+        return mine[theirs.index(req["id"])] if len(mine) == len(theirs) and mine else None
+
+    def title(self, clause):
+        parts = clause.split(".")
+        return " / ".join(ex.normalise(self.clauses[p]["title"]) for p in
+                          (".".join(parts[:i]) for i in range(1, len(parts) + 1)) if p in self.clauses)
+
+    def lines(self, clause):
+        """The non-empty lines of a clause, {unit index: line index}, and its units."""
+        if clause not in self.files:
+            text = (self.dir / self.clauses[clause]["file"]).read_text(encoding="utf-8")
+            lines, index, units = [], {}, []
+            for i, unit in enumerate(ex.units(text, rows=self.descriptive, boundaries=True)):
+                line = "" if unit is ex.BOUNDARY else ex.normalise(unit)
+                if line:
+                    index[i] = len(lines)
+                    lines.append(line)
+                    units.append(unit)
+            self.files[clause] = lines, index, units
+        return self.files[clause]
+
+    def context(self, clause, at):
+        """(lines that introduce line `at`, the line itself)."""
+        lines = self.lines(clause)[0]
+        before = []
+        for prev in reversed(lines[:at]):
+            before.append(prev)
+            introduces = prev.endswith(":") and not ex.ITEM_MARK.match(ex.QUOTE.sub("", prev))
+            if len(before) >= 12 or (introduces and len(before) >= 2):
+                break
+        return before[::-1], lines[at]
+
+    def place(self, clause, rid):
+        return self.lines(clause)[1][self.positions[rid]]
+
+    def misleading(self, rid, clause):
+        """True when the lines shown before the first occurrence of the sentence
+        differ from those before this occurrence."""
+        sentence = self.texts[rid]
+        first = next(i for i, unit in enumerate(self.lines(clause)[2])
+                     if sentence in ex.sentences(unit, True))
+        return self.context(clause, first) != self.context(clause, self.place(clause, rid))
+
+
+def spec_of(tsn):
     for index in c.RAW.glob("*/*/index.json"):
-        meta = json.loads(index.read_text(encoding="utf-8"))
-        if c.nodot(meta["ts"]) == tsn:
-            texts = {}
-            ex.process_ts(index.parent, texts=texts)
-            by_hash = {hashlib.sha256(s.encode("utf-8")).hexdigest(): s for s in texts.values()}
-            clauses = {cl["clause"]: cl for cl in meta["clauses"]}
-            return by_hash, (index.parent, clauses, meta["ts"] in ex.DESCRIPTIVE)
+        if c.nodot(json.loads(index.read_text(encoding="utf-8"))["ts"]) == tsn:
+            return Spec(index.parent)
     sys.exit(f"no converted text of TS {dotted(tsn)} in raw/: run tools/fetch_specs.py and "
              f"tools/convert_specs.py with --ts {dotted(tsn)}")
-
-
-def context_of(where, clause, sentence):
-    """(clause title, units that precede the sentence, the whole unit holding it)."""
-    tsdir, clauses, descriptive = where
-    parts = clause.split(".")
-    title = " / ".join(ex.normalise(clauses[p]["title"]) for p in
-                       (".".join(parts[:i]) for i in range(1, len(parts) + 1)) if p in clauses)
-    if clause not in clauses:
-        return title, [], sentence
-    text = (tsdir / clauses[clause]["file"]).read_text(encoding="utf-8")
-    seen = []
-    for unit in ex.units(text, rows=descriptive):
-        line = ex.normalise(unit)
-        if not line:
-            continue
-        if sentence in ex.sentences(unit, True):
-            before = []
-            for prev in reversed(seen):
-                before.append(prev)
-                introduces = prev.endswith(":") and not ex.ITEM_MARK.match(ex.QUOTE.sub("", prev))
-                if len(before) >= 12 or (introduces and len(before) >= 2):
-                    break
-            return title, before[::-1], line
-        seen.append(line)
-    return title, [], sentence
 
 
 def strip_comments(code):
@@ -515,7 +571,8 @@ def check_sources(links, keys):
 def show(tsn, keys, links, reqs):
     """Print each declaration with the whole sentences linked to it. Returns the packet items."""
     check_sources(links, keys)
-    by_hash, where = sentences_of(tsn)
+    spec = spec_of(tsn)
+    published = spec.group(r for r in reqs.values() if c.nodot(r["ts"]) == tsn)
     groups = {}
     for key in keys:
         groups.setdefault((links[key]["file"], links[key]["line"], key[1]), []).append(key)
@@ -529,16 +586,18 @@ def show(tsn, keys, links, reqs):
         shown = []
         for key in mine:
             req = reqs[key[0]]
-            sentence = by_hash.get(req["sha256"])
-            if sentence is None:
+            local = spec.locate(req, published)
+            if local is None:
                 lost.append((key, "sentence not found: the local conversion differs from CI"))
                 continue
-            shown.append((key, req, sentence))
+            shown.append((key, req, local))
         if not shown:
             continue
         print("=" * 100)
-        for key, req, sentence in shown:
-            title, before, unit = context_of(where, req["clause"], sentence)
+        for key, req, local in shown:
+            sentence, clause = spec.texts[local], req["clause"]
+            title = spec.title(clause)
+            before, unit = spec.context(clause, spec.place(clause, local))
             items.append({"no": len(items) + 1, "req": key[0], "decl": key[1],
                           "hashes": list(current(links, reqs, key)), "code": strip_comments(code)})
             print(f"--- [{len(items)}] {key[0]}  ({req['clause']}: {title})")
@@ -586,7 +645,7 @@ def next_packet(args):
     batches, _, errors = parse(tsn, registry.get(tsn, []), reqs)
     mine = [k for k in links if ts_of(k[0]) == tsn]
     states = link_states(batches, links, reqs, mine)
-    todo = sorted((k for k in mine if states[k] in ("coded", "stale") and k[0] in reqs),
+    todo = sorted((k for k in mine if states[k] in ("coded", "stale", "recheck") and k[0] in reqs),
                   key=lambda k: (links[k]["file"], links[k]["line"], k[0]))
     if args.decl:
         todo = [k for k in todo if args.decl in k[1]]
@@ -599,8 +658,9 @@ def next_packet(args):
     size = max(1, min(args.n, 25))
     items = show(tsn, todo[:size], links, reqs)
     own = sorted(n for n, b in batches.items()
-                 if b.auditor == args.auditor and not b.checks and not b.script)
-    batch = own[-1] if own else f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}"
+                 if b.auditor == args.auditor and not b.checks and not b.script
+                 and n.endswith(CONTEXT_MARK))
+    batch = own[-1] if own else f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{CONTEXT_MARK}"
     save_packet(tsn, {"kind": "link", "auditor": args.auditor, "batch": batch, "items": items})
     print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch}")
     how_to_answer(tsn, probe=False)
@@ -750,7 +810,7 @@ def record_script(args):
     results = run_script(args.script)
     # Unreviewed links, and every defect the script finds, also in links already read.
     chosen = [k for k in mine if k in results and states[k] != "rejected"
-              and (states[k] in ("coded", "stale") or results[k][0] != "ok")]
+              and (states[k] in ("coded", "stale", "recheck") or results[k][0] != "ok")]
     if not chosen:
         print("nothing to record")
         return
@@ -765,7 +825,7 @@ def record_script(args):
             f.write("\t".join(["link", batch, verdict, *key, *current(links, reqs, key), note]) + "\n")
     refused = [k for k in chosen if results[k][0] != "ok"]
     print(f"batch {batch}: {len(chosen) - len(refused)} ok, {len(refused)} rejected; "
-          f"{sum(k not in results and states[k] in ('coded', 'stale') for k in mine)} link(s) left to read")
+          f"{sum(k not in results and states[k] in ('coded', 'stale', 'recheck') for k in mine)} link(s) left to read")
     for k in refused:
         print(f"fix or unlink: {k[0]} -> {k[1]} ({results[k][0]}: {results[k][1]})")
 
@@ -946,6 +1006,40 @@ def migrate(args):
     print(f"total: {total['carried']} carried over, {total['current']} already current, {total['lapsed']} lapsed")
 
 
+# ---------------------------------------------------------------- contexts shown wrong
+
+def recheck(args):
+    """Write validation/recheck/<ts>.tsv and say which recorded verdicts it lapses."""
+    reqs = load_requirements()
+    registry, _ = load_registry()
+    wanted = [c.nodot(args.ts)] if args.ts else [t for t, rows in sorted(registry.items())
+                                                  if any(f[0] == "link" for _, f in rows)]
+    for tsn in wanted:
+        spec = spec_of(tsn)
+        mine = [r for r in reqs.values() if c.nodot(r["ts"]) == tsn]
+        published = spec.group(mine)
+        wrong, missing = [], 0
+        for req in mine:
+            local = spec.locate(req, published)
+            if local is None:
+                missing += 1
+            elif spec.misleading(local, req["clause"]):
+                wrong.append(req["id"])
+        used = {f[3] for _, f in registry.get(tsn, []) if f[0] == "link"}
+        lost = sum(1 for r in mine if r["id"] in used and spec.locate(r, published) is None)
+        if lost:
+            sys.exit(f"TS {dotted(tsn)}: {lost} reviewed sentence(s) not found: convert the specification as CI does")
+        path = REGISTRY / "recheck" / f"{tsn}.tsv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(f"{x}\n" for x in [f"rechecked\t{today()}"] +
+                                [f"context\t{r}" for r in sorted(wrong)]), encoding="utf-8")
+        batches = parse(tsn, load_registry()[0].get(tsn, []), reqs)[0].values()
+        misread, reread = ({key for b in batches for key, _, verdict in b.rows
+                            if verdict == "ok" and (key in b.misread) == old} for old in (True, False))
+        print(f"TS {dotted(tsn)}: {len(wrong)} requirement(s) with a misleading context, "
+              f"{len(misread - reread)} ok verdict(s) to read again")
+
+
 # ---------------------------------------------------------------- specification level
 
 def append(tsn, row):
@@ -1040,6 +1134,7 @@ def main():
     cmd("check-scripts", check_scripts, ("--list", {"action": "store_true"}))
     cmd("migrate", migrate, ("--all-refs", {"action": "store_true",
                              "help": "look for the commit of each verdict in every ref"}))
+    cmd("recheck", recheck, ("--ts", {}))
     cmd("behaviour", behaviour, ts, auditor, ("--doc", {"required": True}))
     cmd("scenario", scenario, ts, auditor, ("--id", {"required": True}),
         ("--by", {"required": True, "help": "theorem of FiveGLean/E2E, or test:<name>"}))
