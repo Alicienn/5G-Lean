@@ -8539,6 +8539,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.onModification`
 
+### AMB-36423209: handover prepared at the target when the UE returns to the source
+
+- **TS / clause**: TS 36.423, clause 8.2.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: When the UE returns to the source eNB before the UE CONTEXT RELEASE, the source stops TX2RELOCoverall and goes on serving the UE. The text does not say that it cancels the handover, so the target may keep what it prepared.
+- **Interpretation chosen**: The source cancels the prepared handover with HANDOVER CANCEL (clause 8.2.4.1) when it goes on serving the UE.
+- **Alternatives**: the target releases the preparation on a timer of its own, which the specification does not define
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.Mobility.SourceUe.onCancel`, `FiveGLean.E2E.Lte.X2.x2_without_cancel_keeps_preparation`
+
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
 - **TS / clause**: TS 38.401, clause 9.1
