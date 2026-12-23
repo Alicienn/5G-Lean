@@ -61,8 +61,17 @@ export RanAp.Crit (comprehends notUnderstood requiredSpec specIndex strictlyIncr
 @[req "REQ-38413-10.3.2-001" "REQ-38413-10.3.2-002" "REQ-38413-10.3.2-003"]
 abbrev reactionOf := RanAp.Crit.reactionOf
 
-@[req "REQ-38413-10.3.5-001" "REQ-38413-10.3.1-001"]
+@[req "REQ-38413-10.3.5-001"]
 abbrev missingIEs := RanAp.Crit.missingIEs
+
+/-- Abstract syntax error, case 3 of clause 10.3.1: the IEs that are not received although
+their specified presence says they should have been (mandatory, or conditional with a true
+condition), whatever their criticality. -/
+@[req "REQ-38413-10.3.1-001"]
+def absentRequired (specs : List IESpec) (ies : List RxIE) : List IESpec :=
+  specs.filter fun s =>
+    (s.presence == .mandatory || (s.presence == .conditional && s.condHolds)) &&
+      !(ies.any fun ie => ie.id == s.id)
 
 @[req "REQ-38413-10.3.6-007"]
 abbrev orderedOk := RanAp.Crit.orderedOk

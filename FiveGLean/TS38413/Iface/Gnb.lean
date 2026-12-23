@@ -179,7 +179,7 @@ Traffic Load Reduction Indication is present it is reduced by that percentage, o
 rejected. For the Overload Start NSSAI List: a UE whose requested NSSAI only includes
 listed S-NSSAIs is subject to the Slice Traffic Load Reduction Indication (or rejected if
 absent), restricted to the traffic of the slice Overload Action when present. -/
-@[req "REQ-38413-8.7.7.2-002" "REQ-38413-8.7.7.2-003" "REQ-38413-8.7.7.2-004"
+@[req "REQ-38413-8.7.7.2-002" "REQ-38413-8.7.7.2-004"
   "REQ-38413-8.7.7.2-005"]
 def verdict (cfg : GnbCfg) (o : Overload) (cause : Nat) (guami : Option Guami)
     (req : List SNssai) : Admission :=

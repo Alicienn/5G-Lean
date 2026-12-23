@@ -29,7 +29,7 @@ structure EiContent where
 /-- The ERROR INDICATION message shall contain at least the Cause or the
 Criticality Diagnostics IE; with UE-associated signalling both UE NGAP IDs are
 included. `none` when the content is not valid. -/
-@[req "REQ-38413-8.7.5.2-001" "REQ-38413-8.7.5.2-002"]
+@[req "REQ-38413-8.7.5.2-001"]
 def EiContent.toMsg (c : EiContent) : Option NgMsg :=
   if c.cause.isNone && c.diag.isNone then none
   else some (mkMsg .errorIndication .initiating
@@ -144,6 +144,7 @@ def resetAckMsg (echoEmpty : Bool) : ResetScope → NgMsg
 
 /-- The two UE NGAP IDs of a received UE-associated message, when it carries both: an ERROR
 INDICATION in response to it includes them. -/
+@[req "REQ-38413-8.7.5.2-002"]
 def ueIdsOf (m : NgMsg) : Option (Nat × Nat) :=
   m.amfUeId.bind fun a => m.ranUeId.map (a, ·)
 

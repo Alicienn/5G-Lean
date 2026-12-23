@@ -54,7 +54,9 @@ def tracePlan (cfg : Cfg) (mdt : Option MdtConf) : TracePlan :=
     items := match mdt with
       | some c => if mdtOk then (cfg.mdtItems c.raw).filter cfg.itemSupported else []
       | none => [],
-    plmnList := if mdtOk && mdtOnly then nr.bind (·.plmnList) else none,
+    plmnList := if mdtOk && mdtOnly then
+        (if cfg.isGnb then nr.bind (·.plmnList) else mdt.bind (·.eutraPlmnList))
+      else none,
     pniNpnScope := if mdtOk && cfg.supported idPNINPNAreaScopeofMDT && !pniBased
       then nr.bind (·.pniNpnScope) else none,
     usesAreaScopePniNpn := mdtOk && cfg.supported idPNINPNAreaScopeofMDT && pniBased,

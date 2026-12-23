@@ -101,7 +101,6 @@ def listContainer (m : NgMsg) (id : Nat) : Option (List Val) :=
 
 /-- The list elements of a container list, each with the identifier of its kind, when the elements
 are IE fields (second part of the definition). -/
-@[req "REQ-38413-9.4.1-007"]
 def listElements (es : List Val) : List (Option Nat) := es.map fun e => (itemOfVal e).map (·.1)
 
 /-- For this version of the standard an IE container list contains only one kind of list element. -/
@@ -129,7 +128,7 @@ inductive PrivateUse where
 /-- The private message mechanism may be used for operator or vendor specific features outside
 the basic functionality and by vendors for research purposes; it shall not be used for basic
 functionality (`basic`), which shall be standardised. -/
-@[req "REQ-38413-9.4.2-001" "REQ-38413-9.4.2-002" "REQ-38413-9.4.2-003"]
+@[req "REQ-38413-9.4.2-003"]
 def privateMessageAllowed (_use : PrivateUse) (basic : Bool) : Bool := !basic
 
 /-- Basic functionality is standardised, that is carried by the standard elementary procedures,

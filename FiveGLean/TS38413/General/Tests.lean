@@ -185,10 +185,8 @@ private def toyVal : Val := .seq [some (.int 1), some (.int 255)] []
 
 /-! ## Clause 8 -/
 
-#guard (smfCleanSetupResponse false
-  (.seq [some .null, some (.seqOf []), none, none, none] [])) == .seq [some .null, none, none, none, none] []
-#guard (smfCleanSetupResponse true
-  (.seq [some .null, some (.seqOf []), none, none, none] [])) == .seq [some .null, some (.seqOf []), none, none, none] []
+#guard smfAdditionalTnlKept [1] (.seq [some .null, none, none, none, none] []) == []
+#guard smfAdditionalTnlKept [1] (.seq [some .null, some (.seqOf []), none, none, none] []) == [1]
 #guard failedToResume [1, 2, 3] [2] == [1, 3]
 #guard (lUEContextResumeResponseTransfer.get (resumeResponseTransfer [1, 2] [1, 2] (.radioNetwork 0))
   "qosFlowFailedToResumeList").isNone

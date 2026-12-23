@@ -213,12 +213,6 @@ def mandatoryIncluded (p : Presence) (included : Bool) : Bool :=
   | .mandatory => included
   | _ => true
 
-@[req "REQ-38413-9.1.1-002"]
-def optionalFree (p : Presence) (_included : Bool) : Bool :=
-  match p with
-  | .optional => true
-  | _ => true
-
 @[req "REQ-38413-9.1.1-003"]
 def conditionalOnlyIfSatisfied (p : Presence) (cond included : Bool) : Bool :=
   match p with
@@ -241,22 +235,23 @@ def conditionalRequiredWhenSatisfied (p : Presence) (cond included : Bool) : Boo
 
 /-- The presence column holds for an IE. -/
 def presenceOk (p : Presence) (cond included : Bool) : Bool :=
-  mandatoryIncluded p included && optionalFree p included &&
+  mandatoryIncluded p included &&
   conditionalOnlyIfSatisfied p cond included && conditionalOtherwiseExcluded p cond included &&
   conditionalRequiredWhenSatisfied p cond included
 
 theorem presenceOk_mandatory (cond included : Bool) :
     presenceOk .mandatory cond included = included := by
-  cases included <;> simp [presenceOk, mandatoryIncluded, optionalFree,
+  cases included <;> simp [presenceOk, mandatoryIncluded,
     conditionalOnlyIfSatisfied, conditionalOtherwiseExcluded, conditionalRequiredWhenSatisfied]
 
+@[req "REQ-38413-9.1.1-002"]
 theorem presenceOk_optional (cond included : Bool) : presenceOk .optional cond included = true := by
-  simp [presenceOk, mandatoryIncluded, optionalFree, conditionalOnlyIfSatisfied,
+  simp [presenceOk, mandatoryIncluded, conditionalOnlyIfSatisfied,
     conditionalOtherwiseExcluded, conditionalRequiredWhenSatisfied]
 
 theorem presenceOk_conditional (cond included : Bool) :
     presenceOk .conditional cond included = (included == cond) := by
-  cases cond <;> cases included <;> simp [presenceOk, mandatoryIncluded, optionalFree,
+  cases cond <;> cases included <;> simp [presenceOk, mandatoryIncluded,
     conditionalOnlyIfSatisfied, conditionalOtherwiseExcluded, conditionalRequiredWhenSatisfied]
 
 /-- The message satisfies the presence column of its definition. -/

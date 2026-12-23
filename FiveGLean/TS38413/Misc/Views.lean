@@ -315,6 +315,8 @@ structure MdtConf where
   nr : Option MdtNr
   eutraPresent : Bool
   eutraActivation : Option MdtActivation
+  /-- The *Signalling Based MDT PLMN List* of the E-UTRA configuration. -/
+  eutraPlmnList : Option Val
   mnOnly : Bool
   /-- The whole `MDT-Configuration` value (for the nested items, see `MdtItem`). -/
   raw : Val
@@ -351,6 +353,7 @@ def mdtConf? (v : Val) : Option MdtConf :=
     let ext := V.ext v 2
     some { nr, eutraPresent := eu,
            eutraActivation := (V.field? v 1) >>= (fun e => (V.field? e 0) >>= mdtActivation?),
+           eutraPlmnList := (V.field? v 1) >>= (fun e => V.field? e 3),
            mnOnly := (ext.lookup idMNonlyMDTcollection) == some (.enum 0), raw := v }
   | _ => none
 

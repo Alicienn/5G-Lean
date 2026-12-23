@@ -435,7 +435,6 @@ def setupTransferNoFwdRule : SemRule where
   trig := fun f _ => f "handoverRequest"
   tgt := fun v => lPDUSessionResourceSetupRequestTransfer.has v "DataForwardingNotPossible"
 
-@[req "REQ-38413-9.3.4.1-003"]
 def setupTransferDirectFwdRule : SemRule where
   key := "PDUSessionResourceSetupRequestTransfer.DirectForwardingPathAvailability"
   kind := .permitted
