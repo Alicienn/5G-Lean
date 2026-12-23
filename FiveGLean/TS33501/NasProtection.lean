@@ -404,7 +404,7 @@ structure InitialPdu where
 /-- With no NAS security context only the cleartext IEs are sent; with one, the whole
 message goes ciphered in a container next to them, and everything is integrity protected.
 `cipher` is the NAS ciphering with the current context, `encode` the NAS encoding. -/
-@[req "REQ-33501-6.4.6-001" "REQ-33501-6.4.6-002" "REQ-33501-6.4.6-006"]
+@[req "REQ-33501-6.4.6-001" "REQ-33501-6.4.6-002" "REQ-33501-6.4.6-004" "REQ-33501-6.4.6-006"]
 def initialNasPdu (ctx : Option (Octets → Octets)) (encode : InitialMessage → Octets)
     (m : InitialMessage) : InitialPdu :=
   let clear := m.ies.filter (·.1.isCleartext)
@@ -412,6 +412,13 @@ def initialNasPdu (ctx : Option (Octets → Octets)) (encode : InitialMessage �
   | none => { cleartext := clear, container := none, integrityProtected := false }
   | some cipher =>
     { cleartext := clear, container := some (cipher (encode m)), integrityProtected := true }
+
+/-- With a NAS security context the message sent is also integrity protected. -/
+@[req "REQ-33501-6.4.6-007"]
+theorem context_message_protected (cipher : Octets → Octets)
+    (encode : InitialMessage → Octets) (m : InitialMessage) :
+    (initialNasPdu (some cipher) encode m).integrityProtected = true :=
+  rfl
 
 /-- Without a context nothing but the cleartext IEs leaves the UE. -/
 @[req "REQ-33501-6.4.6-005"]
