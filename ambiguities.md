@@ -68,6 +68,50 @@ None yet.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29503.Ee.check`, `FiveGLean.TS29503.Ee.eventUnsupported`
 
+### AMB-2950303: TS 29.503 answer to a modification by an AMF that is not registered
+
+- **TS / clause**: TS 29.503, clauses 5.3.2.4.2, 5.3.2.6.2, 5.3.2.6.3 and Table 6.2.3.2.3.2-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: Clauses 5.3.2.6.2 and 5.3.2.6.3 answer "422 Unprocessable Entity" when the requesting AMF is not the registered one. The response table of the same PATCH lists "403 Forbidden" with `INVALID_GUAMI` ("it is not the registered AMF"), clause 5.3.2.4.2 also answers 403, and keeps 422 for semantic errors only.
+- **Interpretation chosen**: 403 `INVALID_GUAMI`, as in the response table and Table 6.2.7.3-1.
+- **Alternatives**: 422, as in clauses 5.3.2.6.2 and 5.3.2.6.3.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Uecm.registeredAmf`, `FiveGLean.TS29503.Uecm.patchAmf`
+
+### AMB-2950304: TS 29.503 deregistration reason not determined by the text
+
+- **TS / clause**: TS 29.503, clauses 5.3.2.3.2 and 6.2.6.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: No `deregReason` is named for the deregistration caused by a change of the CAG subscription, and no precedence is given when a UDR notification carries both `reRegistrationRequired` and `adminDeregSubWithdrawn`.
+- **Interpretation chosen**: The reason of the CAG case is a parameter of the model (operator choice); the withdrawal of the subscription wins over re-registration.
+- **Alternatives**: `REREGISTRATION_REQUIRED` for the CAG case; re-registration first.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Uecm.cagDeregister`, `FiveGLean.TS29503.Uecm.udrReason`
+
+### AMB-2950305: TS 29.503 cause of a refused registration or guarded deletion
+
+- **TS / clause**: TS 29.503, clauses 5.3.2.2 and 6.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The response tables list application errors without saying which refusal condition gives which one (access barring, CAG, core network restriction, SMS barring at registration), and give no status for a deletion rejected by the `smf-set-id`, `smf-instance-id` or `smsf-set-id` guard.
+- **Interpretation chosen**: `ACCESS_NOT_ALLOWED` for barring, CAG and core network restriction; roaming, SNPN and DNN have their own causes; a rejected guard is 422 `UNPROCESSABLE_REQUEST`.
+- **Alternatives**: `UNKNOWN_5GS_SUBSCRIPTION` or `RAT_NOT_ALLOWED`; 403 or 404 for the guard.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Uecm.amfRefusal`, `FiveGLean.TS29503.Uecm.smfRefusal`, `FiveGLean.TS29503.Uecm.smsfRefusal`, `FiveGLean.TS29503.Uecm.deregisterSmf`, `FiveGLean.TS29503.Uecm.deleteSmsf`
+
+### AMB-2950306: TS 29.503 replacement of an authentication event
+
+- **TS / clause**: TS 29.503, clauses 5.4.2.3.2 and 5.4.2.3.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: There is only one `AuthEvent` per UE and serving network, but the `PUT` that removes a result replaces the whole resource and nothing forbids another `servingNetworkName` in the replacement.
+- **Interpretation chosen**: The replacement keeps the serving network and asks for the removal, else 400 `MANDATORY_IE_INCORRECT`.
+- **Alternatives**: Accept it and merge or drop the other event of that serving network.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Ueau.remove`
+
 ### AMB-2952201: TS 29.522 label of the A-TID in the AKMA Key Identifier
 
 - **TS / clause**: TS 29.522, clause 5.14.5.4.2 (type AKId)
