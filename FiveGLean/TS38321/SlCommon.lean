@@ -137,11 +137,9 @@ def slPrsSharedRx (own : SlOwnIds) (sci : SlSciRx) (sh : SlschSubheader) : Bool 
 
 /-- A decoded SL-SCH TB is disassembled and demultiplexed as defined in clause 6.1.6: the SL-SCH
 subheader and the subPDUs of `PduSl.lean`. -/
-@[req "REQ-38321-5.22.2.3-001"]
 def slDisassemble (tb : List UInt8) := decodeSlsch tb
 
 /-- Assembly and disassembly are inverse on well-formed SL-SCH PDUs. -/
-@[req "REQ-38321-5.22.2.3-001"]
 theorem slDisassemble_assemble (p : SlschPdu) (h : p.Wf) :
     slDisassemble (encodeSlsch p) = .ok p := decodeSlsch_encodeSlsch p h
 
@@ -156,7 +154,7 @@ inductive SlPrsSrcIdLen where
 (clause 5.22.2.4): the physical layer is instructed to receive when the IDs of
 the SCI match the UE's IDs. `ownSrc` and `ownDst` are the UE's source and
 destination Layer-2 IDs of the session. -/
-@[req "REQ-38321-5.22.2.4-001" "REQ-38321-5.22.2.4-002" "REQ-38321-5.22.2.4-003" "REQ-38321-5.22.2.4-004"]
+@[req "REQ-38321-5.22.2.4-002" "REQ-38321-5.22.2.4-003" "REQ-38321-5.22.2.4-004"]
 def slPrsDedicatedRx (cast : SlCast) (len : SlPrsSrcIdLen) (sciDst sciSrc : Nat)
     (ownSrc ownDst : Nat) : Bool :=
   match cast with

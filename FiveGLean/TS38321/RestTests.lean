@@ -97,24 +97,25 @@ def candTci : CandidateCellTciStatesActivationDeactivation :=
 #guard cltmSelect [{ candidateId := 1, fulfilledForTtt := true }] 1 == some 1
 #guard cltmSelect [{ candidateId := 1, fulfilledForTtt := true }] 2 == none
 #guard targetConfigId 3 == 2
-#guard cltmResetTtt [(1, 40), (2, 80)] 2 == [(1, 40), (2, 0)]
+#guard cltmResetTtt [1, 2] (· + 10) [2] [] [(1, 40), (2, 80), (3, 5)] == [(1, 40), (2, 0), (3, 5)]
+#guard cltmResetTtt [1, 2] (· + 10) [3] [11] [(1, 40), (2, 80), (3, 5)] == [(1, 0), (2, 80), (3, 5)]
 
 def cc : CltmCtx :=
   { trigger := .l1, cgConfigured := true, twoTags := false, timerRunning := true,
     ueBasedTaMeasured := false, measuredTaValid := false, ssbAvailable := false }
 
-#guard cltmDecide cc == .rachLess .stored
-#guard cltmDecide { cc with twoTags := true } == .rachLess .stored
+#guard cltmDecide { cc with l1Rs := 4 } == .rachLess .stored (some 4)
+#guard cltmDecide { cc with twoTags := true } == .rachLess .stored (some 0)
 #guard cltmDecide { cc with timerRunning := false } == .rachBased true
-#guard cltmDecide { cc with timerRunning := false, ueBasedTaMeasured := true, measuredTaValid := true } == .rachLess .measured
+#guard cltmDecide { cc with timerRunning := false, ueBasedTaMeasured := true, measuredTaValid := true } == .rachLess .measured (some 0)
 #guard cltmDecide { cc with cgConfigured := false } == .rachBased true
 #guard cltmDecide { cc with trigger := .l3 } == .rachBased true
-#guard cltmDecide { cc with trigger := .l3, ssbAvailable := true } == .rachLess .stored
+#guard cltmDecide { cc with trigger := .l3, ssbAvailable := true } == .rachLess .stored none
 #guard cltmDecide { cc with trigger := .l3, ssbAvailable := true, timerRunning := false } == .rachBased false
 #guard cltmDecide { cc with trigger := .l3, timerRunning := false, ueBasedTaMeasured := true, measuredTaValid := false } == .rachBased false
-#guard cltmDecide { cc with trigger := .l3, timerRunning := false, ueBasedTaMeasured := true, measuredTaValid := true } == .rachLess .measured
-#guard cltmCgActions (.rachLess .stored) true == [.transmitInCgOccasion, .monitorPdcch "5.7"]
-#guard cltmCgActions (.rachLess .stored) false == []
+#guard cltmDecide { cc with trigger := .l3, timerRunning := false, ueBasedTaMeasured := true, measuredTaValid := true } == .rachLess .measured none
+#guard cltmCgActions (.rachLess .stored none) true == [.transmitInCgOccasion, .monitorPdcch "5.7"]
+#guard cltmCgActions (.rachLess .stored none) false == []
 
 /-! ## 5.18.10, 5.18.19 to 5.18.30, 5.18.40: queries -/
 
@@ -283,7 +284,7 @@ def sdtF : SdtFacts :=
 #guard sdtBfrActions false false true (-110) (-100) == []
 #guard sdtBfrActions true false false (-110) (-100) == []
 #guard sdtBfrActions true false true (-90) (-100) == []
-#guard cgSdtStoreRsrp (-90) == some (-90)
+#guard onCgSdtConfigured (-90) == [.storeRsrp (-90)]
 #guard cgSdtTaValid (some (-90)) (-87) true (some 3) true
 #guard !cgSdtTaValid (some (-90)) (-86) true (some 3) true
 #guard cgSdtTaValid (some (-90)) (-50) true none true
@@ -473,5 +474,8 @@ def l1Run (c : L1ReportConfig) (is : List (TInput L1Input)) := (l1M c).run (l1M 
 #guard truncatedBeams { entering := [1], leaving := [2], reported := [3] } [4, 1, 2, 3, 5] 3 == [1, 2, 3]
 #guard truncatedBeams { entering := [1], leaving := [2], reported := [3] } [4, 1, 2, 3, 5] 5 == [1, 2, 3, 4, 5]
 #guard truncatedBeams { entering := [1], leaving := [2], reported := [3] } [4] 2 == [1, 2]
+#guard l1TruncatedReport { entering := [1], pending := [.entry] } true false true [4, 1] 2
+  == some [1, 4]
+#guard l1TruncatedReport { entering := [1], pending := [.entry] } true true true [4, 1] 2 == none
 
 end FiveGLean.TS38321.Tests

@@ -103,14 +103,14 @@ theorem sdtDecideOpt_configured (c : SdtConfig) (f : SdtFacts) : sdtDecideOpt (s
 /-- Cell DTX operates on a Serving Cell when it is activated, the cell DTX is configured and
 activated: then the MAC entity may monitor the PDCCH and configured downlink assignments as
 specified in 5.34.2. -/
-@[req "REQ-38321-5.34.1-001" "REQ-38321-5.34.1-002"]
+@[req "REQ-38321-5.34.1-002"]
 def cellDtxOperates (cellActivated : Bool) (s : CellDtxDrxState) : Bool :=
   cellActivated && s.ty.any (·.hasDtx) && s.dtxActive
 
 /-- Cell DRX operates on a Serving Cell when it is activated, the cell DRX is configured and
 activated: then the MAC entity may transmit configured uplink grants and Scheduling Requests as
 specified in 5.34.3. -/
-@[req "REQ-38321-5.34.1-003" "REQ-38321-5.34.1-004"]
+@[req "REQ-38321-5.34.1-004"]
 def cellDrxOperates (cellActivated : Bool) (s : CellDtxDrxState) : Bool :=
   cellActivated && s.ty.any (·.hasDrx) && s.drxActive
 
@@ -158,8 +158,7 @@ inductive L1MeasReportItem where
 
 /-- The items the UE reports for the measured SS/PBCH blocks and CSI-RS resources (`index`,
 `value`). -/
-@[req "REQ-38321-5.35.1-002" "REQ-38321-5.35.1-003" "REQ-38321-5.35.1-004"
-  "REQ-38321-5.35.1-005" "REQ-38321-5.35.1-006" "REQ-38321-5.35.1-007"]
+@[req "REQ-38321-5.35.1-003" "REQ-38321-5.35.1-004" "REQ-38321-5.35.1-006" "REQ-38321-5.35.1-007"]
 def L1MeasReportContent.items (c : L1MeasReportContent) (ssb csi : List (Nat × Int)) : List L1MeasReportItem :=
   (if c.ssbResults then ssb.map fun (i, v) => .ssbResult i v else []) ++
   (if c.ssbri then ssb.map fun (i, _) => .ssbIndicator i else []) ++
@@ -239,7 +238,7 @@ of the selected candidate, indicated to upper layers when the event triggers (5.
 event the MAC entity acquires it from upper layers, if any, only when the MAC reset operation of
 clause 5.12 is performed as requested by upper layers due to the execution of the conditional LTM
 cell switch (`macReset`). -/
-@[req "REQ-38321-5.36.3-003"]
+@[req "REQ-38321-5.36.3-003" "REQ-38321-5.36.3-002"]
 def cltmTargetConfig (t : CltmTrigger) (es : List CltmL1Entry) (pick : Nat) (macReset : Bool)
     (fromUpper : Option Nat) : Option Nat :=
   match t with

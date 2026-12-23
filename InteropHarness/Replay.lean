@@ -6,6 +6,7 @@ import InteropHarness.Machines
 import InteropHarness.Endpoints
 import InteropHarness.Lifecycle
 import InteropHarness.PduSessions
+import InteropHarness.Network
 import FiveGLean.Interop.Nas
 import FiveGLean.Interop.N3
 import FiveGLean.Interop.N4
@@ -379,6 +380,7 @@ def replay (sub ueSub : Subscriber) (text : String) : Array Check :=
   r.nas.checks ++ r.checks ++ Endpoints.run sub ueSub r.nasOctets.toList ++
     Sessions.checksOf r.nas.opened.toList ++
     Lifecycle.checksOf r.nas.opened.toList r.nasOctets.toList ++
-    PduSessions.checksOf r.ngapSeen.toList
+    PduSessions.checksOf r.ngapSeen.toList ++
+    Network.checksOf r.nas.opened.toList
 
 end InteropCheck
