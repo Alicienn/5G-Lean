@@ -104,8 +104,8 @@ def cancelReason (code : Nat) (text : String) : Header :=
 
 /-- Cancellation of a session being established: CANCEL onwards, a response back. -/
 @[req "REQ-24229-5.4.5.1.1-003"]
-def cancelEstablishing (callId : String) (code : Nat) : Msg × Msg :=
-  ({ start := .request "CANCEL" callId, headers := [] },
+def cancelEstablishing (requestUri callId : String) (code : Nat) : Msg × Msg :=
+  ({ start := .request "CANCEL" requestUri, headers := [hdr "Call-ID" callId] },
     { start := .response code, headers := [] })
 
 /-- What the S-CSCF saved of an established dialog. -/

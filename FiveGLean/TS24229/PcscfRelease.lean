@@ -29,7 +29,7 @@ def refusal (overloaded : Bool) (retryAfter : Option Nat) : Msg :=
 def resourceReason (policy : Bool) (resp : Msg) : Msg :=
   if policy then
     resp.add [{ name := "Reason", value := "FAILURE_CAUSE", params := [pv "cause" "1"] },
-      { name := "Response-Source", value := "urn:3gpp:fe", params := [pv "fe" "p-cscf"] }]
+      { name := "Response-Source", params := [pv "fe" "urn:3gpp:fe:p-cscf"] }]
   else resp
 
 /-- Every INVITE gets a 100 (Trying); session refresh, if required, follows RFC 4028. -/
