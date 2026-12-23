@@ -144,3 +144,30 @@
 29.571 missing LoggingIntervalNrMdt.4096 # value of the OpenAPI file only, AMB-2957102
 29.571 missing LoggingIntervalNrMdt.512 # value of the OpenAPI file only, AMB-2957102
 29.571 missing LoggingIntervalNrMdt.6144 # value of the OpenAPI file only, AMB-2957102
+
+# Omitted mandatory and conditional attributes that are modelled in another form.
+29.510 omitted NFProfile.ipv4Addresses # held in `NfProfile.other`; presence rules in DataDisc and Discovery
+29.510 omitted NFProfile.ipv6Addresses # held in `NfProfile.other`; presence rules in DataDisc and Discovery
+29.510 omitted NFProfile.allowedPlmns # held in `NfProfile.other`; presence rules in DataDisc and Discovery
+29.510 omitted NFProfile.allowedSnpns # held in `NfProfile.other`; presence rules in DataDisc and Discovery
+29.510 omitted NFProfile.allowedNfTypes # held in `NfProfile.other`; presence rules in DataDisc and Discovery
+29.510 omitted NFProfile.allowedNfDomains # held in `NfProfile.other`; presence rules in DataDisc and Discovery
+29.510 omitted NFProfile.allowedNssais # held in `NfProfile.other`; presence rules in DataDisc and Discovery
+29.512 omitted TrafficControlData.simConnTerm # field of TcContinuity, a group of TrafficControlData
+29.519 omitted DataFilter.roamUeNetDescs # a criterion of DataFilter, built by filterByRoamingPlmns
+29.573 omitted RequestLine.queryFragment # held parsed, in the field query
+29.573 omitted RequestLine.pathQueryProtectInd # derived by the function pathQueryProtectInd
+
+# Response statuses that a generic rule covers for every operation of the API.
+29.509 response 6.1.3.2.3.1 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.2.4.2.2 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.3.3.1 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.3.3.2 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.4.3.1 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.4.3.2 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.5.3.1 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.6.3.1 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.7.3.1 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.1.3.7.3.2 # `Op.allows` accepts 307 and 308 for every operation, and 400 through the common causes
+29.509 response 6.2.3.2.4.2.2 # redirects are stated once for all operations, in TS29509/Common.lean
+29.509 response 6.3.3.2.4.2.2 # redirects are stated once for all operations, in TS29509/Common.lean

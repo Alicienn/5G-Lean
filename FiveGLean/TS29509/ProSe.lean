@@ -49,8 +49,11 @@ structure ProSeAuthenticationCtx where
   authType : AuthType
   link : Link
   proSeAuthData : Octets
+  /-- Present when a feature of clause 6.1.9 is supported (`featuresAttribute`). -/
+  supportedFeatures : Option String := none
 
 /-- `ProSeEapSession` (Table 6.1.6.2.14-1). -/
+@[req "REQ-29509-6.1.6.2.14-008"]
 structure ProSeEapSession where
   eapPayload : Octets
   knrProSe : Option Octets := none
@@ -58,6 +61,8 @@ structure ProSeEapSession where
   authResult : Option AuthResult := none
   nonce2 : Option Octets := none
   fiveGPrukId : Option String := none
+  /-- Present when a feature of clause 6.1.9 is supported (`featuresAttribute`). -/
+  supportedFeatures : Option String := none
   deriving DecidableEq, Repr
 
 /-- One `prose-authentications/{authCtxId}` resource. -/

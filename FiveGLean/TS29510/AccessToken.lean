@@ -151,9 +151,22 @@ structure AccessTokenReq where
   hnrfAccessTokenUri : Option String := none
   /-- Source NF instance ID for delegated requests (e.g. DCCF/NWDAF). -/
   sourceNfInstanceId : Option String := none
+  /-- Vendor ID of a requester of ML model services. -/
+  vendorId : Option String := none
+  /-- Interoperability indicator per analytics ID: the vendors able to use the models. -/
+  requesterInterIndList : List (String × List String) := []
   /-- Request parameters not supported by this NRF (to be ignored). -/
   unsupportedParams : List (String × String) := []
   deriving DecidableEq, Repr
+
+/-- The vendor and interoperability attributes that a requester of ML model services sends:
+`vendorId` for an NWDAF with MTLF or AnLF, the indicators when an interoperable MTLF asks for MTLF
+services or a VFL server asks for VFL services. -/
+@[req "REQ-29510-6.3.5.2.2-044" "REQ-29510-6.3.5.2.2-048" "REQ-29510-6.3.5.2.2-049"]
+def AccessTokenReq.mlAttributesPresent (mtlfOrAnlf mtlfInterop vflServer : Bool)
+    (req : AccessTokenReq) : Bool :=
+  (!mtlfOrAnlf || req.vendorId.isSome) &&
+    (!(mtlfInterop || vflServer) || !req.requesterInterIndList.isEmpty)
 
 /-- Ignore unsupported parameters in an Access Token Request so processing proceeds
 with the remaining supported parameters (clause 5.4.2.2.1). -/

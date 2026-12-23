@@ -63,6 +63,8 @@ job, after the name check.
 | `value` | a wire value of an enumeration is not a value of the type |
 | `missing` | the model cannot express a value of the type |
 | `cause-status` | a cause is written with a status that the application error tables do not give |
+| `omitted` | a mandatory or conditional attribute of a modelled type is neither a field nor named by a rule |
+| `response` | a status of a "response body" table is not written in the declarations of its clause |
 
 A structure or enumeration is compared with the type of the same name, or with the one that
 `tools/api_types_map.txt` gives (`-` excludes a structure that only shares a name). A structure
@@ -77,19 +79,41 @@ are accepted abstractions.
 
 `--candidates` lists the structures that match no type by name but share most attributes with one.
 
+### Omitted attributes
+
+An attribute of a modelled type counts as modelled when a structure of the type holds it (also
+through a group of fields such as `ChargingOptions`) or when a line of the specification's modules
+names it together with a presence word (`required`, `shall`, `forbidden`, `Rule`...). A mandatory or
+conditional attribute that is neither is a finding. An attribute kept in another form (the map
+`NfProfile.other`, a derived function) goes to `tools/api_types_allow.txt`.
+
+Omitted optional attributes are not findings, but they are listed in
+[UNMODELLED_ATTRIBUTES.md](UNMODELLED_ATTRIBUTES.md). CI fails when an omitted optional attribute is
+missing from that list; `--write-omitted` regenerates it.
+
+### Response tables
+
+For each "Data structures supported by the ... Response Body" table, the statuses must appear in the
+declarations of the clause: those linked to one of its requirements or named after it
+(`c7_4_1_2_11_3_1_op`), and the definitions they refer to. 29.572 has no models, so its tables are
+not compared.
+
 ## What the type check cannot detect
 
 A green run means that the compared names are those of their type, not that the model is right.
 
 * Structures that are neither named after a data type nor in the map are not compared. Most
   structures of the API modules are states and inputs of the procedures.
-* An attribute that the model omits is not reported.
+* An attribute counts as modelled when a rule names it: the check does not read the rule, so a
+  wrong condition passes. Data types that no structure models are not examined.
 * The check does not tell a conditional attribute (`C`) from an optional one (`O`), and does not
   compare the condition itself.
 * The data type behind a field is not compared beyond its JSON type: a field of the wrong object
   type passes.
-* Response bodies and the response tables of the operations are not compared, except through the
-  status codes and causes.
+* The statuses of a response table are searched among the numbers of the clause's declarations, so
+  a number that means something else (a size, a timer) can hide a missing status. Statuses written
+  but absent from the table are not reported, and response body types are not compared. The error
+  statuses that TS 29.500 makes mandatory for every method are not listed in the tables.
 
 ## Findings of the first runs
 
@@ -109,3 +133,9 @@ The type check found attribute names taken from the prose of a clause instead of
 them in the SMF context creation data), fields under the name of a neighbouring attribute, a list
 modelled for a single identifier and two conditionally mandatory attributes that the model could
 not leave out. Its 1358 pairs of status and cause all agreed with the tables.
+
+The omission and response checks found that the NRF discovery answered with the authorization
+attributes of the profiles in `nfInstances`, even to a consumer that did not ask for complete
+profiles, which Table 6.2.6.2.2-1 forbids. They also found operations without the redirect or
+success statuses of their tables, about thirty conditional or mandatory attributes modelled
+nowhere, and a sentence of the UE context table linked to the wrong attribute.

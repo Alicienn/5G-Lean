@@ -85,6 +85,41 @@ def notificationTarget (current : String) (redirect : Option String) : String :=
 @[req "REQ-29512-5.5.3.2-002" "REQ-29512-5.5.3.2-003"]
 theorem notificationTarget_redirect (c a : String) : notificationTarget c (some a) = a := rfl
 
+/-! ## Status codes of the response tables (5.3 and 5.5)
+
+The error statuses of TS 29.500 Table 5.2.7.1-1 also apply to every method. -/
+
+@[req "REQ-29512-5.3.2.3.1-001"]
+def createPolicyStatuses : List Nat := [201, 308, 400, 403]
+
+@[req "REQ-29512-5.3.3.3.1-001"]
+def getPolicyStatuses : List Nat := [200, 307, 308]
+
+@[req "REQ-29512-5.3.3.4.2.2-001"]
+def deletePolicyStatuses : List Nat := [204, 307, 308]
+
+@[req "REQ-29512-5.3.3.4.3.2-001"]
+def updatePolicyStatuses : List Nat := [200, 307, 308, 400, 403, 404]
+
+@[req "REQ-29512-5.5.2.2-001"]
+def updateNotifyStatuses : List Nat := [200, 204, 307, 308, 400, 404]
+
+@[req "REQ-29512-5.5.3.2-001"]
+def terminationNotifyStatuses : List Nat := [204, 307, 308]
+
+def SmOperation.statuses : SmOperation → List Nat
+  | .createPolicy => createPolicyStatuses
+  | .getPolicy => getPolicyStatuses
+  | .deletePolicy => deletePolicyStatuses
+  | .updatePolicy => updatePolicyStatuses
+  | .updateNotify => updateNotifyStatuses
+  | .terminationNotify => terminationNotifyStatuses
+
+/-- Every operation may be redirected permanently; creation has no temporary redirect. -/
+theorem SmOperation.redirect_statuses (o : SmOperation) :
+    308 ∈ o.statuses ∧ (307 ∈ o.statuses ↔ o ≠ .createPolicy) := by
+  cases o <;> decide
+
 /-! ## Errors (5.7) -/
 
 /-- Application errors of the API with their status codes are those of TS 29.512
