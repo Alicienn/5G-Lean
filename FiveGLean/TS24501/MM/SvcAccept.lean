@@ -344,8 +344,6 @@ def accessActions (allowed : Option (List Nat)) (m : AcceptMsg) : List Action :=
 /-- The SERVICE ACCEPT: the actions of the UE (the counter, T3517 and the state are handled by
 the core). The EAP message IE is the EAP-failure message of a UE registered for emergency
 services (clause 8.2.17.5). -/
-@[req "REQ-24501-5.6.1.4.1-001" "REQ-24501-5.6.1.4.1-002" "REQ-24501-5.6.1.4.2-031"
-  "REQ-24501-5.6.1.4.2-048" "REQ-24501-5.6.1.4.1-015" "REQ-24501-5.6.1.4.2-008"]
 def acceptActions (cfg : Cfg) (s : SvcUe) (ies : Bytes) : List Action :=
   let m := decodeAccept cfg.tickSeconds ies
   let cp := (s.sent.map (·.cp)).getD false
@@ -421,6 +419,7 @@ def UpFailure.cause : UpFailure → Option Nat
 
 /-- The cause the AMF may include for the failures without a prescribed cause (the NS-AoS
 case: #69). -/
+@[req "REQ-24501-5.6.1.4.1-041" "REQ-24501-5.6.1.4.2-042"]
 def UpFailure.optionalCause : UpFailure → Option Nat
   | .outsideNsAos => some 69
   | _ => none
@@ -562,8 +561,7 @@ structure Plan where
 /-- The sessions of the plan that the UE indicates as inactive in its PDU session status IE
 while the AMF has them active, for single access PDU sessions of the access of the message
 (the AMF releases them locally and asks the SMF to do so). -/
-@[req "REQ-24501-5.6.1.4.1-006" "REQ-24501-5.6.1.4.1-007" "REQ-24501-5.6.1.4.1-008"
-  "REQ-24501-5.6.1.4.1-009" "REQ-24501-5.6.1.4.2-032" "REQ-24501-5.6.1.4.2-033"]
+@[req "REQ-24501-5.6.1.4.1-007" "REQ-24501-5.6.1.4.2-032"]
 def amfSingleReleases (i : AmfIn) : List AmfPdu :=
   match i.req.pduSessionStatus with
   | some l => i.sessions.filter fun p => !p.ma && p.sameAccess && p.active && !l.contains p.id
@@ -583,7 +581,6 @@ def amfMaReleases (i : AmfIn) : List AmfPdu :=
 of the message and without a PDN connection established as a user-plane resource: the AMF and the
 SMF release the whole MA PDU session locally and the UE is removed from its multicast MBS
 sessions, whatever the access. -/
-@[req "REQ-24501-5.6.1.4.1-010" "REQ-24501-5.6.1.4.1-011"]
 def amfMaWhole (i : AmfIn) : List AmfPdu :=
   (amfMaReleases i).filter fun p => !p.upOther && !p.pdnAsUp
 
@@ -592,13 +589,14 @@ user-plane resource (user-plane resources only on this access), or with user-pla
 both accesses. The AMF and the SMF release the user-plane resources on the access of the message
 locally; for the sessions with resources on both accesses the UE is removed from the multicast
 MBS sessions if the request is sent over 3GPP access. -/
-@[req "REQ-24501-5.6.1.4.1-012" "REQ-24501-5.6.1.4.1-013" "REQ-24501-5.6.1.4.1-014"]
+@[req "REQ-24501-5.6.1.4.1-012"]
 def amfMaUpOnly (i : AmfIn) : List AmfPdu :=
   (amfMaReleases i).filter fun p => p.upOther || p.pdnAsUp
 
 /-- The PDU sessions that are active after the releases, for the PDU session status IE: the
 single access PDU sessions of the access of the message that are active, and the MA PDU
 sessions that are active with user-plane resources on that access. -/
+@[req "REQ-24501-5.6.1.4.1-016" "REQ-24501-5.6.1.4.1-017"]
 def activeAfter (i : AmfIn) (rel : List Nat) : List Nat :=
   (i.sessions.filter fun p =>
     p.active && !rel.contains p.id && (if p.ma then p.upThis else p.sameAccess)).map (·.id)
@@ -633,8 +631,6 @@ def pendingNon3gpp (p : AmfPdu) : Bool := !p.ma && !p.sameAccess && p.pendingDl
 
 /-- The PDU sessions pending downlink data over non-3GPP access that the UE does not allow
 (Allowed PDU session status IE present). -/
-@[req "REQ-24501-5.6.1.4.1-028" "REQ-24501-5.6.1.4.1-029" "REQ-24501-5.6.1.4.1-030"
-  "REQ-24501-5.6.1.4.2-019" "REQ-24501-5.6.1.4.2-020" "REQ-24501-5.6.1.4.2-021"]
 def notAllowed (i : AmfIn) : List Nat :=
   match i.req.allowedPduSessionStatus with
   | some l => (i.sessions.filter fun p => pendingNon3gpp p && !l.contains p.id).map (·.id)
@@ -673,14 +669,13 @@ def discardsSm (i : AmfIn) : Bool :=
 /-- The user-plane resources part of the plan: the sessions to re-establish, the result IE and
 the error causes. In NB-N1 mode a request that exceeds the maximum number of user-plane
 resources is not passed to the SMF (CONTROL PLANE SERVICE REQUEST). -/
-@[req "REQ-24501-5.6.1.4.1-024" "REQ-24501-5.6.1.4.1-025" "REQ-24501-5.6.1.4.1-026"
-  "REQ-24501-5.6.1.4.1-027" "REQ-24501-5.6.1.4.1-031" "REQ-24501-5.6.1.4.1-032"
-  "REQ-24501-5.6.1.4.1-036" "REQ-24501-5.6.1.4.1-041" "REQ-24501-5.6.1.4.1-042"
-  "REQ-24501-5.6.1.4.2-009" "REQ-24501-5.6.1.4.2-010" "REQ-24501-5.6.1.4.2-011"
-  "REQ-24501-5.6.1.4.2-012" "REQ-24501-5.6.1.4.2-013" "REQ-24501-5.6.1.4.2-014"
-  "REQ-24501-5.6.1.4.2-016" "REQ-24501-5.6.1.4.2-017" "REQ-24501-5.6.1.4.2-018"
-  "REQ-24501-5.6.1.4.2-022" "REQ-24501-5.6.1.4.2-023" "REQ-24501-5.6.1.4.2-036"
-  "REQ-24501-5.6.1.4.2-042"]
+@[req "REQ-24501-5.6.1.4.1-025" "REQ-24501-5.6.1.4.1-026" "REQ-24501-5.6.1.4.1-027"
+  "REQ-24501-5.6.1.4.1-029" "REQ-24501-5.6.1.4.1-030" "REQ-24501-5.6.1.4.1-031"
+  "REQ-24501-5.6.1.4.1-032" "REQ-24501-5.6.1.4.1-036" "REQ-24501-5.6.1.4.2-009"
+  "REQ-24501-5.6.1.4.2-010" "REQ-24501-5.6.1.4.2-012" "REQ-24501-5.6.1.4.2-013"
+  "REQ-24501-5.6.1.4.2-014" "REQ-24501-5.6.1.4.2-017" "REQ-24501-5.6.1.4.2-018"
+  "REQ-24501-5.6.1.4.2-020" "REQ-24501-5.6.1.4.2-021" "REQ-24501-5.6.1.4.2-022"
+  "REQ-24501-5.6.1.4.2-023" "REQ-24501-5.6.1.4.2-036"]
 def amfUp (i : AmfIn) (p : Plan) : Plan :=
   let req := if i.req.cp && exceedsNbN1 i then [] else requested i
   let ok := (req ++ allowedPending i).filter fun id => (failureOf i id).isNone
@@ -699,8 +694,9 @@ def amfUp (i : AmfIn) (p : Plan) : Plan :=
 
 /-- The PDU session status synchronisation: the PDU session status IE is included when the AMF
 needs to synchronise or the request included one. -/
-@[req "REQ-24501-5.6.1.4.1-016" "REQ-24501-5.6.1.4.1-017" "REQ-24501-5.6.1.4.2-008"
-  "REQ-24501-8.2.17.2-001"]
+@[req "REQ-24501-5.6.1.4.1-008" "REQ-24501-5.6.1.4.1-009" "REQ-24501-5.6.1.4.1-011"
+  "REQ-24501-5.6.1.4.1-013" "REQ-24501-5.6.1.4.1-014" "REQ-24501-5.6.1.4.1-015"
+  "REQ-24501-5.6.1.4.2-008" "REQ-24501-5.6.1.4.2-033" "REQ-24501-8.2.17.2-001"]
 def amfSync (i : AmfIn) (p : Plan) : Plan :=
   let single := amfSingleReleases i
   let whole := amfMaWhole i
@@ -748,9 +744,8 @@ Paging restriction IE) the release follows the procedure (case o) or the generic
 update that is triggered after it (case p). -/
 @[req "REQ-24501-5.6.1.4.1-047" "REQ-24501-5.6.1.4.1-048" "REQ-24501-5.6.1.4.1-049"
   "REQ-24501-5.6.1.4.1-050" "REQ-24501-5.6.1.4.1-051" "REQ-24501-5.6.1.4.1-052"
-  "REQ-24501-5.6.1.4.1-053" "REQ-24501-5.6.1.4.2-024" "REQ-24501-5.6.1.4.2-025"
-  "REQ-24501-5.6.1.4.2-026" "REQ-24501-5.6.1.4.2-027" "REQ-24501-5.6.1.4.2-028"
-  "REQ-24501-5.6.1.4.2-029" "REQ-24501-5.6.1.4.2-030"]
+  "REQ-24501-5.6.1.4.2-024" "REQ-24501-5.6.1.4.2-025" "REQ-24501-5.6.1.4.2-026"
+  "REQ-24501-5.6.1.4.2-027" "REQ-24501-5.6.1.4.2-028" "REQ-24501-5.6.1.4.2-029"]
 def amfPaging (i : AmfIn) (p : Plan) : Plan :=
   let release := i.req.ueRequestType == some .nasSignallingConnectionRelease
   let musimRequest := release || i.req.ueRequestType == some .rejectionOfPaging
@@ -773,8 +768,7 @@ def amfPaging (i : AmfIn) (p : Plan) : Plan :=
 REQUEST, a, b and d of a CONTROL PLANE SERVICE REQUEST), and the forbidden TAIs of a satellite
 NG-RAN list in the message. -/
 @[req "REQ-24501-5.6.1.4.1-043" "REQ-24501-5.6.1.4.1-046" "REQ-24501-5.6.1.4.2-043"
-  "REQ-24501-5.6.1.4.2-046" "REQ-24501-5.6.1.4.1-056" "REQ-24501-5.6.1.4.1-057"
-  "REQ-24501-5.6.1.4.1-058" "REQ-24501-5.6.1.4.1-059"]
+  "REQ-24501-5.6.1.4.2-046"]
 def amfConfig (i : AmfIn) (p : Plan) : Plan :=
   { p with
     configUpdateFirst := configCase i.req.cp i.kind && (i.serviceAreaOrLadnPending || i.sliceValidityPending)

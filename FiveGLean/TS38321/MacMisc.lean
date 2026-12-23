@@ -595,12 +595,28 @@ def gapUplinkControl (gapActive csiException : Bool) : Bool × Bool × Bool :=
 def gapUlSchAllowed (gapActive msg3OrMsgA : Bool) : Bool :=
   if gapActive then msg3OrMsgA else true
 
+/-- The conditions of clause 5.14 under which the PDCCH is still monitored during a gap. -/
+structure GapPdcchState where
+  /-- `ra-ResponseWindow` is running. -/
+  raResponseWindow : Bool := false
+  /-- `ra-ContentionResolutionTimer` is running. -/
+  raContentionResolutionTimer : Bool := false
+  /-- `msgB-ResponseWindow` is running. -/
+  msgBResponseWindow : Bool := false
+  /-- A RACH-less LTM cell switch is ongoing. -/
+  rachLessLtmSwitch : Bool := false
+  /-- A RACH-less handover is ongoing. -/
+  rachLessHandover : Bool := false
+  deriving Repr, DecidableEq
+
 /-- Clause 5.14: `(pdcch, dlSch)` allowed during a gap (only during `ra-ResponseWindow`,
 `ra-ContentionResolutionTimer`, `msgB-ResponseWindow`, RACH-less LTM cell switch or RACH-less
 handover). -/
 @[req "REQ-38321-5.14-006" "REQ-38321-5.14-007" "REQ-38321-5.14-008"]
-def gapDownlinkBehavior (gapActive raMonitoring : Bool) : Bool × Bool :=
-  if gapActive then (raMonitoring, raMonitoring) else (true, true)
+def gapDownlinkBehavior (gapActive : Bool) (s : GapPdcchState) : Bool × Bool :=
+  let monitor := s.raResponseWindow || s.raContentionResolutionTimer || s.msgBResponseWindow ||
+    s.rachLessLtmSwitch || s.rachLessHandover
+  if gapActive then (monitor, monitor) else (true, true)
 
 /-- Clause 5.14: LP-WUS monitoring is barred during a gap. -/
 @[req "REQ-38321-5.14-009"]
@@ -610,14 +626,13 @@ def gapLpWusAllowed (gapActive : Bool) : Bool :=
 /-- Behaviour during a measurement gap (clause 5.14). `msg3OrMsgA`: UL-SCH only
 for Msg3 or the MSGA payload; `csiException`: the CSI reporting for LTM and
 reconfiguration with sync in the MSGA payload (clause 5.2.4a of TS 38.214), the
-only CSI transmission allowed during a gap; `raMonitoring`: `ra-ResponseWindow`,
-`ra-ContentionResolutionTimer` or `msgB-ResponseWindow` is running, or a
-RACH-less LTM cell switch or handover is ongoing: the PDCCH is monitored as
+only CSI transmission allowed during a gap; `ra`: the running windows and timer
+and the ongoing RACH-less procedures under which the PDCCH is monitored as
 specified in clauses 5.1.4, 5.1.4a, 5.1.5 and 5.7. -/
-def gapBehavior (gapActive msg3OrMsgA raMonitoring : Bool) (csiException : Bool := false) :
-    GapBehavior :=
+def gapBehavior (gapActive msg3OrMsgA : Bool) (ra : GapPdcchState)
+    (csiException : Bool := false) : GapBehavior :=
   let (harqSr, csi, srs) := gapUplinkControl gapActive csiException
-  let (pdcch, dlSch) := gapDownlinkBehavior gapActive raMonitoring
+  let (pdcch, dlSch) := gapDownlinkBehavior gapActive ra
   { harqFeedbackAndSr := harqSr
     csi := csi
     srs := srs
@@ -627,19 +642,20 @@ def gapBehavior (gapActive msg3OrMsgA raMonitoring : Bool) (csiException : Bool 
     lpWus := gapLpWusAllowed gapActive }
 
 /-- Outside a Random Access context, during a gap the PDCCH is not monitored. -/
-theorem gap_no_pdcch (a : Bool) : (gapBehavior true a false).pdcch = false := by
+theorem gap_no_pdcch (a : Bool) : (gapBehavior true a {}).pdcch = false := by
   simp [gapBehavior, gapDownlinkBehavior]
 
 /-- During a gap no HARQ feedback, SR, CSI or SRS is sent. -/
-theorem gap_silent (a b : Bool) :
+theorem gap_silent (a : Bool) (b : GapPdcchState) :
     let g := gapBehavior true a b
     g.harqFeedbackAndSr = false ∧ g.csi = false ∧ g.srs = false := by
   simp [gapBehavior, gapUplinkControl]
 
-theorem gap_no_lpWus (a b c : Bool) : (gapBehavior true a b c).lpWus = false := by
+theorem gap_no_lpWus (a c : Bool) (b : GapPdcchState) :
+    (gapBehavior true a b c).lpWus = false := by
   simp [gapBehavior, gapLpWusAllowed]
 
-theorem gap_inactive_all_open (a b c : Bool) :
+theorem gap_inactive_all_open (a c : Bool) (b : GapPdcchState) :
     gapBehavior false a b c =
       { harqFeedbackAndSr := true, csi := true, srs := true,
         ulSch := true, pdcch := true, dlSch := true, lpWus := true } := by

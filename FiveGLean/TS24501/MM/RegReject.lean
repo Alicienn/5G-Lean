@@ -302,6 +302,8 @@ structure Config where
   singleRegistration : Bool := false
   t3245Configured : Bool := false
   supportsCredentialsHolder : Bool := false
+  /-- The UE supports access to an SNPN providing access for localized services in SNPN
+  and that access is enabled. -/
   supportsLocalizedServices : Bool := false
   supportsOtherAccess : Bool := false
   /-- The UE maintains the "considered invalid" event counters, the
@@ -538,7 +540,7 @@ def snpnForbid (cfg : Config) (f : RejectFacts) (u : UeMm) (perm : Bool) (accs :
   let ent := entryAlways || cfg.supportsCredentialsHolder || credHolderOrEquiv u
   [.storeForbidden main u.servingNet { accesses := accs, subscriberEntry := ent }]
     ++ (if cfg.supportsCredentialsHolder then [.storeForbidden base u.servingNet { accesses := accs, subscriberEntry := true, gins := f.gins }] else [])
-    ++ (if cfg.supportsLocalizedServices then [.storeForbidden loc u.servingNet { accesses := accs, subscriberEntry := true, gins := f.gins }] else [])
+    ++ (if cfg.supportsLocalizedServices && f.localizedSnpn then [.storeForbidden loc u.servingNet { accesses := accs, subscriberEntry := true, gins := f.gins }] else [])
 
 /-- Abnormal case: handled by clause 5.5.1.2.7 case d. -/
 def abnormal (u : UeMm) (toFive : Bool := false) : Res := (u, .abnormal toFive, [])
@@ -909,6 +911,12 @@ def cause62 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
 
 /-! ## Causes #72 to #75 -/
 
+/-- The UE is currently registered over 3GPP access. -/
+def registeredOver3gpp (u : UeMm) : Bool :=
+  match (u.acc .threeGpp).state with
+  | .registered _ | .serviceRequestInitiated | .deregisteredInitiated => true
+  | _ => false
+
 /-- Cause #72 (Non-3GPP access to 5GCN not allowed): over non-3GPP access, 5U3,
 delete the last visited registered TAI and TAI list (and the 5G-GUTI and ngKSI
 unless registered to the same PLMN over 3GPP access), reset the counter, enter
@@ -922,12 +930,13 @@ def cause72 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if cfg.access == .threeGpp then abnormal u
   else
     let upd := fun d => if f.samePlmnOtherAccess then delTai (set5U3 d) else delGutiKsi (delTai (set5U3 d))
-    let s : UeState := if cfg.plmnSearchOnCause72 then .deregistered .plmnSearch else .deregistered .normalService
+    let search := cfg.plmnSearchOnCause72 && !registeredOver3gpp u
+    let s : UeState := if search then .deregistered .plmnSearch else .deregistered .normalService
     let u1 := resetAttempts (onAccessRaw cfg u upd s)
     let k := if snpnMode u then CounterKind.snpnSpecific else .plmnN1Mode
     (u1, .handled,
       (if f.integrityChecked then [.setCounterMax k [.nonThreeGpp]] else [])
-      ++ [.disableN1 .nonThreeGpp] ++ (if cfg.plmnSearchOnCause72 then [.plmnSelection] else []))
+      ++ [.disableN1 .nonThreeGpp] ++ (if search then [.plmnSelection] else []))
 
 /-- Cause #73 (Serving network not authorized). Abnormal in an SNPN. Otherwise
 5U3, delete identities and the list of equivalent PLMNs, reset the counter, store

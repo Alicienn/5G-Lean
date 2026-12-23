@@ -606,4 +606,8 @@ def sReg2 : Amf.State := (Amf.step sA (.registrationRequest .periodicUpdating (s
   [.progress, .ignore, .abortPrevious, .progress]
 #guard (Amf.run s0 [.request cA, .request cA, .request cB, .lowerLayerFailure]).1.mode == .idle
 
+-- Single-registration mode: the EMM parameters are handled as for a rejected service request
+-- (clause 5.6.1.5), not as for a rejected tracking area updating.
+#guard (Reject.ofUpd (.emm (.tauRejected 22))) == .emmAsServiceRejected 22
+
 end FiveGLean.TS24501.MM.Svc.AcceptTests

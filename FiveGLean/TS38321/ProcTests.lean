@@ -428,10 +428,14 @@ def cfgBf2 : BfrConfig := { cfgBf with twoSets := true, beamFailureInstanceMaxCo
 #guard reconfEffect (.addScell 3) == .initializeHarqEntity 3
 #guard reconfEffect .timerValue == .applyAtNextStart
 #guard dupIndicate (.dupRlcCe 1 [2] false) == .rlcDuplication 1 [2] false
-#guard !(gapBehavior true false false).pdcch
-#guard (gapBehavior true false true).pdcch
-#guard (gapBehavior true true false).ulSch && !(gapBehavior true false false).ulSch
-#guard (gapBehavior false false false).pdcch
+#guard !(gapBehavior true false {}).pdcch
+#guard (gapBehavior true false { raResponseWindow := true }).pdcch
+#guard (gapBehavior true false { raContentionResolutionTimer := true }).pdcch
+#guard (gapBehavior true false { msgBResponseWindow := true }).dlSch
+#guard (gapBehavior true false { rachLessLtmSwitch := true }).pdcch
+#guard (gapBehavior true false { rachLessHandover := true }).pdcch
+#guard (gapBehavior true true {}).ulSch && !(gapBehavior true false {}).ulSch
+#guard (gapBehavior false false {}).pdcch
 
 /-! ## Review fixes (RA) -/
 
@@ -598,9 +602,9 @@ def cfgBwpD : BwpConfig := { cfgBwp with dormant := some 3 }
 #guard !(bwpBehavior .inactive true true true).csi
 
 -- Measurement gap: CSI only for the LTM / reconfiguration with sync MSGA payload exception.
-#guard !(gapBehavior true false false).csi
-#guard (gapBehavior true false false true).csi
-#guard !(gapBehavior true false false true).srs
+#guard !(gapBehavior true false {}).csi
+#guard (gapBehavior true false {} true).csi
+#guard !(gapBehavior true false {} true).srs
 -- Reset: sidelink grants are cleared between the two groups of cancellations.
 #guard (resetActions .other).idxOf .clearConfiguredSidelinkGrants >
   (resetActions .other).idxOf (.cancel .configuredSidelinkGrantConfirmation)

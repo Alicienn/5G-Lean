@@ -525,11 +525,12 @@ def cause72 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   if c.access == .threeGpp then abn u
   else
     let upd := fun (d : AccessData) => if b.samePlmnBothAccesses then delTai (set5U3 d) else delGutiKsi (delTai (set5U3 d))
-    let s : UeState := if c.plmnSearchOnCause72 then .deregistered .plmnSearch else .deregistered .normalService
+    let search := c.plmnSearchOnCause72 && !Reg.Reject.registeredOver3gpp u
+    let s : UeState := if search then .deregistered .plmnSearch else .deregistered .normalService
     let k := if snpnMode u then CounterKind.snpnSpecific else .plmnN1Mode
     (resetAttempts (onAccessRaw c u upd s), .handled,
       lift ((if b.integrityChecked then [UeAction.setCounterMax k [.nonThreeGpp]] else [])
-        ++ [.disableN1 .nonThreeGpp] ++ (if c.plmnSearchOnCause72 then [.plmnSelection] else [])))
+        ++ [.disableN1 .nonThreeGpp] ++ (if search then [.plmnSelection] else [])))
 
 /-- Cause #73 (Serving network not authorized): as in clause 5.5.1.2.5; in
 single-registration mode EU3 with the identities deleted and EMM-DEREGISTERED. -/
