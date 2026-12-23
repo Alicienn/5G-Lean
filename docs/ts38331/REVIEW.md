@@ -207,3 +207,31 @@ Modules not re-read since they were written. Defects found and rewritten:
 * the per PLMN barring entry was not selected by identity index (5.3.14.2).
 
 The rewritten models have one reader, their author.
+
+## Third batch: end of clause 5.3 and first pass on clauses 5.2 and 5.5
+
+Modules read again against the whole sentence and the conditions around it.
+Defects found and rewritten:
+
+* the MAC reset, the SCell deactivation and the release of the source PC5 link
+  also ran on a path switch, and relay actions were aliases of each other
+  (5.3.5);
+* E-UTRA bearers were ignored in the DRB release and addition conditions, the
+  SCG release stopped timers that were not running, and sidelink bearers used
+  one of the two list kinds only;
+* one subsequent PSCell applicability case was missing, the NES event pair was
+  ignored in the evaluation, and conditional reconfiguration had two models of
+  one procedure (5.3.5.13);
+* PWS monitoring ignored the UE capability, SI requests ignored the carrier
+  criteria, permissions were modelled as obligations (5.2.2);
+* the SIB4 power rules were aliases of the SIB2 ones, the SIB26 store returned
+  its argument, and unsupported features were dropped outside `RRC_INACTIVE`;
+* A3 and A5 did not take Mp from the SpCell, and SFTD was reported more than
+  once (5.5.4, 5.5.5);
+* the report listed D1, D2, H1 and H2 cells as triggered cells, gave the
+  frequency bands of a CGI cell without its identity list, and set `entering`
+  for cells that are not NR (5.5.5.1);
+* a cell, relay UE or resource pool already listed counted again as a new one,
+  and a leaving item that was not listed triggered a report (5.5.4.1).
+
+The rewritten models have one reader, their author.
