@@ -50,3 +50,8 @@ drop session 123 model.ue-accepts
 drop session 126 model.amf-accepts
 drop session 238 model.reg-complete
 drop session 238 model.sm-accept
+
+# The model UE carried through the registration
+drop session 693 model.cu-complete
+drop session 604 model.release
+replace session 736 model.dereg-request 40c0000757 40c0000756
