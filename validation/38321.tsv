@@ -3234,3 +3234,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-052	FiveGLean.TS38321.prio4Bot
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-053	FiveGLean.TS38321.prio4SlicingOnly	bb0c9e124773e1e9	1fbfeb45503508bb	f651387b76ec2daf	sl.map (applyRaPrio v)
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-054	FiveGLean.TS38321.prio4SlicingOnly	10995ed3aab70902	1fbfeb45503508bb	f651387b76ec2daf	sl.map (applyRaPrio v)
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-055	FiveGLean.TS38321.prio4AiOnly	bb0c9e124773e1e9	6ecebf1d607e47b2	ce430c2afa247e4b	ai.map (applyRaPrio v)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-056	FiveGLean.TS38321.prio4AiOnly	10995ed3aab70902	6ecebf1d607e47b2	ce430c2afa247e4b	ai.map (applyRaPrio v)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-057	FiveGLean.TS38321.powerOffset2StepOnSwitch	b4a617efdd4bbcda	dae14fd66abfcb54	2fcc57e694d8848f	((rampCounter : Int) - 1) * (msgAStep - fourStep)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-010	FiveGLean.TS38321.initRaCounters	5541b4e9727d67a7	df97dc0970becb2b	bdcf6db08994478f	preambleTransmissionCounter := 1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-012	FiveGLean.TS38321.initRaCounters	bfc61217aaad0433	df97dc0970becb2b	bdcf6db08994478f	backoff := 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-013	FiveGLean.TS38321.initRaOffsets	18bb7f68415cbbae	ec9aadea9945ea2b	ddd1ddf33d70e56b	powerOffset2Step := 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-014	FiveGLean.TS38321.initRaOffsets	9797213e3705a51a	ec9aadea9945ea2b	ddd1ddf33d70e56b	powerOffsetRoType := 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-011	FiveGLean.TS38321.initRampingCounter	421d031ef3739e95	481c9d4e75023693	dd87231dbbe8d5a3	.ltmCandidatePdcchOrder true _ => if sameLtmCell then previous else 1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-001	FiveGLean.TS38321.scellInitiationAllowed	c7ab0702b2423e3c	3b669798462a4897	d2c75b68da74d7d7	.ltmCandidatePdcchOrder _ i => i != 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-023	FiveGLean.TS38321.group4AfterSwitch	50f2c63866b5d294	0d092a74532f8c8e	7899b4e980a54983	| some g => g
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-024	FiveGLean.TS38321.group4AfterSwitch	ba62c60f29f53ed2	0d092a74532f8c8e	7899b4e980a54983	if cfg.groupB4Configured && f.dedicatedMsgAIsGroupB then .b
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-025	FiveGLean.TS38321.group4AfterSwitch	d4be5a4afe6e7663	0d092a74532f8c8e	7899b4e980a54983	else .a
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-029	FiveGLean.TS38321.group4	9fd08814a2aa61cc	c8ae0a363bb7f3f2	bc0e5f667283e85b	else group4RetxMsg3 f
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-044	FiveGLean.TS38321.group2NoCfra	ba62c60f29f53ed2	79353c7be232bb06	425f38d93d50e6c7	(f.ccchInitiated && decide (f.ccchSduSizePlusSubheader > cfg.raMsgASizeGroupA))
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-045	FiveGLean.TS38321.group2NoCfra	d4be5a4afe6e7663	79353c7be232bb06	425f38d93d50e6c7	then .b else .a
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-046	FiveGLean.TS38321.group2NoCfra	d4be5a4afe6e7663	79353c7be232bb06	425f38d93d50e6c7	else .a
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-047	FiveGLean.TS38321.group2WithCfra	ba62c60f29f53ed2	beeeea30eea39046	d04f0d5430fc3a43	if cfg.groupB2Configured && f.dedicatedMsgAIsGroupB then .b
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-048	FiveGLean.TS38321.group2WithCfra	d4be5a4afe6e7663	beeeea30eea39046	d04f0d5430fc3a43	else .a
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-049	FiveGLean.TS38321.group2	3d3d2a053b585971	844781dbc9e4d06c	9de4cf06ca56bb83	| some g => g
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-015	FiveGLean.TS38321.siPreamble	ec4ea40030d6c9dd	f9872898789f4da6	335b4058ca90bf87	startIndex + ssbRank * perSsb + draw % (max perSsb 1)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-019	FiveGLean.TS38321.siPreamble	8c37ec97cb172d2a	f9872898789f4da6	335b4058ca90bf87	startIndex + ssbRank * perSsb + draw % (max perSsb 1)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-005	FiveGLean.TS38321.select4Pdcch	a5b5fbc8fa0fad47	4e53d2eeaa1d0e67	8621eccee3e8bc6f	preamble := i
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-006	FiveGLean.TS38321.select4Pdcch	f953c4ae4f36b448	4e53d2eeaa1d0e67	8621eccee3e8bc6f	ssb := some f.pdcchSsb
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-007	FiveGLean.TS38321.select4Ltm	a231c3e36304711f	507641f114facffc	c3d7ca6552dcbecb	preamble := p
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-008	FiveGLean.TS38321.select4Ltm	5b598ccbf5caf63b	507641f114facffc	c3d7ca6552dcbecb	ssb := some s
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-013	FiveGLean.TS38321.select4SiReq	fd75b26e0916963a	343acb6fd77cbc74	9009814a48774533	ssb := some (f.ssbAbove.getD f.anySsb)
