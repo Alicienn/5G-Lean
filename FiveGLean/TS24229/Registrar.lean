@@ -142,6 +142,7 @@ def challenge (c : RegistrarConfig) (st : Registrar) (d : RegisterData) : Regist
       headers := [akaChallengeHeader c.realm c.algorithm true v, hdr "Call-ID" d.callId] })
 
 /-- The 200 (OK) listing the Path, the identity and the Service-Route. -/
+@[req "REQ-24229-5.4.1.2.2-029" "REQ-24229-5.4.1.2.2A-036"]
 def registrationOk (c : RegistrarConfig) (d : RegisterData) : Msg :=
   successResponse
     { path := d.path.map (hdr "Path"), identities := [{ uri := d.impu }],
@@ -166,6 +167,16 @@ def accept (c : RegistrarConfig) (now : Nat) (st : Registrar) (d : RegisterData)
           expiresAt := now + lifetime }
       ({ st with bindings := new :: st.bindings.filter fun b =>
           !(b.impu == d.impu && b.privateId == d.privateId) }, registrationOk c d)
+
+/-- The granted duration comes from the requested expiration interval, capped by the local
+maximum, and is bound to the contact address of the request. -/
+@[req "REQ-24229-5.4.1.2.2-026" "REQ-24229-5.4.1.2.2A-033"]
+theorem accept_binds_lifetime (c : RegistrarConfig) (now : Nat) (st : Registrar)
+    (d : RegisterData) (h0 : d.expires ≠ 0) (hmin : c.minExpires ≤ d.expires) :
+    (accept c now st d).1.bindings.head? =
+      some { impu := d.impu, privateId := d.privateId, contact := d.contact, path := d.path,
+             expiresAt := now + min d.expires c.maxExpires } := by
+  simp [accept, grantLifetime, h0, Nat.not_lt.mpr hmin]
 
 def Registrar.removePending (st : Registrar) (d : RegisterData) : Registrar :=
   { st with pending :=

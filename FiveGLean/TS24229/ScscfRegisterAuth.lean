@@ -30,8 +30,8 @@ structure ScscfBinding where
 
 /-- The bindings replaced by a new registration without multiple registrations: every one of
 the same private user identity with another contact address that has not expired. -/
-@[req "REQ-24229-5.4.1.2.1D-003" "REQ-24229-5.4.1.2.1D-004" "REQ-24229-5.4.1.2.1D-012"
-  "REQ-24229-5.4.1.2.2E-007" "REQ-24229-5.4.1.2.2E-008" "REQ-24229-5.4.1.2.2E-014"]
+@[req "REQ-24229-5.4.1.2.1D-003" "REQ-24229-5.4.1.2.1D-004" "REQ-24229-5.4.1.2.2E-007"
+  "REQ-24229-5.4.1.2.2E-008"]
 def oldContacts (bs : List ScscfBinding) (now : Nat) (new : ScscfBinding) :
     List ScscfBinding :=
   bs.filter fun b => b.privateId == new.privateId && b.contact != new.contact &&
@@ -63,15 +63,22 @@ def onFlowUpdate (u : FlowUpdate) (dialogs subscribers : List String) : List Msg
   if u = .replace then replaceFlow dialogs subscribers else []
 
 /-- The Path list is kept, in order, bound to the contact. -/
-@[req "REQ-24229-5.4.1.2.1E-012" "REQ-24229-5.4.1.2.2-023" "REQ-24229-5.4.1.2.2-025"
-  "REQ-24229-5.4.1.2.2A-018" "REQ-24229-5.4.1.2.2A-032" "REQ-24229-5.4.1.2.2E-012"]
+@[req "REQ-24229-5.4.1.2.1E-012" "REQ-24229-5.4.1.2.2-023" "REQ-24229-5.4.1.2.2A-018"
+  "REQ-24229-5.4.1.2.2E-012"]
 def preloadedRoutes (register : Msg) : List String := register.values "Path"
+
+/-- The preloaded Route entries are exactly the values of the Path header fields of the
+REGISTER request. -/
+@[req "REQ-24229-5.4.1.2.2-025" "REQ-24229-5.4.1.2.2A-032"]
+theorem mem_preloadedRoutes (register : Msg) (route : String) :
+    route ∈ preloadedRoutes register ↔
+      ∃ h ∈ register.headers, h.name = "Path" ∧ h.value = route := by
+  simp [preloadedRoutes, Msg.values, Msg.all, and_assoc]
 
 /-- The registration lifetime the S-CSCF grants: a request below the minimum gets 423, one
 above the local maximum is reduced. -/
-@[req "REQ-24229-5.4.1.2.1E-013" "REQ-24229-5.4.1.2.2-024" "REQ-24229-5.4.1.2.2-026"
-  "REQ-24229-5.4.1.2.2-027" "REQ-24229-5.4.1.2.2A-019" "REQ-24229-5.4.1.2.2A-033"
-  "REQ-24229-5.4.1.2.2A-034" "REQ-24229-5.4.1.2.2E-013"]
+@[req "REQ-24229-5.4.1.2.1E-013" "REQ-24229-5.4.1.2.2-024" "REQ-24229-5.4.1.2.2A-019"
+  "REQ-24229-5.4.1.2.2E-013"]
 def grantLifetime (minimum maximum requested : Nat) : Nat ⊕ Nat :=
   if requested < minimum then .inl 423 else .inr (min requested maximum)
 
@@ -236,11 +243,27 @@ def reauthentication (hasDigestResponse : Bool) : ProtectedStep :=
 
 /-- The fields a digest answer must repeat for the SHA and MD5 algorithms. -/
 @[req "REQ-24229-5.4.1.2.2A-007" "REQ-24229-5.4.1.2.2A-008" "REQ-24229-5.4.1.2.2A-009"
-  "REQ-24229-5.4.1.2.2A-010" "REQ-24229-5.4.1.2.2A-027" "REQ-24229-5.4.1.2.2A-028"
-  "REQ-24229-5.4.1.2.2A-029" "REQ-24229-5.4.1.2.2A-030" "REQ-24229-5.4.1.2.2A-031"]
+  "REQ-24229-5.4.1.2.2A-010"]
 def digestFieldsOk (challenge answer : Header) : Bool :=
   ["realm", "algorithm", "nonce"].all (fun p => answer.paramValue? p == challenge.paramValue? p)
     && answer.hasParam "cnonce" && answer.hasParam "nc"
+
+/-- An accepted digest answer repeats the realm, algorithm and nonce of the challenge. -/
+@[req "REQ-24229-5.4.1.2.2A-027" "REQ-24229-5.4.1.2.2A-028" "REQ-24229-5.4.1.2.2A-029"]
+theorem digestFieldsOk_match (c a : Header) (h : digestFieldsOk c a = true) :
+    a.paramValue? "realm" = c.paramValue? "realm" ∧
+      a.paramValue? "algorithm" = c.paramValue? "algorithm" ∧
+      a.paramValue? "nonce" = c.paramValue? "nonce" := by
+  simp only [digestFieldsOk, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
+    beq_iff_eq] at h
+  exact h.1.1
+
+/-- It also carries a "cnonce" and a nonce count. -/
+@[req "REQ-24229-5.4.1.2.2A-030" "REQ-24229-5.4.1.2.2A-031"]
+theorem digestFieldsOk_counter (c a : Header) (h : digestFieldsOk c a = true) :
+    a.hasParam "cnonce" = true ∧ a.hasParam "nc" = true := by
+  simp only [digestFieldsOk, Bool.and_eq_true] at h
+  exact ⟨h.1.2, h.2⟩
 
 /-- With TLS the registration is marked "tls-protected". -/
 @[req "REQ-24229-5.4.1.2.2A-011" "REQ-24229-5.4.1.2.2A-012"]
@@ -314,8 +337,7 @@ theorem associatedUris_length (ids : List HssIdentity) :
 
 /-- The Service-Route: an S-CSCF URI of its own for each registration and flow, an IBCF first
 when topology hiding is required. -/
-@[req "REQ-24229-5.4.1.2.2F-010" "REQ-24229-5.4.1.2.2F-011" "REQ-24229-5.4.1.2.2F-012"
-  "REQ-24229-5.4.1.2.2F-016"]
+@[req "REQ-24229-5.4.1.2.2F-010" "REQ-24229-5.4.1.2.2F-011" "REQ-24229-5.4.1.2.2F-012"]
 def serviceRoute (scscfUri : String) (registration : Nat) (flow : Option Nat)
     (ibcf : Option String) (iotl : Bool) : List Header :=
   let own := scscfUri ++ ";orig;r=" ++ toString registration ++
@@ -339,7 +361,7 @@ structure OkInput where
 
 /-- The 200 (OK) of clause 5.4.1.2.2F. -/
 @[req "REQ-24229-5.4.1.2.2F-001" "REQ-24229-5.4.1.2.2F-002" "REQ-24229-5.4.1.2.2F-007"
-  "REQ-24229-5.4.1.2.2F-013" "REQ-24229-5.4.1.2.2-029" "REQ-24229-5.4.1.2.2A-036"]
+  "REQ-24229-5.4.1.2.2F-013"]
 def successResponse (i : OkInput) (route : List Header) : Msg :=
   let vector : Header :=
     { name := "P-Charging-Vector"

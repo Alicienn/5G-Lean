@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS24229.PcscfRegister
 
 /-!
 # TS 24.229 annex F: hosted NAT traversal
@@ -332,9 +332,17 @@ structure ChallengeReply where
   awaitAuthLifetime : Bool := true
   deriving DecidableEq, Repr
 
+/-- The 401 (Unauthorized) behind a NAT is treated as without one: "ck" and "ik" are removed
+and kept before it goes on with a Security-Server header field. -/
 @[req "REQ-24229-F.2.2.2-040" "REQ-24229-F.2.2.2-041"
   "REQ-24229-F.2.2.2-042" "REQ-24229-F.2.2.2-043"]
-def forwardChallenge (ckIkRemoved : Bool) : Bool := ckIkRemoved
+def forwardChallenge (securityServer : String) (resp : Msg) : Challenged :=
+  on401Aka securityServer resp
+
+/-- The keys never reach the UE. -/
+theorem forwardChallenge_no_keys (s : String) (resp : Msg) :
+    ∀ h ∈ (forwardChallenge s resp).toUe.headers, h.name = "WWW-Authenticate" →
+      h.hasParam "ck" = false ∧ h.hasParam "ik" = false := on401Aka_no_keys s resp
 
 @[req "REQ-24229-F.2.2.2-044" "REQ-24229-F.2.2.2-032"
   "REQ-24229-F.2.2.2-033" "REQ-24229-F.2.2.2-047"]

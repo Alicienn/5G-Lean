@@ -238,14 +238,22 @@ structure AkaVector where
 /-- The WWW-Authenticate header field with IMS AKA: keys for the P-CSCF with
 "integrity-protected" "no", none with IPsec-less AKAv2. -/
 @[req "REQ-24229-5.4.1.2.1A-001" "REQ-24229-5.4.1.2.1A-002" "REQ-24229-5.4.1.2.1A-003"
-  "REQ-24229-5.4.1.2.1A-004" "REQ-24229-5.4.1.2.1A-007" "REQ-24229-5.4.1.2.1A-008"
-  "REQ-24229-5.4.1.2.1A-009"]
+  "REQ-24229-5.4.1.2.1A-004"]
 def akaChallengeHeader (realm algorithm : String) (keysForPcscf : Bool) (v : AkaVector) :
     Header :=
   { name := "WWW-Authenticate", value := "Digest",
     params := [pv "realm" realm, pv "nonce" (v.rand ++ v.autn)] ++
       (if keysForPcscf then [pv "algorithm" algorithm, pv "ik" v.ik, pv "ck" v.ck]
        else [pv "algorithm" "AKAv2-SHA-256"]) }
+
+/-- With keys for the P-CSCF the challenge carries "ik" and "ck"; with IPsec-less AKAv2 it
+only names the algorithm. -/
+@[req "REQ-24229-5.4.1.2.1A-007" "REQ-24229-5.4.1.2.1A-008" "REQ-24229-5.4.1.2.1A-009"]
+theorem akaChallengeHeader_keys (realm algorithm : String) (v : AkaVector) :
+    (akaChallengeHeader realm algorithm true v).paramValue? "ik" = some v.ik ∧
+      (akaChallengeHeader realm algorithm true v).paramValue? "ck" = some v.ck ∧
+      (akaChallengeHeader realm algorithm false v).paramValue? "algorithm" =
+        some "AKAv2-SHA-256" := ⟨rfl, rfl, rfl⟩
 
 /-- The most recent RAND is kept for resynchronisation. -/
 @[req "REQ-24229-5.4.1.2.1A-005" "REQ-24229-5.4.1.2.1A-006"]
@@ -257,7 +265,7 @@ theorem storeRand_latest (s : ChallengeState) (v w : AkaVector) :
 /-- With SIP digest one WWW-Authenticate per algorithm, in order of preference; "qop" is
 "auth" when the vector has none. -/
 @[req "REQ-24229-5.4.1.2.1B-001" "REQ-24229-5.4.1.2.1B-002" "REQ-24229-5.4.1.2.1B-003"
-  "REQ-24229-5.4.1.2.1B-004" "REQ-24229-5.4.1.2.1B-006"]
+  "REQ-24229-5.4.1.2.1B-004"]
 def digestChallengeHeaders (algorithms : List String) (realm nonce : String)
     (qop : Option String) : List Header :=
   algorithms.map fun a =>
@@ -274,6 +282,15 @@ theorem digestChallenge_order (l : List String) (r n : String) (q : Option Strin
     simp only [digestChallengeHeaders, List.map_cons] at ih ⊢
     rw [ih]
     rfl
+
+/-- Without a "qop" in the vector the challenge carries "auth". -/
+@[req "REQ-24229-5.4.1.2.1B-006"]
+theorem digestChallenge_qop (a r n : String) :
+    ∀ h ∈ digestChallengeHeaders [a] r n none, h.paramValue? "qop" = some "auth" := by
+  intro h hh
+  simp only [digestChallengeHeaders, List.map_cons, List.map_nil, List.mem_singleton] at hh
+  subst hh
+  rfl
 
 #guard selectProcedure { authorization := false, gprsSupported := true } = .gprsInitial
 #guard selectProcedure { authorization := true, integrity := some "no" } = .akaInitial

@@ -252,7 +252,8 @@ additions below. -/
 @[req "REQ-24229-5.4.8.1-001" "REQ-24229-5.4.8.2-001"]
 def isEmergencyRegistration (contact : Header) : Bool := contact.hasParam "sos"
 
-/-- Only contacts of the same kind are deregistered. -/
+/-- The bindings that remain after a deregistration of one kind: only contacts of the same
+kind are removed. -/
 @[req "REQ-24229-5.4.8.2-002" "REQ-24229-5.4.8.2-003"]
 def deregisterKind (emergency : Bool) (bindings : List (ScscfBinding × Bool)) :
     List (ScscfBinding × Bool) := bindings.filter fun b => b.2 != emergency

@@ -72,6 +72,16 @@ def selectMechanism (i : MechanismInput) : Option PcscfMechanism :=
       | .nass => if nass then some .nassAndDigest else some .digestNoTls
       | _ => some .digestNoTls
 
+/-- When the P-CSCF selects no signalling plane mechanism, it follows neither IPsec nor TLS
+with a negotiated security agreement. -/
+@[req "REQ-24229-5.2.2.1-040" "REQ-24229-5.2.2.1-041" "REQ-24229-5.2.2.1-042"]
+theorem no_signalling_selection (i : MechanismInput) (h : i.selected = none) :
+    selectMechanism i ≠ some .ipsecAka ∧ selectMechanism i ≠ some .tlsDigest := by
+  unfold selectMechanism
+  simp only [h]
+  repeat' split
+  all_goals simp
+
 /-- If the NASS query fails only the digest steps are done. -/
 @[req "REQ-24229-5.2.2.1-006" "REQ-24229-5.2.2.1-007" "REQ-24229-5.2.2.1-009"]
 theorem nass_query_failure_digest (i : MechanismInput) (hs : i.selected = none)
@@ -105,6 +115,26 @@ def pathHeader (c : PcscfConfig) (token : String) (ob iotl : Bool) : Header :=
   { name := "Path", value := "sip:" ++ token ++ "@" ++ c.uri,
     params := [flag "term"] ++ (if ob then [flag "ob"] else []) ++
       (if iotl && c.trafficLeg then [pv "iotl" "homeB-visitedB"] else []) }
+
+/-- The Path URI carries the flow token in its user part, and "ob" when asked. -/
+@[req "REQ-24229-5.2.2.1-043"]
+theorem pathHeader_token (c : PcscfConfig) (token : String) (iotl : Bool) :
+    (pathHeader c token true iotl).value = "sip:" ++ token ++ "@" ++ c.uri ∧
+      (pathHeader c token true iotl).hasParam "ob" = true := by
+  cases h : iotl && c.trafficLeg <;> exact ⟨rfl, rfl⟩
+
+/-- Whether the situation calls for "iotl" on the Path URI. -/
+def pathIotl (roaming atHome localPolicy : Bool) : Bool := roaming && !atHome && localPolicy
+
+/-- "iotl" is appended exactly when the traffic leg indication is supported, the UE is roaming,
+the P-CSCF is not in the home network and local policy requires it. -/
+@[req "REQ-24229-5.2.2.1-044" "REQ-24229-5.2.2.1-045" "REQ-24229-5.2.2.1-046"
+  "REQ-24229-5.2.2.1-047"]
+theorem pathHeader_iotl (c : PcscfConfig) (token : String) (ob roaming atHome policy : Bool) :
+    (pathHeader c token ob (pathIotl roaming atHome policy)).hasParam "iotl" = true ↔
+      c.trafficLeg = true ∧ roaming = true ∧ atHome = false ∧ policy = true := by
+  cases ob <;> cases roaming <;> cases atHome <;> cases policy <;> cases h : c.trafficLeg <;>
+    simp [pathIotl, pathHeader, h, Header.hasParam, Header.param?, flag, pv]
 
 /-- Flow tokens: one per registration and one per flow; refreshes keep the URI of the
 registration. -/
@@ -258,6 +288,14 @@ def storeRegistration (rs : List PcscfRegistration) (resp : Msg) (contact : Stri
       (resp.all "Feature-Caps").findSome? (·.paramValue? "+g.3gpp.thig-path") else none }
     :: rs.filter (·.contact != contact)
 
+/-- The Service-Route and identities of the 200 (OK) are stored for the contact. -/
+@[req "REQ-24229-5.2.2.1-048" "REQ-24229-5.2.2.1-049"]
+theorem storeRegistration_head (rs : List PcscfRegistration) (resp : Msg) (contact : String)
+    (session : Nat) (visited : Bool) :
+    (storeRegistration rs resp contact session visited).head?.map
+        (fun r => (r.contact, r.serviceRoute, r.identities)) =
+      some (contact, resp.values "Service-Route", resp.values "P-Associated-URI") := rfl
+
 /-- Requests from the UE are checked against the stored Service-Route. -/
 @[req "REQ-24229-5.2.2.1-032"]
 def validRoute (r : PcscfRegistration) (route : List String) : Bool := route == r.serviceRoute
@@ -374,6 +412,21 @@ theorem akaCheck_identity (i : SecInput) (h : i.reception = .temporaryWithRespon
   · split at hf
     · cases hf
     · simp_all
+
+/-- On an established association Security-Client is expected and the private identity must
+not change. -/
+@[req "REQ-24229-5.2.2.2-043" "REQ-24229-5.2.2.2-044" "REQ-24229-5.2.2.2-045"]
+theorem akaCheck_established (i : SecInput) (h : i.reception = .established)
+    (hf : akaCheck i = .forward) :
+    i.client.isSome = true ∧ i.privateId = i.challengedId := by
+  simp only [akaCheck, h] at hf
+  split at hf
+  · cases hf
+  · split at hf
+    · cases hf
+    · rename_i hc hp
+      refine ⟨?_, by simpa using hp⟩
+      cases hcl : i.client <;> simp_all
 
 /-- Security-Client and Security-Verify are removed (and stored) before forwarding. -/
 @[req "REQ-24229-5.2.2.2-014" "REQ-24229-5.2.2.2-015" "REQ-24229-5.2.2.2-017"]
@@ -625,6 +678,27 @@ theorem tls_forward_has_integrity (i : SecInput) (p : String) (a b : Bool)
   · split
     · intro h; cases h
     · intro _; rfl
+
+/-- A REGISTER passes on a session not yet bound only with a response, the challenged
+identity and matching security header fields, and is then marked "tls-pending". -/
+@[req "REQ-24229-5.2.2.4-028" "REQ-24229-5.2.2.4-029" "REQ-24229-5.2.2.4-030"]
+theorem tls_pending_forward (i : SecInput) (hasResponse a : Bool)
+    (h : (tlsCheck .pending i hasResponse a).check = .forward) :
+    hasResponse = true ∧ i.privateId = i.challengedId ∧
+      i.verify = some i.sentServer ∧ i.client = some i.challengedClient ∧
+      (tlsCheck .pending i hasResponse a).integrity = some "tls-pending" := by
+  revert h
+  simp only [tlsCheck]
+  split
+  · intro h; cases h
+  · split
+    · intro h; cases h
+    · split
+      · intro h; cases h
+      · rename_i hr hp hm
+        intro _
+        simp only [Bool.or_eq_true, bne_iff_ne, not_or, ne_eq, Decidable.not_not] at hm
+        exact ⟨by simpa using hr, by simpa using hp, hm.1, hm.2, rfl⟩
 
 /-- Forwarding removes and stores Security-Client, removes Security-Verify, and an FQDN in
 Contact must resolve to the address of the TLS session. -/
