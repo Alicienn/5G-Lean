@@ -82,7 +82,7 @@ def toEutraOctet7 (tsc : Bool) (ksi : BitVec 3) : BitVec 8 :=
 
 /-- The spare bits of octet 6 are always zero. -/
 theorem octet6_spare (c i : BitVec 3) : toEutraOctet6 c i &&& 0x88#8 = 0 := by
-  unfold toEutraOctet6; bv_decide
+  revert c i; decide
 
 /-! ## Timers (10.2) -/
 
