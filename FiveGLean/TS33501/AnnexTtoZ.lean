@@ -361,7 +361,7 @@ structure DccfRequest where
   cca : Cca
 
 @[req "REQ-33501-X.1-003"]
-def consumerDccfRequest (sign : CcaClaims → List UInt8) (certificate : CertRef)
+def consumerDccfRequest (sign : CertRef → CcaClaims → List UInt8) (certificate : CertRef)
     (nfInstance : String) (now lifetime : Nat) (audience : List String)
     (token : SignedToken) : DccfRequest :=
   ⟨⟨token, true⟩, makeCca sign certificate nfInstance now lifetime audience⟩

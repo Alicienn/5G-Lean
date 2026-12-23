@@ -230,28 +230,41 @@ theorem patch_only_correction (f v : ApiVersion) (c : Change) :
     · cases c <;> simp_all [bumpNumbers]
   · cases c <;> simp_all [applyFrozen, bumpNumbers]
 
-/-- When MAJOR is incremented, MINOR and PATCH become `0` and the fourth field `alpha.1`. -/
+/-- A new MAJOR resets MINOR and PATCH, for a frozen OpenAPI and for a non-frozen one, where
+`alpha.n` also restarts at 1. -/
 @[req "REQ-29501-4.3.1.2-005" "REQ-29501-4.3.1.2-006" "REQ-29501-4.3.1.2-007"]
-theorem major_bump_resets (f v : ApiVersion) (c : Change)
-    (h : (applyNonFrozen f v c).major ≠ v.major) :
-    (applyNonFrozen f v c).minor = 0 ∧ (applyNonFrozen f v c).patch = 0 ∧
-    (applyNonFrozen f v c).nonFrozen = some 1 := by
-  have hc := (major_only_incompatible f v c).1 h
-  subst hc
-  rcases applyNonFrozen_cases f v .incompatible with ⟨_, e⟩ | ⟨_, e⟩
-  · simp [e] at h
-  · simp [e, bumpNumbers]
+theorem major_bump_resets (f v : ApiVersion) (c : Change) :
+    ((applyNonFrozen f v c).major ≠ v.major →
+      (applyNonFrozen f v c).minor = 0 ∧ (applyNonFrozen f v c).patch = 0 ∧
+      (applyNonFrozen f v c).nonFrozen = some 1) ∧
+    ((applyFrozen v c).major ≠ v.major →
+      (applyFrozen v c).minor = 0 ∧ (applyFrozen v c).patch = 0) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have hc := (major_only_incompatible f v c).1 h
+    subst hc
+    rcases applyNonFrozen_cases f v .incompatible with ⟨_, e⟩ | ⟨_, e⟩
+    · simp [e] at h
+    · simp [e, bumpNumbers]
+  · have hc := (major_only_incompatible f v c).2 h
+    subst hc
+    exact ⟨rfl, rfl⟩
 
-/-- When MINOR is incremented, PATCH becomes `0` and the fourth field `alpha.1`. -/
+/-- A new MINOR resets PATCH, for a frozen OpenAPI and for a non-frozen one, where `alpha.n`
+also restarts at 1. -/
 @[req "REQ-29501-4.3.1.2-009" "REQ-29501-4.3.1.2-010"]
-theorem minor_bump_resets (f v : ApiVersion) (c : Change)
-    (h : v.minor < (applyNonFrozen f v c).minor) :
-    (applyNonFrozen f v c).patch = 0 ∧ (applyNonFrozen f v c).nonFrozen = some 1 := by
-  have hc := (minor_only_feature f v c).1 h
-  subst hc
-  rcases applyNonFrozen_cases f v .feature with ⟨_, e⟩ | ⟨_, e⟩
-  · simp [e] at h
-  · simp [e, bumpNumbers]
+theorem minor_bump_resets (f v : ApiVersion) (c : Change) :
+    (v.minor < (applyNonFrozen f v c).minor →
+      (applyNonFrozen f v c).patch = 0 ∧ (applyNonFrozen f v c).nonFrozen = some 1) ∧
+    (v.minor < (applyFrozen v c).minor → (applyFrozen v c).patch = 0) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have hc := (minor_only_feature f v c).1 h
+    subst hc
+    rcases applyNonFrozen_cases f v .feature with ⟨_, e⟩ | ⟨_, e⟩
+    · simp [e] at h
+    · simp [e, bumpNumbers]
+  · have hc := (minor_only_feature f v c).2 h
+    subst hc
+    rfl
 
 /-- When PATCH is incremented, the fourth field becomes `alpha.1`. -/
 @[req "REQ-29501-4.3.1.2-012"]

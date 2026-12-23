@@ -54,19 +54,47 @@ inductive AuthState where
 /-- The authentication message exchange (step 3) repeats until the DN-AAA Server
 confirms success; the success may carry the DN response container,
 authorization data, a notification request and an IP address or prefix. -/
-@[req "REQ-23502-4.3.2.3-001" "REQ-23502-4.3.2.3-002"
-  "REQ-23502-4.3.2.3-003" "REQ-23502-4.3.2.3-004"]
+@[req "REQ-23502-4.3.2.3-001" "REQ-23502-4.3.2.3-002"]
 def authStep : AuthState → AaaAnswer → AuthState
   | .exchanging n, .challenge => .exchanging (n + 1)
   | .exchanging _, .success i => .authorized i
   | .exchanging _, .failure => .rejected
   | s, _ => s
 
-/-- Additional information the SMF receives with a successful authorization. -/
-@[req "REQ-23502-4.3.2.3-005" "REQ-23502-4.3.2.3-006"]
-def requestedExtras : AuthState → Bool × Option Nat
-  | .authorized i => (i.notifyRequest, i.allocatedAddress)
-  | _ => (false, none)
+/-- What the SMF does with a successful answer of the DN-AAA Server. -/
+inductive SmfUse where
+  /-- Take the SM PDU DN Response Container as the sign of success and send it to the UE. -/
+  | forwardResponseContainer (container : List UInt8)
+  /-- Apply the DN Authorization Data. -/
+  | applyAuthorizationData (data : List Nat)
+  /-- Notify the DN-AAA Server of the addresses, N6 routing information or MAC addresses. -/
+  | subscribeDnAaaNotification
+  /-- Give the PDU Session this IP address or IPv6 prefix. -/
+  | assignAddress (address : Nat)
+  deriving DecidableEq, Repr
+
+/-- The content that the DN-AAA Server may put in its successful answer. -/
+structure DnAaaSuccess where
+  /-- SM PDU DN Response Container. -/
+  responseContainer : Option (List UInt8)
+  /-- DN Authorization Data. -/
+  authorizationData : Option (List Nat)
+  /-- The request to get notified. -/
+  notificationRequested : Bool
+  /-- IP address or IPv6 prefix for the PDU Session. -/
+  address : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The DN-AAA Server may provide an SM PDU DN Response Container to indicate success, DN
+Authorization Data, a request to be notified and an IP address or IPv6 prefix; the SMF acts on
+each one that is present. -/
+@[req "REQ-23502-4.3.2.3-003" "REQ-23502-4.3.2.3-004" "REQ-23502-4.3.2.3-005"
+  "REQ-23502-4.3.2.3-006"]
+def onDnAaaSuccess (a : DnAaaSuccess) : List SmfUse :=
+  (a.responseContainer.map .forwardResponseContainer).toList ++
+    (a.authorizationData.map .applyAuthorizationData).toList ++
+    (if a.notificationRequested then [.subscribeDnAaaNotification] else []) ++
+    (a.address.map .assignAddress).toList
 
 /-- Any number of challenges keeps the session in the exchange. -/
 theorem authStep_challenges (k n : Nat) :
@@ -86,11 +114,30 @@ inductive SessionType where
   | unstructured
   deriving DecidableEq, Repr
 
-/-- For Ethernet PDU Sessions the SMF may instruct the UPF to handle VLAN tags on
-N6, N19 or the internal interface. -/
+/-- An interface of the UPF on which Ethernet frames of a PDU Session travel. -/
+inductive FrameInterface where
+  /-- N6. -/
+  | n6
+  /-- N19. -/
+  | n19
+  /-- The internal interface. -/
+  | internal
+  deriving DecidableEq, Repr
+
+/-- An instruction of the SMF to the UPF on the VLAN information of the frames. -/
+structure VlanInstruction where
+  /-- Where the frames are received and sent. -/
+  interfaces : List FrameInterface
+  /-- The VLAN tags to handle. -/
+  tags : List Nat
+  deriving DecidableEq, Repr
+
+/-- For a PDU Session of Ethernet type, the SMF may instruct the UPF to handle the VLAN
+information of its frames received and sent on N6, N19 or the internal interface. -/
 @[req "REQ-23502-4.3.2.3-007"]
-def vlanInstruction (t : SessionType) (configured : Bool) : Bool :=
-  t == .ethernet && configured
+def vlanHandling (t : SessionType) (chooses : Bool) (tags : List Nat) :
+    Option VlanInstruction :=
+  if t == .ethernet && chooses then some ⟨[.n6, .n19, .internal], tags⟩ else none
 
 /-- Events after establishment sent by the DN-AAA Server. -/
 inductive AaaEvent where
@@ -107,10 +154,25 @@ inductive SessionAction where
 
 /-- A DN-AAA revocation or authorization update makes the SMF release or update
 the PDU Session. -/
-@[req "REQ-23502-4.3.2.3-008" "REQ-23502-4.3.2.3-009"]
+@[req "REQ-23502-4.3.2.3-009"]
 def onAaaEvent : AaaEvent → SessionAction
   | .revoke => .release
   | .update d => .modify d
+
+/-- The authorization that the DN-AAA Server holds for a PDU Session. -/
+structure DnAuthorization where
+  /-- The session is authorized. -/
+  authorized : Bool
+  /-- DN authorization data. -/
+  data : Nat
+  deriving DecidableEq, Repr
+
+/-- The DN-AAA Server may revoke the authorization of a PDU Session or update its DN
+authorization data. -/
+@[req "REQ-23502-4.3.2.3-008"]
+def dnAaaChange (a : DnAuthorization) : AaaEvent → DnAuthorization
+  | .revoke => { a with authorized := false }
+  | .update d => { a with data := d }
 
 /-- Who starts a secondary re-authentication. -/
 inductive Initiator where
@@ -147,7 +209,7 @@ theorem mkReauthRequest_addresses (g : Option Nat) (a : List Nat) (r : ReauthReq
 /-- After an unsuccessful re-authentication the SMF may release the session and
 notifies the DN-AAA Server, which decides whether to keep it or to ask for its
 release. -/
-@[req "REQ-23502-4.3.2.3-013" "REQ-23502-4.3.2.3-014"]
+@[req "REQ-23502-4.3.2.3-013"]
 def onReauthFailure (smfReleases aaaKeeps : Bool) : SessionAction × Bool :=
   if smfReleases then (.release, true)
   else (if aaaKeeps then .none else .release, true)
@@ -155,6 +217,20 @@ def onReauthFailure (smfReleases aaaKeeps : Bool) : SessionAction × Bool :=
 /-- Failed re-authentication is always notified. -/
 theorem onReauthFailure_notifies (a b : Bool) : (onReauthFailure a b).2 = true := by
   cases a <;> rfl
+
+/-- What the DN-AAA Server decides for a session whose UE cannot be reached. -/
+inductive UnreachableDecision where
+  /-- Keep the PDU Session. -/
+  | keep
+  /-- Request its release. -/
+  | requestRelease
+  deriving DecidableEq, Repr
+
+/-- When the SMF informs the DN-AAA Server that the UE is not reachable for re-authentication,
+the server may keep the PDU Session or request its release. -/
+@[req "REQ-23502-4.3.2.3-014"]
+def onUeUnreachable (keeps : Bool) : UnreachableDecision :=
+  if keeps then .keep else .requestRelease
 
 /-- DN-AAA re-authorization without re-authentication starts at step 4. -/
 @[req "REQ-23502-4.3.2.3-015" "REQ-23502-4.3.2.3-016"]
@@ -165,6 +241,21 @@ def reauthorizationStart (localPolicyRequires : Bool) : Option Nat :=
 structure TunnelParams where
   lns : String
   deriving DecidableEq, Repr
+
+/-- PAP and CHAP authentication information in the Protocol Configuration Options. -/
+structure PcoAuthentication where
+  /-- PAP user name and password. -/
+  pap : Option (String × String)
+  /-- CHAP challenge and response. -/
+  chap : Option (List UInt8 × List UInt8)
+  deriving DecidableEq, Repr
+
+/-- The PDU Session establishment may include in the PCO authentication information for PAP,
+CHAP or both. -/
+@[req "REQ-23502-4.3.2.4-002"]
+def pcoAuthentication (includes : Bool) (pap : Option (String × String))
+    (chap : Option (List UInt8 × List UInt8)) : Option PcoAuthentication :=
+  if includes && (pap.isSome || chap.isSome) then some ⟨pap, chap⟩ else none
 
 /-- Information identifying the L2TP session. -/
 structure L2tpSessionInfo where
@@ -191,14 +282,33 @@ structure L2tpContext where
 
 /-- The SMF decides from local configuration whether L2TP is required and takes
 the tunnel parameters from the DN-AAA Server or from local configuration. -/
-@[req "REQ-23502-4.3.2.4-003" "REQ-23502-4.3.2.4-004" "REQ-23502-4.3.2.4-005"]
+@[req "REQ-23502-4.3.2.4-004"]
 def tunnelParams (c : L2tpContext) : Option TunnelParams :=
   if c.required then c.aaaParams.orElse fun _ => c.localParams else Option.none
 
+/-- The SMF may determine from its local configuration, for the DNN, that a PDU Session needs an
+L2TP session. -/
+@[req "REQ-23502-4.3.2.4-003"]
+def l2tpRequired (configuredDnns : List String) (dnn : String) : Bool :=
+  configuredDnns.contains dnn
+
+/-- LNS addressing information. -/
+inductive LnsAddress where
+  /-- An IP address. -/
+  | ip (address : Nat)
+  /-- A hostname. -/
+  | hostname (name : String)
+  deriving DecidableEq, Repr
+
+/-- The L2TP Tunnel parameters with the LNS addressing information, when they carry it. -/
+@[req "REQ-23502-4.3.2.4-005"]
+def lnsParameters (address : Option LnsAddress) (other : List Nat) :
+    Option LnsAddress × List Nat :=
+  (address, other)
+
 /-- The SMF sends tunnel and session information to the UPF over N4; the session
 information carries the calling number, the DNN and the PAP/CHAP data of the PCO. -/
-@[req "REQ-23502-4.3.2.4-006" "REQ-23502-4.3.2.4-007" "REQ-23502-4.3.2.4-002"
-  "REQ-23502-4.3.2.4-001"]
+@[req "REQ-23502-4.3.2.4-006" "REQ-23502-4.3.2.4-007"]
 def l2tpSetup (c : L2tpContext) : Option L2tpSetup :=
   (tunnelParams c).map fun t => ⟨t, ⟨c.supi, c.dnn, c.pcoAuth⟩⟩
 
@@ -216,7 +326,7 @@ structure LnsReply where
 /-- The UPF may open a new tunnel when none exists to the LNS; if the SMF asked
 the UPF to allocate the address, the UPF may take it from the LNS, which may also
 provide information such as the DNS server address. -/
-@[req "REQ-23502-4.3.2.4-008" "REQ-23502-4.3.2.4-009" "REQ-23502-4.3.2.4-010"]
+@[req "REQ-23502-4.3.2.4-008" "REQ-23502-4.3.2.4-009"]
 def upfHandle (tunnels : List TunnelParams) (s : L2tpSetup) (upfAllocates : Bool)
     (reply : LnsReply) : List TunnelParams × Option Nat × Option Nat :=
   (if tunnels.contains s.tunnel then tunnels else s.tunnel :: tunnels,
