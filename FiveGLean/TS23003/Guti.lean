@@ -161,7 +161,6 @@ theorem no_double_allocation_after_restart (lo w : Nat) (before after : List Tms
 /-- Clause 2.4: an MS does not check whether an allocated TMSI belongs to the
 range of the allocating node and uses it according to the specifications
 whatever its value. -/
-@[req "REQ-23003-2.4-008" "REQ-23003-2.4-009"]
 def msAccepts (_allocatingRange : Tmsi → Prop) (_t : Tmsi) : Prop := True
 
 theorem msAccepts_independent_of_range (r r' : Tmsi → Prop) (t : Tmsi) :
@@ -172,8 +171,18 @@ end Tmsi
 /-! ## Clause 2.5: LMSI -/
 
 /-- The LMSI consists of 4 octets. -/
-@[req "REQ-23003-2.5-001"]
 abbrev Lmsi := Fin (2 ^ 32)
+
+/-- The four octets of an LMSI, most significant first. -/
+def Lmsi.octets (l : Lmsi) : List (Fin 256) :=
+  [⟨l.val / 2 ^ 24, by have := l.isLt; omega⟩, ⟨l.val / 2 ^ 16 % 256, by omega⟩,
+    ⟨l.val / 2 ^ 8 % 256, by omega⟩, ⟨l.val % 256, by omega⟩]
+
+/-- The LMSI consists of 4 octets and may be allocated by the VLR: the octets sent for
+the allocation the VLR made, if it made one. -/
+@[req "REQ-23003-2.5-001"]
+def vlrLmsiOctets (allocated : Option Lmsi) : Option (List (Fin 256)) :=
+  allocated.map Lmsi.octets
 
 /-- The VLR shall not allocate the value zero. -/
 @[req "REQ-23003-2.5-002"]
@@ -191,8 +200,18 @@ theorem Lmsi.interpret?_allocatable (l : Lmsi) (h : l.Allocatable) : l.interpret
 /-! ## Clause 2.7: P-TMSI Signature -/
 
 /-- The P-TMSI Signature consists of 3 octets. -/
-@[req "REQ-23003-2.7-001"]
 abbrev PtmsiSignature := Fin (2 ^ 24)
+
+/-- The three octets of a P-TMSI Signature, most significant first. -/
+def PtmsiSignature.octets (s : PtmsiSignature) : List (Fin 256) :=
+  [⟨s.val / 2 ^ 16, by have := s.isLt; omega⟩, ⟨s.val / 2 ^ 8 % 256, by omega⟩,
+    ⟨s.val % 256, by omega⟩]
+
+/-- The P-TMSI Signature consists of 3 octets and may be allocated by the SGSN: the
+octets sent for the allocation the SGSN made, if it made one. -/
+@[req "REQ-23003-2.7-001"]
+def sgsnSignatureOctets (allocated : Option PtmsiSignature) : Option (List (Fin 256)) :=
+  allocated.map PtmsiSignature.octets
 
 /-- The network shall not allocate a P-TMSI Signature with all 24 bits equal
 to 1. -/
@@ -238,7 +257,6 @@ abbrev Tlli := Fin (2 ^ 32)
 /-- The types of TLLI of table 1. `reserved` covers the reserved ranges and
 the codespace left for other types of TLLI that may be introduced in the
 future. -/
-@[req "REQ-23003-2.6-001"]
 inductive TlliType where
   | localTlli
   | foreignTlli
@@ -252,6 +270,7 @@ inductive TlliType where
   deriving DecidableEq, Repr
 
 /-- The type of a TLLI according to table 1 (bits 31 to 27). -/
+@[req "REQ-23003-2.6-001"]
 def Tlli.type (t : Tlli) : TlliType :=
   if 3 * 2 ^ 30 ≤ t.val then .localTlli
   else if 2 ^ 31 ≤ t.val then .foreignTlli
@@ -575,7 +594,7 @@ def mapGutiToUtran (g : Guti) : UtranIdentity :=
 /-- The full P-TMSI Signature sent by the UE: the mapped 8 most significant
 bits followed by the two remaining octets filled by the UE according to
 TS 33.401 (a parameter of the mapping). -/
-@[req "REQ-23003-2.8.2.1.2-001"]
+@[req "REQ-23003-2.8.2.1.2-002"]
 def utranSignature (u : UtranIdentity) (fill : Fin (2 ^ 16)) : PtmsiSignature :=
   ⟨u.sigTop.val * 2 ^ 16 + fill.val, by have := u.sigTop.isLt; omega⟩
 
@@ -972,7 +991,6 @@ UE (2.10.2.2.2) to turn a 5G-GUTI into the GUTI to send to the old MME. -/
 def amfReverseMapFiveGGuti (g : FiveGGuti) : Guti := mapFiveGGutiToGuti g
 
 /-- The 5G-GUTI to GUTI to 5G-GUTI mapping is the identity. -/
-@[req "REQ-23003-2.10.2.1.2-001" "REQ-23003-2.10.2.2.2-001"]
 theorem mapGutiToFiveGGuti_mapFiveGGutiToGuti (g : FiveGGuti) :
     mapGutiToFiveGGuti (mapFiveGGutiToGuti g) = g := by
   obtain ⟨⟨p, ⟨⟨r, hr⟩, ⟨s, hs⟩, ⟨q, hq⟩⟩⟩, ⟨t, ht⟩⟩ := g

@@ -65,6 +65,7 @@ def explicitRoutingAllowed (_tls : Bool) : Bool := true
 def hopConnections (client server : String) (scps : List String) : List (String × String) :=
   (client :: scps).zip (scps ++ [server])
 
+@[req "REQ-29500-6.10.1-013"]
 theorem hopConnections_length (c s : String) (p : List String) :
     (hopConnections c s p).length = p.length + 1 := by
   simp [hopConnections]

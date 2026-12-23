@@ -52,21 +52,21 @@ inductive PlmnSource where
   deriving DecidableEq, Repr
 
 /-- From EMM-IDLE to EMM-CONNECTED, until the first handover: the selected PLMN. -/
-@[req "REQ-24301-5.4.2.3-003" "REQ-24301-5.4.2.3-004"]
+@[req "REQ-24301-5.4.2.3-004"]
 def plmnBeforeHandover (idleToConnectedUntilFirstHandover : Bool) : PlmnSource :=
   if idleToConnectedUntilFirstHandover then .selectedPlmn else .unknown
 
-/-- After a handover to S1 mode: the broadcast PLMN identity, or that of the GUTI in a shared
-network cell. -/
-@[req "REQ-24301-5.4.2.3-005" "REQ-24301-5.4.2.3-006" "REQ-24301-5.4.2.3-007"]
-def plmnAfterHandover (sharedCell validGuti : Bool) : PlmnSource :=
-  if !sharedCell then .broadcast else if validGuti then .gutiPlmn else .unknown
-
-/-- After inter-system handover from A/Gb or Iu mode (valid P-TMSI and RAI) or from N1 mode (valid
-5G-GUTI): the PLMN identity of the RAI or of the 5G-GUTI. -/
-@[req "REQ-24301-5.4.2.3-008" "REQ-24301-5.4.2.3-009"]
-def plmnAfterInterSystemHandover (fromAGbOrIuWithRai fromN1With5gGuti : Bool) : PlmnSource :=
-  if fromAGbOrIuWithRai then .raiPlmn else if fromN1With5gGuti then .fiveGGutiPlmn else .unknown
+/-- After a handover or inter-system handover to S1 mode: the broadcast PLMN identity; in a shared
+network cell that of the GUTI, and without a valid GUTI that of the RAI (from A/Gb or Iu mode with
+a valid P-TMSI and RAI) or of the 5G-GUTI (from N1 mode). -/
+@[req "REQ-24301-5.4.2.3-006" "REQ-24301-5.4.2.3-007" "REQ-24301-5.4.2.3-008" "REQ-24301-5.4.2.3-009"]
+def plmnAfterHandover (sharedCell validGuti fromAGbOrIuWithPtmsiRai fromN1With5gGuti : Bool) :
+    PlmnSource :=
+  if !sharedCell then .broadcast
+  else if validGuti then .gutiPlmn
+  else if fromAGbOrIuWithPtmsiRai then .raiPlmn
+  else if fromN1With5gGuti then .fiveGGutiPlmn
+  else .unknown
 
 /-- A successful challenge stores the new KASME in a new EPS security context in volatile memory. -/
 def storesNewContext (challengeSuccessful : Bool) : Bool := challengeSuccessful
@@ -85,16 +85,19 @@ inductive RandAction where
   deriving DecidableEq, Repr
 
 /-- A RAND equal to the stored one is not passed to the USIM; the stored RES is returned. -/
-@[req "REQ-24301-5.4.2.3-011" "REQ-24301-5.4.2.3-012"]
+@[req "REQ-24301-5.4.2.3-012"]
 def onAuthenticationRequest (st : RandStore) (rand : Nat) : RandAction :=
   match st.rand, st.res with
   | some r, some s => if r == rand then .answerWithStoredRes s else .passToUsim
   | _, _ => .passToUsim
 
-/-- Otherwise RAND is passed to the USIM, RAND and RES are overridden, and T3416 is started or
-reset and restarted. -/
-@[req "REQ-24301-5.4.2.3-013"]
-def storeAfterUsim (rand res : Nat) : RandStore := { rand := some rand, res := some res, t3416Running := true }
+/-- When RAND is passed to the USIM, the returned RES is stored with it, overriding the previous
+pair, and T3416 is started or reset and restarted. -/
+@[req "REQ-24301-5.4.2.3-011" "REQ-24301-5.4.2.3-013"]
+def storeAfterUsim (st : RandStore) (rand res : Nat) : Option RandStore :=
+  if onAuthenticationRequest st rand == .passToUsim then
+    some { rand := some rand, res := some res, t3416Running := true }
+  else none
 
 /-- Messages that delete the stored RAND and RES and stop T3416. -/
 inductive DeletingMessage where
@@ -102,7 +105,7 @@ inductive DeletingMessage where
   | other
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.4.2.3-014" "REQ-24301-5.4.2.3-015" "REQ-24301-5.4.2.3-016" "REQ-24301-5.4.2.3-017"]
+@[req "REQ-24301-5.4.2.3-015" "REQ-24301-5.4.2.3-016" "REQ-24301-5.4.2.3-017"]
 def deletesStoredRandA : DeletingMessage → Bool
   | .securityModeCommand => true
   | .serviceReject => true
@@ -116,9 +119,13 @@ def deletesStoredRandB : DeletingMessage → Bool
   | .authenticationReject => true
   | _ => false
 
-/-- The store after receiving a message. -/
+/-- The store after receiving a message: RAND and RES deleted and T3416 stopped for the listed
+messages. -/
+@[req "REQ-24301-5.4.2.3-014"]
 def afterMessage (st : RandStore) (m : DeletingMessage) : RandStore :=
-  if deletesStoredRandA m || deletesStoredRandB m then {} else st
+  if deletesStoredRandA m || deletesStoredRandB m then
+    { rand := none, res := none, t3416Running := false }
+  else st
 
 /-! ## 5.4.2.5 Authentication not accepted by the network -/
 
@@ -145,61 +152,133 @@ def rejectWithoutIdentification (imsiUsed decidesNoIdentification : Bool) : Bool
 /-- The network keeps the EMM context and EPS security context unchanged. -/
 def networkKeepsContexts (ctx : Option Nat) : Option Nat := ctx
 
-/-- Effect of the AUTHENTICATION REJECT on the UE. -/
+/-- Effect of the AUTHENTICATION REJECT on the identities of the UE. -/
 structure RejectEffect where
   eu3 : Bool := false
   deletesIdentity : Bool := false
   deletesKsi : Bool := false
-  resetsAttemptCounter : Bool := false
-  usimInvalid : Bool := false
-  counterGprsMax : Bool := false
-  counterNonGprsMax : Bool := false
-  legacyHandled : Bool := false
-  fiveGHandled : Bool := false
-  startsT3247 : Bool := false
-  abortsEmmProcedures : Bool := false
-  stopsTimers : Bool := false
-  deregistered : Bool := false
   deriving DecidableEq, Repr
 
 /-- With integrity check passed, or with T3245 configured: EU3, deletion of GUTI, TAI list, last
 visited TAI, equivalent PLMNs and KSIASME. -/
 @[req "REQ-24301-5.4.2.5-006"]
 def rejectIdentity (integrity t3245Configured : Bool) : RejectEffect :=
-  if integrity || t3245Configured then { eu3 := true, deletesIdentity := true, deletesKsi := true } else {}
+  if integrity || t3245Configured then { eu3 := true, deletesIdentity := true, deletesKsi := true }
+  else {}
 
-/-- The attempt counter of the procedure that triggered the authentication is reset. -/
+/-- The procedure the authentication was part of. -/
+inductive TriggeringProcedure where
+  | attach | trackingAreaUpdating | serviceRequest
+  deriving DecidableEq, Repr
+
+/-- The attempt counter of a procedure. -/
+inductive AttemptCounter where
+  | attachAttempts | trackingAreaUpdatingAttempts | serviceRequestAttempts
+  deriving DecidableEq, Repr
+
+/-- The counter the UE resets on a reject that passes the integrity check, or with T3245. -/
 @[req "REQ-24301-5.4.2.5-007"]
-def rejectResetsCounter (triggeredBy : Option Nat) : Bool := triggeredBy.isSome
+def rejectResetsCounter (integrity t3245Configured : Bool) (p : Option TriggeringProcedure) :
+    Option AttemptCounter :=
+  if integrity || t3245Configured then
+    p.map fun
+      | .attach => .attachAttempts
+      | .trackingAreaUpdating => .trackingAreaUpdatingAttempts
+      | .serviceRequest => .serviceRequestAttempts
+  else none
 
 /-- The USIM is invalid until switch off, USIM removal or T3245 expiry. -/
 @[req "REQ-24301-5.4.2.5-008"]
-def rejectUsimInvalid : RejectEffect := { usimInvalid := true }
+def rejectUsimInvalid (integrity t3245Configured switchedOff uiccRemoved t3245Expired : Bool) :
+    Bool :=
+  (integrity || t3245Configured) && !(switchedOff || uiccRemoved || t3245Expired)
 
+/-- The "SIM/USIM considered invalid" counters a UE may maintain; `none` when it does not. -/
+structure InvalidCounters where
+  gprs : Option Nat
+  nonGprs : Option Nat
+  deriving DecidableEq, Repr
+
+/-- Each maintained counter is set to its implementation-specific maximum. -/
 @[req "REQ-24301-5.4.2.5-009" "REQ-24301-5.4.2.5-010"]
-def rejectCounters (keepsGprs keepsNonGprs : Bool) : RejectEffect :=
-  { counterGprsMax := keepsGprs, counterNonGprsMax := keepsNonGprs }
+def rejectCounters (integrity t3245Configured : Bool) (c : InvalidCounters)
+    (maxGprs maxNonGprs : Nat) : InvalidCounters :=
+  if integrity || t3245Configured then
+    { gprs := c.gprs.map fun _ => maxGprs, nonGprs := c.nonGprs.map fun _ => maxNonGprs }
+  else c
 
+/-- Parameters of other systems that the UE also handles: the GMM and MM ones as in TS 24.008, the
+5GMM ones as in TS 24.501. -/
+inductive OtherSystemParameter where
+  | gmmState | gprsUpdateStatus | pTmsi | pTmsiSignature | rai | gprsCksn
+  | mmUpdateStatus | tmsi | lai | cksn
+  | fiveGmmState | fiveGsUpdateStatus | fiveGGuti | lastVisitedRegisteredTai | taiList | ngKsi
+  deriving DecidableEq, Repr
+
+/-- GMM and MM parameters when A/Gb or Iu mode is supported; 5GMM parameters in
+single-registration mode. -/
 @[req "REQ-24301-5.4.2.5-011" "REQ-24301-5.4.2.5-012"]
-def rejectDelegation (aGbOrIu singleReg : Bool) : RejectEffect :=
-  { legacyHandled := aGbOrIu, fiveGHandled := singleReg }
+def rejectDelegation (aGbOrIu singleRegistration : Bool) : List OtherSystemParameter :=
+  (if aGbOrIu then
+    [.gmmState, .gprsUpdateStatus, .pTmsi, .pTmsiSignature, .rai, .gprsCksn,
+     .mmUpdateStatus, .tmsi, .lai, .cksn]
+  else []) ++
+  (if singleRegistration then
+    [.fiveGmmState, .fiveGsUpdateStatus, .fiveGGuti, .lastVisitedRegisteredTai, .taiList, .ngKsi]
+  else [])
 
 /-- Without integrity protection, with T3416, T3418 or T3420 running and no T3245 configured, T3247
-starts (30 to 60 minutes, random) if not running. -/
+starts if not running, with a value drawn from the range of minutes returned. -/
 @[req "REQ-24301-5.4.2.5-013"]
-def startsT3247 (integrity t3416 t3418 t3420 t3245Configured t3247Running : Bool) : Bool :=
-  !integrity && (t3416 || t3418 || t3420) && !t3245Configured && !t3247Running
+def startsT3247 (integrity t3416 t3418 t3420 t3245Configured t3247Running : Bool) :
+    Option (Nat × Nat) :=
+  if !integrity && (t3416 || t3418 || t3420) && !t3245Configured && !t3247Running then
+    some (30, 60)
+  else none
 
-/-- On receipt the UE aborts EMM signalling, stops the timers and enters EMM-DEREGISTERED. -/
-@[req "REQ-24301-5.4.2.5-014" "REQ-24301-5.4.2.5-015"]
-def rejectActions : RejectEffect :=
-  { abortsEmmProcedures := true, stopsTimers := true, deregistered := true }
+/-- What the UE does at once on an AUTHENTICATION REJECT. -/
+structure RejectActions where
+  abortsEmmProcedures : Bool
+  stoppedTimers : List Nat
+  entersDeregistered : Bool
+  deriving DecidableEq, Repr
 
-/-- The MME may continue a current EMM specific procedure or PDN connectivity request procedure;
-on completion, or when not part of another procedure, it deactivates all non-emergency bearers,
-and considers the UE attached for emergency bearer services only. -/
+/-- On receipt the UE aborts EMM signalling, stops the listed timers that run and enters
+EMM-DEREGISTERED. -/
+@[req "REQ-24301-5.4.2.5-015"]
+def rejectActions (rejectReceived : Bool) (running : List Nat) : Option RejectActions :=
+  if rejectReceived then
+    some { abortsEmmProcedures := true,
+           stoppedTimers := running.filter
+             (fun t => [3410, 3416, 3417, 3430, 3421, 3418, 3420].contains t),
+           entersDeregistered := true }
+  else none
+
+/-- When the MME deactivates the non-emergency EPS bearers. -/
+inductive DeactivationPoint where
+  | authenticationCompletion | procedureCompletion
+  deriving DecidableEq, Repr
+
+/-- The exemption of a UE with an emergency PDN connection from the authentication failure
+handling. -/
+structure EmergencyExemption where
+  mayContinueProcedure : Bool
+  deactivatesNonEmergencyAt : DeactivationPoint
+  attachedForEmergencyOnly : Bool
+  deriving DecidableEq, Repr
+
+/-- With local requirements or operator preference, the MME may continue the ongoing procedure,
+deactivates the non-emergency bearers on completion and considers the UE attached for emergency
+bearer services only. -/
 @[req "REQ-24301-5.4.2.5-016" "REQ-24301-5.4.2.5-017" "REQ-24301-5.4.2.5-018"]
-def mmeAfterReject (continuesProcedure : Bool) : Bool × Bool × Bool := (continuesProcedure, true, true)
+def mmeAfterReject (emergencyPdn localPreference partOfAnotherProcedure : Bool) :
+    Option EmergencyExemption :=
+  if emergencyPdn && localPreference then
+    some { mayContinueProcedure := partOfAnotherProcedure,
+           deactivatesNonEmergencyAt :=
+             if partOfAnotherProcedure then .procedureCompletion else .authenticationCompletion,
+           attachedForEmergencyOnly := true }
+  else none
 
 def mmeMayContinueProcedure (emergencyOnly : Bool) : Bool := emergencyOnly
 
@@ -229,14 +308,15 @@ def afterAuthenticationFailure (_st : RandStore) : RandStore := {}
 /-! ## 5.4.2.7 Abnormal cases -/
 
 /-- Lower layer failure before the response: the network aborts; on the fifth expiry of T3460 it
-aborts the procedure and releases the NAS signalling connection, otherwise it retransmits. -/
+aborts the procedure and releases the NAS signalling connection, otherwise it retransmits and
+restarts T3460. -/
 inductive T3460Action where
-  | retransmit | abortAndRelease
+  | retransmitAndRestartT3460 | abortAndRelease
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.4.2.7-002" "REQ-24301-5.4.2.7-003"]
 def onT3460Expiry (expiryCount : Nat) : T3460Action :=
-  if expiryCount ≥ 5 then .abortAndRelease else .retransmit
+  if expiryCount ≥ 5 then .abortAndRelease else .retransmitAndRestartT3460
 
 /-- The failure item: cause, timer started and whether retransmission timers are stopped. -/
 structure FailureResponse where
@@ -247,18 +327,63 @@ structure FailureResponse where
 
 /-- Item c: MAC failure, timer T3418. -/
 @[req "REQ-24301-5.4.2.7-004" "REQ-24301-5.4.2.7-005"]
-def macFailureResponse : FailureResponse := { cause := 20, startsTimer := 3418, stopsRetransmissionTimers := true }
+def macFailureResponse (check : AutnCheck) : Option FailureResponse :=
+  if check == .macInvalid then
+    some { cause := 20, startsTimer := 3418, stopsRetransmissionTimers := true }
+  else none
 
-/-- Incorrect mapping: a new AUTHENTICATION REQUEST, which stops T3418; correct mapping: the
-network ends with an AUTHENTICATION REJECT. -/
-@[req "REQ-24301-5.4.2.7-009" "REQ-24301-5.4.2.7-010" "REQ-24301-5.4.2.7-011"]
-def mappingOutcome (mappingCorrect : Bool) : NetworkReaction × Bool :=
-  if mappingCorrect then (.authenticationReject, false) else (.restartAuthentication, true)
+/-- Item d: non-EPS authentication unacceptable, timer T3418. -/
+@[req "REQ-24301-5.4.2.7-015" "REQ-24301-5.4.2.7-016"]
+def nonEpsFailureResponse (check : AutnCheck) : Option FailureResponse :=
+  if check == .separationBitZero then
+    some { cause := 26, startsTimer := 3418, stopsRetransmissionTimers := true }
+  else none
 
-/-- A successful validation restarts the retransmission timers that were stopped. -/
+/-- Item e: synch failure, timer T3420. -/
+@[req "REQ-24301-5.4.2.7-023" "REQ-24301-5.4.2.7-024"]
+def synchFailureResponse (check : AutnCheck) : Option FailureResponse :=
+  if check == .sqnOutOfRange then
+    some { cause := 21, startsTimer := 3420, stopsRetransmissionTimers := true }
+  else none
+
+/-- Incorrect mapping: a new AUTHENTICATION REQUEST; correct mapping: the network ends with an
+AUTHENTICATION REJECT. -/
+@[req "REQ-24301-5.4.2.7-009" "REQ-24301-5.4.2.7-011"]
+def mappingOutcome (mappingCorrect : Bool) : NetworkReaction :=
+  if mappingCorrect then .authenticationReject else .restartAuthentication
+
+@[req "REQ-24301-5.4.2.7-020" "REQ-24301-5.4.2.7-022"]
+def mappingOutcomeNonEps (mappingCorrect : Bool) : NetworkReaction := mappingOutcome mappingCorrect
+
+/-- What the UE does with a new AUTHENTICATION REQUEST after a failure. -/
+structure NewRequestHandling where
+  stopsTimer : Option Nat
+  processesChallenge : Bool
+  deriving DecidableEq, Repr
+
+/-- T3418 or T3420 stops, if running, and the challenge is processed. -/
+@[req "REQ-24301-5.4.2.7-010" "REQ-24301-5.4.2.7-021" "REQ-24301-5.4.2.7-027"]
+def onNewRequestAfterFailure (runningTimer : Option Nat) : NewRequestHandling :=
+  { stopsTimer := runningTimer.filter (fun t => t == 3418 || t == 3420),
+    processesChallenge := true }
+
+/-- What the UE does once the network is validated. -/
+structure ValidatedResult where
+  sendsResponse : Bool
+  startedTimers : List Nat
+  deriving DecidableEq, Repr
+
+/-- A valid SQN and MAC: the response is sent and the stopped retransmission timers restart. -/
 @[req "REQ-24301-5.4.2.7-012"]
-def successRestartsTimers (validSqnAndMac : Bool) (stoppedTimers : List Nat) : List Nat :=
-  if validSqnAndMac then stoppedTimers else []
+def onValidatedRequest (validSqnAndMac : Bool) (stoppedTimers : List Nat) :
+    Option ValidatedResult :=
+  if validSqnAndMac then some { sendsResponse := true, startedTimers := stoppedTimers } else none
+
+/-- The same while T3420 runs. -/
+@[req "REQ-24301-5.4.2.7-028"]
+def onValidatedDuringT3420 (t3420Running validSqnAndMac : Bool) (stoppedTimers : List Nat) :
+    Option ValidatedResult :=
+  if t3420Running then onValidatedRequest validSqnAndMac stoppedTimers else none
 
 /-- A second request with an unresolved MAC during T3418 restarts item c, or item d for a UMTS
 challenge; an invalid SQN leads to item e. -/
@@ -266,28 +391,26 @@ challenge; an invalid SQN leads to item e. -/
 def secondRequestDuringT3418 (macUnresolved umts sqnInvalid : Bool) : Option Char :=
   if macUnresolved then some (if umts then 'd' else 'c') else if sqnInvalid then some 'e' else none
 
-/-- Item d: non-EPS authentication unacceptable, timer T3418. -/
-@[req "REQ-24301-5.4.2.7-015" "REQ-24301-5.4.2.7-016"]
-def nonEpsFailureResponse : FailureResponse :=
-  { cause := 26, startsTimer := 3418, stopsRetransmissionTimers := true }
+/-- The network's handling of the first "synch failure". -/
+structure Resynchronisation where
+  usesReturnedAuts : Bool
+  deletesUnusedVectors : Bool
+  obtainsNewVectors : Bool
+  initiatesAuthenticationWhenDone : Bool
+  deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.4.2.7-020" "REQ-24301-5.4.2.7-021" "REQ-24301-5.4.2.7-022"]
-def mappingOutcomeNonEps (mappingCorrect : Bool) : NetworkReaction × Bool := mappingOutcome mappingCorrect
+/-- On the first failure the network resynchronises with the returned AUTS and then initiates the
+authentication procedure. -/
+@[req "REQ-24301-5.4.2.7-025" "REQ-24301-5.4.2.7-026"]
+def resynchronisation (firstSynchFailure : Bool) : Option Resynchronisation :=
+  if firstSynchFailure then
+    some { usesReturnedAuts := true, deletesUnusedVectors := true, obtainsNewVectors := true,
+           initiatesAuthenticationWhenDone := true }
+  else none
 
-/-- Item e: synch failure, timer T3420. -/
-@[req "REQ-24301-5.4.2.7-023" "REQ-24301-5.4.2.7-024"]
-def synchFailureResponse : FailureResponse :=
-  { cause := 21, startsTimer := 3420, stopsRetransmissionTimers := true }
-
-/-- The network re-synchronises with the AUTS, then starts a new authentication; the UE stops
-T3420 on receipt of the AUTHENTICATION REQUEST. -/
-@[req "REQ-24301-5.4.2.7-025" "REQ-24301-5.4.2.7-026" "REQ-24301-5.4.2.7-027"]
-def resynchronisation (firstSynchFailure autsReturned : Bool) : Bool × Bool :=
-  (firstSynchFailure && autsReturned, true)
-
-/-- A validated network during T3420 gets a response and the timers are restarted; a second
-request during T3420 follows items c, d or e. -/
-@[req "REQ-24301-5.4.2.7-028" "REQ-24301-5.4.2.7-029"]
+/-- A second request while T3420 runs: items c or d for an unresolved MAC, item e for an invalid
+SQN. -/
+@[req "REQ-24301-5.4.2.7-029"]
 def requestDuringT3420 (validSqnAndMac macUnresolved umts sqnInvalid : Bool) : Option Char :=
   if validSqnAndMac then none
   else secondRequestDuringT3418 macUnresolved umts sqnInvalid
@@ -295,20 +418,51 @@ def requestDuringT3420 (validSqnAndMac macUnresolved umts sqnInvalid : Bool) : O
 /-- An AUTHENTICATION REJECT triggers the actions of clause 5.4.2.5. -/
 def rejectTriggersClause5425 (rejectReceived : Bool) : Bool := rejectReceived
 
-/-- The UE stops T3418 and T3420 and re-initiates the procedure that triggered the authentication. -/
+/-- The procedure re-initiated after a transmission failure. -/
 inductive Reinitiation where
   | tau | attach | none
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.4.2.7-033" "REQ-24301-5.4.2.7-034" "REQ-24301-5.4.2.7-035"]
-def reinitiate (triggeredByTau triggeredByAttach : Bool) : Reinitiation :=
-  if triggeredByTau then .tau else if triggeredByAttach then .attach else .none
+/-- The handling of a transmission failure for TAU and attach. -/
+structure TransmissionFailureActions where
+  stoppedTimers : List Nat
+  reinitiates : Reinitiation
+  deriving DecidableEq, Repr
 
-/-- Current TAI outside the TAI list: the authentication is aborted and a tracking area update
-initiated; the UE may skip the AUTHENTICATION RESPONSE. -/
-@[req "REQ-24301-5.4.2.7-036" "REQ-24301-5.4.2.7-037" "REQ-24301-5.4.2.7-040"]
-def taiNotInList (taiInList : Bool) (responseNotYetSent : Bool) : Bool × Bool :=
-  (!taiInList, !taiInList && responseNotYetSent)
+/-- T3418 and T3420 stop, if running, and the triggering TAU or attach is re-initiated. -/
+@[req "REQ-24301-5.4.2.7-033" "REQ-24301-5.4.2.7-034"]
+def reinitiate (running : List Nat) (triggeredByTau triggeredByAttach : Bool) :
+    TransmissionFailureActions :=
+  { stoppedTimers := running.filter (fun t => t == 3418 || t == 3420),
+    reinitiates := if triggeredByTau then .tau else if triggeredByAttach then .attach else .none }
+
+/-- The handling of a transmission failure for a service request. -/
+structure ServiceRequestFailureActions where
+  stoppedTimers : List Nat
+  abortsAuthentication : Bool
+  initiatesTau : Bool
+  deriving DecidableEq, Repr
+
+/-- T3418 and T3420 stop, if running; with a TAI change out of the TAI list the authentication is
+aborted and a tracking area update initiated. -/
+@[req "REQ-24301-5.4.2.7-035" "REQ-24301-5.4.2.7-036" "REQ-24301-5.4.2.7-037"]
+def serviceRequestTransmissionFailure (running : List Nat) (taiChanged taiInList : Bool) :
+    ServiceRequestFailureActions :=
+  { stoppedTimers := running.filter (fun t => t == 3418 || t == 3420),
+    abortsAuthentication := taiChanged && !taiInList,
+    initiatesTau := taiChanged && !taiInList }
+
+/-- What the UE may do when it leaves the TAI list before sending the response. -/
+structure CellChangeOption where
+  mayDiscardResponse : Bool
+  continuesWithTau : Bool
+  deriving DecidableEq, Repr
+
+@[req "REQ-24301-5.4.2.7-040"]
+def taiNotInList (taiInList responseSent : Bool) : Option CellChangeOption :=
+  if !taiInList && !responseSent then
+    some { mayDiscardResponse := true, continuesWithTau := true }
+  else none
 
 /-- The MME retransmits the AUTHENTICATION REQUEST after a handover failure or an intra MME
 handover into a TA of the list. -/
@@ -316,21 +470,34 @@ handover into a TA of the list. -/
 def mmeRetransmitsAfterHandover (intraMmeHandoverCompleted taiInList handoverFailed s1Exists : Bool) : Bool :=
   (intraMmeHandoverCompleted && taiInList) || (handoverFailed && s1Exists)
 
-/-- A reject while none of T3416, T3418 and T3420 runs is discarded, and the UE may release the RRC
-connection locally and treat the cell as barred. -/
+/-- What the UE does with an AUTHENTICATION REJECT it does not accept. -/
+structure IgnoredReject where
+  discards : Bool
+  mayReleaseRrcAndBarCell : Bool
+  deriving DecidableEq, Repr
+
+/-- A reject without integrity protection while none of T3416, T3418 and T3420 runs is discarded,
+and the UE may release the RRC connection locally and treat the cell as barred. -/
 @[req "REQ-24301-5.4.2.7-041" "REQ-24301-5.4.2.7-042"]
-def discardsRejectWithoutTimers (t3416 t3418 t3420 : Bool) : Bool × Bool :=
-  let d := !(t3416 || t3418 || t3420)
-  (d, d)
+def discardsRejectWithoutTimers (integrity t3416 t3418 t3420 : Bool) : Option IgnoredReject :=
+  if !integrity && !(t3416 || t3418 || t3420) then
+    some { discards := true, mayReleaseRrcAndBarCell := true }
+  else none
+
+/-- The number of consecutive authentication failures, the latest first; each entry is the failure
+cause and whether the challenge arrived while the timer of the previous failure was running. -/
+def consecutiveFailures : List (Nat × Bool) → Nat
+  | [] => 0
+  | (cause, whileTimerRunning) :: rest =>
+    if cause == 20 || cause == 21 || cause == 26 then
+      if whileTimerRunning then 1 + consecutiveFailures rest else 1
+    else 0
 
 /-- The network failed the check on expiry of T3418 or T3420, or on three consecutive failures
-(causes #20, #21, #26); challenges are consecutive only while the timer of the previous failure
-runs. -/
-@[req "REQ-24301-5.4.2.7-044" "REQ-24301-5.4.2.7-045" "REQ-24301-5.4.2.7-046"]
-def networkFailsCheck (t3418Expired t3420Expired : Bool) (consecutiveFailures : Nat) : Bool :=
-  t3418Expired || t3420Expired || consecutiveFailures ≥ 3
-
-def consecutiveChallenge (timerOfPreviousFailureRunning : Bool) : Bool := timerOfPreviousFailureRunning
+(causes #20, #21, #26). -/
+@[req "REQ-24301-5.4.2.7-045" "REQ-24301-5.4.2.7-046"]
+def networkFailsCheck (t3418Expired t3420Expired : Bool) (history : List (Nat × Bool)) : Bool :=
+  t3418Expired || t3420Expired || consecutiveFailures history ≥ 3
 
 /-- The MME may respond with the security mode control procedure selecting EIA0 and EEA0, or abort
 the authentication and continue with the current security context. -/
@@ -342,22 +509,56 @@ inductive MmeFailureResponse where
 def mmeMayRespond (nullAlgorithms : Bool) : MmeFailureResponse :=
   if nullAlgorithms then .nullAlgorithms else .abortKeepContext
 
-/-- The MME deactivates the non-emergency EPS bearers, after an ongoing PDN connectivity
-procedure completes, and considers the UE attached for emergency bearer services only. -/
+/-- What the MME does with the bearers of a UE with an emergency PDN connection. -/
+structure MmeEmergencyFailure where
+  deactivatesNow : Bool
+  deactivatesOnCompletion : Bool
+  attachedForEmergencyOnly : Bool
+  deriving DecidableEq, Repr
+
+/-- The non-emergency EPS bearers are deactivated, after an ongoing PDN connectivity procedure
+completes, and the UE is considered attached for emergency bearer services only. -/
 @[req "REQ-24301-5.4.2.7-050" "REQ-24301-5.4.2.7-051" "REQ-24301-5.4.2.7-052"]
-def mmeDeactivatesNonEmergency (pdnProcedureOngoing : Bool) : Bool × Bool × Bool :=
-  (!pdnProcedureOngoing, pdnProcedureOngoing, true)
+def mmeDeactivatesNonEmergency (emergencyPdn localPreference pdnProcedureOngoing : Bool) :
+    Option MmeEmergencyFailure :=
+  if emergencyPdn && localPreference then
+    some { deactivatesNow := !pdnProcedureOngoing, deactivatesOnCompletion := pdnProcedureOngoing,
+           attachedForEmergencyOnly := true }
+  else none
 
-/-- UE with an emergency PDN connection receives a SECURITY MODE COMMAND before T3418 or T3420
-expiry: the network passed the check. -/
-@[req "REQ-24301-5.4.2.7-053"]
-def emergencyPassedCheck (emergencyPdn smcBeforeExpiry : Bool) : Bool := emergencyPdn && smcBeforeExpiry
+/-- The effect of a SECURITY MODE COMMAND that arrives before T3418 or T3420 expires. -/
+structure SmcBeforeExpiry where
+  deemsNetworkPassed : Bool
+  stopsTimer : Nat
+  executesSecurityModeControl : Bool
+  deriving DecidableEq, Repr
 
-/-- An emergency PDN connection exempts the UE from item f on timer expiry; it keeps the current
-security context and deactivates the non-emergency bearers by UE requested PDN disconnect. -/
+/-- A UE with an emergency or RLOS PDN connection that sent an AUTHENTICATION FAILURE takes the
+command as proof that the network passed the check. -/
+@[req "REQ-24301-5.4.2.7-053" "REQ-24301-5.4.2.7-063"]
+def smcDuringFailureTimer (emergencyPdn rlosPdn sentFailure : Bool) (runningTimer : Option Nat) :
+    Option SmcBeforeExpiry :=
+  if (emergencyPdn || rlosPdn) && sentFailure then
+    (runningTimer.filter (fun t => t == 3418 || t == 3420)).map fun t =>
+      { deemsNetworkPassed := true, stopsTimer := t, executesSecurityModeControl := true }
+  else none
+
+/-- What a UE with an emergency or RLOS PDN connection does when T3418 or T3420 expires. -/
+structure ExpiryExemption where
+  deemsNetworkFailed : Bool
+  keepsSecurityContext : Bool
+  disconnectsNow : Bool
+  disconnectsOnCompletion : Bool
+  deriving DecidableEq, Repr
+
+/-- With an emergency PDN connection the UE does not follow item f; it keeps the security context
+and deactivates the non-emergency bearers by the UE requested PDN disconnect procedure. -/
 @[req "REQ-24301-5.4.2.7-054" "REQ-24301-5.4.2.7-055" "REQ-24301-5.4.2.7-056"]
-def emergencyOnExpiry (emergencyPdn : Bool) (pdnProcedureOngoing : Bool) : Bool × Bool × Bool :=
-  (!emergencyPdn, emergencyPdn && !pdnProcedureOngoing, emergencyPdn && pdnProcedureOngoing)
+def emergencyOnExpiry (emergencyPdn pdnProcedureOngoing : Bool) : Option ExpiryExemption :=
+  if emergencyPdn then
+    some { deemsNetworkFailed := false, keepsSecurityContext := true,
+           disconnectsNow := !pdnProcedureOngoing, disconnectsOnCompletion := pdnProcedureOngoing }
+  else none
 
 /-- The retransmission timers are restarted if they were stopped and their procedures are not
 completed. -/
@@ -371,14 +572,14 @@ def attachedForEmergencyOnly (emergencyPdn : Bool) : Bool := emergencyPdn
 /-- RLOS: the network considers the UE attached for access to RLOS. -/
 def networkConsidersRlos (rlosAttached : Bool) : Bool := rlosAttached
 
-/-- A UE with an RLOS PDN connection receives the SECURITY MODE COMMAND before the timer expires:
-the network passed the check. -/
-@[req "REQ-24301-5.4.2.7-063"]
-def rlosPassedCheck (rlosPdn smcBeforeExpiry : Bool) : Bool := rlosPdn && smcBeforeExpiry
-
-/-- On timer expiry the UE with an RLOS PDN connection keeps the security context. -/
+/-- On timer expiry the UE with an RLOS PDN connection does not follow item f and keeps the
+security context. -/
 @[req "REQ-24301-5.4.2.7-064" "REQ-24301-5.4.2.7-065"]
-def rlosOnExpiry (rlosPdn : Bool) : Bool × Bool := (!rlosPdn, rlosPdn)
+def rlosOnExpiry (rlosPdn : Bool) : Option ExpiryExemption :=
+  if rlosPdn then
+    some { deemsNetworkFailed := false, keepsSecurityContext := true,
+           disconnectsNow := false, disconnectsOnCompletion := false }
+  else none
 
 @[req "REQ-24301-5.4.2.7-066" "REQ-24301-5.4.2.7-067" "REQ-24301-5.4.2.7-068"]
 def rlosRestartsTimers (wasRunningAndStopped procedureCompleted : Bool) : Bool :=

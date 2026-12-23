@@ -252,10 +252,10 @@ def ueOnCompleteFailure (registered taiInList : Bool) : List UeAct :=
 
 /-- The UE on receipt of a NETWORK SLICE-SPECIFIC AUTHENTICATION COMMAND (clauses 5.4.7.2.1
 and 5.4.7.2.4). T3346 is stopped on every receipt, also when the COMMAND is ignored. -/
-@[req "REQ-24501-5.4.7.2.1-005" "REQ-24501-5.4.7.2.1-006" "REQ-24501-5.4.7.2.1-007"
-  "REQ-24501-5.4.7.2.1-008" "REQ-24501-5.4.7.2.4-004" "REQ-24501-5.4.7.2.4-005"
-  "REQ-24501-5.4.7.2.4-006" "REQ-24501-5.4.7.2.4-007" "REQ-24501-5.4.7.2.4-008"
-  "REQ-24501-5.4.7.2.4-009" "REQ-24501-5.4.7.2.4-010"]
+@[req "REQ-24501-5.4.7.2.1-005" "REQ-24501-5.4.7.2.1-007" "REQ-24501-5.4.7.2.1-008"
+  "REQ-24501-5.4.7.2.4-004" "REQ-24501-5.4.7.2.4-005" "REQ-24501-5.4.7.2.4-006"
+  "REQ-24501-5.4.7.2.4-007" "REQ-24501-5.4.7.2.4-008" "REQ-24501-5.4.7.2.4-009"
+  "REQ-24501-5.4.7.2.4-010"]
 def ueOnCommand (ongoing : UeOngoing) (s : SNssai) (eap : Bytes) : List UeAct :=
   match ongoing with
   | .deregistration true => [.stopT3346, .ignoreAndProceed]
@@ -272,7 +272,7 @@ def ueComplete (s : SNssai) (eap : Bytes) : UeAct := .sendComplete s eap
 
 /-- The UE passes the EAP-success or EAP-failure message and the S-NSSAI of a NETWORK
 SLICE-SPECIFIC AUTHENTICATION RESULT to the upper layers. -/
-@[req "REQ-24501-5.4.7.3.1-006" "REQ-24501-5.4.7.3.1-007" "REQ-24501-5.4.7.3.1-008"]
+@[req "REQ-24501-5.4.7.3.1-007" "REQ-24501-5.4.7.3.1-008"]
 def ueOnResult (s : SNssai) (eap : Bytes) : UeAct := .passToUpper s eap
 
 end FiveGLean.TS24501.MM.Nssaa
