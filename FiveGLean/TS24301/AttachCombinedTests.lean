@@ -11,17 +11,27 @@ namespace FiveGLean.TS24301
 open AttachMore
 
 #guard mmeSmsAccept.epsOnly && !mmeSmsAccept.smsOnlyIndicated
-#guard ueAfterSmsReject.counter == 0
-#guard usimInvalidForSms false false false
-#guard !usimInvalidForSms true false false
-#guard (smsTemporaryFailure 2).1.counter == 3
-#guard (smsTemporaryFailure 5).1.counter == 5
+#guard (ueAfterSmsReject .notAvailable).map (·.counter) == some 0
+#guard ueAfterSmsReject .congestion == none
+#guard usimInvalidForSms .notAvailable false false false
+#guard !usimInvalidForSms .notAvailable true false false
+#guard !usimInvalidForSms .notAvailableInPlmn false false false
+#guard (smsTemporaryFailure .networkFailure 2).map (fun s => (s.counter, s.startsT3411)) == some (3, true)
+#guard (smsTemporaryFailure .networkFailure 4).map (fun s => (s.counter, s.startsT3402)) == some (5, true)
+#guard (smsPersistentFailure .congestion).map (·.counter) == some 5
+#guard smsUntreatedStatus .other
+#guard mmeEmergencyAttachReject false true 3 == some 5
+#guard mmeEmergencyAttachReject true true 3 == none
 #guard emergencyRejectAction 5 == .noImsi
 #guard emergencyRejectAction 3 == .normalRejectAndInform
 #guard emergencyAbnormalInform "a" == .failureToAccessNetwork
 #guard emergencyAbnormalInform "c" == .failureOfProcedure
-#guard handoverRetryAction 19 == .epsAttach
-#guard handoverRetryAction 3 == .emergencyAttach
+#guard (sharedNetworkAbnormalOptions true "a").length == 2
+#guard emergencyPdnAbnormalA false true "a" == .failureToAccessNetwork
+#guard emergencyPdnAbnormalBcd false true true false "l" == []
+#guard handoverRetryAction true true "b" 19 == .epsAttachWithEmergencyHandover
+#guard handoverRetryAction true true "b" 3 == .emergencyAttachWithEmergencyHandover
+#guard handoverRetryAction true false "b" 19 == .none
 #guard mmeRejectsRlos false
 #guard !mmeRejectsRlos true
 #guard rlosActionSkipped true true

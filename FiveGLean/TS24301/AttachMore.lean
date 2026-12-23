@@ -33,34 +33,69 @@ structure SmsOnlyAccept where
 @[req "REQ-24301-5.5.1.2.4A-002" "REQ-24301-5.5.3.2.4A-002"]
 def mmeSmsAccept : SmsOnlyAccept := { epsOnly := true, smsOnlyIndicated := false, includesSmsStatus := true }
 
+/-- The values of the SMS services status IE; `other` is a value that clause 5.5.1.2.4A does not
+treat. -/
+inductive SmsServicesStatusValue where
+  | notAvailable
+  | notAvailableInPlmn
+  | networkFailure
+  | congestion
+  | other
+  deriving DecidableEq, Repr
+
 /-- State of the UE after an attach for EPS services and "SMS only". -/
 structure UeSmsState where
   t3410Running : Bool
   counter : Nat
   eu1 : Bool
   normalService : Bool
+  startsT3411 : Bool
+  startsT3402 : Bool
+  failedForSms : Bool
   deriving DecidableEq, Repr
 
-/-- SMS services not allowed: T3410 stops, the counter is reset, EU1 UPDATED and NORMAL-SERVICE. -/
+/-- The actions common to every SMS services status value: T3410 stops, EU1 UPDATED and
+EMM-REGISTERED.NORMAL-SERVICE. -/
+def smsAccepted (counter : Nat) : UeSmsState :=
+  { t3410Running := false, counter := counter, eu1 := true, normalService := true,
+    startsT3411 := false, startsT3402 := false, failedForSms := false }
+
+/-- "SMS services not available", in general or in this PLMN: the attempt counter is reset. -/
 @[req "REQ-24301-5.5.1.2.4A-003" "REQ-24301-5.5.1.2.4A-005"]
-def ueAfterSmsReject : UeSmsState :=
-  { t3410Running := false, counter := 0, eu1 := true, normalService := true }
+def ueAfterSmsReject (v : SmsServicesStatusValue) : Option UeSmsState :=
+  if v == .notAvailable || v == .notAvailableInPlmn then some (smsAccepted 0) else none
 
-/-- The USIM is invalid for SMS services until switch off, USIM removal or T3245 expiry. -/
+/-- "SMS services not available": the USIM is invalid for SMS services until switch off, USIM
+removal or T3245 expiry. -/
 @[req "REQ-24301-5.5.1.2.4A-004" "REQ-24301-5.5.3.2.4A-004"]
-def usimInvalidForSms (switchedOff uiccRemoved t3245Expired : Bool) : Bool :=
-  !(switchedOff || uiccRemoved || t3245Expired)
+def usimInvalidForSms (v : SmsServicesStatusValue) (switchedOff uiccRemoved t3245Expired : Bool) :
+    Bool :=
+  v == .notAvailable && !(switchedOff || uiccRemoved || t3245Expired)
 
-/-- A temporary failure: T3410 stops, the counter is incremented unless it is 5, then T3411 or T3402. -/
+/-- "Network failure": the counter is incremented unless it is 5, then T3411 below 5 and T3402 at
+5. -/
 @[req "REQ-24301-5.5.1.2.4A-009" "REQ-24301-5.5.1.2.4A-010" "REQ-24301-5.5.1.2.4A-011" "REQ-24301-5.5.1.2.4A-012"]
-def smsTemporaryFailure (counter : Nat) : UeSmsState × Bool :=
-  ({ t3410Running := false, counter := if counter < 5 then counter + 1 else counter,
-     eu1 := true, normalService := true }, counter < 5)
+def smsTemporaryFailure (v : SmsServicesStatusValue) (counter : Nat) : Option UeSmsState :=
+  if v == .networkFailure then
+    let c := if counter == 5 then 5 else counter + 1
+    some { smsAccepted c with startsT3411 := c < 5, startsT3402 := c == 5 }
+  else none
 
-/-- A persistent failure: counter 5, T3402, EU1, NORMAL-SERVICE; failed for SMS services. -/
-@[req "REQ-24301-5.5.1.2.4A-013" "REQ-24301-5.5.1.2.4A-014" "REQ-24301-5.5.1.2.4A-015" "REQ-24301-5.5.1.2.4A-016"]
-def smsPersistentFailure : UeSmsState × Bool :=
-  ({ t3410Running := false, counter := 5, eu1 := true, normalService := true }, true)
+/-- "Congestion": the counter is set to 5 and T3402 starts. -/
+@[req "REQ-24301-5.5.1.2.4A-013" "REQ-24301-5.5.1.2.4A-014" "REQ-24301-5.5.1.2.4A-015"]
+def smsPersistentFailure (v : SmsServicesStatusValue) : Option UeSmsState :=
+  if v == .congestion then some { smsAccepted 5 with startsT3402 := true } else none
+
+/-- A value that is not treated is an abnormal case: the attach failed for SMS services. -/
+@[req "REQ-24301-5.5.1.2.4A-016"]
+def smsUntreatedStatus (v : SmsServicesStatusValue) : Bool := v == .other
+
+/-- An attach for emergency bearer services that cannot be accepted is answered with ATTACH REJECT,
+with EMM cause #5 "IMEI not accepted" or the cause that clause 5.5.1.2.5 gives. -/
+@[req "REQ-24301-5.5.1.2.5A-001"]
+def mmeEmergencyAttachReject (canAccept imeiNotAccepted : Bool) (normalRejectCause : Nat) :
+    Option Nat :=
+  if canAccept then none else some (if imeiNotAccepted then 5 else normalRejectCause)
 
 /-- An emergency attach rejected with #5 leaves the UE in EMM-DEREGISTERED.NO-IMSI; other causes
 follow the normal reject and inform the upper layers. -/
@@ -69,7 +104,7 @@ inductive EmergencyRejectAction where
   | normalRejectAndInform
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.2.5A-001" "REQ-24301-5.5.1.2.5A-002" "REQ-24301-5.5.1.2.5A-003"]
+@[req "REQ-24301-5.5.1.2.5A-002" "REQ-24301-5.5.1.2.5A-003"]
 def emergencyRejectAction (cause : Nat) : EmergencyRejectAction :=
   if cause == 5 then .noImsi else .normalRejectAndInform
 
@@ -87,30 +122,66 @@ def emergencyAbnormalInform (caseName : String) : Informs :=
   else if caseName == "b" || caseName == "c" || caseName == "d" then .failureOfProcedure
   else .none
 
+/-- The two alternatives of a UE in a shared network after an abnormal case of an emergency
+attach. -/
+inductive SharedNetworkOption where
+  | inform (what : Informs)
+  | selectPlmnInSharedNetworkAndAttach
+  deriving DecidableEq, Repr
+
+/-- In a shared network the UE either informs the upper layers or performs a PLMN selection in the
+shared network. -/
 @[req "REQ-24301-5.5.1.2.5A-008" "REQ-24301-5.5.1.2.5A-009" "REQ-24301-5.5.1.2.5A-010" "REQ-24301-5.5.1.2.5A-011"]
-def sharedNetworkAbnormalInform (caseName : String) (informs : Bool) : Bool :=
-  informs && (caseName == "a" || caseName == "b" || caseName == "c" || caseName == "d")
+def sharedNetworkAbnormalOptions (sharedNetwork : Bool) (caseName : String) :
+    List SharedNetworkOption :=
+  if sharedNetwork && caseName == "a" then
+    [.inform .failureToAccessNetwork, .selectPlmnInSharedNetworkAndAttach]
+  else if sharedNetwork && (caseName == "b" || caseName == "c" || caseName == "d") then
+    [.inform .failureOfProcedure, .selectPlmnInSharedNetworkAndAttach]
+  else []
 
-/-- Abnormal case a) of an emergency PDN attach informs the upper layers of the failure to access. -/
+/-- Abnormal case a) of an attach that is not an emergency attach and initiates an emergency PDN
+connection informs the upper layers of the failure to access the network. -/
 @[req "REQ-24301-5.5.1.2.5B-007"]
-def emergencyPdnAbnormalA : Informs := .failureToAccessNetwork
+def emergencyPdnAbnormalA (emergencyAttachType requestTypeEmergency : Bool) (caseName : String) :
+    Informs :=
+  if !emergencyAttachType && requestTypeEmergency && caseName == "a" then .failureToAccessNetwork
+  else .none
 
-/-- Abnormal cases b), c), d), l and la of the emergency request. -/
+/-- The alternatives after the other abnormal cases of that attach. -/
+inductive EmergencyPdnOption where
+  | inform (what : Informs)
+  | epsEmergencyAttachWithPdnRequest
+  deriving DecidableEq, Repr
+
+/-- Cases b), c), d), and l) or la) when the wait time is ignored: in the PLMN of the last attempt
+the UE informs the upper layers or attempts an emergency attach. -/
 @[req "REQ-24301-5.5.1.2.5B-008" "REQ-24301-5.5.1.2.5B-009" "REQ-24301-5.5.1.2.5B-010"]
-def emergencyPdnAbnormalBcd (samePlmn : Bool) : Informs :=
-  if samePlmn then .failureOfProcedure else .none
+def emergencyPdnAbnormalBcd (emergencyAttachType requestTypeEmergency samePlmn
+    waitTimeIgnored : Bool) (caseName : String) : List EmergencyPdnOption :=
+  if !emergencyAttachType && requestTypeEmergency && samePlmn &&
+      (caseName == "b" || caseName == "c" || caseName == "d" ||
+        (waitTimeIgnored && (caseName == "l" || caseName == "la"))) then
+    [.inform .failureOfProcedure, .epsEmergencyAttachWithPdnRequest]
+  else []
 
-/-- A rejected "handover" request with an emergency PDU session to transfer is retried as an
-emergency handover attach; after EMM cause #19 an EPS attach, otherwise an emergency attach. -/
+/-- A rejected "handover" request with an emergency PDU session to transfer is retried with request
+type "handover of emergency bearer services": after EMM cause #19 in an EPS attach, otherwise in an
+emergency attach. -/
 inductive HandoverRetry where
-  | epsAttach
-  | emergencyAttach
+  | epsAttachWithEmergencyHandover
+  | emergencyAttachWithEmergencyHandover
   | none
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.5.1.2.5B-015" "REQ-24301-5.5.1.2.5B-016"]
-def handoverRetryAction (cause : Nat) : HandoverRetry :=
-  if cause == 19 then .epsAttach else .emergencyAttach
+def handoverRetryAction (requestTypeHandover transfersEmergencySession : Bool) (caseName : String)
+    (cause : Nat) : HandoverRetry :=
+  if requestTypeHandover && transfersEmergencySession &&
+      (caseName == "b" || caseName == "c" || caseName == "d" || caseName == "o") then
+    if cause == 19 then .epsAttachWithEmergencyHandover
+    else .emergencyAttachWithEmergencyHandover
+  else .none
 
 /-- RLOS: the MME rejects an attach for access to RLOS from a UE not in limited service state, with
 #35 or another cause. -/
