@@ -491,6 +491,8 @@ import FiveGLean.TS36331.InitiationSteps
 import FiveGLean.TS36331.OtherConfiguration
 import FiveGLean.TS36331.HandoverFailure
 import FiveGLean.TS36331.ScgReconfig
+import FiveGLean.TS36331.ReconfigSteps
+import FiveGLean.TS36331.FullConfigRelease
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
