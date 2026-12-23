@@ -348,7 +348,8 @@ def isValidN3IwfId (s : N3IwfId) : Bool :=
   isHexDigitsNonEmpty s
 
 /-- Encodes an N3IWF identifier value as an MSB-first hexadecimal string. -/
-@[req "REQ-29571-5.4.2-011" "REQ-29571-5.4.2-012" "REQ-29571-5.4.2-013"]
+@[req "REQ-29571-5.4.2-011" "REQ-29571-5.4.2-012" "REQ-29571-5.4.2-013"
+  "REQ-29571-5.4.4.10-005"]
 def encodeN3IwfId (val : Nat) : N3IwfId := encodeHexMin val
 
 /-- Table 5.4.2-1 / 5.4.4.10-1 example: N3IWF Id `0x5BD6` encodes as `"5BD6"`. -/
@@ -1457,7 +1458,7 @@ def SubscriptionMuteState.onEvent {α : Type} (st : SubscriptionMuteState α) (e
 
 /-- Applies a `NotificationFlag` transition: `RETRIEVAL` emits all buffered
 events and re-activates muting. -/
-@[req "REQ-29571-5.4.3.37-002"]
+@[req "REQ-29571-5.4.3.37-002" "REQ-29571-A.2-111"]
 def NotificationFlag.apply {α : Type} (flag : NotificationFlag)
     (st : SubscriptionMuteState α) : SubscriptionMuteState α × List α :=
   match flag with
