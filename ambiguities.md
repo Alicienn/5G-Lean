@@ -8059,3 +8059,20 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Interpretation chosen**: the server de-registers only when the last session of the user is terminated. `Swx.inv_step` shows that this keeps the HSS and the servers consistent, and `Swx.onEveryTermination_breaks` and `Swx.never_breaks` give traces on which the two other readings do not.
 - **Alternatives**: de-register on every STa termination, never de-register on SWm.
 - **CR reference**: none
+
+### AMB-3813305: TS 38.133 clause 5.6A.6.4 placeholder accuracy clause
+
+- **TS / clause**: TS 38.133, clause 5.6A.6.4 (REQ-38133-5.6A.6.4-005)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing
+- **Issue**: The UE Rx-Tx accuracy requirement of a 2 Rx RedCap UE with frequency hopping cites clause "10.1A.25.x.x.z", an unfilled placeholder.
+- **Interpretation chosen**: The model gives no accuracy clause for this case.
+
+### AMB-3813306: TS 38.133 clause 5.6A.2 cites clause 5.1.2B.3
+
+- **TS / clause**: TS 38.133, clause 5.6A.2 (REQ-38133-5.6A.2-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "Clause 5.1B.2 except clause 5.1B.2.2 and 5.1.2B.3 shall apply": there is no clause 5.1.2B.3.
+- **Interpretation chosen**: The reference is to clause 5.1B.2.3, replaced by clause 5.6A.2.2.
+
