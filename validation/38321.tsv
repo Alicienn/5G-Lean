@@ -3259,3 +3259,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-006	FiveGLean.TS38321.select4P
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-007	FiveGLean.TS38321.select4Ltm	a231c3e36304711f	507641f114facffc	c3d7ca6552dcbecb	preamble := p
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-008	FiveGLean.TS38321.select4Ltm	5b598ccbf5caf63b	507641f114facffc	c3d7ca6552dcbecb	ssb := some s
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-013	FiveGLean.TS38321.select4SiReq	fd75b26e0916963a	343acb6fd77cbc74	9009814a48774533	ssb := some (f.ssbAbove.getD f.anySsb)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-014	FiveGLean.TS38321.select4SiReq	b55f4d1d60f268fb	343acb6fd77cbc74	9009814a48774533	ssb := some (f.ssbAbove.getD f.anySsb)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-016	FiveGLean.TS38321.select4SiReq	36120d4305be3d31	343acb6fd77cbc74	9009814a48774533	preamble := siPre f
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-017	FiveGLean.TS38321.select4Sib1Req	55f15ec701744bbd	09e2e78bef98a7ea	87e7d93c113f4e43	ssb := some (f.ssbAbove.getD f.anySsb)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-018	FiveGLean.TS38321.select4Sib1Req	b55f4d1d60f268fb	09e2e78bef98a7ea	87e7d93c113f4e43	ssb := some (f.ssbAbove.getD f.anySsb)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-020	FiveGLean.TS38321.select4Sib1Req	36120d4305be3d31	09e2e78bef98a7ea	87e7d93c113f4e43	preamble := siPre f
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-040	FiveGLean.TS38321.select2	01e664268009ea38	366b0e57b697c5fb	9e93f9870d3c492f	| some s => select2DedSsb s f
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-015	FiveGLean.TS38321.deactivate	0402559a6b05467d	e8d0eee62e6f9075	f2d46ac7be0e49c7	.deactivateScell
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-016	FiveGLean.TS38321.deactivate	7fa6ec7340337894	e8d0eee62e6f9075	f2d46ac7be0e49c7	.stop .sCellDeactivationTimer
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-017	FiveGLean.TS38321.deactivate	6dd0f9eec08d7648	e8d0eee62e6f9075	f2d46ac7be0e49c7	.stopBwpInactivityTimer
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-018	FiveGLean.TS38321.deactivate	a12c3a127221ba9b	e8d0eee62e6f9075	f2d46ac7be0e49c7	.deactivateBwps
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-019	FiveGLean.TS38321.deactivate	0de4e5846b380330	e8d0eee62e6f9075	f2d46ac7be0e49c7	.clearConfiguredAssignmentsAndType2Grants
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-020	FiveGLean.TS38321.deactivate	6e2faa03b46eb68f	e8d0eee62e6f9075	f2d46ac7be0e49c7	.clearSemiPersistentCsiPusch
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-021	FiveGLean.TS38321.deactivate	9e8dcf223982791b	e8d0eee62e6f9075	f2d46ac7be0e49c7	.suspendCgType1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-022	FiveGLean.TS38321.deactivate	b1f9c941a4ddd9f7	e8d0eee62e6f9075	f2d46ac7be0e49c7	.flushHarq
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-023	FiveGLean.TS38321.deactivate	bcf2ad787cdf7ffe	e8d0eee62e6f9075	f2d46ac7be0e49c7	.cancelConsistentLbtFailure
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-004	FiveGLean.TS38321.scellNormalOperation	e24385feee5d1a40	1531db1ed110033f	faf873439745376f	.srsTransmissions
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-005	FiveGLean.TS38321.scellNormalOperation	05dc8f31b828552e	1531db1ed110033f	faf873439745376f	.csiReporting
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-007	FiveGLean.TS38321.scellNormalOperation	1828a89bab963b52	1531db1ed110033f	faf873439745376f	.pdcchMonitoringOnScell
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-008	FiveGLean.TS38321.scellNormalOperation	4591571a609352f5	1531db1ed110033f	faf873439745376f	.pdcchMonitoringForScell
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-009	FiveGLean.TS38321.scellPucchOperation	632c062602f485ba	9e0c3bc53be427cf	902b20843089438f	if cfg.pucchConfigured then [.pucchTransmissions] else []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-027	FiveGLean.TS38321.scellCsiLogging	5f2ecfa02c76f181	ccb0e2c3cf4f6e47	be4268e92a3eda1b	activated && configured
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-033	FiveGLean.TS38321.scellMonitorsMultiCellDci	9776c967b492b5f1	2fff7ab8c7a09db9	69f8efcc581a0c9b	activated || !inSet
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-003	FiveGLean.TS38321.activate	35f33f7a3462daf6	776c85d6add20954	1c6dd6394e80d137	(if wasDeactivated && trs then [ScellOutput.indicateTrs] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-006	FiveGLean.TS38321.activate	a3a309fd2079643d	776c85d6add20954	1c6dd6394e80d137	(if cfg.csiLogging then [ScellOutput.csiLogging] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.9-010	FiveGLean.TS38321.activate	00386c23642d67d1	776c85d6add20954	1c6dd6394e80d137	(if cfg.firstBwpDormant then [ScellOutput.stopBwpInactivityTimer]
