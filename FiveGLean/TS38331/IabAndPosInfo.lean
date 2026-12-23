@@ -23,96 +23,98 @@ inductive Usage where
   | all
   deriving Repr, DecidableEq
 
-inductive IpKind where
-  | v4Address
-  | v6Address
-  | v6Prefix
+/-- What an IAB-MT asks for, per usage. IPv6 prefixes are asked for only when
+no IPv6 address is. -/
+structure IpRequest where
+  ipv4Counts : List (Usage × Nat) := []
+  ipv6Counts : List (Usage × Nat) := []
+  prefixUsages : List Usage := []
   deriving Repr, DecidableEq
 
-/-- What is asked for, or reported, for one usage. -/
-structure IpItem where
-  kind : IpKind
-  usage : Usage
-  value : Nat
-  deriving Repr, DecidableEq
-
-structure OtherInfo where
-  requests : List (IpKind × Usage × Nat) := []
-  reports : List IpItem := []
+structure RequestFields where
+  ipv4AddressNumReq : List (Usage × Nat)
+  ipv6AddressNumReq : List (Usage × Nat)
+  ipv6AddressPrefixReq : List Usage
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.7.12.3-002" "REQ-38331-5.7.12.3-003" "REQ-38331-5.7.12.3-004"]
-def requestEntry (usage : Usage) (kind : IpKind) (count : Nat) : IpKind × Usage × Nat :=
-  match kind with
-  | .v6Prefix => (kind, usage, 1)
-  | _ => (kind, usage, count)
+def requestFields (r : IpRequest) : RequestFields :=
+  ⟨r.ipv4Counts, r.ipv6Counts, if r.ipv6Counts.isEmpty then r.prefixUsages else []⟩
 
-/-- A prefix is only asked for, not counted. -/
-theorem prefix_is_a_flag (u : Usage) (n : Nat) : (requestEntry u .v6Prefix n).2.2 = 1 := rfl
+/-- The addresses of a report, in the field of their usage. -/
+structure IpFields where
+  f1cTraffic : List Nat := []
+  f1uTraffic : List Nat := []
+  nonF1Traffic : List Nat := []
+  allTraffic : List Nat := []
+  deriving Repr, DecidableEq
 
-/-- The field of the report an address goes in. -/
+def of (u : Usage) (items : List (Usage × Nat)) : List Nat :=
+  (items.filter (·.1 == u)).map (·.2)
+
 @[req "REQ-38331-5.7.12.3-005" "REQ-38331-5.7.12.3-006" "REQ-38331-5.7.12.3-007"
   "REQ-38331-5.7.12.3-008"]
-def fieldOfUsage : Usage → String
-  | .f1c => "f1-C-Traffic-IP-Address"
-  | .f1u => "f1-U-Traffic-IP-Address"
-  | .nonF1 => "non-f1-Traffic-IP-Address"
-  | .all => "all-Traffic-IAB-IP-Address"
+def ipFields (items : List (Usage × Nat)) : IpFields :=
+  ⟨of .f1c items, of .f1u items, of .nonF1 items, of .all items⟩
 
-theorem usages_distinct (a b : Usage) (h : fieldOfUsage a = fieldOfUsage b) : a = b := by
-  cases a <;> cases b <;> first | rfl | exact absurd h (by decide)
-
+/-- `iab-IPv6-AddressReport`. -/
 @[req "REQ-38331-5.7.12.3-009" "REQ-38331-5.7.12.3-010" "REQ-38331-5.7.12.3-011"
   "REQ-38331-5.7.12.3-012"]
-def addressReport (items : List IpItem) : List (String × Nat) :=
-  (items.filter (·.kind == .v6Address)).map fun i => (fieldOfUsage i.usage, i.value)
+def addressReport (addresses : List (Usage × Nat)) : Option IpFields :=
+  if addresses.isEmpty then none else some (ipFields addresses)
+
+/-- `iab-IPv6-PrefixReport`, reported when no IPv6 address is. -/
+@[req "REQ-38331-5.7.12.3-014" "REQ-38331-5.7.12.3-015" "REQ-38331-5.7.12.3-016"
+  "REQ-38331-5.7.12.3-017"]
+def prefixReport (addresses prefixes : List (Usage × Nat)) : Option IpFields :=
+  if addresses.isEmpty && !prefixes.isEmpty then some (ipFields prefixes) else none
 
 /-- An address for all traffic goes in the field for all traffic. -/
 @[req "REQ-38331-5.7.12.3-013"]
-theorem address_all_traffic (items : List IpItem) (i : IpItem) (h : i ∈ items)
-    (k : i.kind = .v6Address) (u : i.usage = .all) :
-    ("all-Traffic-IAB-IP-Address", i.value) ∈ addressReport items := by
-  refine List.mem_map.mpr ⟨i, List.mem_filter.mpr ⟨h, by simp [k]⟩, ?_⟩
-  simp [u, fieldOfUsage]
-
-@[req "REQ-38331-5.7.12.3-014" "REQ-38331-5.7.12.3-015" "REQ-38331-5.7.12.3-016"
-  "REQ-38331-5.7.12.3-017"]
-def prefixReport (items : List IpItem) : List (String × Nat) :=
-  (items.filter (·.kind == .v6Prefix)).map fun i => (fieldOfUsage i.usage, i.value)
-
-def message (requests : List (IpKind × Usage × Nat)) (items : List IpItem) : OtherInfo :=
-  ⟨requests, items⟩
+theorem address_all_traffic (addresses : List (Usage × Nat)) (v : Nat)
+    (h : (.all, v) ∈ addresses) : ∃ f, addressReport addresses = some f ∧ v ∈ f.allTraffic := by
+  refine ⟨ipFields addresses, ?_, ?_⟩
+  · cases addresses <;> simp_all [addressReport]
+  · exact List.mem_map.2 ⟨(.all, v), List.mem_filter.2 ⟨h, by simp⟩, rfl⟩
 
 @[req "REQ-38331-5.7.12.3-018"]
-theorem prefix_all_traffic (items : List IpItem) (i : IpItem) (h : i ∈ items)
-    (k : i.kind = .v6Prefix) (u : i.usage = .all) :
-    ("all-Traffic-IAB-IP-Address", i.value) ∈ prefixReport items := by
-  refine List.mem_map.mpr ⟨i, List.mem_filter.mpr ⟨h, by simp [k]⟩, ?_⟩
-  simp [u, fieldOfUsage]
+theorem prefix_all_traffic (prefixes : List (Usage × Nat)) (v : Nat) (h : (.all, v) ∈ prefixes) :
+    ∃ f, prefixReport [] prefixes = some f ∧ v ∈ f.allTraffic := by
+  refine ⟨ipFields prefixes, ?_, ?_⟩
+  · cases prefixes <;> simp_all [prefixReport]
+  · exact List.mem_map.2 ⟨(.all, v), List.mem_filter.2 ⟨h, by simp⟩, rfl⟩
 
-theorem reports_complete (items : List IpItem) (i : IpItem) (h : i ∈ items)
-    (k : i.kind = .v6Prefix) : (fieldOfUsage i.usage, i.value) ∈ prefixReport items := by
-  refine List.mem_map.mpr ⟨i, List.mem_filter.mpr ⟨h, ?_⟩, rfl⟩
-  simp [k]
+structure OtherInfo where
+  request : Option RequestFields
+  ipv4Report : Option IpFields
+  ipv6AddressReport : Option IpFields
+  ipv6PrefixReport : Option IpFields
+  deriving Repr, DecidableEq
+
+def message (request : Option IpRequest) (ipv4 ipv6 prefixes : List (Usage × Nat)) : OtherInfo :=
+  ⟨request.map requestFields, if ipv4.isEmpty then none else some (ipFields ipv4),
+    addressReport ipv6, prefixReport ipv6 prefixes⟩
 
 inductive Path where
-  | srb1
   | srb3
   | embeddedEutra
   | embeddedNr
+  | direct
   deriving Repr, DecidableEq
 
-/-- Over SRB3 if set up for the SCG, else embedded in the MCG's transfer, and
-directly without dual connectivity. -/
+/-- In (NG)EN-DC, or in NR-DC towards the CU of the SN, over SRB3 if
+configured, else embedded in the MCG's transfer; else directly. -/
 @[req "REQ-38331-5.7.12.3-019" "REQ-38331-5.7.12.3-020" "REQ-38331-5.7.12.3-021"
   "REQ-38331-5.7.12.3-022"]
-def path (forScg srb3 enDc : Bool) : Path :=
-  if !forScg then .srb1 else if srb3 then .srb3 else if enDc then .embeddedEutra else .embeddedNr
+def path (enDc nrDcTowardsSn srb3 : Bool) : Path :=
+  if enDc || nrDcTowardsSn then
+    if srb3 then .srb3 else if enDc then .embeddedEutra else .embeddedNr
+  else .direct
 
 @[req "REQ-38331-5.7.12.2-002"]
-def onInitiation (requests : List (IpKind × Usage × Nat)) (items : List IpItem)
-    (forScg srb3 enDc : Bool) : OtherInfo × Path :=
-  (message requests items, path forScg srb3 enDc)
+def onInitiation (request : Option IpRequest) (ipv4 ipv6 prefixes : List (Usage × Nat))
+    (enDc nrDcTowardsSn srb3 : Bool) : OtherInfo × Path :=
+  (message request ipv4 ipv6 prefixes, path enDc nrDcTowardsSn srb3)
 
 /-! ## Positioning assistance information (5.7.14) -/
 
@@ -128,21 +130,28 @@ structure Association where
   deriving Repr, DecidableEq
 
 /-- A capable UE may report once configured to. -/
-@[req "REQ-38331-5.7.14.2-001" "REQ-38331-5.7.14.2-003"]
+@[req "REQ-38331-5.7.14.2-001"]
 def mayReport (capable configured : Bool) : Bool := capable && configured
+
+/-- Each TEG ID with its SRS resources and the time they were associated. -/
+@[req "REQ-38331-5.7.14.3-004"]
+def associations (tegs : List (Nat × List Nat)) (now : Nat) : List Association :=
+  tegs.map fun t => ⟨t.1, t.2, now⟩
 
 structure Assistance where
   associations : List Association
   errorMargin : Option Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.14.3-003" "REQ-38331-5.7.14.3-004" "REQ-38331-5.7.14.3-006"]
-def assistance (associations : List Association) (margin : Option Nat) : Assistance :=
-  ⟨associations, margin⟩
+/-- Initiating the procedure sends the association. -/
+@[req "REQ-38331-5.7.14.2-003"]
+def assistanceMessage (tegs : List (Nat × List Nat)) (now : Nat) (margin : Option Nat) :
+    Assistance :=
+  ⟨associations tegs now, margin⟩
 
 /-- The periods at which the results go out: every period, or only the first
 one. -/
-@[req "REQ-38331-5.7.14.3-002" "REQ-38331-5.7.14.3-005" "REQ-38331-5.7.14.3-007"]
+@[req "REQ-38331-5.7.14.3-002" "REQ-38331-5.7.14.3-005"]
 def reportTimes (r : Reporting) (period periods : Nat) : List Nat :=
   match r with
   | .oneShot => [period]
@@ -155,15 +164,18 @@ theorem periodic_each_period (p n : Nat) : (reportTimes .periodic p n).length = 
 
 /-! ## Positioning SRS in RRC_INACTIVE (5.7.20) -/
 
-/-- With preconfigured validity areas, the UE applies the SRS of the area of
-the cell it is on and asks lower layers to transmit. -/
-@[req "REQ-38331-5.7.20-001" "REQ-38331-5.7.20-002"]
-def srsForCell (areas : List (List Nat × Nat)) (cell : Nat) : Option Nat :=
-  (areas.find? fun a => a.1.contains cell).map (·.2)
+/-- After a release answering a resume for SRS positioning, the preconfigured
+SRS of the validity area of the camped cell is applied and lower layers start
+its transmission. -/
+@[req "REQ-38331-5.7.20-002"]
+def srsForCell (releaseAfterPosResume : Bool) (areas : List (List Nat × Nat)) (cell : Nat) :
+    Option Nat :=
+  if releaseAfterPosResume then (areas.find? fun a => a.1.contains cell).map (·.2) else none
 
-theorem srs_from_area_of_cell (areas : List (List Nat × Nat)) (cell srs : Nat)
-    (h : srsForCell areas cell = some srs) : ∃ a ∈ areas, cell ∈ a.1 ∧ a.2 = srs := by
-  obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.mp h
-  exact ⟨a, List.mem_of_find?_eq_some ha, by simpa using List.find?_some ha, rfl⟩
+theorem srs_from_area_of_cell (areas : List (List Nat × Nat)) (b : Bool) (cell srs : Nat)
+    (h : srsForCell b areas cell = some srs) : ∃ a ∈ areas, cell ∈ a.1 ∧ a.2 = srs := by
+  cases b <;> simp [srsForCell] at h
+  obtain ⟨l, h1⟩ := h
+  exact ⟨(l, srs), List.mem_of_find?_eq_some h1, by simpa using List.find?_some h1, rfl⟩
 
 end FiveGLean.TS38331.IabPos

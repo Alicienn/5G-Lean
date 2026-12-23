@@ -15,6 +15,16 @@ namespace FiveGLean.TS38331.UaiPrefs
 
 open FiveGLean.Spec
 
+/-! ## Inclusion of a preference
+
+An information element is present when the report is initiated for it; its
+fields are present only while the UE has a preference. An element present and
+empty tells the network that the preference is withdrawn. -/
+
+/-- The element, when the message is initiated to provide it. -/
+def preferenceIe {α : Type} (initiated : Bool) (content : α) : Option α :=
+  if initiated then some content else none
+
 /-! ## DRX, bandwidth, carriers and layers -/
 
 structure Drx where
@@ -26,13 +36,14 @@ structure Drx where
 
 @[req "REQ-38331-5.7.4.3-066" "REQ-38331-5.7.4.3-067" "REQ-38331-5.7.4.3-068"
   "REQ-38331-5.7.4.3-069"]
-def drxPreference (preferred : Option Drx) : Drx := preferred.getD {}
+def drxPreference (initiated : Bool) (preferred : Option Drx) : Option Drx :=
+  preferenceIe initiated (preferred.getD {})
 
 @[req "REQ-38331-5.7.4.3-070"]
-theorem drx_preference_kept (d : Drx) : drxPreference (some d) = d := rfl
+theorem drx_preference_kept (d : Drx) : drxPreference true (some d) = some d := rfl
 
 @[req "REQ-38331-5.7.4.3-071"]
-theorem no_drx_preference_empty : drxPreference none = {} := rfl
+theorem no_drx_preference_empty : drxPreference true none = some {} := rfl
 
 /-- A downlink and uplink pair. -/
 abbrev Pair := Nat × Nat
@@ -44,27 +55,31 @@ structure MaxBw where
 
 @[req "REQ-38331-5.7.4.3-072" "REQ-38331-5.7.4.3-073" "REQ-38331-5.7.4.3-074"
   "REQ-38331-5.7.4.3-075"]
-def maxBwFr1 (fr1 : Option Pair) : MaxBw := { fr1 }
+def maxBwFr1 (initiated : Bool) (fr1 : Option Pair) : Option MaxBw :=
+  preferenceIe initiated { fr1 }
 
 @[req "REQ-38331-5.7.4.3-076" "REQ-38331-5.7.4.3-077" "REQ-38331-5.7.4.3-078"]
-def maxBw (fr1 fr2 : Option Pair) : MaxBw := { maxBwFr1 fr1 with fr2 }
+def maxBw (initiated : Bool) (fr1 fr2 : Option Pair) : Option MaxBw :=
+  (maxBwFr1 initiated fr1).map fun m => { m with fr2 }
 
 @[req "REQ-38331-5.7.4.3-079"]
-theorem no_bandwidth_preference_empty : maxBw none none = {} := rfl
+theorem no_bandwidth_preference_empty : maxBw true none none = some {} := rfl
 
 @[req "REQ-38331-5.7.4.3-080" "REQ-38331-5.7.4.3-081" "REQ-38331-5.7.4.3-082"
   "REQ-38331-5.7.4.3-083"]
-def maxBwFr22 (fr22 : Option Pair) : Option Pair := fr22
+def maxBwFr22 (initiated : Bool) (fr22 : Option Pair) : Option (Option Pair) :=
+  preferenceIe initiated fr22
 
 @[req "REQ-38331-5.7.4.3-084"]
-theorem no_fr22_bandwidth_empty : maxBwFr22 none = none := rfl
+theorem no_fr22_bandwidth_empty : maxBwFr22 true none = some none := rfl
 
 @[req "REQ-38331-5.7.4.3-085" "REQ-38331-5.7.4.3-086" "REQ-38331-5.7.4.3-087"
   "REQ-38331-5.7.4.3-088"]
-def maxCc (sCells : Option Pair) : Option Pair := sCells
+def maxCc (initiated : Bool) (sCells : Option Pair) : Option (Option Pair) :=
+  preferenceIe initiated sCells
 
 @[req "REQ-38331-5.7.4.3-089"]
-theorem no_cc_preference_empty : maxCc none = none := rfl
+theorem no_cc_preference_empty : maxCc true none = some none := rfl
 
 /-- The implicit request to release the SCG: zero bandwidth and zero carriers
 in every configured preference. -/
@@ -78,20 +93,23 @@ structure Mimo where
 
 @[req "REQ-38331-5.7.4.3-090" "REQ-38331-5.7.4.3-091" "REQ-38331-5.7.4.3-092"
   "REQ-38331-5.7.4.3-093"]
-def mimoFr1 (fr1 : Option Pair) : Mimo := { fr1 }
+def mimoFr1 (initiated : Bool) (fr1 : Option Pair) : Option Mimo :=
+  preferenceIe initiated { fr1 }
 
 @[req "REQ-38331-5.7.4.3-094" "REQ-38331-5.7.4.3-095" "REQ-38331-5.7.4.3-096"]
-def mimo (fr1 fr2 : Option Pair) : Mimo := { mimoFr1 fr1 with fr2 }
+def mimo (initiated : Bool) (fr1 fr2 : Option Pair) : Option Mimo :=
+  (mimoFr1 initiated fr1).map fun m => { m with fr2 }
 
 @[req "REQ-38331-5.7.4.3-097"]
-theorem no_mimo_preference_empty : mimo none none = {} := rfl
+theorem no_mimo_preference_empty : mimo true none none = some {} := rfl
 
 @[req "REQ-38331-5.7.4.3-098" "REQ-38331-5.7.4.3-099" "REQ-38331-5.7.4.3-100"
   "REQ-38331-5.7.4.3-101"]
-def mimoFr22 (fr22 : Option Pair) : Option Pair := fr22
+def mimoFr22 (initiated : Bool) (fr22 : Option Pair) : Option (Option Pair) :=
+  preferenceIe initiated fr22
 
 @[req "REQ-38331-5.7.4.3-102"]
-theorem no_fr22_mimo_empty : mimoFr22 none = none := rfl
+theorem no_fr22_mimo_empty : mimoFr22 true none = some none := rfl
 
 /-! ## Minimum scheduling offset -/
 
@@ -164,13 +182,16 @@ inductive RrcState where
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.7.4.3-120" "REQ-38331-5.7.4.3-121"]
-def releasePreference (desired : RrcState) : RrcState := desired
+def releasePreference (initiated : Bool) (desired : RrcState) : Option RrcState :=
+  preferenceIe initiated desired
 
 @[req "REQ-38331-5.7.4.3-122" "REQ-38331-5.7.4.3-123"]
-def referenceTimeInfoPreference (wanted : Bool) : Bool := wanted
+def referenceTimeInfoPreference (initiated wanted : Bool) : Option Bool :=
+  preferenceIe initiated wanted
 
 @[req "REQ-38331-5.7.4.3-124" "REQ-38331-5.7.4.3-125"]
-def ulGapPreference (pattern : Option Nat) : Option Nat := pattern
+def ulGapPreference (initiated : Bool) (pattern : Option Nat) : Option (Option Nat) :=
+  preferenceIe initiated pattern
 
 /-! ## MUSIM gaps -/
 
@@ -270,7 +291,8 @@ def needForGaps (servingCells supportedBands : List Nat) (gapNeeded : Nat → Bo
   (servingCells.map fun c => (c, gapNeeded c), supportedBands.map fun b => (b, gapNeeded b))
 
 @[req "REQ-38331-5.7.4.3-150" "REQ-38331-5.7.4.3-151"]
-def rlmRelaxationState (relaxing : Bool) : Bool := relaxing
+def rlmRelaxationState (initiated relaxing : Bool) : Option Bool :=
+  preferenceIe initiated relaxing
 
 /-- Bit `servCellIndex + 1`, counting from one, stands for the serving cell, so
 bit `servCellIndex` counting from zero. -/
@@ -307,7 +329,8 @@ def scgDeactivationPreference (prefersDeactivated : Bool) : ScgPreference :=
   if prefersDeactivated then .deactivationPreferred else .noPreference
 
 @[req "REQ-38331-5.7.4.3-159" "REQ-38331-5.7.4.3-160"]
-def rrmRelaxationFulfilment (fulfilled : Bool) : Bool := fulfilled
+def rrmRelaxationFulfilment (initiated fulfilled : Bool) : Option Bool :=
+  preferenceIe initiated fulfilled
 
 @[req "REQ-38331-5.7.4.3-161"]
 def propagationDelayDifferences (neighbours : List Nat) (difference : Nat → Int) : List Int :=
@@ -422,7 +445,8 @@ theorem no_repeat_while_prohibited (r : Bool) (fs : List Flow) :
 /-! ## Relay, gap occasion cancellation and LP-WUS -/
 
 @[req "REQ-38331-5.7.4.3-176"]
-def n3cRelayList (relays : List Nat) : List Nat := relays
+def n3cRelayList (initiated : Bool) (relays : List Nat) : Option (List Nat) :=
+  preferenceIe initiated relays
 
 structure GapConfig where
   perUe : Bool := false
@@ -451,7 +475,8 @@ theorem no_gaps_no_ratio (w : Cancellation) : cancellation {} w = {} := by
   simp [cancellation]
 
 @[req "REQ-38331-5.7.4.3-181" "REQ-38331-5.7.4.3-182" "REQ-38331-5.7.4.3-183"]
-def lpwusOffsetPreference (offset : Option Nat) : Option Nat := offset
+def lpwusOffsetPreference (initiated : Bool) (offset : Option Nat) : Option (Option Nat) :=
+  preferenceIe initiated offset
 
 /-! ## Applicability report -/
 
