@@ -106,6 +106,19 @@ The list is produced by comparing the links with the extracted requirements.
 | 18.2.2-002 | The AF provisions the AS proxy address through NEF, PCF and SMF; that signalling is not modelled here. |
 | 18.2.4-001, 18.2.4-002, 18.2.4-003 | AES-128-CCM with a 64-bit tag is abstract, and only one direction is used. |
 
+## TS 33.501 clauses 7, 7A and 7B: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 7.1-003 | Permission for the UDM to use the VPLMN policy. |
+| 7.2.1-014, 7.2.1-068, 7.2.1-090 | Selection and construction rules of TS 23.501, TS 23.316 and clause 6.12.2. |
+| 7.2.1-019 | The methods are those of clause 6.1.3. |
+| 7.2.1-039, 7.2.1-059 | Optional UE policy update of TS 23.502. |
+| 7.2.1-042, 7.2.1-043, 7.2.1-058, 7.2.1-064 | MOBIKE and child SA options of IKEv2. |
+| 7.2.1-046, 7.2.1-056, 7.2.1-110 | Permissions whose outcomes are inputs of the procedures. |
+| 7.2.1-136, 7.2.1-140 | XRES storage and the EAP-AKA' checks of RFC 5448 are not modelled byte by byte. |
+| 7.2.1-149 | Introduction of clause 7B.7.3. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
