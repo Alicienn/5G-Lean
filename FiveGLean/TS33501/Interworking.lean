@@ -848,10 +848,11 @@ theorem attach_protected_as_tau (mac : Nat → Octets → Octets) (u : Nat) (m :
   ⟨rfl, rfl⟩
 
 /-- When the AMF accepts a TAU request that the UE built, they hold the same mapped K'_ASME
-and eKSI, provided the MAC binds the COUNT (no two COUNTs give the same MAC on a message). -/
+and eKSI, provided the MAC on this request does not collide between the COUNT the UE used and
+the COUNT the AMF estimates. -/
 theorem tau_contexts_agree (mac : Octets → Nat → Octets → Octets)
-    (hbind : ∀ k a b m, mac k a m = mac k b m → a = b)
     (k : Octets) (i u e dl dl' : Nat) (a : Nat × Nat) (tau : Octets)
+    (hbind : mac k e tau = mac k u tau → e = u)
     (x : MappedContext)
     (h : amfOnContextRequest mac [(i, k)] i e dl a (ueTauRequest (mac k) u tau) = some x) :
     x.key = (ueMappedEps k i ⟨u, dl'⟩ a).key ∧ x.ksi = (ueMappedEps k i ⟨u, dl'⟩ a).ksi := by
@@ -859,7 +860,7 @@ theorem tau_contexts_agree (mac : Octets → Nat → Octets → Octets)
     ueTauRequest, beq_iff_eq] at h
   split at h
   · rename_i hm
-    have := hbind _ _ _ _ hm
+    have := hbind hm
     subst this
     simp only [Option.some.injEq] at h
     subst h
