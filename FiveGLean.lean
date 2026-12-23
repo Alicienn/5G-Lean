@@ -479,6 +479,11 @@ import FiveGLean.TS36331.T300Expiry
 import FiveGLean.TS36331.LeaveActions
 import FiveGLean.TS36331.PhysicalDedicated
 import FiveGLean.TS36331.MeasPerforming
+import FiveGLean.TS36331.MobilityExecution
+import FiveGLean.TS36331.MeasResultFields
+import FiveGLean.TS36331.ReestablishmentReception
+import FiveGLean.TS36331.ReleaseReception
+import FiveGLean.TS36331.MeasTriggering
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
