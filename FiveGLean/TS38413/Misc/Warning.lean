@@ -19,7 +19,6 @@ open FiveGLean.ASN1 FiveGLean.Spec
 
 /-- The cells of the broadcast: those of the Warning Area List, or all the cells
 of the NG-RAN node when the IE is absent. -/
-@[req "REQ-38413-8.9.1.2-007" "REQ-38413-8.9.2.2-002" "REQ-38413-8.9.2.2-006"]
 def warnCells (cfg : Cfg) (areas : Option Val) : List Nat :=
   match areas with
   | none => cfg.allCells
@@ -41,7 +40,6 @@ def ongoing (st : NodeState) (msgId serial : Val) (cell : Nat) : Bool :=
 `fresh` (cells where the message is not already broadcast): without the
 Concurrent Warning Message Indicator the message replaces those being broadcast
 in the cell, with it the new message is scheduled next to them. -/
-@[req "REQ-38413-8.9.1.2-002" "REQ-38413-8.9.1.2-003" "REQ-38413-8.9.1.2-004"]
 def writeTable (st : NodeState) (r : WriteReq) (fresh : List Nat) : List Bcast :=
   let kept := if r.concurrent then st.bcasts else st.bcasts.filter (fun b => !fresh.contains b.cell)
   kept ++ fresh.map fun c => ⟨r.msgId, r.serial, c⟩
@@ -114,7 +112,7 @@ def writeOutcome (cfg : Cfg) (req resp : NgMsg) : List Eff :=
 /-- The AMF's reading of a PWS CANCEL RESPONSE: a requested area that is not in
 the Broadcast Cancelled Area List had no ongoing broadcast to stop; without the
 IE no broadcast was stopped. -/
-@[req "REQ-38413-8.9.2.2-004" "REQ-38413-8.9.2.2-005"]
+@[req "REQ-38413-8.9.2.2-005"]
 def cancelOutcome (cfg : Cfg) (req resp : NgMsg) : List Eff :=
   match cancelReq? req with
   | none => []

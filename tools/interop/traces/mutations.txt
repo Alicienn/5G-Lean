@@ -55,3 +55,8 @@ drop session 238 model.sm-accept
 drop session 693 model.cu-complete
 drop session 604 model.release
 replace session 736 model.dereg-request 40c0000757 40c0000756
+
+# The PDU session machine of the NG-RAN node: a 5QI that the codec does not map, and an
+# answer for a QoS flow that was not requested
+replace session 374 model.pdu-setup-request 0000091c 0000141c
+replace session 377 model.pdu-setup-response 000000010001 000000010002

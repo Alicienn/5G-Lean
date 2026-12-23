@@ -56,23 +56,29 @@ def offsetRpfs (m kF khop pf : Nat) : Nat := 12 * (m * ((kF + khop) % pf)) / pf
 @[req "REQ-38211-6.4.1.4.3-087"]
 def nSrsAperiodic (l' s r : Nat) : Nat := l' / (s * r)
 
-/-- `n_SRS` of a periodic or semi-persistent resource in a slot with
+/-- `n_SRS` of a periodic or semi-persistent resource, defined for the slots with
 `(N_slot^frame n_f + n_s - T_offset) mod T_SRS = 0`. `slotAbs` is `N_slot^frame n_f + n_s`. -/
 @[req "REQ-38211-6.4.1.4.3-087" "REQ-38211-6.4.1.4.3-094"]
-def nSrsPeriodic (slotAbs toff tsrs nsymb s r l' : Nat) : Nat :=
-  ((slotAbs - toff) / tsrs) * (nsymb / (s * r)) + l' / (s * r)
+def nSrsPeriodic (slotAbs toff tsrs nsymb s r l' : Nat) : Option Nat :=
+  if toff ≤ slotAbs ∧ (slotAbs - toff) % tsrs = 0 then
+    some (((slotAbs - toff) / tsrs) * (nsymb / (s * r)) + l' / (s * r))
+  else none
 
 /-- Consecutive SRS transmissions in a periodic resource with `R = N_symb^SRS` count
 `0, 1, 2, ...`: the counter advances by one per period. -/
 theorem periodic_step (toff tsrs nsymb l' k : Nat) (h : 0 < tsrs) (hn : 0 < nsymb) :
     nSrsPeriodic (toff + (k + 1) * tsrs) toff tsrs nsymb 1 nsymb l'
-      = nSrsPeriodic (toff + k * tsrs) toff tsrs nsymb 1 nsymb l' + 1 := by
+      = (nSrsPeriodic (toff + k * tsrs) toff tsrs nsymb 1 nsymb l').map (· + 1) := by
   unfold nSrsPeriodic
   have e1 : toff + (k + 1) * tsrs - toff = (k + 1) * tsrs := by omega
   have e2 : toff + k * tsrs - toff = k * tsrs := by omega
-  rw [e1, e2, Nat.mul_div_cancel _ h, Nat.mul_div_cancel _ h]
+  rw [e1, e2, Nat.mul_div_cancel _ h, Nat.mul_div_cancel _ h, Nat.mul_mod_left,
+    Nat.mul_mod_left, ite_eq_left ⟨by omega, rfl⟩, ite_eq_left ⟨by omega, rfl⟩]
   simp [Nat.div_self hn]
   omega
+
+example : nSrsPeriodic 25 5 10 1 1 1 0 = some 2 ∧ nSrsPeriodic 26 5 10 1 1 1 0 = none := by
+  decide
 
 -- C_SRS = 1 (m_1 = 4, N_1 = 2) with b_hop = 0, B_SRS = 1, n_RRC = 0: the position alternates.
 example : (List.range 6).map (fun n => nIdx 1 1 0 0 1 n) = [0, 1, 0, 1, 0, 1] := by decide

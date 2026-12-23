@@ -23,7 +23,6 @@ private def mj : Cx := (0, -1)
 private def z0 : Cx := (0, 0)
 
 /-- Table 6.3.1.5-25: W̄_{1,i} for codebook2 (4 x 1). -/
-@[req "REQ-38211-6.3.1.5-2470"]
 def tbl25 : List Cw := [
   ⟨0, 4, [[p1], [p1], [p1], [p1]]⟩,
   ⟨1, 4, [[p1], [p1], [pj], [pj]]⟩,
@@ -43,7 +42,6 @@ def tbl25 : List Cw := [
   ⟨15, 4, [[p1], [mj], [mj], [m1]]⟩]
 
 /-- Table 6.3.1.5-26: W̄_{2,i} for codebook2 (4 x 2). -/
-@[req "REQ-38211-6.3.1.5-2541"]
 def tbl26 : List Cw := [
   ⟨0, 8, [[p1, p1], [p1, p1], [p1, m1], [p1, m1]]⟩,
   ⟨1, 8, [[p1, p1], [p1, p1], [pj, mj], [pj, mj]]⟩,
@@ -55,7 +53,6 @@ def tbl26 : List Cw := [
   ⟨7, 8, [[p1, p1], [mj, mj], [pj, mj], [p1, m1]]⟩]
 
 /-- Table 6.3.1.5-27: W̄_{3,i} for codebook2 (4 x 3). -/
-@[req "REQ-38211-6.3.1.5-2582"]
 def tbl27 : List Cw := [
   ⟨0, 12, [[p1, p1, p1], [p1, m1, p1], [p1, p1, m1], [p1, m1, m1]]⟩,
   ⟨1, 12, [[p1, p1, p1], [p1, m1, p1], [pj, pj, mj], [pj, mj, mj]]⟩,
@@ -63,13 +60,11 @@ def tbl27 : List Cw := [
   ⟨3, 12, [[p1, p1, p1], [m1, p1, m1], [pj, pj, mj], [mj, pj, pj]]⟩]
 
 /-- Table 6.3.1.5-28: W̄_{4,i} for codebook2 (4 x 4). -/
-@[req "REQ-38211-6.3.1.5-2605"]
 def tbl28 : List Cw := [
   ⟨0, 16, [[p1, p1, p1, p1], [p1, m1, p1, m1], [p1, p1, m1, m1], [p1, m1, m1, p1]]⟩,
   ⟨1, 16, [[p1, p1, p1, p1], [p1, m1, p1, m1], [pj, pj, mj, mj], [pj, mj, mj, pj]]⟩]
 
 /-- Table 6.3.1.5-37: W̄_{1,i} for codebook3 (2 x 1). -/
-@[req "REQ-38211-6.3.1.5-2742"]
 def tbl37 : List Cw := [
   ⟨0, 2, [[p1], [p1]]⟩,
   ⟨1, 2, [[p1], [m1]]⟩,
@@ -77,7 +72,6 @@ def tbl37 : List Cw := [
   ⟨3, 2, [[p1], [mj]]⟩]
 
 /-- Table 6.3.1.5-38: W̄_{2,i} for codebook3 (2 x 2). -/
-@[req "REQ-38211-6.3.1.5-2756"]
 def tbl38 : List Cw := [
   ⟨0, 4, [[p1, p1], [p1, m1]]⟩,
   ⟨1, 4, [[p1, p1], [pj, mj]]⟩]
