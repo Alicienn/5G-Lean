@@ -98,6 +98,14 @@ def VarMeas.forget (s : VarMeas) (ids : List Nat) : VarMeas :=
     reportList := s.reportList.filter fun i => !ids.contains i
     timers := s.timers.filter fun t => !ids.contains t.1 }
 
+/-- Nothing is left running or reported for the forgotten identities. -/
+@[req "REQ-38331-5.5.2.3-005"]
+theorem forgotten_leave_nothing (s : VarMeas) (ids : List Nat) :
+    (∀ t ∈ (s.forget ids).timers, t.1 ∉ ids) ∧ ∀ i ∈ (s.forget ids).reportList, i ∉ ids := by
+  refine ⟨fun t h => ?_, fun i h => ?_⟩
+  · simpa [VarMeas.forget] using (List.mem_filter.mp h).2
+  · simpa using (List.mem_filter.mp h).2
+
 /-- Replace the entry with the same key, or add it. -/
 def upsert {α : Type} (key : α → Nat) (x : α) (l : List α) : List α :=
   x :: l.filter fun y => key y != key x
@@ -238,7 +246,6 @@ def addModMeasId (u : TimerUe) (s : VarMeas) (m : MeasId) : VarMeas :=
   | _, _ => s'
 
 /-- Fast unknown SCell activation reporting is enabled for such identities. -/
-@[req "REQ-38331-5.5.2.3-005"]
 def enablesScellReporting (s : VarMeas) (m : MeasId) : Bool :=
   s.reports.any fun r => r.id == m.report && r.type == .onScellActivation
 

@@ -257,6 +257,17 @@ theorem info_matches_flow (f : Link.QosFlow) (l : Nat × Nat) (p : Nat → Optio
 def tag (r : Link.QosRule) (proseId : Nat) (profile : Nat → Option Nat) : Nat × Option Nat :=
   (r.pqfi, profile proseId)
 
+/-- A blocked UE that meets the conditions selects another network, after de-registering
+when connected, or does not start. -/
+@[req "REQ-24554-7.3.2.3-008"]
+theorem blocked_reselects (s : RadioSituation) (h : mustReselect s = true)
+    (p : parametersSelected s = true) (o : s.operatorManaged = true)
+    (i : s.noInterference = false) :
+    decide6216 s = .selectPlmn ∨ decide6216 s = .deregisterAndSelectOrStop := by
+  cases c : s.idle
+  · exact Or.inr (connected_reselect_or_stop s h p o i c)
+  · exact Or.inl (idle_reselects s h p o i c)
+
 /-! ## Monitoring in limited service -/
 
 inductive Reject where

@@ -64,7 +64,9 @@ theorem selected_eligible (x : Context) (cs : List Candidate) (r : Candidate)
 /-! ## Reselection (8a.2.3) -/
 
 inductive Trigger where
-  | radioCriteriaLost | parametersUpdated
+  | radioCriteriaLost
+  /-- The relay parameters changed; the serving relay may or may not still qualify. -/
+  | parametersUpdated (stillEligible : Bool)
   | establishmentRejected (cause : Nat)
   | releaseRequested (cause : Nat)
   | noResponseToSignalling | noResponseToDiscovery
@@ -75,6 +77,7 @@ inductive Trigger where
 def triggersReselection : Trigger → Bool
   | .establishmentRejected c => c == 1 || c == 13 || c == 22
   | .releaseRequested c => c == 1 || c == 4 || c == 13
+  | .parametersUpdated stillEligible => !stillEligible
   | _ => true
 
 @[req "REQ-24554-8.2.15.3-160" "REQ-24554-8.2.15.3-161" "REQ-24554-8.2.15.3-162"
@@ -92,11 +95,14 @@ theorem congestion_triggers : triggersReselection (.establishmentRejected 13) = 
 theorem security_failure_triggers :
     triggersReselection (.establishmentRejected 22) = true := rfl
 
-/-- The relay that rejected or released is left out. -/
+/-- The relay that rejected (causes #1, #13, #22) or released (causes #1, #13) is left out;
+after a release with cause #4 it stays a candidate. -/
 @[req "REQ-24554-8.2.15.3-164"]
 def candidatesAfter (t : Trigger) (serving : Nat) (cs : List Candidate) : List Candidate :=
   match t with
-  | .establishmentRejected _ | .releaseRequested _ => cs.filter (·.id != serving)
+  | .establishmentRejected c =>
+    if c == 1 || c == 13 || c == 22 then cs.filter (·.id != serving) else cs
+  | .releaseRequested c => if c == 1 || c == 13 then cs.filter (·.id != serving) else cs
   | _ => cs
 
 @[req "REQ-24554-8.2.15.3-165" "REQ-24554-8.2.15.3-166" "REQ-24554-8.2.15.3-167"

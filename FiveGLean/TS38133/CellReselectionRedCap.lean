@@ -73,7 +73,6 @@ def requirementAt (sinceTransitionMs first second : Nat) : Nat :=
 
 /-! ## Intra- and inter-frequency cells (clauses 4.2B.2.3 and 4.2B.2.4) -/
 
-@[req "REQ-38133-4.2B.2.3-001" "REQ-38133-4.2B.2.4-001"]
 def canIdentifyNeighbour (carrierInfo hasPciList : Bool) : Bool :=
   canIdentify carrierInfo hasPciList
 
@@ -219,7 +218,6 @@ def relaxedSearchS (highPriorityMeasRelax : Bool) (tSearchS : Nat) : Nat :=
   k2 highPriorityMeasRelax * tSearchS
 
 /-- Here the higher priority search is never relaxed. -/
-@[req "REQ-38133-4.2B.2.10.10-001" "REQ-38133-4.2B.2.11.10-001"]
 def notRelaxedSearchS (_highPriorityMeasRelax : Bool) (tSearchS : Nat) : Nat := tSearchS
 
 @[req "REQ-38133-4.2B.2.10.11-001" "REQ-38133-4.2B.2.11.11-001"]

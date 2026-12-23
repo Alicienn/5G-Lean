@@ -103,6 +103,11 @@ theorem completeUpdate_unknown (d : UpdateDdnmf) (t : Nat)
 def informsOtherPlmn (announcing : Bool) (radioPlmn homePlmn : Nat) : Bool :=
   announcing && radioPlmn != homePlmn
 
+/-- For a monitoring UE, a PLMN-specific application ID of another PLMN makes the DDNMF
+inform the DDNMF of that PLMN. -/
+def informsIdPlmn (monitoring : Bool) (idPlmn : Option Nat) (ownPlmn : Nat) : Bool :=
+  monitoring && idPlmn.any (· != ownPlmn)
+
 /-! ## The UE -/
 
 def applyInfo (e : HeldEntry) : UpdateInfo → HeldEntry
@@ -248,6 +253,10 @@ structure AnnounceConditions where
   counterWithinMaxOffset : Bool
   /-- T5062 of the restricted code or prefix is running. -/
   validityRunning : Bool
+  /-- Still authorised in the PLMN or SNPN operating the radio resources. -/
+  authorised : Bool := true
+  /-- The upper layers still ask to announce this RPAUID. -/
+  requestInPlace : Bool := true
   deriving Repr, DecidableEq
 
 /-- The UE announces only while every condition holds. -/
@@ -255,14 +264,14 @@ structure AnnounceConditions where
   "REQ-24554-6.2.13.3-006"]
 def mayAnnounceOnAlert (c : AnnounceConditions) : Bool :=
   c.lowerLayersSupport && c.resourcesGranted && c.validTime && c.counterWithinMaxOffset &&
-  c.validityRunning
+  c.validityRunning && c.authorised && c.requestInPlace
 
 @[req "REQ-24554-6.2.13.3-007" "REQ-24554-6.2.13.3-008" "REQ-24554-6.2.13.3-010"
   "REQ-24554-6.2.13.3-011"]
 theorem stops_when_condition_fails (c : AnnounceConditions)
-    (h : c.validityRunning = false ∨ c.counterWithinMaxOffset = false) :
-    mayAnnounceOnAlert c = false := by
-  rcases h with h | h <;> simp [mayAnnounceOnAlert, h]
+    (h : c.validityRunning = false ∨ c.counterWithinMaxOffset = false ∨ c.authorised = false ∨
+      c.requestInPlace = false) : mayAnnounceOnAlert c = false := by
+  rcases h with h | h | h | h <;> simp [mayAnnounceOnAlert, h]
 
 /-- The code used is the one received, or one built from the prefix and a suffix in the
 allocated range. -/

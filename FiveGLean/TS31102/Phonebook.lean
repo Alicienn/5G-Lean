@@ -341,9 +341,10 @@ def Slot.step (s : Slot) : SlotOp → Slot
 def Slot.Linked (s : Slot) : Prop := s.data = true → s.pointer = true
 
 /-- The pointer is written before the data; on deletion the data is erased before the pointer. -/
-@[req "REQ-31102-5.3.1.2-001" "REQ-31102-5.3.1.2-002" "REQ-31102-5.3.1.2-003"]
+@[req "REQ-31102-5.3.1.2-001" "REQ-31102-5.3.1.2-002"]
 def createOps : List SlotOp := [.writePointer, .writeData]
 
+@[req "REQ-31102-5.3.1.2-003"]
 def deleteOps : List SlotOp := [.eraseData, .erasePointer]
 
 /-- Every interruption of a creation leaves no unlinked data. -/
@@ -524,6 +525,8 @@ def PhonebookFiles.Wf (f : PhonebookFiles) : Prop :=
 structure PbrRef where
   type : Nat
   kind : Nat
+  recordSize : Nat
+  records : Nat
   deriving DecidableEq
 
 /-- All EF_PBR records are formatted identically, type by type, and a record refers to each
@@ -533,12 +536,13 @@ kind of file linked by tag 'AA' once. -/
 def pbrUniform (records : List (List PbrRef)) : Prop := ∀ a ∈ records, ∀ b ∈ records, a = b
 
 @[req "REQ-31102-4.4.2.14-005" "REQ-31102-4.4.2.14-006"]
-def pbrType3Once (record : List PbrRef) : Prop := (record.filter (·.type = 3)).Nodup
+def pbrType3Once (record : List PbrRef) : Prop := ((record.filter (·.type = 3)).map (·.kind)).Nodup
 
 /-- A kind of file may appear both with a one-to-one (type 1) and an indirect (type 2) link. -/
 @[req "REQ-31102-4.4.2.14-003"]
 theorem pbr_email_two_ways :
-    pbrUniform [[⟨1, 7⟩, ⟨2, 7⟩]] ∧ pbrType3Once [⟨1, 7⟩, ⟨2, 7⟩] :=
+    pbrUniform [[⟨1, 7, 30, 250⟩, ⟨2, 7, 30, 250⟩]] ∧
+      pbrType3Once [⟨1, 7, 30, 250⟩, ⟨2, 7, 30, 250⟩] :=
   ⟨fun a ha b hb => by simp at ha hb; rw [ha, hb], by simp [pbrType3Once]⟩
 
 end FiveGLean.TS31102

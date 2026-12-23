@@ -139,7 +139,7 @@ structure PnnRecord where
 /-- The full name IEI is '43' and the short name IEI '45', as in the MM information message; the
 additional information tag is '80'. The length of an optional name is only present with it
 (the data object coding); unused bytes are 'FF'. -/
-@[req "REQ-31102-4.2.58-004" "REQ-31102-4.2.58-005" "REQ-31102-4.2.58-006"
+@[req "REQ-31102-4.2.58-006"
   "REQ-31102-4.2.58-007"]
 def pnnTlvs (r : PnnRecord) : List Tlv :=
   ⟨0x43, r.full⟩ :: (r.short.toList.map (⟨0x45, ·⟩) ++ r.additional.toList.map (⟨0x80, ·⟩))

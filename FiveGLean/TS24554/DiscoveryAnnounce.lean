@@ -140,6 +140,10 @@ structure Ddnmf where
   countryAllowed : Nat → Bool := fun _ => true
   aceAuthorised : Bool := true
   applicationUsesAce : Nat → Bool := fun _ => false
+  /-- The application only uses application-controlled extension. -/
+  applicationOnlyUsesAce : Nat → Bool := fun _ => false
+  /-- The discovery key provided for an application ID. -/
+  discoveryKey : Nat → List UInt8 := fun _ => []
   containerValid : List UInt8 → Bool := fun _ => true
   onDemandAllowed : Bool := true
   monitoringPending : Nat → Bool := fun _ => false
@@ -147,12 +151,14 @@ structure Ddnmf where
   entries : List Entry := []
   nextCode : Nat := 1
   defaultValidity : Nat := 60
-  margin : Nat := 10
+  /-- T5061 and T5063 exceed T5060 and T5062 by 4 minutes by default. -/
+  margin : Nat := 4
 
 /-- PC3a control protocol cause values used by these procedures. -/
 def causeInvalidApplication : Nat := 1
 def causeUnknownAppId : Nat := 2
 def causeUeAuthorization : Nat := 3
+def causeScopeViolation : Nat := 8
 def causeUnknownRpauid : Nat := 9
 def causeUnknownEntry : Nat := 10
 def causeAceUnauthorized : Nat := 12
@@ -163,19 +169,20 @@ def causeCipheringIncompatible : Nat := 19
 
 def findEntry (d : Ddnmf) (id : Nat) : Option Entry := d.entries.find? (·.id == id)
 
-/-- The checks of an announce request, in the order of the clauses; `none` means accept. -/
+/-- The checks of an announce request with a non-zero or absent requested timer; `none`
+means accept. -/
 @[req "REQ-24554-6.2.2.3-007" "REQ-24554-6.2.2.3-008" "REQ-24554-6.2.2.3-009"
   "REQ-24554-6.2.2.3-010"]
 def refusal (d : Ddnmf) (r : AnnounceRequest) : Option Nat :=
   if !d.applicationAuthorised r.proseId then some causeInvalidApplication
   else if !d.appIdKnown r.appId then
     some (if r.kind = .openDiscovery then causeUnknownAppId else causeUnknownRpauid)
-  else if !d.ueAuthorised || !d.appIdAllowed r.appId || !d.countryAllowed r.appId then
-    some causeUeAuthorization
+  else if !d.ueAuthorised || !d.appIdAllowed r.appId then some causeUeAuthorization
+  else if !d.countryAllowed r.appId then
+    some (if r.kind = .openDiscovery then causeScopeViolation else causeUeAuthorization)
   else if r.onDemand && !d.onDemandAllowed then some causeOnDemandUnauthorized
-  else if r.requestedTimer = some 0 && (findEntry d r.entryId).isNone then
+  else if r.kind = .restricted && (findEntry d r.entryId).any (·.appId != r.appId) then
     some causeUnknownEntry
-  else if (findEntry d r.entryId).any (·.appId != r.appId) then some causeUnknownEntry
   else if r.ace = some .applicationControlled && !d.aceAuthorised then
     some causeAceUnauthorized
   else if r.ace = some .applicationControlled && r.appContainer.isNone then
@@ -186,60 +193,148 @@ def refusal (d : Ddnmf) (r : AnnounceRequest) : Option Nat :=
     some causeCipheringIncompatible
   else none
 
-@[req "REQ-24554-6.2.2.5-001" "REQ-24554-6.2.2.5-002" "REQ-24554-6.2.2.5-003"
-  "REQ-24554-6.2.2.5-004"]
+@[req "REQ-24554-6.2.2.5-001" "REQ-24554-6.2.3.5-001"]
 theorem refusal_application (d : Ddnmf) (r : AnnounceRequest)
     (h : d.applicationAuthorised r.proseId = false) :
     refusal d r = some causeInvalidApplication := by simp [refusal, h]
 
-@[req "REQ-24554-6.2.2.5-005" "REQ-24554-6.2.2.5-006" "REQ-24554-6.2.2.5-007"
-  "REQ-24554-6.2.2.5-008"]
-theorem accepted_is_authorised (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none) :
-    d.ueAuthorised = true ∧ d.countryAllowed r.appId = true ∧
-    d.applicationAuthorised r.proseId = true := by
-  unfold refusal at h
-  repeat' split at h
-  all_goals try contradiction
-  simp_all
+@[req "REQ-24554-6.2.2.5-002" "REQ-24554-6.2.3.5-002"]
+theorem refusal_unknown_id (d : Ddnmf) (r : AnnounceRequest)
+    (h : d.applicationAuthorised r.proseId = true) (k : d.appIdKnown r.appId = false) :
+    refusal d r =
+      some (if r.kind = .openDiscovery then causeUnknownAppId else causeUnknownRpauid) := by
+  simp [refusal, h, k]
 
-@[req "REQ-24554-6.2.2.5-009" "REQ-24554-6.2.2.5-010" "REQ-24554-6.2.2.5-011"
-  "REQ-24554-6.2.3.5-001"]
-theorem accepted_container (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none)
-    (a : r.ace = some .applicationControlled) : r.appContainer.isSome = true := by
-  unfold refusal at h
-  repeat' split at h
-  all_goals try contradiction
-  simp_all [Option.isSome_iff_ne_none]
-
-@[req "REQ-24554-6.2.3.5-002" "REQ-24554-6.2.3.5-003" "REQ-24554-6.2.3.5-004"
-  "REQ-24554-6.2.3.5-005"]
-theorem refusal_rpauid (d : Ddnmf) (r : AnnounceRequest)
-    (h : d.applicationAuthorised r.proseId = true) (k : d.appIdKnown r.appId = false)
-    (x : r.kind = .restricted) : refusal d r = some causeUnknownRpauid := by
-  simp [refusal, h, k, x]
-
-@[req "REQ-24554-6.2.3.5-006" "REQ-24554-6.2.3.5-007" "REQ-24554-6.2.3.5-008"
-  "REQ-24554-6.2.3.5-009"]
-theorem refusal_pduid (d : Ddnmf) (r : AnnounceRequest)
+/-- An unauthorised UE, or an application ID or RPAUID that is not the UE's. -/
+@[req "REQ-24554-6.2.2.5-003" "REQ-24554-6.2.2.5-004" "REQ-24554-6.2.3.5-004"
+  "REQ-24554-6.2.3.5-006"]
+theorem refusal_ue (d : Ddnmf) (r : AnnounceRequest)
     (h : d.applicationAuthorised r.proseId = true) (k : d.appIdKnown r.appId = true)
-    (n : d.appIdAllowed r.appId = false) : refusal d r = some causeUeAuthorization := by
-  simp [refusal, h, k, n]
+    (n : d.ueAuthorised = false ∨ d.appIdAllowed r.appId = false) :
+    refusal d r = some causeUeAuthorization := by
+  rcases n with n | n <;> simp [refusal, h, k, n]
+
+@[req "REQ-24554-6.2.2.5-005" "REQ-24554-6.2.2.5-006"]
+theorem refusal_scope (d : Ddnmf) (r : AnnounceRequest)
+    (h : d.applicationAuthorised r.proseId = true) (k : d.appIdKnown r.appId = true)
+    (u : d.ueAuthorised = true) (a : d.appIdAllowed r.appId = true)
+    (c : d.countryAllowed r.appId = false) (o : r.kind = .openDiscovery) :
+    refusal d r = some causeScopeViolation := by simp [refusal, h, k, u, a, c, o]
+
+/-- A check of a chain of refusals was passed. -/
+theorem ite_some_eq_none {α : Type} {c : Prop} [Decidable c] {x : α} {y : Option α}
+    (h : (if c then some x else y) = none) : ¬c ∧ y = none := by
+  split at h
+  · cases h
+  · exact ⟨‹_›, h⟩
+
+/-- Every check an accepted request has passed. -/
+@[req "REQ-24554-6.2.3.3-007"]
+theorem accepted_checks (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none) :
+    d.applicationAuthorised r.proseId = true ∧ d.ueAuthorised = true ∧
+    d.countryAllowed r.appId = true ∧
+    (r.onDemand = true → d.onDemandAllowed = true) ∧
+    (r.kind = .restricted → ∀ e, findEntry d r.entryId = some e → e.appId = r.appId) ∧
+    (r.ace = some .applicationControlled →
+      d.aceAuthorised = true ∧ r.appContainer.isSome = true) ∧
+    (∀ c, r.appContainer = some c → d.containerValid c = true) ∧
+    (r.ace = none → d.applicationUsesAce r.appId = false) ∧
+    (∀ c, r.cipheringCapability = some c → d.cipheringSupported c = true) := by
+  unfold refusal at h
+  obtain ⟨h1, h⟩ := ite_some_eq_none h
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨h3, h⟩ := ite_some_eq_none h
+  obtain ⟨h4, h⟩ := ite_some_eq_none h
+  obtain ⟨h5, h⟩ := ite_some_eq_none h
+  obtain ⟨h6, h⟩ := ite_some_eq_none h
+  obtain ⟨h7, h⟩ := ite_some_eq_none h
+  obtain ⟨h8, h⟩ := ite_some_eq_none h
+  obtain ⟨h9, h⟩ := ite_some_eq_none h
+  obtain ⟨h10, h⟩ := ite_some_eq_none h
+  obtain ⟨h11, _⟩ := ite_some_eq_none h
+  refine ⟨by simpa using h1, ?_, by simpa using h4, fun o => ?_, fun k e f => ?_, fun a => ?_,
+    fun c e => ?_, fun n => ?_, fun c e => ?_⟩
+  · cases u : d.ueAuthorised <;> simp_all
+  · simpa [o] using h5
+  · simpa [k, f] using h6
+  · refine ⟨by simpa [a] using h7, ?_⟩
+    cases x : r.appContainer <;> simp_all
+  · simpa [e] using h9
+  · simpa [n] using h10
+  · simpa [e] using h11
+
+/-- What an accepted request guarantees about application-controlled extension. -/
+@[req "REQ-24554-6.2.2.5-008" "REQ-24554-6.2.2.5-009" "REQ-24554-6.2.2.5-010"
+  "REQ-24554-6.2.2.5-011"]
+theorem accepted_ace (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none) :
+    (r.ace = some .applicationControlled →
+      d.aceAuthorised = true ∧ r.appContainer.isSome = true) ∧
+    (∀ c, r.appContainer = some c → d.containerValid c = true) ∧
+    (r.ace = none → d.applicationUsesAce r.appId = false) :=
+  have c := accepted_checks d r h
+  ⟨c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2.1⟩
+
+@[req "REQ-24554-6.2.3.5-005" "REQ-24554-6.2.3.5-007" "REQ-24554-6.2.3.5-008"
+  "REQ-24554-6.2.3.5-009"]
+theorem accepted_restricted (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none) :
+    (r.onDemand = true → d.onDemandAllowed = true) ∧
+    (r.ace = some .applicationControlled →
+      d.aceAuthorised = true ∧ r.appContainer.isSome = true) ∧
+    (∀ c, r.appContainer = some c → d.containerValid c = true) :=
+  have c := accepted_checks d r h
+  ⟨c.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1⟩
+
+/-- A restricted request cannot take over the entry of another RPAUID. -/
+@[req "REQ-24554-6.2.3.5-003"]
+theorem accepted_entry_matches (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none)
+    (k : r.kind = .restricted) (e : Entry) (f : findEntry d r.entryId = some e) :
+    e.appId = r.appId :=
+  (accepted_checks d r h).2.2.2.2.1 k e f
+
+@[req "REQ-24554-6.2.3.5-011"]
+theorem accepted_announce_ciphering (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none)
+    (c : Nat) (e : r.cipheringCapability = some c) : d.cipheringSupported c = true :=
+  (accepted_checks d r h).2.2.2.2.2.2.2.2 c e
 
 inductive AnnounceResponse where
   | removed (transaction entryId : Nat)
-  | accepted (transaction : Nat) (entry : Entry) (ace : Ace)
+  | accepted (transaction : Nat) (entry : Entry) (ace : Option Ace)
   | rejected (transaction cause : Nat)
   deriving Repr, DecidableEq
 
-/-- A new entry, or the existing one with a fresh validity. The guard timer is always
-longer than the validity. -/
+/-- Application-controlled extension is used when the application uses it, the container is
+included, and the UE asks for it, or asks for "normal" while the application only uses the
+extension. -/
+def aceUsedFor (ace : Option Ace) (uses onlyUses container : Bool) : Bool :=
+  uses && container &&
+    (ace == some .applicationControlled || (ace == some .normal && onlyUses))
+
+def announceAceUsed (d : Ddnmf) (r : AnnounceRequest) : Bool :=
+  aceUsedFor r.ace (d.applicationUsesAce r.appId) (d.applicationOnlyUsesAce r.appId)
+    r.appContainer.isSome
+
+/-- The ACE enabled indicator of an accept: present if the UE included one, and saying
+whether the extension is used, not what was asked. -/
+@[req "REQ-24554-6.2.2.3-037" "REQ-24554-6.2.2.3-038"]
+def responseAce (d : Ddnmf) (r : AnnounceRequest) : Option Ace :=
+  r.ace.map fun _ => if announceAceUsed d r then .applicationControlled else .normal
+
+/-- The entry a request updates: the one it names, if it is for the same application. -/
+def updatedEntry (d : Ddnmf) (r : AnnounceRequest) : Option Entry :=
+  (findEntry d r.entryId).filter (·.appId == r.appId)
+
+/-- A new entry, or the updated one with a fresh validity; a metadata update keeps the
+code. The guard timer is always longer than the validity. -/
 @[req "REQ-24554-6.2.2.3-025" "REQ-24554-6.2.2.3-028" "REQ-24554-6.2.2.3-030"
   "REQ-24554-6.2.3.3-019"]
 def makeEntry (d : Ddnmf) (r : AnnounceRequest) : Entry :=
   let validity := r.requestedTimer.getD d.defaultValidity
-  let id := if (findEntry d r.entryId).isSome then r.entryId
+  let id := if (updatedEntry d r).isSome then r.entryId
     else d.entries.foldl (fun m e => max m e.id) 0 + 1
-  { id, appId := r.appId, code := d.nextCode, validity, guard := validity + d.margin + 1,
+  let code := match updatedEntry d r with
+    | some old => if r.command = .metadataUpdate then old.code else d.nextCode
+    | none => d.nextCode
+  { id, appId := r.appId, code, validity, guard := validity + max d.margin 1,
     metadata := r.metadata, onDemandEnabled := r.onDemand && !d.monitoringPending r.appId }
 
 theorem guard_longer (d : Ddnmf) (r : AnnounceRequest) :
@@ -252,30 +347,36 @@ def removeEntry (d : Ddnmf) (id : Nat) : Ddnmf :=
 @[req "REQ-24554-6.2.2.3-001" "REQ-24554-6.2.2.3-002" "REQ-24554-6.2.2.3-003"
   "REQ-24554-6.2.2.3-004"]
 def handleAnnounce (d : Ddnmf) (r : AnnounceRequest) : Ddnmf × AnnounceResponse :=
-  match refusal d r with
-  | some c => (d, .rejected r.transaction c)
-  | none =>
-    if r.requestedTimer = some 0 then (removeEntry d r.entryId, .removed r.transaction r.entryId)
-    else
+  if r.requestedTimer = some 0 then
+    match findEntry d r.entryId with
+    | some _ => (removeEntry d r.entryId, .removed r.transaction r.entryId)
+    | none => (d, .rejected r.transaction causeUnknownEntry)
+  else
+    match refusal d r with
+    | some c => (d, .rejected r.transaction c)
+    | none =>
       let e := makeEntry d r
       ({ removeEntry d e.id with entries := e :: (removeEntry d e.id).entries,
                                  nextCode := d.nextCode + 1 },
-       .accepted r.transaction e (r.ace.getD .normal))
+       .accepted r.transaction e (responseAce d r))
 
+/-- Stopping removes the named entry, without the checks of a new announcement. -/
 @[req "REQ-24554-6.2.2.3-005" "REQ-24554-6.2.2.3-006" "REQ-24554-6.2.3.3-001"
   "REQ-24554-6.2.3.3-002"]
-theorem stop_removes (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none)
-    (z : r.requestedTimer = some 0) :
+theorem stop_removes (d : Ddnmf) (r : AnnounceRequest)
+    (h : (findEntry d r.entryId).isSome = true) (z : r.requestedTimer = some 0) :
     (handleAnnounce d r).2 = .removed r.transaction r.entryId ∧
     findEntry (handleAnnounce d r).1 r.entryId = none := by
-  simp [handleAnnounce, h, z, findEntry, removeEntry, List.find?_eq_none]
+  obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp h
+  simp only [handleAnnounce, z, ite_true, he, true_and]
+  simp [findEntry, removeEntry, List.find?_eq_none]
 
 /-- An accepted request is answered with its own transaction ID and the stored entry. -/
 @[req "REQ-24554-6.2.2.3-034" "REQ-24554-6.2.2.3-035" "REQ-24554-6.2.2.3-039"
   "REQ-24554-6.2.2.3-041"]
 theorem accept_stores (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none)
     (z : r.requestedTimer ≠ some 0) :
-    ∃ e, (handleAnnounce d r).2 = .accepted r.transaction e (r.ace.getD .normal) ∧
+    ∃ e, (handleAnnounce d r).2 = .accepted r.transaction e (responseAce d r) ∧
       e ∈ (handleAnnounce d r).1.entries := by
   refine ⟨makeEntry d r, ?_⟩
   simp [handleAnnounce, h, z]
@@ -284,15 +385,19 @@ theorem accept_stores (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none)
 application-controlled extension. The code includes the PLMN of this DDNMF, with a network
 identifier for an SNPN. -/
 @[req "REQ-24554-6.2.2.3-011" "REQ-24554-6.2.2.3-012" "REQ-24554-6.2.2.3-013"
-  "REQ-24554-6.2.2.3-015"]
-def codeForm (ace : Option Ace) (appUsesAce : Bool) : String :=
-  if ace = some .applicationControlled && appUsesAce then "prefix and suffixes" else "code"
+  "REQ-24554-6.2.2.3-036"]
+def codeForm (ace : Option Ace) (uses onlyUses container : Bool) : String :=
+  if aceUsedFor ace uses onlyUses container then "prefix and suffixes" else "code"
 
-@[req "REQ-24554-6.2.2.3-017" "REQ-24554-6.2.2.3-018" "REQ-24554-6.2.2.3-019"
-  "REQ-24554-6.2.2.3-021"]
-theorem codeForm_cases (u : Bool) :
-    codeForm (some .normal) u = "code" ∧ codeForm none u = "code" := by
-  cases u <;> decide
+/-- An application that only uses the extension gets a prefix even for a "normal" request. -/
+@[req "REQ-24554-6.2.2.3-017" "REQ-24554-6.2.2.3-018" "REQ-24554-6.2.2.3-019"]
+theorem codeForm_only_ace :
+    codeForm (some .normal) true true true = "prefix and suffixes" := by decide
+
+@[req "REQ-24554-6.2.2.3-015" "REQ-24554-6.2.2.3-021"]
+theorem codeForm_cases (u o c : Bool) :
+    codeForm (some .normal) u false c = "code" ∧ codeForm none u o c = "code" := by
+  cases u <;> cases o <;> cases c <;> decide
 
 /-- The requested timer may be taken into account; metadata updates the stored entry. -/
 @[req "REQ-24554-6.2.2.3-014" "REQ-24554-6.2.2.3-016" "REQ-24554-6.2.2.3-020"
@@ -303,19 +408,26 @@ theorem requested_timer_used (d : Ddnmf) (r : AnnounceRequest) (t : Nat)
 
 @[req "REQ-24554-6.2.2.3-023" "REQ-24554-6.2.2.3-024" "REQ-24554-6.2.2.3-026"
   "REQ-24554-6.2.2.3-027"]
-theorem allocation_uses_next_code (d : Ddnmf) (r : AnnounceRequest) :
-    (makeEntry d r).code = d.nextCode := rfl
+theorem allocation_uses_next_code (d : Ddnmf) (r : AnnounceRequest)
+    (h : r.command = .announce) : (makeEntry d r).code = d.nextCode := by
+  simp only [makeEntry, h]
+  cases updatedEntry d r <;> rfl
 
-@[req "REQ-24554-6.2.2.3-029" "REQ-24554-6.2.2.3-031" "REQ-24554-6.2.2.3-032"
-  "REQ-24554-6.2.2.3-033"]
+@[req "REQ-24554-6.2.2.3-031"]
+theorem metadata_update_keeps_code (d : Ddnmf) (r : AnnounceRequest) (old : Entry)
+    (h : updatedEntry d r = some old) (c : r.command = .metadataUpdate) :
+    (makeEntry d r).code = old.code ∧ (makeEntry d r).metadata = r.metadata := by
+  simp [makeEntry, h, c]
+
+@[req "REQ-24554-6.2.2.3-029" "REQ-24554-6.2.2.3-032" "REQ-24554-6.2.2.3-033"]
 theorem unknown_entry_is_new (d : Ddnmf) (r : AnnounceRequest)
     (h : findEntry d r.entryId = none) :
     (makeEntry d r).id = d.entries.foldl (fun m e => max m e.id) 0 + 1 ∧
-    (makeEntry d r).metadata = r.metadata := by simp [makeEntry, h]
+    (makeEntry d r).metadata = r.metadata := by simp [makeEntry, updatedEntry, h]
 
-@[req "REQ-24554-6.2.2.3-036" "REQ-24554-6.2.2.3-037" "REQ-24554-6.2.2.3-038"
-  "REQ-24554-6.2.2.3-040"]
-def responseAce (requested : Option Ace) : Ace := requested.getD .normal
+/-- The discovery key of the accept. -/
+@[req "REQ-24554-6.2.2.3-040"]
+def acceptDiscoveryKey (d : Ddnmf) (e : Entry) : List UInt8 := d.discoveryKey e.appId
 
 @[req "REQ-24554-6.2.2.3-042" "REQ-24554-6.2.3.3-035"]
 def onGuardExpiry (d : Ddnmf) (entryId : Nat) : Ddnmf := removeEntry d entryId
@@ -323,27 +435,30 @@ def onGuardExpiry (d : Ddnmf) (entryId : Nat) : Ddnmf := removeEntry d entryId
 @[req "REQ-24554-6.2.3.3-003" "REQ-24554-6.2.3.3-004" "REQ-24554-6.2.3.3-005"
   "REQ-24554-6.2.3.3-006"]
 theorem rejected_changes_nothing (d : Ddnmf) (r : AnnounceRequest) (c : Nat)
-    (h : refusal d r = some c) : handleAnnounce d r = (d, .rejected r.transaction c) := by
-  simp [handleAnnounce, h]
+    (h : refusal d r = some c) (z : r.requestedTimer ≠ some 0) :
+    handleAnnounce d r = (d, .rejected r.transaction c) := by
+  simp [handleAnnounce, h, z]
 
-@[req "REQ-24554-6.2.3.3-007" "REQ-24554-6.2.3.3-008" "REQ-24554-6.2.3.3-009"
-  "REQ-24554-6.2.3.3-010"]
-def restrictedCodeForm : Option Ace → Bool → String := codeForm
+@[req "REQ-24554-6.2.3.3-008" "REQ-24554-6.2.3.3-009" "REQ-24554-6.2.3.3-010"]
+def restrictedCodeForm : Option Ace → Bool → Bool → Bool → String := codeForm
 
-@[req "REQ-24554-6.2.3.3-011" "REQ-24554-6.2.3.3-013" "REQ-24554-6.2.3.3-016"
-  "REQ-24554-6.2.3.3-018"]
+@[req "REQ-24554-6.2.3.3-011" "REQ-24554-6.2.3.3-013" "REQ-24554-6.2.3.3-018"]
 theorem restricted_requested_timer (d : Ddnmf) (r : AnnounceRequest) (t : Nat)
     (h : r.requestedTimer = some t) : (makeEntry d r).validity = t :=
   requested_timer_used d r t h
 
-@[req "REQ-24554-6.2.3.3-012" "REQ-24554-6.2.3.3-014" "REQ-24554-6.2.3.3-015"
-  "REQ-24554-6.2.3.3-017"]
-theorem restricted_normal_code (u : Bool) : restrictedCodeForm (some .normal) u = "code" := by
-  cases u <;> decide
+@[req "REQ-24554-6.2.3.3-012" "REQ-24554-6.2.3.3-017"]
+theorem restricted_normal_code (u c : Bool) :
+    restrictedCodeForm (some .normal) u false c = "code" := by
+  cases u <;> cases c <;> decide
+
+@[req "REQ-24554-6.2.3.3-014" "REQ-24554-6.2.3.3-015" "REQ-24554-6.2.3.3-016"]
+theorem restricted_only_ace :
+    restrictedCodeForm (some .normal) true true true = "prefix and suffixes" := by decide
 
 @[req "REQ-24554-6.2.3.3-020" "REQ-24554-6.2.3.3-021" "REQ-24554-6.2.3.3-022"]
 theorem existing_entry_kept (d : Ddnmf) (r : AnnounceRequest)
-    (h : (findEntry d r.entryId).isSome = true) : (makeEntry d r).id = r.entryId := by
+    (h : (updatedEntry d r).isSome = true) : (makeEntry d r).id = r.entryId := by
   simp [makeEntry, h]
 
 /-- On-demand announcing is enabled only if authorised and nobody is monitoring yet. -/
@@ -365,34 +480,34 @@ structure RestrictedAccept where
 
 @[req "REQ-24554-6.2.3.3-025" "REQ-24554-6.2.3.3-026" "REQ-24554-6.2.3.3-027"
   "REQ-24554-6.2.3.3-028"]
-def restrictedAccept (r : AnnounceRequest) (e : Entry) (securityParameter : List UInt8)
+def restrictedAccept (d : Ddnmf) (r : AnnounceRequest) (e : Entry)
+    (securityParameter : List UInt8)
     (time offset : Nat) (policies : Option (List UInt8)) (algorithm : Nat) :
     RestrictedAccept :=
-  { transaction := r.transaction, t5062 := e.validity, ace := responseAce r.ace,
+  { transaction := r.transaction, t5062 := e.validity,
+    ace := if announceAceUsed d r then .applicationControlled else .normal,
     securityParameter, entryId := e.id, currentTime := time, maxOffset := offset,
     securityPolicies := policies, cipheringAlgorithm := algorithm }
 
 @[req "REQ-24554-6.2.3.3-029" "REQ-24554-6.2.3.3-031" "REQ-24554-6.2.3.3-032"
   "REQ-24554-6.2.3.3-033"]
-theorem restrictedAccept_fields (r : AnnounceRequest) (e : Entry) (s : List UInt8)
+theorem restrictedAccept_fields (d : Ddnmf) (r : AnnounceRequest) (e : Entry) (s : List UInt8)
     (t o : Nat) (p : Option (List UInt8)) (a : Nat) :
-    (restrictedAccept r e s t o p a).entryId = e.id ∧
-    (restrictedAccept r e s t o p a).currentTime = t ∧
-    (restrictedAccept r e s t o p a).securityPolicies = p := ⟨rfl, rfl, rfl⟩
+    (restrictedAccept d r e s t o p a).entryId = e.id ∧
+    (restrictedAccept d r e s t o p a).currentTime = t ∧
+    (restrictedAccept d r e s t o p a).securityPolicies = p := ⟨rfl, rfl, rfl⟩
 
 @[req "REQ-24554-6.2.3.3-034" "REQ-24554-6.2.3.3-036"]
-theorem restrictedAccept_algorithm (r : AnnounceRequest) (e : Entry) (s : List UInt8)
+theorem restrictedAccept_algorithm (d : Ddnmf) (r : AnnounceRequest) (e : Entry)
+    (s : List UInt8)
     (t o : Nat) (p : Option (List UInt8)) (a : Nat) :
-    (restrictedAccept r e s t o p a).cipheringAlgorithm = a := rfl
+    (restrictedAccept d r e s t o p a).cipheringAlgorithm = a := rfl
 
-@[req "REQ-24554-6.2.3.5-010" "REQ-24554-6.2.3.5-011"]
+@[req "REQ-24554-6.2.2.5-007" "REQ-24554-6.2.3.5-010"]
 theorem stop_unknown_entry (d : Ddnmf) (r : AnnounceRequest)
     (z : r.requestedTimer = some 0) (n : findEntry d r.entryId = none) :
-    refusal d r ≠ none := by
-  unfold refusal
-  repeat' split
-  all_goals try (intro h; contradiction)
-  all_goals simp_all
+    (handleAnnounce d r).2 = .rejected r.transaction causeUnknownEntry := by
+  simp [handleAnnounce, z, n]
 
 /-! ## Completion by the UE (6.2.2.4, 6.2.3.4) -/
 
@@ -471,6 +586,8 @@ theorem normal_announces (u : UeState) (p : AnnounceRequest) (e : Entry) (a : Ac
 
 inductive Abnormal where
   | secureConnectionFailure | noResponse | unexpectedResponse | plmnChange
+  /-- A response without the discovery entry ID that the request needed. -/
+  | missingEntryId
   deriving Repr, DecidableEq
 
 inductive Recovery where
@@ -484,6 +601,7 @@ def recover : Abnormal → Recovery
   | .noResponse => .retransmit
   | .unexpectedResponse => .acknowledgeAndAbort
   | .plmnChange => .abortThenRestartIfAuthorised
+  | .missingEntryId => .acknowledgeAndAbort
 
 @[req "REQ-24554-6.2.2.6.1-005" "REQ-24554-6.2.2.6.1-006" "REQ-24554-6.2.3.6.1-001"
   "REQ-24554-6.2.3.6.1-002"]

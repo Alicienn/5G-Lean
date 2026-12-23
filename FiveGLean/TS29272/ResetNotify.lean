@@ -308,12 +308,12 @@ theorem statusElement_new (l c) : ∀ s ∈ statusElement l c, s ∈ c ∧ s ∉
   intro s hs; simpa [statusElement, List.mem_filter] using hs
 
 /-- The emergency PGW is notified with the Emergency-Indication flag. -/
-@[req "REQ-29272-5.2.5.1.1-049" "REQ-29272-5.2.5.1.1-050" "REQ-29272-5.2.5.1.1-051"
-  "REQ-29272-5.2.5.1.1-052"]
+@[req "REQ-29272-5.2.5.1.1-049"]
 def emergencyNotify (pgwChanged : Bool) : Bool × Bool := (pgwChanged, pgwChanged)
 
 /-- The NOR names the IMSI and both sides use the 3GPP experimental results. -/
-@[req "REQ-29272-5.2.5.1.1-053" "REQ-29272-5.2.5.1.1-054"]
+@[req "REQ-29272-5.2.5.1.1-053" "REQ-29272-5.2.5.1.1-050"
+  "REQ-29272-5.2.5.1.1-051" "REQ-29272-5.2.5.1.1-052"]
 def noaResultAvps (c : ResultCode) : ResultAvps := c.avps
 
 /-- No Notify for unauthenticated emergency attached UEs; for authenticated ones the MME

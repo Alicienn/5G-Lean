@@ -48,8 +48,6 @@ def mustMonitor (campedNormally campedOnAnyCell indicated : Bool) : Bool :=
   (campedNormally || campedOnAnyCell) && indicated
 
 /-- A neighbour list is optional: the carrier frequency is enough. -/
-@[req "REQ-38133-4.2.1-002" "REQ-38133-4.2.2.3-001" "REQ-38133-4.2.2.4-001"
-  "REQ-38133-4.2.2.12-001"]
 def canIdentify (carrierInfo _neighbourList : Bool) : Bool := carrierInfo
 
 /-- Clause 4.2.2.12 applies when an NTN carrier is configured, else clause 4.2.2.4. -/
@@ -416,11 +414,6 @@ def k2 (highPriorityMeasRelax : Bool) : Nat := if highPriorityMeasRelax then 60 
   "REQ-38133-4.2.2.11.2-006"]
 def relaxedHigherSearchS (highPriorityMeasRelax : Bool) (tSearchS : Nat) : Nat :=
   k2 highPriorityMeasRelax * tSearchS
-
-/-- Above the thresholds the higher priority search is not relaxed (clauses 4.2.2.10.3 and
-4.2.2.11.3), whatever `highPriorityMeasRelax` says. -/
-@[req "REQ-38133-4.2.2.10.3-005" "REQ-38133-4.2.2.11.3-005"]
-def higherSearchNotRelaxedS (_highPriorityMeasRelax : Bool) (tSearchS : Nat) : Nat := tSearchS
 
 /-- Clauses 4.2.2.10.4 and 4.2.2.11.4: below the thresholds all layers at least every hour. -/
 @[req "REQ-38133-4.2.2.10.4-001" "REQ-38133-4.2.2.11.4-001"]

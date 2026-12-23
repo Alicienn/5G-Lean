@@ -74,6 +74,19 @@ theorem signalThreshold_first (e : ThresholdEntry) (r : List ThresholdEntry) (t 
     signalThreshold true (e :: r) t = some e.threshold := by
   simp [signalThreshold, h, ht]
 
+/-- A threshold 'FF' is never handed to the ME. -/
+theorem signalThreshold_ne_FF (s : Bool) (l : List ThresholdEntry) (t : Nat) :
+    signalThreshold s l t ≠ some 0xFF := by
+  intro h
+  unfold signalThreshold at h
+  split at h
+  · cases h
+  · obtain ⟨e, _, he⟩ := Option.bind_eq_some_iff.1 h
+    split at he
+    · cases he
+    · rename_i ne
+      exact ne (Option.some.inj he)
+
 /-- Each entry should configure exactly one access technology. -/
 @[req "REQ-31102-4.2.115-002"]
 def wellConfigured (entries : List ThresholdEntry) : Prop :=
@@ -87,13 +100,14 @@ structure ConnectivitySet where
   apn : Option Bytes
   login : Option Bytes
   password : Option Bytes
+  /-- Address and prefix length of the data destination address range. -/
   destination : Option (Nat × Nat)
   bearer : Option Bytes
 
-/-- The login and password are only meaningful with an access point name. -/
+/-- A record may give a login and a password, the password only together with a login. -/
 @[req "REQ-31102-4.2.90-002" "REQ-31102-4.2.90-004"]
 def ConnectivitySet.Wf (c : ConnectivitySet) : Prop :=
-  c.apn = none → c.login = none ∧ c.password = none
+  c.password.isSome = true → c.login.isSome = true
 
 structure ApnDefaults where
   apn : Bytes
@@ -113,12 +127,48 @@ def authParameters (requested : Bool) (c : ConnectivitySet) (d : ApnDefaults) :
     | some l, none => some (some l, d.password)
     | none, _ => some (d.login, d.password)
 
+/-- In a well formed record without a login, both defaults of the ME are used. -/
+theorem authParameters_no_login (c : ConnectivitySet) (d : ApnDefaults) (w : c.Wf)
+    (h : c.login = none) :
+    authParameters true c d = some (d.login, d.password) ∧ c.password = none := by
+  refine ⟨by simp [authParameters, h], ?_⟩
+  cases p : c.password with
+  | none => rfl
+  | some x => simp [ConnectivitySet.Wf, p, h] at w
+
 theorem authParameters_unrequested (c : ConnectivitySet) (d : ApnDefaults) :
     authParameters false c d = none := rfl
 
+/-- Does the address (of `width` bits) fall in the destination range of the record? A prefix of
+length zero matches every address. -/
+def ConnectivitySet.covers (width : Nat) (c : ConnectivitySet) (address : Nat) : Bool :=
+  match c.destination with
+  | some (network, len) => address / 2 ^ (width - len) == network / 2 ^ (width - len)
+  | none => false
+
+/-- A packet uses the parameters of the first record, in record order, whose destination range
+holds its address. -/
+@[req "REQ-31102-4.2.90-003"]
+def recordFor (width : Nat) (records : List ConnectivitySet) (address : Nat) :
+    Option ConnectivitySet :=
+  records.find? fun c => c.covers width address
+
+theorem recordFor_covers (width : Nat) (records : List ConnectivitySet) (address : Nat)
+    (c : ConnectivitySet) (h : recordFor width records address = some c) :
+    c ∈ records ∧ c.covers width address = true := by
+  unfold recordFor at h
+  exact ⟨List.mem_of_find?_eq_some h,
+    List.find?_some (p := fun x : ConnectivitySet => x.covers width address) h⟩
+
+/-- A range of prefix length zero catches every address of the type. -/
+theorem covers_zero_prefix (width : Nat) (c : ConnectivitySet) (network address : Nat)
+    (h : c.destination = some (network, 0)) (a : address < 2 ^ width)
+    (n : network < 2 ^ width) : c.covers width address = true := by
+  simp [ConnectivitySet.covers, h, Nat.div_eq_of_lt a, Nat.div_eq_of_lt n]
+
 /-- The activation parameters of a record go with its destination range. Without an access point
 name the ME may use its default one. -/
-@[req "REQ-31102-4.2.90-003" "REQ-31102-4.2.90-009" "REQ-31102-4.2.90-010"]
+@[req "REQ-31102-4.2.90-009" "REQ-31102-4.2.90-010"]
 def activation (c : ConnectivitySet) (d : ApnDefaults) :
     Bytes × Option (Nat × Nat) × Option Bytes :=
   (c.apn.getD d.apn, c.destination, c.bearer)
@@ -368,16 +418,27 @@ def psDataOffByte2 (ignored : Bool) (byte2 : UInt8) : Option UInt8 :=
   if ignored then none else some byte2
 
 /-- EF_FromPreferred defines whether the From header is used to determine the originating party
-identity of the OIP service. -/
+identity of the OIP service. The indication is taken to be bit 1 (the other bits are RFU); the
+coding is that of TS 24.417. -/
 @[req "REQ-31102-4.2.106-002"]
-def usesFromHeader (value : UInt8) : Bool := value == 0x01
+def usesFromHeader (value : UInt8) : Bool := value.toNat % 2 == 1
 
-/-- An LSP PLMN list is either priority ordered or not; the periodic search timer value 0 is not
-specified and ignored. -/
+/-- The priority levels of an LSP PLMN list: one level per entry, in order, when the list is
+priority ordered, otherwise a single level with every entry. -/
 @[req "REQ-31102-4.2.118-002"]
-def lspOrder {α : Type} (priorityOrdered : Bool) (list : List α) : Option (List α) :=
-  if priorityOrdered then some list else none
+def lspLevels {α : Type} (priorityOrdered : Bool) (list : List α) : List (List α) :=
+  if priorityOrdered then list.map ([·]) else [list]
 
+/-- Either way the same PLMNs are searched. -/
+theorem lspLevels_flatten {α : Type} (b : Bool) (list : List α) :
+    (lspLevels b list).flatten = list := by
+  cases b
+  · simp [lspLevels]
+  · induction list with
+    | nil => rfl
+    | cons a r ih => simpa [lspLevels] using ih
+
+/-- The periodic search timer value 0 is not specified and ignored. -/
 @[req "REQ-31102-4.2.119-002"]
 def lspTimer (value : Nat) : Option Nat := if value = 0 then none else some value
 

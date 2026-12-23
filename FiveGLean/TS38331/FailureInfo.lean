@@ -477,7 +477,12 @@ def indirectContents (sidelinkPath servingRelay candidateRelays n3cRelays : Bool
         ++ (if candidateRelays then ["sl-MeasResultsCandRelay"] else [])
     else if n3cRelays then ["n3c-relayUE-InfoList"] else []
 
-@[req "REQ-38331-5.7.3.5-092" "REQ-38331-5.7.3.5-093"]
+@[req "REQ-38331-5.7.3.5-092"]
+theorem n3c_relays_reported (s c : Bool) :
+    "n3c-relayUE-InfoList" ∈ indirectContents false s c true := by
+  simp [indirectContents]
+
+@[req "REQ-38331-5.7.3.5-093"]
 theorem n3c_report_has_no_sidelink_results (s c n : Bool) :
     "sl-MeasResultServingRelay" ∉ indirectContents false s c n := by
   cases n <;> simp [indirectContents]
