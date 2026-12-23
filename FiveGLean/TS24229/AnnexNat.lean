@@ -135,11 +135,12 @@ inductive NatChallengeAction where
 
 /-- The "received" parameter differing from the sent-by value reveals a NAT, which then
 requires the Security-Server header field to select "UDP-enc-tun". -/
+@[req "REQ-24229-F.2.1.2.2-020"]
 def natOnChallenge (received sentBy : String) (selectedMode : String) : NatChallengeAction :=
   if received = sentBy then .plainProcedures
   else if selectedMode = "UDP-enc-tun" then .storePublicIp received else .abort
 
-@[req "REQ-24229-F.2.1.2.2-020" "REQ-24229-F.2.1.2.2-021"]
+@[req "REQ-24229-F.2.1.2.2-021"]
 theorem no_nat_plain (ip m : String) : natOnChallenge ip ip m = .plainProcedures := by
   simp [natOnChallenge]
 
@@ -150,8 +151,8 @@ theorem behind_nat (r s m : String) (h : r ≠ s) :
 
 /-- Behind a NAT the protected REGISTER may ask for TCP in its Contact. -/
 @[req "REQ-24229-F.2.1.2.2-025" "REQ-24229-F.2.1.2.4-006"]
-def natContactTransport (behindNat useTcp : Bool) : Option String :=
-  if behindNat && useTcp then some "tcp" else none
+def natContactTransport (behindNat protectedRegister useTcp : Bool) : Option String :=
+  if behindNat && protectedRegister && useTcp then some "tcp" else none
 
 /-- A 401, protected or not, leads to the authentication procedures of annex F.2.1.2.5. -/
 def natUnauthorizedClause (_integrityProtected : Bool) : String := "F.2.1.2.5"

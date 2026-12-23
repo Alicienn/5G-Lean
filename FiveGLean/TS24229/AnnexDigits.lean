@@ -61,13 +61,13 @@ structure DigitCollection where
   forwarded : Bool := false
   earlyDialog : Bool := false
   routed : Bool := false
-  timerRunning : Bool := true
+  timerRunning : Bool := false
   deriving DecidableEq, Repr
 
 /-- The collection starts with the reliable 183 and the digit collection timer. -/
 @[req "REQ-24229-N.2.2.1-005"]
-def startCollection (digits : String) : DigitCollection :=
-  { stored := digits, timerRunning := true }
+def startCollection (digits : String) : Nat × DigitCollection :=
+  (183, { stored := digits, timerRunning := true })
 
 /-- When the timer expires the call setup ends with 484. -/
 @[req "REQ-24229-N.2.2.1-006"]

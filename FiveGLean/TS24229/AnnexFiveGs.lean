@@ -268,10 +268,17 @@ theorem no_support_disables_n1 (f : EmergencyFacts) (h : f.emc.on f.cell = false
     (hs : f.esfbSupported = false) : singleRegistrationPath f = .disableN1SelectEpc := by
   simp [singleRegistrationPath, h, hs]
 
+/-- What the UE does once it has found an E-UTRA cell connected to EPC. -/
+inductive EpcEmergencyStep where
+  /-- Activate an EPS bearer context for the emergency registration (annex L.2.2.6). -/
+  | activateEpsBearerL226
+  | none
+  deriving DecidableEq, Repr
+
 @[req "REQ-24229-U.2.2.6.4-006" "REQ-24229-U.2.2.6.4-007"
   "REQ-24229-U.2.2.6.4-017" "REQ-24229-U.2.2.6.4-037"]
-def onEpcCellFound (emcBearerSupported : Bool) : String :=
-  if emcBearerSupported then "activate-eps-bearer-L.2.2.6" else "other-access"
+def onEpcCellFound (cellFound emcBearerSupported : Bool) : EpcEmergencyStep :=
+  if cellFound && emcBearerSupported then .activateEpsBearerL226 else .none
 
 /-- With fallback supported only on the other radio, the UE either selects a cell of that
 radio connected to 5GCN and falls back there, or selects an E-UTRA cell connected to EPC. -/
@@ -305,7 +312,7 @@ theorem incapable_disables_n1 (f : EmergencyFacts) (h : f.emc.on f.cell = false)
 
 @[req "REQ-24229-U.2.2.6.4-009" "REQ-24229-U.2.2.6.4-019"
   "REQ-24229-U.2.2.6.4-029" "REQ-24229-U.2.2.6.4-039"]
-theorem epc_bearer_activation : onEpcCellFound true = "activate-eps-bearer-L.2.2.6" := rfl
+theorem epc_bearer_activation : onEpcCellFound true true = .activateEpsBearerL226 := rfl
 
 /-! ### Dual registration mode (annex U.2.2.6.5) -/
 
@@ -348,7 +355,8 @@ theorem incapable_searches_epc (r : Rat) : searchCell r false = [.selectEpc] := 
 
 @[req "REQ-24229-U.2.2.6.5-016" "REQ-24229-U.2.2.6.5-030" "REQ-24229-U.2.2.6.5-032"
   "REQ-24229-U.2.2.6.5-005"]
-def dualOnEpcCell (epsBearerSupported : Bool) : String := onEpcCellFound epsBearerSupported
+def dualOnEpcCell (epsBearerSupported : Bool) : EpcEmergencyStep :=
+  onEpcCellFound true epsBearerSupported
 
 @[req "REQ-24229-U.2.2.6.5-003" "REQ-24229-U.2.2.6.5-010"]
 def dualAfterFailure (f : DualFacts) : List EmergencyPath :=
@@ -532,7 +540,7 @@ theorem fiveGs_registers_after_loss (avail : Bool) :
 @[req "REQ-24229-U.2.2.6.4-011" "REQ-24229-U.2.2.6.4-026" "REQ-24229-U.2.2.6.4-027"
   "REQ-24229-U.2.2.6.4-031"]
 theorem onEpcCellFound_activates (b : Bool) (h : b = true) :
-    onEpcCellFound b = "activate-eps-bearer-L.2.2.6" := by
+    onEpcCellFound true b = .activateEpsBearerL226 := by
   subst h
   rfl
 
@@ -548,7 +556,7 @@ theorem singleRegistration_other_rat (f : EmergencyFacts) (he : f.emc.on f.cell 
 /-- In dual registration too a suitable EPC cell activates an EPS bearer context. -/
 @[req "REQ-24229-U.2.2.6.5-014" "REQ-24229-U.2.2.6.5-024"]
 theorem dualOnEpcCell_activates :
-    dualOnEpcCell true = "activate-eps-bearer-L.2.2.6" := rfl
+    dualOnEpcCell true = .activateEpsBearerL226 := rfl
 
 /-- With emergency services on the serving cell an emergency PDU session is established. -/
 @[req "REQ-24229-U.2.2.6.5-033"]
