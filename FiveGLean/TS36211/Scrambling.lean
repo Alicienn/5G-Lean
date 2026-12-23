@@ -160,6 +160,24 @@ theorem pucchCinit_lt {sf cell r : Nat} (hs : sf < 10) (hc : cell < 504) (hr : r
   have h : (sf + 1) * (2 * cell + 1) ≤ 10 * 1007 := Nat.mul_le_mul (by omega) (by omega)
   unfold pucchCinit; omega
 
+/-! ## Scrambled blocks -/
+
+/-- A codeword of the shared channel is scrambled before modulation:
+`b̃(i) = (b(i) + c(i)) mod 2`. -/
+@[req "REQ-36211-6.3.1-001"]
+def codewordScrambled (rnti q sf cell : Nat) (b : List Nat) : List Nat :=
+  scramble (gold (codewordCinit rnti q sf cell) b.length) b
+
+/-- The bits of PUCCH formats 2, 3, 4 and 5 are scrambled with the UE-specific sequence. -/
+@[req "REQ-36211-5.4.2-001" "REQ-36211-5.4.2A-001" "REQ-36211-5.4.2B-001"
+  "REQ-36211-5.4.2C-001"]
+def pucchScrambled (sf cell rnti : Nat) (b : List Nat) : List Nat :=
+  scramble (gold (pucchScrambleCinit sf cell rnti) b.length) b
+
+/-- SPUCCH formats 3 and 4 scramble as PUCCH formats 3 and 4 (clauses 5.4.2A and 5.4.2B). -/
+@[req "REQ-36211-5.4A.3.1-001" "REQ-36211-5.4A.4.1-001"]
+def spucchScrambled (sf cell rnti : Nat) (b : List Nat) : List Nat := pucchScrambled sf cell rnti b
+
 /-! ## `c_init` of the downlink (clauses 6.3 and 6.5 to 6.9) -/
 
 /-- Shared channel: initialised per subframe with a value depending on the transport channel. -/

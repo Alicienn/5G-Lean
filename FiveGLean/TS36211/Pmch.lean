@@ -447,7 +447,7 @@ theorem interleave_perm (m k : Nat) (hk : 0 < k) : (interleave m k).Perm (List.r
   rw [first, second, List.append_nil]
 
 /-- The symbols given to the resource element mapping when interleaving is configured. -/
-@[req "REQ-36211-6.5-014"]
+@[req "REQ-36211-6.5-001" "REQ-36211-6.5-014"]
 def mappedSymbols {α : Type} (interleaving : Bool) (k : Nat) (y : List α) : List α :=
   if interleaving then (interleave y.length k).filterMap (y[·]?) else y
 

@@ -228,8 +228,10 @@ channel it accompanies. -/
 def sidelinkDmrsElements (channelSubcarriers symbols : List Nat) : List (Nat × Nat) :=
   Mapper.kThenL channelSubcarriers symbols
 
-/-- Values of `m` (number of reference symbols) of clause 5.5.2.1.1 on the sidelink. -/
+/-- Values of `m` (number of reference symbols) of clause 5.5.2.1.1 on the sidelink. Clause 9.8
+gives no value for PSCCH in modes 3 and 4; 4 is taken, the length of its orthogonal sequence
+(AMB-36211-3). -/
 def sidelinkMValues (mode34 : Bool) (ch : Sidelink) : Nat :=
-  if mode34 then (match ch with | .pssch => 4 | .psbch => 3 | _ => 2) else 2
+  if mode34 then (match ch with | .pssch | .psccch => 4 | .psbch => 3 | .psdch => 2) else 2
 
 end FiveGLean.TS36211.Dmrs

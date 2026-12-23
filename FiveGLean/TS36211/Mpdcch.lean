@@ -244,4 +244,17 @@ theorem pagingNarrowband_first (s : List Nat) (nCh iD nHop fHop nPaging cell i0 
       pagingNarrowband false s nCh iD nHop fHop nPaging cell i0 i0 := by
   simp [pagingNarrowband, pagingIndex]
 
+/-! ## PDSCH of bandwidth reduced UEs (clause 6.4.1) -/
+
+/-- With frequency hopping the PDSCH of subframe `i` uses the resource blocks of the same
+resource indication value in the narrowband of that subframe. -/
+@[req "REQ-36211-6.4.1-009"]
+def pdschHoppingAllocation (riv nCh iD nHop fHop nNb n0 i0 i : Nat) : Nat × Nat :=
+  (narrowband nCh iD nHop fHop nNb n0 i0 i, riv)
+
+/-- With UE-specific reference signals, a UE may assume one precoding matrix per resource block
+over a block of `N_NB^ch` subframes. -/
+@[req "REQ-36211-6.4.1-011"]
+def pdschSamePrecoding (ueRs : Bool) (nCh iD a b : Nat) : Bool := ueRs && samePrecoding nCh iD a b
+
 end FiveGLean.TS36211.Mpdcch

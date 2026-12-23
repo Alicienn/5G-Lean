@@ -257,6 +257,20 @@ def mappingOrder (rs : Nat × Nat × Nat → Bool) (nSym : Nat) (slots : List Na
   (slots.flatMap fun s => (List.range nSym).flatMap fun l =>
     (List.range nSc).map fun k => (k, l, s)).filter fun e => !rs e
 
+/-- The scaled block of symbols is mapped in sequence, from its first symbol, on the elements of
+the assigned resource blocks in the mapping order. -/
+@[req "REQ-36211-5.4.3-001" "REQ-36211-5.4A.5-001"]
+def mapping {α : Type} (rs : Nat × Nat × Nat → Bool) (nSym : Nat) (slots : List Nat)
+    (z : List α) : List ((Nat × Nat × Nat) × α) :=
+  (mappingOrder rs nSym slots).zip z
+
+theorem mapping_no_rs {α : Type} (rs : Nat × Nat × Nat → Bool) (nSym : Nat) (slots : List Nat)
+    (z : List α) : ∀ p ∈ mapping rs nSym slots z, rs p.1 = false := by
+  intro p hp
+  have h := (List.of_mem_zip hp).1
+  simp only [mappingOrder, List.mem_filter] at h
+  simpa using h.2
+
 /-- The shortened format leaves the last symbol of the second slot empty. -/
 @[req "REQ-36211-5.4.3-004" "REQ-36211-5.4A.5-004"]
 def usesShortenedFormat (srsSimultaneous : Bool) (servingCells : Nat) : Bool :=

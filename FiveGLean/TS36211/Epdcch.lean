@@ -241,11 +241,11 @@ structure Ctx where
 
 /-- The zero-power configuration is the standard one unless TS 36.213 clause 9.1.4.3 provides
 other values. -/
-@[req "REQ-36211-6.8A.5-006" "REQ-36211-6.8C.5-007"]
+@[req "REQ-36211-6.8A.5-006" "REQ-36211-6.8C.5-007" "REQ-36211-6.4-009"]
 def zeroPowerConfig {α : Type} (standard : α) (other : Option α) : α := other.getD standard
 
 /-- Up to five reserved CSI-RS resources can be configured for the discovery signal. -/
-@[req "REQ-36211-6.8A.5-007" "REQ-36211-6.8C.5-008"]
+@[req "REQ-36211-6.8A.5-007" "REQ-36211-6.8C.5-008" "REQ-36211-6.4-010"]
 def validDiscovery {α : Type} (resources : List α) : Bool := decide (resources.length ≤ 5)
 
 /-- The element is used by a CSI reference signal that the mapping excludes. -/

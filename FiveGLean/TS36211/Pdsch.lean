@@ -344,4 +344,16 @@ theorem ceSubframes_usable (usable : Nat → Bool) (start n horizon : Nat) :
   have := (List.mem_range'_1.mp this.1).1
   omega
 
+/-! ## Reference signal configurations assumed in the mapping -/
+
+/-- The cell-specific reference positions excluded from a PDSCH are those of all the ports of the
+cell with its frequency shift, whatever the port of the PDSCH. -/
+@[req "REQ-36211-6.4-006"]
+def assumedCrs {α : Type} (cellPorts : List Nat) (positions : Nat → List α) (_pdschPort : Nat) :
+    List α :=
+  cellPorts.flatMap positions
+
+theorem assumedCrs_port_independent {α : Type} (ports : List Nat) (pos : Nat → List α)
+    (a b : Nat) : assumedCrs ports pos a = assumedCrs ports pos b := rfl
+
 end FiveGLean.TS36211.Pdsch

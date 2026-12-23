@@ -150,4 +150,36 @@ theorem downlinkIndex_injective (n : Nat) : Function.Injective (downlinkIndex n)
   unfold downlinkIndex at h
   split at h <;> split at h <;> omega
 
+/-! ## Downlink bandwidth and MBSFN -/
+
+/-- The downlink bandwidth of a cell is between 6 and 110 resource blocks. -/
+@[req "REQ-36211-6.2.1-001"]
+def validNrbDl (n : Nat) : Bool := decide (6 ≤ n ∧ n ≤ 110)
+
+/-- With frame structure type 3, an MBSFN configuration is not applied to a subframe with an
+unoccupied symbol or with a discovery signal. -/
+@[req "REQ-36211-6.1-001"]
+def mbsfnApplied (configured unoccupiedSymbol discovery : Bool) : Bool :=
+  configured && !unoccupiedSymbol && !discovery
+
+/-- Unless otherwise specified, a downlink subframe uses the cyclic prefix of subframe 0. -/
+@[req "REQ-36211-6.1-002"]
+def downlinkCp (subframeZero : Cp) (specified : Option Cp) : Cp := specified.getD subframeZero
+
+/-! ## Extension into the previous subframe (frame structure type 3) -/
+
+/-- Symbol 13 of the previous subframe when a PDCCH in shared channel occupancy starts in symbol
+0: nothing for `768 T_s`, then the start of symbol 0 ahead of its own time, `s_0(t - N_CP T_s)`.
+Times are in units of `T_s`. -/
+@[req "REQ-36211-6.12-001"]
+def previousExtension {α : Type} [Zero α] (s0 : Int → α) (nCp t : Int) : α :=
+  if t < 768 then 0 else s0 (t - nCp)
+
+/-- From `768 T_s` on, the extension is the symbol 0 itself, shifted by the cyclic prefix. -/
+theorem previousExtension_after {α : Type} [Zero α] (s0 : Int → α) (nCp t : Int) (h : 768 ≤ t) :
+    previousExtension s0 nCp t = s0 (t - nCp) := by
+  unfold previousExtension
+  rw [ite_eq_right_iff.mpr]
+  omega
+
 end FiveGLean.TS36211.Ofdm
