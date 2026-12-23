@@ -357,7 +357,6 @@ inductive PraKind where
 
 /-- The PRA ID: an integer on 3 octets whose most significant bit is 0 for a UE-dedicated PRA
 and 1 for a Core Network predefined PRA. -/
-@[req "REQ-23003-19.10-003"]
 abbrev PraId := Fin (2 ^ 24)
 
 /-- The kind designated by the most significant bit. -/
@@ -372,6 +371,7 @@ theorem PraId.kind_make (k : PraKind) (v : Fin (2 ^ 23)) : (PraId.make k v).kind
   cases k <;> simp [PraId.make, PraId.kind] <;> omega
 
 /-- The three octets of the PRA ID, most significant first. -/
+@[req "REQ-23003-19.10-003"]
 def PraId.toOctets (p : PraId) : List (Fin 256) :=
   [⟨p.val / 65536, by have := p.isLt; omega⟩, ⟨p.val / 256 % 256, by omega⟩, ⟨p.val % 256, by omega⟩]
 

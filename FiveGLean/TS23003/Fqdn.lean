@@ -1026,7 +1026,6 @@ theorem nfFqdn_injective (nf : String) (h : isDnsLabel (lit nf) = true) {p q : P
 def nrfFqdn (p : PlmnId) : List Char := nfFqdn "nrf" p
 
 /-- NRF FQDN of an SNPN for scenarios where the NID is available. -/
-@[req "REQ-23003-28.3.2.3.2-003"]
 def nrfFqdnSnpn (s : SnpnId) : List Char := nfFqdnSnpn "nrf" s
 
 /-- The SUPI type decides how the NRF of an SNPN is addressed (clause 28.3.2.3.2):
@@ -1038,7 +1037,6 @@ def nrfFqdnForSupi (supiIsImsi : Bool) (s : SnpnId) : List Char :=
   if supiIsImsi then nrfFqdn s.plmn else nrfFqdnSnpn s
 
 /-- For an NSI-style SUPI (`user@operator.com`) the NRF is `nrf.operator.com`. -/
-@[req "REQ-23003-28.3.2.3.2-003"]
 def nrfFqdnOfRealm (realm : List Char) : List Char := lit "nrf" ++ '.' :: realm
 
 /-- NSSF FQDN of a PLMN (clause 28.3.2.4.2). -/
@@ -1111,7 +1109,7 @@ inductive NrfOp where
 /-- The NRF an NF of PLMN `home` queries: its own PLMN level NRF to register and to
 discover in its own PLMN, and the self-constructed NRF FQDN of the target PLMN (for
 example the hNRF reached from the vNRF) for discovery across PLMNs (clause 28.3.2.3.1). -/
-@[req "REQ-23003-28.3.2.3.1-001" "REQ-23003-28.3.2.3.1-002" "REQ-23003-28.3.2.3.1-003"]
+@[req "REQ-23003-28.3.2.3.1-001" "REQ-23003-28.3.2.3.1-002"]
 def nrfTarget (home : PlmnId) (known : PlmnId → Option (List Char)) : NrfOp → List Char
   | .register => nrfFqdn home
   | .discover t => (known t).getD (nrfFqdn t)
@@ -1165,14 +1163,35 @@ theorem parseDerived?_toChars (a : List Char) :
   simp
 
 /-- The API root of the hNRF services. -/
-@[req "REQ-23003-28.3.2.3.3-001" "REQ-23003-28.3.2.3.3-002" "REQ-23003-28.3.2.3.3-003"
-  "REQ-23003-28.3.2.3.3-004" "REQ-23003-28.3.2.3.3-005" "REQ-23003-28.3.2.3.1-003"]
+@[req "REQ-23003-28.3.2.3.3-002" "REQ-23003-28.3.2.3.3-003" "REQ-23003-28.3.2.3.3-004"
+  "REQ-23003-28.3.2.3.3-005"]
 def nrfApiRoot (p : PlmnId) : ApiRoot := derivedApiRoot (nrfFqdn p)
 
 /-- The API root of the hNSSF services. -/
-@[req "REQ-23003-28.3.2.4.3-001" "REQ-23003-28.3.2.4.3-002" "REQ-23003-28.3.2.4.3-003"
-  "REQ-23003-28.3.2.4.3-004" "REQ-23003-28.3.2.4.3-005"]
+@[req "REQ-23003-28.3.2.4.3-002" "REQ-23003-28.3.2.4.3-003" "REQ-23003-28.3.2.4.3-004"
+  "REQ-23003-28.3.2.4.3-005"]
 def nssfApiRoot (p : PlmnId) : ApiRoot := derivedApiRoot (nssfFqdn p)
+
+/-- A vNRF that has not obtained the NRF FQDN of the target PLMN constructs that FQDN
+and the hNRF URI itself. -/
+@[req "REQ-23003-28.3.2.3.1-003"]
+def vnrfSelfConstruct (obtained : Option (List Char)) (target : PlmnId) :
+    Option (List Char × ApiRoot) :=
+  match obtained with
+  | none => some (nrfFqdn target, nrfApiRoot target)
+  | some _ => none
+
+/-- Without other local configuration in the vNRF, the API root of the hNRF is the one
+derived from its FQDN. -/
+@[req "REQ-23003-28.3.2.3.3-001"]
+def hNrfApiRoot (configured : Option ApiRoot) (p : PlmnId) : ApiRoot :=
+  configured.getD (nrfApiRoot p)
+
+/-- Without other local configuration in the vNSSF, the API root of the hNSSF is the one
+derived from its FQDN. -/
+@[req "REQ-23003-28.3.2.4.3-001"]
+def hNssfApiRoot (configured : Option ApiRoot) (p : PlmnId) : ApiRoot :=
+  configured.getD (nssfApiRoot p)
 
 theorem nrfApiRoot_parse (p : PlmnId) :
     (ApiRoot.parseDerived? (nrfApiRoot p).toChars).bind
@@ -1482,12 +1501,11 @@ theorem isDnsLabel_chars {l : List Char} (h : isDnsLabel l = true) :
 
 /-- The home network domain name of the OCS is an Internet domain name as specified in
 RFC 1035 and RFC 1123 (dot-separated labels of at most 63 characters). -/
-@[req "REQ-23003-25.2-001"]
+@[req "REQ-23003-25.2-001" "REQ-23003-25.2-002" "REQ-23003-25.2-003"]
 def OcsDomainName (s : List Char) : Prop := isDomainName s = true
 
 /-- Every label of an OCS home network domain name consists of letters, digits and
 hyphens and begins and ends with a letter or a digit. -/
-@[req "REQ-23003-25.2-002" "REQ-23003-25.2-003"]
 theorem OcsDomainName.labels {s : List Char} (h : OcsDomainName s) :
     ∀ l ∈ s.splitOn '.', (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
       (∃ a, l.head? = some a ∧ a.isAlphanum = true) ∧
@@ -1518,7 +1536,6 @@ theorem ocsDomain_injective {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
 
 /-- Step 1: the first 5 or 6 digits of the IMSI are split into MCC and MNC, depending
 on the length of the MNC (which is implementation dependent, NOTE of clause 25.2). -/
-@[req "REQ-23003-25.2-008"]
 def plmnOfImsi (twoDigitMnc : Bool) (imsi : List Digit) : Option PlmnId :=
   match twoDigitMnc, imsi with
   | true, a :: b :: c :: d :: e :: _ => some ⟨⟨a, b, c⟩, .two d e⟩
@@ -1532,7 +1549,7 @@ theorem plmnOfImsi_digits (p : PlmnId) (msin : List Digit) :
 
 /-- The OCS home network domain derived from the IMSI (steps 1 to 3): MCC and MNC, the
 domain `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, then the label `ocs` at the beginning. -/
-@[req "REQ-23003-25.2-009" "REQ-23003-25.2-010"]
+@[req "REQ-23003-25.2-009" "REQ-23003-25.2-010" "REQ-23003-25.2-008"]
 def ocsFromImsi (twoDigitMnc : Bool) (imsi : List Digit) : Option (List Char) :=
   (plmnOfImsi twoDigitMnc imsi).map fun p =>
     lit "ocs." ++ (PlmnId.labels p ++ lit ".3gppnetwork.org")

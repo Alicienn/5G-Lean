@@ -381,11 +381,16 @@ inductive TempKind where
 
 /-- The digit prepended to the username: `4`/`8` for a fast re-authentication identity
 (EAP-AKA/AKA'), `2`/`7` for a pseudonym. -/
-@[req "REQ-23003-19.3.4-005" "REQ-23003-19.3.4-006" "REQ-23003-19.3.5-005"
-  "REQ-23003-19.3.5-006"]
 def TempKind.digit : TempKind → EapMethod → Char
   | .fastReauth, m => m.fastDigit
   | .pseudonym, m => m.pseudonymDigit
+
+/-- The username portion of a temporary identity: the digit of the method and kind is
+prepended. -/
+@[req "REQ-23003-19.3.4-005" "REQ-23003-19.3.4-006" "REQ-23003-19.3.5-005"
+  "REQ-23003-19.3.5-006"]
+def tempUsername (k : TempKind) (m : EapMethod) (username : List Char) : List Char :=
+  k.digit m :: username
 
 /-- What the 3GPP AAA server returns: a bare username or a complete NAI. -/
 inductive AaaTempId where
@@ -439,9 +444,15 @@ def reservedFF : List (Fin 256) := [255]
 /-- The username of a pseudonym follows UTF-8 (the predicate `isUtf8` over octets), except for
 the reserved octet value FF, which the UE uses to say that it holds no valid temporary
 identity. -/
-@[req "REQ-23003-19.3.5-003"]
 def PseudonymUsername (isUtf8 : List (Fin 256) → Prop) (b : List (Fin 256)) : Prop :=
   isUtf8 b ∨ b = reservedFF
+
+/-- The pseudonym part follows the UTF-8 transformation format, except for the reserved
+octet value `FF`. -/
+@[req "REQ-23003-19.3.5-003"]
+def PseudonymUsernameUtf8 (b : List (Fin 256)) : Prop :=
+  PseudonymUsername
+    (fun x => ByteArray.validateUTF8 ⟨(x.map fun o => UInt8.ofNat o.val).toArray⟩ = true) b
 
 /-- The network shall not allocate a temporary identity whose whole username is FF. -/
 @[req "REQ-23003-19.3.5-004"]
@@ -539,7 +550,7 @@ def ImsiDerived (u : List Char) : Prop :=
 def unreachableRealm : List Char := "unreachable.3gppnetwork.org".toList
 
 /-- The Alternative NAI `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
-@[req "REQ-23003-19.3.7-001" "REQ-23003-19.3.7-004"]
+@[req "REQ-23003-19.3.7-004"]
 structure AlternativeNai where
   user : List Char
   nonNull : user ≠ []
@@ -547,7 +558,7 @@ structure AlternativeNai where
 
 namespace AlternativeNai
 
-@[req "REQ-23003-19.3.7-005" "REQ-23003-19.3.7-006"]
+@[req "REQ-23003-19.3.7-005" "REQ-23003-19.3.7-006" "REQ-23003-19.3.7-001"]
 def toNai (a : AlternativeNai) : Nai := ⟨a.user, unreachableRealm⟩
 
 /-- The Alternative NAI shall contain a username part which is not derived from the IMSI. -/
