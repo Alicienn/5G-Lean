@@ -99,10 +99,6 @@ theorem fast_recovery_needs_usable_scg (s : Situation) (a : s.securityActivated 
     | some x => cases x <;> simp [g] at m ⊢
   · simp at h
 
-/-- The report is stored once security is activated. -/
-@[req "REQ-38331-5.3.10.3-027" "REQ-38331-5.3.10.3-029"]
-def storesReport (s : Situation) : Bool := s.securityActivated
-
 /-- Why fast MCG recovery was not possible, for the report. -/
 @[req "REQ-38331-5.3.10.3-032" "REQ-38331-5.3.10.3-033" "REQ-38331-5.3.10.3-034"
   "REQ-38331-5.3.10.3-035"]

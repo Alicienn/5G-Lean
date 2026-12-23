@@ -842,12 +842,10 @@ def handleCpAssocSetupReq (s : SessionProcState) (upIp : EntityAddr)
         isIpups := req.uupsi
         established := true
       }
-      let restarted := match assocLookup s.associations req.nodeId with
-        | some a => a.recoveryTimestamp != req.recoveryTimestamp
-        | none => false
-      let s1 := s.dropSessions fun p => p.2.peer != req.nodeId || !restarted
+      -- The Recovery Time Stamp of the request is ignored (TS 23.007 clause 19A): a restart
+      -- is detected by the heartbeats, so the sessions stay.
       let s' : SessionProcState := {
-        s1 with
+        s with
         associations := assocSet s.associations req.nodeId rec'
         drainingPeers := s.drainingPeers.filter (· != req.nodeId)
       }
@@ -1987,6 +1985,16 @@ theorem cp_assoc_setup_version_mismatch (s : SessionProcState) (ip : EntityAddr)
   have hb : (req.protocolVersion != s.supportedVersion) = true := by
     simp [hmis]
   simp [handleCpAssocSetupReq, hb]
+
+/-- A UP-initiated Association Setup never deletes sessions on the CP side, whatever Recovery
+Time Stamp it carries (TS 23.007 clause 19A). -/
+theorem cp_assoc_setup_keeps_sessions (s : SessionProcState) (ip : EntityAddr)
+    (req : AssocSetupReqMsg) (cause : Option PfcpSessCause) :
+    (handleCpAssocSetupReq s ip req cause).1.sessions = s.sessions := by
+  unfold handleCpAssocSetupReq
+  split
+  · rfl
+  · cases cause <;> rfl
 
 /-- Re-establishing an existing association without Session Retention Information
 deletes all sessions belonging to that association and sets `psrei = false`. -/

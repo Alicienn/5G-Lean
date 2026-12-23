@@ -138,11 +138,11 @@ def spsFirstResource (n1PucchAn : Nat) (spsList : Option (List Nat)) : Option Na
 /-! ### PUCCH format 0 cyclic shifts and format 1 initial shift -/
 
 /-- Table 9.2.3-3: the shifts for one bit. -/
-@[req "REQ-38213-9.2.3-067" "REQ-38213-9.2.3-068" "REQ-38213-9.2.3-069" "REQ-38213-9.2.3-070"]
+@[req "REQ-38213-9.2.3-067" "REQ-38213-9.2.3-069"]
 theorem mcs1_table : PucchMux.mcs1 false = 0 ∧ PucchMux.mcs1 true = 6 := ⟨rfl, rfl⟩
 
 /-- Table 9.2.3-4: the shifts for the pairs `(0,0)`, `(0,1)`, `(1,1)` and `(1,0)`. -/
-@[req "REQ-38213-9.2.3-074" "REQ-38213-9.2.3-075" "REQ-38213-9.2.3-076" "REQ-38213-9.2.3-077"]
+@[req "REQ-38213-9.2.3-074" "REQ-38213-9.2.3-076"]
 theorem mcs2_table : PucchMux.mcs2 false false = 0 ∧ PucchMux.mcs2 false true = 3 ∧
     PucchMux.mcs2 true true = 6 ∧ PucchMux.mcs2 true false = 9 := ⟨rfl, rfl, rfl, rfl⟩
 

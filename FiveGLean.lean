@@ -352,7 +352,6 @@ import FiveGLean.TS38331.UaiPreferences
 import FiveGLean.TS38331.ReleaseContent
 import FiveGLean.TS38331.ResumeInit
 import FiveGLean.TS38331.ResumeContent
-import FiveGLean.TS38331.ReestablishContent
 import FiveGLean.TS38331.MeasReportContent
 import FiveGLean.TS38331.Sib1Use
 import FiveGLean.TS38331.LtmSwitch
@@ -2057,6 +2056,7 @@ import FiveGLean.TS36213.NbUplink
 import FiveGLean.TS36213.NbControl
 import FiveGLean.TS38331.Reception
 import FiveGLean.TS38331.ReceptionInvariants
+import FiveGLean.TS38331.ReestablishmentInvariants
 import FiveGLean.TS38331.Dedicated
 import FiveGLean.TS38331.ReceptionTests
 
