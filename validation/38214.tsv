@@ -1949,3 +1949,37 @@ link	38214-71032915-1d003c	ok	REQ-38214-6.1-067	FiveGLean.TS38214.ulHarqProcesse
 link	38214-71032915-1d003c	ok	REQ-38214-6.1-010	FiveGLean.TS38214.cgParamSource	5e151c4d625aa169	50cfeaf480ef0130	651bb9b38c4af68f	| .dataScramblingIdentity | .txConfig | .codebookSubset | .maxRank | .uciScaling =>
 link	38214-71032915-1d003c	ok	REQ-38214-6.1-012	FiveGLean.TS38214.cgParamSource	9a26423db3f6b938	50cfeaf480ef0130	651bb9b38c4af68f	| .ra1Granularity => if dci02 then .puschConfig else .configuredGrantConfig
 link	38214-71032915-1d003c	ok	REQ-38214-6.1.1-005	FiveGLean.TS38214.dci00Fr2Expected	55840e8380b6638b	f6d126ae473faa87	9d283ef7a6cf3613	!(fr2 && connected) || pucchWithRelation || defaultBeamEnabled
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-004	FiveGLean.TS38214.srsSetList	71eeb424ecebbb3d	6791bbc87d49937a	92d0189535f15b83	if format02or12 then list02 else list
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-005	FiveGLean.TS38214.srsSetCountOk	59e8466330b2f493	e3ce0869e599cd9e	38d344c74020d71b	decide (sets ≤ if inMultiCellList then 1 else 2)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-007	FiveGLean.TS38214.srsSetCountOk	cba3f9b2e0c9150a	e3ce0869e599cd9e	38d344c74020d71b	decide (sets ≤ if inMultiCellList then 1 else 2)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-008	FiveGLean.TS38214.tpmiTarget	9611b22d394a0ad4	e2daa9e90666ab73	4d5a4b8b56e2618f	(if resources.length = 1 then resources.head? else resources[sri]?).map
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-014	FiveGLean.TS38214.tpmiTarget	8c1921d5926956a0	e2daa9e90666ab73	4d5a4b8b56e2618f	(if resources.length = 1 then resources.head? else resources[sri]?).map
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-009	FiveGLean.TS38214.codebookPorts	abeb44cce6a4a7fc	9073a42e0cf33bdd	1ddd27d79fe68fd3	if fourPortSrs3Tx then 3 else srsPorts
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-015	FiveGLean.TS38214.codebookPorts	2e3c52cf8b5cbbf5	9073a42e0cf33bdd	1ddd27d79fe68fd3	if fourPortSrs3Tx then 3 else srsPorts
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-024	FiveGLean.TS38214.codebookPorts	a8ef387af21c1a87	9073a42e0cf33bdd	1ddd27d79fe68fd3	if fourPortSrs3Tx then 3 else srsPorts
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-010	FiveGLean.TS38214.codebookSrsOk	8454374fcaf71827	d93401aba2fd40b9	2a0b0f7771f3bfab	!ports.isEmpty
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-058	FiveGLean.TS38214.codebookSrsOk	d9a2d4502cc9aac0	d93401aba2fd40b9	2a0b0f7771f3bfab	decide (ports.length ≤ if mode2 then maxMode2 else 2)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-065	FiveGLean.TS38214.codebookSrsOk	2936dfaecf4674f0	d93401aba2fd40b9	2a0b0f7771f3bfab	(mode2 || ports.all fun a => ports.all (· == a))
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-011	FiveGLean.TS38214.sriTransmission	b1f8bc7b25432e50	4fd4ef8ca93dace0	d8756d114096d7ef	(transmissions.filter (· < start)).max?
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-018	FiveGLean.TS38214.sriTransmission	f81537a69e7bec2d	4fd4ef8ca93dace0	d8756d114096d7ef	(transmissions.filter (· < start)).max?
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-040	FiveGLean.TS38214.sriTransmission	abd0164c115c8e25	4fd4ef8ca93dace0	d8756d114096d7ef	candidateStarts.min?.getD 0
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-017	FiveGLean.TS38214.PuschCodebook.setsValid	8454374fcaf71827	0dda4baed7f4dea3	2848d526125d4847	decide (1 ≤ first)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-019	FiveGLean.TS38214.PuschCodebook.setsValid	e7830e0e4e25718b	0dda4baed7f4dea3	2848d526125d4847	second.all (· == first)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-023	FiveGLean.TS38214.srsSetIndicator	0d3c1fdd5b9ed02f	c7ffa74657b96097	5aecaedd672d3433	| _ => none
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-028	FiveGLean.TS38214.PuschCodebook.referredTransmission	f81537a69e7bec2d	3fe6f53a2204a525	9c9d42a439d42fef	(transmissions.filter fun t => decide (t < pdcchStart)).max?
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-033	FiveGLean.TS38214.PuschCodebook.fieldsUsed	0d3c1fdd5b9ed02f	6bc6d824e2f959bf	ac341d85e700752f	| .c11 => none
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-034	FiveGLean.TS38214.PuschCodebook.codebookPorts	999373c8ee59021d	9751e94ad48ddf29	255757427054b66b	| [p] => some p
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-036	FiveGLean.TS38214.PuschCodebook.codebookPorts	0855fa9d91ce87b8	9751e94ad48ddf29	255757427054b66b	if p = q then some p else none
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-035	FiveGLean.TS38214.PuschCodebook.distinctAntennaPorts	28e1f3004651aac8	93f5e2eb42306c06	c89acee88693e90f	first.all (!second.contains ·)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-052	FiveGLean.TS38214.codebookSubsetAllowed	2a0af093cc4bea8c	b9a827e97af161ef	6c8efe19989cea5b	decide (configured.level ≤ capability.level)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-053	FiveGLean.TS38214.codebookSubsetAllowed	a0e6b67811777d67	b9a827e97af161ef	6c8efe19989cea5b	decide (configured.level ≤ capability.level)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-055	FiveGLean.TS38214.codebookSubsetPortsOk	f0a22a26e6850976	7ad7559962c23d5d	52fd9fed64b57d5b	!(maxSrsPorts == 2 && s == .partialAndNonCoherent)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-056	FiveGLean.TS38214.codebookSubsetPortsOk	b8c396ab0ca486c6	7ad7559962c23d5d	52fd9fed64b57d5b	(!threeTx || s == .nonCoherent)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-054	FiveGLean.TS38214.codebookTypeAllowed	65cae1e1c5159161	4d8992bb6b9e7a95	17870d2ff546a80f	reported.contains c
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-057	FiveGLean.TS38214.PuschCodebook.indicatedResource	257a839560384d74	8c79d48312ddb296	19cbde18006759b7	set[sri]?
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-059	FiveGLean.TS38214.aperiodicSrsTriggered	f137c44834958fe0	7e03dc5cd59df432	caefe95a1808e923	request != 0
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-060	FiveGLean.TS38214.fullPowerConfigOk	bfc42d1bb3820435	a3b5e66c943abdb8	8418fc3053f7f94b	!(m == .mode1 && subset == some .fullyAndPartialAndNonCoherent)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-061	FiveGLean.TS38214.fullPowerConfigOk	a2d59c11f069a4ae	a3b5e66c943abdb8	8418fc3053f7f94b	!(m == .mode1 && cbType == some .codebook1)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-062	FiveGLean.TS38214.fullPowerConfigOk	0b450d08041052c2	a3b5e66c943abdb8	8418fc3053f7f94b	!((m == .mode1 || m == .mode2) && threeTx)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-063	FiveGLean.TS38214.puschAntennaPorts	68425b2e344be9da	d246534aa1cc9074	adeeb08e10ecee23	indicatedResourcePorts.flatten
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-068	FiveGLean.TS38214.mode2SpatialRelationsOk	9b4c3064552bcd86	8083a1d2e5c33957	3940e288c4632a43	decide (relations.eraseDups.length ≤ 2)
