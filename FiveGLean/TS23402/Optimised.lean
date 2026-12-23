@@ -22,14 +22,6 @@ structure S101Message where
   container : List UInt8
   deriving DecidableEq, Repr
 
-/-- The HRPD and E-UTRAN messages are transported as opaque containers, not modified by the MME
-or the HRPD access node. -/
-@[req "REQ-23402-9.1.2.2-001" "REQ-23402-9.1.2.2-002"
-  "REQ-23402-17.1.2.2-001" "REQ-23402-17.1.2.2-002"]
-def transport (m : S101Message) : S101Message := m
-
-theorem container_unchanged (m : S101Message) : (transport m).container = m.container := rfl
-
 /-- The S101 Session ID distinguishes the messages of different UEs, so that a response reaches
 the UE it came from; an emergency attached UE without UICC or authenticated IMSI is
 identified by its IMEI. -/
@@ -45,15 +37,6 @@ def route (sessions : List (String × String)) (id : String) : Option String :=
 
 theorem route_of_opened (sessions : List (String × String)) (id ue : String) :
     route ((id, ue) :: sessions) id = some ue := by simp [route]
-
-/-- Messages may carry indications of status, type and forwarding addresses, and S101 gets
-reliability at the application layer. -/
-@[req "REQ-23402-9.1.2.2-003" "REQ-23402-9.1.2.2-005"]
-structure S101Extensions where
-  status : Option String
-  messageType : Option String
-  forwardingAddress : Option String
-  retransmitted : Bool
 
 /-- S103 tunnels per UE and per PDN with GRE and the Key extension; each Key identifies one PDN
 connectivity. -/
@@ -110,7 +93,7 @@ theorem emergency_ignores_authentication (a b : Bool) :
 S101. -/
 @[req "REQ-23402-9.3.1-005"]
 def sessionMaintenance (phase : Phase) (message : S101Message) : Option S101Message :=
-  if phase = .preRegistered then some (transport message) else none
+  if phase = .preRegistered then some message else none
 
 /-! ## Data forwarding and resource release in the MME (clause 9.3.2) -/
 
@@ -183,13 +166,6 @@ forwarding tunnel of step 9 is released with the EPS bearer resources. -/
 @[req "REQ-23402-9.3.2-011" "REQ-23402-9.3.2-013"]
 def releaseForwarding (f : Option Forwarding) : Option Forwarding × Bool :=
   (f.map fun x => { x with bearers := [] }, false)
-
-/-- After the handover or idle mobility to HRPD the PDN GW releases the resources of the
-serving nodes of the E-UTRAN side. -/
-@[req "REQ-23402-9.3.2-012" "REQ-23402-9.4-003"]
-def releaseEutranSide (_bearers : List Nat) : List Nat := []
-
-theorem no_eutran_resource_left (b : List Nat) : releaseEutranSide b = [] := rfl
 
 /-- Without dynamic PCC the policy may come from information configured with the PDN GW. -/
 @[req "REQ-23402-9.3.2-004"]

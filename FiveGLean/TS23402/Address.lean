@@ -192,10 +192,6 @@ theorem release_keeps_ipv6 : onIpv4Released .ipv4v6 ≠ .disconnectPdn := by dec
 
 /-! ## Static addresses -/
 
-/-- A static address received from the HSS or AAA server is forwarded to the PDN GW. -/
-@[req "REQ-23402-4.7.2-030" "REQ-23402-4.7.3-003" "REQ-23402-16.1.5.2-007" "REQ-23402-16.1.5.3-016"]
-def forwardStatic (fromAaa : Option String) : Option String := fromAaa
-
 /-- The PDN GW acting as Home Agent assigns the static address it received. -/
 @[req "REQ-23402-4.7.4-005"]
 def assignStatic (staticAddress : Option String) (dynamic : String) : String :=
@@ -211,11 +207,6 @@ the link-local address of the UE cannot collide with the gateway's. -/
 def interfaceIdFor (gatewayIid : Nat) : Nat := gatewayIid + 1
 
 theorem iid_distinct (g : Nat) : interfaceIdFor g ≠ g := by simp [interfaceIdFor]
-
-/-- The PDN GW also gives the gateway the link-local address that the gateway uses on the
-link to the UE. -/
-@[req "REQ-23402-16.1.5.3-011"]
-def gatewayLinkLocal (linkLocalPrefix iid : Nat) : Nat × Nat := (linkLocalPrefix, iid)
 
 /-- Who answers a Neighbor Solicitation from the UE: the PDN GW with GTP, the access
 gateway with PMIP. -/
@@ -255,10 +246,6 @@ identifier. -/
 def acceptableIidSeed (seedIsPermanentIdentifier : Bool) : Bool := !seedIsPermanentIdentifier
 
 /-! ## Prefix delegation and the ePDG (clauses 4.7.3 and 4.7.6) -/
-
-/-- The ePDG tells the UE the APN of each allocated address. -/
-@[req "REQ-23402-4.7.3-001"]
-def epdgAnnounces (apn : Apn) (address : String) : Apn × String := (apn, address)
 
 /-- The relay in the Serving GW forwards a DHCPv6 Solicit for prefix delegation to the PDN
 GW and reports the delegated prefixes in a Proxy Binding Update. -/
@@ -331,15 +318,6 @@ the PDN GW for the address when the UE does. -/
 @[req "REQ-23402-4.7.2-010" "REQ-23402-4.7.2-015" "REQ-23402-4.7.2-025"]
 def relayOverTunnel (tunnelUp : Bool) (request : Dhcpv4Message) : Option Dhcpv4Message :=
   if tunnelUp then some request else none
-
-/-- A non-3GPP access may start the IPv4 address deletion after a release or lease expiry of an
-IPv4v6 connection, and may receive static addresses from the HSS or AAA server. -/
-@[req "REQ-23402-4.7.2-027" "REQ-23402-4.7.2-029" "REQ-23402-4.7.3-002"
-  "REQ-23402-4.7.4-004"]
-def receivedStatic (fromAaa : Option String) : Option String := forwardStatic fromAaa
-
-@[req "REQ-23402-16.1.5.2-006" "REQ-23402-16.1.5.3-015"]
-theorem twan_static (a : String) : receivedStatic (some a) = some a := rfl
 
 /-! ## Optional configuration protocols -/
 

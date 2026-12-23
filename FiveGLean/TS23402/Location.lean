@@ -101,11 +101,6 @@ session establishment. -/
 @[req "REQ-23402-7.10-011" "REQ-23402-7.10-012" "REQ-23402-7.10-013" "REQ-23402-7.2.4-013"]
 theorem forwards_when_requested (u : UserLocation) : forwardToPcrf true u = some u := rfl
 
-/-- The ePDG includes the location, as it has it, in the Create Session Request of an emergency
-connection. -/
-@[req "REQ-23402-7.6.3-007" "REQ-23402-7.6.3-008"]
-def emergencyLocation (u : UserLocation) : UserLocation := u
-
 /-- A UE that must provide its location for an emergency session uses its own means, and
 otherwise asks the WLAN access point by ANQP (civic or geospatial location). -/
 @[req "REQ-23402-4.5.7.2.9-001" "REQ-23402-4.5.7.2.9-002"]

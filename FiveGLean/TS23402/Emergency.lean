@@ -153,10 +153,6 @@ attach elsewhere. -/
 @[req "REQ-23402-16.8.1-008"]
 def mustLeaveTwan (supportsEmergency sameCountry : Bool) : Bool := !supportsEmergency || !sameCountry
 
-/-- The ePDG or TWAG, not the MME, rejects additional emergency PDN connection requests. -/
-@[req "REQ-23402-4.5.7.2.7-001"]
-def rejectsAdditionalEmergency (alreadyHasEmergency : Bool) : Bool := alreadyHasEmergency
-
 /-! ## The PDN GW currently in use for emergency services (clauses 16.10.1 and 8.6.2.1) -/
 
 /-- Whether the gateway may keep the PDN GW in use for emergency services as anchor: only for
@@ -183,11 +179,6 @@ def epdgAnchor (authenticated roaming policy : Bool) (ueAddress : Option String)
     (inUse : Option PgwId) (staticPgw : PgwId) : Option PgwId :=
   if ueAddress.isSome then some (emergencyAnchor authenticated roaming policy inUse staticPgw)
   else none
-
-/-- The HSS gives the AAA server the PDN GW in use for emergency services, which relays it to
-the TWAN or ePDG. -/
-@[req "REQ-23402-16.10.1.1-001" "REQ-23402-16.10.2.1-005" "REQ-23402-8.6.2.1-001"]
-def relayEmergencyPgw (hss : Option PgwId) : Option PgwId := hss
 
 /-- The HSS stores, for a non-roaming authenticated UE, the PDN GW in use for emergency
 services sent by the AAA server. -/

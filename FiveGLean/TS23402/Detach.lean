@@ -65,11 +65,6 @@ others over. -/
 def detachFromEutran (legs : List Leg) (keep : List Nat) : LeavePlan :=
   leave legs (.threeGpp .eutran) keep
 
-/-- An HSS or AAA initiated detach runs towards every node registered for the UE, and on every
-access it is registered to. -/
-@[req "REQ-23402-4.13-005" "REQ-23402-6.4.2.1-001" "REQ-23402-6.4.5-001"]
-def networkDetachTargets (registered : List String) : List String := registered
-
 /-- The same for the other accesses: the HSS or AAA initiated detach of clauses 6.4.2.2,
 6.5.3, 7.4.2.1, 7.4.4.1 and 7.5.3. -/
 @[req "REQ-23402-6.4.2.2-001" "REQ-23402-6.5.3-001" "REQ-23402-7.4.2.1-001" "REQ-23402-7.4.4.1-001"]
@@ -159,12 +154,6 @@ theorem rules_removed (rs : List (String × String)) (h : String) :
   intro r hr
   simpa [removeRules] using (List.mem_filter.1 hr).2
 
-/-- The AAA server asks the PDN GW by a Session Termination message to end an S2c session
-immediately. -/
-@[req "REQ-23402-6.5.3-003" "REQ-23402-7.5.3-003" "REQ-23402-6.5.3-008"]
-def aaaTermination (pdnGw apn : String) : List (String × String) :=
-  [("AAA to " ++ pdnGw, "Session Termination " ++ apn), (pdnGw ++ " to AAA", "acknowledge")]
-
 /-! ## Keeping or dropping the IPsec tunnel (clause 7.5) -/
 
 /-- A UE with no other PDN session left terminates the IPsec tunnel to the ePDG. -/
@@ -193,11 +182,6 @@ released, at a time set by local policy: with a Proxy Binding Update of lifetime
 (PMIP) or a Delete Session Request (GTP). -/
 @[req "REQ-23402-7.4.1.1-001" "REQ-23402-7.4.1.1-004" "REQ-23402-7.4.1.1-005"]
 def epdgReleasePmip (mnNai apn : String) : String × String × Nat := (mnNai, apn, 0)
-
-@[req "REQ-23402-7.4.3.1-001" "REQ-23402-7.4.3.1-003" "REQ-23402-7.4.3.1-004"]
-def epdgReleaseGtp (linkedBearer : Nat) (cause : Option String) (userLocation : Option String) :
-    Nat × Option String × Option String :=
-  (linkedBearer, cause, userLocation)
 
 /-- Disconnecting one of several connections to an APN, the UE names it with the access
 specific mechanism, so that the gateway picks the connection identity. -/

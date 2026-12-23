@@ -164,19 +164,6 @@ def createChildSa (tft qos : String) : IkeMessage :=
 
 theorem child_sa_carries_both (t q : String) : (createChildSa t q).notifies.length = 2 := rfl
 
-/-- What the UE keeps and the ePDG keeps for a dedicated bearer. -/
-structure SaBinding where
-  sa : Nat
-  tft : String
-  qos : String
-  bearerId : Nat
-  deriving Repr
-
-/-- The UE answers and keeps the SA bound to the TFT and QoS; the ePDG keeps the SA bound to
-the EPS bearer identity. -/
-@[req "REQ-23402-7.10-006" "REQ-23402-7.10-007"]
-def bindSa (sa : Nat) (tft qos : String) (bearerId : Nat) : SaBinding := ⟨sa, tft, qos, bearerId⟩
-
 /-- An update of the TFT or QoS is sent in an INFORMATIONAL request, which the UE answers with
 an empty response. -/
 @[req "REQ-23402-7.11.1-004" "REQ-23402-7.11.1-005"]
@@ -260,11 +247,5 @@ def recreateOnNon3gpp (multipleSaSupported : Bool) (active : List Nat) : Binding
   (recreateOn3gpp multipleSaSupported active).zipIdx
 
 theorem recreated_all (l : List Nat) : recreateOn3gpp true l = l := rfl
-
-/-- The IKEv2 tunnel is released after the handover, which removes the IPsec SAs with it. -/
-@[req "REQ-23402-8.6.1.1-007" "REQ-23402-8.6.1.2-003"]
-def releaseIkeTunnel (_bindings : Binding) : Binding := []
-
-theorem no_sa_left (b : Binding) : releaseIkeTunnel b = [] := rfl
 
 end FiveGLean.TS23402

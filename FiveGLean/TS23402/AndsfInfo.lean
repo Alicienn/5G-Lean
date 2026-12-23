@@ -155,10 +155,6 @@ def HomeNetworkPreferences.useS2aAndRplmn (p : HomeNetworkPreferences) (roaming 
 theorem rplmn_only_when_roaming (p : HomeNetworkPreferences) :
     (p.useS2aAndRplmn false).2 = false := rfl
 
-/-- The preferences come from the HPLMN, an equivalent PLMN or static configuration. -/
-@[req "REQ-23402-4.8.2.1.9-002"]
-def homePreferenceSources : List String := ["HPLMN", "equivalent HPLMN", "static provisioning"]
-
 /-- The Visited Network Preferences: the providers equivalent to the providing PLMN. -/
 structure VisitedNetworkPreferences where
   providedBy : String
@@ -264,12 +260,6 @@ def IarpRule.apns : IarpRule → List Apn
   | .forApn _ l => l
   | .nswo _ _ => []
 
-/-- A UE may receive ISRP rules whether or not it can use several accesses at once. -/
-@[req "REQ-23402-4.8.2.1.4-002"]
-def deliversIsrp (andsfHasIsrp _ueSimultaneous : Bool) : Bool := andsfHasIsrp
-
-theorem delivery_ignores_capability (a b c : Bool) : deliversIsrp a b = deliversIsrp a c := rfl
-
 /-! ## ANDSF queries (clauses 4.8 and 8.5) -/
 
 /-- A request of the UE for assistance data: the location when available and the access
@@ -278,11 +268,6 @@ structure DiscoveryRequest where
   location : Option String
   technologies : List String
   deriving DecidableEq, Repr
-
-/-- The request includes the UE location when it has it. -/
-@[req "REQ-23402-8.5.1-003" "REQ-23402-4.8.0-006"]
-def discoveryRequest (location : Option String) (technologies : List String) : DiscoveryRequest :=
-  ⟨location, technologies⟩
 
 /-- Without a location the ANDSF finds the UE by other means. -/
 @[req "REQ-23402-8.5.1-004"]
@@ -336,11 +321,6 @@ what it sends. -/
 @[req "REQ-23402-4.8.2.1.1-003" "REQ-23402-4.8.2.1.1-004" "REQ-23402-4.8.2.1.1-007"]
 def selectBySubscription (identity : Option String) (authorised items : List String) : List String :=
   if identity.isSome then items.filter authorised.contains else items
-
-/-- The ANDSF provides policies and discovery information of several kinds. -/
-@[req "REQ-23402-4.8.2.1.1-005" "REQ-23402-10.1.1-001" "REQ-23402-10.1.1-002"]
-def informationKinds : List String :=
-  ["inter-system mobility policy", "access network discovery information"]
 
 /-! ## Mobile WiMAX (clause 10.1.1) -/
 

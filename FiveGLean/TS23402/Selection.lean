@@ -337,22 +337,7 @@ def resolveEpdg (dns : EpdgFqdn → List String) (plmn : String) (area : Option 
     List String :=
   dns (buildFqdn plmn area)
 
-/-- The configuration the HPLMN may give: an ePDG identifier and the selection information with
-a prioritised PLMN list, which may include the HPLMN. -/
-@[req "REQ-23402-4.5.4.3-001" "REQ-23402-4.5.4.3-002" "REQ-23402-4.5.4.3-004"
-  "REQ-23402-4.5.4.3-007"]
-def configure (identifier : Option PgwId) (selection : List SelectionEntry) (hplmn : String) :
-    EpdgConfig :=
-  ⟨identifier, selection, hplmn⟩
-
 /-! ## The home link detection (clause 4.5.6) -/
-
-/-- Home link detection for an access interface is run before the first DSMIPv6 Binding Update
-on it; otherwise the UE configuration decides when. -/
-@[req "REQ-23402-4.5.6-001"]
-def mayBindingUpdate (detectionDone : Bool) : Bool := detectionDone
-
-theorem no_update_before_detection : mayBindingUpdate false = false := rfl
 
 /-- The Home Network Prefix may come with the 3GPP attach by PCO or IKEv2. -/
 @[req "REQ-23402-4.5.6-002"]

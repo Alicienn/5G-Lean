@@ -41,13 +41,6 @@ def protocolsOf : RefPoint → List MobilityProtocol
   | .s2c => s2cProtocols
   | .s5 | .s8 => [.pmipv6, .gtp]
 
-/-- The PMIP based S5, S8, S2a and S2b interfaces use the same protocol, PMIPv6 with GRE and
-its Key field extension. -/
-@[req "REQ-23402-4.4.1-005" "REQ-23402-4.4.1-006"]
-def pmipStack (_ : RefPoint) : List String := ["PMIPv6", "GRE", "GRE Key extension"]
-
-theorem pmip_stacks_agree (a b : RefPoint) : pmipStack a = pmipStack b := rfl
-
 /-- The GRE Key of each packet header identifies the UE's PDN connection, so that keys given to
 two connections differ. -/
 @[req "REQ-23402-4.4.1-007"]
@@ -73,42 +66,7 @@ Mobile IP. -/
 def isHomeLink (configured : Access) (current : Access) : Bool :=
   configured.is3gpp == current.is3gpp
 
-/-- The packet data network behind SGi may be an operator external public or private network or
-an intra operator one. -/
-@[req "REQ-23402-4.4.1-003"]
-inductive PdnKind where
-  | operatorExternalPublic | operatorExternalPrivate | intraOperator
-  deriving DecidableEq, Repr
-
 /-! ## S5 principles (clause 4.4.2.1) -/
-
-/-- The two variants of S5. -/
-inductive S5Variant where
-  | gtp | pmip
-  deriving DecidableEq, Repr
-
-/-- One radio protocol stack (radio and NAS layers), one S6a and one Gx interface are common
-to both variants of S5. -/
-@[req "REQ-23402-4.4.2.1-001" "REQ-23402-4.4.2.1-002"
-  "REQ-23402-4.4.2.1-003" "REQ-23402-4.4.2.1-005"]
-def commonInterfaces (_ : S5Variant) : List String := ["radio and NAS", "S6a", "Gx"]
-
-theorem variants_share (a b : S5Variant) : commonInterfaces a = commonInterfaces b := rfl
-
-/-- A user packet in the S5 tunnel, over a transport network of its own IP version. -/
-structure S5Packet where
-  transport : PdnType
-  user : PdnType
-  payload : List UInt8
-
-/-- S5 carries IPv4 and IPv6 user traffic whatever the version of the IP transport network. -/
-@[req "REQ-23402-4.4.2.1-013"]
-def s5Tunnel (transport user : PdnType) (payload : List UInt8) : S5Packet :=
-  ⟨transport, user, payload⟩
-
-/-- The user packet leaves the tunnel unchanged, whatever carried it. -/
-theorem user_packet_unchanged (t u : PdnType) (p : List UInt8) :
-    ((s5Tunnel t u p).user, (s5Tunnel t u p).payload) = (u, p) := rfl
 
 /-- S5 accepts a set of connections of one UE, given by APN and identity, when the identities
 differ: several PDNs, and several connections to one APN, are all allowed. -/
@@ -222,20 +180,6 @@ def offloadFlow (userPreference operatorPolicy : Option Bool) : Bool :=
 theorem user_preference_first (b : Bool) (p : Option Bool) : offloadFlow (some b) p = b := rfl
 
 /-! ## Proxy Mobile IPv6 forwarding (clause 4.3.3) -/
-
-/-- The mobile access gateway forwards uplink packets whatever the state of the binding update:
-before sending it, and before the acknowledgement. -/
-@[req "REQ-23402-4.3.3.2-001"]
-def magSendsUplink (_updateSent _acknowledged : Bool) (linkUp : Bool) : Bool := linkUp
-
-theorem uplink_before_acknowledgement : magSendsUplink false false true = true := rfl
-
-/-- The mobility anchor accepts uplink packets from a trusted gateway without requiring the
-source address to match the care of address of the binding. -/
-@[req "REQ-23402-4.3.3.3-001"]
-def lmaAcceptsUplink (trustedMag _sourceIsCareOf : Bool) : Bool := trustedMag
-
-theorem source_address_irrelevant (t a b : Bool) : lmaAcceptsUplink t a = lmaAcceptsUplink t b := rfl
 
 /-- GTP on S2b encapsulates every end user IP packet. -/
 @[req "REQ-23402-7.1.1-005"]

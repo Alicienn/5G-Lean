@@ -195,10 +195,6 @@ theorem stores_agree (g p : List Nat) (i : Nat) (h : g = p) :
     (storeIdentity g p i).1 = (storeIdentity g p i).2 := by
   simp [storeIdentity, h]
 
-/-- The Serving GW forwards the connection identity between concatenated PMIP tunnels. -/
-@[req "REQ-23402-6.8.1.2-001"]
-def forwardConcatenated (upstream : PbuInfo) : PbuInfo := upstream
-
 /-- Whether a further connection to an APN that has one is rejected: by the MME when the
 Serving GW lacks support, by the Serving GW when the PDN GW lacks support. -/
 def secondConnectionRejectedBy (sgwSupports pgwSupports : Bool) : Option String :=

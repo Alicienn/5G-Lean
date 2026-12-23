@@ -96,8 +96,4 @@ def rejectCongested (congested : Bool) (apn : Apn) (backOff : Nat) : Option (Apn
 
 theorem rejection_names_apn (a : Apn) (b : Nat) : rejectCongested true a b = some (a, b) := rfl
 
-/-- The Serving GW forwards the overload indicator to the PDN GW in the binding update. -/
-@[req "REQ-23402-5.13.3-001"]
-def forwardIndicator (indicator : Option Nat) : Option Nat := indicator
-
 end FiveGLean.TS23402

@@ -18,6 +18,7 @@ import FiveGLean.TS23402.Pmip
 import FiveGLean.TS23402.Principles
 import FiveGLean.TS23402.RanRules
 import FiveGLean.TS23402.Selection
+import FiveGLean.TS23402.Session
 import FiveGLean.TS23402.Twan
 import FiveGLean.Core.Spec
 import FiveGLean.TS26114.Sdp

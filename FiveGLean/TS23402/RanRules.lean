@@ -258,25 +258,9 @@ def thresholdSourceFor (ran : Option RanAssistance) (i : Nat) (andsf : Option In
     ThresholdSource :=
   .wlan (ran.bind fun r => r.wlanThresholds[i]?) andsf
 
-/-- The thresholds given in a cell may change whether ANDSF rules are valid: ISRP and IARP
-rules may use them. -/
-@[req "REQ-23402-4.8.6.1-003" "REQ-23402-4.8.6.2-001" "REQ-23402-4.8.6.2-002"
-  "REQ-23402-4.8.6.2-003"]
-def ruleKindsUsingRanInfo : List String := ["ISRP for IFOM", "ISRP for MAPCON", "ISRP for NSWO",
-  "IARP for APN", "IARP for NSWO"]
-
 /-- A rule may combine them, and the meaning of the OPI bits is left to the operator: the bit
 test uses no interpretation of them. -/
 @[req "REQ-23402-4.8.6.2-006" "REQ-23402-4.8.6.2-013" "REQ-23402-4.8.6.2-014"]
 theorem opi_bits_uninterpreted (p v : Nat) : opiHolds p (some v) = ((v &&& p) != 0) := rfl
-
-/-- LWA, LWIP and RCLWI may be supported next to the ANDSF procedures. -/
-inductive RanWlanProcedure where
-  | lwa | lwip | rclwi
-  deriving DecidableEq, Repr
-
-@[req "REQ-23402-4.8.7.1-001" "REQ-23402-4.8.7.1-002" "REQ-23402-4.8.7.1-003"
-  "REQ-23402-4.8.7.1-004"]
-def supported (l : List RanWlanProcedure) (andsf : Bool) : List RanWlanProcedure × Bool := (l, andsf)
 
 end FiveGLean.TS23402

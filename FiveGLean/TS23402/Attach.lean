@@ -14,11 +14,6 @@ namespace FiveGLean.TS23402
 
 open FiveGLean.Spec
 
-/-- The address types a UE asks for. -/
-structure AddressKinds where
-  type : PdnType
-  deriving DecidableEq, Repr
-
 /-! ## PDN GW and APN at attach -/
 
 /-- The APN of an attach: a UE with subscriptions to several PDNs should send the requested
@@ -140,10 +135,6 @@ structure CfgRequest where
   address : Option String
   deriving DecidableEq, Repr
 
-@[req "REQ-23402-7.2.1-010"]
-def cfgRequest (want : List PdnType) (previousAddress : Option String) : CfgRequest :=
-  ⟨want, previousAddress⟩
-
 /-- No address in the CFG_Request means an initial attach, else a handover attach. -/
 @[req "REQ-23402-7.2.1-022"]
 def attachIndication (c : CfgRequest) : RequestType :=
@@ -154,10 +145,6 @@ def attachIndication (c : CfgRequest) : RequestType :=
 def ikeAuthOptions (mobike : Bool) (apn : Option Apn) : List String :=
   (if mobike then ["MOBIKE_SUPPORTED"] else []) ++ (apn.map fun a => "IDr " ++ a).toList ++
     ["authentication per TS 33.402"]
-
-/-- The Proxy Binding Update is protected. -/
-@[req "REQ-23402-7.2.1-021"]
-def secured (message : String) : String × Bool := (message, true)
 
 /-- A UE with a USIM MPS subscription that supports MPS over untrusted WLAN indicates it in the
 IKEv2 authentication request. -/
@@ -200,10 +187,6 @@ theorem dual_flag_needs_capable (b : Bool) (i : Option String) :
 @[req "REQ-23402-7.2.4-002"]
 def mpsSubscriptionData (mps : Bool) : List String := if mps then ["MPS subscription"] else []
 
-/-- The PDN GW may create dedicated bearers on GTP based S2a or S2b, as on S5/S8. -/
-@[req "REQ-23402-7.2.4-016" "REQ-23402-16.2.1-040" "REQ-23402-8.6.2.1-011"]
-def dedicatedBearerRequests (activeRules : List String) : List String := activeRules
-
 /-! ## S2c attach (clause 6.3) and the DSMIPv6 home prefix -/
 
 /-- The UE may give the APN and an IPv6 home prefix request; the PDN GW assigns exactly one
@@ -217,29 +200,11 @@ theorem one_prefix_only (n : Nat) (p : List String) : (assignHome n p).length �
   · simp
   · exact List.length_take_le _ _
 
-/-- The associated APN is indicated to the UE in the IDr payload, and the permanent identity
-may be in the message with it. -/
-@[req "REQ-23402-6.3-008" "REQ-23402-6.3-011"]
-def idr (apn : Apn) (identity : Option String) : Apn × Option String := (apn, identity)
-
 /-- The PDN GW may include the binding lifetime and the IPv4 home address. -/
 @[req "REQ-23402-6.3-013"]
 def bindingAckContent (lifetime : Nat) (ipv4Requested subscriptionAllows : Bool)
     (address : String) : Nat × Option String :=
   (lifetime, if ipv4Requested && subscriptionAllows then some address else none)
-
-/-- The PDN GW informs the PCRF of the tunnelling header of the mobility protocol, with the
-APN-AMBR and default bearer QoS it obtained. -/
-@[req "REQ-23402-6.3-012"]
-def pcrfReport (header : Nat) (qos : Nat × Nat) : Nat × (Nat × Nat) := (header, qos)
-
-/-- The UE tells the PDN GW that the address is preserved for the whole home network prefix, or
-that the whole home prefix is moved: every address of the prefix is kept. -/
-@[req "REQ-23402-6.3-010" "REQ-23402-7.3-006" "REQ-23402-8.4.1-007" "REQ-23402-8.4.2-010"]
-def preservedAddresses (homePrefixAddresses : List String) : List String := homePrefixAddresses
-
-theorem whole_prefix_preserved (l : List String) : ∀ a ∈ l, a ∈ preservedAddresses l :=
-  fun _ h => h
 
 /-! ## Additional PDN connectivity, deactivation and reallocation -/
 
@@ -262,19 +227,11 @@ def targetHomeAgent (dns : String → Option String) (target : PgwId) : Option S
   | .fqdn n => dns n
   | .ipAddr a => some a
 
-/-- A UE on an access that is its home link may trigger the S2c IKEv2 SA early. -/
-@[req "REQ-23402-6.11-001" "REQ-23402-7.8-001" "REQ-23402-15.1-001"]
-def mayBootstrapEarly (onHomeLink : Bool) : Bool := onHomeLink
-
 /-- A dynamic PCC deployment may trigger deactivation of resources by an IP-CAN session
 modification; otherwise the access releases them by its own mechanisms. -/
 @[req "REQ-23402-6.12.1-002" "REQ-23402-6.12.1-003" "REQ-23402-6.12.2-002" "REQ-23402-6.12.3-002"]
 def releaseTrigger (dynamicPcc : Bool) : String :=
   if dynamicPcc then "IP-CAN session modification" else "access specific release"
-
-/-- A step needing no interaction may be skipped when it is already done. -/
-@[req "REQ-23402-6.6.2-003" "REQ-23402-6.7.1-003"]
-def skipsAuthorisation (rulesAlreadyKnown : Bool) : Bool := rulesAlreadyKnown
 
 /-- Rules pushed by the PCRF, in an access system that supports PCC, may trigger resource
 allocation or release. -/
@@ -298,9 +255,6 @@ structure ChildSa where
   integrity : Bool
   confidentiality : Bool
   deriving DecidableEq, Repr
-
-@[req "REQ-23402-6.16.1-001" "REQ-23402-6.16.2-001" "REQ-23402-6.16.2-002" "REQ-23402-6.16.2-003"]
-def createChild (integrity confidentiality : Bool) : ChildSa := ⟨integrity, confidentiality⟩
 
 @[req "REQ-23402-6.16.3-001"]
 def removeChild (_ : ChildSa) : Option ChildSa := none
@@ -361,14 +315,6 @@ def discoverPgw (bootstrapped : Bool) (discovered : PgwId) : Option PgwId :=
 def requestsHomeAddress (wantsIpv4 : Bool) : Option String :=
   if wantsIpv4 then some "IPv4 Home Address request" else none
 
-/-- After IKEv2 SA or IPsec tunnel termination the access may release its resources by its own
-procedure. -/
-@[req "REQ-23402-6.5.2-007" "REQ-23402-6.5.3-010" "REQ-23402-6.5.4-009" "REQ-23402-7.5.2-005"]
-def releaseAccessResources (tunnelTerminated : Bool) : Bool := tunnelTerminated
-
-@[req "REQ-23402-7.5.3-007" "REQ-23402-7.5.4-008"]
-theorem releases_after_termination : releaseAccessResources true = true := rfl
-
 /-- The IKEv2 security association may be terminated by the PDN GW or the UE. -/
 @[req "REQ-23402-6.5.4-008" "REQ-23402-7.5.4-007"]
 def terminateIkeSa (_byPdnGw : Bool) : String := "IKEv2 delete"
@@ -383,11 +329,6 @@ theorem s2c_detach_acknowledged :
 @[req "REQ-23402-6.5.4-006" "REQ-23402-6.5.4-007"]
 def s2cRelease (pccSession : Bool) : List String :=
   if pccSession then ["IP-CAN session termination", "remove QoS rules of the Home Address"] else []
-
-/-- The UE may ask for the type of address, the Protocol Configuration Options, and the access
-may forward them with the APN. -/
-@[req "REQ-23402-6.2.1-006"]
-def requestedAddressType (t : PdnType) : AddressKinds := ⟨t⟩
 
 /-- Additional parameters in the other attach and connectivity procedures. -/
 @[req "REQ-23402-6.2.4-001" "REQ-23402-6.2.4-003" "REQ-23402-8.2.7-007" "REQ-23402-8.2.7-010"]

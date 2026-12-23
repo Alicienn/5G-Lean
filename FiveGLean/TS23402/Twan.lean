@@ -66,11 +66,6 @@ theorem wlcpVersion_supported (n u : List String) (v : String) (h : wlcpVersion 
     v ∈ n ∧ v ∈ u :=
   ⟨List.mem_of_find?_eq_some h, List.contains_iff_mem.1 (List.find?_some h)⟩
 
-/-- WLCP signalling uses a dedicated UDP port, the same at the UE and at the TWAG; the number
-is a parameter. -/
-@[req "REQ-23402-16.1.4A.3.1-001"]
-def wlcpEndpoints (dedicatedPort : Nat) : Nat × Nat := (dedicatedPort, dedicatedPort)
-
 /-- In multi connection mode the TWAN accepts WLCP traffic from the UE; in other modes it
 discards it. -/
 @[req "REQ-23402-16.2.1-041"]
@@ -175,10 +170,6 @@ inductive Site where
   | hplmn | vplmn
   deriving DecidableEq, Repr
 
-/-- The Equipment Identity Register that checks: that of the country where the gateway is. -/
-@[req "REQ-23402-16.2.1-019" "REQ-23402-16.2.1-023" "REQ-23402-7.2.1-013" "REQ-23402-7.2.1-017"]
-def eirCountry (gateway : Site) : Site := gateway
-
 /-- The node that asks the EIR: the AAA server at home, the AAA proxy when visiting. -/
 @[req "REQ-23402-16.2.1-020" "REQ-23402-16.2.1-027" "REQ-23402-7.2.1-018"]
 def imeiRequester (gateway : Site) : String :=
@@ -276,12 +267,6 @@ def emergencyFallback (hasActivePdn twanSupportsEmergency : Bool) : List String 
     ["detach", "select a WLAN supporting emergency services", "initial attach for emergency"]
   else []
 
-/-- The emergency indication goes in EAP-AKA', and the TWAN tells over STa whether it supports
-emergency service. -/
-@[req "REQ-23402-16.2.1-052" "REQ-23402-16.2.1-053" "REQ-23402-16.2.1-054"]
-def emergencyMarkers (twanSupports : Bool) : List (String × Bool) :=
-  [("EAP-AKA' emergency indication", true), ("STa emergency support", twanSupports)]
-
 /-! ## The PDN connection on S2a -/
 
 /-- The fields of the S2a binding update or session request sent by the TWAN. -/
@@ -301,12 +286,6 @@ def s2aRequest (type : PdnType) (traceActive : Bool) (imei : Option String) : S2
 theorem dual_flag_iff (t : PdnType) (b : Bool) (i : Option String) :
     (s2aRequest t b i).dualAddressBearer = true ↔ t = .ipv4v6 := by
   cases t <;> simp [s2aRequest]
-
-/-- A PMIP binding update of the TWAN carries the IMEI(SV) received from the AAA and the
-Serving Network used for 3GPP based access authentication. -/
-@[req "REQ-23402-16.2.2-001" "REQ-23402-16.2.2-002"]
-def pmipUpdate (imei : Option String) (servingNetwork : String) : Option String × String :=
-  (imei, servingNetwork)
 
 /-- A PDN GW informed that GTP is used over S2a or S2b ignores the PMIP specific parameters of the
 AAA server or proxy. -/
@@ -351,23 +330,6 @@ def TwanId.valid (t : TwanId) (operatorWaivesLocation : Bool) : Bool :=
 theorem location_required (t : TwanId) (h1 : t.bssid = none) (h2 : t.civicAddress = none) :
     t.valid false = false := by simp [TwanId.valid, h1, h2]
 
-/-- The events at which the TWAN reports the access network information over S2a. -/
-inductive S2aEvent where
-  | pdnEstablishment | bearerCreation | bearerModification | bearerRelease | pdnRelease
-  deriving DecidableEq, Repr
-
-/-- The information is reported at every one of those events. -/
-@[req "REQ-23402-16.1.7-001" "REQ-23402-16.1.7-002"]
-def reportAccessInfo (_ : S2aEvent) (id : TwanId) (timeZone : Option Int) : TwanId × Option Int :=
-  (id, timeZone)
-
-/-- The PDN GW forwards the release cause and the location to the PCRF, which gives them to
-the application function. -/
-@[req "REQ-23402-16.3.1.1-002" "REQ-23402-7.4.3.1-008"]
-def forwardToAf (releaseCause : Option String) (location : Option TwanId) :
-    Option String × Option TwanId :=
-  (releaseCause, location)
-
 /-- Without dynamic PCC the PDN GW or gateway uses statically configured policy. -/
 @[req "REQ-23402-16.3.1.1-001" "REQ-23402-16.4.1-001" "REQ-23402-16.5-002"]
 def policySource (dynamicPcc : Bool) : String := if dynamicPcc then "PCRF" else "static"
@@ -395,13 +357,6 @@ def aaaChain (proxies : List String) (server : String) : List String := proxies 
 theorem server_last (p : List String) (s : String) : (aaaChain p s).getLast? = some s := by
   simp [aaaChain]
 
-/-- During EAP authentication the UE may give its connectivity parameters; the TWAN may give the
-AAA server the location information over STa. -/
-@[req "REQ-23402-16.2.1-004" "REQ-23402-16.2.1-060"]
-def staParameters (ue : Option ConnectivityParams) (location : Option TwanId) :
-    Option ConnectivityParams × Option TwanId :=
-  (ue, location)
-
 /-- The PDN GWs of an APN over 3GPP access and over trusted WLAN may be different. -/
 @[req "REQ-23402-16.2.1-008" "REQ-23402-16.2.1-012"]
 def pgwsMayDiffer (over3gpp overTwan : PgwId) : Bool := over3gpp != overTwan
@@ -414,13 +369,6 @@ def pgwAddress (resolve : String → MobilityProtocol → Option String) (p : Mo
     PgwId → Option String
   | .fqdn n => resolve n p
   | .ipAddr a => some a
-
-/-- The Additional Parameters of the create request may carry the Protocol Configuration
-Options. -/
-@[req "REQ-23402-16.2.1-036" "REQ-23402-16.8.1-006"]
-def additionalFromPco (pco : List String) : List String := pco
-
-theorem pco_transparent (l : List String) : additionalFromPco l = l := rfl
 
 /-- The WLAN air link may be protected after EAP authentication; in the transparent single
 connection mode the UE may then send a layer 3 attach request such as DHCPv4. -/
@@ -445,10 +393,6 @@ def ueInitiatedPdn (m : TwanMode) (apn : Option Apn) : Option (Option Apn) :=
 
 theorem only_in_multi (a : Option Apn) : ueInitiatedPdn .single a = none := rfl
 
-/-- For an emergency attach the IMEI check may be run. -/
-@[req "REQ-23402-16.2.1-059" "REQ-23402-7.2.5-007"]
-def emergencyImeiCheck (operatorRuns : Bool) : Bool := operatorRuns
-
 /-! ## Application function reporting and QoS changes -/
 
 /-- When the application function asks, the PCRF asks the PDN GW for user location and time
@@ -457,24 +401,10 @@ zone. -/
 def requestLocation (afAsks : Bool) : List String :=
   if afAsks then ["User Location Information", "Time Zone"] else []
 
-/-- A TWAN specific resource allocation, modification or release may run. -/
-@[req "REQ-23402-16.5-004" "REQ-23402-16.6.1-004" "REQ-23402-16.6.2-003" "REQ-23402-16.4.1-005"]
-def twanResourceProcedure (twanSupports : Bool) : Bool := twanSupports
-
 /-- The PCRF may change the APN-AMBR and the QCI and ARP of the default bearer in its answer. -/
 @[req "REQ-23402-16.6.2-001" "REQ-23402-7.11.2-001"]
 def pcrfChanges (answer : Option (Nat × Nat × Nat)) (current : Nat × Nat × Nat) :
     Nat × Nat × Nat :=
   answer.getD current
-
-/-- A dynamic PCC deployment may start the bearer deactivation by an IP-CAN session
-modification. -/
-@[req "REQ-23402-16.4.1-002" "REQ-23402-7.9.2-002" "REQ-23402-7.9.1-001"]
-def deactivationByPcc (dynamicPcc : Bool) : Bool := dynamicPcc
-
-/-- Additional dedicated bearers may be set up by operator policy on S2a and S2b. -/
-@[req "REQ-23402-16.1.6.2-001" "REQ-23402-4.10.5.1-001" "REQ-23402-4.10.5.2-001"
-  "REQ-23402-16.10.1.1-004"]
-def dedicatedByPolicy (policy : List Nat) : List Nat := policy
 
 end FiveGLean.TS23402

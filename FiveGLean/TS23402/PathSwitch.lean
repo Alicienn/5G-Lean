@@ -146,12 +146,6 @@ def mmePgwChoice (apn : Option Apn) (defaultApn : Apn) (table : List (Apn × Pgw
     Option PgwId :=
   (table.find? fun e => e.1 == apn.getD defaultApn).map (·.2)
 
-/-- For the address to be preserved towards untrusted access, the UE puts the address it had on
-3GPP access in the CFG_Request; the ePDG does not change it and sends it on in the binding
-update. -/
-@[req "REQ-23402-8.2.3-008" "REQ-23402-8.2.3-009" "REQ-23402-8.2.3-010"]
-def epdgAddressInfo (cfgRequestAddress : Option String) : Option String := cfgRequestAddress
-
 /-- At the latest here the UE states its capability for address preservation. -/
 @[req "REQ-23402-8.2.2-007"]
 def statesPreservation (ueCapable stepReached : Bool) : Bool := ueCapable && stepReached
@@ -205,12 +199,6 @@ def pccSteps (dynamicPcc dedicatedNeeded : Bool) : List String :=
 def hssUpdate (registrationChanged : Bool) (other : List String) : Option (List String) :=
   if registrationChanged then some other else none
 
-/-- The PDN GW may answer the request before the other procedure of the flow is complete. -/
-@[req "REQ-23402-8.4.2-011" "REQ-23402-8.4.3-010"]
-def mayAnswerEarly (requestReceived _otherStepComplete : Bool) : Bool := requestReceived
-
-theorem answers_without_waiting : mayAnswerEarly true false = true := rfl
-
 /-- Without the addresses after step A1, alternative A is used. -/
 @[req "REQ-23402-8.2.1.2-008"]
 def handoverAlternative (addressesAvailable : Bool) : String :=
@@ -221,9 +209,5 @@ sessions the UE may open by the handover. -/
 @[req "REQ-23402-8.2.1.2-009"]
 def gatewayControlSession (activeSessions : List Apn) : List (Apn × String) :=
   activeSessions.map fun a => (a, "Gateway Control Session Establishment")
-
-/-- The resources in the non-3GPP access may then be released. -/
-@[req "REQ-23402-7.9.1-002" "REQ-23402-7.9.2-007"]
-def releaseNon3gpp (conditionsMet : Bool) : Bool := conditionsMet
 
 end FiveGLean.TS23402

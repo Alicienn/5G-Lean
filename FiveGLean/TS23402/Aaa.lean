@@ -32,11 +32,6 @@ def naiUsername (imsi : Option String) (imei : String) : Username :=
 
 theorem imsi_used_when_present (i e : String) : naiUsername (some i) e = .imsi i := rfl
 
-/-- The NAI is used by the network and the mobility clients for network based and client based
-mobility services. -/
-@[req "REQ-23402-4.6.1-002"]
-def mobilityIdentity (nai : Username) : Username × Username := (nai, nai)
-
 /-- On the GTP based S2b the user is identified by the IMSI, or by the IMEI for an emergency
 attached UE without authenticated IMSI. -/
 @[req "REQ-23402-4.6.1-004" "REQ-23402-4.6.1-005"]
@@ -120,27 +115,6 @@ def aaaDeregistration (_ : AaaTrigger) (movedTo3gpp : Bool) (stored : List (Apn 
 theorem pgw_kept_for_3gpp (t : AaaTrigger) (s : List (Apn × PgwId)) :
     (aaaDeregistration t true s).2 = s := rfl
 
-/-- An HSS initiated de-registration: purge the user data, mark the user not registered and
-detach or deactivate, and the AAA server starts the detach of the UE or of its resources. -/
-@[req "REQ-23402-12.1.3-001" "REQ-23402-12.1.3-003"]
-def hssDeregistration : List String :=
-  ["purge user data", "set not registered", "detach UE or deactivate resources"]
-
-theorem hss_deregistration_detaches : "detach UE or deactivate resources" ∈ hssDeregistration := by
-  decide
-
-/-- Cause values of the de-registration from the AAA server. -/
-@[req "REQ-23402-12.1.2-002"]
-inductive AaaCause where
-  | authenticationFailure | ueDetached | chargingSystemRequest
-  deriving DecidableEq, Repr
-
-/-- Cause values of the de-registration from the HSS. -/
-@[req "REQ-23402-12.1.3-002"]
-inductive HssCause where
-  | subscriptionWithdrawn | administrativeReason
-  deriving DecidableEq, Repr
-
 /-- The AAA server then keeps the HSS informed of the PDN GW of emergency services, as it does
 for every change. -/
 @[req "REQ-23402-12.1.4-002"]
@@ -218,11 +192,5 @@ def trustOfConnection (networkTrusted : String → Bool) (network : String) (_pd
 
 theorem same_trust_for_all_pdns (t : String → Bool) (n : String) (a b : Apn) :
     trustOfConnection t n a = trustOfConnection t n b := rfl
-
-/-! ## WLAN location and ANDSF privacy -/
-
-/-- The AAA server may hold the location for a later request of the ePDG. -/
-@[req "REQ-23402-7.2.5-001"]
-def storeAtAuthorization (location : Option String) : Option String := location
 
 end FiveGLean.TS23402

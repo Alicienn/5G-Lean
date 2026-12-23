@@ -66,17 +66,10 @@ to a roaming UE), and the UE ignores one that arrives. -/
 @[req "REQ-23402-4.8.0-014" "REQ-23402-4.8.2.1.1-008" "REQ-23402-4.8.2.1.5-002"]
 def acceptIarp (fromVplmn : Bool) : Bool := !fromVplmn
 
-/-- The Home Network Preferences are accepted only from the HPLMN or an equivalent one. -/
-@[req "REQ-23402-4.8.2.1.9-003"]
-def acceptHomePreferences (fromHplmnOrEquivalent : Bool) : Bool := fromHplmnOrEquivalent
-
 /-- The Visited Network Preferences are ignored when the HPLMN or an equivalent one provides
 them. -/
 @[req "REQ-23402-4.8.2.1.10-002"]
 def acceptVisitedPreferences (fromHplmnOrEquivalent : Bool) : Bool := !fromHplmnOrEquivalent
-
-theorem preferences_exclusive (b : Bool) : acceptHomePreferences b ≠ acceptVisitedPreferences b := by
-  cases b <;> decide
 
 /-- The information the ANDSF may give covers only accesses giving connectivity to the PLMN
 that provides it (or an equivalent one). -/
@@ -440,14 +433,6 @@ theorem step2_prefers_s2a (plmn : String) (l : List Wlan) (w : Wlan)
   dsimp only
   rw [h]
   rfl
-
-/-- The UE learns the S2a connectivity of a WLAN and its support for emergency services from
-the 3GPP Cellular Network and Emergency Services ANQP information. -/
-@[req "REQ-23402-4.8.2.1.10-058" "REQ-23402-4.8.2.1.10-059" "REQ-23402-4.8.2.1.10-060"
-  "REQ-23402-4.8.2.1.10-061"]
-def discoverByAnqp (name : String) (group : Nat) (cellularInfo : List String)
-    (emergencyInfo : Bool) : Wlan :=
-  ⟨name, group, cellularInfo, emergencyInfo⟩
 
 /-- The kinds of interworking of a WLAN with providers. -/
 inductive Interworking where
