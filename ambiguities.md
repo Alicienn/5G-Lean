@@ -169,6 +169,43 @@ None yet.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29558.Procs.Services.commonEasRequest`, `FiveGLean.TS29558.Procs.AcrEvents.cesReusedApis`
 
+## AMB 29548: TS 29.548 SEALDD server services
+
+### AMB-2954801: how the threshold pairs of a UE-to-UE policy combine
+
+- **TS / clause**: TS 29.548, clause 6.5.6.2.16
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: `UEToUEPolicy` carries entering and leaving thresholds for proximity, QoS and QoE. The text says when each threshold is crossed but not whether one crossing is enough to change the communication mode, or what happens when the same measurement both enters and leaves.
+- **Interpretation chosen**: One crossed entering threshold enters the direct mode and one crossed leaving threshold leaves it; the current mode decides which set is evaluated.
+- **Alternatives**: All configured thresholds of a set must be crossed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29548.UeToUePolicy.enter`, `FiveGLean.TS29548.UeToUePolicy.leave`, `FiveGLean.TS29548.UeToUePolicy.step`
+
+## AMB 29591: TS 29.591 NEF southbound services
+
+### AMB-2959101: rounding of a sampling ratio
+
+- **TS / clause**: TS 29.591, clause 4.2.2.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: A sampling ratio in percent selects a subset of the UEs; the text does not say how to round a fractional number of UEs.
+- **Interpretation chosen**: The number is rounded up, so a ratio above zero selects at least one UE of a non-empty set.
+- **Alternatives**: Round down, or to the nearest integer.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.EventExposure.sampleSize`, `FiveGLean.TS29591.Procs.EventExposure.sample`
+
+### AMB-2959102: no status code for a rejected consumer or an untranslatable target
+
+- **TS / clause**: TS 29.591, clauses 4.7 to 4.11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: The NEF rejects a consumer that is no roaming partner, or cannot translate the target UEs, but the clause names no status code.
+- **Interpretation chosen**: The request is refused with `403 Forbidden` and changes nothing.
+- **Alternatives**: `400 Bad Request` or `404 Not Found`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.UeId.fetch`, `FiveGLean.TS29591.Procs.Proxy.create`, `FiveGLean.TS29591.Procs.Proxy.update`
+
 ## AMB 29509: TS 29.509 AUSF services
 
 ### AMB-0100: SFN bit positions in the BCH payload
