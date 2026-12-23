@@ -102,18 +102,14 @@ change and the DL slot is before it. -/
 def skippedForBwpChange (ulSlot changeUlSlot dlSlot changeDlSlot : Nat) : Bool :=
   changeUlSlot ≤ ulSlot && dlSlot < changeDlSlot
 
-/-- Rows that overlap an UL symbol in each slot of the repetition are removed, unless
-`timeDomainHARQ-BundlingType1` is used. -/
-def pruneUl (bundling : Bool) (ulEverySlot : Row → Bool) (rows : List Row) : List Row :=
-  if bundling then rows else rows.filter fun r => !ulEverySlot r
+/-- Rows that overlap an UL symbol in each slot of the repetition are removed; with
+`timeDomainHARQ-BundlingType1` only if the PDSCHs of the bundle (`ulBundled`) do so too. -/
+def pruneUl (bundling : Bool) (ulEverySlot ulBundled : Row → Bool) (rows : List Row) : List Row :=
+  rows.filter fun r => !(ulEverySlot r && (!bundling || ulBundled r))
 
-theorem pruneUl_subset (b : Bool) (p : Row → Bool) (rows : List Row) :
-    ∀ r ∈ pruneUl b p rows, r ∈ rows := by
-  intro r hr
-  unfold pruneUl at hr
-  split at hr
-  · exact hr
-  · exact (List.mem_filter.1 hr).1
+theorem pruneUl_subset (b : Bool) (p q : Row → Bool) (rows : List Row) :
+    ∀ r ∈ pruneUl b p q rows, r ∈ rows :=
+  fun _ hr => (List.mem_filter.1 hr).1
 
 /-- One DL slot: a single occasion without multi-PDSCH capability, else the grouping. -/
 @[req "REQ-38213-9.1.2.1-116"]

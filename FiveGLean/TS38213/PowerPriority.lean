@@ -60,6 +60,14 @@ def classRank (prioScellPrach : Bool) : Kind → Nat
   | .prachSCell => if prioScellPrach then 3 else 4
   | .srsOther => 4
 
+/-- Among the last classes aperiodic SRS comes before semi-persistent and periodic SRS, and
+PRACH on another serving cell is below PUCCH and PUSCH. -/
+@[req "REQ-38213-7.5-017"]
+theorem srs_prach_order (p : Bool) (a : Nat) (b : Content) :
+    classRank p .srsAperiodic < classRank p .srsOther ∧
+      classRank p (.pucchPusch a b) < classRank p .prachSCell := by
+  cases p <;> simp [classRank]
+
 /-- Aperiodic SRS comes before semi-persistent and periodic SRS; with
 `prioSCellPRACH-OverSP-PeriodicSRS` a PRACH on a non-PCell serving cell does too. Without the
 parameter the clause lists that PRACH with SRS and gives it no order of its own (AMB-3860). -/

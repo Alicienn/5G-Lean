@@ -105,7 +105,7 @@ def plUsesSri (c : PlCtx) : Bool := c.hasSri && c.sriPcProvided
 
 /-- Path loss RS selection, in the order of the clause; the fallback is the RS
 with `PUSCH-PathlossReferenceRS-Id` equal to zero. -/
-@[req "REQ-38213-7.1.1-116" "REQ-38213-7.1.1-117" "REQ-38213-7.1.1-118"]
+@[req "REQ-38213-7.1.1-116" "REQ-38213-7.1.1-117" "REQ-38213-7.1.1-118" "REQ-38213-7.1.1-114"]
 def selectPlRs (c : PlCtx) : PlRsSource :=
   if plUsesMibSsb c then .mibSsb
   else if plUsesPrach c then .prachRs

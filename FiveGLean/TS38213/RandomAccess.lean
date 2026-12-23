@@ -106,13 +106,14 @@ def nGap (scsKhz : Nat) : Option Nat :=
   | _ => none
 
 /-- Validity of a PRACH occasion in unpaired spectrum without a TDD
-configuration: it starts at least `N_gap` symbols after the last SS/PBCH block
+configuration (all are valid in paired spectrum or on a supplementary uplink): it starts at least `N_gap` symbols after the last SS/PBCH block
 symbol and does not precede an SS/PBCH block of the slot (`ssbEnd` is the last
 symbol of the last SS/PBCH block, `roStart` the first symbol of the occasion). -/
-def roValidNoTdd (paired : Bool) (gap ssbEnd roStart : Nat) : Bool :=
-  paired || ssbEnd + gap < roStart
+def roValidNoTdd (pairedOrSul : Bool) (gap ssbEnd roStart : Nat) : Bool :=
+  pairedOrSul || ssbEnd + gap < roStart
 
-/-- All PRACH occasions are valid in paired spectrum. -/
+/-- All PRACH occasions are valid in paired spectrum or on a supplementary uplink. -/
+@[req "REQ-38213-8.1-084"]
 theorem roValid_paired (g e s : Nat) : roValidNoTdd true g e s = true := by simp [roValidNoTdd]
 
 /-! ### RAR window (clause 8.2) -/

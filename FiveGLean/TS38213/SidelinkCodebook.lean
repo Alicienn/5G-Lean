@@ -84,6 +84,12 @@ def lateBit (afterTriggerOccasion bit : Bool) : Bool := !afterTriggerOccasion &&
   "REQ-38213-16.5.2.1-057"]
 def saiValue (y : Nat) : Nat := (y - 1) % 4 + 1
 
+/-- The four SAI values of Table 16.5.2.2-1. -/
+@[req "REQ-38213-16.5.2.2-019" "REQ-38213-16.5.2.2-020" "REQ-38213-16.5.2.2-021"
+  "REQ-38213-16.5.2.2-022"]
+theorem saiValue_rows : saiValue 1 = 1 ∧ saiValue 2 = 2 ∧ saiValue 3 = 3 ∧ saiValue 4 = 4 := by
+  decide
+
 theorem saiValue_range (y : Nat) : 1 ≤ saiValue y ∧ saiValue y ≤ 4 := by
   unfold saiValue; omega
 

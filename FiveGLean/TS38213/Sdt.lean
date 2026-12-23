@@ -56,6 +56,13 @@ def assocPeriods (tCg : Nat) : Option (List Nat) :=
   | _, _, some l => some l
   | _, _, _ => if longPeriods.contains tCg then some [1] else none
 
+/-- The rows of Table 19.1-1 for 1280 to 10240 ms. -/
+@[req "REQ-38213-19.1-029" "REQ-38213-19.1-030" "REQ-38213-19.1-031" "REQ-38213-19.1-032"]
+theorem assocPeriods_1280_to_10240 :
+    assocPeriods 1280 = some [1] ∧ assocPeriods 2560 = some [1] ∧
+      assocPeriods 5120 = some [1] ∧ assocPeriods 10240 = some [1] := by
+  decide
+
 /-- Every period of more than 640 ms has the single association period of one. -/
 @[req "REQ-38213-19.1-036" "REQ-38213-19.1-037" "REQ-38213-19.1-038" "REQ-38213-19.1-039"]
 theorem assocPeriods_long : ∀ t ∈ longPeriods, assocPeriods t = some [1] := by decide

@@ -140,6 +140,43 @@ theorem sym_explicit_none (s : Nat) (h : s < slotLen) :
   have ha : ¬(s < (none : Option Nat).getD 0) := by simp
   constructor <;> simp only [Slot.sym, ha, hb, ite_false]
 
+/-- With `explicit`, a missing downlink number leaves no downlink symbols and a missing uplink
+number no uplink symbols. -/
+@[req "REQ-38213-14-041"]
+theorem explicit_missing (d u : Option Nat) (s : Nat) (h : s < slotLen) :
+    Slot.sym (.explicit none u) s ≠ .D ∧ Slot.sym (.explicit d none) s ≠ .U := by
+  constructor
+  · simp only [Slot.sym, Option.getD_none, Nat.not_lt_zero, ite_false]
+    split <;> simp
+  · have hn : ¬(slotLen - (none : Option Nat).getD 0 ≤ s) := by
+      simp only [slotLen, Option.getD_none] at h ⊢; omega
+    simp only [Slot.sym, hn, ite_false]
+    split <;> simp
+
+/-- The same with `explicit-IAB-MT`. -/
+@[req "REQ-38213-14-044"]
+theorem explicitIab_missing (d u : Option Nat) (s : Nat) (h : s < slotLen) :
+    Slot.sym (.explicitIab none d) s ≠ .U ∧ Slot.sym (.explicitIab u none) s ≠ .D := by
+  constructor
+  · simp only [Slot.sym, Option.getD_none, Nat.not_lt_zero, ite_false]
+    split <;> simp
+  · have hn : ¬(slotLen - (none : Option Nat).getD 0 ≤ s) := by
+      simp only [slotLen, Option.getD_none] at h ⊢; omega
+    simp only [Slot.sym, hn, ite_false]
+    split <;> simp
+
+/-- `explicit-IAB-MT`: the uplink number counts the first symbols, the downlink number the last
+ones, and the symbols between them are flexible. -/
+@[req "REQ-38213-14-043" "REQ-38213-14-045"]
+theorem explicitIab_parts (u d s : Nat) :
+    (s < u → Slot.sym (.explicitIab (some u) (some d)) s = .U) ∧
+      (u ≤ s → slotLen - d ≤ s → Slot.sym (.explicitIab (some u) (some d)) s = .D) ∧
+      (u ≤ s → s < slotLen - d → Slot.sym (.explicitIab (some u) (some d)) s = .F) := by
+  refine ⟨fun h => ?_, fun h1 h2 => ?_, fun h1 h2 => ?_⟩
+  · simp [Slot.sym, h]
+  · simp [Slot.sym, Nat.not_lt.2 h1, h2]
+  · simp [Slot.sym, Nat.not_lt.2 h1, Nat.not_le.2 h2]
+
 /-- `explicit` and `explicit-IAB-MT` with the same counts are mirror images of each other in
 direction. -/
 theorem explicit_mirror (a b : Option Nat) (s : Nat) :

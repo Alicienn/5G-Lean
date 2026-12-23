@@ -87,7 +87,9 @@ def occasionValue (bundled : Bool) (first second : Bool) : Bool :=
 
 /-- With one transport block received and two code words configured, the second block is NACK
 without spatial bundling and ACK with it. -/
-def missingSecond (spatialBundling : Bool) : Bool := spatialBundling
+@[req "REQ-38213-9.1.3.1-086"]
+def missingSecond (twoCodeWords spatialBundling : Bool) : Option Bool :=
+  if twoCodeWords then some spatialBundling else none
 
 /-- One SPS bit is appended for one activated SPS reception; several are appended as in
 clause 9.1.2. -/

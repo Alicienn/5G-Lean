@@ -56,7 +56,7 @@ structure Beams where
 
 /-- After the application symbol all three follow `q_new`, the UL filter being that of the last
 PRACH for a PCell. -/
-@[req "REQ-38213-6-041" "REQ-38213-6-042"]
+@[req "REQ-38213-6-041" "REQ-38213-6-042" "REQ-38213-6-036" "REQ-38213-6-049"]
 def pcellBeams (before : Beams) (qNew lastPrachFilter : Beam) (now application : Nat) : Beams :=
   if application ≤ now then ⟨qNew, lastPrachFilter, qNew⟩ else before
 

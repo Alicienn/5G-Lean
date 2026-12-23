@@ -100,6 +100,12 @@ is computed per TCI state. -/
 def perTciReport (c : TwoTci) : Bool :=
   c.twoPhr && c.twoSrsSets && c.twoTciStates && c.multipanel
 
+/-- The same conditions give a report per TCI state in the computation of the report. -/
+@[req "REQ-38213-7.7.1-023" "REQ-38213-7.7.1-024" "REQ-38213-7.7.1-025" "REQ-38213-7.7.1-026"]
+theorem perTciReport_of (c : TwoTci) (h1 : c.twoPhr = true) (h2 : c.twoSrsSets = true)
+    (h3 : c.twoTciStates = true) (h4 : c.multipanel = true) : perTciReport c = true := by
+  simp [perTciReport, h1, h2, h3, h4]
+
 @[req "REQ-38213-7.7.1-007"]
 def reports (c : TwoTci) : Nat := if perTciReport c then 2 else 1
 

@@ -24,8 +24,8 @@ inductive Kind | first | second
 
 /-- In paired spectrum or on a supplementary uplink, and without a common TDD
 configuration, every PRACH occasion is a first occasion. -/
-@[req "REQ-38213-8-006"]
-def allFirst (paired hasTdd : Bool) : Bool := paired || !hasTdd
+@[req "REQ-38213-8-006" "REQ-38213-8-004"]
+def allFirst (pairedOrSul hasTdd : Bool) : Bool := pairedOrSul || !hasTdd
 
 /-- Kind of a PRACH occasion in unpaired spectrum with a common TDD configuration.
 `ulOrFlex`: only uplink or flexible symbols; `onlySbfd`: only SBFD symbols; `sbfdDl`: at
