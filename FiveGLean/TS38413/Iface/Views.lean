@@ -138,6 +138,13 @@ def snssaiOf (v : Val) : Option SNssai := do
 def snssaiVal (s : SNssai) : Val :=
   mkSeq [some (.octets (octetsOfNat s.sst 1)), s.sd.map fun d => .octets (octetsOfNat d 3), none]
 
+/-- The S-NSSAIs of a slice support list when the configuration names none. The list is not
+empty in the ASN.1 (`SIZE(1..)`); SST 1 is the standardized eMBB slice. -/
+def defaultSlices : List SNssai := [⟨1, none⟩]
+
+/-- A `SliceSupportList`. -/
+def sliceListVal (l : List SNssai) : Val := .seqOf (l.map fun x => mkSeq [some (snssaiVal x), none])
+
 /-- The `TransportLayerAddress` of a `CPTransportLayerInformation`. -/
 def tnlAddrOf (v : Val) : Option TnlAddr :=
   match v with
@@ -226,18 +233,6 @@ def broadcastPlmnsOf (v : Val) : Option (List Nat) := do
 
 /-- The PLMN identities of a `PLMNSupportList`. -/
 def plmnSupportOf : Val → Option (List Nat) := listOf fun it => comp? it 0 >>= octetsNat?
-
-/-- Builds a `SupportedTAList` with one broadcast PLMN list per TAC (the slice
-support lists are abstracted to empty lists). -/
-def supportedTAListVal (tacs : List Nat) (plmns : List Nat) : Val :=
-  .seqOf (tacs.map fun t =>
-    mkSeq [some (.octets (octetsOfNat t 3)),
-      some (.seqOf (plmns.map fun p =>
-        mkSeq [some (.octets (octetsOfNat p 3)), some (.seqOf []), none])), none])
-
-/-- Builds a `PLMNSupportList`. -/
-def plmnSupportListVal (plmns : List Nat) : Val :=
-  .seqOf (plmns.map fun p => mkSeq [some (.octets (octetsOfNat p 3)), some (.seqOf []), none])
 
 /-! ### Extension IEs of an item -/
 
@@ -485,10 +480,10 @@ def npnNidOf : Val → Option Nat
   | .choice 0 (.bits bs) => some (natOfBits bs)
   | _ => none
 
-def plmnItemVal (p : PlmnItem) : Val :=
+def plmnItemVal (p : PlmnItem) (slices : List SNssai := defaultSlices) : Val :=
   let exts := (p.nid.map fun n => extItemVal idNPNSupport .reject (npnSupportVal n)).toList ++
     (if p.onboarding then [extItemVal idOnboardingSupport .ignore (.enum 0)] else [])
-  mkSeq [some (.octets (octetsOfNat p.plmn 3)), some (.seqOf []),
+  mkSeq [some (.octets (octetsOfNat p.plmn 3)), some (sliceListVal slices),
     if exts.isEmpty then none else some (.seqOf exts)]
 
 def plmnItemOf (dec : OpenDec) (it : Val) : Option PlmnItem := do
@@ -497,7 +492,8 @@ def plmnItemOf (dec : OpenDec) (it : Val) : Option PlmnItem := do
   let onb := (extValue? dec "OnboardingSupport" it 2 idOnboardingSupport).bind enum? == some 0
   pure ⟨p, nid, onb⟩
 
-def plmnItemListVal (l : List PlmnItem) : Val := .seqOf (l.map plmnItemVal)
+def plmnItemListVal (l : List PlmnItem) (slices : List SNssai := defaultSlices) : Val :=
+  .seqOf (l.map (plmnItemVal · slices))
 
 def plmnItemListOf (dec : OpenDec) : Val → Option (List PlmnItem) := listOf (plmnItemOf dec)
 
@@ -517,19 +513,20 @@ structure SnpnTaSupport where
   tac : Nat
   plmn : Nat
   nid : Nat
-  slices : List SNssai := []
+  slices : List SNssai := defaultSlices
   deriving DecidableEq, Repr, Inhabited
 
 /-- The `SupportedTAList` of a node: one `SupportedTAItem` per TAC with the PLMNs it broadcasts
-(slice lists empty) and the SNPNs of that TAC with their S-NSSAIs. -/
-def supportedTAListValN (tacs : List Nat) (plmns : List Nat) (snpn : List SnpnTaSupport) : Val :=
+(each with the S-NSSAIs `slices`) and the SNPNs of that TAC with their S-NSSAIs. -/
+def supportedTAListValN (tacs : List Nat) (plmns : List Nat) (snpn : List SnpnTaSupport)
+    (slices : List SNssai := defaultSlices) : Val :=
   .seqOf (tacs.map fun t =>
     mkSeq [some (.octets (octetsOfNat t 3)),
       some (.seqOf (plmns.map (fun p =>
-        mkSeq [some (.octets (octetsOfNat p 3)), some (.seqOf []), none]) ++
+        mkSeq [some (.octets (octetsOfNat p 3)), some (sliceListVal slices), none]) ++
         (snpn.filter (·.tac == t)).map fun s =>
           mkSeq [some (.octets (octetsOfNat s.plmn 3)),
-            some (.seqOf (s.slices.map fun x => mkSeq [some (snssaiVal x), none])),
+            some (sliceListVal s.slices),
             some (.seqOf [extItemVal idNPNSupport .reject (npnSupportVal s.nid)])])), none])
 
 /-- The SNPNs (with TAC and S-NSSAIs) of a `SupportedTAList`. -/
