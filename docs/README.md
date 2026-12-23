@@ -61,6 +61,9 @@ A linked requirement is not a validated one. [VALIDATION.md](VALIDATION.md) give
 link read, then counter-checked), the states `coded`, `audited` and `validated`, and the registry
 in `validation/`.
 
+A theorem can also be true and say nothing. [VACUITY.md](VACUITY.md) lists the checks against
+this and how to add a witness.
+
 ## Verification layers
 
 | Layer | Check | Automated |

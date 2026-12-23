@@ -60,6 +60,8 @@ jobs:
         with:
           name: links
           path: build/links.json
+      - name: Vacuity gate (no empty theorem, listed guarantees have witnesses)
+        run: lake env lean tools/vacuity/Check.lean
 
   convert:
     name: Convert specifications (cached)

@@ -55,10 +55,6 @@ the SCG Counter to 0. -/
 def ScgState.refresh (s : ScgState) : ScgState :=
   { epoch := s.epoch + 1, next := 0, used := s.used }
 
-/-- Turning offload off and on again does not reset the counter: it keeps increasing. -/
-@[req "REQ-33401-E.2.4.1-005"]
-theorem offload_restart_keeps_counter (s : ScgState) : s.next = s.next := rfl
-
 /-- Invariant: the used pairs are distinct and all lie before the current position. -/
 def ScgState.Fresh (s : ScgState) : Prop :=
   s.used.Nodup ∧ ∀ p ∈ s.used, p.1 < s.epoch ∨ (p.1 = s.epoch ∧ p.2 < s.next)
@@ -95,15 +91,20 @@ theorem ScgState.refresh_fresh {s : ScgState} (hf : s.Fresh) : s.refresh.Fresh :
   simp only [ScgState.refresh]
   omega
 
-/-- Operations of the MeNB. -/
+/-- Operations of the MeNB. `stopOffload` and `restartOffload` turn the offload to one SeNB
+off and on again (clause E.2.4.1). -/
 inductive ScgOp
   | derive
   | refresh
+  | stopOffload
+  | restartOffload
   deriving DecidableEq, Repr
 
 def ScgState.apply (s : ScgState) : ScgOp → ScgState
   | .derive => (s.derive.map Prod.snd).getD s
   | .refresh => s.refresh
+  | .stopOffload => s
+  | .restartOffload => s
 
 /-- Over any sequence of S-K_eNB / S-K_gNB derivations and K_eNB refreshes, no pair (K_eNB,
 SCG Counter) is used twice. The UE can therefore treat the counter as fresh and never needs
@@ -125,7 +126,48 @@ theorem scg_pairs_distinct (ops : List ScgOp) :
         | none => simpa using h
         | some r => obtain ⟨c, s'⟩ := r; simpa using ScgState.derive_fresh h hd
       | refresh => exact ScgState.refresh_fresh h
+      | stopOffload => exact h
+      | restartOffload => exact h
   exact (this ops _ ScgState.init_fresh).1
+
+/-- Without a refresh of K_eNB, no operation changes the K_eNB in use or lowers the counter. -/
+theorem ScgState.apply_keeps_counter {s : ScgState} {o : ScgOp} (h : o ≠ .refresh) :
+    (s.apply o).epoch = s.epoch ∧ s.next ≤ (s.apply o).next := by
+  cases o with
+  | derive =>
+    simp only [ScgState.apply, ScgState.derive]
+    split <;> simp
+  | refresh => exact absurd rfl h
+  | stopOffload => exact ⟨rfl, Nat.le_refl _⟩
+  | restartOffload => exact ⟨rfl, Nat.le_refl _⟩
+
+/-- Turning the offload off and on again does not reset the counter: over any history without a
+K_eNB refresh, offload stops and restarts included, the next S-K_eNB is computed with a counter
+larger than every counter already used with this K_eNB. -/
+@[req "REQ-33401-E.2.4.1-005"]
+theorem offload_restart_keeps_counter (ops : List ScgOp) {s s' : ScgState} {c : Nat}
+    (hf : s.Fresh) (hr : ScgOp.refresh ∉ ops)
+    (h : (ops.foldl ScgState.apply s).derive = some (c, s')) :
+    ∀ p ∈ s.used, p.1 = s.epoch → p.2 < c := by
+  have mono : ∀ (ops : List ScgOp) (s : ScgState), ScgOp.refresh ∉ ops →
+      s.next ≤ (ops.foldl ScgState.apply s).next := by
+    intro ops
+    induction ops with
+    | nil => intro s _; exact Nat.le_refl _
+    | cons o rest ih =>
+      intro s hn
+      rw [List.mem_cons, not_or] at hn
+      exact Nat.le_trans (ScgState.apply_keeps_counter (Ne.symm hn.1)).2 (ih _ hn.2)
+  have hc : c = (ops.foldl ScgState.apply s).next := by
+    unfold ScgState.derive at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      exact h.1.symm
+    · simp at h
+  intro p hp he
+  have := hf.2 p hp
+  have := mono ops s hr
+  omega
 
 /-- Two derivations in the same K_eNB epoch with different counters have different KDF inputs. -/
 theorem scg_inputs_differ {c d : Nat} (hc : c < 65536) (hd : d < 65536) (h : c ≠ d) :

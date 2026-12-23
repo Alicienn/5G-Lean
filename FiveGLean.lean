@@ -2076,6 +2076,12 @@ import FiveGLean.TS38331.ReestablishmentInvariants
 import FiveGLean.TS38331.Dedicated
 import FiveGLean.TS38331.ListRules
 import FiveGLean.TS38331.ReceptionTests
+import FiveGLean.Core.Witness
+import FiveGLean.Witnesses.Gba
+import FiveGLean.Witnesses.Ngap
+import FiveGLean.Witnesses.Rlc
+import FiveGLean.Witnesses.Rrc
+import FiveGLean.Witnesses.Smc
 
 /-!
 # FiveGLean

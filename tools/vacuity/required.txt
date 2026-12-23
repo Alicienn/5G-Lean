@@ -1,0 +1,7 @@
+# Theorems that the docs or the reviews present as guarantees. Each needs a `witness`
+# (FiveGLean/Witnesses/) showing that all its hypotheses can hold together.
+FiveGLean.TS38322.am_link_faithful      # RLC AM delivers only what was sent
+FiveGLean.TS38322.am_link_live          # RLC AM delivers under fair scheduling
+FiveGLean.TS24501.Security.Smc.smc_agreement   # NAS security mode agreement
+FiveGLean.TS38413.Composition.UeCtx.agree_run  # NGAP UE context agreement
+FiveGLean.TS33220.no_session_without_aka       # no GBA session without AKA

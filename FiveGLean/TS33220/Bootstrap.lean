@@ -288,9 +288,7 @@ theorem ub_agreement (H : Digest) (usim : Usim) (b : Bsf) (av : Av) (impi : Octe
   cases t <;> simp [runUb, ueAnswer, hu, bsfComplete, ueStore, Bsf.store, Bsf.setTmpi] <;>
     exact ⟨_, _, _, ⟨rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, List.mem_cons_self ..⟩
 
-/-- The BSF creates a session only for the response computed from XRES. If the
-Digest function separates passwords, the sender of an accepted response computed
-it with RES = XRES: it went through the USIM's AKA. -/
+/-- The BSF creates a session only for the response computed from XRES. -/
 theorem bsfComplete_accepts_only (H : Digest) (b : Bsf) (av : Av) (impi response : Octets)
     (now lifetime : Nat) (guss : Guss) (method : Method) (t : Bool) (out : Session × Bsf)
     (h : bsfComplete H b av impi response now lifetime guss method t = some out) :
@@ -300,13 +298,18 @@ theorem bsfComplete_accepts_only (H : Digest) (b : Bsf) (av : Av) (impi response
   · assumption
   · simp at h
 
+/-- With a Digest that does not give the same response for `res` and XRES on this
+challenge, unless they are equal, an accepted response means RES = XRES. The
+hypothesis is about these two passwords only: a Digest of fixed length, such as
+the MD5 one of IETF RFC 3310, is not injective on all passwords, and a theorem
+assuming it would say nothing about it. -/
 @[req "REQ-33220-4.4.2-001"]
-theorem no_session_without_aka (H : Digest) (hH : ∀ p q c, H p c = H q c → p = q)
-    (b : Bsf) (av : Av) (impi res : Octets) (now lifetime : Nat) (guss : Guss) (method : Method)
-    (t : Bool) (out : Session × Bsf)
+theorem no_session_without_aka (H : Digest) (b : Bsf) (av : Av) (impi res : Octets)
+    (hH : H res av.rand = H av.xres av.rand → res = av.xres)
+    (now lifetime : Nat) (guss : Guss) (method : Method) (t : Bool) (out : Session × Bsf)
     (h : bsfComplete H b av impi (H res av.rand) now lifetime guss method t = some out) :
     res = av.xres :=
-  hH _ _ _ (bsfComplete_accepts_only H b av impi _ now lifetime guss method t out h)
+  hH (bsfComplete_accepts_only H b av impi _ now lifetime guss method t out h)
 
 /-- A UE whose USIM rejects AUTN sends no response and derives no key. -/
 theorem ue_rejects_forged (H : Digest) (usim : Usim) (rand autn : Octets)
