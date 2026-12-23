@@ -40,7 +40,7 @@ def Replacement.apply (r : Replacement) (e : Endpoint) : Endpoint :=
 
 /-- Edge relocation: the SMF instructs replacement of source or destination,
 which needs a UPF with IPREP. -/
-@[req "REQ-29244-5.33.3-001" "REQ-29244-5.33.3-002"]
+@[req "REQ-29244-5.33.3-002"]
 def replaceEndpoints (f : Features) (src dst : Option Replacement) (s d : Endpoint) :
     Endpoint × Endpoint :=
   if f.iprep then ((src.map (·.apply s)).getD s, (dst.map (·.apply d)).getD d) else (s, d)
@@ -58,26 +58,23 @@ inductive DnsTarget where
 
 /-- Option C: the UL CL or BP routes traffic destined to the local DN, DNS query
 messages included. -/
-@[req "REQ-29244-5.33.4-001"]
 def localRoute (localPrefixes : List Nat) (dst : Nat) : Bool := localPrefixes.contains dst
 
 /-- Option D: DNS queries of an FQDN range are routed locally by the UL CL and
 the local PSA; the UPF must have DNSTS. -/
-@[req "REQ-29244-5.33.4-002" "REQ-29244-5.33.4-003" "REQ-29244-5.33.4-004"
-  "REQ-29244-5.33.4-005"]
+@[req "REQ-29244-5.33.4-003"]
 def dnsSteering (f : Features) (routable matched : Bool) : Option (DnsTarget × DnsTarget) :=
   if f.dnsts && routable && matched then some (.localPsa, .localDnsServer) else none
 
 /-- Direct reporting of QoS monitoring events needs DRQOS and a Direct Reporting
 Information IE in the SRR. -/
-@[req "REQ-29244-5.33.5-001" "REQ-29244-5.33.5-002" "REQ-29244-5.33.5-003"
-  "REQ-29244-5.33.5-004"]
+@[req "REQ-29244-5.33.5-001" "REQ-29244-5.33.5-003"]
 def directReportUri (f : Features) (uri : Option String) : Option String :=
   if f.drqos then uri else none
 
 /-- HR-SBO with V-EASDF: queries are sent with address replacement, responses
 have their source replaced. -/
-@[req "REQ-29244-5.33.6-001" "REQ-29244-5.33.6-002" "REQ-29244-5.33.6-003"]
+@[req "REQ-29244-5.33.6-002" "REQ-29244-5.33.6-003"]
 def veasdfRules (veasdf real : Endpoint) : (Replacement × Replacement) :=
   (⟨some veasdf.address, some veasdf.port⟩, ⟨some real.address, some real.port⟩)
 
@@ -97,14 +94,20 @@ structure N6Tunnel where
 
 /-- Tunnelling over N6 needs UN6TU: the UL FAR carries N6 Routing Information;
 the DL PDR has the reverse endpoints (the V-UPF address is the destination). -/
-@[req "REQ-29244-5.33.7-001" "REQ-29244-5.33.7-002" "REQ-29244-5.33.7-003"
-  "REQ-29244-5.33.7-004"]
+@[req "REQ-29244-5.33.7-002" "REQ-29244-5.33.7-003"]
 def n6Route (f : Features) (t : N6Tunnel) : Option N6Tunnel := if f.un6tu then some t else none
 
-/-- The DL PDR of the tunnel: destination is the V-UPF, source the V-EASDF. -/
-@[req "REQ-29244-5.33.7-005" "REQ-29244-5.33.7-006" "REQ-29244-5.33.7-007"]
-def n6Downlink (t : N6Tunnel) : Endpoint × Endpoint :=
+/-- Source and destination in the N6 Routing Information of the UL FAR: from the V-UPF to
+the V-EASDF. -/
+@[req "REQ-29244-5.33.7-005"]
+def n6Uplink (t : N6Tunnel) : Endpoint × Endpoint :=
   (⟨t.upfAddress, t.upfPort.getD 0⟩, ⟨t.easdfAddress, t.easdfPort.getD 0⟩)
+
+/-- Source and destination in the N6 Routing Information of the DL PDR: from the V-EASDF to
+the V-UPF. -/
+@[req "REQ-29244-5.33.7-007"]
+def n6Downlink (t : N6Tunnel) : Endpoint × Endpoint :=
+  (⟨t.easdfAddress, t.easdfPort.getD 0⟩, ⟨t.upfAddress, t.upfPort.getD 0⟩)
 
 /-- Sessions with overlapping addresses need distinct tunnels. -/
 @[req "REQ-29244-5.33.7-008"]
@@ -113,8 +116,7 @@ def tunnelsDistinct (sessions : List (Nat × Nat)) : Bool :=
 
 /-- Alternatively the UE address is mapped to an N6 address assigned by the V-UPF
 with UMN6IP; several DL PDRs of a session may share it. -/
-@[req "REQ-29244-5.33.7-009" "REQ-29244-5.33.7-010" "REQ-29244-5.33.7-011"
-  "REQ-29244-5.33.7-014"]
+@[req "REQ-29244-5.33.7-009" "REQ-29244-5.33.7-011"]
 def assignMapped (f : Features) (next : Nat) (pdrs : List Nat) : List (Nat × Nat) :=
   if f.umn6ip then pdrs.map (·, next) else []
 
@@ -127,7 +129,7 @@ theorem assignMapped_shared (f : Features) (n : Nat) (p : List Nat) :
   · cases hx
 
 /-- Uplink replaces the UE address by the mapped one, downlink reverses it. -/
-@[req "REQ-29244-5.33.7-012" "REQ-29244-5.33.7-013"]
+@[req "REQ-29244-5.33.7-014"]
 def mapAddress (ue mapped a : Nat) (uplink : Bool) : Nat :=
   if uplink then (if a = ue then mapped else a) else (if a = mapped then ue else a)
 
@@ -137,7 +139,6 @@ theorem mapAddress_roundtrip (ue mapped : Nat) :
 /-! ## N6 delay measurement (5.33.8) -/
 
 /-- Measurement protocols. -/
-@[req "REQ-29244-5.33.8.3-001" "REQ-29244-5.33.8.3-002" "REQ-29244-5.33.8.3-003"]
 inductive Protocol where
   | owamp
   | twamp
@@ -151,7 +152,6 @@ def upfRoles : Protocol → List String
   | .stamp => ["Session-Sender"]
 
 /-- UN6DM and the supported protocols. -/
-@[req "REQ-29244-5.33.8.1-001" "REQ-29244-5.33.8.1-002" "REQ-29244-5.33.8.2-001"]
 structure Capability where
   un6dm : Bool
   protocols : List Protocol
@@ -164,8 +164,6 @@ inductive Mode where
   deriving DecidableEq, Repr
 
 /-- The N6 Delay Measurement Control Information. -/
-@[req "REQ-29244-5.33.8.2-002" "REQ-29244-5.33.8.2-003" "REQ-29244-5.33.8.2-004"
-  "REQ-29244-5.33.8.2-005"]
 structure Control where
   id : Nat
   endpoints : List Nat
@@ -181,13 +179,13 @@ structure Control where
 /-- Protocol parameters, reporting type, period, thresholds and wait time are
 carried in the control; periodic and event triggered are exclusive by
 construction and immediate reporting combines with either. -/
-@[req "REQ-29244-5.33.8.2-006" "REQ-29244-5.33.8.2-007" "REQ-29244-5.33.8.2-008"
-  "REQ-29244-5.33.8.2-009"]
+@[req "REQ-29244-5.33.8.2-007" "REQ-29244-5.33.8.2-003" "REQ-29244-5.33.8.2-005"
+  "REQ-29244-5.33.8.2-012"]
 def Control.valid (c : Control) : Bool :=
   !c.endpoints.isEmpty && !c.protocols.isEmpty && (c.mode.isSome || c.immediate)
 
 /-- The min wait time is part of event triggered reporting. -/
-@[req "REQ-29244-5.33.8.2-010" "REQ-29244-5.33.8.2-011" "REQ-29244-5.33.8.2-012"]
+@[req "REQ-29244-5.33.8.2-010"]
 def minWaitOf (c : Control) : Option Nat :=
   match c.mode with
   | some (.eventTriggered _ _ _ w) => some w
@@ -215,8 +213,8 @@ inductive Update where
   deriving DecidableEq, Repr
 
 /-- Apply an update in an Association Update Request. -/
-@[req "REQ-29244-5.33.8.2-018" "REQ-29244-5.33.8.2-019" "REQ-29244-5.33.8.2-020"
-  "REQ-29244-5.33.8.2-021"]
+@[req "REQ-29244-5.33.8.2-018" "REQ-29244-5.33.8.2-020" "REQ-29244-5.33.8.2-021"
+  "REQ-29244-5.33.8.2-022"]
 def applyUpdate (cs : Controls) : Update → Controls
   | .replace c => provision cs c
   | .stop i => cs.filter (·.id != i)
@@ -225,7 +223,6 @@ def applyUpdate (cs : Controls) : Update → Controls
 theorem stopAll_empty (cs : Controls) : applyUpdate cs .stopAll = [] := rfl
 
 /-- The endpoints measured: those of the remaining instances. -/
-@[req "REQ-29244-5.33.8.2-014" "REQ-29244-5.33.8.2-022"]
 def measured (cs : Controls) : List Nat := cs.flatMap (·.endpoints)
 
 /-- Measurement results. -/
@@ -237,8 +234,6 @@ structure Delay where
 
 /-- A measurement report or a failure report, with endpoint, network instance and
 reporting type or cause. -/
-@[req "REQ-29244-5.33.8.3-010" "REQ-29244-5.33.8.3-011" "REQ-29244-5.33.8.3-012"
-  "REQ-29244-5.33.8.3-013"]
 structure Report where
   endpoint : Nat
   networkInstance : Nat
@@ -247,14 +242,12 @@ structure Report where
   deriving Repr
 
 /-- The report content: the measurements, one-way delays, or the failure cause. -/
-@[req "REQ-29244-5.33.8.3-014" "REQ-29244-5.33.8.3-015" "REQ-29244-5.33.8.3-016"
-  "REQ-29244-5.33.8.3-017"]
+@[req "REQ-29244-5.33.8.3-015" "REQ-29244-5.33.8.3-012" "REQ-29244-5.33.8.3-013"]
 def report (c : Control) (endpoint : Nat) (result : Delay ⊕ Nat) : Report :=
   ⟨endpoint, c.networkInstance, c.mode, result⟩
 
 /-- A failure report carries endpoint, network instance and cause. -/
-@[req "REQ-29244-5.33.8.3-018" "REQ-29244-5.33.8.3-019" "REQ-29244-5.33.8.3-020"
-  "REQ-29244-5.33.8.3-021"]
+@[req "REQ-29244-5.33.8.3-019" "REQ-29244-5.33.8.3-020" "REQ-29244-5.33.8.3-021"]
 def failureReport (c : Control) (endpoint cause : Nat) : Report :=
   report c endpoint (.inr cause)
 
@@ -300,7 +293,7 @@ theorem onReached_holds (now wt : Nat) (w : Wait) (d : Delay) (h : now < w.until
 
 /-- After a failure the UPF retries with a growing period until told to stop;
 success reports again. -/
-@[req "REQ-29244-5.33.8.3-022" "REQ-29244-5.33.8.3-023"]
+@[req "REQ-29244-5.33.8.3-022"]
 def nextRetry (period : Nat) (success : Bool) : Nat := if success then 1 else 2 * period
 
 end FiveGLean.TS29244.EdgeComputing
