@@ -908,7 +908,7 @@ def checkQuotaHoldingTime (st : UrrState) : Bool :=
   | none => false
 
 /-- Check Quota Validity Time expiry; once expired, stops forwarding on incoming packets. -/
-@[req "REQ-29244-5.2.2.2.1-029"]
+@[req "REQ-29244-5.2.2.2.1-029" "REQ-29244-5.2.2.2.1-055"]
 def checkQuotaValidityExpiry (features : UrrFeatures) (st : UrrState) (elapsed : Nat) :
     UrrState × Bool :=
   if !features.vtime then (st, false)
@@ -951,7 +951,7 @@ def checkUpInactivityTimer (st : UrrState) : Bool :=
 
 /-- Build the `VolumeMeasurement` IE including Total/UL/DL counters, and packet
 counts when `MNOP` is both supported and requested. -/
-@[req "REQ-29244-5.2.2.3.1-021" "REQ-29244-5.2.2.3.1-025"]
+@[req "REQ-29244-5.2.2.3.1-021" "REQ-29244-5.2.2.3.1-025" "REQ-29244-5.2.2.2.1-054"]
 def buildVolumeMeasurement (features : UrrFeatures) (rule : UrrRule) (vc : VolumeCounter) :
     VolumeMeasurement :=
   let includePkts := features.mnop && rule.info.measureNumberOfPackets
@@ -2149,6 +2149,7 @@ theorem norp_null_removes_limit (st : UrrState) :
 
 /-- Monitoring Time split always produces two reports for the same URR ID tagged
 `beforeMonitoringTime` and `afterMonitoringTime`. -/
+@[req "REQ-29244-5.2.2.2.1-056"]
 theorem monitoringTime_emits_before_and_after (features : UrrFeatures) (st : UrrState)
     (bef aft : UrrCounters) :
     let (reps, _) := buildMonitoringTimeReports features st bef aft
@@ -2160,6 +2161,7 @@ theorem monitoringTime_emits_before_and_after (features : UrrFeatures) (st : Urr
 
 /-- Measurement Before QoS Enforcement produces two reports for the same URR ID tagged
 `afterQos` and `beforeQos`. -/
+@[req "REQ-29244-5.2.2.2.1-053"]
 theorem qosSplit_emits_after_and_before (features : UrrFeatures) (st : UrrState)
     (trig : UsageReportTrigger)
     (hMbqe : st.rule.info.beforeQosEnforcement = true)

@@ -103,6 +103,13 @@ theorem receive_mandatory_missing (t : Nat) (req : Bool) :
       if req then .errorResponse .mandatoryIeMissing (some t) else .stopRetransmitAndNotify := by
   cases req <;> rfl
 
+/-- A request without a mandatory IE is diagnosed as "Mandatory IE missing". -/
+@[req "REQ-29244-7.2.3.2-024"]
+theorem diagnoses_mandatory_missing (t : Nat) :
+    receive { isRequest := true, missingMandatory := some t } =
+      .errorResponse .mandatoryIeMissing (some t) := by
+  simp [receive_mandatory_missing]
+
 /-- A missing verifiable conditional IE is reported the same way. -/
 @[req "REQ-29244-7.6.6-006" "REQ-29244-7.6.6-007" "REQ-29244-7.6.6-008" "REQ-29244-7.6.6-009"]
 theorem receive_conditional_missing (t : Nat) (req : Bool) :

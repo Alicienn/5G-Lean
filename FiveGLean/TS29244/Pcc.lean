@@ -514,7 +514,8 @@ def PccPdr.toPfcpRule (p : PccPdr) : PfcpRule :=
   { ruleId := p.pdrId
     kind := .pdr
     pdi := some { sourceInterface := p.sourceIf.toNat }
-    refs := (p.farId.toList) ++ p.qerIds ++ p.urrIds }
+    refs := p.farId.toList.map (RuleKind.far, ·) ++ p.qerIds.map (RuleKind.qer, ·) ++
+      p.urrIds.map (RuleKind.urr, ·) }
 
 /-- Charging key tuple used to identify charging URRs (clauses 5.4.9, 5.4.10). -/
 inductive ChargingKeyTuple where
@@ -650,6 +651,8 @@ structure UrrState where
   measurementStopped : Bool := false
   /-- Whether an application instance is currently active (detected). -/
   appActive : Bool := false
+  /-- Application-Instance-Identifier reported when the start of the application was detected. -/
+  reportedInstanceId : Option String := none
   /-- Stored HTTP packet kept for HTTP redirection on final quota exhaustion. -/
   storedHttpPacket : Option PccPacket := none
   /-- Monitoring times already crossed. -/
@@ -958,7 +961,7 @@ theorem cp_redirect_prevails_over_up (src : RedirectSource) (cpInfo : RedirectIn
 /-- Build a redirect FAR according to clause 5.4.7.
 For HTTP traffic redirection, Redirection Address Type is set to `URL` and Destination
 Interface is set to `Access`. For other traffic, Destination Interface may be `Core`. -/
-@[req "REQ-29244-5.4.7-007" "REQ-29244-5.4.7-008"]
+@[req "REQ-29244-5.4.7-007" "REQ-29244-5.4.7-008" "REQ-29244-5.4.7-009"]
 def buildRedirectFar (farId : RuleId) (cfg : RedirectConfig) : Far :=
   match cfg.cpDestination with
   | some info =>
@@ -993,7 +996,7 @@ theorem http_redirect_uses_url_and_access (farId : RuleId) (src : RedirectSource
 
 /-- Provision traffic redirection by ensuring PDR(s), creating the redirect FAR, and
 associating the FAR to the PDRs (clause 5.4.7). -/
-@[req "REQ-29244-5.4.7-004" "REQ-29244-5.4.7-005"]
+@[req "REQ-29244-5.4.7-004" "REQ-29244-5.4.7-005" "REQ-29244-5.4.7-010"]
 def provisionTrafficRedirection (existingPdrs : List PccPdr) (targetId : String)
     (farId : RuleId) (cfg : RedirectConfig) (nextPdrId : RuleId) : List PccPdr × Far :=
   let hasPdr := existingPdrs.any (fun p => p.targetId == some targetId)
@@ -1374,15 +1377,16 @@ def withTariffMonitoringTimes (u : UrrConfig) (monTime : Nat)
 
 /-- Build Application Detection Information according to clause 5.4.11.
 When `reducedAppDetInfo` is set, only the Application ID is reported. -/
-@[req "REQ-29244-5.4.11-008" "REQ-29244-5.4.11-009"]
+@[req "REQ-29244-5.4.11-008" "REQ-29244-5.4.11-009"
+  "REQ-29244-5.4.11-011" "REQ-29244-5.4.11-012"]
 def buildAppDetectionInfo (cfg : UrrConfig) (appId : AppId) (ev : TrafficEvent)
-    (isStop : Bool) : AppDetectionInfo :=
+    (isStop : Bool) (startedInstance : Option String := none) : AppDetectionInfo :=
   if cfg.reducedAppDetInfo then
     { appId := appId }
   else
     { appId := appId
       flowInfo := if isStop then none else ev.packet.bind (·.flowInfo)
-      appInstanceId := ev.packet.bind (·.appInstanceId)
+      appInstanceId := if isStop then startedInstance else ev.packet.bind (·.appInstanceId)
       ueIp := if cfg.pdiHasNoUeIp then ev.packet.bind (·.ueIp) else none
       networkInstance :=
         if cfg.pdiHasNoUeIp && cfg.overlappingUeIps then
@@ -1395,6 +1399,15 @@ theorem reduced_adi_only_app_id (cfg : UrrConfig) (appId : AppId) (ev : TrafficE
     (isStop : Bool) (hred : cfg.reducedAppDetInfo = true) :
     buildAppDetectionInfo cfg appId ev isStop = { appId := appId } := by
   simp [buildAppDetectionInfo, hred]
+
+/-- The report of the stop of an application carries its Application ID and the
+Application-Instance-Identifier reported at its start, even if no packet shows it any more. -/
+@[req "REQ-29244-5.4.11-014" "REQ-29244-5.4.11-015"]
+theorem stop_adi_carries_started_instance (cfg : UrrConfig) (appId : AppId) (ev : TrafficEvent)
+    (started : Option String) (hfull : cfg.reducedAppDetInfo = false) :
+    (buildAppDetectionInfo cfg appId ev true started).appId = appId ∧
+      (buildAppDetectionInfo cfg appId ev true started).appInstanceId = started := by
+  simp [buildAppDetectionInfo, hfull]
 
 /-- Next uncrossed monitoring time at or before `now`, if any. -/
 def nextCrossedTariffTime (cfg : UrrConfig) (crossed : List Nat) (now : Nat) :
@@ -1416,7 +1429,7 @@ structure MeasureResult where
 
 /-- Core computable UP usage measurement, threshold detection, quota enforcement,
 tariff-change splitting, and application start/stop reporting function. -/
-@[req "REQ-29244-5.4.10-007" "REQ-29244-5.4.11-007"]
+@[req "REQ-29244-5.4.10-007" "REQ-29244-5.4.11-007" "REQ-29244-5.4.11-013"]
 def measureTraffic (cfg : UrrConfig) (st : UrrState) (ev : TrafficEvent) : MeasureResult :=
   if st.measurementStopped then
     { state := st, reports := [] }
@@ -1505,7 +1518,7 @@ def measureTraffic (cfg : UrrConfig) (st : UrrState) (ev : TrafficEvent) : Measu
                     duration := newTime
                     appDetectionInfo := some adi }])
         else if ev.isAppStop && stTariff.appActive && cfg.triggers.stopOfTraffic then
-          let adi := buildAppDetectionInfo cfg aid ev true
+          let adi := buildAppDetectionInfo cfg aid ev true stTariff.reportedInstanceId
           (false, [{ urrId := cfg.urrId
                      trigger := .stopOfTraffic
                      volume := newVol
@@ -1522,6 +1535,9 @@ def measureTraffic (cfg : UrrConfig) (st : UrrState) (ev : TrafficEvent) : Measu
         quotaExhausted := stTariff.quotaExhausted || quotaHit
         measurementStopped := stTariff.measurementStopped || stopNow
         appActive := appActive'
+        reportedInstanceId :=
+          if appActive' && !stTariff.appActive then ev.packet.bind (·.appInstanceId)
+          else stTariff.reportedInstanceId
         storedHttpPacket := storedHttp }
     { state := st'
       reports := tariffReports ++ volThRep ++ timeThRep ++ volQuRep ++ timeQuRep ++ appReports
@@ -1654,7 +1670,7 @@ def createAppReportingUrr (urrId : RuleId) (reportStart reportStop : Bool)
 
 /-- Instruct the UP function to detect and report applications by creating PDRs,
 creating a start/stop URR, and associating the URR to the PDRs. -/
-@[req "REQ-29244-5.4.11-001" "REQ-29244-5.4.11-002"]
+@[req "REQ-29244-5.4.11-001" "REQ-29244-5.4.11-002" "REQ-29244-5.4.11-010"]
 def provisionAppReporting (existingPdrs : List PccPdr) (appId : AppId)
     (pdrId urrId : RuleId) (reportStart reportStop : Bool)
     (zeroQuotaFarId : Option RuleId := none) (unsolicited : Bool := false) :
@@ -2011,6 +2027,17 @@ DL/UL PDRs of the PDU session). -/
 def attachSmallDataRateQer (pdrs : List PccPdr) (qerId : RuleId) (rate : PacketRateIe)
     (status : Option PacketRateStatus := none) : List PccPdr × Qer :=
   provisionPacketRateControl pdrs qerId rate status true none
+
+/-- APN rate control and Small Data Rate Control are provisioned as two different QERs, each
+associated with the PDRs, in EPC as in 5GC. -/
+@[req "REQ-29244-5.4.15.3-015"]
+def attachApnAndSmallDataQers (pdrs : List PccPdr) (apnQerId sdrcQerId : RuleId)
+    (apnRate sdrcRate : PacketRateIe) : Option (List PccPdr × Qer × Qer) :=
+  if apnQerId == sdrcQerId then none
+  else
+    let (pdrs1, apn) := provisionPacketRateControl pdrs apnQerId apnRate none true
+    let (pdrs2, sdrc) := provisionPacketRateControl pdrs1 sdrcQerId sdrcRate none true
+    some (pdrs2, apn, sdrc)
 
 /-- S5/S8 tunnel PDRs are never associated with the Small Data Rate Control QER. -/
 theorem s5s8_pdr_not_attached_to_sdrc (pdrs : List PccPdr) (qerId : RuleId)

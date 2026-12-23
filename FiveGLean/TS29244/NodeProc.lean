@@ -800,15 +800,19 @@ the PFD Management procedure. -/
 def validUpFeaturesForPfdm (supportsPfdm : Bool) (feats : UpFeatures) : Bool :=
   !supportsPfdm || feats.pfdm
 
-/-- Detect active reported applications that can no longer be detected after a
-PFD table update, requiring an application-stop report to the CP function. -/
+/-- Whether the PFD table holds at least one PFD for an application. -/
+def hasPfds (table : List (AppId × List PfdEntry)) (aid : AppId) : Bool :=
+  match assocLookup table aid with
+  | none => false
+  | some pfds => !pfds.isEmpty
+
+/-- The reported applications whose last PFD a PFD table update removed: the UP function can
+no longer detect them and reports their stop. An application that never had a PFD (one that is
+predefined in the UP function) is not concerned. -/
 @[req "REQ-29244-6.2.5.3-002"]
 def detectAppStops (reportedActiveApps : List AppId)
-    (newTable : List (AppId × List PfdEntry)) : List AppId :=
-  reportedActiveApps.filter fun aid =>
-    match assocLookup newTable aid with
-    | none => true
-    | some pfds => pfds.isEmpty
+    (oldTable newTable : List (AppId × List PfdEntry)) : List AppId :=
+  reportedActiveApps.filter fun aid => hasPfds oldTable aid && !hasPfds newTable aid
 
 /-- Partition a list of `AppPfds` into valid and invalid entries using `validate`. -/
 def partitionAppPfds (validate : AppPfds → Bool) (xs : List AppPfds) :
@@ -839,19 +843,19 @@ def handlePfdRequest (table : List (AppId × List PfdEntry))
     List (AppId × List PfdEntry) × PfdMgmtResponse × List AppId :=
   match req.appPfds with
   | [] =>
-    let stops := detectAppStops reportedActiveApps []
+    let stops := detectAppStops reportedActiveApps table []
     ([], { cause := .requestAccepted }, stops)
   | entries =>
     let (valid, invalid) := partitionAppPfds validate entries
     match invalid with
     | [] =>
       let table' := applyAppPfds table entries
-      let stops := detectAppStops reportedActiveApps table'
+      let stops := detectAppStops reportedActiveApps table table'
       (table', { cause := .requestAccepted, acceptedAppIds := entries.map (·.appId) }, stops)
     | firstBad :: _ =>
       if upSupportsPapfd && cpSupportsPapfd then
         let table' := applyAppPfds table valid
-        let stops := detectAppStops reportedActiveApps table'
+        let stops := detectAppStops reportedActiveApps table table'
         (table',
           { cause := .requestPartiallyAccepted,
             acceptedAppIds := valid.map (·.appId),
@@ -1077,9 +1081,61 @@ def handleNodePfdRequest (s : PfcpNodeState) (cpPeer : NodeId)
     | none => false
   let (table', resp, stops) :=
     handlePfdRequest s.pfdTable s.reportedActiveApps s.upFeatures.papfd cpPapfd validate req
-  ({ s with pfdTable := table' }, resp, stops)
+  ({ s with
+      pfdTable := table'
+      reportedActiveApps := s.reportedActiveApps.filter (fun a => !stops.contains a) },
+    resp, stops)
 
 /-! ## Proved properties -/
+
+theorem assocLookup_applyAppPfds_of_not_mem (table : List (AppId × List PfdEntry))
+    (xs : List AppPfds) (aid : AppId) (h : aid ∉ xs.map (·.appId)) :
+    assocLookup (applyAppPfds table xs) aid = assocLookup table aid := by
+  induction xs generalizing table with
+  | nil => rfl
+  | cons x rest ih =>
+    simp only [List.map_cons, List.mem_cons, not_or] at h
+    rw [applyAppPfds, ih _ h.2, assocLookup_set_ne _ _ h.1]
+
+/-- A request with PFDs replaces those of the indicated applications and leaves the PFDs of
+the other applications as they were. -/
+@[req "REQ-29244-6.2.5.3-006" "REQ-29244-6.2.5.3-007"]
+theorem handlePfdRequest_keeps_other_apps (table : List (AppId × List PfdEntry))
+    (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool) (req : PfdMgmtRequest)
+    (aid : AppId) (hne : req.appPfds ≠ []) (h : aid ∉ req.appPfds.map (·.appId)) :
+    assocLookup (handlePfdRequest table active upP cpP val req).1 aid = assocLookup table aid := by
+  have hvalid : aid ∉ (partitionAppPfds val req.appPfds).1.map (·.appId) := fun hm => by
+    obtain ⟨x, hx, hxa⟩ := List.mem_map.mp hm
+    exact h (List.mem_map.mpr ⟨x, (List.mem_filter.mp hx).1, hxa⟩)
+  unfold handlePfdRequest
+  cases he : req.appPfds with
+  | nil => exact absurd he hne
+  | cons x xs =>
+    rw [he] at h hvalid
+    dsimp only
+    split
+    · exact assocLookup_applyAppPfds_of_not_mem _ _ _ h
+    · split
+      · exact assocLookup_applyAppPfds_of_not_mem _ _ _ hvalid
+      · rfl
+
+/-- A request whose PFDs are all valid stores them and reports success. -/
+@[req "REQ-29244-6.2.5.3-008"]
+theorem handlePfdRequest_valid_accepted (table : List (AppId × List PfdEntry))
+    (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool) (req : PfdMgmtRequest)
+    (hne : req.appPfds ≠ []) (hval : ∀ a ∈ req.appPfds, val a = true) :
+    (handlePfdRequest table active upP cpP val req).1 = applyAppPfds table req.appPfds ∧
+      (handlePfdRequest table active upP cpP val req).2.1.cause = .requestAccepted := by
+  have hinv : (partitionAppPfds val req.appPfds).2 = [] := by
+    simp only [partitionAppPfds, List.filter_eq_nil_iff]
+    intro a ha
+    simp [hval a ha]
+  unfold handlePfdRequest
+  cases he : req.appPfds with
+  | nil => exact absurd he hne
+  | cons x xs =>
+    have hb : (partitionAppPfds val (x :: xs)).2 = [] := by simpa [he] using hinv
+    simp [hb]
 
 /-- No session-related PFCP message is accepted from a peer without an active association. -/
 theorem no_session_msg_without_assoc (s : PfcpNodeState) (peer : NodeId) (h : Header)
@@ -1288,7 +1344,7 @@ theorem pfd_scope_shared_across_cps (s : PfcpNodeState) (cp1 cp2 : NodeId) (aid 
     s.lookupPfd cp1 aid = s.lookupPfd cp2 aid := rfl
 
 /-- An empty PFD Management Request clears all previously provisioned PFDs. -/
-@[req "REQ-29244-6.2.5.3-001"]
+@[req "REQ-29244-6.2.5.3-001" "REQ-29244-6.2.5.3-005"]
 theorem handlePfdRequest_empty_clears_all (table : List (AppId × List PfdEntry))
     (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool) :
     (handlePfdRequest table active upP cpP val { appPfds := [] }).1 = [] := rfl
@@ -1351,7 +1407,7 @@ theorem publishLci_metric_le_100 (cur : Option LoadControlInfo) (m : Nat)
     · exact Nat.min_le_right _ _
 
 /-- `publishOci` clamps the Overload Reduction Metric into `[0, 100]`. -/
-@[req "REQ-29244-6.2.4.2-001" "REQ-29244-6.2.4.3.2.3-001"]
+@[req "REQ-29244-6.2.4.3.2.3-001"]
 theorem publishOci_metric_le_100 (cur : Option OverloadControlInfo) (vp rm : Nat)
     (sc : Option NodeId) (ext : List ExtParam) (gt : Option Nat)
     (hcur : ∀ p, cur = some p → p.reductionMetric ≤ 100) :

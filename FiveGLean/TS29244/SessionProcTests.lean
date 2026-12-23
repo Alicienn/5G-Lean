@@ -73,7 +73,7 @@ private def cpAfterSetup :=
   | none => false
 
 -- Clause 6.3.2: Session Establishment (all valid, atomic reject without PSUCC, partial with PSUCC)
-private def goodPdr : PfcpRule := { ruleId := 1, kind := .pdr, pdi := some { sourceInterface := 0 }, refs := [2] }
+private def goodPdr : PfcpRule := { ruleId := 1, kind := .pdr, pdi := some { sourceInterface := 0 }, refs := [(.far, 2)] }
 private def goodFar : PfcpRule := { ruleId := 2, kind := .far, payload := [1] }
 private def badUrr : PfcpRule := { ruleId := 3, kind := .urr, payload := [] }
 private def validRule (r : PfcpRule) : Bool :=
@@ -98,7 +98,7 @@ private def upSeid : Seid := (upWithSessPair.2.upFseid.getD { entityIp := "", se
 #guard (assocLookup upWithSess.sessions upSeid).isSome
 
 -- Association re-setup with retention preserves requested session and sets PSREI=1
-private def retenReq := (buildCpAssocSetupReq baseCp (some { retainAll := false, retainedSeids := [upSeid] })).1
+private def retenReq := (buildCpAssocSetupReq baseCp (some { cpEntityIps := ["10.1.0.1"] })).1
 private def reSetupKeep := handleUpAssocSetupReq upWithSess "10.1.0.1" retenReq
 #guard (assocLookup reSetupKeep.1.sessions upSeid).isSome
 #guard match reSetupKeep.2 with
@@ -115,35 +115,69 @@ private def reSetupDrop := handleUpAssocSetupReq upWithSess "10.1.0.1" noRetenRe
 
 -- Session Establishment without PSUCC rejects atomically with no session created
 private def upNoPsucc : SessionProcState := { upAfterSetup with features := { upAfterSetup.features with psucc := false } }
-private def partialEstReq : SessionEstReqMsg := { estReq with rules := [goodPdr, badUrr] }
+private def partialEstReq : SessionEstReqMsg := { estReq with rules := [goodPdr, goodFar, badUrr] }
 private def estReject := handleUpSessionEstReq upNoPsucc validRule partialEstReq
 #guard estReject.1.sessions == upNoPsucc.sessions
 #guard estReject.2.cause == .ruleError 3
+#guard estReject.2.offendingRuleId == some (.urr, 3)
 #guard estReject.2.upFseid.isNone
 
 -- Session Establishment with mutual PSUCC accepts valid rule partially
 private def estPartial := handleUpSessionEstReq upAfterSetup validRule partialEstReq
 #guard estPartial.2.cause == .requestPartiallyAccepted
-#guard estPartial.2.acceptedRuleIds == [1]
-#guard estPartial.2.failedRuleIds == [3]
+#guard estPartial.2.acceptedRuleIds == [(.far, 2), (.pdr, 1)]
+#guard estPartial.2.failedRuleIds == [(.urr, 3)]
+
+-- A reference to a rule that is not provisioned is refused, with or without PSUCC
+private def orphanEstReq : SessionEstReqMsg := { estReq with rules := [goodPdr] }
+#guard (handleUpSessionEstReq upAfterSetup validRule orphanEstReq).2.cause == .ruleError 1
+#guard (handleUpSessionEstReq upAfterSetup validRule orphanEstReq).1.sessions.isEmpty
+
+-- Two rules of different types may share a Rule ID
+private def farOne : PfcpRule := { ruleId := 1, kind := .far }
+#guard (handleUpSessionEstReq upAfterSetup validRule
+  { estReq with rules := [{ goodPdr with refs := [(.far, 1)] }, farOne] }).2.cause ==
+    .requestAccepted
+
+-- A CP function without association cannot create a session
+#guard (handleUpSessionEstReq baseUp validRule estReq).2.cause == noAssociationCause
+
+-- The CP function learns the UP F-SEID from the response, then modifies the session
+private def cpPending := (estReqOpt.getD (defaultEstReq, cpAfterSetup)).2
+private def cpEst := (handleCpSessionEstResp cpPending 1 upWithSessPair.2).1
+#guard ((assocLookup cpEst.sessions 1).map (·.remoteFseid)) == some upWithSessPair.2.upFseid
+#guard ((assocLookup cpEst.sessions 1).map (·.rules)) ==
+  ((assocLookup upWithSess.sessions upSeid).map (·.rules))
+private def cpModPair := buildCpSessionModReq cpEst 1 [.remove .far 2]
+#guard cpModPair.isSome
+-- The CP rules do not change before the response
+#guard ((cpModPair.bind fun p => assocLookup p.2.sessions 1).map (·.rules)) ==
+  ((assocLookup cpEst.sessions 1).map (·.rules))
+#guard match cpModPair with
+  | some (req, cp1) =>
+    let (up1, resp) := handleUpSessionModReq upWithSess req
+    let (cp2, ok) := handleCpSessionModResp cp1 1 resp
+    ok && (assocLookup cp2.sessions 1).map (·.rules) ==
+      (assocLookup up1.sessions upSeid).map (·.rules)
+  | none => false
 
 -- Clause 6.3.3: Session Modification (duplicate rule ID guard, unknown SEID, remove strips PDR refs)
-#guard modOpsNoDuplicateRuleIds [.create goodPdr, .remove 1] == false
-#guard modOpsNoDuplicateRuleIds [.create goodPdr, .remove 2] == true
+#guard modOpsNoDuplicateRuleIds [.create goodPdr, .remove .pdr 1] == false
+#guard modOpsNoDuplicateRuleIds [.create goodPdr, .remove .far 1] == true
 
 private def modUnknown : SessionModReqMsg :=
   { header := { messageType := msgTypeSessionModReq, seid := some 999, sequence := 7 }
     upFseid := { entityIp := "10.2.0.1", seid := 999 }
-    ops := [.remove 2] }
+    ops := [.remove .far 2] }
 #guard (handleUpSessionModReq upWithSess modUnknown).2.cause == .sessionContextNotFound
 
 private def modRemoveFar : SessionModReqMsg :=
   { header := { messageType := msgTypeSessionModReq, seid := some upSeid, sequence := 8 }
     upFseid := { entityIp := "10.2.0.1", seid := upSeid }
-    ops := [.remove 2] }
+    ops := [.remove .far 2] }
 private def modRemoveRes := handleUpSessionModReq upWithSess modRemoveFar
 #guard modRemoveRes.2.cause == .requestAccepted
-#guard ((assocLookup modRemoveRes.1.sessions upSeid).map (·.rules.flatMap (·.refs))).getD [99] == []
+#guard ((assocLookup modRemoveRes.1.sessions upSeid).map (·.rules.flatMap (·.refs))).getD [(.far, 99)] == []
 
 -- Clause 6.3.4: Session Deletion (unknown rejected, valid deletes and returns usage reports)
 private def upWithReport : SessionProcState :=

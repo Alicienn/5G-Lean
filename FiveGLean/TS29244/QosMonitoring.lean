@@ -54,13 +54,22 @@ structure Control where
   minimumWait : Option Nat
   period : Option Nat
   remainingData : Bool := false
+  /-- Reporting Suggestion Info: whether the report may be delayed, and until when. -/
+  delayTolerant : Bool := false
+  reportingTime : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- A delay tolerant report has a last valid reporting time. -/
+@[req "REQ-29244-5.39.2-013" "REQ-29244-5.39.2-025"]
+def Control.suggestionValid (c : Control) : Bool :=
+  !c.delayTolerant || c.reportingTime.isSome
 
 /-- Event triggered needs a threshold per parameter and a waiting time, periodic
 a period. -/
-@[req "REQ-29244-5.39.2-007" "REQ-29244-5.39.2-012" "REQ-29244-5.39.2-013"]
+@[req "REQ-29244-5.39.2-007" "REQ-29244-5.39.2-012" "REQ-29244-5.39.2-023"
+  "REQ-29244-5.39.2-024"]
 def Control.valid (c : Control) : Bool :=
-  !c.qfis.isEmpty && !c.requested.isEmpty &&
+  !c.qfis.isEmpty && !c.requested.isEmpty && c.suggestionValid &&
     match c.frequency with
     | .eventTriggered => c.minimumWait.isSome &&
         c.requested.all fun p => c.thresholds.any (·.1 == p)
@@ -88,6 +97,11 @@ def destinations : Option Direct → Bool × Bool
 
 theorem destinations_some_target (d : Option Direct) : (destinations d).1 || (destinations d).2 := by
   cases d <;> simp [destinations]
+
+/-- What the UPF still sends, when the session is released, of the data not yet reported. -/
+@[req "REQ-29244-5.39.2-026"]
+def Control.onRelease (c : Control) (unreported : Option Nat) : Option Nat :=
+  if c.remainingData then unreported else none
 
 /-- Held back during the Minimum Wait Time: the most recent result is sent when
 it ends. -/
@@ -173,7 +187,7 @@ def mayMonitorDelay (f : Features) : Bool := f.qfqm
 def congestionControl (f : Features) (qfis : List Nat) (threshold wait : Nat) : Option Control :=
   if f.qmcon then
     some ⟨qfis, [.congestionUl, .congestionDl], .eventTriggered,
-      [(.congestionUl, threshold), (.congestionDl, threshold)], some wait, none, false⟩
+      [(.congestionUl, threshold), (.congestionDl, threshold)], some wait, none, false, false, none⟩
   else none
 
 theorem congestionControl_valid (f : Features) (q : List Nat) (t w : Nat) (c : Control)
@@ -181,7 +195,7 @@ theorem congestionControl_valid (f : Features) (q : List Nat) (t w : Nat) (c : C
   unfold congestionControl at h
   split at h
   · cases h
-    simp [Control.valid, hq]
+    simp [Control.valid, Control.suggestionValid, hq]
   · cases h
 
 /-- The congestion control has no period and is event triggered. -/
@@ -230,7 +244,7 @@ def featuresValid (f : Features) : Bool := !f.qmabr || f.drqos
 @[req "REQ-29244-5.39.3.5-005" "REQ-29244-5.39.3.5-006" "REQ-29244-5.39.3.5-007"
   "REQ-29244-5.39.3.5-008"]
 def bitrateControl (qfis : List Nat) (target : Direct) : Control × Direct :=
-  (⟨qfis, [.bitrateUl, .bitrateDl], .eventTriggered, [], none, none, false⟩, target)
+  (⟨qfis, [.bitrateUl, .bitrateDl], .eventTriggered, [], none, none, false, false, none⟩, target)
 
 /-- No measurement period, and reports on every value from the RAN. -/
 @[req "REQ-29244-5.39.3.5-009" "REQ-29244-5.39.3.5-010"]

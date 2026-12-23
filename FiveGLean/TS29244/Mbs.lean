@@ -87,11 +87,42 @@ replication, both for both. -/
   "REQ-29244-5.34.2.1A-010"]
 def forwardAction (multicast unicast : Bool) : Action := { fssm := multicast, mbsu := unicast }
 
+/-- Which ingress and forwarding instructions the MB-SMF gives: the IP multicast address to
+receive from over N6mb, the lower layer SSM address with "FSSM", and the known unicast tunnels
+with "MBSU". -/
+structure Provisioning where
+  n6MulticastAddressing : Bool
+  llssmParameters : Bool
+  unicastParameters : Bool
+  action : Action
+  deriving DecidableEq, Repr
+
+@[req "REQ-29244-5.34.2.2-013" "REQ-29244-5.34.2.2-014"
+  "REQ-29244-5.34.2.2-015" "REQ-29244-5.34.2.1A-014"]
+def provisionMbs (n6Multicast multicast unicast : Bool) (knownTunnels : List (Nat × Nat)) :
+    Provisioning :=
+  { n6MulticastAddressing := n6Multicast
+    llssmParameters := multicast
+    unicastParameters := unicast && !knownTunnels.isEmpty
+    action := forwardAction multicast (unicast && !knownTunnels.isEmpty) }
+
+/-- The N19mb multicast transport information is sent when the PDU session is being associated
+with the MBS session, or when it already is and that information has changed. -/
+@[req "REQ-29244-7.5.4.1-109" "REQ-29244-7.5.4.1-110"]
+def n19mbInfoNeeded (beingAssociated associated changed : Bool) : Bool :=
+  beingAssociated || (associated && changed)
+
 /-- A copy of the MBS data: to the multicast group and to each unicast tunnel. -/
 @[req "REQ-29244-5.34.2.1A-008" "REQ-29244-5.34.2.1A-011" "REQ-29244-5.34.2.1A-013"]
 def deliver (a : Action) (llssm : Option (Nat × Nat)) (tunnels : List (Nat × Nat)) :
     List (Nat × Nat) :=
   (if a.fssm then llssm.toList else []) ++ (if a.mbsu then tunnels else [])
+
+/-- With "FSSM" alone the data goes to the lower layer SSM address only. -/
+@[req "REQ-29244-5.34.2.1A-015"]
+theorem deliver_fssm_only (l : Option (Nat × Nat)) (t : List (Nat × Nat)) :
+    deliver (forwardAction true false) l t = l.toList := by
+  simp [deliver, forwardAction]
 
 theorem deliver_drop (l : Option (Nat × Nat)) (t : List (Nat × Nat)) :
     deliver { drop := true } l t = [] := rfl
