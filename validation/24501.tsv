@@ -5454,3 +5454,78 @@ link	24501-f69021b5-a70b96.c	ok	REQ-24501-6.2.5.1.4.5-003	FiveGLean.TS24501.SM.G
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-6.2.5.1.4.5-004	FiveGLean.TS24501.SM.Gen.rqStep	aca9ba65fd820c1c	e92e68739a3b0f8d	d28246ae0e8f4087	| .enterNbN1 => ({ s with rules := [], inNbN1 := true }, [.allRemoved])
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-6.2.5.1.4.5-005	FiveGLean.TS24501.SM.Gen.rqStep	c1f56c92d72bdc20	e92e68739a3b0f8d	d28246ae0e8f4087	| .released => ({ s with rules := [] }, [.allRemoved])
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-6.2.5.1.4.6-001	FiveGLean.TS24501.SM.Gen.rqStep	15d287e068cc1ee9	e92e68739a3b0f8d	d28246ae0e8f4087	| _, _ => (s, [.rqiIgnored])
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.1-001	FiveGLean.TS24501.IE.Sm.Capability5GSM.encode	22b92e82523bac40	a4888631e2b3fba0	b1028c0a60adeb33	Cap4.pack o4 :: Cap5.pack o5 :: List.replicate n 0
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.2-001	FiveGLean.TS24501.IE.Sm.Cause5GSM.normalizeAtUe	5dbf4b2445c16875	34e863357a27ae55	24cb918dca189b5b	if c.value.toNat ∈ defined then c else requestRejectedUnspecified
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.2-002	FiveGLean.TS24501.IE.Sm.Cause5GSM.normalizeAtNetwork	68462389225e1c4a	ea36664de65023cf	ffdd6dedbde81923	if c.value.toNat ∈ defined then c else protocolErrorUnspecified
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.3-001	FiveGLean.TS24501.IE.Sm.AlwaysOnIndication.toNibble	0e19bfc6184096ed	b1c4f148df68abb7	f6f88ab5ab32506b	⟨bn a.required, by have := bn_le a.required; omega⟩
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.4-001	FiveGLean.TS24501.IE.Sm.AlwaysOnRequested.toNibble	0e19bfc6184096ed	9a0abbe224092651	7fbdf83546d8240f	⟨bn a.requested, by have := bn_le a.requested; omega⟩
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.5-001	FiveGLean.TS24501.IE.Sm.AllowedSscMode.toNibble	4477bd9433c4f4e7	ef534910ad78cb35	3f842a4d9bd979b7	4 * bn a.ssc3 + 2 * bn a.ssc2 + bn a.ssc1
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.7-001	FiveGLean.TS24501.IE.Sm.IpRate.toByte	2a13df537863149d	d63e645d7b480bf8	7f620017b3a0b983	| full => 255
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.7-003	FiveGLean.TS24501.IE.Sm.IpRate.toByte	2a13df537863149d	d63e645d7b480bf8	7f620017b3a0b983	| full => 255
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.7-002	FiveGLean.TS24501.IE.Sm.IpRate.ofByte	873842a0096ccc10	be27a32b71216f8f	1b9b7f8a37e522d7	else kbps64
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.7-004	FiveGLean.TS24501.IE.Sm.IpRate.ofByte	873842a0096ccc10	be27a32b71216f8f	1b9b7f8a37e522d7	else kbps64
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.9-002	FiveGLean.TS24501.IE.Sm.MaxPacketFilters.wf	219cf32a4a871422	bc683cbc22640df8	cd12daa73da5df9b	17 ≤ m.count ∧ m.count ≤ 1024
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.9-001	FiveGLean.TS24501.IE.Sm.MaxPacketFilters.encode	25dd31bdaedec43a	74dd70f94bd178b2	9cb0bbe7ed2bfa4b	[octet (m.count / 8), octet (m.count % 8 * 32)]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.10-001	FiveGLean.TS24501.IE.Sm.PduAddress.encode	32131dc97fd3e109	a9c220aebb1469ed	ca32df5eac9f49af	octet3 p.smfLinkLocal.isSome (typeBits p.info)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.11-001	FiveGLean.TS24501.IE.Sm.PduSessionType.ofBits	73131322e49f081e	2c1e8d19664bb579	150e1d478d168087	| _ => ipv4v6
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.8-001	FiveGLean.TS24501.IE.Sm.MappedEpsBearerContext.enc	08602ef5381b5286	4463e42703b2506a	764f554c04b5f00f	octet (c.ebi.val * 16)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.8-002	FiveGLean.TS24501.IE.Sm.MappedEpsBearerContext.enc	a216d5b65f244eb9	4463e42703b2506a	764f554c04b5f00f	lp16 c.body
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.8-003	FiveGLean.TS24501.IE.Sm.MappedEpsBearerContext.applyParams	106b2a489690c9bb	9c2aab7103f0ea9f	61fff1557276945b	if replace then new else extendParams Tlv.id old new
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.8-004	FiveGLean.TS24501.IE.Sm.MappedEpsBearerContext.applyParams	48989aa858b36c1a	9c2aab7103f0ea9f	61fff1557276945b	if replace then new else extendParams Tlv.id old new
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.8-005	FiveGLean.TS24501.IE.Sm.MappedEpsBearerContext.discardUnsupported	eb714cc663606f14	76b2e7280de143d8	fef8d195ac6c726f	ps.filter (fun p => supported p.id)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-009	FiveGLean.TS24501.IE.Sm.BitRate.unitKbps	7b0233a475850a1d	71d774f6f6dbeae3	34408526b4581613	else 24
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.14-001	FiveGLean.TS24501.IE.Sm.BitRate.unitKbps	7b0233a475850a1d	71d774f6f6dbeae3	34408526b4581613	else 24
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-012	FiveGLean.TS24501.IE.Sm.FlowParam.toTlv	6432b0962069891b	bfce8c563704c933	51be21cb6c3fbacb	| epsBearerId i => ⟨7, [octet (i.val * 16)]⟩
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-004	FiveGLean.TS24501.IE.Sm.FlowParam.discardUnsupported	2485802931cd7e9b	12ac780d72df91c4	825b4d5d9c5bc033	| unknown _ _ => false
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-002	FiveGLean.TS24501.IE.Sm.FlowParam.applyParams	106b2a489690c9bb	f13a7aed0b4e5f7a	3ba929631db6e133	if replace then new else extendParams key old new
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-003	FiveGLean.TS24501.IE.Sm.FlowParam.applyParams	48989aa858b36c1a	f13a7aed0b4e5f7a	3ba929631db6e133	if replace then new else extendParams key old new
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-013	FiveGLean.TS24501.IE.Sm.FlowParam.moAllowed	312b064801fa294f	6db78a06100a51fd	74e9e45ea1abada3	∀ p ∈ ps, ∀ i, p ≠ epsBearerId i
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-010	FiveGLean.TS24501.IE.Sm.FlowParam.senderOk	fa0d2ad7aa7de876	d09b8791539d8fc4	b79c5781adfc80d3	bothMfbrZero ps = false
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-011	FiveGLean.TS24501.IE.Sm.FlowParam.isSyntacticalError	961164dd1341b446	77c268aed7c0ecc8	613175bcede4e08f	bothMfbrZero ps
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-005	FiveGLean.TS24501.IE.Sm.FlowParam.networkUnsupported5Qi	840f72e9ade2b0b5	17a24f2ed1325d54	21563d2412c04307	!fiveQiDefined v
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-006	FiveGLean.TS24501.IE.Sm.FlowParam.resolve5Qi	3babfea723dbb2a8	0e50bdb9ece179c0	9489fe6798fbf78f	((if isGbrFlow ps then gbr else nonGbr).head?)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-007	FiveGLean.TS24501.IE.Sm.FlowParam.resolve5Qi	7941c6c2ddd74934	0e50bdb9ece179c0	9489fe6798fbf78f	.map (fun c => ⟨c, v⟩)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-008	FiveGLean.TS24501.IE.Sm.FlowParam.resolve5Qi	102353d95e0b7381	0e50bdb9ece179c0	9489fe6798fbf78f	.map (fun c => ⟨c, v⟩)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.12-001	FiveGLean.TS24501.IE.Sm.QosFlowDescription.networkQfiOk	272c0ee6aa8eafc2	be0cbcbbb26516aa	7718902b6771410f	d.qfi.val ≠ 0
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.31-005	FiveGLean.TS24501.IE.Sm.PlmnId.encode	2f0c6465e5b7f3f8	1767b96d14f39b5d	1cb6e32952409353	ofNibbles (fin16 p.mnc2) (fin16 p.mnc1)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.31-006	FiveGLean.TS24501.IE.Sm.PlmnId.encode	9db7850c4a23ec22	1767b96d14f39b5d	1cb6e32952409353	match p.mnc3 with | none => 15 | some d => fin16 d
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.31-007	FiveGLean.TS24501.IE.Sm.PlmnId.encode	9c0563c27ea56bdb	1767b96d14f39b5d	1cb6e32952409353	| none => 15
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-065	FiveGLean.TS24501.IE.Sm.MuxEntry.wfBase	f07db5cb2ac15240	b1589d73a8fdb53b	331216189241a6c7	(e.rtcpType.isSome → e.ssrc.isSome ∨ e.mid.isSome)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-068	FiveGLean.TS24501.IE.Sm.MuxEntry.wfBase	5fa81631486bc7ab	b1589d73a8fdb53b	331216189241a6c7	(∀ a, e.ssrc = some a → a.length = 4)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-069	FiveGLean.TS24501.IE.Sm.MuxEntry.wfBase	070c490f298be787	b1589d73a8fdb53b	331216189241a6c7	(∀ p, e.payloadType = some p → p.toNat ≤ 127)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-071	FiveGLean.TS24501.IE.Sm.MuxEntry.wfBase	a14f7c175eb74d70	b1589d73a8fdb53b	331216189241a6c7	(∀ m, e.mid = some m → m.length ≤ 255)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-066	FiveGLean.TS24501.IE.Sm.MuxEntry.kindOk	e4940eae2b09d797	5d357cf44827ec44	f6d1b862878278d7	(e.rtcpType = none → e.payloadType.isSome)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-067	FiveGLean.TS24501.IE.Sm.MuxEntry.kindOk	da8f10d87957f2d1	5d357cf44827ec44	f6d1b862878278d7	(e.rtcpType.isSome → e.payloadType.isSome → e.ssrc.isSome ∨ e.mid.isSome)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-070	FiveGLean.TS24501.IE.Sm.MuxEntry.ignoreSpare	d65c11bd0afa10a7	bd0fd303302aca4b	6c841110ad2706b7	es.filter (fun e => !e.isSpare)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-030	FiveGLean.TS24501.IE.Sm.PfComponent.val	972517a9ba773514	813c41ccd10003e9	15990510f63bce1b	| matchAll => []
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-032	FiveGLean.TS24501.IE.Sm.PfComponent.val	12256e1e3d041b7e	813c41ccd10003e9	15990510f63bce1b	| ipv4Remote a m => a ++ m
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-033	FiveGLean.TS24501.IE.Sm.PfComponent.val	5fd25d6fda51abb5	813c41ccd10003e9	15990510f63bce1b	| ipv4Local a m => a ++ m
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-035	FiveGLean.TS24501.IE.Sm.PfComponent.val	31dffe4ef2dba91b	813c41ccd10003e9	15990510f63bce1b	| ipv6Remote a l => a ++ [l]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-036	FiveGLean.TS24501.IE.Sm.PfComponent.val	3502b57929de4e74	813c41ccd10003e9	15990510f63bce1b	| ipv6Local a l => a ++ [l]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-037	FiveGLean.TS24501.IE.Sm.PfComponent.val	a5cc158eb534bd88	813c41ccd10003e9	15990510f63bce1b	| protocolId v => [v]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-038	FiveGLean.TS24501.IE.Sm.PfComponent.val	4c80e02f87f3028b	813c41ccd10003e9	15990510f63bce1b	| localPort p => beEncode 2 p
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-039	FiveGLean.TS24501.IE.Sm.PfComponent.val	328d6b7d71bca4b9	813c41ccd10003e9	15990510f63bce1b	| localPortRange lo hi => beEncode 2 lo ++ beEncode 2 hi
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-040	FiveGLean.TS24501.IE.Sm.PfComponent.val	8c49cfc39ef8cda8	813c41ccd10003e9	15990510f63bce1b	| localPortRange lo hi => beEncode 2 lo ++ beEncode 2 hi
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-041	FiveGLean.TS24501.IE.Sm.PfComponent.val	c4452cbcea14e66b	813c41ccd10003e9	15990510f63bce1b	| spi v => beEncode 4 v
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-042	FiveGLean.TS24501.IE.Sm.PfComponent.val	d1e0be86604944e6	813c41ccd10003e9	15990510f63bce1b	| tos v m => [v, m]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-043	FiveGLean.TS24501.IE.Sm.PfComponent.val	7725b98ab94fa396	813c41ccd10003e9	15990510f63bce1b	| tos v m => [v, m]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-044	FiveGLean.TS24501.IE.Sm.PfComponent.val	6ef05666b68e86d4	813c41ccd10003e9	15990510f63bce1b	| flowLabel v => beEncode 3 v
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-047	FiveGLean.TS24501.IE.Sm.PfComponent.val	5d8e7c7fc7dd5d36	813c41ccd10003e9	15990510f63bce1b	| cVid v => beEncode 2 v
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-049	FiveGLean.TS24501.IE.Sm.PfComponent.val	64d5a02238c12995	813c41ccd10003e9	15990510f63bce1b	| sVid v => beEncode 2 v
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-051	FiveGLean.TS24501.IE.Sm.PfComponent.val	f6933f7f31386073	813c41ccd10003e9	15990510f63bce1b	| cPcpDei pcp dei => [octet (2 * pcp.val + bn dei)]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-052	FiveGLean.TS24501.IE.Sm.PfComponent.val	e5162b25cfb3c9a3	813c41ccd10003e9	15990510f63bce1b	| cPcpDei pcp dei => [octet (2 * pcp.val + bn dei)]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-053	FiveGLean.TS24501.IE.Sm.PfComponent.val	7e3ac1497c6a0bec	813c41ccd10003e9	15990510f63bce1b	| extCPcpDei pcp dei => [extOctet pcp dei]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-054	FiveGLean.TS24501.IE.Sm.PfComponent.val	fb8103b501464d7d	813c41ccd10003e9	15990510f63bce1b	| extCPcpDei pcp dei => [extOctet pcp dei]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-055	FiveGLean.TS24501.IE.Sm.PfComponent.val	ef0eec3f07820ed0	813c41ccd10003e9	15990510f63bce1b	| sPcpDei pcp dei => [octet (2 * pcp.val + bn dei)]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-057	FiveGLean.TS24501.IE.Sm.PfComponent.val	df4c14d45d0e2309	813c41ccd10003e9	15990510f63bce1b	| extSPcpDei pcp dei => [extOctet pcp dei]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-059	FiveGLean.TS24501.IE.Sm.PfComponent.val	b3710fb73a44f31c	813c41ccd10003e9	15990510f63bce1b	| ethertype v => beEncode 2 v
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-061	FiveGLean.TS24501.IE.Sm.PfComponent.val	d740c12c28aa06b8	813c41ccd10003e9	15990510f63bce1b	| dstMacRange lo hi => lo ++ hi
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-063	FiveGLean.TS24501.IE.Sm.PfComponent.val	f71e4219aa63a813	813c41ccd10003e9	15990510f63bce1b	| srcMacRange lo hi => lo ++ hi
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-064	FiveGLean.TS24501.IE.Sm.PfComponent.val	69d543bbd05b26a1	813c41ccd10003e9	15990510f63bce1b	| rtpMux es => octet es.length :: encodeItems MuxEntry.enc es
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-072	FiveGLean.TS24501.IE.Sm.PfComponent.val	36eb776c58c2d71e	813c41ccd10003e9	15990510f63bce1b	| rtpMux es => octet es.length :: encodeItems MuxEntry.enc es
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-073	FiveGLean.TS24501.IE.Sm.PfComponent.val	b0101a4063d50b28	813c41ccd10003e9	15990510f63bce1b	| rtpMux es => octet es.length :: encodeItems MuxEntry.enc es
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-019	FiveGLean.TS24501.IE.Sm.PfComponent.enc	5c059d74d6d144c7	2dce981e652f8931	92ddd05b9e5050b7	octet c.typeId :: c.val
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-020	FiveGLean.TS24501.IE.Sm.PfComponent.enc	97731de571072d40	2dce981e652f8931	92ddd05b9e5050b7	octet c.typeId :: c.val
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-003	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	ce5e158f9b0fe4a7	43b876fdbfa1bdc4	3a82baccaef94c43	(r.op = .delete → r.tail = none)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-004	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	c64aa54bbc65ec18	43b876fdbfa1bdc4	3a82baccaef94c43	(r.op = .create → ∃ p s q, r.tail = some (p, some (s, q)))
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-006	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	0cfd66678b96b9e1	43b876fdbfa1bdc4	3a82baccaef94c43	(r.op = .delete → r.tail = none)
