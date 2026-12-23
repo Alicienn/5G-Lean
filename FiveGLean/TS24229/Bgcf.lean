@@ -233,4 +233,10 @@ theorem deferLoopback_configured (n : Option String) (c : LoopbackCaps) :
       ∀ x ∈ deferLoopback n c, x.2 = c := by
   cases n <;> simp [deferLoopback]
 
+/-- The E-CSCF may insert the saved charging function addresses in any request or response
+except ACK and CANCEL. -/
+@[req "REQ-24229-5.11.2-012"]
+def ecscfInsertsSaved (method : String) (addresses : Bool) : Bool :=
+  bgcfInsertsSaved method addresses
+
 end FiveGLean.TS24229

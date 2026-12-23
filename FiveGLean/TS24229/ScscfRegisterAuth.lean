@@ -456,7 +456,7 @@ def gprsViaCheck (received : Option String) (sentBy : String) (stored : Option S
 
 /-- For IPv6 stateless autoconfiguration the prefix of the "sent-by" address is compared when
 there is no "received" parameter. -/
-@[req "REQ-24229-L.3.3.2.2-010"]
+@[req "REQ-24229-L.3.3.2.2-010" "REQ-24229-5.4.1.2.1E-009"]
 def gprsViaPrefixCheck (received : Option String) (sentBy : String) (stored : Option String)
     (fromHss : String) : Option Nat :=
   gprsCheck true stored fromHss (received.getD sentBy)

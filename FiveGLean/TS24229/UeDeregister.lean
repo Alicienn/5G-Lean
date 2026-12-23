@@ -136,7 +136,7 @@ theorem akaDeregister_nonce (ids : Identities) (m : ChallengeMemory) :
 @[req "REQ-24229-5.1.1.6.3-002" "REQ-24229-5.1.1.6.3-003" "REQ-24229-5.1.1.6.3-004"]
 def digestDeregisterAuth (ids : Identities) : Header := emptyAuthorization ids
 
-@[req "REQ-24229-5.1.1.6.3-007"]
+@[req "REQ-24229-5.1.1.6.3-007" "REQ-24229-5.1.1.6.6-006"]
 def digestDeregisterPorts (unprotected : Nat) : Ports := ⟨unprotected, unprotected⟩
 
 @[req "REQ-24229-5.1.1.6.3-005" "REQ-24229-5.1.1.6.3-006"]

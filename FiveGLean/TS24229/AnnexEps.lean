@@ -59,7 +59,6 @@ theorem eps_isim (f : DiscoveryFacts) (h1 : f.homeSought = true) (h2 : f.roaming
     (h3 : f.moHasList = false) (h4 : f.isimHasList = true) : epsDiscovery f = .methodIII :=
   isim_method f h1 h2 h3 h4
 
-@[req "REQ-24229-L.2.2.1-025"]
 def epsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMethodII
 
 /-- With all method II P-CSCFs used up and several PDN connections, the signalling only
@@ -130,7 +129,7 @@ def registersAfterLoss (defaultLost available : Bool) : Bool := defaultLost && a
 def epsPcscfFromList (reselection : Bool) (current : String) (list : List String) :
     Option String := pcscfFromList reselection current list
 
-@[req "REQ-24229-L.2.2.1C-006" "REQ-24229-L.2.2.1C-007"]
+@[req "REQ-24229-L.2.2.1C-007"]
 def epsRegistersNow (fromNetworkList ongoingSession : Bool) : Bool :=
   registersNow fromNetworkList ongoingSession
 

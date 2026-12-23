@@ -342,7 +342,7 @@ theorem nextPcscf_stored (l : PcscfList) (now : Nat) (cur a : String)
   simp [nextPcscf, h]
 
 /-- Without another stored and available P-CSCF the addresses are discovered again. -/
-@[req "REQ-24229-5.1.2A.1.6-006" "REQ-24229-5.1.2A.1.6-011"]
+@[req "REQ-24229-5.1.2A.1.6-006" "REQ-24229-5.1.2A.1.6-011" "REQ-24229-5.1.2A.1.6-016"]
 theorem nextPcscf_rediscovers (l : PcscfList) (now : Nat) (cur : String)
     (h : l.other now cur = none) : nextPcscf l now cur = .discover := by
   simp [nextPcscf, h]
