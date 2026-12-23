@@ -40,6 +40,9 @@ CORE=free5gc F5GC_BIN=/tmp/free5gc PACKETRUSHER=/tmp/packetrusher tools/interop/
 
 The captures of that core are named `free5gc_<scenario>`.
 
+The failed handovers (`ho_refused`, `ho_cancelled`, `ho_expired`) use the same binary:
+`lab/packetrusher_faults.patch` adds the failures, selected by the scenario.
+
 On a kernel without SCTP (some cloud containers) build `sctp_shim.c` and pass it in `SCTP_SHIM`:
 it carries NGAP over TCP for Open5GS and UERANSIM. PacketRusher is then built with `lab/sctp_over_tcp/`
 (set `SCTP_SHIM` for `build_packetrusher.sh` and `build_free5gc.sh` too), which frames the messages

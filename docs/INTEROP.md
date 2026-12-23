@@ -8,7 +8,12 @@ are UERANSIM 3.2.6 (`session`, `wrong_key`, `wrong_dnn`, `wrong_slice`) or Packe
 `7836091`, with two gNBs (`n2_handover`, `xn_handover`: two handovers each, there and back;
 `service_request`: one service request of the UE, one after paging). The three PacketRusher
 scenarios are also captured against free5GC v4.3.0 (`free5gc_n2_handover`, `free5gc_xn_handover`,
-`free5gc_service_request`; the last one without paging). See [E2E_PLAN.md](E2E_PLAN.md).
+`free5gc_service_request`; the last one without paging). N2 handovers that fail and are then tried
+again are captured with both cores (`ho_refused`: the target answers HANDOVER FAILURE;
+`ho_cancelled`: the source cancels after HANDOVER COMMAND; `ho_expired`: the target is silent and
+TNGRELOCprep expires). PacketRusher produces none of these three, so the lab patches it
+(`lab/packetrusher_faults.patch`): the failing node is ours, the answers of the core are not. See
+[E2E_PLAN.md](E2E_PLAN.md).
 
 ## What agrees
 
@@ -52,6 +57,12 @@ scenarios are also captured against free5GC v4.3.0 (`free5gc_n2_handover`, `free
   REQUEST ACKNOWLEDGE, HANDOVER NOTIFY and PATH SWITCH REQUEST as PacketRusher, and accepts what
   Open5GS sends it. Its decisions (cause, target, admission result, location) are taken from the
   capture.
+* In the failed handovers, the AMF of the model (TS 38.413 8.4, on the source connection) sends the
+  same HANDOVER PREPARATION FAILURE and HANDOVER CANCEL ACKNOWLEDGE as the captured AMF; the target
+  and source nodes of the model send the same HANDOVER FAILURE and HANDOVER CANCEL, the latter when
+  their own TNGRELOCprep expires in `ho_expired`. With Open5GS the second attempt succeeds and
+  continues the {NCC, NH} chain. A release that names the AMF UE NGAP ID alone reaches a target
+  that gave no RAN UE NGAP ID, and no HANDOVER COMMAND follows a refusal or a cancellation.
 * In `service_request` PacketRusher protects the initial NAS message as TS 24.501 4.4.6 requires,
   the 5G-S-TMSI in NGAP and NAS is that of the 5G-GUTI, and the downlink packets buffered during
   idle mode arrive on the new tunnel.
@@ -82,8 +93,15 @@ last.
 | ID | Implementation | Capture, packet | Behaviour | Clause | Consequence in the capture |
 |---|---|---|---|---|---|
 | F10 | free5GC SMF (`go-pfcp`) | every PFCP SESSION MODIFICATION REQUEST | The message priority is written into the whole of octet 16, so its value 12 lands in the spare bits and the priority reads 0 | TS 29.244 7.2.2.1 (spare bits are sent as 0) | None: a receiver ignores spare bits; the message is not re-encoded to the same octets |
+| F11 | free5GC AMF v4.3.0 | free5gc_ho_refused 1140, free5gc_ho_cancelled 1186, free5gc_ho_expired 1144 | After a refused or cancelled handover, the next HANDOVER REQUIRED of the UE gets neither a command nor a failure: the AMF keeps the source linked to the old target | TS 38.413 8.4.1 (class 1 procedure) | The UE cannot be handed over any more on this connection |
 
-Pinned in `expected.txt` as `n4.reencode`. F8 and F9 of PacketRusher show again, at other packet
+In v4.3.0 the AMF unlinks the target only on its UE CONTEXT RELEASE COMPLETE, which the target of
+this lab does not send after a refusal or a silence, as it holds no context. In `ho_cancelled` it
+does send it, and the AMF worker panics on it (in its log, not on the wire; see
+[free5gc#1242](https://github.com/free5gc/free5gc/issues/1242)). The main branch of free5GC has
+rewritten this code (`releaseHandoverTarget`); that was read, not tested here.
+
+F10 is pinned in `expected.txt` as `n4.reencode`. F8 and F9 of PacketRusher show again, at other packet
 numbers. The other checks agree as with Open5GS.
 
 The lab differs from the release of free5GC in three places, so these captures say nothing about them:
@@ -129,9 +147,10 @@ SWITCH REQUEST ACKNOWLEDGE can be out of order.
 ## Limits
 
 The network side of the registration, the de-registration and the service request machines are
-not driven by the captures, nor is the AMF handover machine. Two cores, one UE, IPv4, the null SUCI
+not driven by the captures; the AMF handover machine is driven on the source connection only, in the
+handovers. Two cores, one UE, IPv4, the null SUCI
 scheme, NEA2 and NIA2. PacketRusher has no radio interface: its transparent containers are dummies,
-it sends no RAN status transfer and no handover is cancelled or refused. The PacketRusher captures
+it sends no RAN status transfer, and its refusals and cancellations are those of our patch. The PacketRusher captures
 have no uplink user data. There is no roaming and no IMS. Field values are compared across
 interfaces, not against a second ASN.1 decoder (`tools/asn1_diff.py` compares the codec with
 pycrate on generated values).
