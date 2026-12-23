@@ -1035,7 +1035,9 @@ import FiveGLean.TS24229.AnnexFixed
 import FiveGLean.TS24229.AnnexGprs
 import FiveGLean.TS24229.AnnexNat
 import FiveGLean.TS24229.AnnexNwlan
+import FiveGLean.TS24229.AnnexOther
 import FiveGLean.TS24229.AnnexOutbound
+import FiveGLean.TS24229.AnnexSatellite
 import FiveGLean.TS24229.AnnexTransit
 import FiveGLean.TS24229.AnnexWlan
 import FiveGLean.TS24229.AsGeneral
