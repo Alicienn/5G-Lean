@@ -12,3 +12,5 @@
   cannot let through a token that a conforming NRF would have issued.
 * Related, not a finding: the clause gives the producer no rule for a token whose "issued at"
   claim is in the future; the model treats this as rejected under the local age policy.
+
+* **Rechecked:** 2026-12-22 against TS 33.501 V19.7.0: confirmed, quotes accurate.
