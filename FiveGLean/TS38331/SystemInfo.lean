@@ -260,10 +260,13 @@ theorem now_lt_nextBoundary (m now : Nat) (h : 0 < m) : now < nextBoundary m now
 /-- How the UE has to watch the Short Messages. -/
 inductive Monitoring where
   | ownPagingOccasion
-  /-- Any paging occasion, at least once per modification period. -/
-  | anyOccasionPerModificationPeriod
-  /-- Any paging occasion, at least once per `defaultPagingCycle`. -/
-  | anyOccasionPerDefaultPagingCycle
+  /-- Any paging occasion, at least once per modification period. With
+  `exceptAdaptationOnly`, not the occasions that are only for UEs that support
+  paging adaptation. -/
+  | anyOccasionPerModificationPeriod (exceptAdaptationOnly : Bool)
+  /-- Any paging occasion, at least once per `defaultPagingCycle`, with the same
+  exception. -/
+  | anyOccasionPerDefaultPagingCycle (exceptAdaptationOnly : Bool)
   | none
   deriving Repr, DecidableEq
 
@@ -280,13 +283,22 @@ structure MonitorCtx where
   searchSpaces : Bool := false
   deriving Repr
 
-private def monitorWith (c : MonitorCtx) (other : Monitoring) : Monitoring :=
+private def monitorWith (c : MonitorCtx) (other : Bool → Monitoring) : Monitoring :=
   match c.mode with
-  | .connected _ => if c.searchSpaces then other else .none
+  | .connected _ => if c.searchSpaces then other true else .none
   | .idle => .ownPagingOccasion
   | .inactive =>
     if !c.sdtOngoing || c.extendedCgSdt then .ownPagingOccasion
-    else if c.cdSsb then other else .none
+    else if c.cdSsb then other false else .none
+
+/-- Whether a paging occasion is one that the UE may use under the given way of
+monitoring; `adaptationOnly` says that the occasion is only for UEs supporting
+paging adaptation, and `own` that it is one of the UE's own occasions. -/
+def Monitoring.uses (own adaptationOnly : Bool) : Monitoring → Bool
+  | .ownPagingOccasion => own
+  | .anyOccasionPerModificationPeriod except_ => !(except_ && adaptationOnly)
+  | .anyOccasionPerDefaultPagingCycle except_ => !(except_ && adaptationOnly)
+  | .none => false
 
 /-- Monitoring for SI change indications. -/
 @[req "REQ-38331-5.2.2.2.2-002" "REQ-38331-5.2.2.2.2-003" "REQ-38331-5.2.2.2.2-004"
@@ -427,7 +439,8 @@ cannot acquire SIB1. -/
 def sib1Unobtainable (c : Sib1Ctx) : Bool := c.required && !c.broadcast && !c.odConfigStored
 
 @[req "REQ-38331-5.2.2.3.1-010"]
-theorem unobtainable_sib1_bars (mode : Mode) (c : Sib1Ctx) (d : Bool) (hm : mode.camping = true)
+theorem unobtainable_sib1_bars (mode : Mode) (c : Sib1Ctx) (d : Bool)
+    (hm : (mode.camping || c.connectedTrigger) = true)
     (h : sib1Unobtainable c = true) : sib1Steps mode c d = [.unable] := by
   simp [sib1Unobtainable] at h
   simp [sib1Steps, hm, h]
