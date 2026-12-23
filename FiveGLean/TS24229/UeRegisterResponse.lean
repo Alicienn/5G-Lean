@@ -157,7 +157,7 @@ def nextPcscf (l : PcscfList) (now : Nat) (current : String) : NextStep :=
 
 /-- The base and maximum retry times, in seconds, provided by the network in the management
 object or, if absent, the RFC 5626 defaults. -/
-@[req "REQ-24229-5.1.1.2.1-060" "REQ-24229-5.1.1.2.1-059"]
+@[req "REQ-24229-5.1.1.2.1-060"]
 def retryTimes (network : Option (Nat × Nat)) (defaults : Nat × Nat) : Nat × Nat :=
   network.getD defaults
 

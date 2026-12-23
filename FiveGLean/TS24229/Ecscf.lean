@@ -178,7 +178,6 @@ def lrfGeolocation (policy : Bool) (url : Option String) : List Header :=
 
 /-- After a timeout or a 4xx/5xx the next Contact URI is tried, else a configured default;
 6xx is handled by RFC 3261. The default is also used when the LRF does not answer. -/
-@[req "REQ-24229-5.11.3-011" "REQ-24229-5.11.3-012" "REQ-24229-5.11.3-014"]
 def nextPsap (tried contacts : List String) (default_ : String) : String :=
   (contacts.find? fun c => !tried.contains c).getD default_
 
@@ -322,7 +321,7 @@ theorem presenceTerminated_noTerm (t i n : String) :
   (ecscfNotify_shape t "presence" i n []).2
 
 /-- The in-dialog INFO asking for the location. -/
-@[req "REQ-24229-5.11.5.2-002" "REQ-24229-5.11.5.2-003" "REQ-24229-5.11.5.2-001"]
+@[req "REQ-24229-5.11.5.2-002" "REQ-24229-5.11.5.2-003"]
 def locationInfo (uri : String) (r : LocationRequest) : Msg :=
   { start := .request "INFO" uri,
     headers := [hdr "Info-Package" "g.3gpp.current-location-discovery"],

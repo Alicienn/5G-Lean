@@ -52,8 +52,7 @@ def fiveGsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMeth
 
 /-- With all method II P-CSCFs used up the signalling only PDU session is released (never an
 emergency one) and the UE discovers and registers anew. -/
-@[req "REQ-24229-U.2.2.1-018" "REQ-24229-U.2.2.1-019" "REQ-24229-U.2.2.1-021"
-  "REQ-24229-U.2.2.1-020"]
+@[req "REQ-24229-U.2.2.1-018" "REQ-24229-U.2.2.1-019" "REQ-24229-U.2.2.1-021"]
 def fiveGsAllPcscfsUsed (inUse emergency : Bool) : List Recovery :=
   if inUse then [] else allPcscfsUsed true emergency
 
@@ -81,7 +80,7 @@ theorem fiveGs_handover_file (v : HandoverPolicy) (i m : Option HandoverPolicy) 
 
 /-- The signalling flow keeps its exclusive use; later messages neither set the flag nor ask
 for a P-CSCF, and the fields from the network are ignored. -/
-@[req "REQ-24229-U.2.2.1A-002" "REQ-24229-U.2.2.1A-001"]
+@[req "REQ-24229-U.2.2.1A-002"]
 def fiveGsModifyOptions : ModifyOptions := modifyOptions
 
 @[req "REQ-24229-U.2.2.1A-004"]
@@ -89,7 +88,7 @@ theorem fiveGsModify_silent :
     fiveGsModifyOptions.signallingFlag = false ∧ fiveGsModifyOptions.pcscfRequest = false :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-24229-U.2.2.1B-002" "REQ-24229-U.2.2.1B-003" "REQ-24229-U.2.2.1B-004"]
+@[req "REQ-24229-U.2.2.1B-002"]
 def fiveGsReleaseAfterLoss (notDefaultFlow onlySipFlows : Bool) : EpsRelease :=
   releaseAfterLoss notDefaultFlow onlySipFlows
 
@@ -254,8 +253,7 @@ theorem fallback_when_available (f : EmergencyFacts) (h : f.emc.on f.cell = fals
   simp [singleRegistrationPath, h, hs, ha]
 
 /-- A failed fallback is handled as if fallback were not available. -/
-@[req "REQ-24229-U.2.2.6.4-002" "REQ-24229-U.2.2.6.4-022" "REQ-24229-U.2.2.6.4-013"
-  "REQ-24229-U.2.2.6.4-033"]
+@[req "REQ-24229-U.2.2.6.4-002" "REQ-24229-U.2.2.6.4-022"]
 def afterFallbackFailure (f : EmergencyFacts) : EmergencyPath :=
   singleRegistrationPath { f with esfbAvailable := false }
 
@@ -267,7 +265,6 @@ def fallbackCandidates (target : Rat) (cellFound : Bool) : List EmergencyPath :=
 theorem cell_found_keeps_target (r : Rat) : fallbackCandidates r true = [.fallback r] := rfl
 
 /-- Without fallback support the N1 mode is disabled and an EPC cell is selected. -/
-@[req "REQ-24229-U.2.2.6.4-010" "REQ-24229-U.2.2.6.4-030"]
 theorem no_support_disables_n1 (f : EmergencyFacts) (h : f.emc.on f.cell = false)
     (hs : f.esfbSupported = false) : singleRegistrationPath f = .disableN1SelectEpc := by
   simp [singleRegistrationPath, h, hs]
@@ -327,8 +324,6 @@ def dualRegistrationPaths (f : DualFacts) : List EmergencyPath :=
     if f.emc.on f.cell then [.emergencySession f.cell, .selectEpc] else [.selectEpc]
   else [singleRegistrationPath f.toEmergencyFacts]
 
-@[req "REQ-24229-U.2.2.6.5-002" "REQ-24229-U.2.2.6.5-009" "REQ-24229-U.2.2.6.5-021"
-  "REQ-24229-U.2.2.6.5-025"]
 theorem dual_fallback (f : DualFacts) (h0 : f.epsBearerSupported = false)
     (h : f.emc.on f.cell = false) (hs : f.esfbSupported = true)
     (ha : f.esfbAvailable = true) : dualRegistrationPaths f = [.fallback f.cell] := by
@@ -356,8 +351,7 @@ theorem incapable_searches_epc (r : Rat) : searchCell r false = [.selectEpc] := 
   "REQ-24229-U.2.2.6.5-005"]
 def dualOnEpcCell (epsBearerSupported : Bool) : String := onEpcCellFound epsBearerSupported
 
-@[req "REQ-24229-U.2.2.6.5-003" "REQ-24229-U.2.2.6.5-010" "REQ-24229-U.2.2.6.5-022"
-  "REQ-24229-U.2.2.6.5-026"]
+@[req "REQ-24229-U.2.2.6.5-003" "REQ-24229-U.2.2.6.5-010"]
 def dualAfterFailure (f : DualFacts) : List EmergencyPath :=
   dualRegistrationPaths { f with esfbAvailable := false }
 
@@ -383,7 +377,6 @@ def fiveGsRegistrationPolicy (usimFile isimFile mo : Option Bool) : Option Bool 
 theorem fiveGs_file_precedence (v : Bool) (i m : Option Bool) :
     fiveGsRegistrationPolicy (some v) i m = some v := rfl
 
-@[req "REQ-24229-U.3.1.0A-007" "REQ-24229-U.3.1.0A-008" "REQ-24229-U.3.1.0A-009"]
 def fiveGsOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   onNoVoPS ongoingSession deregisterPolicy
 
@@ -456,7 +449,6 @@ theorem fiveGs_file_exempt_precedence (c : ExemptConfig) (l m : List String)
     exemptServices { c with moExempt := some m } loc = exemptServices c loc :=
   file_exempt_precedence c l m h loc
 
-@[req "REQ-24229-U.3.1.5-004" "REQ-24229-U.3.1.5-007"]
 theorem fiveGs_file_roaming_precedence (c : ExemptConfig) (l m : List String)
     (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
     exemptServices { c with moRoaming := some m } loc = exemptServices c loc :=
@@ -487,7 +479,7 @@ def onRedirectionFailure (aware : Bool) : Option (String × String) :=
 def startsAfterBarring (lifted needed : Bool) : Bool := lifted && needed
 
 /-- An abnormal case aborts the MO-IMS registration signalling and may retry elsewhere. -/
-@[req "REQ-24229-U.3.1.9-002" "REQ-24229-U.3.1.9-001"]
+@[req "REQ-24229-U.3.1.9-002"]
 def onSignallingAbort (alternativeAccess : Bool) : List String :=
   "MO-IMS-registration-related-signalling-ended" :: (if alternativeAccess then ["retry"] else [])
 

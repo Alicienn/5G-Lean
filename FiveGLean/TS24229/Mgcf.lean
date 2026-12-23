@@ -45,7 +45,7 @@ def mgcfHandlesGruu (dialogGruus : List MgcfGruu) (ruri : String) : Bool :=
   dialogGruus.any fun g => g.live && g.uri == ruri
 
 /-- NP data: retrieval by policy, "npdi" and "rn" added when retrieved. -/
-@[req "REQ-24229-5.5.1-011" "REQ-24229-5.5.1-010"]
+@[req "REQ-24229-5.5.1-011"]
 def needsNpLookup (international : Bool) (params : List Param) (policy : Bool) : Bool :=
   international && (policy || !params.any (·.name == "npdi"))
 
@@ -119,7 +119,6 @@ def carrierParam (policy : Bool) (cic : Option String) : List Param :=
   if policy then (cic.map fun c => [pv "cic" c]).getD [] else []
 
 /-- Overlapping INVITE requests of a call use the same next hop. -/
-@[req "REQ-24229-5.5.3.1.1-009"]
 def mgcfOverlapHop (previous : Option String) (fresh : String) : String := previous.getD fresh
 
 /-! ## Calls terminating in the circuit-switched network (clause 5.5.3.1.2) -/
@@ -265,7 +264,6 @@ def onModification (usedAtSetup required supported : Bool) : Option Nat × List 
   else if required then (some 420, [])
   else (none, [])
 
-@[req "REQ-24229-5.5.6-001"]
 def optionsBody (include_ : Bool) (codecs : String) : List (String × String) :=
   if include_ then [("application/sdp", codecs)] else []
 

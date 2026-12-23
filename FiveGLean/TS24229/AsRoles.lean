@@ -46,7 +46,7 @@ theorem asRoleResponseVector_values (o i p : String) :
       [pv "orig-ioi" o, pv "term-ioi" ("Type 3" ++ p), pv "icid-value" i] := rfl
 
 /-- "fe-identifier" stored by policy and completed with "as-addr" and "as-id". -/
-@[req "REQ-24229-5.7.2-011" "REQ-24229-5.7.3-009" "REQ-24229-5.7.4-015" "REQ-24229-5.7.2-010"]
+@[req "REQ-24229-5.7.2-011" "REQ-24229-5.7.3-009" "REQ-24229-5.7.4-015"]
 def asFeIdentifier (stored : Option String) (address appId : String) : List Param :=
   (stored.map fun s => [pv "fe-identifier" s]).getD [] ++
     [pv "fe-identifier" ("as-addr=" ++ address), pv "fe-identifier" ("as-id=" ++ appId)]
@@ -175,7 +175,7 @@ def b2buaLogs (policy : Bool) (m : Msg) : Bool := asProxyLogs policy m
 
 /-- Initial INVITE of a routeing B2BUA: own Route entry removed, the rest and the identity
 copied; without Route the request goes to the S-CSCF, entry point or directly. -/
-@[req "REQ-24229-5.7.5.2.1-002" "REQ-24229-5.7.5.2.1-008" "REQ-24229-5.7.5.2.1-001"]
+@[req "REQ-24229-5.7.5.2.1-002" "REQ-24229-5.7.5.2.1-008"]
 def b2buaInvite (own : String) (direct : Bool) (next : String) (m : Msg) : Msg :=
   let out := asProxyRoute own m
   if out.has "Route" || direct then out else out.add [hdr "Route" next]
@@ -196,7 +196,7 @@ def initiatingRequests (n : Nat) (sender : AsSender) (target route : String) : L
   List.replicate n (asInitialRequest sender target route false)
 
 /-- Session liveness: periodic UPDATE without SDP offer. -/
-@[req "REQ-24229-5.7.5.2.2-002" "REQ-24229-5.7.5.2.2-001"]
+@[req "REQ-24229-5.7.5.2.2-002"]
 def aliveUpdate (uri : String) : Msg := { start := .request "UPDATE" uri }
 
 /-- Release: BYE on both dialogs at once. -/

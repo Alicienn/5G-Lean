@@ -154,7 +154,7 @@ def bundledDeregisterSecurity (s : SecurityScheme) (ids : Identities) : List Hea
   bundledReregisterAuthorization s ids
 
 /-- GPRS-IMS-Bundled: no signalling plane security; the temporary identity is deregistered. -/
-@[req "REQ-24229-5.1.1.6.6-004" "REQ-24229-5.1.1.6.6-005" "REQ-24229-5.1.1.6.6-003"]
+@[req "REQ-24229-5.1.1.6.6-004" "REQ-24229-5.1.1.6.6-005"]
 def gprsDeregister (c : UeConfig) (ids : Identities) (temporary : String)
     (s : DeregScope) : Msg :=
   buildDeregister { c with scheme := .gprsBundled } ids temporary s false

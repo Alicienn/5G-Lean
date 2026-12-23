@@ -50,7 +50,7 @@ def n3gppEmergencyTimer (usimFile isimFile mo : Option Nat) : Option Nat :=
 
 /-- An emergency registration uses an emergency PDU session; home or visited follows the
 MCC and MNC. -/
-@[req "REQ-24229-W.2.2.6.1-009" "REQ-24229-W.2.2.6.1-010" "REQ-24229-W.2.2.6.1-008"]
+@[req "REQ-24229-W.2.2.6.1-009" "REQ-24229-W.2.2.6.1-010"]
 def n3gppEmergencySession (imsiPlmn attachedPlmn : String × String) : String × Bool :=
   ("emergency-pdu-session", wlanVisitedPlmn imsiPlmn attachedPlmn)
 
@@ -86,7 +86,6 @@ def n3gppRegistrationPolicy (usimFile isimFile mo : Option Bool) : Option Bool :
 theorem n3gpp_file_precedence (v : Bool) (i m : Option Bool) :
     n3gppRegistrationPolicy (some v) i m = some v := rfl
 
-@[req "REQ-24229-W.3.1.0-008" "REQ-24229-W.3.1.0-009" "REQ-24229-W.3.1.0-010"]
 def n3gppOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   onNoVoPS ongoingSession deregisterPolicy
 

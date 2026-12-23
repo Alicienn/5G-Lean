@@ -71,7 +71,7 @@ def onProxyChallenge (n : ProxyNonce) (realm nonce : String) : ProxyNonce :=
 
 /-- The request resent after a 407 carries the digest response computed with the stored
 nonce. -/
-@[req "REQ-24229-5.1.2A.1.1-012" "REQ-24229-5.1.2A.1.1-013"]
+@[req "REQ-24229-5.1.2A.1.1-012"]
 def proxyAuthorization (n : ProxyNonce) (compute : String → String) : Option Header :=
   n.stored.map fun x =>
     { name := "Proxy-Authorization", value := "Digest",
@@ -363,7 +363,7 @@ structure LocalNumberPart where
   deriving DecidableEq, Repr
 
 /-- The kind the policy gives to a number without "phone-context". -/
-@[req "REQ-24229-5.1.2A.1.5A-001" "REQ-24229-5.1.2A.1.5A-002" "REQ-24229-5.1.2A.1.5A-003"]
+@[req "REQ-24229-5.1.2A.1.5A-001"]
 def localKind (policy : List LocalNumberPart) (icsi : String) : Option NumberKind :=
   (policy.find? (·.icsi == icsi)).map (·.kind)
 

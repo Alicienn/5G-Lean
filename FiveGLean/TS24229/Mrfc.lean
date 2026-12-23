@@ -44,7 +44,7 @@ def mrfcResponseSource (policy : Bool) (feParam : String) (m : Msg) : Msg :=
 def mrfcAssert (identity : String) (m : Msg) : Msg := m.add [hdr "P-Asserted-Identity" identity]
 
 /-- Charging values stored from the initial INVITE. -/
-@[req "REQ-24229-5.8.2.1.1.1-002" "REQ-24229-5.8.2.1.1.1-004" "REQ-24229-5.8.2.1.1.1-003"]
+@[req "REQ-24229-5.8.2.1.1.1-002" "REQ-24229-5.8.2.1.1.1-004"]
 def mrfcStore (keepFe : Bool) (m : Msg) : Option String × Option String × List String :=
   let v := m.header? "P-Charging-Vector"
   (v.bind (·.paramValue? "icid-value"),
@@ -118,7 +118,6 @@ theorem releaseTone_expired (r : Bool) (u : String) :
 def conferenceResponses (progress granted : Bool) : List Nat :=
   [100] ++ (if progress then [183] else []) ++ (if granted then [200] else [])
 
-@[req "REQ-24229-5.8.5-001"]
 def mrfcOptionsBody (include_ : Bool) (capabilities : String) : List (String × String) :=
   if include_ then [("application/sdp", capabilities)] else []
 

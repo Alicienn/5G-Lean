@@ -30,7 +30,7 @@ def onThirdPartyFailure (instruction : Option Bool) : Bool := instruction.getD f
 
 /-- Among several Contact addresses the one with the highest "q" (else a local choice) is
 stored. -/
-@[req "REQ-24229-5.4.1.2.3-007" "REQ-24229-5.4.1.2.3-008" "REQ-24229-5.4.1.2.3-010"]
+@[req "REQ-24229-5.4.1.2.3-007" "REQ-24229-5.4.1.2.3-008"]
 def bestContact (contacts : List (String × Nat)) : Option (String × Nat) :=
   contacts.foldl (fun best c => match best with
     | none => some c

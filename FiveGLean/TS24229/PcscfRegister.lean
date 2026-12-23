@@ -424,8 +424,7 @@ theorem akaCheck_established (i : SecInput) (h : i.reception = .established)
       cases hcl : i.client <;> simp_all
 
 /-- Security-Client and Security-Verify are removed (and stored) before forwarding. -/
-@[req "REQ-24229-5.2.2.2-014" "REQ-24229-5.2.2.2-015" "REQ-24229-5.2.2.4-011"
-  "REQ-24229-5.2.2.2-017"]
+@[req "REQ-24229-5.2.2.2-014" "REQ-24229-5.2.2.2-015" "REQ-24229-5.2.2.4-011"]
 def removeAgreement (m : Msg) : Msg := (m.remove "Security-Client").remove "Security-Verify"
 
 /-- What happens to a 401 (Unauthorized) from the registrar: "ck" and "ik" are taken out and
@@ -476,7 +475,6 @@ theorem on401Aka_no_keys (s : String) (resp : Msg) :
     simp [hdr] at hn
 
 /-- The security association support of the P-CSCF. -/
-@[req "REQ-24229-5.2.2.2-024"]
 def pcscfSupportsIpsec (mechanisms : List String) (algorithms : List String) : Bool :=
   mechanisms.contains "ipsec-3gpp" && !algorithms.isEmpty
 
@@ -613,7 +611,6 @@ theorem createAssociation_unique (as_ : List IpAssociation) (e : Nat) (n a : IpA
 /-! ## SIP digest with TLS (clause 5.2.2.4) -/
 
 /-- Support of TLS and its ciphersuites (TS 33.203). -/
-@[req "REQ-24229-5.2.2.4-002"]
 def pcscfSupportsTls (tls ciphersuites : Bool) : Bool := !tls || ciphersuites
 
 /-- The TLS state under which a REGISTER is received. -/

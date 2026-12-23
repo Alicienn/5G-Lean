@@ -42,8 +42,7 @@ structure DigestChallenge where
   deriving DecidableEq, Repr
 
 /-- The challenge of a 407: the registration's parameters with a new nonce and count 1. -/
-@[req "REQ-24229-5.4.3.6.1-005" "REQ-24229-5.4.3.6.1-007" "REQ-24229-5.4.3.6.1-009"
-  "REQ-24229-5.4.3.6.1-006"]
+@[req "REQ-24229-5.4.3.6.1-005" "REQ-24229-5.4.3.6.1-007" "REQ-24229-5.4.3.6.1-009"]
 def proxyChallenge (registration : DigestChallenge) (nonce : String) : DigestChallenge × Nat :=
   ({ registration with nonce := nonce }, 1)
 

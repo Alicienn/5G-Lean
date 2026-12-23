@@ -134,7 +134,7 @@ theorem e2aeFromRemote_bfcp (k : String → String) (m : AlgMedia) :
     (e2aeFromRemote .bfcp false false k m).transport = "TCP/TLS/BFCP" := by
   simp [e2aeFromRemote, E2aeFamily.secured]
 
-@[req "REQ-24229-6.7.2.2-052" "REQ-24229-6.7.2.2-049"]
+@[req "REQ-24229-6.7.2.2-052"]
 theorem e2aeFromRemote_udptl (k : String → String) (m : AlgMedia) :
     (e2aeFromRemote .udptl false false k m).transport = "UDP/TLS/UDPTL" := by
   simp [e2aeFromRemote, E2aeFamily.secured]

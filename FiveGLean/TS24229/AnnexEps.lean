@@ -41,7 +41,7 @@ structure EpsRequest where
 
 /-- Without a default bearer it asks for SIP signalling, with one it sets the flag for a
 dedicated bearer; the P-CSCF addresses are requested in the options. -/
-@[req "REQ-24229-L.2.2.1-013" "REQ-24229-L.2.2.1-015"]
+@[req "REQ-24229-L.2.2.1-013"]
 def epsSignallingRequest (defaultAvailable : Bool) : EpsRequest :=
   if defaultAvailable then { imCnFlag := true } else { forSipSignalling := true }
 
@@ -64,8 +64,7 @@ def epsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMethodI
 
 /-- With all method II P-CSCFs used up and several PDN connections, the signalling only
 bearer (never an emergency one) is released and the UE registers anew. -/
-@[req "REQ-24229-L.2.2.1-026" "REQ-24229-L.2.2.1-027" "REQ-24229-L.2.2.1-029"
-  "REQ-24229-L.2.2.1-028"]
+@[req "REQ-24229-L.2.2.1-026" "REQ-24229-L.2.2.1-027" "REQ-24229-L.2.2.1-029"]
 def epsAllPcscfsUsed (severalPdn inUse emergency : Bool) : List Recovery :=
   if severalPdn && !inUse then allPcscfsUsed true emergency else []
 
@@ -94,7 +93,7 @@ theorem never_roaming (s : Bool) : mayHandover true s .never = false := rfl
 def handoverPolicyFrom (usimFile isimFile managementObject : Option HandoverPolicy) :
     Option HandoverPolicy := (usimFile.or isimFile).or managementObject
 
-@[req "REQ-24229-L.2.2.1-041" "REQ-24229-U.2.2.1-032" "REQ-24229-U.2.2.1-033"]
+@[req "REQ-24229-U.2.2.1-032" "REQ-24229-U.2.2.1-033"]
 theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
     handoverPolicyFrom (some v) i m = some v := rfl
 
@@ -102,7 +101,7 @@ theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
 
 /-- A signalling only bearer stays so, and later messages neither set the flag nor ask for a
 P-CSCF; what the network sends in these fields is ignored. -/
-@[req "REQ-24229-L.2.2.1A-002" "REQ-24229-L.2.2.1A-001"]
+@[req "REQ-24229-L.2.2.1A-002"]
 def epsModifyOptions : ModifyOptions := modifyOptions
 
 @[req "REQ-24229-L.2.2.1A-004"]
@@ -192,7 +191,6 @@ def epsAnswersWithoutReserving (offerMeetsRemote preconditions networkInitiated 
 
 /-- Emergency bearers carry signalling and media, after an emergency registration on an
 emergency PDN connection. -/
-@[req "REQ-24229-L.2.2.6.1-001"]
 def epsEmergencyContext (coreSupports : Bool) : Option PdpContext :=
   emergencyContext coreSupports
 
@@ -274,7 +272,7 @@ def epsRegistrationPolicy (usimFile isimFile managementObject : Option Bool) : O
 theorem eps_file_precedence (v : Bool) (i m : Option Bool) :
     epsRegistrationPolicy (some v) i m = some v := rfl
 
-@[req "REQ-24229-L.3.1.0-013" "REQ-24229-L.3.1.0-014" "REQ-24229-L.3.1.0-015"]
+@[req "REQ-24229-L.3.1.0-013" "REQ-24229-L.3.1.0-014"]
 def epsOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   onNoVoPS ongoingSession deregisterPolicy
 
@@ -457,8 +455,7 @@ def rlosKeepAlive (behindNat : Bool) (keepValue : Option Nat) : Option Nat :=
   if behindNat then keepValue else none
 
 /-- A registered UE uses the dummy MSISDN as Request-URI and To, with the RLOS service. -/
-@[req "REQ-24229-L.3.1.7.3.3-001" "REQ-24229-L.3.1.7.3.3-003" "REQ-24229-L.3.1.7.3.3-004"
-  "REQ-24229-L.3.1.7.3.3-002"]
+@[req "REQ-24229-L.3.1.7.3.3-001" "REQ-24229-L.3.1.7.3.3-003" "REQ-24229-L.3.1.7.3.3-004"]
 def rlosRegisteredInvite (dummyMsisdn identity : String) : RlosInvite :=
   { fromUri := identity, toUri := dummyMsisdn, preferredIdentity := identity, route := [] }
 
@@ -600,7 +597,7 @@ def acceptsRlosPort (advertised received : Nat) : Bool :=
 
 /-- A request is for RLOS when the Request-URI has the dummy MSISDN or an RLOS dial string
 and the request carries the RLOS service. -/
-@[req "REQ-24229-L.3.2.8.3.2-002" "REQ-24229-L.3.2.8.3.2-001"]
+@[req "REQ-24229-L.3.2.8.3.2-002"]
 def indicatesRlos (dummyOrDialString hasService : Bool) : Bool := dummyOrDialString && hasService
 
 @[req "REQ-24229-L.3.2.8.3.2-003" "REQ-24229-L.3.2.8.3.2-008" "REQ-24229-L.3.2.8.3.2-009"]
@@ -646,8 +643,7 @@ def derivePrivateIdentity (publicUri : List Char) : List Char :=
 query of the HSS a mismatch is refused. -/
 def epsViaAddress (received : Option String) (sentBy : String) : String := received.getD sentBy
 
-@[req "REQ-24229-L.3.3.2.2-012" "REQ-24229-L.3.3.2.2-007" "REQ-24229-L.3.3.2.2-009"
-  "REQ-24229-L.3.3.2.2-011"]
+@[req "REQ-24229-L.3.3.2.2-012" "REQ-24229-L.3.3.2.2-007" "REQ-24229-L.3.3.2.2-009"]
 def checkRlosAddress (stored fromVia fromHss : String) : Option Nat :=
   if fromVia = stored || fromVia = fromHss then none else some 403
 

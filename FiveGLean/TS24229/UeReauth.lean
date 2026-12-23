@@ -108,7 +108,7 @@ def answerAuthorization (ids : Identities) (c : Challenge) (res : String) : Head
 /-- The protected REGISTER that carries the response: the fields of the challenged request, the
 same Security-Client, a Security-Verify mirroring the Security-Server, and the Call-ID of the
 401. -/
-@[req "REQ-24229-5.1.1.5.1-010" "REQ-24229-5.1.1.5.1-018" "REQ-24229-5.1.1.5.1-017"]
+@[req "REQ-24229-5.1.1.5.1-010" "REQ-24229-5.1.1.5.1-018"]
 def answerRegister (challenged : Msg) (auth : Header) (serverValues : List String)
     (callId : String) : Msg :=
   let base := ((challenged.remove "Authorization").remove "Call-ID").remove "Security-Verify"
@@ -182,7 +182,7 @@ def fallbackToGprsBundled (resp : Msg) (supportsBundled : Bool) : Bool :=
 
 /-- The second REGISTER of SIP digest: header fields of the initial request plus the computed
 credentials, with the Call-ID of the 401. Without TLS there are no RFC 3329 header fields. -/
-@[req "REQ-24229-5.1.1.5.4-004" "REQ-24229-5.1.1.5.4-003" "REQ-24229-5.1.1.5.4-010"]
+@[req "REQ-24229-5.1.1.5.4-004" "REQ-24229-5.1.1.5.4-010"]
 def digestAnswer (initial : Msg) (ids : Identities) (c : Challenge) (response : String)
     (callId : String) : Msg :=
   let auth := { digestAuthorization ids (some c.nonce) with
@@ -211,7 +211,7 @@ def onTlsChallenge (cs : List Challenge) (server : Option SecurityServer) : AkaA
 
 /-- The answer of SIP digest with TLS: digest credentials, the same Security-Client, a
 Security-Verify mirroring Security-Server, and the same Call-ID. -/
-@[req "REQ-24229-5.1.1.5.6-007" "REQ-24229-5.1.1.5.6-006" "REQ-24229-5.1.1.5.6-008"]
+@[req "REQ-24229-5.1.1.5.6-007"]
 def tlsAnswer (challenged : Msg) (ids : Identities) (c : Challenge)
     (serverValues : List String) (callId : String) : Msg :=
   answerRegister challenged (digestAuthorization ids (some c.nonce)) serverValues callId

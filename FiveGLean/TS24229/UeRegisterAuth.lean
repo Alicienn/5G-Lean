@@ -91,7 +91,6 @@ def supportsMechanism (s : SecurityScheme) (u : SecuritySupport) : Bool :=
 
 /-- The unidirectional flows of a bidirectional flow over UDP (RFC 5626): the first carries
 what the UE sends, the second what it receives. -/
-@[req "REQ-24229-5.1.1.2.2-013" "REQ-24229-5.1.1.2.2-015"]
 def udpFlowPorts (ueClient ueServer pcscfClient pcscfServer : Nat) :
     (Nat × Nat) × (Nat × Nat) :=
   ((ueClient, pcscfServer), (pcscfClient, ueServer))
@@ -155,7 +154,6 @@ theorem nass_authorization (ids : Identities) :
   rfl
 
 /-- A TLS UE supports the ciphersuites of TS 33.203. -/
-@[req "REQ-24229-5.1.1.2.4-009"]
 theorem tls_needs_ciphersuites (u : SecuritySupport)
     (h : supportsMechanism .sipDigestTls u = true) : u.tlsCiphersuites = true := by
   simp [supportsMechanism] at h

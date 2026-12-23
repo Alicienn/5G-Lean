@@ -148,7 +148,7 @@ theorem applyRestriction_ok (r : List MediaKind) (ms : List ImsMedia) :
 
 /-- Local preconditions of an offer: mandatory, met when the resources are there, and no
 confirmation requested. -/
-@[req "REQ-24229-6.1.2-003" "REQ-24229-6.1.2-005" "REQ-24229-6.1.2-040"]
+@[req "REQ-24229-6.1.2-005" "REQ-24229-6.1.2-040"]
 def offerPrecondition (usesPreconditions reserved : Bool) (m : ImsMedia) : ImsMedia :=
   if usesPreconditions then { m with localMet := reserved, localMandatory := true } else m
 
@@ -195,28 +195,28 @@ theorem sdes_offer (n : String) :
     e2aeAttributes { sdes := true } (.rtp n) = [("crypto", ""), ("3ge2ae", "requested")] ∧
     e2aeTransport { sdes := true } (.rtp n) = .rtp "RTP/SAVPF" := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-6.1.2-011" "REQ-24229-6.1.2-012" "REQ-24229-6.1.2-010"]
+@[req "REQ-24229-6.1.2-011" "REQ-24229-6.1.2-012"]
 theorem dtls_offer (n : String) :
     e2aeTransport { dtlsSrtp := true } (.rtp n) = .rtp "UDP/TLS/RTP/SAVPF" ∧
     ("fingerprint", "") ∈ e2aeAttributes { dtlsSrtp := true } (.rtp n) := by
   refine ⟨rfl, ?_⟩
   simp [e2aeAttributes]
 
-@[req "REQ-24229-6.1.2-017" "REQ-24229-6.1.2-018" "REQ-24229-6.1.2-015"]
+@[req "REQ-24229-6.1.2-017" "REQ-24229-6.1.2-018"]
 theorem msrp_offer :
     e2aeAttributes { msrp := true } .msrp = [("fingerprint", ""), ("3ge2ae", "requested")] := rfl
 
-@[req "REQ-24229-6.1.2-021" "REQ-24229-6.1.2-022" "REQ-24229-6.1.2-019"]
+@[req "REQ-24229-6.1.2-021" "REQ-24229-6.1.2-022"]
 theorem bfcp_offer :
     e2aeAttributes { bfcp := true } .bfcp = [("fingerprint", ""), ("3ge2ae", "requested")] := rfl
 
-@[req "REQ-24229-6.1.2-028" "REQ-24229-6.1.2-024"]
+@[req "REQ-24229-6.1.2-028"]
 theorem udptl_offer :
     ("tls-id", "") ∈ e2aeAttributes { udptl := true } .udptl := by
   simp [e2aeAttributes]
 
 /-- Without P-CSCF support, and on any other media, "a=3ge2ae:requested" is never sent. -/
-@[req "REQ-24229-6.1.2-029" "REQ-24229-6.1.2-030" "REQ-24229-6.1.2-031" "REQ-24229-6.1.2-032"]
+@[req "REQ-24229-6.1.2-031" "REQ-24229-6.1.2-032"]
 theorem no_requested_without_support (t : Transport) :
     e2aeAttributes {} t = [] := by
   cases t <;> rfl
@@ -237,7 +237,7 @@ def kmsAttributes (emergency kms : Bool) : List (String × String) :=
   if kms && !emergency then [("key-mgmt", "")] else []
 
 /-- After a 488 the new offer keeps only what all 488 bodies allow, in their codec order. -/
-@[req "REQ-24229-6.1.2-039" "REQ-24229-6.1.2-038"]
+@[req "REQ-24229-6.1.2-039"]
 def offerAfter488 (allowed : List (List Nat)) (mine : List Nat) : List Nat :=
   match allowed with
   | [] => mine
@@ -273,7 +273,7 @@ def answerActivity (reserved offeredInactive : Bool) : Bool :=
   !reserved || offeredInactive
 
 /-- One codec per media line, plus DTMF. -/
-@[req "REQ-24229-6.1.3-006" "REQ-24229-6.1.3-007" "REQ-24229-6.1.3-005"]
+@[req "REQ-24229-6.1.3-006" "REQ-24229-6.1.3-007"]
 def answerCodecs (supported dtmf : Nat → Bool) (offered : List Nat) : List Nat :=
   (offered.filter fun c => supported c && !dtmf c).take 1 ++ offered.filter dtmf
 
@@ -334,7 +334,7 @@ def answerPrecondition (usesPreconditions reserved : Bool) (m : ImsMedia) : ImsM
 /-! ## Session modification (clause 6.1.4) -/
 
 /-- Without a QoS increase both ends are met; otherwise the initial offer rules apply. -/
-@[req "REQ-24229-6.1.4.2-002" "REQ-24229-6.1.4.2-001"]
+@[req "REQ-24229-6.1.4.2-002"]
 def modificationMet (increasesQos reserved : Bool) : Bool := !increasesQos || reserved
 
 /-- A failed network reservation: CANCEL by the initiator, 580 by the receiver. -/

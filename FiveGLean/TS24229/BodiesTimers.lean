@@ -17,7 +17,6 @@ open FiveGLean.Spec
 /-! ## SDP extensions (clause 7.5) -/
 
 /-- Unknown values of an SDP extension attribute are ignored. -/
-@[req "REQ-24229-7.5.2.2-001"]
 def knownValue (known : List String) (v : String) : Option String :=
   if known.contains v then some v else none
 
@@ -143,8 +142,7 @@ structure IdentityPolicy where
   deriving DecidableEq, Repr
 
 /-- The policy is encoded as child elements of an action of an RFC 4745 rule. -/
-@[req "REQ-24229-7.10.3.2-002" "REQ-24229-7.10.3.2-003" "REQ-24229-7.10.3.2-004"
-  "REQ-24229-7.10.3.2-005"]
+@[req "REQ-24229-7.10.3.2-005"]
 def policyElements (p : IdentityPolicy) : List String :=
   p.resourcePriority.map (fun r => "rph ns=" ++ r.1 ++ " val=" ++ r.2) ++
   (if p.privilegedSender then ["privileged-sender"] else []) ++

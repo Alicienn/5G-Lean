@@ -159,7 +159,7 @@ def natUnauthorizedClause (_integrityProtected : Bool) : String := "F.2.1.2.5"
 
 /-- A 400 with warning 301 "incompatible network address format" makes the UE pick new ports
 and register again. -/
-@[req "REQ-24229-F.2.1.2.2-027" "REQ-24229-F.2.1.2.4-010"]
+@[req "REQ-24229-F.2.1.2.2-027"]
 def onIncompatibleAddress (behindNat challengeAnswered : Bool) : List String :=
   if !behindNat then []
   else if challengeAnswered then ["new-client-port", "resend-register"]
@@ -571,7 +571,6 @@ theorem registration_timer_bounds (g : Nat) : pcscfRegistrationTimer g ≤ 600 :
 
 /-- With several IP contacts the one with the highest qvalue is kept, or one chosen by local
 policy when the qvalues do not decide. -/
-@[req "REQ-24229-F.4.2-010" "REQ-24229-F.4.2-011"]
 def natChosenContact (contacts : List (String × Nat)) (policyChoice : String) : String :=
   match contacts with
   | [] => policyChoice

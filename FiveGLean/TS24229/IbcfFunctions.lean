@@ -131,7 +131,7 @@ theorem decrypt_hideRuns (enc : List String → String) (dec : String → List S
 
 /-- A contact may be replaced by an own URI if it is not a GRUU; a GRUU or a capability tag
 is forwarded unchanged. -/
-@[req "REQ-24229-5.10.5-001" "REQ-24229-5.10.5-002" "REQ-24229-5.10.5-004" "REQ-24229-5.10.5-003"]
+@[req "REQ-24229-5.10.5-001" "REQ-24229-5.10.5-002" "REQ-24229-5.10.5-004"]
 def algContact (required isGruu capabilityTag : Bool) (own contact : String) : String :=
   if !required || isGruu || capabilityTag then contact else own
 
@@ -199,7 +199,6 @@ theorem required_not_removed (l k : Nat) (w : BodyAction) :
 /-! ## Transcoding, privacy and local breakout (clauses 5.10.7 to 5.10.9) -/
 
 /-- The IBCF may control transcoding of the media of an SDP offer. -/
-@[req "REQ-24229-5.10.7-001" "REQ-24229-5.10.7-002"]
 def transcodingNeeded (offered supported : List String) : List String :=
   offered.filter fun c => !supported.contains c
 

@@ -34,8 +34,7 @@ structure AsRegistration where
   token : Option String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.7.1.1-004" "REQ-24229-5.7.1.1-005" "REQ-24229-5.7.1.1-006"
-  "REQ-24229-5.7.1.1-002"]
+@[req "REQ-24229-5.7.1.1-004" "REQ-24229-5.7.1.1-005" "REQ-24229-5.7.1.1-006"]
 def asStoreRegister (expiry : Nat) (m : Msg) : AsRegistration :=
   let v := m.header? "P-Charging-Vector"
   { expiry
@@ -64,7 +63,6 @@ theorem asRegisterOk_expires (r : AsRegistration) (p : String) :
 
 /-- Service information and "message/sip" bodies of the third-party REGISTER are used, and
 the reg event package may be subscribed to. -/
-@[req "REQ-24229-5.7.1.1-009" "REQ-24229-5.7.1.1-010"]
 def asBody (type : String) (m : Msg) : Option String :=
   (m.bodies.find? (·.1 == type)).map (·.2)
 
@@ -234,8 +232,7 @@ inductive AsNumberKind where
 /-- The interpretation: the "phone-context" (access technology or "geo-local." prefix for
 geo-local, home domain for home-local) or the operator prefix; on a contradiction policy
 drops one; with neither, policy decides. -/
-@[req "REQ-24229-5.7.1.7.1-001" "REQ-24229-5.7.1.7.1-003" "REQ-24229-5.7.1.7.1-004"
-  "REQ-24229-5.7.1.7.1-002"]
+@[req "REQ-24229-5.7.1.7.1-001" "REQ-24229-5.7.1.7.1-003" "REQ-24229-5.7.1.7.1-004"]
 def interpretNumber (prefixKind contextKind : Option AsNumberKind) (preferPrefix : Bool)
     (default_ : AsNumberKind) : AsNumberKind :=
   match prefixKind, contextKind with
@@ -313,7 +310,6 @@ theorem rewriteTags_keep (k : Param → Bool) (n r : List Param) :
   List.mem_append_left _ (List.mem_filter.mpr ⟨h, hk⟩)
 
 /-- A Feature-Caps ICSI is inserted and repeated in target refreshes. -/
-@[req "REQ-24229-5.7.1.9-018" "REQ-24229-5.7.1.9-019"]
 def asFeatureCaps (icsi : String) : Header :=
   { name := "Feature-Caps", value := "*", params := [pv "+g.3gpp.icsi-ref" icsi] }
 

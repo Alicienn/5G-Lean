@@ -94,7 +94,7 @@ def onDigitInfo (s : DigitCollection) (digits : String) (enough dropAfterRinging
   else if s.routed && dropAfterRinging then (s, { okToSender := true, forwardInfo := false })
   else (s, { okToSender := false, forwardInfo := true })
 
-@[req "REQ-24229-N.2.2.2-005" "REQ-24229-N.2.2.2-006"]
+@[req "REQ-24229-N.2.2.2-005"]
 theorem enough_digits_forward (s : DigitCollection) (d : String) (p : Bool)
     (h : s.forwarded = false) :
     (onDigitInfo s d true p).2.forwardInvite = true ∧
@@ -127,7 +127,7 @@ theorem routed_policy (s : DigitCollection) (d : String) (e : Bool) (h : s.forwa
   simp [onDigitInfo, h, h2, h3]
 
 /-- A 404 or 484 to the forwarded INVITE is absorbed and the timer restarted. -/
-@[req "REQ-24229-N.2.2.3-002" "REQ-24229-N.2.2.3-001"]
+@[req "REQ-24229-N.2.2.3-002"]
 def onIncompleteResponse (status : Nat) (s : DigitCollection) : DigitCollection × Bool :=
   if status = 404 || status = 484 then ({ s with timerRunning := true }, false) else (s, true)
 
@@ -167,7 +167,6 @@ theorem foreign_uri_kept (f d u : String) (h : u ≠ f) : rewriteRequestUri f d 
 
 /-- Where the conversion may sit, and when the end of address signalling is determined: the
 maximum numbering length, number analysis, or an inter digit timer with the minimum length. -/
-@[req "REQ-24229-N.3.1-003"]
 def endOfAddressing (length maximum minimum : Nat) (analysisComplete timerExpired : Bool) :
     Bool :=
   length ≥ maximum || analysisComplete || (timerExpired && length ≥ minimum)

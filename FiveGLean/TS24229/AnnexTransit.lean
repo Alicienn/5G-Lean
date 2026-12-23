@@ -26,7 +26,7 @@ def transitPriority (supported : Bool) (current latest : Option Nat) : Option Na
 def transitMayRecurse (status : Nat) : Bool := status == 305
 
 /-- A function inserting its Record-Route may refresh sessions with RFC 4028. -/
-@[req "REQ-24229-I.1A-004" "REQ-24229-I.1A-005"]
+@[req "REQ-24229-I.1A-004"]
 def refreshesSession (insertedRecordRoute requiresRefresh : Bool) : Bool :=
   insertedRecordRoute && requiresRefresh
 
@@ -95,7 +95,7 @@ def afterCriteria (additional interconnect : Bool) : String :=
 
 /-- Within a dialog the function removes its Route entry and forwards along the next one,
 recursing only on 305. -/
-@[req "REQ-24229-I.3.2.1-011" "REQ-24229-I.3.2.1-005" "REQ-24229-I.3.2.1-012"]
+@[req "REQ-24229-I.3.2.1-011" "REQ-24229-I.3.2.1-005"]
 def transitInDialogRoute (self : String) (route : List String) : List String :=
   if route.head? == some self then route.tail else route
 
@@ -239,7 +239,7 @@ theorem trfInitial_keeps_icid (n : String) (v : TransitVector) : (trfInitial n v
 
 /-- Towards the originating side a 1xx or 2xx has the stored "orig-ioi" and a type 1
 "term-ioi" of the TRF network. -/
-@[req "REQ-24229-I.4.2-012" "REQ-24229-I.4.2-013" "REQ-24229-I.4.2-010"]
+@[req "REQ-24229-I.4.2-012" "REQ-24229-I.4.2-013"]
 def trfResponse (network : String) (stored v : TransitVector) : TransitVector :=
   { v with origIoi := stored.origIoi, termIoi := some ("Type 1" ++ network),
            transitIoi := none }
@@ -258,7 +258,7 @@ inductive LoopbackDirection where
 
 /-- A subsequent request keeps the "icid-value" and gets a type 2 (towards the terminating
 network) or type 1 (towards the originating network) "orig-ioi". -/
-@[req "REQ-24229-I.4.2-018" "REQ-24229-I.4.2-020" "REQ-24229-I.4.2-022" "REQ-24229-I.4.2-017"]
+@[req "REQ-24229-I.4.2-018" "REQ-24229-I.4.2-020" "REQ-24229-I.4.2-022"]
 def trfSubsequent (d : LoopbackDirection) (network : String) (v : TransitVector) :
     TransitVector :=
   let ioi := if d = .towardsTerminating then network else "Type 1" ++ network

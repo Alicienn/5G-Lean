@@ -485,7 +485,7 @@ def unregisteredUdpVia (i : EmergencyInvite) : Header :=
     params := [flag "rport"] ++ (if i.keep then [flag "keep"] else []) }
 
 /-- Contact and Via carry the UE address and its unprotected port. -/
-@[req "REQ-24229-5.1.6.8.2-029" "REQ-24229-5.1.6.8.2-030"]
+@[req "REQ-24229-5.1.6.8.2-029"]
 theorem unregistered_contact_via (i : EmergencyInvite) (h : i.udp = true) :
     unregisteredContact i ∈ (buildUnregisteredInvite i).headers ∧
       unregisteredUdpVia i ∈ (buildUnregisteredInvite i).headers := by

@@ -101,7 +101,7 @@ theorem ground_released_after_renegotiation :
 
 /-- A satellite change derives the target from the DNAI: optimized routing moves to the new
 satellite with a re-INVITE through the IMS AS, else falls back to the ground. -/
-@[req "REQ-24229-Y.2.2.3-003" "REQ-24229-Y.2.2.3-002"]
+@[req "REQ-24229-Y.2.2.3-003"]
 def onSatelliteChange (target : String) (canContinue : Bool) : Gateway × Bool :=
   if canContinue then (.satellite target, true) else (.ground, false)
 

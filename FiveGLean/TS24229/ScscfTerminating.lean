@@ -144,7 +144,6 @@ def terminatingRecordRoute (toTrustedAs policy : Bool) : Bool := if toTrustedAs 
 /-- With HSS based P-CSCF restoration, no answer, 404, 408 or 504 gives 480, starts
 restoration and marks the P-CSCF unreachable (unless the UE registered as "server"). With
 PCRF based restoration a 404 marks it non-working. -/
-@[req "REQ-24229-5.4.3.3-037" "REQ-24229-5.4.3.3-038"]
 def onTerminatingFailure (hssRestoration icsServer : Bool) (code : Option Nat) : Option Nat :=
   let lost := match code with
     | none => true

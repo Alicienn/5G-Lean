@@ -33,7 +33,7 @@ def signedIdentity (m : Msg) : Option String :=
   ((m.header? "P-Asserted-Identity").or (m.header? "From")).map (·.value)
 
 /-- Identity, "verstat", Origination-Id and Attestation-Info are added only when missing. -/
-@[req "REQ-24229-5.7.1.25.2-006" "REQ-24229-5.7.1.25.2-004"]
+@[req "REQ-24229-5.7.1.25.2-006"]
 def addAttestation (a : Attestation) (m : Msg) : Msg :=
   let add (name : String) (v : Option String) (m : Msg) : Msg :=
     match v with
@@ -67,7 +67,7 @@ inductive Verstat where
 /-- Verification runs when support was indicated and no "verstat" is present; without an
 Identity header field, attestation "B" or "C" with an Origination-Id gives
 "No-TN-Validation". -/
-@[req "REQ-24229-5.7.1.25.3-001" "REQ-24229-5.7.1.25.3-004"]
+@[req "REQ-24229-5.7.1.25.3-001"]
 def terminatingVerstat (supportedAtRegistration : Bool) (m : Msg)
     (verify : Msg → Option String) : Option Verstat :=
   if !supportedAtRegistration then none
@@ -83,7 +83,7 @@ theorem terminatingVerstat_unsupported (m : Msg) (f) : terminatingVerstat false 
 
 /-- The result is written as "verstat" on the asserted identities, and "verified" on Call-Info
 when RCD passed. -/
-@[req "REQ-24229-5.7.1.25.3-008" "REQ-24229-5.7.1.25.3-002"]
+@[req "REQ-24229-5.7.1.25.3-008"]
 def writeVerstat (value : String) (rcdPassed : Bool) (m : Msg) : Msg :=
   { m with headers := m.headers.map fun h =>
       if h.name == "P-Asserted-Identity" || h.name == "From" then
@@ -108,7 +108,7 @@ def priorityVerstat (claims values : List String) (m : Msg) : Msg :=
 def rcdAuthorised (claims values : List String) : Bool := values.all claims.contains
 
 /-- Failures may be reported in a STIR Reason header field, with "ppi". -/
-@[req "REQ-24229-5.7.1.25.3-011" "REQ-24229-5.7.1.25.3-010"]
+@[req "REQ-24229-5.7.1.25.3-011"]
 def stirReason (cause : Nat) (ppi : Option String) : Header :=
   { name := "Reason", value := "STIR",
     params := pv "cause" (toString cause) :: (ppi.map fun p => [pv "ppi" p]).getD [] }
@@ -134,7 +134,6 @@ def accessUpdateCaps (supported interested : Bool) (psi : String) : Option Heade
   if supported && interested then some caps else none
 
 /-- After "handover-completed" the same SDP is offered again with a Handover-Info role. -/
-@[req "REQ-24229-5.7.1.27.2-002" "REQ-24229-5.7.1.27.3-002"]
 def reofferAfterHandover (uri previousSdp : String) (originating : Bool) : Msg :=
   let info : Header :=
     { name := "Handover-Info",

@@ -165,7 +165,7 @@ structure ModifyOptions where
 
 /-- A modification neither changes the dedicated or general nature, nor sets the flag, nor
 asks for a P-CSCF. -/
-@[req "REQ-24229-B.2.2.1A-002" "REQ-24229-B.2.2.1A-003" "REQ-24229-B.2.2.1A-001"]
+@[req "REQ-24229-B.2.2.1A-002" "REQ-24229-B.2.2.1A-003"]
 def modifyOptions : ModifyOptions := {}
 
 @[req "REQ-24229-B.2.2.1A-004" "REQ-24229-L.2.2.1A-005" "REQ-24229-U.2.2.1A-005"
@@ -174,7 +174,7 @@ def pcscfFromModifyResponse (_ : List String) : Option String := none
 
 /-- After a network deactivation the signalling context is activated again; if it was
 dedicated, the media contexts are removed, and the UE registers anew. -/
-@[req "REQ-24229-B.2.2.1B-003" "REQ-24229-B.2.2.1B-002"]
+@[req "REQ-24229-B.2.2.1B-003"]
 def reactivate (dedicated allDeactivated available : Bool) (media : List Nat) :
     List Nat × Bool :=
   (if dedicated then [] else media, allDeactivated && available)
@@ -197,7 +197,7 @@ theorem pcscfFromList_keeps (c : String) (l : List String) (h : l.contains c = t
 
 /-- A silent P-CSCF is replaced using method I, III or IV; the registration waits for the end
 of an ongoing session only after a network provided list. -/
-@[req "REQ-24229-B.2.2.1C-007" "REQ-24229-B.2.2.1C-006"]
+@[req "REQ-24229-B.2.2.1C-007"]
 def registersNow (fromNetworkList ongoingSession : Bool) : Bool :=
   !(fromNetworkList && ongoingSession)
 
@@ -219,7 +219,7 @@ def mayActivate (configuredNotToInitiate bothAllow networkSilent : Bool) : Bool 
 
 /-- Grouped media (RFC 3524) get one context per group; ungrouped media may be grouped
 freely, and a UE unable to do it negotiates by RFC 3264 or RFC 3388. -/
-@[req "REQ-24229-B.2.2.5.1A-002" "REQ-24229-B.2.2.5.1A-003"]
+@[req "REQ-24229-B.2.2.5.1A-002"]
 def contextsForMedia (groups : Option (List (List Nat))) (media : List Nat)
     (canSplit : Bool) : List (List Nat) :=
   match groups with
@@ -263,7 +263,7 @@ theorem removeToken_gone (c : PdpContext) (t : Nat) :
 /-- The received token goes transparently to the core network in the traffic flow template
 with the flow identifiers; only the first of several tokens counts, and the signalling flag
 is never set for media. -/
-@[req "REQ-24229-B.2.2.5.1A-020" "REQ-24229-B.2.2.5.1A-021"]
+@[req "REQ-24229-B.2.2.5.1A-020"]
 def tokenForTemplate (received : List Nat) : Option Nat := received.head?
 
 @[req "REQ-24229-B.2.2.5.1A-024"]
@@ -315,7 +315,6 @@ def answersWithoutReserving (offerMeetsRemote preconditions networkInitiated : B
 
 /-- The emergency bearers are used for signalling and media when supported; the UE first
 registers for emergency on a context for emergency bearer services. -/
-@[req "REQ-24229-B.2.2.6.1-001"]
 def emergencyContext (coreSupports : Bool) : Option PdpContext :=
   if coreSupports then some {} else none
 
@@ -398,7 +397,6 @@ inductive VopsReaction where
   | deregister
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-B.3.1.0-011" "REQ-24229-B.3.1.0-012" "REQ-24229-B.3.1.0-013"]
 def onNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   if ongoingSession then .waitForSessionEnd
   else if deregisterPolicy then .deregister else .reregisterIndependent
@@ -494,8 +492,7 @@ theorem file_exempt_precedence (c : ExemptConfig) (l m : List String)
     exemptServices { c with moExempt := some m } loc = exemptServices c loc := by
   cases loc <;> simp [exemptServices, h]
 
-@[req "REQ-24229-B.3.1.5-004" "REQ-24229-B.3.1.5-007" "REQ-24229-L.3.1.5-004"
-  "REQ-24229-L.3.1.5-007"]
+@[req "REQ-24229-L.3.1.5-004" "REQ-24229-L.3.1.5-007"]
 theorem file_roaming_precedence (c : ExemptConfig) (l m : List String)
     (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
     exemptServices { c with moRoaming := some m } loc = exemptServices c loc := by

@@ -134,8 +134,7 @@ def omitReported (reported : List String) (elements : List (String × List Strin
 def includeGruus (hasInstance bnc : Bool) : Bool := hasInstance && !bnc
 
 /-- The charging vector of a NOTIFY. -/
-@[req "REQ-24229-5.4.2.1.2-018" "REQ-24229-5.4.2.1.2-020" "REQ-24229-5.4.2.1.2-019"
-  "REQ-24229-5.4.2.1.2-021"]
+@[req "REQ-24229-5.4.2.1.2-018" "REQ-24229-5.4.2.1.2-020"]
 def notifyVector (toAs : Bool) (network icid : String) : Header :=
   { name := "P-Charging-Vector"
     params := [pv "icid-value" icid,
@@ -160,8 +159,7 @@ def cancelSubscription (ueActiveContacts : Nat) : Bool := ueActiveContacts == 0
 
 /-! ## Load-control subscriptions (clause 5.4.2.1A) -/
 
-@[req "REQ-24229-5.4.2.1A-001" "REQ-24229-5.4.2.1A-003" "REQ-24229-5.4.2.1A-004"
-  "REQ-24229-5.4.2.1A-002"]
+@[req "REQ-24229-5.4.2.1A-001" "REQ-24229-5.4.2.1A-003" "REQ-24229-5.4.2.1A-004"]
 def loadControlSubscribe (policy otherNetwork ibcfRequired : Bool) (target ibcf : String)
     (expires : Nat) : Option Msg :=
   if policy then

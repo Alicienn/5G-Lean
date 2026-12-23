@@ -135,7 +135,7 @@ def msdParts (m : Msg) : List (String × String) := m.bodies.map fun b => (b.1, 
 
 /-- The control part is referenced by the Info-Package, and the multipart body is the
 Info-Package body. -/
-@[req "REQ-24229-5.1.6.11.3-014" "REQ-24229-5.1.6.11.3-013"]
+@[req "REQ-24229-5.1.6.11.3-014"]
 theorem updatedMsdInfo_disposition (t r why : String) :
     msdParts (updatedMsdInfo t none r why) =
         [("application/EmergencyCallData.Control+xml", "By-Reference")] ∧

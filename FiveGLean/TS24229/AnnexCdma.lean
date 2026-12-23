@@ -52,7 +52,6 @@ def cdmaRestoration (current : String) (list : List String) (keepaliveFailed : B
     Option String := if keepaliveFailed then list.find? (· != current) else none
 
 /-- The bearer control point may relay DHCP to servers but never to a UE. -/
-@[req "REQ-24229-M.2.2.3-002"]
 def dhcpRelayTargets (servers : List String) (_ues : List String) : List String := servers
 
 theorem relay_skips_ues (s u : List String) (x : String) (h : x ∉ s) :

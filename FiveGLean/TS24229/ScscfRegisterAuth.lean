@@ -73,8 +73,6 @@ theorem mem_preloadedRoutes (register : Msg) (route : String) :
 
 /-- The registration lifetime the S-CSCF grants: a request below the minimum gets 423, one
 above the local maximum is reduced. -/
-@[req "REQ-24229-5.4.1.2.2-024" "REQ-24229-5.4.1.2.1E-013" "REQ-24229-5.4.1.2.2A-019"
-  "REQ-24229-5.4.1.2.2E-013"]
 def grantLifetime (minimum maximum requested : Nat) : Nat ⊕ Nat :=
   if requested < minimum then .inl 423 else .inr (min requested maximum)
 
@@ -340,8 +338,7 @@ structure HssIdentity where
 
 /-- P-Associated-URI: the non barred identities in the HSS order, so the default one is
 first, with display names. -/
-@[req "REQ-24229-5.4.1.2.2F-003" "REQ-24229-5.4.1.2.2F-008" "REQ-24229-5.4.1.2.2F-009"
-  "REQ-24229-5.4.1.2.2F-006"]
+@[req "REQ-24229-5.4.1.2.2F-003" "REQ-24229-5.4.1.2.2F-008" "REQ-24229-5.4.1.2.2F-009"]
 def associatedUris (ids : List HssIdentity) : List Header :=
   (ids.filter (!·.barred)).map fun i =>
     hdr "P-Associated-URI" (match i.displayName with

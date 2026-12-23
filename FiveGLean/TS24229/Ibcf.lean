@@ -67,7 +67,7 @@ def ibcfAddPath (needed : Bool) (own : String) (m : Msg) : Msg :=
 def nextTarget (tried : List String) (targets : List String) : Option String :=
   targets.find? fun t => !tried.contains t
 
-@[req "REQ-24229-5.10.2.1-005" "REQ-24229-5.10.2.1-004"]
+@[req "REQ-24229-5.10.2.1-005"]
 def forwardRegisterResult (tried targets : List String) : Option String × Option Nat :=
   match nextTarget tried targets with
   | some t => (some t, none)
@@ -82,7 +82,7 @@ theorem forwardRegisterResult_exhausted (t : List String) :
 @[req "REQ-24229-5.10.3.1-002"]
 def ibcfAdmitRegister (trusted : Bool) : Option Nat := if trusted then none else some 403
 
-@[req "REQ-24229-5.10.3.1-004" "REQ-24229-5.10.3.1-003"]
+@[req "REQ-24229-5.10.3.1-004"]
 def selectIcscf (colocated : Option String) (tried targets : List String) :
     Option String × Option Nat :=
   match colocated with

@@ -250,7 +250,6 @@ def userPolicy (localWins : Bool) (registration local_ : Option Bool) : Bool :=
 /-- Static mode: TLS sessions without the registration procedures are accepted, but used
 without a REGISTER only if the P-CSCF is configured for that UE; a REGISTER is processed
 normally. -/
-@[req "REQ-24229-5.2.1-040"]
 def mayUseStaticSession (configured registered : Bool) : Bool := configured || registered
 
 /-- A failure response may be marked with Response-Source, fe-id "p-cscf". -/
@@ -261,7 +260,6 @@ def pcscfResponseSource (policy originating : Bool) (resp : Msg) : Msg :=
   else resp
 
 /-- The P-CSCF supports Path and Service-Route. -/
-@[req "REQ-24229-5.2.1-004"]
 def supportedRoutingHeaders : List String := ["Path", "Service-Route"]
 
 #guard (fromUe false { start := .request "INVITE" "x", headers := [hdr "P-Charging-Vector" "a",

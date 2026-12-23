@@ -165,7 +165,7 @@ def relayedCharge (policy : Bool) (v : Header) : Option Header :=
   if policy then (v.paramValue? "transit-ioi").map (hdr "Relayed-Charge") else none
 
 /-- By local policy the own "fe-addr" is added, unless an "fe-identifier" is already there. -/
-@[req "REQ-24229-5.4.3.2-037" "REQ-24229-5.4.3.3-023" "REQ-24229-5.4.3.3-026"]
+@[req "REQ-24229-5.4.3.3-023" "REQ-24229-5.4.3.3-026"]
 def addFeIdentifier (own : Option String) (v : Header) : Header :=
   if v.hasParam "fe-identifier" then v
   else { v with params := v.params ++ (own.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
@@ -215,8 +215,7 @@ inductive Translation where
   deriving DecidableEq, Repr
 
 /-- ENUM/DNS translation of a global number, when policy asks for it. -/
-@[req "REQ-24229-5.4.3.2-044" "REQ-24229-5.4.3.2-045" "REQ-24229-5.4.3.2-048"
-  "REQ-24229-5.4.3.2-052"]
+@[req "REQ-24229-5.4.3.2-044" "REQ-24229-5.4.3.2-045" "REQ-24229-5.4.3.2-048"]
 def translate (policy annexI loopback : Bool) (enum : String → Option String) :
     TargetUri → Translation
   | .sipPhone n | .telGlobal n =>
@@ -240,15 +239,14 @@ theorem translate_success (e : String → Option String) (n u : String) (h : e n
   simp [translate, h]
 
 /-- With annex I routing or a loopback to the visited network there is no translation. -/
-@[req "REQ-24229-5.4.3.2-046" "REQ-24229-5.4.3.2-047" "REQ-24229-5.4.3.2-053"]
+@[req "REQ-24229-5.4.3.2-046" "REQ-24229-5.4.3.2-047"]
 theorem translate_skipped (e : String → Option String) (n : String) :
     translate true true false e (.sipPhone n) = .keep ∧
       translate true false true e (.sipPhone n) = .keep := ⟨rfl, rfl⟩
 
 /-- A failed ENUM/DNS translation leaves the URI as it is and goes to a BGCF or another
 entity. -/
-@[req "REQ-24229-5.4.3.2-049" "REQ-24229-5.4.3.2-056" "REQ-24229-5.4.3.2-050"
-  "REQ-24229-5.4.3.2-057"]
+@[req "REQ-24229-5.4.3.2-049" "REQ-24229-5.4.3.2-056"]
 theorem translate_failure (e : String → Option String) (n : String) (h : e n = none) :
     translate true false false e (.sipPhone n) = .bgcf ∧
       translate true false false e (.telGlobal n) = .bgcf := by
@@ -289,7 +287,7 @@ theorem forwardedCharging_clean (v : Header) :
 
 /-- Number portability data: replace the Request-URI after a failed translation with no
 "npdi", else update it, adding "npdi" and "rn". -/
-@[req "REQ-24229-5.4.3.2-063" "REQ-24229-5.4.3.2-062"]
+@[req "REQ-24229-5.4.3.2-063"]
 def applyNp (npData : Option String) (translated hasNpdi : Bool) (uri : String) : String :=
   match npData with
   | some rn => if translated then uri else uri ++ (if hasNpdi then "" else ";npdi") ++
@@ -352,7 +350,7 @@ def needsProfile (held trusted : Bool) : Bool := !held || !trusted
 
 /-- No profile and restoration supported, or a modified unsynchronised profile: 504 with a
 restoration body, unless the request is an emergency. -/
-@[req "REQ-24229-5.4.3.2-083" "REQ-24229-5.4.3.2-084"]
+@[req "REQ-24229-5.4.3.2-083"]
 def restorationAnswer (restoration unableToComply unsynchronised emergency : Bool)
     (scscf reason : String) : Option Msg :=
   if restoration && (unableToComply || unsynchronised) && !emergency then
