@@ -1983,3 +1983,36 @@ link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-061	FiveGLean.TS38214.fullPowerC
 link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-062	FiveGLean.TS38214.fullPowerConfigOk	0b450d08041052c2	a3b5e66c943abdb8	8418fc3053f7f94b	!((m == .mode1 || m == .mode2) && threeTx)
 link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-063	FiveGLean.TS38214.puschAntennaPorts	68425b2e344be9da	d246534aa1cc9074	adeeb08e10ecee23	indicatedResourcePorts.flatten
 link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.1-068	FiveGLean.TS38214.mode2SpatialRelationsOk	9b4c3064552bcd86	8083a1d2e5c33957	3940e288c4632a43	decide (relations.eraseDups.length ≤ 2)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-003	FiveGLean.TS38214.srsSetList	71eeb424ecebbb3d	6791bbc87d49937a	92d0189535f15b83	if format02or12 then list02 else list
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-032	FiveGLean.TS38214.srsSetList	b1528cff74a805c4	6791bbc87d49937a	92d0189535f15b83	if format02or12 then list02 else list
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-007	FiveGLean.TS38214.nonCodebookSrsOk	0ab2610db2693af5	9c44acac53475655	4f6677327a27f92f	ports.all (· == 1)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-011	FiveGLean.TS38214.nonCodebookSrsOk	d507b38db6389e81	9c44acac53475655	4f6677327a27f92f	[1, 2, 3, 4, 8].contains maxResources && decide (ports.length ≤ maxResources)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-008	FiveGLean.TS38214.srsSetCountOk	daf772293878a5cc	e3ce0869e599cd9e	38d344c74020d71b	decide (sets ≤ if inMultiCellList then 1 else 2)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-010	FiveGLean.TS38214.srsSetCountOk	c6b108b7c0a6f6b1	e3ce0869e599cd9e	38d344c74020d71b	decide (sets ≤ if inMultiCellList then 1 else 2)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-012	FiveGLean.TS38214.sriTransmission	05b51f336de34aff	4fd4ef8ca93dace0	d8756d114096d7ef	(transmissions.filter (· < start)).max?
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-025	FiveGLean.TS38214.setsValid_needs_resource	c0e7c07a7e40d0fd	9cbc54a66a3f1de6	19c535faaf76798f	1 ≤ a := by
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-024	FiveGLean.TS38214.srisUsed	0d3c1fdd5b9ed02f	d8aa5a194bbfc33f	deb58efef1841c37	(srsSetIndicator codepoint).map fun u
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-018	FiveGLean.TS38214.srsSetIndicator	0d3c1fdd5b9ed02f	c7ffa74657b96097	5aecaedd672d3433	| _ => none
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-021	FiveGLean.TS38214.twoSriResourcesOk	6adf74f0dcfd31c2	5cb9ab2e0fe7a1c1	6aa8061359427daf	res1.all (!res2.contains ·)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-022	FiveGLean.TS38214.twoSriResourcesOk	427f3961eaaf56a6	5cb9ab2e0fe7a1c1	6aa8061359427daf	res1.length == res2.length
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-031	FiveGLean.TS38214.carriesSrsRequest	03eb7de883ec7e6e	4a1b08b33ffb60a0	a65584a211d4a073	| .f02 | .f12 => fieldIn02or12
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-033	FiveGLean.TS38214.srsPrecoderUpdateExpected	503a413d317cc5ac	7ab5a2fa5afdbc04	70c4fc10bcb4385b	decide (42 * 2 ^ (min muCsi muSrs - 3) ≤ gap)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-034	FiveGLean.TS38214.aperiodicCsiRsForSrs	85994b0bcc66118d	0992cd383846fd81	82e3d65e989d4e9b	some (srsRequest != 0 && !crossScheduling)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-035	FiveGLean.TS38214.aperiodicCsiRsForSrs	6c3c30f26465182a	0992cd383846fd81	82e3d65e989d4e9b	srsRequest != 0 && decide (0 < k0Min)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-037	FiveGLean.TS38214.aperiodicCsiRsForSrs	6af5f228b5035360	0992cd383846fd81	82e3d65e989d4e9b	if typeDStates then none
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-039	FiveGLean.TS38214.sriLayerMap	e3c899ae0090727c	6858ad12f310bbc7	bb038881fc259b1b	sris.zipIdx
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.2-042	FiveGLean.TS38214.spatialRelationWithAssociatedOk	f54c822903e40270	d1a62069c8befd51	3f05fdbca0fc396f	!(hasSpatialRelation && hasAssociated)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-001	FiveGLean.TS38214.type1GrantOk	5270478b17de8668	ea676f18c10f32da	53d176c216209fef	!(setId && sri2)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-002	FiveGLean.TS38214.type1GrantOk	fc337c59f8a058ce	ea676f18c10f32da	53d176c216209fef	!(cfg == .codebook && precoding2)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-006	FiveGLean.TS38214.sriTransmissionOfType	d66d5f3bc0842bd6	8457ef35e217041d	f2fadf8e97d01c2f	p.2 == t && decide (p.1 < pdcch)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-009	FiveGLean.TS38214.sriTransmissionOfType	ad88410051effc91	8457ef35e217041d	f2fadf8e97d01c2f	p.2 == t && decide (p.1 < pdcch)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-010	FiveGLean.TS38214.sriTransmissionOfType	bcb7c3199cc13268	8457ef35e217041d	f2fadf8e97d01c2f	p.2 == t && decide (p.1 < pdcch)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-014	FiveGLean.TS38214.sriTransmissionOfType	5b3cf44c460723b7	8457ef35e217041d	f2fadf8e97d01c2f	p.2 == t && decide (p.1 < pdcch)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-007	FiveGLean.TS38214.srsSetOfType	dfe93a9024e89364	5b39ae81e4b15e69	ca3fa9602238a8c7	sets.filter (·.2 == t)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-011	FiveGLean.TS38214.srsSetOfType	a7d25b361255fe03	5b39ae81e4b15e69	ca3fa9602238a8c7	sets.filter (·.2 == t)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-012	FiveGLean.TS38214.srsSetOfType	3eb051eb93666404	5b39ae81e4b15e69	ca3fa9602238a8c7	sets.filter (·.2 == t)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-015	FiveGLean.TS38214.srsSetOfType	1d4203c590091fc2	5b39ae81e4b15e69	ca3fa9602238a8c7	sets.filter (·.2 == t)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-021	FiveGLean.TS38214.sriFieldPresent	84002d4bff8b4869	63aa18870a349998	2aaa1b8dcaf07937	!(sbfdResources == 1 && nonSbfdResources == 1)
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-017	FiveGLean.TS38214.UplinkSidelinkRules.sriTransmission_mostRecent	e917139a92344eca	0141fccc2e4c6d9d	24bf21cc7dcff3cb	x < pdcch ∧ ∀ y, (y, t) ∈ txs → y < pdcch → y ≤ x
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-018	FiveGLean.TS38214.UplinkSidelinkRules.sriTransmission_mostRecent	5a6e2682b82d1905	0141fccc2e4c6d9d	24bf21cc7dcff3cb	x < pdcch ∧ ∀ y, (y, t) ∈ txs → y < pdcch → y ≤ x
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1.3-022	FiveGLean.TS38214.UplinkSidelinkRules.sriTransmission_mostRecent	ff6fd488b28b7f9d	0141fccc2e4c6d9d	24bf21cc7dcff3cb	x < pdcch ∧ ∀ y, (y, t) ∈ txs → y < pdcch → y ≤ x
