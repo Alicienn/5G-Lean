@@ -23,11 +23,13 @@ inductive DapsChoice | target | both | unexpected
 @[req "REQ-38213-15-020" "REQ-38213-15-021" "REQ-38213-15-022"]
 def intraFrequency (overlap : Bool) : DapsChoice := if overlap then .target else .both
 
-/-- Not intra frequency, without power sharing: cancel the source cell with
-`interFreqUL-TransCancellationDAPS`, else no overlap is expected. -/
-@[req "REQ-38213-15-011" "REQ-38213-15-014" "REQ-38213-15-016" "REQ-38213-15-019"]
-def interFrequency (cancellationSupported overlap : Bool) : DapsChoice :=
-  if !overlap then .both else if cancellationSupported then .target else .unexpected
+/-- Not intra frequency: with the power sharing capability both cells transmit; without it the UE
+cancels the source cell transmission with `interFreqUL-TransCancellationDAPS`, else it does not
+expect overlapping transmissions. -/
+@[req "REQ-38213-15-014" "REQ-38213-15-016" "REQ-38213-15-019"]
+def interFrequency (powerSharing cancellationSupported overlap : Bool) : DapsChoice :=
+  if !overlap then .both else if powerSharing then .both
+  else if cancellationSupported then .target else .unexpected
 
 /-- A source cell transmission is not cancelled within `T_proc,2 + d` of the PDCCH. -/
 @[req "REQ-38213-15-023" "REQ-38213-15-024"]
@@ -64,11 +66,20 @@ def afterConditionalRach {α : Type} (_activated : List α) : List α := []
 @[req "REQ-38213-21-022"]
 def qclRs (typeD : Option Nat) (first : Nat) : Nat := typeD.getD first
 
-/-- Overlapping transmissions to the serving cell and a candidate cell PRACH: the serving
-one is dropped without overlap support. -/
-@[req "REQ-38213-21-010" "REQ-38213-21-011" "REQ-38213-21-012"]
-def dropServing (overlapOrSameSlot overlapSupported sameBandOrClose : Bool) : Bool :=
-  overlapOrSameSlot && !overlapSupported && sameBandOrClose
+/-- A serving cell UL transmission and a PRACH to a candidate cell of the same frequency range
+that overlap, are in the same slot with both cells in one band, or are closer than the gap `N`:
+without the UE support the serving cell transmission is dropped, unless it is Msg1, MsgA or
+Msg3. -/
+@[req "REQ-38213-21-010" "REQ-38213-21-011"]
+def dropServing (sameRange overlap sameSlot sameBand gapShort supported servingRachMsg : Bool) :
+    Bool :=
+  sameRange && (overlap || (sameSlot && sameBand) || gapShort) && !supported && !servingRachMsg
+
+/-- With UE support, the candidate cell PRACH takes power priority when the total power in the
+frequency range would exceed `P_CMAX` (clause 7.5). -/
+@[req "REQ-38213-21-012"]
+def prioritizeCandidatePrach (supported conflict exceedsPcmax : Bool) : Bool :=
+  conflict && supported && exceedsPcmax
 
 /-! ### RACH-less mobility (clauses 21.1 and 22.1) -/
 

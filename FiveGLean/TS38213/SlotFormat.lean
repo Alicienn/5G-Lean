@@ -84,13 +84,20 @@ def Pattern.sym (p : Pattern) (i s : Nat) : Sym :=
 
 /-- Symbol of slot `j` with `pattern1` followed by an optional `pattern2`
 (common configuration, clause 11.1); the pair repeats. -/
-@[req "REQ-38213-11.1-003" "REQ-38213-11.1-023" "REQ-38213-11.1-031" "REQ-38213-11.1-039"]
+@[req "REQ-38213-11.1-003" "REQ-38213-11.1-023" "REQ-38213-11.1-031"]
 def commonSym (p1 : Pattern) (p2 : Option Pattern) (j s : Nat) : Sym :=
   match p2 with
   | none => p1.sym (j % p1.period) s
   | some q =>
     let k := j % (p1.period + q.period)
     if k < p1.period then p1.sym k s else q.sym (k - p1.period) s
+
+/-- Symbol `s` of slot `j` of an active BWP with SCS configuration `μ`, where
+`f = 2^(μ − μ_ref)`: each symbol of the reference configuration covers `f` consecutive symbols,
+so that each reference slot covers `f` consecutive slots. -/
+@[req "REQ-38213-11.1-039"]
+def scaledSym (p1 : Pattern) (p2 : Option Pattern) (f j s : Nat) : Sym :=
+  commonSym p1 p2 ((14 * j + s) / f / 14) ((14 * j + s) / f % 14)
 
 /-- A slot configuration period of `us` microseconds is valid for the reference
 SCS configuration `mu` (`μ_ref ∈ {0, 1, 2, 3, 5, 6}`). The clause restricts

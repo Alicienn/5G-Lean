@@ -100,9 +100,10 @@ def unlinkedDuplicate (linkedKey otherKey : Key) : Bool := linkedKey == otherKey
 def interpretedAs {α : Type} (duplicate : Bool) (linkedFormat otherFormat : α) : α :=
   if duplicate then linkedFormat else otherFormat
 
-/-- With the PBCH payload bit set, the two repeated Type0 candidates count once. -/
+/-- With the PBCH payload bit set and the UE capability, each Type0-PDCCH CSS candidate monitored
+in slot `n0 + 1` counts as two candidates. -/
 @[req "REQ-38213-10.1-210"]
-def type0Count (bit capable : Bool) : Nat := if bit && capable then 1 else 2
+def type0Count (bit capable : Bool) : Nat := if bit && capable then 2 else 1
 
 /-- Linked CORESETs carry the TCI field in both or in neither, and have the same
 `coresetPoolIndex` value 1 or not. -/

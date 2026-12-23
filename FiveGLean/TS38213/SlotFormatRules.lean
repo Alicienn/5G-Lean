@@ -365,15 +365,15 @@ theorem withSfi_flexible (inCot : Bool) :
       withSfi .cfgPdschCsiRs .F inCot = false ∧ withSfi .cfgSrs .F inCot = false := by
   cases inCot <;> decide
 
-/-- Flexible symbols without a DCI format 2_0: configured PDSCH is not received, CSI-RS
-only inside the channel occupancy of `CO-DurationsPerCell`, DL PRS is received, configured
+/-- Flexible symbols without a DCI format 2_0: configured PDSCH is not received (`isPdsch`),
+CSI-RS only inside the channel occupancy of `CO-DurationsPerCell`, DL PRS is received, configured
 uplink only with `enableConfiguredUL` (otherwise it is cancelled with the `T_proc,2`
 rule). -/
 @[req "REQ-38213-11.1.1-878" "REQ-38213-11.1.1-879" "REQ-38213-11.1.1-880" "REQ-38213-11.1.1-892"]
-def withoutSfi (a : Activity) (coDurations inCot enableConfiguredUl : Bool) : Bool :=
+def withoutSfi (a : Activity) (isPdsch coDurations inCot enableConfiguredUl : Bool) : Bool :=
   match a with
   | .pdcchCoreset | .dciRx | .dciTx | .cfgDlPrs => true
-  | .cfgPdschCsiRs => coDurations && inCot
+  | .cfgPdschCsiRs => !isPdsch && coDurations && inCot
   | .cfgUl | .cfgSrs => enableConfiguredUl
 
 /-- Without DCI format 2_0 and without `enableConfiguredUL`, the configured uplink

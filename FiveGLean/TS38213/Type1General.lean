@@ -68,10 +68,12 @@ def ulCell (sscellPattern : Bool) (primary pucchCell : Nat) : Nat :=
 @[req "REQ-38213-9.1.2-021"]
 def timing (field : Option Nat) (configured : Nat) : Nat := field.getD configured
 
-/-- With one SPS PDSCH, release or PDSCH in the occasions, the DCI counter DAI follows
+/-- With only one SPS release, only one PDSCH (both with counter DAI 1) or only SPS PDSCHs in
+the occasions, the DCI counter DAI follows
 Table 9.1.3-1 and the SPS bits follow the order of the pseudo-code. -/
 @[req "REQ-38213-9.1.2-027"]
-def onlyOne (nSps nRelease nPdsch : Nat) : Bool := nSps + nRelease + nPdsch == 1
+def onlyOne (nSps nRelease nPdsch : Nat) : Bool :=
+  (nSps == 0 && nRelease + nPdsch == 1) || (0 < nSps && nRelease + nPdsch == 0)
 
 /-- The loop counts: serving cells, SPS configurations of a cell and DL slots with feedback on
 the PUCCH. -/

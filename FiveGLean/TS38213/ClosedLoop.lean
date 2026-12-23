@@ -195,7 +195,7 @@ def kSrs (triggerLast : Option Nat) (txFirst nSymbSlot : Nat) (k2 : List Nat) : 
 /-- The UE may postpone a TPC command when the occasion starts within `T_proc,2` after the
 last PDCCH symbol. -/
 @[req "REQ-38213-7.1.1-192" "REQ-38213-7.2.1-088" "REQ-38213-7.3.1-034"]
-def mayPostpone (pdcchLast txFirst tProc2 : Nat) : Bool := decide (txFirst < pdcchLast + tProc2)
+def mayPostpone (pdcchLast txFirst tProc2 : Nat) : Bool := decide (txFirst ≤ pdcchLast + tProc2)
 
 /-! ### The loop index `l` -/
 

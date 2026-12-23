@@ -81,9 +81,15 @@ theorem assocPeriod_enough (a : List Nat) (r n s k : Nat) (h : assocPeriod a r n
 /-- Only full mapping cycles are used: the leftover resources are not mapped. -/
 @[req "REQ-38213-19.1-011" "REQ-38213-19.1-013"]
 def mappedResources (available nSsbIndexes : Nat) (ssbPerResource : Nat) : Nat :=
-  available / (nSsbIndexes / ssbPerResource) * (nSsbIndexes / ssbPerResource)
+  (available * ssbPerResource / nSsbIndexes * nSsbIndexes + ssbPerResource - 1) / ssbPerResource
 
-theorem mappedResources_le (a n p : Nat) : mappedResources a n p ≤ a := Nat.div_mul_le_self _ _
+theorem mappedResources_le (a n p : Nat) (hp : 0 < p) : mappedResources a n p ≤ a := by
+  unfold mappedResources
+  have h : a * p / n * n ≤ a * p := Nat.div_mul_le_self _ _
+  apply Nat.le_of_lt_succ
+  rw [Nat.div_lt_iff_lt_mul hp, Nat.succ_eq_add_one]
+  have : (a + 1) * p = a * p + p := Nat.succ_mul a p
+  omega
 
 /-- DM-RS resources of an occasion come first, then the periods: resource `d` of period `p`
 with `R` resources per occasion is number `p R + d`. -/
@@ -105,19 +111,20 @@ theorem resourceNumber_inj (p d p' d' r : Nat) (hd : d < r) (hd' : d' < r)
 def repetitionsValid (valid : List Bool) : Bool := valid.all id
 
 /-- Validity in unpaired spectrum: without TDD configuration the occasion does not precede an
-SS/PBCH block of the slot and is `N_gap` symbols after it; with it the occasion is in UL
-symbols, or `N_gap` symbols after the last DL and SS/PBCH symbols. -/
-@[req "REQ-38213-19.1-046" "REQ-38213-19.1-047" "REQ-38213-19.1-048" "REQ-38213-19.1-049"]
+SS/PBCH block of the slot and starts at least `N_gap` symbols after its last symbol; with it the
+occasion is in UL symbols, or starts at least `N_gap` symbols after the last DL and SS/PBCH
+symbols. Symbol indices `lastDl` and `s.2` are of the last symbol. -/
+@[req "REQ-38213-19.1-047" "REQ-38213-19.1-048" "REQ-38213-19.1-051"]
 def validNoTddOrTdd (tddConfigured withinUl : Bool) (start nGap : Nat)
     (ssbInSlot : List (Nat × Nat)) (lastDl : Option Nat) : Bool :=
   if tddConfigured then
-    withinUl || ((lastDl.map fun d => decide (d + nGap ≤ start)).getD true &&
-      ssbInSlot.all fun s => decide (s.2 + nGap ≤ start))
+    withinUl || ((lastDl.map fun d => decide (d + nGap < start)).getD true &&
+      ssbInSlot.all fun s => decide (s.2 + nGap < start))
   else
-    ssbInSlot.all fun s => decide (s.2 + nGap ≤ start)
+    ssbInSlot.all fun s => decide (s.2 + nGap < start)
 
 /-- A PUSCH occasion also may not overlap a valid PRACH occasion. -/
-@[req "REQ-38213-19.1-044" "REQ-38213-19.1-050" "REQ-38213-19.1-051"]
+@[req "REQ-38213-19.1-044" "REQ-38213-19.1-050"]
 def occasionValid (overlapsPrach tddValid : Bool) : Bool := !overlapsPrach && tddValid
 
 /-- The initial transmission of the transport block uses redundancy version 0 without

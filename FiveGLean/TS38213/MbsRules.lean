@@ -118,11 +118,6 @@ def spsAndDciResource (secondModeOne : Bool) (spsMulticastList : Bool) : Resourc
   if secondModeOne then .lastMulticastDci
   else if spsMulticastList then .spsMulticastList else .spsUnicastList
 
-/-- Unicast SPS with multicast bits: DCI bits decide, or the unicast SPS list. -/
-@[req "REQ-38213-18-091" "REQ-38213-18-095" "REQ-38213-18-096"]
-def unicastSpsResource (multicastDciBits : Bool) : ResourceFrom :=
-  if multicastDciBits then .lastMulticastDci else .spsUnicastList
-
 @[req "REQ-38213-18-098"]
 def muxRequired (subslot : Bool) : Bool := !subslot
 

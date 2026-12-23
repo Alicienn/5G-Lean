@@ -136,6 +136,8 @@ def spCsiNotSent (earliestStart dciEnd needed : Nat) : Option Bool :=
 
 /-- The pairs for which the smaller priority repetition is cancelled. -/
 inductive LowChannel | pucch | pusch | cgPusch | spCsiPusch | spsAckPucch
+  /-- PUCCH with HARQ-ACK of dynamically scheduled PDSCHs -/
+  | dgAckPucch
   deriving Repr, DecidableEq
 
 inductive HighChannel | srPucch | cgPusch | spsAckPucch | spCsiPusch | dgPusch
@@ -144,15 +146,16 @@ inductive HighChannel | srPucch | cgPusch | spsAckPucch | spCsiPusch | dgPusch
 @[req "REQ-38213-9-138" "REQ-38213-9-139" "REQ-38213-9-140" "REQ-38213-9-141"]
 def cancels (h : HighChannel) (l : LowChannel) : Bool :=
   match h, l with
-  | .srPucch, .pucch | .srPucch, .pusch | .srPucch, .cgPusch => true
-  | .cgPusch, .pucch => true
-  | .spsAckPucch, .spsAckPucch | .spsAckPucch, .cgPusch | .spsAckPucch, .spCsiPusch => true
+  | .srPucch, _ => true
+  | .cgPusch, .pucch | .cgPusch, .spsAckPucch | .cgPusch, .dgAckPucch => true
+  | .spsAckPucch, .spsAckPucch | .spsAckPucch, .pucch | .spsAckPucch, .cgPusch
+  | .spsAckPucch, .spCsiPusch => true
   | _, _ => false
 
 @[req "REQ-38213-9-142" "REQ-38213-9-143" "REQ-38213-9-144"]
 def cancelsSameCell (h : HighChannel) (l : LowChannel) : Bool :=
   match h, l with
-  | .spCsiPusch, .pucch => true
+  | .spCsiPusch, .pucch | .spCsiPusch, .spsAckPucch => true
   | .cgPusch, .cgPusch | .cgPusch, .spCsiPusch => true
   | .spCsiPusch, .cgPusch | .spCsiPusch, .spCsiPusch => true
   | _, _ => false

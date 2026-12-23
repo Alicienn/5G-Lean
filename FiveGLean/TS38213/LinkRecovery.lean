@@ -217,12 +217,12 @@ def bfrWindowStart (n mu : Nat) (kmac : Option Nat) : Nat := n + 4 + 2 ^ mu * km
 
 theorem newBeamSymbol_gt (n : Nat) : n < newBeamSymbol n := by simp [newBeamSymbol]
 
-/-- Default `q0` when not provided: RS of the active TCI states of the CORESETs in
+/-- Default `q0` when not provided: periodic RS of the active TCI states of the CORESETs in
 order of ascending monitoring periodicity (equal: descending CORESET index), at
 most `maxN` (two by default). Same order as for the RLM RSs. -/
 @[req "REQ-38213-6-004" "REQ-38213-6-008" "REQ-38213-6-009" "REQ-38213-6-010"]
 def defaultBfdSet (maxN : Nat) (cands : List TciRs) : List TciRs :=
-  (cands.mergeSort TciRs.before).take maxN
+  ((cands.filter (·.periodic)).mergeSort TciRs.before).take maxN
 
 theorem defaultBfdSet_length_le (n : Nat) (c : List TciRs) : (defaultBfdSet n c).length ≤ n := by
   simp [defaultBfdSet]; omega

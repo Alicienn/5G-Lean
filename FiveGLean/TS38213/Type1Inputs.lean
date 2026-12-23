@@ -83,10 +83,9 @@ theorem referenceRow_fits (e : Bool) (s0 s l x : Nat) (h : referenceRow e s0 s l
   · rw [ite_eq_right hc] at h
     cases h
 
-/-- The occasions depend on the SCS ratio `2^(μDL − μUL)`, on the TDD configuration and on
-`ca-SlotOffset` when provided. -/
-@[req "REQ-38213-9.1.2.1-027" "REQ-38213-9.1.2.1-028" "REQ-38213-9.1.2.1-029"]
-def scsRatio (muDl muUl : Nat) : Nat := 2 ^ (muDl - muUl)
+/-- The SCS ratio `2^(μDL − μUL)` as numerator and denominator. -/
+@[req "REQ-38213-9.1.2.1-027"]
+def scsRatio (muDl muUl : Nat) : Nat × Nat := (2 ^ (muDl - muUl), 2 ^ (muUl - muDl))
 
 /-! ### Serving cells in two sets -/
 
@@ -118,11 +117,11 @@ def unicastMulticastSets (cells : List (Nat × Bool × Bool)) : List Nat × List
 def maxCbgPerTb (multicastSet : Bool) (configured : Nat) : Nat :=
   if multicastSet then 1 else configured
 
-/-- With `mode1` there is one sub-codebook per `K_1` set, concatenated; without `fdmed` one
-codebook with the larger number of code words. -/
-@[req "REQ-38213-9.1.2.1-046" "REQ-38213-9.1.2.1-048"]
-def codeWords (fdmed mode1 : Bool) (unicast multicast : Nat) : Nat :=
-  if !fdmed && !mode1 then max unicast multicast else unicast
+/-- Without `fdmed-ReceptionMulticast` the codebook uses the larger number of code words of the
+unicast and multicast configurations. -/
+@[req "REQ-38213-9.1.2.1-048"]
+def codeWords (fdmed : Bool) (unicast multicast : Nat) : Nat :=
+  if !fdmed then max unicast multicast else unicast
 
 /-! ### Rows with several SLIVs -/
 

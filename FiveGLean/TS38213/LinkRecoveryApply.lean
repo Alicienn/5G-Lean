@@ -116,6 +116,6 @@ def recoverySpaceBeam (qNew : Beam) (afterDetection : Bool) (current : Beam) : B
 @[req "REQ-38213-6-065" "REQ-38213-6-066" "REQ-38213-6-067" "REQ-38213-6-068"]
 def pucchScellUsesNewBeam (spatialRelationProvided lrrNotSentOrOnPcell scellIndicated : Bool) :
     Bool :=
-  !spatialRelationProvided && lrrNotSentOrOnPcell && scellIndicated
+  spatialRelationProvided && lrrNotSentOrOnPcell && scellIndicated
 
 end FiveGLean.TS38213.Recovery

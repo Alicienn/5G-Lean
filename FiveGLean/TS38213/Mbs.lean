@@ -123,7 +123,7 @@ multiplexed, else a first mode multicast one. -/
 def resourceDci {α : Type} (lastUnicast lastFirstModeMulticast : Option α) : Option α :=
   lastUnicast.or lastFirstModeMulticast
 
-/-- Where the PUCCH configuration for first mode SPS plus second mode multicast comes from. -/
+/-- Where the PUCCH resource for unicast SPS plus multicast DCI HARQ-ACK comes from. -/
 inductive ResourceSource | spsUnicast | multicastConfig | unicastConfig
   deriving DecidableEq, Repr
 

@@ -223,6 +223,8 @@ structure Rx where
   tb2 : Option Bool := none
   cbg1 : List Bool := []
   cbg2 : List Bool := []
+  /-- scheduled by a DCI format that supports CBG based PDSCH receptions -/
+  byCbgDci : Bool := false
   deriving Repr, DecidableEq
 
 /-- The number of bits of one occasion, whatever is received. -/
@@ -313,14 +315,22 @@ theorem concatSets_eq (a b : List (CellCfg × List (Option Rx))) :
     concatSets a b = codebook (a ++ b) := by
   simp [concatSets, codebook]
 
-/-- `N^{received}` counts the transport blocks or CBGs received in the occasions; the PUCCH power
-uses their sum as `n_HARQ-ACK` for up to 11 UCI bits. -/
-@[req "REQ-38213-9.1.2.1-281" "REQ-38213-9.1.2.1-284" "REQ-38213-9.1.2.1-286"]
+/-- `N^{received}` counts the transport blocks received in the occasions, or, with CBG
+transmission and a DCI format that supports it, the CBGs received; with spatial bundling a PDSCH
+reception counts once. -/
+@[req "REQ-38213-9.1.2.1-284" "REQ-38213-9.1.2.1-286"]
 def nHarq (cells : List (CellCfg × List (Option Rx))) : Nat :=
   (cells.map fun c => (c.2.map fun r =>
     match r with
     | none => 0
-    | some x => if x.tb2.isSome && c.1.twoTb && !c.1.spatialBundling then 2 else 1).sum).sum
+    | some x =>
+      if c.1.cbg.isSome && x.byCbgDci then x.cbg1.length + x.cbg2.length
+      else if x.tb2.isSome && c.1.twoTb && !c.1.spatialBundling then 2 else 1).sum).sum
+
+/-- For up to 11 UCI bits the PUCCH power uses `n_HARQ-ACK`, the sum of the received counts. -/
+@[req "REQ-38213-9.1.2.1-281"]
+def nHarqPower (oUci : Nat) (cells : List (CellCfg × List (Option Rx))) : Option Nat :=
+  if oUci ≤ 11 then some (nHarq cells) else none
 
 theorem nHarq_le_bits (cells : List (CellCfg × List (Option Rx)))
     (h : ∀ c ∈ cells, c.1.cbg = none) : nHarq cells ≤ (codebook cells).length := by
@@ -333,7 +343,9 @@ theorem nHarq_le_bits (cells : List (CellCfg × List (Option Rx)))
     have key : ∀ l : List (Option Rx), (l.map fun r =>
         match r with
         | none => 0
-        | some x => if x.tb2.isSome && c.1.twoTb && !c.1.spatialBundling then 2 else 1).sum
+        | some x =>
+          if c.1.cbg.isSome && x.byCbgDci then x.cbg1.length + x.cbg2.length
+          else if x.tb2.isSome && c.1.twoTb && !c.1.spatialBundling then 2 else 1).sum
         ≤ l.length * width c.1 := by
       intro l
       induction l with
@@ -341,7 +353,9 @@ theorem nHarq_le_bits (cells : List (CellCfg × List (Option Rx)))
       | cons r rs ihr =>
         have hw : (match r with
           | none => 0
-          | some x => if x.tb2.isSome && c.1.twoTb && !c.1.spatialBundling then 2 else 1)
+          | some x =>
+            if c.1.cbg.isSome && x.byCbgDci then x.cbg1.length + x.cbg2.length
+            else if x.tb2.isSome && c.1.twoTb && !c.1.spatialBundling then 2 else 1)
             ≤ width c.1 := by
           unfold width
           rw [hc]
@@ -383,6 +397,6 @@ def noDaiMultiplexes (semiStatic receivedForPusch : Bool) : Bool :=
 /-- A DCI format switching the DL BWP is too late when it is within `N2` symbols before the
 first symbol of the PUSCH that carries the HARQ-ACK. -/
 @[req "REQ-38213-9.1.2.2-012"]
-def bwpSwitchTooLate (dciEnd puschStart n2 : Nat) : Bool := decide (puschStart < dciEnd + n2)
+def bwpSwitchTooLate (dciLast puschStart n2 : Nat) : Bool := decide (puschStart ≤ dciLast + n2)
 
 end FiveGLean.TS38213.Type1

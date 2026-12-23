@@ -268,15 +268,15 @@ inductive SecondSsb
   | noInformation
   deriving Repr, DecidableEq
 
-/-- `GSCN_ref + N_offset`, or the range without a Type0 CORESET for `k_SSB = 31` (FR1) or 15
+/-- `GSCN_ref + N_size N_offset` (`N_size = 3` in FR2-2, else 1), or the range without a Type0 CORESET for `k_SSB = 31` (FR1) or 15
 (FR2); an empty range means no information. -/
 @[req "REQ-38213-13-378" "REQ-38213-13-380" "REQ-38213-13-381"]
-def secondSsb (fr1 : Bool) (kSsb : Nat) (gscnRef : Int) (offset : Option Int)
+def secondSsb (fr1 fr22 : Bool) (kSsb : Nat) (gscnRef : Int) (offset : Option Int)
     (start stop : Int) : Option SecondSsb :=
   if kSsb = (if fr1 then 31 else 15) then
     if start = 0 ∧ stop = 0 then some .noInformation
     else some (.noneInRange (gscnRef - start) (gscnRef + stop))
-  else offset.map (fun o => .nearest (gscnRef + o))
+  else offset.map (fun o => .nearest (gscnRef + (if fr22 then 3 else 1) * o))
 
 /-- The UE may ignore the GSCN information when the second block gives no CORESET, or no block
 with one is found in time. -/

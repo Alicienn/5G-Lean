@@ -19,16 +19,15 @@ inductive CellGroup | mcg | scg
 inductive Css | type0 | type0A | type0B | type1 | type2 | type2A | type3
   deriving Repr, DecidableEq
 
-/-- The clause applies to both groups, except the Type0, 0A, 0B, 2 and 2A CSS sets for an SCG
-where the UE is not required to monitor them; in the SCG, secondary cells exclude the PSCell and
-"primary cell" means the PSCell. -/
-@[req "REQ-38213-10-001" "REQ-38213-10-002" "REQ-38213-10-003" "REQ-38213-10-004"]
-def applies (g : CellGroup) (s : Css) (required : Bool) : Bool :=
+/-- The clause applies to both cell groups, except that for an SCG the UE is not required to
+apply it for PDCCH monitoring in Type0, 0A, 0B, 2 and 2A CSS sets. -/
+@[req "REQ-38213-10-001"]
+def applies (g : CellGroup) (s : Css) : Bool :=
   match g, s with
-  | .scg, .type0 | .scg, .type0A | .scg, .type0B | .scg, .type2 | .scg, .type2A => required
+  | .scg, .type0 | .scg, .type0A | .scg, .type0B | .scg, .type2 | .scg, .type2A => false
   | _, _ => true
 
-theorem applies_mcg (s : Css) (r : Bool) : applies .mcg s r = true := by
+theorem applies_mcg (s : Css) : applies .mcg s = true := by
   cases s <;> rfl
 
 /-- Monitoring means receiving each candidate of the search space sets of the active BWP and

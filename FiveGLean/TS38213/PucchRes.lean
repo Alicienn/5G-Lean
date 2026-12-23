@@ -39,17 +39,19 @@ structure Cand where
   deriving Repr, DecidableEq
 
 /-- The case where the CCE index is taken from the level-16 candidate: the first set has the
-larger index, the first and third candidates share CCE and level, the second and fourth match
+larger index, the first and third candidates share the first CCE and have levels 8 and 16 or 16
+and 8, the second and fourth match
 them by index and level, the CORESET of the first set is one-symbol non-interleaved, and the
 second and fourth candidates start at different CCEs. -/
-@[req "REQ-38213-9.2.1-010" "REQ-38213-9.2.1-011" "REQ-38213-9.2.1-012" "REQ-38213-9.2.1-014"]
+@[req "REQ-38213-9.2.1-011" "REQ-38213-9.2.1-012" "REQ-38213-9.2.1-013" "REQ-38213-9.2.1-014"]
 def useLevel16 (set1 set2 : Nat) (c1 c2 c3 c4 : Cand) (nonInterleavedOneSymbol : Bool) : Bool :=
-  decide (set2 < set1) && c1.firstCce == c3.firstCce && c1.level == c3.level &&
+  decide (set2 < set1) && c1.firstCce == c3.firstCce &&
+    ((c1.level == 8 && c3.level == 16) || (c1.level == 16 && c3.level == 8)) &&
     c2.index == c1.index && c2.level == c1.level && c4.index == c3.index &&
     c4.level == c3.level && nonInterleavedOneSymbol && c2.firstCce != c4.firstCce
 
 /-- The first CCE of the level-16 candidate among the second and fourth ones. -/
-@[req "REQ-38213-9.2.1-013" "REQ-38213-9.2.1-015"]
+@[req "REQ-38213-9.2.1-015"]
 def level16Cce (c2 c4 : Cand) : Nat := if c2.level = 16 then c2.firstCce else c4.firstCce
 
 /-- The first and second hop of common resource `r`, in PRBs from the start of the uplink

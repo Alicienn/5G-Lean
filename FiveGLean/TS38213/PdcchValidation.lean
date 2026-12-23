@@ -172,10 +172,16 @@ theorem dormancyWithin_spec (b : Bool) (c : Bwp) :
     dormancyWithin b c = .dormant ↔ b = false := by
   cases b <;> cases c <;> simp [dormancyWithin]
 
-/-- The bitmap over the SCell groups: every activated SCell follows the bit of its group. -/
-@[req "REQ-38213-10.3-008" "REQ-38213-10.3-010" "REQ-38213-10.3-033" "REQ-38213-10.3-034"]
+/-- The bitmap over the SCell groups within Active Time: every activated SCell follows the bit of
+its group. -/
+@[req "REQ-38213-10.3-033" "REQ-38213-10.3-034"]
 def applyGroups (bitmap : List Bool) (scells : List (Nat × Bwp)) : List Bwp :=
   scells.map fun c => dormancyWithin (bitmap.getD c.1 true) c.2
+
+/-- The bitmap over the SCell groups outside Active Time. -/
+@[req "REQ-38213-10.3-008" "REQ-38213-10.3-010"]
+def applyGroupsOutside (bitmap : List Bool) (scells : List (Nat × Bwp)) : List Bwp :=
+  scells.map fun c => dormancyOutside (bitmap.getD c.1 true) c.2
 
 theorem applyGroups_length (b : List Bool) (s : List (Nat × Bwp)) :
     (applyGroups b s).length = s.length := by simp [applyGroups]

@@ -123,11 +123,13 @@ carrier indicator absent or 0); a `1` leaves the dormant BWP. -/
 def carriesDormancy (hasField : Bool) (carrierIndicator : Option Nat) : Bool :=
   hasField && carrierIndicator.all (· == 0)
 
-/-- DCI format 1_1 or 1_3 without scheduling (all zero or all one FDRA) indicates dormancy,
-with the fields of the scheduling information used as a bitmap. -/
-@[req "REQ-38213-10.3-041" "REQ-38213-10.3-045" "REQ-38213-10.3-046" "REQ-38213-10.3-048"]
-def dormancyOnly (fdra : List Bool) (dynamicSwitch : Bool) : Bool :=
-  Validation.allOnes fdra || (dynamicSwitch && Validation.allZeros fdra)
+/-- DCI format 1_1 or 1_3 without scheduling (all zero FDRA for resource allocation type 0, all
+one for type 1, either for dynamic switching) indicates dormancy, with the fields of the scheduling information used as a bitmap. -/
+@[req "REQ-38213-10.3-047" "REQ-38213-10.3-048" "REQ-38213-10.3-049"]
+def dormancyOnly (fdra : List Bool) (type0 dynamicSwitch : Bool) : Bool :=
+  if dynamicSwitch then Validation.allOnes fdra || Validation.allZeros fdra
+  else if type0 then Validation.allZeros fdra
+  else Validation.allOnes fdra
 
 /-- The fields of the scheduled transport blocks that form the dormancy bitmap. -/
 @[req "REQ-38213-10.3-051" "REQ-38213-10.3-052" "REQ-38213-10.3-053"]

@@ -259,11 +259,11 @@ theorem pucchSlotRs_same (qd n x : Nat) (h : x ∈ pucchSlotRs qd n) : x = qd :=
 
 /-! ### SRS -/
 
-/-- The SRS RS is `pathlossReferenceRS` of the resource set, updated by a MAC CE when
-`enablePL-RS-UpdateForPUSCH-SRS` is provided. -/
+/-- The SRS RS is `pathlossReferenceRS` of the resource set, updated by a MAC CE for an aperiodic
+or semi-persistent set when `enablePL-RS-UpdateForPUSCH-SRS` is provided. -/
 @[req "REQ-38213-7.3.1-012" "REQ-38213-7.3.1-013"]
-def srsRs (configured macCe : Option RsKind) (updateEnabled : Bool) : Option RsKind :=
-  if updateEnabled then macCe.or configured else configured
+def srsRs (configured macCe : Option RsKind) (updateEnabled periodic : Bool) : Option RsKind :=
+  if updateEnabled && !periodic then macCe.or configured else configured
 
 /-- The MIB SS/PBCH block without a configured RS nor `enableDefaultBeamPL-ForSRS`, or before
 dedicated parameters. -/

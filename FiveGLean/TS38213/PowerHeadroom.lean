@@ -83,15 +83,16 @@ carrier's slots that overlaps them. -/
 def typeBSlot (nominal : List Span) (others : List Span) : Option Span :=
   others.find? fun o => nominal.any (·.overlaps o)
 
-/-- A second, overlapping PUSCH is not considered when its DCI arrives after the first DCI
-occasion that followed the trigger, or when it starts after `T'_proc,2` before the first PUSCH
-on a configured grant. -/
+/-- A second PUSCH overlapping the first one is not considered: when the first is scheduled by a
+DCI format, if the second DCI comes in a later PDCCH monitoring occasion than the earliest DCI
+format after the trigger; when the first is on a configured grant, if the second starts less than
+`T'_proc,2` before the first or later. -/
 @[req "REQ-38213-7.7.1-016" "REQ-38213-7.7.1-017" "REQ-38213-7.7.1-018"
   "REQ-38213-7.7.1-020"]
-def ignoresSecondPusch (secondDciOccasion : Option Nat) (firstDciOccasion : Nat)
+def ignoresSecondPusch (overlaps : Bool) (firstDciOccasion secondDciOccasion : Option Nat)
     (firstStart secondStart tProc2 : Nat) : Bool :=
-  match secondDciOccasion with
-  | some o => decide (firstDciOccasion < o)
+  overlaps && match firstDciOccasion with
+  | some d => secondDciOccasion.any (fun o => decide (d < o))
   | none => decide (firstStart < secondStart + tProc2)
 
 /-! ### Reference parameter sets -/

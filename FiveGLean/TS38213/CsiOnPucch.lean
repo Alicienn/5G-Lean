@@ -39,6 +39,8 @@ structure Report where
   priority : Nat
   part1 : Nat
   part2 : Nat
+  /-- an LTM report (`ltm-CSI-ReportConfig`) -/
+  ltm : Bool := false
   deriving Repr, DecidableEq
 
 /-- `O_UCI`: HARQ-ACK, SR, Part 1 and Part 2 CSI bits and CRC bits. -/
@@ -54,11 +56,13 @@ def srBits (occasion : Bool) (bitsOfClause : Nat) : Nat := if occasion then bits
 
 /-! ### Quantities of the capacity -/
 
-/-- `N_sc,ctrl`: 12 subcarriers, over the OCC length for formats 2 and 3, over 4 for format 4
-with its OCC. -/
+/-- `N_sc,ctrl`: for format 2, 8 subcarriers (12 minus the 4 DM-RS ones), for format 3, 12, both
+over the OCC length when one is provided; for format 4, 12 over the OCC length. -/
 @[req "REQ-38213-9.2.5.2-017"]
 def nscCtrl (format occ : Nat) : Nat :=
-  if format = 4 then 12 / occ else if occ = 0 then 12 else 12 / occ
+  if format = 2 then (if occ = 0 then 8 else 8 / occ)
+  else if format = 4 then 12 / occ
+  else if occ = 0 then 12 else 12 / occ
 
 /-- `N_symb-UCI`: the PUCCH symbols, without the DM-RS symbols for formats 3 and 4. -/
 @[req "REQ-38213-9.2.5.2-018" "REQ-38213-9.2.5.2-019"]
@@ -99,12 +103,14 @@ theorem reported_fits (total : Nat) (fits : Nat → Bool) (h0 : fits 0 = true) :
     have := List.find?_eq_none.1 h 0 (by simp)
     exact absurd h0 this
 
-/-- The reports in the order of selection: ascending priority value, or descending when both
-`csi-ReportConfigToAddModList` and `ltm-CSI-ReportConfigToAddModList` are configured. -/
+/-- The reports in the order of selection: descending priority when both
+`csi-ReportConfigToAddModList` and `ltm-CSI-ReportConfigToAddModList` are configured (an LTM
+report has priority over every other one, TS 38.214 clause 5.2.5), otherwise ascending priority
+value. A smaller priority value is a higher priority. -/
 @[req "REQ-38213-9.2.5.2-026"]
 def selectionOrder (bothLists : Bool) (reports : List Report) : List Report :=
   reports.mergeSort fun a b =>
-    if bothLists then decide (b.priority ≤ a.priority) else decide (a.priority ≤ b.priority)
+    if bothLists && a.ltm != b.ltm then a.ltm else decide (a.priority ≤ b.priority)
 
 /-- The resource used for CSI without a PDCCH: the first of the resources (ordered by capacity)
 that holds the bits, else the last one, with report selection. -/

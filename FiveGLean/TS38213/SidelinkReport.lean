@@ -59,10 +59,11 @@ theorem reportOccasionOk_subset (all some : List Nat) (p : Nat) (h : reportOccas
   simp only [reportOccasionOk, List.all_eq_true] at h ⊢
   exact fun t ht => h t (hs t ht)
 
-/-- The bit generated when no PSFCH is expected back: ACK when no PSCCH was transmitted in any
-resource of the grant, else NACK (PSFCH not received for prioritisation, or PSSCH not sent). -/
+/-- The bit generated when no PSFCH is received: ACK when no PSCCH was transmitted in any resource
+of the grant and nothing blocked it; NACK when a transmitted PSSCH got no PSFCH for
+prioritisation, or prioritisation or channel access failure blocked the PSSCH. -/
 @[req "REQ-38213-16.5-014" "REQ-38213-16.5-016" "REQ-38213-16.5-018" "REQ-38213-16.5-020"]
-def reportWithoutPsfch (pscchTransmitted : Bool) : Bool := !pscchTransmitted
+def reportWithoutPsfch (pscchTransmitted blocked : Bool) : Bool := !pscchTransmitted && !blocked
 
 /-- The priority of those reports: the PSSCH priority for a NACK, the largest possible value of
 the grant for an ACK. -/
@@ -74,10 +75,12 @@ def reportPriority (ack : Bool) (psschPriority : Nat) (grantPriorities : List Na
 @[req "REQ-38213-16.5-013" "REQ-38213-16.5-023" "REQ-38213-16.5-064"]
 def pucchPriority (bitPriorities : List Nat) : Option Nat := bitPriorities.min?
 
-/-- A PUCCH resource indicator of zero, or no resource, means nothing is transmitted. -/
+/-- A PUCCH resource is not provided when the resource indicator and the PSFCH-to-HARQ timing
+indicator (if present) are both zero; without a resource nothing is transmitted. -/
 @[req "REQ-38213-16.5-054" "REQ-38213-16.5-055" "REQ-38213-16.5-058"]
-def pucchTransmitted (resourceIndicator : Nat) (resourceProvided : Bool) : Bool :=
-  resourceIndicator != 0 && resourceProvided
+def pucchTransmitted (resourceIndicator : Nat) (timing : Option Nat) (resourceProvided : Bool) :
+    Bool :=
+  resourceProvided && !(resourceIndicator == 0 && timing.getD 0 == 0)
 
 /-! ### Processing time (Table 16.5-1) -/
 

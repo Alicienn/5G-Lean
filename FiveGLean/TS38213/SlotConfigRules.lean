@@ -147,10 +147,19 @@ def assumedOnOtherCell (refDir other : Sym) : Sym :=
 theorem assumedOnOtherCell_conflict : assumedOnOtherCell .D .U = .F ∧ assumedOnOtherCell .U .D = .F := by
   decide
 
-/-- A DCI scheduled transmission on a symbol of another cell that is downlink on the reference
-cell. -/
-@[req "REQ-38213-11.1-137" "REQ-38213-11.1-138"]
-def refDownlinkDciTx (refSym : Sym) (dciTxOther : Bool) : Bool := refSym == .D && dciTxOther
+/-- With cells in different frequency bands, a DCI scheduled transmission on a symbol of another
+cell is sent although the symbol is downlink on the reference cell. -/
+@[req "REQ-38213-11.1-137"]
+def refDownlinkDciTx (differentBands : Bool) (refSym : Sym) (dciTxOther : Bool) : Bool :=
+  differentBands && refSym == .D && dciTxOther
+
+/-- With cells in different frequency bands, a higher layer configured reception on flexible
+symbols `set` of the reference cell is not required when a DCI format schedules a transmission
+on another cell in one of those symbols. -/
+@[req "REQ-38213-11.1-138"]
+def refFlexibleNotRequired (differentBands : Bool) (set : List Nat) (refFlexible : Nat → Bool)
+    (dciTxOther : List Nat) : Bool :=
+  differentBands && set.all refFlexible && set.any dciTxOther.contains
 
 /-- After these rules no directional collision remains among cells that the UE cannot use
 simultaneously. -/
@@ -199,10 +208,11 @@ def combinationOf (c : CellConfig) (sfiIndex : Nat) : Option (List Nat) :=
 def slotFormatsOf (c : CellConfig) (sfiIndex : Nat) : List (Option (List Sym)) :=
   ((combinationOf c sfiIndex).getD []).map sfiFormat
 
-/-- Reference SCSs: one for unpaired spectrum (plus SUL), DL and UL ones for paired. -/
-@[req "REQ-38213-11.1.1-011" "REQ-38213-11.1.1-012" "REQ-38213-11.1.1-821" "REQ-38213-11.1.1-822"]
-def refScs (paired : Bool) (dl ul : Nat) : Nat × Option Nat :=
-  if paired then (dl, some ul) else (dl, none)
+/-- Reference SCSs: DL and UL ones for paired spectrum; for unpaired spectrum one, plus the one
+of a configured supplementary UL carrier. -/
+@[req "REQ-38213-11.1.1-011" "REQ-38213-11.1.1-012"]
+def refScs (paired : Bool) (dl ul : Nat) (sul : Option Nat) : Nat × Option Nat :=
+  if paired then (dl, some ul) else (dl, sul)
 
 /-- The available RB set field: one bit without intra-cell guard bands, else one bit per RB
 set. -/

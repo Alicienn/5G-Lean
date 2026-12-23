@@ -166,10 +166,10 @@ theorem rPucchDedicated_lt (R n N pri : Nat) (hn : n < N) (hp : pri < 8)
       have h2 : pri * (R / 8) ≤ 7 * (R / 8) := Nat.mul_le_mul_right _ (by omega)
       omega
 
-/-- Slot of the PUCCH carrying the HARQ-ACK of a PDSCH ending in slot `nD`
-(`n_U = n_D + k`, in slots of the PUCCH numerology). -/
+/-- Slot of the PUCCH carrying the HARQ-ACK of a PDSCH ending in DL slot `nD`: `n + k`, with `n`
+the last UL slot overlapping `nD`, given by `lastUl`. -/
 @[req "REQ-38213-9.2.3-014"]
-def pucchSlot (nD k : Nat) : Nat := nD + k
+def pucchSlot (lastUl : Nat → Nat) (nD k : Nat) : Nat := lastUl nD + k
 
 /-- Table 9.2.3-1: a timing indicator field value selects the value of
 `dl-DataToUL-ACK` with that index. -/

@@ -48,12 +48,11 @@ def otherTotalDai (g : Nat) (laterWithoutGroup : Bool) (dai : Option Nat) : Opti
 theorem otherTotalDai_dropped (d : Option Nat) : otherTotalDai 1 true d = none := rfl
 
 /-- `q`, the number of requested groups, is 0 for one group and 1 for both. The DCI formats
-of one occasion with `q = 0` do not differ in `g`. -/
+of one occasion that have `q = 0` do not differ in `g`. -/
 @[req "REQ-38213-9.1.3.3-010" "REQ-38213-9.1.3.3-011" "REQ-38213-9.1.3.3-012"
   "REQ-38213-9.1.3.3-013"]
 def consistent (dcis : List Dci) : Bool :=
-  !(dcis.all (·.requested == some false)) ||
-    (dcis.filterMap (·.group)).eraseDups.length ≤ 1
+  ((dcis.filter (·.requested == some false)).filterMap (·.group)).eraseDups.length ≤ 1
 
 /-- The first codebook holds the DCI formats with the same `g` and `h(g)`, and those without
 `g` or `h` that are associated with them; at least one of them must give an `h(g)` value. -/

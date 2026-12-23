@@ -146,7 +146,7 @@ def configuredReceive (dciTransmitsInSet : Bool) : Bool := !dciTransmitsInSet
 
 /-- A configured UL transmission may not be cancelled within `T_proc,2` of the DCI. -/
 @[req "REQ-38213-17.2-020" "REQ-38213-17.2-021"]
-def cancelUl (firstSymbol pdcchEnd tProc : Nat) : Bool := decide (pdcchEnd + tProc ≤ firstSymbol)
+def cancelUl (firstSymbol pdcchEnd tProc : Nat) : Bool := decide (pdcchEnd + tProc < firstSymbol)
 
 /-- SRS symbols within `T_proc,2` of the DCI stay, the later ones are cancelled. -/
 @[req "REQ-38213-17.2-022" "REQ-38213-17.2-023"]

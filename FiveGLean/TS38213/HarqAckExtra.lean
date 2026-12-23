@@ -100,10 +100,10 @@ def nTbMax (maxCodeWords : Nat) (spatialBundling cbgConfigured ndiConfigured : B
 
 /-- `N_CBG/TB`: the number of HARQ-ACK bits per transport block of clause 9.1.1 when
 `maxCodeBlockGroupsPerTransportBlock` is provided and CBG based one-shot feedback is configured,
-otherwise 1. -/
+otherwise 0. -/
 @[req "REQ-38213-9.1.4-010"]
 def nCbgPerTb (maxCbgProvided cbgOneShot : Bool) (bitsPerTb : Nat) : Nat :=
-  if maxCbgProvided && cbgOneShot then bitsPerTb else 1
+  if maxCbgProvided && cbgOneShot then bitsPerTb else 0
 
 /-- `N_NDI`: one NDI bit per transport block when NDI feedback is configured. -/
 @[req "REQ-38213-9.1.4-012"]

@@ -78,11 +78,11 @@ def positioningRs (configured : Option Nat) (fallback : Nat) : Nat := configured
 @[req "REQ-38213-7.3.1-065"]
 def estimates (capability : Nat) : Nat := 4 + capability
 
-/-- In RRC_INACTIVE (or outside the BWP for RedCap hopping) the UL BWP is that of the NUL or SUL
-configuration. -/
+/-- In RRC_INACTIVE the UL BWP is that of the NUL or SUL configuration; for RedCap SRS frequency
+hopping outside the active or initial BWP it is the BWP of `SRS-PosTx-Hopping`. -/
 @[req "REQ-38213-7.3.1-066" "REQ-38213-7.3.1-068" "REQ-38213-7.3.1-070" "REQ-38213-7.3.1-071"]
-def srsBwp {α : Type} (inactive : Bool) (active configured : α) : α :=
-  if inactive then configured else active
+def srsBwp {α : Type} (inactive hopping : Bool) (active inactiveBwp hoppingBwp : α) : α :=
+  if hopping then hoppingBwp else if inactive then inactiveBwp else active
 
 /-- Without a usable `pathlossReferenceRS-Pos` the UE uses the SS/PBCH block of its MIB. -/
 @[req "REQ-38213-7.3.1-069"]

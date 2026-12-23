@@ -19,19 +19,26 @@ multiplexed in a resource of that list. -/
 @[req "REQ-38213-9.2.5-007" "REQ-38213-9.2.5-003"]
 def useMultiCsiList (listProvided overlapping : Bool) : Bool := listProvided && overlapping
 
-/-- Without `simultaneousHARQ-ACK-CSI` the CSI reports are dropped. -/
+/-- PUCCH formats 2, 3 and 4 are expected to have the same `simultaneousHARQ-ACK-CSI`
+configuration. -/
 @[req "REQ-38213-9.2.5-009"]
 def simultaneousConsistent (f2 f3 f4 : Bool) : Bool := f2 == f3 && f3 == f4
 
-/-- For sizing, a CSI report is assumed to have rank 1 (or `{1,1}`), each CRI of Mode 2 a
-resource pair, and each of `M` sub-reports rank 1. -/
+/-- What a CSI report is assumed to indicate when the PUCCH resource is sized: its rank, and
+whether each CRI of Mode 2 is a resource pair. -/
 structure SizingAssumption where
   rank : Nat
   pairPerCri : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-9.2.5-010" "REQ-38213-9.2.5-011" "REQ-38213-9.2.5-012" "REQ-38213-9.2.5-013"]
-def sizingAssumption (mode2 : Bool) : SizingAssumption := ⟨1, mode2⟩
+@[req "REQ-38213-9.2.5-013"]
+def sizingAssumption (mode2 r19 modeB : Bool) (allowedRanks : List Nat) : SizingAssumption :=
+  let rank :=
+    if !r19 then 1
+    else if modeB then 4
+    else if allowedRanks.any (fun r => 5 ≤ r) then 8
+    else 1
+  ⟨rank, mode2⟩
 
 /-- A group of overlapping PUCCHs and PUSCHs is multiplexed when the UE is configured to mux the
 UCI types or priorities and at least one transmission answers a DCI format. -/
