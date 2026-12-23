@@ -180,7 +180,7 @@ theorem Loss.run_invariant (m n : Nat) (h : m ≤ 100) :
 
 /-- With a reduction of `m` percent, exactly the floor of `m` percent of the
 offered messages is discarded. -/
-@[req "REQ-29274-12.3.9.2.1-003"]
+@[req "REQ-29274-12.3.9.2.1-003" "REQ-29274-12.3.9.2.1-002"]
 theorem Loss.run_dropped (m n : Nat) (h : m ≤ 100) : (Loss.run m n).dropped = n * m / 100 := by
   obtain ⟨_, h2, h3⟩ := Loss.run_invariant m n h
   omega
@@ -199,7 +199,8 @@ inductive Category where
   deriving DecidableEq, Repr
 
 /-- Rank: a higher rank is throttled in preference. -/
-@[req "REQ-29274-12.3.9.3.2-003" "REQ-29274-12.3.9.3.2-008"]
+@[req "REQ-29274-12.3.9.3.2-003" "REQ-29274-12.3.9.3.2-008"
+  "REQ-29274-12.3.9.3.2-007" "REQ-29274-12.3.9.3.2-016"]
 def Category.rank : Category → Nat
   | .mobility => 0 | .release => 1 | .miscellaneous => 2 | .newBearer => 3
 

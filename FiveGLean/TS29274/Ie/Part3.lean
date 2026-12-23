@@ -575,7 +575,7 @@ def secondaryRatUsageDataReport : IeDef :=
 def usageReportForSgw (vs : Env) : Bool := bitAt vs 0 2
 
 /-- The SGW forwards the report to the PGW when IRPGW is set. -/
-@[req "REQ-29274-8.132-008"]
+@[req "REQ-29274-8.132-008" "REQ-29274-7.3.14-046"]
 def usageReportForPgw (vs : Env) : Bool := bitAt vs 0 1
 
 /-- UP Function Selection Indication Flags (clause 8.133): DCNR bit 1. -/

@@ -793,3 +793,32 @@ link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-007	FiveGLean.TS29274.Ie.praAdditi
 link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-001	FiveGLean.TS29274.Ie.praInformation	8569f7e2b86d09d7	2b3307459e2bf52f	f4a6c8eff8af1bcb	[octets 3,
 link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-002	FiveGLean.TS29274.Ie.praInformation	c3e07ca078a5888a	2b3307459e2bf52f	f4a6c8eff8af1bcb	[octets 3,
 link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-009	FiveGLean.TS29274.Ie.praInformation	a24bb29ef2a86b24	2b3307459e2bf52f	f4a6c8eff8af1bcb	!(bitAt v 1 4 && bitAt v 1 3)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.11-004	FiveGLean.TS29274.ControlPolicy.levelsAllowed	051bb2a1fb59e24a	c56fc91cf16fa13c	7cbc908771b21407	(p.nodeLevel, p.nodeLevel && p.apnLevel)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-172	FiveGLean.TS29274.SessionResponse.createdBearers	c79b54a9adff58c4	955929fbf29e1f72	6f1bfb883d1751a3	if sgwChange || restoration then !bearers.isEmpty else bearers.length == 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-291	FiveGLean.TS29274.SessionResponse.userPlaneInterface	84d501fc38c860cd	db57810a7b705294	1426ae3c8c68f8ab	if s4u then "S4" else if s11uFlag then "S11-U" else "S1-U"
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-029	FiveGLean.TS29274.SessionResponse.apnLoadInstances	cfba56f4f20b6d5a	987e3f4b9bdc4e1a	701917efd6fc32b7	apns.take 10
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-027	FiveGLean.TS29274.SessionResponse.apnLoadInstances	cfba56f4f20b6d5a	987e3f4b9bdc4e1a	701917efd6fc32b7	apns.take 10
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-034	FiveGLean.TS29274.SessionResponse.apnLoadInstances	cfba56f4f20b6d5a	987e3f4b9bdc4e1a	701917efd6fc32b7	apns.take 10
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-030	FiveGLean.TS29274.SessionResponse.sgwLoad	cc09b99b46b03297	dda9683b7bbae2a1	1f3735677c47fd0f	(if supported then received else []) ++ (if supported && active then [own] else [])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-033	FiveGLean.TS29274.SessionResponse.overloadInfo	942f2dcf50930ba3	d899cfcbd31433e2	9ab80d23ad314e47	if supported && active && overloaded then [own] else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-036	FiveGLean.TS29274.SessionResponse.overloadInfo	20d701c53aa71e28	d899cfcbd31433e2	9ab80d23ad314e47	if supported && active && overloaded then [own] else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-037	FiveGLean.TS29274.SessionResponse.overloadInfo_single	623387751f6eeca8	5f55c5e80f8bf00b	1830f842b2df0cc7	theorem overloadInfo_single (a b c : Bool) (n : Nat) : (overloadInfo a b c n).length ≤ 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-035	FiveGLean.TS29274.SessionResponse.overloadInfo_single	623387751f6eeca8	5f55c5e80f8bf00b	1830f842b2df0cc7	theorem overloadInfo_single (a b c : Bool) (n : Nat) : (overloadInfo a b c n).length ≤ 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-042	FiveGLean.TS29274.SessionResponse.overloadInfo_single	623387751f6eeca8	5f55c5e80f8bf00b	1830f842b2df0cc7	theorem overloadInfo_single (a b c : Bool) (n : Nat) : (overloadInfo a b c n).length ≤ 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.15-001	FiveGLean.TS29274.MessageRules.pgwInitiatedPath	9e2c42dcdbb81545	c1595f07325b2e0e	dbdbe52a53b8710f	requestPath b a
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.15-032	FiveGLean.TS29274.SessionResponse.reportingElement	f2283f246ffc0c0c	dcdf79dd4439d663	2a269ea446b93f2f	startOrStop && (i == .s5 || i == .s8 || i == .s4 || i == .s11)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-011	FiveGLean.TS29274.SessionResponse.csids	2db1df677adb10ad	bb1de4373a2f8937	ac0a687858095cb7	if i == .s11 then pgw.toList ++ sgw.toList else pgw.toList
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-012	FiveGLean.TS29274.SessionResponse.csids	00f32ab6a8919b4b	bb1de4373a2f8937	ac0a687858095cb7	if i == .s11 then pgw.toList ++ sgw.toList else pgw.toList
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.4-045	FiveGLean.TS29274.SessionResponse.bearerCause	d7a088e04ccdb265	1d4ed6d8143d4bd4	2ae87b5caa1edc93	if accepted then 16 else reason
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-047	FiveGLean.TS29274.SessionResponse.bearerCause	472d26ac61733cef	1d4ed6d8143d4bd4	2ae87b5caa1edc93	if accepted then 16 else reason
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-065	FiveGLean.TS29274.SessionResponse.bearerCause	472d26ac61733cef	1d4ed6d8143d4bd4	2ae87b5caa1edc93	if accepted then 16 else reason
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-046	FiveGLean.TS29274.MobilityRules.distributeVectors	6bdf9d0b0d07614f	b61b9ab87bc064f2	09f4e2f9ee82021b	if sender == .amf || receiver == .amf then [] else if samePlmn then vectors else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.83-002	FiveGLean.TS29274.MobilityRules.restartNotification	e54c35f6e72b4bc6	c9d739880b1da0e4	7c900ef4968acbd7	(prnBoth && restarted, prnBoth && failed)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-004	FiveGLean.TS29274.Header.firstOctet_bits	8f9ddc351f45302e	758e004848484256	4a6b71f9b931b5ef	h.firstOctet / 16 % 2 = 1 ↔ h.piggyback = true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.7-004	FiveGLean.TS29274.IeDef.decode	479c29666747c7e6	6105329ddca31c89	a0b368972c33af33	| some (vs, _) =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.14-046	FiveGLean.TS29274.Ie.usageReportForPgw	2e7d8beb8c06a2ae	7bb1cbbfebe52826	0d5821c8765a6007	bitAt vs 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.9-002	FiveGLean.TS29274.Transport.forwardedDestination	fda444766388512d	46ddb4fb150c7d40	d5519c05275d7b23	controlPlaneAddress.getD (reply e).dst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.2.1-002	FiveGLean.TS29274.LoadControl.Loss.run_dropped	789c8380a1a26678	421f05728d29cf5d	c49401fecdba959b	(Loss.run m n).dropped = n * m / 100
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.2-007	FiveGLean.TS29274.LoadControl.Category.rank	2df9ddb27f7f0a11	e5741ddb90cb77ad	c1cf5117e7d320af	| .mobility => 0 | .release => 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.2-016	FiveGLean.TS29274.LoadControl.Category.rank	bccea6f94ef53aca	e5741ddb90cb77ad	c1cf5117e7d320af	| .mobility => 0 | .release => 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-025	FiveGLean.TS29274.HeaderUse.alwaysNoTeid₂	0760bd515ee64c74	df95b1b4871575a3	c7227d989f60680f	.ueRegistrationQuery => true

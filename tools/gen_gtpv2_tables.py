@@ -209,6 +209,56 @@ def ident(name, used):
     used.add(candidate.lower())
     return candidate
 
+# A sentence that only states the multiplicity a row without `multiple` has.
+ONE_ONLY = re.compile(
+    r"When present, the (?:MME/S4-SGSN|SGW|TWAN/ePDG|ePDG) shall provide only one instance of this "
+    r"IE, representing its (?:node level load|overload) information\."
+    r"|Only one IE with this type and instance value shall be included and this shall represent "
+    r"the Default Bearer\.")
+# A sentence that only states that a mandatory row is included.
+PRESENT_ONLY = re.compile(
+    r"This IE shall be included to indicate the default bearer associated with the PDN "
+    r"connection\.")
+# A load or overload information sentence: who may send it, on which interfaces, when.
+IFS = r"(?P<ifs>S\d+[ab]?(?:(?:/| or )S\d+[ab]?)*)(?: interface)?,?"
+SENDER = r"(?P<sender>MME/S4-SGSN|SGW|PGW|TWAN/ePDG|ePDG)"
+ACCESS = (r"for the PLMN to which the access network node, i\.e\. [^.]*?(?:\.[^.]*?)??,? ?belongs")
+SCOPE = (r"(?P<scope>for the PLMN to which the PGW belongs|in the network|" + ACCESS + r")"
+         r"(?: \(see clause [\d.]+\))?\.")
+OVERLOAD = re.compile(
+    r"During an overload condition, the " + SENDER + r" may include this IE (?:over|on) the " + IFS +
+    r" if the overload control feature is supported by the (?P=sender) and (?:and )?is activated "
+    + SCOPE)
+LOAD = re.compile(
+    r"The " + SENDER + r" may include this IE,? (?:over|on) the " + IFS +
+    r"(?:, providing (?:its node level|(?P<apn>APN level)) load information,)? if the "
+    r"(?:APN level )?load control feature is supported by the (?P=sender) and is activated "
+    + SCOPE)
+ACTIVATED = {"for the PLMN to which the PGW belongs": "activatedForPgwPlmn",
+             "in the network": "activatedInNetwork"}
+
+
+def inclusion(sentence):
+    """(parameters, interfaces, sender) of an inclusion rule, or None."""
+    match = OVERLOAD.fullmatch(sentence) or LOAD.fullmatch(sentence)
+    if not match:
+        return None
+    overload = match.re is OVERLOAD
+    apn = not overload and match["apn"]
+    supported = "overloadSupported" if overload else "apnLoadSupported" if apn else "loadSupported"
+    params = [supported, ACTIVATED.get(match["scope"], "activatedForAccessPlmn")]
+    if overload:
+        params.append("overloaded")
+    return params, re.findall(r"S\d+[ab]?", match["ifs"]), match["sender"]
+
+
+def rule(name, label, rid, params, ifs, sender):
+    items = ", ".join(f'"{i}"' for i in ifs)
+    return (f"/-- {label}: whether the {sender} may include it on an interface. -/\n"
+            f'@[req "{rid}"]\n'
+            f"def {name}Allowed\n    ({' '.join(params)} : Bool) (interface : String) : Bool :=\n"
+            f"  {' && '.join(params)} &&\n    [{items}].contains interface\n")
+
 
 def generate(clause, known, types, used_tables, unresolved, leftovers):
     tabs = []
@@ -238,7 +288,7 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
                 continue
             if p is None:
                 continue
-            ies.append({"name": name, "code": code, "ins": int(ins), "reqs": [],
+            ies.append({"name": name, "code": code, "ins": int(ins), "reqs": [], "multi": False,
                         "conds": [{"p": p, "text": cond}]})
         t["ies"] = ies
     flat = [(t, ie, c) for t in tabs for ie in t["ies"] for c in ie["conds"]]
@@ -254,9 +304,19 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
             leftovers.append((rid, sentence))
             continue
         cursor = hit
-        if MULTI_ONLY.fullmatch(sentence):
-            flat[hit][1]["multi"] = True
-            flat[hit][1]["reqs"].append(rid)
+        row = flat[hit][1]
+        if found := inclusion(sentence):
+            row.setdefault("rules", []).append((rid, found))
+        elif MULTI_ONLY.fullmatch(sentence):
+            row["multi"] = True
+            row["reqs"].append(rid)
+        elif ONE_ONLY.fullmatch(sentence):
+            if row["multi"] or any(MULTI.search(c["text"]) for c in row["conds"]):
+                sys.exit(f"{rid}: a repeatable row cannot state a single instance")
+            row["reqs"].append(rid)
+        elif PRESENT_ONLY.fullmatch(sentence) and \
+                next((c["p"] for c in row["conds"] if c["p"]), "O") == "M":
+            row["reqs"].append(rid)
     out = []
     for t in tabs:
         name = re.sub(r"\s*\(.*?\)", "", t["caption"])
@@ -269,17 +329,21 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
         out.append(f"namespace {tname}\n")
         for ie in t["ies"]:
             multi = ""
-            if ie["reqs"] or any(MULTI.search(c["text"]) for c in ie["conds"]):
+            if ie["multi"] or any(MULTI.search(c["text"]) for c in ie["conds"]):
                 multi = ", multiple := true"
             rname = ident(ie["name"], used)
             row_names.append(rname)
             first = next((c["p"] for c in ie["conds"] if c["p"]), "O")
             reqs = sorted(set(ie["reqs"]))
             if len(reqs) > 4:
-                sys.exit(f"{name}: {ie['name']} states its multiplicity in more than 4 sentences")
+                sys.exit(f"{name}: {ie['name']} carries more than 4 sentences")
             out.append(f"/-- {ie['name']}. -/\n{attr(reqs)}def {rname} : Row :=\n  "
                        f"{{ ieType := {ie['code']}, inst := {ie['ins']}, "
                        f"presence := .{PRESENCE[first]}{multi} }}\n")
+        for rname, ie in zip(row_names, t["ies"]):
+            for k, (rid, found) in enumerate(ie.get("rules", [])):
+                suffix = "" if k == 0 else str(k + 1)
+                out.append(rule(rname + suffix, ie["name"], rid, *found))
         body = ",\n      ".join(row_names)
         out.append(f"/-- {name}. -/\ndef table : Table :=\n  [ {body} ]\n")
         out.append(f"end {tname}\n")

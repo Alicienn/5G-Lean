@@ -39,7 +39,8 @@ theorem forwardResponse_returns (r : Addressing) (a p : Nat) :
 
 /-- Location, CSG and H(e)NB reporting are started or stopped by an element with
 the matching Action on S5/S8 and S4/S11. -/
-@[req "REQ-29274-7.2.2-007" "REQ-29274-7.2.2-008" "REQ-29274-7.2.2-009"]
+@[req "REQ-29274-7.2.2-007" "REQ-29274-7.2.2-008"
+  "REQ-29274-7.2.2-009" "REQ-29274-7.2.15-032"]
 def reportingElement (startOrStop : Bool) (i : Interface) : Bool :=
   startOrStop && (i == .s5 || i == .s8 || i == .s4 || i == .s11)
 
@@ -84,19 +85,22 @@ def epcoElement (returns supported epcosi : Bool) : Bool := returns && supported
 /-- A list of bearers is a list of elements of one type and instance. S2a/S2b
 takes one bearer context, except on S2b in an ePDG triggered restoration, which
 takes one or more. -/
-@[req "REQ-29274-7.2.2-032" "REQ-29274-7.2.2-033"]
+@[req "REQ-29274-7.2.2-032" "REQ-29274-7.2.2-033"
+  "REQ-29274-7.2.1-170"]
 def bearerCountOk (i : Interface) (restoration : Bool) (created : Nat) : Bool :=
   if i == .s2a || i == .s2b then created == 1 || (i == .s2b && restoration && 1 ≤ created)
   else 1 ≤ created
 
 /-- One bearer for the attach like procedures, one or more for handovers and
 updates with an SGW change or an MME triggered restoration. -/
-@[req "REQ-29274-7.2.2-034" "REQ-29274-7.2.2-035"]
+@[req "REQ-29274-7.2.2-034" "REQ-29274-7.2.2-035"
+  "REQ-29274-7.2.1-172"]
 def createdBearers (sgwChange restoration : Bool) (bearers : List Nat) : Bool :=
   if sgwChange || restoration then !bearers.isEmpty else bearers.length == 1
 
 /-- Every bearer context reports success or the reason of failure. -/
-@[req "REQ-29274-7.2.2-106"]
+@[req "REQ-29274-7.2.2-106" "REQ-29274-7.2.4-045"
+  "REQ-29274-7.2.8-047" "REQ-29274-7.2.8-065"]
 def bearerCause (accepted : Bool) (reason : Nat) : Nat := if accepted then 16 else reason
 
 /-! ## Peer contact, gateway addresses and restoration -/
@@ -108,7 +112,8 @@ def chargingGatewayOk (name address : Option Nat) : Bool := !(name.isSome && add
 
 /-- FQ-CSIDs: the PGW's is sent on S5/S8 and S2a/S2b and forwarded by the SGW,
 the SGW adds its own on S11. -/
-@[req "REQ-29274-7.2.2-040" "REQ-29274-7.2.2-041"]
+@[req "REQ-29274-7.2.2-040" "REQ-29274-7.2.2-041"
+  "REQ-29274-7.2.3-011" "REQ-29274-7.2.3-012"]
 def csids (pgw sgw : Option Nat) (i : Interface) : List Nat :=
   if i == .s11 then pgw.toList ++ sgw.toList else pgw.toList
 
@@ -154,12 +159,14 @@ theorem pauseFlags_notify_needs_enable (s e n : Bool)
 
 /-- The PGW's overload information is tied to the node identity when it is
 included and either meant for the node or sent with a rejection. -/
-@[req "REQ-29274-7.2.2-055" "REQ-29274-7.2.2-056"]
+@[req "REQ-29274-7.2.2-055" "REQ-29274-7.2.2-056"
+  "REQ-29274-7.2.10.1-023" "REQ-29274-7.2.3-020"]
 def pgwOciFlag (ociIncluded associateWithNode rejected : Bool) : Bool :=
   ociIncluded && (associateWithNode || rejected)
 
 /-- The same for the SGW's own information. -/
-@[req "REQ-29274-7.2.2-058" "REQ-29274-7.2.2-059"]
+@[req "REQ-29274-7.2.2-058" "REQ-29274-7.2.2-059"
+  "REQ-29274-7.2.10.1-025" "REQ-29274-7.2.3-022"]
 def sgwOciFlag (ociIncluded associateWithNode rejected : Bool) : Bool :=
   ociIncluded && (associateWithNode || rejected)
 
@@ -167,7 +174,8 @@ def sgwOciFlag (ociIncluded associateWithNode rejected : Bool) : Bool :=
 
 /-- Node level load information of the PGW, forwarded by the SGW; up to ten APN
 level instances. -/
-@[req "REQ-29274-7.2.2-070"]
+@[req "REQ-29274-7.2.2-070" "REQ-29274-7.2.10.1-029"
+  "REQ-29274-7.2.3-027" "REQ-29274-7.2.8-034"]
 def apnLoadInstances (apns : List Nat) : List Nat := apns.take 10
 
 theorem apnLoadInstances_le (a : List Nat) : (apnLoadInstances a).length ≤ 10 := by
@@ -175,18 +183,21 @@ theorem apnLoadInstances_le (a : List Nat) : (apnLoadInstances a).length ≤ 10 
 
 /-- The SGW forwards the APN level information if it supports it, and adds one
 node level instance of its own if load control is active. -/
-@[req "REQ-29274-7.2.2-071" "REQ-29274-7.2.2-072" "REQ-29274-7.2.2-073"]
+@[req "REQ-29274-7.2.2-071" "REQ-29274-7.2.2-072"
+  "REQ-29274-7.2.2-073" "REQ-29274-7.2.10.1-030"]
 def sgwLoad (supported active : Bool) (own : Nat) (received : List Nat) : List Nat :=
   (if supported then received else []) ++ (if supported && active then [own] else [])
 
 /-- Overload information: from the PGW when in overload, forwarded by the SGW,
 which adds one instance of its own. -/
-@[req "REQ-29274-7.2.2-074" "REQ-29274-7.2.2-077"]
+@[req "REQ-29274-7.2.2-074" "REQ-29274-7.2.2-077"
+  "REQ-29274-7.2.10.1-033" "REQ-29274-7.2.10.1-036"]
 def overloadInfo (supported active overloaded : Bool) (own : Nat) : List Nat :=
   if supported && active && overloaded then [own] else []
 
 /-- The SGW gives one instance for its own overload. -/
-@[req "REQ-29274-7.2.2-078"]
+@[req "REQ-29274-7.2.2-078" "REQ-29274-7.2.10.1-037"
+  "REQ-29274-7.2.3-035" "REQ-29274-7.2.8-042"]
 theorem overloadInfo_single (a b c : Bool) (n : Nat) : (overloadInfo a b c n).length ≤ 1 := by
   unfold overloadInfo
   split <;> simp
@@ -226,7 +237,8 @@ def sgiTunnel (nonIp udpTunnel : Bool) (address : Nat) (port : Option Nat) :
 
 /-- The S1-U or S11-U tunnel of the SGW follows the S11-U Tunnel flag of the
 request. -/
-@[req "REQ-29274-7.2.2-107" "REQ-29274-7.2.2-108" "REQ-29274-7.2.2-121"]
+@[req "REQ-29274-7.2.2-107" "REQ-29274-7.2.2-108"
+  "REQ-29274-7.2.2-121" "REQ-29274-7.2.1-291"]
 def userPlaneInterface (s11uFlag s4u : Bool) : String :=
   if s4u then "S4" else if s11uFlag then "S11-U" else "S1-U"
 

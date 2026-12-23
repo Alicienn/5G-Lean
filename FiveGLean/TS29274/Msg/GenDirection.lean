@@ -532,6 +532,31 @@ def mbmsSessionStopResponseLeg1 : List Leg :=
 def mbmsSessionStopResponseLegs : List Leg :=
   mbmsSessionStopResponseLeg1
 
+/-- Senders and receivers of the Modify Bearer Request. -/
+@[req "REQ-29274-7.2.7-001"]
+def modifyBearerRequestDirection : List (List String × List String) :=
+  [(["MME", "S4-SGSN"], ["SGW"]), (["SGW"], ["PGW"])]
+
+/-- Senders and receivers of the PGW Downlink Triggering Notification. -/
+@[req "REQ-29274-7.9.7-001"]
+def pgwDownlinkTriggeringNotificationDirection : List (List String × List String) :=
+  [(["PGW"], ["SGW"]), (["SGW"], ["MME", "S4-SGSN"])]
+
+/-- Senders and receivers of the UE Registration Query Request. -/
+@[req "REQ-29274-7.3.21-001"]
+def ueRegistrationQueryRequestDirection : List (List String × List String) :=
+  [(["S4-SGSN"], ["MME"])]
+
+/-- Senders and receivers of the PGW Restart Notification. -/
+@[req "REQ-29274-7.9.5-001"]
+def pgwRestartNotificationDirection : List (List String × List String) :=
+  [(["SGW"], ["MME", "S4-SGSN"])]
+
+/-- Senders and receivers of the Modify Access Bearers Request. -/
+@[req "REQ-29274-7.2.24-001"]
+def modifyAccessBearersRequestDirection : List (List String × List String) :=
+  [(["MME"], ["SGW"])]
+
 /-- Legs by message type code. -/
 def legsByType : List (Nat × List Leg) :=
   [(32, createSessionRequestLegs),

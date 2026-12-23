@@ -76,10 +76,12 @@ def ueTimeZone : Row :=
   { ieType := 114, inst := 0, presence := .conditionalOptional }
 
 /-- MME/S4-SGSN's Overload Control Information. -/
+@[req "REQ-29274-7.2.17.1-014"]
 def mmeS4SGSNsOverloadControlInformation : Row :=
   { ieType := 180, inst := 0, presence := .optional }
 
 /-- SGW's Overload Control Information. -/
+@[req "REQ-29274-7.2.17.1-017"]
 def sgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 1, presence := .optional }
 
@@ -95,6 +97,20 @@ def secondaryRATUsageDataReport : Row :=
 /-- PSCell ID. -/
 def pscellID : Row :=
   { ieType := 217, inst := 0, presence := .conditionalOptional }
+
+/-- MME/S4-SGSN's Overload Control Information: whether the MME/S4-SGSN may include it on an interface. -/
+@[req "REQ-29274-7.2.17.1-013"]
+def mmeS4SGSNsOverloadControlInformationAllowed
+    (overloadSupported activatedForPgwPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForPgwPlmn && overloaded &&
+    ["S11", "S4"].contains interface
+
+/-- SGW's Overload Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.17.1-016"]
+def sgwsOverloadControlInformationAllowed
+    (overloadSupported activatedForPgwPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForPgwPlmn && overloaded &&
+    ["S5", "S8"].contains interface
 
 /-- Delete Bearer Command. -/
 def table : Table :=
@@ -184,8 +200,23 @@ def pgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 0, presence := .optional, multiple := true }
 
 /-- SGW's Overload Control Information. -/
+@[req "REQ-29274-7.2.17.2-016"]
 def sgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 1, presence := .optional }
+
+/-- PGW's Overload Control Information: whether the PGW may include it on an interface. -/
+@[req "REQ-29274-7.2.17.2-012"]
+def pgwsOverloadControlInformationAllowed
+    (overloadSupported activatedForAccessPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForAccessPlmn && overloaded &&
+    ["S5", "S8"].contains interface
+
+/-- SGW's Overload Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.17.2-015"]
+def sgwsOverloadControlInformationAllowed
+    (overloadSupported activatedInNetwork overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedInNetwork && overloaded &&
+    ["S11", "S4"].contains interface
 
 /-- Delete Bearer Failure Indication. -/
 def table : Table :=
@@ -467,12 +498,28 @@ def indicationFlags : Row :=
   { ieType := 77, inst := 0, presence := .conditionalOptional }
 
 /-- SGW's node level Load Control Information. -/
+@[req "REQ-29274-7.2.22-010"]
 def sgwsNodeLevelLoadControlInformation : Row :=
   { ieType := 181, inst := 0, presence := .optional }
 
 /-- SGW's Overload Control Information. -/
+@[req "REQ-29274-7.2.22-012"]
 def sgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 0, presence := .optional }
+
+/-- SGW's node level Load Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.22-009"]
+def sgwsNodeLevelLoadControlInformationAllowed
+    (loadSupported activatedInNetwork : Bool) (interface : String) : Bool :=
+  loadSupported && activatedInNetwork &&
+    ["S11", "S4"].contains interface
+
+/-- SGW's Overload Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.22-011"]
+def sgwsOverloadControlInformationAllowed
+    (overloadSupported activatedInNetwork overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedInNetwork && overloaded &&
+    ["S11", "S4"].contains interface
 
 /-- Release Access Bearers Response. -/
 def table : Table :=
@@ -656,12 +703,28 @@ def indicationFlags : Row :=
   { ieType := 77, inst := 0, presence := .conditionalOptional }
 
 /-- SGW's node level Load Control Information. -/
+@[req "REQ-29274-7.2.25-011"]
 def sgwsNodeLevelLoadControlInformation : Row :=
   { ieType := 181, inst := 0, presence := .optional }
 
 /-- SGW's Overload Control Information. -/
+@[req "REQ-29274-7.2.25-013"]
 def sgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 0, presence := .optional }
+
+/-- SGW's node level Load Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.25-010"]
+def sgwsNodeLevelLoadControlInformationAllowed
+    (loadSupported activatedInNetwork : Bool) (interface : String) : Bool :=
+  loadSupported && activatedInNetwork &&
+    ["S11", "S4"].contains interface
+
+/-- SGW's Overload Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.25-012"]
+def sgwsOverloadControlInformationAllowed
+    (overloadSupported activatedInNetwork overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedInNetwork && overloaded &&
+    ["S11", "S4"].contains interface
 
 /-- Modify Access Bearers Response. -/
 def table : Table :=

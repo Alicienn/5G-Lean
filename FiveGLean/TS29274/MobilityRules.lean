@@ -127,7 +127,8 @@ def identityConflict (guti rai ptmsi signature : Bool) : Option Nat :=
 
 /-- Unused authentication vectors go to the new node only within the target
 PLMN rules; an AMF sends none and discards those from an MME. -/
-@[req "REQ-29274-7.3.5-012" "REQ-29274-7.3.5-013" "REQ-29274-7.3.8-013"]
+@[req "REQ-29274-7.3.5-012" "REQ-29274-7.3.5-013"
+  "REQ-29274-7.3.8-013" "REQ-29274-8.38-046"]
 def distributeVectors (sender receiver : Node) (samePlmn : Bool) (vectors : List Nat) : List Nat :=
   if sender == .amf || receiver == .amf then [] else if samePlmn then vectors else []
 
@@ -253,7 +254,7 @@ def suspendWithoutImsi (iface : Interface) (imsi : Option Nat) : Option Nat :=
   if iface == .s11 && imsi.isNone then some CauseValue.mandatoryIeMissing else none
 
 /-- Alert MME and UE Activity Notifications are acknowledged. -/
-@[req "REQ-29274-7.4.9-001"]
+@[req "REQ-29274-7.4.9-001" "REQ-29274-7.4.7-001"]
 def activityAcknowledge (notification : Nat) : Nat := notification + 1
 
 /-! ## Forwarding tunnels, piggybacking, trace and partial failure -/
@@ -286,7 +287,7 @@ def deleteSetCause (canStore : Bool) : Nat :=
 
 /-- PGW restart and downlink triggering messages of the restoration
 procedures. -/
-@[req "REQ-29274-7.9.5-002"]
+@[req "REQ-29274-7.9.5-002" "REQ-29274-8.83-002"]
 def restartNotification (prnBoth restarted failed : Bool) : Bool × Bool :=
   (prnBoth && restarted, prnBoth && failed)
 

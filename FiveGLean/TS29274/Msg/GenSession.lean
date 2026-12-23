@@ -198,14 +198,17 @@ def presenceReportingAreaInformation : Row :=
   { ieType := 178, inst := 0, presence := .conditionalOptional, multiple := true }
 
 /-- MME/S4-SGSN's Overload Control Information. -/
+@[req "REQ-29274-7.2.1-234"]
 def mmeS4SGSNsOverloadControlInformation : Row :=
   { ieType := 180, inst := 0, presence := .optional }
 
 /-- SGW's Overload Control Information. -/
+@[req "REQ-29274-7.2.1-237"]
 def sgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 1, presence := .optional }
 
 /-- TWAN/ePDG's Overload Control Information. -/
+@[req "REQ-29274-7.2.1-239"]
 def twanEPDGsOverloadControlInformation : Row :=
   { ieType := 180, inst := 2, presence := .optional }
 
@@ -286,6 +289,27 @@ def pscellID : Row :=
 /-- Trace Collection Entity URI. -/
 def traceCollectionEntityURI : Row :=
   { ieType := 223, inst := 0, presence := .optional }
+
+/-- MME/S4-SGSN's Overload Control Information: whether the MME/S4-SGSN may include it on an interface. -/
+@[req "REQ-29274-7.2.1-233"]
+def mmeS4SGSNsOverloadControlInformationAllowed
+    (overloadSupported activatedForPgwPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForPgwPlmn && overloaded &&
+    ["S11", "S4"].contains interface
+
+/-- SGW's Overload Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.1-236"]
+def sgwsOverloadControlInformationAllowed
+    (overloadSupported activatedForPgwPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForPgwPlmn && overloaded &&
+    ["S5", "S8"].contains interface
+
+/-- TWAN/ePDG's Overload Control Information: whether the TWAN/ePDG may include it on an interface. -/
+@[req "REQ-29274-7.2.1-238"]
+def twanEPDGsOverloadControlInformationAllowed
+    (overloadSupported activatedForPgwPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForPgwPlmn && overloaded &&
+    ["S2a", "S2b"].contains interface
 
 /-- Create Session Request. -/
 def table : Table :=
@@ -598,6 +622,7 @@ def pgwsAPNLevelLoadControlInformation : Row :=
   { ieType := 181, inst := 1, presence := .optional, multiple := true }
 
 /-- SGW's node level Load Control Information. -/
+@[req "REQ-29274-7.2.2-073"]
 def sgwsNodeLevelLoadControlInformation : Row :=
   { ieType := 181, inst := 2, presence := .optional }
 
@@ -606,6 +631,7 @@ def pgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 0, presence := .optional, multiple := true }
 
 /-- SGW's Overload Control Information. -/
+@[req "REQ-29274-7.2.2-078"]
 def sgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 1, presence := .optional }
 
@@ -646,6 +672,41 @@ def alternativePGWCSMFIPAddress : Row :=
 /-- UP Security Policy. -/
 def upSecurityPolicy : Row :=
   { ieType := 218, inst := 0, presence := .conditionalOptional }
+
+/-- PGW's node level Load Control Information: whether the PGW may include it on an interface. -/
+@[req "REQ-29274-7.2.2-067"]
+def pgwsNodeLevelLoadControlInformationAllowed
+    (loadSupported activatedForAccessPlmn : Bool) (interface : String) : Bool :=
+  loadSupported && activatedForAccessPlmn &&
+    ["S5", "S8", "S2a", "S2b"].contains interface
+
+/-- PGW's APN level Load Control Information: whether the PGW may include it on an interface. -/
+@[req "REQ-29274-7.2.2-069"]
+def pgwsAPNLevelLoadControlInformationAllowed
+    (apnLoadSupported activatedForAccessPlmn : Bool) (interface : String) : Bool :=
+  apnLoadSupported && activatedForAccessPlmn &&
+    ["S5", "S8", "S2a", "S2b"].contains interface
+
+/-- SGW's node level Load Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.2-072"]
+def sgwsNodeLevelLoadControlInformationAllowed
+    (loadSupported activatedInNetwork : Bool) (interface : String) : Bool :=
+  loadSupported && activatedInNetwork &&
+    ["S11", "S4"].contains interface
+
+/-- PGW's Overload Control Information: whether the PGW may include it on an interface. -/
+@[req "REQ-29274-7.2.2-074"]
+def pgwsOverloadControlInformationAllowed
+    (overloadSupported activatedForAccessPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForAccessPlmn && overloaded &&
+    ["S5", "S8", "S2a", "S2b"].contains interface
+
+/-- SGW's Overload Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.2-077"]
+def sgwsOverloadControlInformationAllowed
+    (overloadSupported activatedInNetwork overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedInNetwork && overloaded &&
+    ["S11", "S4"].contains interface
 
 /-- Create Session Response. -/
 def table : Table :=
@@ -872,6 +933,7 @@ def procedureTransactionIdPTI : Row :=
   { ieType := 100, inst := 0, presence := .conditional }
 
 /-- Linked EPS Bearer ID (LBI). -/
+@[req "REQ-29274-7.2.3-008"]
 def linkedEPSBearerIDLBI : Row :=
   { ieType := 73, inst := 0, presence := .mandatory }
 
@@ -922,6 +984,7 @@ def pgwsAPNLevelLoadControlInformation : Row :=
   { ieType := 181, inst := 1, presence := .optional, multiple := true }
 
 /-- SGW's node level Load Control Information. -/
+@[req "REQ-29274-7.2.3-030"]
 def sgwsNodeLevelLoadControlInformation : Row :=
   { ieType := 181, inst := 2, presence := .optional }
 
@@ -930,6 +993,7 @@ def pgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 0, presence := .optional, multiple := true }
 
 /-- SGW's Overload Control Information. -/
+@[req "REQ-29274-7.2.3-035"]
 def sgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 1, presence := .optional }
 
@@ -945,6 +1009,41 @@ def pgwChangeInfo : Row :=
 /-- Sender F-TEID for Control Plane. -/
 def senderFTEIDForControlPlane : Row :=
   { ieType := 87, inst := 0, presence := .conditionalOptional }
+
+/-- PGW's node level Load Control Information: whether the PGW may include it on an interface. -/
+@[req "REQ-29274-7.2.3-024"]
+def pgwsNodeLevelLoadControlInformationAllowed
+    (loadSupported activatedForAccessPlmn : Bool) (interface : String) : Bool :=
+  loadSupported && activatedForAccessPlmn &&
+    ["S5", "S8", "S2a", "S2b"].contains interface
+
+/-- PGW's APN level Load Control Information: whether the PGW may include it on an interface. -/
+@[req "REQ-29274-7.2.3-026"]
+def pgwsAPNLevelLoadControlInformationAllowed
+    (apnLoadSupported activatedForAccessPlmn : Bool) (interface : String) : Bool :=
+  apnLoadSupported && activatedForAccessPlmn &&
+    ["S5", "S8", "S2a", "S2b"].contains interface
+
+/-- SGW's node level Load Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.3-029"]
+def sgwsNodeLevelLoadControlInformationAllowed
+    (loadSupported activatedInNetwork : Bool) (interface : String) : Bool :=
+  loadSupported && activatedInNetwork &&
+    ["S11", "S4"].contains interface
+
+/-- PGW's Overload Control Information: whether the PGW may include it on an interface. -/
+@[req "REQ-29274-7.2.3-031"]
+def pgwsOverloadControlInformationAllowed
+    (overloadSupported activatedForAccessPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForAccessPlmn && overloaded &&
+    ["S5", "S8", "S2a", "S2b"].contains interface
+
+/-- SGW's Overload Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.3-034"]
+def sgwsOverloadControlInformationAllowed
+    (overloadSupported activatedInNetwork overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedInNetwork && overloaded &&
+    ["S11", "S4"].contains interface
 
 /-- Create Bearer Request. -/
 def table : Table :=
@@ -1210,10 +1309,12 @@ def twanIdentifier : Row :=
   { ieType := 169, inst := 0, presence := .conditionalOptional }
 
 /-- MME/S4-SGSN's Overload Control Information. -/
+@[req "REQ-29274-7.2.4-021"]
 def mmeS4SGSNsOverloadControlInformation : Row :=
   { ieType := 180, inst := 0, presence := .optional }
 
 /-- SGW's Overload Control Information. -/
+@[req "REQ-29274-7.2.4-024"]
 def sgwsOverloadControlInformation : Row :=
   { ieType := 180, inst := 1, presence := .optional }
 
@@ -1227,6 +1328,7 @@ def mmeS4SGSNIdentifier : Row :=
   { ieType := 74, inst := 0, presence := .conditionalOptional }
 
 /-- TWAN/ePDG's Overload Control Information. -/
+@[req "REQ-29274-7.2.4-032"]
 def twanEPDGsOverloadControlInformation : Row :=
   { ieType := 180, inst := 2, presence := .optional }
 
@@ -1257,6 +1359,27 @@ def ueTCPPort : Row :=
 /-- PSCell ID. -/
 def pscellID : Row :=
   { ieType := 217, inst := 0, presence := .conditionalOptional }
+
+/-- MME/S4-SGSN's Overload Control Information: whether the MME/S4-SGSN may include it on an interface. -/
+@[req "REQ-29274-7.2.4-020"]
+def mmeS4SGSNsOverloadControlInformationAllowed
+    (overloadSupported activatedForPgwPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForPgwPlmn && overloaded &&
+    ["S11", "S4"].contains interface
+
+/-- SGW's Overload Control Information: whether the SGW may include it on an interface. -/
+@[req "REQ-29274-7.2.4-023"]
+def sgwsOverloadControlInformationAllowed
+    (overloadSupported activatedForPgwPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForPgwPlmn && overloaded &&
+    ["S5", "S8"].contains interface
+
+/-- TWAN/ePDG's Overload Control Information: whether the TWAN/ePDG may include it on an interface. -/
+@[req "REQ-29274-7.2.4-031"]
+def twanEPDGsOverloadControlInformationAllowed
+    (overloadSupported activatedForPgwPlmn overloaded : Bool) (interface : String) : Bool :=
+  overloadSupported && activatedForPgwPlmn && overloaded &&
+    ["S2a", "S2b"].contains interface
 
 /-- Create Bearer Response. -/
 def table : Table :=

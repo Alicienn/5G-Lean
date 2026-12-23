@@ -59,7 +59,8 @@ def forwardedReply (e : Envelope) (originalPort : Option Nat) : Envelope :=
 /-- The destination address of a response to a forwarded request comes from the
 Address for Control Plane IE, or the Sender's F-TEID of a Forward Relocation
 Request. -/
-@[req "REQ-29274-4.2.2.2-004" "REQ-29274-4.2.2.2-005" "REQ-29274-4.2.2.2-007"]
+@[req "REQ-29274-4.2.2.2-004" "REQ-29274-4.2.2.2-005"
+  "REQ-29274-4.2.2.2-007" "REQ-29274-7.3.9-002"]
 def forwardedDestination (e : Envelope) (controlPlaneAddress : Option Addr) : Addr :=
   controlPlaneAddress.getD (reply e).dst
 

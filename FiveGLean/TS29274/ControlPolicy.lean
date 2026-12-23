@@ -51,7 +51,7 @@ def used (p : Policy) (samePlmn : Bool) : Bool :=
   (p.nodeLevel || p.apnLevel) && (samePlmn || p.acrossPlmn)
 
 /-- The level allowed: node, node and APN, or none. -/
-@[req "REQ-29274-12.2.6-002"]
+@[req "REQ-29274-12.2.6-002" "REQ-29274-12.3.11-004"]
 def levelsAllowed (p : Policy) : Bool × Bool := (p.nodeLevel, p.nodeLevel && p.apnLevel)
 
 theorem levelsAllowed_apn_needs_node (p : Policy) (h : (levelsAllowed p).2 = true) :
@@ -222,13 +222,13 @@ def peerOverloadEstimate (rejected total : Nat) : Nat := if total = 0 then 0 els
 /-- A PGW uses the back-off timer or APN overload control for a congested APN,
 possibly both for different APNs; a node holding one of them keeps the newest
 information. -/
-@[req "REQ-29274-12.3.8-002"]
-def apnMechanism (perApn : List (String × Bool)) (apn : String) (backOff : Bool) :
-    List (String × Bool) :=
-  (apn, backOff) :: perApn.filter (·.1 != apn)
+@[req "REQ-29274-12.3.8-002" "REQ-29274-12.3.8-004" "REQ-29274-12.3.8-005"]
+def apnMechanism (active : List ((Nat × String) × Bool)) (pgw : Nat) (apn : String)
+    (backOff : Bool) : List ((Nat × String) × Bool) :=
+  ((pgw, apn), backOff) :: active.filter (·.1 != (pgw, apn))
 
-theorem apnMechanism_single (l : List (String × Bool)) (a : String) (b : Bool) :
-    (apnMechanism l a b).lookup a = some b := by
+theorem apnMechanism_single (l : List ((Nat × String) × Bool)) (p : Nat) (a : String) (b : Bool) :
+    (apnMechanism l p a b).lookup (p, a) = some b := by
   simp [apnMechanism]
 
 /-! ## Sharing the identity of the MME or S4-SGSN (clauses 12.3.6 and 12.3.7) -/

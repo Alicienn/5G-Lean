@@ -175,4 +175,95 @@ theorem Table.filterExpected_expects (t : Table) (ies : List Ie) (ie : Ie)
   unfold Table.filterExpected at h
   exact (List.mem_filter.mp h).2
 
+/-- Only the absence of a mandatory or conditional element is ever reported:
+an absent optional element triggers no error. -/
+@[req "REQ-29274-6.1.1-007" "REQ-29274-7.7.6-013"]
+theorem Table.missing_error_not_optional (t : Table) (rc : Receiver) (received : List Ie)
+    (cause : Nat) (o : Offending) (h : (t.check rc received).error = some (cause, o))
+    (hc : cause = CauseValue.mandatoryIeMissing ∨ cause = CauseValue.conditionalIeMissing) :
+    ∃ r ∈ t, (r.presence = .mandatory ∨ r.presence = .conditional) ∧ (r.ieType, r.inst) = o := by
+  have key : ∀ p required ies o', t.missing? p required ies = some o' →
+      ∃ r ∈ t, r.presence = p ∧ (r.ieType, r.inst) = o' := by
+    intro p required ies o' hm
+    unfold Table.missing? at hm
+    rw [Option.map_eq_some_iff] at hm
+    obtain ⟨⟨r, i⟩, hf, ho⟩ := hm
+    have hp := List.find?_some hf
+    simp only [Bool.and_eq_true, beq_iff_eq] at hp
+    exact ⟨r, List.fst_mem_of_mem_zipIdx (List.mem_of_find?_eq_some hf), hp.1.1, ho⟩
+  have h1 : CauseValue.invalidLength ≠ cause := by
+    rcases hc with e | e <;> subst e <;> decide
+  have h2 : CauseValue.mandatoryIeIncorrect ≠ cause := by
+    rcases hc with e | e <;> subst e <;> decide
+  unfold Table.check at h
+  dsimp only at h
+  split at h
+  next o' hm =>
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨r, hr, hp, ho⟩ := key _ _ _ _ hm
+    exact ⟨r, hr, .inl hp, ho.trans h.2⟩
+  next =>
+    split at h
+    next o' hm =>
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨r, hr, hp, ho⟩ := key _ _ _ _ hm
+      exact ⟨r, hr, .inr hp, ho.trans h.2⟩
+    next =>
+      split at h
+      next =>
+        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        exact absurd h.1 h1
+      next =>
+        split at h
+        next =>
+          simp only [Option.some.injEq, Prod.mk.injEq] at h
+          exact absurd h.1 h2
+        next => simp at h
+
+/-- An element shorter than its fixed octets is discarded and, when it has to be
+reported, "Invalid length" is returned with its type and instance. -/
+@[req "REQ-29274-7.7.7-005"]
+theorem Table.check_short (t : Table) (rc : Receiver) (received : List Ie) (ie : Ie)
+    (hm : t.missing? .mandatory (fun _ => true)
+      (t.dropRepeats (t.filterExpected received) []) = none)
+    (hc : t.missing? .conditional rc.cond (t.dropRepeats (t.filterExpected received) []) = none)
+    (hi : ie ∈ t.dropRepeats (t.filterExpected received) [])
+    (hs : ie.lengthOk = false) (hr : t.mustReport rc ie = true) :
+    (∀ kept ∈ (t.check rc received).ies, kept.lengthOk = true) ∧
+      ∃ bad ∈ t.dropRepeats (t.filterExpected received) [], bad.lengthOk = false ∧
+        (t.check rc received).error = some (CauseValue.invalidLength, (bad.type, bad.inst)) := by
+  have trimmed : ∀ x : Ie, x.lengthOk = true → x.trim.lengthOk = true := by
+    intro x hx
+    unfold Ie.trim
+    split
+    next r e =>
+      split
+      next hf =>
+        simp only [Ie.lengthOk, minimumLength, e, hf, true_or, ite_true,
+          decide_eq_true_eq, List.length_take] at hx ⊢
+        cases ho : r.octets with
+        | none => simp
+        | some n => simp only [ho, Option.getD_some] at hx ⊢; omega
+      next => exact hx
+    next => exact hx
+  have found : ((t.dropRepeats (t.filterExpected received) []).find?
+      fun x => !x.lengthOk && t.mustReport rc x).isSome = true := by
+    rw [List.find?_isSome]
+    exact ⟨ie, hi, by simp [hs, hr]⟩
+  obtain ⟨bad, hb⟩ := Option.isSome_iff_exists.1 found
+  have hbs := List.find?_some hb
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at hbs
+  have result : t.check rc received =
+      { ies := ((t.dropRepeats (t.filterExpected received) []).filter
+          fun x => x.lengthOk && rc.valid x).map Ie.trim,
+        error := some (CauseValue.invalidLength, (bad.type, bad.inst)) } := by
+    simp only [Table.check, hm, hc, hb]
+  rw [result]
+  refine ⟨?_, bad, List.mem_of_find?_eq_some hb, hbs.1, rfl⟩
+  intro kept hk
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hk
+  have := (List.mem_filter.1 hx).2
+  simp only [Bool.and_eq_true] at this
+  exact trimmed x this.1
+
 end FiveGLean.TS29274

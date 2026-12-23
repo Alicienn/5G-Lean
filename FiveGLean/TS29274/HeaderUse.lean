@@ -56,7 +56,7 @@ def alwaysNoTeid : Msg → Bool
   | _ => false
 
 /-- The second group of messages that always carry TEID 0. -/
-@[req "REQ-29274-5.5.2-019" "REQ-29274-5.5.2-020"]
+@[req "REQ-29274-5.5.2-019" "REQ-29274-5.5.2-020" "REQ-29274-5.5.2-025"]
 def alwaysNoTeid₂ : Msg → Bool
   | .mbmsSessionStartRequest | .pgwRestartNotification | .ueRegistrationQuery => true
   | _ => false
@@ -88,7 +88,7 @@ def noTeidAtRelocation (m : Msg) (c : Ctx) : Bool :=
   | _ => false
 
 /-- Responses and restoration messages whose sender does not hold the TEID. -/
-@[req "REQ-29274-5.5.2-010" "REQ-29274-5.5.2-022"]
+@[req "REQ-29274-5.5.2-010" "REQ-29274-5.5.2-022" "REQ-29274-5.5.2-021" "REQ-29274-5.5.2-024"]
 def noTeidAtRestoration (m : Msg) (c : Ctx) : Bool :=
   match m with
   | .relocationCancelResponse => !c.peerTeidKnown

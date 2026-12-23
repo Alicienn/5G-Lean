@@ -48,6 +48,7 @@ theorem Header.firstOctet_lt (h : Header) : h.firstOctet < 256 := by
   cases h.piggyback <;> cases h.teid <;> cases h.priority <;> simp
 
 /-- The flags are recovered from octet 1 and the spare bits are zero. -/
+@[req "REQ-29274-5.5.1-004"]
 theorem Header.firstOctet_bits (h : Header) :
     h.firstOctet / 32 = 2 ∧ (h.firstOctet / 16 % 2 = 1 ↔ h.piggyback = true) ∧
       (h.firstOctet / 8 % 2 = 1 ↔ h.teid.isSome = true) ∧
@@ -69,6 +70,13 @@ def Header.encode (h : Header) (len : Nat) : List UInt8 :=
 theorem Header.encode_length (h : Header) (len : Nat) :
     (h.encode len).length = 4 + h.tailLength := by
   cases e : h.teid <;> simp [Header.encode, Header.tailLength, e]
+
+/-- The header length is a multiple of four octets. -/
+@[req "REQ-29274-5.1-001"]
+theorem Header.encode_length_mod_four (h : Header) (len : Nat) :
+    (h.encode len).length % 4 = 0 := by
+  rw [Header.encode_length]
+  cases e : h.teid <;> simp [Header.tailLength, e]
 
 /-- Why a received header is rejected. -/
 inductive HeaderError where

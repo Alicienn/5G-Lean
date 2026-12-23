@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29274.Ie.Indication
 import FiveGLean.TS29274.Cause
 import FiveGLean.TS29274.Transport
 import FiveGLean.TS29274.Ie.Part1
@@ -45,7 +46,8 @@ def requestPath : Node → Node → Bool
   | _, _ => false
 
 /-- The PGW initiated bearer messages go the other way. -/
-@[req "REQ-29274-7.2.3-001" "REQ-29274-7.2.9.2-001"]
+@[req "REQ-29274-7.2.3-001" "REQ-29274-7.2.9.2-001"
+  "REQ-29274-7.2.15-001"]
 def pgwInitiatedPath (a b : Node) : Bool := requestPath b a
 
 theorem pgwInitiated_pgw_sgw : pgwInitiatedPath .pgw .sgw = true := rfl
@@ -175,6 +177,7 @@ def deleteBearerFailure (deleted : List Nat) (cause teid : Nat) : Bool × Bool :
 /-- With ISR active the SGW deactivates ISR on a Delete Session Request, and
 forwards it to the PGW only once both the MME and the SGSN have sent theirs.
 The result is the pair (deactivate ISR, forward now). -/
+@[req "REQ-29274-7.2.9.1-016" "REQ-29274-7.2.9.1-015"]
 def onDeleteSessionIsr (isrActive otherNodeReceived : Bool) : Bool × Bool :=
   (isrActive, !isrActive || otherNodeReceived)
 
@@ -228,7 +231,8 @@ def reportUliNow (configuredDefer userPlaneEstablished : Bool) : Bool :=
 
 /-- The "MO Exception data" counter is incremented per RRC cause, may be deferred
 and is reset once reported. -/
-@[req "REQ-29274-7.2.7-066" "REQ-29274-7.2.8-002"]
+@[req "REQ-29274-7.2.7-066" "REQ-29274-7.2.8-002"
+  "REQ-29274-7.3.14-004"]
 def moCounter (count : Nat) (received reported : Bool) : Nat :=
   if reported then 0 else if received then count + 1 else count
 
@@ -263,5 +267,14 @@ def sendModifyBearerCommand (deferredReporting reachable : Bool) : Bool :=
 the MME to the SGW and the PGW. -/
 @[req "REQ-29274-7.2.26-001"]
 def remoteUePath : List Node := [.mme, .sgw, .pgw]
+
+/-! ## Presence of the Indication element -/
+
+/-- The Indication element is sent exactly when one of the flags that apply to
+the message is set. -/
+@[req "REQ-29274-7.2.1-085" "REQ-29274-7.2.3-019" "REQ-29274-7.2.7-101"
+  "REQ-29274-7.2.8-019"]
+def indicationIncluded (applicable : List Ie.Flag) (value : List UInt8) : Bool :=
+  !(Ie.applicableFlags applicable value).isEmpty
 
 end FiveGLean.TS29274.MessageRules
