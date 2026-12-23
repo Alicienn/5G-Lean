@@ -37,8 +37,9 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 ## Not read in this review
 
-Modules not named above, among them EPS interworking (4.11), trusted non-3GPP and dual access clauses (4.12.8, 4.12a onwards), policy, exposure and service clauses (4.15, 4.16, 5). Some were covered by
-earlier audits; this document makes no claim about them.
+Modules not named above, among them EPS interworking (4.11), trusted non-3GPP and dual access
+clauses (4.12.8, 4.12a onwards), policy, exposure and service clauses (4.15, 4.16, 5). Some were
+covered by earlier audits; this document makes no claim about them.
 
 ## Known gaps in the procedures read
 
