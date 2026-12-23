@@ -21,7 +21,7 @@ is treated as two. -/
 @[req "REQ-36211-6.2.4-001"]
 def assumedPorts (ports : Nat) : Nat := if ports = 1 then 2 else ports
 
-/-- Whether OFDM symbol `l` of a slot carries cell-specific reference signals, with
+/-- Whether OFDM symbol `l < 4` of a slot carries cell-specific reference signals, with
 `assumedPorts` ports: symbol 0, symbol 1 with four ports, and symbol 3 (the third from the end of
 the slot) with the extended cyclic prefix. -/
 def symbolHasCrs (cp : Ofdm.Cp) (ports l : Nat) : Bool :=
