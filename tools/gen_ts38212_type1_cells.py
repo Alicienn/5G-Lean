@@ -74,6 +74,8 @@ def is_rank(row):
 class Table:
     """Collect the theorems of one table."""
 
+    prefix = "t"
+
     def __init__(self, name, out, ids, ends, totals):
         self.name, self.out, self.ids, self.ends, self.totals = name, out, ids, ends, totals
         self.counter = 0
@@ -110,7 +112,7 @@ class Table:
             terms = [t for _, t in checks]
             body = terms[0] if len(terms) == 1 else "⟨" + ", ".join(terms) + "⟩"
             self.out.append(f"\n/-- Table {CLAUSE}-{self.name}, {doc}. -/\n{g.req_attr(ids)}"
-                            f"theorem t{self.name}_{self.counter}{' ' if head else ''}{head} :\n"
+                            f"theorem {self.prefix}{self.name}_{self.counter}{' ' if head else ''}{head} :\n"
                             f"    {statement} :=\n  {body}\n")
             self.counter += 1
             self.totals[1] += len(set(ids))
