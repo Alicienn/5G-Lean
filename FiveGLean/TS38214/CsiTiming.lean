@@ -210,12 +210,25 @@ inductive OffsetSet where
   deriving DecidableEq, Repr
 
 /-- Membership of an offset in a value set. -/
-@[req "REQ-38214-5.2.1.5.1-057" "REQ-38214-5.2.1.5.1-113"]
+@[req "REQ-38214-5.2.1.5.1-057"]
 def OffsetSet.allows : OffsetSet → Nat → Bool
   | .short, x => x ≤ 16 || x == 24
   | .shortScaled, x => (x ≤ 64 && x % 4 == 0) || x == 96
   | .long, x => x ≤ 31
   | .longScaled, x => x ≤ 124 && x % 4 == 0
+
+/-- The value set of the triggering offset: the extended sets only when the PDCCH numerology is
+smaller than the CSI-RS one; the sets in steps of four
+slots for `μ_CSIRS` 5 and 6. -/
+@[req "REQ-38214-5.2.1.5.1-113"]
+def OffsetSet.of (muPdcch muCsirs : Nat) : OffsetSet :=
+  if muPdcch < muCsirs then (if muCsirs = 5 ∨ muCsirs = 6 then .longScaled else .long)
+  else if muCsirs = 5 ∨ muCsirs = 6 then .shortScaled else .short
+
+#guard (OffsetSet.of 1 3).allows 31
+#guard !(OffsetSet.of 3 1).allows 31
+#guard (OffsetSet.of 3 5).allows 124
+#guard !(OffsetSet.of 6 5).allows 124
 
 /-- The extended sets contain the corresponding basic sets. -/
 theorem OffsetSet.short_sub_long (x : Nat) : OffsetSet.short.allows x = true → OffsetSet.long.allows x = true := by

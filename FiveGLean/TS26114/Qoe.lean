@@ -380,8 +380,20 @@ inductive QmcMessage where
 @[req "REQ-26114-16.5.1-014" "REQ-26114-16.5.1-015"]
 def onSessionStart : QmcMessage := .recordingSessionIndication
 
+/-- The release is notified to the client by the unsolicited result code of the AT command that
+carries the configuration, with its start-stop parameter (command, parameter) set to "1"
+(`+CAPPLEVMCNR` has `start-stop_measurement`, `+CAPPLEVMC` has `start-stop_reporting`,
+TS 27.007). -/
+@[req "REQ-26114-16.5.1-016"]
+def releaseNotification (rat : QmcRat) : String × String × String :=
+  (configAtCommand rat,
+    if rat = .nr then "start-stop_measurement" else "start-stop_reporting", "1")
+
+#guard releaseNotification .nr == ("+CAPPLEVMCNR", "start-stop_measurement", "1")
+#guard releaseNotification .lte == ("+CAPPLEVMC", "start-stop_reporting", "1")
+
 /-- On release of the configuration the client stops and discards what it collected. -/
-@[req "REQ-26114-16.5.1-016" "REQ-26114-16.5.1-017"]
+@[req "REQ-26114-16.5.1-017"]
 def onConfigRelease (_collected : List QmcMessage) : List QmcMessage := []
 
 end FiveGLean.TS26114
