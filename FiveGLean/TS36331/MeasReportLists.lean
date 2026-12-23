@@ -109,19 +109,23 @@ structure Wlan where
   identifiers : List Nat
   rssi : Int
   connected : Bool
-  inMobilitySet : Bool
   deriving Repr, DecidableEq
 
-/-- With `reportAnyWLAN` every WLAN is applicable, otherwise only those outside
-the mobility set; the connected one is always included. Best RSSI first. -/
+/-- The WLAN matches all identifiers of an entry of `wlan-MobilitySet`. -/
+def Wlan.inSet (w : Wlan) (mobilitySet : List (List Nat)) : Bool :=
+  mobilitySet.any fun e => e.all w.identifiers.contains
+
+/-- With `reportAnyWLAN` every WLAN is applicable, otherwise only those which do
+not match all identifiers of any entry of `wlan-MobilitySet`; the connected one
+is always included. Best RSSI first. -/
 @[req "REQ-36331-5.5.5.1-070" "REQ-36331-5.5.5.1-071" "REQ-36331-5.5.5.1-072"
   "REQ-36331-5.5.5.1-073"]
-def wlans (reportAnyWlan : Bool) (l : List Wlan) : List Wlan :=
-  (l.filter fun w => w.connected || reportAnyWlan || !w.inMobilitySet).mergeSort
+def wlans (reportAnyWlan : Bool) (mobilitySet : List (List Nat)) (l : List Wlan) : List Wlan :=
+  (l.filter fun w => w.connected || reportAnyWlan || !w.inSet mobilitySet).mergeSort
     fun a b => b.rssi ≤ a.rssi
 
-theorem connected_listed (a : Bool) (l : List Wlan) (w : Wlan) (h : w ∈ l)
-    (c : w.connected = true) : w ∈ wlans a l := by
+theorem connected_listed (a : Bool) (m : List (List Nat)) (l : List Wlan) (w : Wlan) (h : w ∈ l)
+    (c : w.connected = true) : w ∈ wlans a m l := by
   simp [wlans, List.mem_mergeSort, List.mem_filter, h, c]
 
 structure WlanResult where

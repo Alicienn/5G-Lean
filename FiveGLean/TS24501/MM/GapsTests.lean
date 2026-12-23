@@ -43,6 +43,14 @@ def ue0 : UeMm :=
 #guard !(authFallback true true true).releaseN1
 #guard (authFallback true false false).stopTimer == 3517
 #guard (authFallback false false false).stopTimer == 3510
+#guard (authFallback true false false).abortProcedure
+#guard (authFallback true false false).releaseResources
+#guard (authFallback true false false).enterRegistered
+#guard (authFallback true false false).selectEutra
+#guard (Security.Gaps.emergencyFallback true false false).releaseN1
+#guard (Security.Gaps.emergencyFallback true false false).stopTimer == 3517
+#guard (Security.Gaps.emergencyFallback false false false).stopTimer == 3510
+#guard !(Security.Gaps.emergencyFallback true true false).disableN1
 -- F35, F36
 #guard amfMayContinue true true && !amfMayContinue false true && !amfMayContinue true false
 #guard barCell false false false true

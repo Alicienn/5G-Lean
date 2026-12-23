@@ -195,8 +195,7 @@ abbrev Step := State × List Action
 /-! ## SRB release (5.3.5.6.2) -/
 
 /-- Release the PDCP entity and `srb-Identity` of one SRB, if configured. -/
-@[req "REQ-38331-5.3.5.6.2-001" "REQ-38331-5.3.5.6.2-002" "REQ-38331-5.3.5.6.2-003"
-  "REQ-38331-5.3.5.6.2-004"]
+@[req "REQ-38331-5.3.5.6.2-002" "REQ-38331-5.3.5.6.2-003" "REQ-38331-5.3.5.6.2-004"]
 def releaseSrb (s : State) (i : Fin 7) : Step :=
   if i ∈ s.srbs then
     ({ s with srbs := s.srbs.filter (· ≠ i) }, [.releasePdcp (.srb i)])
@@ -258,8 +257,7 @@ def reconfigureSrb (c : Ctx) (m : SrbMod) : List Action :=
 
 /-- One entry of the SRB add/mod lists: establishment, DAPS reconfiguration of
 the target cell group entity, or ordinary reconfiguration. -/
-@[req "REQ-38331-5.3.5.6.3-001" "REQ-38331-5.3.5.6.3-005" "REQ-38331-5.3.5.6.3-013"
-  "REQ-38331-5.3.5.6.3-022"]
+@[req "REQ-38331-5.3.5.6.3-005" "REQ-38331-5.3.5.6.3-013" "REQ-38331-5.3.5.6.3-022"]
 def addModSrb (c : Ctx) (eutra : List (Fin 7)) (s : State) (m : SrbMod) : Step :=
   if m.id ∈ s.srbs then
     if c.dapsConfigured then
@@ -271,7 +269,7 @@ def addModSrb (c : Ctx) (eutra : List (Fin 7)) (s : State) (m : SrbMod) : Step :
 
 /-- The actions that release one DRB of the current configuration. `kept` says
 that a bearer is added with the same `eps-BearerIdentity` in this message. -/
-@[req "REQ-38331-5.3.5.6.4-001" "REQ-38331-5.3.5.6.4-003" "REQ-38331-5.3.5.6.4-004"]
+@[req "REQ-38331-5.3.5.6.4-003" "REQ-38331-5.3.5.6.4-004"]
 def releaseDrbActions (adds : List DrbMod) (d : Drb) : List Action :=
   [.releasePdcp (.drb d.id)] ++
   (if d.pduSession.isSome then [.sdapReleaseIndication d.id] else []) ++
@@ -331,7 +329,7 @@ def epsActions (prior : List Drb) (m : DrbMod) : List Action :=
     else [.epsBearerEstablished m.id e]
 
 /-- DRB establishment (including by full configuration). -/
-@[req "REQ-38331-5.3.5.6.5-001" "REQ-38331-5.3.5.6.5-002" "REQ-38331-5.3.5.6.5-012"]
+@[req "REQ-38331-5.3.5.6.5-002" "REQ-38331-5.3.5.6.5-012"]
 def establishDrb (c : Ctx) (prior : List Drb) (s : State) (m : DrbMod) : Step :=
   let p := m.pdcp.getD {}
   let d : Drb :=
@@ -415,7 +413,7 @@ def addModDrb (c : Ctx) (prior : List Drb) (s : State) (m : DrbMod) : Step :=
 /-! ## Multicast MRBs (5.3.5.6.6, 5.3.5.6.7) -/
 
 /-- Release the listed multicast MRBs that are part of the configuration. -/
-@[req "REQ-38331-5.3.5.6.6-001" "REQ-38331-5.3.5.6.6-002" "REQ-38331-5.3.5.6.1-006"]
+@[req "REQ-38331-5.3.5.6.6-002" "REQ-38331-5.3.5.6.1-006"]
 def releaseMrbs (ids : List Nat) (s : State) : Step :=
   ({ s with mrbs := s.mrbs.filter (fun m => m.id ∉ ids) },
     (s.mrbs.filter (fun m => m.id ∈ ids)).map (fun m => .releasePdcp (.mrb m.id)))
@@ -473,7 +471,7 @@ def releaseOrphanSdap (s : State) : Step :=
 /-- Reception of a `RadioBearerConfig` IE (clause 5.3.5.6.1): SRB release, SRB
 addition, DRB release, DRB addition, multicast MRB release and addition, then
 release of the orphaned SDAP entities. -/
-@[req "REQ-38331-5.3.5.6.1-001" "REQ-38331-5.3.5.6.1-003"]
+@[req "REQ-38331-5.3.5.6.1-003"]
 def apply (c : Ctx) (eutra : List (Fin 7)) (cfg : Config) (s : State) : Step :=
   let r1 := releaseSrbs s cfg.srbRelease
   let r2 := foldSteps (addModSrb c eutra) cfg.srbAddMod (r1.1, r1.2 ++ dapsSrbs c r1.1)

@@ -20,13 +20,15 @@ Found while preparing this plan:
 |---|---|
 | No path from NGAP octets to the `NgMsg` of the procedure machines | Closed: `InteropHarness/Ngap.lean` |
 | The NAS security procedures took abstract algorithms; no run used NEA2 and NIA2 | Closed: `FiveGLean/Interop/Crypto.lean` |
-| No NGAP message built by a machine was ever encoded | Closed for the PDU session lists (`InteropHarness/Builders.lean`); it found four builders that could not be encoded, now fixed |
+| No NGAP message built by a machine was ever encoded | Closed (`InteropHarness/Builders.lean`): the builders are checked against the object set of their message and the values they make are encoded |
+| The handover status transfer containers are octets in the model, and the further IEs of HANDOVER REQUEST and PATH SWITCH REQUEST ACKNOWLEDGE are appended after GUAMI and Allowed NSSAI | Open |
 | The PDU Session Resource machines take an abstract transfer codec; only toy codecs exist | Closed for the setup procedure (`InteropHarness/PduSessions.lean`); no codec yet for modify, notify and release |
 | The NAS authentication and security mode control machines were never driven by decoded NAS messages | Closed: `InteropHarness/Endpoints.lean` |
 | REGISTRATION ACCEPT and PDU SESSION ESTABLISHMENT ACCEPT never reached the UE machines as octets | Closed: `InteropHarness/Sessions.lean` |
 | The UE side of configuration update, session release and de-registration never ran on decoded NAS messages | Closed: `InteropHarness/Lifecycle.lean` |
 | The network side of configuration update, session establishment and release never ran on decoded NAS messages | Closed: `InteropHarness/Network.lean` |
 | The network side of registration and de-registration and the service request machines are never driven by decoded NAS messages | Open |
+| The F1AP, E1AP, XnAP and S1AP message tables of the error handling were never compared with the ASN.1 schemas | Closed (`InteropHarness/Tables.lean`): 27 IEs were missing, now generated |
 | SBI messages are read as JSON by the harness; no model of the SBI services is run | Open |
 | RRC is absent from every composition | Open |
 

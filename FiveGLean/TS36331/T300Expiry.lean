@@ -89,12 +89,20 @@ structure Report where
 def cellFields (f : Failure) : Option Nat × Nat × Option Int × Option Int :=
   (f.sib1Plmns[f.selected]?, f.cellId, f.rsrp, f.rsrq)
 
-/-- Number of preambles, contention detected for at least one of them, and
-whether the last one used the maximum power. -/
-@[req "REQ-36331-5.3.3.6-017" "REQ-36331-5.3.3.6-018" "REQ-36331-5.3.3.6-019"]
+/-- `contentionDetected`: resolution failed for at least one preamble. -/
+@[req "REQ-36331-5.3.3.6-018"]
+def contentionDetected (preambles : List Preamble) : Bool :=
+  preambles.any (·.contentionFailed)
+
+/-- `maxTxPowerReached`: the last preamble used the maximum power. -/
+@[req "REQ-36331-5.3.3.6-019"]
+def maxTxPowerReached (preambles : List Preamble) : Bool :=
+  preambles.getLast?.any (·.atMaxPower)
+
+/-- Number of preambles, then `contentionDetected` and `maxTxPowerReached`. -/
+@[req "REQ-36331-5.3.3.6-017"]
 def accessFields (preambles : List Preamble) : Nat × Bool × Bool :=
-  (preambles.length, preambles.any (·.contentionFailed),
-    preambles.getLast?.any (·.atMaxPower))
+  (preambles.length, contentionDetected preambles, maxTxPowerReached preambles)
 
 /-- The report; the location and velocity are included when available. -/
 @[req "REQ-36331-5.3.3.6-015" "REQ-36331-5.3.3.6-016"]
@@ -180,15 +188,20 @@ inductive Trigger
   /-- A new GNSS position became valid. -/
   | gnssValid (expiredDuring expiredBefore t318Stopped : Bool)
 
-/-- Loss of synchronisation of a connected UE: tell lower layers, start T318 and
-acquire SIB31. -/
-@[req "REQ-36331-5.3.18-002" "REQ-36331-5.3.18-003" "REQ-36331-5.3.18-004"]
+/-- Loss of synchronisation of a connected UE: tell lower layers and start
+T318. -/
+@[req "REQ-36331-5.3.18-002" "REQ-36331-5.3.18-003"]
 def lose (connected : Bool) (t : Trigger) : Option Sync :=
   let due := match t with
     | .t317Expiry measuringGnss => !measuringGnss
     | .gnssValid expiredDuring expiredBefore t318Stopped =>
       expiredDuring || (expiredBefore && t318Stopped)
   if connected && due then some ⟨true, true, false⟩ else none
+
+/-- The block that a UE which lost synchronisation acquires: SIB31. -/
+@[req "REQ-36331-5.3.18-004"]
+def acquiredAfterLoss (connected : Bool) (t : Trigger) : Option Nat :=
+  if (lose connected t).isSome then some 31 else none
 
 /-- Acquisition of SIB31, and SIB33 when the UE acquires it too. -/
 @[req "REQ-36331-5.3.18-005" "REQ-36331-5.3.18-006" "REQ-36331-5.3.18-007"

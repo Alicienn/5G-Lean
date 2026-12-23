@@ -44,30 +44,48 @@ def reset (_e : Entry) (_w : Warning) : Warning := ⟨false, none⟩
 
 theorem reset_empty (e : Entry) (w : Warning) : (reset e w).identifiers = none := rfl
 
+/-- Where a block is taken from. -/
+inductive Source
+  | serving
+  /-- The cell of the concerned non-primary sidelink frequency. -/
+  | concernedFrequency
+  /-- `SystemInformationBlockType1-MBMS`. -/
+  | sib1Mbms
+  deriving Repr, DecidableEq
+
+/-- A block to acquire. -/
+structure Acquisition where
+  sib : Nat
+  source : Source := .serving
+  /-- Acquisition is started immediately. -/
+  immediately : Bool := false
+  deriving Repr, DecidableEq
+
 /-- ETWS and CMAS acquisitions after `SystemInformationBlockType1` is acquired
 following an indication, on entering a cell in idle, after handover or on
-re-establishment. Each block comes with whether it is started immediately: not
-for SIB10 by a UE in coverage enhancement. -/
+re-establishment. SIB10 is not started immediately by a UE in coverage
+enhancement. -/
 @[req "REQ-36331-5.2.2.4-015" "REQ-36331-5.2.2.4-016" "REQ-36331-5.2.2.4-017"
   "REQ-36331-5.2.2.4-020"]
-def warningBlocks (etws cmas inCe sib10 sib11 sib12 : Bool) : List (Nat × Bool) :=
-  (if etws && sib10 then [(10, !inCe)] else []) ++ (if etws && sib11 then [(11, true)] else []) ++
-  (if cmas && sib12 then [(12, false)] else [])
+def warningBlocks (etws cmas inCe sib10 sib11 sib12 : Bool) : List Acquisition :=
+  (if etws && sib10 then [{ sib := 10, immediately := !inCe }] else []) ++
+  (if etws && sib11 then [{ sib := 11, immediately := true }] else []) ++
+  (if cmas && sib12 then [{ sib := 12 }] else [])
 
 /-! ## MBMS, EAB and sidelink -/
 
-/-- The MBMS blocks. SIB13 is marked with whether it is taken from
+/-- The MBMS blocks. SIB13 may be taken from
 `SystemInformationBlockType1-MBMS`. -/
 @[req "REQ-36331-5.2.2.4-021" "REQ-36331-5.2.2.4-022" "REQ-36331-5.2.2.4-023"
   "REQ-36331-5.2.2.4-024"]
 def mbmsBlocks (interested mbms scPtm continuity : Bool) (sib13 sib13Mbms sib20 sib15 : Sched) :
-    List (Nat × Bool) :=
+    List Acquisition :=
   if !interested then []
   else
-    (if mbms && needed sib13 then [(13, false)]
-     else if mbms && needed sib13Mbms then [(13, true)] else []) ++
-    (if scPtm && needed sib20 then [(20, false)] else []) ++
-    (if continuity && needed sib15 then [(15, false)] else [])
+    (if mbms && needed sib13 then [{ sib := 13 }]
+     else if mbms && needed sib13Mbms then [{ sib := 13, source := .sib1Mbms }] else []) ++
+    (if scPtm && needed sib20 then [{ sib := 20 }] else []) ++
+    (if continuity && needed sib15 then [{ sib := 15 }] else [])
 
 theorem mbms_only_if_interested (a b c : Bool) (s t u v : Sched) :
     mbmsBlocks false a b c s t u v = [] := rfl
@@ -121,19 +139,18 @@ def interFreqSib19 (discCapable listed rxConfigured servingHasRx txConfigured
     ((rxConfigured && !servingHasRx) || (txConfigured && servingSaysAcquire))
 
 /-- V2X blocks of the serving cell, and of a non-primary frequency to receive on
-when the serving cell gives no pool for it. The flag says "from that other
-frequency". -/
+when the serving cell gives no pool for it. -/
 @[req "REQ-36331-5.2.2.4-032" "REQ-36331-5.2.2.4-033" "REQ-36331-5.2.2.4-034"
   "REQ-36331-5.2.2.4-035"]
 def v2xBlocks (capable configured rxNonPrimary servingPool sCriteria : Bool)
-    (serving21 serving26 other21 other26 : Sched) : List (Nat × Bool) :=
+    (serving21 serving26 other21 other26 : Sched) : List Acquisition :=
   if !capable then []
   else
-    (if configured && needed serving21 then [(21, false)] else []) ++
-    (if configured && needed serving26 then [(26, false)] else []) ++
+    (if configured && needed serving21 then [{ sib := 21 }] else []) ++
+    (if configured && needed serving26 then [{ sib := 26 }] else []) ++
     (if rxNonPrimary && !servingPool && sCriteria then
-      (if needed other21 then [(21, true)] else []) ++
-      (if needed other26 then [(26, true)] else [])
+      (if needed other21 then [{ sib := 21, source := .concernedFrequency }] else []) ++
+      (if needed other26 then [{ sib := 26, source := .concernedFrequency }] else [])
      else [])
 
 /-- Transmission on a non-primary frequency that the serving cell does not list
@@ -148,13 +165,20 @@ theorem no_tx_blocks_outside_scriteria (c t l : Bool) (a b : Sched) :
     v2xTxBlocks c t l false a b = [] := by
   simp [v2xTxBlocks]
 
-/-- NPRACH format 2, positioning and NR sidelink. -/
-@[req "REQ-36331-5.2.2.4-038" "REQ-36331-5.2.2.4-039" "REQ-36331-5.2.2.4-040"]
-def otherBlocks (nprach2 positioningRequested nrCapable nrConfigured : Bool)
-    (sib23 sib28 : Sched) : List (Option Nat) :=
-  (if nprach2 && needed sib23 then [some 23] else []) ++
-  (if positioningRequested then [none] else []) ++
-  (if nrCapable && nrConfigured && needed sib28 then [some 28] else [])
+/-- The positioning block, asked for by positioning upper layers. -/
+inductive PositioningBlock
+  | systemInformationBlockPos
+  deriving Repr, DecidableEq
+
+@[req "REQ-36331-5.2.2.4-039"]
+def positioningBlocks (positioningRequested : Bool) : List PositioningBlock :=
+  if positioningRequested then [.systemInformationBlockPos] else []
+
+/-- NPRACH format 2 and NR sidelink. -/
+@[req "REQ-36331-5.2.2.4-038" "REQ-36331-5.2.2.4-040"]
+def otherBlocks (nprach2 nrCapable nrConfigured : Bool) (sib23 sib28 : Sched) : List Nat :=
+  (if nprach2 && needed sib23 then [23] else []) ++
+  (if nrCapable && nrConfigured && needed sib28 then [28] else [])
 
 /-- SIB25 for BL or CE UEs in 5GC: started before connection attempts, else
 discarded. -/

@@ -387,7 +387,7 @@ def indicatedPool (twoPoolValues : Bool) : Indicated → Option Nat
 
 /-- Without another DL signal: the configured state in FR1 or with `defaultQCL-TwoTCI` in FR2,
 else the first. -/
-@[req "REQ-38214-5.2.1.5.1-073" "REQ-38214-5.2.1.5.1-074" "REQ-38214-5.2.1.5.1-075"]
+@[req "REQ-38214-5.2.1.5.1-074" "REQ-38214-5.2.1.5.1-075"]
 def twoTciNoSignal (fr1OrDefaultQclTwoTci : Bool) (configured : Indicated) : Indicated :=
   if fr1OrDefaultQclTwoTci then configured else .first
 

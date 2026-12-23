@@ -80,8 +80,8 @@ set (`none` without a PDU session ID), and an alternative S-NSSAI comes with the
 set to the S-NSSAI to be replaced (`none` without an S-NSSAI). -/
 @[req "REQ-24501-5.4.5.2.2-001" "REQ-24501-5.4.5.2.2-002" "REQ-24501-5.4.5.2.2-003"
   "REQ-24501-5.4.5.2.2-004" "REQ-24501-5.4.5.2.2-005" "REQ-24501-5.4.5.2.2-006"
-  "REQ-24501-5.4.5.2.2-007" "REQ-24501-5.4.5.2.2-008" "REQ-24501-5.4.5.2.2-009"
-  "REQ-24501-5.4.5.2.2-010" "REQ-24501-5.4.5.2.2-011" "REQ-24501-5.4.5.2.2-012"]
+  "REQ-24501-5.4.5.2.2-007" "REQ-24501-5.4.5.2.2-009" "REQ-24501-5.4.5.2.2-010"
+  "REQ-24501-5.4.5.2.2-011" "REQ-24501-5.4.5.2.2-012"]
 def buildN1 (e : UeBuildEnv) (msg : Bytes) (info : PduSessionInfo) : Option UlNasTransport :=
   if info.psi.isNone || (info.alternativeSnssai.isSome && info.snssai.isNone) then none
   else
@@ -90,7 +90,8 @@ def buildN1 (e : UeBuildEnv) (msg : Bytes) (info : PduSessionInfo) : Option UlNa
 
 /-- The SOR-SNPN-SI indicator: "shall" in SNPN access operation mode, "may" otherwise,
 when the UE supports access to an SNPN using credentials from a credentials holder. -/
-@[req "REQ-24501-5.4.5.2.2-026" "REQ-24501-5.4.5.2.2-027" "REQ-24501-5.4.5.2.2-028"]
+@[req "REQ-24501-5.4.5.2.2-026" "REQ-24501-5.4.5.2.2-027" "REQ-24501-5.4.5.2.2-028"
+  "REQ-24501-5.4.5.3.3-013" "REQ-24501-5.4.5.3.3-014" "REQ-24501-5.4.5.3.3-015"]
 def sorSupport (e : UeBuildEnv) : SorSupport :=
   { cmci := true,
     snpnSi := e.supportsSnpnCredentials && (e.snpnAccessMode || e.sorSnpnSiOptional),
@@ -299,7 +300,7 @@ structure MacResult where
   deriving Repr, DecidableEq
 
 /-- The uplink NAS COUNT used is provided to lower layers (5 LSBs) and then increased. -/
-@[req "REQ-24501-5.4.5.2.6-010" "REQ-24501-5.4.5.2.6-011"]
+@[req "REQ-24501-5.4.5.2.6-011"]
 def nasMac (ulCount : Nat) : MacResult := { lsb5 := ulCount % 32, newCount := ulCount + 1 }
 
 /-! ## AMF: inputs -/
@@ -595,7 +596,7 @@ def t3447Backoff (c : AmfCtx) : BackoffTimer := timer3OfSeconds c.t3447Remaining
 /-- The back-off timer of a reply: the configured value of a congestion control case, the
 remaining time of T3447 for the T3447 case (a "may" for a 5GSM message), the Back-off timer value
 IE of case h4 and h6 (always included), and the optional back-off timer of cause #91. -/
-@[req "REQ-24501-5.4.5.2.4-007" "REQ-24501-5.4.5.3.2-060"]
+@[req "REQ-24501-5.4.5.3.2-060"]
 def backoffFor (cfg : AmfCfg) (c : AmfCtx) : NotFwd → Option BackoffTimer
   | .congestion .t3447 => if cfg.includeT3447Backoff then some (t3447Backoff c) else none
   | .congestion k => some (cfg.backoff k)
@@ -640,10 +641,10 @@ default S-NSSAI of the subscription that is in the allowed NSSAI, else the opera
 choice in the allowed NSSAI. With two or more S-NSSAIs and no default in the allowed NSSAI the
 text selects nothing. -/
 @[req "REQ-24501-5.4.5.2.3-004" "REQ-24501-5.4.5.2.3-005" "REQ-24501-5.4.5.2.3-006"
-  "REQ-24501-5.4.5.2.3-007" "REQ-24501-5.4.5.2.3-039" "REQ-24501-5.4.5.2.3-040"
-  "REQ-24501-5.4.5.2.3-041" "REQ-24501-5.4.5.2.3-042" "REQ-24501-5.4.5.2.5-005"
-  "REQ-24501-5.4.5.2.5-006" "REQ-24501-5.4.5.2.5-007" "REQ-24501-5.4.5.2.5-017"
-  "REQ-24501-5.4.5.2.5-018" "REQ-24501-5.4.5.2.5-019"]
+  "REQ-24501-5.4.5.2.3-007" "REQ-24501-5.4.5.2.3-040" "REQ-24501-5.4.5.2.3-041"
+  "REQ-24501-5.4.5.2.3-042" "REQ-24501-5.4.5.2.5-005" "REQ-24501-5.4.5.2.5-006"
+  "REQ-24501-5.4.5.2.5-007" "REQ-24501-5.4.5.2.5-017" "REQ-24501-5.4.5.2.5-018"
+  "REQ-24501-5.4.5.2.5-019"]
 def selectFromAllowed (cfg : AmfCfg) (c : AmfCtx) (aos : Bool) : Option SNssai :=
   match c.allowedNssai with
   | [] => none
@@ -697,8 +698,8 @@ configured SMF the onboarding S-NSSAI and DNN are used, if any; with a configure
 S-NSSAI nor DNN the configured SMF is selected; with a configured SMF and the S-NSSAI, the DNN or
 both, local policy decides. When the onboarding data has none of the three, the handling is
 implementation specific: the normal rules apply. -/
-@[req "REQ-24501-5.4.5.2.3-016" "REQ-24501-5.4.5.2.3-017" "REQ-24501-5.4.5.2.3-018"
-  "REQ-24501-5.4.5.2.3-019" "REQ-24501-5.4.5.2.3-020"]
+@[req "REQ-24501-5.4.5.2.3-017" "REQ-24501-5.4.5.2.3-018" "REQ-24501-5.4.5.2.3-019"
+  "REQ-24501-5.4.5.2.3-020"]
 def selectOnboarding (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : Selection :=
   let o := cfg.onboardingData
   let n := selectNormal cfg c m .fresh
@@ -745,8 +746,7 @@ def requestedDnn (c : AmfCtx) (m : UlNasTransport) : Option Dnn :=
 if it differs, the UE presence in the LADN service area for a LADN DNN, and the onboarding
 indication. The MA PDU session information is not forwarded for a LADN DNN. -/
 @[req "REQ-24501-5.4.5.2.3-023" "REQ-24501-5.4.5.2.3-038" "REQ-24501-5.4.5.2.3-045"
-  "REQ-24501-5.4.5.2.5-011" "REQ-24501-5.4.5.2.5-023" "REQ-24501-5.4.5.2.5-041"
-  "REQ-24501-5.4.5.2.5-042"]
+  "REQ-24501-5.4.5.2.5-041" "REQ-24501-5.4.5.2.5-042"]
 def smfFwd (c : AmfCtx) (m : UlNasTransport) (sel : Selection) (exemption : Option Exemption := none) :
     SmfFwd :=
   { msg := m.payload.encode,
@@ -779,8 +779,8 @@ specification does not order them; see `ambiguities` in the notes. -/
 @[req "REQ-24501-5.4.5.2.4-001" "REQ-24501-5.4.5.2.4-002" "REQ-24501-5.4.5.2.4-003"
   "REQ-24501-5.4.5.2.4-004" "REQ-24501-5.4.5.2.4-005" "REQ-24501-5.4.5.2.4-006"
   "REQ-24501-5.4.5.2.4-007" "REQ-24501-5.4.5.2.4-008" "REQ-24501-5.4.5.2.4-009"
-  "REQ-24501-5.4.5.2.4-010" "REQ-24501-5.4.5.2.4-011" "REQ-24501-5.4.5.2.4-012"
-  "REQ-24501-5.4.5.2.4-014" "REQ-24501-5.4.5.2.4-015" "REQ-24501-5.4.5.2.4-017"]
+  "REQ-24501-5.4.5.2.4-010" "REQ-24501-5.4.5.2.4-012" "REQ-24501-5.4.5.2.4-014"
+  "REQ-24501-5.4.5.2.4-015" "REQ-24501-5.4.5.2.4-017"]
 def n1Early (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : Option (NotFwd × Option BackoffTimer) :=
   let rtCommon := isRt m [.initialRequest, .existingPduSession, .maPduRequest]
   let ciotLimit := c.nbN1 && c.prefersUpCiot && c.networkAcceptedUpCiot && c.upSessionsAtMax
@@ -841,6 +841,7 @@ def emergencyInfo (cfg : AmfCfg) (m : UlNasTransport) : UlNasTransport :=
 /-- A forward after the selection of an SMF, which creates the routing context. The preliminary
 actions (`pre`, and the use of the S-NSSAI to be replaced) take place whether or not the SMF
 selection succeeds; when it fails the message is sent back (cases e and f). -/
+@[req "REQ-24501-5.4.5.2.5-011" "REQ-24501-5.4.5.2.5-023"]
 def selectAndForward (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) (pre : List Prelim := [])
     (mode : SelMode := .fresh) : AmfOut :=
   let repl : List Prelim :=
@@ -922,24 +923,24 @@ def forwardFailure (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) (o : AmfOut)
   | _ => o
 
 /-- The establishment proceeds with the Control Plane CIoT 5GS Optimisation indication. -/
+@[req "REQ-24501-5.4.5.2.4-011"]
 def markCpCiot (o : AmfOut) : AmfOut :=
   match o.disp with
   | .forward f => { o with disp := .forward { f with smf := f.smf.map fun s => { s with cpCiot := true } } }
   | _ => o
 
 /-- The AMF handling of a UL NAS TRANSPORT carrying N1 SM information. -/
-@[req "REQ-24501-5.4.5.2.3-001" "REQ-24501-5.4.5.2.3-002" "REQ-24501-5.4.5.2.3-003"
-  "REQ-24501-5.4.5.2.3-011" "REQ-24501-5.4.5.2.3-012" "REQ-24501-5.4.5.2.3-022"
-  "REQ-24501-5.4.5.2.3-024" "REQ-24501-5.4.5.2.3-025" "REQ-24501-5.4.5.2.3-026"
-  "REQ-24501-5.4.5.2.3-027" "REQ-24501-5.4.5.2.3-028" "REQ-24501-5.4.5.2.3-029"
-  "REQ-24501-5.4.5.2.3-030" "REQ-24501-5.4.5.2.3-031" "REQ-24501-5.4.5.2.3-032"
-  "REQ-24501-5.4.5.2.3-033" "REQ-24501-5.4.5.2.3-034" "REQ-24501-5.4.5.2.3-035"
-  "REQ-24501-5.4.5.2.3-036" "REQ-24501-5.4.5.2.3-044" "REQ-24501-5.4.5.2.5-001"
-  "REQ-24501-5.4.5.2.5-002" "REQ-24501-5.4.5.2.5-003" "REQ-24501-5.4.5.2.5-004"
-  "REQ-24501-5.4.5.2.5-012" "REQ-24501-5.4.5.2.5-013" "REQ-24501-5.4.5.2.5-014"
-  "REQ-24501-5.4.5.2.5-016" "REQ-24501-5.4.5.2.5-024" "REQ-24501-5.4.5.2.5-025"
-  "REQ-24501-5.4.5.2.5-026" "REQ-24501-5.4.5.2.5-027" "REQ-24501-5.4.5.2.5-034"
-  "REQ-24501-5.4.5.2.5-035" "REQ-24501-5.4.5.2.5-036"]
+@[req "REQ-24501-5.4.5.2.3-001" "REQ-24501-5.4.5.2.3-002" "REQ-24501-5.4.5.2.3-011"
+  "REQ-24501-5.4.5.2.3-012" "REQ-24501-5.4.5.2.3-022" "REQ-24501-5.4.5.2.3-024"
+  "REQ-24501-5.4.5.2.3-025" "REQ-24501-5.4.5.2.3-026" "REQ-24501-5.4.5.2.3-027"
+  "REQ-24501-5.4.5.2.3-029" "REQ-24501-5.4.5.2.3-030" "REQ-24501-5.4.5.2.3-031"
+  "REQ-24501-5.4.5.2.3-032" "REQ-24501-5.4.5.2.3-033" "REQ-24501-5.4.5.2.3-034"
+  "REQ-24501-5.4.5.2.3-035" "REQ-24501-5.4.5.2.3-036" "REQ-24501-5.4.5.2.3-044"
+  "REQ-24501-5.4.5.2.5-001" "REQ-24501-5.4.5.2.5-002" "REQ-24501-5.4.5.2.5-003"
+  "REQ-24501-5.4.5.2.5-004" "REQ-24501-5.4.5.2.5-012" "REQ-24501-5.4.5.2.5-013"
+  "REQ-24501-5.4.5.2.5-014" "REQ-24501-5.4.5.2.5-016" "REQ-24501-5.4.5.2.5-024"
+  "REQ-24501-5.4.5.2.5-025" "REQ-24501-5.4.5.2.5-026" "REQ-24501-5.4.5.2.5-027"
+  "REQ-24501-5.4.5.2.5-034" "REQ-24501-5.4.5.2.5-035" "REQ-24501-5.4.5.2.5-036"]
 def n1Handle (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : AmfOut :=
   match n1Early cfg c m with
   | some r => reply r.1 m r.2

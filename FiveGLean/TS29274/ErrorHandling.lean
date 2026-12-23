@@ -88,7 +88,7 @@ def offendingIe (body : List UInt8) : Option (Nat × Nat) :=
 
 /-- A request with an IE of invalid length is answered with "Invalid length"
 and the type and instance of that IE; a reply is discarded. -/
-@[req "REQ-29274-7.7.7-001" "REQ-29274-7.7.1-011"]
+@[req "REQ-29274-7.7.7-001"]
 def ieLengthError (ctx : ScreenContext) (h : Header) (body : List UInt8) : Verdict :=
   if isRequestType h.msgType then
     .reject h.msgType h.seq CauseValue.invalidLength (offendingIe body)
@@ -130,7 +130,7 @@ def overallLengthError (first : Header) (rest : List UInt8) : Verdict :=
 /-- Screen a datagram: too short, wrong version, unknown type, wrong length,
 IE that does not fit, unexpected. An Echo Request is always answered: the IEs
 in error are ignored. -/
-@[req "REQ-29274-7.7.3-001" "REQ-29274-7.7.4-001" "REQ-29274-7.7.1-001"]
+@[req "REQ-29274-7.7.3-001" "REQ-29274-7.7.4-001"]
 def screen (ctx : ScreenContext) (bs : List UInt8) : Verdict :=
   match Header.decode bs with
   | .error (.version v) => (screenVersion ctx.supportsV1 v).getD (.discard false)
@@ -232,7 +232,6 @@ def onErroneousReply (s : TxState) (seq : Nat) : TxState × List TxOut :=
   else (s, [])
 
 /-- The bytes after a Version Not Supported Indication header: none. -/
-@[req "REQ-29274-7.7.1-009"]
 def versionNotSupportedIndication (seq : Nat := 0) : Message :=
   { header := { msgType := 3, seq } }
 

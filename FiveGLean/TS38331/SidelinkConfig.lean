@@ -50,7 +50,7 @@ structure Ability where
   deriving Repr, DecidableEq
 
 /-- Release the stored configuration of the listed frequencies. -/
-@[req "REQ-38331-5.3.5.14-001" "REQ-38331-5.3.5.14-002"]
+@[req "REQ-38331-5.3.5.14-002"]
 def releaseFrequencies (stored release : List Nat) : List Nat × List Action :=
   (stored.filter (· ∉ release), (stored.filter (· ∈ release)).map .releaseFrequencyConfig)
 

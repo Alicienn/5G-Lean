@@ -115,7 +115,6 @@ def storeBoth (capableBoth samePlmn enteredDereg abortedInitial : Bool) (a b : S
 
 /-- The AMF selects the algorithm it prefers first among those the UE supports
 (operator configured preference order). -/
-@[req "REQ-24501-5.4.2.2-035"]
 def selectAlg (prefs : List (Fin 8)) (supported : Fin 8 → Bool) : Option (Fin 8) :=
   prefs.find? supported
 
@@ -194,9 +193,6 @@ inductive OtherAction where
   | sendSmc (over : Acc) (ksi : Ksi)
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-5.4.2.3-015"
-  "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018" "REQ-24501-5.4.2.3-019"
-  "REQ-24501-5.4.2.3-021" "REQ-24501-5.4.2.3-022"]
 def otherAccess (target : Acc) (c : SecCtx) : OtherMode → OtherAction
   | .idle => .activateAfterRegistrationAccept
   | .connected => .sendSmc target c.ksi
@@ -205,8 +201,9 @@ def otherAccess (target : Acc) (c : SecCtx) : OtherMode → OtherAction
 treated as in `otherAccess` when the UE is registered with the same PLMN over both
 accesses. -/
 @[req "REQ-24501-4.4.2.2-014" "REQ-24501-4.4.2.2-017" "REQ-24501-4.4.2.2-018"
-  "REQ-24501-4.4.2.2-019" "REQ-24501-4.4.2.2-020" "REQ-24501-4.4.2.2-021"
-  "REQ-24501-4.4.2.3-009" "REQ-24501-4.4.2.3-011"]
+  "REQ-24501-4.4.2.2-019" "REQ-24501-4.4.2.2-020" "REQ-24501-4.4.2.2-021" "REQ-24501-4.4.2.3-009"
+  "REQ-24501-4.4.2.3-011" "REQ-24501-5.4.2.3-015" "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018"
+  "REQ-24501-5.4.2.3-019" "REQ-24501-5.4.2.3-021" "REQ-24501-5.4.2.3-022"]
 def otherAccessIfSamePlmn (registeredSamePlmnBoth : Bool) (target : Acc) (c : SecCtx)
     (m : OtherMode) : Option OtherAction :=
   if registeredSamePlmnBoth then some (otherAccess target c m) else none
@@ -316,12 +313,11 @@ def ueHorizontal (kdf : Bytes → Bytes) (h : Horizontal) (c : SecCtx) : SecCtx 
 /-- A command with the type "mapped security context": the UE checks whether
 the ngKSI is that of the current context (a mapped one) not to regenerate
 K'_AMF. -/
-@[req "REQ-24501-5.4.2.3-024" "REQ-24501-5.4.2.3-010"]
+@[req "REQ-24501-5.4.2.3-024"]
 def regenerateMapped (st : Store) (k : Ksi) : Bool :=
   k.tsc == .mapped && st.currentKsi != some k
 
 /-- The UE ignores the replayed S1 UE security capabilities IE. -/
-@[req "REQ-24501-5.4.2.3-006"]
 def ignoreReplayedS1 (_ : Option Bytes) : Option Bytes := none
 
 /-- The UE in single-registration mode takes the EPS algorithms of a received
@@ -636,7 +632,6 @@ def rinmrForContainer (integrityFailed cannotDecipher : Bool) : Bool :=
   integrityFailed || cannotDecipher
 
 /-- The RINMR bit is set in the security mode command after these failures. -/
-@[req "REQ-24501-5.4.2.2-031" "REQ-24501-5.4.2.2-032" "REQ-24501-5.4.2.2-033"]
 def rinmrSet : Failure → Bool
   | .authenticateThenSmc => true
   | .mappedThenSmc => true
@@ -662,7 +657,7 @@ SECURITY MODE COMMAND that takes into use a context created by a 5G AKA or EAP
 based authentication (case a) or a new mapped context (case b). The command
 carries the replayed UE security capabilities (`replayed`, including the
 E-UTRAN ones if the UE sent them). -/
-@[req "REQ-24501-5.4.2.2-001" "REQ-24501-5.4.2.2-002" "REQ-24501-5.4.2.2-023"]
+@[req "REQ-24501-5.4.2.2-023"]
 def amfInitialSmc (m : SecCtx) (algs : Algs) (replayed : Bytes) : Smc.Command × SecCtx :=
   let c := { m with tx := Tx.fresh }
   (⟨c.ksi, algs, replayed, false, false, none⟩, { c with algs := some algs })
@@ -714,40 +709,38 @@ emergency PDU session (not after a failed authentication). -/
 @[req "REQ-24501-5.4.2.2-010" "REQ-24501-5.4.2.2-011"]
 def nullCommandEps (n26 s1Supported : Bool) (case : EmergencyCase) (c : Smc.Command) :
     Smc.Command :=
-  if n26 && s1Supported && case != .afterFailedAuth && Smc.isNullLocal c then
+  if n26 && s1Supported && (case matches .initialRegistration true | .mobilityUpdate | .serviceRequest) &&
+      Smc.isNullLocal c then
     { c with epsAlgs := some Algs.null }
   else c
 
 /-- A REGISTRATION REQUEST whose ngKSI is not a valid current context of the
 AMF: the AMF indicates the new mapped context (type "mapped" and the KSI of the
-source system) or, for emergency, ngKSI "000". -/
+source system, `sourceKsi`) or, for emergency, ngKSI "000". -/
 @[req "REQ-24501-5.4.2.2-017" "REQ-24501-5.4.2.2-018" "REQ-24501-5.4.2.2-019"]
-def ngksiForUnknown (mappedKsi : Option Ksi) (emergencyNull : Bool) : Option Ksi :=
-  if emergencyNull then some ⟨.native, 0⟩ else mappedKsi
+def ngksiForUnknown (sourceKsi : Option (Fin 7)) (emergencyNull : Bool) : Option Ksi :=
+  if emergencyNull then some ⟨.native, 0⟩ else sourceKsi.map fun v => ⟨.mapped, v⟩
 
 /-- With a valid current context, N26 and "S1 mode supported" (and no disaster
 roaming) the AMF checks whether the Selected EPS NAS security algorithms were
 provided; if not, it starts a security mode control procedure. -/
-@[req "REQ-24501-5.4.2.2-020" "REQ-24501-5.4.2.2-021" "REQ-24501-8.2.25.4-001"]
-def needEpsAlgsSmc (n26 s1Supported disasterRoaming provided : Bool) : Bool :=
-  n26 && s1Supported && !disasterRoaming && !provided
+@[req "REQ-24501-5.4.2.2-020" "REQ-24501-5.4.2.2-021"]
+def needEpsAlgsSmc (validContext n26 s1Supported disasterRoaming provided : Bool) : Bool :=
+  validContext && n26 && s1Supported && !disasterRoaming && !provided
 
 /-- A SECURITY MODE COMPLETE whose NAS message container holds a REGISTRATION
 REQUEST with "S1 mode supported", at an AMF supporting N26: the AMF initiates
 another security mode control procedure to provide the selected EPS algorithms,
-whatever was provided before. The "should" of the timing (as part of the 5GMM
-common procedures of the ongoing registration) is not modelled. -/
-@[req "REQ-24501-5.4.2.4-005" "REQ-24501-5.4.2.4-006"]
+whatever was provided before. -/
+@[req "REQ-24501-5.4.2.4-005"]
 def secondSmcNeeded (n26 containerHasRegistrationRequest s1Supported : Bool) : Bool :=
   n26 && containerHasRegistrationRequest && s1Supported
 
 /-- With a current mapped context, to take the native context into use the AMF
 includes the ngKSI of the native context. -/
-@[req "REQ-24501-5.4.2.2-022"]
 def ngksiForNative (nativeCtx : SecCtx) : Ksi := nativeCtx.ksi
 
 /-- The replayed capabilities, the selected algorithms and the ngKSI. -/
-@[req "REQ-24501-5.4.2.2-023"]
 def replayedContent (caps : Bytes) (a : Algs) (k : Ksi) : Bytes × Algs × Ksi := (caps, a, k)
 
 /-- UE registered over one access, AMF skipping the primary authentication for
@@ -755,7 +748,10 @@ the other access to the same PLMN: the current context of the first access
 becomes the current context of the other access (no security mode command is
 needed for this case). -/
 @[req "REQ-24501-5.4.2.2-024"]
-def takeIntoUseOtherAccess (other : Store) (c : SecCtx) : Store := { other with current := some c }
+def takeIntoUseOtherAccess (registeredSamePlmnOtherAccess skipAuthentication : Bool)
+    (other : Store) (c : SecCtx) : Store :=
+  if registeredSamePlmnOtherAccess && skipAuthentication then { other with current := some c }
+  else other
 
 /-- The SECURITY MODE COMMAND sent over the non-3GPP or the 3GPP access to take
 the new context into use carries the same ngKSI, and the horizontal derivation
@@ -765,7 +761,6 @@ def otherAccessContext (c : SecCtx) (horizontal : Bool) : Ksi × Option Horizont
   (c.ksi, if horizontal then some .kamfDerivationRequired else none)
 
 /-- The AMF may change the algorithms of the current context with a command. -/
-@[req "REQ-24501-5.4.2.2-027"]
 def changeAlgs (c : SecCtx) (a : Algs) : SecCtx := { c with algs := some a }
 
 /-- The IMEISV may be requested. -/
@@ -805,11 +800,13 @@ def peiOf (requested supports3gpp : Bool) (imeisv eui64 mac : Bytes) (usage : Na
   else if macCase then some (.mac mac usage)
   else if supports3gpp then some (.imeisv imeisv) else some (.eui64 eui64)
 
-/-- A SECURITY MODE COMPLETE for a service request carries no non-cleartext IE
-except the Uplink data status IE. -/
+/-- The CONTROL PLANE SERVICE REQUEST retransmitted in a SECURITY MODE COMPLETE
+carries its cleartext IEs and, of the non-cleartext IEs, only the Uplink data
+status IE. -/
 @[req "REQ-24501-5.4.2.3-032" "REQ-24501-5.4.2.3-033"]
-def completeContainerIes {I : Type} (isUplinkDataStatus : I → Bool) (ies : List I) : List I :=
-  ies.filter isUplinkDataStatus
+def completeContainerIes {I : Type} (isCleartext isUplinkDataStatus : I → Bool) (ies : List I) :
+    List I :=
+  ies.filter fun i => isCleartext i || isUplinkDataStatus i
 
 /-- Valid K_AUSF, K_SEAF, SOR and UE parameter update counters (clause 5.4.2.1). -/
 structure Keys where
@@ -832,7 +829,6 @@ def adoptNewKeys (afterAka bringsPartialIntoUse accepted : Bool) (old : Keys) (k
 
 /-- The cases in which the network may initiate a security mode control
 procedure besides taking a new context into use (clause 5.4.2.1 a, b and c). -/
-@[req "REQ-24501-5.4.2.1-001"]
 inductive NetworkSmcPurpose where
   /-- Change the 5G NAS security algorithms of the current context in use. -/
   | changeAlgorithms
@@ -864,24 +860,29 @@ def abortSmc : Trigger → AfterAbort
   | .serviceRequest false => .registrationProcedure
   | .serviceRequest true => .ueImplementationReruns
 
-/-- Emergency services fallback abort (clauses 5.4.2.6 e, f and 5.4.1.3.7 g, h):
-the UE aborts the procedure, stops the timer, releases locally (the N1 NAS
-signalling connection too in the security mode case), selects an E-UTRA cell
-and, if it changed to S1 mode in single-registration mode, disables N1 mode for
-3GPP access. -/
+/-- Emergency services fallback abort (clauses 5.4.2.6 and 5.4.1.3.7): the UE
+aborts the procedure, stops the timer, releases locally the resources of the
+procedure (the N1 NAS signalling connection too in the security mode case),
+enters 5GMM-REGISTERED, selects an E-UTRA cell and, if it changed to S1 mode in
+single-registration mode, disables N1 mode for 3GPP access. -/
 structure FallbackOutcome where
+  abortProcedure : Bool
   stopTimer : Nat
+  releaseResources : Bool
   releaseN1 : Bool
-  newState : Bool
+  enterRegistered : Bool
   selectEutra : Bool
   disableN1 : Bool
   deriving DecidableEq, Repr
 
-/-- `timer` is the number of the timer to stop (3517 or 3510). -/
+/-- The security mode command was not accepted during a service request procedure
+for emergency services fallback (`serviceRequest`, T3517) or during a
+registration for mobility and periodic registration update that performs it
+(T3510). -/
 @[req "REQ-24501-5.4.2.6-005" "REQ-24501-5.4.2.6-006" "REQ-24501-5.4.2.6-007"
   "REQ-24501-5.4.2.6-008"]
-def emergencyFallback (timer : Nat) (changedToS1 singleReg : Bool) : FallbackOutcome :=
-  ⟨timer, true, true, true, changedToS1 && singleReg⟩
+def emergencyFallback (serviceRequest changedToS1 singleReg : Bool) : FallbackOutcome :=
+  ⟨true, if serviceRequest then 3517 else 3510, true, true, true, true, changedToS1 && singleReg⟩
 
 /-- Which of two colliding procedures continue. -/
 structure Progress where
@@ -891,7 +892,6 @@ structure Progress where
 
 /-- Collision of the security mode control procedure with another procedure
 that is not abortive: the network progresses both procedures. -/
-@[req "REQ-24501-5.4.2.7-005"]
 def progressBoth : Progress := ⟨true, true⟩
 
 end FiveGLean.TS24501.Security.Gaps

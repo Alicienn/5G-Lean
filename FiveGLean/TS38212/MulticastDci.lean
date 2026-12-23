@@ -45,8 +45,7 @@ inductive Allocation
   deriving Repr, DecidableEq
 
 /-- Width of the frequency domain resource assignment of format 4_2. -/
-@[req "REQ-38212-7.3.1.5.3-003" "REQ-38212-7.3.1.5.3-004" "REQ-38212-7.3.1.5.3-007"
-  "REQ-38212-7.3.1.5.3-008"]
+@[req "REQ-38212-7.3.1.5.3-004"]
 def fdra42 (a : Allocation) (nRB nRBG : Nat) : Nat :=
   match a with
   | .type0 => nRBG
@@ -85,8 +84,7 @@ def Cfg42.vrbBits (c : Cfg42) : Nat :=
   if c.alloc ≠ .type0 ∧ c.vrbInterleaver = true then 1 else 0
 
 /-- The fields of format 4_2 in order, before the reserved bits. -/
-@[req "REQ-38212-7.3.1.5.3-011" "REQ-38212-7.3.1.5.3-017" "REQ-38212-7.3.1.5.3-029"
-  "REQ-38212-7.3.1.5.3-034"]
+@[req "REQ-38212-7.3.1.5.3-017" "REQ-38212-7.3.1.5.3-029"]
 def Cfg42.widths (c : Cfg42) : List Nat :=
   [fdra42 c.alloc c.nRB c.nRBG, clog c.nTimeDomain, c.vrbBits,
    if c.dynamicBundling then 1 else 0, c.rateMatchGroups, clog (c.nZpSets + 1),

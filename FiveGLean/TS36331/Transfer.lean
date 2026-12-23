@@ -83,18 +83,10 @@ inductive DedicatedInfoType where
   | cdma2000Hrpd
   deriving Repr, DecidableEq
 
-/-- Where the content of `DLInformationTransfer` goes. -/
+/-- Content passed to the CDMA2000 upper layers. -/
 inductive Forward where
-  | toNas (info : List UInt8)
   | toCdma2000 (info : List UInt8)
   deriving Repr, DecidableEq
-
-/-- Reception of `DLInformationTransfer` (clause 5.6.1.3). -/
-@[req "REQ-36331-5.6.1.3-002" "REQ-36331-5.6.1.3-003"]
-def onDlTransfer (type : Option DedicatedInfoType) (info : List UInt8) : Option Forward :=
-  type.map fun
-    | .nas => .toNas info
-    | .cdma2000OneXRtt | .cdma2000Hrpd => .toCdma2000 info
 
 /-- The uplink messages that carry information for upper layers or for NR
 RRC. -/
@@ -105,7 +97,7 @@ inductive UlTransfer where
   deriving Repr, DecidableEq
 
 /-- Content of `ULInformationTransfer` (clause 5.6.2.3). -/
-@[req "REQ-36331-5.6.2.3-003" "REQ-36331-5.6.2.3-004" "REQ-36331-5.6.2.3-005"]
+@[req "REQ-36331-5.6.2.3-004" "REQ-36331-5.6.2.3-005"]
 def ulTransfer (type : DedicatedInfoType) (info : List UInt8) : UlTransfer :=
   .information type info
 
@@ -120,19 +112,18 @@ def onMobilityBeforeDelivery (unconfirmed : List UlTransfer) : List UlTransfer :
 
 /-- An NR RRC message goes to the LTE master node in the MR-DC container
 (clause 5.6.2.4, the `ULInformationTransferMRDC` part). -/
-@[req "REQ-36331-5.6.2.4-004" "REQ-36331-5.6.2.4-005"]
+@[req "REQ-36331-5.6.2.4-004"]
 def mrdcTransfer (nrMessage : List UInt8) : UlTransfer := .mrdc nrMessage
 
 /-- A response with CDMA2000 parameters is forwarded to the CDMA2000 upper
 layers (clause 5.6.4.4). -/
 @[req "REQ-36331-5.6.4.4-002"]
 def onCsfbParametersResponse (rand : List UInt8) (mobilityParameters : List UInt8) :
-    List UInt8 × List UInt8 := (rand, mobilityParameters)
+    List Forward := [.toCdma2000 rand, .toCdma2000 mobilityParameters]
 
 -- DRB 1 matches, DRB 2 does not, DRB 3 is unknown to the UE.
 example : counterCheck [⟨1, some 130, some 5, false⟩, ⟨2, some 11, none, true⟩]
     [⟨1, 1, 0⟩, ⟨2, 4, 0⟩, ⟨3, 2, 1⟩] = [⟨2, 10, 0⟩, ⟨3, 256, 128⟩] := by decide
 
-example : onDlTransfer (some .nas) [1] = some (.toNas [1]) := by decide
 
 end FiveGLean.TS36331.Transfer

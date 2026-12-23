@@ -30,7 +30,7 @@ structure SmsOnlyAccept where
   includesSmsStatus : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.2.4A-002"]
+@[req "REQ-24301-5.5.1.2.4A-002" "REQ-24301-5.5.3.2.4A-002"]
 def mmeSmsAccept : SmsOnlyAccept := { epsOnly := true, smsOnlyIndicated := false, includesSmsStatus := true }
 
 /-- State of the UE after an attach for EPS services and "SMS only". -/
@@ -47,7 +47,7 @@ def ueAfterSmsReject : UeSmsState :=
   { t3410Running := false, counter := 0, eu1 := true, normalService := true }
 
 /-- The USIM is invalid for SMS services until switch off, USIM removal or T3245 expiry. -/
-@[req "REQ-24301-5.5.1.2.4A-004"]
+@[req "REQ-24301-5.5.1.2.4A-004" "REQ-24301-5.5.3.2.4A-004"]
 def usimInvalidForSms (switchedOff uiccRemoved t3245Expired : Bool) : Bool :=
   !(switchedOff || uiccRemoved || t3245Expired)
 
@@ -150,7 +150,7 @@ def mmeOnLowerLayerFailure : MmeAfterLowerLayerFailure :=
 
 /-- Both the old and the new GUTI are valid until the old one is invalid or the detached context is
 released; the identification procedure may be used for a message with the old GUTI. -/
-@[req "REQ-24301-5.5.1.2.7-002" "REQ-24301-5.5.1.2.7-003" "REQ-24301-5.5.1.2.7-007"]
+@[req "REQ-24301-5.5.1.2.7-002" "REQ-24301-5.5.1.2.7-003" "REQ-24301-5.5.1.2.7-007" "REQ-24301-5.5.3.2.7-008"]
 def gutiValid (guti oldGuti newGuti : Nat) (oldStillValid : Bool) : Bool :=
   guti == newGuti || (guti == oldGuti && oldStillValid)
 

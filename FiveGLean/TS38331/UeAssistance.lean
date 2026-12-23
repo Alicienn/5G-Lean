@@ -140,8 +140,24 @@ def bfdRelaxationState : Rule :=
 @[req "REQ-38331-5.7.4.2-019"]
 def scgDeactivation : Rule := { timer := some "T346i", gateFirst := true }
 
-@[req "REQ-38331-5.7.4.2-022"]
 def propagationDelayDifference : Rule := { firstNeedsPreference := false, mandatory := true }
+
+/-- The report is due once configured if none was sent since, or when the
+difference to a neighbour cell moved by more than `threshPropDelayDiff`. Each
+neighbour is given as current and last reported difference. -/
+@[req "REQ-38331-5.7.4.2-022"]
+def propagationDelayDue (configured sentSinceConfigured : Bool) (threshold : Nat)
+    (neighbours : List (Int × Int)) : Bool :=
+  configured &&
+    (!sentSinceConfigured || neighbours.any fun n => threshold < (n.1 - n.2).natAbs)
+
+/-- After a report, unchanged differences trigger nothing. -/
+theorem unchanged_delays_not_reported (threshold : Nat) (l : List Int) :
+    propagationDelayDue true true threshold (l.map fun x => (x, x)) = false := by
+  simp [propagationDelayDue]
+
+#guard propagationDelayDue true true 5 [(20, 14)]
+#guard !propagationDelayDue true true 5 [(20, 15)]
 
 @[req "REQ-38331-5.7.4.2-023"]
 def multiRx : Rule := { timer := some "T346m", gateFirst := true }
@@ -206,7 +222,6 @@ def loggedDataDue (memoryFull lowPower : Bool) (amount : Nat) (threshold : Optio
   memoryFull || lowPower || threshold.any (· ≤ amount)
 
 /-- Initiating the procedure looks at each configured indication. -/
-@[req "REQ-38331-5.7.4.2-035"]
 def dueIndications (slots : List (Rule × Slot × Nat)) : List Rule :=
   (slots.filter fun x => due x.1 x.2.1 x.2.2).map (·.1)
 
@@ -306,7 +321,7 @@ def scgMimoFr21 (p : Overheating) : Overheating := mimoFr21Part p
 /-! ## Other contents -/
 
 /-- A delay budget report carries the desired value. -/
-@[req "REQ-38331-5.7.4.3-001" "REQ-38331-5.7.4.3-002"]
+@[req "REQ-38331-5.7.4.3-002"]
 def delayBudgetContents (desired : Int) : Int := desired
 
 /-- Affected carriers are candidate frequencies with an IDC problem. -/
@@ -372,8 +387,7 @@ inductive Path where
   | default_
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.4.3-035" "REQ-38331-5.7.4.3-036" "REQ-38331-5.7.4.3-037"
-  "REQ-38331-5.7.4.3-043"]
+@[req "REQ-38331-5.7.4.3-036" "REQ-38331-5.7.4.3-037" "REQ-38331-5.7.4.3-043"]
 def submit (c : SubmitCtx) : Path :=
   if c.interRatSidelink then .srb1EutraIrat
   else if c.scgActivationReason then .srb1
@@ -387,13 +401,30 @@ where
     if c.scgConfigured then (if c.srb3 && !c.scgDeactivated then .srb3 else .nrMcgMrdc) else .srb1
 
 /-- SRB3 carries the message only for an activated SCG that has it. -/
-@[req "REQ-38331-5.7.4.3-038" "REQ-38331-5.7.4.3-039" "REQ-38331-5.7.4.3-040"
-  "REQ-38331-5.7.4.3-041"]
+@[req "REQ-38331-5.7.4.3-038" "REQ-38331-5.7.4.3-040"]
 theorem srb3_only_when_active (c : SubmitCtx) (h : submit c = .srb3) :
     c.srb3 = true ∧ c.scgDeactivated = false ∧ c.dc ≠ .none := by
   obtain ⟨a, b, d, e, f, g⟩ := c
   cases a <;> cases b <;> cases d <;> cases e <;> cases f <;> cases g <;>
     simp_all [submit, submit.enDcPath, submit.nrDcPath]
+
+/-- In (NG)EN-DC without a usable SRB3 the message is embedded for the E-UTRA
+MCG. -/
+@[req "REQ-38331-5.7.4.3-039"]
+theorem en_dc_without_srb3 (c : SubmitCtx) (h₁ : c.interRatSidelink = false)
+    (h₂ : c.scgActivationReason = false) (h₃ : c.dc = .enDc)
+    (h₄ : (c.srb3 && !c.scgDeactivated) = false) : submit c = .eutraMcgMrdc := by
+  unfold submit
+  simp [h₁, h₂, h₃, submit.enDcPath, h₄]
+
+/-- In NR-DC without a usable SRB3 the message about the SCG is embedded for
+the NR MCG. -/
+@[req "REQ-38331-5.7.4.3-041"]
+theorem nr_dc_without_srb3 (c : SubmitCtx) (h₁ : c.interRatSidelink = false)
+    (h₂ : c.scgActivationReason = false) (h₃ : c.dc = .nrDc) (h₄ : c.scgConfigured = true)
+    (h₅ : (c.srb3 && !c.scgDeactivated) = false) : submit c = .nrMcgMrdc := by
+  unfold submit
+  simp [h₁, h₂, h₃, h₄, submit.nrDcPath, h₅]
 
 /-- In NR-DC an indication that concerns the MCG goes on SRB1. -/
 @[req "REQ-38331-5.7.4.3-042"]

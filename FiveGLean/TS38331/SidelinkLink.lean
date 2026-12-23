@@ -248,7 +248,7 @@ structure MibSources (α : Type) where
   refReserved : α
 
 /-- The `inCoverage` bit of the block. -/
-@[req "REQ-38331-5.8.9.4.3-001" "REQ-38331-5.8.9.4.3-002" "REQ-38331-5.8.9.4.3-007"]
+@[req "REQ-38331-5.8.9.4.3-002" "REQ-38331-5.8.9.4.3-007"]
 def inCoverageBit : SyncState → Bool
   | .inCoverage | .listedFrequency | .gnss => true
   | .syncRefUe | .alone => false
@@ -305,8 +305,7 @@ def initiatesRelease : ReleaseRequest → Bool
   | .upperLayers => true
   | .powerSaving => false
 
-@[req "REQ-38331-5.8.9.5-002" "REQ-38331-5.8.9.5-003" "REQ-38331-5.8.9.5-004"
-  "REQ-38331-5.8.9.5-005"]
+@[req "REQ-38331-5.8.9.5-003" "REQ-38331-5.8.9.5-004" "REQ-38331-5.8.9.5-005"]
 def releaseLocally (r : Role) : List Action := localRelease r
 
 /-- The relay channels and the connection go; the MAC is reset unless it is

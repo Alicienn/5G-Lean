@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import InteropHarness.Replay
+import InteropHarness.Tables
 import InteropHarness.Builders
 
 /-!

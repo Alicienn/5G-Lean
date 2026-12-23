@@ -328,7 +328,8 @@ structure ModeBPusch where
 
 /-- `modeB`: the report is sent without UL-SCH on the first available CG-PUSCH occasion in the CC
 of the configuration that starts at least `minimumPucch-PuschOffset` symbols of the PUCCH
-numerology after the end of the PUCCH; PUCCH and CG-PUSCH have the same periodicity. -/
+numerology after the end of the PUCCH; PUCCH and CG-PUSCH have the same periodicity.
+`occasions` are listed in time order. -/
 @[req "REQ-38214-5.2.1.5.4.1-026" "REQ-38214-5.2.1.5.4.1-039" "REQ-38214-5.2.1.5.4.1-051"]
 def modeBPusch (configCc pucchEnd minimumOffset pucchSymbol pucchPeriod cgPeriod : Nat)
     (occasions : List CgOccasion) : Option ModeBPusch :=

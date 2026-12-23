@@ -61,7 +61,6 @@ theorem ueMayProcessUnprotected_no_dereg_switchoff (v : MsgView) (hk : v.kind = 
 
 /-- The UE answers an IDENTITY REQUEST with the requested identity type, or with
 "no identity". -/
-@[req "REQ-24501-5.4.3.3-001" "REQ-24501-5.4.3.5-001"]
 theorem ident_response_type (cfg : Ident.UeConfig) (tc : TCtx UeTimer) (s : Ident.UeIdent)
     (t : Ident.IdType) (s' : Ident.UeIdent) (cmds : List (TimerCmd UeTimer))
     (outs : List (Ident.Ul ⊕ Ident.UeOut)) (t' : Ident.IdType) (id : Option Bytes)
@@ -142,13 +141,11 @@ open FiveGLean.TS24501.MM.Aka
 /-- Below the maximum, an AUTHENTICATION REJECT without integrity protection (T3516 or
 T3520 running, no T3245) does not invalidate the USIM for 3GPP access; at the
 maximum it does, exactly as an integrity protected one. -/
-@[req "REQ-24501-5.4.1.3.5-018" "REQ-24501-5.4.1.3.5-019"]
 theorem auth_reject_unprotected_valid (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm)
     (hn : u.net = .plmn) (ha : cfg.access = .threeGpp) (hl : u.counters.gprs < u.counterMax) :
     (rejectUnprotected cfg tc u).1.usimValid3gpp = u.usimValid3gpp := by
   simp [rejectUnprotected, hn, ha, hl, rejectTail, UeMm.modAcc, UeMm.setAcc]
 
-@[req "REQ-24501-5.4.1.3.5-018" "REQ-24501-5.4.1.3.5-019"]
 theorem auth_reject_saturated (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm)
     (hn : u.net = .plmn) (ha : cfg.access = .threeGpp) (hs : ¬ u.counters.gprs < u.counterMax) :
     (rejectUnprotected cfg tc u).1.usimValid3gpp = false ∧
@@ -171,7 +168,6 @@ allocated one by the generic UE configuration update, then a new 5G-GUTI reaches
 (in the REGISTRATION ACCEPT or in the earlier configuration update). The model does not
 force the AMF to have one: `newGuti` is a configuration value (see finding note in
 `docs/findings/README.md`). -/
-@[req "REQ-24501-5.5.1.2.4-050" "REQ-24501-5.5.1.2.4-051"]
 theorem build_guti_obligation (c : AmfConfig) (f : ReqFacts) (cellRat : Nat)
     (h : c.newGuti.isSome ∨ c.gutiAllocatedByConfigUpdate = true) :
     (build c f cellRat).guti.isSome ∨ c.gutiAllocatedByConfigUpdate = true := by

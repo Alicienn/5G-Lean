@@ -24,7 +24,8 @@ structure Tai where
 
 /-! ## Forbidden tracking areas -/
 
-/-- The two lists of forbidden tracking areas. -/
+/-- The two lists of forbidden tracking areas the UE stores. -/
+@[req "REQ-24301-5.3.2-001"]
 structure ForbiddenLists where
   roaming : List Tai
   regional : List Tai
@@ -51,8 +52,8 @@ def Erase.valid : Erase → Bool
   | .periodic h => 12 ≤ h && h ≤ 24
   | _ => true
 
-/-- Store both lists; erase them on switch off, UICC removal and periodically. -/
-@[req "REQ-24301-5.3.2-001", req "REQ-24301-5.3.2-002"]
+/-- Erase both lists on switch off, UICC removal and periodically. -/
+@[req "REQ-24301-5.3.2-002"]
 def erase (l : ForbiddenLists) (e : Erase) : ForbiddenLists :=
   if e.valid then ⟨[], []⟩ else l
 
@@ -65,7 +66,6 @@ def keepOnErase (onlyEmergencyPdn receivedFromNetwork : Bool) : Bool :=
 def areaCause (c : Nat) : Bool := c = 12 || c = 13 || c = 15
 
 /-- The list the cause feeds: cause 12 the regional one, causes 13 and 15 the roaming one. -/
-@[req "REQ-24301-5.3.2-004"]
 def onCause (l : ForbiddenLists) (cause : Nat) (t : Tai) : ForbiddenLists :=
   if cause = 12 then { l with regional := insert l.regional t }
   else if cause = 13 || cause = 15 then { l with roaming := insert l.roaming t }
@@ -77,6 +77,21 @@ def onReceivedTais (l : ForbiddenLists) (plmns : List Nat) (roaming regional : L
     ForbiddenLists :=
   { roaming := (roaming.filter fun t => t.plmn ∈ plmns).foldl insert l.roaming
     regional := (regional.filter fun t => t.plmn ∈ plmns).foldl insert l.regional }
+
+/-- What a received message says about forbidden tracking areas: a reject or a network detach
+with its cause, or an accept carrying forbidden TAIs. -/
+inductive ForbiddenInfo where
+  | rejectCause (cause : Nat) (tai : Tai)
+  | acceptTais (plmns : List Nat) (roaming regional : List Tai)
+  deriving DecidableEq, Repr
+
+/-- In S1 mode the UE updates the suitable list on a reject with cause #12, #13 or #15 and on an
+accept that carries forbidden TAIs. -/
+@[req "REQ-24301-5.3.2-004"]
+def onMessage (s1Mode : Bool) (l : ForbiddenLists) : ForbiddenInfo → ForbiddenLists
+  | .rejectCause c t => if s1Mode then onCause l c t else l
+  | .acceptTais plmns roaming regional =>
+      if s1Mode then onReceivedTais l plmns roaming regional else l
 
 /-- A list never exceeds its capacity once it is within it. -/
 theorem insert_length_le (l : List Tai) (t : Tai) (h : l.length ≤ capacity) :
@@ -163,23 +178,22 @@ inductive Barring where
   deriving DecidableEq, Repr
 
 /-- The mechanisms evaluated from the broadcast information. -/
-@[req "REQ-24301-5.3.10-001", req "REQ-24301-5.3.10-002", req "REQ-24301-5.3.10-003",
-  req "REQ-24301-5.3.10-006"]
+@[req "REQ-24301-5.3.10-002", req "REQ-24301-5.3.10-003", req "REQ-24301-5.3.10-006"]
 def evaluated (mint : Bool) : List Barring :=
   [.accessClass, .csfbAndEab, .accessBarring] ++ (if mint then [.disasterRoaming] else [])
 
 /-- With the two optional capabilities. -/
-@[req "REQ-24301-5.3.10-004", req "REQ-24301-5.3.10-005"]
+@[req "REQ-24301-5.3.10-001", req "REQ-24301-5.3.10-004", req "REQ-24301-5.3.10-005"]
 def evaluatedWith (acdc mint : Bool) : List Barring :=
   evaluated mint ++ (if acdc then [.acdc] else [])
 
 /-! ## Restricted local operator services -/
 
-/-- Conditions for requesting access to RLOS: support in the PLMN, not NB-S1. -/
-@[req "REQ-24301-5.3.18-001", req "REQ-24301-5.3.18-003", req "REQ-24301-5.3.18-004",
-  req "REQ-24301-5.3.18-005"]
-def mayRequestRlos (authenticated limited broadcastSupport nbS1 : Bool) : Bool :=
-  authenticated && limited && broadcastSupport && !nbS1
+/-- Conditions for requesting access to RLOS: limited service state, support in the PLMN, not
+NB-S1. Authentication is not a condition: authenticated UEs may request access too. -/
+@[req "REQ-24301-5.3.18-001", req "REQ-24301-5.3.18-004", req "REQ-24301-5.3.18-005"]
+def mayRequestRlos (_authenticated limited broadcastSupport nbS1 : Bool) : Bool :=
+  limited && broadcastSupport && !nbS1
 
 /-- A UE supporting RLOS selects the PLMN per TS 23.122, and detaches locally before an
 emergency attach when attached for RLOS. -/
@@ -190,7 +204,7 @@ inductive RlosStep where
   deriving DecidableEq, Repr
 
 /-- The steps of an emergency call from a UE supporting RLOS. -/
-@[req "REQ-24301-5.3.18-002", req "REQ-24301-5.3.18-006"]
+@[req "REQ-24301-5.3.18-006"]
 def emergencyFromRlos (attachedForRlos : Bool) : List RlosStep :=
   if attachedForRlos then [.localDetach, .emergencyAttach]
   else [.selectPerTs23122, .emergencyAttach]

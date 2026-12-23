@@ -113,7 +113,9 @@ def noPdnConnectionSupported (ue mme : Bool) : Bool := ue && mme
 @[req "REQ-24301-5.5.3.2.4-021"]
 def edcSupportBit (ue mme : Bool) : Bool := ue && mme
 
-/-- Items of the S&F satellite operation parameters IE. -/
+/-- Items of the S&F satellite operation parameters IE: a wait time, an estimated uplink delivery
+time, a monitoring list, or the indication to delete a previously received list. -/
+@[req "REQ-24301-5.5.3.2.4-023" "REQ-24301-5.5.3.2.4-024" "REQ-24301-5.5.3.2.4-025" "REQ-24301-5.5.3.2.4-026"]
 structure SfParams where
   waitTime : Option Nat := none
   uplinkDelay : Option Nat := none

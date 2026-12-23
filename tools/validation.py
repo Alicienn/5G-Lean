@@ -21,6 +21,7 @@ Everyone:
   status [--ts 24.501] [--list]
   report                                 CI: check the registry, write build/validation.json
   check-scripts                          CI: run the comparison scripts again
+  migrate                                carry verdicts recorded without parameter names over
 
 Needs build/links.json and build/requirements.json. `next` and `sample` also need
 the converted specification in raw/ (copyrighted: sentences are only printed).
@@ -39,6 +40,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import align_links as al  # noqa: E402
 import common as c  # noqa: E402
 import extract_reqs as ex  # noqa: E402
 
@@ -98,12 +100,12 @@ def load_links(path=None):
             sys.exit(f"{path} has no fingerprints: it was written by an older `lake exe audit`")
         decl = re.sub(r"^_private\..*?\.0\.", "", ln["decl"])
         for req in ln["reqs"]:
-            rec = {k: ln.get(k) for k in ("own", "deps", "file", "line", "end", "uses")}
+            rec = {k: ln.get(k) for k in ("own", "deps", "own0", "deps0", "file", "line", "end", "uses")}
             old = links.get((req, decl))
             if old and (old["own"], old["deps"]) != (rec["own"], rec["deps"]):
                 # Two private declarations with one name: review them together.
-                for k in ("own", "deps"):
-                    rec[k] = digest([old[k], rec[k]])
+                for k in ("own", "deps", "own0", "deps0"):
+                    rec[k] = digest([str(old[k]), str(rec[k])])
             links[(req, decl)] = rec
     return links, {e["theorem"]: e["ts"] for e in data.get("e2e", [])}
 
@@ -118,7 +120,9 @@ def load_registry(root=None):
     """{tsn: [(line number, fields)]} and the malformed-row errors."""
     rows, errors = {}, []
     root = root or REGISTRY
-    for path in sorted(root.glob("*.tsv")) if root.exists() else []:
+    # carried/ holds the verdicts that `migrate` bound to newer fingerprints.
+    paths = sorted(root.glob("*.tsv")) + sorted(root.glob("carried/*.tsv")) if root.exists() else []
+    for path in paths:
         mine = rows.setdefault(path.stem, [])
         for n, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
             if not line or line.startswith("#"):
@@ -794,6 +798,154 @@ def check_scripts(args):
     sys.exit(1 if errors else 0)
 
 
+# ---------------------------------------------------------------- migration
+
+def git_out(*args):
+    r = subprocess.run(["git", *args], cwd=c.ROOT, capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def first_commits(path, all_refs):
+    """{registry line: oldest commit that added it}."""
+    log = git_out("log", "--reverse", "--date-order", "--format=commit %H", "-p", "--unified=0",
+                  *(["--all"] if all_refs else []), "--", path) or ""
+    found, commit = {}, None
+    for line in log.split("\n"):
+        if line.startswith("commit "):
+            commit = line[7:]
+        elif line.startswith("+") and not line.startswith("+++"):
+            found.setdefault(line[1:], commit)
+    return found
+
+
+def declarations(text):
+    """{full name: code without comments and attributes} of a Lean file."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "f.lean"
+        path.write_text(text, encoding="utf-8")
+        decls, _ = al.parse_file(path, "f.lean")
+    out = {}
+    for d in decls:
+        out[d.name] = out.get(d.name, "") + strip_comments(d.text)
+    return out
+
+
+def same_decl(before, after, name):
+    """True when the declaration `name` reads the same in two parsed files; None
+    when it cannot be located."""
+    hits = [k for k in after if name == k or name.endswith("." + k)]
+    if hits:
+        best = max(hits, key=len)
+        return before.get(best) == after[best]
+    return None
+
+
+def same_source(old, new, name):
+    """True when the declaration `name` reads the same in both versions of its file.
+    Falls back to the whole file when the declaration cannot be located."""
+    if old is None or new is None:
+        return False
+    same = same_decl(declarations(old), declarations(new), name)
+    return strip_comments(old) == strip_comments(new) if same is None else same
+
+
+class Sources:
+    """`same_source` between a commit and the working tree, reading each file once."""
+
+    def __init__(self):
+        self.texts, self.parsed = {}, {}
+
+    def text(self, commit, file):
+        if (commit, file) not in self.texts:
+            if commit is None:
+                path = c.ROOT / file
+                self.texts[commit, file] = path.read_text(encoding="utf-8") if path.exists() else None
+            else:
+                self.texts[commit, file] = git_out("show", f"{commit}:{file}")
+        return self.texts[commit, file]
+
+    def declarations(self, text):
+        if text not in self.parsed:
+            self.parsed[text] = declarations(text)
+        return self.parsed[text]
+
+    def unchanged(self, commit, file, name):
+        old, new = self.text(commit, file), self.text(None, file)
+        if old is None or new is None:
+            return False
+        if old == new:
+            return True
+        same = same_decl(self.declarations(old), self.declarations(new), name)
+        return strip_comments(old) == strip_comments(new) if same is None else same
+
+
+def migrated(lines, links, reqs, born, unchanged):
+    """The rows to add under the current fingerprints, the counts, and the batches
+    whose counter-check must start again. `lines` are all the rows of one TS."""
+    rows = [line.split("\t") for line in lines]
+    links_of = [(n, f) for n, f in enumerate(rows) if f[0] == "link" and len(f) == 9]
+    have = {(f[1], f[3], f[4], f[5], f[6], f[7]) for _, f in links_of}
+    voided = {f[1] for f in rows if f[0] == "probe" and len(f) == 9 and f[2] != "ok"}
+    count, added = {"carried": 0, "current": 0, "lapsed": 0}, []
+    for n, f in links_of:
+        key, hashes = (f[3], f[4]), (f[5], f[6], f[7])
+        rec = links.get(key)
+        now = current(links, reqs, key) if rec else None
+        if rec and (hashes == now or (f[1], *key, *now) in have):
+            count["current"] += 1
+            continue
+        if (rec is None or f[1] in voided or key[0] not in reqs
+                or hashes != (reqs[key[0]]["sha256"][:16], rec["own0"], rec["deps0"])):
+            count["lapsed"] += 1
+            continue
+        # The code is the one reviewed, up to names: they must not have changed since.
+        commit = born.get(lines[n], "HEAD")
+        files = [(rec["file"], re.sub(r"^_private\..*?\.0\.", "", key[1]))]
+        files += [(u.rsplit(" ", 1)[1].rsplit(":", 1)[0], u.rsplit(" ", 1)[0]) for u in rec["uses"] or []]
+        if not all(unchanged(commit, file, name) for file, name in files):
+            count["lapsed"] += 1
+            continue
+        added.append("\t".join(f[:6] + [rec["own"], rec["deps"], f[8]]))
+        have.add((f[1], *key, *now))
+        count["carried"] += 1
+    # A counter-check is seeded by the content of its batch: it starts again.
+    touched = {line.split("\t")[1] for line in added}
+    dropped = {f[1] for f in rows if f[0] == "check" and f[1] in touched}
+    return added, count, dropped
+
+
+def migrate(args):
+    links, _ = load_links()
+    if any(r["own0"] is None for r in links.values()):
+        sys.exit("build/links.json was written by an older audit: rebuild and run `lake exe audit` again")
+    check_sources(links, list(links))
+    reqs = load_requirements()
+    sources = Sources()
+    total = {"carried": 0, "current": 0, "lapsed": 0}
+    for path in sorted(REGISTRY.glob("*.tsv")):
+        extra = REGISTRY / "carried" / path.name
+        lines = [x for p in (path, extra) if p.exists() for x in p.read_text(encoding="utf-8").split("\n") if x]
+        born = first_commits(path.relative_to(c.ROOT).as_posix(), args.all_refs)
+        added, count, dropped = migrated(lines, links, reqs, born, sources.unchanged)
+        if added:
+            extra.parent.mkdir(exist_ok=True)
+            with open(extra, "a", encoding="utf-8") as f:
+                f.write("\n".join(added) + "\n")
+        if dropped:
+            for p in (path, extra):
+                if p.exists():
+                    keep = [x for x in p.read_text(encoding="utf-8").split("\n")
+                            if not (x.split("\t")[0] in ("check", "probe", "skip") and x.split("\t")[1] in dropped)]
+                    p.write_text("\n".join(keep), encoding="utf-8")
+        for k in total:
+            total[k] += count[k]
+        print(f"{path.name}: {count['carried']} carried over, {count['current']} already current, "
+              f"{count['lapsed']} lapsed")
+        for name in sorted(dropped):
+            print(f"  counter-check of batch {name} removed: draw it again")
+    print(f"total: {total['carried']} carried over, {total['current']} already current, {total['lapsed']} lapsed")
+
+
 # ---------------------------------------------------------------- specification level
 
 def append(tsn, row):
@@ -886,6 +1038,8 @@ def main():
     cmd("record", record, ts, ("--answers", {"required": True}))
     cmd("record-script", record_script, ts, auditor, ("--script", {"required": True}))
     cmd("check-scripts", check_scripts, ("--list", {"action": "store_true"}))
+    cmd("migrate", migrate, ("--all-refs", {"action": "store_true",
+                             "help": "look for the commit of each verdict in every ref"}))
     cmd("behaviour", behaviour, ts, auditor, ("--doc", {"required": True}))
     cmd("scenario", scenario, ts, auditor, ("--id", {"required": True}),
         ("--by", {"required": True, "help": "theorem of FiveGLean/E2E, or test:<name>"}))

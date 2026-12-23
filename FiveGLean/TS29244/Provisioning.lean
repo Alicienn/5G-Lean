@@ -30,8 +30,6 @@ def PdiParam.inTrafficEndpoint : PdiParam → Bool
   | _ => false
 
 /-- A PDI: source interface, its own parameters and referenced Traffic Endpoints. -/
-@[req "REQ-29244-5.2.1A.1-001" "REQ-29244-5.2.1A.1-002" "REQ-29244-5.2.1A.1-003"
-  "REQ-29244-5.2.1A.1-004"]
 structure Pdi where
   sourceInterface : Nat
   params : List PdiParam
@@ -48,14 +46,13 @@ def Endpoints.valid (e : Endpoints) : Bool :=
   decide (e.map (·.1)).Nodup && e.all fun p => p.2.all PdiParam.inTrafficEndpoint
 
 /-- Parameters a PDI matches: its own plus those of the referenced endpoints. -/
-@[req "REQ-29244-5.2.1A.1-005" "REQ-29244-5.2.1A.1-006" "REQ-29244-5.2.1A.1-007"
-  "REQ-29244-5.2.1A.2-006"]
+@[req "REQ-29244-5.2.1A.1-006" "REQ-29244-5.2.1A.2-006"]
 def Pdi.effective (e : Endpoints) (p : Pdi) : List PdiParam :=
   p.params ++ (e.filter fun x => p.endpoints.contains x.1).flatMap (·.2)
 
 /-- Feature support needed to reference Traffic Endpoints: PDI optimisation,
 and MTE for more than one. -/
-@[req "REQ-29244-5.2.1A.2-001" "REQ-29244-5.2.1A.2-003"]
+@[req "REQ-29244-5.2.1A.2-003" "REQ-29244-5.2.1A.1-007"]
 def Pdi.referencesAllowed (pdiOptimisation mte : Bool) (p : Pdi) : Bool :=
   p.endpoints.isEmpty || (pdiOptimisation && (p.endpoints.length == 1 || mte))
 
@@ -83,7 +80,6 @@ theorem Endpoints.update_ids (e : Endpoints) (id : Nat) (params : List PdiParam)
 
 /-- F-TEID allocation for an endpoint: the UP function stores it, the CP function
 records what it is told and only then reuses the endpoint identifier. -/
-@[req "REQ-29244-5.2.1A.2-007" "REQ-29244-5.2.1A.2-008" "REQ-29244-5.2.1A.2-009"]
 structure EndpointState where
   upFTeid : Option Nat := none
   cpFTeid : Option Nat := none
@@ -121,7 +117,6 @@ structure Flow where
   deriving DecidableEq, Repr
 
 /-- The CP function copies the PCF flow description into the PDI in either direction. -/
-@[req "REQ-29244-5.2.1A.2A-001" "REQ-29244-5.2.1A.2A-002"]
 def provisionFlow (fromPcf : Flow) : Flow := fromPcf
 
 /-- A provisioned flow description is written from the network side towards
@@ -144,7 +139,7 @@ theorem applied_access_involutive (f : Flow) : applied .access (applied .access 
 abbrev SdfStore := List (Nat × Flow)
 
 /-- The first provisioning carries the definition with a new identifier. -/
-@[req "REQ-29244-5.2.1A.3-001" "REQ-29244-5.2.1A.3-002" "REQ-29244-5.2.1A.3-006"]
+@[req "REQ-29244-5.2.1A.3-001" "REQ-29244-5.2.1A.3-002"]
 def SdfStore.define (s : SdfStore) (id : Nat) (f : Flow) : Option SdfStore :=
   if (s.map (·.1)).contains id then none else some ((id, f) :: s)
 
@@ -169,17 +164,16 @@ theorem deletePdr_filters (s : SdfStore) (pdrs : List (Nat × Nat)) (pdr : Nat) 
 /-! ## Packet Flow Descriptions (5.2.1A.4) -/
 
 /-- One PFD Contents IE: each property with its values (several with PFDE). -/
-@[req "REQ-29244-5.2.1A.4-001" "REQ-29244-5.2.1A.4-002" "REQ-29244-5.2.1A.4-003"]
 abbrev PfdContents (P : Type) := List (List P)
 
 /-- A PFD Contents IE may carry several values of a property only with PFDE on both sides. -/
+@[req "REQ-29244-5.2.1A.4-003"]
 def PfdContents.sendable {P : Type} (cpPfde upPfde : Bool) (c : PfdContents P) : Bool :=
   (cpPfde && upPfde) || c.all fun values => values.length ≤ 1
 
 /-- One property is matched by at least one of its values, a PFD Contents by all
 its properties, an application by at least one PFD Contents. -/
-@[req "REQ-29244-5.2.1A.4-004" "REQ-29244-5.2.1A.4-005" "REQ-29244-5.2.1A.4-006"
-  "REQ-29244-5.2.1A.4-007"]
+@[req "REQ-29244-5.2.1A.4-005" "REQ-29244-5.2.1A.4-006" "REQ-29244-5.2.1A.4-007"]
 def detected {P : Type} (holds : P → Bool) (pfds : List (PfdContents P)) : Bool :=
   pfds.any fun contents => contents.all fun values => values.any holds
 
@@ -193,7 +187,6 @@ theorem detected_mono {P : Type} (holds : P → Bool) (c : PfdContents P)
 /-! ## Multi-Access Rules (5.2.7.1) -/
 
 /-- Steering modes. -/
-@[req "REQ-29244-5.2.7.1-006"]
 inductive SteeringMode where
   | activeStandby | smallestDelay | loadBalancing | priorityBased | redundant
   deriving DecidableEq, Repr
@@ -204,7 +197,6 @@ inductive Functionality where
   deriving DecidableEq, Repr
 
 /-- The content of a MAR. -/
-@[req "REQ-29244-5.2.7.1-023"]
 structure Mar where
   mode : SteeringMode
   functionality : Functionality
@@ -216,7 +208,6 @@ structure Mar where
   deriving DecidableEq, Repr
 
 /-- What a MAR provisions for one of the two accesses. -/
-@[req "REQ-29244-5.2.7.1-024" "REQ-29244-5.2.7.1-027"]
 structure MarAccess where
   far : Nat
   weight : Option Nat := none
@@ -232,16 +223,16 @@ def MarAccess.validFor (mode : SteeringMode) (a : MarAccess) : Bool :=
     (a.priority.isSome == (mode == .activeStandby || mode == .priorityBased))
 
 /-- Conditions on the optional parameters of a MAR. -/
-@[req "REQ-29244-5.2.7.1-005" "REQ-29244-5.2.7.1-007" "REQ-29244-5.2.7.1-008"
-  "REQ-29244-5.2.7.1-009"]
+@[req "REQ-29244-5.2.7.1-008" "REQ-29244-5.2.7.1-009"]
 def Mar.thresholdsValid (m : Mar) : Bool :=
   ((m.rttThreshold.isNone && m.plrThreshold.isNone) ||
-      m.mode == .loadBalancing || m.mode == .priorityBased || m.mode == .redundant) &&
+      (m.mode == .loadBalancing && !m.autonomousBalance && !m.ueAssistance) ||
+      m.mode == .priorityBased || m.mode == .redundant) &&
     !(m.mode == .redundant && m.rttThreshold.isSome && m.plrThreshold.isSome) &&
     (!m.primarySecondary || m.mode == .redundant)
 
 /-- Steering Mode Indicator flags apply to Load Balancing only. -/
-@[req "REQ-29244-5.2.7.1-010" "REQ-29244-5.2.7.1-011" "REQ-29244-5.2.7.1-012"]
+@[req "REQ-29244-5.2.7.1-011" "REQ-29244-5.2.7.1-012"]
 def Mar.indicatorValid (m : Mar) : Bool :=
   (!m.autonomousBalance && !m.ueAssistance) || m.mode == .loadBalancing
 
@@ -251,24 +242,20 @@ def Mar.redundantAllowed (upRedsm : Bool) (m : Mar) : Bool :=
   m.mode != .redundant || (upRedsm && m.functionality != .atsssLl)
 
 /-- An ATSSS capable UPF supports MAR. -/
-@[req "REQ-29244-5.2.7.1-001"]
 def supportsMar (atsss : Bool) : Bool := atsss
 
 /-- Number of MARs a downlink PDR of an MA PDU session has: one for non-GBR
 traffic, and one for GBR traffic when the Steering Mode is Redundant. -/
-@[req "REQ-29244-5.2.7.1-002" "REQ-29244-5.2.7.1-003" "REQ-29244-5.2.7.1-014"]
+@[req "REQ-29244-5.2.7.1-002" "REQ-29244-5.2.7.1-003"]
 def requiredMars (gbr redundant : Bool) : Nat := if !gbr || redundant then 1 else 0
 
 /-- The two accesses may be on 5GC only or on 5GC and EPC. -/
-@[req "REQ-29244-5.2.7.1-004"]
 inductive AccessCombination where
   | both5gc | with5gcAndEpc
   deriving DecidableEq, Repr
 
 /-- MARs of one session may differ and share FARs; steering functionalities of
 different flows get different MARs on separate PDRs. -/
-@[req "REQ-29244-5.2.7.1-015" "REQ-29244-5.2.7.1-016" "REQ-29244-5.2.7.1-017"
-  "REQ-29244-5.2.7.1-018"]
 structure SessionMar where
   pdr : Nat
   far : Nat
@@ -283,7 +270,7 @@ def defaultFunctionality (steeredByMptcp steeredByMpquic : Bool) (other : Functi
 
 /-- Downlink split in percent over 3GPP access: the provisioned weight, unless the
 UPF may adjust it autonomously. -/
-@[req "REQ-29244-5.2.7.1-020" "REQ-29244-5.2.7.1-021" "REQ-29244-5.2.7.1-022"]
+@[req "REQ-29244-5.2.7.1-020" "REQ-29244-5.2.7.1-021"]
 def downlinkShare (m : Mar) (weight : Nat) (upfChoice : Nat) (available3gpp availableN3gpp : Bool) :
     Nat :=
   if !available3gpp then 0
@@ -294,7 +281,6 @@ def downlinkShare (m : Mar) (weight : Nat) (upfChoice : Nat) (available3gpp avai
 
 /-- An SRR: the events it monitors, each with its control information, or
 stopped by a null length one. -/
-@[req "REQ-29244-5.2.8.1-001" "REQ-29244-5.2.8.2.1-001" "REQ-29244-5.2.8.2.1-004"]
 abbrev Srr := List (Nat × List UInt8)
 
 /-- Direct reporting and trace collection need their control information. -/
@@ -322,8 +308,8 @@ inductive ReportTarget where
 
 /-- A detected event is reported; the SRR stays provisioned. -/
 @[req "REQ-29244-5.2.8.3.1-001" "REQ-29244-5.2.8.3.1-002"]
-def report (s : Srr) (direct : Bool) : ReportTarget × Srr :=
-  (if direct then .consumer else .cpFunction, s)
+def report (s : Srr) (direct toTraceCollector : Bool) : ReportTarget × Srr :=
+  (if direct then .consumer else if toTraceCollector then .traceCollector else .cpFunction, s)
 
 /-! ## Partial success (5.2.9) -/
 
@@ -336,8 +322,7 @@ inductive Outcome where
 
 /-- With PSUCC on both sides failing rules are reported, otherwise the request
 is rejected. -/
-@[req "REQ-29244-5.2.9-001" "REQ-29244-5.2.9-002" "REQ-29244-5.2.9-003"
-  "REQ-29244-5.2.9-005"]
+@[req "REQ-29244-5.2.9-002" "REQ-29244-5.2.9-005" "REQ-29244-8.2.1-004"]
 def outcome (cpPsucc upPsucc : Bool) (failed : List Nat) : Outcome :=
   if failed.isEmpty then .accepted
   else if cpPsucc && upPsucc then .partiallyAccepted failed

@@ -15,7 +15,6 @@ namespace FiveGLean.TS29500
 open FiveGLean.Spec
 
 /-- The two timing headers of a request. -/
-@[req "REQ-29500-6.11.2.2-001"]
 structure RequestTiming where
   sentAt : Nat
   maxRspTime : Nat
@@ -26,7 +25,7 @@ def RequestTiming.deadline (t : RequestTiming) : Nat := t.sentAt + t.maxRspTime
 
 /-- Clause 6.11.2.1: the procedure needs NTP synchronized peers, within a PLMN, or between
 PLMNs if policy allows. -/
-@[req "REQ-29500-6.11.1-001" "REQ-29500-6.11.2.1-001" "REQ-29500-6.11.2.1-002"]
+@[req "REQ-29500-6.11.2.1-001" "REQ-29500-6.11.2.1-002"]
 def timingApplicable (synchronized samePlmn interPlmnAllowed : Bool) : Bool :=
   synchronized && (samePlmn || interPlmnAllowed)
 
@@ -48,7 +47,7 @@ theorem forwardTiming_deadline (r : Bool) (now : Nat) (t : RequestTiming)
   · rfl
 
 /-- Clause 6.11.2.2: whether the request already timed out at the client. -/
-@[req "REQ-29500-6.11.2.2-004" "REQ-29500-6.11.2.2-006"]
+@[req "REQ-29500-6.11.2.2-004"]
 def timedOut (now : Nat) (t : RequestTiming) : Bool := decide (t.deadline < now)
 
 /-- Clause 6.11.2.2: timing of the request towards an upstream service: a strictly smaller

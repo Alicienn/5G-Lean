@@ -29,8 +29,7 @@ inductive Item where
   deriving Repr, DecidableEq
 
 /-- The items that survive a full configuration. -/
-@[req "REQ-38331-5.3.5.11-001" "REQ-38331-5.3.5.11-002" "REQ-38331-5.3.5.11-003"
-  "REQ-38331-5.3.5.11-004"]
+@[req "REQ-38331-5.3.5.11-002" "REQ-38331-5.3.5.11-003" "REQ-38331-5.3.5.11-004"]
 def kept : List Item :=
   [.mcgCrnti, .masterSecurity, .bearerConfigurations, .loggedMeasurementConfig,
     .successHoConfig, .successPscellConfig]

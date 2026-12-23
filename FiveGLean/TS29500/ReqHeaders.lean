@@ -593,7 +593,6 @@ theorem parseBool_printBool (b : Bool) : parseBool (printBool b) = some b := by
 /-- All 17 ASCII delimiter characters forbidden inside an RFC 9110 `token` or `tchar`
 (clause 5.2.3.1: U+0022, 0028, 0029, 002C, 002F, 003A, 003B, 003C, 003D, 003E,
 003F, 0040, 005B, 005C, 005D, 007B, 007D). -/
-@[req "REQ-29500-5.2.3.1-001"]
 def forbiddenTokenChars : List Char :=
   ['"', '(', ')', ',', '/', ':', ';', '<', '=', '>', '?', '@', '[', '\\', ']', '{', '}']
 
@@ -614,7 +613,7 @@ def isToken (s : String) : Bool :=
 
 /-- Whether a character is allowed unescaped in a 3GPP custom header `token`/`tchar` field
 (clause 5.2.3.1: `tchar` excluding literal `'%'`, which must be encoded as `%25`). -/
-@[req "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
+@[req "REQ-29500-5.2.3.1-021"]
 def isUnescapedTchar (c : Char) : Bool :=
   isTchar c && c != '%'
 
@@ -639,7 +638,6 @@ def hexDigitUpper (n : Nat) : Char :=
   | 8 => '8' | 9 => '9' | 10 => 'A' | 11 => 'B'
   | 12 => 'C' | 13 => 'D' | 14 => 'E' | _ => 'F'
 
-@[req "REQ-29500-5.2.3.1-019"]
 theorem hexVal_hexDigitUpper (n : Nat) (hn : n < 16) :
     hexVal (hexDigitUpper n) = some n := by
   match n with
@@ -660,24 +658,27 @@ theorem hexDigitUpper_isTchar (n : Nat) : isTchar (hexDigitUpper n) = true := by
   | _ + 16 => omega
 
 /-- Percent-encode a single byte-range character per clause 5.2.3.1. -/
-@[req "REQ-29500-5.2.3.1-018" "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
+@[req "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
 def pctEncodeChar (c : Char) : List Char :=
   if isUnescapedTchar c then [c]
   else ['%', hexDigitUpper (c.toNat / 16), hexDigitUpper (c.toNat % 16)]
 
 /-- Percent-encode a list of characters per clause 5.2.3.1. -/
-@[req "REQ-29500-5.2.3.1-018" "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
+@[req "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
 def pctEncodeChars (cs : List Char) : List Char :=
   cs.flatMap pctEncodeChar
 
+/-- The UTF-8 octets of a string, each held as a character below 256. -/
+def utf8Chars (s : String) : List Char :=
+  s.toByteArray.data.toList.map (fun b => Char.ofNat b.toNat)
+
 /-- Percent-encode a string per clause 5.2.3.1. -/
-@[req "REQ-29500-5.2.3.1-018" "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
+@[req "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021" "REQ-29500-5.2.3.1-018"]
 def pctEncode (s : String) : String :=
-  String.ofList (pctEncodeChars s.toList)
+  String.ofList (pctEncodeChars (utf8Chars s))
 
 /-- Strictly decode a percent-encoded character list per clause 5.2.3.1. -/
-@[req "REQ-29500-5.2.3.1-018" "REQ-29500-5.2.3.1-019" "REQ-29500-5.2.3.1-020"
-  "REQ-29500-5.2.3.1-021"]
+@[req "REQ-29500-5.2.3.1-019" "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
 def pctDecodeChars : List Char → Option (List Char)
   | [] => some []
   | '%' :: h1 :: h2 :: rest =>
@@ -693,13 +694,13 @@ def pctDecodeChars : List Char → Option (List Char)
     else none
 
 /-- Strictly decode a percent-encoded string per clause 5.2.3.1. -/
-@[req "REQ-29500-5.2.3.1-018" "REQ-29500-5.2.3.1-019" "REQ-29500-5.2.3.1-020"
-  "REQ-29500-5.2.3.1-021"]
+@[req "REQ-29500-5.2.3.1-019" "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
 def pctDecode (s : String) : Option String :=
-  (pctDecodeChars s.toList).map String.ofList
+  (pctDecodeChars s.toList).bind fun cs =>
+    String.fromUTF8? ⟨(cs.map (fun c => c.toNat.toUInt8)).toArray⟩
 
 /-- Whether a string is a valid canonical percent-encoded `token`/`tchar` value. -/
-@[req "REQ-29500-5.2.3.1-018" "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
+@[req "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
 def isValidPctEncoded (s : String) : Bool :=
   (pctDecode s).isSome
 
@@ -736,7 +737,6 @@ private theorem pctDecodeChars_cons_unescaped {c : Char} {rs : List Char}
     | cons b bs => simp [pctDecodeChars, hne, hu]
 
 /-- Round-trip proof for clause 5.2.3.1 percent-encoding over all byte-range characters. -/
-@[req "REQ-29500-5.2.3.1-018" "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
 theorem pctDecodeChars_pctEncodeChars (cs : List Char) (hbyte : ∀ c ∈ cs, c.toNat < 256) :
     pctDecodeChars (pctEncodeChars cs) = some cs := by
   induction cs with
@@ -759,14 +759,38 @@ theorem pctDecodeChars_pctEncodeChars (cs : List Char) (hbyte : ∀ c ∈ cs, c.
         hexVal_hexDigitUpper _ (by omega : c.toNat % 16 < 16), ihr, hch, hnu_b,
         Bool.false_eq_true, ↓reduceIte]
 
-/-- String-level round-trip theorem for clause 5.2.3.1 percent-encoding. -/
-@[req "REQ-29500-5.2.3.1-018" "REQ-29500-5.2.3.1-020" "REQ-29500-5.2.3.1-021"]
-theorem pctDecode_pctEncode (s : String) (hbyte : ∀ c ∈ s.toList, c.toNat < 256) :
-    pctDecode (pctEncode s) = some s := by
-  simp [pctDecode, pctEncode, pctDecodeChars_pctEncodeChars s.toList hbyte]
+private theorem byte_toNat_ofNat (b : UInt8) : (Char.ofNat b.toNat).toNat = b.toNat := by
+  have hb : b.toNat < 256 := b.toBitVec.isLt
+  have hvalid : b.toNat.isValidChar := by
+    unfold Nat.isValidChar
+    left
+    omega
+  unfold Char.ofNat Char.ofNatAux Char.toNat
+  simp [hvalid]
+
+/-- String-level round-trip theorem for clause 5.2.3.1 percent-encoding, for any string. -/
+theorem pctDecode_pctEncode (s : String) : pctDecode (pctEncode s) = some s := by
+  have hbyte : ∀ c ∈ utf8Chars s, c.toNat < 256 := by
+    intro c hc
+    obtain ⟨b, _, rfl⟩ := List.mem_map.mp hc
+    rw [byte_toNat_ofNat]
+    exact b.toBitVec.isLt
+  have hback : (utf8Chars s).map (fun c => c.toNat.toUInt8) = s.toByteArray.data.toList := by
+    unfold utf8Chars
+    rw [List.map_map]
+    apply List.map_id''
+    intro b
+    simp [byte_toNat_ofNat]
+  have hutf : String.fromUTF8? s.toByteArray = some s := by
+    unfold String.fromUTF8?
+    simp only [s.isValidUTF8, ↓reduceDIte]
+    rfl
+  unfold pctDecode pctEncode
+  rw [String.toList_ofList, pctDecodeChars_pctEncodeChars _ hbyte]
+  simp only [Option.bind_some, hback, Array.toArray_toList]
+  exact hutf
 
 /-- Check RFC 5234 section 2 ABNF rule name validity. -/
-@[req "REQ-29500-5.2.3.1-022"]
 def isValidAbnfRuleName (name : String) : Bool :=
   match name.toList with
   | [] => false
@@ -873,16 +897,29 @@ def isValidNfInstId (s : String) : Bool :=
     a.all isHexDig && b.all isHexDig && c.all isHexDig && d.all isHexDig && e.all isHexDig
   | _ => false
 
-/-- Predicate that a string is a syntactically valid URI (contains `"://"`, no OWS or `'"'`). -/
+/-- A URI scheme: a letter followed by letters, digits, `+`, `-` or `.` (RFC 3986). -/
+def isUriScheme (s : String) : Bool :=
+  match s.toList with
+  | [] => false
+  | c :: cs => c.isAlpha && cs.all (fun d => d.isAlphanum || d == '+' || d == '-' || d == '.')
+
+/-- A printable ASCII character that RFC 3986 allows somewhere in a URI. -/
+def isUriChar (c : Char) : Bool :=
+  decide (0x21 ≤ c.toNat) && decide (c.toNat ≤ 0x7E) &&
+  !['"', '<', '>', '\\', '^', '`', '{', '|', '}'].contains c
+
+/-- Syntax check of an absolute URI with an authority part: scheme, `://`, a non-empty rest and
+only URI characters. The inner structure of the authority and path is not checked. -/
 def isSimpleUri (s : String) : Bool :=
-  !s.isEmpty && (s.splitOn "://").length ≥ 2 &&
-  strAll s (fun c => !isOwsChar c && c != '"')
+  match s.splitOn "://" with
+  | scheme :: rest :: more =>
+    isUriScheme scheme && !(String.intercalate "://" (rest :: more)).isEmpty && strAll s isUriChar
+  | _ => false
 
 /-! ## Table 5.2.3.2.1-1: Mandatory custom HTTP header catalog -/
 
 /-- All 21 mandatory-to-support 3GPP SBI custom headers from Table 5.2.3.2.1-1
 (clause 5.2.3.2.18 is void). -/
-@[req "REQ-29500-5.2.3.2.1-001"]
 inductive CustomHeaderName where
   | messagePriority | callback | targetApiRoot | scpApiRoot | routingBinding
   | binding | discoveryPrefix | producerId | oci | lci | clientCredentials
@@ -892,7 +929,6 @@ inductive CustomHeaderName where
   deriving DecidableEq, Repr
 
 /-- Canonical wire header name (or prefix for `3gpp-Sbi-Discovery-`). -/
-@[req "REQ-29500-5.2.3.1-024" "REQ-29500-5.2.3.2.1-001"]
 def CustomHeaderName.toString : CustomHeaderName → String
   | .messagePriority => "3gpp-Sbi-Message-Priority"
   | .callback => "3gpp-Sbi-Callback"
@@ -919,7 +955,6 @@ def CustomHeaderName.toString : CustomHeaderName → String
 /-- ABNF rule name of each custom header (clause 5.2.3.1), as in the ABNF file of the
 specification. The discovery headers are a family named after their query parameter and
 have no rule of their own. -/
-@[req "REQ-29500-5.2.3.1-022" "REQ-29500-5.2.3.1-023"]
 def CustomHeaderName.abnfRuleName : CustomHeaderName → Option String
   | .messagePriority => some "Sbi-Message-Priority-Header"
   | .callback => some "Sbi-Callback-Header"
@@ -944,7 +979,6 @@ def CustomHeaderName.abnfRuleName : CustomHeaderName → Option String
   | .nfPeerInfo => some "Sbi-NF-Peer-Info-Header"
 
 /-- Complete list of all 21 mandatory custom headers (Table 5.2.3.2.1-1). -/
-@[req "REQ-29500-5.2.3.2.1-001"]
 def mandatoryCustomHeaders : List CustomHeaderName :=
   [.messagePriority, .callback, .targetApiRoot, .scpApiRoot, .routingBinding,
    .binding, .discoveryPrefix, .producerId, .oci, .lci, .clientCredentials,
@@ -1295,7 +1329,6 @@ theorem ApiRoot.parse_print (a : ApiRoot) (hwf : a.wellFormed = true) :
       exact hparse_rest_ok .https
 
 /-- `3gpp-Sbi-Target-apiRoot` header value (clause 5.2.3.2.4). -/
-@[req "REQ-29500-5.2.3.2.4-001"]
 structure TargetApiRoot where
   apiRoot : ApiRoot
   deriving DecidableEq, Repr
@@ -1307,7 +1340,6 @@ theorem TargetApiRoot.parse_print (h : TargetApiRoot) (hwf : h.apiRoot.wellForme
   simp [TargetApiRoot.parse, TargetApiRoot.print, ApiRoot.parse_print h.apiRoot hwf]
 
 /-- `3gpp-Sbi-Scp-apiRoot` header value (clause 5.2.3.2.23). -/
-@[req "REQ-29500-5.2.3.2.23-001"]
 structure ScpApiRoot where
   apiRoot : ApiRoot
   deriving DecidableEq, Repr
@@ -1338,8 +1370,6 @@ theorem BindingLevel.parse_print (b : BindingLevel) : BindingLevel.parse b.print
   cases b <;> rfl
 
 /-- Binding applicability scope (`scope` parameter, clause 5.2.3.2.6). -/
-@[req "REQ-29500-5.2.3.2.6-001" "REQ-29500-5.2.3.2.6-002"
-  "REQ-29500-5.2.3.2.6-003" "REQ-29500-5.2.3.2.6-004"]
 inductive BindingScope where
   | otherService | subscriptionEvents | callback
   deriving DecidableEq, Repr
@@ -1603,7 +1633,7 @@ theorem RoutingBinding.parse_print (rb : RoutingBinding) (hwf : rb.wellFormed = 
     simp only [BindingLevel.parse_print, hpr, hne_b, Bool.false_eq_true, ↓reduceIte]
 
 /-- Check `nfinst` and `nfset` requirements for `3gpp-Sbi-Routing-Binding`. -/
-@[req "REQ-29500-5.2.3.2.5-002" "REQ-29500-5.2.3.2.5-003" "REQ-29500-5.2.3.2.5-004"]
+@[req "REQ-29500-5.2.3.2.5-003"]
 def checkRoutingBindingNfAndSet (rb : RoutingBinding) : List String :=
   let hasInst := rb.hasParam .nfinst
   let hasSet := rb.hasParam .nfset
@@ -1628,8 +1658,7 @@ def checkRoutingBindingService (rb : RoutingBinding) (serviceInstInSet : Bool :=
   e3 ++ e4
 
 /-- Check `backupamfinst` constraints for `3gpp-Sbi-Routing-Binding`. -/
-@[req "REQ-29500-5.2.3.2.5-008" "REQ-29500-5.2.3.2.5-009" "REQ-29500-5.2.3.2.5-010"
-  "REQ-29500-5.2.3.2.5-011"]
+@[req "REQ-29500-5.2.3.2.5-009" "REQ-29500-5.2.3.2.5-010" "REQ-29500-5.2.3.2.5-011"]
 def checkRoutingBindingBackupAmf (rb : RoutingBinding) : List String :=
   if rb.hasParam .backupamfinst then
     (if rb.bl == .nfSet then ["backupamfinst forbidden with bl=nf-set"] else []) ++
@@ -1637,7 +1666,7 @@ def checkRoutingBindingBackupAmf (rb : RoutingBinding) : List String :=
   else []
 
 /-- Validate `3gpp-Sbi-Routing-Binding` semantic constraints (clause 5.2.3.2.5). -/
-@[req "REQ-29500-5.2.3.2.5-001"]
+@[req "REQ-29500-5.2.3.2.5-001" "REQ-29500-5.2.3.2.5-002"]
 def checkRoutingBinding (rb : RoutingBinding)
     (serviceInstInSet : Bool := false) (isNotifOrCallback : Bool := false) : List String :=
   let _ := isNotifOrCallback
@@ -1671,7 +1700,7 @@ def BindingIndication.effectiveScopes (bi : BindingIndication) : List BindingSco
   if parsed.isEmpty then [.callback] else parsed
 
 /-- Effective service applicability for `other-service` scope (absence of `servname` means all). -/
-@[req "REQ-29500-5.2.3.2.6-007" "REQ-29500-5.2.3.2.6-008"]
+@[req "REQ-29500-5.2.3.2.6-008"]
 def BindingIndication.appliesToAllOtherServices (bi : BindingIndication) : Bool :=
   bi.effectiveScopes.contains .otherService && !bi.hasParam .servname
 
@@ -1737,8 +1766,7 @@ def BindingIndication.parse (s : String) : Option BindingIndication :=
   | [] => none
 
 /-- Check `groupid` and `oldgroupid` requirements for a `BindingIndication`. -/
-@[req "REQ-29500-5.2.3.2.6-011" "REQ-29500-5.2.3.2.6-012" "REQ-29500-5.2.3.2.6-013"
-  "REQ-29500-5.2.3.2.6-014"]
+@[req "REQ-29500-5.2.3.2.6-013" "REQ-29500-5.2.3.2.6-014"]
 def checkBindingGroupParams (bi : BindingIndication) (isMultiContextUpdate : Bool) : List String :=
   if bi.hasGroupParam .oldgroupid then
     (if !isMultiContextUpdate then ["oldgroupid only allowed on multi-context update"] else []) ++
@@ -1746,15 +1774,14 @@ def checkBindingGroupParams (bi : BindingIndication) (isMultiContextUpdate : Boo
   else []
 
 /-- Check `uribase` applicability for a `BindingIndication`. -/
-@[req "REQ-29500-5.2.3.2.6-015" "REQ-29500-5.2.3.2.6-016" "REQ-29500-5.2.3.2.6-017"]
+@[req "REQ-29500-5.2.3.2.6-015"]
 def checkBindingUriBase (bi : BindingIndication) (isMultiContextUpdate : Bool) : List String :=
   if bi.hasGroupParam .uribase && (!isMultiContextUpdate || bi.group != some true) then
     ["uribase requires multi-context update and group=true"]
   else []
 
 /-- Check `no-redundancy` constraints for a `BindingIndication`. -/
-@[req "REQ-29500-5.2.3.2.6-018" "REQ-29500-5.2.3.2.6-019" "REQ-29500-5.2.3.2.6-020"
-  "REQ-29500-5.2.3.2.6-021"]
+@[req "REQ-29500-5.2.3.2.6-018" "REQ-29500-5.2.3.2.6-020"]
 def checkBindingNoRedundancy (bi : BindingIndication) (peerSupportsNoRedundancy : Bool) : List String :=
   if bi.noRedundancy then
     (if bi.bl != .nfServiceInstance then ["no-redundancy requires bl=nfservice-instance"] else []) ++
@@ -1765,7 +1792,6 @@ def checkBindingNoRedundancy (bi : BindingIndication) (peerSupportsNoRedundancy 
   else []
 
 /-- Check `nr` (notification receiver URI) fragment requirement for common URIs. -/
-@[req "REQ-29500-5.2.3.2.6-009" "REQ-29500-5.2.3.2.6-010"]
 def checkBindingNotifReceiver (bi : BindingIndication) (callbackUriHasFragmentIfCommon : Bool) :
     List String :=
   if bi.notifReceiver.isSome && !callbackUriHasFragmentIfCommon then
@@ -1773,7 +1799,6 @@ def checkBindingNotifReceiver (bi : BindingIndication) (callbackUriHasFragmentIf
   else []
 
 /-- Check `callback-uri-prefix` syntax and uniqueness requirements. -/
-@[req "REQ-29500-5.2.3.2.6-022" "REQ-29500-5.2.3.2.6-023" "REQ-29500-5.2.3.2.6-024"]
 def checkBindingCallbackUriPrefix (bi : BindingIndication)
     (prefixUniquelyIdentifiesInstance : Bool) : List String :=
   match bi.callbackUriPrefix with
@@ -1784,7 +1809,6 @@ def checkBindingCallbackUriPrefix (bi : BindingIndication)
   | none => []
 
 /-- Validate semantic requirements of a `BindingIndication` (clause 5.2.3.2.6). -/
-@[req "REQ-29500-5.2.3.2.6-009"]
 def checkBindingIndication (bi : BindingIndication)
     (isMultiContextUpdate : Bool := false)
     (peerSupportsNoRedundancy : Bool := true)
@@ -1796,7 +1820,7 @@ def checkBindingIndication (bi : BindingIndication)
   checkBindingNotifReceiver bi callbackUriHasFragmentIfCommon ++
   checkBindingCallbackUriPrefix bi prefixUniquelyIdentifiesInstance
 
-@[req "REQ-29500-5.2.3.2.6-019" "REQ-29500-5.2.3.2.6-021"]
+@[req "REQ-29500-5.2.3.2.6-019"]
 def canUseReselectionForBinding (bi : BindingIndication) : Bool := !bi.noRedundancy
 
 /-- Round-trip proof for a canonical `BindingIndication` with binding parameters. -/
@@ -1889,13 +1913,11 @@ theorem BindingIndication.parse_print_basic (bl : BindingLevel)
 /-! ## Clause 5.2.3.2.7: `3gpp-Sbi-Discovery-*` -/
 
 /-- OpenAPI serialization style for `3gpp-Sbi-Discovery-*` headers. -/
-@[req "REQ-29500-5.2.3.2.7-008" "REQ-29500-5.2.3.2.7-009"]
 inductive DiscoveryStyle where
   | simple | applicationJson
   deriving DecidableEq, Repr
 
 /-- Parsed `3gpp-Sbi-Discovery-<param>` header (clause 5.2.3.2.7). -/
-@[req "REQ-29500-5.2.3.2.7-001" "REQ-29500-5.2.3.2.7-002" "REQ-29500-5.2.3.2.7-003"]
 structure DiscoveryHeader where
   paramName : String
   value : String
@@ -1939,7 +1961,6 @@ theorem parseDiscoveryHeaderName_prefix (param : String) (hne : !param.isEmpty =
   simp [hne', String.toList_append, String.ofList_toList]
 
 /-- Check serialization style (`application/json` vs `simple`) for discovery headers. -/
-@[req "REQ-29500-5.2.3.2.7-008" "REQ-29500-5.2.3.2.7-009"]
 def checkDiscoveryHeaderStyles (headers : List DiscoveryHeader)
     (jsonParams : List String := []) : List String :=
   headers.filterMap (fun d =>
@@ -1947,8 +1968,7 @@ def checkDiscoveryHeaderStyles (headers : List DiscoveryHeader)
       some ("expected application/json style for: " ++ d.paramName)
     else none)
 
-@[req "REQ-29500-5.2.3.2.7-004" "REQ-29500-5.2.3.2.7-005" "REQ-29500-5.2.3.2.7-006"
-  "REQ-29500-5.2.3.2.7-007"]
+@[req "REQ-29500-5.2.3.2.7-004" "REQ-29500-5.2.3.2.7-007"]
 def checkDiscoveryHeaders (headers : List DiscoveryHeader)
     (mandatoryParams : List String := [])
     (jsonParams : List String := [])
@@ -2102,8 +2122,6 @@ theorem ProducerId.parse_print (p : ProducerId) (hwf : p.wellFormed = true) :
 /-! ## Clauses 5.2.3.2.9 and 5.2.3.2.10: `3gpp-Sbi-Oci` and `3gpp-Sbi-Lci` -/
 
 /-- Scope of an OCI or LCI entry (clauses 5.2.3.2.9 and 5.2.3.2.10). -/
-@[req "REQ-29500-5.2.3.2.9-002" "REQ-29500-5.2.3.2.9-005"
-  "REQ-29500-5.2.3.2.10-002" "REQ-29500-5.2.3.2.10-003"]
 inductive ControlScope where
   | nfInstance (nfinst : String) (serviceName : Option String := none)
   | nfSet (nfset : String) (serviceName : Option String := none)
@@ -2152,7 +2170,6 @@ theorem parsePercent_print (n : Nat) (h : n ≤ 100) : parsePercent (printNat n 
   simp [parsePercent, printNat, String.toList_append, parseNatChars_printNatChars, h]
 
 /-- One OCI entry inside `3gpp-Sbi-Oci` (clause 5.2.3.2.9). -/
-@[req "REQ-29500-5.2.3.2.9-001" "REQ-29500-5.2.3.2.9-002"]
 structure OciEntry where
   timestamp : String
   validityPeriodSec : Nat
@@ -2177,6 +2194,9 @@ def OciEntry.print (e : OciEntry) : String :=
     | some b => ["Extend-Registration-Timer: " ++ printBool b]
   joinSep "; " (base ++ sc ++ sn ++ dn ++ ert)
 
+/-- Parse an OCI header entry: timestamp, validity period, reduction metric and scope are all
+required. -/
+@[req "REQ-29500-6.4.3.4.1-017"]
 def OciEntry.parse (s : String) : Option OciEntry :=
   match splitSemiTrim s with
   | tsPart :: vpPart :: mPart :: scPart :: rest =>
@@ -2226,7 +2246,7 @@ def effectiveOciExtendRegTimer (e : OciEntry) (isImsNf : Bool) : Option Bool :=
   if isImsNf then e.extendRegTimer else none
 
 /-- Check OCI `NF-Service-Instance` scope identifier and `S-NSSAI` object formatting. -/
-@[req "REQ-29500-5.2.3.2.9-005" "REQ-29500-5.2.3.2.9-006" "REQ-29500-5.2.3.2.9-008"]
+@[req "REQ-29500-5.2.3.2.9-006"]
 def checkOciScopeAndSnssai (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eNfInst :=
     match e.scope with
@@ -2240,7 +2260,7 @@ def checkOciScopeAndSnssai (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true
     else []
   eNfInst ++ eSnssai
 
-@[req "REQ-29500-5.2.3.2.9-001" "REQ-29500-5.2.3.2.9-002"]
+@[req "REQ-29500-5.2.3.2.9-001"]
 def checkOciEntry (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eMetric := if e.reductionMetric ≤ 100 then [] else ["Overload-Reduction-Metric must be 0..100"]
   eMetric ++ checkOciScopeAndSnssai e sNssaiUsesObjectFormat
@@ -2314,7 +2334,6 @@ theorem OciEntry.parse_print_nfInstance (ts inst : String) (vp m : Nat)
   simp [unquoteStr_quote, parseSeconds_print, parsePercent_print m hm]
 
 /-- One LCI entry inside `3gpp-Sbi-Lci` (clause 5.2.3.2.10). -/
-@[req "REQ-29500-5.2.3.2.10-001" "REQ-29500-5.2.3.2.10-002"]
 structure LciEntry where
   timestamp : String
   loadMetric : Nat
@@ -2337,6 +2356,8 @@ def LciEntry.print (e : LciEntry) : String :=
     | some c => ["Relative-Capacity: " ++ printNat c ++ "%"]
   joinSep "; " (base ++ sc ++ sn ++ dn ++ rc)
 
+/-- Parse an LCI header entry: timestamp, load metric and scope are all required. -/
+@[req "REQ-29500-6.3.3.4.1-011"]
 def LciEntry.parse (s : String) : Option LciEntry :=
   match splitSemiTrim s with
   | tsPart :: mPart :: scPart :: rest =>
@@ -2373,7 +2394,7 @@ def LciEntry.parse (s : String) : Option LciEntry :=
   | _ => none
 
 /-- Check LCI `NF-Service-Instance` scope identifier and `S-NSSAI` object formatting. -/
-@[req "REQ-29500-5.2.3.2.10-003" "REQ-29500-5.2.3.2.10-004" "REQ-29500-5.2.3.2.10-006"]
+@[req "REQ-29500-5.2.3.2.10-004"]
 def checkLciScopeAndSnssai (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eNfInst :=
     match e.scope with
@@ -2454,7 +2475,6 @@ theorem LciEntry.parse_print_nfInstance (ts inst : String) (m : Nat)
 /-! ## Clauses 5.2.3.2.11 and 5.2.3.2.22: Client Credentials Assertions (JWT/JWS) -/
 
 /-- JWS Compact Serialization JWT (`1*b64urlchar "." 1*b64urlchar "." 1*b64urlchar`). -/
-@[req "REQ-29500-5.2.3.2.11-001" "REQ-29500-5.2.3.2.11-006"]
 structure Jwt where
   header : String
   payload : String
@@ -2466,6 +2486,8 @@ def Jwt.wellFormed (j : Jwt) : Bool :=
   !j.payload.isEmpty && strAll j.payload isB64UrlChar &&
   !j.signature.isEmpty && strAll j.signature isB64UrlChar
 
+/-- The JWS Compact Serialization of a signed assertion. -/
+@[req "REQ-29500-5.2.3.2.11-006"]
 def Jwt.print (j : Jwt) : String := j.header ++ "." ++ j.payload ++ "." ++ j.signature
 
 def Jwt.parse (s : String) : Option Jwt :=
@@ -2505,7 +2527,6 @@ private theorem b64UrlChar_facts {c : Char} (h : isB64UrlChar c = true) :
   · exact ⟨by decide, by decide⟩
   · exact ⟨by decide, by decide⟩
 
-@[req "REQ-29500-5.2.3.2.11-006"]
 theorem Jwt.parse_print (j : Jwt) (hwf : j.wellFormed = true) :
     Jwt.parse j.print = some j := by
   have hwf' := hwf
@@ -2534,14 +2555,12 @@ theorem Jwt.parse_print (j : Jwt) (hwf : j.wellFormed = true) :
     simp [String.ofList_toList, hwf]
 
 /-- JOSE X.509 certificate reference header required in a Client Credentials Assertion. -/
-@[req "REQ-29500-5.2.3.2.11-004" "REQ-29500-5.2.3.2.11-005"]
 inductive JoseX509Header where
   | x5u (url : String)
   | x5c (certs : List String)
   deriving DecidableEq, Repr
 
 /-- `ClientCredentialsAssertion` JSON object (Table 5.2.3.2.11-1). -/
-@[req "REQ-29500-5.2.3.2.11-002" "REQ-29500-5.2.3.2.11-003" "REQ-29500-5.2.3.2.11-012"]
 structure ClientCredentialsAssertion where
   joseHeader : JoseX509Header
   sub : String
@@ -2552,15 +2571,13 @@ structure ClientCredentialsAssertion where
   deriving DecidableEq, Repr
 
 /-- Check the JOSE `x5u` / `x5c` header of a Client Credentials Assertion. -/
-@[req "REQ-29500-5.2.3.2.11-004" "REQ-29500-5.2.3.2.11-005"]
 def checkJoseX509Header (h : JoseX509Header) : List String :=
   match h with
   | .x5u u => if u.isEmpty then ["empty x5u URL"] else []
   | .x5c cs => if cs.isEmpty then ["empty x5c certificate chain"] else []
 
 /-- Check the `sub`, `iat`, `exp`, and `aud` claims of a Client Credentials Assertion. -/
-@[req "REQ-29500-5.2.3.2.11-007" "REQ-29500-5.2.3.2.11-008"
-  "REQ-29500-5.2.3.2.11-010" "REQ-29500-5.2.3.2.11-011"]
+@[req "REQ-29500-5.2.3.2.11-010"]
 def checkClientCredentialsClaims (cca : ClientCredentialsAssertion)
     (nowEpoch : Option Int := none) : List String :=
   let eSub := if isValidNfInstId cca.sub then [] else ["sub must be valid NfInstanceId UUID"]
@@ -2571,8 +2588,7 @@ def checkClientCredentialsClaims (cca : ClientCredentialsAssertion)
     | none => []
   eSub ++ eAud ++ eTime ++ eExp
 
-@[req "REQ-29500-5.2.3.2.11-001" "REQ-29500-5.2.3.2.11-002" "REQ-29500-5.2.3.2.11-003"
-  "REQ-29500-5.2.3.2.11-012"]
+@[req "REQ-29500-5.2.3.2.11-002"]
 def checkClientCredentialsAssertion (cca : ClientCredentialsAssertion)
     (nowEpoch : Option Int := none) : List String :=
   let eSig := if cca.jwsSigned then [] else ["CCA must be JWS-signed"]
@@ -2593,7 +2609,6 @@ def checkSourceNfClientCredentials (cca : ClientCredentialsAssertion)
 /-! ## Clauses 5.2.3.2.12 and 5.2.3.2.20: `3gpp-Sbi-Nrf-Uri` and `3gpp-Sbi-Nrf-Uri-Callback` -/
 
 /-- NRF API service name (`nnrf-disc` or `nnrf-nfm`). -/
-@[req "REQ-29500-5.2.3.2.12-002"]
 inductive NrfServiceName where
   | nnrfDisc | nnrfNfm
   deriving DecidableEq, Repr
@@ -2644,8 +2659,7 @@ def parseNrfUriHeader (s : String) : Option (List NrfUriParam) :=
   | some [] => none
   | other => other
 
-@[req "REQ-29500-5.2.3.2.12-001" "REQ-29500-5.2.3.2.12-002"
-  "REQ-29500-5.2.3.2.12-003" "REQ-29500-5.2.3.2.12-004"]
+@[req "REQ-29500-5.2.3.2.12-004"]
 def checkNrfUriHeader (params : List NrfUriParam) : List String :=
   let hasOauth2Uri := params.any (fun p => match p with | .nnrfOauth2 _ => true | _ => false)
   let needsOauth2 := params.any (fun p =>
@@ -2699,7 +2713,7 @@ def parseNrfUriCallbackHeader (s : String) : Option (List NrfUriCallbackParam) :
   | some [] => none
   | other => other
 
-@[req "REQ-29500-5.2.3.2.20-001" "REQ-29500-5.2.3.2.20-002"]
+@[req "REQ-29500-5.2.3.2.20-001"]
 def checkNrfUriCallbackHeader (params : List NrfUriCallbackParam) : List String :=
   let hasDisc := params.any (fun p => match p with | .nnrfDisc _ => true | _ => false)
   let eDisc := if hasDisc then [] else ["3gpp-Sbi-Nrf-Uri-Callback requires nnrf-disc URI"]
@@ -2854,7 +2868,6 @@ theorem SrcEntityType.parse_print (t : SrcEntityType) : SrcEntityType.parse t.pr
   cases t <;> rfl
 
 /-- Optional `src: <SCP|SEPP>-<FQDN>` indicator (clause 5.2.3.2.15). -/
-@[req "REQ-29500-5.2.3.2.15-001" "REQ-29500-5.2.3.2.15-002"]
 structure OriginatingSrcInfo where
   srcType : SrcEntityType
   srcFqdn : String
@@ -2966,7 +2979,6 @@ theorem OriginatingNetworkId.parse_print_plmn (mcc mnc : String)
 /-! ## Clause 5.2.3.2.16: `3gpp-Sbi-Access-Scope` -/
 
 /-- Parsed `3gpp-Sbi-Access-Scope` header (clause 5.2.3.2.16). -/
-@[req "REQ-29500-5.2.3.2.16-001"]
 structure AccessScope where
   tokens : List String
   deriving DecidableEq, Repr
@@ -2996,7 +3008,6 @@ private theorem nqChar_facts {c : Char} (h : isNqChar c = true) :
   exact ⟨fun he => hne_sp (by rw [he]),
          by simp [isOwsChar]; exact ⟨fun he => hne_sp (by rw [he]), fun he => hne_tb (by rw [he])⟩⟩
 
-@[req "REQ-29500-5.2.3.2.16-001"]
 theorem AccessScope.parse_print (a : AccessScope) (hwf : a.wellFormed = true) :
     AccessScope.parse a.print = some a := by
   have hwf' := hwf
@@ -3282,8 +3293,7 @@ theorem NfPeerInfo.parse_print (p : NfPeerInfo) (hwf : p.wellFormed = true) :
     cases entries with | nil => exact (hne rfl).elim | cons _ _ => rfl
 
 /-- Check source peer entries (`srcinst`, `srcservinst`, `srcscp`, `srcsepp`). -/
-@[req "REQ-29500-5.2.3.2.21-001" "REQ-29500-5.2.3.2.21-002" "REQ-29500-5.2.3.2.21-003"
-  "REQ-29500-5.2.3.2.21-009"]
+@[req "REQ-29500-5.2.3.2.21-001"]
 def checkNfPeerInfoSource (pi : NfPeerInfo) (senderIsScp senderIsSepp : Bool) : List String :=
   let hasSrc := pi.entries.any (fun e => e.1.isSource)
   let eSrc := if hasSrc then [] else ["missing source peer information"]
@@ -3296,7 +3306,7 @@ def checkNfPeerInfoSource (pi : NfPeerInfo) (senderIsScp senderIsSepp : Bool) : 
   eSrc ++ eSrcServ ++ eSrcScp ++ eSrcSepp
 
 /-- Check destination peer entries (`dstinst`, `dstservinst`, `dstscp`, `dstsepp`). -/
-@[req "REQ-29500-5.2.3.2.21-004" "REQ-29500-5.2.3.2.21-005" "REQ-29500-5.2.3.2.21-006"]
+@[req "REQ-29500-5.2.3.2.21-004"]
 def checkNfPeerInfoDest (pi : NfPeerInfo) : List String :=
   let eDstServ :=
     if pi.has .dstservinst && !pi.has .dstinst then ["dstservinst requires dstinst"] else []
@@ -3326,7 +3336,7 @@ def checkNfPeerInfoFqdn (pi : NfPeerInfo) (isRequest destInstKnown reqHadDstFqdn
   eDstFqdn ++ eSrcFqdn
 
 /-- Validate semantic rules of `3gpp-Sbi-NF-Peer-Info` (clause 5.2.3.2.21). -/
-@[req "REQ-29500-5.2.3.2.21-009"]
+@[req "REQ-29500-5.2.3.2.21-002" "REQ-29500-5.2.3.2.21-003"]
 def checkNfPeerInfo (pi : NfPeerInfo)
     (isRequest : Bool := true)
     (senderIsScp : Bool := false)
@@ -3391,7 +3401,7 @@ def checkCustomHeaderCaps (caps : CustomHeaderCaps) : List CustomHeaderViolation
     |>.map .missingCustomHeaderSupport
 
 /-- Check that all `3gpp-Sbi-*` header values start and end with non-whitespace characters. -/
-@[req "REQ-29500-5.2.3.1-024" "REQ-29500-5.2.3.1-025"]
+@[req "REQ-29500-5.2.3.1-025"]
 def checkCustomHeadersTrimmed (headers : List HttpHeader) : List CustomHeaderViolation :=
   headers.filterMap (fun h =>
     if strHasPrefix (toLowerAscii h.name) "3gpp-sbi-" && !isTrimmedHeaderValue h.value then
@@ -3426,8 +3436,7 @@ def checkCustomNoRedundancy (ctx : CustomHeaderContext) (req : HttpRequest) :
 
 /-- Check `3gpp-Sbi-Originating-Network-Id` insertion and `srcinfo` flag for cross-PLMN/SNPN
 requests (Table 5.2.3.2.1-1). -/
-@[req "REQ-29500-5.2.3.2.1-021" "REQ-29500-5.2.3.2.1-023"
-  "REQ-29500-5.2.3.2.1-025" "REQ-29500-5.2.3.2.1-026"]
+@[req "REQ-29500-5.2.3.2.1-021" "REQ-29500-5.2.3.2.1-023" "REQ-29500-5.2.3.2.1-025"]
 def checkCustomOriginatingNetwork (ctx : CustomHeaderContext) (req : HttpRequest) :
     List CustomHeaderViolation :=
   let needInsert :=
@@ -3448,8 +3457,6 @@ def checkCustomOriginatingNetwork (ctx : CustomHeaderContext) (req : HttpRequest
 
 /-- Whether an optional routing/target apiRoot header from Table 5.2.3.2.1-1 is permitted
 in the given request direction. -/
-@[req "REQ-29500-5.2.3.2.1-007" "REQ-29500-5.2.3.2.1-008"
-  "REQ-29500-5.2.3.2.1-009" "REQ-29500-5.2.3.2.1-010"]
 def isRoutingApiRootHeaderPermitted (h : CustomHeaderName) : Bool :=
   match h with
   | .targetApiRoot | .scpApiRoot | .discoveryPrefix | .routingBinding => true
@@ -3457,8 +3464,6 @@ def isRoutingApiRootHeaderPermitted (h : CustomHeaderName) : Bool :=
 
 /-- Whether an optional client credentials or NRF URI header from Table 5.2.3.2.1-1 is
 permitted in a service request or notification request. -/
-@[req "REQ-29500-5.2.3.2.1-015" "REQ-29500-5.2.3.2.1-016"
-  "REQ-29500-5.2.3.2.1-017" "REQ-29500-5.2.3.2.1-018"]
 def isAuthOrNrfRequestHeaderPermitted (h : CustomHeaderName) : Bool :=
   match h with
   | .clientCredentials | .sourceNfClientCredentials | .nrfUri => true
@@ -3466,7 +3471,6 @@ def isAuthOrNrfRequestHeaderPermitted (h : CustomHeaderName) : Bool :=
 
 /-- Whether an optional forwarding/callback-NRF header from Table 5.2.3.2.1-1 is
 permitted in a service or notification request. -/
-@[req "REQ-29500-5.2.3.2.1-019" "REQ-29500-5.2.3.2.1-020" "REQ-29500-5.2.3.2.1-027"]
 def isHopOrNrfCallbackHeaderPermitted (h : CustomHeaderName) : Bool :=
   match h with
   | .nrfUri | .maxForwardHops | .nrfUriCallback => true
@@ -3474,8 +3478,6 @@ def isHopOrNrfCallbackHeaderPermitted (h : CustomHeaderName) : Bool :=
 
 /-- Whether an optional Producer-Id, OCI, or LCI header from Table 5.2.3.2.1-1 is
 permitted in a response or notification. -/
-@[req "REQ-29500-5.2.3.2.1-011" "REQ-29500-5.2.3.2.1-012"
-  "REQ-29500-5.2.3.2.1-013" "REQ-29500-5.2.3.2.1-014"]
 def isProducerOrControlHeaderPermitted (h : CustomHeaderName) : Bool :=
   match h with
   | .producerId | .oci | .lci => true
@@ -3488,8 +3490,7 @@ def checkCustomRequest (ctx : CustomHeaderContext) (req : HttpRequest) : List Cu
   checkCustomNoRedundancy ctx req ++
   checkCustomOriginatingNetwork ctx req
 
-@[req "REQ-29500-5.2.3.2.1-005" "REQ-29500-5.2.3.2.1-022"
-  "REQ-29500-5.2.3.2.1-028" "REQ-29500-5.2.3.2.1-029"]
+@[req "REQ-29500-5.2.3.2.1-005" "REQ-29500-5.2.3.2.1-022"]
 def checkCustomRequestWarnings (ctx : CustomHeaderContext) (req : HttpRequest) :
     List CustomHeaderViolation :=
   let wCb :=
@@ -3511,14 +3512,14 @@ def checkCustomRequestWarnings (ctx : CustomHeaderContext) (req : HttpRequest) :
   let wPeer := if !req.hasHeader "3gpp-sbi-nf-peer-info" then [.missingNfPeerInfo] else []
   wCb ++ wOrig ++ wNrf ++ wPeer
 
-@[req "REQ-29500-5.2.3.2.1-006" "REQ-29500-5.2.3.2.1-030" "REQ-29500-5.2.3.2.1-031"]
+@[req "REQ-29500-5.2.3.2.1-006"]
 def checkCustomForwardedRequest (incoming forwarded : HttpRequest) :
     List CustomHeaderViolation :=
   if incoming.hasHeader "3gpp-sbi-callback" && !forwarded.hasHeader "3gpp-sbi-callback" then
     [.callbackHeaderNotForwarded]
   else []
 
-@[req "REQ-29500-5.2.3.2.1-030" "REQ-29500-5.2.3.2.1-031"]
+@[req "REQ-29500-5.2.3.2.1-030"]
 def checkCustomForwardedRequestWarnings (incoming forwarded : HttpRequest) :
     List CustomHeaderViolation :=
   if incoming.hasHeader "3gpp-sbi-nf-peer-info" && !forwarded.hasHeader "3gpp-sbi-nf-peer-info" then
@@ -3530,7 +3531,6 @@ def checkCustomResponse (ctx : CustomHeaderContext) (resp : HttpResponse) :
     List CustomHeaderViolation :=
   checkCustomHeadersTrimmed resp.headers ++ checkCustomPriority ctx resp.headers
 
-@[req "REQ-29500-5.2.3.2.1-029"]
 def checkCustomResponseWarnings (resp : HttpResponse) : List CustomHeaderViolation :=
   if !resp.hasHeader "3gpp-sbi-nf-peer-info" then [.missingNfPeerInfo] else []
 
@@ -3538,7 +3538,6 @@ def checkCustomResponseWarnings (resp : HttpResponse) : List CustomHeaderViolati
 
 theorem checkCustomHeaderCaps_default_ok : checkCustomHeaderCaps {} = [] := by decide
 
-@[req "REQ-29500-5.2.3.1-001"]
 theorem forbiddenTokenChars_not_tchar :
     forbiddenTokenChars.all (fun c => !isTchar c) = true := by decide
 
@@ -3574,7 +3573,6 @@ theorem checkRoutingBinding_backupamfinst_allowed_levels :
         (bl != .nfSet) := by decide
 
 /-- `effectiveOciExtendRegTimer` preserves the flag for IMS NFs and ignores it for non-IMS NFs. -/
-@[req "REQ-29500-5.2.3.2.9-003" "REQ-29500-5.2.3.2.9-004"]
 theorem effectiveOciExtendRegTimer_ims_vs_other (e : OciEntry) :
     effectiveOciExtendRegTimer e true = e.extendRegTimer ∧
     effectiveOciExtendRegTimer e false = none := ⟨rfl, rfl⟩
@@ -3587,7 +3585,6 @@ theorem mandatoryCustomHeaders_prefix_req :
 
 /-- When a SEPP derives the originating network ID from configuration and `srcInfo` is
 absent, `checkCustomOriginatingNetwork` reports `missingSrcInfoOnConfigDerivedOrigin`. -/
-@[req "REQ-29500-5.2.3.2.1-024"]
 theorem checkCustomOriginatingNetwork_config_requires_srcInfo (req : HttpRequest)
     (v : String) (o : OriginatingNetworkId)
     (hHdr : req.headerValue "3gpp-sbi-originating-network-id" = some v)
@@ -3600,15 +3597,12 @@ theorem checkCustomOriginatingNetwork_config_requires_srcInfo (req : HttpRequest
     simp [HttpRequest.hasHeader, hHdr]
   simp [checkCustomOriginatingNetwork, hHas, hHdr, hParse, hNoSrc]
 
-@[req "REQ-29500-5.2.3.2.5-002"]
 theorem checkRoutingBinding_nfInstance_requires_nfinst :
     checkRoutingBinding { bl := .nfInstance, params := [(.nfset, "set1")] } ≠ [] := by decide
 
-@[req "REQ-29500-5.2.3.2.5-011"]
 theorem checkRoutingBinding_nfSet_forbids_backupamfinst :
     checkRoutingBinding { bl := .nfSet, params := [(.nfset, "set1"), (.backupamfinst, "a")] } ≠ [] := by decide
 
-@[req "REQ-29500-5.2.3.2.1-004"]
 theorem checkCustomRequest_callback_indirect_rejected (req : HttpRequest)
     (hm : req.method = .post)
     (hno : req.hasHeader "3gpp-sbi-callback" = false) :
@@ -3616,14 +3610,12 @@ theorem checkCustomRequest_callback_indirect_rejected (req : HttpRequest)
       checkCustomRequest { isCallback := true, isIndirectComm := true } req := by
   simp [checkCustomRequest, checkCustomCallback, hm, hno]
 
-@[req "REQ-29500-5.2.3.2.6-021"]
 theorem checkCustomRequest_noRedundancy_rejects_routingBinding (req : HttpRequest)
     (h : req.hasHeader "3gpp-sbi-routing-binding" = true) :
     CustomHeaderViolation.routingBindingOnNoRedundancyResource ∈
       checkCustomRequest { targetIsNoRedundancy := true } req := by
   simp [checkCustomRequest, checkCustomNoRedundancy, h]
 
-@[req "REQ-29500-5.2.3.2.1-006"]
 theorem checkCustomForwardedRequest_preserves_callback (inc fwd : HttpRequest)
     (hi : inc.hasHeader "3gpp-sbi-callback" = true)
     (hf : fwd.hasHeader "3gpp-sbi-callback" = false) :

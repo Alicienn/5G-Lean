@@ -202,9 +202,10 @@ def fiveGsParameters (ue5gcNas : Bool) (params : List Nat) : List Nat :=
   if ue5gcNas then params else []
 
 /-- With handover to EPC/ePDG the SMF+PGW-C may ask the UDM for registered PDU
-Session IDs and picks one that does not collide. -/
+Session IDs and picks one that does not collide, outside the values a UE with 5GC
+NAS can create: the core network uses 64 and above (TS 24.007 11.2.3.1b). -/
 @[req "REQ-23502-4.11.0-039" "REQ-23502-4.11.0-040" "REQ-23502-4.11.0-041"]
-def freshSessionId (registered : List Nat) : Nat := (registered.foldl max 0) + 1
+def freshSessionId (registered : List Nat) : Nat := (registered.foldl max 63) + 1
 
 theorem le_foldl_max (l : List Nat) (a : Nat) : a ≤ l.foldl max a ∧
     ∀ x ∈ l, x ≤ l.foldl max a := by
@@ -222,8 +223,14 @@ theorem le_foldl_max (l : List Nat) (a : Nat) : a ≤ l.foldl max a ∧
 /-- The new PDU Session ID collides with no registered one. -/
 theorem freshSessionId_fresh (l : List Nat) : freshSessionId l ∉ l := by
   intro h
-  have := (le_foldl_max l 0).2 _ h
+  have := (le_foldl_max l 63).2 _ h
   unfold freshSessionId at this
+  omega
+
+/-- The identifier is never one a UE with 5GC NAS could have created. -/
+theorem freshSessionId_reserved (l : List Nat) : 64 ≤ freshSessionId l := by
+  have := (le_foldl_max l 63).1
+  unfold freshSessionId
   omega
 
 /-- An SMF+PGW-C may support L2TP as in clause 4.3.2.4. -/

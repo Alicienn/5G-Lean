@@ -208,7 +208,7 @@ structure Link where
 private def establish (l : Link) (s : Srb) : Link :=
   if l.srbs.contains s then l else { l with srbs := s :: l.srbs }
 
-@[req "REQ-38331-5.8.9.1.10-038" "REQ-38331-5.8.9.1.10-039"]
+@[req "REQ-38331-5.8.9.1.10-039"]
 def establishSignallingSrb (l : Link) : Link := establish l .pc5Signalling
 
 /-- Before the first `RRCReconfigurationCompleteSidelink` confirms the
@@ -224,7 +224,7 @@ def establishDiscoverySrb (l : Link) : Link := establish l .discovery
   "REQ-38331-5.8.9.1.10-046"]
 def establishPc5Rrc (l : Link) : Link := { establish l .pc5Rrc with connected := true }
 
-@[req "REQ-38331-5.8.9.1.10-031" "REQ-38331-5.8.9.1.10-032" "REQ-38331-5.8.9.1.10-033"]
+@[req "REQ-38331-5.8.9.1.10-032" "REQ-38331-5.8.9.1.10-033"]
 def releasePc5Rrc (l : Link) : Link :=
   { srbs := l.srbs.filter (· != .pc5Rrc), connected := false }
 
@@ -264,7 +264,7 @@ def e2eEstablish (remoteUe : Bool) : List E2eStep :=
 /-! ## Additional sidelink RLC bearers (5.8.9.1a.5, 5.8.9.1a.6) -/
 
 /-- Release the listed bearers that are configured. -/
-@[req "REQ-38331-5.8.9.1.10-010" "REQ-38331-5.8.9.1.10-049" "REQ-38331-5.8.9.1.10-050"]
+@[req "REQ-38331-5.8.9.1.10-010" "REQ-38331-5.8.9.1.10-050"]
 def releaseRlcBearers (configured toRelease : List Nat) : List Nat :=
   configured.filter fun i => !toRelease.contains i
 
@@ -286,17 +286,38 @@ def addRlcBearer (configured : List Nat) (i : Nat) : List Nat := i :: configured
 @[req "REQ-38331-5.8.9.1.10-055" "REQ-38331-5.8.9.1.10-056" "REQ-38331-5.8.9.1.10-057"]
 def rlcLogicalChannelSource := logicalChannelSource
 
-/-- The carriers allowed to the two RLC bearers of a duplicated bearer: as
-configured when connected, else chosen by the UE among those given. -/
+/-- The UE's own split of carriers between the two RLC bearers of a duplicated
+bearer. -/
+def splitCarriers (carriers : List Nat) (toFirst : Nat → Bool) : List Nat × List Nat :=
+  (carriers.filter toFirst, carriers.filter fun c => !toFirst c)
+
+/-- The two RLC bearers never share a carrier that the UE chose. -/
+theorem split_disjoint (carriers : List Nat) (toFirst : Nat → Bool) :
+    ∀ c ∈ (splitCarriers carriers toFirst).1, c ∉ (splitCarriers carriers toFirst).2 := by
+  intro c h k
+  simp only [splitCarriers, List.mem_filter] at h k
+  simp [h.2] at k
+
+/-- DRB: the configured carriers when connected; else the UE splits those of
+its QoS flows, and the carrier of `sl-FreqInfoList` is used when a flow is
+backwards compatible. -/
 @[req "REQ-38331-5.8.9.1.10-058" "REQ-38331-5.8.9.1.10-059"]
-def drbDuplicationCarriers (connected : Bool) (configured chosen : List Nat) : List Nat :=
-  if connected then configured else chosen
+def drbDuplicationCarriers (connected : Bool) (configured : List Nat × List Nat)
+    (flowCarriers : List Nat) (toFirst : Nat → Bool) (listed : Nat) (backwardsCompatible : Bool) :
+    List Nat × List Nat :=
+  if connected then configured
+  else splitCarriers flowCarriers fun c => toFirst c || (backwardsCompatible && c == listed)
 
-@[req "REQ-38331-5.8.9.1.10-060" "REQ-38331-5.8.9.1.10-061" "REQ-38331-5.8.9.1.10-062"]
-def srbDuplicationCarriers (connected : Bool) (freqSets chosen : List Nat) : List Nat :=
-  if connected && !freqSets.isEmpty then freqSets else chosen
+/-- SRB: the two configured frequency sets when connected and configured; else
+the UE splits the allowed carriers. -/
+@[req "REQ-38331-5.8.9.1.10-061" "REQ-38331-5.8.9.1.10-062"]
+def srbDuplicationCarriers (connected : Bool) (freqSets : Option (List Nat × List Nat))
+    (allowed : List Nat) (toFirst : Nat → Bool) : List Nat × List Nat :=
+  match connected, freqSets with
+  | true, some sets => sets
+  | _, _ => splitCarriers allowed toFirst
 
-@[req "REQ-38331-5.8.9.1.10-063" "REQ-38331-5.8.9.1.10-064" "REQ-38331-5.8.9.1.10-065"]
+@[req "REQ-38331-5.8.9.1.10-064" "REQ-38331-5.8.9.1.10-065"]
 def modifyRlcBearerSteps : List Reconfigure := [.rlc, .logicalChannel]
 
 /-! ## Sidelink carriers (5.8.9.1b) -/
@@ -310,7 +331,7 @@ structure Carriers where
   deriving Repr, DecidableEq
 
 /-- A release asked by the peer stops reception. -/
-@[req "REQ-38331-5.8.9.1.10-066" "REQ-38331-5.8.9.1.10-067"]
+@[req "REQ-38331-5.8.9.1.10-067"]
 def releaseForReception (c : Carriers) (ids : List Nat) : Carriers :=
   { c with rx := c.rx.filter fun i => !ids.contains i }
 
@@ -321,7 +342,7 @@ def releaseForTransmission (c : Carriers) (ids : List Nat) : Carriers :=
   { c with tx := c.tx.filter (fun i => !ids.contains i),
            allowed := c.allowed.filter (fun i => !ids.contains i) }
 
-@[req "REQ-38331-5.8.9.1.10-071" "REQ-38331-5.8.9.1.10-072"]
+@[req "REQ-38331-5.8.9.1.10-072"]
 def addForReception (c : Carriers) (id : Nat) : Carriers :=
   if c.rx.contains id then c else { c with rx := id :: c.rx }
 

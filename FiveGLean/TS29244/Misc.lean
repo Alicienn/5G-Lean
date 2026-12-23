@@ -27,7 +27,6 @@ def pathReports (affected : List Nat) (r : PathReport) : List (Nat × PathReport
   affected.map (·, r)
 
 /-- What the CP function does: the EPC or 5GC restoration procedures. -/
-@[req "REQ-29244-5.10A-002" "REQ-29244-5.10A-003"]
 def cpProcedure (epc : Bool) : String := if epc then "TS 23.007 20.3" else "TS 23.527 5.4"
 
 /-! ## UE level measurements (5.15A) -/
@@ -40,7 +39,7 @@ structure Features where
   deriving DecidableEq, Repr
 
 /-- ULM implies per flow delay monitoring. -/
-@[req "REQ-29244-5.15A.1-001" "REQ-29244-5.15A.1-003"]
+@[req "REQ-29244-5.15A.1-003"]
 def featuresValid (f : Features) : Bool := !f.ulm || f.qfqm
 
 /-- Which of trace and UE level measurement the UP function may be instructed to
@@ -52,15 +51,13 @@ inductive Activation where
   deriving DecidableEq, Repr
 
 /-- Measurement only needs ULM; trace and both need TRACE too. -/
-@[req "REQ-29244-5.15A.1-002" "REQ-29244-5.15A.1-004" "REQ-29244-5.15A.1-005"
-  "REQ-29244-5.15A.1-006"]
+@[req "REQ-29244-5.15A.1-002" "REQ-29244-5.15A.1-005" "REQ-29244-5.15A.1-006"]
 def allowed (f : Features) : Activation → Bool
   | .measurement => f.ulm
   | .trace => f.trace
   | .both => f.ulm && f.trace
 
 /-- The Trace Information IE. -/
-@[req "REQ-29244-5.15A.2-002" "REQ-29244-5.15A.3-006"]
 structure TraceInfo where
   mcc : Nat
   mnc : Nat
@@ -85,14 +82,15 @@ structure Config where
   deriving DecidableEq, Repr
 
 /-- The job type follows the activation. -/
-@[req "REQ-29244-5.15A.2-004" "REQ-29244-5.15A.3-003" "REQ-29244-5.15A.3-008"]
+@[req "REQ-29244-5.15A.3-003"]
 def jobFor : Activation → Option JobType
   | .measurement => some .ulmOnly
   | .both => some .traceAndUlm
   | .trace => none
 
 /-- Triggering events and interfaces are not sent. -/
-@[req "REQ-29244-5.15A.2-003" "REQ-29244-5.15A.3-007"]
+@[req "REQ-29244-5.15A.2-003" "REQ-29244-5.15A.3-007" "REQ-29244-5.15A.2-002"
+  "REQ-29244-5.15A.3-006"]
 def traceFor (mcc mnc id depth collector : Nat) : TraceInfo :=
   { mcc := mcc, mnc := mnc, traceId := id, depth := depth, collector := collector }
 
@@ -109,13 +107,11 @@ structure Session where
 
 /-- Activation through establishment or modification; streaming reporting may
 carry the collector URI; at most one configuration per session. -/
-@[req "REQ-29244-5.15A.2-001" "REQ-29244-5.15A.2-005" "REQ-29244-5.15A.2-007"
-  "REQ-29244-5.15A.3-001"]
+@[req "REQ-29244-5.15A.2-005" "REQ-29244-5.15A.2-007" "REQ-29244-5.15A.3-002"]
 def activate (s : Session) (t : Option TraceInfo) (c : Config) (uri : Option String) : Session :=
   { s with trace := t.orElse fun _ => s.trace, config := some c, collectorUri := uri }
 
 /-- The streaming URI also applies with trace. -/
-@[req "REQ-29244-5.15A.3-002"]
 theorem activate_uri (s : Session) (t : Option TraceInfo) (c : Config) (u : Option String) :
     (activate s t c u).collectorUri = u := rfl
 
@@ -141,8 +137,6 @@ def performed (supported : List Nat) (c : Config) : List Nat := c.types.filter s
 /-- The CP function adds an SRR with per flow delay monitoring, reporting
 periodically to the trace collection entity with a period no longer than the
 measurement period. -/
-@[req "REQ-29244-5.15A.1-007" "REQ-29244-5.15A.1-008" "REQ-29244-5.15A.1-009"
-  "REQ-29244-5.15A.1-010"]
 structure MeasurementSrr where
   qfis : List Nat
   delays : List Nat
@@ -160,7 +154,7 @@ def MeasurementSrr.valid (r : MeasurementSrr) (timePeriod : Nat) : Bool :=
 /-- Measurement runs when both the configuration and the SRR are present; the
 configuration is kept while waiting. Results go to the trace collection
 entity. -/
-@[req "REQ-29244-5.15A.1-015" "REQ-29244-5.15A.1-016" "REQ-29244-5.15A.1-017"]
+@[req "REQ-29244-5.15A.1-015" "REQ-29244-5.15A.1-016"]
 def measuring (s : Session) : Bool := s.config.isSome && s.qosSrr
 
 /-- Stopping removes the configuration and the delay monitoring. -/
@@ -186,8 +180,7 @@ inductive Message where
 
 /-- With CN-TL, establishment carries one Get request; modification or deletion
 one or more Set requests. -/
-@[req "REQ-29244-5.26A.1-002" "REQ-29244-5.26A.1-003" "REQ-29244-5.26A.1-004"
-  "REQ-29244-5.26A.1-005"]
+@[req "REQ-29244-5.26A.1-003" "REQ-29244-5.26A.1-005" "REQ-29244-5.26A.1-006"]
 def requestValid (cnTl : Bool) (m : Message) (c : List Container) : Bool :=
   cnTl && match m, c with
     | .establishment, [.get _] => true
@@ -196,19 +189,16 @@ def requestValid (cnTl : Bool) (m : Message) (c : List Container) : Bool :=
     | _, _ => false
 
 /-- The response mirrors the request. -/
-@[req "REQ-29244-5.26A.1-006" "REQ-29244-5.26A.1-007" "REQ-29244-5.26A.1-008"
-  "REQ-29244-5.26A.1-009"]
 def response (request : List Container) (answer : Container → Container) : List Container :=
   request.map answer
 
 /-- The 5GS may interwork with IEEE 802.1 TSN in the transport network. -/
-@[req "REQ-29244-5.26A.1-001"]
 def interworking (cnTl tsnDeployed : Bool) : Bool := cnTl && tsnDeployed
 
 /-! ## UPF event subscription (5.40) -/
 
 /-- A UPF with UPSBIES is given the DNN and S-NSSAI. -/
-@[req "REQ-29244-5.40-001" "REQ-29244-5.40-002"]
+@[req "REQ-29244-5.40-002"]
 def eventContext (upsbies : Bool) (dnn snssai : Nat) : Option (Nat × Nat) :=
   if upsbies then some (dnn, snssai) else none
 
@@ -230,8 +220,6 @@ def Action.rank : Action → Nat
   | .insert => 3
 
 /-- One Header Handling Control information. -/
-@[req "REQ-29244-5.41.2-005" "REQ-29244-5.41.2-006" "REQ-29244-5.41.2-007"
-  "REQ-29244-5.41.2-008"]
 structure Control where
   id : Nat
   reference : Option Nat
@@ -243,8 +231,7 @@ structure Control where
   deriving DecidableEq, Repr
 
 /-- The controls in enforcement order. -/
-@[req "REQ-29244-5.41.2-004" "REQ-29244-5.41.2-010" "REQ-29244-5.41.2-011"
-  "REQ-29244-5.41.2-012"]
+@[req "REQ-29244-5.41.2-004"]
 def ordered (l : List Control) : List Control :=
   l.mergeSort fun a b => (a.action.map Action.rank).getD 4 ≤ (b.action.map Action.rank).getD 4
 
@@ -253,7 +240,7 @@ theorem ordered_length (l : List Control) : (ordered l).length = l.length :=
 
 /-- Replace needs a header value; the reference data pre-configured in the UPF is
 overwritten by the IEs given. -/
-@[req "REQ-29244-5.41.2-009" "REQ-29244-5.41.2-013" "REQ-29244-5.41.2-014"]
+@[req "REQ-29244-5.41.2-009" "REQ-29244-5.41.2-013" "REQ-29244-5.41.2-008"]
 def resolve (preconfigured c : Control) : Option Control :=
   let r : Control :=
     { id := c.id, reference := c.reference
@@ -276,8 +263,6 @@ structure Reporting where
 
 /-- The rule: detection reference, controls, optional detection support and
 reporting. -/
-@[req "REQ-29244-5.41.2-001" "REQ-29244-5.41.2-002" "REQ-29244-5.41.2-003"
-  "REQ-29244-5.41.2-015"]
 structure Rule where
   id : Nat
   detection : Option Nat
@@ -292,8 +277,7 @@ def upsert {α : Type} (key : α → Nat) (l : List α) (id : Nat) : Option α �
   | some x => l.filter (key · != id) ++ [x]
 
 /-- Controls and reporting infos are added, replaced or deleted by their id. -/
-@[req "REQ-29244-5.41.2-016" "REQ-29244-5.41.2-017" "REQ-29244-5.41.2-018"
-  "REQ-29244-5.41.2-019"]
+@[req "REQ-29244-5.41.2-018" "REQ-29244-5.41.2-019"]
 def modifyControl (r : Rule) (id : Nat) (c : Option Control) : Rule :=
   { r with controls := upsert (·.id) r.controls id c }
 
@@ -303,7 +287,6 @@ def modifyReporting (r : Rule) (id : Nat) (x : Option Reporting) : Rule :=
   { r with reporting := upsert (·.endpoint) r.reporting id x }
 
 /-- Other IEs: given ones replace, a null length deletes, absent ones stay. -/
-@[req "REQ-29244-5.41.2-021" "REQ-29244-5.41.2-022" "REQ-29244-5.41.2-023"]
 def modifySupport (r : Rule) : Option (Option (List UInt8)) → Rule
   | none => r
   | some v => { r with support := v }
@@ -330,28 +313,25 @@ theorem applyRules_delete_keeps (l : List Rule) (i : Nat) (r : Rule) (h : r ∈ 
   simp [applyRules, upsert, h, hr]
 
 /-- USHPH is optional and needed. -/
-@[req "REQ-29244-5.41.1-001"]
 def mayHandle (ushph : Bool) : Bool := ushph
 
 /-- Reporting infos come from the PCC rule or local configuration, each with its
 id, URI, correlation id and optional wait time. -/
-@[req "REQ-29244-5.41.3-001" "REQ-29244-5.41.3-002" "REQ-29244-5.41.3-003"
-  "REQ-29244-5.41.3-004"]
+@[req "REQ-29244-5.41.3-004"]
 def reportingIds (l : List Reporting) : Bool := decide (l.map (·.endpoint)).Nodup
 
 /-- A delay tolerant report needs the reporting time information. -/
-@[req "REQ-29244-5.41.3-005" "REQ-29244-5.41.3-006" "REQ-29244-5.41.3-007"
-  "REQ-29244-5.41.3-010"]
+@[req "REQ-29244-5.41.3-005" "REQ-29244-5.41.3-010"]
 def reportingValid (urgencyDelayTolerant : Bool) (r : Reporting) : Bool :=
   !r.uri.isEmpty && (!urgencyDelayTolerant || r.delayTolerant.isSome)
 
 /-- With first occurrence only, one report per flow and action. -/
-@[req "REQ-29244-5.41.3-008" "REQ-29244-5.41.3-009"]
+@[req "REQ-29244-5.41.3-008"]
 def shouldReport (r : Reporting) (seen : List (Nat × Nat)) (flow action : Nat) : Bool :=
   !(r.firstOnly && seen.contains (flow, action))
 
 /-- Reports go to the URI, and unreported actions may be sent at release. -/
-@[req "REQ-29244-5.41.3-011" "REQ-29244-5.41.3-012" "REQ-29244-5.41.3-013"]
+@[req "REQ-29244-5.41.3-013"]
 def releaseReports (r : List Reporting) (unreported : List Nat) : List (String × List Nat) :=
   r.map fun x => (x.uri, unreported)
 
@@ -366,7 +346,7 @@ inductive PfdResult where
 
 /-- PAPFD on both sides allows installing the good applications; else any failure
 rejects. -/
-@[req "REQ-29244-5.42-001" "REQ-29244-5.42-002" "REQ-29244-5.42-003" "REQ-29244-5.42-005"]
+@[req "REQ-29244-5.42-002" "REQ-29244-5.42-003" "REQ-29244-5.42-005" "REQ-29244-8.2.1-005"]
 def pfdManagement (cpPapfd upPapfd : Bool) (failed : List (Nat × Nat)) : PfdResult :=
   if failed.isEmpty then .accepted
   else if cpPapfd && upPapfd then .partiallyAccepted failed
@@ -376,7 +356,6 @@ theorem pfd_no_support (u : Bool) (f : List (Nat × Nat)) (h : f ≠ []) :
     pfdManagement false u f = .rejected := by simp [pfdManagement, h]
 
 /-- The CP function records the failed applications. -/
-@[req "REQ-29244-5.42-004"]
 def notInstalled : PfdResult → List Nat
   | .partiallyAccepted f => f.map (·.1)
   | _ => []
@@ -391,13 +370,13 @@ structure EnergyUrr where
 
 /-- A URR (and PDRs) is provisioned when the EIF asks; only 3GPP access traffic
 counts. -/
-@[req "REQ-29244-5.43-001" "REQ-29244-5.43-003"]
+@[req "REQ-29244-5.43-003"]
 def counted (u : EnergyUrr) (bytes : Nat) (access3gpp : Bool) : Nat :=
   if u.active && access3gpp then bytes else 0
 
 /-- A path change asks for an immediate report; leaving 5GS over 3GPP may suspend
 the URR; reports follow the usage report rules. -/
-@[req "REQ-29244-5.43-002" "REQ-29244-5.43-004" "REQ-29244-5.43-005"]
+@[req "REQ-29244-5.43-002" "REQ-29244-5.43-004"]
 def onPathChange (inFiveGsThreeGpp : Bool) (u : EnergyUrr) : EnergyUrr × Bool :=
   if inFiveGsThreeGpp then (u, true) else ({ u with active := false }, false)
 

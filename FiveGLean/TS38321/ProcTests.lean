@@ -786,4 +786,31 @@ def sdu (n : Nat) (p : List UInt8) : SubPdu := { lcid := .lcid n, payload := p }
   [.recoverySuccessful none, .cancelBfr none]
 
 
+/-! ## Defects found by the second reading -/
+
+-- One BFD-RS set: a grant on the HARQ process of the BFR MAC CE ends the recovery on an SCell,
+-- not on the SpCell, which ends it with Random Access.
+#guard (bfRun cfgBf [bfi, bfi, .input (.ceGrantNewTx 0)]).1.st.u0.counter == 2
+#guard (bfRun { cfgBf with kind := .scell } [bfi, bfi, .input (.ceGrantNewTx 0)]).1.st.u0.counter == 0
+-- An SpCell with one set does not count as "only one BFD-RS set triggered".
+#guard !bfrCeTriggered true [{ kind := .spCell, triggered0 := true, evalCompleted := true }]
+#guard bfrCeTriggered true
+  [{ kind := .spCell, triggered0 := true, evalCompleted := true, twoSets := true }]
+
+-- A HARQ retransmission of Msg3 restarts `ra-ContentionResolutionTimer`.
+#guard !hasOut (runRa cfgRa (nominal.take 4 ++ TimedMachine.ticks 60 ++ [ev .msg3Transmitted] ++
+  TimedMachine.ticks 60)) .contentionResolutionFailure
+
+-- A successRAR finishes the disassembly of the MAC PDU.
+#guard hasOut (runRa cfg2 [ev (.initiate .other true init2 facts2), ev .preambleTransmitted,
+  ev (.msgB { successRarPresent := true, successIdMatches := true })]) .finishDisassembly
+
+-- SCell without `pusch-Config`: after a failure the next preamble waits for a PDCCH order.
+def noPusch : TInput RaInput :=
+  ev (.initiate (.pdcchOrder 9) false { uplinkWithoutPusch := true }
+    { facts1 with ccchInitiated := false })
+#guard (runRa cfgRa ([noPusch] ++ failedAttempt)).1.st.phase == .awaitPdcchOrder
+#guard (runRa cfgRa ([noPusch] ++ failedAttempt ++ [noPusch])).1.st.phase == .preambleTx
+#guard (runRa cfgRa ([noPusch] ++ failedAttempt ++ [noPusch])).1.st.v.preambleTransmissionCounter == 2
+
 end FiveGLean.TS38321.Tests

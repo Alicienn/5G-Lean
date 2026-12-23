@@ -48,9 +48,9 @@ theorem buildEvent_unsupported (e : DlEnv) (ind : List EventIndicator)
     (h : e.ueEventNotification = false) : e.buildEvent ind = none := by
   simp [DlEnv.buildEvent, h]
 
-theorem resendAccess_other (e : DlEnv) (h : e.resendSms = true) :
+theorem resendAccess_other (e : DlEnv) (h : e.resendSms = true) (hb : e.registeredBoth = true) :
     e.resendAccess .threeGpp = some .nonThreeGpp ∧ e.resendAccess .nonThreeGpp = some .threeGpp := by
-  simp [DlEnv.resendAccess, h]
+  simp [DlEnv.resendAccess, h, hb]
 
 /-- A built message is the returned payload, with or without the PDU session ID. -/
 theorem notFwdMsg_some (n : NotFwd) (ul : UlNasTransport) (b : Option BackoffTimer)

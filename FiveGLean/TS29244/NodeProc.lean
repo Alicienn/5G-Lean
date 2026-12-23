@@ -145,7 +145,6 @@ structure CpFeatures where
 
 /-- Independent activation configuration for load control, overload control,
 and header message priority (operator policy). -/
-@[req "REQ-29244-6.2.3.1-001" "REQ-29244-6.2.4.1-001" "REQ-29244-6.2.4.5.2-002"]
 structure NodeConfig where
   /-- Whether load control is supported and activated. -/
   loadControlEnabled : Bool := false
@@ -161,7 +160,6 @@ structure NodeConfig where
 
 /-- Peer support knowledge for future critical optional parameters in LCI/OCI,
 learned via signalling or local configuration. -/
-@[req "REQ-29244-6.2.3.3.1-010" "REQ-29244-6.2.4.3.1-009"]
 inductive PeerSupportSource where
   | signalling
   | configuration
@@ -176,7 +174,6 @@ structure PeerSupport where
   deriving DecidableEq, Repr
 
 /-- Future extension parameter carried inside an LCI or OCI IE. -/
-@[req "REQ-29244-6.2.3.3.1-007" "REQ-29244-6.2.4.3.1-006"]
 structure ExtParam where
   /-- Parameter identifier. -/
   paramId : Nat
@@ -213,7 +210,6 @@ theorem canSendExtParam_noncritical_always (support : PeerSupport) (p : ExtParam
 /-! ## PFCP inclusion policies (clauses 6.2.3.3.3 and 6.2.4.3.3) -/
 
 /-- Sender policy governing when LCI or OCI IEs are piggybacked in PFCP messages. -/
-@[req "REQ-29244-6.2.3.3.3-002" "REQ-29244-6.2.4.3.3-002"]
 inductive InclusionPolicy where
   /-- Include only when the current value has not yet been sent to the peer. -/
   | onChange
@@ -283,7 +279,6 @@ def shouldAdvertiseMetricChange (threshold oldMetric newMetric : Nat) : Bool :=
 /-! ## Load Control Information (clause 6.2.3) -/
 
 /-- Node-level Load Control Information (LCI) IE payload. -/
-@[req "REQ-29244-6.2.3.3.1-002" "REQ-29244-6.2.3.3.2.1-002" "REQ-29244-6.2.3.3.2.2-004"]
 structure LoadControlInfo where
   /-- Load Control Sequence Number (always present in LCI). -/
   seqNum : SeqNum
@@ -294,7 +289,6 @@ structure LoadControlInfo where
   deriving DecidableEq, Repr
 
 /-- Well-formedness of a Load Metric (percentage in `[0, 100]`). -/
-@[req "REQ-29244-6.2.3.3.2.2-001" "REQ-29244-6.2.3.3.2.2-003"]
 def LoadControlInfo.metricWf (lci : LoadControlInfo) : Prop :=
   lci.metric ≤ 100
 
@@ -315,8 +309,8 @@ def nextLciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
 
 /-- Update the UP function's full node-level LCI state. Increments the Load
 Control Sequence Number if and only if the LCI content changed. -/
-@[req "REQ-29244-6.2.3.2-001" "REQ-29244-6.2.3.3.1-002"
-  "REQ-29244-6.2.3.3.1-003" "REQ-29244-6.2.3.3.2.1-001"]
+@[req "REQ-29244-6.2.3.3.1-002" "REQ-29244-6.2.3.3.1-003" "REQ-29244-6.2.3.3.2.1-001"
+  "REQ-29244-6.2.3.3.2.1-002"]
 def publishLci (current : Option LoadControlInfo) (newMetric : Nat)
     (newExt : List ExtParam := []) (genTime : Option Nat := none) : LoadControlInfo :=
   let clamped := min newMetric 100
@@ -353,7 +347,7 @@ def recvLci (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
 
 /-- UPF selection helper that inspects every parameter of the stored LCI IE
 instance for each candidate node in conjunction. -/
-@[req "REQ-29244-6.2.3.2-001" "REQ-29244-6.2.3.3.1-006"]
+@[req "REQ-29244-6.2.3.2-001"]
 def selectUpf (table : List (NodeId × LoadControlInfo))
     (scoreFn : LoadControlInfo → Nat) (candidates : List NodeId) : Option NodeId :=
   let scored := candidates.filterMap fun nid =>
@@ -370,7 +364,6 @@ def selectUpf (table : List (NodeId × LoadControlInfo))
 /-- Scope to which an Overload Control Information IE applies.
 Default is the PFCP entity IP address from UP F-SEID; Node ID scope requires
 an explicit indication. -/
-@[req "REQ-29244-6.2.4.3.1-010" "REQ-29244-6.2.4.3.1-011" "REQ-29244-6.2.4.3.1-012"]
 inductive OciScope where
   /-- Default scope: PFCP entity IP address carried in UP F-SEID. -/
   | pfcpEntity (entityIp : EntityAddr)
@@ -386,7 +379,7 @@ inductive OciTargetKey where
 
 /-- Map an OCI scope indication (defaulting to the session's UP F-SEID entity IP
 unless explicit Node ID scope is signalled) to its table key. -/
-@[req "REQ-29244-6.2.4.3.1-010" "REQ-29244-6.2.4.3.1-011" "REQ-29244-6.2.4.3.1-012"]
+@[req "REQ-29244-6.2.4.3.1-010" "REQ-29244-6.2.4.3.1-011"]
 def ociTargetKey (sessionUpEntityIp : EntityAddr) (explicitNodeId : Option NodeId) :
     OciTargetKey :=
   match explicitNodeId with
@@ -394,8 +387,6 @@ def ociTargetKey (sessionUpEntityIp : EntityAddr) (explicitNodeId : Option NodeI
   | some nid => .byNode nid
 
 /-- Node-level Overload Control Information (OCI) IE payload. -/
-@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.2.1-003"
-  "REQ-29244-6.2.4.3.2.2-004" "REQ-29244-6.2.4.3.2.3-004"]
 structure OverloadControlInfo where
   /-- Overload Control Sequence Number (always present in OCI). -/
   seqNum : SeqNum
@@ -427,8 +418,8 @@ def nextOciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
 
 /-- Update the UP function's full node-level OCI state. Increments the Overload
 Control Sequence Number if and only if the OCI content changed. -/
-@[req "REQ-29244-6.2.4.2-001" "REQ-29244-6.2.4.3.1-002"
-  "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.4.2.1-001"]
+@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.4.2.1-001"
+  "REQ-29244-6.2.4.3.2.1-003"]
 def publishOci (current : Option OverloadControlInfo) (validityPeriod reductionMetric : Nat)
     (explicitNodeIdScope : Option NodeId := none) (newExt : List ExtParam := [])
     (genTime : Option Nat := none) : OverloadControlInfo :=
@@ -459,7 +450,6 @@ def adjustReductionMetric (currentReduction currentUtil targetUtil step : Nat) :
     currentReduction
 
 /-- Stored OCI entry paired with the expiration timestamp of its validity timer. -/
-@[req "REQ-29244-6.2.4.3.2.2-001"]
 structure StoredOci where
   /-- Most recent accepted OCI payload. -/
   info : OverloadControlInfo
@@ -475,7 +465,7 @@ def ociChanged (stored : Option StoredOci) (incoming : OverloadControlInfo) : Bo
   | some prev => prev.info.seqNum != incoming.seqNum
 
 /-- Return the active OCI for `key` at time `now`, or `none` if absent or expired. -/
-@[req "REQ-29244-6.2.4.3.1-005" "REQ-29244-6.2.4.3.2.2-001" "REQ-29244-6.2.4.3.2.2-003"]
+@[req "REQ-29244-6.2.4.3.2.2-001" "REQ-29244-6.2.4.3.2.2-003"]
 def activeOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey) (now : Nat) :
     Option OverloadControlInfo :=
   match assocLookup table key with
@@ -485,8 +475,7 @@ def activeOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey) (n
 /-- Receiver update rule for OCI keyed by entity IP or explicit Node ID.
 Ignores stale/duplicate OCSNs (without restarting the validity timer) unless
 `allowReset` signals a rollover or peer restart, or the stored entry has expired. -/
-@[req "REQ-29244-6.2.4.3.1-004" "REQ-29244-6.2.4.3.2.1-001"
-  "REQ-29244-6.2.4.3.2.1-007" "REQ-29244-6.2.4.3.2.2-001"]
+@[req "REQ-29244-6.2.4.3.1-004" "REQ-29244-6.2.4.3.2.1-007" "REQ-29244-6.2.4.3.2.2-001"]
 def recvOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey)
     (incoming : OverloadControlInfo) (now : Nat) (allowReset : Bool := false) :
     List (OciTargetKey × StoredOci) :=
@@ -510,7 +499,6 @@ def expireOci (table : List (OciTargetKey × StoredOci)) (now : Nat) :
 
 /-- Optional node-level LCI and OCI piggybacked in a single PFCP message
 (at most one instance of each). -/
-@[req "REQ-29244-6.2.3.3.1-001" "REQ-29244-6.2.4.3.1-001"]
 structure PiggybackInfo where
   /-- Optional Load Control Information IE instance. -/
   lci : Option LoadControlInfo := none
@@ -521,7 +509,6 @@ structure PiggybackInfo where
 /-! ## Message throttling ("Loss" algorithm) and prioritization (clauses 6.2.4.4–6.2.4.5) -/
 
 /-- Source from which a PFCP request's relative priority may be derived. -/
-@[req "REQ-29244-6.2.4.5.1-003"]
 inductive PrioritySource where
   | procedure
   | apn
@@ -545,7 +532,7 @@ def deriveMessagePriority (isEmergencyOrEmps : Bool) (arps : List Nat)
   if isEmergencyOrEmps then 0 else min 15 (highestArpPriority arps defaultPriority)
 
 /-- Set header priority on an outgoing message according to operator policy. -/
-@[req "REQ-29244-6.2.4.5.2-002" "REQ-29244-6.2.4.5.2-003" "REQ-29244-6.2.4.5.2-004"]
+@[req "REQ-29244-6.2.4.5.2-002"]
 def applyOutgoingPriority (cfg : NodeConfig) (derivedPriority : Nat) (h : Header) : Header :=
   if cfg.useMessagePriority then
     { h with priority := some (min 15 derivedPriority) }
@@ -561,8 +548,7 @@ def responsePriority (reqHeader : Header) (respHeader : Header) : Header :=
 PFCP header priority field (clause 7.2.2.3).
 Requests without header priority get `cfg.defaultPriority`; Responses without
 header priority inherit `originalReqPriority`. -/
-@[req "REQ-29244-6.2.4.5.2-001" "REQ-29244-6.2.4.5.2-003"
-  "REQ-29244-6.2.4.5.2-007" "REQ-29244-6.2.4.5.2-008"]
+@[req "REQ-29244-6.2.4.5.2-007" "REQ-29244-6.2.4.5.2-008"]
 def effectivePriority (cfg : NodeConfig) (isRequest : Bool) (h : Header)
     (originalReqPriority : Option Nat := none) : Nat :=
   match h.priority with
@@ -572,7 +558,6 @@ def effectivePriority (cfg : NodeConfig) (isRequest : Bool) (h : Header)
     else originalReqPriority.getD cfg.defaultPriority
 
 /-- Action taken on an outgoing PFCP message under overload control. -/
-@[req "REQ-29244-6.2.4.4.2.1-002"]
 inductive ThrottleAction where
   /-- Forward the message to the target UP function. -/
   | send
@@ -601,8 +586,7 @@ structure CandidateMessage where
   deriving DecidableEq, Repr
 
 /-- Single-message throttling decision. Response messages are never throttled. -/
-@[req "REQ-29244-6.2.4.4.1-003" "REQ-29244-6.2.4.4.1-004"
-  "REQ-29244-6.2.4.4.1-005" "REQ-29244-6.2.4.4.2.1-002"]
+@[req "REQ-29244-6.2.4.4.1-003" "REQ-29244-6.2.4.4.1-004" "REQ-29244-6.2.4.4.2.1-002"]
 def throttleDecision (msg : CandidateMessage) (shouldDrop : Bool) : ThrottleAction :=
   if !msg.isRequest then .send
   else if !shouldDrop then .send
@@ -778,7 +762,6 @@ inductive PfdCause where
   deriving DecidableEq, Repr
 
 /-- PFCP PFD Management Request message. -/
-@[req "REQ-29244-6.2.5.1-001" "REQ-29244-6.2.5.2-001"]
 structure PfdMgmtRequest where
   /-- Full set of PFD IDs and contents per Application Identifier; empty deletes all. -/
   appPfds : List AppPfds
@@ -809,7 +792,6 @@ def hasPfds (table : List (AppId × List PfdEntry)) (aid : AppId) : Bool :=
 /-- The reported applications whose last PFD a PFD table update removed: the UP function can
 no longer detect them and reports their stop. An application that never had a PFD (one that is
 predefined in the UP function) is not concerned. -/
-@[req "REQ-29244-6.2.5.3-002"]
 def detectAppStops (reportedActiveApps : List AppId)
     (oldTable newTable : List (AppId × List PfdEntry)) : List AppId :=
   reportedActiveApps.filter fun aid => hasPfds oldTable aid && !hasPfds newTable aid
@@ -820,6 +802,7 @@ def partitionAppPfds (validate : AppPfds → Bool) (xs : List AppPfds) :
   (xs.filter validate, xs.filter (fun a => !validate a))
 
 /-- Apply a list of `AppPfds` replacements to a PFD table. -/
+@[req "REQ-29244-6.2.5.3-006" "REQ-29244-6.2.5.3-007"]
 def applyAppPfds (table : List (AppId × List PfdEntry)) :
     List AppPfds → List (AppId × List PfdEntry)
   | [] => table
@@ -868,7 +851,7 @@ def handlePfdRequest (table : List (AppId × List PfdEntry))
           [])
 
 /-- CP function tracking of requested vs confirmed provisioned PFDs. -/
-@[req "REQ-29244-6.2.5.2-001" "REQ-29244-6.2.5.2-002" "REQ-29244-6.2.5.2-003"]
+@[req "REQ-29244-6.2.5.2-002" "REQ-29244-6.2.5.2-003"]
 def handlePfdResponse (provisioned : List (AppId × List PfdEntry))
     (req : PfdMgmtRequest) (resp : PfdMgmtResponse) : List (AppId × List PfdEntry) :=
   match resp.cause with
@@ -978,7 +961,7 @@ def heartbeatTargets (s : PfcpNodeState) : List (NodeId × EntityAddr) :=
   s.associations.flatMap fun (nid, a) => a.peerEntities.map (fun e => (nid, e))
 
 /-- Construct an outgoing Heartbeat Request message to check peer liveness. -/
-@[req "REQ-29244-6.2.2.2-001"]
+@[req "REQ-29244-6.2.2.2-001" "REQ-29244-7.4.2.1-001"]
 def sendHeartbeatRequest (s : PfcpNodeState) : HeartbeatRequest × PfcpNodeState :=
   let (seq, s') := s.allocSeq
   let hdr : Header := { messageType := msgTypeHeartbeatReq, seid := none, sequence := seq }
@@ -987,12 +970,21 @@ def sendHeartbeatRequest (s : PfcpNodeState) : HeartbeatRequest × PfcpNodeState
 /-- Handle an incoming Heartbeat Request from any peer (even unknown or
 unassociated). Always produces a Heartbeat Response with matching sequence
 number and the local recovery timestamp. -/
-@[req "REQ-29244-6.2.2.2-003" "REQ-29244-6.2.2.3-001"]
+@[req "REQ-29244-6.2.2.2-003" "REQ-29244-6.2.2.3-001" "REQ-29244-7.4.2.2-001"]
 def handleHeartbeatRequest (s : PfcpNodeState) (req : HeartbeatRequest) :
     PfcpNodeState × HeartbeatResponse :=
   let hdr : Header :=
     { messageType := msgTypeHeartbeatResp, seid := none, sequence := req.header.sequence }
   (s, { header := hdr, recoveryTimestamp := s.recoveryTimestamp })
+
+/-- Forget the load and overload control information received from `peer`, so that the
+sequence numbers it uses after a restart are not compared with those from before. -/
+def PfcpNodeState.forgetControlInfo (s : PfcpNodeState) (peer : NodeId)
+    (entities : List EntityAddr) : PfcpNodeState :=
+  { s with
+    lciTable := s.lciTable.filter (·.1 != peer)
+    ociTable := s.ociTable.filter fun p =>
+      p.1 != .byNode peer && !entities.any (fun e => p.1 == .byEntity e) }
 
 /-- Handle an incoming Heartbeat Response from `peer` (TS 23.007 clause 19A). The first Recovery
 Time Stamp is stored; a larger one means the peer restarted (`peerRestarted := true`); a smaller
@@ -1011,7 +1003,8 @@ def handleHeartbeatResponse (s : PfcpNodeState) (peer : NodeId)
         let updated := { assoc with
           recoveryTimestamp := some resp.recoveryTimestamp,
           peerRestarted := true }
-        ({ s with associations := assocSet s.associations peer updated }, true)
+        ({ s.forgetControlInfo peer assoc.peerEntities with
+            associations := assocSet s.associations peer updated }, true)
       else
         (s, false)
 
@@ -1071,7 +1064,6 @@ def PfcpNodeState.lookupPfd (s : PfcpNodeState) (_cpNodeId : NodeId) (appId : Ap
 
 /-- Build a PFD Management Request carrying the full set of PFD IDs and
 contents per Application Identifier. -/
-@[req "REQ-29244-6.2.5.2-001"]
 def sendPfdRequest (s : PfcpNodeState) (appPfds : List AppPfds) :
     PfdMgmtRequest × PfcpNodeState :=
   let (_, s') := s.allocSeq
@@ -1105,7 +1097,6 @@ theorem assocLookup_applyAppPfds_of_not_mem (table : List (AppId × List PfdEntr
 
 /-- A request with PFDs replaces those of the indicated applications and leaves the PFDs of
 the other applications as they were. -/
-@[req "REQ-29244-6.2.5.3-006" "REQ-29244-6.2.5.3-007"]
 theorem handlePfdRequest_keeps_other_apps (table : List (AppId × List PfdEntry))
     (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool) (req : PfdMgmtRequest)
     (aid : AppId) (hne : req.appPfds ≠ []) (h : aid ∉ req.appPfds.map (·.appId)) :
@@ -1256,6 +1247,42 @@ theorem recvLci_accepts_reset (table : List (NodeId × LoadControlInfo)) (peer :
   | none => exact assocLookup_set_self table peer inc
   | some prev => simp [assocLookup_set_self]
 
+/-- After a Heartbeat Response reveals that `peer` restarted, its next Load Control
+Information is stored whatever its sequence number. -/
+@[req "REQ-29244-6.2.3.3.2.1-009"]
+theorem recvLci_after_restart (s : PfcpNodeState) (peer : NodeId) (resp : HeartbeatResponse)
+    (inc : LoadControlInfo) (h : (handleHeartbeatResponse s peer resp).2 = true) :
+    assocLookup (recvLci (handleHeartbeatResponse s peer resp).1.lciTable peer inc) peer =
+      some inc := by
+  have hclear : ∀ l : List (NodeId × LoadControlInfo),
+      assocLookup (l.filter (·.1 != peer)) peer = none := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons x rest ih =>
+      obtain ⟨k, v⟩ := x
+      by_cases e : k = peer
+      · rw [List.filter_cons_of_neg (by simp [e])]
+        exact ih
+      · rw [List.filter_cons_of_pos (by simp [e])]
+        have e' : (peer == k) = false := beq_eq_false_iff_ne.mpr (Ne.symm e)
+        simp only [assocLookup, e', Bool.false_eq_true, ite_false]
+        exact ih
+  have htable : (handleHeartbeatResponse s peer resp).1.lciTable =
+      s.lciTable.filter (·.1 != peer) := by
+    unfold handleHeartbeatResponse at h ⊢
+    split at h
+    · cases h
+    · split at h
+      · cases h
+      · split at h
+        · simp_all [PfcpNodeState.forgetControlInfo]
+        · cases h
+  rw [htable]
+  unfold recvLci
+  rw [hclear]
+  exact assocLookup_set_self _ peer inc
+
 /-- `publishOci` increments the OCSN iff the OCI payload changed (when already initialized). -/
 @[req "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.3.2.1-004" "REQ-29244-6.2.4.3.2.1-005"]
 theorem publishOci_inc_seq_iff_changed (prev : OverloadControlInfo)
@@ -1361,7 +1388,7 @@ theorem pfd_scope_shared_across_cps (s : PfcpNodeState) (cp1 cp2 : NodeId) (aid 
     s.lookupPfd cp1 aid = s.lookupPfd cp2 aid := rfl
 
 /-- An empty PFD Management Request clears all previously provisioned PFDs. -/
-@[req "REQ-29244-6.2.5.3-001" "REQ-29244-6.2.5.3-005"]
+@[req "REQ-29244-6.2.5.3-005"]
 theorem handlePfdRequest_empty_clears_all (table : List (AppId × List PfdEntry))
     (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool) :
     (handlePfdRequest table active upP cpP val { appPfds := [] }).1 = [] := rfl
@@ -1404,13 +1431,11 @@ theorem handlePfdRequest_papfd_partial (table : List (AppId × List PfdEntry))
     simp [hb]
 
 /-- Load control and overload control activation flags are independent. -/
-@[req "REQ-29244-6.2.3.1-001" "REQ-29244-6.2.4.1-001"]
 theorem nodeConfig_lc_oc_independent (lc oc : Bool) :
     let cfg : NodeConfig := { loadControlEnabled := lc, overloadControlEnabled := oc }
     cfg.loadControlEnabled = lc ∧ cfg.overloadControlEnabled = oc := ⟨rfl, rfl⟩
 
 /-- `publishLci` clamps the Load Metric into `[0, 100]`. -/
-@[req "REQ-29244-6.2.3.2-001" "REQ-29244-6.2.3.3.2.2-001"]
 theorem publishLci_metric_le_100 (cur : Option LoadControlInfo) (m : Nat)
     (ext : List ExtParam) (gt : Option Nat) (hcur : ∀ p, cur = some p → p.metric ≤ 100) :
     (publishLci cur m ext gt).metric ≤ 100 := by
@@ -1440,7 +1465,6 @@ theorem publishOci_metric_le_100 (cur : Option OverloadControlInfo) (vp rm : Nat
 
 /-- When the UP rejects a PFD Management Request without PAPFD, the CP keeps
 its previously recorded PFD table unchanged. -/
-@[req "REQ-29244-6.2.5.2-002" "REQ-29244-6.2.5.2-003"]
 theorem handlePfdResponse_error_keeps_table (prov : List (AppId × List PfdEntry))
     (req : PfdMgmtRequest) (bad : AppId) (resp : PfdMgmtResponse)
     (hc : resp.cause = .errorInvalid bad) :

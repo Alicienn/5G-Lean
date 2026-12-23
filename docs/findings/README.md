@@ -86,6 +86,13 @@ Audits of the models, which report no defect of a specification:
 | ID | Clause(s) | Kind | Severity |
 |---|---|---|---|
 | [F24301-01](F24301-01-wus-erase-vs-store.md) | TS 24.301 5.5.3.2.4 (WUS assistance) | contradiction | low |
+| [F24301-02](F24301-02-unprotected-78-t3410.md) | TS 24.301 5.5.1.2.5 and 5.5.1.3.5 (T3410 on an unprotected #78) | contradiction | low |
+
+### TS 29.274 (prefix F29274)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F29274-01](F29274-01-tridi-spare-bits.md) | 8.38, octet 'a' of the EPS security context | contradiction | low |
 
 ## Ruled out
 
@@ -146,6 +153,7 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38214-1](F38214-1-restriction-vector-group.md) | TS 38.214 5.2.2.2.1a, `G_a(x1, x2)` | spec error | low |
 | [F38214-2](F38214-2-activated-tci-state-count.md) | TS 38.214 5.1.5, activation of TCI states | inconsistency | low |
 | [F38214-3](F38214-3-predicted-quantity-typo.md) | TS 38.214 5.2.1.4.2, predicted report with time instances | spec error | low |
+| [F38214-4](F38214-4-reported-coefficient-condition.md) | TS 38.214 5.2.2.2.5 and 5.2.2.2.7, reported `k^(2)` and `c` | spec error | low |
 
 ### TS 29.222 (prefix F29222)
 
