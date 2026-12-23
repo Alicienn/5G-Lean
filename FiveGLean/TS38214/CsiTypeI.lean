@@ -32,11 +32,11 @@ structure Panel where
   deriving DecidableEq, Repr
 
 /-- `P_CSI-RS = 2 N₁ N₂`. -/
-@[req "REQ-38214-5.2.2.2.1-021"]
+@[req "REQ-38214-5.2.2.2.1-027"]
 def Panel.ports (p : Panel) : Nat := 2 * p.n1 * p.n2
 
 /-- Table 5.2.2.2.1-2: supported `(N₁, N₂)` with `(O₁, O₂)`. -/
-@[req "REQ-38214-5.2.2.2.1-019" "REQ-38214-5.2.2.2.1-020"]
+@[req "REQ-38214-5.2.2.2.1-025" "REQ-38214-5.2.2.2.1-026" "REQ-38214-5.2.2.2.1-040"]
 def typeIConfigs : List Panel :=
   [⟨2, 1, 4, 1⟩, ⟨2, 2, 4, 4⟩, ⟨4, 1, 4, 1⟩, ⟨3, 2, 4, 4⟩, ⟨6, 1, 4, 1⟩,
    ⟨4, 2, 4, 4⟩, ⟨8, 1, 4, 1⟩, ⟨4, 3, 4, 4⟩, ⟨6, 2, 4, 4⟩, ⟨12, 1, 4, 1⟩,
@@ -83,23 +83,23 @@ def k12Rank2Core (p : Panel) (i : Nat) : Option (Nat × Nat) :=
   else none
 
 /-- Table 5.2.2.2.1-3, row 0. -/
-@[req "REQ-38214-5.2.2.2.1-038"]
+@[req "REQ-38214-5.2.2.2.1-045"]
 def k12Rank2Row0 (p : Panel) : Option (Nat × Nat) := k12Rank2Core p 0
 
 /-- Table 5.2.2.2.1-3, row 1. -/
-@[req "REQ-38214-5.2.2.2.1-039"]
+@[req "REQ-38214-5.2.2.2.1-045"]
 def k12Rank2Row1 (p : Panel) : Option (Nat × Nat) := k12Rank2Core p 1
 
 /-- Table 5.2.2.2.1-3, row 2. -/
-@[req "REQ-38214-5.2.2.2.1-040"]
+@[req "REQ-38214-5.2.2.2.1-045"]
 def k12Rank2Row2 (p : Panel) : Option (Nat × Nat) := k12Rank2Core p 2
 
 /-- Table 5.2.2.2.1-3, row 3. -/
-@[req "REQ-38214-5.2.2.2.1-041"]
+@[req "REQ-38214-5.2.2.2.1-045"]
 def k12Rank2Row3 (p : Panel) : Option (Nat × Nat) := k12Rank2Core p 3
 
 /-- Mapping from `i₁,₃` to `(k₁, k₂)` for 2-layer reporting (Table 5.2.2.2.1-3). -/
-@[req "REQ-38214-5.2.2.2.1-016"]
+@[req "REQ-38214-5.2.2.2.1-022" "REQ-38214-5.2.2.2.1-045"]
 def k12Rank2 (p : Panel) (i : Nat) : Option (Nat × Nat) :=
   match i with
   | 0 => k12Rank2Row0 p
@@ -126,24 +126,25 @@ def k12Rank34Core (p : Panel) (i : Nat) : Option (Nat × Nat) :=
   else none
 
 /-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2, row 0. -/
-@[req "REQ-38214-5.2.2.2.1-043" "REQ-38214-5.2.2.2.2-023"]
+@[req "REQ-38214-5.2.2.2.1-046" "REQ-38214-5.2.2.2.2-023"]
 def k12Rank34Row0 (p : Panel) : Option (Nat × Nat) := k12Rank34Core p 0
 
 /-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2, row 1. -/
-@[req "REQ-38214-5.2.2.2.1-044" "REQ-38214-5.2.2.2.2-024"]
+@[req "REQ-38214-5.2.2.2.1-046" "REQ-38214-5.2.2.2.2-023"]
 def k12Rank34Row1 (p : Panel) : Option (Nat × Nat) := k12Rank34Core p 1
 
 /-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2, row 2. -/
-@[req "REQ-38214-5.2.2.2.1-045" "REQ-38214-5.2.2.2.2-025"]
+@[req "REQ-38214-5.2.2.2.1-046" "REQ-38214-5.2.2.2.2-023"]
 def k12Rank34Row2 (p : Panel) : Option (Nat × Nat) := k12Rank34Core p 2
 
 /-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2, row 3. -/
-@[req "REQ-38214-5.2.2.2.1-046" "REQ-38214-5.2.2.2.2-026"]
+@[req "REQ-38214-5.2.2.2.1-046" "REQ-38214-5.2.2.2.2-023"]
 def k12Rank34Row3 (p : Panel) : Option (Nat × Nat) := k12Rank34Core p 3
 
 /-- Mapping from `i₁,₃` to `(k₁, k₂)` for 3 and 4 layers (Tables 5.2.2.2.1-4 and
 5.2.2.2.2-2). -/
-@[req "REQ-38214-5.2.2.2.1-017" "REQ-38214-5.2.2.2.2-020"]
+@[req "REQ-38214-5.2.2.2.1-023" "REQ-38214-5.2.2.2.1-046"
+  "REQ-38214-5.2.2.2.2-021" "REQ-38214-5.2.2.2.2-023"]
 def k12Rank34 (p : Panel) (i : Nat) : Option (Nat × Nat) :=
   match i with
   | 0 => k12Rank34Row0 p
@@ -173,7 +174,8 @@ def SpRange.bits (r : SpRange) : Nat :=
 
 /-- Index ranges of Tables 5.2.2.2.1-5 to 5.2.2.2.1-12 for `υ` layers.
 `none` if the rank is not defined for the panel. -/
-@[req "REQ-38214-5.2.2.2.1-013" "REQ-38214-5.2.2.2.1-022"]
+@[req "REQ-38214-5.2.2.2.1-047" "REQ-38214-5.2.2.2.1-100"
+  "REQ-38214-5.2.2.2.1-118" "REQ-38214-5.2.2.2.1-126"]
 def spRange (p : Panel) (mode : CodebookMode) (v : Nat) : Option SpRange :=
   let a := p.n1 * p.o1
   let b := p.n2 * p.o2
@@ -233,12 +235,12 @@ def twoTxCbsrBit (v i : Nat) : Option Nat :=
   if v = 1 && i < 4 then some i else if v = 2 && i < 2 then some (4 + i) else none
 
 /-- Length `A_c = N₁ O₁ N₂ O₂` of the bitmap `n1-n2` (and `ng-n1-n2`). -/
-@[req "REQ-38214-5.2.2.2.1-024" "REQ-38214-5.2.2.2.2-008"]
+@[req "REQ-38214-5.2.2.2.1-029" "REQ-38214-5.2.2.2.1-030" "REQ-38214-5.2.2.2.2-008"]
 def cbsrLength (p : Panel) : Nat := p.n1 * p.o1 * (p.n2 * p.o2)
 
 /-- Bit of the `n1-n2` bitmap associated with the vectors `v_{l,m}`:
 `N₂ O₂ l + m`. -/
-@[req "REQ-38214-5.2.2.2.1-025" "REQ-38214-5.2.2.2.2-009"]
+@[req "REQ-38214-5.2.2.2.1-031" "REQ-38214-5.2.2.2.2-009"]
 def cbsrBit (p : Panel) (l m : Nat) : Nat := p.n2 * p.o2 * l + m
 
 /-- Bit `b` of a bitmap parameter. -/
@@ -250,7 +252,7 @@ def vAllowed (bm : Nat) (p : Panel) (l m : Nat) : Bool := bitSet bm (cbsrBit p l
 /-- For 3 and 4 layers with 16, 24 or 32 ports, a precoder based on `ṽ_{l,m}`
 is allowed only if the three associated bits (spec indices
 `(N₂O₂(2l-1)+m) mod A_c`, `N₂O₂·2l+m`, `N₂O₂(2l+1)+m`) are all set. -/
-@[req "REQ-38214-5.2.2.2.1-026" "REQ-38214-5.2.2.2.1-027" "REQ-38214-5.2.2.2.1-028"]
+@[req "REQ-38214-5.2.2.2.1-032" "REQ-38214-5.2.2.2.1-033" "REQ-38214-5.2.2.2.1-034"]
 def vTildeAllowed (bm : Nat) (p : Panel) (l m : Nat) : Bool :=
   let b := p.n2 * p.o2
   let ac := cbsrLength p
@@ -258,12 +260,12 @@ def vTildeAllowed (bm : Nat) (p : Panel) (l m : Nat) : Bool :=
   bitSet bm i0 && bitSet bm (b * (2 * l) + m) && bitSet bm (b * (2 * l + 1) + m)
 
 /-- Length of `typeI-SinglePanel-ri-Restriction`; bit `υ - 1` controls rank `υ`. -/
-@[req "REQ-38214-5.2.2.2.1-029" "REQ-38214-5.2.2.2.1-030"]
+@[req "REQ-38214-5.2.2.2.1-035" "REQ-38214-5.2.2.2.1-036"]
 def spRiRestrictionBits : Nat := 8
 
 /-- Length of `typeI-SinglePanel-codebookSubsetRestriction-i2`; bit `i` controls
 `i₂ = i`. -/
-@[req "REQ-38214-5.2.2.2.1-031" "REQ-38214-5.2.2.2.1-032" "REQ-38214-5.2.2.2.1-033"]
+@[req "REQ-38214-5.2.2.2.1-037" "REQ-38214-5.2.2.2.1-038" "REQ-38214-5.2.2.2.1-039"]
 def spI2RestrictionBits : Nat := 16
 
 /-- Rank `υ` is allowed by a rank restriction bitmap (bit `υ - 1` set). -/
@@ -345,8 +347,8 @@ def MpRange.size (r : MpRange) : Nat := r.i1.prod * r.i2.prod
 /-- Index ranges of Tables 5.2.2.2.2-3 to 5.2.2.2.2-6 (ranks 1 to 4):
 `i₁,₄,q ∈ {0,…,3}` (`N_g - 1` fields in mode 1, two in mode 2) and `i₂` as in
 the tables. -/
-@[req "REQ-38214-5.2.2.2.2-015" "REQ-38214-5.2.2.2.2-017" "REQ-38214-5.2.2.2.2-018"
-  "REQ-38214-5.2.2.2.2-019"]
+@[req "REQ-38214-5.2.2.2.2-031" "REQ-38214-5.2.2.2.2-038"
+  "REQ-38214-5.2.2.2.2-047" "REQ-38214-5.2.2.2.2-056"]
 def mpRange (m : MpPanel) (mode : CodebookMode) (v : Nat) : Option MpRange :=
   if v < 1 || 4 < v || !mpModeAllowed m mode then none else
   let a := m.n1 * m.o1
