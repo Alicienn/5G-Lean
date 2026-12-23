@@ -133,12 +133,34 @@ def relNotFwd (cfg : Config) (st : UeSt) (why : NotFwd) : Step :=
        (if cfg.releasePtiOnAbort then [.releasePti r.pti] else []) ++ [.relAborted, .localRelease])
     | .serviceArea =>
       if cfg.delayReleaseOnServiceArea then
-        ({ abortRel st r cfg.releasePtiOnAbort with sess := .pduSessionActive }, [.stop .t3582],
+        ({ abortRel st r cfg.releasePtiOnAbort with
+             sess := .pduSessionActive, delayedRel := some r.cause }, [.stop .t3582],
          (if cfg.releasePtiOnAbort then [.releasePti r.pti] else []) ++ [.relAborted, .delayRelease])
       else
         ({ abortRel st r true with sess := .pduSessionInactive }, [.stop .t3582],
          [.releasePti r.pti, .relAborted] ++ localReleaseOuts st ++
            [.registerNext (regAccesses st.info)])
+
+/-- The UE is no longer restricted by service area restrictions: a release delayed for that
+reason (clause 6.4.3.5, item e)) is started. -/
+@[req "REQ-24501-6.4.3.5-009"]
+def resumeDelayedRel (cfg : Config) (st : UeSt) : Step :=
+  match st.delayedRel with
+  | some cause => startRel cfg { st with delayedRel := none } cause false false
+  | none => (st, [], [])
+
+/-- After an inter-system change from S1 mode to N1 mode, the UE initiates the modification
+procedure to negotiate the header compression configuration when it has to (IP header
+compression for an IP PDU session type, Ethernet header compression for "Ethernet"). -/
+@[req "REQ-24501-6.4.2.2-033" "REQ-24501-6.4.2.2-038"]
+def afterS1ToN1 (cfg : Config) (st : UeSt) (f : ModFacts) : Step :=
+  if headerCompressionMustStart f then
+    let ipType := f.pduType == .ipv4 || f.pduType == .ipv6 || f.pduType == .ipv4v6
+    startMod cfg st
+      { f with ipHcRequested := f.ipHcRequested || (f.ipHcNegotiable && ipType)
+               ethHcRequested := f.ethHcRequested || (f.ethHcNegotiable && f.pduType == .ethernet) }
+      false
+  else (st, [], [])
 
 /-- Collision of the release procedure with the N1 NAS signalling connection release (clause
 6.4.3.5, item f)): as for the modification procedure. -/
@@ -170,6 +192,10 @@ inductive Input where
   back-off value (clauses 6.4.2.4.2, items b) and c)). -/
   | notFwdCongestion (psi : Nat) (r : Reject)
   | n1Release
+  /-- The inter-system change from S1 mode to N1 mode, with the facts of the PDN connection. -/
+  | interSystemChangeToN1 (f : ModFacts)
+  /-- The UE is no longer restricted by service area restrictions. -/
+  | serviceAreaAllowed
   | boEvent (e : BoEvent)
   | dlRqi
 
@@ -220,6 +246,8 @@ def handle (cfg : Config) (_ctx : TCtx UeTimer) (st : UeSt) : TEvent Input UeTim
       (b.1, a.2.1 ++ b.2.1, a.2.2 ++ b.2.2)
     | .boEvent e => chain cfg (boEvent cfg st e)
     | .dlRqi => (st, [], (rqiAction st).toList)
+    | .serviceAreaAllowed => resumeDelayedRel cfg st
+    | .interSystemChangeToN1 f => chain cfg (afterS1ToN1 cfg st f)
 
 /-- The UE machine of the UE-requested PDU session modification and release procedures. -/
 def machine (cfg : Config) (info : SessInfo) : TimedMachine UeSt Input Out UeTimer where

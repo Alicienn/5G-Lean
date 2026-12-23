@@ -311,7 +311,38 @@ theorem applyAuth_switchOff (a : List AuthEntry) : applyAuth a .switchOff = [] :
 theorem restoreTimer_le (t1 v : Nat) (t : Option Nat) (h : restoreTimer t1 t = some v) : v ≤ t1 := by
   exact ModRel.restoreAfterPowerOff_le t1 t v h
 
-/-- Without Back-off timer value IE or with a zero value the UE may send again. -/
+/-- A command for which the UE may send again (no Back-off timer value IE, or a zero value)
+starts no back-off timer: it only stops some. -/
+theorem onCommand_mayResend (c : Ctx) (cmd : Cmd) (t : Table) (h : mayResend cmd = true) :
+    ∀ e ∈ onCommand c cmd t, e ∈ t := by
+  intro e he
+  have hstop : ∀ k t', e ∈ stopT c k t' → e ∈ t' := by
+    intro k t' he'
+    unfold stopT at he'
+    split at he'
+    · exact he'
+    · exact List.mem_of_mem_filter he'
+  have hall : e ∈ stopAll c t → e ∈ t := fun hx =>
+    hstop _ _ (hstop _ _ (hstop _ _ hx))
+  unfold onCommand at he
+  unfold mayResend at h
+  simp only at he
+  split at he
+  · exact hall he
+  · split at he
+    · exact hall he
+    · rename_i v hv
+      rw [hv] at h
+      cases v with
+      | zero =>
+        split at he
+        · simp only [congestion, congestionEntry] at he
+          exact hstop _ _ he
+        · exact he
+      | deactivated => simp at h
+      | secs n => simp at h
+
+/-- Without Back-off timer value IE the UE may send again. -/
 theorem mayResend_noValue (c : Cmd) (h : c.backoff = none) : mayResend c = true := by
   simp [mayResend, h]
 

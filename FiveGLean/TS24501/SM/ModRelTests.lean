@@ -168,6 +168,11 @@ def q8 := run [inp (.startRel none false false), inp (.notFwdRel 5 .routing)]
 #guard q8.2.contains (.register [.threeGpp]) && q8.1.st.rel.isNone
 -- Service area restrictions: delay or local release.
 #guard (run [inp (.startRel none false false), inp (.notFwdRel 5 .serviceArea)]).2.contains .delayRelease
+-- the delayed release is started once the UE is no longer restricted
+#guard (run [inp (.startRel (some 36) false false), inp (.notFwdRel 5 .serviceArea),
+  inp .serviceAreaAllowed]).1.st.rel.map (·.cause) == some (some 36)
+#guard (run [inp .serviceAreaAllowed]).1.st.rel.isNone
+
 #guard (run [inp (.startRel none false false), inp (.notFwdRel 5 .serviceArea)]
   { cfg0 with delayReleaseOnServiceArea := false }).2.contains (.registerNext [.threeGpp])
 -- MA PDU session: registration over each access with user plane resources.
@@ -183,6 +188,14 @@ def q8 := run [inp (.startRel none false false), inp (.notFwdRel 5 .routing)]
 #guard allocPti (List.range' 1 254) == none
 
 -- PS data off: no request type, the EPCO carries the status.
+def fHc : ModFacts := { facts .s1Capabilities with s1Ctx := true, ipHcNegotiable := true }
+
+-- header compression is negotiated after the S1 to N1 change when it applies
+#guard (run [inp (.interSystemChangeToN1 fHc)]).2.any fun
+  | .sendMod tx _ => tx.msg.ipHc && !tx.msg.ethHc
+  | _ => false
+#guard (run [inp (.interSystemChangeToN1 { fHc with ipHcNegotiable := false })]).2.isEmpty
+
 def fPs : ModFacts := { facts .psDataOff with psDataOffStatus := some true }
 #guard (transportOf fPs (buildContent fPs 3)).requestType == none
 #guard (buildContent fPs 3).epco.psDataOff == some true
