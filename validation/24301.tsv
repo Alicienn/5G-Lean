@@ -2595,3 +2595,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.3.1-004	FiveGLean.TS24301.Errors
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.3.1-005	FiveGLean.TS24301.Errors.rejectsBadPti	2b6880bed3d89eae	31bdfcf82cfe7ec6	cc2162e2fcab5c5b	the REJECT message and cause 81 are not expressed
 link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-7.3.1-001	FiveGLean.TS24301.Errors.networkPti	7a06565427d88954	a32ffa5bd90a7cc5	6aff50625ec5fd17	only introduces the list of the network procedures
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-006	FiveGLean.TS24301.Errors.networkPti	cd6b614107dd99ce	a32ffa5bd90a7cc5	6aff50625ec5fd17	m = .informationResponse || p = .reserved
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-7.3.1-010	FiveGLean.TS24301.Errors.ignoresUncorrelatedReject	255580b6ee4006bd	9096ece032416944	f71625dcc4ccd50f	a REJECT is ignored whatever its PTI, also when the PTI matches a transaction
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-7.3.1-011	FiveGLean.TS24301.Errors.ignoresUncorrelatedReject	1b78b55a264680a1	9096ece032416944	f71625dcc4ccd50f	a REJECT is ignored whatever its PTI, also when the PTI matches a transaction
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-7.3.1-012	FiveGLean.TS24301.Errors.ignoresUncorrelatedReject	8be6c1dd69bf8c5f	9096ece032416944	f71625dcc4ccd50f	a REJECT is ignored whatever its PTI, also when the PTI matches a transaction
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-7.3.1-013	FiveGLean.TS24301.Errors.ignoresUncorrelatedReject	96ca5b2b2826bde8	9096ece032416944	f71625dcc4ccd50f	a REJECT is ignored whatever its PTI, also when the PTI matches a transaction
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-014	FiveGLean.TS24301.Errors.uePtiSimple	d215b8eead89b301	ddc7a9cb2b638824	68fb19dc33458ecb	.informationRequest, .unassigned | .informationRequest, .reserved => some .ignore
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.3.1-015	FiveGLean.TS24301.Errors.uePtiSimple	98e64ee4fdff1b6a	ddc7a9cb2b638824	68fb19dc33458ecb	the pending PDN connectivity procedure with the ESM information transfer flag is not a condition
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-7.3.1-016	FiveGLean.TS24301.Errors.uePtiSimple	3aee86c6b155f7d0	ddc7a9cb2b638824	68fb19dc33458ecb	only points to clause 7.3.2
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-018	FiveGLean.TS24301.Errors.uePtiSimple	c30ae72202560000	ddc7a9cb2b638824	68fb19dc33458ecb	.notification, .unmatched => some (.status 47)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-017	FiveGLean.TS24301.Errors.notificationReserved	86e3d4862b508f24	410b67cce15c21c6	0b199db1b9fd572f	if p = .reserved then some (.status 81) else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-019	FiveGLean.TS24301.Errors.onActivateDefault	cadb8a454b14623c	efefe188ab07d020	41c21cb389f46c93	.unmatched => some (if retransmission then .accept else .reject 47)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-020	FiveGLean.TS24301.Errors.onActivateDefault	f8bd9372a684bcc8	efefe188ab07d020	41c21cb389f46c93	else .reject 47
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-021	FiveGLean.TS24301.Errors.onActivateDefault	541cf390e13d1be8	efefe188ab07d020	41c21cb389f46c93	.reserved | .unassigned => some (.reject 81)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-022	FiveGLean.TS24301.Errors.onActivateDedicated	68973c1fabb19ff6	cae2fd3bedb9a4d7	3896ccddd6a94333	.unmatched => some (if retransmission then .accept else .reject 47)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-023	FiveGLean.TS24301.Errors.onActivateDedicated	7705b52086bee013	cae2fd3bedb9a4d7	3896ccddd6a94333	else .reject 47
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-024	FiveGLean.TS24301.Errors.onActivateDedicated	309cce51ea5d56e2	cae2fd3bedb9a4d7	3896ccddd6a94333	.reserved => some (.reject 81)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-025	FiveGLean.TS24301.Errors.onModify	f28211aba2aa388b	8d2e538ffe262831	015d379f1e6f978f	onActivateDedicated p retransmission
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-026	FiveGLean.TS24301.Errors.onModify	39a7232f45f9e887	8d2e538ffe262831	015d379f1e6f978f	onActivateDedicated p retransmission
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-027	FiveGLean.TS24301.Errors.onModify	249cb41169a18d55	8d2e538ffe262831	015d379f1e6f978f	onActivateDedicated p retransmission
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-028	FiveGLean.TS24301.Errors.onDeactivatePti	92bb2e49831cdc7e	c60fb266a96f2e7e	a048993002d6a123	.reserved | .unmatched => some (if retransmission then .accept else .status 47)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-029	FiveGLean.TS24301.Errors.onDeactivatePti	b744f8edf09e1605	c60fb266a96f2e7e	a048993002d6a123	else .status 47
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-7.3.1-009	FiveGLean.TS24301.Errors.ueOtherPti	9ee1613c37d9f66c	a9aac70f60852904	9bccf25f2d64b6af	only introduces the list of the UE procedures
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-030	FiveGLean.TS24301.Errors.ueOtherPti	e19b087fda4d3859	a9aac70f60852904	9bccf25f2d64b6af	if p = .reserved || p = .unmatched then some .ignore else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.2-002	FiveGLean.TS24301.Errors.networkTransactionEbi	0ad9b1a79bbedf26	077a4fbfa380f537	ef4e4cb59f176907	if rejectsBadPti m && e != .unassigned then some (.reject 43)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.2-003	FiveGLean.TS24301.Errors.networkTransactionEbi	9a978ccc52f43b6f	077a4fbfa380f537	ef4e4cb59f176907	if rejectsBadPti m && e != .unassigned then some (.reject 43)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.2-004	FiveGLean.TS24301.Errors.networkTransactionEbi	70353833f32a7a62	077a4fbfa380f537	ef4e4cb59f176907	if rejectsBadPti m && e != .unassigned then some (.reject 43)

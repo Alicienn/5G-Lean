@@ -251,3 +251,5 @@ procedure for some purpose, with no condition or effect that a declaration could
 6.4.3.4-003, -008 and -010 only introduce the lists of the sentences after them.
 
 7.3.1-001 only introduces the list of the network procedures.
+
+7.3.1-009 only introduces the list of the UE procedures, and 7.3.1-016 only points to clause 7.3.2.

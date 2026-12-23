@@ -113,29 +113,34 @@ def networkPti (m : Message) (p : Pti) : Option Reaction :=
   | _, .reserved => if rejectsBadPti m then some (.reject 81) else some .ignore
   | _, _ => none
 
-/-- The UE ignores a reject it cannot correlate. -/
-@[req "REQ-24301-7.3.1-010", req "REQ-24301-7.3.1-011", req "REQ-24301-7.3.1-012",
-  req "REQ-24301-7.3.1-013"]
+/-- The REJECT messages the UE gets. -/
 def ignoresUncorrelatedReject : Message → Bool
   | .pdnConnectivityReject | .pdnDisconnectReject | .allocationReject
   | .modificationReject => true
   | _ => false
 
-/-- The UE's handling of ESM INFORMATION REQUEST and NOTIFICATION. -/
-@[req "REQ-24301-7.3.1-014", req "REQ-24301-7.3.1-015", req "REQ-24301-7.3.1-016",
-  req "REQ-24301-7.3.1-018"]
-def uePtiSimple (m : Message) (p : Pti) : Option Reaction :=
-  match m, p with
-  | .informationRequest, .unassigned | .informationRequest, .reserved => some .ignore
-  | .informationRequest, .unmatched => some (.status 47)
-  | .notification, .unassigned => none
-  | .notification, .unmatched => some (.status 47)
-  | _, _ => none
+/-- The UE ignores a REJECT whose PTI is unassigned, reserved or not one in use. -/
+@[req "REQ-24301-7.3.1-010", req "REQ-24301-7.3.1-011", req "REQ-24301-7.3.1-012",
+  req "REQ-24301-7.3.1-013"]
+def onRejectPti (m : Message) (p : Pti) : Option Reaction :=
+  if ignoresUncorrelatedReject m && p != .matching then some .ignore else none
 
-/-- A reserved PTI in a NOTIFICATION gets STATUS #81. -/
-@[req "REQ-24301-7.3.1-017"]
-def notificationReserved (p : Pti) : Option Reaction :=
-  if p = .reserved then some (.status 81) else none
+/-- ESM INFORMATION REQUEST: an unassigned or reserved PTI is ignored; an assigned one that is not
+the PTI of a pending PDN connectivity procedure with the ESM information transfer flag set gets
+ESM STATUS #47. -/
+@[req "REQ-24301-7.3.1-014", req "REQ-24301-7.3.1-015"]
+def onInformationRequestPti (p : Pti) (ofFlaggedPendingProcedure : Bool) : Option Reaction :=
+  match p with
+  | .unassigned | .reserved => some .ignore
+  | _ => if ofFlaggedPendingProcedure then none else some (.status 47)
+
+/-- NOTIFICATION: a reserved PTI gets ESM STATUS #81 and one not in use #47. -/
+@[req "REQ-24301-7.3.1-017", req "REQ-24301-7.3.1-018"]
+def onNotificationPti (p : Pti) : Option Reaction :=
+  match p with
+  | .reserved => some (.status 81)
+  | .unmatched => some (.status 47)
+  | _ => none
 
 /-- Activation of a default bearer with an unmatched PTI: accept a retransmission, else reject
 #47; a reserved or unassigned one is rejected #81. -/
@@ -167,7 +172,7 @@ def onDeactivatePti (p : Pti) (retransmission : Bool) : Option Reaction :=
   | _ => none
 
 /-- The UE's handling of all other ESM messages: ignore a reserved or unmatched PTI. -/
-@[req "REQ-24301-7.3.1-009", req "REQ-24301-7.3.1-030"]
+@[req "REQ-24301-7.3.1-030"]
 def ueOtherPti (p : Pti) : Option Reaction :=
   if p = .reserved || p = .unmatched then some .ignore else none
 
