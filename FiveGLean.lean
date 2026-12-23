@@ -568,6 +568,8 @@ import FiveGLean.TS38212.Crc
 import FiveGLean.TS38212.CsiBits
 import FiveGLean.TS38212.CsiCells
 import FiveGLean.TS38212.CsiMapping
+import FiveGLean.TS38212.CsiTypeICells
+import FiveGLean.TS38212.CsiTypeIColumns
 import FiveGLean.TS38212.CsiTypeIIBits
 import FiveGLean.TS38212.CsiTypeIIExtBits
 import FiveGLean.TS38212.CsiWidthColumns
