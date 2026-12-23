@@ -712,3 +712,28 @@ link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.2-001	FiveGLean.TS33501.SnCou
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.2-002	FiveGLean.TS33501.SnCounter.takeMany_disjoint	cb9b140b9a9e2a34	f169b34a255b21ed	7025ccda58d61f4b	∀ x ∈ l, x ∉ m
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.2-008	FiveGLean.TS33501.SnCounter.take_after_many	60c09608a2a2a707	40d4f823f323bfcf	918b8d586e9b6623	∀ x ∈ l, x < v
 link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.3.1-001	FiveGLean.TS33501.MnKeys	7a73b4ff3b5fe1e1	c817f9972f813aa4	82c5560a310064c6	a record field of an unbounded counter type: nothing states 16 bits
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.3.1-002	FiveGLean.TS33501.MnKeys.established_counter	abf53bac11570885	1c0222189a156310	961c29d2794441ef	(established kng).counter.next = 0
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.3.1-005	FiveGLean.TS33501.MnKeys.allocate_refreshes_before_wrap	a27cb9d053169f20	66457c83b6a8adc5	6e31a3e451aa566b	(m.allocate refreshed).1 = 0 ∧ (m.allocate refreshed).2.kng = refreshed
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-001	FiveGLean.TS33501.mnSnRequest_content	a18742372e7cce1b	dce7069618e45b5d	125259eca6972d33	out.1.ksn = deriveKsn out.2.kng out.1.snCounter
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-002	FiveGLean.TS33501.mnSnRequest_content	e0f738c65dc151b7	dce7069618e45b5d	125259eca6972d33	out.2 = (m.allocate r).2
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-006	FiveGLean.TS33501.mnSnRequest_content	ea15ae7564069e02	dce7069618e45b5d	125259eca6972d33	out.1.caps = caps ∧ out.1.upPolicy = p
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-007	FiveGLean.TS33501.mnSnRequest_content	5893dc0e8e081ca5	dce7069618e45b5d	125259eca6972d33	out.1.upDecision = d
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.4-001	FiveGLean.TS33501.mnSnRequest_security_info	a40eae35e6de1651	34d89d9784a9aebe	8511e5741f78c66b	(mnSnRequest m r caps p d drbs).1.upPolicy = p
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.4-002	FiveGLean.TS33501.mnSnRequest_security_info	0f8cf5445b9a1bac	34d89d9784a9aebe	8511e5741f78c66b	(mnSnRequest m r caps p d drbs).1.upDecision = d
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.3.3-002	FiveGLean.TS33501.mnSnRequest_security_info	7bbf88610fca68fe	34d89d9784a9aebe	8511e5741f78c66b	(mnSnRequest m r caps p d drbs).1.caps = caps
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-003	FiveGLean.TS33501.candidate_requests_differ	bd7cb4257d9945b1	244fc77b552a71b6	ccf29f2412e7e3d7	(mnSnRequest (mnSnRequest m r caps p d drbs).2 r' caps p d drbs).1.snCounter
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-008	FiveGLean.TS33501.candidate_requests_differ	e3a77ff7fb4327d9	244fc77b552a71b6	ccf29f2412e7e3d7	(mnSnRequest (mnSnRequest m r caps p d drbs).2 r' caps p d drbs).1.snCounter
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-005	FiveGLean.TS33501.ngenDc_required_rejected	4267b17064ddf948	db132f4762ed5b6d	5c322b6b8c3162cb	ngenDcIntegrity false .required prefer = none
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-007	FiveGLean.TS33501.ngenDc_preferred_off	dd8d3535ef8fc465	5f75048cc233ac94	9fcb43273f3ed8d7	ngenDcIntegrity false .preferred prefer = some false
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-008	FiveGLean.TS33501.ngenDc_preferred_off	51fa06e028ae789f	5f75048cc233ac94	9fcb43273f3ed8d7	ngenDcIntegrity false .preferred prefer = some false
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-006	FiveGLean.TS33501.neDc_no_offload_with_integrity	77baa39d94ab08cb	6b079acf0ce19b68	9880d2f70a108023	mayOffload .neDc false mnIntegrity = false
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-009	FiveGLean.TS33501.neDc_no_offload_with_integrity	ec1985a0c05a3dd2	6b079acf0ce19b68	9880d2f70a108023	mayOffload .neDc false mnIntegrity = false
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-010	FiveGLean.TS33501.neDc_offload_all_off	6fdee271f1ac2471	963fc52b5905b6b3	5500a423da84b65b	mayOffload .neDc false mnIntegrity = true
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-004	FiveGLean.TS33501.sn_follows_mn_decision	5a4c1b79793a25af	1387e54c6f52c063	93533ae4f27e2f4b	snActivation v s p (some d) prefer = some d
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-011	FiveGLean.TS33501.neDc_sn_integrity_off	2ccf809f185975e9	362da58ace0cff77	d5d34678294de5ef	a.integrity = false
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.4-012	FiveGLean.TS33501.notNeeded_integrity_off	b58ac5cc10bcf140	5a02910029dfa854	40aea3e4005639a3	a.integrity = false
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.4-013	FiveGLean.TS33501.supported_integrity_by_policy	2f0afbe28df7e31a	c8b362c9b00da393	a47bcf9d997efe43	states the decision of one activation value: nothing about all DRBs of the session getting it
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.4-014	FiveGLean.TS33501.ciphering_by_policy	6c0801a2b7aa205b	8fac6415c2927903	f7bf68222c2cd68f	states the decision of one activation value: nothing about all DRBs of the session getting it
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.3.3-003	FiveGLean.TS33501.snAck_algorithms	5752032afb138e79	9d3d722d9a3ad738	35ccc7c6e669255b	nodeChooseAs cfg r.caps = some ack.algs
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-010	FiveGLean.TS33501.snAck_indications	4202a6a2189db669	7ff330701cced738	f6de477d3ab48713	ack.indications = r.drbs.map (·, a)
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.2.1-011	FiveGLean.TS33501.snAck_indications	9a0715c262da8f7f	7ff330701cced738	f6de477d3ab48713	only constrains the indications of an acknowledge that exists: nothing states that the SN sends one

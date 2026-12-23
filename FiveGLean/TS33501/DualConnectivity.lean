@@ -313,7 +313,6 @@ theorem notNeeded_integrity_off (v : MrDc) (s prefer : Bool) (c : UpRequirement)
 
 /-- A UE that supports integrity protection with ng-eNB gets the policy's decision in every
 variant. -/
-@[req "REQ-33501-6.10.4-013"]
 theorem supported_integrity_by_policy (v : MrDc) (p : UpPolicy) (prefer : Bool)
     (a : UpActivation) (h : snActivation v true p none prefer = some a) :
     activate p.integrity true prefer = some a.integrity := by
@@ -321,7 +320,6 @@ theorem supported_integrity_by_policy (v : MrDc) (p : UpPolicy) (prefer : Bool)
     simp [snActivation, hi, hc, activate] at h ⊢ <;> simp [← h]
 
 /-- Ciphering follows the UP security policy. -/
-@[req "REQ-33501-6.10.4-014"]
 theorem ciphering_by_policy (v : MrDc) (s : Bool) (p : UpPolicy) (prefer : Bool)
     (a : UpActivation) (h : snActivation v s p none prefer = some a) :
     activate p.confidentiality true prefer = some a.confidentiality := by
@@ -335,8 +333,10 @@ structure SnAck where
   indications : List (Nat × UpActivation)
   deriving Repr
 
-/-- The SN selects its algorithms from the capabilities in the request and decides the
-activation once for all the DRBs of the session. -/
+/-- The SN selects its algorithms from the capabilities in the request, decides the
+activation once for all the DRBs of the session and sends both to the MN in the
+acknowledge. -/
+@[req "REQ-33501-6.10.2.1-011" "REQ-33501-6.10.4-015"]
 def snHandleRequest (cfg : NodeConfig) (v : MrDc) (ueSupportsNgEnbUpIp prefer : Bool)
     (r : SnRequest) : Option SnAck := do
   let algs ← nodeChooseAs cfg r.caps
@@ -355,8 +355,7 @@ theorem snAck_algorithms (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : Sn
   exact ha
 
 /-- The SN applies the UP security policy and reports the activation of every DRB. -/
-@[req "REQ-33501-6.10.2.1-010" "REQ-33501-6.10.2.1-011" "REQ-33501-6.10.4-015"
-  "REQ-33501-6.10.2.4.4-003"]
+@[req "REQ-33501-6.10.2.1-010" "REQ-33501-6.10.2.4.4-003"]
 theorem snAck_indications (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : SnRequest)
     (ack : SnAck) (h : snHandleRequest cfg v s prefer r = some ack) :
     ∃ a, snActivation v s r.upPolicy r.upDecision prefer = some a ∧
@@ -365,6 +364,35 @@ theorem snAck_indications (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : S
   obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
   cases h
   exact ⟨a, ha, rfl⟩
+
+/-- With a UE that supports integrity protection with ng-eNB, every DRB of the session at
+the SN gets the integrity decision of the UP security policy, so all are on or all off. -/
+@[req "REQ-33501-6.10.4-013"]
+theorem all_drbs_integrity_by_policy (cfg : NodeConfig) (v : MrDc) (prefer : Bool)
+    (r : SnRequest) (ack : SnAck) (hd : r.upDecision = none)
+    (h : snHandleRequest cfg v true prefer r = some ack) :
+    ∀ x ∈ ack.indications, activate r.upPolicy.integrity true prefer = some x.2.integrity := by
+  obtain ⟨a, ha, hi⟩ := snAck_indications _ _ _ _ _ _ h
+  rw [hd] at ha
+  intro x hx
+  rw [hi] at hx
+  obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
+  exact supported_integrity_by_policy v r.upPolicy prefer a ha
+
+/-- Every DRB of the session at the SN gets the ciphering decision of the UP security policy,
+so all are on or all off. -/
+@[req "REQ-33501-6.10.4-014"]
+theorem all_drbs_ciphering_by_policy (cfg : NodeConfig) (v : MrDc) (s prefer : Bool)
+    (r : SnRequest) (ack : SnAck) (hd : r.upDecision = none)
+    (h : snHandleRequest cfg v s prefer r = some ack) :
+    ∀ x ∈ ack.indications,
+      activate r.upPolicy.confidentiality true prefer = some x.2.confidentiality := by
+  obtain ⟨a, ha, hi⟩ := snAck_indications _ _ _ _ _ _ h
+  rw [hd] at ha
+  intro x hx
+  rw [hi] at hx
+  obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
+  exact ciphering_by_policy v s r.upPolicy prefer a ha
 
 /-- For a split PDU session the MN sends its decision, and the DRBs at the SN get the same
 activation as those at the MN. -/
