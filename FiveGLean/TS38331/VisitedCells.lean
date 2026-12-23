@@ -32,7 +32,8 @@ structure PSCell where
   deriving Repr, DecidableEq
 
 structure PCell where
-  cell : CellId
+  /-- Absent for the time spent without a suitable cell. -/
+  cell : Option CellId
   timeSpent : Nat
   psCells : List PSCell := []
   deriving Repr, DecidableEq
@@ -80,10 +81,10 @@ list starts again. -/
 @[req "REQ-38331-5.7.9.2-016" "REQ-38331-5.7.9.2-028" "REQ-38331-5.7.9.2-029"]
 def closePCell (limit : Nat) (history : List PCell) (cell : CellId) (spent : Nat)
     (psCells : List PSCell) : List PCell × List PSCell :=
-  (push limit history { cell, timeSpent := spent, psCells }, [])
+  (push limit history { cell := some cell, timeSpent := spent, psCells }, [])
 
 @[req "REQ-38331-5.7.9.2-035"]
-def outOfService (limit : Nat) (history : List PSCell) (spent : Nat) : List PSCell :=
+def outOfService (limit : Nat) (history : List PCell) (spent : Nat) : List PCell :=
   push limit history { cell := none, timeSpent := spent }
 
 /-! ## Examples -/

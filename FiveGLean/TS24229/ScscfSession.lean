@@ -137,20 +137,94 @@ private def releaseBye (uri to_ from_ callId : String) (cseq : Nat) (route : Lis
       [{ name := "Reason", value := "SIP", params := [pv "cause" (toString code)] }] ++ extra }
 
 /-- BYE towards the called user from the saved data. -/
-@[req "REQ-24229-5.4.5.1.2-001" "REQ-24229-5.4.5.1.2-002" "REQ-24229-5.4.5.1.2-003"
-  "REQ-24229-5.4.5.1.2-004"]
 def scscfByeToCalled (d : ScscfDialogData) (code : Nat) (extra : List Header) : Msg :=
   releaseBye d.calledContact d.calledTo d.callingFrom d.callId (d.cseqToCalled + 1)
     d.routeToCalled code extra
 
 /-- BYE towards the calling user, with To and From swapped; a random CSeq when none is
 stored. -/
-@[req "REQ-24229-5.4.5.1.2-005" "REQ-24229-5.4.5.1.2-006" "REQ-24229-5.4.5.1.2-007"
-  "REQ-24229-5.4.5.1.2-008"]
 def scscfByeToCalling (d : ScscfDialogData) (uri : String) (random : Nat) (code : Nat)
     (extra : List Header) : Msg :=
   releaseBye uri d.callingFrom d.calledTo d.callId
     ((d.cseqToCalling.map (· + 1)).getD random) d.routeToCalling code extra
+
+/-- The BYE towards the called user goes to the contact stored for that user. -/
+@[req "REQ-24229-5.4.5.1.2-002" "REQ-24229-5.4.5.1.2-026"]
+theorem scscfByeToCalled_uri (d : ScscfDialogData) (code : Nat) (e : List Header) :
+    (scscfByeToCalled d code e).start = .request "BYE" d.calledContact := rfl
+
+/-- It takes "To" from the 200 (OK) response and "From" from the initial INVITE request. -/
+@[req "REQ-24229-5.4.5.1.2-003" "REQ-24229-5.4.5.1.2-004" "REQ-24229-5.4.5.1.2-027"
+  "REQ-24229-5.4.5.1.2-028"]
+theorem scscfByeToCalled_to_from (d : ScscfDialogData) (code : Nat) (e : List Header) :
+    (scscfByeToCalled d code e).header? "To" = some (hdr "To" d.calledTo) ∧
+      (scscfByeToCalled d code e).header? "From" = some (hdr "From" d.callingFrom) := ⟨rfl, rfl⟩
+
+/-- It keeps the Call-ID and increments the CSeq stored towards the called user. -/
+@[req "REQ-24229-5.4.5.1.2-005" "REQ-24229-5.4.5.1.2-006" "REQ-24229-5.4.5.1.2-029"
+  "REQ-24229-5.4.5.1.2-030"]
+theorem scscfByeToCalled_callId_cseq (d : ScscfDialogData) (code : Nat) (e : List Header) :
+    (scscfByeToCalled d code e).header? "Call-ID" = some (hdr "Call-ID" d.callId) ∧
+      (scscfByeToCalled d code e).header? "CSeq" =
+        some (hdr "CSeq" (toString (d.cseqToCalled + 1) ++ " BYE")) := ⟨rfl, rfl⟩
+
+/-- The BYE carries the stored route, in order, and a "Reason" with the response code. -/
+@[req "REQ-24229-5.4.5.1.2-007" "REQ-24229-5.4.5.1.2-008" "REQ-24229-5.4.5.1.2-031"
+  "REQ-24229-5.4.5.1.2-032"]
+theorem scscfByeToCalled_route_reason (d : ScscfDialogData) (code : Nat) (e : List Header) :
+    d.routeToCalled.map (hdr "Route") <:+: (scscfByeToCalled d code e).headers ∧
+      { name := "Reason", value := "SIP", params := [pv "cause" (toString code)] }
+        ∈ (scscfByeToCalled d code e).headers := by
+  refine ⟨⟨[hdr "To" d.calledTo, hdr "From" d.callingFrom, hdr "Call-ID" d.callId,
+    hdr "CSeq" (toString (d.cseqToCalled + 1) ++ " BYE")],
+    { name := "Reason", value := "SIP", params := [pv "cause" (toString code)] } :: e, ?_⟩, ?_⟩
+  · simp [scscfByeToCalled, releaseBye]
+  · simp [scscfByeToCalled, releaseBye]
+
+/-- Further header fields chosen by local policy are included. -/
+@[req "REQ-24229-5.4.5.1.2-009" "REQ-24229-5.4.5.1.2-033"]
+theorem scscfByeToCalled_extra (d : ScscfDialogData) (code : Nat) (e : List Header) :
+    e <:+ (scscfByeToCalled d code e).headers := ⟨_, rfl⟩
+
+/-- Towards the calling user "To" and "From" are swapped. -/
+@[req "REQ-24229-5.4.5.1.2-019" "REQ-24229-5.4.5.1.2-020" "REQ-24229-5.4.5.1.2-036"
+  "REQ-24229-5.4.5.1.2-037"]
+theorem scscfByeToCalling_to_from (d : ScscfDialogData) (u : String) (r code : Nat)
+    (e : List Header) :
+    (scscfByeToCalling d u r code e).header? "To" = some (hdr "To" d.callingFrom) ∧
+      (scscfByeToCalling d u r code e).header? "From" = some (hdr "From" d.calledTo) :=
+  ⟨rfl, rfl⟩
+
+/-- It keeps the Call-ID of the initial INVITE request. -/
+@[req "REQ-24229-5.4.5.1.2-021" "REQ-24229-5.4.5.1.2-038"]
+theorem scscfByeToCalling_callId (d : ScscfDialogData) (u : String) (r code : Nat)
+    (e : List Header) :
+    (scscfByeToCalling d u r code e).header? "Call-ID" = some (hdr "Call-ID" d.callId) := rfl
+
+/-- Its CSeq is the stored one towards the calling user plus one, or the random number. -/
+@[req "REQ-24229-5.4.5.1.2-015" "REQ-24229-5.4.5.1.2-016"]
+theorem scscfByeToCalling_cseq (d : ScscfDialogData) (u : String) (r code : Nat)
+    (e : List Header) :
+    (scscfByeToCalling d u r code e).header? "CSeq" =
+      some (hdr "CSeq" (toString ((d.cseqToCalling.map (· + 1)).getD r) ++ " BYE")) := rfl
+
+/-- It carries the route towards the calling user and a "Reason" with the response code. -/
+@[req "REQ-24229-5.4.5.1.2-022" "REQ-24229-5.4.5.1.2-023" "REQ-24229-5.4.5.1.2-039"
+  "REQ-24229-5.4.5.1.2-040"]
+theorem scscfByeToCalling_route_reason (d : ScscfDialogData) (u : String) (r code : Nat)
+    (e : List Header) :
+    d.routeToCalling.map (hdr "Route") <:+: (scscfByeToCalling d u r code e).headers ∧
+      { name := "Reason", value := "SIP", params := [pv "cause" (toString code)] }
+        ∈ (scscfByeToCalling d u r code e).headers := by
+  refine ⟨⟨[hdr "To" d.callingFrom, hdr "From" d.calledTo, hdr "Call-ID" d.callId,
+    hdr "CSeq" (toString ((d.cseqToCalling.map (· + 1)).getD r) ++ " BYE")],
+    { name := "Reason", value := "SIP", params := [pv "cause" (toString code)] } :: e, ?_⟩, ?_⟩
+  · simp [scscfByeToCalling, releaseBye]
+  · simp [scscfByeToCalling, releaseBye]
+
+@[req "REQ-24229-5.4.5.1.2-024" "REQ-24229-5.4.5.1.2-041"]
+theorem scscfByeToCalling_extra (d : ScscfDialogData) (u : String) (r code : Nat)
+    (e : List Header) : e <:+ (scscfByeToCalling d u r code e).headers := ⟨_, rfl⟩
 
 /-- The Request-URI towards a UE whose contact is a GRUU: the bound contact, or the one the UE
 used when "ob" was there. -/
@@ -162,20 +236,43 @@ def releaseUri (contact : String) (gruuBound : Option String) (hasOb : Bool)
   | some b => if hasOb then inviteContact else b
   | none => contact
 
-/-- Both BYE requests, the one from the side of a served user going through service control;
-the CSeq values are the stored ones plus one. -/
-@[req "REQ-24229-5.4.5.1.2-009" "REQ-24229-5.4.5.1.2-010" "REQ-24229-5.4.5.1.2-015"
-  "REQ-24229-5.4.5.1.2-016"]
-def releaseBoth (d : ScscfDialogData) (uri : String) (random code : Nat)
-    (extra : List Header) : List Msg :=
-  [scscfByeToCalled d code extra, scscfByeToCalling d uri random code extra]
+/-- Without a GRUU the stored contact of the calling user is the Request-URI. -/
+@[req "REQ-24229-5.4.5.1.2-035"]
+theorem releaseUri_stored (contact : String) (hasOb : Bool) (inviteContact : String) :
+    releaseUri contact none hasOb inviteContact = contact := rfl
 
-theorem releaseBoth_length (d : ScscfDialogData) (u : String) (r c : Nat) (e : List Header) :
-    (releaseBoth d u r c e).length = 2 := rfl
+/-- How a generated BYE leaves the S-CSCF. -/
+inductive ReleasePath where
+  /-- Treated as received from the served user: internal service control first. -/
+  | serviceControl
+  | direct
+  deriving DecidableEq, Repr
+
+/-- Both BYE requests of a network initiated release; the one that stands for the served
+user goes through service control. -/
+@[req "REQ-24229-5.4.5.1.2-001"]
+def releaseBoth (servesCalling : Bool) (d : ScscfDialogData) (uri : String)
+    (random code : Nat) (extra : List Header) : List (ReleasePath × Msg) :=
+  [(if servesCalling then .serviceControl else .direct, scscfByeToCalled d code extra),
+   (if servesCalling then .direct else .serviceControl,
+     scscfByeToCalling d uri random code extra)]
+
+/-- Serving the calling user: the BYE to the called user runs service control as if the
+calling user had sent it, the other one goes directly to the calling user. -/
+@[req "REQ-24229-5.4.5.1.2-010" "REQ-24229-5.4.5.1.2-025"]
+theorem release_serving_calling (d : ScscfDialogData) (u : String) (r c : Nat)
+    (e : List Header) :
+    (releaseBoth true d u r c e).map (·.1) = [.serviceControl, .direct] := rfl
+
+/-- Serving the called user: the roles of the two requests are exchanged. -/
+@[req "REQ-24229-5.4.5.1.2-017" "REQ-24229-5.4.5.1.2-034"]
+theorem release_serving_called (d : ScscfDialogData) (u : String) (r c : Nat)
+    (e : List Header) :
+    (releaseBoth false d u r c e).map (·.1) = [.direct, .serviceControl] := rfl
 
 /-- After the 2xx of the BYE requests (or of another entity's BYE), or at session expiry, the
 dialog is forgotten. -/
-@[req "REQ-24229-5.4.5.1.2-017" "REQ-24229-5.4.5.1.2-018" "REQ-24229-5.4.5.2-001"
+@[req "REQ-24229-5.4.5.1.2-018" "REQ-24229-5.4.5.2-001"
   "REQ-24229-5.4.5.3-001"]
 def scscfForget (dialogs : List ScscfDialogData) (callId : String) : List ScscfDialogData :=
   dialogs.filter (·.callId != callId)
@@ -252,7 +349,8 @@ additions below. -/
 @[req "REQ-24229-5.4.8.1-001" "REQ-24229-5.4.8.2-001"]
 def isEmergencyRegistration (contact : Header) : Bool := contact.hasParam "sos"
 
-/-- Only contacts of the same kind are deregistered. -/
+/-- The bindings that remain after a deregistration of one kind: only contacts of the same
+kind are removed. -/
 @[req "REQ-24229-5.4.8.2-002" "REQ-24229-5.4.8.2-003"]
 def deregisterKind (emergency : Bool) (bindings : List (ScscfBinding × Bool)) :
     List (ScscfBinding × Bool) := bindings.filter fun b => b.2 != emergency
@@ -288,5 +386,29 @@ def notifiableContacts (bindings : List (ScscfBinding × Bool)) : List ScscfBind
 
 #guard userDeregisterEmergency true 0 = some 501
 #guard sends199 false false true false = true
+
+/-! ## Data of an emergency registration and SDP examination -/
+
+/-- What is kept of an emergency registration: the Path, the Contact with all its parameters
+and the duration decided from the requested one and local policy. -/
+def storeEmergency (maximum requested : Nat) (register : Msg) :
+    List String × Option Header × Nat :=
+  (register.values "Path", register.header? "Contact", min requested maximum)
+
+@[req "REQ-24229-5.4.8.2-009" "REQ-24229-5.4.8.2-010"]
+theorem storeEmergency_spec (mx r : Nat) (m : Msg) :
+    (storeEmergency mx r m).1 = m.values "Path" ∧
+      (storeEmergency mx r m).2.1 = m.header? "Contact" ∧
+      (storeEmergency mx r m).2.2 ≤ mx := ⟨rfl, rfl, Nat.min_le_right _ _⟩
+
+/-- The S-CSCF either examines the SDP of an initial INVITE or, by local policy or
+knowledge of the terminating UE, processes it without doing so. -/
+def mediaAddressAction (examine unsupported use305 : Bool) (ibcf : String) :
+    AddressTypeAction :=
+  if examine then unsupportedAddress unsupported use305 ibcf else .process
+
+@[req "REQ-24229-5.4.4.1-012"]
+theorem mediaAddressAction_unexamined (u s : Bool) (i : String) :
+    mediaAddressAction false u s i = .process := rfl
 
 end FiveGLean.TS24229

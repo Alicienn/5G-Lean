@@ -55,11 +55,20 @@ def resume (sdt : Bool) (bearers : List Bearer) : Resumption :=
   { reestablished := used.map (·.id), resumed := used.map (·.id),
     restored := used.map (·.id) }
 
-@[req "REQ-38331-5.3.13.3-025" "REQ-38331-5.3.13.3-026"]
 theorem without_sdt_only_srb1 (bs : List Bearer) :
     (resume false bs).resumed = (bs.filter (·.srb1)).map (·.id) ∧
       (resume false bs).statusReport = false := by
   simp [resume]
+
+/-- Every bearer configured for SDT is re-established without a status report
+and resumed. -/
+@[req "REQ-38331-5.3.13.3-025" "REQ-38331-5.3.13.3-026"]
+theorem sdt_bearers_resumed (bs : List Bearer) (b : Bearer) (h : b ∈ bs) (k : b.sdt = true) :
+    b.id ∈ (resume true bs).reestablished ∧ b.id ∈ (resume true bs).resumed ∧
+      (resume true bs).statusReport = false := by
+  have m : b ∈ bs.filter (fun b => b.srb1 || (true && b.sdt)) :=
+    List.mem_filter.mpr ⟨h, by simp [k]⟩
+  exact ⟨List.mem_map_of_mem m, List.mem_map_of_mem m, rfl⟩
 
 /-- The request message chosen is the one submitted. -/
 @[req "REQ-38331-5.3.13.3-027"]

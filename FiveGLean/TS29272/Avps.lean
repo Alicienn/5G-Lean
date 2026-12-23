@@ -303,23 +303,32 @@ def smsServiceSubscribed (codes : List Nat) (code : Nat) : Bool := code ∈ code
 /-- User-State values. -/
 inductive UserState where
   | detached | attachedNotReachableForPaging | attachedReachableForPaging
-  | connectedNotReachableForPaging | connectedReachableForPaging
+  | connectedNotReachableForPaging | connectedReachableForPaging | reserved
   deriving DecidableEq, Repr
 
 /-- Value on the wire. -/
 def UserState.value : UserState → Nat
   | .detached => 0 | .attachedNotReachableForPaging => 1 | .attachedReachableForPaging => 2
-  | .connectedNotReachableForPaging => 3 | .connectedReachableForPaging => 4
+  | .connectedNotReachableForPaging => 3 | .connectedReachableForPaging => 4 | .reserved => 5
 
-/-- An HSS receiving "not reachable for paging" from a pre Rel-12 node considers the UE not
-reachable and reports "Network determined not reachable". -/
+/-- What the HSS reports for a user state. An HSS receiving the reserved value 5 (from a pre
+Rel-12 node) considers the UE not reachable and reports "Network determined not reachable";
+"attached, not reachable for paging" (1) is a normal SGSN state. -/
 @[req "REQ-29272-7.3.114-001" "REQ-29272-7.3.114-002"]
 def reportedState (s : UserState) : String :=
   match s with
-  | .attachedNotReachableForPaging => "Network determined not reachable"
+  | .reserved => "Network determined not reachable"
+  | .attachedNotReachableForPaging => "Attached not reachable"
   | .detached => "Detached"
   | .attachedReachableForPaging => "Attached reachable"
   | _ => "Connected"
+
+/-- MME and SGSN do not send the reserved value over S6a/S6d. -/
+def userStateSendable (s : UserState) : Bool := s != .reserved
+
+theorem reported_not_reachable_iff (s : UserState) :
+    reportedState s = "Network determined not reachable" ↔ s = .reserved := by
+  cases s <;> simp [reportedState]
 
 /-- EPS-User-State and EPS-Location-Information group the MME and SGSN parts. -/
 @[req "REQ-29272-7.3.110-001" "REQ-29272-7.3.111-001" "REQ-29272-7.3.112-001"
@@ -444,10 +453,15 @@ structure ImsiGroupId where
   localGroup : List UInt8
   deriving Repr
 
-/-- Group-Service-Id identifies the service using the group; identifiers of the home range are
-not sent outside the HPLMN unless agreements allow it. -/
+/-- Group-Service-Id identifies the service using the group; values above 1000 are for home
+operator use and are not sent outside the HPLMN unless agreements allow it. -/
 @[req "REQ-29272-7.3.190-001" "REQ-29272-7.3.190-002"]
-def groupSendable (homeOnly roaming agreement : Bool) : Bool := !(homeOnly && roaming) || agreement
+def groupSendable (serviceId : Nat) (outsideHplmn agreement : Bool) : Bool :=
+  !(decide (1000 < serviceId) && outsideHplmn) || agreement
+
+/-- A home specific group leaves the HPLMN only under a roaming agreement. -/
+theorem home_group_stays (s : Nat) (h : 1000 < s) : groupSendable s true false = false := by
+  simp [groupSendable, h]
 
 /-! ## Monitoring and communication patterns -/
 

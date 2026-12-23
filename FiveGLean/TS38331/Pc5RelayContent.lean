@@ -30,7 +30,7 @@ def drxConfig (stored : Option Nat) : Option Nat := stored
 
 /-- A channel taken from a received configuration keeps its identity and gets a
 new logical channel. -/
-@[req "REQ-38331-5.8.9.1.2-021" "REQ-38331-5.8.9.1.2-022" "REQ-38331-5.8.9.1.2-023"]
+@[req "REQ-38331-5.8.9.1.2-022" "REQ-38331-5.8.9.1.2-023"]
 def fromReceived (usedLogical : List Nat) (id config : Nat) : Channel :=
   { id, logicalChannel := fresh usedLogical, config }
 
@@ -43,7 +43,7 @@ def fromQos (used usedLogical : List Nat) (fromSib12 fromPreconfiguration : Nat)
   { id := fresh used, logicalChannel := fresh usedLogical,
     config := if inCoverage then fromSib12 else fromPreconfiguration }
 
-@[req "REQ-38331-5.8.9.1.2-027"]
+@[req "REQ-38331-5.8.9.1.2-021" "REQ-38331-5.8.9.1.2-027"]
 def releaseList (released : List Channel) : List Nat := released.map (·.id)
 
 /-- Sent when the Remote UE asked and the offset changed or was not sent since

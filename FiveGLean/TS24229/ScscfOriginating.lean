@@ -161,12 +161,16 @@ theorem toAs_no_term (t : Bool) (n : String) (v : Header) :
     simp at h
   · simp [pv] at he
 
-/-- A received "transit-ioi" moves to Relayed-Charge by operator policy; an "fe-addr" is added
-by local policy. -/
-@[req "REQ-24229-5.4.3.2-033" "REQ-24229-5.4.3.2-034" "REQ-24229-5.4.3.2-035"
-  "REQ-24229-5.4.3.2-037"]
+/-- A received "transit-ioi" moves to Relayed-Charge by operator policy. -/
+@[req "REQ-24229-5.4.3.2-033" "REQ-24229-5.4.3.2-034" "REQ-24229-5.4.3.2-035"]
 def relayedCharge (policy : Bool) (v : Header) : Option Header :=
   if policy then (v.paramValue? "transit-ioi").map (hdr "Relayed-Charge") else none
+
+/-- By local policy the own "fe-addr" is added, unless an "fe-identifier" is already there. -/
+@[req "REQ-24229-5.4.3.2-037"]
+def addFeIdentifier (own : Option String) (v : Header) : Header :=
+  if v.hasParam "fe-identifier" then v
+  else { v with params := v.params ++ (own.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
 
 /-- A new ICID may be generated; the S-CSCF then keeps both. -/
 @[req "REQ-24229-5.4.3.2-036"]
@@ -215,8 +219,8 @@ inductive Translation where
   deriving DecidableEq, Repr
 
 /-- ENUM/DNS translation of a global number, when policy asks for it. -/
-@[req "REQ-24229-5.4.3.2-044" "REQ-24229-5.4.3.2-045" "REQ-24229-5.4.3.2-048"
-  "REQ-24229-5.4.3.2-049"]
+@[req "REQ-24229-5.4.3.2-044" "REQ-24229-5.4.3.2-045"
+  "REQ-24229-5.4.3.2-052"]
 def translate (policy annexI loopback : Bool) (enum : String → Option String) :
     TargetUri → Translation
   | .sipPhone n | .telGlobal n =>
@@ -228,31 +232,60 @@ def translate (policy annexI loopback : Bool) (enum : String → Option String) 
   | .sipDialString => .respond
   | .presOrIm | .serviceUrn | .sipOther => .keep
 
-/-- pres, im and service URNs are never rewritten, and a forward to a BGCF keeps the URI. -/
-@[req "REQ-24229-5.4.3.2-050" "REQ-24229-5.4.3.2-052" "REQ-24229-5.4.3.2-053"
-  "REQ-24229-5.4.3.2-054"]
+/-- pres, im and service URNs are never rewritten. -/
+@[req "REQ-24229-5.4.3.2-059" "REQ-24229-5.4.3.2-060"
+  "REQ-24229-5.4.3.2-061" "REQ-24229-5.4.3.2-124"]
 theorem translate_urn_kept (p a l : Bool) (e : String → Option String) :
     translate p a l e .serviceUrn = .keep ∧ translate p a l e .presOrIm = .keep :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-24229-5.4.3.2-055" "REQ-24229-5.4.3.2-056" "REQ-24229-5.4.3.2-057"
-  "REQ-24229-5.4.3.2-059"]
+@[req "REQ-24229-5.4.3.2-048" "REQ-24229-5.4.3.2-055"]
 theorem translate_success (e : String → Option String) (n u : String) (h : e n = some u) :
     translate true false false e (.telGlobal n) = .replace u := by
   simp [translate, h]
 
 /-- With annex I routing or a loopback to the visited network there is no translation. -/
-@[req "REQ-24229-5.4.3.2-046" "REQ-24229-5.4.3.2-047"]
+@[req "REQ-24229-5.4.3.2-046" "REQ-24229-5.4.3.2-047"
+  "REQ-24229-5.4.3.2-053" "REQ-24229-5.4.3.2-054"]
 theorem translate_skipped (e : String → Option String) (n : String) :
     translate true true false e (.sipPhone n) = .keep ∧
       translate true false true e (.sipPhone n) = .keep := ⟨rfl, rfl⟩
 
+/-- A failed ENUM/DNS translation leaves the URI as it is and goes to a BGCF or another
+entity. -/
+@[req "REQ-24229-5.4.3.2-049" "REQ-24229-5.4.3.2-050" "REQ-24229-5.4.3.2-056"
+  "REQ-24229-5.4.3.2-057"]
+theorem translate_failure (e : String → Option String) (n : String) (h : e n = none) :
+    translate true false false e (.sipPhone n) = .bgcf ∧
+      translate true false false e (.telGlobal n) = .bgcf := by
+  simp [translate, h]
+
+/-- Dial strings and local numbers not handled by an AS are not translated: another entity
+takes them or the S-CSCF answers. -/
+@[req "REQ-24229-5.4.3.2-120" "REQ-24229-5.4.3.2-121" "REQ-24229-5.4.3.2-123"]
+theorem translate_local (p a l : Bool) (e : String → Option String) :
+    translate p a l e .sipDialString = .respond ∧ translate p a l e .sipLocalNumber = .bgcf ∧
+      translate p a l e .telLocal = .bgcf := ⟨rfl, rfl, rfl⟩
+
+/-- For which domains local policy runs the number translation on "user=phone" SIP URIs. -/
+inductive EnumScope where
+  | allDomains
+  | homeDomainOnly
+  | never
+  deriving DecidableEq, Repr
+
+@[req "REQ-24229-5.4.3.2-118"]
+def enumApplies (scope : EnumScope) (homeDomain : Bool) : Bool :=
+  match scope with
+  | .allDomains => true
+  | .homeDomainOnly => homeDomain
+  | .never => false
+
 /-- A forwarded request loses "access-network-charging-info". -/
-@[req "REQ-24229-5.4.3.2-058" "REQ-24229-5.4.3.2-060" "REQ-24229-5.4.3.2-061"]
 def forwardedCharging (v : Header) : Header :=
   { v with params := v.params.filter (·.name != "access-network-charging-info") }
 
-@[req "REQ-24229-5.4.3.2-051"]
+@[req "REQ-24229-5.4.3.2-051" "REQ-24229-5.4.3.2-058"]
 theorem forwardedCharging_clean (v : Header) :
     (forwardedCharging v).hasParam "access-network-charging-info" = false := by
   simp only [forwardedCharging, Header.hasParam, Header.param?, Option.isSome_eq_false_iff,
@@ -407,6 +440,71 @@ def popOwnRoute (own : String) (route : List String) : List String :=
 /-- Only 305 is recursed on. -/
 @[req "REQ-24229-5.4.3.2-112"]
 def scscfMayRecurse (code : Nat) : Bool := code == 305
+
+/-! ## Further rules of clause 5.4.3.2 -/
+
+/-- Without P-Served-User the served user comes from P-Asserted-Identity. -/
+@[req "REQ-24229-5.4.3.2-113"]
+theorem servedUser_asserted (u : String) (rest : List String) (barred : String → Bool)
+    (h : barred u = false) : servedUser none (u :: rest) barred = .inr u := by
+  simp [servedUser, h]
+
+/-- Between operators the received "transit-ioi" goes and a type 2 "orig-ioi" is set. -/
+@[req "REQ-24229-5.4.3.2-114" "REQ-24229-5.4.3.2-115"]
+theorem interOperator_charging (n : String) (v : Header) :
+    (interOperator n v).hasParam "transit-ioi" = false ∧
+      pv "orig-ioi" ("Type 2" ++ n) ∈ (interOperator n v).params := by
+  constructor
+  · have h : (interOperator n v).param? "transit-ioi" = none := by
+      simp only [interOperator, Header.param?, List.find?_eq_none, List.mem_append,
+        List.mem_filter, List.mem_singleton]
+      rintro x (⟨_, hx⟩ | rfl) he
+      · simp only [beq_iff_eq] at he
+        rw [he] at hx
+        simp at hx
+      · simp [pv] at he
+    simp [Header.hasParam, h]
+  · simp [interOperator]
+
+@[req "REQ-24229-5.4.3.2-116"]
+theorem relayedCharge_removed (m : Msg) : (m.remove "Relayed-Charge").has "Relayed-Charge" = false :=
+  Msg.remove_has m _
+
+/-- Within the home network the charging function addresses of the HSS are added to a request
+that has none. -/
+@[req "REQ-24229-5.4.3.2-117"]
+def addChargingAddresses (inHome : Bool) (fromHss : Header) (m : Msg) : Msg :=
+  if inHome && !m.has fromHss.name then m.add [fromHss] else m
+
+/-- The 504 rejects the request, is an IMS XML body and is asserted by the S-CSCF. -/
+@[req "REQ-24229-5.4.3.2-125" "REQ-24229-5.4.3.2-127" "REQ-24229-5.4.3.2-128"]
+theorem restoration_headers (scscf reason : String) :
+    (restorationResponse504 scscf reason).code? = some 504 ∧
+      hdr "Content-Type" "application/3gpp-ims+xml"
+        ∈ (restorationResponse504 scscf reason).headers ∧
+      hdr "P-Asserted-Identity" scscf ∈ (restorationResponse504 scscf reason).headers := by
+  refine ⟨rfl, ?_, ?_⟩ <;> simp [restorationResponse504]
+
+/-- The body is version 1, type "restoration", with a reason and the action
+"initial-registration". -/
+@[req "REQ-24229-5.4.3.2-129" "REQ-24229-5.4.3.2-130" "REQ-24229-5.4.3.2-131"
+  "REQ-24229-5.4.3.2-132"]
+theorem restoration_body (scscf reason : String) :
+    (restorationResponse504 scscf reason).bodies =
+      [("application/3gpp-ims+xml",
+        "<ims-3gpp version=\"1\"><alternative-service><type>restoration</type><reason>" ++
+          reason ++ "</reason><action>initial-registration</action></alternative-service></ims-3gpp>")] :=
+  rfl
+
+/-- A UE that does not say which XML schema versions it supports is taken to support
+version 1. -/
+@[req "REQ-24229-5.4.3.2-126"]
+def scscfAssumedXmlVersion (indicated : Option Nat) : Nat := indicated.getD 1
+
+/-- A response towards an AS may carry the received "transit-ioi" in Relayed-Charge. -/
+@[req "REQ-24229-5.4.3.2-133"]
+def responseRelayedCharge (nextIsAs policy : Bool) (v : Header) : Option Header :=
+  if nextIsAs then relayedCharge policy v else none
 
 #guard servedUser (some "a") ["b"] (· == "a") = .inl 403
 #guard translate true false false (fun _ => none) (.telGlobal "+1") = .bgcf

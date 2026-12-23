@@ -199,4 +199,42 @@ def bgcfSubsequent (loopbackApplied : Bool) (network : String) (v : Header) : He
 #guard onLocalNumber false false false = .reject 404
 #guard addCic [] (some "0001") = [pv "cic" "0001"]
 
+/-! ## Feature-Caps of the outgoing request -/
+
+/-- With loopback applied, the outgoing request carries "+g.3gpp.loopback" and neither
+"+g.3gpp.home-visited" nor "+g.3gpp.trf". -/
+@[req "REQ-24229-5.6.3-012" "REQ-24229-5.6.3-013"]
+theorem applyLoopback_caps (f : String → String) (h : Option String) (c : LoopbackCaps)
+    (r : List String) :
+    (applyLoopback true f h c r).1.homeVisited = none ∧
+      (applyLoopback true f h c r).1.trf = none ∧
+      (applyLoopback true f h c r).1.loopback = some (h.getD "") := ⟨rfl, rfl, rfl⟩
+
+/-- The received "orig-ioi" is replaced by the type 1 one of this network. -/
+@[req "REQ-24229-5.6.3-014"]
+theorem bgcfVector_orig (n : String) (fe : Option String) (v : Header) :
+    ∀ p ∈ (bgcfVector n fe v).params, p.name = "orig-ioi" → p = pv "orig-ioi" ("Type1" ++ n) := by
+  intro p hp hn
+  simp only [bgcfVector, List.mem_append, List.mem_filter, List.mem_cons] at hp
+  rcases hp with ⟨_, hk⟩ | rfl | ha
+  · simp [hn] at hk
+  · rfl
+  · cases fe with
+    | none => simp at ha
+    | some x =>
+      simp only [Option.map_some, Option.getD_some, List.mem_singleton] at ha
+      subst ha
+      simp [pv] at hn
+
+/-- The decision is left to a further BGCF only when configuration says there is one, and then
+the loopback indicators are retained. -/
+def deferLoopback (furtherBgcf : Option String) (c : LoopbackCaps) :
+    Option (String × LoopbackCaps) := furtherBgcf.map fun b => (b, c)
+
+@[req "REQ-24229-5.6.3-015"]
+theorem deferLoopback_configured (n : Option String) (c : LoopbackCaps) :
+    (deferLoopback n c).isSome = n.isSome ∧
+      ∀ x ∈ deferLoopback n c, x.2 = c := by
+  cases n <;> simp [deferLoopback]
+
 end FiveGLean.TS24229

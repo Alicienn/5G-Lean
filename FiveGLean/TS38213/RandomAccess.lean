@@ -50,6 +50,18 @@ theorem preambleStart_range (N T n : Nat) (hN : 0 < N) (hd : T % N = 0) (hn : n 
   rw [Nat.add_mul, Nat.one_mul] at this
   exact this
 
+/-- **The preamble tells the SS/PBCH block.** With `N ∣ N_total`, the gNB recovers the block
+number `n` from any of the preambles `start n + r`, `r < N_total / N`, detected in the
+occasion. -/
+theorem preambleStart_recover (N T n r : Nat) (hN : 0 < N) (hd : T % N = 0) (hr : r < T / N) :
+    (preambleStart N T n + r) / (T / N) = n := by
+  obtain ⟨k, rfl⟩ : N ∣ T := Nat.dvd_of_mod_eq_zero hd
+  have h1 : ¬ N = 0 := by omega
+  rw [Nat.mul_div_cancel_left _ hN] at hr ⊢
+  unfold preambleStart
+  rw [ite_eq_right h1, Nat.mul_left_comm, Nat.mul_div_cancel_left _ hN,
+    Nat.mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hr, Nat.add_zero]
+
 /-- Table 8.1-1, rows for PRACH configuration periods of 10, 20 and 40 ms. -/
 @[req "REQ-38213-8.1-049" "REQ-38213-8.1-051" "REQ-38213-8.1-052" "REQ-38213-8.1-053"]
 def associationPeriodsShort : Nat → List Nat

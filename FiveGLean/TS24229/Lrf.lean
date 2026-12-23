@@ -175,4 +175,23 @@ def onLocationNotify (record : List (String × String)) (dialog location : Strin
 
 #guard ecscfAddress none (some "v") "s" = "v"
 
+/-! ## The subscription to all dialogs of an E-CSCF -/
+
+/-- SUBSCRIBE to the dialog state of every session of the E-CSCF. -/
+def subscribeAll (ecscf icid provider : String) : Msg :=
+  { start := .request "SUBSCRIBE" ecscf,
+    headers := [hdr "Event" "dialog", hdr "Expires" "600000", lrfVectorOrig icid provider] }
+
+@[req "REQ-24229-5.12.3.1-013" "REQ-24229-5.12.3.1-014"]
+theorem subscribeAll_event (e i p : String) :
+    (subscribeAll e i p).header? "Event" = some (hdr "Event" "dialog") ∧
+      (hdr "Event" "dialog").params = [] ∧
+      (subscribeAll e i p).header? "Expires" = some (hdr "Expires" "600000") := ⟨rfl, rfl, rfl⟩
+
+@[req "REQ-24229-5.12.3.1-015" "REQ-24229-5.12.3.1-016"]
+theorem subscribeAll_vector (e i p : String) :
+    ∃ v, (subscribeAll e i p).header? "P-Charging-Vector" = some v ∧
+      v.paramValue? "icid-value" = some i ∧ v.paramValue? "orig-ioi" = some ("Type3" ++ p) :=
+  ⟨lrfVectorOrig i p, rfl, rfl, rfl⟩
+
 end FiveGLean.TS24229

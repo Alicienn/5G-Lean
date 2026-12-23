@@ -46,6 +46,7 @@ inductive Nas where
   | registrationComplete
   | establishmentRequest (r : Est.Request)
   | establishmentAccept (pti : Nat) (m : Est.AcceptMsg)
+  | establishmentReject (pti cause : Nat)
 
 /-- Why the AMF updates the SM context (`Nsmf_PDUSession_UpdateSMContext`). -/
 inductive SmUpdate where
@@ -54,6 +55,8 @@ inductive SmUpdate where
   | handoverRequired
   | handoverRequestAck (dl : Nat)
   | handoverNotify
+  /-- The NG-RAN node did not set up the session, so the accept did not reach the UE. -/
+  | setupFailed
 
 /-- Message contents. A tunnel identifier stands for the tunnel information of N3. -/
 inductive Body where
@@ -85,6 +88,10 @@ inductive Body where
   | n4SessionModificationRequest (to : Node) (dl : Nat)
   | n4SessionModificationResponse
   | endMarker
+  /-- The SMF rejects the establishment (the AMF sends it in a DL NAS TRANSPORT). -/
+  | n1n2RejectTransfer (pti cause : Nat)
+  | n4SessionReleaseRequest
+  | n4SessionReleaseResponse
 
 /-- A message in flight. -/
 structure Msg where
@@ -138,6 +145,8 @@ structure RanNode where
   xnTarget : TS38423.Ho.Target := {}
   /-- The setup response held until the UE has reconfigured. -/
   response : Option TS38413.NgMsg := none
+  /-- The answer and machine state to use if the reconfiguration fails. -/
+  failure : Option (TS38413.PduSession.GnbState × TS38413.NgMsg) := none
   deriving DecidableEq
 
 /-- What the AMF is waiting for. -/

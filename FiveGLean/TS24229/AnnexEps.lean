@@ -323,19 +323,61 @@ def epsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
   "REQ-24229-L.3.1.4-007" "REQ-24229-L.3.1.4-008"]
 theorem eps_progress_183 (r : Bool) : (epsProgressWithoutResources r).1 = 183 := rfl
 
-@[req "REQ-24229-L.3.1.5-001" "REQ-24229-L.3.1.5-002"
-  "REQ-24229-L.3.1.5-003" "REQ-24229-L.3.1.5-004"]
-def epsMaySendRequest (dataOff enforcing emergency exempt : Bool) : Bool :=
-  maySendRequest dataOff enforcing emergency exempt
+@[req "REQ-24229-L.3.1.5-001" "REQ-24229-L.3.1.5-002"]
+theorem eps_dataOff_only_allowed (enforcing emergency : Bool) (ex : List String) (s : String)
+    (h : maySendRequest true enforcing emergency ex s = true) :
+    enforcing = true ∨ emergency = true ∨ s ∈ ex :=
+  dataOff_only_allowed enforcing emergency ex s h
+
+@[req "REQ-24229-L.3.1.5-008"]
+theorem eps_dataOff_emergency_allowed (d e : Bool) (ex : List String) (s : String) :
+    maySendRequest d e true ex s = true :=
+  dataOff_emergency_allowed d e ex s
+
+@[req "REQ-24229-L.3.1.5-010"]
+theorem eps_mo_exempt_applies (c : ExemptConfig) (l : List String) (h : c.moExempt = some l)
+    (hf : c.fileExempt = none) :
+    exemptServices c .home = l ∧ (c.moRoaming = none → l <+: exemptServices c .visited) :=
+  mo_exempt_applies c l h hf
+
+@[req "REQ-24229-L.3.1.5-011"]
+theorem eps_mo_roaming_applies (c : ExemptConfig) (l : List String) (h : c.moRoaming = some l)
+    (hf : c.fileRoaming = none) : l <:+ exemptServices c .visited :=
+  mo_roaming_applies c l h hf
+
+@[req "REQ-24229-L.3.1.5-012"]
+theorem eps_file_exempt_applies (c : ExemptConfig) (l : List String)
+    (h : c.fileExempt = some l) :
+    exemptServices c .home = l ∧
+      (c.fileRoaming = none → l <+: exemptServices c .visited) :=
+  file_exempt_applies c l h
+
+@[req "REQ-24229-L.3.1.5-013"]
+theorem eps_file_roaming_applies (c : ExemptConfig) (l : List String)
+    (h : c.fileRoaming = some l) : l <:+ exemptServices c .visited :=
+  file_roaming_applies c l h
+
+@[req "REQ-24229-L.3.1.5-003" "REQ-24229-L.3.1.5-006"]
+theorem eps_file_exempt_precedence (c : ExemptConfig) (l m : List String)
+    (h : c.fileExempt = some l) (loc : DataOffLocation) :
+    exemptServices { c with moExempt := some m } loc = exemptServices c loc :=
+  file_exempt_precedence c l m h loc
+
+@[req "REQ-24229-L.3.1.5-004" "REQ-24229-L.3.1.5-007"]
+theorem eps_file_roaming_precedence (c : ExemptConfig) (l m : List String)
+    (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
+    exemptServices { c with moRoaming := some m } loc = exemptServices c loc :=
+  file_roaming_precedence c l m h hf loc
 
 @[req "REQ-24229-L.3.1.5-005"]
 def epsReleasedOnDataOff (allowed : Nat → Bool) (dialogs : List Nat) : List Nat :=
   releasedOnDataOff allowed dialogs
 
-@[req "REQ-24229-L.3.1.5-006" "REQ-24229-L.3.1.5-007"]
-def epsExemptList (visited : Bool)
-    (fileHome fileRoaming moHome moRoaming : Option (List String)) : List String :=
-  exemptList visited fileHome fileRoaming moHome moRoaming
+/-- Access to restricted local operator services is allowed too. -/
+@[req "REQ-24229-L.3.1.5-009"]
+theorem eps_dataOff_rlos_allowed (d e : Bool) (ex : List String) (s : String) :
+    maySendRequest d e true ex s = true :=
+  dataOff_emergency_allowed d e ex s
 
 /-! ## Restricted local operator services at the UE (annex L.3.1.7) -/
 
@@ -419,9 +461,13 @@ theorem rlosInvite_contact (r q i p : String) :
     (rlosInvite r q i p).sipInstance = true ∧ (rlosInvite r q i p).gruu = false := ⟨rfl, rfl⟩
 
 @[req "REQ-24229-L.3.1.7.3.2-013" "REQ-24229-L.3.1.7.3.2-014"
-  "REQ-24229-L.3.1.7.3.2-015" "REQ-24229-L.3.1.7.3.2-016"]
+  "REQ-24229-L.3.1.7.3.2-015"]
 def rlosAccessInfo (isCancel isAck : Bool) : Option Bool :=
   if isCancel then none else some (!isAck)
+
+/-- "P-Preferred-Identity" of the INVITE is the IMEI based identity. -/
+@[req "REQ-24229-L.3.1.7.3.2-016"]
+theorem rlosInvite_imei (r q i p : String) : (rlosInvite r q i p).preferredIdentity = i := rfl
 
 /-- The Via carries the address and unprotected port, with "rport" for UDP. -/
 @[req "REQ-24229-L.3.1.7.3.2-021" "REQ-24229-L.3.1.7.3.2-022"]
@@ -654,7 +700,7 @@ def checkRlosAddress (stored fromVia fromHss : String) : Option Nat :=
 
 /-- The registration time may be reduced, or refused as too brief. -/
 @[req "REQ-24229-L.3.3.2.2-013" "REQ-24229-L.3.3.2.2-029"
-  "REQ-24229-L.3.3.2.2-030"]
+  "REQ-24229-L.3.3.2.2-028"]
 def rlosExpires (requested minimum maximum : Nat) : Nat × Option Nat :=
   if requested < minimum then (requested, some 423) else (min requested maximum, none)
 
@@ -664,8 +710,7 @@ theorem rlosExpires_bounded (r lo hi : Nat) (h : lo ≤ r) : (rlosExpires r lo h
   exact Nat.min_le_right _ _
 
 /-- The Path header field gives the preloaded Route list, kept in order. -/
-@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-026"
-  "REQ-24229-L.3.3.2.2-027" "REQ-24229-L.3.3.2.2-028"]
+@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-026" "REQ-24229-L.3.3.2.2-027"]
 def epsPreloadedRoute (path : List String) : List String := path
 
 theorem epsPreloadedRoute_order (p : List String) : epsPreloadedRoute p = p := rfl
@@ -676,10 +721,25 @@ theorem epsPreloadedRoute_order (p : List String) : epsPreloadedRoute p = p := r
 def challengeProceeds (callIdMatches responseIncluded : Bool) : Bool :=
   callIdMatches && responseIncluded
 
-@[req "REQ-24229-L.3.3.2.2-019" "REQ-24229-L.3.3.2.2-020"
-  "REQ-24229-L.3.3.2.2-021"]
+@[req "REQ-24229-L.3.3.2.2-020" "REQ-24229-L.3.3.2.2-021"]
 def challengeFailed (responseIncluded responseMatches : Bool) : Bool :=
   responseIncluded && !responseMatches
+
+/-- The private user identity of the answer is its "username" parameter. -/
+def rlosPrivateIdentity (params : List (String × String)) : Option String :=
+  params.lookup "username"
+
+@[req "REQ-24229-L.3.3.2.2-019"]
+theorem rlosPrivateIdentity_username (u : String) (rest : List (String × String)) :
+    rlosPrivateIdentity (("username", u) :: rest) = some u := by
+  simp [rlosPrivateIdentity]
+
+/-- The "icid-value" of the REGISTER is stored with the registration. -/
+def rlosStoreIcid (stored received : Option String) : Option String := received.or stored
+
+@[req "REQ-24229-L.3.3.2.2-030"]
+theorem rlosStoreIcid_received (s : Option String) (i : String) :
+    rlosStoreIcid s (some i) = some i := rfl
 
 /-- A new flow replaces the old one: the dialogs of that flow end with 480 and the
 registration subscribers are notified; a refresh leaves it intact. -/
@@ -695,5 +755,17 @@ def rlosForbidden : Nat × String := (403, "fe")
 @[req "REQ-24229-L.3.3.2.3.1-001" "REQ-24229-L.3.3.2.3.1-002"]
 def filterCriteriaSource (temporaryRecord : Bool) : String :=
   if temporaryRecord then "temporary-record" else "user-profile"
+
+/-- After the pending activation the bearer procedures run again, then registration. -/
+@[req "REQ-24229-L.2.2.1B-006"]
+theorem eps_registers_after_loss (avail : Bool) :
+    registersAfterLoss true avail = avail := by
+  cases avail <;> rfl
+
+/-- The S-CSCF takes the challenge response from the "response" parameter; only with it do the
+next steps run. -/
+@[req "REQ-24229-L.3.3.2.2-032"]
+theorem challenge_needs_response (c : Bool) : challengeProceeds c false = false := by
+  cases c <;> rfl
 
 end FiveGLean.TS24229

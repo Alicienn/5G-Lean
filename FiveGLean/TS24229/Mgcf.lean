@@ -274,4 +274,52 @@ def optionsBody (include_ : Bool) (codecs : String) : List (String × String) :=
 #guard onModification false true false = (some 420, [])
 #guard mgcfInviteResponses (.noneAvailable true) = [100, 503]
 
+/-! ## Header fields of the INVITE and of the responses -/
+
+@[req "REQ-24229-5.5.3.1.1-010" "REQ-24229-5.5.3.1.1-011" "REQ-24229-5.5.3.1.1-012"]
+theorem mgcfInvite_options (c : CsCall) :
+    hdr "Supported" "100rel" ∈ (mgcfInvite c).headers ∧
+      (c.preconditions = true → hdr "Supported" "precondition" ∈ (mgcfInvite c).headers) ∧
+      (mgcfInvite c).has "Require" = false := by
+  refine ⟨?_, fun h => ?_, mgcfInvite_requires_nothing c⟩
+  · simp [mgcfInvite]
+  · simp [mgcfInvite, h]
+
+@[req "REQ-24229-5.5.3.1.1-013" "REQ-24229-5.5.3.1.1-014" "REQ-24229-5.5.3.1.1-015"]
+theorem mgcfInvite_vector (c : CsCall) :
+    mgcfInviteVector c ∈ (mgcfInvite c).headers ∧
+      pv "icid-value" c.icid ∈ (mgcfInviteVector c).params ∧
+      pv "orig-ioi" ("Type2" ++ c.network) ∈ (mgcfInviteVector c).params ∧
+      ∀ a, c.feAddr = some a →
+        pv "fe-identifier" ("fe-addr=" ++ a) ∈ (mgcfInviteVector c).params := by
+  refine ⟨?_, ?_, ?_, fun a h => ?_⟩
+  · simp [mgcfInvite]
+  · simp [mgcfInviteVector]
+  · simp [mgcfInviteVector]
+  · simp [mgcfInviteVector, h]
+
+/-- The responses to an initial INVITE that offers "100rel", once a codec is available: 100
+(Trying), then 183 (Session Progress) sent reliably with the charging vector. -/
+def mgcfProgress (d : MgcfDialog) (network : String) (ownFe : Option String) : List Msg :=
+  [{ start := .response 100 },
+   { start := .response 183,
+     headers := [hdr "Require" "100rel", mgcfResponseVector d network ownFe] }]
+
+@[req "REQ-24229-5.5.3.1.2-014" "REQ-24229-5.5.3.1.2-015" "REQ-24229-5.5.3.1.2-018"]
+theorem mgcfProgress_order (d : MgcfDialog) (n : String) (a : Option String) :
+    (mgcfProgress d n a).map (·.code?) = [some 100, some 183] ∧
+      ∀ r ∈ (mgcfProgress d n a).getLast?,
+        hdr "Require" "100rel" ∈ r.headers ∧ mgcfResponseVector d n a ∈ r.headers := by
+  refine ⟨rfl, fun r hr => ?_⟩
+  simp only [mgcfProgress, List.getLast?_cons_cons, List.getLast?_singleton,
+    Option.mem_def, Option.some.injEq] at hr
+  subst hr
+  simp
+
+@[req "REQ-24229-5.5.3.1.2-016" "REQ-24229-5.5.3.1.2-017"]
+theorem mgcfStore_charging (keep : Bool) (m : Msg) :
+    (mgcfStore keep m).chargingAddresses = m.values "P-Charging-Function-Addresses" ∧
+      (mgcfStore keep m).icid =
+        (m.header? "P-Charging-Vector").bind (·.paramValue? "icid-value") := ⟨rfl, rfl⟩
+
 end FiveGLean.TS24229

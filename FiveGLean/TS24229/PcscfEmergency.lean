@@ -165,17 +165,20 @@ inductive EmergencyRoute where
   deriving DecidableEq, Repr
 
 /-- A roamer at home, or CS media, is rejected; else operator policy may reject, and the
-S-CSCF path is used when the originating network is the P-CSCF's own. -/
+S-CSCF path is used when the originating network is the P-CSCF's own. After an emergency
+registration (clause 5.2.10.4) a roaming user always goes to the E-CSCF directly. -/
 @[req "REQ-24229-5.2.10.4-008" "REQ-24229-5.2.10.4-009" "REQ-24229-5.2.10.4-010"]
-def pcscfEmergencyRoute (roaming atHome csMedia policyReject viaScscfRequired originHere : Bool)
-    (serviceRoute : List String) (ecscf : String) : EmergencyRoute :=
+def pcscfEmergencyRoute (roaming atHome csMedia policyReject viaScscfRequired originHere
+    afterSosRegistration : Bool) (serviceRoute : List String) (ecscf : String) :
+    EmergencyRoute :=
   if (roaming && atHome) || csMedia then .reject380
   else if policyReject then .reject380
-  else if viaScscfRequired && originHere then .viaScscf (serviceRoute ++ [ecscf])
+  else if viaScscfRequired && originHere && !(afterSosRegistration && roaming) then
+    .viaScscf (serviceRoute ++ [ecscf])
   else .direct [ecscf]
 
-theorem direct_route_only_ecscf (a b c d e f : Bool) (s : List String) (x : String)
-    (r : List String) (h : pcscfEmergencyRoute a b c d e f s x = .direct r) : r = [x] := by
+theorem direct_route_only_ecscf (a b c d e f g : Bool) (s : List String) (x : String)
+    (r : List String) (h : pcscfEmergencyRoute a b c d e f g s x = .direct r) : r = [x] := by
   unfold pcscfEmergencyRoute at h
   split at h
   · cases h
@@ -184,6 +187,16 @@ theorem direct_route_only_ecscf (a b c d e f : Bool) (s : List String) (x : Stri
     · split at h
       · cases h
       · cases h; rfl
+
+/-- A roamer who registered for the emergency is never sent through the S-CSCF. -/
+theorem roaming_sos_not_via_scscf (a b c d e : Bool) (s : List String) (x : String)
+    (r : List String) : pcscfEmergencyRoute true a b c d e true s x ≠ .viaScscf r := by
+  unfold pcscfEmergencyRoute
+  split
+  · simp
+  · split
+    · simp
+    · simp
 
 /-- The steps of an unregistered request: no Route check, no IBCF, P-Preferred-Identity kept,
 no P-Asserted-Identity and no "orig-ioi" inserted; the E-CSCF is the topmost Route. -/
@@ -309,6 +322,15 @@ def alternativeService (reason : String) (action : Option String) : String :=
     "</reason>" ++ (action.map fun a => "<action>" ++ a ++ "</action>").getD "" ++
     "</alternative-service></ims-3gpp>"
 
+/-- The body says the call was an emergency call and why. -/
+@[req "REQ-24229-5.2.10.5-019" "REQ-24229-5.2.10.5-020"]
+theorem alternativeService_emergency (r : String) (a : Option String) :
+    ∃ after : String, alternativeService r a =
+      "<ims-3gpp version=\"1\"><alternative-service><type>emergency</type><reason>" ++ r ++
+        after :=
+  ⟨"</reason>" ++ (a.map fun x => "<action>" ++ x ++ "</action>").getD "" ++
+      "</alternative-service></ims-3gpp>", by simp [alternativeService, String.append_assoc]⟩
+
 /-- The 380 (Alternative Service) response, with the P-CSCF's Path URI and, by regulation, an
 emergency URN (with the sub-service deduced) in Contact. -/
 @[req "REQ-24229-5.2.10.5-001" "REQ-24229-5.2.10.5-002" "REQ-24229-5.2.10.5-005"
@@ -351,12 +373,30 @@ def withAnonymousCall (regulation : Bool) (pathUri reason : String) (action : Op
       bodies := [("application/3gpp-ims+xml", alternativeService reason action)] }
   else m
 
-@[req "REQ-24229-5.2.10.5-019" "REQ-24229-5.2.10.5-020"]
 theorem rejectSos_codes (g : Bool) :
     (rejectSos g).code? = some (if g then 420 else 403) := by cases g <;> rfl
 
 #guard parentUrn "urn:service:sos.ambulance" = "urn:service:sos"
 #guard afterEmergencyRegistration ["112"] "999" none = .inl 403
 #guard verifySos "1" "000" { imsi := some "2" } = some 403
+
+/-! ## The action of the alternative service -/
+
+/-- The action element the operator may configure, depending on whether the call was
+anonymous. -/
+def emergencyAction (configured anonymous : Bool) : Option String :=
+  if configured then
+    some (if anonymous then "anonymous-emergencycall" else "emergency-registration")
+  else none
+
+@[req "REQ-24229-5.2.10.5-021"]
+theorem emergencyAction_register :
+    emergencyAction true false = some "emergency-registration" ∧
+      emergencyAction false false = none := ⟨rfl, rfl⟩
+
+@[req "REQ-24229-5.2.10.5-022"]
+theorem emergencyAction_anonymous :
+    emergencyAction true true = some "anonymous-emergencycall" ∧
+      emergencyAction false true = none := ⟨rfl, rfl⟩
 
 end FiveGLean.TS24229

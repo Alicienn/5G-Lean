@@ -76,6 +76,9 @@ def rbSetSizeOk (size smallestRbg : Nat) : Bool := decide (smallestRbg ≤ size)
 
 /-! ### Availability indicator, DCI format 2_5 -/
 
+/-- What the IAB-node is provided for the availability indicator: AI-RNTI, payload size of DCI
+format 2_5, search space set, DU cell identity and position of the field. -/
+@[req "REQ-38213-14-657" "REQ-38213-14-658" "REQ-38213-14-660"]
 structure AiConfig where
   rnti : Nat
   payloadSize : Nat
@@ -84,7 +87,7 @@ structure AiConfig where
   positionInDci : Nat
   deriving Repr
 
-@[req "REQ-38213-14-657" "REQ-38213-14-658" "REQ-38213-14-660" "REQ-38213-14-661"]
+@[req "REQ-38213-14-661"]
 def aiFieldStart (c : AiConfig) : Nat := c.positionInDci
 
 /-- A combination gives the availability of the soft symbols or RB sets of the DU cell, mapped

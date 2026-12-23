@@ -486,4 +486,33 @@ theorem clearMarks_all_available (l : PcscfList) (now : Nat) :
 #guard preconditionsEnabled ⟨false, some false, none⟩
 #guard phoneContext "h" "p" none .geoLocal = some "geo-local.h"
 
+/-! ## When a redirection is not an emergency redirection -/
+
+/-- The saved Service-Route values follow the P-CSCF entry. -/
+@[req "REQ-24229-5.1.2A.1.1-058"]
+theorem preloadedRoute_serviceRoute (s : SecurityScheme) (a : String) (p u : Nat)
+    (sr : List String) : sr.map (hdr "Route") <:+ preloadedRoute s a p u sr :=
+  ⟨[hdr "Route" ("sip:" ++ a ++ ":" ++ toString (pcscfRoutePort s p u))], rfl⟩
+
+/-- A 380 without the "emergency" XML body is handled as any redirection. -/
+@[req "REQ-24229-5.1.2A.1.1-059" "REQ-24229-5.1.2A.1.1-060"]
+theorem onRedirect_needs_emergency_body (code : Nat) (a l : String) :
+    onRedirect code a l false = .askUser ∧
+      ∀ b, onRedirect code a l b = .emergencySelection → b = true := by
+  refine ⟨by simp [onRedirect, emergencyRedirect], fun b h => ?_⟩
+  cases b
+  · simp [onRedirect, emergencyRedirect] at h
+  · rfl
+
+/-- Nor is one whose P-Asserted-Identity is missing or differs from the last Path value. -/
+@[req "REQ-24229-5.1.2A.1.1-061" "REQ-24229-5.1.2A.1.1-062"]
+theorem onRedirect_needs_asserted (code : Nat) (pai : Option String) (lastPath : String)
+    (b : Bool) (hl : lastPath ≠ "") (h : pai ≠ some lastPath) :
+    onRedirect code (pai.getD "") lastPath b = .askUser := by
+  have : pai.getD "" ≠ lastPath := by
+    cases pai with
+    | none => simpa using Ne.symm hl
+    | some x => simpa using h
+  simp [onRedirect, emergencyRedirect, this]
+
 end FiveGLean.TS24229

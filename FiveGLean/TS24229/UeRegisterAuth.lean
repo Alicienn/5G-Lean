@@ -220,4 +220,14 @@ theorem digestNoTls_omits_signalling (c : UeConfig) (ids : Identities) (impu t :
 #guard authorizationFor .gprsBundled exampleIds = []
 #guard (securityClientSignalling .imsAka).map (·.value) = ["ipsec-3gpp"]
 
+/-- A protected REGISTER with IMS AKA carries the protected server port in Contact and Via. -/
+@[req "REQ-24229-5.1.1.2.2-020" "REQ-24229-5.1.1.2.2-021"]
+theorem register_protected_ports (ps u : Nat) :
+    registerPorts .imsAka ps u true = some ⟨ps, ps⟩ := rfl
+
+/-- And offers "ipsec-3gpp" in Security-Client (syntax of annex H of TS 33.203). -/
+@[req "REQ-24229-5.1.1.2.2-022" "REQ-24229-5.1.1.2.2-023"]
+theorem register_security_client :
+    securityClientSignalling .imsAka = [hdr "Security-Client" "ipsec-3gpp"] := rfl
+
 end FiveGLean.TS24229

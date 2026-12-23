@@ -3295,6 +3295,58 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-3621101: sequence index of the 1.25 kHz MBSFN reference signal
+
+- **TS / clause**: TS 36.211, clause 6.10.2.2.2
+- **Version**: 19.3.0
+- **Kind**: suspected error
+- **Issue**: the index offset is `3 (N_max - N_RB)` although anchoring the sequence to the carrier centre needs `12 (N_max - N_RB)` (finding F36211-1).
+- **Interpretation chosen**: the text is followed literally.
+- **Alternatives**: use 12, as the pattern of the other numerologies suggests.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36211.Crs.subcarrier1p25`, `mbsfnIndex`, `index_not_anchored_1p25`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3621102: number of sidelink reference symbols for PSCCH in modes 3 and 4
+
+- **TS / clause**: TS 36.211, clause 9.8
+- **Version**: 19.3.0
+- **Kind**: omission
+- **Issue**: clause 9.8 gives the values of `m` of clause 5.5.2.1.1 for PSSCH, PSBCH and PSDCH in sidelink transmission modes 3 and 4 but none for PSCCH.
+- **Interpretation chosen**: `m` = 4, the length of the orthogonal sequence given for PSCCH.
+- **Alternatives**: m = 2 as in modes 1 and 2.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36211.Dmrs.sidelinkMValues`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3621103: direction of the row shift of the PMCH interleaver
+
+- **TS / clause**: TS 36.211, clause 6.5.2
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: the columns of row `r` are "cyclically shifted" by `s_r` without saying in which direction.
+- **Interpretation chosen**: the element of column `c` moves to column `(c + s_r) mod K`.
+- **Alternatives**: move it to column `(c - s_r) mod K`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36211.Pmch.interleave`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3621104: resynchronization signal with the extended cyclic prefix
+
+- **TS / clause**: TS 36.211, clause 6.11.3.2
+- **Version**: 19.3.0
+- **Kind**: omission
+- **Issue**: the RSS sequence has 264 symbols; symbols 3 to the end of a subframe of two resource blocks hold 264 elements with the normal cyclic prefix but 216 with the extended one.
+- **Interpretation chosen**: the symbols that do not fit are not mapped.
+- **Alternatives**: RSS is meant for the normal cyclic prefix only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36211.Discovery.rssElements`, `rssSymbols`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3830001: TS 38.300 repeated sentences in clause 16.12.6
 
 - **TS / clause**: TS 38.300, clauses 16.12.6.1 to 16.12.6.3
@@ -3305,6 +3357,19 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38300.relayReport`, `reportCandidates`, `targetAdmits`
+
+### AMB-3830501: TS 38.305 sign of the K factor of the integrity bound
+
+- **TS / clause**: TS 38.305, clause 7.13.2 (Equation 7.13.2-2)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the bound is `mean + K * stdDev` with `K = normInv(IRallocation / 2)`. The inverse normal cumulative distribution of a probability below one half is negative, so the literal formula gives a bound below the mean that shrinks when the allocation shrinks.
+- **Interpretation chosen**: `K` is the magnitude of `normInv(IRallocation / 2)` (two-sided quantile); the model takes it as a parameter that decreases when the allocation grows.
+- **Alternatives**: `normInv(1 - IRallocation / 2)` written explicitly, which is the same value. The literal signed value is not usable as a bound.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38305.Integrity.KFactor`, `ErrorData.bound`, `smaller_allocation_larger_bound`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
 
 ### AMB-3830601: TS 38.306 missing comma in an SDT prerequisite
 
@@ -6277,6 +6342,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38213.GroupDci.groupSizes`, `FiveGLean.TS38213.GroupDci.preemptionSymbolsTotal`, `FiveGLean.TS38213.GroupDci.cancelBit`, `FiveGLean.TS38213.GroupDci.cancelledPuschSymbols`, `FiveGLean.TS38213.GroupDci.firstCancellableSymbol`, `FiveGLean.TS38213.GroupDci.dci23FieldLen`
 
+### AMB-3861: TS 38.213 clause 8.1: may an SS/PBCH block mapping cycle start inside a PRACH occasion?
+
+- **TS / clause**: TS 38.213, clause 8.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: when the number of SS/PBCH block indexes is not a multiple of `N`, the last occasion of a mapping cycle has preamble groups left. The clause says that what is left after an integer number of mapping cycles, "PRACH occasions or PRACH preambles", is not mapped, but not whether the next cycle starts in those preambles or at the next occasion.
+- **Interpretation chosen**: indexes are mapped continuously in the order of the clause (preamble index first), so the next cycle starts inside the occasion; only the groups after the last complete cycle of the association period are left out.
+- **Alternatives**: every cycle starts at a new occasion and the groups left in the last occasion of each cycle are not mapped.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.Prach.mappedGroups`, `FiveGLean.TS38213.Prach.ssbsOfOccasion`, `FiveGLean.TS38213.Prach.usedOccasions`
+
+### AMB-3862: TS 38.213 clause 17.2: a configured PDSCH against a configured UL transmission with UL prioritised
+
+- **TS / clause**: TS 38.213, clause 17.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: for a collision capable half-duplex UE on an NTN cell in RRC_CONNECTED, a PDSCH, CSI-RS or PRS is received "if the HD-UE is not provided ntn-RedcapPrioritizeUL-Semistatic", and the UL transmission is made with the parameter only "if the PDCCH reception is not according to a Type0/0A/1/2-PDCCH CSS set". Neither bullet covers a PDSCH, CSI-RS or PRS when the parameter is provided.
+- **Interpretation chosen**: the model states no choice for that case (`none`).
+- **Alternatives**: the UL transmission is made, as the name of the parameter suggests; or the DL reception is kept.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.RedCap.semiStaticCollision`
+
 ### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
 
 - **TS / clause**: TS 38.214, clause 5.1.4.1
@@ -6869,7 +6956,6 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24502.N3an.resolveChoice`
 
-
 ## AMB-2455401
 
 - **TS / clause**: TS 24.554 clause 10.3.7.15
@@ -7055,6 +7141,45 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29549.Apis.c7_4_1_4_2_20_type`
 
 ## AMB 29509: TS 29.509 AUSF services
+
+### AMB-2956101: length of the 3GPP-VLAN-Handling sub-attribute
+
+- **TS / clause**: TS 29.561, clause 11.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The figure shows Length 5, the VLAN tag in octets 3 and 4 and the VLAN type in octet 5. The text says "Length: 4" and puts the VLAN type in bits 7 to 8 of octet 3, which also holds the most significant bit of the tag.
+- **Interpretation chosen**: Follow the figure: length 5, VLAN type in bits 8 to 7 of octet 5.
+- **Alternatives**: Length 4 with a tag limited to 14 bits.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.vlanHandlingAttr`, `vlanHandlingDecode`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956102: encoding of the 3GPP-UE-MAC-Address sub-attribute
+
+- **TS / clause**: TS 29.561, clause 11.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The text gives "Length: 8", which leaves 6 octets for the address, and also says the address is encoded as 12 hexadecimal digits.
+- **Interpretation chosen**: Six binary octets, matching the length.
+- **Alternatives**: 12 ASCII hexadecimal digits with length 14.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.macAttrs`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956103: answer message to an unauthorized re-authentication request
+
+- **TS / clause**: TS 29.561, clause 17.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The NSSAAF answers a Diameter RAR from an unauthorized NSS-AAA server "with ASA message" and result code 5003. The answer to a RAR is an RAA; ASA answers an ASR.
+- **Interpretation chosen**: Follow the text (ASA).
+- **Alternatives**: RAA with result code 5003.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.onNssaaReauth`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
 ### AMB-2956201: TS 29.562 two names for the unsupported SIP authentication scheme error
 
@@ -7478,6 +7603,125 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29274.Ie.uri`
 
+## AMB 38104 (TS 38.104 base station radio)
+
+### AMB-3810401: First measurement centre of a 1 MHz mask segment
+
+- **TS / clause**: TS 38.104, clause 6.6.4.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: table 6.6.4.2.1-2a starts its last segment at f_offset = 6.05 MHz (Δf ≥ 6 MHz) although its measurement bandwidth is 1 MHz, which puts the first filter centre at 6.5 MHz, as tables 6.6.4.2.1-2 and 6.6.4.2.2.1-2 do with 10.5 MHz. Its note 1 also gives the sub-block gap limit per 100 kHz although the segment is measured in 1 MHz.
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: f_offset = 6.5 MHz.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.waAAbove3`, `FiveGLean.TS38104.segment_start`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810403: Strictness of the CACLR lower bounds
+
+- **TS / clause**: TS 38.104, clause 6.6.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: table 6.6.3.2-3 writes the lower bound of the gap as strict (10 < Wgap) for one carrier width and non-strict (10 ≤ Wgap) for the other, and the reverse at 40 MHz (40 ≤ Wgap, 40 < Wgap).
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: both bounds non-strict, as in the other rows.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.caclrWindowKHz`, `FiveGLean.TS38104.caclr_bounds_asymmetry`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810404: Step in the 10 MHz mask of band n46
+
+- **TS / clause**: TS 38.104, clause 6.6.4.2.4A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: in table 6.6.4.2.4A-1 the sloped segment ends at P - 49.5 dB at 10.05 MHz while the next one is P - 59.5 dB. All the other sloped segments of clause 6.6.4 are continuous, so the slope or the level may be wrong.
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: a slope of 22/5 dB/MHz, which would be continuous.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.sharedA1`, `FiveGLean.TS38104.sharedA1_step`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810405: Strict or non-strict ACLR limit
+
+- **TS / clause**: TS 38.104, clause 6.6.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: clause 6.6.3.2 requires the ACLR to be higher than the tabulated value, clause 6.6.3.4 greater than or equal to it.
+- **Interpretation chosen**: each sentence is encoded as written.
+- **Alternatives**: non-strict everywhere.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.AclrHigherThan`, `FiveGLean.TS38104.GroupRatioOk`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810406: Declared limits of bands n50 and n75 above 1518 MHz
+
+- **TS / clause**: TS 38.104, clause 6.6.5.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the sentence says that the maximum level of emissions shall be defined according to PEM,n50/n75,a nor PEM,n50/n75,b (REQ-38104-6.6.5.2.3-007).
+- **Interpretation chosen**: "nor" is read as "and": each limit applies in its own frequency range, as table 6.6.5.2.3-5 says.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.N50DeclaredOk`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810407: Radiated dynamic range of the Local Area BS at 30 kHz SCS
+
+- **TS / clause**: TS 38.104, clause 10.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: for the Local Area BS with 30 kHz SCS and 5, 10 or 15 MHz channels, the radiated wanted signal level of the dynamic range table is 1 dB below the conducted one of clause 7.3, although every other row of the radiated table equals the conducted one plus the same antenna gain term.
+- **Interpretation chosen**: the radiated table is encoded as written.
+- **Alternatives**: -63.4 dBm, as in the conducted table.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.otaDyn_localArea_deviation`, `FiveGLean.TS38104.otaDyn_is_conducted`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810408: Ratio column of the EVM window length tables
+
+- **TS / clause**: TS 38.104, clauses B.5.2 and C.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: in the extended CP table of FR1, 30 and 35 MHz (W = 164 of 192 samples, 85.4 %) are printed as 85.9 %, and the identical rows 60 and 70 MHz (340 of 384) are printed as 88.6 % and 88.7 %. The normal CP tables print nominal percentages (40 % for 8 of 18 samples in one table, 44.4 % in another).
+- **Interpretation chosen**: the column is informative; the window lengths in samples are used.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.evmWindows`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810409: Numbering and typing errors in the performance tables
+
+- **TS / clause**: TS 38.104, clauses 8 and 11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: clause 8.2.8.2 refers to tables 8.2.4.8-1 to 8.2.4.8-4 instead of 8.2.8.2-1 to 8.2.8.2-4; one table of clause 11.4.2.2.2 is captioned 11.4.2.2.22-4; two tables are captioned 11.3.2.7.2.2-1; table 8.3.13.2-2 contains a stray backquote; table 8.2.9.2-2 has an unmatched bracket; a channel model is written TDLC-300-100.
+- **Interpretation chosen**: the obvious reading is used; the second table 11.3.2.7.2.2-1 is numbered 2.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.Perf.tables11_4_2_2_2`, `FiveGLean.TS38104.Perf.tables11_3_2_7_2_2`, `FiveGLean.TS38104.Perf.tables8_2_8_2`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810410: Values in square brackets
+
+- **TS / clause**: TS 38.104, clauses 10.8.3 and C.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the interfering signal offsets of table 10.8.3-2 and the FR2-2 window lengths of tables C.5.2-2a and C.5.2-2b are still in square brackets, which marks them as not final.
+- **Interpretation chosen**: the bracketed values are used; the EVM window rows carry a `bracketed` flag.
+- **Alternatives**: leave them undefined.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.otaImdOffsetsFr22`, `FiveGLean.TS38104.evmWindows`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ## AMB 38101 (TS 38.101-1 UE radio, FR1)
 
 ### AMB-3810101: Power class 1 edge and inner allocations overlap
@@ -7739,6 +7983,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29122.cardinalityOk`, `FiveGLean.TS29122.enrgRepThresKeysOk`
 
+### AMB-3632101: Exceptions of the uplink transmission rule when the time alignment timer is not running
+
+- **TS / clause**: TS 36.321, clause 5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the clause lists exceptions (Random Access Preamble, PUR-RNTI transmissions, CB-Msg3-EDT) for the rule on a Serving Cell whose timeAlignmentTimer is not running, and then states a separate rule that forbids any uplink transmission when the timer of the pTAG is not running. It does not say whether the exceptions also apply to the pTAG rule.
+- **Interpretation chosen**: the exceptions apply to both rules; otherwise PUR and CB-Msg3-EDT could never be used while the pTAG timer is stopped.
+- **Alternatives**: apply the exceptions to the per cell rule only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36321.mayTransmitUl`
+- **Status**: open
+- **Decided by**: formalization (needs expert review)
+
+### AMB-3632102: The maximum number of HARQ transmissions can be exceeded
+
+- **TS / clause**: TS 36.321, clause 5.4.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the HARQ buffer is flushed when CURRENT_TX_NB equals the maximum number of transmissions minus 1, but the check is made only while a transmission is generated. CURRENT_TX_NB is also incremented when an acknowledged process does not transmit, so it can jump past that value and the process then transmits more often than the configured maximum.
+- **Interpretation chosen**: the text is modelled as written; `harqExceedsMax` shows a run with 5 transmissions for a maximum of 4, and the bound is proved for runs without positive acknowledgement.
+- **Alternatives**: read the flush condition as "greater than or equal to" the maximum minus 1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36321.ulStep`, `harqExceedsMax`, `ulRun_sent_le`
+- **Status**: open
+- **Decided by**: formalization (needs expert review)
+
 ### AMB-3641301: "does not admit at least one non-GBR E-RAB"
 
 - **TS / clause**: TS 36.413, clause 8.4.2.3
@@ -7848,6 +8118,58 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38401.sfn`
+
+### AMB-2304001: Maximum length of TP-Command-Data
+
+- **TS / clause**: TS 23.040, clauses 9.2.2.4 and 9.2.3.21
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the layout of SMS-COMMAND in clause 9.2.2.4 gives TP-CD 0 to 156 octets, clause 9.2.3.21 gives a maximum of 157.
+- **Interpretation chosen**: 156, so that the TPDU stays within 164 octets like the other five.
+- **Alternatives**: accept 157.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23040.Command.wf`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2304002: Range of NUMBER_OF_VM_DELETES
+
+- **TS / clause**: TS 23.040, clause 9.2.3.24.13.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the number of voice mail deletions is stated as 0 to 63 but is coded in bits 0 to 4, which hold 0 to 31.
+- **Interpretation chosen**: 0 to 31, what the field can carry.
+- **Alternatives**: use bit 5 as well.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23040.Voicemail.DeleteConfirmation`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2304003: Type-of-Address of an SMS-COMMAND with no destination
+
+- **TS / clause**: TS 23.040, clauses 9.2.2.4 and 9.1.2.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: for a command that concerns no particular message, clause 9.2.2.4 says the Type-of-Address of TP-DA is set to zero, while clause 9.1.2.5 makes bit 7 of that octet always 1.
+- **Interpretation chosen**: send the two octets `00 00`; on reception, ignore the Type-of-Address when the address length is zero.
+- **Alternatives**: send `00 80`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23040.commandAddressOctets`, `FiveGLean.TS23040.decodeCommandAddress`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2401101: Identifier octet of CP-User data and CP-Cause
+
+- **TS / clause**: TS 24.011, clauses 7.2.1, 7.2.3, 8.1.4.1 and 8.1.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: figures 8.2 and 8.3 draw an information element identifier octet (0x01, 0x02) before CP-User data and CP-Cause, while the message tables 7.1 and 7.3 give the formats LV and V, which carry no identifier.
+- **Interpretation chosen**: no identifier octet, following the message tables.
+- **Alternatives**: send the identifier of the figures.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24011.CpMessage.bodyOctets`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
 
 ### AMB-2312201: "Unless no other PLMN is available" for several temporary lists
 
@@ -8056,6 +8378,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2927202: TS 29.272 Delete Subscriber Data and the additional default APNs
+
+- **TS / clause**: TS 29.272, clauses 5.2.2.2.2, 7.3.34, 7.3.206 and 7.3.244
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: clause 5.2.2.2.2 forbids the MME to delete the PDN subscription context associated with "the default APN configuration", in the singular. Clauses 7.3.34, 7.3.206 and 7.3.244 allow up to three default APN configurations, one per PDN type category, and call the additional ones "another default APN".
+- **Interpretation chosen**: the refusal applies to every default APN configuration (Context-Identifier, Additional-Context-Identifier and Third-Context-Identifier).
+- **Alternatives**: only the configuration named by Context-Identifier is protected.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29272.deleteResult`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3847301: Multicast Distribution Setup answered with a context message
 
 - **TS / clause**: TS 38.473, clause 8.14.10.3
@@ -8124,3 +8459,27 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Kind**: inconsistency
 - **Issue**: For 1 ms victim slots and 900 µs switching time, X1 is 3 slots in tables 8.2.1.2.12-1 and 8.2.4.2.9-1 and 2 slots in table 8.2.2.2.9-1.
 - **Interpretation chosen**: Each table is transcribed as printed.
+### AMB-3322001: the 2G GBA key derivations do not give an FC value
+- **Kind**: spec gap
+- **Issue**: clause I.5.2 writes `RES = KDF (key, "3gpp-gba-res", SRES)` and
+  `Ks = KDF (key, Ks-input, "3gpp-gba-ks", SRES)` without FC; Annex B allocates no other value
+  (REQ-33220-I.5.2-013).
+- **Interpretation chosen**: FC = 0x01 as for every other GBA derivation, parameters in the order
+  written (so `Ks-input` is P0 and the static string P1 in `Ks`).
+- **Alternatives**: the static string first, as in the other derivations.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS33220.res2g`, `FiveGLean.TS33220.ks2g`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-3322002: OSCORE payload arrays of clause P.3.5 contradict clause P.3.2
+- **Kind**: spec error
+- **Issue**: the response array repeats the request fields and has no `N2` or `UE-SID`; see
+  `docs/findings/F33220-1-oscore-response-payload.md`.
+- **Interpretation chosen**: the fields of clause P.3.2.
+- **Alternatives**: the arrays of P.3.5 as written.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS33220.OscoreRequest`,
+  `FiveGLean.TS33220.OscoreResponse`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.

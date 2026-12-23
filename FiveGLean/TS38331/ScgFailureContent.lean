@@ -48,9 +48,15 @@ inductive CellName where
   deriving Repr, DecidableEq
 
 /-- Global identity and tracking area code where available. -/
-@[req "REQ-38331-5.7.3.5-098" "REQ-38331-5.7.3.5-099" "REQ-38331-5.7.3.5-100"]
+@[req "REQ-38331-5.7.3.5-098" "REQ-38331-5.7.3.5-099"]
 def name (global : Option (Nat × Nat)) (pci frequency : Nat) : CellName :=
   global.elim (.physical pci frequency) fun g => .cgi g.1 g.2
+
+/-- Random access information accompanies a failed reconfiguration with sync,
+and a random access problem met while T304 ran. -/
+@[req "REQ-38331-5.7.3.5-100"]
+def includesPerRaInfo (syncReconfigFailure randomAccessDuringT304 : Bool) : Bool :=
+  syncReconfigFailure || randomAccessDuringT304
 
 inductive Kind where
   /-- Failed PSCell change or addition. -/
@@ -87,7 +93,9 @@ def cells (k : Kind) (h : History) : Cells :=
 @[req "REQ-38331-5.7.3.5-105" "REQ-38331-5.7.3.5-106" "REQ-38331-5.7.3.5-107"
   "REQ-38331-5.7.3.5-108"]
 theorem radio_link_failure_names_serving (h : History) :
-    (cells .radioLink h).failed = h.serving := rfl
+    (cells .radioLink h).failed = h.serving ∧
+      (cells .radioLink h).timeSinceExecution = h.lastExecution.map (h.now - ·) ∧
+      (cells .radioLink h).previous = h.executedSource.or h.receivedSource := ⟨rfl, rfl, rfl⟩
 
 /-- The success report configuration of the source PSCell is released. -/
 @[req "REQ-38331-5.7.3.5-109"]
