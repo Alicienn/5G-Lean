@@ -3806,3 +3806,53 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-102	FiveGLean.TS36331.Establis
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-053	FiveGLean.TS36331.FieldRules.drxField	8c915e5d10d4fcde	bd6cd8fe81886dc4	089a2637aa4d754b	effective base ext
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-060	FiveGLean.TS36331.FieldRules.drxField	651fc623cbbedd91	bd6cd8fe81886dc4	089a2637aa4d754b	effective base ext
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-063	FiveGLean.TS36331.FieldRules.drxField	a6e2a45b752c0dcc	bd6cd8fe81886dc4	089a2637aa4d754b	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-065	FiveGLean.TS36331.FieldRules.drxField	7422fc6d46ef2bbd	bd6cd8fe81886dc4	089a2637aa4d754b	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-140	FiveGLean.TS36331.FieldRules.pagingOrPollField	be5dc559b4a13f43	57b801f08c2d8c26	75277cc123028b6f	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-173	FiveGLean.TS36331.FieldRules.pagingOrPollField	e63b03ecf0a9e6e4	57b801f08c2d8c26	75277cc123028b6f	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-174	FiveGLean.TS36331.FieldRules.pagingOrPollField	eed2a5f5b5197e24	57b801f08c2d8c26	75277cc123028b6f	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-153	FiveGLean.TS36331.FieldRules.drbList	19f8d302642c7580	7804e008c3c55752	0c1b25d6c36275eb	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-154	FiveGLean.TS36331.FieldRules.drbList	4557c8452ec250fc	7804e008c3c55752	0c1b25d6c36275eb	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-155	FiveGLean.TS36331.FieldRules.drbList	130c71863b667ad7	7804e008c3c55752	0c1b25d6c36275eb	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-157	FiveGLean.TS36331.FieldRules.identity	9cd5e53674496c65	e574e9b9a3474772	c544cfd6de91605b	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-158	FiveGLean.TS36331.FieldRules.identity	dd7d17d16ffdbd1b	e574e9b9a3474772	c544cfd6de91605b	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-165	FiveGLean.TS36331.FieldRules.identity	627d1ae3462a377a	e574e9b9a3474772	c544cfd6de91605b	effective base ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-056	FiveGLean.TS36331.FieldRules.extendedPhr	762a60851552283c	bee5b4a0474fb96b	ee36a4bcf82cb30f	releaseWith phrConfig extended
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-058	FiveGLean.TS36331.FieldRules.extendedPhr	71e11309cd08735c	bee5b4a0474fb96b	ee36a4bcf82cb30f	releaseWith phrConfig extended
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-020	FiveGLean.TS36331.FieldRules.dependentIndex	451bdf6f5cc2de1c	5beb9c5f85b2e12c	26f33ae63a57609b	releaseWith parent index
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-185	FiveGLean.TS36331.FieldRules.dependentIndex	507cdd05914920e2	5beb9c5f85b2e12c	26f33ae63a57609b	releaseWith parent index
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-059	FiveGLean.TS36331.FieldRules.drxCyclesValid	ed9c4f4514691bbe	9b906606c5f19cfb	6ac805570486d20f	| some s => long % s == 0
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.1-001	FiveGLean.TS36331.Fields.afterAbsent	467ba47f4ef89274	13ca293e833731ba	5a2d738fc0a883a3	| some f => f stored
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.1-002	FiveGLean.TS36331.Fields.opBehaviourStated	20df7f307db29771	a7707f32cadb20db	bc620985da61806f	| .op => rule.isSome
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.1-003	FiveGLean.TS36331.Fields.onAbsentOn	81a60edd4883e745	9cad29e040909533	e7ccf4d12032954b	a function that returns its argument: nothing says the field is absent from a received message or that the need code is ON
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.1-004	FiveGLean.TS36331.Fields.onAbsentOr	412a04f7e3ecb719	0d39cc61a32ae697	a4ae8e8ea6f0759b	a constant none: nothing says the field is absent from a received message or that the need code is OR
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.1-005	FiveGLean.TS36331.Fields.inSystemInformation	6c23d3347a1a94f0	f25e39fb3a4fb1d0	b0092d5b831a1d33	| .on => .or
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.1-006	FiveGLean.TS36331.Fields.Ext.wellFormed	180e04c71386e51f	751413a47191806b	b8d6533da066ce4b	(children.isEmpty || need.isNone) && allWellFormed children
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.1-007	FiveGLean.TS36331.Fields.Ext.releasedBelow	145f05c8094cc9c9	c52478e8cf8b653c	d44eb55c293c29ab	| some .or => [id]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.1-008	FiveGLean.TS36331.Fields.Ext.releasedBelow	d1ed2339c6ab1512	c52478e8cf8b653c	d44eb55c293c29ab	| none => releasedBelow children
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-006	FiveGLean.TS36331.Fields.Behaviour.aperiodicModeBoth	28655a87be145623	0faa58c58dee78f7	7fe125544a304797	if aperiodicModeIgnored c then none else field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-007	FiveGLean.TS36331.Fields.Behaviour.aperiodicModeBoth	5207874825671f84	0faa58c58dee78f7	7fe125544a304797	if aperiodicModeIgnored c then none else field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-010	FiveGLean.TS36331.Fields.Behaviour.aperiodicModeConfig	28655a87be145623	e1fdec2a849df02f	1f03c5371e27e4d7	aperiodicModeBoth c field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-011	FiveGLean.TS36331.Fields.Behaviour.aperiodicModeConfig	5207874825671f84	e1fdec2a849df02f	1f03c5371e27e4d7	aperiodicModeBoth c field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-017	FiveGLean.TS36331.Fields.Behaviour.aperiodicModePeriodic	28655a87be145623	0c6c34d1d7eff48d	7d0d59ddfcfd431b	aperiodicModeBoth c field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-018	FiveGLean.TS36331.Fields.Behaviour.aperiodicModePeriodic	5207874825671f84	0c6c34d1d7eff48d	7d0d59ddfcfd431b	aperiodicModeBoth c field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-008	FiveGLean.TS36331.Fields.Behaviour.pmiRiReportBoth	745fc57eb4dc1eb7	3e7939d04c6106ae	bf9199a307b6d24b	if transmissionMode == 10 then none else field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-012	FiveGLean.TS36331.Fields.Behaviour.pmiRiReportConfig	745fc57eb4dc1eb7	99a9131a842b4078	ab84496043f2690f	pmiRiReportBoth transmissionMode field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-021	FiveGLean.TS36331.Fields.Behaviour.simultaneousAckNackCqi	d715ff8f63a6bc63	47a718a43ca1a00f	2c8eb3298ca0ada3	!cell.plainSCell && field
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.3.2-022	FiveGLean.TS36331.Fields.Behaviour.harqCqiOnFormat3	cebddbda41e6b9ba	8dd785af86487c0a	ac938cfb4cd3461b	nothing carries PUCCH format 3 or the multiplexing of HARQ feedback with periodic CQI: on an eligible cell it returns its argument
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-023	FiveGLean.TS36331.Fields.Behaviour.harqCqiOnFormat3	d715ff8f63a6bc63	8dd785af86487c0a	ac938cfb4cd3461b	simultaneousAckNackCqi cell field
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.3.2-024	FiveGLean.TS36331.Fields.Behaviour.harqCsiOnFormat4or5	8cadc3e7225b8c16	34bd28b4fe3fed8b	fc9a8d08c3099aaf	nothing carries PUCCH format 4 or 5 or the multiplexing of HARQ feedback with periodic CSI: on an eligible cell it returns its argument
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-025	FiveGLean.TS36331.Fields.Behaviour.harqCsiOnFormat4or5	d715ff8f63a6bc63	34bd28b4fe3fed8b	fc9a8d08c3099aaf	simultaneousAckNackCqi cell field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-184	FiveGLean.TS36331.Fields.Behaviour.ackNackSrsSimultaneous	9224b9c87e3a4554	227efd89c97a529a	1aa204641a5af197	!scellWithoutPucch && field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-029	FiveGLean.TS36331.Fields.Behaviour.processCodebook	1109a20576aa24c9	35c17cdc5917e531	63ddbce56b3bf85b	if advancedCodebookEnabled then .advanced else .legacy
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-035	FiveGLean.TS36331.Fields.Behaviour.csiRsCodebook	1109a20576aa24c9	22592cbf92ceae70	1b5e4d91764559ef	processCodebook advancedCodebookEnabled
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-034	FiveGLean.TS36331.Fields.Behaviour.pcAndCbsrList	1c097e1c29a7d50d	27e303d4d6d9cbde	9c58aa7d0d7ebc07	if pcApplies eMimo beamformed altCb idListExt then field else none
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-037	FiveGLean.TS36331.Fields.Behaviour.pcValue	2921a3f39b7e82a8	b2ca860012b1cce6	7151d6423671608f	pcAndCbsrList eMimo beamformed altCb idListExt field
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.3.2-038	FiveGLean.TS36331.Fields.Behaviour.apListSubframeConfig	da7e15de3fa44f84	9aff524fa830cb40	34e88072da19bfa3	a constant none: nothing says the entry belongs to the aperiodic CSI-RS list
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-066	FiveGLean.TS36331.Fields.Behaviour.codebookRestriction	1d8bb70603dbca78	962cf66d60f12002	886841bb53f71dc7	| some r => some r
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-051	FiveGLean.TS36331.Fields.Behaviour.channelAccessPriority	eae72104d69b2807	0543e2821246b6a1	6c2152b8525ec5ef	priorities.foldl max 0
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-052	FiveGLean.TS36331.Fields.Behaviour.monitorsPwsOnSharedChannel	10ed7aae7bb8db2a	923417a10daa9213	146d245c425737c3	configured && connected
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-054	FiveGLean.TS36331.Fields.Behaviour.phrFormat	33a6a871c74e4ad8	dfe448798a454370	f9632f37a0cce623	if dualConnectivity == .setup then .dualConnectivity
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-188	FiveGLean.TS36331.Fields.Behaviour.implicitReleaseAfter	5dbf18d090adbb95	a0dc416d3615eeca	f460a0956fda4beb	if skipUplinkTxSps then none else field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-189	FiveGLean.TS36331.Fields.Behaviour.spsIntervalDl	e575c37b479aea61	66383caa624a00f6	0919b2d04d108123	if duplex == .tdd then tddRounded sf else sf
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-190	FiveGLean.TS36331.Fields.Behaviour.spsIntervalUl	ee4260981b56c549	3f124788f9dd5245	1bc0782909ba456f	if duplex == .tdd && 10 ≤ sf then tddRounded sf else sf
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-068	FiveGLean.TS36331.Fields.Behaviour.prefillBuffer	24380ae1e1fd4390	c2def7d00dbcd8b7	559bdbc04d50d133	| .sipSdp => standard
