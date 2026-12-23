@@ -171,7 +171,6 @@ theorem serveLimited_equal (hdr share rem : Nat) (s : Slot) (hs : share ≤ s.av
 group, if the grant covers a share and a subheader for each channel and each channel
 has at least the share to send, every channel receives exactly the same number of
 bytes. -/
-@[req "REQ-38321-5.4.3.1.3-011"]
 theorem passLimited_equal_service (hdr share : Nat) :
     ∀ (g : List Slot) (rem : Nat), (∀ s ∈ g, share ≤ s.avail) →
       g.length * (hdr + share) ≤ rem →
@@ -207,7 +206,6 @@ theorem fairShare_covered (hdr rem n : Nat) (hq : 1 ≤ (rem - n * hdr) / n) :
 /-- The first turn of `equalShare` service of a group of `n` channels with data:
 every channel receives the same number of bytes (the share), when each has at least
 the share to send and the grant covers the subheaders and one byte each. -/
-@[req "REQ-38321-5.4.3.1.3-011"]
 theorem equalShare_first_turn (hdr rem : Nat) (g : List Slot)
     (hq : 1 ≤ (rem - g.length * hdr) / g.length)
     (hs : ∀ s ∈ g, fairShare hdr rem g.length ≤ s.avail) :

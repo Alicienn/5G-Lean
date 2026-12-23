@@ -312,7 +312,7 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
   == [.clearConfiguredAssignment, .ackSpsDeactivation]
 #guard onDlAssignment { source := .csRnti, ndi := false, harqId := 1, spsActivation := true }
   == [.storeConfiguredAssignment]
-#guard onConfiguredAssignment false 4 == [.deliver 4 .forcedToggled]
+#guard onConfiguredAssignment false 4 == [.receiveTransportBlock, .deliver 4 .forcedToggled]
 #guard onConfiguredAssignment true 4 == []
 -- HARQ entity and flush.
 #guard ((DlHarqEntity.create 4).receive 2 (tb false true)).2.isSome
@@ -323,7 +323,17 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
 #guard generateFeedback {}
 #guard !generateFeedback { tempCRntiPendingCr := true }
 #guard !generateFeedback { feedbackDisabled := true }
-#guard generateFeedback { feedbackDisabled := true, spsFirstAfterActivation := true }
+#guard generateFeedback
+  { feedbackDisabled := true, spsActiveEnabling := true, firstAfterActivation := true }
+#guard !generateFeedback { feedbackDisabled := true, firstAfterActivation := true }
+#guard generateFeedback { mbsMulticast := true, feedbackDisabled := true }
+#guard !generateFeedback { tatStopped := true }
+#guard generateFeedback { tatStopped := true, cgSdtTatRunning := true }
+#guard generateFeedback { tatStopped := true, twoTags := true }
+#guard !generateFeedback { twoTags := true, tciTagTatStopped := true }
+#guard !generateFeedback { mbsMulticast := true, nackOnly := true, dataDecoded := true }
+#guard generateFeedback
+  { mbsMulticast := true, nackOnly := true, dataDecoded := true, firstAfterInitialisation := true }
 -- PCH, BCH, unknown LCIDs.
 #guard pchReceive true true == [.attemptDecode, .deliverToUpperLayers]
 #guard pchReceive true false == [.attemptDecode] && pchReceive false true == []
