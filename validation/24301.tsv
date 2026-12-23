@@ -2770,3 +2770,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-007	FiveGLean.TS24301.PdnTypes.m
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-008	FiveGLean.TS24301.PdnTypes.mayActivateIu	950f6ecdbc5f2601	f0f93c837f634f32	02ec4ffe30534f33	p.r99Qos
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.1.5-001	FiveGLean.TS24301.PdnTypes.deactivatesIsr	e9be01f7a3314dd9	1717f97e86b0741b	a36a6ad91b8a395b	only the inter-system change event is covered, and the change of TIN and the timer are not expressed
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.1.5-002	FiveGLean.TS24301.PdnTypes.deactivatesIsr	0801f693386ed864	1717f97e86b0741b	a36a6ad91b8a395b	the change from S1 mode is not an input and the effect is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.1-001	FiveGLean.TS24301.PdnTypes.releaseAddresses	dbdae8d07c83fb19	39b1138d25d90611	eb0799382a53d833	that the deactivated bearer is the default one is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-002	FiveGLean.TS24301.PdnTypes.requestIpType	720c2e2933b30598	4afcd10e5d693b82	9d3dc0e7e72b5eaf	dual stack capability and the absence of an allocated address are not conditions
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-003	FiveGLean.TS24301.PdnTypes.requestIpType	664823dcea602f2e	4afcd10e5d693b82	9d3dc0e7e72b5eaf	s.singleAddressOnly && s.allocated4 && !wants4
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-004	FiveGLean.TS24301.PdnTypes.requestIpType	5bdfae7821921f6d	4afcd10e5d693b82	9d3dc0e7e72b5eaf	s.singleAddressOnly && s.allocated6 && wants4
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-007	FiveGLean.TS24301.PdnTypes.requestIpType	77b40928d13f4d4a	4afcd10e5d693b82	9d3dc0e7e72b5eaf	if s.unknown then .ipv4v6
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.2.2-001	FiveGLean.TS24301.PdnTypes.requestPdnType	695644f30ee50e9d	10ccf5321af23429	c0a64bb6bd663f07	only introduces the list of the PDN type cases
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-005	FiveGLean.TS24301.PdnTypes.requestPdnType	7607322b50513098	10ccf5321af23429	c0a64bb6bd663f07	if s.ipv4 && !s.ipv6 && !s.unknown then .ipv4
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-006	FiveGLean.TS24301.PdnTypes.requestPdnType	67f1337ca84a18d0	10ccf5321af23429	c0a64bb6bd663f07	else if s.ipv6 && !s.ipv4 && !s.unknown then .ipv6
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-008	FiveGLean.TS24301.PdnTypes.requestFor	e90820f287a9e70c	29cd47cc66f4711a	29addf9f833d2487	⟨ip, dhcpv4⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-009	FiveGLean.TS24301.PdnTypes.requestFor	9a878d0a1c57ea06	29cd47cc66f4711a	29addf9f833d2487	if nonIp then ⟨.nonIp, false⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-010	FiveGLean.TS24301.PdnTypes.requestFor	347f9224e43e0bc0	29cd47cc66f4711a	29addf9f833d2487	if ethernet then ⟨.ethernet, false⟩
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-012	FiveGLean.TS24301.PdnTypes.grantLimited	32365399723a2ec7	2134179fabcc5844	c0c828044cbeecc7	the IPv4v6 request is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-013	FiveGLean.TS24301.PdnTypes.grantLimited	97979af2fb682f3b	2134179fabcc5844	c0c828044cbeecc7	.subscriptionV4 | .gatewayV4 => ⟨.ipv4, some 50⟩
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-019	FiveGLean.TS24301.PdnTypes.grantLimited	9da3ae18586ae1b5	2134179fabcc5844	c0c828044cbeecc7	the IPv4v6 request is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-020	FiveGLean.TS24301.PdnTypes.grantLimited	97979af2fb682f3b	2134179fabcc5844	c0c828044cbeecc7	.subscriptionV6 | .gatewayV6 => ⟨.ipv6, some 51⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-011	FiveGLean.TS24301.PdnTypes.grant	435c849703b0db3a	fe8bde48f5eb0914	95829fcc9b51785b	if requested = .ipv4v6 then grantLimited limit
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-026	FiveGLean.TS24301.PdnTypes.grant	78646cbbe16997bc	fe8bde48f5eb0914	95829fcc9b51785b	if requested = .ipv4v6 then grantLimited limit
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-027	FiveGLean.TS24301.PdnTypes.grant	d9beb544ac643ea1	fe8bde48f5eb0914	95829fcc9b51785b	grantLimited limit
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-014	FiveGLean.TS24301.PdnTypes.stillBanned	cb7474541c78f1aa	315bdeac662e0bba	b156ef227b63060f	the APN and the PDN type asked are not conditions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-015	FiveGLean.TS24301.PdnTypes.stillBanned	7eba2af660a1417a	315bdeac662e0bba	b156ef227b63060f	the APN and the PDN type asked are not conditions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-017	FiveGLean.TS24301.PdnTypes.stillBanned	346f8e3be1d2af05	315bdeac662e0bba	b156ef227b63060f	the APN and the PDN type asked are not conditions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-018	FiveGLean.TS24301.PdnTypes.stillBanned	6ffcb608ecff2b50	315bdeac662e0bba	b156ef227b63060f	the APN and the PDN type asked are not conditions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-021	FiveGLean.TS24301.PdnTypes.mayRequestOtherType	cb7474541c78f1aa	0497635f00d4dfec	e4383bb65f997923	the APN and the PDN type asked are not conditions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-022	FiveGLean.TS24301.PdnTypes.mayRequestOtherType	7eba2af660a1417a	0497635f00d4dfec	e4383bb65f997923	the APN and the PDN type asked are not conditions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-024	FiveGLean.TS24301.PdnTypes.mayRequestOtherType	346f8e3be1d2af05	0497635f00d4dfec	e4383bb65f997923	the APN and the PDN type asked are not conditions
