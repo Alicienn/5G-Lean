@@ -2970,3 +2970,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-023	FiveGLean.TS24301.RrcCause
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-024	FiveGLean.TS24301.RrcCause.tau_lowPriority_calls	1afb623e635f23b2	01c5ac008934b549	4666844b210c29c7	an example with default values, not the rule
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-025	FiveGLean.TS24301.RrcCause.tau_lowPriority_calls	805a1e453d3cff83	01c5ac008934b549	4666844b210c29c7	an example with default values, not the rule
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-026	FiveGLean.TS24301.RrcCause.tau_lowPriority_sms	2864aba641e68a4a	48c161138cc6e433	8cf181da8506406f	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-064	FiveGLean.TS24301.RrcCause.extended_packet	b0a5e21af3cc0291	b2e746f2952de346	3303b41fb73866c7	p.emergency = true → (extended (.packetViaS1 p)).cause = .emergencyCall
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-065	FiveGLean.TS24301.RrcCause.extended_packet	9bc59564691f589d	b2e746f2952de346	3303b41fb73866c7	p.emergency = true → (extended (.packetViaS1 p)).cause = .emergencyCall
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-066	FiveGLean.TS24301.RrcCause.extended_packet	aa56884f1e51313b	b2e746f2952de346	3303b41fb73866c7	p.pagingPs = true →
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-067	FiveGLean.TS24301.RrcCause.extended_csFallback	840cbbfb1371bffd	fbbeaa19d4dc7989	444069f69789c50f	extended .oneXCsFallback = ⟨.moData, .originatingCalls⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-068	FiveGLean.TS24301.RrcCause.extended_csFallback	f81742feafbd8431	fbbeaa19d4dc7989	444069f69789c50f	extended .moCsFallback = ⟨.moData, .moCsFallback⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-069	FiveGLean.TS24301.RrcCause.extended_csFallback	db06dab48f47976b	fbbeaa19d4dc7989	444069f69789c50f	extended .mtCsFallback = ⟨.mtAccess, .terminatingCalls⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-070	FiveGLean.TS24301.RrcCause.extended_csFallback	0be8f6a3159a812f	fbbeaa19d4dc7989	444069f69789c50f	extended .csFallbackEmergency = ⟨.emergencyCall, .emergencyCalls⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-001	FiveGLean.TS24301.RrcCause.select	df9522ce7b828f81	7aead72573d4ebee	ac92a04ad1c0f98f	.attach a => RrcCause.attach a
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-002	FiveGLean.TS24301.RrcCause.select	ac3f0774759b5836	7aead72573d4ebee	ac92a04ad1c0f98f	.attach a => RrcCause.attach a
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-4.5-003	FiveGLean.TS24301.Eutra.planAfter	97b48662f9e4a06d	652b6be6ffe91ec6	6eaf89741ba8a58f	only introduces the list of steps
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-004	FiveGLean.TS24301.Eutra.planAfter	3a9ee17d39d61178	652b6be6ffe91ec6	6eaf89741ba8a58f	the eligibility of the other access technology is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-005	FiveGLean.TS24301.Eutra.planAfter	87dfdff548140b4b	652b6be6ffe91ec6	6eaf89741ba8a58f	the implementation option of another access technology of the chosen PLMN is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-006	FiveGLean.TS24301.Eutra.planAfter	5e442a5f13070a6f	652b6be6ffe91ec6	6eaf89741ba8a58f	reason ≠ .detachEpsOnly
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-007	FiveGLean.TS24301.Eutra.planWithoutAlternative	8fa30560e99aa829	91cb500902eb94e5	3836da94dcd415c7	if n1Disabled then .reenableBothModes
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-008	FiveGLean.TS24301.Eutra.planWithoutAlternative	d3e56bf2f37cf662	91cb500902eb94e5	3836da94dcd415c7	else if !supportsN1 then .reenableEutra
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-009	FiveGLean.TS24301.Eutra.planWithoutAlternative	fd14c43185ed5583	91cb500902eb94e5	3836da94dcd415c7	else .mayReenableEutra
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-4.5-011	FiveGLean.TS24301.Eutra.onRedirection	dc95ad619b75b13c	61f9c34e7a536da6	3bd088011b422533	only introduces the list of steps
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-012	FiveGLean.TS24301.Eutra.onNoCell	8f21bd1ad18564eb	b902023ec93cee4c	0b089ad8131a9e37	the camping, the state and the re-enabling are only a constructor name
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-013	FiveGLean.TS24301.Eutra.onNoCell	88a80270c76bbcbf	b902023ec93cee4c	0b089ad8131a9e37	the camping, the state and the re-enabling are only a constructor name
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-014	FiveGLean.TS24301.Eutra.reenablesAtSelection	98e763ea8bc42613	5ee66c42fba4f044	06d2ce108d0f2dc3	reason ≠ .detachEpsOnly && !alreadyReenabled
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-015	FiveGLean.TS24301.Eutra.reenablesAtSelection	bf9f6707bb364571	5ee66c42fba4f044	06d2ce108d0f2dc3	reason ≠ .detachEpsOnly
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-016	FiveGLean.TS24301.Eutra.reenablesAtSelection	29997f93a9623bd8	5ee66c42fba4f044	06d2ce108d0f2dc3	!alreadyReenabled
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-017	FiveGLean.TS24301.Eutra.reenablesAfterHandover	d065621e98e9eb3a	385ff89a45918de2	46e93d228b951b07	newPlmn && !equivalent && !memorized
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-018	FiveGLean.TS24301.Eutra.memorize	84aa4b65bb6df05c	a37b40a5d90ed8a7	f88bb7385a9d3f5b	the conditions and the use in later selections are missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-039	FiveGLean.TS24301.Eutra.memorize	79bf894a8f16d284	a37b40a5d90ed8a7	f88bb7385a9d3f5b	plmn :: m.plmns

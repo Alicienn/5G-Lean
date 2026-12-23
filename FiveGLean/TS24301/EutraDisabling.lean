@@ -41,13 +41,38 @@ inductive Plan where
   | mayReenableEutra
   deriving DecidableEq, Repr
 
-/-- Choose another access technology that is not restricted, else a PLMN selection, which may
-re-enable unless the detach for EPS services caused the disabling. -/
-@[req "REQ-24301-4.5-003", req "REQ-24301-4.5-004", req "REQ-24301-4.5-005",
-  req "REQ-24301-4.5-006"]
+/-- Another access technology if one is found, else a PLMN selection, which may re-enable unless
+the detach for EPS services caused the disabling. -/
+@[req "REQ-24301-4.5-006"]
 def planAfter (otherRatFound : Bool) (reason : Reason) : Plan :=
   if otherRatFound then .otherRatOfEquivalentPlmn
   else .plmnSelection (decide (reason ≠ .detachEpsOnly))
+
+/-- The other access technologies. -/
+inductive Rat where
+  | geran
+  | utran
+  | ngRan
+  deriving DecidableEq, Repr
+
+/-- The access technology taken instead of E-UTRA: not restricted, of the registered or an
+equivalent PLMN, and NG-RAN only while the N1 mode capability is not disabled. -/
+@[req "REQ-24301-4.5-004"]
+def maySelectInstead (rat : Rat) (registeredOrEquivalentPlmn restricted n1Disabled : Bool) :
+    Bool :=
+  registeredOrEquivalentPlmn && !restricted && (rat != .ngRan || !n1Disabled)
+
+/-- What remains when no such access technology is found. -/
+inductive Fallback where
+  | plmnSelection
+  | otherRatOfChosenPlmn
+  deriving DecidableEq, Repr
+
+/-- Without another access technology of those PLMNs, or without a registered PLMN: a PLMN
+selection or, as an implementation option, another access technology of the chosen PLMN. -/
+@[req "REQ-24301-4.5-005"]
+def fallbacks (otherRatFound registeredPlmn : Bool) : List Fallback :=
+  if !otherRatFound || !registeredPlmn then [.plmnSelection, .otherRatOfChosenPlmn] else []
 
 /-- With no allowed combination at all: re-enable both modes, re-enable E-UTRA, or possibly
 re-enable. -/
@@ -72,15 +97,26 @@ inductive Redirect where
 
 /-- Without an indication of a suitable 5GCN cell the UE searches one; with it, it selects the
 5GCN. -/
-@[req "REQ-24301-4.5-011"]
 def onRedirection (cellConnected supportsCiot : Bool) : Redirect :=
   if cellConnected && supportsCiot then .selectCoreNetwork else .searchCell5gc
 
-/-- If no suitable cell is found the UE may camp on the EPC cell in LIMITED-SERVICE with a timer
-after which it may re-enable, in NB-S1 and in WB-S1 mode. -/
+/-- The implementation option when no suitable 5GCN cell is found. -/
+structure CampOnEpc where
+  remainOnEpcCell : Bool
+  mayStartTimer : Bool
+  emmState : String
+  mayReenableAtExpiry : Bool
+  deriving DecidableEq, Repr
+
+/-- Without a suitable cell connected to the 5GCN that supports CIoT optimizations of the UE, in
+NB-S1 as in WB-S1 mode, the UE may stay camped on the EPC cell in limited service, with a timer
+at whose expiry it may re-enable E-UTRA. -/
 @[req "REQ-24301-4.5-012", req "REQ-24301-4.5-013"]
-def onNoCell (found mayCamp : Bool) : Option Redirect :=
-  if !found && mayCamp then some .campAndWait else none
+def onNoSuitableCell (suitableCellFound takesOption : Bool) : Option CampOnEpc :=
+  if !suitableCellFound && takesOption then
+    some { remainOnEpcCell := true, mayStartTimer := true,
+           emmState := "EMM-REGISTERED.LIMITED-SERVICE", mayReenableAtExpiry := true }
+  else none
 
 /-! ## Re-enabling at PLMN selection, handover and configuration -/
 
@@ -103,10 +139,23 @@ structure Memory where
   disabled : Bool := false
   deriving DecidableEq, Repr
 
-/-- The PLMN is memorized, also after a re-enabling caused by a PLMN selection for IMS voice and
-CS fallback. -/
-@[req "REQ-24301-4.5-018", req "REQ-24301-4.5-039"]
+/-- The PLMN in which E-UTRA is disabled is memorized. -/
+@[req "REQ-24301-4.5-039"]
 def memorize (m : Memory) (plmn : Nat) : Memory := { m with plmns := plmn :: m.plmns }
+
+/-- The memory after a PLMN selection and the PLMNs it leaves as E-UTRA candidates. -/
+structure Selectable where
+  memory : Memory
+  eutraCandidates : List Nat
+  deriving DecidableEq, Repr
+
+/-- A UE that had disabled E-UTRA for lack of IMS voice and CS fallback, and re-enables it at a
+PLMN selection, memorizes the PLMN and uses that memory in later selections. -/
+@[req "REQ-24301-4.5-018"]
+def reenableAtSelection (m : Memory) (noImsVoiceNoCsfb reenabled : Bool) (plmn : Nat)
+    (plmns : List Nat) : Selectable :=
+  let m' := if noImsVoiceNoCsfb && reenabled then memorize m plmn else m
+  { memory := m', eutraCandidates := plmns.filter fun p => p ∉ m'.plmns }
 
 /-- Disabling for EMM cause #15 with "E-UTRAN not allowed", when configured. -/
 @[req "REQ-24301-4.5-019", req "REQ-24301-4.5-020"]

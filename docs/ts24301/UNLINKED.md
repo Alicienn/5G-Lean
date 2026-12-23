@@ -276,3 +276,4 @@ only introduces the list of options.
 procedure of TS 24.008.
 6.6.1.3-004 only permits the MSISDN notification procedure of TS 24.008.
 6.6.4.3-001, 6.6.5.3-002, 6.7-001 and 6.7-006 only introduce a list of actions.
+4.5-003 and 4.5-011 only introduce a list of steps.
