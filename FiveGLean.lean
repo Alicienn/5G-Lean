@@ -141,6 +141,7 @@ import FiveGLean.TS38304.Paging
 import FiveGLean.TS38300
 import FiveGLean.TS38304.CellSelection
 import FiveGLean.TS38304.Reselection
+import FiveGLean.TS38305
 import FiveGLean.TS38306
 import FiveGLean.TS38331.Timers
 import FiveGLean.TS38331.Messages

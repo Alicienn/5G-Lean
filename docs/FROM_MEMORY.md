@@ -155,3 +155,5 @@ conversion leaves blank).
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
+| 38.305 | 8.10.1, 8.10.4 | `FiveGLean.TS38305.NrppaProcedures.roundTripTimes` | none | the text says the LMF determines the RTT from the UE and gNB Rx-Tx time differences without giving the combination; their sum is used (TS 38.215 definitions) | unchecked |
+| 38.305 | 8.4.1 | `FiveGLean.TS38305.RatIndependent.verticalFromPressure` | none | no conversion from pressure to height is given; a linear gradient is assumed | unchecked |
