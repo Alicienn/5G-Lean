@@ -24,25 +24,29 @@ inductive SmallDataMessage where
   | dlNasTransport
   deriving DecidableEq, Repr
 
-/-- What the current NAS security context of that connection does to a message:
-the service request is partially ciphered, the transports wholly ciphered; all
-are integrity protected. -/
+/-- What the NAS security context of a connection does to a message: the service request
+is partially ciphered, the transports wholly ciphered; all are integrity protected. -/
 structure NasTreatment where
+  connection : Nat
   integrity : Bool
   wholeCiphered : Bool
   containerCiphered : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.16.1.1-001" "REQ-33501-6.16.1.1-004" "REQ-33501-6.16.1.1-006"]
-def smallDataTreatment : SmallDataMessage → NasTreatment
-  | .controlPlaneServiceRequest => ⟨true, false, true⟩
-  | .ulNasTransport => ⟨true, true, false⟩
-  | .dlNasTransport => ⟨true, true, false⟩
+/-- Each message uses the current context of the NAS connection it is sent on. -/
+def smallDataTreatment (connection : Nat) : SmallDataMessage → NasTreatment
+  | .controlPlaneServiceRequest => ⟨connection, true, false, true⟩
+  | .ulNasTransport => ⟨connection, true, true, false⟩
+  | .dlNasTransport => ⟨connection, true, true, false⟩
 
-theorem smallData_protected (m : SmallDataMessage) :
-    (smallDataTreatment m).integrity = true ∧
-      ((smallDataTreatment m).wholeCiphered || (smallDataTreatment m).containerCiphered) = true := by
-  cases m <;> decide
+@[req "REQ-33501-6.16.1.1-001"]
+theorem service_request_partially_ciphered (n : Nat) :
+    smallDataTreatment n .controlPlaneServiceRequest = ⟨n, true, false, true⟩ := rfl
+
+@[req "REQ-33501-6.16.1.1-004" "REQ-33501-6.16.1.1-006"]
+theorem nas_transport_protected (n : Nat) :
+    smallDataTreatment n .ulNasTransport = ⟨n, true, true, false⟩ ∧
+      smallDataTreatment n .dlNasTransport = ⟨n, true, true, false⟩ := ⟨rfl, rfl⟩
 
 /-- The receiver verifies integrity and only then deciphers. -/
 @[req "REQ-33501-6.16.1.1-002" "REQ-33501-6.16.1.1-005" "REQ-33501-6.16.1.1-007"]
@@ -61,9 +65,9 @@ structure CpReestablishRequest where
   ulNasMac : Octets
   deriving DecidableEq, Repr
 
-/-- The UE may re-establish after a radio link failure; the request carries the
-5 low bits of the NAS COUNT used for UL_NAS_MAC. -/
-@[req "REQ-33501-6.16.1.2-001" "REQ-33501-6.16.1.2-002"]
+/-- The request carries the truncated 5G-S-TMSI, the 5 low bits of the NAS COUNT used for
+UL_NAS_MAC, and UL_NAS_MAC. -/
+@[req "REQ-33501-6.16.1.2-002"]
 def cpReestablishRequest (truncated count : Nat) (ulNasMac : Octets) : CpReestablishRequest :=
   ⟨truncated, count % 32, ulNasMac⟩
 
@@ -73,21 +77,42 @@ def cpRelocationIndication (recreate : Nat → Nat) (r : CpReestablishRequest) (
     Nat × Nat × Octets × Nat :=
   (recreate r.truncatedSTmsi, r.countLsb, r.ulNasMac, cellId)
 
-/-- DL_NAS_MAC is the last 16 bits of the already computed XNAS-MAC. -/
-@[req "REQ-33501-6.16.1.2-005" "REQ-33501-6.16.1.2-006"]
-def dlNasMac (xnasMac : Octets) : Octets := lsb 2 xnasMac
-
-/-- The UE completes the re-establishment only when DL_NAS_MAC matches. -/
-@[req "REQ-33501-6.16.1.2-007" "REQ-33501-6.16.1.2-008"]
-def ueAcceptsCpReestablishment (stored received : Octets) : Bool := stored == received
-
 /-- The 32-bit NAS-MAC splits into UL_NAS_MAC (first 16 bits) and XDL_NAS_MAC (last 16 bits)
 (clause 6.16.1.2). -/
-@[req "REQ-33501-6.16.1.2-001" "REQ-33501-6.16.1.2-002"]
 def nasMacParts (nasMac : Octets) : Octets × Octets := (nasMac.take 2, lsb 2 nasMac)
 
 /-- The AMF compares the received UL_NAS_MAC with the first 16 bits of its own XNAS-MAC. -/
 def amfChecksUlNasMac (xnasMac received : Octets) : Bool := xnasMac.take 2 == received
+
+/-- DL_NAS_MAC, the last 16 bits of the already computed XNAS-MAC, goes to the ng-eNB in
+the Connection Establishment Indication when UL_NAS_MAC matches. -/
+def amfConnectionEstablishmentIndication (xnasMac ulNasMac : Octets) : Option Octets :=
+  if amfChecksUlNasMac xnasMac ulNasMac then some (lsb 2 xnasMac) else none
+
+@[req "REQ-33501-6.16.1.2-005"]
+theorem dl_nas_mac_is_last_16_bits (x u d : Octets)
+    (h : amfConnectionEstablishmentIndication x u = some d) : d = lsb 2 x := by
+  unfold amfConnectionEstablishmentIndication at h
+  split at h <;> simp at h
+  exact h.symm
+
+/-- The DL_NAS_MAC field of the RRCConnectionReestablishment of the ng-eNB. -/
+structure CpReestablishment where
+  dlNasMac : Octets
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.16.1.2-006"]
+def ngEnbReestablishment (fromAmf : Option Octets) : Option CpReestablishment :=
+  fromAmf.map fun m => ⟨m⟩
+
+/-- The UE completes the re-establishment only when DL_NAS_MAC matches. -/
+def ueAcceptsCpReestablishment (stored received : Octets) : Bool := stored == received
+
+@[req "REQ-33501-6.16.1.2-007" "REQ-33501-6.16.1.2-008"]
+theorem ue_completes_only_on_match (stored : Octets) (r : CpReestablishment) :
+    ueAcceptsCpReestablishment stored r.dlNasMac = true ↔ r.dlNasMac = stored := by
+  rw [ueAcceptsCpReestablishment, beq_iff_eq]
+  exact eq_comm
 
 theorem nasMac_parts_cover (m : Octets) (h : m.length = 4) :
     (nasMacParts m).1 ++ (nasMacParts m).2 = m := by
@@ -103,32 +128,39 @@ theorem genuine_reestablishment (m : Octets) :
 
 /-! ## User Plane CIoT optimisation: suspend and resume (clause 6.16.2) -/
 
-/-- Resume may happen in the same or another ng-eNB, with or without early data
-transmission. -/
-@[req "REQ-33501-6.16.2.1-001" "REQ-33501-6.16.2.1-002"]
-inductive ResumeVariant where
-  | sameNgEnb (earlyData : Bool)
-  | otherNgEnb (earlyData : Bool)
+/-- The AMF's next hop: NCC and the synchronisation input of the next NH. -/
+structure AmfNh where
+  ncc : Nat
+  sync : Octets
   deriving DecidableEq, Repr
 
-/-- A fresh next hop when local policy asks for one. -/
-@[req "REQ-33501-6.16.2.2-001" "REQ-33501-6.16.2.2-002" "REQ-33501-6.16.2.2-003"]
-def amfOnSuspend (kamf : Octets) (policyNewNh : Bool) (ncc : Nat) (sync : Octets) :
-    Option (Octets × Nat) :=
-  if policyNewNh then some (nextHop kamf sync, (ncc + 1) % 8) else none
+/-- On an N2 Suspend or Resume Request the AMF checks its policy: a new pair increases the
+NCC, is kept and is sent in the response. -/
+def amfOnSuspendOrResume (kamfKey : Octets) (policyNewNh : Bool) (st : AmfNh) :
+    AmfNh × Option (Octets × Nat) :=
+  if policyNewNh then
+    (⟨(st.ncc + 1) % 8, nextHop kamfKey st.sync⟩, some (nextHop kamfKey st.sync, (st.ncc + 1) % 8))
+  else (st, none)
 
-/-- The same rule applies on resume to the same ng-eNB. -/
-@[req "REQ-33501-6.16.2.4-004" "REQ-33501-6.16.2.4-005" "REQ-33501-6.16.2.4-006"]
-def amfOnResume (kamf : Octets) (policyNewNh : Bool) (ncc : Nat) (sync : Octets) :
-    Option (Octets × Nat) :=
-  amfOnSuspend kamf policyNewNh ncc sync
+@[req "REQ-33501-6.16.2.2-001" "REQ-33501-6.16.2.2-002" "REQ-33501-6.16.2.2-003"
+  "REQ-33501-6.16.2.4-004"]
+theorem amf_fresh_pair (k : Octets) (st : AmfNh) :
+    amfOnSuspendOrResume k true st =
+      (⟨(st.ncc + 1) % 8, nextHop k st.sync⟩, some (nextHop k st.sync, (st.ncc + 1) % 8)) := rfl
+
+@[req "REQ-33501-6.16.2.4-005" "REQ-33501-6.16.2.4-006"]
+theorem amf_keeps_pair_without_policy (k : Octets) (st : AmfNh) (p : Bool)
+    (h : (amfOnSuspendOrResume k p st).2 ≠ none) :
+    p = true ∧ (amfOnSuspendOrResume k p st).2 =
+      some ((amfOnSuspendOrResume k p st).1.sync, (amfOnSuspendOrResume k p st).1.ncc) := by
+  cases p <;> simp [amfOnSuspendOrResume] at h ⊢
 
 /-- A new {NH, NCC} pair replaces any unused one. -/
-@[req "REQ-33501-6.16.2.2-004" "REQ-33501-6.16.2.4-007" "REQ-33501-6.16.2.4-008"]
+@[req "REQ-33501-6.16.2.2-004" "REQ-33501-6.16.2.4-007"]
 def ngEnbStorePair (unused fresh : Option (Octets × Nat)) : Option (Octets × Nat) :=
   fresh.or unused
 
-/-- The AS context of a UE at the ng-eNB. -/
+/-- The AS context of a UE at the ng-eNB or the UE. -/
 structure CiotAsContext where
   kgnb : Option Octets
   krrcInt : Option Octets
@@ -140,32 +172,52 @@ structure CiotAsContext where
   iRnti : Option Nat := none
   deriving DecidableEq, Repr
 
+/-- The RRC Release that suspends the connection. -/
+structure CiotSuspendRelease where
+  rrcSuspend : Bool
+  ciphered : Bool
+  integrityProtected : Bool
+  iRnti : Nat
+  ncc : Nat
+  deriving DecidableEq, Repr
+
 /-- Suspend: the release carries a fresh I-RNTI and the NCC of the unused pair
 when there is one. All keys but K_RRCint are deleted; K_gNB is kept only when the
 NCC sent is the current one. -/
-@[req "REQ-33501-6.16.2.2-008" "REQ-33501-6.16.2.2-009" "REQ-33501-6.16.2.2-010" "REQ-33501-6.16.2.2-013"]
-def suspend (c : CiotAsContext) (iRnti : Nat) : CiotAsContext × Nat :=
+def suspend (c : CiotAsContext) (iRnti : Nat) : CiotAsContext × CiotSuspendRelease :=
   let sent := match c.nh with | some p => p.2 | none => c.ncc
   ({ c with
       krrcEnc := none, kupEnc := none, kupInt := none,
       kgnb := if sent = c.ncc then c.kgnb else none,
-      iRnti := some iRnti }, sent)
+      iRnti := some iRnti }, ⟨true, true, true, iRnti, sent⟩)
+
+@[req "REQ-33501-6.16.2.2-005" "REQ-33501-6.16.2.2-006" "REQ-33501-6.16.2.2-013"]
+theorem release_protected_with_irnti (c : CiotAsContext) (i : Nat) :
+    (suspend c i).2.rrcSuspend = true ∧ (suspend c i).2.ciphered = true ∧
+      (suspend c i).2.integrityProtected = true ∧ (suspend c i).2.iRnti = i ∧
+      (suspend c i).1.iRnti = some i := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+@[req "REQ-33501-6.16.2.2-008" "REQ-33501-6.16.2.2-009"]
+theorem release_ncc (c : CiotAsContext) (i : Nat) :
+    (suspend c i).2.ncc = (c.nh.map (·.2)).getD c.ncc := by
+  cases h : c.nh <;> simp [suspend, h]
 
 @[req "REQ-33501-6.16.2.2-011" "REQ-33501-6.16.2.2-012"]
 theorem suspend_kgnb (c : CiotAsContext) (i : Nat) :
-    (suspend c i).1.kgnb = if (suspend c i).2 = c.ncc then c.kgnb else none := rfl
+    (suspend c i).1.kgnb = (if (suspend c i).2.ncc = c.ncc then c.kgnb else none) ∧
+      (suspend c i).1.nh = c.nh ∧ (suspend c i).1.ncc = c.ncc := ⟨rfl, rfl, rfl⟩
 
+@[req "REQ-33501-6.16.2.2-010"]
 theorem suspend_keeps_only_rrcInt (c : CiotAsContext) (i : Nat) :
     (suspend c i).1.krrcInt = c.krrcInt ∧ (suspend c i).1.krrcEnc = none ∧
       (suspend c i).1.kupEnc = none ∧ (suspend c i).1.kupInt = none := by
   simp [suspend]
 
-/-- The release is ciphered and integrity protected; the I-RNTI identifies the
-context and its UE part differs from the previous one. -/
-@[req "REQ-33501-6.16.2.2-005" "REQ-33501-6.16.2.2-006" "REQ-33501-6.16.2.2-007"]
+/-- The UE part of the new I-RNTI differs from the previous one. -/
 def freshIRnti (previous : Option Nat) (candidate : Nat) : Nat :=
   if previous = some candidate then candidate + 1 else candidate
 
+@[req "REQ-33501-6.16.2.2-007"]
 theorem freshIRnti_differs (p c : Nat) : freshIRnti (some p) c ≠ p := by
   unfold freshIRnti
   split <;> rename_i h
@@ -176,34 +228,102 @@ theorem freshIRnti_differs (p c : Nat) : freshIRnti (some p) c ≠ p := by
 
 /-- The UE stores the received NCC only after decryption and integrity check. -/
 @[req "REQ-33501-6.16.2.2-014" "REQ-33501-6.16.2.2-015"]
-def ueOnSuspendRelease (integrityOk : Bool) (stored received : Nat) : Nat :=
-  if integrityOk then received else stored
+def ueOnSuspendRelease (decipheredAndVerified : Bool) (stored received : Nat) : Nat :=
+  if decipheredAndVerified then received else stored
 
-/-- The inputs of the ShortResumeMAC-I: current K_RRCint, BEARER, DIRECTION and
+/-- The inputs of the ShortResumeMAC-I: the current K_RRCint, BEARER, DIRECTION and
 COUNT all ones, over VarShortResumeMAC-Input. -/
-@[req "REQ-33501-6.16.2.3-005" "REQ-33501-6.16.2.3-007"]
+structure VarShortResumeInput where
+  sourceCRnti : Nat
+  sourcePci : Nat
+  resumeConstant : Nat
+  targetCellId : Nat
+  deriving DecidableEq, Repr
+
 structure ShortMacInputs where
   key : Octets
   bearer : Nat := 31
   direction : Nat := 1
   count : Nat := 2 ^ 32 - 1
-  message : Octets
+  message : VarShortResumeInput
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.16.2.3-004" "REQ-33501-6.16.2.3-006"]
-def shortResumeInputs (krrcInt varInput : Octets) : ShortMacInputs :=
-  { key := krrcInt, message := varInput }
+def shortResumeInputs (krrcInt : Octets) (v : VarShortResumeInput) : ShortMacInputs :=
+  { key := krrcInt, message := v }
 
-/-- The 16-bit token sent with the I-RNTI, computed with the stored EIA. -/
-@[req "REQ-33501-6.16.2.3-001" "REQ-33501-6.16.2.3-002" "REQ-33501-6.16.2.3-003" "REQ-33501-6.16.2.3-008"]
-def shortResumeMacI (eia : ShortMacInputs → Octets) (iRnti : Nat) (krrcInt varInput : Octets) :
-    Nat × Octets :=
-  (iRnti, lsb 2 (eia (shortResumeInputs krrcInt varInput)))
+@[req "REQ-33501-6.16.2.3-004" "REQ-33501-6.16.2.3-005" "REQ-33501-6.16.2.3-006"
+  "REQ-33501-6.16.2.3-007"]
+theorem shortResume_inputs (k : Octets) (v : VarShortResumeInput) :
+    (shortResumeInputs k v).key = k ∧ (shortResumeInputs k v).bearer = 31 ∧
+      (shortResumeInputs k v).direction = 1 ∧ (shortResumeInputs k v).count = 2 ^ 32 - 1 :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
-/-- The keys for resumption come from a K_NG-RAN* for the target cell, derived
-even when the UE resumes in the same cell. -/
-@[req "REQ-33501-6.16.2.3-009" "REQ-33501-6.16.2.3-010" "REQ-33501-6.16.2.4-001" "REQ-33501-6.16.2.4-002"]
-def resumeKey (kgnbOrNh pci earfcn : Octets) : Octets := kngranStarEutra kgnbOrNh pci earfcn
+@[req "REQ-33501-6.16.2.3-008"]
+theorem shortResume_message (k : Octets) (c p r t : Nat) :
+    (shortResumeInputs k ⟨c, p, r, t⟩).message = ⟨c, p, r, t⟩ := rfl
+
+/-- The RRC Resume Request: the stored I-RNTI and the 16-bit ShortResumeMAC-I computed with
+the stored EIA and K_RRCint. -/
+def ueCiotResumeRequest (c : CiotAsContext) (eia : ShortMacInputs → Octets)
+    (v : VarShortResumeInput) : Option (Nat × Octets) :=
+  c.iRnti.bind fun i => c.krrcInt.map fun k => (i, lsb 2 (eia (shortResumeInputs k v)))
+
+@[req "REQ-33501-6.16.2.3-001" "REQ-33501-6.16.2.3-002" "REQ-33501-6.16.2.3-003"]
+theorem resume_request_uses_stored (c : CiotAsContext) (e : ShortMacInputs → Octets)
+    (v : VarShortResumeInput) (i : Nat) (m : Octets) (h : ueCiotResumeRequest c e v = some (i, m)) :
+    c.iRnti = some i ∧ ∃ k, c.krrcInt = some k ∧ m = lsb 2 (e (shortResumeInputs k v)) := by
+  unfold ueCiotResumeRequest at h
+  cases hi : c.iRnti <;> simp [hi] at h
+  obtain ⟨k, hk, rfl, rfl⟩ := h
+  exact ⟨rfl, k, hk, rfl⟩
+
+/-- K_NG-RAN* for the target cell from the unused NH (vertical) or K_gNB (horizontal),
+derived even when the UE resumes in the cell where it was suspended. -/
+def resumeKey (c : CiotAsContext) (pci earfcn : Octets) : Option Octets :=
+  ((c.nh.map (·.1)).or c.kgnb).map fun base => kngranStarEutra base pci earfcn
+
+@[req "REQ-33501-6.16.2.3-009" "REQ-33501-6.16.2.4-002"]
+theorem resume_key_derivation (c : CiotAsContext) (pci earfcn base : Octets)
+    (h : (c.nh.map (·.1)).or c.kgnb = some base) :
+    resumeKey c pci earfcn = some (kngranStarEutra base pci earfcn) := by
+  simp [resumeKey, h]
+
+/-- The RRC and UP keys from the new K_NG-RAN*, with the algorithms of the source cell. -/
+@[req "REQ-33501-6.16.2.3-010"]
+def resumeAsKeys (kng : Octets) (ciphering integrity : UInt8) : CiotAsContext :=
+  { kgnb := some kng, krrcInt := some (algKey kng .rrcInt integrity 128),
+    krrcEnc := some (algKey kng .rrcEnc ciphering 128),
+    kupEnc := some (algKey kng .upEnc ciphering 128),
+    kupInt := some (algKey kng .upInt integrity 128), ncc := 0 }
+
+/-- The UE AS security context of the Retrieve UE Context Response. -/
+structure RetrievedContext where
+  kng : Octets
+  ncc : Nat
+  epsCapabilities : Octets
+  upPolicy : Octets
+  upActivation : Bool × Bool
+  ciphering : UInt8
+  integrity : UInt8
+  deriving DecidableEq, Repr
+
+/-- The source ng-eNB answers the Retrieve UE Context Request with the context holding the
+new K_NG-RAN*. -/
+def ngEnbRetrieveResponse (c : CiotAsContext) (pci earfcn caps policy : Octets)
+    (up : Bool × Bool) (cipher integ : UInt8) : Option RetrievedContext :=
+  (resumeKey c pci earfcn).map fun k =>
+    ⟨k, (c.nh.map (·.2)).getD c.ncc, caps, policy, up, cipher, integ⟩
+
+@[req "REQ-33501-6.16.2.3-011" "REQ-33501-6.16.2.3-012"]
+theorem retrieved_context (c : CiotAsContext) (pci e caps pol : Octets) (up : Bool × Bool)
+    (ci ig : UInt8) (r : RetrievedContext)
+    (h : ngEnbRetrieveResponse c pci e caps pol up ci ig = some r) :
+    some r.kng = resumeKey c pci e ∧ r.ncc = (c.nh.map (·.2)).getD c.ncc ∧
+      r.epsCapabilities = caps ∧ r.upPolicy = pol ∧ r.upActivation = up ∧ r.ciphering = ci ∧
+      r.integrity = ig := by
+  simp [ngEnbRetrieveResponse] at h
+  obtain ⟨k, hk, rfl⟩ := h
+  exact ⟨hk.symm, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The source ng-eNB hands over the context; the target uses it only when it
 supports and chooses the same algorithms, else it falls back to RRC Setup. -/
@@ -212,20 +332,35 @@ inductive TargetAnswer where
   | rrcSetupFallback
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.16.2.3-013" "REQ-33501-6.16.2.3-014" "REQ-33501-6.16.2.3-011" "REQ-33501-6.16.2.3-012"]
 def targetOnContextCiot (supportsSourceAlgs prefersSourceAlgs : Bool) : TargetAnswer :=
   if supportsSourceAlgs && prefersSourceAlgs then .rrcResume else .rrcSetupFallback
 
+@[req "REQ-33501-6.16.2.3-013" "REQ-33501-6.16.2.3-014"]
+theorem fallback_unless_same_algorithms (s p : Bool) :
+    targetOnContextCiot s p = .rrcSetupFallback ↔ s = false ∨ p = false := by
+  cases s <;> cases p <;> simp [targetOnContextCiot]
+
 /-- On resume the target derives the new keys, resets the PDCP COUNTs, answers
-with a protected RRC Resume and keeps the UE's UP security activations. -/
+with a protected RRC Resume on SRB1 and keeps the UE's UP security activations. -/
 structure ResumePlan where
+  keys : CiotAsContext
   pdcpCounts : Nat
-  resumeProtected : Bool
+  srb : Nat
+  ciphered : Bool
+  integrityProtected : Bool
   upActivation : Bool × Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.16.2.3-015" "REQ-33501-6.16.2.3-016" "REQ-33501-6.16.2.3-017" "REQ-33501-6.16.2.3-018"]
-def ciotTargetResume (lastUp : Bool × Bool) : ResumePlan := ⟨0, true, lastUp⟩
+def ciotTargetResume (r : RetrievedContext) : ResumePlan :=
+  ⟨resumeAsKeys r.kng r.ciphering r.integrity, 0, 1, true, true, r.upActivation⟩
+
+@[req "REQ-33501-6.16.2.3-015" "REQ-33501-6.16.2.3-016" "REQ-33501-6.16.2.3-017"
+  "REQ-33501-6.16.2.3-018"]
+theorem target_resume_plan (r : RetrievedContext) :
+    (ciotTargetResume r).keys = resumeAsKeys r.kng r.ciphering r.integrity ∧
+      (ciotTargetResume r).pdcpCounts = 0 ∧ (ciotTargetResume r).srb = 1 ∧
+      (ciotTargetResume r).ciphered = true ∧ (ciotTargetResume r).integrityProtected = true ∧
+      (ciotTargetResume r).upActivation = r.upActivation := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- UE state during a resume attempt: the stored context and the new keys. -/
 structure Resuming where
@@ -235,40 +370,73 @@ structure Resuming where
 
 /-- A verified RRC Resume replaces the context; a reject or a failed check
 drops the new keys, so the next attempt starts from the same base key. -/
-@[req "REQ-33501-6.16.2.3-019" "REQ-33501-6.16.2.3-020" "REQ-33501-6.16.2.3-023" "REQ-33501-6.16.2.3-024"]
 def ueResumeOutcome (verified : Bool) (r : Resuming) : CiotAsContext :=
   if verified then r.derived else r.current
 
-theorem reject_keeps_context (r : Resuming) : ueResumeOutcome false r = r.current := rfl
+@[req "REQ-33501-6.16.2.3-019" "REQ-33501-6.16.2.3-020"]
+theorem verified_resume_takes_new_keys (r : Resuming) : ueResumeOutcome true r = r.derived := rfl
 
-/-- RRC Resume Complete is protected with the new keys, user data follows the
+@[req "REQ-33501-6.16.2.3-023" "REQ-33501-6.16.2.3-024"]
+theorem reject_keeps_context (r : Resuming) (pci e : Octets) :
+    ueResumeOutcome false r = r.current ∧
+      resumeKey (ueResumeOutcome false r) pci e = resumeKey r.current pci e := ⟨rfl, rfl⟩
+
+/-- RRC Resume Complete on SRB1 with the new current RRC keys; user data follows the
 activation status. -/
+structure ResumeComplete where
+  srb : Nat
+  integrityKey : Option Octets
+  cipheringKey : Option Octets
+  upActivation : Bool × Bool
+  deriving DecidableEq, Repr
+
+def ueResumeComplete (c : CiotAsContext) (up : Bool × Bool) : ResumeComplete :=
+  ⟨1, c.krrcInt, c.krrcEnc, up⟩
+
 @[req "REQ-33501-6.16.2.3-021" "REQ-33501-6.16.2.3-022"]
-def resumeCompleteProtection (up : Bool × Bool) : Bool × Bool × (Bool × Bool) := (true, true, up)
+theorem resume_complete_protection (r : Resuming) (up : Bool × Bool) :
+    ueResumeComplete (ueResumeOutcome true r) up = ⟨1, r.derived.krrcInt, r.derived.krrcEnc, up⟩ :=
+  rfl
 
-/-- After a resume, the path is switched as for an Xn handover, where the AMF
-checks the security capabilities and the SMF the UP policy. -/
-@[req "REQ-33501-6.16.2.3-025" "REQ-33501-6.16.2.3-026" "REQ-33501-6.16.2.4-003"]
-def afterResume (sameNgEnb : Bool) : String :=
-  if sameNgEnb then "N2 Resume Request" else "Path Switch Request"
+/-- After a resume the path is switched: a Path Switch for another ng-eNB, an N2 Resume
+Request for the same one. -/
+inductive AfterResume where
+  | pathSwitchRequest
+  | n2ResumeRequest
+  deriving DecidableEq, Repr
 
-/-- With EDT or PUR, uplink data sent with the Resume Request and downlink data
-use the newly derived K_UPenc and the UP activations. -/
-@[req "REQ-33501-6.16.2.3-027" "REQ-33501-6.16.2.3-028" "REQ-33501-6.16.2.3-029"]
+def afterResume (sameNgEnb : Bool) : AfterResume :=
+  if sameNgEnb then .n2ResumeRequest else .pathSwitchRequest
+
+@[req "REQ-33501-6.16.2.3-025" "REQ-33501-6.16.2.4-003"]
+theorem path_switch_or_n2_resume :
+    afterResume false = .pathSwitchRequest ∧ afterResume true = .n2ResumeRequest := ⟨rfl, rfl⟩
+
+/-- User data with EDT or PUR: ciphered with the new K_UPenc when UP ciphering is on. -/
 def earlyData (cipher : Octets → Octets → Octets) (newKupEnc : Octets) (cipheringOn : Bool)
     (data : Octets) : Octets :=
   if cipheringOn then cipher newKupEnc data else data
 
-/-- NIDD through the NEF uses the TLS protection of clause 12. -/
-@[req "REQ-33501-6.16.3-001" "REQ-33501-6.16.3-002"]
-def niddUsesTls : Bool := true
+/-- With the same key and activation, what one side protects the other recovers, in both
+directions. -/
+@[req "REQ-33501-6.16.2.3-027" "REQ-33501-6.16.2.3-028" "REQ-33501-6.16.2.3-029"]
+theorem earlyData_recovered (enc dec : Octets → Octets → Octets)
+    (h : ∀ k d, dec k (enc k d) = d) (kng : Octets) (ci ig : UInt8) (on : Bool) (data : Octets) :
+    earlyData dec (algKey kng .upEnc ci 128) on
+      (earlyData enc (algKey kng .upEnc ci 128) on data) = data ∧
+      (resumeAsKeys kng ci ig).kupEnc = some (algKey kng .upEnc ci 128) := by
+  refine ⟨?_, rfl⟩
+  cases on <;> simp [earlyData, h]
 
 /-- Redirection to EPC by Registration Reject: sent only once NAS security is
 established, acted on only when the integrity check succeeds. -/
-@[req "REQ-33501-6.16.4-001" "REQ-33501-6.16.4-003"]
-def amfMaySendNo5gc (nasSecurity : Bool) : Bool := nasSecurity
+def amfRejectNo5gc (nasSecurity : Bool) (cause : Nat) : Option Nat :=
+  if nasSecurity then some cause else none
 
-@[req "REQ-33501-6.16.4-002" "REQ-33501-6.16.4-004"]
+@[req "REQ-33501-6.16.4-003"]
+theorem no_reject_without_security (c : Nat) : amfRejectNo5gc false c = none := rfl
+
+@[req "REQ-33501-6.16.4-004"]
 def ueActsOnNo5gc (protectedMsg verified : Bool) : Bool := protectedMsg && verified
 
 /-! ## L1/L2 triggered mobility (clause 6.17) -/
@@ -292,33 +460,78 @@ theorem ltmPrepare_per_cell (d : Nat → Octets) (n : Nat) (c : Octets) (a : Nat
     (ltmPrepare d n c a p cells).map (·.keyAndNcc.1) = cells.map d := by
   simp [ltmPrepare, Function.comp_def]
 
-/-- The candidate answers with the selected algorithms and UP activation status,
-which the serving gNB passes to the UE. -/
-@[req "REQ-33501-6.17.1-002" "REQ-33501-6.17.1-003"]
-def ltmUeConfiguration (candidates : List (Nat × (Nat × Nat) × (Bool × Bool))) :
-    List (Nat × (Nat × Nat) × (Bool × Bool)) := candidates
+/-- The configuration of one accepted candidate cell. -/
+structure LtmConfiguration where
+  cell : Nat
+  algorithms : Nat × Nat
+  upActivation : Bool × Bool
+  deriving DecidableEq, Repr
+
+/-- HANDOVER REQUEST ACKNOWLEDGE: the configurations of the accepted cells, with the
+selected algorithms and UP activation. -/
+@[req "REQ-33501-6.17.1-002"]
+def ltmAck (accept : Nat → Bool) (select : Nat → Nat × Nat) (up : Nat → Bool × Bool)
+    (cells : List Nat) : List LtmConfiguration :=
+  (cells.filter accept).map fun c => ⟨c, select c, up c⟩
+
+/-- The RRCReconfiguration to the UE carries the acknowledged configurations. -/
+structure LtmReconfiguration where
+  candidates : List LtmConfiguration
+  deriving DecidableEq, Repr
+
+def ltmReconfiguration (acks : List LtmConfiguration) : LtmReconfiguration := ⟨acks⟩
+
+@[req "REQ-33501-6.17.1-003"]
+theorem reconfiguration_has_algorithms (a : Nat → Bool) (s : Nat → Nat × Nat)
+    (u : Nat → Bool × Bool) (cells : List Nat) (c : Nat) (hc : c ∈ cells) (ha : a c = true) :
+    ⟨c, s c, u c⟩ ∈ (ltmReconfiguration (ltmAck a s u cells)).candidates := by
+  simp only [ltmReconfiguration, ltmAck, List.mem_map, List.mem_filter]
+  exact ⟨c, ⟨hc, ha⟩, rfl⟩
 
 /-- A new K_gNB or an unused {NCC, NH} pair at the serving gNB means the
-candidates' keys are derived again and sent in LTM Configuration Update. -/
-@[req "REQ-33501-6.17.1-004" "REQ-33501-6.17.1-005"]
-def ltmUpdate (newKgnb unusedPair : Bool) (derive : Nat → Octets) (ncc : Nat)
+candidates' keys are derived again, as K_NG-RAN* of annex A.11, and sent in LTM
+Configuration Update. -/
+def ltmUpdate (newKgnb unusedPair : Bool) (base : Octets) (pci arfcn : Nat → Octets) (ncc : Nat)
     (cells : List Nat) : Option (List (Nat × Octets × Nat)) :=
-  if newKgnb || unusedPair then some (cells.map fun c => (c, derive c, ncc)) else none
+  if newKgnb || unusedPair then
+    some (cells.map fun c => (c, kngranStarNr base (pci c) (arfcn c), ncc))
+  else none
 
-/-- After the path switch the target may run an intra-CU handover to apply new
-capabilities or UP policy. -/
-@[req "REQ-33501-6.17.1-006"]
-def ltmNeedsRefresh (capabilitiesChanged policyChanged : Bool) : Bool :=
-  capabilitiesChanged || policyChanged
+@[req "REQ-33501-6.17.1-004"]
+theorem ltm_update_when_key_changes (n u : Bool) (base : Octets) (p a : Nat → Octets) (ncc : Nat)
+    (cells : List Nat) : ltmUpdate n u base p a ncc cells ≠ none ↔ n = true ∨ u = true := by
+  cases n <;> cases u <;> simp [ltmUpdate]
 
-/-- With DC, inter-SN SCG LTM follows the SCPAC rules of clause 6.10.2.4: the UE
-derives the SN keys with the existing SN counter and activates them. -/
-@[req "REQ-33501-6.17.2-001" "REQ-33501-6.17.2-002" "REQ-33501-6.17.2-003"]
-def ltmSnKey (kgnb : Octets) (snCounter : Nat) : Octets := ksn kgnb (natBE 2 snCounter)
+@[req "REQ-33501-6.17.1-005"]
+theorem ltm_update_keys (base : Octets) (p a : Nat → Octets) (ncc : Nat) (cells : List Nat) :
+    ltmUpdate true false base p a ncc cells =
+      some (cells.map fun c => (c, kngranStarNr base (p c) (a c), ncc)) := rfl
 
-/-- The MN delivers K_SN once K_gNB is available; until then the SN defers the
-uplink messages. -/
-@[req "REQ-33501-6.17.2-004" "REQ-33501-6.17.2-005"]
+/-- With DC, on the cell switch command the UE derives the SN key with the existing SN
+counter and activates it with the SN. -/
+structure LtmSnActivation where
+  snCounter : Nat
+  ksn : Octets
+  deriving DecidableEq, Repr
+
+def ueOnLtmCellSwitch (kgnb : Octets) (snCounter : Nat) : LtmSnActivation :=
+  ⟨snCounter, ksn kgnb (natBE 2 snCounter)⟩
+
+@[req "REQ-33501-6.17.2-002" "REQ-33501-6.17.2-003"]
+theorem cell_switch_keeps_sn_counter (kgnb : Octets) (n : Nat) :
+    (ueOnLtmCellSwitch kgnb n).snCounter = n ∧
+      (ueOnLtmCellSwitch kgnb n).ksn = ksn kgnb (natBE 2 n) := ⟨rfl, rfl⟩
+
+/-- The MN delivers K_SN once K_gNB is available. -/
+def mnDeliverKsn (kgnb : Option Octets) (snCounter : Nat) : Option Octets :=
+  kgnb.map (ksn · (natBE 2 snCounter))
+
+@[req "REQ-33501-6.17.2-004"]
+theorem ksn_delivered_when_kgnb_available (k : Octets) (n : Nat) :
+    mnDeliverKsn (some k) n = some (ksn k (natBE 2 n)) ∧ mnDeliverKsn none n = none := ⟨rfl, rfl⟩
+
+/-- Until K_SN arrives the SN defers the uplink messages. -/
+@[req "REQ-33501-6.17.2-005"]
 def snOnUplink (ksnReceived : Option Octets) (deferred : List Octets) (msg : Octets) :
     List Octets × List Octets :=
   match ksnReceived with

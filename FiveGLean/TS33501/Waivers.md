@@ -130,6 +130,15 @@ The list is produced by comparing the links with the extracted requirements.
 | I.10.3.1-002 | Random number generation of SP 800-90A. |
 | I.10.5.1.1-001 | Reuse of the NSWO procedure of annex S. |
 
+## TS 33.501 clauses 6.16 and 6.17: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.16.1.2-001, 6.16.2.1-001, 6.16.2.1-002, 6.16.2.4-001, 6.16.2.4-008, 6.16.3-001, 6.16.4-001, 6.17.1-006 | Permissions and descriptive sentences. |
+| 6.16.2.3-026 | Path switch checks of clauses 6.7.3.1 and 6.6.1. |
+| 6.16.4-002 | Introduces the two requirements that follow it. |
+| 6.17.2-001 | Inter-SN SCG LTM reuses the SCPAC procedures of clause 6.10.2.4. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |

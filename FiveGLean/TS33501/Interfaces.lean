@@ -169,4 +169,9 @@ theorem capif_core_chooses (core : FiveGLean.TS29222.Ccf) (cfg : FiveGLean.TS292
     m ∈ info.prefSecurityMethods ∧ m ∈ core.methodsOf info :=
   FiveGLean.TS29222.negotiate_selects_preferred core cfg info m h
 
+/-- The NEF exposes the NIDD API of clause 6.16.3 over the NEF to AF interface, protected
+with TLS. -/
+@[req "REQ-33501-6.16.3-002"]
+theorem nidd_uses_tls : .tls ∈ mandatory .nefAf := by decide
+
 end FiveGLean.TS33501
