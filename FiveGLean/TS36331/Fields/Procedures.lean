@@ -300,9 +300,17 @@ def emissionApplied (sameBandUlSCells releasedAfterHandover : Nat) (pCellValue s
 
 theorem no_same_band_scell_uses_pcell_value (p s : Nat) : emissionApplied 0 0 p s = p := rfl
 
-/-- `keepLWA-Config`: no LWA end marker; the UE keeps the LWA configuration. -/
+/-- What a handover with `keepLWA-Config` does with LWA. -/
+structure LwaHandover where
+  retainsConfig : Bool
+  usesEndMarker : Bool
+  deriving Repr, DecidableEq
+
+/-- With `keepLWA-Config` no LWA end marker is used and the UE only retains the
+LWA configuration. `none` is a handover without the value. -/
 @[req "REQ-36331-6.3.4-012"]
-def lwaAfterHandover (keepLwaConfig : Bool) : Bool × Bool := (keepLwaConfig, !keepLwaConfig)
+def lwaAfterHandover (keepLwaConfig : Bool) : Option LwaHandover :=
+  if keepLwaConfig then some ⟨true, false⟩ else none
 
 /-- The events that end the source cell transmission with make before break. -/
 inductive MakeBeforeBreakEnd where
@@ -326,11 +334,12 @@ def keepsSourcePsCell (makeBeforeBreakScg : Bool) (ended : Option MakeBeforeBrea
 def confUlProcesses (asynchronousHarq : Bool) (field : Option Nat) : Option Nat :=
   if asynchronousHarq then field else none
 
-/-- Without `schedulingInfoSIB1-BR` although `sameSFN-Indication` is present,
-the UE may not assume the source cell SIB1-BR scheduling in the target. -/
+/-- With `sameSFN-Indication` present and `schedulingInfoSIB1-BR` absent, the UE
+assumes that the SIB1-BR scheduling of the target may differ from that of the
+source. -/
 @[req "REQ-36331-6.3.4-017"]
-def sourceSib1Assumed (sameSfn : Bool) (schedulingInfo : Option Nat) : Bool :=
-  !sameSfn && schedulingInfo.isNone
+def targetSib1MayDiffer (sameSfnIndication : Bool) (schedulingInfo : Option Nat) : Bool :=
+  sameSfnIndication && schedulingInfo.isNone
 
 /-- The source of the timing advance value of the target (`targetTA`). -/
 inductive TargetTa where
