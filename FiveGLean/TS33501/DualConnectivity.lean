@@ -78,6 +78,15 @@ theorem SnCounter.takeMany_disjoint {c c' c'' : SnCounter} {k j : Nat} {l m : Li
 @[req "REQ-33501-6.10.3.2-001" "REQ-33501-6.10.2.2.2-004" "REQ-33501-6.10.2.4.2-005"]
 def deriveKsn (kgnbKey : Octets) (counter : Nat) : Octets := ksn kgnbKey (natBE 2 counter)
 
+/-- The KDF of K_SN takes the key of the master node (K_gNB, or K_eNB for an ng-eNB) and as
+P0 the SN Counter as a non-negative integer on two octets (L0 = `00 02`). -/
+@[req "REQ-33501-A.16-003" "REQ-33501-A.16-004" "REQ-33501-A.16-005"]
+theorem deriveKsn_input (masterKey : Octets) (counter : Nat) :
+    deriveKsn masterKey counter =
+        FiveGLean.Crypto.Kdf.kdf masterKey [FiveGLean.Crypto.Kdf.fcKsn] [natBE 2 counter] ∧
+      (natBE 2 counter).length = 2 :=
+  ⟨rfl, by simp [natBE]⟩
+
 /-- RRC and UP keys from K_SN for a gNB secondary node (Annex A.8); an ng-eNB
 uses TS 33.401 A.7. -/
 @[req "REQ-33501-6.10.3.2-002"]

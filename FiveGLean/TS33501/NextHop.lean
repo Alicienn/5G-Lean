@@ -45,6 +45,23 @@ theorem Chain.ncc_advance (kamf : Octets) (n : Nat) (c : Chain) :
 /-- The AS context that starts at K_gNB, with NCC 0. -/
 def initialChain (kgnbKey : Octets) : Chain := { key := kgnbKey, ncc := 0 }
 
+theorem Chain.advance_succ (kamf : Octets) (n : Nat) (c : Chain) :
+    c.advance kamf (n + 1) = (c.advance kamf n).next kamf := by
+  induction n generalizing c with
+  | zero => rfl
+  | succ n ih => exact ih (c.next kamf)
+
+/-- The SYNC input of Annex A.10 along a chain is the newly derived K_gNB for the first NH
+and the previous NH for every later one. -/
+@[req "REQ-33501-A.10-002"]
+theorem nh_sync_input (kamf kgnbKey : Octets) (n : Nat) :
+    ((initialChain kgnbKey).advance kamf 1).key = nextHop kamf kgnbKey ∧
+      ((initialChain kgnbKey).advance kamf (n + 2)).key =
+        nextHop kamf ((initialChain kgnbKey).advance kamf (n + 1)).key := by
+  refine ⟨rfl, ?_⟩
+  rw [Chain.advance_succ]
+  rfl
+
 /-- For an initial AS security context the AMF and the UE derive K_gNB from K_AMF and the
 uplink NAS COUNT, and the first NH from K_gNB (Annex A.10). -/
 @[req "REQ-33501-6.9.2.1.1-001"]
@@ -146,6 +163,17 @@ one from the synchronized NH. `nh` is the UE's chain position. -/
 def ueHandover (kamf : Octets) (current nh : Chain) (received : Fin 8) (t : TargetCell) : Chain :=
   if received = current.ncc then { key := kngStar current.key t, ncc := received }
   else { key := kngStar (ueSync kamf nh received).key t, ncc := received }
+
+/-- The KEY input of the K_NG-RAN* derivation (Annex A.11 for a gNB, A.12 for an ng-eNB) is
+the synchronized NH when the NCC of the command moved on, else the current K_gNB/K_eNB. -/
+@[req "REQ-33501-A.11-002" "REQ-33501-A.12-002"]
+theorem ueHandover_key_input (kamf : Octets) (current nh : Chain) (received : Fin 8)
+    (t : TargetCell) :
+    (ueHandover kamf current nh received t).key =
+      kngStar (if received = current.ncc then current.key else (ueSync kamf nh received).key)
+        t := by
+  unfold ueHandover
+  split <;> rfl
 
 /-- Horizontal derivation: UE and source agree. -/
 theorem horizontal_agree (kamf : Octets) (current nh : Chain) (t : TargetCell) :

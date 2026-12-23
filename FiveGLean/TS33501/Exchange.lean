@@ -46,6 +46,18 @@ structure AkaAuthRequest where
 def seafAkaRequest (av : SeAv) (ngKsi : Nat) : AkaAuthRequest :=
   { rand := av.rand, autn := av.autn, ngKsi, abba := seafAbba }
 
+/-- The UE derives K_AMF with the ABBA of the Authentication Request it received. -/
+@[req "REQ-33501-A.7.1-003"]
+def ueKamfFromRequest (kseafUe supi : Octets) (request : AkaAuthRequest) : Octets :=
+  ueKamf kseafUe supi request.abba
+
+/-- The ABBA the UE puts in the K_AMF derivation is the one the SEAF provided. -/
+@[req "REQ-33501-A.7.1-001"]
+theorem abba_provided_by_seaf (kseafUe supi : Octets) (av : SeAv) (ngKsi : Nat) :
+    ueKamfFromRequest kseafUe supi (seafAkaRequest av ngKsi) =
+      FiveGLean.Crypto.Kdf.kamf kseafUe supi seafAbba :=
+  rfl
+
 /-- The request shows the USIM exactly the values of the SE AV. -/
 theorem seafAkaRequest_challenge (av : SeAv) (k : Nat) :
     (seafAkaRequest av k).rand = av.rand ∧ (seafAkaRequest av k).autn = av.autn := ⟨rfl, rfl⟩
