@@ -18,6 +18,11 @@ private def req3 : N1N2Request := { pduAccess := .threeGpp }
 #guard amfHandleN1N2 { ctx with mico := true, asyncComm := true } req3 ==
   ⟨.asyncInvoked, .none, false⟩
 #guard amfHandleN1N2 { ctx with cm := ⟨.connected, .idle⟩ } req3 == ⟨.transferred, .deliver, false⟩
+#guard (amfHandleN1N2 { ctx with nonAllowedArea := true } req3).response ==
+  .reachableOnlyRegulatory
+#guard amfHandleN1N2 { ctx with nonAllowedArea := true }
+  { req3 with regulatoryPriority := true } == ⟨.attemptingToReach, .page .threeGpp, false⟩
+#guard ueOnPaging ⟨.idle, .idle⟩ false true false .nonThreeGpp == .serviceRequest .threeGpp true
 #guard amfHandleN1N2 { ctx with regWithAmfChange := true } req3 ==
   ⟨.temporarilyRejected, .none, false⟩
 #guard amfHandleN1N2 { ctx with pagingBlocked := true, smfSubscribedReachability := false } req3 ==

@@ -21,7 +21,7 @@ open FiveGLean.Spec
 @[req "REQ-24229-5.7.2-004" "REQ-24229-5.7.2-005" "REQ-24229-5.7.2-006"]
 def asRequestVector (icid provider : String) : Header :=
   { name := "P-Charging-Vector",
-    params := [pv "icid-value" icid, pv "orig-ioi" ("Type3" ++ provider)] }
+    params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] }
 
 @[req "REQ-24229-5.7.3-002" "REQ-24229-5.7.3-006" "REQ-24229-5.7.3-007"
   "REQ-24229-5.7.3-008"]
@@ -32,7 +32,7 @@ theorem asRequestVector_noTerm (i p : String) :
 @[req "REQ-24229-5.7.3-003" "REQ-24229-5.7.3-004" "REQ-24229-5.7.3-013"
   "REQ-24229-5.7.3-015"]
 theorem asRequestVector_params (i p : String) :
-    (asRequestVector i p).params = [pv "icid-value" i, pv "orig-ioi" ("Type3" ++ p)] := rfl
+    (asRequestVector i p).params = [pv "icid-value" i, pv "orig-ioi" ("Type 3" ++ p)] := rfl
 
 /-- A response: the received "orig-ioi" and "icid-value", a type 3 "term-ioi". -/
 @[req "REQ-24229-5.7.2-007" "REQ-24229-5.7.2-008" "REQ-24229-5.7.2-009"
@@ -40,13 +40,13 @@ theorem asRequestVector_params (i p : String) :
 def asRoleResponseVector (origIoi icid : Option String) (provider : String) : Header :=
   { name := "P-Charging-Vector",
     params := (origIoi.map fun o => [pv "orig-ioi" o]).getD [] ++
-      [pv "term-ioi" ("Type3" ++ provider)] ++
+      [pv "term-ioi" ("Type 3" ++ provider)] ++
       (icid.map fun i => [pv "icid-value" i]).getD [] }
 
 @[req "REQ-24229-5.7.5.1-012"]
 theorem asRoleResponseVector_values (o i p : String) :
     (asRoleResponseVector (some o) (some i) p).params =
-      [pv "orig-ioi" o, pv "term-ioi" ("Type3" ++ p), pv "icid-value" i] := rfl
+      [pv "orig-ioi" o, pv "term-ioi" ("Type 3" ++ p), pv "icid-value" i] := rfl
 
 /-- "fe-identifier" stored by policy and completed with "as-addr" and "as-id". -/
 @[req "REQ-24229-5.7.2-010" "REQ-24229-5.7.2-011" "REQ-24229-5.7.3-009"
@@ -145,14 +145,14 @@ def asMayFork (m : Msg) : Bool := !m.hasValue "Request-Disposition" "no-fork"
 def asProxyForwardVector (provider : String) (v : Header) : Option String × Header :=
   let kept := v.params.filter fun p => p.name != "orig-ioi" && p.name != "term-ioi"
   (v.paramValue? "orig-ioi",
-    { v with params := kept ++ [pv "orig-ioi" ("Type3" ++ provider)] })
+    { v with params := kept ++ [pv "orig-ioi" ("Type 3" ++ provider)] })
 
 /-- Responses carry only the stored "orig-ioi" and an own type 3 "term-ioi". -/
 @[req "REQ-24229-5.7.4-013" "REQ-24229-5.7.4-014"]
 def asProxyResponseVector (stored : Option String) (provider : String) (v : Header) : Header :=
   let kept := v.params.filter fun p => p.name != "orig-ioi" && p.name != "term-ioi"
   let old : List Param := (stored.map fun o => [pv "orig-ioi" o]).getD []
-  { v with params := kept ++ old ++ [pv "term-ioi" ("Type3" ++ provider)] }
+  { v with params := kept ++ old ++ [pv "term-ioi" ("Type 3" ++ provider)] }
 
 /-! ## Third party call control (clause 5.7.5) -/
 

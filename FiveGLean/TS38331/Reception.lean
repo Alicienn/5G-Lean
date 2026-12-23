@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38331.LinkFailure
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.Bap
 import FiveGLean.TS38331.CellGroup
@@ -60,6 +61,8 @@ structure Suspended where
 structure RlfReport where
   noSuitableCellFound : Bool := false
   reestablishmentCellId : Option Nat := none
+  /-- Set when the report was stored at a radio link failure of the MCG. -/
+  rlfCause : Option LinkFail.Cause := none
   deriving Repr, DecidableEq
 
 /-- The dedicated configuration of the UE and the variables that the procedures

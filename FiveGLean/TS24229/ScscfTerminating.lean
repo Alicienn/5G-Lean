@@ -184,7 +184,7 @@ def otherScscf (uri : String) : Msg :=
 def finalCharging (network : String) (origIoi : Option String) (v : Header) : Header :=
   { v with params := (v.params.filter fun p =>
       p.name != "orig-ioi" && p.name != "term-ioi" && p.name != "transit-ioi") ++
-    (origIoi.map (pv "orig-ioi")).toList ++ [pv "term-ioi" ("Type 2" ++ network)] }
+    (origIoi.map (pv "orig-ioi")).toList ++ [pv "term-ioi" network] }
 
 /-- A response to an initial request loses Relayed-Charge when the next hop is not an AS. -/
 @[req "REQ-24229-5.4.3.3-050" "REQ-24229-5.4.3.3-051"]
