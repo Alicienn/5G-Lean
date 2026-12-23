@@ -299,12 +299,6 @@ structure HoRequestContent where
   /-- Further IEs (Mobility Restriction List, Trace Activation, ...) in order. -/
   extra : List NgIE := []
 
-/-- The IEs listed in the order of their ASN.1 object set `order` (clause 9.4.4:
-a receiver answers IEs out of order with an abstract syntax error, 10.3.6); IEs
-that are not in the set follow. -/
-def orderIes (order : List Nat) (ies : List NgIE) : List NgIE :=
-  order.flatMap (fun i => ies.filter (·.id == i)) ++ ies.filter fun x => !order.contains x.id
-
 /-- The IE ids of `HandoverRequestIEs`, in ASN.1 order. -/
 def handoverRequestOrder : List Nat :=
   [10, 29, 15, 110, 18, 119, 93, 41, 37, 73, 0, 108, 34, 101, 36, 33, 91, 28, 146, 165, 177,
@@ -325,7 +319,7 @@ def hoReqList (l : List (Nat × Val × List UInt8)) : Val :=
 the order of the ASN.1. -/
 def mkHandoverRequest (amf : Nat) (c : HoRequestContent) : NgMsg :=
   mkMsg .handoverResourceAllocation .initiating
-    (orderIes handoverRequestOrder ([ie idAMFUENGAPID .reject (.int amf), ie idHandoverType .reject (.enum c.handoverType),
+    (inSetOrder handoverRequestOrder ([ie idAMFUENGAPID .reject (.int amf), ie idHandoverType .reject (.enum c.handoverType),
       ie idCause .ignore c.cause.toVal, ie idUEAggregateMaximumBitRate .reject c.ambr,
       ie idUESecurityCapabilities .reject c.ueSecCap, ie idSecurityContext .reject c.secContext,
       ie idPDUSessionResourceSetupListHOReq .reject (hoReqList c.sessions),
@@ -377,7 +371,7 @@ def mkPathSwitchRequestAcknowledge (amf ran : Nat) (secContext allowedNssai : Va
     (switched : List (Nat × List UInt8)) (released : List (Nat × List UInt8))
     (extra : List NgIE := []) : NgMsg :=
   mkMsg .pathSwitchRequest .successful
-    (orderIes pathSwitchAckOrder (idIes .ignore amf ran ++
+    (inSetOrder pathSwitchAckOrder (idIes .ignore amf ran ++
       [ie idSecurityContext .reject secContext,
        ie idPDUSessionResourceSwitchedList .ignore (pduList switched)] ++
       (if released.isEmpty then []

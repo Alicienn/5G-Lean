@@ -166,7 +166,7 @@ theorem ids_dlEarly (a r c) : HasIds a r (mkDownlinkRANEarlyStatusTransfer a r c
 @[simp] theorem ep_request (a c) : (mkHandoverRequest a c).ep = .handoverResourceAllocation := rfl
 @[simp] theorem kind_request (a c) : (mkHandoverRequest a c).kind = .initiating := rfl
 theorem amf_request (a c) : (mkHandoverRequest a c).amfUeId = some a := by
-  simp [mkHandoverRequest, mkMsg, orderIes, handoverRequestOrder, ie, idAMFUENGAPID, idHandoverType,
+  simp [mkHandoverRequest, mkMsg, inSetOrder, handoverRequestOrder, ie, idAMFUENGAPID, idHandoverType,
     idCause, Val.nat?, List.filter_cons]
 
 @[simp] theorem ep_psAck (a r s n sw rl e) :

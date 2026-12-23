@@ -68,12 +68,12 @@ theorem mkMsg_idIes4 (ep : EP) (k : MsgKind) (c : Criticality) (a r : Nat) (x y 
 /-- Putting the IEs in the order of the ASN.1 keeps the pair of identifiers. -/
 theorem mkMsg_ordered_idIes (ep : EP) (k : MsgKind) (c : Criticality) (a r : Nat)
     (rest : List NgIE) :
-    HasIds a r (mkMsg ep k (orderIes pathSwitchAckOrder (idIes c a r ++ rest))) := by
+    HasIds a r (mkMsg ep k (inSetOrder pathSwitchAckOrder (idIes c a r ++ rest))) := by
   have h : (rest.filter (·.id == 10)).find? (·.id == 85) = none := by
     rw [List.find?_eq_none]
     intro x hx
     simp_all [List.mem_filter]
-  simp [HasIds, mkMsg, orderIes, pathSwitchAckOrder, idIes, ie, idAMFUENGAPID, idRANUENGAPID,
+  simp [HasIds, mkMsg, inSetOrder, pathSwitchAckOrder, idIes, ie, idAMFUENGAPID, idRANUENGAPID,
     Val.nat?, List.filter_cons, List.find?_append, h]
 
 /-! ## Source NG-RAN node -/
