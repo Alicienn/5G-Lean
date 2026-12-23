@@ -372,20 +372,38 @@ theorem no_integrity_no_mac (cfg : FiveGLean.TS38323.PdcpConfig)
     (FiveGLean.TS38323.protect cfg sec dir count sduType knrp sdu).pdu.macI = none := by
   simp [FiveGLean.TS38323.protect, FiveGLean.TS38323.PdcpConfig.macIPresent, hk, h]
 
-/-- A DRB without UP ciphering is sent in clear. -/
+/-- The PDCP security of a DRB follows its activation: an algorithm is configured only for
+an activated protection. -/
+def drbSecurityConfig (a : UpActivation) (cipher : FiveGLean.TS38323.CipherAlg)
+    (integrity : FiveGLean.TS38323.IntegAlg) (kUpEnc kUpInt : List UInt8) (bearer : Nat) :
+    FiveGLean.TS38323.SecurityConfig :=
+  { cipher := if a.confidentiality then some cipher else none, cipherKey := kUpEnc,
+    integrity := if a.integrity then some integrity else none, integrityKey := kUpInt, bearer }
+
+/-- On a DRB whose UP ciphering is not activated, the sender, UE or gNB/ng-eNB, puts the
+SDU in the PDCP PDU as it is. -/
 @[req "REQ-33501-6.6.2-012"]
-theorem no_ciphering_clear (sec : FiveGLean.TS38323.SecurityConfig) (dir : FiveGLean.TS38323.Direction)
-    (count : Nat) (m : List UInt8) (h : sec.cipher = none) : sec.encipher dir count m = m := by
-  simp [FiveGLean.TS38323.SecurityConfig.encipher, h]
+theorem no_ciphering_clear (a : UpActivation) (h : a.confidentiality = false)
+    (cfg : FiveGLean.TS38323.PdcpConfig) (cipher : FiveGLean.TS38323.CipherAlg)
+    (integrity : FiveGLean.TS38323.IntegAlg) (kUpEnc kUpInt : List UInt8) (bearer : Nat)
+    (dir : FiveGLean.TS38323.Direction) (count sduType knrp : Nat) (sdu : List UInt8) :
+    (FiveGLean.TS38323.protect cfg
+        (drbSecurityConfig a cipher integrity kUpEnc kUpInt bearer) dir count sduType knrp
+        sdu).pdu.data = sdu := by
+  simp [FiveGLean.TS38323.protect, FiveGLean.TS38323.SecurityConfig.encipher,
+    drbSecurityConfig, h]
 
-/-- The UE answers an RRC Connection Reconfiguration with Complete only after the message
-passed its integrity check (`mac` received, `expected` computed by the UE). -/
-def ueOnDrbReconfiguration (mac expected : BitVec 32) : Bool := mac == expected
+/-- What the UE does with an RRC Connection Reconfiguration that activates UP security. -/
+inductive DrbReconfigurationAnswer where
+  | complete
+  | discard
+  deriving DecidableEq, Repr
 
+/-- The UE verifies the MAC-I of the message (`mac` received, `expected` computed by the UE)
+and answers with RRC Connection Reconfiguration Complete only when it verifies. -/
 @[req "REQ-33501-6.6.2-007" "REQ-33501-6.6.2-010"]
-theorem complete_only_after_verification (mac expected : BitVec 32) :
-    ueOnDrbReconfiguration mac expected = true ↔ mac = expected := by
-  simp [ueOnDrbReconfiguration]
+def ueOnDrbReconfiguration (mac expected : BitVec 32) : DrbReconfigurationAnswer :=
+  if mac = expected then .complete else .discard
 
 /-! ## PDCP as the protecting layer -/
 
@@ -418,28 +436,24 @@ theorem pdcp_provides_integrity (cfg : FiveGLean.TS38323.PdcpConfig)
                 data := [] } ++ sdu) := by
   simp [FiveGLean.TS38323.protect, hm, hi, hs]
 
-/-- The receiving PDCP entity, in the ME (downlink) as in the gNB (uplink), refuses a PDU
-whose MAC-I does not verify. -/
+/-- The receiving PDCP entity, in the ME (downlink) as in the gNB (uplink), delivers an SDU
+only if the MAC-I of the PDU, deciphered when the bearer is ciphered, verifies over the
+header and that SDU. -/
 @[req "REQ-33501-6.5.1-004"]
 theorem pdcp_checks_integrity (cfg : FiveGLean.TS38323.PdcpConfig)
     (sec : FiveGLean.TS38323.SecurityConfig) (dir : FiveGLean.TS38323.Direction)
     (count : Nat) (header : List UInt8) (p : FiveGLean.TS38323.DataPdu) (sdu : List UInt8)
     (hm : cfg.macIPresent = true) (hi : cfg.integrityOn = true) (hs : sec.active = true)
-    (hc : sec.integrity.isSome = true) (hn : sec.cipher = none)
+    (hc : sec.integrity.isSome = true)
     (h : FiveGLean.TS38323.unprotect cfg sec dir count header p = some sdu) :
-    sec.macI dir count (header ++ sdu) = (p.data.drop cfg.sdapHeaderLen ++ p.macI.getD []).drop
-      (p.data.drop cfg.sdapHeaderLen).length := by
-  have hd : ∀ x, sec.decipher dir count x = x := by
-    intro x
-    simp [FiveGLean.TS38323.SecurityConfig.decipher,
-      FiveGLean.TS38323.SecurityConfig.encipher, hn]
-  simp only [FiveGLean.TS38323.unprotect, hd, ite_self, hm, hi, hs, hc, Bool.and_self,
-    ite_true] at h
-  split at h
-  · rename_i e
-    cases h
-    simpa using e
-  · cases h
+    sec.macI dir count (header ++ sdu) =
+      (if cfg.kind.cipheringApplicable then
+          sec.decipher dir count (p.data.drop cfg.sdapHeaderLen ++ p.macI.getD [])
+        else p.data.drop cfg.sdapHeaderLen ++ p.macI.getD []).drop
+        (p.data.drop cfg.sdapHeaderLen).length := by
+  by_cases ha : cfg.kind.cipheringApplicable = true <;>
+    simp [FiveGLean.TS38323.unprotect, ha, hm, hi, hs, hc] at h ⊢ <;>
+    obtain ⟨e, rfl⟩ := h <;> exact e
 
 /-! ## RRC integrity (clause 6.5) and UP failures -/
 
@@ -469,12 +483,13 @@ theorem replay_rejected (alg : AlgId) (h : alg ≠ 0) (seen : List Nat) (m : Pdc
   simp [h]
 
 /-- Replay protection is on with integrity, except with NIA0. -/
-@[req "REQ-33501-6.5.1-002" "REQ-33501-D.1-005"]
+@[req "REQ-33501-D.1-005"]
 def rrcReplayProtection (alg : AlgId) : Bool := alg != 0
 
 /-- A bearer with integrity on discards a message with a bad MAC-I and, with a
 non-null algorithm, accepts a COUNT only once. -/
-@[req "REQ-33501-5.2.3-001" "REQ-33501-5.3.3-001" "REQ-33501-5.3.3-003"]
+@[req "REQ-33501-5.2.3-001" "REQ-33501-5.3.3-001" "REQ-33501-5.3.3-003"
+  "REQ-33501-6.5.1-002"]
 theorem integrity_and_replay_protection (alg : AlgId) (h : alg ≠ 0) (seen : List Nat)
     (m : PdcpRx) :
     (m.macOk = false → acceptPdu alg seen m = none) ∧
@@ -505,12 +520,23 @@ def capabilityProcedure (emergencyUnauthenticated cpCiot : Bool) : List Capabili
   if emergencyUnauthenticated || cpCiot then [.capabilityTransfer]
   else [.asSecurityMode, .capabilityTransfer]
 
-/-- Capabilities acquired before AS security are not stored for later use and not sent to
+/-- Capabilities may be kept when they were acquired under AS security or for one of the two
+exceptions. -/
+def mayStoreCapabilities (t : CapabilityTransfer) : Bool :=
+  t.acquiredUnderAsSecurity || t.emergencyUnauthenticated || t.cpCiot
+
+/-- What the network does with capabilities in hand. -/
+structure CapabilityUse where
+  storeForLaterUse : Bool
+  sendToOtherEntities : Bool
+  deriving DecidableEq, Repr
+
+/-- Capabilities acquired before AS security are neither stored for later use nor sent to
 other network entities, except for unauthenticated emergency calls and UEs using control plane
 CIoT optimization. -/
 @[req "REQ-33501-6.5.3-002"]
-def mayStoreCapabilities (t : CapabilityTransfer) : Bool :=
-  t.acquiredUnderAsSecurity || t.emergencyUnauthenticated || t.cpCiot
+def capabilityUse (t : CapabilityTransfer) : CapabilityUse :=
+  { storeForLaterUse := mayStoreCapabilities t, sendToOtherEntities := mayStoreCapabilities t }
 
 /-- Capabilities acquired before the AS SMC and not exempt are acquired again afterwards. -/
 @[req "REQ-33501-6.5.3-003"]

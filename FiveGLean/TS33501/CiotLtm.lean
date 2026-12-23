@@ -96,12 +96,12 @@ the Connection Establishment Indication when UL_NAS_MAC matches. -/
 def amfConnectionEstablishmentIndication (xnasMac ulNasMac : Octets) : Option Octets :=
   if amfChecksUlNasMac xnasMac ulNasMac then some (lsb 2 xnasMac) else none
 
+/-- After UL_NAS_MAC verified, the AMF sends the last 16 bits of XNAS-MAC to the ng-eNB as
+DL_NAS_MAC. -/
 @[req "REQ-33501-6.16.1.2-005"]
-theorem dl_nas_mac_is_last_16_bits (x u d : Octets)
-    (h : amfConnectionEstablishmentIndication x u = some d) : d = lsb 2 x := by
-  unfold amfConnectionEstablishmentIndication at h
-  split at h <;> simp at h
-  exact h.symm
+theorem dl_nas_mac_is_last_16_bits (x u : Octets) (h : amfChecksUlNasMac x u = true) :
+    amfConnectionEstablishmentIndication x u = some (lsb 2 x) := by
+  simp [amfConnectionEstablishmentIndication, h]
 
 /-- The DL_NAS_MAC field of the RRCConnectionReestablishment of the ng-eNB. -/
 structure CpReestablishment where
@@ -142,20 +142,22 @@ structure AmfNh where
   deriving DecidableEq, Repr
 
 /-- On an N2 Suspend or Resume Request the AMF checks its policy: a new pair increases the
-NCC, is kept and is sent in the response. -/
+NCC, is kept and is sent in the response; otherwise nothing changes. -/
+@[req "REQ-33501-6.16.2.2-001" "REQ-33501-6.16.2.4-004"]
 def amfOnSuspendOrResume (kamfKey : Octets) (policyNewNh : Bool) (st : AmfNh) :
     AmfNh × Option (Octets × Nat) :=
   if policyNewNh then
     (⟨(st.ncc + 1) % 8, nextHop kamfKey st.sync⟩, some (nextHop kamfKey st.sync, (st.ncc + 1) % 8))
   else (st, none)
 
-@[req "REQ-33501-6.16.2.2-001" "REQ-33501-6.16.2.2-002" "REQ-33501-6.16.2.2-003"
-  "REQ-33501-6.16.2.4-004"]
+/-- When the policy asks for a new NH, the AMF increases the NCC, computes the NH of Annex
+A.10, stores the pair and sends it in the response. -/
+@[req "REQ-33501-6.16.2.2-002" "REQ-33501-6.16.2.2-003" "REQ-33501-6.16.2.4-005"
+  "REQ-33501-6.16.2.4-006"]
 theorem amf_fresh_pair (k : Octets) (st : AmfNh) :
     amfOnSuspendOrResume k true st =
       (⟨(st.ncc + 1) % 8, nextHop k st.sync⟩, some (nextHop k st.sync, (st.ncc + 1) % 8)) := rfl
 
-@[req "REQ-33501-6.16.2.4-005" "REQ-33501-6.16.2.4-006"]
 theorem amf_keeps_pair_without_policy (k : Octets) (st : AmfNh) (p : Bool)
     (h : (amfOnSuspendOrResume k p st).2 ≠ none) :
     p = true ∧ (amfOnSuspendOrResume k p st).2 =
