@@ -20,16 +20,27 @@ open FiveGLean.Spec
 @[req "REQ-38331-5.3.10.1-002"]
 def startsSourceT310 (daps t304Running : Bool) : Bool := daps && t304Running
 
-/-- In-sync indications stop T310 and T312. -/
-@[req "REQ-38331-5.3.10.2-003"]
-def stoppedOnInSync : List String := ["T310", "T312"]
+/-- The two links of a DAPS handover. -/
+structure Daps where
+  sourceConnected : Bool := true
+  sourceDrbsSuspended : Bool := false
+  sourceRlf : Bool := false
+  sourceMacResets : Nat := 0
+  /-- T304 of the handover to the target cell runs. -/
+  targetT304 : Bool := true
+  deriving Repr, DecidableEq
 
 /-- Radio link failure of the source cell during a DAPS handover only drops
 the source. -/
 @[req "REQ-38331-5.3.10.3-002" "REQ-38331-5.3.10.3-003" "REQ-38331-5.3.10.3-004"
   "REQ-38331-5.3.10.3-005"]
-def onSourceRlf : List String :=
-  ["source RLF", "suspend source DRBs", "reset source MAC", "release source connection"]
+def onSourceRlf (d : Daps) : Daps :=
+  { d with sourceRlf := true, sourceDrbsSuspended := true,
+           sourceMacResets := d.sourceMacResets + 1, sourceConnected := false }
+
+/-- The handover towards the target goes on. -/
+theorem handover_survives_source_rlf (d : Daps) :
+    (onSourceRlf d).targetT304 = d.targetT304 := rfl
 
 /-- An RLC failure on a duplication leg restricted to SCells is only
 reported. -/
@@ -222,6 +233,10 @@ structure IdleCtx where
   slIndirect : Bool := false
   n3cIndirect : Bool := false
   n3cRelay : Bool := false
+  suspendConfig : Bool := false
+  aerialConfig : Bool := false
+  ltmConfig : Bool := false
+  condReconfig : Bool := false
   deriving Repr, DecidableEq
 
 inductive Action where
@@ -266,10 +281,16 @@ theorem t302_needs_wait_time (c : IdleCtx) (s : Nat) (h : .startT302 s ∈ barri
 /-- The timers that survive going to idle. -/
 def survivors : List String := ["T302", "T320", "T325", "T330", "T331", "T400", "T430"]
 
+/-- The configured items dropped on the way to idle. -/
 @[req "REQ-38331-5.3.11-017" "REQ-38331-5.3.11-018" "REQ-38331-5.3.11-019"
   "REQ-38331-5.3.11-020"]
-def releasedContext : List String :=
-  ["suspendConfig", "aerial-Config", "LTM configuration", "VarConditionalReconfig"]
+def releasedContext (c : IdleCtx) : List String :=
+  (if c.suspendConfig then ["suspendConfig"] else [])
+    ++ (if c.aerialConfig then ["aerial-Config"] else [])
+    ++ (if c.ltmConfig then ["LTM configuration"] else [])
+    ++ (if c.condReconfig then ["VarConditionalReconfig"] else [])
+
+theorem nothing_configured_nothing_released : releasedContext {} = [] := rfl
 
 def timersAfter (timers : List String) : List String := timers.filter survivors.contains
 

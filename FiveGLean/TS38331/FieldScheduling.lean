@@ -139,9 +139,6 @@ structure DmRs where
 @[req "REQ-38331-6.3.2-265" "REQ-38331-6.3.2-266"]
 def mappingTypesConsistent (a b : DmRs) : Bool := a.others == b.others
 
-@[req "REQ-38331-6.3.2-267" "REQ-38331-6.3.2-268"]
-def otherPortsUnused (configured : Bool) : Bool := configured
-
 /-- The MCS table per DCI format and the number of codewords. -/
 @[req "REQ-38331-6.3.2-271" "REQ-38331-6.3.2-272" "REQ-38331-6.3.2-273"]
 def mcsTableFor (dciFormat12 : Bool) (table table12 : Nat) : Nat :=

@@ -123,9 +123,6 @@ private def connectedRecovery (r : Role) : List Action :=
     if r.multiPath && !r.pathSuspended then [.indirectPathFailure] else [.reestablishment]
   else [.sidelinkUeInformation]
 
-@[req "REQ-38331-5.8.9.3-001" "REQ-38331-5.8.9.3-002"]
-def detectsFailure (_cause : RlfCause) : Bool := true
-
 @[req "REQ-38331-5.8.9.3-003" "REQ-38331-5.8.9.3-004" "REQ-38331-5.8.9.3-005"
   "REQ-38331-5.8.9.3-006"]
 def releaseOnFailure (r : Role) : List Action := localRelease r ++ [.indicateUpperLayers]
@@ -293,8 +290,7 @@ theorem relayed_sync (α : Type) (v : MibSources α) :
   simp [mib, inCoverageBit, tddConfig, reservedBits]
 
 /-- A UE with a SyncRef UE keeps a valid copy of its block and applies it. -/
-@[req "REQ-38331-5.8.9.4.1-002" "REQ-38331-5.8.9.4.1-003" "REQ-38331-5.8.9.4.2-001"
-  "REQ-38331-5.8.9.4.2-002"]
+@[req "REQ-38331-5.8.9.4.1-003" "REQ-38331-5.8.9.4.2-001" "REQ-38331-5.8.9.4.2-002"]
 def applyReceived {α : Type} (_stored : Option (Mib α)) (received : Mib α) : Option (Mib α) :=
   some received
 

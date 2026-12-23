@@ -368,6 +368,28 @@ theorem leave_wait_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .c
     onInput cfg ctx s (.lower .leaveWaitExpiry) = goIdle ctx .other none := by
   simp [onInput, h]
 
+/-- No suitable cell in `RRC_INACTIVE`, camping on an acceptable one. -/
+@[req "REQ-38331-5.3.13.8-004" "REQ-38331-5.3.13.8-005"]
+theorem inactive_acceptableCellOnly (cfg : Config) (ctx : TCtx T) (s : UE)
+    (h : s.rrc = .inactive) :
+    onInput cfg ctx s (.lower .acceptableCellOnly) = goIdle ctx .other none := by
+  simp [onInput, h]
+
+/-- A `RRCResume` the UE cannot comply with fails the resume. -/
+@[req "REQ-38331-5.3.13.11-001" "REQ-38331-5.3.13.11-002"]
+theorem resume_not_complied (cfg : Config) (ctx : TCtx T) (s : UE) (c : InactiveCtx)
+    (rb : RadioBearerConfig) (h : s.proc = .resuming) (hc : s.inactive = some c) :
+    onInput cfg ctx s (.dl ⟨.rrcResume rb, true⟩ false) =
+      goIdle ctx .rrcResumeFailure none := by
+  simp [onInput, withProtection, onIntegrityFailure, h, hc]
+
+/-- Selecting an inter-RAT cell during re-establishment abandons it. -/
+@[req "REQ-38331-5.3.7.3-008" "REQ-38331-5.3.7.3-009"]
+theorem reestablishment_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentCause)
+    (h : s.proc = .reestSelecting c) :
+    onInput cfg ctx s (.lower .interRatCell) = goIdle ctx .rrcConnectionFailure none := by
+  simp [onInput, h]
+
 /-- Reselection of an inter-RAT cell in `RRC_INACTIVE`. -/
 @[req "REQ-38331-5.3.13.12-001" "REQ-38331-5.3.13.12-002"]
 theorem inactive_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)

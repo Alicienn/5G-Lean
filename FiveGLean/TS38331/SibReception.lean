@@ -665,10 +665,6 @@ def receiveEventId (s : VarTssInfo) (eventId : Nat) (gnb : Nat × Nat) : VarTssI
   if s.storedEventId = some eventId ∧ s.storedGnbId = some gnb then (s, false)
   else (⟨some eventId, some gnb⟩, true)
 
-/-- `referenceTimeInfo` may be processed as in 5.7.1.3. -/
-@[req "REQ-38331-5.2.2.4.10-001"]
-def referenceTimeHandled (implemented : Bool) : Bool := implemented
-
 /-- Receiving the same SIB9 again notifies nothing. -/
 theorem same_eventId_silent (s : VarTssInfo) (e : Nat) (g : Nat × Nat) :
     (receiveEventId (receiveEventId s e g).1 e g).2 = false := by

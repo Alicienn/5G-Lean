@@ -111,11 +111,18 @@ theorem validated_results_are_valid (cs : Option (List Nat)) (rs : List IdleResu
 
 /-! ### Logged measurements, sent in pieces -/
 
-/-- Trace identification that goes with every log report. -/
+/-- The trace identification and time fields that open a logged measurement report. -/
+structure LogHeader where
+  absoluteTimeStamp : Nat
+  traceReference : Nat
+  traceRecordingSessionRef : Nat
+  tceId : Nat
+  deriving Repr, DecidableEq
+
+/-- The response carries the values stored in `VarLogMeasReport`. -/
 @[req "REQ-38331-5.7.10.3-014" "REQ-38331-5.7.10.3-015" "REQ-38331-5.7.10.3-016"
   "REQ-38331-5.7.10.3-017"]
-def logHeader : List String :=
-  ["absoluteTimeStamp", "traceReference", "traceRecordingSessionRef", "tce-Id"]
+def logHeader (stored : LogHeader) : LogHeader := stored
 
 /-- The oldest entries that fit, and whether more remain. -/
 @[req "REQ-38331-5.7.10.3-018" "REQ-38331-5.7.10.3-019"]

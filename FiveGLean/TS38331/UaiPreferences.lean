@@ -306,9 +306,6 @@ inductive ScgPreference where
 def scgDeactivationPreference (prefersDeactivated : Bool) : ScgPreference :=
   if prefersDeactivated then .deactivationPreferred else .noPreference
 
-@[req "REQ-38331-5.7.4.3-158"]
-def uplinkDataIndication : String := "uplinkData"
-
 @[req "REQ-38331-5.7.4.3-159" "REQ-38331-5.7.4.3-160"]
 def rrmRelaxationFulfilment (fulfilled : Bool) : Bool := fulfilled
 
@@ -328,9 +325,6 @@ inductive MultiRx where
 @[req "REQ-38331-5.7.4.3-162" "REQ-38331-5.7.4.3-163"]
 def multiRxPreference (simultaneous : Bool) : MultiRx :=
   if simultaneous then .multiple else .single
-
-@[req "REQ-38331-5.7.4.3-164"]
-def flightPathAvailability : String := "flightPathInfoAvailable"
 
 /-! ## UL traffic information -/
 

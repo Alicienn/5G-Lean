@@ -172,12 +172,20 @@ def stopsOnReselection (area : Option (List ValidityEntry)) (carrier pci : Nat) 
   | some a => !inArea a carrier pci
   | none => false
 
+/-- Reselection of a cell of another RAT: the result is whether T331 still runs
+and the idle configuration left. A running T331 is stopped, and the
+configuration goes as after its expiry (5.7.8.3). -/
 @[req "REQ-38331-5.7.8.4-004" "REQ-38331-5.7.8.4-005"]
-def stopsOnInterRat (t331Running : Bool) : Bool := t331Running
+def onInterRatReselection {α : Type} (t331Running : Bool) (config : Option α) : Bool × Option α :=
+  (false, configAfterT331 t331Running config)
+
+theorem interRat_drops_running_config {α : Type} (config : Option α) :
+    onInterRatReselection true config = (false, none) := rfl
 
 /-! ## Examples -/
 
 #guard (applicable none 2 [⟨1, -100⟩, ⟨2, -80⟩, ⟨3, -90⟩]).map (·.pci) = [2, 3]
+#guard onInterRatReselection (α := Nat) false (some 1) = (false, some 1)
 #guard stopsOnReselection (some [{ carrier := 5, cells := some [1] }]) 5 2 = true
 #guard sortingQuantity [.rsrp, .rsrq] = .rsrp
 

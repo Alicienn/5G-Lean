@@ -337,8 +337,7 @@ def cellValue (c : Consolidation) (avg : List Int → Int) (beams : List Int) : 
   | best :: _, some n, some t =>
     if best ≤ t then some best else some (avg (averagedBeams n t beams))
 
-@[req "REQ-38331-5.5.3.3-001" "REQ-38331-5.5.3.3-003" "REQ-38331-5.5.3.3-004"
-  "REQ-38331-5.5.3.3-005"]
+@[req "REQ-38331-5.5.3.3-003" "REQ-38331-5.5.3.3-004" "REQ-38331-5.5.3.3-005"]
 def ssbCellValue := cellValue
 
 /-- CSI-RS resources count when listed in `csi-rs-CellMobility` of the cell. -/
@@ -360,7 +359,6 @@ theorem cellValue_low (avg : List Int → Int) (b t : Int) (n : Nat) (l : List I
 
 /-- Idle and inactive UEs derive cell values with the same rule, from
 `measIdleCarrierListNR`. -/
-@[req "REQ-38331-5.5.3.3-002"]
 def idleCellValue := cellValue
 
 /-- Beam values are filtered at layer 3 per beam. -/
