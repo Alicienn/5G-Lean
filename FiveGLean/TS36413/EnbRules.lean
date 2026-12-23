@@ -39,12 +39,31 @@ namespace Ics
 /-- The Subscriber Profile ID for RAT/Frequency priority. -/
 @[req "REQ-36413-8.3.1.2-013"] def subscriberProfile : Rule := .keep .subscriberProfileId
 
+/-! The "eNB shall store" list of the same clause. -/
+
+def radioCapability : Rule := .keep .ueRadioCapability
+def additionalRrmPolicy : Rule := .ifSup .additionalRrmPolicyIndex
+def srvccPossible : Rule := .keep .srvccOperationPossible
+def ueSecurityCapabilities : Rule := .keep .ueSecurityCapabilities
+def securityKey : Rule := .keep .securityContext
+def csgMembership : Rule := .ifSup .csgMembershipStatus
+def mdtPlmnList : Rule := .ifSup .managementBasedMdtPlmnList
+def proSe : Rule := .ifSup .proSeAuthorized
+def v2x : Rule := .ifSup .v2xServicesAuthorized
+def sidelinkAmbr : Rule := .ifSup .ueSidelinkAmbr
+def iabAuthorized : Rule := .ifSup .iabAuthorized
+def nrV2x : Rule := .ifSup .nrV2xServicesAuthorized
+def nrSidelinkAmbr : Rule := .ifSup .nrUeSidelinkAmbr
+def pc5Qos : Rule := .ifSup .pc5QosParameters
+
 /-- The rules of the INITIAL CONTEXT SETUP REQUEST. -/
 def rules : List Rule :=
   [maskedImeisv, expectedUeBehaviour, traceActivation, registeredLai, gummei, mmeUeS1apId2,
     mdtAllowed, upCiot, enhancedCoverage, ceModeB, nrUeSecurityCapabilities, aerialUe,
     pendingData, subscriptionDifferentiation, radioCapabilityId, coarseUeLocation, timeReference,
-    handoverRestriction, subscriberProfile]
+    handoverRestriction, subscriberProfile, radioCapability, additionalRrmPolicy, srvccPossible,
+    ueSecurityCapabilities, securityKey, csgMembership, mdtPlmnList, proSe, v2x, sidelinkAmbr,
+    iabAuthorized, nrV2x, nrSidelinkAmbr, pc5Qos]
 
 end Ics
 
@@ -196,11 +215,22 @@ namespace CtxMod
 @[req "REQ-36413-8.3.4.2-032"] def pc5Qos : Rule := .ifSup .pc5QosParameters
 @[req "REQ-36413-8.3.4.2-033"] def timeReference : Rule := .ifSup .timeReferenceDistribution
 
+/-! The "eNB shall store" list of the same clause. -/
+
+def securityKey : Rule := .keep .securityContext
+def ueSecurityCapabilities : Rule := .keep .ueSecurityCapabilities
+def nrUeSecurityCapabilities : Rule := .ifSup .nrUeSecurityCapabilities
+def subscriberProfile : Rule := .keep .subscriberProfileId
+def additionalRrmPolicy : Rule := .ifSup .additionalRrmPolicyIndex
+def iabAuthorized : Rule := .ifSup .iabAuthorized
+
 /-- The rules of the UE CONTEXT MODIFICATION REQUEST. `srvccPossible` and `srvccNotPossible`
 write the same slot: a message carries at most one of the two IEs. -/
 def rules : List Rule :=
   [csgMembership, registeredLai, proSe, srvccPossible, srvccNotPossible, v2x, sidelinkAmbr,
-    aerialUe, radioCapabilityId, nrV2x, nrSidelinkAmbr, pc5Qos, timeReference]
+    aerialUe, radioCapabilityId, nrV2x, nrSidelinkAmbr, pc5Qos, timeReference, securityKey,
+    ueSecurityCapabilities, nrUeSecurityCapabilities, subscriberProfile, additionalRrmPolicy,
+    iabAuthorized]
 
 end CtxMod
 

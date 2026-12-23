@@ -8042,6 +8042,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36413.Son.capacityClass`
 
+### AMB-3641304: a warning message that the request never puts on air
+
+- **TS / clause**: TS 36.413, clause 8.12.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: A request with no Warning Type whose Number of Broadcasts Requested and Repetition Period suppress the secondary broadcast is still a different message from the ongoing one. The text does not say whether it replaces the ongoing message, or whether it counts as "being broadcast" afterwards.
+- **Interpretation chosen**: It is never counted as being broadcast. Without the Concurrent Warning Message Indicator it still removes the ongoing messages of the cell, as the replacement sentence says.
+- **Alternatives**: record it as broadcast, so that a later KILL reports it; or leave the ongoing messages untouched.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36413.writeCell`, `FiveGLean.TS36413.WriteReplace.onAir`
+
 ### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
 
 - **TS / clause**: TS 36.423, clause 8.7.7.2

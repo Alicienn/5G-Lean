@@ -151,7 +151,8 @@ def mmeHandleReport (supported : Bool) (k : MmeUeReports) (r : EnbReport) : MmeU
 
 /-- Usage reports are never lost, from any of the messages that carry them. -/
 @[req "REQ-36413-8.2.3.2.1-018" "REQ-36413-8.2.3.2.2-005"
-  "REQ-36413-8.2.4.2-003" "REQ-36413-8.3.2.2-002"]
+  "REQ-36413-8.2.4.2-003" "REQ-36413-8.3.2.2-002"
+  "REQ-36413-8.3.3.2-009" "REQ-36413-8.3.7.2-005"]
 theorem usage_kept (s : Bool) (k : MmeUeReports) (r : EnbReport) :
     (mmeHandleReport s k r).usage = k.usage ++ r.usage := rfl
 
@@ -165,8 +166,7 @@ theorem paging_information_stored (k : MmeUeReports) (r : EnbReport) (l : List N
       (mmeHandleReport true k r).cellAndCoverageLevel = some c := by
   simp [mmeHandleReport, h, h']
 
-@[req "REQ-36413-8.3.3.2-006" "REQ-36413-8.3.3.2-009"
-  "REQ-36413-8.3.7.2-005" "REQ-36413-8.2.4.2-014"]
+@[req "REQ-36413-8.3.3.2-006" "REQ-36413-8.2.4.2-014"]
 theorem location_replaced (s : Bool) (k : MmeUeReports) (r : EnbReport) (l : Nat)
     (h : r.location = some l) : (mmeHandleReport s k r).location = some l := by
   simp [mmeHandleReport, h]
