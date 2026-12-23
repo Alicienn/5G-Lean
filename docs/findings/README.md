@@ -30,6 +30,7 @@ were derived from clause text, not from equations.
 | [F6](F6-reject-keeps-registration.md) | TS 23.501 5.3.2.2.3 vs TS 24.501 5.5.1.3.5 (#22) | contradiction | low |
 | [F7](F7-existing-smf-reuse.md) | TS 23.501 6.3.2 (existing SMF reuse) | wording ambiguity | low |
 | [F33501-K1](F33501-K1-ksci-and-nh-sync-after-new-kamf.md) | TS 33.501 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4, A.10 | missing rule | low to medium |
+| [F33220-1](F33220-1-oscore-response-payload.md) | TS 33.220 P.3.2 vs P.3.5 | contradiction | medium |
 
 ### TS 24.554 and TS 36.133
 

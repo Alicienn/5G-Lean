@@ -166,3 +166,7 @@ conversion leaves blank).
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
+| 33.220 | I.5.2 | `FiveGLean.TS33220.res2g`, `ks2g` | 3322001 | the 2G GBA derivations do not restate FC; `0x01` as in Annex B | unchecked |
+| 33.220 | P.3.3 | `FiveGLean.TS33220.OscoreParams` | - | default OSCORE values (version 1, AEAD 10 = AES-CCM-16-64-128) from RFC 8613 | unchecked |
+| 33.220 | E | `FiveGLean.TS33220.dnsMatch` | - | RFC 2818 clause 3.1 wildcard rule, one label per `*` | unchecked |
+| 33.220 | 4.5.2 | `FiveGLean.TS33220.genAv` | - | AKA vector `AUTN = SQN xor AK, AMF, MAC-A` of TS 33.102 (Milenage checked by its own tests) | unchecked |

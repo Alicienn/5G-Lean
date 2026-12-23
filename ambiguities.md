@@ -7624,3 +7624,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-22.
+
+### AMB-3322001: the 2G GBA key derivations do not give an FC value
+- **Kind**: spec gap
+- **Issue**: clause I.5.2 writes `RES = KDF (key, "3gpp-gba-res", SRES)` and
+  `Ks = KDF (key, Ks-input, "3gpp-gba-ks", SRES)` without FC; Annex B allocates no other value
+  (REQ-33220-I.5.2-013).
+- **Interpretation chosen**: FC = 0x01 as for every other GBA derivation, parameters in the order
+  written (so `Ks-input` is P0 and the static string P1 in `Ks`).
+- **Alternatives**: the static string first, as in the other derivations.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS33220.res2g`, `FiveGLean.TS33220.ks2g`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-3322002: OSCORE payload arrays of clause P.3.5 contradict clause P.3.2
+- **Kind**: spec error
+- **Issue**: the response array repeats the request fields and has no `N2` or `UE-SID`; see
+  `docs/findings/F33220-1-oscore-response-payload.md`.
+- **Interpretation chosen**: the fields of clause P.3.2.
+- **Alternatives**: the arrays of P.3.5 as written.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS33220.OscoreRequest`,
+  `FiveGLean.TS33220.OscoreResponse`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.

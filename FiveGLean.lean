@@ -1041,6 +1041,16 @@ import FiveGLean.TS33501.AnnexCtoL
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.AnnexMtoS
 import FiveGLean.TS33501.AnnexTtoZ
+import FiveGLean.TS33220.Keys
+import FiveGLean.TS33220.Guss
+import FiveGLean.TS33220.Bootstrap
+import FiveGLean.TS33220.Zn
+import FiveGLean.TS33220.KeyStore
+import FiveGLean.TS33220.Selection
+import FiveGLean.TS33220.Variants
+import FiveGLean.TS33220.Transport
+import FiveGLean.TS33220.Annexes
+import FiveGLean.TS33220.Tests
 import FiveGLean.TS33401.KeyHierarchy
 import FiveGLean.TS33401.Symbolic
 import FiveGLean.TS33401.Mobility
