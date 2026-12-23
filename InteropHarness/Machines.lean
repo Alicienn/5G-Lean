@@ -94,7 +94,11 @@ def ranStep (s : Ran) (node : String) (packet : Nat) (m : Ngap) : Ran × List Ch
       | some (.pair _ r) => some r
       | _ => none
     match id with
-    | none => (s, [⟨"machine.ran-id", packet, false, m.name⟩])
+    | none =>
+      -- a target without a UE context: checked by `Handover.outcomeChecks`
+      match (m.msg.find? 114).bind Val.toUeIds? with
+      | some (.amfOnly _) => (s, [])
+      | _ => (s, [⟨"machine.ran-id", packet, false, m.name⟩])
     | some r =>
       let st := (s.stateOf (node, r)).getD ranMachine.init
       -- a UE-associated connection opened by another procedure
