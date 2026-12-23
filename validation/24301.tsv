@@ -1934,3 +1934,15 @@ link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-012	FiveGLean.TS24301.Paging.c
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-001	FiveGLean.TS24301.Paging.csOnAttach	b9c377251db9aba3	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-002	FiveGLean.TS24301.Paging.csOnAttach	8da3b6442ba957a2	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-003	FiveGLean.TS24301.Paging.csOnAttach	2d53fa33eb8f439d	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-005	FiveGLean.TS24301.Paging.localDetach	2bc576ae29766ef6	ae6a836845697dc5	35994ddd6376abb7	procedureOngoing := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-006	FiveGLean.TS24301.Paging.localDetach	ec72f629e8bd228e	ae6a836845697dc5	35994ddd6376abb7	t3346 := false, bearers := [], attached := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-007	FiveGLean.TS24301.Paging.deleteRegistration	bcc94b336d4ec7bc	79876defa1d11931	f9004d4a5e9e8c33	lastTai := none, taiList := [], guti := none, ksiAsme := none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-008	FiveGLean.TS24301.Paging.deleteRegistration	30c62d3d13ec4335	79876defa1d11931	f9004d4a5e9e8c33	status := .notUpdated, deregistered := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-009	FiveGLean.TS24301.Paging.deleteRegistration	8d79fe0c46ca3d6f	79876defa1d11931	f9004d4a5e9e8c33	t3396 := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-004	FiveGLean.TS24301.Paging.csOnAnswer	1240f00604d66e98	4e451216494ea3c8	844f9bdd381e0713	| .tauRequest => some .progressUpdate
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-005	FiveGLean.TS24301.Paging.csOnAnswer	25b269a6f2ea7cd9	4e451216494ea3c8	844f9bdd381e0713	| .detachImsi => some .progressDetach
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-001	FiveGLean.TS24301.Paging.pagesForSms	545db99eca3133d2	dd1147a6a8d4ba1f	19f148de8a57ddef	(u.imsiAttachedNonEpsOrSmsOnly || u.ciotSmsOnlyInNbS1) && !u.connectionExists
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-002	FiveGLean.TS24301.Paging.smsPaging	2e5f9c8fae56c487	eebe8a2aec2c011e	f57ac8b28d4a1ab7	⟨.ps, [], probability, mps && allowed⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-003	FiveGLean.TS24301.Paging.smsPaging	1d930b346c6e94f6	eebe8a2aec2c011e	f57ac8b28d4a1ab7	⟨.ps, [], probability, mps && allowed⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-004	FiveGLean.TS24301.Paging.smsPaging	d535db1810e4ca00	eebe8a2aec2c011e	f57ac8b28d4a1ab7	⟨.ps, [], probability, mps && allowed⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-005	FiveGLean.TS24301.Paging.smsPaging	4ae59a921a247a45	eebe8a2aec2c011e	f57ac8b28d4a1ab7	mps && allowed
