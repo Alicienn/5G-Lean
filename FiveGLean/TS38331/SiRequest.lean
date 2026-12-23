@@ -152,7 +152,6 @@ def messageRequest (kind : Kind) (acked : Bool) : List Action :=
     ++ .sendSystemInfoRequest kind :: if acked then [.acquire] else []
 
 /-- The request procedure, while no SDT procedure is ongoing. -/
-@[req "REQ-38331-5.2.2.3.3-001" "REQ-38331-5.2.2.3.3-022"]
 def request (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria) (kind : Kind)
     (acked : Bool) : List Action :=
   if sdtOngoing then []
@@ -196,6 +195,7 @@ theorem redcap_resources_only_for_redcap (u : UeKind) (c : Config) (k : Criteria
   exact key.1
 
 /-- No request leaves while SDT is ongoing. -/
+@[req "REQ-38331-5.2.2.3.3-001" "REQ-38331-5.2.2.3.3-022"]
 theorem no_request_during_sdt (u : UeKind) (c : Config) (k : Criteria) (kind : Kind) (a : Bool) :
     request true u c k kind a = [] := rfl
 
@@ -212,10 +212,15 @@ structure SiMessage where
 
 /-- `requested-SI-List` (or `requestedPosSI-List`): the needed messages that are
 not broadcast. -/
-@[req "REQ-38331-5.2.2.3.4-001" "REQ-38331-5.2.2.3.4-002" "REQ-38331-5.2.2.3.4-003"
-  "REQ-38331-5.2.2.3.4-004"]
+@[req "REQ-38331-5.2.2.3.4-002" "REQ-38331-5.2.2.3.4-003"]
 def requestedList (l : List SiMessage) : List Nat :=
   (l.filter fun m => m.required && !m.broadcasting).map (·.id)
+
+/-- The `RRCSystemInfoRequest` is submitted to lower layers. -/
+@[req "REQ-38331-5.2.2.3.4-004"]
+theorem messageRequest_submits (kind : Kind) (acked : Bool) :
+    .sendSystemInfoRequest kind ∈ messageRequest kind acked := by
+  simp [messageRequest]
 
 /-- A requested message is one the UE needs and that is not broadcast. -/
 theorem requested_iff (l : List SiMessage) (i : Nat) :
@@ -247,7 +252,7 @@ def dedicatedRequest (c : ConnectedCtx) : List ConnAction :=
 
 /-- Without the other SI search space (or as an L2 U2N Remote UE), the needed
 SI is requested by dedicated signalling. -/
-@[req "REQ-38331-5.2.2.3.5-001" "REQ-38331-5.2.2.3.5-002" "REQ-38331-5.2.2.3.5-003"]
+@[req "REQ-38331-5.2.2.3.5-002" "REQ-38331-5.2.2.3.5-003"]
 def requestWithoutSearchSpace (c : ConnectedCtx) (needed : Bool) : List ConnAction :=
   if needed then dedicatedRequest c else []
 
@@ -301,8 +306,8 @@ structure DedicatedSibRequest where
 
 /-- Fill the message: the SIBs asked for, and the posSIBs in the periodic list
 when `onDemandPosSIB-RequestCtrlParam` allows periodic delivery. -/
-@[req "REQ-38331-5.2.2.3.6-001" "REQ-38331-5.2.2.3.6-002" "REQ-38331-5.2.2.3.6-003"
-  "REQ-38331-5.2.2.3.6-004"]
+@[req "REQ-38331-5.2.2.3.6-002" "REQ-38331-5.2.2.3.6-003" "REQ-38331-5.2.2.3.6-004"
+  "REQ-38331-5.2.2.3.6-005"]
 def dedicatedSibRequest (sibs : List Nat) (posCtrl : Bool) (pos : List PosWish) :
     DedicatedSibRequest :=
   let periodic := fun (w : PosWish) => posCtrl && (w.periodic || w.stopPeriodic)
@@ -316,9 +321,13 @@ theorem no_periodic_without_ctrl (sibs : List Nat) (pos : List PosWish) :
       (dedicatedSibRequest sibs false pos).requestedPos = pos.map (·.posSib) := by
   simp [dedicatedSibRequest, List.filter_eq_self.mpr]
 
-/-- The message is submitted to lower layers. -/
-@[req "REQ-38331-5.2.2.3.6-005" "REQ-38331-5.2.2.3.6-006"]
-def submitDedicatedSibRequest (m : DedicatedSibRequest) : List DedicatedSibRequest := [m]
+/-- When the request is allowed, the `DedicatedSIBRequest` is submitted to lower
+layers. -/
+@[req "REQ-38331-5.2.2.3.6-006"]
+theorem dedicated_request_submits (c : ConnectedCtx) (h : c.onDemandConfigured = true)
+    (t : c.t350Running = false) :
+    ConnAction.sendDedicatedSibRequest ∈ requestWithoutSearchSpace c true := by
+  simp [requestWithoutSearchSpace, dedicatedRequest, h, t]
 
 /-! ## Requesting OD-SIB1 (5.2.2.3.3) -/
 
@@ -369,7 +378,7 @@ inductive OdSetup where
   | ready (normal : UlPower) (supplementary : Option UlPower)
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.2.2.3.3-043" "REQ-38331-5.2.2.3.3-053" "REQ-38331-5.2.2.3.3-054"
+@[req "REQ-38331-5.2.2.3.3-053" "REQ-38331-5.2.2.3.3-054"
   "REQ-38331-5.2.2.3.3-055"]
 def odSetup (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink) : OdSetup :=
   if usable ue nul then .ready (normalUplinkPower ue nul) (supplementaryPower ue sul)

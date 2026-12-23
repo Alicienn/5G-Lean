@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.MeasConfig
 
 /-!
 # TS 38.331 clause 5.5.5.1: contents of the measurement report
@@ -93,13 +93,23 @@ theorem best_one_is_first (c : Nat) (cs : List Nat) : reportedBest 1 (c :: cs) =
 
 /-! ## Cell global identity -/
 
-structure NrCgi where
-  plmnInfo : Option (List (Nat × Option Nat)) := none
+/-- One `PLMN-IdentityInfo` or `NPN-IdentityInfo` entry of a `SIB1`, with its
+`gNB-ID-Length` when broadcast. -/
+structure IdentityInfo where
+  entry : Nat
+  gnbIdLength : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- What has been acquired of the NR cell `cellForWhichToReportCGI`. -/
+structure NrAcquired where
+  plmnInfo : Option (List IdentityInfo) := none
   frequencyBands : Option (List Nat) := none
-  npnInfo : Option (List (Nat × Option Nat)) := none
+  npnInfo : Option (List IdentityInfo) := none
   reservedOtherUse : Bool := false
   hsdnCell : Bool := false
-  sib1NotBroadcast : Bool := false
+  /-- The `MIB` says `SIB1` is not broadcast: `ssb-SubcarrierOffset` and
+  `pdcch-ConfigSIB1`. -/
+  noSib1 : Option (Nat × Nat) := none
   deriving Repr, DecidableEq
 
 structure CgiSupport where
@@ -107,49 +117,80 @@ structure CgiSupport where
   hsdn : Bool := false
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.5.1-047" "REQ-38331-5.5.5.1-048" "REQ-38331-5.5.5.1-049"]
-def plmnFields (c : NrCgi) : List String :=
-  c.plmnInfo.elim [] (fun ps =>
-    "plmn-IdentityInfoList" :: (if ps.any (·.2.isSome) then ["gNB-ID-Length"] else []))
-    ++ (if c.plmnInfo.isSome && c.frequencyBands.isSome then ["frequencyBandList"] else [])
+/-- `cgi-Info` of an NR cell. -/
+structure NrCgiReport where
+  plmnInfo : Option (List IdentityInfo) := none
+  frequencyBands : Option (List Nat) := none
+  npnInfo : Option (List IdentityInfo) := none
+  reservedOtherUse : Bool := false
+  hsdnCell : Bool := false
+  noSib1 : Option (Nat × Nat) := none
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.5.1-050" "REQ-38331-5.5.5.1-051" "REQ-38331-5.5.5.1-052"]
-def npnFields (s : CgiSupport) (c : NrCgi) : List String :=
-  if s.npn then
-    c.npnInfo.elim [] fun ns =>
-      "npn-IdentityInfoList" :: (if ns.any (·.2.isSome) then ["npn gNB-ID-Length"] else [])
-        ++ (if c.reservedOtherUse then ["cellReservedForOtherUse"] else [])
-  else []
+/-- The report copies what was acquired; the NPN list and the HSDN indication
+only from a UE that supports reporting them, and `noSIB1` only when the HSDN
+indication is not reported. -/
+@[req "REQ-38331-5.5.5.1-047" "REQ-38331-5.5.5.1-048" "REQ-38331-5.5.5.1-049"
+  "REQ-38331-5.5.5.1-050"]
+def nrCgi (s : CgiSupport) (c : NrAcquired) : NrCgiReport :=
+  { plmnInfo := c.plmnInfo
+    frequencyBands := c.frequencyBands
+    npnInfo := if s.npn then c.npnInfo else none
+    reservedOtherUse := s.npn && c.npnInfo.isSome && c.reservedOtherUse
+    hsdnCell := s.hsdn && c.hsdnCell
+    noSib1 := if s.hsdn && c.hsdnCell then none else c.noSib1 }
 
-@[req "REQ-38331-5.5.5.1-053" "REQ-38331-5.5.5.1-054"]
-def cellStatusFields (s : CgiSupport) (c : NrCgi) : List String :=
-  if s.hsdn && c.hsdnCell then ["hsdn-Cell"]
-  else if c.sib1NotBroadcast then ["noSIB1"] else []
+@[req "REQ-38331-5.5.5.1-051" "REQ-38331-5.5.5.1-052" "REQ-38331-5.5.5.1-053"
+  "REQ-38331-5.5.5.1-054"]
+theorem nrCgi_support (s : CgiSupport) (c : NrAcquired) :
+    (s.npn = false → (nrCgi s c).npnInfo = none ∧ (nrCgi s c).reservedOtherUse = false) ∧
+    (s.hsdn = true → c.hsdnCell = true →
+      (nrCgi s c).hsdnCell = true ∧ (nrCgi s c).noSib1 = none) ∧
+    ((s.hsdn && c.hsdnCell) = false → (nrCgi s c).noSib1 = c.noSib1) := by
+  refine ⟨fun h => ?_, fun a b => ?_, fun h => ?_⟩
+  · simp [nrCgi, h]
+  · simp [nrCgi, a, b]
+  · simp [nrCgi, h]
 
-def otherNrFields (s : CgiSupport) (c : NrCgi) : List String :=
-  npnFields s c ++ cellStatusFields s c
-
-structure EutraCgi where
-  epcComplete : Bool := false
-  capable5gc : Bool := false
-  fiveGcComplete : Bool := false
-  mandatoryObtained : Bool := false
-  multiBand : Bool := false
+/-- What has been acquired of an E-UTRA cell; `epc` and `fiveGc` are present
+when all their mandatory fields were obtained. -/
+structure EutraAcquired where
+  epc : Option (List Nat) := none
+  fiveGc : Option (List Nat) := none
+  /-- The mandatory fields of `cgi-Info` were obtained: `freqBandIndicator`. -/
+  band : Option Nat := none
+  multiBand : Option (List Nat) := none
   bandPriority : Bool := false
   hsdnCell : Bool := false
-  supportsHsdn : Bool := false
+  deriving Repr, DecidableEq
+
+structure EutraSupport where
+  capable5gc : Bool := false
+  hsdn : Bool := false
+  deriving Repr, DecidableEq
+
+structure EutraCgiReport where
+  epc : Option (List Nat) := none
+  fiveGc : Option (List Nat) := none
+  band : Option Nat := none
+  multiBand : Option (List Nat) := none
+  bandPriority : Bool := false
+  hsdnCell : Bool := false
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.5.5.1-055" "REQ-38331-5.5.5.1-056" "REQ-38331-5.5.5.1-057"
   "REQ-38331-5.5.5.1-058"]
-def eutraFields (c : EutraCgi) : List String :=
-  (if c.epcComplete then ["cgi-Info-EPC"] else [])
-    ++ (if c.capable5gc && c.fiveGcComplete then ["cgi-Info-5GC"] else [])
-    ++ (if c.mandatoryObtained then
-        "freqBandIndicator" :: (if c.multiBand then ["multiBandInfoList"] else [])
-          ++ (if c.bandPriority then ["freqBandIndicatorPriority"] else [])
-      else [])
-    ++ (if c.supportsHsdn && c.hsdnCell then ["hsdn-Cell"] else [])
+def eutraCgi (s : EutraSupport) (c : EutraAcquired) : EutraCgiReport :=
+  { epc := c.epc
+    fiveGc := if s.capable5gc then c.fiveGc else none
+    band := c.band
+    multiBand := c.band.bind fun _ => c.multiBand
+    bandPriority := c.band.isSome && c.bandPriority
+    hsdnCell := s.hsdn && c.hsdnCell }
+
+theorem no_5gc_info_without_capability (s : EutraSupport) (c : EutraAcquired)
+    (h : s.capable5gc = false) : (eutraCgi s c).fiveGc = none := by
+  simp [eutraCgi, h]
 
 /-! ## Entering and leaving, SFTD -/
 
@@ -158,6 +199,14 @@ def enteringLeaving (configured : Bool) (cells justEntered leaving : List Nat) :
     List Nat × List Nat :=
   if configured then (cells.filter justEntered.contains, leaving) else ([], [])
 
+/-- The SFTD measurement of one cell, as lower layers and the SSB give it. -/
+structure SftdMeasured where
+  pci : Nat
+  sfnOffset : Int
+  frameBoundaryOffset : Int
+  rsrp : Int
+  deriving Repr, DecidableEq
+
 structure Sftd where
   pci : Option Nat := none
   sfnOffset : Int
@@ -165,29 +214,29 @@ structure Sftd where
   rsrp : Option Int := none
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.5.1-061" "REQ-38331-5.5.5.1-062"]
-def sftdPsCell (reportRsrp : Bool) (sfn boundary rsrp : Int) : Sftd :=
-  { sfnOffset := sfn, frameBoundaryOffset := boundary,
-    rsrp := if reportRsrp then some rsrp else none }
+/-- The result for the PSCell, NR or E-UTRA: the offsets, and the RSRP only
+when `reportRSRP` is set. -/
+@[req "REQ-38331-5.5.5.1-061" "REQ-38331-5.5.5.1-062" "REQ-38331-5.5.5.1-066"
+  "REQ-38331-5.5.5.1-067"]
+def sftdPsCell (reportRsrp : Bool) (m : SftdMeasured) : Sftd :=
+  { sfnOffset := m.sfnOffset, frameBoundaryOffset := m.frameBoundaryOffset,
+    rsrp := if reportRsrp then some m.rsrp else none }
 
+/-- One entry per applicable neighbour with results, identified by its
+`physCellId`. -/
 @[req "REQ-38331-5.5.5.1-063" "REQ-38331-5.5.5.1-064" "REQ-38331-5.5.5.1-065"]
-def sftdNeighbours (reportRsrp : Bool) (cells : List (Nat × Int × Int × Int)) : List Sftd :=
-  cells.map fun (pci, sfn, boundary, rsrp) =>
-    { sftdPsCell reportRsrp sfn boundary rsrp with pci := some pci }
+def sftdNeighbours (reportRsrp : Bool) (applicable : Nat → Bool) (cells : List SftdMeasured) :
+    List Sftd :=
+  (cells.filter fun m => applicable m.pci).map fun m =>
+    { sftdPsCell reportRsrp m with pci := some m.pci }
 
-@[req "REQ-38331-5.5.5.1-066" "REQ-38331-5.5.5.1-067"]
-def sftdEutra (reportRsrp : Bool) (sfn boundary rsrp : Int) : Sftd :=
-  sftdPsCell reportRsrp sfn boundary rsrp
-
-theorem rsrp_only_when_asked (r : Int × Int × Int) :
-    (sftdPsCell false r.1 r.2.1 r.2.2).rsrp = none := rfl
+theorem rsrp_only_when_asked (applicable : Nat → Bool) (cells : List SftdMeasured) :
+    ∀ e ∈ sftdNeighbours false applicable cells, e.rsrp = none := by
+  intro e h
+  obtain ⟨m, -, rfl⟩ := List.mem_map.mp h
+  rfl
 
 /-! ## Delay and location -/
-
-@[req "REQ-38331-5.5.5.1-068" "REQ-38331-5.5.5.1-069"]
-def delayLists (delay excess : Option (List Nat)) : List String :=
-  (if delay.isSome then ["ul-PDCP-DelayValueResultList"] else [])
-    ++ (if excess.isSome then ["ul-PDCP-ExcessDelayResultList"] else [])
 
 structure Location where
   coordinate : Option String := none
@@ -202,24 +251,62 @@ structure LocationInfo where
   details : Location
   deriving Repr, DecidableEq
 
-/-- Location is reported only when configured and not reported before. -/
+/-- What the reporting configuration asks for besides cells. -/
+structure ExtraConfig where
+  commonLocation : Bool := false
+  coarseLocation : Bool := false
+  altitude : Bool := false
+  deriving Repr, DecidableEq
+
+/-- What the UE has measured besides cells. -/
+structure ExtraMeasured where
+  delay : Option (List Nat) := none
+  excessDelay : Option (List Nat) := none
+  now : Nat := 0
+  /-- Detailed location not reported before. -/
+  location : Option Location := none
+  coarse : Option String := none
+  altitude : Int := 0
+  deriving Repr, DecidableEq
+
+structure ExtraResults where
+  delay : Option (List Nat) := none
+  excessDelay : Option (List Nat) := none
+  location : Option LocationInfo := none
+  coarse : Option String := none
+  altitude : Option Int := none
+  deriving Repr, DecidableEq
+
+/-- Delay results when available; location, coarse location and altitude when
+configured. -/
+@[req "REQ-38331-5.5.5.1-068" "REQ-38331-5.5.5.1-069" "REQ-38331-5.5.5.1-075"
+  "REQ-38331-5.5.5.1-076"]
+def extraResults (c : ExtraConfig) (m : ExtraMeasured) : ExtraResults :=
+  { delay := m.delay
+    excessDelay := m.excessDelay
+    location := if c.commonLocation then m.location.map (⟨m.now, ·⟩) else none
+    coarse := if c.coarseLocation then m.coarse else none
+    altitude := if c.altitude then some m.altitude else none }
+
+/-- Location is reported only when configured and not reported before, with the
+time stamp. -/
 @[req "REQ-38331-5.5.5.1-070" "REQ-38331-5.5.5.1-071" "REQ-38331-5.5.5.1-072"
   "REQ-38331-5.5.5.1-073"]
-def commonLocation (configured fresh : Bool) (now : Nat) (l : Location) : Option LocationInfo :=
-  if configured && fresh then some ⟨now, l⟩ else none
+theorem location_reported (c : ExtraConfig) (m : ExtraMeasured) (l : LocationInfo) :
+    (extraResults c m).location = some l ↔
+      c.commonLocation = true ∧ m.location = some l.details ∧ l.timestamp = m.now := by
+  obtain ⟨t, d⟩ := l
+  cases h : c.commonLocation <;> cases k : m.location <;>
+    simp only [extraResults, h, k, ite_true, ite_false, Bool.false_eq_true, Option.map_some,
+      Option.map_none, reduceCtorEq, Option.some.injEq, LocationInfo.mk.injEq, false_and,
+      and_false, true_and]
+  exact ⟨fun ⟨a, b⟩ => ⟨b, a.symm⟩, fun ⟨a, b⟩ => ⟨b.symm, a⟩⟩
 
 @[req "REQ-38331-5.5.5.1-074"]
-theorem fresh_location_complete (n : Nat) (l : Location) :
-    commonLocation true true n l = some ⟨n, l⟩ := rfl
-
-theorem no_stale_location (c : Bool) (n : Nat) (l : Location) :
-    commonLocation c false n l = none := by
-  simp [commonLocation]
-
-@[req "REQ-38331-5.5.5.1-075" "REQ-38331-5.5.5.1-076"]
-def otherPositions (coarseRequested : Bool) (coarse : Option String) (includeAltitude : Bool)
-    (altitude : Int) : Option String × Option Int :=
-  (if coarseRequested then coarse else none, if includeAltitude then some altitude else none)
+theorem location_complete (c : ExtraConfig) (m : ExtraMeasured) (l : Location)
+    (h : c.commonLocation = true) (k : m.location = some l) :
+    (extraResults c m).location = some ⟨m.now, l⟩ := by
+  simp [extraResults, h, k]
 
 /-! ## Sidelink pools and interference resources -/
 
@@ -268,33 +355,36 @@ def rxTxTimeDiff (measurements : List Int) : Option Int := measurements.getLast?
 
 /-! ## After the report -/
 
-structure Entry where
-  sent : Nat
-  amount : Nat
-  /-- Periodical, CLI periodical or Rx-Tx periodical reporting. -/
-  periodic : Bool
-  deriving Repr, DecidableEq
-
-inductive Next where
-  | restartTimer
-  | removeEntryAndMeasId
-  | stopOnly
-  deriving Repr, DecidableEq
-
-/-- The report count goes up and the timer restarts until the configured amount
-is reached. -/
+open MeasCfg in
+/-- Count the report, restart the periodical timer while reports remain and,
+after the last one of a periodical configuration, remove the entry and the
+`measId`. `sent` is `numberOfReportsSent` and `periodic` says the report type is
+periodical, `cli-Periodical` or `rxTxPeriodical`. -/
 @[req "REQ-38331-5.5.5.1-090" "REQ-38331-5.5.5.1-091" "REQ-38331-5.5.5.1-092"]
-def afterSending (e : Entry) : Entry × Next :=
-  let e := { e with sent := e.sent + 1 }
-  (e, if e.sent < e.amount then .restartTimer
-      else if e.periodic then .removeEntryAndMeasId else .stopOnly)
+def afterSending (i sent amount : Nat) (periodic : Bool) (v : VarMeas) : Nat × VarMeas :=
+  let n := sent + 1
+  let stopped := { v with timers := v.timers.filter fun t => t != (i, MeasTimer.periodical) }
+  (n, if n < amount then { stopped with timers := (i, MeasTimer.periodical) :: stopped.timers }
+      else if periodic then removeMeasIds (stopped.forget [i]) [i] else stopped)
+
+theorem count_increases (i s a : Nat) (p : Bool) (v : MeasCfg.VarMeas) :
+    (afterSending i s a p v).1 = s + 1 := rfl
 
 @[req "REQ-38331-5.5.5.1-093" "REQ-38331-5.5.5.1-094"]
-theorem last_periodical_removed (e : Entry) (h : e.amount ≤ e.sent + 1) (p : e.periodic = true) :
-    (afterSending e).2 = .removeEntryAndMeasId := by
-  simp [afterSending, p, Nat.not_lt.mpr h]
-
-theorem count_increases (e : Entry) : (afterSending e).1.sent = e.sent + 1 := rfl
+theorem last_periodical_removed (i s a : Nat) (v : MeasCfg.VarMeas) (h : a ≤ s + 1) :
+    (∀ m ∈ (afterSending i s a true v).2.measIds, m.id ≠ i) ∧
+      i ∉ (afterSending i s a true v).2.reportList := by
+  have e : (afterSending i s a true v).2 = MeasCfg.removeMeasIds
+      (MeasCfg.VarMeas.forget
+        { v with timers := v.timers.filter fun t => t != (i, MeasCfg.MeasTimer.periodical) } [i])
+      [i] := by
+    simp [afterSending, Nat.not_lt.mpr h]
+  rw [e]
+  refine ⟨fun m hm => ?_, fun hi => ?_⟩
+  · have := (MeasCfg.mem_dropWhere _ _ m hm).2
+    simpa using this
+  · have := (List.mem_filter.mp ((List.mem_filter.mp hi).1)).2
+    simp at this
 
 /-! ## Path of the message -/
 
@@ -355,7 +445,7 @@ theorem deactivated_scg_avoids_srb3 (c : SubmitCtx) (h : c.scgDeactivated = true
 /-! ## Examples -/
 
 #guard ordered (fun c => if c = 2 then 5 else 1) 2 [1, 2, 3] = [2, 1]
-#guard (afterSending { sent := 0, amount := 2, periodic := true }).2 = .restartTimer
+#guard (afterSending 1 0 2 true {}).2.timers = [(1, .periodical)]
 #guard submit { dc := .nrDc, scgConfig := true } = .nrMcgMrdc
 #guard cliResults 1 [⟨.srsRsrp, 1, -90⟩, ⟨.srsRsrp, 2, -80⟩] = [(2, -80)]
 
