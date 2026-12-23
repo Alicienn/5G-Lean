@@ -869,6 +869,7 @@ import FiveGLean.TS38212.UciMuxTests
 import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.UlFieldRows
 import FiveGLean.TS38212.UlFieldValues
+import FiveGLean.TS38212.UlschHops
 import FiveGLean.TS38212.UlschMux
 import FiveGLean.TS38212.Links
 import FiveGLean.TS38212.SidelinkControl
