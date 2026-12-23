@@ -812,3 +812,26 @@ link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-004	FiveGLean.TS33501.udmRespo
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.2.2.1-004	FiveGLean.TS33501.udmResponseEap	b8a052d244467036	47ff030e96e18bed	4ff8d6ba00bfd3ef	{ av, method := .eapAkaPrime
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.2.0-012	FiveGLean.TS33501.seafAkaRequest	e4298dca11c7df0b	f093ae25189481e5	019c090da7420c13	abba := seafAbba
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-016	FiveGLean.TS33501.usim_rejection_fails	bd06c973a36eda46	609b28804004c022	3850928b590a6cd3	uePeer k usim rand autn snn = .error .macFailure
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.3.1-002	FiveGLean.TS33501.new_authentication_allowed	f3e2df583206a700	3c32ddd9a80767c3	883907929c1ff9d3	AfterAuthFailure c (some (seafAkaRequest av ngKsi))
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.5.2-001	FiveGLean.TS33501.udmTriggersAuthentication	d98042d429a57fe4	6cd56ac09c7d587f	d60d45d37a00b38f	| .ueProcedure => p.onUeProcedure
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.5.2-002	FiveGLean.TS33501.udmTriggersAuthentication	aaa86335b39470c8	6cd56ac09c7d587f	d60d45d37a00b38f	(p : UdmAuthPolicy)
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.1.5.2-004	FiveGLean.TS33501.AuthTriggerRequest	45b8e138f4453a93	23e53e24ddfb0c1c	077f421520554fb0	a bare message structure: nothing states that the request of a network function is received
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.5.2-005	FiveGLean.TS33501.auth_trigger_acknowledged	c7e6c4da6774f98f	ad644734e8710775	37a461235ad0699b	(udmOnAuthTrigger p r).acknowledged = true
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.4.1-002	FiveGLean.TS33501.udmConfirm	8ef03c72d78715b2	81d12397a4b744eb	aef9dd24b5cbc92f	{ last := some c, lastSuccess := some c, ausf := some ausf }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.4.1-003	FiveGLean.TS33501.udmConfirm	814be8166570767d	81d12397a4b744eb	aef9dd24b5cbc92f	if old != ausf && clearOld then some old else none
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.4.1-009	FiveGLean.TS33501.udmConfirm	8a30b483f0fd42f5	81d12397a4b744eb	aef9dd24b5cbc92f	{ s with last := some c }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.4.1-004	FiveGLean.TS33501.clear_uses_deregister	9ddbe5e5b967744a	746945b022111aee	e7a71f575b343b6f	udmClearCall r = some (.ueAuthenticationDeregister old)
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.1.5.2-009	FiveGLean.TS33501.retry_uses_other_access	3463350cc100687b	6c1c7ca68848eccf	99d6492a4da4bf5b	states properties of a result only: it holds if the UDM never finds another AMF
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.1.5.2-010	FiveGLean.TS33501.retry_uses_other_access	35aff2a809055bf8	6c1c7ca68848eccf	99d6492a4da4bf5b	states properties of a result only: it holds if the UDM never finds another AMF
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.1.1.1-002	FiveGLean.TS33501.every_method_supported	88486712da555b2e	4cc3c84649fb7bed	832a295e975ff9b7	a statement about a constant list, tied to no behaviour of the UE or the serving network
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.2-001	FiveGLean.TS33501.seafMayInitiate	f1a795728a4a21dd	185e359a89b9a109	fc26c3e2af90b75b	t.signallingConnectionEstablishment && t.policyWantsAuthentication
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.2-003	FiveGLean.TS33501.seaf_sends_when_it_wishes	06723d6d8ca8f569	1db57584531d1108	d94f7b56c619150f	seafInitiate ⟨true, true⟩ request = some request
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.1.4.2-002	FiveGLean.TS33501.ueServingNetworkName	e0966311d88d86ff	531bbb936cb9d506	66b914ea95b5058f	serviceCode ++ ":" ++ snId
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.1.4.3-002	FiveGLean.TS33501.seafServingNetworkName	e0966311d88d86ff	a1450a08839fc51b	afaebe95c9c77d73	serviceCode ++ ":" ++ snId
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.1.1.3-001	FiveGLean.TS33501.kseaf_input_binds_name	19c1ada0d91a04b6	250889454ec685fa	47de17db64242dc7	states injectivity of an input string that the statement does not tie to K_SEAF
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.1.1.3-004	FiveGLean.TS33501.kseaf_input_binds_name	2fe43fee0b25d8fb	250889454ec685fa	47de17db64242dc7	states injectivity of an input string that the statement does not tie to K_SEAF
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-012	FiveGLean.TS33501.usimRun	a8b91ecffd31f1bb	833490e600720b4a	ae1ced98aad923a3	st.sqnMs < n ∧ n ≤ st.sqnMs + delta
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.2.0-014	FiveGLean.TS33501.usimRun	9e32df1d5ef3485f	833490e600720b4a	ae1ced98aad923a3	st.sqnMs < n ∧ n ≤ st.sqnMs + delta
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.1.3.1-001	FiveGLean.TS33501.arpfAv_separation_bit	d2d06273c3068b86	a4719a80592e2fc1	6837302834052393	the theorem sets the bit itself: it does not state that the ARPF generates the vector that way
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-013	FiveGLean.TS33501.usim_accepts_arpfAv	a566a3ec1c119a0c	0073aa9e399bc0fe	fd984e0535f079a3	(usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.2.0-015	FiveGLean.TS33501.usim_accepts_arpfAv	a566a3ec1c119a0c	0073aa9e399bc0fe	fd984e0535f079a3	(usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik

@@ -170,7 +170,6 @@ def udmTriggersAuthentication (p : UdmAuthPolicy) : ReauthReason → Bool
   | .nfRequest => p.onNfRequest
 
 /-- The Nudm_UECM_AuthTrigger Request of a network function. -/
-@[req "REQ-33501-6.1.5.2-004"]
 structure AuthTriggerRequest where
   supi : Octets
   deriving DecidableEq, Repr
@@ -181,7 +180,9 @@ structure AuthTriggerResult where
   reauthenticate : Option Octets
   deriving DecidableEq, Repr
 
-/-- The UDM acknowledges the request and, if its policy says so, authenticates that SUPI. -/
+/-- The UDM takes the request that a network function sends with the SUPI of the UE: it
+acknowledges it and, if its policy says so, authenticates that SUPI. -/
+@[req "REQ-33501-6.1.5.2-004"]
 def udmOnAuthTrigger (p : UdmAuthPolicy) (r : AuthTriggerRequest) : AuthTriggerResult :=
   { acknowledged := true
     reauthenticate := if udmTriggersAuthentication p .nfRequest then some r.supi else none }

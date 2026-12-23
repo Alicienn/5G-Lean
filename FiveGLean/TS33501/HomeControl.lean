@@ -206,10 +206,10 @@ theorem selected_not_tried (p : RegisteredAmf → Bool) (tried : List Nat)
 
 /-- After a failure from an AMF, the UDM looks for one serving the UE over the other
 access and may retry with it. -/
+@[req "REQ-33501-6.1.5.2-009" "REQ-33501-6.1.5.2-010"]
 def udmRetryAmf (failed : RegisteredAmf) (amfs : List RegisteredAmf) : Option RegisteredAmf :=
   amfs.find? fun a => a.access != failed.access
 
-@[req "REQ-33501-6.1.5.2-009" "REQ-33501-6.1.5.2-010"]
 theorem retry_uses_other_access (f a : RegisteredAmf) (l : List RegisteredAmf)
     (h : udmRetryAmf f l = some a) : a ∈ l ∧ a.access ≠ f.access :=
   ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩

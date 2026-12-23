@@ -207,4 +207,45 @@ theorem honest_eap_run (k : EapKeys) (usim : Usim) (rand autn res ck ik snn supi
   · simp [uePeer, hu, e]
   · simp [ausfEapVerify, seafEapHandOver, seafHandOver, ueKamf]
 
+/-- The UE and the serving network run whichever method the home network selected, for a UE
+registering with a SUCI: the UE's K_AMF and the context handed to the AMF. -/
+def runAuthentication (m : AuthMethod) (k : EapKeys) (usim : Usim)
+    (rand autn res ck ik snn supi : Octets) (sess : SeafEapSession) :
+    Option (Octets × AmfContext) :=
+  match m with
+  | .fiveGAka =>
+    let (se, pending) := ausfChallenge (udmHeAv rand autn res ck ik snn) snn supi true
+    match ueAuthenticate usim se.rand se.autn snn with
+    | .response r _ kS =>
+      if seafCheck se r then
+        (seafHandOver sess.ngKsi sess.abba none (ausfConfirm false pending r)).map
+          fun c => (ueKamf kS supi sess.abba, c)
+      else none
+    | _ => none
+  | .eapAkaPrime =>
+    (udmAvPrime rand autn res ck ik snn).bind fun av =>
+      match uePeer k usim rand autn snn with
+      | .ok (r, kA) =>
+        (seafEapHandOver sess none (ausfEapVerify k av snn supi true r)).map
+          fun c => (ueKamf (kseaf kA snn) supi sess.abba, c)
+      | .error _ => none
+
+/-- The UE and the serving network support both 5G AKA and EAP-AKA': when the USIM and the
+ARPF agree, a run of either method ends with the same K_AMF on both sides. -/
+@[req "REQ-33501-6.1.1.1-002"]
+theorem both_methods_complete (m : AuthMethod) (k : EapKeys) (usim : Usim)
+    (rand autn res ck ik snn supi : Octets) (sess : SeafEapSession)
+    (hu : usim rand autn = .ok res ck ik) (hb : separationBit autn = true) :
+    ∃ kUe ctx, runAuthentication m k usim rand autn res ck ik snn supi sess = some (kUe, ctx) ∧
+      ctx.kamf = kUe := by
+  cases m with
+  | eapAkaPrime =>
+    obtain ⟨av, r, kA, h1, h2, h3⟩ :=
+      honest_eap_run k usim rand autn res ck ik snn supi sess hu hb
+    exact ⟨_, _, by simp [runAuthentication, h1, h2, h3]; exact ⟨rfl, rfl⟩, rfl⟩
+  | fiveGAka =>
+    simp [runAuthentication, ausfChallenge, ausfAv, udmHeAv, ueAuthenticate, hu, hb,
+      seafCheck, ausfConfirm, seafHandOver, ueKamf]
+    exact ⟨_, _, ⟨rfl, rfl⟩, rfl⟩
+
 end FiveGLean.TS33501
