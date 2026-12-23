@@ -4006,3 +4006,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-114	FiveGLean.TS36331.Fields.Cap
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-044	FiveGLean.TS36331.Fields.CapabilityLists.nrNeedForGapsAgree	4d46a43c2db01471	5a33862b6fd83480	ea9d7112050c18c3	band != band' || (gaps == gaps' && interruption == interruption')
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-045	FiveGLean.TS36331.Fields.CapabilityLists.nrNeedForGapsAgree	4d46a43c2db01471	5a33862b6fd83480	ea9d7112050c18c3	band != band' || (gaps == gaps' && interruption == interruption')
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-009	FiveGLean.TS36331.Fields.CapabilityLists.originalBandValue	9739d06589308792	50e8b27c187feb32	78677d37d0965987	if extensionUsed then maxFbi else band
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-005	FiveGLean.TS36331.Fields.CapabilityLists.classmark2Valid	b4585389e52be564	b038faec9ba2b86e	8c53d7cff13c6faf	octets.take 2 == [0x33, 3]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-006	FiveGLean.TS36331.Fields.CapabilityLists.classmark2Valid	5f8954abfa1bc3a0	b038faec9ba2b86e	8c53d7cff13c6faf	octets.take 2 == [0x33, 3]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-028	FiveGLean.TS36331.Fields.CapabilityLists.dummyCapabilityAbsent	6b29ab2a24318aa3	d8f7ebdc3685913d	a688ca94b0b15c87	neverSent field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.6-001	FiveGLean.TS36331.Fields.CapabilityLists.nbDummyCapabilityAbsent	6b29ab2a24318aa3	3965fcb4e04be35e	56960ebe45ab6cc7	neverSent field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-047	FiveGLean.TS36331.Fields.CapabilityLists.connectTo5gcAbsent	6b29ab2a24318aa3	d67d7134517d6fd7	98ab1941a33b9847	neverSent field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-080	FiveGLean.TS36331.Fields.CapabilityLists.ueInformationDummyAbsent	6b29ab2a24318aa3	aa4233c90b2b809f	fe612ea7488c4283	neverSent field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.6-014	FiveGLean.TS36331.Fields.CapabilityLists.nbCapabilityHasCategory	4045a0f72fb29dfe	b784c46941aea561	ae8056dd2d4e1c87	categoryR13.isSome
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.6-015	FiveGLean.TS36331.Fields.CapabilityLists.nbPagingInfoHasCategory	4045a0f72fb29dfe	fdbf7cc723c4e285	27595c67b0af4bab	categoryR13.isSome
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-034	FiveGLean.TS36331.Fields.CapabilityLists.rlcMixSupported	a5991c0dc6e90f59	a4f38395fda06ad6	7ac0259a8767ce73	am + um ≤ maxDrbs
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-027	FiveGLean.TS36331.Fields.CapabilityLists.mayIndicateDiscInterFreqTx	f8382118870830f3	e16d0b5ead6dcfad	887cbaa4f3de81cb	separateTransmitter || requestsGaps
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-121	FiveGLean.TS36331.Fields.CapabilityLists.timeSpentSeconds	c6d8c8d35b98c2cd	2e906ea424b56973	0641d001fca6218f	min seconds 4095
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-001	FiveGLean.TS36331.Fields.CapabilityLists.ailcAppliesTo	9f6840fda3b3c32b	ee3ba276df5be544	fbae48331f7187d7	configured && pdcpSnBits == 12
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-003	FiveGLean.TS36331.Fields.CapabilityLists.v2xSpsInNrOk	4819b8f4901f5456	0dfe7264d74ac15f	06c78462443c7c2f	!slV2xSpsEmbeddedInNr || spsAssistanceInfoReport == some true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-122	FiveGLean.TS36331.Fields.CapabilityLists.wlanThresholdHigh	110df04a64146347	48d70c9f51a44625	7639e1258b4d4917	onAllSymbolsWb <|> onAllSymbols <|> wb <|> narrow
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-123	FiveGLean.TS36331.Fields.CapabilityLists.wlanThresholdLow	6c885fe9008cad6b	36f71b2577dfcb4d	2e156e550ee10447	wlanThresholdHigh onAllSymbolsWb onAllSymbols wb narrow
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.6-124	FiveGLean.TS36331.Fields.CapabilityLists.steeringAllowed	e0e203ec8914fa1c	40df50dba6db289d	43a93122ef6eb3f3	tSteeringSeconds ≤ rulesHeldSeconds
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-004	FiveGLean.TS36331.Fields.Defaults.msg3Attempts	3230bd5f1c2f396d	7a6cd9a35750a636	33fa4c87c93b18ab	field.getD 1
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-007	FiveGLean.TS36331.Fields.Defaults.nbMsg3Attempts	3230bd5f1c2f396d	b484c8efc558ccec	49dd5433ef8e19cb	msg3Attempts field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-108	FiveGLean.TS36331.Fields.Defaults.maxPreambleAttemptCe	19f79bbe92aa0799	76fd3151e20969a6	0501084d5d66ca0f	field.getD 3
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-126	FiveGLean.TS36331.Fields.Defaults.qOffsetTemp	f634f52cb423755b	929c69ff32d38b86	bc00452efa551fa3	| none => .infinity
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-048	FiveGLean.TS36331.Fields.Defaults.nbQOffsetTemp	f634f52cb423755b	82a5a3e46145aaf7	817e16274b1a8133	qOffsetTemp connEstFailOffset
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-064	FiveGLean.TS36331.Fields.Defaults.sCellDeactivationTimer	7d8590cf4106180c	db96ee22dac9dc7f	be777167ad8fbff3	| none => .infinity
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.2-009	FiveGLean.TS36331.Fields.Defaults.qOffsetAuthorisation	b1d252c831ef8369	c8f3c8aadaa336c3	f7a56db1e06bb9d3	field.getD 0
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-084	FiveGLean.TS36331.Fields.Defaults.ceMaxPdschBandwidthKHz	c092c869c8f82d81	27a13fccdd09e232	f9f7d0e9cc2201c7	field.getD 1400
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-087	FiveGLean.TS36331.Fields.Defaults.itbs26	c84e8df58d29f617	9d5bcfb7e74e00c7	b38fb18bd2d3db6f	| none => .standard 26
