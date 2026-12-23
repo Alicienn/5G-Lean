@@ -89,11 +89,6 @@ def appIdRequest (c : UpdateCtx) (newAppId : List UInt8) (hop newL2 ip : Nat) : 
     newIp := if sendsNewIp c then some ip else none,
     ipNeeded := asksForIp c, targetIpList := sendsTargetList c }
 
-@[req "REQ-24554-7.2.4.2-013" "REQ-24554-7.2.4.2-020" "REQ-24554-7.2.4.2-031"
-  "REQ-24554-7.2.4.2-037"]
-theorem appIdRequest_new_key (c : UpdateCtx) (a : List UInt8) (h l i : Nat) :
-    (appIdRequest c a h l i).newMsbKnrp = true := rfl
-
 @[req "REQ-24554-7.2.4.2-018" "REQ-24554-7.2.4.2-019" "REQ-24554-7.2.4.2-021"
   "REQ-24554-7.2.4.2-022"]
 def privacyRequest (c : UpdateCtx) (newAppId : Option (List UInt8)) (hop newL2 ip : Nat) :
@@ -106,8 +101,9 @@ def privacyRequest (c : UpdateCtx) (newAppId : Option (List UInt8)) (hop newL2 i
 @[req "REQ-24554-7.2.4.2-023" "REQ-24554-7.2.4.2-024" "REQ-24554-7.2.4.2-025"
   "REQ-24554-7.2.4.2-026"]
 theorem privacyRequest_address_rules (c : UpdateCtx) (a : Option (List UInt8)) (h l i : Nat) :
+    (privacyRequest c a h l i).newIp = (if sendsNewIp c then some i else none) ∧
     (privacyRequest c a h l i).ipNeeded = asksForIp c ∧
-    (privacyRequest c a h l i).targetIpList = sendsTargetList c := ⟨rfl, rfl⟩
+    (privacyRequest c a h l i).targetIpList = sendsTargetList c := ⟨rfl, rfl, rfl⟩
 
 @[req "REQ-24554-7.2.4.2-027" "REQ-24554-7.2.4.2-028" "REQ-24554-7.2.4.2-029"
   "REQ-24554-7.2.4.2-030"]
@@ -122,6 +118,16 @@ theorem staticAddressRequest_new_ip (a : List UInt8) (h : Option Nat) (l i : Nat
   "REQ-24554-7.2.4.2-036"]
 def hopLimitRequest (appId : List UInt8) (hop l2 : Nat) : UpdateRequest :=
   { appId := some appId, hopLimit := some hop, l2Id := some l2 }
+
+/-- Each of the four requests carries a new MSB of the K_NRP-sess ID. -/
+@[req "REQ-24554-7.2.4.2-013" "REQ-24554-7.2.4.2-020" "REQ-24554-7.2.4.2-031"
+  "REQ-24554-7.2.4.2-037"]
+theorem requests_new_key (c : UpdateCtx) (a : List UInt8) (na : Option (List UInt8))
+    (oh : Option Nat) (h l i : Nat) :
+    (appIdRequest c a h l i).newMsbKnrp = true ∧
+    (privacyRequest c na h l i).newMsbKnrp = true ∧
+    (staticAddressRequest a oh l i).newMsbKnrp = true ∧
+    (hopLimitRequest a h l).newMsbKnrp = true := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The request goes out with the old layer-2 ID, supervised by T5082, one at a time. -/
 @[req "REQ-24554-7.2.4.2-038" "REQ-24554-7.2.4.2-039"]
@@ -154,30 +160,49 @@ def acceptUpdate (c : UpdateCtx) (r : UpdateRequest) (targetL2 : Nat)
     (targetAppId : Option (List UInt8)) (targetIp : Option Nat) (allocatedInitiatorIp : Nat) :
     UpdateAccept :=
   { targetNewL2 := some targetL2
-    targetNewAppId := if c.targetIsL3U2uRelay then none else targetAppId
+    targetNewAppId := if c.targetIsL3U2uRelay || c.multiHop then none else targetAppId
     initiatorNewIp :=
       if c.ipUsed then if r.ipNeeded then some allocatedInitiatorIp else r.newIp else none
     initiatorNewAppId := r.newAppId
-    targetNewIp := if c.ipUsed && !c.layer2RemoteRelayLink then targetIp else none }
+    targetNewIp :=
+      if c.ipUsed && !c.layer2RemoteRelayLink && !c.multiHop then targetIp else none }
 
 @[req "REQ-24554-7.2.4.3-007" "REQ-24554-7.2.4.3-012" "REQ-24554-7.2.4.3-013"
   "REQ-24554-7.2.4.3-014"]
 theorem acceptUpdate_key_material (c : UpdateCtx) (r : UpdateRequest) (t : Nat)
     (a : Option (List UInt8)) (ip : Option Nat) (k : Nat) :
+    (acceptUpdate c r t a ip k).targetNewL2 = some t ∧
     (acceptUpdate c r t a ip k).lsbKnrp = true ∧ (acceptUpdate c r t a ip k).echoMsbKnrp = true ∧
-    (acceptUpdate c r t a ip k).echoInitiatorL2 = true := ⟨rfl, rfl, rfl⟩
+    (acceptUpdate c r t a ip k).echoInitiatorL2 = true := ⟨rfl, rfl, rfl, rfl⟩
 
-@[req "REQ-24554-7.2.4.3-008" "REQ-24554-7.2.4.3-009" "REQ-24554-7.2.4.3-010"
-  "REQ-24554-7.2.4.3-011"]
+/-- The initiator's identifiers are echoed; a relay or a multi-hop link sends no new
+application layer ID of its own. -/
+@[req "REQ-24554-7.2.4.3-008" "REQ-24554-7.2.4.3-010" "REQ-24554-7.2.4.3-015"
+  "REQ-24554-7.2.4.3-017"]
 theorem acceptUpdate_echoes (c : UpdateCtx) (r : UpdateRequest) (t : Nat)
     (a : Option (List UInt8)) (ip : Option Nat) (k : Nat) :
-    (acceptUpdate c r t a ip k).initiatorNewAppId = r.newAppId := rfl
+    (acceptUpdate c r t a ip k).initiatorNewAppId = r.newAppId ∧
+    (acceptUpdate c r t a ip k).echoInitiatorL2 = true ∧
+    (c.targetIsL3U2uRelay = true ∨ c.multiHop = true →
+      (acceptUpdate c r t a ip k).targetNewAppId = none) := by
+  refine ⟨rfl, rfl, fun h => ?_⟩
+  cases h with
+  | inl h => simp [acceptUpdate, h]
+  | inr h => simp [acceptUpdate, h]
 
-@[req "REQ-24554-7.2.4.3-015" "REQ-24554-7.2.4.3-016" "REQ-24554-7.2.4.3-017"]
+/-- The initiator's address is the requested one, or a fresh one when it asked for it; the
+target's new address is left out on layer-2 relay and multi-hop links. -/
+@[req "REQ-24554-7.2.4.3-009" "REQ-24554-7.2.4.3-011" "REQ-24554-7.2.4.3-016"]
 theorem acceptUpdate_address_echo (c : UpdateCtx) (r : UpdateRequest) (t : Nat)
-    (a : Option (List UInt8)) (ip : Option Nat) (k : Nat) (h : c.ipUsed = true)
-    (n : r.ipNeeded = false) : (acceptUpdate c r t a ip k).initiatorNewIp = r.newIp := by
-  simp [acceptUpdate, h, n]
+    (a : Option (List UInt8)) (ip : Option Nat) (k : Nat) :
+    (c.ipUsed = true → (acceptUpdate c r t a ip k).initiatorNewIp =
+      if r.ipNeeded then some k else r.newIp) ∧
+    (c.layer2RemoteRelayLink = true ∨ c.multiHop = true →
+      (acceptUpdate c r t a ip k).targetNewIp = none) := by
+  refine ⟨fun h => by simp [acceptUpdate, h], fun h => ?_⟩
+  cases h with
+  | inl h => simp [acceptUpdate, h]
+  | inr h => simp [acceptUpdate, h]
 
 @[req "REQ-24554-7.2.4.3-018" "REQ-24554-7.2.4.3-019"]
 def sendUpdateAccept (s : Supervision) : Option Supervision :=
@@ -241,8 +266,10 @@ def onNewTraffic (e : Endpoint) : Endpoint := { e with acceptOld := false }
 /-! ## Rejection (7.2.4.6) -/
 
 @[req "REQ-24554-7.2.4.6-001" "REQ-24554-7.2.4.6-002" "REQ-24554-7.2.4.6-003"]
-def updateRejectCause (l2InUseByOtherUser otherFailure : Bool) : Option Cause :=
+def updateRejectCause (l2InUseByOtherUser endUeReportsUnknown otherFailure : Bool) :
+    Option Cause :=
   if l2InUseByOtherUser then some .layer2IdConflict
+  else if endUeReportsUnknown then some .unknownTarget
   else if otherFailure then some .protocolErrorUnspecified
   else none
 
@@ -274,7 +301,8 @@ def resendAck (e : Endpoint) : Bool := e.acceptOld
 
 @[req "REQ-24554-7.2.4.7.1-007"]
 def abortStaleUpdate (waited t5083 limit : Nat) (release : Bool) : Bool × Bool :=
-  (decide (t5083 < limit ∧ limit ≤ waited), release && decide (limit ≤ waited))
+  let abort := decide (t5083 < limit ∧ limit ≤ waited)
+  (abort, release && abort)
 
 @[req "REQ-24554-7.2.4.7.2-001" "REQ-24554-7.2.4.7.2-002"]
 def onT5083 (max : Nat) (s : Supervision) : Supervision := s.expire max
