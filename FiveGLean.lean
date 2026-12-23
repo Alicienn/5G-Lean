@@ -973,6 +973,7 @@ import FiveGLean.TS37355.Common
 import FiveGLean.TS37355.NrCommon
 import FiveGLean.TS37355.Otdoa
 import FiveGLean.TS37355.Gnss
+import FiveGLean.TS37355.Location
 import FiveGLean.TS37355.Methods
 import FiveGLean.TS37355.NrMethods
 import FiveGLean.TS37355.Broadcast
