@@ -322,6 +322,8 @@ import FiveGLean.TS38213.Type0PdcchExt
 import FiveGLean.TS38213.Type0PdcchExtTests
 import FiveGLean.TS38213.SearchSpaceSets
 import FiveGLean.TS38213.SearchSpaceSetsTests
+import FiveGLean.TS38213.SearchSpaceParams
+import FiveGLean.TS38213.SearchSpaceParamsTests
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
