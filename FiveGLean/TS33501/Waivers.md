@@ -78,6 +78,14 @@ The list is produced by comparing the links with the extracted requirements.
 | 9.1.2-001 to -004, 12.2-002, 12.3-002 | Conformance to the profiles of other documents (RFC 4303, TS 33.210, TS 33.310), modelled where those documents are. |
 | 9.1.3-001 | Observation that DSCP marking can reorder IPsec traffic. |
 
+## TS 33.501 clause 11: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 11.1.2-011, 11.1.3-007 | EAP method exchanges, whose content is opaque. |
+| 11.1.2-012, -015, -016 | Optional authorization data, list update in the UDM and transport between H-SMF and V-SMF. |
+| 11.1.3-003, -005 | Relay of the DN-AAA request by the UPF and content of the EAP identity response. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
