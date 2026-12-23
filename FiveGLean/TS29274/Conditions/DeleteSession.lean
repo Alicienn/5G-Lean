@@ -2,9 +2,9 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29274.Cause
+import FiveGLean.TS29274.Conditions.Common
 import FiveGLean.TS29274.Ie.Part3
 import FiveGLean.TS29274.MessageRules
-import FiveGLean.TS29274.Transport
 
 /-!
 # TS 29.274 clause 7.2.9.1: when the elements of a Delete Session Request are sent
@@ -19,14 +19,9 @@ the TWAN and S2b the ePDG.
 namespace FiveGLean.TS29274.DeleteSession
 
 open FiveGLean.Spec
+open FiveGLean.TS29274.Conditions (fromCore toPgw)
 open FiveGLean.TS29274.Transport (Interface)
 open FiveGLean.TS29274.MessageRules (Node)
-
-/-- S11 and S4, between the MME or SGSN and the SGW. -/
-def fromCore (i : Interface) : Bool := i == .s11 || i == .s4
-
-/-- S5 and S8, between the SGW and the PGW. -/
-def toPgw (i : Interface) : Bool := i == .s5 || i == .s8
 
 /-! ## Cause -/
 
@@ -355,11 +350,11 @@ def sgwOverload {α : Type} (supports : Bool) (received : Option α) (i : Interf
 
 /-- The Period of Validity sent with an overload metric: 0 when the metric is
 null. -/
-@[req "REQ-29274-7.2.9.1-084"]
+@[req "REQ-29274-7.2.9.1-084" "REQ-29274-7.2.1-304"]
 def periodOfValiditySent (metric validity : Nat) : Nat := if metric = 0 then 0 else validity
 
 /-- A receiver ignores the Period of Validity of a null metric. -/
-@[req "REQ-29274-7.2.9.1-085"]
+@[req "REQ-29274-7.2.9.1-085" "REQ-29274-7.2.1-305"]
 def periodOfValidityRead (metric validity : Nat) : Option Nat :=
   if metric = 0 then none else some validity
 
