@@ -4406,3 +4406,28 @@ link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.3.8-014	FiveGLean.TS36331.Fields
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-019	FiveGLean.TS36331.Fields.Sidelink.v2xTxPool	5706a5e2a2e22ad7	8acb458dc526f3d1	099273b50a8731c7	if exceptionalConditions then exceptional else normal
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-020	FiveGLean.TS36331.Fields.Sidelink.v2xTxPool	c4b538e70dcd44a9	8acb458dc526f3d1	099273b50a8731c7	if exceptionalConditions then exceptional else normal
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-021	FiveGLean.TS36331.Fields.Sidelink.retransmissionChoices	47619fa0d6500765	e8936bc7d5481f02	942723c0614bbd0f	| .both => [0, 1]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-022	FiveGLean.TS36331.Fields.Sidelink.subchannelCountValid	a0ba6552504d4fa2	d7279d933412a421	4fc884532edc6beb	minimum ≤ count && count ≤ maximum
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.3.8-031	FiveGLean.TS36331.Fields.Sidelink.maySendSlss	0f4c0488cb21770a	72b607ecd5239026	9ff1ceac518fd023	the permission holds when performing the corresponding sidelink transmission; only the RSRP comparison is kept
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-002	FiveGLean.TS36331.Fields.SystemInfo.performsIdleMeasEutra	d6885fc8587be6df	5f716aed6512b214	f04584290c132847	configured && indicated
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-003	FiveGLean.TS36331.Fields.SystemInfo.performsIdleMeasNr	92501ad70e367825	3048421c67dfb6ce	f4ce09923434cb0f	configured && indicated
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-004	FiveGLean.TS36331.Fields.SystemInfo.indicatesUdtRestriction	1b236d6e14e46a94	4b6402de035526b9	8698a5ffcdd83d33	restricting && !validAccessClasses.any fun c => 11 ≤ c && c ≤ 15
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-005	FiveGLean.TS36331.Fields.SystemInfo.indicatesUdtRestriction	82f7062eb5562194	4b6402de035526b9	8698a5ffcdd83d33	restricting && !validAccessClasses.any fun c => 11 ≤ c && c ≤ 15
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-006	FiveGLean.TS36331.Fields.SystemInfo.intraFreqMeasPrbs	d014af2bace3866b	1c2f60a32833d7e9	db45441368432a1b	if blWithSupport && enabled then 6 else otherwise
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-007	FiveGLean.TS36331.Fields.SystemInfo.startsRedistribution	b5443f5fa15516a5	5d59f22ecbdb5085	5dd1a753639ded53	capable && (!pagingOnly || pagingReceived)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-008	FiveGLean.TS36331.Fields.SystemInfo.rsrqMeasurementSib3	ecc84b2f6a8df43c	e58d9631f54caf58	c1106276252f23af	allSymbolsPresent && supportsAll
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-009	FiveGLean.TS36331.Fields.SystemInfo.rsrqMeasurementSib3	7e4070491e0641d6	e58d9631f54caf58	c1106276252f23af	widebandPresent && supportsWide
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-013	FiveGLean.TS36331.Fields.SystemInfo.rsrqMeasurementSib5	ecc84b2f6a8df43c	1a46059de80ce129	80a98b9a8a465b97	rsrqMeasurementSib3 allSymbolsPresent widebandPresent supportsAll supportsWide
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-014	FiveGLean.TS36331.Fields.SystemInfo.rsrqMeasurementSib5	7e4070491e0641d6	1a46059de80ce129	80a98b9a8a465b97	rsrqMeasurementSib3 allSymbolsPresent widebandPresent supportsAll supportsWide
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-010	FiveGLean.TS36331.Fields.SystemInfo.appliedCsgRange	5045ad385418a83e	84947c843ddb52c6	595ccee3f7387e17	if inCellSelection then none else stored
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-012	FiveGLean.TS36331.Fields.SystemInfo.carrierList	422b3b4e60d8f8ae	2450954a88684501	e5f4503284e7f9cb	base ++ ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-018	FiveGLean.TS36331.Fields.SystemInfo.carrierList	37d494636e9e2847	2450954a88684501	e5f4503284e7f9cb	base ++ ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-019	FiveGLean.TS36331.Fields.SystemInfo.carrierList	f915f88b29df20bb	2450954a88684501	e5f4503284e7f9cb	base ++ ext
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-026	FiveGLean.TS36331.Fields.SystemInfo.notificationConfigUsed	91182cb297afe590	658a9afa958ecab6	dabc4edd1198dc33	if dlBandwidthPrbs == 6 then none else field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-027	FiveGLean.TS36331.Fields.SystemInfo.frequenciesOfInterest	1f01fe36d2fc9513	214c199775465c32	d050bbd02554d133	sais.flatMap frequencyOfSai
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-012	FiveGLean.TS36331.Fields.SystemInfo.additionalNonMbsfn	1b0823c70b3dceca	5e97f37bf66bc085	2e8f400d12771207	(List.range additional).map (pbchSubframe + 1 + ·)
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.3.1-029	FiveGLean.TS36331.Fields.SystemInfo.utcAtUe	dda6e29a93e70d73	54dcdd8d78e5b411	5eda32773a58ccc3	the rule is for an NTN cell; the code has no such condition
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-031	FiveGLean.TS36331.Fields.SystemInfo.supportsSidelinkUeInformation	553b0a93caa22210	ae41a137b86aface	1be00c6152ff21ab	sib18Broadcast || sib19Broadcast
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-032	FiveGLean.TS36331.Fields.SystemInfo.supportsSidelinkUeInformation	d4dab43cbc8f0b23	ae41a137b86aface	1be00c6152ff21ab	sib18Broadcast || sib19Broadcast
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-036	FiveGLean.TS36331.Fields.SystemInfo.relayDiscoveryResource	219df817353cc7cf	ed2dc2667bc6d808	e8934655b2e33b5b	if poolBroadcast then .broadcastPool else .dedicatedRequest
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-046	FiveGLean.TS36331.Fields.SystemInfo.thresSlTxPrioritization	b259800154dca998	290bcab2e690af88	9719bdd1b111e487	dedicated <|> sib21 <|> preconfigured
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-033	FiveGLean.TS36331.Fields.SystemInfo.thresSlTxPrioritization	4e28e9fcc743285e	290bcab2e690af88	9719bdd1b111e487	dedicated <|> sib21 <|> preconfigured
