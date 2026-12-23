@@ -57,6 +57,14 @@ import FiveGLean.TS26114.Itt4rt
 import FiveGLean.TS26114.Itt4rtOverlay
 import FiveGLean.TS26114.Itt4rtScene
 import FiveGLean.TS26114.Overview
+import FiveGLean.TS26501.Architecture
+import FiveGLean.TS26501.ServiceAccess
+import FiveGLean.TS26501.Extensions
+import FiveGLean.TS26501.DataCollection
+import FiveGLean.TS26501.Provisioning
+import FiveGLean.TS26501.Downlink
+import FiveGLean.TS26501.Broadcast
+import FiveGLean.TS26501.Uplink
 import FiveGLean.TS26512.M3Resources
 import FiveGLean.TS26512.Provisioning
 import FiveGLean.TS26512.Caching

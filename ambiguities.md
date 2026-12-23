@@ -7006,6 +7006,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24502.N3an.resolveChoice`
 
+### AMB-2650101: downlink names in uplink clauses
+
+- **TS / clause**: TS 26.501, clauses 6.2.2, 6.9.8 and 6.9.9
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: REQ-26501-6.2.2.2-006 and REQ-26501-6.2.2.3-004 name the 5GMSd Application Provider for an uplink session, and REQ-26501-6.9.8-002 and REQ-26501-6.9.9-006 name the Media Player where the uplink function is the Media Streamer.
+- **Interpretation chosen**: the uplink entity is meant.
+- **Alternatives**: reading them as downlink behaviour, which the clause titles exclude.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26501.applyOp, FiveGLean.TS26501.uplinkAdapt, FiveGLean.TS26501.uplinkRate
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2650102: wrong references in the data reporting procedures
+
+- **TS / clause**: TS 26.501, clauses 4.7.2.5, 5.11.2B and 6.8.2B
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: REQ-26501-5.11.2B-001 cites figure 5.10.2B-1 for 5.11.2B-1, REQ-26501-6.8.2B-001 cites the downlink configuration clause 5.11.2A for the uplink client, and the table of clause 4.7.2.5 is numbered 4.7.2.4-1.
+- **Interpretation chosen**: the figure, table and clause of the same procedure.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26501.submit, FiveGLean.TS26501.mandatory
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-2651201: deprecated ingest identifier identical to the current one
 
 - **TS / clause**: TS 26.512, clause 8.2
