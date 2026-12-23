@@ -374,6 +374,7 @@ import FiveGLean.TS38213.IabRules
 import FiveGLean.TS38213.MbsRules
 import FiveGLean.TS38213.PsfchRules
 import FiveGLean.TS38213.SlotConfigRules
+import FiveGLean.TS38213.HarqRows
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
