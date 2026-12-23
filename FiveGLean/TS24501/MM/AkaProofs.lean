@@ -132,7 +132,12 @@ theorem amf_retx_le_four (t3560 : Nat) (tc : TCtx Timer) (s : AmfAka) (e : TEven
   · split at hp
     · simp at hp
     · exact hs p hp
-  · split at hp <;> exact hs p hp
+  · split at hp
+    · split at hp <;> exact hs p hp
+    · exact hs p hp
+  · split at hp
+    · split at hp <;> exact hs p hp
+    · exact hs p hp
   · split at hp
     · rename_i q hq
       split at hp

@@ -212,11 +212,15 @@ def bfrOnReconfigured (cfg : BfrConfig) (s : BfrState) (i : Fin 2) (bfdRs : Bool
 
 /-- On a PDCCH addressed to C-RNTI with a new-transmission UL grant for the HARQ process of
 the (Enhanced) BFR MAC CE: reset `BFI_COUNTER` of the BFD-RS set to 0, consider BFR
-successfully completed for that set, and cancel all triggered BFRs of that set (clause 5.17). -/
+successfully completed for that set, and cancel all triggered BFRs of that set (clause 5.17).
+With one BFD-RS set this rule is for an SCell only: an SpCell recovery ends with the Random
+Access procedure. -/
 @[req "REQ-38321-5.17-011" "REQ-38321-5.17-012"]
 def bfrOnCeGrantNewTx (cfg : BfrConfig) (s : BfrState) (i : Fin 2) : BfrStep :=
-  let i := if cfg.twoSets then i else 0
-  (s.set i {}, [], [.recoverySuccessful (some i), .cancelBfr (some i)])
+  if !cfg.twoSets && cfg.kind != .scell then (s, [], [])
+  else
+    let i := if cfg.twoSets then i else 0
+    (s.set i {}, [], [.recoverySuccessful (some i), .cancelBfr (some i)])
 
 /-- On SCell deactivation (clause 5.9): reset `BFI_COUNTER` of each BFD-RS set to 0, consider
 BFR successfully completed, and cancel all triggered BFRs of all sets (clause 5.17). -/
@@ -412,13 +416,13 @@ theorem cancelOnEnhancedBfrCe_not_triggered (s : BfrState) (i : Fin 2) :
 /-- Guard of the MAC CE generation: when no Serving Cell has two BFD-RS sets, a BFR
 triggered and not cancelled for an SCell with completed candidate beam evaluation; when
 some cell has two sets, the same for either set of an SCell, or exactly one set triggered
-for an SpCell with completed evaluation (clause 5.17). -/
+for an SpCell configured with two BFD-RS sets with completed evaluation (clause 5.17). -/
 def bfrCeTriggered (anyCellTwoSets : Bool) (cells : List BfrTriggerCell) : Bool :=
   cells.any fun c =>
     c.evalCompleted &&
       (match c.kind with
        | .scell => c.triggered0 || (anyCellTwoSets && c.triggered1)
-       | _ => anyCellTwoSets && (c.triggered0 != c.triggered1))
+       | _ => anyCellTwoSets && c.twoSets && (c.triggered0 != c.triggered1))
 
 /-- The MAC CE (or scheduling request) actions including the trigger guard (clause 5.17). -/
 def bfrCeActions (anyCellTwoSets : Bool) (cells : List BfrTriggerCell)

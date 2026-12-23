@@ -110,3 +110,24 @@ the declarations were compared with them.
   `splitCarriers`, `propagationDelayDue`, the submission path theorems) were
   read by their author only and need a second reader.
 
+## Re-read of clauses 5.7 and 5.8 with conditions
+
+Clauses 5.7 and 5.8 were then re-read sentence by sentence, in full, with the
+condition lines above each sentence. String and constant lists, aliases,
+identity functions and theorems restating a definition were replaced by typed
+records and functions that carry the conditions, or their links were removed.
+Errors found on the way include the shifted block 5.7.10.7-022 to -027,
+conditions left out (contention based or contention free resources, 2-step
+procedures, UE capabilities, "else if" order between NR and E-UTRA containers),
+and neighbour lists that did not order by the available quantity.
+
+Two checks of removals, 60 sentences drawn at random and read in full each
+time, found no removal of a rule that a declaration states: one borderline case
+in the first (5.8.9.1.10-063, a conditional lead-in) and two in the second
+(5.8.3.3-010, the Tx profile is not modelled; 5.7.9.2-001, the capability
+condition is not modelled).
+
+A random sample of 120 links taken between the two passes, judged on full
+sentences, found 89 right (74 %), 23 weak (19 %) and 8 wrong (7 %). The wrong
+ones were corrected. This pass was done by one reader: the rewritten models
+need a second one.

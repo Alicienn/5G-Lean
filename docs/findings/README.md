@@ -86,6 +86,13 @@ Audits of the models, which report no defect of a specification:
 | ID | Clause(s) | Kind | Severity |
 |---|---|---|---|
 | [F24301-01](F24301-01-wus-erase-vs-store.md) | TS 24.301 5.5.3.2.4 (WUS assistance) | contradiction | low |
+| [F24301-02](F24301-02-unprotected-78-t3410.md) | TS 24.301 5.5.1.2.5 and 5.5.1.3.5 (T3410 on an unprotected #78) | contradiction | low |
+
+### TS 29.274 (prefix F29274)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F29274-01](F29274-01-tridi-spare-bits.md) | 8.38, octet 'a' of the EPS security context | contradiction | low |
 
 ## Ruled out
 

@@ -593,6 +593,8 @@ structure RaInitFacts where
   rsrpAboveMsgAThreshold : Bool := false
   /-- At least one Serving Cell of the MAC entity has two BFD-RS sets. -/
   anyCellTwoBfdSets : Bool := false
+  /-- The uplink carrier of the Random Access has no `pusch-Config` (an SCell). -/
+  uplinkWithoutPusch : Bool := false
   /-- Contention-free resources were provided in the (Enhanced) LTM Cell
   Switch Command MAC CE, and its RO field is set to 1. -/
   ltmCeCfra : Bool := false

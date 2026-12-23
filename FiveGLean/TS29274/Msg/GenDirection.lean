@@ -32,20 +32,16 @@ def createSessionRequestLeg2 : List Leg :=
 def createSessionRequestLeg3 : List Leg :=
   [{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }]
 
-@[req "REQ-29274-7.2.1-194"]
 def createSessionRequestLeg4 : List Leg :=
   [{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] },
     { interfaces := ["S4"], senders := ["S4-SGSN"], receivers := ["SGW"] }]
 
-@[req "REQ-29274-7.2.1-195"]
 def createSessionRequestLeg5 : List Leg :=
   [{ interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
 
-@[req "REQ-29274-7.2.1-196"]
 def createSessionRequestLeg6 : List Leg :=
   [{ interfaces := ["S2b"], senders := ["ePDG"], receivers := ["PGW"] }]
 
-@[req "REQ-29274-7.2.1-197"]
 def createSessionRequestLeg7 : List Leg :=
   [{ interfaces := ["S2a"], senders := ["TWAN"], receivers := ["PGW"] }]
 
@@ -82,11 +78,9 @@ def modifyBearerRequestLeg3 : List Leg :=
 def modifyBearerRequestLeg4 : List Leg :=
   [{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }]
 
-@[req "REQ-29274-7.2.7-051"]
 def modifyBearerRequestLeg5 : List Leg :=
   [{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }]
 
-@[req "REQ-29274-7.2.7-052"]
 def modifyBearerRequestLeg6 : List Leg :=
   [{ interfaces := ["S4"], senders := ["S4-SGSN"], receivers := ["SGW"] }]
 
@@ -104,7 +98,6 @@ def modifyBearerResponseLeg1 : List Leg :=
 def modifyBearerResponseLegs : List Leg :=
   modifyBearerResponseLeg1
 
-@[req "REQ-29274-7.2.9.1-002"]
 def deleteSessionRequestLeg1 : List Leg :=
   [{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] },
     { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
@@ -236,7 +229,8 @@ def bearerResourceCommandLeg1 : List Leg :=
 
 @[req "REQ-29274-7.2.5-003"]
 def bearerResourceCommandLeg2 : List Leg :=
-  [{ interfaces := ["S11", "S4"], senders := ["MME", "S4-SGSN"], receivers := ["SGW"] }]
+  [{ interfaces := ["S11", "S4"], senders := ["MME", "S4-SGSN"], receivers := ["SGW"] },
+    { interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["SGW", "TWAN", "ePDG"], receivers := ["PGW"] }]
 
 /-- Legs of the Bearer Resource Command. -/
 def bearerResourceCommandLegs : List Leg :=
@@ -244,11 +238,32 @@ def bearerResourceCommandLegs : List Leg :=
 
 @[req "REQ-29274-7.2.6-003"]
 def bearerResourceFailureIndicationLeg1 : List Leg :=
-  [{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["PGW"], receivers := ["SGW"] }]
+  [{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["PGW"], receivers := ["SGW", "TWAN", "ePDG"] },
+    { interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "S4-SGSN"] }]
 
 /-- Legs of the Bearer Resource Failure Indication. -/
 def bearerResourceFailureIndicationLegs : List Leg :=
   bearerResourceFailureIndicationLeg1
+
+@[req "REQ-29274-7.12.1-001"]
+def traceSessionActivationLeg1 : List Leg :=
+  [{ interfaces := ["S11", "S4"], senders := ["MME", "SGSN"], receivers := ["SGW"] },
+    { interfaces := ["S2a", "S2b"], senders := ["TWAN", "ePDG"], receivers := ["PGW"] },
+    { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+
+/-- Legs of the Trace Session Activation. -/
+def traceSessionActivationLegs : List Leg :=
+  traceSessionActivationLeg1
+
+@[req "REQ-29274-7.12.2-001"]
+def traceSessionDeactivationLeg1 : List Leg :=
+  [{ interfaces := ["S11", "S4"], senders := ["MME", "SGSN"], receivers := ["SGW"] },
+    { interfaces := ["S2a", "S2b"], senders := ["TWAN", "ePDG"], receivers := ["PGW"] },
+    { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+
+/-- Legs of the Trace Session Deactivation. -/
+def traceSessionDeactivationLegs : List Leg :=
+  traceSessionDeactivationLeg1
 
 @[req "REQ-29274-7.2.23-001"]
 def stopPagingIndicationLeg1 : List Leg :=
@@ -275,7 +290,7 @@ def createBearerRequestLeg3 : List Leg :=
 
 @[req "REQ-29274-7.2.3-005"]
 def createBearerRequestLeg4 : List Leg :=
-  [{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["PGW"], receivers := ["SGW"] },
+  [{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["PGW"], receivers := ["SGW", "TWAN", "ePDG"] },
     { interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "S4-SGSN"] }]
 
 /-- Legs of the Create Bearer Request. -/
@@ -315,25 +330,22 @@ def updateBearerRequestLeg1 : List Leg :=
 def updateBearerRequestLeg2 : List Leg :=
   [{ interfaces := ["S2a", "S2b"], senders := ["PGW"], receivers := ["TWAN", "ePDG"] }]
 
-@[req "REQ-29274-7.2.15-021"]
 def updateBearerRequestLeg3 : List Leg :=
   [{ interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] },
     { interfaces := ["S4"], senders := ["SGW"], receivers := ["SGSN"] }]
 
 @[req "REQ-29274-7.2.15-022"]
 def updateBearerRequestLeg4 : List Leg :=
-  [{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["PGW"], receivers := ["SGW"] },
+  [{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["PGW"], receivers := ["SGW", "TWAN", "ePDG"] },
     { interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "S4-SGSN"] }]
 
 /-- Legs of the Update Bearer Request. -/
 def updateBearerRequestLegs : List Leg :=
   updateBearerRequestLeg1 ++ updateBearerRequestLeg2 ++ updateBearerRequestLeg3 ++ updateBearerRequestLeg4
 
-@[req "REQ-29274-7.2.9.2-008"]
 def deleteBearerRequestLeg1 : List Leg :=
   [{ interfaces := ["S4", "S11"], senders := ["SGW"], receivers := ["SGSN", "MME"] }]
 
-@[req "REQ-29274-7.2.9.2-009"]
 def deleteBearerRequestLeg2 : List Leg :=
   [{ interfaces := ["S4", "S11"], senders := ["SGW"], receivers := ["SGSN", "MME"] }]
 
@@ -345,13 +357,12 @@ def deleteBearerRequestLeg3 : List Leg :=
 def deleteBearerRequestLeg4 : List Leg :=
   [{ interfaces := ["S2a"], senders := ["PGW"], receivers := ["TWAN"] }]
 
-@[req "REQ-29274-7.2.9.2-012"]
 def deleteBearerRequestLeg5 : List Leg :=
   [{ interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "S4 SGSN"] }]
 
 @[req "REQ-29274-7.2.9.2-013"]
 def deleteBearerRequestLeg6 : List Leg :=
-  [{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["PGW"], receivers := ["SGW"] },
+  [{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["PGW"], receivers := ["SGW", "TWAN", "ePDG"] },
     { interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "S4-SGSN"] }]
 
 @[req "REQ-29274-7.2.9.2-014"]
@@ -397,7 +408,6 @@ def resumeNotificationLeg1 : List Leg :=
   [{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] },
     { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
 
-@[req "REQ-29274-7.4.3-002"]
 def resumeNotificationLeg2 : List Leg :=
   [{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] },
     { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
@@ -408,9 +418,9 @@ def resumeNotificationLegs : List Leg :=
 
 @[req "REQ-29274-7.4.4-001"]
 def resumeAcknowledgeLeg1 : List Leg :=
-  [{ interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }]
+  [{ interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] },
+    { interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }]
 
-@[req "REQ-29274-7.4.4-002"]
 def resumeAcknowledgeLeg2 : List Leg :=
   [{ interfaces := ["S4"], senders := ["SGW"], receivers := ["SGSN"] },
     { interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }]
@@ -467,9 +477,12 @@ def downlinkDataNotificationLeg2 : List Leg :=
 def downlinkDataNotificationLeg3 : List Leg :=
   [{ interfaces := ["S4"], senders := ["SGW"], receivers := ["S4-SGSN"] }]
 
+def downlinkDataNotificationLeg4 : List Leg :=
+  [{ interfaces := ["S4"], senders := ["SGW"], receivers := ["S4-SGSN"] }]
+
 /-- Legs of the Downlink Data Notification. -/
 def downlinkDataNotificationLegs : List Leg :=
-  downlinkDataNotificationLeg1 ++ downlinkDataNotificationLeg2 ++ downlinkDataNotificationLeg3
+  downlinkDataNotificationLeg1 ++ downlinkDataNotificationLeg2 ++ downlinkDataNotificationLeg3 ++ downlinkDataNotificationLeg4
 
 @[req "REQ-29274-7.13.1-001"]
 def mbmsSessionStartRequestLeg1 : List Leg :=
@@ -519,6 +532,31 @@ def mbmsSessionStopResponseLeg1 : List Leg :=
 def mbmsSessionStopResponseLegs : List Leg :=
   mbmsSessionStopResponseLeg1
 
+/-- Senders and receivers of the Modify Bearer Request. -/
+@[req "REQ-29274-7.2.7-001"]
+def modifyBearerRequestDirection : List (List String × List String) :=
+  [(["MME", "S4-SGSN"], ["SGW"]), (["SGW"], ["PGW"])]
+
+/-- Senders and receivers of the PGW Downlink Triggering Notification. -/
+@[req "REQ-29274-7.9.7-001"]
+def pgwDownlinkTriggeringNotificationDirection : List (List String × List String) :=
+  [(["PGW"], ["SGW"]), (["SGW"], ["MME", "S4-SGSN"])]
+
+/-- Senders and receivers of the UE Registration Query Request. -/
+@[req "REQ-29274-7.3.21-001"]
+def ueRegistrationQueryRequestDirection : List (List String × List String) :=
+  [(["S4-SGSN"], ["MME"])]
+
+/-- Senders and receivers of the PGW Restart Notification. -/
+@[req "REQ-29274-7.9.5-001"]
+def pgwRestartNotificationDirection : List (List String × List String) :=
+  [(["SGW"], ["MME", "S4-SGSN"])]
+
+/-- Senders and receivers of the Modify Access Bearers Request. -/
+@[req "REQ-29274-7.2.24-001"]
+def modifyAccessBearersRequestDirection : List (List String × List String) :=
+  [(["MME"], ["SGW"])]
+
 /-- Legs by message type code. -/
 def legsByType : List (Nat × List Leg) :=
   [(32, createSessionRequestLegs),
@@ -534,6 +572,8 @@ def legsByType : List (Nat × List Leg) :=
    (67, deleteBearerFailureIndicationLegs),
    (68, bearerResourceCommandLegs),
    (69, bearerResourceFailureIndicationLegs),
+   (71, traceSessionActivationLegs),
+   (72, traceSessionDeactivationLegs),
    (73, stopPagingIndicationLegs),
    (95, createBearerRequestLegs),
    (96, createBearerResponseLegs),

@@ -465,6 +465,7 @@ def messages : List MsgDesc := [
     { name := "id-RAT-FrequencyPriorityInformation", id := 108, criticality := .reject, presence := .optional, ty := "RAT-FrequencyPriorityInformation" },
     { name := "id-RRCDeliveryStatusRequest", id := 184, criticality := .ignore, presence := .optional, ty := "RRCDeliveryStatusRequest" },
     { name := "id-UEContextNotRetrievable", id := 222, criticality := .reject, presence := .optional, ty := "UEContextNotRetrievable" },
+    { name := "id-RedirectedRRCmessage", id := 218, criticality := .reject, presence := .optional, ty := "OCTET STRING" },
     { name := "id-PLMNAssistanceInfoForNetShar", id := 221, criticality := .ignore, presence := .optional, ty := "PLMN-Identity" },
     { name := "id-new-gNB-CU-UE-F1AP-ID", id := 217, criticality := .reject, presence := .optional, ty := "GNB-CU-UE-F1AP-ID" },
     { name := "id-AdditionalRRMPriorityIndex", id := 248, criticality := .ignore, presence := .optional, ty := "AdditionalRRMPriorityIndex" },

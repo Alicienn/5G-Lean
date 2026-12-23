@@ -40,8 +40,7 @@ structure RxEntry where
   drxIndication : Option Bool := none
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.3.3-063" "REQ-38331-5.8.3.3-064" "REQ-38331-5.8.3.3-065"
-  "REQ-38331-5.8.3.3-066"]
+@[req "REQ-38331-5.8.3.3-064" "REQ-38331-5.8.3.3-065" "REQ-38331-5.8.3.3-066"]
 def drxEntry (d : Destination) : RxEntry :=
   { destination := d.id
     drxAssistance := if d.cast == .unicast then d.drxAssistance else none
@@ -51,6 +50,15 @@ def drxEntry (d : Destination) : RxEntry :=
 theorem broadcast_has_no_drx_details (d : Destination) (h : d.cast = .broadcast) :
     (drxEntry d).drxAssistance = none ∧ (drxEntry d).drxIndication = none := by
   simp [drxEntry, h]
+
+/-- Only groupcast and broadcast destinations are named for reception. -/
+@[req "REQ-38331-5.8.3.3-063"]
+def rxDestinations (destinations : List Destination) : List Nat :=
+  (destinations.filter fun d => d.cast != .unicast).map (·.id)
+
+theorem unicast_not_named_for_reception (d : Destination) (h : d.cast = .unicast) :
+    rxDestinations [d] = [] := by
+  simp [rxDestinations, h]
 
 structure PosRequest where
   destination : Nat
@@ -88,9 +96,11 @@ theorem one_request_per_destination (f : Nat) (ds : List Destination) :
 def rxInterestedFrequency (measures : Bool) (frequency : Nat) : Option Nat :=
   if measures then some frequency else none
 
-/-- For positioning transmission by the resources of `sl-TxResourceReqList`. -/
+/-- With SL-PRS on a shared pool, the positioning destinations are named in
+`sl-TxResourceReqList` too. -/
 @[req "REQ-38331-5.8.3.3-073"]
-def positioningDestinations (configured : List Destination) : List Nat := configured.map (·.id)
+def txRequestDestinations (sharedPool : Bool) (positioning : List Destination) : List Nat :=
+  if sharedPool then positioning.map (·.id) else []
 
 inductive Submission where
   | srb1

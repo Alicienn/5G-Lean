@@ -39,13 +39,23 @@ structure Check where
   failure : Failure
   deriving Repr, DecidableEq
 
+/-- The ACDC barring check: the timer used as "Tbarring", the
+`acdc-BarringConfig` of the selected category used as "ACDC barring parameter",
+and the failure reported if the access is barred. -/
+structure AcdcBarring where
+  timer : Timer
+  parameter : Nat
+  failure : Option Failure
+  deriving Repr, DecidableEq
+
 /-- When upper layers make the connection subject to ACDC, SIB2 has the
 category list and ACDC applies to the UE, the check uses T308; a barred access
 ends with the ACDC failure. -/
 @[req "REQ-36331-5.3.3.2-017" "REQ-36331-5.3.3.2-018"]
-def acdcCheck (subject listBroadcast applicable barred : Bool) : Option (Check × Option Failure) :=
+def acdcCheck (subject listBroadcast applicable barred : Bool) (selectedConfig : Nat) :
+    Option AcdcBarring :=
   if subject && listBroadcast && applicable then
-    some (⟨.t308, .acdc⟩, if barred then some .acdc else none)
+    some ⟨.t308, selectedConfig, if barred then some .acdc else none⟩
   else none
 
 /-- EAB ends the procedure with the failure indication. -/

@@ -41,6 +41,7 @@ def syntacticErrorInTad : Nat := 98
 def conditionalIeMissing : Nat := 103
 def invalidOverallLength : Nat := 105
 def invalidReplyFromRemotePeer : Nat := 107
+def targetAccessRestricted : Nat := 117
 
 end CauseValue
 
@@ -57,6 +58,7 @@ inductive CauseClass where
 def CauseValue.retired (v : Nat) : Bool := v == 71 || v == 79 || v == 99 || v == 118
 
 /-- Class of a received cause value. -/
+@[req "REQ-29274-8.4-027"]
 def CauseValue.cls (v : Nat) : CauseClass :=
   if v = 0 then .reserved
   else if v < 16 ∨ 240 ≤ v then .request
@@ -96,6 +98,7 @@ def Cause.flagOctet (c : Cause) : Nat :=
 
 /-- Value part: 2 octets, or 6 octets when an offending IE is reported. Only its
 type and instance are meaningful; its length and spare bits are zero. -/
+@[req "REQ-29274-8.4-001" "REQ-29274-8.4-003" "REQ-29274-8.4-011" "REQ-29274-8.4-012"]
 def Cause.encodeValue (c : Cause) : List UInt8 :=
   [Bytes.octet c.value, Bytes.octet c.flagOctet] ++
     match c.offending with
@@ -104,6 +107,7 @@ def Cause.encodeValue (c : Cause) : List UInt8 :=
 
 /-- Decode the value part, ignoring spare bits and unknown trailing octets.
 The reserved value 0 makes the IE invalid. -/
+@[req "REQ-29274-8.4-026"]
 def Cause.decodeValue : List UInt8 → Option Cause
   | v :: f :: r =>
     if v = 0 then none
@@ -147,6 +151,7 @@ theorem Cause.decodeValue_encodeValue (c : Cause) (h : c.wf = true) :
 def causeIeType : Nat := 2
 
 /-- The Cause IE. -/
+@[req "REQ-29274-8.4-002"]
 def Cause.toIe (c : Cause) (inst : Nat := 0) : Ie :=
   { type := causeIeType, inst, content := c.encodeValue }
 

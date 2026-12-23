@@ -34,11 +34,13 @@ def reestPower (enDc : Bool) : List Feature :=
 def reestOthers : List Feature :=
   [.delayBudgetReporting, .bwPreference, .overheatingAssistance, .ailcBit]
 
-/-- Release the configured features among `fs` and stop their timers. -/
+/-- Release the configured features among `fs` and stop their timers. The
+proximity status reporting timer is cleared only with `reportProximityConfig`. -/
 def drop (fs : List Feature) (s : Establishment.State) : Establishment.State :=
   let gone := s.configured.filter fs.contains
   { configured := s.configured.filter fun f => !fs.contains f,
-    timers := s.timers.filter fun t => !(gone.filterMap Establishment.timerOf).contains t }
+    timers := s.timers.filter fun t => !(gone.filterMap Establishment.timerOf).contains t,
+    proximityTimer := s.proximityTimer && !gone.contains .reportProximity }
 
 /-- When the releases apply: at initiation without `attemptCondReconf`, or
 after cell selection with it when no candidate is applied. -/

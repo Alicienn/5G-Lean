@@ -87,10 +87,12 @@ def srbActions : List Action :=
 
 @[req "REQ-36331-5.3.5.6-020" "REQ-36331-5.3.5.6-024" "REQ-36331-5.3.5.6-029"
   "REQ-36331-5.3.5.6-030"]
-def fallback (daps others : List Nat) : List Action :=
-  .releaseTargetMac :: daps.flatMap dapsBearer ++
-  others.map Action.revertDrb ++ srbActions ++
-  [.releaseTargetPhysical, .resumeSourceSrbs, .reportDapsFailure]
+def fallback (dapsConfigured sourceRlf : Bool) (daps others : List Nat) : List Action :=
+  if fallsBackToSource dapsConfigured sourceRlf then
+    .releaseTargetMac :: daps.flatMap dapsBearer ++
+    others.map Action.revertDrb ++ srbActions ++
+    [.releaseTargetPhysical, .resumeSourceSrbs, .reportDapsFailure]
+  else []
 
 /-- Without DAPS, or with the source cell lost: revert, store the report unless
 the handover came from conditional reconfiguration upon cell selection while
@@ -98,13 +100,16 @@ T311 ran, and re-establish. Else fall back to the source. -/
 @[req "REQ-36331-5.3.5.6-003" "REQ-36331-5.3.5.6-004" "REQ-36331-5.3.5.6-019"]
 def failureActions (dapsConfigured sourceRlf attemptCondReconf condUponSelection : Bool)
     (daps others : List Nat) (m : Measured) : List Action :=
-  if fallsBackToSource dapsConfigured sourceRlf then fallback daps others
+  if fallsBackToSource dapsConfigured sourceRlf then
+    fallback dapsConfigured sourceRlf daps others
   else
     [.revertSourceConfig (restoreExcept attemptCondReconf)] ++
     (if condUponSelection then [] else [.storeFailureReport (record m)]) ++ [.reestablish]
 
 /-- Falling back to the source never re-establishes. -/
-theorem fallback_no_reestablish (d o : List Nat) : .reestablish ∉ fallback d o := by
-  simp [fallback, dapsBearer, srbActions, List.mem_flatMap]
+theorem fallback_no_reestablish (c r : Bool) (d o : List Nat) :
+    .reestablish ∉ fallback c r d o := by
+  cases c <;> cases r <;>
+    simp [fallback, fallsBackToSource, dapsBearer, srbActions, List.mem_flatMap]
 
 end FiveGLean.TS36331.HandoverFailure
