@@ -186,16 +186,15 @@ def firstTable (c : Config) (f : Bool) (ports : Nat) : Option (PmiTable × Nat) 
 def width (x : PmiTable × Nat) : Nat := clog (columnSize x.1 x.2)
 
 /-- Number of bits of "Precoding information and number of layers". -/
-@[req "REQ-38212-7.3.1.1.2-124" "REQ-38212-7.3.1.1.3-101"]
+@[req "REQ-38212-7.3.1.1.2-125" "REQ-38212-7.3.1.1.3-102" "REQ-38212-7.3.1.1.2-126"
+  "REQ-38212-7.3.1.1.3-103"]
 def firstBits (c : Config) (f : Bool) (ports : Nat) : Option Nat :=
   if c.nonCodebook || ports == 1 then some 0 else (firstTable c f ports).map width
 
-@[req "REQ-38212-7.3.1.1.2-125" "REQ-38212-7.3.1.1.3-102"]
 theorem firstBits_nonCodebook (c : Config) (f : Bool) (ports : Nat)
     (h : c.nonCodebook = true) : firstBits c f ports = some 0 := by
   simp [firstBits, h]
 
-@[req "REQ-38212-7.3.1.1.2-126" "REQ-38212-7.3.1.1.3-103"]
 theorem firstBits_one_port (c : Config) (f : Bool) : firstBits c f 1 = some 0 := by
   simp [firstBits]
 
@@ -253,21 +252,21 @@ def secondTable (c : Config) (f : Bool) (ports : Nat) : Option (PmiTable × Nat)
 
 /-- Number of bits of "Second Precoding information"; `present` tells whether the SRS resource
 set indicator field is present. -/
-@[req "REQ-38212-7.3.1.1.2-162" "REQ-38212-7.3.1.1.3-130"]
+@[req "REQ-38212-7.3.1.1.2-163" "REQ-38212-7.3.1.1.3-131" "REQ-38212-7.3.1.1.2-164"
+  "REQ-38212-7.3.1.1.3-132"]
 def secondBits (c : Config) (f present : Bool) (ports : Nat) : Option Nat :=
   if !present || c.nonCodebook || ports == 1 then some 0
   else (secondTable c f ports).map width
 
-@[req "REQ-38212-7.3.1.1.2-163" "REQ-38212-7.3.1.1.3-131"]
+attribute [req "REQ-38212-7.3.1.1.2-165" "REQ-38212-7.3.1.1.3-133"] secondBits
+
 theorem secondBits_absent (c : Config) (f : Bool) (ports : Nat) :
     secondBits c f false ports = some 0 := by simp [secondBits]
 
-@[req "REQ-38212-7.3.1.1.2-164" "REQ-38212-7.3.1.1.3-132"]
 theorem secondBits_nonCodebook (c : Config) (f present : Bool) (ports : Nat)
     (h : c.nonCodebook = true) : secondBits c f present ports = some 0 := by
   simp [secondBits, h]
 
-@[req "REQ-38212-7.3.1.1.2-165" "REQ-38212-7.3.1.1.3-133"]
 theorem secondBits_one_port (c : Config) (f present : Bool) :
     secondBits c f present 1 = some 0 := by simp [secondBits]
 
@@ -389,6 +388,7 @@ def secondTpField (c : Config) (f : Bool) (ports : Nat) (value : List Bool) :
 
 /-- The table that reads the first field when the SRS resource indicator selects a resource
 with `indicated` ports out of the `configured` ones. -/
+@[req "REQ-38212-7.3.1.1.2-156" "REQ-38212-7.3.1.1.3-125" "REQ-38212-7.3.1.1.2-157"]
 def valueTable (c : Config) (f : Bool) (configured : List Nat) (indicated : Nat) :
     Option (PmiTable × Nat) :=
   let p := c.params f
@@ -400,6 +400,7 @@ def valueTable (c : Config) (f : Bool) (configured : List Nat) (indicated : Nat)
   else firstTable c f indicated
 
 /-- The same for the second field. -/
+@[req "REQ-38212-7.3.1.1.2-185" "REQ-38212-7.3.1.1.3-145"]
 def secondValueTable (c : Config) (f : Bool) (configured : List Nat) (indicated : Nat) :
     Option (PmiTable × Nat) :=
   let p := c.params f
@@ -407,7 +408,6 @@ def secondValueTable (c : Config) (f : Bool) (configured : List Nat) (indicated 
     (colFN p.subset).map (pmi4B, ·)
   else secondTable c f indicated
 
-@[req "REQ-38212-7.3.1.1.2-156" "REQ-38212-7.3.1.1.3-125"]
 theorem valueTable_two_ports (c : Config) (f : Bool) (configured : List Nat)
     (h : c.fp = .mode2) (hr : 2 < (c.params f).maxRank)
     (hc : 4 ∈ configured ∨ (f = false ∧ 8 ∈ configured)) :
@@ -417,13 +417,11 @@ theorem valueTable_two_ports (c : Config) (f : Bool) (configured : List Nat)
   simp only [valueTable]
   rw [ite_eq_right (by simp), ite_eq_left (by rw [this]; simp [h, hr])]
 
-@[req "REQ-38212-7.3.1.1.2-157"]
 theorem valueTable_four_ports (c : Config) (configured : List Nat)
     (h : c.fp = .mode2) (hr : 4 < c.dci01.maxRank) (hc : 8 ∈ configured) :
     valueTable c false configured 4 = some (pmi2, col3 c.dci01.subset) := by
   simp [valueTable, Config.params, h, hr, hc]
 
-@[req "REQ-38212-7.3.1.1.2-185" "REQ-38212-7.3.1.1.3-145"]
 theorem secondValueTable_two_ports (c : Config) (f : Bool) (configured : List Nat)
     (h : c.fp = .mode2) (hr : 2 < (c.params f).maxRank) (hc : 4 ∈ configured) :
     secondValueTable c f configured 2 = (colFN (c.params f).subset).map (pmi4B, ·) := by

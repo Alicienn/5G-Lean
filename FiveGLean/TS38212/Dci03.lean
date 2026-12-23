@@ -34,8 +34,7 @@ inductive Frequency
 
 /-- The width of a frequency domain block; the interlaced form is 5 or 6 interlace bits and `Y`
 RB set bits. -/
-@[req "REQ-38212-7.3.1.1.4-023" "REQ-38212-7.3.1.1.4-026" "REQ-38212-7.3.1.1.4-036"
-  "REQ-38212-7.3.1.1.4-038"]
+@[req "REQ-38212-7.3.1.1.4-023" "REQ-38212-7.3.1.1.4-036" "REQ-38212-7.3.1.1.4-038"]
 def Frequency.bits : Frequency → Nat
   | .contiguous a nRB start k nRBG => freqBits a nRB start k nRBG
   | .interlaced is30kHz nRbSets => (if is30kHz then 5 else 6) + fdraBits nRbSets
@@ -58,8 +57,7 @@ structure CellBlock where
 
 /-- MCS, new data indicator, redundancy version, HARQ process, power command and PTRS-DMRS
 association of one cell. -/
-@[req "REQ-38212-7.3.1.1.4-054" "REQ-38212-7.3.1.1.4-058" "REQ-38212-7.3.1.1.4-086"
-  "REQ-38212-7.3.1.1.4-166"]
+@[req "REQ-38212-7.3.1.1.4-054" "REQ-38212-7.3.1.1.4-058" "REQ-38212-7.3.1.1.4-086"]
 def CellBlock.fixedBits (b : CellBlock) : Nat :=
   5 + max 1 b.maxPusch + max 1 b.maxPusch * b.rvBits.val + b.harqBits.val + 2 +
     (if b.ptrs then 2 else 0)
@@ -70,8 +68,6 @@ def CellBlock.bits (b : CellBlock) : Nat := b.freq.bits + b.fixedBits
 
 /-- A field configured as type 1A (one field as wide as the widest cell of the set) or type 2
 (one block per scheduled cell). -/
-@[req "REQ-38212-7.3.1.1.4-088" "REQ-38212-7.3.1.1.4-090" "REQ-38212-7.3.1.1.4-103"
-  "REQ-38212-7.3.1.1.4-105"]
 def sharedBits (t : PortsType) (width : CellBlock → Nat) (set scheduled : List CellBlock) : Nat :=
   match t with
   | .type1a => (set.map width).foldr max 0
@@ -110,8 +106,7 @@ structure Common where
   mgCancellation : Bool
 
 /-- Identifier, cell set, scheduled cells, bandwidth part, time and frequency hopping. -/
-@[req "REQ-38212-7.3.1.1.4-003" "REQ-38212-7.3.1.1.4-007" "REQ-38212-7.3.1.1.4-009"
-  "REQ-38212-7.3.1.1.4-047"]
+@[req "REQ-38212-7.3.1.1.4-003" "REQ-38212-7.3.1.1.4-009" "REQ-38212-7.3.1.1.4-047"]
 def Common.head (c : Common) : List Nat :=
   [1, clog c.nCellSets, clog c.nCombos, bwpBits c.nBwpMax, clog c.nTdra, flag c.hopping]
 
@@ -177,7 +172,7 @@ theorem paddedSize_attained (c : Common) (set : List CellBlock) (combos : List (
 /-- Without a combo list, a cell is not scheduled when its frequency block `v` of `width` bits is
 the marker of its allocation: zeros for type 0 and interlaced 30 kHz, ones for type 1 and
 interlaced 15 kHz, either for dynamic switching. -/
-@[req "REQ-38212-7.3.1.1.4-041" "REQ-38212-7.3.1.1.4-042" "REQ-38212-7.3.1.1.4-043"]
+@[req "REQ-38212-7.3.1.1.4-042" "REQ-38212-7.3.1.1.4-043"]
 def cellUnscheduled (f : Frequency) (v : Nat) : Bool :=
   match f with
   | .contiguous a .. =>

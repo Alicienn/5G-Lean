@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 import FiveGLean.TS38212.FallbackDci
 import FiveGLean.TS38213.GroupCommonDci
+import Mathlib.Data.List.Sort
 
 /-!
 # TS 38.212 clause 7.3.1.3: the group common DCI formats 2_0 to 2_9
@@ -109,13 +110,24 @@ def size25Ok (n : Nat) : Bool := n ≤ 128
 
 /-- A block of DCI format 2_2 in the field order of TS 38.212: the closed loop indicator (0 or
 1 bit), then the 2-bit TPC command. -/
-@[req "REQ-38212-7.3.1.3.3-005" "REQ-38212-7.3.1.3.3-006" "REQ-38212-7.3.1.3.3-007"
-  "REQ-38212-7.3.1.3.3-008"]
+@[req "REQ-38212-7.3.1.3.3-005" "REQ-38212-7.3.1.3.3-008"]
 def block22 (loop : Option Bool) (cmd : Nat) : Bits := loop.toList ++ natBits 2 cmd
 
 theorem length_block22 (loop : Option Bool) (cmd : Nat) :
     (block22 loop cmd).length = tpcBlockLen loop.isSome := by
   cases loop <;> simp [block22, tpcBlockLen, length_natBits]
+
+/-- A block as the configuration gives it: the closed loop indicator is present only with two
+power control adjustment states (`twoPUSCH-PC-AdjustmentStates` for TPC-PUSCH-RNTI,
+`twoPUCCH-PC-AdjustmentStates` for TPC-PUCCH-RNTI), so a block has 3 bits with them and 2
+without. -/
+@[req "REQ-38212-7.3.1.3.3-006" "REQ-38212-7.3.1.3.3-007"]
+def block22Configured (twoStates loop : Bool) (cmd : Nat) : Bits :=
+  block22 (if twoStates then some loop else none) cmd
+
+theorem length_block22Configured (twoStates loop : Bool) (cmd : Nat) :
+    (block22Configured twoStates loop cmd).length = if twoStates then 3 else 2 := by
+  cases twoStates <;> simp [block22Configured, block22, length_natBits]
 
 /-- Format 2_2: the blocks, padded with zeros to the size of format 1_0 in a common search
 space (`size10`), which the information bits must not exceed. -/
@@ -179,11 +191,17 @@ theorem length_block23_typeA (srs : Option Nat) (cmds : List Nat) (loops : List 
   cases srs <;> simp [block23, dci23FieldLen, h, length_natBits] <;> omega
 
 /-- A block of type B has the length that TS 38.213 clause 11.4 gives. -/
-@[req "REQ-38212-7.3.1.3.4-014" "REQ-38212-7.3.1.3.4-017" "REQ-38212-7.3.1.3.4-018"]
+@[req "REQ-38212-7.3.1.3.4-014" "REQ-38212-7.3.1.3.4-017"]
 theorem length_block23_typeB (srs : Option Nat) (cmd : Nat) (loop : Option Bool) :
     (block23 srs [cmd] loop.toList).length =
       dci23FieldLen .typeB 1 srs.isSome loop.toList.length := by
   cases srs <;> cases loop <;> simp [block23, dci23FieldLen, length_natBits]
+
+/-- A block of type B as the configuration gives it: the closed loop indicator is present only
+with `srs-TwoSeparatePowerControlAdjustmentStates` for the UL carrier. -/
+@[req "REQ-38212-7.3.1.3.4-018"]
+def block23TypeB (srsRequest : Option Nat) (cmd : Nat) (twoStates loop : Bool) : Bits :=
+  block23 srsRequest [cmd] (if twoStates then [loop] else [])
 
 /-- Format 2_3 is padded to the size of format 1_0 in a common search space like format 2_2. -/
 @[req "REQ-38212-7.3.1.3.4-004" "REQ-38212-7.3.1.3.4-019" "REQ-38212-7.3.1.3.4-020"]
@@ -193,7 +211,7 @@ def payload23 (size10 : Nat) (blocks : List Bits) : Option Bits := payload22 siz
 
 /-- A block of DCI format 2_6: the wake-up indication and one SCell dormancy bit for each of the
 configured dormancy groups (at most five). -/
-@[req "REQ-38212-7.3.1.3.7-006" "REQ-38212-7.3.1.3.7-007"]
+@[req "REQ-38212-7.3.1.3.7-006"]
 def block26 (wakeUp : Bool) (dormancy : List Bool) : Option Bits :=
   if dormancy.length ≤ 5 then some (wakeUp :: dormancy) else none
 
@@ -206,6 +224,18 @@ theorem length_block26 (wakeUp : Bool) (dormancy : List Bool) (b : Bits)
     simp only [List.length_cons]
     omega
   · contradiction
+
+/-- The SCell dormancy bitmap: one bit for each configured dormancy group, given as pairs of
+`DormancyGroupID` and bit, from the most significant bit in ascending order of the identifier. -/
+@[req "REQ-38212-7.3.1.3.7-007" "REQ-38212-7.3.1.1.2-267"]
+def dormancyBits (groups : List (Nat × Bool)) : List Bool :=
+  (groups.insertionSort fun a b => a.1 ≤ b.1).map (·.2)
+
+theorem length_dormancyBits (groups : List (Nat × Bool)) :
+    (dormancyBits groups).length = groups.length := by
+  simp [dormancyBits, (List.perm_insertionSort _ groups).length_eq]
+
+example : dormancyBits [(3, true), (1, false), (2, true)] = [false, true, true] := by decide
 
 /-! ## Format 2_7 -/
 
@@ -288,12 +318,24 @@ inductive DtxDrx
   deriving Repr, DecidableEq
 
 /-- Width of the cell DTX/DRX indication of a block (`none`: activation by L1 not configured). -/
-@[req "REQ-38212-7.3.1.3.10-007" "REQ-38212-7.3.1.3.10-009" "REQ-38212-7.3.1.3.10-010"
-  "REQ-38212-7.3.1.3.10-011"]
+@[req "REQ-38212-7.3.1.3.10-010" "REQ-38212-7.3.1.3.10-011"]
 def cellDtxBits : Option DtxDrx → Nat
   | some .dtxdrx => 2
   | some _ => 1
   | none => 0
+
+/-- The cell DTX/DRX indication: with `dtxdrx` the most significant bit is for the cell DTX
+configuration and the least significant one for the cell DRX configuration. -/
+@[req "REQ-38212-7.3.1.3.10-009"]
+def cellDtxField (type : DtxDrx) (dtx drx : Bool) : List Bool :=
+  match type with
+  | .dtxdrx => [dtx, drx]
+  | .dtx => [dtx]
+  | .drx => [drx]
+
+theorem length_cellDtxField (type : DtxDrx) (dtx drx : Bool) :
+    (cellDtxField type dtx drx).length = cellDtxBits (some type) := by
+  cases type <;> rfl
 
 /-- Width of the NES-mode indication: 1 bit on the primary cell when `nesEvent` is configured. -/
 @[req "REQ-38212-7.3.1.3.10-012"]
