@@ -70,8 +70,20 @@ edited and CI does not fail: the validated figure just drops.
   covered too.
 
 `lake exe audit` computes `own` and `deps` from the compiled terms
-(`FiveGLean/Core/Fingerprint.lean`). Comments, docstrings, formatting, binder names and proofs do not
-change them.
+(`FiveGLean/Core/Fingerprint.lean`). Comments, docstrings, formatting, proofs and the names of bound
+variables do not change them. The names of the declaration, of its explicit parameters, of its fields
+and of its constructors do.
+
+Verdicts recorded before 2026-12-23 did not cover parameter names. To carry over those that are still
+valid, on a branch up to date with `main`:
+
+    python3 -I tools/validation.py fetch          # requirements.json; links.json is rebuilt next
+    lake build && lake exe audit build/links.json
+    python3 -I tools/validation.py migrate
+
+A verdict is carried over only when the code is the one reviewed and the source of the declaration,
+and of the library declarations it mentions, reads the same as when the verdict was committed. The
+others are due for a new reading. A started counter-check of a migrated batch is removed.
 
 Limits:
 

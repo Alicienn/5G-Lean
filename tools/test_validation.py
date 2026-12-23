@@ -147,6 +147,20 @@ def main():
     s, e = run(links, reqs, [["link", "nobatch", "ok", *first, "a", "b", "c", "n"]])
     check("missing batch row", len(e) == 1)
 
+    before = "namespace D\n/-- a -/\ndef f (x : Bool) := x\ndef g := 1\n"
+    check("comment and neighbour changes keep the source", v.same_source(
+        before, "namespace D\n/-- b -/\ndef f (x : Bool) := x\ndef g := 2\n", "D.f"))
+    check("a renamed parameter changes it", not v.same_source(before, before.replace("x", "y"), "D.f"))
+    old = {k: {"own": "n", "deps": "n", "own0": "a", "deps0": "b", "file": "F.lean", "uses": []}
+           for k in links}
+    lines = ["\t".join(r) for r in rows]
+    out, count, _ = v.migrated(TSN, lines, old, reqs, {}, lambda *_: True)
+    check("migration carries valid verdicts", count["carried"] == 3 and all("\tn\tn\t" in x for x in out[1:]))
+    out, count, _ = v.migrated(TSN, lines, old, reqs, {}, lambda *_: False)
+    check("not when the source changed since", count["carried"] == 0 and out == lines)
+    stale = {k: dict(x, own0="other") for k, x in old.items()}
+    check("nor when the code changed", v.migrated(TSN, lines, stale, reqs, {}, lambda *_: True)[1]["lapsed"] == 3)
+
     check("comments are not evidence", not v.evidence_ok("secret", v.strip_comments(
         "/-- secret -/\ndef f := 1 -- secret")))
     check("attributes are not evidence", not v.evidence_ok("REQ-24501", v.strip_comments(
