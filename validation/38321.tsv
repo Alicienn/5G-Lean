@@ -1996,3 +1996,22 @@ link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.4-004	FiveGLean.TS38321.SrMapping.
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.7-007	FiveGLean.TS38321.preemptiveBsrAction	0af41b336b874fa8	94dd970d7c4bf4e4	5da896506e7cd313	if available && accommodates then .generateCe else .triggerSr
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.7-008	FiveGLean.TS38321.preemptiveBsrAction	098b486a44a60efa	94dd970d7c4bf4e4	5da896506e7cd313	if available && accommodates then .generateCe else .triggerSr
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.7-004	FiveGLean.TS38321.preemptiveBsrKind	ad0f17d4e0aeaed3	d3665d7d82706369	9aff3194f016c90f	if iabExt then .extendedPreemptive else .preemptive
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.7-005	FiveGLean.TS38321.preemptiveBsrKind	fe66fcb0cdc7b18d	d3665d7d82706369	9aff3194f016c90f	else .preemptive
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.7-001	FiveGLean.TS38321.preemptiveBsrTrigger	089d2b520c41393e	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.7-002	FiveGLean.TS38321.preemptiveBsrTrigger	1d2193c6e2f40bfe	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.7-003	FiveGLean.TS38321.preemptiveBsrTrigger	7d6a01910c2fcc30	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.7-010	FiveGLean.TS38321.preemptiveBsrPendingAfter	8a5911a08def4cd6	877bf5e1f7d29619	69b8200a4009778f	pending && !pduIncludesCe
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.8-003	FiveGLean.TS38321.tarAction	009b1244d0c506d1	a763ecb86f3575bf	2ff6515418ab642f	else if available && accommodates then .generateCe
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.8-004	FiveGLean.TS38321.tarAction	098b486a44a60efa	a763ecb86f3575bf	2ff6515418ab642f	else if timingAdvanceSrEnabled then .triggerSr else .nothing
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.8-001	FiveGLean.TS38321.tarTrigger	3d6b891cb0e61095	1dae821b7cb4df49	d723eda05c87ad53	upperLayers || (justConfigured && offsetThreshold.isSome && !everReported)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.8-007	FiveGLean.TS38321.tarPendingAfter	1bf4d7f4359e5181	9ec3b9191686f539	a1db5179bcf21333	pending && !pduIncludesCe
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-001	FiveGLean.TS38321.dsrTrigger	f0e5c4cf24c5c613	204e3d9ab6f05e71	cb6777c0d7b9b1a3	lcgConfigured && !alreadyPending
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-002	FiveGLean.TS38321.dsrTrigger	e10fd7489537cafe	204e3d9ab6f05e71	cb6777c0d7b9b1a3	decide (r < threshold)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-003	FiveGLean.TS38321.dsrAction	536d5856a263a485	760af477171bef1f	3daa7ffa40989087	if !pending then .nothing
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-004	FiveGLean.TS38321.dsrAction	a0fce670233b5d3b	760af477171bef1f	3daa7ffa40989087	available && someLcgHasThresList && multiFits then .multipleEntry
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-005	FiveGLean.TS38321.dsrAction	e3e2c17924889048	760af477171bef1f	3daa7ffa40989087	available && !someLcgHasThresList && singleFits then .singleEntry
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-006	FiveGLean.TS38321.dsrAction	098b486a44a60efa	760af477171bef1f	3daa7ffa40989087	else if !srAlreadyPending then .triggerSr
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-007	FiveGLean.TS38321.dsrAction	098b486a44a60efa	760af477171bef1f	3daa7ffa40989087	else if !srAlreadyPending then .triggerSr
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-008	FiveGLean.TS38321.dsrCeAllowed	2514cd7e5bd129f9	1a46965b73bae147	007302b4cceeebb7	!alreadyHasDsrCe && !includesAllSdus
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-009	FiveGLean.TS38321.dsrCeAllowed	5ca3eee6fcdc3a33	1a46965b73bae147	007302b4cceeebb7	!alreadyHasDsrCe && !includesAllSdus
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.9-010	FiveGLean.TS38321.dsrPendingAfter	de100383ec746199	c4d78276dcf90aaa	08df1e334f8eb7d7	pending && !allDiscarded && !pduHasDsrCeCovering && !pduIncludesAll
