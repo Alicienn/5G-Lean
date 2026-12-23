@@ -33,6 +33,14 @@ structure DlTransfer where
   rrc : String := ""
   deriving Repr, Inhabited
 
+/-- The first uplink RRC message opens the connection at the gNB-DU, which knows no gNB-CU UE
+F1AP ID for it yet. -/
+@[req "REQ-38473-8.4.1.2-001"]
+def initialUl (s : State) (du : Nat) : State :=
+  match find s du with
+  | some _ => s
+  | none => List.cons { du := du } s
+
 /-- The connection of a DL RRC MESSAGE TRANSFER is found with the gNB-DU UE F1AP ID it
 contains, and established on reception when it does not exist yet. -/
 @[req "REQ-38473-8.4.2.2-001"]
@@ -127,6 +135,68 @@ def report (requested delivered : Bool) (srb status : Nat) : Option DeliveryRepo
 theorem report_iff (q d : Bool) (srb st : Nat) :
     (report q d srb st).isSome = true ↔ q = true ∧ d = true := by
   cases q <;> cases d <;> simp [report]
+
+/-- After a transfer the gNB-DU finds, under the gNB-DU UE F1AP ID, the connection bound to
+the gNB-CU UE F1AP ID to be used. -/
+theorem find_dlTransfer (s : State) (t : DlTransfer) :
+    find (dlTransfer s t) t.duId = some ⟨t.duId, some (t.newCuId.getD t.cuId)⟩ := by
+  have key : find (upsert s t.duId (t.newCuId.getD t.cuId)) t.duId =
+      some ⟨t.duId, some (t.newCuId.getD t.cuId)⟩ := by
+    unfold upsert
+    cases h : find s t.duId with
+    | none => simp [find]
+    | some x =>
+      have hx : x.du = t.duId := by
+        unfold find at h
+        simpa using List.find?_some h
+      have hf : (fun a : Assoc => a.du == t.duId) ∘
+          (fun a => if a.du == t.duId then { a with cu := some (t.newCuId.getD t.cuId) } else a) =
+          fun a => a.du == t.duId := by
+        funext a
+        simp only [Function.comp_apply]
+        split <;> rfl
+      unfold find at h ⊢
+      rw [List.find?_map, hf, h]
+      simp [hx]
+  have drop : ∀ (l : State) (old : Nat), old ≠ t.duId →
+      find (List.filter (·.du != old) l) t.duId = find l t.duId := by
+    intro l old ho
+    unfold find
+    rw [List.find?_filter]
+    congr 1
+    funext a
+    by_cases ha : a.du = t.duId
+    · simp [ha, Ne.symm ho]
+    · simp [ha]
+  unfold dlTransfer
+  cases t.oldDuId with
+  | none => exact key
+  | some old =>
+    simp only
+    split
+    · rename_i ho
+      rw [drop _ old (by simpa using ho)]
+      exact key
+    · exact key
+
+/-- No uplink RRC transfer is possible on a connection that only had its first message: the
+gNB-CU UE F1AP ID is not known before a downlink transfer. -/
+theorem no_ul_before_dl (s : State) (du : Nat) (rrc : String) (h : find s du = none) :
+    ulTransfer (initialUl s du) du rrc = none := by
+  have : find (initialUl s du) du = some { du := du } := by
+    unfold initialUl
+    rw [h]
+    simp [find]
+  unfold ulTransfer
+  rw [this]
+
+/-- After a downlink transfer the uplink transfer carries the gNB-CU UE F1AP ID that it
+gave, or the new one that replaced it. -/
+theorem ul_after_dl (s : State) (t : DlTransfer) (rrc : String) :
+    ulTransfer (dlTransfer s t) t.duId rrc =
+      some ⟨t.duId, t.newCuId.getD t.cuId, rrc, none⟩ := by
+  unfold ulTransfer
+  rw [find_dlTransfer]
 
 /-! ## L2 U2N remote UE (8.4.1) -/
 
