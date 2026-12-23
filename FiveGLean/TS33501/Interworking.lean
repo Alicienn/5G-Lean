@@ -34,9 +34,14 @@ def DualContexts.use {α : Type} (c : DualContexts α) : SystemKind → Option �
   | .eps => c.eps
   | .fiveGs => c.fiveGs
 
-/-- After a move from EPS, the UDM may trigger the linking check of clause 6.1.5. -/
-@[req "REQ-33501-8.1-004" "REQ-33501-8.2-001"]
-def udmChecksAfterEps (localPolicy : Bool) : Bool := localPolicy
+/-- A registration after mobility from EPS is a procedure of the UE: the UDM triggers a
+primary authentication according to its local policy (clause 6.1.5). -/
+def udmChecksAfterEps (p : UdmAuthPolicy) : Bool := udmTriggersAuthentication p .ueProcedure
+
+@[req "REQ-33501-8.1-004"]
+theorem udm_check_follows_policy (p : UdmAuthPolicy) :
+    udmChecksAfterEps p = p.onUeProcedure :=
+  rfl
 
 /-- Without N26, the UE uses the context of the target system when it has one. -/
 @[req "REQ-33501-8.7-001" "REQ-33501-8.7-002"]
@@ -130,6 +135,7 @@ def UeContexts.backIn5gs {α : Type} (u : UeContexts α) : UeContexts α :=
     nonCurrent := none }
 
 /-- No mapped 5G context survives the return to 5GS. -/
+@[req "REQ-33501-8.5.2-013"]
 theorem UeContexts.backIn5gs_no_mapped {α : Type} (u : UeContexts α) :
     ∀ c ∈ u.backIn5gs.current, c.mapped = false := by
   intro c hc
@@ -143,6 +149,7 @@ theorem UeContexts.backIn5gs_keeps_native {α : Type} (n : α) :
     (UeContexts.backIn5gs ⟨some ⟨n, false⟩, none⟩).current = some ⟨n, false⟩ := rfl
 
 /-- The non-current native context becomes the current one. -/
+@[req "REQ-33501-8.5.2-014"]
 theorem UeContexts.backIn5gs_promotes {α : Type} (c : Option (Ctx5 α)) (n : α) :
     (UeContexts.backIn5gs ⟨c, some n⟩).current = some ⟨n, false⟩ := rfl
 
@@ -176,6 +183,31 @@ theorem eps_count_increment (c : Octets) (g : Nat) (e : Octets) (n : Nat)
     (cur : Option (Nat × Nat × (Octets → Octets))) :
     (ueEpsRegistration c g e n cur).1.epsCount = n ∧ (ueEpsRegistration c g e n cur).2 = n + 1 :=
   ⟨rfl, rfl⟩
+
+/-- The Context Request the AMF sends to the MME named by the mapped 5G-GUTI, with the
+enclosed TAU or Attach request. -/
+structure ContextRequest where
+  mme : Nat
+  enclosed : Octets
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-8.2-008" "REQ-33501-8.2-009"]
+def amfContextRequest (mmeOfGuti : Nat → Nat) (reg : EpsRegistration) : ContextRequest :=
+  { mme := mmeOfGuti reg.mappedGuti, enclosed := reg.enclosed }
+
+/-- The MME sends the UE context only when the enclosed message verifies with the context
+it stores. -/
+def mmeOnContextRequest {α : Type} (verify : α → Octets → Bool) (stored : α)
+    (request : ContextRequest) : Option α :=
+  if verify stored request.enclosed then some stored else none
+
+@[req "REQ-33501-8.2-010"]
+theorem mme_sends_context_iff_verified {α : Type} (verify : α → Octets → Bool) (stored : α)
+    (request : ContextRequest) :
+    mmeOnContextRequest verify stored request = some stored ↔
+      verify stored request.enclosed = true := by
+  unfold mmeOnContextRequest
+  split <;> simp [*]
 
 /-- What the AMF does with the request and the MME's answer. -/
 inductive EpsOutcome where
@@ -212,30 +244,67 @@ structure MappedSmc where
 /-- Both sides derive the mapped 5G context from K_ASME and the COUNT of the enclosed TAU
 or Attach (idle mode mobility, clause 8.6.2); the AMF puts the ngKSI and the stored EPS
 algorithms in the NAS SMC. -/
-@[req "REQ-33501-8.2-015" "REQ-33501-8.2-016" "REQ-33501-8.2-018" "REQ-33501-8.2-020"]
+@[req "REQ-33501-8.2-015" "REQ-33501-8.2-016" "REQ-33501-8.2-018"]
 def amfMappedSmc (kasme : Octets) (eksi : Nat) (enclosedCount : Nat) (epsAlgs nas : Nat × Nat) :
     MappedSmc :=
   ⟨mapTo5gs kasme eksi (.idle enclosedCount) nas, epsAlgs⟩
 
-/-- The UE derives the mapped context the NAS SMC names (the eKSI is the value field of the
-ngKSI) from the EPS context it holds, with the COUNT of the request it sent. -/
-def ueMappedFromSmc (kasme : Octets) (smc : MappedSmc) (reg : EpsRegistration) : MappedContext :=
-  mapTo5gs kasme smc.context.ksi.value (.idle reg.epsCount) smc.context.algs
+/-- The UE takes the EPS security context that the value field of the ngKSI names, when the
+type says mapped, and derives the mapped 5G context from it with the COUNT of the request
+it sent. -/
+def ueMappedFromSmc (epsContexts : List (Nat × Octets)) (smc : MappedSmc)
+    (reg : EpsRegistration) : Option MappedContext :=
+  if smc.context.ksi.mapped then
+    (epsContexts.lookup smc.context.ksi.value).map fun kasme =>
+      mapTo5gs kasme smc.context.ksi.value (.idle reg.epsCount) smc.context.algs
+  else none
 
 /-- UE and AMF derive the same mapped K'_AMF, ngKSI and COUNTs. -/
-theorem idle_mapping_agree (kasme : Octets) (eksi : Nat) (reg : EpsRegistration)
-    (epsAlgs nas : Nat × Nat) :
-    ueMappedFromSmc kasme (amfMappedSmc kasme eksi reg.epsCount epsAlgs nas) reg =
-      (amfMappedSmc kasme eksi reg.epsCount epsAlgs nas).context := rfl
+@[req "REQ-33501-8.2-020"]
+theorem idle_mapping_agree (epsContexts : List (Nat × Octets)) (kasme : Octets) (eksi : Nat)
+    (reg : EpsRegistration) (epsAlgs nas : Nat × Nat)
+    (h : epsContexts.lookup eksi = some kasme) :
+    ueMappedFromSmc epsContexts (amfMappedSmc kasme eksi reg.epsCount epsAlgs nas) reg =
+      some (amfMappedSmc kasme eksi reg.epsCount epsAlgs nas).context := by
+  simp [ueMappedFromSmc, amfMappedSmc, mapTo5gs, h]
+
+/-- The UE verifies the NAS SMC with the NAS integrity key of the mapped context it
+activated. -/
+def ueVerifiesMappedSmc (nia : Octets → MappedSmc → Octets) (context : MappedContext)
+    (smc : MappedSmc) (mac : Octets) : Bool :=
+  mac == nia (algKey context.key .nasInt (UInt8.ofNat smc.context.algs.1) 128) smc
+
+@[req "REQ-33501-8.2-021"]
+theorem mapped_smc_verified (nia : Octets → MappedSmc → Octets) (context : MappedContext)
+    (smc : MappedSmc) :
+    ueVerifiesMappedSmc nia context smc
+      (nia (algKey context.key .nasInt (UInt8.ofNat smc.context.algs.1) 128) smc) = true := by
+  simp [ueVerifiesMappedSmc]
 
 /-- A NAS SMC is needed whenever the context changes; an unchanged native context
 may be kept and protects the Registration Accept. -/
-@[req "REQ-33501-8.2-017" "REQ-33501-8.2-019" "REQ-33501-8.2-022" "REQ-33501-8.2-023"]
+@[req "REQ-33501-8.2-017"]
 def smcNeeded (mappedCreated nativeChanged : Bool) : Bool := mappedCreated || nativeChanged
+
+/-- The context that protects the Registration Accept: the one a NAS SMC activated, else
+the current native one. -/
+def acceptContext {α : Type} (activatedBySmc : Option α) (currentNative : α) : α :=
+  activatedBySmc.getD currentNative
+
+/-- Without a NAS SMC the Registration Accept is protected with the native context that
+protected the Registration Request. -/
+@[req "REQ-33501-8.2-019" "REQ-33501-8.2-023"]
+theorem accept_without_smc {α : Type} (native : α) : acceptContext none native = native :=
+  rfl
+
+@[req "REQ-33501-8.2-022"]
+theorem accept_after_smc {α : Type} (activated native : α) :
+    acceptContext (some activated) native = activated :=
+  rfl
 
 /-- The UE activates the mapped context to verify the SMC, and derives K_gNB from
 the new K_AMF on a later AS SMC. -/
-@[req "REQ-33501-8.2-021" "REQ-33501-8.2-024"]
+@[req "REQ-33501-8.2-024"]
 def ueKgnbFrom (kamf : Octets) (count : UInt32) : Octets := kgnb kamf count .threeGpp
 
 /-! ## Handover from 5GS to EPS (clause 8.3) -/
@@ -253,6 +322,7 @@ structure ForwardedEps where
   nh : Octets
   ncc : Nat
   nrCapabilities : Option Octets := none
+  epsCapabilities : Option Octets := none
   deriving DecidableEq, Repr
 
 /-- The NH of the mapped EPS context: derived twice, the first time from the initial
@@ -262,7 +332,6 @@ def epsNhTwice (kasme keNb : Octets) : Octets :=
 
 /-- K'_ASME uses the current downlink COUNT; K_eNB uses the uplink value
 2^32 - 1; the NH is derived twice; no 5G key leaves the 5G system. -/
-@[req "REQ-33501-8.3.2-002" "REQ-33501-8.3.2-003" "REQ-33501-8.3.2-004" "REQ-33501-8.3.2-006"]
 def amfForwardEps (kamf : Octets) (ksi : Nat) (c : Counts) (stored : Nat × Nat) : ForwardedEps :=
   let m := mapToEps .handover kamf ksi c stored
   let keNb := Crypto.KdfEps.keNB m.key 0xFFFFFFFF
@@ -274,14 +343,58 @@ def amfForwardEps (kamf : Octets) (ksi : Nat) (c : Counts) (stored : Nat × Nat)
 def withNrCapabilities (f : ForwardedEps) (caps : Option Octets) : ForwardedEps :=
   { f with nrCapabilities := caps }
 
-@[req "REQ-33501-8.3.2-001" "REQ-33501-8.3.2-005" "REQ-33501-8.3.2-008"]
+@[req "REQ-33501-8.3.2-005"]
 theorem forwarded_key (kamf : Octets) (k : Nat) (c : Counts) (a : Nat × Nat) :
     (amfForwardEps kamf k c a).kasme = kasmeHo kamf (natBE 4 c.downlink) ∧
-      (amfForwardEps kamf k c a).initialUplinkCount = 2 ^ 32 - 1 ∧
+      (amfForwardEps kamf k c a).keNb =
+        Crypto.KdfEps.keNB (amfForwardEps kamf k c a).kasme 0xFFFFFFFF ∧
       (amfForwardEps kamf k c a).ncc = 2 := ⟨rfl, rfl, rfl⟩
 
+/-- The source AMF prepares the Forward Relocation Request only for a UE whose access rights
+and security capabilities allow the move: the mapped EPS context with K'_ASME from the current
+downlink COUNT, the eKSI, the COUNTs, the UE's EPS security capabilities and the stored EPS
+algorithms. It then increments its downlink COUNT. -/
+@[req "REQ-33501-8.3.2-002" "REQ-33501-8.3.2-003" "REQ-33501-8.3.2-004"
+  "REQ-33501-8.3.2-006"]
+def amfPrepareHandoverToEps (accessAllowed capabilitiesOk : Bool) (kamf : Octets) (ksi : Nat)
+    (c : Counts) (stored : Nat × Nat) (epsCapabilities : Octets) :
+    Option (ForwardedEps × Counts) :=
+  if accessAllowed && capabilitiesOk then
+    some ({ amfForwardEps kamf ksi c stored with epsCapabilities := some epsCapabilities },
+      { c with downlink := c.downlink + 1 })
+  else none
+
+/-- The EPS NAS keys (K_NASenc, K_NASint) from K_ASME and the EPS algorithms (TS 33.401
+Annex A.7). -/
+def epsNasKeys (kasme : Octets) (algs : Nat × Nat) : Octets × Octets :=
+  (Crypto.KdfEps.epsAlgKey kasme .nasEnc (UInt8.ofNat algs.1) 128,
+    Crypto.KdfEps.epsAlgKey kasme .nasInt (UInt8.ofNat algs.2) 128)
+
+/-- The target MME derives the EPS NAS keys from the received K'_ASME and algorithms. -/
+@[req "REQ-33501-8.3.2-008"]
+def mmeNasKeys (f : ForwardedEps) : Octets × Octets := epsNasKeys f.kasme f.epsAlgs
+
+/-- The handover signalling back to the UE. -/
+structure HoCommandToEps where
+  targetContainer : Octets
+  countLsb : Nat
+  deriving DecidableEq, Repr
+
+/-- The MME returns the target-to-source container of the eNB in the Forward Relocation
+Response; the source AMF puts it with the 8 LSB of the downlink COUNT it used into the
+Handover Command to the source node. -/
+@[req "REQ-33501-8.3.2-009" "REQ-33501-8.3.2-010"]
+def amfHandoverCommandToEps (targetContainer : Octets) (downlinkUsed : Nat) : HoCommandToEps :=
+  { targetContainer, countLsb := downlinkUsed % 256 }
+
+/-- The source gNB/ng-eNB passes both on to the UE. -/
+@[req "REQ-33501-8.3.2-011"]
+theorem ue_receives_container_and_count (container : Octets) (downlink : Nat) :
+    (amfHandoverCommandToEps container downlink).targetContainer = container ∧
+      (amfHandoverCommandToEps container downlink).countLsb = downlink % 256 :=
+  ⟨rfl, rfl⟩
+
 /-- The handover command carries the 8 low bits of the downlink COUNT used. -/
-@[req "REQ-33501-8.3.2-009" "REQ-33501-8.3.2-010" "REQ-33501-8.3.2-011"]
 def handoverCount (downlink : Nat) : Nat := downlink % 256
 
 /-- The first value not below the stored COUNT whose 8 low bits are `lsb`. -/
@@ -329,15 +442,23 @@ theorem estimate_wrong_outside_window (s : Nat) :
 
 /-- The UE derives the same mapped context from the estimate, keeps the received
 COUNT, and derives the initial K_eNB and the NH (NCC 2) like the MME. -/
-@[req "REQ-33501-8.3.2-014" "REQ-33501-8.3.2-015" "REQ-33501-8.3.2-016" "REQ-33501-8.3.2-017"]
+@[req "REQ-33501-8.3.2-014" "REQ-33501-8.3.2-015" "REQ-33501-8.3.2-017"]
 def ueHandoverToEps (kamf : Octets) (ksi : Nat) (c : Counts) (stored lsb : Nat)
     (algs : Nat × Nat) : Option (ForwardedEps × Counts) :=
   (ueEstimateCount stored lsb).map fun e =>
     (amfForwardEps kamf ksi ⟨c.uplink, e⟩ algs, ⟨c.uplink, e⟩)
 
+/-- The UE derives the EPS NAS keys as the MME did, with the EPS algorithms stored in the
+ME. -/
+@[req "REQ-33501-8.3.2-016"]
+theorem ue_nas_keys_as_mme (kamf : Octets) (k : Nat) (c : Counts) (s l : Nat) (a : Nat × Nat)
+    (x : ForwardedEps × Counts) (h : ueHandoverToEps kamf k c s l a = some x) :
+    epsNasKeys x.1.kasme a = mmeNasKeys x.1 := by
+  obtain ⟨e, _, rfl⟩ := Option.map_eq_some_iff.mp h
+  rfl
+
 /-- When the estimate equals the value the AMF used, both sides hold the same K'_ASME,
 K_eNB and NH. -/
-@[req "REQ-33501-8.3.2-018" "REQ-33501-8.3.2-019" "REQ-33501-8.3.2-020" "REQ-33501-8.3.2-021"]
 theorem handover_keys_agree (kamf : Octets) (k : Nat) (c : Counts) (s l : Nat) (a : Nat × Nat)
     (x : ForwardedEps × Counts) (h : ueHandoverToEps kamf k c s l a = some x)
     (e : ueEstimateCount s l = some c.downlink) :
@@ -356,29 +477,46 @@ theorem handover_keys_agree_in_window (kamf : Octets) (k : Nat) (c : Counts) (s 
   refine ⟨(amfForwardEps kamf k c a, c), ?_, rfl⟩
   simp [ueHandoverToEps, estimate_correct s c.downlink h1 h2]
 
-/-- The key the target eNB computes from {NH, NCC = 2} and its cell is the one the UE
-derives (TS 33.401 Annex A.5). -/
-def epsTargetKey (nh : Octets) (pci earfcn : Nat) : Octets := Crypto.KdfEps.keNBStar nh pci earfcn
+/-- The AS keys of the UE after the handover: K_eNB* from {NH, NCC = 2} for the target cell
+(TS 33.401 Annex A.5), then the RRC and UP keys with the algorithms of the target eNB
+(Annex A.7). -/
+structure EpsAsKeys where
+  keNbStar : Octets
+  kRrcEnc : Octets
+  kRrcInt : Octets
+  kUpEnc : Octets
+  deriving DecidableEq, Repr
 
-theorem eps_target_key_agree (kamf : Octets) (k : Nat) (c : Counts) (a : Nat × Nat)
-    (x : ForwardedEps) (hx : x = (amfForwardEps kamf k c a)) (pci earfcn : Nat) :
-    epsTargetKey x.nh pci earfcn = epsTargetKey (amfForwardEps kamf k c a).nh pci earfcn := by
-  rw [hx]
+@[req "REQ-33501-8.3.2-018" "REQ-33501-8.3.2-019"]
+def ueEpsAsKeys (f : ForwardedEps) (pci earfcn : Nat) (asAlgs : Nat × Nat) : EpsAsKeys :=
+  let k := Crypto.KdfEps.keNBStar f.nh pci earfcn
+  { keNbStar := k
+    kRrcEnc := Crypto.KdfEps.epsAlgKey k .rrcEnc (UInt8.ofNat asAlgs.1) 128
+    kRrcInt := Crypto.KdfEps.epsAlgKey k .rrcInt (UInt8.ofNat asAlgs.2) 128
+    kUpEnc := Crypto.KdfEps.epsAlgKey k .upEnc (UInt8.ofNat asAlgs.1) 128 }
+
+/-- The Handover Complete message is sent at once under the new mapped EPS context, ciphered
+and integrity protected with its RRC keys. -/
+@[req "REQ-33501-8.3.2-020" "REQ-33501-8.3.2-021"]
+def ueHandoverCompleteToEps (keys : EpsAsKeys) : MessageProtection × Octets × Octets :=
+  ({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
 
 /-- After the handover the UE drops the mapped 5G context and takes the native one back. -/
-@[req "REQ-33501-8.3.2-022" "REQ-33501-8.3.2-023"]
 def afterHandoverComplete {α : Type} (u : UeContexts α) : UeContexts α := u.backIn5gs
 
 /-! ## Handover from EPS to 5GS (clause 8.4) -/
 
-/-- Default 5G algorithms assumed when the MME sends no 5G capabilities. -/
+/-- The first algorithm of the node's priority list that the UE supports. -/
 def selectByPriority (configured supported : List Nat) : Option Nat :=
   configured.find? (supported.contains ·)
 
+/-- The target AMF selects the 5G NAS algorithms from the received 5G capabilities, or from
+a default set when the MME sends none, and keeps the set it used. -/
 @[req "REQ-33501-8.4.2-004" "REQ-33501-8.4.2-005"]
 def amfSelectNas (configured : List Nat) (received : Option (List Nat)) (default : List Nat) :
-    Option Nat :=
-  selectByPriority configured (received.getD default)
+    Option Nat × List Nat :=
+  let capabilities := received.getD default
+  (selectByPriority configured capabilities, capabilities)
 
 /-- The {NH, NCC} pair of the EPS context the MME sends. -/
 structure EpsNhPair where
@@ -402,6 +540,8 @@ structure TargetAmfState where
   ncc : Nat
   nh : Octets
   epsAlgs : Nat × Nat
+  kNasEnc : Octets
+  kNasInt : Octets
   deriving DecidableEq, Repr
 
 /-- The NAS MAC over the container, with COUNT 2^32 - 1 (clause 6.9.2.3.3). -/
@@ -411,7 +551,8 @@ def containerMac (mac : Octets → Nat → NasContainer → Octets) (kamf : Octe
 /-- The target AMF maps the context from K_ASME and the NH, derives the temporary K_gNB with
 uplink COUNT 2^32 - 1, builds the container (NCC of the MME's pair, MAC with COUNT 2^32 - 1),
 then moves to NCC 1 with a fresh NH and increments the downlink COUNT. -/
-@[req "REQ-33501-8.4.2-002" "REQ-33501-8.4.2-003" "REQ-33501-8.4.2-006" "REQ-33501-8.4.2-007"]
+@[req "REQ-33501-8.4.2-002" "REQ-33501-8.4.2-003" "REQ-33501-8.4.2-006"
+  "REQ-33501-8.4.2-007"]
 def targetAmfFromEps (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
     (epsAlgs nas : Nat × Nat) (mac : Octets → Nat → NasContainer → Octets) :
     NasContainer × TargetAmfState :=
@@ -419,31 +560,74 @@ def targetAmfFromEps (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
   let temp := kgnb k 0xFFFFFFFF .threeGpp
   let bare : NasContainer := ⟨nas, ⟨eksi, true⟩, mme.ncc, []⟩
   ({ bare with mac := containerMac mac k bare },
-    { kamf := k, kgnbTemp := temp, downlink := 1, ncc := 1, nh := nextHop k temp, epsAlgs })
+    { kamf := k, kgnbTemp := temp, downlink := 1, ncc := 1, nh := nextHop k temp, epsAlgs
+      kNasEnc := algKey k .nasEnc (UInt8.ofNat nas.1) 128
+      kNasInt := algKey k .nasInt (UInt8.ofNat nas.2) 128 })
 
 /-- The pair the target AMF hands to the target gNB: the temporary K_gNB as NH, with NCC 0. -/
 def gnbPairFromEps (st : TargetAmfState) : Octets × Nat := (st.kgnbTemp, 0)
 
-@[req "REQ-33501-8.4.2-008" "REQ-33501-8.4.2-009" "REQ-33501-8.4.2-010" "REQ-33501-8.4.2-011"]
-theorem target_amf_ncc (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat × Nat)
+/-- The target AMF keeps NCC 0 for the target gNB and derives the temporary K_gNB with the
+mapped K_AMF and the uplink NAS COUNT 2^32 - 1. -/
+@[req "REQ-33501-8.4.2-008"]
+theorem target_amf_temp_key (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat × Nat)
     (m : Octets → Nat → NasContainer → Octets) :
-    (targetAmfFromEps k i mme e n m).1.ncc = mme.ncc ∧
-      (targetAmfFromEps k i mme e n m).2.ncc = 1 ∧
-      (gnbPairFromEps (targetAmfFromEps k i mme e n m).2).2 = 0 := ⟨rfl, rfl, rfl⟩
+    let st := (targetAmfFromEps k i mme e n m).2
+    (gnbPairFromEps st).2 = 0 ∧ (gnbPairFromEps st).1 = kgnb st.kamf 0xFFFFFFFF .threeGpp :=
+  ⟨rfl, rfl⟩
 
-@[req "REQ-33501-8.4.2-012" "REQ-33501-8.4.2-013" "REQ-33501-8.4.2-014"]
+/-- The container carries the selected algorithms, the ngKSI of the mapped K_AMF, the NCC of
+the NH it was derived from and a NAS MAC computed with COUNT 2^32 - 1. -/
+@[req "REQ-33501-8.4.2-009" "REQ-33501-8.4.2-010" "REQ-33501-8.4.2-011"]
+theorem target_amf_container (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat × Nat)
+    (m : Octets → Nat → NasContainer → Octets) :
+    let out := targetAmfFromEps k i mme e n m
+    out.1.algs = n ∧ out.1.ksi = ⟨i, true⟩ ∧ out.1.ncc = mme.ncc ∧
+      out.1.mac = m out.2.kamf (2 ^ 32 - 1) { out.1 with mac := [] } :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+@[req "REQ-33501-8.4.2-012"]
+theorem target_amf_downlink (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat × Nat)
+    (m : Octets → Nat → NasContainer → Octets) :
+    (targetAmfFromEps k i mme e n m).2.downlink = 1 :=
+  rfl
+
+/-- The AMF moves to NCC 1, derives the next NH and stores the pair. -/
+@[req "REQ-33501-8.4.2-013" "REQ-33501-8.4.2-014"]
 theorem target_amf_nh (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat × Nat)
     (m : Octets → Nat → NasContainer → Octets) :
-    (targetAmfFromEps k i mme e n m).2.nh =
-        nextHop (targetAmfFromEps k i mme e n m).2.kamf
-          (targetAmfFromEps k i mme e n m).2.kgnbTemp ∧
-      (targetAmfFromEps k i mme e n m).2.downlink = 1 := ⟨rfl, rfl⟩
+    let st := (targetAmfFromEps k i mme e n m).2
+    st.ncc = 1 ∧ st.nh = nextHop st.kamf st.kgnbTemp :=
+  ⟨rfl, rfl⟩
 
-/-- The target gNB derives K_gNB from {NCC, NH} for its cell, keeps the NCC, and
-sets keySetChangeIndicator exactly when it received the NSCI. -/
-@[req "REQ-33501-8.4.2-015" "REQ-33501-8.4.2-016" "REQ-33501-8.4.2-017" "REQ-33501-8.4.2-018"]
-def targetGnbFromEps (nh pci arfcn : Octets) (ncc : Nat) (nsci : Bool) : Octets × Nat × Bool :=
-  (kngranStarNr nh pci arfcn, ncc, nsci)
+/-- What the target gNB/ng-eNB sets up: the AS algorithms it selects, K_gNB for its cell
+with the received NCC, the AS keys below it and the keySetChangeIndicator. -/
+structure GnbFromEps where
+  algs : Option Nat × Option Nat
+  kgnb : Octets
+  ncc : Nat
+  kRrcInt : Octets
+  kRrcEnc : Octets
+  kUpInt : Octets
+  kUpEnc : Octets
+  keySetChange : Bool
+  deriving DecidableEq, Repr
+
+/-- The target node selects the AS algorithms from the UE security capabilities by its own
+priority, derives K_gNB from {NCC, NH} with A.11, keeps the NCC with it, derives the AS keys
+and sets keySetChangeIndicator exactly when it received the NSCI. -/
+@[req "REQ-33501-8.4.2-015" "REQ-33501-8.4.2-016" "REQ-33501-8.4.2-017"
+  "REQ-33501-8.4.2-018"]
+def targetGnbFromEps (cipherPriority integrityPriority cipherCaps integrityCaps : List Nat)
+    (nh pci arfcn : Octets) (ncc : Nat) (nsci : Bool) : GnbFromEps :=
+  let enc := selectByPriority cipherPriority cipherCaps
+  let int := selectByPriority integrityPriority integrityCaps
+  let k := kngranStarNr nh pci arfcn
+  let e := UInt8.ofNat (enc.getD 0)
+  let i := UInt8.ofNat (int.getD 0)
+  { algs := (enc, int), kgnb := k, ncc, kRrcInt := algKey k .rrcInt i 128
+    kRrcEnc := algKey k .rrcEnc e 128, kUpInt := algKey k .upInt i 128
+    kUpEnc := algKey k .upEnc e 128, keySetChange := nsci }
 
 /-- What the UE holds after the handover: the mapped K'_AMF, its K_gNB for the target
 cell with NCC 0, the EPS algorithms of the MME. -/
@@ -452,34 +636,45 @@ structure UeFromEps where
   kgnb : Octets
   ncc : Nat
   epsAlgs : Nat × Nat
+  kNasEnc : Octets
+  kNasInt : Octets
   deriving DecidableEq, Repr
 
 /-- The UE derives the mapped K'_AMF from K_ASME and the NH named by the container's NCC,
 the temporary K_gNB with COUNT 2^32 - 1, and from it K_gNB for the target cell: the same
 steps as the AMF and the target gNB. -/
-@[req "REQ-33501-8.4.2-019" "REQ-33501-8.4.2-020" "REQ-33501-8.4.2-025" "REQ-33501-8.4.2-001"]
-def ueKeysFromEps (kasme : Octets) (nh pci arfcn : Octets) (mmeAlgs : Nat × Nat) : UeFromEps :=
+@[req "REQ-33501-8.4.2-019" "REQ-33501-8.4.2-020"]
+def ueKeysFromEps (kasme : Octets) (nh pci arfcn : Octets) (mmeAlgs nas : Nat × Nat) :
+    UeFromEps :=
   let k := kamfFromKasmeHo kasme nh
   let temp := kgnb k 0xFFFFFFFF .threeGpp
-  { kamf := k, kgnb := kngranStarNr temp pci arfcn, ncc := 0, epsAlgs := mmeAlgs }
+  { kamf := k, kgnb := kngranStarNr temp pci arfcn, ncc := 0, epsAlgs := mmeAlgs
+    kNasEnc := algKey k .nasEnc (UInt8.ofNat nas.1) 128
+    kNasInt := algKey k .nasInt (UInt8.ofNat nas.2) 128 }
 
-/-- Network and UE hold the same K_gNB after the handover from EPS: the target gNB
-computes it from the pair {temporary K_gNB, NCC 0} it received, the UE from the mapped
-K'_AMF. -/
+/-- The Handover Complete message of the UE is ciphered and integrity protected with the AS
+keys of the new 5G context. -/
+@[req "REQ-33501-8.4.2-025"]
+def ueHandoverCompleteFromEps (kRrcInt kRrcEnc : Octets) :
+    MessageProtection × Octets × Octets :=
+  ({ integrity := true, ciphered := true }, kRrcInt, kRrcEnc)
+
 theorem eps_to_5gs_kgnb_agree (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
-    (epsAlgs nas : Nat × Nat) (m : Octets → Nat → NasContainer → Octets) (pci arfcn : Octets) :
+    (epsAlgs nas : Nat × Nat) (m : Octets → Nat → NasContainer → Octets)
+    (cp ip cc ic : List Nat) (pci arfcn : Octets) :
     let st := (targetAmfFromEps kasme eksi mme epsAlgs nas m).2
-    (targetGnbFromEps (gnbPairFromEps st).1 pci arfcn (gnbPairFromEps st).2 false).1 =
-        (ueKeysFromEps kasme mme.nh pci arfcn epsAlgs).kgnb ∧
-      (targetGnbFromEps (gnbPairFromEps st).1 pci arfcn (gnbPairFromEps st).2 false).2.1 =
-        (ueKeysFromEps kasme mme.nh pci arfcn epsAlgs).ncc := ⟨rfl, rfl⟩
+    let gnb := targetGnbFromEps cp ip cc ic (gnbPairFromEps st).1 pci arfcn
+      (gnbPairFromEps st).2 false
+    let ue := ueKeysFromEps kasme mme.nh pci arfcn epsAlgs nas
+    gnb.kgnb = ue.kgnb ∧ gnb.ncc = ue.ncc ∧ st.kNasInt = ue.kNasInt ∧
+      st.kNasEnc = ue.kNasEnc := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The stored {NCC 1, NH} pair is what the UE computes for the next vertical derivation. -/
 theorem eps_to_5gs_nh_agree (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
     (epsAlgs nas : Nat × Nat) (m : Octets → Nat → NasContainer → Octets) (pci arfcn : Octets) :
     (targetAmfFromEps kasme eksi mme epsAlgs nas m).2.nh =
-      nextHop (ueKeysFromEps kasme mme.nh pci arfcn epsAlgs).kamf
-        (kgnb (ueKeysFromEps kasme mme.nh pci arfcn epsAlgs).kamf 0xFFFFFFFF .threeGpp) := rfl
+      nextHop (ueKeysFromEps kasme mme.nh pci arfcn epsAlgs nas).kamf
+        (kgnb (ueKeysFromEps kasme mme.nh pci arfcn epsAlgs nas).kamf 0xFFFFFFFF .threeGpp) := rfl
 
 /-- The UE accepts the container only when its MAC verifies under the K'_AMF it derived. -/
 def ueVerifiesContainer (mac : Octets → Nat → NasContainer → Octets) (kamf : Octets)
@@ -532,7 +727,41 @@ inductive PostHandover (α : Type) where
   | authenticate
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-8.4.2-028" "REQ-33501-8.4.2-029" "REQ-33501-8.4.2-030" "REQ-33501-8.4.2-031"]
+/-- The context request of the target AMF to the old AMF. -/
+structure PostHandoverContextRequest where
+  additionalGuti : Nat
+  ueValidated : Bool
+  deriving DecidableEq, Repr
+
+/-- The target AMF asks the old AMF only after it verified the Registration Request with the
+mapped context, naming the additional GUTI and saying that the UE is validated. -/
+def targetContextRequest (macOk : Bool) (reg : PostHandoverRegistration) :
+    Option PostHandoverContextRequest :=
+  if macOk then reg.additionalGuti.map fun g => { additionalGuti := g, ueValidated := true }
+  else none
+
+@[req "REQ-33501-8.4.2-028" "REQ-33501-8.4.2-029"]
+theorem context_request_after_validation (reg : PostHandoverRegistration)
+    (r : PostHandoverContextRequest) (macOk : Bool)
+    (h : targetContextRequest macOk reg = some r) :
+    macOk = true ∧ r.ueValidated = true ∧ reg.additionalGuti = some r.additionalGuti := by
+  unfold targetContextRequest at h
+  split at h
+  · obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact ⟨by assumption, rfl, hg⟩
+  · cases h
+
+/-- With the validated indication the old AMF skips the integrity check and returns the
+native context it holds under that 5G-GUTI. -/
+def oldAmfOnContextRequest {α : Type} (contexts : List (Nat × α)) (integrityCheck : Bool)
+    (r : PostHandoverContextRequest) : Option α :=
+  if r.ueValidated || integrityCheck then contexts.lookup r.additionalGuti else none
+
+@[req "REQ-33501-8.4.2-030"]
+theorem validated_ue_context_transferred {α : Type} (contexts : List (Nat × α)) (g : Nat) :
+    oldAmfOnContextRequest contexts false ⟨g, true⟩ = contexts.lookup g :=
+  rfl
+
 def amfPostHandover {α : Type} (validated : Bool) (native : Option α) (activate policyAuth : Bool) :
     PostHandover α :=
   match validated, native with
@@ -540,7 +769,20 @@ def amfPostHandover {α : Type} (validated : Bool) (native : Option α) (activat
   | true, none => if policyAuth then .authenticate else .keepMapped
   | false, _ => .keepMapped
 
-@[req "REQ-33501-8.4.2-032" "REQ-33501-8.4.2-033"]
+/-- What the AMF does next and whether it keeps the mapped context. -/
+def postHandoverSteps {α : Type} : PostHandover α → Bool × Bool
+  | .activateNative _ => (true, false)
+  | .keepMapped => (false, true)
+  | .authenticate => (false, true)
+
+/-- Activating the native context takes a NAS SMC, and the new mapped context is deleted. -/
+@[req "REQ-33501-8.4.2-031" "REQ-33501-8.4.2-032"]
+theorem activating_native_runs_smc_and_drops_mapped {α : Type} (c : α) (p : Bool) :
+    amfPostHandover true (some c) true p = .activateNative c ∧
+      postHandoverSteps (amfPostHandover true (some c) true p) = (true, false) :=
+  ⟨rfl, rfl⟩
+
+@[req "REQ-33501-8.4.2-033"]
 theorem no_native_authenticates {α : Type} (a : Bool) :
     amfPostHandover (α := α) true none a true = .authenticate := rfl
 
@@ -558,32 +800,66 @@ structure TauRequest where
 def ueTauRequest (mac : Nat → Octets → Octets) (uplink5g : Nat) (tau : Octets) : TauRequest :=
   ⟨uplink5g, tau, mac uplink5g tau⟩
 
-/-- The AMF verifies it with the COUNT it estimates for the message, and returns a mapped
-EPS context derived with that COUNT only; no 5G parameter leaves the 5G system. -/
-@[req "REQ-33501-8.5.2-003" "REQ-33501-8.5.2-004" "REQ-33501-8.5.2-005" "REQ-33501-8.5.2-006"]
-def amfOnContextRequest (mac : Nat → Octets → Octets) (kamf : Octets) (ksi : Nat)
-    (estimated downlink : Nat) (indicated : Nat × Nat) (r : TauRequest) : Option MappedContext :=
-  if mac estimated r.body == r.mac then
-    some (mapToEps .idle kamf ksi ⟨estimated, downlink⟩ indicated)
-  else none
+/-- The AMF finds the 5G context by the eKSI value of the TAU Request, verifies the message
+with it as a 5G NAS message with the COUNT it estimates, and returns in the Context Response a
+mapped EPS context derived with that COUNT only; no 5G parameter leaves the 5G system. -/
+@[req "REQ-33501-8.5.2-003" "REQ-33501-8.5.2-004" "REQ-33501-8.5.2-005"
+  "REQ-33501-8.5.2-006"]
+def amfOnContextRequest (mac : Octets → Nat → Octets → Octets) (contexts : List (Nat × Octets))
+    (ksi estimated downlink : Nat) (indicated : Nat × Nat) (r : TauRequest) :
+    Option MappedContext :=
+  (contexts.lookup ksi).bind fun kamf =>
+    if mac kamf estimated r.body == r.mac then
+      some (mapToEps .idle kamf ksi ⟨estimated, downlink⟩ indicated)
+    else none
+
+/-- The only key in the Context Response is K'_ASME, never K_AMF or another 5G key. -/
+@[req "REQ-33501-8.5.2-007"]
+theorem context_response_has_only_eps_key (mac : Octets → Nat → Octets → Octets)
+    (contexts : List (Nat × Octets)) (ksi e dl : Nat) (a : Nat × Nat) (r : TauRequest)
+    (x : MappedContext) (h : amfOnContextRequest mac contexts ksi e dl a r = some x) :
+    ∃ kamf, contexts.lookup ksi = some kamf ∧ x.key = kasmeIdle kamf (natBE 4 e) := by
+  obtain ⟨kamf, hk, hx⟩ := Option.bind_eq_some_iff.mp h
+  split at hx
+  · cases hx
+    exact ⟨kamf, hk, rfl⟩
+  · cases hx
 
 /-- The UE derives and at once activates the same mapped context from the COUNT of the TAU. -/
-@[req "REQ-33501-8.5.2-007" "REQ-33501-8.5.2-008" "REQ-33501-8.5.2-009" "REQ-33501-8.5.2-010"]
+@[req "REQ-33501-8.5.2-008" "REQ-33501-8.5.2-009"]
 def ueMappedEps (kamf : Octets) (ksi : Nat) (c : Counts) (fromSmc : Nat × Nat) : MappedContext :=
   mapToEps .idle kamf ksi c fromSmc
 
+/-- The UE's contexts after sending the TAU Request: the mapped EPS context is current at
+once, ready for the TAU Accept. -/
+@[req "REQ-33501-8.5.2-010"]
+def ueActivateMappedEps (u : DualContexts MappedContext) (kamf : Octets) (ksi : Nat)
+    (c : Counts) (fromSmc : Nat × Nat) : DualContexts MappedContext :=
+  { u with eps := some (ueMappedEps kamf ksi c fromSmc) }
+
+/-- The Initial Attach from 5GS protects its request as the TAU procedure does. -/
+def ueAttachRequest (mac : Nat → Octets → Octets) (uplink5g : Nat) (attach : Octets) :
+    TauRequest :=
+  ueTauRequest mac uplink5g attach
+
+@[req "REQ-33501-8.5.2-015"]
+theorem attach_protected_as_tau (mac : Nat → Octets → Octets) (u : Nat) (m : Octets) :
+    (ueAttachRequest mac u m).mac = mac u m ∧ (ueAttachRequest mac u m).count = u :=
+  ⟨rfl, rfl⟩
+
 /-- When the AMF accepts a TAU request that the UE built, they hold the same mapped K'_ASME
 and eKSI, provided the MAC binds the COUNT (no two COUNTs give the same MAC on a message). -/
-theorem tau_contexts_agree (mac : Nat → Octets → Octets)
-    (hbind : ∀ a b m, mac a m = mac b m → a = b)
-    (k : Octets) (i : Nat) (u e dl dl' : Nat) (a : Nat × Nat) (tau : Octets)
+theorem tau_contexts_agree (mac : Octets → Nat → Octets → Octets)
+    (hbind : ∀ k a b m, mac k a m = mac k b m → a = b)
+    (k : Octets) (i u e dl dl' : Nat) (a : Nat × Nat) (tau : Octets)
     (x : MappedContext)
-    (h : amfOnContextRequest mac k i e dl a (ueTauRequest mac u tau) = some x) :
+    (h : amfOnContextRequest mac [(i, k)] i e dl a (ueTauRequest (mac k) u tau) = some x) :
     x.key = (ueMappedEps k i ⟨u, dl'⟩ a).key ∧ x.ksi = (ueMappedEps k i ⟨u, dl'⟩ a).ksi := by
-  simp only [amfOnContextRequest, ueTauRequest, beq_iff_eq] at h
+  simp only [amfOnContextRequest, List.lookup, beq_self_eq_true, Option.bind_some,
+    ueTauRequest, beq_iff_eq] at h
   split at h
   · rename_i hm
-    have := hbind _ _ _ hm
+    have := hbind _ _ _ _ hm
     subst this
     simp only [Option.some.injEq] at h
     subst h
@@ -591,14 +867,35 @@ theorem tau_contexts_agree (mac : Nat → Octets → Octets)
   · simp at h
 
 /-- A request whose MAC does not verify yields no context. -/
-theorem tau_bad_mac_rejected (mac : Nat → Octets → Octets) (k : Octets) (i e dl : Nat)
-    (a : Nat × Nat) (r : TauRequest) (h : (mac e r.body == r.mac) = false) :
-    amfOnContextRequest mac k i e dl a r = none := by
-  simp [amfOnContextRequest, h]
+theorem tau_bad_mac_rejected (mac : Octets → Nat → Octets → Octets) (k : Octets) (i e dl : Nat)
+    (a : Nat × Nat) (r : TauRequest) (h : (mac k e r.body == r.mac) = false) :
+    amfOnContextRequest mac [(i, k)] i e dl a r = none := by
+  have h' : ¬ mac k e r.body = r.mac := by simpa using h
+  simp [amfOnContextRequest, List.lookup, h']
 
-/-- The MME changes algorithms by NAS SMC only when needed; afterwards the UE
-drops the mapped 5G context and makes a full native one current. -/
-@[req "REQ-33501-8.5.2-011" "REQ-33501-8.5.2-012" "REQ-33501-8.5.2-013" "REQ-33501-8.5.2-014"]
-def mmeSmcNeeded (current selected : Nat × Nat) : Bool := current != selected
+/-- After the TAU the MME runs a NAS SMC only when the algorithm it selects, the first of its
+list that the UE's EPS capabilities contain, differs from the one in use. -/
+def mmeAlgorithmChange (configured ueCapabilities : List Nat) (current : Nat) : Option Nat :=
+  match selectByPriority configured ueCapabilities with
+  | some a => if a = current then none else some a
+  | none => none
+
+@[req "REQ-33501-8.5.2-011"]
+theorem mme_smc_selects_by_priority (configured caps : List Nat) (current a : Nat)
+    (h : mmeAlgorithmChange configured caps current = some a) :
+    selectByPriority configured caps = some a ∧ a ≠ current := by
+  unfold mmeAlgorithmChange at h
+  split at h
+  · split at h
+    · cases h
+    · cases h
+      exact ⟨by assumption, by assumption⟩
+  · cases h
+
+@[req "REQ-33501-8.5.2-012"]
+theorem no_smc_without_change (configured caps : List Nat) (current : Nat)
+    (h : selectByPriority configured caps = some current) :
+    mmeAlgorithmChange configured caps current = none := by
+  simp [mmeAlgorithmChange, h]
 
 end FiveGLean.TS33501

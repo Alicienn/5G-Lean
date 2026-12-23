@@ -53,6 +53,13 @@ The list is produced by comparing the links with the extracted requirements.
 |---|---|
 | 6.10.2.4.3-005 | Observation that protected UP messages may arrive before the SN Counter value. |
 
+## TS 33.501 clause 8: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 8.2-001 | Scope statement introducing the clause. |
+| 8.3.2-001, 8.4.2-001 | Descriptions of what the current security context may be, not behaviour. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
