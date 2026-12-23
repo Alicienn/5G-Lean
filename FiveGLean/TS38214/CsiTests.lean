@@ -47,7 +47,8 @@ def cqiMonotone (t : CqiTable) : Bool :=
 #guard periodicRefMin 1 true == 8
 #guard periodicRefMin 1 false == 10
 #guard spApplyFromSlot 10 1 == 10 + 6 + 1
-#guard aperiodicCsiRsSlot 10 1 0 2 == 20 + 2
+#guard aperiodicCsiRsSlot 10 1 0 2 none none == 20 + 2
+#guard aperiodicCsiRsSlot 10 0 0 2 (some ⟨1, 0⟩) (some ⟨-1, 0⟩) == 14
 
 /-! ### Priority -/
 
