@@ -31,7 +31,14 @@ open FiveGLean.TS23502
 #guard Exposure.report [(1, 3), (2, 3)] 1 == [(1, 2), (2, 3)]
 #guard Provisioning.meets (.range true false 9) 3 3
 #guard !Provisioning.meets (.range false false 9) 3 3
+#guard !Provisioning.notifiable ⟨[1], some ⟨none, some (.atLeast, 5)⟩⟩ ⟨some 9, none⟩
+#guard !Provisioning.validGroupParameterRequest true (some 1) none (some 2)
+#guard Provisioning.usableBy .movingTrajectory == [.amf]
+#guard Provisioning.extendedBuffer true false true true (some 3) == some (.nef, 3)
 #guard TimeSync.sendToRan .other ⟨true, none, none, none, false⟩ == none
 #guard UeIdExposure.verify 33600000000 33600000000
+#guard !UeIdExposure.validUeIdRequest ⟨none, some 1, none, none, none, none, none, none⟩
+#guard UpfExposure.onAoiUeListChange true [1, 2] [2, 3] == [.cancel 1, .subscribe 3]
+#guard UpfExposure.usageRoute false .direct 1 2 3 == none
 #guard MemberSelection.separated 10 [0, 10, 30]
 #guard !MemberSelection.separated 10 [0, 5]
