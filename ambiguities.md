@@ -7434,6 +7434,84 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-23
 
+### AMB-3810108: Single frequency instead of a range in the NS_56 table
+
+- **TS / clause**: TS 38.101-1, clause 6.5.3.3.27, Table 6.5.3.3.27-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: One row gives the single frequency 1627.5 MHz (-37 dBm in 4 kHz) where the other rows give a frequency range.
+- **Interpretation chosen**: the row applies to the point 1627.5 MHz.
+- **Alternatives**: the row is a truncated range starting or ending at 1627.5 MHz.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.spuriousNS56`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810109: NS_04 transmission bandwidth of 90 MHz at 30 kHz
+
+- **TS / clause**: TS 38.101-1, clause 6.5.2.3.2, Table 6.5.2.3.2-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The entry reads 88.02 MHz, which is not a whole number of resource blocks of 360 kHz (244.5 blocks). The maximum transmission bandwidth of 90 MHz at 30 kHz is 245 blocks, that is 88.20 MHz, and every other entry of the table is a whole number of blocks.
+- **Interpretation chosen**: the table value 88.02 MHz is modeled as written.
+- **Alternatives**: the value is a typo for 88.20 MHz; the mask transition point then moves by 180 kHz.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.ns04CpBandwidths`, `FiveGLean.TS38101.ns04Cp_whole_blocks`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810110: CA_NS_27 table carries the number of another clause
+
+- **TS / clause**: TS 38.101-1, clause 6.5A.2.3.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The clause refers to and prints a table numbered 6.2A.2.3.2.1-1 (the numbering of clause 6.2A), not a table of clause 6.5A.
+- **Interpretation chosen**: the printed table is the requirement of "CA_NS_27".
+- **Alternatives**: none
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.caNs27Mask`, `FiveGLean.TS38101.caNs27MaskMet`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810111: Both CEN DSRC conditions allow 10 dBm
+
+- **TS / clause**: TS 38.101-1, clauses 6.5E.3.4.2 and 6.5E.3.4A.2, Tables 6.5E.3.4.2-2 and 6.5E.3.4A.2-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Condition 1 (10 dBm EIRP, -65 dBm/MHz) and condition 2 (10 dBm EIRP, -45 dBm/MHz) allow the same transmit power, so "either one of the two sets of conditions" reduces to condition 2 and condition 1 is never needed.
+- **Interpretation chosen**: the table is modeled as written; the redundancy is proven.
+- **Alternatives**: the power of condition 1 is a typo (a higher power, such as 23 dBm, would make the two conditions a trade-off).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.cenConditions`, `FiveGLean.TS38101.cenCondition_one_redundant`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810112: 5720 MHz is not covered by the NS_30 mask
+
+- **TS / clause**: TS 38.101-1, clause 6.5F.3.3.3, Table 6.5F.3.3.3-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: One row is "5700 <= f < 5720" and the next "5720 < f <= 5725", so f = 5720 MHz has no limit.
+- **Interpretation chosen**: modeled as written; the gap is proven.
+- **Alternatives**: one of the inequalities should include 5720 MHz (both rows give 15.6 dBm there, so either choice is continuous).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.ns30HighRows`, `FiveGLean.TS38101.ns30High_gap`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810113: Table numbers that do not belong to their clause in shared spectrum emissions
+
+- **TS / clause**: TS 38.101-1, clauses 6.5F.2A.1.2 and 6.5F.3.3.8
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: Clause 6.5F.2A.1.2 refers to Table 6.5F.2A.1.1-1 but prints Table 6.5F.2A.1.2-1. Clause 6.5F.3.3.8 refers to and prints Table 6.5F.3.3.10-2.
+- **Interpretation chosen**: each reference means the table printed with the clause.
+- **Alternatives**: none
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.sharedCaMaskMet`, `FiveGLean.TS38101.ns63AclrMet`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ## AMB 38133 (TS 38.133 RRM)
 
 ### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
@@ -7857,3 +7935,23 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-22.
+
+### AMB-2927301: Mobile-Node-Identifier has two different types
+
+- **TS / clause**: TS 29.273, tables 5.2.3.1/1 and 7.2.3.1/1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the same AVP (code 506, both rows referring to clause 5.2.3.2) has type UTF8String in the STa table and OctetString in the SWm table.
+- **Interpretation chosen**: the identifier is a NAI carried as text, as in the STa table (and, from knowledge, in IETF RFC 5779 which defines the AVP).
+- **Alternatives**: an opaque octet string on SWm.
+- **CR reference**: none
+
+### AMB-2927302: when the 3GPP AAA Server de-registers after a session termination
+
+- **TS / clause**: TS 29.273, clauses 5.1.2.4.2, 7.1.2.3.2 and 8.1.2.2.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: clause 8.1.2.2.2.1 invokes the de-registration "when the 3GPP AAA Server removes the access information for a non-3GPP user after all sessions for the user (i.e. the STa, SWm, S6b sessions) have been terminated". Clause 5.1.2.4.2 (STa) makes the server deregister itself on any termination of an active session of the user (REQ-29273-5.1.2.4.2-002), without that condition. Clause 7.1.2.3.2 (SWm) does not mention de-registration.
+- **Interpretation chosen**: the server de-registers only when the last session of the user is terminated. `Swx.inv_step` shows that this keeps the HSS and the servers consistent, and `Swx.onEveryTermination_breaks` and `Swx.never_breaks` give traces on which the two other readings do not.
+- **Alternatives**: de-register on every STa termination, never de-register on SWm.
+- **CR reference**: none
