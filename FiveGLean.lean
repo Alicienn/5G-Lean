@@ -325,6 +325,7 @@ import FiveGLean.TS38331.Reestablishment
 import FiveGLean.TS38331.UeAssistance
 import FiveGLean.TS38331.FailureInfo
 import FiveGLean.TS38331.UeInformation
+import FiveGLean.TS38331.Completion
 import FiveGLean.TS38331.ConnectionDetail
 import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.LinkFailure
