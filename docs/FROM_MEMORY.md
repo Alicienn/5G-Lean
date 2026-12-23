@@ -20,6 +20,7 @@ conversion leaves blank).
 | 38.300 | 4.7.4.5 | `FiveGLean.TS38300.iabDuDlTiming` | none | the combination TA/2 + T_delta is not in TS 38.300 (it is in TS 38.213 clause 14, whose equations are lost in conversion) | spec (TS 38.213 clause 14, `T_delta` standing for the whole correction term) |
 | 38.300 | 16.14.2.2 | `FiveGLean.TS38300.preCompensatedTa` | none | the RTT up to the reference point is taken as service link RTT plus common TA; the exact TA formula is in TS 38.211 clause 4.3, equations lost in conversion | spec (TS 38.211 clause 4.3.1) |
 | 38.300 | 16.16 | `FiveGLean.TS38300.markEcn` | none | ECN codepoint values (01 is ECT(1), 11 is CE, only L4S traffic marked) come from IETF RFC 3168 and RFC 9331 | spec (RFC 3168, RFC 9331) |
+| 29.565 | 5.2.2.8 | `FiveGLean.TS29565.PtpPortState` | none | the PTP port states other than Leader, Follower and Passive are those of IEEE 1588; TS 29.565 names only the three active ones | unchecked |
 | 38.211 | 4.1 | `FiveGLean.TS38211.kappa`, `Tc` | 3850 | T_c = 1/(Δf_max·N_f), κ = 64 equations lost | raw |
 | 38.211 | 4.4.4.x | `crbOfInterlace` (Frame.lean) | 3850 | interlace map formula lost | raw |
 | 38.211 | 4.3.x | timing advance and transition time values (Frame.lean) | 3850 | equations and table cells lost; verified: Table 4.3.2-3 and the T_TA sum | spec |
@@ -28,6 +29,9 @@ conversion leaves blank).
 | 38.211 | 5.2.2 | `zcRoot`, `zcBase`, `type1Base`, `type1` (Sequences.lean) | 3850 | base sequence equations lost | raw, diff |
 | 38.211 | 5.2.2.2 | `zcBase` case M_ZC = 30 (`e^{-jπ(u+1)(n+1)(n+2)/31}`) | 3851 | closed form lost | raw |
 | 38.211 | 5.2.3.1 | `type2` (c_init is a parameter) | 3851 | c_init of type 2 not in text; verified: clause 5.2.3 leaves c_init to the application | spec |
+| 37.355 | 6.4.3, 6.5.2.2 | `FiveGLean.TS37355.NrCommon.scaledBound`, `integrityBound` | 3735503 | `K` taken as the absolute value of `normInv(IRallocation / 2)`; `normInv` is not defined in the specification | unchecked |
+| 37.355 | 6.5.1.2 | `FiveGLean.TS37355.Otdoa.neighbourSlot` | none | the text does not give the formula; (reference slot + offset) mod 20 assumes 20 slots per LTE radio frame | unchecked |
+| 37.355 | (ASN.1 chain) | `tools/asn1_to_lean.py` (`UTCTime`) | none | UTCTime is encoded by PER as a VisibleString (X.680, X.691, not 3GPP documents) | diff |
 | 37.213 | 4.1.1, 4.2.1.1 | `drawCounter`, `selectChannel` | none | the uniform random draw is modelled as an external number reduced modulo the range size | unchecked |
 | 37.213 | 4.1.5, 4.2.3, 4.5.5 | `tMax` | none | `3.16228e-8` read as `10^-7.5` and `10 log10(20)` taken as 13.010 dB (arithmetic, not spec text); the logarithm of the bandwidth is an input | diff |
 | 38.211 | 5.3.1 | `nU`, `nCp`, `nStart` (Ofdm.lean) | 3850 | N_u and N_CP equations lost | raw |
@@ -98,6 +102,12 @@ conversion leaves blank).
 | 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
 | 29.512 | 5.6.1 | `FiveGLean.TS29512.formatBitRate`, `BitRateUnit.text` | none | the "number unit" text form of a bit rate and its unit names come from TS 29.571; the sentence in 29.512 refers to a format that is not in the extracted text | spec (TS 29.571) |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | spec (RFC 9562) |
+| 29.573 | 5.3.3.2.1 | `FiveGLean.TS29573.arrivalFqdns` narrows by `Via` only when the certificate names several FQDNs | none | the NOTE speaks of a certificate "for different SEPPs"; counting more than one FQDN as different SEPPs is the model's reading | unchecked |
+| 29.573 | 5.3.2.3 | `FiveGLean.TS29573.base64url` | none | the base64url alphabet is from IETF RFC 4648 clause 5, not reproduced in the TS | unchecked |
+| 29.573 | 6.2.5.2.8 | `FiveGLean.TS29573.escapeToken`, `unescapeToken` | none | the escaping `~0` and `~1` of JSON pointers is from IETF RFC 6901 | unchecked |
+| 29.573 | 5.3.2.4 | header names `authorization`, `content-encoding`, `3gpp-sbi-message-priority` | none | lower case spelling of HTTP/2 field names (IETF RFC 9113) | unchecked |
+| 29.573 | 4.3.2.2 | `FiveGLean.TS29573.responseHeaders` value `gzip` | none | content coding token of IETF RFC 9110 | unchecked |
+| 29.573 | 5.3.3.4 | `FiveGLean.TS29573.pingDue` | none | sending the PING one time unit before the peer timer ends is a choice of the model; the TS only asks to keep the connection alive | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | spec (TS 33.402 clause A.2) |
 | 33.501 | 6.7.3.6, 10 | `AlgorithmLists.withoutNullUnless`, `amfSmcCommand_no_nia0` | none | the clause only says that the rules for selecting NIA0 are in clause 10; removing NIA0 from the operator list unless that clause allows it is the model's reading | unchecked |
 | 33.501 | 6.7.2 | `ueVerifiesCommand` | none | "the UE security capabilities sent by the AMF match the ones stored in the UE" is read as equality of the 5G capability lists; the replay of EPS capabilities (TS 24.501) is not modelled | unchecked |
@@ -148,10 +158,19 @@ conversion leaves blank).
 | 36.133 | 8.1.2.2.1.1, 8.1.2.3.1.1 | `FiveGLean.TS36133.intraIdentifyMs`, `intraCells`, `interIdentifyMs` | | identification time and gap cell count expressions blank in the conversion, verified on the rendered document | spec |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
+| 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
+| 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
+| 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | unchecked |
+| 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
 | 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
+| 36.413 | 8.12.4.2 | `FiveGLean.TS36413.pwsFailure` | - | the MME behaviour is delegated to TS 23.041; only "record the failed cells" is modelled | unchecked |
+| 36.413 | 8.2.3, 8.3 | `FiveGLean.TS36413.mmeHandleReport` | - | delegated to TS 23.401: usage reports appended to charging data, location and paging information replaced | unchecked |
+| 36.413 | 8.10.2.2, 8.10.4.2 | `FiveGLean.TS36413.TraceControl.mmeOnFailure`, `anonymise` | - | delegated to TS 32.422: a failed trace reference is dropped, the privacy indicator removes the subscriber identity | unchecked |
+| 36.413 | 8.16.2.1 | `FiveGLean.TS36413.Son.sonReports` | - | delegated to TS 36.300 and TS 38.300: reports are handed to the SON function | unchecked |
+| 36.413 | 9.2.1.110 | `FiveGLean.TS36413.pagingAttemptCount` | - | the value is delegated to TS 36.300: previous attempts plus one, capped at the IE range | unchecked |
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |

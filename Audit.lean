@@ -32,6 +32,37 @@ def isProjectDecl (env : Environment) (n : Name) : Bool :=
     | none => false
   | none => false
 
+/-- The constants that `collectAxioms` visits directly from a declaration. -/
+def dependenciesOf : ConstantInfo → Array Name
+  | .axiomInfo v => v.type.getUsedConstants
+  | .defnInfo v => v.type.getUsedConstants ++ v.value.getUsedConstants
+  | .thmInfo v => v.type.getUsedConstants ++ v.value.getUsedConstants
+  | .opaqueInfo v => v.type.getUsedConstants ++ v.value.getUsedConstants
+  | .quotInfo _ => #[]
+  | .ctorInfo v => v.type.getUsedConstants
+  | .recInfo v => v.type.getUsedConstants
+  | .inductInfo v => v.type.getUsedConstants ++ v.ctors.toArray
+
+/-- Every axiom that at least one of `roots` transitively depends on.
+
+This is one traversal with one visited set for all the roots. Calling
+`collectAxioms` once per declaration walks the shared dependencies again every
+time, which takes more than ten minutes on this library. -/
+def reachableAxioms (env : Environment) (roots : Array Name) : Array Name := Id.run do
+  let kernelEnv := (env.setExporting false).checked.get
+  let mut todo := roots
+  let mut seen : NameHashSet := {}
+  let mut axioms := #[]
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n then continue
+    seen := seen.insert n
+    if let some info := kernelEnv.find? n then
+      if info matches .axiomInfo _ then axioms := axioms.push n
+      todo := todo ++ dependenciesOf info
+  return axioms
+
 /-- The axioms a constant transitively depends on. -/
 def axiomsOf (env : Environment) (n : Name) : IO (Array Name) := do
   let (axs, _) ← (collectAxioms n : CoreM (Array Name)).toIO
@@ -43,23 +74,25 @@ unsafe def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
   let env ← importModules #[{ module := `FiveGLean }] {} (trustLevel := 1024)
+  let decls := env.constants.toList.toArray.filterMap fun (n, _) =>
+    if n.isInternal || !isProjectDecl env n then none else some n
+  let forbidden := (reachableAxioms env decls).filter (!allowedAxioms.contains ·)
+  -- Only a failing audit pays for the per-declaration walk that names the culprits.
   let mut failures : Array String := #[]
-  let mut checked := 0
-  for (n, _) in env.constants.toList do
-    if n.isInternal || !isProjectDecl env n then continue
-    checked := checked + 1
-    for ax in (← axiomsOf env n) do
-      unless allowedAxioms.contains ax do
-        failures := failures.push s!"{n} depends on {ax}"
+  unless forbidden.isEmpty do
+    for n in decls do
+      for ax in (← axiomsOf env n) do
+        unless allowedAxioms.contains ax do
+          failures := failures.push s!"{n} depends on {ax}"
   let links := FiveGLean.Spec.allLinks env
   let json := Json.mkObj [("links", Json.arr (links.map fun l =>
     Json.mkObj [("decl", toJson l.decl.toString), ("reqs", toJson l.reqs)]))]
   IO.FS.createDirAll ((System.FilePath.mk out).parent.getD ".")
   IO.FS.writeFile out (json.pretty ++ "\n")
-  IO.println s!"audit: {checked} declarations checked, {links.size} @[req] links written to {out}"
-  if failures.isEmpty then
+  IO.println s!"audit: {decls.size} declarations checked, {links.size} @[req] links written to {out}"
+  if forbidden.isEmpty then
     return 0
   else
     for f in failures do IO.eprintln s!"error: {f}"
-    IO.eprintln s!"audit: {failures.size} forbidden axiom dependencies"
+    IO.eprintln s!"audit: {failures.size} forbidden axiom dependencies ({forbidden.toList})"
     return 1
