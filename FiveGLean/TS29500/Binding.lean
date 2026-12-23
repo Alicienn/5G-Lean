@@ -19,7 +19,6 @@ open ReqHeaders (BindingIndication BindingParamName BindingLevel BindingScope)
 /-! ## Clause 6.12.1: general -/
 
 /-- The message that establishes or updates a binding. -/
-@[req "REQ-29500-6.12.1-001" "REQ-29500-6.12.1-002" "REQ-29500-6.12.1-003" "REQ-29500-6.12.1-004"]
 inductive BindingCarrier where
   /-- Response creating or modifying a resource. -/
   | resourceResponse
@@ -42,11 +41,11 @@ def BindingCarrier.isRequestOnly : BindingCarrier → Bool
 
 /-- Clause 6.12.1: which headers a message may carry: Routing Binding only in requests,
 Binding in requests and responses, possibly several. -/
-@[req "REQ-29500-6.12.1-005" "REQ-29500-6.12.1-006" "REQ-29500-6.12.1-007" "REQ-29500-6.12.1-008"]
+@[req "REQ-29500-6.12.1-010" "REQ-29500-6.12.1-014" "REQ-29500-6.12.1-015"]
 def bindingHeadersAllowed (isRequest : Bool) (header : String) : Bool :=
   header == "3gpp-Sbi-Binding" || (isRequest && header == "3gpp-Sbi-Routing-Binding")
 
-@[req "REQ-29500-6.12.1-009" "REQ-29500-6.12.1-010" "REQ-29500-6.12.1-011" "REQ-29500-6.12.1-012"]
+@[req "REQ-29500-6.12.1-009" "REQ-29500-6.12.1-011" "REQ-29500-6.12.1-012" "REQ-29500-6.12.1-005"]
 def carriersOfRequest (alsoProducer subscribes callback contextUpdate : Bool) :
     List BindingCarrier :=
   (if alsoProducer then [.otherServiceRequest] else []) ++
@@ -59,7 +58,7 @@ def entityParams : List BindingParamName := [.nfinst, .nfset, .nfservinst, .nfse
 
 /-- Clause 6.12.1: an indication has a level (by construction) and at least one entity
 identifier. -/
-@[req "REQ-29500-6.12.1-013" "REQ-29500-6.12.1-014" "REQ-29500-6.12.1-015" "REQ-29500-6.12.1-021"]
+@[req "REQ-29500-6.12.2-003" "REQ-29500-6.12.3-003" "REQ-29500-6.12.4-005"]
 def hasBindingEntity (b : BindingIndication) : Bool :=
   entityParams.any b.hasParam
 
@@ -105,7 +104,6 @@ def mayUseAlternativeFirst (level : Option BindingLevel) (alternativesAvailable 
 
 /-- What is known about a candidate instance, relative to the bound one: the bound entity is
 preferred, then the signalled backups and sets. -/
-@[req "REQ-29500-6.12.1-023" "REQ-29500-6.12.1-024" "REQ-29500-6.12.1-025" "REQ-29500-6.12.1-026"]
 structure BindingCandidate where
   id : String
   inBackup : Bool := false
@@ -131,7 +129,7 @@ def selectionTiers (b : BindingIndication) : List (BindingCandidate → Bool) :=
     fun c => has .nfset && c.sameNfSet ]
 
 /-- Select the first reachable candidate of the highest priority tier that has one. -/
-@[req "REQ-29500-6.12.1-031"]
+@[req "REQ-29500-6.12.1-024" "REQ-29500-6.12.2-005"]
 def selectBound (b : BindingIndication) (cands : List BindingCandidate) :
     Option BindingCandidate :=
   (selectionTiers b).findSome? (fun tier => cands.find? (fun c => c.reachable && tier c))
@@ -142,6 +140,87 @@ theorem selectBound_reachable (b : BindingIndication) (l : List BindingCandidate
   have h2 := List.find?_some ht
   simp only [Bool.and_eq_true] at h2
   exact ⟨List.mem_of_find?_eq_some ht, h2.1⟩
+
+/-- Clause 6.12.1: a reachable instance of the signalled backup is selected first. -/
+@[req "REQ-29500-6.12.1-025"]
+theorem selectBound_backup (b : BindingIndication) (l : List BindingCandidate)
+    (hb : b.hasParam .backupnf = true) (h : ∃ c ∈ l, c.reachable = true ∧ c.inBackup = true) :
+    ∃ s, selectBound b l = some s ∧ s.inBackup = true := by
+  obtain ⟨c, hc, hr, hi⟩ := h
+  have hf : (l.find? (fun c => c.reachable &&
+      ((b.hasParam .backupnf || b.hasParam .backupamfinst) && c.inBackup))).isSome :=
+    List.find?_isSome.mpr ⟨c, hc, by simp [hr, hb, hi]⟩
+  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
+  have hp := List.find?_some hs
+  simp only [Bool.and_eq_true] at hp
+  exact ⟨s, by simp [selectBound, selectionTiers, hs], hp.2.2⟩
+
+/-- Clause 6.12.1: with no reachable backup, a reachable instance of the signalled NF service
+set is selected. -/
+@[req "REQ-29500-6.12.1-026"]
+theorem selectBound_serviceSet (b : BindingIndication) (l : List BindingCandidate)
+    (hb : b.hasParam .nfserviceset = true)
+    (hno : ∀ c ∈ l, c.reachable = true → c.inBackup = false)
+    (h : ∃ c ∈ l, c.reachable = true ∧ c.sameServiceSet = true) :
+    ∃ s, selectBound b l = some s ∧ s.sameServiceSet = true := by
+  obtain ⟨c, hc, hr, hi⟩ := h
+  have h1 : l.find? (fun c => c.reachable &&
+      ((b.hasParam .backupnf || b.hasParam .backupamfinst) && c.inBackup)) = none :=
+    List.find?_eq_none.mpr (fun x hx => by
+      cases hxr : x.reachable
+      · simp
+      · simp [hno x hx hxr])
+  have hf : (l.find? (fun c => c.reachable &&
+      (b.hasParam .nfserviceset && c.sameServiceSet))).isSome :=
+    List.find?_isSome.mpr ⟨c, hc, by simp [hr, hb, hi]⟩
+  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
+  have hp := List.find?_some hs
+  simp only [Bool.and_eq_true] at hp
+  exact ⟨s, by simp [selectBound, selectionTiers, h1, hs], hp.2.2⟩
+
+/-- Clause 6.12.1: when no candidate of the backup, the NF service set, the NF instance or the
+backup AMF is reachable, a reachable instance of the signalled NF set is selected. -/
+@[req "REQ-29500-6.12.1-031"]
+theorem selectBound_nfSet (b : BindingIndication) (l : List BindingCandidate)
+    (hb : b.hasParam .nfset = true)
+    (hno : ∀ c ∈ l, c.reachable = true → c.inBackup = false ∧ c.sameServiceSet = false ∧
+      c.sameNfInstance = false ∧ c.inBackupAmf = false)
+    (h : ∃ c ∈ l, c.reachable = true ∧ c.sameNfSet = true) :
+    ∃ s, selectBound b l = some s ∧ s.sameNfSet = true := by
+  obtain ⟨c, hc, hr, hi⟩ := h
+  have none_of : ∀ p : BindingCandidate → Bool,
+      (∀ x ∈ l, x.reachable = true → p x = false) →
+      l.find? (fun c => c.reachable && p c) = none := fun p hp =>
+    List.find?_eq_none.mpr (fun x hx => by
+      cases hxr : x.reachable
+      · simp
+      · simp [hp x hx hxr])
+  have h1 := none_of (fun c => (b.hasParam .backupnf || b.hasParam .backupamfinst) && c.inBackup)
+    (fun x hx hxr => by simp [(hno x hx hxr).1])
+  have h2 := none_of (fun c => b.hasParam .nfserviceset && c.sameServiceSet)
+    (fun x hx hxr => by simp [(hno x hx hxr).2.1])
+  have h3 := none_of (fun c => b.hasParam .nfinst && c.sameNfInstance)
+    (fun x hx hxr => by simp [(hno x hx hxr).2.2.1])
+  have h4 := none_of (fun c => b.hasParam .nfserviceset && b.hasParam .backupamfinst &&
+      c.inBackupAmf && c.equivalentServiceSet)
+    (fun x hx hxr => by simp [(hno x hx hxr).2.2.2])
+  have h5 := none_of (fun c => b.hasParam .backupamfinst && c.inBackupAmf)
+    (fun x hx hxr => by simp [(hno x hx hxr).2.2.2])
+  cases h6 : l.find? (fun c => c.reachable &&
+      (b.hasParam .nfserviceset && b.hasParam .nfset && c.sameNfSet && c.equivalentServiceSet)) with
+  | some s =>
+    have hp := List.find?_some h6
+    simp only [Bool.and_eq_true] at hp
+    exact ⟨s, by simp [selectBound, selectionTiers, h1, h2, h3, h4, h5, h6],
+      hp.2.1.2⟩
+  | none =>
+    have hf : (l.find? (fun c => c.reachable && (b.hasParam .nfset && c.sameNfSet))).isSome :=
+      List.find?_isSome.mpr ⟨c, hc, by simp [hr, hb, hi]⟩
+    obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
+    have hp := List.find?_some hs
+    simp only [Bool.and_eq_true] at hp
+    exact ⟨s, by simp [selectBound, selectionTiers, h1, h2, h3, h4, h5, h6, hs],
+      hp.2.2⟩
 
 /-- Clause 6.12.1: no binding for a resource only one instance can serve, unless the receiver
 supports the no-redundancy indication. -/
@@ -163,12 +242,11 @@ def differentiatedProducerOk (hasDistinctGroups : Bool) (b : BindingIndication) 
 
 /-- Clause 6.12.1: a binding shared by several contexts is flagged `group=true`, may carry a
 group id, and a new group id accompanies an old one. -/
-@[req "REQ-29500-6.12.1-035" "REQ-29500-6.12.1-036" "REQ-29500-6.12.1-037" "REQ-29500-6.12.1-038"]
+@[req "REQ-29500-6.12.1-036" "REQ-29500-6.12.1-039"]
 def groupBindingOk (sharedContexts : Bool) (b : BindingIndication) : Bool :=
   (!sharedContexts || b.group == some true) &&
   (!b.hasGroupParam .oldgroupid || b.hasGroupParam .groupid)
 
-@[req "REQ-29500-6.12.1-040"]
 def affectedContexts (b : BindingIndication) (contexts : List (String × String)) : List String :=
   (contexts.filter (fun c => b.groupParams.any (fun p => p.2 == c.2))).map (·.1)
 
@@ -176,7 +254,7 @@ def affectedContexts (b : BindingIndication) (contexts : List (String × String)
 
 /-- Clauses 6.12.2 to 6.12.4: content of a `3gpp-Sbi-Binding` header: level and entity
 identifiers, with the scope (and service name) given by the situation. -/
-@[req "REQ-29500-6.12.2-001" "REQ-29500-6.12.2-002" "REQ-29500-6.12.2-003" "REQ-29500-6.12.3-002"]
+@[req "REQ-29500-6.12.2-002" "REQ-29500-6.12.3-002"]
 def makeBinding (bl : BindingLevel) (ids : List (BindingParamName × String))
     (scope : Option BindingScope) (serviceName : Option String) : BindingIndication :=
   { bl, params := ids ++ (scope.map (fun s => (.scope, s.print))).toList ++
@@ -184,7 +262,6 @@ def makeBinding (bl : BindingLevel) (ids : List (BindingParamName × String))
 
 /-- Clause 6.12.2: the consumer stores the indication and returns it as Routing Binding, used
 by it or the SCP to (re)select. -/
-@[req "REQ-29500-6.12.2-004" "REQ-29500-6.12.2-005"]
 def routingBindingFor (store : BindingStore) (key : String) : Option BindingIndication :=
   (store.find? (·.1 == key)).map (·.2)
 
@@ -202,7 +279,7 @@ def otherServiceBindingPair : String → String → Bool
 
 /-- Clause 6.12.3: such a binding applies to the other service's contexts of the same PDU
 session (SMF services) or the same UE (AMF services). -/
-@[req "REQ-29500-6.12.3-003" "REQ-29500-6.12.3-004" "REQ-29500-6.12.3-005"]
+@[req "REQ-29500-6.12.3-004" "REQ-29500-6.12.3-005"]
 def otherServiceBinding (ids : List (BindingParamName × String)) (bl : BindingLevel)
     (serviceName : Option String) : BindingIndication :=
   makeBinding bl ids (some .otherService) serviceName
@@ -213,28 +290,27 @@ inductive ContextKey where
   | ue (id : String)
   deriving DecidableEq, Repr
 
-@[req "REQ-29500-6.12.3-006" "REQ-29500-6.12.3-007" "REQ-29500-6.12.3-008"]
+@[req "REQ-29500-6.12.3-007" "REQ-29500-6.12.3-008"]
 def otherServiceKey (targetIsSmfService : Bool) (pduSession ue : String) : ContextKey :=
   if targetIsSmfService then .pduSession pduSession else .ue ue
 
 /-- Clause 6.12.3: the producer keeps it and uses it, as does the SCP, when it later acts as
 consumer. -/
-@[req "REQ-29500-6.12.3-009" "REQ-29500-6.12.3-010"]
 def storeOtherService (store : List (ContextKey × BindingIndication)) (k : ContextKey)
     (b : BindingIndication) : List (ContextKey × BindingIndication) := (k, b) :: store
 
 /-- Clause 6.12.4: scope of a subscription related binding: `subscription-events` for change
 events, `callback` (or nothing) for notifications. -/
-@[req "REQ-29500-6.12.4-006" "REQ-29500-6.12.4-007" "REQ-29500-6.12.4-008" "REQ-29500-6.12.4-009"]
+@[req "REQ-29500-6.12.4-006"]
 def subscriptionScope (changeEvents : Bool) : Option BindingScope :=
   if changeEvents then some .subscriptionEvents else some .callback
 
-@[req "REQ-29500-6.12.4-005"]
+@[req "REQ-29500-6.12.4-007"]
 def appliesToNotifications (s : Option BindingScope) : Bool := s.isNone || s == some .callback
 
 /-- Clause 6.12.4: a consumer's subscription binding: level and entities, scope, and
 optionally service name and callback URI prefix. -/
-@[req "REQ-29500-6.12.4-001" "REQ-29500-6.12.4-002" "REQ-29500-6.12.4-003" "REQ-29500-6.12.4-004"]
+@[req "REQ-29500-6.12.4-004" "REQ-29500-6.12.4-008" "REQ-29500-6.12.4-009"]
 def subscriptionBinding (bl : BindingLevel) (ids : List (BindingParamName × String))
     (changeEvents : Bool) (serviceName uriPrefix : Option String) : BindingIndication :=
   { makeBinding bl ids (subscriptionScope changeEvents) serviceName with
@@ -242,7 +318,7 @@ def subscriptionBinding (bl : BindingLevel) (ids : List (BindingParamName × Str
 
 /-- Clause 6.12.4: the Routing Binding put on notifications: the stored one, or for default
 notifications the one of the consumer's NF profile (fetched by producer or SCP). -/
-@[req "REQ-29500-6.12.4-010" "REQ-29500-6.12.4-011" "REQ-29500-6.12.4-012" "REQ-29500-6.12.4-013"]
+@[req "REQ-29500-6.12.4-010" "REQ-29500-6.12.4-011"]
 def notificationRoutingBinding (isDefault : Bool) (stored profile : Option BindingIndication) :
     Option BindingIndication :=
   if isDefault then profile else stored
@@ -255,7 +331,7 @@ inductive LookupLevel where
 
 /-- Clause 6.12.4: at service level when the binding names a service or a service entity,
 else at NF profile level; the URI is derived as in clauses 6.5.2.2 and 6.5.3.2. -/
-@[req "REQ-29500-6.12.4-014" "REQ-29500-6.12.4-015"]
+@[req "REQ-29500-6.12.4-014"]
 def lookupLevel (b : BindingIndication) : LookupLevel :=
   if b.hasParam .servname || b.hasParam .nfservinst || b.hasParam .nfserviceset then .nfService
   else .nfProfile
@@ -263,25 +339,24 @@ def lookupLevel (b : BindingIndication) : LookupLevel :=
 /-- Clause 6.12.4: updates of the binding in subscription modification or notification
 response, and by the producer in responses; in notification requests only when not
 restricted. -/
-@[req "REQ-29500-6.12.4-016" "REQ-29500-6.12.4-017" "REQ-29500-6.12.4-018" "REQ-29500-6.12.4-019"]
+@[req "REQ-29500-6.12.4-017" "REQ-29500-6.12.4-019"]
 def producerMayUpdateInNotification (restricted : Option (List String)) (uri : String) : Bool :=
   mayNotifyBinding restricted uri
 
 /-- Clause 6.12.4: a response binding for a request creating resource and subscription
 applies to both. -/
-@[req "REQ-29500-6.12.4-020" "REQ-29500-6.12.4-021"]
+@[req "REQ-29500-6.12.4-020"]
 def bindResourceAndSubscription (store : BindingStore) (resource subscription : String)
     (b : BindingIndication) : BindingStore :=
   updateBinding (updateBinding store resource (some b)) subscription (some b)
 
 /-- Clause 6.12.4: default subscription bindings live in the NF profile; a subscription
 request may carry a Routing Binding for the SCP. -/
-@[req "REQ-29500-6.12.4-022" "REQ-29500-6.12.4-023"]
+@[req "REQ-29500-6.12.4-022"]
 def profileNeedsUpdate (registered current : Option BindingIndication) : Bool :=
   registered != current
 
 /-- A source NF asks an intermediate NF to subscribe at a target NF. -/
-@[req "REQ-29500-6.12.4-024" "REQ-29500-6.12.4-025"]
 structure OnBehalfSubscription where
   source : String
   intermediate : String
@@ -298,7 +373,7 @@ def onBehalfBindings (intermediate source : BindingLevel)
 
 /-- Clause 6.12.4: either may add the notification receiver `nr`; either may update its own
 binding in notification responses. -/
-@[req "REQ-29500-6.12.4-030" "REQ-29500-6.12.4-031" "REQ-29500-6.12.4-032" "REQ-29500-6.12.4-036"]
+@[req "REQ-29500-6.12.4-030" "REQ-29500-6.12.4-036"]
 def withNotificationReceiver (uri : Option String) (b : BindingIndication) : BindingIndication :=
   { b with notifReceiver := uri }
 
@@ -309,14 +384,14 @@ def onAmfSubscriptionMoved := changePeerBinding
 
 /-- Clause 6.12.4: towards a non AMF target (e.g. UPF) the intermediate forwards the source's
 event notification binding, with the same rules. -/
-@[req "REQ-29500-6.12.4-034" "REQ-29500-6.12.4-035"]
+@[req "REQ-29500-6.12.4-034"]
 def forwardSourceBinding (fromSource : Option BindingIndication) : List BindingIndication :=
   (fromSource.filter (fun b => b.hasParam .nfinst || b.hasParam .nfset ||
     b.hasParam .nfservinst || b.hasParam .nfserviceset)).toList
 
 /-- Clause 6.12.5: callback resources: scope absent or `callback`, updatable in callback
 responses; the producer behaves as for notifications. -/
-@[req "REQ-29500-6.12.5-001" "REQ-29500-6.12.5-002" "REQ-29500-6.12.5-003"]
+@[req "REQ-29500-6.12.5-001" "REQ-29500-6.12.5-003"]
 def callbackBindingOk (scope : Option BindingScope) : Bool := appliesToNotifications scope
 
 end FiveGLean.TS29500

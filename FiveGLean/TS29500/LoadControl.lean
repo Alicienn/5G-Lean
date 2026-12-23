@@ -19,7 +19,6 @@ open ReqHeaders (ControlScope LciEntry)
 /-! ## Clause 6.3.2: load information via the NRF -/
 
 /-- Capacity and load of an NF (service) instance as returned by NRF discovery. -/
-@[req "REQ-29500-6.3.2-001" "REQ-29500-6.3.2-002"]
 structure NrfLoadInfo where
   instanceId : String
   capacity : Option Nat := none
@@ -44,18 +43,16 @@ inductive SbiNode where
   deriving DecidableEq, Repr
 
 /-- Whether the LC-H requirements apply: the feature is optional. -/
-@[req "REQ-29500-6.3.3.1-001"]
 def lcHApplies (supportsLcH : Bool) : Bool := supportsLcH
 
 /-- Clause 6.3.3.1 and 6.3.3.2: producers, SCPs and SEPPs originate LCI. -/
-@[req "REQ-29500-6.3.3.1-002" "REQ-29500-6.3.3.1-004" "REQ-29500-6.3.3.1-009"]
 def mayOriginateLci : SbiNode → Bool
   | .producer | .scp | .sepp => true
   | .consumer => false
 
 /-- Clause 6.3.3.2: LCI travels in `3gpp-Sbi-Lci`, piggybacked on signalling towards the
 consumer, whether or not the consumer supports LC-H. -/
-@[req "REQ-29500-6.3.3.2-001" "REQ-29500-6.3.3.2-002" "REQ-29500-6.3.3.2-003" "REQ-29500-6.3.3.2-004"]
+@[req "REQ-29500-6.3.3.2-001" "REQ-29500-6.3.3.2-002" "REQ-29500-6.3.3.2-004"]
 def attachLci (generated : List LciEntry) (_peerSupportsLcH : Bool) :
     List (String × String) :=
   generated.map (fun e => ("3gpp-Sbi-Lci", e.print))
@@ -63,7 +60,6 @@ def attachLci (generated : List LciEntry) (_peerSupportsLcH : Bool) :
 theorem attachLci_ignores_peer (g : List LciEntry) : attachLci g true = attachLci g false := rfl
 
 /-- Where a SEPP puts its own LCI over N32-f. -/
-@[req "REQ-29500-6.3.3.1-010"]
 inductive N32Placement where
   | outerMessage
   | insideN32fContent
@@ -78,7 +74,7 @@ def isHopScope : ControlScope → Bool
 
 /-- Clause 6.3.3.1: what an SCP or SEPP forwards: LCI about SCPs/SEPPs is removed, LCI about
 producers is kept. -/
-@[req "REQ-29500-6.3.3.1-006" "REQ-29500-6.3.3.1-007"]
+@[req "REQ-29500-6.3.3.1-007"]
 def forwardLci (received : List LciEntry) : List LciEntry :=
   received.filter (fun e => !isHopScope e.scope)
 
@@ -101,7 +97,6 @@ def timelyConveyance (maxDelay changedAt conveyedAt : Nat) : Bool :=
 /-! ## Clause 6.3.3.4: receiver behaviour -/
 
 /-- A stored LCI: scope, S-NSSAI and DNN qualifiers, timestamp (ordered) and metric. -/
-@[req "REQ-29500-6.3.3.4.1-011"]
 structure LoadRecord where
   scope : ControlScope
   snssais : List String := []
@@ -162,14 +157,14 @@ def fullSetOneTimestamp (applicable sent : List LoadRecord) : Bool :=
 /-- Clause 6.3.3.4.1: producers report one or more LCIs with various scopes (instance,
 service instance, set, per S-NSSAI/DNN), in responses or notifications, possibly in
 separate messages. -/
-@[req "REQ-29500-6.3.3.4.1-001" "REQ-29500-6.3.3.4.1-002" "REQ-29500-6.3.3.4.1-003" "REQ-29500-6.3.3.4.1-004"]
+@[req "REQ-29500-6.3.3.4.1-002" "REQ-29500-6.3.3.4.1-003"]
 def producerReportScopes : ControlScope → Bool
   | .nfInstance _ _ | .nfSet _ _ | .nfServiceInstance _ _ | .nfServiceSet _ => true
   | _ => false
 
 /-- Messages that may carry LCI from each node: an SCP or SEPP adds at most one, in any
 direction. -/
-@[req "REQ-29500-6.3.3.4.1-005" "REQ-29500-6.3.3.4.1-006" "REQ-29500-6.3.3.4.1-010"]
+@[req "REQ-29500-6.3.3.4.1-010"]
 def maxOwnLciPerMessage : SbiNode → Option Nat
   | .producer => none
   | .scp | .sepp => some 1
@@ -211,7 +206,7 @@ def effectiveLoad (store : List LoadRecord) (c : Candidate) : Option LoadRecord 
 
 /-- Clause 6.3.3.4.4.2.2: S-NSSAI/DNN level load is advertised only by an SMF that supports
 it, qualifying an instance or set scope with S-NSSAI(s) and DNN(s). -/
-@[req "REQ-29500-6.3.3.4.4.2.2-001" "REQ-29500-6.3.3.4.4.2.2-002" "REQ-29500-6.3.3.4.4.2.2-004" "REQ-29500-6.3.3.4.4.2.2-005"]
+@[req "REQ-29500-6.3.3.4.4.2.2-002" "REQ-29500-6.3.3.4.4.2.2-004" "REQ-29500-6.3.3.4.4.2.2-005"]
 def dnnLoadAllowed (nfType : String) (supported : Bool) (r : LoadRecord) : Bool :=
   (r.snssais.isEmpty && r.dnns.isEmpty) ||
   (supported && nfType == "SMF" && !r.snssais.isEmpty && !r.dnns.isEmpty &&
@@ -219,7 +214,7 @@ def dnnLoadAllowed (nfType : String) (supported : Bool) (r : LoadRecord) : Bool 
 
 /-- Clause 6.3.3.4.4.2.2: the metric is relative to the resources configured for the
 S-NSSAI/DNN; at most 10 DNNs, in one header or up to 10. -/
-@[req "REQ-29500-6.3.3.4.4.2.2-003" "REQ-29500-6.3.3.4.4.2.2-006" "REQ-29500-6.3.3.4.4.2.2-007" "REQ-29500-6.3.3.4.4.2.2-008"]
+@[req "REQ-29500-6.3.3.4.4.2.2-003" "REQ-29500-6.3.3.4.4.2.2-007" "REQ-29500-6.3.3.4.4.2.2-008"]
 def dnnLoadWithinLimits (headers : List LoadRecord) : Bool :=
   decide (headers.length ≤ 10) && decide ((headers.flatMap (·.dnns)).eraseDups.length ≤ 10) &&
   headers.all LoadRecord.valid
@@ -231,7 +226,6 @@ def dnnLoadHasCapacity (r : LoadRecord) : Bool :=
 
 /-- Clause 6.3.3.1: the information used per scope is the most recent one, from the NRF or
 received directly; an SCP or SEPP load is used the same way for next hop balancing. -/
-@[req "REQ-29500-6.3.3.1-003" "REQ-29500-6.3.3.1-005" "REQ-29500-6.3.3.1-008"]
 def latestLoad (fromNrf direct : Option LoadRecord) : Option LoadRecord :=
   match fromNrf, direct with
   | some a, some b => some (if a.time < b.time then b else a)
@@ -240,7 +234,6 @@ def latestLoad (fromNrf direct : Option LoadRecord) : Option LoadRecord :=
 /-! ## Clause 6.3.3.5: feature support -/
 
 /-- Feature indications held by the NRF for a producer. -/
-@[req "REQ-29500-6.3.3.5.1-001" "REQ-29500-6.3.3.5.1-002"]
 structure FeatureSupport where
   lcH : Bool := false
   olcH : Bool := false

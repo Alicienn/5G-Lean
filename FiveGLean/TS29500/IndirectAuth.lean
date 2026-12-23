@@ -34,7 +34,7 @@ structure AuthRequest where
 
 /-- Clause 6.10.11.2.1: whether the consumer's token is enough, or discovery factors and
 `3gpp-Sbi-Access-Scope` must be given to the SCP. -/
-@[req "REQ-29500-6.10.11.1-001" "REQ-29500-6.10.11.2.1-001" "REQ-29500-6.10.11.2.1-002" "REQ-29500-6.10.11.2.1-003"]
+@[req "REQ-29500-6.10.11.2.1-003"]
 def scpNeedsScope (token : Option CachedToken) (operationScope : Option String)
     (mayReselect : Bool) : Bool :=
   match token with
@@ -43,7 +43,7 @@ def scpNeedsScope (token : Option CachedToken) (operationScope : Option String)
 
 /-- Clause 6.10.11.2.1: what the consumer then sends: factors, access scope, and optionally
 other scopes and its CCA. -/
-@[req "REQ-29500-6.10.11.2.1-004" "REQ-29500-6.10.11.2.1-005" "REQ-29500-6.10.11.2.1-008" "REQ-29500-6.10.11.2.1-009"]
+@[req "REQ-29500-6.10.11.2.1-005" "REQ-29500-6.10.11.2.1-008" "REQ-29500-6.10.11.2.1-009"]
 def scopeRequest (needed : List String) (other : List String) (cca : Option String) :
     AuthRequest :=
   { accessScope := needed, otherScopes := other, cca := cca }
@@ -72,7 +72,7 @@ def reuseToken (t : CachedToken) (accessScope producerRequires : List String) : 
     (accessScope.filter producerRequires.contains).all t.scopes.contains)
 
 /-- Clause 6.10.11.2.1: the NRF grants the allowed subset and reports it. -/
-@[req "REQ-29500-6.10.11.2.1-015" "REQ-29500-6.10.11.2.1-016"]
+@[req "REQ-29500-6.10.11.2.1-015"]
 def nrfGrant (requested allowed : List String) : Option (List String) :=
   let g := requested.filter allowed.contains
   if g.isEmpty then none else some g
@@ -108,7 +108,6 @@ def tokenFailure : TokenFailure → TokenOutcome
     else .reject 403 "ACCESS_TOKEN_DENIED" []
 
 /-- Optional details of a 403 `ACCESS_TOKEN_DENIED`, plus the mandatory `Server` header. -/
-@[req "REQ-29500-6.10.11.2.2-005" "REQ-29500-6.10.11.2.2-006" "REQ-29500-6.10.11.2.2-007" "REQ-29500-6.10.11.2.2-008"]
 structure AccessTokenDenied where
   accessTokenError : Option String := none
   accessTokenRequest : Option String := none
@@ -116,7 +115,7 @@ structure AccessTokenDenied where
   server : String
   deriving DecidableEq, Repr
 
-@[req "REQ-29500-6.10.11.2.2-009" "REQ-29500-6.10.11.2.2-010"]
+@[req "REQ-29500-6.10.11.2.2-010"]
 def accessTokenDenied (scpFqdn : String) (err req nrf : Option String) : AccessTokenDenied :=
   ⟨err, req, nrf, scpFqdn⟩
 
@@ -144,7 +143,6 @@ returned token for later requests. -/
 def deniedWithDetails (scpFqdn request nrf : String) : AccessTokenDenied :=
   accessTokenDenied scpFqdn none (some request) (some nrf)
 
-@[req "REQ-29500-6.10.11.2.1-019" "REQ-29500-6.10.11.2.2A-007"]
 def storeToken (cache : List CachedToken) (returned : Option CachedToken) : List CachedToken :=
   returned.toList ++ cache
 
@@ -165,7 +163,7 @@ inductive ChallengeAction where
 
 /-- Clause 6.10.11.2.3: a consumer token is not replaced by the SCP; with its own token the
 SCP may retry once with a new one; with none it should fetch one. -/
-@[req "REQ-29500-6.10.11.2.3-001" "REQ-29500-6.10.11.2.3-002" "REQ-29500-6.10.11.2.3-003"]
+@[req "REQ-29500-6.10.11.2.3-002" "REQ-29500-6.10.11.2.3-003"]
 def onChallenge (origin : TokenOrigin) (alreadyRepeated : Bool) : ChallengeAction :=
   match origin with
   | .fromConsumer => .forwardToConsumer
@@ -179,7 +177,7 @@ def widenScopes (requested fromError : List String) : List String :=
 
 /-- Clause 6.10.11.3: without delegated discovery, when the SCP may (re)select, the token is
 not instance specific and is valid for the target NF type and set. -/
-@[req "REQ-29500-6.10.11.3-001" "REQ-29500-6.10.11.3-002" "REQ-29500-6.10.11.3-003"]
+@[req "REQ-29500-6.10.11.3-002" "REQ-29500-6.10.11.3-003"]
 def tokenUsableForReselection (t : CachedToken) (nfType : String) (set : String) : Bool :=
   t.instanceSpecific.isNone && t.targetNfType == nfType && t.nfSet == some set
 
@@ -187,13 +185,13 @@ def tokenUsableForReselection (t : CachedToken) (nfType : String) (set : String)
 
 /-- Clause 6.10.12.2.1: factors plus target and requester PLMN identities, the requester
 being the identity acted for. -/
-@[req "REQ-29500-6.10.12.2.1-001" "REQ-29500-6.10.12.2.1-002" "REQ-29500-6.10.12.2.1-003" "REQ-29500-6.10.12.2.1-004"]
+@[req "REQ-29500-6.10.12.2.1-002" "REQ-29500-6.10.12.2.1-003"]
 def interPlmnFactors (f : DiscoveryFactors) (source target : PlmnId) : DiscoveryFactors :=
   { f with targetPlmns := [target], requesterPlmns := [source] }
 
 /-- Clause 6.10.12.2.2: the source PLMN chooses a set or an instance; with a set the target
 SCP selects, with an instance it may reselect within the set. -/
-@[req "REQ-29500-6.10.12.2.2-001" "REQ-29500-6.10.12.2.2-002" "REQ-29500-6.10.12.2.2-003" "REQ-29500-6.10.12.2.2-004"]
+@[req "REQ-29500-6.10.12.2.2-002" "REQ-29500-6.10.12.2.2-003"]
 def targetScpChoice (sourceInstance : Option ApiRoot) (reselectWithinSet : Option ApiRoot) :
     Option ApiRoot :=
   reselectWithinSet.orElse fun _ => sourceInstance
@@ -217,13 +215,14 @@ structure CrossRequest where
 /-- Clause 6.10.12.3.2: from the source SCP to the SEPP. With a selected instance the request
 follows clause 6.1.4.3, else the SEPP plays the next SCP and no target header is sent; the
 target SCP address goes in `3gpp-Sbi-Scp-apiRoot`. -/
-@[req "REQ-29500-6.10.12.3.2-001" "REQ-29500-6.10.12.3.2-002" "REQ-29500-6.10.12.3.2-003" "REQ-29500-6.10.12.3.2-004"]
+@[req "REQ-29500-6.10.12.3.2-002" "REQ-29500-6.10.12.3.2-003" "REQ-29500-6.10.12.3.2-004"
+  "REQ-29500-6.10.12.3.2-006"]
 def sourceScpToSepp (sepp : ApiRoot) (selected targetScp : Option ApiRoot) : CrossRequest :=
   { root := sepp, targetApiRoot := selected, scpApiRoot := targetScp }
 
 /-- Clause 6.10.12.3.2: the SEPP is chosen by the target PLMN, and without a selected
 instance the request URI is the SEPP and there is no target header. -/
-@[req "REQ-29500-6.10.12.3.2-005" "REQ-29500-6.10.12.3.2-006"]
+@[req "REQ-29500-6.10.12.3.2-005"]
 def seppFor (table : List (PlmnId × ApiRoot)) (f : DiscoveryFactors) : Option ApiRoot :=
   f.targetPlmns.head?.bind fun p => (table.find? (·.1 == p)).map (·.2)
 
@@ -234,11 +233,11 @@ theorem sourceScpToSepp_no_target (s : ApiRoot) (t : Option ApiRoot) :
 /-- Clause 6.10.12.3.3: cSEPP to pSEPP. A request with a target address follows clause
 6.1.4.3.4; without one the apiRoot becomes the pSEPP (inside the protected message with
 PRINS), without target header, keeping `3gpp-Sbi-Scp-apiRoot`. -/
-@[req "REQ-29500-6.10.12.3.3-001" "REQ-29500-6.10.12.3.3-002" "REQ-29500-6.10.12.3.3-003" "REQ-29500-6.10.12.3.3-004"]
+@[req "REQ-29500-6.10.12.3.3-004" "REQ-29500-6.10.12.3.3-005" "REQ-29500-6.10.12.3.3-006"
+  "REQ-29500-6.10.12.3.3-007"]
 def cseppToPsepp (psepp : ApiRoot) (r : CrossRequest) : CrossRequest :=
   if r.targetApiRoot.isSome then r else { r with root := psepp }
 
-@[req "REQ-29500-6.10.12.3.3-005" "REQ-29500-6.10.12.3.3-006" "REQ-29500-6.10.12.3.3-007" "REQ-29500-6.10.12.3.3-008"]
 theorem cseppToPsepp_no_target (p : ApiRoot) (r : CrossRequest) (h : r.targetApiRoot = none) :
     (cseppToPsepp p r).root = p ∧ (cseppToPsepp p r).targetApiRoot = none ∧
     (cseppToPsepp p r).scpApiRoot = r.scpApiRoot := by
@@ -253,7 +252,8 @@ inductive TargetRoute where
 /-- Clause 6.10.12.3.4: the pSEPP prefers the SCP named by the header (an alternative if
 unreachable); without target address it uses a local SCP; with one, it uses an SCP when
 reselection information is present, and may otherwise (`preferScp`). -/
-@[req "REQ-29500-6.10.12.3.4-001" "REQ-29500-6.10.12.3.4-002" "REQ-29500-6.10.12.3.4-003"]
+@[req "REQ-29500-6.10.12.3.4-001" "REQ-29500-6.10.12.3.4-002" "REQ-29500-6.10.12.3.4-003"
+  "REQ-29500-6.10.12.3.4-004"]
 def psppRoute (reachable : ApiRoot → Bool) (localScp : ApiRoot) (preferScp : Bool)
     (r : CrossRequest) : TargetRoute :=
   match r.scpApiRoot with
@@ -265,13 +265,11 @@ def psppRoute (reachable : ApiRoot → Bool) (localScp : ApiRoot) (preferScp : B
       .viaScp { r with root := localScp }
     else .direct r
 
-@[req "REQ-29500-6.10.12.3.4-004" "REQ-29500-6.10.12.3.4-005" "REQ-29500-6.10.12.3.4-006"]
 theorem psppRoute_no_target (reach : ApiRoot → Bool) (l : ApiRoot) (p : Bool) (r : CrossRequest)
     (h1 : r.scpApiRoot = none) (h2 : r.targetApiRoot = none) :
     psppRoute reach l p r = .viaScp { r with root := l } := by
   simp [psppRoute, h1, h2]
 
-@[req "REQ-29500-6.10.12.3.4-007" "REQ-29500-6.10.12.3.4-008" "REQ-29500-6.10.12.3.4-009" "REQ-29500-6.10.12.3.4-010"]
 theorem psppRoute_reselection (reach : ApiRoot → Bool) (l : ApiRoot) (p : Bool)
     (r : CrossRequest) (h1 : r.scpApiRoot = none) (h2 : r.hasDiscovery = true) :
     psppRoute reach l p r = .viaScp { r with root := l } := by
@@ -279,9 +277,36 @@ theorem psppRoute_reselection (reach : ApiRoot → Bool) (l : ApiRoot) (p : Bool
   rw [h1]
   simp [h2]
 
+/-- Clause 6.10.12.3.4: without target apiRoot the request goes to an SCP of the target domain,
+with that apiRoot on the request URI and no target header. -/
+@[req "REQ-29500-6.10.12.3.4-005" "REQ-29500-6.10.12.3.4-006"]
+theorem psppRoute_no_target_request (reach : ApiRoot → Bool) (l : ApiRoot) (p : Bool)
+    (r : CrossRequest) (h1 : r.scpApiRoot = none) (h2 : r.targetApiRoot = none) :
+    ∃ q, psppRoute reach l p r = .viaScp q ∧ q.root = l ∧ q.targetApiRoot = none :=
+  ⟨_, psppRoute_no_target reach l p r h1 h2, rfl, h2⟩
+
+/-- Clause 6.10.12.3.4: with a target apiRoot and discovery or routing binding information the
+request goes to an SCP of the target domain, keeping the target apiRoot. -/
+@[req "REQ-29500-6.10.12.3.4-007" "REQ-29500-6.10.12.3.4-009"]
+theorem psppRoute_to_scp (reach : ApiRoot → Bool) (l t : ApiRoot) (p : Bool) (r : CrossRequest)
+    (h1 : r.scpApiRoot = none) (h2 : r.targetApiRoot = some t)
+    (h3 : r.hasDiscovery = true ∨ r.hasRoutingBinding = true) :
+    ∃ q, psppRoute reach l p r = .viaScp q ∧ q.root = l ∧ q.targetApiRoot = some t := by
+  refine ⟨{ r with root := l }, ?_, rfl, h2⟩
+  rcases h3 with h3 | h3 <;> simp [psppRoute, h1, h2, h3]
+
+/-- Clause 6.10.12.3.4: with only a target apiRoot, using an SCP is permitted, not required. -/
+@[req "REQ-29500-6.10.12.3.4-008"]
+theorem psppRoute_may_use_scp (reach : ApiRoot → Bool) (l t : ApiRoot) (r : CrossRequest)
+    (h1 : r.scpApiRoot = none) (h2 : r.targetApiRoot = some t)
+    (h3 : r.hasDiscovery = false) (h4 : r.hasRoutingBinding = false) :
+    psppRoute reach l true r = .viaScp { r with root := l } ∧
+    psppRoute reach l false r = .direct r := by
+  simp [psppRoute, h1, h2, h3, h4]
+
 /-- Clause 6.10.12.4.1: the source SCP forwards factors and authorization headers; the
 target SCP obtains a token when there is none (clause 6.10.11.2). -/
-@[req "REQ-29500-6.10.12.4.1-001" "REQ-29500-6.10.12.4.1-002" "REQ-29500-6.10.12.4.1-003" "REQ-29500-6.10.12.4.1-004"]
+@[req "REQ-29500-6.10.12.4.1-004"]
 def targetScpRequestsToken (forwarded : AuthRequest) : Bool := forwarded.token.isNone
 
 /-- Clause 6.10.12.4.2: a token valid for any instance of the producer set that the target

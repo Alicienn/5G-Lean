@@ -26,7 +26,6 @@ def tlsRequired (protectedOtherwise : Bool) : Bool := !protectedOtherwise
 
 /-- Clauses 6.7.4.1, 6.7.4.2: application layer security on N32, negotiated by the SEPPs
 (JOSE protection, TS 33.501 clause 13.2). -/
-@[req "REQ-29500-6.7.4.1-001" "REQ-29500-6.7.4.2-001" "REQ-29500-6.7.4.2-002"]
 inductive N32Protection where
   | tls
   | prinsJose
@@ -39,7 +38,6 @@ def n32Protection (negotiatedPrins : Bool) : N32Protection :=
 
 /-- Clause 6.7.3: client credentials grant, NRF as authorization server issuing bearer
 tokens, supported by all NFs. -/
-@[req "REQ-29500-6.7.3-001" "REQ-29500-6.7.3-002" "REQ-29500-6.7.3-003" "REQ-29500-6.7.3-008"]
 structure OAuthSupport where
   clientCredentials : Bool
   consumerSupport : Bool
@@ -114,7 +112,7 @@ structure Challenge where
 /-- Clause 6.7.3: the challenge of a rejection: scheme `Bearer`, realm the API URI for
 request/response operations, `error` only when a token was judged, `scope` when
 insufficient. -/
-@[req "REQ-29500-6.7.3-012" "REQ-29500-6.7.3-013" "REQ-29500-6.7.3-014" "REQ-29500-6.7.3-015"]
+@[req "REQ-29500-6.7.3-013" "REQ-29500-6.7.3-014"]
 def challenge (apiUri : String) (requestResponse : Bool) (error : Option String)
     (scope : List String) : Challenge :=
   ⟨"Bearer", if requestResponse then some apiUri else none, error, scope⟩
@@ -152,7 +150,7 @@ structure Cca where
 
 /-- Clause 6.7.5.1: with indirect communication a CCA may authenticate the consumer, in the
 `3gpp-Sbi-Client-Credentials` header; it is verified and compared with the token subject. -/
-@[req "REQ-29500-6.7.5.1-001" "REQ-29500-6.7.5.1-002" "REQ-29500-6.7.5.1-003" "REQ-29500-6.7.5.1-004"]
+@[req "REQ-29500-6.7.5.1-004"]
 def checkCca (c : Cca) (tokenSubject : Option String) : Option (Nat × String) :=
   if !c.verified then some (403, "CCA_VERIFICATION_FAILURE")
   else if tokenSubject.any (· != c.subject) then some (403, "TOKEN_CCA_MISMATCH")
@@ -160,7 +158,6 @@ def checkCca (c : Cca) (tokenSubject : Option String) : Option (Nat × String) :
 
 /-- The two CCA headers when a source NF is involved (also for ML model requests by an MTLF
 on behalf of a source NF). -/
-@[req "REQ-29500-6.7.5.3-001" "REQ-29500-6.7.5.3-002"]
 structure CcaHeaders where
   clientCredentials : Cca
   sourceNfClientCredentials : Option Cca := none
@@ -207,7 +204,7 @@ inductive DccfUpdate where
 
 /-- Clause 6.7.5.2: the DCCF sends a PATCH or PUT on the existing subscription with both
 CCAs; the source is authorized when it is accepted. -/
-@[req "REQ-29500-6.7.5.2-009" "REQ-29500-6.7.5.2-010" "REQ-29500-6.7.5.2-011"]
+@[req "REQ-29500-6.7.5.2-011"]
 def dccfAuthorized (_ : DccfUpdate) (h : CcaHeaders) (status : Nat) : Bool :=
   h.sourceNfClientCredentials.isSome && decide (200 ≤ status) && decide (status < 300)
 
