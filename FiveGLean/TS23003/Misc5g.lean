@@ -336,6 +336,7 @@ inductive IdEncoding where
   deriving DecidableEq
 
 /-- The string value of an encoded identifier. -/
+@[req "REQ-23003-28.20.2.3-001"]
 def IdEncoding.toChars : IdEncoding → List Char
   | .ip a => a.toChars
   | .uuid u => u.toChars
@@ -352,7 +353,7 @@ string assigned by an LMF or AMF), or a routing identifier (UUID version 4
 assigned by an AMF), or a deferred routing identifier (assigned by an LMF,
 encoded as an IP address, UUID, URI or alpha-numerical string, or the
 pre-defined EPS value). -/
-@[req "REQ-23003-28.20.2-001" "REQ-23003-28.20.2.3-001"]
+@[req "REQ-23003-28.20.2-001"]
 inductive LcsSessionIdentity where
   | correlation (c : AlnumString)
   | routing (u : Uuid) (v4 : u.IsV4)
@@ -494,7 +495,6 @@ digits, a Private Enterprise Number) for a manufacturer-assigned ID or a
 Version ID (2 hexadecimal digits) for a network-assigned ID, then the Radio
 Configuration Identifier (11 hexadecimal digits). Spare Type Field values have
 no defined structure and are not represented. -/
-@[req "REQ-23003-29.2-001" "REQ-23003-29.2-006" "REQ-23003-29.2-008"]
 inductive UeRadioCapId where
   | manufacturer (vendor : Fin (2 ^ 32)) (rci : Fin (2 ^ 44))
   | network (version : Fin (2 ^ 8)) (rci : Fin (2 ^ 44))
@@ -510,7 +510,7 @@ def typeField : UeRadioCapId → TfKind
 
 /-- The Vendor ID (a Private Enterprise Number issued by IANA): present only if
 the Type Field is set to 0. -/
-@[req "REQ-23003-29.2-007" "REQ-23003-29.2-009"]
+@[req "REQ-23003-29.2-009"]
 def vendorId? : UeRadioCapId → Option (Fin (2 ^ 32))
   | manufacturer v _ => some v
   | network _ _ => none
@@ -537,6 +537,7 @@ theorem versionId?_isSome_iff (x : UeRadioCapId) :
 
 /-- All elements are hexadecimal digits: Type Field, Vendor ID or Version ID,
 and RCI. -/
+@[req "REQ-23003-29.2-001" "REQ-23003-29.2-008"]
 def toChars : UeRadioCapId → List Char
   | manufacturer v r => hexFixed 1 0 ++ hexFixed 8 v.val ++ hexFixed 11 r.val
   | network v r => hexFixed 1 1 ++ hexFixed 2 v.val ++ hexFixed 11 r.val
@@ -686,27 +687,21 @@ structure AreaSession (Area : Type) where
   deriving DecidableEq
 
 /-- An Area Session ID together with an MBS Session ID uniquely identifies an
-MBS session in a specific MBS Service Area: no two distinct sessions of the
-list share the same triple (MBS Session ID, Area Session ID, Service Area). -/
+MBS session in a specific MBS Service Area: `key` gives the triple (MBS Session
+ID, Area Session ID, MBS Service Area) of each session, and two sessions with the
+same triple are the same session. -/
 @[req "REQ-23003-30.3-001"]
-def AreaSessionsUnique {Area : Type} (l : List (AreaSession Area)) : Prop :=
-  l.Nodup
-
-/-- The key (MBS Session ID, Area Session ID, MBS Service Area) of a session
-determines the session. -/
-theorem AreaSession.key_determines {Area : Type} (a b : AreaSession Area)
-    (h1 : a.session = b.session) (h2 : a.areaSession = b.areaSession) (h3 : a.area = b.area) :
-    a = b := by
-  cases a; cases b; simp_all
+def AreaSessionsUnique {S Area : Type} (sessions : List S) (key : S → AreaSession Area) : Prop :=
+  ∀ a ∈ sessions, ∀ b ∈ sessions, key a = key b → a = b
 
 /-- MBS Frequency Selection Area ID: a string of 6 hexadecimal digits. -/
-@[req "REQ-23003-30.4-001"]
 structure MbsFsaId where
   val : Fin (2 ^ 24)
   deriving DecidableEq, Repr
 
 namespace MbsFsaId
 
+@[req "REQ-23003-30.4-001"]
 def toChars (c : MbsFsaId) : List Char := hexFixed 6 c.val.val
 
 def parse? (cs : List Char) : Option MbsFsaId :=
@@ -947,16 +942,17 @@ theorem decodeNid_encodeNid (n : Nid) (rest : List Bool) :
 /-- Type of the Identification Information (bits 4 and 3 of the ID Type):
 `00` Electronic Product Code, `01` unstructured information; `10` and `11` are
 spare. -/
-@[req "REQ-23003-31.2-010" "REQ-23003-31.2-011" "REQ-23003-31.2-012"]
 inductive IdInfoType where
   | epc
   | unstructured
   deriving DecidableEq, Repr
 
+@[req "REQ-23003-31.2-010" "REQ-23003-31.2-011"]
 def IdInfoType.bits : IdInfoType → Bool × Bool
   | .epc => (false, false)
   | .unstructured => (false, true)
 
+@[req "REQ-23003-31.2-012"]
 def IdInfoType.ofBits? : Bool → Bool → Option IdInfoType
   | false, false => some .epc
   | false, true => some .unstructured
@@ -971,8 +967,7 @@ theorem IdInfoType.spare_none (b : Bool) : ofBits? true b = none := by cases b <
 /-- Length of the Identification Information (bits 2 to 0 of the ID Type):
 `000` 32 bits, `001` 64, `010` 96, `011` 128, `100` 256, `101` 496; `110` and
 `111` are reserved. -/
-@[req "REQ-23003-31.2-013" "REQ-23003-31.2-014" "REQ-23003-31.2-015" "REQ-23003-31.2-016"
-  "REQ-23003-31.2-017" "REQ-23003-31.2-018" "REQ-23003-31.2-019" "REQ-23003-31.2-027"]
+@[req "REQ-23003-31.2-027"]
 inductive IdInfoLen where
   | b32
   | b64
@@ -982,6 +977,8 @@ inductive IdInfoLen where
   | b496
   deriving DecidableEq, Repr
 
+@[req "REQ-23003-31.2-013" "REQ-23003-31.2-014" "REQ-23003-31.2-015" "REQ-23003-31.2-016"
+  "REQ-23003-31.2-017" "REQ-23003-31.2-018" "REQ-23003-31.2-019"]
 def IdInfoLen.bits : IdInfoLen → Bool × Bool × Bool
   | .b32 => (false, false, false)
   | .b64 => (false, false, true)
@@ -1033,7 +1030,8 @@ namespace AiotPermId
 /-- The 8 bits of the ID Type: bit 7 PLMN present, bit 6 NID present, bit 5
 Third Party Identifier present, bits 4-3 type of Identification Information,
 bits 2-0 its length. -/
-@[req "REQ-23003-31.2-003"]
+@[req "REQ-23003-31.2-003" "REQ-23003-31.2-004" "REQ-23003-31.2-005" "REQ-23003-31.2-006"
+  "REQ-23003-31.2-007" "REQ-23003-31.2-008" "REQ-23003-31.2-009"]
 def idTypeBits (x : AiotPermId) : List Bool :=
   [x.plmn.isSome, x.nid.isSome, x.thirdParty.isSome, x.infoType.bits.1, x.infoType.bits.2,
     x.infoLen.bits.1, x.infoLen.bits.2.1, x.infoLen.bits.2.2]
@@ -1041,15 +1039,12 @@ def idTypeBits (x : AiotPermId) : List Bool :=
 theorem idTypeBits_length (x : AiotPermId) : x.idTypeBits.length = 8 := rfl
 
 /-- Bit 7 (the leftmost bit): the PLMN ID part is included (1) or not (0). -/
-@[req "REQ-23003-31.2-004" "REQ-23003-31.2-005"]
 theorem idTypeBits_plmn (x : AiotPermId) : x.idTypeBits[0]? = some x.plmn.isSome := rfl
 
 /-- Bit 6: the NID part is included (1) or not (0). -/
-@[req "REQ-23003-31.2-006" "REQ-23003-31.2-007"]
 theorem idTypeBits_nid (x : AiotPermId) : x.idTypeBits[1]? = some x.nid.isSome := rfl
 
 /-- Bit 5: the Third Party Identifier part is included (1) or not (0). -/
-@[req "REQ-23003-31.2-008" "REQ-23003-31.2-009"]
 theorem idTypeBits_thirdParty (x : AiotPermId) :
     x.idTypeBits[2]? = some x.thirdParty.isSome := rfl
 
@@ -1433,9 +1428,6 @@ end AiotAreaId
 stored, `01` concealed, `10` and `11` reserved), for a stored T-ID a 1-bit
 Stored T-ID Update Indication (`0` update without Command procedure, `1` update
 with Command procedure), and the 128-bit AIoT Device Temporary Identifier. -/
-@[req "REQ-23003-31.6-001" "REQ-23003-31.6-002" "REQ-23003-31.6-003" "REQ-23003-31.6-004"
-  "REQ-23003-31.6-005" "REQ-23003-31.6-008" "REQ-23003-31.6-009" "REQ-23003-31.6-010"
-  "REQ-23003-31.6-011"]
 inductive AiotTempIdInfo where
   | stored (updateWithCommand : Bool) (tid : Fin (2 ^ 128))
   | concealed (tid : Fin (2 ^ 128))
@@ -1443,6 +1435,9 @@ inductive AiotTempIdInfo where
 
 namespace AiotTempIdInfo
 
+@[req "REQ-23003-31.6-001" "REQ-23003-31.6-002" "REQ-23003-31.6-003" "REQ-23003-31.6-004"
+  "REQ-23003-31.6-005" "REQ-23003-31.6-008" "REQ-23003-31.6-009" "REQ-23003-31.6-010"
+  "REQ-23003-31.6-011"]
 def encode : AiotTempIdInfo → List Bool
   | stored u t => false :: false :: u :: encodeFin 128 t
   | concealed t => false :: true :: encodeFin 128 t
@@ -1482,7 +1477,6 @@ end AiotTempIdInfo
 /-- AIoT Identification Information: Filtering Information, an AIoT Device
 Permanent Identifier or an AIoT Device Temporary Identifier Information,
 preceded by a 2-bit type (`00`, `01`, `10`; `11` is reserved). -/
-@[req "REQ-23003-31.7-001" "REQ-23003-31.7-002"]
 inductive AiotIdentInfo where
   | filtering (f : FilterInfo)
   | permanent (d : AiotPermId)
@@ -1490,6 +1484,7 @@ inductive AiotIdentInfo where
 
 namespace AiotIdentInfo
 
+@[req "REQ-23003-31.7-001" "REQ-23003-31.7-002"]
 def encode : AiotIdentInfo → List Bool
   | filtering f => false :: false :: f.encode
   | permanent d => false :: true :: d.encode
@@ -1530,7 +1525,6 @@ theorem decode?_transmit (x : AiotIdentInfo) (h : x.Valid) :
 Device Identification Information in the Inventory procedure if privacy
 protection is used: an identification information that carries a temporary
 identifier is only admissible when privacy protection is in use. -/
-@[req "REQ-23003-31.5-001"]
 def PrivacyConsistent (privacyProtection : Bool) (i : AiotIdentInfo) : Prop :=
   (∃ t, i = .temporary t) → privacyProtection = true
 

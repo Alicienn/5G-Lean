@@ -214,6 +214,11 @@ def pduCauseList (l : List (Nat × Cause)) : Val :=
 def pduList (l : List (Nat × List UInt8)) : Val :=
   .seqOf (l.map fun p => pduItem p.1 p.2)
 
+/-- A list of PDU session items that hold only the identifier (UE CONTEXT RELEASE REQUEST
+and MT COMMUNICATION HANDLING REQUEST). -/
+def pduIdList (l : List Nat) : Val :=
+  .seqOf (l.map fun (i : Nat) => .seq [some (.int i), none] [])
+
 /-- The S-NSSAIs of an `Allowed-NSSAI` or `Partially-Allowed-NSSAI` value
 (both are `SEQUENCE OF` an item whose first root component is the S-NSSAI). -/
 def nssaiOf : Val → List Val
@@ -345,7 +350,7 @@ def releaseRequest (amf ran : Nat) (pdus : List (Nat × List UInt8)) (c : Cause)
     NgMsg :=
   mkMsg .ueContextReleaseRequest .initiating (some amf) (some ran)
     ((if pdus.isEmpty then []
-      else [ie idPDUSessionResourceListCxtRelReq .reject (pduList pdus)]) ++
+      else [ie idPDUSessionResourceListCxtRelReq .reject (pduIdList (pdus.map (·.1)))]) ++
      [ie idCause .ignore c.toVal] ++
      (if gw then [ie idGWContextReleaseIndication .reject (.enum 0)] else []))
 
@@ -430,7 +435,7 @@ def resumeFailure (amf ran : Nat) (c : Cause) : NgMsg :=
 def mtRequest (amf ran : Nat) (act : FiveGAction) (pdus : List (Nat × List UInt8))
     (payload : Val := .null) : NgMsg :=
   mkMsg .mtCommunicationHandling .initiating (some amf) (some ran)
-    [ie idFiveGCAction .reject (act.toVal payload), ie idPDUSessionListMTCommHReq .reject (pduList pdus)]
+    [ie idFiveGCAction .reject (act.toVal payload), ie idPDUSessionListMTCommHReq .reject (pduIdList (pdus.map (·.1)))]
 
 /-- MT COMMUNICATION HANDLING RESPONSE (clause 9.2.2.24). -/
 def mtResponse (amf ran : Nat) : NgMsg :=

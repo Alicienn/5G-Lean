@@ -278,7 +278,8 @@ theorem onboardingPre_valid : ∀ l ∈ onboardingPre, isDnsLabel l = true := by
 
 /-- `n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, with the MNC and MCC of the
 PLMN where the N3IWF is located. -/
-@[req "REQ-23003-28.3.2.2.2-005" "REQ-23003-28.3.2.2.2-001"]
+@[req "REQ-23003-28.3.2.2.2-005" "REQ-23003-28.3.2.2.2-001" "REQ-23003-28.3.2.2.2-007"
+  "REQ-23003-28.3.2.2.2-008" "REQ-23003-28.3.2.2.2-009" "REQ-23003-28.3.2.2.2-010"]
 def operatorIdFqdn (p : PlmnId) : List Char := operatorId.print [] p
 
 /-- The N3IWF FQDN is composed of seven labels: the first two are `n3iwf.5gc`, the third
@@ -299,8 +300,6 @@ def operatorIdFqdnRoaming (vplmn hplmn : PlmnId) (useVplmn : Bool) : List Char :
 
 /-- For inter-PLMN DNS translation the MNC and the MCC are coded with 3 digits; a two
 digit MNC gets one `0` digit inserted at the left side. -/
-@[req "REQ-23003-28.3.2.2.2-007" "REQ-23003-28.3.2.2.2-008" "REQ-23003-28.3.2.2.2-009"
-  "REQ-23003-28.3.2.2.2-010"]
 theorem operatorIdFqdn_three_digits (p : PlmnId) :
     p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 ∧
     (∀ a b : Digit, mncLabel (.two a b) = lit "mnc" ++ digitsToChars [0, a, b]) :=
@@ -484,7 +483,7 @@ theorem visitedSnpnFqdn_labels (x : SnpnCountry) :
 
 /-- `onboarding.n3iwf.snpn-5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`: the
 SNPN identified by the DNS response shall support onboarding. -/
-@[req "REQ-23003-28.3.2.2.6.2-001" "REQ-23003-28.3.2.2.6.2-006"]
+@[req "REQ-23003-28.3.2.2.6.2-006"]
 def visitedSnpnOnboardingFqdn (c : Mcc) : List Char := visitedSnpnLabelled.print onboardingPre c
 
 /-- Visited Country FQDN for SNPN N3IWF supporting Onboarding has eight labels: the first is
@@ -766,8 +765,7 @@ def NaptrSet.ValidReplacements (n : NaptrSet) : Prop :=
 /-- Visited country with mandatory N3IWF selection: the NAPTR records of the Visited
 Country FQDN have as replacement field the Operator Identifier based N3IWF FQDN of each
 PLMN of the visited country that may be used. -/
-@[req "REQ-23003-28.3.2.2.5.1-001" "REQ-23003-28.3.2.2.5.1-002"
-  "REQ-23003-28.3.2.2.1-007" "REQ-23003-28.3.2.2.1-006"]
+@[req "REQ-23003-28.3.2.2.5.1-002" "REQ-23003-28.3.2.2.1-007" "REQ-23003-28.3.2.2.1-006"]
 def visitedCountryNaptr (c : Mcc) (plmns : List PlmnId) : NaptrSet :=
   provision (visitedCountryFqdn c) (plmns.map operatorIdFqdn)
 
@@ -802,7 +800,7 @@ def visitedCountryEmergencyNaptr (c : Mcc) (plmns : List PlmnId) : NaptrSet :=
 
 /-- Onboarding: the replacement fields are the Operator Identifier based Onboarding FQDNs
 for N3IWF located in the visited country. -/
-@[req "REQ-23003-28.3.2.2.5.3-001" "REQ-23003-28.3.2.2.1-010" "REQ-23003-28.3.2.2.1-011"]
+@[req "REQ-23003-28.3.2.2.1-010" "REQ-23003-28.3.2.2.1-011"]
 def visitedCountryOnboardingNaptr (c : Mcc) (plmns : List PlmnId) : NaptrSet :=
   provision (visitedCountryOnboardingFqdn c) (plmns.map operatorIdOnboardingFqdn)
 
@@ -814,14 +812,12 @@ theorem visitedCountryOnboardingNaptr_other_mcc (c : Mcc) (p : PlmnId) :
 
 /-- SNPN case, emergency: the replacement fields are SNPN Identifier based N3IWF FQDNs
 with the label `sos`, with the visited country as the MCC label. -/
-@[req "REQ-23003-28.3.2.2.6.4-001"]
 def visitedSnpnEmergencyNaptr (c : Mcc) (snpns : List SnpnId) : NaptrSet :=
   provision (visitedSnpnEmergencyFqdn c) (snpns.map fun s => snpnIdEmergencyFqdn ⟨s, c⟩)
 
 /-- SNPN case, onboarding: the replacement fields are Operator Identifier based
 Onboarding FQDNs for SNPN N3IWF located in the visited country. -/
-@[req "REQ-23003-28.3.2.2.7.2-001" "REQ-23003-28.3.2.2.1-008" "REQ-23003-28.3.2.2.1-009"
-  "REQ-23003-28.3.2.2.1-012" "REQ-23003-28.3.2.2.1-013"]
+@[req "REQ-23003-28.3.2.2.1-009" "REQ-23003-28.3.2.2.1-012" "REQ-23003-28.3.2.2.1-013"]
 def visitedSnpnOnboardingNaptr (c : Mcc) (snpns : List SnpnId) : NaptrSet :=
   provision (visitedSnpnOnboardingFqdn c) (snpns.map fun s => snpnIdOnboardingFqdn ⟨s, c⟩)
 
@@ -829,13 +825,52 @@ def visitedSnpnOnboardingNaptr (c : Mcc) (snpns : List SnpnId) : NaptrSet :=
 contain the FQDNs of SNPN N3IWFs located in the visited country. If the SNPN has no N3IWF
 in the country the FQDN cannot be resolved to an IP address (NOTE), which is why the
 replacement is an arbitrary domain name here. -/
-@[req "REQ-23003-28.3.2.2.7.1-001"]
-def visitedSnpnNaptr (owner : List Char) (n3iwfFqdns : List Labels) : NaptrSet :=
-  provision owner (n3iwfFqdns.map Labels.toChars)
+def visitedSnpnNaptr (x : SnpnCountry) (n3iwfFqdns : List Labels) : NaptrSet :=
+  provision (visitedSnpnFqdn x) (n3iwfFqdns.map Labels.toChars)
 
-theorem visitedSnpnNaptr_replacements (owner : List Char) (ns : List Labels) :
-    (visitedSnpnNaptr owner ns).replacements = ns.map Labels.toChars := by
+theorem visitedSnpnNaptr_replacements (x : SnpnCountry) (ns : List Labels) :
+    (visitedSnpnNaptr x ns).replacements = ns.map Labels.toChars := by
   simp [visitedSnpnNaptr]
+
+/-! ### Provisioning when the visited country mandates the selection -/
+
+/-- If the visited country mandates the selection (`mandates`), the NAPTR records of the
+owner name of `records` in the DNS zone are `records`. -/
+def MandatedProvisioning (mandates : Bool) (zone : List Char → Option NaptrSet)
+    (records : NaptrSet) : Prop :=
+  mandates = true → zone records.owner = some records
+
+/-- Mandatory N3IWF selection: the records of the Visited Country FQDN identify the PLMNs
+of the visited country that may be used. -/
+@[req "REQ-23003-28.3.2.2.5.1-001"]
+def VisitedCountryProvisioned (mandates : Bool) (zone : List Char → Option NaptrSet) (c : Mcc)
+    (plmns : List PlmnId) : Prop :=
+  MandatedProvisioning mandates zone (visitedCountryNaptr c plmns)
+
+/-- Mandatory selection of an N3IWF supporting onboarding. -/
+@[req "REQ-23003-28.3.2.2.5.3-001"]
+def VisitedCountryOnboardingProvisioned (mandates : Bool) (zone : List Char → Option NaptrSet)
+    (c : Mcc) (plmns : List PlmnId) : Prop :=
+  MandatedProvisioning mandates zone (visitedCountryOnboardingNaptr c plmns)
+
+/-- Mandatory selection of an SNPN N3IWF for emergency services. -/
+@[req "REQ-23003-28.3.2.2.6.4-001"]
+def VisitedSnpnEmergencyProvisioned (mandates : Bool) (zone : List Char → Option NaptrSet)
+    (c : Mcc) (snpns : List SnpnId) : Prop :=
+  MandatedProvisioning mandates zone (visitedSnpnEmergencyNaptr c snpns)
+
+/-- Mandatory selection of an SNPN N3IWF supporting onboarding. -/
+@[req "REQ-23003-28.3.2.2.7.2-001"]
+def VisitedSnpnOnboardingProvisioned (mandates : Bool) (zone : List Char → Option NaptrSet)
+    (c : Mcc) (snpns : List SnpnId) : Prop :=
+  MandatedProvisioning mandates zone (visitedSnpnOnboardingNaptr c snpns)
+
+/-- Mandatory N3IWF selection for SNPN: the records of the Visited Country FQDN contain the
+FQDNs of the SNPN N3IWFs located in the visited country. -/
+@[req "REQ-23003-28.3.2.2.7.1-001"]
+def VisitedSnpnProvisioned (mandates : Bool) (zone : List Char → Option NaptrSet)
+    (x : SnpnCountry) (n3iwfFqdns : List Labels) : Prop :=
+  MandatedProvisioning mandates zone (visitedSnpnNaptr x n3iwfFqdns)
 
 /-- A DNS zone: the answers (replacement fields or N3IWF identifiers) of a query name. -/
 abbrev Zone := List Char → List (List Char)
@@ -851,8 +886,9 @@ def OnboardingVisitedResponse (zone : Zone) (c : Mcc) (plmns : List PlmnId) : Pr
 Onboarding FQDN, the response contains the identifier of the N3IWF supporting onboarding
 in that PLMN. -/
 @[req "REQ-23003-28.3.2.2.5.3-003"]
-def OnboardingN3iwfResponse (zone : Zone) (p : PlmnId) (n3iwfIds : List (List Char)) : Prop :=
-  n3iwfIds ≠ [] ∧ zone (operatorIdOnboardingFqdn p) = n3iwfIds
+def OnboardingN3iwfResponse (zone : Zone) (inPlmn : PlmnId → List Char → Prop) (p : PlmnId)
+    (n3iwfIds : List (List Char)) : Prop :=
+  n3iwfIds ≠ [] ∧ zone (operatorIdOnboardingFqdn p) = n3iwfIds ∧ ∀ i ∈ n3iwfIds, inPlmn p i
 
 /-- The same for the SNPN onboarding: query of the Visited Country Onboarding FQDN for SNPN
 N3IWF. -/
@@ -863,9 +899,9 @@ def SnpnOnboardingVisitedResponse (zone : Zone) (c : Mcc) (snpns : List SnpnId) 
 /-- The SNPN selected for onboarding: the response contains the identifier of the N3IWF
 supporting onboarding in the SNPN. -/
 @[req "REQ-23003-28.3.2.2.7.2-003"]
-def SnpnOnboardingN3iwfResponse (zone : Zone) (x : SnpnCountry) (n3iwfIds : List (List Char)) :
-    Prop :=
-  n3iwfIds ≠ [] ∧ zone (snpnIdOnboardingFqdn x) = n3iwfIds
+def SnpnOnboardingN3iwfResponse (zone : Zone) (inSnpn : SnpnId → List Char → Prop)
+    (x : SnpnCountry) (n3iwfIds : List (List Char)) : Prop :=
+  n3iwfIds ≠ [] ∧ zone (snpnIdOnboardingFqdn x) = n3iwfIds ∧ ∀ i ∈ n3iwfIds, inSnpn x.snpn i
 
 /-- A zone built from the NAPTR records satisfies the onboarding response requirement. -/
 theorem onboardingVisitedResponse_of_naptr (c : Mcc) (plmns : List PlmnId) :

@@ -1,0 +1,52 @@
+# Deliberate corruptions of the captures: each one must be caught by the rule it names,
+# at a packet where the original capture passes that rule.
+#   replace <capture> <packet> <rule> <old hex> <new hex>
+#   drop|duplicate|truncate <capture> <packet> <rule>
+#   swap <capture> <packet> <rule> <other packet>
+# The old hexadecimal string must occur exactly once in the message.
+
+# 5G AKA
+replace session 96 aka.autn-mac 121999b8 121999b9
+replace session 100 aka.res-star 54c877 54c876
+replace session 90 sbi.aka.xres-star 3931333837356331 3831333837356331
+replace session 120 sbi.aka.kseaf 3130306265363862 3230306265363862
+replace session 96 nas.same-challenge 636983cc 636983cd
+
+# NAS security: a forged MAC, forged ciphertext, a replay, a lost and a reordered message
+replace session 123 sec.mac c1fb78fe c1fb78ff
+replace session 126 sec.mac c0ffa346 c0ffa347
+duplicate session 126 sec.mac
+drop session 123 sec.context
+swap session 96 aka.res-star 100
+
+# Keys and capabilities given to the radio node
+replace session 231 ngap.kgnb f5e5d9a6 f5e5d9a7
+replace session 231 ngap.security-capability 007700091c000e 007700091c000c
+replace session 506 ngap.s-tmsi c0000655 c0000654
+
+# Tunnel endpoints, QoS flow and UE address across N2, N4 and N3
+replace session 374 n3.upf-teid 1600000dee 1600000def
+replace session 374 sbi.n2-delivered 1600000dee 1600000def
+replace session 381 n3.gnb-teid 0054000a010000000001 0054000a010000000002
+replace session 434 n3.teid 00000dee 00000def
+replace session 434 n3.qfi 85011001 85011002
+replace session 434 ue-ip.user-packet 0a2d00020a2d0001 0a2d00030a2d0001
+
+# Broken encodings
+replace session 96 ngap.decode 0004403e 00ff403e
+truncate session 352 n4.decode
+truncate session 434 n3.decode
+truncate session 100 ngap.decode
+
+# The answer of the NG-RAN node must match the one of the model node
+replace session 232 machine.response 000a40020001 000a40020002
+
+# The model UE and the model AMF must notice what differs from their own messages
+replace session 100 model.ue-aka 54c877 54c876
+replace session 100 model.amf-aka 54c877 54c876
+replace session 123 model.amf-smc c1fb78fe c1fb78ff
+replace session 126 model.ue-smc c0ffa346 c0ffa347
+drop session 123 model.ue-accepts
+drop session 126 model.amf-accepts
+drop session 238 model.reg-complete
+drop session 238 model.sm-accept

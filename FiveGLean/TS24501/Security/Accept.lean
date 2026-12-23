@@ -152,8 +152,7 @@ def checkCurrent (A : Algorithms) (st : Store) (p : CheckParams) (dir : Directio
   established; before, it is processed only if it is readable and listed.
 See AMB-0122. -/
 @[req "REQ-24501-4.4.4.2-001" "REQ-24501-4.4.4.2-009" "REQ-24501-4.4.4.2-010"
-  "REQ-24501-4.4.4.2-011" "REQ-24501-4.4.5-004" "REQ-24501-4.4.5-009"
-  "REQ-24501-4.4.4.1-002"]
+  "REQ-24501-4.4.4.2-011" "REQ-24501-4.4.5-009"]
 def ueReceive (A : Algorithms) (classify : Bytes → MsgView) (p : CheckParams) (r : RxSide) :
     Pdu → Verdict × RxSide
   | .plain m =>
@@ -179,8 +178,7 @@ exchange is established by the AMF itself (security mode control, or reply
 protected with the current context, clause 4.4.2.5), not by receiving. See
 AMB-0123. -/
 @[req "REQ-24501-4.4.4.3-001" "REQ-24501-4.4.4.3-009" "REQ-24501-4.4.4.3-033"
-  "REQ-24501-4.4.4.3-034" "REQ-24501-4.4.4.3-035" "REQ-24501-4.4.5-009"
-  "REQ-24501-4.4.4.1-002"]
+  "REQ-24501-4.4.4.3-034" "REQ-24501-4.4.4.3-035" "REQ-24501-4.4.5-009"]
 def amfReceive (A : Algorithms) (classify : Bytes → MsgView) (p : CheckParams) (r : RxSide) :
     Pdu → Verdict × RxSide
   | .plain m =>
@@ -309,8 +307,8 @@ sends it explicitly defines otherwise (`exempt`, for instance the SECURITY MODE
 COMMAND); before, or for an exempt message, the procedure decides
 (`requested`). The SECURITY MODE COMMAND, SECURITY MODE COMPLETE and SECURITY
 MODE REJECT messages are built by the procedure of clause 5.4.2. -/
-@[req "REQ-24501-4.4.5-002" "REQ-24501-4.4.5-004" "REQ-24501-4.4.5-005"
-  "REQ-24501-4.4.5-007" "REQ-24501-5.4.2.3-027" "REQ-24501-5.4.2.4-002"]
+@[req "REQ-24501-4.4.5-002" "REQ-24501-4.4.5-004" "REQ-24501-4.4.5-005" "REQ-24501-4.4.5-007"
+  "REQ-24501-5.4.2.3-027" "REQ-24501-5.4.2.4-002" "REQ-24501-4.4.4.1-001"]
 def outboundSht (established : Bool) (requested : Sht) (exempt : Bool := false) : Sht :=
   if established && !exempt then .integrityCiphered else requested
 

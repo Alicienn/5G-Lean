@@ -165,6 +165,22 @@ private def tActiveCtx : PduEstSmContext :=
     selectedUpf := some "upf-1", n4SessionActive := true, allocatedIp := some "10.0.0.1",
     udmSubscribed := true, udmRegistered := true, qosProfiles := [{ qfi := 1 }] }
 
+-- An existing PDU session keeps its address, SSC mode and anchor; without a stored context
+-- the request is rejected
+private def tExisting : PduEstN11Request := { tN11 with requestType := .existingPduSession }
+
+#guard match pduEstSmfCreateSession tSmfCfg .nonRoaming tSub tExisting true
+  [{ qfi := 1 }] 777 (some "10.0.0.2") [] false false false none (some tActiveCtx) with
+  | .accepted ctx _ _ _ =>
+    ctx.allocatedIp == some "10.0.0.1" && ctx.selectedSscMode == .m1 &&
+    ctx.selectedUpf == some "upf-1" && !ctx.secondaryAuthPerformed
+  | _ => false
+
+#guard match pduEstSmfCreateSession tSmfCfg .nonRoaming tSub tExisting false
+  [{ qfi := 1 }] 777 (some "10.0.0.2") [] false false false none with
+  | .rejected .existingSessionNotFound _ _ => true
+  | _ => false
+
 #guard match pduEstSmfCleanupOnFailure tActiveCtx
   { sessions := [10], cnTunnelMap := [(10, 777)] }
   { sdmSubscriptions := [("imsi-1", tDnn, tHplmnSlice)] } with

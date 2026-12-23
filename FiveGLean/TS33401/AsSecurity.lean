@@ -217,25 +217,37 @@ theorem no_mac_when_not_activated : macIPresent false = false := rfl
 direction, message. -/
 abbrev Eia := Octets → UInt32 → UInt8 → Bool → Octets → Octets
 
+/-- `VarShortMAC-Input` of TS 36.331 as encoded: the fields in the order of its ASN.1 definition
+(target cell identity on 28 bits, source physical cell identity on 9 bits, source C-RNTI on 16
+bits), padded with three zero bits to seven octets. -/
+def varShortMacInput (targetCell : BitVec 28) (pci : BitVec 9) (cRnti : BitVec 16) : Octets :=
+  FiveGLean.Core.Bytes.beEncode 7
+    (((targetCell.toNat * 2 ^ 9 + pci.toNat) * 2 ^ 16 + cRnti.toNat) * 2 ^ 3)
+
 /-- The token: the 16 least significant bits of the integrity algorithm output computed with
 K_RRCint of the source cell, all BEARER bits and COUNT bits set to 1, DIRECTION bit set to 1,
-over the source C-RNTI, the source PCI and the target cell identity. -/
+over the source C-RNTI, the source PCI and the target cell identity (laid out as in
+`varShortMacInput`). -/
 @[req "REQ-33401-7.4.3-004" "REQ-33401-7.4.3-005" "REQ-33401-7.4.3-006" "REQ-33401-7.4.3-007"]
-def reestToken (eia : Eia) (krrcInt cRnti pci targetCell : Octets) : Octets :=
-  lsb 2 (eia krrcInt 0xFFFFFFFF 0x1F true (cRnti ++ pci ++ targetCell))
+def reestToken (eia : Eia) (krrcInt : Octets) (cRnti : BitVec 16) (pci : BitVec 9)
+    (targetCell : BitVec 28) : Octets :=
+  lsb 2 (eia krrcInt 0xFFFFFFFF 0x1F true (varShortMacInput targetCell pci cRnti))
 
 /-- The token has at most two octets. -/
 @[req "REQ-33401-7.4.3-008" "REQ-33401-7.4.3-009"]
-theorem reestToken_length (eia : Eia) (k c p t : Octets) : (reestToken eia k c p t).length ≤ 2 := by
+theorem reestToken_length (eia : Eia) (k : Octets) (c : BitVec 16) (p : BitVec 9)
+    (t : BitVec 28) : (reestToken eia k c p t).length ≤ 2 := by
   simp [reestToken, lsb]
   omega
 
 /-- The target eNB computes the expected token from the source context it was given and accepts
 a request whose token equals it. -/
-def reestTokenValid (eia : Eia) (krrcInt cRnti pci targetCell received : Octets) : Bool :=
+def reestTokenValid (eia : Eia) (krrcInt : Octets) (cRnti : BitVec 16) (pci : BitVec 9)
+    (targetCell : BitVec 28) (received : Octets) : Bool :=
   reestToken eia krrcInt cRnti pci targetCell == received
 
-theorem reestToken_valid_self (eia : Eia) (k c p t : Octets) :
+theorem reestToken_valid_self (eia : Eia) (k : Octets) (c : BitVec 16) (p : BitVec 9)
+    (t : BitVec 28) :
     reestTokenValid eia k c p t (reestToken eia k c p t) = true := by
   simp [reestTokenValid]
 

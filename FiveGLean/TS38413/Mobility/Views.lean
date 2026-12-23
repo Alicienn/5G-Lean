@@ -291,12 +291,17 @@ structure HoRequestContent where
   ambr : Val
   ueSecCap : Val
   secContext : Val
-  sessions : List (Nat × List UInt8)
+  /-- The PDU sessions to set up: identifier, S-NSSAI and Handover Request Transfer. -/
+  sessions : List (Nat × Val × List UInt8)
   allowedNssai : Val
   container : List UInt8
   guami : Val
   /-- Further IEs (Mobility Restriction List, Trace Activation, ...) in order. -/
   extra : List NgIE := []
+
+/-- The `PDU Session Resource Setup List HO Req` IE: identifier, S-NSSAI and transfer. -/
+def hoReqList (l : List (Nat × Val × List UInt8)) : Val :=
+  .seqOf (l.map fun (i, s, t) => .seq [some (.int i), some s, some (.octets t), none] [])
 
 /-- HANDOVER REQUEST (clause 9.2.3.4). The mandatory IEs come first, in the order of the
 ASN.1; the optional IEs of `extra` follow. -/
@@ -305,7 +310,7 @@ def mkHandoverRequest (amf : Nat) (c : HoRequestContent) : NgMsg :=
     ([ie idAMFUENGAPID .reject (.int amf), ie idHandoverType .reject (.enum c.handoverType),
       ie idCause .ignore c.cause.toVal, ie idUEAggregateMaximumBitRate .reject c.ambr,
       ie idUESecurityCapabilities .reject c.ueSecCap, ie idSecurityContext .reject c.secContext,
-      ie idPDUSessionResourceSetupListHOReq .reject (pduList c.sessions),
+      ie idPDUSessionResourceSetupListHOReq .reject (hoReqList c.sessions),
       ie idAllowedNSSAI .reject c.allowedNssai,
       ie idSourceToTargetTransparentContainer .reject (.octets c.container),
       ie idGUAMI .reject c.guami] ++ c.extra)

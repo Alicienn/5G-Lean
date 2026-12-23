@@ -179,6 +179,7 @@ theorem joinDots_append (xs ys : List (List Char)) (hy : ys ≠ []) :
 /-- `s` is a fully qualified domain name: a non-empty list of DNS labels
 (RFC 1035 clause 2.3.1, RFC 1123 clause 2.1) joined by dots, at most 255
 octets long (clause 19.4.2.1). -/
+@[req "REQ-23003-19.2-001" "REQ-23003-19.4.2.1-001"]
 def IsFqdn (s : List Char) : Prop :=
   ∃ ls : List (List Char), ls ≠ [] ∧ joinDots ls = s ∧
     (∀ l ∈ ls, isDnsLabel l = true) ∧ s.length ≤ 255

@@ -28,6 +28,18 @@ formalized nothing.
 | 5.7.3.5-026, 5.7.4.3-158, 5.7.4.3-164 | a name or a submission, with no condition or content modelled |
 | 6.3.2-201, 6.3.2-268, 8.1-001, 9.2-001, 5.3.10.5-002, 5.7.10.3-050, 5.7.10.5-020, 5.7.10.5-023 | the declaration did not state the sentence |
 
+## Removed by the re-read of 5.2.2.4
+
+| Sentences | Why |
+|---|---|
+| 5.2.2.4.1-001, 5.2.2.4.2-001, 5.2.2.4.3-001, 5.2.2.4.5-001, 5.2.2.4.7-001, 5.2.2.4.8-001, 5.2.2.4.9-001, 5.2.2.4.11-001, 5.2.2.4.12-001, 5.2.2.4.13-001, 5.2.2.4.17-001, 5.2.2.4.19-001, 5.2.2.4.19-007, 5.2.2.4.20-001, 5.2.2.4.21-001, 5.2.2.4.25-001, 5.2.2.4.28-001 | lead-ins of a list |
+| 5.2.2.4.9-003, 5.2.2.4.9-010, 5.2.2.4.9-015 | "continue reception of SIB8": no state of its own is modelled |
+| 5.2.2.4.14-001, 5.2.2.4.15-001, 5.2.2.4.18-001 | delegations to TS 36.331 SIB21 and SIB26 and to TS 38.304, which are not modelled |
+| 5.2.2.2.1-006, 5.2.2.2.2-011, 5.2.2.3.1-001, 5.2.2.3.2-001, 5.2.2.5-001, 5.2.2.6-001 | lead-ins of a list |
+| 5.2.2.3.3-043, 5.2.2.3.4-001, 5.2.2.3.5-001, 5.2.2.3.6-001 | lead-ins of a list |
+| 5.2.1-001, 5.2.2.2.2-006 | a permission for the network and a statement of what the UE might not receive |
+| 5.2.2.3.2-014 | a delegation to clause 5.2.2.4, whose actions are linked there |
+
 ## Removed by the sentence-by-sentence re-read
 
 The declaration carrying each of these did not state it.

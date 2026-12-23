@@ -107,10 +107,11 @@ theorem toOctets_length_valid {g : GsnAddress} (h : g.Valid) :
 end GsnAddress
 
 /-- HLR id (clause 5.2): the leading digits of the IMSI, that is the MCC, the
-MNC and the leading digits of the MSIN. The length of the MNC is a parameter. -/
+MNC and at least one leading digit of the MSIN. The length of the MNC is a
+parameter. -/
 @[req "REQ-23003-5.2-001"]
 def IsHlrId (mncLen : Nat) (imsi hlr : List Digit) : Prop :=
-  hlr <+: imsi ∧ 3 + mncLen ≤ hlr.length
+  hlr <+: imsi ∧ 3 + mncLen < hlr.length
 
 /-- HSS-ID (clause 5.3): MCC, MNC and an index of one to several digits. -/
 @[req "REQ-23003-5.3-001"]
@@ -267,7 +268,6 @@ def CallReference.UniquelyIdentified {c : CallRefComposition} (calls : List (Cal
 Group IDs of VBS are unique; no uniqueness is required between the two sets,
 which may intersect or even be identical at the option of the operator
 (clause 7.1). -/
-@[req "REQ-23003-7.1-001"]
 structure GroupIdAllocation (c : CallRefComposition) where
   vgcs : List (GroupId c)
   vbs : List (GroupId c)
@@ -275,6 +275,7 @@ structure GroupIdAllocation (c : CallRefComposition) where
   vbsUnique : vbs.Nodup
 
 /-- The two sets may be identical. -/
+@[req "REQ-23003-7.1-001"]
 theorem GroupIdAllocation.identical_allowed {c : CallRefComposition} (l : List (GroupId c))
     (h : l.Nodup) : ∃ a : GroupIdAllocation c, a.vgcs = a.vbs := ⟨⟨l, l, h, h⟩, rfl⟩
 
@@ -437,7 +438,6 @@ theorem isDnsLabel_intro (l : List Char) (hne : l ≠ []) (hlen : l.length ≤ 6
 
 /-- The structure of the APN follows the name syntax of RFC 2181, 1035 and
 1123: one or more labels, each a valid DNS label. -/
-@[req "REQ-23003-9.1-001"]
 def wellFormed (ls : Labels) : Bool := !ls.isEmpty && ls.all isDnsLabel
 
 /-- Text form: labels separated by dots (for presentation). -/
@@ -554,17 +554,10 @@ def NiValid (ni : Labels) : Prop :=
   wellFormed ni = true ∧ NiLength ni ∧ NiForbiddenStrings ni ∧ NiNotReserved ni
 
 /-- Clause 9.1.1: a Network Identifier of more than one label corresponds to an
-Internet domain name (labels as in RFC 1035/1123, at most 255 octets). -/
+Internet domain name; `registered` is the Internet domain name registry. -/
 @[req "REQ-23003-9.1.1-004"]
-def NiIsInternetDomain (ni : Labels) : Prop :=
-  1 < ni.length → wellFormed ni = true ∧ (toText ni).length ≤ 255
-
-theorem NiValid.isInternetDomain {ni : Labels} (h : NiValid ni) : NiIsInternetDomain ni := by
-  intro _
-  refine ⟨h.1, ?_⟩
-  have := encode_length ni h.2.1.1
-  have := h.2.1.2
-  omega
+def NiIsInternetDomain (registered : Labels → Prop) (ni : Labels) : Prop :=
+  1 < ni.length → registered ni
 
 /-- A Network Identifier of more than one label should only be allocated by a
 PLMN belonging to the organisation that officially reserved that name. -/
@@ -576,8 +569,7 @@ def NiAllocatedByOwner (reservedBy : Labels → Option Nat) (plmnOrg : Nat) (ni 
 APN is the FQDN of a GGSN/PGW that interprets it locally as a service request,
 or it consists of 3 or more labels starting with a Reserved Service Label, or
 of a Reserved Service Label alone. -/
-@[req "REQ-23003-9.1.1-006" "REQ-23003-9.1.1-007" "REQ-23003-9.1.1-008"
-  "REQ-23003-9.1.1-009"]
+@[req "REQ-23003-9.1.1-006" "REQ-23003-9.1.1-008" "REQ-23003-9.1.1-009" "REQ-23003-19.4.1-001"]
 def ServiceAccess (ggsnFqdns : List Labels) (reserved : List Label) (ni : Labels) : Prop :=
   ni ∈ ggsnFqdns ∨ (3 ≤ ni.length ∧ ∃ r ∈ reserved, ni.head? = some r) ∨ (∃ r ∈ reserved, ni = [r])
 
@@ -720,7 +712,6 @@ def DnsTable (Addr : Type) := Labels → Option Addr
 
 /-- The PLMN translates its default Operator Identifier. It may provide
 translations of other, more human-readable Operator Identifiers in addition. -/
-@[req "REQ-23003-9.1.2-003"]
 def ProvidesDefaultOi {Addr : Type} (t : DnsTable Addr) (p : PlmnId) : Prop :=
   (t (defaultOi p)).isSome
 
@@ -734,7 +725,6 @@ theorem providesDefaultOi_with_alias {Addr : Type} (t : DnsTable Addr) (p : Plmn
 /-- The APN built from an APN-OI replacement is only used for DNS translation;
 the APN sent over GTP interfaces does not contain the replacement (it follows
 the rules of TS 23.060 and TS 23.401). -/
-@[req "REQ-23003-9.1.2-010"]
 def gtpApn (ni : Labels) (oi : Option PlmnId) (_replacement : Option Labels) : Labels :=
   ni ++ (oi.map defaultOi).getD []
 
@@ -754,7 +744,8 @@ namespace Apn
 def labels (a : Apn) : Labels := a.ni ++ (a.oi.map defaultOi).getD []
 
 /-- Valid APN: valid Network Identifier and, with the Operator Identifier, at
-most 100 octets after encoding. -/
+most 100 octets after encoding. The labels follow the DNS name syntax. -/
+@[req "REQ-23003-9.1-001"]
 def Valid (a : Apn) : Prop := NiValid a.ni ∧ (a.oi.isSome → (encode a.labels).length ≤ 100)
 
 /-- Splits a label sequence into Network Identifier and Operator Identifier.
@@ -962,13 +953,6 @@ theorem effectiveEncoding_override {E : Type} (e d : E) : effectiveEncoding (som
 /-- The Data Network Name is equivalent to an APN: same structure. -/
 abbrev Dnn := Labels
 
-/-- A DNN is valid when it is a valid APN Network Identifier: the
-requirements of clause 9 apply to the DNN as well. -/
-@[req "REQ-23003-9-002"]
-def DnnValid (d : Dnn) : Prop := NiValid d
-
-theorem dnnValid_iff_apn (d : Dnn) : DnnValid d ↔ NiValid d := Iff.rfl
-
 /-- The DNN is a reference to a data network and may be used to select a SMF
 or UPF: a selection table indexed by the DNN. -/
 @[req "REQ-23003-9-001"]
@@ -977,6 +961,19 @@ def selectByDnn {NF : Type} (table : Dnn → Option NF) (d : Dnn) : Option NF :=
 /-- In SNPNs the DNN Operator Identifier is `nid<NID>.mnc<MNC>.mcc<MCC>.gprs`. -/
 @[req "REQ-23003-9-003"]
 def snpnDnnOi (nid : Nid) (p : PlmnId) : Labels := ("nid".toList ++ nid.toChars) :: defaultOi p
+
+/-- The requirements for the APN of clause 9 apply to the DNN: a DNN is a valid
+APN (Network Identifier, optionally followed by the Operator Identifier, at most
+100 octets after encoding), or in an SNPN a valid Network Identifier followed by
+the SNPN Operator Identifier within the same 100 octets. -/
+@[req "REQ-23003-9-002"]
+def DnnValid (d : Dnn) : Prop :=
+  (∃ a : Apn, a.Valid ∧ a.labels = d) ∨
+    (∃ ni nid p, NiValid ni ∧ d = ni ++ snpnDnnOi nid p ∧ (encode d).length ≤ 100)
+
+/-- A valid Network Identifier alone is a valid DNN. -/
+theorem dnnValid_of_niValid {d : Dnn} (h : NiValid d) : DnnValid d :=
+  .inl ⟨⟨d, none⟩, ⟨h, fun h' => by simp at h'⟩, by simp [Apn.labels]⟩
 
 /-- Reads an SNPN DNN Operator Identifier. -/
 def parseSnpnDnnOi? (isTwo : Bool) (ls : Labels) : Option (Nid × PlmnId) :=
@@ -1292,12 +1289,12 @@ inductive CtsFpState where
   | initialised (fpbi : Fpbi)
 
 /-- The FPBI of a fixed part, defined once it is initialised. -/
-@[req "REQ-23003-10.3.3-001"]
 def CtsFpState.fpbi? : CtsFpState → Option Fpbi
   | .uninitialised => none
   | .initialised f => some f
 
 /-- The initialisation procedure allocates the FPBI. -/
+@[req "REQ-23003-10.3.3-001"]
 def CtsFpState.initialise (_ : CtsFpState) (f : Fpbi) : CtsFpState := .initialised f
 
 /-- An enrolment is still valid for a fixed part if the stored FPBI is the
@@ -1435,7 +1432,6 @@ theorem parse?_toChars (i : Ifpsi) : parse? i.toChars = some i := by
     Mcc.parse?_toChars, DigitString.parse?_toChars]
 
 /-- At most 15 digits. -/
-@[req "REQ-23003-10.5.3-001"]
 theorem toChars_length_le (i : Ifpsi) : i.toChars.length ≤ 15 := by
   have c1 := i.fpin.property.2
   have c2 := i.con.property.2
@@ -1444,6 +1440,7 @@ theorem toChars_length_le (i : Ifpsi) : i.toChars.length ≤ 15 := by
   omega
 
 /-- The IFPSI consists of decimal characters only. -/
+@[req "REQ-23003-10.5.3-001"]
 theorem toChars_decimal (i : Ifpsi) : ∀ c ∈ i.toChars, ∃ d : Digit, d.toChar = c := by
   intro c hc
   simp only [toChars, Mcc.toChars, DigitString.toChars, List.mem_append, digitsToChars,

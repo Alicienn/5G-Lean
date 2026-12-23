@@ -115,12 +115,19 @@ theorem nothing_discarded_with_room (c : Nat) (rs : List Report) (h : rs.length 
     (discard c rs).length = rs.length := by
   simp [discard, Nat.sub_eq_zero_of_le h]
 
+/-- What upper layers are told about the area of the idle and inactive
+configurations. -/
+inductive Area where
+  | inside
+  | outside
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-5.5.7.1-076" "REQ-38331-5.5.7.1-077"]
-def areaAtRelease (area : List Nat) (cell : Nat) : String :=
-  if area.contains cell then "inside the area" else "outside the area"
+def areaAtRelease (area : List Nat) (cell : Nat) : Area :=
+  if area.contains cell then .inside else .outside
 
 @[req "REQ-38331-5.5.7.1-078" "REQ-38331-5.5.7.1-079"]
-def areaOnReselection (area : List Nat) (previous new : Nat) : Option String :=
+def areaOnReselection (area : List Nat) (previous new : Nat) : Option Area :=
   if area.contains previous == area.contains new then none
   else some (areaAtRelease area new)
 
@@ -151,16 +158,20 @@ theorem eutra_leaves_nothing_to_send (a : AppLayer) :
 
 structure CsiLogConfig where
   id : Nat
-  content : String
+  content : Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.7.1-084"]
-def addOrModify (configs : List CsiLogConfig) (c : CsiLogConfig) : List CsiLogConfig :=
-  if configs.any (·.id == c.id) then configs.map fun x => if x.id == c.id then c else x
-  else configs ++ [c]
+/-- The received configuration replaces the one with its identity, or is added,
+and logging starts for it. -/
+@[req "REQ-38331-5.5.7.1-084" "REQ-38331-5.5.7.1-085"]
+def addOrModify (configs : List CsiLogConfig) (c : CsiLogConfig) : List CsiLogConfig × Nat :=
+  (if configs.any (·.id == c.id) then configs.map fun x => if x.id == c.id then c else x
+    else configs ++ [c], c.id)
 
-theorem added_is_present (cs : List CsiLogConfig) (c : CsiLogConfig) : c ∈ addOrModify cs c := by
+theorem added_is_present (cs : List CsiLogConfig) (c : CsiLogConfig) :
+    c ∈ (addOrModify cs c).1 := by
   unfold addOrModify
+  dsimp only
   split
   · rename_i h
     obtain ⟨x, hx, e⟩ := List.any_eq_true.mp h
@@ -168,13 +179,10 @@ theorem added_is_present (cs : List CsiLogConfig) (c : CsiLogConfig) : c ∈ add
     simp only [e, ite_true]
   · simp
 
-@[req "REQ-38331-5.5.7.1-085"]
-def startsLogging (configs : List CsiLogConfig) : List Nat := configs.map (·.id)
-
 /-! ## Examples -/
 
 #guard nrFrequencies { interFreqTarget := some [1, 2], sib4 := [2, 3] } = [2]
 #guard (discard 1 [⟨some 2, 0⟩, ⟨some 1, 5⟩]) = [⟨some 2, 0⟩]
-#guard areaOnReselection [1] 1 2 = some "outside the area"
+#guard areaOnReselection [1] 1 2 = some .outside
 
 end FiveGLean.TS38331.LoggingRest
