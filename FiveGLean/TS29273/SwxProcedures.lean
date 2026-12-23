@@ -115,7 +115,7 @@ theorem mar_method (c : MarContext) : (buildMar c).aaaFailure = c.currentServerU
 def supportedFeatureAvp (mask : Nat) : Option (Nat × Nat) :=
   if mask = 0 then none else some (featureListId, mask)
 
-@[req "REQ-29273-8.1.2.1.1-018" "REQ-29273-8.1.2.1.1-022"]
+@[req "REQ-29273-8.1.2.1.1-018"]
 theorem supportedFeature_listId (mask : Nat) (h : mask ≠ 0) :
     supportedFeatureAvp mask = some (1, mask) := by
   simp [supportedFeatureAvp, h, featureListId]
@@ -470,7 +470,7 @@ theorem ppa_result (r : Result) (f : PprFlags) (i z : Option String) :
     (buildPpa r f i z).result = r ∧ supportedFeatureAvp 2 = some (1, 2) := ⟨rfl, rfl⟩
 
 @[req "REQ-29273-8.1.2.3.1-015" "REQ-29273-8.1.2.3.1-016"
-  "REQ-29273-8.1.2.3.1-017" "REQ-29273-8.1.2.3.1-018"]
+  "REQ-29273-8.1.2.3.1-017"]
 theorem ppa_info (r : Result) (i z : Option String) (f : PprFlags) :
     (f.accessNetworkInfo = true → (buildPpa r f i z).accessNetworkInfo = i) ∧
     (f.localTimeZone = true → (buildPpa r f i z).localTimeZone = z) ∧

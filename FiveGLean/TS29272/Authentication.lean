@@ -35,8 +35,7 @@ structure Air where
 
 /-- The procedure gets vectors from the HSS for the MME and SGSN, for E-UTRAN or UTRAN/GERAN,
 with the visited PLMN. -/
-@[req "REQ-29272-5.2.3.1.1-001" "REQ-29272-5.2.3.1.1-002" "REQ-29272-5.2.3.1.1-003"
-  "REQ-29272-5.2.3.1.1-004"]
+@[req "REQ-29272-5.2.3.1.1-001" "REQ-29272-5.2.3.1.1-004"]
 def airRequester : NodeKind → Bool := fun _ => true
 
 /-- The request fields: E-UTRAN information, UTRAN/GERAN information, visited PLMN. -/
@@ -274,7 +273,7 @@ as "unknown EPS subscription", with the diagnostic. -/
 def aiaResultAvps (c : ResultCode) : ResultAvps := c.avps
 
 /-- The answer carries the diagnostic of "unknown EPS subscription" and the vectors. -/
-@[req "REQ-29272-5.2.3.1.1-011" "REQ-29272-5.2.3.1.1-012" "REQ-29272-5.2.3.1.1-013"]
+@[req "REQ-29272-5.2.3.1.1-011" "REQ-29272-5.2.3.1.1-013"]
 def aiaContents (a : Aia) : Option ErrorDiagnostic × Nat := (a.diagnostic,
   a.eutranVectors + a.utranVectors)
 
