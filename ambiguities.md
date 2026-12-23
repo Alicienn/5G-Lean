@@ -1731,6 +1731,18 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
 
+### AMB-3898: order of the fields of a DCI format 2_2 block
+
+- **TS / clause**: TS 38.212, clause 7.3.1.3.3; TS 38.213, clause 11.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: TS 38.212 lists the closed loop indicator before the TPC command; TS 38.213 says the
+  closed loop index field is appended to the TPC command field.
+- **Interpretation chosen**: the TS 38.212 model encodes the TS 38.212 order; the TS 38.213 model
+  keeps the "appended" reading; `dci22_layout_conflict` states the difference.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
