@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import Mathlib.Data.Nat.ModEq
 import FiveGLean.TS36213.HarqAckTdd
 
 /-!
 # TS 36.213 clauses 8.3, 8.3A, 8.7 and the PHICH timing of clause 9.1.2
 
-Where and when the HARQ-ACK of an uplink transmission is received (PHICH or AUL-DFI), how it is
+Where, on which resource and when the HARQ-ACK of an uplink transmission is received (PHICH or AUL-DFI), how it is
 delivered to higher layers, and uplink transmit antenna selection. The main results show that the
 PHICH tables of clauses 8.3 and 9.1.2 are inverse to each other.
 -/
@@ -118,6 +119,43 @@ that cell: the secondary cell itself unless it is cross-carrier scheduled. -/
 @[req "REQ-36213-9.1.2-004" "REQ-36213-9.1.2-005"]
 def phichCell (crossScheduled : Bool) (scell schedulingCell : Nat) : Nat :=
   if crossScheduled then schedulingCell else scell
+
+/-! ### PHICH resource (clause 9.1.2) -/
+
+/-- Table 9.1.2-2: `n_DMRS` of the cyclic shift for DMRS field of the latest uplink grant of the
+block, 0 without one. -/
+@[req "REQ-36213-9.1.2-006"]
+def nDmrs (latestCyclicShift : Option (Fin 8)) : Nat := (latestCyclicShift.map Fin.val).getD 0
+
+/-- `I_PHICH`: 1 for TDD configuration 0 and a PUSCH in subframe 4 or 9. -/
+def iPhich (c : Fin 7) (n : Nat) : Nat := if c = 0 ∧ (n % 10 = 4 ∨ n % 10 = 9) then 1 else 0
+
+/-- The second PHICH resource of configuration 0 is exactly that of the PUSCH subframes
+acknowledged after 6 subframes. -/
+theorem iPhich_iff : ∀ n < 10, (iPhich 0 n = 1 ↔ kPhich false 0 n = some 6) := by
+  decide +kernel
+
+/-- `(n_group, n_seq)` of the PHICH of a PUSCH whose lowest resource block is `iPrb` (plus 1 for
+the second block), with `nGroup` PHICH groups and spreading factor `nSf`. -/
+def phichResource (nGroup nSf iPrb d iP : Nat) : Nat × Nat :=
+  ((iPrb + d) % nGroup + iP * nGroup, (iPrb / nGroup + d) % (2 * nSf))
+
+/-- PUSCH allocations starting on different blocks, with the same cyclic shift, get different
+PHICH resources, within a range of `2 · N_SF · N_group` blocks. -/
+theorem phichResource_injective (g s i j d ip : Nat) (hg : 0 < g) (hi : i < 2 * s * g)
+    (hj : j < 2 * s * g) (h : phichResource g s i d ip = phichResource g s j d ip) : i = j := by
+  simp only [phichResource, Prod.mk.injEq] at h
+  obtain ⟨h1, h2⟩ := h
+  have hr : i % g = j % g := by
+    have : (i + d) % g = (j + d) % g := by omega
+    exact Nat.ModEq.add_right_cancel' d this
+  have hqi : i / g < 2 * s := (Nat.div_lt_iff_lt_mul hg).mpr hi
+  have hqj : j / g < 2 * s := (Nat.div_lt_iff_lt_mul hg).mpr hj
+  have hq : i / g = j / g := by
+    have := Nat.ModEq.add_right_cancel' d (show (i / g + d) % (2 * s) = (j / g + d) % (2 * s)
+      from h2)
+    exact Nat.ModEq.eq_of_lt_of_lt this hqi hqj
+  rw [← Nat.div_add_mod i g, ← Nat.div_add_mod j g, hr, hq]
 
 /-! ### Delivery of the HARQ-ACK (clause 8.3) -/
 
