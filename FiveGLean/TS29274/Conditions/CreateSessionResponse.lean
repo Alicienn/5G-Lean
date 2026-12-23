@@ -48,7 +48,7 @@ inductive PgwKey where
   deriving DecidableEq, Repr
 
 /-- The key carried by the PGW F-TEID. -/
-@[req "REQ-29274-7.2.2-013"]
+@[req "REQ-29274-7.2.2-013" "REQ-29274-7.3.6-077"]
 def pgwKey (pmip : Bool) (teid greKey : Nat) : PgwKey :=
   if pmip then .greKey greKey else .teid teid
 
