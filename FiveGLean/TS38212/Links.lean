@@ -214,12 +214,9 @@ attribute [req "REQ-38212-6.3.1.4-007" "REQ-38212-6.3.1.4-010" "REQ-38212-6.3.1.
   "REQ-38212-6.3.1.4-014"] eTot
 
 /-- Table 6.3.1.4.1-1, UCI of a single part: `E_UCI = E_tot`. -/
-@[req "REQ-38212-6.3.1.4.1-008" "REQ-38212-6.3.1.4.1-011" "REQ-38212-6.3.1.4.1-015"
-  "REQ-38212-6.3.1.4.1-019"]
 theorem eUciSingle_eq (Etot : Nat) : eUciSingle Etot = Etot := rfl
 
 /-- Table 6.3.1.4.1-1, two parts: the two lengths share `E_tot`. -/
-@[req "REQ-38212-6.3.1.4.1-029" "REQ-38212-6.3.1.4.1-035" "REQ-38212-6.3.1.4.1-041"]
 theorem eUciPart1_add_part2 (Etot Qm rNum rDen O A : Nat) :
     eUciPart1 Etot Qm rNum rDen O A + eUciPart2 Etot Qm rNum rDen O A = Etot := by
   unfold eUciPart2 eUciPart1 ePart1Raw
