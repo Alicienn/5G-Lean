@@ -97,9 +97,12 @@ def handle (capable : Request → Bool) (s : State) (r : Request) : State × Res
   match r.registration with
   | .stop => (List.filter (·.cuId != r.cuId) s, .response)
   | .add =>
-    (List.map (fun m => if m.cuId == r.cuId then
-      { m with cells := m.cells ++ r.cells.filter (fun c => !m.cells.contains c) } else m) s,
-     .response)
+    if (find s r.cuId).isNone then (s, .failure "no measurement to add cells to")
+    else if capable r then
+      (List.map (fun m => if m.cuId == r.cuId then
+        { m with cells := m.cells ++ r.cells.filter (fun c => !m.cells.contains c) } else m) s,
+       .response)
+    else (s, .failure "measurement not supported")
   | .start =>
     if r.bitmap == 0 then (s, .failure "report characteristics empty")
     else match find s r.cuId with
@@ -118,6 +121,17 @@ theorem handle_incapable (capable : Request → Bool) (s : State) (r : Request)
     (hc : capable r = false) :
     handle capable s r = (s, .failure "measurement not supported") := by
   simp [handle, h, hb, hf, hc]
+
+/-- Cells cannot be added to a measurement that does not exist, or when the information
+asked for them cannot be provided. -/
+theorem add_refused (capable : Request → Bool) (s : State) (r : Request)
+    (h : r.registration = .add) (hr : find s r.cuId = none ∨ capable r = false) :
+    ∃ cause, handle capable s r = (s, .failure cause) := by
+  rcases hr with hr | hr
+  · exact ⟨"no measurement to add cells to", by simp [handle, h, hr]⟩
+  · cases hf : find s r.cuId with
+    | none => exact ⟨"no measurement to add cells to", by simp [handle, h, hf]⟩
+    | some m => exact ⟨"measurement not supported", by simp [handle, h, hf, hr]⟩
 
 /-- All bits 0: failure. -/
 @[req "REQ-38473-8.2.10.4-002"]

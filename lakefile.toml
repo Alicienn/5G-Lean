@@ -27,6 +27,10 @@ roots = ["FiveGLean.Gen.ASN1"]
 name = "fiveglean"
 root = "Main"
 
+# Checks the hand-written LPP message model against the generated TS 37.355 schema.
+[[lean_lib]]
+name = "LppWireCheck"
+
 # Lean side of the ASN.1 differential tests (tools/asn1_diff.py). Imports only
 # Mathlib-free modules: the generic PER codec and the generated schemas.
 [[lean_exe]]

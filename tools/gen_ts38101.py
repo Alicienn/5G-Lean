@@ -578,6 +578,172 @@ def gen_sidelink_mpr():
     return "".join(out)
 
 
+# ---------------------------------------------------- additional spurious emissions
+
+SPURIOUS_HEADER = HEADER.replace("import FiveGLean.TS38101.Types",
+                                 "import FiveGLean.TS38101.SpuriousTypes")
+FREQ_UNIT = {"kHz": 1, "MHz": 1000, "GHz": 1000000}
+N34 = ("2010", "2025")  # downlink range of band n34, Table 5.2-1
+
+
+def khz(s, unit="MHz"):
+    whole, _, frac = s.partition(".")
+    value = int(whole + frac) * FREQ_UNIT[unit]
+    assert value % 10 ** len(frac) == 0, s
+    return value // 10 ** len(frac)
+
+
+def spurious_range(s):
+    """A frequency cell as (lo, lo_strict, hi, hi_strict) in kHz."""
+    s = s.strip()
+    m = re.fullmatch(r"([\d.]+)\s*(≤|<)\s*f\s*(≤|<)\s*(.+)", s)
+    if m:
+        hi = None if "harmonic" in m[4] else khz(m[4].strip())
+        return khz(m[1]), m[2] == "<", hi, m[3] == "<"
+    m = re.fullmatch(r"([\d.]+)\s*(kHz|MHz|GHz)\s*[-–]\s*([\d.]+)\s*(kHz|MHz|GHz)", s)
+    if m:
+        return khz(m[1], m[2]), False, khz(m[3], m[4]), False
+    m = re.fullmatch(r"([\d.]+)\s*[-–]\s*([\d.]+)", s)
+    if m:
+        return khz(m[1]), False, khz(m[2]), False
+    m = re.fullmatch(r"[\d.]+", s)
+    if m:
+        return khz(s), False, khz(s), False
+    raise ValueError(f"frequency range {s!r}")
+
+
+def spurious_limit(s):
+    """A limit cell as (level in tenths, slope numerator, slope denominator)."""
+    s = s.replace(" ", "")
+    m = re.fullmatch(r"([+-]?[\d.]+)\+([\d.]+)/([\d.]+)\(f-[\d.]+\)", s)
+    if m:
+        num, den = m[2], m[3]
+        scale = 10 ** max(len(num.partition(".")[2]), len(den.partition(".")[2]))
+        return deci(m[1]), int(round(float(num) * scale)), int(round(float(den) * scale))
+    return deci(s), 0, 1
+
+
+def mbw_hz(s):
+    s = s.strip()
+    if "%" in s:
+        return 0
+    m = re.fullmatch(r"([\d.]+)\s*(Hz|kHz|MHz)", s)
+    if not m:
+        raise ValueError(f"measurement bandwidth {s!r}")
+    whole, _, frac = m[1].partition(".")
+    scale = {"Hz": 1, "kHz": 1000, "MHz": 1000000}[m[2]]
+    return int(whole + frac) * scale // 10 ** len(frac)
+
+
+def bandwidths(s):
+    return [int(x) for x in re.findall(r"\d+", s.replace("MHz", " "))]
+
+
+def protected_rows(grid):
+    rows = []
+    for r in grid[1:]:
+        if r[0].text.startswith("NOTE"):
+            break
+        lo, hi = r[1].text, r[3].text or r[2].text
+        if lo.startswith("F"):
+            lo, hi = N34
+        rows.append(dict(bws=[], lo=khz(lo), loS=False, hi=khz(hi), hiS=False,
+                         limit=deci(r[4].text), num=0, den=1,
+                         mbw=mbw_hz(r[5].text + " MHz")))
+    return rows
+
+
+def frequency_rows(grid):
+    rows, columns, last_mbw, after_data = [], {}, None, True
+    for r in grid:
+        first = r[0].text
+        if first.startswith("NOTE"):
+            break
+        if first == "" or first.startswith("Frequency"):
+            found = {}
+            for i, c in enumerate(r[1:], 1):
+                if re.fullmatch(r"[\d, ]+(MHz)?([ ,]+(and )?\d+ ?MHz)*( and \d+ ?MHz)?", c.text):
+                    found[i] = bandwidths(c.text)
+            if found:
+                if after_data:
+                    columns, after_data = {}, False
+                for i, b in found.items():
+                    columns.setdefault(i, []).extend(b)
+            continue
+        after_data = True
+        mbw_col = max(columns) + 1
+        if r[mbw_col].text:
+            last_mbw = mbw_hz(r[mbw_col].text)
+        lo, lo_s, hi, hi_s = spurious_range(first)
+        for i, bws in columns.items():
+            if not r[i].text:
+                continue
+            limit, num, den = spurious_limit(r[i].text)
+            rows.append(dict(bws=bws, lo=lo, loS=lo_s, hi=hi, hiS=hi_s, limit=limit,
+                             num=num, den=den, mbw=last_mbw))
+    return rows
+
+
+def lean_row(r):
+    out = []
+    if r["bws"]:
+        out.append(f"bandwidths := {lean_nats(r['bws'])}")
+    out.append(f"lo := {r['lo']}")
+    if r["loS"]:
+        out.append("loStrict := true")
+    out.append("hi := none" if r["hi"] is None else f"hi := some {r['hi']}")
+    if r["hiS"]:
+        out.append("hiStrict := true")
+    out.append(f"limit := {lean_int(r['limit'])}")
+    if r["num"]:
+        out.append(f"slopeNum := {r['num']}, slopeDen := {r['den']}")
+    out.append(f"mbwHz := {r['mbw']}")
+    row = "{ " + ", ".join(out) + " }"
+    if len(row) <= 94:
+        return row
+    lines, cur = [], "{"
+    for field in out:
+        if len(cur) + len(field) + 3 > 94 and cur != "{":
+            lines.append(cur)
+            cur = "       " + field + ","
+        else:
+            cur += " " + field + ","
+    lines.append(cur[:-1] + " }")
+    return "\n".join(lines)
+
+
+def gen_spurious():
+    out = [SPURIOUS_HEADER, "namespace FiveGLean.TS38101\n"]
+    names = []
+    for n in range(1, 31):
+        clause = f"6.5.3.3.{n}"
+        text = (g.RAW / f"{clause}.md").read_text(encoding="utf-8")
+        sentence = re.search(r"When .*? is indicated in the cell", text, re.S)[0]
+        ns = list(dict.fromkeys(re.findall(r"NS_\d+U?", sentence.replace("\\", ""))))
+        (_, grid), = [t for t in g.tables(clause) if "6.5.3.3." in t[0] or not t[0]][:1]
+        if grid[0][0].text == "Protected band":
+            rows = protected_rows(grid)
+        else:
+            rows = frequency_rows(grid)
+        assert rows, clause
+        name = f"spurious{ns[0].replace('_', '')}"
+        names.append(name)
+        items = [lean_row(r) for r in rows]
+        body = "[" + ",\n     ".join(items) + "]"
+        out.append(f"\n/-- Table {clause}-1: additional spurious emission limits for "
+                   f"{', '.join('`' + x + '`' for x in ns)}. -/\n"
+                   + ("-- The 1627.5 MHz row is a single frequency, see AMB-3810108.\n"
+                      if "NS_56" in ns else "")
+                   + f'@[req "REQ-38101-1-{clause}-001"]\n'
+                   f"def {name} : NsSpurious :=\n"
+                   f"  ⟨[{', '.join(lean_str(x) for x in ns)}],\n    {body}⟩\n")
+    out.append("\n/-- Every table of clauses 6.5.3.3.1 to 6.5.3.3.30. -/\n"
+               "def nsSpuriousTables : List NsSpurious :=\n  "
+               + lean_list(names) + "\n")
+    out.append("\nend FiveGLean.TS38101\n")
+    return "".join(out)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "PowerClass.lean").write_text(gen_power(), encoding="utf-8")
@@ -588,6 +754,7 @@ def main():
     (OUT / "MimoConfig.lean").write_text(gen_mimo_config(), encoding="utf-8")
     (OUT / "Psd.lean").write_text(gen_psd(), encoding="utf-8")
     (OUT / "SidelinkMpr.lean").write_text(gen_sidelink_mpr(), encoding="utf-8")
+    (OUT / "NsSpurious.lean").write_text(gen_spurious(), encoding="utf-8")
 
 
 if __name__ == "__main__":

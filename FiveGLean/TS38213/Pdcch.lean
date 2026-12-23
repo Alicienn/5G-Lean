@@ -115,13 +115,13 @@ def type0Candidates : List (Nat × Nat) := [(4, 4), (8, 2), (16, 1)]
 
 /-- Table 10.1-2: maximum number of monitored PDCCH candidates per slot and
 serving cell, for the SCS configuration `μ ∈ {0, …, 3}`. -/
-@[req "REQ-38213-10.1-237" "REQ-38213-10.1-238" "REQ-38213-10.1-239" "REQ-38213-10.1-240"]
+@[req "REQ-38213-10.1-243" "REQ-38213-10.1-244" "REQ-38213-10.1-245" "REQ-38213-10.1-246"]
 def maxCandidatesPerSlot : Nat → Option Nat
   | 0 => some 44 | 1 => some 36 | 2 => some 22 | 3 => some 20 | _ => none
 
 /-- Table 10.1-3: maximum number of non-overlapped CCEs per slot and serving
 cell, for `μ ∈ {0, …, 3}`. -/
-@[req "REQ-38213-10.1-259" "REQ-38213-10.1-260" "REQ-38213-10.1-261" "REQ-38213-10.1-262"]
+@[req "REQ-38213-10.1-262" "REQ-38213-10.1-263" "REQ-38213-10.1-264" "REQ-38213-10.1-265"]
 def maxCcesPerSlot : Nat → Option Nat
   | 0 => some 56 | 1 => some 56 | 2 => some 48 | 3 => some 32 | _ => none
 
