@@ -70,6 +70,7 @@ inductive Step where
   | stopT320
   | stopT331
   | measurementsStopped
+  | stopRelayReselection
   deriving Repr, DecidableEq
 
 structure Fallback where
@@ -96,13 +97,6 @@ def fallbackSteps (f : Fallback) : List Step :=
 theorem fallback_releases (f : Fallback) : .releaseConfiguration ∈ fallbackSteps f := by
   simp [fallbackSteps]
 
-/-- Application layer measurement configurations not kept for idle or
-inactive states are released with their reports. -/
-@[req "REQ-38331-5.3.3.4-013" "REQ-38331-5.3.3.4-014" "REQ-38331-5.3.3.4-015"
-  "REQ-38331-5.3.3.4-016"]
-def releasedOnFallback (configs : List (Nat × Bool)) : List Nat :=
-  (configs.filter fun c => !c.2).map (·.1)
-
 @[req "REQ-38331-5.3.3.4-021" "REQ-38331-5.3.3.4-022"]
 def onSetupTimers (t319a : Bool) : List Step :=
   if t319a then [.stopT319a, .sdtNotOngoing] else []
@@ -111,126 +105,340 @@ def onSetupTimers (t319a : Bool) : List Step :=
 def onSetupBarring (t390 : Bool) : List Step :=
   (if t390 then [.stopT390, .barringAlleviation] else []) ++ [.stopT320]
 
+/-- On a setup that answers a resume or setup request, the idle measurements
+of T331 end and an L2 U2N Remote or Intermediate Relay UE stops relay
+(re)selection. -/
 @[req "REQ-38331-5.3.3.4-028" "REQ-38331-5.3.3.4-029" "REQ-38331-5.3.3.4-032"]
-def onSetupIdleMeas (t331 : Bool) : List Step :=
-  if t331 then [.stopT331, .measurementsStopped] else []
+def onSetupConnect (answersResumeOrSetup t331 relayedUe : Bool) : List Step :=
+  if answersResumeOrSetup then
+    (if t331 then [.stopT331, .measurementsStopped] else [])
+      ++ if relayedUe then [.stopRelayReselection] else []
+  else []
 
-/-- The sidelink parts of the message are applied as in a reconfiguration. -/
+/-- The sidelink parts of the message, applied as in a reconfiguration. -/
+inductive SidelinkStep where
+  /-- 5.3.5.16. -/
+  | remoteUeConfiguration
+  /-- 5.3.5.14. -/
+  | dedicatedConfiguration
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-5.3.3.4-034" "REQ-38331-5.3.3.4-035"]
-def sidelinkParts (remoteUeConfig dedicatedConfig : Bool) : List String :=
-  (if remoteUeConfig then ["sl-L2RemoteUE-Config"] else [])
-    ++ (if dedicatedConfig then ["sl-ConfigDedicatedNR"] else [])
+def sidelinkParts (remoteUeConfig dedicatedConfig : Bool) : List SidelinkStep :=
+  (if remoteUeConfig then [.remoteUeConfiguration] else [])
+    ++ (if dedicatedConfig then [.dedicatedConfiguration] else [])
 
-/-- The time from the failure to this connection, written in the radio link
-failure report on the first `RRCSetup` after it. For a conditional handover or
-LTM recovery it runs from the first failure. -/
+/-! ### The failure report of the connection lost before this one -/
+
+/-- The parts of `VarRLF-Report` that a reconnection fills in. -/
+structure RlfReport where
+  plmns : List Nat
+  snpns : List Nat := []
+  reconnectCell : Option (Nat × Nat) := none
+  /-- The last radio link failure or reconfiguration with sync failure. -/
+  lastFailure : Nat
+  /-- The first one in `failedPCellId`. -/
+  firstFailure : Nat
+  choCell : Option Nat := none
+  ltmRecoveryCell : Option Nat := none
+  timeUntilReconnection : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- What is known when the setup arrives. -/
+structure Reconnection where
+  now : Nat
+  rplmn : Nat
+  snpn : Option Nat := none
+  /-- The first `RRCSetup` since the failure was declared. -/
+  firstSetup : Bool := true
+  choReporting : Bool := false
+  ltmReporting : Bool := false
+  /-- Global identity and tracking area code of the PCell. -/
+  pCell : Nat × Nat
+  deriving Repr, DecidableEq
+
+/-- The report is filled in once, under a network that may read it. For a
+conditional handover or LTM recovery the time runs from the first failure. -/
 @[req "REQ-38331-5.3.3.4-036" "REQ-38331-5.3.3.4-037" "REQ-38331-5.3.3.4-038"]
-def timeUntilReconnection (now firstFailure lastFailure : Nat) (recovery : Bool) : Nat :=
-  now - (if recovery then firstFailure else lastFailure)
+def reconnected (c : Reconnection) (r : RlfReport) : RlfReport :=
+  if (r.plmns.contains c.rplmn || c.snpn.any r.snpns.contains) && r.reconnectCell.isNone
+      && c.firstSetup then
+    let since := if (c.choReporting && r.choCell.isSome) ||
+        (c.ltmReporting && r.ltmRecoveryCell.isSome) then r.firstFailure else r.lastFailure
+    { r with timeUntilReconnection := some (c.now - since), reconnectCell := some c.pCell }
+  else r
 
+/-- A report already completed by a re-establishment or an earlier setup is left
+as it is. -/
+theorem completed_report_kept (c : Reconnection) (r : RlfReport) (x : Nat × Nat)
+    (h : r.reconnectCell = some x) : reconnected c r = r := by
+  simp [reconnected, h]
+
+/-- The same for the report of TS 36.331 after an LTE failure. -/
 @[req "REQ-38331-5.3.3.4-039" "REQ-38331-5.3.3.4-040"]
-def lteReconnection (now lastFailure pCell : Nat) : Nat × Nat := (now - lastFailure, pCell)
+def reconnectedAfterLte (interRatReporting : Bool) (c : Reconnection) (r : RlfReport) :
+    RlfReport :=
+  if interRatReporting && r.plmns.contains c.rplmn && r.reconnectCell.isNone && c.firstSetup then
+    { r with timeUntilReconnection := some (c.now - r.lastFailure),
+             reconnectCell := some c.pCell }
+  else r
 
-/-- Configurations kept for idle and inactive states are released outside
-their PLMN list. -/
+/-! ### Application layer measurement configurations -/
+
+structure AppConfig where
+  id : Nat
+  /-- `appLayerIdleInactiveConfig` is configured. -/
+  keptInIdle : Bool
+  /-- `plmn-IdentityList` in `VarAppLayerPLMN-ListConfig`. -/
+  plmns : List Nat := []
+  deriving Repr, DecidableEq
+
+inductive AppAction where
+  | informRelease (id : Nat)
+  | release (id : Nat)
+  | discardReports (id : Nat)
+  | notConfiguredToReport (id : Nat)
+  deriving Repr, DecidableEq
+
+def releaseApp (c : AppConfig) : List AppAction :=
+  [.informRelease c.id, .release c.id, .discardReports c.id, .notConfiguredToReport c.id]
+
+/-- On fallback, the configurations not kept for idle or inactive states are
+released with their reports. -/
+@[req "REQ-38331-5.3.3.4-013" "REQ-38331-5.3.3.4-014" "REQ-38331-5.3.3.4-015"
+  "REQ-38331-5.3.3.4-016"]
+def releasedOnFallback (configs : List AppConfig) : List AppAction :=
+  (configs.filter fun c => !c.keptInIdle).flatMap releaseApp
+
+/-- On every setup, the kept configurations are released outside their PLMN
+list. -/
 @[req "REQ-38331-5.3.3.4-041" "REQ-38331-5.3.3.4-042" "REQ-38331-5.3.3.4-043"
   "REQ-38331-5.3.3.4-044"]
-def releasedOutsidePlmn (rplmn : Nat) (configs : List (Nat × List Nat)) : List Nat :=
-  (configs.filter fun c => !c.2.contains rplmn).map (·.1)
+def releasedOutsidePlmn (rplmn : Nat) (configs : List AppConfig) : List AppAction :=
+  (configs.filter fun c => c.keptInIdle && !c.plmns.contains rplmn).flatMap releaseApp
 
-theorem released_are_outside (p : Nat) (c : List (Nat × List Nat)) :
-    ∀ i ∈ releasedOutsidePlmn p c, ∃ l, (i, l) ∈ c ∧ p ∉ l := by
-  intro i hi
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hi
-  obtain ⟨hm, hp⟩ := List.mem_filter.mp hx
-  exact ⟨x.2, hm, by simpa using hp⟩
+theorem released_are_outside (p i : Nat) (configs : List AppConfig)
+    (h : .release i ∈ releasedOutsidePlmn p configs) :
+    ∃ c ∈ configs, c.id = i ∧ p ∉ c.plmns := by
+  obtain ⟨c, hc, ha⟩ := List.mem_flatMap.mp h
+  obtain ⟨hm, hp⟩ := List.mem_filter.mp hc
+  simp only [releaseApp, List.mem_cons, reduceCtorEq, AppAction.release.injEq,
+    List.not_mem_nil, or_false, false_or] at ha
+  simp only [Bool.and_eq_true, Bool.not_eq_true', List.contains_eq_mem,
+    decide_eq_false_iff_not] at hp
+  exact ⟨c, hm, ha.symm, hp.2⟩
 
 /-! ### The content of `RRCSetupComplete` -/
 
-/-- The whole 5G-S-TMSI, or only its second part when the first went in the
-request. -/
-@[req "REQ-38331-5.3.3.4-045" "REQ-38331-5.3.3.4-046"]
-def sTmsiValue (afterSetupRequest : Bool) (tmsi : Nat) : Nat :=
-  if afterSetupRequest then tmsi / 2 ^ 39 else tmsi
-
-/-- The two parts give the identity back. -/
-theorem s_tmsi_reassembles (t : Nat) :
-    sTmsiValue true t * 2 ^ 39 + t % 2 ^ 39 = t := by
-  simp only [sTmsiValue, ite_true]
-  omega
-
-@[req "REQ-38331-5.3.3.4-047" "REQ-38331-5.3.3.4-048" "REQ-38331-5.3.3.4-049"
-  "REQ-38331-5.3.3.4-050"]
-def selectedIdentity (npnOrCag : Bool) (amfPlmn selectedPlmn amfId : Nat) :
-    String × Option Nat × Nat :=
-  (if npnOrCag then "npn-IdentityInfoList" else "plmn-IdentityInfoList",
-    if amfPlmn != selectedPlmn then some amfPlmn else none, amfId)
-
-structure UpperInfo where
-  guamiType : Bool := false
-  sNssai : Bool := false
-  onboarding : Bool := false
-  iabNode : Option Bool := none
-  ncr : Bool := false
+/-- The networks under which a stored report may be announced. -/
+structure Scope where
+  plmns : List Nat := []
+  snpns : List Nat := []
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.3.4-051" "REQ-38331-5.3.3.4-052" "REQ-38331-5.3.3.4-053"]
-def upperFields (u : UpperInfo) : List String :=
-  (if u.guamiType then ["guami-Type"] else []) ++ (if u.sNssai then ["s-NSSAI-List"] else [])
-    ++ (if u.onboarding then ["onboardingRequest"] else [])
+def Scope.covers (s : Scope) (rplmn : Nat) (snpn : Option Nat) : Bool :=
+  s.plmns.contains rplmn || snpn.any s.snpns.contains
+
+/-- The logged measurements the UE has for NR. -/
+structure Logged where
+  scope : Scope
+  bluetooth : Bool := false
+  wlan : Bool := false
+  deriving Repr, DecidableEq
+
+/-- What the UE knows when it fills in `RRCSetupComplete`. -/
+structure CompleteCtx where
+  answersSetupRequest : Bool := true
+  answersResumeOrSetup : Bool := true
+  sTmsi : Option Nat := none
+  /-- An SNPN, or a PLMN reached through a CAG cell, was selected. -/
+  viaNpn : Bool := false
+  selectedPlmn : Nat := 0
+  /-- PLMN and AMF identifier of the registered AMF. -/
+  registeredAmf : Option (Nat × Nat) := none
+  guamiType : Nat := 0
+  sNssais : List Nat := []
+  onboarding : Bool := false
+  iabNode : Bool := false
+  mobileIabNode : Bool := false
+  ncrNode : Bool := false
+  sib1IdleNr : Bool := false
+  idleNrResults : Bool := false
+  sib1IdleEutra : Bool := false
+  idleEutraResults : Bool := false
+  sib1Reselection : Bool := false
+  reselectionCarriers : Option (List Nat) := none
+  /-- The frequencies with NR reselection results. -/
+  reselectionResults : List Nat := []
+  rplmn : Nat := 0
+  snpn : Option Nat := none
+  logged : Option Logged := none
+  /-- `sigLoggedMeasType` is included, in the NR report or, with override
+  protection, in the LTE one. -/
+  signallingLogged : Bool := false
+  t330Running : Bool := false
+  anyLoggedResults : Bool := false
+  connEstFail : Option Scope := none
+  rlf : Option Scope := none
+  successHo : Option Scope := none
+  successPsCell : Option Scope := none
+  mobilityHistory : Bool := false
+  keptAppConfig : Bool := false
+  segmentationByMaxCapa : Bool := false
+  /-- `speedStateReselectionPars` in SIB2, and the mobility state before
+  connecting. -/
+  speedStatePars : Bool := false
+  mobilityState : Nat := 0
+  flightPath : Bool := false
+
+inductive TmsiValue where
+  | part2 (v : Nat)
+  | whole (v : Nat)
+  deriving Repr, DecidableEq
+
+inductive IdentityList where
+  | plmn
+  | npn
+  deriving Repr, DecidableEq
+
+structure RegisteredAmf where
+  plmn : Option Nat
+  amfId : Nat
+  guamiType : Nat
+  deriving Repr, DecidableEq
+
+structure NodeIndications where
+  iab : Bool
+  mobileIab : Bool
+  ncr : Bool
+  deriving Repr, DecidableEq
+
+structure LogFlags where
+  logMeas : Bool
+  bluetooth : Bool
+  wlan : Bool
+  deriving Repr, DecidableEq
+
+structure ReportFlags where
+  connEstFail : Bool
+  rlf : Bool
+  successHo : Bool
+  successPsCell : Bool
+  deriving Repr, DecidableEq
+
+/-- The whole 5G-S-TMSI, or only its leftmost part when the rest went in the
+`RRCSetupRequest`. -/
+@[req "REQ-38331-5.3.3.4-045" "REQ-38331-5.3.3.4-046"]
+def sTmsiValue (c : CompleteCtx) : Option TmsiValue :=
+  c.sTmsi.map fun t => if c.answersSetupRequest then .part2 (t / 2 ^ 39) else .whole t
+
+/-- The two parts give the identity back. -/
+theorem s_tmsi_reassembles (t : Nat) : t / 2 ^ 39 * 2 ^ 39 + t % 2 ^ 39 = t := by
+  omega
+
+@[req "REQ-38331-5.3.3.4-047" "REQ-38331-5.3.3.4-048"]
+def identityList (c : CompleteCtx) : IdentityList := if c.viaNpn then .npn else .plmn
+
+/-- `registeredAMF` with `guami-Type`; its PLMN identity only when it differs
+from the selected PLMN. -/
+@[req "REQ-38331-5.3.3.4-049" "REQ-38331-5.3.3.4-050" "REQ-38331-5.3.3.4-051"]
+def registeredAmf (c : CompleteCtx) : Option RegisteredAmf :=
+  c.registeredAmf.map fun a =>
+    ⟨if a.1 != c.selectedPlmn then some a.1 else none, a.2, c.guamiType⟩
+
+/-- `s-NSSAI-List` and `onboardingRequest`, as upper layers provide them. -/
+@[req "REQ-38331-5.3.3.4-052" "REQ-38331-5.3.3.4-053"]
+def upperLists (c : CompleteCtx) : Option (List Nat) × Bool :=
+  (if c.sNssais.isEmpty then none else some c.sNssais, c.onboarding)
 
 @[req "REQ-38331-5.3.3.4-055" "REQ-38331-5.3.3.4-056" "REQ-38331-5.3.3.4-057"]
-def nodeIndications (u : UpperInfo) : List String :=
-  (match u.iabNode with
-    | some false => ["iab-NodeIndication"]
-    | some true => ["mobileIAB-NodeIndication"]
-    | none => []) ++ (if u.ncr then ["ncr-NodeIndication"] else [])
+def nodeIndications (c : CompleteCtx) : NodeIndications :=
+  ⟨c.iabNode && !c.mobileIabNode, c.mobileIabNode, c.ncrNode⟩
 
 /-- A node is either an IAB node or a mobile one. -/
-theorem one_iab_indication (u : UpperInfo) :
-    ¬("iab-NodeIndication" ∈ nodeIndications u ∧
-      "mobileIAB-NodeIndication" ∈ nodeIndications u) := by
-  obtain ⟨_, _, _, i, n⟩ := u
-  cases n <;> rcases i with _ | (_ | _) <;> simp [nodeIndications]
+theorem one_iab_indication (c : CompleteCtx) :
+    ¬((nodeIndications c).iab = true ∧ (nodeIndications c).mobileIab = true) := by
+  cases h : c.mobileIabNode <;> simp [nodeIndications, h]
 
+/-- `idleMeasAvailable` and `reselectionMeasAvailable`, for the measurements
+that SIB1 asks about. -/
 @[req "REQ-38331-5.3.3.4-058" "REQ-38331-5.3.3.4-059"]
-def measAvailability (idleAsked idleStored reselAsked reselStored : Bool) : Bool × Bool :=
-  (idleAsked && idleStored, reselAsked && reselStored)
+def measAvailability (c : CompleteCtx) : Bool × Bool :=
+  ((c.sib1IdleNr && c.idleNrResults) || (c.sib1IdleEutra && c.idleEutraResults),
+    c.sib1Reselection &&
+      match c.reselectionCarriers with
+      | some l => c.reselectionResults.any l.contains
+      | none => !c.reselectionResults.isEmpty)
 
 @[req "REQ-38331-5.3.3.4-060" "REQ-38331-5.3.3.4-061" "REQ-38331-5.3.3.4-062"]
-def logAvailability (inPlmn bt wlan : Bool) : Bool × Bool × Bool :=
-  (inPlmn, inPlmn && bt, inPlmn && wlan)
+def logFlags (c : CompleteCtx) : LogFlags :=
+  match c.logged.filter fun l => l.scope.covers c.rplmn c.snpn with
+  | some l => ⟨true, l.bluetooth, l.wlan⟩
+  | none => ⟨false, false, false⟩
 
+/-- `sigLogMeasConfigAvailable`: true while T330 runs, false when only results
+are left. -/
 @[req "REQ-38331-5.3.3.4-063" "REQ-38331-5.3.3.4-064"]
-def sigLogAvailability (signalling t330Running logged : Bool) : Option Bool :=
-  if signalling then (if t330Running then some true else if logged then some false else none)
+def sigLogAvailability (c : CompleteCtx) : Option Bool :=
+  if c.signallingLogged then
+    if c.t330Running then some true else if c.anyLoggedResults then some false else none
   else none
 
 @[req "REQ-38331-5.3.3.4-065" "REQ-38331-5.3.3.4-066" "REQ-38331-5.3.3.4-067"
   "REQ-38331-5.3.3.4-068"]
-def reportAvailability (connEstFail rlf successHo successPsCell : Bool) : List String :=
-  (if connEstFail then ["connEstFailInfoAvailable"] else [])
-    ++ (if rlf then ["rlf-InfoAvailable"] else [])
-    ++ (if successHo then ["successHO-InfoAvailable"] else [])
-    ++ (if successPsCell then ["successPSCell-InfoAvailable"] else [])
+def reportFlags (c : CompleteCtx) : ReportFlags :=
+  let has := fun (s : Option Scope) => s.any fun s => s.covers c.rplmn c.snpn
+  ⟨has c.connEstFail, has c.rlf, has c.successHo, has c.successPsCell⟩
 
-@[req "REQ-38331-5.3.3.4-069" "REQ-38331-5.3.3.4-070" "REQ-38331-5.3.3.4-071"
-  "REQ-38331-5.3.3.4-072"]
-def capabilityFields (mobilityHistory appLayer segmentation maxSegments : Bool) : List String :=
-  (if mobilityHistory then ["mobilityHistoryAvail"] else [])
-    ++ (if appLayer then ["measConfigReportAppLayerAvailable"] else [])
-    ++ (if segmentation then ["ul-RRC-Segmentation"] else [])
-    ++ (if maxSegments then ["ul-RRC-MaxCapaSegments"] else [])
+/-- `mobilityHistoryAvail`, `measConfigReportAppLayerAvailable` and
+`ul-RRC-MaxCapaSegments`. -/
+@[req "REQ-38331-5.3.3.4-069" "REQ-38331-5.3.3.4-070" "REQ-38331-5.3.3.4-072"]
+def capabilityFlags (c : CompleteCtx) : Bool × Bool × Bool :=
+  (c.mobilityHistory, c.keptAppConfig, c.segmentationByMaxCapa)
 
-@[req "REQ-38331-5.3.3.4-073" "REQ-38331-5.3.3.4-074" "REQ-38331-5.3.3.4-075"]
-def closingFields (speedStateInSib2 flightPath : Bool) : List String :=
-  (if speedStateInSib2 then ["mobilityState"] else [])
-    ++ (if flightPath then ["flightPathInfoAvailable"] else [])
+/-- `mobilityState` and `flightPathInfoAvailable`. -/
+@[req "REQ-38331-5.3.3.4-073" "REQ-38331-5.3.3.4-074"]
+def closingFields (c : CompleteCtx) : Option Nat × Bool :=
+  (if c.answersResumeOrSetup && c.speedStatePars then some c.mobilityState else none,
+    c.flightPath)
+
+structure SetupComplete where
+  sTmsi : Option TmsiValue
+  identityList : IdentityList
+  selectedPlmn : Nat
+  registeredAmf : Option RegisteredAmf
+  upperLists : Option (List Nat) × Bool
+  nodes : NodeIndications
+  measAvailable : Bool × Bool
+  log : LogFlags
+  sigLog : Option Bool
+  reports : ReportFlags
+  capability : Bool × Bool × Bool
+  closing : Option Nat × Bool
+  deriving Repr, DecidableEq
+
+/-- The message that goes to lower layers, which ends the procedure. -/
+@[req "REQ-38331-5.3.3.4-075"]
+def submitSetupComplete (c : CompleteCtx) : List SetupComplete :=
+  [{ sTmsi := sTmsiValue c, identityList := identityList c, selectedPlmn := c.selectedPlmn,
+     registeredAmf := registeredAmf c, upperLists := upperLists c, nodes := nodeIndications c,
+     measAvailable := measAvailability c, log := logFlags c, sigLog := sigLogAvailability c,
+     reports := reportFlags c, capability := capabilityFlags c, closing := closingFields c }]
+
+/-- Without a registered AMF no `guami-Type` is sent. -/
+theorem no_guami_without_amf (c : CompleteCtx) (h : c.registeredAmf = none) :
+    registeredAmf c = none := by
+  simp [registeredAmf, h]
 
 /-! ## A cell change while a request is pending (5.3.3.6, 5.3.13.6) -/
 
+inductive ReleaseCause where
+  | connectionFailure
+  | resumeFailure
+  deriving Repr, DecidableEq
+
 inductive CellChangeOutcome where
-  | goIdle (cause : String)
+  | goIdle (cause : ReleaseCause)
   | alleviateBarring
   | nothing
   deriving Repr, DecidableEq
@@ -238,19 +446,19 @@ inductive CellChangeOutcome where
 @[req "REQ-38331-5.3.3.6-001" "REQ-38331-5.3.3.6-002" "REQ-38331-5.3.3.6-003"
   "REQ-38331-5.3.3.6-004"]
 def cellChangeInSetup (t300OrT302 t390 : Bool) : CellChangeOutcome :=
-  if t300OrT302 then .goIdle "RRC connection failure"
+  if t300OrT302 then .goIdle .connectionFailure
   else if t390 then .alleviateBarring else .nothing
 
 @[req "REQ-38331-5.3.13.6-001" "REQ-38331-5.3.13.6-002" "REQ-38331-5.3.13.6-003"
   "REQ-38331-5.3.13.6-004"]
 def cellChangeInResume (t319OrT302OrSdt t390 : Bool) : CellChangeOutcome :=
-  if t319OrT302OrSdt then .goIdle "RRC Resume failure"
+  if t319OrT302OrSdt then .goIdle .resumeFailure
   else if t390 then .alleviateBarring else .nothing
 
 /-- A pending request never survives a cell change. -/
 theorem pending_request_abandoned (t390 : Bool) :
-    cellChangeInSetup true t390 = .goIdle "RRC connection failure" ∧
-      cellChangeInResume true t390 = .goIdle "RRC Resume failure" := by
+    cellChangeInSetup true t390 = .goIdle .connectionFailure ∧
+      cellChangeInResume true t390 = .goIdle .resumeFailure := by
   simp [cellChangeInSetup, cellChangeInResume]
 
 inductive PosStep where
@@ -324,7 +532,7 @@ def onCellChange (c : ResumeCellChange) : CellChangeOutcome × List PosStep :=
   (chain.1, chain.2 ++ enhancedPosReselection c.enhanced)
 
 theorem pending_takes_precedence (c : ResumeCellChange) (h : c.pending = true) :
-    (onCellChange c).1 = .goIdle "RRC Resume failure" := by
+    (onCellChange c).1 = .goIdle .resumeFailure := by
   simp [onCellChange, cellChangeInResume, h]
 
 /-- With `srs-PosRRC-Inactive` and no pending request or barring, a reselection
