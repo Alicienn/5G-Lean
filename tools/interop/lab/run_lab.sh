@@ -5,6 +5,10 @@
 #
 #   tools/interop/lab/run_lab.sh <output directory> [scenario...]
 #
+# The handover and service request scenarios (n2_handover, xn_handover,
+# service_request) use PacketRusher as gNBs and UE instead of UERANSIM: set
+# PACKETRUSHER to its binary (see build_packetrusher.sh).
+#
 # On a kernel without SCTP, set SCTP_SHIM to the shared object built from
 # ../sctp_shim.c; NGAP then runs over framed TCP (see that file).
 set -euo pipefail
@@ -26,7 +30,7 @@ fi
 
 save_logs() { # scenario
   mkdir -p "$out/logs/$1"
-  for c in amf smf upf gnb ue ausf udm; do
+  for c in amf smf upf gnb ue ausf udm packetrusher; do
     docker logs "interop-$c" > "$out/logs/$1/$c.log" 2>&1 || true
   done
 }
@@ -141,6 +145,57 @@ session() {
 wrong_key() { gnb_up; ue_up ue-wrong-key.yaml; sleep 8; }
 wrong_dnn() { gnb_up; ue_up ue-wrong-dnn.yaml; sleep 8; }
 wrong_slice() { gnb_up; ue_up ue-wrong-slice.yaml; sleep 8; }
+
+# PacketRusher: one UE and two gNBs (172.30.0.32 and .33) in one process, driven
+# through its control socket. The radio link and Xn are internal to it, so the
+# captures hold NGAP, the core interfaces and no user plane.
+pr_up() {
+  : "${PACKETRUSHER:?set PACKETRUSHER to the PacketRusher binary}"
+  start packetrusher 172.30.0.32 $UERANSIM --privileged \
+    -v "$PACKETRUSHER:/packetrusher:ro" -- \
+    "ip addr add 172.30.0.33/24 dev eth0 && exec /packetrusher --config /cfg/packetrusher.yml multi-ue --number-of-ues 1 --number-of-gnbs 2 --control-socket /tmp/pr.sock"
+  wait_log packetrusher "control" 20
+  sleep 3
+  pr wait
+}
+
+pr() { # action, extra options...
+  local action=$1
+  shift
+  docker exec interop-packetrusher /packetrusher control --socket /tmp/pr.sock \
+    --ue 1 --action "$action" "$@" >>"$out/control-$current.txt" 2>&1
+  sleep 3
+}
+
+n2_handover() {
+  pr_up
+  pr ng-handover --target 000009
+  pr ng-handover --target 000008
+  pr deregister
+}
+
+xn_handover() {
+  pr_up
+  pr xn-handover --target 000009
+  pr xn-handover --target 000008
+  pr deregister
+}
+
+# A service request that the UE triggers itself, then one triggered by paging
+# (downlink data while the UE is idle). In this order: after paging, the AMF
+# allocates a new 5G-GUTI, which PacketRusher ignores, so that a later service
+# request would be rejected.
+service_request() {
+  pr_up
+  local addr
+  addr="$(docker logs interop-smf 2>&1 | grep -o 'IPv4\[[0-9.]*' | head -1 | cut -d'[' -f2)"
+  pr idle
+  pr reconnect
+  pr idle
+  docker exec interop-upf ping -c 2 -W 3 "$addr" >/dev/null 2>&1 || true
+  sleep 5
+  pr deregister
+}
 
 current=none
 trap 'save_logs "$current"; [ -n "${KEEP:-}" ] || cleanup' EXIT
