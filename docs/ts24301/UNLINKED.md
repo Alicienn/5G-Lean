@@ -259,3 +259,5 @@ procedure for some purpose, with no condition or effect that a declaration could
 7.5.1-001 and -003 and 7.5.3-001 and -007 only introduce the lists of the sentences after them.
 
 7.7.2-002 only introduces the two choices of the sentences after it.
+
+9.9.4.27-001 only introduces the coding of the EBI bits.

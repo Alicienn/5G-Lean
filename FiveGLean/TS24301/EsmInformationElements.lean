@@ -95,7 +95,7 @@ def supportedProfiles (octet : Nat) : List Nat :=
 
 /-- Header compression configuration status (9.9.4.27) octet 3: EBI(0) spare in bit 1; a bit
 is 1 when the configuration of the bearer is not used. -/
-@[req "REQ-24301-9.9.4.27-001", req "REQ-24301-9.9.4.27-002"]
+@[req "REQ-24301-9.9.4.27-002"]
 def statusOctet3 (notUsed : Fin 7 → Bool) : Nat :=
   2 * ((List.finRange 7).map (fun i => (notUsed i).toNat * 2 ^ i.val)).sum
 

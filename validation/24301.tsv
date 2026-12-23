@@ -2720,3 +2720,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-9.9.4.2-003	FiveGLean.TS24301.BitR
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-006	FiveGLean.TS24301.BitRate.ambr_downlink	28775860b3dd8a4c	ac1a13d84916bbad	ce485130dde2529b	(encodeAmbr dl).ext = 250 ∧ (encodeAmbr dl).ext2 = 254
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-007	FiveGLean.TS24301.BitRate.ambr_uplink	ceaf169024e8988a	096cee1c14d101ca	a051600f2b6c27ef	(encodeAmbr ul).ext2 = 254
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-004	FiveGLean.TS24301.BitRate.readAmbrExt	d25d630c7641519a	8780c3c042fc5e42	1d55306f635ffd8f	min v 250
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.2-005	FiveGLean.TS24301.BitRate.readAmbrExt2	d0cedf62ebeaef8c	6455d724d149c2fc	0ba5257a1be75ab7	if v = 255 then 0 else v
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.29-002	FiveGLean.TS24301.BitRate.ambrUnit	7b0233a475850a1d	7ce0f61d991428a5	91c41f2bebc50d5b	unitsFrom3.getD (code - 3) 256000000000000
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.29-001	FiveGLean.TS24301.BitRate.extendedAmbr	8fd4f3b9b39c7175	cf533c0adcdc497e	d9f540fb19388f9b	if 65280000 < r then some r else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.30-003	FiveGLean.TS24301.BitRate.qosUnit	7b0233a475850a1d	b17ae2fdf65017af	892941005b89b043	unitsFrom3.getD (code - 3) 256000000000000
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.30-002	FiveGLean.TS24301.BitRate.extendedQos	58531ba0853db364	0ff17ac42d4f39ea	c5df6f03f400bc37	if 10000000 < r then some r else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.30-001	FiveGLean.TS24301.BitRate.extendedQos_other_zero	cc5ab2dd7ade3ced	8e1464e8add594e6	b466afdf195b968f	extendedQosField ul cu = cu ∧ extendedQosField dl cd = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.4-001	FiveGLean.TS24301.EsmIe.causeAtUe	74b6c8d2335aa88e	dd596eaec067d9d5	79ae98d024795607	if definedCauses.contains v then v else 0x22
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.4-002	FiveGLean.TS24301.EsmIe.causeAtNetwork	68462389225e1c4a	440e151ca8a22f66	31a021b98169cdc7	if definedCauses.contains v then v else 0x6F
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.10-002	FiveGLean.TS24301.EsmIe.type1_spare	beeca4663ca7b09e	d75dfad4812f3a18	3f6744cb94ccdfcb	pdnTypeOctet iei v / 8 % 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.23-002	FiveGLean.TS24301.EsmIe.type1_spare	df29067bc26bb499	d75dfad4812f3a18	3f6744cb94ccdfcb	controlPlaneOnly iei c / 2 % 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.25-002	FiveGLean.TS24301.EsmIe.type1_spare	e5479283760ad73a	d75dfad4812f3a18	3f6744cb94ccdfcb	releaseAssistance iei d / 4 % 4 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.5-001	FiveGLean.TS24301.EsmIe.type1_spare	65581b5fc0203685	d75dfad4812f3a18	3f6744cb94ccdfcb	informationTransferFlag iei r / 2 % 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.13A-001	FiveGLean.TS24301.EsmIe.octet_spare	b503e21fadc2ab18	8cfae14465fa8329	55c4307cd9e9f787	reattemptOctet r e / 4 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.20-004	FiveGLean.TS24301.EsmIe.octet_spare	4dd8ccf53bb81dba	8cfae14465fa8329	55c4307cd9e9f787	remoteAddressTypeOctet a t u / 32 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.21-001	FiveGLean.TS24301.EsmIe.octet_spare	7883c9a0f2842f75	8cfae14465fa8329	55c4307cd9e9f787	pkmfAddressTypeOctet v / 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.9-001	FiveGLean.TS24301.EsmIe.octet_spare	d7b2c1c6b810329f	8cfae14465fa8329	55c4307cd9e9f787	pdnAddressTypeOctet v / 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.22-003	FiveGLean.TS24301.EsmIe.rohc_spare	7286a5c5cfaa0d5b	33235e1dbe825b36	f636788c928c81f3	rohcProfilesOctet b / 128 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.22-001	FiveGLean.TS24301.EsmIe.supportedProfiles	7e35b680c3ffa9cc	045bb3f9a0374958	3e213905bf9aa587	if octet.testBit i then rohcProfileIds[i]?
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.22-002	FiveGLean.TS24301.EsmIe.supportedProfiles	0bfafa2ff7a868b8	045bb3f9a0374958	3e213905bf9aa587	0 :: (List.range 7)
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-9.9.4.27-001	FiveGLean.TS24301.EsmIe.statusOctet3	8cf0f294c9a271fd	b8c4559c21422d91	a8d66bc34631a1ab	only introduces the coding of the EBI bits
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.27-002	FiveGLean.TS24301.EsmIe.statusOctet3	39f7fa683b562862	b8c4559c21422d91	a8d66bc34631a1ab	2 * ((List.finRange 7)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.7A-001	FiveGLean.TS24301.EsmIe.notificationAtUe	2d18d84dde809f65	13d5fde72492ae27	978372aae58a6323	if 2 ≤ v ∧ v ≤ 127 then none else some v
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.10-001	FiveGLean.TS24301.EsmIe.pdnTypeAtNetwork	640d851ca587bb2c	7ebfbc9ec631b999	cbe7867d7c32cf9b	| 4 => some .ipv6
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.23-001	FiveGLean.TS24301.EsmIe.controlPlaneOnlyRead	cb16f4f65ad5024c	05ab178a01ced3c6	14a25d191b2b7087	if cpoi then some () else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.25-001	FiveGLean.TS24301.EsmIe.ddx	243c42c748cfe224	40e58ba1c297091e	80469ee79c4746ab	| 0 => .neither
