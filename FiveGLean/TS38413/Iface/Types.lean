@@ -195,6 +195,8 @@ structure SetupReq where
   plmns : List Nat
   defaultPagingDrx : Nat := 0
   retain : Bool := false
+  /-- S-NSSAIs supported for the broadcast PLMNs. -/
+  slices : List SNssai := defaultSlices
   /-- SNPNs supported per TAC, with their S-NSSAIs. -/
   snpn : List SnpnTaSupport := []
   extra : List NgIE := []
@@ -208,6 +210,8 @@ structure RanCfgUpdate where
   defaultPagingDrx : Option Nat := none
   ranNodeId : Option Val := none
   tnlToRemove : Option Val := none
+  /-- S-NSSAIs supported for the broadcast PLMNs of `tacs`. -/
+  slices : List SNssai := defaultSlices
   snpn : List SnpnTaSupport := []
   extra : List NgIE := []
   deriving Repr, Inhabited, BEq
@@ -275,6 +279,8 @@ inductive GnbEnv where
 /-- Static parameters of the AMF. -/
 structure AmfCfg where
   supports : Nat → Bool := fun _ => true
+  /-- S-NSSAIs of the items of the PLMN Support List. -/
+  slices : List SNssai := defaultSlices
   /-- PLMNs/SNPNs the AMF identifies. -/
   plmns : List Nat := []
   /-- RAT kinds the AMF supports: 0 NR (gNB), 1 ng-eNB, 2 N3IWF, 3 A-IoT only. -/
@@ -346,6 +352,8 @@ structure AmfState where
 
 /-- Content of an AMF CONFIGURATION UPDATE (absent = unchanged). -/
 structure AmfCfgUpdate where
+  /-- S-NSSAIs of the items of the PLMN Support List. -/
+  slices : List SNssai := defaultSlices
   name : Option (List Nat) := none
   guamis : Option (List Guami) := none
   plmnSupport : Option (List Nat) := none
