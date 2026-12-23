@@ -49,7 +49,8 @@ def accessUpdateMessage (a : AccessUpdate) : Msg :=
 @[req "REQ-24229-5.2.14-007" "REQ-24229-5.2.14-008" "REQ-24229-5.2.14-019" "REQ-24229-5.2.14-018"]
 theorem accessUpdate_ioi (a : AccessUpdate) :
     ((accessUpdateMessage a).header? "P-Charging-Vector").all
-      (fun h => h.paramValue? "orig-ioi" == some ("Type 1" ++ a.network) && !h.hasParam "term-ioi") = true := by
+      (fun h => h.paramValue? "orig-ioi" == some ("Type 1" ++ a.network) &&
+        !h.hasParam "term-ioi") = true := by
   simp [accessUpdateMessage, Msg.header?, hdr, pv, Header.paramValue?, Header.hasParam,
     Header.param?]
 

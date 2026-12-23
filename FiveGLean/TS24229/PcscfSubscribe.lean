@@ -80,7 +80,8 @@ theorem subscribe_outlives_registration (c : SubscribeContext) :
 @[req "REQ-24229-5.2.3-009" "REQ-24229-5.2.3-010"]
 theorem subscribe_no_term_ioi (c : SubscribeContext) :
     ((buildPcscfSubscribe c).header? "P-Charging-Vector").all
-      (fun h => h.paramValue? "orig-ioi" == some ("Type 1" ++ c.network) && !h.hasParam "term-ioi") = true := by
+      (fun h => h.paramValue? "orig-ioi" == some ("Type 1" ++ c.network) &&
+        !h.hasParam "term-ioi") = true := by
   simp [buildPcscfSubscribe, Msg.header?, hdr, pv, Header.paramValue?, Header.hasParam,
     Header.param?]
 
