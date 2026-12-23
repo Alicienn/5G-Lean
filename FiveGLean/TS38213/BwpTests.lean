@@ -374,9 +374,10 @@ def ci : List Bool := [false, false, false, false, true, false, false, false]
 -- DCI format 2_3
 #guard dci23Applicable true false
 #guard !dci23Applicable false false
-#guard dci23FieldLen .typeA 3 true true == 6 + 2 + 3
-#guard dci23FieldLen .typeA 3 false false == 6
-#guard dci23FieldLen .typeB 3 true false == 4
+#guard dci23FieldLen .typeA 3 true 3 == 6 + 2 + 3
+#guard dci23FieldLen .typeA 3 false 0 == 6
+#guard dci23FieldLen .typeA 3 false 1 == 7
+#guard dci23FieldLen .typeB 3 true 0 == 4
 #guard dci23StartBit true 10 20 == 20
 #guard dci23StartBit false 10 20 == 10
 

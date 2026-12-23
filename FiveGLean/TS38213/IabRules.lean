@@ -15,11 +15,6 @@ open Iab SlotFormat
 
 /-! ### Initial access of the IAB-MT -/
 
-/-- The UE statements of clauses 4 to 13 apply to the IAB-MT, and its initial access is that
-of a UE, with PRACH occasions of TS 38.211. -/
-@[req "REQ-38213-14-001" "REQ-38213-14-002" "REQ-38213-14-004" "REQ-38213-14-007"]
-def asUe {Procedure : Type} (ue : Procedure) : Procedure := ue
-
 /-- The association period comes from the PRACH configuration period; an association pattern
 period holds the association periods until the pattern repeats. -/
 @[req "REQ-38213-14-005" "REQ-38213-14-006"]

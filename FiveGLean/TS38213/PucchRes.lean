@@ -23,11 +23,6 @@ def nPrb (fr22 : Bool) (nrofPrbs : Option Nat) : Nat := if fr22 then nrofPrbs.ge
 @[req "REQ-38213-9.2.1-004"]
 def commonHopping (useInterlace : Bool) : Bool := !useInterlace
 
-/-- The PUCCH before dedicated configuration uses the spatial filter of the PUSCH scheduled by
-the RAR UL grant. -/
-@[req "REQ-38213-9.2.1-006"]
-def commonFilter {Filter : Type} (rarPuschFilter : Filter) : Filter := rarPuschFilter
-
 /-- Without a HARQ-ACK codebook configuration at most one HARQ-ACK bit is generated. -/
 @[req "REQ-38213-9.2.1-007"]
 def bitsOk (codebookProvided : Bool) (bits : Nat) : Bool := codebookProvided || decide (bits ≤ 1)

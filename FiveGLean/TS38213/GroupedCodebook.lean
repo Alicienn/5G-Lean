@@ -55,9 +55,6 @@ def consistent (dcis : List Dci) : Bool :=
   !(dcis.all (·.requested == some false)) ||
     (dcis.filterMap (·.group)).eraseDups.length ≤ 1
 
-@[req "REQ-38213-9.1.3.3-014"]
-theorem consistent_nil : consistent [] = true := rfl
-
 /-- The first codebook holds the DCI formats with the same `g` and `h(g)`, and those without
 `g` or `h` that are associated with them; at least one of them must give an `h(g)` value. -/
 @[req "REQ-38213-9.1.3.3-015" "REQ-38213-9.1.3.3-016" "REQ-38213-9.1.3.3-017"]
@@ -65,10 +62,6 @@ def inGroupCodebook (g : Nat) (h : Bool) (associated : Bool) (d : Dci) : Bool :=
   match d.group, d.nfi.bind toggle with
   | some g', some (h', _) => g' == g && h' == h
   | _, _ => associated
-
-/-- The first HARQ-ACK information excludes SPS PDSCH receptions. -/
-@[req "REQ-38213-9.1.3.3-019"]
-def firstInfo (dynamic _sps : List Bool) : List Bool := dynamic
 
 /-- With `g = 1` the first information is appended to the second, else the second to the
 first. -/
@@ -100,9 +93,5 @@ def daiForPusch (ulDai : Option Nat) (dlDai : Nat) : Nat := ulDai.getD dlDai
 is set only by another DCI format that indicates the same slot. -/
 @[req "REQ-38213-9.1.3.3-047"]
 def groupWithoutNfi (otherH : Option Bool) : Nat × Option Bool := (0, otherH)
-
-/-- The PUCCH or PUSCH that carries the codebook follows clauses 9.2.3 and 9.2.5. -/
-@[req "REQ-38213-9.1.3.3-048"]
-def resourceClauses : List String := ["9.2.3", "9.2.5"]
 
 end FiveGLean.TS38213.Grouped
