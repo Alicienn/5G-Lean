@@ -282,7 +282,7 @@ structure AmfCfg where
   supports : Nat → Bool := fun _ => true
   /-- S-NSSAIs of the items of the PLMN Support List. -/
   slices : List SNssai := defaultSlices
-  /-- PLMNs/SNPNs the AMF identifies. -/
+  /-- PLMNs the AMF identifies (the SNPNs it identifies are in `snpnSupport`). -/
   plmns : List Nat := []
   /-- RAT kinds the AMF supports: 0 NR (gNB), 1 ng-eNB, 2 N3IWF, 3 A-IoT only. -/
   ratSupported : Nat → Bool := fun _ => true
@@ -311,7 +311,7 @@ structure AmfCfg where
   backupNames : List (Guami × List Nat) := []
   /-- Extended Backup AMF Name of a served GUAMI, when available. -/
   extBackupNames : List (Guami × List Nat) := []
-  /-- SNPNs supported by the AMF, announced in the PLMN Support List. -/
+  /-- SNPNs the AMF identifies and supports, announced in the PLMN Support List. -/
   snpnSupport : List PlmnItem := []
   /-- Decodes the content of an open type (extension IEs). -/
   decodeOpen : OpenDec := defaultOpenDec

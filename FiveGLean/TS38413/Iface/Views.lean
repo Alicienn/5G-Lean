@@ -549,4 +549,17 @@ def snpnTaOf (dec : OpenDec) (v : Val) : List SnpnTaSupport :=
         pure ⟨t, p, nid, sl⟩
     | _, _ => []
 
+/-- The networks indicated in a `SupportedTAList`: the PLMN identity of each broadcast PLMN item,
+with the NID of its `NPN-Support` extension when the item is an SNPN. An item whose `NPN-Support`
+extension cannot be read identifies no network. -/
+def broadcastNetworksOf (dec : OpenDec) (v : Val) : List (Nat × Option Nat) :=
+  ((elems? v).getD []).flatMap fun it =>
+    (((comp? it 1).bind elems?).getD []).filterMap fun b => do
+      let p ← (comp? b 0).bind octetsNat?
+      if hasExt b 2 idNPNSupport then
+        let nid ← (extValue? dec "NPN-Support" b 2 idNPNSupport).bind npnNidOf
+        pure (p, some nid)
+      else
+        pure (p, none)
+
 end FiveGLean.TS38413.Iface
