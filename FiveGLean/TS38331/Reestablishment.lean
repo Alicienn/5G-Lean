@@ -1220,7 +1220,9 @@ theorem answer_updates_keys (c : AnswerCtx) (d : Config) :
     .currentCellIsPcell ∈ (onAnswer c d).2 ∧
       .key (.deriveKgNBFromKgNBOrNh c.ncc) ∈ (onAnswer c d).2 ∧
       .key (.derive .rrcEnc .current) ∈ (onAnswer c d).2 ∧
-      .key (.derive .rrcInt .current) ∈ (onAnswer c d).2 := by
+      .key (.derive .upEnc .current) ∈ (onAnswer c d).2 ∧
+      .key (.derive .rrcInt .current) ∈ (onAnswer c d).2 ∧
+      .key (.derive .upInt .current) ∈ (onAnswer c d).2 := by
   simp [onAnswer, Stage.then, keyUpdate]
 
 /-- The answer is verified, then integrity protection and ciphering resume on
@@ -1420,14 +1422,14 @@ def submit (c : Completion) (sib21 nonServingMii : Bool) (indicationBeforeFailur
 /-! ## Failure (5.3.7.6) -/
 
 /-- On T311 expiry after a radio link, handover or LTM switch failure the report
-records that no suitable cell was found. The transition to `RRC_IDLE` is in the
-UE machine. -/
+records that no suitable cell was found. Handover failure includes mobility from
+NR with voice fallback, so the triggers are those of `recordsCell`. The
+transition to `RRC_IDLE` is in the UE machine. -/
 @[req "REQ-38331-5.3.7.6-002"]
 def onT311Expiry (t : Trigger) (d : Config) : Config :=
-  match t with
-  | .radioLinkFailure | .syncFailure | .ltmSyncFailure _ =>
+  if recordsCell t then
     { d with rlfReport := { d.rlfReport with noSuitableCellFound := true } }
-  | _ => d
+  else d
 
 /-! ## Examples -/
 
