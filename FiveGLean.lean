@@ -1767,6 +1767,8 @@ import FiveGLean.TS36213.UlDlConfig
 import FiveGLean.TS36213.Assumptions
 import FiveGLean.TS36213.SlPools
 import FiveGLean.TS36213.SlSensing
+import FiveGLean.TS36213.SlChannels
+import FiveGLean.TS36213.SlPriority
 
 /-!
 # FiveGLean
