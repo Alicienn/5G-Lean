@@ -19,6 +19,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.2.3.3 | Network triggered service request | `NwServiceRequest` | Fixed: the Non-Allowed Area rejection was missing; a UE with a running back-off timer and no non-3GPP access ignored paging. |
 | 4.2.4 | UE configuration update | `DeregConfig` | Fixed: command sent to a CM-IDLE UE; sessions of a slice no longer allowed were kept; the AMF never accepted PDU sessions again after a required registration; the UE never started that registration on entering CM-IDLE. |
 | 4.2.6 | AN release | `DeregConfig` | Fixed: the optional deregistration only sent a message and kept the UE registered (also with an emergency session); secondary RAT usage data was dropped by the composed run. |
+| 4.2.2.2.2 | General registration | `Registration` | Fixed: the AMF ignored a Release Request indication; it released the signalling connection although the UE asked for PDU Sessions to be activated or the registration started in CM-CONNECTED. |
 | 4.3.2.2.1 | PDU session establishment, non-roaming and local breakout | `PduEstablishment` | Fixed: the (R)AN set up no resources when a "Preferred" user plane security policy could not be fulfilled; a failed establishment unsubscribed the session management data even with another session on the same DNN and S-NSSAI. |
 | 4.3.3.2 | PDU session modification, non-roaming | `PduModification` | Fixed: a QoS flow whose modification the (R)AN rejected was removed; it keeps its previous configuration (TS 38.413 clause 8.2.3.2). |
 | 4.3.4.2, 4.3.4.3 | PDU session release, non-roaming and home routed | `PduRelease` | Fixed: the skip indicator depended on a free input, while the SMF always includes it except to change an SSC mode 2 anchor; the AMF could release the SM context alone only on a status mismatch. |
@@ -34,7 +35,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 ## Not read in this review
 
-Modules not named above, among them registration (4.2.2.2), N4 procedures (4.4), EPS interworking (4.11), non-3GPP
+Modules not named above, among them N4 procedures (4.4), EPS interworking (4.11), non-3GPP
 access (4.12), policy, exposure and service clauses (4.15, 4.16, 5). Some were covered by
 earlier audits; this document makes no claim about them.
 
