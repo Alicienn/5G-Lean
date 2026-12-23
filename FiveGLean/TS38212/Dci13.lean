@@ -39,27 +39,23 @@ structure CellBlock where
   antennaBits : Nat
 
 /-- The frequency domain resource assignment block. -/
-@[req "REQ-38212-7.3.1.2.4-018" "REQ-38212-7.3.1.2.4-022" "REQ-38212-7.3.1.2.4-025"
-  "REQ-38212-7.3.1.2.4-026"]
+@[req "REQ-38212-7.3.1.2.4-022" "REQ-38212-7.3.1.2.4-025" "REQ-38212-7.3.1.2.4-026"]
 def CellBlock.freq (b : CellBlock) : Nat := freqBits b.alloc b.nRB b.start b.granularity b.nRBG
 
 /-- One new data indicator bit per schedulable PDSCH. -/
-@[req "REQ-38212-7.3.1.2.4-060" "REQ-38212-7.3.1.2.4-062" "REQ-38212-7.3.1.2.4-082"
-  "REQ-38212-7.3.1.2.4-084"]
+@[req "REQ-38212-7.3.1.2.4-062" "REQ-38212-7.3.1.2.4-084"]
 def CellBlock.ndi (b : CellBlock) : Nat := max 1 b.maxPdsch
 
 /-- `m_A × m_B` redundancy version bits. -/
-@[req "REQ-38212-7.3.1.2.4-064" "REQ-38212-7.3.1.2.4-067" "REQ-38212-7.3.1.2.4-071"
-  "REQ-38212-7.3.1.2.4-089"]
+@[req "REQ-38212-7.3.1.2.4-067" "REQ-38212-7.3.1.2.4-071" "REQ-38212-7.3.1.2.4-089"]
 def CellBlock.rv (b : CellBlock) : Nat := b.ndi * b.rvBits.val
 
 /-- MCS, new data indicator and redundancy version of one transport block. -/
-@[req "REQ-38212-7.3.1.2.4-056" "REQ-38212-7.3.1.2.4-058" "REQ-38212-7.3.1.2.4-080"]
+@[req "REQ-38212-7.3.1.2.4-058" "REQ-38212-7.3.1.2.4-080"]
 def CellBlock.transportBlock (b : CellBlock) : Nat := 5 + b.ndi + b.rv
 
 /-- All blocks of a cell; the second transport block only for cells with two codewords. -/
-@[req "REQ-38212-7.3.1.2.4-054" "REQ-38212-7.3.1.2.4-075" "REQ-38212-7.3.1.2.4-099"
-  "REQ-38212-7.3.1.2.4-101"]
+@[req "REQ-38212-7.3.1.2.4-054" "REQ-38212-7.3.1.2.4-075" "REQ-38212-7.3.1.2.4-101"]
 def CellBlock.bits (b : CellBlock) : Nat :=
   b.freq + b.transportBlock + (if b.twoCodewords then b.transportBlock else 0) + b.harqBits.val
 
@@ -72,7 +68,7 @@ inductive PortsType
 
 /-- The antenna port field: with type 1A one field wide enough for every cell of the set, with
 type 2 one block per scheduled cell. -/
-@[req "REQ-38212-7.3.1.2.4-124" "REQ-38212-7.3.1.2.4-127" "REQ-38212-7.3.1.2.4-130"]
+@[req "REQ-38212-7.3.1.2.4-124"]
 def portBits (t : PortsType) (set scheduled : List CellBlock) : Nat :=
   match t with
   | .type1a => (set.map (·.antennaBits)).foldr max 0
@@ -123,13 +119,12 @@ structure Common where
   mgCancellation : Bool
 
 /-- Identifier, cell set, scheduled cells and bandwidth part. -/
-@[req "REQ-38212-7.3.1.2.4-003" "REQ-38212-7.3.1.2.4-006" "REQ-38212-7.3.1.2.4-009"
-  "REQ-38212-7.3.1.2.4-008"]
+@[req "REQ-38212-7.3.1.2.4-003" "REQ-38212-7.3.1.2.4-007" "REQ-38212-7.3.1.2.4-008"
+  "REQ-38212-7.3.1.2.4-009"]
 def Common.head (c : Common) : List Nat := [1, clog c.nCellSets, clog c.nCombos, bwpBits c.nBwpMax]
 
 /-- Time domain resource assignment to the ZP CSI-RS trigger. -/
-@[req "REQ-38212-7.3.1.2.4-033" "REQ-38212-7.3.1.2.4-035" "REQ-38212-7.3.1.2.4-044"
-  "REQ-38212-7.3.1.2.4-049"]
+@[req "REQ-38212-7.3.1.2.4-035"]
 def Common.schedule (c : Common) : List Nat :=
   [clog c.nTdra, flag c.vrb, flag c.bundling, clog c.nRateMatch, clog c.nZp]
 
@@ -141,8 +136,7 @@ def Common.feedback (c : Common) : List Nat :=
    clog c.nEnhType3, flag c.harqRetx]
 
 /-- TCI to the measurement gap cancellation. -/
-@[req "REQ-38212-7.3.1.2.4-135" "REQ-38212-7.3.1.2.4-158" "REQ-38212-7.3.1.2.4-169"
-  "REQ-38212-7.3.1.2.4-190"]
+@[req "REQ-38212-7.3.1.2.4-158" "REQ-38212-7.3.1.2.4-169" "REQ-38212-7.3.1.2.4-190"]
 def Common.tail (c : Common) : List Nat :=
   [clog c.nTci, clog c.nSrs, clog c.nSrsOffset, 1, flag c.priority, clog c.nAccess,
    flag c.minSchedulingOffset, c.dormancyGroups,
@@ -153,7 +147,6 @@ def Common.bits (c : Common) : Nat :=
   c.head.sum + c.schedule.sum + c.feedback.sum + c.tail.sum
 
 /-- The information bits for the cells `scheduled` out of the cell set `set`. -/
-@[req "REQ-38212-7.3.1.2.4-001" "REQ-38212-7.3.1.2.4-007"]
 def size (c : Common) (set scheduled : List CellBlock) : Nat :=
   c.bits + (scheduled.map CellBlock.bits).sum + portBits c.portsType set scheduled
 
