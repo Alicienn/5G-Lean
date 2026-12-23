@@ -79,8 +79,7 @@ def onAssociated (s : State) : State × List Action :=
 /-- Failure of all WLANs: status by cause, stop T351 and monitoring, report.
 The WLAN measurement entries are removed for the UE internal problem, where the
 text nests that step. -/
-@[req "REQ-36331-5.6.15.4-005" "REQ-36331-5.6.15.4-006" "REQ-36331-5.6.15.4-008"
-  "REQ-36331-5.6.15.4-009"]
+@[req "REQ-36331-5.6.15.4-008" "REQ-36331-5.6.15.4-009"]
 def onFailure (s : State) (st : Status) : State × List Action :=
   ({ s with
       status := some st, lastReported := some st, t351 := false, monitoring := false,
@@ -127,7 +126,9 @@ inductive Event
   | t351Expiry
   deriving Repr, DecidableEq
 
-/-- One event; nothing happens once monitoring has stopped. -/
+/-- One event; nothing happens once monitoring has stopped. The cause of a
+failure decides the status. -/
+@[req "REQ-36331-5.6.15.4-005" "REQ-36331-5.6.15.4-006"]
 def step (s : State) (e : Event) : State × List Action :=
   if !s.monitoring then (s, [])
   else match e with

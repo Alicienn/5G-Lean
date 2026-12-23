@@ -23,7 +23,7 @@ structure DialogTokens where
   deriving Repr
 
 /-- A token names the original dialog (or transaction) and is never reused. -/
-@[req "REQ-24229-5.4.3.4-001" "REQ-24229-5.4.3.4-002" "REQ-24229-5.4.3.4-003"]
+@[req "REQ-24229-5.4.3.4-001" "REQ-24229-5.4.3.4-002" "REQ-24229-I.3.2.2-001"]
 def DialogTokens.issue (t : DialogTokens) (dialog : String) : Nat × DialogTokens :=
   (t.next, { next := t.next + 1, issued := (t.next, dialog) :: t.issued })
 
@@ -42,12 +42,10 @@ structure DigestChallenge where
   deriving DecidableEq, Repr
 
 /-- The challenge of a 407: the registration's parameters with a new nonce and count 1. -/
-@[req "REQ-24229-5.4.3.6.1-004" "REQ-24229-5.4.3.6.1-005" "REQ-24229-5.4.3.6.1-006"
-  "REQ-24229-5.4.3.6.1-007"]
+@[req "REQ-24229-5.4.3.6.1-005" "REQ-24229-5.4.3.6.1-007" "REQ-24229-5.4.3.6.1-009"]
 def proxyChallenge (registration : DigestChallenge) (nonce : String) : DigestChallenge × Nat :=
   ({ registration with nonce := nonce }, 1)
 
-@[req "REQ-24229-5.4.3.6.1-008" "REQ-24229-5.4.3.6.1-009"]
 theorem proxyChallenge_keeps (r : DigestChallenge) (n : String) :
     (proxyChallenge r n).1.realm = r.realm ∧ (proxyChallenge r n).1.qop = r.qop := ⟨rfl, rfl⟩
 
@@ -103,8 +101,6 @@ def checkDigest (e : DigestExpect) : Option DigestAnswer → DigestResult
       else .failed
 
 /-- Verified only with the right response, a valid nonce and an expected nonce count. -/
-@[req "REQ-24229-5.4.3.6.1-014" "REQ-24229-5.4.3.6.1-015" "REQ-24229-5.4.3.6.1-016"
-  "REQ-24229-5.4.3.6.1-017"]
 theorem checkDigest_verified (e : DigestExpect) (a : DigestAnswer)
     (h : checkDigest e (some a) = .verified) :
     a.response = some e.response ∧ e.validNonces.contains a.nonce = true := by
@@ -125,7 +121,7 @@ theorem checkDigest_verified (e : DigestExpect) (a : DigestAnswer)
 
 /-- Who is challenged: the identity in P-Asserted-Identity, which must be registered (else
 400, or silently discarded). -/
-@[req "REQ-24229-5.4.3.6.1-001" "REQ-24229-5.4.3.6.1-002" "REQ-24229-5.4.3.6.1-003"]
+@[req "REQ-24229-5.4.3.6.1-002" "REQ-24229-5.4.3.6.1-003"]
 def challengedIdentity (registered : String → Bool) (asserted : Option String) :
     Nat ⊕ String :=
   match asserted with
@@ -133,15 +129,14 @@ def challengedIdentity (registered : String → Bool) (asserted : Option String)
   | none => .inl 400
 
 /-- After a failed attempt: a new 407, a 403 or silence. -/
-@[req "REQ-24229-5.4.3.6.1-018" "REQ-24229-5.4.3.6.1-019" "REQ-24229-5.4.3.6.1-020"
-  "REQ-24229-5.4.3.6.1-021"]
+@[req "REQ-24229-5.4.3.6.1-019" "REQ-24229-5.4.3.6.1-020" "REQ-24229-5.4.3.6.1-021"
+  "REQ-24229-5.4.3.6.1-022"]
 def afterFailure (choice : Nat) : Option Nat :=
   if choice = 0 then some 407 else if choice = 1 then some 403 else none
 
 /-- A verified request continues; a new nonce is remembered as valid and the timer stops; an
 expired timer fails the attempt. -/
-@[req "REQ-24229-5.4.3.6.1-022" "REQ-24229-5.4.3.6.1-023" "REQ-24229-5.4.3.6.1-024"
-  "REQ-24229-5.4.3.6.1-025"]
+@[req "REQ-24229-5.4.3.6.1-023" "REQ-24229-5.4.3.6.1-025"]
 def onVerified (validNonces : List String) (nonce : String) (awaiting : Bool) :
     List String × Bool :=
   (if awaiting then nonce :: validNonces else validNonces, false)
@@ -152,7 +147,7 @@ def requestAwaitAuthExpired : DigestResult := .failed
 /-- A valid response for an invalid nonce, a wrong count or missing parameters: a 407 with a
 fresh nonce and "stale=true". When an AS cannot be reached because of overload, the default
 handling applies. -/
-@[req "REQ-24229-5.4.3.6.2-001" "REQ-24229-5.4.3.6.2-002" "REQ-24229-5.4.3.6.2-003"]
+@[req "REQ-24229-5.4.3.6.2-001" "REQ-24229-5.4.3.6.2-002"]
 def staleChallenge (nonce : String) : Msg :=
   { start := .response 407, headers :=
       [{ name := "Proxy-Authenticate", value := "Digest",
@@ -167,12 +162,39 @@ def proxyFieldsOk (requestUri : String) (expectedCount count : Nat) (auth : Head
   auth.paramValue? "uri" == some requestUri && auth.hasParam "cnonce" && auth.hasParam "nc" &&
     decide (expectedCount ≤ count)
 
-@[req "REQ-24229-5.4.3.6.1-027" "REQ-24229-5.4.3.6.1-028" "REQ-24229-5.4.3.6.1-029"]
+@[req "REQ-24229-5.4.3.6.1-027" "REQ-24229-5.4.3.6.1-028" "REQ-24229-5.4.3.6.1-029"
+  "REQ-24229-5.4.3.6.1-016"]
 theorem proxyFields_checked (u : String) (e n : Nat) (a : Header)
     (h : proxyFieldsOk u e n a = true) :
     a.paramValue? "uri" = some u ∧ a.hasParam "cnonce" = true ∧ a.hasParam "nc" = true ∧
       e ≤ n := by
   simp only [proxyFieldsOk, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
   exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
+
+/-- An answer for another realm is not accepted. -/
+@[req "REQ-24229-5.4.3.6.1-014"]
+theorem checkDigest_realm (e : DigestExpect) (a : DigestAnswer) (r : String)
+    (hr : a.response = some r) (h : a.realm ≠ e.challenge.realm) :
+    checkDigest e (some a) = .stale := by
+  simp [checkDigest, hr, h]
+
+/-- An answer for a nonce that is not valid is stale. -/
+@[req "REQ-24229-5.4.3.6.1-015"]
+theorem checkDigest_nonce (e : DigestExpect) (a : DigestAnswer) (r : String)
+    (hr : a.response = some r) (h : e.validNonces.contains a.nonce = false) :
+    checkDigest e (some a) = .stale := by
+  simp only [checkDigest, hr, h]
+  split <;> simp
+
+/-- A fully matching answer verifies the user. -/
+@[req "REQ-24229-5.4.3.6.1-024"]
+theorem checkDigest_accepts (e : DigestExpect) (a : DigestAnswer)
+    (hr : a.response = some e.response) (hu : a.username = e.privateId)
+    (hm : a.realm = e.challenge.realm) (hg : a.algorithm = e.challenge.algorithm)
+    (hi : a.uri = e.requestUri) (hc : a.hasCnonce = true)
+    (hn : e.validNonces.contains a.nonce = true) (hk : a.nc = e.nc) :
+    checkDigest e (some a) = .verified := by
+  simp only [checkDigest, hr, hu, hm, hg, hi, hc, hn, hk]
+  simp
 
 end FiveGLean.TS24229

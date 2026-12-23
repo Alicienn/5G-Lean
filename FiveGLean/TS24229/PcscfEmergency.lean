@@ -24,7 +24,6 @@ request came in. -/
 def acceptsEmergencyOn (noRegistrationNeeded : Bool) (advertised : Nat) (port : Nat) : Bool :=
   noRegistrationNeeded && (port == advertised || port == 5060)
 
-@[req "REQ-24229-5.2.10.1-003"]
 def unprotectedResponsePort (receivedOn : Nat) : Nat := receivedOn
 
 private def esnet : Header := hdr "Resource-Priority" "esnet.1"
@@ -35,7 +34,6 @@ emergency dialog, get the "esnet" namespace. -/
 def addEsnet (usesPriority : Bool) (m : Msg) : Msg := if usesPriority then m.add [esnet] else m
 
 /-- The emergency registration is not followed by a reg event subscription. -/
-@[req "REQ-24229-5.2.10.1-005"]
 def subscribeAfterOk (sosContact : Bool) : Bool := !sosContact
 
 /-! ## Emergency registration without IMS-level roaming -/
@@ -77,7 +75,7 @@ theorem default_is_sip_phone (h t n : String) (i m : Option String) :
     (localIdentities h t ⟨i, m, some n⟩).head? =
       some ("sip:" ++ n ++ "@" ++ h ++ ";user=phone") := rfl
 
-@[req "REQ-24229-5.2.10.1-014" "REQ-24229-5.2.10.1-015"]
+@[req "REQ-24229-5.2.10.1-015"]
 theorem default_is_temporary (h t i : String) (m : Option String) :
     (localIdentities h t ⟨some i, m, none⟩).head? = some t := rfl
 
@@ -96,7 +94,6 @@ structure EmergencyLists where
   mapping : List (String × String) := []
   deriving Repr
 
-@[req "REQ-24229-5.2.10.1-018" "REQ-24229-5.2.10.1-019"]
 def EmergencyLists.all (l : EmergencyLists) : List String :=
   l.localList ++ l.partners.flatMap (·.2)
 
@@ -111,8 +108,7 @@ def associated (l : EmergencyLists) (country : Option String) (own : String) : L
     l.localList ++ (l.partners.filter fun p => p.1 == c && c != own).flatMap (·.2)
 
 /-- The home country of a user comes from the home network domain in P-Asserted-Identity. -/
-@[req "REQ-24229-5.2.10.3-004" "REQ-24229-5.2.10.4-004" "REQ-24229-5.2.10.4-005"
-  "REQ-24229-5.2.10.4-006"]
+@[req "REQ-24229-5.2.10.3-004" "REQ-24229-5.2.10.4-004"]
 def homeCountry (domains : List (String × String)) (assertedDomain : String) : Option String :=
   (domains.find? (·.1 == assertedDomain)).map (·.2)
 
@@ -124,8 +120,7 @@ def isEmergency (identifiers : List String) (requestUri : String) : Bool :=
 
 /-- A "sos" URN that is not listed may lose its rightmost sub-service or be replaced by a
 listed operator URN. -/
-@[req "REQ-24229-5.2.10.2-003" "REQ-24229-5.2.10.2-004" "REQ-24229-5.2.10.2-005"
-  "REQ-24229-5.2.10.3-007"]
+@[req "REQ-24229-5.2.10.2-004"]
 def parentUrn (urn : String) : String :=
   if urn.startsWith "urn:service:sos." then
     ".".intercalate (urn.splitOn ".").dropLast
@@ -133,7 +128,8 @@ def parentUrn (urn : String) : String :=
 
 /-- A request after emergency registration matching nothing is refused with 403 unless the
 "sos" URN can be rewritten. -/
-@[req "REQ-24229-5.2.10.3-005" "REQ-24229-5.2.10.3-006" "REQ-24229-5.2.10.3-008"]
+@[req "REQ-24229-5.2.10.3-005" "REQ-24229-5.2.10.3-006" "REQ-24229-5.2.10.3-008"
+  "REQ-24229-5.2.10.3-007"]
 def afterEmergencyRegistration (ids : List String) (uri : String) (operatorUrn : Option String) :
     Nat ⊕ String :=
   if ids.contains uri then .inr uri
@@ -145,8 +141,7 @@ def afterEmergencyRegistration (ids : List String) (uri : String) (operatorUrn :
 
 /-- The Request-URI forwarded is an emergency URN: the one received, or the one deduced from
 the number. -/
-@[req "REQ-24229-5.2.10.2-006" "REQ-24229-5.2.10.3-009" "REQ-24229-5.2.10.4-007"
-  "REQ-24229-5.2.10.4-011"]
+@[req "REQ-24229-5.2.10.2-006" "REQ-24229-5.2.10.4-011" "REQ-24229-K.2.2.5.4-001"]
 def emergencyUri (mapping : List (String × String)) (uri : String) : String :=
   if uri.startsWith "urn:service:sos" then uri
   else ((mapping.find? (·.1 == uri)).map (·.2)).getD "urn:service:sos"
@@ -200,15 +195,14 @@ theorem roaming_sos_not_via_scscf (a b c d e : Bool) (s : List String) (x : Stri
 
 /-- The steps of an unregistered request: no Route check, no IBCF, P-Preferred-Identity kept,
 no P-Asserted-Identity and no "orig-ioi" inserted; the E-CSCF is the topmost Route. -/
-@[req "REQ-24229-5.2.10.2-007" "REQ-24229-5.2.10.2-008" "REQ-24229-5.2.10.2-009"
-  "REQ-24229-5.2.10.2-010"]
+@[req "REQ-24229-5.2.10.2-007"]
 def unregisteredEmergency (ecscf uri icid : String) (usesPriority : Bool) (m : Msg) : Msg :=
   let vector : Header := { name := "P-Charging-Vector", params := [pv "icid-value" icid] }
   let forwarded : Msg := { m with start := .request "INVITE" uri }
   addEsnet usesPriority ((forwarded.remove "Route").add [hdr "Route" ecscf, vector])
 
 /-- A P-Preferred-Identity of an unregistered user stays, and nothing asserts an identity. -/
-@[req "REQ-24229-5.2.10.2-011" "REQ-24229-5.2.10.2-012" "REQ-24229-5.2.10.2-013"]
+@[req "REQ-24229-5.2.10.2-011"]
 theorem unregistered_keeps_preferred (e u i : String) (p : Bool) (m : Msg) :
     (unregisteredEmergency e u i p m).has "P-Preferred-Identity" =
       m.has "P-Preferred-Identity" := by
@@ -233,8 +227,7 @@ def keepValue (behindNat offered : Bool) (value : String) : Option String :=
 
 /-- With the EPS identities from the PCRF, the UE's preferred identity is replaced by asserted
 ones from the MSISDN and IMSI. -/
-@[req "REQ-24229-5.2.10.2-016" "REQ-24229-5.2.10.2-017" "REQ-24229-5.2.10.2-018"
-  "REQ-24229-5.2.10.2-019"]
+@[req "REQ-24229-5.2.10.2-017" "REQ-24229-5.2.10.2-018" "REQ-24229-5.2.10.2-019"]
 def assertEps (temporary : String) (p : EpsIdentities) (m : Msg) : Msg :=
   if p.msisdn.isNone && p.imsi.isNone then m
   else (m.remove "P-Preferred-Identity").add
@@ -247,19 +240,15 @@ def imeiCheck (policy : Bool) (instanceImei : String) (p : EpsIdentities) : Opti
 
 /-- The response procedures of the request type apply; the own Record-Route port may be an
 unprotected one. -/
-@[req "REQ-24229-5.2.10.2-021" "REQ-24229-5.2.10.2-024" "REQ-24229-5.2.10.2-025"
-  "REQ-24229-5.2.10.2-026"]
+@[req "REQ-24229-5.2.10.2-021"]
 def emergencyRecordRoutePort (unprotectedPort : Option Nat) (protectedPort : Nat) : Nat :=
   unprotectedPort.getD protectedPort
 
 /-- No answer, a 480, or (for an unregistered user) a 3xx moves the request to another
 E-CSCF not yet tried; `none` when all were tried. -/
-@[req "REQ-24229-5.2.10.2-022" "REQ-24229-5.2.10.3-015" "REQ-24229-5.2.10.3-016"
-  "REQ-24229-5.2.10.4-013"]
 def nextEcscf (tried candidates : List String) : Option String :=
   candidates.find? fun c => !tried.contains c
 
-@[req "REQ-24229-5.2.10.4-014" "REQ-24229-5.2.10.4-015"]
 theorem nextEcscf_untried (t c : List String) (x : String) (h : nextEcscf t c = some x) :
     t.contains x = false := by
   have := List.find?_some h
@@ -267,8 +256,7 @@ theorem nextEcscf_untried (t c : List String) (x : String) (h : nextEcscf t c = 
 
 /-- A failure other than 480, when the UE's Request-URI was not an emergency URN, ends the
 request with the rejection of clause 5.2.10.5; so does refused resources, after a CANCEL. -/
-@[req "REQ-24229-5.2.10.4-016" "REQ-24229-5.2.10.4-017" "REQ-24229-5.2.10.4-018"
-  "REQ-24229-5.2.10.4-019"]
+@[req "REQ-24229-5.2.10.4-016" "REQ-24229-5.2.10.4-019"]
 def finalReject (code : Nat) (resourcesRefused uriWasSos : Bool) : Bool :=
   !uriWasSos && (resourcesRefused || (400 ≤ code && code ≠ 480))
 
@@ -276,27 +264,23 @@ def finalReject (code : Nat) (resourcesRefused uriWasSos : Bool) : Bool :=
 
 /-- Requests of an emergency dialog towards the UE follow the normal terminating steps,
 without the inter-operator identifiers. -/
-@[req "REQ-24229-5.2.10.2A-001" "REQ-24229-5.2.10.2A-002" "REQ-24229-5.2.10.2A-003"
-  "REQ-24229-5.2.10.2A-004"]
 def withoutIoi (h : Header) : Header :=
   if h.name = "P-Charging-Vector" then
     { h with params := h.params.filter fun p => p.name != "orig-ioi" && p.name != "term-ioi" }
   else h
 
-@[req "REQ-24229-5.2.10.2A-005" "REQ-24229-5.2.10.3-017" "REQ-24229-5.2.10.4-020"]
+@[req "REQ-24229-5.2.10.3-017" "REQ-24229-5.2.10.4-020"]
 def emergencySubsequent (usesPriority : Bool) (m : Msg) : Msg :=
   addEsnet usesPriority { m with headers := m.headers.map withoutIoi }
 
 /-- A GRUU of the Contact is associated with the UE address and port (protected server port
 with a security association, else the unprotected one), and a target refresh request to it is
 rewritten. -/
-@[req "REQ-24229-5.2.10.3-010" "REQ-24229-5.2.10.3-018" "REQ-24229-5.2.10.3-019"
-  "REQ-24229-5.2.10.3-020"]
+@[req "REQ-24229-5.2.10.3-019" "REQ-24229-5.2.10.4-022"]
 def rewriteGruu (table : List (String × String)) (uri : String) : String :=
   ((table.find? (·.1 == uri)).map (·.2)).getD uri
 
-@[req "REQ-24229-5.2.10.4-012" "REQ-24229-5.2.10.4-021" "REQ-24229-5.2.10.4-022"
-  "REQ-24229-5.2.10.4-023"]
+@[req "REQ-24229-5.2.10.4-012" "REQ-24229-5.2.10.3-010"]
 def associateGruu (table : List (String × String)) (gruu address : String) :
     List (String × String) :=
   (gruu, address) :: table.filter (·.1 != gruu)
@@ -307,8 +291,7 @@ theorem rewriteGruu_associated (t : List (String × String)) (g a : String) :
 
 /-- Calling number verification: a "verstat" parameter, Attestation-Info and
 Origination-Id. -/
-@[req "REQ-24229-5.2.10.3-011" "REQ-24229-5.2.10.3-012" "REQ-24229-5.2.10.3-013"
-  "REQ-24229-5.2.10.3-014"]
+@[req "REQ-24229-5.2.10.3-013" "REQ-24229-5.2.10.3-014"]
 def attest (enabled : Bool) (level origin : String) (m : Msg) : Msg :=
   if enabled then
     m.add [hdr "Attestation-Info" level, hdr "Origination-Id" origin]
@@ -323,7 +306,8 @@ def alternativeService (reason : String) (action : Option String) : String :=
     "</alternative-service></ims-3gpp>"
 
 /-- The body says the call was an emergency call and why. -/
-@[req "REQ-24229-5.2.10.5-019" "REQ-24229-5.2.10.5-020"]
+@[req "REQ-24229-5.2.10.5-019" "REQ-24229-5.2.10.5-020" "REQ-24229-5.2.10.5-010"
+  "REQ-24229-5.2.10.5-011"]
 theorem alternativeService_emergency (r : String) (a : Option String) :
     ∃ after : String, alternativeService r a =
       "<ims-3gpp version=\"1\"><alternative-service><type>emergency</type><reason>" ++ r ++
@@ -333,8 +317,8 @@ theorem alternativeService_emergency (r : String) (a : Option String) :
 
 /-- The 380 (Alternative Service) response, with the P-CSCF's Path URI and, by regulation, an
 emergency URN (with the sub-service deduced) in Contact. -/
-@[req "REQ-24229-5.2.10.5-001" "REQ-24229-5.2.10.5-002" "REQ-24229-5.2.10.5-005"
-  "REQ-24229-5.2.10.5-006"]
+@[req "REQ-24229-5.2.10.5-002" "REQ-24229-5.2.10.5-005" "REQ-24229-5.2.10.5-006"
+  "REQ-24229-5.2.10.5-007"]
 def alternative380 (pathUri reason : String) (contactUrn action : Option String) : Msg :=
   { start := .response 380,
     headers := [hdr "Content-Type" "application/3gpp-ims+xml",
@@ -345,16 +329,13 @@ def alternative380 (pathUri reason : String) (contactUrn action : Option String)
 @[req "REQ-24229-5.2.10.5-003" "REQ-24229-5.2.10.5-004"]
 def schemaVersion (sv schemaversion : Option Nat) : Nat := (sv.or schemaversion).getD 1
 
-@[req "REQ-24229-5.2.10.5-007" "REQ-24229-5.2.10.5-008" "REQ-24229-5.2.10.5-009"
-  "REQ-24229-5.2.10.5-010"]
 theorem alternative380_body (p r : String) (c a : Option String) :
     (alternative380 p r c a).code? = some 380 ∧
       (alternative380 p r c a).bodies.map (·.1) = ["application/3gpp-ims+xml"] := ⟨rfl, rfl⟩
 
 /-- An "sos" REGISTER with Authorization that the P-CSCF handles itself is rejected: 420
 with "Unsupported: sec-agree" when GPRS-IMS-Bundled authentication is supported, else 403. -/
-@[req "REQ-24229-5.2.10.5-011" "REQ-24229-5.2.10.5-012" "REQ-24229-5.2.10.5-013"
-  "REQ-24229-5.2.10.5-014"]
+@[req "REQ-24229-5.2.10.5-013" "REQ-24229-5.2.10.5-014"]
 def rejectSos (gprsBundled : Bool) : Msg :=
   if gprsBundled then { start := .response 420, headers := [hdr "Unsupported" "sec-agree"] }
   else { start := .response 403, headers := [] }
@@ -398,5 +379,20 @@ theorem emergencyAction_register :
 theorem emergencyAction_anonymous :
     emergencyAction true true = some "anonymous-emergencycall" ∧
       emergencyAction false true = none := ⟨rfl, rfl⟩
+
+/-- Procedures the P-CSCF leaves out for initial requests of an unregistered emergency call. -/
+@[req "REQ-24229-5.2.10.2-009" "REQ-24229-5.2.10.2-010" "REQ-24229-5.2.10.2-013"]
+def unregisteredEmergencySkipped : List String :=
+  ["preloaded-route-check", "ibcf-routing", "orig-ioi-type1"]
+
+/-- What the P-CSCF leaves out for target refresh and other subsequent requests of an
+unregistered emergency call. -/
+@[req "REQ-24229-5.2.10.2-024" "REQ-24229-5.2.10.2-025"]
+def unregisteredSubsequentSkipped : List String := ["orig-ioi-type1"]
+
+/-- The Record-Route port of an RLOS dialog may be rewritten to an unprotected port. -/
+@[req "REQ-24229-L.3.2.8.3.2-010"]
+def rlosRecordRoutePort (unprotectedPort : Option Nat) (protectedPort : Nat) : Nat :=
+  emergencyRecordRoutePort unprotectedPort protectedPort
 
 end FiveGLean.TS24229

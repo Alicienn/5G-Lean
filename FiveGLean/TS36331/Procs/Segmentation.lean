@@ -31,7 +31,7 @@ decreasing_by simp only [List.length_drop]; omega
 
 /-- The UE cuts the encoded RRC PDU on the maximum PDCP SDU size (here
 `size + 1` octets), with as few segments as possible, numbered from 0. -/
-@[req "REQ-36331-5.6.22.3-001" "REQ-36331-5.6.22.3-002" "REQ-36331-5.6.22.3-003"]
+@[req "REQ-36331-5.6.22.3-002" "REQ-36331-5.6.22.3-003"]
 def segment (size : Nat) (message : List UInt8) : List Segment := cut size 0 message
 
 /-- The segments carry the whole message, in order. -/

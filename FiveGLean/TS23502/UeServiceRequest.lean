@@ -99,16 +99,33 @@ def ueMayInitiate (ue : UeCtx) (release : Bool) : Bool :=
   (!release || (ue.multiUsim && !ue.regulatoryOngoing && !ue.emergencyCallbackWindow))
 
 /-- The UE answers paging with a Reject Paging Indication only when it is able to and
-wants to; a Multi-USIM UE may decide not to accept the paging. -/
-@[req "REQ-23502-4.2.3.2-007" "REQ-23502-4.2.3.2-016"]
+wants to. -/
+@[req "REQ-23502-4.2.3.2-007"]
 def ueRejectPagingIndication (able wants : Bool) : Bool := able && wants
 
-/-- The Release Request indication and Paging Restriction Information are well formed:
-in CM-CONNECTED the restriction is optional, in CM-IDLE the Release Request carries no
-restriction (it deletes it). -/
+/-- A Multi-USIM UE in CM-IDLE state that decides not to accept the paging, and is able to
+send the message, sends a Service Request with a Reject Paging Indication and optionally
+Paging Restriction Information. `none` means that no such message is sent; `some r` that
+it is sent with restriction information `r`. -/
+@[req "REQ-23502-4.2.3.2-016"]
+def multiUsimRejectPaging (ue : UeCtx) (able declines : Bool) (restr : Option Nat) :
+    Option (Option Nat) :=
+  if ue.multiUsim && ue.cm == .idle && declines && ueRejectPagingIndication able declines
+  then some restr else none
+
+/-- The Release Request indication of a Multi-USIM UE over 3GPP access. In CM-CONNECTED, a
+UE that intends to leave that state may include it, optionally with Paging Restriction
+Information; in CM-IDLE, a UE that intends to delete the Paging Restriction Information
+includes it without that information. `none` means no Release Request; `some r` a Release
+Request with restriction information `r`. -/
 @[req "REQ-23502-4.2.3.2-014" "REQ-23502-4.2.3.2-015"]
-def releaseRequestWf (cm : CmState) (release : Bool) (restr : Option Nat) : Bool :=
-  !release || (cm != .idle) || restr.isNone
+def ueReleaseRequest (ue : UeCtx) (acc : Access) (intendsToLeave intendsToDelete : Bool)
+    (restr : Option Nat) : Option (Option Nat) :=
+  if ue.multiUsim && acc == .threeGpp then
+    if ue.cm == .connected && intendsToLeave then some restr
+    else if ue.cm == .idle && intendsToDelete then some none
+    else none
+  else none
 
 /-- Whether the Service Request carries the exemption from restriction indication
 (e.g. PS Data Off status change report while in a Non-Allowed Area). -/
@@ -204,7 +221,6 @@ inductive RejectCause where
   deriving DecidableEq, Repr
 
 /-- AMF side context. -/
-@[req "REQ-23502-4.2.3.2-002" "REQ-23502-4.2.3.2-028" "REQ-23502-4.2.3.2-036"]
 structure AmfCtx where
   /-- AMF CM state of the UE. -/
   cm : CmState
@@ -218,7 +234,9 @@ structure AmfCtx where
   epcAvailable : Bool := false
   /-- Preferred and Supported Network Behaviour allows EPC. -/
   behaviourAllowsEpc : Bool := false
-  /-- Whether the AMF verifies the UE location (NR satellite access). -/
+  /-- Whether the UE accesses over NR satellite access. -/
+  nrSatellite : Bool := false
+  /-- Whether the AMF decides to verify the UE location. -/
   verifyLocation : Bool := false
   /-- Whether the PLMN is allowed to operate at the UE location. -/
   plmnAllowedHere : Bool := true
@@ -240,13 +258,16 @@ structure AmfCtx where
   nbIot : Bool := false
   /-- Maximum number of user plane resources (0, 1 or 2). -/
   maxUp : Nat := 2
+  /-- Number of PDU sessions, other than the requested ones, whose user plane is already
+  active. -/
+  activeUp : Nat := 0
   /-- The AMF paged or notified the UE and waits for the answer. -/
   awaitingMtResponse : Bool := false
   deriving DecidableEq, Repr
 
 /-- The AMF may steer the UE from 5GC, taking into account the Preferred and Supported
 Network Behaviour and the availability of EPC. -/
-@[req "REQ-23502-4.2.3.2-008" "REQ-23502-4.2.3.2-009"]
+@[req "REQ-23502-4.2.3.2-009"]
 def steeringPermitted (a : AmfCtx) : Bool := a.steer && a.epcAvailable && a.behaviourAllowsEpc
 
 /-- A request that the Service Gap timer does not stop: the answer to a paging or
@@ -267,7 +288,8 @@ clause 5.3.4.1.1) and the satellite PLMN check may reject. -/
 def amfDecide (a : AmfCtx) (m : SrMsg) : Option RejectCause :=
   if m.integrityProtected = false then some .integrityFailure
   else if a.rm = .deregistered then some .registrationRequired
-  else if a.verifyLocation = true ∧ a.plmnAllowedHere = false then some .plmnNotAllowedHere
+  else if a.nrSatellite = true ∧ a.verifyLocation = true ∧ a.plmnAllowedHere = false then
+    some .plmnNotAllowedHere
   else if steeringPermitted a = true then some .steering
   else if a.cm = .idle ∧ 0 < a.serviceGapRemaining ∧ gapExempt a m = false then some .serviceGap
   else if a.nonAllowedArea = true ∧ areaExempt a m = false then some .nonAllowedArea
@@ -290,8 +312,8 @@ def ueOnReject : RejectCause → UeReaction
 
 /-- Sessions whose user plane is activated: those listed as to-be-activated or allowed
 (or redundant ones when the UE was idle over 3GPP access), not refused by the SMF,
-and limited to the maximum for NB-IoT. -/
-@[req "REQ-23502-4.2.3.2-012" "REQ-23502-4.2.3.2-038" "REQ-23502-4.2.3.2-039"]
+and, for NB-IoT, limited so that the active user planes do not exceed the maximum. -/
+@[req "REQ-23502-4.2.3.2-012" "REQ-23502-4.2.3.2-039"]
 def activateSet (a : AmfCtx) (m : SrMsg) (ueIdle : Bool) : List PduSession :=
   let cand := a.sessions.filter fun s =>
     (decide (s.id ∈ m.toActivate) || decide (s.id ∈ m.allowed) ||
@@ -299,23 +321,31 @@ def activateSet (a : AmfCtx) (m : SrMsg) (ueIdle : Bool) : List PduSession :=
     !decide (s.id ∈ a.refused)
   -- in a Non-Allowed Area only regulatory prioritized services get user plane resources
   if a.nonAllowedArea && !m.regulatory then []
-  else if a.nbIot then cand.take a.maxUp else cand
+  else if a.nbIot then cand.take (a.maxUp - a.activeUp) else cand
 
-/-- The AMF notifies the SMF that non-3GPP sessions can be re-activated, for an NB-N1 mode
-UE within its maximum number of user plane resources. -/
+/-- For a UE in NB-N1 mode over 3GPP access whose resulting number of sessions with user
+plane resources does not exceed its maximum, the non-3GPP sessions for which the AMF
+notifies the SMF that re-activation can be performed. -/
 @[req "REQ-23502-4.2.3.2-021"]
-def notifySmfReactivate (nbN1 : Bool) (activeCount maxUp : Nat) : Bool :=
-  nbN1 && decide (activeCount ≤ maxUp)
+def notifySmfReactivate (a : AmfCtx) (m : SrMsg) (nbN1 : Bool) (activated : List PduSession) :
+    List PduSessionId :=
+  if m.access == .threeGpp && nbN1 && decide (a.activeUp + activated.length ≤ a.maxUp) then
+    (activated.filter fun s => s.access == .nonThreeGpp).map (·.id)
+  else []
 
-/-- The AMF informs the (H-)SMF of the MO exception data cause for NB-IoT. -/
+/-- Over NB-IoT, what the AMF reports to each (H-)SMF: whether the RRC establishment cause
+is "MO exception data". -/
 @[req "REQ-23502-4.2.3.2-040"]
-def informMoException (nbIot : Bool) (c : EstCause) : Bool :=
-  nbIot && c == .moExceptionData
+def informMoException (nbIot : Bool) (c : EstCause) (smfs : List Nat) : List (Nat × Bool) :=
+  if nbIot then smfs.map fun s => (s, c == .moExceptionData) else []
 
-/-- Sessions requested but not activated; the network may take further actions. -/
+/-- For a Service Request due to user data, the sessions whose user plane activation was
+not successful, for which the network may take further actions. -/
 @[req "REQ-23502-4.2.3.2-011"]
 def failedActivations (m : SrMsg) (activated : List PduSession) : List PduSessionId :=
-  m.toActivate.filter fun i => !activated.any (·.id == i)
+  if m.trigger = .userData then
+    m.toActivate.filter fun i => !activated.any (·.id == i)
+  else []
 
 /-- Sessions the AMF may release because the UE marked them not available. The status of
 a Service Request only speaks for the sessions of the access it is sent over. -/
@@ -328,7 +358,7 @@ def sessionsToRelease (a : AmfCtx) (m : SrMsg) : List PduSessionId :=
       fun i => !decide (i ∈ st)
 
 /-- Update of the stored Paging Restriction Information. -/
-@[req "REQ-23502-4.2.3.2-035" "REQ-23502-4.2.3.2-036" "REQ-23502-4.2.3.2-015"]
+@[req "REQ-23502-4.2.3.2-035" "REQ-23502-4.2.3.2-036"]
 def updateRestriction (a : AmfCtx) (m : SrMsg) : Option Nat :=
   if m.access = .nonThreeGpp then a.pagingRestriction
   else if m.releaseRequest = false ∧ m.rejectPaging = false then none
@@ -371,7 +401,7 @@ def acceptCmAmf (s : CmState) : CmState :=
 unchanged and carries the back-off when the Service Gap applies; an acceptance with a
 Release Request or Reject Paging Indication releases N1 and activates nothing; any other
 acceptance leaves both sides CM-CONNECTED and activates the sessions of `activateSet`. -/
-@[req "REQ-23502-4.2.3.2-006" "REQ-23502-4.2.3.2-027" "REQ-23502-4.2.3.2-003"]
+@[req "REQ-23502-4.2.3.2-006" "REQ-23502-4.2.3.2-027"]
 def serviceRequest (ue : UeCtx) (a : AmfCtx) (m : SrMsg) : SrResult :=
   match amfDecide a m with
   | some c =>
@@ -396,7 +426,6 @@ def canSendNas (s : CmState) : Bool := s != .idle
 /-! ### Theorems -/
 
 /-- Acceptance without Release Request or Reject Paging leaves the UE and the AMF CM-CONNECTED. -/
-@[req "REQ-23502-4.2.3.2-003"]
 theorem accept_connected (ue : UeCtx) (a : AmfCtx) (m : SrMsg)
     (h : amfDecide a m = none) (h1 : m.releaseRequest = false) (h2 : m.rejectPaging = false) :
     (serviceRequest ue a m).ueCm = .connected ∧ (serviceRequest ue a m).amfCm = .connected := by
@@ -406,14 +435,12 @@ theorem accept_connected (ue : UeCtx) (a : AmfCtx) (m : SrMsg)
   · cases a.cm <;> rfl
 
 /-- NAS messages can be sent after acceptance. -/
-@[req "REQ-23502-4.2.3.2-003"]
 theorem accept_canSendNas (ue : UeCtx) (a : AmfCtx) (m : SrMsg)
     (h : amfDecide a m = none) (h1 : m.releaseRequest = false) (h2 : m.rejectPaging = false) :
     canSendNas (serviceRequest ue a m).ueCm = true := by
   rw [(accept_connected ue a m h h1 h2).1]; rfl
 
 /-- A rejection keeps a CM-IDLE UE (and AMF) CM-IDLE and activates nothing. -/
-@[req "REQ-23502-4.2.3.2-008"]
 theorem reject_keeps_idle (ue : UeCtx) (a : AmfCtx) (m : SrMsg) (c : RejectCause)
     (h : amfDecide a m = some c) (hu : ue.cm = .idle) (ha : a.cm = .idle) :
     (serviceRequest ue a m).ueCm = .idle ∧ (serviceRequest ue a m).amfCm = .idle ∧
@@ -427,7 +454,6 @@ theorem unprotected_rejected (a : AmfCtx) (m : SrMsg) (h : m.integrityProtected 
   simp [amfDecide, h]
 
 /-- The exemption indication prevents rejection for the Non-Allowed Area. -/
-@[req "REQ-23502-4.2.3.2-034"]
 theorem exempt_not_area_rejected (a : AmfCtx) (m : SrMsg) (h : m.exempt = true) :
     amfDecide a m ≠ some .nonAllowedArea := by
   intro hc
@@ -444,7 +470,6 @@ theorem rejectPaging_no_up (ue : UeCtx) (a : AmfCtx) (m : SrMsg)
 
 /-- Activated sessions are known to the AMF, not refused by the SMF, and requested, allowed
 or redundant. -/
-@[req "REQ-23502-4.2.3.2-038" "REQ-23502-4.2.3.2-012"]
 theorem activateSet_sound (a : AmfCtx) (m : SrMsg) (idle : Bool) (s : PduSession)
     (h : s ∈ activateSet a m idle) :
     s ∈ a.sessions ∧ s.id ∉ a.refused ∧
@@ -469,7 +494,6 @@ theorem activateSet_sound (a : AmfCtx) (m : SrMsg) (idle : Bool) (s : PduSession
   · exact Or.inr (Or.inr (by simp_all))
 
 /-- Without redundant sessions the activated sessions are requested or allowed. -/
-@[req "REQ-23502-4.2.3.2-038"]
 theorem activateSet_subset_requested (a : AmfCtx) (m : SrMsg) (idle : Bool) (s : PduSession)
     (hr : ∀ x ∈ a.sessions, x.redundant = false) (h : s ∈ activateSet a m idle) :
     s.id ∈ m.toActivate ∨ s.id ∈ m.allowed := by
@@ -482,12 +506,15 @@ theorem activateSet_subset_requested (a : AmfCtx) (m : SrMsg) (idle : Bool) (s :
 
 /-- NB-IoT: the number of activated sessions never exceeds the maximum. -/
 @[req "REQ-23502-4.2.3.2-039"]
-theorem activateSet_nbIot_bound (a : AmfCtx) (m : SrMsg) (idle : Bool) (h : a.nbIot = true) :
-    (activateSet a m idle).length ≤ a.maxUp := by
-  simp only [activateSet, h, ite_true]
-  split
-  · exact Nat.zero_le _
-  · exact List.length_take_le _ _
+theorem activateSet_nbIot_bound (a : AmfCtx) (m : SrMsg) (idle : Bool) (h : a.nbIot = true)
+    (ha : a.activeUp ≤ a.maxUp) :
+    a.activeUp + (activateSet a m idle).length ≤ a.maxUp := by
+  have key : (activateSet a m idle).length ≤ a.maxUp - a.activeUp := by
+    simp only [activateSet, h, ite_true]
+    split
+    · exact Nat.zero_le _
+    · exact List.length_take_le _ _
+  omega
 
 /-- Every session the UE lists belongs to the access of the Service Request and is eligible. -/
 @[req "REQ-23502-4.2.3.2-018" "REQ-23502-4.2.3.2-024" "REQ-23502-4.2.3.2-025"]
@@ -511,13 +538,12 @@ theorem ueSelect_alwaysOn (ue : UeCtx) (t : Trigger) (acc : Access) (s : PduSess
   simp [List.mem_filter, hs, ha, he, hao, hac]
 
 /-- PS Data Off report in a Non-Allowed Area: no session is listed (always-on not re-activated). -/
-@[req "REQ-23502-4.2.3.2-022" "REQ-23502-4.2.3.2-023"]
+@[req "REQ-23502-4.2.3.2-023"]
 theorem ueSelect_psDataOff (ue : UeCtx) (acc : Access) (h : ue.inNonAllowedArea = true) :
     ueSelect ue .psDataOffReport acc = [] := by
   simp [ueSelect, h]
 
 /-- Only non-3GPP sessions are listed as allowed, and only for non-3GPP paging. -/
-@[req "REQ-23502-4.2.3.2-020"]
 theorem ueAllowedList_sound (ue : UeCtx) (t : Trigger) (s : PduSession)
     (h : s ∈ ueAllowedList ue t) : t = .pagingNon3gpp ∧ s.access = .nonThreeGpp := by
   unfold ueAllowedList at h
@@ -621,35 +647,50 @@ structure N2Inputs where
   deriving DecidableEq, Repr
 
 /-- Build the N2 Request. -/
-@[req "REQ-23502-4.2.3.2-050" "REQ-23502-4.2.3.2-051"
-  "REQ-23502-4.2.3.2-066" "REQ-23502-4.2.3.2-070"]
+@[req "REQ-23502-4.2.3.2-031" "REQ-23502-4.2.3.2-051"
+  "REQ-23502-4.2.3.2-064" "REQ-23502-4.2.3.2-066"]
 def buildN2Request (i : N2Inputs) : N2Request :=
   { n2Sm := if n2SmForwardable i.smfTriggered i.area i.loc then i.smfInfos else []
     recommended := i.recommended
     radioCap := if !i.ranRacs || !i.hasRadioCapId then i.radioCap else none
     extendedConnectedTime := if i.micoAccepted && i.mtPending then some i.extTime else none }
 
+/-- The SMF sends its response to the AMF, with the N1 SM container and the N2 SM
+information it has, when at least one of them applies. -/
+@[req "REQ-23502-4.2.3.2-050"]
+def smfSmResponse (n1 n2 : Option Nat) : Option (Option Nat × Option Nat) :=
+  if n1.isSome || n2.isSome then some (n1, n2) else none
+
+/-- When MICO mode was accepted and mobile terminated traffic may be pending, the AMF keeps
+the N2 connection for at least the Extended Connected Time (`true` while `elapsed` has not
+reached it) and provides that value in the N2 message. -/
+@[req "REQ-23502-4.2.3.2-070"]
+def amfMicoN2 (i : N2Inputs) (elapsed : Nat) : Bool × Option Nat :=
+  if i.micoAccepted && i.mtPending then
+    (decide (elapsed < i.extTime), (buildN2Request i).extendedConnectedTime)
+  else (false, none)
+
 /-- The recommended list, when provided, is included in the N2 Request. -/
-@[req "REQ-23502-4.2.3.2-031" "REQ-23502-4.2.3.2-064"]
 theorem n2_includes_recommended (i : N2Inputs) :
     (buildN2Request i).recommended = i.recommended := rfl
 
 /-- An N2 Request carries the N2 SM information the SMF provided when the procedure is not
 SMF triggered. -/
-@[req "REQ-23502-4.2.3.2-061"]
 theorem n2_has_sm (i : N2Inputs) (h : i.smfTriggered = false) (hn : i.smfInfos ≠ []) :
     (buildN2Request i).n2Sm ≠ [] := by
   simp [buildN2Request, n2SmForwardable, h, hn]
 
-/-- N2 SM information is withheld when the area of validity is missing for an SMF triggered
-procedure. -/
+/-- N2 SM information is withheld, for an SMF triggered procedure, when the area of validity
+was not provided or the UE is outside it. -/
 @[req "REQ-23502-4.2.3.2-037"]
-theorem n2_withheld_outside (i : N2Inputs) (h : i.smfTriggered = true) (hn : i.area = none) :
+theorem n2_withheld_outside (i : N2Inputs) (h : i.smfTriggered = true)
+    (hn : ∀ tais, i.area = some tais → i.loc ∉ tais) :
     (buildN2Request i).n2Sm = [] := by
-  simp [buildN2Request, n2SmForwardable, h, hn]
+  cases ha : i.area with
+  | none => simp [buildN2Request, n2SmForwardable, h, ha]
+  | some tais => simp [buildN2Request, n2SmForwardable, h, ha, hn tais ha]
 
 /-- With MICO accepted and pending data, the Extended Connected Time is provided. -/
-@[req "REQ-23502-4.2.3.2-070"]
 theorem extTime_provided (i : N2Inputs) (h1 : i.micoAccepted = true) (h2 : i.mtPending = true) :
     (buildN2Request i).extendedConnectedTime = some i.extTime := by
   simp [buildN2Request, h1, h2]
@@ -671,14 +712,20 @@ inductive N2Packaging where
   deriving DecidableEq, Repr
 
 /-- The N2 messages carrying the SM information. -/
-@[req "REQ-23502-4.2.3.2-062" "REQ-23502-4.2.3.2-063"]
+@[req "REQ-23502-4.2.3.2-062"]
 def n2Messages : N2Packaging → List PduSessionId → List (List PduSessionId)
   | _, [] => []
   | .single, l => [l]
   | .separate, i :: r => [i] :: r.map fun x => [x]
 
+/-- A single N2 Request with all the N2 SM information, which the AMF may send once the
+responses of all SMFs have been received (`outstanding` is the number still awaited). -/
+@[req "REQ-23502-4.2.3.2-063"]
+def n2SingleRequest (outstanding : Nat) (infos : List PduSessionId) :
+    Option (List PduSessionId) :=
+  if outstanding = 0 then some infos else none
+
 /-- Packaging never loses or reorders N2 SM information. -/
-@[req "REQ-23502-4.2.3.2-062" "REQ-23502-4.2.3.2-063"]
 theorem n2Messages_flatten (p : N2Packaging) (l : List PduSessionId) :
     (n2Messages p l).flatten = l := by
   have key : ∀ t : List PduSessionId, (t.map fun x => [x]).flatten = t := by
@@ -695,7 +742,6 @@ def forwardN2 (assoc : List (PduSessionId × Nat)) (infos : List PduSessionId) :
   infos.filterMap fun i => (assoc.lookup i).map fun smf => (smf, i)
 
 /-- Each forwarded item goes to the SMF associated with its PDU Session ID. -/
-@[req "REQ-23502-4.2.3.2-075"]
 theorem forwardN2_sound (assoc : List (PduSessionId × Nat)) (infos : List PduSessionId)
     (smf : Nat) (i : PduSessionId) (h : (smf, i) ∈ forwardN2 assoc infos) :
     assoc.lookup i = some smf := by
@@ -716,21 +762,36 @@ inductive OldConnAction where
   | releaseOld
   deriving DecidableEq, Repr
 
-/-- The AMF triggers the AN release towards the old NG-RAN when it kept an old connection
-via a different NG-RAN. -/
+/-- The AMF triggers the AN release towards the old NG-RAN whenever it kept an old NAS
+signalling connection, also when the new and the old NG-RAN node are the same. -/
 @[req "REQ-23502-4.2.3.2-042" "REQ-23502-4.2.3.2-043"]
-def oldConnAction (oldRan : Option Nat) (newRan : Nat) : OldConnAction :=
+def oldConnAction (oldRan : Option Nat) : OldConnAction :=
   match oldRan with
-  | some r => if r = newRan then .keep else .releaseOld
+  | some _ => .releaseOld
   | none => .keep
 
 /-- Extra feature the SMF requests from the NG-RAN for a QoS flow (at most one). -/
 inductive RanQosFeature where
+  /-- No extra feature. -/
   | none
+  /-- ECN marking for L4S at NG-RAN. -/
   | ecnL4sInRan
+  /-- Congestion information monitoring. -/
   | congestionMonitoring
+  /-- Information for ECN marking for L4S at the UPF. -/
   | ecnL4sAtUpf
   deriving DecidableEq, Repr
+
+/-- The one feature the SMF requests for a QoS flow: ECN marking for L4S at the NG-RAN when
+it is used in the RAN, else congestion information monitoring when wanted, else the
+information for ECN marking at the UPF when the PSA UPF does the marking. -/
+@[req "REQ-23502-4.2.3.2-053" "REQ-23502-4.2.3.2-054"
+  "REQ-23502-4.2.3.2-055" "REQ-23502-4.2.3.2-056"]
+def smfRanFeature (l4sInRan monitorCongestion l4sByPsaUpf : Bool) : RanQosFeature :=
+  if l4sInRan then .ecnL4sInRan
+  else if monitorCongestion then .congestionMonitoring
+  else if l4sByPsaUpf then .ecnL4sAtUpf
+  else .none
 
 /-- N2 SM information of one QoS flow. -/
 @[req "REQ-23502-4.2.3.2-052"]
@@ -744,8 +805,7 @@ structure QosFlowN2 where
   deriving DecidableEq, Repr
 
 /-- The features requested for a flow. -/
-@[req "REQ-23502-4.2.3.2-053" "REQ-23502-4.2.3.2-054"
-  "REQ-23502-4.2.3.2-055" "REQ-23502-4.2.3.2-056"]
+@[req "REQ-23502-4.2.3.2-053"]
 def QosFlowN2.requests (f : QosFlowN2) : List RanQosFeature :=
   match f.feature with
   | .none => []
@@ -791,10 +851,10 @@ def rulesToRemove (r : RanResponse) : List (PduSessionId × Nat) :=
 
 /-- Every rejected flow has its rules removed. -/
 @[req "REQ-23502-4.2.3.2-080"]
-theorem rejected_flow_removed (r : RanResponse) (i : PduSessionId) (q : Nat)
-    (hp : (i, q :: []) ∈ r.rejectedFlows) : (i, q) ∈ rulesToRemove r := by
+theorem rejected_flow_removed (r : RanResponse) (i : PduSessionId) (q : Nat) (qs : List Nat)
+    (hp : (i, qs) ∈ r.rejectedFlows) (hq : q ∈ qs) : (i, q) ∈ rulesToRemove r := by
   simp only [rulesToRemove, List.mem_flatMap, List.mem_map]
-  exact ⟨(i, [q]), hp, q, by simp, rfl⟩
+  exact ⟨(i, qs), hp, q, hq, rfl⟩
 
 /-- A session with rejected flows triggers a modification. -/
 @[req "REQ-23502-4.2.3.2-078"]

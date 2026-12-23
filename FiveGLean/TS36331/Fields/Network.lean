@@ -79,22 +79,26 @@ def gummeiTypeOk (v1540MappedFrom5g : Bool) (r10Native : Option Bool) : Bool :=
 @[req "REQ-36331-6.2.2-061"]
 def schedulingEntriesOk (maxSiMessage base ext : Nat) : Bool := base + ext ≤ maxSiMessage
 
-/-- `schedulingInfoList-v12j0` and `sib-MappingInfo` together have at most
-`maxSIB - 1` entries. -/
+/-- With `schedulingInfoList-v12j0`, `sib-MappingInfo-v12j0` and
+`sib-MappingInfo` together have at most `maxSIB - 1` entries. -/
 @[req "REQ-36331-6.2.2-062"]
-def mappingEntriesOk (schedulingV12j0 sibMapping : Nat) : Bool :=
-  schedulingV12j0 + sibMapping ≤ 31
+def mappingEntriesOk (schedulingV12j0Present : Bool) (sibMappingV12j0 sibMapping : Nat) : Bool :=
+  !schedulingV12j0Present || sibMappingV12j0 + sibMapping ≤ 31
 
-theorem mappingEntries_within_maxSib (a b : Nat) (h : mappingEntriesOk a b = true) :
+theorem mappingEntries_within_maxSib (a b : Nat) (h : mappingEntriesOk true a b = true) :
     a + b < 32 := by
-  simp only [mappingEntriesOk, decide_eq_true_iff] at h
+  simp only [mappingEntriesOk, Bool.not_true, Bool.false_or, decide_eq_true_iff] at h
   omega
 
-/-- `si-posOffset` only when the shortest SI message periodicity of
-`SchedulingInfoList` is 80 ms. -/
+/-- The radio frames by which positioning SI messages are offset from those of
+`SchedulingInfoList`: 8 with `si-posOffset`, which may be present only if the
+shortest SI message periodicity of that list is 80 ms. `none` is a
+configuration that is not allowed. -/
 @[req "REQ-36331-6.2.2-063"]
-def siPosOffsetOk (present : Bool) (periodicitiesMs : List Nat) : Bool :=
-  !present || (periodicitiesMs.contains 80 && periodicitiesMs.all (80 ≤ ·))
+def posSiOffsetFrames (siPosOffset : Bool) (periodicitiesMs : List Nat) : Option Nat :=
+  if !siPosOffset then some 0
+  else if periodicitiesMs.contains 80 && periodicitiesMs.all (80 ≤ ·) then some 8
+  else none
 
 /-- `subframeAllocation` includes the additional non-MBSFN subframes of
 `MasterInformationBlock-MBMS` as non-MBSFN. -/
@@ -245,14 +249,24 @@ theorem appliedRohc_has_no_higher_twin (s : List Nat) (p q : Nat) (hp : p ∈ ap
   have := hp.2 q hq
   simpa [h] using this
 
-/-- `daps-HO` is not configured with sidelink. -/
+/-- How a DRB is handed over. -/
+inductive DrbHandover where
+  | daps
+  | ordinary
+  deriving Repr, DecidableEq
+
+/-- With `daps-HO` the handover triggered by the same reconfiguration is a DAPS
+handover for the DRB; `daps-HO` is not configured with sidelink, so `none` is a
+configuration that is not allowed. -/
 @[req "REQ-36331-6.3.2-152"]
-def dapsHoOk (dapsConfigured sidelinkConfigured : Bool) : Bool :=
-  !(dapsConfigured && sidelinkConfigured)
+def drbHandover (dapsHo sidelinkConfigured : Bool) : Option DrbHandover :=
+  if dapsHo then
+    if sidelinkConfigured then none else some .daps
+  else some .ordinary
 
 /-- A secondary RLC bearer serves PDCP duplication in the same cell group, for
 SRB1, SRB2 and DRBs. -/
-@[req "REQ-36331-6.3.2-162" "REQ-36331-6.3.2-163"]
+@[req "REQ-36331-6.3.2-163"]
 def secondaryRlcBearerAllowed (bearer : String) : Bool :=
   bearer == "SRB1" || bearer == "SRB2" || bearer.startsWith "DRB"
 

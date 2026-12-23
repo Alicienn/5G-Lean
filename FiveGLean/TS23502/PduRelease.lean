@@ -298,21 +298,18 @@ inductive RelTrigger where
   | amfUpdateRelease (reason : RelAmfReleaseReason)
   deriving DecidableEq, Repr
 
-/-- Whether a PCF trigger (step 1b) requests PDU Session Release. -/
-@[req "REQ-23502-4.3.4.2-001"]
-def relPcfMayRequestRelease (pcfPolicyTerm : Bool) : Bool := pcfPolicyTerm
-
 /-- Whether the AMF may use `Nsmf_PDUSession_ReleaseSMContext` (step 1c): in any case where
 neither N1 nor N2 SM signalling is needed, a PDU Session status mismatch being one of them. -/
 @[req "REQ-23502-4.3.4.2-002"]
 def relAmfReleaseSmContextAllowed (needsN1 needsN2 : Bool) : Bool :=
   !needsN1 && !needsN2
 
-/-- (R)AN indication (step 1d) leads to release only if the SMF decides to release rather
-than keep the session with deactivated user plane. -/
+/-- The (R)AN indicates to the SMF that the resources of a PDU Session are released, when all
+its QoS Flows are released or when it otherwise decides so. -/
 @[req "REQ-23502-4.3.4.2-003"]
-def relRanReleaseDecision (allQosFlowsReleased smfDecidesRelease : Bool) : Bool :=
-  allQosFlowsReleased && smfDecidesRelease
+def relRanReleaseIndication (sessionId : RelPduSessionId) (remainingQosFlows : Nat)
+    (ranDecides : Bool) : Option RelPduSessionId :=
+  if remainingQosFlows == 0 || ranDecides then some sessionId else none
 
 /-- External or local-policy SMF trigger scenarios (step 1e: DN authorization cancel,
 UDM subscription change, CHF request, or locally configured policy such as SSC
@@ -324,6 +321,19 @@ def relSmfExternalOrPolicyTrigger : RelSmfTrigger → Bool
   | .chfRequest => true
   | .localPolicySsc => true
   | _ => false
+
+/-- The request of the PCF to release a PDU Session: it invokes an SM Policy Association
+Termination toward the SMF. -/
+structure RelPcfPolicyTermination where
+  sessionId : RelPduSessionId
+  deriving DecidableEq, Repr
+
+/-- The PCF may invoke an SM Policy Association Termination procedure to request the release of
+the PDU Session. -/
+@[req "REQ-23502-4.3.4.2-001"]
+def relPcfRequestRelease (sessionId : RelPduSessionId) (wantsRelease : Bool) :
+    Option RelPcfPolicyTermination :=
+  if wantsRelease then some { sessionId := sessionId } else none
 
 /-- Inactivity-report SMF trigger scenarios (step 1e: emergency PDU Session inactivity
 or non-roaming S-NSSAI usage-control inactivity). -/
@@ -488,7 +498,7 @@ def relBuildCommand (sessionId : RelPduSessionId) (cause : RelCause) : RelN1Comm
 /-- Whether the SMF includes an N2 SM Resource Release request towards the AMF (steps 3,
 3b, 3d, 4): included iff the user plane is active and CP CIoT 5GS Optimisation is not
 enabled. -/
-@[req "REQ-23502-4.3.4.2-026" "REQ-23502-4.3.4.2-027" "REQ-23502-4.3.4.2-034"]
+@[req "REQ-23502-4.3.4.2-026" "REQ-23502-4.3.4.2-027"]
 def relIncludeN2Release (upActive cpCiotEnabled : Bool) : Bool :=
   upActive && !cpCiotEnabled
 
@@ -519,7 +529,6 @@ structure RelSmfAmfMsg where
 /-- Whether the SMF sets the skip indicator in `Namf_Communication_N1N2MessageTransfer`:
 it always does, except when the release serves to change the anchor of an SSC mode 2
 session. -/
-@[req "REQ-23502-4.3.4.2-029"]
 def relComputeSkipIndicator (cause : RelCause) : Bool :=
   cause != .sscMode2Reestablish
 
@@ -542,6 +551,27 @@ def relSmfRespondAmfUpdate (s : RelSessionState) (cause : RelCause) (includeN1 :
     n2ResourceRelease := if relIncludeN2Release s.upActive s.cpCiotEnabled then some s.sessionId else none
     smallDataRateStatus := s.upfs.findSome? (·.smallDataRateStatus)
     apnRateStatus := s.upfs.findSome? (·.apnRateStatus) }
+
+/-- Steps 6 and 7 (the (R)AN exchange) run only when the SMF asked to release N2 resources. -/
+def relRanStepsRun (msg : RelSmfAmfMsg) : Bool :=
+  msg.n2ResourceRelease.isSome
+
+/-- For a Control Plane CIoT 5GS Optimisation enabled PDU Session, the SMF includes no N2 SM
+Resource Release request, the AMF only has the NAS message (N1 SM container) to send to the UE,
+and steps 6 and 7 are skipped. -/
+@[req "REQ-23502-4.3.4.2-034"]
+theorem rel_cp_ciot_release_is_nas_only (s : RelSessionState) (cause : RelCause)
+    (h : s.cpCiotEnabled = true) :
+    (relSmfToAmf s cause).n2ResourceRelease = none ∧
+    (relSmfToAmf s cause).n1Command.isSome = true ∧
+    relRanStepsRun (relSmfToAmf s cause) = false := by
+  simp [relSmfToAmf, relRanStepsRun, relIncludeN2Release, h]
+
+/-- The skip indicator lets the AMF skip sending the N1 SM container to the UE, for example
+when the UE is in CM-IDLE state. -/
+@[req "REQ-23502-4.3.4.2-029"]
+def relAmfSkipsN1 (msg : RelSmfAmfMsg) (ueIdle : Bool) : Bool :=
+  msg.skipIndicator && ueIdle
 
 /-- Action taken by the AMF in step 4 on receiving the SMF message. -/
 inductive RelAmfStep4Action where
@@ -586,7 +616,6 @@ inductive RelAckOrder where
   deriving DecidableEq, Repr
 
 /-- Both acknowledgement orderings (6-7 before 8-10, and 8-10 before 6-7) are valid. -/
-@[req "REQ-23502-4.3.4.2-038"]
 def relAckOrderValid : RelAckOrder → Bool
   | .ranAckThenUeAck => true
   | .ueAckThenRanAck => true
@@ -936,7 +965,6 @@ structure Ssc3MultiState where
 
 /-- Step 1: whether the SMF may request SMF reallocation (prohibited if PCC indicates no
 DNAI change is possible for the application). -/
-@[req "REQ-23502-4.3.5.2-001"]
 def ssc3MultiMayReallocSmf (noDnaiChangeAllowed wantRealloc : Bool) : Bool :=
   !noDnaiChangeAllowed && wantRealloc
 
@@ -1122,12 +1150,18 @@ def ssc3MhLateAfCheck (s : Ssc3MhState) (resp : SscAfResponse) : Ssc3MhState :=
 /-- Steps 10-11: SMF chooses the valid lifetime for the old prefix from local config, and
 the UE shall update its valid lifetime to the signalled value regardless of remaining
 lifetime (setting preferred lifetime to 0). -/
-@[req "REQ-23502-4.3.5.3-005" "REQ-23502-4.3.5.3-006"]
+@[req "REQ-23502-4.3.5.3-005"]
 def ssc3MhUpdateValidLifetime (s : Ssc3MhState) (signalledValidLifetime : Nat) : Ssc3MhState :=
   { s with
     oldPreferredLifetime := 0
     oldValidLifetime := signalledValidLifetime
     phase := .oldPrefixDeprecated }
+
+/-- The valid lifetime that the SMF signals for the old prefix: the one of its local
+configuration when it has one. -/
+@[req "REQ-23502-4.3.5.3-006"]
+def ssc3MhSignalledValidLifetime (locallyConfigured : Option Nat) (otherwise : Nat) : Nat :=
+  locallyConfigured.getD otherwise
 
 /-- Regardless of the previous remaining valid lifetime, the UE updates the old prefix
 valid lifetime to exactly the signalled value and sets preferred lifetime to 0. -/
@@ -1246,10 +1280,11 @@ structure SscAddPsaState where
 def sscAddPsaEarlyAf (s : SscAddPsaState) (resp : SscAfResponse) : SscAddPsaState :=
   if sscAfStops resp then { s with stopped := true } else s
 
-/-- Step 3: install traffic filters towards PSA1 and PSA2 for IPv6 multi-homing (with
-respective IPv6 prefixes) or UL CL. -/
+/-- Step 3: install traffic filters towards PSA1 and PSA2: for IPv6 multi-homing on the
+respective IPv6 prefixes, for an UL CL on the destination traffic of each anchor. -/
 @[req "REQ-23502-4.3.5.4-002" "REQ-23502-4.3.5.4-003"]
-def sscAddPsaInstallFilters (s : SscAddPsaState) (bpId : RelUpfId) : SscAddPsaState :=
+def sscAddPsaInstallFilters (s : SscAddPsaState) (bpId : RelUpfId)
+    (ulClTrafficPsa1 ulClTrafficPsa2 : RelIpPrefix) : SscAddPsaState :=
   match s.mode with
   | .ipv6MultiHoming =>
     { s with
@@ -1258,7 +1293,7 @@ def sscAddPsaInstallFilters (s : SscAddPsaState) (bpId : RelUpfId) : SscAddPsaSt
   | .ulCl =>
     { s with
       bpOrUlCl := some bpId
-      filters := [⟨1, s.psa1, none⟩, ⟨2, s.psa2, none⟩] }
+      filters := [⟨1, s.psa1, some ulClTrafficPsa1⟩, ⟨2, s.psa2, some ulClTrafficPsa2⟩] }
 
 /-- Step 3: late AF notification response before configuring the UL CL. -/
 @[req "REQ-23502-4.3.5.4-004"]
@@ -1277,8 +1312,9 @@ def sscAddPsaReconfigUe (s : SscAddPsaState) (reconfig : Bool) : SscAddPsaState 
   if s.mode == .ipv6MultiHoming && reconfig then { s with ueReconfiguredForPsa1 := true } else s
 
 /-- After installing filters in clause 4.3.5.4, both PSA1 and PSA2 have forwarding rules. -/
-theorem sscAddPsa_filters_cover_both (s : SscAddPsaState) (bpId : RelUpfId) :
-    let fs := (sscAddPsaInstallFilters s bpId).filters
+theorem sscAddPsa_filters_cover_both (s : SscAddPsaState) (bpId : RelUpfId)
+    (t1 t2 : RelIpPrefix) :
+    let fs := (sscAddPsaInstallFilters s bpId t1 t2).filters
     fs.any (fun f => f.targetPsa == s.psa1) = true ∧
     fs.any (fun f => f.targetPsa == s.psa2) = true := by
   cases hm : s.mode <;> simp [sscAddPsaInstallFilters, hm]
@@ -1412,8 +1448,9 @@ structure SscSimChangeState where
 
 /-- Step 2: SMF may send an early notification to the AF after PSA3 is selected. -/
 @[req "REQ-23502-4.3.5.7-001"]
-def sscSimSendEarlyNotif (s : SscSimChangeState) (send : Bool) : SscSimChangeState :=
-  if send then { s with earlyNotifSent := true } else s
+def sscSimSendEarlyNotif (s : SscSimChangeState) (selectedPsa3 : Option RelUpfId)
+    (send : Bool) : SscSimChangeState :=
+  if send && selectedPsa3.isSome then { s with earlyNotifSent := true } else s
 
 /-- Step 2: check early AF notification response; negative allows stopping. -/
 @[req "REQ-23502-4.3.5.7-002"]
@@ -1424,11 +1461,13 @@ def sscSimEarlyAf (s : SscSimChangeState) (resp : SscAfResponse) : SscSimChangeS
 or Target BP (for IPv6 prefixes of PSA3 and PSA1). -/
 @[req "REQ-23502-4.3.5.7-003" "REQ-23502-4.3.5.7-004"]
 def sscSimInstallTargetFilters (s : SscSimChangeState) (tBp : RelUpfSession)
-    (tPsa3 : RelUpfSession) : SscSimChangeState :=
+    (tPsa3 : RelUpfSession) (ulClTrafficPsa3 ulClTrafficPsa1 ulClTrafficSource : RelIpPrefix) :
+    SscSimChangeState :=
   let fs :=
     match s.mode with
     | .ulCl =>
-      [⟨1, tPsa3.upfId, none⟩, ⟨2, s.psa1, none⟩, ⟨3, s.sourceBp, none⟩]
+      [⟨1, tPsa3.upfId, some ulClTrafficPsa3⟩, ⟨2, s.psa1, some ulClTrafficPsa1⟩,
+        ⟨3, s.sourceBp, some ulClTrafficSource⟩]
     | .ipv6MultiHoming =>
       [⟨1, tPsa3.upfId, s.psa3Prefix⟩, ⟨2, s.psa1, s.psa1Prefix⟩]
   { s with targetBp := some tBp, targetPsa3 := some tPsa3, filters := fs }
@@ -1524,10 +1563,16 @@ theorem sscEth_no_end_marker_on_handover (s : SscEthRelocState) (skip : Bool) :
 
 /-- Step 12 / transition: downlink Ethernet frames may continue from the source UPF to the
 RAN node until the configurable wait period elapses. -/
-@[req "REQ-23502-4.3.5.8-005" "REQ-23502-4.3.5.8-007"]
+@[req "REQ-23502-4.3.5.8-005"]
 def sscEthSourceGracePeriod (s : SscEthRelocState) (continueDl : Bool) (waitPeriod : Nat) :
     SscEthRelocState :=
   { s with sourceDlActive := continueDl, sourceWaitPeriod := waitPeriod }
+
+/-- The source UPF keeps delivering downlink Ethernet frames until the configurable waiting
+period has elapsed. -/
+@[req "REQ-23502-4.3.5.8-007"]
+def sscEthSourceStillDelivers (elapsed waitPeriod : Nat) : Bool :=
+  decide (elapsed < waitPeriod)
 
 /-- Step 15: based on the transferred Ethernet context, the Target PSA UPF may take action
 to update Ethernet forwarding in the DN. -/

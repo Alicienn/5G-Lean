@@ -78,9 +78,13 @@ theorem poolOfZone_has_zone (l : List ZonePool) (z : Nat) (p : ZonePool)
   have := List.find?_some h
   simpa using this
 
-/-- `thresPSSCH-RSRP-List` holds 64 thresholds. -/
+/-- The threshold applied, out of the list of 64, chosen by the priority in the
+decoded SCI and the priority in the SCI to be transmitted; `index` is the rule
+of TS 36.213. -/
 @[req "REQ-36331-6.3.8-009"]
-def thresholdListValid (thresholds : List Nat) : Bool := thresholds.length == 64
+def selectThreshold (thresholds : List Nat) (index : Nat → Nat → Nat)
+    (decodedPriority txPriority : Nat) : Option Nat :=
+  if thresholds.length == 64 then thresholds[index decodedPriority txPriority]? else none
 
 /-- The frequencies with discovery transmission resources: the original field
 and the additions of `discTxInfoInterFreqListAdd`. -/

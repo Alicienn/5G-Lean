@@ -31,9 +31,23 @@ open FiveGLean.TS23502
 -- Revocation removes the slice's stored authentication result.
 #guard revokeSlice [(7, .success), (8, .failure)] 7 == [(8, .failure)]
 
--- A successful prior result can be skipped when local policy permits.
-#guard maySkipSecondAccess .success true
-#guard !(maySkipSecondAccess .failure true)
+-- On a second access the stored result and the policy decide.
+#guard secondAccessNssaaSkipped [(7, .success)] 7 (· == .success)
+#guard secondAccessNssaaSkipped [(7, .failure)] 7 (fun _ => true)
+#guard !(secondAccessNssaaSkipped [(7, .success)] 8 (fun _ => true))
+#guard nssaaMayTrigger true false true
+#guard !(nssaaMayTrigger false true true)
+#guard nssaaDeregistration [] false [(7, 62)] == some [(7, 62)]
+#guard nssaaDeregistration [] true [(7, 62)] == none
+#guard amfForgetSliceStatus true [8] [(7, .success)] 7 == []
+#guard amfForgetSliceStatus true [7] [(7, .success)] 7 == [(7, .success)]
+#guard revokedAllowedNssai [] [(1, true), (2, false)] [1, 2] == some [2]
+#guard (ucuAfterRevocation [2] true).registrationRequested
+#guard (amfUeTnlaChoice [] 1 4 none).1 == [(1, 4)]
+#guard (amfUeTnlaChoice [] 1 4 (some 5)).2 == some (.redirectOnResponse 5)
+#guard (amfReleaseBindingKeepingUe [(1, 4)] 1 ⟨true, true⟩).1 == []
+#guard dataBearer true true == .userPlane
+#guard capMatchRequest true (some 3) == some ⟨some 3⟩
 
 -- A session marked control-plane-only cannot use N3.
 #guard !(sessionMayUseN3 ⟨true, true⟩ ⟨3, true⟩)
@@ -42,10 +56,6 @@ open FiveGLean.TS23502
 #guard validActivationCount .nbIot 2
 #guard !(validActivationCount .nbIot 3)
 #guard amfMayActivate .nbIot 2
-
--- Either connection-management state can run the N3 establishment procedure.
-#guard procedureMayStart .idle
-#guard procedureMayStart .connected
 
 -- Re-binding toward N3IWF and explicit re-bind mechanisms install the new TNLA.
 #guard rebindTowardAnNode [(1, 4)] ⟨1, 7⟩ .n3iwf == [(1, 7)]

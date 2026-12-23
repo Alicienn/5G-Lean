@@ -29,7 +29,6 @@ def establish (v : List Mrb) (b : Mrb) : List Mrb × (Nat × Nat) :=
   (v ++ [b], (b.tmgi, b.session))
 
 /-- Release (clause 5.8.3.4) of every bearer of a session. -/
-@[req "REQ-36331-5.8.3.4-002" "REQ-36331-5.8.3.4-003"]
 def release (v : List Mrb) (tmgi session : Nat) : List Mrb :=
   v.filter fun b => !(b.tmgi == tmgi && b.session == session)
 

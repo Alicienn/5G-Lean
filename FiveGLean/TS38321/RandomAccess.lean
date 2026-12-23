@@ -96,6 +96,16 @@ def RaTrigger.isBfr : RaTrigger → Bool
   | .spCellBfr | .bfrBothSets => true
   | _ => false
 
+/-- Reconfiguration with sync, including the one of a DAPS handover (clause 5.1.6). -/
+def RaTrigger.isReconfWithSync : RaTrigger → Bool
+  | .reconfWithSync | .dapsHandover => true
+  | _ => false
+
+/-- The procedure was initiated for reconfiguration with sync not initiated for recovery using
+an LTM candidate configuration, or for SCG activation (clause 5.1.1a). -/
+def raDedicatedInit (trig : RaTrigger) (ltmRecovery : Bool) : Bool :=
+  (trig.isReconfWithSync && !ltmRecovery) || trig == .scgActivation
+
 /-! ## Features, sets of Random Access resources and Msg1 repetition
 (clauses 5.1.1b to 5.1.1e) -/
 
@@ -224,7 +234,6 @@ def backoffTicks (centiMs : Nat) : Nat := (centiMs + 99) / 100
 /-- PREAMBLE_RECEIVED_TARGET_POWER (clause 5.1.3):
 `target + DELTA_PREAMBLE + (PREAMBLE_POWER_RAMPING_COUNTER - 1) * step
  + POWER_OFFSET_2STEP_RA + POWER_OFFSET_RO_TYPE`. -/
-@[req "REQ-38321-5.1.3-005" "REQ-38321-5.1.3-006" "REQ-38321-5.1.3-007"]
 def receivedTargetPower (target delta : Int) (rampCounter : Nat) (step offset2 offsetRo : Int) :
     Int :=
   target + delta + ((rampCounter : Int) - 1) * step + offset2 + offsetRo
@@ -566,6 +575,9 @@ structure RaInitFacts where
   recovery), 4-step and 2-step, in `rach-ConfigDedicated`. -/
   reconfCfra4 : Bool := false
   reconfCfra2 : Bool := false
+  /-- The reconfiguration with sync was initiated for recovery using an LTM candidate
+  configuration (TS 38.331 clause 5.3.7.3). -/
+  ltmRecovery : Bool := false
   /-- The LTM candidate cell of the PDCCH order is the one of the last preamble transmission. -/
   sameLtmCell : Bool := false
   /-- `ra-OccasionType` is `sbfd` for the procedure. -/
@@ -644,7 +656,7 @@ def initialRoType (trig : RaTrigger) (f : RaInitFacts) : RoType :=
       f.ltmCeCfra
   if (pdcchNonZero && f.rachOccasionIndicator) ||
      (trig.isBfr && f.bfrCfra4 && f.occasionTypeSbfd) ||
-     (trig == .reconfWithSync && f.reconfCfra4 && f.occasionTypeSbfd) ||
+     (trig.isReconfWithSync && f.reconfCfra4 && f.occasionTypeSbfd) ||
      (f.ltmCeCfra && f.ltmCeRoField) then .second
   else if !cfraProvided && f.sbfdConfigured then
     match f.sbfdRoType with
@@ -667,10 +679,10 @@ resources are provided; else 4-step. -/
 def initialRaType (trig : RaTrigger) (ro : RoType) (f : RaInitFacts) : RaType :=
   let pdcchNonZero := match trig with | .pdcchOrder i => i ≠ 0 | _ => false
   if pdcchNonZero || (trig == .siRequest && f.siResources) ||
-     (trig.isBfr && f.bfrCfra4) || (trig == .reconfWithSync && f.reconfCfra4) ||
+     (trig.isBfr && f.bfrCfra4) || (trig.isReconfWithSync && f.reconfCfra4) ||
      ro == .second || (trig == .sib1Request && f.sib1Resources) || f.ltmCeCfra then .fourStep
   else if (f.bwpBoth && f.rsrpAboveMsgAThreshold) || f.bwpOnly2Step ||
-          (trig == .reconfWithSync && f.reconfCfra2) then .twoStep
+          (trig.isReconfWithSync && f.reconfCfra2) then .twoStep
   else .fourStep
 
 /-- Apply a `RaPrio` entry's high-priority ramping step and BI scaling factor. -/
@@ -865,7 +877,7 @@ def initVars (cfg : RaConfig) (trig : RaTrigger) (f : RaInitFacts) : RaVars :=
   let ty := initialRaType trig ro f
   let v := initRaOffsets (initRaCounters { carrier := cp.1, pcmax := cp.2, roType := ro, raType := ty })
   initTypeVars cfg v trig false cfg.bfrParams.isSome
-    (trig == .reconfWithSync || trig == .scgActivation)
+    (raDedicatedInit trig f.ltmRecovery)
 
 /-- A Random Access procedure on an SCell or an LTM candidate cell is initiated only by a PDCCH
 order with a `ra-PreambleIndex` different from `0b000000` (clause 5.1). -/
@@ -927,7 +939,7 @@ theorem initVars_counters (cfg : RaConfig) (trig : RaTrigger) (f : RaInitFacts) 
         { carrier := (selectCarrier f).1, pcmax := (selectCarrier f).2,
           roType := initialRoType trig f, raType := .fourStep }) trig cfg.bfrParams.isSome)
       (trig.isBfr && cfg.bfrParams.isSome)
-      (trig == .reconfWithSync || trig == .scgActivation)
+      (raDedicatedInit trig f.ltmRecovery)
     simp only [initFourStepBfr, initFourStepBase] at hc ⊢
     split at hc <;> exact hc
   · simp only [h, finalizeTwoStepVars]
@@ -1273,7 +1285,7 @@ of that configuration (clause 5.1.1a). -/
 def targetPower4 (cfg : RaConfig) (v : RaVars) : Int :=
   match v.roType, cfg.sbfdSingle, cfg.sbfdDual with
   | .second, some (some p), _ => p
-  | .second, none, some p => p
+  | .second, _, some p => p
   | _, _, _ => v.bfrTargetPower.getD cfg.preambleReceivedTargetPower
 
 /-- The `preambleReceivedTargetPower` indicated to lower layers when a RAR is

@@ -34,8 +34,7 @@ structure AsRegistration where
   token : Option String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.7.1.1-002" "REQ-24229-5.7.1.1-004" "REQ-24229-5.7.1.1-005"
-  "REQ-24229-5.7.1.1-006"]
+@[req "REQ-24229-5.7.1.1-004" "REQ-24229-5.7.1.1-005" "REQ-24229-5.7.1.1-006"]
 def asStoreRegister (expiry : Nat) (m : Msg) : AsRegistration :=
   let v := m.header? "P-Charging-Vector"
   { expiry
@@ -52,8 +51,7 @@ def asResponseVector (origIoi icid : Option String) (provider : String) : Header
       (icid.map fun i => [pv "icid-value" i]).getD [] }
 
 /-- The 200 (OK) echoes the expiration interval. -/
-@[req "REQ-24229-5.7.1.1-001" "REQ-24229-5.7.1.1-003" "REQ-24229-5.7.1.1-007"
-  "REQ-24229-5.7.1.1-008"]
+@[req "REQ-24229-5.7.1.1-003" "REQ-24229-5.7.1.1-007" "REQ-24229-5.7.1.1-008"]
 def asRegisterOk (r : AsRegistration) (provider : String) : Msg :=
   { start := .response 200,
     headers := [hdr "Expires" (toString r.expiry),
@@ -65,7 +63,6 @@ theorem asRegisterOk_expires (r : AsRegistration) (p : String) :
 
 /-- Service information and "message/sip" bodies of the third-party REGISTER are used, and
 the reg event package may be subscribed to. -/
-@[req "REQ-24229-5.7.1.1-009" "REQ-24229-5.7.1.1-010" "REQ-24229-5.7.1.1-011"]
 def asBody (type : String) (m : Msg) : Option String :=
   (m.bodies.find? (·.1 == type)).map (·.2)
 
@@ -80,7 +77,7 @@ def asRegSubscribe (publicId asUri icid provider : String) : Msg :=
     headers := [hdr "From" asUri, hdr "To" publicId, hdr "Event" "reg",
       hdr "P-Asserted-Identity" asUri, v] }
 
-@[req "REQ-24229-5.7.1.1-016" "REQ-24229-5.7.1.1-017" "REQ-24229-5.7.1.1-018"]
+@[req "REQ-24229-5.7.1.1-016" "REQ-24229-5.7.1.1-018"]
 theorem asRegSubscribe_shape (p a i pr : String) :
     (asRegSubscribe p a i pr).header? "Event" = some (hdr "Event" "reg") ∧
     ∀ h ∈ (asRegSubscribe p a i pr).headers, h.hasParam "term-ioi" = false := by
@@ -99,16 +96,14 @@ structure AsSubscription where
 
 /-- The expiry comes from "expires" of Subscription-State, else from the 2xx Expires. -/
 @[req "REQ-24229-5.7.1.1-019" "REQ-24229-5.7.1.1-020" "REQ-24229-5.7.1.1-026"
-  "REQ-24229-5.7.1.1-030"]
+  "REQ-24229-5.7.1.1-021"]
 def asSubscriptionOf (dialog : String) (stateExpires : Option Nat) (responseExpires : Nat) :
     AsSubscription := { dialog, expiry := stateExpires.getD responseExpires }
 
-@[req "REQ-24229-5.7.1.1-021" "REQ-24229-5.7.1.1-022"]
 theorem asSubscriptionOf_fallback (d : String) (n : Nat) :
     (asSubscriptionOf d none n).expiry = n := rfl
 
-@[req "REQ-24229-5.7.1.1-023" "REQ-24229-5.7.1.1-024" "REQ-24229-5.7.1.1-025"
-  "REQ-24229-5.7.1.1-027"]
+@[req "REQ-24229-5.7.1.1-023" "REQ-24229-5.7.1.1-027"]
 def asStoreNotify (s : AsSubscription) (v : Header) : AsSubscription :=
   { s with termIoi := (v.paramValue? "term-ioi").or s.termIoi,
            origIoi := (v.paramValue? "orig-ioi").or s.origIoi }
@@ -121,12 +116,11 @@ def asNotifyOk (origIoi icid : Option String) (provider : String) : Msg :=
 /-! ## Charging and access information (clauses 5.7.1.2 to 5.7.1.3B) -/
 
 /-- Charging header fields are stored and retained, saved values inserted when sending. -/
-@[req "REQ-24229-5.7.1.2-001" "REQ-24229-5.7.1.2-002" "REQ-24229-5.7.1.2-003"]
+@[req "REQ-24229-5.7.1.2-003"]
 def asInsertCharging (vector : Header) (addresses : Option Header) (m : Msg) : Msg :=
   (m.remove "P-Charging-Vector").add (vector :: (addresses.map ([·])).getD [])
 
 /-- Access and visited network information of a REGISTER, from header fields or the body. -/
-@[req "REQ-24229-5.7.1.3-001" "REQ-24229-5.7.1.3-002"]
 def asAccessInfo (m : Msg) (fromBody : Option String) : Option String :=
   ((m.header? "P-Access-Network-Info").map (·.value)).or fromBody
 
@@ -169,6 +163,8 @@ inductive Verification where
 /-- Privacy "id"/"user" means anonymous; P-Asserted-Identity is trusted; without either, an
 anonymous From is accepted and others are challenged with 401. With credentials, correct ones
 verify and wrong ones are challenged again or treated as anonymous. -/
+@[req "REQ-24229-5.7.1.4-003" "REQ-24229-5.7.1.4-004" "REQ-24229-5.7.1.4-008"
+  "REQ-24229-5.7.1.4-001"]
 def verifyUser (privacy asserted : Option String) (credentials : Option (Option String))
     (fromAnonymous : Bool) (rechallenge : Bool) : Verification :=
   if privacy == some "id" || privacy == some "user" then .anonymous
@@ -178,19 +174,16 @@ def verifyUser (privacy asserted : Option String) (credentials : Option (Option 
     | none, some none => if rechallenge then .challenge else .anonymous
     | none, none => if fromAnonymous then .anonymous else .challenge
 
-@[req "REQ-24229-5.7.1.4-001" "REQ-24229-5.7.1.4-002" "REQ-24229-5.7.1.4-003"
-  "REQ-24229-5.7.1.4-004"]
+@[req "REQ-24229-5.7.1.4-002"]
 theorem verifyUser_private (a c f r) :
     verifyUser (some "id") a c f r = .anonymous ∧
     verifyUser (some "user") a c f r = .anonymous := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-5.7.1.4-005" "REQ-24229-5.7.1.4-006" "REQ-24229-5.7.1.4-007"
-  "REQ-24229-5.7.1.4-008"]
+@[req "REQ-24229-5.7.1.4-007"]
 theorem verifyUser_asserted (a : String) (c f r) :
     verifyUser none (some a) c f r = .verified a := rfl
 
-@[req "REQ-24229-5.7.1.4-009" "REQ-24229-5.7.1.4-010" "REQ-24229-5.7.1.4-011"
-  "REQ-24229-5.7.1.4-012"]
+@[req "REQ-24229-5.7.1.4-011" "REQ-24229-5.7.1.4-012"]
 theorem verifyUser_outsideTrust (r : Bool) :
     verifyUser none none none true r = .anonymous ∧
     verifyUser none none none false r = .challenge := ⟨rfl, rfl⟩
@@ -219,8 +212,6 @@ def authorise (v : Verification) (anonymousOk : Bool) (allowed : String → Bool
     | .challenge => false
   if ok then .proceed else if denyPolicy then .pretendGranted else .reject 403
 
-@[req "REQ-24229-5.7.1.5-005" "REQ-24229-5.7.1.5-006" "REQ-24229-5.7.1.5-007"
-  "REQ-24229-5.7.1.5-008"]
 theorem authorise_anonymous (a : String → Bool) :
     authorise .anonymous true a false = .proceed ∧
     authorise .anonymous false a false = .reject 403 ∧
@@ -241,8 +232,7 @@ inductive AsNumberKind where
 /-- The interpretation: the "phone-context" (access technology or "geo-local." prefix for
 geo-local, home domain for home-local) or the operator prefix; on a contradiction policy
 drops one; with neither, policy decides. -/
-@[req "REQ-24229-5.7.1.7.1-001" "REQ-24229-5.7.1.7.1-002" "REQ-24229-5.7.1.7.1-003"
-  "REQ-24229-5.7.1.7.1-004"]
+@[req "REQ-24229-5.7.1.7.1-001" "REQ-24229-5.7.1.7.1-003" "REQ-24229-5.7.1.7.1-004"]
 def interpretNumber (prefixKind contextKind : Option AsNumberKind) (preferPrefix : Bool)
     (default_ : AsNumberKind) : AsNumberKind :=
   match prefixKind, contextKind with
@@ -257,8 +247,6 @@ def visitedNetwork (context accessInfo : Option String) : Option String := conte
 
 /-- Translation to a globally routeable URI; with loopback a geo-local number may be left to
 the visited network, and on failure an error is sent or the URI is left unchanged. -/
-@[req "REQ-24229-5.7.1.7.2-003" "REQ-24229-5.7.1.7.2-004" "REQ-24229-5.7.1.7.2-005"
-  "REQ-24229-5.7.1.7.2-006"]
 def translateNumber (deferToVisited respondOnFailure : Bool) (translation : Option String)
     (ruri : String) : Option Nat × String :=
   if deferToVisited then (none, ruri)
@@ -266,8 +254,7 @@ def translateNumber (deferToVisited respondOnFailure : Bool) (translation : Opti
     | some t => (none, t)
     | none => if respondOnFailure then (some 404, ruri) else (none, ruri)
 
-@[req "REQ-24229-5.7.1.7.2-007" "REQ-24229-5.7.1.7.2-008" "REQ-24229-5.7.1.7.2-009"
-  "REQ-24229-5.7.1.7.2-010"]
+@[req "REQ-24229-5.7.1.7.2-010"]
 theorem translateNumber_failure (r : String) :
     (translateNumber false false none r).2 = r ∧
     (translateNumber false true none r).1 = some 404 := ⟨rfl, rfl⟩
@@ -280,16 +267,16 @@ def plainContactAllowed (routeingB2bua incomingIsGruu notifier reachable : Bool)
   if routeingB2bua then !incomingIsGruu else !notifier && reachable
 
 /-- A routeing B2BUA forwards a GRUU Contact unchanged and adds a Record-Route. -/
-@[req "REQ-24229-5.7.1.8-004" "REQ-24229-5.7.1.8-005"]
+@[req "REQ-24229-5.7.1.8-005"]
 def forwardGruuContact (own : String) (m : Msg) : Msg := m.add [hdr "Record-Route" own]
 
 /-- GRUUs stay valid while meaningful and are handled outside their dialog. -/
-@[req "REQ-24229-5.7.1.8-001" "REQ-24229-5.7.1.8-002"]
+@[req "REQ-24229-5.7.1.8-002"]
 def asHandlesGruu (valid : List String) (ruri : String) : Bool := valid.contains ruri
 
 /-- A new terminating request to the public GRUU applies terminating services; a GRUU with
 privacy does not reveal the identity. -/
-@[req "REQ-24229-5.7.1.8-008" "REQ-24229-5.7.1.8-009"]
+@[req "REQ-24229-5.7.1.8-009"]
 def asContactGruu (privacy : Bool) (publicGruu_ opaqueGruu : String) : String :=
   if privacy then opaqueGruu else publicGruu_
 
@@ -301,29 +288,28 @@ def asServiceHeader (trusted : Bool) (icsi : String) : Header :=
   hdr (if trusted then "P-Asserted-Service" else "P-Preferred-Service") icsi
 
 /-- Accept-Contact or Contact tags for the ICSI and IARI values. -/
-@[req "REQ-24229-5.7.1.9-004" "REQ-24229-5.7.1.9-005" "REQ-24229-5.7.1.9-006"
-  "REQ-24229-5.7.1.9-011"]
+@[req "REQ-24229-5.7.1.9-005" "REQ-24229-5.7.1.9-006" "REQ-24229-5.7.1.9-013"
+  "REQ-24229-5.7.1.9-012"]
 def featureTags (icsi : Option String) (iaris : List String) : List Param :=
   (icsi.map fun i => [pv "g.3gpp.icsi-ref" i]).getD [] ++
     iaris.map (pv "g.3gpp.iari-ref")
 
 /-- Received values are kept, replaced or removed, and new ones added. -/
-@[req "REQ-24229-5.7.1.9-012" "REQ-24229-5.7.1.9-013" "REQ-24229-5.7.1.9-009"
-  "REQ-24229-5.7.1.9-014"]
+@[req "REQ-24229-5.7.1.9-009" "REQ-24229-5.7.1.9-014" "REQ-24229-5.7.1.9-016"
+  "REQ-24229-5.7.1.9-007"]
 def rewriteTags (keep : Param → Bool) (new received : List Param) : List Param :=
   received.filter keep ++ new
 
-@[req "REQ-24229-5.7.1.9-015" "REQ-24229-5.7.1.9-016" "REQ-24229-5.7.1.9-017"]
+@[req "REQ-24229-5.7.1.9-017" "REQ-24229-5.7.1.9-010"]
 theorem rewriteTags_new (k : Param → Bool) (n r : List Param) :
     ∀ p ∈ n, p ∈ rewriteTags k n r := fun _ h => List.mem_append_right _ h
 
-@[req "REQ-24229-5.7.1.9-007" "REQ-24229-5.7.1.9-008" "REQ-24229-5.7.1.9-010"]
+@[req "REQ-24229-5.7.1.9-008" "REQ-24229-5.7.1.9-015"]
 theorem rewriteTags_keep (k : Param → Bool) (n r : List Param) :
     ∀ p ∈ r, k p = true → p ∈ rewriteTags k n r := fun _ h hk =>
   List.mem_append_left _ (List.mem_filter.mpr ⟨h, hk⟩)
 
 /-- A Feature-Caps ICSI is inserted and repeated in target refreshes. -/
-@[req "REQ-24229-5.7.1.9-018" "REQ-24229-5.7.1.9-019" "REQ-24229-5.7.1.9-020"]
 def asFeatureCaps (icsi : String) : Header :=
   { name := "Feature-Caps", value := "*", params := [pv "+g.3gpp.icsi-ref" icsi] }
 
@@ -341,5 +327,27 @@ def asSubscribeVector (icid provider : String) : Header :=
 theorem asSubscribeVector_params (i p : String) :
     (asSubscribeVector i p).paramValue? "icid-value" = some i ∧
       (asSubscribeVector i p).paramValue? "orig-ioi" = some ("Type 3" ++ p) := ⟨rfl, rfl⟩
+
+/-- The AS asserts its own URI when it subscribes to "reg". -/
+@[req "REQ-24229-5.7.1.1-017"]
+theorem asRegSubscribe_asserted (publicId asUri icid provider : String) :
+    hdr "P-Asserted-Identity" asUri ∈
+      (asRegSubscribe publicId asUri icid provider).headers := by
+  simp [asRegSubscribe]
+
+/-- A request that is not authorised gets a 403 response, or a pretended success when the
+policy asks for it. -/
+@[req "REQ-24229-5.7.1.5-007" "REQ-24229-5.7.1.5-008"]
+theorem authorise_denied (anonymousOk : Bool) (allowed : String → Bool) (deny : Bool) :
+    authorise .challenge anonymousOk allowed deny =
+      if deny then .pretendGranted else .reject 403 := by
+  simp [authorise]
+
+/-- A forwarded request keeps its Contact header field. -/
+@[req "REQ-24229-5.7.1.8-004"]
+theorem forwardGruuContact_contact (own : String) (m : Msg) :
+    ∀ h ∈ m.headers, h.name = "Contact" → h ∈ (forwardGruuContact own m).headers := by
+  intro h hh _
+  simp [forwardGruuContact, Msg.add, hh]
 
 end FiveGLean.TS24229
