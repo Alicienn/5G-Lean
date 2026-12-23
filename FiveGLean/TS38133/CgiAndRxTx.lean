@@ -16,6 +16,10 @@ open IntraFrequency (ceilDiv)
 
 /-! ## CGI reading (9.11, 9.11A, 9.11D) -/
 
+/-- Clause 9.11D: FR1 only, without carrier aggregation, dual connectivity or inter-RAT. -/
+@[req "REQ-38133-9.11D-001"]
+def atgCgiApplies (fr1 caOrDc interRat : Bool) : Bool := fr1 && !caOrDc && !interRat
+
 @[req "REQ-38133-9.11.2-001" "REQ-38133-9.11A.2-001"
   "REQ-38133-9.11D.2-001"]
 def identifiesCgi (requested targetKnown : Bool) : Bool := requested && targetKnown
