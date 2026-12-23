@@ -82,7 +82,7 @@ theorem pucch_released_everywhere (n : Nat) (cells : List Cell) :
   · obtain ⟨b₀, _, rfl⟩ := List.mem_map.mp hb
     simp [releaseBwp, releasePucch]
   · rename_i h
-    rw [if_neg h] at hid
+    rw [ite_eq_right h] at hid
     exact absurd (Or.inl hid) h
 
 theorem release_keeps_the_rest (r : Request) (b : BwpUl) : (releaseBwp r b).other = b.other := by
