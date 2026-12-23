@@ -134,4 +134,5 @@ def main():
     print(f'{len(msgs)} messages; anomalies:', *anomalies, sep='\n  ')
 
 
-main()
+if __name__ == '__main__':
+    main()
