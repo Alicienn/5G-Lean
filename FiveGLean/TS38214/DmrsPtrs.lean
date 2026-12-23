@@ -56,8 +56,7 @@ def timeDensity (t : PtrsMcsThresholds) (imcs : Nat) : PtrsDensity :=
 
 /-- Table 5.1.6.3-2: frequency density of the PDSCH PT-RS as a function of the scheduled
 bandwidth. -/
-@[req "REQ-38214-5.1.6.3-022" "REQ-38214-5.1.6.3-024" "REQ-38214-5.1.6.3-025"
-  "REQ-38214-5.1.6.3-026"]
+@[req "REQ-38214-5.1.6.3-024" "REQ-38214-5.1.6.3-025" "REQ-38214-5.1.6.3-026"]
 def freqDensity (nRb0 nRb1 nRb : Nat) : PtrsDensity :=
   if nRb < nRb0 then .notPresent
   else if nRb < nRb1 then .value 2
@@ -113,16 +112,21 @@ theorem timeDensity_defined (t : PtrsMcsThresholds) (imcs : Nat) (h : imcs < t.m
   repeat' split
   all_goals simp_all
 
-/-- A row whose two thresholds coincide is disabled: if `ptrs-MCS2 = ptrs-MCS3`, density 2 never occurs. -/
-@[req "REQ-38214-5.1.6.3-030" "REQ-38214-5.1.6.3-031" "REQ-38214-6.2.3.1-021"
-  "REQ-38214-6.2.3.1-022"]
-theorem timeDensity_row_disabled (t : PtrsMcsThresholds) (h : t.mcs2 = t.mcs3) (imcs : Nat) :
-    timeDensity t imcs ≠ .value 2 := by
+/-- A row whose two thresholds coincide is disabled: with `ptrs-MCSi = ptrs-MCSi+1` the
+density of the row between them never occurs. -/
+@[req "REQ-38214-5.1.6.3-030" "REQ-38214-6.2.3.1-021"]
+theorem timeDensity_row_disabled (t : PtrsMcsThresholds) (imcs : Nat) :
+    (t.mcs1 = t.mcs2 → timeDensity t imcs ≠ .value 4) ∧
+      (t.mcs2 = t.mcs3 → timeDensity t imcs ≠ .value 2) ∧
+      (t.mcs3 = t.mcs4 → timeDensity t imcs ≠ .value 1) := by
   unfold timeDensity
-  repeat' split
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
+  all_goals repeat' split
   all_goals simp_all
   all_goals omega
 
+/-- The same for the frequency density: with `N_RB0 = N_RB1` density 2 never occurs. -/
+@[req "REQ-38214-5.1.6.3-031" "REQ-38214-6.2.3.1-022"]
 theorem freqDensity_row_disabled (nRb0 nRb1 : Nat) (h : nRb0 = nRb1) (nRb : Nat) :
     freqDensity nRb0 nRb1 nRb ≠ .value 2 := by
   unfold freqDensity
@@ -132,7 +136,6 @@ theorem freqDensity_row_disabled (nRb0 nRb1 : Nat) (h : nRb0 = nRb1) (nRb : Nat)
 
 /-- `ptrs-MCS4` (not configured, fixed) of the PDSCH tables: 29 for Tables 5.1.3.1-1 and -3, 28 for
 Table 5.1.3.1-2 and 27 for Table 5.1.3.1-4. -/
-@[req "REQ-38214-5.1.6.3-028"]
 def ptrsMcs4Dl : PdschMcsTable → Nat
   | .qam64 | .qam64LowSE => 29
   | .qam256 => 28
@@ -140,7 +143,6 @@ def ptrsMcs4Dl : PdschMcsTable → Nat
 
 /-- The largest MCS index `V` of a first transmission for the retransmission rule of the PDSCH:
 28 (Tables 5.1.3.1-1 and -3), 27 (Table 5.1.3.1-2), 26 (Table 5.1.3.1-4). -/
-@[req "REQ-38214-5.1.6.3-035"]
 def retxMcsLimitDl : PdschMcsTable → Nat
   | .qam64 | .qam64LowSE => 28
   | .qam256 => 27
@@ -156,6 +158,17 @@ theorem ptrsMcsForDensity_lt (t : PdschMcsTable) (imcs init : Nat) (h : init ≤
     ptrsMcsForDensity (retxMcsLimitDl t) imcs init ≤ retxMcsLimitDl t ∨ imcs ≤ retxMcsLimitDl t := by
   unfold ptrsMcsForDensity
   split <;> omega
+
+/-- The values the configured thresholds `ptrs-MCSi` can take: 0 to 29, 28 or 27 by table. -/
+@[req "REQ-38214-5.1.6.3-028"]
+def ptrsMcsConfigOk (t : PdschMcsTable) (mcs1 mcs2 mcs3 : Nat) : Bool :=
+  [mcs1, mcs2, mcs3].all (· ≤ ptrsMcs4Dl t)
+
+/-- The time density of a PDSCH retransmission is read with the MCS of the initial
+transmission when the scheduled one exceeds `V` of the table. -/
+@[req "REQ-38214-5.1.6.3-035"]
+def ptrsMcsForDensityDl (t : PdschMcsTable) (imcs initialImcs : Nat) : Nat :=
+  ptrsMcsForDensity (retxMcsLimitDl t) imcs initialImcs
 
 /-- `ptrs-MCS4` is larger than every MCS used for the density determination. -/
 theorem ptrsMcs4Dl_gt (t : PdschMcsTable) : retxMcsLimitDl t < ptrsMcs4Dl t := by
@@ -227,8 +240,7 @@ def ptrsDlDensities (cfg : PtrsDlCfg) (tbl : PdschMcsTable) (imcsEff dur nRb : N
 listed, or a scheduled value outside the density tables). `imcsEff` is the MCS used for the density
 (after the retransmission rule), `dur` the PDSCH allocation duration in symbols and `nRb` the
 number of scheduled RBs. -/
-@[req "REQ-38214-5.1.6.3-004" "REQ-38214-5.1.6.3-005" "REQ-38214-5.1.6.3-015"
-  "REQ-38214-5.1.6.3-027"]
+@[req "REQ-38214-5.1.6.3-005" "REQ-38214-5.1.6.3-015" "REQ-38214-5.1.6.3-027"]
 def ptrsDl (cfg : PtrsDlCfg) (rnti : PdschRnti) (tbl : PdschMcsTable) (imcsEff dur nRb : Nat) :
     Option PtrsPattern :=
   if !cfg.configured then some .absent
@@ -259,10 +271,16 @@ theorem ptrsDl_default (tbl : PdschMcsTable) (m d n : Nat) (hm : ptrsDefaultMcsT
 
 /-- The PT-RS antenna port follows the codeword with the higher MCS; with equal MCS indices it is
 codeword 0. -/
-@[req "REQ-38214-5.1.6.3-038" "REQ-38214-5.1.6.3-039" "REQ-38214-6.2.3.1-049" "REQ-38214-6.2.3.1-051"]
+@[req "REQ-38214-6.2.3.1-049" "REQ-38214-6.2.3.1-051"]
 def ptrsCodeword (mcs0 mcs1 : Nat) : Nat := if mcs0 < mcs1 then 1 else 0
 
 theorem ptrsCodeword_tie (m : Nat) : ptrsCodeword m m = 0 := by simp [ptrsCodeword]
+
+/-- With two codewords the PT-RS port is the lowest DM-RS port of the codeword with the
+higher MCS, and of codeword 0 if the MCS are equal. -/
+@[req "REQ-38214-5.1.6.3-038" "REQ-38214-5.1.6.3-039"]
+def ptrsPortTwoCodewords (mcs0 mcs1 : Nat) (ports0 ports1 : List Nat) : Option Nat :=
+  if mcs0 < mcs1 then ports1.min? else ports0.min?
 
 /-! ### PT-RS of the PUSCH -/
 
@@ -475,7 +493,6 @@ theorem DmrsType.full_symbol (t : DmrsType) : t.maxCdmGroups * t.resPerGroup = 1
 /-- `N_DMRS^PRB`: DM-RS resource elements per PRB in the scheduled duration, including the overhead
 of the DM-RS CDM groups without data: `nSym` DM-RS symbols times the groups without data times the
 resource elements of a group. -/
-@[req "REQ-38214-5.1.3.2-008"]
 def dmrsRePerPrb (t : DmrsType) (cdmGroupsWithoutData nSym : Nat) : Nat :=
   nSym * cdmGroupsWithoutData * t.resPerGroup
 
@@ -502,37 +519,44 @@ theorem dmrsRePerPrb_le (t : DmrsType) (g nSym : Nat) (h : g ≤ t.maxCdmGroups)
   have h2 : nSym * (g * t.resPerGroup) ≤ nSym * 12 := Nat.mul_le_mul_left _ (by omega)
   rw [Nat.mul_assoc]; omega
 
-/-- Allowed `dmrs-AdditionalPosition` values (0 to 3 for `pos0..pos3`): with `maxLength` `len1`
-0 to 3, with `len2` only `pos0` and `pos1`. -/
-@[req "REQ-38214-5.1.6.2-009" "REQ-38214-5.1.6.2-010" "REQ-38214-5.1.6.2-011"]
-def dmrsAdditionalPosAllowed (maxLenIsLen2 : Bool) (pos : Nat) : Bool :=
-  if maxLenIsLen2 then pos ≤ 1 else pos ≤ 3
+/-- Scheduled front-loaded DM-RS lengths and `dmrs-AdditionalPosition` values (0 to 3 for
+`pos0..pos3`): with `maxLength` `len1` single-symbol only and 0 to 3, with `len2` single or
+double symbol and only `pos0` and `pos1`. -/
+@[req "REQ-38214-5.1.6.2-010" "REQ-38214-5.1.6.2-011"]
+def dmrsAdditionalPosAllowed (maxLenIsLen2 : Bool) (dmrsSymbols pos : Nat) : Bool :=
+  (dmrsSymbols == 1 || (maxLenIsLen2 && dmrsSymbols == 2)) &&
+    decide (pos ≤ if maxLenIsLen2 then 1 else 3)
 
 /-- `len2` is never combined with more than one additional DM-RS. -/
 theorem dmrsAdditionalPos_len2_subset (pos : Nat) :
-    dmrsAdditionalPosAllowed true pos = true → dmrsAdditionalPosAllowed false pos = true := by
-  simp only [dmrsAdditionalPosAllowed]; simp; omega
+    dmrsAdditionalPosAllowed true 1 pos = true →
+      dmrsAdditionalPosAllowed false 1 pos = true := by
+  simp [dmrsAdditionalPosAllowed]; omega
 
 /-- Default DL DM-RS assumption of a PDSCH scheduled by a fallback DCI (format 1_0, 4_0 or 4_1) or
 received before dedicated configuration: `dmrs-AdditionalPosition = pos2`, a single-symbol
 front-loaded DM-RS of configuration type 1 on port 1000, and PDSCH not present in a DM-RS symbol,
 except for a 2-symbol type B allocation where PDSCH is present in the DM-RS symbol. -/
-@[req "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-005" "REQ-38214-5.1.6.2-006"]
 structure DlFallbackDmrs where
   additionalPosition : Nat
   type : DmrsType
   port : Nat
+  frontLoadedSymbols : Nat
+  /-- The other orthogonal ports carry no PDSCH for another UE. -/
+  remainingPortsUnused : Bool
   pdschInDmrsSymbol : Bool
   deriving DecidableEq, Repr
 
+/-- The values of the default assumption. -/
+@[req "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-005" "REQ-38214-5.1.6.2-006"]
 def dlFallbackDmrs (durationSyms : Nat) (mappingTypeB : Bool) : DlFallbackDmrs :=
-  { additionalPosition := 2, type := .type1, port := 1000,
-    pdschInDmrsSymbol := durationSyms == 2 && mappingTypeB }
+  { additionalPosition := 2, type := .type1, port := 1000, frontLoadedSymbols := 1,
+    remainingPortsUnused := true, pdschInDmrsSymbol := durationSyms == 2 && mappingTypeB }
 
 /-- Number of DM-RS CDM groups without data of a fallback PDSCH: all REs of the DM-RS symbols are
 unavailable (2 groups of type 1), except for a 2-symbol type B allocation where only the CDM group 0
 of the single DM-RS port 1000 is without data. -/
-@[req "REQ-38214-5.1.3.2-008" "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-006"]
+@[req "REQ-38214-5.1.6.2-006"]
 def dlFallbackCdmGroupsWithoutData (durationSyms : Nat) (mappingTypeB : Bool) : Nat :=
   if (dlFallbackDmrs durationSyms mappingTypeB).pdschInDmrsSymbol then 1 else 2
 

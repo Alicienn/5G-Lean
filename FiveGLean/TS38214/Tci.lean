@@ -211,7 +211,6 @@ theorem TciState.ok_of_qclAllowed (td : Bool) (s : TciState) (t : QclTarget)
 
 /-- For periodic and semi-persistent CSI-RS with the unified framework the
 indicated TCI state is not applied. -/
-@[req "REQ-38214-5.1.5-117"]
 def indicatedAppliesToCsiRs (aperiodic : Bool) : Bool := aperiodic
 
 /-- The SS/PBCH blocks of the serving cell and of another PCI may be assumed to
@@ -222,10 +221,13 @@ structure SsbTiming where
   sfnOffset : Nat
   deriving DecidableEq, Repr
 
-/-- The assumption about an SS/PBCH block of another PCI. -/
+/-- What the UE may assume about an SS/PBCH block of another PCI: same centre
+frequency, SCS and SFN offset as the serving cell's. -/
 @[req "REQ-38214-5.1.5-114" "REQ-38214-5.1.5-116" "REQ-38214-5.1.5-122"
   "REQ-38214-5.1.5-129"]
-def assumedSsbTiming (serving : SsbTiming) : SsbTiming := serving
+def ssbTimingAssumed (serving otherPci : SsbTiming) : Bool :=
+  otherPci.centerFrequency == serving.centerFrequency && otherPci.scs == serving.scs &&
+    otherPci.sfnOffset == serving.sfnOffset
 
 /-! ### Activation and indication -/
 
@@ -240,12 +242,10 @@ structure TciCodepoint where
 
 /-- The activation command maps at most 8 codepoints (and at most one pair per
 codepoint in the legacy format). -/
-@[req "REQ-38214-5.1.5-014" "REQ-38214-5.1.5-052" "REQ-38214-5.1.5-053"
-  "REQ-38214-5.1.5-055"]
+@[req "REQ-38214-5.1.5-014" "REQ-38214-5.1.5-052" "REQ-38214-5.1.5-055"]
 def activationOk (cps : List TciCodepoint) : Bool := decide (cps.length ≤ 8)
 
 /-- Separate DL and UL sets with up to two states each. -/
-@[req "REQ-38214-5.1.5-056"]
 def TciCodepoint.states (c : TciCodepoint) : List Nat × List Nat :=
   (c.dl1.toList ++ c.dl2.toList, c.ul1.toList ++ c.ul2.toList)
 
@@ -286,7 +286,6 @@ def indicatedByActivation : List TciCodepoint → Option TciCodepoint
   | _ => none
 
 /-- With two `coresetPoolIndex` values there is one activation per pool. -/
-@[req "REQ-38214-5.1.5-050" "REQ-38214-5.1.5-154"]
 structure PerPoolActivation where
   pool0 : List TciCodepoint
   pool1 : List TciCodepoint
@@ -294,9 +293,9 @@ structure PerPoolActivation where
 /-- The activated states of one pool refer to the serving cell's PCI and those of the
 other may refer to another PCI. -/
 @[req "REQ-38214-5.1.5-051"]
-def poolPci (servingPci otherPci : Nat) (additionalPciConfigured : Bool) : Fin 2 → Nat
-  | 0 => servingPci
-  | 1 => if additionalPciConfigured then otherPci else servingPci
+def poolPcisOk (servingPci : Nat) (additionalPciConfigured : Bool) (pci pci' : Nat) : Bool :=
+  (pci == servingPci || pci' == servingPci) &&
+    (additionalPciConfigured || (pci == servingPci && pci' == servingPci))
 
 /-- A DCI format 1_1/1_2 may carry the TCI indication without a DL assignment, then
 with CS-RNTI, `RV` and `MCS` all ones, `NDI = 0` and the FDRA pattern of its
@@ -333,12 +332,6 @@ inductive TciDciFormat where
   | f13
   | f42
   deriving DecidableEq, Repr
-
-/-- The DCI formats that provide indicated TCI states. -/
-@[req "REQ-38214-5.1.5-018" "REQ-38214-5.1.5-020"]
-def providesIndicatedTci : TciDciFormat → Bool
-  | .f11 | .f12 | .f13 => true
-  | _ => false
 
 /-- DCI 1_3 indicates for the CCs of `scheduledCellListDCI-1-3` if it schedules a
 PDSCH on one of them. -/
@@ -386,7 +379,6 @@ def beamAppMu (mus : List Nat) : Option Nat := mus.min?
 
 /-- The first slot at least `beamAppTime` symbols after the last symbol of the PUCCH
 or PUSCH with the HARQ-ACK; symbols are counted from slot 0. -/
-@[req "REQ-38214-5.1.5-044"]
 def beamAppSlot (lastSymbol beamAppTime symPerSlot : Nat) : Nat :=
   (lastSymbol + 1 + beamAppTime + symPerSlot - 1) / symPerSlot
 
@@ -406,7 +398,6 @@ def latestIndication (inds : List (Nat × TciCodepoint)) : Option TciCodepoint :
     |>.map (·.2)
 
 /-- The indicated states of a slot are among the states activated in that slot. -/
-@[req "REQ-38214-5.1.5-046"]
 def indicatedFromActivated (cps : List TciCodepoint) (i : Nat) : Option TciCodepoint := cps[i]?
 
 theorem indicatedFromActivated_mem (cps : List TciCodepoint) (i : Nat) (c : TciCodepoint)
@@ -429,6 +420,8 @@ inductive InitialQcl where
   | syncRs
   /-- SS/PBCH block of initial access. -/
   | initialSsb
+  /-- Given by the random access procedure itself, outside these rules. -/
+  | rachProcedure
   deriving DecidableEq, Repr
 
 /-- The state of a UE after configuration and before the first TCI indication. -/
@@ -438,6 +431,8 @@ structure InitialContext where
   rachLessConditional : Bool := false
   rachBasedConditional : Bool := false
   reconfigWithSync : Bool := false
+  /-- The signal is received or transmitted during the random access procedure. -/
+  duringRach : Bool := false
   deriving Repr
 
 /-- The QCL assumption of DM-RS (and of the CSI-RS applying the indicated state). -/
@@ -445,7 +440,8 @@ structure InitialContext where
   "REQ-38214-5.1.5-032"]
 def initialQcl (c : InitialContext) : InitialQcl :=
   if c.usableStates == 1 then .singleState
-  else if c.ltmMacCandidate then .ltmCandidate
+  else if c.ltmMacCandidate then
+    if c.duringRach then .rachProcedure else .ltmCandidate
   else if c.rachLessConditional then .rachLessCandidate
   else if c.rachBasedConditional then .rachSsb
   else if c.reconfigWithSync then .syncRs
@@ -459,13 +455,12 @@ theorem initialQcl_single (c : InitialContext) (h : c.usableStates = 1) :
 
 /-- With several states and no LTM switch, a Reconfiguration with sync gives the RS of
 its random access. -/
-@[req "REQ-38214-5.1.5-038" "REQ-38214-5.1.5-039"]
+@[req "REQ-38214-5.1.5-039"]
 theorem initialQcl_sync (n : Nat) (h : n ≠ 1) :
     initialQcl { usableStates := n, reconfigWithSync := true } = .syncRs := by
   simp [initialQcl, h]
 
 /-- With several states and nothing else, the SS/PBCH block of initial access. -/
-@[req "REQ-38214-5.1.5-028"]
 theorem initialQcl_multi (n : Nat) (h : n ≠ 1) :
     initialQcl { usableStates := n } = .initialSsb := by
   simp [initialQcl, h]
@@ -476,23 +471,32 @@ last two cases are the Msg3 or MsgA PUSCH filter. -/
   "REQ-38214-5.1.5-037"]
 def initialUlFilter (c : InitialContext) : InitialQcl := initialQcl c
 
-/-- Before the first indication, with several usable states, DL and UL use the same
-source: an LTM candidate, or the RS of the last random access. -/
-@[req "REQ-38214-5.1.5-033" "REQ-38214-5.1.5-040" "REQ-38214-5.1.5-041"
-  "REQ-38214-5.1.5-043"]
-theorem initialUlFilter_eq (c : InitialContext) : initialUlFilter c = initialQcl c := rfl
+/-- With one usable TCI state the UL spatial filter comes from it. -/
+@[req "REQ-38214-5.1.5-043"]
+theorem initialUlFilter_single (c : InitialContext) (h : c.usableStates = 1) :
+    initialUlFilter c = .singleState := by
+  simp [initialUlFilter, initialQcl, h]
 
-/-- The PDSCH before the first activation, with `timeDurationForQCL` elapsed: as for
-the DM-RS, except during the random access of a RACH-based LTM. -/
-@[req "REQ-38214-5.1.5-059" "REQ-38214-5.1.5-060" "REQ-38214-5.1.5-061"
-  "REQ-38214-5.1.5-062"]
-def initialPdschQcl (c : InitialContext) (inLtmRach : Bool) : InitialQcl :=
-  initialQcl { c with ltmMacCandidate := c.ltmMacCandidate && !inLtmRach }
+/-- With several states, after a Reconfiguration with sync the UL filter is that of the
+random access it initiated. -/
+@[req "REQ-38214-5.1.5-041"]
+theorem initialUlFilter_sync (n : Nat) (h : n ≠ 1) :
+    initialUlFilter { usableStates := n, reconfigWithSync := true } = .syncRs := by
+  simp [initialUlFilter, initialQcl, h]
+
+/-- The PDSCH before the first activation of TCI states, with `timeDurationForQCL`
+elapsed. `duringRach` is the random access of a RACH-based LTM. -/
+@[req "REQ-38214-5.1.5-060" "REQ-38214-5.1.5-061" "REQ-38214-5.1.5-062"]
+def initialPdschQcl (c : InitialContext) : InitialQcl :=
+  if c.ltmMacCandidate then
+    if c.duringRach then .rachProcedure else .ltmCandidate
+  else if c.rachLessConditional then .rachLessCandidate
+  else if c.rachBasedConditional then .rachSsb
+  else .initialSsb
 
 @[req "REQ-38214-5.1.5-063"]
-theorem initialPdschQcl_default (n : Nat) (h : n ≠ 1) (b : Bool) :
-    initialPdschQcl { usableStates := n } b = .initialSsb := by
-  simp [initialPdschQcl, initialQcl, h]
+theorem initialPdschQcl_default (n : Nat) :
+    initialPdschQcl { usableStates := n } = .initialSsb := rfl
 
 /-! ### QCL assumption of the PDSCH -/
 
@@ -504,6 +508,12 @@ def tciFieldPresent (f : TciDciFormat) (presentInDci presentDci12 : Bool) : Bool
   | .f11 | .f13 | .f42 => presentInDci
   | .f12 => presentDci12
   | .f10 => false
+
+/-- The DCI provides the indicated TCI state(s): format 1_1 or 1_3 with
+`tci-PresentInDCI`, or format 1_2 with `tci-PresentDCI-1-2`. -/
+@[req "REQ-38214-5.1.5-018"]
+def providesIndicatedTci (f : TciDciFormat) (presentInDci presentDci12 : Bool) : Bool :=
+  f != .f42 && tciFieldPresent f presentInDci presentDci12
 
 /-- The source of the QCL assumption of a PDSCH. -/
 inductive PdschQcl where
@@ -558,8 +568,7 @@ structure PdschQclContext where
 
 /-- The QCL rule of the PDSCH for scheduling offsets below `timeDurationForQCL`
 when a `typeD` state is configured. -/
-@[req "REQ-38214-5.1.5-079" "REQ-38214-5.1.5-080" "REQ-38214-5.1.5-084"
-  "REQ-38214-5.1.5-087"]
+@[req "REQ-38214-5.1.5-080" "REQ-38214-5.1.5-084" "REQ-38214-5.1.5-087"]
 def shortOffsetQcl (c : PdschQclContext) : PdschQcl :=
   if c.ccsDefaultBeam then .lowestActivatedState
   else if c.unified then
@@ -592,9 +601,27 @@ DCI applies whatever the offset. -/
 def pdschQcl (c : PdschQclContext) : PdschQcl :=
   if !c.typeDConfigured then
     if c.unified then .indicated
+    else if c.ccsDefaultBeam && c.shortOffset then .lowestActivatedState
     else if c.tciFieldPresent then .dciTci else longOffsetQcl c
   else if c.shortOffset then shortOffsetQcl c
   else longOffsetQcl c
+
+/-- Unified framework with a short offset: the indicated state applies if it belongs
+to the serving cell's PCI, and otherwise the QCL of the lowest-ID CORESET. -/
+@[req "REQ-38214-5.1.5-096" "REQ-38214-5.1.5-097"]
+theorem shortOffsetQcl_unified (c : PdschQclContext) (hu : c.unified = true)
+    (hc : c.ccsDefaultBeam = false) :
+    shortOffsetQcl c = if c.indicatedOtherPci then .lowestCoreset else .indicated := by
+  simp [shortOffsetQcl, hu, hc]
+
+/-- With `sfnSchemePDSCH` but no `sfnSchemePDCCH`, DCI 1_1/1_2 is expected to carry the
+TCI field. -/
+@[req "REQ-38214-5.1.5-072"]
+theorem longOffsetQcl_sfnPdsch_needs_field (c : PdschQclContext) (hu : c.unified = false)
+    (hf : c.tciFieldPresent = false) (hc : c.ccsDefaultBeam = false)
+    (hp : c.sfnPdsch = true) (hn : c.sfnPdcch = false)
+    (h : c.format = .f11 ∨ c.format = .f12) : longOffsetQcl c = .notExpected := by
+  rcases h with h | h <;> simp [longOffsetQcl, hu, hf, hc, hp, hn, h]
 
 /-- With a short offset and `typeD` the assumption does not depend on the TCI field:
 the UE cannot use a DCI it has not decoded when it must tune its receive beam. -/
@@ -612,7 +639,7 @@ theorem pdschQcl_short_offset_ne_dciTci (c : PdschQclContext) (hs : c.shortOffse
 
 /-- Above the threshold, the indicated state applies to a PDSCH of a CORESET that
 does not follow it, and the unified framework always yields the indicated state. -/
-@[req "REQ-38214-5.1.5-096" "REQ-38214-5.1.5-097" "REQ-38214-5.1.5-101"]
+@[req "REQ-38214-5.1.5-101"]
 theorem pdschQcl_unified_long (c : PdschQclContext) (hu : c.unified = true)
     (hs : c.shortOffset = false) : pdschQcl c = .indicated := by
   simp [pdschQcl, longOffsetQcl, hu, hs]
@@ -624,13 +651,13 @@ def crossCarrierExpected (ccsDefaultBeam present typeD shortOffset : Bool) : Boo
   ccsDefaultBeam || (present && (!typeD || !shortOffset))
 
 /-- Without the SFN dynamic switching capabilities the CORESET has two states. -/
-@[req "REQ-38214-5.1.5-070" "REQ-38214-5.1.5-072"]
+@[req "REQ-38214-5.1.5-070"]
 def sfnCoresetExpected (dynamicSwitching coresetTwoStates : Bool) : Bool :=
   dynamicSwitching || coresetTwoStates
 
 /-- The threshold: `timeDurationForQCL`, plus `d · 2^μPDSCH / 2^μPDCCH` when the
 PDCCH numerology is smaller; the subcarrier spacing is that of the PDSCH. -/
-@[req "REQ-38214-5.1.5-102" "REQ-38214-5.1.5-103" "REQ-38214-5.1.5-104"]
+@[req "REQ-38214-5.1.5-104"]
 def qclThreshold (timeDuration muPdcch muPdsch d : Nat) : Nat :=
   if muPdcch < muPdsch then timeDuration + d * 2 ^ (muPdsch - muPdcch) else timeDuration
 
@@ -657,24 +684,22 @@ def activatedStatesOfPdsch (slots : List (List Nat)) : Option (List Nat) :=
 
 /-- Of two overlapping PDSCH and PDCCH with different `typeD`, the UE prioritises
 the PDCCH of the CORESET used for the assumption. -/
-@[req "REQ-38214-5.1.5-081" "REQ-38214-5.1.5-082" "REQ-38214-5.1.5-089"
-  "REQ-38214-5.1.5-092"]
+@[req "REQ-38214-5.1.5-081" "REQ-38214-5.1.5-092" "REQ-38214-5.1.5-099"]
 def prioritizesPdcch (overlapping typeDDiffers : Bool) : Bool := overlapping && typeDDiffers
 
 /-- With per pool defaults, only CORESETs of the pool of the PDCCH count. -/
-@[req "REQ-38214-5.1.5-083" "REQ-38214-5.1.5-085" "REQ-38214-5.1.5-086"]
+@[req "REQ-38214-5.1.5-085"]
 def prioritizesPdcchPool (overlapping typeDDiffers samePool : Bool) : Bool :=
   overlapping && typeDDiffers && samePool
 
 /-- In a band, the `typeD` of the PDSCH DM-RS of the CC with the lowest ID applies to
 all CCs with PDSCH in the slot. -/
-@[req "REQ-38214-5.1.5-098" "REQ-38214-5.1.5-099" "REQ-38214-5.1.5-100"]
+@[req "REQ-38214-5.1.5-098"]
 def bandTypeD (ccs : List (Nat × Nat)) : Option Nat :=
   (ccs.map (·.1)).min?.bind fun m => (ccs.find? (·.1 == m)).map (·.2)
 
 /-- The states of the TDM repetition schemes for a short offset: those of the lowest
 codepoint with two states. -/
-@[req "REQ-38214-5.1.5-088" "REQ-38214-5.1.5-090"]
 def lowestTwoStateCodepoint (cps : List TciCodepoint) : Option TciCodepoint :=
   cps.find? fun c => c.dl1.isSome && c.dl2.isSome
 
@@ -708,7 +733,7 @@ def cjtQclParams (s : CjtScheme) (second : Bool) : List QclParam :=
   else QclType.typeA.params
 
 /-- The first state gives all of `typeA` in every scheme. -/
-@[req "REQ-38214-5.1.5-136" "REQ-38214-5.1.5-141"]
+@[req "REQ-38214-5.1.5-141"]
 theorem cjtQclParams_first (s : CjtScheme) :
     cjtQclParams s false = QclType.typeA.params ∧
       cjtQclParams .e true = [.dopplerSpread, .delaySpread] := by
@@ -739,29 +764,32 @@ def appliedByDci11 (selection : Option Nat) : Option AppliedStates :=
 
 /-- DCI 1_0: `applyIndicatedTCI-StateDCI-1-0`, default the first state. -/
 @[req "REQ-38214-5.1.5-162" "REQ-38214-5.1.5-164" "REQ-38214-5.1.5-165"]
-def appliedByDci10 (configured : Option AppliedStates) (type0Css : Bool) : AppliedStates :=
-  if type0Css then .first else configured.getD .first
+def appliedByDci10 (configured : Option AppliedStates) (type0Css : Bool) :
+    Option AppliedStates :=
+  match configured with
+  | none => some .first
+  | some .both => if type0Css then none else some .both
+  | some s => some s
 
 /-- `both` can only be configured for CJT or SFN schemes. -/
 @[req "REQ-38214-5.1.5-163"]
-def applyBothAllowed (cjt sfn : Bool) : Bool := cjt || sfn
+def applyBothAllowed (cjtConfigured cjtReported sfn : Bool) : Bool :=
+  (cjtConfigured && cjtReported) || sfn
 
 /-- With two indicated states and a short offset in FR2, a UE without
 `defaultQCL-TwoTCI` applies the first one. -/
-@[req "REQ-38214-5.1.5-155" "REQ-38214-5.1.5-159" "REQ-38214-5.1.5-160"
-  "REQ-38214-5.1.5-161"]
+@[req "REQ-38214-5.1.5-155" "REQ-38214-5.1.5-160" "REQ-38214-5.1.5-161"]
 def appliedTwoStates (fr2 defaultQclTwoTci shortOffset : Bool) (chosen : AppliedStates) :
     AppliedStates :=
   if fr2 && !defaultQclTwoTci && shortOffset then .first else chosen
 
 /-- With two pool indices and without `defaultQCL-PerCORESETPoolIndex` in FR2: short
 offsets use the state of pool 0 and are not expected from pool 1. -/
-@[req "REQ-38214-5.1.5-156" "REQ-38214-5.1.5-157" "REQ-38214-5.1.5-158"]
+@[req "REQ-38214-5.1.5-157" "REQ-38214-5.1.5-158"]
 def shortOffsetPool (pool : Nat) : Option Nat := if pool == 0 then some 0 else none
 
 /-- Priority of the PDCCH with two indicated states or two pools in FR2. -/
-@[req "REQ-38214-5.1.5-171" "REQ-38214-5.1.5-172" "REQ-38214-5.1.5-174"
-  "REQ-38214-5.1.5-175"]
+@[req "REQ-38214-5.1.5-172" "REQ-38214-5.1.5-175"]
 def prioritizesPdcchNoCapability (capable overlapping : Bool) (pdschD : Nat)
     (pdcchD : List Nat) : Bool :=
   !capable && overlapping && pdcchD.any (· != pdschD)
@@ -778,8 +806,7 @@ inductive LbtFilter where
   deriving DecidableEq, Repr
 
 /-- The choice of the filter. -/
-@[req "REQ-38214-5.1.5-106" "REQ-38214-5.1.5-107" "REQ-38214-5.1.5-108"
-  "REQ-38214-5.1.5-109"]
+@[req "REQ-38214-5.1.5-107" "REQ-38214-5.1.5-108" "REQ-38214-5.1.5-109"]
 def lbtFilter (sri spatialRelation tciRs : Option Nat) : Option LbtFilter :=
   (sri.map .sri) <|> (spatialRelation.map .spatialRelation) <|> (tciRs.map .tciReception)
 
