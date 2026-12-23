@@ -116,26 +116,32 @@ theorem t14_5 :
         some (.part2Subband (r.length - 1 + 1)) :=
   fun r h => subband_position r _ h
 
-/-- Table 6.3.2.1.2-6, CSI part 1, CSI report #1. -/
+/-- Table 6.3.2.1.2-6, CSI part 1, or the report that is not of two parts, CSI report #1. -/
 @[req "REQ-38212-6.3.2.1.2-1962"]
 theorem u6_0 :
-    ∀ (r : List Bool), r[0]? = some true →
-      (firstSequence r)[0]? = some (.part1 1) :=
-  fun r h => first_part1 r _ h
+    ∀ (r : List Bool), 0 < r.length →
+      (firstSequence r)[0]? =
+        some (if r[0]? = some true
+          then .part1 1 else .whole 1) :=
+  fun r h => first_get r _ h
 
-/-- Table 6.3.2.1.2-6, CSI part 1, CSI report #2. -/
+/-- Table 6.3.2.1.2-6, CSI part 1, or the report that is not of two parts, CSI report #2. -/
 @[req "REQ-38212-6.3.2.1.2-1963"]
 theorem u6_1 :
-    ∀ (r : List Bool), r[1]? = some true →
-      (firstSequence r)[1]? = some (.part1 2) :=
-  fun r h => first_part1 r _ h
+    ∀ (r : List Bool), 1 < r.length →
+      (firstSequence r)[1]? =
+        some (if r[1]? = some true
+          then .part1 2 else .whole 2) :=
+  fun r h => first_get r _ h
 
-/-- Table 6.3.2.1.2-6, CSI part 1, CSI report #n. -/
+/-- Table 6.3.2.1.2-6, CSI part 1, or the report that is not of two parts, CSI report #n. -/
 @[req "REQ-38212-6.3.2.1.2-1964"]
 theorem u6_2 :
-    ∀ (r : List Bool), r[r.length - 1]? = some true →
-      (firstSequence r)[r.length - 1]? = some (.part1 (r.length - 1 + 1)) :=
-  fun r h => first_part1 r _ h
+    ∀ (r : List Bool), 0 < r.length →
+      (firstSequence r)[r.length - 1]? =
+        some (if r[r.length - 1]? = some true
+          then .part1 (r.length - 1 + 1) else .whole (r.length - 1 + 1)) :=
+  fun r h => first_get r _ (by omega)
 
 /-- Table 6.3.2.1.2-7, CSI part 2 wideband, CSI report #1. -/
 @[req "REQ-38212-6.3.2.1.2-1978" "REQ-38212-6.3.2.1.2-1979" "REQ-38212-6.3.2.1.2-1980"]

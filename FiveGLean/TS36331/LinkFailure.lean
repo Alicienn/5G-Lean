@@ -20,7 +20,9 @@ namespace FiveGLean.TS36331.LinkFailure
 
 /-- The parts of the UE that the two procedures touch. -/
 structure State where
+  /-- MCG transmission is suspended for all SRBs and DRBs, except SRB0. -/
   mcgSuspended : Bool := false
+  /-- All SCG DRBs are suspended, and SCG transmission for split DRBs. -/
   scgSuspended : Bool := false
   scgDeactivated : Bool := false
   t316Configured : Bool := false
@@ -80,14 +82,15 @@ def mcgFailure (s : State) (splitSrb1 : Bool) : State × List Output :=
     [.resetMcgMac, if splitSrb1 then .mcgFailureViaSrb1 else .mcgFailureViaSrb3])
 
 /-- Conditional handover and PSCell change evaluation both stop, the MCG MAC is
-reset and the report is submitted. -/
+reset and `MCGFailureInformation` is sent. -/
 @[req "REQ-36331-5.6.26.2-005" "REQ-36331-5.6.26.2-007" "REQ-36331-5.6.26.2-008"]
 theorem mcgFailure_stops_evaluation (s : State) (splitSrb1 : Bool) :
     (mcgFailure s splitSrb1).1.cpcEvaluation = false ∧
       (mcgFailure s splitSrb1).1.choEvaluation = false ∧
       .resetMcgMac ∈ (mcgFailure s splitSrb1).2 ∧
-      (mcgFailure s splitSrb1).2.any Output.isReport = true := by
-  cases splitSrb1 <;> simp [mcgFailure, Output.isReport]
+      (.mcgFailureViaSrb1 ∈ (mcgFailure s splitSrb1).2 ∨
+        .mcgFailureViaSrb3 ∈ (mcgFailure s splitSrb1).2) := by
+  cases splitSrb1 <;> simp [mcgFailure]
 
 /-- T316 starts, and the report takes the split SRB1 or else SRB3. -/
 @[req "REQ-36331-5.6.26.4-008" "REQ-36331-5.6.26.4-009" "REQ-36331-5.6.26.4-010"]

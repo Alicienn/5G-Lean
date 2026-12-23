@@ -699,7 +699,8 @@ def amfUp (i : AmfIn) (p : Plan) : Plan :=
 
 /-- The PDU session status synchronisation: the PDU session status IE is included when the AMF
 needs to synchronise or the request included one. -/
-@[req "REQ-24501-5.6.1.4.1-016" "REQ-24501-5.6.1.4.1-017" "REQ-24501-5.6.1.4.2-008"]
+@[req "REQ-24501-5.6.1.4.1-016" "REQ-24501-5.6.1.4.1-017" "REQ-24501-5.6.1.4.2-008"
+  "REQ-24501-8.2.17.2-001"]
 def amfSync (i : AmfIn) (p : Plan) : Plan :=
   let single := amfSingleReleases i
   let whole := amfMaWhole i

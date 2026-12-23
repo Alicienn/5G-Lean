@@ -54,24 +54,41 @@ def cdmaMobility (hrpd : Option HrpdMobility) : List String :=
 
 theorem cdmaMobility_without_field : cdmaMobility none = ["1xRTT"] := rfl
 
+/-- What the release of the DAPS source PCell involves. -/
+inductive DapsSourceRelease where
+  | releaseSourceResources
+  | reconfigurePdcpWithoutDaps
+  deriving Repr, DecidableEq
+
 /-- `daps-SourceRelease` (one shot): the UE releases the source PCell resources,
 including the DAPS configuration of PDCP. -/
 @[req "REQ-36331-6.2.2-019"]
-def releaseDapsSource (dapsConfigured received : Bool) : Bool := dapsConfigured && !received
+def releaseDapsSource (dapsSourceReleaseReceived : Bool) : List DapsSourceRelease :=
+  if dapsSourceReleaseReceived then [.releaseSourceResources, .reconfigurePdcpWithoutDaps] else []
 
 /-- `measConfig` is for a UE without NE-DC, `measConfigSN` for one with it. -/
 @[req "REQ-36331-6.2.2-021" "REQ-36331-6.2.2-022"]
 def measConfigsValid (neDc measConfig measConfigSn : Bool) : Bool :=
   (!measConfig || !neDc) && (!measConfigSn || neDc)
 
+/-- What the complete message carries for `perCC-GapIndicationRequest`. -/
+structure GapContent where
+  /-- The UE shall include these. -/
+  shall : List String := []
+  /-- The UE may include these. -/
+  may : List String := []
+  deriving Repr, DecidableEq
+
 /-- With `perCC-GapIndicationRequest` the complete message carries the per
-component carrier list and the effective number of frequencies. -/
+component carrier list and the effective number of frequencies; the reduced
+number may be added when frequencies are configured for reduced measurement
+performance. -/
 @[req "REQ-36331-6.2.2-024"]
-def completeIncludes (request reducedPerformanceConfigured : Bool) : List String :=
+def completeIncludes (request reducedPerformanceConfigured : Bool) : GapContent :=
   if request then
-    ["perCC-GapIndicationList", "numFreqEffective"] ++
-      (if reducedPerformanceConfigured then ["numFreqEffectiveReduced"] else [])
-  else []
+    ⟨["perCC-GapIndicationList", "numFreqEffective"],
+      if reducedPerformanceConfigured then ["numFreqEffectiveReduced"] else []⟩
+  else {}
 
 /-- Frequencies with reduced measurement performance are not counted in
 `numFreqEffective`. -/
@@ -103,11 +120,16 @@ inductive SCellState where
 @[req "REQ-36331-6.2.2-027"]
 def sCellStateOnConfiguration (field : Option SCellState) : SCellState := field.getD .deactivated
 
-/-- SRS carrier switching to a PUSCH-less cell may interrupt the uplink of a
-serving cell with PUSCH in the same cell group. -/
+/-- The serving cell whose uplink the UE may suspend while it transmits SRS on
+a PUSCH-less cell: the one `srs-SwitchFromServCellIndex` indicates, if it has
+PUSCH and is in the same cell group. -/
 @[req "REQ-36331-6.2.2-028" "REQ-36331-6.2.2-029"]
-def uplinkMayBeSuspended (srsOnPuschLess sameCellGroup servingHasPusch : Bool) : Bool :=
-  srsOnPuschLess && sameCellGroup && servingHasPusch
+def suspendableCell (srsSwitchFromServCellIndex : Nat) (srsOnPuschLess : Bool)
+    (sameCellGroup hasPusch : Nat → Bool) : Option Nat :=
+  if srsOnPuschLess && sameCellGroup srsSwitchFromServCellIndex &&
+      hasPusch srsSwitchFromServCellIndex then
+    some srsSwitchFromServCellIndex
+  else none
 
 /-- A PUSCH-less cell is a TDD cell. -/
 @[req "REQ-36331-6.2.2-030"]
@@ -278,9 +300,17 @@ def emissionApplied (sameBandUlSCells releasedAfterHandover : Nat) (pCellValue s
 
 theorem no_same_band_scell_uses_pcell_value (p s : Nat) : emissionApplied 0 0 p s = p := rfl
 
-/-- `keepLWA-Config`: no LWA end marker; the UE keeps the LWA configuration. -/
+/-- What a handover with `keepLWA-Config` does with LWA. -/
+structure LwaHandover where
+  retainsConfig : Bool
+  usesEndMarker : Bool
+  deriving Repr, DecidableEq
+
+/-- With `keepLWA-Config` no LWA end marker is used and the UE only retains the
+LWA configuration. `none` is a handover without the value. -/
 @[req "REQ-36331-6.3.4-012"]
-def lwaAfterHandover (keepLwaConfig : Bool) : Bool × Bool := (keepLwaConfig, !keepLwaConfig)
+def lwaAfterHandover (keepLwaConfig : Bool) : Option LwaHandover :=
+  if keepLwaConfig then some ⟨true, false⟩ else none
 
 /-- The events that end the source cell transmission with make before break. -/
 inductive MakeBeforeBreakEnd where
@@ -304,11 +334,12 @@ def keepsSourcePsCell (makeBeforeBreakScg : Bool) (ended : Option MakeBeforeBrea
 def confUlProcesses (asynchronousHarq : Bool) (field : Option Nat) : Option Nat :=
   if asynchronousHarq then field else none
 
-/-- Without `schedulingInfoSIB1-BR` although `sameSFN-Indication` is present,
-the UE may not assume the source cell SIB1-BR scheduling in the target. -/
+/-- With `sameSFN-Indication` present and `schedulingInfoSIB1-BR` absent, the UE
+assumes that the SIB1-BR scheduling of the target may differ from that of the
+source. -/
 @[req "REQ-36331-6.3.4-017"]
-def sourceSib1Assumed (sameSfn : Bool) (schedulingInfo : Option Nat) : Bool :=
-  !sameSfn && schedulingInfo.isNone
+def targetSib1MayDiffer (sameSfnIndication : Bool) (schedulingInfo : Option Nat) : Bool :=
+  sameSfnIndication && schedulingInfo.isNone
 
 /-- The source of the timing advance value of the target (`targetTA`). -/
 inductive TargetTa where

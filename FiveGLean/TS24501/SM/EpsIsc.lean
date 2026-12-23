@@ -314,7 +314,7 @@ def ethernetPdnSupportImplied (d : S1Default) : Bool := d.pdnType == .ethernet
 session is an MA PDU session over non-3GPP access with a PDN connection as user-plane resource
 and the flow or rule already exists over non-3GPP access. -/
 @[req "REQ-24501-6.1.4.1-126" "REQ-24501-6.1.4.1-127" "REQ-24501-6.1.4.1-128"
-  "REQ-24501-6.1.4.1-130" "REQ-24501-6.1.4.1-131" "REQ-24501-6.1.4.1-132"]
+  "REQ-24501-6.1.4.1-132"]
 def createFlowOrRule (maNon3gppWithPdn existsOverNon3gpp : Bool) : Bool :=
   !(maNon3gppWithPdn && existsOverNon3gpp)
 
@@ -418,7 +418,7 @@ def applyMappedOne (bs : List BearerCtx) (m : MappedEpsBearerContext) : List Bea
 
 /-- The mapped EPS bearer contexts of a PDU SESSION MODIFICATION COMMAND are processed
 sequentially starting with the first. -/
-@[req "REQ-24501-6.1.4.1-141"]
+@[req "REQ-24501-6.1.4.1-141" "REQ-24501-6.3.2.3-014"]
 def applyMapped (bs : List BearerCtx) (ms : List MappedEpsBearerContext) : List BearerCtx :=
   ms.foldl applyMappedOne bs
 

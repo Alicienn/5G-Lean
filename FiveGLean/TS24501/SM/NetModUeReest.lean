@@ -62,6 +62,8 @@ structure NewEstablishment where
   snssai : Nat
   mappedSnssai : Option Nat
   alternative : Option Nat
+  /-- The mapped S-NSSAI of the alternative S-NSSAI. -/
+  alternativeMapped : Option Nat
   oldPsi : Nat
   deriving DecidableEq, Repr
 
@@ -73,8 +75,8 @@ def freshPsi (used : List Nat) : Option Nat :=
 /-- The establishment: new PDU session ID, same PDU session type, SSC mode and DNN; the S-NSSAI
 depends on the Alternative S-NSSAI IE (none: that of the present session; alternative S-NSSAI:
 the S-NSSAI of the existing session's accept; replaced S-NSSAI: the replaced S-NSSAI with its
-mapped S-NSSAI), and the alternative S-NSSAI is the mapped S-NSSAI of the IE if received. The
-old PDU session ID is sent in the UL NAS TRANSPORT. -/
+mapped S-NSSAI), and the alternative S-NSSAI, with its mapped S-NSSAI, is the one of the IE if
+received. The old PDU session ID is sent in the UL NAS TRANSPORT. -/
 @[req "REQ-24501-6.3.2.3-053" "REQ-24501-6.3.2.3-054" "REQ-24501-6.3.2.3-055"
   "REQ-24501-6.3.2.3-056" "REQ-24501-6.3.2.3-057" "REQ-24501-6.3.2.3-058"
   "REQ-24501-6.3.2.3-059" "REQ-24501-6.3.2.3-060" "REQ-24501-6.3.2.3-065"]
@@ -89,7 +91,10 @@ def reestablish (usedPsis : List Nat) (o : OldSession) (alt : Option AltIe) :
         | some a => if a.kind == .replaced then a.mapped else o.mappedSnssai
         | none => o.mappedSnssai
       alternative := match alt with
-        | some a => a.mapped
+        | some a => if a.kind == .alternative then some a.value else none
+        | none => none
+      alternativeMapped := match alt with
+        | some a => if a.kind == .alternative then a.mapped else none
         | none => none
       oldPsi := o.psi }
 

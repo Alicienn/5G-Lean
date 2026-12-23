@@ -212,7 +212,6 @@ theorem expiry_retransmit (cfg : SmfConfig) (st : SmfSt) (p : Pending) (hp : st.
 
 /-- Expiry of T3592 after four retransmissions: the procedure is aborted and the session released
 locally; T3592 is stopped. -/
-@[req "REQ-24501-6.3.3.5-002"]
 theorem expiry_abort (cfg : SmfConfig) (st : SmfSt) (p : Pending) (hp : st.pend = some p)
     (h : p.retx = maxRetransmissions) :
     (expiry cfg st).1.pend = none ∧ Out.aborted ∈ (expiry cfg st).2.2 ∧
@@ -221,30 +220,25 @@ theorem expiry_abort (cfg : SmfConfig) (st : SmfSt) (p : Pending) (hp : st.pend 
   simp [expiry, hp, this, finish_pend]
 
 /-- A PDU SESSION RELEASE COMPLETE stops T3592 and ends the procedure. -/
-@[req "REQ-24501-6.3.3.3-157"]
 theorem rxComplete_stops (st : SmfSt) (p : Pending) (hp : st.pend = some p) :
     (rxComplete st st.info.psi).2.1 = [.stop .t3592] ∧ (rxComplete st st.info.psi).1.pend = none := by
   simp [rxComplete, hp, finish_pend]
 
 /-- The skip indication ends the procedure only if the command was sent with it. -/
-@[req "REQ-24501-6.3.3.4-001"]
 theorem n1Skipped_needs_skip (st : SmfSt) (psi : Nat) (p : Pending) (hp : st.pend = some p)
     (h : p.skip = false) : n1Skipped st psi = (st, [], [.ignored]) := by
   simp [n1Skipped, hp, h]
 
-@[req "REQ-24501-6.3.3.4-001"]
 theorem n1Skipped_stops (st : SmfSt) (p : Pending) (hp : st.pend = some p) (h : p.skip = true) :
     (n1Skipped st st.info.psi).2.1 = [.stop .t3592] ∧ (n1Skipped st st.info.psi).1.pend = none := by
   simp [n1Skipped, hp, h, finish_pend]
 
 /-- A PDU SESSION MODIFICATION REQUEST during the release changes nothing. -/
-@[req "REQ-24501-6.3.3.5-003"]
 theorem rxModReq_nochange (st : SmfSt) (psi : Nat) : (rxModReq st psi).1 = st ∧
     (rxModReq st psi).2.1 = [] := by
   unfold rxModReq; split <;> simp
 
 /-- A PDU SESSION RELEASE REQUEST during the release never ends it. -/
-@[req "REQ-24501-6.3.3.5-004" "REQ-24501-6.3.3.5-005"]
 theorem rxRelReq_nochange (st : SmfSt) (psi : Nat) : (rxRelReq st psi).1 = st ∧
     (rxRelReq st psi).2.1 = [] := by
   unfold rxRelReq; (repeat' split) <;> simp
@@ -270,7 +264,7 @@ theorem startRel_refused (cfg : SmfConfig) (st : SmfSt) (f : RelFacts) (h : st.p
   simp [startRel, h]
 
 /-- Initiation: the command is sent, T3592 is started and the state is PDU SESSION INACTIVE PENDING. -/
-@[req "REQ-24501-6.3.3.2-027" "REQ-24501-6.3.3.2-028" "REQ-24501-6.3.3.2-029"]
+@[req "REQ-24501-6.3.3.2-028" "REQ-24501-6.3.3.2-029"]
 theorem startRel_effect (cfg : SmfConfig) (st : SmfSt) (f : RelFacts) (h1 : st.pend = none)
     (h2 : st.state = .pduSessionActive) (h3 : f.psi = st.info.psi) :
     (startRel cfg st f).1.state = .pduSessionInactivePending ∧

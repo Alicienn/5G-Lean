@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Emergency
+import FiveGLean.TS24501.SM.NetAuthMachine
 
 /-!
 # TS 33.501 clause 11: secondary authentication with an external data network
@@ -26,7 +27,7 @@ inductive SmfRole where
   deriving DecidableEq, Repr
 
 /-- Which SMF is the EAP authenticator. -/
-@[req "REQ-33501-11.1.1-002" "REQ-33501-11.1.1-003" "REQ-33501-11.1.1-004" "REQ-33501-11.1.1-005"]
+@[req "REQ-33501-11.1.1-002" "REQ-33501-11.1.1-003" "REQ-33501-11.1.1-004"]
 def eapAuthenticator : Deployment → SmfRole
   | .nonRoaming => .smf
   | .localBreakout => .vSmf
@@ -34,7 +35,7 @@ def eapAuthenticator : Deployment → SmfRole
 
 /-- EAP travels in SM NAS messages; in home routed roaming the V-SMF proxies
 between the AMF and the H-SMF. -/
-@[req "REQ-33501-11.1.1-001" "REQ-33501-11.1.1-007" "REQ-33501-11.1.2-001" "REQ-33501-11.1.3-001"]
+@[req "REQ-33501-11.1.2-001" "REQ-33501-11.1.3-001" "REQ-33501-11.1.1-005"]
 def eapPath : Deployment → List String
   | .homeRouted => ["UE", "AMF", "V-SMF", "H-SMF", "UPF", "DN-AAA"]
   | _ => ["UE", "AMF", "SMF", "UPF", "DN-AAA"]
@@ -45,26 +46,34 @@ abbrev AuthorizedList := List (String × String)
 
 /-- The DN-AAA decides; the SMF may skip the exchange when the UE was already
 authorized by the same DN. -/
-@[req "REQ-33501-11.1.1-006" "REQ-33501-11.1.2-003" "REQ-33501-11.1.2-004" "REQ-33501-11.1.2-005"]
+@[req "REQ-33501-11.1.2-003" "REQ-33501-11.1.2-004"]
 def needsSecondaryAuth (required : Bool) (known : AuthorizedList) (id dn : String) : Bool :=
   required && !known.contains (id, dn)
 
 /-- The DN-specific identity is an NAI, asked for by EAP Request/Identity or sent
 early in the establishment request. -/
-@[req "REQ-33501-11.1.2-002" "REQ-33501-11.1.2-006" "REQ-33501-11.1.2-007" "REQ-33501-11.1.2-009"]
+@[req "REQ-33501-11.1.2-002" "REQ-33501-11.1.2-007" "REQ-33501-11.1.2-009"]
 def dnIdentity (inRequest answered : Option String) : Option String := inRequest.or answered
 
+/-- A Network Access Identifier (RFC 7542): a username, a realm introduced by `@`, or
+both; the realm has at least two non-empty labels. -/
 @[req "REQ-33501-11.1.2-008"]
-def isNai (id : String) : Bool := id.contains '@'
+def isNai (id : String) : Bool :=
+  let realmOk (r : String) : Bool :=
+    let labels := r.splitOn "."
+    decide (2 ≤ labels.length) && labels.all (!·.isEmpty)
+  match id.splitOn "@" with
+  | [user] => !user.isEmpty
+  | [_, realm] => realmOk realm
+  | _ => false
 
 /-- On EAP-Success the SMF saves the pair and accepts the session, forwarding
 EAP-Success to the UE; otherwise nothing is recorded. -/
-@[req "REQ-33501-11.1.2-010" "REQ-33501-11.1.2-011" "REQ-33501-11.1.2-013" "REQ-33501-11.1.2-014"]
+@[req "REQ-33501-11.1.2-014"]
 def onDnResult (success : Bool) (known : AuthorizedList) (id dn : String) :
     Bool × AuthorizedList :=
   if success then (true, (id, dn) :: known) else (false, known)
 
-@[req "REQ-33501-11.1.2-012" "REQ-33501-11.1.2-015" "REQ-33501-11.1.2-016" "REQ-33501-11.1.2-017"]
 theorem success_is_remembered (k : AuthorizedList) (i d : String) :
     needsSecondaryAuth true (onDnResult true k i d).2 i d = false := by
   simp [needsSecondaryAuth, onDnResult]
@@ -75,22 +84,7 @@ inductive ReauthInitiator where
   | dnAaa
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-11.1.3-002" "REQ-33501-11.1.3-003" "REQ-33501-11.1.3-004" "REQ-33501-11.1.3-005"]
-def reauthFirstMessage : ReauthInitiator → List String
-  | .smf => ["EAP Request/Identity", "EAP Response/Identity"]
-  | .dnAaa => ["Secondary Re-Authentication Request", "EAP Request/Identity",
-      "EAP Response/Identity"]
-
-/-- The outcome of a re-authentication reaches the UE: EAP-Success if the DN-AAA
-server sent it, EAP-Failure otherwise (the SMF first notifies the UPF, and sends
-EAP-Failure to the UE once the N4 session modification completed). -/
-@[req "REQ-33501-11.1.3-006" "REQ-33501-11.1.3-007" "REQ-33501-11.1.3-008"]
-def reauthResult (success : Bool) : String := if success then "EAP-Success" else "EAP-Failure"
-
-theorem reauthResult_failure : reauthResult false = "EAP-Failure" := rfl
-
 /-- The DN-AAA may revoke at any time; the SMF may then release the session. -/
-@[req "REQ-33501-11.1.4-001"]
 def onRevocation (known : AuthorizedList) (id dn : String) : AuthorizedList :=
   known.filter (· != (id, dn))
 
@@ -130,6 +124,9 @@ inductive SaInput where
   | success
   | failure
   | revoke
+  /-- Secondary re-authentication, decided by the SMF or requested by the DN-AAA server
+  (through the UPF). -/
+  | reauth (initiator : ReauthInitiator)
   deriving DecidableEq, Repr
 
 inductive SaOut where
@@ -174,8 +171,13 @@ def saStep (s : Sa) : SaInput → Sa × List SaOut
     match s.st with
     | .established id dn => ({ st := .idle, known := s.known.filter (· != (id, dn)) }, [.releaseSession])
     | _ => (s, [])
+  | .reauth _ =>
+    match s.st with
+    | .established _ dn => ({ s with st := .awaitIdentity dn }, [.sendEapRequestIdentity])
+    | _ => (s, [])
 
 /-- EAP-Success makes the session proceed and records the pair. -/
+@[req "REQ-33501-11.1.2-013" "REQ-33501-11.1.2-017" "REQ-33501-11.1.3-008"]
 theorem sa_success (id dn : String) (k : AuthorizedList) :
     saStep ⟨.exchanging id dn, k⟩ .success = (⟨.established id dn, (id, dn) :: k⟩, [.acceptSession true]) :=
   rfl
@@ -186,6 +188,7 @@ theorem sa_failure (id dn : String) (k : AuthorizedList) :
 
 /-- A session that requires authentication and carries no identity is not accepted:
 the SMF asks for the identity first. -/
+@[req "REQ-33501-11.1.2-005" "REQ-33501-11.1.2-006"]
 theorem sa_asks_identity (dn : String) (k : AuthorizedList) :
     saStep ⟨.idle, k⟩ (.request true dn none) = (⟨.awaitIdentity dn, k⟩, [.sendEapRequestIdentity]) :=
   rfl
@@ -205,6 +208,7 @@ theorem sa_known_skips (id dn : String) (k : AuthorizedList) (h : k.contains (id
 
 /-- A session is accepted only if no authentication is required, the pair was
 authorized before, or the DN-AAA server sent EAP-Success. -/
+@[req "REQ-33501-11.1.1-006"]
 theorem sa_accept_justified (s : Sa) (i : SaInput) (b : Bool)
     (h : SaOut.acceptSession b ∈ (saStep s i).2) :
     (∃ dn identity, i = .request false dn identity ∧ s.st = .idle) ∨
@@ -237,6 +241,7 @@ theorem sa_accept_justified (s : Sa) (i : SaInput) (b : Bool)
       | simp [saStep] at h
   | failure => cases st <;> simp [saStep] at h
   | revoke => cases st <;> simp [saStep] at h
+  | reauth _ => cases st <;> simp [saStep] at h
 
 /-- A revocation releases the session and the pair has to be authenticated again. -/
 theorem sa_revoke_releases (id dn : String) (k : AuthorizedList) :
@@ -244,5 +249,38 @@ theorem sa_revoke_releases (id dn : String) (k : AuthorizedList) :
     ((saStep ⟨.established id dn, k⟩ .revoke).1.known.contains (id, dn)) = false := by
   refine ⟨rfl, ?_⟩
   simp [saStep]
+
+/-! ## Secondary re-authentication (clause 11.1.3) -/
+
+/-- The SMF or the DN-AAA server may start a re-authentication of an established session:
+the SMF sends an EAP Request/Identity to the UE. -/
+@[req "REQ-33501-11.1.3-002" "REQ-33501-11.1.3-004"]
+theorem sa_reauth_asks_identity (by_ : ReauthInitiator) (id dn : String) (k : AuthorizedList) :
+    saStep ⟨.established id dn, k⟩ (.reauth by_) =
+      (⟨.awaitIdentity dn, k⟩, [.sendEapRequestIdentity]) :=
+  rfl
+
+/-- The identity of the response goes to the DN-AAA server over the UPF. -/
+@[req "REQ-33501-11.1.3-006"]
+theorem sa_identity_forwarded (id dn : String) (k : AuthorizedList) :
+    saStep ⟨.awaitIdentity dn, k⟩ (.identity id) = (⟨.exchanging id dn, k⟩, [.forwardToAaa id]) :=
+  rfl
+
+/-! ## EAP over SM NAS messages (clause 11.1.1) -/
+
+section
+open FiveGLean.TS24501.SM FiveGLean.TS24501.SM.NetAuth
+
+/-- The SMF, as authenticator, carries the EAP message to the UE in a PDU SESSION
+AUTHENTICATION COMMAND, and passes the UE's EAP answer on to the DN. -/
+@[req "REQ-33501-11.1.1-001" "REQ-33501-11.1.1-007"]
+theorem eap_in_sm_nas (cfg : SmfConfig) (st : SmfSt) (eap answer : Payload) (ty : Option Nat)
+    (ph : Phase) (hs : phaseOf st.sess = some ph) (ha : aaAllowed st.emergency = true)
+    (hp : st.proc = none) :
+    (smfStart cfg st .eap eap ty).2.2 = [.sendCommand .eap st.psi commandPti eap none false] ∧
+      (smfRxComplete (smfStart cfg st .eap eap ty).1 .eap answer).2.2 = [.toDn .eap answer] := by
+  simp [smfStart, smfRxComplete, hs, ha, hp]
+
+end
 
 end FiveGLean.TS33501

@@ -73,14 +73,17 @@ def initiate (defaultEbi pti filters uplink : Nat) (qos : RequiredQos) :
 /-- The request may be used for NBIFOM. -/
 def mayUseForNbifom (nbifom : Bool) : Bool := nbifom
 
-/-- The aggregate of a procedure that needs no traffic flow aggregate. -/
+/-- In a procedure that needs no traffic flow aggregate, the IE has length 1, TFT operation code
+"000", E bit zero and no packet filter; otherwise it is left as built. -/
 @[req "REQ-24301-6.5.3.2-007", req "REQ-24301-6.5.3.2-008", req "REQ-24301-6.5.3.2-009",
   req "REQ-24301-6.5.3.2-010"]
-def emptyAggregate : Aggregate := ⟨1, .noOp, false, 0, 0⟩
+def nbifomAggregate (needed : Bool) (built : Aggregate) : Aggregate :=
+  if needed then built else ⟨1, .noOp, false, 0, 0⟩
 
-/-- Its packet filter count is zero. -/
+/-- The number of packet filters of that aggregate. -/
 @[req "REQ-24301-6.5.3.2-011"]
-def emptyFilterCount : Nat := emptyAggregate.filterCount
+def nbifomFilterCount (needed : Bool) (built : Aggregate) : Nat :=
+  (nbifomAggregate needed built).filterCount
 
 /-! ## 6.5.3.3 Acceptance -/
 
@@ -100,13 +103,10 @@ def acceptedProcedure (needsNewBearer : Bool) : Accepted :=
 def onNetworkRequest (u : Ue) (pti : Nat) : Option Ue :=
   if u.pti = some pti then some { u with state := .inactive, t3480 := false } else none
 
-/-- A dedicated activation needs an unused identity and then follows 6.4.2; a modification
-follows 6.4.3. -/
-@[req "REQ-24301-6.5.3.3-004", req "REQ-24301-6.5.3.3-005", req "REQ-24301-6.5.3.3-006"]
-def followingClause (p : Accepted) (ebiInUse : Bool) : Option String :=
-  match p with
-  | .activateDedicated => if ebiInUse then none else some "6.4.2"
-  | .modify => some "6.4.3"
+/-- The UE checks that the identity of a dedicated activation request is not used by any bearer
+context. -/
+@[req "REQ-24301-6.5.3.3-004"]
+def ebiUnused (usedEbis : List Nat) (ebi : Nat) : Bool := !usedEbis.contains ebi
 
 /-! ## 6.5.3.4.1 Rejection by the network -/
 
@@ -149,14 +149,16 @@ structure Handling where
   detachReattach : Bool := false
   deriving DecidableEq, Repr
 
-/-- Operation errors give #41 or #42 and packet filter errors #44. -/
+/-- Operation errors give #41 or #42, packet filter errors #44 and the other filter syntax errors
+#45; identical precedence with old filters is not by itself an error. -/
 @[req "REQ-24301-6.5.3.4.1-005", req "REQ-24301-6.5.3.4.1-006",
   req "REQ-24301-6.5.3.4.1-007", req "REQ-24301-6.5.3.4.1-012"]
-def causeFor : TftError → Nat
-  | .otherOperation => 41
-  | .emptyFilterList | .otherOpCoding => 42
-  | .semanticFilter | .noUplinkFilter => 44
-  | _ => 45
+def causeFor : TftError → Option Nat
+  | .otherOperation => some 41
+  | .emptyFilterList | .otherOpCoding => some 42
+  | .semanticFilter | .noUplinkFilter => some 44
+  | .duplicateId | .filterCoding => some 45
+  | .duplicatePrecedenceDedicated | .duplicatePrecedenceDefault => none
 
 /-- Old filters of dedicated bearers with the same precedence are deleted and those bearers
 deactivated. -/
@@ -189,9 +191,16 @@ structure Reattempt where
 def decodeReattempt (otherRatBit equivalentBit : Bool) : Reattempt :=
   ⟨!otherRatBit, !equivalentBit⟩
 
-/-- On a REJECT the UE stops T3480, releases the aggregate and ends the transaction. -/
+/-- The UE after a REJECT, and the PTI whose traffic flow aggregate description it releases. -/
+structure AfterReject where
+  ue : Ue
+  releasedAggregateOf : Option Nat
+  deriving DecidableEq, Repr
+
+/-- On a REJECT the UE stops T3480, releases the aggregate description of the PTI and ends the
+transaction. -/
 @[req "REQ-24301-6.5.3.4.1-017"]
-def onReject (u : Ue) : Ue := { u with state := .inactive, t3480 := false, pti := none }
+def onReject (u : Ue) : AfterReject := ⟨{ u with state := .inactive, t3480 := false }, u.pti⟩
 
 /-! ## 6.5.3.4.2 Cause #26 -/
 
@@ -215,14 +224,6 @@ structure Target where
   emergency : Bool
   deriving DecidableEq, Repr
 
-/-- Effect of cause #26 with a Back-off timer value: the Re-attempt indicator is ignored, T3396
-is restarted for the APN, and that for no APN is handled when no APN was provided. -/
-structure Outcome26 where
-  apnTimer : T3396
-  noApnTimer : Option T3396
-  reattemptUsed : Bool
-  deriving DecidableEq, Repr
-
 /-- The timer of the APN. -/
 def timerFor (b : Backoff) : T3396 :=
   match b with
@@ -234,33 +235,81 @@ def timerFor (b : Backoff) : T3396 :=
 APN. -/
 def touchesNoApn (t : Target) : Bool := !t.apnProvided && !t.emergency
 
-/-- Running timer value: stop, restart and apply also to the timer without APN. -/
-@[req "REQ-24301-6.5.3.4.2-001", req "REQ-24301-6.5.3.4.2-002",
-  req "REQ-24301-6.5.3.4.2-003", req "REQ-24301-6.5.3.4.2-004"]
-def onCause26 (b : Backoff) (t : Target) : Outcome26 :=
-  ⟨timerFor b, if touchesNoApn t then some (timerFor b) else none, false⟩
-
-/-- The same for a connection without APN. -/
-@[req "REQ-24301-6.5.3.4.2-005", req "REQ-24301-6.5.3.4.2-007",
-  req "REQ-24301-6.5.3.4.2-008", req "REQ-24301-6.5.3.4.2-010"]
-def noApnTimerFor (b : Backoff) : T3396 := timerFor b
-
-/-- With zero the timer without APN is stopped and requests are allowed again. -/
-@[req "REQ-24301-6.5.3.4.2-011"]
-def zeroNoApn (t : Target) : Option T3396 := (onCause26 .zero t).noApnTimer
-
-/-- A PLMN change or an inter-system change does not stop or reactivate T3396. -/
-def afterChange (s : T3396) : T3396 := s
-
 /-- A request for the APN is blocked while the timer runs or is deactivated. -/
 def blocked : T3396 → Bool
   | .stopped => false
   | _ => true
 
-/-- Without a Back-off timer value IE the UE may try again as in 6.3.5. -/
-@[req "REQ-24301-6.5.3.4.2-012"]
-def retryClauseWithoutBackoff (included : Bool) : Option String :=
-  if included then none else some "6.3.5"
+/-- What may happen to a back-off timer. -/
+inductive BackoffEvent where
+  | expiry
+  | stopped
+  | switchOff
+  | usimRemoved
+  | bearerRequestForApn
+  | deactivationCause39
+  | plmnChange
+  | interSystemChange
+  deriving DecidableEq, Repr
+
+/-- A running T3396 ends when it expires or is stopped. A deactivated one ends on switch off, USIM
+removal, a bearer activation or modification request for the APN, or a deactivation with #39. -/
+def afterEvent : T3396 → BackoffEvent → T3396
+  | .started _, .expiry => .stopped
+  | .started _, .stopped => .stopped
+  | .deactivated, .switchOff => .stopped
+  | .deactivated, .usimRemoved => .stopped
+  | .deactivated, .bearerRequestForApn => .stopped
+  | .deactivated, .deactivationCause39 => .stopped
+  | s, _ => s
+
+/-- The requests that T3396 concerns. -/
+inductive SmRequest where
+  | pdnConnectivity
+  | resourceAllocation
+  | resourceModification (psDataOffChange : Bool)
+  deriving DecidableEq, Repr
+
+/-- A modification that reports a PS data off change is sent despite a timer (6.5.4.1). -/
+def exemptFromBackoff : SmRequest → Bool
+  | .resourceModification true => true
+  | _ => false
+
+/-- T3396 of an APN and whether the UE may send the request for it. -/
+structure ApnBackoff where
+  timer : T3396
+  mayRequest : Bool
+  deriving DecidableEq, Repr
+
+/-- The timer of the APN after the received value and the later events: a running or deactivated
+timer blocks further requests for the APN, except the exempt ones, and zero allows them. -/
+@[req "REQ-24301-6.5.3.4.2-002", req "REQ-24301-6.5.3.4.2-003",
+  req "REQ-24301-6.5.3.4.2-007", req "REQ-24301-6.5.3.4.2-010"]
+def apnBackoff (b : Option Backoff) (events : List BackoffEvent) (request : SmRequest) :
+    ApnBackoff :=
+  let timer := events.foldl afterEvent (b.elim .stopped timerFor)
+  ⟨timer, !blocked timer || exemptFromBackoff request⟩
+
+/-- The same for the timer without APN, for a connection established without APN and not for
+emergency bearer services. -/
+@[req "REQ-24301-6.5.3.4.2-004", req "REQ-24301-6.5.3.4.2-005",
+  req "REQ-24301-6.5.3.4.2-008", req "REQ-24301-6.5.3.4.2-011"]
+def noApnBackoff (t : Target) (b : Option Backoff) (events : List BackoffEvent)
+    (request : SmRequest) : Option ApnBackoff :=
+  if touchesNoApn t then some (apnBackoff b events request) else none
+
+/-- The effect of cause #26 on the timers. -/
+structure Outcome26 where
+  apn : ApnBackoff
+  noApn : Option ApnBackoff
+  deriving DecidableEq, Repr
+
+/-- Cause #26: the Re-attempt indicator is ignored and the Back-off timer value decides. Without
+the value nothing is started and the UE may ask again. -/
+@[req "REQ-24301-6.5.3.4.2-001", req "REQ-24301-6.5.3.4.2-012"]
+def onCause26 (b : Option Backoff) (t : Target) (events : List BackoffEvent)
+    (request : SmRequest) (_reattempt : Option Reattempt) : Outcome26 :=
+  ⟨apnBackoff b events request, noApnBackoff t b events request⟩
 
 /-- Time left after a switch off, when T3396 had `t1` left and `t` elapsed (`none` when the UE
 cannot tell). -/
@@ -285,12 +334,36 @@ inductive Timer where
   deriving DecidableEq, Repr
 
 /-- The back-off timer for a value of the IE. -/
-@[req "REQ-24301-6.5.3.4.3-001", req "REQ-24301-6.5.3.4.3-002",
-  req "REQ-24301-6.5.3.4.3-003", req "REQ-24301-6.5.3.4.3-004"]
 def backoffTimer : Backoff → Timer
   | .running s => .running s
   | .deactivated => .deactivated
   | .zero => .none
+
+/-- A running back-off timer ends on expiry, switch off or USIM removal; a deactivated one only on
+switch off or USIM removal. -/
+def afterTimerEvent : Timer → BackoffEvent → Timer
+  | .running _, .expiry => .none
+  | .running _, .switchOff => .none
+  | .running _, .usimRemoved => .none
+  | .deactivated, .switchOff => .none
+  | .deactivated, .usimRemoved => .none
+  | t, _ => t
+
+/-- The back-off timer of the PLMN and APN and whether another allocation request may be sent. -/
+structure OtherBackoff where
+  timer : Timer
+  mayRequest : Bool
+  deriving DecidableEq, Repr
+
+/-- For causes other than #26 and #65 the received value starts, deactivates or does not start the
+back-off timer, which blocks further allocation requests until it ends. -/
+@[req "REQ-24301-6.5.3.4.3-001", req "REQ-24301-6.5.3.4.3-002",
+  req "REQ-24301-6.5.3.4.3-003", req "REQ-24301-6.5.3.4.3-004"]
+def otherBackoff (cause : Nat) (b : Backoff) (events : List BackoffEvent) : Option OtherBackoff :=
+  if cause = 26 ∨ cause = 65 then none
+  else
+    let timer := events.foldl afterTimerEvent (backoffTimer b)
+    some ⟨timer, timer = .none⟩
 
 /-- Whether the UE is in its home PLMN (HPLMN or EHPLMN list). -/
 structure HomeConfig where
@@ -299,16 +372,14 @@ structure HomeConfig where
   retryAtRatChange : Option Bool
   deriving DecidableEq, Repr
 
-/-- Without the IE the Re-attempt indicator is ignored, and causes #32 and #33 use the
-configured SM_RetryWaitTime at home, else 12 minutes. -/
+/-- Without the IE the Re-attempt indicator is ignored. Causes #32 and #33 use the configured
+SM_RetryWaitTime at home, else 12 minutes; other causes are left to 6.3.6. -/
 @[req "REQ-24301-6.5.3.4.3-005", req "REQ-24301-6.5.3.4.3-006",
   req "REQ-24301-6.5.3.4.3-007", req "REQ-24301-6.5.3.4.3-008"]
-def withoutBackoffIe (cause : Nat) (c : HomeConfig) (_reattempt : Option Reattempt) :
-    Timer × Option Reattempt :=
-  let t := if cause = 32 ∨ cause = 33 then
-      Timer.running (if c.home then c.retryWaitTime.getD 12 else 12)
-    else .none
-  (t, Option.none)
+def withoutBackoffIe (cause : Nat) (c : HomeConfig) (_reattempt : Option Reattempt) : Timer :=
+  if cause = 32 ∨ cause = 33 then
+    .running (if c.home then c.retryWaitTime.getD 12 else 12)
+  else .none
 
 /-- A PLMN change or an inter-system change stops no back-off timer; after it a new PLMN may be
 tried when nothing blocks it. -/
@@ -321,10 +392,13 @@ equivalent PLMN. -/
 def maySkipEquivalentRetry (cause : Nat) (reattempt : Option Reattempt) (equivalent : Bool) :
     Bool := (cause = 32 ∨ cause = 33) && reattempt.isNone && equivalent
 
-/-- At home SM_RetryAtRATChange decides whether another mode may be tried. -/
+/-- Whether another mode may be tried. When no Re-attempt indicator is used, because it was not
+included or is ignored, the configured SM_RetryAtRATChange decides at home. -/
 @[req "REQ-24301-6.5.3.4.3-012"]
-def retryOnOtherRat (c : HomeConfig) : Option Bool :=
-  if c.home then c.retryAtRatChange else none
+def retryOnOtherRat (used : Option Reattempt) (c : HomeConfig) : Option Bool :=
+  match used with
+  | some r => some r.otherRatAllowed
+  | none => if c.home then c.retryAtRatChange else none
 
 /-- Modes for which the timer of an equivalent PLMN applies. -/
 inductive Modes where
@@ -332,13 +406,22 @@ inductive Modes where
   | all
   deriving DecidableEq, Repr
 
-/-- When the equivalent PLMNs are not allowed, their timers are started or deactivated, for S1
-mode only if another mode is allowed. -/
+/-- The back-off timer of an equivalent PLMN and the modes it applies to. -/
+structure EquivalentTimer where
+  plmn : Nat
+  timer : Timer
+  modes : Modes
+  deriving DecidableEq, Repr
+
+/-- When re-attempt in equivalent PLMNs is not allowed, each of them gets the timer of the
+received value, for S1 mode only if another mode is allowed. -/
 @[req "REQ-24301-6.5.3.4.3-013", req "REQ-24301-6.5.3.4.3-014",
   req "REQ-24301-6.5.3.4.3-015"]
-def equivalentTimers (b : Backoff) (r : Reattempt) : Option (Timer × Modes) :=
-  if r.equivalentPlmnAllowed then none
-  else some (backoffTimer b, if r.otherRatAllowed then .s1Only else .all)
+def equivalentTimers (b : Backoff) (r : Reattempt) (equivalentPlmns : List Nat) :
+    List EquivalentTimer :=
+  if r.equivalentPlmnAllowed then []
+  else equivalentPlmns.map fun p =>
+    ⟨p, backoffTimer b, if r.otherRatAllowed then .s1Only else .all⟩
 
 /-- A back-off timer of another system whose network did not allow S1 mode. -/
 structure ForeignTimer where
@@ -348,11 +431,12 @@ structure ForeignTimer where
   deriving DecidableEq, Repr
 
 /-- After moving to S1 mode requests stay blocked while any timer of an A/Gb, Iu or N1 rejection
-that forbids S1 mode is running, and for good if one is deactivated. -/
+that forbids S1 mode is running, and if one is deactivated, until switch off or USIM removal. -/
 @[req "REQ-24301-6.5.3.4.3-016", req "REQ-24301-6.5.3.4.3-017",
   req "REQ-24301-6.5.3.4.3-018", req "REQ-24301-6.5.3.4.3-019"]
-def blockedInS1 (timers : List ForeignTimer) : Bool :=
-  timers.any fun f => !f.s1Allowed && (f.deactivated || !f.expired)
+def blockedInS1 (timers : List ForeignTimer) (switchedOffOrUsimRemoved : Bool) : Bool :=
+  !switchedOffOrUsimRemoved &&
+    timers.any fun f => !f.s1Allowed && (f.deactivated || !f.expired)
 
 /-- Cause #65 records the maximum number of bearers of the PLMN as the number active, ignoring
 the back-off IEs. -/
@@ -385,30 +469,33 @@ def onExpiry (u : Ue) : Expiry × Ue :=
   if u.expiries < 4 then (.retransmit, { u with t3480 := true, expiries := u.expiries + 1 })
   else (.abort, ⟨.inactive, false, none, u.expiries + 1⟩)
 
-/-- Cause #43 deactivates the default bearer locally; a deactivation of that bearer aborts the
-procedure. Both stop T3480. -/
+/-- What else follows when the bearer of a pending request is gone. -/
+inductive BearerGoneAction where
+  | deactivateDefaultLocally
+  | proceedWithDeactivation
+  deriving DecidableEq, Repr
+
+/-- The UE after that. -/
+structure BearerGone where
+  ue : Ue
+  action : BearerGoneAction
+  deriving DecidableEq, Repr
+
+/-- A reject with #43 deactivates the default bearer locally; a deactivation request for that
+bearer aborts the procedure and is carried out. Both stop T3480. -/
 @[req "REQ-24301-6.5.3.5-003", req "REQ-24301-6.5.3.5-004"]
-def onBearerGone (u : Ue) (causeInvalidEbi deactivationOfDefault : Bool) : Ue × Bool :=
-  if causeInvalidEbi then ({ u with state := .inactive, t3480 := false }, true)
-  else if deactivationOfDefault then ({ u with state := .inactive, t3480 := false }, false)
-  else (u, false)
+def onBearerGone (u : Ue) (causeInvalidEbi deactivationOfDefault : Bool) : Option BearerGone :=
+  let stopped := { u with state := .inactive, t3480 := false }
+  if causeInvalidEbi then some ⟨stopped, .deactivateDefaultLocally⟩
+  else if deactivationOfDefault then some ⟨stopped, .proceedWithDeactivation⟩
+  else none
 
 /-- The MME rejects a request linked to no default bearer with #43 and one for an emergency
 connection with #31. -/
 @[req "REQ-24301-6.5.3.6-001", req "REQ-24301-6.5.3.6-002"]
-def checkLinked (defaultOfConnection emergency : Bool) : Option Nat :=
-  if !defaultOfConnection then some 43 else if emergency then some 31 else none
-
-/-! ## Properties -/
-
-/-- A started aggregate always has an uplink packet filter. -/
-theorem initiated_has_uplink (d p f u : Nat) (q : RequiredQos) (r : Request × Ue)
-    (h : initiate d p f u q = some r) : 1 ≤ r.1.aggregate.uplinkFilters := by
-  unfold initiate at h
-  split at h
-  · rename_i hc
-    cases h
-    exact hc.1
-  · cases h
+def checkLinked (pti : Nat) (defaultOfConnection emergency : Bool) : Option Reject :=
+  if !defaultOfConnection then some ⟨pti, 43, none, none⟩
+  else if emergency then some ⟨pti, 31, none, none⟩
+  else none
 
 end FiveGLean.TS24301.BearerAlloc

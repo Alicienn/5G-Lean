@@ -93,15 +93,19 @@ def lean_ident(name):
 def main():
     reqs = reqs_by_clause()
     mmt, smt = msg_types()
-    files = sorted(glob.glob(f'{RAW}/8.[23].*.1.md'),
-                   key=lambda p: clause_key(os.path.basename(p)[:-3]))
+    # The clause of a message is taken from the caption of its table: the converted file name can
+    # differ (the specification numbers the clause of SECURITY MODE REJECT 8.6.27.1).
+    def message_clause(p):
+        cap = re.search(r'Table\s+(8\.[23]\.[0-9]+)\.1\.1:\s+[A-Z0-9 ]+?\s+message\s+content', open(p).read())
+        return cap.group(1) + '.1' if cap else os.path.basename(p)[:-3]
+    files = sorted(glob.glob(f'{RAW}/8.*.1.md'), key=lambda p: clause_key(message_clause(p)))
     out = []
     seen = {}
     anomalies = []
     for p in files:
-        base = os.path.basename(p)[:-3]
+        base = message_clause(p)
         mclause = base[:-2]
-        if mclause.count('.') != 2:
+        if mclause.count('.') != 2 or not mclause.startswith(('8.2.', '8.3.')):
             continue
         f = open(p).read()
         mn = re.search(r'Message type: (.+)', f)

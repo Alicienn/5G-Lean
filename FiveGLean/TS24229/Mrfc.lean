@@ -15,8 +15,7 @@ namespace FiveGLean.TS24229
 
 open FiveGLean.Spec
 
-@[req "REQ-24229-5.8.1-001" "REQ-24229-5.8.1-002" "REQ-24229-5.8A-001"
-  "REQ-24229-5.8A-002"]
+@[req "REQ-24229-5.8.1-002" "REQ-24229-5.8A-002"]
 def mediaPriority (supported : Bool) (previous latest : Option Nat) : Nat :=
   if supported then (latest.or previous).getD 0 else 0
 
@@ -25,7 +24,7 @@ def mrfcInsertsSaved (method : String) (addresses : Bool) : Bool :=
   method != "CANCEL" && (!addresses || method != "ACK")
 
 /-- The GRUU of the MRFC contact is valid for the dialog and handled outside it. -/
-@[req "REQ-24229-5.8.1-005" "REQ-24229-5.8.1-006" "REQ-24229-5.8.1-007"]
+@[req "REQ-24229-5.8.1-007"]
 def mrfcHandlesGruu (live : List String) (ruri : String) : Bool := live.contains ruri
 
 @[req "REQ-24229-5.8.1-008" "REQ-24229-5.8A-003"]
@@ -45,8 +44,7 @@ def mrfcResponseSource (policy : Bool) (feParam : String) (m : Msg) : Msg :=
 def mrfcAssert (identity : String) (m : Msg) : Msg := m.add [hdr "P-Asserted-Identity" identity]
 
 /-- Charging values stored from the initial INVITE. -/
-@[req "REQ-24229-5.8.2.1.1.1-002" "REQ-24229-5.8.2.1.1.1-003"
-  "REQ-24229-5.8.2.1.1.1-004"]
+@[req "REQ-24229-5.8.2.1.1.1-002" "REQ-24229-5.8.2.1.1.1-004"]
 def mrfcStore (keepFe : Bool) (m : Msg) : Option String × Option String × List String :=
   let v := m.header? "P-Charging-Vector"
   (v.bind (·.paramValue? "icid-value"),
@@ -75,8 +73,7 @@ def mrfcFirstResponse (codecs : String) : MrfcService → Msg
   | .transcodingWithoutSdp => { start := .response 183, bodies := [("application/sdp", codecs)] }
   | _ => { start := .response 100 }
 
-@[req "REQ-24229-5.8.2.1.1.3-004" "REQ-24229-5.8.2.1.1.4-001"
-  "REQ-24229-5.8.2.1.1.4-002" "REQ-24229-5.8.2.1.1.4-003"]
+@[req "REQ-24229-5.8.2.1.1.3-004" "REQ-24229-5.8.2.1.1.4-002" "REQ-24229-5.8.2.1.1.4-003"]
 theorem mrfcTrying (c : String) :
     (mrfcFirstResponse c .adHocConference).code? = some 100 ∧
     (mrfcFirstResponse c .addParty).code? = some 100 ∧
@@ -94,7 +91,6 @@ def mrfcInitialRequest (method uri identity icid : String) : Msg :=
   { start := .request method uri, headers := [hdr "P-Asserted-Identity" identity, v] }
 
 /-- An ACK may start the tone or announcement. -/
-@[req "REQ-24229-5.8.2.2.1-001"]
 def startsPlaying (ackReceived : Bool) : Bool := ackReceived
 
 @[req "REQ-24229-5.8.2.1.1.3-002"]
@@ -122,7 +118,6 @@ theorem releaseTone_expired (r : Bool) (u : String) :
 def conferenceResponses (progress granted : Bool) : List Nat :=
   [100] ++ (if progress then [183] else []) ++ (if granted then [200] else [])
 
-@[req "REQ-24229-5.8.5-001"]
 def mrfcOptionsBody (include_ : Bool) (capabilities : String) : List (String × String) :=
   if include_ then [("application/sdp", capabilities)] else []
 

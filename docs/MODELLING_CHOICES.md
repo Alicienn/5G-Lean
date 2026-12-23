@@ -121,8 +121,11 @@ the specification says, the alternative that was not taken and what could differ
 ## 33.501 key separation hypothesis
 
 * Specification: Keys are derived with HMAC-SHA-256.
-* Alternative not taken: Proving separation without a hypothesis, which is impossible for a hash.
-* Possible effect: Separation theorems are conditional on the absence of collisions.
+* Alternative not taken: Proving separation without a hypothesis, which is impossible for a hash;
+  assuming freedom from collisions for all inputs, which is false for a 32 octet output and would
+  make the theorems vacuous.
+* Possible effect: Each separation theorem is conditional on the absence of a collision between the
+  two input strings it compares.
 
 ## 23.228 reserved realm names
 

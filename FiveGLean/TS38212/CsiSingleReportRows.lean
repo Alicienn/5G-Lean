@@ -325,49 +325,49 @@ theorem t3k_5 :
 /-- Table 6.3.2.1.2-11, row IndexofreferenceCSI-RSresourcesetfortracking. -/
 @[req "REQ-38212-6.3.2.1.2-2105"]
 theorem t11_0 :
-    ∀ c : CjtcCfg, cjtcWidth c ⟨.delayRefSet, 0, 0⟩ = ceilLog2 c.nTrp :=
-  fun _ => rfl
+    ∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.delayRefSet, i, s⟩ = ceilLog2 c.nTrp :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-11, row Delayoffset. -/
 @[req "REQ-38212-6.3.2.1.2-2106"]
 theorem t11_1 :
-    ∀ c : CjtcCfg, cjtcWidth c ⟨.delayOffset, 0, 0⟩ = ceilLog2 c.mD :=
-  fun _ => rfl
+    ∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.delayOffset, i, s⟩ = ceilLog2 c.mD :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-11, row Inside/outsideCPindicator. -/
 @[req "REQ-38212-6.3.2.1.2-2107"]
 theorem t11_2 :
-    ∀ c : CjtcCfg, cjtcWidth c ⟨.cpIndicator, 0, 0⟩ = 1 :=
-  fun _ => rfl
+    ∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.cpIndicator, i, s⟩ = 1 :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-12, row IndexofreferenceCSI-RSresourcesetfortracking. -/
 @[req "REQ-38212-6.3.2.1.2-2111"]
 theorem t12_0 :
-    ∀ c : CjtcCfg, cjtcWidth c ⟨.delayRefSet, 0, 0⟩ = ceilLog2 c.nTrp :=
-  fun _ => rfl
+    ∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.freqRefSet, i, s⟩ = ceilLog2 c.nTrp :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-12, row Frequencyoffset. -/
 @[req "REQ-38212-6.3.2.1.2-2112"]
 theorem t12_1 :
-    ∀ c : CjtcCfg, cjtcWidth c ⟨.freqOffset, 0, 0⟩ = ceilLog2 c.mFO :=
-  fun _ => rfl
+    ∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.freqOffset, i, s⟩ = ceilLog2 c.mFO :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-13, row ReferenceCSI-RSresourceindex. -/
 @[req "REQ-38212-6.3.2.1.2-2116"]
 theorem t13_0 :
-    ∀ c : CjtcCfg, cjtcWidth c ⟨.refResource, 0, 0⟩ = ceilLog2 c.nTrp :=
-  fun _ => rfl
+    ∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.refResource, i, s⟩ = ceilLog2 c.nTrp :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-13, row WidebandPhaseoffset. -/
 @[req "REQ-38212-6.3.2.1.2-2117"]
 theorem t13_1 :
-    ∀ c : CjtcCfg, cjtcWidth c ⟨.phaseOffset, 0, 0⟩ = ceilLog2 c.mPhi :=
-  fun _ => rfl
+    ∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.phaseOffset, i, s⟩ = ceilLog2 c.mPhi :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-13, row SubbandPhaseoffset. -/
 @[req "REQ-38212-6.3.2.1.2-2118"]
 theorem t13_2 :
-    ∀ c : CjtcCfg, cjtcWidth c ⟨.phaseOffset, 0, 0⟩ = ceilLog2 c.mPhi :=
-  fun _ => rfl
+    ∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.phaseOffset, i, s⟩ = ceilLog2 c.mPhi :=
+  fun _ _ _ => rfl
 
 end FiveGLean.TS38212.Csi.Single

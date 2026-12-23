@@ -333,8 +333,8 @@ theorem smfMod_psDataOff (pol : Policy) (i : SmfModIn) (h : i.psDataOffChange = 
   split at hm
   · simp at hm; subst hm; simp [forbiddenForPsDataOff, Cause.invalidPsi, Cause.insufficientResources,
       Cause.insufficientResourcesSliceDnn, Cause.insufficientResourcesSlice, Cause.outOfLadnArea]
-  · simp [List.mem_filter] at hm
-    rcases hm with ⟨_, h2⟩ | ⟨_, h2⟩ | ⟨_, h2⟩ <;> exact h2
+  · simp only [allowedCauses, h, ite_true] at hm
+    split at hm <;> simpa using (List.mem_filter.1 hm).2
 
 /-- No Back-off timer value IE with #26, #67 or #69 for a UE with high priority access or an
 emergency request type (clause 6.4.2.4.1). -/

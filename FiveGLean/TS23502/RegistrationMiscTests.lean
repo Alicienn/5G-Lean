@@ -10,7 +10,12 @@ open FiveGLean.TS23501
 
 #guard retrievePeiDuringRegistration { initialRegistration := true, peiNeeded := true } == true
 #guard retrievePeiDuringRegistration { initialRegistration := false, peiNeeded := true } == false
-#guard peiForUdm { peiRetrieved := true } == some 1
+#guard (amfUecmRegistration 1 (some 7)).pei == some 7
+#guard udmPeiUpdate true 1 7 == some ⟨1, 7⟩
+#guard !(rerouteStepPerformed true 2)
+#guard rerouteViaRanRequest { initialAmfInTargetSet := false, candidateAmfAvailable := false }
+  [1] [] 3 == some ⟨[1], [], 3⟩
+#guard nssfRejections [1, 2] [1] (fun _ => 62) == [(2, 62)]
 #guard selectRegistrationReroute
   { rerouteNeeded := true, securityAssociationEstablished := true } == .forwardDirectly
 #guard selectRegistrationReroute
@@ -26,7 +31,11 @@ open FiveGLean.TS23501
 #guard onboardingSuciPresent
   { kind := .initialOnboarding, access := .threeGpp, hasDefaultCredentialSuci := true } == true
 #guard acceptOnboarding.registeredForOnboarding == true
-#guard onboardingDeregistrationTimer true true == some 1
+#guard onboardingDeregistrationTimer { kind := .initialOnboarding, access := .threeGpp } true 30
+  == some 30
+#guard timerAfterContextTransfer true true true 30 == some 30
+#guard !(onboardingRequestValid { kind := .initialOnboarding, access := .threeGpp })
+#guard udmSubscribable .smsDelivery
 #guard directReachabilityNotification true .smsDelivery == false
 #guard directReachabilityNotification true .ueReachableForDl == true
 #guard authorizeReachabilityRequest false true == .rejected

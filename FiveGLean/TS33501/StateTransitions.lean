@@ -18,7 +18,6 @@ open FiveGLean.TS24501.Security FiveGLean.Crypto.Kdf
 /-! ## RM-DEREGISTERED (clause 6.8.1.1.1) -/
 
 /-- The AMF keeps one registration state per access type. -/
-@[req "REQ-33501-6.8.1.1.0-001"]
 structure RegistrationStates where
   threeGpp : Bool
   nonThreeGpp : Bool
@@ -187,11 +186,22 @@ def kgnbCount (h : NasHistory) : UInt32 := h.securityModeComplete.getD h.trigger
 def initialKgnb (kamf : Octets) (h : NasHistory) : Octets :=
   kgnb kamf (kgnbCount h) .threeGpp
 
-/-- K_N3IWF uses the non-3GPP uplink count with the non-3GPP access type. -/
-@[req "REQ-33501-6.8.1.3-007" "REQ-33501-6.8.1.3-008"]
-def accessKeyAfterSmc (a : Access) (kamf : Octets) (ulCountOfThatAccess : UInt32) : Octets :=
-  kgnb kamf ulCountOfThatAccess
-    (match a with | .threeGpp => .threeGpp | .nonThreeGpp => .nonThreeGpp)
+/-- The uplink NAS COUNT of the most recent NAS Security Mode Complete on each access. -/
+structure LastSmcCompleteCounts where
+  threeGpp : UInt32
+  nonThreeGpp : UInt32
+  deriving DecidableEq, Repr
+
+/-- After a NAS Security Mode Command, K_gNB comes from the related K_AMF and the count of
+the 3GPP access. -/
+@[req "REQ-33501-6.8.1.3-007"]
+def kgnbAfterSmc (kamf : Octets) (c : LastSmcCompleteCounts) : Octets :=
+  kgnb kamf c.threeGpp .threeGpp
+
+/-- K_N3IWF comes from the count of the non-3GPP access. -/
+@[req "REQ-33501-6.8.1.3-008"]
+def kn3iwfAfterSmc (kamf : Octets) (c : LastSmcCompleteCounts) : Octets :=
+  kgnb kamf c.nonThreeGpp .nonThreeGpp
 
 /-- After a primary authentication the counts restart at zero; the Security Mode
 Complete then carries the start value used for K_gNB. -/
@@ -363,10 +373,17 @@ structure SuspendRelease where
 /-- The UE ID part of the I-RNTI differs between consecutive suspensions. -/
 @[req "REQ-33501-6.8.2.1.2-003"]
 def nextIRnti (previous candidate other : Nat) : Nat :=
-  if candidate = previous then other else candidate
+  if candidate ≠ previous then candidate
+  else if other ≠ previous then other
+  else previous + 1
 
-theorem iRnti_changes (p c o : Nat) (h : o ≠ p) : nextIRnti p c o ≠ p := by
-  unfold nextIRnti; split <;> assumption
+theorem iRnti_changes (p c o : Nat) : nextIRnti p c o ≠ p := by
+  unfold nextIRnti
+  split
+  · assumption
+  · split
+    · assumption
+    · omega
 
 /-- The gNB/ng-eNB sends a fresh I-RNTI and an NCC in the RRCRelease. -/
 @[req "REQ-33501-6.8.2.1.2-002"]
@@ -404,7 +421,7 @@ inductive ResumeReply where
 
 /-- A verified RRCResume installs the new keys; RRCReject discards them and keeps
 K_RRCint and K_gNB/NH. -/
-@[req "REQ-33501-6.8.2.1.3-020" "REQ-33501-6.8.2.1.3-021" "REQ-33501-6.8.2.1.3-024"]
+@[req "REQ-33501-6.8.2.1.3-021" "REQ-33501-6.8.2.1.3-024"]
 def ueOnResumeReply (r : ResumeReply) (s : ResumeState) : ResumeState :=
   match r, s.fresh with
   | .resumeVerified, some f => { old := f, fresh := none }

@@ -78,10 +78,8 @@ structure RelFacts where
 /-- The causes that the clause mandates for these facts: #39 for the relocation of an SSC mode 2
 anchor and for the replacement of the S-NSSAI (SSC mode 1 or 2), #46 for the LADN, the SMF's
 choice for the NB-N1/WB-N1 movement, #29 for the UAS failures. -/
-@[req "REQ-24501-6.3.3.2-003" "REQ-24501-6.3.3.2-004" "REQ-24501-6.3.3.2-005"
-  "REQ-24501-6.3.3.2-009" "REQ-24501-6.3.3.2-010" "REQ-24501-6.3.3.2-011"
-  "REQ-24501-6.3.3.2-012" "REQ-24501-6.3.3.2-021" "REQ-24501-6.3.3.2-023"
-  "REQ-24501-6.3.3.2-024" "REQ-24501-6.3.3.2-026"]
+@[req "REQ-24501-6.3.3.2-003" "REQ-24501-6.3.3.2-010" "REQ-24501-6.3.3.2-011"
+  "REQ-24501-6.3.3.2-012" "REQ-24501-6.3.3.2-023" "REQ-24501-6.3.3.2-026"]
 def mandated (f : RelFacts) : List Nat :=
   (if f.ssc == .mode2 && f.ssc2Relocation then [ModRel.Cause.reactivationRequested] else []) ++
   (if (f.ssc == .mode1 || f.ssc == .mode2) && f.slice != .keep
@@ -105,8 +103,7 @@ def relCause (pol : Policy) (f : RelFacts) : Nat :=
 configured for high priority access or an emergency PDU session; for #29 the SMF should include
 it; for other causes the clause defines no use of it, so it is not included. -/
 @[req "REQ-24501-6.3.3.2-014" "REQ-24501-6.3.3.2-015" "REQ-24501-6.3.3.2-016"
-  "REQ-24501-6.3.3.2-017" "REQ-24501-6.3.3.2-018" "REQ-24501-6.3.3.2-019"
-  "REQ-24501-6.3.3.2-020"]
+  "REQ-24501-6.3.3.2-017" "REQ-24501-6.3.3.2-018" "REQ-24501-6.3.3.2-019"]
 def backoffIE (cause : Nat) (wanted : Option BoVal) (high emergency : Bool) : Option BoVal :=
   if cause == ModRel.Cause.authFailed then wanted
   else if (cause == ModRel.Cause.insufficientResources ||
@@ -117,7 +114,7 @@ def backoffIE (cause : Nat) (wanted : Option BoVal) (high emergency : Bool) : Op
 
 /-- The Alternative S-NSSAI IE: with SSC mode 1 or 2 when the S-NSSAI is replaced, and then
 together with #39. -/
-@[req "REQ-24501-6.3.3.2-004" "REQ-24501-6.3.3.2-005"]
+@[req "REQ-24501-8.3.14.8-001"]
 def altSnssaiIE (f : RelFacts) : Option AltSnssai :=
   if f.ssc == .mode1 || f.ssc == .mode2 then
     match f.slice with
@@ -127,8 +124,7 @@ def altSnssaiIE (f : RelFacts) : Option AltSnssai :=
   else none
 
 /-- The Service-level-AA container IE. -/
-@[req "REQ-24501-6.3.3.2-021" "REQ-24501-6.3.3.2-022" "REQ-24501-6.3.3.2-024"
-  "REQ-24501-6.3.3.2-025"]
+@[req "REQ-24501-6.3.3.2-022" "REQ-24501-6.3.3.2-025"]
 def slaaIE (f : RelFacts) : Option Slaa :=
   if f.uuaaFailed then some .slarFailed else if f.c2Revoked then some .c2arFailed else none
 
@@ -159,7 +155,6 @@ def mbsRemoved (hasMbs : Bool) (c : Cmd) : Bool :=
 
 /-- The N1 SM delivery skip allowed indication towards the AMF: sent if the SMF allows the AMF
 to skip, and the cause is not #39 or the Access type IE is not included. -/
-@[req "REQ-24501-6.3.3.2-027" "REQ-24501-6.3.3.2-029"]
 def skipIndication (allowed : Bool) (c : Cmd) : Bool :=
   allowed && (c.cause != ModRel.Cause.reactivationRequested || c.accessType.isNone)
 
