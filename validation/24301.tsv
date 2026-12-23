@@ -3170,3 +3170,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.36-005	FiveGLean.TS24301.IeRules
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.36-006	FiveGLean.TS24301.IeRules.seven_bit_octets	c493c760329432c5	f5ee8144f3e95154	2597476363294bab	securityAlgorithmOctet b / 128 = 0
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.57-001	FiveGLean.TS24301.IeRules.seven_bit_octets	36c280418b0d1475	f5ee8144f3e95154	2597476363294bab	n1CapabilityOctet3 b / 128 = 0
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.34-006	FiveGLean.TS24301.IeRules.ueCapability_spare	c66594f285c32ef6	468969ec05948d69	dc6c7a5799706e37	∀ o ∈ ueCapabilityOctets12to15 b, o / 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.3A-005	FiveGLean.TS24301.IeRules.accessTechnology_spare	6c7e255d24a4c85e	a31f4f79e711cd38	721a4a3c6c695973	accessTechnologyOctets r = [r.val, 0]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.56-003	FiveGLean.TS24301.IeRules.cipheringDataSet_spare	c8229ec093ede049	2d8297797ee28548	df6dec9262f51d37	c0LengthOctet len / 32 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.56-004	FiveGLean.TS24301.IeRules.cipheringDataSet_spare	578ab15536022775	2d8297797ee28548	df6dec9262f51d37	sibTypesLastOctet bits % 32 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.74-001	FiveGLean.TS24301.IeRules.dataContainer_spare	22d4c87dbba80bce	9ce046bd644427e0	35bcd118961d126f	dataContainerOctet1 .networkToUe t ddx ebi / 8 % 4 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.74-002	FiveGLean.TS24301.IeRules.dataContainer_spare	355e29ac5fbc3d83	9ce046bd644427e0	35bcd118961d126f	dataContainerOctet1 d .sms ddx ebi % 32 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.74-003	FiveGLean.TS24301.IeRules.dataContainer_spare	3c9c009604f8b2d2	9ce046bd644427e0	35bcd118961d126f	dataContainerOctet1 d .location ddx ebi % 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.0B-001	FiveGLean.TS24301.IeRules.additionalUpdateType	652c54800c5054fe	05ef672aee2e1edf	6eabdb115788595b	if bit1 then .smsOnly else .combined
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.3A-003	FiveGLean.TS24301.IeRules.utilizationScope	8c7b3bdb1a9f41a1	6f018c466669183f	10be829512aa95eb	if v.val = 1 then .currentAndEquivalent else .currentPlmn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.3A-004	FiveGLean.TS24301.IeRules.utilizationScope	8c7b3bdb1a9f41a1	6f018c466669183f	10be829512aa95eb	if v.val = 1 then .currentAndEquivalent else .currentPlmn
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-9.9.3.3A-001	FiveGLean.TS24301.IeRules.decodeUtilization	4ce922d0f05442c6	465df3dcf8a6f388	3a95288bff334caf	a sender obligation stated on the decoder only
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.3A-002	FiveGLean.TS24301.IeRules.decodeUtilization	7092e64af09f310a	465df3dcf8a6f388	3a95288bff334caf	| [_] => none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.4B-001	FiveGLean.TS24301.IeRules.smsStatus	05248dfd5c1efa1b	fb82625a063dc334	4cde910adc96ec43	| _ => none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.9-001	FiveGLean.TS24301.IeRules.receivedEmmCause	a56aef31d788e329	7f76f4701f956238	8d3afba1b065249b	if v ∈ definedEmmCauses then v else 0x6F
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.9-002	FiveGLean.TS24301.IeRules.receivedEmmCause	68462389225e1c4a	7f76f4701f956238	8d3afba1b065249b	if v ∈ definedEmmCauses then v else 0x6F
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.11-001	FiveGLean.TS24301.IeRules.attachType	f14bc7755eeaad66	d1f363fcd2414856	4e69f80e12794047	| _ => .eps
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.14-001	FiveGLean.TS24301.IeRules.updateType	9d055f7d397fab97	b283dfb7cd8d5910	1d63c40ed4a70ecb	| 0 | 4 | 5 => some .ta
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.14-002	FiveGLean.TS24301.IeRules.updateType	9d055f7d397fab97	b283dfb7cd8d5910	1d63c40ed4a70ecb	| 0 | 4 | 5 => some .ta
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.27-001	FiveGLean.TS24301.IeRules.serviceType_unused_cs	6184e607f7319c6a	746ecce76df0cb18	95a0c3dd6e05d90f	serviceType 3 = some .moCsFallback
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.27-002	FiveGLean.TS24301.IeRules.serviceType_unused_cs	6184e607f7319c6a	746ecce76df0cb18	95a0c3dd6e05d90f	serviceType 4 = some .moCsFallback
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.27-003	FiveGLean.TS24301.IeRules.serviceType_unused_packet	4fa88bf2bb22a72b	264b6175e6746e25	c56bb1ec51e3690f	serviceType 9 = some .packetViaS1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.27-004	FiveGLean.TS24301.IeRules.serviceType_unused_packet	4fa88bf2bb22a72b	264b6175e6746e25	c56bb1ec51e3690f	serviceType 10 = some .packetViaS1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.27-005	FiveGLean.TS24301.IeRules.serviceType_unused_packet	4fa88bf2bb22a72b	264b6175e6746e25	c56bb1ec51e3690f	serviceType 11 = some .packetViaS1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.47-001	FiveGLean.TS24301.IeRules.controlPlaneMobileTerminating	1959814d3e557a80	6f061fcbc5a7edf1	d8daf03297e7d6c7	v.val == 1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.62-001	FiveGLean.TS24301.IeRules.pagingProbability	83fb214fbde5c7a6	23be2bd9b231f28b	1456863532e83f2f	if v.val ≤ 20 then v.val else 20
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.63-001	FiveGLean.TS24301.IeRules.nbS1DrxCycle	9023ab1214a58d77	848445e5583d96b2	2ea32edd39eaaa9b	if 1 ≤ v.val ∧ v.val ≤ 6 then some (16 * 2 ^ v.val) else none

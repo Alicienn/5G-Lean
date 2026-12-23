@@ -211,11 +211,21 @@ def utilizationScope (v : Fin 4) : UtilizationScope :=
 
 /-- Value part of the access technology utilization control: empty (removal) or the type octet
 and the restriction octet. A type octet without restriction octet makes the whole IE ignored. -/
-@[req "REQ-24301-9.9.3.3A-001", req "REQ-24301-9.9.3.3A-002"]
+@[req "REQ-24301-9.9.3.3A-002"]
 def decodeUtilization : List Nat → Option (Option (UtilizationScope × Nat))
   | [] => some none
   | [_] => none
   | t :: r :: _ => some (some (utilizationScope ⟨t % 4, Nat.mod_lt _ (by decide)⟩, r))
+
+/-- The value part that carries information: the type octet together with the restriction
+octet. -/
+def encodeUtilization (scope : UtilizationScope) (restrictions : Nat) : List Nat :=
+  [if scope = .currentAndEquivalent then 1 else 0, restrictions]
+
+/-- A sender that includes octet 3 includes octet 4 too. -/
+@[req "REQ-24301-9.9.3.3A-001"]
+theorem encodeUtilization_octets (scope : UtilizationScope) (restrictions : Nat) :
+    (encodeUtilization scope restrictions).length = 2 := rfl
 
 /-- SMS services status values (9.9.3.4B); the others are an abnormal case at the UE. -/
 inductive SmsStatus where
