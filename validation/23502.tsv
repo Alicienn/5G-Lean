@@ -2611,3 +2611,25 @@ link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.17.12.4-004	FiveGLean.TS23502.NfDi
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.4-006	FiveGLean.TS23502.NfDiscovery.updateSubscription	6e38010da3564ca9	7a3bb5da3e8bc508	1d49745c58b189c7	neither the notification request nor the update response appears
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.17.12.4-007	FiveGLean.TS23502.NfDiscovery.onBehalf	3f5fc32eee5d71be	a6bc49e6b0185c51	5e01346cab3efcd3	a function returning its arguments
 link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.17.12.4-008	FiveGLean.TS23502.NfDiscovery.onBehalf	c5df79ca91c7f7a9	a6bc49e6b0185c51	5e01346cab3efcd3	an example of the previous sentence
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.18.3.1-001	FiveGLean.TS23502.PfdUpuRat.applyPfd	ece72fac0a5d19c8	168c74733b4abb94	d950b79c2878ae6f	about managing PFDs, not about retrieval in one request
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.18.3.2-001	FiveGLean.TS23502.PfdUpuRat.applyPfd	3a29152a9d75bb0b	168c74733b4abb94	d950b79c2878ae6f	only the PFDs of one application at a time
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.18.3.2-002	FiveGLean.TS23502.PfdUpuRat.applyPfd	509805c6b803bf7b	168c74733b4abb94	d950b79c2878ae6f	about applying an operation, not about the notification to the SMFs
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.18.2.1-001	FiveGLean.TS23502.PfdUpuRat.distributionDelay	8bd373fe342b5b7b	2bbd2f2c18235a37	2ace26cccced8a9b	the subscribed SMFs do not appear
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.18.3.2-003	FiveGLean.TS23502.PfdUpuRat.distributionDelay	8ea1584125fbb378	2bbd2f2c18235a37	2ace26cccced8a9b	| none => wanted
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.18.3.2-004	FiveGLean.TS23502.PfdUpuRat.distributionDelay	7a7be4e4e2a57214	2bbd2f2c18235a37	2ace26cccced8a9b	| some d => min wanted d
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.18.2.1-002	FiveGLean.TS23502.PfdUpuRat.forwardPfds	621d2888628dd991	28abef7411efc44e	fae2947dc5add647	no subscription to the NWDAF for the application
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.18.2.2-001	FiveGLean.TS23502.PfdUpuRat.forwardPfds	580ffb677c9c8b8f	28abef7411efc44e	fae2947dc5add647	no forwarding to the UPF through the SMF
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.20.1-001	FiveGLean.TS23502.PfdUpuRat.routingConsumer	147e3ff260695ae1	93cd29bed20c93d7	6d1be5070ea111af	header of a list
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.20.1-002	FiveGLean.TS23502.PfdUpuRat.routingConsumer	7b651b436432f260	93cd29bed20c93d7	6d1be5070ea111af	about the Routing Indicator, not about the Default Configured NSSAI
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.20.1-003	FiveGLean.TS23502.PfdUpuRat.routingConsumer	7a59bffbaa8e5c71	93cd29bed20c93d7	6d1be5070ea111af	if credentialOnUsim then .usim else .me
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.20.1-004	FiveGLean.TS23502.PfdUpuRat.disasterData	3655d9b956a4eac2	00d0a533a4731de4	bacc6c153b97fc43	disasterRoaming := if s.mint || s.disasterRoamingRegistered then some enabled else none
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.20.1-005	FiveGLean.TS23502.PfdUpuRat.disasterData	4a19464dd911bb9a	00d0a533a4731de4	bacc6c153b97fc43	disasterRoamingEps := if s.mintEps then some enabledEps else none
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.20.1-006	FiveGLean.TS23502.PfdUpuRat.disasterData	97b29b4730aa9847	00d0a533a4731de4	bacc6c153b97fc43	if s.mint || s.mintEps || s.disasterRoamingRegistered then some lists else none
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.20.1-007	FiveGLean.TS23502.PfdUpuRat.requestReregistration	46cfe8f2fa668529	e873dca8ad3ea189	2a86fc6bfdbccb8f	about re-registration, not about the acknowledgement indication
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.20.1-008	FiveGLean.TS23502.PfdUpuRat.requestReregistration	5907dcba0d58ca83	e873dca8ad3ea189	2a86fc6bfdbccb8f	the content of the update data is only a field set by another rule
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.20.2-001	FiveGLean.TS23502.PfdUpuRat.requestReregistration	d8925d4f3110a6b2	e873dca8ad3ea189	2a86fc6bfdbccb8f	if indicatorUpdated && !supported then
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.20.2-002	FiveGLean.TS23502.PfdUpuRat.notifyAmfOnAck	82d5b989a2962fd2	793ed342559b784b	75c7452a8355605b	no Routing Indicator condition and no notification with the data
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.21-001	FiveGLean.TS23502.PfdUpuRat.usageReportPath	da75627b1d471455	9ae4277a3ee92bd7	c78b3470c48274c7	adds conditions of other sentences to a may
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.21-002	FiveGLean.TS23502.PfdUpuRat.usageReportPath	c34d5e7dbf49dd67	9ae4277a3ee92bd7	c78b3470c48274c7	adds conditions of other sentences to a may
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.21-003	FiveGLean.TS23502.PfdUpuRat.usageReportPath	5eaa02fd3cea30ec	9ae4277a3ee92bd7	c78b3470c48274c7	no RAN Usage Data Report message
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.21-004	FiveGLean.TS23502.PfdUpuRat.usageReportPath	649b24cd8fb14e1e	9ae4277a3ee92bd7	c78b3470c48274c7	no carrying message

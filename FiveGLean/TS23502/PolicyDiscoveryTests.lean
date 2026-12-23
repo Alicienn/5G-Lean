@@ -54,6 +54,11 @@ private def reg : List NfProfile :=
 #guard upfSelectionSteps true true == [.nrfProvisioning, .n4NodeLevel, .selectUpf]
 #guard (applyPfd [⟨1, [1]⟩] .partialUpdate ⟨1, [1, 2]⟩) == [⟨1, [1, 2]⟩]
 #guard distributionDelay 30 (some 10) == 10
-#guard usageReportPath true true true == [.ranToAmf, .amfToSmf]
+#guard reportLegs true true == [.ranToAmf, .amfToSmf]
+#guard usageReport true true true 4 == some (.ranUsageDataReport, 4)
+#guard usageReport true false true 4 == none
+#guard managePfds [⟨1, [1]⟩, ⟨2, [2]⟩] (.applications [⟨1, [9]⟩]) == [⟨2, [2]⟩, ⟨1, [9]⟩]
+#guard managePfds [⟨1, [1]⟩] (.allApplications []) == []
+#guard provisioningDeadlines [3, 4] 10 (some 5) == [(3, 15), (4, 15)]
 
 end FiveGLean.TS23502.PolicyDiscoveryTests
