@@ -37,19 +37,19 @@ inductive Format where
 namespace Format
 
 /-- Table 11.1, column "IEI present". -/
-@[req "REQ-24007-11.2.1.1-001" "REQ-24007-11.2.1.1-002"]
+@[req "REQ-24007-11.2.1.1-002"]
 def hasIEI : Format → Bool
   | T | TV | TLV | TLVE => true
   | V | LV | LVE => false
 
 /-- Table 11.1, column "LI present". -/
-@[req "REQ-24007-11.2.1.1-001" "REQ-24007-11.2.1.1-003"]
+@[req "REQ-24007-11.2.1.1-003"]
 def hasLI : Format → Bool
   | LV | TLV | LVE | TLVE => true
   | T | V | TV => false
 
 /-- Table 11.1, column "Value part present". -/
-@[req "REQ-24007-11.2.1.1-001" "REQ-24007-11.2.1.1-004"]
+@[req "REQ-24007-11.2.1.1-004"]
 def hasValue : Format → Bool
   | T => false
   | _ => true
@@ -63,7 +63,6 @@ def liOctets : Format → Nat
 
 /-- Largest value part allowed by the LI (clause 11.2.1.1.1): 255 octets for LV
 and TLV, 65535 octets for LV-E and TLV-E; `none` when there is no LI. -/
-@[req "REQ-24007-11.2.1.1.1-002"]
 def maxValueLength : Format → Option Nat
   | LV | TLV => some 255
   | LVE | TLVE => some 65535
@@ -72,11 +71,6 @@ def maxValueLength : Format → Option Nat
 /-- A non-mandatory IE needs one of these formats (clause 11.2.1.1.3). -/
 @[req "REQ-24007-11.2.1.1.3-001"]
 def allowedForNonMandatory (f : Format) : Bool := f.hasIEI
-
-/-- Formats with a length field, required for IE types whose values may have
-different lengths (clause 11.2.1.1.2). -/
-@[req "REQ-24007-11.2.1.1.2-001"]
-def hasLengthField (f : Format) : Bool := f.hasLI
 
 /-- Formats LV-E and TLV-E. -/
 def isExtended : Format → Bool
@@ -125,7 +119,6 @@ def IEType.variableLength : IEType → Bool
 * `v3 len` and `tv3 iei len`: type 3, a value of `len ≥ 1` octets.
 * `lv`, `tlv iei`: type 4, one-octet LI, value of 0 to 255 octets.
 * `lve`, `tlve iei`: type 6, two-octet LI, value of 0 to 65535 octets. -/
-@[req "REQ-24007-11.2.1.1.1-001"]
 inductive IEShape where
   | v1
   | tv1 (iei : Fin 16)
@@ -177,18 +170,36 @@ allows for it. -/
 theorem format_mem_formats (s : IEShape) : s.format ∈ s.ieType.formats := by
   cases s <;> simp [format, ieType, IEType.formats]
 
-/-- A half-octet IEI only occurs with format TV and a half-octet value
-(clause 11.2.1.1.3 and 11.2.1.1.1). -/
-@[req "REQ-24007-11.2.1.1.1-002"]
-theorem halfOctetIEI_is_TV (i : Fin 16) : (tv1 i).format = .TV ∧ (tv1 i).ieType = .type1 :=
-  ⟨rfl, rfl⟩
+/-- Length of the IEI of a shape, in half octets: a type 1 TV IE has a
+half-octet IEI, the other formats with an IEI a full octet, V and LV formats
+none. -/
+def ieiHalfOctets : IEShape → Nat
+  | tv1 _ => 1
+  | t2 _ | tv3 _ _ | tlv _ | tlve _ => 2
+  | v1 | v3 _ | lv | lve => 0
 
-/-- Variable-length categories always use a format with a length field
-(clause 11.2.1.1.2). -/
+/-- Clause 11.2.1.1.1: `ValueLengthOk s value iei` says that a value part of
+`value` half octets and an IEI of `iei` half octets fit the shape `s`. A value
+part is a half octet (type 1: with format TV the IEI is a half octet too) or an
+integral number of octets: none for type 2, `len ≥ 1` for type 3, 0 to 255 for
+LV and TLV, 0 to 65535 for LV-E and TLV-E. -/
+@[req "REQ-24007-11.2.1.1.1-002"]
+def ValueLengthOk (s : IEShape) (value iei : Nat) : Prop :=
+  iei = s.ieiHalfOctets ∧
+  match s with
+  | v1 | tv1 _ => value = 1
+  | t2 _ => value = 0
+  | v3 len | tv3 _ len => value = 2 * len ∧ 1 ≤ len
+  | lv | tlv _ => value % 2 = 0 ∧ value ≤ 2 * 255
+  | lve | tlve _ => value % 2 = 0 ∧ value ≤ 2 * 65535
+
+/-- Clause 11.2.1.1.2: a shape that admits values of two different lengths has
+a format with a length indicator. -/
 @[req "REQ-24007-11.2.1.1.2-001"]
-theorem variableLength_hasLengthField (s : IEShape) (h : s.ieType.variableLength = true) :
-    s.format.hasLengthField = true := by
-  cases s <;> simp_all [ieType, IEType.variableLength, format, Format.hasLengthField, Format.hasLI]
+theorem hasLI_of_different_lengths (s : IEShape) (n m iei : Nat)
+    (hn : s.ValueLengthOk n iei) (hm : s.ValueLengthOk m iei) (h : n ≠ m) :
+    s.format.hasLI = true := by
+  cases s <;> simp [ValueLengthOk] at hn hm <;> first | rfl | omega
 
 end IEShape
 end FiveGLean.TS24007
