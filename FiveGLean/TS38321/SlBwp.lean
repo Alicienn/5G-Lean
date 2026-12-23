@@ -144,7 +144,6 @@ def slBwpDeactCancelIucLbt : List SlBwpAction :=
   [.cancelIucRequest, .cancelIucInfo, .cancelLbtFailure]
 
 /-- Actions of the MAC entity for the sidelink BWP: activated or deactivated. -/
-@[req "REQ-38321-5.15.2-001"]
 def slBwpActions (c : SlBwpCfg) (activated : Bool) : List SlBwpAction :=
   if activated then
     slBwpActiveTxCore c ++ slBwpActiveTxSch ++ slBwpActiveRxCore c ++ slBwpActiveRxData
@@ -166,7 +165,6 @@ theorem slBwp_deactivate_sch (c : SlBwpCfg) :
 
 /-- When `sl-lbt-FailureRecoveryConfig` is configured, activating the SL BWP resets
 `SL_LBT_COUNTER` and monitors SL LBT failure indications. -/
-@[req "REQ-38321-5.15.2-015" "REQ-38321-5.15.2-016"]
 theorem slBwp_activate_lbt_recovery (c : SlBwpCfg) (h : c.lbtRecovery = true) :
     SlBwpAction.resetLbtCounters ∈ slBwpActions c true ∧
       SlBwpAction.monitorLbt ∈ slBwpActions c true := by
@@ -241,7 +239,6 @@ structure SlCgInitDetail where
 /-- Initialisation detail for a configured sidelink grant Type 1: normal pool
 (`sl-PeriodCG`, PSCCH, PSSCH and optional SL-PRS) vs dedicated SL-PRS pool
 (`sl-PRS-PeriodCG`, PSCCH and SL-PRS). -/
-@[req "REQ-38321-5.8.3-003" "REQ-38321-5.8.3-004"]
 def slCgType1InitDetail (dedicatedPrsPool : Bool) : SlCgInitDetail :=
   if dedicatedPrsPool then
     { pscchDurations := true, psschDurations := false, slPrsOccasions := true, usesPrsPeriod := true }
@@ -249,17 +246,18 @@ def slCgType1InitDetail (dedicatedPrsPool : Bool) : SlCgInitDetail :=
     { pscchDurations := true, psschDurations := true, slPrsOccasions := true, usesPrsPeriod := false }
 
 /-- Store and initialise a configured sidelink grant Type 1 on configuration. -/
-@[req "REQ-38321-5.8.3-001" "REQ-38321-5.8.3-002"]
+@[req "REQ-38321-5.8.3-002"]
 def slCgConfigureType1 (s : SlCgState) (prs : Bool) : SlCgState × List SlCgOutput :=
   ({ s with kind := some .type1, prs, stored := true, suspended := false }, [.initialise prs])
 
 /-- Handle UL resource allocation by generating the confirmation MAC CE and cancelling
 the trigger when confirmation is pending. -/
-@[req "REQ-38321-5.8.3-008" "REQ-38321-5.8.3-009" "REQ-38321-5.8.3-010"]
+@[req "REQ-38321-5.8.3-009" "REQ-38321-5.8.3-010"]
 def slCgHandleUlResources (s : SlCgState) : SlCgState × List SlCgOutput :=
   if s.confirmationPending then ({ s with confirmationPending := false }, [.generateConfirmation])
   else (s, [])
 
+@[req "REQ-38321-5.8.3-007" "REQ-38321-5.8.3-011"]
 def slCgStep (s : SlCgState) : SlCgInput → SlCgState × List SlCgOutput
   | .configureType1 prs => slCgConfigureType1 s prs
   | .activateType2 prs =>
@@ -285,19 +283,16 @@ def SlCgMachine : Machine SlCgState SlCgInput SlCgOutput where
   step := slCgStep
 
 /-- A released grant clears everything. -/
-@[req "REQ-38321-5.8.3-007"]
 theorem slCg_release_clears (s : SlCgState) :
     slCgStep s .release = ({}, [.grantCleared]) := rfl
 
 /-- The confirmation is generated when UL resources are allocated, and the trigger is cancelled. -/
-@[req "REQ-38321-5.8.3-009" "REQ-38321-5.8.3-010"]
 theorem slCg_confirmation_cancelled (s : SlCgState) (h : s.confirmationPending = true) :
     slCgStep s .ulResources = ({ s with confirmationPending := false }, [.generateConfirmation]) := by
   simp [slCgStep, slCgHandleUlResources, h]
 
 /-- A Type 2 grant is cleared right after the first transmission of the confirmation of its
 deactivation. -/
-@[req "REQ-38321-5.8.3-011"]
 theorem slCg_type2_deactivation_cleared (s : SlCgState) (h : s.confirmsDeactivation = true) :
     slCgStep s .confirmationTransmitted = ({}, [.grantCleared]) := by
   simp [slCgStep, h]
@@ -309,13 +304,11 @@ theorem slCg_activate (s : SlCgState) (p : Bool) :
       (slCgStep s (.activateType2 p)).2 = [.initialise p] := ⟨rfl, rfl, rfl⟩
 
 /-- A configured grant Type 1 is stored and initialised on configuration. -/
-@[req "REQ-38321-5.8.3-002" "REQ-38321-5.8.3-003" "REQ-38321-5.8.3-004"]
 theorem slCg_type1 (s : SlCgState) (p : Bool) :
     (slCgStep s (.configureType1 p)).1.stored = true ∧ (slCgStep s (.configureType1 p)).2 = [.initialise p] :=
   ⟨rfl, rfl⟩
 
 /-- Normal and dedicated SL-PRS pools select their respective periodicity parameter and PSSCH flag. -/
-@[req "REQ-38321-5.8.3-003" "REQ-38321-5.8.3-004"]
 theorem slCgType1InitDetail_diff :
     (slCgType1InitDetail false).psschDurations = true ∧
     (slCgType1InitDetail false).usesPrsPeriod = false ∧
@@ -344,25 +337,22 @@ inductive SlBchAction where
 
 /-- Sending the SL-BCH: the MAC PDU is obtained from the SBCCH and delivered to the physical layer,
 which is instructed to generate a transmission. -/
-@[req "REQ-38321-5.23.1-001" "REQ-38321-5.23.1-002" "REQ-38321-5.23.1-003"]
+@[req "REQ-38321-5.23.1-002" "REQ-38321-5.23.1-003"]
 def slBchSend : List SlBchAction := [.obtainPduFromSbcch, .deliverToPhy]
 
 /-- SL-BCH transmission first obtains the PDU from SBCCH and then delivers it to PHY. -/
-@[req "REQ-38321-5.23.1-002" "REQ-38321-5.23.1-003"]
 theorem slBchSend_order : slBchSend = [.obtainPduFromSbcch, .deliverToPhy] := rfl
 
 /-- Receiving the SL-BCH: receive and attempt to decode; the decoded MAC PDU is delivered to the upper
 layers if the TB was successfully decoded. -/
-@[req "REQ-38321-5.23.2-001" "REQ-38321-5.23.2-002" "REQ-38321-5.23.2-003"]
+@[req "REQ-38321-5.23.2-002" "REQ-38321-5.23.2-003"]
 def slBchReceive (decoded : Bool) : List SlBchAction :=
   .attemptDecode :: (if decoded then [.deliverToUpper] else [])
 
 /-- When decoding fails, nothing is delivered to upper layers. -/
-@[req "REQ-38321-5.23.2-002"]
 theorem slBchReceive_only_if_decoded : slBchReceive false = [.attemptDecode] := rfl
 
 /-- When decoding succeeds, the decoded MAC PDU is delivered to upper layers. -/
-@[req "REQ-38321-5.23.2-003"]
 theorem slBchReceive_decoded_delivers :
     SlBchAction.deliverToUpper ∈ slBchReceive true := by simp [slBchReceive]
 

@@ -155,3 +155,9 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F29222-02](F29222-02-offboarding-aef-not-informed.md) | 5.5.2.3.2 vs TS 33.122 6.8 | missing rule | medium |
 | [F29222-03](F29222-03-open-discovery-clause-reference.md) | 8.11.1A | editorial | low |
 | [F29222-04](F29222-04-open-discovery-mutual-tls.md) | 10.2 vs TS 23.222 8.38 | contradiction | medium |
+
+### TS 38.321
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F38321-1](F38321-1-sl-cg-confirmation-bit-labels.md) | TS 38.321 6.1.3.34 vs TS 38.331 `sl-ConfigIndexCG` | editorial contradiction | low |

@@ -32,15 +32,22 @@ inductive ReportAction where
 
 /-- Pre-emptive BSR (5.4.7): generate the CE if resources are available and
 can accommodate it (after LCP), otherwise trigger an SR. -/
-@[req "REQ-38321-5.4.7-006" "REQ-38321-5.4.7-007" "REQ-38321-5.4.7-008"]
+@[req "REQ-38321-5.4.7-007" "REQ-38321-5.4.7-008"]
 def preemptiveBsrAction (pending available accommodates : Bool) : ReportAction :=
   if !pending then .nothing
   else if available && accommodates then .generateCe else .triggerSr
 
-/-- Pre-emptive BSR may be reported in its extended form only when the entity
-is configured with `logicalChannelGroupIAB-Ext`. -/
+/-- The Pre-emptive BSR MAC CE formats of clause 6.1.3.1. -/
+inductive PreemptiveBsrKind where
+  | preemptive
+  | extendedPreemptive
+  deriving Repr, DecidableEq
+
+/-- The format an IAB-MT may report: the Extended Pre-emptive BSR when it is configured with
+`logicalChannelGroupIAB-Ext`, otherwise the Pre-emptive BSR. -/
 @[req "REQ-38321-5.4.7-004" "REQ-38321-5.4.7-005"]
-def preemptiveBsrIsExtended (iabExt : Bool) : Bool := iabExt
+def preemptiveBsrKind (iabExt : Bool) : PreemptiveBsrKind :=
+  if iabExt then .extendedPreemptive else .preemptive
 
 /-- Triggers of a pre-emptive BSR (5.4.7): an UL grant provided to a child
 node or UE, or a BSR received from one. -/
@@ -50,12 +57,12 @@ def preemptiveBsrTrigger (configured grantToChild bsrFromChild : Bool) : Bool :=
 
 /-- A pending pre-emptive BSR is cancelled when a MAC PDU with the CE is
 transmitted; the MAC PDU holds at most one such CE. -/
-@[req "REQ-38321-5.4.7-009" "REQ-38321-5.4.7-010"]
+@[req "REQ-38321-5.4.7-010"]
 def preemptiveBsrPendingAfter (pending pduIncludesCe : Bool) : Bool := pending && !pduIncludesCe
 
 /-- Timing advance report (5.4.8): the SR is triggered only if
 `timingAdvanceSR` is enabled. -/
-@[req "REQ-38321-5.4.8-002" "REQ-38321-5.4.8-003" "REQ-38321-5.4.8-004"]
+@[req "REQ-38321-5.4.8-003" "REQ-38321-5.4.8-004"]
 def tarAction (pending available accommodates timingAdvanceSrEnabled : Bool) : ReportAction :=
   if !pending then .nothing
   else if available && accommodates then .generateCe
@@ -76,7 +83,7 @@ def tarTrigger (upperLayers justConfigured : Bool) (offsetThreshold : Option Nat
 
 /-- A pending TAR is cancelled when a MAC PDU with the CE is transmitted
 (one CE per PDU, built from the latest TA estimate). -/
-@[req "REQ-38321-5.4.8-005" "REQ-38321-5.4.8-006" "REQ-38321-5.4.8-007"]
+@[req "REQ-38321-5.4.8-007"]
 def tarPendingAfter (pending pduIncludesCe : Bool) : Bool := pending && !pduIncludesCe
 
 /-- DSR (5.4.9): the delay status of a logical channel in an LCG configured for
@@ -124,22 +131,18 @@ def dsrPendingAfter (pending allDiscarded pduHasDsrCeCovering pduIncludesAll : B
   pending && !allDiscarded && !pduHasDsrCeCovering && !pduIncludesAll
 
 /-- A pending report either generates its CE or triggers an SR, not both. -/
-@[req "REQ-38321-5.4.7-007" "REQ-38321-5.4.7-008"]
 theorem report_generate_xor_sr (p a c : Bool) :
     preemptiveBsrAction p a c ≠ .generateCe ∨ preemptiveBsrAction p a c ≠ .triggerSr := by
   unfold preemptiveBsrAction; split <;> (try split) <;> simp
 
-@[req "REQ-38321-5.4.8-004"]
 theorem tar_sr_requires_enabled (p a c e : Bool) (h : tarAction p a c e = .triggerSr) :
     e = true := by
   unfold tarAction at h; split at h <;> (try split at h) <;> (try split at h) <;> simp_all
 
 /-- A DSR is not triggered again for a channel that already has one pending. -/
-@[req "REQ-38321-5.4.9-001"]
 theorem dsrTrigger_once (l : Bool) (r : Option Nat) (t : Nat) :
     dsrTrigger l r t true = false := by simp [dsrTrigger]
 
-@[req "REQ-38321-5.4.9-009"]
 theorem dsr_no_ce_when_all_included (h : Bool) : dsrCeAllowed h true = false := by
   simp [dsrCeAllowed]
 
