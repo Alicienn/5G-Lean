@@ -30,7 +30,6 @@ inductive Dereg where
 /-! ## 5.2.2 EMM-DEREGISTERED -/
 
 /-- The UE behaves according to the substate: the clause that gives its behaviour. -/
-@[req "REQ-24301-5.2.2.1-001"]
 def behaviourClause : Dereg → String
   | .normalService => "5.2.2.3.1"
   | .attemptingToAttach => "5.2.2.3.3"

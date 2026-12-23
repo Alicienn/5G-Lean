@@ -20,7 +20,6 @@ open FiveGLean.Spec
 open FiveGLean.TS24301.Attach
 
 /-- The MME sends TRACKING AREA UPDATE ACCEPT when it accepts the request. -/
-@[req "REQ-24301-5.5.3.2.4-001"]
 def mmeSendsAccept (accepted : Bool) : Bool := accepted
 
 /-- Effect of assigning a new GUTI: it is included, T3450 starts and the state becomes
@@ -169,11 +168,9 @@ def timerBases (hasDuration hasStart : Bool) : List TimerBasis :=
   (if hasDuration then [TimerBasis.duration] else []) ++ (if hasStart then [TimerBasis.start] else [])
 
 /-- Without the Unavailability information IE the stored value is deleted. -/
-@[req "REQ-24301-5.5.3.2.4-046"]
 def keepsStoredUnavailability (ueProvides : Bool) : Bool := ueProvides
 
 /-- The mobile reachable and implicit detach timers may follow the S&F wait time. -/
-@[req "REQ-24301-5.5.3.2.4-047"]
 def timersFromSfWait (sfWait : Option Nat) : Option Nat := sfWait
 
 /-- Bearer contexts that the MME deactivates locally because the UE reports them inactive. -/
@@ -210,7 +207,6 @@ def combinedUpdateResult (periodic combinedAttached laUpdateOk : Bool) : Bool :=
   periodic && combinedAttached && laUpdateOk
 
 /-- T3412 extended value only for UEs indicating support. -/
-@[req "REQ-24301-5.5.3.2.4-057"]
 def mayIncludeT3412Extended (ueSupportsExtended : Bool) : Bool := ueSupportsExtended
 
 /-- T3324 only when requested and PSM is accepted; the requested T3412 value is taken into
@@ -433,11 +429,9 @@ the common procedure state follows. -/
 def mayIncludeRadioCapabilityId (wbS1 racs : Bool) : Bool := wbS1 && racs
 
 /-- The maximum time offset for discontinuous coverage may be provided. -/
-@[req "REQ-24301-5.5.3.2.4-227"]
 def maximumTimeOffsetAllowed (ueEdc : Bool) : Bool := ueEdc
 
 /-- Timers from the S&F wait time (T3412, eDRX, T3324). -/
-@[req "REQ-24301-5.5.3.2.4-231"]
 def sfDerivedTimers (sfWait : Option Nat) : Option Nat := sfWait
 
 /-- No EPS update result for a disaster roaming update that is acceptable. -/
