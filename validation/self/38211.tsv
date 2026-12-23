@@ -1,0 +1,6 @@
+self	38211-117c0535-6f5fc6	REQ-38211-6.3.3.1-024	FiveGLean.TS38211.Prach.cyclicShiftUnrestricted
+self	38211-117c0535-6f5fc6	REQ-38211-6.4.1.4.3-087	FiveGLean.TS38211.SrsFreq.nSrsPeriodic
+self	38211-117c0535-6f5fc6	REQ-38211-7.2-003	FiveGLean.TS38211.Channels.PortFamily.firstPortDl
+self	38211-117c0535-6f5fc6	REQ-38211-7.2-004	FiveGLean.TS38211.Channels.PortFamily.firstPortDl
+self	38211-117c0535-6f5fc6	REQ-38211-7.2-005	FiveGLean.TS38211.Channels.PortFamily.firstPortDl
+self	38211-117c0535-6f5fc6	REQ-38211-7.2-006	FiveGLean.TS38211.Channels.PortFamily.firstPortDl
