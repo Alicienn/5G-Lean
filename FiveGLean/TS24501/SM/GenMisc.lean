@@ -48,7 +48,6 @@ require the release of the sessions of the other access. -/
 def establish (ss : List SessionKey) (k : SessionKey) : List SessionKey :=
   if k ∈ ss then ss else k :: ss
 
-@[req "REQ-24501-6.2.3-001"]
 theorem establish_keeps_other_access (ss : List SessionKey) (k : SessionKey) :
     (establish ss k).filter (fun x => x.access ≠ k.access) = ss.filter (fun x => x.access ≠ k.access) := by
   unfold establish
@@ -90,8 +89,8 @@ inductive SmStart where
 
 /-- The procedures started on a request of the upper layers: the establishment with the requested
 attributes, the release of the existing session, or both. -/
-@[req "REQ-24501-6.2.9.2-003" "REQ-24501-6.2.9.2-004" "REQ-24501-6.2.9.2-005" "REQ-24501-6.2.9.2-006"
-  "REQ-24501-6.2.9.3-001" "REQ-24501-6.2.9.3-002" "REQ-24501-6.2.9.3-003" "REQ-24501-6.2.9.3-004"]
+@[req "REQ-24501-6.2.9.2-004" "REQ-24501-6.2.9.2-005" "REQ-24501-6.2.9.2-006"
+  "REQ-24501-6.2.9.3-002" "REQ-24501-6.2.9.3-003" "REQ-24501-6.2.9.3-004"]
 def upperRequest : UpperRequest → List SmStart
   | .establish a => [.establishment a]
   | .release p => [.release p]
@@ -104,11 +103,9 @@ inductive Indication where
   deriving DecidableEq, Repr
 
 /-- Each 5GSM entity indicates the attributes of a newly established PDU session. -/
-@[req "REQ-24501-6.2.9.2-001" "REQ-24501-6.2.9.3-005"]
 def indicateEstablished (a : SessionAttrs) : Indication := .established a
 
 /-- When a PDU session is released the 5GSM entity informs the upper layers of its identity. -/
-@[req "REQ-24501-6.2.9.2-002" "REQ-24501-6.2.9.3-006"]
 def indicateReleased (psi : Nat) : Indication := .released psi
 
 theorem upperRequest_both (a : List String) (p : Nat) :
@@ -174,7 +171,6 @@ def indicateChangeViaModification (supported changed : Bool) : Option DataOffPro
   if supported && changed then some .modification else none
 
 /-- The network shall support 3GPP PS data off. -/
-@[req "REQ-24501-6.2.10-005"]
 def networkSupportsDataOff : Bool := true
 
 /-- The uplink traffic. -/
@@ -222,7 +218,6 @@ host, IETF RFC 4191): in the establishment of a PDU session of IPv6 or IPv4v6 ty
 modification after S1 to N1 mode change if the UE is in single-registration mode, the network
 supports N26, the session is of IPv6 or IPv4v6 type, and the UE has not yet indicated it
 successfully. -/
-@[req "REQ-24501-6.2.11-001" "REQ-24501-6.2.11-002"]
 def indicateMultiHomed (supports : Bool) (t : PduSessionType) (ev : MultiHomedEvent) : Bool :=
   supports && (t == .ipv6 || t == .ipv4v6) &&
     match ev with
@@ -251,7 +246,6 @@ structure SdrcState where
 
 /-- The rate in force at time `now`: the initial parameters during their validity period, the
 regular parameters afterwards (and the parameters for exception data in the same way). -/
-@[req "REQ-24501-6.2.13-006" "REQ-24501-6.2.13-007"]
 def applicableRate (s : SdrcState) (now : Nat) : Option SdrcRate :=
   match s.initial with
   | some (r, endT) => if now < endT then some r else s.regular
@@ -260,14 +254,13 @@ def applicableRate (s : SdrcState) (now : Nat) : Option SdrcRate :=
 /-- The UE is allowed to send an uplink exception report even when the limit is reached if the
 allowed indication of additional exception reports was provided, and either additional
 parameters for exception data were provided and their limit is not reached, or none were. -/
-@[req "REQ-24501-6.2.13-001"]
 def exceptionReportAllowed (allowedIndication : Bool) (additionalProvided additionalLimitReached : Bool) : Bool :=
   allowedIndication && (!additionalProvided || !additionalLimitReached)
 
 /-- The UE may send a user data message when the number sent in the interval is below the maximum
 (no restriction when no rate applies). The NAS provides the indicated rates to the upper layers
 for enforcement. -/
-@[req "REQ-24501-6.2.13-001" "REQ-24501-6.2.13-002"]
+@[req "REQ-24501-6.2.13-001"]
 def maySendUserData (r : Option SdrcRate) (sentInInterval : Nat) : Bool :=
   match r with
   | none => true
@@ -282,13 +275,13 @@ def sdrcProvisionOk (ueCiot : Bool) (params exceptionParams : Bool) : Bool :=
 
 /-- The remaining small data rate control status may be provided as initial parameters at the next
 establishment if the UE supports CIoT 5GS optimizations and the stored status is still valid. -/
-@[req "REQ-24501-6.2.13-004" "REQ-24501-6.2.13-005"]
+@[req "REQ-24501-6.2.13-005"]
 def mayProvideInitial (ueCiot : Bool) (stored : Option Nat) (now : Nat) : Bool :=
   ueCiot && match stored with | some validUntil => now < validUntil | none => false
 
 /-- Inter-system change N1 mode to S1 mode: the UE stores the current status of the sessions to be
 transferred; S1 to N1: it uses the stored status, if any, while its validity has not expired. -/
-@[req "REQ-24501-6.2.13-008" "REQ-24501-6.2.13-009"]
+@[req "REQ-24501-6.2.13-009"]
 def storedStatus (stored : Option (Nat × Nat)) (now : Nat) : Option Nat :=
   match stored with
   | some (count, validUntil) => if now < validUntil then some count else none
@@ -315,7 +308,6 @@ structure SplmnState where
 
 /-- The SMF starts the serving PLMN rate control when the first control plane user data is
 received, if the control is enabled. -/
-@[req "REQ-24501-6.2.14-001"]
 def onFirstControlPlaneData (enabled : Bool) (s : SplmnState) : SplmnState :=
   if enabled then { s with started := true } else s
 
@@ -334,7 +326,7 @@ the establishment, only for a session with the "Control Plane CIoT 5GS Optimisat
 or using the control plane CIoT 5GS optimization when the AMF does not move it to the user plane;
 when the network accepts, the UE uses the session exclusively for Reliable Data Service, otherwise
 never. -/
-@[req "REQ-24501-6.2.15-001" "REQ-24501-6.2.15-002" "REQ-24501-6.2.15-003" "REQ-24501-6.2.15-004"]
+@[req "REQ-24501-6.2.15-002"]
 def rdsUsage (ueSupports controlPlaneSession : Bool) (requested networkAccepted : Bool) : Option Bool :=
   if ueSupports && controlPlaneSession && requested then some networkAccepted else none
 
@@ -351,7 +343,7 @@ inductive HcKind where
 /-- IP header compression (ROHC) for IPv4, IPv6 and IPv4v6 sessions, Ethernet header compression
 for Ethernet sessions; it is configured only when both the UE and the AMF support header
 compression for control plane CIoT 5GS optimization. -/
-@[req "REQ-24501-6.2.16-001" "REQ-24501-6.2.16-002" "REQ-24501-6.2.16-003"]
+@[req "REQ-24501-6.2.16-002" "REQ-24501-6.2.16-003"]
 def headerCompression (ueSupports amfSupports : Bool) (t : PduSessionType) : Option HcKind :=
   if ueSupports && amfSupports then
     match t with
@@ -369,7 +361,6 @@ structure RedundantRequest where
   rsn : Option Nat
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-6.2.18-001"]
 def redundantSupported (sublayerSupports : Bool) (r : RedundantRequest) : Bool :=
   sublayerSupports || (r.pairId.isNone && r.rsn.isNone)
 
@@ -388,7 +379,7 @@ inductive PduSetMsg where
 /-- The SMF may provide the protocol description in the PDU SESSION ESTABLISHMENT ACCEPT or the
 PDU SESSION MODIFICATION COMMAND if the network supports PDU set based handling and the operator
 policy allows it. The UE can store it. -/
-@[req "REQ-24501-6.2.20-001" "REQ-24501-6.2.20-002"]
+@[req "REQ-24501-6.2.20-001"]
 def mayProvidePduSetDescription (networkSupports policy : Bool) (m : PduSetMsg) : Bool :=
   networkSupports && policy && m != .other
 

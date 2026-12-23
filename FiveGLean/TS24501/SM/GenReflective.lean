@@ -121,7 +121,7 @@ def ethComps (f : EthFrame) : List PfComponent :=
 
 /-- The packet filter for UL direction derived from a DL packet of a PDU session of the given
 type; `none` when it is not possible (clause 6.2.5.1.4.2, items a), b) and d)). -/
-@[req "REQ-24501-6.2.5.1.4.2-001" "REQ-24501-6.2.5.1.4.2-005" "REQ-24501-6.2.5.1.4.2-006"]
+@[req "REQ-24501-6.2.5.1.4.2-001"]
 def deriveUlFilter (t : PduSessionType) (p : DlPacket) : Option (List PfComponent) :=
   match t, p with
   | .ipv4, .ip h => if h.isV6 then none else ipComps h
@@ -182,7 +182,6 @@ structure RqConfig where
 
 /-- Reflective QoS is applicable to a session of IPv4, IPv6, IPv4v6 or Ethernet type, with
 the UE support, without the control plane only indication and not in NB-N1 mode. -/
-@[req "REQ-24501-6.2.5.1.4.1-001" "REQ-24501-6.2.5.1.4.1-002"]
 def RqConfig.applicable (c : RqConfig) (s : RqState) : Bool :=
   c.supported && !c.controlPlaneOnly && !s.inNbN1 &&
     (match c.sessionType with
@@ -192,7 +191,6 @@ def RqConfig.applicable (c : RqConfig) (s : RqState) : Bool :=
 /-- The T3583 value in ticks: the RQ timer value last received, or the default standardized
 value (table 10.3.1) if none was received; `none` when the RQ timer is deactivated or zero (the
 use of reflective QoS is revoked). A started timer lasts at least one tick. -/
-@[req "REQ-24501-6.2.5.1.4.3-005" "REQ-24501-6.2.5.1.4.4-001"]
 def t3583Ticks (tickSeconds : Nat) : Option RqTimer → Option Nat
   | none => some (max 1 (secondsToTicks tickSeconds UeTimer.t3583.defaultSeconds))
   | some .deactivated => none
@@ -255,11 +253,11 @@ inductive RqInput where
   deriving DecidableEq, Repr
 
 /-- The step function. -/
-@[req "REQ-24501-6.2.5.1.4.3-001" "REQ-24501-6.2.5.1.4.3-002" "REQ-24501-6.2.5.1.4.3-003"
-  "REQ-24501-6.2.5.1.4.3-004" "REQ-24501-6.2.5.1.4.3-005" "REQ-24501-6.2.5.1.4.4-001"
-  "REQ-24501-6.2.5.1.4.4-002" "REQ-24501-6.2.5.1.4.5-001" "REQ-24501-6.2.5.1.4.5-002"
-  "REQ-24501-6.2.5.1.4.5-003" "REQ-24501-6.2.5.1.4.5-004" "REQ-24501-6.2.5.1.4.5-005"
-  "REQ-24501-6.2.5.1.4.6-001" "REQ-24501-6.2.5.1.4.1-003"]
+@[req "REQ-24501-6.2.5.1.4.3-001" "REQ-24501-6.2.5.1.4.3-002" "REQ-24501-6.2.5.1.4.3-004"
+  "REQ-24501-6.2.5.1.4.3-005" "REQ-24501-6.2.5.1.4.4-001" "REQ-24501-6.2.5.1.4.4-002"
+  "REQ-24501-6.2.5.1.4.5-001" "REQ-24501-6.2.5.1.4.5-002" "REQ-24501-6.2.5.1.4.5-003"
+  "REQ-24501-6.2.5.1.4.5-004" "REQ-24501-6.2.5.1.4.5-005" "REQ-24501-6.2.5.1.4.6-001"
+  "REQ-24501-6.2.5.1.4.1-003"]
 def rqStep (c : RqConfig) (s : RqState) : RqInput → RqState × List RqOut
   | .dlPacket pkt qfi rqi =>
     if !rqi || !c.applicable s then (s, [])
@@ -383,26 +381,21 @@ theorem rqStep_inv (c : RqConfig) (s : RqState) (i : RqInput) (h : s.inv) :
 theorem init_inv : RqState.inv {} := by simp [RqState.inv]
 
 /-- Release of the PDU session removes every derived rule (so stops every T3583). -/
-@[req "REQ-24501-6.2.5.1.4.5-002" "REQ-24501-6.2.5.1.4.5-005"]
 theorem released_removes (c : RqConfig) (s : RqState) :
     (rqStep c s .released).1.rules = [] := rfl
 
 /-- Mobility to NB-N1 mode removes every derived rule, and reflective QoS stops being applicable. -/
-@[req "REQ-24501-6.2.5.1.4.5-004" "REQ-24501-6.2.5.1.4.5-005"]
 theorem nbN1_removes (c : RqConfig) (s : RqState) :
     (rqStep c s .enterNbN1).1.rules = [] ∧ c.applicable (rqStep c s .enterNbN1).1 = false := by
   simp [rqStep, RqConfig.applicable]
 
 /-- Acceptance of the revocation with a deactivated or zero RQ timer removes every derived rule. -/
-@[req "REQ-24501-6.2.5.1.4.5-003" "REQ-24501-6.2.5.1.4.5-005"]
 theorem revokeAccepted_removes (c : RqConfig) (s : RqState) (v : RqTimer)
     (hv : v = .deactivated ∨ v = .seconds 0) : (rqStep c s (.revokeAccepted v)).1.rules = [] := by
   rcases hv with rfl | rfl <;> simp [rqStep, t3583Ticks]
 
 /-- A DL packet with an RQI and a derivable filter, with no rule yet with this filter, creates a
 rule with the received QFI, precedence 80 and a running T3583 timer. -/
-@[req "REQ-24501-6.2.5.1.4.3-001" "REQ-24501-6.2.5.1.4.3-002" "REQ-24501-6.2.5.1.4.3-003"
-  "REQ-24501-6.2.5.1.4.3-004" "REQ-24501-6.2.5.1.4.3-005"]
 theorem dl_creates (c : RqConfig) (s : RqState) (pkt : DlPacket) (qfi ticks : Nat)
     (f : List PfComponent) (ha : c.applicable s = true)
     (ht : t3583Ticks c.tickSeconds s.rqTimer = some ticks)
@@ -426,7 +419,6 @@ theorem dl_creates (c : RqConfig) (s : RqState) (pkt : DlPacket) (qfi ticks : Na
 
 /-- A DL packet with an RQI whose filter equals the one of an existing rule restarts its timer
 and replaces its QFI. -/
-@[req "REQ-24501-6.2.5.1.4.4-001" "REQ-24501-6.2.5.1.4.4-002"]
 theorem upsert_restart (ticks qfi : Nat) (f : List PfComponent) (q : Nat) (rs : List DerivedRule) :
     (upsert ticks qfi f (⟨q, f, 1⟩ :: rs)).1 = ⟨qfi, f, ticks⟩ :: rs ∧
     (upsert ticks qfi f (⟨q, f, 1⟩ :: rs)).2 =
@@ -434,7 +426,6 @@ theorem upsert_restart (ticks qfi : Nat) (f : List PfComponent) (q : Nat) (rs : 
   simp [upsert]
 
 /-- The RQI is ignored, and the state unchanged, when no packet filter can be derived. -/
-@[req "REQ-24501-6.2.5.1.4.6-001"]
 theorem dl_ignored (c : RqConfig) (s : RqState) (pkt : DlPacket) (qfi : Nat)
     (hf : deriveUlFilter c.sessionType pkt = none) :
     (rqStep c s (.dlPacket pkt qfi true)).1 = s := by
@@ -449,14 +440,12 @@ theorem dl_no_rqi (c : RqConfig) (s : RqState) (pkt : DlPacket) (qfi : Nat) :
 
 /-- A rule whose timer reaches zero at the tick is reported as expired (and removed, see
 `tick_mem`). -/
-@[req "REQ-24501-6.2.5.1.4.5-001"]
 theorem tick_expiry (c : RqConfig) (s : RqState) (r : DerivedRule) (hr : r ∈ s.rules)
     (h : r.remaining ≤ 1) : RqOut.expired r.qfi ∈ (rqStep c s .tick).2 := by
   simp only [rqStep, expiredRules, List.mem_map, List.mem_filter]
   exact ⟨r, ⟨hr, by simp; omega⟩, rfl⟩
 
 /-- Rules still present after a tick are the ones whose timer had not expired, decremented. -/
-@[req "REQ-24501-6.2.5.1.4.5-001"]
 theorem tick_mem (c : RqConfig) (s : RqState) (r : DerivedRule) :
     r ∈ (rqStep c s .tick).1.rules ↔ ∃ x ∈ s.rules, 1 < x.remaining ∧ r = { x with remaining := x.remaining - 1 } := by
   simp only [rqStep, tickRules, List.mem_map, List.mem_filter, decide_eq_true_eq]
@@ -465,7 +454,6 @@ theorem tick_mem (c : RqConfig) (s : RqState) (r : DerivedRule) :
   · rintro ⟨x, a, b, e⟩; exact ⟨x, ⟨a, b⟩, e.symm⟩
 
 /-- A request to revoke reflective QoS is only made by a UE that supports it. -/
-@[req "REQ-24501-6.2.5.1.4.1-003"]
 theorem revoke_only_if_supported (c : RqConfig) (s : RqState) (h : c.supported = false) :
     (rqStep c s .revoke).2 = [] := by simp [rqStep, h]
 
