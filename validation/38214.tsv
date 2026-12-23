@@ -1713,3 +1713,29 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-159	FiveGLean.TS38214.rstdTegsPe
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-165	FiveGLean.TS38214.DlPrsProcessing.rxAndTxAssociationsComplete	c0ae45ff0fe454f1	a6caa6809baca09f	9091d67f5e617283	!requested || measurements.all fun m => m.2.isSome
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-170	FiveGLean.TS38214.rxTxTegsWithOneTxTegOk	946920fd615cbdf7	941553bd0aa6e1e8	c0d334368b6e796b	decide (rxTxTegIds.eraseDups.length ≤ 8)
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.1-004	FiveGLean.TS38214.redCapHoppingGapInstances	39cd3afa457f2ea1	d8b765106d054864	09d8abdf00761907	if connected then some 1 else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.2-003	FiveGLean.TS38214.CsiRsResType	a8636f909e406afe	6188e450f804d3d6	f2b7f5eb05e3be56	| semiPersistent
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.2-008	FiveGLean.TS38214.CsiResources.linkedBehaviourSame	732c32bb2e7d0991	a30ebec20645f720	96648982d0bc340f	settings.all fun a => settings.all (a == ·)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.2-016	FiveGLean.TS38214.CsiResources.sbfdCsiRsRbs	3fe5dcddb1525d7c	a38df12fc5c3f139	3b549b139aa53c37	resourceRbs.filter fun rb => inBwp rb && inDlSubband rb
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.2-022	FiveGLean.TS38214.CsiResources.singleSettingSinrPairs	fd1d9d0da09dee65	d573c1e2163a3805	8a4eecca8e9aa86f	resourcesForChannelMeasurement.map fun r => (r, r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.2-028	FiveGLean.TS38214.CsiResources.LtmResourceSet	9b085041447e3a8c	92e07c3928713196	7e1d2781839a5234	| nzpCsiRs
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4-046	FiveGLean.TS38214.CsiResources.sbfdSubbandConfigurable	4d4f2b9f6aedc1e4	079d8120709a1dfc	9b865eff3ee0c893	!(sbfdSubband prbs inBwp inDlSubband).isEmpty
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-009	FiveGLean.TS38214.CsiResources.setCountValid	08b3d1b7b255d941	348ecb40c6f7f21b	87e3335bbc21bb1b	| _, .groupBased => s == 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-030	FiveGLean.TS38214.CsiResources.setCountValid	9e03650e955ce35b	348ecb40c6f7f21b	87e3335bbc21bb1b	| .periodic, .tdcp => decide (1 ≤ s ∧ s ≤ 3) && trsInfo
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-023	FiveGLean.TS38214.CsiResources.noneSettingsValid	6fc30dc6e7baa252	4ab5529771aa3307	6daee31aa59f99a3	settings.map (·.1) == noneSettings beamManagement &&
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-028	FiveGLean.TS38214.CsiResources.noneSettingsValid	e091c0c2c4eb1d3f	4ab5529771aa3307	6daee31aa59f99a3	settings.map (·.1) == noneSettings beamManagement &&
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-029	FiveGLean.TS38214.CsiActivation.trackingSettingsValid	9bc86345432914a1	92e1507bddcd8e39	b4205678708d0d0f	settings.length == 1 && settings.all fun s => s.1 == .periodic && s.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-035	FiveGLean.TS38214.CsiActivation.cjtcPhaseSettingsValid	15cff15da000882a	316993fd8a339835	dc29f9cbbf3de787	settings.length == 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-039	FiveGLean.TS38214.CsiResources.sameBandwidth	608812431df634d4	3de5de27fb05d4af	bd2501c97a52628f	bandwidths.all fun a => bandwidths.all (a == ·)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-042	FiveGLean.TS38214.CsiResources.codebookResourcesValid	23c13c22b51e268a	dfd9d9e5ef097bf8	5befde422434d8c3	decide (resources ≤ 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-043	FiveGLean.TS38214.CsiResources.reportResourcesValid	317b2fee6c47ff88	b43b72e2cfc5914d	d4eef5eec64c6907	decide (resources ≤ 64)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-052	FiveGLean.TS38214.CsiResources.dopplerResourceCountValid	f37050e2b2499ef9	6f9cffc469e5e7e2	40d77c3eee845daf	if r == .aperiodic then k == 4 || k == 8 || k == 12 else k == 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-053	FiveGLean.TS38214.CsiResources.dopplerTimingValid	8d9b0e1228720f81	e0696a8c1f5fdc5d	f8c9e489dd74f413	triggerInstances.all (a == ·)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-070	FiveGLean.TS38214.CsiResources.dopplerTimingValid	9fce748edf69177f	e0696a8c1f5fdc5d	f8c9e489dd74f413	p.2 == p.1 + m
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-054	FiveGLean.TS38214.CsiResources.transmittedInOrder	25327eb66bca45d7	9cd78d9c67081362	94770a87b1111247	decide (p.1 < p.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-071	FiveGLean.TS38214.CsiResources.transmittedInOrder	6b606555c75f0b6e	9cd78d9c67081362	94770a87b1111247	decide (p.1 < p.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-066	FiveGLean.TS38214.CsiResources.singleCsiImAssociation	e3177f02760f96c5	1ad278f86c571c13	c5548aab383e23d7	| [im] => some (channel.map fun c => (c, im))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-073	FiveGLean.TS38214.CsiResources.singleCsiImAssociation	d2c9a4e9095730cf	1ad278f86c571c13	c5548aab383e23d7	| [im] => some (channel.map fun c => (c, im))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-067	FiveGLean.TS38214.CsiResources.aggregatedNzpInterferenceValid	b8de5d965db30f28	0313c801c0b9916d	1cd215e30c9ee91b	singleInterferenceResource resources
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-074	FiveGLean.TS38214.CsiResources.aggregatedNzpInterferenceValid	b8de5d965db30f28	0313c801c0b9916d	1cd215e30c9ee91b	singleInterferenceResource resources
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-069	FiveGLean.TS38214.CsiResources.dopplerR19ResourcesValid	44d5437bbc7c7a5b	028828d73b95805f	08c21e5668333a07	if r == .aperiodic then (kDopp == 4 || kDopp == 8 || kDopp == 12) && resources == kDopp * k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.1-077	FiveGLean.TS38214.CsiResources.nzpInterferencePortsValid	3f44f0311c6fe6fb	db3789766f0518dd	2aed28e4bcc02ed7	l1Sinr || decide (ports ≤ 18)
