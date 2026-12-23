@@ -348,13 +348,17 @@ def handled (limit : Option Nat) (occurrences : List Nat) : List Nat :=
 def optionalIe (value : Option Nat) (wellFormed : Bool) : Option Nat :=
   if wellFormed then value else none
 
-/-- Conditional IE errors: the UE ignores and returns STATUS #100; the network may treat or
-ignore. -/
-@[req "REQ-24301-7.7.2-001", req "REQ-24301-7.7.2-002", req "REQ-24301-7.7.2-003",
-  req "REQ-24301-7.7.2-004"]
+/-- Conditional IE errors: the UE ignores the message and returns STATUS #100; the network may
+treat or ignore. -/
+@[req "REQ-24301-7.7.2-001"]
 def conditionalError : Side → Reaction
   | .ue => .status 100
   | .network => .ignoreOrTreat
+
+/-- What the network may do about a conditional IE error: try to treat the message, or ignore it
+and return STATUS #100. -/
+@[req "REQ-24301-7.7.2-003", req "REQ-24301-7.7.2-004"]
+def networkConditionalChoices : List NetworkChoice := [.tryToTreat, .ignoreWithStatus 100]
 
 /-- A semantically incorrect message without a foreseen reaction is ignored with STATUS #95; the
 network does not normally send the status. -/
