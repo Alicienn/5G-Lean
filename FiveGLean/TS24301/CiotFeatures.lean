@@ -45,8 +45,6 @@ structure Indication where
   deriving DecidableEq, Repr
 
 /-- Support, SMS request and separate EPS and 5GS preferences. -/
-@[req "REQ-24301-5.3.15-001", req "REQ-24301-5.3.15-002", req "REQ-24301-5.3.15-003",
-  req "REQ-24301-5.3.15-004"]
 def indicate (s : Support) (eps five : Option Bool) : Indication :=
   ⟨s, eps, five, false⟩
 
@@ -62,8 +60,6 @@ inductive Mode where
   deriving DecidableEq, Repr
 
 /-- Overhead reduction is optional per mode, for UE and network alike. -/
-@[req "REQ-24301-5.3.15-005", req "REQ-24301-5.3.15-006", req "REQ-24301-5.3.15-008",
-  req "REQ-24301-5.3.15-009"]
 def overheadIn (supportsNb supportsWb : Bool) : Mode → Bool
   | .nbS1 => supportsNb
   | .wbS1 => supportsWb
@@ -193,7 +189,6 @@ structure Gap where
 def onReceivedAfterInterworking (g : Gap) (received : Nat) : Gap := { g with value := received }
 
 /-- Going back to connected mode does not stop the timer. -/
-@[req "REQ-24301-5.3.17-016"]
 def onConnected (g : Gap) : Gap := g
 
 /-- Remaining time after switch off, `t1` left and `t` elapsed if known. -/
@@ -288,7 +283,6 @@ def restricted (subscription : Option Bool) (subjectInSubscription subjectInConf
   | none => config
 
 /-- The UE passes the updated restriction list to the lower layers. -/
-@[req "REQ-24301-5.3.23.1-003"]
 def toLowerLayers (_old new : List (Nat × Nat)) : List (Nat × Nat) := new
 
 end FiveGLean.TS24301.Ciot

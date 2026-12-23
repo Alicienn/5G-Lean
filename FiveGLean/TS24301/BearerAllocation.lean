@@ -75,7 +75,6 @@ def initiate (defaultEbi pti filters uplink : Nat) (qos : RequiredQos) :
 def requiredQos (qci : Nat) (additionalGbr : Option Nat) : RequiredQos := ⟨qci, additionalGbr⟩
 
 /-- The request may be used for NBIFOM. -/
-@[req "REQ-24301-6.5.3.2-006"]
 def mayUseForNbifom (nbifom : Bool) : Bool := nbifom
 
 /-- The aggregate of a procedure that needs no traffic flow aggregate. -/
@@ -255,7 +254,6 @@ def noApnTimerFor (b : Backoff) : T3396 := timerFor b
 def zeroNoApn (t : Target) : Option T3396 := (onCause26 .zero t).noApnTimer
 
 /-- A PLMN change or an inter-system change does not stop or reactivate T3396. -/
-@[req "REQ-24301-6.5.3.4.2-006", req "REQ-24301-6.5.3.4.2-009"]
 def afterChange (s : T3396) : T3396 := s
 
 /-- A request for the APN is blocked while the timer runs or is deactivated. -/
@@ -318,7 +316,7 @@ def withoutBackoffIe (cause : Nat) (c : HomeConfig) (_reattempt : Option Reattem
 
 /-- A PLMN change or an inter-system change stops no back-off timer; after it a new PLMN may be
 tried when nothing blocks it. -/
-@[req "REQ-24301-6.5.3.4.3-009", req "REQ-24301-6.5.3.4.3-010"]
+@[req "REQ-24301-6.5.3.4.3-010"]
 def mayTryNewPlmn (timerInNewPlmn : Timer) : Bool := timerInNewPlmn = .none
 
 /-- For #32 and #33 without a Re-attempt indicator the UE may skip automatic retries in an
@@ -362,7 +360,6 @@ def blockedInS1 (timers : List ForeignTimer) : Bool :=
 
 /-- Cause #65 records the maximum number of bearers of the PLMN as the number active, ignoring
 the back-off IEs. -/
-@[req "REQ-24301-6.5.3.4.3-020", req "REQ-24301-6.5.3.4.3-021"]
 def onCause65 (active : Nat) (_backoff : Option Backoff) (_reattempt : Option Reattempt) : Nat :=
   active
 

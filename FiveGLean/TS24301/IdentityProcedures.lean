@@ -1,0 +1,275 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 24.301 clauses 5.4.1, 5.4.4 and 5.4.5: GUTI reallocation, identification, EMM information
+
+Computable model of the GUTI reallocation procedure with its timer T3450 and paging rules, the
+identification procedure with T3470 and the EMM information message. Every `@[req]` declaration
+cites at most four requirements, all of which it encodes.
+-/
+
+namespace FiveGLean.TS24301.Identity
+
+open FiveGLean.Spec
+
+/-! ## GUTI reallocation -/
+
+/-- The content of a GUTI REALLOCATION COMMAND. -/
+structure Command where
+  guti : Nat
+  taiList : Option (List Nat)
+  dcnId : Option Nat
+  deleteCapabilityIds : Bool
+  capabilityId : Option Nat
+  atuc : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- The command starts T3450; it carries a GUTI and optionally a TAI list, DCN-ID and, in WB-S1
+mode with RACS, a capability ID or deletion indication. -/
+@[req "REQ-24301-5.4.1.2-001", req "REQ-24301-5.4.1.2-002", req "REQ-24301-5.4.1.2-003",
+  req "REQ-24301-5.4.1.2-004"]
+def command (guti : Nat) (tai : Option (List Nat)) (dcn : Option Nat) : Command × Bool :=
+  (⟨guti, tai, dcn, false, none, none⟩, true)
+
+/-- The radio capability signalling in the command. -/
+@[req "REQ-24301-5.4.1.2-005"]
+def withCapability (wbS1 racs delete : Bool) (id : Option Nat) (c : Command) : Command :=
+  if wbS1 && racs then { c with deleteCapabilityIds := delete, capabilityId := id } else c
+
+/-- What the UE stores. -/
+structure UeStore where
+  guti : Nat
+  taiList : List Nat
+  dcnList : List (Nat × Nat)
+  capabilityIds : List (Nat × Nat)
+  atuc : List (Nat × List Nat)
+  deriving DecidableEq, Repr
+
+/-- Store the GUTI, the TAI list (the old one staying valid otherwise), the DCN-ID per PLMN. -/
+@[req "REQ-24301-5.4.1.3-001", req "REQ-24301-5.4.1.3-002", req "REQ-24301-5.4.1.3-003",
+  req "REQ-24301-5.4.1.3-010"]
+def storeGuti (s : UeStore) (c : Command) : UeStore :=
+  { s with guti := c.guti, taiList := c.taiList.getD s.taiList }
+
+/-- The DCN-ID list entry for the registered PLMN. -/
+@[req "REQ-24301-5.4.1.3-004", req "REQ-24301-5.4.1.3-011"]
+def storeDcn (s : UeStore) (plmn : Nat) (c : Command) : UeStore :=
+  match c.dcnId with
+  | some d => { s with dcnList := (plmn, d) :: s.dcnList.filter fun e => e.1 ≠ plmn }
+  | none => s
+
+/-- A deletion indication removes the PLMN's IDs; an ID is stored; after a deletion a tracking
+area update follows. -/
+@[req "REQ-24301-5.4.1.3-005", req "REQ-24301-5.4.1.3-007"]
+def capabilityUpdate (s : UeStore) (plmn : Nat) (c : Command) : UeStore × Bool :=
+  if c.deleteCapabilityIds then
+    ({ s with capabilityIds := s.capabilityIds.filter fun e => e.1 ≠ plmn }, true)
+  else match c.capabilityId with
+    | some i => ({ s with capabilityIds := (plmn, i) :: s.capabilityIds }, false)
+    | none => (s, false)
+
+/-- That update says an applicable manufacturer-assigned ID is available. -/
+@[req "REQ-24301-5.4.1.3-006"]
+def availabilityInUpdate (hasManufacturerId : Bool) : Option String :=
+  if hasManufacturerId then some "UE radio capability ID available" else none
+
+/-- Access technology utilization control: empty contents remove the entry, absence keeps it. -/
+@[req "REQ-24301-5.4.1.3-008", req "REQ-24301-5.4.1.3-012"]
+def atucUpdate (s : UeStore) (plmn : Nat) (supports : Bool) (c : Command) : UeStore :=
+  match c.atuc with
+  | some [] => if supports then { s with atuc := s.atuc.filter fun e => e.1 ≠ plmn } else s
+  | some l => { s with atuc := (plmn, l) :: s.atuc.filter fun e => e.1 ≠ plmn }
+  | none => s
+
+/-- The UE's answer. -/
+def complete : String := "GUTI REALLOCATION COMPLETE"
+
+/-- The MME's records of the old and new values. -/
+structure Mme where
+  oldGuti : Option Nat
+  guti : Nat
+  oldTai : Option (List Nat)
+  taiList : List Nat
+  t3450 : Bool
+  expiries : Nat
+  atuc : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- The complete message stops T3450 and invalidates the old values. -/
+@[req "REQ-24301-5.4.1.4-001", req "REQ-24301-5.4.1.4-002", req "REQ-24301-5.4.1.4-003"]
+def onComplete (m : Mme) (newAtuc : Option (List Nat)) : Mme :=
+  { m with t3450 := false, oldGuti := none, oldTai := none, atuc := newAtuc.or m.atuc }
+
+/-- Reallocation is aborted for a tracking area update when the TAI left the list. -/
+@[req "REQ-24301-5.4.1.5-001"]
+def abortsOnTaiChange (inList : Bool) : Bool := !inList
+
+/-- Without the complete message both GUTIs and TAI lists stay valid. -/
+@[req "REQ-24301-5.4.1.6-001", req "REQ-24301-5.4.1.6-002"]
+def bothValid (lowerFailure completed : Bool) (m : Mme) : List Nat × List (List Nat) :=
+  if lowerFailure && !completed then
+    (m.oldGuti.toList ++ [m.guti], m.oldTai.toList ++ [m.taiList])
+  else ([m.guti], [m.taiList])
+
+/-- Which identity the next paging attempts use. -/
+inductive PageWith where
+  | oldTmsi
+  | newTmsi
+  | imsi
+  deriving DecidableEq, Repr
+
+/-- Paging order: old S-TMSI (in the old, or old and new, TAI list), then new, then IMSI. -/
+@[req "REQ-24301-5.4.1.6-003", req "REQ-24301-5.4.1.6-004", req "REQ-24301-5.4.1.6-007",
+  req "REQ-24301-5.4.1.6-010"]
+def paging (oldAttemptsLeft newAttemptsLeft : Nat) (newTai : Bool) : PageWith × Bool :=
+  if 0 < oldAttemptsLeft then (.oldTmsi, newTai)
+  else if 0 < newAttemptsLeft then (.newTmsi, newTai)
+  else (.imsi, false)
+
+/-- With a new TAI list and new GUTI paging, the new list replaces the old. -/
+def areaForNewTmsi (m : Mme) : List Nat := m.taiList
+
+/-- A response under the new paging keeps only the new values. -/
+@[req "REQ-24301-5.4.1.6-009", req "REQ-24301-5.4.1.6-011"]
+def onResponse (m : Mme) (usesNewGuti : Bool) : Mme :=
+  if usesNewGuti then { m with oldGuti := none, oldTai := none } else m
+
+/-- On a response the network may or must reallocate again: it must when the area is in both
+lists, may also after the old GUTI is used with identification first. -/
+@[req "REQ-24301-5.4.1.6-005", req "REQ-24301-5.4.1.6-006", req "REQ-24301-5.4.1.6-012"]
+def reinitiates (inBothLists usesOldGuti : Bool) : Bool × List String :=
+  (inBothLists, if usesOldGuti then ["IDENTITY REQUEST", "GUTI REALLOCATION COMMAND"] else [])
+
+/-- With eDRX the next paging window comes from both GUTIs, and T3415 covers both. -/
+@[req "REQ-24301-5.4.1.6-013", req "REQ-24301-5.4.1.6-014", req "REQ-24301-5.4.1.6-015"]
+def t3415 (firstCycle secondCycle margin : Nat) : Nat := firstCycle + secondCycle + margin
+
+/-- T3450: resend four times, abort on the fifth expiry. -/
+inductive Expiry where
+  | resend
+  | abort
+  deriving DecidableEq, Repr
+
+/-- The `n`-th expiry. -/
+@[req "REQ-24301-5.4.1.6-016", req "REQ-24301-5.4.1.6-017"]
+def onT3450 (n : Nat) : Expiry := if n ≤ 4 then .resend else .abort
+
+/-- A procedure colliding with the reallocation. -/
+inductive Collision where
+  | attach
+  | detach
+  | trackingAreaUpdate
+  | extendedService
+  deriving DecidableEq, Repr
+
+/-- What the network does with it: abort the reallocation, or progress both. -/
+structure Handling where
+  abortReallocation : Bool
+  deleteContext : Bool
+  progressOther : Bool
+  deriving DecidableEq, Repr
+
+/-- Collision handling. -/
+@[req "REQ-24301-5.4.1.6-018", req "REQ-24301-5.4.1.6-019", req "REQ-24301-5.4.1.6-020",
+  req "REQ-24301-5.4.1.6-022"]
+def onCollision : Collision → Handling
+  | .attach => ⟨true, true, true⟩
+  | .detach | .trackingAreaUpdate => ⟨true, false, true⟩
+  | .extendedService => ⟨false, false, true⟩
+
+/-- After an abort a new reallocation may follow. -/
+def mayReallocateAgain (aborted : Bool) : Bool := aborted
+
+/-- Lower layer delivery failure. -/
+inductive Failure where
+  | intraMmeHandover (targetInList : Bool)
+  | handoverFailure (s1Exists : Bool)
+  deriving DecidableEq, Repr
+
+/-- The MME retransmits the command. -/
+@[req "REQ-24301-5.4.1.6-023", req "REQ-24301-5.4.1.6-024"]
+def retransmits : Failure → Bool
+  | .intraMmeHandover inList => inList
+  | .handoverFailure s1 => s1
+
+/-! ## Identification -/
+
+/-- The identity asked for. -/
+inductive Kind where
+  | imsi
+  | imei
+  | imeisv
+  | tmsi
+  deriving DecidableEq, Repr
+
+/-- The response carries the requested identity or "no identity" if it cannot be encoded. -/
+@[req "REQ-24301-5.4.4.3-001", req "REQ-24301-5.4.4.3-002", req "REQ-24301-5.4.4.3-003",
+  req "REQ-24301-5.4.4.5-001"]
+def respond (connected : Bool) (held : Kind → Option Nat) (k : Kind) :
+    Option (Kind × Option Nat) :=
+  if connected then some (k, held k) else none
+
+/-- The response stops T3470. -/
+@[req "REQ-24301-5.4.4.4-001"]
+def onIdentityResponse (_t3470 : Bool) : Bool := false
+
+/-- What the UE does when the identification is disturbed. -/
+inductive Restart where
+  | tau
+  | attach
+  | upToUe
+  | tauForTai
+  deriving DecidableEq, Repr
+
+/-- The cases: procedure that triggered it, or a TAI change. -/
+@[req "REQ-24301-5.4.4.5-002", req "REQ-24301-5.4.4.5-003", req "REQ-24301-5.4.4.5-004",
+  req "REQ-24301-5.4.4.5-005"]
+def restart (duringTau duringAttach taiChanged inList : Bool) : Restart :=
+  if taiChanged && !inList then .tauForTai
+  else if taiChanged then .upToUe
+  else if duringTau then .tau else if duringAttach then .attach else .upToUe
+
+/-- Other disturbances leave the re-run to the UE. -/
+def otherAbort : Restart := .upToUe
+
+/-- The network on a lower layer failure and T3470 expiry. -/
+@[req "REQ-24301-5.4.4.6-001", req "REQ-24301-5.4.4.6-002", req "REQ-24301-5.4.4.6-003"]
+def onT3470 (n : Nat) (lowerFailure : Bool) : Expiry :=
+  if lowerFailure then .abort else onT3450 n
+
+/-- An attach request arriving during identification, without an attach pending: proceed with the
+new one only when its content differs. -/
+@[req "REQ-24301-5.4.4.6-004", req "REQ-24301-5.4.4.6-005", req "REQ-24301-5.4.4.6-006"]
+def onAttachDuring (attachPending differs : Bool) : Bool := !attachPending || differs
+
+/-- Other procedures during identification. -/
+@[req "REQ-24301-5.4.4.6-007", req "REQ-24301-5.4.4.6-008", req "REQ-24301-5.4.4.6-009",
+  req "REQ-24301-5.4.4.6-010"]
+def onOther (detachForIdentity : Bool) : Collision → Handling
+  | .detach => if detachForIdentity then ⟨false, false, false⟩ else ⟨true, false, true⟩
+  | .trackingAreaUpdate | .extendedService => ⟨false, false, true⟩
+  | .attach => ⟨true, false, true⟩
+
+/-- The identification message is retransmitted like the reallocation command. -/
+@[req "REQ-24301-5.4.4.6-011", req "REQ-24301-5.4.4.6-012"]
+def retransmitsIdentity (f : Failure) : Bool := retransmits f
+
+/-! ## EMM information -/
+
+/-- The network may send information at any time during an EMM context. -/
+def mayInform (emmContext : Bool) : Bool := emmContext
+
+/-- A UE supporting the message accepts it and may use the content, else it returns EMM STATUS
+with cause #97. -/
+@[req "REQ-24301-5.4.5.1-001", req "REQ-24301-5.4.5.3-001", req "REQ-24301-5.4.5.3-002"]
+def onInformation (supports : Bool) (content : List Nat) : List Nat × Option Nat :=
+  if supports then (content, none) else ([], some 97)
+
+/-- The MME retransmits after mobility. -/
+@[req "REQ-24301-5.4.5.4-001", req "REQ-24301-5.4.5.4-002"]
+def retransmitsInformation (f : Failure) : Bool := retransmits f
+
+end FiveGLean.TS24301.Identity

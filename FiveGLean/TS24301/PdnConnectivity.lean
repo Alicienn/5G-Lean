@@ -140,15 +140,12 @@ only together with the home agent IPv6 address. -/
 @[req "REQ-24301-6.5.1.2-017" "REQ-24301-6.5.1.2-018"]
 def dsmipRequestMayInclude (supportsDsmip : Bool) : Bool × Bool := (supportsDsmip, supportsDsmip)
 
-@[req "REQ-24301-6.5.1.2-019"]
 def mayRequestHomeNetworkPrefix (haAddressRequested : Bool) : Bool := haAddressRequested
 
 /-- ESM information transfer flag: set when the UE has ESM information to send after security. -/
-@[req "REQ-24301-6.5.1.2-020"]
 def mayLimitEsmInformationTransfer (hasEsmInformation : Bool) : Bool := hasEsmInformation
 
 /-- A UE supporting A/Gb or Iu mode indicates network requested bearer control support. -/
-@[req "REQ-24301-6.5.1.2-021"]
 def indicatesNetworkRequestedBearerControl (supportsAGbOrIu : Bool) : Bool := supportsAGbOrIu
 
 /-- Source of the PDU session ID associated with the PDN connection. -/
@@ -188,7 +185,6 @@ def includesTwoOctetQosIndicators (supportsN1 supportsReceiving pduIdWithN1Disab
   (supportsN1 && supportsReceiving) || pduIdWithN1Disabled
 
 /-- Adding 3GPP access: the same APN as the PDN connection over WLAN. -/
-@[req "REQ-24301-6.5.1.2-032"]
 def apnForAddedAccess (wlanApn : String) : String := wlanApn
 
 /-- Support indicators included on request: APN rate control, DNS over (D)TLS. -/
