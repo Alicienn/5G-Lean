@@ -56,7 +56,8 @@ def timeDensity (t : PtrsMcsThresholds) (imcs : Nat) : PtrsDensity :=
 
 /-- Table 5.1.6.3-2: frequency density of the PDSCH PT-RS as a function of the scheduled
 bandwidth. -/
-@[req "REQ-38214-5.1.6.3-024" "REQ-38214-5.1.6.3-025" "REQ-38214-5.1.6.3-026"]
+@[req "REQ-38214-5.1.6.3-024" "REQ-38214-5.1.6.3-025" "REQ-38214-5.1.6.3-026"
+  "REQ-38211-7.4.1.2.2-027"]
 def freqDensity (nRb0 nRb1 nRb : Nat) : PtrsDensity :=
   if nRb < nRb0 then .notPresent
   else if nRb < nRb1 then .value 2

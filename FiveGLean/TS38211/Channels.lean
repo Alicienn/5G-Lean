@@ -6,6 +6,7 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.Nat.ModEq
 import FiveGLean.TS38211.Modulation
+import FiveGLean.TS38321.RandomAccess
 
 /-!
 # TS 38.211 clauses 6.1 to 6.3.1 and 7.1 to 7.3: shared channel processing
@@ -75,11 +76,25 @@ inductive PuschTx
 
 /-- PUSCH: `c_init = n_RNTI · 2^16 + n_RAPID · 2^10 + n_ID` for msgA and
 `n_RNTI · 2^15 + q · 2^14 + n_ID` otherwise. -/
-@[req "REQ-38211-6.3.1.1-018" "REQ-38211-6.3.1.1-029"]
+@[req "REQ-38211-6.3.1.1-018"]
 def puschCinit (tx : PuschTx) (nId : Nat) : Nat :=
   match tx with
   | .msgA raRnti nRapid => raRnti * 2 ^ 16 + nRapid * 2 ^ 10 + nId
   | .other nRnti q => nRnti * 2 ^ 15 + q * 2 ^ 14 + nId
+
+/-- Where the `n_RNTI` of the PUSCH scrambling comes from: the PRACH occasion of a msgA
+transmission (occasion indices and uplink carrier), or the RNTI of the transmission
+(TS 38.214 clause 6.1, TS 38.213 clause 8.3). -/
+inductive PuschRnti
+  | msgA (occasion : TS38321.RaOccasion) (carrier : TS38321.RaCarrier)
+  | transmission (rnti : Nat)
+
+/-- `n_RNTI` of the PUSCH scrambling: the RA-RNTI (TS 38.321 clause 5.1.3) for msgA,
+otherwise the RNTI associated with the PUSCH transmission. -/
+@[req "REQ-38211-6.3.1.1-029"]
+def puschNRnti : PuschRnti → Nat
+  | .msgA o carrier => TS38321.raRnti o.sId o.tId o.fId carrier.id
+  | .transmission rnti => rnti
 
 /-- Outside msgA the PUSCH initialisation has the same form as the PDSCH one. -/
 theorem puschCinit_other (nRnti q nId : Nat) :
