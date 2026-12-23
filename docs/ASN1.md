@@ -35,6 +35,7 @@ encoding of ASN.1 into `Ty`:
 | OCTET STRING (SIZE ...), also with CONTAINING | `octetString {lb, ub, ext}` | `octets` |
 | IA5String, PrintableString, VisibleString, NumericString, BMPString, UniversalString | `charString kind alphabet size` (effective permitted alphabet as sorted inclusive ranges) | `chars` (code points) |
 | UTF8String | `utf8String` | `octets` (UTF-8 bytes) |
+| UTCTime | `charString` of kind VisibleString, unconstrained | `chars` (`YYMMDDhhmmssZ`) |
 | SEQUENCE, SET | `sequence root ext` (root components in PER order, components after a second ellipsis included; `ext = some additions`) | `seq root ext` |
 | SEQUENCE OF, SET OF | `sequenceOf elem size` | `seqOf` |
 | CHOICE | `choice root ext` (root alternatives in canonical tag order) | `choice idx v` |

@@ -141,6 +141,10 @@ class Gen:
         if t == "OCTET STRING":
             ln = self.pick_in(n.get("size"))
             return {"hex": bytes(r.randrange(256) for _ in range(ln)).hex()}
+        if t == "UTCTime":
+            # YYMMDDhhmmssZ, the form of X.690 clause 11.8
+            return "".join(f"{r.randint(lo, hi):02d}" for lo, hi in
+                           ((0, 99), (1, 12), (1, 28), (0, 23), (0, 59), (0, 59))) + "Z"
         if t in ALPHABETS:
             ln = self.pick_in(n.get("size"), hi_default=12)
             alpha = ALPHABETS[t]
@@ -251,6 +255,8 @@ class Pycrate:
             return 0
         if T in (U.TYPE_BOOL, U.TYPE_INT, U.TYPE_ENUM) or T in U.TYPES_STRING:
             return v
+        if T == U.TYPE_TIME_UTC:
+            return tuple(v[i : i + 2] for i in range(0, 12, 2)) + (v[12:],)
         if T in (U.TYPE_BIT_STR, U.TYPE_OCT_STR) and "containing" in v:
             # the value is the complete encoding of the contained value (X.691 clause 11.2)
             cobj = obj._const_cont

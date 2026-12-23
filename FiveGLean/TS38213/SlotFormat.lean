@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38213.SlotFormatTable
 
 /-!
 # TS 38.213 clause 11.1: slot configuration
@@ -15,7 +15,8 @@ import FiveGLean.Core.Spec
   monitoring in CORESET symbols).
 
 Slot format indexes 56 to 254 are reserved. SBFD symbols, extended cyclic
-prefix, directional collision handling and channel occupancy are out of scope.
+prefix, directional collision handling and channel occupancy are in
+`SlotFormatRules.lean`.
 The valid periodicities per numerology are lost by the plain conversion
 (AMB-3801) and were compared with the rendered specification, as was
 Table 11.1.1-1 (all 56 rows, against the source document).
@@ -34,136 +35,10 @@ def Sym.ofChar : Char → Sym
   | 'U' => .U
   | _ => .F
 
-/-- Table 11.1.1-1, slot formats 0 to 3. -/
-@[req "REQ-38213-11.1.1-031" "REQ-38213-11.1.1-032" "REQ-38213-11.1.1-033" "REQ-38213-11.1.1-034"]
-def sfiRows0 : List String := [
-  "DDDDDDDDDDDDDD",
-  "UUUUUUUUUUUUUU",
-  "FFFFFFFFFFFFFF",
-  "DDDDDDDDDDDDDF"]
-
-/-- Table 11.1.1-1, slot formats 4 to 7. -/
-@[req "REQ-38213-11.1.1-035" "REQ-38213-11.1.1-036" "REQ-38213-11.1.1-037" "REQ-38213-11.1.1-038"]
-def sfiRows1 : List String := [
-  "DDDDDDDDDDDDFF",
-  "DDDDDDDDDDDFFF",
-  "DDDDDDDDDDFFFF",
-  "DDDDDDDDDFFFFF"]
-
-/-- Table 11.1.1-1, slot formats 8 to 11. -/
-@[req "REQ-38213-11.1.1-039" "REQ-38213-11.1.1-040" "REQ-38213-11.1.1-041" "REQ-38213-11.1.1-042"]
-def sfiRows2 : List String := [
-  "FFFFFFFFFFFFFU",
-  "FFFFFFFFFFFFUU",
-  "FUUUUUUUUUUUUU",
-  "FFUUUUUUUUUUUU"]
-
-/-- Table 11.1.1-1, slot formats 12 to 15. -/
-@[req "REQ-38213-11.1.1-043" "REQ-38213-11.1.1-044" "REQ-38213-11.1.1-045" "REQ-38213-11.1.1-046"]
-def sfiRows3 : List String := [
-  "FFFUUUUUUUUUUU",
-  "FFFFUUUUUUUUUU",
-  "FFFFFUUUUUUUUU",
-  "FFFFFFUUUUUUUU"]
-
-/-- Table 11.1.1-1, slot formats 16 to 19. -/
-@[req "REQ-38213-11.1.1-047" "REQ-38213-11.1.1-048" "REQ-38213-11.1.1-049" "REQ-38213-11.1.1-050"]
-def sfiRows4 : List String := [
-  "DFFFFFFFFFFFFF",
-  "DDFFFFFFFFFFFF",
-  "DDDFFFFFFFFFFF",
-  "DFFFFFFFFFFFFU"]
-
-/-- Table 11.1.1-1, slot formats 20 to 23. -/
-@[req "REQ-38213-11.1.1-051" "REQ-38213-11.1.1-052" "REQ-38213-11.1.1-053" "REQ-38213-11.1.1-054"]
-def sfiRows5 : List String := [
-  "DDFFFFFFFFFFFU",
-  "DDDFFFFFFFFFFU",
-  "DFFFFFFFFFFFUU",
-  "DDFFFFFFFFFFUU"]
-
-/-- Table 11.1.1-1, slot formats 24 to 27. -/
-@[req "REQ-38213-11.1.1-055" "REQ-38213-11.1.1-056" "REQ-38213-11.1.1-057" "REQ-38213-11.1.1-058"]
-def sfiRows6 : List String := [
-  "DDDFFFFFFFFFUU",
-  "DFFFFFFFFFFUUU",
-  "DDFFFFFFFFFUUU",
-  "DDDFFFFFFFFUUU"]
-
-/-- Table 11.1.1-1, slot formats 28 to 31. -/
-@[req "REQ-38213-11.1.1-059" "REQ-38213-11.1.1-060" "REQ-38213-11.1.1-061" "REQ-38213-11.1.1-062"]
-def sfiRows7 : List String := [
-  "DDDDDDDDDDDDFU",
-  "DDDDDDDDDDDFFU",
-  "DDDDDDDDDDFFFU",
-  "DDDDDDDDDDDFUU"]
-
-/-- Table 11.1.1-1, slot formats 32 to 35. -/
-@[req "REQ-38213-11.1.1-063" "REQ-38213-11.1.1-064" "REQ-38213-11.1.1-065" "REQ-38213-11.1.1-066"]
-def sfiRows8 : List String := [
-  "DDDDDDDDDDFFUU",
-  "DDDDDDDDDFFFUU",
-  "DFUUUUUUUUUUUU",
-  "DDFUUUUUUUUUUU"]
-
-/-- Table 11.1.1-1, slot formats 36 to 39. -/
-@[req "REQ-38213-11.1.1-067" "REQ-38213-11.1.1-068" "REQ-38213-11.1.1-069" "REQ-38213-11.1.1-070"]
-def sfiRows9 : List String := [
-  "DDDFUUUUUUUUUU",
-  "DFFUUUUUUUUUUU",
-  "DDFFUUUUUUUUUU",
-  "DDDFFUUUUUUUUU"]
-
-/-- Table 11.1.1-1, slot formats 40 to 43. -/
-@[req "REQ-38213-11.1.1-071" "REQ-38213-11.1.1-072" "REQ-38213-11.1.1-073" "REQ-38213-11.1.1-074"]
-def sfiRows10 : List String := [
-  "DFFFUUUUUUUUUU",
-  "DDFFFUUUUUUUUU",
-  "DDDFFFUUUUUUUU",
-  "DDDDDDDDDFFFFU"]
-
-/-- Table 11.1.1-1, slot formats 44 to 47. -/
-@[req "REQ-38213-11.1.1-075" "REQ-38213-11.1.1-076" "REQ-38213-11.1.1-077" "REQ-38213-11.1.1-078"]
-def sfiRows11 : List String := [
-  "DDDDDDFFFFFFUU",
-  "DDDDDDFFUUUUUU",
-  "DDDDDFUDDDDDFU",
-  "DDFUUUUDDFUUUU"]
-
-/-- Table 11.1.1-1, slot formats 48 to 51. -/
-@[req "REQ-38213-11.1.1-079" "REQ-38213-11.1.1-080" "REQ-38213-11.1.1-081" "REQ-38213-11.1.1-082"]
-def sfiRows12 : List String := [
-  "DFUUUUUDFUUUUU",
-  "DDDDFFUDDDDFFU",
-  "DDFFUUUDDFFUUU",
-  "DFFUUUUDFFUUUU"]
-
-/-- Table 11.1.1-1, slot formats 52 to 55. -/
-@[req "REQ-38213-11.1.1-083" "REQ-38213-11.1.1-084" "REQ-38213-11.1.1-085" "REQ-38213-11.1.1-086"]
-def sfiRows13 : List String := [
-  "DFFFFFUDFFFFFU",
-  "DDFFFFUDDFFFFU",
-  "FFFFFFFDDDDDDD",
-  "DDFFFUUUDDDDDD"]
-
-/-- Table 11.1.1-1: slot formats 0 to 55 for the normal cyclic prefix, as
-strings of fourteen symbols `D`, `U`, `F`. -/
+/-- Table 11.1.1-1, formats 0 to 55: one string of fourteen symbols `D`, `U`, `F` per
+format (cells in `SlotFormatTable.lean`). -/
 @[req "REQ-38213-11.1.1-028"]
-def sfiTable : List String :=
-  sfiRows0 ++
-    sfiRows1 ++
-    sfiRows2 ++
-    sfiRows3 ++
-    sfiRows4 ++
-    sfiRows5 ++
-    sfiRows6 ++
-    sfiRows7 ++
-    sfiRows8 ++
-    sfiRows9 ++
-    sfiRows10 ++
-    sfiRows11 ++
-    sfiRows12 ++
-    sfiRows13
+def sfiTable : List String := sfiRowStrings
 
 /-- The slot format of a format index of Table 11.1.1-1; `none` for the
 reserved indexes 56 to 254 and for 255 (format determined by the
@@ -296,7 +171,6 @@ def dedConsistent (common ded : Sym) : Bool :=
 /-- Slot format indicated by an SFI-index value combined with the
 semi-static symbol: only flexible symbols can be changed by the SFI; SFI index
 255 leaves the semi-static configuration. -/
-@[req "REQ-38213-11.1.1-088" "REQ-38213-11.1.1-117" "REQ-38213-11.1.1-087"]
 def effectiveSym (semi : Sym) (sfi : Option Sym) : Sym :=
   match sfi with
   | none => semi
@@ -316,21 +190,23 @@ def effectiveSlot (semi : List Sym) (sfi : Option Nat) : List Sym :=
   | some f => List.zipWith (fun a b => effectiveSym a (some b)) semi f
 
 /-- Application of an SFI that is consistent with the semi-static
-configuration (no D where U and conversely, `REQ-38213-11.1.1-117`). -/
-@[req "REQ-38213-11.1.1-117" "REQ-38213-11.1.1-114" "REQ-38213-11.1.1-115"]
+configuration (no D where U and conversely, and no flexible where the semi-static one has a
+direction). -/
+@[req "REQ-38213-11.1.1-845"]
 def sfiConsistent (semi : Sym) (x : Sym) : Bool := dedConsistent semi x && (semi = .F || x ≠ .F)
 
 /-- What a symbol allows when scheduled by DCI: reception of PDSCH/CSI-RS in
 downlink symbols, and in flexible symbols (when a DCI format indicates it);
 transmission in uplink symbols, and in flexible symbols when a DCI format,
 RAR UL grant, fallbackRAR UL grant or successRAR indicates it. -/
-@[req "REQ-38213-11.1-084" "REQ-38213-11.1-086" "REQ-38213-11.1-087" "REQ-38213-11.1.1-124"]
+@[req "REQ-38213-11.1-084" "REQ-38213-11.1-086" "REQ-38213-11.1.1-875"]
 def canReceive (eff : Sym) (indicatedByDci : Bool) : Bool :=
   match eff with
   | .D => true
   | .F => indicatedByDci
   | .U => false
 
+@[req "REQ-38213-11.1-087" "REQ-38213-11.1.1-876"]
 def canTransmit (eff : Sym) (indicatedByDci : Bool) : Bool :=
   match eff with
   | .U => true
@@ -339,7 +215,7 @@ def canTransmit (eff : Sym) (indicatedByDci : Bool) : Bool :=
 
 /-- PDCCH in a CORESET symbol which is flexible by the semi-static
 configuration is received only if the SFI indicates downlink. -/
-@[req "REQ-38213-11.1.1-123"]
+@[req "REQ-38213-11.1.1-850"]
 def pdcchMonitorable (semi : Sym) (sfi : Option Sym) : Bool :=
   effectiveSym semi sfi = .D
 

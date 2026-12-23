@@ -31,6 +31,7 @@ Node format (`t` is the kind; optional keys are omitted when absent):
   {"t": "OPEN_TYPE", "table": T}                  T present for table-constrained open types
   Any node may carry "tabField": the class field (e.g. "id", "criticality") that a
   component takes from the same table row as the open type next to it.
+  {"t": "UTCTime"}                                encoded as a VisibleString (X.680, X.691)
   {"t": "OBJECT IDENTIFIER"} and other kinds are passed through by name.
 
   F = {"name": s, "type": N, "opt": bool, "default": V}  (default only when present)
@@ -200,6 +201,8 @@ class Exporter:
             return {"hex": v.hex()}
         if T in U.TYPES_STRING:
             return v
+        if T == U.TYPE_TIME_UTC:
+            return "".join(x for x in v if x is not None)
         if T == U.TYPE_NULL:
             return None
         if T in (U.TYPE_SEQ, U.TYPE_SET) and isinstance(v, dict):
@@ -275,6 +278,8 @@ class Exporter:
         U = self.U
         T = obj.TYPE
         if T in (U.TYPE_NULL, U.TYPE_BOOL):
+            return {"t": T}
+        if T == U.TYPE_TIME_UTC:
             return {"t": T}
         if T == U.TYPE_INT:
             n = {"t": T}
@@ -391,7 +396,7 @@ class Exporter:
 KNOWN_KINDS = {
     "REF", "NULL", "BOOLEAN", "INTEGER", "ENUMERATED", "BIT STRING", "OCTET STRING",
     "SEQUENCE", "SEQUENCE OF", "CHOICE", "OPEN_TYPE", "OBJECT IDENTIFIER",
-    "PrintableString", "VisibleString", "IA5String", "NumericString", "UTF8String", "BMPString",
+    "PrintableString", "VisibleString", "IA5String", "NumericString", "UTF8String", "BMPString", "UTCTime",
 }
 
 
@@ -466,9 +471,7 @@ def aligned(tsnodot: str) -> bool:
 
 KNOWN_UNSUPPORTED = {
     "28550": "pycrate cannot resolve the textual definition of component frameContent in PDSU",
-    "37355": "UTCTime is not supported by the JSON IR (asn1_export.py) and the Lean generator",
     "37473": "pycrate: value id-MeasGapSharingConfig is undefined in the W1AP modules",
-    "38355": "UTCTime is not supported by the JSON IR (asn1_export.py) and the Lean generator",
     "38455": "pycrate text parser fails on a line with two '::=' in the NRPPa modules",
 }
 
