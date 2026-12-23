@@ -2870,3 +2870,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.0-005	FiveGLean.TS24301.EsmMor
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.0-006	FiveGLean.TS24301.EsmMore.transferToN1	062d9263530d7642	9563bf18f6f9c47f	de3c197ccb4df50f	the conditions and the following connectivity procedure are missing
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.0-007	FiveGLean.TS24301.EsmMore.transferToN1	716483275488fc4c	9563bf18f6f9c47f	de3c197ccb4df50f	the conditions and the following connectivity procedure are missing
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.2-001	FiveGLean.TS24301.EsmMore.request	d2a7826e36942a8a	5b94e3f59f42dc28	06e6372a2f9ef84b	⟨true, true, 0, defaultEbi⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.2-002	FiveGLean.TS24301.EsmMore.request	974f13dd95f9874f	5b94e3f59f42dc28	06e6372a2f9ef84b	⟨true, true, 0, defaultEbi⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.3-002	FiveGLean.TS24301.EsmMore.onDeactivate	4beaaf2a80b808e7	1e6ddd6cf2ad395f	9a3e79860b72b1c7	if ptiMatches then { d with pending := false, t3492 := false } else d
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.3-003	FiveGLean.TS24301.EsmMore.reusable	9309844e291c0e12	c8f20c435410dc60	c2a9ba8cc1564f5b	pti ∉ recentlyUsed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.6-001	FiveGLean.TS24301.EsmMore.checkLinked	86487db98dcc3ba0	25263b787665a492	ae4186b781fc1123	if linked ∈ defaults then none else some ⟨pti, 43⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.4-003	FiveGLean.TS24301.EsmMore.onReject	78e7e6b19390330e	e88993f29f0dd826	ad9c45ed335304c3	{ d with pending := false, t3492 := false }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.4-004	FiveGLean.TS24301.EsmMore.onReject	091a40c182bc96bc	e88993f29f0dd826	ad9c45ed335304c3	deactivateThis := !(cause = 49 && !withoutPdn)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.4-005	FiveGLean.TS24301.EsmMore.onReject	547a1df35683229c	e88993f29f0dd826	ad9c45ed335304c3	mayDeactivateOthers := cause = 49 && others
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.5-001	FiveGLean.TS24301.EsmMore.onT3492	c044540c88dc0143	5ad9dd9ddd3cf5d4	2d38b7f6ce6dcc07	then (.resend, { d with expiries := d.expiries + 1, t3492 := true })
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.2.5-002	FiveGLean.TS24301.EsmMore.onT3492	89aca1d062b21ac0	5ad9dd9ddd3cf5d4	2d38b7f6ce6dcc07	the release of the PTI is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.2.5-003	FiveGLean.TS24301.EsmMore.onCoverage	352301b589fc5c60	500acdce89038801	153f22c403041e37	the EPS bearer context status IE is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.2.5-004	FiveGLean.TS24301.EsmMore.handlesMessage	05113f5e57b2a292	53de33eb1d50fff8	d02a1f9d188ede5b	the condition of the same connection and the continued disconnect are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.2.5-005	FiveGLean.TS24301.EsmMore.handlesMessage	a0722ebe660028bd	53de33eb1d50fff8	d02a1f9d188ede5b	the condition of the same connection and the continued disconnect are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.2.5-006	FiveGLean.TS24301.EsmMore.handlesMessage	7991d9b4bece989b	53de33eb1d50fff8	d02a1f9d188ede5b	proceeding with both procedures is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.5-001	FiveGLean.TS24301.EsmMore.followsAbnormalRules	3396749f034d798d	16ff3525ab889925	074598b291d5f00f	a pointer to another clause
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.1-001	FiveGLean.TS24301.EsmMore.usesExtendedPco	430b479918475b34	9ebb2173ff5c75cd	3377e1ba23bfe787	networkSupports && ueSupports
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.2-001	FiveGLean.TS24301.EsmMore.infoRequest	b952d60b8fe1cf6e	d4b00a2073ab74b8	e659c2a3d4955a4b	if securityContext && flag then some ⟨none, pti⟩ else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.2-002	FiveGLean.TS24301.EsmMore.infoRequest	e0133b8a90e248a1	d4b00a2073ab74b8	e659c2a3d4955a4b	some ⟨none, pti⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.3-001	FiveGLean.TS24301.EsmMore.infoResponse	0481f13785387a95	0cfa3171c5add1bd	e1270f588f6e2aab	⟨⟨none, request.pti⟩, options, apn⟩
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.1.2.3-002	FiveGLean.TS24301.EsmMore.infoResponse	43c2dce33bd80e8b	0cfa3171c5add1bd	e1270f588f6e2aab	the selection of the protected options and the APN condition are not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.3-003	FiveGLean.TS24301.EsmMore.infoResponse	828dafb0844dd62b	0cfa3171c5add1bd	e1270f588f6e2aab	⟨none, request.pti⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.4-002	FiveGLean.TS24301.EsmMore.onInfoResponse	be0ed1966b6f2083	d349df66d287acc9	909a589c2a6d95b7	if received.isEmpty then stored else received
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.6-001	FiveGLean.TS24301.EsmMore.onT3489	7eb54d66babdfecb	05e5f4a79b625658	b696de44ee798d8f	if n ≤ 2 then .resend
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.6-002	FiveGLean.TS24301.EsmMore.onT3489	5e542f2c1c13c94d	05e5f4a79b625658	b696de44ee798d8f	if n ≤ 2 then .resend else .rejectPdn 53
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.3-001	FiveGLean.TS24301.EsmMore.ueMayCarry	d48f2c17a06acfc4	e5ad36404ea64182	2806c939c5b78933	.resourceAllocation | .resourceModification => true
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.1.3-002	FiveGLean.TS24301.EsmMore.ueMayCarry	625bedda1dd739ac	e5ad36404ea64182	2806c939c5b78933	the MSISDN notification procedure is not expressed

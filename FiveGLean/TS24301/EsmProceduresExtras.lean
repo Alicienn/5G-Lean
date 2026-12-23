@@ -121,15 +121,34 @@ inductive Expiry where
   deriving DecidableEq, Repr
 
 /-- The expiry, with the state afterwards. -/
-@[req "REQ-24301-6.5.2.5-001", req "REQ-24301-6.5.2.5-002"]
+@[req "REQ-24301-6.5.2.5-001"]
 def onT3492 (d : Disconnect) : Expiry × Disconnect :=
   if d.expiries < 4 then (.resend, { d with expiries := d.expiries + 1, t3492 := true })
   else (.abortLocally, { d with pending := false, t3492 := false, expiries := d.expiries + 1 })
 
-/-- Back in E-UTRAN coverage the UE synchronises the context status. -/
+/-- What the UE does when it gives up on the PDN disconnection. -/
+structure T3492Abort where
+  deactivatesBearersLocally : Bool
+  releasesPti : Bool
+  transactionInactive : Bool
+  deriving DecidableEq, Repr
+
+/-- After four retransmissions, the fifth expiry of T3492 aborts the procedure: `earlier` counts
+the expiries before this one. -/
+@[req "REQ-24301-6.5.2.5-002"]
+def t3492Abort (earlier : Nat) : Option T3492Abort :=
+  if earlier < 4 then none
+  else some { deactivatesBearersLocally := true, releasesPti := true, transactionInactive := true }
+
+/-- The TRACKING AREA UPDATE REQUEST that synchronises the contexts. -/
+structure StatusTau where
+  epsBearerContextStatus : List Nat
+  deriving DecidableEq, Repr
+
+/-- Back in E-UTRAN coverage the UE reports its EPS bearer context status. -/
 @[req "REQ-24301-6.5.2.5-003"]
-def onCoverage (backInEutran : Bool) : Option String :=
-  if backInEutran then some "TRACKING AREA UPDATE REQUEST" else none
+def onCoverage (backInEutran : Bool) (activeBearers : List Nat) : Option StatusTau :=
+  if backInEutran then some ⟨activeBearers⟩ else none
 
 /-- A message for the connection being disconnected. -/
 inductive Collision where
@@ -138,16 +157,20 @@ inductive Collision where
   | deactivateDedicated
   deriving DecidableEq, Repr
 
-/-- Activation and modification are ignored; a dedicated deactivation is handled too. -/
-@[req "REQ-24301-6.5.2.5-004", req "REQ-24301-6.5.2.5-005", req "REQ-24301-6.5.2.5-006"]
-def handlesMessage : Collision → Bool
-  | .deactivateDedicated => true
-  | _ => false
+/-- What happens to the message and to the disconnection. -/
+structure CollisionEffect where
+  messageIgnored : Bool
+  disconnectProceeds : Bool
+  deriving DecidableEq, Repr
 
-/-- Requests with the low priority indicator follow clause 6.5.1.4. -/
-@[req "REQ-24301-6.5.5-001"]
-def followsAbnormalRules (lowPriority : Bool) : Option String :=
-  if lowPriority then some "6.5.1.4" else none
+/-- For the connection being disconnected, activation and modification are ignored and a dedicated
+deactivation is carried out too; the disconnection goes on in all three cases. -/
+@[req "REQ-24301-6.5.2.5-004", req "REQ-24301-6.5.2.5-005", req "REQ-24301-6.5.2.5-006"]
+def onCollision (sameConnection : Bool) : Collision → Option CollisionEffect
+  | .deactivateDedicated =>
+    if sameConnection then some { messageIgnored := false, disconnectProceeds := true } else none
+  | .activateDedicated | .modify =>
+    if sameConnection then some { messageIgnored := true, disconnectProceeds := true } else none
 
 /-! ## Protocol configuration options and ESM information -/
 
@@ -175,7 +198,7 @@ structure InfoResponse where
   deriving DecidableEq, Repr
 
 /-- The response. -/
-@[req "REQ-24301-6.6.1.2.3-001", req "REQ-24301-6.6.1.2.3-002", req "REQ-24301-6.6.1.2.3-003"]
+@[req "REQ-24301-6.6.1.2.3-001", req "REQ-24301-6.6.1.2.3-003"]
 def infoResponse (request : Header) (options : List Nat) (apn : Option Nat) : InfoResponse :=
   ⟨⟨none, request.pti⟩, options, apn⟩
 
@@ -183,6 +206,20 @@ def infoResponse (request : Header) (options : List Nat) (apn : Option Nat) : In
 @[req "REQ-24301-6.6.1.2.4-002"]
 def onInfoResponse (_t3489 : Bool) (stored received : List Nat) : Bool × List Nat :=
   (false, if received.isEmpty then stored else received)
+
+/-- A protocol configuration option of the UE. -/
+structure PcoEntry where
+  container : Nat
+  needsProtection : Bool
+  deriving DecidableEq, Repr
+
+/-- The response carries every option that needs security protection, and the APN if required. -/
+@[req "REQ-24301-6.6.1.2.3-002"]
+def protectedResponse (request : Header) (options : List PcoEntry) (apnRequired : Bool)
+    (apn : Nat) : InfoResponse :=
+  { header := ⟨none, request.pti⟩
+    options := (options.filter (·.needsProtection)).map (·.container)
+    apn := if apnRequired then some apn else none }
 
 /-- What a T3489 expiry does: resend twice, then abort and reject with #53. -/
 inductive InfoExpiry where
@@ -209,9 +246,8 @@ inductive Procedure where
   | modificationReject
   deriving DecidableEq, Repr
 
-/-- Options from the UE ride on its requests and on bearer procedures (MSISDN notification at
-activation). -/
-@[req "REQ-24301-6.6.1.3-001", req "REQ-24301-6.6.1.3-002"]
+/-- Options from the UE may ride on its requests and on the bearer procedures. -/
+@[req "REQ-24301-6.6.1.3-001"]
 def ueMayCarry : Procedure → Bool
   | .activation | .deactivation | .modification | .pdnConnectivity | .pdnDisconnect
   | .resourceAllocation | .resourceModification => true

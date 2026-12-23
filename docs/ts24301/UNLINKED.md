@@ -272,3 +272,5 @@ back-off time, with criteria defined in TS 23.401.
 
 6.3.13.2-001, 6.3.13.5-001 and 6.5.0-001 are permissions with nothing to state, and 6.3.13.3-001
 only introduces the list of options.
+6.5.5-001 only refers to clause 6.5.1.4, and 6.6.1.3-002 only permits the MSISDN notification
+procedure of TS 24.008.
