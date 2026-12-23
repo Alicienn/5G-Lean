@@ -251,6 +251,16 @@ theorem onReset_clean (s : PeerResources) :
   refine ⟨rfl, fun p hp => ?_⟩
   simpa [onReset] using (List.mem_filter.mp hp).2
 
+/-- A successful X2 Setup replaces the application level configuration of the peer by the
+received one, and also resets the interface like a Reset (clause 8.3.3.1). -/
+def onSetup (received : EnbConfig) (s : PeerResources) : PeerResources :=
+  { onReset s with configuration := received }
+
+theorem onSetup_clean (c : EnbConfig) (s : PeerResources) :
+    (onSetup c s).configuration = c ∧ (onSetup c s).contexts = [] ∧
+      ∀ p ∈ (onSetup c s).procedures, p = true :=
+  ⟨rfl, (onReset_clean s).1, (onReset_clean s).2⟩
+
 /-- The response follows the release, whether or not the node's own reset is ongoing. -/
 @[req "REQ-36423-8.3.4.2-003" "REQ-36423-8.3.4.2-005" "REQ-36423-8.3.4.4-002"]
 def answerReset (_ownResetOngoing : Bool) (s : PeerResources) : PeerResources × Bool :=

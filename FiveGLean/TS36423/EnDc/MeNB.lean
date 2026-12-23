@@ -222,11 +222,19 @@ def provideTunnels (p : MnPolicy) (admitted : List ErabAdmitted) (s : MnUe) : Mn
 
 /-! ## Reactions -/
 
+/-- A release ends whatever preparation is pending: `TDCprep` is stopped and a late answer of
+the en-gNB is not taken. -/
+def MnUe.abortPreparation (s : MnUe) : MnReaction :=
+  match s.tdcPrep with
+  | some _ => ({ s with tdcPrep := none, requested := [] }, [.stopTdcPrep])
+  | none => (s, [])
+
 /-- Adding an SgNB: `SGNB ADDITION REQUEST` and `TDCprep`. -/
 @[req "REQ-36423-8.7.4.2-001"]
 def MnUe.onAdd (s : MnUe) (r : AdditionRequest) : MnReaction :=
   if !s.added && s.tdcPrep.isNone then
-    ({ s with tdcPrep := some .addition, requested := r.erabs, releasing := false },
+    ({ s with tdcPrep := some .addition, requested := r.erabs, releasing := false,
+              sgnbUeId := none, erabs := [], prepared := false },
       [.startTdcPrep, .send (.additionRequest r)])
   else (s, [])
 
@@ -298,20 +306,24 @@ def MnUe.onModificationReject (s : MnUe) : MnReaction :=
 
 /-! ## The SgNB initiated procedures -/
 
-/-- Why the MeNB refuses an SgNB initiated modification before looking at its content. -/
+/-- Why the MeNB refuses an SgNB initiated modification before looking at its content. A MeNB
+that has released the SgNB, or is releasing it, has nothing left to modify. -/
 def refusalBeforeContent (s : MnUe) : Option Cause :=
   if s.tdcPrep.isSome then some .messageNotCompatibleWithReceiverState
   else if s.prepared then some .messageNotCompatibleWithReceiverState
   else if s.handover then some .procedureCancelled
+  else if !s.added || s.releasing then some .messageNotCompatibleWithReceiverState
   else none
 
 /-- A pending or prepared MeNB initiated modification, or a handover, refuses the SgNB
 initiated modification. -/
 @[req "REQ-36423-8.7.6.4-010" "REQ-36423-8.7.6.4-011" "REQ-36423-8.7.7.4-005"]
 theorem refusalBeforeContent_isSome (s : MnUe) :
-    (refusalBeforeContent s).isSome = (s.tdcPrep.isSome || s.prepared || s.handover) := by
+    (refusalBeforeContent s).isSome =
+      (s.tdcPrep.isSome || s.prepared || s.handover || !s.added || s.releasing) := by
   unfold refusalBeforeContent
-  cases s.tdcPrep <;> cases s.prepared <;> cases s.handover <;> simp
+  cases s.tdcPrep <;> cases s.prepared <;> cases s.handover <;> cases s.added <;>
+    cases s.releasing <;> simp
 
 /-- Whether an E-RAB to be released is not known at the MeNB. -/
 @[req "REQ-36423-8.7.7.4-002"]
@@ -326,12 +338,6 @@ message. -/
 def confirmedItems (p : MnPolicy) (q : ModificationRequired) : List ConfirmedModification :=
   (q.toModify.filter (·.secondarySgNbDl.isSome)).map fun m =>
     { id := m.id, config := m.config, secondaryMeNbUl := some (p.secondaryTunnel m.id) }
-
-/-- The E-RABs after a required modification. -/
-def requiredErabs (erabs : List (ErabId × ResourceConfig)) (q : ModificationRequired) :
-    List (ErabId × ResourceConfig) :=
-  let kept := erabs.filter fun e => !q.toRelease.contains e.1
-  kept.map fun e => (e.1, ((q.toModify.find? (·.id == e.1)).map (·.config)).getD e.2)
 
 /-- With no SCG resources on any E-RAB of the UE the SCG resources are removed. -/
 @[req "REQ-36423-8.7.7.2-013"]
@@ -399,9 +405,10 @@ def MnUe.onRequired (p : MnPolicy) (s : MnUe) (q : ModificationRequired) : MnRea
   | some c => (s, [.send (.modificationRefuse c)])
   | none =>
     if releasesUnknown s q then
-      (s, [.send (.modificationRefuse .unspecified), .procedureFailed] ++
-        (if p.releasesOnFailure then
-          [.send (.releaseRequest { sgnbUeId := s.sgnbUeId })] else []))
+      ({ s with releasing := p.releasesOnFailure },
+        [.send (.modificationRefuse .unspecified), .procedureFailed] ++
+          (if p.releasesOnFailure then
+            [.send (.releaseRequest { sgnbUeId := s.sgnbUeId })] else []))
     else if !p.canPerform q then (s, [.send (.modificationRefuse .unspecified)])
     else match p.furtherInformation q with
       | some r => ({ s with tdcPrep := some .modification, requested := r.toAdd },
@@ -437,10 +444,14 @@ be done, otherwise confirm; a cancellation of all prepared PSCells releases the 
   "REQ-36423-8.7.8.2-011"]
 def MnUe.onChangeRequired (p : MnPolicy) (s : MnUe) (q : ChangeRequired) : MnReaction :=
   if s.handover then (s, [.send (.changeRefuse .procedureCancelled)])
+  else if !s.added || s.releasing then
+    (s, [.send (.changeRefuse .messageNotCompatibleWithReceiverState)])
   else if !p.canChange q then (s, [.send (.changeRefuse .unspecified)])
   else
-    ({ s with added := false, releaseClock := true },
-      changeActions p q ++
+    let t := s.abortPreparation
+    ({ t.1 with added := false, erabs := [], prepared := false, sgnbUeId := none,
+                releaseClock := true },
+      t.2 ++ changeActions p q ++
       (if q.cancelsPrepared && p.supports .cpac then [.releaseTargets] else []) ++
       [.send (.changeConfirm (changeConfirmContent p q))])
 
@@ -449,8 +460,10 @@ configuration, start counting the time since the release and keep the PSCell his
 @[req "REQ-36423-8.7.10.2-001" "REQ-36423-8.7.10.2-002" "REQ-36423-8.7.10.2-004"
   "REQ-36423-8.7.10.2-005"]
 def MnUe.onReleaseRequired (p : MnPolicy) (s : MnUe) (r : ReleaseRequired) : MnReaction :=
-  ({ s with added := false, erabs := [], prepared := false, releaseClock := true },
-    (if r.container then [.deltaConfiguration] else []) ++
+  let t := s.abortPreparation
+  ({ t.1 with added := false, erabs := [], prepared := false, releasing := false,
+              sgnbUeId := none, releaseClock := true },
+    t.2 ++ (if r.container then [.deltaConfiguration] else []) ++
     (if r.scgHistory && p.supports .ueHistoryFromUe then [.updatePscellHistory 0] else []) ++
     [.startReleaseClock, .send (.releaseConfirm (s.erabs.map (·.1))), .send .ueContextRelease])
 
@@ -459,8 +472,9 @@ the resources at the en-gNB are regarded as released. -/
 @[req "REQ-36423-8.7.9.2-002" "REQ-36423-8.7.9.4-002"]
 def MnUe.onReleaseSn (s : MnUe) (r : ReleaseRequest) : MnReaction :=
   let r := { r with sgnbUeId := s.sgnbUeId }
-  ({ s with releasing := true, prepared := false },
-    [.send (.releaseRequest r)] ++
+  let t := s.abortPreparation
+  ({ t.1 with releasing := true, prepared := false },
+    t.2 ++ [.send (.releaseRequest r)] ++
       (if s.sgnbUeId.isNone then [.resourcesReleased] else []))
 
 /-- A release acknowledgement: without an `SgNB UE X2AP ID` in the request the received one is
@@ -468,7 +482,8 @@ ignored; the MeNB starts counting the time since the release. -/
 @[req "REQ-36423-8.7.9.2-006" "REQ-36423-8.7.9.2-007" "REQ-36423-8.7.9.2-008"]
 def MnUe.onReleaseAck (p : MnPolicy) (s : MnUe) (a : ReleaseRequestAck) : MnReaction :=
   if s.releasing then
-    ({ s with releasing := false, added := false, erabs := [], releaseClock := true },
+    ({ s with releasing := false, added := false, erabs := [], sgnbUeId := none,
+              releaseClock := true },
       (if a.scgHistory && p.supports .ueHistoryFromUe then [.updatePscellHistory 0] else []) ++
       [.startReleaseClock, .resourcesReleased, .send .ueContextRelease])
   else (s, [])
@@ -477,10 +492,12 @@ def MnUe.onReleaseAck (p : MnPolicy) (s : MnUe) (a : ReleaseRequestAck) : MnReac
 the UE context release. -/
 @[req "REQ-36423-8.7.9.3-002" "REQ-36423-8.7.9.4-003"]
 def MnUe.onReleaseReject (p : MnPolicy) (s : MnUe) : MnReaction :=
-  if s.releasing && p.releasesContextOnReject then
-    ({ s with releasing := false, added := false, erabs := [] },
+  if !s.releasing then (s, [])
+  else if p.releasesContextOnReject then
+    ({ s with releasing := false, added := false, erabs := [], prepared := false,
+              sgnbUeId := none },
       [.ueContextRelease, .send .ueContextRelease])
-  else (s, [])
+  else ({ s with releasing := false }, [])
 
 /-- The MeNB releases the UE context at the en-gNB after a failed preparation. -/
 def releaseAfterFailure (s : MnUe) : List MnOutput :=
@@ -526,8 +543,10 @@ def MnUe.step (p : MnPolicy) (s : MnUe) : MnEvent → MnReaction
   | .reconfigurationResult f => s.onReconfigurationResult f
   | .releaseSn r => s.onReleaseSn r
   | .releaseUeContext =>
-    ({ s with added := false, erabs := [], prepared := false, tdcPrep := none },
-      [.send .ueContextRelease])
+    let t := s.abortPreparation
+    ({ t.1 with added := false, erabs := [], prepared := false, releasing := false,
+                sgnbUeId := none },
+      t.2 ++ [.send .ueContextRelease])
   | .handoverStarted => ({ s with handover := true }, [])
   | .handoverEnded => ({ s with handover := false }, [])
 
@@ -537,11 +556,284 @@ def MnUe.run (p : MnPolicy) (s : MnUe) (es : List MnEvent) : MnUe :=
 
 /-! ## Properties -/
 
-/-- While a preparation is pending, prepared, or a handover runs, an SgNB initiated
-modification is refused and nothing else is confirmed. -/
+/-! ### Every sequence of events -/
+
+/-- What holds of the MeNB at all times: no preparation is pending while a release is, a
+modification is prepared only for an added SgNB and an addition only without one, and only an
+added SgNB has E-RABs. -/
+structure MnUe.Inv (s : MnUe) : Prop where
+  releasing : s.releasing = true → s.tdcPrep = none
+  modification : s.tdcPrep = some .modification → s.added = true
+  addition : s.tdcPrep = some .addition → s.added = false
+  erabs : s.added = false → s.erabs = []
+
+theorem MnUe.init_inv : ({} : MnUe).Inv := ⟨by simp, by simp, by simp, by simp⟩
+
+theorem MnUe.abort_idle (s : MnUe) : s.abortPreparation.1.tdcPrep = none := by
+  unfold abortPreparation
+  split
+  · rfl
+  · rename_i h
+    exact h
+
+theorem MnUe.abort_added (s : MnUe) : s.abortPreparation.1.added = s.added := by
+  unfold abortPreparation
+  split <;> rfl
+
+theorem MnUe.inv_of_idle (s : MnUe) (ht : s.tdcPrep = none)
+    (he : s.added = false → s.erabs = []) : s.Inv :=
+  ⟨fun _ => ht, by simp [ht], by simp [ht], he⟩
+
+theorem MnUe.provideTunnels_inv (p : MnPolicy) (a : List ErabAdmitted) (s : MnUe) (h : s.Inv)
+    (ha : s.added = true) (hr : s.releasing = false) : (provideTunnels p a s).1.Inv := by
+  unfold provideTunnels
+  dsimp only
+  split
+  · exact h
+  · exact ⟨by simp [hr], fun _ => ha, by simp, h.erabs⟩
+
+theorem MnUe.step_inv (p : MnPolicy) (s : MnUe) (e : MnEvent) (h : s.Inv) :
+    (s.step p e).1.Inv := by
+  obtain ⟨hr, hm, ha, he⟩ := h
+  have h : s.Inv := ⟨hr, hm, ha, he⟩
+  cases e with
+  | addSn r =>
+    simp only [step, onAdd]
+    split
+    · rename_i hc
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at hc
+      exact ⟨by simp, by simp, fun _ => hc.1, fun _ => rfl⟩
+    · exact h
+  | modifySn r =>
+    simp only [step, onModify]
+    split
+    · rename_i hc
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at hc
+      exact ⟨by simp [hc.2], fun _ => hc.1.1, by simp, he⟩
+    · exact h
+  | rx m =>
+    cases m with
+    | additionAck id a =>
+      simp only [step, onAdditionAck]
+      split
+      · rename_i ht
+        have hrf : s.releasing = false := by
+          cases hh : s.releasing
+          · rfl
+          · simp [hr hh] at ht
+        refine provideTunnels_inv p _ _ (inv_of_idle _ rfl ?_) rfl hrf
+        simp [storeAcknowledged]
+      · exact h
+    | additionReject c =>
+      simp only [step, onAdditionReject]
+      split
+      · exact inv_of_idle _ rfl he
+      · exact h
+    | modificationAck a =>
+      simp only [step, onModificationAck]
+      split
+      · rename_i ht
+        have hadd := hm ht
+        have hrf : s.releasing = false := by
+          cases hh : s.releasing
+          · rfl
+          · simp [hr hh] at ht
+        refine provideTunnels_inv p _ _ (inv_of_idle _ rfl ?_) hadd hrf
+        simp [storeAcknowledged, hadd]
+      · exact h
+    | modificationReject c =>
+      simp only [step, onModificationReject]
+      split
+      · exact inv_of_idle _ rfl he
+      · exact h
+    | modificationRequired q =>
+      have hs : (storeRequired p q s).Inv := ⟨hr, hm, ha, he⟩
+      simp only [step, onRequired]
+      split
+      · exact hs
+      · rename_i hn
+        have hn' : (refusalBeforeContent (storeRequired p q s)).isSome = false := by simp [hn]
+        rw [refusalBeforeContent_isSome] at hn'
+        simp only [Bool.or_eq_false_iff, Bool.not_eq_false', Option.isSome_eq_false_iff,
+          Option.isNone_iff_eq_none] at hn'
+        obtain ⟨⟨⟨⟨ht, _⟩, _⟩, hadd⟩, hrel⟩ := hn'
+        split
+        · exact ⟨fun _ => ht, by simp [ht], by simp [ht], hs.erabs⟩
+        · split
+          · exact hs
+          · split
+            · exact ⟨by simp [hrel], fun _ => hadd, by simp, hs.erabs⟩
+            · refine inv_of_idle _ ht fun hf => ?_
+              simp [hadd] at hf
+    | changeRequired q =>
+      simp only [step, onChangeRequired]
+      split
+      · exact h
+      · split
+        · exact h
+        · split
+          · exact h
+          · exact inv_of_idle _ (abort_idle s) fun _ => rfl
+    | releaseRequestAck a =>
+      simp only [step, onReleaseAck]
+      split
+      · rename_i hrel
+        exact inv_of_idle _ (hr hrel) fun _ => rfl
+      · exact h
+    | releaseRequestReject c i =>
+      simp only [step, onReleaseReject]
+      split
+      · exact h
+      · rename_i hrel
+        have ht := hr (by simpa using hrel)
+        split
+        · exact inv_of_idle _ ht fun _ => rfl
+        · exact inv_of_idle _ ht he
+    | releaseRequired r => exact inv_of_idle _ (abort_idle s) fun _ => rfl
+    | counterCheckRequest => exact h
+    | activityNotification ue erabs => exact h
+  | tdcPrepExpiry =>
+    simp only [step, onTdcPrepExpiry]
+    split
+    · exact h
+    · exact inv_of_idle _ rfl he
+  | reconfigurationResult f =>
+    simp only [step, onReconfigurationResult]
+    split
+    · exact ⟨hr, hm, ha, he⟩
+    · exact h
+  | releaseSn r =>
+    have ht := abort_idle s
+    refine ⟨fun _ => ht, by simp [step, onReleaseSn, ht], by simp [step, onReleaseSn, ht], ?_⟩
+    simp only [step, onReleaseSn]
+    unfold abortPreparation
+    split <;> exact he
+  | releaseUeContext => exact inv_of_idle _ (abort_idle s) fun _ => rfl
+  | handoverStarted => exact ⟨hr, hm, ha, he⟩
+  | handoverEnded => exact ⟨hr, hm, ha, he⟩
+
+/-- The invariant holds after any sequence of events. -/
+theorem MnUe.run_inv (p : MnPolicy) (es : List MnEvent) (s : MnUe) (h : s.Inv) :
+    (s.run p es).Inv := by
+  unfold run
+  induction es generalizing s with
+  | nil => exact h
+  | cons e es ih => exact ih _ (step_inv p s e h)
+
+/-- No SgNB and nothing being prepared. -/
+def MnUe.Idle (s : MnUe) : Prop := s.added = false ∧ s.tdcPrep = none
+
+/-- An idle MeNB stays idle and does not reconfigure the UE, whatever arrives, until it adds an
+SgNB again: late acknowledgements of the en-gNB have no effect. -/
+theorem MnUe.idle_step (p : MnPolicy) (s : MnUe) (e : MnEvent) (h : s.Idle)
+    (he : ∀ r, e ≠ .addSn r) :
+    (s.step p e).1.Idle ∧ MnOutput.reconfigureUe ∉ (s.step p e).2 := by
+  obtain ⟨ha, ht⟩ := h
+  have hab : s.abortPreparation = (s, []) := by simp [abortPreparation, ht]
+  unfold Idle
+  cases e with
+  | addSn r => exact absurd rfl (he r)
+  | modifySn r => simp [step, onModify, ha, ht]
+  | rx m =>
+    cases m with
+    | additionAck id a => simp [step, onAdditionAck, ha, ht]
+    | additionReject c => simp [step, onAdditionReject, ha, ht]
+    | modificationAck a => simp [step, onModificationAck, ha, ht]
+    | modificationReject c => simp [step, onModificationReject, ha, ht]
+    | modificationRequired q =>
+      have : (refusalBeforeContent (storeRequired p q s)).isSome = true := by
+        rw [refusalBeforeContent_isSome]
+        simp [storeRequired, ha]
+      obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp this
+      simp only [step, onRequired, hc]
+      exact ⟨⟨ha, ht⟩, by simp⟩
+    | changeRequired q =>
+      simp only [step, onChangeRequired, ha, Bool.not_false, Bool.true_or, ite_true]
+      split <;> exact ⟨⟨ha, ht⟩, by simp⟩
+    | releaseRequestAck a =>
+      simp only [step, onReleaseAck]
+      split
+      · refine ⟨⟨rfl, ht⟩, ?_⟩
+        simp only [List.mem_append, List.mem_cons, reduceCtorEq, List.not_mem_nil, or_self,
+          or_false]
+        split <;> simp
+      · exact ⟨⟨ha, ht⟩, by simp⟩
+    | releaseRequestReject c i =>
+      simp only [step, onReleaseReject]
+      split
+      · exact ⟨⟨ha, ht⟩, by simp⟩
+      · split
+        · exact ⟨⟨rfl, ht⟩, by simp⟩
+        · exact ⟨⟨ha, ht⟩, by simp⟩
+    | releaseRequired r =>
+      simp only [step, onReleaseRequired, hab, List.nil_append]
+      refine ⟨⟨by simp, ht⟩, ?_⟩
+      simp only [List.mem_append, List.mem_cons, reduceCtorEq, List.not_mem_nil, or_self,
+        or_false, not_or]
+      constructor <;> split <;> simp
+    | counterCheckRequest => simp [step, onCounterCheck, ha, ht]
+    | activityNotification ue erabs => simp [step, ha, ht]
+  | tdcPrepExpiry => simp [step, onTdcPrepExpiry, ha, ht]
+  | reconfigurationResult f => simp [step, onReconfigurationResult, ha, ht]
+  | releaseSn r =>
+    simp only [step, onReleaseSn, hab, List.nil_append]
+    refine ⟨⟨ha, ht⟩, ?_⟩
+    simp only [List.mem_append, List.mem_cons, reduceCtorEq, List.not_mem_nil, or_self, false_or]
+    split <;> simp
+  | releaseUeContext =>
+    simp only [step, hab]
+    exact ⟨⟨by simp, ht⟩, by simp⟩
+  | handoverStarted => exact ⟨⟨ha, ht⟩, by simp [step]⟩
+  | handoverEnded => exact ⟨⟨ha, ht⟩, by simp [step]⟩
+
+/-- The same for any sequence of events without an addition. -/
+theorem MnUe.idle_run (p : MnPolicy) (es : List MnEvent) (s : MnUe) (h : s.Idle)
+    (he : ∀ r, .addSn r ∉ es) : (s.run p es).Idle := by
+  unfold run
+  induction es generalizing s with
+  | nil => exact h
+  | cons e es ih =>
+    refine ih _ (idle_step p s e h fun r hr => ?_).1 fun r hr => ?_
+    · exact he r (by simp [hr])
+    · exact he r (List.mem_cons_of_mem _ hr)
+
+/-- A release ends the pending preparation, so a late acknowledgement is not taken. -/
+theorem MnUe.release_aborts (p : MnPolicy) (s : MnUe) (r : ReleaseRequest) (id : Nat)
+    (a : AdditionAck) (m : ModificationAck) :
+    let s' := (s.step p (.releaseSn r)).1
+    s'.tdcPrep = none ∧ s'.step p (.rx (.additionAck id a)) = (s', []) ∧
+      s'.step p (.rx (.modificationAck m)) = (s', []) := by
+  have h : (s.step p (.releaseSn r)).1.tdcPrep = none := abort_idle s
+  refine ⟨h, ?_, ?_⟩
+  · change MnUe.onAdditionAck p _ id a = _
+    simp [onAdditionAck, h]
+  · change MnUe.onModificationAck p _ m = _
+    simp [onModificationAck, h]
+
+/-- An SgNB initiated modification that the MeNB confirms leaves both nodes with the same
+E-RABs. -/
+theorem snModification_consistent (mp : MnPolicy) (sp : SnPolicy) (mn : MnUe) (sn : SnUe)
+    (q : ModificationRequired) (ies : ContextIes) (same : sn.erabs = mn.erabs)
+    (ready : refusalBeforeContent (storeRequired mp q mn) = none)
+    (known : releasesUnknown (storeRequired mp q mn) q = false) (can : mp.canPerform q = true)
+    (direct : mp.furtherInformation q = none) (idle : sn.context.isSome = true)
+    (free : sn.tdcOverall = none) (kept : sn.releasing = false) :
+    ((sn.step sp (.startModification q)).1.step sp
+        (.rx (.modificationConfirm (confirmedItems mp q) ies))).1.erabs =
+      (mn.step mp (.rx (.modificationRequired q))).1.erabs := by
+  have hm : (mn.step mp (.rx (.modificationRequired q))).1.erabs = requiredErabs mn.erabs q := by
+    change (MnUe.onRequired mp mn q).1.erabs = _
+    simp only [MnUe.onRequired, ready, known, can, direct, Bool.not_true,
+      Bool.false_eq_true, ite_false]
+    rfl
+  rw [hm, ← same]
+  simp [SnUe.step, SnUe.requireModification, SnUe.onConfirm, idle, free, kept, requiredErabs]
+
+/-- While a preparation is pending, prepared, a handover runs, or the SgNB is released or being
+released, an SgNB initiated modification is refused and nothing else is confirmed. -/
 @[req "REQ-36423-8.7.6.4-010"]
 theorem required_refused (p : MnPolicy) (s : MnUe) (q : ModificationRequired)
-    (h : (s.tdcPrep.isSome || s.prepared || s.handover) = true) :
+    (h : (s.tdcPrep.isSome || s.prepared || s.handover || !s.added || s.releasing) = true) :
     ∃ c, (s.step p (.rx (.modificationRequired q))).2 = [.send (.modificationRefuse c)] := by
   have hs : (refusalBeforeContent (storeRequired p q s)).isSome = true := by
     rw [refusalBeforeContent_isSome]
