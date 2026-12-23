@@ -325,6 +325,10 @@ import FiveGLean.TS38213.Type2SubCodebooks
 import FiveGLean.TS38213.Type2SubCodebookTests
 import FiveGLean.TS38213.Type2MultiCell
 import FiveGLean.TS38213.Type2MultiCellTests
+import FiveGLean.TS38213.IabSlotFormatTable
+import FiveGLean.TS38213.IabSlot
+import FiveGLean.TS38213.IabAvailability
+import FiveGLean.TS38213.IabTests
 import FiveGLean.TS38212.Properties
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
