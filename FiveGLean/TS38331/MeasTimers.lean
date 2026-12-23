@@ -44,9 +44,33 @@ theorem fr2_not_shorter (s : CgiSetup) : t321Fr1 s ≤ t321Fr2 s := by
   cases s with
   | mk g r => cases g <;> cases r <;> decide
 
-/-- Fast unknown SCell activation reporting is enabled for the report type. -/
+/-- What the reporting configuration of an added `measId` asks for. -/
+inductive Purpose where
+  | cgiEutra
+  | cgiNr (range : Range)
+  /-- `reportSFTD`, with or without `drx-SFTD-NeighMeas`. -/
+  | sftd (drxNeighbourMeas : Bool) (range : Range)
+  | scellActivation
+  | other
+  deriving Repr, DecidableEq
+
+inductive OnAdd where
+  | startT321 (milliseconds : Nat)
+  | startT322 (milliseconds : Nat)
+  | enableFastUnknownScellReporting
+  deriving Repr, DecidableEq
+
+/-- What adding the `measId` starts: the CGI or SFTD timer, or the fast unknown
+SCell activation reporting. -/
 @[req "REQ-38331-5.5.2.3-016"]
-def fastActivationReporting (reportOnScellActivation : Bool) : Bool := reportOnScellActivation
+def onMeasIdAdded (s : CgiSetup) : Purpose → Option OnAdd
+  | .cgiEutra => some (.startT321 (t321Eutra s))
+  | .cgiNr .fr1 => some (.startT321 (t321Fr1 s))
+  | .cgiNr .fr2 => some (.startT321 (t321Fr2 s))
+  | .sftd true r => some (.startT322 (t322 r))
+  | .sftd false _ => none
+  | .scellActivation => some .enableFastUnknownScellReporting
+  | .other => none
 
 /-! ## Examples -/
 
