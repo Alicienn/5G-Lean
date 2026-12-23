@@ -2907,3 +2907,30 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-037	FiveGLean.TS38321.fallback
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.5-050	FiveGLean.TS38321.fallbackDiscardCfra	6d55fe155dbef370	b7df43a228e9cd75	731755de6b6d200f	[.discardCfra2Step]
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.4-032	FiveGLean.TS38321.onRarCbStoreAndWindow	62d7e8b6f7fb3d7e	4b792724dc272d70	923663a8109d97ab	if first then [.storeMsg3Buffer] else []
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.4-033	FiveGLean.TS38321.onRarCbStoreAndWindow	110936157494beb5	4b792724dc272d70	923663a8109d97ab	([.stop .raResponseWindow]
+check	38321-b5e451fe-db2bdf.c	aud-065e06df	2026-12-23	182683b5db85c5ab
+skip	38321-b5e451fe-db2bdf.c	REQ-38321-5.1.2-028	FiveGLean.TS38321.group4FirstMsg3
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.1-104	FiveGLean.TS38321.selectByPriorityStep	e6d396129b216eb7	f898decdaa783b77	462ad3307a3c7c5b	| [s] => some s
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.4-046	FiveGLean.TS38321.onMsgBCRntiAbsTa	d77fc6501c8b55d7	6325a9cf1e316ebc	93eaa2783b227673	.stop .msgBResponseWindow
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-017	FiveGLean.TS38321.onCrSiHarqSent	c397406c86203482	e5cbc177b5676249	9fd2dd3a33414fd3	.stop (.timeAlignmentTimer g)
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.3-002	FiveGLean.TS38321.powerRampingInc4	e8e672ee84a8edd4	a7e02b4ab51ee737	e3cb8cafee0a4783	s.v.preambleTransmissionCounter > 1
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.5-038	FiveGLean.TS38321.applyRoSwitchToSecond	21a164b31908f3f9	4e29a162b9f1e8f0	78ffc781a10ca333	previousRoTypePowerRampingStep := prev
+probe	38321-b5e451fe-db2bdf.c	hollow	REQ-38321-5.36.3-007	FiveGLean.TS38321.cltmDecideL1_selects	9ad75af786d4ff57	8926ebcd13432f92	872a23e838d891a3	The theorem only says which RS is selected when the outcome is RACH-less; it states none of the conditions of the sentence and does not show that a selection happens under them.
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.8.3-009	FiveGLean.TS38321.slCgHandleUlResources	2106da0d119eec7d	5d8d29a550771af5	635b39f3c012c913	.generateConfirmation
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.1-022	FiveGLean.TS38321.initTwoStepBase	41bc8067a4c8b1ef	22fe2032d396fcb2	7b5ba571fed9b207	powerRampingStep := cfg.msgAPowerRampingStep
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.9-029	FiveGLean.TS38321.scellBehavior	6774dcbafe7d21d9	cd83debd1984d745	d4a5d1655eb99d73	rach := false
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.9-020	FiveGLean.TS38321.deactivate	6e2faa03b46eb68f	e8d0eee62e6f9075	f2d46ac7be0e49c7	.clearSemiPersistentCsiPusch
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.4-043	FiveGLean.TS38321.onMsgBCRntiTat	48c158cc61fc4fe8	e44e2c5e2433cfb4	c8d16a24d3054e73	complete s true
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.4.4-048	FiveGLean.TS38321.mayStopRandomAccessFor	4cd65b1e0d5301ef	988194256be48495	1f9918e65373a0d3	.posGapRequest => f.posGapCeCancelled
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.1-002	FiveGLean.TS38321.slMonitorSci	6f22b776416f68fe	fa9e2c73b0ae31a2	f727f40ca207061b	slActiveTime ts f || otherClauses
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-031	FiveGLean.TS38321.slRttStart	d83a3561e8ea6d5a	14f2d672384e4230	41873b81d574429b	.disabledRetxScheduled => .afterPssch
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.31.2-005	FiveGLean.TS38321.slLbt_trigger_iff	c596a1e36cab592e	e97bc267a5df2578	c8a3aa023bc0655b	c.instanceMaxCount ≤ s.counter r + 1
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.4.1.3-021	FiveGLean.TS38321.slSkipPdu	17ee2c5ce094e8dd	9978112802169927	7d79c272ce22da07	!iucInfoCe
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-013	FiveGLean.TS38321.rarOneTagCfraStep	c20a9c1923b44ff9	b1af45e648f06e83	3b6b988a97470caf	.applyTimingAdvance g cmd
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.2.1-005	FiveGLean.TS38321.slSciReception	559062aed1aa2147	946c25de993c3514	0f69a8ac22ad1583	.storeValidPrsSci
+probe	38321-b5e451fe-db2bdf.c	hollow	REQ-38321-5.22.2.2.2-006	FiveGLean.TS38321.slDeliver	64b56d64d5f3642e	c7dd70c0ccb06c7f	7e7ac42711fbcbef	The condition "first successful decoding of the data for this TB" is missing and no caller in the library guarantees it.
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.5-009	FiveGLean.TS38321.onCrSuccessCRnti	3a17025bc116d65f	c2a8b4dabded7eb9	ec01d726e3ee1beb	.discardTempCRnti
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.7-031	FiveGLean.TS38321.mcDlCfgFbUniCmds	3f666f1352fb7cff	33475c09c5706a4f	91542995cd26c537	startRttUni c h (x.ntn && c.ntnMulticastCap) x.rtt
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.1-091	FiveGLean.TS38321.adaptOccasionsApplicable	f640d9ba9dcf29cf	ebb11c29d6285d15	82e90beee421920f	.siRequest | .sib1Request | .reconfWithSync
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.2-016	FiveGLean.TS38321.select4SiReq	36120d4305be3d31	343acb6fd77cbc74	9009814a48774533	preamble := siPre f
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.1.1-019	FiveGLean.TS38321.selectNulCarrier	9aaa3a3c8b3611ac	95224e04f77534b6	ec29e1f74076ad8f	(.nul, f.pcmaxNul)
+probe	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.15.2-004	FiveGLean.TS38321.slBwpActiveTxCore	e18cea6469d5a743	a66775035dc0912e	0dae915ec5864b93	.transmit .pscch
