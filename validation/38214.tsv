@@ -570,3 +570,148 @@ link	38214-71032915-1d003c	noreq	REQ-38214-5.1.5-174	FiveGLean.TS38214.prioritiz
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-175	FiveGLean.TS38214.prioritizesPdcchNoCapability	12a9772505dcebaf	49c7b48d71bd940b	1ccff1f936d5a14b	!capable && overlapping && pdcchD.any (· != pdschD)
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-177	FiveGLean.TS38214.odSsbExpected	78e9e47788291a3f	404ff3210ecfff87	ccc19b1cb9d03a83	!(deactivated.contains ssbIndex && odPositions.contains ssbIndex
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-178	FiveGLean.TS38214.odSsbExpected	8dd233c477ec0868	404ff3210ecfff87	ccc19b1cb9d03a83	!(deactivated.contains ssbIndex && odPositions.contains ssbIndex
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1-001	FiveGLean.TS38214.CsiRsPurpose	51125014a8eaf3cb	1106d874a94c9549	b87cfbea387e1122	fastScellActivation
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1-002	FiveGLean.TS38214.csiRsCoresetOk	1c38d3b5f7abcf40	43d84ef315d4c6b4	fb2958171f1e4f87	typeD QCL with the PDCCH DM-RS for other sets is omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1-005	FiveGLean.TS38214.csiRsCoresetOk	8b348ba6611fbbca	43d84ef315d4c6b4	fb2958171f1e4f87	else !csiRs.overlaps coreset
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1-003	FiveGLean.TS38214.csiRsDefaultState	c61eedfe3c8d98f2	481f721b9f254206	4392bdaf56084a2f	coresetStates.head?
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1-004	FiveGLean.TS38214.csiRsDefaultState	53394916ef882da5	481f721b9f254206	4392bdaf56084a2f	no notion of component carrier
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1-006	FiveGLean.TS38214.csiRsSib1Ok	73bb9aaa04e2d911	f02a5deb726929b0	42d4cf555688c48f	!csiRs.overlaps sib1
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.1-007	FiveGLean.TS38214.csiOccasionUsable	395c088b8cb05430	44dfc03139f69121	0943e44a7a63989b	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1-008	FiveGLean.TS38214.csiOccasionUsable	c1e00e3105f79a81	44dfc03139f69121	0943e44a7a63989b	(c.otherCsiWhenAsleep && !c.l1RsrpQuantity)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1-009	FiveGLean.TS38214.csiOccasionUsable	7ec7249465223c4e	44dfc03139f69121	0943e44a7a63989b	(c.l1RsrpWhenAsleep && c.l1RsrpQuantity)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1-010	FiveGLean.TS38214.csiOccasionUsable	4facfe76b596c610	44dfc03139f69121	0943e44a7a63989b	inActiveTime || (relaxed && inOnDurationWindow)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1-011	FiveGLean.TS38214.cellDtxCsiRsUsable	458f024dafb6f4f6	d189e5e2cf138478	6d4ce37a5333c9cb	report quantities and periodicity merged into an opaque flag
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1-012	FiveGLean.TS38214.cellDtxCsiRsUsable	935d4ab667208b6b	d189e5e2cf138478	6d4ce37a5333c9cb	report quantities and periodicity merged into an opaque flag
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.1.1-002	FiveGLean.TS38214.periodicTrsSetOk	1ed74c3f7cc99bf4	524deae093ca4da3	30868fd7a3a65f33	sentence is about antenna port identity, declaration about period and bandwidth
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-007	FiveGLean.TS38214.periodicTrsSetOk	ab9751e3100c0f68	524deae093ca4da3	30868fd7a3a65f33	a.period == b.period && a.bandwidth == b.bandwidth && a.subcarrier == b.subcarrier
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-003	FiveGLean.TS38214.trsShapeOk	b1f869d7261e9da7	ba9ca95958df7dbb	feac9f7863bcd54b	if perSlot == [2, 2] then true
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-004	FiveGLean.TS38214.trsShapeOk	dee1e13af32a4254	ba9ca95958df7dbb	feac9f7863bcd54b	else if perSlot == [2] then fr2 || noTwoConsecutiveDlSlots
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-005	FiveGLean.TS38214.trsShapeOk	876c4d4011713e24	ba9ca95958df7dbb	feac9f7863bcd54b	else if perSlot == [2] then fr2 || noTwoConsecutiveDlSlots
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.1.1-006	FiveGLean.TS38214.aperiodicTrsPairOk	e225a363b2bd6ed8	a9f604f06f5a3eeb	66e78ab3d373f62f	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-008	FiveGLean.TS38214.aperiodicTrsPairOk	8b61a4f3053f5976	a9f604f06f5a3eeb	66e78ab3d373f62f	QCL typeA/typeD relation to the periodic resources omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-010	FiveGLean.TS38214.aperiodicTrsPairOk	ca7b9a1e32959307	a9f604f06f5a3eeb	66e78ab3d373f62f	periodic.length == aperiodic.length && perSlotP == perSlotA
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-009	FiveGLean.TS38214.beamSwitchOffsetOk	340e28b2a8142d12	a6f32e400c4e1560	bbf2b1c966d975ef	decide (beamSwitchTiming + (if muPdcch < muCsiRs then d * 2 ^ (muCsiRs - muPdcch) else 0) ≤ offset)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-011	FiveGLean.TS38214.aperiodicTrsSlots	0cf816e921bc7fe3	fb019987ddad7562	d3fe9292f27c040f	condition on four resources in two slots omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-012	FiveGLean.TS38214.trsReportConfigOk	c561b67662c4cf21	aa066c519d4b1531	8cf3daa07e5adfeb	!timeRestriction && if aperiodic then q == .none
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-013	FiveGLean.TS38214.trsReportConfigOk	b0cde2012a59c433	aa066c519d4b1531	8cf3daa07e5adfeb	if aperiodic then q == .none
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-014	FiveGLean.TS38214.trsReportConfigOk	2224901ea0e28c43	aa066c519d4b1531	8cf3daa07e5adfeb	q == .tdcp || q == .cjtcDd || q == .cjtcF || q == .cjtcDdF
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-015	FiveGLean.TS38214.trsReportConfigOk	5ae2bb2cb83777ec	aa066c519d4b1531	8cf3daa07e5adfeb	!repetition &&
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.1.1-016	FiveGLean.TS38214.trsResourceFormatOk	891d2e0d75c298e9	3604ad00590590ae	c89643ea7845b4d7	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-020	FiveGLean.TS38214.trsResourceFormatOk	c79e75f7f3ff2f9e	3604ad00590590ae	c89643ea7845b4d7	ports == 1 && density == 3
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.1.1-030	FiveGLean.TS38214.trsResourceFormatOk	17aafd4e5f4e7d14	3604ad00590590ae	c89643ea7845b4d7	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-036	FiveGLean.TS38214.trsResourceFormatOk	d9e5fe8461ca4ff2	3604ad00590590ae	c89643ea7845b4d7	ports == 1 && density == 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-017	FiveGLean.TS38214.trsSymbolsOk	bbca033eb888cb7c	7e8f078dd11797c7	a087bdaecc80d1ab	(trsSymbolPairs fr2).contains l
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-018	FiveGLean.TS38214.trsSymbolsOk	087adbdac2901328	7e8f078dd11797c7	a087bdaecc80d1ab	(trsSymbolPairs fr2).contains l
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-019	FiveGLean.TS38214.trsSymbolsOk	b7db0a65a8994502	7e8f078dd11797c7	a087bdaecc80d1ab	(trsSymbolPairs fr2).contains l
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-021	FiveGLean.TS38214.trsBandwidthOk	67aeaa94cee2991b	8ac8fc182a33ae35	8c66f1d01178520f	limit of 4 PRBs outside the CSI-RS omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-023	FiveGLean.TS38214.trsPeriodicityOk	04103af6e7d1bd57	2e9e779715082315	a6ba3d9527173ed7	!(period == 10 * 2 ^ mu && decide (52 < bandwidth))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-024	FiveGLean.TS38214.trsPeriodicityOk	9ac9ffc05b24e0fd	2e9e779715082315	a6ba3d9527173ed7	[10, 20, 40, 80].any (fun x => period == x * 2 ^ mu)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-042	FiveGLean.TS38214.trsPeriodicityOk	b9a9c5e661ea7960	2e9e779715082315	a6ba3d9527173ed7	[10, 20, 40, 80].any (fun x => period == x * 2 ^ mu)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-044	FiveGLean.TS38214.trsPeriodicityOk	f84d14c38c8bfd37	2e9e779715082315	a6ba3d9527173ed7	[10, 20, 40, 80].any (fun x => period == x * 2 ^ mu)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-025	FiveGLean.TS38214.trsPowerOk	c38ff1bebca9c616	8bdae7a602743d81	3f0656a189926ad7	offsets.all fun a => offsets.all (· == a)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-048	FiveGLean.TS38214.trsPowerOk	2e9f66b37dcdac90	8bdae7a602743d81	3f0656a189926ad7	offsets.all fun a => offsets.all (· == a)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-026	FiveGLean.TS38214.TrsOccasionSet	1e834556c700faa2	a060e2d1baf62ba1	55a7f563217c5bd0	bare structure, the rule of the sentence is not stated
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-037	FiveGLean.TS38214.TrsOccasionSet	990e7e424e13d3e6	a060e2d1baf62ba1	55a7f563217c5bd0	bare structure, the rule of the sentence is not stated
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-039	FiveGLean.TS38214.TrsOccasionSet	586d7b53e33d8783	a060e2d1baf62ba1	55a7f563217c5bd0	bare structure, the rule of the sentence is not stated
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-054	FiveGLean.TS38214.TrsOccasionSet	2aba70b05c8b586d	a060e2d1baf62ba1	55a7f563217c5bd0	bare structure, the rule of the sentence is not stated
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-027	FiveGLean.TS38214.idleTrsShapeOk	5f4a93b5d0df0375	31dae99376a55e40	9c81713b601ffcb7	trsShapeOk fr2 noTwoConsecutiveDlSlots perSlot
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-028	FiveGLean.TS38214.idleTrsShapeOk	c380c8ab589c9546	31dae99376a55e40	9c81713b601ffcb7	trsShapeOk fr2 noTwoConsecutiveDlSlots perSlot
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-029	FiveGLean.TS38214.idleTrsShapeOk	e51c2ce706937e9f	31dae99376a55e40	9c81713b601ffcb7	trsShapeOk fr2 noTwoConsecutiveDlSlots perSlot
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-031	FiveGLean.TS38214.idleTrsShapeOk	6f44442e756753d8	31dae99376a55e40	9c81713b601ffcb7	nrofResources == perSlot.sum
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-032	FiveGLean.TS38214.trsSymbols_spacing	4d69a5fba19c1138	b916ca9de5981012	02c21c9db9280483	theorem only states the spacing, not the list of positions
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-033	FiveGLean.TS38214.trsSymbols_spacing	087adbdac2901328	b916ca9de5981012	02c21c9db9280483	theorem only states the spacing, not the list of positions
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-034	FiveGLean.TS38214.trsSymbols_spacing	b7db0a65a8994502	b916ca9de5981012	02c21c9db9280483	theorem only states the spacing, not the list of positions
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-035	FiveGLean.TS38214.trsSymbols_spacing	dc6fa36e64758a90	b916ca9de5981012	02c21c9db9280483	l.2 = l.1 + 4
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-038	FiveGLean.TS38214.trsOccasionMandatory	6f7884147c95eb8f	3123908918accdb8	7b5a6d1b7a0a025b	nothing about the configuration not being restricted
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1-040	FiveGLean.TS38214.trsOccasionMandatory	83ad1c44ed584954	3123908918accdb8	7b5a6d1b7a0a025b	nothing about the configuration not being restricted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-041	FiveGLean.TS38214.trsOccasionMandatory	4e4b91c4c2d911a1	3123908918accdb8	7b5a6d1b7a0a025b	decide (bwpStart ≤ s.startingRb ∧ s.startingRb + s.nrofRbs ≤ bwpStart + bwpSize)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-043	FiveGLean.TS38214.trsOccasionSlot	6696190a77c7b533	093ffaad9fe24b7f	8b263a2f4d2fd00f	n % s.periodSlots == s.offsetSlots
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-045	FiveGLean.TS38214.trsOccasionSlot	8b2c9db163d820f2	093ffaad9fe24b7f	8b263a2f4d2fd00f	n % s.periodSlots == s.offsetSlots
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-046	FiveGLean.TS38214.trsPeriodicityOk_wide	3d0c077707d7b2c4	1768676d83b02a09	9e1e324aa89a679b	trsPeriodicityOk mu (10 * 2 ^ mu) bandwidth = false
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-047	FiveGLean.TS38214.trsOccasionAssumption	79a81797409a3606	f8f9ab7485c65b8c	0a753724079f7d73	(initialBwpScs, s.ssbIndex,
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-049	FiveGLean.TS38214.trsOccasionAssumption	f962aae970840aed	f8f9ab7485c65b8c	0a753724079f7d73	s.ssbIndex, .typeC
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-050	FiveGLean.TS38214.trsOccasionAssumption	287c08e32b6a5f5f	f8f9ab7485c65b8c	0a753724079f7d73	s.ssbIndex, .typeC
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-053	FiveGLean.TS38214.trsOccasionAssumption	40fbd9b2faa6fdf9	f8f9ab7485c65b8c	0a753724079f7d73	.typeC :: if typeD then [.typeD] else []
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-051	FiveGLean.TS38214.trsScramblingId	24c1fe6aa947510c	18edec50d064334b	93c4461bdd911137	s.commonScramblingId <|> s.perResourceScramblingIds[i]?
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.1.1-002	FiveGLean.TS38214.fastScellTrsOk	8943b5ae153849f1	19a9a2f7f4fb463e	46520a59a823e91b	bandwidth and power restrictions omitted
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.2-001	FiveGLean.TS38214.sameSpatialFilterAssumed	48d46401f7f09b8a	c26888a4f7fc4f77	81b078d8278b46ab	identity on the repetition flag
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.2-002	FiveGLean.TS38214.sameSpatialFilterAssumed	95d9b1d2353f203a	c26888a4f7fc4f77	81b078d8278b46ab	identity on the repetition flag
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.2-003	FiveGLean.TS38214.repetitionPortsOk	b3a231e94c3ec804	d0c0adde0c26931a	8f11b35bcd06542f	ports.all (fun p => p == 1 || p == 2) && ports.all fun p => ports.all (· == p)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.2-006	FiveGLean.TS38214.repetitionPortsOk	b9eb72e3f30e0dda	d0c0adde0c26931a	8f11b35bcd06542f	ports.all (fun p => p == 1 || p == 2) && ports.all fun p => ports.all (· == p)
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.1.2-004	FiveGLean.TS38214.csiRsSsbOk	4747989308e44bc5	10529e626b93395c	1453bcf4a5c9294b	sentence is a typeD assumption, declaration is a collision check
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.2-005	FiveGLean.TS38214.csiRsSsbOk	bac7b4d2143471c0	10529e626b93395c	1453bcf4a5c9294b	(!csiRs.sharesSymbol ssb || csiScs == ssbScs)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.2-007	FiveGLean.TS38214.loggedMeasurementBwpOk	74b478bc98490f38	d1b7bff7ff23be44	f20c7f97a4a1f2c7	bwpIds.length == 1
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.3-001	FiveGLean.TS38214.mobilityTimingCell	9bc4e8e033643ba9	1d6ee52798a5ab78	5069a229a6b37ecb	the obligation to measure is omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-002	FiveGLean.TS38214.mobilityTimingCell	d094712cda4b10a0	1d6ee52798a5ab78	5069a229a6b37ecb	if r.associatedSsb.isSome then r.cellId else servingCell
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-003	FiveGLean.TS38214.mobilityMustMonitor	87f8aba2b991076a	db497c8573a1d85f	73e4327d3ec98673	| some s => ssbDetected s
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-004	FiveGLean.TS38214.mobilityTypeDSource	cb5bb3200ad50fb3	8dffce54a25852a7	8e52bcabba3703ab	if typeDApplicable && r.isQuasiColocated then r.associatedSsb else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-005	FiveGLean.TS38214.mobilityFrameOffsetAssumption	6fa6cf6df170e312	7ce9238f53fac64d	850bdbf346b88807	!(paired && decide (10 < periodMs)) || decide (offsetTs < 153600)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-006	FiveGLean.TS38214.mobilityMeasurementRequired	b0afa0b8f10353a3	301f87c64b2440ce	2b4a4595cef6bd6b	!d.drx || active || (d.wakeUpMonitoring && onDurationWindow)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-007	FiveGLean.TS38214.mobilityMeasurementRequired	3cb46ac57de04c40	301f87c64b2440ce	2b4a4595cef6bd6b	!d.drx || active || (d.wakeUpMonitoring && onDurationWindow)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-008	FiveGLean.TS38214.mobilityCsiRsAvailable	f8de98aeec652953	d2042e84a5b5748c	2353848d26b6c787	if d.drx && decide (80 < d.cycleMs) then active || (d.wakeUpMonitoring && onDurationWindow)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-009	FiveGLean.TS38214.mobilityCsiRsAvailable	2d45b5032c9c0ee1	d2042e84a5b5748c	2353848d26b6c787	if d.drx && decide (80 < d.cycleMs) then active || (d.wakeUpMonitoring && onDurationWindow)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-010	FiveGLean.TS38214.mobilityCsiRsAvailable	efc9cee2fd7ebf9a	d2042e84a5b5748c	2353848d26b6c787	else true
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.1.3-011	FiveGLean.TS38214.mobilityConfigOk	57b2a5bbc1a77bd8	b759c56aea0914f2	c3b61bc78f971f2f	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-015	FiveGLean.TS38214.mobilityConfigOk	965cca6143e3aa9b	b759c56aea0914f2	c3b61bc78f971f2f	(!fr2 || rs.all (·.associatedSsb.isSome) || rs.all (·.associatedSsb.isNone))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-016	FiveGLean.TS38214.mobilityConfigOk	a58aec186f9b84fb	b759c56aea0914f2	c3b61bc78f971f2f	(!fr2 || rs.all (·.associatedSsb.isSome) || rs.all (·.associatedSsb.isNone))
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.1.3-017	FiveGLean.TS38214.mobilityConfigOk	c996602c8f538ad9	b759c56aea0914f2	c3b61bc78f971f2f	cdm-Type noCDM omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-012	FiveGLean.TS38214.mobilityMaxResources	fae26da707b1f9c9	a330545e746561a7	54e7df94e49c0d0f	if increasedCapability then 192 else 96
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-013	FiveGLean.TS38214.mobilityMaxResources	8fd8666563941447	a330545e746561a7	54e7df94e49c0d0f	if increasedCapability then 192 else 96
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-014	FiveGLean.TS38214.mobilityMaxResources	3a9d005218823f43	a330545e746561a7	54e7df94e49c0d0f	else 64
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-001	FiveGLean.TS38214.dmrsParamSet	529c778eb270573f	e80a743d4aec63fc	830176dc900d938f	.f12 => .dci12
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-002	FiveGLean.TS38214.dmrsParamSet	81b97228050a2080	e80a743d4aec63fc	830176dc900d938f	| _ => .dedicated
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-003	FiveGLean.TS38214.dmrsParamSet	71beb8db7fb5cbcd	e80a743d4aec63fc	830176dc900d938f	.f42 => .multicast
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-004	FiveGLean.TS38214.DlFallbackDmrs	bccec0d69d157728	134c0714c29fdd9a	ac5a3fbb2a3ce48d	bare structure, the values are in another declaration
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-005	FiveGLean.TS38214.DlFallbackDmrs	cb82e1f5ad095de6	134c0714c29fdd9a	ac5a3fbb2a3ce48d	bare structure, the values are in another declaration
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-006	FiveGLean.TS38214.DlFallbackDmrs	dd25a93fc96d8487	134c0714c29fdd9a	ac5a3fbb2a3ce48d	bare structure, the values are in another declaration
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-004	FiveGLean.TS38214.dlFallbackCdmGroupsWithoutData	bccec0d69d157728	4dbc4339aed5720f	6eeb1b68611aa78f	port, front-loaded symbol and other-UE assumption omitted
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.2-007	FiveGLean.TS38214.configuredDmrsType	e95187e08f1d5d48	811431b639e5b4d4	e2cc6d654368bd5b	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-008	FiveGLean.TS38214.configuredDmrsType	5ad9e788b052d9af	811431b639e5b4d4	e2cc6d654368bd5b	| false, true => .eType1
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-009	FiveGLean.TS38214.dmrsAdditionalPosAllowed	0f70b4ae0e5144fc	53ee9de9d6665c2e	6a2ff6080316058f	nothing about the maxLength configuration
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-010	FiveGLean.TS38214.dmrsAdditionalPosAllowed	1e28bf2f7d38cf31	53ee9de9d6665c2e	6a2ff6080316058f	schedulable DM-RS lengths omitted
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-011	FiveGLean.TS38214.dmrsAdditionalPosAllowed	490ac79e5333869b	53ee9de9d6665c2e	6a2ff6080316058f	schedulable DM-RS lengths omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-013	FiveGLean.TS38214.dmrsScramblingIdsOk	64a528a869621f9a	9eba99b72c089913	8535e9096f5787ef	ids.length == 1 || ids.length == 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-016	FiveGLean.TS38214.freePorts	f8369ddc5de38483	e821508a4c1332c9	8f90686744386c87	(loneUeIndices t tbl).contains index
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-017	FiveGLean.TS38214.freePorts	10598ffd1ed2902e	e821508a4c1332c9	8f90686744386c87	(loneUeIndices t tbl).contains index
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-021	FiveGLean.TS38214.freePorts	c068ccc2f361b7bc	e821508a4c1332c9	8f90686744386c87	(loneUeIndices t tbl).contains index
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-022	FiveGLean.TS38214.freePorts	7144562f30aab325	e821508a4c1332c9	8f90686744386c87	(loneUeIndices t tbl).contains index
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-019	FiveGLean.TS38214.freePorts_twoCodewords	9296ed115b988a2b	7892158759bf7a9f	74d8110658a3cd5b	only the two-codeword case of the condition
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.2-024	FiveGLean.TS38214.freePorts_twoCodewords	9296ed115b988a2b	7892158759bf7a9f	74d8110658a3cd5b	only the two-codeword case of the condition
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-029	FiveGLean.TS38214.freePorts_twoCodewords	b684e165a59da281	7892158759bf7a9f	74d8110658a3cd5b	freePorts t tbl 2 i = .all
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-034	FiveGLean.TS38214.freePorts_twoCodewords	b684e165a59da281	7892158759bf7a9f	74d8110658a3cd5b	freePorts t tbl 2 i = .all
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-028	FiveGLean.TS38214.freePorts_enhanced_one	05998d5cb57ee617	752b58f03d44be6d	1ea465208d65ca8f	freePorts .eType1 tbl 1 i = .ofIndicatedCdmGroups
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.2-033	FiveGLean.TS38214.freePorts_enhanced_one	3a87beff2d80ae87	752b58f03d44be6d	1ea465208d65ca8f	theorem covers enhanced type 1 only, sentence is for enhanced type 2
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.2-036	FiveGLean.TS38214.fdmPrbSetsOk	6d5c8d7da1a8beb5	fae5d1401caf0664	7d7c8f2e2402e78f	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-037	FiveGLean.TS38214.fdmPrbSetsOk	a8f4ce155318730f	fae5d1401caf0664	7d7c8f2e2402e78f	!fdmEvenPrbsRequired schemeCapability unrestrictedCapability || sets.all fun s => s.1 % 2 == 0 && s.2 % 2 == 0
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.2-038	FiveGLean.TS38214.fdmPrbSetsOk	4a10cd7fbc1514d9	fae5d1401caf0664	7d7c8f2e2402e78f	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-039	FiveGLean.TS38214.fdmPrbSetsOk	9ae9ccd5affc315d	fae5d1401caf0664	7d7c8f2e2402e78f	!fdmEvenPrbsRequired schemeCapability unrestrictedCapability || sets.all fun s => s.1 % 2 == 0 && s.2 % 2 == 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-040	FiveGLean.TS38214.ptrsDmrsAssumption	78bca29413bc2c08	7c5cda08eec5d9f4	c907d5ffc84ef137	!(configured && ports.any (ptrsBlockedPorts t).contains
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-042	FiveGLean.TS38214.ptrsDmrsAssumption	74d47d9b3756c1eb	7c5cda08eec5d9f4	c907d5ffc84ef137	ports.any (ptrsBlockedPorts t).contains
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-045	FiveGLean.TS38214.ptrsDmrsAssumption	8871cc6dae411134	7c5cda08eec5d9f4	c907d5ffc84ef137	otherUeSharesCdmGroup &&
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-046	FiveGLean.TS38214.ptrsDmrsAssumption	12674011211ecc63	7c5cda08eec5d9f4	c907d5ffc84ef137	&& ptrsTransmitted)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-047	FiveGLean.TS38214.dmrsLengthOk	981cc0a6a4611e95	2cf9f1771041fc89	4b6703eafb70ad5b	!(maxLength2 && decide (1 < additionalPosition))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-048	FiveGLean.TS38214.coDmrsSymbolsOk	b3ddae3d3155db9e	24a13832922f6ce7	896482379f5aadb7	a.frontLoaded == b.frontLoaded && a.additional == b.additional && a.symbols == b.symbols
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-049	FiveGLean.TS38214.coDmrsTypeOk	e072e9cf25b8ce17	5ac5a38286778c05	02c9da56eca6700f	a.dmrsType.isType2 == b.dmrsType.isType2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-050	FiveGLean.TS38214.coDmrsTypeOk	81e8549e4f10ab18	5ac5a38286778c05	02c9da56eca6700f	a.dmrsType.isType2 == b.dmrsType.isType2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-051	FiveGLean.TS38214.coDmrsPrgOk	70379238267f9d20	35d709c14601ae68	7e2b39ea5a45119b	a.precodingPrg == b.precodingPrg
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-054	FiveGLean.TS38214.coDmrsPrgOk	6f8c9a96ba6b2efc	35d709c14601ae68	7e2b39ea5a45119b	a.allocationPrg == b.allocationPrg
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-052	FiveGLean.TS38214.coDmrsEnhOk	00d7e2c34548684e	c9ec2decd91ab69e	f68e777f5580e39b	(!(mine.enhConfigured && mine.enhancedPortsUsed) || other.enhConfigured)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-053	FiveGLean.TS38214.coDmrsEnhOk	ec3c92a7caf701fa	c9ec2decd91ab69e	f68e777f5580e39b	(mine.enhConfigured || !(other.enhConfigured && other.enhancedPortsUsed))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-055	FiveGLean.TS38214.cdmGroupsWithoutData	923b6c8c849ffe5e	7482accc7c81f37a	aa55cc2498f34f9b	List.range (min value 3)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-056	FiveGLean.TS38214.cdmGroupsWithoutData	03eb18727d4896b8	7482accc7c81f37a	aa55cc2498f34f9b	List.range (min value 3)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-057	FiveGLean.TS38214.cdmGroupsWithoutData	ffe9de41e9a1fa61	7482accc7c81f37a	aa55cc2498f34f9b	List.range (min value 3)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-058	FiveGLean.TS38214.defaultCdmGroupsWithoutData	4dbd3f8468fc472a	8d4864f69c62adc2	50a09e8952856553	if durationSymbols == 2 then [0] else [0, 1]
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-059	FiveGLean.TS38214.dmrsCsiRsOk	974884f928f79a2c	5d5a437d7e07717b	d86d8294efaa0483	!dmrs.overlaps csiRs
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.2-060	FiveGLean.TS38214.dmrsSsbOk	ec853a5a90f23b7c	2cbdc8fd6f4d351d	aaf61a4168a52d0f	sentence is a typeD assumption, declaration is a collision check
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-061	FiveGLean.TS38214.dmrsSsbOk	4796bee36640a79f	2cbdc8fd6f4d351d	aaf61a4168a52d0f	!dmrs.overlaps ssb && (ssbScsKhz != 240 || dmrsScsKhz != ssbScsKhz)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-062	FiveGLean.TS38214.dmrsPci	2d481d9e56b744b0	20dffccac48f51bc	1438e1457541495b	if stateAdditional then additional else serving
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-063	FiveGLean.TS38214.dmrsPortsQclWithSsb	cca8f491313e50ff	c650ff840ada7ac8	41f650f9112f2173	if twoStates || twoPools then min 1 ports.length else ports.length
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-064	FiveGLean.TS38214.dmrsPortsQclWithSsb	f00726c358bf1125	c650ff840ada7ac8	41f650f9112f2173	if twoStates || twoPools then min 1 ports.length else ports.length
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.2-065	FiveGLean.TS38214.multiPdschDmrsOk	1ab6c1f0e11fed9c	baf1d55140cae3a7	b0b625c292c07b93	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-066	FiveGLean.TS38214.multiPdschDmrsOk	c4503e8a8daa6d14	baf1d55140cae3a7	b0b625c292c07b93	coDmrsSymbolsOk a b && a.dmrsType == b.dmrsType
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-067	FiveGLean.TS38214.multiPdschDmrsOk	ceb2cf13cda57c80	baf1d55140cae3a7	b0b625c292c07b93	statesPerCdmGroup.all (· ≤ 1)
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.2-068	FiveGLean.TS38214.tciStateOfCdmGroup	3b7bdb525e3cc9e4	347bbd483b3c9458	53ac7550a8e5d723	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-069	FiveGLean.TS38214.tciStateOfCdmGroup	3a6b1822eebaa13f	347bbd483b3c9458	53ac7550a8e5d723	if group == firstPortGroup then states.1 else states.2
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.2-070	FiveGLean.TS38214.fdOccDisabledOk	dd8efff1bf09d9ca	487ac57a8eb4595f	195122170a031693	sentence is an assumption about other UEs, declaration an incompatibility check
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-071	FiveGLean.TS38214.fdOccDisabledOk	290233e2b3eee4d8	487ac57a8eb4595f	195122170a031693	!(disabled && enh)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-072	FiveGLean.TS38214.sbfdDmrsPrbs	1996146219421cac	1a146980f4ade516	39500244b5cc662f	assigned.filter fun p => bwp.contains p && dlSubbands.contains p

@@ -501,37 +501,44 @@ theorem dmrsRePerPrb_le (t : DmrsType) (g nSym : Nat) (h : g ≤ t.maxCdmGroups)
   have h2 : nSym * (g * t.resPerGroup) ≤ nSym * 12 := Nat.mul_le_mul_left _ (by omega)
   rw [Nat.mul_assoc]; omega
 
-/-- Allowed `dmrs-AdditionalPosition` values (0 to 3 for `pos0..pos3`): with `maxLength` `len1`
-0 to 3, with `len2` only `pos0` and `pos1`. -/
-@[req "REQ-38214-5.1.6.2-009" "REQ-38214-5.1.6.2-010" "REQ-38214-5.1.6.2-011"]
-def dmrsAdditionalPosAllowed (maxLenIsLen2 : Bool) (pos : Nat) : Bool :=
-  if maxLenIsLen2 then pos ≤ 1 else pos ≤ 3
+/-- Scheduled front-loaded DM-RS lengths and `dmrs-AdditionalPosition` values (0 to 3 for
+`pos0..pos3`): with `maxLength` `len1` single-symbol only and 0 to 3, with `len2` single or
+double symbol and only `pos0` and `pos1`. -/
+@[req "REQ-38214-5.1.6.2-010" "REQ-38214-5.1.6.2-011"]
+def dmrsAdditionalPosAllowed (maxLenIsLen2 : Bool) (dmrsSymbols pos : Nat) : Bool :=
+  (dmrsSymbols == 1 || (maxLenIsLen2 && dmrsSymbols == 2)) &&
+    decide (pos ≤ if maxLenIsLen2 then 1 else 3)
 
 /-- `len2` is never combined with more than one additional DM-RS. -/
 theorem dmrsAdditionalPos_len2_subset (pos : Nat) :
-    dmrsAdditionalPosAllowed true pos = true → dmrsAdditionalPosAllowed false pos = true := by
-  simp only [dmrsAdditionalPosAllowed]; simp; omega
+    dmrsAdditionalPosAllowed true 1 pos = true →
+      dmrsAdditionalPosAllowed false 1 pos = true := by
+  simp [dmrsAdditionalPosAllowed]; omega
 
 /-- Default DL DM-RS assumption of a PDSCH scheduled by a fallback DCI (format 1_0, 4_0 or 4_1) or
 received before dedicated configuration: `dmrs-AdditionalPosition = pos2`, a single-symbol
 front-loaded DM-RS of configuration type 1 on port 1000, and PDSCH not present in a DM-RS symbol,
 except for a 2-symbol type B allocation where PDSCH is present in the DM-RS symbol. -/
-@[req "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-005" "REQ-38214-5.1.6.2-006"]
 structure DlFallbackDmrs where
   additionalPosition : Nat
   type : DmrsType
   port : Nat
+  frontLoadedSymbols : Nat
+  /-- The other orthogonal ports carry no PDSCH for another UE. -/
+  remainingPortsUnused : Bool
   pdschInDmrsSymbol : Bool
   deriving DecidableEq, Repr
 
+/-- The values of the default assumption. -/
+@[req "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-005" "REQ-38214-5.1.6.2-006"]
 def dlFallbackDmrs (durationSyms : Nat) (mappingTypeB : Bool) : DlFallbackDmrs :=
-  { additionalPosition := 2, type := .type1, port := 1000,
-    pdschInDmrsSymbol := durationSyms == 2 && mappingTypeB }
+  { additionalPosition := 2, type := .type1, port := 1000, frontLoadedSymbols := 1,
+    remainingPortsUnused := true, pdschInDmrsSymbol := durationSyms == 2 && mappingTypeB }
 
 /-- Number of DM-RS CDM groups without data of a fallback PDSCH: all REs of the DM-RS symbols are
 unavailable (2 groups of type 1), except for a 2-symbol type B allocation where only the CDM group 0
 of the single DM-RS port 1000 is without data. -/
-@[req "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-006"]
+@[req "REQ-38214-5.1.6.2-006"]
 def dlFallbackCdmGroupsWithoutData (durationSyms : Nat) (mappingTypeB : Bool) : Nat :=
   if (dlFallbackDmrs durationSyms mappingTypeB).pdschInDmrsSymbol then 1 else 2
 

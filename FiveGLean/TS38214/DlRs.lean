@@ -42,14 +42,14 @@ def ReRegion.overlaps (a b : ReRegion) : Bool := a.sharesSymbol b && a.prbs.any 
 
 /-- CSI-RS and a CORESET: with `repetition` `on` no shared symbol at all, otherwise
 no shared PRB in a shared symbol. -/
-@[req "REQ-38214-5.1.6.1-002" "REQ-38214-5.1.6.1-005"]
+@[req "REQ-38214-5.1.6.1-005"]
 def csiRsCoresetOk (repetitionOn : Bool) (csiRs coreset : ReRegion) : Bool :=
   if repetitionOn then !csiRs.sharesSymbol coreset else !csiRs.overlaps coreset
 
 /-- A CSI-RS sharing a symbol with the search space of a CORESET may assume the
 `typeD` QCL of its PDCCH DM-RS, of the first TCI state when there are two; also
 across intra-band CCs. -/
-@[req "REQ-38214-5.1.6.1-003" "REQ-38214-5.1.6.1-004"]
+@[req "REQ-38214-5.1.6.1-003"]
 def csiRsDefaultState (typeDApplicable : Bool) (coresetStates : List Nat) : Option Nat :=
   if typeDApplicable then coresetStates.head? else none
 
@@ -76,8 +76,7 @@ structure CsiDrxContext where
 
 /-- The most recent CSI occasion counts when it is in DRX active time or, for the
 configured periodic reports of a sleeping UE, in the on-duration interval. -/
-@[req "REQ-38214-5.1.6.1-007" "REQ-38214-5.1.6.1-008" "REQ-38214-5.1.6.1-009"
-  "REQ-38214-5.1.6.1-010"]
+@[req "REQ-38214-5.1.6.1-008" "REQ-38214-5.1.6.1-009" "REQ-38214-5.1.6.1-010"]
 def csiOccasionUsable (c : CsiDrxContext) (inActiveTime inOnDurationWindow : Bool) : Bool :=
   let relaxed := c.wakeUpMonitoring && c.periodicReport && c.onDurationNotStarted &&
     ((c.otherCsiWhenAsleep && !c.l1RsrpQuantity) || (c.l1RsrpWhenAsleep && c.l1RsrpQuantity))
@@ -89,8 +88,9 @@ theorem csiOccasionUsable_active (c : CsiDrxContext) (w : Bool) :
 /-- With cell DTX, CSI-RS of reports with `RI`, `cjtc-P` or `csi-PAI-r19` are not
 expected in non-active periods, and the most recent occasion is in an active one. -/
 @[req "REQ-38214-5.1.6.1-011" "REQ-38214-5.1.6.1-012"]
-def cellDtxCsiRsUsable (dtxActivated needsOccasion activePeriod : Bool) : Bool :=
-  !(dtxActivated && needsOccasion) || activePeriod
+def cellDtxCsiRsUsable (cellDtxActivated periodicOrSemiPersistent reportsRiCjtcPOrCsiPai
+    activePeriod : Bool) : Bool :=
+  !(cellDtxActivated && periodicOrSemiPersistent && reportsRiCjtcPOrCsiPai) || activePeriod
 
 /-! ### CSI-RS for tracking (clause 5.1.6.1.1) -/
 
@@ -111,6 +111,7 @@ def idleTrsShapeOk (fr2 noTwoConsecutiveDlSlots : Bool) (nrofResources : Nat)
 
 /-- The pairs of CSI-RS symbols of a tracking slot: in FR1 and FR2, or only in
 FR2. -/
+@[req "REQ-38214-5.1.6.1.1-032" "REQ-38214-5.1.6.1.1-033" "REQ-38214-5.1.6.1.1-034"]
 def trsSymbolPairs (fr2 : Bool) : List (Nat × Nat) :=
   [(4, 8), (5, 9), (6, 10)] ++
     if fr2 then [(0, 4), (1, 5), (2, 6), (3, 7), (7, 11), (8, 12), (9, 13)] else []
@@ -121,16 +122,14 @@ def trsSymbolsOk (fr2 : Bool) (l : Nat × Nat) : Bool := (trsSymbolPairs fr2).co
 
 /-- The second symbol is 4 after the first, `firstOFDMSymbolInTimeDomain + 4`, so
 the idle TRS symbols follow from the first one. -/
-@[req "REQ-38214-5.1.6.1.1-032" "REQ-38214-5.1.6.1.1-033" "REQ-38214-5.1.6.1.1-034"
-  "REQ-38214-5.1.6.1.1-035"]
+@[req "REQ-38214-5.1.6.1.1-035"]
 theorem trsSymbols_spacing (fr2 : Bool) (l : Nat × Nat) (h : trsSymbolsOk fr2 l = true) :
     l.2 = l.1 + 4 := by
   have h' : ∀ p ∈ trsSymbolPairs fr2, p.2 = p.1 + 4 := by cases fr2 <;> decide
   exact h' l (List.mem_of_elem_eq_true h)
 
 /-- Each tracking resource has one port and density 3. -/
-@[req "REQ-38214-5.1.6.1.1-016" "REQ-38214-5.1.6.1.1-020" "REQ-38214-5.1.6.1.1-030"
-  "REQ-38214-5.1.6.1.1-036"]
+@[req "REQ-38214-5.1.6.1.1-020" "REQ-38214-5.1.6.1.1-036"]
 def trsResourceFormatOk (ports density : Nat) : Bool := ports == 1 && density == 3
 
 /-- The bandwidth `X` of a tracking or fast activation CSI-RS. -/
@@ -147,7 +146,7 @@ structure TrsBandwidthContext where
 
 /-- The allowed bandwidths: `min(52, N_BWP)` or `N_BWP` (48 instead of 52 with shared
 spectrum), or at least 28 or 32 RBs with the additional bandwidth capability. -/
-@[req "REQ-38214-5.1.6.1.1-021" "REQ-38214-5.1.6.1.1-022"]
+@[req "REQ-38214-5.1.6.1.1-022"]
 def trsBandwidthOk (c : TrsBandwidthContext) (x : Nat) : Bool :=
   if c.sharedSpectrumFr1 then x == min 48 c.bwpSize || x == c.bwpSize
   else if c.narrow52Paired && c.set1 then decide (28 ≤ x ∧ x ≤ 52)
@@ -157,6 +156,14 @@ def trsBandwidthOk (c : TrsBandwidthContext) (x : Nat) : Bool :=
 /-- With a narrower `X < 52`, at most 4 DL PRBs are outside the CSI-RS. -/
 def trsNarrowOk (c : TrsBandwidthContext) (x dlOutside : Nat) : Bool :=
   !(c.narrow52Paired && decide (x < 52)) || decide (dlOutside ≤ 4)
+
+/-- The whole bandwidth restriction: an allowed `X`, and with `X < 52` on a 52-RB
+carrier at most 4 DL PRBs outside it and the same RBs for every resource. -/
+@[req "REQ-38214-5.1.6.1.1-021"]
+def trsBandwidthAllowed (c : TrsBandwidthContext) (x dlOutside : Nat) (sameRbSet : Bool) :
+    Bool :=
+  trsBandwidthOk c x && trsNarrowOk c x dlOutside &&
+    (!(c.narrow52Paired && decide (x < 52)) || sameRbSet)
 
 /-- The periodicities `2^μ · {10, 20, 40, 80}` slots, without the shortest when the
 bandwidth exceeds 52 RBs. -/
@@ -187,14 +194,14 @@ structure TrsResource where
 
 /-- A periodic set: the same periodicity, bandwidth and subcarrier location; the
 antenna port with the same index is the same in all resources. -/
-@[req "REQ-38214-5.1.6.1.1-002" "REQ-38214-5.1.6.1.1-007"]
+@[req "REQ-38214-5.1.6.1.1-007"]
 def periodicTrsSetOk (rs : List TrsResource) : Bool :=
   rs.all fun a => rs.all fun b =>
     a.period == b.period && a.bandwidth == b.bandwidth && a.subcarrier == b.subcarrier
 
 /-- A periodic set with an aperiodic one: the same bandwidth and RB location, the
 same number of resources overall and per slot. -/
-@[req "REQ-38214-5.1.6.1.1-006" "REQ-38214-5.1.6.1.1-008" "REQ-38214-5.1.6.1.1-010"]
+@[req "REQ-38214-5.1.6.1.1-010"]
 def aperiodicTrsPairOk (periodic aperiodic : List TrsResource) (perSlotP perSlotA : List Nat) :
     Bool :=
   periodicTrsSetOk periodic && periodic.length == aperiodic.length && perSlotP == perSlotA &&
@@ -203,8 +210,9 @@ def aperiodicTrsPairOk (periodic aperiodic : List TrsResource) (perSlotP perSlot
 /-- With a periodic set in two slots, `aperiodicTriggeringOffset` gives the slot of
 the first two resources; the other two follow in the next slot. -/
 @[req "REQ-38214-5.1.6.1.1-011"]
-def aperiodicTrsSlots (triggerSlot offset : Nat) : List Nat :=
-  [triggerSlot + offset, triggerSlot + offset + 1]
+def aperiodicTrsSlots (periodicFourInTwoSlots : Bool) (triggerSlot offset : Nat) : List Nat :=
+  if periodicFourInTwoSlots then [triggerSlot + offset, triggerSlot + offset + 1]
+  else [triggerSlot + offset]
 
 /-- The beam switching offset: `beamSwitchTiming` plus `d · 2^μCSIRS / 2^μPDCCH` when
 the PDCCH numerology is smaller, in CSI-RS symbols. -/
@@ -239,8 +247,6 @@ def trsReportConfigOk (aperiodic timeRestriction repetition : Bool) (q : Option 
         else q == .tdcp || q == .cjtcDd || q == .cjtcF || q == .cjtcDdF
 
 /-- The configuration of TRS occasions for idle and inactive UEs. -/
-@[req "REQ-38214-5.1.6.1.1-026" "REQ-38214-5.1.6.1.1-037" "REQ-38214-5.1.6.1.1-039"
-  "REQ-38214-5.1.6.1.1-054"]
 structure TrsOccasionSet where
   nrofRbs : Nat
   startingRb : Nat
@@ -255,7 +261,7 @@ structure TrsOccasionSet where
 
 /-- The frequency location is not restricted by the initial DL BWP, but the UE need
 not receive occasions outside it. -/
-@[req "REQ-38214-5.1.6.1.1-038" "REQ-38214-5.1.6.1.1-040" "REQ-38214-5.1.6.1.1-041"]
+@[req "REQ-38214-5.1.6.1.1-041"]
 def trsOccasionMandatory (s : TrsOccasionSet) (bwpStart bwpSize : Nat) : Bool :=
   decide (bwpStart ≤ s.startingRb ∧ s.startingRb + s.nrofRbs ≤ bwpStart + bwpSize)
 
@@ -280,16 +286,20 @@ def trsOccasionAssumption (initialBwpScs : Nat) (s : TrsOccasionSet) (typeD : Bo
 /-- Fast SCell activation resources follow the restrictions of CSI-RS for
 tracking. -/
 @[req "REQ-38214-5.1.6.1.1.1-002"]
-def fastScellTrsOk (fr2 noTwoDl : Bool) (perSlot : List Nat) (l : Nat × Nat) (ports density : Nat) :
-    Bool :=
-  trsShapeOk fr2 noTwoDl perSlot && trsSymbolsOk fr2 l && trsResourceFormatOk ports density
+def fastScellTrsOk (fr2 noTwoDl : Bool) (perSlot : List Nat) (l : Nat × Nat) (ports density : Nat)
+    (bw : TrsBandwidthContext) (x dlOutside : Nat) (sameRbSet : Bool)
+    (offsets : List (Int × Int)) : Bool :=
+  trsShapeOk fr2 noTwoDl perSlot && trsSymbolsOk fr2 l && trsResourceFormatOk ports density &&
+    trsBandwidthAllowed bw x dlOutside sameRbSet && trsPowerOk offsets
 
 /-! ### CSI-RS for L1-RSRP and beam management (clause 5.1.6.1.2) -/
 
-/-- With `repetition` `on` the resources use the same downlink spatial filter; with
-`off` the UE makes no such assumption. -/
+/-- With `repetition` `on`, two resources of the set, which are in different symbols, may
+be assumed sent with the same downlink spatial filter; with `off` there is no such
+assumption. -/
 @[req "REQ-38214-5.1.6.1.2-001" "REQ-38214-5.1.6.1.2-002"]
-def sameSpatialFilterAssumed (repetitionOn : Bool) : Bool := repetitionOn
+def sameTxFilterAssumed (repetitionOn : Bool) (a b : ReRegion) : Bool :=
+  repetitionOn && !a.sharesSymbol b
 
 /-- Resources of a repetition set (without `trs-Info`) have one and the same number
 of ports, 1 or 2. -/
@@ -299,7 +309,7 @@ def repetitionPortsOk (ports : List Nat) : Bool :=
 
 /-- A CSI-RS in the symbols of an SS/PBCH block: `typeD` with it, no shared PRB and
 the same SCS. -/
-@[req "REQ-38214-5.1.6.1.2-004" "REQ-38214-5.1.6.1.2-005"]
+@[req "REQ-38214-5.1.6.1.2-005"]
 def csiRsSsbOk (csiRs ssb : ReRegion) (csiScs ssbScs : Nat) : Bool :=
   !csiRs.overlaps ssb && (!csiRs.sharesSymbol ssb || csiScs == ssbScs)
 
@@ -320,9 +330,13 @@ structure MobilityCsiRs where
 
 /-- The timing reference: the serving cell without `associatedSSB`, else the cell of
 the resource. -/
-@[req "REQ-38214-5.1.6.1.3-001" "REQ-38214-5.1.6.1.3-002"]
+@[req "REQ-38214-5.1.6.1.3-002"]
 def mobilityTimingCell (servingCell : Nat) (r : MobilityCsiRs) : Nat :=
   if r.associatedSsb.isSome then r.cellId else servingCell
+
+/-- A CSI-RS resource is a single antenna port with `cdm-Type` `noCDM`. -/
+@[req "REQ-38214-5.1.6.1.3-017"]
+def mobilityResourceOk (cdmTypeNoCdm : Bool) (ports : Nat) : Bool := cdmTypeNoCdm && ports == 1
 
 /-- A resource whose associated SS/PBCH block is not detected need not be
 monitored. -/
@@ -331,6 +345,14 @@ def mobilityMustMonitor (ssbDetected : Nat → Bool) (r : MobilityCsiRs) : Bool 
   match r.associatedSsb with
   | some s => ssbDetected s
   | none => true
+
+/-- Without `associatedSSB` the UE measures the resource, with the timing of the
+serving cell. -/
+@[req "REQ-38214-5.1.6.1.3-001"]
+theorem mobility_without_associatedSsb (servingCell : Nat) (ssbDetected : Nat → Bool)
+    (r : MobilityCsiRs) (h : r.associatedSsb = none) :
+    mobilityMustMonitor ssbDetected r = true ∧ mobilityTimingCell servingCell r = servingCell := by
+  simp [mobilityMustMonitor, mobilityTimingCell, h]
 
 /-- `isQuasiColocated` gives `typeD` between the block and the CSI-RS, when
 applicable. -/
@@ -379,8 +401,7 @@ def mobilityMaxResources (increasedCapability : Bool) (rs : List MobilityCsiRs) 
 
 /-- A measurement object configuration within the limits, with `associatedSSB` all or
 none in FR2, and every resource single port with `noCDM`. -/
-@[req "REQ-38214-5.1.6.1.3-011" "REQ-38214-5.1.6.1.3-015" "REQ-38214-5.1.6.1.3-016"
-  "REQ-38214-5.1.6.1.3-017"]
+@[req "REQ-38214-5.1.6.1.3-015" "REQ-38214-5.1.6.1.3-016"]
 def mobilityConfigOk (fr2 increased : Bool) (rs : List MobilityCsiRs) : Bool :=
   decide (rs.length ≤ mobilityMaxResources increased rs) &&
     (!fr2 || rs.all (·.associatedSsb.isSome) || rs.all (·.associatedSsb.isNone)) &&
@@ -418,7 +439,7 @@ inductive DlDmrsType where
 
 /-- The configured type: `dmrs-TypeEnh` selects the enhanced variant of
 `dmrs-Type`. -/
-@[req "REQ-38214-5.1.6.2-007" "REQ-38214-5.1.6.2-008"]
+@[req "REQ-38214-5.1.6.2-008"]
 def configuredDmrsType (type2 enh : Bool) : DlDmrsType :=
   match type2, enh with
   | false, false => .type1
@@ -475,17 +496,24 @@ def freePorts (t : DlDmrsType) (tbl : PortTable) (codewords index : Nat) : FreeP
   else .noAssumption
 
 /-- With two codewords the UE may assume all remaining ports free, for every type. -/
-@[req "REQ-38214-5.1.6.2-019" "REQ-38214-5.1.6.2-024" "REQ-38214-5.1.6.2-029"
-  "REQ-38214-5.1.6.2-034"]
+@[req "REQ-38214-5.1.6.2-029" "REQ-38214-5.1.6.2-034"]
 theorem freePorts_twoCodewords (t : DlDmrsType) (tbl : PortTable) (i : Nat) :
     freePorts t tbl 2 i = .all := rfl
 
 /-- Enhanced types free only the ports of the indicated CDM groups. -/
-@[req "REQ-38214-5.1.6.2-028" "REQ-38214-5.1.6.2-033"]
+@[req "REQ-38214-5.1.6.2-028"]
 theorem freePorts_enhanced_one (tbl : PortTable) (i : Nat)
     (h : (loneUeIndices .eType1 tbl).contains i = true) :
     freePorts .eType1 tbl 1 i = .ofIndicatedCdmGroups := by
   have h' : i ∈ loneUeIndices .eType1 tbl := List.mem_of_elem_eq_true h
+  simp [freePorts, h']
+
+/-- The same for enhanced type 2. -/
+@[req "REQ-38214-5.1.6.2-033"]
+theorem freePorts_enhanced_two (tbl : PortTable) (i : Nat)
+    (h : (loneUeIndices .eType2 tbl).contains i = true) :
+    freePorts .eType2 tbl 1 i = .ofIndicatedCdmGroups := by
+  have h' : i ∈ loneUeIndices .eType2 tbl := List.mem_of_elem_eq_true h
   simp [freePorts, h']
 
 /-- The CDM groups without data indicated by the value 1, 2 or 3 of the port
@@ -505,8 +533,7 @@ def fdmEvenPrbsRequired (receptionSchemeCapability withoutRestrictionCapability 
   !receptionSchemeCapability || !withoutRestrictionCapability
 
 /-- The `(start, size)` PRB sets of the two TCI states satisfy the assumption. -/
-@[req "REQ-38214-5.1.6.2-036" "REQ-38214-5.1.6.2-037" "REQ-38214-5.1.6.2-038"
-  "REQ-38214-5.1.6.2-039"]
+@[req "REQ-38214-5.1.6.2-037" "REQ-38214-5.1.6.2-039"]
 def fdmPrbSetsOk (schemeCapability unrestrictedCapability : Bool) (sets : List (Nat × Nat)) :
     Bool :=
   !fdmEvenPrbsRequired schemeCapability unrestrictedCapability ||
@@ -579,7 +606,7 @@ def coDmrsEnhOk (mine other : CoScheduledDmrs) : Bool :=
 
 /-- Two overlapping PDSCHs of two `coresetPoolIndex` values use the same DM-RS
 symbol layout and type, and no CDM group with two TCI states. -/
-@[req "REQ-38214-5.1.6.2-065" "REQ-38214-5.1.6.2-066" "REQ-38214-5.1.6.2-067"]
+@[req "REQ-38214-5.1.6.2-066" "REQ-38214-5.1.6.2-067"]
 def multiPdschDmrsOk (a b : CoScheduledDmrs) (statesPerCdmGroup : List Nat) : Bool :=
   coDmrsSymbolsOk a b && a.dmrsType == b.dmrsType && statesPerCdmGroup.all (· ≤ 1)
 
@@ -595,7 +622,7 @@ def dmrsPci (serving additional : Nat) (stateAdditional : Bool) : Nat :=
 
 /-- DM-RS with an SS/PBCH block of the same PCI in the same symbols: `typeD` with it,
 no shared RE; 240 kHz blocks always have a different SCS from the DM-RS. -/
-@[req "REQ-38214-5.1.6.2-060" "REQ-38214-5.1.6.2-061"]
+@[req "REQ-38214-5.1.6.2-061"]
 def dmrsSsbOk (dmrs ssb : ReRegion) (dmrsScsKhz ssbScsKhz : Nat) : Bool :=
   !dmrs.overlaps ssb && (ssbScsKhz != 240 || dmrsScsKhz != ssbScsKhz)
 
@@ -607,13 +634,13 @@ def dmrsPortsQclWithSsb (ports : List Nat) (twoStates twoPools : Bool) : Nat :=
 
 /-- With two states and ports in two CDM groups (no repetition number, no SFN), the
 first state goes with the group of the first indicated port. -/
-@[req "REQ-38214-5.1.6.2-068" "REQ-38214-5.1.6.2-069"]
+@[req "REQ-38214-5.1.6.2-069"]
 def tciStateOfCdmGroup (firstPortGroup : Nat) (states : Nat × Nat) (group : Nat) : Nat :=
   if group == firstPortGroup then states.1 else states.2
 
 /-- With rank 1 and `dmrs-FD-OCC-DisabledForRank1-PDSCH` the ports of other frequency
 codes of the CDM group are free; not with `dmrs-TypeEnh`. -/
-@[req "REQ-38214-5.1.6.2-070" "REQ-38214-5.1.6.2-071"]
+@[req "REQ-38214-5.1.6.2-071"]
 def fdOccDisabledOk (disabled enh : Bool) : Bool := !(disabled && enh)
 
 /-- In SBFD symbols the DM-RS sequence maps to the assigned PRBs inside both the
