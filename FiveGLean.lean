@@ -497,6 +497,9 @@ import FiveGLean.TS36331.PagingReception
 import FiveGLean.TS36331.MobilityFromEutra
 import FiveGLean.TS36331.RejectReception
 import FiveGLean.TS36331.ReestablishmentSteps
+import FiveGLean.TS36331.SiReception
+import FiveGLean.TS36331.NbBarring
+import FiveGLean.TS36331.ReestablishmentRequest
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
