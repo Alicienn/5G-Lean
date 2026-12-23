@@ -52,6 +52,7 @@ def autsOf (st : MilenageUsim) (rand : Octets) : Octets :=
 /-- The USIM: answer and new state. A malformed or forged AUTN gives a MAC failure, a
 correct MAC with a stale or too large SQN gives a synch failure with AUTS and leaves the state
 unchanged. -/
+@[req "REQ-33501-6.1.3.1-012" "REQ-33501-6.1.3.2.0-014"]
 def usimRun (delta : Nat) (st : MilenageUsim) (rand autn : Octets) : UsimAnswer × MilenageUsim :=
   if autn.length ≠ 16 then (.macFailure, st)
   else if !macOk st rand autn then (.macFailure, st)
@@ -121,6 +122,113 @@ theorem forged_autn_mac_failure (delta : Nat) (st : MilenageUsim) (rand autn snn
   by_cases h1 : autn.length = 16
   · simp [ueAuthenticate, usimOf, usimRun, h1, h]
   · simp [ueAuthenticate, usimOf, usimRun, h1]
+
+/-! ## The vector of the ARPF for the same key -/
+
+/-- The values the ARPF computes from K for one vector. -/
+structure ArpfQuintet where
+  autn : Octets
+  xres : Octets
+  ck : Octets
+  ik : Octets
+
+/-- The ARPF builds `AUTN = (SQN xor AK) || AMF || MAC` and XRES, CK, IK from K. -/
+def arpfAv (k opc rand sqn amf : Octets) : ArpfQuintet :=
+  { autn := xorBytes sqn (f5 k opc rand) ++ amf ++ f1 k opc rand sqn amf
+    xres := f2 k opc rand
+    ck := f3 k opc rand
+    ik := f4 k opc rand }
+
+/-- The AMF field with its separation bit set to 1. -/
+def setSeparationBit (amf : Octets) : Octets := (amf.headD 0 ||| 0x80) :: amf.drop 1
+
+/-- A vector for EAP-AKA' or 5G AKA has an AUTN whose separation bit is 1. -/
+@[req "REQ-33501-6.1.3.1-001"]
+theorem arpfAv_separation_bit (k opc rand sqn amf : Octets) (hs : sqn.length = 6)
+    (h5 : (f5 k opc rand).length = 6) :
+    separationBit (arpfAv k opc rand sqn (setSeparationBit amf)).autn = true := by
+  have hx : (xorBytes sqn (f5 k opc rand)).length = 6 := by
+    have := Snow3G.xorBytes_length sqn (f5 k opc rand)
+    omega
+  have hd : (arpfAv k opc rand sqn (setSeparationBit amf)).autn.drop 6 =
+      setSeparationBit amf ++ f1 k opc rand sqn (setSeparationBit amf) := by
+    simp only [arpfAv, List.append_assoc]
+    exact List.drop_left' hx
+  have hb : ∀ b : UInt8, (b ||| 0x80) &&& 0x80 != 0 := by
+    intro b
+    revert b
+    decide
+  unfold separationBit
+  rw [hd]
+  simpa [setSeparationBit] using hb (amf.headD 0)
+
+/-- 5G AKA: the UDM/ARPF derives K_AUSF from the CK and IK it computes from K. -/
+@[req "REQ-33501-6.2.2.1-006"]
+def arpfHeAv (k opc rand sqn amf snn : Octets) : HeAv :=
+  let v := arpfAv k opc rand sqn (setSeparationBit amf)
+  udmHeAv rand v.autn v.xres v.ck v.ik snn
+
+/-- EAP-AKA': the ARPF derives CK' and IK' from the CK and IK it computes from K. -/
+def arpfAvPrime (k opc rand sqn amf snn : Octets) : Option AvPrime :=
+  let v := arpfAv k opc rand sqn (setSeparationBit amf)
+  udmAvPrime rand v.autn v.xres v.ck v.ik snn
+
+/-- The ARPF derives from K: CK' and IK' for EAP-AKA', K_AUSF for 5G AKA. -/
+@[req "REQ-33501-6.2.2.1-003"]
+theorem arpf_derives_from_k (k opc rand sqn amf snn : Octets) (hs : sqn.length = 6)
+    (h5 : (f5 k opc rand).length = 6) :
+    let autn := (arpfAv k opc rand sqn (setSeparationBit amf)).autn
+    (arpfHeAv k opc rand sqn amf snn).kausf =
+        Kdf.kausf (f3 k opc rand) (f4 k opc rand) snn (sqnXorAk autn) ∧
+      ∃ av, arpfAvPrime k opc rand sqn amf snn = some av ∧
+        (av.ck', av.ik') = Kdf.ckIkPrime (f3 k opc rand) (f4 k opc rand) snn (sqnXorAk autn) := by
+  have hb := arpfAv_separation_bit k opc rand sqn amf hs h5
+  refine ⟨rfl, ?_⟩
+  unfold arpfAvPrime udmAvPrime
+  simp only [hb, ite_true]
+  exact ⟨_, rfl, rfl⟩
+
+/-- The USIM holds the same K as the ARPF: it accepts a fresh vector of the ARPF and
+computes from K the CK, IK and RES the network expects, which it hands to the ME. -/
+@[req "REQ-33501-6.2.2.2-001" "REQ-33501-6.2.2.2-002" "REQ-33501-6.1.3.2.0-015" "REQ-33501-6.1.3.1-013"]
+theorem usim_accepts_arpfAv (delta : Nat) (st : MilenageUsim) (rand sqn amf : Octets)
+    (hs : sqn.length = 6) (ha : amf.length = 2) (h5 : (f5 st.k st.opc rand).length = 6)
+    (h1 : (f1 st.k st.opc rand sqn amf).length = 8)
+    (hfresh : st.sqnMs < octetsToNat sqn ∧ octetsToNat sqn ≤ st.sqnMs + delta) :
+    let v := arpfAv st.k st.opc rand sqn amf
+    (usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik := by
+  have hx : (xorBytes sqn (f5 st.k st.opc rand)).length = 6 := by
+    have := Snow3G.xorBytes_length sqn (f5 st.k st.opc rand)
+    omega
+  have hlen : (arpfAv st.k st.opc rand sqn amf).autn.length = 16 := by
+    simp only [arpfAv, List.length_append]
+    omega
+  have htake : (arpfAv st.k st.opc rand sqn amf).autn.take 6 =
+      xorBytes sqn (f5 st.k st.opc rand) := by
+    simp only [arpfAv, List.append_assoc]
+    exact List.take_left' hx
+  have hsqn : autnSqn st rand (arpfAv st.k st.opc rand sqn amf).autn = sqn := by
+    unfold autnSqn
+    rw [htake]
+    exact Snow3G.xorBytes_xorBytes _ _ (by omega)
+  have hamf : autnAmf (arpfAv st.k st.opc rand sqn amf).autn = amf := by
+    unfold autnAmf
+    simp only [arpfAv, List.append_assoc]
+    rw [List.drop_left' hx]
+    exact List.take_left' ha
+  have hmac : autnMac (arpfAv st.k st.opc rand sqn amf).autn = f1 st.k st.opc rand sqn amf := by
+    unfold autnMac
+    simp only [arpfAv]
+    refine List.drop_left' ?_
+    simp only [List.length_append]
+    omega
+  have hok : macOk st rand (arpfAv st.k st.opc rand sqn amf).autn = true := by
+    simp [macOk, hsqn, hamf, hmac]
+  change (usimRun delta st rand (arpfAv st.k st.opc rand sqn amf).autn).1 =
+    .ok (f2 st.k st.opc rand) (f3 st.k st.opc rand) (f4 st.k st.opc rand)
+  unfold usimRun
+  dsimp only
+  rw [ite_eq_right (by omega), ite_eq_right (by simp [hok]), ite_eq_left (by rw [hsqn]; exact hfresh)]
 
 /-! ## Resynchronisation at the home network -/
 

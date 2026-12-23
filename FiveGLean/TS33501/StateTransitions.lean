@@ -371,6 +371,6 @@ def resumedBearers (before : UpActivation) : ResumedBearers :=
 RRC_INACTIVE needs a fresh {NCC, NH} from a Path Switch, whose NCC goes into the
 RRCRelease. -/
 @[req "REQ-33501-6.8.2.2.2-004" "REQ-33501-6.8.2.2.2-005"]
-def ranuReleaseNcc (pathSwitchPair : NhWithCounter) : Fin 8 := pathSwitchPair.ncc
+def ranuReleaseNcc (pathSwitchPair : Octets × Fin 8) : Fin 8 := pathSwitchPair.2
 
 end FiveGLean.TS33501

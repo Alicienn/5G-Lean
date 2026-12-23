@@ -71,6 +71,13 @@ theorem horizontal_contents (s : SourceAmf) :
       r.pair = initialChain (kgnb r.kamf reservedCount .threeGpp) := by
   simp [sourceHandoverRequired]
 
+/-- With the current K_AMF and keys in use, the source AMF sends the next {NH, NCC} to the
+target AMF. -/
+@[req "REQ-33501-6.2.2.1-020"]
+theorem target_amf_gets_nh_and_ncc (s : SourceAmf) (h : s.kamfNotInSync = false) :
+    (sourceHandoverRequired s false).1.pair = s.chain.next s.kamf := by
+  simp [sourceHandoverRequired, h]
+
 /-- The NAS Container of the N2 handover. -/
 structure Nasc where
   kamfChangeFlag : Bool
@@ -121,6 +128,12 @@ def targetAmfContext (m : CreateUeContext) (kept : Nat × Nat) (needsContainer :
     TargetAmf :=
   let c := if m.keyAmfHDerivationInd then (0, 0) else kept
   { kamf := m.kamf, ulCount := c.1, dlCount := c.2 + (if needsContainer then 1 else 0) }
+
+/-- After a horizontal derivation the receiving AMF uses K_AMF' as its K_AMF. -/
+@[req "REQ-33501-6.2.2.1-015"]
+theorem target_amf_uses_kamf_prime (s : SourceAmf) (kept : Nat × Nat) (needsContainer : Bool) :
+    (targetAmfContext (sourceHandoverRequired s true).1 kept needsContainer).kamf =
+      kamfPrime s.kamf (.handover s.dlCount) := rfl
 
 /-- The NASC is built when K_AMF changed horizontally or the algorithms change,
 with the change flag, the received downlink COUNT, ngKSI and algorithms, and a

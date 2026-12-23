@@ -159,6 +159,13 @@ def amfPathSwitchKeys (kamf : Octets) (c : Chain) (newKamf : Option (Octets × U
 @[req "REQ-33501-6.9.2.3.2-015" "REQ-33501-6.9.2.3.2-016" "REQ-33501-6.9.2.3.2-011"]
 def targetStorePair (r : PathSwitchKeys) : Option Chain × Bool := (some r.pair, r.nsci)
 
+/-- With the current K_AMF the AMF computes the next NH and sends it to the target gNB
+with its NCC. -/
+@[req "REQ-33501-6.2.2.1-019"]
+theorem amf_sends_nh_with_ncc (kamf : Octets) (c : Chain) :
+    (amfPathSwitchKeys kamf c none).pair = { key := nextHop kamf c.key, ncc := c.ncc + 1 } :=
+  rfl
+
 theorem nsci_resets_ncc (kamf : Octets) (c : Chain) (k : Octets) (n : UInt32) :
     (amfPathSwitchKeys kamf c (some (k, n))).pair.ncc = 0 := rfl
 

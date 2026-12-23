@@ -120,7 +120,7 @@ inductive UeAnswer where
 /-- The ME forwards (RAND, AUTN) to the USIM, checks the separation bit, then
 computes RES*, K_AUSF and K_SEAF. A USIM failure or a missing separation bit
 produces an Authentication Failure with a cause. -/
-@[req "REQ-33501-6.1.3.2.0-013" "REQ-33501-6.1.3.2.0-017" "REQ-33501-6.1.3.2.0-020"]
+@[req "REQ-33501-6.1.3.2.0-013" "REQ-33501-6.1.3.2.0-017" "REQ-33501-6.1.3.2.0-020" "REQ-33501-6.2.2.2-005"]
 def ueAuthenticate (usim : Usim) (rand autn snn : Octets) : UeAnswer :=
   match usim rand autn with
   | .macFailure => .failure .macFailure
@@ -143,7 +143,7 @@ theorem ueAuthenticate_cases (usim : Usim) (rand autn snn : Octets) :
   | failure c => exact Or.inr ⟨c, rfl⟩
 
 /-- The keys the ME derives after a successful USIM run. -/
-@[req "REQ-33501-6.1.3.2.0-018" "REQ-33501-6.1.3.2.0-019"]
+@[req "REQ-33501-6.1.3.2.0-018" "REQ-33501-6.1.3.2.0-019" "REQ-33501-6.2.2.2-004" "REQ-33501-6.2.2.2-011"]
 theorem ue_keys (usim : Usim) (rand autn snn r kA kS : Octets)
     (h : ueAuthenticate usim rand autn snn = .response r kA kS) :
     ∃ res ck ik, usim rand autn = .ok res ck ik ∧ r = resStar ck ik snn rand res ∧
@@ -283,6 +283,13 @@ def seafHandOver (ngKsi : Nat) (abba : Octets) (knownSupi : Option Octets) :
     | none => none
     | some supi => some { ngKsi, kamf := kamf k supi abba, supi }
 
+/-- As soon as the AUSF confirms the authentication with the SUPI, the SEAF derives K_AMF
+from K_SEAF and hands it to the AMF. -/
+@[req "REQ-33501-6.2.2.1-013"]
+theorem kamf_handed_over_on_success (ksi : Nat) (abba k supi : Octets) :
+    seafHandOver ksi abba none (.success k (some supi)) =
+      some { ngKsi := ksi, kamf := kamf k supi abba, supi } := rfl
+
 /-- No context reaches the AMF after a failed authentication. -/
 theorem no_context_on_failure (ksi : Nat) (abba : Octets) (s : Option Octets) :
     seafHandOver ksi abba s .failure = none := rfl
@@ -307,7 +314,7 @@ theorem suci_context_needs_ausf_supi (ksi : Nat) (abba : Octets) (c : Confirmati
       exact ⟨k, by rw [← h]⟩
 
 /-- The UE derives its K_AMF from its own K_SEAF (Annex A.7). -/
-@[req "REQ-33501-6.1.3.1-030"]
+@[req "REQ-33501-6.1.3.1-030" "REQ-33501-6.2.2.2-014"]
 def ueKamf (kseafUe supi abba : Octets) : Octets := kamf kseafUe supi abba
 
 /-- A run in which the USIM and the UDM/ARPF agree succeeds at every step, and
