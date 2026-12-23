@@ -248,8 +248,7 @@ def bitmapBit (bm : Bytes) (p : Nat × Nat) : Bool :=
 
 /-- "Unassigned bits shall be ignored by a UE. Non-included bits shall be assumed to be zero by
 a UE." Only the assigned positions are consulted. -/
-@[req "REQ-24501-9.11.3.18C-004" "REQ-24501-9.11.3.18C-005" "REQ-24501-9.11.3.18C-007"
-  "REQ-24501-9.11.3.18C-008"]
+@[req "REQ-24501-9.11.3.18C-004" "REQ-24501-9.11.3.18C-005"]
 def EutraPosSib.applicable (bm : Bytes) (t : EutraPosSib) : Bool := bitmapBit bm t.pos
 
 @[req "REQ-24501-9.11.3.18C-007" "REQ-24501-9.11.3.18C-008"]

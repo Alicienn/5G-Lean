@@ -18,6 +18,8 @@ def newReq : Intent := ⟨.new, false, .threeGpp⟩
 #guard mayRequest {} newReq
 #guard refusal { ladnOutside := true } newReq = some .ladnOutside
 #guard refusal { regEmergency := fun _ => true } newReq = some .nonEmergencyWhileEmergencyReg
+-- the ban is on the current access only
+#guard mayRequest { regEmergency := fun a => a == .threeGpp } ⟨.new, false, .nonThreeGpp⟩
 #guard refusal { hasEmergencyPdu := true } ⟨.new, true, .threeGpp⟩ = some .secondEmergency
 -- an emergency PDU session may be transferred even if one exists
 #guard mayRequest { hasEmergencyPdu := true } ⟨.handover, true, .nonThreeGpp⟩
@@ -117,6 +119,8 @@ def view1 : ReqView :=
 #guard (smfAccept view1 { alwaysOnNeeded := true } false false).map (·.alwaysOn) = some (some ⟨true⟩)
 #guard (smfAccept { view1 with requestType := .initialEmergencyRequest } { defaultSsc := .mode3 } false false).map (·.ssc) = some .mode1
 #guard (smfAccept view1 { cpOnly := true } false false).map (·.cpOnly) = some true
+#guard (smfAccept view1 { maSession := true } false false).map (·.atsss.isSome) = some true
+#guard (smfAccept view1 {} false false).map (·.atsss.isSome) = some false
 #guard (smfAccept view1 {} false false).bind (·.pduAddress) =
   some ⟨.ipv4v6 [0, 0, 0, 0, 0, 0, 0, 1] [10, 0, 0, 1], none⟩
 
@@ -251,6 +255,10 @@ def stored0 : Stored := {}
 -- disaster roaming: mapped contexts deleted locally
 #guard (handle { disasterRoaming := true } newReq reqLit .ipv4 stored0
   { acc1 with mapped := some [⟨5, .create, false, []⟩] }).stored.mapped == []
+-- no mapped context goes with the default QoS rule: the stored EBIs are deleted
+#guard (handle accCfg newReq reqLit .ipv4 stored0
+  { acc1 with flows := some [⟨2, .create, true, [.epsBearerId 5]⟩], mapped := some [⟨5, .create, false, []⟩] }).stored.flows
+  == [⟨2, .create, true, []⟩]
 -- combined modification request
 #guard (combine 85 [.deleteRule 1 83, .deleteEps 5 41]).2 == some 85
 #guard (combine 85 [.deleteRule 1 83]).2 == none
