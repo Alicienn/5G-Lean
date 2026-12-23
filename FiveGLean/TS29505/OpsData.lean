@@ -273,7 +273,8 @@ theorem authenticationSoRGet_answers200SorData :
 def authenticationSoRPatch : Operation where
   resource := authenticationSoR
   method := .patch
-  query := []
+  query := [
+      ⟨"supported-features", "SupportedFeatures", .optional, "0..1"⟩]
   requestBody := [
       ⟨"array(PatchItem)", .mandatory, "1..N"⟩]
   responses := [

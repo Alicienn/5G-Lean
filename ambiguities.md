@@ -6785,6 +6785,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2950508: TS 29.505 success status of the GET of an individual EE group subscription
+
+- **TS / clause**: TS 29.505, clause 5.2.19A.3.4 (table 5.2.19A.3.4-3)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: error
+- **Issue**: The table lists "204 OK" with a mandatory response body; 204 is "No Content" and cannot carry one.
+- **Interpretation chosen**: The table is copied as written; the server theorem excludes this one operation (`unanswerable`).
+- **Alternatives**: Read it as 200 OK, which is what the other GET methods list and very likely the intent.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.individualEeGroupSubscriptionGet`, `FiveGLean.TS29505.unanswerable`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
 
 - **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
@@ -6876,6 +6889,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29519.Criterion.alternatives`, `FiveGLean.TS29519.matchesAll_iff_combination`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-2951903: TS 29.519 meaning of `any-ue` set to false in the AM influence data query
+
+- **TS / clause**: TS 29.519, clause 6.2.17.3.1 (REQ-29519-6.2.17.3.1-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The parameter defaults to "false" ("the request is not for any non-roaming UE"), yet the same cell says that the UDR returns only data that contain the Any UE indication. Read literally, a query by SUPI would only return any-UE data.
+- **Interpretation chosen**: The filter applies when `any-ue` is true; false or omitted does not filter, as clause 6.4.2.12 says for the `anyUeInd` of a data filter.
+- **Alternatives**: With false, return only data without the indication (as clause 6.2.15.3.1 does for service parameter data).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29519.amInfluenceByTarget`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
 
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 

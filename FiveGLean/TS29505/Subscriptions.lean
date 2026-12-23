@@ -181,6 +181,9 @@ structure DeleteQuery where
   implicitUnsubscribe : Option Bool := none
   deriving DecidableEq
 
+/-- The note of the parameter table: either `nf-instance-id` or `delete-all-nfs` is included. -/
+def DeleteQuery.valid (q : DeleteQuery) : Bool := q.nfInstanceId.isSome || q.deleteAllNfs.isSome
+
 /-- A stored subscription of a consumer of the UDM, with the `implicitUnsubscribe` it was created
 with. -/
 structure Stored where
@@ -300,9 +303,11 @@ theorem answer_report (cur : List String → Option FiveGLean.TS29504.Record) (r
 
 /-! ### PATCH with partial success (clause 5.2.21.3.2) -/
 
-/-- The content of the answer to a successful `PATCH` of a subscription: an execution report if
-the consumer supports `PatchReport` and some instruction was discarded, else nothing when all
-were applied, else the subscription itself. -/
+/-- The content of the answer to a successful `PATCH` of a subscription. When the server has set a
+value other than the requested one (`adjusted`, for example the confirmed expiry) the
+subscription is returned; else nothing when all instructions were applied, an execution report
+when some were discarded and the consumer supports `PatchReport`, and the subscription
+otherwise. -/
 inductive PatchAnswer where
   | noContent
   | report (discarded : List String)
@@ -310,14 +315,23 @@ inductive PatchAnswer where
   deriving DecidableEq
 
 @[req "REQ-29505-5.2.21.3.2-003"]
-def patchAnswer (supportsPatchReport : Bool) (discarded : List String) (s : DataSubscription) :
-    PatchAnswer :=
-  if discarded.isEmpty then .noContent
+def patchAnswer (supportsPatchReport adjusted : Bool) (discarded : List String)
+    (s : DataSubscription) : PatchAnswer :=
+  if adjusted then .representation s
+  else if discarded.isEmpty then .noContent
   else if supportsPatchReport then .report discarded
   else .representation s
 
 /-- Without `PatchReport`, a partial success returns the subscription object. -/
-theorem patchAnswer_partial (s : DataSubscription) (d : String) (l : List String) :
-    patchAnswer false (d :: l) s = .representation s := rfl
+theorem patchAnswer_partial (a : Bool) (s : DataSubscription) (d : String) (l : List String) :
+    patchAnswer false a (d :: l) s = .representation s := by
+  cases a <;> rfl
+
+/-- `204 No Content` only when nothing was discarded and nothing was set differently. -/
+theorem patchAnswer_noContent (report adjusted : Bool) (discarded : List String)
+    (s : DataSubscription) :
+    patchAnswer report adjusted discarded s = .noContent ↔
+      adjusted = false ∧ discarded = [] := by
+  cases adjusted <;> cases report <;> cases discarded <;> simp [patchAnswer]
 
 end FiveGLean.TS29505
