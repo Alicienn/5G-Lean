@@ -223,6 +223,14 @@ theorem causeFor_l2tpSessionReleased : causeFor .l2tpSessionReleased = 85 := rfl
 @[req "REQ-29244-8.2.1-030"]
 theorem causeFor_restorationResourceUnavailable : causeFor .restorationResourceUnavailable = 86 := rfl
 
+/-- A request to re-establish a session whose resources are not available is refused with the
+restoration cause, by a UP function or an MB-UPF. -/
+@[req "REQ-29244-8.2.1-038" "REQ-29244-8.2.1-040"]
+def restorationRefusal (restorationIndication resourceAvailable : Bool) : Option Nat :=
+  if restorationIndication && !resourceAvailable then
+    some (causeFor .restorationResourceUnavailable)
+  else none
+
 @[req "REQ-29244-8.2.1-031"]
 theorem causeFor_l2tpTunnelAuthFailure : causeFor .l2tpTunnelAuthFailure = 87 := rfl
 
@@ -652,7 +660,7 @@ theorem rtp_overlap_example :
 
 /-- Separating RTCP and RTP of one SSRC with two precedences: the RTCP rule
 (higher precedence) takes the RTCP packets, the SSRC-only rule the rest. -/
-@[req "REQ-29244-8.2.5-056"]
+@[req "REQ-29244-8.2.5-056" "REQ-29244-8.2.5-059"]
 def classifyRtp (rtcpRule rtpRule p : RtpMatch) : Option Bool :=
   if rtcpRule.matches p then some true else if rtpRule.matches p then some false else none
 
@@ -671,6 +679,15 @@ def gateStatus : IeDef := { type := 25, layout := [flags 0x0F] }
 /-- A received gate value: 0 is open, anything else (including the values that
 shall not be sent) is closed. -/
 def gateOpen (v : Nat) : Bool := v == 0
+
+/-- The gate values a sender uses: 0 (open) and 1 (closed). -/
+@[req "REQ-29244-8.2.7-005" "REQ-29244-8.2.7-006"]
+def gateValueSendable (v : Nat) : Bool := v ≤ 1
+
+theorem unsendable_gate_is_closed (v : Nat) (h : gateValueSendable v = false) :
+    gateOpen v = false := by
+  have : v ≠ 0 := by intro e; subst e; simp [gateValueSendable] at h
+  simp [gateOpen, this]
 
 @[req "REQ-29244-8.2.7-003"]
 def ulGateOpen (vs : Env) : Bool := gateOpen (numAt vs 0 / 4 % 4)

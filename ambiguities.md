@@ -2366,7 +2366,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Version**: 19.4.0
 - **Kind**: omission
 - **Issue**: Clause 5.3 says what the UE does when it receives each message within the procedure that expects it (for example `RRCReestablishment` after `RRCReestablishmentRequest`), but not what it does when the message arrives in a state where no such procedure runs (an `RRCResume` in `RRC_CONNECTED`, a `SecurityModeCommand` once AS security is activated, a cell selection result outside re-establishment).
-- **Interpretation chosen**: the UE ignores such events (no state change, no output). The `T304` expiry handler also tests that AS security is activated, which always holds because a reconfiguration with sync is refused without AS security (clause 5.3.1.1 and 5.3.5.8.2).
+- **Interpretation chosen**: the UE ignores such events (no state change, no output). `T304` expiry goes through the radio link failure conditions of clause 5.3.7.1, which always lead to re-establishment there when SRB2 and a DRB are set up, because a reconfiguration with sync is refused without AS security (clauses 5.3.1.1 and 5.3.5.8.2).
 - **Alternatives**: treat the message as a protocol error (clause 10) and trigger a failure procedure.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38331.onInput`, `FiveGLean.TS38331.onExpiry`
@@ -3481,6 +3481,32 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_7_2_576`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-3833101: TS 38.331 radio link monitoring timers at suspension
+
+- **TS / clause**: TS 38.331, clause 5.3.8.3
+- **Version**: 19.4.0
+- **Kind**: omission
+- **Issue**: the actions upon `RRCRelease` with `suspendConfig` stop T380, T319, T316 and other timers, but neither T310, T312 nor T304. Read literally, a T310 started before the suspension keeps running in `RRC_INACTIVE` and, after a quick resume, declares a radio link failure for a cell on which no out-of-sync indication was seen.
+- **Interpretation chosen**: suspension also stops T304, T310 and T312: there is no SpCell in `RRC_INACTIVE`.
+- **Alternatives**: keep the timers running and ignore their expiry outside `RRC_CONNECTED`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcRelease`, `FiveGLean.TS38331.guarded_invariant`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
+
+### AMB-3833102: TS 38.331 RLC failure while waiting for RRCReestablishment
+
+- **TS / clause**: TS 38.331, clauses 5.3.10.3 and 5.3.7.2
+- **Version**: 19.4.0
+- **Kind**: underspecification
+- **Issue**: the RLC indication of the maximum number of retransmissions is radio link failure without any timer condition, so it applies while T301 runs; clause 5.3.7.2, which it then initiates again, does not stop T301.
+- **Interpretation chosen**: the re-establishment procedure is initiated again and T301 is stopped, so that only T311 guards it.
+- **Alternatives**: keep T301 running beside T311, or ignore the indication while T301 runs.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.initiateReestablishment`, `FiveGLean.TS38331.onInput`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
 
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
@@ -7332,6 +7358,42 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Relay.handlePruk`
 
+## AMB-2455414
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.2.3 (requirement REQ-24554-8.2.15.3-560)
+- **Issue**: An intermediate relay forwarding a model B solicitation appends its own user info ID to the path, but no rule makes it discard a solicitation whose path already holds that ID. Only the hop limit bounds a loop, and a looping path would send the establishment request around it. The UE-to-UE procedure of clause 8c has such a rule.
+- **Interpretation chosen**: No check is added; the freedom from loops is proved for paths with distinct relays.
+- **Alternatives**: Discard a solicitation whose path already holds the relay's user info ID.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.forwardSolicitation`, `FiveGLean.TS24554.MultiHop.Chain.nextHop_follows_path`, `FiveGLean.TS24554.MultiHop.Chain.repeated_relay_loops`
+
+## AMB-2455415
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.3.2
+- **Issue**: The path of the discovery response starts with the user info ID and layer-2 ID of the multi-hop remote UE, but the forwarded solicitations only add the intermediate relays, so the multi-hop relay is not given the layer-2 ID of the remote UE.
+- **Interpretation chosen**: The layer-2 ID is a parameter of the response procedure.
+- **Alternatives**: The first intermediate relay adds the source layer-2 ID of the remote UE to the path.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.respond`
+
+## AMB-2455416
+
+- **TS / clause**: TS 24.554 clause 8c.2.1.3.3.3 (requirement REQ-24554-8.2.15.3-913)
+- **Issue**: A relay forwarding a discovery response sets the discoveree info to its own user info ID, so the source end UE does not receive the user info ID of the target end UE that answered.
+- **Interpretation chosen**: The text is followed.
+- **Alternatives**: The relay keeps the discoveree info it received and only rewrites the security and addressing fields.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.EndToEnd.forwardResponse`
+
+## AMB-2455417
+
+- **TS / clause**: TS 24.554 clause 8c.2.8, item e
+- **Issue**: The MAC address of the source end UE is said to be carried in a "PROSE DIRECT LINK SECURITY ESTABLISHMENT ACCEPT" message, which does not exist.
+- **Interpretation chosen**: PROSE DIRECT LINK SECURITY MODE COMPLETE, as on the two other legs (items a and c).
+- **Alternatives**: PROSE DIRECT LINK ESTABLISHMENT ACCEPT, which would carry both addresses.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.Routing.sourceMacIn`
+
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -8714,6 +8776,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.onModification`
 
+### AMB-36423209: handover prepared at the target when the UE returns to the source
+
+- **TS / clause**: TS 36.423, clause 8.2.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: When the UE returns to the source eNB before the UE CONTEXT RELEASE, the source stops TX2RELOCoverall and goes on serving the UE. The text does not say that it cancels the handover, so the target may keep what it prepared.
+- **Interpretation chosen**: The source cancels the prepared handover with HANDOVER CANCEL (clause 8.2.4.1) when it goes on serving the UE.
+- **Alternatives**: the target releases the preparation on a timer of its own, which the specification does not define
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.Mobility.SourceUe.onCancel`, `FiveGLean.E2E.Lte.X2.x2_without_cancel_keeps_preparation`
+
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
 - **TS / clause**: TS 38.401, clause 9.1
@@ -9117,6 +9190,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Kind**: inconsistency
 - **Issue**: For 1 ms victim slots and 900 µs switching time, X1 is 3 slots in tables 8.2.1.2.12-1 and 8.2.4.2.9-1 and 2 slots in table 8.2.2.2.9-1.
 - **Interpretation chosen**: Each table is transcribed as printed.
+### AMB-3813309: TS 38.133 annex A handover tests rest on unstated shared parameters
+
+- **TS / clause**: TS 38.133, A.6.3.1.1 to A.6.3.1.3, A.6.3.1.18, A.7.3.1.1 to A.7.3.1.3 against 6.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec gap
+- **Issue**: The test notes give the interruption time as one number without listing the SSB to PRACH association period used.
+- **Interpretation chosen**: SMTC period 20 ms and association period 10 ms; the same pair reproduces all the linked values.
+- **Affected Lean declarations**: `FiveGLean.TS38133.AnnexA.HandoverTest.limitMs`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-3813310: TS 38.133 annex A FR2-2 handover limit not reproduced
+
+- **TS / clause**: TS 38.133, A.7.3.1.9 and A.7.3.1.10 against 6.1.1.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Both tests state Tinterrupt = 762 ms. With N = 12, SMTC 20 ms and association 10 ms the clause gives 302 ms (intra) and 782 ms (inter). The tests may use other parameters that the note does not state.
+- **Interpretation chosen**: The two limit sentences are not linked to a derivation.
+- **Affected Lean declarations**: `FiveGLean.TS38133.AnnexA.fr2_2_not_reproduced`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
 ### AMB-3322001: the 2G GBA key derivations do not give an FC value
 - **Kind**: spec gap
 - **Issue**: clause I.5.2 writes `RES = KDF (key, "3gpp-gba-res", SRES)` and

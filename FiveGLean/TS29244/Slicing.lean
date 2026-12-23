@@ -33,7 +33,8 @@ structure Up where
 def advertises (u : Up) : Bool := u.perSlice && u.configured
 
 /-- Allocation uses the Network Instance and, when per slice, the S-NSSAI. -/
-@[req "REQ-29244-5.35.1-006" "REQ-29244-5.35.1-007"]
+@[req "REQ-29244-5.35.1-006" "REQ-29244-5.35.1-007"
+  "REQ-29244-5.35.1-011" "REQ-29244-5.35.1-012"]
 def allocationKey (u : Up) (ni : Nat) (snssai : Option Nat) : Key :=
   ⟨ni, if advertises u then snssai else none⟩
 
@@ -53,6 +54,10 @@ structure PpiPdr where
   dscps : List Nat
   ppi : Nat
   deriving DecidableEq, Repr
+
+/-- The PDR of the DSCP codes is associated with a QER carrying their PPI. -/
+@[req "REQ-29244-5.36.1-004"]
+def ppiQer (qerId : Nat) (p : PpiPdr) : Nat × Nat := (qerId, p.ppi)
 
 /-- The DSCP of the DL PDU selects the PPI inserted. -/
 def ppiOf (pdrs : List PpiPdr) (dscp : Nat) : Option Nat :=

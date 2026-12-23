@@ -20,7 +20,11 @@ import FiveGLean.TS38133.AnnexA.CriteriaA6
 import FiveGLean.TS38133.AnnexA.CriteriaA7
 import FiveGLean.TS38133.AnnexA.CriteriaA8
 import FiveGLean.TS38133.AnnexA.CriteriaA9
+import FiveGLean.TS38133.AnnexA.ChoTests
+import FiveGLean.TS38133.AnnexA.HandoverTests
 import FiveGLean.TS38133.AnnexA.PassCriteria
+import FiveGLean.TS38133.AnnexA.ReselectionTests
+import FiveGLean.TS38133.AnnexA.TestSettings
 import FiveGLean.TS38133.IdleMdtCaDc
 import FiveGLean.TS38133.LpWus
 import FiveGLean.TS38133.IdlePositioning

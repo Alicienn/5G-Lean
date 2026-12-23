@@ -163,12 +163,12 @@ inductive FuncCause where
 /-- Convert a `FuncCause` into a `PfcpSessCause` for interoperability with `SessionProc`. -/
 def FuncCause.toSessCause : FuncCause → PfcpSessCause
   | .requestAccepted => .requestAccepted
-  | .invalidFteidAllocationOption => .requestRejected 72
-  | .noEstablishedPfcpAssociation => .requestRejected 73
+  | .invalidFteidAllocationOption => .requestRejected 71
+  | .noEstablishedPfcpAssociation => noAssociationCause
   | .sessionContextNotFound => .sessionContextNotFound
   | .nodeIdMismatch => .unknownNodeId
-  | .gracefulShutdownInProgress => .requestRejected 69
-  | .featureNotSupported => .requestRejected 74
+  | .gracefulShutdownInProgress => .requestRejected 64
+  | .featureNotSupported => .requestRejected 76
   | .rejected _ => .requestRejected 64
 
 /-! ## Clause 5.3: Data Forwarding between CP and UP Functions -/

@@ -200,6 +200,7 @@ conversion leaves blank).
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
 | 26.512 | E.2.5 | `FiveGLean.TS26512.CmcdClass.keys` | - | the reserved CMCD keys of each class are in CTA-5004 section 3, not in TS 26.512 | unchecked |
 | 26.512 | 7.6.4.5 | `FiveGLean.TS26512.base64urlAlphabet` | - | the base64url alphabet is defined in IETF RFC 4648 section 5 | diff (Python base64) |
+| 29.244 | 6.2.6 | `FiveGLean.TS29244.handleCpAssocSetupReq` | - | a changed Recovery Time Stamp of the UP function means it restarted and lost its sessions: the rule is in TS 23.007, not in TS 29.244 | unchecked |
 | 26.512 | 7.6.4.5 | `FiveGLean.Crypto.sha512`, `sha512K`, `sha512H0` | - | SHA-512 is defined in FIPS 180-4 | diff (Python hashlib) |
 | 26.512 | 10.2 | `FiveGLean.TS26512.fiveGmsIop` | - | the URN is defined in TS 26.247 clause 7.3.11 | spec (TS 26.247 V19.1.0) |
 | 26.512 | 7.5.1 | `FiveGLean.TS26512.iso3166` | - | the locator type identifier is defined in TS 26.510 table B.1-1 | spec (TS 26.510 V19.2.0) |
@@ -207,6 +208,8 @@ conversion leaves blank).
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
 | 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
+| 36.331 | 6.7.3.1 | `FiveGLean.TS36331.Fields.NetworkNb.pagingWeightsOk` | | "W" in "nB W <= 16384" is read as the sum of the paging weights of the carriers, as in TS 36.304; this text does not define it | unchecked |
+| 36.331 | 6.3.1 | `FiveGLean.TS36331.Fields.SystemInfo.utcAtUe` | | the sentence says to take the propagation delay from the reference point into account; that the delay is added is an interpretation | unchecked |
 | 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | unchecked |
 | 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
 | 31.102 | 4 (access conditions) | `FiveGLean.TS31102.Card.step` (verify, reset, deactivate, activate) | 3110201 | the commands and the effect of deactivation are those of TS 102 221 and TS 31.101; retry counters and blocking are not modelled | unchecked |

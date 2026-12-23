@@ -55,6 +55,8 @@ structure Delay where
   limitMs : Nat
   /-- test number the sentence restricts itself to, when it names one -/
   test : Option Nat := none
+  /-- the sentence restricts itself to per-UE measurement gaps -/
+  perUeGap : Bool := false
   deriving DecidableEq, Repr
 
 /-- `correct` outcomes out of `total` meet the rate. -/

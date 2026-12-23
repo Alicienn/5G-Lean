@@ -128,6 +128,12 @@ def ReportingFrequencyFlags.perio : Flag := ⟨0, 2⟩
 @[req "REQ-29244-8.2.168-005" "REQ-29244-8.2.168-006"]
 def ReportingFrequencyFlags.reserved : Flag := ⟨0, 3⟩
 
+/-- The defined Reporting Frequency flags leave the spare bits 4 to 8 at "0". -/
+@[req "REQ-29244-8.2.168-009"]
+theorem reportingFrequency_spare_bits_zero (event periodic reserved : Bool) :
+    (if event then 1 else 0) + (if periodic then 2 else 0) + (if reserved then 4 else 0) < 8 := by
+  cases event <;> cases periodic <;> cases reserved <;> decide
+
 @[req "REQ-29244-8.2.168-008"]
 theorem reportingFrequency_several_bits : reportingFrequency.wf [some (.bytes [0x03])] = true := by decide
 
