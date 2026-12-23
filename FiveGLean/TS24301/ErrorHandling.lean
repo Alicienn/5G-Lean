@@ -209,7 +209,7 @@ def ueRejectEbi (m : Message) (e : Ebi) : Option Reaction :=
   if ignoresUncorrelatedReject m && e != .unassigned then some .ignore else none
 
 /-- Information request, notification and default activation. -/
-@[req "REQ-24301-7.3.2-009", req "REQ-24301-7.3.2-014", req "REQ-24301-7.3.2-015",
+@[req "REQ-24301-7.3.2-014", req "REQ-24301-7.3.2-015",
   req "REQ-24301-7.3.2-016"]
 def ueEbiStatus (m : Message) (e : Ebi) (ptiUnassigned : Bool) : Option Reaction :=
   match m with
@@ -283,24 +283,47 @@ def ueMandatory : Message → Option Reaction
 def networkMandatory (m : Message) : Option Reaction :=
   if rejectsBadPti m then some (.reject 96) else none
 
-/-- A deactivation with a mandatory IE error releases the bearer resources; both sides follow the
-procedures. -/
-@[req "REQ-24301-7.5.3-001", req "REQ-24301-7.5.3-006", req "REQ-24301-7.5.3-007"]
+/-- A deactivation with a mandatory IE error releases the bearer resources at the UE. -/
+@[req "REQ-24301-7.5.3-006"]
 def releasesResources (side : Side) (m : Message) : Bool := side = .ue && m = .deactivate
 
-/-- Mandatory IE errors of messages outside clause 7.5.3: the UE returns STATUS #96, the network
-may treat or ignore. -/
-@[req "REQ-24301-7.5.1-001", req "REQ-24301-7.5.1-002"]
+/-- Mandatory IE errors of messages outside clause 7.5.3: the UE returns STATUS #96. -/
+@[req "REQ-24301-7.5.1-002"]
 def ueMandatoryOther (m : Message) : Reaction := (ueMandatory m).getD (.status 96)
 
-/-- The network side. -/
-@[req "REQ-24301-7.5.1-003", req "REQ-24301-7.5.1-004", req "REQ-24301-7.5.1-005",
-  req "REQ-24301-7.5.1-006"]
-def networkMandatoryOther (m : Message) : Reaction := (networkMandatory m).getD .ignoreOrTreat
+/-- What the network may do about a mandatory IE error in a message without its own rule. -/
+inductive NetworkChoice where
+  | tryToTreat
+  | ignoreWithStatus (cause : Nat)
+  deriving DecidableEq, Repr
 
-/-- The ESM container of these messages is only checked for presence and length. -/
+/-- Outside the messages of items e to h the network either tries to treat the message or ignores
+it, returning STATUS #96. -/
+@[req "REQ-24301-7.5.1-004", req "REQ-24301-7.5.1-005", req "REQ-24301-7.5.1-006"]
+def networkMandatoryOther (m : Message) : List NetworkChoice :=
+  if rejectsBadPti m then [] else [.tryToTreat, .ignoreWithStatus 96]
+
+/-- The messages with an ESM message container that the network does not diagnose further. -/
+inductive ContainerMessage where
+  | attachRequest
+  | attachAccept
+  | attachComplete
+  | controlPlaneServiceRequest
+  deriving DecidableEq, Repr
+
+/-- The diagnoses that could be made on an IE. -/
+inductive Diagnosis where
+  | presence
+  | length
+  | syntactical
+  | semantical
+  deriving DecidableEq, Repr
+
+/-- On the ESM message container of these messages only presence and length are checked. -/
 @[req "REQ-24301-7.5.2-001"]
-def checksContainer (presence length _semantics : Bool) : Bool := presence && length
+def containerChecks : ContainerMessage → List Diagnosis
+  | .attachRequest | .attachAccept | .attachComplete
+  | .controlPlaneServiceRequest => [.presence, .length]
 
 /-- An IE of a received message. -/
 structure Ie where

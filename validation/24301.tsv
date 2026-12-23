@@ -2645,3 +2645,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-002	FiveGLean.TS24301.Errors.ueM
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-003	FiveGLean.TS24301.Errors.ueMandatory	a273d6890c9c9410	b5e63f7476c11274	5c2a195d76dae84b	.activateDefault | .activateDedicated | .modify => some (.reject 96)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-004	FiveGLean.TS24301.Errors.ueMandatory	7da339f1bbb41fb4	b5e63f7476c11274	5c2a195d76dae84b	.activateDefault | .activateDedicated | .modify => some (.reject 96)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-005	FiveGLean.TS24301.Errors.ueMandatory	5a812ca8be5da42d	b5e63f7476c11274	5c2a195d76dae84b	.deactivate => some .accept
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-008	FiveGLean.TS24301.Errors.networkMandatory	b84adb7fea8f83e6	8842b62241dc5db1	f95cd3df1a5afa23	if rejectsBadPti m then some (.reject 96)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-009	FiveGLean.TS24301.Errors.networkMandatory	9ea67a38434c5942	8842b62241dc5db1	f95cd3df1a5afa23	if rejectsBadPti m then some (.reject 96)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-010	FiveGLean.TS24301.Errors.networkMandatory	70356ca9e48986b8	8842b62241dc5db1	f95cd3df1a5afa23	if rejectsBadPti m then some (.reject 96)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-011	FiveGLean.TS24301.Errors.networkMandatory	a31ace9252f640f9	8842b62241dc5db1	f95cd3df1a5afa23	if rejectsBadPti m then some (.reject 96)
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-7.5.3-001	FiveGLean.TS24301.Errors.releasesResources	fcf15368e6cb0dff	98fbbe8c3ba51308	757dfae971390ab7	only introduces the list of the UE procedures
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.3-006	FiveGLean.TS24301.Errors.releasesResources	0531cba81ddd78a1	98fbbe8c3ba51308	757dfae971390ab7	side = .ue && m = .deactivate
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-7.5.3-007	FiveGLean.TS24301.Errors.releasesResources	98eb3d8e7b4af837	98fbbe8c3ba51308	757dfae971390ab7	only introduces the list of the network procedures
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-7.5.1-001	FiveGLean.TS24301.Errors.ueMandatoryOther	ab532ebe0109b88a	4ea3f8129f7254c1	1b10f2c8d73f3f0f	only introduces the list of the UE procedures
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.5.1-002	FiveGLean.TS24301.Errors.ueMandatoryOther	9e5de1c8acef9e6d	4ea3f8129f7254c1	1b10f2c8d73f3f0f	(ueMandatory m).getD (.status 96)
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-7.5.1-003	FiveGLean.TS24301.Errors.networkMandatoryOther	8691cba4b34f92e9	57d729cabd5f4224	aac1ea7df0e3965b	only introduces the list of the network procedures
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.5.1-004	FiveGLean.TS24301.Errors.networkMandatoryOther	820a9b3945a4c813	57d729cabd5f4224	aac1ea7df0e3965b	the two choices of the network are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.5.1-005	FiveGLean.TS24301.Errors.networkMandatoryOther	1bdc5b51dc5eb3dd	57d729cabd5f4224	aac1ea7df0e3965b	the two choices of the network are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.5.1-006	FiveGLean.TS24301.Errors.networkMandatoryOther	b478f642b582e780	57d729cabd5f4224	aac1ea7df0e3965b	the cause 96 is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.5.2-001	FiveGLean.TS24301.Errors.checksContainer	2176bce0ced7e9be	9fa7d24a660397fc	64ce961099d4954b	the four messages carrying the container are not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.6.1-001	FiveGLean.TS24301.Errors.ignoredIe	8e08ddc0b64f36bb	0970edf4378f7e93	2509f13fe342b35b	(!i.known || !i.inOrder) && !i.comprehensionRequired
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.6.1-002	FiveGLean.TS24301.Errors.ignoredIe	45d38b0a4926651e	0970edf4378f7e93	2509f13fe342b35b	(!i.known || !i.inOrder) && !i.comprehensionRequired
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.6.2-001	FiveGLean.TS24301.Errors.ignoredIe	3585abc210d1ee72	0970edf4378f7e93	2509f13fe342b35b	(!i.known || !i.inOrder) && !i.comprehensionRequired
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.6.2-002	FiveGLean.TS24301.Errors.ignoredIe	cc652f3abe33dc38	0970edf4378f7e93	2509f13fe342b35b	(!i.known || !i.inOrder) && !i.comprehensionRequired
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.6.3-001	FiveGLean.TS24301.Errors.handled	dcf5d1f17c136b22	174a339601618351	4cd6911569d91c87	occurrences.take (limit.getD 1)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.6.3-002	FiveGLean.TS24301.Errors.handled	6f6c25d32a71e0d9	174a339601618351	4cd6911569d91c87	occurrences.take (limit.getD 1)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.6.3-003	FiveGLean.TS24301.Errors.handled	0b4fd34a2b24ca70	174a339601618351	4cd6911569d91c87	occurrences.take (limit.getD 1)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.6.3-004	FiveGLean.TS24301.Errors.handled	0101346340d97159	174a339601618351	4cd6911569d91c87	occurrences.take (limit.getD 1)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.7.1-001	FiveGLean.TS24301.Errors.optionalIe	68224955d779a844	55c93b8183fc9140	d223e1dbd676486b	if wellFormed then value else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.7.1-002	FiveGLean.TS24301.Errors.optionalIe	45d38b0a4926651e	55c93b8183fc9140	d223e1dbd676486b	if wellFormed then value else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.7.2-001	FiveGLean.TS24301.Errors.conditionalError	23cd5011166847d3	738fce247e166894	bddc9d9e9b5a4553	.ue => .status 100
