@@ -306,7 +306,8 @@ def capability (i : Intent) (p : Params) (ty : PduSessionType) : Capability5GSM 
 
 /-- The Maximum number of supported packet filters IE: included iff the UE can support more than
 16 packet filters for an IP or Ethernet PDU session. -/
-@[req "REQ-24501-6.4.1.2-028" "REQ-24501-6.4.1.2-029" "REQ-24501-6.4.1.2-030" "REQ-24501-6.4.1.2-031"]
+@[req "REQ-24501-6.4.1.2-028" "REQ-24501-6.4.1.2-029" "REQ-24501-6.4.1.2-030"
+  "REQ-24501-6.4.1.2-031" "REQ-24501-8.3.1.4-001"]
 def maxPf (p : Params) (ty : PduSessionType) : Option MaxPacketFilters :=
   if isIpOrEth ty && 16 < p.maxPacketFilters then some ⟨min p.maxPacketFilters 1024⟩ else none
 
@@ -394,7 +395,9 @@ theorem effectiveDnn_none (d : Option Dnn) : effectiveDnn none d = d := by simp 
 request (a `Refusal`) or no PDU session ID / PTI / stored ID is available. -/
 @[req "REQ-24501-6.4.1.2-001" "REQ-24501-6.4.1.2-005" "REQ-24501-6.4.1.2-018"
   "REQ-24501-6.4.1.2-035" "REQ-24501-6.4.1.2-040" "REQ-24501-6.4.1.2-080" "REQ-24501-6.4.1.2-081"
-  "REQ-24501-6.4.1.2-082" "REQ-24501-6.4.1.2-098" "REQ-24501-6.4.1.2-099" "REQ-24501-6.4.1.2-103"]
+  "REQ-24501-6.4.1.2-082" "REQ-24501-6.4.1.2-098" "REQ-24501-6.4.1.2-099" "REQ-24501-6.4.1.2-103"
+  "REQ-24501-8.3.1.10-001" "REQ-24501-8.3.1.10-002" "REQ-24501-8.3.1.14-001"
+  "REQ-24501-8.3.1.13-001" "REQ-24501-8.3.1.12-002"]
 def buildRequest (e : Env) (i : Intent) (p : Params) : Option Request :=
   if mayRequest e i then
     match allocPti e, info e i p with

@@ -522,7 +522,7 @@ non-3GPP; the sessions that are allowed over 3GPP access and not blocked by the
 3GPP PS data off status; as in clause 5.3.5.2 in a non-allowed area. -/
 @[req "REQ-24501-5.5.1.3.2-072" "REQ-24501-5.5.1.3.2-073" "REQ-24501-5.5.1.3.2-074"
   "REQ-24501-5.5.1.3.2-075" "REQ-24501-5.5.1.3.2-120" "REQ-24501-5.5.1.3.2-153"
-  "REQ-24501-5.5.1.3.2-156"]
+  "REQ-24501-5.5.1.3.2-156" "REQ-24501-8.2.6.13-001"]
 def allowedPduSessionStatus (cfg : Config) : Option (List Nat) :=
   let ts := cfg.sit.triggers
   if !cfg.sit.pagedNon3gpp || musimOrUnavail cfg ts then none

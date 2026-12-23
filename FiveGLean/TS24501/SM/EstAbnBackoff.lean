@@ -279,12 +279,16 @@ def kindOf (cs : Cause5GSM) : Kind :=
 
 /-- The entry template for a reject: key components per kind, the networks it applies to (all, the
 equivalent networks, or the registered network), the access type and the mode. -/
+@[req "REQ-24501-6.4.1.4.3-003" "REQ-24501-6.4.1.4.3-013" "REQ-24501-6.4.1.4.3-067"]
 def entryFor (cs : Cause5GSM) (r : RejInfo) : Entry :=
   let k := kindOf cs
+  let equivalentSnpns := if r.equivalents.isEmpty then [r.net] else r.equivalents
   let nets : Option (List Net) :=
     match k with
-    | .t3584 | .t3585 => if r.abo then none else some [r.net]
-    | .t3396 => some (if r.equivalents.isEmpty then [r.net] else r.equivalents)
+    | .t3584 | .t3585 =>
+      if !r.abo then some [r.net] else if r.snpnMode then some equivalentSnpns else none
+    -- per DNN in a PLMN (clause 6.2.7; the LADN DNN exception is not modelled here)
+    | .t3396 => if r.snpnMode then some equivalentSnpns else none
     -- EPLMNC set: re-attempt in an equivalent network is not allowed, so the timer covers them
     | .general => some (if r.eplmnc && !r.equivalents.isEmpty then r.equivalents else [r.net])
   { kind := k
@@ -304,7 +308,10 @@ corresponding no-component key. -/
   "REQ-24501-6.4.1.4.2-056" "REQ-24501-6.4.1.4.2-057" "REQ-24501-6.4.1.4.2-078"
   "REQ-24501-6.4.1.4.2-079" "REQ-24501-6.4.1.4.2-080" "REQ-24501-6.4.1.4.2-018"
   "REQ-24501-6.4.1.4.2-019" "REQ-24501-6.4.1.4.3-002" "REQ-24501-6.4.1.4.3-012"
-  "REQ-24501-6.4.1.4.3-068" "REQ-24501-6.4.1.4.3-069"]
+  "REQ-24501-6.4.1.4.3-068" "REQ-24501-6.4.1.4.3-069" "REQ-24501-6.4.1.4.2-003"
+  "REQ-24501-6.4.1.4.2-011" "REQ-24501-6.4.1.4.2-016" "REQ-24501-6.4.1.4.2-027"
+  "REQ-24501-6.4.1.4.2-029" "REQ-24501-6.4.1.4.2-064" "REQ-24501-6.4.1.4.2-065"
+  "REQ-24501-6.4.1.4.2-070" "REQ-24501-6.4.1.4.2-071" "REQ-24501-6.4.1.4.2-076"]
 def Store.onReject (st : Store) (tickSeconds : Nat) (cs : Cause5GSM) (r : RejInfo)
     (d : Directive) (bo : Option Value) : Store :=
   if d.ignoreBackoff then st else

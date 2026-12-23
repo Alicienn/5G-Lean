@@ -728,7 +728,7 @@ def ngksiForUnknown (mappedKsi : Option Ksi) (emergencyNull : Bool) : Option Ksi
 /-- With a valid current context, N26 and "S1 mode supported" (and no disaster
 roaming) the AMF checks whether the Selected EPS NAS security algorithms were
 provided; if not, it starts a security mode control procedure. -/
-@[req "REQ-24501-5.4.2.2-020" "REQ-24501-5.4.2.2-021"]
+@[req "REQ-24501-5.4.2.2-020" "REQ-24501-5.4.2.2-021" "REQ-24501-8.2.25.4-001"]
 def needEpsAlgsSmc (n26 s1Supported disasterRoaming provided : Bool) : Bool :=
   n26 && s1Supported && !disasterRoaming && !provided
 
@@ -781,7 +781,8 @@ def smcEapMessage (afterEapAuth bringsPartialIntoUse : Bool) (eapSuccess : Bytes
 /-- The AUN3 device security key IE of a command for a 5G-RG acting on behalf of
 an AUN3 device when the EAP message IE is an EAP-success: the master session key,
 or the K_WAGF if the device supports the 5G key hierarchy. -/
-@[req "REQ-24501-5.4.2.2-038" "REQ-24501-5.4.2.2-039" "REQ-24501-5.4.2.2-040"]
+@[req "REQ-24501-5.4.2.2-038" "REQ-24501-5.4.2.2-039" "REQ-24501-5.4.2.2-040"
+  "REQ-24501-8.2.25.9-001"]
 def aun3Key (rgForAun3 eapSuccessSet keyHierarchy : Bool) (msk kwagf : Bytes) : Option Bytes :=
   if rgForAun3 && eapSuccessSet then some (if keyHierarchy then kwagf else msk) else none
 

@@ -55,6 +55,8 @@ def exempt (k : BoKind) (c : SessKey) : Bool :=
 /-- Does stopping the timer `k` associated with the session of `c` include the entry `e`: same
 components, applied for all networks or the registered one, and for T3585 the access of the
 command or both accesses? -/
+@[req "REQ-24501-6.3.3.3-061" "REQ-24501-6.3.3.3-062" "REQ-24501-6.3.3.3-097"
+  "REQ-24501-6.3.3.3-098"]
 def hit (c : Ctx) (k : BoKind) (e : ModRel.BoEntry) : Bool :=
   e.kind == k && compEq k e.key c.key && (e.scope == .allNets || e.net == c.net) &&
     (k != .t3585 || e.access.isNone || e.access == some c.access)
@@ -71,7 +73,10 @@ the timer is stopped, and started or deactivated unless the value is zero. -/
 @[req "REQ-24501-6.3.3.3-036" "REQ-24501-6.3.3.3-065" "REQ-24501-6.3.3.3-099"
   "REQ-24501-6.3.3.3-032" "REQ-24501-6.3.3.3-040" "REQ-24501-6.3.3.3-057" "REQ-24501-6.3.3.3-071"
   "REQ-24501-6.3.3.3-073" "REQ-24501-6.3.3.3-075" "REQ-24501-6.3.3.3-077" "REQ-24501-6.3.3.3-081"
-  "REQ-24501-6.3.3.3-083" "REQ-24501-6.3.3.3-085" "REQ-24501-6.3.3.3-095" "REQ-24501-6.3.3.3-103"]
+  "REQ-24501-6.3.3.3-083" "REQ-24501-6.3.3.3-085" "REQ-24501-6.3.3.3-095" "REQ-24501-6.3.3.3-103"
+  "REQ-24501-6.3.3.3-033" "REQ-24501-6.3.3.3-041" "REQ-24501-6.3.3.3-046" "REQ-24501-6.3.3.3-058"
+  "REQ-24501-6.3.3.3-059" "REQ-24501-6.3.3.3-060" "REQ-24501-6.3.3.3-096" "REQ-24501-6.3.3.3-104"
+  "REQ-24501-6.3.3.3-109"]
 def congestion (c : Ctx) (r : Reject) (k : BoKind) (v : BoVal) (t : Table) : Table :=
   let t' := stopT c k t
   match congestionEntry c r k v with
@@ -82,7 +87,8 @@ def congestion (c : Ctx) (r : Reject) (k : BoKind) (v : BoVal) (t : Table) : Tab
 value IE or with #39 the three timers of the session are stopped (the value is ignored); with
 the value, the timer of the cause is stopped and restarted as the value says. -/
 @[req "REQ-24501-6.3.3.3-055" "REQ-24501-6.3.3.3-019" "REQ-24501-6.3.3.3-022"
-  "REQ-24501-6.3.3.3-025"]
+  "REQ-24501-6.3.3.3-025" "REQ-24501-6.3.3.3-020" "REQ-24501-6.3.3.3-023" "REQ-24501-6.3.3.3-026"
+  "REQ-24501-6.3.3.3-027" "REQ-24501-6.3.3.3-029"]
 def onCommand (c : Ctx) (cmd : Cmd) (t : Table) : Table :=
   let r := cmd.reject
   if cmd.cause == ModRel.Cause.reactivationRequested then stopAll c t

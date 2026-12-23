@@ -418,7 +418,7 @@ def applyMappedOne (bs : List BearerCtx) (m : MappedEpsBearerContext) : List Bea
 
 /-- The mapped EPS bearer contexts of a PDU SESSION MODIFICATION COMMAND are processed
 sequentially starting with the first. -/
-@[req "REQ-24501-6.1.4.1-141"]
+@[req "REQ-24501-6.1.4.1-141" "REQ-24501-6.3.2.3-014"]
 def applyMapped (bs : List BearerCtx) (ms : List MappedEpsBearerContext) : List BearerCtx :=
   ms.foldl applyMappedOne bs
 

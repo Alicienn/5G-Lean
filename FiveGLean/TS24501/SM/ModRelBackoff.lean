@@ -176,18 +176,22 @@ def genericValue (r : Reject) : Option BoVal :=
       some (BoVal.ofSecs (retryTimerValue r.snpnMode r.inHomePlmn r.smRetry))
     else none
 
-/-- The scope of a new timer. T3396 applies to all equivalent SNPNs when the UE supports them
-(clause 6.4.2.4.2, T3396 items 030 and 031), T3584 and T3585 to all PLMNs or equivalent SNPNs
-when the ABO bit says so. -/
+/-- The scope of a new timer. In a PLMN, T3396 is started and stopped per DNN, whatever the
+PLMN (clause 6.2.7; the exception of clause 6.2.7 for an LADN DNN is not modelled here). In an
+SNPN it applies to the registered SNPN, or to all equivalent SNPNs when the UE supports them
+(`allNets` then also covers SNPNs outside the equivalent list). T3584 and T3585 apply to all
+PLMNs or equivalent SNPNs when the ABO bit says so. -/
 @[req "REQ-24501-6.4.2.4.2-031" "REQ-24501-6.4.2.4.2-092" "REQ-24501-6.4.2.4.2-129"
   "REQ-24501-6.3.3.3-049" "REQ-24501-6.3.3.3-088" "REQ-24501-6.3.3.3-112"]
 def scopeOf (c : Ctx) (r : Reject) : BoKind → BoScope
-  | .t3396 => if c.snpn && c.supportsEqSnpn then .allNets else .registered
+  | .t3396 => if c.snpn && !c.supportsEqSnpn then .registered else .allNets
   | .t3584 | .t3585 => if r.abo then .allNets else .registered
   | .generic => .registered
 
 /-- Does stopping the timer `kind` for the session of `c` include this entry (all PLMNs or the
 registered one, and for T3585 the access of the reject or both accesses)? -/
+@[req "REQ-24501-6.4.2.4.2-043" "REQ-24501-6.4.2.4.2-044" "REQ-24501-6.4.2.4.2-102"
+  "REQ-24501-6.4.2.4.2-103"]
 def BoEntry.hits (c : Ctx) (kind : BoKind) (e : BoEntry) : Bool :=
   e.kind == kind && e.key == kind.proj c.key && (e.scope == .allNets || e.net == c.net)
     && (kind != .t3585 || e.access.isNone || e.access == some c.access)
@@ -251,7 +255,8 @@ re-attempt indicator. -/
   "REQ-24501-6.4.2.4.2-113" "REQ-24501-6.4.2.4.2-120" "REQ-24501-6.4.2.4.2-124"
   "REQ-24501-6.4.2.4.3-001" "REQ-24501-6.4.2.4.3-002" "REQ-24501-6.4.2.4.3-007"
   "REQ-24501-6.4.2.4.3-018" "REQ-24501-6.4.2.4.3-041" "REQ-24501-6.4.2.4.3-044"
-  "REQ-24501-6.4.2.4.3-045" "REQ-24501-6.4.2.4.3-046" "REQ-24501-6.4.2.4.3-047"]
+  "REQ-24501-6.4.2.4.3-045" "REQ-24501-6.4.2.4.3-046" "REQ-24501-6.4.2.4.3-047"
+  "REQ-24501-6.4.2.4.3-019"]
 def onReject (c : Ctx) (r : Reject) (t : Table) : Result :=
   match classify r.cause with
   | .congestion k =>

@@ -545,7 +545,7 @@ structure CongReject where
 /-- With general NAS level congestion control active, the AMF may include T3346 with
 cause #22 (`includeT3346`, an option); for an SNPN with localized services it may
 instead use another cause (for example #74) without T3346 (`useAlt`, an option). -/
-@[req "REQ-24501-5.3.9-011" "REQ-24501-5.3.9-013"]
+@[req "REQ-24501-5.3.9-011" "REQ-24501-5.3.9-013" "REQ-24501-8.2.9.2-001" "REQ-24501-8.2.18.3-001"]
 def congestionReject (snpnLocalized : Bool) (altCause : Nat) (t3346 : Nat)
     (useAlt : Bool := true) (includeT3346 : Bool := true) : CongReject :=
   if snpnLocalized && useAlt then { cause := if altCause == 22 then 74 else altCause, t3346 := none }

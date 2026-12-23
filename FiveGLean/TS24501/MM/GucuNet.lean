@@ -554,7 +554,8 @@ Extended rejected NSSAI IE with the cause "maximum number of UEs reached" (and t
 timer value); a UE without it gets "not available in the current registration area" and,
 unless the AMF chooses otherwise, they are removed from the allowed NSSAI. -/
 @[req "REQ-24501-5.4.4.2-007" "REQ-24501-5.4.4.2-008" "REQ-24501-5.4.4.2-009"
-  "REQ-24501-5.4.4.2-037" "REQ-24501-5.4.4.2-040" "REQ-24501-8.2.19.26-001"]
+  "REQ-24501-5.4.4.2-037" "REQ-24501-5.4.4.2-040" "REQ-24501-8.2.19.26-001"
+  "REQ-24501-8.2.19.16-001"]
 def rejectedIe (cfg : NetConfig) (n : Need) (c : Cmd) : Cmd :=
   let ext := n.caps.extendedRejectedNssai
   let conv := fun (r : RejectedSnssai) =>
@@ -567,7 +568,7 @@ def rejectedIe (cfg : NetConfig) (n : Need) (c : Cmd) : Cmd :=
 
 /-- The CAG information list is not put in the Extended CAG information list IE for a
 UE that does not support it. -/
-@[req "REQ-24501-5.4.4.2-053" "REQ-24501-5.4.4.2-054"]
+@[req "REQ-24501-5.4.4.2-053" "REQ-24501-5.4.4.2-054" "REQ-24501-8.2.19.32-001"]
 def cagIe (cfg : NetConfig) (k : UeCaps) (c : Cmd) : Cmd :=
   { c with cagExtendedIe := k.extendedCag && cfg.preferExtendedCag && c.cag.isSome }
 

@@ -241,11 +241,11 @@ theorem scope_abo (c : Ctx) (cmd : Cmd) (k : BoKind) (hk : k = .t3584 ∨ k = .t
   rcases hk with rfl | rfl <;> cases hh : cmd.congestionAbo.getD false <;>
     simp [scopeOf, Cmd.reject, hh]
 
-/-- The scope of T3396 in an SNPN: all equivalent SNPNs if the UE supports them, the registered
-SNPN otherwise; in a PLMN the registered PLMN. -/
+/-- The scope of T3396: in an SNPN all equivalent SNPNs if the UE supports them and the
+registered SNPN otherwise; in a PLMN every PLMN, as the timer is kept per DNN. -/
 @[req "REQ-24501-6.3.3.3-049"]
 theorem scope_t3396 (c : Ctx) (cmd : Cmd) :
-    scopeOf c cmd.reject .t3396 = if c.snpn && c.supportsEqSnpn then .allNets else .registered := by
+    scopeOf c cmd.reject .t3396 = if c.snpn && !c.supportsEqSnpn then .registered else .allNets := by
   simp [scopeOf]
 
 /-- The congestion re-attempt indicator is ignored for #26. -/

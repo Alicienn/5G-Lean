@@ -673,7 +673,7 @@ def disasterIe (cfg : Config) (id : IdentitySel) (k : Kind) : Option Bytes :=
   "REQ-24501-5.5.1.2.2-115" "REQ-24501-5.5.1.2.2-116" "REQ-24501-5.5.1.2.2-117"
   "REQ-24501-8.2.6.11-001" "REQ-24501-8.2.6.20-002" "REQ-24501-8.2.6.25-001"
   "REQ-24501-8.2.6.26-001" "REQ-24501-8.2.6.33-001" "REQ-24501-8.2.6.35-002"
-  "REQ-24501-8.2.6.6-001"]
+  "REQ-24501-8.2.6.6-001" "REQ-24501-8.2.6.29-001"]
 def requestOf (cfg : Config) (u : UeMm) (k : Kind) : RegistrationRequest :=
   let sel := selectIdentity cfg u k
   let cap := capabilityOf cfg k

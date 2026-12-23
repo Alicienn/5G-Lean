@@ -996,7 +996,8 @@ in an AUTHENTICATION RESULT or AUTHENTICATION REJECT, with the ngKSI. -/
   "REQ-24501-5.4.1.2.4.2-002" "REQ-24501-5.4.1.2.4.2-003" "REQ-24501-5.4.1.2.4.2-004"
   "REQ-24501-5.4.1.2.4.2-005" "REQ-24501-5.4.1.2.5.2-001" "REQ-24501-5.4.1.2.5.2-002"
   "REQ-24501-5.4.1.2.5.2-003" "REQ-24501-5.4.1.2.5.2-004" "REQ-24501-5.4.1.2.5.2-005"
-  "REQ-24501-5.4.1.2.5.2-006" "REQ-24501-5.4.1.2.5.2-007" "REQ-24501-5.4.1.2.5.2-008"]
+  "REQ-24501-5.4.1.2.5.2-006" "REQ-24501-5.4.1.2.5.2-007" "REQ-24501-5.4.1.2.5.2-008"
+  "REQ-24501-8.2.3.3-001"]
 def onReply {σ : Type} (cfg : AmfConfig) (s : AmfEap σ) (k : Ksi) :
     AusfReply → AmfEap σ × List (TimerCmd Aka.Timer) × List (Dl ⊕ AmfOut)
   | .request eid body =>

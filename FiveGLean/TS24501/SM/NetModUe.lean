@@ -86,7 +86,8 @@ def uePre (i : UeIn) : List UeOut :=
 
 /-- The reaction for a PDU session that is not in state PDU SESSION INACTIVE. -/
 @[req "REQ-24501-6.3.2.3-043" "REQ-24501-6.3.2.3-044" "REQ-24501-6.3.2.3-045"
-  "REQ-24501-6.3.2.3-112" "REQ-24501-6.3.2.4-001" "REQ-24501-6.3.2.4-004" "REQ-24501-6.3.2.6-003"]
+  "REQ-24501-6.3.2.3-112" "REQ-24501-6.3.2.4-001" "REQ-24501-6.3.2.4-004" "REQ-24501-6.3.2.6-003"
+  "REQ-24501-6.3.2.4-037" "REQ-24501-6.3.2.4-038" "REQ-24501-6.3.2.6-002"]
 def ueActive (i : UeIn) : UeRes :=
   match resourceReject i with
   | some c => { state := .pduSessionActive, outs := uePre i ++ [.commandReject c true] }
