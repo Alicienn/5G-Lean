@@ -328,6 +328,8 @@ import FiveGLean.TS38213.PdcchCounting
 import FiveGLean.TS38213.PdcchCountingTests
 import FiveGLean.TS38213.PdcchCellLimits
 import FiveGLean.TS38213.PdcchCellLimitsTests
+import FiveGLean.TS38213.PdcchOverlapRules
+import FiveGLean.TS38213.PdcchOverlapRulesTests
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
