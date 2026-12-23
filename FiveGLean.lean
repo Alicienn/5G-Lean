@@ -212,6 +212,7 @@ import FiveGLean.ASN1.Tests
 import FiveGLean.Core.LTS
 import FiveGLean.Core.Conformance
 import FiveGLean.Core.Timer
+import FiveGLean.Core.TimerInvariant
 import FiveGLean.Core.Compose
 import FiveGLean.Core.Channel
 import FiveGLean.Core.Examples.ReqResp
@@ -246,6 +247,8 @@ import FiveGLean.TS38331.Timers
 import FiveGLean.TS38331.Messages
 import FiveGLean.TS38331.UE
 import FiveGLean.TS38331.Invariants
+import FiveGLean.TS38331.TimerStates
+import FiveGLean.TS38331.UERules
 import FiveGLean.TS38331.MeasEvents
 import FiveGLean.TS38331.Tests
 import FiveGLean.TS38331.GNB
