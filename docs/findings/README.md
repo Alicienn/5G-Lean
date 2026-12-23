@@ -124,3 +124,4 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38212-4](F38212-4-cg-uci-first-hop-count.md) | TS 38.212 6.2.7, step 2A | spec error | medium |
 | [F38212-5](F38212-5-pdcch-order-size-fr22.md) | TS 38.212 7.3.1.2.1, PDCCH order | inconsistency | medium |
 | [F38212-6](F38212-6-dci22-block-order.md) | TS 38.212 7.3.1.3.3 and TS 38.213 11.3, DCI 2_2 block | inconsistency | medium |
+| [F38212-7](F38212-7-sri-reserved-range.md) | TS 38.212 Table 7.3.1.1.2-30B, reserved range | table error | low |

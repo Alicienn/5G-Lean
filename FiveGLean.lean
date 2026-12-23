@@ -750,6 +750,8 @@ import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.UlschMux
 import FiveGLean.TS38212.Links
 import FiveGLean.TS38212.SidelinkControl
+import FiveGLean.TS38212.SriIndication
+import FiveGLean.TS38212.SriTableRows
 import FiveGLean.TS38212.TableRows
 import FiveGLean.TS38212.PrecodingTypes
 import FiveGLean.TS38212.PrecodingTables
