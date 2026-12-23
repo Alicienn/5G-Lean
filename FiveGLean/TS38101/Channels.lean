@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38101.Annexes
+import FiveGLean.TS38104.Bandwidth
 
 /-!
 # TS 38.101-1 clause 5: channel bandwidths, guard bands, raster, spacing and
@@ -19,42 +20,15 @@ namespace FiveGLean.TS38101
 def ueBandwidths : List Nat :=
   [3, 5, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100]
 
-/-- Table 5.3.2-1: maximum transmission bandwidth configuration `N_RB`, by
-subcarrier spacing and bandwidth (`none` for N/A). -/
-def maxNrbRow (scs : Nat) : List (Option Nat) :=
-  if scs = 15 then
-    [some 15, some 25, some 35, some 52, some 79, some 106, some 133, some 160, some 188,
-      some 216, some 242, some 270, none, none, none, none, none]
-  else if scs = 30 then
-    [none, some 11, none, some 24, some 38, some 51, some 65, some 78, some 92, some 106,
-      some 119, some 133, some 162, some 189, some 217, some 245, some 273]
-  else if scs = 60 then
-    [none, none, none, some 11, some 18, some 24, some 31, some 38, some 44, some 51, some 58,
-      some 65, some 79, some 93, some 107, some 121, some 135]
-  else []
+/-- Table 5.3.2-1: maximum transmission bandwidth configuration `N_RB` (`none`
+for N/A). The UE table holds the values of the FR1 table of TS 38.104, reused
+here. -/
+def maxNrb (scs bw : Nat) : Option Nat := TS38104.nRB .fr1 scs bw
 
-/-- `N_RB` of a channel bandwidth. -/
-def maxNrb (scs bw : Nat) : Option Nat :=
-  (ueBandwidths.zip (maxNrbRow scs)).find? (·.1 = bw) |>.bind (·.2)
-
-/-- Table 5.3.3-1: minimum guard band (tenths of kHz), in the order of
-`ueBandwidths`. -/
-def minGuardbandRow (scs : Nat) : List (Option Nat) :=
-  if scs = 15 then
-    [some 1425, some 2425, some 3425, some 3125, some 3825, some 4525, some 5225, some 5925,
-      some 5725, some 5525, some 7125, some 6925, none, none, none, none, none]
-  else if scs = 30 then
-    [none, some 5050, none, some 6650, some 6450, some 8050, some 7850, some 9450, some 9250,
-      some 9050, some 10650, some 10450, some 8250, some 9650, some 9250, some 8850, some 8450]
-  else if scs = 60 then
-    [none, none, none, some 10100, some 9900, some 13300, some 13100, some 12900, some 16300,
-      some 16100, some 15900, some 15700, some 15300, some 14900, some 14500, some 14100,
-      some 13700]
-  else []
-
-/-- Minimum guard band of a channel bandwidth (tenths of kHz). -/
+/-- Table 5.3.3-1: minimum guard band of a channel bandwidth (tenths of kHz),
+with the values of the FR1 table of TS 38.104 (given there in Hz). -/
 def minGuardband (scs bw : Nat) : Option Nat :=
-  (ueBandwidths.zip (minGuardbandRow scs)).find? (·.1 = bw) |>.bind (·.2)
+  (TS38104.minGuardHz .fr1 scs bw).map (· / 100)
 
 /-- Table 5.3.3-1 is the formula `(BW - N_RB SCS 12) / 2 - SCS / 2` of its note
 with the `N_RB` of Table 5.3.2-1. -/
