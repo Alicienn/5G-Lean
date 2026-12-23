@@ -53,11 +53,15 @@ structure CounterStatus where
   pending : List (Nat × Nat) := []
   deriving DecidableEq, Repr
 
-/-- Status applying at time `t`: the last pending status whose activation time has
-passed, else the current one. -/
+/-- Status applying at time `t`: among the pending statuses whose activation time
+has passed, the one activated latest, in whatever order the CHF listed them; else
+the current one. -/
 @[req "REQ-23502-4.16.8.1-001" "REQ-23502-4.16.8.5-001"]
 def statusAt (s : CounterStatus) (t : Nat) : Nat :=
-  (s.pending.filter (·.1 ≤ t)).foldl (fun _ e => e.2) s.status
+  ((s.pending.filter (·.1 ≤ t)).foldl (fun best e => if best.1 ≤ e.1 then e else best)
+    (0, s.status)).2
+
+#guard statusAt ⟨1, 0, [(20, 2), (10, 1)]⟩ 30 = 2
 
 theorem statusAt_no_pending (c v t : Nat) : statusAt ⟨c, v, []⟩ t = v := rfl
 
