@@ -6483,6 +6483,97 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
 
+### AMB-2950501: TS 29.505 wire value of the EAP-TLS method
+
+- **TS / clause**: TS 29.505, clauses 5.4.2.2 and 5.4.3.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Table 5.4.3.3-1 writes "EAP-TLS" while the text of table 5.4.2.2-1 and the OpenAPI file write "EAP_TLS".
+- **Interpretation chosen**: The OpenAPI spelling "EAP_TLS".
+- **Alternatives**: The table spelling.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.AuthMethod.wire`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950502: TS 29.505 spelling of the SDM subscriptions data set name
+
+- **TS / clause**: TS 29.505, clause 5.4.3.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Table 5.4.3.6-1 writes "SDM SUBSCRIPTIONS" with a space and the OpenAPI file writes "SDM_SUBSCRIPTIONS". The description of "AMF_NON_3GPP" also says SMF instead of AMF.
+- **Interpretation chosen**: The OpenAPI spelling.
+- **Alternatives**: The table spelling, which is not a legal enumeration value of the OpenAPI file.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.contextSetNames`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950503: TS 29.505 which attribute holds the AF specific UE identifier
+
+- **TS / clause**: TS 29.505, clauses 5.2.23.3.2 and 5.4.2.7 (REQ-29505-5.2.23.3.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Only the UDM-generated AF specific UE identifier may be stored, modified or deleted by PATCH, but IdentityData has no attribute of that name.
+- **Interpretation chosen**: It is the map `afIdGpsis` (AF identifier to GPSI): PATCH is accepted under `/afIdGpsis` only.
+- **Alternatives**: Also allow `applicationPortIds` or `mtcProviderGpsis`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.afUeIdPointer`, `FiveGLean.TS29505.patchIdentityData`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950504: TS 29.505 resource URIs that differ between clause 5.2, its overview and the OpenAPI file
+
+- **TS / clause**: TS 29.505, clauses 5.2.1, 5.2.15.2, 5.2.23 and 5.2.59.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Clause 5.2.59.2 gives `lcs-susbscription-data` where table 5.2.1-1 and the OpenAPI file give `lcs-subscription-data`; clause 5.2.15.2 writes the variable `{serving-plmn-id}` where the other resources write `{servingPlmnId}`; table 5.2.1-1 lists only GET for identity-data while clause 5.2.23.3.2 and the OpenAPI file define PATCH.
+- **Interpretation chosen**: The URIs of the overview and the OpenAPI file; the PATCH of identity-data exists.
+- **Alternatives**: The URI of clause 5.2.59.2 as written.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.lcsSubscriptionData`, `FiveGLean.TS29505.operations_missing_from_overview`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950505: TS 29.505 misspelt application error SNNSAI_NOT_ALLOWED
+
+- **TS / clause**: TS 29.505, clause 5.2.38.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Table 5.2.38.3.1-3 lists SNNSAI_NOT_ALLOWED; clause 5.2.48.3.1 and TS 29.504 table 6.1.6-1 have SNSSAI_NOT_ALLOWED.
+- **Interpretation chosen**: The model keeps the table as written; `causes_outside_29504` records that the name is not one of TS 29.504.
+- **Alternatives**: Correct it silently to SNSSAI_NOT_ALLOWED.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.niddAuthorizationDataGetCauses`, `FiveGLean.TS29505.causes_outside_29504`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950506: TS 29.505 missing heading of the PATCH of the AMF group subscription info
+
+- **TS / clause**: TS 29.505, clauses 5.2.19C.3.4 and 5.2.31.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: There is no heading 5.2.19C.3.4: its text and tables (numbered 5.2.19C.3.4-x) stand under 5.2.31.3.4, before the PATCH of the individual AMF subscription info, so the extractor numbers the requirements of both under 5.2.31.3.4.
+- **Interpretation chosen**: The first table set is the PATCH of AmfGroupSubscriptionInfo (requirements -001 to -003), the second that of AmfSubscriptionInfo (-004 to -006).
+- **Alternatives**: Read both as the individual resource.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.amfGroupSubscriptionInfoPatch`, `FiveGLean.TS29505.amfSubscriptionInfoPatch`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950507: TS 29.505 which uniqueSubscription flag limits a UE based SDM subscription
+
+- **TS / clause**: TS 29.505, clause 5.2.20.3.1 (REQ-29505-5.2.20.3.1-004)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence says that "the sdmSubscription object is present with the uniqueSubscription attribute is set to true"; both the SubscriptionDataSubscriptions type and SdmSubscription have an attribute of that name.
+- **Interpretation chosen**: With an sdmSubscription, its flag decides (clause 5.4.2.5 forbids the outer one there); without it, the outer flag limits per UE.
+- **Alternatives**: The outer flag also with an sdmSubscription.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.DataSubscription.criterion`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
 
 - **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
