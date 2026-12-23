@@ -96,7 +96,7 @@ def main():
     # The clause of a message is taken from the caption of its table: the converted file name can
     # differ (the specification numbers the clause of SECURITY MODE REJECT 8.6.27.1).
     def message_clause(p):
-        cap = re.search(r'Table (8\.[23]\.[0-9]+)\.1\.1: [^\n]*message content', open(p).read())
+        cap = re.search(r'Table\s+(8\.[23]\.[0-9]+)\.1\.1:\s+[A-Z0-9 ]+?\s+message\s+content', open(p).read())
         return cap.group(1) + '.1' if cap else os.path.basename(p)[:-3]
     files = sorted(glob.glob(f'{RAW}/8.*.1.md'), key=lambda p: clause_key(message_clause(p)))
     out = []
