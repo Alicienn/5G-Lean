@@ -1912,3 +1912,15 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-013	FiveGLean.TS38214.minSchedZLow
 link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-014	FiveGLean.TS38214.minSchedZLow	99f6d632de7c0e71	55f4e2df3abe287c	6e49b60639bebe8f	| 3 => some 2
 link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-015	FiveGLean.TS38214.minSchedZHigh	9b6732b2b965bef6	bd946a1b23ccbc95	824388927ca86f2f	| 5 => some 8
 link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-016	FiveGLean.TS38214.minSchedZHigh	1498d7b3a087f6bf	bd946a1b23ccbc95	824388927ca86f2f	| 6 => some 16
+link	38214-71032915-1d003c	ok	REQ-38214-5.4-011	FiveGLean.TS38214.nextSymbolAfter	bd8d8034232665d2	13ddf064a9ab2aab	d7c274100c3313ab	endTimes.max?.getD 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.4-013	FiveGLean.TS38214.csiDelayTotal	32e33c7c68aa48b4	dc0087f73a1a7ec0	6017588003f0b087	(max a.1 r.1, max a.2 r.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.4-032	FiveGLean.TS38214.csiDelayMu	a80cb752f4691c4c	e9ad91211602293a	6a909414aa9bba83	min pdcch (min csiRs ul)
+link	38214-71032915-1d003c	ok	REQ-38214-5.4-059	FiveGLean.TS38214.sbfdDelay	5302752e3f9e66e5	8865545d2010a8d7	cfccc8cc6a617e07	if twoSubbands && capable then (2 * z.1, 2 * z.2) else z
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-003	FiveGLean.TS38214.pdschExpectedHighPdcch	5cd4af83f89ad3b7	5cc42e4b6ab875c4	9048d8c8c007f78f	decide (pdcchEnd + n * symLen ≤ pdschStart)
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-004	FiveGLean.TS38214.pdcchEndForNpdsch	5403c4764d86c6ed	2545bbab17d56be7	8dfc523e6aac2537	ends.max?.getD 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-007	FiveGLean.TS38214.nPdschLow	c266019cc447a3f7	f88e534b896d4683	387ab7a88fa31283	| 0 => some 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-008	FiveGLean.TS38214.nPdschLow	c91c7439e5f95b67	f88e534b896d4683	387ab7a88fa31283	| 1 => some 5
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-009	FiveGLean.TS38214.nPdschLow	3237b1f8135e2e1a	f88e534b896d4683	387ab7a88fa31283	| 2 => some 10
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-010	FiveGLean.TS38214.nPdschLow	71901d7885073f1b	f88e534b896d4683	387ab7a88fa31283	| 3 => some 14
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-011	FiveGLean.TS38214.nPdsch	dc5a89efa057e1cf	d27f7b239fa04712	4ca0262dde8ebfd7	| 5 => some 56
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-012	FiveGLean.TS38214.nPdsch	4ef67f6b0d9a546e	d27f7b239fa04712	4ca0262dde8ebfd7	| 6 => some 112
