@@ -150,20 +150,20 @@ def scscfByeToCalling (d : ScscfDialogData) (uri : String) (random : Nat) (code 
 
 /-- The BYE towards the called user goes to the contact stored for that user. -/
 @[req "REQ-24229-5.4.5.1.2-002" "REQ-24229-5.4.5.1.2-026"]
-theorem byeToCalled_uri (d : ScscfDialogData) (code : Nat) (e : List Header) :
+theorem scscfByeToCalled_uri (d : ScscfDialogData) (code : Nat) (e : List Header) :
     (scscfByeToCalled d code e).start = .request "BYE" d.calledContact := rfl
 
 /-- It takes "To" from the 200 (OK) response and "From" from the initial INVITE request. -/
 @[req "REQ-24229-5.4.5.1.2-003" "REQ-24229-5.4.5.1.2-004" "REQ-24229-5.4.5.1.2-027"
   "REQ-24229-5.4.5.1.2-028"]
-theorem byeToCalled_to_from (d : ScscfDialogData) (code : Nat) (e : List Header) :
+theorem scscfByeToCalled_to_from (d : ScscfDialogData) (code : Nat) (e : List Header) :
     (scscfByeToCalled d code e).header? "To" = some (hdr "To" d.calledTo) ∧
       (scscfByeToCalled d code e).header? "From" = some (hdr "From" d.callingFrom) := ⟨rfl, rfl⟩
 
 /-- It keeps the Call-ID and increments the CSeq stored towards the called user. -/
 @[req "REQ-24229-5.4.5.1.2-005" "REQ-24229-5.4.5.1.2-006" "REQ-24229-5.4.5.1.2-029"
   "REQ-24229-5.4.5.1.2-030"]
-theorem byeToCalled_callId_cseq (d : ScscfDialogData) (code : Nat) (e : List Header) :
+theorem scscfByeToCalled_callId_cseq (d : ScscfDialogData) (code : Nat) (e : List Header) :
     (scscfByeToCalled d code e).header? "Call-ID" = some (hdr "Call-ID" d.callId) ∧
       (scscfByeToCalled d code e).header? "CSeq" =
         some (hdr "CSeq" (toString (d.cseqToCalled + 1) ++ " BYE")) := ⟨rfl, rfl⟩
@@ -171,7 +171,7 @@ theorem byeToCalled_callId_cseq (d : ScscfDialogData) (code : Nat) (e : List Hea
 /-- The BYE carries the stored route, in order, and a "Reason" with the response code. -/
 @[req "REQ-24229-5.4.5.1.2-007" "REQ-24229-5.4.5.1.2-008" "REQ-24229-5.4.5.1.2-031"
   "REQ-24229-5.4.5.1.2-032"]
-theorem byeToCalled_route_reason (d : ScscfDialogData) (code : Nat) (e : List Header) :
+theorem scscfByeToCalled_route_reason (d : ScscfDialogData) (code : Nat) (e : List Header) :
     d.routeToCalled.map (hdr "Route") <:+: (scscfByeToCalled d code e).headers ∧
       { name := "Reason", value := "SIP", params := [pv "cause" (toString code)] }
         ∈ (scscfByeToCalled d code e).headers := by
@@ -183,13 +183,13 @@ theorem byeToCalled_route_reason (d : ScscfDialogData) (code : Nat) (e : List He
 
 /-- Further header fields chosen by local policy are included. -/
 @[req "REQ-24229-5.4.5.1.2-009" "REQ-24229-5.4.5.1.2-033"]
-theorem byeToCalled_extra (d : ScscfDialogData) (code : Nat) (e : List Header) :
+theorem scscfByeToCalled_extra (d : ScscfDialogData) (code : Nat) (e : List Header) :
     e <:+ (scscfByeToCalled d code e).headers := ⟨_, rfl⟩
 
 /-- Towards the calling user "To" and "From" are swapped. -/
 @[req "REQ-24229-5.4.5.1.2-019" "REQ-24229-5.4.5.1.2-020" "REQ-24229-5.4.5.1.2-036"
   "REQ-24229-5.4.5.1.2-037"]
-theorem byeToCalling_to_from (d : ScscfDialogData) (u : String) (r code : Nat)
+theorem scscfByeToCalling_to_from (d : ScscfDialogData) (u : String) (r code : Nat)
     (e : List Header) :
     (scscfByeToCalling d u r code e).header? "To" = some (hdr "To" d.callingFrom) ∧
       (scscfByeToCalling d u r code e).header? "From" = some (hdr "From" d.calledTo) :=
@@ -197,13 +197,13 @@ theorem byeToCalling_to_from (d : ScscfDialogData) (u : String) (r code : Nat)
 
 /-- It keeps the Call-ID of the initial INVITE request. -/
 @[req "REQ-24229-5.4.5.1.2-021" "REQ-24229-5.4.5.1.2-038"]
-theorem byeToCalling_callId (d : ScscfDialogData) (u : String) (r code : Nat)
+theorem scscfByeToCalling_callId (d : ScscfDialogData) (u : String) (r code : Nat)
     (e : List Header) :
     (scscfByeToCalling d u r code e).header? "Call-ID" = some (hdr "Call-ID" d.callId) := rfl
 
 /-- Its CSeq is the stored one towards the calling user plus one, or the random number. -/
 @[req "REQ-24229-5.4.5.1.2-015" "REQ-24229-5.4.5.1.2-016"]
-theorem byeToCalling_cseq (d : ScscfDialogData) (u : String) (r code : Nat)
+theorem scscfByeToCalling_cseq (d : ScscfDialogData) (u : String) (r code : Nat)
     (e : List Header) :
     (scscfByeToCalling d u r code e).header? "CSeq" =
       some (hdr "CSeq" (toString ((d.cseqToCalling.map (· + 1)).getD r) ++ " BYE")) := rfl
@@ -211,7 +211,7 @@ theorem byeToCalling_cseq (d : ScscfDialogData) (u : String) (r code : Nat)
 /-- It carries the route towards the calling user and a "Reason" with the response code. -/
 @[req "REQ-24229-5.4.5.1.2-022" "REQ-24229-5.4.5.1.2-023" "REQ-24229-5.4.5.1.2-039"
   "REQ-24229-5.4.5.1.2-040"]
-theorem byeToCalling_route_reason (d : ScscfDialogData) (u : String) (r code : Nat)
+theorem scscfByeToCalling_route_reason (d : ScscfDialogData) (u : String) (r code : Nat)
     (e : List Header) :
     d.routeToCalling.map (hdr "Route") <:+: (scscfByeToCalling d u r code e).headers ∧
       { name := "Reason", value := "SIP", params := [pv "cause" (toString code)] }
@@ -223,7 +223,7 @@ theorem byeToCalling_route_reason (d : ScscfDialogData) (u : String) (r code : N
   · simp [scscfByeToCalling, releaseBye]
 
 @[req "REQ-24229-5.4.5.1.2-024" "REQ-24229-5.4.5.1.2-041"]
-theorem byeToCalling_extra (d : ScscfDialogData) (u : String) (r code : Nat)
+theorem scscfByeToCalling_extra (d : ScscfDialogData) (u : String) (r code : Nat)
     (e : List Header) : e <:+ (scscfByeToCalling d u r code e).headers := ⟨_, rfl⟩
 
 /-- The Request-URI towards a UE whose contact is a GRUU: the bound contact, or the one the UE

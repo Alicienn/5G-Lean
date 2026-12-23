@@ -140,13 +140,6 @@ theorem outbound_offers_udp_encap :
 
 /-! ## Reregistration and flow failure (annex K.2.1.2.4) -/
 
-/-- An FQDN is used only when it resolves to the public address of the NAT. -/
-def publicSentByHost (fqdn : Option String) (resolves : String → Bool) (publicIp : String) :
-    String :=
-  match fqdn with
-  | some f => if resolves f then f else publicIp
-  | none => publicIp
-
 @[req "REQ-24229-K.2.1.2.4.1-007" "REQ-24229-K.2.1.2.4.1-009"]
 theorem publicSentByHost_fqdn (f : Option String) (res : String → Bool) (ip : String)
     (h : publicSentByHost f res ip ≠ ip) :
@@ -166,11 +159,11 @@ def outboundReregisterHeaders (u : OutboundUe) (publicHost : String) : List Head
 
 @[req "REQ-24229-K.2.1.2.4.1-001" "REQ-24229-K.2.1.2.4.1-002" "REQ-24229-K.2.1.2.4.1-003"
   "REQ-24229-K.2.1.2.4.1-004"]
-theorem reregister_contact (u : OutboundUe) (ip : String) :
+theorem outbound_reregister_contact (u : OutboundUe) (ip : String) :
     (outboundReregisterHeaders u ip).head? = some (outboundRegisterContact u) := rfl
 
 @[req "REQ-24229-K.2.1.2.4.1-005" "REQ-24229-K.2.1.2.4.1-006" "REQ-24229-K.2.1.2.4.1-008"]
-theorem reregister_via (u : OutboundUe) (ip : String) :
+theorem outbound_reregister_via (u : OutboundUe) (ip : String) :
     (outboundReregisterHeaders u ip)[1]? =
       some { name := "Via", value := ip, params := if u.udp then [flag "rport"] else [] } := rfl
 
@@ -284,14 +277,14 @@ theorem deregister_star (uris : List String) (h : String) (u : Bool) :
     (outboundDeregisterHeaders true uris h u).head? = some (hdr "Contact" "*") := rfl
 
 @[req "REQ-24229-K.2.1.2.6.1-005" "REQ-24229-K.2.1.2.6.1-006" "REQ-24229-K.2.1.2.6.1-008"]
-theorem deregister_via (s : Bool) (uris : List String) (h : String) (u : Bool) :
+theorem outbound_deregister_via (s : Bool) (uris : List String) (h : String) (u : Bool) :
     { name := "Via", value := h, params := if u then [flag "rport"] else [] }
       ∈ outboundDeregisterHeaders s uris h u := by
   simp [outboundDeregisterHeaders]
 
 /-- The FQDN rule holds for the deregistration too. -/
 @[req "REQ-24229-K.2.1.2.6.1-004" "REQ-24229-K.2.1.2.6.1-007" "REQ-24229-K.2.1.2.6.1-009"]
-theorem deregister_unresolved_fqdn (f ip : String) :
+theorem outbound_deregister_unresolved_fqdn (f ip : String) :
     publicSentByHost (some f) (fun _ => false) ip = ip := rfl
 
 /-- The reaction to the registration events "deactivated" and "rejected". -/
@@ -338,7 +331,7 @@ theorem requestVia (h : String) (p : Nat) :
 
 @[req "REQ-24229-K.2.1.4.1-004" "REQ-24229-K.2.1.4.1-006" "REQ-24229-K.2.1.4.1-009"
   "REQ-24229-K.2.1.4.2-003"]
-theorem request_unresolved_fqdn (ip : String) :
+theorem outbound_request_unresolved_fqdn (ip : String) :
     publicSentByHost none (fun _ => true) ip = ip := rfl
 
 /-- Unprotected messages from the P-CSCF outside registration are discarded once a security
@@ -412,7 +405,7 @@ def outboundUnprotected (required hasSecurityClient udpEncTun : Bool) (sentBy so
   else .forward false
 
 @[req "REQ-24229-K.2.2.2.2-001" "REQ-24229-K.2.2.2.2-002"]
-theorem missing_security_client (e : Bool) (a b : String) :
+theorem outbound_missing_security_client (e : Bool) (a b : String) :
     outboundUnprotected true false e a b = .reject 400 := rfl
 
 /-- With Security-Client present the request is not refused for its absence. -/
@@ -426,7 +419,7 @@ def outboundProtected (r : ProtectedRegister) : NatRegisterAction := pcscfProtec
 /-- On a temporary association both security header fields are needed. -/
 @[req "REQ-24229-K.2.2.2.2-004" "REQ-24229-K.2.2.2.2-006" "REQ-24229-K.2.2.2.2-007"
   "REQ-24229-K.2.2.2.2-008"]
-theorem temporary_needs_both (r : ProtectedRegister) (h : r.temporarySa = true)
+theorem outbound_temporary_needs_both (r : ProtectedRegister) (h : r.temporarySa = true)
     (hm : r.securityVerify = none ∨ r.securityClient = none) :
     outboundProtected r = .reject 400 := by
   rcases hm with hm | hm
@@ -493,7 +486,7 @@ theorem main_body_applies (r u : Bool) (p : Nat) :
 /-- Unprotected case: temporary associations replaced, UDP encapsulation only. -/
 @[req "REQ-24229-K.2.2.2.2-012" "REQ-24229-K.2.2.2.2-013" "REQ-24229-K.2.2.2.2-015"
   "REQ-24229-K.2.2.2.2-016"]
-theorem unprotected_reply_setup (t : Nat) :
+theorem outbound_unprotected_reply_setup (t : Nat) :
     (natChallengeReplyOf none t).deleteTemporary = true ∧
       (natChallengeReplyOf none t).saPairs = 2 := ⟨rfl, rfl⟩
 
@@ -541,7 +534,7 @@ theorem forwarded_challenge_no_keys (h : Header) :
 /-- Protected case: the old port is kept and the response goes over the old set. -/
 @[req "REQ-24229-K.2.2.2.2-025" "REQ-24229-K.2.2.2.2-026" "REQ-24229-K.2.2.2.2-029"
   "REQ-24229-K.2.2.2.2-030"]
-theorem protected_reply_setup (o : OldAssociation) (t : Nat) :
+theorem outbound_protected_reply_setup (o : OldAssociation) (t : Nat) :
     (natChallengeReplyOf (some o) t).deleteTemporary = true ∧
       (natChallengeReplyOf (some o) t).mechanism = "ipsec-3gpp" := ⟨rfl, rfl⟩
 
@@ -648,7 +641,7 @@ theorem candidate_order :
 def localPreference (preferV6 isV6 : Bool) : Nat := if preferV6 && isV6 then 1 else 0
 
 /-- The roles an ICE capable UE implements. -/
-inductive IceRole where
+inductive OutboundIceRole where
   | iceAgent
   | stunAgent
   | turnClient
@@ -656,7 +649,7 @@ inductive IceRole where
 
 @[req "REQ-24229-K.5.2.2-001" "REQ-24229-K.5.2.2-002" "REQ-24229-K.5.2.3-001"
   "REQ-24229-K.5.2.3-002"]
-def iceRoles : List IceRole := [.iceAgent, .stunAgent, .turnClient]
+def outboundIceRoles : List OutboundIceRole := [.iceAgent, .stunAgent, .turnClient]
 
 /-- The initial address in the m and c lines of the SDP. -/
 def initialMediaAddress (turn stun : Option String) (local_ : String) : String :=
@@ -674,8 +667,8 @@ theorem stun_without_turn (s l : String) : initialMediaAddress none (some s) l =
 gathers candidates itself. -/
 @[req "REQ-24229-K.5.2.2-007" "REQ-24229-K.5.2.2-008" "REQ-24229-K.5.2.3-006"
   "REQ-24229-K.5.2.3-007"]
-def connectivityChecks (remoteCandidates : List String) : List (IceRole × String) :=
-  remoteCandidates.map (IceRole.stunAgent, ·)
+def connectivityChecks (remoteCandidates : List String) : List (OutboundIceRole × String) :=
+  remoteCandidates.map (OutboundIceRole.stunAgent, ·)
 
 /-- Media is sent on a pair whose check succeeded. -/
 @[req "REQ-24229-K.5.2.2-009" "REQ-24229-K.5.2.3-008"]
