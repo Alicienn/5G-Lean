@@ -257,7 +257,9 @@ theorem routeFresh_abort (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport)
   generalize freshPre c m = pre at h
   split at h
   · exact absurd h (selectAndForward_not_abort _ _ _ _ _)
-  · exact absurd h (selectAndForward_not_abort _ _ _ _ _)
+  · split at h
+    · simp [forwardSmf] at h
+    · exact absurd h (selectAndForward_not_abort _ _ _ _ _)
   · split at h
     · simp [forwardSmf] at h
     · split at h

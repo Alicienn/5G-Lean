@@ -142,6 +142,10 @@ def ciotCtx : AmfCtx := { nbN1 := true, prefersUpCiot := true, networkAcceptedUp
 #guard replyCause (disp cfg0 { snssaiAllowedByNetwork := false } initialReq) = some 90
 #guard replyCause (disp cfg0 { snssaiAllowedByNetwork := false, maxUesForSliceReached := true } initialReq) = some 69
 #guard replyCause (disp cfg0 { ladn := [(dnn1, [tai1])] } (withRt .maPduRequest)) = some 90
+-- "MA PDU request": the SMF of the subscription context if any, else SMF selection
+#guard (n1Handle cfg0 { smfSelectionOk := false } (withRt .maPduRequest)).disp matches .forward _
+#guard replyCause (disp cfg0 { subscriptionSmfId := false, smfSelectionOk := false }
+  (withRt .maPduRequest)) = some 90
 #guard (match (n1Handle cfg0 { ladn := [(dnn1, [tai1])], ueTai := some tai1 }
     { initialReq with info := { initialReq.info with maInfo := some .networkUpgradeAllowed } }).disp with
     | .forward { smf := some s, .. } => s.info.maInfo.isNone && s.ladnPresence == some true
@@ -152,6 +156,9 @@ def ciotCtx : AmfCtx := { nbN1 := true, prefersUpCiot := true, networkAcceptedUp
     | _ => false)
 -- existing contexts and request types
 #guard (disp cfg0 ctxExisting (withRt .modificationRequest)) matches .forward _
+-- "initial request" on an existing context: local release, then as without context
+#guard (n1Handle cfg0 { ctxExisting with supportsSliceReplacement := true, snssaiToBeReplaced := true }
+  initialReq).pre.take 2 = [.localReleaseOfPduSession, .genericUeConfigurationUpdate]
 #guard (disp cfg0 ctxExisting (withRt .existingPduSession)) matches .forward _
 #guard (disp cfg0 { ctxExisting with snssaiAllowedForTarget := false } (withRt .existingPduSession)) matches .reply _
 #guard (disp cfg0 ctxExisting (withRt .existingEmergencyPduSession)) matches .reply _

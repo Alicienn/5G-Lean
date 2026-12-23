@@ -535,6 +535,7 @@ open FiveGLean.TS24501.MM
 
 /-- The 5GSM indication of a 5GMM cause of case g); causes other than the listed ones are
 unexpected (case g1)). The satellite flag decides cause #78. -/
+@[req "REQ-24501-5.4.5.3.3-018"]
 def indOf (satelliteFeatures : Bool) (c : MmCause) : SmInd :=
   match c.value.toNat with
   | 22 => .congestionDnn
@@ -608,7 +609,6 @@ def ciotNotFwdAct (m : DlNasTransport) (c : MmCause) : DlAct :=
   | _ => .ciotUnexpectedCause (plainBytes m.payload)
 
 /-- Case g) and g1): a 5GSM message that the AMF did not forward. -/
-@[req "REQ-24501-5.4.5.3.3-018"]
 def n1SmWithCause (f : DlFacts) (u : UeMm) (m : DlNasTransport) (c : MmCause) :
     UeMm × List DlAct :=
   let a := notFwdAct f m c

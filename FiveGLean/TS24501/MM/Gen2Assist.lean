@@ -183,12 +183,14 @@ def resumes (k : Kind) : Event → Bool
 
 /-- The UE's reaction to an event: after the establishment (when it had received the
 IE) the information is not used until a resuming event. -/
+@[req "REQ-24501-5.3.24-013" "REQ-24501-5.3.25-008"]
 def UeAssist.onEvent (k : Kind) (e : Event) (u : UeAssist) : UeAssist :=
   match e with
   | .established => if u.receivedLast then { u with suspended := true } else u
   | _ => if resumes k e then { u with suspended := false } else u
 
 /-- The network's reaction to an event (the same rule as the UE). -/
+@[req "REQ-24501-5.3.24-013" "REQ-24501-5.3.25-008"]
 def NetAssist.onEvent (k : Kind) (e : Event) (n : NetAssist) : NetAssist :=
   match e with
   | .established => if n.info.isSome then { n with suspended := true } else n
@@ -196,7 +198,6 @@ def NetAssist.onEvent (k : Kind) (e : Event) (n : NetAssist) : NetAssist :=
 
 /-- Both the UE and the AMF react to an event: after the establishment neither uses
 the information until a resuming event. -/
-@[req "REQ-24501-5.3.24-013" "REQ-24501-5.3.25-008"]
 def onEventBoth (k : Kind) (e : Event) (p : UeAssist × NetAssist) : UeAssist × NetAssist :=
   (UeAssist.onEvent k e p.1, NetAssist.onEvent k e p.2)
 
