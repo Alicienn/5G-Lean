@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.FieldPhy
 
 /-!
 # TS 38.331 clause 6.3.2: the remaining field descriptions
@@ -17,24 +18,34 @@ open FiveGLean.Spec
 
 /-! ## Lists extended by a second list -/
 
-/-- A list and its size extension form one list: an entry created through one
-can be modified or released through the other. -/
-@[req "REQ-38331-6.3.2-245" "REQ-38331-6.3.2-493"]
-def singleList {α : Type} (main sizeExt : List (Nat × α)) : List (Nat × α) := main ++ sizeExt
+/-- Releases, then additions or modifications, on a list of entries keyed by
+identity. -/
+def applyChanges {α : Type} (entries : List (Nat × α)) (toAddMod : List (Nat × α))
+    (toRelease : List Nat) : List (Nat × α) :=
+  (entries.filter fun e => !toRelease.contains e.1 && !(toAddMod.map (·.1)).contains e.1)
+    ++ toAddMod
 
-/-- Modify an entry of the single list by identity, whichever list created
-it. -/
-def modify {α : Type} (entries : List (Nat × α)) (id : Nat) (value : α) : List (Nat × α) :=
-  entries.map fun e => if e.1 == id then (e.1, value) else e
+/-- A list and its size extension are one list: the additions and releases of
+both apply to the same entries. -/
+@[req "REQ-38331-6.3.2-245" "REQ-38331-6.3.2-293" "REQ-38331-6.3.2-493"]
+def applyBothLists {α : Type} (entries : List (Nat × α)) (toAddMod toAddModSizeExt : List (Nat × α))
+    (toRelease toReleaseSizeExt : List Nat) : List (Nat × α) :=
+  applyChanges entries (toAddMod ++ toAddModSizeExt) (toRelease ++ toReleaseSizeExt)
 
-theorem modify_keeps_ids {α : Type} (l : List (Nat × α)) (i : Nat) (v : α) :
-    (modify l i v).map (·.1) = l.map (·.1) := by
-  unfold modify
-  rw [List.map_map]
-  apply List.map_congr_left
-  intro e _
-  dsimp only [Function.comp]
-  split <;> rfl
+theorem released_by_either_list {α : Type} (e a b : List (Nat × α)) (r r' : List Nat) (i : Nat)
+    (h : i ∈ r ∨ i ∈ r') (ha : i ∉ a.map (·.1)) (hb : i ∉ b.map (·.1)) :
+    i ∉ (applyBothLists e a b r r').map (·.1) := by
+  intro hc
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hc
+  unfold applyBothLists applyChanges at hx
+  rcases List.mem_append.mp hx with hx | hx
+  · have := (List.mem_filter.mp hx).2
+    simp only [Bool.and_eq_true, Bool.not_eq_true', List.contains_eq_mem,
+      decide_eq_false_iff_not, List.mem_append, not_or] at this
+    exact h.elim this.1.1 this.1.2
+  · rcases List.mem_append.mp hx with hx | hx
+    · exact ha (List.mem_map_of_mem hx)
+    · exact hb (List.mem_map_of_mem hx)
 
 /-- A CORESET configured with the identity of the common one replaces it. -/
 @[req "REQ-38331-6.3.2-246"]
@@ -42,35 +53,66 @@ def coresetFor {α : Type} (dedicated : Option α) (common : α) : α := dedicat
 
 /-! ## Extended fields -/
 
-@[req "REQ-38331-6.3.2-001" "REQ-38331-6.3.2-082" "REQ-38331-6.3.2-375" "REQ-38331-6.3.2-300"]
+/-- When the extension with the extended value range is signalled, the original
+field is set to value 7. -/
+@[req "REQ-38331-6.3.2-001"]
+def originalEmissionValid (original : Nat) (extended : Option Nat) : Bool :=
+  extended.isNone || original == 7
+
+/-- A field with a release suffix replaces the field without suffix. -/
+@[req "REQ-38331-6.3.2-082" "REQ-38331-6.3.2-375" "REQ-38331-6.3.2-300"]
 def extendedValue {α : Type} (base : α) (extended : Option α) : α := extended.getD base
 
 @[req "REQ-38331-6.3.2-301" "REQ-38331-6.3.2-302" "REQ-38331-6.3.2-226"]
 def spatialRelationId (base : Nat) (v1610 : Option Nat) : Nat := v1610.getD base
 
-/-- A field present in an LTM candidate or with an LTM report configuration is
-ignored. -/
-@[req "REQ-38331-6.3.2-236" "REQ-38331-6.3.2-086" "REQ-38331-6.3.2-117"]
-def ignoredForLtm {α : Type} (ltm : Bool) (value : Option α) : Option α :=
-  if ltm then none else value
+/-- `powerControlOffset` of an NZP CSI-RS resource received in an
+`LTM-Candidate` is ignored. -/
+@[req "REQ-38331-6.3.2-236"]
+def ignoredForLtm {α : Type} (inLtmCandidate : Bool) (value : Option α) : Option α :=
+  if inLtmCandidate then none else value
 
-@[req "REQ-38331-6.3.2-106" "REQ-38331-6.3.2-177" "REQ-38331-6.3.2-178" "REQ-38331-6.3.2-090"]
-def replacedBy {α : Type} (replacement : Option α) (value : Option α) : Option α :=
-  if replacement.isSome then replacement else value
+/-- A field that another configured field makes the UE ignore. -/
+@[req "REQ-38331-6.3.2-086" "REQ-38331-6.3.2-117" "REQ-38331-6.3.2-106"
+  "REQ-38331-6.3.2-090"]
+def ignoredWhenPresent {α β : Type} (other : Option β) (value : Option α) : Option α :=
+  if other.isSome then none else value
+
+/-- `ltm-SSB-ResourceSet` is ignored when a CSI-IM or NZP CSI-RS resource set is
+present. -/
+@[req "REQ-38331-6.3.2-177" "REQ-38331-6.3.2-178"]
+def usedLtmSsbSet {α β γ : Type} (csiIm : Option β) (nzpCsiRs : Option γ) (ssb : Option α) :
+    Option α :=
+  ignoredWhenPresent csiIm (ignoredWhenPresent nzpCsiRs ssb)
 
 /-! ## CSI resources, triggers and reports -/
 
-@[req "REQ-38331-6.3.2-060"]
-def cliRssiResource (configured : Bool) (resource : Nat) : Option Nat :=
-  if configured then some resource else none
+structure CsiRequest where
+  triggerCell : Nat
+  puschCell : Nat
+  /-- The reported cell is in the frequency range of the triggering cell. -/
+  sameFrequencyRange : Bool
+  reportedInActiveTime : Bool
+  deriving Repr, DecidableEq
 
+/-- The trigger and the PUSCH of the report are on the same serving cell; a cell
+of the other frequency range is reported only during its Active Time. -/
 @[req "REQ-38331-6.3.2-083" "REQ-38331-6.3.2-084"]
-def csiRequestAllowed (sameFrequencyRange activeTime : Bool) : Bool :=
-  sameFrequencyRange || activeTime
+def csiRequestValid (r : CsiRequest) : Bool :=
+  r.triggerCell == r.puschCell && (r.sameFrequencyRange || r.reportedInActiveTime)
 
-@[req "REQ-38331-6.3.2-085" "REQ-38331-6.3.2-087" "REQ-38331-6.3.2-089"]
-def qclSource {α : Type} (applyIndicated : Bool) (indicated qclInfo : α) : α :=
-  if applyIndicated then indicated else qclInfo
+/-- With `delayOffsetCompensation` and the Type II CJT codebook the UE
+compensates from the latest linked report of quantity `cjtc-Dd`. -/
+@[req "REQ-38331-6.3.2-085"]
+def compensationSource {α : Type} (delayOffsetCompensation typeIICjt : Bool)
+    (linkedNewestFirst : List α) (isCjtcDd : α → Bool) : Option α :=
+  if delayOffsetCompensation && typeIICjt then linkedNewestFirst.find? isCjtcDd else none
+
+/-- The QCL information of a resource set: the indicated TCI state with
+`applyIndicatedTCI-State` or without `qcl-info`, else `qcl-info`. -/
+@[req "REQ-38331-6.3.2-087" "REQ-38331-6.3.2-089"]
+def qclFor {α : Type} (applyIndicated : Bool) (qclInfo : Option α) (indicated : α) : α :=
+  if applyIndicated then indicated else qclInfo.getD indicated
 
 /-- The CSI-IM resource set has as many resources as the NZP-CSI-RS set. -/
 @[req "REQ-38331-6.3.2-088"]
@@ -82,11 +124,17 @@ def csiRsBandwidth (configured bwp : Nat) : Nat := min configured bwp
 @[req "REQ-38331-6.3.2-093"]
 def loggedCsi (periodicity : Nat) (slot : Nat) : Bool := slot % periodicity == 0
 
-/-- With group based beam reporting a periodic or semi-persistent
-configuration holds two resource sets. -/
-@[req "REQ-38331-6.3.2-107" "REQ-38331-6.3.2-108"]
-def groupReportingValid (groupBased : Bool) (resourceSets : Nat) : Bool :=
+/-- With group based beam reporting the network configures two CSI SSB resource
+sets. -/
+@[req "REQ-38331-6.3.2-107"]
+def ssbSetsValid (groupBased : Bool) (resourceSets : Nat) : Bool :=
   !groupBased || resourceSets == 2
+
+/-- The same for NZP CSI-RS resource sets, for periodic and semi-persistent
+resources. -/
+@[req "REQ-38331-6.3.2-108"]
+def nzpSetsValid (periodicOrSemiPersistent groupBased : Bool) (resourceSets : Nat) : Bool :=
+  !(periodicOrSemiPersistent && groupBased) || resourceSets == 2
 
 /-- In a pair, one resource is in each group. -/
 @[req "REQ-38331-6.3.2-237"]
@@ -112,12 +160,14 @@ def bundlingWindow (configured : Option Nat) (transmission maximum : Nat) : Nat 
 theorem default_window_valid (t m : Nat) : bundlingValid (bundlingWindow none t m) m = true := by
   simp [bundlingValid, bundlingWindow, Nat.min_le_right]
 
-@[req "REQ-38331-6.3.2-123" "REQ-38331-6.3.2-124" "REQ-38331-6.3.2-125" "REQ-38331-6.3.2-311"]
+/-- Group hopping with transform precoding follows the cell parameter; the UE
+specific field disables it except for Msg3. -/
+@[req "REQ-38331-6.3.2-125" "REQ-38331-6.3.2-311"]
 def groupHopping (cellSpecific ueDisables msg3 : Bool) : Bool :=
   cellSpecific && (msg3 || !ueDisables)
 
 @[req "REQ-38331-6.3.2-126"]
-theorem msg3_keeps_cell_setting (d : Bool) : groupHopping true d true = true := by
+theorem msg3_keeps_cell_setting (c d : Bool) : groupHopping c d true = c := by
   simp [groupHopping]
 
 /-! ## Resource blocks and rate matching -/
@@ -155,9 +205,23 @@ def odSsbPeriodValid (value : Nat) (ssbPeriodicity : Option Nat) : Bool :=
 
 /-! ## Gap requirement indications -/
 
+inductive NeedReport where
+  | gaps
+  | ncsg
+  | interruption
+  deriving Repr, DecidableEq
+
+def NeedReport.noGapValue : NeedReport → String
+  | .gaps => "no-gap"
+  | .ncsg => "nogap-noncsg"
+  | .interruption => "no-gap-no-interruption"
+
+/-- For a serving cell of a band with `bwpOperationMeasWithoutInterrupt` each
+report has its own value that says that no gap is needed. -/
 @[req "REQ-38331-6.3.2-222" "REQ-38331-6.3.2-223" "REQ-38331-6.3.2-224"]
-def servingCellIndication (interruptionFreeBwp : Bool) (measured : String) : String :=
-  if interruptionFreeBwp then "no-gap" else measured
+def servingCellIndication (report : NeedReport) (measuresWithoutInterrupt : Bool)
+    (measured : String) : String :=
+  if measuresWithoutInterrupt then report.noGapValue else measured
 
 /-! ## Identity ranges -/
 
@@ -167,20 +231,28 @@ structure PciRange where
   deriving Repr, DecidableEq
 
 /-- The identities of a range; without `range` only the first one. -/
-@[req "REQ-38331-6.3.2-242" "REQ-38331-6.3.2-243"]
+@[req "REQ-38331-6.3.2-242"]
 def pcis (r : PciRange) : List Nat := (List.range (r.range.getD 1)).map (r.start + ·)
 
 theorem default_range (s : Nat) : pcis { start := s } = [s] := rfl
 
-/-- Ranges of one field may overlap: the identity set is their union. -/
-@[req "REQ-38331-6.3.2-241" "REQ-38331-6.3.2-169"]
+/-- The identities of several ranges, which may overlap. -/
 def allPcis (ranges : List PciRange) : List Nat := (ranges.flatMap pcis).eraseDups
+
+/-- `neighV-Shift` is absent with `neighCellId`; without it the field is
+mandatory when the list has several entries. -/
+@[req "REQ-38331-6.3.2-169"]
+def vShiftValid (neighCellIdPresent vShiftPresent : Bool) (entries : Nat) : Bool :=
+  if neighCellIdPresent then !vShiftPresent else decide (entries ≤ 1) || vShiftPresent
 
 /-! ## Reference time -/
 
+/-- The time of `DLInformationTransfer` may be pre-compensated for propagation
+delay, so not referenced at the network, when UE side compensation is
+deactivated or a UE Rx-Tx measurement is requested. -/
 @[req "REQ-38331-6.3.2-378" "REQ-38331-6.3.2-379"]
-def timeReference (dlInformation uePdcDisabled rxTxRequested : Bool) : Bool :=
-  dlInformation && (uePdcDisabled || rxTxRequested)
+def mayBePreCompensated (dlInformationTransfer uePdcDeactivated rxTxRequested : Bool) : Bool :=
+  dlInformationTransfer && (uePdcDeactivated || rxTxRequested)
 
 /-- In an NTN cell the indicated time holds at the reference point: the UE
 takes the propagation delay into account. -/
@@ -197,23 +269,56 @@ inductive SiField where
   | other
   deriving Repr, DecidableEq
 
+/-- Whether a change of the field leads to a system information change
+notification. -/
 @[req "REQ-38331-6.3.2-381" "REQ-38331-6.3.2-490" "REQ-38331-6.3.2-491" "REQ-38331-6.3.2-492"]
 def notified (f : SiField) : Bool := f == .other
 
+/-- A change of `referenceTimeInfo` does not modify `valueTag`. -/
+@[req "REQ-38331-6.3.2-381"]
+def modifiesValueTag (f : SiField) : Bool := f != .referenceTime
+
 /-! ## Activation and release -/
 
-@[req "REQ-38331-6.3.2-058" "REQ-38331-6.3.2-059"]
-def releaseCfrSps (configured released : List Nat) : List Nat :=
-  configured.filter fun i => !released.contains i
+/-- `locationAndBandwidthMulticast` is a resource indicator value in a grid of
+275 resource blocks. -/
+@[req "REQ-38331-6.3.2-058"]
+def multicastBandwidth (riv : Nat) : Nat × Nat := FieldPhy.decodeRiv riv
 
-@[req "REQ-38331-6.3.2-382" "REQ-38331-6.3.2-383"]
-def repetitionScheme (slotBased fdmTdm received : Bool) : Bool × Bool :=
-  if received then (false, false) else (slotBased, fdmTdm)
+structure RepetitionScheme (α β : Type) where
+  fdmTdm : Option α := none
+  slotBased : Option β := none
 
-@[req "REQ-38331-6.3.2-372" "REQ-38331-6.3.2-373" "REQ-38331-6.3.2-374"]
-def monitoredRs (configured : List (Nat × Bool)) (maxPerSet : Nat) : List Nat :=
-  if configured.length ≤ maxPerSet then configured.map (·.1)
-  else (configured.filter (·.2)).map (·.1)
+/-- Receiving `fdm-TDM` releases `slotBased`. -/
+@[req "REQ-38331-6.3.2-382"]
+def receiveFdmTdm {α β : Type} (_s : RepetitionScheme α β) (v : α) : RepetitionScheme α β :=
+  { fdmTdm := some v, slotBased := none }
+
+/-- Receiving `slotBased` releases `fdm-TDM`. -/
+@[req "REQ-38331-6.3.2-383"]
+def receiveSlotBased {α β : Type} (_s : RepetitionScheme α β) (v : β) : RepetitionScheme α β :=
+  { fdmTdm := none, slotBased := some v }
+
+/-- After a reconfiguration with `failureDetectionSetN`, all reference signals
+of the sets are activated if each set has at most `maxPerSet`, else all are
+deactivated. -/
+@[req "REQ-38331-6.3.2-372"]
+def activatedFailureRs (sets : List (List Nat)) (maxPerSet : Nat) : List Nat :=
+  if sets.all fun set => decide (set.length ≤ maxPerSet) then sets.flatten else []
+
+inductive RlmPurpose where
+  | beamFailure
+  | rlf
+  | both
+  deriving Repr, DecidableEq
+
+/-- Whether a reference signal is monitored for cell radio link failure and for
+beam failure. -/
+@[req "REQ-38331-6.3.2-373" "REQ-38331-6.3.2-374"]
+def monitoredFor : RlmPurpose → Bool × Bool
+  | .beamFailure => (false, true)
+  | .rlf => (true, false)
+  | .both => (true, true)
 
 @[req "REQ-38331-6.3.2-288"]
 def tacCountValid (tacs : List (List Nat)) (maximum : Nat) : Bool :=
@@ -226,18 +331,32 @@ def withinListLimit (entries maximum : Nat) : Bool := decide (entries ≤ maximu
 @[req "REQ-38331-6.3.2-298"]
 def additionalPrbOffset (configured : Option Nat) : Nat := configured.getD 0
 
-@[req "REQ-38331-6.3.2-312"]
-def ignoredIfReceived {α : Type} (_value : Option α) : Option α := none
-
 /-! ## Miscellaneous field rules -/
 
+/-- The UE may assume similar properties of the downlink beams of values with
+the same `AssociatedId`. -/
 @[req "REQ-38331-6.3.2-002"]
-def samePropertiesOf (associated1 associated2 : Nat) : Bool := associated1 == associated2
+def mayAssumeSimilarBeams (associated1 associated2 : Nat) : Bool := associated1 == associated2
 
-@[req "REQ-38331-6.3.2-061" "REQ-38331-6.3.2-062" "REQ-38331-6.3.2-063"]
-def conditionalAfterFailure (firstSelectionCandidate : Bool) (skCounters : List Nat) :
-    Option Nat :=
-  if firstSelectionCandidate then skCounters.head? else none
+/-- Executing a conditional reconfiguration with a `securityCellSetId` other
+than the serving one updates the security key. -/
+@[req "REQ-38331-6.3.2-061"]
+def needsSecurityUpdate (securityCellSetId servingSecurityCellSetId : Option Nat) : Bool :=
+  securityCellSetId.isSome && servingSecurityCellSetId != securityCellSetId
+
+/-- With `attemptCondReconfig`, the first cell selection after a failure
+executes the conditional reconfiguration when it selects a candidate. -/
+@[req "REQ-38331-6.3.2-062"]
+def executesAfterFailure (attemptCondReconfig selectedIsCandidate firstSelection : Bool) :
+    Bool :=
+  attemptCondReconfig && selectedIsCandidate && firstSelection
+
+/-- The `sk-Counter` selected from the list, and the values left. -/
+@[req "REQ-38331-6.3.2-063"]
+def selectSkCounter (counters : List Nat) : Option (Nat × List Nat) :=
+  match counters with
+  | [] => none
+  | c :: rest => some (c, rest)
 
 inductive OffsetTemp where
   | finite (db : Nat)
@@ -250,20 +369,31 @@ def qOffsetTemp : Option Nat → OffsetTemp
   | none => .infinity
   | some d => .finite d
 
-@[req "REQ-38331-6.3.2-138"]
-def ephemerisFormat (stateVector : Bool) : String :=
-  if stateVector then "ECEF position and velocity" else "ECI orbital parameters"
-
 @[req "REQ-38331-6.3.2-139"]
 def redCapExclusive (redCap eRedCap : Bool) : Bool := !(redCap && eRedCap)
 
-@[req "REQ-38331-6.3.2-179" "REQ-38331-6.3.2-219"]
-def sameOrderLists {α : Type} (first second : List α) : Bool := first.length == second.length
+/-- The k-th candidate of `ltm-CandidateIdList` goes with the k-th entry of
+`ltm-SSB-ResourceList`. -/
+@[req "REQ-38331-6.3.2-179"]
+def ssbAssociation {α β : Type} (candidateIds : List α) (ssbResources : List β) : List (α × β) :=
+  candidateIds.zip ssbResources
+
+theorem association_by_position {α β : Type} (c : List α) (r : List β) (k : Nat) (a : α) (b : β)
+    (h₁ : c[k]? = some a) (h₂ : r[k]? = some b) : (ssbAssociation c r)[k]? = some (a, b) := by
+  simp [ssbAssociation, List.getElem?_zip_eq_some, h₁, h₂]
+
+/-- `nr-NS-PmaxList-v1760` has one entry for each entry of the list without
+suffix. -/
+@[req "REQ-38331-6.3.2-219"]
+def sameOrderLists {α β : Type} (first : List α) (second : List β) : Bool :=
+  first.length == second.length
 
 /-! ## Examples -/
 
 #guard pcis { start := 4, range := some 3 } = [4, 5, 6]
 #guard bundlingWindow none 8 4 = 4
 #guard rateMatched [true, false] [false, true] = [(0, 1)]
+#guard activatedFailureRs [[1, 2], [3]] 2 = [1, 2, 3]
+#guard activatedFailureRs [[1, 2], [3]] 1 = []
 
 end FiveGLean.TS38331.FieldMisc

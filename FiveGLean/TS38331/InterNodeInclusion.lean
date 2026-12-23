@@ -43,10 +43,14 @@ def handover (_source : SourceRat) (capabilityId : Bool) : Container → Presenc
   | .mrdc => .optional
   | .utra => .optionalIgnored
 
+/-- The row of the table for a source that is E-UTRAN. -/
 @[req "REQ-38331-11.2.2-019" "REQ-38331-11.2.2-020" "REQ-38331-11.2.2-021"
   "REQ-38331-11.2.2-022"]
-theorem same_for_both_source_rats (i : Bool) (c : Container) :
-    handover .nr i c = handover .eutran i c := rfl
+theorem from_eutran (capabilityId : Bool) :
+    handover .eutran capabilityId .nr = (if capabilityId then .optional else .included) ∧
+    handover .eutran capabilityId .eutra = .optional ∧
+    handover .eutran capabilityId .mrdc = .optional ∧
+    handover .eutran capabilityId .utra = .optionalIgnored := ⟨rfl, rfl, rfl, rfl⟩
 
 theorem without_id_nr_capabilities_included (s : SourceRat) :
     handover s false .nr = .included := rfl
