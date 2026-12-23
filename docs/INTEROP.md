@@ -2,11 +2,13 @@
 
 `lake exe interop` replays the captures of `tools/interop/traces/`, produced by the lab of
 `tools/interop/`, through the codecs, the security functions, the NG-RAN node machines and the NAS
-authentication and security machines of this repository. The core is Open5GS 2.7.5. The gNB and UE
+authentication and security machines of this repository. The core is Open5GS 2.7.5, unless said
+otherwise. The gNB and UE
 are UERANSIM 3.2.6 (`session`, `wrong_key`, `wrong_dnn`, `wrong_slice`) or PacketRusher at revision
 `7836091`, with two gNBs (`n2_handover`, `xn_handover`: two handovers each, there and back;
-`service_request`: one service request of the UE, one after paging). See
-[E2E_PLAN.md](E2E_PLAN.md).
+`service_request`: one service request of the UE, one after paging). The three PacketRusher
+scenarios are also captured against free5GC v4.3.0 (`free5gc_n2_handover`, `free5gc_xn_handover`,
+`free5gc_service_request`; the last one without paging). See [E2E_PLAN.md](E2E_PLAN.md).
 
 ## What agrees
 
@@ -75,6 +77,29 @@ CONFIGURATION UPDATE COMMAND (TS 24.501 5.4.4.3). Its service request after a pa
 the old 5G-S-TMSI and Open5GS rejects it (cause #9), so `service_request` asks for the paging one
 last.
 
+## free5GC as a second core
+
+| ID | Implementation | Capture, packet | Behaviour | Clause | Consequence in the capture |
+|---|---|---|---|---|---|
+| F10 | free5GC SMF (`go-pfcp`) | every PFCP SESSION MODIFICATION REQUEST | The message priority is written into the whole of octet 16, so its value 12 lands in the spare bits and the priority reads 0 | TS 29.244 7.2.2.1 (spare bits are sent as 0) | None: a receiver ignores spare bits; the message is not re-encoded to the same octets |
+
+Pinned in `expected.txt` as `n4.reencode`. F8 and F9 of PacketRusher show again, at other packet
+numbers. The other checks agree as with Open5GS.
+
+The lab differs from the release of free5GC in three places, so these captures say nothing about them:
+
+* The AMF has one fix. In v4.3.0, every N2 handover with a PDU session ends in HANDOVER
+  PREPARATION FAILURE, because the slice check on the HANDOVER REQUEST ACKNOWLEDGE compares with a
+  TAI of the target UE context that is not set yet
+  ([free5gc#1365](https://github.com/free5gc/free5gc/issues/1365), open).
+* The UPF of free5GC needs a kernel module, so it runs with a forwarder that parses the rules and
+  forwards nothing (`build_free5gc.sh`). There is no user plane and no paging.
+* The SCTP library of the AMF is replaced on a kernel without SCTP, as for PacketRusher.
+
+The Open5GS UPF could not take this place: it rejects the PFCP SESSION ESTABLISHMENT REQUEST of
+free5GC, whose PDRs list two QER IDs, which TS 29.244 table 7.5.2.2-1 allows (cause "Mandatory IE
+incorrect", offending IE QER ID).
+
 ## Gaps found in this repository
 
 | Gap | Fix |
@@ -91,6 +116,8 @@ last.
 | The harness read the 5G-S-TMSI of SERVICE REQUEST at the wrong position, so the comparison with the 5G-GUTI had never run | `InteropHarness/Replay.lean`; the captures now require the rule |
 | The capture extractor took the ICMP errors that quote a GTP-U or PFCP datagram for messages of the protocol | `extract_trace.py` |
 | The harness kept one UE context machine per RAN UE NGAP ID, so two gNBs shared it | One per node and ID |
+| The harness expected every UPF tunnel to be allocated by the UPF and did not read the F-TEIDs that the SMF of free5GC allocates in the PDI (TS 29.244 5.5) | `InteropHarness/Replay.lean`; a mutation checks that a wrong tunnel is still reported |
+| The harness refused a PDU SESSION RESOURCE SETUP REQUEST TRANSFER with Additional UL NG-U UP TNL Information, so the model node asked for no resources | The optional IE is accepted and left unused (`InteropHarness/PduSessions.lean`) |
 | The F1AP, E1AP, XnAP and S1AP message tables lacked 27 IEs of that same form, several of them mandatory (for instance the S1-Message of REROUTE NAS REQUEST), so the error handling built on them did not know IEs that a valid message carries | `tools/gen_ranap_tables.py`; `InteropHarness/Tables.lean` compares every table with its schema |
 
 Open: the RAN status transfer and early status transfer containers are octet strings in the model
@@ -101,7 +128,7 @@ SWITCH REQUEST ACKNOWLEDGE can be out of order.
 ## Limits
 
 The network side of the registration, the de-registration and the service request machines are
-not driven by the captures, nor is the AMF handover machine. One core, one UE, IPv4, the null SUCI
+not driven by the captures, nor is the AMF handover machine. Two cores, one UE, IPv4, the null SUCI
 scheme, NEA2 and NIA2. PacketRusher has no radio interface: its transparent containers are dummies,
 it sends no RAN status transfer and no handover is cancelled or refused. The PacketRusher captures
 have no uplink user data. There is no roaming and no IMS. Field values are compared across

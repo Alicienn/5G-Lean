@@ -58,14 +58,14 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 | `E2E-REG-AKA` initial registration, 5G AKA, NAS security | 1 | proof and capture | `FiveGLean.E2E.registration_sound`, `FiveGLean.E2E.registration_loss_sound`, `test:session` |
 | `E2E-AUTH-FAILURE` wrong subscriber key | 1 | capture | `test:wrong_key` |
 | `E2E-PDU-SESSION` PDU session establishment and user plane | 1 | proof and capture | `FiveGLean.E2E.session_sound`, `FiveGLean.E2E.session_loss_sound`, `test:session` |
-| `E2E-SERVICE-REQUEST` paging and service request | 1 | proof and capture | `FiveGLean.E2E.Paging.paging_sound`, `test:service_request`, `test:session` |
+| `E2E-SERVICE-REQUEST` paging and service request | 1 | proof and capture | `FiveGLean.E2E.Paging.paging_sound`, `test:service_request`, `test:free5gc_service_request`, `test:session` |
 | `E2E-REJECT-SLICE` slice not allowed | 3 | capture | `test:wrong_slice` |
 | `E2E-REJECT-DNN` DNN not supported | 3 | capture | `test:wrong_dnn` |
 | `E2E-AN-RELEASE` release of the access network connection | 2 | capture | `test:session` |
 | `E2E-PDU-RELEASE` release of a PDU session | 2 | proof and capture | `FiveGLean.E2E.Release.ue_release_sound`, `test:session` |
 | `E2E-DEREGISTRATION` UE and network deregistration | 3 | proof; the capture loses the request (finding F4) | `FiveGLean.E2E.Dereg.dereg_sound`, `FiveGLean.E2E.DeregNetwork.dereg_sound` |
-| `E2E-XN-HANDOVER` Xn handover and path switch | 1 | proof and capture (N2 side; Xn is internal to the simulator) | `FiveGLean.E2E.xnHandover_sound`, `FiveGLean.E2E.xn_loss_sound`, `test:xn_handover` |
-| `E2E-N2-HANDOVER` N2 handover | 1 | proof and capture | `FiveGLean.E2E.n2Handover_sound`, `FiveGLean.E2E.n2_loss_sound`, `test:n2_handover` |
+| `E2E-XN-HANDOVER` Xn handover and path switch | 1 | proof and capture (N2 side; Xn is internal to the simulator) | `FiveGLean.E2E.xnHandover_sound`, `FiveGLean.E2E.xn_loss_sound`, `test:xn_handover`, `test:free5gc_xn_handover` |
+| `E2E-N2-HANDOVER` N2 handover | 1 | proof and capture | `FiveGLean.E2E.n2Handover_sound`, `FiveGLean.E2E.n2_loss_sound`, `test:n2_handover`, `test:free5gc_n2_handover` |
 | `E2E-QOS-POLICY` QoS flow setup from a policy change | 2 | policy association proof only | `FiveGLean.E2E.Policy.establish_policies` |
 | `E2E-ROAMING` home routed registration and session through the SEPP | 2 | planned | |
 | `E2E-EPS-INTERWORKING` handover and idle mobility between 5GS and EPS | 2 | planned | |
@@ -118,7 +118,7 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
   UE answers with a protected SERVICE REQUEST, the user plane comes back.
 * **State:** `service_request` holds a successful UE-triggered and a successful paging-triggered
   service request (PacketRusher). The UERANSIM capture `session` stops at SERVICE REJECT because of
-  finding F1. **Does not prove:** the network-side service request machine on decoded messages.
+  finding F1. `free5gc_service_request` has the UE-triggered one only. **Does not prove:** the network-side service request machine on decoded messages.
 
 ### `E2E-N2-HANDOVER` and `E2E-XN-HANDOVER`
 
@@ -145,7 +145,8 @@ failure cases are in the proofs.
 1. **The remaining 5GMM state machines** on the decoded NAS messages of the captures: the network
    side of the registration and of the de-registration, and the service request. The UE side and the
    network side of the configuration update and of the session establishment and release are done.
-2. **A second core** (free5GC), so that the checks do not follow the choices of Open5GS alone.
+2. **The other scenarios against free5GC** (registration with user plane and paging need its UPF,
+   hence a kernel with the gtp5g module); the handovers and the UE-triggered service request are done.
 3. **A QoS flow added by a policy change**, and a handover that is cancelled or refused.
 4. **Roaming** with two PLMNs and SEPP (TS 33.501 13, TS 29.573 N32), then EPS interworking (N26),
    then IMS and emergency sessions.

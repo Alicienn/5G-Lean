@@ -81,3 +81,7 @@ replace n2_handover 445 sbi.n2-forwarded 0007c0ac1e0021000000010001 0007c0ac1e00
 replace xn_handover 435 ngap.ps-source-id 006400020001 006400020005
 replace xn_handover 449 ngap.nh 1025e836746980 1025e836746981
 replace xn_handover 449 machine.handover 005540020001 005540020003
+
+# free5GC: the next hop, and the uplink tunnel, which its SMF allocates itself
+replace free5gc_n2_handover 1003 ngap.nh 107b23ddaf9fdbbb 107b23ddaf9fdbbc
+replace free5gc_n2_handover 845 n3.upf-teid ac1e001600000002 ac1e001600000009

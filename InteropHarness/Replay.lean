@@ -283,6 +283,10 @@ def onNgap (r : Replay) (packet : Nat) (m : Ngap) : Replay :=
 /-! ## PFCP and GTP-U -/
 
 def onN4 (r : Replay) (packet : Nat) (m : N4.Message) : Replay :=
+  -- the UPF tunnels: allocated by the SMF, in the PDI of the request (50, 52), or by the UPF,
+  -- in the Created PDR of the response (TS 29.244 clause 5.5)
+  let r := if m.msgType == 50 || m.msgType == 52 then
+    { r with upfTeids := (m.under 2 21).filterMap N4.fTeidOf ++ r.upfTeids } else r
   if m.msgType == 50 then
     { r with n4UeIps := (m.under 2 93).filterMap N4.ueIpOf ++ r.n4UeIps }
   else if m.msgType == 51 then

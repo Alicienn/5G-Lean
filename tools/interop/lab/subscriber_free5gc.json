@@ -1,0 +1,32 @@
+{
+  "plmnID": "99970",
+  "ueId": "imsi-999700000000001",
+  "AuthenticationSubscription": {
+    "authenticationMethod": "5G_AKA",
+    "permanentKey": {"permanentKeyValue": "465B5CE8B199B49FAA5F0A2EE238A6BC", "encryptionKey": 0, "encryptionAlgorithm": 0},
+    "sequenceNumber": "000000000400",
+    "authenticationManagementField": "8000",
+    "opc": {"opcValue": "CD63CB71954A9F4E48A5994E37A02BAF", "encryptionKey": 0, "encryptionAlgorithm": 0},
+    "milenage": {"op": {"opValue": "", "encryptionKey": 0, "encryptionAlgorithm": 0}}
+  },
+  "AccessAndMobilitySubscriptionData": {
+    "gpsis": ["msisdn-0900000000"],
+    "subscribedUeAmbr": {"uplink": "1 Gbps", "downlink": "1 Gbps"},
+    "nssai": {"defaultSingleNssais": [{"sst": 1}]}
+  },
+  "SessionManagementSubscriptionData": [{
+    "singleNssai": {"sst": 1},
+    "dnnConfigurations": {"internet": {
+      "sscModes": {"defaultSscMode": "SSC_MODE_1", "allowedSscModes": ["SSC_MODE_1"]},
+      "pduSessionTypes": {"defaultSessionType": "IPV4", "allowedSessionTypes": ["IPV4"]},
+      "sessionAmbr": {"uplink": "1 Gbps", "downlink": "1 Gbps"},
+      "5gQosProfile": {"5qi": 9, "priorityLevel": 8, "arp": {"priorityLevel": 8, "preemptCap": "NOT_PREEMPT", "preemptVuln": "NOT_PREEMPTABLE"}}
+    }}
+  }],
+  "SmfSelectionSubscriptionData": {"subscribedSnssaiInfos": {"01": {"dnnInfos": [{"dnn": "internet"}]}}},
+  "AmPolicyData": {"subscCats": ["free5gc"]},
+  "SmPolicyData": {"smPolicySnssaiData": {"01": {"snssai": {"sst": 1}, "smPolicyDnnData": {"internet": {"dnn": "internet"}}}}},
+  "FlowRules": [],
+  "QosFlows": [],
+  "ChargingDatas": []
+}

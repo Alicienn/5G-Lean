@@ -28,9 +28,21 @@ tools/interop/lab/build_packetrusher.sh /tmp/packetrusher
 PACKETRUSHER=/tmp/packetrusher tools/interop/lab/run_lab.sh <output directory> n2_handover xn_handover service_request
 ```
 
+`CORE=free5gc` runs the same scenarios against free5GC v4.3.0 (images `free5gc/{nrf,udr,udm,ausf,
+pcf,nssf,smf,amf,upf,webui}:v4.3.0`). The AMF and the UPF are built from source first, for the
+reasons given in `lab/build_free5gc.sh`:
+
+```
+tools/interop/lab/build_free5gc.sh /tmp/free5gc
+CORE=free5gc F5GC_BIN=/tmp/free5gc PACKETRUSHER=/tmp/packetrusher tools/interop/lab/run_lab.sh <output directory> n2_handover xn_handover service_request
+```
+
+The captures of that core are named `free5gc_<scenario>`.
+
 On a kernel without SCTP (some cloud containers) build `sctp_shim.c` and pass it in `SCTP_SHIM`:
 it carries NGAP over TCP for Open5GS and UERANSIM. PacketRusher is then built with `lab/sctp_over_tcp/`
-(set `SCTP_SHIM` for `build_packetrusher.sh` too), which frames the messages in the same way.
+(set `SCTP_SHIM` for `build_packetrusher.sh` and `build_free5gc.sh` too), which frames the messages
+in the same way; the AMF of free5GC then uses `lab/sctp_over_tcp_free5gc/`.
 
 ```
 gcc -O2 -Wall -shared -fPIC -fno-stack-protector tools/interop/sctp_shim.c -o sctp_shim.so
