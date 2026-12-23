@@ -2445,3 +2445,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.1-001	FiveGLean.TS24301.EmmExtra
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.2-003	FiveGLean.TS24301.EmmExtra.deliver	deb656070d724b1c	895e19415e4d05ff	0487b6fb4cdcb7d3	(m.containerType, m.container, m.additional)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.2-004	FiveGLean.TS24301.EmmExtra.deliver	faf08f76b3798d96	895e19415e4d05ff	0487b6fb4cdcb7d3	m.additional
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.3-003	FiveGLean.TS24301.EmmExtra.deliver	b50b4bb19bd86263	895e19415e4d05ff	0487b6fb4cdcb7d3	(m.containerType, m.container, m.additional)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.3-004	FiveGLean.TS24301.EmmExtra.deliver	89f8939adcfbeac8	895e19415e4d05ff	0487b6fb4cdcb7d3	m.additional
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.6.4.4-001	FiveGLean.TS24301.EmmExtra.mayUplinkGeneric	fb09ab0566938bd2	9176dc5110f31cd0	05f4ed4a6c48fbd7	the exceptions lack the dual priority case and T3346 is not a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.4.4-002	FiveGLean.TS24301.EmmExtra.mayUplinkGeneric	9ed2aa4dcf391f2b	9176dc5110f31cd0	05f4ed4a6c48fbd7	neither T3447 nor the connected mode is a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.4.4-003	FiveGLean.TS24301.EmmExtra.mayUplinkGeneric	f3e96962db81ddd9	9176dc5110f31cd0	05f4ed4a6c48fbd7	neither T3447 nor the connected mode is a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.4.4-004	FiveGLean.TS24301.EmmExtra.mayUplinkGeneric	3af11ecfac696512	9176dc5110f31cd0	05f4ed4a6c48fbd7	neither T3447 nor the connected mode is a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.4.4-005	FiveGLean.TS24301.EmmExtra.onNetworkMessage	3096a6d171081a20	fa5ff9f5d9b6cb85	60395942782ebbef	neither T3447 nor the connected mode is a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.4.5-001	FiveGLean.TS24301.EmmExtra.onNetworkMessage	9d2ae0ed15db41cd	fa5ff9f5d9b6cb85	60395942782ebbef	the permission to discard is an unnamed component of a pair
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.1-002	FiveGLean.TS24301.Deact.nonEmergencyBearers	9018a0c777d69fad	3c15520c839e46cf	e60f0020ff618def	the emergency service in a CSG cell and the end of the subscription are not conditions
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.1-003	FiveGLean.TS24301.Deact.nonEmergencyBearers	44a224a355309c6b	3c15520c839e46cf	e60f0020ff618def	bearers.filter (!·.emergency)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.1-004	FiveGLean.TS24301.Deact.nonEmergencyBearers	3b6eee28f0754365	3c15520c839e46cf	e60f0020ff618def	the detach requested by the HSS is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.2-001	FiveGLean.TS24301.Deact.initiate	d9d28abc2e1c4f9a	78dd368e1e9cf3f3	2b7a4fd46760db53	if connectionExists then some
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.2-002	FiveGLean.TS24301.Deact.initiate	d90d866185a2955b	78dd368e1e9cf3f3	2b7a4fd46760db53	⟨ebi, uePti
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.2-005	FiveGLean.TS24301.Deact.initiate	a528f218e6d87dae	78dd368e1e9cf3f3	2b7a4fd46760db53	the local deactivation is only the absence of a request
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.2-003	FiveGLean.TS24301.Deact.disconnectRequest	14149d9b91f5e7de	d148b84efe131094	8955187cf7dec88f	⟨b.pdn, none
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.2-004	FiveGLean.TS24301.Deact.wlanOffloadUsed	7facf7c655737408	fb6b8759eb51848a	8a2695a4dace1b2f	that the MME includes no indication is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-001	FiveGLean.TS24301.Deact.remaining	606a906a3e0f5838	064a4d928c762f5c	1ee99e90ea578bef	bearers.filter (fun b => b.ebi != ebi)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-003	FiveGLean.TS24301.Deact.remaining	6b4fea391080de74	064a4d928c762f5c	1ee99e90ea578bef	bearers.filter (fun b => b.pdn != ebi)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-002	FiveGLean.TS24301.Deact.answer	b3e64c2190227a79	66a67369e45ef098	95b9114459460dc7	⟨ebi, true⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-004	FiveGLean.TS24301.Deact.answer	c4a4960cf0ec59a6	66a67369e45ef098	95b9114459460dc7	⟨ebi, true⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-005	FiveGLean.TS24301.Deact.answer	36d39ce5ace3ab0f	66a67369e45ef098	95b9114459460dc7	⟨ebi, true⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-006	FiveGLean.TS24301.Deact.emergencyOnly	4d10de261b93d07a	16843d5f1eab0a9e	344625f106252c23	!bearers.isEmpty && bearers.all (·.emergency)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-007	FiveGLean.TS24301.Deact.onReactivationWithApn	8afa98758020d900	f6b525b88d15f01f	86ed4cacdc08350f	the cause, the default bearer and the APN are not conditions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-009	FiveGLean.TS24301.Deact.onReactivationWithoutApn	e7dc29e8974e2459	bb1c54c11fcea07f	07d1710c61324e43	the cause, the default bearer and the missing APN are not conditions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-011	FiveGLean.TS24301.Deact.onReactivationWithoutApn	53827562168cb896	bb1c54c11fcea07f	07d1710c61324e43	only the emergency flag is a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-012	FiveGLean.TS24301.Deact.onReactivationWithoutApn	080205f62ec15780	bb1c54c11fcea07f	07d1710c61324e43	only the emergency flag is a condition

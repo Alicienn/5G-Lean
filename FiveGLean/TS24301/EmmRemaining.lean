@@ -355,16 +355,24 @@ def generic (type : Nat) (container : List Nat) (additional : Option (List Nat))
 def deliver (m : Generic) : Nat × List Nat × Option (List Nat) :=
   (m.containerType, m.container, m.additional)
 
-/-- The restrictions on sending the uplink message. -/
-@[req "REQ-24301-5.6.4.4-001", req "REQ-24301-5.6.4.4-002", req "REQ-24301-5.6.4.4-003",
-  req "REQ-24301-5.6.4.4-004"]
-def mayUplinkGeneric (restricted ac11to15 emergencyPdn networkSignalled : Bool) : Bool :=
-  !restricted || ac11to15 || emergencyPdn || networkSignalled
+/-- With T3346 running, UPLINK GENERIC NAS TRANSPORT is sent only by a UE using AC 11 to 15,
+with an emergency PDN connection, or in the dual priority case. -/
+@[req "REQ-24301-5.6.4.4-001"]
+def mayUplinkGenericUnderT3346 (t3346Running ac11to15 emergencyPdn dualPriorityException : Bool) :
+    Bool :=
+  !t3346Running || ac11to15 || emergencyPdn || dualPriorityException
 
-/-- A network initiated message lifts the connected mode restriction; undelivered downlink
-messages may be dropped. -/
-@[req "REQ-24301-5.6.4.4-005", req "REQ-24301-5.6.4.5-001"]
-def onNetworkMessage (delivered : Bool) : Bool × Bool := (true, !delivered)
+/-- With T3447 running, a connected UE sends only if it uses AC 11 to 15, has an emergency PDN
+connection or received a network initiated message. -/
+@[req "REQ-24301-5.6.4.4-002", req "REQ-24301-5.6.4.4-003", req "REQ-24301-5.6.4.4-004",
+  req "REQ-24301-5.6.4.4-005"]
+def mayUplinkGenericUnderT3447 (t3447Running connected ac11to15 emergencyPdn
+    networkSignalled : Bool) : Bool :=
+  !(t3447Running && connected) || ac11to15 || emergencyPdn || networkSignalled
+
+/-- The MME may discard an undelivered DOWNLINK GENERIC NAS TRANSPORT message. -/
+@[req "REQ-24301-5.6.4.5-001"]
+def mayDiscardGeneric (delivered : Bool) : Bool := !delivered
 
 /-- An EMM STATUS message causes no state transition. -/
 def onStatus (state : Nat) (_cause : Nat) : Nat := state

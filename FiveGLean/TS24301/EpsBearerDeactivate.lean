@@ -41,10 +41,22 @@ inductive Trigger where
 /-- The network starts the procedure, possibly for a UE requested procedure. -/
 def startedByNetwork (_ : Trigger) : Bool := true
 
-/-- Bearers to deactivate when a CSG subscription expires for emergency service, or the HSS asks
-for a detach: all but the emergency ones. -/
-@[req "REQ-24301-6.4.4.1-002", req "REQ-24301-6.4.4.1-003", req "REQ-24301-6.4.4.1-004"]
+/-- The bearers not allocated for emergency services; the emergency ones are not deactivated. -/
+@[req "REQ-24301-6.4.4.1-003"]
 def nonEmergencyBearers (bearers : List Bearer) : List Bearer := bearers.filter (!·.emergency)
+
+/-- A UE receiving emergency services in a CSG cell whose subscription expired or was removed has
+all its non-emergency bearers deactivated. -/
+@[req "REQ-24301-6.4.4.1-002"]
+def deactivatedAtCsgExpiry (emergencyFromCsgCell subscriptionEnded : Bool) (bearers : List Bearer) :
+    List Bearer :=
+  if emergencyFromCsgCell && subscriptionEnded then nonEmergencyBearers bearers else []
+
+/-- At a detach requested by the HSS for a UE with emergency bearers, the bearers that get a
+DEACTIVATE EPS BEARER CONTEXT REQUEST are the others. -/
+@[req "REQ-24301-6.4.4.1-004"]
+def deactivatedAtHssDetach (hssRequestsDetach : Bool) (bearers : List Bearer) : List Bearer :=
+  if hssRequestsDetach && bearers.any (·.emergency) then nonEmergencyBearers bearers else []
 
 /-! ## 6.4.4.2 Initiation by the MME -/
 
@@ -71,22 +83,34 @@ structure Mme where
   deriving DecidableEq, Repr
 
 /-- With a connection the MME sends the request, starts T3495 and waits; a UE requested
-procedure gives the PTI. Without one it deactivates locally. -/
-@[req "REQ-24301-6.4.4.2-001", req "REQ-24301-6.4.4.2-002", req "REQ-24301-6.4.4.2-005"]
+procedure gives the PTI. -/
+@[req "REQ-24301-6.4.4.2-001", req "REQ-24301-6.4.4.2-002"]
 def initiate (connectionExists : Bool) (ebi : Nat) (uePti : Option Nat) :
     Option (Request × Mme) :=
   if connectionExists then some (⟨ebi, uePti, none, 36, none⟩, ⟨.inactivePending, true, 0⟩)
   else none
 
-/-- To disconnect a PDN the request names its default bearer and has no WLAN offload
-indication. -/
+/-- Without a NAS signalling connection the MME deactivates the context locally. -/
+@[req "REQ-24301-6.4.4.2-005"]
+def withoutConnection (connectionExists : Bool) (m : Mme) : Mme :=
+  if connectionExists then m else { m with state := .inactive, t3495 := false }
+
+/-- To disconnect a PDN the request names its default bearer. -/
 @[req "REQ-24301-6.4.4.2-003"]
 def disconnectRequest (b : Bearer) : Request := ⟨b.pdn, none, none, 36, none⟩
 
-/-- The UE ignores a WLAN offload indication in such a request. -/
+/-- The WLAN offload indication of a DEACTIVATE EPS BEARER CONTEXT REQUEST: the one the MME
+includes and the one the UE uses. -/
+structure Offload where
+  included : Option Nat
+  usedByUe : Option Nat
+  deriving DecidableEq, Repr
+
+/-- When the request disconnects the PDN, the MME includes no indication and the UE ignores a
+received one. -/
 @[req "REQ-24301-6.4.4.2-004"]
-def wlanOffloadUsed (disconnectsPdn : Bool) (received : Option Nat) : Option Nat :=
-  if disconnectsPdn then none else received
+def wlanOffload (disconnectsPdn : Bool) (wanted received : Option Nat) : Offload :=
+  if disconnectsPdn then ⟨none, none⟩ else ⟨wanted, received⟩
 
 /-! ## 6.4.4.3 Handling in the UE -/
 
@@ -121,16 +145,17 @@ structure Reactivation where
   reconnectEmergency : Bool
   deriving DecidableEq, Repr
 
-/-- With an APN the UE stops T3396 of it and reconnects. -/
-@[req "REQ-24301-6.4.4.3-007"]
-def onReactivationWithApn : Reactivation := ⟨true, false, true, false, false⟩
-
-/-- Without an APN the timer without APN is stopped and no APN is used again. An emergency
-connection does not stop it and is re-established. -/
-@[req "REQ-24301-6.4.4.3-009", req "REQ-24301-6.4.4.3-011", req "REQ-24301-6.4.4.3-012"]
-def onReactivationWithoutApn (emergency : Bool) : Reactivation :=
-  if emergency then ⟨false, false, false, false, true⟩
-  else ⟨false, true, false, true, false⟩
+/-- A default bearer deactivated with cause #39: with an APN given by the UE, stop its T3396 and
+reconnect; without one, stop the timer without APN and reconnect without APN; for an emergency
+connection, leave that timer and re-establish the emergency connection. -/
+@[req "REQ-24301-6.4.4.3-007", req "REQ-24301-6.4.4.3-009", req "REQ-24301-6.4.4.3-011",
+  req "REQ-24301-6.4.4.3-012"]
+def onReactivation (cause : Nat) (defaultBearer apnProvided emergencyPdn : Bool) : Reactivation :=
+  if cause = 39 && defaultBearer then
+    if emergencyPdn then ⟨false, false, false, false, true⟩
+    else if apnProvided then ⟨true, false, true, false, false⟩
+    else ⟨false, true, false, true, false⟩
+  else ⟨false, false, false, false, false⟩
 
 /-- Dedicated resources the UE had asked for are requested again. -/
 @[req "REQ-24301-6.4.4.3-010"]
