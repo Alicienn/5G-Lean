@@ -2496,3 +2496,103 @@ link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.2-006	FiveGLean.TS38413.Ifac
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.2-012	FiveGLean.TS38413.Iface.Amf.onReset	c41795faec6d9dc4	ffc0668029e2eb34	de1449d445f7110f	(rel.filterMap (·.loc)).map (fun a => eff (.abortProcedures a))
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.4.1-001	FiveGLean.TS38413.Iface.Amf.onReset	b796d06708d73f23	ffc0668029e2eb34	de1449d445f7110f	splitScope false s' st.conns
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.4.1-002	FiveGLean.TS38413.Iface.Amf.onReset	c44c57367f88e62b	ffc0668029e2eb34	de1449d445f7110f	resetAckMsg cfg.echoEmpty s
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.4.3-002	FiveGLean.TS38413.Iface.Amf.onReset	8bb1e430bec8e631	ffc0668029e2eb34	de1449d445f7110f	[send (resetAckMsg cfg.echoEmpty s), eff .resetDone]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.4.3-004	FiveGLean.TS38413.Iface.Amf.onReset	3dacf6abb0bc908e	ffc0668029e2eb34	de1449d445f7110f	[send (resetAckMsg cfg.echoEmpty s), eff .resetDone]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.9.2-001	FiveGLean.TS38413.Iface.Amf.onRemovalRequest	bfce655acee06ae8	2787e806cd3f9bc5	821a11421527375b	let resp := mkMsg .ngRemoval .successful [ie idAMFName .reject (.chars cfg.name)]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.9.2-003	FiveGLean.TS38413.Iface.Amf.onRemovalRequest	fba2b134ad0ccbb8	2787e806cd3f9bc5	821a11421527375b	if cfg.releaseOnRemoval then releaseConns st1 st1.conns
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.9.3-001	FiveGLean.TS38413.Iface.Amf.onRemovalRequest	7631132fe9784ecd	2787e806cd3f9bc5	821a11421527375b	send (mkMsg .ngRemoval .unsuccessful [ie idCause .ignore (causeVal c)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.8.1.2-002	FiveGLean.TS38413.Iface.Amf.sonTarget	cd6ab69b7cde0f64	cdc1ea8f5fce490c	5986222fa9642223	some cgi => if cfg.supports idNRCGI then .nrCgi cgi
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.8.1.2-001	FiveGLean.TS38413.Iface.Amf.onUplinkSon	bce49acd4c3d7f61	5db205ba34ec5cfd	d78d1bca29efea43	mkMsg .downlinkRANConfigurationTransfer .initiating [ie d .ignore v]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.8.1.2-003	FiveGLean.TS38413.Iface.Amf.onUplinkSon	418a76087fd02a68	5db205ba34ec5cfd	d78d1bca29efea43	else eff (.forwardSonToMme u v)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.8.1.2-004	FiveGLean.TS38413.Iface.Amf.onUplinkSon	4388311b8e82d79c	5db205ba34ec5cfd	d78d1bca29efea43	else eff (.forwardSonToMme u v)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.5.2-001	FiveGLean.TS38413.Iface.EiContent.toMsg	ad8835201d2600b0	5c3fe2396a62c750	a34ac4bb7df3950f	if c.cause.isNone && c.diag.isNone then none
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.5.2-004	FiveGLean.TS38413.Iface.apErrorCause	5a13ebda4625c01a	15d9e7d4dff15c12	5d1822423f87990f	if tbl.any (fun c => c.loc == some loc) then .radioNetwork causeInconsistentRemoteUeNgapId
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.5.2-003	FiveGLean.TS38413.Iface.EiRx.ueRef	282ad25f11a7c21a	3a5343f2df122506	a4622da2039b5fd7	| some t => .byTmsi t
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.4.1-001	FiveGLean.TS38413.Iface.itemMatches	b796d06708d73f23	c545fc61c19cc39b	3039dc8e8dd7dfa3	!it.isEmpty &&
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.4.2-001	FiveGLean.TS38413.Iface.itemMatches	1e73f1e35bdb00f4	c545fc61c19cc39b	3039dc8e8dd7dfa3	!it.isEmpty &&
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.1-009	FiveGLean.TS38413.Iface.resetItemVal	b41b5a9081cddc68	df7a157b44937d36	70c9ea4ec4c6a25b	it.1.map (.int ·)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.1-010	FiveGLean.TS38413.Iface.resetItemVal	3b5db96c57a83c1a	df7a157b44937d36	70c9ea4ec4c6a25b	it.2.map (.int ·)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.2-010	FiveGLean.TS38413.Iface.resetItemVal	55b4f29e19735dd2	df7a157b44937d36	70c9ea4ec4c6a25b	it.1.map (.int ·)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.2-011	FiveGLean.TS38413.Iface.resetItemVal	6efd56d7d9d4d1df	df7a157b44937d36	70c9ea4ec4c6a25b	it.2.map (.int ·)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.1-007	FiveGLean.TS38413.Iface.ackItems	175aa2754c57fa79	71353f9b7acc62f7	19b3eb9cdd9edbcb	items.filter fun it => echoEmpty || !it.isEmpty
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.1-008	FiveGLean.TS38413.Iface.ackItems	1f073605150ba0bc	71353f9b7acc62f7	19b3eb9cdd9edbcb	items.filter fun it => echoEmpty || !it.isEmpty
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.2-008	FiveGLean.TS38413.Iface.ackItems	175aa2754c57fa79	71353f9b7acc62f7	19b3eb9cdd9edbcb	items.filter fun it => echoEmpty || !it.isEmpty
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.2-009	FiveGLean.TS38413.Iface.ackItems	1f073605150ba0bc	71353f9b7acc62f7	19b3eb9cdd9edbcb	items.filter fun it => echoEmpty || !it.isEmpty
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.1-006	FiveGLean.TS38413.Iface.resetAckMsg	9e25bd78bcaa8291	ee2de0b29ef5b1d5	00907e17725afaab	(ackItems echoEmpty items).map fun i => resetItemVal (i.1, i.2)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.2.2-007	FiveGLean.TS38413.Iface.resetAckMsg	bef7f7a6f208008d	ee2de0b29ef5b1d5	00907e17725afaab	(ackItems echoEmpty items).map fun i => resetItemVal (i.1, i.2)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.4.1-002	FiveGLean.TS38413.Iface.resetAckMsg	c44c57367f88e62b	ee2de0b29ef5b1d5	00907e17725afaab	(ackItems echoEmpty items).isEmpty
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.4.4.2-002	FiveGLean.TS38413.Iface.resetAckMsg	8139266171e6201d	ee2de0b29ef5b1d5	00907e17725afaab	(.seqOf ((ackItems echoEmpty items).map fun i => resetItemVal (i.1, i.2)))
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-001	FiveGLean.TS38413.Iface.Gnb.onPaging	481d49c567d8ac8a	ba7d4e718b21f220	05e2eaabf0916ecb	(cfg.cells.filter (tais.contains ·.tai)).map
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-002	FiveGLean.TS38413.Iface.Gnb.onPaging	5ada1fa73b2868da	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-004	FiveGLean.TS38413.Iface.Gnb.onPaging	76d61bb8cd8b5fc8	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-005	FiveGLean.TS38413.Iface.Gnb.onPaging	bf3b70345a9832ac	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-006	FiveGLean.TS38413.Iface.Gnb.onPaging	2d1a2bc5c0a0e0e8	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-007	FiveGLean.TS38413.Iface.Gnb.onPaging	ab7352f8f6667aef	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-008	FiveGLean.TS38413.Iface.Gnb.onPaging	6b130267622a29e9	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-009	FiveGLean.TS38413.Iface.Gnb.onPaging	dce4c19a4e071b4a	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-010	FiveGLean.TS38413.Iface.Gnb.onPaging	edb34b2477153ca6	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-012	FiveGLean.TS38413.Iface.Gnb.onPaging	791ad3657ada6693	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-013	FiveGLean.TS38413.Iface.Gnb.onPaging	9c1b57e47f2bfaec	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-014	FiveGLean.TS38413.Iface.Gnb.onPaging	5c1def798dbe71c4	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-015	FiveGLean.TS38413.Iface.Gnb.onPaging	5a722ec5f098fbf4	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-016	FiveGLean.TS38413.Iface.Gnb.onPaging	38ab965588018f1b	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-017	FiveGLean.TS38413.Iface.Gnb.onPaging	e38a8019bb525af8	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-020	FiveGLean.TS38413.Iface.Gnb.onPaging	a4df359ef4e80f3e	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-021	FiveGLean.TS38413.Iface.Gnb.onPaging	c0cfe00498632628	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-022	FiveGLean.TS38413.Iface.Gnb.onPaging	7db0235c6fae0252	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-023	FiveGLean.TS38413.Iface.Gnb.onPaging	183feb11e27dc54d	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-024	FiveGLean.TS38413.Iface.Gnb.onPaging	db4f9d5e6ff0d5d9	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-003	FiveGLean.TS38413.Iface.Gnb.onPaging	4352067899630228	ba7d4e718b21f220	05e2eaabf0916ecb	(cfg.cells.filter (tais.contains ·.tai)).map fun c => eff (.page c.id st.now used)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-011	FiveGLean.TS38413.Iface.Gnb.onPaging	a78d17dff2b9a362	ba7d4e718b21f220	05e2eaabf0916ecb	eff (.page c.id st.now used)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-018	FiveGLean.TS38413.Iface.Gnb.onPaging	1e5694a6bd1344b6	ba7d4e718b21f220	05e2eaabf0916ecb	eff (.page c.id st.now used)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-019	FiveGLean.TS38413.Iface.Gnb.onPaging	08d785f9ee3ba941	ba7d4e718b21f220	05e2eaabf0916ecb	i.id != idCEmodeBrestricted || ceModeBUsable m
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-025	FiveGLean.TS38413.Iface.Gnb.onPaging	09242c3babbe5530	ba7d4e718b21f220	05e2eaabf0916ecb	(usedIes cfg.supports m pagingAlways pagingCond)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.1.2-026	FiveGLean.TS38413.Iface.Gnb.onPaging	766ec13f40734df2	ba7d4e718b21f220	05e2eaabf0916ecb	{ st with lpwusDisable := some v }
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.2.2-001	FiveGLean.TS38413.Iface.Gnb.onMulticastPaging	87296b43ca936602	7b6c062f5adb99ea	824b536d96a77d17	eff (.mcastPage st.now used ueList.isNone)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.2.2-002	FiveGLean.TS38413.Iface.Gnb.onMulticastPaging	bdda8889fd28d3dd	7b6c062f5adb99ea	824b536d96a77d17	eff (.useIe .multicastGroupPaging idPagingDRX d)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.2.2-003	FiveGLean.TS38413.Iface.Gnb.onMulticastPaging	c0e362cdae961b3b	7b6c062f5adb99ea	824b536d96a77d17	[idMBSSessionID, idMBSServiceArea, idMulticastGroupPagingAreaList]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.2.2-004	FiveGLean.TS38413.Iface.Gnb.onMulticastPaging	8c99e527e04a65e0	7b6c062f5adb99ea	824b536d96a77d17	eff (.mcastPage st.now used ueList.isNone)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.5.2.2-005	FiveGLean.TS38413.Iface.Gnb.onMulticastPaging	ba5241d24c96f3fb	7b6c062f5adb99ea	824b536d96a77d17	eff (.mcastPage st.now used ueList.isNone)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.1.2-002	FiveGLean.TS38413.Iface.Gnb.initialUeMsg	1f4a69a8ad24bb47	42c837e5f51f6cc6	7bbd532a1f72be4b	(p.tmsi.map fun t => ie idFiveGSTMSI .reject t).toList
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.1.2-004	FiveGLean.TS38413.Iface.Gnb.initialUeMsg	ef0ce90a140ebf29	42c837e5f51f6cc6	7bbd532a1f72be4b	(p.guami.map fun t => ie idGUAMI .ignore t).toList
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.1.2-005	FiveGLean.TS38413.Iface.Gnb.initialUeMsg	bc9d20b5af9a7c6e	42c837e5f51f6cc6	7bbd532a1f72be4b	(p.guamiType.map fun t => ie idGUAMIType .ignore t).toList
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.1.2-006	FiveGLean.TS38413.Iface.Gnb.initialUeMsg	87a6c4d8976c6d5e	42c837e5f51f6cc6	7bbd532a1f72be4b	(p.requestedNssai.map fun t => ie idRequestedNSSAI .ignore t).toList
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.7.2-002	FiveGLean.TS38413.Iface.Gnb.verdict	a85f6aa26d4b04a3	7dd36edd54bf903b	73454fe752ea1daf	some a => if actionAffects a cause then
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.7.2-004	FiveGLean.TS38413.Iface.Gnb.verdict	3247e2181c622c73	7dd36edd54bf903b	73454fe752ea1daf	let only := !req.isEmpty && req.all (listed.contains ·)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.7.2-005	FiveGLean.TS38413.Iface.Gnb.verdict	85dccc48aba35e50	7dd36edd54bf903b	73454fe752ea1daf	!(o.guamis.isEmpty || !cfg.supports idGUAMIList || guami.all (o.guamis.contains ·))
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.1.2-001	FiveGLean.TS38413.Iface.Gnb.onInitialUe	a46b7e03ae9db024	0aff14795509e2cf	03bac25d01975b9b	let ran := st.nextRan
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.4.2-001	FiveGLean.TS38413.Iface.Gnb.onNasNotDelivered	c607c013c3a274ef	0f2c1cf9aa8dad0c	3e61f8c393fcc8d3	[amfIdIE amf, ranIdIE ran, ie idNASPDU .ignore pdu, ie idCause .ignore (causeVal cause)]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-003	FiveGLean.TS38413.Iface.Gnb.applyDl	5d7605b172f6dbd0	903076a6397fa5cf	3ba36b3b144e6713	mrl := (m.find? idMobilityRestrictionList).or ue.mrl
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-012	FiveGLean.TS38413.Iface.Gnb.applyDl	1ddf0fa3d2632cfe	903076a6397fa5cf	3ba36b3b144e6713	ambr := (m.find? idUEAggregateMaximumBitRate).or ue.ambr
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-013	FiveGLean.TS38413.Iface.Gnb.applyDl	bc746d893fd25255	903076a6397fa5cf	3ba36b3b144e6713	else (m.find? idOldAMF).or ue.oldAmf
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-014	FiveGLean.TS38413.Iface.Gnb.applyDl	dc5aba74d9c63adb	903076a6397fa5cf	3ba36b3b144e6713	then m.find? idExtendedOldAMF
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-015	FiveGLean.TS38413.Iface.Gnb.applyDl	80a87d51085b7a55	903076a6397fa5cf	3ba36b3b144e6713	srvcc := sup idSRVCCOperationPossible ue.srvcc
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-017	FiveGLean.TS38413.Iface.Gnb.applyDl	fb3c5026a8e507be	903076a6397fa5cf	3ba36b3b144e6713	let enh := sup idEnhancedCoverageRestriction ue.enhancedCoverage
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-018	FiveGLean.TS38413.Iface.Gnb.applyDl	6883c39ba7de2c70	903076a6397fa5cf	3ba36b3b144e6713	ueDiff := sup idUEDifferentiationInfo ue.ueDiff
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-019	FiveGLean.TS38413.Iface.Gnb.applyDl	aa973d14a9b8f31c	903076a6397fa5cf	3ba36b3b144e6713	if cfg.supports idCEmodeBrestricted && ceModeBAllowed m ue then some v else ue.ceModeB
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-020	FiveGLean.TS38413.Iface.Gnb.applyDl	13b936bf80764344	903076a6397fa5cf	3ba36b3b144e6713	radioCap := (m.find? idUERadioCapability).or ue.radioCap
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-021	FiveGLean.TS38413.Iface.Gnb.applyDl	9cc2311acd33857e	903076a6397fa5cf	3ba36b3b144e6713	noFurtherNas := m.find? idEndIndication == some (.enum 0)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-024	FiveGLean.TS38413.Iface.Gnb.applyDl	b226c64a9e9f4a1e	903076a6397fa5cf	3ba36b3b144e6713	partiallyAllowed := sup idPartiallyAllowedNSSAI ue.partiallyAllowed
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-025	FiveGLean.TS38413.Iface.Gnb.applyDl	cd480d2a7278c450	903076a6397fa5cf	3ba36b3b144e6713	masked := sup idMaskedIMEISV ue.masked
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-026	FiveGLean.TS38413.Iface.Gnb.applyDl	3418889f64cad4cc	903076a6397fa5cf	3ba36b3b144e6713	mobileIab := sup idMobileIABAuthorized ue.mobileIab
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-002	FiveGLean.TS38413.Iface.Gnb.onDlNas	a1cf4a4e8fb61ebe	208da76f3697bd29	2d31a7b9b443820f	uses cfg usable dlAlways dlCond
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-010	FiveGLean.TS38413.Iface.Gnb.onDlNas	3adfc33a21e6db1c	208da76f3697bd29	2d31a7b9b443820f	uses cfg usable dlAlways dlCond
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-016	FiveGLean.TS38413.Iface.Gnb.onDlNas	299d07f94471c399	208da76f3697bd29	2d31a7b9b443820f	uses cfg usable dlAlways dlCond
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-022	FiveGLean.TS38413.Iface.Gnb.onDlNas	edcb882f2a63d257	208da76f3697bd29	2d31a7b9b443820f	uses cfg usable dlAlways dlCond
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-023	FiveGLean.TS38413.Iface.Gnb.onDlNas	f9f92e9544d2ab10	208da76f3697bd29	2d31a7b9b443820f	uses cfg usable dlAlways dlCond
+link	38413-8f890115-ae2efe.f.c	hollow	REQ-38413-8.6.2.2-028	FiveGLean.TS38413.Iface.Gnb.onDlNas	04953e825bec99bd	208da76f3697bd29	2d31a7b9b443820f	the model has one NG interface and a DL NAS TRANSPORT on a second instance for a RAN UE NGAP ID allocated over the first is answered with an Error Indication
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.3-001	FiveGLean.TS38413.Iface.Gnb.onDlNas	9c474ebc356a3284	208da76f3697bd29	2d31a7b9b443820f	if nssaiViolation m then (st, [eff (.procedureFailed .downlinkNASTransport)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.3-002	FiveGLean.TS38413.Iface.Gnb.onDlNas	3d08ba219c6f05fb	208da76f3697bd29	2d31a7b9b443820f	if nssaiViolation m then (st, [eff (.procedureFailed .downlinkNASTransport)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.2.2-029	FiveGLean.TS38413.Iface.Gnb.onUeCapRetrieved	3ac2bee4f5d793a6	56ff639f3c9634ea	cf9b785576bfa9c7	[eff (.triggerUeCapInfo ran)]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.5.2-001	FiveGLean.TS38413.Iface.Gnb.onReroute	11c00f1b932c6a41	6df9548c00f6e797	5ec028e1b8fae26f	else if !cfg.supports idAMFSetID then (st, [eff (.refused .rerouteNASRequest)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.5.2-002	FiveGLean.TS38413.Iface.Gnb.onReroute	c033b4940bb5c6d6	6df9548c00f6e797	5ec028e1b8fae26f	i.id == idAMFSetID || i.id == idAllowedNSSAI
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.5.2-003	FiveGLean.TS38413.Iface.Gnb.onReroute	54af724f4f65780c	6df9548c00f6e797	5ec028e1b8fae26f	(i.id == idPartiallyAllowedNSSAI && cfg.supports idPartiallyAllowedNSSAI)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.5.2-004	FiveGLean.TS38413.Iface.Gnb.onReroute	4a74a285aa63e409	6df9548c00f6e797	5ec028e1b8fae26f	i.id == idSourceToTargetAMFInformationReroute
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.5.3-001	FiveGLean.TS38413.Iface.Gnb.onReroute	e799748ea2fc9b99	6df9548c00f6e797	5ec028e1b8fae26f	if nssaiViolation m then (st, [eff (.procedureFailed .rerouteNASRequest)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.6.5.3-002	FiveGLean.TS38413.Iface.Gnb.onReroute	3d08ba219c6f05fb	6df9548c00f6e797	5ec028e1b8fae26f	if nssaiViolation m then (st, [eff (.procedureFailed .rerouteNASRequest)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.1.2-004	FiveGLean.TS38413.Iface.Gnb.onSetupResponse	c543b46b7b94e235	3b9cd3c66104992a	c1e71e999df5425b	iabSupported := m.has idIABSupported && cfg.supports idIABSupported
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.1.2-006	FiveGLean.TS38413.Iface.Gnb.onSetupResponse	3bb8d2838d7d8c83	3b9cd3c66104992a	c1e71e999df5425b	backupAmfs := backups
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.1.2-007	FiveGLean.TS38413.Iface.Gnb.onSetupResponse	4664971d4112f3fd	3b9cd3c66104992a	c1e71e999df5425b	extBackupAmfs := extBackups
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.1.2-008	FiveGLean.TS38413.Iface.Gnb.onSetupResponse	b9231a535ebaac63	3b9cd3c66104992a	c1e71e999df5425b	(st1.guamiType.toList.map fun t => eff (.useIe m.ep idGUAMIType t))
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.1.2-011	FiveGLean.TS38413.Iface.Gnb.onSetupResponse	603b1f0621d6069c	3b9cd3c66104992a	c1e71e999df5425b	if m.has idExtendedAMFName && cfg.supports idExtendedAMFName then none else some n
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.7.1.2-015	FiveGLean.TS38413.Iface.Gnb.onSetupResponse	23a27bd936fd3243	3b9cd3c66104992a	c1e71e999df5425b	snpnSupport := snpnItems cfg pitems

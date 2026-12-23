@@ -119,6 +119,32 @@ theorem amf_onMsg_eiKeeps (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (a r : Nat)
     | (subst he; simp [Amf.setupFailureMsg, Amf.ranUpdateFailureMsg, resetAckMsg_ep, mkMsg, NgMsg.lift] at hep; done)
     | (obtain ⟨_, _, _, _, _, h⟩ := he; split at h <;> cases h)
 
+/-! ## Rerouted INITIAL UE MESSAGE -/
+
+/-- The RAN UE NGAP ID of an INITIAL UE MESSAGE rerouted over another NG interface instance
+identifies the logical connection there: a DOWNLINK NAS TRANSPORT of that instance that carries
+it, with the AMF UE NGAP ID of the new AMF, is delivered and establishes the connection. -/
+@[req "REQ-38413-8.6.2.2-028"]
+theorem dl_nas_after_reroute (cfg : GnbCfg) (st : GnbState) (msg m : NgMsg) (a r : Nat)
+    (pdu : Val) (hup : st.phase = .up) (hfree : st.conns.any (·.loc == some r) = false)
+    (hr : msg.ranUeId = some r) (ha : m.amfUeId = some a) (hm : m.ranUeId = some r)
+    (hp : m.find? idNASPDU = some pdu) (hv : nssaiViolation m = false) :
+    Gnb.eff (.deliverNas r pdu) ∈ (Gnb.onDlNas cfg (Gnb.onSendRerouted st msg).1 m).2 ∧
+      (⟨some r, some a⟩ : Conn) ∈ (Gnb.onDlNas cfg (Gnb.onSendRerouted st msg).1 m).1.conns := by
+  have hnone : ∀ c ∈ st.conns, c.loc ≠ some r := by
+    intro c hc h
+    have : st.conns.any (·.loc == some r) = true := List.any_eq_true.2 ⟨c, hc, by simp [h]⟩
+    simp [hfree] at this
+  have hfirst : (st.conns ++ [(⟨some r, none⟩ : Conn)]).any
+      (fun c => c.loc == some r && c.rem.isNone) = true := by simp
+  have hres : apReceive (st.conns ++ [(⟨some r, none⟩ : Conn)]) 0
+      (apErrorCause (st.conns ++ [(⟨some r, none⟩ : Conn)]) r) (.firstReturned r a) =
+      ⟨(st.conns ++ [(⟨some r, none⟩ : Conn)]).map fun c =>
+        if c.loc == some r && c.rem.isNone then ⟨c.loc, some a⟩ else c, none⟩ := by
+    simp [apReceive, apReceiveWith, hfirst]
+  simp only [Gnb.onSendRerouted, Gnb.onDlNas, hup, hr, ha, hm, hp, hv, hfree]
+  simp [hres, hfirst, Gnb.eff]
+
 /-! ## NG Setup precedes UE-associated procedures -/
 
 /-- No INITIAL UE MESSAGE before the NG Setup is done. -/

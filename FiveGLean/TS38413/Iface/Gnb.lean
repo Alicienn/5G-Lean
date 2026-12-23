@@ -315,7 +315,7 @@ def applyDl (cfg : GnbCfg) (m : NgMsg) (ue : UeCtx) : UeCtx :=
 when the RAN UE NGAP ID was allocated over another NG interface instance); the first
 returned message establishes the connection. -/
 @[req "REQ-38413-8.6.2.2-002" "REQ-38413-8.6.2.2-010" "REQ-38413-8.6.2.2-016"
-  "REQ-38413-8.6.2.2-022" "REQ-38413-8.6.2.2-023" "REQ-38413-8.6.2.2-028"
+  "REQ-38413-8.6.2.2-022" "REQ-38413-8.6.2.2-023"
   "REQ-38413-8.6.2.3-001" "REQ-38413-8.6.2.3-002"]
 def onDlNas (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
@@ -379,6 +379,20 @@ def onReroute (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
           ies := inInitialUeOrder (orig.ies.filter (!drop.contains ·.id) ++ carried) }
         (st, [eff (.reroute setId msg)])
   | _, _ => (st, [eff (.procedureFailed .rerouteNASRequest)])
+
+/-- The NG-RAN node sends a rerouted INITIAL UE MESSAGE over another NG interface instance, of
+which `st` is the state: the RAN UE NGAP ID allocated over the first instance identifies the
+connection on this one too. -/
+def onSendRerouted (st : GnbState) (msg : NgMsg) : R :=
+  if st.phase != .up then (st, [eff (.refused .initialUEMessage)]) else
+  match msg.ranUeId with
+  | some r =>
+    if st.conns.any (·.loc == some r) then (st, [eff (.refused .initialUEMessage)])
+    else
+      ({ st with nextRan := max st.nextRan (r + 1), conns := st.conns ++ [⟨some r, none⟩],
+                 ues := upsert st.ues r {}, initialMsgs := upsert st.initialMsgs r msg },
+       [send msg])
+  | none => (st, [eff (.procedureFailed .initialUEMessage)])
 
 /-! ## NG Setup (clause 8.7.1) -/
 
