@@ -443,6 +443,7 @@ import FiveGLean.TS36331.UeAssistance
 import FiveGLean.TS36331.UeInformation
 import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS36331.ResumeRequest
+import FiveGLean.TS36331.ResumeReception
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
