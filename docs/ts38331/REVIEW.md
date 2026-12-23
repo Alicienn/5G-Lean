@@ -235,3 +235,26 @@ Defects found and rewritten:
   and a leaving item that was not listed triggered a report (5.5.4.1).
 
 The rewritten models have one reader, their author.
+
+## Fourth batch: rest of clause 5.5
+
+Modules read again against the whole sentence and the conditions around it.
+Defects found and rewritten:
+
+* RSSI and channel occupancy were subject to `s-MeasureConfig`, and serving cell
+  derivations did not say which measurement object they use (5.5.3);
+* the gap sharing configurations of FR1, FR2 and per UE were one value, the
+  quantity configuration was a flag, the SMTC parameters taken from `smtc1`
+  were dropped, and the RMTC occasion was cut at the first subframe (5.5.2);
+* the reported best neighbour was an input instead of the RSRP, RSRQ then SINR
+  choice, and the location indication did not require AS security (5.5.5,
+  5.5.6);
+* logged measurements did not store the received fields, ignored T330 and SDT,
+  did not reset the event progress of a modified CSI configuration, and logged
+  the last suitable cell outside the allowed network and area (5.5a, 5.5c);
+* the aerial events ignored the neighbour offsets, D2 was D1, and the SpCell was
+  not selected for Mp (5.5.4);
+* periodical entries appeared before any result, and periodical and T321 rules
+  were constants (5.5.4.1).
+
+The rewritten models have one reader, their author.
