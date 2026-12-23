@@ -23,7 +23,7 @@ NAMES = ["6", "6A", "6B", "6C", "6D", "7", "7A", "7B", "8", "8A", "8B", "8C", "8
 QUANTITY = {"CRI": "cri", "SSBRI": "ssbri", "CRIorSSBRI": "criOrSsbri", "RSRP": "rsrp",
             "SINR": "sinr", "CapabilityIndex": "capabilityIndex", "MRI": "mri",
             "CLI-RSSI": "cliRssi", "PredictedCRI": "predictedCri",
-            "PredictedSSBRI": "predictedSsbri", "PredictedCRIorSSBRI": "predictedCri",
+            "PredictedSSBRI": "predictedSsbri", "PredictedCRIorSSBRI": "predictedCriOrSsbri",
             "PredictedRSRP": "predictedRsrp", "predictedRSRP": "predictedRsrp",
             "Timeinstanceindicator": "timeInstance", "RS-PAI": "rsPai"}
 WIDTH = [(r"⌈log2\(K_?s?\^?\{?(?:CSI-RS|CSI−RS|SSB|CLI-RSSI|CLI−RSSI)\}?\)⌉", "ceilLog2 K"),
@@ -160,7 +160,7 @@ def mapping_table(t, name, rows):
             in_row("(pairedReport .mri .cliRssi 4)", k, field(q, n, diff=diff), row)
     elif name in ("8C", "8E", "8G"):
         indicator, value, table, last = {
-            "8C": ("criOrSsbri", "rsrp", "6", "L×M"), "8E": ("predictedCri", "predictedRsrp", "6C", "K"),
+            "8C": ("criOrSsbri", "rsrp", "6", "L×M"), "8E": ("predictedCriOrSsbri", "predictedRsrp", "6C", "K"),
             "8G": ("criOrSsbri", "rsrp", "6", "M")}[name]
         binders = "(n : Nat)"
         assert len(data) == 6, len(data)
@@ -202,7 +202,7 @@ def mapping_table(t, name, rows):
                 nsize, inst, group = "(N + 2)", "(N + 1)", "(N + 2)"
             kk = ksize
             offset = f"{inst} * {kk} + {k}"
-            if q == "predictedCri":
+            if q == "predictedCriOrSsbri":
                 pos, lemma = f"(1 + ({offset}))", "prediction_indicator"
             else:
                 pos, lemma = f"(1 + {nsize} * {kk} + ({offset}))", "prediction_value"

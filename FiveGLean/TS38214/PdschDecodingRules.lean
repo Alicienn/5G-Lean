@@ -59,7 +59,6 @@ def tproc1NoHarq (n1 d11 d2 mu tExt : Nat) : Nat := pdschTproc1 n1 d11 d2 0 mu t
 
 /-- The subcarrier spacing for `N1` among PDCCH, PDSCH and uplink: the one giving the
 largest `T_proc,1`. -/
-@[req "REQ-38214-5.3-003"]
 def tprocMu (tproc : Nat → Nat) (muPdcch muPdsch muUl : Nat) : Nat :=
   let a := if tproc muPdcch < tproc muPdsch then muPdsch else muPdcch
   if tproc a < tproc muUl then muUl else a
@@ -70,12 +69,42 @@ theorem tprocMu_max (t : Nat → Nat) (a b c : Nat) :
   dsimp only
   split <;> split <;> omega
 
-/-- A UE may skip decoding PDSCHs that end within 10 symbols before a capability 2 PDSCH
-if one of them has more than 136 RBs at 30 kHz and follows capability 1. Each entry is
-`(symbolsBefore, rbs, mu, capability1)`. -/
+/-- `T_proc,1` at subcarrier spacing configuration `μ`, with `N1` from Table 5.3-1 (capability 1)
+or Table 5.3-2 (capability 2); `none` for a `μ` not in the table. -/
+def pdschTprocAt (capability2 pos0 : Bool) (n10 : Nat) (fr1 : Bool) (d11 d2 d3 tExt mu : Nat) :
+    Option Nat :=
+  (if capability2 then pdschN1Cap2Half mu fr1 else (pdschN1Cap1 mu pos0 n10).map (2 * ·)).map
+    fun n1Half => (n1Half + 2 * (d11 + d2 + d3)) * ((2048 + 144) * 64 / 2 ^ mu) / 2 + tExt
+
+/-- The `T_proc,1` that applies: `N1` of the table of the processing capability, at the `μ` among
+those of the PDCCH, the PDSCH and the uplink channel of the HARQ-ACK that gives the largest
+`T_proc,1`. -/
+@[req "REQ-38214-5.3-003"]
+def pdschTprocLargest (capability2 pos0 : Bool) (n10 : Nat) (fr1 : Bool)
+    (d11 d2 d3 tExt muPdcch muPdsch muUl : Nat) : Option Nat := do
+  let t := pdschTprocAt capability2 pos0 n10 fr1 d11 d2 d3 tExt
+  let a ← t muPdcch
+  let b ← t muPdsch
+  let c ← t muUl
+  return max a (max b c)
+
+/-- A PDSCH received earlier: symbols between its last symbol and the start of the later PDSCH,
+allocated RBs, subcarrier spacing configuration, and whether it follows capability 1. -/
+structure EarlierPdsch where
+  symbolsBefore : Nat
+  rbs : Nat
+  mu : Nat
+  capability1 : Bool
+  deriving DecidableEq, Repr
+
+/-- The PDSCHs whose decoding the UE may skip: when a PDSCH scheduled to follow capability 2 is
+preceded, within 10 symbols, by a capability 1 PDSCH of more than 136 RBs at 30 kHz, those ending
+within these 10 symbols. -/
 @[req "REQ-38214-5.3-026"]
-def maySkipDecoding (earlier : List (Nat × Nat × Nat × Bool)) : Bool :=
-  earlier.any fun p => decide (p.1 ≤ 10 ∧ 136 < p.2.1) && p.2.2.1 == 1 && p.2.2.2
+def skippablePdschs (laterFollowsCap2 : Bool) (earlier : List EarlierPdsch) : List EarlierPdsch :=
+  let close := earlier.filter fun p => decide (p.symbolsBefore ≤ 10)
+  if laterFollowsCap2 && close.any (fun p => decide (136 < p.rbs) && p.mu == 1 && p.capability1)
+  then close else []
 
 /-- The channel carrying the HARQ-ACK. -/
 inductive HarqChannel where
@@ -87,17 +116,12 @@ inductive HarqChannel where
 @[req "REQ-38214-5.3-029"]
 def harqChannel (overlaps : Bool) : HarqChannel := if overlaps then .multiplexed else .pucch
 
-/-- With an uplink switching gap the PUCCH starts no earlier than `T_switch + T_proc,1`
-after the end of the PDSCH (times in `T_c`). -/
+/-- A UE is not expected to be scheduled with a HARQ-ACK PUCCH for which an uplink switching gap
+is triggered and whose first symbol starts earlier than `T_switch + T_proc,1` after the last symbol
+of the scheduling PDCCH (times in `T_c`). -/
 @[req "REQ-38214-5.3-030"]
-def switchingGapOk (pdschEnd pucchStart tSwitch tproc : Nat) : Bool :=
-  pdschEnd + (tSwitch + tproc) ≤ pucchStart
-
-/-- The switching gap only tightens the HARQ-ACK timing. -/
-theorem switchingGapOk_valid (e p s t : Nat) (h : switchingGapOk e p s t = true) :
-    harqAckValid e p t = true := by
-  simp only [switchingGapOk, harqAckValid, decide_eq_true_eq] at h ⊢
-  omega
+def switchingGapOk (gapTriggered : Bool) (pdcchEnd pucchStart tSwitch tproc : Nat) : Bool :=
+  !gapTriggered || decide (pdcchEnd + (tSwitch + tproc) ≤ pucchStart)
 
 /-- With two transmission occasions in one slot, `d1,1` is that of the first one. -/
 @[req "REQ-38214-5.3-033"]
@@ -110,7 +134,8 @@ def d11OfCandidates (first second : Nat) : Nat := max first second
 /-! ### Tests -/
 
 #guard widebandAllocationOk [4, 5, 6] && !widebandAllocationOk [4, 6]
-#guard maySkipDecoding [(3, 200, 1, true)] && !maySkipDecoding [(3, 100, 1, true)]
+#guard (skippablePdschs true [⟨3, 200, 1, true⟩, ⟨12, 50, 1, true⟩]).length == 1
+#guard skippablePdschs true [⟨3, 100, 1, true⟩] == [] && skippablePdschs false [⟨3, 200, 1, true⟩] == []
 #guard tprocMu (fun mu => 10 - mu) 2 0 1 == 0
 
 end FiveGLean.TS38214.PdschDecodingRules

@@ -70,7 +70,6 @@ structure CgHarqParams where
 /-- HARQ Process ID associated with the first symbol of a configured grant
 transmission (not for `cg-RetransmissionTimer`, where the UE picks), with
 `ID_OFFSET` the index of the valid grant inside a multi-PUSCH period. -/
-@[req "REQ-38321-5.4.1-011"]
 def cgHarqProcessId (p : CgHarqParams) (currentSymbol idOffset : Nat) : Nat :=
   let base :=
     match p.multiPusch with
@@ -143,9 +142,11 @@ structure UlGrantIn where
   partOfBundle : Bool := false
   /-- Overlaps with a grant in RAR / MSGA payload. -/
   overlapsRarOrMsgA : Bool := false
-  /-- Overlaps with another grant received on the PDCCH (same
-  `coresetPoolIndex` when `sTx-2Panel`). -/
+  /-- Overlaps with another grant received on the PDCCH. -/
   overlapsPdcchGrant : Bool := false
+  /-- That PDCCH grant is associated with the same `coresetPoolIndex` as the
+  `srs-ResourceSetId` of this grant. -/
+  overlapSameCoresetPool : Bool := false
   /-- The previous uplink grant for this HARQ process was for the CS-RNTI or
   configured. -/
   prevWasCsOrConfigured : Bool := false
@@ -170,6 +171,8 @@ structure UlGrantIn where
 configured. -/
 structure UlHarqConfig where
   lchBasedPrioritization : Bool := false
+  /-- The BWP is configured with `sTx-2Panel`. -/
+  sTx2Panel : Bool := false
   configuredGrantTimer : Option Nat := none
   cgRetransmissionTimer : Option Nat := none
   cgSdtRetransmissionTimer : Option Nat := none
@@ -207,10 +210,12 @@ structure CRntiGrantCtx where
   prevCsOrConfigured : Bool
   /-- The identified HARQ process is configured for a configured grant. -/
   procCg : Bool
-  /-- The grant is received on the PDCCH for the C-RNTI after the first PUSCH
-  transmission, and is a new transmission on the same HARQ process used for
-  the first PUSCH transmission. -/
+  /-- The grant is received on the PDCCH after the first PUSCH transmission to the Serving
+  Cell. -/
   afterFirstPusch : Bool
+  /-- The grant is for a new transmission on the HARQ process used for the first PUSCH
+  transmission. -/
+  newTxOnFirstPuschProcess : Bool := false
   ongoingRachlessHo : Bool
   ongoingRachlessLtm : Bool
 
@@ -226,7 +231,7 @@ def cRntiCgTimerActions (x : CRntiGrantCtx) : List GrantAction :=
 complete an ongoing RACH-less handover or LTM cell switch. -/
 @[req "REQ-38321-5.4.1-008" "REQ-38321-5.4.1-009"]
 def cRntiCompletionActions (x : CRntiGrantCtx) : List GrantAction :=
-  if x.forCRnti && x.afterFirstPusch then
+  if x.forCRnti && x.afterFirstPusch && x.newTxOnFirstPuschProcess then
     (if x.ongoingRachlessHo then [.rachlessHoCompleted]
      else if x.ongoingRachlessLtm then [.ltmCellSwitchCompleted] else [])
   else []
@@ -268,36 +273,84 @@ structure CgDeliveryCtx where
   rrcRetxRunning : Bool := false
   procPending : Bool := false
   prevDeliveredWasCg : Bool := false
-  /-- No ongoing CG-SDT, RACH-less handover or RACH-less LTM; or the grant is
-  the first one of one of them, or a C-RNTI PDCCH arrived during CG-SDT (new
-  transmission conditions). -/
-  newTxAllowed : Bool := false
-  /-- Retransmission conditions of the SDT / RRC variants hold. -/
-  sdtRrcRetx : Bool := false
-  /-- New transmission conditions of the SDT / RRC variants hold. -/
-  sdtRrcNew : Bool := false
+  /-- `lch-basedPrioritization` is configured. -/
+  lchBased : Bool := false
+  /-- The PUSCH duration of the configured grant overlaps with the one of a grant received in a
+  Random Access Response, addressed to the Temporary C-RNTI, of a MSGA payload, or received on
+  the PDCCH. -/
+  overlapsRar : Bool := false
+  overlapsTempCRnti : Bool := false
+  overlapsMsgA : Bool := false
+  overlapsPdcch : Bool := false
+  /-- The grant is for the initial transmission of the CG-SDT with CCCH message. -/
+  sdtInitialCcch : Bool := false
+  sdtOngoing : Bool := false
+  /-- A PDCCH for the C-RNTI arrived after the initial CG-SDT transmission with CCCH message. -/
+  sdtPdcchReceived : Bool := false
+  /-- The grant is for the first PUSCH transmission at a RACH-less LTM cell switch / handover. -/
+  firstPuschLtm : Bool := false
+  firstPuschHo : Bool := false
+  /-- A RACH-less LTM cell switch is ongoing; a RACH-less handover is not successfully
+  completed. -/
+  ltmOngoing : Bool := false
+  hoOngoing : Bool := false
+  /-- The previous grant delivered for the process was a configured grant for the initial
+  CG-SDT transmission with CCCH message, the first PUSCH of the RACH-less handover or of the
+  RACH-less LTM cell switch, or a retransmission of it. -/
+  prevWasSdtInitial : Bool := false
+  prevWasHoFirst : Bool := false
+  prevWasLtmFirst : Bool := false
 
-/-- Configured-grant delivery when no retransmission timer is configured (clause 5.4.1):
-consider NDI toggled and deliver when new transmission is allowed. -/
+/-- The PUSCH duration of the configured grant leaves it to be handled: with
+`lch-basedPrioritization` no overlap with a RAR grant, a Temporary C-RNTI grant or a MSGA payload;
+without it no overlap with a PDCCH or RAR grant or a MSGA payload. -/
+def cgOccasionUsable (x : CgDeliveryCtx) : Bool :=
+  if x.lchBased then !(x.overlapsRar || x.overlapsTempCRnti || x.overlapsMsgA)
+  else !(x.overlapsPdcch || x.overlapsRar || x.overlapsMsgA)
+
+/-- Set the HARQ Process ID of a usable configured grant to the one associated with its PUSCH
+duration. -/
+@[req "REQ-38321-5.4.1-011"]
+def cgSetHarqProcessId (x : CgDeliveryCtx) (p : CgHarqParams) (currentSymbol idOffset : Nat) :
+    Option Nat :=
+  if cgOccasionUsable x then some (cgHarqProcessId p currentSymbol idOffset) else none
+
+/-- Configured-grant delivery when `configuredGrantTimer` is not running and no retransmission
+timer is configured (a new transmission): consider NDI toggled and deliver for the initial CG-SDT
+transmission, a CG-SDT procedure with a PDCCH received, the first PUSCH of a RACH-less LTM cell
+switch or handover, or when none of those procedures is ongoing. -/
 @[req "REQ-38321-5.4.1-012" "REQ-38321-5.4.1-013"]
 def cgNoRetxDelivery (x : CgDeliveryCtx) : Option Bool :=
-  if x.newTxAllowed then some true else none
+  if cgOccasionUsable x && !x.cgTimerRunning && !x.cgRetxConfigured && !x.sdtRetxConfigured
+      && !x.rrcRetxConfigured
+      && (x.sdtInitialCcch || (x.sdtOngoing && x.sdtPdcchReceived) || x.firstPuschLtm
+        || x.firstPuschHo || (!x.sdtOngoing && !x.ltmOngoing && !x.hoOngoing))
+  then some true else none
 
 /-- Configured-grant delivery when `cg-RetransmissionTimer` is configured and not running
 (clause 5.4.1): toggle NDI and deliver for a new transmission; deliver without toggling for a
 retransmission when the previous grant was a configured grant. -/
 @[req "REQ-38321-5.4.1-014" "REQ-38321-5.4.1-015" "REQ-38321-5.4.1-016"]
 def cgRetxTimerDelivery (x : CgDeliveryCtx) : Option Bool :=
-  if !x.cgTimerRunning && !x.procPending then some true
-  else if x.prevDeliveredWasCg then some false else none
+  if cgOccasionUsable x && x.cgRetxConfigured && !x.cgRetxRunning then
+    if !x.cgTimerRunning && !x.procPending then some true
+    else if x.prevDeliveredWasCg then some false else none
+  else none
 
 /-- Configured-grant delivery when `cg-SDT-RetransmissionTimer` or `cg-RRC-RetransmissionTimer`
 is configured and not running (clause 5.4.1): toggle NDI and deliver for a new transmission, or
 consider NDI not toggled and deliver for a retransmission. -/
 @[req "REQ-38321-5.4.1-017" "REQ-38321-5.4.1-018" "REQ-38321-5.4.1-019" "REQ-38321-5.4.1-020"]
 def cgSdtRrcDelivery (x : CgDeliveryCtx) : Option Bool :=
-  if x.sdtRrcNew then some true
-  else if x.sdtRrcRetx then some false else none
+  if cgOccasionUsable x
+      && ((x.sdtRetxConfigured && !x.sdtRetxRunning) || (x.rrcRetxConfigured && !x.rrcRetxRunning))
+  then
+    if x.firstPuschLtm || x.firstPuschHo || x.sdtInitialCcch
+        || (!x.cgTimerRunning && x.sdtPdcchReceived) then some true
+    else if (!x.sdtPdcchReceived && x.prevWasSdtInitial) || (x.hoOngoing && x.prevWasHoFirst)
+        || (x.ltmOngoing && x.prevWasLtmFirst) then some false
+    else none
+  else none
 
 /-- Delivery of a configured grant to the HARQ entity: `some true` = delivered
 with NDI toggled, `some false` = delivered with NDI not toggled, `none` = not
@@ -461,7 +514,7 @@ def retxIgnored (c : UlHarqConfig) (g : UlGrantIn) (p : ProcState) : Bool :=
   || (g.partOfBundle && g.bundleInitialNoPdu)
   || (g.partOfBundle && g.addr == .configured && g.overlapsRarOrMsgA)
   || (!c.lchBasedPrioritization && g.partOfBundle && g.addr == .configured
-      && g.overlapsPdcchGrant)
+      && g.overlapsPdcchGrant && (!c.sTx2Panel || g.overlapSameCoresetPool))
   || (c.lchBasedPrioritization && !g.prioritized)
 
 /-- Random Access PDU source cases (clause 5.4.2.1): MSGA buffer, fallbackRAR Msg3 buffer,

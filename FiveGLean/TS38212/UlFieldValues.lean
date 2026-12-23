@@ -39,6 +39,19 @@ theorem ptrsSplit_snd (w msb lsb : Nat) (h : lsb < 2 ^ w) :
   unfold ptrsSplit
   rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt h]
 
+/-- The two DMRS ports that a field of two PTRS values of `w` bits each indicates: the MSBs
+index `msbPorts` and the LSBs index `lsbPorts`. -/
+def ptrsPorts (w : Nat) (msbPorts lsbPorts : List Nat) (v : Nat) : Option Nat × Option Nat :=
+  (msbPorts[(ptrsSplit w v).1]?, lsbPorts[(ptrsSplit w v).2]?)
+
+theorem ptrsPorts_fst (w msb lsb : Nat) (msbPorts lsbPorts : List Nat) (h : lsb < 2 ^ w) :
+    (ptrsPorts w msbPorts lsbPorts (msb * 2 ^ w + lsb)).1 = msbPorts[msb]? := by
+  simp only [ptrsPorts, ptrsSplit_fst _ _ _ h]
+
+theorem ptrsPorts_snd (w msb lsb : Nat) (msbPorts lsbPorts : List Nat) (h : lsb < 2 ^ w) :
+    (ptrsPorts w msbPorts lsbPorts (msb * 2 ^ w + lsb)).2 = lsbPorts[lsb]? := by
+  simp only [ptrsPorts, ptrsSplit_snd _ _ _ h]
+
 /-- Minimum applicable scheduling offset: the configured value of the given index, 0 if there
 is none. -/
 def minSchedulingOffset (configured : List Nat) (bit : Nat) : Nat := configured.getD bit 0

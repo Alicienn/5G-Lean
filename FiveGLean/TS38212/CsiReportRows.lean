@@ -341,42 +341,42 @@ theorem report8D_1 :
 /-- Table 6.3.1.1.2-8E, field rows. -/
 @[req "REQ-38212-6.3.1.1.2-683" "REQ-38212-6.3.1.1.2-684" "REQ-38212-6.3.1.1.2-685" "REQ-38212-6.3.1.1.2-686"]
 theorem report8E_0 (n : Nat) :
-    InRow (pairedReport .predictedCri .predictedRsrp (n + 1)) 0 ⟨.predictedCri, 1, 0, false⟩ ∧
-      InRow (pairedReport .predictedCri .predictedRsrp (n + 2)) 1 ⟨.predictedCri, 2, 0, false⟩ ∧
-      InRow (pairedReport .predictedCri .predictedRsrp (n + 1)) n ⟨.predictedCri, (n + 1), 0, false⟩ ∧
-      InRow (pairedReport .predictedCri .predictedRsrp (n + 1)) (n + 1 + 0) ⟨.predictedRsrp, 1, 0, false⟩ :=
+    InRow (pairedReport .predictedCriOrSsbri .predictedRsrp (n + 1)) 0 ⟨.predictedCriOrSsbri, 1, 0, false⟩ ∧
+      InRow (pairedReport .predictedCriOrSsbri .predictedRsrp (n + 2)) 1 ⟨.predictedCriOrSsbri, 2, 0, false⟩ ∧
+      InRow (pairedReport .predictedCriOrSsbri .predictedRsrp (n + 1)) n ⟨.predictedCriOrSsbri, (n + 1), 0, false⟩ ∧
+      InRow (pairedReport .predictedCriOrSsbri .predictedRsrp (n + 1)) (n + 1 + 0) ⟨.predictedRsrp, 1, 0, false⟩ :=
   ⟨inRow (get_append_left (get_map_range _ (k := 0) (by omega))), inRow (get_append_left (get_map_range _ (k := 1) (by omega))), inRow (get_append_left (get_map_range _ (k := n) (by omega))), inRow (get_append_right (by simp [indicators]) (get_map_range _ (k := 0) (by omega)))⟩
 
 /-- Table 6.3.1.1.2-8E, field rows. -/
 @[req "REQ-38212-6.3.1.1.2-687" "REQ-38212-6.3.1.1.2-688"]
 theorem report8E_1 (n : Nat) :
-    InRow (pairedReport .predictedCri .predictedRsrp (n + 2)) (n + 2 + 1) ⟨.predictedRsrp, 2, 0, true⟩ ∧
-      InRow (pairedReport .predictedCri .predictedRsrp (n + 2)) (n + 2 + (n + 1)) ⟨.predictedRsrp, (n + 2), 0, true⟩ :=
+    InRow (pairedReport .predictedCriOrSsbri .predictedRsrp (n + 2)) (n + 2 + 1) ⟨.predictedRsrp, 2, 0, true⟩ ∧
+      InRow (pairedReport .predictedCriOrSsbri .predictedRsrp (n + 2)) (n + 2 + (n + 1)) ⟨.predictedRsrp, (n + 2), 0, true⟩ :=
   ⟨inRow (get_append_right (by simp [indicators]) (get_map_range _ (k := 1) (by omega))), inRow (get_append_right (by simp [indicators]) (get_map_range _ (k := (n + 1)) (by omega)))⟩
 
 /-- Table 6.3.1.1.2-8F, field rows. -/
 @[req "REQ-38212-6.3.1.1.2-693" "REQ-38212-6.3.1.1.2-694" "REQ-38212-6.3.1.1.2-695" "REQ-38212-6.3.1.1.2-696"]
 theorem report8F_0 (N K : Nat) :
     InRow (predictionReport N K) 0 ⟨.timeInstance, 0, 0, false⟩ ∧
-      InRow (predictionReport (N + 1) (K + 1)) (1 + (0 * (K + 1) + 0)) ⟨.predictedCri, 1, 1, false⟩ ∧
-      InRow (predictionReport (N + 1) (K + 2)) (1 + (0 * (K + 2) + 1)) ⟨.predictedCri, 2, 1, false⟩ ∧
-      InRow (predictionReport (N + 1) (K + 1)) (1 + (0 * (K + 1) + K)) ⟨.predictedCri, (K + 1), 1, false⟩ :=
+      InRow (predictionReport (N + 1) (K + 1)) (1 + (0 * (K + 1) + 0)) ⟨.predictedCriOrSsbri, 1, 1, false⟩ ∧
+      InRow (predictionReport (N + 1) (K + 2)) (1 + (0 * (K + 2) + 1)) ⟨.predictedCriOrSsbri, 2, 1, false⟩ ∧
+      InRow (predictionReport (N + 1) (K + 1)) (1 + (0 * (K + 1) + K)) ⟨.predictedCriOrSsbri, (K + 1), 1, false⟩ :=
   ⟨inRow rfl, inRow (prediction_indicator (N + 1) (K + 1) 0 0 (by omega) (by omega)), inRow (prediction_indicator (N + 1) (K + 2) 0 1 (by omega) (by omega)), inRow (prediction_indicator (N + 1) (K + 1) 0 K (by omega) (by omega))⟩
 
 /-- Table 6.3.1.1.2-8F, field rows. -/
 @[req "REQ-38212-6.3.1.1.2-697" "REQ-38212-6.3.1.1.2-698" "REQ-38212-6.3.1.1.2-699" "REQ-38212-6.3.1.1.2-700"]
 theorem report8F_1 (N K : Nat) :
-    InRow (predictionReport (N + 2) (K + 1)) (1 + (1 * (K + 1) + 0)) ⟨.predictedCri, 1, 2, false⟩ ∧
-      InRow (predictionReport (N + 2) (K + 2)) (1 + (1 * (K + 2) + 1)) ⟨.predictedCri, 2, 2, false⟩ ∧
-      InRow (predictionReport (N + 2) (K + 1)) (1 + (1 * (K + 1) + K)) ⟨.predictedCri, (K + 1), 2, false⟩ ∧
-      InRow (predictionReport (N + 1) (K + 1)) (1 + (N * (K + 1) + 0)) ⟨.predictedCri, 1, (N + 1), false⟩ :=
+    InRow (predictionReport (N + 2) (K + 1)) (1 + (1 * (K + 1) + 0)) ⟨.predictedCriOrSsbri, 1, 2, false⟩ ∧
+      InRow (predictionReport (N + 2) (K + 2)) (1 + (1 * (K + 2) + 1)) ⟨.predictedCriOrSsbri, 2, 2, false⟩ ∧
+      InRow (predictionReport (N + 2) (K + 1)) (1 + (1 * (K + 1) + K)) ⟨.predictedCriOrSsbri, (K + 1), 2, false⟩ ∧
+      InRow (predictionReport (N + 1) (K + 1)) (1 + (N * (K + 1) + 0)) ⟨.predictedCriOrSsbri, 1, (N + 1), false⟩ :=
   ⟨inRow (prediction_indicator (N + 2) (K + 1) 1 0 (by omega) (by omega)), inRow (prediction_indicator (N + 2) (K + 2) 1 1 (by omega) (by omega)), inRow (prediction_indicator (N + 2) (K + 1) 1 K (by omega) (by omega)), inRow (prediction_indicator (N + 1) (K + 1) N 0 (by omega) (by omega))⟩
 
 /-- Table 6.3.1.1.2-8F, field rows. -/
 @[req "REQ-38212-6.3.1.1.2-701" "REQ-38212-6.3.1.1.2-702" "REQ-38212-6.3.1.1.2-703" "REQ-38212-6.3.1.1.2-704"]
 theorem report8F_2 (N K : Nat) :
-    InRow (predictionReport (N + 1) (K + 2)) (1 + (N * (K + 2) + 1)) ⟨.predictedCri, 2, (N + 1), false⟩ ∧
-      InRow (predictionReport (N + 1) (K + 1)) (1 + (N * (K + 1) + K)) ⟨.predictedCri, (K + 1), (N + 1), false⟩ ∧
+    InRow (predictionReport (N + 1) (K + 2)) (1 + (N * (K + 2) + 1)) ⟨.predictedCriOrSsbri, 2, (N + 1), false⟩ ∧
+      InRow (predictionReport (N + 1) (K + 1)) (1 + (N * (K + 1) + K)) ⟨.predictedCriOrSsbri, (K + 1), (N + 1), false⟩ ∧
       InRow (predictionReport (N + 1) (K + 1)) (1 + (N + 1) * (K + 1) + (0 * (K + 1) + 0)) ⟨.predictedRsrp, 1, 1, false⟩ ∧
       InRow (predictionReport (N + 1) (K + 2)) (1 + (N + 1) * (K + 2) + (0 * (K + 2) + 1)) ⟨.predictedRsrp, 2, 1, true⟩ :=
   ⟨inRow (prediction_indicator (N + 1) (K + 2) N 1 (by omega) (by omega)), inRow (prediction_indicator (N + 1) (K + 1) N K (by omega) (by omega)), inRow (prediction_value (N + 1) (K + 1) 0 0 (by omega) (by omega)), inRow ((prediction_value (N + 1) (K + 2) 0 1 (by omega) (by omega)).trans (by simp))⟩

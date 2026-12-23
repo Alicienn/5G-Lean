@@ -67,6 +67,15 @@ theorem EiContent.toMsg_ids (c : EiContent) (a r : Nat) (m : NgMsg) (h : c.ids =
     simp [h, mkMsg, NgMsg.lift, NgMsg.find?, ie, nat?, idAMFUENGAPID, idRANUENGAPID, idCause,
       idCriticalityDiagnostics, idFiveGSTMSI]
 
+/-- An ERROR INDICATION triggered by a UE-associated message includes both UE NGAP IDs. -/
+@[req "REQ-38413-8.7.5.2-002"]
+theorem ue_triggered_error_indication_includes_ids (m : NgMsg) (a r : Nat)
+    (cause : Option Cause) (diag : Option CritDiag) (e : NgMsg)
+    (ha : m.amfUeId = some a) (hr : m.ranUeId = some r)
+    (h : ({ ids := ueIdsOf m, cause := cause, diag := diag } : EiContent).toMsg = some e) :
+    e.amfUeId = some a ∧ e.ranUeId = some r :=
+  EiContent.toMsg_ids _ a r e (by simp [ueIdsOf, ha, hr]) h
+
 /-! ## NG Setup precedes UE-associated procedures -/
 
 /-- No INITIAL UE MESSAGE before the NG Setup is done. -/
@@ -501,10 +510,10 @@ theorem ran_node_name_stored (dec : OpenDec) (m : NgMsg) (old : RanInfo) (n : Li
   simp [Amf.ranInfoOf, h]
 
 /-- An Extended RAN Node Name received is stored and is the name by which the node is known,
-whatever RAN Node Name comes with it. -/
-@[req "REQ-38413-8.7.2.2-007"]
+whatever RAN Node Name comes with it (NG SETUP REQUEST and RAN CONFIGURATION UPDATE). -/
+@[req "REQ-38413-8.7.1.2-010" "REQ-38413-8.7.2.2-007"]
 theorem extended_ran_node_name_used (dec : OpenDec) (m : NgMsg) (old : RanInfo) (n : List Nat)
-    (h : m.find? idExtendedRANNodeName = some (.chars n)) :
+    (h : (m.find? idExtendedRANNodeName).bind extendedNameOf = some n) :
     Amf.RanInfo.displayName (Amf.ranInfoOf dec m old) = some n := by
   simp [Amf.ranInfoOf, Amf.RanInfo.displayName, h]
 

@@ -242,12 +242,17 @@ def latestOccasionsFirstReport (need : Nat) (ref : Int) (resources : List (List 
     let past := r.filter fun o => decide (o.1 ≤ ref)
     decide (need ≤ past.length) && (past.reverse.take need).all (·.2)
 
-/-- With DRX configured, a report with sub-configurations needs for each of them an occasion in
-DRX Active Time no later than `ref`. -/
+/-- With DRX configured, a report with sub-configurations needs, for each sub-configuration it
+concerns (the configured ones for periodic CSI, the activated or triggered ones otherwise), a
+channel measurement occasion and an interference measurement occasion in DRX Active Time no later
+than the CSI reference resource `ref`; otherwise the report is dropped. -/
 @[req "REQ-38214-5.2.2.5-033"]
 def subConfigActiveTimeReport (drxConfigured : Bool) (ref : Int) (active : Int → Bool)
-    (subConfigs : List (List Int)) : Bool :=
-  !drxConfigured || subConfigs.all fun r => r.any fun t => decide (t ≤ ref) && active t
+    (periodic : Bool) (configured activatedOrTriggered : List Nat)
+    (channel interference : Nat → List Int) : Bool :=
+  let received (r : List Int) := r.any fun t => decide (t ≤ ref) && active t
+  !drxConfigured || (if periodic then configured else activatedOrTriggered).all fun l =>
+    received (channel l) && received (interference l)
 
 /-- A report comprising RI needs an occasion of each periodic or semi-persistent CSI-RS resource
 of a serving cell with cell DTX activated in an active period of cell DTX, no later than
@@ -257,19 +262,38 @@ def cellDtxFirstReport (comprisesRi : Bool) (ref : Int) (cellDtxActive : Int →
     (resources : List (List Int)) : Bool :=
   !comprisesRi || resources.all fun r => r.any fun t => decide (t ≤ ref) && cellDtxActive t
 
+/-- An occasion no later than the CSI reference resource `ref`, during the on-duration outside DRX
+Active Time or in DRX Active Time. -/
+def wakeUpOccasionReceived (ref : Int) (onDuration active : Int → Bool) (occasions : List Int) :
+    Bool :=
+  occasions.any fun t => decide (t ≤ ref) && (onDuration t || active t)
+
 /-- Periodic reports while the UE monitors DCI format 2_6 or a wake-up signal and
 `drx-onDurationTimer` is not started: `none` when this case does not apply, otherwise whether the
 report is sent during the on-duration. L1-RSRP needs `ps-` or `lpwus-TransmitPeriodicL1-RSRP`, and
-an occasion when it is measured on CSI-RS. Other quantities need `ps-` or
-`lpwus-TransmitOtherPeriodicCSI`, not `ssb-Index-SINR(-Index)`, and an occasion.
-`occasionReceived` says that, for every sub-configuration, an occasion no later than the CSI
-reference resource was received during the on-duration outside Active Time or in Active Time. -/
-@[req "REQ-38214-5.2.2.5-034" "REQ-38214-5.2.2.5-035" "REQ-38214-5.2.2.5-036" "REQ-38214-5.2.2.5-037"]
+a channel measurement occasion when it is measured on CSI-RS. Other quantities need `ps-` or
+`lpwus-TransmitOtherPeriodicCSI`, not `ssb-Index-SINR(-Index)`, and both a channel and an
+interference measurement occasion. -/
+@[req "REQ-38214-5.2.2.5-034" "REQ-38214-5.2.2.5-035" "REQ-38214-5.2.2.5-037"]
 def wakeUpPeriodicReport (monitorsDci26OrWus onDurationTimerStarted periodic l1Rsrp csiRsRsrp
-    ssbSinr transmitOtherCsi transmitL1Rsrp occasionReceived : Bool) : Option Bool :=
+    ssbSinr transmitOtherCsi transmitL1Rsrp : Bool) (ref : Int) (onDuration active : Int → Bool)
+    (channel interference : List Int) : Option Bool :=
+  let received := wakeUpOccasionReceived ref onDuration active
   if monitorsDci26OrWus && !onDurationTimerStarted && periodic then
-    some (if l1Rsrp then transmitL1Rsrp && (!csiRsRsrp || occasionReceived)
-      else transmitOtherCsi && !ssbSinr && occasionReceived)
+    some (if l1Rsrp then transmitL1Rsrp && (!csiRsRsrp || received channel)
+      else transmitOtherCsi && !ssbSinr && received channel && received interference)
+  else none
+
+/-- The same for a report with sub-configurations, for quantities other than L1-RSRP: every
+configured sub-configuration needs a channel and an interference measurement occasion. -/
+@[req "REQ-38214-5.2.2.5-036"]
+def wakeUpSubConfigReport (monitorsDci26OrWus onDurationTimerStarted periodic l1Rsrp
+    transmitOtherCsi : Bool) (ref : Int) (onDuration active : Int → Bool) (configured : List Nat)
+    (channel interference : Nat → List Int) : Option Bool :=
+  let received := wakeUpOccasionReceived ref onDuration active
+  if monitorsDci26OrWus && !onDurationTimerStarted && periodic && !l1Rsrp then
+    some (transmitOtherCsi && configured.all fun l =>
+      received (channel l) && received (interference l))
   else none
 
 /-- While `drx-onDurationTimer` is not started (DCI format 2_6 or a wake-up signal monitored),

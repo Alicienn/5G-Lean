@@ -932,6 +932,10 @@ structure BufferState where
   notifiedFarIds : List RuleId := []
   /-- `(farId, qfi)` pairs for which a DL packet notification was already sent (5GC). -/
   notifiedFarQfis : List (RuleId × Nat) := []
+  /-- PDRs whose first buffered DL packet was notified (`BDPN`). -/
+  notifiedBufferedPdrs : List RuleId := []
+  /-- PDRs whose first discarded DL packet was notified (`DDPN`). -/
+  notifiedDiscardedPdrs : List RuleId := []
   deriving DecidableEq, Repr
 
 /-- Buffer a packet while buffering is active, respecting an optional suggested packet count. -/
@@ -1633,11 +1637,14 @@ structure PacketHandlingResult where
   deriving DecidableEq, Repr
 
 /-- Handle a user-plane packet inside an identified session by running PDR lookup,
-QER enforcement, optional MPTCP translation (before FAR), and FAR + BAR execution. -/
-@[req "REQ-29244-5.2.1-045"]
+QER enforcement, optional MPTCP translation (before FAR), and FAR + BAR execution.
+`bufferDurationExpired` says that the DL Buffering Duration is over. The first discarded
+downlink packet of each PDR is notified with `DDPN`, whether it was to be buffered but the
+buffering duration or packet count is exceeded, or to be dropped. -/
+@[req "REQ-29244-5.2.1-045" "REQ-29244-5.2.3.1-009"]
 def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
-    (pkt : UserPacket) (currentRateKbps : Nat := 0) (currentPktRate : Nat := 0) :
-    PacketHandlingResult :=
+    (pkt : UserPacket) (currentRateKbps : Nat := 0) (currentPktRate : Nat := 0)
+    (bufferDurationExpired : Bool := false) : PacketHandlingResult :=
   match selectHighestPrecedencePdr s.pdrs pkt with
   | none => { dropped := true, updatedSession := some s }
   | some pdr =>
@@ -1667,18 +1674,30 @@ def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
         let notifiedQfis := s.buffer.notifiedFarQfis.filterMap (fun (fid, q) =>
           if fid == far.farId then some q else none)
         let (bufAfter, stored) :=
-          if far.applyAction.buff && !far.applyAction.drop then
+          if far.applyAction.buff && !far.applyAction.drop && !bufferDurationExpired then
             enqueueBufferedPacket s.buffer bar far.farId farPkt
           else (s.buffer, false)
         let bufExceeded := far.applyAction.buff && !far.applyAction.drop && !stored
         let out := applyFarAction caps s.rat far farPkt s.seenRedundantIds
           bufExceeded notifiedFar notifiedQfis
-        let bufFinal :=
+          (s.buffer.notifiedDiscardedPdrs.contains pdr.pdrId)
+          (s.buffer.notifiedBufferedPdrs.contains pdr.pdrId)
+        let bufNocp :=
           if out.notifications.contains .firstDlBuffered then
             { bufAfter with
               notifiedFarIds := far.farId :: bufAfter.notifiedFarIds
               notifiedFarQfis := (far.farId, farPkt.hdr.qfi) :: bufAfter.notifiedFarQfis }
           else bufAfter
+        let bufBdpn :=
+          if out.notifications.contains .firstDlBufferedSdf then
+            { bufNocp with
+              notifiedBufferedPdrs := pdr.pdrId :: bufNocp.notifiedBufferedPdrs }
+          else bufNocp
+        let bufFinal :=
+          if out.notifications.contains .firstDlDiscardedSdf then
+            { bufBdpn with
+              notifiedDiscardedPdrs := pdr.pdrId :: bufBdpn.notifiedDiscardedPdrs }
+          else bufBdpn
         let seenFinal :=
           if far.applyAction.edrt && !s.seenRedundantIds.contains farPkt.packetId then
             farPkt.packetId :: s.seenRedundantIds

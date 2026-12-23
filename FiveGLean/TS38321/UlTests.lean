@@ -352,10 +352,42 @@ def chP : LcpChannel := { id := 2, priority := 3 }
   == some false)
 #guard (cgGrantDelivery { cgRetxConfigured := true } == some true)
 #guard (cgGrantDelivery { cgRetxConfigured := true, cgTimerRunning := true } == none)
-#guard (cgGrantDelivery { newTxAllowed := true } == some true)
-#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRetxRunning := true, sdtRrcNew := true } == none)
-#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRrcNew := true } == some true)
-#guard (cgGrantDelivery { rrcRetxConfigured := true, sdtRrcRetx := true } == some false)
+#guard (cgGrantDelivery {} == some true)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRetxRunning := true, sdtInitialCcch := true } == none)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtInitialCcch := true } == some true)
+#guard (cgGrantDelivery { rrcRetxConfigured := true, hoOngoing := true, prevWasHoFirst := true } == some false)
+
+-- A new transmission needs one of the listed conditions, a usable PUSCH duration, and the same
+-- HARQ process rule for the RACH-less completion.
+#guard (cgGrantDelivery { sdtOngoing := true } == none)
+#guard (cgGrantDelivery { sdtOngoing := true, sdtPdcchReceived := true } == some true)
+#guard (cgGrantDelivery { hoOngoing := true } == none)
+#guard (cgGrantDelivery { overlapsPdcch := true } == none)
+#guard (cgGrantDelivery { lchBased := true, overlapsPdcch := true } == some true)
+#guard (cgGrantDelivery { lchBased := true, overlapsTempCRnti := true } == none)
+def cgSdtBusy : CgDeliveryCtx :=
+  { sdtRetxConfigured := true
+    sdtPdcchReceived := true
+    prevWasSdtInitial := true
+    cgTimerRunning := true }
+#guard (cgGrantDelivery cgSdtBusy == none)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, prevWasSdtInitial := true } == some false)
+#guard (cgSetHarqProcessId { overlapsRar := true } { periodicity := 14, nrofHarqProcesses := 4 }
+  28 0 == none)
+def rcOtherProc : CRntiGrantCtx :=
+  { forCRnti := true
+    prevCsOrConfigured := false
+    procCg := false
+    afterFirstPusch := true
+    ongoingRachlessHo := true
+    ongoingRachlessLtm := false }
+#guard (cRntiCompletionActions rcOtherProc == [])
+#guard retxIgnored { sTx2Panel := true }
+  { addr := .configured, harq := 1, partOfBundle := true, overlapsPdcchGrant := true }
+  { } == false
+#guard retxIgnored {}
+  { addr := .configured, harq := 1, partOfBundle := true, overlapsPdcchGrant := true }
+  { } == true
 
 -- F2: timer actions at grant reception.
 def hc2 : UlHarqConfig := { hcfg with cgSdtRetransmissionTimer := some 4, cgRrcRetransmissionTimer := some 6 }
@@ -382,6 +414,7 @@ def hc2 : UlHarqConfig := { hcfg with cgSdtRetransmissionTimer := some 4, cgRrcR
 -- F3: completion of the RACH-less handover only for a grant on the C-RNTI.
 def rc : CRntiGrantCtx :=
   { forCRnti := true, prevCsOrConfigured := false, procCg := false, afterFirstPusch := true,
+    newTxOnFirstPuschProcess := true,
     ongoingRachlessHo := true, ongoingRachlessLtm := false }
 #guard (cRntiGrantActions rc).contains .rachlessHoCompleted
 #guard !(cRntiGrantActions { rc with forCRnti := false }).contains .rachlessHoCompleted

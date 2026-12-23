@@ -23,12 +23,15 @@ open FiveGLean.TS38214.Csi
 inductive Quantity where
   | cri | ssbri | criOrSsbri | ri | li | rankCombination | zeroPadding
   | pmiX1 | pmiX2 | cqiTb1 | cqiTb2 | rsrp | sinr | capabilityIndex | resourceSet | mri
-  | cliRssi | predictedCri | predictedSsbri | predictedRsrp | timeInstance | rsPai
+  | cliRssi | predictedCri | predictedSsbri | predictedCriOrSsbri | predictedRsrp | timeInstance
+  | rsPai
   deriving DecidableEq, Repr
 
-/-- One field (`pmiX2` also stands for the codebook index for 2 antenna ports): `index` is the number after `#`, the resource of a resource pair or the reported
-CRI (`0` when the report has only one), `group` the resource group or time instance, and
-`differential` says that the value is relative to the absolute one. -/
+/-- One field (`pmiX2` also stands for the codebook index for 2 antenna ports, and
+`predictedCriOrSsbri` is the field of a mapping order table that holds a predicted CRI or a
+predicted SSBRI): `index` is the number after `#`, the resource of a resource pair or the
+reported CRI (`0` when the report has only one), `group` the resource group or time instance,
+and `differential` says that the value is relative to the absolute one. -/
 structure CsiField where
   quantity : Quantity
   index : Nat := 0
@@ -42,7 +45,8 @@ structure CsiField where
 number of time instances or monitoring occasions. -/
 def measWidth (f : CsiField) (resources occasions : Nat) : Nat :=
   match f.quantity with
-  | .cri | .ssbri | .criOrSsbri | .mri | .predictedCri | .predictedSsbri => ceilLog2 resources
+  | .cri | .ssbri | .criOrSsbri | .mri | .predictedCri | .predictedSsbri | .predictedCriOrSsbri =>
+    ceilLog2 resources
   | .rsrp | .sinr | .cliRssi | .predictedRsrp => if f.differential then 4 else 7
   | .capabilityIndex => 2
   | .timeInstance => ceilLog2 occasions
@@ -147,7 +151,7 @@ def groupReport (G : Nat) : List CsiField :=
 
 /-- Table -8F: the predicted indicators of time instance `t`. -/
 def predictedIndicators (K t : Nat) : List CsiField :=
-  (List.range K).map fun k => ⟨.predictedCri, k + 1, t, false⟩
+  (List.range K).map fun k => ⟨.predictedCriOrSsbri, k + 1, t, false⟩
 
 /-- Table -8F: the predicted values of time instance `t`. -/
 def predictedValues (K t : Nat) : List CsiField :=
@@ -166,7 +170,7 @@ theorem predictedBlocks_length (K : Nat) (f : Nat → List CsiField) (hf : ∀ t
 
 /-- The position of the indicator `#(k + 1)` of time instance `#(t + 1)`. -/
 theorem prediction_indicator (N K t k : Nat) (ht : t < N) (hk : k < K) :
-    (predictionReport N K)[1 + (t * K + k)]? = some ⟨.predictedCri, k + 1, t + 1, false⟩ := by
+    (predictionReport N K)[1 + (t * K + k)]? = some ⟨.predictedCriOrSsbri, k + 1, t + 1, false⟩ := by
   have hf : ∀ t, (predictedIndicators K (t + 1)).length = K := by simp [predictedIndicators]
   refine get_append_left (get_append_right (n := 1) rfl ?_)
   rw [get_flatMap_range _ K hf N t k ht hk]

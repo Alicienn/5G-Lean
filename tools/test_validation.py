@@ -25,14 +25,14 @@ def row(kind, batch, verdict, key, links, reqs):
     return [kind, batch, verdict, *key, *v.current(links, reqs, key), "note"]
 
 
-def registry(links, reqs, verdicts=None, batch="B1.c", auditor=AUD):
+def registry(links, reqs, verdicts=None, batch="B1.f.c", auditor=AUD):
     keys = sorted(links)
     verdicts = verdicts or ["ok"] * len(keys)
     return [["batch", batch, auditor, "2026-12-23"]] + [
         row("link", batch, verdict, k, links, reqs) for k, verdict in zip(keys, verdicts)]
 
 
-def counter_check(rows, links, reqs, verdict="ok", checker=CHK, take=None, batch="B1.c"):
+def counter_check(rows, links, reqs, verdict="ok", checker=CHK, take=None, batch="B1.f.c"):
     batches, _, _ = v.parse(TSN, list(enumerate(rows)), reqs)
     b = batches[batch]
     order = b.order()[:v.SAMPLE if take is None else take]
@@ -101,21 +101,37 @@ def authorship_rules():
     check("another link of the same declaration", h.authors("REQ-24501-1.1-001", "N.f") == {"a", "b"})
 
 
+def governing_chain():
+    """Every parent of a sentence is shown, however far above it is."""
+    filler = [f"3> do thing {i};" for i in range(20)]
+    steps = ["The UE shall:", "1> if A; or", "1> if B:", "2> if C:", *filler, "2> else:", "3> if D:",
+             *[f"4> do other thing {i};" for i in range(20)], "4> stop timer T310;"]
+    shown = [steps[i] for i in sorted(v.governing(steps, len(steps) - 1))]
+    check("parents, else branch, joined conditions and opening",
+          shown == ["The UE shall:", "1> if A; or", "1> if B:", "2> if C:", "2> else:", "3> if D:"])
+    items = ["Before.", "If the UE has no key:", "a) the AMF sends X; and", "b) if:",
+             *[f"{i}) case {i};" for i in range(1, 20)], "20) the last case."]
+    chain = v.governing(items, len(items) - 1)
+    check("a flattened list is kept back to its opening", chain == set(range(1, len(items) - 1)))
+    check("a free sentence has no chain", not v.governing(["If X:", "a) y.", "The UE shall stop."], 2))
+
+
 def deletion_rules():
     """Removing an ok row is seen; moving it to another file or rewording it is not."""
-    row = "link\tB1.c\tok\tREQ-24501-1.1-001\tN.f\ta\tb\tc\tevidence"
+    row = "link\tB1.f.c\tok\tREQ-24501-1.1-001\tN.f\ta\tb\tc\tevidence"
     files = {"1": row, "2": "", "3": row.replace("evidence", "other words")}
 
     def gone(*changes):
         return v.authorship.deletions(changes, lambda sha, path, new: files.get(sha, ""))
 
     main_file, carried = "validation/24501.tsv", "validation/carried/24501.tsv"
-    check("a removed row", gone(("1", "2", main_file)) == {("24501", "B1.c", "REQ-24501-1.1-001", "N.f")})
+    check("a removed row", gone(("1", "2", main_file)) == {("24501", "B1.f.c", "REQ-24501-1.1-001", "N.f")})
     check("a moved row", not gone(("1", "2", main_file), ("2", "1", carried)))
     check("a reworded row", not gone(("1", "3", main_file)))
 
 
 def main():
+    governing_chain()
     deletion_rules()
     authorship_rules()
     repeated_sentence()
@@ -184,17 +200,17 @@ def main():
     s, e = run(links, reqs, counter_check(rows, links, reqs, take=2))
     check("partial check", s["requirements_validated"] == 0 and not e)
     partial = counter_check(rows, links, reqs, take=2)
-    order = v.parse(TSN, list(enumerate(rows)), reqs)[0]["B1.c"].order()
-    partial[-1] = row("probe", "B1.c", "ok", order[2], links, reqs)
+    order = v.parse(TSN, list(enumerate(rows)), reqs)[0]["B1.f.c"].order()
+    partial[-1] = row("probe", "B1.f.c", "ok", order[2], links, reqs)
     s, e = run(links, reqs, partial)
     check("hand-picked probe", any("seeded sample" in x for x in e))
-    late = checked + [row("link", "B1.c", "hollow", first, changed, reqs)]
+    late = checked + [row("link", "B1.f.c", "hollow", first, changed, reqs)]
     s, e = run(links, reqs, late)
     check("batch is sealed", any("changed after" in x for x in e))
 
     # `migrate` on one branch, the counter-check on another, then both merged.
     renamed = {k: dict(x, own="n") for k, x in links.items()}
-    carried = [row("link", "B1.c", "ok", k, renamed, reqs) for k in sorted(links)]
+    carried = [row("link", "B1.f.c", "ok", k, renamed, reqs) for k in sorted(links)]
     s, e = run(renamed, reqs, counter_check(rows, links, reqs, verdict="hollow") + carried)
     check("a void batch stays void with carried rows",
           not e and s["links_audited"] == 0 and s["links_validated"] == 0 and s["links_stale"] == 3)  # back in `next`
@@ -203,7 +219,7 @@ def main():
           not e and s["links_audited"] == 3 and s["links_validated"] == 0)
     old = {k: {"own": "n", "deps": "b", "own0": "a", "deps0": "b", "file": "F.lean", "uses": []} for k in links}
     lines = ["\t".join(r) for r in checked + carried]
-    check("migrate restarts that counter-check", v.migrated(lines, old, reqs, {}, lambda *_: True)[2] == {"B1.c"})
+    check("migrate restarts that counter-check", v.migrated(lines, old, reqs, {}, lambda *_: True)[2] == {"B1.f.c"})
 
     big_links, big_reqs = fixture(200)
     big = registry(big_links, big_reqs)
@@ -212,14 +228,14 @@ def main():
     s, e = run(big_links, big_reqs, counter_check(big, big_links, big_reqs))
     check("120 probes validate the batch", s["requirements_validated"] == 200 and not e)
 
-    machine = [rows[0], ["script", "B1.c", "tools/validation.py"]] + rows[1:]
+    machine = [rows[0], ["script", "B1.f.c", "tools/validation.py"]] + rows[1:]
     s, e = run(links, reqs, machine)
     check("script verdicts are counted apart", s["links_scripted"] == 3 and s["links_audited"] == 3 and not e)
     s, e = run(links, reqs, counter_check(machine, links, reqs))
     check("a script batch is validated by reading a sample", s["links_validated"] == 3 and not e)
-    s, e = run(links, reqs, machine + registry(links, reqs, batch="B2.c", auditor=CHK))
+    s, e = run(links, reqs, machine + registry(links, reqs, batch="B2.f.c", auditor=CHK))
     check("a read link is no longer counted as scripted", s["links_scripted"] == 0 and not e)
-    s, e = run(links, reqs, [rows[0], ["script", "B1.c", "tools/absent.py"]] + rows[1:])
+    s, e = run(links, reqs, [rows[0], ["script", "B1.f.c", "tools/absent.py"]] + rows[1:])
     check("unknown script", len(e) == 1)
 
     gone = {k: x for k, x in links.items() if k != first}
@@ -251,27 +267,38 @@ def main():
     listed = old_tool + [["rechecked", "2026-12-23"], ["context", first[0]]]
     s, e = run(links, reqs, listed)
     check("only misread sentences are reread", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
-    s, e = run(links, reqs, listed + registry(links, reqs, batch="B10.c"))
+    s, e = run(links, reqs, listed + registry(links, reqs, batch="B10.f.c"))
     check("a new reading counts", s["links_audited"] == 3)
 
-    mine = registry(links, reqs, batch="B10.c")
-    s, e = run(links, reqs, mine + [["self", "B10.c", *first]])
+    mine = registry(links, reqs, batch="B10.f.c")
+    s, e = run(links, reqs, mine + [["self", "B10.f.c", *first]])
     check("a verdict on own code is read again", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
 
-    taken = ["withdrawn", "B10.c", *first, "2026-12-23", "judged its own code"]
+    taken = ["withdrawn", "B10.f.c", *first, "2026-12-23", "judged its own code"]
     s, e = run(links, reqs, mine + [taken])
     check("a withdrawn verdict does not count", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
     copies = [r for r in mine if r[0] == "link"]
     s, e = run(links, reqs, mine + [taken] + copies)
     check("nor when its row comes back after a merge", s["links_audited"] == 2 and not e)
-    s, e = run(links, reqs, mine + [taken] + registry(links, reqs, batch="B11.c"))
+    s, e = run(links, reqs, mine + [taken] + registry(links, reqs, batch="B11.f.c"))
     check("a later reading counts", s["links_audited"] == 3 and not e)
-    lines = ["\t".join(r) for r in registry(links, reqs, batch="B12.c")]
+    lines = ["\t".join(r) for r in registry(links, reqs, batch="B12.f.c")]
     old = {k: {**r, "own": "1" * 16, "own0": r["own"], "deps0": r["deps"],
                "file": "f.lean", "uses": []} for k, r in links.items()}
-    one = "\t".join(["withdrawn", "B12.c", *first, "2026-12-23", "test"])
+    one = "\t".join(["withdrawn", "B12.f.c", *first, "2026-12-23", "test"])
     check("migrate leaves a withdrawn verdict behind",
           len(v.migrated(lines + [one], old, reqs, {}, lambda *_: True)[0]) == 2)
+
+    old_window = registry(links, reqs, batch="B20.c")
+    listed = [["chained", "2026-12-23"], ["hidden", first[0]]]
+    s, e = run(links, reqs, counter_check(old_window, links, reqs, batch="B20.c") + listed)
+    check("a link read without its condition is audited, not validated",
+          s["links_validated"] == 2 and s["links_audited"] == 3 and s["links_unread"] == 1 and not e)
+    s, e = run(links, reqs, counter_check(old_window, links, reqs, batch="B20.c"))
+    check("nothing is validated before the list is written", s["links_validated"] == 0 and s["links_unread"] == 3)
+    again = registry(links, reqs, batch="B21.f.c", auditor=CHK)
+    s, e = run(links, reqs, counter_check(old_window, links, reqs, batch="B20.c") + listed + again)
+    check("validated once read with the whole chain", s["links_validated"] == 3 and s["links_unread"] == 0)
 
     check("comments are not evidence", not v.evidence_ok("secret", v.strip_comments(
         "/-- secret -/\ndef f := 1 -- secret")))
