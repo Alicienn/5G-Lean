@@ -255,6 +255,17 @@ import FiveGLean.TS38331.Pc5RelayContent
 import FiveGLean.TS38331.ResumeFailure
 import FiveGLean.TS38331.RlcBearerSetup
 import FiveGLean.TS38331.CondReconfigRest
+import FiveGLean.TS38331.SpCellActivation
+import FiveGLean.TS38331.KeyUpdateRest
+import FiveGLean.TS38331.SyncFailure
+import FiveGLean.TS38331.SidelinkDrxStore
+import FiveGLean.TS38331.HandoverAwayRelease
+import FiveGLean.TS38331.SidelinkReportTriggers
+import FiveGLean.TS38331.Conventions
+import FiveGLean.TS38331.SetupAndReestablishSend
+import FiveGLean.TS38331.PciRangeLists
+import FiveGLean.TS38331.RelaySelectionRest
+import FiveGLean.TS38331.MbsAndSiRest
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
