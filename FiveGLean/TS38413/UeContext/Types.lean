@@ -397,7 +397,7 @@ inductive AmfOut where
   | prepareUserData (ids : List Nat)
   /-- Transfer transparently the transfer IEs to the SMFs of these PDU sessions
   (`true`: setup response transfer, `false`: unsuccessful transfer). -/
-  | smfTransfer (ids : List Nat) (success : Bool)
+  | smfTransfer (items : List (Nat × List UInt8)) (success : Bool)
   /-- The NAS PDU of the request was not delivered. -/
   | nasNotDelivered
   /-- Handle the PDU session resource list of the message as in TS 23.502. -/

@@ -570,7 +570,6 @@ theorem reconcile_subset (req : List Nat) (setup failed : List (Nat × List UInt
 /-- Whatever the reading of the expiry of `TNGRELOCOverall`: after a UE CONTEXT RELEASE COMMAND
 the expiry changes nothing and sends nothing; otherwise it sends at most one message, a UE CONTEXT
 RELEASE REQUEST. -/
-@[req "REQ-38413-8.3.3.4-001" "REQ-38413-8.3.3.4-002"]
 theorem relocExpiry_safe (cfg : GnbCfg) (s : GnbState) :
     (s.relCmd = true → relocExpiry cfg s = (s, [], [])) ∧
     (∀ m, Sum.inl m ∈ (relocExpiry cfg s).2.2 →
@@ -599,7 +598,6 @@ theorem relocExpiry_readings (cfg : GnbCfg) (s : GnbState) (a r : Nat)
 /-- The resume request of the node, for every reading of the QoS flow level admission: the PDU
 sessions it keeps are those of the context that it admits (or the context is untouched), the ones
 it releases are exactly the others, and none of them stays in the context. -/
-@[req "REQ-38413-8.3.12.2-001" "REQ-38413-8.3.12.2-002" "REQ-38413-8.3.12.2-006"]
 theorem resumeStep_partition (cfg : GnbCfg) (s : GnbState) (cause : Val) (adm : ResumeAdmission)
     (extra : List NgIE) (c : UeCtx) (hc : s.ctx = some c) :
     (∀ c', (resumeStep cfg s cause adm extra).1.ctx = some c' →
@@ -618,7 +616,6 @@ theorem resumeStep_partition (cfg : GnbCfg) (s : GnbState) (cause : Val) (adm : 
 
 /-- The CONNECTION ESTABLISHMENT INDICATION sends no message to the AMF, and never changes the
 timer, for every reading of the Ranging and Sidelink Positioning IE. -/
-@[req "REQ-38413-8.3.6.2-007"]
 theorem recvCei_no_message (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
     (recvCei cfg s m).2.1 = [] ∧ ∀ x, Sum.inl x ∉ (recvCei cfg s m).2.2 := by
   unfold recvCei

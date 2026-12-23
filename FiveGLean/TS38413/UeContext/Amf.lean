@@ -47,11 +47,11 @@ def recvIcsResp (s : AmfState) (m : NgMsg) : ARes :=
     if s.idsMatch m then
       match m.kind with
       | .successful =>
-        let ok := ((m.find? idPDUSessionResourceSetupListCxtRes).map pduIds).getD []
-        let ko := ((m.find? idPDUSessionResourceFailedToSetupListCxtRes).map pduIds).getD []
+        let ok := ((m.find? idPDUSessionResourceSetupListCxtRes).map pduTransfers).getD []
+        let ko := ((m.find? idPDUSessionResourceFailedToSetupListCxtRes).map pduTransfers).getD []
         ({ s with icsPending := none }, [.inr (.smfTransfer ok true), .inr (.smfTransfer ko false)])
       | _ =>
-        let ko := ((m.find? idPDUSessionResourceFailedToSetupListCxtFail).map pduIds).getD []
+        let ko := ((m.find? idPDUSessionResourceFailedToSetupListCxtFail).map pduTransfers).getD []
         ({ s with icsPending := none },
          [.inr (.smfTransfer ko false), .inr .nasNotDelivered])
     else (s, [.inr (.protocolError (.radioNetwork 15))])
@@ -73,7 +73,7 @@ def recvRelReq (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
 
 /-- The AMF receives a UE CONTEXT RELEASE COMPLETE. -/
 @[req "REQ-38413-8.3.3.2-003" "REQ-38413-8.3.3.2-004" "REQ-38413-8.3.3.2-005"
-  "REQ-38413-8.3.3.2-006" "REQ-38413-8.3.3.2-007"]
+  "REQ-38413-8.3.3.2-007"]
 def recvRelComplete (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
   if s.relPending && s.idsMatch m then
     let (st, effs) := applyRules cfg amfRetainRules m s.store
@@ -86,7 +86,6 @@ def recvRelComplete (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
   else (s, [.inr (.protocolError (.protocol .messageNotCompatibleWithReceiverState))])
 
 /-- The AMF receives a UE CONTEXT MODIFICATION RESPONSE or FAILURE. -/
-@[req "REQ-38413-8.3.4.4-001"]
 def recvModResp (s : AmfState) (m : NgMsg) : ARes :=
   match s.modPending with
   | some newId =>
@@ -122,7 +121,7 @@ def recvRetrieve (s : AmfState) (m : NgMsg) : ARes :=
 
 /-- The AMF receives a UE CONTEXT SUSPEND REQUEST. -/
 @[req "REQ-38413-8.3.11.2-001" "REQ-38413-8.3.11.2-003" "REQ-38413-8.3.11.2-004"
-  "REQ-38413-8.3.11.2-006" "REQ-38413-8.3.11.2-007"]
+  "REQ-38413-8.3.11.2-007"]
 def recvSuspendReq (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
   if !s.idsMatch m then (s, [.inr (.protocolError (.radioNetwork 15))])
   else if s.suspendIn || s.suspended then
@@ -200,8 +199,8 @@ def AmfState.allocate (s : AmfState) (fresh : Nat) : Nat := s.amfId.getD fresh
 def hasIe (ies : List NgIE) (id : Nat) : Bool := ies.any (·.id == id)
 
 /-- Send an INITIAL CONTEXT SETUP REQUEST. -/
-@[req "REQ-38413-8.3.1.1-001" "REQ-38413-8.3.1.1-002" "REQ-38413-8.3.1.2-001"
-  "REQ-38413-8.3.1.2-003" "REQ-38413-8.3.1.2-020"]
+@[req "REQ-38413-8.3.1.1-001" "REQ-38413-8.3.1.2-001" "REQ-38413-8.3.1.2-003"
+  "REQ-38413-8.3.1.2-020"]
 def sendIcsStep (s : AmfState) (fresh : Nat) (ies : List NgIE) (rfsp isGnb : Bool)
     (tv : TraceView) : ARes :=
   match s.ranId with
@@ -264,7 +263,7 @@ def sendAmfCpRelocStep (s : AmfState) (ies : List NgIE) : ARes :=
   | _, _ => (s, [.inr (.cannotSend "no connection")])
 
 /-- Send a UE CONTEXT SUSPEND RESPONSE or FAILURE. -/
-@[req "REQ-38413-8.3.11.2-002" "REQ-38413-8.3.11.3-001"]
+@[req "REQ-38413-8.3.11.3-001"]
 def suspendDecisionStep (s : AmfState) (ok : Bool) (sec : Option Val) (cause : Cause) : ARes :=
   match s.amfId, s.ranId with
   | some a, some r =>
@@ -275,7 +274,7 @@ def suspendDecisionStep (s : AmfState) (ok : Bool) (sec : Option Val) (cause : C
   | _, _ => (s, [.inr (.cannotSend "no connection")])
 
 /-- Send a UE CONTEXT RESUME RESPONSE or FAILURE. -/
-@[req "REQ-38413-8.3.12.2-003" "REQ-38413-8.3.12.2-004" "REQ-38413-8.3.12.3-001"]
+@[req "REQ-38413-8.3.12.2-003" "REQ-38413-8.3.12.2-004"]
 def resumeDecisionStep (s : AmfState) (d : ResumeDecision) : ARes :=
   match s.amfId, s.ranId with
   | some a, some r =>
