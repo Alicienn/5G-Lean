@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS23502.RrcState
 import FiveGLean.TS23502.Handover
 import FiveGLean.TS23502.AccessHandover
+import FiveGLean.TS23502.LocationReporting
 
 /-!
 # Tests for TS 23.502 clauses 4.8 and 4.9
@@ -53,3 +54,11 @@ open FiveGLean.TS23502
 #guard RrcState.ueReleaseAssistance false true true == none
 #guard RrcState.resumeResponseTime true false 30 == none
 #guard (RrcState.updateAfterPaging false 7).isNone
+
+#guard Location.knownPscell true ⟨true, true, 1, 2, some 7, false, 0⟩ == some 7
+#guard Location.locationAtLevel .trackingArea 4 9 == .tai 4
+#guard (Location.cellChangeReportWhenInactive ⟨1, .single, 0, none, none, false⟩
+  ⟨true, true, 1, 2, none, false, 0⟩).isNone
+#guard (Location.interestReport ⟨1, .areaOfInterest 3, 0, some [1], some 3, false⟩
+  ⟨true, false, 1, 1, none, false, 0⟩ .unknown .inside).isSome
+#guard (Location.cancelReporting [⟨1, .single, 0, none, none, false⟩] 1 (.inl .single)).isEmpty
