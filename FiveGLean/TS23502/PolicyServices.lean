@@ -73,8 +73,8 @@ inductive UePolicyScenario where
   | indicatorEnabled
   deriving DecidableEq, Repr
 
-/-- The UE Policy Association is established in the listed scenarios, when the
-AMF has none yet. -/
+/-- The UE Policy Association is established in the listed scenarios: in the first
+three when the AMF has none yet, and when the indicator is turned on. -/
 @[req "REQ-23502-4.16.11.1-001" "REQ-23502-4.16.11.1-002" "REQ-23502-4.16.11.1-003"
   "REQ-23502-4.16.11.1-004"]
 def needsUePolicy (s : UePolicyScenario) (hasAssociation : Bool) : Bool :=
