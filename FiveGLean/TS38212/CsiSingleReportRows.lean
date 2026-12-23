@@ -71,108 +71,108 @@ theorem t3h_3 :
 /-- Table 6.3.2.1.2-3I, CSIreportconfigurationindicator. -/
 @[req "REQ-38212-6.3.2.1.2-1651"]
 theorem t3i_0 :
-    (ueiReport ⟨true, 4, true, some false⟩)[0]? = some ⟨.configIndicator, 0, 0⟩ ∧
-      ⟨.configIndicator, 0, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[0]? = some ⟨.configIndicator, 0, 0⟩ ∧
+      ⟨.configIndicator, 0, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, CRIorSSBRI#1. -/
 @[req "REQ-38212-6.3.2.1.2-1652"]
 theorem t3i_1 :
-    (ueiReport ⟨true, 4, true, some false⟩)[1]? = some ⟨.indicator, 1, 0⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[1]? = some ⟨.indicator, 1, 0⟩ :=
   rfl
 
 /-- Table 6.3.2.1.2-3I, CRIorSSBRI#2. -/
 @[req "REQ-38212-6.3.2.1.2-1653"]
 theorem t3i_2 :
-    (ueiReport ⟨true, 4, true, some false⟩)[2]? = some ⟨.indicator, 2, 0⟩ ∧
-      ⟨.indicator, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[2]? = some ⟨.indicator, 2, 0⟩ ∧
+      ⟨.indicator, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, CRIorSSBRI#3. -/
 @[req "REQ-38212-6.3.2.1.2-1654"]
 theorem t3i_3 :
-    (ueiReport ⟨true, 4, true, some false⟩)[3]? = some ⟨.indicator, 3, 0⟩ ∧
-      ⟨.indicator, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[3]? = some ⟨.indicator, 3, 0⟩ ∧
+      ⟨.indicator, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, CRIorSSBRI#4. -/
 @[req "REQ-38212-6.3.2.1.2-1655"]
 theorem t3i_4 :
-    (ueiReport ⟨true, 4, true, some false⟩)[4]? = some ⟨.indicator, 4, 0⟩ ∧
-      ⟨.indicator, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[4]? = some ⟨.indicator, 4, 0⟩ ∧
+      ⟨.indicator, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, RSRP#1. -/
 @[req "REQ-38212-6.3.2.1.2-1656"]
 theorem t3i_5 :
-    (ueiReport ⟨true, 4, true, some false⟩)[5]? = some ⟨.rsrp, 1, 0⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[5]? = some ⟨.rsrp, 1, 0⟩ :=
   rfl
 
 /-- Table 6.3.2.1.2-3I, DifferentialRSRP#2. -/
 @[req "REQ-38212-6.3.2.1.2-1657"]
 theorem t3i_6 :
-    (ueiReport ⟨true, 4, true, some false⟩)[6]? = some ⟨.diffRsrp, 2, 0⟩ ∧
-      ⟨.diffRsrp, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[6]? = some ⟨.diffRsrp, 2, 0⟩ ∧
+      ⟨.diffRsrp, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, DifferentialRSRP#3. -/
 @[req "REQ-38212-6.3.2.1.2-1658"]
 theorem t3i_7 :
-    (ueiReport ⟨true, 4, true, some false⟩)[7]? = some ⟨.diffRsrp, 3, 0⟩ ∧
-      ⟨.diffRsrp, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[7]? = some ⟨.diffRsrp, 3, 0⟩ ∧
+      ⟨.diffRsrp, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, DifferentialRSRP#4. -/
 @[req "REQ-38212-6.3.2.1.2-1659"]
 theorem t3i_8 :
-    (ueiReport ⟨true, 4, true, some false⟩)[8]? = some ⟨.diffRsrp, 4, 0⟩ ∧
-      ⟨.diffRsrp, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[8]? = some ⟨.diffRsrp, 4, 0⟩ ∧
+      ⟨.diffRsrp, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, Conditionmetindicator#1. -/
 @[req "REQ-38212-6.3.2.1.2-1660"]
 theorem t3i_9 :
-    (ueiReport ⟨true, 4, true, some false⟩)[9]? = some ⟨.conditionMet, 1, 0⟩ ∧
-      ⟨.conditionMet, 1, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[9]? = some ⟨.conditionMet, 1, 0⟩ ∧
+      ⟨.conditionMet, 1, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, Conditionmetindicator#2. -/
 @[req "REQ-38212-6.3.2.1.2-1661"]
 theorem t3i_10 :
-    (ueiReport ⟨true, 4, true, some false⟩)[10]? = some ⟨.conditionMet, 2, 0⟩ ∧
-      ⟨.conditionMet, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[10]? = some ⟨.conditionMet, 2, 0⟩ ∧
+      ⟨.conditionMet, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, Conditionmetindicator#3. -/
 @[req "REQ-38212-6.3.2.1.2-1662"]
 theorem t3i_11 :
-    (ueiReport ⟨true, 4, true, some false⟩)[11]? = some ⟨.conditionMet, 3, 0⟩ ∧
-      ⟨.conditionMet, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[11]? = some ⟨.conditionMet, 3, 0⟩ ∧
+      ⟨.conditionMet, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, Conditionmetindicator#4. -/
 @[req "REQ-38212-6.3.2.1.2-1663"]
 theorem t3i_12 :
-    (ueiReport ⟨true, 4, true, some false⟩)[12]? = some ⟨.conditionMet, 4, 0⟩ ∧
-      ⟨.conditionMet, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, none⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[12]? = some ⟨.conditionMet, 4, 0⟩ ∧
+      ⟨.conditionMet, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
   ⟨rfl, by decide⟩
 
 /-- Table 6.3.2.1.2-3I, the value for the indicated TCI state, event 1. -/
 @[req "REQ-38212-6.3.2.1.2-1664"]
 theorem t3i_13 :
-    (ueiReport ⟨true, 4, true, some false⟩)[13]? = some ⟨.rsrp, 0, 0⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event1⟩)[13]? = some ⟨.rsrp, 0, 1⟩ :=
   rfl
 
 /-- Table 6.3.2.1.2-3I, the value for the indicated TCI state, event 2. -/
 @[req "REQ-38212-6.3.2.1.2-1665"]
 theorem t3i_14 :
-    (ueiReport ⟨true, 4, true, some true⟩)[13]? = some ⟨.diffRsrp, 0, 0⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event2⟩)[13]? = some ⟨.diffRsrp, 0, 1⟩ :=
   rfl
 
 /-- Table 6.3.2.1.2-3I, the value for the indicated TCI state, event 7. -/
 @[req "REQ-38212-6.3.2.1.2-1666"]
 theorem t3i_15 :
-    (ueiReport ⟨true, 4, true, some true⟩)[13]? = some ⟨.diffRsrp, 0, 0⟩ :=
+    (ueiReport ⟨true, 4, true, true, .event7⟩)[13]? = some ⟨.diffRsrp, 0, 2⟩ :=
   rfl
 
 /-- Table 6.3.2.1.2-3J, MRI #1. -/

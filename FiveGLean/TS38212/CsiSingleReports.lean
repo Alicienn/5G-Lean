@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38212.UciWidths
+import Mathlib.Data.List.Sort
 
 /-!
 # TS 38.212 clause 6.3.2.1.2: the fields of one report of the later report quantities
@@ -42,21 +43,31 @@ def numbered (k : Kind) (first last : Nat) : List Entry :=
 
 /-! ## `cjtc-Dd-F` and `cjtc-P` -/
 
-/-- Table -3G. `sets` lists the CSI-RS resource sets for tracking in increasing ID, `refD` and
-`refF` are the reference sets of the delay and of the frequency offset. -/
-@[req "REQ-38212-6.3.2.1.2-1630"]
+/-- The IDs other than `ref`, from the lowest to the highest. -/
+def others (ids : List Nat) (ref : Nat) : List Nat :=
+  (ids.insertionSort (· ≤ ·)).filter (· ≠ ref)
+
+theorem mem_others (ids : List Nat) (ref s : Nat) : s ∈ others ids ref ↔ s ∈ ids ∧ s ≠ ref := by
+  simp [others]
+
+theorem others_sorted (ids : List Nat) (ref : Nat) : (others ids ref).Pairwise (· ≤ ·) :=
+  (List.pairwise_insertionSort _ _).filter _
+
+/-- Table -3G. `sets` lists the IDs of the CSI-RS resource sets for tracking, `refD` and `refF`
+are the reference sets of the delay and of the frequency offset. -/
+@[req "REQ-38212-6.3.2.1.2-1636" "REQ-38212-6.3.2.1.2-1637" "REQ-38212-6.3.2.1.2-1638"]
 def cjtcDdF (sets : List Nat) (refD refF : Nat) : List Entry :=
   [⟨.delayRefSet, 0, 0⟩, ⟨.freqRefSet, 0, 0⟩] ++
-    ((sets.filter (· ≠ refD)).map fun s => ⟨.delayOffset, s, 0⟩) ++
-    ((sets.filter (· ≠ refD)).map fun s => ⟨.cpIndicator, s, 0⟩) ++
-    ((sets.filter (· ≠ refF)).map fun s => ⟨.freqOffset, s, 0⟩)
+    ((others sets refD).map fun s => ⟨.delayOffset, s, 0⟩) ++
+    ((others sets refD).map fun s => ⟨.cpIndicator, s, 0⟩) ++
+    ((others sets refF).map fun s => ⟨.freqOffset, s, 0⟩)
 
 /-- Each of the three lists has every configured set except its reference. -/
 theorem cjtcDdF_mem (sets : List Nat) (refD refF s : Nat) :
     (⟨.delayOffset, s, 0⟩ ∈ cjtcDdF sets refD refF ↔ s ∈ sets ∧ s ≠ refD) ∧
       (⟨.cpIndicator, s, 0⟩ ∈ cjtcDdF sets refD refF ↔ s ∈ sets ∧ s ≠ refD) ∧
       (⟨.freqOffset, s, 0⟩ ∈ cjtcDdF sets refD refF ↔ s ∈ sets ∧ s ≠ refF) := by
-  simp [cjtcDdF]
+  simp [cjtcDdF, mem_others]
 
 /-- The phase offsets of one resource: one per subband in increasing order with subband
 reporting, otherwise one wideband value. -/
@@ -65,11 +76,10 @@ def phaseBlock (subbands : Option Nat) (r : Nat) : List Entry :=
   | some n => (List.range n).map fun s => ⟨.phaseOffset, r, s⟩
   | none => [⟨.phaseOffset, r, 0⟩]
 
-/-- Table -3H. `resources` lists the CSI-RS resources in increasing ID; the reference resource
-`ref` has no phase offset. -/
-@[req "REQ-38212-6.3.2.1.2-1639"]
+/-- Table -3H. `resources` lists the IDs of the CSI-RS resources; the reference resource `ref`
+has no phase offset and the others come from the lowest to the highest ID. -/
 def cjtcP (resources : List Nat) (ref : Nat) (subbands : Option Nat) : List Entry :=
-  ⟨.refResource, 0, 0⟩ :: (resources.filter (· ≠ ref)).flatMap (phaseBlock subbands)
+  ⟨.refResource, 0, 0⟩ :: (others resources ref).flatMap (phaseBlock subbands)
 
 theorem phaseBlock_length (subbands : Option Nat) (r : Nat) :
     (phaseBlock subbands r).length = subbands.getD 1 := by
@@ -78,7 +88,7 @@ theorem phaseBlock_length (subbands : Option Nat) (r : Nat) :
 /-- The size of a `cjtc-P` report in fields. -/
 theorem cjtcP_length (resources : List Nat) (ref : Nat) (subbands : Option Nat) :
     (cjtcP resources ref subbands).length =
-      1 + (resources.filter (· ≠ ref)).length * subbands.getD 1 := by
+      1 + (others resources ref).length * subbands.getD 1 := by
   simp [cjtcP, List.length_flatMap, phaseBlock_length, List.map_const', List.sum_replicate_nat,
     Nat.add_comm]
 
@@ -101,50 +111,48 @@ def cjtcWidth (c : CjtcCfg) (e : Entry) : Nat :=
 
 /-! ## UE-initiated beam reports -/
 
+/-- `eventTypeUE-Initiated`. -/
+inductive Event where
+  | event1 | event2 | event7
+  deriving DecidableEq, Repr
+
 /-- What a UE-initiated report carries. `count` is the number of reported CRIs or SSBRIs
-(1 to 4) and `current` the extra value for the indicated TCI state with `currentBeamReport`:
-`some false` for an RSRP (event 1), `some true` for a differential RSRP (events 2 and 7). -/
+(1 to 4). -/
 structure UeiCfg where
   withConfig : Bool
   count : Nat
   conditionIndicator : Bool
-  current : Option Bool
+  currentBeamReport : Bool
+  event : Event
 
-/-- The extra value of `currentBeamReport`; its `index` 0 sets it apart from the values of the
-reported resources. -/
-def currentEntry : Bool → Entry
-  | false => ⟨.rsrp, 0, 0⟩
-  | true => ⟨.diffRsrp, 0, 0⟩
+/-- The extra value of `currentBeamReport`. Its `index` 0 sets it apart from the values of the
+reported resources; `sub` says which reference signal it measures: 1 for the one of the
+indicated TCI state, 2 for the one with the `valueOfQ` highest L1-RSRP among the activated TCI
+states. -/
+def currentEntry : Event → Entry
+  | .event1 => ⟨.rsrp, 0, 1⟩
+  | .event2 => ⟨.diffRsrp, 0, 1⟩
+  | .event7 => ⟨.diffRsrp, 0, 2⟩
 
 /-- Table -3I without the zero padding bits. -/
-@[req "REQ-38212-6.3.2.1.2-1647" "REQ-38212-6.3.2.1.2-1669"]
+@[req "REQ-38212-6.3.2.1.2-1669"]
 def ueiReport (c : UeiCfg) : List Entry :=
   (if c.withConfig then [⟨.configIndicator, 0, 0⟩] else []) ++ numbered .indicator 1 c.count ++
     [⟨.rsrp, 1, 0⟩] ++ numbered .diffRsrp 2 c.count ++
     (if c.conditionIndicator then numbered .conditionMet 1 c.count else []) ++
-    (c.current.map currentEntry).toList
+    (if c.currentBeamReport then [currentEntry c.event] else [])
 
 /-- The condition met indicators are there only with `conditionFulfillmentIndicator`. -/
 theorem conditionMet_only_if (c : UeiCfg) (j : Nat) (h : c.conditionIndicator = false) :
     ⟨.conditionMet, j, 0⟩ ∉ ueiReport c := by
-  obtain ⟨w, n, ci, cur⟩ := c
+  obtain ⟨w, n, ci, cur, ev⟩ := c
   subst h
-  rcases cur with _ | b
-  · cases w <;> simp [ueiReport, numbered]
-  · cases b <;> cases w <;> simp [ueiReport, numbered, currentEntry]
+  cases cur <;> cases w <;> cases ev <;> simp [ueiReport, numbered, currentEntry]
 
-/-- The value of the condition met indicator `#j`: whether the reference signal of CRI or
-SSBRI `#j` satisfies the condition for the UEIRI. -/
-@[req "REQ-38212-6.3.2.1.2-1670"]
-def conditionMetValue (satisfies : Bool) : Nat := if satisfies then 1 else 0
-
-theorem conditionMetValue_fits (b : Bool) : conditionMetValue b < 2 ^ 1 := by
-  cases b <;> decide
-
-/-- The configuration that the indicator value `i` stands for, in ascending order of
-`CSI-ReportConfigID`. -/
+/-- The configuration that the indicator value `i` stands for: the `(i+1)`-th of those of the
+PUCCH resource in ascending order of `CSI-ReportConfigID`. -/
 @[req "REQ-38212-6.3.2.1.2-1668"]
-def configOfIndicator (sortedIds : List Nat) (i : Nat) : Option Nat := sortedIds[i]?
+def configOfIndicator (ids : List Nat) (i : Nat) : Option Nat := (ids.insertionSort (· ≤ ·))[i]?
 
 /-- Widths of the fields of Table -3I: `kRs` resources in the set, `kCfg` report
 configurations (Table -14). -/
@@ -155,6 +163,7 @@ def ueiWidth (kRs kCfg : Nat) (e : Entry) : Nat :=
   | .rsrp => (t14 .rsrp {}).getD 0
   | .diffRsrp => (t14 .diffRsrp {}).getD 0
   | .conditionMet => (t14 .conditionMet {}).getD 0
+  | .zeroPadding => 1
   | _ => 0
 
 /-- `N_i`, the payload size of a report before padding. -/
@@ -162,8 +171,7 @@ def ueiBits (kRs kCfg : Nat) (c : UeiCfg) : Nat := ((ueiReport c).map (ueiWidth 
 
 /-- `O_P`: `sizes` are the `N_i` of the report configurations of one PUCCH resource and
 `reported` is the size of the current report. -/
-@[req "REQ-38212-6.3.2.1.2-1667" "REQ-38212-6.3.2.1.2-1671" "REQ-38212-6.3.2.1.2-1672"
-  "REQ-38212-6.3.2.1.2-1673"]
+@[req "REQ-38212-6.3.2.1.2-1671"]
 def paddingBits (sizes : List Nat) (reported : Nat) : Nat :=
   if sizes.length = 1 then 0 else sizes.foldr max 0 - reported
 
@@ -188,15 +196,41 @@ theorem padded_size (sizes : List Nat) (reported : Nat) (h : reported ∈ sizes)
   · have := le_foldr_max sizes reported h
     omega
 
+/-- One report configuration of a PUCCH resource: the number of resources of its set and what
+its report carries. -/
+structure Setup where
+  kRs : Nat
+  cfg : UeiCfg
+
+/-- The sizes `N_i` of all configurations of the PUCCH resource, before padding. -/
+def ueiSizes (setups : List Setup) : List Nat :=
+  setups.map fun s => ueiBits s.kRs setups.length s.cfg
+
+/-- Table -3I with its last row: the report of the configuration `s`, one entry per zero
+padding bit. -/
+@[req "REQ-38212-6.3.2.1.2-1667" "REQ-38212-6.3.2.1.2-1672"
+  "REQ-38212-6.3.2.1.2-1673"]
+def ueiPadded (setups : List Setup) (s : Setup) : List Entry :=
+  ueiReport s.cfg ++
+    List.replicate (paddingBits (ueiSizes setups) (ueiBits s.kRs setups.length s.cfg))
+      ⟨.zeroPadding, 0, 0⟩
+
+/-- All padded reports of one PUCCH resource have the size of the largest one. -/
+theorem ueiPadded_size (setups : List Setup) (s : Setup) (h : s ∈ setups) :
+    ((ueiPadded setups s).map (ueiWidth s.kRs setups.length)).sum =
+      (ueiSizes setups).foldr max 0 := by
+  have hm : ueiBits s.kRs setups.length s.cfg ∈ ueiSizes setups :=
+    List.mem_map.mpr ⟨s, h, rfl⟩
+  have := padded_size _ _ hm
+  simp [ueiPadded, ueiWidth, List.map_replicate, ← this, ueiBits]
+
 /-! ## `cli-SRS-RSRP` and CSI-PAI -/
 
 /-- Table -3J with `count` reported resources. -/
-@[req "REQ-38212-6.3.2.1.2-1674"]
 def cliReport (count : Nat) : List Entry :=
   numbered .mri 1 count ++ [⟨.srsRsrp, 1, 0⟩] ++ numbered .diffSrsRsrp 2 count
 
 /-- Table -3K with `vMax` allowed layers: `SGCS_{l,1}` for every layer, then `SGCS_{l,2}`. -/
-@[req "REQ-38212-6.3.2.1.2-1686"]
 def paiFields (vMax : Nat) : List Entry :=
   [1, 2].flatMap fun n => (List.range vMax).map fun l => ⟨.sgcs, l + 1, n⟩
 

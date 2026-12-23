@@ -6,8 +6,8 @@ and -11 to -13 of TS 38.212 as checks of `CsiSingleReports.lean`.
 
 Needs raw/38/38212 (converted like CI, see tools/README.md) and the CI build/requirements.json.
 Every row must be of a form known here, otherwise the generation stops. A field row is checked
-at its position in the list of a report that has all its optional fields. Titles are linked in
-the model, column headings are not linked.
+at its position in the list of a report that has all its optional fields. Titles and column
+headings are not linked.
 """
 import re
 import sys
@@ -92,8 +92,8 @@ def cjtc_p(row):
     return at("cjtcP [0, 1, 2] 0 none", 2, entry("phaseOffset", 2))
 
 
-FULL = "ueiReport ⟨true, 4, true, {}⟩"
-LEAST = "ueiReport ⟨false, 1, false, none⟩"
+FULL = "ueiReport ⟨true, 4, true, true, .event{}⟩"
+LEAST = "ueiReport ⟨false, 1, false, false, .event1⟩"
 
 
 def uei(rows):
@@ -101,7 +101,7 @@ def uei(rows):
     TCI state are alternatives at one position."""
     pos = 0
     for row, rid in rows:
-        full = FULL.format("some false")
+        full = FULL.format(1)
         if m := re.fullmatch(r"CSIreportconfigurationindicatorasinTable.*-14,ifreported", row):
             e, optional = entry("configIndicator"), True
         elif m := re.fullmatch(r"CRIorSSBRI#(\d)asinTable.*-14(,ifreported)?", row):
@@ -113,12 +113,13 @@ def uei(rows):
         elif m := re.fullmatch(r"Conditionmetindicator#(\d)inTable.*-14,ifreported", row):
             e, optional = entry("conditionMet", m[1]), True
         elif m := re.fullmatch(r"(RSRP|Differentatial\??RSRP)asinTable.*-14forthereferencesignal"
-                               r".*issetto.event(\d).andi?f?currentBeamReportisconfigured;", row):
-            diff = m[1] != "RSRP"
-            assert diff == (m[2] != "1"), row
-            e = entry("diffRsrp" if diff else "rsrp", 0)
-            statement = at(FULL.format("some true" if diff else "some false"), pos, e)
-            yield statement, "rfl", rid, f"the value for the indicated TCI state, event {m[2]}"
+                               r"(intheindicatedTCIstate|withthevalueOfQhighestL1-RSRP).*"
+                               r"issetto.event([127]).andi?f?currentBeamReportisconfigured;", row):
+            diff, best, event = m[1] != "RSRP", m[2].startswith("with"), m[3]
+            assert (diff, best) == (event != "1", event == "7"), row
+            e = entry("diffRsrp" if diff else "rsrp", 0, 2 if best else 1)
+            statement = at(FULL.format(event), pos, e)
+            yield statement, "rfl", rid, f"the value for the indicated TCI state, event {event}"
             continue
         elif row == "ZeropaddingbitsOP,ifneeded":
             continue
