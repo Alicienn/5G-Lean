@@ -63,6 +63,13 @@ were derived from clause text, not from equations.
 | [F23122-07](F23122-07-snpn-missing-sor-says-vplmn.md) | C.5 step 8 | wrong network type in a condition | medium |
 | [F23122-08](F23122-08-plmn-selection-refers-to-snpn-clause.md) | C.7 step 4 b) | wrong reference | low |
 
+### TS 29.573 (prefix F29573)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F29573-01](F29573-01-handshake-id-correlation.md) | 5.3.3.2.1 vs 5.2.2 and 6.1.5.2.3 | contradiction | low to medium |
+| [F29573-02](F29573-02-indirect-network-sharing-purpose.md) | 6.1.5.3.9 vs TS 29.500 5.2.3.3.11 | inconsistency | low to medium |
+
 ## Ruled out
 
 * **Contradictory obligations inside one state.** For every substate of
@@ -109,3 +116,5 @@ reject-forging counterpart to F4: the AMF has no counters of this kind.
 | [F33501-P1-001](F33501-P1-001-null-scheme-cases.md) | 6.12.2 vs 6.12.4 | contradiction by omission | low |
 
 Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.501 V19.7.0.
+| [F38212-1](F38212-1-reserved-range-table-18A.md) | TS 38.212 7.3.1.1.2, Table -18A | spec error | low |
+| [F38212-2](F38212-2-reserved-range-table-23A.md) | TS 38.212 7.3.1.1.2, Table -23A | spec error | low |

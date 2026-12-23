@@ -57,8 +57,13 @@ links are quiet, the AMF's T3550 expires and its TS 24.501 handler retransmits t
 four times. With up to four losses every run ends with both ends registered
 (`registration_loss_sound`); with five the UE can stay unregistered (`registration_loss_five`);
 without the timer one loss stops the procedure (`registration_loss_needs_timer`). After a lost
-COMPLETE the UE ignores the retransmissions and the AMF ends the procedure by aborting it. No other
-message is lost in this model, and no other retransmission timer is run.
+COMPLETE the UE ignores the retransmissions and the AMF ends the procedure by aborting it.
+
+The radio link may also lose the PDU SESSION ESTABLISHMENT REQUEST. The T3580 handling of the
+TS 24.501 abnormal cases (`Est.Abn`) then retransmits it: up to four losses the session is
+established (`session_loss_sound`), with five the UE gives up (`session_loss_five`). No other message
+is lost in this model and no other retransmission timer is run; in particular a lost ESTABLISHMENT
+ACCEPT is not covered, since it travels in an RRC reconfiguration.
 
 ## What is reused and what is abstracted
 
@@ -75,7 +80,13 @@ ignores its input or reports an error, so the theorems also say every such messa
 `xnHandover_ngap` and `n2Handover_ngap` state what both sides' machines record at the end. The
 encodings are toys for one session, one QoS flow and one DRB, no optional feature is supported, and
 `TNGRELOCprep` and `TNGRELOCoverall` are not run. The UE context release of the source, XnAP and
-HANDOVER SUCCESS are not run by a machine.
+HANDOVER SUCCESS are not run by an NGAP machine.
+
+The Xn handover also runs the XnAP machines of TS 38.423 (`E2E/Xnap.lean`, `Ho.sourceStep`,
+`Ho.targetRequest`, `Ho.acceptsSnStatus`): an immediate handover of one session in one slice, where
+a step is refused if the machine ignores it or does not admit the session (`xnHandover_xnap`). Their
+timers `TXnRELOCprep` and `TXnRELOCoverall` are not expired, and the UE CONTEXT RELEASE of XnAP is
+the only release run by a machine.
 
 In the session setup exchange, the transfer IEs are toy one-octet encodings, the NAS PDU is a placeholder whose
 content travels beside the NGAP message, the node allocates its resources at once, and its response
@@ -84,8 +95,8 @@ model does not receive the identifier chosen by the UE.
 
 Abstracted, so the theorems say nothing about them:
 
-* The other NGAP messages (initial context setup, UE context release), XnAP, RRC, service-based and
-  N4 messages are names with tunnel identifiers. The service models of TS 29.502 and 29.518 are not
+* The other NGAP messages (initial context setup, UE context release), RRC, service-based and N4
+  messages are names with tunnel identifiers. The service models of TS 29.502 and 29.518 are not
   run here.
 * Authentication and security mode control are bare exchanges, without keys or cryptography.
 * Apart from the losses above, only nominal behaviour: reliable links, no rejection, no failure. The

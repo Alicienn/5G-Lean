@@ -157,6 +157,17 @@ theorem xnHandover_ngap {k : Nat} {t : Config} (h : net.Steps xnHandoverStart k 
     (hq : t.2 = []) : pathSwitchDone t.1 = true :=
   (Choreo.check_sound pathSwitch_check h).2.2.1 hq
 
+/-- After an Xn handover, the XnAP machine of the target holds the admitted session. -/
+def xnAdmitted (s : Nodes) : Bool :=
+  decide (s.tran.xnTarget.ctxs.map (·.admitted) = [[Ngap.psId]])
+
+theorem xnAdmitted_check : net.check safe xnAdmitted 24 xnHandoverStart = true := by decide
+
+@[req "REQ-38423-8.2.1.2-010" "REQ-38423-8.2.7.2-001"]
+theorem xnHandover_xnap {k : Nat} {t : Config} (h : net.Steps xnHandoverStart k t)
+    (hq : t.2 = []) : xnAdmitted t.1 = true :=
+  (Choreo.check_sound xnAdmitted_check h).2.2.1 hq
+
 theorem handoverNotify_check : net.check safe handoverNotified 30 n2HandoverStart = true := by
   decide
 

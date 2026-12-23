@@ -77,6 +77,8 @@ structure UeContext where
   timeZone : Option String := none
   servingPlmn : Option String := none
   ratType : Option String := none
+  accessTypes : List String := []
+  ratTypes : List String := []
   servAreaRes : Option ServiceAreaRestriction := none
   rfsp : Option RfspIndex := none
   groupIds : List String := []
@@ -121,6 +123,8 @@ def buildRequest (s : Features) (u : UeContext) : Request :=
     suppFeat := s
     accessType := gate (!has .multipleAccessTypes) u.accessType
     ratType := gate (!has .multipleAccessTypes) u.ratType
+    accessTypes := gateL (has .multipleAccessTypes) u.accessTypes
+    ratTypes := gateL (has .multipleAccessTypes) u.ratTypes
     guami := gate u.isAmf u.guami
     serviceName := gate u.isAmf u.serviceName
     allowedSnssais := gateL slices u.allowedSnssais

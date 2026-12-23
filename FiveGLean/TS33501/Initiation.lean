@@ -70,7 +70,7 @@ def ueRegistrationIdentity (validGuti : Option Octets) (suci : Octets) :
 
 /-- The Nausf_UEAuthentication_Authenticate Request, with the optional Disaster
 Roaming service indication. -/
-@[req "REQ-33501-6.1.2-010" "REQ-33501-6.1.2-011" "REQ-33501-6.1.2-016"]
+@[req "REQ-33501-6.1.2-010" "REQ-33501-6.1.2-011"]
 structure AuthRequest where
   subscriber : SubscriberId
   servingNetworkName : String
@@ -99,6 +99,8 @@ structure AusfPolicy where
   entitledByHeader : String → String → Bool
   /-- Fallback authorization when there is no header, based on the name. -/
   entitledByName : String → Bool
+  /-- Local configuration: Disaster Roaming requests may be forwarded to the UDM. -/
+  disasterRoamingAllowed : Bool
 
 /-- The AUSF checks the entitlement, by the originating network header when
 present, else by the name in the request. -/
@@ -110,17 +112,37 @@ def ausfAuthorizes (p : AusfPolicy) (r : AuthRequest) : Bool :=
 
 inductive AusfReply where
   | servingNetworkNotAuthorized
+  /-- A Disaster Roaming request the local configuration does not allow; the clause gives
+  no cause value for this answer. -/
+  | disasterRoamingRefused
   | proceed (storedSnName : String)
   deriving DecidableEq, Repr
 
-/-- The AUSF stores the name temporarily, or refuses it. -/
-@[req "REQ-33501-6.1.2-014" "REQ-33501-6.1.2-015"]
+/-- The AUSF stores the name temporarily, or refuses it; a Disaster Roaming request goes on to
+the UDM only if the local configuration allows it. -/
+@[req "REQ-33501-6.1.2-014" "REQ-33501-6.1.2-015" "REQ-33501-6.1.2-016"]
 def ausfAdmit (p : AusfPolicy) (r : AuthRequest) : AusfReply :=
-  if ausfAuthorizes p r then .proceed r.servingNetworkName else .servingNetworkNotAuthorized
+  if !ausfAuthorizes p r then .servingNetworkNotAuthorized
+  else if r.disasterRoaming && !p.disasterRoamingAllowed then .disasterRoamingRefused
+  else .proceed r.servingNetworkName
 
 theorem unauthorized_never_proceeds (p : AusfPolicy) (r : AuthRequest)
     (h : ausfAuthorizes p r = false) : ausfAdmit p r = .servingNetworkNotAuthorized := by
   simp [ausfAdmit, h]
+
+/-- A request that proceeds is authorized, and if it is a Disaster Roaming request the local
+configuration allows it. -/
+theorem proceed_checked (p : AusfPolicy) (r : AuthRequest) (n : String)
+    (h : ausfAdmit p r = .proceed n) :
+    ausfAuthorizes p r = true ∧ (r.disasterRoaming = true → p.disasterRoamingAllowed = true) := by
+  unfold ausfAdmit at h
+  by_cases h1 : ausfAuthorizes p r = true
+  · refine ⟨h1, ?_⟩
+    intro hd
+    by_cases h2 : p.disasterRoamingAllowed = true
+    · exact h2
+    · simp [h1, hd, h2] at h
+  · simp [h1] at h
 
 /-- Home network configuration at the UDM. -/
 structure UdmConfig where

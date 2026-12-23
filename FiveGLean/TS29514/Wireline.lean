@@ -30,7 +30,7 @@ def available (wireline : Bool) (_c : Capability) : Bool := !wireline
 
 /-- The clauses of clause 4.2 that the annex says do not apply over wireline access. -/
 def excludedClauses : List String :=
-  ["4.2.2.6", "4.2.2.12", "4.2.3.6", "4.2.3.12", "4.2.3.24", "4.2.3.25", "4.2.3.27", "4.2.4.5",
+  ["4.2.2.6", "4.2.2.12", "4.2.2.24", "4.2.2.25", "4.2.2.28", "4.2.2.31", "4.2.3.6", "4.2.3.12", "4.2.3.24", "4.2.3.25", "4.2.3.27", "4.2.4.5",
     "4.2.4.10", "4.2.5.4", "4.2.5.5", "4.2.5.10", "4.2.5.13", "4.2.5.16"]
 
 /-- Whether a procedure clause applies. -/
@@ -173,6 +173,20 @@ theorem subscribe_no_plmn : available true .plmnChange = false := rfl
 
 @[req "REQ-29514-D.3.7.1-001"]
 theorem unsubscribe_applies : clauseApplies true "4.2.7" = true := by decide
+
+/-- Over wireline access neither PLMN changes nor TSN 5GS bridge information are available,
+and clauses 4.2.2.24, 4.2.2.25 and 4.2.2.31 (TSN and TSC) do not apply. -/
+@[req "REQ-29514-D.3.2.1-009" "REQ-29514-D.3.2.1-010" "REQ-29514-D.3.2.1-011"]
+theorem create_no_plmn_no_tsn :
+    available true .plmnChange = false ∧ available true .tsnBridgeInformation = false ∧
+      createApplies "4.2.2.24" = false ∧ createApplies "4.2.2.25" = false ∧
+      createApplies "4.2.2.31" = false := by decide
+
+/-- The maximum packet loss rate is not forwarded, and CHEM (clause 4.2.2.28) does not apply. -/
+@[req "REQ-29514-D.3.2.1-012" "REQ-29514-D.3.2.1-013"]
+theorem create_no_loss_rate_no_chem :
+    available true .packetLossRateForwarding = false ∧ createApplies "4.2.2.28" = false := by
+  decide
 
 end FiveGLean.TS29514.Wireline
 

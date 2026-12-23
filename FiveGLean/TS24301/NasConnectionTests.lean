@@ -1,0 +1,28 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS24301.NasConnection
+
+/-!
+Executable tests for the NAS signalling connection.
+-/
+
+namespace FiveGLean.TS24301.Conn
+
+#guard routing { n26Required := true, has5gGuti := true, fromN1 := true } = .mappedGummeiFrom5gs
+#guard routing { tin := .ptmsi, validPtmsiRai := true } = .mappedGummeiFromPtmsi
+#guard routing { tin := .ptmsi, validGuti := true } = .none
+#guard dcnId none (some 4) = some 4
+#guard indications { iabNode := true, disasterRoaming := true, emergencyPdn := true } .tau
+  = [.iabNode]
+#guard caseA 14 true = .no
+#guard caseA 14 false = .shall
+#guard caseB { startedIdle := true } = .shall
+#guard caseB { startedIdle := true, activeFlag := true } = .no
+#guard caseD 40 false true = .no
+#guard (onExpiry .g).localRelease = false
+#guard (onExpiry .k).localRelease = false
+#guard sentOnResume { message := .serviceRequest } = none
+#guard sentOnResume { message := .emmTransport, carriesData := true } = some .emmTransport
+
+end FiveGLean.TS24301.Conn

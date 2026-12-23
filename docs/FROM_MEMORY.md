@@ -98,6 +98,12 @@ conversion leaves blank).
 | 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
 | 29.512 | 5.6.1 | `FiveGLean.TS29512.formatBitRate`, `BitRateUnit.text` | none | the "number unit" text form of a bit rate and its unit names come from TS 29.571; the sentence in 29.512 refers to a format that is not in the extracted text | spec (TS 29.571) |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | spec (RFC 9562) |
+| 29.573 | 5.3.3.2.1 | `FiveGLean.TS29573.arrivalFqdns` narrows by `Via` only when the certificate names several FQDNs | none | the NOTE speaks of a certificate "for different SEPPs"; counting more than one FQDN as different SEPPs is the model's reading | unchecked |
+| 29.573 | 5.3.2.3 | `FiveGLean.TS29573.base64url` | none | the base64url alphabet is from IETF RFC 4648 clause 5, not reproduced in the TS | unchecked |
+| 29.573 | 6.2.5.2.8 | `FiveGLean.TS29573.escapeToken`, `unescapeToken` | none | the escaping `~0` and `~1` of JSON pointers is from IETF RFC 6901 | unchecked |
+| 29.573 | 5.3.2.4 | header names `authorization`, `content-encoding`, `3gpp-sbi-message-priority` | none | lower case spelling of HTTP/2 field names (IETF RFC 9113) | unchecked |
+| 29.573 | 4.3.2.2 | `FiveGLean.TS29573.responseHeaders` value `gzip` | none | content coding token of IETF RFC 9110 | unchecked |
+| 29.573 | 5.3.3.4 | `FiveGLean.TS29573.pingDue` | none | sending the PING one time unit before the peer timer ends is a choice of the model; the TS only asks to keep the connection alive | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | spec (TS 33.402 clause A.2) |
 | 33.501 | 6.7.3.6, 10 | `AlgorithmLists.withoutNullUnless`, `amfSmcCommand_no_nia0` | none | the clause only says that the rules for selecting NIA0 are in clause 10; removing NIA0 from the operator list unless that clause allows it is the model's reading | unchecked |
 | 33.501 | 6.7.2 | `ueVerifiesCommand` | none | "the UE security capabilities sent by the AMF match the ones stored in the UE" is read as equality of the 5G capability lists; the replay of EPS capabilities (TS 24.501) is not modelled | unchecked |
@@ -128,6 +134,7 @@ conversion leaves blank).
 | 29.274 | 8.106 | `FiveGLean.TS29274.Ie.internationalNumber` | none | the position and value of the "nature of address indicator" (bits 7 to 5, 001) come from TS 29.002 AddressString, not converted here | spec (TS 29.002) |
 | 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | spec (rendered table) |
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | spec (rendered tables) |
+| 29.122 | 5.2.1.1 | `FiveGLean.TS29122.dayNumbers` (Tuesday to Saturday) | none | the clause names only Monday (1) and Sunday (7); the other day names are the usual ones | unchecked |
 | 29.212 | 5.3 | `FiveGLean.TS29212.Avp.encode`, `Avp.decode` | none | the Diameter AVP header layout (code, flags V/M/P, 3-octet length, Vendor-Id, padding to 4 octets) is defined in IETF RFC 6733 clause 4.1, not converted here | spec (RFC 6733 clause 4.1) |
 | 29.212 | 5.4.0 | `FiveGLean.TS29212.Ipv6Prefix.encode`, `Ipv6Prefix.decode` | none | the Framed-IPv6-Prefix value layout (reserved octet, prefix length up to 128, prefix up to 16 octets) is from IETF RFC 3162 clause 2.3, not converted here | spec (RFC 3162 clause 2.3) |
 | 33.501 | A.3 | `FiveGLean.Crypto.Kdf.fcCkIkPrime` | none | FC 0x20 is allocated by TS 33.402 clause A.2 (same source as `ckIkPrime`, see above) | spec (TS 33.402 clause A.2) |
@@ -147,7 +154,11 @@ conversion leaves blank).
 | 36.133 | 8.1.2.2.1.1, 8.1.2.3.1.1 | `FiveGLean.TS36133.intraIdentifyMs`, `intraCells`, `interIdentifyMs` | | identification time and gap cell count expressions blank in the conversion, verified on the rendered document | spec |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
+| 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
 | 23.040 | 9.1.2.5 | `FiveGLean.TS23040.Address.toaOctet` | - | the Type-of-Address figure is not in the converted text; bit 7 (extension) taken as always 1 | unchecked |
+| 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
+| 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
+| 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |

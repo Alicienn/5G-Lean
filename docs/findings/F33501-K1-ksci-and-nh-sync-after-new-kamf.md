@@ -53,3 +53,5 @@ State that NH synchronisation uses the K_AMF on which the current AS security co
 is based, that keySetChangeIndicator is set for the first handover after the NSCI only
 (or until a UE Context Modification completes), and what the AMF does on a second K_AMF
 activation before that.
+
+* **Rechecked:** 2026-12-22 against TS 33.501 V19.7.0 (the locked version, whereas the header cites V20.3.0): confirmed, same text, quotes accurate.
