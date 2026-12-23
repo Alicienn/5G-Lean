@@ -66,18 +66,32 @@ def timerOf : Feature → Option Timer
 def release (s : State) (f : Feature) : State :=
   ⟨s.on.filter (· ≠ f), s.running.filter fun t => timerOf f ≠ some t⟩
 
+@[req "REQ-36331-5.3.10.9-015" "REQ-36331-5.3.10.9-017" "REQ-36331-5.3.10.9-019"]
 theorem released (s : State) (f : Feature) : f ∉ (release s f).on := by
   simp [release]
 
-@[req "REQ-36331-5.3.10.9-014" "REQ-36331-5.3.10.9-015" "REQ-36331-5.3.10.9-016"
-  "REQ-36331-5.3.10.9-017"]
+@[req "REQ-36331-5.3.10.9-009" "REQ-36331-5.3.10.9-010" "REQ-36331-5.3.10.9-012"
+  "REQ-36331-5.3.10.9-014"]
 theorem setup_on (s : State) (f : Feature) : f ∈ (setup s f).on := by
   unfold setup
   split
   · next h => simpa using h
   · simp
 
-@[req "REQ-36331-5.3.10.9-009" "REQ-36331-5.3.10.9-010" "REQ-36331-5.3.10.9-012"]
+@[req "REQ-36331-5.3.10.9-016" "REQ-36331-5.3.10.9-018" "REQ-36331-5.3.10.9-020"
+  "REQ-36331-5.3.10.9-022"]
+theorem setup_idempotent (s : State) (f : Feature) : setup (setup s f) f = setup s f := by
+  have h : (setup s f).on.contains f = true := by simpa using setup_on s f
+  conv => lhs; unfold setup
+  simp only [h, ite_true]
+
+@[req "REQ-36331-5.3.10.9-023" "REQ-36331-5.3.10.9-026" "REQ-36331-5.3.10.9-027"]
+theorem setup_keeps (s : State) (f g : Feature) (hg : g ∈ s.on) : g ∈ (setup s f).on := by
+  unfold setup
+  split
+  · exact hg
+  · simp [hg]
+
 theorem release_keeps_others (s : State) (f g : Feature) (h : g ≠ f) (hg : g ∈ s.on) :
     g ∈ (release s f).on := by
   simp [release, List.mem_filter, hg, h]
@@ -89,8 +103,6 @@ theorem timer_stopped (s : State) (f : Feature) (t : Timer) (h : timerOf f = som
     t ∉ (release s f).running := by
   simp [release, List.mem_filter, h]
 
-@[req "REQ-36331-5.3.10.9-018" "REQ-36331-5.3.10.9-019" "REQ-36331-5.3.10.9-020"
-  "REQ-36331-5.3.10.9-022"]
 theorem release_no_timer (s : State) (f : Feature) (h : timerOf f = none) :
     (release s f).running = s.running := by
   simp [release, h]
@@ -105,14 +117,13 @@ inductive AppLayer
   | reportDisabled
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.3.10.9-023" "REQ-36331-5.3.10.9-026" "REQ-36331-5.3.10.9-027"
-  "REQ-36331-5.3.10.9-029"]
+@[req "REQ-36331-5.3.10.9-029" "REQ-36331-5.3.10.9-030" "REQ-36331-5.3.10.9-031"
+  "REQ-36331-5.3.10.9-032"]
 def appLayer (configured : Bool) : List AppLayer :=
   if configured then [.forwardContainer, .reportEnabled]
   else [.clearUpperLayers, .discardReports, .reportDisabled]
 
-@[req "REQ-36331-5.3.10.9-030" "REQ-36331-5.3.10.9-031" "REQ-36331-5.3.10.9-032"
-  "REQ-36331-5.3.10.9-033"]
+@[req "REQ-36331-5.3.10.9-033"]
 theorem app_release_disables : .reportDisabled ∈ appLayer false := by decide
 
 /-- Location is attempted for the following reports, and the local cache bit
