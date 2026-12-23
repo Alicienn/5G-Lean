@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import InteropHarness.Ngap
 import InteropHarness.Machines
 import InteropHarness.Endpoints
+import InteropHarness.Sessions
 import FiveGLean.Interop.Nas
 import FiveGLean.Interop.N3
 import FiveGLean.Interop.N4
@@ -371,6 +372,7 @@ def Replay.line (r : Replay) (line : String) : Replay :=
 `ueSub`; the checks of the NAS replay and of the model UE and AMF come with the others. -/
 def replay (sub ueSub : Subscriber) (text : String) : Array Check :=
   let r := (text.splitOn "\n").foldl Replay.line { nas := { sub } }
-  r.nas.checks ++ r.checks ++ Endpoints.run sub ueSub r.nasOctets.toList
+  r.nas.checks ++ r.checks ++ Endpoints.run sub ueSub r.nasOctets.toList ++
+    Sessions.checksOf r.nas.opened.toList
 
 end InteropCheck

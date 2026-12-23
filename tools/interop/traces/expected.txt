@@ -150,3 +150,8 @@ require wrong_slice model.amf-smc
 require wrong_key model.ue-accepts
 require wrong_key model.amf-accepts
 require wrong_key model.amf-aka
+require session model.reg-ie
+require session model.reg-complete
+require session model.sm-accept
+require wrong_dnn model.reg-ie
+require wrong_dnn model.reg-complete
