@@ -214,8 +214,8 @@ parameters, select E-UTRAN and optionally disable N1 mode (`disableN1`, the
 UE's choice); over satellite NG-RAN, handle the EMM parameters as for satellite
 E-UTRA access, optionally select NG-RAN over non-satellite cells or E-UTRAN,
 and optionally disable satellite NG-RAN capability (`disableSat`). -/
-@[req "REQ-24501-5.5.1.2.7-044" "REQ-24501-5.5.1.2.7-045" "REQ-24501-5.5.1.2.7-046"
-  "REQ-24501-5.5.1.2.7-047" "REQ-24501-5.5.1.2.7-048"]
+@[req "REQ-24501-5.5.1.2.7-043" "REQ-24501-5.5.1.2.7-044" "REQ-24501-5.5.1.2.7-045"
+  "REQ-24501-5.5.1.2.7-046" "REQ-24501-5.5.1.2.7-047" "REQ-24501-5.5.1.2.7-048"]
 def fifthFailure (singleRegistration satellite disableN1 disableSat : Bool) : List FifthAction :=
   if !singleRegistration then []
   else if satellite then
@@ -349,12 +349,18 @@ def counted (k : Kind) : Bool := !k.emergencyLike
 
 /-- Send the REGISTRATION REQUEST: stop T3502 and T3511, start T3510, enter
 5GMM-REGISTERED-INITIATED (clause 5.5.1.2.2). -/
-@[req "REQ-24501-5.5.1.2.2-001" "REQ-24501-5.5.1.2.2-003" "REQ-24501-5.5.1.2.2-004"]
+@[req "REQ-24501-5.5.1.2.2-003" "REQ-24501-5.5.1.2.2-004"]
 def send (cfg : Config) (u : UeMm) (r : RegUe) (k : Kind) :
     (UeMm × RegUe) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let q := cfg.hooks.request u k
   ((setState cfg q.2.1 .registeredInitiated, { r with ongoing := some k, retry := none, before := if r.ongoing.isSome then r.before else state cfg u, identity := cfg.hooks.identity q.1 }),
     [.stop .t3502, .stop .t3511, .start .t3510 (cfg.timers .t3510)] ++ q.2.2, [.inl (.request k q.1)])
+
+/-- A restart of the procedure (T3511 or T3502 expiry, barring alleviated)
+happens only if the registration is still required and the conditions of
+cases a and l still allow it (clause 5.5.1.2.7). -/
+def restartAllowed (cfg : Config) (s : UeMm × RegUe) (k : Kind) : Bool :=
+  cfg.stillRequired s.1 k && mayStart s.2.startCtx k
 
 /-- The common handling of the cases c, d, d1 and e of clause 5.5.1.2.7: stop
 T3510; increment the counter for a counted registration unless it is already
@@ -367,8 +373,7 @@ and enter 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION. `bump` is false for case
 d1, which manages the counter itself, and `t3511` overrides the T3511 value
 (case d1). -/
 @[req "REQ-24501-5.5.1.2.7-036" "REQ-24501-5.5.1.2.7-037" "REQ-24501-5.5.1.2.7-038"
-  "REQ-24501-5.5.1.2.7-039" "REQ-24501-5.5.1.2.7-040" "REQ-24501-5.5.1.2.7-041"
-  "REQ-24501-5.5.1.2.7-042" "REQ-24501-5.5.1.2.7-043"]
+  "REQ-24501-5.5.1.2.7-040" "REQ-24501-5.5.1.2.7-041" "REQ-24501-5.5.1.2.7-042"]
 def fail (cfg : Config) (u : UeMm) (r : RegUe) (k : Kind) (bump : Bool) (t3511 t3502 : Option Nat) :
     (UeMm × RegUe) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let n := if bump && counted k && r.attempts < 5 then r.attempts + 1 else r.attempts
@@ -388,26 +393,22 @@ def fail (cfg : Config) (u : UeMm) (r : RegUe) (k : Kind) (bump : Bool) (t3511 t
     let emm : List (Ul ⊕ UeOut) :=
       (fifthFailure cfg.singleRegistrationNgRan cfg.satellite cfg.disableN1AtFifth cfg.disableSatAtFifth).map fun a => .inr (.fifth a)
     if v = 0 then
-      -- T3502 value zero: act as on its expiry, i.e. retry the registration.
-      let x := send cfg u2 { r1 with attempts := 0 } k
-      (x.1, .stop .t3510 :: x.2.1, emm ++ [.inr .mayReselect] ++ x.2.2)
+      -- T3502 value zero: act as on its expiry: retry the registration if a restart
+      -- is allowed, otherwise only reset the registration attempt counter.
+      let r2 : RegUe := { r1 with attempts := 0 }
+      if restartAllowed cfg (u2, r2) k then
+        let x := send cfg u2 r2 k
+        (x.1, .stop .t3510 :: x.2.1, emm ++ [.inr .mayReselect] ++ x.2.2)
+      else ((u2, r2), [.stop .t3510], emm ++ [.inr .mayReselect])
     else
       ((u2, r1), [.stop .t3510, .start .t3502 v], emm ++ [.inr .mayReselect])
 
-/-- A restart of the procedure (T3511 or T3502 expiry, barring alleviated)
-happens only if the registration is still required and the conditions of
-cases a and l still allow it (clause 5.5.1.2.7). -/
-@[req "REQ-24501-5.5.1.2.7-039"]
-def restartAllowed (cfg : Config) (s : UeMm × RegUe) (k : Kind) : Bool :=
-  cfg.stillRequired s.1 k && mayStart s.2.startCtx k
-
 /-- The UE handler. -/
-@[req "REQ-24501-5.5.1.2.7-008" "REQ-24501-5.5.1.2.7-009" "REQ-24501-5.5.1.2.7-012"
-  "REQ-24501-5.5.1.2.7-013" "REQ-24501-5.5.1.2.7-015" "REQ-24501-5.5.1.2.7-016"
-  "REQ-24501-5.5.1.2.7-017" "REQ-24501-5.5.1.2.7-018" "REQ-24501-5.5.1.2.7-019"
-  "REQ-24501-5.5.1.2.7-020" "REQ-24501-5.5.1.2.7-021" "REQ-24501-5.5.1.2.7-025"
-  "REQ-24501-5.5.1.2.7-029" "REQ-24501-5.5.1.2.7-022" "REQ-24501-5.5.1.2.7-010"
-  "REQ-24501-5.5.1.2.7-011"]
+@[req "REQ-24501-5.5.1.2.7-008" "REQ-24501-5.5.1.2.7-009" "REQ-24501-5.5.1.2.7-011"
+  "REQ-24501-5.5.1.2.7-012" "REQ-24501-5.5.1.2.7-016" "REQ-24501-5.5.1.2.7-017"
+  "REQ-24501-5.5.1.2.7-018" "REQ-24501-5.5.1.2.7-019" "REQ-24501-5.5.1.2.7-020"
+  "REQ-24501-5.5.1.2.7-021" "REQ-24501-5.5.1.2.7-022" "REQ-24501-5.5.1.2.7-025"
+  "REQ-24501-5.5.1.2.7-029"]
 def ueHandle (cfg : Config) (_ : TCtx UeTimer) (s : UeMm × RegUe) :
     TEvent (Dl ⊕ UeIn) UeTimer → (UeMm × RegUe) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut)
   | .input (.inr (.register k c)) =>

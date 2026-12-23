@@ -124,9 +124,8 @@ and otherwise may identify the UE. A MINT UE whose disaster condition ended gets
   "REQ-24501-5.5.1.3.5-014" "REQ-24501-5.5.1.3.5-015" "REQ-24501-5.5.1.3.5-016"
   "REQ-24501-5.5.1.3.5-017" "REQ-24501-5.5.1.3.5-018" "REQ-24501-5.5.1.3.5-019"
   "REQ-24501-5.5.1.3.5-020" "REQ-24501-5.5.1.3.5-021" "REQ-24501-5.5.1.3.5-022"
-  "REQ-24501-5.5.1.3.5-023" "REQ-24501-5.5.1.3.5-024" "REQ-24501-5.5.1.3.5-025"
-  "REQ-24501-5.5.1.3.5-026" "REQ-24501-5.5.1.3.5-027" "REQ-24501-5.5.1.3.5-028"
-  "REQ-24501-5.5.1.3.5-038" "REQ-24501-5.5.1.3.5-039"]
+  "REQ-24501-5.5.1.3.5-023" "REQ-24501-5.5.1.3.5-024" "REQ-24501-5.5.1.3.5-038"
+  "REQ-24501-5.5.1.3.5-039"]
 def decide (i : NetCtx) : Option NetDecision :=
   if i.s1ToN1IntegrityFailure then
     if i.needsReject && i.rejectOverridesContext then some (.reject { cause := 9 } false)
@@ -256,6 +255,8 @@ def disasterStore (cfg : Config) (f : Facts) : List Action :=
 /-- The actions for an emergency services fallback: select an E-UTRA cell, and, if the
 UE operating in single-registration mode has changed to S1 mode, disable the N1 mode
 capability for 3GPP access. Nothing otherwise. -/
+@[req "REQ-24501-5.5.1.3.5-072" "REQ-24501-5.5.1.3.5-073" "REQ-24501-5.5.1.3.5-078"
+  "REQ-24501-5.5.1.3.5-079" "REQ-24501-5.5.1.3.5-125"]
 def esFallbackActions (cfg : Config) (f : Facts) : List Action :=
   if f.esFallback then
     .selectEutraForEsFallback :: (if f.changedToS1 && cfg.base.singleRegistration then [.base (.disableN1 .threeGpp)] else [])
@@ -263,6 +264,7 @@ def esFallbackActions (cfg : Config) (f : Facts) : List Action :=
 
 /-- The rejected request was neither for initiating an emergency PDU session nor for
 emergency services fallback: the UE initiates an initial registration. -/
+@[req "REQ-24501-5.5.1.3.5-074" "REQ-24501-5.5.1.3.5-080"]
 def reRegister (f : Facts) : List Action :=
   if !f.emergencyPdu && !f.esFallback then [.initiateInitialRegistration] else []
 
@@ -272,9 +274,6 @@ def reRegister (f : Facts) : List Action :=
 lists and the TAI constructed from it for the forbidden tracking area lists; the
 handlers below see that identity as the serving network and that TAI as the current
 TAI. -/
-@[req "REQ-24501-5.5.1.3.5-031" "REQ-24501-5.5.1.3.5-032" "REQ-24501-5.5.1.3.5-033"
-  "REQ-24501-5.5.1.3.5-034" "REQ-24501-5.5.1.3.5-035" "REQ-24501-5.5.1.3.5-036"
-  "REQ-24501-5.5.1.3.5-037"]
 def adjust (f : Facts) (u : UeMm) : UeMm × Facts :=
   match f.shared with
   | some s => ({ u with servingNet := s.net }, { f with base := { f.base with currentTai := s.tai } })
@@ -287,12 +286,11 @@ clause 5.5.1.2.5; the EMM parameters are handled as for a rejected tracking area
 updating. -/
 @[req "REQ-24501-5.5.1.3.5-041" "REQ-24501-5.5.1.3.5-042" "REQ-24501-5.5.1.3.5-043"
   "REQ-24501-5.5.1.3.5-044" "REQ-24501-5.5.1.3.5-045" "REQ-24501-5.5.1.3.5-046"
-  "REQ-24501-5.5.1.3.5-047" "REQ-24501-5.5.1.3.5-048" "REQ-24501-5.5.1.3.5-049"
-  "REQ-24501-5.5.1.3.5-050" "REQ-24501-5.5.1.3.5-051" "REQ-24501-5.5.1.3.5-052"
-  "REQ-24501-5.5.1.3.5-053" "REQ-24501-5.5.1.3.5-054" "REQ-24501-5.5.1.3.5-055"
-  "REQ-24501-5.5.1.3.5-056" "REQ-24501-5.5.1.3.5-057" "REQ-24501-5.5.1.3.5-058"
-  "REQ-24501-5.5.1.3.5-059" "REQ-24501-5.5.1.3.5-060" "REQ-24501-5.5.1.3.5-061"
-  "REQ-24501-5.5.1.3.5-062" "REQ-24501-5.5.1.3.5-063" "REQ-24501-5.5.1.3.5-064"
+  "REQ-24501-5.5.1.3.5-048" "REQ-24501-5.5.1.3.5-049" "REQ-24501-5.5.1.3.5-050"
+  "REQ-24501-5.5.1.3.5-051" "REQ-24501-5.5.1.3.5-053" "REQ-24501-5.5.1.3.5-054"
+  "REQ-24501-5.5.1.3.5-055" "REQ-24501-5.5.1.3.5-056" "REQ-24501-5.5.1.3.5-057"
+  "REQ-24501-5.5.1.3.5-058" "REQ-24501-5.5.1.3.5-059" "REQ-24501-5.5.1.3.5-060"
+  "REQ-24501-5.5.1.3.5-061" "REQ-24501-5.5.1.3.5-062" "REQ-24501-5.5.1.3.5-064"
   "REQ-24501-5.5.1.3.5-065" "REQ-24501-5.5.1.3.5-066" "REQ-24501-5.5.1.3.5-067"
   "REQ-24501-5.5.1.3.5-068" "REQ-24501-5.5.1.3.5-069"]
 def cause367 (cfg : Config) (f : Facts) (u : UeMm) (illegal : Bool) (emmCause : Nat) : Res :=
@@ -306,8 +304,7 @@ selects an E-UTRA cell for an emergency services fallback, or initiates the init
 registration if the request was neither for an emergency PDU session nor for an
 emergency services fallback. The text names no substate and no counter reset: the model
 enters `NORMAL-SERVICE` and leaves the counter. -/
-@[req "REQ-24501-5.5.1.3.5-070" "REQ-24501-5.5.1.3.5-071" "REQ-24501-5.5.1.3.5-072"
-  "REQ-24501-5.5.1.3.5-073" "REQ-24501-5.5.1.3.5-074" "REQ-24501-5.5.1.3.5-075"]
+@[req "REQ-24501-5.5.1.3.5-070" "REQ-24501-5.5.1.3.5-071" "REQ-24501-5.5.1.3.5-075"]
 def cause9 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   (onAcc cfg u (fun d => delAllIds (set5U2 d)) (.deregistered .normalService), .handled,
     esFallbackActions cfg f ++ reRegister f ++ emmU cfg (.tauRejected 9))
@@ -319,8 +316,7 @@ def dropMappedAndPartial (s : Store) : Store :=
 
 /-- Cause #10 (implicitly de-registered): enter 5GMM-DEREGISTERED.NORMAL-SERVICE and
 delete any mapped or partial native 5G NAS security context; then as #9. -/
-@[req "REQ-24501-5.5.1.3.5-076" "REQ-24501-5.5.1.3.5-077" "REQ-24501-5.5.1.3.5-078"
-  "REQ-24501-5.5.1.3.5-079" "REQ-24501-5.5.1.3.5-080" "REQ-24501-5.5.1.3.5-081"]
+@[req "REQ-24501-5.5.1.3.5-076" "REQ-24501-5.5.1.3.5-077" "REQ-24501-5.5.1.3.5-081"]
 def cause10 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   (onAcc cfg u (fun d => { d with store := dropMappedAndPartial d.store }) (.deregistered .normalService), .handled,
     esFallbackActions cfg f ++ reRegister f ++ emmU cfg (.emmStateOnly 10))
@@ -331,15 +327,14 @@ def cause10 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 range is stored by a UE that supports MINT. -/
 @[req "REQ-24501-5.5.1.3.5-082" "REQ-24501-5.5.1.3.5-083" "REQ-24501-5.5.1.3.5-084"
   "REQ-24501-5.5.1.3.5-085" "REQ-24501-5.5.1.3.5-086" "REQ-24501-5.5.1.3.5-087"
-  "REQ-24501-5.5.1.3.5-088" "REQ-24501-5.5.1.3.5-089"]
+  "REQ-24501-5.5.1.3.5-088"]
 def cause11 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let r := wrap (Reg.Reject.cause11 cfg.base f.base u)
   if r.2.1 == .handled then (r.1, r.2.1, r.2.2 ++ disasterStore cfg f) else r
 
 /-- Cause #12 (Tracking area not allowed): as in clause 5.5.1.2.5. -/
 @[req "REQ-24501-5.5.1.3.5-090" "REQ-24501-5.5.1.3.5-091" "REQ-24501-5.5.1.3.5-092"
-  "REQ-24501-5.5.1.3.5-093" "REQ-24501-5.5.1.3.5-094" "REQ-24501-5.5.1.3.5-095"
-  "REQ-24501-5.5.1.3.5-096" "REQ-24501-5.5.1.3.5-097" "REQ-24501-5.5.1.3.5-098"]
+  "REQ-24501-5.5.1.3.5-093" "REQ-24501-5.5.1.3.5-095" "REQ-24501-5.5.1.3.5-098"]
 def cause12 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause12 cfg.base f.base u)
 
@@ -352,9 +347,8 @@ stored in the list of "5GS forbidden tracking areas for roaming" (when the forbi
 TAI IE is absent, or in an SNPN) and, outside an SNPN, removed from the TAI list, and a PLMN or SNPN
 (3GPP) or network (non-3GPP) selection follows. -/
 @[req "REQ-24501-5.5.1.3.5-099" "REQ-24501-5.5.1.3.5-100" "REQ-24501-5.5.1.3.5-101"
-  "REQ-24501-5.5.1.3.5-102" "REQ-24501-5.5.1.3.5-103" "REQ-24501-5.5.1.3.5-104"
-  "REQ-24501-5.5.1.3.5-105" "REQ-24501-5.5.1.3.5-106" "REQ-24501-5.5.1.3.5-107"
-  "REQ-24501-5.5.1.3.5-108" "REQ-24501-5.5.1.3.5-109" "REQ-24501-5.5.1.3.5-110"]
+  "REQ-24501-5.5.1.3.5-102" "REQ-24501-5.5.1.3.5-103" "REQ-24501-5.5.1.3.5-105"
+  "REQ-24501-5.5.1.3.5-108" "REQ-24501-5.5.1.3.5-109"]
 def cause13 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   let b := f.base
@@ -380,11 +374,10 @@ checked, if configured) and the access technology restriction stored (integrity
 checked). For an emergency services fallback the UE selects an E-UTRA cell, otherwise it
 searches for a suitable cell in another tracking area. Abnormal over non-3GPP access. -/
 @[req "REQ-24501-5.5.1.3.5-111" "REQ-24501-5.5.1.3.5-112" "REQ-24501-5.5.1.3.5-113"
-  "REQ-24501-5.5.1.3.5-114" "REQ-24501-5.5.1.3.5-115" "REQ-24501-5.5.1.3.5-116"
-  "REQ-24501-5.5.1.3.5-117" "REQ-24501-5.5.1.3.5-118" "REQ-24501-5.5.1.3.5-119"
-  "REQ-24501-5.5.1.3.5-120" "REQ-24501-5.5.1.3.5-121" "REQ-24501-5.5.1.3.5-122"
-  "REQ-24501-5.5.1.3.5-123" "REQ-24501-5.5.1.3.5-124" "REQ-24501-5.5.1.3.5-125"
-  "REQ-24501-5.5.1.3.5-126" "REQ-24501-5.5.1.3.5-127" "REQ-24501-5.5.1.3.5-128"]
+  "REQ-24501-5.5.1.3.5-114" "REQ-24501-5.5.1.3.5-116" "REQ-24501-5.5.1.3.5-120"
+  "REQ-24501-5.5.1.3.5-121" "REQ-24501-5.5.1.3.5-122" "REQ-24501-5.5.1.3.5-123"
+  "REQ-24501-5.5.1.3.5-124" "REQ-24501-5.5.1.3.5-126" "REQ-24501-5.5.1.3.5-127"
+  "REQ-24501-5.5.1.3.5-128"]
 def cause15 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   let b := f.base
@@ -442,9 +435,9 @@ enter 5GMM-REGISTERED.LIMITED-SERVICE, set the N1 mode attempt counters to the m
 for an integrity checked message, disable the N1 mode capability for the access of the
 message (and for the other access if integrity checked), and in single-registration mode
 set EU3, reset the tracking area updating attempt counter and enter EMM-REGISTERED. -/
-@[req "REQ-24501-5.5.1.3.5-138" "REQ-24501-5.5.1.3.5-139" "REQ-24501-5.5.1.3.5-140"
-  "REQ-24501-5.5.1.3.5-141" "REQ-24501-5.5.1.3.5-142" "REQ-24501-5.5.1.3.5-143"
-  "REQ-24501-5.5.1.3.5-144" "REQ-24501-5.5.1.3.5-145" "REQ-24501-5.5.1.3.5-146"]
+@[req "REQ-24501-5.5.1.3.5-138" "REQ-24501-5.5.1.3.5-139" "REQ-24501-5.5.1.3.5-141"
+  "REQ-24501-5.5.1.3.5-142" "REQ-24501-5.5.1.3.5-143" "REQ-24501-5.5.1.3.5-144"
+  "REQ-24501-5.5.1.3.5-145" "REQ-24501-5.5.1.3.5-146"]
 def cause27 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   let b := f.base
@@ -470,7 +463,6 @@ def cause31 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 /-- Cause #36 (IAB-node operation not authorized): as in clause 5.5.1.2.5. -/
 @[req "REQ-24501-5.5.1.3.5-151" "REQ-24501-5.5.1.3.5-152" "REQ-24501-5.5.1.3.5-153"
   "REQ-24501-5.5.1.3.5-154" "REQ-24501-5.5.1.3.5-155" "REQ-24501-5.5.1.3.5-156"
-  "REQ-24501-5.5.1.3.5-157" "REQ-24501-5.5.1.3.5-158" "REQ-24501-5.5.1.3.5-159"
   "REQ-24501-5.5.1.3.5-160" "REQ-24501-5.5.1.3.5-161"]
 def cause36 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause36 cfg.base f.base u)
@@ -481,10 +473,12 @@ def cause36 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 of the TAIs of the current registration area, the TAIs of the registration area are stored
 (not only the current TAI); the memorizing for the S-NSSAI is stated only for the case
 without an allowed or configured NSSAI. -/
+@[req "REQ-24501-5.5.1.3.5-175" "REQ-24501-5.5.1.3.5-179" "REQ-24501-5.5.1.3.5-184"
+  "REQ-24501-5.5.1.3.5-188"]
 def forbidRegArea (f : Facts) : UeAction → List UeAction
   | .storeForbidden .tai5gsRoaming t s =>
     if t == f.base.currentTai then
-      let s' := { s with memorizeNssaiRegArea := s.memorizeNssaiRegArea && !f.base.nssai.hasAllowedOrConfigured }
+      let s' := { s with memorizeNssaiRegArea := !f.base.nssai.hasAllowedOrConfigured }
       if f.registrationAreaTais.contains t then f.registrationAreaTais.map fun x => UeAction.storeForbidden .tai5gsRoaming x s'
       else [.storeForbidden .tai5gsRoaming t s']
     else [.storeForbidden .tai5gsRoaming t s]
@@ -495,25 +489,18 @@ def forbidRegArea (f : Facts) : UeAction → List UeAction
 decision on the remaining S-NSSAIs is that of clause 5.5.1.2.5, except that the state
 entered when all S-NSSAIs are rejected is 5GMM-REGISTERED.LIMITED-SERVICE. In
 single-registration mode: EU2, reset the tracking area updating attempt counter and
-enter EMM-REGISTERED. -/
-@[req "REQ-24501-5.5.1.3.5-162" "REQ-24501-5.5.1.3.5-163" "REQ-24501-5.5.1.3.5-164"
-  "REQ-24501-5.5.1.3.5-165" "REQ-24501-5.5.1.3.5-166" "REQ-24501-5.5.1.3.5-167"
-  "REQ-24501-5.5.1.3.5-168" "REQ-24501-5.5.1.3.5-169" "REQ-24501-5.5.1.3.5-170"
-  "REQ-24501-5.5.1.3.5-171" "REQ-24501-5.5.1.3.5-173"
-  "REQ-24501-5.5.1.3.5-174" "REQ-24501-5.5.1.3.5-175" "REQ-24501-5.5.1.3.5-176"
-  "REQ-24501-5.5.1.3.5-177" "REQ-24501-5.5.1.3.5-178" "REQ-24501-5.5.1.3.5-179"
-  "REQ-24501-5.5.1.3.5-180" "REQ-24501-5.5.1.3.5-181" "REQ-24501-5.5.1.3.5-182"
-  "REQ-24501-5.5.1.3.5-183" "REQ-24501-5.5.1.3.5-184" "REQ-24501-5.5.1.3.5-185"
-  "REQ-24501-5.5.1.3.5-186" "REQ-24501-5.5.1.3.5-187" "REQ-24501-5.5.1.3.5-188"
-  "REQ-24501-5.5.1.3.5-189" "REQ-24501-5.5.1.3.5-190" "REQ-24501-5.5.1.3.5-191"
-  "REQ-24501-5.5.1.3.5-192" "REQ-24501-5.5.1.3.5-193"]
+enter EMM-REGISTERED. The permission to start a registration update with the remaining
+S-NSSAIs is not modelled: the initial registration of clause 5.5.1.2.5 is filtered out. -/
+@[req "REQ-24501-5.5.1.3.5-162" "REQ-24501-5.5.1.3.5-163"
+  "REQ-24501-5.5.1.3.5-176" "REQ-24501-5.5.1.3.5-193"]
 def cause62 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   let b := f.base
   let u1 := resetAttempts (onAcc cfg u set5U2 (.registered .attemptingRegistrationUpdate))
   let d := nssaiDecision c b u1
   let d1 := d.1.modAcc c.access fun a => if a.state == .deregistered .limitedService then { a with state := .registered .limitedService } else a
-  (d1, .handled, lift (storeRejectedNssaiActions c b.rejectedNssai ++ d.2.flatMap (forbidRegArea f)) ++ emmU cfg (.eps false false true))
+  let acts := (d.2.filter (· != .mayStartInitialRegistrationWithRemainingNssai)).flatMap (forbidRegArea f)
+  (d1, .handled, lift (storeRejectedNssaiActions c b.rejectedNssai ++ acts) ++ emmU cfg (.eps false false true))
 
 /-- Expiry of the timer T3526 associated with an S-NSSAI rejected for the maximum number
 of UEs reached (#62): the S-NSSAI is removed from that rejected NSSAI. Not wired into
@@ -530,8 +517,8 @@ registered to the same PLMN over both accesses), reset the counter, enter
 for an integrity checked message, disable N1 mode for non-3GPP access and optionally
 enter PLMN-SEARCH. Over 3GPP access an abnormal case. -/
 @[req "REQ-24501-5.5.1.3.5-194" "REQ-24501-5.5.1.3.5-195" "REQ-24501-5.5.1.3.5-196"
-  "REQ-24501-5.5.1.3.5-197" "REQ-24501-5.5.1.3.5-198" "REQ-24501-5.5.1.3.5-199"
-  "REQ-24501-5.5.1.3.5-200" "REQ-24501-5.5.1.3.5-201" "REQ-24501-5.5.1.3.5-202"]
+  "REQ-24501-5.5.1.3.5-198" "REQ-24501-5.5.1.3.5-199" "REQ-24501-5.5.1.3.5-200"
+  "REQ-24501-5.5.1.3.5-201" "REQ-24501-5.5.1.3.5-202"]
 def cause72 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   let b := f.base
@@ -552,16 +539,12 @@ def cause73 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause73 cfg.base f.base u)
 
 /-- Cause #74 (Temporarily not authorized for this SNPN): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-209" "REQ-24501-5.5.1.3.5-210" "REQ-24501-5.5.1.3.5-211"
-  "REQ-24501-5.5.1.3.5-212" "REQ-24501-5.5.1.3.5-213" "REQ-24501-5.5.1.3.5-214"
-  "REQ-24501-5.5.1.3.5-215" "REQ-24501-5.5.1.3.5-216"]
+@[req "REQ-24501-5.5.1.3.5-209" "REQ-24501-5.5.1.3.5-215" "REQ-24501-5.5.1.3.5-216"]
 def cause74 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause74 cfg.base f.base u)
 
 /-- Cause #75 (Permanently not authorized for this SNPN): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-217" "REQ-24501-5.5.1.3.5-218" "REQ-24501-5.5.1.3.5-219"
-  "REQ-24501-5.5.1.3.5-220" "REQ-24501-5.5.1.3.5-221" "REQ-24501-5.5.1.3.5-222"
-  "REQ-24501-5.5.1.3.5-223" "REQ-24501-5.5.1.3.5-224"]
+@[req "REQ-24501-5.5.1.3.5-217" "REQ-24501-5.5.1.3.5-223" "REQ-24501-5.5.1.3.5-224"]
 def cause75 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause75 cfg.base f.base u)
 
@@ -571,12 +554,11 @@ over non-3GPP access or from an SNPN cell in SNPN access operation mode. Otherwi
 clause 5.5.1.2.5, entering 5GMM-REGISTERED.LIMITED-SERVICE or 5GMM-REGISTERED.PLMN-SEARCH;
 in single-registration mode EU3, reset the tracking area updating attempt counter and
 enter EMM-REGISTERED. -/
-@[req "REQ-24501-5.5.1.3.5-225" "REQ-24501-5.5.1.3.5-226" "REQ-24501-5.5.1.3.5-227"
-  "REQ-24501-5.5.1.3.5-228" "REQ-24501-5.5.1.3.5-229" "REQ-24501-5.5.1.3.5-230"
-  "REQ-24501-5.5.1.3.5-231" "REQ-24501-5.5.1.3.5-232" "REQ-24501-5.5.1.3.5-233"
-  "REQ-24501-5.5.1.3.5-234" "REQ-24501-5.5.1.3.5-235" "REQ-24501-5.5.1.3.5-236"
-  "REQ-24501-5.5.1.3.5-237" "REQ-24501-5.5.1.3.5-238" "REQ-24501-5.5.1.3.5-239"
-  "REQ-24501-5.5.1.3.5-240" "REQ-24501-5.5.1.3.5-241"]
+@[req "REQ-24501-5.5.1.3.5-225" "REQ-24501-5.5.1.3.5-227" "REQ-24501-5.5.1.3.5-228"
+  "REQ-24501-5.5.1.3.5-229" "REQ-24501-5.5.1.3.5-230" "REQ-24501-5.5.1.3.5-231"
+  "REQ-24501-5.5.1.3.5-232" "REQ-24501-5.5.1.3.5-234" "REQ-24501-5.5.1.3.5-235"
+  "REQ-24501-5.5.1.3.5-236" "REQ-24501-5.5.1.3.5-239" "REQ-24501-5.5.1.3.5-240"
+  "REQ-24501-5.5.1.3.5-241"]
 def cause76 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   if c.access == .nonThreeGpp || (f.base.cellSnpn && snpnMode u) then abn u
@@ -602,8 +584,8 @@ ngKSI unless registered to the same PLMN over both accesses), reset the counter,
 the PLMN or the PLMN/access technology combination with the location, start a timer
 instance and enter PLMN-SEARCH with a PLMN selection. -/
 @[req "REQ-24501-5.5.1.3.5-243" "REQ-24501-5.5.1.3.5-244" "REQ-24501-5.5.1.3.5-245"
-  "REQ-24501-5.5.1.3.5-246" "REQ-24501-5.5.1.3.5-247" "REQ-24501-5.5.1.3.5-248"
-  "REQ-24501-5.5.1.3.5-249" "REQ-24501-5.5.1.3.5-250"]
+  "REQ-24501-5.5.1.3.5-246" "REQ-24501-5.5.1.3.5-248" "REQ-24501-5.5.1.3.5-249"
+  "REQ-24501-5.5.1.3.5-250"]
 def cause78 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   let b := f.base
@@ -621,8 +603,7 @@ def cause78 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 CAA-level UAV ID. Otherwise abort, 5U2, enter 5GMM-REGISTERED.ATTEMPTING-REGISTRATION-UPDATE,
 reset the counter and do not include the UAV ID in the next registration to the PLMN;
 in single-registration mode EU2. -/
-@[req "REQ-24501-5.5.1.3.5-251" "REQ-24501-5.5.1.3.5-252" "REQ-24501-5.5.1.3.5-253"
-  "REQ-24501-5.5.1.3.5-254"]
+@[req "REQ-24501-5.5.1.3.5-251" "REQ-24501-5.5.1.3.5-252" "REQ-24501-5.5.1.3.5-254"]
 def cause79 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   if !f.base.uavIdIncluded then abn u
   else
@@ -658,15 +639,13 @@ def cause80 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 
 /-- Cause #81 (Selected N3IWF is not compatible with the allowed NSSAI): as in clause
 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-263" "REQ-24501-5.5.1.3.5-264" "REQ-24501-5.5.1.3.5-265"
-  "REQ-24501-5.5.1.3.5-266"]
+@[req "REQ-24501-5.5.1.3.5-263" "REQ-24501-5.5.1.3.5-264" "REQ-24501-5.5.1.3.5-265"]
 def cause81 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause81 cfg.base f.base u)
 
 /-- Cause #82 (Selected TNGF is not compatible with the allowed NSSAI): as in clause
 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-267" "REQ-24501-5.5.1.3.5-268" "REQ-24501-5.5.1.3.5-269"
-  "REQ-24501-5.5.1.3.5-270"]
+@[req "REQ-24501-5.5.1.3.5-267" "REQ-24501-5.5.1.3.5-268" "REQ-24501-5.5.1.3.5-269"]
 def cause82 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause82 cfg.base f.base u)
 
@@ -679,6 +658,7 @@ when the Access technology utilization control IE is absent). Those of `RegRejec
 def storeSatelliteTais (f : Facts) : List Action := lift (satelliteForbidden f.base)
 
 /-- The cause handler once the shared network adjustment is done. -/
+@[req "REQ-24501-5.5.1.3.7-021"]
 def dispatch (cfg : Config) (u : UeMm) (c : Nat) (f : Facts) : Res :=
   match c with
   | 3 => cause367 cfg f u true 3
@@ -715,7 +695,6 @@ to clause 5.3.20.2. Every cause not listed is an abnormal case (clause 5.5.1.3.7
 d), with the registration attempt counter set to 5 for #95, #96, #97, #99 and #111 if
 configured ("should"). The forbidden TAI IEs of a satellite reject are stored whatever
 the cause, but not from a discarded message. -/
-@[req "REQ-24501-5.5.1.3.5-008" "REQ-24501-5.5.1.3.5-040"]
 def handle (cfg : Config) (u : UeMm) (c : Nat) (f : Facts) : Res :=
   if discards f.base c then (u, .discarded, [.base .discardMessage])
   else if clause5_3_20_2Applies f.base c then (u, .handled, storeSatelliteTais f ++ [.base (.clause5_3_20_2 c)])
@@ -788,8 +767,7 @@ structure PduCtx where
 /-- When the UE is in the same selected PLMN where the last update was attempted: either
 inform the upper layers of the failure (alternative a), or de-register locally and
 attempt an initial registration for emergency services (alternative b). -/
-@[req "REQ-24501-5.5.1.3.6-003" "REQ-24501-5.5.1.3.6-004" "REQ-24501-5.5.1.3.6-007"
-  "REQ-24501-5.5.1.3.6-008"]
+@[req "REQ-24501-5.5.1.3.6-004" "REQ-24501-5.5.1.3.6-008"]
 def afterFailure (p : PduCtx) : List EmAct :=
   if p.sameSelectedPlmn then
     match p.choice with
@@ -800,16 +778,14 @@ def afterFailure (p : PduCtx) : List EmAct :=
 /-- The update for initiating an emergency PDU session cannot be accepted (clause
 5.5.1.3.5) or fails due to the AUTHENTICATION REJECT message (the clauses of that
 case); then the choice of the UE. -/
-@[req "REQ-24501-5.5.1.3.6-001" "REQ-24501-5.5.1.3.6-002" "REQ-24501-5.5.1.3.6-003"
-  "REQ-24501-5.5.1.3.6-004"]
+@[req "REQ-24501-5.5.1.3.6-001" "REQ-24501-5.5.1.3.6-002"]
 def notAcceptedPdu (p : PduCtx) (authenticationReject : Bool) : List EmAct :=
   (if authenticationReject then [.actionsOfAuthenticationReject] else [.actionsOf5_5_1_3_5]) ++ afterFailure p
 
 /-- The update for initiating an emergency PDU session fails due to an abnormal case of
 clause 5.5.1.3.7: case b informs the upper layers of the failure to access the network;
 cases c, d, e and g perform the actions and then the choice of the UE. -/
-@[req "REQ-24501-5.5.1.3.6-005" "REQ-24501-5.5.1.3.6-006" "REQ-24501-5.5.1.3.6-007"
-  "REQ-24501-5.5.1.3.6-008"]
+@[req "REQ-24501-5.5.1.3.6-005" "REQ-24501-5.5.1.3.6-006"]
 def abnormalPdu (p : PduCtx) : AbnCase → List EmAct
   | .b => [.actionsOf5_5_1_3_7, .informUpperLayers true]
   | _ => .actionsOf5_5_1_3_7 :: afterFailure p
@@ -838,8 +814,8 @@ clauses that describe them; abnormal case b informs the upper layers of the fail
 access the network; the other abnormal cases, a rejection and an AUTHENTICATION REJECT
 inform the upper layers of the failure when the UE does not attempt to select an E-UTRA
 cell and is camped on an NR or E-UTRA cell connected to 5GCN in the same PLMN. -/
-@[req "REQ-24501-5.5.1.3.6A-001" "REQ-24501-5.5.1.3.6A-002" "REQ-24501-5.5.1.3.6A-003"
-  "REQ-24501-5.5.1.3.6A-004" "REQ-24501-5.5.1.3.6A-005"]
+@[req "REQ-24501-5.5.1.3.6A-002" "REQ-24501-5.5.1.3.6A-003" "REQ-24501-5.5.1.3.6A-004"
+  "REQ-24501-5.5.1.3.6A-005"]
 def esFallbackFails (c : EsCtx) : EsFailure → List EmAct
   | .abnormal .b => [.actionsOf5_5_1_3_7, .informUpperLayers true]
   | f =>
