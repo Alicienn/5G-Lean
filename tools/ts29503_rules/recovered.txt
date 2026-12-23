@@ -1,0 +1,218 @@
+# Rules for the sentences recovered by the extractor (numbered after the older ones).
+@6.1.6.2.3 SdmSubscription
+042|expires|R|implicitUnsubscribeAbsentOrFalse
+043|immediateReport|C|trueImmediateReportRequired
+044|immediateReport|C|falseDefaultNotRequired
+045|uniqueSubscription|C|trueSubscriptionUnique
+046|uniqueSubscription|C|falseSubscriptionNotUnique
+047|adjacentPlmns|O|accessAndMobilityDataSubscribed
+048|disasterRoamingInd|C|trueDisasterRoamingApplied
+049|disasterRoamingInd|C|falseDefaultNotApplied
+050|disasterRoamingInd|O|amSmfSelectionSmOrNssaiSubscribed
+051|udrRestartInd|O|requestFromUdmConsumer
+@6.1.6.2.4 AccessAndMobilitySubscriptionData
+=/-- The radio access types that the serving PLMN policy may control: terrestrial ones. -/
+=@[req "REQ-29503-6.1.6.2.4-054" "REQ-29503-6.1.6.2.4-055" "REQ-29503-6.1.6.2.4-056"
+=  "REQ-29503-6.1.6.2.4-057"]
+=def terrestrialRats : List String := ["NR", "EUTRA", "UTRA", "GERA"]
+=
+=/-- The satellite radio access types. -/
+=@[req "REQ-29503-6.1.6.2.4-058" "REQ-29503-6.1.6.2.4-059"]
+=def satelliteRats : List String := ["SAT_NR", "SAT_EUTRA"]
+=
+060|mpsMsgIndication|R|mpsPriorityTrue&udmHasMpsForMessaging
+061|mpsMsgIndication|F|!mpsPriorityTrue+!udmHasMpsForMessaging
+062|subscribedDnnList|C|ignoredWhenLadnServiceAreaPresent
+063|adjacentPlmnMdtUserConsents|O|@mdtUserConsent
+064|cagData|F|!cagSubscribedForServingPlmn&!ueAcknowledgementPending
+065|sharedDataList|O|@sharedAmDataIds
+@6.1.6.2.5 SmfSelectionSubscriptionData
+003|additionalSharedSnssaiInfosIds|F|!@sharedSnssaiInfosId
+@6.1.6.2.8 SessionManagementSubscriptionData
+018|additionalSharedDnnConfigurationsIds|F|!@sharedDnnConfigurationsId
+@6.1.6.2.13 SmsSubscriptionData
+001|smsSubscribed|R|!sharedDataSupported+!smsSubscribedInSharedData
+002|sharedSmsSubsDataId|R|!@smsSubscribed
+@6.1.6.2.14 SmsManagementSubscriptionData
+002|mtSmsSubscribed|R|!sharedDataSupported+!mtSmsSubscribedInSharedData
+003|moSmsSubscribed|R|!sharedDataSupported+!moSmsSubscribedInSharedData
+004|sharedSmsMngDataIds|R|!@mtSmsSubscribed+!@moSmsSubscribed+!@traceData
+@6.1.6.2.18 IdTranslationResult
+014|additionalSupis|O|ueIdIsGpsi&multipleSupisFromUdr
+015|additionalGpsis|O|ueIdIsSupi&multipleGpsisFromUdr
+016|gpsi|C|afSpecificGpsiGeneratedByUdm
+017|gpsi|C|firstGpsiOfListFromUdr
+@6.1.6.2.25 AcknowledgeInfo
+004|sorMacIue|R|acknowledgesSorInfo
+005|sorMacIue|F|@sorTransparentContainer
+006|upuMacIue|R|acknowledgesUpuInfo
+007|upuMacIue|F|@upuTransparentContainer
+008|uph|R|acknowledgesUpuInfo
+009|uph|F|@upuTransparentContainer
+@6.1.6.2.26 SorInfo
+012|sorMacIausf|F|@sorTransparentContainer
+013|countersor|F|@sorTransparentContainer
+014|steeringContainer|F|@sorTransparentContainer
+015|sorTransparentContainer|F|sentOnNudr+withinPpData
+016|sorCmci|F|sentOnNudm
+017|storeSorCmciInMe|F|sentOnNudm
+018|usimSupportOfSorCmci|F|sentOnNudm
+019|sorSnpnSiLs|F|sentOnNudmSdm
+020|sorSnpnSi|F|sentOnNudmSdm
+@6.1.6.2.28 PgwInfo
+003|registrationTime|O|onNhssWithinUeContextInPgwData
+@6.1.6.2.29 TraceDataResponse
+001|traceData|R|!sharedDataSupported+!traceDataInSharedData
+002|sharedTraceDataId|R|!@traceData
+@6.1.6.2.33 UpuInfo
+005|upuDataList|F|consumerSupportsUpuContainers&@upuTransparentContainer
+006|upuRegInd|F|consumerSupportsUpuContainers&@upuTransparentContainer
+007|upuAckInd|F|consumerSupportsUpuContainers&@upuTransparentContainer
+008|upuMacIausf|F|consumerSupportsUpuContainers&@upuTransparentContainer
+009|counterUpu|F|consumerSupportsUpuContainers&@upuTransparentContainer
+010|upuTransparentContainer|F|sentOnNudr+withinPpData
+@6.1.6.2.39 VnGroupData
+006|5gVnGroupCommunicationInd|C|trueGroupCommunication
+007|5gVnGroupCommunicationInd|C|falseNoGroupCommunication
+008|5gVnGroupCommunicationType|C|withN6BasedForwarding
+009|5gVnGroupCommunicationType|C|withoutN6BasedForwarding
+@6.1.6.2.42 LcsPrivacyData
+003|areaUsageInd|C|insideReportingDefault
+004|areaUsageInd|C|outsideReporting
+@6.1.6.2.84 MbsSubscriptionData
+004|mbsAllowed|C|trueAuthorizedForMulticastData
+005|mbsAllowed|C|falseDefaultNotAuthorized
+@6.1.6.2.86 UeContextInSmfDataSubFilter
+007|emergencyInd|C|trueEmergencyInfoChangesNotified
+008|emergencyInd|C|falseDefaultNotNotified
+@6.1.6.2.89 TimeSyncData
+002|authorized|C|trueServiceAuthorized
+003|authorized|C|falseServiceNotAuthorized
+@6.1.6.2.103 MbsrOperationAllowed
+006|mbsrOperationAllowedInd|C|trueAllowedForMbsr
+007|mbsrOperationAllowedInd|C|falseDefaultNotAllowedForMbsr
+@6.2.6.2.2 Amf3GppAccessRegistration
+049|amfEeSubscriptionId|R|urrpIndicatorTrue&udmSubscribedReachabilityForDlTraffic
+050|registrationTime|R|usedOnNudr
+051|noEeSubscriptionInd|C|trueNoEeSubscriptionInAmf
+052|noEeSubscriptionInd|C|falseEeSubscriptionsExistInAmf
+053|disasterRoamingInd|C|trueDisasterRoamingApplied
+054|disasterRoamingInd|C|falseDefaultNotApplied
+055|udrRestartInd|O|requestFromAmf
+056|ueSnpnSubscriptionInd|C|trueEquivalentSnpnWithoutSorSnpnSi
+057|ueSnpnSubscriptionInd|C|falseOtherwise
+@6.2.6.2.3 AmfNon3GppAccessRegistration
+036|amfEeSubscriptionId|R|urrpIndicatorTrue&udmSubscribedReachabilityForDlTraffic
+037|registrationTime|R|usedOnNudr
+038|noEeSubscriptionInd|C|trueNoEeSubscriptionInAmf
+039|noEeSubscriptionInd|C|falseEeSubscriptionsExistInAmf
+040|disasterRoamingInd|C|trueDisasterRoamingApplied
+041|disasterRoamingInd|C|falseDefaultNotApplied
+042|udrRestartInd|O|requestFromAmf
+043|ueSnpnSubscriptionInd|C|trueEquivalentSnpnWithoutSorSnpnSi
+044|ueSnpnSubscriptionInd|C|falseOtherwise
+@6.2.6.2.4 SmfRegistration
+028|registrationTime|R|usedOnNudr
+029|udrRestartInd|O|requestFromSmf
+@6.2.6.2.5 DeregistrationData
+003|accessType|R|deregistrationNotificationToAmf
+@6.2.6.2.6 SmsfRegistration
+018|registrationTime|R|usedOnNudr
+019|udrRestartInd|O|requestFromSmsf
+@6.2.6.2.14 EpsInterworkingInfo
+001|registrationTime|O|usedInUeContextInAmfData
+@6.2.6.2.21 NwdafRegistration
+006|registrationTime|R|usedOnNudr
+@6.2.6.2.29 RoutingInfoSmResponse
+002|mpsMsgIndication|R|udmHasMpsForMessaging
+@6.3.6.2.2 AuthenticationInfoRequest
+005|nswoInd|C|trueNswoApplied
+006|nswoInd|C|falseDefaultNotApplied
+007|disasterRoamingInd|C|trueDisasterRoamingApplied
+008|disasterRoamingInd|C|falseDefaultNotApplied
+009|aun3Ind|C|trueForAun3DeviceBehindRg
+010|aun3Ind|C|falseDefaultNotForAun3Device
+@6.3.6.2.3 AuthenticationInfoResult
+009|akmaInd|C|trueAkmaKeysNeeded
+010|akmaInd|C|falseDefaultNotNeeded
+011|authAaa|C|trueAaaServerActsAsEapServer
+012|authAaa|C|falseDefaultAusfActsAsEapServer
+013|mskInd|C|trueAun3WithoutKeyHierarchy
+014|mskInd|C|falseDefaultOrAbsentKeyHierarchySupported
+@6.3.6.2.7 AuthEvent
+011|udrRestartInd|O|requestFromAusf
+012|nswoInd|C|trueNswoApplied
+013|nswoInd|C|falseDefaultNotApplied
+@6.3.6.2.9 RgAuthCtx
+003|authInd|C|trueAuthenticationNotRequired
+004|authInd|C|falseDefaultRequired
+@6.3.6.2.10 HssAuthenticationInfoRequest
+001|requestingNodeType|S|knownByHss
+002|servingNetworkId|R|authMethodEpsAka
+@6.4.6.2.2 EeSubscription
+027|udrRestartInd|O|requestFromUdmConsumer
+@6.4.6.2.3 MonitoringConfiguration
+015|lossConnectivityCfg|O|eventLossOfConnectivity
+016|maximumLatency|O|eventUeReachabilityForData
+017|maximumResponseTime|O|eventUeReachabilityForData
+018|suggestedPacketNumDl|O|eventUeReachabilityForData
+024|reachabilityForDataCfg|O|eventUeReachabilityForData
+019|dnn|O|@suggestedPacketNumDl
+020|dnn|O|eventCommunicationFailure
+021|singleNssai|O|@suggestedPacketNumDl
+022|singleNssai|O|eventCommunicationFailure
+023|appId|O|eventQosMon
+025|idleStatusInd|O|eventUeReachabilityForData+eventAvailabilityAfterDdnFailure
+@6.4.6.2.4 MonitoringReport
+005|referenceId|C|keyOfAssociatedMonitoringConfiguration
+006|report|R|eventChangeOfSupiPei+eventRoamingStatus
+007|reachabilityForSmsReport|S|eventUeReachabilityForSms&smsCfgAbsentOrOverNas
+008|reachabilityReport|S|indirectReportForData+reachabilityForSmsOverIp
+@6.4.6.2.10 LocationReportingConfiguration
+003|oneTime|V|!currentLocation|true
+@6.4.6.2.25 MonitoringSuspension
+001|suspendedInsidePlmnList|F|@suspendedOutsidePlmnList
+002|suspendedOutsidePlmnList|F|@suspendedInsidePlmnList
+@6.5.6.2.7 5GVnGroupData
+007|5gVnGroupCommunicationInd|C|trueGroupCommunication
+008|5gVnGroupCommunicationInd|C|falseNoGroupCommunication
+009|5gVnGroupCommunicationType|C|withN6BasedForwarding
+010|5gVnGroupCommunicationType|C|withoutN6BasedForwarding
+@6.5.6.2.10 LocationArea
+001|umtTime|O|locationAreaPartOfExpectedMovement
+@6.5.6.2.17 LcsPrivacy
+005|areaUsageInd|C|insideReportingDefault
+006|areaUsageInd|C|outsideReporting
+007|upLocRepIndAf|C|userPlaneReportingAllowed
+008|upLocRepIndAf|C|defaultUserPlaneReportingNotAllowed
+@6.5.6.2.31 5GVnGroupDataModification
+006|5gVnGroupCommunicationInd|C|trueGroupCommunication
+007|5gVnGroupCommunicationInd|C|falseNoGroupCommunication
+008|5gVnGroupCommunicationType|C|withN6BasedForwarding
+009|5gVnGroupCommunicationType|C|withoutN6BasedForwarding
+@6.6.6.2.2 AuthorizationData
+001|authorizationData|C|singleValueOrListOfSupiAndGpsi
+@6.7.6.2.3 LocationInfoRequest
+011|req5gsLoc|C|trueLocationRequested
+012|req5gsLoc|C|falseDefaultLocationNotRequested
+013|reqCurrentLoc|C|trueCurrentLocationRequested
+014|reqCurrentLoc|C|falseDefaultCurrentLocationNotRequested
+015|reqRatType|C|trueRatTypeRequested
+016|reqRatType|C|falseDefaultRatTypeNotRequested
+017|reqTimeZone|C|trueLocalTimeZoneRequested
+018|reqTimeZone|C|falseDefaultLocalTimeZoneNotRequested
+019|reqServingNode|C|trueOnlyServingNodeIdentity
+020|reqServingNode|C|falseDefault
+@6.7.6.2.4 LocationInfoResult
+006|currentLoc|C|trueCurrentLocationReturned
+007|currentLoc|C|falseLastKnownLocationReturned
+@6.8.6.2.4 ServiceSpecificAuthorizationInfo
+=/-- The service types for which the S-NSSAI is included. -/
+=@[req "REQ-29503-6.8.6.2.4-009" "REQ-29503-6.8.6.2.4-010" "REQ-29503-6.8.6.2.4-011"]
+=def snssaiServiceTypes : List String :=
+=  ["AF_GUIDANCE_FOR_URSP", "AF_REQUESTED_QOS", "AF_PROVISION_N3GPP_DEV_ID_INFO"]
+=
+=/-- The service types for which the DNN is included. -/
+=@[req "REQ-29503-6.8.6.2.4-012" "REQ-29503-6.8.6.2.4-013" "REQ-29503-6.8.6.2.4-014"]
+=def dnnServiceTypes : List String := snssaiServiceTypes
+=

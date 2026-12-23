@@ -1,0 +1,21 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38101.Ampr
+import FiveGLean.TS38101.Applicability
+import FiveGLean.TS38101.Atg
+import FiveGLean.TS38101.CaFallback
+import FiveGLean.TS38101.CaPower
+import FiveGLean.TS38101.DefaultClass
+import FiveGLean.TS38101.MeasurementRules
+import FiveGLean.TS38101.ModifiedMpr
+import FiveGLean.TS38101.Mpr
+import FiveGLean.TS38101.NrDc
+import FiveGLean.TS38101.Pcmax
+import FiveGLean.TS38101.PowerDensity
+import FiveGLean.TS38101.Relaxation
+import FiveGLean.TS38101.Sidelink
+import FiveGLean.TS38101.SidelinkMpr
+import FiveGLean.TS38101.SrsRelaxation
+import FiveGLean.TS38101.UlMimo
+import FiveGLean.TS38101.Windows

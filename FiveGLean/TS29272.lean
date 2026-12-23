@@ -1,0 +1,16 @@
+import FiveGLean.TS29272.Flags
+import FiveGLean.TS29272.Protocol
+import FiveGLean.TS29272.Profile
+import FiveGLean.TS29272.LocationHss
+import FiveGLean.TS29272.LocationNode
+import FiveGLean.TS29272.CancelPurge
+import FiveGLean.TS29272.SubscriberData
+import FiveGLean.TS29272.Authentication
+import FiveGLean.TS29272.ResetNotify
+import FiveGLean.TS29272.Vcsg
+import FiveGLean.TS29272.EquipmentCheck
+import FiveGLean.TS29272.Features
+import FiveGLean.TS29272.AvpTable
+import FiveGLean.TS29272.Avps
+import FiveGLean.TS29272.Causes
+import FiveGLean.TS29272.Answers
