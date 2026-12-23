@@ -126,7 +126,7 @@ structure NewNasKeys where
   counts : NasCountPairs
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.3-018"]
+@[req "REQ-33501-6.9.3-018" "REQ-33501-6.7.2-013"]
 def targetNewNasKeys (kamf : Octets) (a : ChosenAlgs) : NewNasKeys :=
   let k := amfNasKeys kamf (UInt8.ofNat a.integrity.val) (UInt8.ofNat a.ciphering.val)
   { kNasInt := k.1, kNasEnc := k.2, counts := {} }
