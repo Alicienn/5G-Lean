@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Interworking
+import FiveGLean.TS29222.Security
 
 /-!
 # TS 33.501 clauses 9 and 12: protection of non-SBA interfaces and of the NEF
@@ -28,7 +29,6 @@ structure Protection where
 def Protection.full : Protection := ⟨true, true, true⟩
 
 /-- The documents that profile a mechanism. -/
-@[req "REQ-33501-9.1.2-001" "REQ-33501-9.1.2-002" "REQ-33501-9.1.2-003" "REQ-33501-9.1.2-004"]
 def profiles : Mechanism → List String
   | .ipsecEspIkev2 => ["RFC 4303", "TS 33.210", "TS 33.310"]
   | .dtls => ["RFC 6083", "TS 33.210 6.2", "TS 33.310 6.1.3a"]
@@ -37,6 +37,12 @@ def profiles : Mechanism → List String
 inductive Interface where
   | n2 | n3 | xnC | xnU | diameterGtp | f1C | f1U | e1
   | internal5gc | interPlmnNotN32 | w5gan | nefAf
+  /-- the user plane interface for location services (annex Q) -/
+  | lcsUp
+  /-- DNS between the UE and the (V-)EASDF (annex T) -/
+  | ueEasdf
+  /-- the interfaces of the messaging framework adaptor function (annex X) -/
+  | mfaf
   deriving DecidableEq, Repr
 
 /-- Mechanisms that must be supported on each interface. -/
@@ -45,27 +51,58 @@ def mandatory : Interface → List Mechanism
   | .n2 | .xnC | .f1C | .e1 => [.ipsecEspIkev2, .dtls]
   | .n3 | .xnU | .f1U | .diameterGtp | .internal5gc | .interPlmnNotN32 | .w5gan => [.ipsecEspIkev2]
   | .nefAf => [.tls]
+  | .lcsUp => [.tls]
+  | .ueEasdf => [.tls]
+  | .mfaf => [.tls]
 
-@[req "REQ-33501-9.8.2-001" "REQ-33501-9.8.2-002" "REQ-33501-9.8.2-004" "REQ-33501-9.8.3-001"]
+/-- IPsec ESP with IKEv2 is mandatory on F1-U, F1-C and E1, and DTLS as well on F1-C and
+E1. -/
+@[req "REQ-33501-9.8.2-001" "REQ-33501-9.8.2-002" "REQ-33501-9.8.2-004"
+  "REQ-33501-9.8.3-001"]
 theorem f1_e1_mechanisms :
-    mandatory .f1U = [.ipsecEspIkev2] ∧ .dtls ∈ mandatory .f1C ∧ .dtls ∈ mandatory .e1 := by
+    .ipsecEspIkev2 ∈ mandatory .f1U ∧ .ipsecEspIkev2 ∈ mandatory .f1C ∧ .dtls ∈ mandatory .f1C ∧
+      .ipsecEspIkev2 ∈ mandatory .e1 := by
   decide
 
+@[req "REQ-33501-9.8.3-002"]
+theorem e1_dtls : .dtls ∈ mandatory .e1 := by decide
+
 /-- What the transport on an interface must provide. -/
-@[req "REQ-33501-9.2-001" "REQ-33501-9.3-001" "REQ-33501-9.4-001" "REQ-33501-9.9-001"]
 def required (_ : Interface) : Protection := .full
 
-@[req "REQ-33501-9.9-002" "REQ-33501-9.9-003" "REQ-33501-12.3-001" "REQ-33501-9.8.3-002"]
-theorem every_interface_protected (i : Interface) :
-    required i = .full ∧ mandatory i ≠ [] := by
-  cases i <;> decide
+/-- What each mechanism provides. -/
+def Mechanism.gives : Mechanism → Protection
+  | .ipsecEspIkev2 | .dtls | .tls => .full
 
-/-- Where another protection, for example physical security, is in place, the
-NDS/IP mechanism may be left unused. -/
-@[req "REQ-33501-9.9-004" "REQ-33501-12.3-002"]
+/-- Where another protection, for example physical security, is in place, the NDS/IP
+mechanism may be left unused on the interfaces of clauses 9.5 and 9.9. -/
 def useMechanism (i : Interface) (otherwiseProtected : Bool) : List Mechanism :=
   if otherwiseProtected && (i == .diameterGtp || i == .internal5gc || i == .interPlmnNotN32)
   then [] else mandatory i
+
+/-- Without other means of security, a mechanism that gives integrity, confidentiality and
+replay protection is in use on every interface. -/
+@[req "REQ-33501-9.2-001" "REQ-33501-9.3-001" "REQ-33501-9.4-001" "REQ-33501-9.9-001"]
+theorem transport_protected (i : Interface) :
+    useMechanism i false ≠ [] ∧ ∀ m ∈ useMechanism i false, m.gives = required i := by
+  refine ⟨by cases i <;> decide, fun m _ => by cases m <;> rfl⟩
+
+/-- Unless security is provided otherwise, the mandatory mechanism is used. -/
+@[req "REQ-33501-9.5-001" "REQ-33501-9.9-004"]
+theorem used_unless_otherwise_protected (i : Interface) : useMechanism i false = mandatory i := by
+  cases i <;> decide
+
+/-- The internal and the inter-PLMN interfaces other than N32 support IPsec ESP with IKEv2
+certificate-based authentication, which protects them. -/
+@[req "REQ-33501-9.9-002" "REQ-33501-9.9-003"]
+theorem interconnect_uses_ipsec :
+    mandatory .internal5gc = [.ipsecEspIkev2] ∧ mandatory .interPlmnNotN32 = [.ipsecEspIkev2] ∧
+      Mechanism.ipsecEspIkev2.gives = .full :=
+  ⟨rfl, rfl, rfl⟩
+
+@[req "REQ-33501-12.3-001" "REQ-33501-5.9.2.3-002" "REQ-33501-L.4-001"]
+theorem nef_af_uses_tls : mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives = .full :=
+  ⟨rfl, rfl⟩
 
 theorem air_side_never_skipped (p : Bool) : useMechanism .n2 p = mandatory .n2 := by
   cases p <;> decide
@@ -86,15 +123,25 @@ structure PeerCheck where
   chainValid : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-9.2-005" "REQ-33501-9.4-005"]
+@[req "REQ-33501-9.2-005" "REQ-33501-9.4-005" "REQ-33501-9.8.3-004"]
 def acceptPeer (allowed : List String) (c : PeerCheck) : Bool :=
   c.chainValid && allowed.contains c.certificateIdentity
 
-@[req "REQ-33501-9.2-006" "REQ-33501-9.4-006" "REQ-33501-9.8.2-006" "REQ-33501-9.8.2-007"]
+@[req "REQ-33501-9.8.2-006"]
 def mutualAuthentication (allowedA allowedB : List String) (a b : PeerCheck) : Bool :=
   acceptPeer allowedB a && acceptPeer allowedA b
 
-@[req "REQ-33501-9.8.3-004" "REQ-33501-9.8.3-005"]
+/-- The mechanisms with which the two ends of N2, Xn, F1-C and E1 authenticate each other. -/
+def mutualAuthMechanisms : Interface → List Mechanism
+  | .n2 | .xnC | .f1C | .e1 => [.dtls, .ipsecEspIkev2]
+  | _ => []
+
+/-- Mutual authentication over one of these interfaces, with DTLS or IKEv2. -/
+@[req "REQ-33501-9.2-006" "REQ-33501-9.4-006" "REQ-33501-9.8.2-007" "REQ-33501-9.8.3-005"]
+def mutualAuthOn (i : Interface) (m : Mechanism) (allowedA allowedB : List String)
+    (a b : PeerCheck) : Bool :=
+  (mutualAuthMechanisms i).contains m && mutualAuthentication allowedA allowedB a b
+
 theorem mutual_needs_both (x y : List String) (a b : PeerCheck)
     (h : mutualAuthentication x y a b = true) : a.chainValid = true ∧ b.chainValid = true := by
   simp [mutualAuthentication, acceptPeer] at h
@@ -106,7 +153,7 @@ def diameterSuiteAllowed (fromRfc6733 : Bool) : Bool := !fromRfc6733
 
 /-- Traffic classes with different outer DSCPs use distinct Child SAs, so that
 reordering between classes does not trip the anti-replay window. -/
-@[req "REQ-33501-9.1.3-001" "REQ-33501-9.1.3-002"]
+@[req "REQ-33501-9.1.3-002"]
 def childSaFor (dscp : Nat) (classes : List Nat) : Nat := classes.idxOf dscp
 
 theorem distinct_classes_distinct_sa (a b : Nat) (l : List Nat) (ha : a ∈ l)
@@ -122,17 +169,41 @@ theorem distinct_classes_distinct_sa (a b : Nat) (l : List Nat) (ha : a ∈ l)
 /-! ## NEF exposure (clause 12) -/
 
 /-- NEF and an external AF authenticate each other with certificates over TLS. -/
-@[req "REQ-33501-12.2-001" "REQ-33501-12.2-002" "REQ-33501-12.2-003"]
+@[req "REQ-33501-12.2-001" "REQ-33501-12.2-003" "REQ-33501-5.9.2.3-003"]
 def nefAfAuthentication (nefAllowed afAllowed : List String) (nef af : PeerCheck) : Bool :=
   mutualAuthentication nefAllowed afAllowed nef af
 
 /-- AF requests are authorized with OAuth; with CAPIF the core function picks the
 CAPIF-2e method. -/
-@[req "REQ-33501-12.4-001"]
+@[req "REQ-33501-12.4-001" "REQ-33501-5.9.2.3-006"]
 def nefServes (authenticated tokenValid : Bool) : Bool := authenticated && tokenValid
 
+/-- A NEF that exposes through CAPIF gets the method from the CAPIF core function: one that
+the AF prefers and the interface supports. -/
 @[req "REQ-33501-12.5-001"]
-def capifMethod {α : Type} (capif : Bool) (chosenByCore default : α) : α :=
-  if capif then chosenByCore else default
+theorem capif_core_chooses (core : FiveGLean.TS29222.Ccf) (cfg : FiveGLean.TS29222.Cfg)
+    (info : FiveGLean.TS29222.SecurityInformation) (m : FiveGLean.TS29222.SecurityMethod)
+    (h : (core.selectFor cfg info).selSecurityMethod = some m) :
+    m ∈ info.prefSecurityMethods ∧ m ∈ core.methodsOf info :=
+  FiveGLean.TS29222.negotiate_selects_preferred core cfg info m h
+
+/-- The NEF exposes the NIDD API of clause 6.16.3 over the NEF to AF interface, protected
+with TLS. -/
+@[req "REQ-33501-6.16.3-002"]
+theorem nidd_uses_tls : .tls ∈ mandatory .nefAf := by decide
+
+/-- Every mechanism of F1-C, F1-U and E1 gives integrity, confidentiality and
+replay protection, and each of the three has one. -/
+@[req "REQ-33501-5.3.9-001" "REQ-33501-5.3.9-003" "REQ-33501-5.3.10-001"]
+theorem f1_e1_fully_protected :
+    ∀ i ∈ [Interface.f1C, .f1U, .e1], mandatory i ≠ [] ∧ ∀ m ∈ mandatory i, m.gives = .full := by
+  intro i hi
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+  refine ⟨?_, fun m _ => by cases m <;> rfl⟩
+  rcases hi with rfl | rfl | rfl <;> decide
+
+/-- A TLS based mechanism is supported on the location services user plane. -/
+@[req "REQ-33501-Q.2-001"]
+theorem lcs_up_uses_tls : mandatory .lcsUp = [.tls] ∧ Mechanism.tls.gives = .full := ⟨rfl, rfl⟩
 
 end FiveGLean.TS33501

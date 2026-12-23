@@ -39,8 +39,12 @@ inductive AuthMethod where
   | fiveGAka
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.1.1.1-002"]
 def mandatoryMethods : List AuthMethod := [.eapAkaPrime, .fiveGAka]
+
+/-- Whatever method the home network selects, the UE and the serving network support it. -/
+@[req "REQ-33501-6.1.1.1-002"]
+theorem every_method_supported (m : AuthMethod) : m ∈ mandatoryMethods := by
+  cases m <;> simp [mandatoryMethods]
 
 /-- The subscriber identifier in the request: a SUCI or a SUPI. -/
 @[req "REQ-33501-6.1.2-005" "REQ-33501-6.1.2-006"]
@@ -56,7 +60,7 @@ structure SeafTrigger where
   policyWantsAuthentication : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.1.2-001" "REQ-33501-6.1.2-003"]
+@[req "REQ-33501-6.1.2-001"]
 def seafMayInitiate (t : SeafTrigger) : Bool :=
   t.signallingConnectionEstablishment && t.policyWantsAuthentication
 
@@ -93,6 +97,16 @@ def seafRequest (gutiSupi : Option Octets) (suci : Octets) (snId : String)
 theorem seafRequest_reauth_has_supi (s suci : Octets) (n : String) :
     (seafRequest (some s) suci n).subscriber = .supi s := rfl
 
+/-- When its policy asks for authentication during a procedure that establishes a
+signalling connection, the SEAF sends the request to the AUSF. -/
+def seafInitiate (t : SeafTrigger) (request : AuthRequest) : Option AuthRequest :=
+  if seafMayInitiate t then some request else none
+
+@[req "REQ-33501-6.1.2-003"]
+theorem seaf_sends_when_it_wishes (request : AuthRequest) :
+    seafInitiate ⟨true, true⟩ request = some request :=
+  rfl
+
 /-- The AUSF's local rules on who may use which serving network name. -/
 structure AusfPolicy where
   /-- The network identified by the originating header is entitled to the name. -/
@@ -120,7 +134,7 @@ inductive AusfReply where
 
 /-- The AUSF stores the name temporarily, or refuses it; a Disaster Roaming request goes on to
 the UDM only if the local configuration allows it. -/
-@[req "REQ-33501-6.1.2-014" "REQ-33501-6.1.2-015" "REQ-33501-6.1.2-016"]
+@[req "REQ-33501-6.1.2-015" "REQ-33501-6.1.2-016"]
 def ausfAdmit (p : AusfPolicy) (r : AuthRequest) : AusfReply :=
   if !ausfAuthorizes p r then .servingNetworkNotAuthorized
   else if r.disasterRoaming && !p.disasterRoamingAllowed then .disasterRoamingRefused
@@ -167,5 +181,32 @@ def udmSelect (c : UdmConfig) (r : AuthRequest) : Option (Octets × AuthMethod) 
 theorem no_method_without_supi (c : UdmConfig) (r : AuthRequest) (s : Octets)
     (h : r.subscriber = .suci s) (hn : c.deconceal s = none) : udmSelect c r = none := by
   simp [udmSelect, h, hn]
+
+/-- The network goes on only for a serving network it authorizes for the name in
+the request, and the anchor key derivation is specific to that name: a UE that
+shares the key knows the network was authorized. -/
+@[req "REQ-33501-5.1.2-005"]
+theorem served_only_by_authorized_network (p : AusfPolicy) (r : AuthRequest) (n : String)
+    (h : ausfAdmit p r = .proceed n) :
+    ausfAuthorizes p r = true ∧
+      ∀ b, FiveGLean.Crypto.Kdf.inputString [0x6C] [FiveGLean.Crypto.Kdf.utf8 b] =
+        FiveGLean.Crypto.Kdf.inputString [0x6C] [FiveGLean.Crypto.Kdf.utf8 n] →
+        b = r.servingNetworkName := by
+  refine ⟨(proceed_checked p r n h).1, fun b hb => ?_⟩
+  have hn : n = r.servingNetworkName := by
+    unfold ausfAdmit at h
+    split at h
+    · simp at h
+    split at h
+    · simp at h
+    exact (AusfReply.proceed.inj h).symm
+  rw [← hn]
+  exact kseaf_input_binds_name b n hb
+
+/-- Authentication with a SUCI: without a 5G-GUTI mapped SUPI, the request
+carries the SUCI the UE sent. -/
+@[req "REQ-33501-5.5.3-001" "REQ-33501-5.6-002"]
+theorem suci_starts_authentication (suci : Octets) (snId : String) :
+    (seafRequest none suci snId).subscriber = .suci suci := rfl
 
 end FiveGLean.TS33501

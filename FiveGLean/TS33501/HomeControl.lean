@@ -44,7 +44,7 @@ structure ConfirmResult where
 /-- The UDM records the status (SUPI, result, timestamp, serving network name)
 and, on success, the reporting AUSF; `clearOld` is the policy that decides to
 remove the stale parameters held by a previous AUSF. -/
-@[req "REQ-33501-6.1.4.1-002" "REQ-33501-6.1.4.1-003" "REQ-33501-6.1.4.1-009" "REQ-33501-6.1.4.1-004"]
+@[req "REQ-33501-6.1.4.1-002" "REQ-33501-6.1.4.1-003" "REQ-33501-6.1.4.1-009"]
 def udmConfirm (clearOld : Bool) (ausf : Nat) (c : ResultConfirmation)
     (s : UdmAuthStatus) : ConfirmResult :=
   if c.success then
@@ -54,6 +54,21 @@ def udmConfirm (clearOld : Bool) (ausf : Nat) (c : ResultConfirmation)
         | none => none }
   else
     { status := { s with last := some c }, clearOldAusf := none }
+
+/-- The service operations the UDM invokes at an AUSF. -/
+inductive AusfServiceCall where
+  | ueAuthenticationDeregister (ausf : Nat)
+  deriving DecidableEq, Repr
+
+/-- To delete the parameters of an old AUSF the UDM uses the
+Nausf_UEAuthentication_deregister operation. -/
+def udmClearCall (r : ConfirmResult) : Option AusfServiceCall :=
+  r.clearOldAusf.map .ueAuthenticationDeregister
+
+@[req "REQ-33501-6.1.4.1-004"]
+theorem clear_uses_deregister (r : ConfirmResult) (old : Nat) (h : r.clearOldAusf = some old) :
+    udmClearCall r = some (.ueAuthenticationDeregister old) := by
+  simp [udmClearCall, h]
 
 /-- A failure never clears or replaces the AUSF instance. -/
 theorem failure_keeps_ausf (b : Bool) (a : Nat) (c : ResultConfirmation) (s : UdmAuthStatus)
@@ -166,7 +181,6 @@ inductive Access where
 
 /-- An AMF registered at the UDM for one access, with the callback URI for
 re-authentication notifications. -/
-@[req "REQ-33501-6.1.5.2-003"]
 structure RegisteredAmf where
   id : Nat
   access : Access
@@ -175,7 +189,7 @@ structure RegisteredAmf where
 
 /-- The UDM picks one AMF to re-authenticate the UE (`prefer` is its local
 criterion), and after a failure retries with an AMF of the other access. -/
-@[req "REQ-33501-6.1.5.2-006" "REQ-33501-6.1.5.2-009" "REQ-33501-6.1.5.2-010"]
+@[req "REQ-33501-6.1.5.2-006"]
 def udmSelectAmf (prefer : RegisteredAmf → Bool) (tried : List Nat)
     (amfs : List RegisteredAmf) : Option RegisteredAmf :=
   let remaining := amfs.filter fun a => !tried.contains a.id
@@ -189,6 +203,16 @@ theorem selected_not_tried (p : RegisteredAmf → Bool) (tried : List Nat)
     · exact List.mem_of_find?_eq_some h1
     · exact List.mem_of_head? h1
   simpa using (List.mem_filter.mp hm).2
+
+/-- After a failure from an AMF, the UDM looks for one serving the UE over the other
+access and may retry with it. -/
+def udmRetryAmf (failed : RegisteredAmf) (amfs : List RegisteredAmf) : Option RegisteredAmf :=
+  amfs.find? fun a => a.access != failed.access
+
+@[req "REQ-33501-6.1.5.2-009" "REQ-33501-6.1.5.2-010"]
+theorem retry_uses_other_access (f a : RegisteredAmf) (l : List RegisteredAmf)
+    (h : udmRetryAmf f l = some a) : a ∈ l ∧ a.access ≠ f.access :=
+  ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
 
 /-- AMF state for a re-authentication asked by the home network. -/
 structure AmfReauth where
