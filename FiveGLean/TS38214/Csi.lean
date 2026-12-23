@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38214.CsiTables
+import FiveGLean.TS38214.CsiReportRules
 
 /-!
 # TS 38.214 clauses 5.2.1.4 and 5.2.3: CSI reporting configurations
@@ -32,6 +33,7 @@ inductive ReportConfigType where
   deriving DecidableEq, Repr
 
 /-- The time domain behaviour of CSI-RS resources (`resourceType`). -/
+@[req "REQ-38214-5.2.1.2-003"]
 inductive CsiRsResType where
   | periodic
   | semiPersistent
@@ -85,14 +87,14 @@ theorem sp_report_supported (r : CsiRsResType) (h : r ≠ .aperiodic) :
 
 /-- Reporting rule when both the NZP CSI-RS and the CSI-IM resources are configured: semi-persistent
 reporting requires both to be periodic or semi-persistent, aperiodic reporting accepts all three
-time domain behaviours. `nzp` and `im` are the resource types of the two resources. -/
+time domain behaviours, periodic reporting needs periodic resources (Table 5.2.1.4-1). `nzp` and `im` are the resource types of the two resources. -/
 @[req "REQ-38214-5.2.1.4-070" "REQ-38214-5.2.1.4-071"]
 def reportWhenResources (t : ReportConfigType) (nzp im : CsiRsResType) : Bool :=
   match t with
   | .semiPersistentOnPucch | .semiPersistentOnPusch =>
     nzp != .aperiodic && im != .aperiodic
   | .aperiodic => true
-  | .periodic => false
+  | .periodic => nzp == .periodic && im == .periodic
 
 /-! ### Dependencies between CSI quantities -/
 
@@ -135,10 +137,18 @@ theorem dependsOn_spec :
     CsiQuantity.cqi.dependsOn .cri && CsiQuantity.pmi.dependsOn .ri && CsiQuantity.pmi.dependsOn .cri &&
     CsiQuantity.ri.dependsOn .cri = true := by decide
 
-/-- A CRI is reported for a CSI-RS resource set for channel measurement only if the higher layer
-parameter `repetition` is `off`; with `repetition` `on` no CRI is reported. -/
+/-- The values of `repetition` of an NZP CSI-RS resource set. -/
+inductive Repetition where
+  | setOn
+  | setOff
+  deriving DecidableEq, Repr
+
+/-- A CRI is reported for a CSI-RS resource set for channel measurement if `repetition` is `off`;
+with `repetition` `on` no CRI is reported. -/
 @[req "REQ-38214-5.2.1.4-019" "REQ-38214-5.2.1.4-020"]
-def criReported (repetitionOff : Bool) : Bool := repetitionOff
+def criReported : Repetition → Bool
+  | .setOff => true
+  | .setOn => false
 
 /-- Codebook types for which CRI reporting is possible. -/
 inductive CodebookTypeCri where
@@ -177,10 +187,10 @@ structure GranularityCfg where
   quantity : ReportQuantity
   cqiFormat : FormatIndicator
   pmiFormat : FormatIndicator
-  /-- `codebookType` is `typeII-PortSelection-r17`, `typeII-CJT-PortSelection-r18`,
-  `typeII-Doppler-PortSelection-r18` or `valueOfN-r19` (with the extra condition on the
-  parameter that the equation of the spec omits). -/
-  portSelectionType : Bool
+  /-- The configured `codebookType`, if any. -/
+  codebook : Option CsiReportRules.Codebook
+  /-- The parameter `M` of the Release 17 and later port selection codebooks. -/
+  m : Nat
   /-- `subbandSizeCJTC` is `wideband`. -/
   cjtcWideband : Bool
 
@@ -192,7 +202,9 @@ def GranularityCfg.isWidebandCqiPmi (c : GranularityCfg) : Bool :=
   match c.quantity with
   | .criRiPmiCqi =>
     (c.cqiFormat == .wideband && c.pmiFormat == .wideband) ||
-      (c.portSelectionType && c.cqiFormat == .wideband)
+      (c.codebook.any (fun cb => [CsiReportRules.Codebook.typeIIPortSelectionR17,
+          .typeIICjtPortSelectionR18, .typeIIDopplerPortSelectionR18, .valueOfNr19].contains cb) &&
+        c.m == 1 && c.cqiFormat == .wideband)
   | .criRiLiPmiCqi => c.cqiFormat == .wideband && c.pmiFormat == .wideband
   | .criRiI1 => true
   | .criRiCqi | .criRiI1Cqi => c.cqiFormat == .wideband
@@ -227,10 +239,12 @@ def GranularityCfg.isWideband (c : GranularityCfg) : Bool :=
 /-- Sub-band frequency granularity is the complement of wideband granularity. -/
 def GranularityCfg.isSubband (c : GranularityCfg) : Bool := !c.isWideband
 
-/-- A bandwidth part with fewer than 24 PRBs is expected to be used with a wideband setting. -/
+/-- A setting for a bandwidth part with fewer than 24 PRBs is expected to have wideband
+granularity and, if a codebook type applies, `typeI-SinglePanel`. -/
 @[req "REQ-38214-5.2.1.4-068"]
-def bwpGranularityExpected (nPrb : Nat) (c : GranularityCfg) : Bool :=
-  24 ≤ nPrb || c.isWideband
+def bwpGranularityExpected (nPrb : Nat) (c : GranularityCfg)
+    (codebookOtherThanTypeISinglePanel : Bool) : Bool :=
+  24 ≤ nPrb || (c.isWideband && !codebookOtherThanTypeISinglePanel)
 
 /-- Reports of a CSI-RS resource indicator quantities are always wideband: L1-RSRP style reports
 have no sub-band variant. -/
@@ -244,15 +258,13 @@ theorem beam_reports_wideband (c : GranularityCfg) (h : c.quantity = .criRsrp) :
 /-- Periodic or semi-persistent report on PUCCH: `(N_slot^{frame,μ} · n_f + n_s − T_offset) mod
 T_CSI = 0` with `N_slot^{frame,μ}` slots per frame of the UL BWP, system frame number `n_f`,
 slot `n_s` in the frame, periodicity `T_CSI` and offset `T_offset` of `reportSlotConfig`. -/
-@[req "REQ-38214-5.2.1.4-022" "REQ-38214-5.2.1.4-023"
-  "REQ-38214-5.2.1.4-024" "REQ-38214-5.2.1.4-025"]
+@[req "REQ-38214-5.2.1.4-023" "REQ-38214-5.2.1.4-024"]
 def periodicReportSlot (slotsPerFrame nf ns tCsi tOff : Nat) : Bool :=
   (((slotsPerFrame * nf + ns : Nat) : Int) - tOff) % (tCsi : Int) == 0
 
 /-- Semi-persistent report on PUSCH: same equation with the frame and slot of the initial
 semi-persistent PUSCH transmission of the activating DCI in place of `T_offset`. -/
-@[req "REQ-38214-5.2.1.4-026" "REQ-38214-5.2.1.4-027"
-  "REQ-38214-5.2.1.4-028" "REQ-38214-5.2.1.4-029"]
+@[req "REQ-38214-5.2.1.4-027" "REQ-38214-5.2.1.4-028" "REQ-38214-5.2.1.4-029"]
 def spPuschReportSlot (slotsPerFrame nf ns tCsi nfInit nsInit : Nat) : Bool :=
   (((slotsPerFrame * nf + ns : Nat) : Int) - ((slotsPerFrame * nfInit + nsInit : Nat) : Int)) %
     (tCsi : Int) == 0
@@ -292,8 +304,7 @@ inductive UlDciFormat where
 /-- Choice of the slot offset list: `reportSlotOffsetListDCI-0-2` for DCI format 0_2 if
 configured, `reportSlotOffsetListDCI-0-1` for DCI format 0_1 or 0_3 if configured, otherwise the
 default list `reportSlotOffsetList`. -/
-@[req "REQ-38214-5.2.1.4-030" "REQ-38214-5.2.1.4-031"
-  "REQ-38214-5.2.1.4-032" "REQ-38214-5.2.1.4-033"]
+@[req "REQ-38214-5.2.1.4-031" "REQ-38214-5.2.1.4-032" "REQ-38214-5.2.1.4-033"]
 def reportOffsetListSource (fmt : UlDciFormat) (list02Cfg list01Cfg : Bool) : OffsetListSource :=
   if fmt = .f0_2 ∧ list02Cfg then .dci02List
   else if (fmt = .f0_1 ∨ fmt = .f0_3) ∧ list01Cfg then .dci01List
