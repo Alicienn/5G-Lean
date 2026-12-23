@@ -21,6 +21,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check requirement links (at most 4 ids per @[req])
         run: python3 -I tools/check_req_links.py
+      - name: Test the requirement extractor (no specification needed)
+        run: python3 -I tools/test_extract_reqs.py
       # Only the outputs of this project are cached (.lake/build). The Lean
       # packages are cloned and Mathlib is downloaded by `lake exe cache get`,
       # which is as fast as restoring them. Caching all of .lake took 2.7 GB per

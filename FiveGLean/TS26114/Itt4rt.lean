@@ -250,10 +250,21 @@ def answerProjection (offered supported : List String) : Option String :=
 
 /-- The ranges of `fov` and `fov_center`: azimuth range in [0, 360] degrees, elevation range in
 [0, 180], centre azimuth in [-180, 180), centre elevation in [-90, 90]. -/
-@[req "REQ-26114-Y.6.2.3-001" "REQ-26114-Y.6.2.3-002" "REQ-26114-Y.6.2.3-003"
-  "REQ-26114-Y.6.2.3-004"]
+@[req "REQ-26114-Y.6.2.3-001" "REQ-26114-Y.6.2.3-002" "REQ-26114-Y.6.2.3-003"]
 def validFov (azimuthRange elevationRange : Nat) : Bool :=
   decide (azimuthRange ≤ 360 * 65536) && decide (elevationRange ≤ 180 * 65536)
+
+/-- The preferred FoV of a receiver (azimuth and elevation ranges): within the ranges above and,
+when the capture FoV is known, not larger than it "in one or both" dimensions, read as in at
+least one. -/
+@[req "REQ-26114-Y.6.2.3-004"]
+def validPreferredFov (pfov : Nat × Nat) (cfov : Option (Nat × Nat)) : Bool :=
+  validFov pfov.1 pfov.2 &&
+    cfov.all fun c => decide (pfov.1 ≤ c.1) || decide (pfov.2 ≤ c.2)
+
+#guard validPreferredFov (100, 100) (some (200, 50))
+#guard !validPreferredFov (100, 100) (some (50, 50))
+#guard validPreferredFov (100, 100) none
 
 @[req "REQ-26114-Y.6.2.3-005" "REQ-26114-Y.6.2.3-006" "REQ-26114-Y.6.2.3-007"
   "REQ-26114-Y.6.2.3-008"]

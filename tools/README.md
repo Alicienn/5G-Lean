@@ -46,6 +46,10 @@ do not link them; hand-written links should not either.
   sorted file-name order.
 * **extract_reqs.py** documents its sentence-splitting and skipping rules in its
   header. IDs are `REQ-{tsnodot}-{clause}-{n:03d}`.
+* **Literal angle brackets are text** (XML element names such as `<msg-type>`, URIs, `<`
+  comparisons in formulas); only HTML elements and comments are markup. Which sentences count and
+  how they are numbered is still decided on the text without them (`legacy_normalise`), so ids did
+  not move when this was fixed on 2026-12-23. Tests: `python3 -I tools/test_extract_reqs.py`.
 * **Requirement ids never change.** Lean files cite them, so a change of the
   extraction rules may only add requirements, numbered after the existing ones
   of their clause (see "Recovery rules" in `extract_reqs.py`). Requirements
