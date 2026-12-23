@@ -404,8 +404,8 @@ theorem preserves_afterKeys (c : Ctx) (m : Message) (hm : m.MeasConsistent c) :
     { h with cond := addMods_unique _ _ (Conditional.remove_unique _ _ h.cond) }) ?_
   refine .seq (fun d h => { h with }) ?_
   refine .seq (.seq (.opt fun _ _ d h => { h with })
-    (.seq (.opt fun _ _ d h => h) (.opt fun _ _ d h => { h with }))) ?_
-  refine .seq (fun d h => h) ?_
+    (.seq (.opt fun _ _ d h => { h with }) (.opt fun _ _ d h => { h with }))) ?_
+  refine .seq (fun d h => { h with }) ?_
   refine .seq (.opt fun _ _ d h => { h with }) ?_
   refine .seq (fun d h => { h with }) ?_
   refine .seq (.seq (.opt fun _ _ d h => { h with })

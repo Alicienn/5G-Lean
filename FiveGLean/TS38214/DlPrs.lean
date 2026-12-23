@@ -509,7 +509,7 @@ def prsDurationType1 (slots : List (List Nat)) : Nat :=
 
 /-- Type 2 duration (slot level buffering): `|S| / 2^μ` milliseconds, given here in
 slots of 15 kHz as a pair `(numerator, denominator)`. -/
-@[req "REQ-38214-5.1.6.5-145" "REQ-38214-5.1.6.5-146" "REQ-38214-5.1.6.5-148"
+@[req "REQ-38214-5.1.6.5-145" "REQ-38214-5.1.6.5-148"
   "REQ-38214-5.1.6.5-150"]
 def prsDurationType2 (slotsWithPrs : List Nat) (mu : Nat) : Nat × Nat :=
   (slotsWithPrs.eraseDups.length, 2 ^ mu)

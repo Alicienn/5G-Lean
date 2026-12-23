@@ -96,7 +96,7 @@ theorem associationPeriod_mem (c : Nat) (m : Nat → Bool) (k : Nat)
 
 /-- Table 8.1-2: `N_gap` in symbols for the preamble SCS in kHz (1.25 and 5:
 0; 15, 30, 60, 120: 2; 480: 8; 960: 16). -/
-@[req "REQ-38213-8.1-109" "REQ-38213-8.1-110" "REQ-38213-8.1-111" "REQ-38213-8.1-112"]
+@[req "REQ-38213-8.1-110" "REQ-38213-8.1-111" "REQ-38213-8.1-112"]
 def nGap (scsKhz : Nat) : Option Nat :=
   match scsKhz with
   | 1 | 5 => some 0   -- 1.25 kHz is written as `1` by convention of the caller
