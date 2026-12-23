@@ -76,12 +76,18 @@ structure SnCounterCheckRequest where
   expected : BearerCounts
   deriving DecidableEq, Repr
 
+/-- The SN asks the MN for a counter check: the request names each DRB offloaded to it with
+the PDCP COUNT value it expects. -/
+@[req "REQ-33501-6.10.6-002"]
+def snCounterCheckRequest (offloaded : BearerCounts) : SnCounterCheckRequest :=
+  { expected := offloaded }
+
 /-- The Counter Check message of the MN covers its own bearers and those of the SN. -/
 def mnCounterCheckMessage (mnExpected : BearerCounts) (r : SnCounterCheckRequest) :
     BearerCounts :=
   mnExpected ++ r.expected
 
-@[req "REQ-33501-6.10.6-001" "REQ-33501-6.10.6-002"]
+@[req "REQ-33501-6.10.6-001"]
 theorem sn_bearers_checked (mn : BearerCounts) (r : SnCounterCheckRequest) (b : Nat × Nat)
     (hb : b ∈ r.expected) : b ∈ mnCounterCheckMessage mn r :=
   List.mem_append_right _ hb
@@ -147,10 +153,22 @@ theorem AusfCounter.suspends_at_end : (AusfCounter.use ⟨some 0xFFFF⟩).map (�
   "REQ-33501-6.15.2.2-017"]
 theorem AusfCounter.new_kausf_resets : AusfCounter.onNewKausf.next = some 1 := rfl
 
-/-- The first computation uses 1 and leaves 2 for the next. -/
+/-- The first computation uses 1 and leaves 2 for the next; each further computation moves
+the counter up by one. -/
 @[req "REQ-33501-6.14.2.3-014" "REQ-33501-6.15.2.2-014"]
-theorem AusfCounter.first_use : AusfCounter.onNewKausf.use = some (1, ⟨some 2⟩) := by
-  decide
+theorem AusfCounter.first_use :
+    AusfCounter.onNewKausf.use = some (1, ⟨some 2⟩) ∧
+      ∀ (c c' : AusfCounter) (v w : Nat), c.use = some (v, c') → c'.next = some w →
+        w = v + 1 := by
+  refine ⟨by decide, fun c c' v w h hw => ?_⟩
+  unfold AusfCounter.use at h
+  split at h
+  · cases h
+    simp only at hw
+    split at hw
+    · exact (Option.some.inj hw).symm
+    · cases hw
+  · cases h
 
 /-- The values the AUSF issues in `n` consecutive uses (fewer once it has suspended). -/
 def AusfCounter.issued : Nat → AusfCounter → List Nat
@@ -224,13 +242,6 @@ theorem AusfCounter.issued_le (n : Nat) : ∀ (c : AusfCounter), (∀ w, c.next 
           or_false] at hx
         omega
 
-/-- The value 0 is never used to compute a MAC. -/
-@[req "REQ-33501-6.14.2.3-015" "REQ-33501-6.15.2.2-015"]
-theorem AusfCounter.zero_never_used (n : Nat) : 0 ∉ AusfCounter.onNewKausf.issued n := by
-  intro h
-  have := AusfCounter.issued_ge n AusfCounter.onNewKausf 1 rfl 0 h
-  omega
-
 /-- The UE side. -/
 structure UeCounter where
   stored : Nat := 0
@@ -253,7 +264,8 @@ structure UeKausfCounters where
 
 /-- Storing a newly derived K_AUSF initialises both counters. -/
 @[req "REQ-33501-6.14.2.3-002" "REQ-33501-6.15.2.2-002"]
-def ueOnStoreKausf (kausf : Octets) : UeKausfCounters := { kausf }
+def ueOnStoreKausf (kausf : Octets) : UeKausfCounters :=
+  { kausf, sor := { stored := 0 }, upu := { stored := 0 } }
 
 @[req "REQ-33501-6.14.2.3-009" "REQ-33501-6.14.2.3-010" "REQ-33501-6.14.2.3-003"]
 def ueSorAccept (u : UeCounter) (counter : Nat) (macOk : Bool) : Option UeCounter :=
@@ -287,6 +299,17 @@ theorem UeCounter.accept_increases (u u' : UeCounter) (c : Nat) (m : Bool)
     rename_i hh
     exact hh.1
   · simp at h
+
+/-- The value 0 is never used to compute a MAC: the AUSF never issues it, and the counter
+that the UE stores, and uses for its own MAC, is one it accepted, which is above 0. -/
+@[req "REQ-33501-6.14.2.3-015" "REQ-33501-6.15.2.2-015"]
+theorem AusfCounter.zero_never_used (n : Nat) (u u' : UeCounter) (c : Nat) (macOk : Bool) :
+    0 ∉ AusfCounter.onNewKausf.issued n ∧ (u.accept c macOk = some u' → 0 < u'.stored) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have := AusfCounter.issued_ge n AusfCounter.onNewKausf 1 rfl 0 h
+    omega
+  · have := UeCounter.accept_increases u u' c macOk h
+    omega
 
 /-- The UE processes a list of messages with valid MACs in order. -/
 def UeCounter.acceptAll (u : UeCounter) : List Nat → Option UeCounter
