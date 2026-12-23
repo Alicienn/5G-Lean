@@ -376,4 +376,136 @@ theorem onSetupRequest_one_reply (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (ta 
       simp only [amf_uses_peerMsgs, amf_releaseConns_peerMsgs, List.append_nil] <;>
       simp [peerMsgs, Amf.send, Amf.eff, mkMsg, NgMsg.lift]
 
+/-! ## Procedure order and Time to Wait -/
+
+/-- NG Setup is the first procedure the NG-RAN node initiates: while the setup is not done, no
+trigger of its own sends anything but the NG SETUP REQUEST. The ERROR INDICATION of clause 10
+(`reportError`, and the answer to an incompatible message) is a reaction, not counted here. -/
+@[req "REQ-38413-8.7.1.1-001"]
+theorem ng_setup_first (cfg : GnbCfg) (st : GnbState) (e : GnbEnv) (h : st.phase ≠ .up)
+    (hr : ∀ ids c d, e ≠ .reportError ids c d) (m : NgMsg)
+    (hm : Sum.inl m ∈ (Gnb.onEnv cfg st e).2) : m.ep = .ngSetup := by
+  have hu : (st.phase != .up) = true := by simpa using h
+  cases e with
+  | tick => simp [Gnb.onEnv, Gnb.onTick] at hm
+  | tnlUp => simp [Gnb.onEnv] at hm
+  | startSetup r =>
+    simp only [Gnb.onEnv, Gnb.onStartSetup] at hm
+    split at hm
+    · simp [Gnb.send] at hm; subst hm; rfl
+    · simp [Gnb.eff] at hm
+  | ranConfigUpdate u => simp [Gnb.onEnv, Gnb.onStartRanCfg, hu, Gnb.eff] at hm
+  | initialUe p => simp [Gnb.onEnv, Gnb.onInitialUe, hu, Gnb.eff] at hm
+  | uplinkNas r p u =>
+    simp only [Gnb.onEnv, Gnb.onUplinkNas] at hm
+    split at hm
+    · exact absurd ‹st.phase = .up› h
+    · simp [Gnb.eff] at hm
+  | nasNotDelivered r p c =>
+    simp only [Gnb.onEnv, Gnb.onNasNotDelivered] at hm
+    split at hm
+    · exact absurd ‹st.phase = .up› h
+    · simp [Gnb.eff] at hm
+  | ueCapRetrieved r =>
+    simp only [Gnb.onEnv, Gnb.onUeCapRetrieved] at hm
+    split at hm
+    · split at hm <;> simp [Gnb.eff] at hm
+    · simp at hm
+  | startReset c s => simp [Gnb.onEnv, Gnb.onStartReset, hu, Gnb.eff] at hm
+  | startRemoval i =>
+    have : (st.phase == .up) = false := by simpa using h
+    simp [Gnb.onEnv, Gnb.onStartRemoval, this, Gnb.eff] at hm
+  | uplinkSon ies => simp [Gnb.onEnv, Gnb.onUplinkSon, hu, Gnb.eff] at hm
+  | reportError ids c d => exact absurd rfl (hr ids c d)
+
+/-- The NG-RAN node after `k` seconds. -/
+def gnbAfter (st : GnbState) : Nat → GnbState
+  | 0 => st
+  | k + 1 => (Gnb.onTick (gnbAfter st k)).1
+
+theorem gnbAfter_waitSetup (st : GnbState) (k : Nat) :
+    (gnbAfter st k).waitSetup = st.waitSetup - k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp only [gnbAfter, Gnb.onTick, ih]; omega
+
+theorem gnbAfter_waitRanCfg (st : GnbState) (k : Nat) :
+    (gnbAfter st k).waitRanCfg = st.waitRanCfg - k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp only [gnbAfter, Gnb.onTick, ih]; omega
+
+/-- After an NG SETUP FAILURE with a Time to Wait, no new NG Setup is initiated before at
+least that many seconds have elapsed. -/
+@[req "REQ-38413-8.7.1.3-002"]
+theorem ng_setup_retry_waits (st : GnbState) (m : NgMsg) (c : Cause) (w k : Nat) (r : SetupReq)
+    (hp : st.phase = .setupPending) (hc : (m.find? idCause).bind causeOf = some c)
+    (hw : (m.find? idTimeToWait).bind timeToWaitOf = some w) (hk : k < timeToWaitSeconds w) :
+    let st' := gnbAfter (Gnb.onSetupFailure st m).1 k
+    Gnb.onStartSetup st' r = (st', [Gnb.eff (.refused .ngSetup)]) := by
+  intro st'
+  have h0 : (Gnb.onSetupFailure st m).1.waitSetup = timeToWaitSeconds w := by
+    simp [Gnb.onSetupFailure, hp, hc, hw]
+  have h1 : (st'.waitSetup == 0) = false := by
+    simp only [st', gnbAfter_waitSetup, h0, beq_eq_false_iff_ne, ne_eq]; omega
+  simp [Gnb.onStartSetup, h1]
+
+/-- After a RAN CONFIGURATION UPDATE FAILURE with a Time to Wait, no new RAN Configuration
+Update is initiated before at least that many seconds have elapsed. -/
+@[req "REQ-38413-8.7.2.3-002"]
+theorem ran_cfg_retry_waits (st : GnbState) (m p : NgMsg) (c : Cause) (w k : Nat)
+    (u : RanCfgUpdate) (hp : st.ranCfgPending = some p)
+    (hc : (m.find? idCause).bind causeOf = some c)
+    (hw : (m.find? idTimeToWait).bind timeToWaitOf = some w) (hk : k < timeToWaitSeconds w) :
+    let st' := gnbAfter (Gnb.onRanCfgFailure st m).1 k
+    Gnb.onStartRanCfg st' u = (st', [Gnb.eff (.refused .ranConfigurationUpdate)]) := by
+  intro st'
+  have h0 : (Gnb.onRanCfgFailure st m).1.waitRanCfg = timeToWaitSeconds w := by
+    simp [Gnb.onRanCfgFailure, hp, hc, hw]
+  have h1 : (st'.waitRanCfg != 0) = true := by
+    simp only [st', gnbAfter_waitRanCfg, h0, bne_iff_ne, ne_eq]; omega
+  simp [Gnb.onStartRanCfg, h1]
+
+/-- The AMF after `k` seconds. -/
+def amfAfter (st : AmfState) : Nat → AmfState
+  | 0 => st
+  | k + 1 => (Amf.onTick (amfAfter st k)).1
+
+theorem amfAfter_waitCfg (st : AmfState) (k : Nat) : (amfAfter st k).waitCfg = st.waitCfg - k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp only [amfAfter, Amf.onTick, ih]; omega
+
+/-- After an AMF CONFIGURATION UPDATE FAILURE with a Time to Wait, no new AMF Configuration
+Update is initiated before at least that many seconds have elapsed. -/
+@[req "REQ-38413-8.7.3.3-002"]
+theorem amf_cfg_retry_waits (st : AmfState) (m p : NgMsg) (c : Cause) (w k : Nat)
+    (u : AmfCfgUpdate) (hp : st.cfgPending = some p)
+    (hc : (m.find? idCause).bind causeOf = some c)
+    (hw : (m.find? idTimeToWait).bind timeToWaitOf = some w) (hk : k < timeToWaitSeconds w) :
+    let st' := amfAfter (Amf.onCfgUpdateFailure st m).1 k
+    Amf.onStartCfgUpdate st' u = (st', [Amf.eff (.refused .amfConfigurationUpdate)]) := by
+  intro st'
+  have h0 : (Amf.onCfgUpdateFailure st m).1.waitCfg = timeToWaitSeconds w := by
+    simp [Amf.onCfgUpdateFailure, hp, hc, hw]
+  have h1 : (st'.waitCfg != 0) = true := by
+    simp only [st', amfAfter_waitCfg, h0, bne_iff_ne, ne_eq]; omega
+  simp [Amf.onStartCfgUpdate, h1]
+
+/-! ## RAN node names -/
+
+/-- A RAN Node Name received is stored. -/
+@[req "REQ-38413-8.7.2.2-006"]
+theorem ran_node_name_stored (dec : OpenDec) (m : NgMsg) (old : RanInfo) (n : List Nat)
+    (h : m.find? idRANNodeName = some (.chars n)) : (Amf.ranInfoOf dec m old).name = some n := by
+  simp [Amf.ranInfoOf, h]
+
+/-- An Extended RAN Node Name received is stored and is the name by which the node is known,
+whatever RAN Node Name comes with it. -/
+@[req "REQ-38413-8.7.2.2-007"]
+theorem extended_ran_node_name_used (dec : OpenDec) (m : NgMsg) (old : RanInfo) (n : List Nat)
+    (h : m.find? idExtendedRANNodeName = some (.chars n)) :
+    Amf.RanInfo.displayName (Amf.ranInfoOf dec m old) = some n := by
+  simp [Amf.ranInfoOf, Amf.RanInfo.displayName, h]
+
 end FiveGLean.TS38413.Iface

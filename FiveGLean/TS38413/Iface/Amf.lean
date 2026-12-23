@@ -29,7 +29,7 @@ def eiFor (c : EiContent) : List Out := (c.toMsg.map send).toList
 def diagOf (m : NgMsg) : CritDiag := ⟨some m.ep.code, some m.kind, some m.ep.crit, []⟩
 
 def incompatible (st : AmfState) (m : NgMsg) : R :=
-  (st, eiFor { cause := some notCompatible, diag := some (diagOf m) })
+  (st, eiFor { ids := ueIdsOf m, cause := some notCompatible, diag := some (diagOf m) })
 
 def uses (cfg : AmfCfg) (m : NgMsg) (always cond : List Nat) : List Out :=
   (usedIes cfg.supports m always cond).map fun i => eff (.useIe m.ep i.id i.val)
@@ -97,7 +97,7 @@ def onInitialUe (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
 /-- DOWNLINK NAS TRANSPORT to send. If the UE-associated logical NG-connection is not
 established the AMF allocates a unique AMF UE NGAP ID; the UE-AMBR is included when the AMF has
 not sent it previously. -/
-@[req "REQ-38413-8.6.2.2-001" "REQ-38413-8.6.2.2-011"]
+@[req "REQ-38413-8.6.2.2-011"]
 def onDownlinkNas (st : AmfState) (d : DlNas) : R :=
   if st.phase != .up then (st, [eff (.refused .downlinkNASTransport)]) else
   let (conns, amf, nextAmf) :=
@@ -136,7 +136,6 @@ def onUplinkNas (st : AmfState) (m : NgMsg) : R :=
     | none => (st', [eff (.procedureFailed .uplinkNASTransport)])
 
 /-- NAS NON DELIVERY INDICATION: the non-delivered NAS message and the cause are reported. -/
-@[req "REQ-38413-8.6.4.2-001"]
 def onNasNonDelivery (st : AmfState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
   checkIds st m fun a r st' =>
@@ -158,6 +157,7 @@ def rerouteMsg (ran : Nat) (amf : Option Nat) (initialUe setId : Val)
 
 /-- The RAT kinds indicated by an NG SETUP REQUEST: the node type of the Global RAN Node ID
 (0 NR, 1 ng-eNB, 2 N3IWF) and A-IoT (3). "A-IoT only" removes the base RAT. -/
+@[req "REQ-38413-8.7.1.2-023"]
 def ratsOf (m : NgMsg) : List Nat :=
   let base := match m.find? idGlobalRANNodeID with
     | some (.choice i _) => [i]
@@ -180,6 +180,7 @@ def ranInfoOf (dec : OpenDec) (m : NgMsg) (old : RanInfo) : RanInfo :=
     extName := chars idExtendedRANNodeName old.extName
     tacs := (ta.bind supportedTacsOf).getD old.tacs
     plmns := (ta.bind broadcastPlmnsOf).getD old.plmns
+    supportedTAs := ta.or old.supportedTAs
     configuredTacs := match ta with | some v => configuredTacIndicated v | none => old.configuredTacs
     pagingDrx := (m.find? idDefaultPagingDRX).bind enum? |>.or old.pagingDrx
     nbIotDrx := (m.find? idNBIoTDefaultPagingDRX).bind enum? |>.or old.nbIotDrx
@@ -190,8 +191,7 @@ def ranInfoOf (dec : OpenDec) (m : NgMsg) (old : RanInfo) : RanInfo :=
 
 /-- The name by which the NG-RAN node is known: the Extended RAN Node Name when present
 (the RAN Node Name is then ignored). -/
-@[req "REQ-38413-8.7.1.2-009" "REQ-38413-8.7.1.2-010" "REQ-38413-8.7.2.2-006"
-  "REQ-38413-8.7.2.2-007"]
+@[req "REQ-38413-8.7.1.2-009" "REQ-38413-8.7.1.2-010"]
 def RanInfo.displayName (r : RanInfo) : Option (List Nat) := r.extName.or r.name
 
 /-- The application data of an NG SETUP REQUEST or RAN CONFIGURATION UPDATE that the AMF uses
@@ -203,11 +203,10 @@ def ranCond : List Nat := [idAdditionalULI, idAIoTSupport, idSupportedTAList, id
 /-- NG SETUP REQUEST. A request is rejected when no PLMN/SNPN is identified or no RAT is
 supported, or when the AMF cannot accept it; otherwise the configuration data of the node is
 replaced, and the UE contexts are re-initialised unless both nodes agree to retain them. -/
-@[req "REQ-38413-8.7.1.1-001" "REQ-38413-8.7.1.2-001" "REQ-38413-8.7.1.2-002"
-  "REQ-38413-8.7.1.2-005" "REQ-38413-8.7.1.2-012" "REQ-38413-8.7.1.2-013"
-  "REQ-38413-8.7.1.2-014" "REQ-38413-8.7.1.2-017" "REQ-38413-8.7.1.2-020" "REQ-38413-8.7.1.2-022"
-  "REQ-38413-8.7.1.2-023" "REQ-38413-8.7.1.3-001" "REQ-38413-8.7.1.4-001"
-  "REQ-38413-8.7.1.4-002"]
+@[req "REQ-38413-8.7.1.2-001" "REQ-38413-8.7.1.2-002" "REQ-38413-8.7.1.2-003"
+  "REQ-38413-8.7.1.2-005" "REQ-38413-8.7.1.2-012" "REQ-38413-8.7.1.2-014"
+  "REQ-38413-8.7.1.2-018" "REQ-38413-8.7.1.2-020" "REQ-38413-8.7.1.3-001"
+  "REQ-38413-8.7.1.4-001" "REQ-38413-8.7.1.4-002"]
 def onSetupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   let reject (c : Cause) (w : Option Nat) : R :=
     (st, [send (setupFailureMsg c w), eff (.setupRejected c)])
@@ -247,8 +246,7 @@ def ranUpdateFailureMsg (c : Cause) (w : Option Nat) : NgMsg :=
 overwrites the whole list; TNL associations to remove are removed (if supported). The update
 does not affect the UE-related contexts. -/
 @[req "REQ-38413-8.7.2.2-001" "REQ-38413-8.7.2.2-002" "REQ-38413-8.7.2.2-003"
-  "REQ-38413-8.7.2.2-004" "REQ-38413-8.7.2.2-005" "REQ-38413-8.7.2.2-008"
-  "REQ-38413-8.7.2.2-009" "REQ-38413-8.7.2.2-010" "REQ-38413-8.7.2.2-011"
+  "REQ-38413-8.7.2.2-005" "REQ-38413-8.7.2.2-008" "REQ-38413-8.7.2.2-010"
   "REQ-38413-8.7.2.2-012" "REQ-38413-8.7.2.2-013" "REQ-38413-8.7.2.2-014"
   "REQ-38413-8.7.2.2-015" "REQ-38413-8.7.2.3-001"]
 def onRanCfgUpdate (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
@@ -291,7 +289,7 @@ def amfCfgUpdateMsg (u : AmfCfgUpdate) : NgMsg :=
 
 /-- Initiation of an AMF Configuration Update; while a previous update has no outcome only an
 identical update may be re-initiated; none while a Time to Wait runs. -/
-@[req "REQ-38413-8.7.3.3-002" "REQ-38413-8.7.3.4-001"]
+@[req "REQ-38413-8.7.3.4-001"]
 def onStartCfgUpdate (st : AmfState) (u : AmfCfgUpdate) : R :=
   let msg := amfCfgUpdateMsg u
   if st.phase != .up || st.waitCfg != 0 then (st, [eff (.refused .amfConfigurationUpdate)])
@@ -311,7 +309,6 @@ def onCfgUpdateAck (st : AmfState) : R :=
   | some _ => ({ st with cfgPending := none }, [eff (.updateAccepted .amfConfigurationUpdate)])
   | none => (st, [eff (.localError .amfConfigurationUpdate)])
 
-@[req "REQ-38413-8.7.3.3-002"]
 def onCfgUpdateFailure (st : AmfState) (m : NgMsg) : R :=
   match st.cfgPending, (m.find? idCause).bind causeOf with
   | some _, some c =>
@@ -358,7 +355,8 @@ def onErrorIndication (st : AmfState) (m : NgMsg) : R :=
   | none => (st, [eff (.procedureFailed .errorIndication)])
 
 def unavailVal (u : Unavail) : Val :=
-  mkSeq [some (guamiVal u.guami), if u.timer then some (.enum 0) else none, u.backup, none]
+  mkSeq [some (guamiVal u.guami), if u.timer then some (.enum 0) else none, u.backup,
+    u.extBackup.map fun n => .seqOf [extItemVal idExtendedBackupAMFName .ignore (extendedNameVal n)]]
 
 def onStatusIndication (st : AmfState) (items : List Unavail) : R :=
   if st.phase != .up || items.isEmpty then (st, [eff (.refused .amfStatusIndication)])
@@ -413,14 +411,17 @@ def sonTarget (cfg : AmfCfg) (ulId : Nat) (v : Val) : SonTarget :=
   else .node v
 
 /-- UPLINK RAN CONFIGURATION TRANSFER: each SON IE is transferred transparently toward its
-target (a DOWNLINK RAN CONFIGURATION TRANSFER). -/
+target: the SON Configuration Transfer to the NG-RAN node (a DOWNLINK RAN CONFIGURATION
+TRANSFER), the EN-DC and Inter-system ones towards an MME serving the target eNB. -/
 @[req "REQ-38413-8.8.1.2-001" "REQ-38413-8.8.1.2-003"
   "REQ-38413-8.8.1.2-004"]
 def onUplinkSon (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
-  (st, sonPairs.filterMap fun (u, d) =>
-    (m.find? u).map fun v => eff (.forwardSon (sonTarget cfg u v)
-      (mkMsg .downlinkRANConfigurationTransfer .initiating [ie d .ignore v])))
+  (st, sonPairs.filterMap fun (u, d) => (m.find? u).map fun v =>
+    if u == idSONConfigurationTransferUL then
+      eff (.forwardSon (sonTarget cfg u v)
+        (mkMsg .downlinkRANConfigurationTransfer .initiating [ie d .ignore v]))
+    else eff (.forwardSonToMme u v))
 
 /-- DOWNLINK RAN CONFIGURATION TRANSFER to send. -/
 def onDownlinkSon (st : AmfState) (ies : List NgIE) : R :=

@@ -433,7 +433,6 @@ def insertAt? {α : Type} (idx : Nat) (val : α) (items : List α) : Option (Lis
   else none
 
 /-- Inserting beyond the array length fails (`REQ-29571-5.2.3.3-003`). -/
-@[req "REQ-29571-5.2.3.3-003"]
 theorem insertAt?_gt_length {α : Type} (idx : Nat) (val : α) (items : List α)
     (h : items.length < idx) : insertAt? idx val items = none := by
   have hle : ¬ idx ≤ items.length := Nat.not_le_of_gt h
@@ -547,7 +546,6 @@ def jsonMoveTokens (doc : JsonValue) (fromToks pathToks : List String) : Option 
       | some removed => jsonAddTokens removed pathToks val
 
 /-- Moving a location into one of its descendants is rejected. -/
-@[req "REQ-29571-5.2.3.3-006"]
 theorem jsonMoveTokens_rejects_proper_prefix (doc : JsonValue) (fromToks pathToks : List String)
     (h : isProperTokenPrefix fromToks pathToks = true) :
     jsonMoveTokens doc fromToks pathToks = none := by
@@ -1000,11 +998,12 @@ def isValidMacAddr48Rm : MacAddr48Rm → Bool
 /-- Table 5.2.2-1: `SupportedFeatures` — hexadecimal bitmask string (MSB first). -/
 abbrev SupportedFeatures := String
 
-/-- Validity predicate for `SupportedFeatures`: non-empty string of hexadecimal
-digits (`0-9`, `a-f`, `A-F`), each encoding 4 feature flags. -/
-@[req "REQ-29571-5.2.2-003" "REQ-29571-5.2.2-004"]
+/-- Validity predicate for `SupportedFeatures`: a string of hexadecimal digits
+(`0-9`, `a-f`, `A-F`), each encoding 4 feature flags. The empty string (no
+feature) matches the pattern `^[A-Fa-f0-9]*$`. -/
+@[req "REQ-29571-5.2.2-003"]
 def isValidSupportedFeatures (s : SupportedFeatures) : Bool :=
-  !s.isEmpty && s.toList.all isHexChar
+  s.toList.all isHexChar
 
 /-- Decodes one hexadecimal character into the 4-bit support flags
 `(feature n+3, feature n+2, feature n+1, feature n)` per Table 5.2.2-3. -/
@@ -1052,7 +1051,6 @@ def isUriSchemeChar (c : Char) : Bool :=
   isAsciiAlnum c || c == '+' || c == '-' || c == '.'
 
 /-- Validates percent-encoding sequences (`%HH`) across a character list. -/
-@[req "REQ-29571-5.2.2-006"]
 def hasValidPercentEncoding : List Char → Bool
   | [] => true
   | '%' :: h1 :: h2 :: rest => isHexChar h1 && isHexChar h2 && hasValidPercentEncoding rest
@@ -1083,7 +1081,6 @@ abbrev Uri := String
 
 /-- Validity predicate for `Uri`: valid RFC 3986 scheme followed by `:`, allowed
 URI characters, and well-formed `%HH` percent-encoding. -/
-@[req "REQ-29571-5.2.2-006"]
 def isValidUri (s : Uri) : Bool :=
   let cs := s.toList
   match cs with
@@ -1223,7 +1220,6 @@ def isValidCMsisdnRm : CMsisdnRm → Bool
 abbrev MonthOfYear := Int
 
 /-- Validity predicate for `MonthOfYear`. -/
-@[req "REQ-29571-5.2.2-009" "REQ-29571-5.2.2-010"]
 def isValidMonthOfYear (m : MonthOfYear) : Bool :=
   1 ≤ m && m ≤ 12
 
@@ -1248,7 +1244,6 @@ def monthOfYearName? : MonthOfYear → Option String
 abbrev DayOfWeek := Int
 
 /-- Validity predicate for `DayOfWeek`. -/
-@[req "REQ-29571-5.2.2-011" "REQ-29571-5.2.2-012"]
 def isValidDayOfWeek (d : DayOfWeek) : Bool :=
   1 ≤ d && d ≤ 7
 
@@ -1321,7 +1316,6 @@ def Fqdn.equiv (a b : Fqdn) : Bool :=
   asciiToLower a == asciiToLower b
 
 /-- Case-insensitive equivalence is reflexive. -/
-@[req "REQ-29571-5.2.2-013"]
 theorem Fqdn.equiv_refl (a : Fqdn) : Fqdn.equiv a a = true := by
   simp [Fqdn.equiv]
 
@@ -1601,9 +1595,14 @@ def isValidApiVersionInUri (s : String) : Bool :=
   | 'v' :: rest => !rest.isEmpty && rest.all isAsciiDigit
   | _ => false
 
+/-- The `reason` of a failed PATCH operation: the message followed by the array
+index of the operation, in the form of the example of the specification. -/
+@[req "REQ-29571-5.2.4.6-006" "REQ-29571-5.2.4.18-001"]
+def failedOpReason (message : String) (index : Nat) : String :=
+  message ++ " [failed operation index: " ++ toString index ++ "]"
+
 /-- Checks whether a human-readable `reason` string includes a PATCH failed
 operation index tag (`"[failed operation index: <digits>]"`). -/
-@[req "REQ-29571-5.2.4.6-006" "REQ-29571-5.2.4.18-001"]
 def hasFailedOpIndex (reason : String) : Bool :=
   let tag := "[failed operation index: ".toList
   let rec go : List Char → Bool
@@ -1627,7 +1626,6 @@ inductive InvalidParamKind where
   deriving DecidableEq, Repr
 
 /-- Formats a JSON body parameter name as a JSON Pointer. -/
-@[req "REQ-29571-5.2.4.6-001"]
 def formatJsonPointerParam (ptr : String) : String := ptr
 
 /-- Formats an HTTP header parameter name with the `"header: "` prefix. -/
@@ -1647,7 +1645,6 @@ def formatPathVarParam (name : String) : String := "{" ++ name ++ "}"
 def formatAccessTokenClaimParam (name : String) : String := "access-token-claim: " ++ name
 
 /-- Checks whether `s` encodes a non-empty JSON Pointer invalid parameter name. -/
-@[req "REQ-29571-5.2.4.6-001"]
 def isValidJsonPointerParam (s : String) : Bool :=
   !s.isEmpty && isValidJsonPointer s
 
@@ -1723,14 +1720,12 @@ def InvalidParam.valid (p : InvalidParam) : Bool :=
   isValidInvalidParamName p.param
 
 /-- Checks whether a PATCH-related `InvalidParam` carries a failed operation index. -/
-@[req "REQ-29571-5.2.4.6-006"]
 def InvalidParam.hasPatchFailureIndex (p : InvalidParam) : Bool :=
   match p.reason with
   | some r => hasFailedOpIndex r
   | none => false
 
 /-- An `InvalidParam` without `reason` reports no PATCH failed operation index. -/
-@[req "REQ-29571-5.2.4.6-006"]
 theorem InvalidParam.hasPatchFailureIndex_none (param : String) :
     InvalidParam.hasPatchFailureIndex { param, reason := none } = false := rfl
 
@@ -1788,8 +1783,7 @@ def ProblemDetails.supportedApiVersionsFormatValid (p : ProblemDetails) : Bool :
   | some vs => !vs.isEmpty && vs.all isValidApiVersionInUri
 
 /-- Validity predicate for `ProblemDetails` checking field formats and cardinalities. -/
-@[req "REQ-29571-5.2.4.1-004" "REQ-29571-5.2.4.1-010"
-      "REQ-29571-5.2.4.1-012" "REQ-29571-5.2.4.1-013"]
+@[req "REQ-29571-5.2.4.1-013"]
 def ProblemDetails.valid (p : ProblemDetails) : Bool :=
   (match p.type with | none => true | some u => isValidUri u) &&
   (match p.instanceUri with | none => true | some u => isValidUri u) &&
@@ -1804,7 +1798,6 @@ def ProblemDetails.titleConsistent (a b : ProblemDetails) : Bool :=
   if a.type == b.type then a.title == b.title else true
 
 /-- A `ProblemDetails` value is always title-consistent with itself. -/
-@[req "REQ-29571-5.2.4.1-001"]
 theorem ProblemDetails.titleConsistent_refl (a : ProblemDetails) :
     ProblemDetails.titleConsistent a a = true := by
   simp [ProblemDetails.titleConsistent]
@@ -1822,7 +1815,6 @@ def ProblemDetails.supportedFeaturesPresentInContext (ctx : ProblemDetailsContex
   !(ctx.unsupportedQueryParam && ctx.serviceDefinesFeatures) || p.supportedFeatures.isSome
 
 /-- Checks that `supportedFeatures` is `"0"` when the producer supports no features. -/
-@[req "REQ-29571-5.2.4.1-004"]
 def ProblemDetails.supportedFeaturesValueValid (ctx : ProblemDetailsContext)
     (p : ProblemDetails) : Bool :=
   match p.supportedFeatures with
@@ -1871,6 +1863,7 @@ def ProblemDetails.supportedApiVersionsValidInContext (ctx : ProblemDetailsConte
   | some vs =>
     ctx.scpMajorVersionMismatch &&
     !ctx.knownMajorApiVersions.isEmpty &&
+    !vs.isEmpty &&
     vs.all (fun v => ctx.knownMajorApiVersions.contains v)
 
 /-- Checks context rule for `noProfileMatchInfo`. -/
@@ -1941,8 +1934,7 @@ structure PatchItem where
 
 /-- Validity predicate for `PatchItem`: validates JSON Pointer syntax and
 operation-dependent presence of `from` and `value` (allowing `null`). -/
-@[req "REQ-29571-5.2.4.3-001" "REQ-29571-5.2.4.3-002"
-      "REQ-29571-5.2.4.3-003" "REQ-29571-5.2.4.3-005"]
+@[req "REQ-29571-5.2.4.3-001" "REQ-29571-5.2.4.3-002" "REQ-29571-5.2.4.3-003"]
 def PatchItem.valid (item : PatchItem) : Bool :=
   isValidJsonPointer item.path &&
   (match item.op with
@@ -1960,7 +1952,7 @@ def PatchItem.valid (item : PatchItem) : Bool :=
 
 /-- Type-checked validity predicate for `PatchItem`, verifying that `value` matches
 the target resource's JSON type (or is `null`). -/
-@[req "REQ-29571-5.2.4.3-004" "REQ-29571-5.2.4.3-005"]
+@[req "REQ-29571-5.2.4.3-005"]
 def PatchItem.validWithType (item : PatchItem) (expected : JsonType) : Bool :=
   item.valid &&
   match item.value with
@@ -1969,7 +1961,6 @@ def PatchItem.validWithType (item : PatchItem) (expected : JsonType) : Bool :=
   | some v => v.kind == expected
 
 /-- `null` is always accepted as `PatchItem.value` for `add`/`replace`/`test`. -/
-@[req "REQ-29571-5.2.4.3-005"]
 theorem PatchItem.null_allowed_validWithType (op : PatchOperation) (path : String)
     (expected : JsonType) (hPath : isValidJsonPointer path = true)
     (hOp : op = .add ∨ op = .replace ∨ op = .test) :
@@ -2026,7 +2017,7 @@ def ChangeItem.valid (item : ChangeItem) : Bool :=
 
 /-- Type-checked validity predicate for `ChangeItem`, verifying that `newValue`
 matches the target resource's JSON type (or is `null`). -/
-@[req "REQ-29571-5.2.4.8-004" "REQ-29571-5.2.4.8-005"]
+@[req "REQ-29571-5.2.4.8-005"]
 def ChangeItem.validWithType (item : ChangeItem) (expected : JsonType) : Bool :=
   item.valid &&
   match item.newValue with
@@ -2035,7 +2026,6 @@ def ChangeItem.validWithType (item : ChangeItem) (expected : JsonType) : Bool :=
   | some v => v.kind == expected
 
 /-- `null` is always accepted as `ChangeItem.newValue` for `ADD`/`REPLACE`. -/
-@[req "REQ-29571-5.2.4.8-005"]
 theorem ChangeItem.validWithType_null_allowed (op : ChangeType) (path : String)
     (expected : JsonType) (hPath : isValidJsonPointer path = true)
     (hOp : op = .add ∨ op = .replace) :
@@ -2087,12 +2077,10 @@ def NotifyItem.valid (n : NotifyItem) : Bool :=
 
 /-- Two `NotifyItem` values targeting the same resource are semantically equivalent
 on `doc` when applying their change lists yields the same resulting document. -/
-@[req "REQ-29571-5.2.4.9-001"]
 def NotifyItem.equivalentOn (doc : JsonValue) (a b : NotifyItem) : Bool :=
   a.resourceId == b.resourceId && applyChanges doc a.changes == applyChanges doc b.changes
 
 /-- Semantic equivalence of `NotifyItem` values is reflexive on any document. -/
-@[req "REQ-29571-5.2.4.9-001"]
 theorem NotifyItem.equivalentOn_refl (doc : JsonValue) (a : NotifyItem) :
     NotifyItem.equivalentOn doc a a = true := by
   simp [NotifyItem.equivalentOn]
@@ -2128,7 +2116,6 @@ def CnfUnit.eval (env : String → JsonValue → Bool) (u : CnfUnit) : Bool :=
   u.cnfUnit.any (Atom.eval env)
 
 /-- An empty `CnfUnit` evaluates to `false` (OR identity). -/
-@[req "REQ-29571-5.2.4.13-001"]
 theorem CnfUnit.eval_nil (env : String → JsonValue → Bool) :
     CnfUnit.eval env ⟨[]⟩ = false := rfl
 
@@ -2147,7 +2134,6 @@ def DnfUnit.eval (env : String → JsonValue → Bool) (u : DnfUnit) : Bool :=
   u.dnfUnit.all (Atom.eval env)
 
 /-- An empty `DnfUnit` evaluates to `true` (AND identity). -/
-@[req "REQ-29571-5.2.4.14-001"]
 theorem DnfUnit.eval_nil (env : String → JsonValue → Bool) :
     DnfUnit.eval env ⟨[]⟩ = true := rfl
 
@@ -2166,7 +2152,6 @@ def Cnf.eval (env : String → JsonValue → Bool) (c : Cnf) : Bool :=
   c.cnfUnits.all (CnfUnit.eval env)
 
 /-- An empty `Cnf` evaluates to `true` (AND identity). -/
-@[req "REQ-29571-5.2.4.11-001"]
 theorem Cnf.eval_nil (env : String → JsonValue → Bool) :
     Cnf.eval env ⟨[]⟩ = true := rfl
 
@@ -2185,7 +2170,6 @@ def Dnf.eval (env : String → JsonValue → Bool) (d : Dnf) : Bool :=
   d.dnfUnits.any (DnfUnit.eval env)
 
 /-- An empty `Dnf` evaluates to `false` (OR identity). -/
-@[req "REQ-29571-5.2.4.12-001"]
 theorem Dnf.eval_nil (env : String → JsonValue → Bool) :
     Dnf.eval env ⟨[]⟩ = false := rfl
 
@@ -2241,14 +2225,12 @@ def ReportItem.valid (r : ReportItem) : Bool :=
   isValidJsonPointer r.path
 
 /-- Checks whether `ReportItem.reason` identifies a failed PATCH operation index. -/
-@[req "REQ-29571-5.2.4.18-001"]
 def ReportItem.hasPatchFailureIndex (r : ReportItem) : Bool :=
   match r.reason with
   | some s => hasFailedOpIndex s
   | none => false
 
 /-- A `ReportItem` without `reason` reports no PATCH failed operation index. -/
-@[req "REQ-29571-5.2.4.18-001"]
 theorem ReportItem.hasPatchFailureIndex_none (path : String) :
     ReportItem.hasPatchFailureIndex { path, reason := none } = false := rfl
 
@@ -2279,7 +2261,6 @@ def Property.valid (p : Property) : Bool :=
   | some v => isValidJsonText v
 
 /-- A `Property` with a non-empty name and omitted `value` is valid. -/
-@[req "REQ-29571-5.2.4.20-001"]
 theorem Property.valid_none_value (name : String) (req : Option Bool) (rx : Option String)
     (hName : !name.isEmpty = true) :
     Property.valid { name, required := req, regex := rx, value := none } = true := by
@@ -2309,27 +2290,23 @@ def HalTemplate.resolveContentType (recognized : List String) (raw : Option Stri
   | none => "application/json"
 
 /-- Validity predicate for `HalTemplate` (`properties`, when present, is `1..N` valid items). -/
-@[req "REQ-29571-5.2.4.19-001" "REQ-29571-5.2.4.19-003" "REQ-29571-5.2.4.19-005"]
 def HalTemplate.valid (t : HalTemplate) : Bool :=
   match t.properties with
   | none => true
   | some ps => !ps.isEmpty && ps.all Property.valid
 
 /-- Unrecognized method strings always fall back to `GET`. -/
-@[req "REQ-29571-5.2.4.19-002"]
 theorem HalTemplate.resolveMethod_unknown (raw : String)
     (h : HttpMethod.ofString? raw = none) :
     HalTemplate.resolveMethod raw = .get := by
   simp [HalTemplate.resolveMethod, h]
 
 /-- Known method strings round-trip through `HalTemplate.resolveMethod`. -/
-@[req "REQ-29571-5.2.4.19-001"]
 theorem HalTemplate.resolveMethod_toString (m : HttpMethod) :
     HalTemplate.resolveMethod m.toString = m := by
   simp [HalTemplate.resolveMethod, HttpMethod.ofString?_toString]
 
 /-- Missing content type defaults to `"application/json"`. -/
-@[req "REQ-29571-5.2.4.19-004"]
 theorem HalTemplate.resolveContentType_none (recognized : List String) :
     HalTemplate.resolveContentType recognized none = "application/json" := rfl
 
@@ -2363,7 +2340,6 @@ def RedirectResponse.validFor (init : RedirectInitiator) (r : RedirectResponse) 
   | .other => true
 
 /-- SCP-to-SCP redirection requires `cause = "SCP_REDIRECTION"`. -/
-@[req "REQ-29571-5.2.4.21-001"]
 theorem RedirectResponse.validFor_scp (r : RedirectResponse)
     (h : RedirectResponse.validFor .scpToScp r = true) :
     r.cause = some "SCP_REDIRECTION" := by
@@ -2371,7 +2347,6 @@ theorem RedirectResponse.validFor_scp (r : RedirectResponse)
   exact h.2
 
 /-- Non-N32 SEPP-to-SEPP redirection requires `cause = "SEPP_REDIRECTION"`. -/
-@[req "REQ-29571-5.2.4.21-002"]
 theorem RedirectResponse.validFor_sepp (r : RedirectResponse)
     (h : RedirectResponse.validFor .seppToSeppNonN32 r = true) :
     r.cause = some "SEPP_REDIRECTION" := by
@@ -2409,7 +2384,6 @@ def StringMatchingCondition.valid (c : StringMatchingCondition) : Bool :=
   | _ => c.matchingString.isSome
 
 /-- `MATCH_ALL` conditions are valid regardless of `matchingString`. -/
-@[req "REQ-29571-5.2.4.25-001"]
 theorem StringMatchingCondition.valid_matchAll (ms : Option String) :
     StringMatchingCondition.valid { matchingString := ms, matchingOperator := .matchAll } = true := rfl
 
@@ -2442,7 +2416,6 @@ def StringMatchingRule.matches (r : StringMatchingRule) (candidate : String) : B
   r.stringMatchingConditions.all (fun c => c.matches candidate)
 
 /-- Evaluating a `StringMatchingRule` conjoins the head condition with the rest. -/
-@[req "REQ-29571-5.2.4.24-001"]
 theorem StringMatchingRule.matches_cons (c : StringMatchingCondition)
     (cs : List StringMatchingCondition) (candidate : String) :
     StringMatchingRule.matches ⟨c :: cs⟩ candidate =
