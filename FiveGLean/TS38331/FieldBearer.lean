@@ -239,7 +239,7 @@ beam failure recovery. -/
 def candidateBeams (threshold : Int) (beams : List (Nat × Int)) : List Nat :=
   (beams.filter fun b => decide (b.2 > threshold)).map (·.1)
 
-@[req "REQ-38331-6.3.2-004" "REQ-38331-6.3.2-005" "REQ-38331-6.3.2-006" "REQ-38331-6.3.2-007"]
+@[req "REQ-38331-6.3.2-004" "REQ-38331-6.3.2-005" "REQ-38331-6.3.2-006"]
 def bfrOccasions (sbfdSecond sbfdAware : Bool) (first second : List Nat) : List Nat :=
   if sbfdSecond && sbfdAware then second else first
 

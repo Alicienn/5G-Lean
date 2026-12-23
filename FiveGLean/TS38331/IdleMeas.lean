@@ -132,6 +132,10 @@ range. -/
 def beamSorting (configured supported : Bool) (reportQuantityRs : Quantity) : Option Quantity :=
   if configured && supported then some reportQuantityRs else none
 
+/-- The beam sorting quantity is the reported one, on the serving cell as well. -/
+@[req "REQ-38331-5.7.8.2-024" "REQ-38331-5.7.8.2-025"]
+theorem beam_sorting_follows_report (q : Quantity) : beamSorting true true q = some q := rfl
+
 /-- The best beam, then the others above the consolidation threshold, up to
 the maximum number of indexes. `beams` is sorted, best first. -/
 @[req "REQ-38331-5.7.8.2-020" "REQ-38331-5.7.8.2-021" "REQ-38331-5.7.8.2-026"
@@ -147,7 +151,7 @@ theorem best_beam_first (n : Nat) (t : Option Int) (b : Cell) (l : List Cell) :
 
 /-- The serving cell is stored whenever some configured carrier was measured,
 with its beams if its own frequency asks for them. -/
-@[req "REQ-38331-5.7.8.2-022" "REQ-38331-5.7.8.2-024" "REQ-38331-5.7.8.2-025"]
+@[req "REQ-38331-5.7.8.2-022"]
 def servingStored (measuredCarriers : List Nat) : Bool := !measuredCarriers.isEmpty
 
 /-! ## Dropping the configuration (5.7.8.3, 5.7.8.4) -/

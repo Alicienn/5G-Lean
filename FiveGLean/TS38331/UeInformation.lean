@@ -49,6 +49,24 @@ theorem not_sent_twice (sec req : Bool) (p : Nat) (s : Option Report)
   rw [gone]
   rfl
 
+/-- A requested report of the registered PLMN is copied as stored. -/
+@[req "REQ-38331-5.7.10.3-026" "REQ-38331-5.7.10.3-033" "REQ-38331-5.7.10.3-048"]
+theorem included_as_stored (p : Nat) (r : Report) (h : p ∈ r.plmns) :
+    included true true p (some r) = some r := by
+  simp [included, Option.filter, h]
+
+/-- The random access, radio link failure and connection establishment failure
+reports are discarded once delivery is confirmed. -/
+@[req "REQ-38331-5.7.10.3-024" "REQ-38331-5.7.10.3-027" "REQ-38331-5.7.10.3-031"
+  "REQ-38331-5.7.10.3-035"]
+theorem failure_reports_discarded (r : Report) (s : Option Report) :
+    afterResponse true (some r) s = none := rfl
+
+/-- The same holds for the successful handover and PSCell change reports. -/
+@[req "REQ-38331-5.7.10.3-047" "REQ-38331-5.7.10.3-049"]
+theorem success_reports_discarded (r : Report) (s : Option Report) :
+    afterResponse true (some r) s = none := rfl
+
 theorem nothing_without_security (req : Bool) (p : Nat) (s : Option Report) :
     included false req p s = none := by
   cases s <;> simp [included, Option.filter]
@@ -57,10 +75,6 @@ theorem nothing_without_security (req : Bool) (p : Nat) (s : Option Report) :
 @[req "REQ-38331-5.7.10.3-025" "REQ-38331-5.7.10.3-028" "REQ-38331-5.7.10.3-032"
   "REQ-38331-5.7.10.3-034"]
 def timeSince (now : Nat) (r : Report) : Nat := now - r.at_
-
-@[req "REQ-38331-5.7.10.3-026" "REQ-38331-5.7.10.3-027" "REQ-38331-5.7.10.3-033"
-  "REQ-38331-5.7.10.3-035"]
-def rlfAndConnectionFailure := included
 
 /-- The NR radio link failure report has priority; else an E-UTRA one, by a
 UE that can report across RATs. -/
@@ -160,7 +174,7 @@ structure RaReportEntry where
 
 /-- The list goes as stored, with the time since a failed SDT, and is
 discarded on delivery. -/
-@[req "REQ-38331-5.7.10.3-022" "REQ-38331-5.7.10.3-023" "REQ-38331-5.7.10.3-024"]
+@[req "REQ-38331-5.7.10.3-022" "REQ-38331-5.7.10.3-023"]
 def raReportResponse (now : Nat) (l : List RaReportEntry) : List (Option Nat × Nat) :=
   l.map fun e => (e.sdtFailedAt.map (now - ·), e.content)
 
@@ -168,12 +182,9 @@ def raReportResponse (now : Nat) (l : List RaReportEntry) : List (Option Nat × 
 @[req "REQ-38331-5.7.10.3-044"]
 def upInterruptionTime (lastSource firstNewTarget : Nat) : Nat := firstNewTarget - lastSource
 
-@[req "REQ-38331-5.7.10.3-045" "REQ-38331-5.7.10.3-046" "REQ-38331-5.7.10.3-047"]
+@[req "REQ-38331-5.7.10.3-045" "REQ-38331-5.7.10.3-046"]
 def successHoResponse (now : Nat) (fromMobilityCommand : Bool) (r : Report) : Option Nat × Nat :=
   (if fromMobilityCommand then some (timeSince now r) else none, r.content)
-
-@[req "REQ-38331-5.7.10.3-048" "REQ-38331-5.7.10.3-049" "REQ-38331-5.7.10.3-050"]
-def successPsCellAndLocation := included
 
 @[req "REQ-38331-5.7.10.3-051"]
 def flightPath {α : Type} (maxWaypoints : Nat) (path : List α) : List α := path.take maxWaypoints
@@ -321,7 +332,8 @@ def commonFields (twoStep : Bool) : List String :=
 inductive ScsSource where
   | configured
   | fromPrachIndex
-  | none_
+  /-- `msg1-SubcarrierSpacing` of the 4-step resources. -/
+  | msg1
   deriving Repr, DecidableEq
 
 /-- The subcarrier spacing is reported as configured, else derived from the
@@ -329,7 +341,10 @@ PRACH configuration index when only that kind of resources is in the BWP. -/
 @[req "REQ-38331-5.7.10.5-005" "REQ-38331-5.7.10.5-006" "REQ-38331-5.7.10.5-010"
   "REQ-38331-5.7.10.5-011"]
 def scsSource (configured onlyThisType : Bool) : ScsSource :=
-  if configured then .configured else if onlyThisType then .fromPrachIndex else .none_
+  if configured then .configured else if onlyThisType then .fromPrachIndex else .msg1
+
+@[req "REQ-38331-5.7.10.5-019"]
+theorem msg1_spacing_when_neither : scsSource false false = .msg1 := rfl
 
 @[req "REQ-38331-5.7.10.5-007" "REQ-38331-5.7.10.5-008" "REQ-38331-5.7.10.5-009"]
 def msg1Fields (used : Bool) : List String :=
@@ -348,13 +363,11 @@ def twoStepCfraFields (used configured onlyThisType : Bool) : List String × Scs
 
 /-- `msgA-TransMax`: the dedicated value for a reconfiguration with sync or an
 LTM switch, else the common one. -/
-@[req "REQ-38331-5.7.10.5-019" "REQ-38331-5.7.10.5-020" "REQ-38331-5.7.10.5-021"
-  "REQ-38331-5.7.10.5-022"]
+@[req "REQ-38331-5.7.10.5-021" "REQ-38331-5.7.10.5-022"]
 def msgATransMax (syncOrLtm : Bool) (dedicated common : Option Nat) : Option Nat :=
   if syncOrLtm && dedicated.isSome then dedicated else common
 
-@[req "REQ-38331-5.7.10.5-023" "REQ-38331-5.7.10.5-024" "REQ-38331-5.7.10.5-025"
-  "REQ-38331-5.7.10.5-026"]
+@[req "REQ-38331-5.7.10.5-024" "REQ-38331-5.7.10.5-025" "REQ-38331-5.7.10.5-026"]
 def onDemandSiFields (siRequest success : Bool) : List String :=
   if siRequest then
     ["intendedSIBs", "ssbsForSI-Acquisition"] ++ (if success then ["onDemandSISuccess"] else [])

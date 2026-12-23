@@ -26,4 +26,4 @@ formalized nothing.
 | 6.3.2-009, 6.3.2-403, 6.3.2-515, 6.3.2-259, 6.3.2-410, 6.3.2-034 | flags whose action is in PDCP, RLC or MAC |
 | 5.3.5.13.8-073, 5.3.5.18.6-001, 5.8.9.3-001, 5.8.9.3-002, 5.8.9.4.1-002, C-001 | lead-ins of a list |
 | 5.7.3.5-026, 5.7.4.3-158, 5.7.4.3-164 | a name or a submission, with no condition or content modelled |
-| 6.3.2-201, 6.3.2-268, 8.1-001, 9.2-001 | the declaration did not state the sentence |
+| 6.3.2-201, 6.3.2-268, 8.1-001, 9.2-001, 5.3.10.5-002, 5.7.10.3-050, 5.7.10.5-020, 5.7.10.5-023, 6.3.2-007 | the declaration did not state the sentence |

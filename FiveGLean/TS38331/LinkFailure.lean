@@ -119,8 +119,7 @@ inductive ScgFollow where
   | reestablishEutra
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.10.3-014" "REQ-38331-5.3.10.3-015" "REQ-38331-5.3.10.3-016"
-  "REQ-38331-5.3.10.3-017"]
+@[req "REQ-38331-5.3.10.3-014" "REQ-38331-5.3.10.3-015" "REQ-38331-5.3.10.3-016"]
 def afterScgRlf (c : ScgCtx) : List ScgFollow :=
   if c.duplicationReportOnly then [.rlcFailureReport]
   else (if c.deactivated then [.stopRlm, .stopBfd] else []) ++ [scgPath c]
@@ -129,16 +128,24 @@ where
     if !c.mcgSuspended then .scgFailureInformation
     else if c.nrDc then .reestablishNr else .reestablishEutra
 
-@[req "REQ-38331-5.3.10.3-018" "REQ-38331-5.3.10.3-019" "REQ-38331-5.3.10.3-024"
-  "REQ-38331-5.3.10.3-025"]
-theorem scg_failure_reported_or_reestablished (c : ScgCtx) (h : c.duplicationReportOnly = false) :
-    (c.mcgSuspended = false ∧ .scgFailureInformation ∈ afterScgRlf c) ∨
-      (c.mcgSuspended = true ∧
-        (.reestablishNr ∈ afterScgRlf c ∨ .reestablishEutra ∈ afterScgRlf c)) := by
-  obtain ⟨a, b, m, n⟩ := c
-  cases a
-  · cases b <;> cases m <;> cases n <;> decide
-  · simp at h
+/-- A deactivated SCG also stops its link and beam failure monitoring. -/
+@[req "REQ-38331-5.3.10.3-017" "REQ-38331-5.3.10.3-018"]
+theorem deactivated_scg_stops_monitoring (c : ScgCtx) (h : c.duplicationReportOnly = false)
+    (hd : c.deactivated = true) : .stopRlm ∈ afterScgRlf c ∧ .stopBfd ∈ afterScgRlf c := by
+  simp [afterScgRlf, h, hd]
+
+/-- While the MCG transmits, the SCG failure is reported. -/
+@[req "REQ-38331-5.3.10.3-019"]
+theorem scg_failure_reported (c : ScgCtx) (h : c.duplicationReportOnly = false)
+    (hs : c.mcgSuspended = false) : .scgFailureInformation ∈ afterScgRlf c := by
+  simp [afterScgRlf, afterScgRlf.scgPath, h, hs]
+
+/-- With the MCG suspended too, the UE re-establishes in NR or in E-UTRA. -/
+@[req "REQ-38331-5.3.10.3-024" "REQ-38331-5.3.10.3-025"]
+theorem suspended_mcg_reestablishes (c : ScgCtx) (h : c.duplicationReportOnly = false)
+    (hs : c.mcgSuspended = true) :
+    (if c.nrDc then .reestablishNr else .reestablishEutra) ∈ afterScgRlf c := by
+  simp [afterScgRlf, afterScgRlf.scgPath, h, hs]
 
 /-- What is added to the MCG report when the SCG fails while T316 runs. -/
 @[req "REQ-38331-5.3.10.3-020" "REQ-38331-5.3.10.3-021" "REQ-38331-5.3.10.3-022"
@@ -188,8 +195,7 @@ structure ReportCtx where
   ltmL1 : Bool := false
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.10.5-001" "REQ-38331-5.3.10.5-002" "REQ-38331-5.3.10.5-003"
-  "REQ-38331-5.3.10.5-004"]
+@[req "REQ-38331-5.3.10.5-001" "REQ-38331-5.3.10.5-003" "REQ-38331-5.3.10.5-004"]
 def servingFields (c : ReportCtx) : List String :=
   "measResultLastServCell" ::
     if c.choWithCandidateScg then ["measResultLastServPSCell"] else []
