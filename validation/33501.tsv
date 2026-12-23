@@ -1036,3 +1036,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-011	FiveGLean.TS33501.ueOn
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-025	FiveGLean.TS33501.seen_count_refused	446932a166895cb6	72fc0a0c9a4ab654	c08876dcea53f443	ueOnNasc v n s = none
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-013	FiveGLean.TS33501.ueTemporaryKgnb	06ffdb47f1101f9f	b0347add3acee112	64092bf9117f5ff3	| none => (old, none)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-014	FiveGLean.TS33501.ueTemporaryKgnb	099ae59f090f5d07	b0347add3acee112	64092bf9117f5ff3	kgnb s.kamf (if kamfChangeFlag then reservedCount else smcCount) .threeGpp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-019	FiveGLean.TS33501.amf_downlink_cipher_needs_complete	954c353ca7f1a5d0	def8789b4ae2ecfb	9e36259b4c91e10f	AmfEvent.completeOk ∈ es
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.2.2-002	FiveGLean.TS33501.nasConnectionId	b37d61980ef9ba9f	de7adbd9e801a437	3450520d6df7bf1b	| .threeGpp => 1
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.2.2-001	FiveGLean.TS33501.connectionParams	2d75981bb6b46286	8d2fd3bbbee1f700	c6d6b343e7756bf3	{ id := nasConnectionId a, uplinkCount := pair.1, downlinkCount := pair.2 }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.5-001	FiveGLean.TS33501.connectionParams	3ae09a9872873122	8d2fd3bbbee1f700	c6d6b343e7756bf3	{ id := nasConnectionId a, uplinkCount := pair.1, downlinkCount := pair.2 }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.5-002	FiveGLean.TS33501.connectionParams_differentiated	0ee5c54725faa6ea	70b3d708543b6375	86bde39e9d0601c7	connectionParams c a = connectionParams c b
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.1-006	FiveGLean.TS33501.nasCount_value	1f8945d0c68f0fdb	73bfb83dbdfa7191	2f0f647b6657d8ab	c.overflow.val * 256 + c.sqn.val
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.1-001	FiveGLean.TS33501.nasIntegrityInput	dc312ca88bd78b24	7d2ffff10ca7f57c	fba0d234b30f7beb	bearer := nasConnectionId a, direction := downlink
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.1-002	FiveGLean.TS33501.nasIntegrityInput	ab47366c75a75df0	7d2ffff10ca7f57c	fba0d234b30f7beb	{ key := kNasInt
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.1-003	FiveGLean.TS33501.nasIntegrityInput	08e6542751da90e8	7d2ffff10ca7f57c	fba0d234b30f7beb	bearer := nasConnectionId a
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.1-004	FiveGLean.TS33501.nasIntegrityInput	7f984d40d88bcf13	7d2ffff10ca7f57c	fba0d234b30f7beb	direction := downlink
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.1-005	FiveGLean.TS33501.nasIntegrityInput_count	812d9b3b727a62d6	cb6d4a2ac4820799	994011b98d2eebb7	(nasIntegrityInput k a d c).count.toNat = c.toNat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.5-003	FiveGLean.TS33501.countsAfter	5b95946026f0f2af	2855075ec687d6c4	c9617b1419f37a8f	| .moveBetweenAmfs | .reactivate => c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.5-004	FiveGLean.TS33501.countsAfter	8170afda0596dd2f	2855075ec687d6c4	c9617b1419f37a8f	| .reset _ => {}
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.2-001	FiveGLean.TS33501.integrity_activated_by_smc_or_handover	ff236ec262bf29aa	90eddfa549e70aaa	f459aa42222d6dc7	(∃ a, e = .securityModeControl a) ∨ (∃ a, e = .handoverFromEpc a)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.4.2-001	FiveGLean.TS33501.ciphering_activated_by_smc_or_handover	0b2352ae8afc59d0	809462dcc8f96444	0b65e206404d2d53	(∃ a, e = .securityModeControl a) ∨ (∃ a, e = .handoverFromEpc a)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.2-007	FiveGLean.TS33501.integrity_never_downgraded	188ae8ec2b6dd8b8	fd62846fa1424cfa	95c56161e794bbd7	(protectionsAfter p e).integrity ≠ some 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.2-006	FiveGLean.TS33501.integrity_stays_activated	2095721d2737fcf2	c810067e106cf335	c9786fdf0b59b3f3	(protectionsAfter p e).integrity.isSome
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.4.2-004	FiveGLean.TS33501.ciphering_stays_activated	75537b71fdb4dc21	cb6d711fd3bbbc94	c17224e91fb734d7	(protectionsAfter p e).ciphering.isSome
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.0-001	FiveGLean.TS33501.nas_protocol_integrity	d279f62c253ee52e	eb5d3906120d987d	d6a670ab29a8f26f	s.mac = computeMac A algs ctx.kamf count b d count.sqn s.body
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.4.0-001	FiveGLean.TS33501.nas_protocol_confidentiality	63138860e10e266e	713ebec2797e5171	f6b7e2467b8970c7	s.body = applyCipher A algs ctx.kamf count b d m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.2-004	FiveGLean.TS33501.unprotected_refused_once_established	369c98817b4fbcc6	540bfb2e9ac0a9e6	83b22efec69d5e5b	(amfReceive A classify p r (.plain m)).1 = .discard
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.2-005	FiveGLean.TS33501.unprotected_only_in_listed_cases	2125a570f436caae	ca096d5be1bf4b2b	cd265a70abcb6c23	ueMayProcessUnprotected (classify m) = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.3.3-001	FiveGLean.TS33501.failed_integrity_discarded	656c7692b02ce278	827688479e8c45c1	8a4a71ba21a1b433	(amfReceive A classify p r (.sealed s)).1 = .discard
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.4.3.3-002	FiveGLean.TS33501.failed_integrity_discarded	d2a3185085a8c555	827688479e8c45c1	8a4a71ba21a1b433	only the faulty MAC is stated, the missing MAC of the sentence is not
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.4.4.2-002	FiveGLean.TS33501.unciphered_refused_once_established	eab4a6797e2b9eb1	c6806a8fe04bc6c6	147db6711d6eb9af	only protected messages sent unciphered are stated, not the unprotected ones

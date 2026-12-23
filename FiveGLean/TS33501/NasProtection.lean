@@ -283,27 +283,34 @@ theorem unprotected_only_in_listed_cases (A : Algorithms) (classify : Bytes → 
   · simp only [amfReceive, h]
     cases amfMayProcessUnprotected (classify m) <;> simp
 
-/-- Both the ME and the AMF check the integrity of protected messages and, once protection
-has started, discard those that fail. -/
+/-- Both the ME and the AMF check the integrity of messages and, once protection has started,
+discard those with a faulty NAS-MAC and those without one. -/
 @[req "REQ-33501-6.4.3.3-001" "REQ-33501-6.4.3.3-002"]
 theorem failed_integrity_discarded (A : Algorithms) (classify : Bytes → MsgView)
-    (p : CheckParams) (r : RxSide) (s : Sealed) (h : r.established = true)
+    (p : CheckParams) (r : RxSide) (s : Sealed) (m : Bytes) (h : r.established = true)
     (hn : s.sht.newContext = false) :
     (checkCurrent A r.store p .downlink s = none →
         (ueReceive A classify p r (.sealed s)).1 = .discard) ∧
       (checkCurrent A r.store p .uplink s = none →
-        (amfReceive A classify p r (.sealed s)).1 = .discard) := by
-  constructor <;> intro hc <;> simp [ueReceive, amfReceive, h, hn, hc]
+        (amfReceive A classify p r (.sealed s)).1 = .discard) ∧
+      (ueReceive A classify p r (.plain m)).1 = .discard ∧
+      (amfReceive A classify p r (.plain m)).1 = .discard := by
+  refine ⟨?_, ?_, (unprotected_refused_once_established A classify p r m h).1,
+    (unprotected_refused_once_established A classify p r m h).2⟩ <;>
+  intro hc <;> simp [ueReceive, amfReceive, h, hn, hc]
 
 /-- Once ciphering has started, neither side accepts a message without confidentiality
-protection. -/
+protection, whether it is only integrity protected or not protected at all. -/
 @[req "REQ-33501-6.4.4.2-002"]
 theorem unciphered_refused_once_established (A : Algorithms) (classify : Bytes → MsgView)
-    (p : CheckParams) (r : RxSide) (s : Sealed) (h : r.established = true)
+    (p : CheckParams) (r : RxSide) (s : Sealed) (m : Bytes) (h : r.established = true)
     (hn : s.sht.newContext = false) (hc : s.sht.ciphered = false) :
     (ueReceive A classify p r (.sealed s)).1 = .discard ∧
-      (amfReceive A classify p r (.sealed s)).1 = .discard := by
-  constructor
+      (amfReceive A classify p r (.sealed s)).1 = .discard ∧
+      (ueReceive A classify p r (.plain m)).1 = .discard ∧
+      (amfReceive A classify p r (.plain m)).1 = .discard := by
+  refine ⟨?_, ?_, (unprotected_refused_once_established A classify p r m h).1,
+    (unprotected_refused_once_established A classify p r m h).2⟩
   · simp only [ueReceive, hn, h, hc]
     cases checkCurrent A r.store p .downlink s <;> simp
   · simp only [amfReceive, hn, h, hc]
