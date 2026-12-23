@@ -144,15 +144,19 @@ def onConfiguredAssignment (overlapsDynamic : Bool) (harqId : Nat) : List DlAssi
 
 /-- HARQ Process ID of a configured downlink assignment (clause 5.3.1):
 `floor(CURRENT_slot * 10 / (numberOfSlotsPerFrame * periodicity))
- mod nrofHARQ-Processes`, plus `harq-ProcID-Offset` when configured. -/
+ mod nrofHARQ-Processes`, plus `harq-ProcID-Offset` when configured. `periodicity` is in ms;
+it is a rational number because `periodicityExt` configures periodicities that are fractions
+of a millisecond (TS 38.331). -/
 @[req "REQ-38321-5.3.1-011"]
-def configuredHarqId (currentSlot slotsPerFrame periodicity nrofHarq offset : Nat) : Nat :=
-  (currentSlot * 10 / (slotsPerFrame * periodicity)) % nrofHarq + offset
+def configuredHarqId (currentSlot slotsPerFrame : Nat) (periodicity : Rat)
+    (nrofHarq offset : Nat) : Nat :=
+  ((currentSlot : Rat) * 10 / ((slotsPerFrame : Rat) * periodicity)).floor.toNat % nrofHarq
+    + offset
 
-theorem configuredHarqId_lt (cs spf per n off : Nat) (hn : 0 < n) :
+theorem configuredHarqId_lt (cs spf : Nat) (per : Rat) (n off : Nat) (hn : 0 < n) :
     configuredHarqId cs spf per n off < n + off := by
   unfold configuredHarqId
-  have := Nat.mod_lt (cs * 10 / (spf * per)) hn
+  have := Nat.mod_lt ((cs : Rat) * 10 / ((spf : Rat) * per)).floor.toNat hn
   omega
 
 /-- CURRENT_slot = SFN * numberOfSlotsPerFrame + slot number in the frame. -/
