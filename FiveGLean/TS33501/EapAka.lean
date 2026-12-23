@@ -116,12 +116,6 @@ theorem seaf_success_to_ue (s : SeafEapSession) (p k : Octets) (supi : Option Oc
     seafOnNausfResponse s (.eapSuccess p k supi) =
       some { ngKsi := s.ngKsi, abba := s.abba, eap := p } := rfl
 
-/-- The key received with the EAP Success is the anchor key K_SEAF. -/
-@[req "REQ-33501-6.1.3.1-028"]
-def eapAnchorKey : NausfResponse → Option Octets
-  | .eapSuccess _ k _ => some k
-  | _ => none
-
 /-- ngKSI and ABBA are the same in every message of one exchange. -/
 theorem ngKsi_abba_constant (s : SeafEapSession) (a b : Octets) :
     (seafForward s a).ngKsi = (seafForward s b).ngKsi ∧
@@ -188,6 +182,17 @@ def seafEapHandOver (s : SeafEapSession) (knownSupi : Option Octets) :
   | .error => none
   | .success k su => seafHandOver s.ngKsi s.abba knownSupi (.success k su)
 
+/-- The key in the response that carries the EAP Success is the anchor key: it is the K_SEAF
+from which the SEAF derives K_AMF. -/
+@[req "REQ-33501-6.1.3.1-028"]
+theorem received_key_is_anchor (k : EapKeys) (av : AvPrime) (snn supi p : Octets)
+    (s : SeafEapSession) :
+    ∃ key, ausfEapRespond k av snn supi true p av.xres = .eapSuccess p key (some supi) ∧
+      seafEapHandOver s none (ausfEapVerify k av snn supi true av.xres) =
+        some { ngKsi := s.ngKsi, kamf := ueKamf key supi s.abba, supi } :=
+  ⟨kseaf (k.kausf av.ck' av.ik') snn, by simp [ausfEapRespond, ausfEapVerify], by
+    simp [ausfEapVerify, seafEapHandOver, seafHandOver, ueKamf]⟩
+
 /-- An honest EAP-AKA' run ends with the UE and the AMF holding the same K_AMF. -/
 theorem honest_eap_run (k : EapKeys) (usim : Usim) (rand autn res ck ik snn supi : Octets)
     (sess : SeafEapSession) (hu : usim rand autn = .ok res ck ik)
@@ -201,5 +206,46 @@ theorem honest_eap_run (k : EapKeys) (usim : Usim) (rand autn res ck ik snn supi
   · simp [udmAvPrime, hb, e]
   · simp [uePeer, hu, e]
   · simp [ausfEapVerify, seafEapHandOver, seafHandOver, ueKamf]
+
+/-- The UE and the serving network run whichever method the home network selected, for a UE
+registering with a SUCI: the UE's K_AMF and the context handed to the AMF. -/
+def runAuthentication (m : AuthMethod) (k : EapKeys) (usim : Usim)
+    (rand autn res ck ik snn supi : Octets) (sess : SeafEapSession) :
+    Option (Octets × AmfContext) :=
+  match m with
+  | .fiveGAka =>
+    let (se, pending) := ausfChallenge (udmHeAv rand autn res ck ik snn) snn supi true
+    match ueAuthenticate usim se.rand se.autn snn with
+    | .response r _ kS =>
+      if seafCheck se r then
+        (seafHandOver sess.ngKsi sess.abba none (ausfConfirm false pending r)).map
+          fun c => (ueKamf kS supi sess.abba, c)
+      else none
+    | _ => none
+  | .eapAkaPrime =>
+    (udmAvPrime rand autn res ck ik snn).bind fun av =>
+      match uePeer k usim rand autn snn with
+      | .ok (r, kA) =>
+        (seafEapHandOver sess none (ausfEapVerify k av snn supi true r)).map
+          fun c => (ueKamf (kseaf kA snn) supi sess.abba, c)
+      | .error _ => none
+
+/-- The UE and the serving network support both 5G AKA and EAP-AKA': when the USIM and the
+ARPF agree, a run of either method ends with the same K_AMF on both sides. -/
+@[req "REQ-33501-6.1.1.1-002"]
+theorem both_methods_complete (m : AuthMethod) (k : EapKeys) (usim : Usim)
+    (rand autn res ck ik snn supi : Octets) (sess : SeafEapSession)
+    (hu : usim rand autn = .ok res ck ik) (hb : separationBit autn = true) :
+    ∃ kUe ctx, runAuthentication m k usim rand autn res ck ik snn supi sess = some (kUe, ctx) ∧
+      ctx.kamf = kUe := by
+  cases m with
+  | eapAkaPrime =>
+    obtain ⟨av, r, kA, h1, h2, h3⟩ :=
+      honest_eap_run k usim rand autn res ck ik snn supi sess hu hb
+    exact ⟨_, _, by simp [runAuthentication, h1, h2, h3]; exact ⟨rfl, rfl⟩, rfl⟩
+  | fiveGAka =>
+    simp [runAuthentication, ausfChallenge, ausfAv, udmHeAv, ueAuthenticate, hu, hb,
+      seafCheck, ausfConfirm, seafHandOver, ueKamf]
+    exact ⟨_, _, ⟨rfl, rfl⟩, rfl⟩
 
 end FiveGLean.TS33501
