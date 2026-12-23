@@ -3413,3 +3413,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.7-001	FiveGLean.TS24301.Coding.allow
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.2.6-001	FiveGLean.TS24301.Coding.fromEutraOctet2	8eaf4b67c9e42621	01f17ff6360feb04	730260bbc5a7b873	dlCount.zeroExtend 8
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.2.7-001	FiveGLean.TS24301.Coding.toEutraOctet6	339274aed7804cd9	f2f059f55d7ca9bc	b8d6a4fde8820487	(ciphering.zeroExtend 8 <<< 4)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.2.7-002	FiveGLean.TS24301.Coding.toEutraOctet7	c35c0ad9472eb45e	b38580745d923566	2cdf09652ef4df33	(if tsc then 8 else 0)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-10.2-001	FiveGLean.TS24301.Coding.consideredFalseOnExpiry	1a01b3c114ee9af5	c6081d2bf56bcb39	76f0a31b477b7787	firstExpiry && !emergencyOrRlos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-10.2-002	FiveGLean.TS24301.Coding.consideredFalseOnExpiry	1a01b3c114ee9af5	c6081d2bf56bcb39	76f0a31b477b7787	firstExpiry && !emergencyOrRlos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.3.2-001	FiveGLean.TS24301.Messages.Esm.dedicatedLegacyQos	2eae3d7ecc2eec1e	637e46c2f7850878	525dabcf8084a247	ieIf (legacyMobility l) .qos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.3.3-001	FiveGLean.TS24301.Messages.Esm.dedicatedLegacyQos	19af24923d4c7804	637e46c2f7850878	525dabcf8084a247	ieIf (legacyMobility l) .qos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.3.4-001	FiveGLean.TS24301.Messages.Esm.dedicatedGbElements	4fc4971088da67c8	73ec5b92eca05beb	bbe322a8d213d5a3	ieIf (l.ueGb && l.netGb) .llcSapi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.3.5-001	FiveGLean.TS24301.Messages.Esm.dedicatedGbElements	4fc4971088da67c8	73ec5b92eca05beb	bbe322a8d213d5a3	ieIf (l.ueGb && l.netGb) .llcSapi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.3.6-001	FiveGLean.TS24301.Messages.Esm.dedicatedGbElements	0b480df835560889	73ec5b92eca05beb	bbe322a8d213d5a3	ieIf (l.ueGb && l.netGb) .llcSapi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.2-001	FiveGLean.TS24301.Messages.Esm.defaultBearerLegacyQos	61fd148c83a9df0e	2b6ec5f46ea999b8	16630880f539ead7	ieIf (legacyMobility l) .qos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.3-001	FiveGLean.TS24301.Messages.Esm.defaultBearerLegacyQos	19af24923d4c7804	2b6ec5f46ea999b8	16630880f539ead7	ieIf (legacyMobility l) .qos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.4-001	FiveGLean.TS24301.Messages.Esm.defaultBearerGbElements	4fc4971088da67c8	07ab32172b0ce78c	af5dc1c5d65f776f	ieIf (l.ueGb && l.netGb && l.packetFlow) .packetFlowId
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.5-001	FiveGLean.TS24301.Messages.Esm.defaultBearerGbElements	4fc4971088da67c8	07ab32172b0ce78c	af5dc1c5d65f776f	ieIf (l.ueGb && l.netGb && l.packetFlow) .packetFlowId
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.6-001	FiveGLean.TS24301.Messages.Esm.defaultBearerGbElements	0b480df835560889	07ab32172b0ce78c	af5dc1c5d65f776f	ieIf (l.ueGb && l.netGb && l.packetFlow) .packetFlowId
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.2-001	FiveGLean.TS24301.Messages.Esm.modifiedQos	bfb4bc50cc21fab8	bd5d6761a42984ac	d88b88ca701ac847	if m.epsQos then some newEpsQos else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.4-001	FiveGLean.TS24301.Messages.Esm.modifiedQos	62787f27798e501c	bd5d6761a42984ac	d88b88ca701ac847	ieIf (legacyMobility l && m.r99Qos) .qos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.5-001	FiveGLean.TS24301.Messages.Esm.modifiedGbElements	e36e121c2fb2122d	4173a8805371702a	01d73d82b640915b	ieIf (l.ueGb && l.netGb && m.llcSapi) .llcSapi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.6-001	FiveGLean.TS24301.Messages.Esm.modifiedGbElements	2b876d8cfa4f64a8	4173a8805371702a	01d73d82b640915b	ieIf (l.ueGb && l.netGb && m.radioPriority) .radioPriority
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.7-001	FiveGLean.TS24301.Messages.Esm.modifiedGbElements	0b480df835560889	4173a8805371702a	01d73d82b640915b	ieIf (l.ueGb && l.netGb && l.packetFlow) .packetFlowId
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.12.4-001	FiveGLean.TS24301.Messages.Esm.wlanOffloadIe	b06e7816389ef271	a5a3f5ba53859d5e	6f5df58bdd5227c3	if networkWishes then some value else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.10-001	FiveGLean.TS24301.Messages.Esm.wlanOffloadIe	b06e7816389ef271	a5a3f5ba53859d5e	6f5df58bdd5227c3	if networkWishes then some value else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.3.8-001	FiveGLean.TS24301.Messages.Esm.wlanOffloadIe	b06e7816389ef271	a5a3f5ba53859d5e	6f5df58bdd5227c3	if networkWishes then some value else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.6.11-001	FiveGLean.TS24301.Messages.Esm.wlanOffloadIe	b06e7816389ef271	a5a3f5ba53859d5e	6f5df58bdd5227c3	if networkWishes then some value else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.12.4-002	FiveGLean.TS24301.Messages.Esm.deactivateOffloadIe	5222960a2604a2bc	a3d94c219ad0d17f	26d7497f6b884dc7	if deactivatesWholeConnection then none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.10.9-001	FiveGLean.TS24301.Messages.Esm.extendedQosIe	689e118c6babdd69	8a3121ce15c878aa	ee848561b6c3e64b	wantsToSend && values.any (basicMaximum < ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.18.15-001	FiveGLean.TS24301.Messages.Esm.extendedQosIe	cd26d62bb343d0c9	8a3121ce15c878aa	ee848561b6c3e64b	wantsToSend && values.any (basicMaximum < ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.3.11-001	FiveGLean.TS24301.Messages.Esm.extendedQosIe	cd26d62bb343d0c9	8a3121ce15c878aa	ee848561b6c3e64b	wantsToSend && values.any (basicMaximum < ·)
