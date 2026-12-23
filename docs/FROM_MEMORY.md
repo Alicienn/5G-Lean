@@ -150,3 +150,7 @@ conversion leaves blank).
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
+| 29.561 | 22.3.2, 22.3.4, 22.3.5 | `FiveGLean.TS29561.varint`, `readVarint` | none | the QUIC variable length integer is RFC 9000 clause 16, not converted here | unchecked |
+| 29.561 | 22.3.5 | `FiveGLean.TS29561.moqHeader`, `readMoqHeader` | none | the Key-Value-Pair is taken as varint type, varint length, value (draft-ietf-moq-transport), only Type, Length and Value are named in the text | unchecked |
+| 29.561 | 22.3.4 | `FiveGLean.TS29561.Forwarded.first` | none | the bit positions of the QUIC short header first octet are RFC 9000 clause 17.3.1 | unchecked |
+| 29.561 | 22.3.3 | `FiveGLean.TS29561.udpOption`, `readUdpOption` | none | the UDP option length counting the Kind and Length octets is RFC 9868 | unchecked |
