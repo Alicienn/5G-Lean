@@ -27,8 +27,8 @@ def s0 : Un := { ue := ue0, running := ["T3512", "T3510", "T3346", "slice-deregi
 
 -- AMF
 #guard mayStoreContext true true false && !mayStoreContext true true true
-#guard (amfProvides true true { duration := some 5 }).duration == some 5
-#guard (amfProvides false true { duration := some 5 }).duration == none
+#guard (amfProvides true true true { duration := some 5 }).duration == some 5
+#guard (amfProvides false true true { duration := some 5 }).duration == none
 #guard amfDuration true (some 3) (some 9) == some 3
 #guard amfDuration false (some 3) (some 9) == some 9
 #guard amfDuration true none (some 9) == some 9

@@ -114,7 +114,6 @@ def count (rows : List Row) (extra : List Cw) : Nat :=
 open Cell
 
 /-- Table 6.3.1.5-29: `W'` for `codebook2`, single-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2618"]
 def rows29 : List Row := [
   ⟨0, 15, 2, [[.sub 1 ⟨0, 0, 1⟩], [.zero 4 1]]⟩,
   ⟨16, 31, 2, [[.zero 4 1], [.sub 1 ⟨16, 0, 1⟩]]⟩]
@@ -123,7 +122,6 @@ def rows29 : List Row := [
 def extra29 : List Cw := [⟨32, 8, [[p1], [p1], [p1], [p1], [p1], [p1], [p1], [p1]]⟩]
 
 /-- Table 6.3.1.5-30: `W'` for `codebook2`, two-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2644"]
 def rows30 : List Row := [
   ⟨0, 7, 2, [[.sub 2 ⟨0, 0, 1⟩], [.zero 4 2]]⟩,
   ⟨8, 15, 2, [[.zero 4 2], [.sub 2 ⟨8, 0, 1⟩]]⟩,
@@ -133,7 +131,6 @@ def rows30 : List Row := [
 def extra30 : List Cw := []
 
 /-- Table 6.3.1.5-31: `W'` for `codebook2`, three-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2664"]
 def rows31 : List Row := [
   ⟨0, 3, 2, [[.sub 3 ⟨0, 0, 1⟩], [.zero 4 3]]⟩,
   ⟨4, 7, 2, [[.zero 4 3], [.sub 3 ⟨4, 0, 1⟩]]⟩,
@@ -144,7 +141,6 @@ def rows31 : List Row := [
 def extra31 : List Cw := []
 
 /-- Table 6.3.1.5-32: `W'` for `codebook2`, four-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2690"]
 def rows32 : List Row := [
   ⟨0, 1, 2, [[.sub 4 ⟨0, 0, 1⟩], [.zero 4 4]]⟩,
   ⟨2, 3, 2, [[.zero 4 4], [.sub 4 ⟨2, 0, 1⟩]]⟩,
@@ -154,7 +150,6 @@ def rows32 : List Row := [
 def extra32 : List Cw := []
 
 /-- Table 6.3.1.5-33: `W'` for `codebook2`, five-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2710"]
 def rows33 : List Row := [
   ⟨0, 31, 2, [[.sub 2 ⟨0, 0, 4⟩, .zero 4 3], [.zero 4 2, .sub 3 ⟨0, 4, 1⟩]]⟩]
 
@@ -162,7 +157,6 @@ def rows33 : List Row := [
 def extra33 : List Cw := []
 
 /-- Table 6.3.1.5-34: `W'` for `codebook2`, six-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2718"]
 def rows34 : List Row := [
   ⟨0, 15, 2, [[.sub 3 ⟨0, 0, 4⟩, .zero 4 3], [.zero 4 3, .sub 3 ⟨0, 4, 1⟩]]⟩]
 
@@ -170,7 +164,6 @@ def rows34 : List Row := [
 def extra34 : List Cw := []
 
 /-- Table 6.3.1.5-35: `W'` for `codebook2`, seven-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2726"]
 def rows35 : List Row := [
   ⟨0, 7, 2, [[.sub 3 ⟨0, 0, 2⟩, .zero 4 4], [.zero 4 3, .sub 4 ⟨0, 2, 1⟩]]⟩]
 
@@ -178,7 +171,6 @@ def rows35 : List Row := [
 def extra35 : List Cw := []
 
 /-- Table 6.3.1.5-36: `W'` for `codebook2`, eight-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2734"]
 def rows36 : List Row := [
   ⟨0, 3, 2, [[.sub 4 ⟨0, 0, 2⟩, .zero 4 4], [.zero 4 4, .sub 4 ⟨0, 2, 1⟩]]⟩]
 
@@ -186,7 +178,6 @@ def rows36 : List Row := [
 def extra36 : List Cw := []
 
 /-- Table 6.3.1.5-39: `W'` for `codebook3`, single-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2768"]
 def rows39 : List Row := [
   ⟨0, 3, 4, [[.sub 1 ⟨0, 0, 1⟩], [.zero 2 1], [.zero 2 1], [.zero 2 1]]⟩,
   ⟨4, 7, 4, [[.zero 2 1], [.sub 1 ⟨4, 0, 1⟩], [.zero 2 1], [.zero 2 1]]⟩,
@@ -197,7 +188,6 @@ def rows39 : List Row := [
 def extra39 : List Cw := [⟨16, 8, [[p1], [p1], [p1], [p1], [p1], [p1], [p1], [p1]]⟩]
 
 /-- Table 6.3.1.5-40: `W'` for `codebook3`, two-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2814"]
 def rows40 : List Row := [
   ⟨0, 1, 4, [[.sub 2 ⟨0, 0, 1⟩], [.zero 2 2], [.zero 2 2], [.zero 2 2]]⟩,
   ⟨2, 3, 4, [[.zero 2 2], [.sub 2 ⟨2, 0, 1⟩], [.zero 2 2], [.zero 2 2]]⟩,
@@ -214,7 +204,6 @@ def rows40 : List Row := [
 def extra40 : List Cw := [⟨104, 8, [[p1, z0], [p1, z0], [p1, z0], [p1, z0], [z0, p1], [z0, p1], [z0, p1], [z0, p1]]⟩]
 
 /-- Table 6.3.1.5-41: `W'` for `codebook3`, three-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2917"]
 def rows41 : List Row := [
   ⟨0, 7, 4, [[.sub 2 ⟨0, 0, 4⟩, .zero 2 1], [.zero 2 2, .sub 1 ⟨0, 4, 1⟩], [.zero 2 2, .zero 2 1], [.zero 2 2, .zero 2 1]]⟩,
   ⟨8, 15, 4, [[.sub 2 ⟨8, 0, 4⟩, .zero 2 1], [.zero 2 2, .zero 2 1], [.zero 2 2, .sub 1 ⟨0, 4, 1⟩], [.zero 2 2, .zero 2 1]]⟩,
@@ -231,7 +220,6 @@ def rows41 : List Row := [
 def extra41 : List Cw := [⟨304, 8, [[p1, z0, z0], [p1, z0, z0], [p1, z0, z0], [p1, z0, z0], [z0, p1, z0], [z0, p1, z0], [z0, z0, p1], [z0, z0, p1]]⟩]
 
 /-- Table 6.3.1.5-42: `W'` for `codebook3`, four-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-3003"]
 def rows42 : List Row := [
   ⟨0, 255, 4, [[.sub 1 ⟨0, 0, 64⟩, .zero 2 1, .zero 2 1, .zero 2 1], [.zero 2 1, .sub 1 ⟨0, 64, 16⟩, .zero 2 1, .zero 2 1], [.zero 2 1, .zero 2 1, .sub 1 ⟨0, 16, 4⟩, .zero 2 1], [.zero 2 1, .zero 2 1, .zero 2 1, .sub 1 ⟨0, 4, 1⟩]]⟩,
   ⟨256, 259, 4, [[.sub 2 ⟨256, 0, 2⟩, .zero 2 2], [.zero 2 2, .sub 2 ⟨0, 2, 1⟩], [.zero 2 2, .zero 2 2], [.zero 2 2, .zero 2 2]]⟩,
@@ -245,7 +233,6 @@ def rows42 : List Row := [
 def extra42 : List Cw := []
 
 /-- Table 6.3.1.5-43: `W'` for `codebook3`, five-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-3061"]
 def rows43 : List Row := [
   ⟨0, 15, 4, [[.sub 2 ⟨0, 0, 8⟩, .zero 2 2, .zero 2 1], [.zero 2 2, .zero 2 2, .zero 2 1], [.zero 2 2, .sub 2 ⟨0, 8, 4⟩, .zero 2 1], [.zero 2 2, .zero 2 2, .sub 1 ⟨0, 4, 1⟩]]⟩,
   ⟨16, 31, 4, [[.zero 2 2, .zero 2 2, .zero 2 1], [.sub 2 ⟨16, 0, 8⟩, .zero 2 2, .zero 2 1], [.zero 2 2, .sub 2 ⟨0, 8, 4⟩, .zero 2 1], [.zero 2 2, .zero 2 2, .sub 1 ⟨0, 4, 1⟩]]⟩,
@@ -255,7 +242,6 @@ def rows43 : List Row := [
 def extra43 : List Cw := []
 
 /-- Table 6.3.1.5-44: `W'` for `codebook3`, six-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-3087"]
 def rows44 : List Row := [
   ⟨0, 7, 4, [[.sub 2 ⟨0, 0, 4⟩, .zero 2 2, .zero 2 2], [.zero 2 2, .sub 2 ⟨0, 4, 2⟩, .zero 2 2], [.zero 2 2, .zero 2 2, .sub 2 ⟨0, 2, 1⟩], [.zero 2 2, .zero 2 2, .zero 2 2]]⟩,
   ⟨8, 15, 4, [[.sub 2 ⟨8, 0, 4⟩, .zero 2 2, .zero 2 2], [.zero 2 2, .zero 2 2, .zero 2 2], [.zero 2 2, .sub 2 ⟨0, 4, 2⟩, .zero 2 2], [.zero 2 2, .zero 2 2, .sub 2 ⟨0, 2, 1⟩]]⟩,
@@ -265,7 +251,6 @@ def rows44 : List Row := [
 def extra44 : List Cw := []
 
 /-- Table 6.3.1.5-45: `W'` for `codebook3`, seven-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-3113"]
 def rows45 : List Row := [
   ⟨0, 31, 4, [[.sub 2 ⟨0, 0, 16⟩, .zero 2 1, .zero 2 2, .zero 2 2], [.zero 2 2, .sub 1 ⟨0, 16, 4⟩, .zero 2 2, .zero 2 2], [.zero 2 2, .zero 2 1, .sub 2 ⟨0, 4, 2⟩, .zero 2 2], [.zero 2 2, .zero 2 1, .zero 2 2, .sub 2 ⟨0, 2, 1⟩]]⟩]
 
@@ -273,7 +258,6 @@ def rows45 : List Row := [
 def extra45 : List Cw := []
 
 /-- Table 6.3.1.5-46: `W'` for `codebook3`, eight-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-3123"]
 def rows46 : List Row := [
   ⟨0, 15, 4, [[.sub 2 ⟨0, 0, 8⟩, .zero 2 2, .zero 2 2, .zero 2 2], [.zero 2 2, .sub 2 ⟨0, 8, 4⟩, .zero 2 2, .zero 2 2], [.zero 2 2, .zero 2 2, .sub 2 ⟨0, 4, 2⟩, .zero 2 2], [.zero 2 2, .zero 2 2, .zero 2 2, .sub 2 ⟨0, 2, 1⟩]]⟩]
 

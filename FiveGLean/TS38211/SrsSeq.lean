@@ -23,7 +23,7 @@ def csMax (ktc : Nat) : Nat :=
   match ktc with | 2 => 8 | 4 => 12 | 8 => 6 | _ => 0
 
 /-- `p̄_i` and `N̄_ap` (`ports8tdm` folds 8 ports onto 4). `p` is the port number 1000 + i. -/
-@[req "REQ-38211-6.4.1.4.2-030" "REQ-38211-6.4.1.4.2-008"]
+@[req "REQ-38211-6.4.1.4.2-030" "REQ-38211-6.4.1.4.2-031"]
 def pBar (tdm8 : Bool) (nap p : Nat) : Nat × Nat :=
   if tdm8 && nap = 8 then
     (if p - 1000 < 4 then 1000 + p % 2 else 1000 + p % 2 + 2, 4)
@@ -39,13 +39,14 @@ def csPort (ncs nmax nbar pbar' : Nat) : Nat :=
 theorem csPort_lt (ncs nmax nbar p : Nat) (h : 0 < nmax) : csPort ncs nmax nbar p < nmax := by
   unfold csPort; split_ifs <;> exact Nat.mod_lt _ h
 
-/-- Numerator of the cyclic shift angle over the denominator `K · n_max`. -/
+/-- The cyclic shift of an antenna port as a fraction `(num, den)` of a turn:
+`α_i = 2π (n_cs,i / n_max + f_csh / (K n_max)) = 2π (K n_cs,i + f_csh) / (K n_max)`. -/
 @[req "REQ-38211-6.4.1.4.2-018"]
-def alphaNum (k csI fcsh : Nat) : Nat := k * csI + fcsh
+def alpha (k nmax csI fcsh : Nat) : Nat × Nat := (k * csI + fcsh, k * nmax)
 
 /-- TDM weight for `ports8tdm`: ports 1000, 1001, 1004, 1005 on even symbols, the others on
 odd symbols; otherwise weight 1 on all symbols (`tdm8 = false`). -/
-@[req "REQ-38211-6.4.1.4.2-008" "REQ-38211-6.4.1.4.2-015"]
+@[req "REQ-38211-6.4.1.4.2-008"]
 def wTdm (tdm8 : Bool) (p l : Nat) : Nat :=
   if tdm8 then
     if l % 2 = 0 ∧ p ∈ [1000, 1001, 1004, 1005] then 1
@@ -58,17 +59,28 @@ theorem wTdm_four (l : Nat) :
   rcases Nat.mod_two_eq_zero_or_one l with h | h <;> simp [wTdm, h] <;> decide
 
 /-- `f_gh` for group hopping: `(Σ_m c(8 (n_s N_symb + l0 + l') + m) 2^m) mod 30`. -/
-@[req "REQ-38211-6.4.1.4.2-059"]
 def fGh (c : List Nat) (nSymbSlot ns l0 l' : Nat) : Nat :=
   PucchSeq.byteAt c (8 * (ns * nSymbSlot + l0 + l')) % 30
 
 /-- Sequence hopping `v`: `c(n_s N_symb + l0 + l')` when `M_sc ≥ 72`, else `0`. -/
-@[req "REQ-38211-6.4.1.4.2-066"]
 def seqV (c : List Nat) (nSymbSlot ns l0 l' msc : Nat) : Nat :=
   if 72 ≤ msc then c.getD (ns * nSymbSlot + l0 + l') 0 % 2 else 0
 
 theorem seqV_lt (c : List Nat) (a b d e f : Nat) : seqV c a b d e f < 2 := by
   unfold seqV; split_ifs <;> omega
+
+/-- Value of `groupOrSequenceHopping`. -/
+inductive HoppingMode | neither | groupHopping | sequenceHopping
+  deriving DecidableEq, Repr
+
+/-- `(f_gh, v)`: with `groupHopping` only the group hops, with `sequenceHopping` only the
+sequence number does. -/
+@[req "REQ-38211-6.4.1.4.2-059" "REQ-38211-6.4.1.4.2-066"]
+def hopping (mode : HoppingMode) (c : List Nat) (nSymbSlot ns l0 l' msc : Nat) : Nat × Nat :=
+  match mode with
+  | .neither => (0, 0)
+  | .groupHopping => (fGh c nSymbSlot ns l0 l', 0)
+  | .sequenceHopping => (0, seqV c nSymbSlot ns l0 l' msc)
 
 theorem fGh_lt (c : List Nat) (a b d e : Nat) : fGh c a b d e < 30 := Nat.mod_lt _ (by decide)
 

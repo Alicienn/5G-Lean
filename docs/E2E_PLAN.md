@@ -21,10 +21,11 @@ Found while preparing this plan:
 | No path from NGAP octets to the `NgMsg` of the procedure machines | Closed: `InteropHarness/Ngap.lean` |
 | The NAS security procedures took abstract algorithms; no run used NEA2 and NIA2 | Closed: `FiveGLean/Interop/Crypto.lean` |
 | No NGAP message built by a machine was ever encoded | Closed for the PDU session lists (`InteropHarness/Builders.lean`); it found four builders that could not be encoded, now fixed |
-| The PDU Session Resource machines take an abstract transfer codec; only toy codecs exist | Open |
+| The PDU Session Resource machines take an abstract transfer codec; only toy codecs exist | Closed for the setup procedure (`InteropHarness/PduSessions.lean`); no codec yet for modify, notify and release |
 | The NAS authentication and security mode control machines were never driven by decoded NAS messages | Closed: `InteropHarness/Endpoints.lean` |
 | REGISTRATION ACCEPT and PDU SESSION ESTABLISHMENT ACCEPT never reached the UE machines as octets | Closed: `InteropHarness/Sessions.lean` |
-| The AMF and SMF sides of registration and session establishment, service request, release and deregistration machines are never driven by decoded NAS messages | Open |
+| The UE side of configuration update, session release and de-registration never ran on decoded NAS messages | Closed: `InteropHarness/Lifecycle.lean` |
+| The AMF and SMF sides of the NAS procedures and the service request machines are never driven by decoded NAS messages | Open |
 | SBI messages are read as JSON by the harness; no model of the SBI services is run | Open |
 | RRC is absent from every composition | Open |
 
@@ -126,15 +127,13 @@ failure cases are in the proofs.
 
 ## Next steps, in order
 
-1. **PDU session transfer codec** for the `PduSession` machines (PER of the setup request and response
-   transfers), so that they replay the captured setups like the UE context machine does.
-2. **The remaining 5GMM and 5GSM state machines** on the decoded NAS messages of the captures: the
+1. **The remaining 5GMM and 5GSM state machines** on the decoded NAS messages of the captures: the
    AMF and SMF sides, and the service request. The UE side of the registration, the configuration
    update, the session establishment and release and the de-registration is done.
-3. **A second UE and node implementation** (for example srsRAN or OpenAirInterface), which also gives
+2. **A second UE and node implementation** (for example srsRAN or OpenAirInterface), which also gives
    Xn and N2 handover captures: UERANSIM does not provide them here.
-4. **Service request that succeeds**, and a QoS flow added by a policy change.
-5. **Roaming** with two PLMNs and SEPP (TS 33.501 13, TS 29.573 N32), then EPS interworking (N26),
+3. **Service request that succeeds**, and a QoS flow added by a policy change.
+4. **Roaming** with two PLMNs and SEPP (TS 33.501 13, TS 29.573 N32), then EPS interworking (N26),
    then IMS and emergency sessions.
 
 ## Running the replay
