@@ -158,7 +158,7 @@ def reenableAtSelection (m : Memory) (noImsVoiceNoCsfb reenabled : Bool) (plmn :
   { memory := m', eutraCandidates := plmns.filter fun p => p ∉ m'.plmns }
 
 /-- Disabling for EMM cause #15 with "E-UTRAN not allowed", when configured. -/
-@[req "REQ-24301-4.5-019", req "REQ-24301-4.5-020"]
+@[req "REQ-24301-4.5-020"]
 def onCause15 (m : Memory) (supported enabled : Bool) (cause : Nat) (eutranNotAllowed : Bool)
     (plmn : Nat) : Memory :=
   if supported && enabled && cause = 15 && eutranNotAllowed then
@@ -167,45 +167,70 @@ def onCause15 (m : Memory) (supported enabled : Bool) (cause : Nat) (eutranNotAl
 
 /-! ## Staying in another mode -/
 
-/-- Content of the messages sent after selecting GERAN or UTRAN. -/
-structure GsmCapabilities where
-  eutraSupportBits : Bool
-  handoverToEutran : Bool
-  isr : Bool
-  epcInAttach : Bool
-  epcInRau : Bool
-  lowerLayersTold : Bool
+/-- What the UE does to stay in A/Gb or Iu mode. -/
+structure StayInGsm where
+  eutraDisabled : Bool
+  eutraRadioAccessBitsSet : Bool
+  interRatHandoverBitSet : Bool
+  isrBitSet : Bool
+  epcBitInAttach : Bool
+  epcBitInRau : Bool
+  accessStratumTold : Bool
   deriving DecidableEq, Repr
 
-/-- To stay in A/Gb or Iu mode the UE sets no E-UTRAN bits, keeps the same EPC bit in attach and
-routing area update and tells the access stratum. -/
+/-- A UE with A/Gb or Iu mode and S1 mode that needs to stay in the former disables E-UTRA, sets
+no E-UTRA bit, uses the same EPC bit in attach and routing area update and tells the access
+stratum. -/
 @[req "REQ-24301-4.5-021", req "REQ-24301-4.5-022", req "REQ-24301-4.5-023",
   req "REQ-24301-4.5-024"]
-def stayInGsm (epc : Bool) : GsmCapabilities := ⟨false, false, false, epc, epc, true⟩
+def stayInGsm (supportsGsmAndS1 needsToStay epcBit : Bool) : Option StayInGsm :=
+  if supportsGsmAndS1 && needsToStay then
+    some { eutraDisabled := true, eutraRadioAccessBitsSet := false,
+           interRatHandoverBitSet := false, isrBitSet := false, epcBitInAttach := epcBit,
+           epcBitInRau := epcBit, accessStratumTold := true }
+  else none
 
-/-- Content of the 5GS registration after disabling to stay in N1 mode. -/
-structure N1Registration where
-  s1ModeSupported : Bool
-  includesS1Capability : Bool
-  lowerLayersTold : Bool
+/-- What the UE does to stay in N1 mode. -/
+structure StayInN1 where
+  eutraDisabled : Bool
+  s1ModeSupportedBit : Bool
+  includesS1NetworkCapability : Bool
+  accessStratumTold : Bool
   deriving DecidableEq, Repr
 
-/-- To stay in N1 mode the UE declares no S1 mode and tells the access stratum. -/
+/-- A UE with N1 and S1 modes that needs to stay in N1 mode disables E-UTRA, declares no S1 mode
+in the REGISTRATION REQUEST and tells the access stratum. -/
 @[req "REQ-24301-4.5-025", req "REQ-24301-4.5-026", req "REQ-24301-4.5-027",
   req "REQ-24301-4.5-028"]
-def stayInN1 : N1Registration := ⟨false, false, true⟩
+def stayInN1 (supportsN1AndS1 needsToStay : Bool) : Option StayInN1 :=
+  if supportsN1AndS1 && needsToStay then
+    some { eutraDisabled := true, s1ModeSupportedBit := false,
+           includesS1NetworkCapability := false, accessStratumTold := true }
+  else none
 
-/-- How the UE leaves E-UTRAN. -/
+/-- How a UE in EMM-CONNECTED mode leaves E-UTRAN. -/
 inductive Leave where
   | waitForBearerRelease
-  | releaseLocally
+  | releaseLocallyAndIdle
   deriving DecidableEq, Repr
 
-/-- No detach is performed; a connected UE waits for a persistent bearer unless detaching, and
-otherwise releases the connection locally first. -/
+/-- The departure from E-UTRAN: whether a detach is performed, and what a connected UE does before
+it selects the other access technology. -/
+structure Departure where
+  performsDetach : Bool
+  beforeSelecting : Option Leave
+  deriving DecidableEq, Repr
+
+/-- No detach is performed; a connected UE waits for the radio bearer of a persistent context
+unless it is detaching, and otherwise releases the connection locally first. -/
 @[req "REQ-24301-4.5-029", req "REQ-24301-4.5-030", req "REQ-24301-4.5-031"]
-def leaveForOtherRat (persistentBearer detaching : Bool) : Bool × Leave :=
-  (false, if persistentBearer && !detaching then .waitForBearerRelease else .releaseLocally)
+def leaveForOtherRat (connected persistentBearer detaching : Bool) : Departure :=
+  { performsDetach := false
+    beforeSelecting :=
+      if connected then
+        some (if persistentBearer && !detaching then .waitForBearerRelease
+          else .releaseLocallyAndIdle)
+      else none }
 
 /-! ## Enabling again -/
 
@@ -218,28 +243,23 @@ inductive Event where
   | psModeChange
   deriving DecidableEq, Repr
 
-/-- After a detach for EPS services, an attach request of the upper layers enables. -/
+/-- After a detach for EPS services only, an attach request of the upper layers enables. -/
 @[req "REQ-24301-4.5-032"]
-def enablesAfterDetach : Event → Bool
-  | .reattachRequested => true
-  | _ => false
+def enablesAfterDetach (reason : Reason) (e : Event) : Bool :=
+  reason == .detachEpsOnly && e == .reattachRequested
 
-/-- After cause #14, only a power cycle or USIM removal enables. -/
+/-- After cause #14, a power cycle or the removal of the USIM enables. -/
 @[req "REQ-24301-4.5-033"]
-def enablesAfterCause14 : Event → Bool
-  | .powerCycle | .usimRemoved => true
-  | _ => false
+def enablesAfterCause14 (reason : Reason) (e : Event) : Bool :=
+  reason == .cause14 && (e == .powerCycle || e == .usimRemoved)
 
-/-- For other reasons: mode changes, power cycle and USIM removal. -/
+/-- For any other reason: a change from mode 1 to mode 2 of operation, a power cycle or the
+removal of the USIM. -/
 @[req "REQ-24301-4.5-034", req "REQ-24301-4.5-035", req "REQ-24301-4.5-036",
   req "REQ-24301-4.5-037"]
-def enablesOtherwise : Event → Bool
-  | .csPsModeChange | .psModeChange | .powerCycle | .usimRemoved => true
-  | .reattachRequested => false
-
-/-- A UE may run a timer for enabling E-UTRA. -/
-@[req "REQ-24301-4.5-038"]
-def timerOption (starts : Bool) : Option Unit := if starts then some () else none
+def enablesOtherwise (reason : Reason) (e : Event) : Bool :=
+  reason != .detachEpsOnly && reason != .cause14 &&
+    (e == .csPsModeChange || e == .psModeChange || e == .powerCycle || e == .usimRemoved)
 
 /-- State of the UE in the other system when the timer expires. -/
 inductive Other where
@@ -267,7 +287,7 @@ def onTimerExpiry : Other → OnExpiry
 
 /-- In N1 connected mode the enabling waits for the release. -/
 @[req "REQ-24301-4.5-044"]
-def delaysInN1Connected : Bool := onTimerExpiry .n1Connected == .delayUntilRelease
+theorem delaysInN1Connected : onTimerExpiry .n1Connected = .delayUntilRelease := rfl
 
 /-- Enabling removes the PLMN from the memorized ones. -/
 @[req "REQ-24301-4.5-045"]
@@ -289,7 +309,8 @@ def enablesOnNr (supported configured : Bool) (reason : Reason) (selectsNgRan : 
 
 /-- After cause #14 a mode change does not enable E-UTRA. -/
 theorem cause14_only_power_or_usim :
-    enablesAfterCause14 .csPsModeChange = false ∧ enablesAfterCause14 .psModeChange = false :=
+    enablesAfterCause14 .cause14 .csPsModeChange = false ∧
+      enablesAfterCause14 .cause14 .psModeChange = false :=
   ⟨rfl, rfl⟩
 
 end FiveGLean.TS24301.Eutra

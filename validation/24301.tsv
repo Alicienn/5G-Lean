@@ -2995,3 +2995,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-016	FiveGLean.TS24301.Eutra.reenab
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-017	FiveGLean.TS24301.Eutra.reenablesAfterHandover	d065621e98e9eb3a	385ff89a45918de2	46e93d228b951b07	newPlmn && !equivalent && !memorized
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-018	FiveGLean.TS24301.Eutra.memorize	84aa4b65bb6df05c	a37b40a5d90ed8a7	f88bb7385a9d3f5b	the conditions and the use in later selections are missing
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-039	FiveGLean.TS24301.Eutra.memorize	79bf894a8f16d284	a37b40a5d90ed8a7	f88bb7385a9d3f5b	plmn :: m.plmns
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-4.5-019	FiveGLean.TS24301.Eutra.onCause15	7ef0be4175c18b5e	0de763553f69d6ad	675174ca0b2f3d1b	only introduces the optional behaviour
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-020	FiveGLean.TS24301.Eutra.onCause15	5bce275a0a36d2a0	0de763553f69d6ad	675174ca0b2f3d1b	supported && enabled && cause = 15 && eutranNotAllowed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-021	FiveGLean.TS24301.Eutra.stayInGsm	33b09a556083ba2c	4b8604427ad10bca	6840a5c8bf8f1fd7	a constant, the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-022	FiveGLean.TS24301.Eutra.stayInGsm	3b31b4df8046e6f9	4b8604427ad10bca	6840a5c8bf8f1fd7	a constant, the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-023	FiveGLean.TS24301.Eutra.stayInGsm	378824cae4ebc2f2	4b8604427ad10bca	6840a5c8bf8f1fd7	a constant, the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-024	FiveGLean.TS24301.Eutra.stayInGsm	c99e5c161e5fef43	4b8604427ad10bca	6840a5c8bf8f1fd7	a constant, the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-025	FiveGLean.TS24301.Eutra.stayInN1	dddd13cb157cfd6f	afa31e8500fec64d	f80f4b7ea1b45c2f	a constant, the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-026	FiveGLean.TS24301.Eutra.stayInN1	633d33ba72fc5f5d	afa31e8500fec64d	f80f4b7ea1b45c2f	a constant, the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-027	FiveGLean.TS24301.Eutra.stayInN1	dc17cb2e6e96ead8	afa31e8500fec64d	f80f4b7ea1b45c2f	a constant, the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-028	FiveGLean.TS24301.Eutra.stayInN1	c99e5c161e5fef43	afa31e8500fec64d	f80f4b7ea1b45c2f	a constant, the conditions are not inputs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-029	FiveGLean.TS24301.Eutra.leaveForOtherRat	fff042e49d29aa4f	e8e31e45dc215585	a3ee750498823083	an unnamed pair and the connected mode condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-030	FiveGLean.TS24301.Eutra.leaveForOtherRat	71248e68e3af7fb7	e8e31e45dc215585	a3ee750498823083	an unnamed pair and the connected mode condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-031	FiveGLean.TS24301.Eutra.leaveForOtherRat	0a51e59653c5776f	e8e31e45dc215585	a3ee750498823083	an unnamed pair and the connected mode condition is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-032	FiveGLean.TS24301.Eutra.enablesAfterDetach	dba6d75faafd0ac5	8600f577bfa722cf	759fd0ce51fba393	the reason of the disabling is only in the name
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-033	FiveGLean.TS24301.Eutra.enablesAfterCause14	2d34da443308080e	03c8322a5278c60e	b9bb5faedf760eb7	the reason of the disabling is only in the name
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-034	FiveGLean.TS24301.Eutra.enablesOtherwise	1681f20a18c68fb9	bde37c13a03cbaee	a68f9398b4295d8f	the reason of the disabling is only in the name
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-035	FiveGLean.TS24301.Eutra.enablesOtherwise	3aa71b11b8c796a2	bde37c13a03cbaee	a68f9398b4295d8f	the reason of the disabling is only in the name
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-036	FiveGLean.TS24301.Eutra.enablesOtherwise	17688cfc70fda966	bde37c13a03cbaee	a68f9398b4295d8f	the reason of the disabling is only in the name
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-037	FiveGLean.TS24301.Eutra.enablesOtherwise	718db732f5a1a89c	bde37c13a03cbaee	a68f9398b4295d8f	the reason of the disabling is only in the name
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-038	FiveGLean.TS24301.Eutra.timerOption	54465e8d65ec1948	1bbb13421b47925f	7588888aaa536f2f	an optional timer with nothing to state
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-040	FiveGLean.TS24301.Eutra.onTimerExpiry	8daf5ec8904a4b49	941cfc8ab9630f73	2c8040b10bcdd99b	.gsmIdle | .n1Idle => .enable
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-041	FiveGLean.TS24301.Eutra.onTimerExpiry	d5c2b23f2a1afe65	941cfc8ab9630f73	2c8040b10bcdd99b	.rrConnected | .n1Connected => .delayUntilRelease
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-042	FiveGLean.TS24301.Eutra.onTimerExpiry	0441d673cd83bf41	941cfc8ab9630f73	2c8040b10bcdd99b	.iuPsOnly => .mayAbortThenEnable
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-043	FiveGLean.TS24301.Eutra.onTimerExpiry	43e482a7a5125fb1	941cfc8ab9630f73	2c8040b10bcdd99b	.gsmIdle | .n1Idle => .enable
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-044	FiveGLean.TS24301.Eutra.delaysInN1Connected	9203934d6192935f	3048d0a5101ec2a8	257055592576a1a3	a constant
