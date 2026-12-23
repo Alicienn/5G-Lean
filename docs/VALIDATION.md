@@ -19,7 +19,8 @@ that was done badly.
 
 No zero can be proved for the errors nobody found yet. What this process guarantees is that every
 validated link was read twice or belongs to a batch whose sample had no defect, and that a known
-defect cannot stay or come back.
+defect cannot stay or come back. Some links are compared by a committed script instead of being read
+(below); they are counted apart.
 
 Audits made before this registry existed (samples, [LINK_ALIGNMENT.md](LINK_ALIGNMENT.md)) validate
 nothing: every link starts as `coded`.
@@ -45,6 +46,7 @@ One file per specification, `validation/<ts without dot>.tsv`, tab separated, wr
 |---|---|
 | `batch` | batch id, auditor, date |
 | `link` | batch, verdict, requirement id, declaration, sentence hash, `own`, `deps`, evidence or note |
+| `script` | batch, comparison script that judged it |
 | `check` | batch, counter-checker, date, digest of the batch at the time of the draw |
 | `probe` | same fields as `link`: one verdict of the counter-checker |
 | `skip` | batch, requirement id, declaration: a sampled link that had already lapsed |
@@ -126,6 +128,28 @@ Limits:
 
 5. **Repeat** until `next` has nothing left, then open a pull request with the registry file.
 
+## Comparison scripts
+
+Some links can be checked mechanically and exhaustively: the cells of a generated table against the
+cells of the document, for example. A script may then judge them instead of a reader, as long as the
+registry says so.
+
+* The script is committed as `tools/<name>.py` (standard library only) and is written by someone who
+  did not write the code it checks. It is **independent of the generator**: it does not import it and
+  reads the specification itself.
+* `python3 -I tools/<name>.py --out FILE` runs from the repository root, may read `raw/`,
+  `.cache/specs/zip/`, `build/links.json` and `build/requirements.json`, and writes one line per link
+  it can judge: `verdict<TAB>requirement id<TAB>declaration<TAB>what was compared`. It fails when an
+  input is missing. A link it cannot judge gets no line and is left to be read.
+* `ok` means that the whole content of the sentence was compared with the value the code holds, not
+  that a word was found.
+
+      python3 -I tools/validation.py record-script --ts 38.212 --script tools/<name>.py --auditor aud-…
+
+The batch is counter-checked **by reading**, like any other: a defect found there voids it, and shows
+that the script is wrong. CI runs the script again and fails when it no longer confirms a current
+verdict. The report and the dashboard count these links apart.
+
 ## Counter-checker procedure
 
 You must not be the auditor of the batch.
@@ -170,8 +194,9 @@ After its links are audited or validated:
 ## What CI checks
 
 `python3 -I tools/validation.py report` runs in the Coverage job. It fails when the registry is
-incoherent: malformed row, unknown requirement, a batch counter-checked by its own auditor or
+incoherent: malformed row, a batch counter-checked by its own auditor or
 changed after its counter-check started, probes that are not the seeded sample, unknown scenario id,
 or **a rejected link that is still there, unchanged**. It never fails because verdicts lapsed. It
 writes `build/validation.json`, which the dashboard reads.
-`python3 -I tools/test_validation.py` tests these rules.
+The "Script verdicts" job runs `check-scripts`, which does nothing while the registry names no
+script. `python3 -I tools/test_validation.py` tests these rules.
