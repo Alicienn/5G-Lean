@@ -379,7 +379,8 @@ def unavailabilityAtAttach (ueEdc mmeEdc satelliteAccess : Bool)
   else ⟨none, none⟩
 
 /-- The S&F monitoring list, or the indication to delete a previously received one. -/
-@[req "REQ-24301-5.5.1.2.4-092" "REQ-24301-5.5.1.2.4-093"]
+@[req "REQ-24301-5.5.1.2.4-092" "REQ-24301-5.5.1.2.4-093" "REQ-24301-5.6.1.4.2-038"
+  "REQ-24301-5.6.1.4.3-017"]
 inductive SfMonitoring where
   | list (entries : List Nat)
   | deletePrevious
@@ -387,7 +388,8 @@ inductive SfMonitoring where
 
 /-- The content of the S&F satellite operation parameters IE: any combination of a wait time, an
 estimated uplink delivery time and the monitoring list item. -/
-@[req "REQ-24301-5.5.1.2.4-090" "REQ-24301-5.5.1.2.4-091" "REQ-24301-5.5.1.2.4-094"]
+@[req "REQ-24301-5.5.1.2.4-090" "REQ-24301-5.5.1.2.4-091" "REQ-24301-5.5.1.2.4-094"
+  "REQ-24301-5.6.1.4.2-039"]
 structure SfParams where
   waitTime : Option Nat := none
   uplinkDeliveryTime : Option Nat := none

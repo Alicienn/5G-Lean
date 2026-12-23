@@ -396,12 +396,10 @@ def acceptT3448 (congestionControlActive : Bool) (backoff : Option Nat) : Option
   if congestionControlActive then backoff else none
 
 /-- S&F satellite operation parameters may be included for a UE supporting S&F with the MME in S&F
-mode. -/
+mode. Their content is `SfParams`. -/
 @[req "REQ-24301-5.6.1.4.2-034" "REQ-24301-5.6.1.4.2-035" "REQ-24301-5.6.1.4.2-036" "REQ-24301-5.6.1.4.2-037"]
-def cpMayIncludeSf (ueSf mmeSfMode : Bool) : Bool := mayIncludeSfParams ueSf mmeSfMode
-
-@[req "REQ-24301-5.6.1.4.2-038" "REQ-24301-5.6.1.4.2-039"]
-def cpSfCombination (deleteList anyOther : Bool) : Bool := deleteList || anyOther
+def cpMayIncludeSf (ueSf mmeSfMode mmeIncludes : Bool) (p : SfParams) : Option SfParams :=
+  mayIncludeSfParams ueSf mmeSfMode mmeIncludes p
 
 /-- The MME considers the procedure completed on sending SERVICE ACCEPT when a bearer status
 synchronisation is needed; otherwise when the message was integrity checked and the containers
@@ -468,11 +466,20 @@ contexts that the MME marks inactive, with the default bearer rules. -/
 def ueDeactivationFromAccept (activeInUe activeInMme : List Nat) : List Nat :=
   activeInUe.filter (fun b => !activeInMme.contains b)
 
+/-- T3448 after a SERVICE ACCEPT: the timer value it runs with, and whether the transport of user
+data via the control plane counts as successful. -/
+structure T3448Outcome where
+  running : Option Nat
+  transportSuccessful : Bool
+  deriving DecidableEq, Repr
+
 /-- A T3448 value stops T3448, counts the control plane transport as successful and starts T3448;
 a zero or deactivated value for a CP CIoT UE is treated as absent. -/
 @[req "REQ-24301-5.6.1.4.2-069" "REQ-24301-5.6.1.4.2-070" "REQ-24301-5.6.1.4.2-071" "REQ-24301-5.6.1.4.2-072"]
-def ueT3448FromAccept (received : Option Nat) (deactivated cpCiot : Bool) : Option Nat :=
-  ueT3448After received deactivated cpCiot
+def ueT3448FromAccept (running received : Option Nat) (deactivated cpCiot : Bool) : T3448Outcome :=
+  { running := ueT3448After running received deactivated cpCiot,
+    transportSuccessful :=
+      received.any fun v => !(cpCiot && (v == 0 || deactivated)) }
 
 @[req "REQ-24301-5.6.1.4.2-073" "REQ-24301-5.6.1.4.2-074"]
 def t3448StopsWhenAbsent (idleControlPlaneRequest absent running : Bool) : Bool :=
@@ -480,15 +487,16 @@ def t3448StopsWhenAbsent (idleControlPlaneRequest absent running : Bool) : Bool 
 
 /-- Forbidden TAIs from the satellite E-UTRAN. -/
 @[req "REQ-24301-5.6.1.4.2-075" "REQ-24301-5.6.1.4.2-076" "REQ-24301-5.6.1.4.2-077" "REQ-24301-5.6.1.4.2-078"]
-def cpForbiddenTaiReport (tais : List Nat) (forRoaming forRegional : Nat → Bool) : Option ForbiddenTais :=
-  mmeForbiddenTaiReport tais forRoaming forRegional
+def cpForbiddenTaiReport (fromSatellite : Bool) (tais : List Nat)
+    (forRoaming forRegional : Nat → Bool) : Option ForbiddenTais :=
+  mmeForbiddenTaiReport fromSatellite tais forRoaming forRegional
 
 @[req "REQ-24301-5.6.1.4.2-079" "REQ-24301-5.6.1.4.2-080"]
 def cpStoresForbiddenTais (stored received : List (Nat × Nat)) (plmns : List Nat) : List (Nat × Nat) :=
   ueForbiddenTaiStore stored received plmns
 
-@[req "REQ-24301-5.6.1.4.2-081" "REQ-24301-5.6.1.4.2-082"]
-def cpSfWaitTime (wait : Option Nat) : Option Nat := ueSfWaitTime wait
+@[req "REQ-24301-5.6.1.4.2-081"]
+def cpSfWaitTime (s : SfUeTimers) (wait : Option Nat) : SfUeTimers := ueSfWaitTime s wait
 
 /-! ### Completion for a UE with overhead reduction (5.6.1.4.3) -/
 
@@ -506,10 +514,8 @@ def transportT3448 (congestionControlActive : Bool) (backoff : Option Nat) : Opt
   acceptT3448 congestionControlActive backoff
 
 @[req "REQ-24301-5.6.1.4.3-013" "REQ-24301-5.6.1.4.3-014" "REQ-24301-5.6.1.4.3-015" "REQ-24301-5.6.1.4.3-016"]
-def transportMayIncludeSf (ueSf mmeSfMode : Bool) : Bool := mayIncludeSfParams ueSf mmeSfMode
-
-@[req "REQ-24301-5.6.1.4.3-017" "REQ-24301-5.6.1.4.3-018"]
-def transportSfCombination (deleteList anyOther : Bool) : Bool := deleteList || anyOther
+def transportMayIncludeSf (ueSf mmeSfMode mmeIncludes : Bool) (p : SfParams) : Option SfParams :=
+  mayIncludeSfParams ueSf mmeSfMode mmeIncludes p
 
 @[req "REQ-24301-5.6.1.4.3-019" "REQ-24301-5.6.1.4.3-020" "REQ-24301-5.6.1.4.3-021" "REQ-24301-5.6.1.4.3-022"]
 def mmeTransportCompletes (needsSync sentAccept integrityAndDeciphered : Bool) : Bool :=
@@ -542,14 +548,15 @@ def transportT3448Abnormal (received : Option Nat) (deactivated : Bool) (idleTra
    idleTransportRequest && received.isNone && running)
 
 @[req "REQ-24301-5.6.1.4.3-044" "REQ-24301-5.6.1.4.3-045" "REQ-24301-5.6.1.4.3-046" "REQ-24301-5.6.1.4.3-047"]
-def transportForbiddenTaiReport (tais : List Nat) (forRoaming forRegional : Nat → Bool) : Option ForbiddenTais :=
-  mmeForbiddenTaiReport tais forRoaming forRegional
+def transportForbiddenTaiReport (fromSatellite : Bool) (tais : List Nat)
+    (forRoaming forRegional : Nat → Bool) : Option ForbiddenTais :=
+  mmeForbiddenTaiReport fromSatellite tais forRoaming forRegional
 
 @[req "REQ-24301-5.6.1.4.3-048" "REQ-24301-5.6.1.4.3-049"]
 def transportStoresForbiddenTais (stored received : List (Nat × Nat)) (plmns : List Nat) : List (Nat × Nat) :=
   ueForbiddenTaiStore stored received plmns
 
-@[req "REQ-24301-5.6.1.4.3-050" "REQ-24301-5.6.1.4.3-051"]
-def transportSfWaitTime (wait : Option Nat) : Option Nat := ueSfWaitTime wait
+@[req "REQ-24301-5.6.1.4.3-050"]
+def transportSfWaitTime (s : SfUeTimers) (wait : Option Nat) : SfUeTimers := ueSfWaitTime s wait
 
 end FiveGLean.TS24301.ServiceRequest
