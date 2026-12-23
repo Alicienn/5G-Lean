@@ -2297,3 +2297,24 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-003	FiveGLean.TS24301.Transpor
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-004	FiveGLean.TS24301.Transport.mmeUserData	d3b5ecf203fa009c	96b0f7aef85555ae	4bb4590051b52487	.userData ebi 0 data
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-005	FiveGLean.TS24301.Transport.mmeSms	6b7ab720e3a18c59	b9510233603b3b67	01e3f976f25b9b53	.sms message
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-006	FiveGLean.TS24301.Transport.mmeSms	1ec3ef708e906f42	b9510233603b3b67	01e3f976f25b9b53	.sms message
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-007	FiveGLean.TS24301.Transport.mmeSms	5e67bca91ee8762e	b9510233603b3b67	01e3f976f25b9b53	.sms message
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-008	FiveGLean.TS24301.Transport.mmeLocation	74d3e4b065ee5619	7b9c1a7dfc74a292	0341240040b9920f	.location 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-009	FiveGLean.TS24301.Transport.mmeLocation	cf4e03dc459a92b7	7b9c1a7dfc74a292	0341240040b9920f	.location 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-011	FiveGLean.TS24301.Transport.mmeLocation	2e15a37aafa1e630	7b9c1a7dfc74a292	0341240040b9920f	additional.getD []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-012	FiveGLean.TS24301.Transport.mmeLocation	63b8324390102cac	7b9c1a7dfc74a292	0341240040b9920f	.location 0 (additional.getD []) payload
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-010	FiveGLean.TS24301.Transport.mmeLocationLength	c59f643c7fed2a69	edc90f7a0d36137c	81f5da44fb026d0f	additionalLength (mmeLocation additional payload)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.5.3-013	FiveGLean.TS24301.Transport.ueReceive	4cb6756be15242e4	5fdae75d627b55ea	750b6837f7487d8f	the stopped timer is an unnamed constant of a pair
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-001	FiveGLean.TS24301.Transport.maySendUnderT3346	c6a4aa8917b3e2cd	aed36bb79a7b501e	63b1c208f293c307	!t3346Running ||
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-002	FiveGLean.TS24301.Transport.maySendUnderT3346	fd245a890360efa6	aed36bb79a7b501e	63b1c208f293c307	e.ac11to15
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-003	FiveGLean.TS24301.Transport.maySendUnderT3346	84cfac743ee1880b	aed36bb79a7b501e	63b1c208f293c307	e.emergencyPdn
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.5.4-004	FiveGLean.TS24301.Transport.maySendUnderT3346	bee96e31c1e1f915	aed36bb79a7b501e	63b1c208f293c307	three conditions are folded into one input flag
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-005	FiveGLean.TS24301.Transport.exceptionDataException	ad1ab6b42ab7922d	5851abb7349e390f	39f11daa3959326b	nbS1 && requested && allowed && !startedForExceptionData
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-006	FiveGLean.TS24301.Transport.maySendUnderT3447	e27dd2e32482cbd0	410900a0f5eb6bc0	854c2ea0806052af	!(connected && t3447Running)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-007	FiveGLean.TS24301.Transport.maySendUnderT3447	f3e96962db81ddd9	410900a0f5eb6bc0	854c2ea0806052af	e.ac11to15
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-008	FiveGLean.TS24301.Transport.maySendUnderT3447	84cfac743ee1880b	410900a0f5eb6bc0	854c2ea0806052af	e.emergencyPdn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-009	FiveGLean.TS24301.Transport.maySendUnderT3447	baffc43b793ecdc7	410900a0f5eb6bc0	854c2ea0806052af	e.networkInitiated
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.4-010	FiveGLean.TS24301.Transport.exceptionDataUnderT3447	4f4f7792bef8d657	819c305df2ec9a71	592f3212767a27d7	nbS1 && requested && allowed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.5-001	FiveGLean.TS24301.Transport.mayDiscard	a66fc928cc7ca100	06a316d715229639	90f05c1bfbd0bb33	!delivered
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.4-028	FiveGLean.TS24301.Detach.txFailureWithTaiChange	6abac0b99a5e4072	9275e344e67968f7	66d879c83ab1ba47	else taChange usimRemovalOrSwitchOff
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.4-029	FiveGLean.TS24301.Detach.txFailureWithTaiChange	73c586a4e72e7691	9275e344e67968f7	66d879c83ab1ba47	else taChange usimRemovalOrSwitchOff
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-023	FiveGLean.TS24301.Detach.cause2	b8edf3aa31d6ae04	0cf2d4dd209f288d	4c1642674aa0468f	.handleMmGmmPer24008

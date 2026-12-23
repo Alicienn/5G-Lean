@@ -27,7 +27,7 @@ namespace FiveGLean.TS24301.Transport
 #guard mmeDeliver (ueUserData 5 0 [7]) = .esm 5 [7]
 #guard ddxFor .sms (some .singleDownlink) = none
 #guard ddxFor .userData (some .singleDownlink) = some 2
-#guard (ueReceive true (mmeSms [1])).1 = false
+#guard (ueReceive (mmeSms [1])).t3346Running = false
 #guard maySendUnderT3346 true ⟨false, false, false, false, false⟩ = false
 #guard maySendUnderT3447 false true ⟨false, false, false, false, false⟩
 

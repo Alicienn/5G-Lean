@@ -1276,6 +1276,7 @@ import FiveGLean.TS24301.ServiceRequestReject
 import FiveGLean.TS24301.ServiceRequestReject2
 import FiveGLean.TS24301.ServiceRequestReject3
 import FiveGLean.TS24301.ServiceRequestRejectTests
+import FiveGLean.TS24301.UsimInvalidityOtherProcedures
 import FiveGLean.TS24301.ServiceRequestAbnormal
 import FiveGLean.TS24301.ServiceRequestAbnormalTests
 import FiveGLean.TS24301.PdnConnectivity

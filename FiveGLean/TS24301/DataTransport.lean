@@ -142,10 +142,16 @@ def mmeLocation (additional : Option (List UInt8)) (payload : List UInt8) : Cont
 def mmeLocationLength (additional : Option (List UInt8)) (payload : List UInt8) : Nat :=
   additionalLength (mmeLocation additional payload)
 
+/-- The state of the UE after it received an EMM TRANSPORT message. -/
+structure Reception where
+  t3346Running : Bool
+  delivery : Delivery
+  deriving DecidableEq, Repr
+
 /-- On reception the UE stops T3346 if running and forwards the content. -/
 @[req "REQ-24301-5.6.5.3-013", req "REQ-24301-5.6.5.3-014", req "REQ-24301-5.6.5.3-015",
   req "REQ-24301-5.6.5.3-016"]
-def ueReceive (_t3346Running : Bool) (c : Container) : Bool × Delivery := (false, deliver c)
+def ueReceive (c : Container) : Reception := ⟨false, deliver c⟩
 
 /-! ## 5.6.5.4 and 5.6.5.5 Abnormal cases -/
 
@@ -158,9 +164,14 @@ structure Exceptions where
   networkInitiated : Bool
   deriving DecidableEq, Repr
 
-/-- With T3346 running no EMM TRANSPORT is sent except in the four listed cases. -/
-@[req "REQ-24301-5.6.5.4-001", req "REQ-24301-5.6.5.4-002", req "REQ-24301-5.6.5.4-003",
-  req "REQ-24301-5.6.5.4-004"]
+/-- The dual priority case: a PDN connection without low access priority, while T3346 was started
+for a request with low access priority. -/
+@[req "REQ-24301-5.6.5.4-004"]
+def dualPriorityException (dualPriority pdnWithoutLowPriority t3346FromLowPriority : Bool) : Bool :=
+  dualPriority && pdnWithoutLowPriority && t3346FromLowPriority
+
+/-- With T3346 running no EMM TRANSPORT is sent except in the listed cases. -/
+@[req "REQ-24301-5.6.5.4-001", req "REQ-24301-5.6.5.4-002", req "REQ-24301-5.6.5.4-003"]
 def maySendUnderT3346 (t3346Running : Bool) (e : Exceptions) : Bool :=
   !t3346Running || e.ac11to15 || e.emergencyPdn || e.dualPriorityLowAccess || e.exceptionData
 
