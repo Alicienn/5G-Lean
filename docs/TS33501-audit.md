@@ -41,6 +41,20 @@ deployment requirements and stay checklists.
   UP integrity") sits next to sentence 013, which follows the UP security policy when the UE
   supports integrity with ng-eNB. The model follows 013 and treats 012 as the NGEN-DC case.
 
-Not reviewed in depth: Services, Interfaces, EapAka, AnnexCtoL and the remaining parts of
-AnnexMtoS and AnnexTtoZ (declarations are small and linked, no discrepancy was seen in the
-parts read).
+## Second pass: remaining modules
+
+StateTransitions, Services, Interfaces, EapAka and AnnexCtoL were read against the V19.7.0
+text. Corrections:
+
+| Module | Problem | Fix |
+|---|---|---|
+| StateTransitions | At RRC_INACTIVE suspension the fresh {NCC, NH} pair was not kept when K_gNB is deleted (6.8.2.1.2 sentence 007). | `AsContext.nh`, `suspendAt` takes the fresh NH, `fresh_pair_saved`, `same_ncc_keeps_all`. |
+| Services | A NSSAA revocation did not clear the stored status of the S-NSSAI (16.5 sentence 002). | `revokeStatus`, `revoked_status_forgotten`. |
+| AnnexCtoL | The UE side of SRVCC took the COUNT as given instead of estimating it from the 4 low bits (J.1.2). | `ueSrvccEstimate`, `ueSrvccEstimate_correct` (window 1 to 16), `srvcc_agreement`, `srvcc_wrong_outside_window`. |
+
+EapAka and Interfaces needed no change: the step order, the constant ngKSI and ABBA, the
+mechanism lists per interface and the SEG rules match the text. Annex C profiles, annex D
+null algorithms and the TSC and LAN annexes match too.
+
+Not reviewed in depth: the IAB, URLLC and MBS key records of AnnexMtoS and AnnexTtoZ,
+which are small records with abstract derivations.
