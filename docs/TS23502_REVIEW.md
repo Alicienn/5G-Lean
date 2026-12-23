@@ -19,6 +19,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.2.3.3 | Network triggered service request | `NwServiceRequest` | Fixed: the Non-Allowed Area rejection was missing; a UE with a running back-off timer and no non-3GPP access ignored paging. |
 | 4.2.4 | UE configuration update | `DeregConfig` | Fixed: command sent to a CM-IDLE UE; sessions of a slice no longer allowed were kept; the AMF never accepted PDU sessions again after a required registration; the UE never started that registration on entering CM-IDLE. |
 | 4.2.6 | AN release | `DeregConfig` | Fixed: the optional deregistration only sent a message and kept the UE registered (also with an emergency session); secondary RAT usage data was dropped by the composed run. |
+| 4.2.2.2.1, 4.2.2.2.4 | Registration introduction, onboarding in an SNPN | `RegistrationMisc` | No contradiction found. |
 | 4.2.2.2.2 | General registration | `Registration` | Fixed: the AMF ignored a Release Request indication; it released the signalling connection although the UE asked for PDU Sessions to be activated or the registration started in CM-CONNECTED. |
 | 4.2.2.2.3 | Registration with AMF re-allocation | `RegistrationMisc` | Fixed: a CM-CONNECTED UE could be re-allocated via the (R)AN. |
 | 4.3.2.2.2 | PDU session establishment, home routed | `PduEstablishment` | Fixed: an always-on session required by the H-SMF without a UE request was never granted by the V-SMF. |
@@ -35,7 +36,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 ## Not read in this review
 
-Modules not named above, among them registration clauses 4.2.2.2.1 and 4.2.2.2.4, EPS interworking (4.11), non-3GPP
+Modules not named above, among them EPS interworking (4.11), non-3GPP
 access (4.12), policy, exposure and service clauses (4.15, 4.16, 5). Some were covered by
 earlier audits; this document makes no claim about them.
 
