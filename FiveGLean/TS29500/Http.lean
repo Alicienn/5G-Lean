@@ -562,8 +562,21 @@ def checkRequest (ctx : RequestContext) (req : HttpRequest) : List HeaderViolati
   vProto ++ checkRequestUserAgent ctx req ++ checkRequestVia ctx req ++
   checkRequestAuth ctx req ++ checkRequestContent ctx req ++ checkRequestConditional req
 
+/-- Strength of the obligation to send a header. -/
+inductive HeaderObligation where
+  | shall
+  | should
+  deriving DecidableEq, Repr
+
+/-- Clause 5.2.2.2: `User-Agent` is mandatory in indirect communication when the SCP has to
+(re-)select the target NF (and from an SCP to the NRF), recommended in every other request. -/
+@[req "REQ-29500-5.2.2.2-005"]
+def userAgentObligation : RequestRole → HeaderObligation
+  | .indirectSelectionAtScp | .scpToNrf => .shall
+  | .directNf | .relayedByProxyOrScpSepp => .should
+
 /-- Check recommended ("should") rules on an HTTP/2 request (clause 5.2.2.2). -/
-@[req "REQ-29500-5.2.2.2-005" "REQ-29500-5.2.2.2-008"]
+@[req "REQ-29500-5.2.2.2-008"]
 def checkRequestWarnings (ctx : RequestContext) (req : HttpRequest) : List HeaderViolation :=
   let wUa :=
     match req.headerValue "user-agent" with

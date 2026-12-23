@@ -109,7 +109,6 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-6.10.12.4.1-001 | `targetScpRequestsToken` | tests for a token, not the requirements of clause 6.10.11.2 |
 | REQ-29500-6.10.2A.1-001 | `interceptionUsable` | tests that TLS is not used, nothing about connecting through an intercepting SCP |
 | REQ-29500-6.10.2A.2-001 | `interceptedRequest` | about the pseudo headers, not the connection management |
-| REQ-29500-6.10.2A.3-001 | `interceptedRequest` | the method is fixed to GET |
 | REQ-29500-6.10.2A.3-003 | `interceptedRequest_fields` | a theorem restating the definition |
 
 ## Everything else (310)
@@ -416,10 +415,6 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-6.14.1-001 | `PurposePolicy` | only a field of a structure |
 | REQ-29500-6.14.2-002 | `PurposePolicy` | only a field of a structure, the value set is not expressed |
 | REQ-29500-6.14.2-003 | `purposeHeader` | passes the header through, the additional information is not expressed |
-| REQ-29500-6.14.3-001 | `PurposeSignalling` | only fields of a structure, no evaluation |
-| REQ-29500-6.14.3-002 | `PurposeSignalling` | only fields of a structure |
-| REQ-29500-6.14.3-003 | `PurposeSignalling` | only fields of a structure |
-| REQ-29500-6.14.3-004 | `PurposeSignalling` | only fields of a structure |
 | REQ-29500-6.14.3-007 | `PurposeVerdict` | only a two value type |
 | REQ-29500-6.14.3-011 | `evaluatePurpose` | the purpose of AMF or SMF signalling between two VPLMNs is not derived |
 | REQ-29500-D.1-001 | `firstAlternative` | a prefix match over alternatives, nothing about using the grammar with tools |

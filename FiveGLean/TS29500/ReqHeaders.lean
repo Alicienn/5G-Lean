@@ -2158,16 +2158,47 @@ def parseSeconds (s : String) : Option Nat :=
 theorem parseSeconds_print (n : Nat) : parseSeconds (printNat n ++ "s") = some n := by
   simp [parseSeconds, printNat, String.toList_append, parseNatChars_printNatChars]
 
+/-- A percentage: a decimal string of up to 3 digits followed by `%`, from 0 to 100. -/
 def parsePercent (s : String) : Option Nat :=
   match s.toList.reverse with
   | '%' :: digitsRev =>
+    if 3 < digitsRev.length then none else
     match parseNatChars digitsRev.reverse with
     | some n => if n ≤ 100 then some n else none
     | none => none
   | _ => none
 
+private theorem printNatCharsAux_length_le (k : Nat) :
+    ∀ n < 10 ^ k, ∀ acc, (printNatCharsAux n acc).length ≤ k + acc.length := by
+  induction k with
+  | zero =>
+    intro n hn acc
+    obtain rfl : n = 0 := by simpa using hn
+    simp [printNatCharsAux]
+  | succ k ih =>
+    intro n hn acc
+    cases n with
+    | zero => simp [printNatCharsAux]
+    | succ m =>
+      have hq : (m + 1) / 10 < 10 ^ k := by
+        rw [Nat.pow_succ] at hn
+        omega
+      have := ih _ hq (decDigitChar ((m + 1) % 10) :: acc)
+      rw [printNatCharsAux]
+      simp only [List.length_cons] at this
+      omega
+
+private theorem printNatChars_length_le_three (n : Nat) (h : n ≤ 100) :
+    (printNatChars n).length ≤ 3 := by
+  unfold printNatChars
+  split
+  · decide
+  · exact printNatCharsAux_length_le 3 n (by omega) []
+
 theorem parsePercent_print (n : Nat) (h : n ≤ 100) : parsePercent (printNat n ++ "%") = some n := by
-  simp [parsePercent, printNat, String.toList_append, parseNatChars_printNatChars, h]
+  have hl := printNatChars_length_le_three n h
+  simp [parsePercent, printNat, String.toList_append, parseNatChars_printNatChars, h,
+    Nat.not_lt.mpr hl]
 
 /-- One OCI entry inside `3gpp-Sbi-Oci` (clause 5.2.3.2.9). -/
 structure OciEntry where
@@ -2195,8 +2226,8 @@ def OciEntry.print (e : OciEntry) : String :=
   joinSep "; " (base ++ sc ++ sn ++ dn ++ ert)
 
 /-- Parse an OCI header entry: timestamp, validity period, reduction metric and scope are all
-required. -/
-@[req "REQ-29500-6.4.3.4.1-017"]
+required. The metric is a decimal string of up to 3 digits from 0 to 100 (`parsePercent`). -/
+@[req "REQ-29500-6.4.3.4.1-017" "REQ-29500-5.2.3.2.9-001"]
 def OciEntry.parse (s : String) : Option OciEntry :=
   match splitSemiTrim s with
   | tsPart :: vpPart :: mPart :: scPart :: rest =>
@@ -2260,7 +2291,6 @@ def checkOciScopeAndSnssai (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true
     else []
   eNfInst ++ eSnssai
 
-@[req "REQ-29500-5.2.3.2.9-001"]
 def checkOciEntry (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eMetric := if e.reductionMetric ≤ 100 then [] else ["Overload-Reduction-Metric must be 0..100"]
   eMetric ++ checkOciScopeAndSnssai e sNssaiUsesObjectFormat
@@ -2356,8 +2386,9 @@ def LciEntry.print (e : LciEntry) : String :=
     | some c => ["Relative-Capacity: " ++ printNat c ++ "%"]
   joinSep "; " (base ++ sc ++ sn ++ dn ++ rc)
 
-/-- Parse an LCI header entry: timestamp, load metric and scope are all required. -/
-@[req "REQ-29500-6.3.3.4.1-011"]
+/-- Parse an LCI header entry: timestamp, load metric and scope are all required. The metric
+is a decimal string of up to 3 digits from 0 to 100 (`parsePercent`). -/
+@[req "REQ-29500-6.3.3.4.1-011" "REQ-29500-5.2.3.2.10-001"]
 def LciEntry.parse (s : String) : Option LciEntry :=
   match splitSemiTrim s with
   | tsPart :: mPart :: scPart :: rest =>
@@ -2408,7 +2439,7 @@ def checkLciScopeAndSnssai (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true
     else []
   eNfInst ++ eSnssai
 
-@[req "REQ-29500-5.2.3.2.10-001" "REQ-29500-5.2.3.2.10-002"]
+@[req "REQ-29500-5.2.3.2.10-002"]
 def checkLciEntry (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eMetric := if e.loadMetric ≤ 100 then [] else ["Load-Metric must be 0..100"]
   let eScope := if e.scope.validForLci then [] else ["invalid Load Control Scope"]
