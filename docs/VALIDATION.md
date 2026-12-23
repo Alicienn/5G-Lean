@@ -194,7 +194,7 @@ After its links are audited or validated:
 ## What CI checks
 
 `python3 -I tools/validation.py report` runs in the Coverage job. It fails when the registry is
-incoherent: malformed row, unknown requirement, a batch counter-checked by its own auditor or
+incoherent: malformed row, a batch counter-checked by its own auditor or
 changed after its counter-check started, probes that are not the seeded sample, unknown scenario id,
 or **a rejected link that is still there, unchanged**. It never fails because verdicts lapsed. It
 writes `build/validation.json`, which the dashboard reads.

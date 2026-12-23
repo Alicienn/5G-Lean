@@ -140,6 +140,10 @@ def main():
     s, e = run(links, reqs, [rows[0], ["script", "B1", "tools/absent.py"]] + rows[1:])
     check("unknown script", len(e) == 1)
 
+    gone = {k: x for k, x in links.items() if k != first}
+    s, e = run(gone, {r: x for r, x in reqs.items() if r != first[0]}, rows)
+    check("a removed requirement leaves history, not an error", s["state"] == "audited" and not e)
+
     s, e = run(links, reqs, [["link", "nobatch", "ok", *first, "a", "b", "c", "n"]])
     check("missing batch row", len(e) == 1)
 

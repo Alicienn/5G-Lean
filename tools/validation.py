@@ -51,6 +51,7 @@ FIELDS = {"batch": 4, "link": 9, "check": 5, "probe": 9, "skip": 4,
           "behaviour": 5, "scenario": 5, "waiver": 4, "script": 3}
 AUDITOR = re.compile(r"aud-[0-9a-f]{6,16}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+REQ_ID = re.compile(r"REQ-\d{5}(?:-\d+)*-[A-Za-z0-9.]+-\d{3,}")
 SCRIPT = re.compile(r"tools/[A-Za-z0-9_]+\.py")
 E2E_ROW = re.compile(r"^\|\s*`(E2E-[A-Z0-9-]+)`(.*)$", re.M)
 
@@ -205,8 +206,10 @@ def parse(tsn, rows, reqs):
                 continue
             if ts_of(req) != tsn:
                 bad(n, f"{req} belongs in {ts_of(req)}.tsv")
-            if req not in reqs:
-                bad(n, f"unknown requirement id {req}")
+            # An id may leave the requirement list (extractor fix): its rows stay as
+            # history. A link to an unknown id already fails the Coverage job.
+            if not REQ_ID.fullmatch(req):
+                bad(n, f"not a requirement id: {req}")
             if kind == "skip":
                 batch.skips.append((req, decl))
                 continue
