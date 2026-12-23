@@ -339,8 +339,12 @@ structure PlmnIpDomains where
 
 /-- Clause 3.7: the address plan gives each PLMN its IP address domains, one or more
 of which may be allocated to it. -/
-@[req "REQ-23003-3.7-001"]
 def IpDomainPlan : Type := PlmnId → PlmnIpDomains
+
+/-- Allocates one more IP address domain to a PLMN, which keeps those it already has. -/
+@[req "REQ-23003-3.7-001"]
+def IpDomainPlan.allocate (plan : IpDomainPlan) (p : PlmnId) (d : IpDomain 32) : IpDomainPlan :=
+  fun q => if q = p then { plan q with ipv4 := d :: (plan q).ipv4 } else plan q
 
 /-- Clause 3.7: an IPv4 address is allocated to an MS permanently or
 temporarily during a connection. -/

@@ -170,63 +170,79 @@ structure E2ae where
 /-- The attributes of an offered media line under e2ae protection; emergency calls use no end
 to end security. -/
 @[req "REQ-24229-6.1.2-013" "REQ-24229-6.1.2-014" "REQ-24229-6.1.2-026" "REQ-24229-6.1.2-027"]
-def e2aeAttributes (p : E2ae) : Transport → List (String × String)
+def e2aeAttributes (p : E2ae) (endToEndRequested : Bool) : Transport → List (String × String)
   | .rtp _ =>
-    if p.dtlsSrtp then
+    if endToEndRequested then []
+    else if p.dtlsSrtp then
       [("fingerprint", ""), ("3ge2ae", "requested"), ("tls-id", "")]
     else if p.sdes then [("crypto", ""), ("3ge2ae", "requested")]
     else []
-  | .msrp => if p.msrp then [("fingerprint", ""), ("3ge2ae", "requested")] else []
-  | .bfcp => if p.bfcp then [("fingerprint", ""), ("3ge2ae", "requested")] else []
-  | .udptl => if p.udptl then
+  | .msrp => if p.msrp && !endToEndRequested then
+      [("fingerprint", ""), ("3ge2ae", "requested")] else []
+  | .bfcp => if p.bfcp && !endToEndRequested then
+      [("fingerprint", ""), ("3ge2ae", "requested")] else []
+  | .udptl => if p.udptl && !endToEndRequested then
       [("fingerprint", ""), ("3ge2ae", "requested"), ("tls-id", "")] else []
   | .tcp | .other => []
 
 /-- The protected transport of an offered line. -/
-def e2aeTransport (p : E2ae) : Transport → Transport
-  | .rtp n => if p.dtlsSrtp then .rtp "UDP/TLS/RTP/SAVPF"
+def e2aeTransport (p : E2ae) (endToEndRequested : Bool) : Transport → Transport
+  | .rtp n => if endToEndRequested then .rtp n
+      else if p.dtlsSrtp then .rtp "UDP/TLS/RTP/SAVPF"
       else if p.sdes then .rtp "RTP/SAVPF" else .rtp n
   | t => t
 
+/-- The offer of an RTP media line under SDES, unless an end to end mechanism is requested
+for it. -/
 @[req "REQ-24229-6.1.2-006" "REQ-24229-6.1.2-007" "REQ-24229-6.1.2-008"
   "REQ-24229-6.1.2-009"]
-theorem sdes_offer (n : String) :
-    e2aeAttributes { sdes := true } (.rtp n) = [("crypto", ""), ("3ge2ae", "requested")] ∧
-    e2aeTransport { sdes := true } (.rtp n) = .rtp "RTP/SAVPF" := ⟨rfl, rfl⟩
+theorem sdes_offer (e : Bool) (n : String) :
+    e2aeAttributes { sdes := true } e (.rtp n) =
+      (if e then [] else [("crypto", ""), ("3ge2ae", "requested")]) ∧
+    e2aeTransport { sdes := true } e (.rtp n) =
+      (if e then .rtp n else .rtp "RTP/SAVPF") := by
+  cases e <;> exact ⟨rfl, rfl⟩
 
 @[req "REQ-24229-6.1.2-011" "REQ-24229-6.1.2-012"]
-theorem dtls_offer (n : String) :
-    e2aeTransport { dtlsSrtp := true } (.rtp n) = .rtp "UDP/TLS/RTP/SAVPF" ∧
-    ("fingerprint", "") ∈ e2aeAttributes { dtlsSrtp := true } (.rtp n) := by
-  refine ⟨rfl, ?_⟩
-  simp [e2aeAttributes]
+theorem dtls_offer (e : Bool) (n : String) :
+    e2aeTransport { dtlsSrtp := true } e (.rtp n) =
+      (if e then .rtp n else .rtp "UDP/TLS/RTP/SAVPF") ∧
+    e2aeAttributes { dtlsSrtp := true } e (.rtp n) =
+      (if e then [] else [("fingerprint", ""), ("3ge2ae", "requested"), ("tls-id", "")]) := by
+  cases e <;> exact ⟨rfl, rfl⟩
 
 @[req "REQ-24229-6.1.2-017" "REQ-24229-6.1.2-018"]
-theorem msrp_offer :
-    e2aeAttributes { msrp := true } .msrp = [("fingerprint", ""), ("3ge2ae", "requested")] := rfl
+theorem msrp_offer (e : Bool) :
+    e2aeAttributes { msrp := true } e .msrp =
+      if e then [] else [("fingerprint", ""), ("3ge2ae", "requested")] := by
+  cases e <;> rfl
 
 @[req "REQ-24229-6.1.2-021" "REQ-24229-6.1.2-022"]
-theorem bfcp_offer :
-    e2aeAttributes { bfcp := true } .bfcp = [("fingerprint", ""), ("3ge2ae", "requested")] := rfl
+theorem bfcp_offer (e : Bool) :
+    e2aeAttributes { bfcp := true } e .bfcp =
+      if e then [] else [("fingerprint", ""), ("3ge2ae", "requested")] := by
+  cases e <;> rfl
 
 @[req "REQ-24229-6.1.2-028"]
-theorem udptl_offer :
-    ("tls-id", "") ∈ e2aeAttributes { udptl := true } .udptl := by
-  simp [e2aeAttributes]
+theorem udptl_offer (e : Bool) :
+    e2aeAttributes { udptl := true } e .udptl =
+      if e then []
+      else [("fingerprint", ""), ("3ge2ae", "requested"), ("tls-id", "")] := by
+  cases e <;> rfl
 
 /-- Without P-CSCF support for the protection of a media type, "a=3ge2ae:requested" is not
 sent in that media. -/
 @[req "REQ-24229-6.1.2-029" "REQ-24229-6.1.2-030" "REQ-24229-6.1.2-031" "REQ-24229-6.1.2-032"]
-theorem no_requested_without_support (p : E2ae) (n : String) :
-    (p.dtlsSrtp = false → p.sdes = false → e2aeAttributes p (.rtp n) = []) ∧
-      (p.msrp = false → e2aeAttributes p .msrp = []) ∧
-      (p.bfcp = false → e2aeAttributes p .bfcp = []) ∧
-      (p.udptl = false → e2aeAttributes p .udptl = []) := by
+theorem no_requested_without_support (p : E2ae) (e : Bool) (n : String) :
+    (p.dtlsSrtp = false → p.sdes = false → e2aeAttributes p e (.rtp n) = []) ∧
+      (p.msrp = false → e2aeAttributes p e .msrp = []) ∧
+      (p.bfcp = false → e2aeAttributes p e .bfcp = []) ∧
+      (p.udptl = false → e2aeAttributes p e .udptl = []) := by
   refine ⟨fun h1 h2 => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp [e2aeAttributes, *]
 
 @[req "REQ-24229-6.1.2-033"]
-theorem no_requested_on_other (p : E2ae) :
-    e2aeAttributes p .tcp = [] ∧ e2aeAttributes p .other = [] := ⟨rfl, rfl⟩
+theorem no_requested_on_other (p : E2ae) (e : Bool) :
+    e2aeAttributes p e .tcp = [] ∧ e2aeAttributes p e .other = [] := ⟨rfl, rfl⟩
 
 /-- The TLS roles stay unless a new TLS session is negotiated. -/
 @[req "REQ-24229-6.1.2-023" "REQ-24229-6.1.3-027"]
@@ -304,7 +320,7 @@ def onAddressType (supported externalNetwork hasAltc altcSupported : Bool) : Add
 /-- An offer with "a=3ge2ae:applied" is answered with the matching protection. -/
 def answerProtection (p : E2ae) (t : Transport) (applied : Bool) : List (String × String) :=
   if !applied then []
-  else (e2aeAttributes p t).filter (·.1 != "3ge2ae")
+  else (e2aeAttributes p false t).filter (·.1 != "3ge2ae")
 
 @[req "REQ-24229-6.1.3-016"]
 theorem answer_sdes (n : String) :

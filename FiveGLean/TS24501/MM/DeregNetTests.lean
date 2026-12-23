@@ -171,6 +171,11 @@ def fre : DFacts := { facts (some 7) with reReg := true, pduOn3gpp := true, pduM
 #guard (ueHandle cfg { fre with target := .nonThreeGpp } ue0).1.tg.state == .registered .normalService
 -- Both accesses.
 #guard (ueHandle cfg { fre with target := .both } ue0).2.contains (.afterReleaseInitialRegistration [.threeGpp, .nonThreeGpp])
+-- Both accesses: the MA PDU session is released whole over each access.
+#guard (ueHandle cfg { fre with target := .both } ue0).2.contains (.maReleaseSession .threeGpp)
+#guard (ueHandle cfg { fre with target := .both } ue0).2.contains (.maReleaseSession .nonThreeGpp)
+#guard !((ueHandle cfg { fre with target := .both } ue0).2.contains (.maReleaseUserPlane .threeGpp))
+#guard !((ueHandle cfg { fre with target := .both, maBoth := false, ma3gppOnly := true } ue0).2.contains (.maReleaseSession .nonThreeGpp))
 -- Rejected NSSAI of the request and the 5G-RG.
 #guard (ueHandle cfg { fre with forRg := true } ue0).2.contains .deleteAun3Contexts
 #guard (ueHandle { cfg with access := .nonThreeGpp } { fre with forRg := true, target := .nonThreeGpp } ue0).2.contains .deleteAun3Contexts
@@ -354,6 +359,11 @@ def f62b : DFacts := { facts (some 62) with rejectedNssai := [{ snssai := [1], c
 def f62c : DFacts := { facts (some 62) with nssai := { hasAllowedOrConfigured := true, allRejectedSomeRegArea := true } }
 #guard !((ueHandle cfg f62c ue0).2.contains (.ue (.searchSuitableCell)))
 #guard (ueHandle cfg f62c ue0).1.tg.state != .deregistered .limitedService
+-- #62, all rejected for the registration area: every TAI of the registration area is
+-- stored, not only the current one.
+def f62a : DFacts := { facts (some 62) with nssai := { allRejectedSomeRegArea := true } }
+def ueArea : UeMm := ue0.modAcc .threeGpp fun d => { d with taiList := [[2], [3]] }
+#guard (ueHandle cfg f62a ueArea).2.contains (.ue (.storeForbidden .tai5gsRoaming [3] { accesses := [.threeGpp], memorizeNssaiRegArea := true }))
 -- No integrity-check condition in the DEREGISTRATION REQUEST handling.
 #guard (ueHandle cfg { f62c with nssai := { allRejectedSomeRegArea := true }, integrityChecked := false } ue0).2.contains (.ue (.searchSuitableCell))
 

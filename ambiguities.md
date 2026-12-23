@@ -9580,3 +9580,29 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: none (cross reference only)
 - **Status**: open
 - **Decided by**: review thread, 2026-12-23.
+
+### AMB 24501-MM-Upd-1: Follow-on request against "unavailability due to UE reasons"
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: conflict
+- **Issue**: One sentence says the AMF shall not immediately release the NAS signalling connection if the UE indicated "Follow-on request pending" or downlink signalling is pending; another says the AMF releases it immediately after the registration procedure when the Unavailability type is "unavailability due to UE reasons". Neither names the other.
+- **Interpretation chosen**: The unavailability rule is the more specific one and takes precedence.
+- **Alternatives**: The follow-on request keeps the connection.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.releasesImmediately`
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB 24501-MM-Upd-2: "LP-WUS disabled" deleted when the new status is "LP-WUS disabled"
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.8
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Two sentences start with "If the new LP-WUS status is "LP-WUS disabled"": one stores "LP-WUS disabled" in the 5GMM context, the other deletes it.
+- **Interpretation chosen**: The second sentence is meant for the new status "LP-WUS enabled".
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Amf.Assist.apply`
+- **Status**: open
+- **Decided by**: author, 2026-12-23.

@@ -71,8 +71,14 @@ private def docs1 : ExternalDocs :=
 #guard alternativesSchema "bad caption" [] == none
 #guard structuredSchema (some "d") [("a", some (.simple "string" none)), ("b", none)] ==
   .object (some "d") [("a", .simple "string" none)]
-#guard mapDescriptionPresent (.map (.simple "string" none) none none none) == false
-#guard mapDescriptionPresent (.map (.simple "string" none) none none (some "keys are DNNs"))
+#guard mapDescriptionPresent (·.startsWith "keys are")
+  (.map (.simple "string" none) none none none) == false
+#guard mapDescriptionPresent (·.startsWith "keys are")
+  (.map (.simple "string" none) none none (some "keys are DNNs"))
+#guard mapDescriptionPresent (·.startsWith "keys are")
+  (.map (.simple "string" none) none none (some "a map of strings")) == false
+#guard mapDescriptionPresent (·.startsWith "keys are")
+  (.object none [("dnnMap", .map (.simple "string" none) none none none)]) == false
 
 #guard pathResponsesOk [200] [404] [200, 404, 500] && !pathResponsesOk [200] [404] [200]
 

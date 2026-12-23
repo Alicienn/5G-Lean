@@ -184,10 +184,12 @@ def diRun (v : Option Nat) (is : List (TInput DiInput)) := (diM v).run (diM v).i
     { numEntry := 1, items := [{ servingCellId := 0, ppwId := 2, activate := 1 }, { servingCellId := 1, ppwId := 0, activate := 1 }] }) ==
   ({ activated := [(0, 2), (1, 0)] }, [.activateAndFollow524 0 2, .activateAndFollow524 1 0])
 #guard ((({} : PpwState).onCommand { numEntry := 0, items := [{ servingCellId := 0, ppwId := 2, activate := 1 }] }).1.onBwpActivation 0 [2]).activated == []
-#guard ppwRxIn true true true == some .monitorPdcchForRa
-#guard ppwRxIn true true false == some .receiveNothing
-#guard ppwRxIn true false false == none
-#guard ppwRxIn false true false == none
+#guard ppwRxIn true true true false false == some .monitorPdcchForRa
+#guard ppwRxIn true true false true false == some .monitorPdcchForRa
+#guard ppwRxIn true true false false true == some .monitorPdcchForRa
+#guard ppwRxIn true true false false false == some .receiveNothing
+#guard ppwRxIn true false false false false == none
+#guard ppwRxIn false true false false false == none
 #guard (({} : PosGapRequest).onUpperRequest true 3).evaluate false [] true == ({}, [.generateCe true 3])
 #guard (({} : PosGapRequest).onUpperRequest true 3).evaluate false [] false ==
   ({ triggered := some (true, 3) }, [.triggerSr])
@@ -313,20 +315,22 @@ def sdtF : SdtFacts :=
 #guard fr2GapRestricts false true false
 #guard !fr2GapRestricts false true true
 #guard !fr2GapRestricts false false false
-#guard fr2GapPermits true true .prach
-#guard fr2GapPermits true true .msg3OrMsgAPayload
-#guard fr2GapPermits true true .ulSchConfiguredGrant
-#guard fr2GapPermits true true .modeBUeInitiatedCsiReport
-#guard fr2GapPermits true true .pucchSrUeInitiatedLrr
-#guard !fr2GapPermits true true .ulSchDynamic
-#guard !fr2GapPermits true true .other
-#guard fr2GapPermits true true (.csiReportDuringActivation 3 10)
-#guard !fr2GapPermits true true (.csiReportDuringActivation 3 9)
-#guard !fr2GapPermits true true (.csiReportDuringActivation 0 50)
-#guard fr2GapPermits true true (.l1RsrpReportDuringActivation false 12)
-#guard !fr2GapPermits true true (.l1RsrpReportDuringActivation true 12)
-#guard fr2GapPermits false true .ulSchDynamic
-#guard fr2GapPermits true false .ulSchDynamic
+#guard fr2GapPermits true true false false .prach
+#guard fr2GapPermits true true false false .msg3OrMsgAPayload
+#guard fr2GapPermits true true false false .ulSchConfiguredGrant
+#guard fr2GapPermits true true false false .modeBUeInitiatedCsiReport
+#guard fr2GapPermits true true false false .pucchSrUeInitiatedLrr
+#guard !fr2GapPermits true true false false .ulSchDynamic
+#guard !fr2GapPermits true true false false .other
+#guard fr2GapPermits true true false false (.csiReportDuringActivation 3 10)
+#guard !fr2GapPermits true true false false (.csiReportDuringActivation 3 9)
+#guard !fr2GapPermits true true false false (.csiReportDuringActivation 0 50)
+#guard fr2GapPermits true true false false (.l1RsrpReportDuringActivation false 12)
+#guard !fr2GapPermits true true false false (.l1RsrpReportDuringActivation true 12)
+#guard fr2GapPermits false true false false .ulSchDynamic
+#guard fr2GapPermits true false false false .ulSchDynamic
+#guard !fr2GapPermits true false true false .ulSchDynamic
+#guard fr2GapPermits true false true true .ulSchDynamic
 
 /-! ## 5.33: RACH-less handover -/
 

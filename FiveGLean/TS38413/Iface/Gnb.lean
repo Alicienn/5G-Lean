@@ -444,14 +444,16 @@ def onSetupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
                 servedGuamis := gs, plmnSupport := ps, backupAmfs := backups, extBackupAmfs := extBackups,
                 snpnSupport := snpnItems cfg pitems,
                 plmnSupportList := m'.find? idPLMNSupportList,
-                guamiType := (m.find? idGUAMIType),
+                guamiType := (m'.find? idServedGUAMIList).bind (servedGuamiTypesOf cfg.decodeOpen),
                 iabSupported := m.has idIABSupported && cfg.supports idIABSupported,
                 mobileIabSupported := m.has idMobileIABSupported && cfg.supports idMobileIABSupported,
                 unavailable := [], overloads := [], amfOverloaded := false }
     let (st2, rel) := if agree then (st1, []) else
       let (s, o) := releaseConns st1 st1.conns; (s, o)
     (st2, rel ++ [eff .setupDone] ++
-      uses cfg m' [idPLMNSupportList] [idIABSupported, idMobileIABSupported, idGUAMIType, idExtendedAMFName])
+      -- the GUAMI Types are stored and used for further AMF selection (not only if supported)
+      (st1.guamiType.toList.map fun t => eff (.useIe m.ep idGUAMIType t)) ++
+      uses cfg m' [idPLMNSupportList] [idIABSupported, idMobileIABSupported, idExtendedAMFName])
   | _, _ => (st, [eff (.procedureFailed .ngSetup)])
 
 /-- NG SETUP FAILURE: the Time to Wait is respected before a new setup. -/
@@ -567,6 +569,9 @@ def onAmfCfgUpdate (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
                 plmnSupport := (plmnItems.map fun l => (l.filter (·.nid.isNone)).map (·.plmn)).getD st.plmnSupport,
                 snpnSupport := (plmnItems.map (snpnItems cfg)).getD st.snpnSupport,
                 plmnSupportList := (m.find? idPLMNSupportList).or st.plmnSupportList,
+                -- the new served GUAMI list replaces the GUAMI Types as well
+                guamiType := if served.isSome
+                  then (m.find? idServedGUAMIList).bind (servedGuamiTypesOf dec) else st.guamiType,
                 tnl := (st.tnl.filter fun a => !removed.contains a) ++ newAssocs }
     let ack := mkMsg .amfConfigurationUpdate .successful
       ((if ok.isEmpty then [] else

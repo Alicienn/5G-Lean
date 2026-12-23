@@ -45,6 +45,8 @@ open FiveGLean.Core FiveGLean.TS38321
 #guard deltaPreambleShort "A2" 1 == some 8
 #guard configuredHarqId 100 20 10 4 0 == 1
 #guard configuredHarqId 100 20 10 4 8 == 9
+-- periodicityExt = 1 at 30 kHz SCS is 0.5 ms: one assignment per slot.
+#guard configuredHarqId 101 20 (1 / 2) 8 0 == 5
 
 /-! ## Initialization -/
 
@@ -310,7 +312,7 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
   == [.clearConfiguredAssignment, .ackSpsDeactivation]
 #guard onDlAssignment { source := .csRnti, ndi := false, harqId := 1, spsActivation := true }
   == [.storeConfiguredAssignment]
-#guard onConfiguredAssignment false 4 == [.deliver 4 .forcedToggled]
+#guard onConfiguredAssignment false 4 == [.receiveTransportBlock, .deliver 4 .forcedToggled]
 #guard onConfiguredAssignment true 4 == []
 -- HARQ entity and flush.
 #guard ((DlHarqEntity.create 4).receive 2 (tb false true)).2.isSome
@@ -321,7 +323,17 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
 #guard generateFeedback {}
 #guard !generateFeedback { tempCRntiPendingCr := true }
 #guard !generateFeedback { feedbackDisabled := true }
-#guard generateFeedback { feedbackDisabled := true, spsFirstAfterActivation := true }
+#guard generateFeedback
+  { feedbackDisabled := true, spsActiveEnabling := true, firstAfterActivation := true }
+#guard !generateFeedback { feedbackDisabled := true, firstAfterActivation := true }
+#guard generateFeedback { mbsMulticast := true, feedbackDisabled := true }
+#guard !generateFeedback { tatStopped := true }
+#guard generateFeedback { tatStopped := true, cgSdtTatRunning := true }
+#guard generateFeedback { tatStopped := true, twoTags := true }
+#guard !generateFeedback { twoTags := true, tciTagTatStopped := true }
+#guard !generateFeedback { mbsMulticast := true, nackOnly := true, dataDecoded := true }
+#guard generateFeedback
+  { mbsMulticast := true, nackOnly := true, dataDecoded := true, firstAfterInitialisation := true }
 -- PCH, BCH, unknown LCIDs.
 #guard pchReceive true true == [.attemptDecode, .deliverToUpperLayers]
 #guard pchReceive true false == [.attemptDecode] && pchReceive false true == []
@@ -877,5 +889,10 @@ switch. -/
   (bwpRun cfgBwp []).1.st.activeDl
 #guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeDl == 2
 #guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeUl == 2
+
+-- A dormant BWP carries no CSI report; non-aperiodic CSI is still reported for it.
+#guard bwpCsiReporting { dormant := true } false == (false, true)
+#guard bwpCsiReporting { dormant := true } true == (false, false)
+#guard bwpCsiReporting {} false == (true, true)
 
 end FiveGLean.TS38321.Tests

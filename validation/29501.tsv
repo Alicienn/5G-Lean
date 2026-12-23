@@ -453,3 +453,23 @@ link	29501-d1c83466-f07c9b.c	ok	REQ-29501-6.2-006	FiveGLean.TS29501.withinLimits
 link	29501-d1c83466-f07c9b.c	ok	REQ-29501-6.2-007	FiveGLean.TS29501.withinLimits	6c380d631b84695a	7e3f207454f1dd48	6fa1d357f46c4d8f	v.level ≤ maxDepth + 1
 link	29501-d1c83466-f07c9b.c	ok	REQ-29501-6.2-011	FiveGLean.TS29501.receive	b401163a6129f5d2	253743e13c4531be	ddfb21b92d7b7bab	v.keysUnique
 link	29501-d1c83466-f07c9b.c	ok	REQ-29501-6.2-012	FiveGLean.TS29501.receive	70eb6fd2ddd74687	253743e13c4531be	ddfb21b92d7b7bab	if v.keysUnique && withinLimits bodyOctets v then .accepted else .rejected
+batch	29501-ef4aad20-7c5b2f.f.c	aud-ef4aad20	2026-12-23
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-4.3.1.2-005	FiveGLean.TS29501.major_bump_resets	d687115d4d514bb1	1569c278f9db130f	5e80b1c42c0ca587	(applyNonFrozen f v c).minor = 0
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-4.3.1.2-006	FiveGLean.TS29501.major_bump_resets	524388a697cea942	1569c278f9db130f	5e80b1c42c0ca587	(applyNonFrozen f v c).patch = 0
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-4.3.1.2-007	FiveGLean.TS29501.major_bump_resets	220bece6e7a7b4e5	1569c278f9db130f	5e80b1c42c0ca587	(applyNonFrozen f v c).nonFrozen = some 1
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-4.3.1.2-009	FiveGLean.TS29501.minor_bump_resets	524388a697cea942	671a23484972e66d	436b4e969b056acb	(v.minor < (applyFrozen v c).minor → (applyFrozen v c).patch = 0)
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-4.3.1.2-010	FiveGLean.TS29501.minor_bump_resets	dc8984ddcd81f69b	671a23484972e66d	436b4e969b056acb	(applyNonFrozen f v c).patch = 0 ∧ (applyNonFrozen f v c).nonFrozen = some 1
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-4.9.3-005	FiveGLean.TS29501.partialList	36b8d7a530d97f4f	611e07b535b03439	d5785b6caec2552f	child := embedChildren page.2
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-4.9.6-003	FiveGLean.TS29501.recommendedDelivery	e1a9be3dd0d840e3	dc6de8ad850b16bd	23edb3f869ec3e17	if producerSupportsPush && enablePush = some 1 then some .serverPush else none
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-6.2-008	FiveGLean.TS29501.JsonVal.level	26335a369b7c6287	a2d7bbe754e03b58	5cb8f7aea155e91b	| .arr es => if es.all JsonVal.isSimple then 1 else levelList es
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-6.2-009	FiveGLean.TS29501.JsonVal.level	9dc166758574f491	a2d7bbe754e03b58	5cb8f7aea155e91b	| .obj fs => 1 + levelFields fs
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-6.2-010	FiveGLean.TS29501.JsonVal.level	7600e4acb55098ec	a2d7bbe754e03b58	5cb8f7aea155e91b	| .obj fs => 1 + levelFields fs
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-5.3.8.4-001	FiveGLean.TS29501.multipartPatchOk	5ca402260b916b0e	8fcc968455a27006	45dda1d088570c5b	mediaType == "multipart/mixed"
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-5.3.8.4-002	FiveGLean.TS29501.multipartPatchOk	d6365c9922dd9031	8fcc968455a27006	45dda1d088570c5b	mediaType == "multipart/mixed" && boundaryOk boundary
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-5.3.8.4-003	FiveGLean.TS29501.multipartPatchOk	cb93a3fe4b8ff31c	8fcc968455a27006	45dda1d088570c5b	p :: _ => p.contentId == "patch" && p.contentType == "application/json-patch+json" &&
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-5.3.16-013	FiveGLean.TS29501.writeCovers	d2695f34288b4b21	8e48151a539d21d1	46e6174123847d8f	| .put | .patch | .delete => true
+link	29501-ef4aad20-7c5b2f.f.c	hollow	REQ-29501-5.3.9-006	FiveGLean.TS29501.mapDescriptionPresent	0f2cb25835a296d2	3bbf0524b050e35d	0acb688f5cdde9ab	only the root schema is checked: a map attribute inside an object passes without description, and the key indication is absent
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-5.3.14-007	FiveGLean.TS29501.intended	12f1265c3a54446e	56e4279048e7df22	0592476f620facaf	| .bIfA => if x.aIsGiven then x.b else true
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-5.3.14-008	FiveGLean.TS29501.intended	12ca3ffbe382a587	56e4279048e7df22	0592476f620facaf	| .bIffA => if x.aIsGiven then x.b else !x.b
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-5.3.14-009	FiveGLean.TS29501.schema_matches_intent	b00e649fe77a0513	e07827efae4140c3	ec62f059c9774487	theorem schema_matches_intent (p : Pattern) (x : Present) : schemaHolds p x = intended p x
+link	29501-ef4aad20-7c5b2f.f.c	ok	REQ-29501-5.3.16-018	FiveGLean.TS29501.oauthScheme	5c68af83a12228f3	5b06d4b67eb039e4	335dec661ebebb1b	scopes := apiName :: operationScopes }

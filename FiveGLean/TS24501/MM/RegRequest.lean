@@ -61,6 +61,8 @@ structure Capability where
   exCag : Bool := false
   eci : Bool := false
   nsr : Bool := false
+  /-- The RCMAP bit: the UE supports sending a REGISTRATION COMPLETE message to
+  acknowledge the negotiated PEIPS assistance information. -/
   rcmp : Bool := false
   racs : Bool := false
   wusa : Bool := false
@@ -388,7 +390,7 @@ structure Config where
 for emergency services over the current access if it is already registered for
 emergency services over the non-current access, unless the registration is to
 hand over an existing emergency PDU session. -/
-@[req "REQ-24501-5.5.1.2.2-001" "REQ-24501-5.5.1.2.2-002"]
+@[req "REQ-24501-5.5.1.2.2-002"]
 def mayInitiate (cfg : Config) (u : UeMm) (k : Kind) : Bool :=
   (match (u.acc cfg.access).state with | .deregistered _ => true | _ => false) &&
     !(k == .emergency && cfg.registeredEmergencyOtherAccess && !cfg.handoverEmergencyPdu)
@@ -416,8 +418,7 @@ def eligible (cfg : Config) (u : UeMm) (onboarding : Bool) (g : Bytes) : Bool :=
 
 /-- The 5G-GUTI of the order same PLMN or SNPN, equivalent, any other, with the
 NID to add. -/
-@[req "REQ-24501-5.5.1.2.2-008" "REQ-24501-5.5.1.2.2-009" "REQ-24501-5.5.1.2.2-010"
-  "REQ-24501-5.5.1.2.2-011" "REQ-24501-5.5.1.2.2-012" "REQ-24501-5.5.1.2.2-013"
+@[req "REQ-24501-5.5.1.2.2-011" "REQ-24501-5.5.1.2.2-012" "REQ-24501-5.5.1.2.2-013"
   "REQ-24501-5.5.1.2.2-014" "REQ-24501-5.5.1.2.2-015" "REQ-24501-5.5.1.2.2-016"]
 def gutiChoice (cfg : Config) (u : UeMm) (onboarding : Bool) : Option (Bytes × Option Bytes) :=
   let c := (heldGutis u).filter (eligible cfg u onboarding)
@@ -460,8 +461,8 @@ in the order same, equivalent, other PLMN); b) to d) 5G-GUTI of the same,
 an equivalent or another PLMN or SNPN; e) the SUCI other than an onboarding
 SUCI, which is the stored one while T3519 runs; f) the PEI for emergency
 services; g) the onboarding SUCI for onboarding services in SNPN. -/
-@[req "REQ-24501-5.5.1.2.2-005" "REQ-24501-5.5.1.2.2-007" "REQ-24501-5.5.1.2.2-017"
-  "REQ-24501-5.5.1.2.2-018" "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.2.2-021"]
+@[req "REQ-24501-5.5.1.2.2-007" "REQ-24501-5.5.1.2.2-017" "REQ-24501-5.5.1.2.2-018"
+  "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.2.2-021"]
 def selectIdentity (cfg : Config) (u : UeMm) (k : Kind) : IdentitySel :=
   let onb := k == .snpnOnboarding
   match (if cfg.storedSuciPreempts && !onb then u.suci else none) with
@@ -492,7 +493,6 @@ def suciIncluded (cfg : Config) : MobileIdentity → Option Bytes
 
 /-- The UE context after sending the identity: the SUCI is stored if it is
 included and T3519 is not running; while T3519 runs the stored SUCI stays. -/
-@[req "REQ-24501-5.5.1.2.2-020"]
 def storeSuci (cfg : Config) (u : UeMm) (id : MobileIdentity) : UeMm :=
   match u.suci, suciIncluded cfg id with
   | none, some s => { u with suci := some s }
@@ -505,7 +505,7 @@ def startsT3519 (cfg : Config) (u : UeMm) (k : Kind) : Bool :=
 /-- The timer commands of the REGISTRATION REQUEST: stop T3502 and T3511 if
 running, start T3519 if the SUCI is included and T3519 is not running. These
 come in addition to the commands of `Reg.send`. -/
-@[req "REQ-24501-5.5.1.2.2-003" "REQ-24501-5.5.1.2.2-004" "REQ-24501-5.5.1.2.2-020"]
+@[req "REQ-24501-5.5.1.2.2-003" "REQ-24501-5.5.1.2.2-004"]
 def requestTimers (cfg : Config) (u : UeMm) (k : Kind) : List (TimerCmd UeTimer) :=
   [.stop .t3502, .stop .t3511] ++ (if startsT3519 cfg u k then [.start .t3519 cfg.t3519] else [])
 
@@ -518,6 +518,8 @@ def maxRequestedNssai : Nat := 8
 constraint set (other access, pending NSSAI); all of them if NSSRG information is
 not available. If a constraint S-NSSAI does not have the value, no S-NSSAI is
 kept. -/
+@[req "REQ-24501-5.5.1.2.2-051" "REQ-24501-5.5.1.2.2-053" "REQ-24501-5.5.1.2.2-054"
+  "REQ-24501-5.5.1.2.2-055"]
 def nssrgFilter (n : NssaiInput) (l : List Bytes) : List Bytes :=
   if n.nssrgAvailable then
     if n.nssrgConstraint.all (fun s => (n.nssrgOf s).contains n.nssrgChoice) then
@@ -530,13 +532,11 @@ configured NSSAI subset are neither rejected nor partially rejected for the curr
 TAI; with NSSRG information they all (except those added in S1 mode, for which no
 NSSRG information is available) share a common NSSRG value, also with the allowed
 NSSAI of the other access and the pending NSSAI; at most eight are included. -/
-@[req "REQ-24501-5.5.1.2.2-036" "REQ-24501-5.5.1.2.2-037" "REQ-24501-5.5.1.2.2-038"
-  "REQ-24501-5.5.1.2.2-039" "REQ-24501-5.5.1.2.2-040" "REQ-24501-5.5.1.2.2-041"
-  "REQ-24501-5.5.1.2.2-042" "REQ-24501-5.5.1.2.2-043" "REQ-24501-5.5.1.2.2-044"
-  "REQ-24501-5.5.1.2.2-045" "REQ-24501-5.5.1.2.2-046" "REQ-24501-5.5.1.2.2-047"
-  "REQ-24501-5.5.1.2.2-048" "REQ-24501-5.5.1.2.2-049" "REQ-24501-5.5.1.2.2-050"
-  "REQ-24501-5.5.1.2.2-051" "REQ-24501-5.5.1.2.2-052" "REQ-24501-5.5.1.2.2-053"
-  "REQ-24501-5.5.1.2.2-054" "REQ-24501-5.5.1.2.2-055" "REQ-24501-5.5.1.2.2-056"]
+@[req "REQ-24501-5.5.1.2.2-036" "REQ-24501-5.5.1.2.2-038" "REQ-24501-5.5.1.2.2-039"
+  "REQ-24501-5.5.1.2.2-040" "REQ-24501-5.5.1.2.2-041" "REQ-24501-5.5.1.2.2-042"
+  "REQ-24501-5.5.1.2.2-043" "REQ-24501-5.5.1.2.2-045" "REQ-24501-5.5.1.2.2-046"
+  "REQ-24501-5.5.1.2.2-047" "REQ-24501-5.5.1.2.2-048" "REQ-24501-5.5.1.2.2-049"
+  "REQ-24501-5.5.1.2.2-050" "REQ-24501-5.5.1.2.2-052" "REQ-24501-5.5.1.2.2-056"]
 def requestedNssai (cfg : Config) (k : Kind) : Option (List Snssai) × Option Bool :=
   let n := cfg.nssai
   let tag (l : List Bytes) : List Snssai := l.map fun s => (s, n.mapped s)
@@ -563,7 +563,6 @@ def requestedNssai (cfg : Config) (k : Kind) : Option (List Snssai) × Option Bo
 /-- The S1 mode bit, the S1 UE network capability IE and the HO attach bit are
 set when the UE supports S1 mode, has not disabled E-UTRA, and the registration
 is not for disaster roaming. -/
-@[req "REQ-24501-5.5.1.2.2-060" "REQ-24501-5.5.1.2.2-061"]
 def s1Active (cfg : Config) (k : Kind) : Bool :=
   cfg.sup.s1mode && !cfg.eutraDisabled && k != .disasterRoaming
 
@@ -580,15 +579,14 @@ def s1NetworkCapability (cfg : Config) (k : Kind) : Option S1UeNetworkCapability
 /-- The 5GMM capability IE of the REGISTRATION REQUEST. Most bits are set when
 the UE supports the feature; the others depend on the registration type, the
 access, the NB-N1 mode, the SNPN situation or other bits (see the code). -/
-@[req "REQ-24501-5.5.1.2.2-057" "REQ-24501-5.5.1.2.2-058" "REQ-24501-5.5.1.2.2-060"
-  "REQ-24501-5.5.1.2.2-061" "REQ-24501-5.5.1.2.2-063" "REQ-24501-5.5.1.2.2-064"
-  "REQ-24501-5.5.1.2.2-065" "REQ-24501-5.5.1.2.2-066" "REQ-24501-5.5.1.2.2-067"
-  "REQ-24501-5.5.1.2.2-068" "REQ-24501-5.5.1.2.2-069" "REQ-24501-5.5.1.2.2-070"
-  "REQ-24501-5.5.1.2.2-071" "REQ-24501-5.5.1.2.2-073" "REQ-24501-5.5.1.2.2-074"
-  "REQ-24501-5.5.1.2.2-075" "REQ-24501-5.5.1.2.2-077" "REQ-24501-5.5.1.2.2-078"
-  "REQ-24501-5.5.1.2.2-079" "REQ-24501-5.5.1.2.2-080" "REQ-24501-5.5.1.2.2-081"
-  "REQ-24501-5.5.1.2.2-082" "REQ-24501-5.5.1.2.2-083" "REQ-24501-5.5.1.2.2-084"
-  "REQ-24501-5.5.1.2.2-085" "REQ-24501-5.5.1.2.2-086" "REQ-24501-5.5.1.2.2-096"
+@[req "REQ-24501-5.5.1.2.2-057" "REQ-24501-5.5.1.2.2-058" "REQ-24501-5.5.1.2.2-061"
+  "REQ-24501-5.5.1.2.2-063" "REQ-24501-5.5.1.2.2-064" "REQ-24501-5.5.1.2.2-065"
+  "REQ-24501-5.5.1.2.2-066" "REQ-24501-5.5.1.2.2-067" "REQ-24501-5.5.1.2.2-068"
+  "REQ-24501-5.5.1.2.2-069" "REQ-24501-5.5.1.2.2-070" "REQ-24501-5.5.1.2.2-071"
+  "REQ-24501-5.5.1.2.2-073" "REQ-24501-5.5.1.2.2-075" "REQ-24501-5.5.1.2.2-077"
+  "REQ-24501-5.5.1.2.2-078" "REQ-24501-5.5.1.2.2-079" "REQ-24501-5.5.1.2.2-080"
+  "REQ-24501-5.5.1.2.2-081" "REQ-24501-5.5.1.2.2-082" "REQ-24501-5.5.1.2.2-083"
+  "REQ-24501-5.5.1.2.2-084" "REQ-24501-5.5.1.2.2-086" "REQ-24501-5.5.1.2.2-096"
   "REQ-24501-5.5.1.2.2-098" "REQ-24501-5.5.1.2.2-100" "REQ-24501-5.5.1.2.2-102"
   "REQ-24501-5.5.1.2.2-104" "REQ-24501-5.5.1.2.2-105" "REQ-24501-5.5.1.2.2-106"
   "REQ-24501-5.5.1.2.2-107" "REQ-24501-5.5.1.2.2-108" "REQ-24501-5.5.1.2.2-111"
@@ -604,10 +602,9 @@ access, the NB-N1 mode, the SNPN situation or other bits (see the code). -/
   "REQ-24501-5.5.1.2.2-142" "REQ-24501-5.5.1.2.2-143" "REQ-24501-5.5.1.2.2-145"
   "REQ-24501-5.5.1.2.2-146" "REQ-24501-5.5.1.2.2-147" "REQ-24501-5.5.1.2.2-148"
   "REQ-24501-5.5.1.2.2-149" "REQ-24501-5.5.1.2.2-150" "REQ-24501-5.5.1.2.2-151"
-  "REQ-24501-5.5.1.2.2-152" "REQ-24501-5.5.1.2.2-153" "REQ-24501-5.5.1.2.2-154"
-  "REQ-24501-5.5.1.2.2-155" "REQ-24501-5.5.1.2.2-156" "REQ-24501-5.5.1.2.2-157"
-  "REQ-24501-5.5.1.2.2-158" "REQ-24501-5.5.1.2.2-159" "REQ-24501-5.5.1.2.2-160"
-  "REQ-24501-5.5.1.2.2-161" "REQ-24501-5.5.1.2.2-162"]
+  "REQ-24501-5.5.1.2.2-152" "REQ-24501-5.5.1.2.2-154" "REQ-24501-5.5.1.2.2-155"
+  "REQ-24501-5.5.1.2.2-156" "REQ-24501-5.5.1.2.2-157" "REQ-24501-5.5.1.2.2-158"
+  "REQ-24501-5.5.1.2.2-159" "REQ-24501-5.5.1.2.2-160" "REQ-24501-5.5.1.2.2-161"]
 def capabilityOf (cfg : Config) (k : Kind) : Capability :=
   let s := cfg.sup
   let mh := cfg.mh
@@ -625,7 +622,8 @@ def capabilityOf (cfg : Config) (k : Kind) : Capability :=
 
 /-- The NAS message container IE: included with a valid 5G NAS security context
 when the UE needs to send non-cleartext IEs. -/
-@[req "REQ-24501-5.5.1.2.2-093" "REQ-24501-5.5.1.2.2-094" "REQ-24501-8.2.6.21-001"]
+@[req "REQ-24501-5.5.1.2.2-091" "REQ-24501-5.5.1.2.2-093" "REQ-24501-5.5.1.2.2-094"
+  "REQ-24501-8.2.6.21-001"]
 def nasContainerIncluded (cfg : Config) (u : UeMm) : Bool :=
   (u.acc cfg.access).store.current.isSome && cfg.needsNonCleartextIes
 
@@ -633,7 +631,7 @@ def nasContainerIncluded (cfg : Config) (u : UeMm) : Bool :=
 without the NAS message container IE, and the entire message is included in the
 NAS message container IE of the SECURITY MODE COMPLETE message (clauses 4.4.6 and
 5.4.2.3). -/
-@[req "REQ-24501-5.5.1.2.2-091" "REQ-24501-5.5.1.2.2-092"]
+@[req "REQ-24501-5.5.1.2.2-092"]
 def entireRequestInSmComplete (cfg : Config) (u : UeMm) : Bool :=
   !(u.acc cfg.access).store.current.isSome
 
@@ -665,15 +663,14 @@ def disasterIe (cfg : Config) (id : IdentitySel) (k : Kind) : Option Bytes :=
   "REQ-24501-5.5.1.2.2-024" "REQ-24501-5.5.1.2.2-025" "REQ-24501-5.5.1.2.2-026"
   "REQ-24501-5.5.1.2.2-027" "REQ-24501-5.5.1.2.2-028" "REQ-24501-5.5.1.2.2-029"
   "REQ-24501-5.5.1.2.2-030" "REQ-24501-5.5.1.2.2-031" "REQ-24501-5.5.1.2.2-032"
-  "REQ-24501-5.5.1.2.2-033" "REQ-24501-5.5.1.2.2-034" "REQ-24501-5.5.1.2.2-035"
-  "REQ-24501-5.5.1.2.2-059" "REQ-24501-5.5.1.2.2-076" "REQ-24501-5.5.1.2.2-087"
-  "REQ-24501-5.5.1.2.2-088" "REQ-24501-5.5.1.2.2-089" "REQ-24501-5.5.1.2.2-090"
-  "REQ-24501-5.5.1.2.2-095" "REQ-24501-5.5.1.2.2-097" "REQ-24501-5.5.1.2.2-099"
-  "REQ-24501-5.5.1.2.2-101" "REQ-24501-5.5.1.2.2-109" "REQ-24501-5.5.1.2.2-110"
-  "REQ-24501-5.5.1.2.2-115" "REQ-24501-5.5.1.2.2-116" "REQ-24501-5.5.1.2.2-117"
-  "REQ-24501-8.2.6.11-001" "REQ-24501-8.2.6.20-002" "REQ-24501-8.2.6.25-001"
-  "REQ-24501-8.2.6.26-001" "REQ-24501-8.2.6.33-001" "REQ-24501-8.2.6.35-002"
-  "REQ-24501-8.2.6.6-001" "REQ-24501-8.2.6.29-001"]
+  "REQ-24501-5.5.1.2.2-033" "REQ-24501-5.5.1.2.2-059" "REQ-24501-5.5.1.2.2-076"
+  "REQ-24501-5.5.1.2.2-087" "REQ-24501-5.5.1.2.2-088" "REQ-24501-5.5.1.2.2-089"
+  "REQ-24501-5.5.1.2.2-090" "REQ-24501-5.5.1.2.2-095" "REQ-24501-5.5.1.2.2-097"
+  "REQ-24501-5.5.1.2.2-099" "REQ-24501-5.5.1.2.2-101" "REQ-24501-5.5.1.2.2-109"
+  "REQ-24501-5.5.1.2.2-110" "REQ-24501-5.5.1.2.2-115" "REQ-24501-5.5.1.2.2-116"
+  "REQ-24501-5.5.1.2.2-117" "REQ-24501-8.2.6.11-001" "REQ-24501-8.2.6.20-002"
+  "REQ-24501-8.2.6.25-001" "REQ-24501-8.2.6.26-001" "REQ-24501-8.2.6.29-001"
+  "REQ-24501-8.2.6.33-001" "REQ-24501-8.2.6.35-002" "REQ-24501-8.2.6.6-001"]
 def requestOf (cfg : Config) (u : UeMm) (k : Kind) : RegistrationRequest :=
   let sel := selectIdentity cfg u k
   let cap := capabilityOf cfg k
@@ -809,7 +806,6 @@ then an initial registration for emergency services if it was not already
 attempted with the selected PLMN or SNPN (with a new selection when the request
 is for an existing emergency PDU session and the selected network is not an
 equivalent one). -/
-@[req "REQ-24501-5.5.1.2.6-005" "REQ-24501-5.5.1.2.6-007"]
 def sharedSelect (c : EmergencyCtx) : List Act :=
   [.selectPlmnOrSnpn] ++
     (if c.alreadyAttempted then []
@@ -875,8 +871,8 @@ SESSION ESTABLISHMENT REQUEST with request type "initial emergency request" (or
 for the handover of an existing PDN connection): clause 5.5.1.2.5; after an
 AUTHENTICATION REJECT, the clauses of that case, and then the choice of the
 UE if it is in the same selected PLMN or SNPN. -/
-@[req "REQ-24501-5.5.1.2.6A-001" "REQ-24501-5.5.1.2.6A-002" "REQ-24501-5.5.1.2.6A-003"
-  "REQ-24501-5.5.1.2.6A-004" "REQ-24501-5.5.1.2.6A-005" "REQ-24501-5.5.1.2.6A-006"]
+@[req "REQ-24501-5.5.1.2.6A-001" "REQ-24501-5.5.1.2.6A-002" "REQ-24501-5.5.1.2.6A-004"
+  "REQ-24501-5.5.1.2.6A-005" "REQ-24501-5.5.1.2.6A-006"]
 def notAccepted (p : PduCtx) (authenticationReject : Bool) : List Act :=
   if p.handoverOfPdnConnection then
     .actionsOf5_5_1_2_5 :: (if p.sameOrEquivalentNet then [.initiateEmergencyRegistration] else [])
@@ -892,8 +888,7 @@ to an abnormal case of clause 5.5.1.2.7: case b informs the upper layers of the
 failure to access the network; cases c, d, e perform the actions and then,
 depending on the situation, inform the upper layers or attempt an initial
 registration for emergency services. -/
-@[req "REQ-24501-5.5.1.2.6A-007" "REQ-24501-5.5.1.2.6A-008" "REQ-24501-5.5.1.2.6A-009"
-  "REQ-24501-5.5.1.2.6A-010"]
+@[req "REQ-24501-5.5.1.2.6A-007" "REQ-24501-5.5.1.2.6A-008" "REQ-24501-5.5.1.2.6A-010"]
 def onAbnormalPdu (p : PduCtx) : Abnormal → List Act
   | .b => [.actionsOf5_5_1_2_7, .informUpperLayers true]
   | _ =>
