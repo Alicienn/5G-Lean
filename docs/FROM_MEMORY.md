@@ -223,6 +223,9 @@ conversion leaves blank).
 | 31.102 | 4.2.106 | `FiveGLean.TS31102.usesFromHeader` | none | the coding of the management object value (bit 1 means "use the From header") belongs to TS 24.417 | unchecked |
 | 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
+| 29.244 | 8.1.2 | `FiveGLean.Interop.N4.isGrouped` | - | list of grouped IE types (Table 8.1.2-1); the ones present in the captures decode and re-encode | unchecked |
+| 38.413 | 9.2, 9.3 | `InteropCheck.onNgap`, `InteropCheck.ranStep` | - | protocol IE identifiers (15, 26, 38, 55, 64, 71, 72, 74, 75, 94, 114, 115, 119, 133) and transfer IE ids 136, 139 | diff (the rules that use them pass on captures) |
+| 24.501 | 9.11.3.4, 9.11.3.54 | `InteropCheck.onNasMessage`, `capabilityAgrees` | - | 5G-GUTI and 5G-S-TMSI octet layout, NAS and NGAP algorithm bit positions, PDU address layout | diff (the rules that use them pass on captures) |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
 | 23.040 | 9.1.2.5 | `FiveGLean.TS23040.Address.toaOctet` | - | the Type-of-Address figure is not in the converted text; bit 7 (extension) taken as always 1 | unchecked |
