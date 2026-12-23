@@ -180,7 +180,6 @@ structure TemporaryIdentities where
   mtmsi : Option (Fin (2 ^ 32))
 
 /-- The three allocators are distinct, so the three TMSIs are independent. -/
-@[req "REQ-23003-2.1-003"]
 theorem TmsiKind.allocator_injective : Function.Injective TmsiKind.allocator := by
   intro a b h; cases a <;> cases b <;> simp_all [TmsiKind.allocator]
 
@@ -560,7 +559,6 @@ theorem ofSupi_gli_scheme (ri : RoutingIndicator) (n : Nai) :
     (ofSupi ri (.gli n)).scheme = 0 ∧ (ofSupi ri (.gci n)).scheme = 0 := ⟨rfl, rfl⟩
 
 /-- The key identifier is 0 for the null scheme. -/
-@[req "REQ-23003-2.2B-005"]
 theorem ofSupi_keyId (ri : RoutingIndicator) (s : Supi) :
     (ofSupi ri s).keyId = 0 ∧ (ofSupi ri s).scheme = 0 := by
   cases s <;> exact ⟨rfl, rfl⟩

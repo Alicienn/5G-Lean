@@ -4,37 +4,26 @@ No declaration states the whole sentence of the requirements below. They were ne
 their link was rejected by the review of `validation/29500.tsv`. The note says what the closest
 declaration lacks; it is not the text of the specification.
 
-515 requirements out of 1313. Model the first three groups first.
+401 requirements out of 1313. Model the first three groups first.
 
-## Redirection and stateless network functions (23)
+## Redirection and stateless network functions (12)
 
 | Requirement | Closest declaration | What it lacks |
 | --- | --- | --- |
 | REQ-29500-6.5.1-001 | `ContextStore` | only three constructor names |
 | REQ-29500-6.5.2.1-001 | `ContextStore` | only three constructor names |
-| REQ-29500-6.5.2.2-001 | `ConsumerResilienceInfo` | only fields of a structure |
-| REQ-29500-6.5.2.2-002 | `ConsumerResilienceInfo` | only fields of a structure |
 | REQ-29500-6.5.2.2-003 | `discoveryUri` | no use of the discovery service, only a stored URI |
 | REQ-29500-6.5.2.2-006 | `ChangeSignal` | only constructor names of signals |
-| REQ-29500-6.5.2.2-012 | `moveNotificationUri` | the later use of the URI is not modelled |
-| REQ-29500-6.5.2.2-015 | `newConsumerUpdates` | the case of a different AMF set is left out |
 | REQ-29500-6.5.2.3-001 | `ProducerResilienceInfo` | only fields of a structure |
 | REQ-29500-6.5.2.3-003 | `discoverSet` | discovery of set members is not a subscription to GUAMI changes |
-| REQ-29500-6.5.2.3-007 | `moveResourceUri` | the later use of the URI is not modelled |
 | REQ-29500-6.5.3.1-003 | `NfSetModel` | only fields of a structure |
-| REQ-29500-6.5.3.1-004 | `NfSetModel` | only fields of a structure |
 | REQ-29500-6.5.3.1-005 | `NfSetModel` | only fields of a structure |
 | REQ-29500-6.5.3.2-001 | `ConsumerResilienceInfo` | only fields of a structure |
-| REQ-29500-6.5.3.2-002 | `ConsumerResilienceInfo` | only fields of a structure |
-| REQ-29500-6.5.3.2-011 | `moveNotificationUri_path` | the later use of the URI is not stated |
 | REQ-29500-6.5.3.2-013 | `newConsumerUpdates` | the updated binding indication does not appear |
 | REQ-29500-6.5.3.3-001 | `ProducerResilienceInfo` | only fields of a structure |
-| REQ-29500-6.5.3.3-007 | `moveResourceUri` | the later use of the URI is not modelled |
 | REQ-29500-6.10.9.1-001 | `redirectToInstance` | only redirection to another instance, not to another SCP |
-| REQ-29500-6.10.9.1-003 | `redirectToInstance` | the instance ID is an optional input, its presence on a redirect to another instance is not required |
-| REQ-29500-6.10.9.1-006 | `scpOnRedirect` | the obligation to include 3gpp-Sbi-Target-apiRoot is not expressed |
 
-## Overload and load control (54)
+## Overload and load control (24)
 
 | Requirement | Closest declaration | What it lacks |
 | --- | --- | --- |
@@ -42,124 +31,55 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-6.3.2-002 | `NrfLoadInfo` | only fields of a structure |
 | REQ-29500-6.3.3.1-001 | `lcHApplies` | the identity function |
 | REQ-29500-6.3.3.1-002 | `mayOriginateLci` | says which node may originate, not that a supporting producer signals its load |
-| REQ-29500-6.3.3.1-003 | `latestLoad` | picks the most recent record, the balancing across producers is not expressed |
-| REQ-29500-6.3.3.1-004 | `mayOriginateLci` | says which node may originate, not the scope set to its own FQDN |
-| REQ-29500-6.3.3.1-005 | `latestLoad` | picks the most recent record, the balancing across SCPs and SEPPs is not expressed |
-| REQ-29500-6.3.3.1-006 | `forwardLci` | removal is expressed, load control across next hops is not |
-| REQ-29500-6.3.3.1-008 | `latestLoad` | picks the most recent record, the load control for later requests is not expressed |
-| REQ-29500-6.3.3.1-009 | `mayOriginateLci` | says which node may originate, not the next hops or peer SEPP |
-| REQ-29500-6.3.3.1-010 | `N32Placement` | only a two value type, the placement rule is not expressed |
-| REQ-29500-6.3.3.2-003 | `attachLci` | only builds header pairs, no message or receiving consumer |
 | REQ-29500-6.3.3.4.1-004 | `producerReportScopes` | the S-NSSAI and DNN level reports are not expressed |
 | REQ-29500-6.3.3.4.1-005 | `maxOwnLciPerMessage` | counts own LCI headers, nothing about S-NSSAI or DNN reports |
 | REQ-29500-6.3.3.4.1-006 | `maxOwnLciPerMessage` | counts own LCI headers, not reports spread over several messages |
 | REQ-29500-6.3.3.4.4.2.2-001 | `dnnLoadAllowed` | only the scope of the following requirements, not expressed |
 | REQ-29500-6.3.3.4.4.2.2-006 | `dnnLoadWithinLimits` | the DNN values are not required to be present or tied to an S-NSSAI |
 | REQ-29500-6.3.3.5.1-001 | `FeatureSupport` | only fields of a structure |
-| REQ-29500-6.3.3.5.1-002 | `FeatureSupport` | only fields of a structure |
 | REQ-29500-6.4.1-001 | `CongestionControl` | only a list of constructors |
 | REQ-29500-6.4.1-002 | `CongestionControl` | only a list of constructors |
 | REQ-29500-6.4.1-005 | `CongestionControl` | only a list of constructors |
 | REQ-29500-6.4.1-006 | `Enforcement` | only a list of constructors |
 | REQ-29500-6.4.2.1-001 | `abateOne` | support per service or API is not expressed |
-| REQ-29500-6.4.2.1-006 | `abateOne` | the 503 or 429 trigger and the part of traffic to abate are not expressed |
-| REQ-29500-6.4.2.2-001 | `reject503` | the overload condition for sending 503 is not expressed |
-| REQ-29500-6.4.2.2-004 | `adaptAbatement` | only the rejected count is used, not the comparison with accepted traffic |
-| REQ-29500-6.4.2.3-001 | `reject429` | the condition that excessive traffic is detected is left out |
 | REQ-29500-6.4.3.1-001 | `shouldSendOci` | only the scope of the following requirements, not expressed |
-| REQ-29500-6.4.3.1-003 | `throttledBy` | says which direction is affected, not the adjustment according to the OCI |
-| REQ-29500-6.4.3.1-004 | `shouldSendOci` | only a threshold test, not the SCP or SEPP scope set to its FQDN |
-| REQ-29500-6.4.3.1-005 | `forwardOci` | removal is expressed, the overload control towards the next hop is not |
-| REQ-29500-6.4.3.1-007 | `throttledBy` | says which direction is affected, not the reduction according to the OCI |
-| REQ-29500-6.4.3.1-008 | `throttledBy` | says which direction is affected, not the reduction according to the OCI |
-| REQ-29500-6.4.3.1-009 | `seppOciPlacement` | a constant placement, nothing about advertising to next hops or the peer SEPP |
-| REQ-29500-6.4.3.1-010 | `seppOciPlacement` | a constant that ignores whether PRINS is used |
-| REQ-29500-6.4.3.2-003 | `attachOci` | only builds header pairs, no message or peer |
 | REQ-29500-6.4.3.3-002 | `OciConveyance` | only fields of a structure |
-| REQ-29500-6.4.3.3-003 | `OciConveyance` | only fields of a structure |
-| REQ-29500-6.4.3.3-004 | `OciConveyance` | only fields of a structure |
 | REQ-29500-6.4.3.4.1-004 | `producerOciScope` | the S-NSSAI and DNN level reports are not expressed |
 | REQ-29500-6.4.3.4.1-005 | `producerOciScope` | the S-NSSAI and DNN level reports are not expressed |
 | REQ-29500-6.4.3.4.1-006 | `storeOci_keeps_other` | about storing at the receiver, not about the producer sending in different messages |
-| REQ-29500-6.4.3.4.1-009 | `effectiveReduction` | the order from finer to coarser scope is an input, not expressed |
-| REQ-29500-6.4.3.4.1-010 | `effectiveReduction` | the example is not checked, the scope order is an input |
-| REQ-29500-6.4.3.4.1-013 | `effectiveReduction` | the order from finer to coarser scope is an input, not expressed |
-| REQ-29500-6.4.3.4.1-014 | `effectiveReduction` | the example is not checked, the scope order is an input |
 | REQ-29500-6.4.3.4.5.2.2-001 | `dnnOciAllowed` | only the scope of the following requirements, not expressed |
-| REQ-29500-6.4.3.5.1-001 | `alternativeUsable` | says which alternative is allowed, the reduction towards the scope is not expressed |
-| REQ-29500-6.4.3.5.1-003 | `alternativeUsable` | says which alternative is usable, the throttling by rejecting or redirecting is not expressed |
 | REQ-29500-6.4.3.5.1-004 | `acceptRedirected` | models the receiver decision, not the sender including the header |
-| REQ-29500-6.4.3.5.1-006 | `throttle` | only the argument type, the restriction to requests is not expressed |
 | REQ-29500-6.4.3.5.2-001 | `lossCount` | computes the receiver reduction, not the sender conveying the metric |
 | REQ-29500-6.4.3.6.1-001 | `discoveredOlcH` | reads a stored flag, the registration of the feature support is not expressed |
 
-## Routing and indirect communication (128)
+## Routing and indirect communication (55)
 
 | Requirement | Closest declaration | What it lacks |
 | --- | --- | --- |
-| REQ-29500-6.1.4.2-001 | `UriHost.fqdn_or_ip` | case analysis on the type says nothing about the header value |
-| REQ-29500-6.1.4.2-002 | `UriHost.fqdn_or_ip` | case analysis on the type says nothing about the header value |
-| REQ-29500-6.1.4.2-003 | `UriHost.fqdn_or_ip` | case analysis on the type says nothing about the header value |
-| REQ-29500-6.1.4.2-004 | `UriHost.fqdn_or_ip` | case analysis on the type says nothing about the header value |
-| REQ-29500-6.1.4.2-005 | | not linked before the review |
-| REQ-29500-6.1.4.3.1-004 | `Authority.valid` | whose FQDN it is is not checked |
 | REQ-29500-6.1.4.3.1-006 | `SeppTlsSupport` | only fields of a structure |
 | REQ-29500-6.1.4.3.1-007 | `SeppTlsSupport` | only fields of a structure |
-| REQ-29500-6.1.4.3.1-008 | `SeppTlsSupport` | only fields of a structure |
-| REQ-29500-6.1.4.3.1-009 | `SeppTlsSolution` | only two constructor names |
-| REQ-29500-6.1.4.3.1-012 | `seppSkipsTelescopic` | the policy decision is only an input flag |
-| REQ-29500-6.1.4.3.2-001 | `ForeignUri` | only fields of a structure |
 | REQ-29500-6.1.4.3.3-003 | `nfToSepp` | the optional deployment-specific string does not appear in the function |
 | REQ-29500-6.1.6-002 | `proxyNextHop` | other headers or content cannot be used, only the authority |
 | REQ-29500-6.10.1-001 | `ScpKnowledge` | only constructors or fields of a type |
 | REQ-29500-6.10.1-002 | `ScpKnowledge` | only constructors or fields of a type |
-| REQ-29500-6.10.1-003 | `ScpConfig` | only constructors or fields of a type |
-| REQ-29500-6.10.1-004 | `ScpConfig` | only constructors or fields of a type |
-| REQ-29500-6.10.1-007 | `ScpConfig` | only constructors or fields of a type |
-| REQ-29500-6.10.1-008 | `ScpConfig` | only constructors or fields of a type |
 | REQ-29500-6.10.1-009 | `ScpKnowledge` | only constructors or fields of a type |
 | REQ-29500-6.10.1-010 | `scpHopOk` | only a disjunction of protections for a hop, no comparison with direct communication |
-| REQ-29500-6.10.1-013 | `ScpChain` | only an abbreviation for a list |
 | REQ-29500-6.10.2.1-001 | `explicitRoutingAllowed` | a constant true, no routing mechanism of clause 6.1 |
-| REQ-29500-6.10.2.1-002 | `explicitRoutingAllowed` | a constant true, TLS is not considered |
-| REQ-29500-6.10.2.1-003 | `explicitRoutingAllowed` | a constant true, the case without TLS is not expressed |
 | REQ-29500-6.10.2.2-003 | `methodAllowedViaScp` | about the CONNECT method, not the management of HTTP/2 connections |
-| REQ-29500-6.10.2.4-002 | `clientToScp` | the scheme is fixed by the type, this function says nothing about it |
-| REQ-29500-6.10.2.4-003 | `clientToScp` | does not require an FQDN when the scheme is https |
-| REQ-29500-6.10.2.4-005 | `clientToScp` | takes any target, no assumption about an unknown deployment string |
-| REQ-29500-6.10.2.4-006 | `clientToScp_target` | a theorem restating the definition |
-| REQ-29500-6.10.2.4-007 | `pseudoDefaultNotifyPath` | only the constant path, not when it is included |
 | REQ-29500-6.10.2.4-012 | `scpToScp_removes_cacheKey` | a theorem restating the definition |
-| REQ-29500-6.10.2.4-013 | `scpToScp` | does not require an FQDN when the scheme is https |
 | REQ-29500-6.10.2.4-019 | `scpToServer_clean` | a theorem restating the definition |
-| REQ-29500-6.10.2.4-020 | `scpToServer` | does not require an FQDN when the scheme is https |
-| REQ-29500-6.10.2.4-030 | `example_prefixed_callback` | the theorem does not state the request sent to the SCP |
 | REQ-29500-6.10.2.6-001 | `cacheKeyOf` | a hash of the apiRoot, nothing about cache systems distinguishing objects |
-| REQ-29500-6.10.2.6-002 | `cacheKeyOf` | determinism comes from the function type, nothing about the parameter |
 | REQ-29500-6.10.2.6-005 | `cacheKey_not_forwarded` | about removing the cache key, not the OpenAPI definition of the parameter |
 | REQ-29500-6.10.3.1-001 | `DiscoveryFactors` | only fields of a structure |
 | REQ-29500-6.10.3.2-001 | `consumerFactorsOk` | requires only the NF type and service name, not the factors for authorization |
-| REQ-29500-6.10.3.2-002 | `DiscoveryFactors` | only fields of a structure |
-| REQ-29500-6.10.3.2-004 | `nrfToUse` | picks the NRF at the SCP, not the consumer including the header |
 | REQ-29500-6.10.3.2-009 | `notificationFactorsOk` | does not express that the producer may include discovery headers |
 | REQ-29500-6.10.3.2-011 | `selectionInputs` | only returns the inputs, not that the SCP uses the selection information with them |
-| REQ-29500-6.10.3.2-012 | `delegateToNextScp` | the identity function |
 | REQ-29500-6.10.3.2-013 | `matchesFactors` | not all factors are considered, such as the API version, notification type and PLMNs |
-| REQ-29500-6.10.3.2-018 | `selectProducer` | the preferred major of the header is not compared with the URI |
 | REQ-29500-6.10.3.3-001 | `DefaultSubscription` | only fields of a structure |
 | REQ-29500-6.10.3.3-002 | `delegatedDefaultNotificationOk` | checks a notification request, not that the producer may send it this way |
-| REQ-29500-6.10.3.3-004 | `delegatedDefaultNotificationOk` | only the presence of the header, not the operation name and API version |
-| REQ-29500-6.10.3.3-005 | `delegatedDefaultNotificationOk` | only the presence, not that it is the type of the notification |
-| REQ-29500-6.10.3.3-006 | `selectEndpoint` | matches the class against a subscription, not that the header is included for N1 or N2 |
-| REQ-29500-6.10.3.3-007 | `selectEndpoint` | matches the type against a subscription, not that the header is included |
-| REQ-29500-6.10.3.3-008 | `selectEndpoint` | nothing about additional discovery factors |
 | REQ-29500-6.10.3.4-001 | `addProducerHeaders` | only the scope of the following requirements, not expressed |
-| REQ-29500-6.10.3.5-001 | `addAlternateChf` | sets any value, not the primary and secondary charging relation |
 | REQ-29500-6.10.4-001 | `acceptResourceRoot` | accepts a returned apiRoot, nothing about the SCP selecting an instance |
 | REQ-29500-6.10.4-002 | `acceptResourceRoot` | the identity function |
-| REQ-29500-6.10.5.1-005 | `withoutDelegation_set_factors` | only restates the definition |
-| REQ-29500-6.10.5.1-006 | `withoutDelegation_set_factors` | the requested S-NSSAI is not carried and the theorem only restates the definition |
-| REQ-29500-6.10.5.1-007 | `withoutDelegation_set_factors` | nothing about indicating the NRF with the Nrf-Uri header |
 | REQ-29500-6.10.5.1-009 | `mandatoryScpDiscoveryHeaders` | only a constant list of header names |
 | REQ-29500-6.10.5.1-010 | `mandatoryScpDiscoveryHeaders` | only a constant list of header names, no discovery or selection |
 | REQ-29500-6.10.5.1-011 | `mandatoryScpDiscoveryHeaders` | only a constant list of header names |
@@ -168,63 +88,29 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-6.10.5.1-017 | `selectionInputs` | only returns the inputs, not that the SCP uses the selection information with them |
 | REQ-29500-6.10.5.2-001 | `DefaultSubscription` | only fields of a structure |
 | REQ-29500-6.10.5.2-002 | `discoveredEndpoints` | nothing about which procedures may be used |
-| REQ-29500-6.10.5.2-004 | `discoveredEndpoints` | lists discovered endpoints, not the content of the notification request |
-| REQ-29500-6.10.5.2-005 | `indirectDefaultNotificationOk` | only the presence of the header, not the operation name and API version |
-| REQ-29500-6.10.5.2-006 | `indirectDefaultNotificationOk` | only the presence of a target URI, not that it is the notification URI |
-| REQ-29500-6.10.5.2-008 | `indirectDefaultNotificationOk` | only the presence, not that it is the type of the notification |
-| REQ-29500-6.10.5.2-009 | `reselectBasis` | picks a reselection basis, nothing about the message class headers |
-| REQ-29500-6.10.5.2-010 | `reselectBasis` | picks a reselection basis, not which headers the request carries |
-| REQ-29500-6.10.5.2-013 | `alternativeEndpoint` | selects by discovery factors only, the Routing Binding and Request Info are not used |
 | REQ-29500-6.10.6-001 | `selectWithFeatures` | only the scope of the following requirements, not expressed |
-| REQ-29500-6.10.6-002 | `selectWithFeatures` | models the SCP selection, not what the consumer includes in the request |
-| REQ-29500-6.10.6-004 | `selectWithFeatures` | no noProfileMatchInfo in the rejection |
 | REQ-29500-6.10.8.1-001 | `retryScope` | descriptive statement, not expressed |
-| REQ-29500-6.10.8.1-002 | `retryScope` | takes where the request failed as an input, the client figuring it out is not expressed |
-| REQ-29500-6.10.8.1-004 | `retryScope` | the forwarding of the error response by the SCP is not expressed |
 | REQ-29500-6.10.8.1-008 | `relayRetransmitted` | relays the error, the client decision on retransmission is not expressed |
-| REQ-29500-6.10.8.2-002 | `originate` | any string is accepted as the type, not restricted to the NF type values |
-| REQ-29500-6.10.8.2-003 | `originate` | any string is accepted as the identity, the FQDN or NF instance ID choice is not expressed |
 | REQ-29500-6.10.8.2-013 | `scpError_server` | only a cross reference |
 | REQ-29500-6.10.8.2-014 | `scpError_server` | theorem restating the definition |
-| REQ-29500-6.10.8.3-002 | `relayError` | the Via entry carries no received-protocol |
-| REQ-29500-6.10.8.3-003 | `relayError` | any string is accepted as the type, not SCP or SEPP |
-| REQ-29500-6.10.8.3-004 | `relayError` | any string is accepted as the identity, not the FQDN of the SCP or SEPP |
 | REQ-29500-6.10.10.1-001 | `LoopProtection` | only fields of a structure |
 | REQ-29500-6.10.10.1-002 | `LoopProtection` | only fields of a structure |
 | REQ-29500-6.10.10.1-003 | `LoopProtection` | only fields of a structure |
-| REQ-29500-6.10.10.2-001 | `forwardDepth` | the condition that depth control is enabled is left out |
-| REQ-29500-6.10.10.3-001 | `forwardVia` | only an SCP adds the Via entry, not SEPPs or HTTP proxies |
 | REQ-29500-6.10.11.1-001 | `scpNeedsScope` | decides when the SCP needs the scope, not the support of authorization of TS 33.501 |
 | REQ-29500-6.10.11.2.1-001 | `scpNeedsScope` | decides when the SCP needs the scope, not the requirements of TS 33.501 |
-| REQ-29500-6.10.11.2.1-002 | `scpNeedsScope` | decides when the SCP needs the scope, nothing about putting a valid token in the request |
 | REQ-29500-6.10.11.2.1-004 | `scopeRequest` | has no discovery factors |
-| REQ-29500-6.10.11.2.1-016 | `nrfGrant` | returns the granted scopes, not the scope parameter of the Access Token Response |
-| REQ-29500-6.10.11.2.1-019 | `storeToken` | only stores the token, not its use in later requests |
-| REQ-29500-6.10.11.2.2-005 | `AccessTokenDenied` | only fields of a structure |
-| REQ-29500-6.10.11.2.2-006 | `AccessTokenDenied` | only fields of a structure |
-| REQ-29500-6.10.11.2.2-007 | `AccessTokenDenied` | only fields of a structure |
-| REQ-29500-6.10.11.2.2-008 | `AccessTokenDenied` | only fields of a structure |
-| REQ-29500-6.10.11.2.2-009 | `accessTokenDenied` | passes any value to the field, not the FQDN of the rejecting NRF |
-| REQ-29500-6.10.11.2.3-001 | `onChallenge` | forwards the response, the consumer deleting the token is not expressed |
-| REQ-29500-6.10.11.2.2A-007 | `storeToken` | only stores the token, not its use in later requests |
 | REQ-29500-6.10.11.3-001 | `tokenUsableForReselection` | tests a token for reselection, not the requirements of TS 33.501 |
 | REQ-29500-6.10.12.2.1-001 | `interPlmnFactors` | sets the PLMN lists, nothing about the other discovery factors |
 | REQ-29500-6.10.12.2.1-004 | `interPlmnFactors` | sets the PLMN lists, nothing about the target SCP taking all factors into account |
 | REQ-29500-6.10.12.2.2-001 | `targetScpChoice` | combines two choices, nothing about the source PLMN selecting a set or instance |
 | REQ-29500-6.10.12.2.2-004 | `targetScpChoice` | about the target instance of a request, not the producer selecting a consumer |
 | REQ-29500-6.10.12.3.2-001 | `sourceScpToSepp` | builds the request from SCP to SEPP, not the routing between consumer and SCP |
-| REQ-29500-6.10.12.3.3-001 | `cseppToPsepp` | the telescopic FQDN case is not considered |
-| REQ-29500-6.10.12.3.3-002 | `cseppToPsepp` | the telescopic FQDN case is not considered |
-| REQ-29500-6.10.12.3.3-003 | `cseppToPsepp` | PRINS negotiation is not considered |
 | REQ-29500-6.10.12.3.4-010 | `psppRoute_reselection` | a theorem restating the definition |
 | REQ-29500-6.10.12.4.1-001 | `targetScpRequestsToken` | tests for a token, not the requirements of clause 6.10.11.2 |
-| REQ-29500-6.10.12.4.1-002 | `targetScpRequestsToken` | tests for a token, nothing about the source SCP forwarding discovery factors |
-| REQ-29500-6.10.12.4.1-003 | `targetScpRequestsToken` | tests for a token, nothing about the source SCP forwarding headers |
 | REQ-29500-6.10.2A.1-001 | `interceptionUsable` | tests that TLS is not used, nothing about connecting through an intercepting SCP |
 | REQ-29500-6.10.2A.2-001 | `interceptedRequest` | about the pseudo headers, not the connection management |
 | REQ-29500-6.10.2A.3-001 | `interceptedRequest` | the method is fixed to GET |
 | REQ-29500-6.10.2A.3-003 | `interceptedRequest_fields` | a theorem restating the definition |
-| REQ-29500-6.10.2A.3-004 | `interceptedRequest_fields` | a theorem restating the definition |
 
 ## Everything else (310)
 

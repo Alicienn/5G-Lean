@@ -43,47 +43,10 @@ inductive Change where
   | sfnDfnChanged
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.1.1-002" "REQ-38331-5.8.9.1.1-003" "REQ-38331-5.8.9.1.1-004"]
-def isDrbChange : Change → Bool
-  | .drbRelease | .drbSetup | .drbModify => true
-  | _ => false
-
-@[req "REQ-38331-5.8.9.1.1-005" "REQ-38331-5.8.9.1.1-006" "REQ-38331-5.8.9.1.1-007"]
-def isRlcBearerChange : Change → Bool
-  | .rlcBearerRelease | .rlcBearerSetup | .rlcBearerModify => true
-  | _ => false
-
-@[req "REQ-38331-5.8.9.1.1-008" "REQ-38331-5.8.9.1.1-009" "REQ-38331-5.8.9.1.1-010"]
-def isRelayChannelChange : Change → Bool
-  | .relayChannelRelease | .relayChannelSetup | .relayChannelModify => true
-  | _ => false
-
-@[req "REQ-38331-5.8.9.1.1-011" "REQ-38331-5.8.9.1.1-012"]
-def isCarrierChange : Change → Bool
-  | .carrierRelease | .carrierAdd => true
-  | _ => false
-
-@[req "REQ-38331-5.8.9.1.1-013" "REQ-38331-5.8.9.1.1-014" "REQ-38331-5.8.9.1.1-015"
-  "REQ-38331-5.8.9.1.1-016"]
-def isMeasurementOrTimingChange : Change → Bool
-  | .measurement | .csiRs | .drx | .iucLatencyBound => true
-  | _ => false
-
-@[req "REQ-38331-5.8.9.1.1-017" "REQ-38331-5.8.9.1.1-018" "REQ-38331-5.8.9.1.1-019"]
-def isRelayRoleChange : Change → Bool
-  | .u2uLocalIdPair | .sfnDfnRequested | .sfnDfnChanged => true
-  | _ => false
-
 /-- The UE may initiate the procedure for any of these changes, on an
 established PC5-RRC connection. -/
 @[req "REQ-38331-5.8.9.1.1-001"]
 def mayInitiate (connected : Bool) (changes : List Change) : Bool := connected && !changes.isEmpty
-
-/-- Every change falls in one of the six groups. -/
-theorem every_change_grouped (c : Change) :
-    (isDrbChange c || isRlcBearerChange c || isRelayChannelChange c || isCarrierChange c ||
-      isMeasurementOrTimingChange c || isRelayRoleChange c) = true := by
-  cases c <;> rfl
 
 /-! ## Message contents (5.8.9.1.2) -/
 
@@ -214,13 +177,11 @@ def send {κ : Type} (s : Initiator κ) (new : κ) : Initiator κ := { s with pe
 
 /-! ## Answers (5.8.9.1.8, 5.8.9.1.9) -/
 
-/-- On failure, T400 stops and the old configuration stays. -/
-@[req "REQ-38331-5.8.9.1.8-002" "REQ-38331-5.8.9.1.8-003"]
-def onFailure {κ : Type} (s : Initiator κ) : Initiator κ := { s with pending := none }
-
-/-- A connected UE then reports sidelink UE information. -/
-@[req "REQ-38331-5.8.9.1.8-004"]
-def reportsAfterFailure (connected : Bool) : Bool := connected
+/-- On failure, T400 stops and the old configuration stays; a connected UE then
+reports sidelink UE information. -/
+@[req "REQ-38331-5.8.9.1.8-002" "REQ-38331-5.8.9.1.8-003" "REQ-38331-5.8.9.1.8-004"]
+def onFailure {κ : Type} (s : Initiator κ) (connected : Bool) : Initiator κ × Bool :=
+  ({ s with pending := none }, connected)
 
 /-- On completion, T400 stops and the sent configuration applies. -/
 @[req "REQ-38331-5.8.9.1.9-002" "REQ-38331-5.8.9.1.9-003"]
@@ -312,18 +273,79 @@ def relayChannelEntry (configured : List Nat) (id : Nat) (isRelease : Bool) : Op
   if isRelease then (if configured.contains id then some .relayChannelRelease else none)
   else some (if configured.contains id then .relayChannelModify else .relayChannelAdd)
 
-/-- What the peer configures for the measurements, CSI-RS, latency bounds,
-DRX and SRAP. -/
+/-- A field that sets up or releases a value. -/
+inductive SetupRelease where
+  | setup (value : Nat)
+  | release
+  deriving Repr, DecidableEq
+
+/-- The settings of one direction of a PC5-RRC connection, with configurations
+as abstract numbers. -/
+structure LinkSettings where
+  meas : Option Nat := none
+  csiRs : Option Nat := none
+  csiLatencyBound : Option Nat := none
+  iucLatencyBound : Option Nat := none
+  drx : Option Nat := none
+  localIdPair : Option Nat := none
+  sfnDfnOffset : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- The settings carried by a received message. -/
+structure ReceivedSettings where
+  meas : Option Nat := none
+  csiRs : Option Nat := none
+  csiLatencyBound : Option Nat := none
+  iucLatencyBound : Option Nat := none
+  drx : Option Nat := none
+  localIdPair : Option Nat := none
+  sfnDfnOffset : Option SetupRelease := none
+
+/-- Apply each setting that is present; a DRX configuration only when the UE
+accepts it. -/
 @[req "REQ-38331-5.8.9.1.3-015" "REQ-38331-5.8.9.1.3-016" "REQ-38331-5.8.9.1.3-017"
   "REQ-38331-5.8.9.1.3-022"]
-def appliedSettings (included : Part → Bool) : List Part :=
-  [.measConfig, .csiRsConfig, .csiLatencyBound, .iucLatencyBound].filter included
+def applySettings (c : LinkSettings) (r : ReceivedSettings) (drxAccepted : Bool) : LinkSettings :=
+  { meas := r.meas <|> c.meas,
+    csiRs := r.csiRs <|> c.csiRs,
+    csiLatencyBound := r.csiLatencyBound <|> c.csiLatencyBound,
+    iucLatencyBound := r.iucLatencyBound <|> c.iucLatencyBound,
+    drx := appliedDrx c.drx r.drx drxAccepted,
+    localIdPair := r.localIdPair <|> c.localIdPair,
+    sfnDfnOffset := appliedOffset c.sfnDfnOffset r.sfnDfnOffset }
+where
+  appliedDrx (old received : Option Nat) (accepted : Bool) : Option Nat :=
+    match received with
+    | none => old
+    | some d => if accepted then some d else none
+  appliedOffset (old : Option Nat) : Option SetupRelease → Option Nat
+    | none => old
+    | some (.setup v) => some v
+    | some .release => none
 
-@[req "REQ-38331-5.8.9.1.3-021" "REQ-38331-5.8.9.1.3-023" "REQ-38331-5.8.9.1.3-027"
-  "REQ-38331-5.8.9.1.3-028"]
-def otherSettings (included : Part → Bool) (drxAccepted : Bool) : List Part :=
-  (if included .drxConfig && drxAccepted then [.drxConfig] else [])
-    ++ [.localIdPair, .sfnDfnSetup, .sfnDfnRelease].filter included
+/-- A message without settings changes none. -/
+theorem applySettings_empty (c : LinkSettings) (a : Bool) : applySettings c {} a = c := by
+  simp [applySettings, applySettings.appliedDrx, applySettings.appliedOffset]
+
+/-- A released SFN-DFN offset is gone, a set up one is in use. -/
+@[req "REQ-38331-5.8.9.1.3-027" "REQ-38331-5.8.9.1.3-028"]
+theorem sfnDfn_offset_follows (c : LinkSettings) (r : ReceivedSettings) (a : Bool) (v : Nat) :
+    (applySettings c { r with sfnDfnOffset := some (.setup v) } a).sfnDfnOffset = some v ∧
+      (applySettings c { r with sfnDfnOffset := some .release } a).sfnDfnOffset = none :=
+  ⟨rfl, rfl⟩
+
+/-- A received local identity pair configures the SRAP entity. -/
+@[req "REQ-38331-5.8.9.1.3-023"]
+theorem local_ids_configured (c : LinkSettings) (r : ReceivedSettings) (p : Nat) (a : Bool)
+    (h : r.localIdPair = some p) : (applySettings c r a).localIdPair = some p := by
+  simp [applySettings, h]
+
+/-- A DRX configuration is in use only if received and accepted. -/
+@[req "REQ-38331-5.8.9.1.3-021"]
+theorem drx_needs_acceptance (c : LinkSettings) (r : ReceivedSettings) (d : Nat)
+    (h : r.drx = some d) :
+    (applySettings c r true).drx = some d ∧ (applySettings c r false).drx = none := by
+  simp [applySettings, applySettings.appliedDrx, h]
 
 /-- The answer to a reconfiguration. -/
 inductive Reply where
@@ -345,7 +367,7 @@ def completeContents (drxRejected : Bool) : Reply × Bool := (.complete drxRejec
 def exchange {κ : Type} (s : Initiator κ) (peer new : κ) (canComply : Bool) : Initiator κ × κ :=
   match receive peer new canComply false with
   | (p, .complete _) => (onComplete (send s new), p)
-  | (p, .failure) => (onFailure (send s new), p)
+  | (p, .failure) => ((onFailure (send s new) true).1, p)
 
 /-- Two ends that agreed before an exchange agree after it, whether the peer
 complies or not. -/

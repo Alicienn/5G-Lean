@@ -365,7 +365,6 @@ import FiveGLean.TS38331.PagingRest
 import FiveGLean.TS38331.SuccessHoContent
 import FiveGLean.TS38331.SyncRefSelection
 import FiveGLean.TS38331.CapabilityBands
-import FiveGLean.TS38331.VisitedCells
 import FiveGLean.TS38331.SidelinkReportContent
 import FiveGLean.TS38331.InterNodeInclusion
 import FiveGLean.TS38331.MeasTimers

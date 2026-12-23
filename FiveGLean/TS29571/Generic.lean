@@ -936,7 +936,7 @@ abbrev Ipv6Addr := String
 
 /-- Validity predicate for `Ipv6Addr`: rejects dots (mixed IPv4/IPv6 notation),
 uppercase hex, leading zeros in hextets, more than one `::`, or invalid group counts. -/
-@[req "REQ-29571-5.2.2-001"]
+@[req "REQ-29571-5.2.2-001" "REQ-29571-A.2-001" "REQ-29571-A.2-002"]
 def isValidIpv6Addr (s : Ipv6Addr) : Bool :=
   let cs := s.toList
   if cs.isEmpty || cs.contains '.' then false
@@ -964,7 +964,7 @@ abbrev Ipv6Prefix := String
 
 /-- Validity predicate for `Ipv6Prefix`. Accepts prefix lengths `0` through `128`,
 including individual `/128` addresses. -/
-@[req "REQ-29571-5.2.2-002"]
+@[req "REQ-29571-5.2.2-002" "REQ-29571-A.2-003"]
 def isValidIpv6Prefix (s : Ipv6Prefix) : Bool :=
   match splitOnChar '/' s.toList with
   | [addr, lenCs] =>
@@ -2057,7 +2057,9 @@ def ChangeItem.apply (doc : JsonValue) (item : ChangeItem) : Option JsonValue :=
       | none => none
       | some fromToks => jsonMoveTokens doc fromToks pathToks
 
-/-- Applies a sequence of `ChangeItem` operations left-to-right. -/
+/-- Applies a sequence of `ChangeItem` operations left-to-right. A receiver
+handles every operation, so it supports every way of expressing a change. -/
+@[req "REQ-29571-5.2.4.9-001"]
 def applyChanges (doc : JsonValue) : List ChangeItem → Option JsonValue
   | [] => some doc
   | c :: cs =>
