@@ -107,6 +107,14 @@ are not two indicated states, a case in which the field does not choose between 
 def appliedTci (twoIndicated multipanel : Bool) (v : Fin 4) : Option (List Nat) :=
   if twoIndicated then (setIndication multipanel v).map (·.tci) else none
 
+/-- For each SRS resource set that the field uses, the indicated joint or UL TCI state applied to
+its PUSCH transmission occasions, as `(set, state)`: the sets in their order take the states in
+their order. `none` when there are not two indicated states. -/
+def occasionTci (twoIndicated multipanel : Bool) (v : Fin 4) : Option (List (Nat × Nat)) :=
+  if twoIndicated then
+    (setIndication multipanel v).map fun i => (i.first :: i.second.toList).zip i.tci
+  else none
+
 /-! ## Table 7.3.1.1.2-24: the SRS request field -/
 
 /-- The value of `aperiodicSRS-ResourceTrigger` (and, for DCI format 2_3 with `typeA`, the number

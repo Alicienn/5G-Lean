@@ -41,11 +41,27 @@ inductive MbsOut where
   | deleteTmgiInLower (tmgi : Nat)
   | startTimeToUpper (tmgi : Nat)
   | startT3587 (tmgi secs : Nat)
+  | stopT3587 (tmgi : Nat)
   deriving DecidableEq, Repr
 
 /-- Where the UE is relative to the received MBS service area (the current TAI or the CGI of the
 current cell is part of it). -/
 abbrev InArea := Bool
+
+/-- The rejection "multicast MBS session has not started or will not start soon" with the MBS
+back-off timer value: a value that is neither zero nor deactivated starts T3587 for the TMGI,
+"deactivated" bars the TMGI without a timer, and zero lets the UE try again (a T3587 running for
+the TMGI is stopped in the last two cases). -/
+@[req "REQ-24501-6.3.2.3-086" "REQ-24501-6.3.2.3-087" "REQ-24501-6.3.2.3-088"]
+def mbsBackoff (s : MbsSt) (t : Nat) : Option BoVal → MbsSt × List MbsOut :=
+  let others := s.backoffs.filter (·.1 != t)
+  let stop : List MbsOut :=
+    if s.backoffs.any fun b => b.1 == t && b.2 != .deactivated then [.stopT3587 t] else []
+  fun
+  | some (.secs n) => ({ s with backoffs := (t, .running n) :: others }, [.startT3587 t n])
+  | some .deactivated => ({ s with backoffs := (t, .deactivated) :: others }, stop)
+  | some .zero => ({ s with backoffs := others }, stop)
+  | none => (s, [])
 
 /-- Handling of one Received MBS information. -/
 @[req "REQ-24501-6.3.2.3-079" "REQ-24501-6.3.2.3-080" "REQ-24501-6.3.2.3-082"
@@ -64,14 +80,7 @@ def applyMbs (s : MbsSt) (i : MbsInfo) : MbsSt × List MbsOut :=
     | some .outsideLocalArea =>
       ({ s1 with noRejoinOutside := if s1.noRejoinOutside.contains t then s1.noRejoinOutside
                                     else t :: s1.noRejoinOutside }, [])
-    | some .notStarted =>
-      match i.backoff with
-      | some (.secs n) =>
-        ({ s1 with backoffs := (t, .running n) :: s1.backoffs.filter (·.1 != t) },
-         [.startT3587 t n])
-      | some .deactivated =>
-        ({ s1 with backoffs := (t, .deactivated) :: s1.backoffs.filter (·.1 != t) }, [])
-      | _ => (s1, [])
+    | some .notStarted => mbsBackoff s1 t i.backoff
     | _ => (s1, [])
   | .removed =>
     ({ s with joined := s.joined.erase t, lower := s.lower.erase t,

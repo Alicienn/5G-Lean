@@ -28,7 +28,6 @@ structure Up where
   deriving DecidableEq, Repr
 
 /-- Indicated as supported only when capable and configured. -/
-@[req "REQ-29244-5.35.1-005"]
 def advertises (u : Up) : Bool := u.perSlice && u.configured
 
 /-- Allocation uses the Network Instance and, when per slice, the S-NSSAI. -/

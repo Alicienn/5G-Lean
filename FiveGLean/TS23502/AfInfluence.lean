@@ -6,20 +6,20 @@ import FiveGLean.Core.Spec
 /-!
 # TS 23.502 clauses 4.3.6, 4.3.7 and 4.3.8: AF influence and UP deactivation
 
-Small executable models of AF traffic influence through NEF, UDR and PCF, SMF
-reconfiguration and notifications, selective UP connection deactivation, and
-the AMF's selection of a network slice instance.
+Executable models of AF influence on traffic routing, service function chaining and payload
+header handling, of the notifications of user plane management events, of the CN initiated
+selective deactivation of a UP connection and of the change of network slice instance.
 -/
 
 namespace FiveGLean.TS23502
 
 open FiveGLean.Spec
 
-/-! ## AF request and NEF / UDR processing -/
+/-! ## Clause 4.3.6.1: the AF request -/
 
 /-- AF traffic influence information used by the policy and user-plane functions. -/
-@[req "REQ-23502-4.3.6.1-001" "REQ-23502-4.3.6.1-002"
-  "REQ-23502-4.3.6.1-003" "REQ-23502-4.3.6.1-004"]
+@[req "REQ-23502-4.3.6.1-002" "REQ-23502-4.3.6.1-003"
+  "REQ-23502-4.3.6.1-004"]
 structure AfInfluenceRequest where
   /-- AF transaction identifier. -/
   transaction : Nat
@@ -61,26 +61,6 @@ structure AfInfluenceRequest where
   hplmnId : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- The NEF's classification and database state. -/
-structure AfNefState where
-  /-- Locally known HR-SBO status by UE address. -/
-  hrSboAddresses : List Nat := []
-  /-- Requests persisted in the UDR. -/
-  udrRequests : List AfInfluenceRequest := []
-  deriving DecidableEq, Repr
-
-/-- Whether NEF assessment routes a private-address request through HR-SBO handling. -/
-@[req "REQ-23502-4.3.6.1-005" "REQ-23502-4.3.6.1-006"]
-def afIsHrSbo (s : AfNefState) (r : AfInfluenceRequest) : Bool :=
-  r.hrSbo || (r.privateAddress && (r.ueAddress.any fun a => s.hrSboAddresses.contains a))
-
-/-- Store an AF request in the UDR and return whether the request is HR-SBO. -/
-@[req "REQ-23502-4.3.6.1-009" "REQ-23502-4.3.6.1-010"]
-def afStoreRequest (s : AfNefState) (r : AfInfluenceRequest) : AfNefState × Bool :=
-  ({ s with udrRequests := r :: s.udrRequests }, afIsHrSbo s r)
-
-/-! ## PCF policy changes, SMF actions, and notifications -/
-
 /-- User-plane actions derived from AF traffic influence. -/
 structure AfUpPolicy where
   /-- The request arrived through NEF rather than directly at the PCF. -/
@@ -99,9 +79,7 @@ structure AfUpPolicy where
   notificationTarget : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- Convert AF influence data into PCF policy information and SMF user-plane policy. -/
-@[req "REQ-23502-4.3.6.2-001" "REQ-23502-4.3.6.2-002"
-  "REQ-23502-4.3.6.2-003" "REQ-23502-4.3.6.2-004"]
+/-- The policy information that the PCF derives from an AF request. -/
 def afPolicyFromRequest (r : AfInfluenceRequest) : AfUpPolicy :=
   { dnais := r.dnais
     sfcIds := r.sfcIds
@@ -109,15 +87,6 @@ def afPolicyFromRequest (r : AfInfluenceRequest) : AfUpPolicy :=
     measureN6Delay := r.considerN6Delay
     eventSubscriptions := r.eventSubscriptions
     notificationTarget := r.notificationTarget }
-
-/-- Routing and target scope options carried by AF influence requests. -/
-@[req "REQ-23502-4.3.6.1-007" "REQ-23502-4.3.6.1-008"
-  "REQ-23502-4.3.6.1-011" "REQ-23502-4.3.6.1-012"]
-def afRequestScope (r : AfInfluenceRequest) : Bool × Bool × Bool × Bool :=
-  (r.useBsf, r.affectsEstablishedSession, r.targetsAnyUe,
-    r.dynamicDnais && (!r.dnais.isEmpty) && (!r.routingProfiles.isEmpty || r.hasN6Routing))
-
-/-! ## SMF processing of updated policy information -/
 
 /-- Optional SMF work selected from updated PCF policy information. -/
 structure AfPolicyActions where
@@ -140,8 +109,7 @@ structure AfPolicyActions where
   deriving DecidableEq, Repr
 
 /-- Derive the SMF's optional actions from an updated policy and AF request. -/
-@[req "REQ-23502-4.3.6.2-005" "REQ-23502-4.3.6.2-006"
-  "REQ-23502-4.3.6.2-007" "REQ-23502-4.3.6.2-008"]
+@[req "REQ-23502-4.3.6.2-005" "REQ-23502-4.3.6.2-006"]
 def afApplyUpdatedPolicy (p : AfUpPolicy) : AfPolicyActions :=
   { applyPolicy := true
     reconfigureUserPlane := !p.dnais.isEmpty || !p.sfcIds.isEmpty || p.headerControl.isSome
@@ -152,34 +120,445 @@ def afApplyUpdatedPolicy (p : AfUpPolicy) : AfPolicyActions :=
     installHeaderControl := p.headerControl.isSome
     notifyAmfTargetDnai := !p.dnais.isEmpty }
 
-/-- Whether SMF DNS handling is requested, using the TS 23.548 message rules. -/
-@[req "REQ-23502-4.3.6.2-009" "REQ-23502-4.3.6.2-010"]
-def afNeedsEasDiscoverySupport (p : AfUpPolicy) : Bool × Bool :=
-  (p.dnais != [], p.dnais != [])
+/-- An AF request influences the SMF routeing decisions: when it names a target DNAI, the SMF
+reconfigures the user plane of the PDU Session and can tell the AMF about that DNAI. -/
+@[req "REQ-23502-4.3.6.1-001"]
+theorem af_request_influences_smf_routing (r : AfInfluenceRequest) (h : r.dnais ≠ []) :
+    (afApplyUpdatedPolicy (afPolicyFromRequest r)).reconfigureUserPlane = true ∧
+    (afApplyUpdatedPolicy (afPolicyFromRequest r)).notifyAmfTargetDnai = true := by
+  cases hd : r.dnais with
+  | nil => exact absurd hd h
+  | cons a l => simp [afApplyUpdatedPolicy, afPolicyFromRequest, hd]
 
-/-- UPF provisioning actions for SFC and payload-header policy. -/
+/-- The role of the SMF that informs a UPF about an HR-SBO PDU Session. -/
+inductive AfSmfRole where
+  /-- The SMF of the visited PLMN. -/
+  | vSmf
+  /-- The SMF of the home PLMN. -/
+  | hSmf
+  deriving DecidableEq, Repr
+
+/-- What an SMF provides to a UPF about an HR-SBO PDU Session. -/
+structure AfHrSboInfo where
+  /-- IP address of the UE in this PDU Session. -/
+  ueIp : Nat
+  /-- Subscriber identity. -/
+  supi : Nat
+  /-- DNN of the HPLMN. -/
+  hplmnDnn : Nat
+  /-- S-NSSAI of the HPLMN. -/
+  hplmnSnssai : Nat
+  /-- Indication that the PDU Session works in HR-SBO mode. -/
+  hrSboIndication : Bool := true
+  deriving DecidableEq, Repr
+
+/-- When HR-SBO applies, the SMF provides the UPF (the L-PSA UPF for a V-SMF) with the HR-SBO
+indication, the SUPI and the HPLMN DNN and S-NSSAI of the PDU Session. -/
+@[req "REQ-23502-4.3.6.1-006" "REQ-23502-4.3.6.5.4-001"]
+def afSmfInformUpfHrSbo (sender : AfSmfRole) (hrSboApplies : Bool) (ueIp supi dnn snssai : Nat) :
+    Option (AfSmfRole × AfHrSboInfo) :=
+  if hrSboApplies then
+    some (sender, { ueIp := ueIp, supi := supi, hplmnDnn := dnn, hplmnSnssai := snssai })
+  else none
+
+/-- For a private UE IP address, the NEF determines whether the request relates to HR-SBO from
+local configuration, or from the UPF, which holds what the V-SMF provided to it. -/
+@[req "REQ-23502-4.3.6.1-005"]
+def afNefIsHrSboPrivate (localHrSboAddresses : List Nat) (interactsWithUpf : Bool)
+    (upfRecords : List AfHrSboInfo) (ueIp : Nat) : Bool :=
+  localHrSboAddresses.contains ueIp ||
+    (interactsWithUpf && upfRecords.any fun i => i.hrSboIndication && i.ueIp == ueIp)
+
+/-- The PCF that an AF or a NEF sends a request to: the one from local configuration, or else
+the one of the binding that the BSF holds for the UE address. -/
+@[req "REQ-23502-4.3.6.1-007"]
+def afFindPcf (configured : Option Nat) (bsfBindings : List (Nat × Nat)) (ueIp : Nat) :
+    Option Nat :=
+  match configured with
+  | some pcf => some pcf
+  | none => (bsfBindings.find? fun b => b.1 == ueIp).map Prod.snd
+
+/-- The UEs that an AF request targets. -/
+inductive AfTarget where
+  /-- One UE, by its IP address. -/
+  | ueAddress (ip : Nat)
+  /-- Individual UEs, by one or more GPSIs. -/
+  | gpsis (ids : List Nat)
+  /-- UEs with external subscriber categories, possibly combined with external group ids. -/
+  | subscriberCategories (categories groups : List Nat)
+  /-- A group of UEs. -/
+  | groups (ids : List Nat)
+  /-- Any UE. -/
+  | anyUe
+  deriving DecidableEq, Repr
+
+/-- An established PDU Session, with what a request can be matched against. -/
+structure AfSessionRef where
+  /-- DNN of the session. -/
+  dnn : Nat
+  /-- S-NSSAI of the session. -/
+  snssai : Nat
+  /-- IP address of the UE. -/
+  ueIp : Nat
+  /-- GPSI of the UE. -/
+  gpsi : Nat
+  /-- Groups of the UE. -/
+  groups : List Nat := []
+  /-- Subscriber categories of the PDU Session policy control subscription. -/
+  subscriberCategories : List Nat := []
+  deriving DecidableEq, Repr
+
+/-- Whether an established PDU Session is impacted by a request for a DNN and S-NSSAI. -/
+def afSessionImpacted (target : AfTarget) (dnn snssai : Nat) (s : AfSessionRef) : Bool :=
+  s.dnn == dnn && s.snssai == snssai &&
+    match target with
+    | .ueAddress ip => s.ueIp == ip
+    | .gpsis ids => ids.contains s.gpsi
+    | .subscriberCategories cats groups =>
+      cats.any s.subscriberCategories.contains && (groups.isEmpty || groups.any s.groups.contains)
+    | .groups ids => ids.any s.groups.contains
+    | .anyUe => true
+
+/-- The established PDU Sessions that a request also affects; the PCF uses the subscriber
+categories of a session to decide this for a request that targets categories. -/
+@[req "REQ-23502-4.3.6.1-008" "REQ-23502-4.3.6.2-004"]
+def afImpactedSessions (target : AfTarget) (dnn snssai : Nat)
+    (established : List AfSessionRef) : List AfSessionRef :=
+  established.filter (afSessionImpacted target dnn snssai)
+
+/-- Whether an AF request is sent directly to the PCF or through the NEF. -/
+inductive AfRequestPath where
+  /-- AF invokes the PCF policy authorization service directly. -/
+  | directPcf
+  /-- AF invokes the NEF, which stores the request and relays policy information. -/
+  | viaNef
+  deriving DecidableEq, Repr
+
+/-- Send an AF request. A request that does not target a UE address goes to the NEF, which
+stores it in the UDR; a request for one UE address may go directly to the PCF when the
+deployment allows it. The second component is the UDR content. -/
+@[req "REQ-23502-4.3.6.1-009"]
+def afSubmitRequest (target : AfTarget) (directDeployment : Bool) (r : AfInfluenceRequest)
+    (udr : List AfInfluenceRequest) : AfRequestPath × List AfInfluenceRequest :=
+  match target with
+  | .ueAddress _ => (if directDeployment then .directPcf else .viaNef, udr)
+  | _ => (.viaNef, r :: udr)
+
+/-- A function that subscribes to the AF influence data in the UDR. -/
+inductive AfSubscriber where
+  /-- A PCF. -/
+  | pcf
+  /-- An SMF, through the NEF. -/
+  | smfViaNef
+  deriving DecidableEq, Repr
+
+/-- Who subscribes for requests that target any UE: the PCFs, and also the SMFs through the NEF
+when a specific PLMN is targeted (HR-SBO, clause 4.3.6.5). -/
+@[req "REQ-23502-4.3.6.1-010"]
+def afAnyUeSubscribers (targetPlmn : Option Nat) : List AfSubscriber :=
+  match targetPlmn with
+  | none => [.pcf]
+  | some _ => [.pcf, .smfViaNef]
+
+/-- A procedure that handles an AF request that was stored in the UDR. -/
+inductive AfProcedure where
+  /-- Processing by the PCF (clause 4.3.6.2). -/
+  | pcfProcessing
+  /-- Processing in the VPLMN for HR-SBO (clause 4.3.6.5). -/
+  | hrSboProcessing
+  deriving DecidableEq, Repr
+
+/-- A request that targets any UE may also be handled by the procedure of clause 4.3.6.5. -/
+@[req "REQ-23502-4.3.6.1-011"]
+def afProceduresFor (target : AfTarget) : List AfProcedure :=
+  match target with
+  | .anyUe => [.pcfProcessing, .hrSboProcessing]
+  | _ => [.pcfProcessing]
+
+/-- How an AF request says to reach its target DNAIs. -/
+inductive AfRoutingDetail where
+  /-- One or more Routing Profile IDs. -/
+  | routingProfiles (first : Nat) (others : List Nat)
+  /-- N6 traffic routing information. -/
+  | n6Routing
+  deriving DecidableEq, Repr
+
+/-- When the DNAIs where the applications are instantiated vary dynamically, the AF puts the
+target DNAIs in its request together with Routing Profile IDs or N6 routing information. -/
+@[req "REQ-23502-4.3.6.1-012"]
+def afAddTargetDnais (r : AfInfluenceRequest) (dnais : List Nat) (detail : AfRoutingDetail) :
+    AfInfluenceRequest :=
+  if r.dynamicDnais then
+    match detail with
+    | .routingProfiles first others =>
+      { r with dnais := dnais, routingProfiles := first :: others }
+    | .n6Routing => { r with dnais := dnais, hasN6Routing := true }
+  else r
+
+/-! ## Clauses 4.3.6.2 and 4.3.6.4: processing by the PCF and the SMF -/
+
+/-- Select create after UE IP change for an individual address; otherwise update. -/
+inductive AfTrafficInfluenceOperation where
+  /-- Create a new traffic influence resource. -/
+  | create
+  /-- Update an existing traffic influence resource. -/
+  | update
+  deriving DecidableEq, Repr
+
+/-- Which AF instance acts in an AF instance change. -/
+inductive AfInstanceRole where
+  /-- The AF instance that is left. -/
+  | source
+  /-- The AF instance that takes over. -/
+  | target
+  deriving DecidableEq, Repr
+
+/-- The operations that each AF instance may use for an AF instance change, towards the NEF or
+towards the PCF: the target AF may create or update, the source AF may update. -/
+@[req "REQ-23502-4.3.6.2-001" "REQ-23502-4.3.6.4-002"]
+def afInstanceChangeOperations (role : AfInstanceRole) : List AfTrafficInfluenceOperation :=
+  match role with
+  | .source => [.update]
+  | .target => [.create, .update]
+
+/-- The subscription resource that holds where the AF receives its notifications. -/
+structure AfSubscriptionResource where
+  /-- Notification target address. -/
+  notificationTarget : Nat
+  deriving DecidableEq, Repr
+
+/-- An update may carry a new notification target address, which the resource then holds for the
+target AF. -/
+@[req "REQ-23502-4.3.6.2-002" "REQ-23502-4.3.6.4-004"]
+def afUpdateSubscription (resource : AfSubscriptionResource) (newTarget : Option Nat) :
+    AfSubscriptionResource :=
+  { notificationTarget := newTarget.getD resource.notificationTarget }
+
+/-- Service experience of one DNAI, from analytics per UP path. -/
+structure AfDnaiExperience where
+  /-- The DNAI. -/
+  dnai : Nat
+  /-- Its score; higher is better. -/
+  score : Nat
+  deriving DecidableEq, Repr
+
+/-- The list of DNAIs that the PCF provides to the SMF: with service experience analytics per
+UP path, the requested DNAIs whose experience reaches the operator threshold. -/
+@[req "REQ-23502-4.3.6.2-003" "REQ-23502-4.3.6.4-003"]
+def afPcfDnaiList (requested : List Nat) (analytics : Option (List AfDnaiExperience))
+    (minScore : Nat) : List Nat :=
+  match analytics with
+  | none => requested
+  | some es => requested.filter fun d => es.any fun e => e.dnai == d && decide (minScore ≤ e.score)
+
+/-- The target DNAI that the SMF chooses before it acts: with analytics per UP path, the
+candidate with the best score, and otherwise the first candidate. -/
+@[req "REQ-23502-4.3.6.2-007" "REQ-23502-4.3.6.4-006"]
+def afSmfTargetDnai (candidates : List Nat) (analytics : Option (List AfDnaiExperience)) :
+    Option Nat :=
+  let best := ((analytics.getD []).filter fun e => candidates.contains e.dnai).foldl
+    (fun acc e => if acc.any (fun a => decide (e.score ≤ a.score)) then acc else some e) none
+  match best with
+  | some e => some e.dnai
+  | none => candidates.head?
+
+/-- The DNS message handling rule for the UPF. -/
+structure AfDnsRule where
+  /-- Forward the DNS messages of the UE. -/
+  forward : Bool
+  /-- Report when DNS messages are detected. -/
+  report : Bool
+  deriving DecidableEq, Repr
+
+/-- What the SMF does to assist EAS discovery and rediscovery. -/
+structure AfEasAssistance where
+  /-- EAS deployment information that the SMF retrieved. -/
+  easDeploymentInfo : Nat
+  /-- DNS message handling rule provided to the UPF. -/
+  dnsRule : AfDnsRule
+  deriving DecidableEq, Repr
+
+/-- On updated policy information for a PDU Session with Session Breakout, the SMF retrieves the
+EAS deployment information and provides a DNS message handling rule. -/
+@[req "REQ-23502-4.3.6.2-008" "REQ-23502-4.3.6.2-009"
+  "REQ-23502-4.3.6.2-010"]
+def afSmfEasAssistance (sessionBreakout : Bool) (retrieveEasDeployment : Unit → Nat)
+    (forwardDns reportDns : Bool) : Option AfEasAssistance :=
+  if sessionBreakout then
+    some { easDeploymentInfo := retrieveEasDeployment ()
+           dnsRule := { forward := forwardDns, report := reportDns } }
+  else none
+
+/-- A rule that the SMF provisions in the UPF for AF influence. -/
+inductive AfN4Rule where
+  /-- N6-LAN traffic steering control for service function chains. -/
+  | n6LanSteering (sfcIds : List Nat) (parameters : Nat)
+  /-- Header Handling Control information. -/
+  | headerHandling (controlInfo : Nat)
+  deriving DecidableEq, Repr
+
+/-- With AF influence on service function chaining, the SMF provides the N6-LAN traffic steering
+control parameters to the UPF. -/
 @[req "REQ-23502-4.3.6.2-011" "REQ-23502-4.3.6.2-012"
-  "REQ-23502-4.3.6.2-013" "REQ-23502-4.3.6.4-007"]
-def afProvisionSteeringAndHeaders (p : AfUpPolicy) : Bool × Bool :=
-  (!p.sfcIds.isEmpty, p.headerControl.isSome)
+  "REQ-23502-4.3.6.4-007" "REQ-23502-4.3.6.4-008"]
+def afSmfSteeringRule (p : AfUpPolicy) (parameters : Nat) : Option AfN4Rule :=
+  if p.sfcIds.isEmpty then none else some (.n6LanSteering p.sfcIds parameters)
+
+/-- With AF influence on the handling of payload headers, the SMF provisions the UPF with the
+Header Handling Control information. -/
+@[req "REQ-23502-4.3.6.2-013" "REQ-23502-4.3.6.4-009"]
+def afSmfHeaderRule (p : AfUpPolicy) : Option AfN4Rule :=
+  p.headerControl.map AfN4Rule.headerHandling
+
+/-- `Nsmf_PDUSession_SMContextStatusNotify` about a target DNAI. -/
+structure AfSmContextStatusNotify where
+  /-- The target DNAI. -/
+  targetDnai : Option Nat
+  /-- Whether it applies to the next PDU Session rather than the current one. -/
+  forNextSession : Bool := false
+  deriving DecidableEq, Repr
+
+/-- When the SMF decides that the AMF needs the target DNAI, to trigger SMF or I-SMF
+(re)selection, it informs the AMF for the current or for the next PDU Session. -/
+@[req "REQ-23502-4.3.6.2-014"]
+def afSmfNotifyTargetDnai (required : Bool) (targetDnai : Nat) (forNextSession : Bool) :
+    Option AfSmContextStatusNotify :=
+  if required then
+    some { targetDnai := some targetDnai, forNextSession := forNextSession }
+  else none
+
+/-- The steps of the procedure for one UE address: the AF may send its request to the PCF
+directly, in which case step 1 is skipped, or through the NEF. -/
+@[req "REQ-23502-4.3.6.4-001"]
+def afIndividualRequestSteps (path : AfRequestPath) : List Nat :=
+  match path with
+  | .directPcf => [2, 3, 4, 5]
+  | .viaNef => [1, 2, 3, 4, 5]
 
 /-- Handling a PCC update may reconfigure the UPF for routing, SFC, or headers. -/
-@[req "REQ-23502-4.3.6.4-005" "REQ-23502-4.3.6.4-006"
-  "REQ-23502-4.3.6.4-008" "REQ-23502-4.3.6.4-009"]
+@[req "REQ-23502-4.3.6.4-005"]
 def afApplyPccUpdate (p : AfUpPolicy) : AfPolicyActions :=
   afApplyUpdatedPolicy p
 
-/-- User-plane policy carrying service chaining and payload-header instructions. -/
-@[req "REQ-23502-4.3.6.2-011" "REQ-23502-4.3.6.2-012"
-  "REQ-23502-4.3.6.2-013" "REQ-23502-4.3.6.2-014"]
-def afProvisionUpf (p : AfUpPolicy) : AfUpPolicy := p
+/-! ## Clause 4.3.6.3: notification of user plane management events -/
 
-/-- Inform AMF when target DNAI data can drive SMF or I-SMF reselection. -/
-@[req "REQ-23502-4.3.6.2-014"]
-def afShouldNotifyAmfTargetDnai (targetDnaiPresent : Bool) : Bool :=
-  targetDnaiPresent
+/-- Whether a notification comes before or after the SMF changes the user plane. -/
+inductive AfNotifyTiming where
+  /-- Early notification. -/
+  | early
+  /-- Late notification. -/
+  | late
+  deriving DecidableEq, Repr
 
-/-! ## Relocation notifications and AF replies -/
+/-- Who the SMF notifies. -/
+inductive AfNotifyReceiver where
+  /-- The NEF, which maps the notification and forwards it to the AF. -/
+  | nef
+  /-- The AF directly. -/
+  | af
+  deriving DecidableEq, Repr
+
+/-- The subscription of an AF to user plane management events. -/
+structure AfEventSubscription where
+  /-- Where the notifications go. -/
+  notificationTarget : Nat
+  /-- Whether they go through the NEF. -/
+  viaNef : Bool
+  /-- Early notification is requested. -/
+  early : Bool := false
+  /-- Late notification is requested. -/
+  late : Bool := false
+  /-- The DNAIs that the source AF supports. -/
+  sourceAfDnais : List Nat := []
+  deriving DecidableEq, Repr
+
+/-- The SMF sends a notification only when the AF subscribed to it: to the NEF, or directly. -/
+@[req "REQ-23502-4.3.6.3-001"]
+def afNotificationReceiver (subscription : Option AfEventSubscription)
+    (timing : AfNotifyTiming) : Option AfNotifyReceiver :=
+  subscription.bind fun s =>
+    let requested := match timing with
+      | .early => s.early
+      | .late => s.late
+    if requested then some (if s.viaNef then .nef else .af) else none
+
+/-- What an early notification is about. -/
+inductive AfEarlyInfo where
+  /-- The target DNAI of the PDU Session. -/
+  | targetDnai (dnai : Nat)
+  /-- Candidate DNAIs. -/
+  | candidateDnais (dnais : List Nat)
+  /-- An indication of EAS rediscovery. -/
+  | easRediscovery
+  deriving DecidableEq, Repr
+
+/-- What a late notification is about. -/
+inductive AfLateInfo where
+  /-- The target DNAI of the PDU Session. -/
+  | targetDnai (dnai : Nat)
+  /-- An indication of EAS rediscovery. -/
+  | easRediscovery
+  /-- The serving PLMN changed. -/
+  | servingPlmnChange (servingPlmn hplmnDnn hplmnSnssai : Nat)
+  deriving DecidableEq, Repr
+
+/-- The content of `Nsmf_EventExposure_Notify` about a user plane change. -/
+structure AfEventNotification (α : Type) where
+  /-- What changes. -/
+  info : α
+  /-- Whether the 5GC can support EAS IP replacement. -/
+  supportsEasIpReplacement : Bool
+  /-- Target AF ID, when the source AF does not support the target DNAI. -/
+  targetAfId : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The target AF ID that the SMF provides when the source AF does not support the target
+DNAI. -/
+def afTargetAfId (s : AfEventSubscription) (dnai targetAf : Nat) : Option Nat :=
+  if s.sourceAfDnais.contains dnai then none else some targetAf
+
+/-- The early notification, sent to the NEF or to the AF as subscribed: the target DNAI, the
+candidate DNAIs or EAS rediscovery, the EAS IP replacement capability of the 5GC, and the target
+AF ID when the source AF does not support the target DNAI. -/
+@[req "REQ-23502-4.3.6.3-002" "REQ-23502-4.3.6.3-003"
+  "REQ-23502-4.3.6.3-006" "REQ-23502-4.3.6.3-007"]
+def afEarlyNotification (s : AfEventSubscription) (info : AfEarlyInfo)
+    (easIpReplacementSupported : Bool) (targetAf : Nat) :
+    Option (AfNotifyReceiver × AfEventNotification AfEarlyInfo) :=
+  (afNotificationReceiver (some s) .early).map fun receiver =>
+    (receiver,
+      { info := info
+        supportsEasIpReplacement := easIpReplacementSupported
+        targetAfId := match info with
+          | .targetDnai d => afTargetAfId s d targetAf
+          | _ => none })
+
+/-- The late notification: as the early one, but with the new serving PLMN, HPLMN DNN and
+S-NSSAI instead of candidates, and only when local traffic offload is allowed there. -/
+@[req "REQ-23502-4.3.6.3-019" "REQ-23502-4.3.6.3-020"
+  "REQ-23502-4.3.6.3-022" "REQ-23502-4.3.6.3-023"]
+def afLateNotification (s : AfEventSubscription) (info : AfLateInfo) (offloadAllowed : Bool)
+    (easIpReplacementSupported : Bool) (targetAf : Nat) :
+    Option (AfNotifyReceiver × AfEventNotification AfLateInfo) :=
+  let allowed := match info with
+    | .servingPlmnChange .. => offloadAllowed
+    | _ => true
+  if allowed then
+    (afNotificationReceiver (some s) .late).map fun receiver =>
+      (receiver,
+        { info := info
+          supportsEasIpReplacement := easIpReplacementSupported
+          targetAfId := match info with
+            | .targetDnai d => afTargetAfId s d targetAf
+            | _ => none })
+  else none
+
+/-- The candidate DNAIs that the SMF reports: the closest to the UE among the DNAIs that the AF
+listed, in order of priority. -/
+@[req "REQ-23502-4.3.6.3-004" "REQ-23502-4.3.6.3-005"]
+def afCandidateDnais (availableFromAf : List Nat) (distanceFromUe : Nat → Nat) (limit : Nat) :
+    List Nat :=
+  (availableFromAf.mergeSort fun a b => decide (distanceFromUe a ≤ distanceFromUe b)).take limit
 
 /-- Application relocation information that may be returned by an AF. -/
 @[req "REQ-23502-4.3.6.3-008" "REQ-23502-4.3.6.3-009"
@@ -197,78 +576,62 @@ structure AfRelocationReply where
   easIpReplacement : Bool := false
   deriving DecidableEq, Repr
 
-/-- Negative AF replies report that relocation cannot be completed in time. -/
-@[req "REQ-23502-4.3.6.3-010" "REQ-23502-4.3.6.3-014"
-  "REQ-23502-4.3.6.3-024" "REQ-23502-4.3.6.3-028"]
-def afNegativeRelocationReply (canComplete : Bool) : AfRelocationReply :=
-  { accepted := canComplete }
+/-- The answer of the AF to an early notification: negative when the application relocation
+cannot be completed successfully or on time. -/
+@[req "REQ-23502-4.3.6.3-010" "REQ-23502-4.3.6.3-014"]
+def afEarlyReply (completesSuccessfully onTime : Bool) (details : AfRelocationReply) :
+    AfRelocationReply :=
+  if completesSuccessfully && onTime then { details with accepted := true }
+  else { accepted := false }
 
-/-- Relocation state shared by direct and NEF-mediated AF notifications. -/
-structure AfRelocationState where
-  /-- The routing data attached to the original AF request. -/
-  requestRouting : Option Nat := none
-  /-- The currently active target DNAI. -/
-  activeDnai : Option Nat := none
-  /-- Candidate DNAIs, ordered by SMF preference. -/
-  candidates : List Nat := []
-  /-- Whether the AF has acknowledged an early or late notification. -/
-  afAcknowledged : Bool := false
-  /-- Whether uplink traffic is buffered toward the target DNAI. -/
-  uplinkBuffered : Bool := false
+/-- The answer of the AF to a late notification. -/
+structure AfLateReply where
+  /-- Whether the answer is positive. -/
+  accepted : Bool
+  /-- N6 routing data for the target DNAI. -/
+  routingData : Option Nat := none
+  /-- Buffering of uplink traffic towards the target DNAI is no longer needed. -/
+  bufferingNoLongerNeeded : Bool := false
   deriving DecidableEq, Repr
 
-/-- Candidate DNAIs retain the order supplied by SMF priority. -/
-@[req "REQ-23502-4.3.6.3-005"]
-def afPrioritizeCandidateDnais (orderedCandidates : List Nat) : List Nat :=
-  orderedCandidates
+/-- The AF answers negatively when the application relocation cannot be completed successfully
+on time. -/
+@[req "REQ-23502-4.3.6.3-024" "REQ-23502-4.3.6.3-028"]
+def afLateReply (completesOnTime : Bool) (details : AfLateReply) : AfLateReply :=
+  if completesOnTime then { details with accepted := true } else { accepted := false }
 
-/-- Early or late notification data delivered to NEF or directly to the AF. -/
-@[req "REQ-23502-4.3.6.3-006" "REQ-23502-4.3.6.3-007"
-  "REQ-23502-4.3.6.3-019" "REQ-23502-4.3.6.3-020"]
-structure AfEventNotification where
-  /-- DNAI selected or proposed for the PDU session. -/
-  targetDnai : Option Nat := none
-  /-- Candidate DNAIs, in priority order. -/
-  candidateDnais : List Nat := []
-  /-- EAS rediscovery is indicated instead of a target DNAI. -/
-  easRediscovery : Bool := false
-  /-- New serving PLMN identity for a permitted local offload change. -/
-  servingPlmn : Option Nat := none
-  /-- HPLMN DNN and S-NSSAI accompanying a serving-PLMN change. -/
-  hplmnContext : Option (Nat × Nat) := none
-  /-- Whether the 5GC can support EAS IP replacement. -/
-  supportsEasIpReplacement : Bool := false
-  /-- Whether the AF was not the supported source for this target DNAI. -/
-  includeTargetAfId : Bool := false
+/-- A positive answer may say that uplink buffering towards the target DNAI is over. -/
+@[req "REQ-23502-4.3.6.3-025" "REQ-23502-4.3.6.3-029"]
+def afBufferingAfterReply (buffering : Bool) (reply : AfLateReply) : Bool :=
+  buffering && !(reply.accepted && reply.bufferingNoLongerNeeded)
+
+/-- The service that the AF uses for a follow-up request. -/
+inductive AfService where
+  /-- `Nnef_TrafficInfluence`. -/
+  | nnefTrafficInfluence
+  /-- `Npcf_PolicyAuthorization`. -/
+  | npcfPolicyAuthorization
   deriving DecidableEq, Repr
 
-/-- Construct notification information for an early direct or NEF notification. -/
-@[req "REQ-23502-4.3.6.3-006" "REQ-23502-4.3.6.3-007"]
-def afEarlyEventNotification (target : Option Nat) (candidates : List Nat)
-    (rediscovery supportsReplacement unsupportedSource : Bool) : AfEventNotification :=
-  { targetDnai := target
-    candidateDnais := candidates
-    easRediscovery := rediscovery
-    supportsEasIpReplacement := supportsReplacement
-    includeTargetAfId := unsupportedSource }
+/-- A request that the AF sends after it answered a notification. -/
+structure AfFollowUpRequest where
+  /-- Service used. -/
+  service : AfService
+  /-- Create or update. -/
+  operation : AfTrafficInfluenceOperation
+  /-- N6 routing data for the target DNAI. -/
+  routingData : Option Nat
+  deriving DecidableEq, Repr
 
-/-- Construct notification information for late relocation handling. -/
-@[req "REQ-23502-4.3.6.3-019" "REQ-23502-4.3.6.3-020"]
-def afLateEventNotification (target : Option Nat) (candidates : List Nat)
-    (rediscovery supportsReplacement unsupportedSource : Bool)
-    (servingPlmn : Option Nat) (hplmnContext : Option (Nat × Nat)) : AfEventNotification :=
-  { targetDnai := target
-    candidateDnais := candidates
-    easRediscovery := rediscovery
-    servingPlmn := servingPlmn
-    hplmnContext := hplmnContext
-    supportsEasIpReplacement := supportsReplacement
-    includeTargetAfId := unsupportedSource }
-
-/-- Routing details must be copied from app relocation information to the update. -/
-@[req "REQ-23502-4.3.6.3-011"]
-def afNefUpdatePreservesRouting (relocationInfo updateRouting : Option Nat) : Bool :=
-  relocationInfo == updateRouting
+/-- The follow-up request carries the routing data that the AF gave in its relocation answer,
+and otherwise the data that the AF wants to change. -/
+@[req "REQ-23502-4.3.6.3-011" "REQ-23502-4.3.6.3-016"
+  "REQ-23502-4.3.6.3-027" "REQ-23502-4.3.6.3-031"]
+def afFollowUpRequest (service : AfService) (operation : AfTrafficInfluenceOperation)
+    (relocationAnswerRouting changedRouting : Option Nat) : AfFollowUpRequest :=
+  { service := service
+    operation := operation
+    routingData := relocationAnswerRouting.orElse fun _ => changedRouting }
 
 /-- P-CSCF relocation input may supply routing details and ULCL flow description. -/
 @[req "REQ-23502-4.3.6.3-015"]
@@ -277,20 +640,6 @@ structure AfUlclRelocationInput where
   routingData : Option Nat := none
   /-- Flow description used to configure uplink classification. -/
   flowDescription : Option Nat := none
-  deriving DecidableEq, Repr
-
-/-- Event exposure routing details are copied into policy authorization updates. -/
-@[req "REQ-23502-4.3.6.3-016"]
-def afEventUpdatePreservesRouting (eventRouting policyRouting : Option Nat) : Bool :=
-  eventRouting == policyRouting
-
-/-- Relocation can follow either of the two specified Figure 4.3.5 mechanisms. -/
-@[req "REQ-23502-4.3.6.3-017"]
-inductive AfRelocationMechanism where
-  /-- First specified application relocation mechanism. -/
-  | mechanismOne
-  /-- Second specified application relocation mechanism. -/
-  | mechanismTwo
   deriving DecidableEq, Repr
 
 /-- Local runtime coordination determines whether SMF waits for AF acknowledgement. -/
@@ -303,104 +652,51 @@ def afWaitForEarlyAck (runtimeCoordination ackExpected : Bool) : Bool :=
 def afMayActivateLatePath (runtimeCoordination ackExpected positiveReply : Bool) : Bool :=
   !runtimeCoordination || !ackExpected || positiveReply
 
-/-- Construct notification information for late direct notification. -/
-@[req "REQ-23502-4.3.6.3-022" "REQ-23502-4.3.6.3-023"]
-def afLateDirectNotification (target : Option Nat) (rediscovery supportsReplacement
-    unsupportedSource : Bool) : AfEventNotification :=
-  { targetDnai := target
-    easRediscovery := rediscovery
-    supportsEasIpReplacement := supportsReplacement
-    includeTargetAfId := unsupportedSource }
-
-/-- Select create after UE IP change for an individual address; otherwise update. -/
-@[req "REQ-23502-4.3.6.3-026"]
-inductive AfTrafficInfluenceOperation where
-  /-- Create a new traffic influence resource. -/
-  | create
-  /-- Update an existing traffic influence resource. -/
-  | update
-  deriving DecidableEq, Repr
-
 /-- Choose the NEF operation after a UE IP address change notification. -/
 @[req "REQ-23502-4.3.6.3-026"]
 def afChooseNefOperation (individualAddress ipChanged : Bool) : AfTrafficInfluenceOperation :=
   if individualAddress && ipChanged then .create else .update
-
-/-- Copy relocation routing details into the appropriate NEF create or update. -/
-@[req "REQ-23502-4.3.6.3-027"]
-def afNefOperationPreservesRouting (relocationInfo operationRouting : Option Nat) : Bool :=
-  relocationInfo == operationRouting
-
-/-- Positive NEF relocation information can signal that uplink buffering has ended. -/
-@[req "REQ-23502-4.3.6.3-025" "REQ-23502-4.3.6.3-029"]
-def afPositiveReplyStopsBuffering (positiveReply bufferingNoLongerNeeded : Bool) : Bool :=
-  positiveReply && bufferingNoLongerNeeded
 
 /-- Choose PCF create when UE IP changed, and update otherwise. -/
 @[req "REQ-23502-4.3.6.3-030"]
 def afChoosePcfOperation (ipChanged : Bool) : AfTrafficInfluenceOperation :=
   if ipChanged then .create else .update
 
-/-- Copy event exposure relocation routing into the selected PCF operation. -/
-@[req "REQ-23502-4.3.6.3-031"]
-def afPcfOperationPreservesRouting (relocationInfo operationRouting : Option Nat) : Bool :=
-  relocationInfo == operationRouting
+/-! ## Clause 4.3.6.5: HR-SBO -/
 
-/-- Keep relocation routing information consistent across AF messages and move the UP path
-only after an accepted reply and any required AF acknowledgement. -/
-@[req "REQ-23502-4.3.6.3-001" "REQ-23502-4.3.6.3-002"
-  "REQ-23502-4.3.6.3-003" "REQ-23502-4.3.6.3-004"]
-def afRelocationReply (s : AfRelocationState) (r : AfRelocationReply)
-    (waitForAck : Bool) : AfRelocationState :=
-  let routingConsistent := r.routingData == s.requestRouting
-  let canMove := r.accepted && routingConsistent && (!waitForAck || s.afAcknowledged)
-  { s with
-    activeDnai := if canMove then r.targetDnai else s.activeDnai
-    uplinkBuffered := if r.accepted then r.uplinkBuffering else s.uplinkBuffered }
+/-- On a notification from the V-NEF, the V-SMF takes the actions on the user plane and sends
+`Nsmf_PDUSession_SMContextStatusNotify` to the AMF. -/
+@[req "REQ-23502-4.3.6.5.2-001"]
+def afVsmfOnNotification (data : AfInfluenceRequest) :
+    AfPolicyActions × AfSmContextStatusNotify :=
+  (afApplyUpdatedPolicy (afPolicyFromRequest data), { targetDnai := data.dnais.head? })
 
-/-- Whether an AF request is sent directly to the PCF or through the NEF. -/
-inductive AfRequestPath where
-  /-- AF invokes the PCF policy authorization service directly. -/
-  | directPcf
-  /-- AF invokes the NEF, which stores the request and relays policy information. -/
-  | viaNef
+/-- The V-SMF reconfigures traffic routing from the Traffic Influence data that it received. -/
+@[req "REQ-23502-4.3.6.5.3-001" "REQ-23502-4.3.6.5.4-003"]
+def afVsmfRouteReconfiguration (data : Option AfInfluenceRequest) : Option AfPolicyActions :=
+  data.map fun d => afApplyUpdatedPolicy (afPolicyFromRequest d)
+
+/-- The HPLMN DNN and S-NSSAI that the H-NEF returns: those of the H-UPF, or else those it is
+configured with. -/
+@[req "REQ-23502-4.3.6.5.4-002"]
+def afHnefHplmnParams (fromHupf configured : Option (Nat × Nat)) : Option (Nat × Nat) :=
+  fromHupf.orElse fun _ => configured
+
+/-- The Data Key under which a V-SMF subscribes to Traffic Influence data. -/
+structure AfSubscriptionKey where
+  /-- DNN. -/
+  dnn : Nat
+  /-- S-NSSAI. -/
+  snssai : Nat
+  /-- HPLMN ID. -/
+  hplmnId : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- Handle PCF policy updates and derive the SMF's resulting UPF configuration. -/
-@[req "REQ-23502-4.3.6.4-001" "REQ-23502-4.3.6.4-002"
-  "REQ-23502-4.3.6.4-003" "REQ-23502-4.3.6.4-004"]
-def afPcfPolicyUpdate (path : AfRequestPath) (r : AfInfluenceRequest) : AfUpPolicy :=
-  let policy := afProvisionUpf (afPolicyFromRequest r)
-  { policy with receivedViaNef := path == .viaNef }
-
-/-- Actions for a V-SMF after an HR-SBO request is received. -/
-structure AfHrSboAction where
-  /-- Persist or refresh HR-SBO information at the L-PSA UPF. -/
-  provideHomeContext : Bool
-  /-- Reconfigure traffic routing based on stored traffic influence. -/
-  reconfigureRoute : Bool
-  /-- Notify AMF of the changed session context or target DNAI. -/
-  notifyAmf : Bool
-  deriving DecidableEq, Repr
-
-/-- HR-SBO notifications trigger V-SMF route handling and AMF context notification. -/
-@[req "REQ-23502-4.3.6.5.2-001" "REQ-23502-4.3.6.5.3-001"
-  "REQ-23502-4.3.6.5.4-001" "REQ-23502-4.3.6.5.4-002"]
-def afHrSboHandle (isHrSbo : Bool) (hasHomeContext : Bool) : AfHrSboAction :=
-  { provideHomeContext := isHrSbo && hasHomeContext
-    reconfigureRoute := true
-    notifyAmf := true }
-
-/-- Reconfigure the visited-network route from received HR-SBO traffic influence. -/
-@[req "REQ-23502-4.3.6.5.4-003"]
-def afVsmfReconfigureFromTrafficInfluence (hasTrafficInfluence : Bool) : Bool :=
-  hasTrafficInfluence
-
-/-- Add HPLMN identity to the V-SMF subscription key for an any-UE target. -/
+/-- For a target "any UE", the V-SMF adds the HPLMN ID to the subscription Data Key. -/
 @[req "REQ-23502-4.3.6.5.5-001"]
-def afVsmfSubscriptionKey (targetsAnyUe : Bool) (baseKey : Option Nat)
-    (hplmnId : Option Nat) : Option Nat :=
-  if targetsAnyUe then hplmnId else baseKey
+def afVsmfSubscriptionKey (key : AfSubscriptionKey) (targetsAnyUe : Bool) (hplmnId : Nat) :
+    AfSubscriptionKey :=
+  if targetsAnyUe then { key with hplmnId := some hplmnId } else key
 
 /-- Include requested HPLMN routing context in an AF influence request. -/
 @[req "REQ-23502-4.3.6.5.5-002"]
@@ -408,7 +704,7 @@ def afAddHplmnContext (r : AfInfluenceRequest) (hplmnId : Nat) (dnn snssai : Nat
     AfInfluenceRequest :=
   { r with hplmnId := some hplmnId, hplmnContext := some (dnn, snssai) }
 
-/-! ## CN-initiated selective UP connection deactivation -/
+/-! ## Clause 4.3.7: CN initiated selective deactivation of a UP connection -/
 
 /-- Cause for considering a PDU session's UP connection for deactivation. -/
 inductive AfDeactivateCause where
@@ -453,8 +749,7 @@ structure AfDeactivateActions where
   deriving DecidableEq, Repr
 
 /-- Selectively deactivate the UP connection and determine UPF and NG-RAN actions. -/
-@[req "REQ-23502-4.3.7-001" "REQ-23502-4.3.7-002"
-  "REQ-23502-4.3.7-003" "REQ-23502-4.3.7-004"]
+@[req "REQ-23502-4.3.7-001"]
 def afDeactivateUp (s : AfDeactivateState) (cause : AfDeactivateCause)
     (releaseN3 : Bool) (ladnMovedOut : Bool) : AfDeactivateActions :=
   let shouldReleaseN3 := releaseN3 && s.upfAtN3
@@ -466,32 +761,90 @@ def afDeactivateUp (s : AfDeactivateState) (cause : AfDeactivateCause)
     releaseRanResources := true
     ranSignalsNow := !s.rrcInactive }
 
-/-- LADN exit actions for N4 release and data-notification handling. -/
-structure AfLadnExitActions where
-  /-- Release the intermediate UPF serving as the N3 terminating point. -/
-  releaseIntermediateUpf : Bool
-  /-- Ask the UPF on the released path to discard downlink data. -/
-  discardDownlinkAtAdjacentUpf : Bool
-  /-- Ask the adjacent UPF to stop further Data Notification messages. -/
-  suppressAdjacentNotifications : Bool
-  /-- Ask the remaining UPF to discard downlink data. -/
-  discardDownlinkAtRemainingUpf : Bool
-  /-- Ask the remaining UPF to stop further Data Notification messages. -/
-  suppressRemainingNotifications : Bool
+/-- Whether the SMF releases the UPF of the N3 terminating point (steps 2 and 3) or keeps it
+(step 4): it may decide to release it, and does so after a failed handover. -/
+@[req "REQ-23502-4.3.7-002"]
+def afReleasesN3Upf (cause : AfDeactivateCause) (smfDecides : Bool) : Bool :=
+  cause == .handoverFailure || smfDecides
+
+/-- The SMF decision helped by the UE presence pattern in the LADN service area: it keeps the
+UPF for a UE that is likely to come back, and without analytics follows its local policy. -/
+@[req "REQ-23502-4.3.7-003"]
+def afReleaseDecisionWithPresence (localPolicy : Bool) (returnLikely : Option Bool) : Bool :=
+  match returnLikely with
+  | some likely => !likely
+  | none => localPolicy
+
+/-- The inactivity report that the SMF configures in the UPF. -/
+structure AfInactivityReport where
+  /-- Value of the Inactivity Timer. -/
+  timer : Nat
   deriving DecidableEq, Repr
 
-/-- Apply optional N4 release and LADN-exit discard/notification actions. -/
-@[req "REQ-23502-4.3.7-005" "REQ-23502-4.3.7-006" "REQ-23502-4.3.7-007"]
-def afLadnExitActions (releaseIntermediateUpf ladnSession movedOut : Bool) :
-    AfLadnExitActions :=
-  let discard := ladnSession && movedOut
-  { releaseIntermediateUpf := releaseIntermediateUpf
-    discardDownlinkAtAdjacentUpf := discard
-    suppressAdjacentNotifications := discard
-    discardDownlinkAtRemainingUpf := discard
-    suppressRemainingNotifications := discard }
+/-- The Inactivity Timer that the SMF provides to the UPF, determined from the UE Communication
+analytics of the NWDAF when there are some; none for an always-on PDU Session. -/
+@[req "REQ-23502-4.3.7-004"]
+def afSmfInactivityReport (alwaysOn : Bool) (configured : Nat) (analytics : Option Nat) :
+    Option AfInactivityReport :=
+  if alwaysOn then none else some { timer := analytics.getD configured }
 
-/-! ## Slice instance selection during establishment -/
+/-- N4 messages of the deactivation. -/
+inductive AfN4Message where
+  /-- N4 Session Release. -/
+  | sessionRelease (upf : Nat)
+  /-- N4 Session Modification. -/
+  | sessionModification (upf : Nat)
+      (removeCnTunnel removeAnTunnel discardDownlink stopDataNotification : Bool)
+  deriving DecidableEq, Repr
+
+/-- Step 2: the SMF releases each intermediate UPF of the N3 terminating point. -/
+@[req "REQ-23502-4.3.7-005"]
+def afReleaseIntermediateUpfs (release : Bool) (intermediateUpfs : List Nat) :
+    List AfN4Message :=
+  if release then intermediateUpfs.map AfN4Message.sessionRelease else []
+
+/-- Step 3, after a release: the UPF connected to the released one removes the CN Tunnel Info;
+for a LADN session whose UE moved out, the SMF may also tell it to discard downlink data and to
+stop Data Notification messages. -/
+@[req "REQ-23502-4.3.7-006"]
+def afModifyConnectingUpf (released : Bool) (connectingUpf : Nat)
+    (ladnSession movedOut discard stopNotification : Bool) : Option AfN4Message :=
+  if released then
+    some (.sessionModification connectingUpf true false
+      (ladnSession && movedOut && discard) (ladnSession && movedOut && stopNotification))
+  else none
+
+/-- Step 4, without a release: the UPF of the N3 terminating point removes the AN Tunnel Info,
+with the same choice for a LADN session whose UE moved out. -/
+@[req "REQ-23502-4.3.7-007"]
+def afModifyN3Upf (released : Bool) (n3Upf : Nat)
+    (ladnSession movedOut discard stopNotification : Bool) : Option AfN4Message :=
+  if released then none
+  else
+    some (.sessionModification n3Upf false true
+      (ladnSession && movedOut && discard) (ladnSession && movedOut && stopNotification))
+
+/-- The NG-RAN signalling that releases the radio resources of a PDU Session. -/
+structure AfRrcReconfiguration where
+  /-- The PDU Session whose resources are released. -/
+  pduSessionId : Nat
+  deriving DecidableEq, Repr
+
+/-- Step 7: the NG-RAN releases the resources of the PDU Session received from the AMF with
+NG-RAN specific signalling; the step is skipped for a UE in RRC_INACTIVE state. -/
+@[req "REQ-23502-4.3.7-008"]
+def afNgRanReleaseSignalling (pduSessionId : Nat) (rrcInactive : Bool) :
+    Option AfRrcReconfiguration :=
+  if rrcInactive then none else some { pduSessionId := pduSessionId }
+
+/-! ## Clause 4.3.8: change of network slice instance -/
+
+/-- During PDU Session Establishment, the AMF may select a new network slice instance for the
+S-NSSAI by querying the NSSF. -/
+@[req "REQ-23502-4.3.8-001"]
+def afAmfSelectNewNsi (establishing : Bool) (snssai : Nat) (queryNssf : Nat → List Nat) :
+    Option Nat :=
+  if establishing then (queryNssf snssai).head? else none
 
 /-- Result of AMF slice instance selection. -/
 structure AfSliceSelection where
@@ -502,7 +855,7 @@ structure AfSliceSelection where
   deriving DecidableEq, Repr
 
 /-- Select a new slice instance via NSSF, or change related slices if none is available. -/
-@[req "REQ-23502-4.3.8-001" "REQ-23502-4.3.8-002"]
+@[req "REQ-23502-4.3.8-002"]
 def afSelectSliceInstance (available : List Nat) (changeRelatedSlices : Bool) : AfSliceSelection :=
   match available with
   | nsId :: _ => { selectedInstance := some nsId, changedSlices := false }
@@ -510,24 +863,10 @@ def afSelectSliceInstance (available : List Nat) (changeRelatedSlices : Bool) : 
 
 /-! ## Simple properties -/
 
-/-- Stored AF requests are prepended to the UDR request list. -/
-@[req "REQ-23502-4.3.6.1-009"]
-theorem afStoreRequest_contains_new (s : AfNefState) (r : AfInfluenceRequest) :
-    r ∈ (afStoreRequest s r).1.udrRequests := by
-  simp [afStoreRequest]
-
 /-- An always-on session never requests inactivity reporting. -/
-@[req "REQ-23502-4.3.7-001"]
 theorem af_always_on_no_inactivity_report (s : AfDeactivateState)
     (cause : AfDeactivateCause) (releaseN3 ladnMovedOut : Bool) (h : s.alwaysOn = true) :
     (afDeactivateUp s cause releaseN3 ladnMovedOut).reportInactivity = false := by
-  simp [afDeactivateUp, h]
-
-/-- An inactive RRC state defers the NG-RAN specific signaling exchange. -/
-@[req "REQ-23502-4.3.7-008"]
-theorem af_inactive_skips_ran_signaling (s : AfDeactivateState)
-    (cause : AfDeactivateCause) (releaseN3 ladnMovedOut : Bool) (h : s.rrcInactive = true) :
-    (afDeactivateUp s cause releaseN3 ladnMovedOut).ranSignalsNow = false := by
   simp [afDeactivateUp, h]
 
 end FiveGLean.TS23502

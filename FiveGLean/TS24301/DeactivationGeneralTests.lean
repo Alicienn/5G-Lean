@@ -17,12 +17,12 @@ private def bs : List Bearer :=
 #guard (remaining bs 6).map (·.ebi) = [5, 7]
 #guard emergencyOnly (remaining bs 5)
 #guard (localDeactivate bs).map (·.ebi) = [5, 7]
-#guard (onReactivationWithoutApn true).reconnectEmergency
+#guard (onReactivation 39 true false true).reconnectEmergency
 #guard releasesAggregate 0 = none
 #guard (withT3396 ⟨5, none, none, 36, none⟩ (some 4)).t3396 = none
-#guard noApnTimer false false .zero = some .stopped
+#guard noApnAction false false .zero = some ⟨.noApn, .stopped, true⟩
 #guard afterSwitchOn 9 (some 3) = some 6
-#guard onLastDefault false = .detach true
+#guard onLastDefault true false = .detach true
 #guard ueAfter false [] = .localDetach
 #guard mmeAfter true [] = .registered
 #guard (onS1apLost bs).map (·.ebi) = [5, 7]

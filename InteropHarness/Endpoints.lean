@@ -140,11 +140,18 @@ def smcConfig (captured : Option (Smc.Command × Bytes)) : Smc.Config :=
 
 /-! ## The model UE and the model AMF -/
 
+/-- A sequence number as a number. -/
+def sqnValue (sqn : List UInt8) : Nat := sqn.foldl (fun n b => 256 * n + b.toNat) 0
+
 /-- The USIM and the ME of the subscriber: MILENAGE and the key derivations of TS 33.501 with
-the ABBA of this release. The sequence number is taken to be in range. -/
+the ABBA of this release. A sequence number is in range when it exceeds SQN_MS, if the capture
+fixes one (the simplest of the schemes of TS 33.102 annex C). -/
 def usim (sub : Subscriber) : MM.Aka.Usim := fun rand autn _ =>
   let a := Aka.compute sub rand autn MM.Aka.abbaThisRelease
-  if !a.macOk then .macFailure else if !a.separationBit then .non5g else .ok a.resStar a.kamf
+  if !a.macOk then .macFailure
+  else match sub.sqnMs.filter (sqnValue a.sqn ≤ sqnValue ·) with
+    | some sqnMs => .synchFailure (autsOf sub rand sqnMs)
+    | none => if !a.separationBit then .non5g else .ok a.resStar a.kamf
 
 def akaConfig (sub : Subscriber) : MM.Aka.UeConfig :=
   { usim := usim sub, timers := fun _ => 10, access := .threeGpp, emergency := false

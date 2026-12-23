@@ -361,10 +361,33 @@ def bwpConfigOk (c : ServingBwps) : Bool :=
 /-- A resource block lies in the active BWP. -/
 def inBwp (b : Bwp) (crb : Nat) : Bool := decide (b.start ≤ crb ∧ crb < b.start + b.size)
 
-/-- PUSCH, PUCCH and SRS are only transmitted inside the active BWP. -/
-@[req "REQ-38211-4.4.5-008" "REQ-38211-4.4.5-009"]
+/-- The `nCrb` resource blocks starting at `firstCrb` form a non-empty range inside the
+active BWP. -/
 def ulTxAllowed (active : Bwp) (firstCrb nCrb : Nat) : Bool :=
   decide (0 < nCrb) && inBwp active firstCrb && inBwp active (firstCrb + nCrb - 1)
+
+/-- Higher-layer IE that configures an SRS resource. -/
+inductive SrsConfigIe
+  | srsResource
+  | srsPosResource
+  deriving DecidableEq, Repr
+
+/-- Uplink transmissions; SRS carries the IE that configures it and whether the cell is
+active. -/
+inductive UlSignal
+  | pusch
+  | pucch
+  | srs (ie : SrsConfigIe) (activeCell : Bool)
+  deriving DecidableEq, Repr
+
+/-- The UE shall not transmit PUSCH or PUCCH outside the active BWP, nor, for an active cell,
+SRS configured by `SRS-Resource`. `true` means that this rule does not forbid the
+transmission: it says nothing about `SRS-PosResource` or a cell that is not active. -/
+@[req "REQ-38211-4.4.5-008" "REQ-38211-4.4.5-009"]
+def ulSignalAllowed (active : Bwp) (s : UlSignal) (firstCrb nCrb : Nat) : Bool :=
+  match s with
+  | .pusch | .pucch | .srs .srsResource true => ulTxAllowed active firstCrb nCrb
+  | .srs _ _ => true
 
 /-- Downlink receptions restricted to the active BWP; CSI-RS carries whether it is for RRM. -/
 inductive DlSignal
@@ -390,9 +413,32 @@ theorem mbsCrbs_eq (f : Bwp) : mbsCrbs f = List.range' f.start f.size := by
   rw [List.range'_eq_map_range]
   exact List.map_congr_left fun n _ => Nat.add_comm n f.start
 
-/-- Transmission of MBS channels outside the common frequency resource is not expected. -/
+/-- Downlink channels named by the MBS rule of clause 4.4.6. -/
+inductive MbsChannel
+  | pdsch
+  | pdcch
+  deriving DecidableEq, Repr
+
+/-- RNTI of the scheduling: one of the four MBS ones, or any other. -/
+inductive SchedRnti
+  | gRnti
+  | gCsRnti
+  | mcchRnti
+  | multicastMcchRnti
+  | other
+  deriving DecidableEq, Repr
+
+/-- The transmission is an MBS one: scheduled with G-RNTI, G-CS-RNTI, MCCH-RNTI or
+Multicast-MCCH-RNTI. -/
+def SchedRnti.isMbs : SchedRnti → Bool
+  | .gRnti | .gCsRnti | .mcchRnti | .multicastMcchRnti => true
+  | .other => false
+
+/-- A UE is not expected to receive PDSCH or PDCCH of an MBS transmission outside the common
+MBS frequency resource. `true` means that this rule does not exclude the reception. -/
 @[req "REQ-38211-4.4.6-004"]
-def mbsRxExpected (f : Bwp) (crb : Nat) : Bool := inBwp f crb
+def mbsRxExpected (f : Bwp) (_ch : MbsChannel) (rnti : SchedRnti) (crb : Nat) : Bool :=
+  !rnti.isMbs || inBwp f crb
 
 theorem ulTxAllowed_inside (b : Bwp) (c n : Nat) (h : ulTxAllowed b c n = true) :
     b.start ≤ c ∧ c + n ≤ b.start + b.size := by
@@ -418,6 +464,10 @@ example : interlaceCount 1 = some 5 := by decide
 example : dcLocationOfValue true 3301 = some .undetermined := by decide
 example : dcLocationOfValue false 3301 = none := by decide
 example : supported 2 .extended = true ∧ supported 3 .extended = false := by decide
+example : ulSignalAllowed ⟨10, 20⟩ .pucch 29 2 = false := by decide
+example : ulSignalAllowed ⟨10, 20⟩ (.srs .srsResource true) 0 4 = false := by decide
+example : ulSignalAllowed ⟨10, 20⟩ (.srs .srsPosResource true) 0 4 = true := by decide
+example : mbsRxExpected ⟨10, 20⟩ .pdcch .mcchRnti 30 = false := by decide
 example : muOffset [1, 0] [3, 2] = some 2 := by decide
 example : bwpConfigOk ⟨⟨[⟨0, 24⟩], 0⟩, none, none⟩ = true := by decide
 example : bwpConfigOk ⟨⟨[⟨0, 24⟩], 1⟩, none, none⟩ = false := by decide

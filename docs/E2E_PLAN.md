@@ -35,7 +35,7 @@ Found while preparing this plan:
 ## Rules for the tests
 
 1. **The oracle is the specification or another implementation**, never the model under test. In a
-   capture the expected values are those of Open5GS, UERANSIM and PacketRusher, checked against each other across
+   capture the expected values are those of Open5GS, UERANSIM, PacketRusher and srsRAN, checked against each other across
    interfaces (RES* computed by the UE against XRES* computed by the UDM, KgNB against KAMF and the
    NAS COUNT, TEIDs of NGAP against PFCP and GTP-U).
 2. **Bytes cross every brick.** A message is decoded from the captured octets and encoded back to the
@@ -56,10 +56,11 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 | Scenario | Risk | State | Realized by |
 |---|---|---|---|
 | `E2E-REG-AKA` initial registration, 5G AKA, NAS security | 1 | proof and capture | `FiveGLean.E2E.registration_sound`, `FiveGLean.E2E.registration_loss_sound`, `test:session` |
-| `E2E-AUTH-FAILURE` wrong subscriber key | 1 | capture | `test:wrong_key` |
+| `E2E-AUTH-FAILURE` wrong subscriber key, sequence number out of range | 1 | capture | `test:wrong_key`, `test:auth_mac_failure`, `test:auth_resync` |
 | `E2E-PDU-SESSION` PDU session establishment and user plane | 1 | proof and capture | `FiveGLean.E2E.session_sound`, `FiveGLean.E2E.session_loss_sound`, `test:session` |
 | `E2E-SERVICE-REQUEST` paging and service request | 1 | proof and capture | `FiveGLean.E2E.Paging.paging_sound`, `test:service_request`, `test:free5gc_service_request`, `test:session` |
 | `E2E-REJECT-SLICE` slice not allowed | 3 | capture | `test:wrong_slice` |
+| `E2E-REJECT-PLMN` PLMN not allowed | 3 | capture | `test:plmn_rejected` |
 | `E2E-REJECT-DNN` DNN not supported | 3 | capture | `test:wrong_dnn` |
 | `E2E-AN-RELEASE` release of the access network connection | 2 | capture | `test:session` |
 | `E2E-PDU-RELEASE` release of a PDU session | 2 | proof and capture | `FiveGLean.E2E.Release.ue_release_sound`, `test:session` |
@@ -68,7 +69,10 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 | `E2E-N2-HANDOVER` N2 handover | 1 | proof and capture | `FiveGLean.E2E.n2Handover_sound`, `FiveGLean.E2E.n2_loss_sound`, `test:n2_handover`, `test:free5gc_n2_handover`, `test:ho_refused`, `test:ho_cancelled`, `test:ho_expired` |
 | `E2E-QOS-POLICY` QoS flow setup from a policy change | 2 | policy association proof only | `FiveGLean.E2E.Policy.establish_policies` |
 | `E2E-ROAMING` home routed registration and session through the SEPP | 2 | planned | |
-| `E2E-EPS-INTERWORKING` handover and idle mobility between 5GS and EPS | 2 | planned | |
+| `E2E-EPS-ATTACH` EPS attach, EPS AKA, NAS security, default bearer | 2 | capture | `test:eps_session`, `test:eps_wrong_apn` |
+| `E2E-EPS-AUTH-FAILURE` wrong subscriber key in EPS | 2 | capture | `test:eps_wrong_key` |
+| `E2E-EPS-SERVICE-REQUEST` release, paging and service request in EPS | 2 | capture | `test:eps_session` |
+| `E2E-EPS-INTERWORKING` handover and idle mobility between 5GS and EPS | 2 | key derivations and GUTI mapping only; no capture (see its sheet) | `FiveGLean.TS23003.Guti.mapFiveGGutiToGuti_mapGutiToFiveGGuti` |
 | `E2E-IMS-VOICE` IMS registration and a voice call | 3 | planned | |
 | `E2E-EMERGENCY` emergency registration and emergency session | 2 | planned | |
 | `E2E-LTE-HANDOVER` X2 and S1 handover, EN-DC | 3 | proof only | `FiveGLean.E2E.Lte.X2.x2_completes`, `FiveGLean.E2E.Lte.S1.s1_completes`, `FiveGLean.E2E.Lte.EnDc.endc_loss_sound` |
@@ -93,9 +97,13 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 
 * **Procedure:** TS 33.501 6.1.3.3; TS 33.102 6.3.3; TS 24.501 5.4.1.3.7.
 * **Bricks:** NAS codec, MILENAGE (f1*, f5*), SBI.
-* **Observable:** the UE reports a MAC failure (#20), or a synchronisation failure with an AUTS whose
-  MAC-S verifies; the network rejects.
-* **Does not prove:** resynchronisation that succeeds (needs a subscriber whose SQN is behind).
+* **Observable:** the UE reports a MAC failure (#20) and the network sends AUTHENTICATION REJECT
+  (`auth_mac_failure`), or a synchronisation failure (#21) with an AUTS whose MAC-S verifies, after
+  which a second challenge succeeds (`auth_resync`). The model UE sends the same failure, octet for
+  octet.
+* **Does not prove:** the SQN array and the freshness limit of TS 33.102 annex C (the model USIM
+  accepts any sequence number above SQN_MS); the identification procedure that the AMF may run
+  instead of rejecting.
 
 ### `E2E-PDU-SESSION`
 
@@ -118,7 +126,12 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
   UE answers with a protected SERVICE REQUEST, the user plane comes back.
 * **State:** `service_request` holds a successful UE-triggered and a successful paging-triggered
   service request (PacketRusher). The UERANSIM capture `session` stops at SERVICE REJECT because of
-  finding F1. `free5gc_service_request` has the UE-triggered one only. **Does not prove:** the network-side service request machine on decoded messages.
+  finding F1. `free5gc_service_request` has the UE-triggered one only.
+* **Failures tested:** a lost paging that the AMF repeats (`test:paging_lost`), a paging that no UE
+  answers, reported to the SMF (`test:paging_silent`), a paging of a connected UE and the wrong
+  tracking area (mutations). The harness does not see time: T3513 itself is proved only
+  (`FiveGLean.E2E.Paging`). **Not yet:** SERVICE REJECT on real messages other than F1.
+* **Does not prove:** the network-side service request machine on decoded messages.
 
 ### `E2E-N2-HANDOVER` and `E2E-XN-HANDOVER`
 
@@ -143,6 +156,28 @@ for the DNN, how the refused 5GSM message returns to the UE. `E2E-DEREGISTRATION
 captured request is lost (finding F4); the model UE builds the request that was meant, and the
 failure cases are in the proofs.
 
+### `E2E-EPS-ATTACH`, `E2E-EPS-AUTH-FAILURE` and `E2E-EPS-SERVICE-REQUEST`
+
+* **Procedure:** TS 23.401 5.3.2.1, 5.3.4, 5.3.5; TS 24.301 4.4, 5.4, 5.5.1, 5.6; TS 33.401 6.1,
+  7.2.
+* **Bricks:** S1AP, NAS (TS 24.301), GTPv2-C (with its presence tables), PFCP and GTP-U codecs,
+  the S6a AVP table, MILENAGE, the EPS KDFs, 128-EEA2 and 128-EIA2.
+* **Observable:** see "What agrees in EPS" in [INTEROP.md](INTEROP.md).
+* **Failures tested:** wrong vector, challenge, response, MAC, NAS COUNT, short MAC, K_eNB,
+  capability, tunnel, UE address, APN, bearer identity, S-TMSI, unknown NAS IEI, GTPv2-C sequence
+  number, TEID and missing IE (mutations); a wrong key and an unknown APN (captures).
+* **Does not prove:** the coding inside the NAS information elements beyond those compared, the
+  EPS NAS state machines on these messages, S1 handover, the radio side.
+
+### `E2E-EPS-INTERWORKING`
+
+No free implementation of N26 is known to us (neither Open5GS 2.7.5 nor free5GC 4.3.0 has it), so
+no exchange of octets can be captured. What exists: the K_ASME and K_AMF derivations of TS 33.501
+A.14 and A.15 with fixed vectors (`FiveGLean/Crypto/Kdf.lean`), which an independent HMAC-SHA-256
+computation reproduces, the 5G-GUTI and
+GUTI mapping of TS 23.003 2.10.2 (`FiveGLean/TS23003/Guti.lean`) and the procedure functions of
+`FiveGLean/TS33501/Interworking.lean`. The standard gives no test data for them.
+
 ## Next steps, in order
 
 1. **The remaining 5GMM state machines** on the decoded NAS messages of the captures: the network
@@ -151,8 +186,10 @@ failure cases are in the proofs.
 2. **The other scenarios against free5GC** (registration with user plane and paging need its UPF,
    hence a kernel with the gtp5g module); the handovers and the UE-triggered service request are done.
 3. **A QoS flow added by a policy change**, and a handover that is cancelled or refused.
-4. **Roaming** with two PLMNs and SEPP (TS 33.501 13, TS 29.573 N32), then EPS interworking (N26),
-   then IMS and emergency sessions.
+4. **The EPS NAS machines of `FiveGLean/TS24301`** on the decoded NAS messages of the EPS
+   captures.
+5. **Roaming** with two PLMNs and SEPP (TS 33.501 13, TS 29.573 N32), then IMS and emergency
+   sessions.
 
 ## Running the replay
 

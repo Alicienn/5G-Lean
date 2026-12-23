@@ -35,18 +35,16 @@ structure Pusch where
   deriving Repr
 
 /-- `⌈(O_CSI-2 + L_CSI-2) · β · ΣM / (ΣK_r / N_s)⌉`. -/
-@[req "REQ-38214-5.2.3-112"]
 def demand (p : Pusch) (bits : Nat) : Nat :=
   ceilDiv (bits * p.betaNum * p.uciRe * p.slots) (p.betaDen * p.codeBlockBits)
 
 /-- `⌈α · ΣM⌉ - Q'_ACK - Q'_CSI-1`; `Q'_ACK` is the one of CG-UCI or of UTO-UCI. -/
-@[req "REQ-38214-5.2.3-110"]
 def budget (p : Pusch) : Nat :=
   ceilDiv (p.alphaNum * p.uciRe) p.alphaDen - p.ackRe - p.csi1Re
 
 /-- With repetition type B the budget is also bounded by the resources of the actual
 repetition. -/
-@[req "REQ-38214-5.2.3-114"]
+@[req "REQ-38214-5.2.3-118"]
 def budgetTypeB (p : Pusch) (actualRe : Nat) : Nat :=
   min (budget p) (actualRe - p.ackRe - p.csi1Re)
 
@@ -58,7 +56,6 @@ theorem demand_mono (p : Pusch) (a b : Nat) (h : a ≤ b) : demand p a ≤ deman
 
 /-- Drops levels from the end of the list (the lowest priority) until the demand fits. The
 list holds the number of bits of each level, highest priority first. -/
-@[req "REQ-38214-5.2.3-111" "REQ-38214-5.2.3-113" "REQ-38214-5.2.3-128"]
 def omitLevels (p : Pusch) (limit : Nat) (levels : List Nat) : List Nat :=
   if demand p levels.sum ≤ limit then levels
   else
@@ -89,6 +86,37 @@ theorem omitLevels_all (p : Pusch) (limit : Nat) (levels : List Nat)
     (h : demand p levels.sum ≤ limit) : omitLevels p limit levels = levels := by
   rw [omitLevels.eq_def]
   simp [h]
+
+/-- `N_s`: that of TB processing over multiple slots when `numberOfSlotsTBoMS` of the indicated
+row is present and larger than 1, otherwise 1. -/
+def effectiveSlots (p : Pusch) : Option Nat → Pusch
+  | some n => if 1 < n then p else { p with slots := 1 }
+  | none => { p with slots := 1 }
+
+/-- With a transport block not using repetition type B, Part 2 of `bits` bits is partly omitted
+only when its demand exceeds the budget; `tboms` is `numberOfSlotsTBoMS` of the indicated row,
+`none` if the table has none. -/
+@[req "REQ-38214-5.2.3-110" "REQ-38214-5.2.3-112"]
+def part2Omitted (p : Pusch) (tboms : Option Nat) (bits : Nat) : Bool :=
+  decide (budget p < demand (effectiveSlots p tboms) bits)
+
+/-- Levels are then omitted one by one, lowest priority first, until the demand is within the
+budget. -/
+@[req "REQ-38214-5.2.3-111" "REQ-38214-5.2.3-113"]
+def omitPart2 (p : Pusch) (tboms : Option Nat) (levels : List Nat) : List Nat :=
+  omitLevels (effectiveSlots p tboms) (budget p) levels
+
+/-- With repetition type B, Part 2 is partly omitted only when its demand on the nominal
+repetition exceeds the budget that the actual repetition also bounds. -/
+@[req "REQ-38214-5.2.3-114"]
+def part2OmittedTypeB (p : Pusch) (actualRe bits : Nat) : Bool :=
+  decide (budgetTypeB p actualRe < demand { p with slots := 1 } bits)
+
+/-- With repetition type B, levels are omitted one by one until the demand is within that
+budget. -/
+@[req "REQ-38214-5.2.3-128"]
+def omitPart2TypeB (p : Pusch) (actualRe : Nat) (levels : List Nat) : List Nat :=
+  omitLevels { p with slots := 1 } (budgetTypeB p actualRe) levels
 
 /-! ### Tests -/
 

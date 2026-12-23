@@ -48,7 +48,7 @@ inductive PgwKey where
   deriving DecidableEq, Repr
 
 /-- The key carried by the PGW F-TEID. -/
-@[req "REQ-29274-7.2.2-013"]
+@[req "REQ-29274-7.2.2-013" "REQ-29274-7.3.6-077" "REQ-29274-7.3.1-112"]
 def pgwKey (pmip : Bool) (teid greKey : Nat) : PgwKey :=
   if pmip then .greKey greKey else .teid teid
 
@@ -122,7 +122,7 @@ def chosenDefaultBearer (p : Procedure) (defaultBearer : Nat) (i : Interface) : 
   if fromCore i && p == .relocation .gnGp then some defaultBearer else none
 
 /-- The SGW forwards the options to the MME or SGSN. -/
-@[req "REQ-29274-7.2.2-030"]
+@[req "REQ-29274-7.2.2-030" "REQ-29274-7.2.10.1-020"]
 def sgwPco (received : Option (List UInt8)) (i : Interface) : Option (List UInt8) :=
   if fromCore i then received else none
 
@@ -133,12 +133,12 @@ def twanPco (m : CreateSession.WlanMode) (i : Interface) : Presence :=
   if i == .s2a && m != .transparentSingle then .may else .none
 
 /-- Each bearer marked for removal has its own element on S4 and S11. -/
-@[req "REQ-29274-7.2.2-036"]
+@[req "REQ-29274-7.2.2-036" "REQ-29274-7.2.8-010"]
 def removedBearers (bearers : List Nat) (i : Interface) : List Nat :=
   if fromCore i then bearers else []
 
 /-- Recovery at the first contact with the peer. -/
-@[req "REQ-29274-7.2.2-037"]
+@[req "REQ-29274-7.2.2-037" "REQ-29274-7.2.10.1-018" "REQ-29274-7.2.4-007" "REQ-29274-7.2.8-018"]
 def recoveryPresent (firstContact : Bool) (i : Interface) : Bool :=
   (fromCore i || toPgw i || fromAccess i) && firstContact
 
@@ -203,8 +203,7 @@ def pauseFlags (supports enables : Bool) (i : Interface) : Bool × Bool :=
 
 /-- The SGW passes on the association of the overload information with the PGW's
 node identity when it supports overload control. -/
-@[req "REQ-29274-7.2.2-057"
-  "REQ-29274-7.2.3-021"]
+@[req "REQ-29274-7.2.2-057" "REQ-29274-7.2.3-021" "REQ-29274-7.2.10.1-024" "REQ-29274-7.2.8-025"]
 def sgwOciAssociationFlag (supports setOnS5 : Bool) (i : Interface) : Bool :=
   fromCore i && supports && setOnS5
 
@@ -228,29 +227,25 @@ def sgwSgsnTriggerFlag (supportsNbifom setOnS5 : Bool) (i : Interface) : Bool :=
 
 /-- A Presence Reporting Area Action when reporting is to start, stop or
 change. -/
-@[req "REQ-29274-7.2.2-064"
-  "REQ-29274-7.2.3-016"]
+@[req "REQ-29274-7.2.2-064" "REQ-29274-7.2.3-016" "REQ-29274-7.2.8-029"]
 def areaAction (action : Option Nat) (i : Interface) : Option Nat :=
   if toPgw i || fromCore i then action else none
 
 /-- A SGW that supports the load control feature concerned, node or APN level,
 forwards the PGW's load information. -/
-@[req "REQ-29274-7.2.2-068"
-  "REQ-29274-7.2.3-025" "REQ-29274-7.2.3-028"]
+@[req "REQ-29274-7.2.2-068" "REQ-29274-7.2.3-025" "REQ-29274-7.2.3-028" "REQ-29274-7.2.10.1-027"]
 def sgwLoad (supports : Bool) (received : Option Nat) (i : Interface) : Option Nat :=
   if fromCore i && supports then received else none
 
 /-- A SGW that supports overload control forwards the PGW's overload
 information. -/
-@[req "REQ-29274-7.2.2-076"
-  "REQ-29274-7.2.3-033"]
+@[req "REQ-29274-7.2.2-076" "REQ-29274-7.2.3-033" "REQ-29274-7.2.10.1-035" "REQ-29274-7.2.8-040"]
 def sgwOverload (supports : Bool) (received : Option Nat) (i : Interface) : Option Nat :=
   if fromCore i && supports then received else none
 
 /-- Overload information of the PGW: one instance for the node, and up to ten for
 lists of APNs. -/
-@[req "REQ-29274-7.2.2-075"
-  "REQ-29274-7.2.3-032"]
+@[req "REQ-29274-7.2.2-075" "REQ-29274-7.2.3-032" "REQ-29274-7.2.10.1-034" "REQ-29274-7.2.8-039"]
 def overloadInstancesValid (nodeLevel apnLevel : Nat) : Bool :=
   nodeLevel ≤ 1 && apnLevel ≤ 10 && 0 < nodeLevel + apnLevel
 
@@ -279,7 +274,7 @@ def connectionChargingId (nbifom : Bool) (p : Procedure) (chargingId : Nat) (i :
   else none
 
 /-- The SGW forwards the extended options to the MME. -/
-@[req "REQ-29274-7.2.2-084"]
+@[req "REQ-29274-7.2.2-084" "REQ-29274-7.2.10.1-039"]
 def sgwExtendedPco (received : Option (List UInt8)) (i : Interface) : Option (List UInt8) :=
   if i == .s11 then received else none
 
@@ -320,8 +315,7 @@ def restorationSecurityPolicy (p : Procedure) (policy : IntegrityPolicy) (i : In
   else none
 
 /-- A Private Extension may be sent on every interface of the message. -/
-@[req "REQ-29274-7.2.2-103"
-  "REQ-29274-7.2.3-047"]
+@[req "REQ-29274-7.2.2-103" "REQ-29274-7.2.3-047" "REQ-29274-7.2.10.1-042" "REQ-29274-7.2.4-042"]
 def privateExtension (i : Interface) : Presence :=
   if fromCore i || toPgw i || fromAccess i then .may else .none
 
@@ -404,23 +398,19 @@ inductive Grouped where
 
 /-- The APN and Relative Capacity list only appears in the APN level load
 information. -/
-@[req "REQ-29274-7.2.2-127"
-  "REQ-29274-7.2.3-067"]
+@[req "REQ-29274-7.2.2-127" "REQ-29274-7.2.3-067" "REQ-29274-7.2.10.1-043" "REQ-29274-7.2.8-066"]
 def relativeCapacityAllowed (within : Grouped) : Bool := within == .apnLoad
 
 /-- APN level load names from one to ten APNs. -/
-@[req "REQ-29274-7.2.2-128"
-  "REQ-29274-7.2.3-068"]
+@[req "REQ-29274-7.2.2-128" "REQ-29274-7.2.3-068" "REQ-29274-7.2.10.1-044" "REQ-29274-7.2.8-067"]
 def relativeCapacityCountValid (instances : Nat) : Bool := 0 < instances && instances ≤ 10
 
 /-- The APN list only appears in the PGW's overload information. -/
-@[req "REQ-29274-7.2.2-131"
-  "REQ-29274-7.2.3-071"]
+@[req "REQ-29274-7.2.2-131" "REQ-29274-7.2.3-071" "REQ-29274-7.2.10.1-047" "REQ-29274-7.2.8-070"]
 def apnListAllowed (within : Grouped) : Bool := within == .apnOverload
 
 /-- APN level overload names from one to ten APNs. -/
-@[req "REQ-29274-7.2.2-132"
-  "REQ-29274-7.2.3-072"]
+@[req "REQ-29274-7.2.2-132" "REQ-29274-7.2.3-072" "REQ-29274-7.2.10.1-048" "REQ-29274-7.2.8-071"]
 def apnListCountValid (instances : Nat) : Bool := 0 < instances && instances ≤ 10
 
 /-- A PGW-C/SMF set: its FQDN and, for each member, its address and FQDN. -/

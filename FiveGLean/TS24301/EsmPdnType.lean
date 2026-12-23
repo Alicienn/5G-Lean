@@ -70,16 +70,37 @@ theorem gb_needs_qos (p : Params) (h : p.r99Qos = false) : mayActivateGb p = fal
 @[req "REQ-24301-6.1.4-006", req "REQ-24301-6.1.4-007", req "REQ-24301-6.1.4-008"]
 def mayActivateIu (p : Params) : Bool := p.transactionId && p.r99Qos
 
-/-- Leaving S1 mode without a PS handover, or for a bearer activated after ISR, deactivates ISR
-locally: TIN becomes GUTI and the periodic routing area timer stops. -/
-@[req "REQ-24301-6.1.5-001", req "REQ-24301-6.1.5-002"]
-def deactivatesIsr (tinRatTmsi isrActive psHandover bearerAfterIsr : Bool) : Bool :=
-  tinRatTmsi && isrActive && !psHandover && bearerAfterIsr
+/-- The events at which the UE deactivates ISR locally. -/
+inductive IsrEvent where
+  | bearerModified (activatedBeforeIsr : Bool)
+  | leftS1ForGbOrIu (psHandover bearerActivatedAfterIsr : Bool)
+  | lastNonEmergencyDeactivated (onlyEmergencyRemains : Bool)
+  deriving DecidableEq, Repr
 
-/-- Deactivating the default bearer releases the addresses of the PDN connection. -/
+/-- What deactivating ISR locally does. -/
+structure IsrDeactivation where
+  changesTinToGuti : Bool
+  stopsPeriodicRauTimer : Bool
+  deriving DecidableEq, Repr
+
+/-- With TIN "RAT-related TMSI" and ISR activated, a modification of a bearer from before ISR, a
+change to A/Gb or Iu mode not by PS handover with a bearer from after ISR, or the deactivation of
+the last non-emergency bearer set the TIN to GUTI and stop T3312 or T3323. -/
+@[req "REQ-24301-6.1.5-001", req "REQ-24301-6.1.5-002"]
+def deactivatesIsr (tinRatTmsi isrActive : Bool) (e : IsrEvent) : Option IsrDeactivation :=
+  let applies := match e with
+    | .bearerModified before => before
+    | .leftS1ForGbOrIu psHandover after => !psHandover && after
+    | .lastNonEmergencyDeactivated onlyEmergency => onlyEmergency
+  if tinRatTmsi && isrActive && applies then
+    some { changesTinToGuti := true, stopsPeriodicRauTimer := true }
+  else none
+
+/-- Deactivating a bearer that is the default one of its PDN connection releases the addresses of
+the connection. -/
 @[req "REQ-24301-6.2.1-001"]
-def releaseAddresses (deactivated : Bool) (addresses : List Nat) : List Nat :=
-  if deactivated then [] else addresses
+def releaseAddresses (deactivatedIsDefault : Bool) (addresses : List Nat) : List Nat :=
+  if deactivatedIsDefault then [] else addresses
 
 /-! ## The PDN type requested by the UE -/
 
@@ -93,22 +114,23 @@ structure Stack where
   singleAddressOnly : Bool
   deriving DecidableEq, Repr
 
-/-- IP connectivity: single version UEs, unknown capability, the other version after cause #52,
-otherwise both. -/
-@[req "REQ-24301-6.2.2-002", req "REQ-24301-6.2.2-003", req "REQ-24301-6.2.2-004",
-  req "REQ-24301-6.2.2-007"]
-def requestIpType (s : Stack) (wants4 : Bool) : PdnType :=
-  if s.unknown then .ipv4v6
-  else if s.singleAddressOnly && s.allocated4 && !wants4 then .ipv6
-  else if s.singleAddressOnly && s.allocated6 && wants4 then .ipv4
-  else .ipv4v6
+/-- A UE capable of IPv4 and IPv6 asks for IPv4v6 without an address for the APN, and for the
+missing version after cause #52. -/
+@[req "REQ-24301-6.2.2-002", req "REQ-24301-6.2.2-003", req "REQ-24301-6.2.2-004"]
+def dualStackType (s : Stack) (wants4 : Bool) : Option PdnType :=
+  if !(s.ipv4 && s.ipv6) || s.unknown then none
+  else if !s.allocated4 && !s.allocated6 then some .ipv4v6
+  else if s.singleAddressOnly && s.allocated4 && !wants4 then some .ipv6
+  else if s.singleAddressOnly && s.allocated6 && wants4 then some .ipv4
+  else none
 
-/-- A single stack UE requests its version. -/
-@[req "REQ-24301-6.2.2-001", req "REQ-24301-6.2.2-005", req "REQ-24301-6.2.2-006"]
+/-- A single stack UE requests its version, and a UE with unknown capability IPv4v6. -/
+@[req "REQ-24301-6.2.2-005", req "REQ-24301-6.2.2-006", req "REQ-24301-6.2.2-007"]
 def requestPdnType (s : Stack) (wants4 : Bool) : PdnType :=
-  if s.ipv4 && !s.ipv6 && !s.unknown then .ipv4
-  else if s.ipv6 && !s.ipv4 && !s.unknown then .ipv6
-  else requestIpType s wants4
+  if s.unknown then .ipv4v6
+  else if s.ipv4 && !s.ipv6 then .ipv4
+  else if s.ipv6 && !s.ipv4 then .ipv6
+  else (dualStackType s wants4).getD .ipv4v6
 
 /-- Non IP and Ethernet connectivity have their own types; DHCPv4 is asked for in the protocol
 configuration options. -/
@@ -141,20 +163,26 @@ structure Grant where
   cause : Option Nat
   deriving DecidableEq, Repr
 
-/-- Subscription and gateway limits override IPv4v6 with cause #50 or #51. -/
+/-- A request for IPv4v6 limited by the subscription or the PDN GW configuration is overridden to
+one version, with cause #50 or #51. -/
 @[req "REQ-24301-6.2.2-012", req "REQ-24301-6.2.2-013", req "REQ-24301-6.2.2-019",
   req "REQ-24301-6.2.2-020"]
-def grantLimited : Limit → Grant
-  | .subscriptionV4 | .gatewayV4 => ⟨.ipv4, some 50⟩
-  | .subscriptionV6 | .gatewayV6 => ⟨.ipv6, some 51⟩
-  | .singleBearerV4 => ⟨.ipv4, some 52⟩
-  | .singleBearerV6 => ⟨.ipv6, some 52⟩
-  | .none => ⟨.ipv4v6, none⟩
+def grantLimited (requested : PdnType) (limit : Limit) : Option Grant :=
+  if requested = .ipv4v6 then
+    match limit with
+    | .subscriptionV4 | .gatewayV4 => some ⟨.ipv4, some 50⟩
+    | .subscriptionV6 | .gatewayV6 => some ⟨.ipv6, some 51⟩
+    | _ => none
+  else none
 
-/-- Single addressing per bearer gives cause #52 and the policies decide otherwise. -/
+/-- The network takes the PDN type and the limits into account; single addressing per bearer gives
+one version with cause #52. -/
 @[req "REQ-24301-6.2.2-011", req "REQ-24301-6.2.2-026", req "REQ-24301-6.2.2-027"]
 def grant (requested : PdnType) (limit : Limit) : Grant :=
-  if requested = .ipv4v6 then grantLimited limit else ⟨requested, none⟩
+  match limit with
+  | .singleBearerV4 => if requested = .ipv4v6 then ⟨.ipv4, some 52⟩ else ⟨requested, none⟩
+  | .singleBearerV6 => if requested = .ipv4v6 then ⟨.ipv6, some 52⟩ else ⟨requested, none⟩
+  | _ => (grantLimited requested limit).getD ⟨requested, none⟩
 
 /-- Events that lift the ban on asking for another type on the same APN. -/
 inductive Lift where
@@ -163,17 +191,20 @@ inductive Lift where
   | usimRemoved
   deriving DecidableEq, Repr
 
-/-- After cause #50 or #51 the UE asks no other type for the APN until a new PLMN, switch off or
-USIM removal. -/
+/-- After cause #50 or #51 the UE initiates no procedure to the same APN for a PDN type other than
+the allowed one, until it registers in a new PLMN, is switched off or the USIM is removed. -/
 @[req "REQ-24301-6.2.2-014", req "REQ-24301-6.2.2-015", req "REQ-24301-6.2.2-017",
   req "REQ-24301-6.2.2-018"]
-def stillBanned (banned : Bool) (events : List Lift) : Bool := banned && events.isEmpty
+def mayRequestOtherType (cause : Option Nat) (sameApn : Bool) (allowed wanted : PdnType)
+    (events : List Lift) : Bool :=
+  !((cause = some 50 || cause = some 51) && sameApn && wanted != allowed && events.isEmpty)
 
-/-- The same ban after a gateway configuration override. -/
+/-- The same rule after a PDN GW configuration override. -/
 @[req "REQ-24301-6.2.2-021", req "REQ-24301-6.2.2-022", req "REQ-24301-6.2.2-024",
   req "REQ-24301-6.2.2-025"]
-def mayRequestOtherType (cause : Option Nat) (events : List Lift) : Bool :=
-  !stillBanned (cause = some 50 || cause = some 51) events
+def mayRequestOtherTypeAfterGateway (cause : Option Nat) (sameApn : Bool)
+    (allowed wanted : PdnType) (events : List Lift) : Bool :=
+  mayRequestOtherType cause sameApn allowed wanted events
 
 /-- After cause #52 the UE should ask for the other version on another PDN connection. -/
 @[req "REQ-24301-6.2.2-028"]
@@ -201,14 +232,12 @@ def pdnAddress (t : PdnType) (address : Nat) (dhcp : Bool) (iid : Nat) : Address
 
 /-! ## Header compression -/
 
-/-- ROHC is possible with control plane optimization on IP connections, with the profiles of
-TS 36.323. -/
-@[req "REQ-24301-6.2A-001", req "REQ-24301-6.2A-002"]
+/-- ROHC is possible with control plane optimization on IP connections. -/
+@[req "REQ-24301-6.2A-001"]
 def rohcPossible (ueSupports mmeSupports cpOptimization : Bool) (t : PdnType) : Bool :=
   ueSupports && mmeSupports && cpOptimization && (t = .ipv4 || t = .ipv6 || t = .ipv4v6)
 
 /-- Ethernet PDN type support is optional on both sides. -/
-@[req "REQ-24301-6.3.12-001", req "REQ-24301-6.3.12-002"]
 def ethernetUsable (ue net : Bool) : Bool := ue && net
 
 end FiveGLean.TS24301.PdnTypes

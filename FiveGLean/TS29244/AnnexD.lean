@@ -67,7 +67,7 @@ structure Rule where
 
 /-- N16a rules are those of the offloaded traffic; the I-SMF generates the others
 towards the UL CL, and merges when both roles are on one UPF. -/
-@[req "REQ-29244-D.1-006" "REQ-29244-D.1-007" "REQ-29244-D.1-008" "REQ-29244-D.2.1-028"]
+@[req "REQ-29244-D.1-006" "REQ-29244-D.1-007" "REQ-29244-D.2.1-028"]
 def install (sameUpf : Bool) (smfRules ismfRules : List Rule) : List (List Rule) :=
   let fromSmf := smfRules.filter (·.offload)
   if sameUpf then [fromSmf ++ ismfRules]
@@ -158,8 +158,7 @@ theorem smfUlPdr_no_removal (e f p : Nat) (l : List Nat) :
 
 /-- The downlink endpoint and FAR: no N9 information and no Outer Header Creation,
 destination "Access". -/
-@[req "REQ-29244-D.2.1-016" "REQ-29244-D.2.1-017" "REQ-29244-D.2.1-018"
-  "REQ-29244-D.2.1-020"]
+@[req "REQ-29244-D.2.1-016" "REQ-29244-D.2.1-017" "REQ-29244-D.2.1-020"]
 def smfDlFar (id endpoint : Nat) (forward : Bool) : TrafficEndpoint × Far :=
   (⟨endpoint, none, none⟩, ⟨id, .access, forward, none, none⟩)
 
@@ -194,7 +193,6 @@ structure Response where
 
 /-- The I-SMF generates the PSA1 rules itself and sends them to the UL CL with
 the others. -/
-@[req "REQ-29244-D.2.1-032"]
 def ulclRules (smf ismf : List Rule) : List Rule := onlyOffload smf ++ ismf
 
 /-- Removal: two deletion requests and two responses with usage reports. -/
@@ -245,13 +243,11 @@ theorem release_deletes (r : Release) : (onReleaseRequest r).sessions = [] := rf
 
 /-- UE initiated release: reports in Update Requests, then deletion requests and
 responses, until the last report when the SMF notifies the release. -/
-@[req "REQ-29244-D.2.6-008"]
 def ueRelease (r : Release) : Release × List (Target × Kind) :=
   (r, r.sessions.map (·, .sessionDeletion))
 
 /-- More reports may follow a deletion response; the release is notified when
 none remain. -/
-@[req "REQ-29244-D.2.6-011"]
 def onLastReport (r : Release) : Release :=
   if r.pendingReports.isEmpty then { r with released := true, sessions := [] } else r
 
@@ -275,7 +271,7 @@ def forwardingPdr (endpoint farId precedence : Nat) (filters : List Nat) : Pdr :
     farId := farId, precedence := precedence }
 
 /-- Precedence values count downwards: smaller is higher priority. -/
-@[req "REQ-29244-D.2.7-009" "REQ-29244-D.2.7-010" "REQ-29244-D.2.7-011"]
+@[req "REQ-29244-D.2.7-010" "REQ-29244-D.2.7-011"]
 def forwardingRules (endpoint precedenceNew : Nat) (filters : List Nat) : Pdr × Far :=
   (forwardingPdr endpoint 1 (precedenceNew - 1) filters, ⟨1, .core, true, none, none⟩)
 
@@ -314,7 +310,6 @@ structure OldUlcl where
   deriving DecidableEq, Repr
 
 /-- The update of the old UL CL from the new tunnel and the timer. -/
-@[req "REQ-29244-D.2.7-021" "REQ-29244-D.2.7-022" "REQ-29244-D.2.7-023"]
 def updateOld (newTeid : Nat × Nat) (needNewUl : Bool) (ul : Nat) (timer : Nat) : OldUlcl :=
   ⟨newTeid, if needNewUl then some ul else none, timer⟩
 
@@ -334,7 +329,6 @@ def targetInsertion (timer : Nat) : List Target × Nat := (establishmentRequests
 
 /-- The target I-SMF sends the source the N9 forwarding information, and the source
 updates the old UL CL. -/
-@[req "REQ-29244-D.2.8-007" "REQ-29244-D.2.8-008"]
 def sourceUpdate (targetTeid : Nat × Nat) (needNewUl : Bool) (ul timer : Nat) : OldUlcl :=
   updateOld targetTeid needNewUl ul timer
 
@@ -345,8 +339,12 @@ def returnedUlTeid (oldN3 newN9 : Option Nat) : Option Nat := newN9.orElse fun _
 
 /-- Inactivity on the forwarding tunnel releases the forwarding PDRs; the old
 sessions are deleted. -/
-@[req "REQ-29244-D.2.8-012"]
 def onInactivity (pdrs : List Rule) (forwardingIds : List Nat) : List Rule :=
   removeRules pdrs forwardingIds
+
+/-- The uplink traffic endpoint that the SMF creates at PSA2 over N16a: it holds its
+Traffic Endpoint ID only, with no Network Instance, F-TEID or other N9 information. -/
+@[req "REQ-29244-D.2.1-018"]
+def smfUlTrafficEndpoint (endpoint : Nat) : TrafficEndpoint := ⟨endpoint, none, none⟩
 
 end FiveGLean.TS29244.AnnexD

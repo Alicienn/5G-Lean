@@ -48,6 +48,8 @@ name = "InteropHarness"
 roots = ["InteropHarness.Ngap", "InteropHarness.Builders", "InteropHarness.Machines",
   "InteropHarness.Endpoints", "InteropHarness.Sessions", "InteropHarness.Lifecycle",
   "InteropHarness.PduSessions", "InteropHarness.Network", "InteropHarness.Handover",
+  "InteropHarness.Paging",
+  "InteropHarness.Eps",
   "InteropHarness.Replay",
   "InteropHarness.Tables"]
 

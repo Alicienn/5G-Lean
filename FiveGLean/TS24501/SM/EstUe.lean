@@ -39,6 +39,8 @@ structure UeSt where
   txn : Option Txn := none
   stored : Stored := {}
   lockout : Lockout := .none
+  /-- The EPS bearer identities of the mapped EPS bearer contexts of the other PDU sessions. -/
+  otherEbis : List Nat := []
   deriving DecidableEq
 
 inductive In where
@@ -47,6 +49,9 @@ inductive In where
   | start (e : Env) (i : Intent) (p : Params)
   /-- A PDU SESSION ESTABLISHMENT ACCEPT with the PTI of the message. -/
   | accept (pti : Nat) (m : AcceptMsg)
+  /-- The mapped EPS bearer contexts of the other PDU sessions now use these EPS bearer
+  identities (`otherSessionEbis`). -/
+  | otherSessions (ebis : List Nat)
   /-- A PDU SESSION ESTABLISHMENT REJECT with the PTI and the 5GSM cause (clause 6.4.1.4). -/
   | reject (pti : Nat) (cause : Nat)
   /-- Events that end the lockout of clause 6.4.1.3. -/
@@ -119,9 +124,9 @@ def onStart (cfg : Config) (s : UeSt) (e : Env) (i : Intent) (p : Params) : Hook
 considered established. -/
 @[req "REQ-24501-6.4.1.3-063"]
 def onAccept (cfg : Config) (s : UeSt) (t : Txn) (m : AcceptMsg) : HookResult :=
-  let r := handle cfg.acc t.intent t.req t.requested s.stored m
+  let r := handle cfg.acc t.intent t.req t.requested s.stored m s.otherEbis
   ({ state := .pduSessionActive, pt := .procedureTransactionInactive, txn := none,
-     stored := r.stored, lockout := r.lockout },
+     stored := r.stored, lockout := r.lockout, otherEbis := s.otherEbis },
    [.stop .t3580],
    [.established] ++ r.actions.map .action ++ r.inds.map .ind)
 
@@ -136,6 +141,7 @@ def handleEvent (cfg : Config) (s : UeSt) : TEvent In UeTimer → HookResult
     | some t => if t.req.pti = pti then cfg.hooks.reject s t c else cfg.hooks.unexpectedReject s pti c
     | none => cfg.hooks.unexpectedReject s pti c
   | .input (.reset e) => ({ s with lockout := s.lockout.reset e }, [], [])
+  | .input (.otherSessions l) => ({ s with otherEbis := l }, [], [])
   | .expiry .t3580 =>
     match s.txn with
     | some t => cfg.hooks.expiry s t

@@ -108,6 +108,42 @@ theorem subband_position (r : List Bool) (k : Nat) (h : r[k]? = some true) :
     List.length_map, Nat.add_sub_cancel_left, List.getElem?_map, withPart2_rank r k h]
   rfl
 
+/-! ## CSI part 2 made of groups -/
+
+/-- What a segment of the second UCI bit sequence holds: CSI part 2 of a report is made of
+wideband and subband information, or of group 0 and groups 1 and 2. -/
+inductive Part2Content where
+  | wideband
+  | group0
+  | subband
+  | groups1And2
+  deriving DecidableEq, Repr
+
+/-- Table 6.3.2.1.2-7 with the content of each segment and the number of its CSI report:
+`grouped n` says whether CSI part 2 of report `#n` is made of groups. -/
+def secondContents (grouped : Nat → Bool) (hasPart2 : List Bool) : List (Part2Content × Nat) :=
+  (withPart2 hasPart2).map (fun n => (if grouped n then .group0 else .wideband, n)) ++
+    (withPart2 hasPart2).map (fun n => (if grouped n then .groups1And2 else .subband, n))
+
+/-- Group 0 of a report is where the wideband segment of CSI part 2 goes. -/
+theorem group0_position (grouped : Nat → Bool) (r : List Bool) (k : Nat) (h : r[k]? = some true)
+    (hg : grouped (k + 1) = true) :
+    (secondContents grouped r)[(withPart2 (r.take k)).length]? = some (.group0, k + 1) := by
+  rw [secondContents, List.getElem?_append_left (by
+      rw [List.length_map]; exact length_withPart2_take_lt r k h),
+    List.getElem?_map, withPart2_rank r k h]
+  simp [hg]
+
+/-- Groups 1 and 2 of a report are where the subband segment of CSI part 2 goes. -/
+theorem groups_position (grouped : Nat → Bool) (r : List Bool) (k : Nat) (h : r[k]? = some true)
+    (hg : grouped (k + 1) = true) :
+    (secondContents grouped r)[(withPart2 r).length + (withPart2 (r.take k)).length]? =
+      some (.groups1And2, k + 1) := by
+  rw [secondContents, List.getElem?_append_right (by
+      rw [List.length_map]; exact Nat.le_add_right _ _),
+    List.length_map, Nat.add_sub_cancel_left, List.getElem?_map, withPart2_rank r k h]
+  simp [hg]
+
 /-! ## Priority order (Clause 5.2.5 of TS 38.214) -/
 
 /-- The reports in increasing order of their priority value. -/

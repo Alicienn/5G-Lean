@@ -1078,3 +1078,4 @@ link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.6.4.1-016	FiveGLean.TS29571.isValidI
 link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.6.4.1-017	FiveGLean.TS29571.isValidInterfaceList	2449b549bc2ef23b	58cbc46fad2fffa4	7305546a21703243	isHexOctets s
 link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.6.4.1-014	FiveGLean.TS29571.TraceData.hasCollectionAddress	b6aba6e1fc995faa	c774a220ce1e3ab4	250aec591bb7f007	t.collectionEntityIpv4Addr.isSome || t.collectionEntityIpv6Addr.isSome
 link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.6.4.2-039	FiveGLean.TS29571.MdtConfiguration.loggingDurationPresent	c0012c900069b1f4	7deea03c263dd889	cc031f9a8d9a2caf	| .lte => !c.jobType.logged || c.loggingDuration.isSome
+link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.4.2-011	FiveGLean.TS29571.encodeN3IwfId	2449b549bc2ef23b	76fbccd085c4f23e	af16c92b711987eb	encodeHexMin val

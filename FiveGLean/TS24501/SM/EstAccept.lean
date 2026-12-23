@@ -228,31 +228,37 @@ def Lockout.blocks : Lockout → PduSessionType → Bool
 @[req "REQ-24501-6.4.1.3-096" "REQ-24501-6.4.1.3-098" "REQ-24501-6.4.1.3-099"
   "REQ-24501-6.4.1.3-100" "REQ-24501-6.4.1.3-101" "REQ-24501-6.4.1.3-102" "REQ-24501-6.4.1.3-104"
   "REQ-24501-6.4.1.3-105"]
-def epsActions (cfg : AccCfg) (ownEbis otherEbis : List Nat) (ms : List MappedEpsBearerContext) :
+def epsActions (cfg : AccCfg) (otherEbis : List Nat) (ms : List MappedEpsBearerContext) :
     List Action :=
-  (ms.foldl (fun (acc : List MappedEpsBearerContext × List Action) c =>
-      let (seen, out) := acc
-      let ebi := c.ebi.val
-      let semantic : Option (Option Action) :=
-        if c.op != .create then some (some (.deleteEps ebi 85))
-        else if otherEbis.contains ebi then some (some (.deleteEps ebi 85))
-        else if seen.any (·.ebi == c.ebi) || ownEbis.contains ebi then some none
-        else if cfg.epsParamsInvalid c then some (some (.deleteEps ebi 85))
-        else none
-      let tft : Option Action :=
-        match cfg.tftErr c with
-        | some .semanticOperation => some (.deleteEps ebi 41)
-        | some .syntacticalOperation => some (.deleteEps ebi 42)
-        | some .pfSemantic => some (.deleteEps ebi 44)
-        | some .pfDuplicateIds | some .pfDuplicatePrecedenceOldDefault | some .pfOther =>
-          some (.deleteEps ebi 45)
-        | some .pfDuplicatePrecedenceOldNonDefault => none
-        | none => none
-      let acts : List Action :=
-        match semantic with
-        | some (some a) => [a]
-        | _ => tft.toList
-      (seen ++ [c], out ++ acts)) ([], [])).2
+  ms.flatMap fun c =>
+    let ebi := c.ebi.val
+    -- an EBI of this PDU session is no error (case 2): see `storeMapped`
+    let semantic : Bool := c.op != .create || otherEbis.contains ebi || cfg.epsParamsInvalid c
+    let tft : Option Action :=
+      match cfg.tftErr c with
+      | some .semanticOperation => some (.deleteEps ebi 41)
+      | some .syntacticalOperation => some (.deleteEps ebi 42)
+      | some .pfSemantic => some (.deleteEps ebi 44)
+      | some .pfDuplicateIds | some .pfDuplicatePrecedenceOldDefault | some .pfOther =>
+        some (.deleteEps ebi 45)
+      | some .pfDuplicatePrecedenceOldNonDefault => none
+      | none => none
+    if semantic then [.deleteEps ebi 85] else tft.toList
+
+/-- The mapped EPS bearer contexts stored after the ACCEPT, the contexts of `new` being processed
+in order: a context processed successfully replaces the stored one with the same EPS bearer
+identity; a context for which an error is diagnosed (`failed`) does not delete it. -/
+@[req "REQ-24501-6.4.1.3-097"]
+def storeMapped (failed : List Nat) (old new : List MappedEpsBearerContext) :
+    List MappedEpsBearerContext :=
+  new.foldl (fun ms c =>
+    if failed.contains c.ebi.val && ms.any (·.ebi == c.ebi) then ms
+    else ms.filter (·.ebi != c.ebi) ++ [c]) old
+
+/-- The EPS bearer identities of the mapped EPS bearer contexts of the PDU sessions other than
+`psi`: the ones a new mapped EPS bearer context cannot use. -/
+def otherSessionEbis (sessions : List (Nat × List MappedEpsBearerContext)) (psi : Nat) : List Nat :=
+  (sessions.filter (·.1 != psi)).flatMap fun p => p.2.map (·.ebi.val)
 
 /-- The QFI of the default QoS rule among the rules. -/
 def defaultQfi (rules : List QosRule) : Option Nat := (rules.find? (·.dqr)).bind QosRule.qfi?
@@ -363,7 +369,8 @@ def epcoStore (cfg : AccCfg) (old : List EpcoRx) (rx : List EpcoRx) : List EpcoR
 
 /-- The handling of the PDU SESSION ESTABLISHMENT ACCEPT by the UE, for the request of the kind `i`
 with the requested PDU session type `requested`; `old` is the PDU session context stored before
-(for a handover or the second access of an MA PDU session). -/
+(for a handover or the second access of an MA PDU session) and `otherEbis` are the EPS bearer
+identities of the mapped EPS bearer contexts of the other PDU sessions. -/
 @[req "REQ-24501-6.4.1.3-064" "REQ-24501-6.4.1.3-066" "REQ-24501-6.4.1.3-067"
   "REQ-24501-6.4.1.3-068" "REQ-24501-6.4.1.3-069" "REQ-24501-6.4.1.3-070" "REQ-24501-6.4.1.3-071"
   "REQ-24501-6.4.1.3-072" "REQ-24501-6.4.1.3-073" "REQ-24501-6.4.1.3-074" "REQ-24501-6.4.1.3-091"
@@ -372,7 +379,7 @@ with the requested PDU session type `requested`; `old` is the PDU session contex
   "REQ-24501-6.4.1.3-127" "REQ-24501-6.4.1.3-128" "REQ-24501-6.4.1.3-149" "REQ-24501-6.4.1.3-172"
   "REQ-24501-6.4.1.3-173" "REQ-24501-6.4.1.3-108"]
 def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionType)
-    (old : Stored) (m : AcceptMsg) : Result :=
+    (old : Stored) (m : AcceptMsg) (otherEbis : List Nat := []) : Result :=
   -- the stored information that is deleted before the new one is processed
   let isHandover := i.kind == .handover
   let isMaSecond := i.kind == .maOtherAccess
@@ -404,16 +411,17 @@ def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionTy
   -- no mapped context goes with the default QoS rule: the contexts are deleted and so are the EBIs
   let noneAssoc := !disaster && noneAssociatedWithDefault rules1 flows1 mappedIn
   let flows2 := if noEps || disaster || noneAssoc then flows1.map stripEbi else flows1
-  let mapped1 :=
-    if disaster then [] else base.mapped ++ mappedIn
-  let ownEbis := base.mapped.map (·.ebi.val)
   let epsActs : List Action :=
     if disaster then []
     else if noEps && stripping then
       mappedIn.map (fun c => .deleteEps c.ebi.val 85)
-    else epsActions cfg ownEbis [] mappedIn
+    else epsActions cfg otherEbis mappedIn
   let epsActs2 :=
     if noneAssoc then mappedIn.map (fun c => .deleteEps c.ebi.val 85) else epsActs
+  let failed := epsActs2.filterMap fun
+    | .deleteEps ebi _ => some ebi
+    | _ => none
+  let mapped1 := if disaster then [] else storeMapped failed base.mapped mappedIn
   let limit : List Action :=
     if cfg.releaseAtLimit && (cfg.maxRules ≤ rules1.length || cfg.maxFlows ≤ flows2.length ||
         cfg.maxFilters ≤ (rules1.map (fun r => r.filters.length)).sum)
@@ -473,45 +481,45 @@ theorem t3587_restart (t1 t : Nat) : (t3587AfterSwitchOn t1 t).isSome = true ↔
 /-- The PDU session is an always-on PDU session iff the Always-on PDU session indication IE says
 "Always-on PDU session required"; without the IE it is not. -/
 theorem handle_alwaysOn (cfg : AccCfg) (i : Intent) (req : Request) (rq : PduSessionType)
-    (old : Stored) (m : AcceptMsg) :
-    (handle cfg i req rq old m).alwaysOn = true ↔ ∃ a, m.alwaysOn = some a ∧ a.required = true := by
+    (old : Stored) (m : AcceptMsg) (oe : List Nat) :
+    (handle cfg i req rq old m oe).alwaysOn = true ↔ ∃ a, m.alwaysOn = some a ∧ a.required = true := by
   unfold handle
   cases h : m.alwaysOn with
   | none => simp
   | some a => simp
 
 theorem handle_alwaysOn_none (cfg : AccCfg) (i : Intent) (req : Request) (rq : PduSessionType)
-    (old : Stored) (m : AcceptMsg) (h : m.alwaysOn = none) :
-    (handle cfg i req rq old m).alwaysOn = false := by
+    (old : Stored) (m : AcceptMsg) (oe : List Nat) (h : m.alwaysOn = none) :
+    (handle cfg i req rq old m oe).alwaysOn = false := by
   unfold handle; simp [h]
 
 /-- The PDU session uses the control plane CIoT 5GS optimization only if the indication is included. -/
 theorem handle_cpOnly (cfg : AccCfg) (i : Intent) (req : Request) (rq : PduSessionType)
-    (old : Stored) (m : AcceptMsg) : (handle cfg i req rq old m).stored.cpOnly = m.cpOnly := by
+    (old : Stored) (m : AcceptMsg) (oe : List Nat) : (handle cfg i req rq old m oe).stored.cpOnly = m.cpOnly := by
   unfold handle; rfl
 
 /-- The received session-AMBR is stored. -/
 theorem handle_ambr (cfg : AccCfg) (i : Intent) (req : Request) (rq : PduSessionType)
-    (old : Stored) (m : AcceptMsg) : (handle cfg i req rq old m).stored.ambr = some m.ambr := by
+    (old : Stored) (m : AcceptMsg) (oe : List Nat) : (handle cfg i req rq old m oe).stored.ambr = some m.ambr := by
   unfold handle; rfl
 
 /-- A handover from non-3GPP deletes the stored QoS information before the new one is stored: after
 the handling the rules are exactly the received ones. -/
 theorem handle_handover_rules (cfg : AccCfg) (i : Intent) (req : Request) (rq : PduSessionType)
-    (old : Stored) (m : AcceptMsg) (h : i.kind = .handover) :
-    (handle cfg i req rq old m).stored.rules = m.qosRules := by
+    (old : Stored) (m : AcceptMsg) (oe : List Nat) (h : i.kind = .handover) :
+    (handle cfg i req rq old m oe).stored.rules = m.qosRules := by
   unfold handle; simp [h]
 
 /-- The second access of an MA PDU session deletes the stored QoS rules too. -/
 theorem handle_maOther_rules (cfg : AccCfg) (i : Intent) (req : Request) (rq : PduSessionType)
-    (old : Stored) (m : AcceptMsg) (h : i.kind = .maOtherAccess) :
-    (handle cfg i req rq old m).stored.rules = m.qosRules := by
+    (old : Stored) (m : AcceptMsg) (oe : List Nat) (h : i.kind = .maOtherAccess) :
+    (handle cfg i req rq old m oe).stored.rules = m.qosRules := by
   unfold handle; simp [h]
 
 /-- A new PDU session stores the rules received in addition to the stored ones (none initially). -/
-theorem handle_new_rules (cfg : AccCfg) (req : Request) (rq : PduSessionType) (m : AcceptMsg)
+theorem handle_new_rules (cfg : AccCfg) (req : Request) (rq : PduSessionType) (m : AcceptMsg) (oe : List Nat)
     (i : Intent) (h : i.kind = .new) :
-    (handle cfg i req rq {} m).stored.rules = m.qosRules := by
+    (handle cfg i req rq {} m oe).stored.rules = m.qosRules := by
   unfold handle; simp [h]
 
 /-- The lockout is only set when "IPv4v6" was requested with cause #50 / #51 and a single stack. -/

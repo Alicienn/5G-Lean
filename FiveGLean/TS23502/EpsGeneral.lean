@@ -21,17 +21,42 @@ structure Qos where
   qci : Nat
   deriving DecidableEq, Repr
 
-/-- The SMF+PGW-C may receive 5G QoS in PCC rules and policy and maps it to EPS
-QoS. -/
+/-- The 5G QoS that the SMF+PGW-C receives in PCC Rules and in PDU Session policy
+information. -/
+structure PolicyQos where
+  /-- Rule identifier and 5QI of each PCC Rule. -/
+  ruleQos : List (Nat × Nat)
+  /-- 5QI of the default QoS in the session policy. -/
+  default5qi : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The EPS QoS information mapped from it. -/
+structure EpsPolicyQos where
+  /-- Rule identifier and QoS of each PCC Rule. -/
+  rules : List (Nat × Qos)
+  /-- QoS of the default EPS bearer. -/
+  defaultBearer : Option Qos
+  deriving DecidableEq, Repr
+
+/-- The 5G QoS information of the PCC Rules and of the session policy is mapped into EPS QoS
+information. The 5QI to QCI mapping is that of clause 4.11.1.1 and Annex C, given as `qciOf`. -/
 @[req "REQ-23502-4.11.0-001" "REQ-23502-4.11.0-002" "REQ-23502-4.11.0-003"]
-def mapQos (map5qi : Nat → Nat) (fiveQi : Nat) : Qos := ⟨fiveQi, map5qi fiveQi⟩
+def mapPolicyToEps (qciOf : Nat → Nat) (p : PolicyQos) : EpsPolicyQos :=
+  ⟨p.ruleQos.map fun r => (r.1, ⟨r.2, qciOf r.2⟩),
+    p.default5qi.map fun q => ⟨q, qciOf q⟩⟩
 
 /-- URSP provisioning in EPS is an optional capability; when supported, the PCFs
 for the UE and for the PDU Session may be discovered through NRF with that
 capability, both at EPS attach and at 5GS registration. -/
-@[req "REQ-23502-4.11.0-004" "REQ-23502-4.11.0-005" "REQ-23502-4.11.0-006"]
+@[req "REQ-23502-4.11.0-005"]
 def ursppDiscovery (smfSupports : Bool) (pcfs : List (Nat × Bool)) : List Nat :=
   if smfSupports then (pcfs.filter (·.2)).map (·.1) else []
+
+/-- At initial registration in 5GS, when 5GS supports URSP provisioning in EPS, the PCFs that
+indicate the capability may be discovered through the NRF. -/
+@[req "REQ-23502-4.11.0-006"]
+def discoverPcfsAtRegistration (fiveGsSupports : Bool) (pcfs : List (Nat × Bool)) : List Nat :=
+  ursppDiscovery fiveGsSupports pcfs
 
 /-- Events at which the PCF for the PDU Session may establish the UE Policy
 Association towards the PCF for the UE. -/
@@ -49,9 +74,10 @@ def establishUePolicy (supported : Bool) (t : UrspTrigger) : Bool :=
   supported && (t == .fiveGsToEps || t == .handoverOrIdleToEps ||
     t == .bearerResourceModification)
 
-/-- Trigger on UE requested bearer resource modification. -/
+/-- A UE requested bearer resource modification is one of the triggers. -/
 @[req "REQ-23502-4.11.0-013"]
-def ueRequestedTrigger : UrspTrigger := .bearerResourceModification
+def onBearerResourceModification (supported : Bool) : Bool :=
+  establishUePolicy supported .bearerResourceModification
 
 /-- UE policy state held for a UE in EPS. -/
 structure UePolicy where
@@ -67,28 +93,62 @@ use. -/
 def storeIndication (p : UePolicy) (indication : Bool) : UePolicy :=
   { p with epsIndication := p.epsIndication || indication }
 
-/-- The PCF for the PDU Session may receive a UE Policy Container and updated
-triggers, and may establish an association towards the PCF for the UE. -/
-@[req "REQ-23502-4.11.0-010" "REQ-23502-4.11.0-011"]
-def receiveFromUePcf (p : UePolicy) (triggers : List Nat) : UePolicy :=
-  { p with associationExists := true, pcrts := triggers }
+/-- The PCF for the PDU Session may receive from the PCF for the UE a UE Policy Container,
+updated Policy Control Request Triggers, or both. -/
+@[req "REQ-23502-4.11.0-010"]
+def onUePcfMessage (p : UePolicy) (container : Option Nat) (triggers : Option (List Nat)) :
+    UePolicy × Option Nat :=
+  ({ p with pcrts := triggers.getD p.pcrts }, container)
+
+/-- To deliver URSP rules in EPS, the PCF for the PDU Session may establish a UE Policy
+Association towards the PCF for the UE. -/
+@[req "REQ-23502-4.11.0-011"]
+def establishAssociation (p : UePolicy) (chooses : Bool) : UePolicy :=
+  if p.epsIndication && chooses then { p with associationExists := true } else p
+
+/-- A UE Policy Container. -/
+structure PolicyContainer where
+  /-- The UE policy information that it carries. -/
+  information : List Nat
+  deriving DecidableEq, Repr
+
+/-- The (H-)PCF creates the UE Policy Container from the UE policy information, when there is
+some. -/
+@[req "REQ-23502-4.11.0-015" "REQ-23502-4.11.0-018"]
+def createContainer (information : List Nat) : Option PolicyContainer :=
+  if information.isEmpty then none else some ⟨information⟩
 
 /-- The (H-)PCF creates a UE policy container and, for a UE in EPS as seen from the
 RAT type of the association, sends it with an update notification. -/
-@[req "REQ-23502-4.11.0-015" "REQ-23502-4.11.0-016" "REQ-23502-4.11.0-018"
-  "REQ-23502-4.11.0-019"]
+@[req "REQ-23502-4.11.0-016" "REQ-23502-4.11.0-019"]
 def containerNotification (p : UePolicy) (container : Nat) : Option Nat :=
   if p.associationExists && p.ratIsEps then some container else none
 
-/-- Updated triggers may be provided over the UE policy association. -/
+/-- The (H-)PCF may give updated triggers over the UE Policy Association. -/
 @[req "REQ-23502-4.11.0-017"]
-def updateTriggers (p : UePolicy) (t : List Nat) : UePolicy := { p with pcrts := t }
+def provideTriggers (p : UePolicy) (triggers : List Nat) : Option UePolicy :=
+  if p.associationExists then some { p with pcrts := triggers } else none
 
-/-- The PCF for the UE may notify removal of the association; the message
-includes the delivery result trigger when the AF asked for a report. -/
-@[req "REQ-23502-4.11.0-020" "REQ-23502-4.11.0-021"]
-def removalNotification (afAskedReport : Bool) : List String :=
-  "removal" :: (if afAskedReport then ["resultOfUePolicyDeliveryViaEps"] else [])
+/-- The PCF for the UE may notify each PCF for a PDU Session that the UE Policy Association was
+removed, with `Npcf_UEPolicyControl_UpdateNotify`. -/
+@[req "REQ-23502-4.11.0-020"]
+def notifyAssociationRemoval (sessionPcfs : List Nat) (association : Nat) (chooses : Bool) :
+    List (Nat × Nat) :=
+  if chooses then sessionPcfs.map (·, association) else []
+
+/-- The message that delivers a UE Policy Container. -/
+structure ContainerDelivery where
+  /-- The container. -/
+  container : PolicyContainer
+  /-- The "Result of UE Policy Container delivery via EPS" trigger is included. -/
+  reportDeliveryResult : Bool
+  deriving DecidableEq, Repr
+
+/-- When the AF asked the PCF for the UE to report the outcome of the delivery, the delivery
+message includes the result trigger. -/
+@[req "REQ-23502-4.11.0-021"]
+def deliverContainer (container : PolicyContainer) (afAskedReport : Bool) : ContainerDelivery :=
+  ⟨container, afAskedReport⟩
 
 /-- Subscription restrictions for NR in 5GS and for the core network type. -/
 structure Restrictions where
@@ -96,9 +156,22 @@ structure Restrictions where
   fiveGcRestricted : Bool
   deriving DecidableEq, Repr
 
+/-- A restriction in the subscription of the UE. -/
+inductive RestrictionKind where
+  /-- Access restriction for NR in 5GS. -/
+  | nrIn5gs
+  /-- Restriction for the Core Network Type 5GC. -/
+  | fiveGc
+  deriving DecidableEq, Repr
+
+/-- The restrictions that the subscription may include. -/
+@[req "REQ-23502-4.11.0-022"]
+def subscriptionRestrictions (r : Restrictions) : List RestrictionKind :=
+  (if r.nrRestricted then [.nrIn5gs] else []) ++ (if r.fiveGcRestricted then [.fiveGc] else [])
+
 /-- MME and E-UTRAN use the restrictions to decide whether mobility to 5GS or to
 NR connected to 5GS is permitted. -/
-@[req "REQ-23502-4.11.0-022" "REQ-23502-4.11.0-023"]
+@[req "REQ-23502-4.11.0-023"]
 def mobilityPermitted (r : Restrictions) (toNr : Bool) : Bool :=
   !r.fiveGcRestricted && !(toNr && r.nrRestricted)
 
@@ -120,24 +193,24 @@ structure GwSelection where
 /-- The MME selects the SMF+PGW-C from the 5GC NAS support, the subscription and,
 for emergency, local configuration; it may prefer the SMF+PGW-C when the
 subscription indicates interworking for the APN. -/
-@[req "REQ-23502-4.11.0-024" "REQ-23502-4.11.0-025" "REQ-23502-4.11.0-026"]
+@[req "REQ-23502-4.11.0-024" "REQ-23502-4.11.0-026"]
 def selectGateway (s : GwSelection) : Gateway :=
   if s.emergency then
     if s.ue5gcNas || s.localConfig5gc then .combined else .standalone
   else if s.subscriptionInterworking && !s.restricted && s.ue5gcNas then .combined
   else .standalone
 
+/-- With both a PGW-C and an SMF+PGW-C available, the MME may select the SMF+PGW-C when the
+subscription indicates interworking with 5GS for the APN. -/
+@[req "REQ-23502-4.11.0-025"]
+def preferCombined (bothAvailable subscriptionInterworking chooses : Bool) : Option Gateway :=
+  if bothAvailable && subscriptionInterworking && chooses then some .combined else none
+
 /-- Identity of an SMF+PGW-C. -/
 inductive NodeIdentity where
   | fqdn (name : String)
   | ip (address : Nat)
   deriving DecidableEq, Repr
-
-/-- The identity is an FQDN or an IP address. -/
-@[req "REQ-23502-4.11.0-027"]
-def identityKind : NodeIdentity → Bool
-  | .fqdn _ => true
-  | .ip _ => false
 
 /-- A UE with N1 mode disabled may still allocate a PDU Session ID and send it in
 PCO. -/
@@ -165,28 +238,62 @@ def rejectForNssaa (supported : List Snssai) : Bool :=
 
 /-- Without 5GC NAS, the SMF+PGW-C proceeds as above or takes any S-NSSAI of the
 APN. -/
-@[req "REQ-23502-4.11.0-037"]
 def legacySnssai (useRule : Bool) (usable apnSlices : List Snssai) : Option Snssai :=
   if useRule then usable.head? else apnSlices.head?
+
+/-- For a UE with a 5GS subscription but no 5GC NAS on E-UTRAN, when both the SMF+PGW-C and the
+APN have more than one S-NSSAI, the S-NSSAI is chosen as above or is any one of the APN. -/
+@[req "REQ-23502-4.11.0-037"]
+def snssaiForLegacyUe (has5gsSubscription ue5gcNas viaEutran useRule : Bool)
+    (supported usable apnSlices : List Snssai) : Option Snssai :=
+  if has5gsSubscription && !ue5gcNas && viaEutran && 1 < supported.length &&
+      1 < apnSlices.length then
+    legacySnssai useRule usable apnSlices
+  else none
 
 /-- ECS addresses exchanged in the PCO. -/
 structure EcsInfo where
   addresses : List Nat
   deriving DecidableEq, Repr
 
+/-- What the UE puts in the PCO about ECS addresses. -/
+structure EcsPco where
+  /-- It can receive ECS addresses over NAS and pass them to the EEC. -/
+  receivesOverNas : Bool
+  deriving DecidableEq, Repr
+
+/-- A UE that hosts an EEC may indicate in the PCO that it can receive ECS addresses over NAS
+and pass them to the EEC. -/
+@[req "REQ-23502-4.11.0-031"]
+def uePcoIndication (hostsEec chooses : Bool) : EcsPco := ⟨hostsEec && chooses⟩
+
+/-- When the UE indicated the ability, the SMF+PGW-C may give it the ECS Address Configuration
+Information in the PCO. -/
+@[req "REQ-23502-4.11.0-032"]
+def ecsProvision (pco : EcsPco) (chooses : Bool) (information : EcsInfo) : Option EcsInfo :=
+  if pco.receivesOverNas && chooses then some information else none
+
+/-- A bearer modification that carries a PCO. -/
+structure PcoModification where
+  /-- The updated ECS information in the PCO. -/
+  information : EcsInfo
+  /-- The procedure updates the bearer QoS. -/
+  updatesBearerQos : Bool
+  deriving DecidableEq, Repr
+
+/-- The SMF+PGW-C may send updated ECS information by the bearer modification procedure without
+a bearer QoS update. -/
+@[req "REQ-23502-4.11.0-034"]
+def ecsUpdateModification (chooses : Bool) (updated : EcsInfo) : Option PcoModification :=
+  if chooses then some ⟨updated, false⟩ else none
+
 /-- A UE hosting EEC may indicate ECS support in the PCO; the SMF+PGW-C then may
 give the configuration, derived from local configuration, location or
 subscription. -/
-@[req "REQ-23502-4.11.0-031" "REQ-23502-4.11.0-032" "REQ-23502-4.11.0-033"]
+@[req "REQ-23502-4.11.0-033"]
 def ecsAnswer (ueSupports : Bool) (config location subscription : List Nat) :
     Option EcsInfo :=
   if ueSupports then some ⟨config ++ location ++ subscription⟩ else none
-
-/-- An update of the addresses can be sent with a bearer modification without
-bearer QoS update. -/
-@[req "REQ-23502-4.11.0-034"]
-def ecsUpdate (old new : EcsInfo) : Option (EcsInfo × Bool) :=
-  if old == new then none else some (new, false)
 
 /-- With a 5GS subscription the SMF may be configured to fetch the IP index and
 the user plane security policy from the UDM. -/
@@ -196,6 +303,14 @@ def udmFetch (fiveGsSubscription ipIndex upPolicy : Bool) : List String :=
     (if ipIndex then ["ipIndex"] else []) ++ (if upPolicy then ["upSecurityPolicy"] else [])
   else []
 
+/-- When handover between EPS and EPC/ePDG is required and the operator configured it, the
+SMF+PGW-C gets from the UDM the PDU Session IDs already registered for the UE
+(`Nudm_UECM_Get`). -/
+@[req "REQ-23502-4.11.0-039" "REQ-23502-4.11.0-040"]
+def queryRegisteredIds (epdgHandoverRequired configured : Bool) (udmGet : Unit → List Nat) :
+    Option (List Nat) :=
+  if epdgHandoverRequired && configured then some (udmGet ()) else none
+
 /-- No 5GS related parameter is given to a UE without 5GC NAS. -/
 @[req "REQ-23502-4.11.0-038"]
 def fiveGsParameters (ue5gcNas : Bool) (params : List Nat) : List Nat :=
@@ -204,7 +319,7 @@ def fiveGsParameters (ue5gcNas : Bool) (params : List Nat) : List Nat :=
 /-- With handover to EPC/ePDG the SMF+PGW-C may ask the UDM for registered PDU
 Session IDs and picks one that does not collide, outside the values a UE with 5GC
 NAS can create: the core network uses 64 and above (TS 24.007 11.2.3.1b). -/
-@[req "REQ-23502-4.11.0-039" "REQ-23502-4.11.0-040" "REQ-23502-4.11.0-041"]
+@[req "REQ-23502-4.11.0-041"]
 def freshSessionId (registered : List Nat) : Nat := (registered.foldl max 63) + 1
 
 theorem le_foldl_max (l : List Nat) (a : Nat) : a ≤ l.foldl max a ∧
@@ -233,25 +348,30 @@ theorem freshSessionId_reserved (l : List Nat) : 64 ≤ freshSessionId l := by
   unfold freshSessionId
   omega
 
-/-- An SMF+PGW-C may support L2TP as in clause 4.3.2.4. -/
-@[req "REQ-23502-4.11.0-042"]
-def supportsL2tp (configured : Bool) : Bool := configured
-
 /-- With UP integrity required, the MME reports whether UE, eNB and MME support
 user plane integrity protection. -/
 @[req "REQ-23502-4.11.0-043"]
 def upIntegritySupport (ue enb mme : Bool) : Bool := ue && enb && mme
 
-/-- If the URSP-in-EPS negotiation failed, the UE retries on the next PDN
-connectivity request until it succeeds; then it stops while that connection
-lives. -/
+/-- The UE includes the URSP-in-EPS indication again until a negotiation succeeded on a PDN
+connection that is not released. -/
 @[req "REQ-23502-4.11.0-044"]
-def includeUrsppIndication (succeededAndKept : Bool) : Bool := !succeededAndKept
+def repeatUrspIndication (succeeded connectionReleased : Bool) : Bool :=
+  !(succeeded && !connectionReleased)
 
-/-- On a DN-AAA request the SMF+PGW-C does not release the connection itself; the
-DN-AAA decides. -/
+/-- What the DN-AAA Server answers to the SMF+PGW-C. -/
+inductive DnAaaDecision where
+  /-- Release the session. -/
+  | release
+  /-- Keep it. -/
+  | keep
+  deriving DecidableEq, Repr
+
+/-- After a re-authentication request that cannot be served in EPS, the SMF+PGW-C does not
+release the PDN connection by itself: only a release request of the DN-AAA Server does. -/
 @[req "REQ-23502-4.11.0-045"]
-def smfReleasesOnAaaReply (aaaRequestsRelease : Bool) : Bool := aaaRequestsRelease
+def releaseAfterReauthInEps (decision : Option DnAaaDecision) : Bool :=
+  decision == some .release
 
 /-- When interworking becomes supported and a standalone PGW was selected, the MME
 may disconnect with reactivation required. -/
@@ -259,9 +379,17 @@ may disconnect with reactivation required. -/
 def reactivate (nowSupported : Bool) (current : Gateway) (choose : Bool) : Bool :=
   nowSupported && current == .standalone && choose
 
-/-- An SMF+PGW-C registered with the UDM deregisters during PDN connection
-release. -/
+/-- A step of the PDN Connection Release. -/
+inductive ReleaseStep where
+  /-- Release of the bearers. -/
+  | bearers
+  /-- `Nudm_UECM_Deregistration`. -/
+  | udmDeregistration
+  deriving DecidableEq, Repr
+
+/-- An SMF+PGW-C that registered with the UDM deregisters during the PDN Connection Release. -/
 @[req "REQ-23502-4.11.0-047"]
-def deregisterOnRelease (registered : Bool) : Bool := registered
+def pdnReleaseSteps (registeredWithUdm : Bool) : List ReleaseStep :=
+  if registeredWithUdm then [.bearers, .udmDeregistration] else [.bearers]
 
 end FiveGLean.TS23502.EpsGeneral

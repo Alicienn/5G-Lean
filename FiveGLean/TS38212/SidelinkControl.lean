@@ -327,10 +327,22 @@ theorem sci2c_request_le_provide (nSubch : Nat) (rbSets : Option Nat) (nPeriods 
   unfold sci2cRequestSize sci2cProvideSize
   cases rbSets <;> cases b <;> simp <;> omega
 
-/-- Format 2-D: the payload of the embedded format 2-A or 2-B is padded to the larger of the
-two. -/
-@[req "REQ-38212-8.4.1.4-012" "REQ-38212-8.4.1.4-014"]
+/-- Format 2-D: the width of the embedded SCI format payload for format 2-A or 2-B, the larger of
+the two payload sizes. -/
 def embeddedBits (mu : Nat) (cot : Bool) : Nat := max (sci2aSize cot mu) sci2bSize
+
+/-- The embedded SCI format payload field with format 2-A or 2-B: the fields of the embedded
+format, followed by the padding bits that bring it to `embeddedBits`. The clause does not give
+the value of a padding bit, hence `pad`. -/
+@[req "REQ-38212-8.4.1.4-012" "REQ-38212-8.4.1.4-014"]
+def embeddedPayload (mu : Nat) (cot pad : Bool) (fields : List Bool) : List Bool :=
+  fields ++ List.replicate (embeddedBits mu cot - fields.length) pad
+
+theorem length_embeddedPayload (mu : Nat) (cot pad : Bool) (fields : List Bool)
+    (h : fields.length ≤ embeddedBits mu cot) :
+    (embeddedPayload mu cot pad fields).length = embeddedBits mu cot := by
+  simp [embeddedPayload]
+  omega
 
 /-- Without COT sharing the embedded payload of format 2-D has the size of format 2-B. -/
 theorem embeddedBits_no_cot (mu : Nat) : embeddedBits mu false = sci2bSize := by

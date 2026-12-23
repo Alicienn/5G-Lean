@@ -301,7 +301,6 @@ def Qer.rateForDir (q : Qer) : FlowDir → BitrateLimit
 
 /-- Enforce a QER's MBR cap in `dir`: if `currentBytes + pkt.sizeBytes` exceeds `mbr`,
 discard the packet; otherwise forward it. -/
-@[req "REQ-29244-7.5.2.5-006" "REQ-29244-7.5.4.5-007"]
 def enforceQerBitrate (q : Qer) (dir : FlowDir) (currentBytes : Nat) (pkt : PccPacket) :
     ForwardVerdict :=
   match (q.rateForDir dir).mbr with
@@ -1299,7 +1298,6 @@ def deactivatePredefinedRulesByName (pdr : PccPdr) (namesToDeactivate : List Str
 
 /-- Deactivation request removing predefined FAR/URR/QER IDs via Remove FAR/URR/QER IEs
 in a PFCP Session Modification Request. -/
-@[req "REQ-29244-5.4.9-018"]
 def removePredefinedRuleIds (pdr : PccPdr)
     (removeFarIds removeUrrIds removeQerIds : List RuleId) : PccPdr :=
   { pdr with
@@ -1338,7 +1336,6 @@ def attachChargingUrrs (pdrs : List PccPdr) (targetId : Option String) (urrIds :
 
 /-- Provision an online or converged charging URR with Volume/Time Quota and optional
 Volume/Time Threshold (clause 5.4.10). -/
-@[req "REQ-29244-5.4.10-006"]
 def provisionOnlineQuotaUrr (urrId : RuleId) (tuple : ChargingKeyTuple)
     (volQuota timeQuota volThreshold timeThreshold : Option Nat)
     (isFinal : Bool := false) (stopOnExhaust : Bool := true) : UrrConfig :=
@@ -1693,7 +1690,6 @@ def updateFarTransportMarking (far : Far) (newDscp : Nat) : Far :=
 
 /-- Select DSCP from Extended Transport Level Marking IEs based on PDU Set Importance
 (5GC PSA UPF supporting PDUSM and PSITLM). -/
-@[req "REQ-29244-5.4.13-004"]
 def selectPsiDscp (pdusmSupported psitlmSupported : Bool) (entries : List ExtendedTlmEntry)
     (psi : Option Nat) : Option Nat :=
   if !(pdusmSupported && psitlmSupported) then none
@@ -1715,7 +1711,7 @@ def applyTransportMarking (far : Far) (pdusmSupported psitlmSupported : Bool)
 1. If TLMIP = 1 in Transport Level Marking Indications IE, derive from incoming DSCP.
 2. Else if Transport Level Marking IE is provided, use its DSCP.
 3. Else use pre-configured logic. -/
-@[req "REQ-29244-5.4.13-005" "REQ-29244-5.4.13-006" "REQ-29244-5.4.13-007"]
+@[req "REQ-29244-5.4.13-007"]
 def deriveIntermTlm (far : Far) (incomingDscp : Option Nat)
     (preconfLogic : Option Nat → Option Nat) : Option Nat :=
   match far.tlmIndications with
@@ -2014,8 +2010,7 @@ def provisionPacketRateControl (existingPdrs : List PccPdr) (qerId : RuleId)
 
 /-- Build the Packet Rate Status report for a QER upon PFCP session release.
 Reported iff RCSR is set in QER Control Indications. -/
-@[req "REQ-29244-5.4.15.2-012" "REQ-29244-5.4.15.2-013" "REQ-29244-8.2.174-002"
-  "REQ-29244-5.4.15.2-007"]
+@[req "REQ-29244-5.4.15.2-012" "REQ-29244-5.4.15.2-013" "REQ-29244-5.4.15.2-007"]
 def sessionReleasePacketRateReport (q : Qer) (st : PacketRateState) :
     Option (RuleId × PacketRateStatus) :=
   if q.controlIndications.rcsr then

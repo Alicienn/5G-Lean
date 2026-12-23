@@ -122,6 +122,8 @@ end LossyN4
 
 open LossyN4
 
+set_option maxHeartbeats 1000000 in
+-- The whole UE and SMF session state is compared at every step.
 theorem n4_session_check :
     Explore.check succ safeL sessionDone 60 (.of sessionStart 3) = true := by
   decide

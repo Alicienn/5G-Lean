@@ -221,4 +221,19 @@ def b68 : Option Bar := Bar.ofReject ⟨68⟩ plmn1 [] none (some 10) (some 20)
 #guard ladnBlocked true false
 #guard !ladnBlocked true true
 
+/-! ## Timers of the same key in other networks -/
+
+def general (nets : List Net) (status : Status := .running 30) : Entry :=
+  { kind := .general, dnn := some 7, snssai := some 1, nets := some nets, status := status }
+
+-- a timer started in another PLMN does not stop the one of the first PLMN
+#guard (Store.start [general [.plmn 1]] (general [.plmn 2])).map (·.nets)
+  == [some [.plmn 1], some [.plmn 2]]
+#guard (Store.apply [general [.plmn 1, .plmn 2]] (general [.plmn 2]) .zero).map (·.nets)
+  == [some [.plmn 1]]
+#guard Store.apply [general [.plmn 1]] (general [.plmn 1]) .zero == []
+-- an update of the SNPN entry stops the timer applied to its equivalent SNPNs too
+#guard Store.snpnEntryUpdated [general [.snpn 1 2, .snpn 3 2]] 1 2 == []
+#guard (Store.snpnEntryUpdated [general [.snpn 3 2]] 1 2).length == 1
+
 end FiveGLean.TS24501.SM.EstAbn.Tests

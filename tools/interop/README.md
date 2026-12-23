@@ -3,7 +3,7 @@
 ## Replaying (no Docker needed)
 
 `traces/<name>.tsv` holds one message per line: packet number, protocol (`ngap`, `pfcp`, `gtpu`,
-`sbi`), source, destination and the octets in hexadecimal (for SBI, a JSON object). They come from our
+`sbi`; `s1ap`, `gtpv2`, `diam` in the EPS captures), source, destination and the octets in hexadecimal (for SBI, a JSON object). They come from our
 own lab runs; the subscriber keys are the public test values of TS 35.207 test set 1.
 
 `lake exe interop` (after generating the ASN.1 schemas, see `tools/README.md`) replays them.
@@ -41,7 +41,20 @@ CORE=free5gc F5GC_BIN=/tmp/free5gc PACKETRUSHER=/tmp/packetrusher tools/interop/
 The captures of that core are named `free5gc_<scenario>`.
 
 The failed handovers (`ho_refused`, `ho_cancelled`, `ho_expired`) use the same binary:
-`lab/packetrusher_faults.patch` adds the failures, selected by the scenario.
+`lab/packetrusher_faults.patch` adds the failures, selected by the scenario. The same patch makes
+pagings get lost in `paging_lost` and `paging_silent` (Open5GS only). `auth_mac_failure`,
+`auth_resync` and `plmn_rejected` change only the configuration of PacketRusher or of the AMF
+(Open5GS only).
+
+The `eps_` captures come from a 4G lab: Open5GS as EPC and the eNB and UE of srsRAN 4G
+(`gradiant/srsran-4g:23_11`), joined by srsRAN's ZeroMQ radio, so no radio hardware is needed:
+
+```
+tools/interop/lab/run_eps_lab.sh <output directory>
+```
+
+It takes `eps_session`, `eps_wrong_key` and `eps_wrong_apn`, and uses the same `SCTP_SHIM` for S1AP.
+`InteropHarness/Eps.lean` replays them.
 
 On a kernel without SCTP (some cloud containers) build `sctp_shim.c` and pass it in `SCTP_SHIM`:
 it carries NGAP over TCP for Open5GS and UERANSIM. PacketRusher is then built with `lab/sctp_over_tcp/`

@@ -139,7 +139,7 @@ theorem applied_access_involutive (f : Flow) : applied .access (applied .access 
 abbrev SdfStore := List (Nat × Flow)
 
 /-- The first provisioning carries the definition with a new identifier. -/
-@[req "REQ-29244-5.2.1A.3-001" "REQ-29244-5.2.1A.3-002"]
+@[req "REQ-29244-5.2.1A.3-002" "REQ-29244-8.2.5-023"]
 def SdfStore.define (s : SdfStore) (id : Nat) (f : Flow) : Option SdfStore :=
   if (s.map (·.1)).contains id then none else some ((id, f) :: s)
 
@@ -270,7 +270,7 @@ def defaultFunctionality (steeredByMptcp steeredByMpquic : Bool) (other : Functi
 
 /-- Downlink split in percent over 3GPP access: the provisioned weight, unless the
 UPF may adjust it autonomously. -/
-@[req "REQ-29244-5.2.7.1-020" "REQ-29244-5.2.7.1-021"]
+@[req "REQ-29244-5.2.7.1-021"]
 def downlinkShare (m : Mar) (weight : Nat) (upfChoice : Nat) (available3gpp availableN3gpp : Bool) :
     Nat :=
   if !available3gpp then 0
@@ -289,7 +289,7 @@ def srrComplete (directReporting hasDirectInfo ueLevel hasReportingControl : Boo
   (!directReporting || hasDirectInfo) && (!ueLevel || hasReportingControl)
 
 /-- A control IE of null length stops its event. -/
-@[req "REQ-29244-5.2.8.2.1-005" "REQ-29244-5.2.8.2.1-006"]
+@[req "REQ-29244-5.2.8.2.1-006"]
 def Srr.update (s : Srr) (event : Nat) (control : List UInt8) : Srr :=
   if control.isEmpty then s.filter (·.1 != event)
   else (event, control) :: s.filter (·.1 != event)
