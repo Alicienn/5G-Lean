@@ -596,7 +596,7 @@ def t3447Backoff (c : AmfCtx) : BackoffTimer := timer3OfSeconds c.t3447Remaining
 /-- The back-off timer of a reply: the configured value of a congestion control case, the
 remaining time of T3447 for the T3447 case (a "may" for a 5GSM message), the Back-off timer value
 IE of case h4 and h6 (always included), and the optional back-off timer of cause #91. -/
-@[req "REQ-24501-5.4.5.2.4-007" "REQ-24501-5.4.5.3.2-060"]
+@[req "REQ-24501-5.4.5.3.2-060"]
 def backoffFor (cfg : AmfCfg) (c : AmfCtx) : NotFwd → Option BackoffTimer
   | .congestion .t3447 => if cfg.includeT3447Backoff then some (t3447Backoff c) else none
   | .congestion k => some (cfg.backoff k)
@@ -641,10 +641,10 @@ default S-NSSAI of the subscription that is in the allowed NSSAI, else the opera
 choice in the allowed NSSAI. With two or more S-NSSAIs and no default in the allowed NSSAI the
 text selects nothing. -/
 @[req "REQ-24501-5.4.5.2.3-004" "REQ-24501-5.4.5.2.3-005" "REQ-24501-5.4.5.2.3-006"
-  "REQ-24501-5.4.5.2.3-007" "REQ-24501-5.4.5.2.3-039" "REQ-24501-5.4.5.2.3-040"
-  "REQ-24501-5.4.5.2.3-041" "REQ-24501-5.4.5.2.3-042" "REQ-24501-5.4.5.2.5-005"
-  "REQ-24501-5.4.5.2.5-006" "REQ-24501-5.4.5.2.5-007" "REQ-24501-5.4.5.2.5-017"
-  "REQ-24501-5.4.5.2.5-018" "REQ-24501-5.4.5.2.5-019"]
+  "REQ-24501-5.4.5.2.3-007" "REQ-24501-5.4.5.2.3-040" "REQ-24501-5.4.5.2.3-041"
+  "REQ-24501-5.4.5.2.3-042" "REQ-24501-5.4.5.2.5-005" "REQ-24501-5.4.5.2.5-006"
+  "REQ-24501-5.4.5.2.5-007" "REQ-24501-5.4.5.2.5-017" "REQ-24501-5.4.5.2.5-018"
+  "REQ-24501-5.4.5.2.5-019"]
 def selectFromAllowed (cfg : AmfCfg) (c : AmfCtx) (aos : Bool) : Option SNssai :=
   match c.allowedNssai with
   | [] => none
@@ -698,8 +698,8 @@ configured SMF the onboarding S-NSSAI and DNN are used, if any; with a configure
 S-NSSAI nor DNN the configured SMF is selected; with a configured SMF and the S-NSSAI, the DNN or
 both, local policy decides. When the onboarding data has none of the three, the handling is
 implementation specific: the normal rules apply. -/
-@[req "REQ-24501-5.4.5.2.3-016" "REQ-24501-5.4.5.2.3-017" "REQ-24501-5.4.5.2.3-018"
-  "REQ-24501-5.4.5.2.3-019" "REQ-24501-5.4.5.2.3-020"]
+@[req "REQ-24501-5.4.5.2.3-017" "REQ-24501-5.4.5.2.3-018" "REQ-24501-5.4.5.2.3-019"
+  "REQ-24501-5.4.5.2.3-020"]
 def selectOnboarding (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : Selection :=
   let o := cfg.onboardingData
   let n := selectNormal cfg c m .fresh
@@ -746,8 +746,7 @@ def requestedDnn (c : AmfCtx) (m : UlNasTransport) : Option Dnn :=
 if it differs, the UE presence in the LADN service area for a LADN DNN, and the onboarding
 indication. The MA PDU session information is not forwarded for a LADN DNN. -/
 @[req "REQ-24501-5.4.5.2.3-023" "REQ-24501-5.4.5.2.3-038" "REQ-24501-5.4.5.2.3-045"
-  "REQ-24501-5.4.5.2.5-011" "REQ-24501-5.4.5.2.5-023" "REQ-24501-5.4.5.2.5-041"
-  "REQ-24501-5.4.5.2.5-042"]
+  "REQ-24501-5.4.5.2.5-041" "REQ-24501-5.4.5.2.5-042"]
 def smfFwd (c : AmfCtx) (m : UlNasTransport) (sel : Selection) (exemption : Option Exemption := none) :
     SmfFwd :=
   { msg := m.payload.encode,
