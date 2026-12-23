@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.ListRules
 
 /-!
 # TS 38.331 clause 6.2.2: field descriptions of the RRC messages
@@ -264,18 +265,6 @@ layers. -/
 def mayRedirectAndSuspend (capable answersResume fromNas : Bool) : Bool :=
   capable && answersResume && fromNas
 
-/-- The CG-SDT type 1 configurations that a logical channel may use: with
-`configuredGrantType1Allowed` exactly those of the list, without it none. -/
-@[req "REQ-38331-6.2.2-034"]
-def cgSdtType1For (type1Allowed : Bool) (listed type1 : List Nat) : List Nat :=
-  if type1Allowed then type1.filter listed.contains else []
-
-/-- Without `configuredGrantType1Allowed` the list names no type 1
-configuration. -/
-@[req "REQ-38331-6.2.2-034"]
-def cgSdtListValid (type1Allowed : Bool) (listed type1 : List Nat) : Bool :=
-  type1Allowed || listed.all fun c => !type1.contains c
-
 /-- The UE may adjust the timing advance and the stored RSRP by itself after a
 cell reselection within the validity area, when the field enables it. -/
 @[req "REQ-38331-6.2.2-035"]
@@ -396,18 +385,20 @@ def accessCategory1Info {α : Type} (r16 legacy : Option α) : Option α := r16.
 
 /-! ## `SidelinkUEInformationNR` -/
 
-/-- A list extension has the entries of the base list, in the same order. -/
+/-- A list extension has one entry per entry of the base list, in the same
+order: the two are read entry by entry. -/
 @[req "REQ-38331-6.2.2-062" "REQ-38331-6.2.2-063" "REQ-38331-6.2.2-064"
   "REQ-38331-6.2.2-066"]
-def parallelList {α β : Type} (base : List α) (ext : Option (List β)) : Bool :=
-  ext.all fun e => e.length == base.length
+def parallelList {α β : Type} (base : List α) (ext : Option (List β)) :
+    Option (List (α × Option β)) :=
+  ListRules.paired base ext
 
 /-- The second positioning list: one synchronisation type per frequency of
-`sl-PosTxInterestedFreqList2`. -/
+`sl-PosTxInterestedFreqList2`, in the same order. -/
 @[req "REQ-38331-6.2.2-067"]
-def secondSyncListValid {α : Type} (interestedFreqList2 : List Nat)
-    (syncTypes2 : Option (List α)) : Bool :=
-  parallelList interestedFreqList2 syncTypes2
+def secondSyncList {α : Type} (interestedFreqList2 : List Nat) (syncTypes2 : Option (List α)) :
+    Option (List (Nat × Option α)) :=
+  ListRules.paired interestedFreqList2 syncTypes2
 
 /-- Frequencies interested in gaps are among those of interest. -/
 @[req "REQ-38331-6.2.2-061" "REQ-38331-6.2.2-065"]
@@ -562,11 +553,11 @@ theorem at_least_one_good_ssb (t : Option Int) (s : List Int) : 1 ≤ numberOfGo
   Nat.le_max_left _ _
 
 /-- `perRAInfoList-v1660` and `-v1800` have one entry for each entry of
-`perRAInfoList-r16`. -/
+`perRAInfoList-r16`, in the same order. -/
 @[req "REQ-38331-6.2.2-088"]
-def perRaInfoListsValid {α β γ : Type} (base : List α) (v1660 : Option (List β))
-    (v1800 : Option (List γ)) : Bool :=
-  parallelList base v1660 && parallelList base v1800
+def perRaInfoLists {α β γ : Type} (base : List α) (v1660 : Option (List β))
+    (v1800 : Option (List γ)) : Option (List (α × Option β) × List (α × Option γ)) :=
+  (ListRules.paired base v1660).bind fun a => (ListRules.paired base v1800).map (a, ·)
 
 /-- Times are capped at 48 hours. -/
 @[req "REQ-38331-6.2.2-089"]

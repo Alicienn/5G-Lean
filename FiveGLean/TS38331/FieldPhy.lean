@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.ListRules
 
 /-!
 # TS 38.331 clause 6.3.2: physical layer configuration fields
@@ -112,7 +113,9 @@ def referenceCellValid (isSCell isPSCell activated : Bool) : Bool :=
 /-- The extended band list has one entry per entry of the original, in the
 same order. -/
 @[req "REQ-38331-6.3.2-145" "REQ-38331-6.3.2-150"]
-def bandListsValid (base extended : List Nat) : Bool := base.length == extended.length
+def bandEntries {α : Type} (frequencyBandList : List Nat) (v1760 : Option (List α)) :
+    Option (List (Nat × Option α)) :=
+  ListRules.paired frequencyBandList v1760
 
 structure UlCarrierNs where
   /-- NS_55 or NS_57 is applicable for this carrier. -/
@@ -220,13 +223,30 @@ inductive DlBwp where
   | initial
   deriving Repr, DecidableEq
 
-/-- The BWP where an (e)RedCap UE that is not connected receives MCCH, MTCH,
-other system information and SIB1: the initial BWP when the RedCap one lacks the
-CD-SSB or CORESET#0. -/
+/-- What an (e)RedCap UE that is not connected receives by broadcast. -/
+inductive Broadcast where
+  | mcch
+  | mtch
+  | otherSystemInformation
+  | sib1
+  deriving Repr, DecidableEq
+
+def Broadcast.searchSpace : Broadcast → String
+  | .mcch => "searchSpaceMCCH"
+  | .mtch => "searchSpaceMTCH"
+  | .otherSystemInformation => "searchSpaceOtherSystemInformation"
+  | .sib1 => "searchSpaceSIB1"
+
+/-- The search space and the BWP where an (e)RedCap UE in RRC_IDLE or
+RRC_INACTIVE receives MCCH, MTCH, other system information and SIB1: the initial
+BWP when the RedCap one lacks the CD-SSB or CORESET#0. -/
 @[req "REQ-38331-6.3.2-250" "REQ-38331-6.3.2-251" "REQ-38331-6.3.2-252"
   "REQ-38331-6.3.2-253"]
-def broadcastBwp (redCapBwpHasCdSsbAndCoreset0 : Bool) : DlBwp :=
-  if redCapBwpHasCdSsbAndCoreset0 then .redCapInitial else .initial
+def broadcastReception (idleOrInactive redCapBwpHasCdSsbAndCoreset0 : Bool) (what : Broadcast) :
+    Option (String × DlBwp) :=
+  if idleOrInactive then
+    some (what.searchSpace, if redCapBwpHasCdSsbAndCoreset0 then .redCapInitial else .initial)
+  else none
 
 @[req "REQ-38331-6.3.2-423"]
 def coresetId (base : Nat) (r16 : Option Nat) : Nat := r16.getD base

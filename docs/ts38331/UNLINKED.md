@@ -75,3 +75,10 @@ moved.
 |---|---|
 | 10.2-001, 10.4-001 | lead-ins of a list |
 | 6.3.5-006 | the unit of the sidelink DRX timers is not modelled: the declaration was an addition |
+
+## Removed by the third review outside clause 5
+
+| Sentences | Why |
+|---|---|
+| 6.3.2-299, 6.3.2-313 | the sentences bound the pathloss reference signals by `maxNrofPUCCH-PathlossReference-RSs` and `maxNrofPUSCH-PathlossReferenceRSs` (4), while the list extensions of later releases hold up to 64: the text and the ASN.1 do not agree, and the declaration compared two free numbers |
+
