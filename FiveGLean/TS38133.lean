@@ -21,6 +21,7 @@ import FiveGLean.TS38133.UplinkTci
 import FiveGLean.TS38133.MultiTrpAndPreMg
 import FiveGLean.TS38133.MeasurementCapability
 import FiveGLean.TS38133.GapConfiguration
+import FiveGLean.TS38133.GapVariants
 import FiveGLean.TS38133.TxTiming
 import FiveGLean.TS38133.TxAdjust
 import FiveGLean.TS38133.TimerTa
