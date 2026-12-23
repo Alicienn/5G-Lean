@@ -27,6 +27,13 @@ def labSubscriber : Subscriber :=
     op := hex "cdc202d5123e20f62b6d676ac72cb318"
     servingNetwork := "5G:mnc070.mcc999.3gppnetwork.org" }
 
+/-- The subscriber data in the USIM of the UE of a capture: the lab gives the UE of
+`wrong_key` a key that differs in the last bit from the one of the network. -/
+def ueSubscriber (capture : String) : Subscriber :=
+  if capture == "wrong_key" then
+    { labSubscriber with k := hex "465b5ce8b199b49faa5f0a2ee238a6bd" }
+  else labSubscriber
+
 def words (l : String) : List String := (l.splitOn " ").filter (· != "")
 
 /-- The content of a fixture line: its last field. -/
@@ -57,8 +64,8 @@ def mutate (lines : List String) (kind packet : String) (args : List String) :
       if isPacket packet l then second else if isPacket other l then target else l)
   | _, _ => throw "unknown mutation"
 
-def failuresOf (rule : String) (lines : List String) : Nat :=
-  ((replay labSubscriber ("\n".intercalate lines)).filter fun c => !c.ok && c.rule == rule).size
+def failuresOf (capture rule : String) (lines : List String) : Nat :=
+  ((replay labSubscriber (ueSubscriber capture) ("\n".intercalate lines)).filter fun c => !c.ok && c.rule == rule).size
 
 /-- Every mutation must add a failure of its rule. -/
 def checkMutations (dir : String) : IO Nat := do
@@ -75,7 +82,7 @@ def checkMutations (dir : String) : IO Nat := do
         IO.println s!"mutation `{l}`: {e}"
         problems := problems + 1
       | .ok mutated =>
-        if failuresOf rule mutated ≤ failuresOf rule lines then
+        if failuresOf capture rule mutated ≤ failuresOf capture rule lines then
           IO.println s!"mutation `{l}`: not detected by {rule}"
           problems := problems + 1
     | _ => pure ()
@@ -91,7 +98,7 @@ def main (args : List String) : IO UInt32 := do
     | _ => none) |>.eraseDups
   let mut problems := 0
   for name in captures do
-    let checks := replay labSubscriber (← IO.FS.readFile s!"{dir}/{name}.tsv")
+    let checks := replay labSubscriber (ueSubscriber name) (← IO.FS.readFile s!"{dir}/{name}.tsv")
     let failures := checks.filter (!·.ok)
     let known := expected.filterMap fun
       | ["fail", c, p, rule] => if c == name then some (p.toNat!, rule) else none
