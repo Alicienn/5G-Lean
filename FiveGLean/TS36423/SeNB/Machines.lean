@@ -275,7 +275,7 @@ theorem required_refused_when_pending (s : MeNbUe) (a c : Bool) (l : List ErabId
   simp [MeNbUe.onRequired, h]
 
 /-- An unknown E-RAB to release does not get confirmed. -/
-@[req "REQ-36423-8.6.4.4-003" "REQ-36423-8.6.4.4-002"]
+@[req "REQ-36423-8.6.4.4-003"]
 theorem required_unknown (s : MeNbUe) (a c : Bool) (l : List ErabId) (i : ErabId)
     (hi : i ∈ l) (hs : i ∉ s.erabs) : MeNbAction.confirm ∉ (s.onRequired a c l).2 := by
   have h : l.any (fun i => !s.erabs.contains i) = true :=
@@ -285,6 +285,15 @@ theorem required_unknown (s : MeNbUe) (a c : Bool) (l : List ErabId) (i : ErabId
   split
   · simp
   · simp
+
+/-- Nothing is confirmed while the SeNB lacks the latest MCG configuration. -/
+@[req "REQ-36423-8.6.4.4-002"]
+theorem required_stale (s : MeNbUe) (a : Bool) (l : List ErabId) :
+    MeNbAction.confirm ∉ (s.onRequired a true l).2 := by
+  unfold MeNbUe.onRequired
+  split
+  · simp
+  · split <;> simp
 
 /-- Releasing the SeNB ends the pending preparation and the prepared modification. Without the
 SeNB UE X2AP ID, the resources at the SeNB count as fully released. -/
@@ -409,9 +418,9 @@ def modificationForwarding (proposed accepted : Bool) (tunnel : Tunnel) : Option
 theorem modification_options (p : SenbPolicy) (ids : List ErabId) (e : ScgErab) (a : Admitted)
     (h : admitErab p ids e = .ok a) :
     a.lipa = e.correlationId ∧ a.sipto = e.siptoCorrelationId ∧
-      a.headerCompression = !(e.nonIp && p.supportsHeaderOption) :=
-  ⟨(admitErab_options p ids e a h).2.1, (admitErab_options p ids e a h).2.2.1,
-    (admitErab_options p ids e a h).2.2.2.1⟩
+      a.headerCompression = !(e.nonIp && p.supportsHeaderOption) ∧
+      a.ethernetCompression = (e.ethernet && p.supportsHeaderOption) :=
+  (admitErab_options p ids e a h).2
 
 /-- The source forwarding address of a modification is stored when supported, and the MeNB keeps
 the one of the acknowledgement. -/
