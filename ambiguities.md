@@ -8029,6 +8029,51 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23
 
+### AMB-3621311: the sidelink sensing threshold loop may not terminate
+
+- **TS / clause**: TS 36.213, clause 14.1.1.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: step 7 repeats step 4 with the thresholds raised by 3 dB while fewer than 0.2 M_total
+  candidates remain, but step 5 excludes candidates hit by unmonitored subframes whatever the
+  thresholds are. If those exclusions alone leave fewer than 0.2 M_total candidates, the loop
+  never ends.
+- **Interpretation chosen**: the loop is modelled with a proof that it terminates, which exists
+  exactly when the unmonitored exclusions leave at least a fifth of the candidates.
+- **Alternatives**: stop raising the threshold once no candidate is excluded by it, and report
+  fewer than 0.2 M_total resources.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36213.Sl.loop_never_ends`,
+  `FiveGLean.TS36213.Sl.loop_ends`, `FiveGLean.TS36213.Sl.sensingReport`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
+
+### AMB-3632101: Exceptions of the uplink transmission rule when the time alignment timer is not running
+
+- **TS / clause**: TS 36.321, clause 5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the clause lists exceptions (Random Access Preamble, PUR-RNTI transmissions, CB-Msg3-EDT) for the rule on a Serving Cell whose timeAlignmentTimer is not running, and then states a separate rule that forbids any uplink transmission when the timer of the pTAG is not running. It does not say whether the exceptions also apply to the pTAG rule.
+- **Interpretation chosen**: the exceptions apply to both rules; otherwise PUR and CB-Msg3-EDT could never be used while the pTAG timer is stopped.
+- **Alternatives**: apply the exceptions to the per cell rule only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36321.mayTransmitUl`
+- **Status**: open
+- **Decided by**: formalization (needs expert review)
+
+### AMB-3632102: The maximum number of HARQ transmissions can be exceeded
+
+- **TS / clause**: TS 36.321, clause 5.4.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the HARQ buffer is flushed when CURRENT_TX_NB equals the maximum number of transmissions minus 1, but the check is made only while a transmission is generated. CURRENT_TX_NB is also incremented when an acknowledged process does not transmit, so it can jump past that value and the process then transmits more often than the configured maximum.
+- **Interpretation chosen**: the text is modelled as written; `harqExceedsMax` shows a run with 5 transmissions for a maximum of 4, and the bound is proved for runs without positive acknowledgement.
+- **Alternatives**: read the flush condition as "greater than or equal to" the maximum minus 1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36321.ulStep`, `harqExceedsMax`, `ulRun_sent_le`
+- **Status**: open
+- **Decided by**: formalization (needs expert review)
+
 ### AMB-3641301: "does not admit at least one non-GBR E-RAB"
 
 - **TS / clause**: TS 36.413, clause 8.4.2.3
