@@ -46,7 +46,6 @@ theorem expectIEI_cons (iei : UInt8) (r : Bytes) : expectIEI iei (iei :: r) = .o
 /-! ## Type 1 -/
 
 /-- Type 1, format TV: IEI in bits 8 to 5, value in bits 4 to 1 (figure 11.3). -/
-@[req "REQ-24007-11.2.1.1.1-002"]
 def tv1 (iei : Fin 16) : Codec (Fin 16) where
   encode v := [ofNibbles iei v]
   decode := do
@@ -123,7 +122,6 @@ theorem tv3_roundTrip (iei : UInt8) (len : Nat) : (tv3 iei len).RoundTrip := by
 
 /-- Type 4, format LV: a one-octet LI holding the number of value octets, then
 the value (figure 11.7, clause 11.2.1.1.2). -/
-@[req "REQ-24007-11.2.1.1.1-002"]
 def lv : Codec Bytes where
   encode v := octet v.length :: v
   decode := do
@@ -156,6 +154,7 @@ theorem lv_canonical : lv.Canonical := by
     · cases h
 
 /-- Type 4, format TLV: IEI octet, then LV (figure 11.8). -/
+@[req "REQ-24007-11.2.1.1-001"]
 def tlv (iei : UInt8) : Codec Bytes where
   encode v := iei :: lv.encode v
   decode := do
@@ -173,7 +172,6 @@ theorem tlv_roundTrip (iei : UInt8) : (tlv iei).RoundTrip := by
 
 /-- Type 6, format LV-E: a two-octet LI, bit 8 of the first octet being the
 most significant bit, then the value (figure 11.9, clause 11.2.1.1.2). -/
-@[req "REQ-24007-11.2.1.1.1-002"]
 def lve : Codec Bytes where
   encode v := beEncode 2 v.length ++ v
   decode := do
@@ -206,7 +204,6 @@ theorem tlve_roundTrip (iei : UInt8) : (tlve iei).RoundTrip := by
 
 /-- A field of the value part (clause 11.2.1.1.1): `len` bits of octet `b`,
 the lowest one being bit `lowBit` (3GPP numbering). -/
-@[req "REQ-24007-11.2.1.1.1-003"]
 def valueField (b : UInt8) (lowBit len : Nat) : Nat := field b lowBit len
 
 /-- Bits 7 to 1 of an octet. -/
@@ -262,7 +259,7 @@ theorem extGroupDecode_encode (vs : List (Fin 128)) (h : vs ≠ []) (rest : Byte
 /-- Reads an extension-bit octet group of which this version of the protocol
 knows the first `known` octets; additional octets defined by later versions are
 consumed and their contents ignored (clause 11.2.2.1 c). -/
-@[req "REQ-24007-11.2.2.1-004" "REQ-24007-11.2.2.1-005" "REQ-24007-11.2.2.1-006"]
+@[req "REQ-24007-11.2.2.1-004"]
 def extGroupKnown (known : Nat) : Decoder (List (Fin 128)) := do
   let vs ← extGroupDecode
   return vs.take known
@@ -278,8 +275,7 @@ theorem extGroupKnown_ignores_additional (known : Nat) (vs extra : List (Fin 128
 version of the protocol; octets after them (added at the end of the IE by a
 later version, or beyond the length the value part specification allows for a
 type 4 or type 6 IE) are ignored (clauses 11.2.2.1 g and 11.4.2). -/
-@[req "REQ-24007-11.2.2.1-009" "REQ-24007-11.2.2.1-010" "REQ-24007-11.4.2-001"
-  "REQ-24007-11.4-001"]
+@[req "REQ-24007-11.2.2.1-009" "REQ-24007-11.2.2.1-010" "REQ-24007-11.4.2-001"]
 def decodeValueIgnoringExtra {α : Type} (d : Decoder α) (value : Bytes) : Except DecodeError α :=
   Decoder.runPrefix d value
 

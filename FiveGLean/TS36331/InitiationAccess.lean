@@ -29,24 +29,32 @@ structure Selection where
   emergencyResume : Bool := false
   deriving Repr, DecidableEq
 
-/-- Paging uses category 0, a notification area update 8, or 2 with an ongoing
-emergency service, and otherwise the upper layers decide. -/
-@[req "REQ-36331-5.3.3.2-022" "REQ-36331-5.3.3.2-023" "REQ-36331-5.3.3.2-026"
-  "REQ-36331-5.3.3.2-028"]
+/-- A notification area update uses category 2 and the cause emergency with an
+ongoing emergency service, else category 8. -/
+@[req "REQ-36331-5.3.3.2-026" "REQ-36331-5.3.3.2-027" "REQ-36331-5.3.3.2-028"
+  "REQ-36331-5.3.3.2-029"]
+def rnauSelection (emergencyOngoing : Bool) : Selection :=
+  if emergencyOngoing then ⟨some 2, true⟩ else ⟨some 8, false⟩
+
+/-- Paging uses category 0, and otherwise the upper layers decide. -/
+@[req "REQ-36331-5.3.3.2-021" "REQ-36331-5.3.3.2-022" "REQ-36331-5.3.3.2-023"
+  "REQ-36331-5.3.3.2-024"]
 def select (t : Trigger) (emergencyOngoing : Bool) : Selection :=
   match t with
   | .upperLayers c => ⟨c, false⟩
   | .paging => ⟨some 0, false⟩
-  | .rnau => if emergencyOngoing then ⟨some 2, true⟩ else ⟨some 8, false⟩
+  | .rnau => rnauSelection emergencyOngoing
+
+/-- A notification area update with an ongoing emergency service uses category 2
+and the resume cause emergency. -/
+theorem rnau_emergency : select .rnau true = ⟨some 2, true⟩ := rfl
 
 /-- The upper layers' category is used when they give one. -/
-@[req "REQ-36331-5.3.3.2-021" "REQ-36331-5.3.3.2-024" "REQ-36331-5.3.3.2-025"
-  "REQ-36331-5.3.3.2-027"]
 theorem upper_category (c : Nat) (e : Bool) :
     (select (.upperLayers (some c)) e).category = some c := rfl
 
 /-- A barred notification area update is remembered. -/
-@[req "REQ-36331-5.3.3.2-029" "REQ-36331-5.3.3.2-030" "REQ-36331-5.3.3.2-031"]
+@[req "REQ-36331-5.3.3.2-030"]
 def pendingRnaUpdate (t : Trigger) (barred previous : Bool) : Bool :=
   if t = .rnau && barred then true else previous
 
@@ -79,11 +87,10 @@ common ones, with absent parameters meaning absent. -/
 def acdcForPlmn {α : Type} (perPlmn : List (Nat × α)) (common : α) (plmn : Nat) : α :=
   (perPlmn.lookup plmn).getD common
 
-/-- The same selection applies to disaster roaming with its own list. -/
+/-- The same selection applies to disaster roaming in EPS with its own list. -/
 @[req "REQ-36331-5.3.3.2-009" "REQ-36331-5.3.3.2-010" "REQ-36331-5.3.3.2-011"]
-theorem disaster_plmn_wins {α : Type} (common x : α) (p : Nat) :
-    acdcForPlmn [(p, x)] common p = x := by
-  simp [acdcForPlmn]
+def disasterForPlmn {α : Type} (perPlmn : List (Nat × α)) (common : α) (plmn : Nat) : α :=
+  acdcForPlmn perPlmn common plmn
 
 /-- What a multimedia telephony or SMS originating call asks. -/
 inductive MmtelKind
@@ -143,8 +150,25 @@ structure Csfb where
   startT303 : Bool
   deriving Repr, DecidableEq
 
-/-- A barred CS fallback call. -/
+/-- The "AC barring parameter" of the CS fallback check. -/
+inductive CsfbParameter
+  | forCsfb
+  | forMoData
+  deriving Repr, DecidableEq
+
+/-- An access barring check: the timer used as "Tbarring" and the parameter. -/
+structure CsfbBarringCheck where
+  tBarring : Nat
+  parameter : CsfbParameter
+  deriving Repr, DecidableEq
+
+/-- CS fallback is checked with T306 and `ac-BarringForCSFB` when broadcast,
+else with `ac-BarringForMO-Data`. -/
 @[req "REQ-36331-5.3.3.2-085" "REQ-36331-5.3.3.2-087"]
+def csfbCheck (csfbBroadcast : Bool) : CsfbBarringCheck :=
+  ⟨306, if csfbBroadcast then .forCsfb else .forMoData⟩
+
+/-- A barred CS fallback call. -/
 def barredCsfb (csfbBroadcast t303Running : Bool) : Csfb :=
   if csfbBroadcast then ⟨true, false⟩ else ⟨false, !t303Running⟩
 
@@ -161,8 +185,10 @@ inductive NbCheck
   | uac
   deriving Repr, DecidableEq
 
-/-- Category 0 goes to the unified procedure, others to the NRSRP barring. -/
+/-- For an Access Category other than 0 the per NRSRP barring is checked, and
+the unified access control follows unless it bars. Category 0 runs neither. -/
 @[req "REQ-36331-5.3.3.2-062" "REQ-36331-5.3.3.2-064"]
-def nb5gcCheck (category : Nat) : NbCheck := if category ≠ 0 then .nrsrp else .uac
+def nb5gcChecks (category : Nat) (nrsrpBarred : Bool) : List NbCheck :=
+  if category = 0 then [] else if nrsrpBarred then [.nrsrp] else [.nrsrp, .uac]
 
 end FiveGLean.TS36331.InitiationAccess

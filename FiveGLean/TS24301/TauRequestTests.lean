@@ -12,7 +12,8 @@ open FiveGLean.TS24301.Attach
 #guard (buildTau { cases := [.b, .a] }).updateType == .taUpdating
 #guard (buildTau { cases := [.n] }).radioCapabilityUpdateNeeded
 #guard !(buildTau { cases := [.a] }).radioCapabilityUpdateNeeded
-#guard (buildTau { cases := [.r] }).active && (buildTau { cases := [.r] }).signallingActive
+#guard (buildTau { cases := [.r] }).active && (buildTau { cases := [.r] } true).signallingActive
+#guard !(buildTau { cases := [.r] }).signallingActive
 #guard (radioCapabilityChangeInConnected true true {}).1
 #guard tinForCaseL [.l] .ratRelatedTmsi == .ptmsi && tinForCaseL [.a] .ratRelatedTmsi == .ratRelatedTmsi
 #guard (tauActiveForProseV2x false true {}).active && (tauActiveForProseV2x true false {}).active
@@ -34,12 +35,13 @@ open FiveGLean.TS24301.Attach
 #guard (buildTau { cases := [.a], dcnr := true }).cap.additionalSecurityCapability
 #guard (buildTau { cases := [.a], musim := true, pagingRestriction := true }).cap.pagingRestrictionBit == false
 #guard timersAtTauStart ⟨true, true, true, false⟩ == ⟨false, false, false, true⟩
-#guard (oldGutiNoLegacy { validGuti := true }).oldGutiType == some .native
-#guard tauOldGuti true .ptmsi { validPtmsiRai := true, validGuti := true, ptmsiSignature := true }
+#guard (oldGutiNoLegacy [.a] { validGuti := true }).oldGutiType == some .native
+#guard (oldGutiNoLegacy [.z] { validGuti := true }).oldGuti == .none
+#guard tauOldGuti [.a] true .ptmsi { validPtmsiRai := true, validGuti := true, ptmsiSignature := true }
   == { oldGuti := .gutiMappedFromPtmsi, oldGutiType := some .mapped, oldPtmsiSignature := true,
        additionalGuti := true }
-#guard (tauOldGuti true .guti { validGuti := true }).oldGuti == .guti
-#guard (tauOldGuti true .guti {}).oldGuti == .none
+#guard (tauOldGuti [.a] true .guti { validGuti := true }).oldGuti == .guti
+#guard (tauOldGuti [.a] true .guti {}).oldGuti == .none
 #guard (oldGutiCaseZ { validGuti := true }).ueStatusRegistered
 #guard mayRequestActive true true false false && !mayRequestActive false true false false
 #guard maySignallingActive true true false false && !maySignallingActive false true false true

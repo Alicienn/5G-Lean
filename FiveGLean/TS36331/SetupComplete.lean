@@ -109,6 +109,8 @@ structure Upper where
 /-- The identity fields of the complete message. -/
 structure Identity where
   sTmsi : Option Nat := none
+  /-- `ng-5G-S-TMSI`, sent by an NB-IoT UE answering a resume request. -/
+  ng5gSTmsi : Option Nat := none
   /-- `ng-5G-S-TMSI-Bits`: the whole identity, or its 8 leftmost bits. -/
   ng5gSTmsiBits : Option (Nat ⊕ Nat) := none
   deriving Repr, DecidableEq
@@ -117,18 +119,21 @@ structure Identity where
 def part2 (s : Nat) : Nat := s / 2 ^ 40
 
 /-- After a resume request the S-TMSI is preferred and a 5G-S-TMSI is sent
-whole; after a connection request only its second part is sent. -/
+whole; after a connection request only its second part is sent, which NB-IoT
+does not do. -/
 @[req "REQ-36331-5.3.3.4-047" "REQ-36331-5.3.3.4-049" "REQ-36331-5.3.3.4-050"]
-def identity (afterResume : Bool) (u : Upper) : Identity :=
+def identity (afterResume nbIot : Bool) (u : Upper) : Identity :=
   if afterResume then
     match u.sTmsi with
     | some s => { sTmsi := some s }
-    | none => { ng5gSTmsiBits := u.fiveGSTmsi.map .inl }
+    | none =>
+      if nbIot then { ng5gSTmsi := u.fiveGSTmsi }
+      else { ng5gSTmsiBits := u.fiveGSTmsi.map .inl }
+  else if nbIot then {}
   else { ng5gSTmsiBits := u.fiveGSTmsi.map fun s => .inr (part2 s) }
 
 /-- `registeredMME` or `registeredAMF`: the PLMN identity only when it differs
 from the selected one. -/
-@[req "REQ-36331-5.3.3.4-055" "REQ-36331-5.3.3.4-056" "REQ-36331-5.3.3.4-057"]
 structure Report where
   plmn : Option Nat
   group : Nat
@@ -140,6 +145,10 @@ structure Report where
 @[req "REQ-36331-5.3.3.4-052" "REQ-36331-5.3.3.4-053" "REQ-36331-5.3.3.4-054"]
 def registered (selected : Nat) (r : Registered) : Report :=
   ⟨if r.plmn = selected then none else some r.plmn, r.group, r.code, r.guamiType⟩
+
+/-- `registeredAMF`, with the PLMN identity under the same rule. -/
+@[req "REQ-36331-5.3.3.4-055" "REQ-36331-5.3.3.4-056" "REQ-36331-5.3.3.4-057"]
+def registeredAmf (selected : Nat) (r : Registered) : Report := registered selected r
 
 /-- `RRCConnectionSetupComplete`. -/
 structure Complete where
@@ -155,11 +164,11 @@ structure Complete where
 so the field is empty. -/
 @[req "REQ-36331-5.3.3.4-051" "REQ-36331-5.3.3.4-058" "REQ-36331-5.3.3.4-064"
   "REQ-36331-5.3.3.4-065"]
-def complete (r : Request) (u : Upper) : Complete :=
-  { identity := identity (r != .connection && r != .earlyData) u
+def complete (r : Request) (nbIot : Bool) (u : Upper) : Complete :=
+  { identity := identity (r != .connection && r != .earlyData) nbIot u
     selectedPlmn := u.selectedPlmn
     mme := u.mme.map (registered u.selectedPlmn)
-    amf := u.amf.map (registered u.selectedPlmn)
+    amf := u.amf.map (registeredAmf u.selectedPlmn)
     slices := u.slices
     nas := if r = .earlyData then [] else u.nas }
 

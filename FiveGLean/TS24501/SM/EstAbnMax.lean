@@ -63,12 +63,12 @@ def UeMax.determine (u : UeMax) (n : Net) : UeMax :=
   { u with determined := (n, u.active) :: u.determined.filter (fun p => p.1 != n) }
 
 /-- Switch off: all determinations are cleared (PLMN and SNPN). USIM removal clears them too. -/
-@[req "REQ-24501-6.4.1.5-001" "REQ-24501-6.4.1.5-002"]
+@[req "REQ-24501-6.4.1.5-002"]
 def UeMax.switchOff (u : UeMax) : UeMax := { u with determined := [] }
 
 /-- Update of the SNPN subscriber entry (or removal of the USIM of the selected PLMN subscription):
 the determinations of that SNPN with that subscription are cleared. -/
-@[req "REQ-24501-6.4.1.5-003" "REQ-24501-6.4.1.5-004" "REQ-24501-6.4.1.5-005"]
+@[req "REQ-24501-6.4.1.5-003" "REQ-24501-6.4.1.5-004"]
 def UeMax.snpnEntryUpdated (u : UeMax) (id sub : Nat) : UeMax :=
   { u with determined := u.determined.filter (fun p => p.1 != Net.snpn id sub) }
 
@@ -112,8 +112,7 @@ inductive Followup where
 
 /-- Release a session to make room for an emergency PDU session, locally or by explicit
 signalling; a local release is followed by the status updates. -/
-@[req "REQ-24501-6.4.1.5-009" "REQ-24501-6.4.1.5-010" "REQ-24501-6.4.1.5-011"
-  "REQ-24501-6.4.1.5-012"]
+@[req "REQ-24501-6.4.1.5-009" "REQ-24501-6.4.1.5-011" "REQ-24501-6.4.1.5-012"]
 def releaseFor (s : Session) : ReleaseMode → List Followup
   | .explicit => [.explicitRelease s.id]
   | .local =>

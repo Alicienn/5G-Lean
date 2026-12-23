@@ -59,6 +59,8 @@ structure LcpChannel where
   priority : Nat
   additionalPriority : Option Nat := none
   priorityAdjustmentThreshold : Option Nat := none
+  /-- The associated PDCP entity is configured with `pdu-SetDiscard`. -/
+  pduSetDiscard : Bool := false
   pbr : Pbr := .finite 0
   /-- `bucketSizeDuration`, in ticks. -/
   bsd : Nat := 0
@@ -96,20 +98,18 @@ def bucketSize (c : LcpChannel) : Option Nat :=
   | .infinity => none
 
 /-- `Bj` of a newly established logical channel. -/
-@[req "REQ-38321-5.4.3.1.1-001"]
 def initialBj : Int := 0
 
 /-- Increment `Bj` by `PBR x T` and cap it at the bucket size. With an
 infinite PBR the bucket is unbounded and `Bj` is not used (the channel is
 served completely in the first round). -/
-@[req "REQ-38321-5.4.3.1.1-002" "REQ-38321-5.4.3.1.1-003" "REQ-38321-5.4.3.1.1-004"]
+@[req "REQ-38321-5.4.3.1.1-003" "REQ-38321-5.4.3.1.1-004"]
 def refill (c : LcpChannel) (bj : Int) (elapsed : Nat) : Int :=
   match c.pbr with
   | .infinity => bj
   | .finite r => min (bj + ((r * elapsed : Nat) : Int)) ((r * c.bsd : Nat) : Int)
 
 /-- After a refill, `Bj` does not exceed the bucket size. -/
-@[req "REQ-38321-5.4.3.1.1-004"]
 theorem refill_le_bucket (c : LcpChannel) (bj : Int) (t b : Nat)
     (hb : bucketSize c = some b) : refill c bj t ≤ b := by
   unfold bucketSize at hb
@@ -159,7 +159,6 @@ def LcpChannel.allowedGrantMeta (c : LcpChannel) (g : LcpGrant) : Bool :=
 
 /-- The logical channel may be used on the grant: all configured mapping
 restrictions are satisfied. -/
-@[req "REQ-38321-5.4.3.1.2-001"]
 def LcpChannel.allowedOn (c : LcpChannel) (g : LcpGrant) : Bool :=
   c.allowedRadio g && c.allowedCellAndCgType1 g && c.allowedGrantMeta g
 
@@ -184,13 +183,14 @@ def dapsSelectable (isDapsDrb : Bool) (targetBeforeRaComplete rarOrMsgaGrant sou
     Bool :=
   (!(targetBeforeRaComplete && rarOrMsgaGrant) || isDapsDrb) && (!sourceEntity || isDapsDrb)
 
-/-- A PDCP SDU is priority adjustable when the remaining time of its discard
-timer (or PDU Set remaining time), at the first symbol of the transmission,
-is below `priorityAdjustmentThreshold`. -/
-@[req "REQ-38321-5.4.3.1.3-003" "REQ-38321-5.4.3.1.3-004"]
-def isPriorityAdjustable (c : LcpChannel) (remainingTime : Nat) : Bool :=
+/-- A PDCP SDU is priority adjustable when `priorityAdjustmentThreshold` is
+configured and, at the first symbol of the transmission, its remaining time is
+below it: the PDU Set remaining time when the PDCP entity is configured with
+`pdu-SetDiscard`, the remaining time of `discardTimer` otherwise. -/
+@[req "REQ-38321-5.4.3.1.3-004"]
+def isPriorityAdjustable (c : LcpChannel) (pduSetRemaining discardRemaining : Nat) : Bool :=
   match c.priorityAdjustmentThreshold with
-  | some t => decide (remainingTime < t)
+  | some t => decide ((if c.pduSetDiscard then pduSetRemaining else discardRemaining) < t)
   | none => false
 
 /-! ## Allocation (5.4.3.1.3) -/
@@ -242,8 +242,7 @@ def Slot.take (hdr : Nat) (r : Round) (rem : Nat) (s : Slot) : Nat :=
 /-- Serve one channel from `rem` bytes of grant. The first byte served to a
 channel also pays its subheader (`hdr` bytes). `Bj` is decremented by the
 bytes served in the first round only. Returns the bytes left. -/
-@[req "REQ-38321-5.4.3.1.3-006" "REQ-38321-5.4.3.1.3-007" "REQ-38321-5.4.3.1.3-008"
-  "REQ-38321-5.4.3.1.3-010"]
+@[req "REQ-38321-5.4.3.1.3-008"]
 def serve (hdr : Nat) (r : Round) (rem : Nat) (s : Slot) : Nat × Slot :=
   if s.take hdr r rem = 0 then (rem, s) else
     (rem - (if s.served = 0 then s.take hdr r rem + hdr else s.take hdr r rem),
@@ -269,7 +268,6 @@ def sortSlots (l : List Slot) : List Slot :=
   l.mergeSort (fun a b => decide (a.applied ≤ b.applied))
 
 /-- Select the channels allowed on the grant: the others cannot receive data. -/
-@[req "REQ-38321-5.4.3.1.2-001"]
 def select (g : LcpGrant) (s : Slot) : Slot :=
   if s.cfg.allowedOn g then s else { s with avail := 0 }
 
@@ -278,7 +276,7 @@ for MAC SDUs and their subheaders (`hdr` bytes each). Round one serves the
 allowed channels in decreasing applied priority up to `Bj`; round two serves
 all of them in strict decreasing priority (priorities re-evaluated) until
 data or grant is exhausted. -/
-@[req "REQ-38321-5.4.3.1.3-003" "REQ-38321-5.4.3.1.3-006" "REQ-38321-5.4.3.1.3-010"]
+@[req "REQ-38321-5.4.3.1.3-006" "REQ-38321-5.4.3.1.3-010" "REQ-38321-5.4.3.1.3-007"]
 def lcp (hdr rem : Nat) (g : LcpGrant) (l : List Slot) : Nat × List Slot :=
   let r1 := pass hdr .first rem (sortSlots (l.map (select g)))
   pass hdr .second r1.1 (sortSlots r1.2)
@@ -340,7 +338,6 @@ theorem select_cost (hdr : Nat) (g : LcpGrant) (l : List Slot) (h0 : ∀ s ∈ l
     exact ih (fun x hx => h0 x (List.mem_cons_of_mem _ hx))
 
 /-- The bytes allocated by LCP, subheaders included, never exceed the grant. -/
-@[req "REQ-38321-5.4.3.1.3-010"]
 theorem lcp_cost_le (hdr rem : Nat) (g : LcpGrant) (l : List Slot)
     (h0 : ∀ s ∈ l, s.served = 0) :
     totalCost hdr (lcp hdr rem g l).2 ≤ rem := by
@@ -389,7 +386,6 @@ theorem select_bjOk (g : LcpGrant) (s : Slot) (h : s.bjOk) : (select g s).bjOk :
   · exact h
 
 /-- After LCP, every channel's `Bj` is still at most its bucket size. -/
-@[req "REQ-38321-5.4.3.1.1-004"]
 theorem lcp_bjOk (hdr rem : Nat) (g : LcpGrant) (l : List Slot) (h : ∀ s ∈ l, s.bjOk) :
     ∀ s ∈ (lcp hdr rem g l).2, s.bjOk := by
   unfold lcp
@@ -422,7 +418,6 @@ theorem serve_served_le (hdr : Nat) (r : Round) (rem : Nat) (s : Slot) :
     omega
 
 /-- A slot whose channel is not allowed on the grant is never served. -/
-@[req "REQ-38321-5.4.3.1.2-001"]
 theorem select_not_allowed (hdr : Nat) (r : Round) (rem : Nat) (g : LcpGrant) (s : Slot)
     (h0 : s.served = 0) (hna : s.cfg.allowedOn g = false) :
     (serve hdr r rem (select g s)).2.served = 0 := by
@@ -688,7 +683,6 @@ def UlItem.beatsSidelink (i : UlItem) : Bool :=
 
 /-- Control elements for BSR (not padding), PHR and every CE of the top of the
 list precede ordinary data; padding BSRs come after it. -/
-@[req "REQ-38321-5.4.3.1.3-029" "REQ-38321-5.4.3.1.3-040"]
 theorem bsr_before_data_before_paddingBsr :
     UlItem.bsrCeNotPadding.rank < UlItem.dataAnyLogicalChannelExceptUlCcch.rank ∧
     UlItem.dataAnyLogicalChannelExceptUlCcch.rank < UlItem.paddingBsrCe.rank := by decide
@@ -711,7 +705,7 @@ structure SkipCtx where
   onlyPaddingBsr : Bool
 
 /-- The MAC PDU is not generated for the HARQ entity. -/
-@[req "REQ-38321-5.4.3.1.3-017" "REQ-38321-5.4.3.1.3-018" "REQ-38321-5.4.3.1.3-019"]
+@[req "REQ-38321-5.4.3.1.3-018" "REQ-38321-5.4.3.1.3-019"]
 def skipUplinkTx (c : SkipCtx) : Bool :=
   let content := c.zeroMacSdus && (c.onlyPeriodicBsrNoData || c.onlyPaddingBsr)
   if (c.enhancedSkipDynamic && c.gntCRnti) || (c.enhancedSkipConfigured && c.gntConfigured) then
@@ -758,6 +752,7 @@ inductive LcpOutput where
 
 /-- Executable LCP entity: on every grant, `Bj` is refilled by `PBR x T`, the
 allocation is computed and `Bj` is decremented by the bytes served. -/
+@[req "REQ-38321-5.4.3.1.1-001"]
 def LcpMachine (chs : List LcpChannel) : Machine LcpState LcpInput LcpOutput where
   init := { chs := chs.map fun c => { cfg := c, bj := initialBj } }
   step s
@@ -794,7 +789,6 @@ theorem lcpMachine_stable (chs : List LcpChannel) : (LcpMachine chs).Stable LcpS
 
 /-- Over every sequence of ticks and grants, `Bj` never exceeds the bucket
 size. -/
-@[req "REQ-38321-5.4.3.1.1-004"]
 theorem lcp_bj_le_bucket (chs : List LcpChannel) (is : List LcpInput) :
     ((LcpMachine chs).run (LcpMachine chs).init is).1.bjOk := by
   apply (LcpMachine chs).invariant _ (lcpMachine_stable chs)

@@ -21,7 +21,7 @@ abbrev Dnn := String
 
 /-- A DNN: non-empty labels of letters, digits and hyphens separated by dots
 (network identifier, optionally followed by the operator identifier). -/
-@[req "REQ-29571-5.3.2-001" "REQ-29571-5.3.2-002"]
+@[req "REQ-29571-5.3.2-002"]
 def isValidDnn (s : Dnn) : Bool :=
   (splitOnChar '.' s.toList).all fun p => !p.isEmpty && p.all fun c => isAsciiAlnum c || c == '-'
 
@@ -53,7 +53,7 @@ def IdPrefixKind.body? (k : IdPrefixKind) (s : String) : Option (List Char) :=
 abbrev Supi := String
 
 /-- The `Supi` branches: IMSI, network specific identifier (NAI), GCI, GLI. -/
-@[req "REQ-29571-5.3.2-011" "REQ-29571-5.3.2-012"]
+@[req "REQ-29571-5.3.2-012"]
 def Supi.classify (s : Supi) : IdPrefixKind :=
   match IdPrefixKind.imsi.body? s, IdPrefixKind.nai.body? s,
       IdPrefixKind.gci.body? s, IdPrefixKind.gli.body? s with
@@ -64,15 +64,12 @@ def Supi.classify (s : Supi) : IdPrefixKind :=
   | _, _, _, _ => .other
 
 /-- `"imsi-<imsi>"`. -/
-@[req "REQ-29571-5.3.2-013"]
 def Supi.ofImsi (imsi : String) : Supi := "imsi-" ++ imsi
 
 /-- `"nai-<nai>"`. -/
-@[req "REQ-29571-5.3.2-014"]
 def Supi.ofNai (nai : String) : Supi := "nai-" ++ nai
 
 /-- `"gci-<gci>"` and `"gli-<gli>"`. -/
-@[req "REQ-29571-5.3.2-015" "REQ-29571-5.3.2-016"]
 def Supi.ofWireline (global : Bool) (body : String) : Supi :=
   (if global then "gci-" else "gli-") ++ body
 
@@ -96,7 +93,7 @@ theorem Supi.lowerWithHyphenOnly_examples :
 abbrev Gpsi := String
 
 /-- A `Gpsi` is an External Identifier or an MSISDN. -/
-@[req "REQ-29571-5.3.2-005" "REQ-29571-5.3.2-006"]
+@[req "REQ-29571-5.3.2-006"]
 def Gpsi.classify (s : Gpsi) : IdPrefixKind :=
   match IdPrefixKind.msisdn.body? s, IdPrefixKind.extid.body? s with
   | some r, _ => if isDigits5to15 r then .msisdn else .other
@@ -107,11 +104,9 @@ def Gpsi.classify (s : Gpsi) : IdPrefixKind :=
   | _, _ => .other
 
 /-- `"extid-<local>@<domain>"`. -/
-@[req "REQ-29571-5.3.2-007"]
 def Gpsi.ofExternalId (localId domain : String) : Gpsi := "extid-" ++ localId ++ "@" ++ domain
 
 /-- `"msisdn-<msisdn>"`. -/
-@[req "REQ-29571-5.3.2-008"]
 def Gpsi.ofMsisdn (msisdn : String) : Gpsi := "msisdn-" ++ msisdn
 
 #guard Gpsi.classify (Gpsi.ofMsisdn "33612345678") == .msisdn
@@ -144,7 +139,6 @@ def isValidExternalGroupId (s : String) : Bool :=
 abbrev Pei := String
 
 /-- Kind of a Permanent Equipment Identifier. -/
-@[req "REQ-29571-5.3.2-010"]
 inductive PeiKind where
   | imei | imeisv | mac (untrusted : Bool) | eui64 | other
   deriving DecidableEq, Repr
@@ -176,16 +170,18 @@ def Pei.classify (s : Pei) : PeiKind :=
 #guard Pei.classify "eui-AC-DE-48-23-45-67-01-9F" == .eui64
 
 /-- Table 5.3.2-1: `NfInstanceId`, a UUID version 4 (the version digit is the
-first of the third group). Receivers accept any UUID (NOTE 3). -/
+first of the third group, the variant of IETF RFC 9562 is the two top bits `10` of
+the first digit of the fourth group). Receivers accept any UUID (NOTE 3). -/
 @[req "REQ-29571-5.3.2-018"]
 def isUuidV4 (s : NfInstanceId) : Bool :=
-  isValidUuid s && (s.toList[14]? == some '4')
+  isValidUuid s && (s.toList[14]? == some '4') &&
+  (s.toList[19]?.any (· ∈ ['8', '9', 'a', 'b', 'A', 'B']))
 
 /-- A sender formats hexadecimal letters in lower case; a receiver ignores case. -/
-@[req "REQ-29571-5.3.2-019"]
 def nfInstanceIdEquiv (a b : NfInstanceId) : Bool := asciiToLower a == asciiToLower b
 
 #guard isUuidV4 "4ace9d34-2c69-4f99-92d5-a73a3fe8e23b"
+#guard !isUuidV4 "4ace9d34-2c69-4f99-c2d5-a73a3fe8e23b"
 #guard nfInstanceIdEquiv "4ACE9D34-2c69-4f99-92d5-a73a3fe8e23b" "4ace9d34-2c69-4f99-92d5-a73a3fe8e23b"
 
 /-- Table 5.3.2-1: `AmfId` (region 8 bits, set 10 bits, pointer 6 bits). -/

@@ -46,19 +46,28 @@ def apThreshold (c : Capability) (scale : Nat) : SetKind → Nat
   | .repetitionOff | .plain => if c.enabled then 48 * scale else c.beamSwitchTiming
 
 /-- A signal decides the QCL assumption when it is not itself below its threshold: PDSCH at or
-above `timeDurationForQCL`, aperiodic CSI-RS at or above the beam switching threshold, and any
-periodic or semi-persistent CSI-RS. -/
-@[req "REQ-38214-5.2.1.5.1-030" "REQ-38214-5.2.1.5.1-035" "REQ-38214-5.2.1.5.1-039"
-  "REQ-38214-5.2.1.5.1-077"]
+above `timeDurationForQCL`, aperiodic CSI-RS at or above the beam switching threshold of its
+resource set kind, and any periodic or semi-persistent CSI-RS. -/
+@[req "REQ-38214-5.2.1.5.1-035" "REQ-38214-5.2.1.5.1-039" "REQ-38214-5.2.1.5.1-077"
+  "REQ-38214-5.2.1.5.1-086"]
 def qualifies (c : Capability) (scale timeDurationForQcl : Nat) : Signal → Bool
   | .pdsch offset _ => decide (timeDurationForQcl ≤ offset)
   | .aperiodicCsiRs offset set _ => decide (apThreshold c scale set ≤ offset)
   | .periodicCsiRs | .semiPersistentCsiRs => true
 
-/-- With two `coresetPoolIndex` values only signals of the pool of the triggering PDCCH count. -/
+/-- The variant of the rule that does not distinguish the kinds of resource sets: an aperiodic
+CSI-RS counts from the reported value, or from `48 · scale` with `enableBeamSwitchTiming`. -/
+@[req "REQ-38214-5.2.1.5.1-030"]
+def qualifiesAnySet (c : Capability) (scale timeDurationForQcl : Nat) : Signal → Bool
+  | .aperiodicCsiRs offset _ pool =>
+    qualifies c scale timeDurationForQcl (.aperiodicCsiRs offset .plain pool)
+  | s => qualifies c scale timeDurationForQcl s
+
+/-- With two `coresetPoolIndex` values only PDSCH and aperiodic CSI-RS of the pool of the
+triggering PDCCH count. -/
 @[req "REQ-38214-5.2.1.5.1-026"]
 def qualifiesInPool (c : Capability) (scale t triggerPool : Nat) (s : Signal) : Bool :=
-  qualifies c scale t s &&
+  qualifiesAnySet c scale t s &&
     match s with
     | .pdsch _ p | .aperiodicCsiRs _ _ p => p == triggerPool
     | _ => true
@@ -69,9 +78,26 @@ theorem qualifies_mono (c : Capability) (scale t a b : Nat) (p : Nat) (h : a ≤
   simp only [qualifies, decide_eq_true_eq] at e ⊢
   omega
 
-/-- Of two TCI states of an overlapping PDSCH the first one applies. -/
-@[req "REQ-38214-5.2.1.5.1-031"]
-def appliedState (states : List Nat) : Option Nat := states.head?
+/-! ### Different numerologies of PDCCH and CSI-RS -/
+
+/-- The offset of an aperiodic CSI-RS (in CSI-RS symbols) reaches its threshold, which grows by
+`d · 2^{μ_CSIRS} / 2^{μ_PDCCH}` when `μ_PDCCH < μ_CSIRS` (`d` is zero otherwise), compared
+without rounding. -/
+def reachesThreshold (c : Capability) (scale : Nat) (set : SetKind)
+    (offset d muPdcch muCsiRs : Nat) : Bool :=
+  decide (apThreshold c scale set * 2 ^ muPdcch +
+    (if muPdcch < muCsiRs then d else 0) * 2 ^ muCsiRs ≤ offset * 2 ^ muPdcch)
+
+/-- The QCL of the other DL signal in the same symbols that also applies to the aperiodic CSI-RS
+with different numerologies: the signals are `(signal, QCL)` pairs; another aperiodic CSI-RS
+counts from its threshold including `d`. -/
+@[req "REQ-38214-5.2.1.5.1-091"]
+def crossOtherSignalQcl (c : Capability) (scale timeDurationForQcl d muPdcch muCsiRs : Nat)
+    (signals : List (Signal × Nat)) : Option Nat :=
+  (signals.find? fun s =>
+    match s.1 with
+    | .aperiodicCsiRs offset set _ => reachesThreshold c scale set offset d muPdcch muCsiRs
+    | other => qualifies c scale timeDurationForQcl other).map Prod.snd
 
 /-! ### Restrictions -/
 
@@ -82,12 +108,8 @@ def overlapAllowed (pool otherPool : Nat) (typeD otherTypeD : Option Nat)
     (otherPeriodic : Bool) : Bool :=
   if otherPeriodic then typeD == otherTypeD else pool == otherPool
 
-/-- At most one aperiodic CSI report request per slot of the cell group. -/
-@[req "REQ-38214-5.2.1.5.1-005" "REQ-38214-5.2.1.5.1-008"]
-def oneRequestPerSlot (slots : List Nat) : Bool := decide slots.Nodup
-
 /-- A CSI report for a non-active DL BWP needs the capability. -/
-@[req "REQ-38214-5.2.1.5.1-009" "REQ-38214-5.2.1.5.1-011"]
+@[req "REQ-38214-5.2.1.5.1-009"]
 def triggerAllowed (bwpActive capability : Bool) : Bool := bwpActive || capability
 
 /-- A BWP switch needed for the CSI-RS is indicated no later than the CSI trigger, with no other
@@ -137,14 +159,16 @@ theorem cliQcl_qclInfo_iff (listed unified : Bool) :
   cases listed <;> cases unified <;> simp [cliQcl]
 
 /-- The scheduling offset of aperiodic CLI resources, in CLI symbols, is at least the beam
-switching threshold `base` plus `d · 2^μCLI / 2^μPDCCH` (compared exactly). -/
+switching threshold (the reported value, or `48 · scale` with `enableBeamSwitchTiming`) plus
+`d · 2^μCLI / 2^μPDCCH` (compared exactly). -/
 @[req "REQ-38214-5.2.1.5.1-099"]
-def cliOffsetAllowed (offset base d muCli muPdcch : Nat) : Bool :=
-  decide (base * 2 ^ muPdcch + d * 2 ^ muCli ≤ offset * 2 ^ muPdcch)
+def cliOffsetAllowed (c : Capability) (scale offset d muCli muPdcch : Nat) : Bool :=
+  decide (apThreshold c scale .plain * 2 ^ muPdcch + d * 2 ^ muCli ≤ offset * 2 ^ muPdcch)
 
 /-- Without the additional delay only the threshold remains. -/
-theorem cliOffsetAllowed_noDelay (offset base muCli muPdcch : Nat) :
-    cliOffsetAllowed offset base 0 muCli muPdcch = decide (base ≤ offset) := by
+theorem cliOffsetAllowed_noDelay (c : Capability) (scale offset muCli muPdcch : Nat) :
+    cliOffsetAllowed c scale offset 0 muCli muPdcch =
+      decide (apThreshold c scale .plain ≤ offset) := by
   simp only [cliOffsetAllowed, Nat.zero_mul, Nat.add_zero, decide_eq_decide]
   exact Nat.mul_le_mul_right_iff (Nat.two_pow_pos _)
 

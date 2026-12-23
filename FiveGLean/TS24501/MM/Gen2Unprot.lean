@@ -77,14 +77,6 @@ structure SnpnForbidden where
 
 /-- The UE's 5GMM context with the lists and counters of clauses 5.3.20.2 and
 5.3.20.3. All counter lists are stored in non-volatile memory (`restart`). -/
-@[req "REQ-24501-5.3.20.2-001" "REQ-24501-5.3.20.2-002" "REQ-24501-5.3.20.2-003"
-  "REQ-24501-5.3.20.2-004" "REQ-24501-5.3.20.2-005" "REQ-24501-5.3.20.2-006"
-  "REQ-24501-5.3.20.2-007" "REQ-24501-5.3.20.2-008" "REQ-24501-5.3.20.2-009"
-  "REQ-24501-5.3.20.2-010" "REQ-24501-5.3.20.2-011" "REQ-24501-5.3.20.2-012"
-  "REQ-24501-5.3.20.2-013" "REQ-24501-5.3.20.2-014" "REQ-24501-5.3.20.2-015"
-  "REQ-24501-5.3.20.2-016" "REQ-24501-5.3.20.2-017"
-  "REQ-24501-5.3.20.3-001" "REQ-24501-5.3.20.3-002" "REQ-24501-5.3.20.3-003"
-  "REQ-24501-5.3.20.3-004" "REQ-24501-5.3.20.3-005"]
 structure Ctx where
   ue : UeMm
   /-- "5GS forbidden tracking areas for roaming" and "... for regional provision
@@ -213,7 +205,6 @@ def maxValid (u : UeMm) : Bool := decide (u.counterMax ≤ 10)
 
 /-- The counters are kept across a restart and are not affected by MICO mode or
 power saving mode: the context is unchanged. -/
-@[req "REQ-24501-5.3.20.2-018" "REQ-24501-5.3.20.2-020"]
 def restart (c : Ctx) : Ctx := c
 
 /-- Which of the two clauses applies. -/
@@ -268,11 +259,9 @@ def mayTryApOrOther (cfg : Config) (f : Facts) (valid : Bool) (needNotReg : Bool
   if ap.isEmpty then ot else if ot.isEmpty then ap else if cfg.preferAp then ap else ot
 
 /-- The 5GMM causes that start the unprotected-reject handling (PLMN). -/
-@[req "REQ-24501-5.3.20.2-022"]
 def plmnCauses : List Nat := [3, 6, 7, 11, 12, 13, 15, 27, 31, 36, 62, 72, 73, 80]
 
 /-- The 5GMM causes that start the unprotected-reject handling (SNPN). -/
-@[req "REQ-24501-5.3.20.3-007"]
 def snpnCauses : List Nat := [3, 6, 7, 12, 13, 15, 27, 36, 72, 74, 75]
 
 /-- The message is handled by these clauses: no integrity protection, before
@@ -281,7 +270,6 @@ def applies (causes : List Nat) (f : Facts) : Bool :=
   !f.integrity && !f.secureEstablished && decide (f.cause ∈ causes)
 
 /-- The timer T3247 range for PLMN: 30 to 60 minutes. -/
-@[req "REQ-24501-5.3.20.2-022"]
 def plmnT3247 : Nat × Nat := (30 * 60, 60 * 60)
 
 /-- The T3247 range in an SNPN (clause 5.3.20.3). Causes #36 and #74 use 30
@@ -305,9 +293,8 @@ def preActs (c : Ctx) (range : Nat × Nat) : List Act :=
 /-! ## Clause 5.3.20.2: causes #3, #6, #7 -/
 
 /-- Causes #3, #6, #7 over 3GPP access. -/
-@[req "REQ-24501-5.3.20.2-023" "REQ-24501-5.3.20.2-024" "REQ-24501-5.3.20.2-025"
-  "REQ-24501-5.3.20.2-026" "REQ-24501-5.3.20.2-027" "REQ-24501-5.3.20.2-028"
-  "REQ-24501-5.3.20.2-029"]
+@[req "REQ-24501-5.3.20.2-024" "REQ-24501-5.3.20.2-025" "REQ-24501-5.3.20.2-026"
+  "REQ-24501-5.3.20.2-027" "REQ-24501-5.3.20.2-028" "REQ-24501-5.3.20.2-029"]
 def cause367Tg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if f.registeredOther then
     ⟨setUe (storeTai c f) ((storeTai c f).ue.modAcc .threeGpp limited), [.searchSuitableCell]⟩
@@ -325,8 +312,8 @@ def cause367Tg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   else ⟨c, [.proceed]⟩
 
 /-- Causes #3, #6, #7 over non-3GPP access. -/
-@[req "REQ-24501-5.3.20.2-030" "REQ-24501-5.3.20.2-031" "REQ-24501-5.3.20.2-032"
-  "REQ-24501-5.3.20.2-033" "REQ-24501-5.3.20.2-034" "REQ-24501-5.3.20.2-035"]
+@[req "REQ-24501-5.3.20.2-031" "REQ-24501-5.3.20.2-032" "REQ-24501-5.3.20.2-033"
+  "REQ-24501-5.3.20.2-034" "REQ-24501-5.3.20.2-035"]
 def cause367Ntg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if f.registeredOther then
     ⟨setUe c (c.ue.modAcc .nonThreeGpp limited), mayTryAp cfg f⟩
@@ -339,7 +326,6 @@ def cause367Ntg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
 
 /-- Causes #12, #13, #15: proceed as in clauses 5.5.1 and 5.6.1; additionally the UE
 may try the other access if it is not registered over it yet. -/
-@[req "REQ-24501-5.3.20.2-036" "REQ-24501-5.3.20.2-037"]
 def causes121315 (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   let valid := if f.access == .threeGpp then c.ue.usimValidNon3gpp else c.ue.usimValid3gpp
   ⟨c, [.proceed] ++ mayTryOther cfg f valid true⟩
@@ -348,9 +334,9 @@ def causes121315 (cfg : Config) (f : Facts) (c : Ctx) : Out :=
 
 /-- Causes #11, #36, #73 in the HPLMN or EHPLMN (over 3GPP and non-3GPP access). -/
 @[req "REQ-24501-5.3.20.2-038" "REQ-24501-5.3.20.2-039" "REQ-24501-5.3.20.2-040"
-  "REQ-24501-5.3.20.2-041" "REQ-24501-5.3.20.2-042" "REQ-24501-5.3.20.2-043"
-  "REQ-24501-5.3.20.2-044" "REQ-24501-5.3.20.2-045" "REQ-24501-5.3.20.2-046"
-  "REQ-24501-5.3.20.2-047" "REQ-24501-5.3.20.2-048" "REQ-24501-5.3.20.2-049"]
+  "REQ-24501-5.3.20.2-043" "REQ-24501-5.3.20.2-044" "REQ-24501-5.3.20.2-045"
+  "REQ-24501-5.3.20.2-046" "REQ-24501-5.3.20.2-047" "REQ-24501-5.3.20.2-048"
+  "REQ-24501-5.3.20.2-049"]
 def cause11Home (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if f.access == .threeGpp then
     let u0 := resetAttempts ((c.ue.modAcc .threeGpp notAllowed)) f
@@ -371,13 +357,13 @@ def cause11Roam (f : Facts) (c : Ctx) : Out :=
   else ⟨{ c with plmnCntNon := bump c.plmnCntNon f.net c.ue.counterMax }, [.proceed]⟩
 
 /-- Cause #27: the N1 mode attempt counter of the access type is incremented. -/
-@[req "REQ-24501-5.3.20.2-052" "REQ-24501-5.3.20.2-053"]
+@[req "REQ-24501-5.3.20.2-053"]
 def cause27 (f : Facts) (c : Ctx) : Out :=
   if f.access == .threeGpp then ⟨{ c with n1Cnt := bump c.n1Cnt f.net c.ue.counterMax }, [.proceed]⟩
   else ⟨{ c with n1CntNon := bump c.n1CntNon f.net c.ue.counterMax }, [.proceed]⟩
 
 /-- Cause #72: the N1 mode attempt counter for non-3GPP access is incremented. -/
-@[req "REQ-24501-5.3.20.2-054" "REQ-24501-5.3.20.2-055"]
+@[req "REQ-24501-5.3.20.2-055"]
 def cause72 (f : Facts) (c : Ctx) : Out :=
   ⟨{ c with n1CntNon := bump c.n1CntNon f.net c.ue.counterMax }, [.proceed]⟩
 
@@ -398,11 +384,12 @@ def cause62 (cfg : Config) (f : Facts) (c : Ctx) : Out :=
 
 /-- Cause #80: proceed as in clause 5.5.1 and increment the attempt counter of the
 PLMN for the UE determined PLMN with disaster condition. -/
-@[req "REQ-24501-5.3.20.2-064" "REQ-24501-5.3.20.2-065"]
+@[req "REQ-24501-5.3.20.2-065"]
 def cause80 (f : Facts) (c : Ctx) : Out :=
   ⟨{ c with disCnt := bump c.disCnt f.net c.ue.counterMax }, [.proceed]⟩
 
 /-- Dispatch on the cause (PLMN). -/
+@[req "REQ-24501-5.3.20.2-023" "REQ-24501-5.3.20.2-030" "REQ-24501-5.3.20.2-036"]
 def plmnCase (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if f.cause == 3 || f.cause == 6 || f.cause == 7 then
     (if f.access == .threeGpp then cause367Tg cfg f c else cause367Ntg cfg f c)
@@ -416,6 +403,7 @@ def plmnCase (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   else cause80 f c
 
 /-- The UE receives a reject without integrity protection in a PLMN. -/
+@[req "REQ-24501-5.3.20.2-022"]
 def handlePlmn (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if applies plmnCauses f then
     let pre := preActs c plmnT3247
@@ -458,7 +446,7 @@ def snpn367Ntg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   else ⟨c, [.proceed]⟩
 
 /-- Causes #12, #13, #15 in an SNPN. -/
-@[req "REQ-24501-5.3.20.3-023" "REQ-24501-5.3.20.3-024" "REQ-24501-5.3.20.3-025"]
+@[req "REQ-24501-5.3.20.3-024" "REQ-24501-5.3.20.3-025"]
 def snpn121315 (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   let valid := if f.access == .threeGpp then c.ue.entryValidNon3gpp else c.ue.entryValid3gpp
   ⟨c, [.proceed] ++ mayTryOther cfg f valid true⟩
@@ -469,11 +457,11 @@ def bumpSnpn (c : Ctx) (a : Access) (net : Bytes) : Ctx :=
   else { c with snpnCntNon := bump c.snpnCntNon net c.ue.counterMax }
 
 /-- Cause #27 in an SNPN. -/
-@[req "REQ-24501-5.3.20.3-026" "REQ-24501-5.3.20.3-027"]
+@[req "REQ-24501-5.3.20.3-027"]
 def snpn27 (f : Facts) (c : Ctx) : Out := ⟨bumpSnpn c f.access f.net, [.proceed]⟩
 
 /-- Cause #72 in an SNPN. -/
-@[req "REQ-24501-5.3.20.3-028" "REQ-24501-5.3.20.3-029"]
+@[req "REQ-24501-5.3.20.3-029"]
 def snpn72 (f : Facts) (c : Ctx) : Out := ⟨bumpSnpn c .nonThreeGpp f.net, [.proceed]⟩
 
 /-- Causes #36, #74, #75 (or #3, #6, #7 for onboarding services). -/
@@ -518,8 +506,8 @@ def pruneSnpnN (cnt : List (Bytes × Nat)) (m : Nat) (s : SnpnForbidden) : SnpnF
   { s with permN := dropOpen cnt m s.permN, tempN := dropOpen cnt m s.tempN, permOnbN := dropOpen cnt m s.permOnbN, tempOnbN := dropOpen cnt m s.tempOnbN }
 
 /-- Expiry of T3247 in a PLMN. -/
-@[req "REQ-24501-5.3.20.2-066" "REQ-24501-5.3.20.2-067" "REQ-24501-5.3.20.2-068"
-  "REQ-24501-5.3.20.2-069" "REQ-24501-5.3.20.2-070"]
+@[req "REQ-24501-5.3.20.2-067" "REQ-24501-5.3.20.2-068" "REQ-24501-5.3.20.2-069"
+  "REQ-24501-5.3.20.2-070"]
 def plmnExpiry (c : Ctx) : Out :=
   let u := c.ue
   let m := u.counterMax
@@ -532,9 +520,8 @@ def plmnExpiry (c : Ctx) : Out :=
   ⟨c3, [.t3247Legacy, .t3247S1, .registerIfNeeded]⟩
 
 /-- Expiry of T3247 in an SNPN. -/
-@[req "REQ-24501-5.3.20.3-032" "REQ-24501-5.3.20.3-033" "REQ-24501-5.3.20.3-034"
-  "REQ-24501-5.3.20.3-035" "REQ-24501-5.3.20.3-036" "REQ-24501-5.3.20.3-037"
-  "REQ-24501-5.3.20.3-038"]
+@[req "REQ-24501-5.3.20.3-033" "REQ-24501-5.3.20.3-034" "REQ-24501-5.3.20.3-035"
+  "REQ-24501-5.3.20.3-036" "REQ-24501-5.3.20.3-037" "REQ-24501-5.3.20.3-038"]
 def snpnExpiry (c : Ctx) : Out :=
   let u := c.ue
   let m := u.counterMax

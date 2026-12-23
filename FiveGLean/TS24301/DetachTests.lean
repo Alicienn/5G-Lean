@@ -19,17 +19,21 @@ namespace FiveGLean.TS24301.Detach
 #guard taChange true == .abortLocalDetach
 #guard taChange false == .abortAndReinitAfterTau
 #guard txFailureWithTaiChange false true == .restartProcedure
-#guard mmeStateUnchanged .reattachNotRequired (some 2)
-#guard !mmeStateUnchanged .reattachRequired none
+#guard mmeStateAfterDetach .reattachNotRequired (some 2) .registeredNormalService ==
+  .registeredNormalService
+#guard mmeStateAfterDetach .reattachRequired none .registeredNormalService == .deregistered
 #guard causeForNotAllowedLocation { detachType := .reattachNotRequired, satelliteOrLspNotAllowedLocation := true } ==
   some 78
-#guard disasterCause true true false == some 11 && disasterCause true false true == some 13
+#guard disasterCause true true true false == some (11, true) &&
+  disasterCause true true false true == some (13, true) && disasterCause false true true true == none
 #guard causeActions {} 3 |>.contains (.enterState .deregisteredNoImsi)
 #guard causeActions {} 99 == []
 #guard attachCollision .reattachRequired none == .abortDetachDeleteBearersProgressAttach
 #guard tauCollision .imsiDetach none == .abortDetachStopT3422ProgressTau
 #guard serviceCollisionCsFallback .imsiDetach none false == .ignoreAndProgressDetach
 #guard serviceCollisionCsFallback .imsiDetach none true == .progressBoth
-#guard storeForbiddenTais (fun x => x < 10) [1, 20, 5] == [1, 5]
+#guard onT3421Expiry 3 { detachType := .epsDetach } == none
+#guard causeActions { singleRegistration := true } 8 |>.contains .set5gmmDeregistered5U3
+#guard causeActions { imsiAttachedNonEps := true } 12 |>.contains .handleMmPer24008
 
 end FiveGLean.TS24301.Detach

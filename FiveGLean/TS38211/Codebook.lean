@@ -10,8 +10,8 @@ Each codeword is stored as an integer matrix over the Gaussian integers (`Int ×
 `re + j im`) together with the squared reciprocal `s2` of its scale factor, so that
 `W = M / sqrt s2` (`1/2` is `s2 = 4`, `1/sqrt 2` is `s2 = 2`, `1/(2 sqrt 2)` is `s2 = 8`,
 `1/(2 sqrt 3)` is `s2 = 12`, `1/4` is `s2 = 16`). Tables 2 to 7 are parsed from the converted
-specification; Table 1 lost four of its six codewords in the conversion (AMB-3856) and
-TPMI 2 to 5 are written from knowledge (docs/FROM_MEMORY.md).
+specification; Table 1 lost four of its six codewords in the conversion (AMB-3856): TPMI 2
+to 5 were written from knowledge and checked against the rendered table (docs/FROM_MEMORY.md).
 -/
 
 namespace FiveGLean.TS38211.Codebook
@@ -32,8 +32,8 @@ private def pj : Cx := (0, 1)
 private def mj : Cx := (0, -1)
 private def z0 : Cx := (0, 0)
 
-/-- Table 6.3.1.5-1 (single-layer, two antenna ports). TPMI 0 and 1 are from the converted text, 2 to 5 from knowledge. -/
-@[req "REQ-38211-6.3.1.5-031"]
+/-- Table 6.3.1.5-1 (single-layer, two antenna ports). TPMI 0 and 1 are from the converted text, 2 to 5 from knowledge, checked against the
+rendered table. -/
 def tbl1 : List Cw := [
   ⟨0, 2, [[p1], [z0]]⟩,
   ⟨1, 2, [[z0], [p1]]⟩,
@@ -43,7 +43,6 @@ def tbl1 : List Cw := [
   ⟨5, 2, [[p1], [mj]]⟩]
 
 /-- Table 6.3.1.5-2 (single-layer, four antenna ports, transform precoding enabled). -/
-@[req "REQ-38211-6.3.1.5-039"]
 def tbl2 : List Cw := [
   ⟨0, 4, [[p1], [z0], [z0], [z0]]⟩,
   ⟨1, 4, [[z0], [p1], [z0], [z0]]⟩,
@@ -75,7 +74,6 @@ def tbl2 : List Cw := [
   ⟨27, 4, [[p1], [mj], [mj], [p1]]⟩]
 
 /-- Table 6.3.1.5-3 (single-layer, four antenna ports, transform precoding disabled). -/
-@[req "REQ-38211-6.3.1.5-127"]
 def tbl3 : List Cw := [
   ⟨0, 4, [[p1], [z0], [z0], [z0]]⟩,
   ⟨1, 4, [[z0], [p1], [z0], [z0]]⟩,
@@ -107,14 +105,12 @@ def tbl3 : List Cw := [
   ⟨27, 4, [[p1], [mj], [mj], [m1]]⟩]
 
 /-- Table 6.3.1.5-4 (two-layer, two antenna ports, transform precoding disabled). -/
-@[req "REQ-38211-6.3.1.5-215"]
 def tbl4 : List Cw := [
   ⟨0, 2, [[p1, z0], [z0, p1]]⟩,
   ⟨1, 4, [[p1, p1], [p1, m1]]⟩,
   ⟨2, 4, [[p1, p1], [pj, mj]]⟩]
 
 /-- Table 6.3.1.5-5 (two-layer, four antenna ports, transform precoding disabled). -/
-@[req "REQ-38211-6.3.1.5-226"]
 def tbl5 : List Cw := [
   ⟨0, 4, [[p1, z0], [z0, p1], [z0, z0], [z0, z0]]⟩,
   ⟨1, 4, [[p1, z0], [z0, z0], [z0, p1], [z0, z0]]⟩,
@@ -140,7 +136,6 @@ def tbl5 : List Cw := [
   ⟨21, 8, [[p1, p1], [mj, mj], [pj, mj], [p1, m1]]⟩]
 
 /-- Table 6.3.1.5-6 (three-layer, four antenna ports, transform precoding disabled). -/
-@[req "REQ-38211-6.3.1.5-294"]
 def tbl6 : List Cw := [
   ⟨0, 4, [[p1, z0, z0], [z0, p1, z0], [z0, z0, p1], [z0, z0, z0]]⟩,
   ⟨1, 4, [[p1, z0, z0], [z0, p1, z0], [p1, z0, z0], [z0, z0, p1]]⟩,
@@ -151,7 +146,6 @@ def tbl6 : List Cw := [
   ⟨6, 12, [[p1, p1, p1], [m1, p1, m1], [pj, pj, mj], [mj, pj, pj]]⟩]
 
 /-- Table 6.3.1.5-7 (four-layer, four antenna ports, transform precoding disabled). -/
-@[req "REQ-38211-6.3.1.5-316"]
 def tbl7 : List Cw := [
   ⟨0, 4, [[p1, z0, z0, z0], [z0, p1, z0, z0], [z0, z0, p1, z0], [z0, z0, z0, p1]]⟩,
   ⟨1, 8, [[p1, p1, z0, z0], [z0, z0, p1, p1], [p1, m1, z0, z0], [z0, z0, p1, m1]]⟩,

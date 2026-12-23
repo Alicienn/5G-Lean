@@ -103,19 +103,8 @@ def Entry.accessOk (e : Entry) (r : Req) : Bool :=
 on the same DNN; T3584 on the same [S-NSSAI, DNN]; T3585 on the same S-NSSAI; the general timer
 on the same DNN and S-NSSAI in an establishment request. Where the key has no DNN or no S-NSSAI,
 emergency request types are not forbidden; the exceptions of clause 6.4.2.1 are not forbidden. -/
-@[req "REQ-24501-6.4.1.4.2-007" "REQ-24501-6.4.1.4.2-008" "REQ-24501-6.4.1.4.2-012"
-  "REQ-24501-6.4.1.4.2-013" "REQ-24501-6.4.1.4.2-035" "REQ-24501-6.4.1.4.2-036"
-  "REQ-24501-6.4.1.4.2-037" "REQ-24501-6.4.1.4.2-038" "REQ-24501-6.4.1.4.2-041"
-  "REQ-24501-6.4.1.4.2-043" "REQ-24501-6.4.1.4.2-045" "REQ-24501-6.4.1.4.2-047"
-  "REQ-24501-6.4.1.4.2-067" "REQ-24501-6.4.1.4.2-068" "REQ-24501-6.4.1.4.2-072"
-  "REQ-24501-6.4.1.4.2-073" "REQ-24501-6.4.1.4.3-004" "REQ-24501-6.4.1.4.3-006"
-  "REQ-24501-6.4.1.4.3-009" "REQ-24501-6.4.1.4.3-011" "REQ-24501-6.4.1.4.3-014"
-  "REQ-24501-6.4.1.4.3-016" "REQ-24501-6.4.1.4.3-019" "REQ-24501-6.4.1.4.3-021"
-  "REQ-24501-6.4.1.4.3-023" "REQ-24501-6.4.1.4.3-024" "REQ-24501-6.4.1.4.3-026"
-  "REQ-24501-6.4.1.4.3-027" "REQ-24501-6.4.1.4.3-029" "REQ-24501-6.4.1.4.3-030"
-  "REQ-24501-6.4.1.4.3-032" "REQ-24501-6.4.1.4.3-033" "REQ-24501-6.4.1.4.3-048"
-  "REQ-24501-6.4.1.4.3-050" "REQ-24501-6.4.1.4.3-053" "REQ-24501-6.4.1.4.3-055"
-  "REQ-24501-6.4.1.4.3-114" "REQ-24501-6.4.1.4.3-117" "REQ-24501-6.4.1.4.3-120"]
+@[req "REQ-24501-6.4.1.4.2-007" "REQ-24501-6.4.1.4.2-008" "REQ-24501-6.4.1.4.2-035"
+  "REQ-24501-6.4.1.4.2-036" "REQ-24501-6.4.1.4.2-038" "REQ-24501-6.4.1.4.2-068"]
 def Entry.blocks (e : Entry) (r : Req) : Bool :=
   let emergencyExempt (missing : Bool) := r.emergency && missing
   let keyOk : Bool :=
@@ -133,12 +122,6 @@ def Store.blocked (st : Store) (r : Req) : Bool := st.any (fun e => e.blocks r)
 
 /-- The UE may send the request when no timer blocks it (the "may send another request" cases of
 the clauses: timer stopped, zero, other DNN, S-NSSAI, network or key; emergency services allowed). -/
-@[req "REQ-24501-6.4.1.4.2-015" "REQ-24501-6.4.1.4.2-017" "REQ-24501-6.4.1.4.2-020"
-  "REQ-24501-6.4.1.4.2-049" "REQ-24501-6.4.1.4.2-051" "REQ-24501-6.4.1.4.2-053"
-  "REQ-24501-6.4.1.4.2-055" "REQ-24501-6.4.1.4.2-058" "REQ-24501-6.4.1.4.2-075"
-  "REQ-24501-6.4.1.4.2-077" "REQ-24501-6.4.1.4.2-082" "REQ-24501-6.4.1.4.3-035"
-  "REQ-24501-6.4.1.4.3-037" "REQ-24501-6.4.1.4.3-038" "REQ-24501-6.4.1.4.3-058"
-  "REQ-24501-6.4.1.4.3-059"]
 def Store.mayRequest (st : Store) (r : Req) : Bool := !st.blocked r
 
 /-! ## Starting, stopping, counting down -/
@@ -147,17 +130,11 @@ def Store.mayRequest (st : Store) (r : Req) : Bool := !st.blocked r
 def Store.stopKey (st : Store) (e : Entry) : Store := st.filter (fun x => !x.sameKey e)
 
 /-- Start `e`: stop the timers of the same key first, then add it. -/
-@[req "REQ-24501-6.4.1.4.2-002" "REQ-24501-6.4.1.4.2-003" "REQ-24501-6.4.1.4.2-006"
-  "REQ-24501-6.4.1.4.2-026" "REQ-24501-6.4.1.4.2-027" "REQ-24501-6.4.1.4.2-028"
-  "REQ-24501-6.4.1.4.2-029" "REQ-24501-6.4.1.4.2-030" "REQ-24501-6.4.1.4.2-031"
-  "REQ-24501-6.4.1.4.2-034" "REQ-24501-6.4.1.4.2-064" "REQ-24501-6.4.1.4.2-065"
-  "REQ-24501-6.4.1.4.2-066" "REQ-24501-6.4.1.4.2-004" "REQ-24501-6.4.1.4.2-005"
-  "REQ-24501-6.4.1.4.2-032" "REQ-24501-6.4.1.4.2-033"]
 def Store.start (st : Store) (e : Entry) : Store := st.stopKey e ++ [e]
 
 /-- Deactivate: stop the same key and add a deactivated timer. -/
-@[req "REQ-24501-6.4.1.4.2-010" "REQ-24501-6.4.1.4.2-011" "REQ-24501-6.4.1.4.2-070"
-  "REQ-24501-6.4.1.4.2-071"]
+@[req "REQ-24501-6.4.1.4.2-010" "REQ-24501-6.4.1.4.2-040" "REQ-24501-6.4.1.4.2-042"
+  "REQ-24501-6.4.1.4.2-044" "REQ-24501-6.4.1.4.2-046"]
 def Store.deactivate (st : Store) (e : Entry) : Store :=
   st.stopKey e ++ [{ e with status := .deactivated }]
 
@@ -169,7 +146,10 @@ inductive Value where
   deriving DecidableEq, Repr
 
 /-- Apply a timer value. -/
-@[req "REQ-24501-6.4.1.4.3-034" "REQ-24501-6.4.1.4.3-036" "REQ-24501-6.4.1.4.3-123"]
+@[req "REQ-24501-6.4.1.4.2-002" "REQ-24501-6.4.1.4.2-006" "REQ-24501-6.4.1.4.2-014"
+  "REQ-24501-6.4.1.4.2-026" "REQ-24501-6.4.1.4.2-028" "REQ-24501-6.4.1.4.2-034"
+  "REQ-24501-6.4.1.4.2-048" "REQ-24501-6.4.1.4.2-050" "REQ-24501-6.4.1.4.2-052"
+  "REQ-24501-6.4.1.4.2-054" "REQ-24501-6.4.1.4.2-066" "REQ-24501-6.4.1.4.2-074"]
 def Store.apply (st : Store) (e : Entry) : Value → Store
   | .zero => st.stopKey e
   | .deactivated => st.deactivate e
@@ -183,14 +163,12 @@ def Store.tick (st : Store) : Store :=
     | .deactivated => some e
 
 /-- A PLMN change, an SNPN change or an inter-system change does not stop any back-off timer. -/
-@[req "REQ-24501-6.4.1.4.2-009" "REQ-24501-6.4.1.4.2-039" "REQ-24501-6.4.1.4.2-069"
-  "REQ-24501-6.4.1.4.3-056" "REQ-24501-6.4.1.4.3-057"]
 def Store.networkChange (st : Store) : Store := st
 
 /-! ## Events that stop timers -/
 
 /-- The USIM is removed: all timers are stopped. -/
-@[req "REQ-24501-6.4.1.4.3-023" "REQ-24501-6.4.1.4.3-084" "REQ-24501-6.4.1.4.3-088"]
+@[req "REQ-24501-6.4.1.4.3-084" "REQ-24501-6.4.1.4.3-088"]
 def Store.usimRemoved (_ : Store) : Store := []
 
 /-- The entry of the list of subscriber data (or selected PLMN subscription) of an SNPN is updated:
@@ -201,10 +179,6 @@ def Store.snpnEntryUpdated (st : Store) (id sub : Nat) : Store :=
 
 /-- A PDU SESSION MODIFICATION COMMAND or PDU SESSION AUTHENTICATION COMMAND for the same DNN
 and S-NSSAI stops the timers of the key (T3396, T3584, T3585). -/
-@[req "REQ-24501-6.4.1.4.2-014" "REQ-24501-6.4.1.4.2-016" "REQ-24501-6.4.1.4.2-040"
-  "REQ-24501-6.4.1.4.2-042" "REQ-24501-6.4.1.4.2-044" "REQ-24501-6.4.1.4.2-046"
-  "REQ-24501-6.4.1.4.2-048" "REQ-24501-6.4.1.4.2-050" "REQ-24501-6.4.1.4.2-052"
-  "REQ-24501-6.4.1.4.2-054" "REQ-24501-6.4.1.4.2-074" "REQ-24501-6.4.1.4.2-076"]
 def Store.networkCommand (st : Store) (dnn snssai : Option Nat) : Store :=
   st.filter fun e =>
     !((e.kind == .t3396 && e.dnn == dnn) || (e.kind == .t3584 && e.dnn == dnn && e.snssai == snssai)
@@ -226,10 +200,9 @@ def Entry.remaining (e : Entry) : Nat :=
 /-- Switch on: if the USIM is the same and the entry of the list of subscriber data is not
 updated, each saved timer with remaining time `t1` is restarted with `t1 - t` when `t1 > t`
 (`t` the time elapsed), or with `t1` when the UE cannot determine `t` (`elapsed = none`). -/
-@[req "REQ-24501-6.4.1.4.2-021" "REQ-24501-6.4.1.4.2-022" "REQ-24501-6.4.1.4.2-023"
-  "REQ-24501-6.4.1.4.2-024" "REQ-24501-6.4.1.4.2-059" "REQ-24501-6.4.1.4.2-060"
-  "REQ-24501-6.4.1.4.2-061" "REQ-24501-6.4.1.4.2-062" "REQ-24501-6.4.1.4.2-083"
-  "REQ-24501-6.4.1.4.2-084" "REQ-24501-6.4.1.4.2-085"]
+@[req "REQ-24501-6.4.1.4.2-021" "REQ-24501-6.4.1.4.2-023" "REQ-24501-6.4.1.4.2-024"
+  "REQ-24501-6.4.1.4.2-059" "REQ-24501-6.4.1.4.2-061" "REQ-24501-6.4.1.4.2-062"
+  "REQ-24501-6.4.1.4.2-083" "REQ-24501-6.4.1.4.2-084" "REQ-24501-6.4.1.4.2-085"]
 def Store.switchOn (saved : List Entry) (elapsed : Option Nat) (usimSame : Bool)
     (entryUpdated : Entry → Bool) : Store :=
   if !usimSame then [] else
@@ -243,15 +216,12 @@ def Store.switchOn (saved : List Entry) (elapsed : Option Nat) (usimSame : Bool)
 /-- Inter-system change in the HPLMN or an EHPLMN: the configured SM_RetryAtRATChange value
 (`allow`, per timer) tells whether a running general timer does not prevent the request in the other
 system; such timers are stopped. -/
-@[req "REQ-24501-6.4.1.4.3-066"]
 def Store.interSystemChange (st : Store) (inHplmnOrEhplmn : Bool) (allow : Entry → Bool) : Store :=
   if inHplmnOrEhplmn then st.filter (fun e => !(e.kind == .general && allow e)) else st
 
 /-- After a reject without Re-attempt indicator for #8, #32, #33, #70 or #27, the UE may decide
 (implementation option, `choice`) not to automatically send the request in a new equivalent PLMN
 or SNPN with the same PDU session type. -/
-@[req "REQ-24501-6.4.1.4.3-060" "REQ-24501-6.4.1.4.3-061" "REQ-24501-6.4.1.4.3-062"
-  "REQ-24501-6.4.1.4.3-063" "REQ-24501-6.4.1.4.3-064" "REQ-24501-6.4.1.4.3-065"]
 def mayWithholdInEquivalent (cs : Cause5GSM) (hasReattemptIe : Bool) (choice : Bool) : Bool :=
   decide (cs.num ∈ [8, 32, 33, 70, 27]) && !hasReattemptIe && choice
 
@@ -270,8 +240,8 @@ structure RejInfo where
   /-- The reject message includes the 5GSM congestion re-attempt indicator with ABO / CATBO. -/
   abo : Bool := false
   catbo : Bool := false
-  /-- The Re-attempt indicator IE: allowed in S1 mode (RATC = 0) and in equivalent PLMNs
-  (EPLMNC = 0). -/
+  /-- The RATC and EPLMNC bits of the Re-attempt indicator IE: a set bit means that a re-attempt
+  in S1 mode, respectively in an equivalent PLMN or SNPN, is not allowed. -/
   ratc : Bool := false
   eplmnc : Bool := false
   /-- The UE is registered in its HPLMN or in an EHPLMN. -/
@@ -288,10 +258,8 @@ def defaultBackoff (tickSeconds : Nat) : Nat := 720 / tickSeconds
 /-- The value used when the reject carries no Back-off timer value IE for #8, #32, #33 (not MA),
 #70 and #27: the configured SM Retry Timer value when the UE is in its HPLMN or an EHPLMN (not
 in SNPN mode) or has one for the SNPN, otherwise 12 minutes. -/
-@[req "REQ-24501-6.4.1.4.3-040" "REQ-24501-6.4.1.4.3-041" "REQ-24501-6.4.1.4.3-042"
-  "REQ-24501-6.4.1.4.3-043" "REQ-24501-6.4.1.4.3-044" "REQ-24501-6.4.1.4.3-045"
-  "REQ-24501-6.4.1.4.3-046" "REQ-24501-6.4.1.4.3-047" "REQ-24501-6.4.1.4.3-049"
-  "REQ-24501-6.4.1.4.3-051" "REQ-24501-6.4.1.4.3-052" "REQ-24501-6.4.1.4.3-054"]
+@[req "REQ-24501-6.4.1.4.3-041" "REQ-24501-6.4.1.4.3-042" "REQ-24501-6.4.1.4.3-044"
+  "REQ-24501-6.4.1.4.3-045"]
 def smRetryValue (tickSeconds : Nat) (r : RejInfo) : Nat :=
   match r.smRetry with
   | some v => if r.snpnMode || r.inHplmnOrEhplmn then v else defaultBackoff tickSeconds
@@ -317,7 +285,8 @@ def entryFor (cs : Cause5GSM) (r : RejInfo) : Entry :=
     match k with
     | .t3584 | .t3585 => if r.abo then none else some [r.net]
     | .t3396 => some (if r.equivalents.isEmpty then [r.net] else r.equivalents)
-    | .general => some (if r.eplmnc then [r.net] else (if r.equivalents.isEmpty then [r.net] else r.equivalents))
+    -- EPLMNC set: re-attempt in an equivalent network is not allowed, so the timer covers them
+    | .general => some (if r.eplmnc && !r.equivalents.isEmpty then r.equivalents else [r.net])
   { kind := k
     dnn := if k == .t3585 then none else r.dnn
     snssai := if k == .t3396 then none else r.snssai
@@ -333,15 +302,9 @@ or 12 minutes for the causes that use it when the IE is absent. Emergency reques
 corresponding no-component key. -/
 @[req "REQ-24501-6.4.1.4.2-001" "REQ-24501-6.4.1.4.2-025" "REQ-24501-6.4.1.4.2-063"
   "REQ-24501-6.4.1.4.2-056" "REQ-24501-6.4.1.4.2-057" "REQ-24501-6.4.1.4.2-078"
-  "REQ-24501-6.4.1.4.2-079" "REQ-24501-6.4.1.4.2-080" "REQ-24501-6.4.1.4.2-081"
-  "REQ-24501-6.4.1.4.2-018" "REQ-24501-6.4.1.4.2-019" "REQ-24501-6.4.1.4.3-001"
-  "REQ-24501-6.4.1.4.3-002" "REQ-24501-6.4.1.4.3-003" "REQ-24501-6.4.1.4.3-005"
-  "REQ-24501-6.4.1.4.3-007" "REQ-24501-6.4.1.4.3-008" "REQ-24501-6.4.1.4.3-010"
-  "REQ-24501-6.4.1.4.3-012" "REQ-24501-6.4.1.4.3-013" "REQ-24501-6.4.1.4.3-015"
-  "REQ-24501-6.4.1.4.3-017" "REQ-24501-6.4.1.4.3-018" "REQ-24501-6.4.1.4.3-020"
-  "REQ-24501-6.4.1.4.3-067" "REQ-24501-6.4.1.4.3-068" "REQ-24501-6.4.1.4.3-069"
-  "REQ-24501-6.4.1.4.3-070" "REQ-24501-6.4.1.4.3-022" "REQ-24501-6.4.1.4.3-025"
-  "REQ-24501-6.4.1.4.3-028" "REQ-24501-6.4.1.4.3-031"]
+  "REQ-24501-6.4.1.4.2-079" "REQ-24501-6.4.1.4.2-080" "REQ-24501-6.4.1.4.2-018"
+  "REQ-24501-6.4.1.4.2-019" "REQ-24501-6.4.1.4.3-002" "REQ-24501-6.4.1.4.3-012"
+  "REQ-24501-6.4.1.4.3-068" "REQ-24501-6.4.1.4.3-069"]
 def Store.onReject (st : Store) (tickSeconds : Nat) (cs : Cause5GSM) (r : RejInfo)
     (d : Directive) (bo : Option Value) : Store :=
   if d.ignoreBackoff then st else
@@ -368,10 +331,8 @@ def Store.onReject (st : Store) (tickSeconds : Nat) (cs : Cause5GSM) (r : RejInf
 /-- The 5GMM sublayer reports the request as not forwarded because the DNN is not supported or not
 subscribed in a slice; `v` is the timer value it provides (`none`: no value). A missing value or a
 deactivated one deactivates the timer; zero lets the UE send again. -/
-@[req "REQ-24501-6.4.1.4.3-111" "REQ-24501-6.4.1.4.3-112" "REQ-24501-6.4.1.4.3-113"
-  "REQ-24501-6.4.1.4.3-115" "REQ-24501-6.4.1.4.3-116" "REQ-24501-6.4.1.4.3-118"
-  "REQ-24501-6.4.1.4.3-119" "REQ-24501-6.4.1.4.3-121" "REQ-24501-6.4.1.4.3-122"
-  "REQ-24501-6.4.1.4.3-124" "REQ-24501-6.4.1.4.3-125"]
+@[req "REQ-24501-6.4.1.4.3-112" "REQ-24501-6.4.1.4.3-113" "REQ-24501-6.4.1.4.3-124"
+  "REQ-24501-6.4.1.4.3-125"]
 def Store.onDnnNotInSlice (st : Store) (r : RejInfo) (v : Option Value) : Store :=
   let e : Entry := { kind := .general, dnn := r.dnn, snssai := r.snssai, nets := some [r.net],
                      status := .deactivated }

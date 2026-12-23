@@ -87,7 +87,7 @@ def wf (p : Plmn) : Prop :=
 /-- The three octets: MCC digit 2/1, MNC digit 3 / MCC digit 3, MNC digit 2/1.
 A two-digit MNC is coded with MNC digit 3 = `1111` (bits 5 to 8 of the second octet). -/
 @[req "REQ-24501-9.11.3.4-003" "REQ-24501-9.11.3.4-009" "REQ-24501-9.11.3.9-007"
-  "REQ-24501-9.11.3.9-008" "REQ-24501-9.11.3.8-008" "REQ-24501-9.11.3.18A-003"]
+  "REQ-24501-9.11.3.8-008" "REQ-24501-9.11.3.18A-003"]
 def encode (p : Plmn) : Bytes :=
   [ofNibbles p.mcc2 p.mcc1, ofNibbles p.mnc3 p.mcc3, ofNibbles p.mnc2 p.mnc1]
 

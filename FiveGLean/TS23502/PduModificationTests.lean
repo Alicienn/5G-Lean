@@ -154,4 +154,15 @@ example (ctx : ModSessionContext) (flowChanges : List ModQosFlowChange)
 #guard modSmfN1EdcDecision false .required == .none
 #guard modSmfN1EdcDecision true .required == .required
 
+/-! Redundant transmission follows the analytics, including a recommendation to stop. -/
+
+#guard modSmfDecideRedundantTx (some false) true true == false
+#guard modSmfDecideRedundantTx (some true) false true == true
+#guard modSmfDecideRedundantTx none true true == true
+
+/-! The non-3GPP delay budget is added to the dynamic CN PDB (TS 23.501 clause 5.44.3.4). -/
+
+#guard modSmfAdjustCnPdb 20 (some 5) == 25
+#guard modSmfAdjustCnPdb 20 none == 20
+
 end FiveGLean.TS23502

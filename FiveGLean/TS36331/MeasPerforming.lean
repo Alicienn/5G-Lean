@@ -58,24 +58,35 @@ inductive Item
 /-- The acquisition facts of the cell and configuration. -/
 structure Cell where
   rat : Rat
-  multiBand : Bool := false
+  /-- `includeMultiBandInfo` is configured. -/
+  includeMultiBandInfo : Bool := false
+  multipleBands : Bool := false
+  bandPriorityIncluded : Bool := false
+  csgBroadcast : Bool := false
+  multiplePlmns : Bool := false
   broadcasts5gc : Bool := false
   ueHas5gc : Bool := false
   broadcastsSib1 : Bool := true
   deriving Repr, DecidableEq
 
+/-- One item, when its condition holds. -/
+def when_ (b : Bool) (i : Item) : List Item := if b then [i] else []
+
 /-- The E-UTRA fields that depend on the configuration and the broadcast. -/
 @[req "REQ-36331-5.5.3.1-023" "REQ-36331-5.5.3.1-024" "REQ-36331-5.5.3.1-025"
   "REQ-36331-5.5.3.1-026"]
 def eutraExtras (c : Cell) : List Item :=
-  (if c.multiBand then [.bandIndicator, .additionalBands, .bandPriority] else []) ++
-  (if c.broadcasts5gc && c.ueHas5gc then [.access5gc] else [])
+  when_ c.includeMultiBandInfo .bandIndicator ++
+  when_ (c.includeMultiBandInfo && c.multipleBands) .additionalBands ++
+  when_ (c.includeMultiBandInfo && c.bandPriorityIncluded) .bandPriority ++
+  when_ (c.broadcasts5gc && c.ueHas5gc) .access5gc
 
 /-- The identifiers of UTRA, GERAN and HRPD cells. -/
 @[req "REQ-36331-5.5.3.1-027" "REQ-36331-5.5.3.1-028" "REQ-36331-5.5.3.1-029"
   "REQ-36331-5.5.3.1-030"]
-def legacyItems : Rat → List Item
-  | .utra => [.lacRac, .plmnList, .csg]
+def legacyItems (c : Cell) : List Item :=
+  match c.rat with
+  | .utra => .lacRac :: when_ c.multiplePlmns .plmnList ++ when_ c.csgBroadcast .csg
   | .geran => [.rac]
   | .hrpd => [.sectorId]
   | _ => []
@@ -86,20 +97,23 @@ def xrttNrItems (c : Cell) : List Item :=
   match c.rat with
   | .oneXrtt => [.baseIdSidNid]
   | .nr =>
-    if c.broadcastsSib1 then .plmnInfoList :: (if c.multiBand then [.bandList] else []) else []
+    if c.broadcastsSib1 then .plmnInfoList :: when_ c.multipleBands .bandList else []
   | _ => []
 
 /-- The information to try to acquire. -/
 @[req "REQ-36331-5.5.3.1-019" "REQ-36331-5.5.3.1-020" "REQ-36331-5.5.3.1-021"
   "REQ-36331-5.5.3.1-022"]
 def items (c : Cell) : List Item :=
-  .cgi :: (if c.rat = .eutra then [.csg, .trackingArea, .plmnList] ++ eutraExtras c else []) ++
-    legacyItems c.rat ++ xrttNrItems c
+  .cgi :: (if c.rat = .eutra then
+      when_ c.csgBroadcast .csg ++ .trackingArea :: when_ c.multiplePlmns .plmnList ++
+        eutraExtras c
+    else []) ++ legacyItems c ++ xrttNrItems c
 
-theorem eutra_band_info (c : Cell) (h : c.rat = .eutra) (hm : c.multiBand = false) :
+theorem eutra_band_info (c : Cell) (h : c.rat = .eutra) (hm : c.includeMultiBandInfo = false) :
     Item.bandIndicator ∉ items c := by
-  cases h5 : c.broadcasts5gc <;> cases hu : c.ueHas5gc <;>
-    simp [items, eutraExtras, legacyItems, xrttNrItems, h, hm, h5, hu]
+  cases h5 : c.broadcasts5gc <;> cases hu : c.ueHas5gc <;> cases hc : c.csgBroadcast <;>
+    cases hp : c.multiplePlmns <;>
+    simp [items, eutraExtras, legacyItems, xrttNrItems, when_, h, hm, h5, hu, hc, hp]
 
 /-- A UL delay configuration ignores the measurement object and configures PDCP
 instead. -/
@@ -169,20 +183,41 @@ def special (r : Report) : List Special :=
   (if r.sftdPscell then [.sftdPscell] else []) ++
   (if r.sftdNeighbours then [.sftdNeighbours] else []) ++ (if r.rssi then [.rssi] else [])
 
+/-- What the RSSI configuration asks to measure. -/
+inductive RssiQuantity
+  | rssi
+  | channelOccupancy
+  deriving Repr, DecidableEq
+
 /-- The configured RSSI measurement also measures channel occupancy. -/
 @[req "REQ-36331-5.5.3.1-044"]
-def rssiMeasured (r : Report) : Bool := r.gapsAvailable && r.rssi
+def rssiQuantities (r : Report) : List RssiQuantity :=
+  if r.gapsAvailable && r.rssi then [.rssi, .channelOccupancy] else []
+
+/-- The trigger type of a reporting configuration. -/
+inductive ReportTrigger
+  | event
+  | periodical
+  | condReconfigurationTriggerEutra
+  | condReconfigurationTriggerNr
+  deriving Repr, DecidableEq
 
 /-- Reporting criteria are evaluated except for conditional reconfiguration
 triggers. -/
 @[req "REQ-36331-5.5.3.1-045"]
-def evaluatesReporting (condTrigger : Bool) : Bool := !condTrigger
+def evaluatesReporting : ReportTrigger → Bool
+  | .condReconfigurationTriggerEutra => false
+  | .condReconfigurationTriggerNr => false
+  | _ => true
 
-/-- The CSI-RS resources of the discovery signals are measured only for C1, C2
-or the strongest CSI-RS. -/
+/-- The CSI-RS resources of the discovery signals are measured when gaps allow,
+neighbour measurements are needed, `measDS-Config` is configured, the UE
+supports CSI-RS measurements and the configuration asks for C1, C2 or the
+strongest CSI-RS. -/
 @[req "REQ-36331-5.5.3.1-038"]
-def measuresCsiRs (supports dsConfig csiRsEvent : Bool) : Bool :=
-  supports && dsConfig && csiRsEvent
+def measuresCsiRs (gapsAvailable : Bool) (n : Need) (supports dsConfig csiRsEvent : Bool) :
+    Bool :=
+  gapsAvailable && measureNeighbours n && supports && dsConfig && csiRsEvent
 
 /-- Where CBR is measured. -/
 inductive CbrPools
@@ -197,29 +232,38 @@ inductive CbrPools
 
 /-- The situation of the sidelink frequency. -/
 structure CbrSituation where
+  /-- The UE is capable of CBR measurement and configured to transmit non-P2X
+  V2X sidelink communication. -/
+  measuringUe : Bool
   /-- In coverage, or the frequency is in an inter-frequency list. -/
   coveredOrListed : Bool
   connected : Bool
+  /-- The camped frequency in idle, the PCell frequency in connected. -/
   isServing : Bool
   interFreqPools : Bool
   broadcastsSib21 : Bool
   deriving Repr, DecidableEq
 
-/-- Out of coverage the preconfigured pools; in idle the camped or
-inter-frequency ones; in connected the dedicated ones on the PCell. -/
+/-- In coverage: the camped or inter-frequency pools in idle, the dedicated ones
+on the PCell in connected. -/
 @[req "REQ-36331-5.5.3.1-008" "REQ-36331-5.5.3.1-009" "REQ-36331-5.5.3.1-010"
   "REQ-36331-5.5.3.1-012"]
-def cbrPools (s : CbrSituation) : Option CbrPools :=
-  if !s.coveredOrListed then some .preconfigured
-  else if s.isServing then some (if s.connected then .dedicated else .sib21Common)
+def coveredCbrPools (s : CbrSituation) : Option CbrPools :=
+  if s.isServing then some (if s.connected then .dedicated else .sib21Common)
   else if s.interFreqPools then some .interFreq
   else if s.broadcastsSib21 then some .sib21Common
   else none
 
-/-- Without coverage only the preconfigured pools are measured. -/
+/-- Out of coverage the preconfigured pools. -/
 @[req "REQ-36331-5.5.3.1-015"]
-theorem out_of_coverage (s : CbrSituation) (h : s.coveredOrListed = false) :
-    cbrPools s = some .preconfigured := by
-  simp [cbrPools, h]
+def cbrPools (s : CbrSituation) : Option CbrPools :=
+  if !s.measuringUe then none
+  else if !s.coveredOrListed then some .preconfigured
+  else coveredCbrPools s
+
+/-- Without coverage only the preconfigured pools are measured. -/
+theorem out_of_coverage (s : CbrSituation) (hm : s.measuringUe = true)
+    (h : s.coveredOrListed = false) : cbrPools s = some .preconfigured := by
+  simp [cbrPools, hm, h]
 
 end FiveGLean.TS36331.MeasPerforming

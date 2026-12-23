@@ -186,7 +186,7 @@ theorem amfFold_cipherRx (es : List AmfEvent) (f : EndFlags)
 
 /-- Downlink ciphering at the AMF starts only after a Complete message passed the
 checks (step 1d). -/
-@[req "REQ-33501-6.7.2-011" "REQ-33501-6.7.2-019"]
+@[req "REQ-33501-6.7.2-019"]
 theorem amf_downlink_cipher_needs_complete (es : List AmfEvent)
     (h : (amfRun es).cipherTx = true) : AmfEvent.completeOk ∈ es := by
   rcases amfFold_cipherTx es {} h with h1 | h1
@@ -243,7 +243,6 @@ theorem ueFold_integrity (es : List UeEvent) (f : EndFlags)
 
 /-- The UE protects and ciphers only after it verified a command: a command that
 fails the verification (modified capabilities, wrong MAC) activates nothing. -/
-@[req "REQ-33501-6.7.2-011" "REQ-33501-6.7.2-019"]
 theorem ue_activates_only_after_verified_command (es : List UeEvent)
     (h : (ueRun es).integrityTx = true) : UeEvent.commandOk ∈ es := by
   rcases ueFold_integrity es {} h with h1 | h1

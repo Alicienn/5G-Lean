@@ -24,7 +24,6 @@ private def mj : Cx := (0, -1)
 private def z0 : Cx := (0, 0)
 
 /-- Table 6.3.1.5-8, `f(i)` for `codebook1` and `codebook4`. -/
-@[req "REQ-38211-6.3.1.5-334"]
 def fIdentity : List Nat := [0, 1, 2, 3, 4, 5, 6, 7]
 
 /-- Table 6.3.1.5-8, `f(i)` for `codebook2`. -/
@@ -38,7 +37,6 @@ theorem f_perm : [fIdentity, fCodebook2, fCodebook3].all
     (fun f => (List.range 8).all fun p => f.contains p) = true := by decide
 
 /-- Table 6.3.1.5-9: `W'` for `codebook1 = ng1n4n1`, single-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-349"]
 def tbl9 : List Cw := [
   ⟨0, 8, [[p1], [p1], [p1], [p1], [p1], [p1], [p1], [p1]]⟩,
   ⟨1, 8, [[p1], [p1], [p1], [p1], [pj], [pj], [pj], [pj]]⟩,
@@ -58,7 +56,6 @@ def tbl9 : List Cw := [
   ⟨15, 8, [[p1], [mj], [m1], [pj], [mj], [m1], [pj], [p1]]⟩]
 
 /-- Table 6.3.1.5-10: `W'` for `codebook1 = ng1n4n1`, two-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-464"]
 def tbl10 : List Cw := [
   ⟨0, 16, [[p1, p1], [p1, p1], [p1, p1], [p1, p1], [p1, m1], [p1, m1], [p1, m1], [p1, m1]]⟩,
   ⟨1, 16, [[p1, p1], [p1, p1], [p1, p1], [p1, p1], [pj, mj], [pj, mj], [pj, mj], [pj, mj]]⟩,
@@ -94,7 +91,6 @@ def tbl10 : List Cw := [
   ⟨31, 16, [[p1, p1], [mj, m1], [m1, p1], [pj, m1], [pj, mj], [p1, pj], [mj, mj], [m1, pj]]⟩]
 
 /-- Table 6.3.1.5-11: `W'` for `codebook1 = ng1n4n1`, three-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-735"]
 def tbl11 : List Cw := [
   ⟨0, 24, [[p1, p1, p1], [p1, pj, p1], [p1, m1, p1], [p1, mj, p1], [p1, p1, m1], [p1, pj, m1], [p1, m1, m1], [p1, mj, m1]]⟩,
   ⟨1, 24, [[p1, p1, p1], [p1, pj, p1], [p1, m1, p1], [p1, mj, p1], [pj, pj, mj], [pj, m1, mj], [pj, mj, mj], [pj, p1, mj]]⟩,
@@ -122,7 +118,6 @@ def tbl11 : List Cw := [
   ⟨23, 24, [[p1, p1, p1], [mj, m1, mj], [m1, p1, m1], [pj, m1, pj], [pj, pj, mj], [p1, mj, m1], [mj, pj, pj], [m1, mj, p1]]⟩]
 
 /-- Table 6.3.1.5-12: `W'` for `codebook1 = ng1n4n1`, four-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-950"]
 def tbl12 : List Cw := [
   ⟨0, 32, [[p1, p1, p1, p1], [p1, pj, p1, pj], [p1, m1, p1, m1], [p1, mj, p1, mj], [p1, p1, m1, m1], [p1, pj, m1, mj], [p1, m1, m1, p1], [p1, mj, m1, pj]]⟩,
   ⟨1, 32, [[p1, p1, p1, p1], [p1, pj, p1, pj], [p1, m1, p1, m1], [p1, mj, p1, mj], [pj, pj, mj, mj], [pj, m1, mj, p1], [pj, mj, mj, pj], [pj, p1, mj, m1]]⟩,
@@ -150,7 +145,6 @@ def tbl12 : List Cw := [
   ⟨23, 32, [[p1, p1, p1, p1], [mj, m1, mj, m1], [m1, p1, m1, p1], [pj, m1, pj, m1], [pj, pj, mj, mj], [p1, mj, m1, pj], [mj, pj, pj, mj], [m1, mj, p1, pj]]⟩]
 
 /-- Table 6.3.1.5-13: `W'` for `codebook1 = ng1n4n1`, five-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-1165"]
 def tbl13 : List Cw := [
   ⟨0, 40, [[p1, p1, p1, p1, p1], [p1, p1, pj, pj, m1], [p1, p1, m1, m1, p1], [p1, p1, mj, mj, m1], [p1, m1, p1, m1, p1], [p1, m1, pj, mj, m1], [p1, m1, m1, p1, p1], [p1, m1, mj, pj, m1]]⟩,
   ⟨1, 40, [[p1, p1, p1, p1, p1], [p1, p1, pj, pj, m1], [p1, p1, m1, m1, p1], [p1, p1, mj, mj, m1], [pj, mj, p1, m1, p1], [pj, mj, pj, mj, m1], [pj, mj, m1, p1, p1], [pj, mj, mj, pj, m1]]⟩,
@@ -162,7 +156,6 @@ def tbl13 : List Cw := [
   ⟨7, 40, [[p1, p1, p1, p1, p1], [mj, mj, p1, p1, pj], [m1, m1, p1, p1, m1], [pj, pj, p1, p1, mj], [pj, mj, p1, m1, p1], [p1, m1, p1, m1, pj], [mj, pj, p1, m1, m1], [m1, p1, p1, m1, mj]]⟩]
 
 /-- Table 6.3.1.5-14: `W'` for `codebook1 = ng1n4n1`, six-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-1240"]
 def tbl14 : List Cw := [
   ⟨0, 48, [[p1, p1, p1, p1, p1, p1], [p1, p1, pj, pj, m1, m1], [p1, p1, m1, m1, p1, p1], [p1, p1, mj, mj, m1, m1], [p1, m1, p1, m1, p1, m1], [p1, m1, pj, mj, m1, p1], [p1, m1, m1, p1, p1, m1], [p1, m1, mj, pj, m1, p1]]⟩,
   ⟨1, 48, [[p1, p1, p1, p1, p1, p1], [p1, p1, pj, pj, m1, m1], [p1, p1, m1, m1, p1, p1], [p1, p1, mj, mj, m1, m1], [pj, mj, pj, mj, p1, m1], [pj, mj, m1, p1, m1, p1], [pj, mj, mj, pj, p1, m1], [pj, mj, p1, m1, m1, p1]]⟩,
@@ -174,7 +167,6 @@ def tbl14 : List Cw := [
   ⟨7, 48, [[p1, p1, p1, p1, p1, p1], [mj, mj, p1, p1, pj, pj], [m1, m1, p1, p1, m1, m1], [pj, pj, p1, p1, mj, mj], [pj, mj, pj, mj, p1, m1], [p1, m1, pj, mj, pj, mj], [mj, pj, pj, mj, m1, p1], [m1, p1, pj, mj, mj, pj]]⟩]
 
 /-- Table 6.3.1.5-15: `W'` for `codebook1 = ng1n4n1`, seven-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-1315"]
 def tbl15 : List Cw := [
   ⟨0, 56, [[p1, p1, p1, p1, p1, p1, p1], [p1, p1, pj, m1, m1, mj, mj], [p1, p1, m1, p1, p1, m1, m1], [p1, p1, mj, m1, m1, pj, pj], [p1, m1, p1, p1, m1, p1, m1], [p1, m1, pj, m1, p1, mj, pj], [p1, m1, m1, p1, m1, m1, p1], [p1, m1, mj, m1, p1, pj, mj]]⟩,
   ⟨1, 56, [[p1, p1, p1, p1, p1, p1, p1], [p1, p1, pj, m1, m1, mj, mj], [p1, p1, m1, p1, p1, m1, m1], [p1, p1, mj, m1, m1, pj, pj], [pj, mj, pj, p1, m1, p1, m1], [pj, mj, m1, m1, p1, mj, pj], [pj, mj, mj, p1, m1, m1, p1], [pj, mj, p1, m1, p1, pj, mj]]⟩,
@@ -182,7 +174,6 @@ def tbl15 : List Cw := [
   ⟨3, 56, [[p1, p1, p1, p1, p1, p1, p1], [pj, pj, m1, mj, mj, p1, p1], [m1, m1, p1, m1, m1, p1, p1], [mj, mj, m1, pj, pj, p1, p1], [pj, mj, pj, p1, m1, p1, m1], [m1, p1, mj, mj, pj, p1, m1], [mj, pj, pj, m1, p1, p1, m1], [p1, m1, mj, pj, mj, p1, m1]]⟩]
 
 /-- Table 6.3.1.5-16: `W'` for `codebook1 = ng1n4n1`, eight-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-1354"]
 def tbl16 : List Cw := [
   ⟨0, 64, [[p1, p1, p1, p1, p1, p1, p1, p1], [p1, p1, pj, pj, m1, m1, mj, mj], [p1, p1, m1, m1, p1, p1, m1, m1], [p1, p1, mj, mj, m1, m1, pj, pj], [p1, m1, p1, m1, p1, m1, p1, m1], [p1, m1, pj, mj, m1, p1, mj, pj], [p1, m1, m1, p1, p1, m1, m1, p1], [p1, m1, mj, pj, m1, p1, pj, mj]]⟩,
   ⟨1, 64, [[p1, p1, p1, p1, p1, p1, p1, p1], [p1, p1, pj, pj, m1, m1, mj, mj], [p1, p1, m1, m1, p1, p1, m1, m1], [p1, p1, mj, mj, m1, m1, pj, pj], [pj, mj, pj, mj, p1, m1, p1, m1], [pj, mj, m1, p1, m1, p1, mj, pj], [pj, mj, mj, pj, p1, m1, m1, p1], [pj, mj, p1, m1, m1, p1, pj, mj]]⟩,
@@ -190,7 +181,6 @@ def tbl16 : List Cw := [
   ⟨3, 64, [[p1, p1, p1, p1, p1, p1, p1, p1], [pj, pj, m1, m1, mj, mj, p1, p1], [m1, m1, p1, p1, m1, m1, p1, p1], [mj, mj, m1, m1, pj, pj, p1, p1], [pj, mj, pj, mj, p1, m1, p1, m1], [m1, p1, mj, pj, mj, pj, p1, m1], [mj, pj, pj, mj, m1, p1, p1, m1], [p1, m1, mj, pj, pj, mj, p1, m1]]⟩]
 
 /-- Table 6.3.1.5-17: `W'` for `codebook1 = ng1n2n2`, single-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-1393"]
 def tbl17 : List Cw := [
   ⟨0, 8, [[p1], [p1], [p1], [p1], [p1], [p1], [p1], [p1]]⟩,
   ⟨1, 8, [[p1], [p1], [p1], [p1], [pj], [pj], [pj], [pj]]⟩,
@@ -210,7 +200,6 @@ def tbl17 : List Cw := [
   ⟨15, 8, [[p1], [m1], [m1], [p1], [mj], [pj], [pj], [mj]]⟩]
 
 /-- Table 6.3.1.5-18: `W'` for `codebook1 = ng1n2n2`, two-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-1501"]
 def tbl18 : List Cw := [
   ⟨0, 16, [[p1, p1], [p1, p1], [p1, p1], [p1, p1], [p1, m1], [p1, m1], [p1, m1], [p1, m1]]⟩,
   ⟨1, 16, [[p1, p1], [p1, p1], [p1, p1], [p1, p1], [pj, mj], [pj, mj], [pj, mj], [pj, mj]]⟩,
@@ -246,7 +235,6 @@ def tbl18 : List Cw := [
   ⟨31, 16, [[p1, p1], [m1, p1], [m1, p1], [p1, p1], [pj, mj], [mj, mj], [mj, mj], [pj, mj]]⟩]
 
 /-- Table 6.3.1.5-19: `W'` for `codebook1 = ng1n2n2`, three-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-1756"]
 def tbl19 : List Cw := [
   ⟨0, 24, [[p1, p1, p1], [p1, p1, p1], [p1, m1, p1], [p1, m1, p1], [p1, p1, m1], [p1, p1, m1], [p1, m1, m1], [p1, m1, m1]]⟩,
   ⟨1, 24, [[p1, p1, p1], [p1, p1, p1], [p1, m1, p1], [p1, m1, p1], [pj, pj, mj], [pj, pj, mj], [pj, mj, mj], [pj, mj, mj]]⟩,
@@ -274,7 +262,6 @@ def tbl19 : List Cw := [
   ⟨23, 24, [[p1, p1, p1], [m1, p1, m1], [m1, p1, m1], [p1, p1, p1], [pj, pj, mj], [mj, pj, pj], [mj, pj, pj], [pj, pj, mj]]⟩]
 
 /-- Table 6.3.1.5-20: `W'` for `codebook1 = ng1n2n2`, four-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-1963"]
 def tbl20 : List Cw := [
   ⟨0, 32, [[p1, p1, p1, p1], [p1, p1, p1, p1], [p1, m1, p1, m1], [p1, m1, p1, m1], [p1, p1, m1, m1], [p1, p1, m1, m1], [p1, m1, m1, p1], [p1, m1, m1, p1]]⟩,
   ⟨1, 32, [[p1, p1, p1, p1], [p1, p1, p1, p1], [p1, m1, p1, m1], [p1, m1, p1, m1], [pj, pj, mj, mj], [pj, pj, mj, mj], [pj, mj, mj, pj], [pj, mj, mj, pj]]⟩,
@@ -302,7 +289,6 @@ def tbl20 : List Cw := [
   ⟨23, 32, [[p1, p1, p1, p1], [m1, p1, m1, p1], [m1, p1, m1, p1], [p1, p1, p1, p1], [pj, pj, mj, mj], [mj, pj, pj, mj], [mj, pj, pj, mj], [pj, pj, mj, mj]]⟩]
 
 /-- Table 6.3.1.5-21: `W'` for `codebook1 = ng1n2n2`, five-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2170"]
 def tbl21 : List Cw := [
   ⟨0, 40, [[p1, p1, p1, p1, p1], [p1, p1, p1, p1, m1], [p1, p1, m1, m1, m1], [p1, p1, m1, m1, p1], [p1, m1, p1, m1, p1], [p1, m1, p1, m1, m1], [p1, m1, m1, p1, m1], [p1, m1, m1, p1, p1]]⟩,
   ⟨1, 40, [[p1, p1, p1, p1, p1], [p1, p1, p1, p1, m1], [p1, p1, m1, m1, m1], [p1, p1, m1, m1, p1], [pj, mj, p1, m1, p1], [pj, mj, p1, m1, m1], [pj, mj, m1, p1, m1], [pj, mj, m1, p1, p1]]⟩,
@@ -314,7 +300,6 @@ def tbl21 : List Cw := [
   ⟨7, 40, [[p1, p1, p1, p1, p1], [m1, m1, m1, m1, p1], [m1, m1, p1, p1, p1], [p1, p1, m1, m1, p1], [pj, mj, p1, m1, p1], [mj, pj, m1, p1, p1], [mj, pj, p1, m1, p1], [pj, mj, m1, p1, p1]]⟩]
 
 /-- Table 6.3.1.5-22: `W'` for `codebook1 = ng1n2n2`, six-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2245"]
 def tbl22 : List Cw := [
   ⟨0, 48, [[p1, p1, p1, p1, p1, p1], [p1, p1, p1, p1, m1, m1], [p1, p1, m1, m1, m1, m1], [p1, p1, m1, m1, p1, p1], [p1, m1, p1, m1, p1, m1], [p1, m1, p1, m1, m1, p1], [p1, m1, m1, p1, m1, p1], [p1, m1, m1, p1, p1, m1]]⟩,
   ⟨1, 48, [[p1, p1, p1, p1, p1, p1], [p1, p1, p1, p1, m1, m1], [p1, p1, m1, m1, m1, m1], [p1, p1, m1, m1, p1, p1], [pj, mj, pj, mj, p1, m1], [pj, mj, pj, mj, m1, p1], [pj, mj, mj, pj, m1, p1], [pj, mj, mj, pj, p1, m1]]⟩,
@@ -326,7 +311,6 @@ def tbl22 : List Cw := [
   ⟨7, 48, [[p1, p1, p1, p1, p1, p1], [m1, m1, m1, m1, p1, p1], [m1, m1, p1, p1, p1, p1], [p1, p1, m1, m1, p1, p1], [pj, mj, pj, mj, p1, m1], [mj, pj, mj, pj, p1, m1], [mj, pj, pj, mj, p1, m1], [pj, mj, mj, pj, p1, m1]]⟩]
 
 /-- Table 6.3.1.5-23: `W'` for `codebook1 = ng1n2n2`, seven-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2320"]
 def tbl23 : List Cw := [
   ⟨0, 56, [[p1, p1, p1, p1, p1, p1, p1], [p1, p1, p1, m1, m1, m1, m1], [p1, p1, m1, p1, p1, m1, m1], [p1, p1, m1, m1, m1, p1, p1], [p1, m1, p1, p1, m1, p1, m1], [p1, m1, p1, m1, p1, m1, p1], [p1, m1, m1, p1, m1, m1, p1], [p1, m1, m1, m1, p1, p1, m1]]⟩,
   ⟨1, 56, [[p1, p1, p1, p1, p1, p1, p1], [p1, p1, p1, m1, m1, m1, m1], [p1, p1, m1, p1, p1, m1, m1], [p1, p1, m1, m1, m1, p1, p1], [pj, mj, pj, p1, m1, p1, m1], [pj, mj, pj, m1, p1, m1, p1], [pj, mj, mj, p1, m1, m1, p1], [pj, mj, mj, m1, p1, p1, m1]]⟩,
@@ -338,7 +322,6 @@ def tbl23 : List Cw := [
   ⟨7, 56, [[p1, p1, p1, p1, p1, p1, p1], [m1, m1, m1, p1, p1, p1, p1], [m1, m1, p1, m1, m1, p1, p1], [p1, p1, m1, m1, m1, p1, p1], [pj, mj, pj, p1, m1, p1, m1], [mj, pj, mj, p1, m1, p1, m1], [mj, pj, pj, m1, p1, p1, m1], [pj, mj, mj, m1, p1, p1, m1]]⟩]
 
 /-- Table 6.3.1.5-24: `W'` for `codebook1 = ng1n2n2`, eight-layer transmission. -/
-@[req "REQ-38211-6.3.1.5-2395"]
 def tbl24 : List Cw := [
   ⟨0, 64, [[p1, p1, p1, p1, p1, p1, p1, p1], [p1, p1, p1, p1, m1, m1, m1, m1], [p1, p1, m1, m1, p1, p1, m1, m1], [p1, p1, m1, m1, m1, m1, p1, p1], [p1, m1, p1, m1, p1, m1, p1, m1], [p1, m1, p1, m1, m1, p1, m1, p1], [p1, m1, m1, p1, p1, m1, m1, p1], [p1, m1, m1, p1, m1, p1, p1, m1]]⟩,
   ⟨1, 64, [[p1, p1, p1, p1, p1, p1, p1, p1], [p1, p1, p1, p1, m1, m1, m1, m1], [p1, p1, m1, m1, p1, p1, m1, m1], [p1, p1, m1, m1, m1, m1, p1, p1], [pj, mj, pj, mj, p1, m1, p1, m1], [pj, mj, pj, mj, m1, p1, m1, p1], [pj, mj, mj, pj, p1, m1, m1, p1], [pj, mj, mj, pj, m1, p1, p1, m1]]⟩,

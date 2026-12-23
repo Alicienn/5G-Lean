@@ -21,8 +21,7 @@ def rankStart (v : Nat) : Nat := v * (v - 1) / 2
 
 /-- The ports of rank `v` of `non-PMI-PortIndication`; without that parameter the CSI-RS ports
 are taken in order: rank `v` uses the first `v`. -/
-@[req "REQ-38214-5.2.1.4.2-015" "REQ-38214-5.2.1.4.2-018" "REQ-38214-5.2.1.4.2-019"
-  "REQ-38214-5.2.1.4.2-020"]
+@[req "REQ-38214-5.2.1.4.2-015" "REQ-38214-5.2.1.4.2-018"]
 def rankPorts (indication : Option (List Nat)) (v : Nat) : List Nat :=
   match indication with
   | some s => (s.drop (rankStart v)).take v
@@ -46,19 +45,19 @@ theorem length_rankPorts (s : List Nat) (v : Nat) (h : rankStart v + v ≤ s.len
   omega
 
 /-- Only ranks with a configured port indication are reported. -/
-@[req "REQ-38214-5.2.1.4.2-016" "REQ-38214-5.2.1.4.2-014"]
+@[req "REQ-38214-5.2.1.4.2-016"]
 def reportableRank (configured : List Bool) (v : Nat) : Bool :=
   decide (1 ≤ v) && configured[v - 1]?.getD false
 
 /-! ### Linked delay calibration and joint transmission reports -/
 
 /-- The resource setting of the `cjtc-Dd` report has as many sets as the setting of the linked
-`typeII-CJT-r18` report has resources, matched in order of their identities. -/
+`typeII-CJT-r18` report has resources, matched in their order of configuration (the two lists
+are given in that order). -/
 @[req "REQ-38214-5.2.1.4.2-055" "REQ-38214-5.2.1.4.2-056"]
 def linkedSets (setIds resourceIds : List Nat) : Option (List (Nat × Nat)) :=
   if setIds.length = resourceIds.length then
-    some ((setIds.mergeSort fun a b => decide (a ≤ b)).zip
-      (resourceIds.mergeSort fun a b => decide (a ≤ b)))
+    some (setIds.zip resourceIds)
   else none
 
 theorem length_linkedSets (a b : List Nat) (l : List (Nat × Nat)) (h : linkedSets a b = some l) :
@@ -67,15 +66,23 @@ theorem length_linkedSets (a b : List Nat) (l : List (Nat × Nat)) (h : linkedSe
   split at h
   · rename_i e
     cases h
-    simp only [List.length_zip, List.length_mergeSort]
+    simp only [List.length_zip]
     omega
   · cases h
 
 /-- Whether delay offsets are compensated: always with joint triggering, else by
 `delayOffsetCompensation`; if it is configured for several linked reports of one trigger state,
 for all of them. -/
-@[req "REQ-38214-5.2.1.4.2-057" "REQ-38214-5.2.1.4.2-058" "REQ-38214-5.2.1.4.2-059"]
+@[req "REQ-38214-5.2.1.4.2-057" "REQ-38214-5.2.1.4.2-059"]
 def compensates (jointlyTriggered configured : Bool) : Bool := jointlyTriggered || configured
+
+/-- For separately triggered reports with `delayOffsetCompensation`, the CJTC-Dd report whose
+values are compensated: the latest one whose last symbol is before the first symbol of the DCI
+triggering the `typeII-CJT-r18` report (`reportLastSymbols` lists their last symbols). -/
+@[req "REQ-38214-5.2.1.4.2-058"]
+def compensationSource (delayOffsetCompensation : Bool) (reportLastSymbols : List Nat)
+    (dciFirstSymbol : Nat) : Option Nat :=
+  if delayOffsetCompensation then (reportLastSymbols.filter (· < dciFirstSymbol)).max? else none
 
 /-- Separately triggered, the offsets are those of the latest delay report that ended before
 the triggering DCI. -/
@@ -86,14 +93,12 @@ def offsetReport (dciStart : Nat) (reportEnds : List Nat) : Option Nat :=
 
 /-- `ri-RestrictionSTRP` applies to a CRI of a single resource, `ri-RestrictionSDM` to a pair:
 bit `i` allows `i + 1` layers. -/
-@[req "REQ-38214-5.2.1.4.2-149" "REQ-38214-5.2.1.4.2-150" "REQ-38214-5.2.1.4.2-151"
-  "REQ-38214-5.2.1.4.2-152"]
+@[req "REQ-38214-5.2.1.4.2-150" "REQ-38214-5.2.1.4.2-151" "REQ-38214-5.2.1.4.2-152"]
 def singleRankAllowed (strpBitmap v : Nat) : Bool :=
   decide (1 ≤ v) && strpBitmap.testBit (v - 1)
 
 /-- With several resources and `valueOfM`, the restrictions of resource `k` apply to the report
 on it. -/
-@[req "REQ-38214-5.2.1.4.2-091" "REQ-38214-5.2.1.4.2-092"]
 def restrictionOf {α : Type} (perResource : List α) (cri : Nat) : Option α := perResource[cri]?
 
 /-! ### Tests -/

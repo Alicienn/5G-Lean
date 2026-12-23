@@ -415,8 +415,14 @@ end EnhancedLtmCellSwitch
 
 /-- The SS/PBCH index that determines the RACH occasion of the contention-free Random Access
 Resources; absent when C = 0 (the fields are then not present). -/
-@[req "REQ-38321-6.1.3.75-002"]
 def LtmCellSwitch.rachSsbIndex (x : LtmCellSwitch) : Option Nat := x.ra.map (·.ssPbchIndex)
+
+/-- The RACH occasions of the contention-free Random Access: those of the SS/PBCH block
+given by the SS/PBCH index field (`occasionsOfSsb`: the occasions associated with a
+block); `none` without contention-free resources. -/
+@[req "REQ-38321-6.1.3.75-002"]
+def LtmCellSwitch.rachOccasions (occasionsOfSsb : Nat → List Nat) (x : LtmCellSwitch) :
+    Option (List Nat) := x.rachSsbIndex.map occasionsOfSsb
 
 /-- Recommendation of the specification: the Random Access Preamble index is not 0b000000. -/
 @[req "REQ-38321-6.1.3.75-001"]
@@ -424,9 +430,13 @@ def LtmCellSwitch.PreambleRecommended (x : LtmCellSwitch) : Prop :=
   ∀ r, x.ra = some r → r.preambleIndex ≠ 0
 
 /-- As `LtmCellSwitch.rachSsbIndex`, for the enhanced control element. -/
-@[req "REQ-38321-6.1.3.75-004"]
 def EnhancedLtmCellSwitch.rachSsbIndex (x : EnhancedLtmCellSwitch) : Option Nat :=
   x.ra.map (·.ssPbchIndex)
+
+/-- As `LtmCellSwitch.rachOccasions`, for the enhanced control element. -/
+@[req "REQ-38321-6.1.3.75-004"]
+def EnhancedLtmCellSwitch.rachOccasions (occasionsOfSsb : Nat → List Nat)
+    (x : EnhancedLtmCellSwitch) : Option (List Nat) := x.rachSsbIndex.map occasionsOfSsb
 
 /-- As `LtmCellSwitch.PreambleRecommended`, for the enhanced control element. -/
 @[req "REQ-38321-6.1.3.75-003"]

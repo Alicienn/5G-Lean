@@ -43,11 +43,12 @@ theorem first_table2A (c : Config) (f : Bool)
 
 @[req "REQ-38212-7.3.1.1.2-129" "REQ-38212-7.3.1.1.3-106"]
 theorem first_table2B (c : Config) (f : Bool)
-    (hc : c.nonCodebook = false) (hfp : c.fp = .mode1) (htp : c.tp = false) (hmr : (c.params f).firstRank = (c.params f).maxRank) (hlo : 3 ≤ (c.params f).maxRank) (hhi : (c.params f).maxRank ≤ 4) (hs : (c.params f).subset ≠ .fully) :
+    (hc : c.nonCodebook = false) (hfp : c.fp = .mode1) (htp : c.tp = false) (hlo : 3 ≤ (c.params f).maxRank) (hr4 : (c.params f).firstRank ≤ 4) (hs : (c.params f).subset ≠ .fully) :
     (firstTable c f 4 = some (pmi2B, if (c.params f).subset = .partialNon then 0 else 1)) ∧
       firstBits c f 4 = some (if (c.params f).subset = .partialNon then 6 else 4) := by
   have ht : firstTable c f 4 = some (pmi2B, if (c.params f).subset = .partialNon then 0 else 1) := by
-    have hr : (c.params f).maxRank = 3 ∨ (c.params f).maxRank = 4 := by omega
+    have hge : (c.params f).maxRank ≤ (c.params f).firstRank := RankParams.maxRank_le_firstRank _
+    have hr : (c.params f).firstRank = 3 ∨ (c.params f).firstRank = 4 := by omega
     cases h : (c.params f).subset <;> rcases hr with hr | hr <;>
       simp_all [firstTable, choose4, oneLayer, colPN]
   refine ⟨ht, ?_⟩

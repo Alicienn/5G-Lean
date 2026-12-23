@@ -16,7 +16,6 @@ open FiveGLean.Spec
 /-! ## Enumerations -/
 
 /-- Table 5.7.3.1-1: `RoamingOdb`. -/
-@[req "REQ-29571-5.7.3.1-001"]
 inductive RoamingOdb where
   | outsideHomePlmn
   | outsideHomePlmnCountry
@@ -28,6 +27,7 @@ def RoamingOdb.toString : RoamingOdb → String
   | .outsideHomePlmnCountry => "OUTSIDE_HOME_PLMN_COUNTRY"
 
 /-- Parses the wire string of `RoamingOdb`. -/
+@[req "REQ-29571-5.7.3.1-001"]
 def RoamingOdb.ofString? : String → Option RoamingOdb
   | "OUTSIDE_HOME_PLMN" => some .outsideHomePlmn
   | "OUTSIDE_HOME_PLMN_COUNTRY" => some .outsideHomePlmnCountry
@@ -37,7 +37,6 @@ theorem RoamingOdb.ofString?_toString (e : RoamingOdb) : RoamingOdb.ofString? e.
   cases e <;> rfl
 
 /-- Table 5.7.3.2-1: `OdbPacketServices`. -/
-@[req "REQ-29571-5.7.3.2-001"]
 inductive OdbPacketServices where
   | allPacketServices
   | roamerAccessHplmnAp
@@ -51,6 +50,7 @@ def OdbPacketServices.toString : OdbPacketServices → String
   | .roamerAccessVplmnAp => "ROAMER_ACCESS_VPLMN_AP"
 
 /-- Parses the wire string of `OdbPacketServices`. -/
+@[req "REQ-29571-5.7.3.2-001"]
 def OdbPacketServices.ofString? : String → Option OdbPacketServices
   | "ALL_PACKET_SERVICES" => some .allPacketServices
   | "ROAMER_ACCESS_HPLMN_AP" => some .roamerAccessHplmnAp
@@ -163,7 +163,6 @@ abbrev ApplicationChargingId := String
 abbrev SmfChargingId := String
 
 /-- First segment the base charging identifier, second `smf-` and the SMF NF Instance ID. -/
-@[req "REQ-29571-5.8.2-001" "REQ-29571-5.8.2-002"]
 def mkSmfChargingId (base : Nat) (smf : NfInstanceId) : SmfChargingId :=
   toString base ++ ".smf-" ++ smf
 
@@ -236,7 +235,7 @@ structure ClockQualityAcceptanceCriterion where
 /-- Table 5.12.2-1: `AiotAreaCode`: three octets as six hexadecimal characters. -/
 abbrev AiotAreaCode := String
 
-@[req "REQ-29571-5.12.2-001" "REQ-29571-5.12.2-002" "REQ-29571-5.12.2-003"]
+@[req "REQ-29571-5.12.2-001"]
 def isValidAiotAreaCode (s : AiotAreaCode) : Bool := isHexString 6 s.toList
 
 abbrev AiotFilteringInformation := Bytes

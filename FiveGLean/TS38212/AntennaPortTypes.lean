@@ -25,6 +25,8 @@ structure ApRow where
   front : Nat
   /-- Scrambling identity `n_SCID`, when the table fixes it. -/
   nscid : Option Nat
+  /-- Orthogonal sequence indices for OCC lengths 2 and 4, when the table has these columns. -/
+  occ : Option (Nat × Nat)
   deriving DecidableEq, Repr
 
 /-- An antenna port table (one side of it, for a downlink table with two codeword cases). -/

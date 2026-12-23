@@ -4,7 +4,9 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import InteropHarness.Ngap
 import InteropHarness.Machines
 import InteropHarness.Endpoints
-import InteropHarness.Sessions
+import InteropHarness.Lifecycle
+import InteropHarness.PduSessions
+import InteropHarness.Network
 import FiveGLean.Interop.Nas
 import FiveGLean.Interop.N3
 import FiveGLean.Interop.N4
@@ -33,6 +35,8 @@ structure Replay where
   /-- The NAS messages of the NGAP PDUs, for the model UE and AMF. -/
   nasOctets : Array Endpoints.NasOctets := #[]
   checks : Array Check := #[]
+  /-- The NGAP messages, for the PDU session machine. -/
+  ngapSeen : Array (Nat × Ngap) := #[]
   /-- Number of entries of `nas.opened` already handled. -/
   opened : Nat := 0
   /-- The 5G AKA values of the challenge that the UDM issued. -/
@@ -347,6 +351,7 @@ def Replay.line (r : Replay) (line : String) : Replay :=
       | some m =>
         let before := r.nas.opened.size
         let (ran, cs) := ranStep r.ran packet m
+        let r := { r with ngapSeen := r.ngapSeen.push (packet, m) }
         ({ onNgap r packet m with ran := ran }.payloads packet before).add cs
       | none => r
     else if proto == "pfcp" then
@@ -373,6 +378,9 @@ def Replay.line (r : Replay) (line : String) : Replay :=
 def replay (sub ueSub : Subscriber) (text : String) : Array Check :=
   let r := (text.splitOn "\n").foldl Replay.line { nas := { sub } }
   r.nas.checks ++ r.checks ++ Endpoints.run sub ueSub r.nasOctets.toList ++
-    Sessions.checksOf r.nas.opened.toList
+    Sessions.checksOf r.nas.opened.toList ++
+    Lifecycle.checksOf r.nas.opened.toList r.nasOctets.toList ++
+    PduSessions.checksOf r.ngapSeen.toList ++
+    Network.checksOf r.nas.opened.toList
 
 end InteropCheck

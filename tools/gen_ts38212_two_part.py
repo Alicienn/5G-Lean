@@ -85,13 +85,18 @@ def parse(text):
     cond = lambda c: e["conds"].append(c)
     # the codebook alternative of an X2 field
     take(r",? ?or codebook index (?:of )?for 2 antenna ports")
-    take(r"with increasing order of subband number")
+    if take(r"with increasing order of subband number"):
+        e["ordered"] = True
     def half(m):
         assert e["half"] in ("all", m[1]), text
         e["half"] = m[1]
     take(r"of all (even|odd) subbands", half)
-    take(r"where the first Layer Indicator and the second Layer Indicator are associated with the first resource and the second resource within the resource pair respectively")
-    take(r"\(if the rank according to the reported RI is equal to one, this field is set to all zeros\)")
+    if take(r"where the first Layer Indicator and the second Layer Indicator are associated with the first resource and the second resource within the resource pair respectively"):
+        assert field == "twoLayers", text
+        e["pair"] = True
+    if take(r"\(if the rank according to the reported RI is equal to one, this field is set to all zeros\)"):
+        assert field == "nonZero1", text
+        e["zeros"] = True
     take(r"if 2-layer PMI reporting is allowed according to the rank restriction in Clauses 5\.2\.2\.2\.3 and 5\.2\.2\.2\.4 \[6, TS 38\.214\]", lambda m: cond("twoLayersAllowed"))
     take(r"(?:as in Tables?|obtained from Tables?) ?(\d\.\d\.\d\.\d\.\d-\d+[A-Z]?(?:(?://?| )\d+[A-Z]?)*(?: or (?:Tables? )?\d\.\d\.\d\.\d\.\d-\d+[A-Z]?(?:/\d+[A-Z]?)*)?)",
          lambda m: e.__setitem__("ref", m[1]))
@@ -173,6 +178,9 @@ OTHER = re.compile(r"CSI report|CSI part|CSI fields|CSI sub-report #1, CSI|Table
 
 def lean_entry(tid, e, text, odd):
     ref = e["ref"]
+    own_width = {"resourceBitmap": "bitmapTrp", "combination": "logNL"}.get(e["field"])
+    if own_width:
+        assert not ref, (tid, text)
     if ref:
         fixed = ref.replace("//", "/").replace("3C 4", "3C/4")
 
@@ -193,12 +201,12 @@ def lean_entry(tid, e, text, odd):
         o = owners.pop()
         owner = f"(.{o[0]} .{o[1]})" if len(o) == 2 else f".{o[0]}"
     conds = ", ".join("." + LEAN_COND.get(c, c) for c in sorted(set(e["conds"]), key=ORDER.index))
-    return (f"⟨.{e['field']}, .{WIDTHS[ref]}, [{conds}], {owner}, "
-            f".{e.get('cri') or 'none'}, .{e['half']}⟩")
+    return (f"⟨.{e['field']}, .{own_width or WIDTHS[ref]}, [{conds}], {owner}, "
+            f".{e.get('cri') or 'none'}, .{e['half']}⟩"), own_width
 
 
 def main():
-    out, total, linked, odd = [], 0, set(), []
+    out, total, linked, odd, padding = [], 0, set(), [], []
     cache = {}
     for clause, suffix, prefix, model in TABLES:
         tid = f"{clause}-{suffix}"
@@ -220,10 +228,7 @@ def main():
             found = next((i for i, (t, _) in enumerate(entry) if t == text), None)
             rid = [entry.pop(found)[1]] if found is not None else []
             if text.startswith("The number of zero padding bits") or text.startswith("$N{max}"):
-                statement = ("(∀ (ports : Nat) (allowed : List Nat) (n : Nat),\n"
-                             "      zeroPaddingBits ports allowed n =\n"
-                             "        (if ports = 1 then 0 else allowed.foldr max 0 - n))")
-                checks.append((statement, "fun _ _ _ => rfl", rid, "zero padding"))
+                padding.extend(rid)
                 continue
             if text.startswith("$N{reported"):
                 continue
@@ -235,9 +240,38 @@ def main():
                 continue
             e, left = parsed
             assert not left, (tid, left, text)
-            statement = f"{model}[{k}]? = some {lean_entry(tid, e, text, odd)}"
-            checks.append((statement, "by decide", rid, f"row {k + 1}"))
-            k += 1
+            if tid.endswith(("-9B", "-3B")):
+                # Mode 2 reports one hypothesis: the association is a condition of the report.
+                for owner, c in (("pair", "pairInPart1"), ("single", "singleInPart1")):
+                    if (owner,) in e["owners"]:
+                        e["conds"].append(c)
+            if e["field"] == "twoLayers":
+                assert e.pop("pair", False), (tid, text)
+                entries = [dict(e, field="layer", owners=[(o,)]) for o in ("pairFirst", "pairSecond")]
+            else:
+                entries = [e]
+            parts, terms = [], []
+            for x in entries:
+                lean, own_width = lean_entry(tid, x, text, odd)
+                parts.append(f"{model}[{k}]? = some {lean}")
+                terms.append("by decide")
+                if x.get("ordered"):
+                    parts.append(f"BySubbandNumber {model} {k}")
+                    terms.append(f"bySubbandNumber _ _")
+                if x.get("zeros"):
+                    parts.append(f"ZeroForRankOne {model} {k}")
+                    terms.append("zeroForRankOne _ _ (by decide)")
+                if own_width:
+                    value = "nTrp" if own_width == "bitmapTrp" else "Nat.clog 2 nL"
+                    parts.append(f"(∀ nTrp nL, Widths.ownBits nTrp nL .{own_width} = some ({value}))")
+                    terms.append("fun _ _ => rfl")
+                k += 1
+            statement = " ∧\n      ".join(parts)
+            term = ", ".join(terms)
+            if len(parts) > 1:
+                term = f"⟨{term}⟩"
+                statement = f"({statement})"
+            checks.append((statement, term, rid, f"row {k}"))
         assert k, tid
         checks.append((f"{model}.length = {k}", "by decide", [], "number of rows"))
         total += len(checks)
@@ -265,6 +299,11 @@ def main():
             group.append((statement, term, doc))
             gids += rid
         flush()
+    # The sentences that give the number of zero padding bits are stated by the definition.
+    for i in range(0, len(padding), 4):
+        out.append("\n" + g.req_attr(padding[i:i + 4]).replace("@[", "attribute [", 1).rstrip()
+                   + " zeroPaddingBits\n")
+    linked.update(padding)
     header = ("import FiveGLean.TS38212.CsiTwoPartFields\n\n"
               "/-!\n# TS 38.212: the rows of the two-part CSI mapping order tables\n\n"
               "Generated by `tools/gen_ts38212_two_part.py`. Do not edit.\n-/\n\n"

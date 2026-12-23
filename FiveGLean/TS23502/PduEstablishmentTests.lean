@@ -203,10 +203,14 @@ private def tN2Sample : PduEstN2SmInfo :=
 -- Home-routed always-on requires both H-SMF and V-SMF approval
 #guard (pduEstHrVsmfApply
   (pduEstHrHsmfCreate true true false true true false none [1, 2] true)
-  [1] true false).alwaysOnGranted == false
+  [1] false).alwaysOnGranted == false
 #guard (pduEstHrVsmfApply
   (pduEstHrHsmfCreate true true false true true false none [1, 2] true)
-  [1] true true).alwaysOnGranted == true
+  [1] true).alwaysOnGranted == true
+-- The H-SMF may require an always-on session that the UE did not request.
+#guard (pduEstHrVsmfApply
+  (pduEstHrHsmfCreate false true true true true false none [1, 2] true)
+  [1] true).alwaysOnGranted == true
 
 -- Kernel-checked theorem smoke tests
 example (hNrf : PduEstNfId) (req : PduEstNfDiscoveryReq) :
@@ -227,5 +231,12 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
 #guard pduEstSmfAcceptsDnnMode .netProvidedNotVerified false == false
 #guard pduEstPcfBridgeRouterArmed { tsnBridgeRouterTrigger := true } true == true
 #guard pduEstPcfDetNetMtu true (some 1400) == some 1400
+
+/-! An unfulfilled "Preferred" user plane security policy does not stop the resource setup. -/
+
+#guard (pduEstRanHandleN2 (some { tN2Sample with upSecurityPolicy := .preferred })
+  none true none [] true).nasForwardedToUe == true
+#guard (pduEstRanHandleN2 (some { tN2Sample with upSecurityPolicy := .required })
+  none true none [] true).nasForwardedToUe == false
 
 end FiveGLean.TS23502

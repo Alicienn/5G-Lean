@@ -25,7 +25,7 @@ open FiveGLean.TS24301.Attach
 #guard resetsTauImplCounter .poweredOn && resetsTauImplCounter (.tauFailedAbnormal "k" true)
 #guard !resetsTauImplCounter (.tauFailedAbnormal "k" false) && resetsTauImplCounter (.tauFailedAbnormal "d" false)
 #guard !resetsTauImplCounter (.n1RegistrationCompleted false)
-#guard mmeMaySkipAuthentication true true && !mmeMaySkipAuthentication false true
+#guard mmeMaySkipAuthentication true true false && !mmeMaySkipAuthentication false true true
 #guard mmeMustNotAuthenticateBeforeCompletion true true (gutiPlmnDiffers 1 2)
 #guard !mmeMustNotAuthenticateBeforeCompletion true true (gutiPlmnDiffers 1 1)
 #guard mappedPtmsiPlmnDiffers false 1 2 && !mappedPtmsiPlmnDiffers true 1 2

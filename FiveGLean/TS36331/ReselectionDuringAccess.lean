@@ -42,30 +42,40 @@ structure Actions where
 /-- The barring timers of EPC. -/
 def barring : List Nat := [302, 303, 305, 306, 308, 395]
 
-/-- 5GC: T309 and T302 running when the cell changes. -/
+/-- 5GC: T309 or T302 running when the cell is selected or reselected. -/
 @[req "REQ-36331-5.3.3.5-002" "REQ-36331-5.3.3.5-003" "REQ-36331-5.3.3.5-004"
   "REQ-36331-5.3.3.5-005"]
 def on5gcBarring (s : State) : Actions :=
   let t309 := s.running.contains 309
   let t302 := s.running.contains 302
-  if t302 && s.inactive then { stopped := s.running.filter (· == 309), leaveInactive := true }
+  if !(s.fiveGc && (t309 || t302)) then {}
+  else if t302 && s.inactive then
+    { stopped := s.running.filter (· == 309), leaveInactive := true }
   else
     { stopped := s.running.filter fun t => t == 309 || t == 302
-      barringAlleviation := t302 || t309 }
+      barringAlleviation := true }
 
-/-- A failed resume or establishment with T300 running. -/
-@[req "REQ-36331-5.3.3.5-009" "REQ-36331-5.3.3.5-010" "REQ-36331-5.3.3.5-011"
-  "REQ-36331-5.3.3.5-012"]
+/-- An `RRCConnectionResumeRequest` is pending: after early security reactivation
+the actions of 5.3.3.9a apply, otherwise RLC is re-established and SRB1
+suspended. -/
+@[req "REQ-36331-5.3.3.5-010" "REQ-36331-5.3.3.5-011" "REQ-36331-5.3.3.5-012"
+  "REQ-36331-5.3.3.5-013"]
+def resumeSteps (s : State) : Actions :=
+  { resetMac := true
+    resumeFailureActions := s.earlyReactivation
+    reestablishRlc := !s.earlyReactivation
+    suspendSrb1 := !s.earlyReactivation }
+
+/-- An `RRCConnectionRequest` is pending. -/
+def setupSteps : Actions := { resetMac := true, releaseMacConfig := true, reestablishRlc := true }
+
+/-- Reselection while T300 runs: stop it, clean up and inform upper layers. -/
+@[req "REQ-36331-5.3.3.5-009" "REQ-36331-5.3.3.5-015" "REQ-36331-5.3.3.5-014"]
 def onT300 (s : State) : Actions :=
-  if s.resumePending then
-    { stopped := [300], resetMac := true
-      resumeFailureActions := s.earlyReactivation
-      reestablishRlc := !s.earlyReactivation
-      suspendSrb1 := !s.earlyReactivation
-      informUpperLayers := true }
-  else
-    { stopped := [300], resetMac := true, releaseMacConfig := true, reestablishRlc := true
-      informUpperLayers := true }
+  if s.running.contains 300 then
+    { (if s.resumePending then resumeSteps s else setupSteps) with
+      stopped := [300], informUpperLayers := true }
+  else {}
 
 /-- The second part of the clause: the request in progress and EPC barring. -/
 @[req "REQ-36331-5.3.3.5-006" "REQ-36331-5.3.3.5-007" "REQ-36331-5.3.3.5-008"]
@@ -74,16 +84,14 @@ def pending (s : State) : Actions :=
   else
     let stoppedBarring :=
       if s.fiveGc then [] else s.running.filter fun t => barring.contains t
-    let base : Actions := if s.running.contains 300 then onT300 s else {}
+    let base := onT300 s
     { base with stopped := stoppedBarring ++ base.stopped,
                 barringAlleviation := !stoppedBarring.isEmpty }
 
 /-- The outcome of a cell reselection: the 5GC barring timers first, then the
 pending request. -/
 def onReselection (s : State) : Actions :=
-  let first : Actions :=
-    if s.fiveGc && (s.running.contains 309 || s.running.contains 302) then on5gcBarring s
-    else {}
+  let first := on5gcBarring s
   let rest := pending s
   { rest with
     stopped := first.stopped ++ rest.stopped
@@ -103,16 +111,17 @@ theorem inactive_resume_fails (s : State) (hi : s.inactive = true)
   simp only [onReselection, h', Bool.or_true]
 
 /-- Without a pending resume request the MAC configuration is released. -/
-@[req "REQ-36331-5.3.3.5-014"]
-theorem connection_pending (s : State) (h : s.resumePending = false) :
-    (onT300 s).releaseMacConfig = true := by
-  simp [onT300, h]
+theorem connection_pending (s : State) (ht : s.running.contains 300 = true)
+    (h : s.resumePending = false) : (onT300 s).releaseMacConfig = true := by
+  simp at ht
+  simp [onT300, ht, h, setupSteps]
 
 /-- After re-establishing RLC, SRB1 is suspended. -/
-@[req "REQ-36331-5.3.3.5-013" "REQ-36331-5.3.3.5-015"]
-theorem resume_pending (s : State) (h : s.resumePending = true) (he : s.earlyReactivation = false) :
+theorem resume_pending (s : State) (ht : s.running.contains 300 = true)
+    (h : s.resumePending = true) (he : s.earlyReactivation = false) :
     (onT300 s).reestablishRlc = true ∧ (onT300 s).suspendSrb1 = true ∧
       (onT300 s).informUpperLayers = true := by
-  simp [onT300, h, he]
+  simp at ht
+  simp [onT300, ht, h, he, resumeSteps]
 
 end FiveGLean.TS36331.ReselectionDuringAccess

@@ -111,7 +111,6 @@ def lcpWith (pol : TiePolicy) (hdr rem : Nat) (g : LcpGrant) (l : List Slot) :
     secondRoundEqual hdr r1.1 r1.2
 
 /-- The default policy is the one of `lcp`. -/
-@[req "REQ-38321-5.4.3.1.3-011"]
 theorem lcpWith_listOrder (hdr rem : Nat) (g : LcpGrant) (l : List Slot) :
     lcpWith .listOrder hdr rem g l = lcp hdr rem g l := rfl
 
@@ -133,7 +132,6 @@ theorem passLimited_rem_le (hdr : Nat) (r : Round) (share : Nat) :
     exact Nat.le_trans (passLimited_rem_le hdr r share _ t) (serveLimited_rem_le _ _ _ _ _)
 
 /-- Serving a group never uses more than the grant it was given. -/
-@[req "REQ-38321-5.4.3.1.3-011"]
 theorem fairGroup_rem_le (hdr : Nat) :
     ∀ (fuel rem : Nat) (g : List Slot), (fairGroup hdr fuel rem g).1 ≤ rem
   | 0, rem, g => Nat.le_refl _
@@ -446,8 +444,7 @@ def selectSdu (g : LcpGrant) (s : SduSlot) : SduSlot :=
 
 /-- Logical channel prioritization at RLC SDU granularity: the two rounds of `lcp`,
 with the segmentation rules of 5.4.3.1.3 (`sduServe`). -/
-@[req "REQ-38321-5.4.3.1.3-012" "REQ-38321-5.4.3.1.3-013" "REQ-38321-5.4.3.1.3-014"
-  "REQ-38321-5.4.3.1.3-015"]
+@[req "REQ-38321-5.4.3.1.3-013" "REQ-38321-5.4.3.1.3-014" "REQ-38321-5.4.3.1.3-015"]
 def lcpSdu (hdr rem : Nat) (g : LcpGrant) (l : List SduSlot) : Nat × List SduSlot :=
   let r1 := passSdu hdr .first rem (sortSduSlots (l.map (selectSdu g)))
   passSdu hdr .second r1.1 (sortSduSlots r1.2)
@@ -508,7 +505,6 @@ theorem selectSdu_cost (hdr : Nat) (g : LcpGrant) (l : List SduSlot)
 
 /-- The bytes allocated at SDU granularity, subheaders included, never exceed the
 grant. -/
-@[req "REQ-38321-5.4.3.1.3-010"]
 theorem lcpSdu_cost_le (hdr rem : Nat) (g : LcpGrant) (l : List SduSlot)
     (h0 : ∀ s ∈ l, s.served = 0) : totalCostSdu hdr (lcpSdu hdr rem g l).2 ≤ rem := by
   dsimp only [lcpSdu]
@@ -528,7 +524,6 @@ theorem lcpSdu_cost_le (hdr rem : Nat) (g : LcpGrant) (l : List SduSlot)
 with a cut SDU after being served, the grant is exhausted (the segment fills the
 grant as much as possible); an SDU that fits after the ones before it, with credit
 left, is served whole. -/
-@[req "REQ-38321-5.4.3.1.3-012"]
 theorem serveSdu_segmentation_rules (hdr : Nat) (r : Round) (rem : Nat) (s : SduSlot) :
     ((∀ k, (serveSdu hdr r rem s).2.sdus ≠ s.sdus.drop k) → (serveSdu hdr r rem s).1 = 0) ∧
     (∀ (pre : List Nat) (z : Nat) (t : List Nat), s.sdus = pre ++ z :: t →
@@ -628,6 +623,7 @@ inductive LcpSduInput where
 /-- Executable LCP entity that segments at RLC SDU granularity: on every grant `Bj`
 is refilled by `PBR x T`, the allocation `lcpSdu` is computed and `Bj` is decremented
 by the bytes served in the first round (it can become negative). -/
+@[req "REQ-38321-5.4.3.1.1-001"]
 def LcpSduMachine (chs : List LcpChannel) : Machine LcpState LcpSduInput LcpOutput where
   init := { chs := chs.map fun c => { cfg := c, bj := initialBj } }
   step s
@@ -660,7 +656,6 @@ theorem lcpSduMachine_stable (chs : List LcpChannel) :
 
 /-- Over every sequence of ticks and grants, `Bj` of the SDU-granular entity never
 exceeds the bucket size. -/
-@[req "REQ-38321-5.4.3.1.1-004"]
 theorem lcpSdu_bj_le_bucket (chs : List LcpChannel) (is : List LcpSduInput) :
     ((LcpSduMachine chs).run (LcpSduMachine chs).init is).1.bjOk := by
   apply (LcpSduMachine chs).invariant _ (lcpSduMachine_stable chs)
@@ -693,13 +688,11 @@ def ulPduLayout (items : List UlItem) : List UlItem :=
   (spaceOrder items).mergeSort fun a b => decide (a.pduClass ≤ b.pduClass)
 
 /-- The layout contains exactly the multiplexed items. -/
-@[req "REQ-38321-5.4.3.2-001"]
 theorem ulPduLayout_perm (items : List UlItem) : (ulPduLayout items).Perm items :=
   (List.mergeSort_perm _ _).trans (List.mergeSort_perm _ _)
 
 /-- In the layout, subPDUs with SDUs precede those with MAC CEs, which precede
 the padding. -/
-@[req "REQ-38321-5.4.3.2-001"]
 theorem ulPduLayout_sorted (items : List UlItem) :
     (ulPduLayout items).Pairwise (fun a b => a.pduClass ≤ b.pduClass) := by
   have := List.pairwise_mergeSort (le := fun a b : UlItem => decide (a.pduClass ≤ b.pduClass))

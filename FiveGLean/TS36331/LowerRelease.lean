@@ -23,8 +23,10 @@ inductive Request
 /-- A dedicated configuration field affected. -/
 inductive Field
   | cqiReport
+  /-- `cqi-ReportConfigSCell` of an SCell. -/
+  | cqiReportScell (scell : Nat)
   | schedulingRequest
-  | schedulingRequestSpucch
+  | schedulingRequestSpucch (cell : Nat)
   | soundingRs
   | srWithHarqAck
   | srWithoutHarqAck
@@ -33,16 +35,21 @@ inductive Field
   | other (n : Nat)
   deriving Repr, DecidableEq
 
+/-- The serving cells concerned: all of them, and the SCells that send HARQ
+feedback on the indicated serving cell. -/
+structure Cells where
+  serving : List Nat
+  harqOnIndicated : List Nat
+
 /-- PUCCH and sPUCCH release: the CQI and scheduling request go to defaults. -/
 @[req "REQ-36331-5.3.13-002" "REQ-36331-5.3.13-003" "REQ-36331-5.3.13-005"]
-def pucchFields : Request → List Field
-  | .pucch => [.cqiReport, .schedulingRequest]
-  | .spucch => [.schedulingRequestSpucch]
+def pucchFields (c : Cells) : Request → List Field
+  | .pucch => [.cqiReport, .schedulingRequest] ++ c.harqOnIndicated.map .cqiReportScell
+  | .spucch => c.serving.map .schedulingRequestSpucch
   | _ => []
 
 /-- SRS and SR release. -/
-@[req "REQ-36331-5.3.13-007" "REQ-36331-5.3.13-009" "REQ-36331-5.3.13-010"
-  "REQ-36331-5.3.13-011"]
+@[req "REQ-36331-5.3.13-007" "REQ-36331-5.3.13-009" "REQ-36331-5.3.13-010" "REQ-36331-5.3.13-011"]
 def srFields : Request → List Field
   | .srs => [.soundingRs]
   | .sr => [.srWithHarqAck, .srWithoutHarqAck, .srSpsBsr]
@@ -50,21 +57,22 @@ def srFields : Request → List Field
 
 /-- Every field affected by a request. -/
 @[req "REQ-36331-5.3.13-013" "REQ-36331-5.3.13-014"]
-def affected (r : Request) : List Field :=
-  pucchFields r ++ srFields r ++ (if r = .pur then [.purConfig] else [])
+def affected (c : Cells) (r : Request) : List Field :=
+  pucchFields c r ++ srFields r ++ (if r = .pur then [.purConfig] else [])
 
 /-- The configured dedicated fields after the request. -/
-def apply (r : Request) (configured : List Field) : List Field :=
-  configured.filter fun f => !(affected r).contains f
+def apply (c : Cells) (r : Request) (configured : List Field) : List Field :=
+  configured.filter fun f => !(affected c r).contains f
 
-theorem apply_releases (r : Request) (c : List Field) : ∀ f ∈ affected r, f ∉ apply r c := by
+theorem apply_releases (cs : Cells) (r : Request) (c : List Field) :
+    ∀ f ∈ affected cs r, f ∉ apply cs r c := by
   intro f hf h
   have h2 := (List.mem_filter.mp h).2
   rw [List.contains_iff_mem.mpr hf] at h2
   cases h2
 
-theorem others_kept (r : Request) (c : List Field) (n : Nat) (h : Field.other n ∈ c) :
-    Field.other n ∈ apply r c := by
+theorem others_kept (cs : Cells) (r : Request) (c : List Field) (n : Nat)
+    (h : Field.other n ∈ c) : Field.other n ∈ apply cs r c := by
   refine List.mem_filter.mpr ⟨h, ?_⟩
   cases r <;> simp [affected, pucchFields, srFields]
 

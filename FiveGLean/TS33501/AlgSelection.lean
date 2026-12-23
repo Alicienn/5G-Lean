@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Exchange
 import FiveGLean.TS24501.Security.Protect
+import FiveGLean.Crypto.Kdf
 
 /-!
 # TS 33.501 clauses 6.7.1 and 6.7.3: algorithm negotiation
@@ -92,12 +93,12 @@ def chooseAlgs (l : AlgorithmLists) (c : UeSecurityCapabilities) : Option Chosen
 
 /-- Network management configures one list per protection kind, at the AMF and at
 each gNB/ng-eNB. -/
+@[req "REQ-33501-6.7.1.1-001" "REQ-33501-6.7.1.1-002" "REQ-33501-6.7.3.0-001" "REQ-33501-6.7.3.0-002"]
 structure NodeConfig where
   nas : AlgorithmLists
   as : AlgorithmLists
   deriving Repr
 
-@[req "REQ-33501-6.7.1.1-001" "REQ-33501-6.7.1.1-002" "REQ-33501-6.7.3.0-001" "REQ-33501-6.7.3.0-002"]
 def NodeConfig.lists (c : NodeConfig) (nas : Bool) : AlgorithmLists :=
   if nas then c.nas else c.as
 
@@ -152,10 +153,19 @@ structure HandoverRequest where
   sourceKind : NodeKind
   deriving Repr
 
-@[req "REQ-33501-6.7.3.1-001" "REQ-33501-6.7.3.2-004"]
+@[req "REQ-33501-6.7.3.1-001"]
 def sourceHandoverRequest (kind : NodeKind) (caps : UeSecurityCapabilities)
     (current : ChosenAlgs) : HandoverRequest :=
   { caps, source := current, sourceKind := kind }
+
+/-- The source to target transparent container of an N2 handover: the AS algorithms of the
+source cell. -/
+structure SourceContainer where
+  source : ChosenAlgs
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.7.3.2-004"]
+def sourceTransparentContainer (current : ChosenAlgs) : SourceContainer := { source := current }
 
 /-- The target node selects from its own list; the Handover Command signals the
 choice when it differs from the source's, and always between gNB and ng-eNB. -/
@@ -185,11 +195,32 @@ algorithms. -/
 def ueAlgsAfterIntraHandover (current : ChosenAlgs) (indication : Option ChosenAlgs) :
     ChosenAlgs := indication.getD current
 
-/-- The N2 handover: the target AMF sends the capabilities, the target node
-selects from its list. -/
-@[req "REQ-33501-6.7.3.2-001" "REQ-33501-6.7.3.2-002"]
-def n2TargetSelect (c : NodeConfig) (capsFromAmf : UeSecurityCapabilities) : Option ChosenAlgs :=
-  nodeChooseAs c capsFromAmf
+/-- The NGAP messages in which the AMF gives a node the UE security capabilities it
+stores. -/
+structure CapsFromAmf where
+  caps : UeSecurityCapabilities
+  deriving DecidableEq, Repr
+
+/-- Initial context setup: the gNB/ng-eNB that is to establish AS security gets the
+capabilities. -/
+@[req "REQ-33501-6.7.3.0-004"]
+def amfInitialContextSetupCaps (stored : UeSecurityCapabilities) : CapsFromAmf :=
+  { caps := stored }
+
+/-- N2 handover: the target AMF sends the capabilities in HANDOVER REQUEST. -/
+@[req "REQ-33501-6.7.3.2-001"]
+def amfHandoverRequestCaps (stored : UeSecurityCapabilities) : CapsFromAmf :=
+  { caps := stored }
+
+/-- The target node selects from its list with the capabilities received from the AMF. -/
+@[req "REQ-33501-6.7.3.2-002"]
+def n2TargetSelect (c : NodeConfig) (request : CapsFromAmf) : Option ChosenAlgs :=
+  nodeChooseAs c request.caps
+
+/-- Xn handover: the target sends the AMF the capabilities it received from the source, in
+the Path Switch message. -/
+@[req "REQ-33501-6.7.3.1-005"]
+def pathSwitchCaps (request : HandoverRequest) : UeSecurityCapabilities := request.caps
 
 /-- What the AMF answers to a Path Switch: its stored capabilities when they
 differ from those of the target node, and it can log the event. -/
@@ -203,14 +234,22 @@ def amfPathSwitch (stored received : UeSecurityCapabilities) : PathSwitchAck :=
   if received = stored then { correctedCaps := none, logMismatch := false }
   else { correctedCaps := some stored, logMismatch := true }
 
+/-- The intra-cell handover command: the new algorithms and an NCC. -/
+structure IntraCellCommand where
+  algs : ChosenAlgs
+  ncc : Fin 8
+  deriving DecidableEq, Repr
+
 /-- The target node takes the corrected capabilities, selects again, and if the
-choice changes starts an intra-cell handover carrying it. -/
+choice differs from the algorithms used at the source starts an intra-cell handover
+carrying the choice and an NCC. -/
 @[req "REQ-33501-6.7.3.1-009" "REQ-33501-6.7.3.1-010" "REQ-33501-6.7.3.1-011"]
 def targetOnAck (c : NodeConfig) (used : ChosenAlgs) (caps : UeSecurityCapabilities)
-    (ack : PathSwitchAck) : UeSecurityCapabilities × Option ChosenAlgs :=
+    (ack : PathSwitchAck) (ncc : Fin 8) :
+    UeSecurityCapabilities × Option IntraCellCommand :=
   let caps' := ack.correctedCaps.getD caps
   (caps', match nodeChooseAs c caps' with
-    | some a => if a = used then none else some a
+    | some a => if a = used then none else some { algs := a, ncc }
     | none => none)
 
 /-- A bidding-down of the capabilities by the target node is corrected by the AMF. -/
@@ -236,7 +275,7 @@ structure RetrieveContextResponse where
 def retrieveContextResponse (caps : UeSecurityCapabilities) (used : ChosenAlgs) :
     RetrieveContextResponse := { caps, used }
 
-@[req "REQ-33501-6.7.3.4-002" "REQ-33501-6.7.3.4-003" "REQ-33501-6.7.3.4-004"]
+@[req "REQ-33501-6.7.3.4-002"]
 def targetResume (c : NodeConfig) (r : RetrieveContextResponse) : ResumeDecision :=
   if nodeChooseAs c r.caps = some r.used then .resume r.used else .rrcSetupFallback
 
@@ -248,5 +287,49 @@ theorem resume_uses_old_algs (c : NodeConfig) (r : RetrieveContextResponse) (a :
     simp only [ResumeDecision.resume.injEq] at h
     exact ⟨h.symm, h ▸ (chooseAlgs_supported e).1⟩
   · simp at h
+
+/-- The algorithms of a resumed connection are ones the target is configured with. -/
+theorem resume_only_configured (c : NodeConfig) (r : RetrieveContextResponse) (a : ChosenAlgs)
+    (h : targetResume c r = .resume a) :
+    a.ciphering ∈ c.as.ciphering ∧ a.integrity ∈ c.as.integrity := by
+  unfold targetResume at h
+  split at h
+  · rename_i e
+    simp only [ResumeDecision.resume.injEq] at h
+    exact h ▸ chooseAlgs_allowed e
+  · simp at h
+
+/-- What the target sends to a UE that asks to resume. -/
+inductive RrcResumeAnswer where
+  /-- RRCResume on SRB1, protected with these RRC keys. -/
+  | rrcResume (kRrcInt kRrcEnc : List UInt8)
+  /-- RRCSetup on SRB0: the UE proceeds as from RRC_IDLE. -/
+  | rrcSetup
+  deriving DecidableEq, Repr
+
+def resumeReply (c : NodeConfig) (r : RetrieveContextResponse) (kgnb : List UInt8) :
+    RrcResumeAnswer :=
+  match targetResume c r with
+  | .resume a =>
+    .rrcResume (FiveGLean.Crypto.Kdf.algKey kgnb .rrcInt (UInt8.ofNat a.integrity.val) 128)
+      (FiveGLean.Crypto.Kdf.algKey kgnb .rrcEnc (UInt8.ofNat a.ciphering.val) 128)
+  | .rrcSetupFallback => .rrcSetup
+
+/-- With the same algorithms the target derives the RRC keys with them to protect
+RRCResume. -/
+@[req "REQ-33501-6.7.3.4-003"]
+theorem resume_protects_with_derived_keys (c : NodeConfig) (r : RetrieveContextResponse)
+    (kgnb : List UInt8) (h : nodeChooseAs c r.caps = some r.used) :
+    resumeReply c r kgnb =
+      .rrcResume (FiveGLean.Crypto.Kdf.algKey kgnb .rrcInt (UInt8.ofNat r.used.integrity.val) 128)
+        (FiveGLean.Crypto.Kdf.algKey kgnb .rrcEnc (UInt8.ofNat r.used.ciphering.val) 128) := by
+  simp [resumeReply, targetResume, h]
+
+/-- Algorithms the target does not support or would not choose lead to RRCSetup. -/
+@[req "REQ-33501-6.7.3.4-004"]
+theorem resume_falls_back (c : NodeConfig) (r : RetrieveContextResponse)
+    (kgnb : List UInt8) (h : nodeChooseAs c r.caps ≠ some r.used) :
+    resumeReply c r kgnb = .rrcSetup := by
+  simp [resumeReply, targetResume, h]
 
 end FiveGLean.TS33501
