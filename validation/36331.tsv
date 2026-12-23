@@ -4256,3 +4256,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-002	FiveGLean.TS36331.Fields.O
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-022	FiveGLean.TS36331.Fields.Override.sib31KMac	9fe65dfd8c93ea9e	8a8285c43c9cb75e	70e20f8bc72694d7	suffixed r17 r19
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-023	FiveGLean.TS36331.Fields.Override.sib33KMac	9fe65dfd8c93ea9e	1afc72d86cba8d62	895d354b1ab1b35b	suffixed r17 r19
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-006	FiveGLean.TS36331.Fields.Override.carrierFreqOffset	0126732ebeeb00a6	f41a515024983bec	4db557c875df9a8f	if duplex == .tdd then suffixed r13 v1550 else r13
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-013	FiveGLean.TS36331.Fields.Override.dlGapPeriodicity	2008e8a2d7ca6790	4dca1652004488d8	85870fe395cadfa3	suffixed r13 v1530
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-019	FiveGLean.TS36331.Fields.Override.nbDrxCycle	5299bde6cbfaa55b	4e3624bf782cca06	0c434a4b9be2926f	suffixed r13 v1430
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-021	FiveGLean.TS36331.Fields.Override.npdcchStartSf	1ff64f021e2cc951	f72bda9575079562	771e8a98e2c7cc6f	suffixed r13 v1530
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-027	FiveGLean.TS36331.Fields.Override.nbMaxPreambleAttempt	f4506c9df0622906	ea43baade050cb0e	05951f7a8981a42f	if enhancedPowerControl && entry == 0 then suffixed r13 r14 else r13
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-028	FiveGLean.TS36331.Fields.Override.nprachParametersList	86097a2dd4859e5d	a600426007409112	e47ef8cb7fe60083	if duplex == .tdd then tdd else fdd
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-050	FiveGLean.TS36331.Fields.Override.initialTargetPower	be4f7138dba9ee55	97b5a332af2a63dc	bbe49be5a6cd4033	suffixed base v1450
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-051	FiveGLean.TS36331.Fields.Override.nbPowerRamping	f9e9467f9aaf4870	3af63fcc1000f824	ced27c0996a13b97	if level == 1 then suffixed common ce1 else common
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-058	FiveGLean.TS36331.Fields.Override.nbReorderingTimer	865575df99319825	b97a8dd4de522efc	79d81a516362015b	suffixed r14 r17
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-060	FiveGLean.TS36331.Fields.Override.nbRlfTimer	24c531c2079fdd36	26c9f55c1bd29f36	fb5e83e42f1afb33	nbTimer r13 v1350 v1530
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-001	FiveGLean.TS36331.Fields.PresenceDedicated.tm	0ff56aa66336566d	30c3fd6272461c8a	bfde79f73b964397	mandatoryElseDelete ([3, 4, 5, 6].contains transmissionMode)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-002	FiveGLean.TS36331.Fields.PresenceDedicated.tm8	c639d1ddd1a5f2b1	4327f891795a8b11	170927669678058f	if transmissionMode == 8 then .optional .or else .notPresent true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-003	FiveGLean.TS36331.Fields.PresenceDedicated.tmx	0ff56aa66336566d	104146cbd1a2c005	4a4a5a754e11a237	else optionalElseDelete ([8, 9].contains transmissionModeR10) .or
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-013	FiveGLean.TS36331.Fields.PresenceDedicated.cqiSetup	1fdac874c088d8a4	539032b2cdc5137f	78ccc6b7578289ab	| .release => .notPresent true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-014	FiveGLean.TS36331.Fields.PresenceDedicated.pmiRi	9b710f10df225057	e1fd4ca2f8939609	6d44b3b7d16c390f	else if periodic == .release then .notPresent true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-015	FiveGLean.TS36331.Fields.PresenceDedicated.pmiRiPCell	5ddb9e7440477c64	0321df25444ab439	04f13e84aeca295b	else if periodic == .release && aperiodic == .release then .notPresent true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-016	FiveGLean.TS36331.Fields.PresenceDedicated.pmiRiSCell	9182a9ddc2c7cddc	88be5b8971b3f69e	5fae6e8af3baf937	pmiRi periodicSCell aperiodicModeIncluded
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-049	FiveGLean.TS36331.Fields.PresenceDedicated.gwusProbabilityBased	fb3f05bc4f52e93b	6ccf166a4a4e3ea7	a803e9251ccdde17	mandatoryElseDelete groupSelectionByPagingProbability
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-050	FiveGLean.TS36331.Fields.PresenceDedicated.gwusTimeOffset	9a99808a7c8979fe	27904c3cb249abd8	1347603ec5fccbef	optionalElseDelete timeOffsetEDrxLongPresent .op
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-082	FiveGLean.TS36331.Fields.PresenceDedicated.rlcAm4	2cd7dc35d15ff41a	86237331a14cc43b	236b688a61ae26b7	else .notPresent false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-090	FiveGLean.TS36331.Fields.PresenceDedicated.typeC	0ff56aa66336566d	0a404e732c6f144e	fcc7b8117842adeb	optionalElseDelete qclOperationTypeC .on
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-099	FiveGLean.TS36331.Fields.PresenceDedicated.aperiodicSrs	0ff56aa66336566d	bc4a1db5dfc2cabf	502e8e89f6c514b7	optionalElseDelete (!aperiodicR10Present) .on
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-100	FiveGLean.TS36331.Fields.PresenceDedicated.aperiodicSrsExt	0ff56aa66336566d	bc84f008bf45976b	e7555bae4c1cef0f	optionalElseDelete (!aperiodicUpPtsExtR13Present) .on
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-101	FiveGLean.TS36331.Fields.PresenceDedicated.ntn	b768dd3acf816fda	3deaea09e3716d9d	eefc05b16594f38f	optionalElseDelete ntnCell .on
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-102	FiveGLean.TS36331.Fields.PresenceDedicated.periodicSrs	0ff56aa66336566d	d72e8f262bdd5873	3f3773b292f46833	optionalElseDelete (!dedicatedR10Present) .on
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-103	FiveGLean.TS36331.Fields.PresenceDedicated.periodicSrsPCell	0ff56aa66336566d	2e77942f923ec17b	680f8597031c9dc7	optionalElseDelete (!dedicatedPresent) .on
