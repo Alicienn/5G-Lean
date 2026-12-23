@@ -61,14 +61,45 @@ abbrev ARes := AmfState × List (NgMsg ⊕ AmfOut)
 /-- Ignore a message or input. -/
 def aign (s : AmfState) (why : IgnoreReason) : ARes := (s, [.inr (.ignored why)])
 
+/-- The User Location Information of the message is an E-UTRA one: the sending node is an
+ng-eNB. -/
+def fromNgEnb (m : NgMsg) : Bool :=
+  match m.find? idUserLocationInformation with
+  | some (.choice 0 _) => true
+  | _ => false
+
+/-- The AMF, if supported, uses the RRC Resume Cause of a PATH SWITCH REQUEST when the NG-RAN
+node is an ng-eNB (8.4.4.2). -/
+@[req "REQ-38413-8.4.4.2-003"]
+def rrcResumeCauseDirs (cfg : Cfg) (m : NgMsg) : List Directive :=
+  if fromNgEnb m then
+    applyRules cfg.codec cfg.supports .amf (pathSwitchRequestRules.filter (·.key == "prRrcResume")) m
+  else []
+
+/-- The directive is not the RRC Resume Cause rule, or the sender is an ng-eNB. -/
+def forThisSender (cfg : Cfg) (m : NgMsg) (d : Directive) : Bool :=
+  d.key != "prRrcResume" || !(rrcResumeCauseDirs cfg m).isEmpty
+
 /-- The directives of the rules of a message for the AMF and the SMFs. -/
 def coreDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ AmfOut) :=
-  (applyRules cfg.codec cfg.supports .amf rules m ++ applyRules cfg.codec cfg.supports .smf rules m).map
+  ((applyRules cfg.codec cfg.supports .amf rules m ++
+      applyRules cfg.codec cfg.supports .smf rules m).filter (forThisSender cfg m)).map
     fun d => .inr (.directive d)
 
 /-- Like `coreDirs` without the SMF directives (the PDU session list is ignored). -/
 def amfDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ AmfOut) :=
-  (applyRules cfg.codec cfg.supports .amf rules m).map fun d => .inr (.directive d)
+  ((applyRules cfg.codec cfg.supports .amf rules m).filter (forThisSender cfg m)).map
+    fun d => .inr (.directive d)
+
+/-- In an intra-system handover the SMF takes the additional DL and UL forwarding tunnels of
+the Handover Request Acknowledge Transfer IE (8.4.2.2). `t` is the Handover Type, which the
+SMF knows from the handover preparation. -/
+@[req "REQ-38413-8.4.2.2-025" "REQ-38413-8.4.2.2-026"]
+def ackForwardingDirs (cfg : Cfg) (t : Nat) (m : NgMsg) : List Directive :=
+  if t == hoIntra5gs then
+    applyRules cfg.codec cfg.supports .smf
+      (handoverRequestAckRules.filter fun r => r.key == "haAddDlUpTnl" || r.key == "haAddUlFwd") m
+  else []
 
 /-- The message belongs to the source connection. -/
 def AmfState.srcIds (s : AmfState) (m : NgMsg) : Bool :=

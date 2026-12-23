@@ -27,6 +27,7 @@ were derived from clause text, not from equations.
 | [F5](F5-unprotected-auth-reject-without-timers.md) | 5.4.1.3.5, 4.4.4.2 d) | wording ambiguity | low |
 | [F33501-N1-01](F33501-N1-01-kamf-change-order.md) | TS 33.501 6.7.2 step 2a vs 6.9.3 | wording tension | low |
 | [F33501-N1-02](F33501-N1-02-registration-reject-parameters.md) | TS 33.501 6.8.1.1.1 items 1 and 3 | contradiction | low to medium |
+| [F38213-01](F38213-01-wording-defects.md) | TS 38.213 16.3.0, 16.5.1.2, 8.1, 7.2.1 | drafting errors | low |
 | [F6](F6-reject-keeps-registration.md) | TS 23.501 5.3.2.2.3 vs TS 24.501 5.5.1.3.5 (#22) | contradiction | low |
 | [F7](F7-existing-smf-reuse.md) | TS 23.501 6.3.2 (existing SMF reuse) | wording ambiguity | low |
 | [F33501-K1](F33501-K1-ksci-and-nh-sync-after-new-kamf.md) | TS 33.501 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4, A.10 | missing rule | low to medium |
@@ -154,6 +155,7 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38214-2](F38214-2-activated-tci-state-count.md) | TS 38.214 5.1.5, activation of TCI states | inconsistency | low |
 | [F38214-3](F38214-3-predicted-quantity-typo.md) | TS 38.214 5.2.1.4.2, predicted report with time instances | spec error | low |
 | [F38214-4](F38214-4-reported-coefficient-condition.md) | TS 38.214 5.2.2.2.5 and 5.2.2.2.7 to 5.2.2.2.10, reported `k^(2)` and `c` | spec error | low |
+| [F38214-5](F38214-5-msg4-mcs-msb-scope.md) | TS 38.214 5.1.3.1, MCS of Msg4 with repetition | spec error | medium |
 
 ### TS 29.222 (prefix F29222)
 
@@ -163,6 +165,12 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F29222-02](F29222-02-offboarding-aef-not-informed.md) | 5.5.2.3.2 vs TS 33.122 6.8 | missing rule | medium |
 | [F29222-03](F29222-03-open-discovery-clause-reference.md) | 8.11.1A | editorial | low |
 | [F29222-04](F29222-04-open-discovery-mutual-tls.md) | 10.2 vs TS 23.222 8.38 | contradiction | medium |
+
+### TS 29.244 (prefix F29244)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F29244-01](F29244-01-mptcp-flag-bit-number.md) | 8.2.157 | editorial | low |
 
 ### TS 38.321
 

@@ -59,13 +59,21 @@ inductive ServiceGapDelivery where
 /-- A changed Service Gap Time is given to a capable UE in the next Registration
 Accept, or, if no Registration Request comes within a period longer than any MICO
 or eDRX interval, by a UE Configuration Update. -/
-@[req "REQ-23502-4.5.1-002"]
 def serviceGap (capable registrationRequest : Bool) (waited period : Nat) :
     ServiceGapDelivery :=
   if !capable then .notSent
   else if registrationRequest then .inRegistrationAccept
   else if period < waited then .byConfigurationUpdate
   else .pending
+
+/-- The AMF gives a capable UE the changed Service Gap Time in the next Registration Accept, or
+by a UE Configuration Update when no Registration Request comes within a period longer than any
+MICO mode or eDRX interval that the UE uses. -/
+@[req "REQ-23502-4.5.1-002"]
+def serviceGapDelivery (capable registrationRequest : Bool)
+    (waited configured micoInterval edrxInterval : Nat) : ServiceGapDelivery :=
+  serviceGap capable registrationRequest waited
+    (max configured (max micoInterval edrxInterval + 1))
 
 /-- AMF storage of one deregistered UE and its UDM relationship. -/
 structure PurgeState where
@@ -93,9 +101,14 @@ inductive UdrAction where
 
 /-- The UDM may unsubscribe from the UDR data it had subscribed to and may update
 the UE context there. -/
-@[req "REQ-23502-4.5.3-003" "REQ-23502-4.5.3-004"]
+@[req "REQ-23502-4.5.3-004"]
 def udmAfterPurge (hadUdrSubscription updateContext : Bool) : List UdrAction :=
   (if hadUdrSubscription then [.unsubscribe] else []) ++
     (if updateContext then [.updateUeContext] else [])
+
+/-- After a purge the UDM may unsubscribe from the UDR the data that it had subscribed to. -/
+@[req "REQ-23502-4.5.3-003"]
+def udrUnsubscribe (subscribed : List Nat) (chooses : Bool) : List Nat :=
+  if chooses then subscribed else []
 
 end FiveGLean.TS23502.SubscriberData

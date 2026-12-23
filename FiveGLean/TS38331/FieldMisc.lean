@@ -341,12 +341,14 @@ def monitoredFor : RlmPurpose → Bool × Bool
   | .rlf => (true, false)
   | .both => (true, true)
 
-@[req "REQ-38331-6.3.2-288"]
-def tacCountValid (tacs : List (List Nat)) (maximum : Nat) : Bool :=
-  decide (tacs.flatten.eraseDups.length ≤ maximum)
+/-- `maxTAC` -/
+def maxTAC : Nat := 12
 
-@[req "REQ-38331-6.3.2-299" "REQ-38331-6.3.2-313"]
-def withinListLimit (entries maximum : Nat) : Bool := decide (entries ≤ maximum)
+/-- The different tracking area codes over the `PLMN-IdentityInfo`s do not
+exceed `maxTAC`. -/
+@[req "REQ-38331-6.3.2-288"]
+def tacCountValid (tacs : List (List Nat)) : Bool :=
+  decide (tacs.flatten.eraseDups.length ≤ maxTAC)
 
 /-- An absent additional PRB offset is zero. -/
 @[req "REQ-38331-6.3.2-298"]
@@ -359,11 +361,14 @@ the same `AssociatedId`. -/
 @[req "REQ-38331-6.3.2-002"]
 def mayAssumeSimilarBeams (associated1 associated2 : Nat) : Bool := associated1 == associated2
 
-/-- Executing a conditional reconfiguration with a `securityCellSetId` other
-than the serving one updates the security key. -/
+/-- When a conditional reconfiguration containing `subsequentCondReconfig` is
+executed, a `securityCellSetId` other than the serving one updates the security
+key. -/
 @[req "REQ-38331-6.3.2-061"]
-def needsSecurityUpdate (securityCellSetId servingSecurityCellSetId : Option Nat) : Bool :=
-  securityCellSetId.isSome && servingSecurityCellSetId != securityCellSetId
+def needsSecurityUpdate (containsSubsequentCondReconfig : Bool)
+    (securityCellSetId servingSecurityCellSetId : Option Nat) : Bool :=
+  containsSubsequentCondReconfig && securityCellSetId.isSome
+    && servingSecurityCellSetId != securityCellSetId
 
 /-- With `attemptCondReconfig`, the first cell selection after a failure
 executes the conditional reconfiguration when it selects a candidate. -/
@@ -404,10 +409,11 @@ theorem association_by_position {α β : Type} (c : List α) (r : List β) (k : 
   simp [ssbAssociation, List.getElem?_zip_eq_some, h₁, h₂]
 
 /-- `nr-NS-PmaxList-v1760` has one entry for each entry of the list without
-suffix. -/
+suffix, in the same order. -/
 @[req "REQ-38331-6.3.2-219"]
-def sameOrderLists {α β : Type} (first : List α) (second : List β) : Bool :=
-  first.length == second.length
+def nsPmaxEntries {α β : Type} (nsPmaxList : List α) (v1760 : Option (List β)) :
+    Option (List (α × Option β)) :=
+  ListRules.paired nsPmaxList v1760
 
 /-! ## Examples -/
 

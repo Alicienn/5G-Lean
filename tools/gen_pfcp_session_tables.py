@@ -9,6 +9,7 @@ is copied.
 
 Usage: python3 -I tools/gen_pfcp_session_tables.py
 """
+import collections
 import html
 import json
 import re
@@ -21,6 +22,19 @@ import extract_reqs  # noqa: E402
 
 RAW = ROOT / "raw" / "29" / "29244"
 OUT = ROOT / "FiveGLean" / "TS29244" / "Session"
+# Sentences about the content of an information element, which a table row does not state:
+# the review of the links rejected them (docs/ts29244/UNLINKED.md).
+NOT_STATED_BY_TABLES = {
+    "REQ-29244-7.5.2.1-066",
+    "REQ-29244-7.5.4.1-107",
+    "REQ-29244-7.5.4.18-002",
+    "REQ-29244-7.5.4.18-003",
+    "REQ-29244-7.5.8.5-002",
+    "REQ-29244-7.5.8.5-003",
+    "REQ-29244-7.5.9.1-020",
+    "REQ-29244-7.5.5.3-002",
+    "REQ-29244-7.5.5.3-003",
+}
 PRESENCE = {"M": "mandatory", "C": "conditional", "CO": "conditionalOptional", "O": "optional"}
 # Table 8.1.2-1 distinguishes these names by message: (name, clause prefix) -> type.
 BY_CLAUSE = {
@@ -248,13 +262,21 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
                      "rows": [{"cells": r, "reqs": []} for r in elems], "encoding": []})
     flat = [(t, r) for t in tabs for r in t["rows"]]
     cursor = encodings = 0
+    taken = collections.Counter()
     for n, sentence in requirements(clause):
         rid = f"REQ-29244-{clause}-{n:03d}"
-        if rid not in known:
+        if rid not in known or rid in NOT_STATED_BY_TABLES:
             continue
         key = norm(sentence)
-        hit = next((k for k in list(range(cursor, len(flat))) + list(range(cursor))
-                    if key in norm(flat[k][1]["cells"][2])), None)
+        holding = [k for k in list(range(cursor, len(flat))) + list(range(cursor))
+                   if key in norm(flat[k][1]["cells"][2])]
+        # Identical sentences follow the rows in document order: a row takes a sentence
+        # no more often than its description states it.
+        hit = next((k for k in holding
+                    if taken[k, key] < norm(flat[k][1]["cells"][2]).count(key)),
+                   holding[0] if holding else None)
+        if hit is not None:
+            taken[hit, key] += 1
         k = kind(sentence)
         if hit is None:
             if "encodedasshown" in key and tabs:

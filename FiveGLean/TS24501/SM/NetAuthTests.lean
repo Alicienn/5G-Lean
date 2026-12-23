@@ -2,6 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.SM.NetAuthProofs
+import FiveGLean.TS24501.SM.NetAuthStatusAbort
+import FiveGLean.TS24501.SM.EstTests
 
 /-!
 # TS 24.501 clauses 6.3.1, 6.3.1A, 6.5 and 6.6: tests
@@ -188,5 +190,40 @@ def rep6 := ueRun ue0 [uIn (.startReport [ri] [] false), uIn (.rxStatus 47 1)]
 
 #guard pcoCarrierOk "Extended protocol configuration options"
 #guard !pcoCarrierOk "Protocol configuration options"
+
+/-! ## The procedures aborted by a STATUS -/
+
+def estPending : Est.UeSt :=
+  { state := .pduSessionActivePending, pt := .procedureTransactionPending,
+    txn := some ⟨Est.Tests.newReq, Est.Tests.reqLit, .ipv4⟩ }
+
+def modRelPending : ModRel.UeSt :=
+  { info := { psi := 5, bo := { key := key0, net := 1 } }, sess := .pduSessionInactivePending,
+    rel := some { pti := 7, cause := none }, used := [7] }
+
+def afterStatus (cause pti : Nat) := ueOnStatus ue0 estPending modRelPending cause pti
+
+-- #47 for the PTI of the release: T3582 stops, the release ends, the establishment goes on
+#guard (afterStatus 47 7).2.2.2.1 == [.stop .t3582]
+#guard (afterStatus 47 7).2.2.1.rel.isNone && (afterStatus 47 7).2.1.1.txn.isSome
+#guard (afterStatus 47 7).2.2.1.sess == .pduSessionActive
+-- #43: every procedure of the PDU session ends and the session is inactive
+#guard (afterStatus 43 0).2.1.2.1 == [.stop .t3580] && (afterStatus 43 0).2.2.2.1 == [.stop .t3582]
+#guard (afterStatus 43 0).2.1.1.state == .pduSessionInactive
+#guard (afterStatus 43 0).2.2.1.sess == .pduSessionInactive
+-- another cause: nothing is aborted
+#guard (afterStatus 26 7).2.1.1.txn.isSome && (afterStatus 26 7).2.2.1.rel.isSome
+
+def smfModPending : NetMod.SmfSt :=
+  { state := .pduSessionModificationPending, cmd := some { pti := 7 } }
+
+#guard (smfOnStatus smf0 smfModPending { info := { psi := 5 } } 81 7).2.1.2 == [.stop .t3591]
+#guard (smfOnStatus smf0 smfModPending { info := { psi := 5 } } 81 7).2.1.1.cmd.isNone
+#guard (smfOnStatus smf0 smfModPending { info := { psi := 5 } } 81 8).2.1.1.cmd.isSome
+#guard (smfOnStatus smf0 {} { info := { psi := 5 }, pend := some { cmd := { psi := 5, pti := 7, cause := 36 } } }
+  97 7).2.2.2 == [.stop .t3592]
+#guard (smfOnStatus smf0 smfModPending { info := { psi := 5 } } 43 0).2.1.1.state
+  == .pduSessionInactive
+#guard (smfOnStatus smf0 smfModPending { info := { psi := 5 } } 43 0).2.1.2 == [.stop .t3591]
 
 end FiveGLean.TS24501.SM.NetAuth.Tests

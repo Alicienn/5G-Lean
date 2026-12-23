@@ -9528,3 +9528,55 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS23558.ecsDiscoveryRefreshDue`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-3821301: TS 38.213 clause 16.3.0: the equal priority case of a conflict PSFCH cannot be reached
+
+- **TS / clause**: TS 38.213, clause 16.3.0
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the list requires a second SCI format 1-A with priority value p2 < p1, and one of its bullets applies "if p2 = p1" (REQ-38213-16.3.0-096). Under the stated condition that bullet never applies.
+- **Interpretation chosen**: the list is read with p2 <= p1: with p2 < p1 the second UE is informed, with p2 = p1 either UE.
+- **Alternatives**: keep p2 < p1 and ignore the bullet on equal values.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.Sidelink.conflictTargets`
+- **Status**: open
+- **Decided by**: review thread, 2026-12-23.
+
+### AMB-3821302: TS 38.213 clause 16.5.1.2: "or" between the conditions for not multiplexing sidelink HARQ-ACK
+
+- **TS / clause**: TS 38.213, clause 16.5.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: without a SAI field, nothing is multiplexed if the UE has not received a DCI format 3_0 "or" has not been provided configured grant Type 1 resources (REQ-38213-16.5.1.2-003 to 005). Read literally, a UE scheduled by DCI format 3_0 but without a Type 1 grant multiplexes nothing. Clause 16.5.2.2 joins the corresponding conditions with "and".
+- **Interpretation chosen**: the conditions are joined by "and": nothing is multiplexed only when there is neither.
+- **Alternatives**: the literal "or".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.SlCbRules.multiplexed`
+- **Status**: open
+- **Decided by**: review thread, 2026-12-23.
+
+### AMB-3821303: TS 38.213 clause 8.1: PRACH withheld after an SS/PBCH periodicity adaptation
+
+- **TS / clause**: TS 38.213, clause 8.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: a valid PRACH occasion is not used if it precedes an SS/PBCH block in the PRACH slot "and" does not start at least N_gap symbols after the last block symbol of the adapted periodicity. The validity rules of the same clause require both properties, so their violation is "or". With "and", an occasion after the block but closer than N_gap would still be used.
+- **Interpretation chosen**: the occasion is not used when either property fails.
+- **Alternatives**: the literal "and".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.PrachOccasions.transmitAfterAdaptation`
+- **Status**: open
+- **Decided by**: review thread, 2026-12-23.
+
+### AMB-3821304: TS 38.213 clause 7.2.1: reference to a table that does not exist
+
+- **TS / clause**: TS 38.213, clause 7.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: "The delta_PUCCH values are given in Table 7.1.2-1". The document has no Table 7.1.2-1; the values are in Table 7.2.1-1.
+- **Interpretation chosen**: Table 7.2.1-1 is meant.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: none (cross reference only)
+- **Status**: open
+- **Decided by**: review thread, 2026-12-23.

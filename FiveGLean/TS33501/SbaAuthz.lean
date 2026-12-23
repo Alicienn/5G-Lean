@@ -213,18 +213,21 @@ structure Cca where
   signature : List UInt8
   deriving DecidableEq, Repr
 
-/-- The NF signs all the claims with its private key. -/
+/-- The NF signs with its private key. A JWT is a JWS in compact serialization (RFC 7519),
+so the signature covers the protected header, hence `x5u` or `x5c`, as well as the claims
+(RFC 7515). -/
 @[req "REQ-33501-13.3.8.2-001" "REQ-33501-13.3.8.2-006"]
-def makeCca (sign : CcaClaims → List UInt8) (certificate : CertRef) (nfInstance : String)
+def makeCca (sign : CertRef → CcaClaims → List UInt8) (certificate : CertRef)
+    (nfInstance : String)
     (now lifetime : Nat) (audience : List String) : Cca :=
   let c : CcaClaims := ⟨nfInstance, now, now + lifetime, audience⟩
-  ⟨c, certificate, sign c⟩
+  ⟨c, certificate, sign certificate c⟩
 
 /-- The CCA names the consumer instance, its issue and expiry times and the NF
 types of the audience. -/
 @[req "REQ-33501-13.3.8.2-002" "REQ-33501-13.3.8.2-003" "REQ-33501-13.3.8.2-004"
   "REQ-33501-13.3.8.2-005"]
-theorem makeCca_claims (sign : CcaClaims → List UInt8) (cert : CertRef) (nf : String)
+theorem makeCca_claims (sign : CertRef → CcaClaims → List UInt8) (cert : CertRef) (nf : String)
     (now life : Nat) (aud : List String) :
     (makeCca sign cert nf now life aud).claims = ⟨nf, now, now + life, aud⟩ := rfl
 

@@ -93,7 +93,7 @@ def chooseAlgs (l : AlgorithmLists) (c : UeSecurityCapabilities) : Option Chosen
 
 /-- Network management configures one list per protection kind, at the AMF and at
 each gNB/ng-eNB. -/
-@[req "REQ-33501-6.7.1.1-001" "REQ-33501-6.7.1.1-002" "REQ-33501-6.7.3.0-001" "REQ-33501-6.7.3.0-002"]
+@[req "REQ-33501-6.7.1.1-002" "REQ-33501-6.7.3.0-002"]
 structure NodeConfig where
   nas : AlgorithmLists
   as : AlgorithmLists
@@ -140,6 +140,20 @@ theorem chooseAlgs_allowed {l : AlgorithmLists} {c : UeSecurityCapabilities}
   cases hi : selectAlg l.integrity c.integrity <;> simp [hi] at h
   subst h
   exact ⟨(selectAlg_mem he).1, (selectAlg_mem hi).1⟩
+
+/-- An AMF only uses NAS algorithms of the lists it is configured with. -/
+@[req "REQ-33501-6.7.1.1-001"]
+theorem amf_chooses_from_configured_lists (cfg : NodeConfig) (caps : UeSecurityCapabilities)
+    (r : ChosenAlgs) (h : chooseAlgs (cfg.lists true) caps = some r) :
+    r.ciphering ∈ cfg.nas.ciphering ∧ r.integrity ∈ cfg.nas.integrity :=
+  chooseAlgs_allowed h
+
+/-- A gNB/ng-eNB only uses AS algorithms of the lists it is configured with. -/
+@[req "REQ-33501-6.7.3.0-001"]
+theorem node_chooses_from_configured_lists (cfg : NodeConfig) (caps : UeSecurityCapabilities)
+    (r : ChosenAlgs) (h : nodeChooseAs cfg caps = some r) :
+    r.ciphering ∈ cfg.as.ciphering ∧ r.integrity ∈ cfg.as.integrity :=
+  chooseAlgs_allowed h
 
 /-- Kind of the node, for the signalling rule between gNB and ng-eNB. -/
 inductive NodeKind where
@@ -218,10 +232,16 @@ def amfHandoverRequestCaps (stored : UeSecurityCapabilities) : CapsFromAmf :=
 def n2TargetSelect (c : NodeConfig) (request : CapsFromAmf) : Option ChosenAlgs :=
   nodeChooseAs c request.caps
 
-/-- Xn handover: the target sends the AMF the capabilities it received from the source, in
-the Path Switch message. -/
+/-- The capabilities part of the NGAP Path Switch Request. -/
+structure PathSwitchRequestCaps where
+  caps : UeSecurityCapabilities
+  deriving DecidableEq, Repr
+
+/-- Xn handover: in the Path Switch message the target sends the AMF the capabilities it
+received from the source, whatever it selected from them. -/
 @[req "REQ-33501-6.7.3.1-005"]
-def pathSwitchCaps (request : HandoverRequest) : UeSecurityCapabilities := request.caps
+def targetPathSwitchRequest (request : HandoverRequest) : PathSwitchRequestCaps :=
+  { caps := request.caps }
 
 /-- What the AMF answers to a Path Switch: its stored capabilities when they
 differ from those of the target node, and it can log the event. -/

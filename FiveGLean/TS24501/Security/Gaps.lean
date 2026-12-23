@@ -193,6 +193,10 @@ inductive OtherAction where
   | sendSmc (over : Acc) (ksi : Ksi)
   deriving DecidableEq, Repr
 
+@[req "REQ-24501-4.4.2.2-014" "REQ-24501-4.4.2.2-017" "REQ-24501-4.4.2.2-018"
+  "REQ-24501-4.4.2.2-019" "REQ-24501-4.4.2.2-020" "REQ-24501-4.4.2.2-021" "REQ-24501-4.4.2.3-009"
+  "REQ-24501-4.4.2.3-011" "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018" "REQ-24501-5.4.2.3-021"
+  "REQ-24501-5.4.2.3-022"]
 def otherAccess (target : Acc) (c : SecCtx) : OtherMode → OtherAction
   | .idle => .activateAfterRegistrationAccept
   | .connected => .sendSmc target c.ksi
@@ -200,10 +204,6 @@ def otherAccess (target : Acc) (c : SecCtx) : OtherMode → OtherAction
 /-- After a context change over the 3GPP access (or a handover), the other access is
 treated as in `otherAccess` when the UE is registered with the same PLMN over both
 accesses. -/
-@[req "REQ-24501-4.4.2.2-014" "REQ-24501-4.4.2.2-017" "REQ-24501-4.4.2.2-018"
-  "REQ-24501-4.4.2.2-019" "REQ-24501-4.4.2.2-020" "REQ-24501-4.4.2.2-021" "REQ-24501-4.4.2.3-009"
-  "REQ-24501-4.4.2.3-011" "REQ-24501-5.4.2.3-015" "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018"
-  "REQ-24501-5.4.2.3-019" "REQ-24501-5.4.2.3-021" "REQ-24501-5.4.2.3-022"]
 def otherAccessIfSamePlmn (registeredSamePlmnBoth : Bool) (target : Acc) (c : SecCtx)
     (m : OtherMode) : Option OtherAction :=
   if registeredSamePlmnBoth then some (otherAccess target c m) else none
@@ -823,7 +823,9 @@ control procedure brings into use the partial native context it created and the
 UE accepts the command (`afterAka`, `bringsPartialIntoUse`, `accepted`), the old
 K_AUSF and K_SEAF are deleted and the new ones become the valid ones; the
 counters are reset to zero. Otherwise the keys are unchanged. The storage of the
-keys (annex C) is not modelled. -/
+keys (annex C) is not modelled, and the use of the valid K_AUSF to verify SOR and UE
+parameters update containers is outside this function (their checks are inputs of
+the NAS transport model). -/
 @[req "REQ-24501-5.4.2.1-002" "REQ-24501-5.4.2.1-003" "REQ-24501-5.4.2.1-004"]
 def adoptNewKeys (afterAka bringsPartialIntoUse accepted : Bool) (old : Keys) (kausf kseaf : Bytes) :
     Keys :=

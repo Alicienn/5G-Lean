@@ -5,9 +5,15 @@
 #
 #   tools/interop/lab/run_lab.sh <output directory> [scenario...]
 #
+# auth_mac_failure, auth_resync and plmn_rejected use PacketRusher too: a wrong
+# key, a sequence number ahead of the network, a PLMN that the AMF rejects.
+#
 # The handover and service request scenarios (n2_handover, xn_handover,
 # service_request) use PacketRusher as gNBs and UE instead of UERANSIM: set
-# PACKETRUSHER to its binary (see build_packetrusher.sh).
+# PACKETRUSHER to its binary (see build_packetrusher.sh). ho_refused,
+# ho_cancelled and ho_expired are N2 handovers that fail, then succeed when
+# tried again. In paging_lost the first paging does not reach the UE; in
+# paging_silent none does, and the UE reconnects on its own.
 #
 # CORE=free5gc runs free5GC instead of Open5GS. Set F5GC_BIN to the directory
 # written by build_free5gc.sh. The free5GC UPF forwards no packet there, so the
@@ -143,7 +149,9 @@ core_up() {
     "ip tuntap add name ogstun mode tun && ip addr add 10.45.0.1/16 dev ogstun && ip link set ogstun up && exec open5gs-upfd -c /cfg/upf.yaml"
   sleep 2
   nf smf 172.30.0.21
-  nf amf 172.30.0.20 "${shim[@]}"
+  local amf_config=amf
+  [ "$current" != plmn_rejected ] || amf_config=amf-plmn
+  start amf 172.30.0.20 $O5GS "${shim[@]}" -- "exec open5gs-amfd -c /cfg/$amf_config.yaml"
   wait_log amf "ngap_server" 30
   wait_log smf "PFCP associated" 30
   sleep 3
@@ -176,7 +184,7 @@ ue_up() { # configuration file
 
 ue_cli() { docker exec interop-ue nr-cli imsi-999700000000001 -e "$1" >/dev/null; }
 
-# Registration, authentication (with the first SQN resynchronisation), security
+# Registration, authentication, security
 # mode, PDU session, user data, AN release, paging by downlink data, service
 # request, user data, PDU session release, a second session, deregistration.
 session() {
@@ -208,13 +216,18 @@ wrong_slice() { gnb_up; ue_up ue-wrong-slice.yaml; sleep 8; }
 # through its control socket. The radio link and Xn are internal to it, so the
 # captures hold NGAP, the core interfaces and no user plane.
 pr_up() {
+  pr_start
+  pr wait
+}
+
+# Without waiting for the registration.
+pr_start() {
   : "${PACKETRUSHER:?set PACKETRUSHER to the PacketRusher binary}"
   start packetrusher 172.30.0.32 $UERANSIM --privileged \
-    -v "$PACKETRUSHER:/packetrusher:ro" -- \
-    "ip addr add 172.30.0.33/24 dev eth0 && exec /packetrusher --config /cfg/packetrusher.yml multi-ue --number-of-ues 1 --number-of-gnbs 2 --control-socket /tmp/pr.sock"
+    -v "$PACKETRUSHER:/packetrusher:ro" -e "PR_FAULT=${FAULT:-}" -- \
+    "ip addr add 172.30.0.33/24 dev eth0 && exec /packetrusher --config /cfg/${PR_CONFIG:-packetrusher}.yml multi-ue --number-of-ues 1 --number-of-gnbs 2 --control-socket /tmp/pr.sock"
   wait_log packetrusher "control" 20
   sleep 3
-  pr wait
 }
 
 pr() { # action, extra options...
@@ -232,6 +245,21 @@ n2_handover() {
   pr deregister
 }
 
+# The first handover fails, the second one succeeds: the source context and the
+# chain of security keys must have survived. The control command of the failed
+# handover times out, which is expected.
+failed_handover() { # fault of packetrusher_faults.patch
+  FAULT=$1 pr_up
+  pr ng-handover --target 000009 || true
+  # free5GC does not answer this one after a refused handover (docs/INTEROP.md)
+  pr ng-handover --target 000009 || [ "${CORE:-open5gs}" = free5gc ]
+  pr deregister
+}
+
+ho_refused() { failed_handover refuse; }   # the target answers HANDOVER FAILURE
+ho_cancelled() { failed_handover cancel; } # the source cancels after HANDOVER COMMAND
+ho_expired() { failed_handover silent; }   # the target is silent, TNGRELOCprep expires
+
 xn_handover() {
   pr_up
   pr xn-handover --target 000009
@@ -248,14 +276,45 @@ service_request() {
   pr idle
   pr reconnect
   if [ "${CORE:-open5gs}" != free5gc ]; then
-    local addr
-    addr="$(docker logs interop-smf 2>&1 | grep -o 'IPv4\[[0-9.]*' | head -1 | cut -d'[' -f2)"
     pr idle
-    docker exec interop-upf ping -c 2 -W 3 "$addr" >/dev/null 2>&1 || true
+    downlink_ping
     sleep 5
   fi
   pr deregister
 }
+
+# Downlink data for the UE, from the UPF (Open5GS only).
+downlink_ping() {
+  local addr
+  addr="$(docker logs interop-smf 2>&1 | grep -o 'IPv4\[[0-9.]*' | head -1 | cut -d'[' -f2)"
+  docker exec interop-upf ping -c 2 -W 3 "$addr" >/dev/null 2>&1 || true
+}
+
+# The first paging is lost: the AMF pages again when T3513 expires.
+paging_lost() {
+  FAULT=paging_lost pr_up
+  pr idle
+  downlink_ping
+  sleep 8
+  pr deregister
+}
+
+# No paging reaches the UE: the AMF gives up, and the UE comes back on its own.
+paging_silent() {
+  FAULT=paging_silent pr_up
+  pr idle
+  downlink_ping
+  sleep 15
+  pr reconnect
+  pr deregister
+}
+
+# Registrations that fail or need a second attempt. The USIM of PacketRusher
+# holds another key, then a sequence number ahead of the network; then the AMF
+# is configured to reject the PLMN of the subscriber.
+auth_mac_failure() { PR_CONFIG=packetrusher-wrong-key pr_start; sleep 10; }
+auth_resync() { PR_CONFIG=packetrusher-resync pr_up; pr deregister; }
+plmn_rejected() { pr_start; sleep 10; }
 
 current=none
 CAP=

@@ -2,7 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import InteropHarness.Ngap
-import FiveGLean.TS38413.Mobility.Gnb
+import FiveGLean.TS38413.Mobility.Amf
+import FiveGLean.TS38413.UeContext.Views
 import FiveGLean.Crypto.Kdf
 
 /-!
@@ -15,7 +16,13 @@ Two things are checked on the messages of N2 and Xn handovers.
   path switch, and the {NCC, NH} chain of TS 33.501 annex A.10.
 * The NG-RAN node of the model (`TS38413.Mobility.gnb`) in the place of the captured source and
   target nodes: it receives what the AMF sent, takes the decisions of the captured node as inputs
-  of its environment, and must send the same messages.
+  of its environment, and must send the same messages. When the captured source cancels for the
+  expiry of TNGRELOCprep, the model node's own timer expires instead.
+* The AMF of the model (`TS38413.Mobility.amf`) on the source connection, fed with what the
+  captured source sent: it must answer as the captured AMF does.
+* How a handover may end: a refusal of the target or a cancellation of the source excludes a
+  HANDOVER COMMAND, and a release that names the AMF UE NGAP ID alone reaches a target that never
+  gave a RAN UE NGAP ID.
 -/
 
 namespace InteropCheck.Handover
@@ -61,6 +68,17 @@ structure State where
   serving : Option Nat := none
   /-- The last next hop of the AS security context and its chaining counter. -/
   chain : Option (List UInt8 × Nat) := none
+  /-- The target refused the handover in progress, or the source cancelled it. -/
+  refusedByTarget : Bool := false
+  cancelled : Bool := false
+  /-- Target connections that have no RAN UE NGAP ID: node and AMF UE NGAP ID. -/
+  unanswered : List (String × Nat) := []
+  /-- The model AMF on each source connection, by AMF UE NGAP ID, and the HANDOVER CANCEL
+  ACKNOWLEDGE that it sent. -/
+  amfs : List (Nat × AmfState) := []
+  cancelAck : Option NgMsg := none
+  /-- The packet of the HANDOVER REQUIRED that the AMF has not answered yet. -/
+  pending : Option Nat := none
 
 def State.machine (s : State) (node : String) (amf ran : Nat) : NodeState :=
   match s.machines.find? (·.1 == (node, amf)) with
@@ -184,6 +202,15 @@ def carriedChecks (s : State) (packet : Nat) (name : String) (m : NgMsg) : State
       "not the AMF UE NGAP ID of the source connection"])
   else (s, [])
 
+/-- Let `n` ticks of the clock pass in a model node, and collect what it emits. -/
+def State.ticks (s : State) (node : String) (amf ran : Nat) :
+    Nat → State × List (NgMsg ⊕ GnbOut)
+  | 0 => (s, [])
+  | n + 1 =>
+    let (st, outs) := (gnb cfg amf ran .canonical).step (s.machine node amf ran) .tick
+    let (s', more) := (s.set node amf st).ticks node amf ran n
+    (s', outs ++ more)
+
 /-- The model node in the place of the captured node. -/
 def modelStep (s : State) (node : String) (packet : Nat) (name : String) (m : NgMsg) :
     State × List Check :=
@@ -234,6 +261,100 @@ def modelStep (s : State) (node : String) (packet : Nat) (name : String) (m : Ng
     | _, _ => (s, [check "machine.handover" packet false "unreadable PATH SWITCH REQUEST"])
   else if name == "PathSwitchRequestAcknowledge" then
     accepts (fun | .pathSwitched => true | _ => false) (s.feed node amf ran (.inl m))
+  else if name == "HandoverFailure" then
+    let container := m.find? idTargettoSourceFailureTransparentContainer >>= octetsOf
+    match m.cause? with
+    | some cause =>
+      same (s.feed node amf 0 (.inr (.allocation
+        { ran := 0, outcome := .failure cause container })))
+    | none => (s, [check "machine.handover" packet false "no cause"])
+  else if name == "HandoverPreparationFailure" then
+    accepts (fun | .preparationFailed .. => true | _ => false) (s.feed node amf ran (.inl m))
+  else if name == "HandoverCancel" then
+    match m.cause? with
+    | some (.radioNetwork 10) => same (s.ticks node amf ran cfg.tPrep)
+    | some cause => same (s.feed node amf ran (.inr (.cancelHandover cause)))
+    | none => (s, [check "machine.handover" packet false "no cause"])
+  else if name == "HandoverCancelAcknowledge" then
+    accepts (fun | .cancelCompleted => true | _ => false) (s.feed node amf ran (.inl m))
+  else (s, [])
+
+/-- The model AMF on the source connection: it receives what the captured source sent, and the
+result of the preparation as decided by the captured core, and must send the same messages. -/
+def amfStep (s : State) (packet : Nat) (name : String) (m : NgMsg) : State × List Check :=
+  let id := m.amfUeId.getD 0
+  let machine := amf cfg id (m.ranUeId.getD 0) 0
+  let state := (s.amfs.lookup id).getD machine.init
+  let put (st : AmfState) : State := { s with amfs := (id, st) :: s.amfs.filter (·.1 != id) }
+  let answers (input : NgMsg ⊕ AmfEnv) : State × List Check :=
+    let (st, outs) := machine.step state input
+    let msgs := outs.filterMap fun
+      | .inl x => some x
+      | _ => none
+    (put st, [check "model.amf-handover" packet (msgs.length == 1 && msgs.all (sameMsg m))
+      s!"{name}: the model AMF sends {repr (msgs.map fun x => x.ies.map (·.id))}"])
+  if name == "HandoverRequired" then
+    let (st, _) := (amf cfg id (m.ranUeId.getD 0) 0).step machine.init (.inl m)
+    ({ put st with cancelAck := none }, [])
+  else if name == "HandoverCancel" then
+    let (st, outs) := machine.step state (.inl m)
+    ({ put st with cancelAck := outs.findSome? fun
+        | .inl x => some x
+        | _ => none }, [])
+  else if name == "HandoverCancelAcknowledge" then
+    (s, [check "model.amf-handover" packet (s.cancelAck.any (sameMsg m))
+      "not the acknowledgement of the model AMF"])
+  else if name == "HandoverPreparationFailure" then
+    match m.cause? with
+    | some cause => answers (.inr (.handoverPrepareFailed cause
+        (m.find? idTargettoSourceFailureTransparentContainer >>= octetsOf)))
+    | none => (s, [check "model.amf-handover" packet false "no cause"])
+  else if name == "HandoverCommand" then
+    match m.find? 29 >>= natOf, m.find? idTargetToSourceTransparentContainer >>= octetsOf with
+    | some handoverType, some container => answers (.inr (.handoverPrepared
+        { handoverType, container, nasSecurity := m.find? idNASSecurityParametersFromNGRAN
+          handoverList := (m.find? 59).map fun _ => sessions m 59 1
+          release := (m.find? 78).map fun _ => sessions m 78 1 }))
+    | _, _ => (s, [check "model.amf-handover" packet false "unreadable HANDOVER COMMAND"])
+  else (s, [])
+
+/-- How a handover may end. -/
+def outcomeChecks (s : State) (node : String) (packet : Nat) (name : String) (m : NgMsg) :
+    State × List Check :=
+  let amf := m.amfUeId.getD 0
+  -- Handover Preparation is a class 1 procedure (TS 38.413 8.4.1): the AMF answers each request,
+  -- with a command, a failure or, if cancelled first, the acknowledgement of the cancellation
+  let answer : State × List Check :=
+    match s.pending with
+    | some _ => ({ s with pending := none }, [check "ngap.ho-answered" packet true ""])
+    | none => (s, [])
+  if name == "HandoverRequired" then
+    let unanswered := match s.pending with
+      | some p => [check "ngap.ho-answered" p false "no answer to HANDOVER REQUIRED"]
+      | none => []
+    ({ s with refusedByTarget := false, cancelled := false, pending := some packet }, unanswered)
+  else if name == "HandoverRequest" then
+    ({ s with unanswered := (node, amf) :: s.unanswered }, [])
+  else if name == "HandoverRequestAcknowledge" then
+    ({ s with unanswered := s.unanswered.filter (· != (node, amf)) }, [])
+  else if name == "HandoverFailure" then
+    ({ s with refusedByTarget := true }, [])
+  else if name == "HandoverCancel" then
+    ({ s with cancelled := true }, [])
+  else if name == "HandoverCommand" then
+    (answer.1, check "ngap.ho-outcome" packet (!s.refusedByTarget && !s.cancelled)
+      "a command for a handover that was refused or cancelled" :: answer.2)
+  else if name == "HandoverPreparationFailure" then
+    (answer.1, check "ngap.ho-outcome" packet (!s.cancelled) "a failure for a cancelled handover"
+      :: answer.2)
+  else if name == "HandoverCancelAcknowledge" then
+    (answer.1, check "ngap.ho-outcome" packet s.cancelled "nothing was cancelled" :: answer.2)
+  else if name == "UEContextReleaseCommand" then
+    match (m.find? 114).bind Val.toUeIds? with
+    | some (.amfOnly a) =>
+      (s, [check "ngap.release-target" packet (s.unanswered.contains (node, a))
+        s!"AMF UE NGAP ID {a} is not that of a target without RAN UE NGAP ID"])
+    | _ => (s, [])
   else (s, [])
 
 /-- One NGAP message between the AMF and the node `node`; `kamf` and `kgnb` are those of the NAS
@@ -246,10 +367,18 @@ def step (s : State) (node : String) (packet : Nat) (name : String) (m : NgMsg)
     | _, _, _ => s
   let (s, hop) := s.nextHop packet m kamf
   let (s, carried) := carriedChecks s packet name m
+  let (s, outcome) := outcomeChecks s node packet name m
   let (s, model) := modelStep s node packet name m
+  let (s, core) := amfStep s packet name m
   -- the connection that serves the UE, for the next path switch
   let s := if name == "InitialContextSetupRequest" || name == "HandoverNotify" ||
       name == "PathSwitchRequestAcknowledge" then { s with serving := m.amfUeId } else s
-  (s, hop ++ carried ++ model)
+  (s, hop ++ carried ++ outcome ++ model ++ core)
+
+/-- At the end of a capture, no HANDOVER REQUIRED is left without an answer. -/
+def finish (s : State) : List Check :=
+  match s.pending with
+  | some p => [check "ngap.ho-answered" p false "no answer to HANDOVER REQUIRED"]
+  | none => []
 
 end InteropCheck.Handover

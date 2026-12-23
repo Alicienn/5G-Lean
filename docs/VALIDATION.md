@@ -153,7 +153,8 @@ squash commit names its pull request and so its branch.
 * `python3 -I tools/validation.py authors` writes `validation/self/<ts>.tsv`; the listed verdicts stay
   in the registry, do not count and are shown again by `next`.
 * CI runs `authors --check` and fails when a pull request adds such a verdict without listing it.
-  Cases that reached `main` anyway only raise a warning; `authors` lists them.
+  Cases that reached `main` anyway only raise a warning; `authors` lists them. `report`, `status`,
+  `next`, `sample` and `record` read the history themselves, so an unlisted case never counts.
 
 It needs `gh` and the full history of `main`. It does not see a thread that used another branch name,
 or a helper declaration that the reviewer wrote and the judged one calls. Script verdicts are exempt.
@@ -179,6 +180,25 @@ and `sample` showed the lines before its **first** occurrence. A verdict read th
     python3 -I tools/validation.py recheck --ts 36.331     # writes validation/recheck/36331.tsv
 
 Batches read with the right context have an id ending in `.c`. The verdicts stay in the registry.
+
+## Counter-checks and branches
+
+A batch that failed its counter-check counts for nothing, including rows carried over or added on
+another branch before the two were merged: the tool accepts them, keep every row, and the links are
+read again. When rows were only carried over after a passing counter-check, its links stay `audited`,
+not `validated`, until `migrate --ts N` restarts the counter-check.
+
+## What a reader is shown
+
+`next` and `sample` print every line that governs the sentence, however far back: the parent steps of
+a procedure, the earlier branches of an `else`, conditions joined by "or"/"and", the sentences that
+open it; for lists written `a)`, `1)`, `-` (their indentation is lost in conversion), the whole list
+back to its opening sentence. `[...]` marks skipped lines. Batches read this way have an id ending in
+`.f.c`. Older ones saw at most 12 lines. A link whose `ok` verdicts were all given that way, on a
+requirement with a condition beyond them, stays `audited` and is **not validated** until it is read
+again (`validation.py next --unseen`). `unseen [--ts N] [--list]` lists these links.
+`validation/chain/<ts>.tsv` names the requirements concerned (`unseen --write --ts N`, needs the
+converted text); without it no older verdict of the TS can validate. Table headings are not followed.
 
 ## Comparison scripts
 

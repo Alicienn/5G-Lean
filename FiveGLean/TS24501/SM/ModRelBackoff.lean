@@ -51,9 +51,11 @@ def BoKind.keyValid : BoKind → SessKey → Bool
   | .t3585, k => !k.emergency
   | .generic, _ => true
 
-/-- All PLMNs (or all equivalent SNPNs) or the registered PLMN (or SNPN). -/
+/-- All PLMNs, the listed equivalent SNPNs, or the registered PLMN (or SNPN). -/
 inductive BoScope where
-  | allNets | registered
+  | allNets
+  | equivalent (nets : List Nat)
+  | registered
   deriving DecidableEq, Repr
 
 inductive BoStatus where
@@ -94,6 +96,13 @@ structure BoEntry where
   secs : Nat := 0
   deriving DecidableEq, Repr
 
+/-- Does the scope of the timer include the network `n`? -/
+def BoEntry.coversNet (e : BoEntry) (n : Nat) : Bool :=
+  match e.scope with
+  | .allNets => true
+  | .equivalent l => l.contains n || e.net == n
+  | .registered => e.net == n
+
 abbrev Table := List BoEntry
 
 /-- The back-off timer value: zero, deactivated, or a value in seconds (neither zero nor
@@ -114,6 +123,8 @@ structure Ctx where
   equivNets : List Nat := []
   snpn : Bool := false
   supportsEqSnpn : Bool := false
+  /-- The DNN of `key` is an LADN DNN. -/
+  ladnDnn : Bool := false
   access : Access := .threeGpp
   deriving DecidableEq, Repr
 
@@ -177,15 +188,19 @@ def genericValue (r : Reject) : Option BoVal :=
     else none
 
 /-- The scope of a new timer. In a PLMN, T3396 is started and stopped per DNN, whatever the
-PLMN (clause 6.2.7; the exception of clause 6.2.7 for an LADN DNN is not modelled here). In an
-SNPN it applies to the registered SNPN, or to all equivalent SNPNs when the UE supports them
-(`allNets` then also covers SNPNs outside the equivalent list). T3584 and T3585 apply to all
-PLMNs or equivalent SNPNs when the ABO bit says so. -/
+PLMN, except for an LADN DNN, where it applies to the registered PLMN and its equivalent PLMNs
+(clause 6.2.7). In an SNPN it applies to the registered SNPN, or to all equivalent SNPNs when the UE supports them.
+T3584 and T3585 apply to all PLMNs, or to all equivalent SNPNs, when the ABO bit says so. -/
 @[req "REQ-24501-6.4.2.4.2-031" "REQ-24501-6.4.2.4.2-092" "REQ-24501-6.4.2.4.2-129"
   "REQ-24501-6.3.3.3-049" "REQ-24501-6.3.3.3-088" "REQ-24501-6.3.3.3-112"]
 def scopeOf (c : Ctx) (r : Reject) : BoKind → BoScope
-  | .t3396 => if c.snpn && !c.supportsEqSnpn then .registered else .allNets
-  | .t3584 | .t3585 => if r.abo then .allNets else .registered
+  | .t3396 =>
+    if !c.snpn then
+      (if c.ladnDnn then .equivalent (c.net :: c.equivNets) else .allNets)
+    else if c.supportsEqSnpn then .equivalent (c.net :: c.equivNets) else .registered
+  | .t3584 | .t3585 =>
+    if !r.abo then .registered
+    else if c.snpn then .equivalent (c.net :: c.equivNets) else .allNets
   | .generic => .registered
 
 /-- Does stopping the timer `kind` for the session of `c` include this entry (all PLMNs or the
@@ -193,7 +208,7 @@ registered one, and for T3585 the access of the reject or both accesses)? -/
 @[req "REQ-24501-6.4.2.4.2-043" "REQ-24501-6.4.2.4.2-044" "REQ-24501-6.4.2.4.2-102"
   "REQ-24501-6.4.2.4.2-103"]
 def BoEntry.hits (c : Ctx) (kind : BoKind) (e : BoEntry) : Bool :=
-  e.kind == kind && e.key == kind.proj c.key && (e.scope == .allNets || e.net == c.net)
+  e.kind == kind && e.key == kind.proj c.key && e.coversNet c.net
     && (kind != .t3585 || e.access.isNone || e.access == some c.access)
 
 /-- Stop the timer `kind` associated with the session of `c`. -/
@@ -320,7 +335,7 @@ the implementation option of clause 6.4.2.4.3 (`sticky`, `eqNet`) in an equivale
   "REQ-24501-6.4.2.4.3-032" "REQ-24501-6.4.2.4.3-033" "REQ-24501-6.4.2.4.3-034"]
 def BoEntry.blocks (stickyOn : Bool) (eqNet : Nat → Nat → Bool) (e : BoEntry) (a : Attempt) :
     Bool :=
-  let netOk := e.scope == .allNets || e.net == a.net || (stickyOn && e.sticky && eqNet e.net a.net)
+  let netOk := e.coversNet a.net || e.net == a.net || (stickyOn && e.sticky && eqNet e.net a.net)
   let keyOk := if e.dnnOnly then e.key.dnn == a.key.dnn else e.key == e.kind.proj a.key
   let msgOk :=
     match e.kind, a.msg with
@@ -365,7 +380,7 @@ def applyEvent (t : Table) : BoEvent → Table
   | .expired e => t.erase e
   | .switchOff => t.filter fun e => e.kind != .generic && e.status == .running
   | .usimRemoved => []
-  | .snpnEntryUpdated n => t.filter fun e => e.net != n
+  | .snpnEntryUpdated n => t.filter fun e => e.net != n && !(e.scope matches .equivalent _ && e.coversNet n)
   | .recv k => t.filter fun e => !(e.status == .deactivated && e.kind != .generic &&
       e.key == e.kind.proj k)
   | .plmnChange | .interSystemChange | .otherAccessRegistration => t

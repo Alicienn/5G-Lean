@@ -200,4 +200,19 @@ private def toyVal : Val := .seq [some (.int 1), some (.int 255)] []
 #guard decideFunctionality .class1 .shallIfSupported true true false false (.protocol .semanticError) == .reportUnsuccessful (.protocol .semanticError)
 #guard !errorIndication5gSTmsiRule.erroneous nonGbr (msgVal (errInd true))
 
+/-! ## CAG access in the handover and context setup requests (8.4.2.2, 8.3.1.2) -/
+
+private def mrlWithPniNpn : Val :=
+  .seq [some (.octets [0, 0xF1, 0x10]), none, none, none, none,
+    some (.seqOf [.seq [some (.int 261), some (.enum 0),
+      some (.choice 1 (.seq [some (.seqOf []), none] []))] []])] []
+
+private def reqWith (ep : EP) (mrl : Bool) : NgMsg :=
+  { ep := ep, kind := .initiating, ies := if mrl then [⟨36, .ignore, mrlWithPniNpn⟩] else [] }
+
+#guard requestAllowsCag (reqWith .handoverResourceAllocation true)
+#guard requestAllowsCag (reqWith .initialContextSetup true)
+#guard !requestAllowsCag (reqWith .initialContextSetup false)
+#guard !requestAllowsCag (reqWith .downlinkNASTransport true)
+
 end FiveGLean.TS38413.General

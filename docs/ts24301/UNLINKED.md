@@ -231,3 +231,48 @@ Five sentences that only introduce the items after them lost their link:
 
 Five sentences that only point to other clauses lost their link: 6.5.3.3-005, 6.5.3.3-006,
 6.5.4.3-007, 6.5.4.3-008 and 6.5.4.3-009.
+
+## Link-by-link validation, fifth pass: optional features
+
+5.3.17-001 (the network may control the frequency of EMM-IDLE to EMM-CONNECTED transitions via
+service gap control) only introduces the feature and lost its link. So did 5.3.17-018, which only
+defines the symbols used by the two sentences after it, as did 4.12-011, 4.12-023 and 6.4.4.3-027.
+
+The same pass removed 4.11.4-006 (the MME may determine timer and power saving values from the
+offset, the duration and the start: the computation is not specified), and 4.11.5.1-001 and
+4.11.5.1-002 (they only state that support is optional).
+5.1.3.2.1-001 was removed too: it only says what the clause does not describe.
+
+6.4.3.1-002 to -007 are also unlinked: they only permit the network to start the modification
+procedure for some purpose, with no condition or effect that a declaration could state.
+
+6.4.3.3-024 only introduces the list of the two sentences after it.
+
+6.4.3.4-003, -008 and -010 only introduce the lists of the sentences after them.
+
+7.3.1-001 only introduces the list of the network procedures.
+
+7.3.1-009 only introduces the list of the UE procedures, and 7.3.1-016 only points to clause 7.3.2.
+
+7.3.2-001 and -009 only introduce the lists of the network and UE procedures.
+
+7.5.1-001 and -003 and 7.5.3-001 and -007 only introduce the lists of the sentences after them.
+
+7.7.2-002 only introduces the two choices of the sentences after it.
+
+9.9.4.27-001 only introduces the coding of the EBI bits.
+
+6.2.2-001 only introduces the list of the PDN type cases.
+
+6.2A-002 and 6.3.12-001 and -002 are permissions to support ROHC profiles and the Ethernet PDN
+type, with nothing to state. 6.3.2-007 only introduces the list of the PTI settings.
+
+6.3.5-001 and -002 and 6.3.5A-001 only permit the network to detect congestion and store a
+back-off time, with criteria defined in TS 23.401.
+
+6.3.13.2-001, 6.3.13.5-001 and 6.5.0-001 are permissions with nothing to state, and 6.3.13.3-001
+only introduces the list of options.
+6.5.5-001 only refers to clause 6.5.1.4, and 6.6.1.3-002 only permits the MSISDN notification
+procedure of TS 24.008.
+6.6.1.3-004 only permits the MSISDN notification procedure of TS 24.008.
+6.6.4.3-001, 6.6.5.3-002, 6.7-001 and 6.7-006 only introduce a list of actions.

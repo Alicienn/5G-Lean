@@ -20,7 +20,7 @@ inductive PrimaryCell | pcell | pscell | pucchSCell
   deriving Repr, DecidableEq
 
 /-- The clause applies to both cell groups, and the primary cell of the SCG is the PSCell. -/
-@[req "REQ-38213-9-001" "REQ-38213-9-002" "REQ-38213-9-003" "REQ-38213-9-004"]
+@[req "REQ-38213-9-004" "REQ-38213-9-008" "REQ-38213-10-004"]
 def primaryOfCellGroup : Group → PrimaryCell
   | .scg => .pscell
   | .secondaryPucch => .pucchSCell
@@ -28,7 +28,7 @@ def primaryOfCellGroup : Group → PrimaryCell
 
 /-- With a PUCCH SCell the clause applies to both PUCCH groups; the primary cell of the
 secondary one is the PUCCH-SCell. -/
-@[req "REQ-38213-9-005" "REQ-38213-9-006" "REQ-38213-9-007" "REQ-38213-9-008"]
+@[req "REQ-38213-9-006"]
 def servingCells (group : Group) (primary secondary : List Nat) : List Nat :=
   if group = .secondaryPucch then secondary else primary
 
@@ -78,13 +78,13 @@ theorem effective_primary {α : Type} (a b : Option α) : effective .primaryPucc
   simp [effective]
 
 /-- One codebook per PUCCH group for the sets of cells of a multi-cell DCI format. -/
-@[req "REQ-38213-9-020" "REQ-38213-9-021" "REQ-38213-9-022"]
+@[req "REQ-38213-9-022"]
 def mcSetsOk (groupOfCell : Nat → Nat) (setCells multicastCells : List Nat) : Bool :=
   multicastCells.all fun c => !(setCells.map groupOfCell).contains (groupOfCell c)
 
 /-- With a PUCCH-sSCell in unpaired spectrum the clause applies to it; a codebook list entry
 replaces `pdsch-HARQ-ACK-Codebook`. -/
-@[req "REQ-38213-9-023" "REQ-38213-9-024"]
+@[req "REQ-38213-9-024"]
 def codebookOf (list : Option (List Nat)) (entry base : Nat) : Nat :=
   match list with
   | some l => l[entry]?.getD base
@@ -99,7 +99,7 @@ structure Occasion where
   last : Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-9-025" "REQ-38213-9-026" "REQ-38213-9-027" "REQ-38213-9-028"]
+@[req "REQ-38213-9-026" "REQ-38213-9-027" "REQ-38213-9-028" "REQ-38213-10-007"]
 def linkedOccasion (a b : Occasion) : Occasion := ⟨min a.first b.first, max a.last b.last⟩
 
 theorem linkedOccasion_covers (a b : Occasion) :

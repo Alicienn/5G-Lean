@@ -507,9 +507,10 @@ def parseCapped : Nat → Nat → Bytes → Option T
 /-- "If more than 8 rejected S-NSSAIs are included in this information element, the UE
 shall store the first 8 rejected S-NSSAIs and ignore the remaining octets": once 8
 rejected S-NSSAIs are parsed, the rest is not parsed, so malformed octets after them do
-not reject the IE. -/
+not reject the IE. A value part longer than the 88 octets of a maximal IE is for the same reason
+not rejected. -/
 def decode (bs : Bytes) : Option T :=
-  if bs.length < 3 ∨ 88 < bs.length then none
+  if bs.length < 3 then none
   else parseCapped bs.length 0 bs
 
 theorem parseCapped_flatMap :
@@ -602,6 +603,12 @@ example : decode [0x00, 0x10, 0x01] = some [⟨none, [⟨.notAvailableInPlmnOrSn
 
 /-- Malformed octets after the first 8 rejected S-NSSAIs are ignored. -/
 example : (decode ([0x07] ++ (List.replicate 8 [0x10, 0x01]).flatten ++ [0xFF, 0xFF])).isSome := by
+  decide +kernel
+
+/-- A value part longer than 88 octets is not rejected: only the first 8 rejected S-NSSAIs
+are kept. -/
+example : (decode ([0x07] ++ (List.replicate 8 [0x10, 0x01]).flatten ++
+    List.replicate 100 0xFF)).map (fun x => (x.flatMap (·.items)).length) = some 8 := by
   decide +kernel
 
 /-- A mapped HPLMN SST and SD with no valid SD: the SD octets are 0xFFFFFF. -/

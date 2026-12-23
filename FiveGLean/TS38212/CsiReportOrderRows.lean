@@ -144,51 +144,105 @@ theorem u6_2 :
   fun r h => first_get r _ (by omega)
 
 /-- Table 6.3.2.1.2-7, CSI part 2 wideband, CSI report #1. -/
-@[req "REQ-38212-6.3.2.1.2-1978" "REQ-38212-6.3.2.1.2-1979" "REQ-38212-6.3.2.1.2-1980"]
+@[req "REQ-38212-6.3.2.1.2-1978" "REQ-38212-6.3.2.1.2-1980"]
 theorem u7_0 :
     ∀ (r : List Bool), r[0]? = some true →
       (secondSequence r)[0]? =
         some (.part2Wideband 1) :=
   fun r h => wideband_position r _ h
 
+/-- Table 6.3.2.1.2-7, CSI part 2 group 0, CSI report #1. -/
+@[req "REQ-38212-6.3.2.1.2-1979"]
+theorem u7_0_group :
+    ∀ (grouped : Nat → Bool) (r : List Bool), r[0]? = some true →
+      grouped 1 = true →
+      (secondContents grouped r)[0]? =
+        some (.group0, 1) :=
+  fun grouped r h hg => group0_position grouped r _ h hg
+
 /-- Table 6.3.2.1.2-7, CSI part 2 wideband, CSI report #2. -/
-@[req "REQ-38212-6.3.2.1.2-1981" "REQ-38212-6.3.2.1.2-1982" "REQ-38212-6.3.2.1.2-1983"]
+@[req "REQ-38212-6.3.2.1.2-1981" "REQ-38212-6.3.2.1.2-1983"]
 theorem u7_1 :
     ∀ (r : List Bool), r[1]? = some true →
       (secondSequence r)[(withPart2 (r.take 1)).length]? =
         some (.part2Wideband 2) :=
   fun r h => wideband_position r _ h
 
+/-- Table 6.3.2.1.2-7, CSI part 2 group 0, CSI report #2. -/
+@[req "REQ-38212-6.3.2.1.2-1982"]
+theorem u7_1_group :
+    ∀ (grouped : Nat → Bool) (r : List Bool), r[1]? = some true →
+      grouped 2 = true →
+      (secondContents grouped r)[(withPart2 (r.take 1)).length]? =
+        some (.group0, 2) :=
+  fun grouped r h hg => group0_position grouped r _ h hg
+
 /-- Table 6.3.2.1.2-7, CSI part 2 wideband, CSI report #n. -/
-@[req "REQ-38212-6.3.2.1.2-1984" "REQ-38212-6.3.2.1.2-1985" "REQ-38212-6.3.2.1.2-1986"]
+@[req "REQ-38212-6.3.2.1.2-1984" "REQ-38212-6.3.2.1.2-1986"]
 theorem u7_2 :
     ∀ (r : List Bool), r[r.length - 1]? = some true →
       (secondSequence r)[(withPart2 (r.take (r.length - 1))).length]? =
         some (.part2Wideband (r.length - 1 + 1)) :=
   fun r h => wideband_position r _ h
 
+/-- Table 6.3.2.1.2-7, CSI part 2 group 0, CSI report #n. -/
+@[req "REQ-38212-6.3.2.1.2-1985"]
+theorem u7_2_group :
+    ∀ (grouped : Nat → Bool) (r : List Bool), r[r.length - 1]? = some true →
+      grouped (r.length - 1 + 1) = true →
+      (secondContents grouped r)[(withPart2 (r.take (r.length - 1))).length]? =
+        some (.group0, (r.length - 1 + 1)) :=
+  fun grouped r h hg => group0_position grouped r _ h hg
+
 /-- Table 6.3.2.1.2-7, CSI part 2 subband, CSI report #1. -/
-@[req "REQ-38212-6.3.2.1.2-1987" "REQ-38212-6.3.2.1.2-1988" "REQ-38212-6.3.2.1.2-1989"]
+@[req "REQ-38212-6.3.2.1.2-1987" "REQ-38212-6.3.2.1.2-1989"]
 theorem u7_3 :
     ∀ (r : List Bool), r[0]? = some true →
       (secondSequence r)[(withPart2 r).length]? =
         some (.part2Subband 1) :=
   fun r h => subband_position r _ h
 
+/-- Table 6.3.2.1.2-7, CSI part 2 groups 1 and 2, CSI report #1. -/
+@[req "REQ-38212-6.3.2.1.2-1988"]
+theorem u7_3_group :
+    ∀ (grouped : Nat → Bool) (r : List Bool), r[0]? = some true →
+      grouped 1 = true →
+      (secondContents grouped r)[(withPart2 r).length]? =
+        some (.groups1And2, 1) :=
+  fun grouped r h hg => groups_position grouped r _ h hg
+
 /-- Table 6.3.2.1.2-7, CSI part 2 subband, CSI report #2. -/
-@[req "REQ-38212-6.3.2.1.2-1990" "REQ-38212-6.3.2.1.2-1991" "REQ-38212-6.3.2.1.2-1992"]
+@[req "REQ-38212-6.3.2.1.2-1990" "REQ-38212-6.3.2.1.2-1992"]
 theorem u7_4 :
     ∀ (r : List Bool), r[1]? = some true →
       (secondSequence r)[(withPart2 r).length + (withPart2 (r.take 1)).length]? =
         some (.part2Subband 2) :=
   fun r h => subband_position r _ h
 
+/-- Table 6.3.2.1.2-7, CSI part 2 groups 1 and 2, CSI report #2. -/
+@[req "REQ-38212-6.3.2.1.2-1991"]
+theorem u7_4_group :
+    ∀ (grouped : Nat → Bool) (r : List Bool), r[1]? = some true →
+      grouped 2 = true →
+      (secondContents grouped r)[(withPart2 r).length + (withPart2 (r.take 1)).length]? =
+        some (.groups1And2, 2) :=
+  fun grouped r h hg => groups_position grouped r _ h hg
+
 /-- Table 6.3.2.1.2-7, CSI part 2 subband, CSI report #n. -/
-@[req "REQ-38212-6.3.2.1.2-1993" "REQ-38212-6.3.2.1.2-1994" "REQ-38212-6.3.2.1.2-1995"]
+@[req "REQ-38212-6.3.2.1.2-1993" "REQ-38212-6.3.2.1.2-1995"]
 theorem u7_5 :
     ∀ (r : List Bool), r[r.length - 1]? = some true →
       (secondSequence r)[(withPart2 r).length + (withPart2 (r.take (r.length - 1))).length]? =
         some (.part2Subband (r.length - 1 + 1)) :=
   fun r h => subband_position r _ h
+
+/-- Table 6.3.2.1.2-7, CSI part 2 groups 1 and 2, CSI report #n. -/
+@[req "REQ-38212-6.3.2.1.2-1994"]
+theorem u7_5_group :
+    ∀ (grouped : Nat → Bool) (r : List Bool), r[r.length - 1]? = some true →
+      grouped (r.length - 1 + 1) = true →
+      (secondContents grouped r)[(withPart2 r).length + (withPart2 (r.take (r.length - 1))).length]? =
+        some (.groups1And2, (r.length - 1 + 1)) :=
+  fun grouped r h hg => groups_position grouped r _ h hg
 
 end FiveGLean.TS38212.Csi.Order

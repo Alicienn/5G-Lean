@@ -126,10 +126,20 @@ def Store.mayRequest (st : Store) (r : Req) : Bool := !st.blocked r
 
 /-! ## Starting, stopping, counting down -/
 
-/-- Stop the timers with the key of `e` (running or deactivated). -/
-def Store.stopKey (st : Store) (e : Entry) : Store := st.filter (fun x => !x.sameKey e)
+/-- What is left of the timer `x` once `e` of the same key supersedes it: nothing when either of
+them applies to every network, otherwise the part of `x` for the networks `e` does not cover. -/
+def Entry.minus (x e : Entry) : Option Entry :=
+  match x.nets, e.nets with
+  | some lx, some l =>
+    let rest := lx.filter (fun n => !decide (n ∈ l))
+    if rest.isEmpty then none else some { x with nets := some rest }
+  | _, _ => none
 
-/-- Start `e`: stop the timers of the same key first, then add it. -/
+/-- Stop the timers with the key of `e` (running or deactivated) in the networks of `e`. -/
+def Store.stopKey (st : Store) (e : Entry) : Store :=
+  st.filterMap (fun x => if x.sameKey e then x.minus e else some x)
+
+/-- Start `e`: stop the timers of the same key in its networks first, then add it. -/
 def Store.start (st : Store) (e : Entry) : Store := st.stopKey e ++ [e]
 
 /-- Deactivate: stop the same key and add a deactivated timer. -/
@@ -171,9 +181,10 @@ def Store.networkChange (st : Store) : Store := st
 def Store.usimRemoved (_ : Store) : Store := []
 
 /-- The entry of the list of subscriber data (or selected PLMN subscription) of an SNPN is updated:
-timers of that SNPN subscription are stopped. -/
+the timers associated with that SNPN are stopped, including those applied to it together with
+its equivalent SNPNs. -/
 def Store.snpnEntryUpdated (st : Store) (id sub : Nat) : Store :=
-  st.filter fun e => !(e.nets == some [Net.snpn id sub])
+  st.filter fun e => !(e.nets.any fun l => decide (Net.snpn id sub ∈ l))
 
 /-- A PDU SESSION MODIFICATION COMMAND or PDU SESSION AUTHENTICATION COMMAND for the same DNN
 and S-NSSAI stops the timers of the key (T3396, T3584, T3585). -/
@@ -248,6 +259,8 @@ structure RejInfo where
   smRetry : Option Nat := none
   /-- The UE operates in SNPN access operation mode. -/
   snpnMode : Bool := false
+  /-- `dnn` is an LADN DNN. -/
+  ladnDnn : Bool := false
   deriving Repr
 
 /-- The default back-off value of 12 minutes, in ticks of `tickSeconds` seconds. -/
@@ -285,8 +298,8 @@ def entryFor (cs : Cause5GSM) (r : RejInfo) : Entry :=
     match k with
     | .t3584 | .t3585 =>
       if !r.abo then some [r.net] else if r.snpnMode then some equivalentSnpns else none
-    -- per DNN in a PLMN (clause 6.2.7; the LADN DNN exception is not modelled here)
-    | .t3396 => if r.snpnMode then some equivalentSnpns else none
+    -- per DNN in a PLMN, except for an LADN DNN (registered and equivalent PLMNs, clause 6.2.7)
+    | .t3396 => if r.snpnMode || r.ladnDnn then some equivalentSnpns else none
     -- EPLMNC set: re-attempt in an equivalent network is not allowed, so the timer covers them
     | .general => some (if r.eplmnc && !r.equivalents.isEmpty then r.equivalents else [r.net])
   { kind := k

@@ -19,26 +19,23 @@ inductive CellGroup | mcg | scg
 inductive Css | type0 | type0A | type0B | type1 | type2 | type2A | type3
   deriving Repr, DecidableEq
 
-/-- The clause applies to both groups, except the Type0, 0A, 0B, 2 and 2A CSS sets for an SCG
-where the UE is not required to monitor them; in the SCG, secondary cells exclude the PSCell and
-"primary cell" means the PSCell. -/
-@[req "REQ-38213-10-001" "REQ-38213-10-002" "REQ-38213-10-003" "REQ-38213-10-004"]
-def applies (g : CellGroup) (s : Css) (required : Bool) : Bool :=
+/-- The clause applies to both cell groups, except that for an SCG the UE is not required to
+apply it for PDCCH monitoring in Type0, 0A, 0B, 2 and 2A CSS sets. -/
+@[req "REQ-38213-10-001"]
+def applies (g : CellGroup) (s : Css) : Bool :=
   match g, s with
-  | .scg, .type0 | .scg, .type0A | .scg, .type0B | .scg, .type2 | .scg, .type2A => required
+  | .scg, .type0 | .scg, .type0A | .scg, .type0B | .scg, .type2 | .scg, .type2A => false
   | _, _ => true
 
-theorem applies_mcg (s : Css) (r : Bool) : applies .mcg s r = true := by
+theorem applies_mcg (s : Css) : applies .mcg s = true := by
   cases s <;> rfl
 
 /-- Monitoring means receiving each candidate of the search space sets of the active BWP and
 decoding it according to the monitored DCI formats. -/
-@[req "REQ-38213-10-005"]
 def monitored {α : Type} (decode : α → Bool) (candidates : List α) : List α := candidates.filter decode
 
 /-- With `monitoringCapabilityConfig` the UE takes the limit of that capability; each
 occasion lies in one span. -/
-@[req "REQ-38213-10-011" "REQ-38213-10-015"]
 def limitOf (configured default : Nat) (provided : Bool) : Nat := if provided then configured else default
 
 @[req "REQ-38213-10-022"]
@@ -67,11 +64,11 @@ theorem mixed_reports (release cells : Nat) (h : 1 < cells) :
 /-! ### NR-DC -/
 
 /-- In NR-DC each cell group gets its own maximum, indicated by the MCG and SCG fields. -/
-@[req "REQ-38213-10-084" "REQ-38213-10-091" "REQ-38213-10-103" "REQ-38213-10-109"]
+@[req "REQ-38213-10-091" "REQ-38213-10-109"]
 def groupCap (mcg scg : Nat) (g : CellGroup) : Nat := capR16Dc mcg scg (g == .scg)
 
 /-- With mixed releases each group gets one value per release. -/
-@[req "REQ-38213-10-164" "REQ-38213-10-188" "REQ-38213-10-207" "REQ-38213-10-226"]
+@[req "REQ-38213-10-188" "REQ-38213-10-207" "REQ-38213-10-226"]
 def groupCapMixed (values : List (Nat × Nat)) (g : CellGroup) : List Nat :=
   values.map fun v => if g = .scg then v.2 else v.1
 

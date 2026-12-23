@@ -133,7 +133,6 @@ def selectSetupDestIp (info : PeerLookupResult) (index : Nat) : Option EntityAdd
 /-- Check whether an IP address belongs to the peer's looked-up address set and
 may therefore be used for subsequent node-related or session-establishment
 messages under an established association. -/
-@[req "REQ-29244-5.8.1-014"]
 def canUsePeerAddress (info : PeerLookupResult) (addr : EntityAddr) : Bool :=
   info.addresses.contains addr
 
@@ -470,7 +469,7 @@ structure CpFteidEntry where
 
 /-- Provision a PDR/FAR pair for forwarding user plane traffic from UP to CP
 (clause 5.3.1), optionally attaching URRs and QERs. -/
-@[req "REQ-29244-5.3.1-006" "REQ-29244-5.3.1-003"]
+@[req "REQ-29244-5.3.1-006"]
 def makeUpToCpForwardingRules (pdrId farId : RuleId) (src : InterfaceSide)
     (cpFteid : FTeid) (desc : OuterHeaderDesc) (ohr : Option OuterHeaderDesc)
     (urrIds : List RuleId := []) (qerIds : List RuleId := []) : PdrSpec × FarSpec :=
@@ -503,7 +502,7 @@ def identifyPdnBearerByFteid (table : List CpFteidEntry) (pkt : UserPlanePacket)
 /-- Provision a PDR/FAR pair for forwarding user plane traffic from CP to UP
 (clause 5.3.1), with Source Interface = CP function side, Outer Header Removal
 for GTP-U decapsulation, and forwarding towards the intended destination. -/
-@[req "REQ-29244-5.3.1-006" "REQ-29244-5.3.1-005"]
+@[req "REQ-29244-5.3.1-006"]
 def makeCpToUpForwardingRules (pdrId farId : RuleId) (upFteid : FTeid)
     (ohr : OuterHeaderDesc) (dst : InterfaceSide)
     (urrIds : List RuleId := []) (qerIds : List RuleId := []) : PdrSpec × FarSpec :=
@@ -854,7 +853,7 @@ def isFteidReqAllowed (req : PdrAllocReq) : Bool :=
 Establishment or Modification Request (clauses 5.5.1 and 5.5.3). Supports
 `CHOOSE`, `CHOOSE ID` sharing, redundant transmission F-TEIDs, and restoration
 re-establishment. -/
-@[req "REQ-29244-5.5.3-003" "REQ-29244-5.5.3-004" "REQ-29244-5.5.3-005" "REQ-29244-5.5.1-003"]
+@[req "REQ-29244-5.5.3-005" "REQ-29244-5.5.1-003"]
 def allocateFteidsForRequest (pool : FteidPool) (seid : Seid)
     (reqs : List PdrAllocReq) : FteidAllocResult :=
   let rec go (p : FteidPool) (chooseMap : List (Nat × FTeid))
@@ -888,13 +887,20 @@ def allocateFteidsForRequest (pool : FteidPool) (seid : Seid)
             let (p', f) := allocateFreshFteid p seid r.pdrId r.trafficEndpointId r.localFteidReq.redundant
             go p' (assocSet chooseMap cid f) ((r.pdrId, f) :: acc) rest
         | none =>
-          let (p', f) := allocateFreshFteid p seid r.pdrId r.trafficEndpointId r.localFteidReq.redundant
-          go p' chooseMap ((r.pdrId, f) :: acc) rest
+          -- PDRs that refer to one Traffic Endpoint use its F-TEID
+          match r.trafficEndpointId.bind fun t => p.bindings.find? fun b =>
+              b.seid == seid && b.trafficEndpointIds.contains t &&
+                b.fteid.redundant == r.localFteidReq.redundant with
+          | some b =>
+            let p' := shareBindingWithPdr p b.fteid.teid r.pdrId
+            go p' chooseMap ((r.pdrId, b.fteid) :: acc) rest
+          | none =>
+            let (p', f) := allocateFreshFteid p seid r.pdrId r.trafficEndpointId r.localFteidReq.redundant
+            go p' chooseMap ((r.pdrId, f) :: acc) rest
   go pool [] [] reqs
 
 /-- Remove a PDR reference from all F-TEID bindings and free any binding that
 no longer has any referencing PDR or Traffic Endpoint (clause 5.5.3). -/
-@[req "REQ-29244-5.5.3-006"]
 def releasePdrFteid (pool : FteidPool) (seid : Seid) (pdrId : RuleId) : FteidPool :=
   let updated := pool.bindings.filterMap fun b =>
     if b.seid == seid then
@@ -904,22 +910,49 @@ def releasePdrFteid (pool : FteidPool) (seid : Seid) (pdrId : RuleId) : FteidPoo
     else some b
   { pool with bindings := updated }
 
-/-- Remove a Traffic Endpoint reference and free any binding that no longer has
-any referencing PDR or Traffic Endpoint (clause 5.5.3). -/
-@[req "REQ-29244-5.5.3-006"]
+/-- Remove a Traffic Endpoint and free its F-TEID. The PDRs that referred to the Traffic
+Endpoint are deleted with it (clause 5.2.1A.2), so they no longer hold the F-TEID. -/
 def releaseTrafficEndpointFteid (pool : FteidPool) (seid : Seid) (teId : Nat) : FteidPool :=
   let updated := pool.bindings.filterMap fun b =>
-    if b.seid == seid then
+    if b.seid == seid && b.trafficEndpointIds.contains teId then
       let remainingTes := b.trafficEndpointIds.filter (· != teId)
-      if b.pdrIds.isEmpty && remainingTes.isEmpty then none
+      if remainingTes.isEmpty then none
       else some { b with trafficEndpointIds := remainingTes }
     else some b
   { pool with bindings := updated }
 
 /-- Delete a PFCP session and free all F-TEIDs assigned to it (clause 5.5.3). -/
-@[req "REQ-29244-5.5.3-006"]
 def releaseSessionFteids (pool : FteidPool) (seid : Seid) : FteidPool :=
   { pool with bindings := pool.bindings.filter (fun b => b.seid != seid) }
+
+/-- What a request removes from a session. -/
+inductive FteidRemoval where
+  | pdr (id : RuleId)
+  | trafficEndpoint (id : Nat)
+  | session
+  deriving DecidableEq, Repr
+
+/-- On a request to remove a PDR or a Traffic Endpoint, or to delete a PFCP session, the UP
+function frees the F-TEIDs that no PDR, Traffic Endpoint or session still uses. -/
+@[req "REQ-29244-5.5.3-006"]
+def releaseFteids (pool : FteidPool) (seid : Seid) : FteidRemoval → FteidPool
+  | .pdr id => releasePdrFteid pool seid id
+  | .trafficEndpoint id => releaseTrafficEndpointFteid pool seid id
+  | .session => releaseSessionFteids pool seid
+
+/-- The CP function asks the UP function to allocate the F-TEID by setting the CHOOSE flag in
+the Local F-TEID IE of the PDR, or, with `redundant`, in the Local F-TEID for Redundant
+Transmission IE. -/
+@[req "REQ-29244-5.5.3-001" "REQ-29244-5.5.3-007"]
+def cpRequestFteid (pdrId : RuleId) (redundant : Bool := false) : PdrAllocReq :=
+  { pdrId := pdrId, localFteidReq := { choose := true, redundant := redundant } }
+
+/-- To have one F-TEID for several PDRs of one request, the CP function sets CHOOSE in each
+of them with the same CHOOSE ID. -/
+@[req "REQ-29244-5.5.3-002" "REQ-29244-5.5.3-003" "REQ-29244-5.5.3-004"]
+def cpRequestSharedFteid (pdrIds : List RuleId) (chooseId : Nat) : List PdrAllocReq :=
+  pdrIds.map fun id =>
+    { pdrId := id, localFteidReq := { choose := true, chooseId := some chooseId } }
 
 /-! ## Clause 5.6: PFCP Session Handling -/
 
@@ -973,7 +1006,6 @@ structure PdrDeltaUpdate where
 
 /-- Apply a PDR delta update (clause 5.6.3): length-0 URR/QER IDs stop applying
 the URRs/QERs for that PDR, while omitted fields remain unchanged. -/
-@[req "REQ-29244-5.6.3-010"]
 def applyPdrDelta (pdr : PdrSpec) (u : PdrDeltaUpdate) : PdrSpec :=
   if pdr.pdrId != u.pdrId then pdr
   else
@@ -1111,7 +1143,7 @@ def recordSessionPacket (st : SessionInactivityState) : SessionInactivityState :
 /-- Advance session inactivity clock by `dt`. If a non-zero timer is active and
 the new elapsed duration reaches or exceeds it, emits `UPIR`, stops monitoring
 (`timer := none`), and leaves packet processing active (clause 5.11.2). -/
-@[req "REQ-29244-5.11.2-004" "REQ-29244-5.11.2-008"]
+@[req "REQ-29244-5.11.2-004" "REQ-29244-5.11.2-008" "REQ-29244-7.5.2.1-023"]
 def tickSessionInactivity (st : SessionInactivityState) (dt : Nat) :
     SessionInactivityState × Option InactivityReportKind :=
   let elapsed' := st.elapsed + dt
@@ -1132,7 +1164,6 @@ def canUseUpidp (cpFeats : FuncCpFeatures) (upFeats : FuncUpFeatures) : Bool :=
 /-- Advance a URR's per-PDR inactivity monitor by `dt` when `UPIDP` is mutually
 supported. When no traffic arrives for any associated PDR for the configured
 timer duration, emits `USAR` with trigger `UPINT` (clause 5.11.3). -/
-@[req "REQ-29244-5.11.3-001" "REQ-29244-5.11.3-002"]
 def tickUrrInactivity (cpFeats : FuncCpFeatures) (upFeats : FuncUpFeatures)
     (urr : UrrSpec) (dt : Nat) : UrrSpec × Option InactivityReportKind :=
   if !canUseUpidp cpFeats upFeats then (urr, none)
@@ -1398,7 +1429,7 @@ def SystemState.uniqueAssociations (st : SystemState) : Prop :=
 
 /-- Establish a PFCP association between `cp` and `up`. Enforces uniqueness per
 `(cpNodeId, upNodeId)` pair even if multiple IP addresses are present (clause 5.8.1). -/
-@[req "REQ-29244-5.8.1-002" "REQ-29244-5.8.1-008" "REQ-29244-5.8.1-006" "REQ-29244-5.8.1-007"]
+@[req "REQ-29244-5.8.1-002" "REQ-29244-5.8.1-006" "REQ-29244-5.8.1-007"]
 def establishAssociation (st : SystemState) (cp up : NodeIdVal)
     (cpAddrs upAddrs : List EntityAddr) (cpFeats : FuncCpFeatures)
     (upFeats : FuncUpFeatures) : SystemState × FuncCause :=

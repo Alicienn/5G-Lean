@@ -290,7 +290,6 @@ def counterPlmnFlag (c : SrCtx) : SrEffect := { counterPlmnMax := c.integrity &&
 @[req "REQ-24301-5.6.1.5-036" "REQ-24301-5.6.1.5-037"]
 def e368Identity : SrEffect := { eu := some .eu3, deletesIdentity := true }
 
-@[req "REQ-24301-5.6.1.5-038"]
 def e368UsimEps : SrEffect := { usimInvalidEps := true }
 
 @[req "REQ-24301-5.6.1.5-039"]
@@ -302,7 +301,6 @@ def e368Counters (c : SrCtx) : SrEffect := (counterGprsFlag c).merge (counterNon
 @[req "REQ-24301-5.6.1.5-041"]
 def e368Legacy (c : SrCtx) : SrEffect := legacyFlag c
 
-@[req "REQ-24301-5.6.1.5-042"]
 def e368UsimNonEps : SrEffect := { usimInvalidNonEps := true }
 
 @[req "REQ-24301-5.6.1.5-044" "REQ-24301-5.6.1.5-045"]
@@ -318,7 +316,7 @@ def effect368 (c : SrCtx) (cause : Nat) : SrEffect :=
 @[req "REQ-24301-5.6.1.5-046"]
 def e7Identity : SrEffect := { eu := some .eu3, deletesIdentity := true }
 
-@[req "REQ-24301-5.6.1.5-047" "REQ-24301-5.6.1.5-048"]
+@[req "REQ-24301-5.6.1.5-048"]
 def e7UsimState : SrEffect := { usimInvalidEps := true, state := .deregistered }
 
 @[req "REQ-24301-5.6.1.5-049"]

@@ -55,11 +55,14 @@ def cqiMonotone (t : CqiTable) : Bool :=
 #guard csiPri 32 48 1 1 0 0 == 2 * 32 * 48 + 32 * 48
 #guard csiPri 32 48 5 1 3 2 > csiPri 32 48 1 1 3 2
 def pp : PriParams := ⟨32, 48, 16⟩
-def rAper : CsiReport := ⟨.aperiodicOrModeAOnPusch, false, 0, 0, false⟩
+def rAper : CsiReport := ⟨.aperiodicOnPusch, false, 0, 0, false⟩
 def rPer : CsiReport := ⟨.periodicOnPucch, false, 0, 0, false⟩
 def rPerBeam : CsiReport := ⟨.periodicOnPucch, true, 0, 0, false⟩
 def rLtm : CsiReport := ⟨.periodicOnPucch, false, 0, 0, true⟩
 #guard rAper.hasPriorityOver pp rPer
+-- A UE-initiated `modeA` report (`y = 0`) goes before an aperiodic one (`y = 1`).
+#guard (⟨.ueInitiatedModeA, false, 0, 0, false⟩ : CsiReport).hasPriorityOver pp rAper
+#guard collisionOutcome pp ⟨.ueInitiatedModeA, false, 0, 0, false⟩ rAper == .dropSecond
 #guard !rPer.hasPriorityOver pp rAper
 #guard rPerBeam.hasPriorityOver pp rPer
 #guard cpuUpdated 4 1 [1, 1] == cpuUpdated 4 1 [1, 1]

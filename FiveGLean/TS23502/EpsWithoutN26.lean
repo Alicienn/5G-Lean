@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS23502.EpsGeneral
 
 /-!
 # TS 23.502: interworking without N26, ePDG and common EPS features
@@ -17,18 +17,21 @@ EPC/ePDG. -/
 @[req "REQ-23502-4.11.2.1-001" "REQ-23502-4.11.4.2-001"]
 def mayRequestHandover (sscMode : Nat) : Bool := sscMode != 2 && sscMode != 3
 
-/-- Discovery of the SMF uses the FQDN of the S5/S8 interface from the UDM. -/
+/-- Query of an NF discovery for the SMF of a session coming from EPS. -/
+structure SmfDiscoveryQuery where
+  s5s8Fqdn : String
+  deriving DecidableEq, Repr
+
+/-- From EPS to 5GS the AMF discovers the SMF by NF discovery with the S5/S8
+FQDN received from the UDM as a query parameter, since the SMF+PGW-C may have
+other addresses on N11/N16. -/
 @[req "REQ-23502-4.11.2.1-002"]
-def discoveryKey (fqdn : String) : String × String := ("s5s8Fqdn", fqdn)
+def discoverSmf (s5s8FqdnFromUdm : String) (nfDiscovery : SmfDiscoveryQuery → List Nat) :
+    List Nat :=
+  nfDiscovery ⟨s5s8FqdnFromUdm⟩
 
-/-- The UE gives the EPS-GUTI mapped from its 5G-GUTI. -/
-@[req "REQ-23502-4.11.2.2-001"]
-def mappedEpsGuti (guti5g : Nat) (map : Nat → Nat) : Nat := map guti5g
-
-/-- A dual registration UE may move sessions any time after the attach or
-registration, and only a subset of them. -/
-@[req "REQ-23502-4.11.2.2-002" "REQ-23502-4.11.2.2-003" "REQ-23502-4.11.2.3-007"
-  "REQ-23502-4.11.2.3-008"]
+/-- A dual registration UE may move only a subset of its sessions. -/
+@[req "REQ-23502-4.11.2.2-003" "REQ-23502-4.11.2.3-008"]
 def dualRegistrationMove (dual : Bool) (all subset : List Nat) : List Nat :=
   if dual then all.filter subset.contains else all
 
@@ -41,15 +44,15 @@ theorem dualRegistrationMove_sub (d : Bool) (a s : List Nat) :
   · exact (List.mem_filter.mp h).1
   · exact h
 
-/-- The MME finds the SMF+PGW-C from the APN, the local emergency configuration
-and the subscription, including emergency information. -/
-@[req "REQ-23502-4.11.2.2-004"]
-def selectAnchor (apn emergency subscription : Option Nat) : Option Nat :=
-  apn.orElse fun _ => emergency.orElse fun _ => subscription
+/-- A dual registration UE may move a session at any time after the attach or the
+registration is complete. -/
+@[req "REQ-23502-4.11.2.2-002" "REQ-23502-4.11.2.3-007"]
+def dualMayMoveAt (completedAt now : Nat) : Bool := completedAt ≤ now
 
-/-- The IP address or prefix of the PDU session is kept when it moves. -/
+/-- At the release of a PDU session moved to EPS the SMF+PGW-C does not release
+its IP address or prefix. -/
 @[req "REQ-23502-4.11.2.2-005"]
-def keepAddress (address : Nat) : Nat := address
+def releasesAddress (movedToEps : Bool) : Bool := !movedToEps
 
 /-- A native 5G-GUTI of the additional GUTI is chosen by preference. -/
 @[req "REQ-23502-4.11.2.3-001" "REQ-23502-4.11.2.3-002" "REQ-23502-4.11.2.3-003"
@@ -77,9 +80,21 @@ def emergencyRoutingNew (existingEmergency : Bool) (udmFqdn : String) (slice : N
     Option (String × Nat) :=
   emergencyRouting existingEmergency udmFqdn slice
 
-/-- The UE states 5G NAS support in a NAS indicator or, on IKEv2, to the ePDG. -/
-@[req "REQ-23502-4.11.2.4.1-001" "REQ-23502-4.11.4.3.3-001"]
-def nasIndicator (supports5gcNas : Bool) : Bool := supports5gcNas
+/-- Indication of 5G NAS support in a message of the UE. -/
+inductive NasSupport where
+  | fiveGNas
+  deriving DecidableEq, Repr
+
+/-- A UE that supports 5GC NAS states it in the NAS indicator of the Attach
+Request. -/
+@[req "REQ-23502-4.11.2.4.1-001"]
+def attachNasIndicator (supports5gcNas : Bool) : List NasSupport :=
+  if supports5gcNas then [.fiveGNas] else []
+
+/-- A 5GC NAS capable UE states it in IKEv2 to the ePDG. -/
+@[req "REQ-23502-4.11.4.3.3-001"]
+def ikeNasIndication (capable5gcNas : Bool) : List NasSupport :=
+  if capable5gcNas then [.fiveGNas] else []
 
 /-- Without N26 the MME tells the HSS+UDM not to cancel a registered AMF, and may
 indicate that interworking without N26 is supported. -/
@@ -93,32 +108,43 @@ Request towards an HSS. -/
 def notifyHss (emergency unauthenticatedOrRoaming : Bool) : Bool :=
   !(emergency && unauthenticatedOrRoaming)
 
-/-- Result of the handover from non-3GPP 5GC or EPC in home routed roaming. -/
-structure Result where
-  ueNotified : Bool
-  policyDeleted : Bool
+/-- Nsmf_PDUSession_Update Request of the H-SMF that releases a moved session. -/
+structure ReleaseUpdate where
+  ueNotToBeNotified : Bool
   deriving DecidableEq, Repr
 
-/-- The H-SMF marks the update so that the UE is not notified: the V-SMF sends no
-release command and the policy association is kept. -/
-@[req "REQ-23502-4.11.3.2-001" "REQ-23502-4.11.3.2-002" "REQ-23502-4.11.3.2-003"
-  "REQ-23502-4.11.4.2-002"]
-def homeRoutedMove : Result := ⟨false, false⟩
+/-- When the session moved to the other system, the H-SMF indicates that the UE
+is not to be notified. -/
+@[req "REQ-23502-4.11.3.2-001" "REQ-23502-4.11.4.2-002"]
+def hSmfReleaseUpdate (movedToOtherSystem : Bool) : ReleaseUpdate := ⟨movedToOtherSystem⟩
 
-/-- The same for the handover to EPC/ePDG. -/
-@[req "REQ-23502-4.11.4.2-003" "REQ-23502-4.11.4.2-004"]
-theorem homeRoutedMove_keeps : homeRoutedMove.ueNotified = false ∧
-    homeRoutedMove.policyDeleted = false := ⟨rfl, rfl⟩
+/-- The V-SMF sends the PDU Session Release Command to the UE only when the
+update does not forbid it. -/
+@[req "REQ-23502-4.11.3.2-002" "REQ-23502-4.11.4.2-003"]
+def sendsReleaseCommand (update : ReleaseUpdate) : Bool := !update.ueNotToBeNotified
 
-/-- Over trusted non-3GPP access registration and release use clauses 4.12a.2 and
-4.12a.7. -/
-@[req "REQ-23502-4.11.3.2-004" "REQ-23502-4.11.3.2-005"]
-def trustedClauses : List String := ["4.12a.2", "4.12a.7"]
+/-- No Npcf_SMPolicyControl_Delete is done for a session that moved to the other
+system. -/
+@[req "REQ-23502-4.11.3.2-003" "REQ-23502-4.11.4.2-004"]
+def deletesSmPolicy (movedToOtherSystem : Bool) : Bool := !movedToOtherSystem
 
-/-- A UE with 5GC NAS, even disabled, may allocate a PDU Session ID for the ePDG,
-which uses the parameters to choose a combined SMF+PGW-C or a standalone PGW. -/
-@[req "REQ-23502-4.11.4.3.3-002" "REQ-23502-4.11.4.3.3-003"]
-def epdgSelectsCombined (nasIndicator sessionId : Bool) : Bool := nasIndicator && sessionId
+/-- A UE with 5GC NAS, even with N1 mode disabled, may allocate a PDU Session ID
+and put it in IKEv2 signalling towards the ePDG. -/
+@[req "REQ-23502-4.11.4.3.3-002"]
+def ikeSessionId (capable5gcNas allocate : Bool) (used : List Nat) : Option Nat :=
+  if capable5gcNas && allocate then some (used.foldl max 0 + 1) else none
+
+/-- The ePDG may use the 5GS restriction and interworking parameters and the 5G
+NAS support of the UE to choose between a combined SMF+PGW-C and a standalone
+PGW. -/
+@[req "REQ-23502-4.11.4.3.3-003"]
+def epdgSelectGateway (use restricted apnInterworking ue5gcNas : Bool) :
+    Option EpsGeneral.Gateway :=
+  if use then
+    some (EpsGeneral.selectGateway
+      { ue5gcNas := ue5gcNas, subscriptionInterworking := apnInterworking,
+        emergency := false, restricted := restricted, localConfig5gc := false })
+  else none
 
 /-- With a PDU Session ID and unrestricted interworking the ePDG sends the 5GC
 indications to the SMF+PGW-C. -/
@@ -131,20 +157,23 @@ def epdgIndications (restricted : Bool) (sessionId : Option Nat) : Option (Nat �
 def fiveGsParameters (supports : Bool) (params : List Nat) : List Nat :=
   if supports then params else []
 
-/-- An emergency SMF+PGW-C identity is part of the Emergency Configuration
-Data. -/
-@[req "REQ-23502-4.11.4.3.3-006"]
-def emergencyIdentityConfigured (identity : Option String) : Bool := identity.isSome
-
-/-- When S6b is not deployed, the SMF+PGW-C uses the N10 interface instead. With
-LBO roaming this may depend on the HSS+UDM supporting it. -/
+/-- In local breakout roaming the choice of N10 instead of S6b may follow the
+support that the HSS+UDM announces on N10; otherwise another criterion holds. -/
 @[req "REQ-23502-4.11.4.3.6-001"]
-def useN10 (localBreakout udmSupports : Bool) : Bool := !localBreakout || udmSupports
+def lboUsesN10 (followUdm udmSupportsFeature otherwise : Bool) : Bool :=
+  if followUdm then udmSupportsFeature else otherwise
 
-/-- Registration type handling when moving from EPC. -/
+/-- Identification Request towards the MME with the whole EPS Attach Request. -/
+structure MmeIdentificationRequest where
+  epsAttachRequest : List UInt8
+  deriving DecidableEq, Repr
+
+/-- At an Initial Registration the target AMF may ask the MME to verify the EPS
+Attach Request with an Identification Request that carries it whole. -/
 @[req "REQ-23502-4.11.5.2-001"]
-def identificationToMme (initialRegistration choose : Bool) : Bool :=
-  initialRegistration && choose
+def identificationRequest (initialRegistration perform : Bool) (attach : List UInt8) :
+    Option MmeIdentificationRequest :=
+  if initialRegistration && perform then some ⟨attach⟩ else none
 
 /-- With GERAN or UTRAN mobility, initial registration always registers the AMF
 in the UDM. -/
@@ -165,10 +194,8 @@ inductive ModificationTrigger where
   deriving DecidableEq, Repr
 
 /-- When EPS interworking support changes, the AMF updates the SMF with the new
-status; the step also applies to AMF initiated modification and the SMF may
-evaluate the change. -/
-@[req "REQ-23502-4.11.5.4-001" "REQ-23502-4.11.5.4-002" "REQ-23502-4.11.5.4-003"
-  "REQ-23502-4.11.5.4-004"]
+status, and the SMF may evaluate the change. -/
+@[req "REQ-23502-4.11.5.4-002" "REQ-23502-4.11.5.4-004"]
 def interworkingUpdate (old new : Bool) (_t : ModificationTrigger) : Option Bool :=
   if old != new then some new else none
 
@@ -183,9 +210,26 @@ the number of PDU Sessions allow it. -/
 @[req "REQ-23502-4.11.5.9-003"]
 def continueEstablishment (uesOk sessionsOk : Bool) : Bool := uesOk && sessionsOk
 
-/-- Update flag values of the PDN connection count. -/
+/-- Value of the update flag of a PDN connection count. -/
+inductive UpdateFlag where
+  | increase
+  | decrease
+  | update
+  deriving DecidableEq, Repr
+
+/-- The update flag takes the values increase, decrease or update. -/
 @[req "REQ-23502-4.11.5.9-004"]
-def updateFlags : List String := ["increase", "decrease", "update"]
+def parseUpdateFlag : String → Option UpdateFlag
+  | "increase" => some .increase
+  | "decrease" => some .decrease
+  | "update" => some .update
+  | _ => none
+
+/-- Key under which the NSACF counts a UE: local policy may add the Access
+Type. -/
+@[req "REQ-23502-4.11.5.9-005"]
+def countingKey (policyUsesAccessType : Bool) (ue access : Nat) : Nat × Option Nat :=
+  (ue, if policyUsesAccessType then some access else none)
 
 /-- One UE entry of the NSACF: access types with the NF instances. -/
 structure UeEntry where
@@ -194,8 +238,7 @@ structure UeEntry where
 
 /-- UE counting with a new access type: nothing changes for the same NF, a new NF
 is added without counting again, and a UE without entry is counted. -/
-@[req "REQ-23502-4.11.5.9-005" "REQ-23502-4.11.5.9-006" "REQ-23502-4.11.5.9-007"
-  "REQ-23502-4.11.5.9-008"]
+@[req "REQ-23502-4.11.5.9-006" "REQ-23502-4.11.5.9-008"]
 def countAccess (entry : Option UeEntry) (nf count : Nat) : UeEntry × Nat :=
   match entry with
   | none => (⟨[nf]⟩, count + 1)
@@ -204,24 +247,46 @@ def countAccess (entry : Option UeEntry) (nf count : Nat) : UeEntry × Nat :=
 /-- A known UE is never counted twice. -/
 theorem countAccess_known (e : UeEntry) (nf n : Nat) : (countAccess (some e) nf n).2 = n := rfl
 
+/-- With one entry of the new Access Type under another NF ID, the NSACF may add
+the new NF ID and does not increase the count. -/
+@[req "REQ-23502-4.11.5.9-007"]
+def countOtherNf (addNf : Bool) (e : UeEntry) (nf count : Nat) : UeEntry × Nat :=
+  (if addNf then ⟨nf :: e.nfIds⟩ else e, count)
+
 /-- Removing one NF from a UE entry keeps the count while other NFs remain. -/
 @[req "REQ-23502-4.11.5.9-009"]
 def removeNf (e : UeEntry) (nf count : Nat) : UeEntry × Nat :=
   let rest : UeEntry := ⟨e.nfIds.filter (· != nf)⟩
   (rest, if rest.nfIds.isEmpty then count - 1 else count)
 
-/-- With option 2 both NSAC checks are done by the same NSACF, which indicates
-which maximum is exceeded to the Primary NSACF. -/
-@[req "REQ-23502-4.11.5.9-010" "REQ-23502-4.11.5.9-012"]
+/-- Indications of the maxima that are exceeded. -/
 def exceededIndications (ues sessions : Bool) : List String :=
   (if ues then ["maximum number of UEs"] else []) ++
     (if sessions then ["maximum number of PDUs"] else [])
 
-/-- A subscription for an API support or a core network type change may carry the
-Duration of Reporting, which is then forwarded. -/
-@[req "REQ-23502-4.11.6.1-001" "REQ-23502-4.11.6.1-002" "REQ-23502-4.11.6.1-003"
-  "REQ-23502-4.11.6.1-004"]
-def forwardDuration (duration : Option Nat) : Option Nat := duration
+/-- With option 2 the NSAC for the number of UEs and the one for the number of
+PDU sessions are handled by the same NSACF. -/
+@[req "REQ-23502-4.11.5.9-010"]
+def validNsacfAssignment (option uesNsacf sessionsNsacf : Nat) : Bool :=
+  option != 2 || uesNsacf == sessionsNsacf
+
+/-- With option 2 the NSACF may tell the Primary NSACF, in
+Nnsacf_NSAC_NumOfPDUsUpdate, which maximum is exceeded. -/
+@[req "REQ-23502-4.11.5.9-012"]
+def indicationsToPrimary (option2 include_ ues sessions : Bool) : List String :=
+  if option2 && include_ then exceededIndications ues sessions else []
+
+/-- Nudm_EventExposure_Subscribe Request of a CN Type Change subscription. -/
+structure CnTypeSubscribe where
+  ue : Nat
+  durationOfReporting : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The SCEF+NEF puts the Duration of Reporting it received in its subscription
+to the HSS+UDM. -/
+@[req "REQ-23502-4.11.6.1-004"]
+def cnTypeSubscribe (ue : Nat) (receivedDuration : Option Nat) : CnTypeSubscribe :=
+  ⟨ue, receivedDuration⟩
 
 /-- The SCEF+NEF may include its address for events configured in the MME with
 direct notification. -/
@@ -229,9 +294,16 @@ direct notification. -/
 def scefAddress (direct : Bool) (address : Nat) : Option Nat :=
   if direct then some address else none
 
-/-- With separate HSS and UDM, the UDM configures EPC monitoring through HSS
-services. -/
+/-- How the UDM configures a monitoring event in EPC. -/
+inductive EpcMonitoringPath where
+  | hssServices
+  | internal
+  deriving DecidableEq, Repr
+
+/-- With HSS and UDM as separate entities, the UDM configures the EPC monitoring
+event through HSS services. -/
 @[req "REQ-23502-4.11.6.3-002"]
-def useHssServices (separateNodes : Bool) : Bool := separateNodes
+def epcMonitoringPath (separateHssAndUdm : Bool) : EpcMonitoringPath :=
+  if separateHssAndUdm then .hssServices else .internal
 
 end FiveGLean.TS23502.EpsWithoutN26

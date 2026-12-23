@@ -141,14 +141,21 @@ def terminatingRecordRoute (toTrustedAs policy : Bool) : Bool := if toTrustedAs 
 
 /-! ## Responses, restoration and unregistered users -/
 
-/-- With HSS based P-CSCF restoration, no answer, 404, 408 or 504 gives 480, starts
-restoration and marks the P-CSCF unreachable (unless the UE registered as "server"). With
-PCRF based restoration a 404 marks it non-working. -/
-def onTerminatingFailure (hssRestoration icsServer : Bool) (code : Option Nat) : Option Nat :=
+/-- With HSS based P-CSCF restoration the S-CSCF answers 480 after a 404, after silence of a
+P-CSCF serving a non-roaming user, or after a 408 or 504 carrying Restoration-Info
+"noresponse" for a UE that did not register as "server". -/
+@[req "REQ-24229-5.4.3.3-037"]
+def onTerminatingFailure (hssRestoration icsServer noResponseInfo nonRoaming : Bool)
+    (code : Option Nat) : Option Nat :=
   let lost := match code with
-    | none => true
-    | some c => c == 404 || c == 408 || c == 504
-  if hssRestoration && !icsServer && lost then some 480 else none
+    | none => nonRoaming
+    | some c => c == 404 || ((c == 408 || c == 504) && noResponseInfo && !icsServer)
+  if hssRestoration && lost then some 480 else none
+
+#guard onTerminatingFailure true false false true (some 408) == none
+#guard onTerminatingFailure true false true true (some 504) == some 480
+#guard onTerminatingFailure true true false false (some 404) == some 480
+#guard onTerminatingFailure true false false false none == none
 
 /-- The AS failure handling and the forwarding of its final response are those of the
 originating case. -/
@@ -215,8 +222,19 @@ theorem responseAlias_privileged (d : Option String) (n h : String) :
 def accessChargingFor (trustedAs : Bool) (v : Header) : Header :=
   if trustedAs then v else forwardedCharging v
 
+@[req "REQ-24229-5.4.3.3-071"]
 def standaloneOk (toAs : Bool) (m : Msg) : Msg :=
-  if toAs then m else m.remove "Feature-Caps"
+  if toAs then m
+  else { m with headers := m.headers.map fun h =>
+    if h.name == "Feature-Caps" then
+      { h with params := h.params.filter (·.name != "+g.3gpp.registration-token") }
+    else h }
+
+private def tokenCaps : Header :=
+  { name := "Feature-Caps", params := [flag "a", pv "+g.3gpp.registration-token" "t"] }
+
+#guard ((standaloneOk false { start := .response 200, headers := [tokenCaps] }).headers.map
+  (·.params.map (·.name))) == [["a"]]
 
 /-! ## Requests within a dialog towards the served user -/
 

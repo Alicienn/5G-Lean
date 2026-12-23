@@ -264,6 +264,22 @@ def stored0 : Stored := {}
 #guard (combine 85 [.deleteRule 1 83]).2 == none
 #guard (combine 12 [.deleteRule 1 83, .deleteEps 5 41]).2 == none
 
+/-! ## EPS bearer identities across PDU sessions -/
+
+def mappedCtx (ebi : Fin 16) : MappedEpsBearerContext := ⟨ebi, .create, false, []⟩
+
+def accEbi : AcceptMsg :=
+  { acc1 with flows := some [⟨1, .create, true, [.epsBearerId 5]⟩], mapped := some [mappedCtx 5] }
+
+#guard otherSessionEbis [(1, [mappedCtx 5]), (2, [mappedCtx 6])] 1 == [6]
+-- the EBI 5 is used by a context of another PDU session: the new context is deleted with #85
+#guard (handle accCfg newReq reqLit .ipv4 stored0 accEbi [5]).actions.contains (.deleteEps 5 85)
+#guard !(handle accCfg newReq reqLit .ipv4 stored0 accEbi [6]).actions.contains (.deleteEps 5 85)
+-- the EBI 5 is used by a context of this PDU session: no error, the old context is deleted
+#guard storeMapped [] [mappedCtx 5, mappedCtx 6] [⟨5, .create, true, []⟩]
+  == [mappedCtx 6, ⟨5, .create, true, []⟩]
+#guard storeMapped [5] [mappedCtx 5] [⟨5, .create, true, []⟩] == [mappedCtx 5]
+
 /-! ## Further rules -/
 
 def mbs1 : MbsRequest := ⟨.join, .tmgi [1, 2, 3, 4, 5, 6]⟩

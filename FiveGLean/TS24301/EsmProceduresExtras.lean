@@ -19,26 +19,45 @@ open FiveGLean.Spec
 /-! ## Numbers of bearers (clause 6.5.0) -/
 
 /-- Up to 15 bearer contexts, with identities 0 to 15 on both sides when supported. -/
-@[req "REQ-24301-6.5.0-001", req "REQ-24301-6.5.0-002", req "REQ-24301-6.5.0-003"]
+@[req "REQ-24301-6.5.0-002", req "REQ-24301-6.5.0-003"]
 def maxBearerIdentity (supports15 : Bool) : Nat := if supports15 then 15 else 7
 
-/-- Above the radio bearer limit the UE deactivates default bearers locally and reports the
-status. Returns the kept bearers and whether to report. -/
-@[req "REQ-24301-6.5.0-004", req "REQ-24301-6.5.0-005"]
-def limitDefaults (defaults : List Nat) (maxActive : Nat) : List Nat × Bool :=
-  (defaults.take maxActive, maxActive < defaults.length)
-
-/-- Moving a connection without PDU session identity to N1 mode: disconnect, or deactivate
-locally and report the status in the update. -/
-inductive Transfer where
-  | disconnect
-  | localDeactivate (reportStatus : Bool)
+/-- The default bearers kept and whether the TRACKING AREA UPDATE REQUEST carries the EPS bearer
+context status. -/
+structure BearerLimit where
+  kept : List Nat
+  statusInTau : Bool
   deriving DecidableEq, Repr
 
-/-- The UE's choice. -/
+/-- On a change from N1 mode to NB-S1 mode in EMM-IDLE mode, with user plane CIoT EPS
+optimization and more default bearers than radio bearers, the UE deactivates locally until they
+fit and reports the status. -/
+@[req "REQ-24301-6.5.0-004", req "REQ-24301-6.5.0-005"]
+def limitDefaults (n1ToNbS1Idle userPlaneCiot : Bool) (defaults : List Nat) (maxActive : Nat) :
+    Option BearerLimit :=
+  if n1ToNbS1Idle && userPlaneCiot && maxActive < defaults.length then
+    some { kept := defaults.take maxActive, statusInTau := true }
+  else none
+
+/-- What the UE does to make a connection transferable to N1 mode. -/
+structure Transfer where
+  disconnectProcedure : Bool
+  localDeactivation : Bool
+  statusInTau : Bool
+  thenConnectivityProcedure : Bool
+  deriving DecidableEq, Repr
+
+/-- After a change from A/Gb or Iu mode to S1 mode, for a connection without PDU session identity
+that the UE wants to transfer to N1 mode: a disconnection, or a local deactivation that reports the
+status when the last connection remains or none is required, then a connectivity procedure. -/
 @[req "REQ-24301-6.5.0-006", req "REQ-24301-6.5.0-007"]
-def transferToN1 (locally lastRemains withoutPdn : Bool) : Transfer :=
-  if locally then .localDeactivate (lastRemains || withoutPdn) else .disconnect
+def transferToN1 (gbIuToS1 hasPduSessionId wantsTransfer locally lastRemains withoutPdn : Bool) :
+    Option Transfer :=
+  if gbIuToS1 && !hasPduSessionId && wantsTransfer then
+    some { disconnectProcedure := !locally, localDeactivation := locally,
+           statusInTau := locally && (lastRemains || withoutPdn),
+           thenConnectivityProcedure := true }
+  else none
 
 /-! ## PDN disconnection -/
 
@@ -102,15 +121,34 @@ inductive Expiry where
   deriving DecidableEq, Repr
 
 /-- The expiry, with the state afterwards. -/
-@[req "REQ-24301-6.5.2.5-001", req "REQ-24301-6.5.2.5-002"]
+@[req "REQ-24301-6.5.2.5-001"]
 def onT3492 (d : Disconnect) : Expiry × Disconnect :=
   if d.expiries < 4 then (.resend, { d with expiries := d.expiries + 1, t3492 := true })
   else (.abortLocally, { d with pending := false, t3492 := false, expiries := d.expiries + 1 })
 
-/-- Back in E-UTRAN coverage the UE synchronises the context status. -/
+/-- What the UE does when it gives up on the PDN disconnection. -/
+structure T3492Abort where
+  deactivatesBearersLocally : Bool
+  releasesPti : Bool
+  transactionInactive : Bool
+  deriving DecidableEq, Repr
+
+/-- After four retransmissions, the fifth expiry of T3492 aborts the procedure: `earlier` counts
+the expiries before this one. -/
+@[req "REQ-24301-6.5.2.5-002"]
+def t3492Abort (earlier : Nat) : Option T3492Abort :=
+  if earlier < 4 then none
+  else some { deactivatesBearersLocally := true, releasesPti := true, transactionInactive := true }
+
+/-- The TRACKING AREA UPDATE REQUEST that synchronises the contexts. -/
+structure StatusTau where
+  epsBearerContextStatus : List Nat
+  deriving DecidableEq, Repr
+
+/-- Back in E-UTRAN coverage the UE reports its EPS bearer context status. -/
 @[req "REQ-24301-6.5.2.5-003"]
-def onCoverage (backInEutran : Bool) : Option String :=
-  if backInEutran then some "TRACKING AREA UPDATE REQUEST" else none
+def onCoverage (backInEutran : Bool) (activeBearers : List Nat) : Option StatusTau :=
+  if backInEutran then some ⟨activeBearers⟩ else none
 
 /-- A message for the connection being disconnected. -/
 inductive Collision where
@@ -119,16 +157,20 @@ inductive Collision where
   | deactivateDedicated
   deriving DecidableEq, Repr
 
-/-- Activation and modification are ignored; a dedicated deactivation is handled too. -/
-@[req "REQ-24301-6.5.2.5-004", req "REQ-24301-6.5.2.5-005", req "REQ-24301-6.5.2.5-006"]
-def handlesMessage : Collision → Bool
-  | .deactivateDedicated => true
-  | _ => false
+/-- What happens to the message and to the disconnection. -/
+structure CollisionEffect where
+  messageIgnored : Bool
+  disconnectProceeds : Bool
+  deriving DecidableEq, Repr
 
-/-- Requests with the low priority indicator follow clause 6.5.1.4. -/
-@[req "REQ-24301-6.5.5-001"]
-def followsAbnormalRules (lowPriority : Bool) : Option String :=
-  if lowPriority then some "6.5.1.4" else none
+/-- For the connection being disconnected, activation and modification are ignored and a dedicated
+deactivation is carried out too; the disconnection goes on in all three cases. -/
+@[req "REQ-24301-6.5.2.5-004", req "REQ-24301-6.5.2.5-005", req "REQ-24301-6.5.2.5-006"]
+def onCollision (sameConnection : Bool) : Collision → Option CollisionEffect
+  | .deactivateDedicated =>
+    if sameConnection then some { messageIgnored := false, disconnectProceeds := true } else none
+  | .activateDedicated | .modify =>
+    if sameConnection then some { messageIgnored := true, disconnectProceeds := true } else none
 
 /-! ## Protocol configuration options and ESM information -/
 
@@ -156,7 +198,7 @@ structure InfoResponse where
   deriving DecidableEq, Repr
 
 /-- The response. -/
-@[req "REQ-24301-6.6.1.2.3-001", req "REQ-24301-6.6.1.2.3-002", req "REQ-24301-6.6.1.2.3-003"]
+@[req "REQ-24301-6.6.1.2.3-001", req "REQ-24301-6.6.1.2.3-003"]
 def infoResponse (request : Header) (options : List Nat) (apn : Option Nat) : InfoResponse :=
   ⟨⟨none, request.pti⟩, options, apn⟩
 
@@ -164,6 +206,20 @@ def infoResponse (request : Header) (options : List Nat) (apn : Option Nat) : In
 @[req "REQ-24301-6.6.1.2.4-002"]
 def onInfoResponse (_t3489 : Bool) (stored received : List Nat) : Bool × List Nat :=
   (false, if received.isEmpty then stored else received)
+
+/-- A protocol configuration option of the UE. -/
+structure PcoEntry where
+  container : Nat
+  needsProtection : Bool
+  deriving DecidableEq, Repr
+
+/-- The response carries every option that needs security protection, and the APN if required. -/
+@[req "REQ-24301-6.6.1.2.3-002"]
+def protectedResponse (request : Header) (options : List PcoEntry) (apnRequired : Bool)
+    (apn : Nat) : InfoResponse :=
+  { header := ⟨none, request.pti⟩
+    options := (options.filter (·.needsProtection)).map (·.container)
+    apn := if apnRequired then some apn else none }
 
 /-- What a T3489 expiry does: resend twice, then abort and reject with #53. -/
 inductive InfoExpiry where
@@ -190,16 +246,15 @@ inductive Procedure where
   | modificationReject
   deriving DecidableEq, Repr
 
-/-- Options from the UE ride on its requests and on bearer procedures (MSISDN notification at
-activation). -/
-@[req "REQ-24301-6.6.1.3-001", req "REQ-24301-6.6.1.3-002"]
+/-- Options from the UE may ride on its requests and on the bearer procedures. -/
+@[req "REQ-24301-6.6.1.3-001"]
 def ueMayCarry : Procedure → Bool
   | .activation | .deactivation | .modification | .pdnConnectivity | .pdnDisconnect
   | .resourceAllocation | .resourceModification => true
   | _ => false
 
 /-- Options from the gateway ride on bearer procedures and rejects. -/
-@[req "REQ-24301-6.6.1.3-003", req "REQ-24301-6.6.1.3-004"]
+@[req "REQ-24301-6.6.1.3-003"]
 def gatewayMayCarry : Procedure → Bool
   | .pdnConnectivity | .pdnDisconnect | .resourceAllocation | .resourceModification => false
   | _ => true
@@ -214,10 +269,11 @@ def mayNotify (ueSupports connection transaction : Bool) : Bool :=
 /-- The indicator goes up to the upper layer. -/
 def onNotification (indicator : Nat) : Nat × String := (indicator, "upper layer")
 
-/-- Retransmission after mobility. -/
+/-- After an intra MME handover kept the NOTIFICATION message from being delivered, the MME sends it
+again, on success or, with an S1 signalling connection, on failure. -/
 @[req "REQ-24301-6.6.2.4-001", req "REQ-24301-6.6.2.4-002"]
-def retransmitsNotification (handoverDone failed s1Exists : Bool) : Bool :=
-  handoverDone || (failed && s1Exists)
+def retransmitsNotification (notDelivered handoverDone failed s1Exists : Bool) : Bool :=
+  notDelivered && (handoverDone || (failed && s1Exists))
 
 /-! ## Remote UE report -/
 
@@ -239,27 +295,52 @@ structure Report where
   tcp : Option (Nat × Nat)
   deriving DecidableEq, Repr
 
-/-- Connected and disconnected remote UEs, the PKMF address with an encrypted IMSI, the default
-bearer of the relay connection and the NAT port ranges. -/
-@[req "REQ-24301-6.6.3.2-001", req "REQ-24301-6.6.3.2-002", req "REQ-24301-6.6.3.2-003"]
+/-- The remote UEs whose information a report has to give. -/
+structure RemoteChanges where
+  newlyConnected : List Nat
+  disconnected : List Nat
+  deriving DecidableEq, Repr
+
+/-- Every remote UE connected or disconnected since the last report. -/
+@[req "REQ-24301-6.6.3.2-001"]
+def remoteChanges (reported current : List Nat) : RemoteChanges :=
+  { newlyConnected := current.filter fun u => u ∉ reported
+    disconnected := reported.filter fun u => u ∉ current }
+
+/-- The report about a remote UE: the PKMF address with an encrypted IMSI, the default bearer of
+the relay connection and, with IPv4, the NAT port ranges of the enabled transports. -/
+@[req "REQ-24301-6.6.3.2-002", req "REQ-24301-6.6.3.2-003", req "REQ-24301-6.6.3.2-004",
+  req "REQ-24301-6.6.3.2-005"]
 def report (r : Remote) (pkmf defaultEbi : Nat) : Report :=
   ⟨r, r.encryptedImsi.map fun _ => pkmf, defaultEbi,
     if r.ipv4 then r.udpPorts else none, if r.ipv4 then r.tcpPorts else none⟩
 
-/-- Port ranges only for IPv4 with the transport enabled. -/
-@[req "REQ-24301-6.6.3.2-004", req "REQ-24301-6.6.3.2-005"]
+/-- No port ranges without IPv4. -/
 theorem report_noPorts (r : Remote) (pkmf ebi : Nat) (h : r.ipv4 = false) :
     (report r pkmf ebi).udp = none ∧ (report r pkmf ebi).tcp = none := by
   simp [report, h]
 
-/-- The MME answers with the report's PTI; an unknown bearer gets ESM STATUS #43. -/
+/-- What the MME sends back for a REMOTE UE REPORT. -/
+inductive ReportAnswer where
+  | remoteUeReportResponse (header : Header)
+  | esmStatus (status : Reject)
+  deriving DecidableEq, Repr
+
+/-- The response carries the PTI of the report; an unknown bearer gets ESM STATUS #43. -/
 @[req "REQ-24301-6.6.3.3-001", req "REQ-24301-6.6.3.3-002", req "REQ-24301-6.6.3.6-001"]
-def onReport (bearers : List Nat) (ebi pti : Nat) : Sum Header Reject :=
-  if ebi ∈ bearers then .inl ⟨none, pti⟩ else .inr ⟨pti, 43⟩
+def onReport (bearers : List Nat) (ebi pti : Nat) : ReportAnswer :=
+  if ebi ∈ bearers then .remoteUeReportResponse ⟨none, pti⟩ else .esmStatus ⟨pti, 43⟩
+
+/-- The UE's reporting transaction. -/
+structure ReportState where
+  t3493Running : Bool
+  pending : Bool
+  deriving DecidableEq, Repr
 
 /-- The response stops T3493 and ends the transaction. -/
 @[req "REQ-24301-6.6.3.4-001"]
-def onReportResponse : Bool × Bool := (false, false)
+def onReportResponse (s : ReportState) : ReportState :=
+  { s with t3493Running := false, pending := false }
 
 /-- T3493: resend twice, then abort. -/
 @[req "REQ-24301-6.6.3.5-001", req "REQ-24301-6.6.3.5-002"]
@@ -274,13 +355,21 @@ inductive Mode where
   | idleSuspend
   deriving DecidableEq, Repr
 
-/-- Either side may start in connected mode; an idle UE starts with a CONTROL PLANE SERVICE
-REQUEST carrying ESM DATA TRANSPORT. -/
+/-- Who starts a transport of user data. -/
+inductive Initiator where
+  | ue
+  | network
+  deriving DecidableEq, Repr
+
+/-- Either side may start in connected mode; only the UE may start in idle mode, with or without
+suspend indication, inside a CONTROL PLANE SERVICE REQUEST. -/
 @[req "REQ-24301-6.6.4.1-001", req "REQ-24301-6.6.4.1-002", req "REQ-24301-6.6.5.1-001",
   req "REQ-24301-6.6.5.1-002"]
-def carrier : Mode → List String
-  | .connected => ["ESM DATA TRANSPORT"]
-  | .idle | .idleSuspend => ["CONTROL PLANE SERVICE REQUEST", "ESM DATA TRANSPORT"]
+def carrier : Initiator → Mode → Option (List String)
+  | _, .connected => some ["ESM DATA TRANSPORT"]
+  | .ue, .idle | .ue, .idleSuspend =>
+    some ["CONTROL PLANE SERVICE REQUEST", "ESM DATA TRANSPORT"]
+  | .network, _ => none
 
 /-- The size of user data should not exceed the MTU, payload MTU for Ethernet frames. -/
 @[req "REQ-24301-6.6.4.2-001", req "REQ-24301-6.6.4.2-002", req "REQ-24301-6.6.5.2-002",
@@ -316,19 +405,26 @@ structure T3396 where
 
 /-- Received data goes up and stops T3396 for the connection's APN, or for no APN unless the
 request was for emergency. -/
-@[req "REQ-24301-6.6.4.3-001", req "REQ-24301-6.6.4.3-002", req "REQ-24301-6.6.4.3-003",
-  req "REQ-24301-6.6.4.3-004"]
+@[req "REQ-24301-6.6.4.3-003", req "REQ-24301-6.6.4.3-004"]
 def onData (t : T3396) (d : Data) (apn : Option Nat) (normalRequest : Bool) : List Nat × T3396 :=
   (d.payload, match apn with
     | some a => { t with apns := t.apns.filter (· ≠ a) }
     | none => if normalRequest then { t with noApn := false } else t)
 
 /-- The same when the data arrives through EMM. -/
-@[req "REQ-24301-6.6.5.3-002", req "REQ-24301-6.6.5.3-003", req "REQ-24301-6.6.5.3-004",
-  req "REQ-24301-6.6.5.3-005"]
+@[req "REQ-24301-6.6.5.3-004", req "REQ-24301-6.6.5.3-005"]
 def onEmmData (t : T3396) (d : Data) (apn : Option Nat) (normalRequest : Bool) :
     List Nat × T3396 :=
   onData t d apn normalRequest
+
+/-- What the ESM entity hands to the upper layers. -/
+structure ToUpperLayers where
+  userData : List Nat
+  deriving DecidableEq, Repr
+
+/-- Received user data, from the message or from EMM, goes to the upper layers. -/
+@[req "REQ-24301-6.6.4.3-002", req "REQ-24301-6.6.5.3-003"]
+def forwardToUpperLayers (d : Data) : ToUpperLayers := { userData := d.payload }
 
 /-- With T3396 running only high priority or exception data may be sent. -/
 @[req "REQ-24301-6.6.4.4-001"]
@@ -349,17 +445,34 @@ inductive Retry where
 
 /-- Outside the TAI list: abort, update with "signalling active", retry; inside it or unchanged:
 retry at once with a service request, if data remains. -/
-@[req "REQ-24301-6.6.4.4-002", req "REQ-24301-6.6.4.4-003", req "REQ-24301-6.6.4.4-004"]
+@[req "REQ-24301-6.6.4.4-002", req "REQ-24301-6.6.4.4-003"]
 def onTransmissionFailure (taiChanged inList cpStillUsed dataExists : Bool) : Retry :=
   if taiChanged && !inList then
     (if cpStillUsed && dataExists then .afterTau true else .nothing)
   else if dataExists then .serviceRequestNow else .nothing
 
-/-- The NAS MAC for the lower layers: MAC, the five low bits of the uplink count, then increment.
-The MAC computation itself (TS 33.401) is a parameter. -/
+/-- With the TAI unchanged or still in the TAI list, data that remains is sent again at once in an
+ESM DATA TRANSPORT message inside a CONTROL PLANE SERVICE REQUEST. -/
+@[req "REQ-24301-6.6.4.4-004"]
+def reinitiateAtOnce (taiChanged inList dataExists : Bool) : Option (List String) :=
+  if (!taiChanged || inList) && dataExists then
+    some ["CONTROL PLANE SERVICE REQUEST", "ESM DATA TRANSPORT"]
+  else none
+
+/-- What the NAS gives the lower layers, and the uplink NAS COUNT afterwards. -/
+structure NasMacResult where
+  nasMac : Nat
+  countLsb5 : Nat
+  nextUplinkCount : Nat
+  deriving DecidableEq, Repr
+
+/-- The NAS MAC with the five low bits of the uplink NAS COUNT used for it, after which the count
+goes up by one. The MAC computation itself (TS 33.401) is a parameter. -/
 @[req "REQ-24301-6.6.4.4-005", req "REQ-24301-6.6.4.4-006"]
-def nasMacFor (mac : Nat → Nat) (uplinkCount : Nat) : (Nat × Nat) × Nat :=
-  ((mac uplinkCount, uplinkCount % 32), uplinkCount + 1)
+def nasMacFor (mac : Nat → Nat) (uplinkCount : Nat) : NasMacResult :=
+  { nasMac := mac uplinkCount
+    countLsb5 := uplinkCount % 32
+    nextUplinkCount := uplinkCount + 1 }
 
 /-! ## ESM STATUS -/
 
@@ -379,13 +492,11 @@ def actionFor (cause : Nat) : Action :=
   else .none
 
 /-- The UE's reaction. -/
-@[req "REQ-24301-6.7-001", req "REQ-24301-6.7-002", req "REQ-24301-6.7-003",
-  req "REQ-24301-6.7-004"]
+@[req "REQ-24301-6.7-002", req "REQ-24301-6.7-003", req "REQ-24301-6.7-004"]
 def onStatusUe (cause : Nat) : Action := actionFor cause
 
 /-- The MME's reaction. -/
-@[req "REQ-24301-6.7-006", req "REQ-24301-6.7-007", req "REQ-24301-6.7-008",
-  req "REQ-24301-6.7-009"]
+@[req "REQ-24301-6.7-007", req "REQ-24301-6.7-008", req "REQ-24301-6.7-009"]
 def onStatusMme (cause : Nat) : Action := actionFor cause
 
 /-- Any other cause leads to no state transition. -/

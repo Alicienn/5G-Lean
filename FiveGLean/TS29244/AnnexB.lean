@@ -33,7 +33,7 @@ structure Request where
 
 /-- The SGW-U filter: location, capabilities and usage type; load and capacity
 rank the result. -/
-@[req "REQ-29244-B.2.2-002" "REQ-29244-B.2.2-003" "REQ-29244-B.2.2-004" "REQ-29244-B.2.2-008"]
+@[req "REQ-29244-B.2.2-002" "REQ-29244-B.2.2-003" "REQ-29244-B.2.2-004"]
 def eligibleSgw (r : Request) (u : UpNode) : Bool :=
   u.area.contains r.location && r.capabilities.all u.capabilities.contains &&
     r.usageType.all u.usageTypes.contains
@@ -135,7 +135,6 @@ def selectCombined (r : Request) (ups : List UpNode) : Option (UpNode × UpNode)
     | some b => if coupleRank r c < coupleRank r b then some c else some b) none
 
 /-- The TDF-C selects the TDF-U as in TS 23.214. -/
-@[req "REQ-29244-B.2.5-001"]
 def selectTdf (r : Request) (ups : List UpNode) : Option UpNode := ups.find? (eligiblePgw r)
 
 /-- DNS holds static capacity and canonical node names for topological matching. -/
@@ -187,7 +186,6 @@ theorem declaredTypes_supported (cp : List Nat) (ups : List UpNode) (t : Nat)
 
 /-- The volume left before the next report: the threshold minus what was already
 forwarded since the last report. -/
-@[req "REQ-29244-C.2.1.1-001" "REQ-29244-C.2.1.1-002" "REQ-29244-C.2.1.1-004"]
 def remaining (threshold forwarded : Nat) : Nat := threshold - forwarded
 
 theorem remaining_example : remaining 90 5 = 85 ∧ remaining 50 5 = 45 := by decide

@@ -54,17 +54,18 @@ end
 
 mutual
 /-- Nesting level of a value used as attribute: a leaf or an array of simple values is level 1; a
-branch is level 1 and its attributes are at the next level. -/
+data structure or an array of data structures is a branch of level 1, and its attributes are at
+the next level. An array inside an array counts one more level. -/
 @[req "REQ-29501-6.2-008" "REQ-29501-6.2-009" "REQ-29501-6.2-010"]
 def JsonVal.level : JsonVal → Nat
   | .prim _ => 1
   | .obj fs => 1 + levelFields fs
-  | .arr es => if es.all JsonVal.isSimple then 1 else 1 + levelList es
+  | .arr es => if es.all JsonVal.isSimple then 1 else levelList es
 
-/-- The deepest level among values of an array. -/
+/-- The deepest level among the elements of an array, the array itself counted. -/
 def levelList : List JsonVal → Nat
   | [] => 0
-  | v :: vs => max v.level (levelList vs)
+  | v :: vs => max (match v with | .arr _ => 1 + v.level | _ => v.level) (levelList vs)
 
 /-- The deepest level among attribute values. -/
 def levelFields : List (String × JsonVal) → Nat

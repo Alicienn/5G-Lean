@@ -84,7 +84,7 @@ theorem linkedCount_range (b : Bool) (c : Nat) :
   cases b <;> simp <;> split <;> omega
 
 /-- With Rel-16 span monitoring and 3 counts, the candidate in the later span counts twice. -/
-@[req "REQ-38213-10.1-204" "REQ-38213-10.1-205" "REQ-38213-10.1-206" "REQ-38213-10.1-207"]
+@[req "REQ-38213-10.1-205" "REQ-38213-10.1-206" "REQ-38213-10.1-207"]
 def laterSpanCount (r16 linked : Bool) (numBd : Nat) (inLaterSpan : Bool) : Nat :=
   if r16 && linked && numBd == 3 && inLaterSpan then 2 else 1
 
@@ -93,16 +93,16 @@ theorem laterSpanCount_later : laterSpanCount true true 3 true = 2 := rfl
 
 /-- A linked and an unlinked candidate of equal size using the same CCEs and scrambling: the
 unlinked one is not counted and a detected DCI is the linked one. -/
-@[req "REQ-38213-10.1-226" "REQ-38213-10.1-227" "REQ-38213-10.1-228" "REQ-38213-10.1-229"]
+@[req "REQ-38213-10.1-229"]
 def unlinkedDuplicate (linkedKey otherKey : Key) : Bool := linkedKey == otherKey
 
-@[req "REQ-38213-10.1-230"]
 def interpretedAs {α : Type} (duplicate : Bool) (linkedFormat otherFormat : α) : α :=
   if duplicate then linkedFormat else otherFormat
 
-/-- With the PBCH payload bit set, the two repeated Type0 candidates count once. -/
+/-- With the PBCH payload bit set and the UE capability, each Type0-PDCCH CSS candidate monitored
+in slot `n0 + 1` counts as two candidates. -/
 @[req "REQ-38213-10.1-210"]
-def type0Count (bit capable : Bool) : Nat := if bit && capable then 1 else 2
+def type0Count (bit capable : Bool) : Nat := if bit && capable then 2 else 1
 
 /-- Linked CORESETs carry the TCI field in both or in neither, and have the same
 `coresetPoolIndex` value 1 or not. -/
@@ -112,7 +112,7 @@ def linkedCoresetsOk (tci1 tci2 : Bool) (pool1 pool2 : Nat) : Bool :=
 
 /-- Linked candidates of AL 8 and AL 16 with one symbol non-interleaved CORESETs start at
 different CCEs. -/
-@[req "REQ-38213-10.1-203" "REQ-38213-10.1-236"]
+@[req "REQ-38213-10.1-203"]
 def linkedStartsOk (nonInterleavedOneSymbol : Bool) (first8 first16 : Nat) : Bool :=
   !nonInterleavedOneSymbol || first8 != first16
 

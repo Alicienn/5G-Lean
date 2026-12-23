@@ -8,6 +8,7 @@ import InteropHarness.Lifecycle
 import InteropHarness.PduSessions
 import InteropHarness.Network
 import InteropHarness.Handover
+import InteropHarness.Paging
 import FiveGLean.Interop.Nas
 import FiveGLean.Interop.N3
 import FiveGLean.Interop.N4
@@ -70,6 +71,8 @@ structure Replay where
   ran : Ran := []
   /-- The handover across the NG-RAN nodes. -/
   handover : Handover.State := {}
+  /-- The paging of the UE. -/
+  paging : Paging.State := {}
 
 def Replay.check (r : Replay) (rule : String) (packet : Nat) (ok : Bool) (detail : String := "") :
     Replay :=
@@ -97,6 +100,7 @@ def onNasMessage (r : Replay) (packet : Nat) (msg : NasPdu) : Replay :=
         | some g => { r with sTmsi := some (g.drop 5) }
         | none => r
       else if t == 0x4C then
+        let r := r.add (Paging.serviceRequest r.paging packet (Nas.impHalf b 1))
         -- 5G-S-TMSI: identity type, set and pointer (2), 5G-TMSI (4)
         match Nas.impOctets b 2, r.sTmsi with
         | some v, some s => r.check "nas.s-tmsi" packet (v.drop 1 == s) (toHex v)
@@ -321,6 +325,11 @@ def onSbi (r : Replay) (packet : Nat) (src : String) (m : Sbi.Message) : Replay 
   | none => r
   | some j =>
     let s := r.nas.sub
+    let r := match (Sbi.get j ["cause"]).bind fun v => (v.getStr?).toOption with
+      | some cause =>
+        let (paging, cs) := Paging.notPaged r.paging packet cause
+        { r with paging := paging }.add cs
+      | none => r
     let r := match Sbi.getHex j ["authenticationVector", "rand"],
         Sbi.getHex j ["authenticationVector", "autn"] with
       | some rand, some autn =>
@@ -404,7 +413,10 @@ def Replay.line (r : Replay) (line : String) : Replay :=
           | _, _ => none
         let (handover, cs) :=
           Handover.step r.handover node packet m.name m.msg (r.nas.aka.map (·.kamf)) kgnb
-        { r with handover := handover }.add cs
+        let r := { r with handover := handover }.add cs
+        let (paging, cs) := Paging.ngap r.paging node packet m.name
+          fun id => (m.msg.ies.find? (·.id == id)).map (·.val)
+        { r with paging := paging }.add cs
       | none => r
     else if proto == "pfcp" then
       let (m, cs) := N4.decode packet (hex data)
@@ -428,8 +440,8 @@ def Replay.line (r : Replay) (line : String) : Replay :=
 /-- Replay a fixture for the subscriber `sub` of the network, whose UE holds the USIM data
 `ueSub`; the checks of the NAS replay and of the model UE and AMF come with the others. -/
 def replay (sub ueSub : Subscriber) (text : String) : Array Check :=
-  let r := (text.splitOn "\n").foldl Replay.line { nas := { sub } }
-  r.nas.checks ++ r.checks ++ Endpoints.run sub ueSub r.nasOctets.toList ++
+  let r := (text.splitOn "\n").foldl Replay.line { nas := { sub, ueSub := some ueSub } }
+  r.nas.checks ++ r.checks ++ (Handover.finish r.handover).toArray ++ (Paging.finish r.paging).toArray ++ Endpoints.run sub ueSub r.nasOctets.toList ++
     Sessions.checksOf r.nas.opened.toList ++
     Lifecycle.checksOf r.nas.opened.toList r.nasOctets.toList ++
     PduSessions.checksOf r.ngapSeen.toList ++

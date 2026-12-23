@@ -20,12 +20,11 @@ namespace FiveGLean.TS38213.Pucch
 /-! ### `P_O_PUCCH` -/
 
 /-- `P_O_NOMINAL_PUCCH`: `p0-nominal` (the SBFD value in SBFD symbols), 0 dBm if absent. -/
-@[req "REQ-38213-7.2.1-015"]
 def p0Nominal (p0 p0Sbfd : Option Int) (sbfd : Bool) : Int :=
   ((if sbfd then p0Sbfd else none).or p0).getD 0
 
 /-- `P_O_UE_PUCCH(q_u)`: the entry `q_u` of `p0-Set`, 0 when `p0-Set` is not provided. -/
-@[req "REQ-38213-7.2.1-016" "REQ-38213-7.2.1-017"]
+@[req "REQ-38213-7.2.1-017"]
 def p0Ue (p0Set : Option (List Int)) (qu : Nat) : Int :=
   match p0Set with
   | none => 0
@@ -35,7 +34,7 @@ theorem p0Ue_absent (q : Nat) : p0Ue none q = 0 := rfl
 
 /-- With a spatial relation, `p0-PUCCH-Id` maps the relation to a `p0-PUCCH-Value`; with
 activated sets of power control parameters, their values. -/
-@[req "REQ-38213-7.2.1-018" "REQ-38213-7.2.1-019" "REQ-38213-7.2.1-021"]
+@[req "REQ-38213-7.2.1-018" "REQ-38213-7.2.1-019"]
 def p0OfRelation (relationToId : List (Nat × Nat)) (values : List (Nat × Int))
     (relation : Nat) : Option Int :=
   ((relationToId.find? fun e => e.1 == relation).map (·.2)).bind fun id =>
@@ -74,7 +73,7 @@ theorem deltaUci_format0 (b : Bool) (o : Nat) : deltaUci .f0 b o = 0 := by
   simp [deltaUci]
 
 /-- `Δ_TF` of formats 0 and 1: `10 log₁₀(N_ref / N_symb) + Δ_UCI`. -/
-@[req "REQ-38213-7.2.1-047" "REQ-38213-7.2.1-048"]
+@[req "REQ-38213-7.2.1-047"]
 def deltaTfShort (f : Format) (nSymbSlot nSymb : Nat) (multicastMode2 : Bool) (oUci : Nat) :
     Option Int :=
   (nRef nSymbSlot f).map fun r => tenLog10 r - tenLog10 nSymb + deltaUci f multicastMode2 oUci
@@ -145,7 +144,7 @@ def puschScale (c : ScaleCtx) : Nat × Nat :=
     if c.multiPortResources then (c.nonZeroPorts, c.maxSrsPorts) else (1, 1)
 
 /-- Linear PUSCH power after scaling. -/
-@[req "REQ-38213-7.1-003" "REQ-38213-7.1-009"]
+@[req "REQ-38213-7.1-003"]
 def scaledPower (linear : Nat) (s : Nat × Nat) : Nat := linear * s.1 / s.2
 
 /-- Scaling by a factor not above 1 never increases the power. -/
@@ -166,7 +165,7 @@ theorem splitEqually_sum_le (linear ports : Nat) : (splitEqually linear ports).s
 
 /-- The SRS ports that share the power of one symbol: all ports of a resource, except port
 1003 with `fourPortSRS-3Tx`. -/
-@[req "REQ-38213-7.3-002" "REQ-38213-7.3-003" "REQ-38213-7.3-004"]
+@[req "REQ-38213-7.3-003" "REQ-38213-7.3-004"]
 def srsSharedPorts (threeTx : Bool) (ports : List Nat) : List Nat :=
   if threeTx then ports.filter (· != 1003) else ports
 
@@ -178,7 +177,7 @@ theorem srsSharedPorts_no1003 (ports : List Nat) : 1003 ∉ srsSharedPorts true 
 def srsP0 (ueComponent setP0 : Int) : Int := ueComponent + setP0
 
 /-- Positioning SRS: the power without any closed loop state. -/
-@[req "REQ-38213-7.3.1-051" "REQ-38213-7.3.1-052" "REQ-38213-7.3.1-054"]
+@[req "REQ-38213-7.3.1-052" "REQ-38213-7.3.1-054"]
 def srsPosPower (pcmax p0 bw alphaTimesPl : Int) : Int := min pcmax (p0 + bw + alphaTimesPl)
 
 theorem srsPosPower_le (pc p0 bw apl : Int) : srsPosPower pc p0 bw apl ≤ pc := Int.min_le_left _ _

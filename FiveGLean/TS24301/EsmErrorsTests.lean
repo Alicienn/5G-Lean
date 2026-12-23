@@ -15,7 +15,7 @@ namespace FiveGLean.TS24301
 #guard EsmMore.onTransmissionFailure true false true true = .afterTau true
 #guard Errors.networkPti .pdnConnectivityRequest .reserved = some (.reject 81)
 #guard Errors.onActivateDefault .unmatched false = some (.reject 47)
-#guard Errors.ueEbiRest .deactivate .assignedUnknown = some .accept
+#guard Errors.deactivateEbiAccept .assignedUnknown 5 = some ⟨5⟩
 #guard Errors.handled none [1, 2] = [1]
 #guard Errors.onSemantic .ue none = .status 95
 
