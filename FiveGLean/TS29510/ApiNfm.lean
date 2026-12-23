@@ -23,6 +23,7 @@ def apiUri (apiRoot : String) : String := apiRoot ++ "/nnrf-nfm/v1"
 #guard apiUri "https://nrf.example" == "https://nrf.example/nnrf-nfm/v1"
 
 /-- The HTTP profile of the API. -/
+@[req "REQ-29510-6.1.2.1-002"]
 structure Protocol where
   /-- HTTP major version. -/
   httpVersion : Nat := 2
@@ -32,7 +33,7 @@ structure Protocol where
   openApi : String := "Annex A"
   deriving Repr
 
-@[req "REQ-29510-6.1.2.1-001" "REQ-29510-6.1.2.1-002" "REQ-29510-6.1.2.1-003"]
+@[req "REQ-29510-6.1.2.1-001" "REQ-29510-6.1.2.1-003"]
 def protocol : Protocol := {}
 
 /-- Mandatory headers of TS 29.500 clause 5.2.2.2 are supported by every implementation. -/

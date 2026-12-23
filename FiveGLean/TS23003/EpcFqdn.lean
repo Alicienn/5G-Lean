@@ -309,7 +309,6 @@ theorem Tac.ofBytes_hi_lo (t : Tac) : Tac.ofBytes t.hi t.lo = t := by
   apply Fin.ext; simp only [Tac.ofBytes, Tac.hi, Tac.lo]; omega
 
 /-- The reserved TAC values 0000 and FFFE (clause 19.4.2.3). -/
-@[req "REQ-23003-19.4.2.3-001"]
 def Tac.Reserved (t : Tac) : Prop := t.val = 0x0000 ∨ t.val = 0xFFFE
 
 /-- Most significant byte of a 3-octet TAC. -/

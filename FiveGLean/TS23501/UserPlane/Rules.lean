@@ -222,8 +222,7 @@ def N4Session.deactivateTrace (s : N4Session) : N4Session := { s with trace := n
 
 /-- For an MA PDU Session the SMF may add an access tunnel through the MAR, and
 ask for access availability reports. -/
-@[req "REQ-23501-5.8.5.1-009" "REQ-23501-5.8.5.1-010" "REQ-23501-5.8.5.1-014"
-  "REQ-23501-5.8.5.1-015"]
+@[req "REQ-23501-5.8.5.1-010" "REQ-23501-5.8.5.1-014" "REQ-23501-5.8.5.1-015"]
 def N4Session.addAccess (s : N4Session) (far : Nat) (report : Bool) : N4Session :=
   { s with accessTunnels := far :: s.accessTunnels, fars := far :: s.fars
            accessAvailabilityReport := report || s.accessAvailabilityReport }
@@ -231,7 +230,8 @@ def N4Session.addAccess (s : N4Session) (far : Nat) (report : Bool) : N4Session 
 /-- An N4 session may control both the UPF and NW-TT, with transparent exchange
 of user plane node and port management containers, and a preconfigured User
 Plane Node ID. -/
-@[req "REQ-23501-5.8.5.1-016" "REQ-23501-5.8.5.1-017" "REQ-23501-5.8.5.1-018"]
+@[req "REQ-23501-5.8.5.1-016" "REQ-23501-5.8.5.1-017" "REQ-23501-5.8.5.1-018"
+  "REQ-23501-5.8.5.1-009"]
 structure TsnControl where
   nwtt : Bool
   userPlaneNodeId : Option Nat

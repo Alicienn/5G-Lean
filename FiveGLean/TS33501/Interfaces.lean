@@ -62,7 +62,7 @@ theorem every_interface_protected (i : Interface) :
 
 /-- Where another protection, for example physical security, is in place, the
 NDS/IP mechanism may be left unused. -/
-@[req "REQ-33501-9.9-004" "REQ-33501-9.5-002" "REQ-33501-12.3-002" "REQ-33501-9.8.2-005"]
+@[req "REQ-33501-9.9-004" "REQ-33501-12.3-002"]
 def useMechanism (i : Interface) (otherwiseProtected : Bool) : List Mechanism :=
   if otherwiseProtected && (i == .diameterGtp || i == .internal5gc || i == .interPlmnNotN32)
   then [] else mandatory i
@@ -86,7 +86,7 @@ structure PeerCheck where
   chainValid : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-9.2-004" "REQ-33501-9.2-005" "REQ-33501-9.4-004" "REQ-33501-9.4-005"]
+@[req "REQ-33501-9.2-005" "REQ-33501-9.4-005"]
 def acceptPeer (allowed : List String) (c : PeerCheck) : Bool :=
   c.chainValid && allowed.contains c.certificateIdentity
 
@@ -94,7 +94,7 @@ def acceptPeer (allowed : List String) (c : PeerCheck) : Bool :=
 def mutualAuthentication (allowedA allowedB : List String) (a b : PeerCheck) : Bool :=
   acceptPeer allowedB a && acceptPeer allowedA b
 
-@[req "REQ-33501-9.8.3-003" "REQ-33501-9.8.3-004" "REQ-33501-9.8.3-005"]
+@[req "REQ-33501-9.8.3-004" "REQ-33501-9.8.3-005"]
 theorem mutual_needs_both (x y : List String) (a b : PeerCheck)
     (h : mutualAuthentication x y a b = true) : a.chainValid = true ∧ b.chainValid = true := by
   simp [mutualAuthentication, acceptPeer] at h

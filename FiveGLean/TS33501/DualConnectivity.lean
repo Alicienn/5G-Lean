@@ -322,7 +322,7 @@ theorem access_keys_match (k : Octets) (l l' : ScpacList) (e i : UInt8) (v : Nat
 
 /-- The SN also gets the capabilities and UP policy, possibly the MN's
 decision. -/
-@[req "REQ-33501-6.10.2.4.4-001" "REQ-33501-6.10.2.4.4-002" "REQ-33501-6.10.2.4.4-003" "REQ-33501-6.10.2.1-009"]
+@[req "REQ-33501-6.10.2.4.4-001" "REQ-33501-6.10.2.4.4-002" "REQ-33501-6.10.2.4.4-003"]
 def scpacSnInfo (caps : UeSecurityCapabilities) (p : UpPolicy) (d : Option UpActivation) :
     UeSecurityCapabilities × UpPolicy × Option UpActivation := (caps, p, d)
 

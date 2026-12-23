@@ -331,6 +331,7 @@ theorem deleteSession_usage (s : Store RxSession) (id : String) (x : RxSession) 
 /-! ## Updating an AS session with required QoS (clause 4.4.13) -/
 
 /-- Time period and traffic volume for sponsored data connectivity are optional. -/
+@[req "REQ-29122-4.4.13-003"]
 structure QosBody where
   scsAsId : Option String
   ueIp : Option String
@@ -342,7 +343,7 @@ structure QosBody where
   volume : Option Nat := none
   deriving Repr, DecidableEq
 
-@[req "REQ-29122-4.4.13-001", req "REQ-29122-4.4.13-002", req "REQ-29122-4.4.13-003"]
+@[req "REQ-29122-4.4.13-001", req "REQ-29122-4.4.13-002"]
 def QosBody.ok (features : List String) (b : QosBody) : Bool :=
   b.scsAsId.isSome && b.ueIp.isSome && flowsOk features b.flows b.appId &&
     b.qosReference.isSome && b.notificationDestination.isSome

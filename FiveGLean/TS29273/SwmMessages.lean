@@ -143,7 +143,7 @@ theorem der_terminal (c : EpdgContext) : (buildDer c).terminal = c.imei := rfl
 
 /-- An ePDG that supports emergency services sets the Emergency-Indication bit when the UE asked
 for an emergency session. -/
-@[req "REQ-29273-7.1.2.1.1-045" "REQ-29273-7.1.2.1.1-046"]
+@[req "REQ-29273-7.1.2.1.1-045"]
 theorem der_emergency (c : EpdgContext) : (buildDer c).emergencyIndication = true ↔
     c.emergencySupport = true ∧ c.emergency = true := by
   simp [buildDer]
@@ -256,7 +256,7 @@ theorem dea_identity (c : AnswerContext) : (buildDea c).userName = c.nai ∧
     (buildDea c).eapPayload = c.eap := ⟨rfl, rfl⟩
 
 /-- The Master-Session-Key protects the user to ePDG exchange and is sent on success only. -/
-@[req "REQ-29273-7.1.2.1.1-051" "REQ-29273-7.1.2.1.1-052" "REQ-29273-7.1.2.1.1-053"]
+@[req "REQ-29273-7.1.2.1.1-051" "REQ-29273-7.1.2.1.1-052"]
 theorem dea_msk (c : AnswerContext) :
     (buildDea c).masterSessionKey = some c.msk ↔ c.result = .success := by
   by_cases h : c.result = .success <;> simp [buildDea, h]
@@ -352,7 +352,7 @@ def identityUsers : List String :=
 theorem identity_users : identityUsers.length = 2 ∧
     "MAG: MN-ID in PBU (PMIP S2b)" ∈ identityUsers := by decide
 
-@[req "REQ-29273-7.1.2.1.1-087" "REQ-29273-7.1.2.1.1-088" "REQ-29273-7.1.2.1.1-089"]
+@[req "REQ-29273-7.1.2.1.1-087" "REQ-29273-7.1.2.1.1-089"]
 theorem dea_sgw_location (c : AnswerContext) (g : String)
     (h : (buildDea c).servingGw = some g) : c.result = .success ∧
       (buildDea c).wlanLocation = c.wlanLocation := by

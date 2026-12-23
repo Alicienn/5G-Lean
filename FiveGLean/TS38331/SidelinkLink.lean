@@ -54,8 +54,13 @@ that was applied. -/
 def information (own : Capabilities) (filter : List Nat) (room : Nat) : Information :=
   ⟨(candidates own.combinations filter).take room, filter⟩
 
-/-- No reported combination uses a band that was not asked for. -/
+/-- The single answer handed to lower layers. -/
 @[req "REQ-38331-5.8.9.2.4-006"]
+def submittedInformation (own : Capabilities) (filter : List Nat) (room : Nat) :
+    List Information :=
+  [information own filter room]
+
+/-- No reported combination uses a band that was not asked for. -/
 theorem reported_within_filter (own : Capabilities) (filter : List Nat) (room : Nat) :
     ∀ c ∈ (information own filter room).combinations, ∀ b ∈ c, b ∈ filter := by
   intro c hc b hb

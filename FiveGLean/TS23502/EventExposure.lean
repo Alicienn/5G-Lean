@@ -255,8 +255,7 @@ structure Reachability where
 
 /-- Loss of connectivity may carry the Maximum Detection Time; reachability may
 carry latency, response time, suggested packets and idle status. -/
-@[req "REQ-23502-4.15.3.2.3-017" "REQ-23502-4.15.3.2.3-018" "REQ-23502-4.15.3.2.3-019"
-  "REQ-23502-4.15.3.2.3-020"]
+@[req "REQ-23502-4.15.3.2.3-017" "REQ-23502-4.15.3.2.3-018" "REQ-23502-4.15.3.2.3-019"]
 def udmToAmf (r : Reachability) : Option Nat := r.maxResponse
 
 /-- Subscribed timers of one UE at the UDM. -/

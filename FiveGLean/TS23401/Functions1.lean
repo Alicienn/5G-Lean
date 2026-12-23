@@ -248,8 +248,7 @@ theorem deactivation_leaves_ratRelated (e : Bool) (c : IsrLoss) :
   cases e <;> simp [localDeactivationTin]
 
 /-- The exception for CS fallback can be configured by device management or provisioning. -/
-@[req "REQ-23401-4.3.5.6-017" "REQ-23401-4.3.5.6-018" "REQ-23401-4.3.5.6-019"
-  "REQ-23401-4.3.5.6-020"]
+@[req "REQ-23401-4.3.5.6-018" "REQ-23401-4.3.5.6-019" "REQ-23401-4.3.5.6-020"]
 def appliesLauException (configured : Bool) : Bool := configured
 
 /-- When one RAT is lost (its Deactivate ISR timer expires) the TIN names the remaining RAT. -/
@@ -304,6 +303,7 @@ def voicePreferenceIncluded (csfbOrIms nbIot : Bool) : Bool := csfbOrIms && !nbI
 /-! ## CIoT capability negotiation (clause 4.3.5.10) -/
 
 /-- CIoT behaviour flags, used both for UE and network indications. -/
+@[req "REQ-23401-4.3.5.10-008"]
 structure CiotBehaviour where
   controlPlane : Bool
   userPlane : Bool
@@ -335,7 +335,7 @@ compression. -/
   "REQ-23401-4.3.5.10-007"]
 def mmeIndications (b : CiotBehaviour) : CiotBehaviour := closeUserPlane b
 
-@[req "REQ-23401-4.3.5.10-008" "REQ-23401-4.3.5.10-009" "REQ-23401-4.3.5.10-010"]
+@[req "REQ-23401-4.3.5.10-009" "REQ-23401-4.3.5.10-010"]
 def supportsDataTransfer (b : CiotBehaviour) : Bool := b.controlPlane || b.s1uData
 
 /-- NB-IoT UEs always support control plane CIoT, and the MME includes it in NAS accepts for
