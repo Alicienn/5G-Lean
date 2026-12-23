@@ -26,22 +26,47 @@ structure RegistrationMiscContext where
   deriving DecidableEq, Repr
 
 /-- PEI obtained during security establishment when it is needed for an initial registration. -/
-@[req "REQ-23502-4.2.2.2.1-001" "REQ-23502-4.2.2.2.1-002"]
+@[req "REQ-23502-4.2.2.2.1-002"]
 def retrievePeiDuringRegistration (c : RegistrationMiscContext) : Bool :=
   c.initialRegistration && c.peiNeeded
 
-/-- Whether an operator performs an optional equipment identity check. -/
+/-- Where the AMF operator may send the PEI for a check. -/
+structure EirCheck where
+  /-- The PEI to check. -/
+  pei : Nat
+  deriving DecidableEq, Repr
+
+/-- The AMF operator may check the PEI with an EIR. -/
 @[req "REQ-23502-4.2.2.2.1-003"]
-def operatorChecksPei (operatorChoosesCheck : Bool) : Bool := operatorChoosesCheck
+def operatorEirCheck (operatorChecks : Bool) (pei : Nat) : Option EirCheck :=
+  if operatorChecks then some ⟨pei⟩ else none
 
-/-- Send an available PEI to the UDM to keep its stored association current. -/
+/-- The Nudm_UECM_Registration request of the AMF. -/
+structure UecmRegistration where
+  /-- The registering AMF. -/
+  amfId : Nat
+  /-- The PEI, when the AMF retrieved it from the UE or from another AMF. -/
+  pei : Option Nat
+  deriving DecidableEq, Repr
+
+/-- A PEI the AMF retrieved (from the UE or another AMF) is provided to the UDM in
+Nudm_UECM_Registration, so that the UDM has the latest PEI. -/
 @[req "REQ-23502-4.2.2.2.1-004"]
-def peiForUdm (c : RegistrationMiscContext) : Option Nat :=
-  if c.peiRetrieved then some 1 else none
+def amfUecmRegistration (amfId : Nat) (retrievedPei : Option Nat) : UecmRegistration :=
+  ⟨amfId, retrievedPei⟩
 
-/-- Whether the UDM stores a received PEI update in the UDR. -/
+/-- A Nudr_SDM_Update request storing the PEI of a subscriber. -/
+structure PeiUpdate where
+  /-- The subscriber. -/
+  supi : Nat
+  /-- The PEI. -/
+  pei : Nat
+  deriving DecidableEq, Repr
+
+/-- The UDM may store the PEI in the UDR by Nudr_SDM_Update. -/
 @[req "REQ-23502-4.2.2.2.1-005"]
-def udmStoresPeiInUdr (udmChoosesStorage : Bool) : Bool := udmChoosesStorage
+def udmPeiUpdate (udmStores : Bool) (supi pei : Nat) : Option PeiUpdate :=
+  if udmStores then some ⟨supi, pei⟩ else none
 
 /-! ## AMF re-allocation -/
 
@@ -66,8 +91,7 @@ structure RerouteContext where
   deriving DecidableEq, Repr
 
 /-- Select a safe AMF re-allocation route from registration and discovery facts. -/
-@[req "REQ-23502-4.2.2.2.3-001" "REQ-23502-4.2.2.2.3-002"
-  "REQ-23502-4.2.2.2.3-010" "REQ-23502-4.2.2.2.3-011"]
+@[req "REQ-23502-4.2.2.2.3-001" "REQ-23502-4.2.2.2.3-010"]
 def selectRegistrationReroute (c : RerouteContext) : RegistrationReroute :=
   if !c.rerouteNeeded then .keepAtInitialAmf
   else if c.securityAssociationEstablished then .forwardDirectly
@@ -76,13 +100,60 @@ def selectRegistrationReroute (c : RerouteContext) : RegistrationReroute :=
     .forwardViaRan
   else .forwardDirectly
 
-/-- Slice subscription information can be obtained from the UDR. -/
-@[req "REQ-23502-4.2.2.2.3-003"]
-def subscriptionMayComeFromUdr (configured : Bool) : Bool := configured
+/-- Whether a step of the re-allocation call flow is performed when the AMF skips steps 2
+and 3 (`skipTwoAndThree`). -/
+@[req "REQ-23502-4.2.2.2.3-002"]
+def rerouteStepPerformed (skipTwoAndThree : Bool) (step : Nat) : Bool :=
+  !(skipTwoAndThree && (step == 2 || step == 3))
 
-/-- Whether a disaster roaming indication accompanies a subscription request. -/
+/-- The N2 reroute request sent through the (R)AN (step 7(B)). -/
+structure RerouteViaRanRequest where
+  /-- Allowed NSSAI. -/
+  allowedNssai : List Nat
+  /-- Optional Partially Allowed NSSAI. -/
+  partiallyAllowedNssai : List Nat := []
+  /-- The target AMF Set, for the (R)AN to select the AMF. -/
+  amfSet : Nat
+  deriving DecidableEq, Repr
+
+/-- An initial AMF outside the target AMF Set that cannot get candidate AMFs from the NRF
+reroutes through the (R)AN, with the Allowed NSSAI, optionally the Partially Allowed NSSAI
+and the AMF Set, unless a security association with the UE has been established. -/
+@[req "REQ-23502-4.2.2.2.3-011"]
+def rerouteViaRanRequest (c : RerouteContext) (allowed partly : List Nat) (amfSet : Nat) :
+    Option RerouteViaRanRequest :=
+  if !c.initialAmfInTargetSet && !c.candidateAmfAvailable &&
+      !c.securityAssociationEstablished then
+    some ⟨allowed, partly, amfSet⟩
+  else none
+
+/-- A Nudr_DM_Query of the UDM. -/
+structure SliceSubscriptionQuery where
+  /-- The subscriber. -/
+  supi : Nat
+  deriving DecidableEq, Repr
+
+/-- The UDM may get the Slice Selection Subscription data from the UDR by
+Nudr_DM_Query(SUPI, Slice Selection Subscription data). -/
+@[req "REQ-23502-4.2.2.2.3-003"]
+def udmSliceSubscriptionQuery (fromUdr : Bool) (supi : Nat) :
+    Option SliceSubscriptionQuery :=
+  if fromUdr then some ⟨supi⟩ else none
+
+/-- The Nudm_SDM_Get request for the Slice Selection Subscription data. -/
+structure SliceSubscriptionGet where
+  /-- The subscriber. -/
+  supi : Nat
+  /-- Indication of Disaster Roaming service. -/
+  disasterRoaming : Bool
+  deriving DecidableEq, Repr
+
+/-- For a Disaster Roaming Registration the AMF may provide the indication of Disaster
+Roaming service to the UDM. -/
 @[req "REQ-23502-4.2.2.2.3-004"]
-def sendDisasterRoamingIndication (disasterRoaming : Bool) : Bool := disasterRoaming
+def amfSliceSubscriptionGet (supi : Nat) (disasterRegistration provide : Bool) :
+    SliceSubscriptionGet :=
+  ⟨supi, disasterRegistration && provide⟩
 
 /-- Optional information returned by the NSSF during slice selection. -/
 structure NssfOptionalReturn where
@@ -95,10 +166,16 @@ structure NssfOptionalReturn where
 
 /-- Package the optional NSSF information returned for selected slices. -/
 @[req "REQ-23502-4.2.2.2.3-005" "REQ-23502-4.2.2.2.3-006"
-  "REQ-23502-4.2.2.2.3-007" "REQ-23502-4.2.2.2.3-008"]
+  "REQ-23502-4.2.2.2.3-008"]
 def nssfOptionalReturn (nsi nrf rejected configured mapping : Option Nat) : NssfOptionalReturn :=
   { nsiIds := nsi.toList, nrfIds := nrf.toList, rejectedSlices := rejected.toList,
     configuredNssai := configured, configuredNssaiMapping := mapping }
+
+/-- The NSSF may also return the rejection cause of each S-NSSAI not included in the Allowed
+NSSAI: pairs of S-NSSAI and cause. -/
+@[req "REQ-23502-4.2.2.2.3-007"]
+def nssfRejections (requested allowed : List Nat) (cause : Nat → Nat) : List (Nat × Nat) :=
+  (requested.filter fun s => !allowed.contains s).map fun s => (s, cause s)
 
 /-- Candidate AMF service-discovery details. -/
 structure CandidateAmfServices where
@@ -148,13 +225,16 @@ def onboardingIndicationRequired (r : OnboardingRequest) : Bool :=
   | .periodicUpdate => false
 
 /-- Check that onboarding registration presents a SUCI from default UE credentials. -/
-@[req "REQ-23502-4.2.2.2.4-005"]
 def onboardingSuciPresent (r : OnboardingRequest) : Bool :=
   r.kind == .initialOnboarding && r.hasDefaultCredentialSuci
 
+/-- An SNPN Onboarding Registration includes a SUCI generated from a SUPI derived from
+Default UE Credentials. -/
+@[req "REQ-23502-4.2.2.2.4-005"]
+def onboardingRequestValid (r : OnboardingRequest) : Bool :=
+  r.kind != .initialOnboarding || r.hasDefaultCredentialSuci
+
 /-- Access procedures supported for onboarding registration. -/
-@[req "REQ-23502-4.2.2.2.4-001" "REQ-23502-4.2.2.2.4-002"
-  "REQ-23502-4.2.2.2.4-003"]
 def onboardingAccessSupported (access : Access) : Bool :=
   match access with
   | .threeGpp | .nonThreeGpp => true
@@ -169,10 +249,20 @@ structure OnboardingAmfContext where
 def acceptOnboarding : OnboardingAmfContext :=
   { registeredForOnboarding := true, locallyRestrictedToOnboarding := true }
 
-/-- Optional implementation-specific timer for an accepted onboarding registration. -/
-@[req "REQ-23502-4.2.2.2.4-007" "REQ-23502-4.2.2.2.4-008"]
-def onboardingDeregistrationTimer (accepted policyStartsTimer : Bool) : Option Nat :=
-  if accepted && policyStartsTimer then some 1 else none
+/-- Once the registration succeeded, the new AMF may start a deregistration timer of the
+implementation-specific value `timer` if the UE context says the UE is registered for
+onboarding. -/
+@[req "REQ-23502-4.2.2.2.4-007"]
+def timerAfterContextTransfer (completed registeredForOnboarding starts : Bool) (timer : Nat) :
+    Option Nat :=
+  if completed && registeredForOnboarding && starts then some timer else none
+
+/-- On a Registration Request of type "SNPN Onboarding" the AMF may, based on ON-SNPN
+policies, start the deregistration timer configured for UE Onboarding. -/
+@[req "REQ-23502-4.2.2.2.4-008"]
+def onboardingDeregistrationTimer (r : OnboardingRequest) (policyStarts : Bool)
+    (configured : Nat) : Option Nat :=
+  if r.kind == .initialOnboarding && policyStarts then some configured else none
 
 /-- PVS locations delivered through the authentication path. -/
 structure PvsLocations where
@@ -201,20 +291,47 @@ inductive ReachabilityRequestResult where
   | discarded
   deriving DecidableEq, Repr
 
+/-- A service-related entity may subscribe in the UDM to the UE Reachability and the UE
+Reachability for SMS delivery events. -/
+@[req "REQ-23502-4.2.5.2-001"]
+def udmSubscribable : ReachabilityEvent → Bool
+  | .ueReachableForDl | .smsDelivery => true
+  | .ueReachabilityStatusChange => false
+
 /-- UDM response to a reachability subscription request. -/
-@[req "REQ-23502-4.2.5.2-001" "REQ-23502-4.2.5.2-003"]
+@[req "REQ-23502-4.2.5.2-003"]
 def authorizeReachabilityRequest (authorized knownEntity : Bool) : ReachabilityRequestResult :=
   if authorized then .accepted
   else if knownEntity then .rejected
   else .discarded
 
-/-- Retrieve the configured authorized NF identities used for reachability authorization. -/
-@[req "REQ-23502-4.2.5.2-002"]
-def retrieveAuthorizedReachabilityNfs (udrLookupConfigured : Bool) : Bool := udrLookupConfigured
+/-- The UDM's query to the UDR for the NFs that the HPLMN authorizes to request
+reachability notifications for a UE. -/
+structure AuthorizedNfQuery where
+  /-- The subscriber. -/
+  supi : Nat
+  deriving DecidableEq, Repr
 
-/-- Whether an NF directly subscribes to AMF reachability status changes. -/
+/-- The UDM may retrieve from the UDR the list of NF IDs authorized by the HPLMN to request
+notifications on this UE's reachability. `none`: it does not. -/
+@[req "REQ-23502-4.2.5.2-002"]
+def udmAuthorizedNfQuery (retrieve : Bool) (supi : Nat) : Option AuthorizedNfQuery :=
+  if retrieve then some ⟨supi⟩ else none
+
+/-- A Namf_EventExposure_Subscribe request. -/
+structure AmfSubscribe where
+  /-- The subscribing NF. -/
+  nf : Nat
+  /-- The subscriber. -/
+  supi : Nat
+  /-- The subscribed event. -/
+  event : ReachabilityEvent
+  deriving DecidableEq, Repr
+
+/-- An NF (e.g. SMF) may subscribe to the UE reachability status change event at the AMF. -/
 @[req "REQ-23502-4.2.5.2-004"]
-def nfSubscribesToAmfReachability (nfRequestsSubscription : Bool) : Bool := nfRequestsSubscription
+def nfSubscribeToAmf (nf supi : Nat) : AmfSubscribe :=
+  ⟨nf, supi, .ueReachabilityStatusChange⟩
 
 /-- Whether reachability notifications are sent directly by the AMF to an NF. -/
 @[req "REQ-23502-4.2.5.2-005" "REQ-23502-4.2.5.2-006"]

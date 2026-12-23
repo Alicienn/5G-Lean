@@ -162,6 +162,23 @@ def part1Pusch : List Entry :=
     ⟨.combination, .logNL, [.severalCombinations], .any, .none, .all⟩,
     ⟨.totalNonZero, .t8to9A, [.reported], .any, .none, .all⟩]
 
+/-- The resource bitmap condition: more than one CSI-RS resource (`N_TRP > 1`) and
+`restrictedCMR-Selection` configured to OFF. -/
+def trpBitmapCondition (nTrp : Nat) (restrictedCmrOff : Bool) : Bool :=
+  decide (1 < nTrp) && restrictedCmrOff
+
+/-- Table 6.3.2.1.2-3, row 7: the indicator of the selected CSI-RS resources is a bitmap of
+`N_TRP` bits, in CSI part 1 only if `N_TRP > 1` and `restrictedCMR-Selection` is configured to
+OFF. -/
+@[req "REQ-38212-6.3.2.1.2-1539"]
+theorem resourceBitmap_row (holds : Cond → Bool) (nTrp : Nat) (restrictedCmrOff : Bool)
+    (h : holds .severalTrps = trpBitmapCondition nTrp restrictedCmrOff) :
+    (∀ nL, Widths.ownBits nTrp nL .bitmapTrp = some nTrp) ∧
+    (⟨.resourceBitmap, .bitmapTrp, [.severalTrps], .any, .none, .all⟩ ∈ present holds part1Pusch ↔
+      1 < nTrp ∧ restrictedCmrOff = true) := by
+  refine ⟨fun _ => rfl, ?_⟩
+  simp [present, part1Pusch, h, trpBitmapCondition]
+
 /-- Tables -9A and -3A, `csi-ReportMode = Mode 1`: the resource pair, then the single-TRP
 hypotheses of one or two CRIs. -/
 def part1ModeOne : List Entry :=

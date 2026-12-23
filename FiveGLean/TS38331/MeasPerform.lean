@@ -70,10 +70,12 @@ structure Derivation where
   family : Family
   rs : Rs
   perBeam : Bool
+  /-- Measured on `servingCellMO-OD` rather than `servingCellMO`. -/
+  onDemandObject : Bool := false
   deriving Repr, DecidableEq
 
 private def derive (f : Family) (rs : Rs) (beams : Bool) : List Derivation :=
-  (if beams then [⟨f, rs, true⟩] else []) ++ [⟨f, rs, false⟩]
+  (if beams then [⟨f, rs, true, false⟩] else []) ++ [⟨f, rs, false, false⟩]
 
 private def both (f : Family) (w : Wants) : List Derivation :=
   (if w.ssb then derive f .ssb w.beams else []) ++
@@ -91,7 +93,8 @@ def rsrpCsiOnly (w : Wants) : List Derivation := csi .rsrpRsrq w
 
 @[req "REQ-38331-5.5.3.1-010" "REQ-38331-5.5.3.1-011" "REQ-38331-5.5.3.1-012"
   "REQ-38331-5.5.3.1-013"]
-def rsrpOnDemand (w : Wants) : List Derivation := both .rsrpRsrq w
+def rsrpOnDemand (w : Wants) : List Derivation :=
+  (both .rsrpRsrq w).map fun d => { d with onDemandObject := true }
 
 @[req "REQ-38331-5.5.3.1-014" "REQ-38331-5.5.3.1-015" "REQ-38331-5.5.3.1-016"
   "REQ-38331-5.5.3.1-017"]
@@ -102,10 +105,11 @@ def sinrCsiOnly (w : Wants) : List Derivation := csi .sinr w
 
 @[req "REQ-38331-5.5.3.1-020" "REQ-38331-5.5.3.1-021" "REQ-38331-5.5.3.1-022"
   "REQ-38331-5.5.3.1-023"]
-def sinrOnDemand (w : Wants) : List Derivation := both .sinr w
+def sinrOnDemand (w : Wants) : List Derivation :=
+  (both .sinr w).map fun d => { d with onDemandObject := true }
 
 /-- All derivations of a serving cell; SINR only if some reporting uses it. -/
-@[req "REQ-38331-5.5.3.1-001" "REQ-38331-5.5.3.1-002"]
+@[req "REQ-38331-5.5.3.1-001"]
 def servingDerivations (c : SsbCtx) (w : Wants) (sinrWanted : Bool) : List Derivation :=
   match ssbCase c with
   | .alwaysOn => rsrpAlwaysOn w ++ if sinrWanted then sinrAlwaysOn w else []
@@ -197,27 +201,33 @@ def nrCsiRsSteps (beams : Bool) : List NeighbourStep :=
 def nrSsbSteps (beams : Bool) : List NeighbourStep :=
   (if beams then [.beamResults .ssb] else []) ++ [.cellResults .ssb]
 
-@[req "REQ-38331-5.5.3.1-034" "REQ-38331-5.5.3.1-035" "REQ-38331-5.5.3.1-036"
-  "REQ-38331-5.5.3.1-037"]
-def neighbourSteps (k : ObjectKind) (beams rssiConfigured : Bool) : List NeighbourStep :=
-  (match k with
-    | .nrCsiRs => nrCsiRsSteps beams
-    | .nrSsb => nrSsbSteps beams
-    | .eutra => [.interRatCells]
-    | .utraFdd => [.interRatCells]
-    | .relayUe => [.candidateRelays])
-    ++ if rssiConfigured then [.rssiAndOccupancy] else []
+@[req "REQ-38331-5.5.3.1-034" "REQ-38331-5.5.3.1-035" "REQ-38331-5.5.3.1-036"]
+def neighbourSteps (k : ObjectKind) (beams : Bool) : List NeighbourStep :=
+  match k with
+  | .nrCsiRs => nrCsiRsSteps beams
+  | .nrSsb => nrSsbSteps beams
+  | .eutra => [.interRatCells]
+  | .utraFdd => [.interRatCells]
+  | .relayUe => [.candidateRelays]
 
-/-- Neighbour measurements of an identity, given the gaps and the threshold. -/
+/-- Neighbour measurements of an identity. With gaps set up or not needed, the
+cells are measured when `s-MeasureConfig` allows it, and RSSI and channel
+occupancy whenever `measRSSI-ReportConfig` is configured. -/
+@[req "REQ-38331-5.5.3.1-037"]
 def identitySteps (gapOk : Bool) (s : SMeasure) (spSsb spCsi : Int) (k : ObjectKind)
     (beams rssi : Bool) : List NeighbourStep :=
-  if gapOk && sMeasureAllows s spSsb spCsi then neighbourSteps k beams rssi else []
+  if gapOk then
+    (if sMeasureAllows s spSsb spCsi then neighbourSteps k beams else [])
+      ++ if rssi then [.rssiAndOccupancy] else []
+  else []
 
-/-- A strong SpCell switches neighbour measurements off. -/
+/-- A strong SpCell switches the neighbour cell measurements off, not those of
+RSSI. -/
 theorem strong_spcell_skips (gap b r : Bool) (t spSsb spCsi : Int) (k : ObjectKind)
-    (h : t ≤ spSsb) : identitySteps gap (.ssbRsrp t) spSsb spCsi k b r = [] := by
-  have : ¬spSsb < t := by omega
-  simp [identitySteps, sMeasureAllows, this]
+    (h : t ≤ spSsb) : ∀ x ∈ identitySteps gap (.ssbRsrp t) spSsb spCsi k b r,
+      x = .rssiAndOccupancy := by
+  have hn : ¬spSsb < t := Int.not_lt.mpr h
+  cases gap <;> cases r <;> simp [identitySteps, sMeasureAllows, hn]
 
 /-! ## Relay, Rx-Tx and channel busy ratio measurements (5.5.3.1) -/
 
@@ -243,27 +253,29 @@ structure Pools where
   positioning : List Nat := []
   deriving Repr
 
-/-- The pools measured from system information. Discovery uses its own pools
-when they are given, else the communication pools. -/
+/-- The pools measured from system information, in idle or inactive or without
+dedicated pools. Discovery uses its own pools when they are given, else the
+communication pools. -/
+@[req "REQ-38331-5.5.3.1-042" "REQ-38331-5.5.3.1-043" "REQ-38331-5.5.3.1-044"
+  "REQ-38331-5.5.3.1-045"]
 def broadcastPools (s : SlServices) (p : Pools) : List Nat :=
   (if s.communication || (s.discovery && p.discovery.isEmpty) then p.normal ++ p.exceptional
    else [])
     ++ (if s.discovery && !p.discovery.isEmpty then p.discovery ++ p.exceptional else [])
     ++ (if s.positioning then p.positioning ++ p.normal ++ p.exceptional else [])
 
-@[req "REQ-38331-5.5.3.1-042" "REQ-38331-5.5.3.1-043" "REQ-38331-5.5.3.1-044"
-  "REQ-38331-5.5.3.1-045"]
-def cbrIdle (s : SlServices) (p : Pools) : List Nat := broadcastPools s p
+/-- Connected: the pools of `sl-ConfigDedicatedNR`, else those of system
+information. -/
+@[req "REQ-38331-5.5.3.1-047" "REQ-38331-5.5.3.1-048" "REQ-38331-5.5.3.1-049"
+  "REQ-38331-5.5.3.1-050"]
+def dedicatedOrBroadcast (s : SlServices) (dedicated : List Nat) (broadcast : Pools) : List Nat :=
+  if dedicated.isEmpty then broadcastPools s broadcast else dedicated
 
-/-- Connected: the configured pools and those of `tx-PoolMeas`; without
-dedicated pools, those of system information. -/
-@[req "REQ-38331-5.5.3.1-046" "REQ-38331-5.5.3.1-047"]
+/-- Connected: the pools of `tx-PoolMeas`, and the dedicated or broadcast
+ones. -/
+@[req "REQ-38331-5.5.3.1-046"]
 def cbrConnected (s : SlServices) (poolMeas dedicated : List Nat) (broadcast : Pools) : List Nat :=
-  poolMeas ++ if dedicated.isEmpty then broadcastPools s broadcast else dedicated
-
-@[req "REQ-38331-5.5.3.1-048" "REQ-38331-5.5.3.1-049" "REQ-38331-5.5.3.1-050"]
-def cbrConnectedFromSib (s : SlServices) (broadcast : Pools) : List Nat :=
-  cbrConnected s [] [] broadcast
+  poolMeas ++ dedicatedOrBroadcast s dedicated broadcast
 
 /-- Out of coverage: the preconfigured pools. -/
 @[req "REQ-38331-5.5.3.1-051" "REQ-38331-5.5.3.1-052" "REQ-38331-5.5.3.1-053"]
@@ -280,7 +292,6 @@ theorem no_service_no_cbr (p : Pools) : broadcastPools {} p = [] ∧ cbrPreconfi
 
 /-- `F_n = (1 - a) F_{n-1} + a M_n` with `a = num / den`; the first
 measurement initialises the filter. -/
-@[req "REQ-38331-5.5.3.2-001"]
 def l3Filter (num den : Nat) (previous : Option Int) (m : Int) : Int :=
   match previous with
   | none => m
@@ -329,6 +340,8 @@ def averagedBeams (n : Nat) (t : Int) (beams : List Int) : List Int :=
 
 /-- A cell value from beam values in decreasing order. `avg` is the average in
 linear power. -/
+@[req "REQ-38331-5.5.3.3-004" "REQ-38331-5.5.3.3-005" "REQ-38331-5.5.3.3-007"
+  "REQ-38331-5.5.3.3-008"]
 def cellValue (c : Consolidation) (avg : List Int → Int) (beams : List Int) : Option Int :=
   match beams, c.count, c.threshold with
   | [], _, _ => none
@@ -337,15 +350,15 @@ def cellValue (c : Consolidation) (avg : List Int → Int) (beams : List Int) : 
   | best :: _, some n, some t =>
     if best ≤ t then some best else some (avg (averagedBeams n t beams))
 
-@[req "REQ-38331-5.5.3.3-004" "REQ-38331-5.5.3.3-005"]
-def ssbCellValue := cellValue
-
 /-- CSI-RS resources count when listed in `csi-rs-CellMobility` of the cell. -/
 @[req "REQ-38331-5.5.3.3-006"]
 def applicableCsiRs (configured measured : List Nat) : List Nat := measured.filter configured.contains
 
-@[req "REQ-38331-5.5.3.3-007" "REQ-38331-5.5.3.3-008" "REQ-38331-5.5.3.3-009"]
-def csiRsCellValue := cellValue
+/-- A connected UE filters the cell value at layer 3. -/
+@[req "REQ-38331-5.5.3.3-009"]
+def filteredCellValue (c : Consolidation) (avg : List Int → Int) (num den : Nat)
+    (previous : Option Int) (beams : List Int) : Option Int :=
+  (cellValue c avg beams).map (l3Filter num den previous)
 
 /-- Without a threshold or a count, the cell value is the best beam. -/
 theorem cellValue_best (avg : List Int → Int) (b : Int) (l : List Int) (t : Option Int) :
@@ -361,17 +374,23 @@ theorem cellValue_low (avg : List Int → Int) (b t : Int) (n : Nat) (l : List I
 `measIdleCarrierListNR`. -/
 def idleCellValue := cellValue
 
-/-- Beam values are filtered at layer 3 per beam. -/
+private def filterEach (num den : Nat) (previous : Nat → Option Int)
+    (measured : List (Nat × Int)) : List (Nat × Int) :=
+  measured.map fun m => (m.1, l3Filter num den (previous m.1) m.2)
+
+/-- Each configured beam has its own filtered value. -/
 @[req "REQ-38331-5.5.3.3-011" "REQ-38331-5.5.3.3-012"]
-def beamValue (num den : Nat) (previous : Option Int) (measured : Int) : Int :=
-  l3Filter num den previous measured
+def beamValues (configured : List Nat) (num den : Nat) (previous : Nat → Option Int)
+    (measured : List (Nat × Int)) : List (Nat × Int) :=
+  filterEach num den previous (measured.filter fun m => configured.contains m.1)
 
 /-! ## L2 U2N Relay measurements (5.5.3.4) -/
 
-/-- The relay value from DM-RS measurements, filtered at layer 3. -/
-@[req "REQ-38331-5.5.3.4-001" "REQ-38331-5.5.3.4-003" "REQ-38331-5.5.3.4-004"]
-def relayValue (num den : Nat) (previous : Option Int) (dmrs : Int) : Int :=
-  l3Filter num den previous dmrs
+/-- The value of each relay UE from DM-RS measurements, filtered at layer 3. -/
+@[req "REQ-38331-5.5.3.4-003" "REQ-38331-5.5.3.4-004"]
+def relayValues (num den : Nat) (previous : Nat → Option Int) (dmrs : List (Nat × Int)) :
+    List (Nat × Int) :=
+  filterEach num den previous dmrs
 
 /-! ## Examples -/
 

@@ -1,0 +1,139 @@
+diff --git a/internal/control_test_engine/gnb/ngap/fault/fault.go b/internal/control_test_engine/gnb/ngap/fault/fault.go
+new file mode 100644
+index 0000000..ca584ff
+--- /dev/null
++++ b/internal/control_test_engine/gnb/ngap/fault/fault.go
+@@ -0,0 +1,65 @@
++/**
++ * SPDX-License-Identifier: Apache-2.0
++ * Added for the interop lab of 5G-Lean: handover failures that PacketRusher
++ * cannot produce. PR_HO_FAULT selects one, applied to the first handover only.
++ */
++package fault
++
++import (
++	"os"
++	"sync"
++
++	"github.com/free5gc/ngap/aper"
++	ngapType "github.com/free5gc/ngap/ie"
++	ngapmsg "github.com/free5gc/ngap/message"
++	"github.com/ishidawataru/sctp"
++	log "github.com/sirupsen/logrus"
++
++	"my5G-RANTester/internal/control_test_engine/gnb/ngap/message/sender"
++)
++
++var used sync.Map
++
++// Take reports whether the fault `mode` applies here: it is the selected one and
++// this place has not applied it yet.
++func Take(mode, place string) bool {
++	if os.Getenv("PR_HO_FAULT") != mode {
++		return false
++	}
++	_, done := used.LoadOrStore(place, true)
++	return !done
++}
++
++func cause(value aper.Enumerated) *ngapType.Cause {
++	return &ngapType.Cause{Choice: &ngapType.CauseRadioNetwork{Value: value}}
++}
++
++// Failure sends HANDOVER FAILURE (TS 38.413 8.4.2), as a target without radio
++// resources.
++func Failure(conn *sctp.SCTPConn, amfUeId int64) {
++	pdu := &ngapmsg.HandoverFailure{
++		AMFUENGAPID: &ngapType.AMFUENGAPID{Value: amfUeId},
++		Cause:       cause(ngapType.CauseRadioNetworkPresentNoRadioResourcesAvailableInTargetCell),
++	}
++	send(conn, pdu.MarshalBinary)
++}
++
++// Cancel sends HANDOVER CANCEL (TS 38.413 8.4.5) from the source.
++func Cancel(conn *sctp.SCTPConn, amfUeId, ranUeId int64, why aper.Enumerated) {
++	pdu := &ngapmsg.HandoverCancel{
++		AMFUENGAPID: &ngapType.AMFUENGAPID{Value: amfUeId},
++		RANUENGAPID: &ngapType.RANUENGAPID{Value: ranUeId},
++		Cause:       cause(why),
++	}
++	send(conn, pdu.MarshalBinary)
++}
++
++func send(conn *sctp.SCTPConn, marshal func() ([]byte, error)) {
++	msg, err := marshal()
++	if err == nil {
++		err = sender.SendToAmF(msg, conn)
++	}
++	if err != nil {
++		log.Error("[GNB][FAULT] ", err)
++	}
++}
+diff --git a/internal/control_test_engine/gnb/ngap/handler.go b/internal/control_test_engine/gnb/ngap/handler.go
+index aea002c..18eb4b7 100644
+--- a/internal/control_test_engine/gnb/ngap/handler.go
++++ b/internal/control_test_engine/gnb/ngap/handler.go
+@@ -21,6 +21,7 @@ import (
+ 	ngapType "github.com/free5gc/ngap/ie"
+ 	ngapmsg "github.com/free5gc/ngap/message"
+ 	_ "github.com/vishvananda/netlink"
++	"my5G-RANTester/internal/control_test_engine/gnb/ngap/fault"
+ 	log "my5G-RANTester/internal/log"
+ 	ngapConvert "my5G-RANTester/lib/ngap"
+ )
+@@ -1083,6 +1084,14 @@ func HandlerHandoverRequest(amf *context.GNBAmf, gnb *context.GNBContext, messag
+ 	}
+ 	prUeId := sourceToTargetContainerNgap.IndexToRFSP.Value
+ 
++	if fault.Take("refuse", "target") {
++		fault.Failure(amf.GetSCTPConn(), amfUeId)
++		return
++	}
++	if fault.Take("silent", "target") {
++		return
++	}
++
+ 	ue, err := gnb.NewGnBUe(nil, nil, prUeId, nil)
+ 	if ue == nil || err != nil {
+ 		log.Errorf("[GNB] HandoverFailure: %s", err)
+@@ -1170,6 +1179,11 @@ func HandlerHandoverCommand(amf *context.GNBAmf, gnb *context.GNBContext, messag
+ 		return
+ 	}
+ 
++	if fault.Take("cancel", "source") {
++		fault.Cancel(ue.GetSCTP(), amfUeId, ranUeId, ngapType.CauseRadioNetworkPresentHandoverCancelled)
++		return
++	}
++
+ 	newGnbRx := make(chan context.UEMessage, 1)
+ 	newGnbTx := make(chan context.UEMessage, 1)
+ 	connectionLost := make(chan struct{})
+diff --git a/internal/control_test_engine/gnb/ngap/trigger/trigger.go b/internal/control_test_engine/gnb/ngap/trigger/trigger.go
+index 30013c3..178ff27 100644
+--- a/internal/control_test_engine/gnb/ngap/trigger/trigger.go
++++ b/internal/control_test_engine/gnb/ngap/trigger/trigger.go
+@@ -6,8 +6,11 @@
+ package trigger
+ 
+ import (
++	"time"
++
+ 	"my5G-RANTester/internal/control_test_engine/gnb/context"
+ 	ueSender "my5G-RANTester/internal/control_test_engine/gnb/nas/message/sender"
++	"my5G-RANTester/internal/control_test_engine/gnb/ngap/fault"
+ 	"my5G-RANTester/internal/control_test_engine/gnb/ngap/message/ngap_control/interface_management"
+ 	"my5G-RANTester/internal/control_test_engine/gnb/ngap/message/ngap_control/pdu_session_management"
+ 	"my5G-RANTester/internal/control_test_engine/gnb/ngap/message/ngap_control/ue_context_management"
+@@ -249,4 +252,12 @@ func TriggerNgapHandover(oldGnb *context.GNBContext, newGnb *context.GNBContext,
+ 	if err != nil {
+ 		log.Error("[GNB][NGAP] Error sending Handover Required: ", err)
+ 	}
++	// TNGRELOCprep: the source gives up a target that does not answer
++	if fault.Take("silent", "source") {
++		go func() {
++			time.Sleep(2 * time.Second)
++			fault.Cancel(conn, gnbUeContext.GetAmfUeId(), gnbUeContext.GetRanUeId(),
++				ngapType.CauseRadioNetworkPresentTngrelocprepExpiry)
++		}()
++	}
+ }

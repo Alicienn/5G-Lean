@@ -127,10 +127,21 @@ def cqiTableStti (altCqiTable altCqiTable1024 : Bool) : CqiTable :=
 
 theorem no_alternative_table_uses_7231 : cqiTable false false = .table7231 := rfl
 
-/-- `startSymbol` of the EPDCCH not present: the configuration is released and
-the starting symbol comes from PCFICH (`none`). -/
+/-- Where the starting OFDM symbol of EPDCCH and of the PDSCH it schedules comes
+from. -/
+inductive EpdcchStart where
+  | configured (symbol : Nat)
+  /-- Derived from PCFICH. -/
+  | fromPcfich
+  deriving Repr, DecidableEq
+
+/-- Without `startSymbol` a stored value is released and the symbol is derived
+from PCFICH. -/
 @[req "REQ-36331-6.3.2-045"]
-def epdcchStartSymbol (field : Option Nat) : Option Nat := field
+def epdcchStartSymbol (_stored field : Option Nat) : EpdcchStart :=
+  match field with
+  | some s => .configured s
+  | none => .fromPcfich
 
 /-- Subframes where the UE monitors the EPDCCH UE-specific search space: the
 configured pattern, or every subframe without one, minus the exceptions of
@@ -164,16 +175,22 @@ def inRange (start : Nat) (range : Option Nat) (p : Nat) : Bool :=
   decide (start ≤ p ∧ p < start + rangeSize range)
 
 /-- `PhysCellIdRange`: an absent `range` is one value. -/
-@[req "REQ-36331-6.3.4-020" "REQ-36331-6.3.4-021"]
+@[req "REQ-36331-6.3.4-021"]
 def pciInRange := inRange
 
 /-- `PhysCellIdRangeNR`. -/
-@[req "REQ-36331-6.3.4-022" "REQ-36331-6.3.4-023"]
+@[req "REQ-36331-6.3.4-023"]
 def nrPciInRange := inRange
 
 /-- `PhysCellIdRangeUTRA-FDDList`, over primary scrambling codes. -/
 @[req "REQ-36331-6.3.4-024"]
 def scramblingCodeInRange := inRange
+
+/-- Several ranges, which may overlap: an identity is listed when any of them
+holds it. -/
+@[req "REQ-36331-6.3.4-020" "REQ-36331-6.3.4-022"]
+def inSomeRange (ranges : List (Nat × Option Nat)) (p : Nat) : Bool :=
+  ranges.any fun r => inRange r.1 r.2 p
 
 theorem single_value_range (s p : Nat) : inRange s none p = true ↔ p = s := by
   unfold inRange rangeSize

@@ -9,8 +9,8 @@ import FiveGLean.TS24301.PdnConnectivityReject
 Computable model of the bearer resource modification procedure: preconditions (6.5.4.1), the
 BEARER RESOURCE MODIFICATION REQUEST content (6.5.4.2), acceptance (6.5.4.3), the checks of the
 TFT by the network and the reject (6.5.4.4.1), the handling of ESM cause #26 with timer T3396
-(6.5.4.4.2), the other causes with their back-off timer (6.5.4.4.3) and the abnormal cases
-(6.5.4.5, 6.5.4.6). The back-off effects reuse the vocabulary of the PDN connectivity reject
+(6.5.4.4.2). The back-off timers and the abnormal cases are in
+`BearerModificationBackoff`. The back-off effects reuse the vocabulary of the PDN connectivity reject
 (`BackoffIe`, `BlockEnd`, `Decision`). Every `@[req]` declaration cites at most four requirements,
 all of which it encodes.
 -/
@@ -32,10 +32,29 @@ deactivated. -/
 def mayInitiateDespiteBackoff (psDataOffChange timerRunningOrDeactivated : Bool) : Bool :=
   psDataOffChange || !timerRunningOrDeactivated
 
-/-- The UE sends the request, starts T3481 and enters PROCEDURE TRANSACTION PENDING, with the EPS
-bearer identity of the traffic flow aggregate. -/
-@[req "REQ-24301-6.5.4.2-001" "REQ-24301-6.5.4.2-002"]
-def initiation (bearerId : Nat) : Bool × PtiState × Nat := (true, .pending, bearerId)
+/-- The UE side of a modification transaction. -/
+structure Txn where
+  state : PtiState
+  t3481 : Bool
+  pti : Option Nat
+  expiries : Nat := 0
+  deriving DecidableEq, Repr
+
+/-- The BEARER RESOURCE MODIFICATION REQUEST. -/
+structure ModificationRequest where
+  ebiForPacketFilter : Nat
+  deriving DecidableEq, Repr
+
+/-- The request sent and the transaction it starts. -/
+structure Initiated where
+  request : ModificationRequest
+  txn : Txn
+  deriving DecidableEq, Repr
+
+/-- The UE sends the request with the EPS bearer identity of the traffic flow aggregate, starts
+T3481 and enters PROCEDURE TRANSACTION PENDING. -/
+@[req "REQ-24301-6.5.4.2-001", req "REQ-24301-6.5.4.2-002"]
+def initiation (bearerId pti : Nat) : Initiated := ⟨⟨bearerId⟩, ⟨.pending, true, some pti, 0⟩⟩
 
 /-- TFT operation code of the request. -/
 inductive TftOp where
@@ -47,55 +66,119 @@ inductive Purpose where
   | changeGbrOnly | modifyFilters | releaseResources
   deriving DecidableEq, Repr
 
-/-- A GBR change uses "no TFT operation" with the filter identifiers; a modification uses replace
-or add; a release uses delete. -/
-@[req "REQ-24301-6.5.4.2-003" "REQ-24301-6.5.4.2-005" "REQ-24301-6.5.4.2-008"]
+/-- A modification uses replace or add and a release uses delete; a GBR change alone uses
+"no TFT operation". -/
+@[req "REQ-24301-6.5.4.2-005", req "REQ-24301-6.5.4.2-008"]
 def tftOpFor (p : Purpose) (addFilters : Bool) : TftOp :=
   match p with
   | .changeGbrOnly => .noOp
   | .modifyFilters => if addFilters then .add else .replace
   | .releaseResources => .delete
 
-/-- When the requested GBR is put in the Required traffic flow QoS IE. -/
-@[req "REQ-24301-6.5.4.2-004" "REQ-24301-6.5.4.2-007" "REQ-24301-6.5.4.2-009"]
+/-- The TFT operation of the request and the packet filter identifiers of the parameters list. -/
+structure TftRequest where
+  op : TftOp
+  filterIds : List Nat
+  deriving DecidableEq, Repr
+
+/-- A GBR change without a change of packet filters: "no TFT operation" with the identifiers of the
+filters it applies to. -/
+@[req "REQ-24301-6.5.4.2-003"]
+def gbrChange (filterIds : List Nat) : TftRequest := ⟨.noOp, filterIds⟩
+
+/-- Whether the requested GBR is put in the Required traffic flow QoS IE. -/
 def includesRequiredQos (p : Purpose) (gbrBearer wantsGbrChange releaseAll : Bool) : Bool :=
   match p with
   | .changeGbrOnly => true
   | .modifyFilters => gbrBearer && wantsGbrChange
   | .releaseResources => gbrBearer && !releaseAll
 
-/-- When adding filters, one existing packet filter identifier links the new filters. -/
-@[req "REQ-24301-6.5.4.2-006"]
-def linkingFilterCount (op : TftOp) : Nat := if op == .add then 1 else 0
+/-- The Required traffic flow QoS IE. -/
+structure RequiredQosIe where
+  qci : Nat
+  gbr : Nat
+  deriving DecidableEq, Repr
 
-/-- Header compression renegotiation, and negotiation when supported by the network. -/
-@[req "REQ-24301-6.5.4.2-010" "REQ-24301-6.5.4.2-011"]
+/-- The new GBR goes into the Required traffic flow QoS IE when the case calls for it. -/
+@[req "REQ-24301-6.5.4.2-004", req "REQ-24301-6.5.4.2-007", req "REQ-24301-6.5.4.2-009"]
+def requiredQos (p : Purpose) (gbrBearer wantsGbrChange releaseAll : Bool)
+    (currentQci newGbr : Nat) : Option RequiredQosIe :=
+  if includesRequiredQos p gbrBearer wantsGbrChange releaseAll then some ⟨currentQci, newGbr⟩
+  else none
+
+/-- When adding filters, the parameters list names one existing filter they are linked to. -/
+@[req "REQ-24301-6.5.4.2-006"]
+def linkedFilter (op : TftOp) (existing : Nat) : Option Nat :=
+  if op == .add then some existing else none
+
+/-- Header compression renegotiation when the network supports it. -/
+@[req "REQ-24301-6.5.4.2-010"]
 def includesHeaderCompression (renegotiate networkSupportsCpCiot networkSupportsHc : Bool) : Bool :=
   renegotiate && networkSupportsCpCiot && networkSupportsHc
 
+/-- What holds after an inter-system change from N1 mode to S1 mode. -/
+structure AfterN1ToS1 where
+  singleRegistration : Bool
+  interworkingWithoutN26Unsupported : Bool
+  ipPdnType : Bool
+  ueSupportsCpCiotAndHc : Bool
+  networkSupportsCpCiotAndHc : Bool
+  deriving DecidableEq, Repr
+
+/-- The request that negotiates the header compression configuration. -/
+structure HcNegotiation where
+  configuration : Nat
+  deriving DecidableEq, Repr
+
+/-- After the change, when all conditions hold, the UE sends a request with the header compression
+configuration. -/
+@[req "REQ-24301-6.5.4.2-011"]
+def negotiateAfterN1ToS1 (c : AfterN1ToS1) (configuration : Nat) : Option HcNegotiation :=
+  if c.singleRegistration && c.interworkingWithoutN26Unsupported && c.ipPdnType &&
+      c.ueSupportsCpCiotAndHc && c.networkSupportsCpCiotAndHc then
+    some ⟨configuration⟩
+  else none
+
 /-- The PS data off status is set only if the network indicated support at activation, or the PDU
 session was established in N1 mode. -/
-@[req "REQ-24301-6.5.4.2-012" "REQ-24301-6.5.4.2-013" "REQ-24301-6.5.4.2-014"]
+@[req "REQ-24301-6.5.4.2-013", req "REQ-24301-6.5.4.2-014"]
 def setsPsDataOffStatus (networkIndicatedSupport establishedInN1 : Bool) : Bool :=
   networkIndicatedSupport || establishedInN1
 
+/-- The protocol configuration options of a PS data off change carry the status only then. -/
+@[req "REQ-24301-6.5.4.2-012"]
+def psDataOffOption (networkIndicatedSupport establishedInN1 status : Bool) : Option Bool :=
+  if setsPsDataOffStatus networkIndicatedSupport establishedInN1 then some status else none
+
 /-- For a dedicated bearer at least one own uplink packet filter remains, or none of its own. -/
 @[req "REQ-24301-6.5.4.2-015"]
-def keepsUplinkFilter (ownFilters ownUplinkFilters : Nat) : Bool := ownFilters == 0 || ownUplinkFilters ≥ 1
+def keepsUplinkFilter (dedicated : Bool) (ownFilters ownUplinkFilters : Nat) : Bool :=
+  !dedicated || ownFilters == 0 || ownUplinkFilters ≥ 1
 
 /-- The QCI of the Required traffic flow QoS IE is the current one. -/
 def requiredQci (currentQci : Nat) : Nat := currentQci
 
-/-- C2 authorization over an existing USS PDN connection. -/
-structure C2Container where
-  inEpco : Bool
-  deviceId : Bool
-  c2Payload : Bool
+/-- The service-level-AA payload type. -/
+inductive C2PayloadType where
+  | c2Authorization
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-6.5.4.2-017" "REQ-24301-6.5.4.2-018" "REQ-24301-6.5.4.2-019" "REQ-24301-6.5.4.2-020"]
-def c2Container (pdnForUss : Bool) : Option C2Container :=
-  if pdnForUss then some { inEpco := true, deviceId := true, c2Payload := true } else none
+/-- The service-level-AA container of the extended protocol configuration options. -/
+structure C2Container where
+  caaLevelUavId : Nat
+  payloadType : Option C2PayloadType
+  payload : Nat
+  deriving DecidableEq, Repr
+
+/-- To authorize C2 communication over an existing USS PDN connection the request carries the
+container with the CAA level UAV ID, the payload type when provided and the payload. -/
+@[req "REQ-24301-6.5.4.2-017", req "REQ-24301-6.5.4.2-018", req "REQ-24301-6.5.4.2-019",
+  req "REQ-24301-6.5.4.2-020"]
+def c2Container (authorizesC2 ussConnection typeProvided : Bool) (caaLevelUavId payload : Nat) :
+    Option C2Container :=
+  if authorizesC2 && ussConnection then
+    some ⟨caaLevelUavId, if typeProvided then some .c2Authorization else none, payload⟩
+  else none
 
 /-- The request may be used for the NBIFOM procedures. -/
 def mayUseForNbifom (nbifom : Bool) : Bool := nbifom
@@ -109,12 +192,18 @@ structure EmptyTft where
   bearerId : Nat
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-6.5.4.2-024" "REQ-24301-6.5.4.2-025" "REQ-24301-6.5.4.2-026" "REQ-24301-6.5.4.2-027"]
-def emptyTftHeader (defaultBearerId : Nat) : EmptyTft :=
-  { length := 1, opCode := 0, eBit := false, filterCount := 0, bearerId := defaultBearerId }
+/-- When no traffic flow aggregate is needed, the IE has length 1, TFT operation code "000", E bit
+zero and no packet filter. -/
+@[req "REQ-24301-6.5.4.2-024", req "REQ-24301-6.5.4.2-025", req "REQ-24301-6.5.4.2-026",
+  req "REQ-24301-6.5.4.2-027"]
+def unneededAggregate (needed : Bool) (built : EmptyTft) (defaultBearerId : Nat) : EmptyTft :=
+  if needed then built else ⟨1, 0, false, 0, defaultBearerId⟩
 
-@[req "REQ-24301-6.5.4.2-028" "REQ-24301-6.5.4.2-029"]
-def emptyTftBearer (t : EmptyTft) : Nat × Nat := (t.filterCount, t.bearerId)
+/-- Its number of packet filters is zero and its bearer identity for packet filter is that of the
+default bearer. -/
+@[req "REQ-24301-6.5.4.2-028", req "REQ-24301-6.5.4.2-029"]
+def unneededBearer (needed : Bool) (built : EmptyTft) (defaultBearerId : Nat) : EmptyTft :=
+  unneededAggregate needed built defaultBearerId
 
 /-! ## 6.5.4.3 Accepted by the network -/
 
@@ -133,38 +222,54 @@ def acceptedProcedure (needsNewBearer releasesBearer headerCompressionOnly : Boo
 /-- A release leaving only uplink filters may lead to deactivation of the bearer. -/
 def mayDeactivate (onlyUplinkFiltersLeft : Bool) : Bool := onlyUplinkFiltersLeft
 
-/-- A network request with the same PTI stops T3481 and ends the transaction; the PTI should not
-be released at once. -/
-@[req "REQ-24301-6.5.4.3-004" "REQ-24301-6.5.4.3-005"]
-def onNetworkRequest (ptiMatches : Bool) : Option (PtiState × Bool) :=
-  if ptiMatches then some (.inactive, true) else none
+/-- A network request with the PTI of the transaction stops T3481 and ends it; the PTI is not
+released at once. -/
+@[req "REQ-24301-6.5.4.3-004", req "REQ-24301-6.5.4.3-005"]
+def onNetworkRequest (u : Txn) (pti : Nat) : Option Txn :=
+  if u.pti = some pti then some { u with state := .inactive, t3481 := false } else none
 
-/-- A dedicated activation uses an unused EPS bearer identity; the clause for each request type
-then applies. -/
-@[req "REQ-24301-6.5.4.3-006" "REQ-24301-6.5.4.3-007" "REQ-24301-6.5.4.3-008" "REQ-24301-6.5.4.3-009"]
-def handlingClause (p : NetworkProcedure) (bearerIdInUse : Bool) : Option String :=
-  match p with
-  | .activateDedicated => if bearerIdInUse then none else some "6.4.2"
-  | .modify => some "6.4.3"
-  | .deactivate => some "6.4.4"
+/-- The UE checks that the identity of a dedicated activation request is not used by any bearer
+context. -/
+@[req "REQ-24301-6.5.4.3-006"]
+def dedicatedEbiUnused (usedEbis : List Nat) (ebi : Nat) : Bool := !usedEbis.contains ebi
 
-/-- After a new dedicated bearer, the network may delete the replaced filters of the old bearer,
-with the PTI "no procedure transaction identity assigned". -/
-@[req "REQ-24301-6.5.4.3-010" "REQ-24301-6.5.4.3-011"]
-def cleanupModification (newBearerActivated : Bool) : Option Nat :=
-  if newBearerActivated then some 0 else none
+/-- The MODIFY EPS BEARER CONTEXT REQUEST that removes replaced packet filters. -/
+structure CleanupModify where
+  pti : Nat
+  deletedFilters : List Nat
+  deriving DecidableEq, Repr
+
+/-- After a successful dedicated activation the network may delete the filters the UE indicated and
+for which it created new ones, with PTI "no procedure transaction identity assigned". -/
+@[req "REQ-24301-6.5.4.3-010", req "REQ-24301-6.5.4.3-011"]
+def cleanupModification (dedicatedActivated : Bool) (indicatedByUe createdNew : List Nat) :
+    Option CleanupModify :=
+  if dedicatedActivated then some ⟨0, indicatedByUe.filter fun f => createdNew.contains f⟩
+  else none
 
 /-! ## 6.5.4.4.1 Reject and TFT checks by the network -/
 
-/-- Network content of a reject. -/
-@[req "REQ-24301-6.5.4.4.1-001" "REQ-24301-6.5.4.4.1-002"]
-def rejectContent (cannotAccept : Bool) (pti cause : Nat) : Option (Nat × Nat) :=
-  if cannotAccept then some (pti, cause) else none
+/-- A BEARER RESOURCE MODIFICATION REJECT. -/
+structure ModificationReject where
+  pti : Nat
+  cause : Nat
+  backoff : Option Nat := none
+  reattempt : Option ReattemptIndicator := none
+  deriving DecidableEq, Repr
 
-/-- LIPA and SIPTO at the local network PDN connections: #60; an unavailable TFT is rejected. -/
-@[req "REQ-24301-6.5.4.4.1-003" "REQ-24301-6.5.4.4.1-004"]
-def rejectForConnection (lipaOrSipto tftAvailable : Bool) : Option (Option Nat) :=
-  if lipaOrSipto then some (some 60) else if !tftAvailable then some none else none
+/-- A request that cannot be accepted is rejected with the PTI and the cause. -/
+@[req "REQ-24301-6.5.4.4.1-001", req "REQ-24301-6.5.4.4.1-002"]
+def rejectContent (cannotAccept : Bool) (pti cause : Nat) : Option ModificationReject :=
+  if cannotAccept then some { pti, cause } else none
+
+/-- LIPA and SIPTO at the local network PDN connections are rejected with #60, and so is, with its
+own cause, a request whose new TFT is not available. -/
+@[req "REQ-24301-6.5.4.4.1-003", req "REQ-24301-6.5.4.4.1-004"]
+def rejectForConnection (lipaOrSipto tftAvailable : Bool) (pti cause : Nat) :
+    Option ModificationReject :=
+  if lipaOrSipto then some { pti, cause := 60 }
+  else if !tftAvailable then some { pti, cause }
+  else none
 
 /-- Semantic errors in TFT operations (case a). -/
 inductive OpError where
@@ -181,37 +286,70 @@ inductive TftOutcome where
   | deleteTftThenDeactivate
   deriving DecidableEq, Repr
 
-/-- Case 1 is rejected with #41; case 2 becomes "delete existing TFT" for a delete and "create new
-TFT" for a replace or add. -/
-@[req "REQ-24301-6.5.4.4.1-005" "REQ-24301-6.5.4.4.1-006" "REQ-24301-6.5.4.4.1-007"]
+/-- Case 1 is rejected with #41; case 2 becomes "create new TFT" for a replace or add. -/
+@[req "REQ-24301-6.5.4.4.1-005", req "REQ-24301-6.5.4.4.1-007"]
 def semanticOpOutcome (e : OpError) (op : TftOp) : Option TftOutcome :=
   match e with
   | .unknownOperation => some (.reject 41)
   | .defaultWithoutTft => some (.proceed (if op == .delete then .deleteExisting else .createNew))
   | .deleteWouldEmpty => none
 
-/-- Case 3: for a dedicated bearer the TFT is deleted and the bearer deactivated; for the default
-bearer the TFT is removed. -/
-@[req "REQ-24301-6.5.4.4.1-008" "REQ-24301-6.5.4.4.1-009" "REQ-24301-6.5.4.4.1-010"]
+/-- After the deletion of the last filters of a dedicated bearer the bearer is deactivated; for the
+default bearer the TFT is removed. -/
+@[req "REQ-24301-6.5.4.4.1-009"]
 def deleteWouldEmptyOutcome (dedicatedBearer : Bool) : TftOutcome :=
   if dedicatedBearer then .deleteTftThenDeactivate else .removeDefaultTft
+
+/-- What the network does with a request once the other checks of the TFT are done. -/
+inductive TftResult where
+  | reject (cause : Nat)
+  | modify (ebi : Nat) (op : TftOp) (filterIds : List Nat)
+  | deleteTftAndDeactivate
+  | removeTft (ebi : Nat)
+  deriving DecidableEq, Repr
+
+/-- A delete on a default bearer without TFT: without a further error, a modification of that
+bearer with "delete existing TFT". -/
+@[req "REQ-24301-6.5.4.4.1-006"]
+def deleteWithoutTft (laterError : Option Nat) (ebi : Nat) : TftResult :=
+  match laterError with
+  | some cause => .reject cause
+  | none => .modify ebi .deleteExisting []
+
+/-- A delete that would empty the TFT: without a further error, the TFT of a dedicated bearer is
+deleted and the bearer deactivated, and that of the default bearer is removed. -/
+@[req "REQ-24301-6.5.4.4.1-008", req "REQ-24301-6.5.4.4.1-010"]
+def deleteLastFilters (dedicatedBearer : Bool) (laterError : Option Nat) (ebi : Nat) : TftResult :=
+  match laterError with
+  | some cause => .reject cause
+  | none => if dedicatedBearer then .deleteTftAndDeactivate else .removeTft ebi
+
+/-- A replace or delete naming a filter that does not exist is no error: without a further one, the
+filters are added, or the deletion is carried out. -/
+@[req "REQ-24301-6.5.4.4.1-011", req "REQ-24301-6.5.4.4.1-012"]
+def missingFilter (replace : Bool) (laterError : Option Nat) (ebi : Nat) (filterIds : List Nat) :
+    TftResult :=
+  match laterError with
+  | some cause => .reject cause
+  | none => .modify ebi (if replace then .add else .delete) filterIds
 
 /-- Syntactical errors in TFT operations (case b). -/
 inductive OpSyntaxError where
   | emptyFilterList | noOpWithFilters | replaceMissing | deleteMissing | otherCoding | noOpEmptyParameters
   deriving DecidableEq, Repr
 
-/-- A replace of a missing filter is turned into an add, a delete of a missing one is processed;
-the other syntactical errors of TFT operations give #42. -/
-@[req "REQ-24301-6.5.4.4.1-011" "REQ-24301-6.5.4.4.1-012" "REQ-24301-6.5.4.4.1-013"]
+/-- The syntactical errors of TFT operations other than a missing filter give #42. -/
+@[req "REQ-24301-6.5.4.4.1-013"]
 def syntaxOpOutcome : OpSyntaxError → TftOutcome
   | .replaceMissing => .proceed .add
   | .deleteMissing => .proceed .delete
   | _ => .reject 42
 
-/-- Semantic errors in packet filters give #44. -/
+/-- A packet filter that no packet can match, or a dedicated bearer left without an uplink filter,
+is rejected with #44. -/
 @[req "REQ-24301-6.5.4.4.1-014"]
-def semanticFilterCause : Nat := 44
+def semanticFilterError (ineffective dedicatedBearer noUplinkFilter : Bool) : Option Nat :=
+  if ineffective || (dedicatedBearer && noUplinkFilter) then some 44 else none
 
 /-- Duplicate precedence values: filters of dedicated bearers are deleted and those bearers
 deactivated; a default bearer filter releases the PDN connection (detach "re-attach required" for
@@ -231,144 +369,34 @@ def duplicatePrecedenceDedicated (processedOk : Bool) : PrecedenceResolution :=
 def duplicatePrecedenceDefault (lastPdn emmRegWithoutPdnSupported : Bool) : PrecedenceResolution :=
   { releasesPdnConnection := true, detachReattach := lastPdn && !emmRegWithoutPdnSupported }
 
-/-- Other syntactical errors in packet filters give #45. -/
+/-- Identical identifiers after a replace or add, and other coding errors of packet filters, are
+rejected with #45. -/
 @[req "REQ-24301-6.5.4.4.1-019"]
-def syntaxFilterCause : Nat := 45
+def syntaxFilterError (replaceOrAdd duplicateIdentifiers otherCodingError : Bool) : Option Nat :=
+  if (replaceOrAdd && duplicateIdentifiers) || otherCodingError then some 45 else none
+
+/-- The reject may carry a Back-off timer value. -/
+@[req "REQ-24301-6.5.4.4.1-020"]
+def withBackoff (r : ModificationReject) (backoff : Option Nat) : ModificationReject :=
+  { r with backoff }
 
 /-- A Back-off timer value IE may be included; #26 is not used for APN based congestion control. -/
-@[req "REQ-24301-6.5.4.4.1-020" "REQ-24301-6.5.4.4.1-021"]
+@[req "REQ-24301-6.5.4.4.1-021"]
 def rejectCauseAllowed (cause : Nat) (apnCongestionControl : Bool) : Bool := !(cause == 26 && apnCongestionControl)
 
 /-- The Re-attempt indicator may accompany a back-off timer for causes other than #26. -/
-@[req "REQ-24301-6.5.4.4.1-022" "REQ-24301-6.5.4.4.1-023"]
+@[req "REQ-24301-6.5.4.4.1-022"]
 def mayIncludeReattempt (cause : Nat) (backoffIncluded : Bool) : Bool := backoffIncluded && cause != 26
 
-/-! ## 6.5.4.4.2 ESM cause #26 -/
-
-@[req "REQ-24301-6.5.4.4.2-001"]
-def ignoresReattemptFor26 (cause : Nat) (backoffIncluded : Bool) : Bool := cause == 26 && backoffIncluded
-
-/-- Nonzero value: T3396 is stopped for the APN and restarted, blocking requests for the APN. -/
-@[req "REQ-24301-6.5.4.4.2-003"]
-def t3396ForApn (ie : BackoffIe) : Decision :=
-  if ie == .value then { startsTimer := true, blockEnd := .timerExpiryOrSwitchOffOrUsim } else {}
-
-/-- The timer for no APN, when the UE did not provide an APN. -/
-@[req "REQ-24301-6.5.4.4.2-004" "REQ-24301-6.5.4.4.2-005"]
-def t3396ForNoApn (ie : BackoffIe) (apnProvided emergencyRequest : Bool) : Decision :=
-  if ie == .value && !apnProvided && !emergencyRequest then
-    { startsTimer := true, blockEnd := .timerExpiryOrSwitchOffOrUsim }
-  else {}
-
-/-- T3396 survives PLMN and system changes; deactivated T3396 blocks until switch off or USIM
-removal, also for no APN. -/
-@[req "REQ-24301-6.5.4.4.2-006" "REQ-24301-6.5.4.4.2-007" "REQ-24301-6.5.4.4.2-008" "REQ-24301-6.5.4.4.2-009"]
-def t3396Deactivated (ie : BackoffIe) : Decision × Bool :=
-  (if ie == .deactivated then { blockEnd := .switchOffOrUsim } else {}, true)
-
-/-- A zero value stops T3396 for the APN or for no APN and allows a new request. -/
-@[req "REQ-24301-6.5.4.4.2-010" "REQ-24301-6.5.4.4.2-011"]
-def t3396Zero (ie : BackoffIe) : Decision := if ie == .zero then { mayResend := true } else {}
+/-! ## The UE after a reject: values without a timer and after a switch off -/
 
 /-- Without a back-off timer value the UE may send again (clause 6.3.5). -/
 @[req "REQ-24301-6.5.4.4.2-012"]
 def noBackoffResend (ie : BackoffIe) : Decision := if ie == .absent then { mayResend := true } else {}
 
 /-- Remaining T3396 after switch off. -/
-@[req "REQ-24301-6.5.4.4.2-013" "REQ-24301-6.5.4.4.2-014"]
+@[req "REQ-24301-6.5.4.4.2-013", req "REQ-24301-6.5.4.4.2-014"]
 def t3396AfterSwitchOn (t1 : Nat) (elapsed : Option Nat) : Option Nat :=
   FiveGLean.TS24301.Pdn.t3396AfterSwitchOn t1 elapsed true
-
-/-- A dual priority UE handles session management requests as in clause 6.5.5. -/
-@[req "REQ-24301-6.5.4.4.2-015" "REQ-24301-6.5.4.4.2-016"]
-def dualPriorityHandling (dualPriority restarted : Bool) : Bool := dualPriority && restarted
-
-/-! ## 6.5.4.4.3 Other ESM causes -/
-
-@[req "REQ-24301-6.5.4.4.3-001"]
-def otherCauseBackoffApplies (cause : Nat) (ie : BackoffIe) : Bool := cause != 26 && ie != .absent
-
-@[req "REQ-24301-6.5.4.4.3-002"]
-def backoffNonzero (ie : BackoffIe) : Decision :=
-  if ie == .value then { startsTimer := true, blockEnd := .timerExpiryOrSwitchOffOrUsim } else {}
-
-@[req "REQ-24301-6.5.4.4.3-003" "REQ-24301-6.5.4.4.3-004"]
-def backoffDeactivatedOrZero (ie : BackoffIe) : Decision :=
-  if ie == .deactivated then { blockEnd := .switchOffOrUsim }
-  else if ie == .zero then { mayResend := true } else {}
-
-@[req "REQ-24301-6.5.4.4.3-005"]
-def ignoresReattemptNoBackoff (ie : BackoffIe) : Bool := ie == .absent
-
-/-- Causes #32 and #33: SM_RetryWaitTime in the HPLMN or an equivalent home PLMN, else 12 minutes. -/
-@[req "REQ-24301-6.5.4.4.3-006" "REQ-24301-6.5.4.4.3-007" "REQ-24301-6.5.4.4.3-008"]
-def backoffForSubscriptionCauses (cause : Nat) (inHomeOrEhplmn : Bool) (retryWaitTime : Option Nat) :
-    Option Nat :=
-  if [32, 33].contains cause then
-    (if inHomeOrEhplmn then retryWaitTime else none).orElse (fun _ => some 12)
-  else none
-
-/-- No back-off timer is stopped on a PLMN or system change. -/
-@[req "REQ-24301-6.5.4.4.3-009"]
-def backoffSurvivesChange : Bool := true
-
-/-- Optionally no automatic request in a new equivalent PLMN without a Re-attempt indicator; in
-the home PLMN the configured SM_RetryAtRATChange value applies. -/
-@[req "REQ-24301-6.5.4.4.3-011" "REQ-24301-6.5.4.4.3-012"]
-def mayRefrain (cause : Nat) (indicatorIncluded newPlmnEquivalent inHomeOrEhplmn : Bool) : Bool × Bool :=
-  ([32, 33].contains cause && !indicatorIncluded && newPlmnEquivalent, inHomeOrEhplmn)
-
-/-- Equivalent PLMN re-attempt forbidden: per combination timers, for S1 only when other modes
-are allowed, otherwise for all modes. -/
-@[req "REQ-24301-6.5.4.4.3-013" "REQ-24301-6.5.4.4.3-014" "REQ-24301-6.5.4.4.3-015"]
-def equivalentPlmnTimers (ri : Option ReattemptIndicator) : Option Bool :=
-  match ri with
-  | some r => if r.equivalentPlmnAllowed then none else some r.otherRatAllowed
-  | none => none
-
-@[req "REQ-24301-6.5.4.4.3-016" "REQ-24301-6.5.4.4.3-017"]
-def blockedAfterChangeToS1 (s1NotAllowed : Bool) : BlockEnd :=
-  if s1NotAllowed then .timerExpiryOrSwitchOffOrUsim else .none
-
-@[req "REQ-24301-6.5.4.4.3-018" "REQ-24301-6.5.4.4.3-019"]
-def blockedWithMultipleTimers (timersStarted : Nat) (anyDeactivated : Bool) : BlockEnd :=
-  FiveGLean.TS24301.Pdn.blockedWithMultipleTimers timersStarted anyDeactivated
-
-/-! ## 6.5.4.5 Abnormal cases on the UE side -/
-
-/-- Action on an expiry of T3481. -/
-inductive T3481Action where
-  | resend | abort
-  deriving DecidableEq, Repr
-
-@[req "REQ-24301-6.5.4.5-001" "REQ-24301-6.5.4.5-002"]
-def onT3481Expiry (expiryCount : Nat) : T3481Action := if expiryCount ≥ 5 then .abort else .resend
-
-/-- Release of all traffic flows of the bearer: deactivate locally, and report the status with a
-tracking area update when back in E-UTRAN coverage. -/
-@[req "REQ-24301-6.5.4.5-003" "REQ-24301-6.5.4.5-004"]
-def afterAbortedRelease (releasedAll backInCoverage : Bool) : Bool × Bool :=
-  (releasedAll, releasedAll && backInCoverage)
-
-/-- #43: deactivate the bearer locally and stop T3481. -/
-@[req "REQ-24301-6.5.4.5-005"]
-def onInvalidBearerIdentity (cause : Nat) : Bool := cause == 43
-
-/-- A DEACTIVATE EPS BEARER CONTEXT REQUEST for a bearer of the procedure ends the procedure. -/
-def abortsOnDeactivation (bearerInProcedure : Bool) : Bool := bearerInProcedure
-
-/-- #31 with all flows released: local deactivation; the UE may report it with a tracking area
-update. -/
-@[req "REQ-24301-6.5.4.5-007" "REQ-24301-6.5.4.5-008"]
-def onUnspecifiedReject (cause : Nat) (releasedAll : Bool) : Bool × Bool :=
-  let local' := cause == 31 && releasedAll
-  (local', local')
-
-/-! ## 6.5.4.6 Abnormal cases on the network side -/
-
-/-- An unknown EPS bearer identity for packet filter gives #43, other failures #30. -/
-@[req "REQ-24301-6.5.4.6-001" "REQ-24301-6.5.4.6-002"]
-def networkRejectCause (bearerActive gatewayRejected : Bool) : Option Nat :=
-  if !bearerActive then some 43 else if gatewayRejected then some 30 else none
 
 end FiveGLean.TS24301.BearerMod

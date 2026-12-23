@@ -610,7 +610,8 @@ def equivalentPlmnsIe (c : AmfConfig) : Option (List Bytes) :=
 
 /-- The list of equivalent SNPNs: never in a PLMN, never for onboarding services
 in SNPN, and in an SNPN only if the ESI bit of the 5GMM capability IE is set. -/
-@[req "REQ-24501-5.5.1.2.4-016" "REQ-24501-5.5.1.2.4-017" "REQ-24501-5.5.1.2.4-018"]
+@[req "REQ-24501-5.5.1.2.4-016" "REQ-24501-5.5.1.2.4-017" "REQ-24501-5.5.1.2.4-018"
+  "REQ-24501-8.2.7.52-001"]
 def equivalentSnpnsIe (c : AmfConfig) (f : ReqFacts) : Option (List Bytes) :=
   if c.isSnpn && f.caps.esi && f.kind != .snpnOnboarding && c.includeEquivalents then
     some c.equivalentSnpns
@@ -683,7 +684,7 @@ def ladnIes (c : AmfConfig) (f : ReqFacts) (area nssai : List Bytes) :
 /-- The negotiated UE paging probability information determined by the AMF (and
 stored in the 5GMM context) when the UE supports WUS assistance information and the
 AMF accepts its use, also for an emergency registration. -/
-@[req "REQ-24501-5.5.1.2.4-032"]
+@[req "REQ-24501-5.5.1.2.4-032" "REQ-24501-8.2.7.39-002" "REQ-24501-8.2.7.39-003"]
 def wusDetermined (c : AmfConfig) (f : ReqFacts) : Option Bytes :=
   if f.caps.wusAssistance && c.wusAccepted then c.wusPaging else none
 
@@ -709,7 +710,8 @@ def lpWusStatusIe (c : AmfConfig) (f : ReqFacts) : Option Bool :=
 
 /-- The Unavailability configuration IE (satellite NG-RAN access only) and the
 UN-PER bit. -/
-@[req "REQ-24501-5.5.1.2.4-040" "REQ-24501-5.5.1.2.4-041" "REQ-24501-5.5.1.2.4-042"]
+@[req "REQ-24501-5.5.1.2.4-040" "REQ-24501-5.5.1.2.4-041" "REQ-24501-5.5.1.2.4-042"
+  "REQ-24501-8.2.7.59-001"]
 def unavailabilityIe (c : AmfConfig) (f : ReqFacts) : Option UnavailabilityConfig :=
   if f.caps.unPer && c.unPerAccepted && f.satellite then
     match c.unavailabilityDuration, c.unavailabilityStart with
@@ -727,14 +729,16 @@ def gutiIe (c : AmfConfig) : Option Bytes :=
 /-- The CAG information list IE or Extended CAG information list IE when the UE
 supports CAG and the list in the UE needs updating; the extended IE only for a UE
 supporting it. -/
-@[req "REQ-24501-5.5.1.2.4-052" "REQ-24501-5.5.1.2.4-053"]
+@[req "REQ-24501-5.5.1.2.4-052" "REQ-24501-5.5.1.2.4-053" "REQ-24501-8.2.7.36-001"
+  "REQ-24501-8.2.7.50-001"]
 def cagIe (c : AmfConfig) (f : ReqFacts) : Option CagInfo :=
   if f.caps.cag then c.cagUpdate.map fun l => { extended := f.caps.extendedCag, entries := l } else none
 
 /-- The MICO indication IE: only if requested and the AMF accepts MICO mode;
 "all PLMN registration area" and "strictly periodic registration timer" at the
 AMF's choice (the latter only if requested). -/
-@[req "REQ-24501-5.5.1.2.4-061" "REQ-24501-5.5.1.2.4-062" "REQ-24501-5.5.1.2.4-065"]
+@[req "REQ-24501-5.5.1.2.4-061" "REQ-24501-5.5.1.2.4-062" "REQ-24501-5.5.1.2.4-065"
+  "REQ-24501-8.2.7.13-001"]
 def micoIe (c : AmfConfig) (f : ReqFacts) : Option MicoIndication :=
   match f.micoRequested with
   | none => none
@@ -746,7 +750,7 @@ def micoIe (c : AmfConfig) (f : ReqFacts) : Option MicoIndication :=
 
 /-- The T3324 value IE: an active time if requested and the AMF accepts MICO mode
 and the active time. -/
-@[req "REQ-24501-5.5.1.2.4-066"]
+@[req "REQ-24501-5.5.1.2.4-066" "REQ-24501-8.2.7.30-001"]
 def t3324Ie (c : AmfConfig) (f : ReqFacts) : Option Gt :=
   match f.requestedActiveTime with
   | some v => if c.micoAccepted && c.activeTimeAccepted then some v else none
@@ -770,7 +774,8 @@ def nonThreeGppTimerIe (c : AmfConfig) (f : ReqFacts) : Option Gt :=
 
 /-- The T3447 value IE (service gap time): only for a UE supporting service gap
 control, when the value is available. -/
-@[req "REQ-24501-5.5.1.2.4-071" "REQ-24501-5.5.1.2.4-072" "REQ-24501-5.5.1.2.4-073"]
+@[req "REQ-24501-5.5.1.2.4-071" "REQ-24501-5.5.1.2.4-072" "REQ-24501-5.5.1.2.4-073"
+  "REQ-24501-8.2.7.28-001" "REQ-24501-8.2.7.28-002" "REQ-24501-8.2.7.28-003"]
 def t3447Ie (c : AmfConfig) (f : ReqFacts) : Option Gt :=
   if f.caps.serviceGap then c.serviceGapTime else none
 
@@ -786,11 +791,14 @@ the AMF activates congestion control for user data over the control plane. -/
 def t3448Ie (c : AmfConfig) (f : ReqFacts) : Option Gt :=
   if f.caps.cpCiot then c.congestionControlT3448 else none
 
-/-- The Truncated 5G-S-TMSI configuration IE: for a UE in NB-N1 mode using control
-plane CIoT 5GS optimization when the network is configured to provide it. -/
-@[req "REQ-24501-5.5.1.2.4-078"]
+/-- The Truncated 5G-S-TMSI configuration IE: for a UE in NB-N1 mode that requests control
+plane CIoT 5GS optimization, when the AMF accepts it and is configured to provide the
+configuration. -/
+@[req "REQ-24501-5.5.1.2.4-078" "REQ-24501-8.2.7.37-002" "REQ-24501-8.2.7.37-004"
+  "REQ-24501-8.2.7.37-005" "REQ-24501-8.2.7.37-001" "REQ-24501-8.2.7.37-003"]
 def truncatedIe (c : AmfConfig) (f : ReqFacts) : Option Bytes :=
-  if f.nbN1Mode && f.caps.cpCiot && c.cpCiotAccepted then c.truncatedConfiguration else none
+  if f.nbN1Mode && f.cpCiotRequested && f.caps.cpCiot && c.cpCiotAccepted then c.truncatedConfiguration
+  else none
 
 /-- The Service-level-AA container IE, for a UE that included the CAA-level UAV ID,
 has a valid aerial UE subscription, and for which the UUAA procedure is to be
@@ -799,7 +807,7 @@ valid successful UUAA result in the context the response is "successful"; withou
 one, over 3GPP access only, a UUAA-MM procedure is initiated and the pending
 indication is included (stored as pending in the UE context). -/
 @[req "REQ-24501-5.5.1.2.4-080" "REQ-24501-5.5.1.2.4-081" "REQ-24501-5.5.1.2.4-083"
-  "REQ-24501-5.5.1.2.4-084"]
+  "REQ-24501-5.5.1.2.4-084" "REQ-24501-8.2.7.41-001" "REQ-24501-8.2.7.41-002"]
 def serviceLevelAaIe (c : AmfConfig) (f : ReqFacts) : Option ServiceLevelAa :=
   if f.hasCaaUavId && c.aerialSubscriptionValid && c.uuaaDuringRegistration then
     if c.uuaaValidResult then some { pending := false, response := some [1] }
@@ -835,7 +843,7 @@ def forbiddenTaiIes (c : AmfConfig) : Option (List Bytes) × Option (List Bytes)
   else (none, none)
 
 /-- The RAN timing synchronization IE with "Reconnection requested" ("may"). -/
-@[req "REQ-24501-5.5.1.2.4-093"]
+@[req "REQ-24501-5.5.1.2.4-093" "REQ-24501-8.2.7.55-001"]
 def ranTimingIe (c : AmfConfig) (f : ReqFacts) : Option Bool :=
   if f.caps.ranTiming && c.includeRanTimingReconnect then some true else none
 
@@ -909,7 +917,9 @@ def releasesImmediately (c : AmfConfig) (f : ReqFacts) : Bool :=
 /-- The negotiated DRX parameter IEs: each included if the corresponding requested
 IE was in the request (the extended DRX IE only if the AMF accepts eDRX). -/
 @[req "REQ-24501-5.5.1.2.4-293" "REQ-24501-5.5.1.2.4-294" "REQ-24501-5.5.1.2.4-295"
-  "REQ-24501-5.5.1.2.4-296" "REQ-24501-5.5.1.2.4-297" "REQ-24501-5.5.1.2.4-298"]
+  "REQ-24501-5.5.1.2.4-296" "REQ-24501-5.5.1.2.4-297" "REQ-24501-5.5.1.2.4-298"
+  "REQ-24501-8.2.7.27-001" "REQ-24501-8.2.7.27-002" "REQ-24501-8.2.7.27-003"
+  "REQ-24501-8.2.7.38-001"]
 def drxIes (c : AmfConfig) (f : ReqFacts) : Option Bytes × Option Bytes × Option Bytes :=
   ((f.requestedDrx.bind fun r => some (c.negotiatedDrx.getD r)),
    (f.requestedNbN1Drx.bind fun r => some (c.negotiatedNbN1Drx.getD r)),
@@ -1064,7 +1074,8 @@ NSSAI. -/
   "REQ-24501-5.5.1.2.4-178" "REQ-24501-5.5.1.2.4-202" "REQ-24501-5.5.1.2.4-206"
   "REQ-24501-5.5.1.2.4-225" "REQ-24501-5.5.1.2.4-226" "REQ-24501-5.5.1.2.4-227"
   "REQ-24501-5.5.1.2.4-230" "REQ-24501-5.5.1.2.4-229" "REQ-24501-5.5.1.2.4-233"
-  "REQ-24501-5.5.1.2.4-234" "REQ-24501-5.5.1.2.4-235"]
+  "REQ-24501-5.5.1.2.4-234" "REQ-24501-5.5.1.2.4-235" "REQ-24501-8.2.7.5-003"
+  "REQ-24501-8.2.7.5-006"]
 def allowedList (s : SliceCfg) (f : ReqFacts) : List Bytes :=
   let fromReq := allowedFromRequested s f
   let base :=
@@ -1194,11 +1205,13 @@ NSSAI are provided only to UEs that support them; the partially rejected and
 partially allowed NSSAIs only to UEs supporting partial network slices. -/
 @[req "REQ-24501-5.5.1.2.4-151" "REQ-24501-5.5.1.2.4-159" "REQ-24501-5.5.1.2.4-161"
   "REQ-24501-5.5.1.2.4-162" "REQ-24501-5.5.1.2.4-163" "REQ-24501-5.5.1.2.4-166"
-  "REQ-24501-5.5.1.2.4-179" "REQ-24501-5.5.1.2.4-188"
-  "REQ-24501-5.5.1.2.4-191" "REQ-24501-5.5.1.2.4-193" "REQ-24501-5.5.1.2.4-206" "REQ-24501-5.5.1.2.4-195"
+  "REQ-24501-5.5.1.2.4-179" "REQ-24501-5.5.1.2.4-188" "REQ-24501-5.5.1.2.4-191"
+  "REQ-24501-5.5.1.2.4-193" "REQ-24501-5.5.1.2.4-206" "REQ-24501-5.5.1.2.4-195"
   "REQ-24501-5.5.1.2.4-197" "REQ-24501-5.5.1.2.4-199" "REQ-24501-5.5.1.2.4-208"
   "REQ-24501-5.5.1.2.4-236" "REQ-24501-5.5.1.2.4-149" "REQ-24501-5.5.1.2.4-320"
-  "REQ-24501-5.5.1.2.4-211" "REQ-24501-5.5.1.2.4-181"]
+  "REQ-24501-5.5.1.2.4-211" "REQ-24501-5.5.1.2.4-181" "REQ-24501-8.2.7.40-001"
+  "REQ-24501-8.2.7.6-001" "REQ-24501-8.2.7.54.5-001" "REQ-24501-8.2.7.54.6-001"
+  "REQ-24501-8.2.7.51-001" "REQ-24501-8.2.7.54.3-001" "REQ-24501-8.2.7.58-001"]
 def nssaiIes (c : AmfConfig) (f : ReqFacts) : NssaiIes :=
   let s := c.slice
   let allowed := allowedList s f

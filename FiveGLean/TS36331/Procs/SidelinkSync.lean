@@ -49,8 +49,10 @@ def outOfCoverageTrigger (threshold : Option Int) (syncRefRsrp : Option Int) : B
 `syncTxPeriodic`. -/
 @[req "REQ-36331-5.10.7.2-001" "REQ-36331-5.10.7.2-002" "REQ-36331-5.10.7.2-003"
   "REQ-36331-5.10.7.2-004"]
-def discoveryInCoverage (trigger ps periodic : Bool) : Tx :=
-  if trigger then ⟨true, ps && periodic⟩ else silent
+def discoveryInCoverage (connected : Bool) (networkControlled : Option Bool)
+    (threshold : Option Int) (rsrp : Int) (ps periodic : Bool) : Tx :=
+  if inCoverageTrigger connected networkControlled threshold rsrp then ⟨true, ps && periodic⟩
+  else silent
 
 @[req "REQ-36331-5.10.7.2-005" "REQ-36331-5.10.7.2-006"]
 def discoveryOutOfCoverage (threshold syncRefRsrp : Option Int) : Tx :=
@@ -226,17 +228,23 @@ theorem from_offset3 (o : Offsets) (r : SyncRefUe) (hi : r.inCoverage = false)
 /-- A UE synchronised to an in coverage set SLSSID that is itself out of coverage
 moves to the out of coverage set. -/
 @[req "REQ-36331-5.10.7.3-025" "REQ-36331-5.10.7.3-026"]
-theorem shifted_to_out_of_coverage_set (o : Offsets) (r : SyncRefUe)
-    (hi : r.inCoverage = false) (hs : r.slssid < 168) :
-    fromSyncRef false o r = (r.slssid + 168, otherOffset o r.offset) ∧
+theorem shifted_to_out_of_coverage_set (v2x : Bool) (o : Offsets) (r : SyncRefUe)
+    (hi : r.inCoverage = false) (hs : r.slssid < 168)
+    (ho : ¬(v2x = true ∧ o.third = some r.offset)) :
+    fromSyncRef v2x o r = (r.slssid + 168, otherOffset o r.offset) ∧
       168 ≤ r.slssid + 168 ∧ r.slssid + 168 < 336 := by
   have : ¬ 168 ≤ r.slssid := by omega
-  refine ⟨by simp [fromSyncRef, hi, this], by omega, by omega⟩
+  refine ⟨?_, by omega, by omega⟩
+  cases v2x
+  · simp [fromSyncRef, hi, this]
+  · have h3 : o.third ≠ some r.offset := fun h => ho ⟨rfl, h⟩
+    simp [fromSyncRef, hi, this, h3]
 
-/-- With no SyncRef UE either preconfigured offset may be taken. -/
+/-- With no SyncRef UE either preconfigured offset may be taken; `none` when a
+SyncRef UE is selected. -/
 @[req "REQ-36331-5.10.7.3-027"]
-def freeOffset (o : Offsets) (pickSecond : Bool) : Nat :=
-  if pickSecond then o.second else o.first
+def freeOffset (o : Offsets) (syncRef : Option SyncRefUe) (pickSecond : Bool) : Option Nat :=
+  if syncRef.isNone then some (if pickSecond then o.second else o.first) else none
 
 /-! ## Master information block (clause 5.10.7.4) -/
 
@@ -280,7 +288,7 @@ inductive Source
   | syncRef (received : Mib)
   | preconfigured (general : General)
 
-@[req "REQ-36331-5.10.7.4-001" "REQ-36331-5.10.7.4-020"]
+@[req "REQ-36331-5.10.7.4-001"]
 def mib : Source → Mib
   | .cell c t =>
     let reserved := match t with
@@ -317,7 +325,8 @@ theorem gnss_contents (g : General) :
 @[req "REQ-36331-5.10.7.4-015" "REQ-36331-5.10.7.4-016"]
 theorem sync_ref_contents (r : Mib) :
     (mib (.syncRef r)).inCoverage = false ∧ (mib (.syncRef r)).bandwidth = r.bandwidth ∧
-      (mib (.syncRef r)).reserved = r.reserved := ⟨rfl, rfl, rfl⟩
+      (mib (.syncRef r)).subframeAssignment = r.subframeAssignment ∧
+      (mib (.syncRef r)).reserved = r.reserved := ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-36331-5.10.7.4-017" "REQ-36331-5.10.7.4-018"]
 theorem preconfigured_contents (g : General) :

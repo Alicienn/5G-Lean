@@ -255,13 +255,17 @@ WIDTHS = {
 }
 
 
-def widths(sentences):
+def widths(tid, sentences):
+    """The widths of Tables -11 to -13, for every instance of the field."""
     for sentence, rid in sentences:
         s = flat(sentence)
         if not s.startswith("ROW") or s.startswith("ROWField"):
             continue
         label, _, cell = s[3:].partition(";")
         kind, variable = WIDTHS[label]
+        # Table -12 is the frequency offset report: its reference is the set for that offset.
+        if tid == "12" and kind == "delayRefSet":
+            kind = "freqRefSet"
         if variable is None:
             assert cell == "1", s
             value = "1"
@@ -270,7 +274,8 @@ def widths(sentences):
                       "mPhi": "M_?\\{?(?:Phi|Φ)"}[variable]
             assert re.match(r"(?:⌈|lceil)log_?\{?2\}?" + symbol, cell), (s, cell)
             value = f"ceilLog2 c.{variable}"
-        yield (f"∀ c : CjtcCfg, cjtcWidth c {entry(kind)} = {value}", "fun _ => rfl", rid,
+        yield (f"∀ (c : CjtcCfg) (i s : Nat), cjtcWidth c ⟨.{kind}, i, s⟩ = {value}",
+               "fun _ _ _ => rfl", rid,
                f"row {label}")
 
 
@@ -278,7 +283,7 @@ def main():
     found = tables()
     out, linked, number = [], set(), {}
     for tid in ["3G", "3H", "3I", "3J", "3K", "11", "12", "13"]:
-        rows = (widths(found[tid]) if tid in ("11", "12", "13")
+        rows = (widths(tid, found[tid]) if tid in ("11", "12", "13")
                 else mapping(tid, field_rows(found[tid])))
         prefix = f"t{tid.lower()}"
         for statement, proof, rid, doc in rows:
