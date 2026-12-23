@@ -102,6 +102,11 @@ theorem tci_eq_sets : ∀ (m : Bool) (v : Fin 4) (i : SetIndication),
     setIndication m v = some i → i.tci = i.first :: i.second.toList := by
   decide
 
+/-- The indicated joint or UL TCI states that the field applies to the PUSCH; `none` when there
+are not two indicated states, a case in which the field does not choose between them. -/
+def appliedTci (twoIndicated multipanel : Bool) (v : Fin 4) : Option (List Nat) :=
+  if twoIndicated then (setIndication multipanel v).map (·.tci) else none
+
 /-! ## Table 7.3.1.1.2-24: the SRS request field -/
 
 /-- The value of `aperiodicSRS-ResourceTrigger` (and, for DCI format 2_3 with `typeA`, the number
@@ -117,6 +122,17 @@ def triggeredSets {α : Type} (triggers : α → List Nat) (sets : List α) (v :
 
 theorem triggeredSets_zero {α : Type} (triggers : α → List Nat) (sets : List α) :
     triggeredSets triggers sets 0 = [] := rfl
+
+/-- The DCI formats that carry an SRS request field. -/
+inductive SrsDciFormat where
+  | f0_1 | f0_2 | f0_3 | f1_1 | f1_2 | f1_3 | f2_3
+  deriving DecidableEq, Repr
+
+/-- The positioning resource sets (`SRS-PosResourceSet`) triggered by a field value received in
+`format`: DCI formats 0_1, 0_2, 0_3, 1_1, 1_2 and 1_3 trigger them, DCI format 2_3 does not. -/
+def triggeredPosSets {α : Type} (format : SrsDciFormat) (triggers : α → List Nat)
+    (sets : List α) (v : Fin 4) : List α :=
+  if format = .f2_3 then [] else triggeredSets triggers sets v
 
 /-- DCI format 2_3 with `srs-TPC-PDCCH-Group` set to `typeA`: a field value triggers the
 aperiodic antenna switching resource sets of one set of serving cells. -/

@@ -58,6 +58,13 @@ theorem first_part1 (r : List Bool) (k : Nat) (h : r[k]? = some true) :
   rw [firstSequence, List.getElem?_map, List.getElem?_range hk, Option.map_some, h]
   rfl
 
+/-- Whether or not it is of two parts, report `#(k + 1)` is at position `k` of the first
+sequence: as its CSI part 1, or as the whole report. -/
+theorem first_get (r : List Bool) (k : Nat) (h : k < r.length) :
+    (firstSequence r)[k]? =
+      some (if r[k]? = some true then .part1 (k + 1) else .whole (k + 1)) := by
+  rw [firstSequence, List.getElem?_map, List.getElem?_range h, Option.map_some]
+
 theorem mem_withPart2 (r : List Bool) (k : Nat) (h : r[k]? = some true) :
     k + 1 ∈ withPart2 r := by
   obtain ⟨hk, _⟩ := List.getElem?_eq_some_iff.mp h
