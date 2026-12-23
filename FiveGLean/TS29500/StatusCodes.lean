@@ -731,43 +731,36 @@ theorem status_100_300_always_na :
       allHttpMethods.all fun m => isStatusForbiddenForMethod c m) = true := by decide
 
 /-- `NF_CONGESTION_RISK` (429) signals excessive traffic for an NF instance. -/
-@[req "REQ-29500-5.2.7.2-018"]
 theorem server_nf_congestion_risk :
     (lookupServerError "NF_CONGESTION_RISK").map (fun e => (e.statusCode, e.isOverloadRelated)) =
       some (429, true) := by decide
 
 /-- `NF_SERVICE_CONGESTION_RISK` (429) signals excessive traffic for an NF service instance. -/
-@[req "REQ-29500-5.2.7.2-019"]
 theorem server_nf_service_congestion_risk :
     (lookupServerError "NF_SERVICE_CONGESTION_RISK").map (fun e => (e.statusCode, e.isOverloadRelated)) =
       some (429, true) := by decide
 
 /-- `NF_FAILOVER` (500) signals NF unavailability enabling immediate re-selection. -/
-@[req "REQ-29500-5.2.7.2-020"]
 theorem server_nf_failover :
     (lookupServerError "NF_FAILOVER").map (fun e => (e.statusCode, e.isFailoverRelated)) =
       some (500, true) := by decide
 
 /-- `NF_SERVICE_FAILOVER` (500) signals NF service unavailability enabling re-selection. -/
-@[req "REQ-29500-5.2.7.2-021"]
 theorem server_nf_service_failover :
     (lookupServerError "NF_SERVICE_FAILOVER").map (fun e => (e.statusCode, e.isFailoverRelated)) =
       some (500, true) := by decide
 
 /-- `NF_CONGESTION_RISK` (429) is recorded as overload-related in Table 5.2.7.4-1. -/
-@[req "REQ-29500-5.2.7.4-009"]
 theorem scpSepp_congestion_risk :
     (lookupScpSeppError "NF_CONGESTION_RISK").map (fun e => (e.statusCode, e.isOverloadRelated)) =
       some (429, true) := by decide
 
 /-- `NF_FAILOVER` (500) is recorded as failover-related in Table 5.2.7.4-1. -/
-@[req "REQ-29500-5.2.7.4-010"]
 theorem scpSepp_nf_failover :
     (lookupScpSeppError "NF_FAILOVER").map (fun e => (e.statusCode, e.isFailoverRelated)) =
       some (500, true) := by decide
 
 /-- `NF_SERVICE_FAILOVER` (500) is recorded as failover-related in Table 5.2.7.4-1. -/
-@[req "REQ-29500-5.2.7.4-011"]
 theorem scpSepp_nf_service_failover :
     (lookupScpSeppError "NF_SERVICE_FAILOVER").map (fun e => (e.statusCode, e.isFailoverRelated)) =
       some (500, true) := by decide

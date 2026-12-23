@@ -107,7 +107,6 @@ def scpError (fqdn : String) : ScpFailure → SbiError
 
 /-- Clause 6.10.8.2: NRF 4xx errors are relayed with their cause; every case carries the SCP
 identity. -/
-@[req "REQ-29500-6.10.8.2-014"]
 theorem scpError_server (f : String) (x : ScpFailure) : (scpError f x).server = some ("SCP", f) := by
   cases x <;> simp only [scpError, originate]
   split <;> rfl
