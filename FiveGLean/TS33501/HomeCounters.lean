@@ -67,6 +67,34 @@ theorem counter_check_difference_reported (request mine : BearerCounts) (b : Nat
   | nil => rw [hr] at hm; cases hm
   | cons _ _ => rfl
 
+/-! ## Counter check for DRBs at a secondary node (clause 6.10.6) -/
+
+/-- The request of the SN to the MN: the expected PDCP COUNT values of the DRBs offloaded to
+it, with their radio bearer identities. -/
+structure SnCounterCheckRequest where
+  expected : BearerCounts
+  deriving DecidableEq, Repr
+
+/-- The Counter Check message of the MN covers its own bearers and those of the SN. -/
+def mnCounterCheckMessage (mnExpected : BearerCounts) (r : SnCounterCheckRequest) :
+    BearerCounts :=
+  mnExpected ++ r.expected
+
+@[req "REQ-33501-6.10.6-001" "REQ-33501-6.10.6-002"]
+theorem sn_bearers_checked (mn : BearerCounts) (r : SnCounterCheckRequest) (b : Nat × Nat)
+    (hb : b ∈ r.expected) : b ∈ mnCounterCheckMessage mn r :=
+  List.mem_append_right _ hb
+
+/-- When a value of the response differs, at the MN or at the SN, the MN may release the
+connection or report the difference. -/
+@[req "REQ-33501-6.10.6-003"]
+theorem mn_may_release_or_report (mn : BearerCounts) (r : SnCounterCheckRequest)
+    (mine : BearerCounts) (b : Nat × Nat) (hb : b ∈ mine)
+    (h : List.lookup b.1 (mnCounterCheckMessage mn r) ≠ some b.2) :
+    gnbOnCounterCheckResponse (ueCounterCheckResponse (mnCounterCheckMessage mn r) mine) =
+      .mayReleaseOrReport :=
+  (counter_check_difference_reported _ mine b hb h).2
+
 /-! ## The two counters -/
 
 /-- The AUSF side: the counter for the next MAC, `none` once suspended. -/

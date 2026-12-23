@@ -51,6 +51,9 @@ The list is produced by comparing the links with the extracted requirements.
 
 | Requirement(s) | Reason |
 |---|---|
+| 6.10.2.2.2-001 | Permission: the MN may update K_SN for any reason. |
+| 6.10.2.4.1-001 | Permission on the content of the configuration message: one or several candidate SCG configurations. |
+| 6.10.3.3-001 | Where the MN gets the UE security capabilities from; the transport is that of the handover and context setup procedures. |
 | 6.10.2.4.3-005 | Observation that protected UP messages may arrive before the SN Counter value. |
 
 ## TS 33.501 clause 8: requirements without a Lean link
