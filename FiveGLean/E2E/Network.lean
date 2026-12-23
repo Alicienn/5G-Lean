@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.E2E.Choreography
 import FiveGLean.E2E.NgapMobility
+import FiveGLean.E2E.Xnap
 import FiveGLean.TS23501.RmCm
 import FiveGLean.TS24501.MM.RegAmf
 import FiveGLean.TS24501.SM.EstUe
@@ -18,7 +19,8 @@ The nodes run the executable models of the library where one exists: the 5GMM re
 handlers of TS 24.501 (`Reg.ueHandle`, `Reg.Amf.handle`), the 5GSM establishment handlers
 (`Est.handleEvent`, `Est.smfAccept`), the RM and CM state machines of TS 23.501 and, for the PDU
 session resource setup, the N2 handover and the path switch, the NGAP machines of TS 38.413
-(`E2E.Ngap`). The other NGAP messages, XnAP, RRC, service-based and N4 messages are represented by their names and the few parameters the
+(`E2E.Ngap`), and for the Xn handover the XnAP machines of TS 38.423 (`E2E.Xnap`). The other NGAP
+messages, the other XnAP messages, RRC, service-based and N4 messages are represented by their names and the few parameters the
 properties need (tunnel identifiers). Security procedures are exchanges without cryptography.
 Scope and limits are listed in `docs/E2E.md`.
 -/
@@ -67,8 +69,9 @@ inductive Body where
   | ngap (m : TS38413.NgMsg) (n : Option Nas)
   | ueContextReleaseCommand
   | ueContextReleaseComplete
-  | xnHandoverRequest (ul : Nat)
-  | xnHandoverRequestAck
+  /-- XnAP HANDOVER REQUEST; `ul` is the uplink tunnel identifier it carries. -/
+  | xnHandoverRequest (r : TS38423.Ho.Request) (ul : Nat)
+  | xnHandoverRequestAck (a : TS38423.Ho.TgtOutput)
   | xnSnStatusTransfer
   | xnUeContextRelease
   | createSmContext (r : Est.Request)
@@ -130,6 +133,9 @@ structure RanNode where
   ngap : TS38413.PduSession.GnbState := { ids := Ngap.ids }
   /-- The NGAP mobility machine of the node. -/
   mob : TS38413.Mobility.GnbState := Ngap.mobGnb
+  /-- The XnAP source and target machines of the node. -/
+  xnSource : TS38423.Ho.Source := {}
+  xnTarget : TS38423.Ho.Target := {}
   /-- The setup response held until the UE has reconfigured. -/
   response : Option TS38413.NgMsg := none
   deriving DecidableEq
