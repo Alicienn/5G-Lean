@@ -80,8 +80,7 @@ structure Timeline where
   dci : List TlItem
   deriving Repr
 
-@[req "REQ-38213-9.2.5-015" "REQ-38213-9.2.5-016" "REQ-38213-9.2.5-017"
-  "REQ-38213-9.2.5-021"]
+@[req "REQ-38213-9.2.5-015"]
 def Timeline.ok (t : Timeline) : Bool :=
   (t.pdsch ++ t.pdcchNoPdsch ++ t.dci).all (·.ok t.mu t.firstStart)
 
@@ -116,7 +115,6 @@ theorem Timeline.okSps_of_ok (t : Timeline) (h : t.ok = true) : t.okSps = true :
 
 /-- A triggered aperiodic CSI report is not required to be updated when the
 channel starts before the last CSI-RS/CSI-IM symbol plus `Z` processing symbols. -/
-@[req "REQ-38213-9.2.5-035" "REQ-38213-9.2.5-039"]
 def csiUpdateNotRequired (mu firstStart : Nat) (csiEnds : List Nat) (zSym : Nat) : Bool :=
   csiEnds.any fun e => decide (firstStart < e + symbolsTc mu zSym)
 
@@ -144,7 +142,7 @@ duration first. -/
 def Res.before (a b : Res) : Bool :=
   decide (a.first < b.first) || (a.first == b.first && decide (b.dur ≤ a.dur))
 
-@[req "REQ-38213-9.2.5-080" "REQ-38213-9.2.5-087" "REQ-38213-9.2.5-089" "REQ-38213-9.2.5-092"]
+@[req "REQ-38213-9.2.5-080" "REQ-38213-9.2.5-092"]
 def sortRes (rs : List Res) : List Res := rs.mergeSort Res.before
 
 theorem sortRes_length (rs : List Res) : (sortRes rs).length = rs.length := by
@@ -187,14 +185,14 @@ def excludeRes (simultaneous : Bool) (rs : List Res) : List Res :=
 
 /-- Resources can be merged with the head of a group when they overlap and have
 the same priority index, or different priority indexes with `uci-MuxWithDiffPrio`. -/
-@[req "REQ-38213-9.2.5-067" "REQ-38213-9.2.5-068"]
+@[req "REQ-38213-9.2.5-067"]
 def canMerge (muxDiffPrio : Bool) (a b : Res) : Bool :=
   a.overlaps b && (a.prio == b.prio || muxDiffPrio)
 
 /-- The resources that join the head `r` of a group: the run of overlapping resources of its
 priority, or, with `uci-MuxWithDiffPrio`, a single resource of the other priority when it is
 the first one to join (`o = 0`). -/
-@[req "REQ-38213-9.2.5-065" "REQ-38213-9.2.5-066" "REQ-38213-9.2.5-069" "REQ-38213-9.2.5-070"]
+@[req "REQ-38213-9.2.5-068"]
 def groupOf (muxDiffPrio : Bool) (r : Res) : List Res → List Res
   | [] => []
   | s :: t =>
@@ -232,8 +230,7 @@ termination_by _ l => l.length
 ones, replace the group by the single resource `merge` (determined as in clauses
 9.2.5.1 to 9.2.5.3 and 18, a parameter here), re-sort and start again. `fuel`
 bounds the number of rounds (each merge shortens the list, so `length` suffices). -/
-@[req "REQ-38213-9.2.5-054" "REQ-38213-9.2.5-072" "REQ-38213-9.2.5-073"
-  "REQ-38213-9.2.5-074"]
+@[req "REQ-38213-9.2.5-074"]
 def mergeLoop (muxDiffPrio : Bool) (merge : List Res → Res) : Nat → List Res → List Res
   | 0, rs => sortRes rs
   | fuel + 1, rs =>
@@ -296,13 +293,11 @@ theorem Res.before_total (a b : Res) : (a.before b || b.before a) = true := by
 
 /-- After `order(Q)` every resource is placed before the later ones: the passes over `k` and
 `l` leave no adjacent pair to swap. -/
-@[req "REQ-38213-9.2.5-088" "REQ-38213-9.2.5-090" "REQ-38213-9.2.5-091" "REQ-38213-9.2.5-099"]
 theorem sortRes_sorted (rs : List Res) :
     (sortRes rs).Pairwise (fun a b => a.before b = true) :=
   List.pairwise_mergeSort Res.before_trans Res.before_total rs
 
 /-- The swaps of `order(Q)` only permute the set. -/
-@[req "REQ-38213-9.2.5-093" "REQ-38213-9.2.5-094" "REQ-38213-9.2.5-095" "REQ-38213-9.2.5-097"]
 theorem sortRes_perm (rs : List Res) : (sortRes rs).Perm rs :=
   List.mergeSort_perm rs Res.before
 
@@ -490,7 +485,7 @@ def csiResources (cs : List CsiRes) : List CsiRes :=
 /-- With two CSI resources overlapping an SPS HARQ-ACK / SR resource, the HARQ-ACK
 and SR go in the PUCCH of the higher priority CSI report; the other CSI report is
 not transmitted. Returns the index (0 or 1) of the retained CSI report. -/
-@[req "REQ-38213-9.2.5-047" "REQ-38213-9.2.5-048" "REQ-38213-9.2.5-049"]
+@[req "REQ-38213-9.2.5-048" "REQ-38213-9.2.5-049"]
 def csiWinner (p0 p1 : Nat) : Nat := if p1 < p0 then 1 else 0
 
 /-! ### Final step -/
@@ -504,7 +499,7 @@ inductive FinalAction
 
 /-- A resource overlapping a PUSCH in time has its HARQ-ACK / CSI multiplexed in
 the PUSCH (and the SR is not transmitted); otherwise the PUCCH is transmitted. -/
-@[req "REQ-38213-9.2.5-102" "REQ-38213-9.2.5-103" "REQ-38213-9.2.5-104"]
+@[req "REQ-38213-9.2.5-102" "REQ-38213-9.2.5-103"]
 def finalAction (overlapsPusch : Bool) : FinalAction :=
   if overlapsPusch then .multiplexInPusch true else .transmitPucch
 

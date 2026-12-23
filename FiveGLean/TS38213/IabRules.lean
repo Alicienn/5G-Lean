@@ -17,18 +17,17 @@ open Iab SlotFormat
 
 /-- The association period comes from the PRACH configuration period; an association pattern
 period holds the association periods until the pattern repeats. -/
-@[req "REQ-38213-14-005" "REQ-38213-14-006"]
 def associationPattern (periodMs nPeriods : Nat) : Nat := periodMs * nPeriods
 
 /-- Table 14-1 has a row for each PRACH configuration period. -/
-@[req "REQ-38213-14-008"]
+@[req "REQ-38213-14-005"]
 def tableRow (periodMs : Nat) : Option (List Nat) := assocPeriods periodMs
 
 /-! ### Timing -/
 
 /-- `T_TA` is the difference between reception and transmission time of the IAB-MT, and the
 same `T_delta` index serves the Case-6 and Case-7 modes. -/
-@[req "REQ-38213-14-018" "REQ-38213-14-022"]
+@[req "REQ-38213-14-018"]
 def tTa (rx tx : Int) : Int := rx - tx
 
 /-- A Timing Case Indication MAC CE gives the transmission timing mode of a slot. -/
@@ -40,7 +39,6 @@ def modeOfSlot (indication : Nat → Option TxMode) (slot : Nat) : TxMode :=
 
 /-- The slot format has downlink, uplink and flexible symbols, per IAB-DU cell from the F1
 configuration and per IAB-MT serving cell from `tdd-UL-DL-ConfigurationDedicated-IAB-MT`. -/
-@[req "REQ-38213-14-030" "REQ-38213-14-031" "REQ-38213-14-032"]
 def cellFormat (du : Bool) (duCfg mtCfg : List Sym) : List Sym := if du then duCfg else mtCfg
 
 /-- A slot configuration gives the slot index and the symbols of the slot. -/
@@ -49,7 +47,7 @@ structure SlotConfig where
   symbols : Slot
   deriving Repr
 
-@[req "REQ-38213-14-034" "REQ-38213-14-035" "REQ-38213-14-036" "REQ-38213-14-037"]
+@[req "REQ-38213-14-034" "REQ-38213-14-035" "REQ-38213-14-036"]
 def configOfSlot (configs : List SlotConfig) (slot : Nat) : Option SlotConfig :=
   configs.find? (·.slotIndex == slot)
 
@@ -60,25 +58,23 @@ def resolvesCollisions (nCells : Nat) (handling halfDuplex : Bool) : Bool :=
   decide (1 < nCells) && handling && halfDuplex
 
 /-- Table 14-2 gives for each format the symbols of a slot with normal cyclic prefix. -/
-@[req "REQ-38213-14-051" "REQ-38213-14-052" "REQ-38213-14-053" "REQ-38213-14-054"]
 def formatSymbol (format symbol : Nat) : Option Sym := (iabFormat format).bind (·[symbol]?)
 
 /-! ### Guard symbols and RB sets -/
 
 /-- Guard symbols for the Case-1, Case-6 and Case-7 modes are not used at IAB-MT and IAB-DU
 transitions; symbols of a DU cell are hard, soft or unavailable. -/
-@[req "REQ-38213-14-629" "REQ-38213-14-630"]
+@[req "REQ-38213-14-629"]
 def usableSymbols (slot guard : Nat) : Nat := slot - guard
 
 /-- RB sets are configured, at least as large as the smallest RBG of the FDM required cells. -/
-@[req "REQ-38213-14-644" "REQ-38213-14-645"]
+@[req "REQ-38213-14-645"]
 def rbSetSizeOk (size smallestRbg : Nat) : Bool := decide (smallestRbg ≤ size)
 
 /-! ### Availability indicator, DCI format 2_5 -/
 
 /-- What the IAB-node is provided for the availability indicator: AI-RNTI, payload size of DCI
 format 2_5, search space set, DU cell identity and position of the field. -/
-@[req "REQ-38213-14-657" "REQ-38213-14-658" "REQ-38213-14-660"]
 structure AiConfig where
   rnti : Nat
   payloadSize : Nat
@@ -87,7 +83,6 @@ structure AiConfig where
   positionInDci : Nat
   deriving Repr
 
-@[req "REQ-38213-14-661"]
 def aiFieldStart (c : AiConfig) : Nat := c.positionInDci
 
 /-- A combination gives the availability of the soft symbols or RB sets of the DU cell, mapped
@@ -97,13 +92,13 @@ structure Combination where
   availability : List Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-14-662" "REQ-38213-14-663" "REQ-38213-14-664"]
+@[req "REQ-38213-14-664"]
 def combinationFor (combos : List Combination) (aiValue : Nat) : Option Combination :=
   combos.find? (·.id == aiValue)
 
 /-- Without the frequency domain list the availability is that of the slot combinations; the
 SCS is that of the cell configuration or RB set configuration. -/
-@[req "REQ-38213-14-665" "REQ-38213-14-666" "REQ-38213-14-667"]
+@[req "REQ-38213-14-666" "REQ-38213-14-667"]
 def availabilityScs (cellScs rbSetScs : Nat) (rbGroups : Bool) : Nat :=
   if rbGroups then rbSetScs else cellScs
 
@@ -121,7 +116,6 @@ theorem aiSlots_length (f n p : Nat) (l : List Nat) (h : aiSlots f n p = some l)
   · cases h
 
 /-- Table 14-3 has the columns value and indication. -/
-@[req "REQ-38213-14-672" "REQ-38213-14-673" "REQ-38213-14-674"]
 def valueOfTypes (dl ul flexible : Bool) : Nat :=
   (if dl then 1 else 0) + (if ul then 2 else 0) + (if flexible then 4 else 0)
 
@@ -131,15 +125,24 @@ theorem valueOfTypes_roundtrip (a b c : Bool) :
     resourceAvailability (valueOfTypes a b c) .flexible = c := by
   cases a <;> cases b <;> cases c <;> decide
 
-@[req "REQ-38213-14-679" "REQ-38213-14-681" "REQ-38213-14-683" "REQ-38213-14-685"]
+@[req "REQ-38213-14-681" "REQ-38213-14-685"]
 theorem indication_rows_2_5 :
     resourceAvailability 2 .dl = false ∧ resourceAvailability 3 .flexible = false ∧
     resourceAvailability 4 .ul = false ∧ resourceAvailability 5 .ul = false := by decide
 
-@[req "REQ-38213-14-686" "REQ-38213-14-687" "REQ-38213-14-688"]
+@[req "REQ-38213-14-687"]
 theorem indication_rows_6_7 :
     resourceAvailability 6 .ul = true ∧ resourceAvailability 6 .dl = false ∧
     resourceAvailability 7 .flexible = true := by decide
+
+/-- The other halves of the rows of the values 2, 4, 6 and 7 of Table 14-3. -/
+@[req "REQ-38213-14-679" "REQ-38213-14-683" "REQ-38213-14-686" "REQ-38213-14-688"]
+theorem indication_rows_2_4_6_7 :
+    (resourceAvailability 2 .dl = false ∧ resourceAvailability 2 .flexible = false) ∧
+      (resourceAvailability 4 .dl = false ∧ resourceAvailability 4 .ul = false) ∧
+      (resourceAvailability 6 .ul = true ∧ resourceAvailability 6 .flexible = true) ∧
+      (resourceAvailability 7 .dl = true ∧ resourceAvailability 7 .ul = true ∧
+        resourceAvailability 7 .flexible = true) := by decide
 
 /-- DCI format 2_5 is monitored in a Type3 CSS set or a USS set. -/
 @[req "REQ-38213-14-690" "REQ-38213-14-691" "REQ-38213-14-692"]
@@ -158,11 +161,11 @@ def restrictionApplies (modeOk frequencyOk slotOk : Bool) : Bool := modeOk && fr
 
 /-- TCI states or reference signals for the adjustment; the PDSCH EPRE follows from the CSI-RS
 EPRE and the offset of the MAC CE. -/
-@[req "REQ-38213-14-701" "REQ-38213-14-702" "REQ-38213-14-703" "REQ-38213-14-704"]
+@[req "REQ-38213-14-702" "REQ-38213-14-704"]
 def pdschEpre (csiRsEpre offset : Int) : Int := csiRsEpre + offset
 
 /-- Without a TCI state or reference signal the adjustment applies to all of them. -/
-@[req "REQ-38213-14-705" "REQ-38213-14-706"]
+@[req "REQ-38213-14-706"]
 def adjustedStates (provided : Option (List Nat)) (configured : List Nat) : List Nat :=
   provided.getD configured
 

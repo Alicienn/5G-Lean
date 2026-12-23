@@ -48,7 +48,6 @@ theorem ack_reserved_30_31 : betaAckTable 30 = none ∧ betaAckTable 31 = none :
 /-! ### Table 9.3-2 -/
 
 /-- The columns name the indexes of the CSI Part 1 and Part 2 offsets and the offsets. -/
-@[req "REQ-38213-9.3-066" "REQ-38213-9.3-067" "REQ-38213-9.3-068" "REQ-38213-9.3-069"]
 def csiOffsets (idx1 idx2 : Nat) : Option Nat × Option Nat := (betaCsiTable idx1, betaCsiTable idx2)
 
 @[req "REQ-38213-9.3-070" "REQ-38213-9.3-071" "REQ-38213-9.3-072" "REQ-38213-9.3-073"]
@@ -79,18 +78,16 @@ structure Offsets where
   deriving Repr, DecidableEq
 
 /-- The indicator value picks the offsets at that position of the configured indexes. -/
-@[req "REQ-38213-9.3-084" "REQ-38213-9.3-085" "REQ-38213-9.3-086" "REQ-38213-9.3-087"]
 def indicated (configured : List Offsets) (field : Nat) : Option Offsets := configured[field]?
 
 /-- The CSI columns, and the second to fourth indexes of the two bit indicator. -/
-@[req "REQ-38213-9.3-088" "REQ-38213-9.3-090" "REQ-38213-9.3-091" "REQ-38213-9.3-092"]
+@[req "REQ-38213-9.3-090" "REQ-38213-9.3-091" "REQ-38213-9.3-092"]
 def indicated2 (a b c d : Offsets) (field : Fin 4) : Offsets := [a, b, c, d].get field
 
 /-- The one bit indicator picks one of two sets of indexes. -/
-@[req "REQ-38213-9.3-094" "REQ-38213-9.3-095" "REQ-38213-9.3-096" "REQ-38213-9.3-097"]
 def indicated1 (a b : Offsets) (field : Fin 2) : Offsets := [a, b].get field
 
-@[req "REQ-38213-9.3-098" "REQ-38213-9.3-100"]
+@[req "REQ-38213-9.3-100"]
 theorem indicated1_second (a b : Offsets) : indicated1 a b 1 = b ∧ indicated1 a b 0 = a :=
   ⟨rfl, rfl⟩
 
@@ -116,13 +113,12 @@ reverse. -/
 inductive Set_ | same | cross1 | cross0
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-9.3-005" "REQ-38213-9.3-007" "REQ-38213-9.3-011" "REQ-38213-9.3-023"]
 def offsetSet (diffPrio : Bool) (ackPrio puschPrio : Nat) : Set_ :=
   if !diffPrio || ackPrio = puschPrio then .same
   else if ackPrio = 1 then .cross1 else .cross0
 
 /-- The cross-priority offsets are configured in the range of Table 9.3-1. -/
-@[req "REQ-38213-9.3-009" "REQ-38213-9.3-014" "REQ-38213-9.3-016"]
+@[req "REQ-38213-9.3-014" "REQ-38213-9.3-016"]
 def crossOffset (idx : Nat) : Option Nat := betaAckTable idx
 
 /-- A CG-UCI offset comes from `betaOffsetCG-UCI`, a UTO-UCI one from `betaOffsetUTO-UCI`, both

@@ -29,16 +29,14 @@ namespace FiveGLean.TS38213.HarqAck
 
 /-- Table 9.1.3-1: the DAI field `(MSB, LSB)` as a number `0..3` stands for the
 value `V_DAI = field + 1`. -/
-@[req "REQ-38213-9.1.3.1-021" "REQ-38213-9.1.3.1-022" "REQ-38213-9.1.3.1-405" "REQ-38213-9.1.3.1-408"]
+@[req "REQ-38213-9.1.3.1-022"]
 def daiValue (field : Fin 4) : Nat := field.val + 1
 
 /-- Table 9.1.3-1A: a one bit counter DAI field stands for `field + 1`. -/
-@[req "REQ-38213-9.1.3.1-409" "REQ-38213-9.1.3.1-413" "REQ-38213-9.1.3.1-414"]
 def daiValue1 (field : Fin 2) : Nat := field.val + 1
 
 /-- The DAI field the gNB sends for an accumulated count `n ≥ 1` of
 {serving cell, PDCCH monitoring occasion} pairs: the count modulo 4. -/
-@[req "REQ-38213-9.1.3.1-009" "REQ-38213-9.1.3.1-018" "REQ-38213-9.1.3.1-020"]
 def daiField (n : Nat) : Fin 4 := ⟨(n - 1) % 4, Nat.mod_lt _ (by decide)⟩
 
 /-- A DAI value is always between 1 and 4. -/
@@ -86,6 +84,15 @@ def t2Step (nTB : Nat) (s : T2State) (d : Detection) (tD : Nat := 4) : T2State :
   let base := nTB * (tD * j + c - 1)
   let new := (List.range nTB).map fun i => (base + i, d.acks.getD i false)
   { j := j, vTemp := c, vTemp2 := t2, positions := s.positions ++ new }
+
+/-- A detection adds `nTB` consecutive positions to `V_s`, from
+`nTB (T_D j + V_C-DAI - 1)`. -/
+@[req "REQ-38213-9.1.3.1-264" "REQ-38213-9.1.3.1-309"]
+theorem t2Step_positions (nTB tD : Nat) (s : T2State) (d : Detection) :
+    (t2Step nTB s d tD).positions.map Prod.fst = s.positions.map Prod.fst ++
+      (List.range nTB).map (nTB * (tD * (t2Step nTB s d tD).j + (t2Step nTB s d tD).vTemp - 1) + ·)
+    := by
+  simp [t2Step, Function.comp_def]
 
 /-- The final codebook size `O^ACK` (clause 9.1.3.1, after the loops):
 `V_temp` becomes `(j mod (4 / T_D)) · (4 / T_D) + V_temp`; with a one bit
@@ -212,7 +219,6 @@ theorem groupOccasions_le (fuel : Nat) (rs : List Sliv) :
 /-- Rows of the table remaining after removing those with at least one symbol
 configured as UL (clause 11.1) in the DL slot associated with the slot timing
 value; `ulOverlap` tells whether a row overlaps an UL symbol. -/
-@[req "REQ-38213-9.1.2.1-106" "REQ-38213-9.1.2.1-108" "REQ-38213-9.1.2.1-163" "REQ-38213-9.1.2.1-165"]
 def usableRows (ulOverlap : Sliv → Bool) (rows : List Sliv) : List Sliv :=
   rows.filter fun r => !ulOverlap r
 
@@ -227,7 +233,7 @@ def slotOccasions (multiPdsch : Bool) (ulOverlap : Sliv → Bool) (rows : List S
 /-- Total number of occasions `M_{A,c}` of one serving cell: sum over the slot
 timing values (one DL slot each; `ulOverlapAt k` is the UL-overlap predicate of
 the DL slot `n_U - k`). -/
-@[req "REQ-38213-9.1.2.1-075" "REQ-38213-9.1.2.1-076" "REQ-38213-9.1.2.1-085" "REQ-38213-9.1.2.1-087"]
+@[req "REQ-38213-9.1.2.1-076" "REQ-38213-9.1.2.1-087" "REQ-38213-9.1.2.1-217"]
 def cellOccasions (multiPdsch : Bool) (k1 : List Nat) (ulOverlapAt : Nat → Sliv → Bool)
     (rows : List Sliv) : Nat :=
   (k1.map fun k => slotOccasions multiPdsch (ulOverlapAt k) rows).sum
@@ -236,7 +242,6 @@ def cellOccasions (multiPdsch : Bool) (k1 : List Nat) (ulOverlapAt : Nat → Sli
 occasion, where `nTB = 2` if two transport blocks are configured and spatial
 bundling is not provided, otherwise `1`. It depends on the configuration only,
 not on what was received: unreceived occasions are reported as NACK. -/
-@[req "REQ-38213-9.1.2.1-217" "REQ-38213-9.1.2.1-256" "REQ-38213-9.1.2.1-258"]
 def type1Size (cells : List (Nat × Nat)) : Nat :=
   (cells.map fun (m, nTB) => m * nTB).sum
 
@@ -244,7 +249,6 @@ def type1Size (cells : List (Nat × Nat)) : Nat :=
 PUCCH, `μ ≤ 3` → `{1..8}`, `μ = 5` → `{7, 8, 12, 16, 20, 24, 28, 32}`,
 `μ = 6` → `{13, 16, 24, 32, 40, 48, 56, 64}`. The specification says `μ ≤ 3`
 for the first set; no PUCCH uses `μ = 4`, which the model puts in that set. -/
-@[req "REQ-38213-9.1.2.1-005"]
 def k1Dci10 (mu : Nat) : List Nat :=
   if mu ≤ 4 then [1, 2, 3, 4, 5, 6, 7, 8]
   else if mu = 5 then [7, 8, 12, 16, 20, 24, 28, 32]

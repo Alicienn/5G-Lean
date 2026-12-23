@@ -82,7 +82,7 @@ private def cfgMax : Nat → Option (Option Nat) := fun i => if i = 1 then some 
 #guard rPucchDedicated 12 4 10 2 == 4 * 2 / 10 + 2 * 2
 #guard rPucchDedicated 12 9 10 6 == 9 * 1 / 10 + 6 * 1 + 4
 #guard (List.range 8).all fun d => rPucchDedicated 32 15 16 d < 32
-#guard pucchSlot 7 4 == 11
+#guard pucchSlot (fun n => 2 * n + 1) 7 4 == 19
 #guard timingValue [2, 4, 6] 1 == some 4
 #guard resourceFromList [10, 11, 12, 13, 14] 2 3 == some 13
 #guard resourceFromList [10, 11, 12, 13, 14] 1 3 == none

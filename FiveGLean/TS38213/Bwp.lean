@@ -60,7 +60,7 @@ def firstActiveBwp (provided : Option Nat) (initial : Nat) : Nat :=
   provided.getD initial
 
 /-- Default DL BWP: `defaultDownlinkBWP-Id` when provided, otherwise the initial DL BWP. -/
-@[req "REQ-38213-12-062" "REQ-38213-12-063"]
+@[req "REQ-38213-12-063"]
 def defaultDlBwp (provided : Option Nat) (initial : Nat) : Nat :=
   provided.getD initial
 
@@ -162,23 +162,22 @@ def scheduleOnDormantBwpUnexpected (indicator dormantBwpId : Nat) (ra : RaType)
     (block : List Bool) (interlaceAlt : Bool := false) : Bool :=
   indicator == dormantBwpId && (fdraNotSpecial ra block || interlaceAlt)
 
+/-- `Y' = ⌈log2 (N (N + 1) / 2)⌉` bits for `N` RB sets of the indicated UL BWP. -/
+def type2LsbBits (nRbSets : Nat) : Nat := Nat.clog 2 (nRbSets * (nRbSets + 1) / 2)
+
 /-- Uplink resource allocation Type 2 after a change of SCS or number of RB sets: the MSB bits and
 the LSB bits of the field are independently truncated (from the MSBs) or zero padded (prepended). -/
 @[req "REQ-38213-12-049" "REQ-38213-12-054"]
-def adaptType2 (msbs lsbs : List Bool) (newMsbBits newLsbBits : Nat) : List Bool × List Bool :=
-  (adaptField msbs newMsbBits, adaptField lsbs newLsbBits)
+def adaptType2 (msbs lsbs : List Bool) (newMsbBits nRbSets : Nat) : List Bool × List Bool :=
+  (adaptField msbs newMsbBits, adaptField lsbs (type2LsbBits nRbSets))
 
 /-- `X'`: the number of MSBs after a change from SCS configuration `muOld` to `muNew`: one less from
 `μ = 0` to `μ = 1`, one more from `μ = 1` to `μ = 0`, otherwise unchanged. -/
-@[req "REQ-38213-12-050" "REQ-38213-12-051"]
+@[req "REQ-38213-12-050" "REQ-38213-12-051" "REQ-38213-12-052"]
 def type2MsbBits (x muOld muNew : Nat) : Nat :=
   if muOld == 0 && muNew == 1 then x - 1
   else if muOld == 1 && muNew == 0 then x + 1
   else x
-
-/-- `Y' = ⌈log2 (N (N + 1) / 2)⌉` bits for `N` RB sets of the indicated UL BWP. -/
-@[req "REQ-38213-12-053"]
-def type2LsbBits (nRbSets : Nat) : Nat := Nat.clog 2 (nRbSets * (nRbSets + 1) / 2)
 
 theorem adaptField_length (bits : List Bool) (r : Nat) : (adaptField bits r).length = r := by
   unfold adaptField
@@ -187,7 +186,6 @@ theorem adaptField_length (bits : List Bool) (r : Nat) : (adaptField bits r).len
   · simp only [List.length_drop]; omega
 
 /-- A field of the required size is unchanged ("otherwise, the MSBs are unchanged"). -/
-@[req "REQ-38213-12-052"]
 theorem adaptField_self (bits : List Bool) : adaptField bits bits.length = bits := by
   unfold adaptField; simp
 
@@ -208,7 +206,7 @@ theorem adaptBlocks_length (blocks : List (List Bool)) (r : Nat) :
   simp [adaptBlocks]
 
 theorem adaptType2_sizes (m l : List Bool) (a b : Nat) :
-    ((adaptType2 m l a b).1.length, (adaptType2 m l a b).2.length) = (a, b) := by
+    ((adaptType2 m l a b).1.length, (adaptType2 m l a b).2.length) = (a, type2LsbBits b) := by
   simp [adaptType2, adaptField_length]
 
 /-- A special frequency domain resource assignment never lets the indicator apply. -/
@@ -235,16 +233,13 @@ def symbPerSlot : Nat := 14
 /-- Absolute symbol index (counted from slot 0) of the start of the interval in which the UE is
 not required to receive or transmit after a DCI format with a BWP indicator that changes the
 active BWP: from the end of the third symbol of the slot `pdcchSlot` of the PDCCH. -/
-@[req "REQ-38213-12-056"]
 def dlChangeInterruptionStart (pdcchSlot : Nat) : Nat := pdcchSlot * symbPerSlot + 3
 
 /-- The interval ends at the beginning of the slot `pdcchSlot + k0` indicated by the slot offset
 of the time domain resource assignment (for several PDSCH: the offset of the first PDSCH). -/
-@[req "REQ-38213-12-056"]
 def dlChangeInterruptionEnd (pdcchSlot k0 : Nat) : Nat := (pdcchSlot + k0) * symbPerSlot
 
 /-- The same window for an UL BWP change, ending at the slot of the first PUSCH. -/
-@[req "REQ-38213-12-058"]
 def ulChangeInterruptionEnd (pdcchSlot k2 : Nat) : Nat := (pdcchSlot + k2) * symbPerSlot
 
 /-- Symbol `s` lies in the window where the UE is not required to receive or transmit. -/
@@ -317,7 +312,6 @@ TS 38.321 was met in the interval the timer is decremented, it expires on reachi
 restarting condition was met the timer is restarted with the configured value `init`
 (TS 38.321). Only the decrement is stated in clause 12; the restart reload and the expiry at 0 are
 delegated to TS 38.321 and modelled here for executability. -/
-@[req "REQ-38213-12-064"]
 def inactivityTick (init : Nat) (restart : Bool) : InactState → InactStep
   | none => { state := none, expired := false }
   | some n =>

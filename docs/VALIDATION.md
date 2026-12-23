@@ -153,7 +153,8 @@ squash commit names its pull request and so its branch.
 * `python3 -I tools/validation.py authors` writes `validation/self/<ts>.tsv`; the listed verdicts stay
   in the registry, do not count and are shown again by `next`.
 * CI runs `authors --check` and fails when a pull request adds such a verdict without listing it.
-  Cases that reached `main` anyway only raise a warning; `authors` lists them.
+  Cases that reached `main` anyway only raise a warning; `authors` lists them. `report`, `status`,
+  `next`, `sample` and `record` read the history themselves, so an unlisted case never counts.
 
 It needs `gh` and the full history of `main`. It does not see a thread that used another branch name,
 or a helper declaration that the reviewer wrote and the judged one calls. Script verdicts are exempt.
@@ -179,6 +180,13 @@ and `sample` showed the lines before its **first** occurrence. A verdict read th
     python3 -I tools/validation.py recheck --ts 36.331     # writes validation/recheck/36331.tsv
 
 Batches read with the right context have an id ending in `.c`. The verdicts stay in the registry.
+
+## Counter-checks and branches
+
+A batch that failed its counter-check counts for nothing, including rows carried over or added on
+another branch before the two were merged: the tool accepts them, keep every row, and the links are
+read again. When rows were only carried over after a passing counter-check, its links stay `audited`,
+not `validated`, until `migrate --ts N` restarts the counter-check.
 
 ## Comparison scripts
 

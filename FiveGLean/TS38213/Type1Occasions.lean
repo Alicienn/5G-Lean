@@ -48,8 +48,7 @@ theorem smallestLast_le (r : Row) (rs : List Row) : ∀ x ∈ r :: rs, smallestL
 
 /-- The loop `while R ≠ ∅`: every row starting by `m` gets occasion `j`, leaves `R`, and `j`
 grows. The result lists `(row index, occasion)`; `fuel` bounds the rounds. -/
-@[req "REQ-38213-9.1.2.1-121" "REQ-38213-9.1.2.1-124" "REQ-38213-9.1.2.1-125"
-  "REQ-38213-9.1.2.1-133"]
+@[req "REQ-38213-9.1.2.1-124" "REQ-38213-9.1.2.1-125"]
 def assign : Nat → Nat → List Row → List (Nat × Nat)
   | 0, _, _ => []
   | _ + 1, _, [] => []
@@ -76,7 +75,6 @@ theorem assign_ge (fuel j : Nat) (rs : List Row) : ∀ p ∈ assign fuel j rs, j
 /-- Rows of an occasion all contain a common symbol, so they overlap each other: the UE is not
 expected to receive more than one of them in a slot. A row with an occasion assigned from
 `j` onwards in the first round starts by `m` and ends at `m` or later. -/
-@[req "REQ-38213-9.1.2.1-201"]
 theorem first_round_common_symbol (r : Row) (rs : List Row) (x : Row) (hx : x ∈ r :: rs)
     (h : x.sliv.start ≤ smallestLast r rs) :
     x.sliv.start ≤ smallestLast r rs ∧ smallestLast r rs ≤ x.last :=
@@ -101,28 +99,20 @@ def rowSet (multiTable : Bool) (table rT : List Row) : List Row :=
 
 /-- A slot is skipped when the UL slot of the PUCCH is at or after the slot of an active BWP
 change and the DL slot is before it. -/
-@[req "REQ-38213-9.1.2.1-102" "REQ-38213-9.1.2.1-103"]
 def skippedForBwpChange (ulSlot changeUlSlot dlSlot changeDlSlot : Nat) : Bool :=
   changeUlSlot ≤ ulSlot && dlSlot < changeDlSlot
 
-/-- Rows that overlap an UL symbol in each slot of the repetition are removed, unless
-`timeDomainHARQ-BundlingType1` is used. -/
-@[req "REQ-38213-9.1.2.1-106" "REQ-38213-9.1.2.1-107" "REQ-38213-9.1.2.1-109"
-  "REQ-38213-9.1.2.1-112"]
-def pruneUl (bundling : Bool) (ulEverySlot : Row → Bool) (rows : List Row) : List Row :=
-  if bundling then rows else rows.filter fun r => !ulEverySlot r
+/-- Rows that overlap an UL symbol in each slot of the repetition are removed; with
+`timeDomainHARQ-BundlingType1` only if the PDSCHs of the bundle (`ulBundled`) do so too. -/
+def pruneUl (bundling : Bool) (ulEverySlot ulBundled : Row → Bool) (rows : List Row) : List Row :=
+  rows.filter fun r => !(ulEverySlot r && (!bundling || ulBundled r))
 
-theorem pruneUl_subset (b : Bool) (p : Row → Bool) (rows : List Row) :
-    ∀ r ∈ pruneUl b p rows, r ∈ rows := by
-  intro r hr
-  unfold pruneUl at hr
-  split at hr
-  · exact hr
-  · exact (List.mem_filter.1 hr).1
+theorem pruneUl_subset (b : Bool) (p q : Row → Bool) (rows : List Row) :
+    ∀ r ∈ pruneUl b p q rows, r ∈ rows :=
+  fun _ hr => (List.mem_filter.1 hr).1
 
 /-- One DL slot: a single occasion without multi-PDSCH capability, else the grouping. -/
-@[req "REQ-38213-9.1.2.1-116" "REQ-38213-9.1.2.1-119" "REQ-38213-9.1.2.1-122"
-  "REQ-38213-9.1.2.1-135"]
+@[req "REQ-38213-9.1.2.1-116"]
 def slotAssign (multiPdsch : Bool) (j : Nat) (rows : List Row) : List (Nat × Nat) :=
   if multiPdsch then assign rows.length j rows else rows.map fun r => (r.index, j)
 
@@ -139,8 +129,6 @@ theorem nextFree_ge (j : Nat) (l : List (Nat × Nat)) : j ≤ nextFree j l := by
 
 /-- Over the DL slots of all slot timing values, occasions numbered consecutively from
 `j = 0`: `slots` are the usable rows of each DL slot, in the order of `k` and `n_D`. -/
-@[req "REQ-38213-9.1.2.1-081" "REQ-38213-9.1.2.1-082" "REQ-38213-9.1.2.1-083"
-  "REQ-38213-9.1.2.1-141"]
 def allOccasions (multiPdsch : Bool) : Nat → List (List Row) → List (List (Nat × Nat))
   | _, [] => []
   | j, rows :: rest =>
@@ -155,8 +143,6 @@ theorem allOccasions_length (m : Bool) (j : Nat) (slots : List (List Row)) :
 
 /-- With `K_1` indices `k = 0 … C(K_1) - 1` and `N_k` DL slots for each, the DL slot `n_D` of
 index `k` is visited in increasing order of `k` then `n_D`. -/
-@[req "REQ-38213-9.1.2.1-084" "REQ-38213-9.1.2.1-089" "REQ-38213-9.1.2.1-091"
-  "REQ-38213-9.1.2.1-137"]
 def visitOrder (nSlots : List Nat) : List (Nat × Nat) :=
   nSlots.zipIdx.flatMap fun p => (List.range p.1).map fun nD => (p.2, nD)
 

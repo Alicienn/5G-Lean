@@ -149,7 +149,7 @@ def pucchState (g : Int) (cmds : List Tpc) (lo hi : Nat) (atMax atMin : Bool) : 
   adjState true g (pucchWindowSum cmds lo hi) atMax atMin
 
 /-- `h(i, l)` in accumulation mode with a state separate from PUSCH. -/
-@[req "REQ-38213-7.3.1-027" "REQ-38213-7.3.1-035" "REQ-38213-7.3.1-036"]
+@[req "REQ-38213-7.3.1-035" "REQ-38213-7.3.1-036"]
 def srsAccumulated (h : Int) (cmds : List Tpc) (lo hi : Nat) (atMax atMin : Bool) : Int :=
   adjState true h (srsWindowSum cmds lo hi) atMax atMin
 
@@ -159,7 +159,6 @@ def srsAccumulated (h : Int) (cmds : List Tpc) (lo hi : Nat) (atMax atMin : Bool
 def srsState (sameAsPusch : Bool) (f h : Int) : Int := if sameAsPusch then f else h
 
 /-- With `tpc-Accumulation` (absolute mode) a separate SRS state is the indicated value. -/
-@[req "REQ-38213-7.3.1-048"]
 def srsAbsolute (puschConfigured sameAsPusch : Bool) (f delta : Int) : Int :=
   if !puschConfigured || !sameAsPusch then delta else f
 
@@ -195,7 +194,7 @@ def kSrs (triggerLast : Option Nat) (txFirst nSymbSlot : Nat) (k2 : List Nat) : 
 /-- The UE may postpone a TPC command when the occasion starts within `T_proc,2` after the
 last PDCCH symbol. -/
 @[req "REQ-38213-7.1.1-192" "REQ-38213-7.2.1-088" "REQ-38213-7.3.1-034"]
-def mayPostpone (pdcchLast txFirst tProc2 : Nat) : Bool := decide (txFirst < pdcchLast + tProc2)
+def mayPostpone (pdcchLast txFirst tProc2 : Nat) : Bool := decide (txFirst ≤ pdcchLast + tProc2)
 
 /-! ### The loop index `l` -/
 
@@ -230,7 +229,7 @@ def dci22Loop (closedLoopIndicator : Option Nat) : Nat := closedLoopIndicator.ge
 
 /-- Two SRS resource sets and a DCI format without SRI field: with two adjustment states the
 transmission of the first set uses `l = 0` and that of the second `l = 1`, otherwise 0. -/
-@[req "REQ-38213-7.1.1-175" "REQ-38213-7.1.1-176" "REQ-38213-7.1.1-178"]
+@[req "REQ-38213-7.1.1-176" "REQ-38213-7.1.1-178"]
 def loopBySrsSet (twoStates : Bool) (secondSet : Bool) : Nat :=
   if twoStates && secondSet then 1 else 0
 
@@ -278,7 +277,7 @@ theorem resetOnReconfig_length (p a : Bool) (h : List Int) :
 /-- Which loop a reconfigured `P_O(j)` / `α(j)` belongs to, for `j ≠ 1`: with
 `SRI-PUSCH-PowerControl` and `j > 1` the loop indexes of the SRI entries using set `j`,
 otherwise 1 exactly when the values come from the second `P0-PUSCH-AlphaSet`. -/
-@[req "REQ-38213-7.1.1-198" "REQ-38213-7.1.1-199" "REQ-38213-7.1.1-200"]
+@[req "REQ-38213-7.1.1-199" "REQ-38213-7.1.1-200"]
 def resetLoops (j : Nat) (sriEntries : Option (List (Nat × Nat))) (fromSecondSet : Bool) :
     List Nat :=
   match sriEntries with
@@ -289,13 +288,13 @@ def resetLoops (j : Nat) (sriEntries : Option (List (Nat × Nat))) (fromSecondSe
 
 /-- For `j = 1` the loop is `powerControlLoopToUse` for values of `p0-PUSCH-Alpha` and
 `powerControlLoopToUse2` for values of `p0-PUSCH-Alpha2`. -/
-@[req "REQ-38213-7.1.1-201" "REQ-38213-7.1.1-202" "REQ-38213-7.1.1-203"]
+@[req "REQ-38213-7.1.1-202" "REQ-38213-7.1.1-203"]
 def resetLoopConfigured (fromAlpha2 : Bool) (loopToUse loopToUse2 : Nat) : Nat :=
   if fromAlpha2 then loopToUse2 else loopToUse
 
 /-- PUCCH: `l` from the `closedLoopIndex` tied to `q_u` through the spatial relation, else
 from the activated sets of power control parameters, else 0. -/
-@[req "REQ-38213-7.2.1-093" "REQ-38213-7.2.1-094" "REQ-38213-7.2.1-095"]
+@[req "REQ-38213-7.2.1-095"]
 def pucchResetLoop (viaSpatialRelation viaActivatedSets : Option Nat) : Nat :=
   (viaSpatialRelation.or viaActivatedSets).getD 0
 
@@ -309,17 +308,17 @@ theorem rampUp_le_pcmax (pcmax power requested : Int) (h : power ≤ pcmax) :
   unfold rampUp; omega
 
 /-- PUSCH of a Type-2 random access procedure (clause 8.1A): `f(0, 0) = ΔP_rampup`. -/
-@[req "REQ-38213-7.1.1-212" "REQ-38213-7.1.1-213" "REQ-38213-7.1.1-214"]
+@[req "REQ-38213-7.1.1-212" "REQ-38213-7.1.1-213"]
 def msgaF0 (pcmax power requested : Int) : Int × Nat := (rampUp pcmax power requested, 0)
 
 /-- PUCCH after random access: `g(0, 0) = ΔP_rampup + δ`, with `δ` inside the power that
 limits the ramp-up when the UE transmits it with format dependent terms. -/
-@[req "REQ-38213-7.2.1-097" "REQ-38213-7.2.1-101" "REQ-38213-7.2.1-102"]
+@[req "REQ-38213-7.2.1-097" "REQ-38213-7.2.1-102"]
 def pucchG0 (pcmax power delta requested : Int) : Int :=
   rampUp pcmax (power + delta) requested + delta
 
 /-- PUCCH otherwise: only `P_O + PL` limit the ramp-up. -/
-@[req "REQ-38213-7.2.1-103" "REQ-38213-7.2.1-104"]
+@[req "REQ-38213-7.2.1-104"]
 def pucchRampOnly (pcmax p0 pl requested : Int) : Int := rampUp pcmax (p0 + pl) requested
 
 /-- Where the `δ` of the first PUCCH comes from. -/
@@ -344,18 +343,18 @@ def pucchDeltaSource (successRar : Bool) (recoveryLast : Option Nat) (pucchFirst
 
 /-- SRS after random access: `h(0, 0) = ΔP_rampup + δ`, where the ramp-up is limited by
 `P_O_SRS + 10 log₁₀(2^μ M_SRS) + α PL`. -/
-@[req "REQ-38213-7.3.1-040" "REQ-38213-7.3.1-046" "REQ-38213-7.3.1-047"]
+@[req "REQ-38213-7.3.1-040" "REQ-38213-7.3.1-046"]
 def srsH0 (pcmax p0 bw alphaTimesPl delta requested : Int) : Int :=
   rampUp pcmax (p0 + bw + alphaTimesPl) requested + delta
 
 /-- The `δ` of the SRS initial state comes from the random access response grant or, for
 Type-2, from the successRAR. -/
-@[req "REQ-38213-7.3.1-042" "REQ-38213-7.3.1-043" "REQ-38213-7.3.1-044"]
+@[req "REQ-38213-7.3.1-043" "REQ-38213-7.3.1-044"]
 def srsDeltaSource (successRar : Bool) : DeltaSource :=
   if successRar then .successRar else .rarGrant
 
 /-- The response that carries the initial TPC command. -/
-@[req "REQ-38213-7.1.1-208" "REQ-38213-7.1.1-209" "REQ-38213-7.1.1-210"]
+@[req "REQ-38213-7.1.1-209"]
 def puschF0AfterRar (rampUp deltaMsg2 : Int) : Int × Nat := (rampUp + deltaMsg2, 0)
 
 end FiveGLean.TS38213.Loop
