@@ -33,3 +33,5 @@ model could hold.
 | REQ-24229-I.1-003 | Says in which order co-located functions may run; deployment choice. |
 | REQ-24229-I.2-012 | Permission not to Record-Route; no obligation. |
 | REQ-24229-5.2.6.3.5-012 | Void. |
+| REQ-24229-4.2-001 | Permits SIP URIs for other entities; no obligation. |
+| REQ-24229-4.2-003 | Example of address allocation. |

@@ -126,17 +126,27 @@ protected server port in Contact and Via. -/
 def akaDeregisterSecurity (ids : Identities) (m : ChallengeMemory) : List Header :=
   [akaAuthorization ids m] ++ securityClientSignalling .imsAka ++ securityVerify m
 
-@[req "REQ-24229-5.1.1.6.2-005" "REQ-24229-5.1.1.6.2-006" "REQ-24229-5.1.1.6.2-007"
-  "REQ-24229-5.1.1.6.2-008"]
+@[req "REQ-24229-5.1.1.6.2-007" "REQ-24229-5.1.1.6.2-008"]
 def akaDeregisterPorts (protectedServer : Nat) : Ports := ⟨protectedServer, protectedServer⟩
+
+/-- The Authorization header field repeats the last nonce and response. -/
+@[req "REQ-24229-5.1.1.6.2-005" "REQ-24229-5.1.1.6.2-006"]
+theorem akaDeregister_nonce (ids : Identities) (m : ChallengeMemory) :
+    (akaAuthorization ids m).paramValue? "nonce" = some m.nonce ∧
+      (akaAuthorization ids m).paramValue? "response" = some m.response := ⟨rfl, rfl⟩
 
 /-- SIP digest: empty nonce and response. -/
 @[req "REQ-24229-5.1.1.6.3-001" "REQ-24229-5.1.1.6.3-002" "REQ-24229-5.1.1.6.3-003"
   "REQ-24229-5.1.1.6.3-004"]
 def digestDeregisterAuth (ids : Identities) : Header := emptyAuthorization ids
 
-@[req "REQ-24229-5.1.1.6.3-005" "REQ-24229-5.1.1.6.3-006" "REQ-24229-5.1.1.6.3-007"]
+@[req "REQ-24229-5.1.1.6.3-007"]
 def digestDeregisterPorts (unprotected : Nat) : Ports := ⟨unprotected, unprotected⟩
+
+@[req "REQ-24229-5.1.1.6.3-005" "REQ-24229-5.1.1.6.3-006"]
+theorem digestDeregister_empty (ids : Identities) :
+    (digestDeregisterAuth ids).paramValue? "nonce" = some "" ∧
+      (digestDeregisterAuth ids).paramValue? "response" = some "" := ⟨rfl, rfl⟩
 
 @[req "REQ-24229-5.1.1.6.4-001" "REQ-24229-5.1.1.6.4-002" "REQ-24229-5.1.1.6.4-003"
   "REQ-24229-5.1.1.6.4-004"]
