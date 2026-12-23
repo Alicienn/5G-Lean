@@ -528,7 +528,7 @@ theorem protected_reply_port (o : OldAssociation) (t : Nat) :
     (natChallengeReplyOf (some o) t).modes = ["UDP-enc-tun"] ∧
       (natChallengeReplyOf (some o) t).portUenc = some o.portUenc := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-K.2.2.2.2-035" "REQ-24229-K.2.2.2.2-033" "REQ-24229-K.2.2.2.2-036"]
+@[req "REQ-24229-K.2.2.2.2-035" "REQ-24229-K.2.2.2.2-033"]
 theorem protected_reply_lifetime (o : OldAssociation) (t : Nat) :
     (natChallengeReplyOf (some o) t).lifetime = t ∧
       (natChallengeReplyOf (some o) t).overOld = true := ⟨rfl, rfl⟩
@@ -669,5 +669,14 @@ theorem answer_reachable (s l : String) :
 @[req "REQ-24229-K.5.2.3-011"]
 theorem answer_adds_public (t s l : String) : s ∈ answerCandidates (some t) (some s) l := by
   simp [answerCandidates]
+
+/-- The 401 to a protected request goes over the old security associations, to the "received"
+address and, with UDP, to the "rport" port. -/
+@[req "REQ-24229-K.2.2.2.2-036"]
+theorem protected_reply_destination (o : OldAssociation) (t rport sourcePort : Nat)
+    (udp : Bool) (ip : String) :
+    (natChallengeReplyOf (some o) t).overOld = true ∧
+      natChallengeDestination udp ip rport sourcePort =
+        (ip, if udp then rport else sourcePort) := ⟨rfl, rfl⟩
 
 end FiveGLean.TS24229
