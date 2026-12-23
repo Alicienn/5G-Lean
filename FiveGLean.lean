@@ -538,6 +538,7 @@ import FiveGLean.TS38212.Uci
 import FiveGLean.TS38212.Bch
 import FiveGLean.TS38212.Sch
 import FiveGLean.TS38212.Vectors
+import FiveGLean.TS38214.CjtTypeII
 import FiveGLean.TS38214.CqiAssumptions
 import FiveGLean.TS38214.CsiConfigRules
 import FiveGLean.TS38214.CsiNonPmi
@@ -548,6 +549,7 @@ import FiveGLean.TS38214.CsiPredictedPmi
 import FiveGLean.TS38214.CsiQclSignals
 import FiveGLean.TS38214.CsiReportRules
 import FiveGLean.TS38214.DlPrsProcessing
+import FiveGLean.TS38214.DopplerTypeII
 import FiveGLean.TS38214.EnhancedTypeII
 import FiveGLean.TS38214.FurtherTypeII
 import FiveGLean.TS38214.MbsTb

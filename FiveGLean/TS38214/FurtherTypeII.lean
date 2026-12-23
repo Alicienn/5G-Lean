@@ -142,7 +142,7 @@ theorem r17_roundtrip :
 
 /-- `i₁,₆` reports the offset of `n₃⁽¹⁾` from `n₃⁽⁰⁾ = 0` when `M = 2` and `N = 4`:
 offset 1 maps to index 0, in increasing order. -/
-@[req "REQ-38214-5.2.2.2.7-121"]
+@[req "REQ-38214-5.2.2.2.7-121" "REQ-38214-5.2.2.2.9-160" "REQ-38214-5.2.2.2.10-105"]
 def r17I16 (offset : Nat) : Nat := offset - 1
 
 /-- The three nonzero offsets map bijectively to `i₁,₆ ∈ {0,1,2}`. -/
@@ -150,7 +150,7 @@ theorem r17I16_lt : (List.range' 1 3).map r17I16 = [0, 1, 2] := by decide
 
 /-- The amplitude indicators use Tables 5.2.2.2.5-2 and 5.2.2.2.5-3:
 `((p⁽¹⁾)⁴, (p⁽²⁾)²)`. -/
-@[req "REQ-38214-5.2.2.2.7-153"]
+@[req "REQ-38214-5.2.2.2.7-153" "REQ-38214-5.2.2.2.10-120" "REQ-38214-5.2.2.2.10-137"]
 def r17Amplitudes (k1 k2 : Nat) : Option (Nat × Nat) × Option (Nat × Nat) :=
   (eAmp1Pow4 k1, eAmp2Sq k2)
 
