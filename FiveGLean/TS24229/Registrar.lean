@@ -403,4 +403,25 @@ theorem accept_binds_path (c : RegistrarConfig) (now : Nat) (st : Registrar)
   rw [accept_binds_lifetime c now st d h0 hmin]
   rfl
 
+/-- The preloaded routes built from Path are kept in order and bound to the contact address. -/
+@[req "REQ-24229-5.4.1.2.1E-012" "REQ-24229-5.4.1.2.2-023" "REQ-24229-5.4.1.2.2A-018"]
+theorem accept_preserves_path (c : RegistrarConfig) (now : Nat) (st : Registrar)
+    (d : RegisterData) (h0 : d.expires ≠ 0) (hmin : c.minExpires ≤ d.expires) :
+    (accept c now st d).1.bindings.head?.map (fun b => (b.contact, b.path)) =
+      some (d.contact, d.path) :=
+  accept_binds_path c now st d h0 hmin
+
+/-- By local policy the S-CSCF reduces the registration duration, or answers 423 with the
+minimum allowed time when the requested one is too short. -/
+@[req "REQ-24229-5.4.1.2.1E-013" "REQ-24229-5.4.1.2.2-024" "REQ-24229-5.4.1.2.2A-019"
+  "REQ-24229-5.4.1.2.2E-013"]
+def registrationPeriodAnswer (minimum maximum requested : Nat) : Nat ⊕ Option Msg :=
+  if requested < minimum ∧ requested ≠ 0 then .inr (intervalTooBrief minimum requested)
+  else .inl (min requested maximum)
+
+/-- The same choice for an RLOS registration. -/
+@[req "REQ-24229-L.3.3.2.2-029"]
+def rlosRegistrationPeriod (minimum maximum requested : Nat) : Nat ⊕ Option Msg :=
+  registrationPeriodAnswer minimum maximum requested
+
 end FiveGLean.TS24229

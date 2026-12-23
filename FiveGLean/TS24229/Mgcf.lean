@@ -334,4 +334,10 @@ theorem mgcfSubsequent_ioi (method uri icid network : String) :
   subst hh
   simp [Header.hasParam, Header.param?, pv]
 
+/-- The type 2 identifiers of a TRF response: "term-ioi" names the TRF network and the received
+"orig-ioi" is returned. -/
+@[req "REQ-24229-I.4.2-031"]
+def trfType2ResponseVector (d : MgcfDialog) (network : String) : Header :=
+  mgcfResponseVector d network none
+
 end FiveGLean.TS24229

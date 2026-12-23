@@ -120,7 +120,7 @@ theorem addCic_present (p : List Param) (c : Option String) (h : p.any (·.name 
   simp [addCic, h]
 
 /-- "iotl=homeA-homeB": a tel URI is first converted to a SIP URI with user=phone. -/
-@[req "REQ-24229-5.6.2-025" "REQ-24229-5.6.2-026" "REQ-24229-5.6.2-027"]
+@[req "REQ-24229-5.6.2-025" "REQ-24229-5.6.2-026" "REQ-24229-5.6.2-027" "REQ-24229-I.2-010"]
 def bgcfIotl (policy isTel present : Bool) (uri domain : String) : String :=
   if !policy || present then uri
   else if isTel then "sip:" ++ uri ++ "@" ++ domain ++ ";user=phone;iotl=homeA-homeB"

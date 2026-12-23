@@ -813,4 +813,9 @@ theorem on401Aka_security_server (s : String) (resp : Msg) :
     hdr "Security-Server" s ∈ (on401Aka s resp).toUe.headers := by
   simp [on401Aka, toUe, dropWhere, Msg.add, chargingHeaders, hdr]
 
+/-- A protected request is checked according to the security association that protected it:
+temporary or established. -/
+@[req "REQ-24229-5.2.2.2-043"]
+def checkProtectingAssociation (i : SecInput) : SecCheck := akaCheck i
+
 end FiveGLean.TS24229

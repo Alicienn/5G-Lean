@@ -221,8 +221,7 @@ def nextTraversal (natSupported fttSupported : Bool) : RestrictivePath → Optio
   | .natTraversal => if fttSupported then some .fttIms else none
   | .fttIms => none
 
-@[req "REQ-24229-R.3.1.0-005" "REQ-24229-R.3.1.0-006"
-  "REQ-24229-R.3.1.0-007" "REQ-24229-R.3.1.0-008"]
+@[req "REQ-24229-R.3.1.0-005" "REQ-24229-R.3.1.0-006"]
 theorem next_has_lower_priority (n f : Bool) (t u : RestrictivePath)
     (h : nextTraversal n f t = some u) : t.priority < u.priority := by
   cases t <;> cases n <;> cases f <;> simp_all [nextTraversal] <;> subst h <;> decide
@@ -313,5 +312,21 @@ def fttImsNatView (ftt : Bool) : NatView := natViewFor ftt
 /-- The traversal of restrictive WLAN access networks is set up as in annex E. -/
 @[req "REQ-24229-R.3.1.0-014" "REQ-24229-R.3.1.0-015"]
 def wlanTraversalSetup (throughEpc : Bool) : Option TraversalSetup := traversalSetup throughEpc
+
+/-- The UE may use address and port conversion by a NAT, or the FTT-IMS tunnel. -/
+@[req "REQ-24229-R.3.1.0-007" "REQ-24229-R.3.1.0-008"]
+theorem restrictive_options :
+    nextTraversal true false .direct = some .natTraversal ∧
+      nextTraversal false true .direct = some .fttIms := ⟨rfl, rfl⟩
+
+/-- Once a different P-CSCF address is acquired, the UE performs an initial registration. -/
+@[req "REQ-24229-O.2.2.1C-004"]
+theorem restoration_registers (p : String) (rest : List String) :
+    "initial-register" ∈ wlanRestoration (p :: rest) := by
+  simp [wlanRestoration]
+
+/-- DNS server addresses may be requested with DHCP over fixed access too. -/
+@[req "REQ-24229-E.2.2.1-003"]
+def docsisDnsRequest (ipv6 : Bool) : String := wlanDnsRequest ipv6
 
 end FiveGLean.TS24229

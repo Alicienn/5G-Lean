@@ -145,7 +145,8 @@ def viaAddress (received : Option String) (sentBy : String) : String := received
 
 /-- The stored address (or prefix) of the UE must match; on a mismatch the HSS is asked again
 and the registration refused with 403 if it still does not. -/
-@[req "REQ-24229-5.4.1.2.1E-006" "REQ-24229-5.4.1.2.1E-007" "REQ-24229-5.4.1.2.1E-011"]
+@[req "REQ-24229-5.4.1.2.1E-006" "REQ-24229-5.4.1.2.1E-007" "REQ-24229-5.4.1.2.1E-011"
+  "REQ-24229-L.3.3.2.2-008"]
 def gprsCheck (isPrefix : Bool) (stored : Option String) (fromHss : String) (address : String) :
     Option Nat :=
   let matches_ (s : String) := if isPrefix then address.startsWith s else address == s
@@ -235,7 +236,8 @@ def awaitedAnswer (stored : Option String) (callId : String) : Option (Option St
   | some c => if c = callId then some none else none
   | none => some none
 
-@[req "REQ-24229-5.4.1.2.2A-008" "REQ-24229-5.4.1.2.2A-009" "REQ-24229-5.4.1.2.2A-010"]
+@[req "REQ-24229-5.4.1.2.2A-008" "REQ-24229-5.4.1.2.2A-009" "REQ-24229-5.4.1.2.2A-010"
+  "REQ-24229-L.3.3.2.2-018"]
 theorem awaitedAnswer_running (c d : String) (t : Option String)
     (h : awaitedAnswer (some c) d = some t) : c = d ∧ t = none := by
   unfold awaitedAnswer at h
@@ -444,5 +446,24 @@ theorem grantByMechanism_le (mn r g : Nat) (mx : String → Nat) (m : String)
 @[req "REQ-24229-5.4.1.2.2-028" "REQ-24229-5.4.1.2.2A-035"]
 def registerIcid (register : Msg) : Option String :=
   (register.header? "P-Charging-Vector").bind (·.paramValue? "icid-value")
+
+/-- Without a "received" parameter in the Via header field, the address of the "sent-by"
+parameter is compared with the stored UE IP address. -/
+@[req "REQ-24229-5.4.1.2.1E-008"]
+def gprsViaCheck (received : Option String) (sentBy : String) (stored : Option String)
+    (fromHss : String) : Option Nat :=
+  gprsCheck false stored fromHss (received.getD sentBy)
+
+/-- For IPv6 stateless autoconfiguration the prefix of the "sent-by" address is compared when
+there is no "received" parameter. -/
+@[req "REQ-24229-L.3.3.2.2-010"]
+def gprsViaPrefixCheck (received : Option String) (sentBy : String) (stored : Option String)
+    (fromHss : String) : Option Nat :=
+  gprsCheck true stored fromHss (received.getD sentBy)
+
+/-- A replaced registration flow in an RLOS registration also leads to the NOTIFY. -/
+@[req "REQ-24229-L.3.3.2.2-025"]
+def rlosFlowUpdate (u : FlowUpdate) (dialogs subscribers : List String) : List Msg :=
+  onFlowUpdate u dialogs subscribers
 
 end FiveGLean.TS24229

@@ -500,4 +500,35 @@ theorem normalRegistrationInvite_urn (urn impu : String) (tel info : Option Stri
     (normalRegistrationInvite urn impu tel info loc d contact).start =
       .request "INVITE" urn := rfl
 
+/-- With both the management object leaf and the ISIM or USIM file configured, the file takes
+precedence for the Timer_Emerg-reg value. -/
+@[req "REQ-24229-5.1.6.1-028"]
+def emergRegTimerWithBoth (simFile managed : Option Nat) : Option Nat :=
+  emergRegTimer simFile managed
+
+/-- The Contact header field of an unregistered emergency request is built from the IP address
+and the unprotected port, so it carries neither a public nor a temporary GRUU. -/
+@[req "REQ-24229-5.1.6.8.2-014"]
+theorem unregistered_contact_no_gruu (i : EmergencyInvite) :
+    (unregisteredContact i).value = "sip:" ++ i.address ++ ":" ++ toString i.unprotectedPort ∧
+      (unregisteredContact i).params.any (·.name == "gr") = false := ⟨rfl, rfl⟩
+
+/-- Over UDP, the initial RLOS request has the same Contact and Via header fields: the IP
+address and the unprotected port, and "rport" without a value. -/
+@[req "REQ-24229-L.3.1.7.3.2-017" "REQ-24229-L.3.1.7.3.2-022"]
+theorem rlos_contact_and_via (i : EmergencyInvite) (h : i.udp = true) :
+    unregisteredContact i ∈ (buildUnregisteredInvite i).headers ∧
+      unregisteredUdpVia i ∈ (buildUnregisteredInvite i).headers :=
+  unregistered_contact_via i h
+
+/-- P-Access-Network-Info of the initial RLOS request: the current point of attachment. -/
+@[req "REQ-24229-L.3.1.7.3.2-015"]
+def rlosAccessHeaders (i : EmergencyInvite) : List Header :=
+  i.accessInfo.toList.map (hdr "P-Access-Network-Info")
+
+/-- A UE behind a NAT that sent the initial RLOS request over TCP keeps the connection. -/
+@[req "REQ-24229-L.3.1.7.3.2-029"]
+def rlosKeep (behindNat tcp keepValue : Bool) : Bool × Bool :=
+  emergencyKeep behindNat tcp keepValue
+
 end FiveGLean.TS24229

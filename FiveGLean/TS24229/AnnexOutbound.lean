@@ -679,4 +679,9 @@ theorem protected_reply_destination (o : OldAssociation) (t rport sourcePort : N
       natChallengeDestination udp ip rport sourcePort =
         (ip, if udp then rport else sourcePort) := ⟨rfl, rfl⟩
 
+/-- With SIP digest with TLS and no active TLS session, the UE sends an initial REGISTER. -/
+@[req "REQ-24229-5.1.1.5.7-002"]
+theorem digest_tls_new_register :
+    "initial-register" ∈ outboundOnForbidden true false := by decide
+
 end FiveGLean.TS24229

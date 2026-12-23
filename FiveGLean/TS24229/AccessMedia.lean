@@ -383,4 +383,14 @@ def mrbRequired : List MrbInterface := [.inlineUnaware]
   "REQ-24229-10.4-005"]
 def mrbOptional : List MrbInterface := [.publish, .consumer]
 
+/-- Prior to communication over GPRS, EPS, cdma2000 or HRPD access: attached, with an address
+and a P-CSCF address. -/
+@[req "REQ-24229-B.2.2.1-001" "REQ-24229-L.2.2.1-008" "REQ-24229-M.2.2.1-001"
+  "REQ-24229-O.2.2.1-001"]
+def readyForImsOnMobileAccess (a : UeAccess) : Bool := readyForIms a
+
+/-- Prior to communication over DVB-RCS2 or 5GS access. -/
+@[req "REQ-24229-S.2.2.1-001" "REQ-24229-U.2.2.1-001"]
+def readyForImsOnDvbOrFiveGs (a : UeAccess) : Bool := readyForIms a
+
 end FiveGLean.TS24229

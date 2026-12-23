@@ -141,7 +141,7 @@ def afterEmergencyRegistration (ids : List String) (uri : String) (operatorUrn :
 
 /-- The Request-URI forwarded is an emergency URN: the one received, or the one deduced from
 the number. -/
-@[req "REQ-24229-5.2.10.2-006" "REQ-24229-5.2.10.4-011"]
+@[req "REQ-24229-5.2.10.2-006" "REQ-24229-5.2.10.4-011" "REQ-24229-K.2.2.5.4-001"]
 def emergencyUri (mapping : List (String × String)) (uri : String) : String :=
   if uri.startsWith "urn:service:sos" then uri
   else ((mapping.find? (·.1 == uri)).map (·.2)).getD "urn:service:sos"
@@ -379,5 +379,20 @@ theorem emergencyAction_register :
 theorem emergencyAction_anonymous :
     emergencyAction true true = some "anonymous-emergencycall" ∧
       emergencyAction false true = none := ⟨rfl, rfl⟩
+
+/-- Procedures the P-CSCF leaves out for initial requests of an unregistered emergency call. -/
+@[req "REQ-24229-5.2.10.2-009" "REQ-24229-5.2.10.2-010" "REQ-24229-5.2.10.2-013"]
+def unregisteredEmergencySkipped : List String :=
+  ["preloaded-route-check", "ibcf-routing", "orig-ioi-type1"]
+
+/-- What the P-CSCF leaves out for target refresh and other subsequent requests of an
+unregistered emergency call. -/
+@[req "REQ-24229-5.2.10.2-024" "REQ-24229-5.2.10.2-025"]
+def unregisteredSubsequentSkipped : List String := ["orig-ioi-type1"]
+
+/-- The Record-Route port of an RLOS dialog may be rewritten to an unprotected port. -/
+@[req "REQ-24229-L.3.2.8.3.2-010"]
+def rlosRecordRoutePort (unprotectedPort : Option Nat) (protectedPort : Nat) : Nat :=
+  emergencyRecordRoutePort unprotectedPort protectedPort
 
 end FiveGLean.TS24229

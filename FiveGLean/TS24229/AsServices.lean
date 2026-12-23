@@ -127,7 +127,8 @@ def mrbUri (m : Msg) : Option String :=
 
 /-! ## Load control subscriptions (clause 5.7.1.19) -/
 
-@[req "REQ-24229-5.7.1.19.1-001" "REQ-24229-5.7.1.19.1-004" "REQ-24229-I.5.2-002"]
+@[req "REQ-24229-5.7.1.19.1-001" "REQ-24229-5.7.1.19.1-004" "REQ-24229-I.5.2-002"
+  "REQ-24229-I.5.2-004"]
 def asLoadControlSubscribe (target : String) (expires : Nat) : Msg :=
   { start := .request "SUBSCRIBE" target,
     headers := [hdr "Event" "load-control", hdr "Expires" (toString expires)] }
@@ -284,5 +285,17 @@ theorem resourceShareHeader_share (initiator : Bool) (k : String) (l : List Stri
 theorem priorityShare_not_allowed (m : Msg) :
     hdr "Priority-Share" "not-allowed" ∈ (priorityShare true false true m).headers := by
   simp [priorityShare, Msg.add]
+
+/-- A load control subscription is a SUBSCRIBE request for the load-control event package. -/
+@[req "REQ-24229-5.7.1.19.1-002"]
+theorem load_control_event (target : String) (expires : Nat) :
+    (asLoadControlSubscribe target expires).start = .request "SUBSCRIBE" target ∧
+      hdr "Event" "load-control" ∈ (asLoadControlSubscribe target expires).headers :=
+  ⟨rfl, by simp [asLoadControlSubscribe]⟩
+
+/-- The S-CSCF subscribes to the load-control event package in the same way. -/
+@[req "REQ-24229-5.4.2.1A-002"]
+def scscfLoadControlSubscription (target : String) (expires : Nat) : Msg :=
+  asLoadControlSubscribe target expires
 
 end FiveGLean.TS24229

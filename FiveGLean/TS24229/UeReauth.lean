@@ -335,4 +335,36 @@ theorem addressChange_renews :
     AddressStep.subscribeReg ∈ addressChangeSteps true ∧
     AddressStep.resubscribeOthers ∈ addressChangeSteps true := by decide
 
+/-- The Call-ID of the REGISTER request that answers a challenge: the one of the 401
+(Unauthorized) response that carried the challenge. -/
+@[req "REQ-24229-5.1.1.5.1-019" "REQ-24229-5.1.1.5.4-003" "REQ-24229-5.1.1.5.6-008"]
+def answerCallId (unauthorized : Msg) : String :=
+  ((unauthorized.header? "Call-ID").map (·.value)).getD ""
+
+/-- The answer to a challenge keeps the Security-Client header field of the challenged REGISTER
+request unchanged. -/
+@[req "REQ-24229-5.1.1.5.1-017" "REQ-24229-5.1.1.5.6-006"]
+theorem answer_keeps_security_client (challenged : Msg) (auth : Header) (sv : List String)
+    (callId : String) (h : auth.name ≠ "Security-Client") :
+    (answerRegister challenged auth sv callId).all "Security-Client" =
+      challenged.all "Security-Client" := by
+  have hv : (sv.map (hdr "Security-Verify")).filter (·.name == "Security-Client") = [] := by
+    simp [List.filter_eq_nil_iff, hdr]
+  have key : ∀ x : Header, (x.name != "Authorization" && x.name != "Call-ID" &&
+      x.name != "Security-Verify" && x.name == "Security-Client") =
+      (x.name == "Security-Client") := by
+    intro x
+    by_cases hx : x.name = "Security-Client" <;> simp [hx]
+  simp [answerRegister, Msg.all, Msg.add, Msg.remove, List.filter_append, hv, h,
+    List.filter_filter, Bool.and_comm, hdr]
+  exact List.filter_congr fun x _ => by
+    by_cases hx : x.name = "Security-Client" <;> simp [hx]
+
+/-- When the registration is shortened by the network, the UE adjusts the expiration time and
+starts the re-authentication by a reregistration, if required. -/
+@[req "REQ-24229-5.1.1.5A-001" "REQ-24229-5.1.1.5A-003"]
+def onNetworkReauth (myContact : String) (now : Nat) (c : RegContact) (required : Bool) :
+    Option (String × Nat) × Option String :=
+  (onShortened myContact now c, if required then some "reregister" else none)
+
 end FiveGLean.TS24229

@@ -80,7 +80,7 @@ def hrpdOnFurtherProvisional (fitsExisting newFlows : Bool) : ContextAction :=
 def hrpdKeptResources (dialog : Nat) (resources : List (Nat × Nat)) : List (Nat × Nat) :=
   keptResources dialog resources
 
-@[req "REQ-24229-O.2.2.5.2-005"]
+@[req "REQ-24229-O.2.2.5.2-005" "REQ-24229-O.2.2.5.2-006" "REQ-24229-O.2.2.5.2-007"]
 theorem hrpd_new_flows : hrpdOnFurtherProvisional false true = .establish := rfl
 
 @[req "REQ-24229-O.2.2.6.2-001"]
@@ -108,5 +108,27 @@ def hrpdPriorityShare (pcc supports policy : Bool) : Option String :=
 @[req "REQ-24229-O.2.2.1-020"]
 theorem hrpd_acquires (a : String) (rest : List String) :
     hrpdSelects (a :: rest) = some a := rfl
+
+/-- A keep-alive failure leads to acquiring a different P-CSCF address. -/
+@[req "REQ-24229-B.2.2.1C-005" "REQ-24229-L.2.2.1C-005" "REQ-24229-U.2.2.1C-005"
+  "REQ-24229-R.2.2.1C-003"]
+def restorationAfterKeepAliveFailure (current : String) (list : List String) : Option String :=
+  hrpdRestoration current list true
+
+/-- Release of the resources when a lost dedicated SIP signalling bearer cannot be
+re-established. -/
+@[req "REQ-24229-O.2.2.1B-001"]
+def hrpdReleaseDedicated (dedicated onlySipBearers : Bool) : EpsRelease :=
+  releaseAfterLoss dedicated onlySipBearers
+
+/-- A network initiated bearer modification leads to a new SDP offer on the dialogs. -/
+@[req "REQ-24229-L.2A.1-002" "REQ-24229-U.2A.1-002"]
+def modifiedBearerDialogsToReoffer (changed : Bool) (dialogs : List Nat) : List Nat :=
+  dialogsToReoffer changed dialogs
+
+/-- Priority sharing procedures apply over EPS when supported, with PCC and by policy. -/
+@[req "REQ-24229-L.3.2.7.1-001"]
+def epsPriorityShare (pcc supports policy : Bool) : Option String :=
+  hrpdPriorityShare pcc supports policy
 
 end FiveGLean.TS24229

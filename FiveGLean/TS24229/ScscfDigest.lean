@@ -23,7 +23,7 @@ structure DialogTokens where
   deriving Repr
 
 /-- A token names the original dialog (or transaction) and is never reused. -/
-@[req "REQ-24229-5.4.3.4-001" "REQ-24229-5.4.3.4-002"]
+@[req "REQ-24229-5.4.3.4-001" "REQ-24229-5.4.3.4-002" "REQ-24229-I.3.2.2-001"]
 def DialogTokens.issue (t : DialogTokens) (dialog : String) : Nat × DialogTokens :=
   (t.next, { next := t.next + 1, issued := (t.next, dialog) :: t.issued })
 

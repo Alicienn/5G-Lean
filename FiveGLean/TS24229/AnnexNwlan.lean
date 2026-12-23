@@ -95,4 +95,22 @@ def n3gppIncludesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClau
 def n3gppAddsCellularInfo (cellularSupported available paniPresent : Bool) : Bool :=
   addsCellularInfo cellularSupported available paniPresent
 
+/-- A number stored in the ME, the USIM or the Local Emergency Number List is recognised as an
+emergency number over WLAN and 5GS non-3GPP access too. -/
+@[req "REQ-24229-R.2.2.6.1-016" "REQ-24229-W.2.2.6.1-015"]
+def recognisedAsEmergencyNumber (me usim local_ : List String) (n : String) : Bool :=
+  isEmergencyNumber me usim local_ n
+
+/-- The configuration methods of the IMS_Registration_handling policy and their precedence. -/
+@[req "REQ-24229-B.3.1.0-006" "REQ-24229-U.3.1.0A-002" "REQ-24229-W.3.1.0-003"]
+def configurableRegistrationPolicy (usimFile isimFile managementObject : Option Bool) :
+    Option Bool :=
+  registrationPolicy usimFile isimFile managementObject
+
+/-- Over WLAN, the local address and the IKEv2 and IPsec associations of the tunnel, kept while
+registered. -/
+@[req "REQ-24229-R.2.2.1-001" "REQ-24229-R.2.2.1-005" "REQ-24229-R.2.2.1-007"
+  "REQ-24229-R.2.2.1-010"]
+def wlanTunnel (registered : Bool) : List String := n3iwfTunnel registered
+
 end FiveGLean.TS24229

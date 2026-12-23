@@ -271,7 +271,6 @@ def epsRegistrationPolicy (usimFile isimFile managementObject : Option Bool) : O
 theorem eps_file_precedence (v : Bool) (i m : Option Bool) :
     epsRegistrationPolicy (some v) i m = some v := rfl
 
-@[req "REQ-24229-L.3.1.0-013" "REQ-24229-L.3.1.0-014"]
 def epsOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   onNoVoPS ongoingSession deregisterPolicy
 
@@ -394,7 +393,7 @@ def mayStartUnregisteredRlos (outcome : RlosOutcome) : Bool :=
 
 /-- The transport of the RLOS signalling: same address and unprotected port, the advertised
 or default SIP port, and the P-CSCF of the registration. -/
-@[req "REQ-24229-L.3.1.7.3.2-005" "REQ-24229-L.3.1.7.3.2-006"]
+@[req "REQ-24229-L.3.1.7.3.2-006"]
 def rlosPort (advertised : Option Nat) : Nat := advertised.getD 5060
 
 #guard rlosPort none == 5060
@@ -474,7 +473,8 @@ def epsEmergencyBearerCheck (emergencyConnection emergencyRegister : Bool) : Opt
   emergencyBearerCheck emergencyConnection emergencyRegister
 
 /-- Paging policy differentiation marks the packets of audio requests. -/
-@[req "REQ-24229-L.3.2.4-001" "REQ-24229-L.3.2.4-002" "REQ-24229-L.3.2.4-003"]
+@[req "REQ-24229-L.3.2.4-001" "REQ-24229-L.3.2.4-002" "REQ-24229-L.3.2.4-003"
+  "REQ-24229-U.3.2.4-001"]
 def marksPackets (supports policy audioOffer featureHint telephony : Bool) : Bool :=
   supports && policy && ((audioOffer && telephony) || featureHint)
 
@@ -628,7 +628,7 @@ def scscfRlosAction (bundledSupported roamingAgreement : Bool) : RlosScscfAction
 
 /-- Without an Authorization header field the authentication is skipped and the private
 identity is derived from the public one. -/
-@[req "REQ-24229-L.3.3.2.2-006"]
+@[req "REQ-24229-L.3.3.2.2-006" "REQ-24229-5.4.1.2.1E-003"]
 def derivePrivateIdentity (publicUri : List Char) : List Char :=
   (publicUri.dropWhile (· != ':')).drop 1 |>.takeWhile fun c => c != ':' && c != ';'
 
@@ -638,12 +638,12 @@ def derivePrivateIdentity (publicUri : List Char) : List Char :=
 query of the HSS a mismatch is refused. -/
 def epsViaAddress (received : Option String) (sentBy : String) : String := received.getD sentBy
 
-@[req "REQ-24229-L.3.3.2.2-012" "REQ-24229-L.3.3.2.2-007" "REQ-24229-L.3.3.2.2-009"]
+@[req "REQ-24229-L.3.3.2.2-012" "REQ-24229-L.3.3.2.2-007"]
 def checkRlosAddress (stored fromVia fromHss : String) : Option Nat :=
   if fromVia = stored || fromVia = fromHss then none else some 403
 
 /-- The registration time may be reduced, or refused as too brief. -/
-@[req "REQ-24229-L.3.3.2.2-013" "REQ-24229-L.3.3.2.2-029"]
+@[req "REQ-24229-L.3.3.2.2-013"]
 def rlosExpires (requested minimum maximum : Nat) : Nat × Option Nat :=
   if requested < minimum then (requested, some 423) else (min requested maximum, none)
 
@@ -728,5 +728,18 @@ theorem eps_file_roaming_node_wins (c : ExemptConfig) (l m m' : List String)
 /-- A media stream that needs another QoS modifies the resources. -/
 @[req "REQ-24229-L.2.2.5.2-005"]
 theorem eps_different_qos : epsOnFurtherProvisional false false = .modify := rfl
+
+/-- With no "received" parameter in the Via header field, the "sent-by" address is compared
+with the stored UE IP address (and the one from the HSS). -/
+@[req "REQ-24229-L.3.3.2.2-009"]
+theorem rlos_sent_by_compared (stored hss sentBy : String) :
+    checkRlosAddress stored (epsViaAddress none sentBy) hss =
+      if sentBy = stored || sentBy = hss then none else some 403 := rfl
+
+/-- The private user identity is read from the "username" parameter of Authorization. -/
+@[req "REQ-24229-5.4.1.2.2-015"]
+theorem authorization_username (u : String) (rest : List (String × String)) :
+    rlosPrivateIdentity (("username", u) :: rest) = some u := by
+  simp [rlosPrivateIdentity]
 
 end FiveGLean.TS24229

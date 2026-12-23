@@ -47,7 +47,6 @@ theorem fiveGs_isim (f : DiscoveryFacts) (h1 : f.homeSought = true) (h2 : f.roam
     (h3 : f.moHasList = false) (h4 : f.isimHasList = true) : fiveGsDiscovery f = .methodIII :=
   isim_method f h1 h2 h3 h4
 
-@[req "REQ-24229-U.2.2.1-017"]
 def fiveGsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMethodII
 
 /-- With all method II P-CSCFs used up the signalling only PDU session is released (never an
@@ -100,7 +99,7 @@ def fiveGsRegistersAfterLoss (defaultLost available : Bool) : Bool := defaultLos
 def fiveGsPcscfFromList (reselection : Bool) (current : String) (list : List String) :
     Option String := pcscfFromList reselection current list
 
-@[req "REQ-24229-U.2.2.1C-006" "REQ-24229-U.2.2.1C-007"]
+@[req "REQ-24229-U.2.2.1C-007"]
 def fiveGsRegistersNow (fromNetworkList ongoingSession : Bool) : Bool :=
   registersNow fromNetworkList ongoingSession
 
@@ -566,5 +565,16 @@ theorem dual_session_without_eps (f : DualFacts)
     (h : f.epsAttached = false ∨ f.epsBearerSupported = false) (he : f.emc.on f.cell = true) :
     dualRegistrationPaths f = [.emergencySession f.cell] := by
   rcases h with h | h <;> simp [dualRegistrationPaths, singleRegistrationPath, h, he]
+
+/-- With the handover leaf configured in both the management object and the ISIM or USIM file,
+the file takes precedence. -/
+@[req "REQ-24229-L.2.2.1-041" "REQ-24229-U.2.2.1-032" "REQ-24229-U.2.2.1-033"]
+def handoverPolicyPrecedence (usimFile isimFile managementObject : Option Bool) : Option Bool :=
+  attachPolicy usimFile isimFile managementObject
+
+/-- All P-CSCF addresses used over EPS or 5GS: a new discovery is performed. -/
+@[req "REQ-24229-L.2.2.1-028" "REQ-24229-U.2.2.1-020"]
+def rediscoverAllUsed (onlySignalling emergency : Bool) : List Recovery :=
+  allPcscfsUsed onlySignalling emergency
 
 end FiveGLean.TS24229

@@ -328,4 +328,10 @@ theorem trfResponseVector_term (o : Option String) (n : String) (v : Header) :
   refine ⟨by simp [trfResponseVector], fun x hx => ?_⟩
   simp [trfResponseVector, hx]
 
+/-- Priority of a P-CSCF transaction or dialog: the most recently received authorized
+Resource-Priority, when priority is supported. -/
+@[req "REQ-24229-5.2.9.1-004" "REQ-24229-5.2.9.2-003"]
+def pcscfPriority (supported : Bool) (current latest : Option Nat) : Option Nat :=
+  transitPriority supported current latest
+
 end FiveGLean.TS24229

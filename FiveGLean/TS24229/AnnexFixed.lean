@@ -158,4 +158,11 @@ def docsisSameCountry (accessType : String) : Bool := accessType == "DOCSIS"
 
 def docsisIncludesLocation (policy : Bool) : Bool := policy
 
+/-- After a direct connection, address and port conversion and the FTT-IMS tunnel may be used. -/
+@[req "REQ-24229-E.3.1.0-007" "REQ-24229-E.3.1.0-008"]
+theorem traversal_offers (nat ftt : Bool) :
+    Traversal.natConversion ∈ traversalOrder true ftt ∧
+      Traversal.fttIms ∈ traversalOrder nat true := by
+  cases nat <;> cases ftt <;> decide
+
 end FiveGLean.TS24229

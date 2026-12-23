@@ -283,7 +283,7 @@ theorem contact_without_gruu (priv dlg : Bool) (ip : String) (n : Nat) :
 def natRequestVia (publicIp : String) (port : Nat) : Header :=
   hdr "Via" (publicIp ++ ":" ++ toString port)
 
-@[req "REQ-24229-F.2.1.4.1-001" "REQ-24229-F.2.1.4.1-002"]
+@[req "REQ-24229-F.2.1.4.1-002"]
 theorem request_via (ip : String) (n : Nat) :
     (natRequestVia ip n).value = ip ++ ":" ++ toString n := rfl
 
@@ -666,5 +666,10 @@ theorem removing_events :
     "remove-registration" ∈ natOnRegistrationEvent "rejected" ∧
       "remove-registration" ∈ natOnRegistrationEvent "deactivated" := by
   decide
+
+/-- The answer to the challenge is sent over the temporary set of security associations. -/
+@[req "REQ-24229-K.2.1.2.5.1-003"]
+theorem answer_uses_temporary (c i p s : String) :
+    (natChallengeAnswer c i p s).temporaryAssociation = true := rfl
 
 end FiveGLean.TS24229

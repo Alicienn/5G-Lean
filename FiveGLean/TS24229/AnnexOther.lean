@@ -159,4 +159,9 @@ theorem signingHeaders_json (a : Bool) :
       ∀ h ∈ signingHeaders a, h.value = "application/json" := by
   cases a <;> simp [signingHeaders, hdr]
 
+/-- Over DOCSIS access too, the P-CSCF may add P-Access-Network-Info by local policy. -/
+@[req "REQ-24229-H.3.2.2-001"]
+def docsisAddsAccessInfo (policy : Bool) (fromIpCan : Option String) : Option String :=
+  dvbAddsNodeId policy fromIpCan
+
 end FiveGLean.TS24229
