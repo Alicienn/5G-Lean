@@ -49,11 +49,10 @@ theorem rlm_8_1B_3_3 (r : Range) (shares : Bool) (h : r = .fr1 ∨ shares = fals
     csiRsUnrestricted r shares = true := by
   rcases h with h | h <;> subst h <;> simp [csiRsUnrestricted]
 
-/-- CSI-RS restriction cases of clause 8.1D.3.3. -/
-@[req "REQ-38133-8.1D.3.3-005" "REQ-38133-8.1D.3.3-006"]
-theorem rlm_8_1D_3_3 (r : Range) (shares : Bool) (h : r = .fr1 ∨ shares = false) :
-    csiRsUnrestricted r shares = true := by
-  rcases h with h | h <;> subst h <;> simp [csiRsUnrestricted]
+/-- In FR1 a CSI-RS in a shared symbol is unrestricted (clause 8.1D.3.3). -/
+@[req "REQ-38133-8.1D.3.3-005"]
+theorem rlm_8_1D_3_3 (shares : Bool) : csiRsUnrestricted .fr1 shares = true := by
+  cases shares <;> rfl
 
 /-- CSI-RS restriction cases of clause 8.18.3.3. -/
 @[req "REQ-38133-8.18.3.3-005" "REQ-38133-8.18.3.3-006"]
@@ -73,11 +72,10 @@ theorem bfd_8_5B_3_3 (r : Range) (shares : Bool) (h : r = .fr1 ∨ shares = fals
     csiRsUnrestricted r shares = true := by
   rcases h with h | h <;> subst h <;> simp [csiRsUnrestricted]
 
-/-- CSI-RS restriction cases of clause 8.5D.3.3. -/
-@[req "REQ-38133-8.5D.3.3-005" "REQ-38133-8.5D.3.3-006"]
-theorem bfd_8_5D_3_3 (r : Range) (shares : Bool) (h : r = .fr1 ∨ shares = false) :
-    csiRsUnrestricted r shares = true := by
-  rcases h with h | h <;> subst h <;> simp [csiRsUnrestricted]
+/-- In FR1 a CSI-RS in a shared symbol is unrestricted (clause 8.5D.3.3). -/
+@[req "REQ-38133-8.5D.3.3-005"]
+theorem bfd_8_5D_3_3 (shares : Bool) : csiRsUnrestricted .fr1 shares = true := by
+  cases shares <;> rfl
 
 /-- CSI-RS restriction cases of clause 9.14.7.5. -/
 @[req "REQ-38133-9.14.7.5-027" "REQ-38133-9.14.7.5-028"]
