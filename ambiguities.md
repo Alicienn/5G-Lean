@@ -1838,6 +1838,19 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
 
+### AMB-3901: numbering of the phase offsets of a `cjtc-P` report
+
+- **TS / clause**: TS 38.212, clause 6.3.2.1.2, Table 6.3.2.1.2-3H
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the rows name CSI-RS resources `#0` to `#(N_TRP-1)`, where `N_TRP` is the number of
+  configured resources, while the NOTE orders the resources "except that indicated by reference
+  CSI-RS resource index". There are `N_TRP - 1` such resources, one fewer than the labels.
+- **Interpretation chosen**: the reference resource has no phase offset; the other resources come
+  in increasing ID and the row `#(N_TRP-1)` is the last of them.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
