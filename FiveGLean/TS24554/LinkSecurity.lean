@@ -409,6 +409,14 @@ def rejectCommand (c : Cause) (establishment noTargetInfo : Bool) : SmcReject ×
 theorem reject_sync (e n : Bool) :
     (rejectCommand .synchronisationError e n).1.randAuts = true := rfl
 
+/-- The reject goes to the lower layers with the initiating UE's and the target UE's
+layer-2 IDs. -/
+@[req "REQ-24554-7.2.10.5-008"]
+structure RejectTransmission where
+  reject : SmcReject
+  initiatingL2Id : Nat
+  targetL2Id : Nat
+
 /-- What the initiator does on a reject. -/
 structure SmcRejectReaction where
   timer : Supervision
