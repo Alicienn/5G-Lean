@@ -167,7 +167,7 @@ theorem report_length (d : List (Option Bool)) : (report d).length = d.length :=
 
 /-- With shared spectrum the UE tries the `n` occasions until one PSFCH from every expected UE is
 detected. -/
-@[req "REQ-38213-16.3.1-005" "REQ-38213-16.3.1-006"]
+@[req "REQ-38213-16.3.1-005"]
 def stopWhenAll (expected detected : List Nat) : Bool := expected.all detected.contains
 
 /-- The reserved resources of SCI 1-A with scheme 2 are checked for conflicts, and a detected
