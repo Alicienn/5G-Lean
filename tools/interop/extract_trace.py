@@ -6,7 +6,8 @@ One message per line, tab separated, in capture order:
     <packet> ngap  <source> <destination> <NGAP PDU, hex>
     <packet> pfcp  <source> <destination> <PFCP message, hex>
     <packet> gtpu  <source> <destination> <GTP-U message, hex>
-    <packet> sbi   <source> <destination> <JSON object: stream, method, path, status, body (hex)>
+    <packet> sbi   <source> <destination> <JSON object: method, path, status, type, location,
+                                           body (hex), apiroot if the request names one>
     <packet> s1ap  <source> <destination> <S1AP PDU, hex>
     <packet> gtpv2 <source> <destination> <GTPv2-C message, hex>
     <packet> diam  <source> <destination> <Diameter message, hex>
@@ -27,6 +28,12 @@ NODES = {
     "172.30.0.13": "udr", "172.30.0.14": "pcf", "172.30.0.15": "nssf", "172.30.0.16": "bsf",
     "172.30.0.20": "amf", "172.30.0.21": "smf", "172.30.0.22": "upf", "172.30.0.30": "gnb",
     "172.30.0.31": "ue",
+    # The roaming lab (run_roaming_lab.sh): the visited functions keep their names above.
+    "172.30.0.18": "scp", "172.30.0.19": "sepp",
+    "172.30.0.60": "h-nrf", "172.30.0.61": "h-scp", "172.30.0.62": "h-sepp",
+    "172.30.0.64": "h-pcf", "172.30.0.65": "h-ausf", "172.30.0.66": "h-udm",
+    "172.30.0.67": "h-udr", "172.30.0.68": "h-bsf", "172.30.0.71": "h-smf",
+    "172.30.0.72": "h-upf",
     # PacketRusher: its two gNBs (its UE has no address of its own).
     "172.30.0.32": "gnb", "172.30.0.33": "gnb2",
     # The EPS lab (run_eps_lab.sh).
@@ -37,7 +44,9 @@ NODES = {
 NGAP_PORT = 38412
 S1AP_PORT = 36412
 DIAMETER_PORT = 3868
-SBI_PORT = 7777
+# The SBI ports: of the labs, of the roaming lab, and of its N32 between the two SEPPs.
+SBI_PORTS = (7777, 80, 7778)
+SEPPS = ("sepp", "h-sepp")
 
 
 def node(ip):
@@ -134,9 +143,9 @@ def as_list(x):
 
 
 def sbi(path):
+    decode = [a for port in SBI_PORTS for a in ("-d", f"tcp.port=={port},http2")]
     out = subprocess.run(
-        ["tshark", "-r", path, "-d", f"tcp.port=={SBI_PORT},http2", "-Y", "http2", "-T", "json",
-         "--no-duplicate-keys"],
+        ["tshark", "-r", path, *decode, "-Y", "http2", "-T", "json", "--no-duplicate-keys"],
         check=True, capture_output=True, text=True).stdout
     msgs = {}
     done = []
@@ -154,7 +163,7 @@ def sbi(path):
                 if sid == 0 or kind not in (0, 1):
                     continue
                 key = (tcp, sid)
-                m = msgs.setdefault(key, {"frame": frame, "src": src, "dst": dst,
+                m = msgs.setdefault(key, {"frame": frame, "src": src, "dst": dst, "stream": key,
                                           "headers": {}, "body": b""})
                 if kind == 1:
                     for hd in as_list(st.get("http2.header", [])):
@@ -163,14 +172,25 @@ def sbi(path):
                     m["body"] += bytes.fromhex(st["http2.data.data"].replace(":", ""))
                 if flags & 0x1:  # END_STREAM
                     done.append(msgs.pop(key))
+    left_out = set()  # the streams whose request is left out: so is their response
     for m in done:
         h = m["headers"]
         path_ = h.get(":path", "")
-        if "nrf" in (m["src"], m["dst"]) or path_.startswith("/nnrf"):
+        (a, ap, b, bp), sid = m["stream"]
+        if not path_ and ((b, bp, a, ap), sid) in left_out:
+            continue
+        # NRF traffic is left out, except the discovery that crosses the two SEPPs.
+        ends = {m["src"], m["dst"]}
+        between_sepps = ends == set(SEPPS)
+        if not between_sepps and (ends & {"nrf", "h-nrf"} or path_.startswith("/nnrf")):
+            left_out.add(m["stream"])
             continue
         obj = {"method": h.get(":method", ""), "path": path_, "status": h.get(":status", ""),
                "type": h.get("content-type", ""), "location": h.get("location", ""),
                "body": m["body"].hex()}
+        # Where a SEPP or an SCP is to send the request (TS 29.500 clause 6.10.2).
+        if "3gpp-sbi-target-apiroot" in h:
+            obj["apiroot"] = h["3gpp-sbi-target-apiroot"]
         yield (m["frame"], "sbi", m["src"], m["dst"],
                json.dumps(obj, sort_keys=True, separators=(",", ":")))
 

@@ -30,19 +30,26 @@ def labSubscriber : Subscriber :=
     op := hex "cdc202d5123e20f62b6d676ac72cb318"
     servingNetwork := "5G:mnc070.mcc999.3gppnetwork.org" }
 
+/-- The subscriber of the roaming lab: of the home network 001/01, served by 999/70. -/
+def homeSubscriber : Subscriber := { labSubscriber with imsi := "001010000000001" }
+
 /-- The subscriber data in the USIM of the UE of a capture: the lab gives the UE of
 `wrong_key` and `auth_mac_failure` a key that differs in the last bit from the one of the
 network, and the one of `auth_resync` a sequence number ahead of the network. -/
 def ueSubscriber (capture : String) : Subscriber :=
   if capture == "wrong_key" || capture == "auth_mac_failure" || capture == "eps_wrong_key" then
     { labSubscriber with k := hex "465b5ce8b199b49faa5f0a2ee238a6bd" }
+  else if capture == "roam_wrong_key" then
+    { homeSubscriber with k := hex "465b5ce8b199b49faa5f0a2ee238a6bd" }
   else if capture == "auth_resync" then
     { labSubscriber with sqnMs := some (hex "000000100000") }
+  else if capture.startsWith "roam_" then homeSubscriber
   else labSubscriber
 
 /-- The captures of the EPS lab start with `eps_`. -/
 def replayCapture (name text : String) : Array Check :=
   if name.startsWith "eps_" then Eps.replay labSubscriber (ueSubscriber name) text
+  else if name.startsWith "roam_" then replay homeSubscriber (ueSubscriber name) text
   else replay labSubscriber (ueSubscriber name) text
 
 def words (l : String) : List String := (l.splitOn " ").filter (· != "")
