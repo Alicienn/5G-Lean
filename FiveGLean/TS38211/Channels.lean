@@ -154,12 +154,23 @@ theorem pdschCinit_inj (a q b a' q' b' : Nat) (hq : q < 2) (hq' : q' < 2) (hb : 
 
 /-! ## Modulation schemes per channel -/
 
-/-- Table 7.3.1.2-1: PDSCH modulation orders. -/
-@[req "REQ-38211-7.3.1.2-004" "REQ-38211-7.3.1.2-005" "REQ-38211-7.3.1.2-006" "REQ-38211-7.3.1.2-007"]
+/-- The PDSCH modulation schemes of Table 7.3.1.2-1 up to 256QAM. -/
 def pdschSchemes : List Scheme := [.qpsk, .qam16, .qam64, .qam256]
 
-@[req "REQ-38211-7.3.1.2-008"]
 def pdschSchemes1024 : List Scheme := [.qam1024]
+
+/-- Table 7.3.1.2-1, rows `(modulation scheme, modulation order Q_m)` up to 256QAM. -/
+@[req "REQ-38211-7.3.1.2-004" "REQ-38211-7.3.1.2-005" "REQ-38211-7.3.1.2-006" "REQ-38211-7.3.1.2-007"]
+def pdschOrderRows : List (Scheme × Nat) := [(.qpsk, 2), (.qam16, 4), (.qam64, 6), (.qam256, 8)]
+
+/-- The 1024QAM row of Table 7.3.1.2-1. -/
+@[req "REQ-38211-7.3.1.2-008"]
+def pdschOrderRow1024 : Scheme × Nat := (.qam1024, 10)
+
+/-- The rows list the PDSCH schemes, each with its number of bits per symbol. -/
+theorem pdschOrderRows_agree :
+    (pdschOrderRows ++ [pdschOrderRow1024]).map Prod.fst = pdschSchemes ++ pdschSchemes1024 ∧
+      ∀ r ∈ pdschOrderRows ++ [pdschOrderRow1024], r.1.bits = r.2 := by decide
 
 /-- Table 6.3.1.2-1: PUSCH without transform precoding. -/
 def puschSchemes : List Scheme := [.qpsk, .qam16, .qam64, .qam256]

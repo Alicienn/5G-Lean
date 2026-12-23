@@ -3188,3 +3188,461 @@ link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.3.1-005	FiveGLean.TS38211.Sync.sss
 link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.3.1-006	FiveGLean.TS38211.Sync.sss	10ccac5e6c1e1684	59c05eba1c484ecc	f76d0c783dfc266f	let m1 := n1 % 112
 link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.3.1-001	FiveGLean.TS38211.Sync.ssbBlock	2b214cabab75f2d4	3bf2b54b4378cc51	4dbec5695503a52f	(List.range ssbSymbols).map fun l => (List.range ssbSubcarriers).map (reKind ν l)
 link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.3.1-002	FiveGLean.TS38211.Sync.ssbBlock	d38c27cb3b98df8e	3bf2b54b4378cc51	4dbec5695503a52f	(List.range ssbSubcarriers).map (reKind ν l)
+check	38211-117c0535-6f5fc6	aud-464626a8	2026-12-23	0345645b7d1b5ebc
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.3.1-005	FiveGLean.TS38211.Prach.preambleSeq	768172b676265b58	a056d6e0218f4d75	4611d7e610b40c5b	zcRoot L u ((n + cv) % L)
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-286	FiveGLean.TS38211.CodebookLinks.l5_20_0	f875fb87f861db85	73abd7b58fd12c47	16ad62ed9b7a2acb	part FiveGLean.TS38211.Codebook.tbl5 20 [1, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-191	FiveGLean.TS38211.CodebookLinks.l3_21_0	189f40034be7a199	8a8cabb8d5e3dd04	da982bcb5b598f9b	part FiveGLean.TS38211.Codebook.tbl3 21 [2, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-326	FiveGLean.TS38211.CodebookLinks.l7_2_0	3fb69bb188cd2b8d	b6b5b2252ab90a92	123c93923856d28f	part FiveGLean.TS38211.Codebook.tbl7 2 [2, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-325	FiveGLean.TS38211.CodebookLinks.l7_2_0	52b32d8d3ff886e0	b6b5b2252ab90a92	123c93923856d28f	part FiveGLean.TS38211.Codebook.tbl7 2 [2, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-102	FiveGLean.TS38211.CodebookLinks.l2_21_0	e965de7f7693a3b1	7b20b9d8f6e71f5d	e346601d3858ef5b	part FiveGLean.TS38211.Codebook.tbl2 21 [2, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-260	FiveGLean.TS38211.CodebookLinks.l5_12_0	e81a62c816cc905c	a4ece7c2e532a8be	1df2fccd55c4b40f	part FiveGLean.TS38211.Codebook.tbl5 12 [2]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-059	FiveGLean.TS38211.CodebookLinks.l2_7_0	e965de7f7693a3b1	59ad4a9e3088f8d7	c29a17a8005d920f	part FiveGLean.TS38211.Codebook.tbl2 7 [2]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-096	FiveGLean.TS38211.CodebookLinks.l2_19_0	e965de7f7693a3b1	8ab3608ead8e83e6	b737453917b67a1b	part FiveGLean.TS38211.Codebook.tbl2 19 [1, 2]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-177	FiveGLean.TS38211.CodebookLinks.l3_17_0	e965de7f7693a3b1	a889a753a8c2e13d	fe06b1deaed90bef	part FiveGLean.TS38211.Codebook.tbl3 17 [1, 2]
+skip	38211-117c0535-6f5fc6	REQ-38211-6.3.3.1-024	FiveGLean.TS38211.Prach.cyclicShiftUnrestricted
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-7.4.3.1-034	FiveGLean.TS38211.Sync.reKind	6081527c20eb6d50	2e61975283ef62c8	1803defc968e31a3	else some (if k % 4 = ν then .dmrs else .pbch)
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-302	FiveGLean.TS38211.CodebookLinks.l6_2_0	e81a62c816cc905c	5d92fc75c1d8a99d	f1756a60e70809b7	part FiveGLean.TS38211.Codebook.tbl6 2 []
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-069	FiveGLean.TS38211.CodebookLinks.l2_11_0	189f40034be7a199	6ed03268db028164	51f98633d1a5c44b	part FiveGLean.TS38211.Codebook.tbl2 11 [3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-165	FiveGLean.TS38211.CodebookLinks.l3_14_0	e81a62c816cc905c	492887e2142d9044	0db5f4855ee44f5b	part FiveGLean.TS38211.Codebook.tbl3 14 []
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-4.4.4.6-014	FiveGLean.TS38211.Frame.interlaceCount	47639ddb30356992	9686ff578cdfcdb2	27f523c86aeb419b	| 0 => some 10
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-252	FiveGLean.TS38211.CodebookLinks.l5_9_0	d67e1b03577c340e	23edf3aeff26e4b8	b49cefbe721d358f	part FiveGLean.TS38211.Codebook.tbl5 9 [2]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-224	FiveGLean.TS38211.CodebookLinks.l4_2_0	d5e9e4b483dc203f	e164adcea3429239	5df33995880dbfeb	part FiveGLean.TS38211.Codebook.tbl4 2 [1]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.4.1.4.3-084	FiveGLean.TS38211.SrsFreq.nIdx	4e61a7ebb8fb7fbc	2ed9d30dc2561dbb	a6fccfdcf0a18e6f	else (fb c bhop b nSrs + base) % nBranch c b
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.4.1.4.3-083	FiveGLean.TS38211.SrsFreq.nIdx	8ff64ba837ce6211	2ed9d30dc2561dbb	a6fccfdcf0a18e6f	else (fb c bhop b nSrs + base) % nBranch c b
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.2-005	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	69a05b8c07f6b147	e3e8b6b21ec43383	45303f2322182537	| .pucch => some 2000
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.2-006	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	27334dcdaa79f65a	e3e8b6b21ec43383	45303f2322182537	| .prach => some 4000
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-7.4.1.2.2-012	FiveGLean.TS38211.Ptrs.times	e810bdf064e00bae	06b25292dee0f7f1	f56625dc5a0629c7	let lref' := hits.foldl max 0
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-212	FiveGLean.TS38211.CodebookLinks.l3_27_0	e965de7f7693a3b1	6f8f7b44b25416f0	95a9340220e4d197	part FiveGLean.TS38211.Codebook.tbl3 27 [1, 2]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-7.2-007	FiveGLean.TS38211.Channels.prsFirstPort	e93f32ee8a07d8d7	508cc7bcc1c57902	7ac960d092b9e087	def prsFirstPort : Nat := 5000
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-085	FiveGLean.TS38211.CodebookLinks.l2_16_0	189f40034be7a199	9a2be43a2dbab4be	ecc5198431f8300f	part FiveGLean.TS38211.Codebook.tbl2 16 [1, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-061	FiveGLean.TS38211.CodebookLinks.l2_8_0	e81a62c816cc905c	ed7831f3b071e166	3ec1892c36c2a00f	part FiveGLean.TS38211.Codebook.tbl2 8 []
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-172	FiveGLean.TS38211.CodebookLinks.l3_16_0	e965de7f7693a3b1	46be5f98654ffe15	68cec91b28bfe6cb	part FiveGLean.TS38211.Codebook.tbl3 16 [1, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-312	FiveGLean.TS38211.CodebookLinks.l6_6_0	25f37f1385825e84	8d6e44c5ba2dee2c	a1c5e928c84f2e6b	part FiveGLean.TS38211.Codebook.tbl6 6 [2, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.2.1-009	FiveGLean.TS38211.PucchFormats.format4	5a6c7d5a241bbc1f	f958993c585116dd	47f92d3895ad31f3	[⟨4, 4, 14, false⟩]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.2.2.2-013	FiveGLean.TS38211.PucchSeq.ncs	18664088dd627aa6	f141a3067a209498	ffb94b12120ef847	byteAt c (8 * nSymbSlot * ns + 8 * l)
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-087	FiveGLean.TS38211.CodebookLinks.l2_17_0	e81a62c816cc905c	515f56fe87a68b2e	8f025cf23a66d21b	part FiveGLean.TS38211.Codebook.tbl2 17 [1, 2]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.2.1-008	FiveGLean.TS38211.PucchFormats.formats03	2823a0ec79ef567b	bd4908d652bee7f0	feb3e20683ee58c3	⟨3, 4, 14, false⟩
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-133	FiveGLean.TS38211.CodebookLinks.l3_1_0	e81a62c816cc905c	0703ca661b2e01df	5e2e052d921ee917	part FiveGLean.TS38211.Codebook.tbl3 1 []
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-197	FiveGLean.TS38211.CodebookLinks.l3_23_0	189f40034be7a199	d75a596306a8d7d6	172c3b520d235b5b	part FiveGLean.TS38211.Codebook.tbl3 23 [2, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-167	FiveGLean.TS38211.CodebookLinks.l3_15_0	e81a62c816cc905c	d87dc920e19ad818	25a3860773e08dc3	part FiveGLean.TS38211.Codebook.tbl3 15 [2, 3]
+skip	38211-117c0535-6f5fc6	REQ-38211-7.2-004	FiveGLean.TS38211.Channels.PortFamily.firstPortDl
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-144	FiveGLean.TS38211.CodebookLinks.l3_6_0	e965de7f7693a3b1	bd938a1cd0ea9639	584f832d30b63fc3	part FiveGLean.TS38211.Codebook.tbl3 6 [2]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.3.1-053	FiveGLean.TS38211.Prach.restrictedA	1327217795ef20f0	9113e60673872505	d88a030872ee9183	let nGroup := L / dStart
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-238	FiveGLean.TS38211.CodebookLinks.l5_4_0	e81a62c816cc905c	e3d8bbd2dbe97ff2	f4b7e3a0b3bed00f	part FiveGLean.TS38211.Codebook.tbl5 4 []
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-7.3.2.2-011	FiveGLean.TS38211.Channels.reggInterleave	65134fa2a6b22664	cdfb7a0bb082462e	5c1f46f87349738f	(row * c + col + nShift) % b
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-153	FiveGLean.TS38211.CodebookLinks.l3_10_0	e81a62c816cc905c	4b7b8c7e990e663c	485dd950cd63ab07	part FiveGLean.TS38211.Codebook.tbl3 10 [3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.2.2.1-002	FiveGLean.TS38211.PucchSeq.uv	ac1921367e42e463	8da21916f7969415	7ea994029df08c37	| .neither => (nId % 30, 0)
+probe	38211-117c0535-6f5fc6	hollow	REQ-38211-7.3.1.2-004	FiveGLean.TS38211.Channels.pdschSchemes	003867f8d574382a	9afe6e9fd1b8d907	dfe1a9376f044fa3	the table row pairs QPSK with modulation order 2; the list holds only the scheme
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-068	FiveGLean.TS38211.CodebookLinks.l2_11_0	e81a62c816cc905c	6ed03268db028164	51f98633d1a5c44b	part FiveGLean.TS38211.Codebook.tbl2 11 [3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-5.2.2.1-004	FiveGLean.TS38211.Sequences.zcBase	b79f35413ca6454a	5a3c0a74653fae64	8e788da8a5c71e93	zcTerm (zcRoot m u v) (nZc m) (n % nZc m)
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-5.2.1-005	FiveGLean.TS38211.Sequences.gold	be2f5590f147b036	da88683f7acaa879	6b4a14e8a99814d3	(a[n + goldNc]! + b[n + goldNc]!) % 2
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-171	FiveGLean.TS38211.CodebookLinks.l3_16_0	e81a62c816cc905c	46be5f98654ffe15	68cec91b28bfe6cb	part FiveGLean.TS38211.Codebook.tbl3 16 [1, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-269	FiveGLean.TS38211.CodebookLinks.l5_15_0	85f7a8e7047932ae	aa2b920b6e13f41f	4f13d7f551e9520f	part FiveGLean.TS38211.Codebook.tbl5 15 [2, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-4.4.4.6-005	FiveGLean.TS38211.Frame.crbOfInterlace	74e3826b52f7ee9f	a71e9d9518a0c467	fe7a2e58e2507823	b.start + ((l + M - b.start % M) % M) + M * m
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-5.3.1-020	FiveGLean.TS38211.Ofdm.nStart	85a0e76a75ad19d7	a04e5acd3b5c19f0	33cada92b951b30f	| l + 1 => nStart μ cp l + symLen μ cp l
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-149	FiveGLean.TS38211.CodebookLinks.l3_8_0	e81a62c816cc905c	26843117db6dc0c1	203607ccc760475b	part FiveGLean.TS38211.Codebook.tbl3 8 []
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-4.4.4.4-002	FiveGLean.TS38211.Frame.crbOfPrb	19a0899db365c0ac	fac9178b43413f9e	44de50e8079303cb	nPrb + b.start
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-4.3.2-003	FiveGLean.TS38211.Frame.firstSymbolOfSlot	e0a14d3e8e0b4826	c5d8255a14744390	672b049092484d37	nsInSubframe * symbolsPerSlot cp
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-092	FiveGLean.TS38211.CodebookLinks.l2_18_0	e965de7f7693a3b1	acd700720525acd1	6e287957e3adc7d7	part FiveGLean.TS38211.Codebook.tbl2 18 [1, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-055	FiveGLean.TS38211.CodebookLinks.l2_6_0	e81a62c816cc905c	e53a3628989cb981	3cf2de8e1b939fd3	part FiveGLean.TS38211.Codebook.tbl2 6 [2]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-4.3.2-025	FiveGLean.TS38211.Frame.tbl4321Low	6fa43da99238b87c	02b305dd7f9f66f2	0aebacf71f95ea0f	(1, 14, 20, 2)
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-310	FiveGLean.TS38211.CodebookLinks.l6_5_0	25f37f1385825e84	4684c002469c7387	4ba120adc86f2397	part FiveGLean.TS38211.Codebook.tbl6 5 []
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-4.4.2-009	FiveGLean.TS38211.Frame.dcLocationOfValue	6bddcf948cfaa7b0	ef69adecacdbf7e4	b5c1e463abfd7b1b	else if v = 3300 then some .outside
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-6.3.1.5-308	FiveGLean.TS38211.CodebookLinks.l6_4_0	3162c954f31f554e	38704bfc885fb7f5	73792ef56c77fe13	part FiveGLean.TS38211.Codebook.tbl6 4 [2, 3]
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-7.4.1.2.2-020	FiveGLean.TS38211.Ptrs.subcarrier	93035f2e34728163	46cd544ab83a9f07	84abeb8bd92931ef	kRefRe + (i * K + kRb) * 12
+probe	38211-117c0535-6f5fc6	ok	REQ-38211-5.2.2.1-011	FiveGLean.TS38211.Sequences.zcRoot	2e043588f93d23af	c220433ca1b780e6	f9cdc3d822a71b0f	let qLow : Int := ((2 * a + 31) / 62 : Nat)
+batch	38211-0043fe86-85d523	aud-0043fe86	2026-12-23
+link	38211-0043fe86-85d523	ok	REQ-38211-7.2-007	FiveGLean.TS38211.Channels.prsFirstPort	e93f32ee8a07d8d7	508cc7bcc1c57902	7ac960d092b9e087	def prsFirstPort : Nat := 5000
+link	38211-0043fe86-85d523	ok	REQ-38211-6.2-003	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	ed8f055dd73756b4	e3e8b6b21ec43383	45303f2322182537	| .ulDmrsPusch => some 0
+link	38211-0043fe86-85d523	ok	REQ-38211-6.2-004	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	518576fd53735551	e3e8b6b21ec43383	45303f2322182537	| .srsPusch => some 1000
+link	38211-0043fe86-85d523	ok	REQ-38211-6.2-005	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	69a05b8c07f6b147	e3e8b6b21ec43383	45303f2322182537	| .pucch => some 2000
+link	38211-0043fe86-85d523	ok	REQ-38211-6.2-006	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	27334dcdaa79f65a	e3e8b6b21ec43383	45303f2322182537	| .prach => some 4000
+link	38211-0043fe86-85d523	ok	REQ-38211-7.3.1.1-006	FiveGLean.TS38211.Channels.pdschCinit	4c498dd1e874ef78	a509241cfa942953	d324bcf1b465500f	nRnti * 2 ^ 15 + q * 2 ^ 14 + nId
+link	38211-0043fe86-85d523	ok	REQ-38211-7.3.2.3-005	FiveGLean.TS38211.Channels.pdcchCinit	4c498dd1e874ef78	acd09376595908f7	7f62aa289c2df96b	(nRnti * 2 ^ 16 + nId) % 2 ^ 31
+link	38211-0043fe86-85d523	ok	REQ-38211-7.3.1.3-001	FiveGLean.TS38211.Channels.layerMap	1de47982911c6fac	981caf5ad525b337	5e5854934b73ce37	some (layerMapCw ν0 cw0 ++ layerMapCw ν1 cw1)
+link	38211-0043fe86-85d523	ok	REQ-38211-7.3.2.2-011	FiveGLean.TS38211.Channels.reggInterleave	65134fa2a6b22664	cdfb7a0bb082462e	5c1f46f87349738f	(row * c + col + nShift) % b
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-035	FiveGLean.TS38211.CodebookLinks.l1_0_0	16ce41c7e1c386ef	048610a8a1ef6d38	10d63e42dffce45b	part FiveGLean.TS38211.Codebook.tbl1 0 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-037	FiveGLean.TS38211.CodebookLinks.l1_1_0	16ce41c7e1c386ef	aff3712e23614476	268a4a55d4ad5c87	part FiveGLean.TS38211.Codebook.tbl1 1 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-043	FiveGLean.TS38211.CodebookLinks.l2_0_0	e81a62c816cc905c	b7721203157d145c	c862d9b55446c20f	part FiveGLean.TS38211.Codebook.tbl2 0 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-045	FiveGLean.TS38211.CodebookLinks.l2_1_0	e81a62c816cc905c	b2b48cc34c4317d2	99aae4864b6f4bab	part FiveGLean.TS38211.Codebook.tbl2 1 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-047	FiveGLean.TS38211.CodebookLinks.l2_2_0	e81a62c816cc905c	3291f04c91e7f65b	c5509f7e782b78c7	part FiveGLean.TS38211.Codebook.tbl2 2 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-049	FiveGLean.TS38211.CodebookLinks.l2_3_0	e81a62c816cc905c	7f022c10f7100d71	9c8b785135728fab	part FiveGLean.TS38211.Codebook.tbl2 3 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-051	FiveGLean.TS38211.CodebookLinks.l2_4_0	e81a62c816cc905c	87fff3a5e11861e7	16e60607f4b9d32f	part FiveGLean.TS38211.Codebook.tbl2 4 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-053	FiveGLean.TS38211.CodebookLinks.l2_5_0	e81a62c816cc905c	705c915012793f88	44ff8aab5472f65b	part FiveGLean.TS38211.Codebook.tbl2 5 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-055	FiveGLean.TS38211.CodebookLinks.l2_6_0	e81a62c816cc905c	e53a3628989cb981	3cf2de8e1b939fd3	part FiveGLean.TS38211.Codebook.tbl2 6 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-056	FiveGLean.TS38211.CodebookLinks.l2_6_0	e965de7f7693a3b1	e53a3628989cb981	3cf2de8e1b939fd3	part FiveGLean.TS38211.Codebook.tbl2 6 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-058	FiveGLean.TS38211.CodebookLinks.l2_7_0	e81a62c816cc905c	59ad4a9e3088f8d7	c29a17a8005d920f	part FiveGLean.TS38211.Codebook.tbl2 7 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-059	FiveGLean.TS38211.CodebookLinks.l2_7_0	e965de7f7693a3b1	59ad4a9e3088f8d7	c29a17a8005d920f	part FiveGLean.TS38211.Codebook.tbl2 7 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-061	FiveGLean.TS38211.CodebookLinks.l2_8_0	e81a62c816cc905c	ed7831f3b071e166	3ec1892c36c2a00f	part FiveGLean.TS38211.Codebook.tbl2 8 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-063	FiveGLean.TS38211.CodebookLinks.l2_9_0	e81a62c816cc905c	7ff07b9b0463523e	9c5bcab7b1b20fcb	part FiveGLean.TS38211.Codebook.tbl2 9 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-065	FiveGLean.TS38211.CodebookLinks.l2_10_0	e81a62c816cc905c	76828ccaa46cab6e	9738451120b0e5eb	part FiveGLean.TS38211.Codebook.tbl2 10 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-066	FiveGLean.TS38211.CodebookLinks.l2_10_0	189f40034be7a199	76828ccaa46cab6e	9738451120b0e5eb	part FiveGLean.TS38211.Codebook.tbl2 10 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-068	FiveGLean.TS38211.CodebookLinks.l2_11_0	e81a62c816cc905c	6ed03268db028164	51f98633d1a5c44b	part FiveGLean.TS38211.Codebook.tbl2 11 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-069	FiveGLean.TS38211.CodebookLinks.l2_11_0	189f40034be7a199	6ed03268db028164	51f98633d1a5c44b	part FiveGLean.TS38211.Codebook.tbl2 11 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-071	FiveGLean.TS38211.CodebookLinks.l2_12_0	e81a62c816cc905c	ecd00ba623dee9ff	c8d443475073b973	part FiveGLean.TS38211.Codebook.tbl2 12 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-073	FiveGLean.TS38211.CodebookLinks.l2_13_0	e81a62c816cc905c	15b54ba7f06b5bdf	c2ea777f9f2027ef	part FiveGLean.TS38211.Codebook.tbl2 13 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-074	FiveGLean.TS38211.CodebookLinks.l2_13_0	e965de7f7693a3b1	15b54ba7f06b5bdf	c2ea777f9f2027ef	part FiveGLean.TS38211.Codebook.tbl2 13 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-075	FiveGLean.TS38211.CodebookLinks.l2_13_0	189f40034be7a199	15b54ba7f06b5bdf	c2ea777f9f2027ef	part FiveGLean.TS38211.Codebook.tbl2 13 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-077	FiveGLean.TS38211.CodebookLinks.l2_14_0	e81a62c816cc905c	2af75594e34922c7	e3af0d3f16ccc5c7	part FiveGLean.TS38211.Codebook.tbl2 14 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-079	FiveGLean.TS38211.CodebookLinks.l2_15_0	e81a62c816cc905c	5c55c85bd5fac1a4	60ca59f48e9d57ef	part FiveGLean.TS38211.Codebook.tbl2 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-080	FiveGLean.TS38211.CodebookLinks.l2_15_0	e965de7f7693a3b1	5c55c85bd5fac1a4	60ca59f48e9d57ef	part FiveGLean.TS38211.Codebook.tbl2 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-081	FiveGLean.TS38211.CodebookLinks.l2_15_0	189f40034be7a199	5c55c85bd5fac1a4	60ca59f48e9d57ef	part FiveGLean.TS38211.Codebook.tbl2 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-083	FiveGLean.TS38211.CodebookLinks.l2_16_0	e81a62c816cc905c	9a2be43a2dbab4be	ecc5198431f8300f	part FiveGLean.TS38211.Codebook.tbl2 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-084	FiveGLean.TS38211.CodebookLinks.l2_16_0	e965de7f7693a3b1	9a2be43a2dbab4be	ecc5198431f8300f	part FiveGLean.TS38211.Codebook.tbl2 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-085	FiveGLean.TS38211.CodebookLinks.l2_16_0	189f40034be7a199	9a2be43a2dbab4be	ecc5198431f8300f	part FiveGLean.TS38211.Codebook.tbl2 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-087	FiveGLean.TS38211.CodebookLinks.l2_17_0	e81a62c816cc905c	515f56fe87a68b2e	8f025cf23a66d21b	part FiveGLean.TS38211.Codebook.tbl2 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-088	FiveGLean.TS38211.CodebookLinks.l2_17_0	e965de7f7693a3b1	515f56fe87a68b2e	8f025cf23a66d21b	part FiveGLean.TS38211.Codebook.tbl2 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-089	FiveGLean.TS38211.CodebookLinks.l2_17_0	e965de7f7693a3b1	515f56fe87a68b2e	8f025cf23a66d21b	part FiveGLean.TS38211.Codebook.tbl2 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-091	FiveGLean.TS38211.CodebookLinks.l2_18_0	e81a62c816cc905c	acd700720525acd1	6e287957e3adc7d7	part FiveGLean.TS38211.Codebook.tbl2 18 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-092	FiveGLean.TS38211.CodebookLinks.l2_18_0	e965de7f7693a3b1	acd700720525acd1	6e287957e3adc7d7	part FiveGLean.TS38211.Codebook.tbl2 18 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-093	FiveGLean.TS38211.CodebookLinks.l2_18_0	189f40034be7a199	acd700720525acd1	6e287957e3adc7d7	part FiveGLean.TS38211.Codebook.tbl2 18 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-095	FiveGLean.TS38211.CodebookLinks.l2_19_0	e81a62c816cc905c	8ab3608ead8e83e6	b737453917b67a1b	part FiveGLean.TS38211.Codebook.tbl2 19 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-096	FiveGLean.TS38211.CodebookLinks.l2_19_0	e965de7f7693a3b1	8ab3608ead8e83e6	b737453917b67a1b	part FiveGLean.TS38211.Codebook.tbl2 19 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-097	FiveGLean.TS38211.CodebookLinks.l2_19_0	e965de7f7693a3b1	8ab3608ead8e83e6	b737453917b67a1b	part FiveGLean.TS38211.Codebook.tbl2 19 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-099	FiveGLean.TS38211.CodebookLinks.l2_20_0	e81a62c816cc905c	b3a798bc879484c0	466e26ebff3e2393	part FiveGLean.TS38211.Codebook.tbl2 20 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-101	FiveGLean.TS38211.CodebookLinks.l2_21_0	e81a62c816cc905c	7b20b9d8f6e71f5d	e346601d3858ef5b	part FiveGLean.TS38211.Codebook.tbl2 21 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-102	FiveGLean.TS38211.CodebookLinks.l2_21_0	e965de7f7693a3b1	7b20b9d8f6e71f5d	e346601d3858ef5b	part FiveGLean.TS38211.Codebook.tbl2 21 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-103	FiveGLean.TS38211.CodebookLinks.l2_21_0	189f40034be7a199	7b20b9d8f6e71f5d	e346601d3858ef5b	part FiveGLean.TS38211.Codebook.tbl2 21 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-105	FiveGLean.TS38211.CodebookLinks.l2_22_0	e81a62c816cc905c	83dec1f5f157a96f	e6eb22441f17b923	part FiveGLean.TS38211.Codebook.tbl2 22 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-107	FiveGLean.TS38211.CodebookLinks.l2_23_0	e81a62c816cc905c	78a7d658576a043c	e4c7596e764981cb	part FiveGLean.TS38211.Codebook.tbl2 23 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-108	FiveGLean.TS38211.CodebookLinks.l2_23_0	e965de7f7693a3b1	78a7d658576a043c	e4c7596e764981cb	part FiveGLean.TS38211.Codebook.tbl2 23 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-109	FiveGLean.TS38211.CodebookLinks.l2_23_0	189f40034be7a199	78a7d658576a043c	e4c7596e764981cb	part FiveGLean.TS38211.Codebook.tbl2 23 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-111	FiveGLean.TS38211.CodebookLinks.l2_24_0	e81a62c816cc905c	cd14ddc47fe887af	04407c14d26cbc47	part FiveGLean.TS38211.Codebook.tbl2 24 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-112	FiveGLean.TS38211.CodebookLinks.l2_24_0	e965de7f7693a3b1	cd14ddc47fe887af	04407c14d26cbc47	part FiveGLean.TS38211.Codebook.tbl2 24 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-113	FiveGLean.TS38211.CodebookLinks.l2_24_0	189f40034be7a199	cd14ddc47fe887af	04407c14d26cbc47	part FiveGLean.TS38211.Codebook.tbl2 24 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-115	FiveGLean.TS38211.CodebookLinks.l2_25_0	e81a62c816cc905c	5db8e5c4c28e912c	ca737ffc7aee01a3	part FiveGLean.TS38211.Codebook.tbl2 25 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-116	FiveGLean.TS38211.CodebookLinks.l2_25_0	e965de7f7693a3b1	5db8e5c4c28e912c	ca737ffc7aee01a3	part FiveGLean.TS38211.Codebook.tbl2 25 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-117	FiveGLean.TS38211.CodebookLinks.l2_25_0	e965de7f7693a3b1	5db8e5c4c28e912c	ca737ffc7aee01a3	part FiveGLean.TS38211.Codebook.tbl2 25 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-119	FiveGLean.TS38211.CodebookLinks.l2_26_0	e81a62c816cc905c	16c39b9d00732b60	e166e6c6c000bc87	part FiveGLean.TS38211.Codebook.tbl2 26 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-120	FiveGLean.TS38211.CodebookLinks.l2_26_0	e965de7f7693a3b1	16c39b9d00732b60	e166e6c6c000bc87	part FiveGLean.TS38211.Codebook.tbl2 26 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-121	FiveGLean.TS38211.CodebookLinks.l2_26_0	189f40034be7a199	16c39b9d00732b60	e166e6c6c000bc87	part FiveGLean.TS38211.Codebook.tbl2 26 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-123	FiveGLean.TS38211.CodebookLinks.l2_27_0	e81a62c816cc905c	8d514251604b078c	c9a0e5dfd1b9609b	part FiveGLean.TS38211.Codebook.tbl2 27 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-124	FiveGLean.TS38211.CodebookLinks.l2_27_0	e965de7f7693a3b1	8d514251604b078c	c9a0e5dfd1b9609b	part FiveGLean.TS38211.Codebook.tbl2 27 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-125	FiveGLean.TS38211.CodebookLinks.l2_27_0	e965de7f7693a3b1	8d514251604b078c	c9a0e5dfd1b9609b	part FiveGLean.TS38211.Codebook.tbl2 27 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-131	FiveGLean.TS38211.CodebookLinks.l3_0_0	e81a62c816cc905c	b3a1cb94c062a161	49019d276075750f	part FiveGLean.TS38211.Codebook.tbl3 0 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-133	FiveGLean.TS38211.CodebookLinks.l3_1_0	e81a62c816cc905c	0703ca661b2e01df	5e2e052d921ee917	part FiveGLean.TS38211.Codebook.tbl3 1 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-135	FiveGLean.TS38211.CodebookLinks.l3_2_0	e81a62c816cc905c	870606c7548668e9	1132897b9cd59fd3	part FiveGLean.TS38211.Codebook.tbl3 2 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-137	FiveGLean.TS38211.CodebookLinks.l3_3_0	e81a62c816cc905c	5a12d4047e575cf9	6fbbc1240ec5b88f	part FiveGLean.TS38211.Codebook.tbl3 3 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-139	FiveGLean.TS38211.CodebookLinks.l3_4_0	e81a62c816cc905c	1206d6c9026d0551	ee7ec19985822353	part FiveGLean.TS38211.Codebook.tbl3 4 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-141	FiveGLean.TS38211.CodebookLinks.l3_5_0	e81a62c816cc905c	7be56c113ed716d8	6469aeb9e44d4c83	part FiveGLean.TS38211.Codebook.tbl3 5 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-143	FiveGLean.TS38211.CodebookLinks.l3_6_0	e81a62c816cc905c	bd938a1cd0ea9639	584f832d30b63fc3	part FiveGLean.TS38211.Codebook.tbl3 6 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-144	FiveGLean.TS38211.CodebookLinks.l3_6_0	e965de7f7693a3b1	bd938a1cd0ea9639	584f832d30b63fc3	part FiveGLean.TS38211.Codebook.tbl3 6 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-146	FiveGLean.TS38211.CodebookLinks.l3_7_0	e81a62c816cc905c	15981e93333f00a2	a80e6960b56de75b	part FiveGLean.TS38211.Codebook.tbl3 7 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-147	FiveGLean.TS38211.CodebookLinks.l3_7_0	e965de7f7693a3b1	15981e93333f00a2	a80e6960b56de75b	part FiveGLean.TS38211.Codebook.tbl3 7 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-149	FiveGLean.TS38211.CodebookLinks.l3_8_0	e81a62c816cc905c	26843117db6dc0c1	203607ccc760475b	part FiveGLean.TS38211.Codebook.tbl3 8 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-151	FiveGLean.TS38211.CodebookLinks.l3_9_0	e81a62c816cc905c	52c415ae1ac32485	c374a97dab53a047	part FiveGLean.TS38211.Codebook.tbl3 9 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-153	FiveGLean.TS38211.CodebookLinks.l3_10_0	e81a62c816cc905c	4b7b8c7e990e663c	485dd950cd63ab07	part FiveGLean.TS38211.Codebook.tbl3 10 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-154	FiveGLean.TS38211.CodebookLinks.l3_10_0	189f40034be7a199	4b7b8c7e990e663c	485dd950cd63ab07	part FiveGLean.TS38211.Codebook.tbl3 10 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-156	FiveGLean.TS38211.CodebookLinks.l3_11_0	e81a62c816cc905c	c982c4dba509b3fc	7162ef3c487362d7	part FiveGLean.TS38211.Codebook.tbl3 11 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-157	FiveGLean.TS38211.CodebookLinks.l3_11_0	189f40034be7a199	c982c4dba509b3fc	7162ef3c487362d7	part FiveGLean.TS38211.Codebook.tbl3 11 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-159	FiveGLean.TS38211.CodebookLinks.l3_12_0	e81a62c816cc905c	1445144b4d18b1a2	04d21104c811a9b7	part FiveGLean.TS38211.Codebook.tbl3 12 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-161	FiveGLean.TS38211.CodebookLinks.l3_13_0	e81a62c816cc905c	77c92bbd49b6e68b	8f59c29d265ca55b	part FiveGLean.TS38211.Codebook.tbl3 13 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-162	FiveGLean.TS38211.CodebookLinks.l3_13_0	e965de7f7693a3b1	77c92bbd49b6e68b	8f59c29d265ca55b	part FiveGLean.TS38211.Codebook.tbl3 13 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-163	FiveGLean.TS38211.CodebookLinks.l3_13_0	189f40034be7a199	77c92bbd49b6e68b	8f59c29d265ca55b	part FiveGLean.TS38211.Codebook.tbl3 13 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-165	FiveGLean.TS38211.CodebookLinks.l3_14_0	e81a62c816cc905c	492887e2142d9044	0db5f4855ee44f5b	part FiveGLean.TS38211.Codebook.tbl3 14 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-167	FiveGLean.TS38211.CodebookLinks.l3_15_0	e81a62c816cc905c	d87dc920e19ad818	25a3860773e08dc3	part FiveGLean.TS38211.Codebook.tbl3 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-168	FiveGLean.TS38211.CodebookLinks.l3_15_0	e965de7f7693a3b1	d87dc920e19ad818	25a3860773e08dc3	part FiveGLean.TS38211.Codebook.tbl3 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-169	FiveGLean.TS38211.CodebookLinks.l3_15_0	189f40034be7a199	d87dc920e19ad818	25a3860773e08dc3	part FiveGLean.TS38211.Codebook.tbl3 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-171	FiveGLean.TS38211.CodebookLinks.l3_16_0	e81a62c816cc905c	46be5f98654ffe15	68cec91b28bfe6cb	part FiveGLean.TS38211.Codebook.tbl3 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-172	FiveGLean.TS38211.CodebookLinks.l3_16_0	e965de7f7693a3b1	46be5f98654ffe15	68cec91b28bfe6cb	part FiveGLean.TS38211.Codebook.tbl3 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-173	FiveGLean.TS38211.CodebookLinks.l3_16_0	189f40034be7a199	46be5f98654ffe15	68cec91b28bfe6cb	part FiveGLean.TS38211.Codebook.tbl3 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-175	FiveGLean.TS38211.CodebookLinks.l3_17_0	e81a62c816cc905c	a889a753a8c2e13d	fe06b1deaed90bef	part FiveGLean.TS38211.Codebook.tbl3 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-176	FiveGLean.TS38211.CodebookLinks.l3_17_0	e965de7f7693a3b1	a889a753a8c2e13d	fe06b1deaed90bef	part FiveGLean.TS38211.Codebook.tbl3 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-177	FiveGLean.TS38211.CodebookLinks.l3_17_0	e965de7f7693a3b1	a889a753a8c2e13d	fe06b1deaed90bef	part FiveGLean.TS38211.Codebook.tbl3 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-179	FiveGLean.TS38211.CodebookLinks.l3_18_0	e81a62c816cc905c	a473301e9d1b16a4	1699cd0c15632e13	part FiveGLean.TS38211.Codebook.tbl3 18 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-180	FiveGLean.TS38211.CodebookLinks.l3_18_0	e965de7f7693a3b1	a473301e9d1b16a4	1699cd0c15632e13	part FiveGLean.TS38211.Codebook.tbl3 18 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-181	FiveGLean.TS38211.CodebookLinks.l3_18_0	189f40034be7a199	a473301e9d1b16a4	1699cd0c15632e13	part FiveGLean.TS38211.Codebook.tbl3 18 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-183	FiveGLean.TS38211.CodebookLinks.l3_19_0	e81a62c816cc905c	fcf44445815c45fe	f568bc222b78c98f	part FiveGLean.TS38211.Codebook.tbl3 19 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-184	FiveGLean.TS38211.CodebookLinks.l3_19_0	e965de7f7693a3b1	fcf44445815c45fe	f568bc222b78c98f	part FiveGLean.TS38211.Codebook.tbl3 19 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-185	FiveGLean.TS38211.CodebookLinks.l3_19_0	e965de7f7693a3b1	fcf44445815c45fe	f568bc222b78c98f	part FiveGLean.TS38211.Codebook.tbl3 19 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-187	FiveGLean.TS38211.CodebookLinks.l3_20_0	e81a62c816cc905c	f7815ee53d996b81	9b352947ef391a47	part FiveGLean.TS38211.Codebook.tbl3 20 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-189	FiveGLean.TS38211.CodebookLinks.l3_21_0	e81a62c816cc905c	8a8cabb8d5e3dd04	da982bcb5b598f9b	part FiveGLean.TS38211.Codebook.tbl3 21 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-190	FiveGLean.TS38211.CodebookLinks.l3_21_0	e965de7f7693a3b1	8a8cabb8d5e3dd04	da982bcb5b598f9b	part FiveGLean.TS38211.Codebook.tbl3 21 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-191	FiveGLean.TS38211.CodebookLinks.l3_21_0	189f40034be7a199	8a8cabb8d5e3dd04	da982bcb5b598f9b	part FiveGLean.TS38211.Codebook.tbl3 21 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-193	FiveGLean.TS38211.CodebookLinks.l3_22_0	e81a62c816cc905c	d999ea5b21ad7449	922c5b0312ca510f	part FiveGLean.TS38211.Codebook.tbl3 22 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-195	FiveGLean.TS38211.CodebookLinks.l3_23_0	e81a62c816cc905c	d75a596306a8d7d6	172c3b520d235b5b	part FiveGLean.TS38211.Codebook.tbl3 23 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-196	FiveGLean.TS38211.CodebookLinks.l3_23_0	e965de7f7693a3b1	d75a596306a8d7d6	172c3b520d235b5b	part FiveGLean.TS38211.Codebook.tbl3 23 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-197	FiveGLean.TS38211.CodebookLinks.l3_23_0	189f40034be7a199	d75a596306a8d7d6	172c3b520d235b5b	part FiveGLean.TS38211.Codebook.tbl3 23 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-199	FiveGLean.TS38211.CodebookLinks.l3_24_0	e81a62c816cc905c	04e1c1c54f9681da	b09a933069170d6b	part FiveGLean.TS38211.Codebook.tbl3 24 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-200	FiveGLean.TS38211.CodebookLinks.l3_24_0	e965de7f7693a3b1	04e1c1c54f9681da	b09a933069170d6b	part FiveGLean.TS38211.Codebook.tbl3 24 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-201	FiveGLean.TS38211.CodebookLinks.l3_24_0	189f40034be7a199	04e1c1c54f9681da	b09a933069170d6b	part FiveGLean.TS38211.Codebook.tbl3 24 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-203	FiveGLean.TS38211.CodebookLinks.l3_25_0	e81a62c816cc905c	c3ae89f3bdf7c25f	af18681027328537	part FiveGLean.TS38211.Codebook.tbl3 25 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-204	FiveGLean.TS38211.CodebookLinks.l3_25_0	e965de7f7693a3b1	c3ae89f3bdf7c25f	af18681027328537	part FiveGLean.TS38211.Codebook.tbl3 25 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-205	FiveGLean.TS38211.CodebookLinks.l3_25_0	e965de7f7693a3b1	c3ae89f3bdf7c25f	af18681027328537	part FiveGLean.TS38211.Codebook.tbl3 25 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-207	FiveGLean.TS38211.CodebookLinks.l3_26_0	e81a62c816cc905c	432ea210caf390b6	1fe10cc7a116014b	part FiveGLean.TS38211.Codebook.tbl3 26 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-208	FiveGLean.TS38211.CodebookLinks.l3_26_0	e965de7f7693a3b1	432ea210caf390b6	1fe10cc7a116014b	part FiveGLean.TS38211.Codebook.tbl3 26 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-209	FiveGLean.TS38211.CodebookLinks.l3_26_0	189f40034be7a199	432ea210caf390b6	1fe10cc7a116014b	part FiveGLean.TS38211.Codebook.tbl3 26 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-211	FiveGLean.TS38211.CodebookLinks.l3_27_0	e81a62c816cc905c	6f8f7b44b25416f0	95a9340220e4d197	part FiveGLean.TS38211.Codebook.tbl3 27 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-212	FiveGLean.TS38211.CodebookLinks.l3_27_0	e965de7f7693a3b1	6f8f7b44b25416f0	95a9340220e4d197	part FiveGLean.TS38211.Codebook.tbl3 27 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-213	FiveGLean.TS38211.CodebookLinks.l3_27_0	e965de7f7693a3b1	6f8f7b44b25416f0	95a9340220e4d197	part FiveGLean.TS38211.Codebook.tbl3 27 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-219	FiveGLean.TS38211.CodebookLinks.l4_0_0	16ce41c7e1c386ef	763bcf7b576d7c8c	bdae8adec465bd6b	part FiveGLean.TS38211.Codebook.tbl4 0 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-221	FiveGLean.TS38211.CodebookLinks.l4_1_0	e81a62c816cc905c	92afdb348dcd1dda	320e6bd561efd9cb	part FiveGLean.TS38211.Codebook.tbl4 1 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-223	FiveGLean.TS38211.CodebookLinks.l4_2_0	e81a62c816cc905c	e164adcea3429239	5df33995880dbfeb	part FiveGLean.TS38211.Codebook.tbl4 2 [1]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-224	FiveGLean.TS38211.CodebookLinks.l4_2_0	d5e9e4b483dc203f	e164adcea3429239	5df33995880dbfeb	part FiveGLean.TS38211.Codebook.tbl4 2 [1]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-230	FiveGLean.TS38211.CodebookLinks.l5_0_0	e81a62c816cc905c	cb9b54f813388a2a	65bba897649f3113	part FiveGLean.TS38211.Codebook.tbl5 0 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-232	FiveGLean.TS38211.CodebookLinks.l5_1_0	e81a62c816cc905c	05ebbde1a9494d48	fa10c6b907bea0ab	part FiveGLean.TS38211.Codebook.tbl5 1 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-234	FiveGLean.TS38211.CodebookLinks.l5_2_0	e81a62c816cc905c	b4d746c7a54ef264	c88282b6c3f513af	part FiveGLean.TS38211.Codebook.tbl5 2 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-236	FiveGLean.TS38211.CodebookLinks.l5_3_0	e81a62c816cc905c	5f670a2720517344	0cafc19858469a83	part FiveGLean.TS38211.Codebook.tbl5 3 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-238	FiveGLean.TS38211.CodebookLinks.l5_4_0	e81a62c816cc905c	e3d8bbd2dbe97ff2	f4b7e3a0b3bed00f	part FiveGLean.TS38211.Codebook.tbl5 4 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-240	FiveGLean.TS38211.CodebookLinks.l5_5_0	e81a62c816cc905c	a7c14f2ccfcaa680	dde6c4352a4fc98f	part FiveGLean.TS38211.Codebook.tbl5 5 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-242	FiveGLean.TS38211.CodebookLinks.l5_6_0	e81a62c816cc905c	fb3ea7ab0af38946	a0ff9b203b046b9b	part FiveGLean.TS38211.Codebook.tbl5 6 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-243	FiveGLean.TS38211.CodebookLinks.l5_6_0	1e33147d1c09c3fd	fb3ea7ab0af38946	a0ff9b203b046b9b	part FiveGLean.TS38211.Codebook.tbl5 6 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-245	FiveGLean.TS38211.CodebookLinks.l5_7_0	e81a62c816cc905c	8dc85ea3a1332238	de0ad2c749ba255b	part FiveGLean.TS38211.Codebook.tbl5 7 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-246	FiveGLean.TS38211.CodebookLinks.l5_7_0	f7fd0a80f63400da	8dc85ea3a1332238	de0ad2c749ba255b	part FiveGLean.TS38211.Codebook.tbl5 7 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-248	FiveGLean.TS38211.CodebookLinks.l5_8_0	e81a62c816cc905c	6d8606c798e7049f	b2d69b7c0d5df3a3	part FiveGLean.TS38211.Codebook.tbl5 8 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-249	FiveGLean.TS38211.CodebookLinks.l5_8_0	d67e1b03577c340e	6d8606c798e7049f	b2d69b7c0d5df3a3	part FiveGLean.TS38211.Codebook.tbl5 8 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-251	FiveGLean.TS38211.CodebookLinks.l5_9_0	e81a62c816cc905c	23edf3aeff26e4b8	b49cefbe721d358f	part FiveGLean.TS38211.Codebook.tbl5 9 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-252	FiveGLean.TS38211.CodebookLinks.l5_9_0	d67e1b03577c340e	23edf3aeff26e4b8	b49cefbe721d358f	part FiveGLean.TS38211.Codebook.tbl5 9 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-254	FiveGLean.TS38211.CodebookLinks.l5_10_0	e81a62c816cc905c	e62ab7258b5a4f53	8d2616cea05377ef	part FiveGLean.TS38211.Codebook.tbl5 10 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-255	FiveGLean.TS38211.CodebookLinks.l5_10_0	1e33147d1c09c3fd	e62ab7258b5a4f53	8d2616cea05377ef	part FiveGLean.TS38211.Codebook.tbl5 10 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-257	FiveGLean.TS38211.CodebookLinks.l5_11_0	e81a62c816cc905c	83708c514ec14804	b8986d0f37756bb7	part FiveGLean.TS38211.Codebook.tbl5 11 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-258	FiveGLean.TS38211.CodebookLinks.l5_11_0	f7fd0a80f63400da	83708c514ec14804	b8986d0f37756bb7	part FiveGLean.TS38211.Codebook.tbl5 11 [3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-260	FiveGLean.TS38211.CodebookLinks.l5_12_0	e81a62c816cc905c	a4ece7c2e532a8be	1df2fccd55c4b40f	part FiveGLean.TS38211.Codebook.tbl5 12 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-261	FiveGLean.TS38211.CodebookLinks.l5_12_0	d67e1b03577c340e	a4ece7c2e532a8be	1df2fccd55c4b40f	part FiveGLean.TS38211.Codebook.tbl5 12 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-263	FiveGLean.TS38211.CodebookLinks.l5_13_0	e81a62c816cc905c	f51e97f6b6f93448	355ec9eab19d67a3	part FiveGLean.TS38211.Codebook.tbl5 13 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-264	FiveGLean.TS38211.CodebookLinks.l5_13_0	d67e1b03577c340e	f51e97f6b6f93448	355ec9eab19d67a3	part FiveGLean.TS38211.Codebook.tbl5 13 [2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-266	FiveGLean.TS38211.CodebookLinks.l5_14_0	f875fb87f861db85	5f16f691397f9477	a95aac65d8768433	part FiveGLean.TS38211.Codebook.tbl5 14 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-268	FiveGLean.TS38211.CodebookLinks.l5_15_0	f875fb87f861db85	aa2b920b6e13f41f	4f13d7f551e9520f	part FiveGLean.TS38211.Codebook.tbl5 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-269	FiveGLean.TS38211.CodebookLinks.l5_15_0	85f7a8e7047932ae	aa2b920b6e13f41f	4f13d7f551e9520f	part FiveGLean.TS38211.Codebook.tbl5 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-270	FiveGLean.TS38211.CodebookLinks.l5_15_0	d5e9e4b483dc203f	aa2b920b6e13f41f	4f13d7f551e9520f	part FiveGLean.TS38211.Codebook.tbl5 15 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-272	FiveGLean.TS38211.CodebookLinks.l5_16_0	f875fb87f861db85	8277fbece96c1896	358f545d5166811b	part FiveGLean.TS38211.Codebook.tbl5 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-273	FiveGLean.TS38211.CodebookLinks.l5_16_0	c7a96ee6ff719728	8277fbece96c1896	358f545d5166811b	part FiveGLean.TS38211.Codebook.tbl5 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-274	FiveGLean.TS38211.CodebookLinks.l5_16_0	d5e9e4b483dc203f	8277fbece96c1896	358f545d5166811b	part FiveGLean.TS38211.Codebook.tbl5 16 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-276	FiveGLean.TS38211.CodebookLinks.l5_17_0	f875fb87f861db85	d7715f6a4a02e758	e9744bbd4550c237	part FiveGLean.TS38211.Codebook.tbl5 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-277	FiveGLean.TS38211.CodebookLinks.l5_17_0	c7a96ee6ff719728	d7715f6a4a02e758	e9744bbd4550c237	part FiveGLean.TS38211.Codebook.tbl5 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-278	FiveGLean.TS38211.CodebookLinks.l5_17_0	85f7a8e7047932ae	d7715f6a4a02e758	e9744bbd4550c237	part FiveGLean.TS38211.Codebook.tbl5 17 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-280	FiveGLean.TS38211.CodebookLinks.l5_18_0	f875fb87f861db85	ea9afeb0005353cf	727872007e76a48f	part FiveGLean.TS38211.Codebook.tbl5 18 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-282	FiveGLean.TS38211.CodebookLinks.l5_19_0	f875fb87f861db85	77a5b2001c351c12	a96b9c3f1969a46f	part FiveGLean.TS38211.Codebook.tbl5 19 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-283	FiveGLean.TS38211.CodebookLinks.l5_19_0	85f7a8e7047932ae	77a5b2001c351c12	a96b9c3f1969a46f	part FiveGLean.TS38211.Codebook.tbl5 19 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-284	FiveGLean.TS38211.CodebookLinks.l5_19_0	c86cde1ae559744b	77a5b2001c351c12	a96b9c3f1969a46f	part FiveGLean.TS38211.Codebook.tbl5 19 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-286	FiveGLean.TS38211.CodebookLinks.l5_20_0	f875fb87f861db85	73abd7b58fd12c47	16ad62ed9b7a2acb	part FiveGLean.TS38211.Codebook.tbl5 20 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-287	FiveGLean.TS38211.CodebookLinks.l5_20_0	85f7a8e7047932ae	73abd7b58fd12c47	16ad62ed9b7a2acb	part FiveGLean.TS38211.Codebook.tbl5 20 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-288	FiveGLean.TS38211.CodebookLinks.l5_20_0	c86cde1ae559744b	73abd7b58fd12c47	16ad62ed9b7a2acb	part FiveGLean.TS38211.Codebook.tbl5 20 [1, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-290	FiveGLean.TS38211.CodebookLinks.l5_21_0	f875fb87f861db85	617deb54f723653d	7e8c3d9bae2e3933	part FiveGLean.TS38211.Codebook.tbl5 21 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-291	FiveGLean.TS38211.CodebookLinks.l5_21_0	85f7a8e7047932ae	617deb54f723653d	7e8c3d9bae2e3933	part FiveGLean.TS38211.Codebook.tbl5 21 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-292	FiveGLean.TS38211.CodebookLinks.l5_21_0	85f7a8e7047932ae	617deb54f723653d	7e8c3d9bae2e3933	part FiveGLean.TS38211.Codebook.tbl5 21 [1, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-298	FiveGLean.TS38211.CodebookLinks.l6_0_0	e81a62c816cc905c	54e103f4743b9d1f	bbbd941c32220487	part FiveGLean.TS38211.Codebook.tbl6 0 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-300	FiveGLean.TS38211.CodebookLinks.l6_1_0	e81a62c816cc905c	a33206ccaaee8ae8	caf783b737aad8d7	part FiveGLean.TS38211.Codebook.tbl6 1 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-302	FiveGLean.TS38211.CodebookLinks.l6_2_0	e81a62c816cc905c	5d92fc75c1d8a99d	f1756a60e70809b7	part FiveGLean.TS38211.Codebook.tbl6 2 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-304	FiveGLean.TS38211.CodebookLinks.l6_3_0	25f37f1385825e84	5c3fe30dd30d8557	343754ccfd5d7313	part FiveGLean.TS38211.Codebook.tbl6 3 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-306	FiveGLean.TS38211.CodebookLinks.l6_4_0	25f37f1385825e84	38704bfc885fb7f5	73792ef56c77fe13	part FiveGLean.TS38211.Codebook.tbl6 4 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-307	FiveGLean.TS38211.CodebookLinks.l6_4_0	f6aa69db9e8270c6	38704bfc885fb7f5	73792ef56c77fe13	part FiveGLean.TS38211.Codebook.tbl6 4 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-308	FiveGLean.TS38211.CodebookLinks.l6_4_0	3162c954f31f554e	38704bfc885fb7f5	73792ef56c77fe13	part FiveGLean.TS38211.Codebook.tbl6 4 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-310	FiveGLean.TS38211.CodebookLinks.l6_5_0	25f37f1385825e84	4684c002469c7387	4ba120adc86f2397	part FiveGLean.TS38211.Codebook.tbl6 5 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-312	FiveGLean.TS38211.CodebookLinks.l6_6_0	25f37f1385825e84	8d6e44c5ba2dee2c	a1c5e928c84f2e6b	part FiveGLean.TS38211.Codebook.tbl6 6 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-313	FiveGLean.TS38211.CodebookLinks.l6_6_0	f6aa69db9e8270c6	8d6e44c5ba2dee2c	a1c5e928c84f2e6b	part FiveGLean.TS38211.Codebook.tbl6 6 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-314	FiveGLean.TS38211.CodebookLinks.l6_6_0	7cead7ec970eab87	8d6e44c5ba2dee2c	a1c5e928c84f2e6b	part FiveGLean.TS38211.Codebook.tbl6 6 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-320	FiveGLean.TS38211.CodebookLinks.l7_0_0	e81a62c816cc905c	8c429351fb8f8b28	68747f113d99c123	part FiveGLean.TS38211.Codebook.tbl7 0 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-322	FiveGLean.TS38211.CodebookLinks.l7_1_0	f875fb87f861db85	c373d190233a95a5	84f03acb069d6bf3	part FiveGLean.TS38211.Codebook.tbl7 1 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-324	FiveGLean.TS38211.CodebookLinks.l7_2_0	f875fb87f861db85	b6b5b2252ab90a92	123c93923856d28f	part FiveGLean.TS38211.Codebook.tbl7 2 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-325	FiveGLean.TS38211.CodebookLinks.l7_2_0	52b32d8d3ff886e0	b6b5b2252ab90a92	123c93923856d28f	part FiveGLean.TS38211.Codebook.tbl7 2 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-326	FiveGLean.TS38211.CodebookLinks.l7_2_0	3fb69bb188cd2b8d	b6b5b2252ab90a92	123c93923856d28f	part FiveGLean.TS38211.Codebook.tbl7 2 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-328	FiveGLean.TS38211.CodebookLinks.l7_3_0	98779c63917ad2aa	d0a4668bcfca7546	cbf35941ee89c833	part FiveGLean.TS38211.Codebook.tbl7 3 []
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-330	FiveGLean.TS38211.CodebookLinks.l7_4_0	98779c63917ad2aa	7450df41556d4791	0e0fdecc5d61b3f3	part FiveGLean.TS38211.Codebook.tbl7 4 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-331	FiveGLean.TS38211.CodebookLinks.l7_4_0	92c437c8ad5cca16	7450df41556d4791	0e0fdecc5d61b3f3	part FiveGLean.TS38211.Codebook.tbl7 4 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.1.5-332	FiveGLean.TS38211.CodebookLinks.l7_4_0	14b9af2e494e092d	7450df41556d4791	0e0fdecc5d61b3f3	part FiveGLean.TS38211.Codebook.tbl7 4 [2, 3]
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.1.5.2-005	FiveGLean.TS38211.CsiRsSeq.cinit	9a56d51f328ea140	83dab435fb6033aa	0bf8a3c3b05d376f	(2 ^ 10 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + nId) % 2 ^ 31
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.1.1.1-003	FiveGLean.TS38211.Dmrs.cinit	55d88b6b7c5fded8	b6a60cee4ddda894	d4fa29046af4960f	2 ^ 17 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + 2 ^ 17 * (lambdaBar / 2)
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.1.1.1-002	FiveGLean.TS38211.Dmrs.sequenceBits	f94fd60a8c4e553e	39d589351cb30649	d400ebfae3f8d84b	Sequences.gold c len
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-002	FiveGLean.TS38211.Frame.symbolsPerSlot	cf470cbb4a624cd3	91120c4252ed0b08	a67b42f7166b9c8f	| .normal => 14
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-024	FiveGLean.TS38211.Frame.tbl4321Low	2cf90c33b1377526	02b305dd7f9f66f2	0aebacf71f95ea0f	(0, 14, 10, 1)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-025	FiveGLean.TS38211.Frame.tbl4321Low	6fa43da99238b87c	02b305dd7f9f66f2	0aebacf71f95ea0f	(1, 14, 20, 2)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-026	FiveGLean.TS38211.Frame.tbl4321Low	4e3bfe6875e453b8	02b305dd7f9f66f2	0aebacf71f95ea0f	(2, 14, 40, 4)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-027	FiveGLean.TS38211.Frame.tbl4321Low	7796a9528a89b784	02b305dd7f9f66f2	0aebacf71f95ea0f	(3, 14, 80, 8)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-028	FiveGLean.TS38211.Frame.tbl4321High	271f04d5b1ae9d9f	8b4d1df586bcbc0a	20827115eacdddd3	(4, 14, 160, 16)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-029	FiveGLean.TS38211.Frame.tbl4321High	33dc4b61524ba5aa	8b4d1df586bcbc0a	20827115eacdddd3	(5, 14, 320, 32)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-030	FiveGLean.TS38211.Frame.tbl4321High	3cf3e67d44a73044	8b4d1df586bcbc0a	20827115eacdddd3	(6, 14, 640, 64)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-041	FiveGLean.TS38211.Frame.tbl4322	94775877be523708	eb1c96d3445d95b8	922f1bcb7de312d7	[(2, 12, 40, 4)]
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-003	FiveGLean.TS38211.Frame.firstSymbolOfSlot	e0a14d3e8e0b4826	c5d8255a14744390	672b049092484d37	nsInSubframe * symbolsPerSlot cp
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-006	FiveGLean.TS38211.Frame.dlAllowed	be43ffcb1ac66131	c50c82abae37f909	e85c9c5279eda52f	| .downlink | .flexible => true
+link	38211-0043fe86-85d523	ok	REQ-38211-4.3.2-007	FiveGLean.TS38211.Frame.ulAllowed	f1b49c7e1ae7b6be	e44bbefb17353786	b70ae6f81c13c90f	| .uplink | .flexible => true
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.2-009	FiveGLean.TS38211.Frame.dcLocationOfValue	6bddcf948cfaa7b0	ef69adecacdbf7e4	b5c1e463abfd7b1b	else if v = 3300 then some .outside
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.2-011	FiveGLean.TS38211.Frame.dcLocationOfValue	f36fabcdc8c76f73	ef69adecacdbf7e4	b5c1e463abfd7b1b	else if ul ∧ v = 3301 then some .undetermined
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.3-003	FiveGLean.TS38211.Frame.crbOfSubcarrier	4d03470f84202bc8	c7b4ddf58d7f2806	b38cb28e374a9fef	def crbOfSubcarrier (k : Nat) : Nat := k / nscRB
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.3-004	FiveGLean.TS38211.Frame.crbOfSubcarrier	bc11aaa5d00b12ae	c7b4ddf58d7f2806	b38cb28e374a9fef	k / nscRB
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.4-002	FiveGLean.TS38211.Frame.crbOfPrb	19a0899db365c0ac	fac9178b43413f9e	44de50e8079303cb	nPrb + b.start
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.4-005	FiveGLean.TS38211.Frame.crbOfPrb	811f28c17ebaba19	fac9178b43413f9e	44de50e8079303cb	nPrb + b.start
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.6-014	FiveGLean.TS38211.Frame.interlaceCount	47639ddb30356992	9686ff578cdfcdb2	27f523c86aeb419b	| 0 => some 10
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.6-015	FiveGLean.TS38211.Frame.interlaceCount	c91c7439e5f95b67	9686ff578cdfcdb2	27f523c86aeb419b	| 1 => some 5
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.6-002	FiveGLean.TS38211.Frame.crbOfInterlace	f447761720e0d50a	a71e9d9518a0c467	fe7a2e58e2507823	b.start + ((l + M - b.start % M) % M) + M * m
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.6-005	FiveGLean.TS38211.Frame.crbOfInterlace	74e3826b52f7ee9f	a71e9d9518a0c467	fe7a2e58e2507823	b.start + ((l + M - b.start % M) % M)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.4.6-007	FiveGLean.TS38211.Frame.interlaceSizeOk	5a3b069dad764885	d78ca5cc7b16550f	da2c26e39c22acaf	decide (10 ≤ (interlaceBlocks b M l).length)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.5-008	FiveGLean.TS38211.Frame.ulTxAllowed	45077db8a1ef89ba	d6fa084d3de92a92	f3682075663fda07	decide (0 < nCrb) && inBwp active firstCrb && inBwp active (firstCrb + nCrb - 1)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.5-009	FiveGLean.TS38211.Frame.ulTxAllowed	b82df2f4bacaa836	d6fa084d3de92a92	f3682075663fda07	decide (0 < nCrb) && inBwp active firstCrb && inBwp active (firstCrb + nCrb - 1)
+link	38211-0043fe86-85d523	ok	REQ-38211-4.4.6-004	FiveGLean.TS38211.Frame.mbsRxExpected	ef188e79169a881c	f6262318c07373fb	30ead6ed38d5aecb	inBwp f crb
+link	38211-0043fe86-85d523	ok	REQ-38211-5.3.1-011	FiveGLean.TS38211.Ofdm.nCp	3976956a3f2ee384	9c2f98206030ad04	6b51a2a86c549a47	| .extended => 512 * kappa / 2 ^ μ
+link	38211-0043fe86-85d523	ok	REQ-38211-5.3.1-012	FiveGLean.TS38211.Ofdm.nCp	e9e2c73436bfaeb4	9c2f98206030ad04	6b51a2a86c549a47	(if l = 0 ∨ l = 7 * 2 ^ μ then 16 * kappa else 0)
+link	38211-0043fe86-85d523	ok	REQ-38211-5.3.1-013	FiveGLean.TS38211.Ofdm.nCp	5da7686888012bb4	9c2f98206030ad04	6b51a2a86c549a47	| .normal => 144 * kappa / 2 ^ μ
+link	38211-0043fe86-85d523	ok	REQ-38211-5.3.1-020	FiveGLean.TS38211.Ofdm.nStart	85a0e76a75ad19d7	a04e5acd3b5c19f0	33cada92b951b30f	nStart μ cp l + symLen μ cp l
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.3.1-004	FiveGLean.TS38211.Prach.preambleSeq	b7cebd75b9a5acd8	a056d6e0218f4d75	4611d7e610b40c5b	zcRoot L u ((n + cv) % L)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.3.1-005	FiveGLean.TS38211.Prach.preambleSeq	768172b676265b58	a056d6e0218f4d75	4611d7e610b40c5b	zcRoot L u ((n + cv) % L)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.3.1-047	FiveGLean.TS38211.Prach.restrictedA	a635da55bf8566d0	9113e60673872505	d88a030872ee9183	some (nShift, dStart, nGroup, (L - 2 * d - nGroup * dStart) / nCs)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.3.1-051	FiveGLean.TS38211.Prach.restrictedA	3b4fe28b42c356c8	9113e60673872505	d88a030872ee9183	let nShift := d / nCs
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.3.1-053	FiveGLean.TS38211.Prach.restrictedA	1327217795ef20f0	9113e60673872505	d88a030872ee9183	let nGroup := L / dStart
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.3.1-064	FiveGLean.TS38211.Prach.restrictedB	7155c7dbccb9eb74	063a2a125b8ad252	d5b8faaa60898b33	let ds := 2 * (L - 2 * d) + ns * nCs
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.3.1-069	FiveGLean.TS38211.Prach.restrictedB	2787bedff56f2818	063a2a125b8ad252	d5b8faaa60898b33	let ds := 4 * d + ns * nCs
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.3.1-029	FiveGLean.TS38211.Prach.restrictedW	de5ef6260dc32942	11f39bef02e38d25	093ca7e580afda5b	r.nShift * r.nGroup + r.n1
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.1.7.2-005	FiveGLean.TS38211.Prs.cinit	9a56d51f328ea140	f3ab84add74d8671	09af5d491f93515b	2 ^ 22 * (nIdSeq / 1024)
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.1.2.2-008	FiveGLean.TS38211.Ptrs.times	0ade907760fa14cd	06b25292dee0f7f1	f56625dc5a0629c7	let hi := lref + i * L
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.1.2.2-012	FiveGLean.TS38211.Ptrs.times	e810bdf064e00bae	06b25292dee0f7f1	f56625dc5a0629c7	let lref' := hits.foldl max 0
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.1.2.2-020	FiveGLean.TS38211.Ptrs.subcarrier	93035f2e34728163	46cd544ab83a9f07	84abeb8bd92931ef	kRefRe + (i * K + kRb) * 12
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.2.1.2-004	FiveGLean.TS38211.PtrsPusch.cinit	55d88b6b7c5fded8	e7ce898ebbac59bc	00b946baf8a137cb	(2 ^ 17 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + 2 * nId) % 2 ^ 31
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.1-005	FiveGLean.TS38211.PucchFormats.formats03	7a057eeb3ddd562e	bd4908d652bee7f0	feb3e20683ee58c3	⟨0, 1, 2, true⟩
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.1-006	FiveGLean.TS38211.PucchFormats.formats03	11ed23cd700f9466	bd4908d652bee7f0	feb3e20683ee58c3	⟨1, 4, 14, true⟩
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.1-007	FiveGLean.TS38211.PucchFormats.formats03	151fa9fa0c2e6ac2	bd4908d652bee7f0	feb3e20683ee58c3	⟨2, 1, 2, false⟩
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.1-008	FiveGLean.TS38211.PucchFormats.formats03	2823a0ec79ef567b	bd4908d652bee7f0	feb3e20683ee58c3	⟨3, 4, 14, false⟩
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.1-009	FiveGLean.TS38211.PucchFormats.format4	5a6c7d5a241bbc1f	f958993c585116dd	47f92d3895ad31f3	[⟨4, 4, 14, false⟩]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.2.2-013	FiveGLean.TS38211.PucchSeq.ncs	18664088dd627aa6	f141a3067a209498	ffb94b12120ef847	byteAt c (8 * nSymbSlot * ns + 8 * l)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.2.1-002	FiveGLean.TS38211.PucchSeq.uv	ac1921367e42e463	8da21916f7969415	7ea994029df08c37	| .neither => (nId % 30, 0)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.2.1-010	FiveGLean.TS38211.PucchSeq.uv	755308b04cd4a579	8da21916f7969415	7ea994029df08c37	| .enable => ((byteAt c (8 * (2 * ns + nHop)) + nId % 30) % 30, 0)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.2.1-012	FiveGLean.TS38211.PucchSeq.uv	70e22c45c0516166	8da21916f7969415	7ea994029df08c37	| .disable => (nId % 30, c.getD (2 * ns + nHop) 0 % 2)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.3.2.4.1-013	FiveGLean.TS38211.PucchSeq.orth	3b2e20ee0e0716fb	e9ff6d7647ec0223	c2534315fd90aa2f	| 4, 0 => [0, 0, 0, 0] | 4, 1 => [0, 2, 0, 2]
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.1-010	FiveGLean.TS38211.Sequences.x2	60b4bff481fbb074	28c8e07af4789d0e	430bb4771d38d65b	(cInit / 2 ^ i.val) % 2
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.1-001	FiveGLean.TS38211.Sequences.gold	aa8c426d447ed678	da88683f7acaa879	6b4a14e8a99814d3	(a[n + goldNc]! + b[n + goldNc]!) % 2
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.1-005	FiveGLean.TS38211.Sequences.gold	be2f5590f147b036	da88683f7acaa879	6b4a14e8a99814d3	(a[n + goldNc]! + b[n + goldNc]!) % 2
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.1-006	FiveGLean.TS38211.Sequences.gold	7000b19b49a9e0e4	da88683f7acaa879	6b4a14e8a99814d3	let a := x1 (goldNc + len)
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.1-007	FiveGLean.TS38211.Sequences.gold	0e0825247a77fd5c	da88683f7acaa879	6b4a14e8a99814d3	let b := x2 cInit (goldNc + len)
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.1-013	FiveGLean.TS38211.Sequences.nZc	e33dce7a42f59e4d	2a658cdef1a5cf7a	2a76b2c0d16b4f97	lastPrimeLE (m - 1)
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.1-010	FiveGLean.TS38211.Sequences.zcRoot	ac8573b22a8dd9fb	c220433ca1b780e6	f9cdc3d822a71b0f	qLow + (if parity = 0 then (v : Int) else -(v : Int))
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.1-011	FiveGLean.TS38211.Sequences.zcRoot	2e043588f93d23af	c220433ca1b780e6	f9cdc3d822a71b0f	let a := n * (u + 1)
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.1-004	FiveGLean.TS38211.Sequences.zcBase	b79f35413ca6454a	5a3c0a74653fae64	8e788da8a5c71e93	zcTerm (zcRoot m u v) (nZc m) (n % nZc m)
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.1-005	FiveGLean.TS38211.Sequences.zcBase	90a503d2b33c343a	5a3c0a74653fae64	8e788da8a5c71e93	zcTerm (zcRoot m u v) (nZc m)
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.2-001	FiveGLean.TS38211.Sequences.type1Base	565a36bd655e59d3	c5471061aa3d8bcc	d626d13dc504c79b	else if m = 24 then some LowPaprTables.type1M24
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.2-004	FiveGLean.TS38211.Sequences.type1Base	4cdc8c7cd56ce4fe	c5471061aa3d8bcc	d626d13dc504c79b	(row[n]?).map fun φ => ⟨φ, 4⟩
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.2-006	FiveGLean.TS38211.Sequences.type1Base	3a92611ea33d8239	c5471061aa3d8bcc	d626d13dc504c79b	if m = 6 then some LowPaprTables.type1M6
+link	38211-0043fe86-85d523	ok	REQ-38211-5.2.2.2-010	FiveGLean.TS38211.Sequences.type1Base	5b34ab90fbe98eb8	c5471061aa3d8bcc	d626d13dc504c79b	⟨-((u + 1 : Int) * (n + 1) * (n + 2)), 31⟩
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.3-077	FiveGLean.TS38211.SrsFreq.nIdx	6cf4ffaa30e120f0	2ed9d30dc2561dbb	a6fccfdcf0a18e6f	if bhop ≥ bSrs ∨ b ≤ bhop then base % nBranch c b
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.3-083	FiveGLean.TS38211.SrsFreq.nIdx	8ff64ba837ce6211	2ed9d30dc2561dbb	a6fccfdcf0a18e6f	else (fb c bhop b nSrs + base) % nBranch c b
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.3-084	FiveGLean.TS38211.SrsFreq.nIdx	4e61a7ebb8fb7fbc	2ed9d30dc2561dbb	a6fccfdcf0a18e6f	(fb c bhop b nSrs + base) % nBranch c b
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.3-087	FiveGLean.TS38211.SrsFreq.nSrsAperiodic	7a9f0141317de845	f4db3d77da8d63b7	f20c8e9c1d82600f	l' / (s * r)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.2-082	FiveGLean.TS38211.SrsSeq.csMax	5d59dbbf8a542415	a80bee9181d71700	ad2c38f92ab27553	| 2 => 8 | 4 => 12
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.2-083	FiveGLean.TS38211.SrsSeq.csMax	d74e6867ddc2dff1	a80bee9181d71700	ad2c38f92ab27553	| 4 => 12 | 8 => 6
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.2-084	FiveGLean.TS38211.SrsSeq.csMax	cb476778e64d24e9	a80bee9181d71700	ad2c38f92ab27553	| 8 => 6 | _ => 0
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.2-030	FiveGLean.TS38211.SrsSeq.pBar	6bcac081b6c01295	baaed905de1eedef	fe0794d9c9321def	(if p - 1000 < 4 then 1000 + p % 2 else 1000 + p % 2 + 2, 4)
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.2-008	FiveGLean.TS38211.SrsSeq.wTdm	61a93b25799692d3	8ea8b1dbbb97e642	4ce71ff5fe7e5bab	l % 2 = 0 ∧ p ∈ [1000, 1001, 1004, 1005]
+link	38211-0043fe86-85d523	ok	REQ-38211-6.4.1.4.3-011	FiveGLean.TS38211.SrsSeq.msc	c0332c8127f935d5	197834eb7b4a6f72	92556f56e564cf23	mSrsB * 12 / (ktc * pf)
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.3.1-031	FiveGLean.TS38211.Sync.reKind	6aa6b5e96601657f	2e61975283ef62c8	1803defc968e31a3	some (if 56 ≤ k ∧ k ≤ 182 then .pss else .zero)
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.3.1-032	FiveGLean.TS38211.Sync.reKind	d20268c911bb808b	2e61975283ef62c8	1803defc968e31a3	some (if 56 ≤ k ∧ k ≤ 182 then .sss
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.3.1-033	FiveGLean.TS38211.Sync.reKind	6526376d5f0a9765	2e61975283ef62c8	1803defc968e31a3	else if 48 ≤ k ∧ k ≤ 191 then .zero
+link	38211-0043fe86-85d523	ok	REQ-38211-7.4.3.1-034	FiveGLean.TS38211.Sync.reKind	6081527c20eb6d50	2e61975283ef62c8	1803defc968e31a3	else some (if k % 4 = ν then .dmrs else .pbch)
+check	38211-117c0535-c8f662	aud-464626a8	2026-12-23	d6ae070356d3298b
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-481	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_4	16a36e86f6fed5d4	9e22417bd9cb0860	279050d55e64225b	fmts fr2Unpaired [16, 17, 18, 19]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2417	FiveGLean.TS38211.CodebookLinks.l24_2_0	3bcc3d0df091d97c	d89e602a4f77172e	1c8ff9a4583b8e0f	part FiveGLean.TS38211.Codebook8.tbl24 2 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2516	FiveGLean.TS38211.CodebookLinks.l25_10_0	ee107f88f1a742ca	d9bbfcaf8fd84806	c6707af30b60774b	part FiveGLean.TS38211.Codebook8Sub.tbl25 10 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-972	FiveGLean.TS38211.CodebookLinks.l12_2_0	10380fed3f107c45	19f38757255486a9	3ec3e4802990bf87	part FiveGLean.TS38211.Codebook8.tbl12 2 [1, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2139	FiveGLean.TS38211.CodebookLinks.l20_20_1	10380fed3f107c45	c122d78af9dd7255	dc5f95210b28c60f	part FiveGLean.TS38211.Codebook8.tbl20 20 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1699	FiveGLean.TS38211.CodebookLinks.l18_25_0	aa06302927d4b69d	3a60b276bb20e5ca	19515a8482a81baf	part FiveGLean.TS38211.Codebook8.tbl18 25 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-601	FiveGLean.TS38211.CodebookLinks.l10_16_1	f1d8a95fad7b72d0	e351b83894019ff6	7aa08d9af7e7242f	part FiveGLean.TS38211.Codebook8.tbl10 16 [4, 5, 6, 7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-297	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_8	c8361f9b468e68c8	330dbde225cf4aa5	3f9d1b5114312647	fmts fr1Unpaired [99, 100, 101, 102]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-824	FiveGLean.TS38211.CodebookLinks.l11_9_2	2d0c2d0a39a4ba74	64616549dc6e8b60	258212fde63b4487	part FiveGLean.TS38211.Codebook8.tbl11 9 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-924	FiveGLean.TS38211.CodebookLinks.l11_21_0	ba96bca4774637b8	6e10b1b73ae2927c	dbb8dcca4a0c1faf	part FiveGLean.TS38211.Codebook8.tbl11 21 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-540	FiveGLean.TS38211.CodebookLinks.l10_9_1	a76f89113224bb39	3ca7bc93b6c8e4af	ca54fc474b5b4c87	part FiveGLean.TS38211.Codebook8.tbl10 9 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1300	FiveGLean.TS38211.CodebookLinks.l14_6_1	9fb343a477f69da8	85313a09e9800907	57327101a689b74b	part FiveGLean.TS38211.Codebook8.tbl14 6 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1708	FiveGLean.TS38211.CodebookLinks.l18_26_0	778b1bd1837cc934	2044c552591da291	2576181704e7860f	part FiveGLean.TS38211.Codebook8.tbl18 26 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-557	FiveGLean.TS38211.CodebookLinks.l10_11_1	f7e7d192367f70cb	b7d5969e0e3a4723	4387f8d861d7e26b	part FiveGLean.TS38211.Codebook8.tbl10 11 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-162	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_19	1398b376fdcce25c	d04fd2ecf7ae7a9e	cf9b2c6895ffc06b	fmts fr1Paired [163, 164, 165, 166]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1245	FiveGLean.TS38211.CodebookLinks.l14_0_0	a8f5430a1a0b4eb6	90973388cdb0422f	f2e566c3977847d7	part FiveGLean.TS38211.Codebook8.tbl14 0 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-608	FiveGLean.TS38211.CodebookLinks.l10_17_0	aa06302927d4b69d	9ffaaba5f8d34a64	7460a1205cb4e283	part FiveGLean.TS38211.Codebook8.tbl10 17 [1, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-613	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_37	c899b3d71c1f520d	e0c0421596bd4afd	43a03eaa2b9f352f	fmts fr2Unpaired [148, 149, 150, 151]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-584	FiveGLean.TS38211.CodebookLinks.l10_14_1	f1d8a95fad7b72d0	56da6e84f0aca8a6	09ce70f1a39bbcb7	part FiveGLean.TS38211.Codebook8.tbl10 14 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-623	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_39	c899b3d71c1f520d	4370c17eaff068a8	a7a120eb3f9f53b7	fmts fr2Unpaired [156, 157, 158, 159]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1044	FiveGLean.TS38211.CodebookLinks.l12_10_1	a86a369ac011a5ca	5507862ce0ab0a94	161c3ab9b6c2b5b7	part FiveGLean.TS38211.Codebook8.tbl12 10 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-578	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_28	239fd09dd1c48679	d3cb5ef6b24962d7	3958ace3c5021e2f	fmts fr2Unpaired [112, 113, 114, 115]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-693	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_57	86b32b0b50493d47	3c63d45cf3503590	bae92943a3fd01a3	fmts fr2Unpaired [228, 229, 230, 231]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2586	FiveGLean.TS38211.CodebookLinks.l27_0_0	85a18883a2c394c3	40c90ca6c02be8c2	086cb213c039d90f	part FiveGLean.TS38211.Codebook8Sub.tbl27 0 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-165	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_20	5cfed9f001db11ba	acae45c9c8b5dbad	2c32f01a5412608f	fmts fr1Paired [167, 168, 169, 170]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2545	FiveGLean.TS38211.CodebookLinks.l26_0_0	f1d8a95fad7b72d0	29080817f48662e2	46c5121541406b07	part FiveGLean.TS38211.Codebook8Sub.tbl26 0 [2, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1070	FiveGLean.TS38211.CodebookLinks.l12_13_0	10380fed3f107c45	b8238eb108ced93c	a8fa6f050778b073	part FiveGLean.TS38211.Codebook8.tbl12 13 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-761	FiveGLean.TS38211.CodebookLinks.l11_2_1	3a3e7a90d73d7796	fe8143f3c76e21a6	dc37eac2638d649b	part FiveGLean.TS38211.Codebook8.tbl11 2 [4, 5, 6, 7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1098	FiveGLean.TS38211.CodebookLinks.l12_16_1	74322bf4fdea2ab8	c072f550ba7bcff2	fdefe889a160319b	part FiveGLean.TS38211.Codebook8.tbl12 16 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-572	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_26	5b950e77941d01cd	5e88554ce1859eb1	04f239b3d0ab9eb7	fmts fr2Unpaired [104, 105, 106, 107]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2559	FiveGLean.TS38211.CodebookLinks.l26_3_0	a76f89113224bb39	9db6ba4dda77853b	e980fa4a9eaec5a3	part FiveGLean.TS38211.Codebook8Sub.tbl26 3 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-503	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_9	c8361f9b468e68c8	f3d35eb01a5a2bc2	f7273db82aa0efaf	fmts fr2Unpaired [36, 37, 38, 39]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-647	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_45	9685eb765661ea3b	11241aa8dc18ec81	453b74ee1bb628d7	fmts fr2Unpaired [180, 181, 182, 183]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1402	FiveGLean.TS38211.CodebookLinks.l17_1_1	e965de7f7693a3b1	4f8326f666bbbe80	c0163177fa67048f	part FiveGLean.TS38211.Codebook8.tbl17 1 [6, 7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1361	FiveGLean.TS38211.CodebookLinks.l16_0_1	7379dab881829301	33361e94ba276889	0d9e06dc5f9c140f	part FiveGLean.TS38211.Codebook8.tbl16 0 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-692	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_56	86b32b0b50493d47	ee9018bb7c8c3ac1	21624b20627dfd53	fmts fr2Unpaired [224, 225, 226, 227]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-059	FiveGLean.TS38211.PrachTable1.chunk6	7b6f664f3007a7e7	d7c8b91e2d77f3d5	15014e567e8de117	⟨571, 3000, 15, 96, 2⟩
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2140	FiveGLean.TS38211.CodebookLinks.l20_20_1	fe6f302a555b2a63	c122d78af9dd7255	dc5f95210b28c60f	part FiveGLean.TS38211.Codebook8.tbl20 20 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2480	FiveGLean.TS38211.CodebookLinks.l25_2_0	ee107f88f1a742ca	f83dfb5acada4205	d5c5653ce57b4c87	part FiveGLean.TS38211.Codebook8Sub.tbl25 2 [2, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-911	FiveGLean.TS38211.CodebookLinks.l11_19_1	3f7c16abbac69c82	07920215e71175ca	8a16b8b6ab1b27a3	part FiveGLean.TS38211.Codebook8.tbl11 19 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1385	FiveGLean.TS38211.CodebookLinks.l16_3_0	c259e665452f7b20	b6542978f2b8e73f	96951dc014059093	part FiveGLean.TS38211.Codebook8.tbl16 3 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1733	FiveGLean.TS38211.CodebookLinks.l18_29_0	aa06302927d4b69d	7fa25fa5dc318d80	d8a8f0ae7fb7916b	part FiveGLean.TS38211.Codebook8.tbl18 29 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1192	FiveGLean.TS38211.CodebookLinks.l13_2_1	e7bdeadcf5c32444	feb6fdb07dd54a64	8a47a40ead713f5b	part FiveGLean.TS38211.Codebook8.tbl13 2 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-627	FiveGLean.TS38211.CodebookLinks.l10_19_1	f7e7d192367f70cb	ca056156115a88a6	6d303edd607f825b	part FiveGLean.TS38211.Codebook8.tbl10 19 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2123	FiveGLean.TS38211.CodebookLinks.l20_18_1	27ea414fbed0bec0	805c9d8ea3e21003	79bda46c7d1dc50f	part FiveGLean.TS38211.Codebook8.tbl20 18 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-121	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_9	c8361f9b468e68c8	87f73fd0ddc26c1e	b67298efd5e72aab	fmts fr1Paired [123, 124, 125, 126]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1814	FiveGLean.TS38211.CodebookLinks.l19_6_2	e89e2459691acb62	858fd5b200181c02	371d120e1a602def	part FiveGLean.TS38211.Codebook8.tbl19 6 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1366	FiveGLean.TS38211.CodebookLinks.l16_1_0	f6e01e2ef12155fb	e32c618db6435394	a025094feaeef50f	part FiveGLean.TS38211.Codebook8.tbl16 1 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-999	FiveGLean.TS38211.CodebookLinks.l12_5_1	e78deaa7fe6fcb02	045cc8912ca70cd8	237c6a5466afa597	part FiveGLean.TS38211.Codebook8.tbl12 5 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-517	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_13	c8361f9b468e68c8	3ef783f9ec0c3068	9a7a34a25ecfa1a3	fmts fr2Unpaired [52, 53, 54, 55]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1234	FiveGLean.TS38211.CodebookLinks.l13_7_1	01da550eab010d1e	7e7adfdc58a9b176	54c365fd8390ac47	part FiveGLean.TS38211.Codebook8.tbl13 7 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-391	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_31	9685eb765661ea3b	83e82c26f7fddb2e	8da7cdfc3ab25923	fmts fr1Unpaired [191, 192, 193, 194]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1852	FiveGLean.TS38211.CodebookLinks.l19_11_0	85a18883a2c394c3	e9ce9306b4d3c12a	a4b764e2f772d96f	part FiveGLean.TS38211.Codebook8.tbl19 11 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1642	FiveGLean.TS38211.CodebookLinks.l18_18_0	778b1bd1837cc934	6e6c9a9792a1afc3	7d8d641871d1f2c7	part FiveGLean.TS38211.Codebook8.tbl18 18 [2, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1641	FiveGLean.TS38211.CodebookLinks.l18_18_0	778b1bd1837cc934	6e6c9a9792a1afc3	7d8d641871d1f2c7	part FiveGLean.TS38211.Codebook8.tbl18 18 [2, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2207	FiveGLean.TS38211.CodebookLinks.l21_3_2	32b0e822c9a5430f	f1f91d54eb632858	5d9e32fb70ad4a8f	part FiveGLean.TS38211.Codebook8.tbl21 3 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-098	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_3	16a36e86f6fed5d4	94b39a5534d728f2	cfcb124f8448358f	fmts fr1Paired [99, 100, 101, 102]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1505	FiveGLean.TS38211.CodebookLinks.l18_0_0	f1d8a95fad7b72d0	15e5e0661fffdce8	efe589de0063088f	part FiveGLean.TS38211.Codebook8.tbl18 0 [4, 5]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1917	FiveGLean.TS38211.CodebookLinks.l19_18_1	fbe05aeec398c7b6	15fc742a4a711cab	816194dbab0a8197	part FiveGLean.TS38211.Codebook8.tbl19 18 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-524	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_14	1398b376fdcce25c	053ffd6e1c2cc8ec	ff1e5b7bd0f03bd7	fmts fr2Unpaired [56, 57, 58, 59]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-657	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_48	9685eb765661ea3b	c918cb4721d923ad	11ae82d76a0df0d7	fmts fr2Unpaired [192, 193, 194, 195]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2124	FiveGLean.TS38211.CodebookLinks.l20_18_1	6a94f8e94013fe90	805c9d8ea3e21003	79bda46c7d1dc50f	part FiveGLean.TS38211.Codebook8.tbl20 18 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-146	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_15	1398b376fdcce25c	11db82899eaa646e	37cdcbffc198c393	fmts fr1Paired [147, 148, 149, 150]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-836	FiveGLean.TS38211.CodebookLinks.l11_11_0	7822eeaaa6685b44	f9bfdcba512889ca	75d3d9a42fdffa5b	part FiveGLean.TS38211.Codebook8.tbl11 11 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-364	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_24	239fd09dd1c48679	e1fac0d69f386fcd	f097717ee1fb021b	fmts fr1Unpaired [163, 164, 165, 166]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-503	FiveGLean.TS38211.CodebookLinks.l10_5_0	f1d8a95fad7b72d0	48d5ffe56cc61fe8	e401384f8c09e9c7	part FiveGLean.TS38211.Codebook8.tbl10 5 [1, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-527	FiveGLean.TS38211.CodebookLinks.l10_8_0	98779c63917ad2aa	aa7978f0ba7714b7	1ca54932ca393587	part FiveGLean.TS38211.Codebook8.tbl10 8 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-655	FiveGLean.TS38211.CodebookLinks.l10_23_0	98779c63917ad2aa	b2b8b3e9bac94641	baeb026bf20f5b6f	part FiveGLean.TS38211.Codebook8.tbl10 23 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-224	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_34	c899b3d71c1f520d	eed7acad21659878	293f48a00e448d0f	fmts fr1Paired [223, 224, 225, 226]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2521	FiveGLean.TS38211.CodebookLinks.l25_11_1	189f40034be7a199	016066da95e7225e	2c2f227cc9e5fb53	part FiveGLean.TS38211.Codebook8Sub.tbl25 11 [3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2453	FiveGLean.TS38211.CodebookLinks.l24_6_0	3bcc3d0df091d97c	d138257fe7a8d646	98403be80576925b	part FiveGLean.TS38211.Codebook8.tbl24 6 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1343	FiveGLean.TS38211.CodebookLinks.l15_2_2	15c73b8febcc80c5	998a5a3ff4ed1437	287d28bb1fba0c5b	part FiveGLean.TS38211.Codebook8.tbl15 2 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-287	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_5	c8361f9b468e68c8	acdc02ffec342df4	3ab7dfc9f9d6c88f	fmts fr1Unpaired [87, 88, 89, 90]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1519	FiveGLean.TS38211.CodebookLinks.l18_2_1	f1d8a95fad7b72d0	1b6042c2f3317695	e3c8305b47c63beb	part FiveGLean.TS38211.Codebook8.tbl18 2 [4, 5]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-111	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_6	9b6a4212bd24389d	4b42ef4793c650c6	7a651af40f6fd1ab	fmts fr1Paired [111, 112, 113, 114]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2338	FiveGLean.TS38211.CodebookLinks.l23_1_1	2006b8aa79b6d132	f7ee06adbf177b04	bc09ae6039c24087	part FiveGLean.TS38211.Codebook8.tbl23 1 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1123	FiveGLean.TS38211.CodebookLinks.l12_19_1	fcdf9ec12cc67581	efd992975445960c	9aa2ef4a0db85faf	part FiveGLean.TS38211.Codebook8.tbl12 19 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1622	FiveGLean.TS38211.CodebookLinks.l18_15_2	f6bca9eb7ce9b668	1646365dd107de10	2cfb7def227d60ab	part FiveGLean.TS38211.Codebook8.tbl18 15 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1935	FiveGLean.TS38211.CodebookLinks.l19_20_1	145ee43c524d8972	8bc79a2e06122394	cc69cc4f460f6cd7	part FiveGLean.TS38211.Codebook8.tbl19 20 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-422	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_39	9b6a4212bd24389d	fff417a6540da4e8	93cbf099bc555b5b	fmts fr1Unpaired [223, 224, 225, 226]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-328	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_15	1398b376fdcce25c	fb28e2edf01244b8	0890616b60cd6cb7	fmts fr1Unpaired [127, 128, 129, 130]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-274	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_2	16a36e86f6fed5d4	9bbc2eb239cb6b33	39c392bbf70e884b	fmts fr1Unpaired [75, 76, 77, 78]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-275	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_2	16a36e86f6fed5d4	9bbc2eb239cb6b33	39c392bbf70e884b	fmts fr1Unpaired [75, 76, 77, 78]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1889	FiveGLean.TS38211.CodebookLinks.l19_15_1	746b2628c0f7512d	052cc73426281654	30689de6e3911d1b	part FiveGLean.TS38211.Codebook8.tbl19 15 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-7.4.5.1.1-016	FiveGLean.TS38211.LpssOok.t2	2ab3725fed6b1444	cacc1dedd133abb8	7a6466b9b99dddc3	⟨[1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1], [1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1]⟩
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1440	FiveGLean.TS38211.CodebookLinks.l17_7_1	2a967994b0f74901	a5aef21fa253e94c	3b51dad3f4b3b78f	part FiveGLean.TS38211.Codebook8.tbl17 7 [4, 5, 6, 7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-470	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_1	16a36e86f6fed5d4	789a540297857411	f3c5667f81e33597	fmts fr2Unpaired [4, 5, 6, 7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-233	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_37	c899b3d71c1f520d	232b417e9793c0c2	62db82a629fb3d9b	fmts fr1Paired [235, 236, 237, 238]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1397	FiveGLean.TS38211.CodebookLinks.l17_0_0	f875fb87f861db85	7cb1f38b9e2dc0b9	9627e31f529d560f	part FiveGLean.TS38211.Codebook8.tbl17 0 []
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2408	FiveGLean.TS38211.CodebookLinks.l24_1_0	bda87c67565ac3f7	639b92c17cd7f61f	aa1c62827467255b	part FiveGLean.TS38211.Codebook8.tbl24 1 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2089	FiveGLean.TS38211.CodebookLinks.l20_14_2	ecb5e77c033fe7ce	3725721ac5d803be	52bc02cc329d590f	part FiveGLean.TS38211.Codebook8.tbl20 14 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1352	FiveGLean.TS38211.CodebookLinks.l15_3_2	1f1e281594a67b3c	2db64e603b06e75f	6cc286e91cab5587	part FiveGLean.TS38211.Codebook8.tbl15 3 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1451	FiveGLean.TS38211.CodebookLinks.l17_9_0	f875fb87f861db85	028f45a97d95f76e	58f3c71e48c94c8f	part FiveGLean.TS38211.Codebook8.tbl17 9 [2, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1453	FiveGLean.TS38211.CodebookLinks.l17_9_0	ee107f88f1a742ca	028f45a97d95f76e	58f3c71e48c94c8f	part FiveGLean.TS38211.Codebook8.tbl17 9 [2, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-047	FiveGLean.TS38211.PrachTable1.chunk3	233a632f10176fb5	1e841730390ac9d1	ddee55b65f96b083	⟨139, 6000, 60, 12, 2⟩
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2414	FiveGLean.TS38211.CodebookLinks.l24_1_2	8d1883eba23f723b	1bd46d9e53f55af0	fb635b07d59f664b	part FiveGLean.TS38211.Codebook8.tbl24 1 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-410	FiveGLean.TS38211.CodebookLinks.l9_9_0	f875fb87f861db85	dd4af77c2e99c7f0	f6eb1fe12f2e0dc7	part FiveGLean.TS38211.Codebook8.tbl9 9 [1, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1220	FiveGLean.TS38211.CodebookLinks.l13_5_2	d87acc44d8571528	6c73852b36d87384	16f2a2bb35a03083	part FiveGLean.TS38211.Codebook8.tbl13 5 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-415	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_37	9b6a4212bd24389d	c1821fef94a3908d	ff617f8d255278d7	fmts fr1Unpaired [215, 216, 217, 218]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1825	FiveGLean.TS38211.CodebookLinks.l19_8_0	27035586342fee06	834f88f9658ec8a8	e089946aa8629937	part FiveGLean.TS38211.Codebook8.tbl19 8 [1, 3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1457	FiveGLean.TS38211.CodebookLinks.l17_9_1	0419f10091e77915	22f552c8a2510dd9	12c237bc9ac61c2f	part FiveGLean.TS38211.Codebook8.tbl17 9 [4, 5, 6, 7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2357	FiveGLean.TS38211.CodebookLinks.l23_3_2	84eb828804bdb929	4e4e1cbe24b6515b	079908ce06df23a3	part FiveGLean.TS38211.Codebook8.tbl23 3 [7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-102	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_4	16a36e86f6fed5d4	2f637f4f3b4e0065	424c35b8b60b94d7	fmts fr1Paired [103, 104, 105, 106]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2512	FiveGLean.TS38211.CodebookLinks.l25_9_1	0419f10091e77915	2876a3277bb30b48	6dadf67583e7445b	part FiveGLean.TS38211.Codebook8Sub.tbl25 9 [3]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2346	FiveGLean.TS38211.CodebookLinks.l23_2_1	2e2bbee0134fe6de	b71b492381264a6d	2d6f43f73a23d433	part FiveGLean.TS38211.Codebook8.tbl23 2 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-620	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_38	c899b3d71c1f520d	cbcf7d356dfbf0d1	fdca0bc5c2c21353	fmts fr2Unpaired [152, 153, 154, 155]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1161	FiveGLean.TS38211.CodebookLinks.l12_23_1	326cea047220c26d	cbb744d61a70a974	7837532274f8e007	part FiveGLean.TS38211.Codebook8.tbl12 23 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-382	FiveGLean.TS38211.CodebookLinks.l9_5_0	ee107f88f1a742ca	40bf948c07ebd4a5	951c1010c664d74b	part FiveGLean.TS38211.Codebook8.tbl9 5 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-247	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_40	9685eb765661ea3b	f3bebade6cd8696f	5b1ef7efc6a37acb	fmts fr1Paired [247, 248, 249, 250]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1279	FiveGLean.TS38211.CodebookLinks.l14_4_0	11a8b8ab97898805	0a5d53bf8b23aaa8	a67d93b4fc54ef33	part FiveGLean.TS38211.Codebook8.tbl14 4 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-307	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_10	c8361f9b468e68c8	a69019b3ffca3952	4cb93717d0619df3	fmts fr1Unpaired [107, 108, 109, 110]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-227	FiveGLean.TS38211.PrachConfigLinks.fr1Paired_35	c899b3d71c1f520d	f3b9eaa76759b889	7c5074f6f2a17117	fmts fr1Paired [227, 228, 229, 230]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-542	FiveGLean.TS38211.CodebookLinks.l10_9_1	7a21c06bb9c364e0	3ca7bc93b6c8e4af	ca54fc474b5b4c87	part FiveGLean.TS38211.Codebook8.tbl10 9 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1470	FiveGLean.TS38211.CodebookLinks.l17_11_1	e965de7f7693a3b1	a65812dc58638fef	1ba02027045431ef	part FiveGLean.TS38211.Codebook8.tbl17 11 [4, 5, 6, 7]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-395	FiveGLean.TS38211.PrachConfigLinks.fr1Unpaired_32	9685eb765661ea3b	767870f1813baa7e	fde6135a9d481eb7	fmts fr1Unpaired [195, 196, 197, 198]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.3.2-689	FiveGLean.TS38211.PrachConfigLinks.fr2Unpaired_56	86b32b0b50493d47	ee9018bb7c8c3ac1	21624b20627dfd53	fmts fr2Unpaired [224, 225, 226, 227]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-695	FiveGLean.TS38211.CodebookLinks.l10_27_1	a76f89113224bb39	f757f0da5a95bb3a	ea1b6dce437dd42f	part FiveGLean.TS38211.Codebook8.tbl10 27 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-1545	FiveGLean.TS38211.CodebookLinks.l18_6_0	f1d8a95fad7b72d0	d73ad8aa4b66c643	bd4c2a4301a804c3	part FiveGLean.TS38211.Codebook8.tbl18 6 [1, 2]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-2355	FiveGLean.TS38211.CodebookLinks.l23_3_1	f30af0de4ca4e000	ca825b1abcacf2cc	7133ca7c0436c137	part FiveGLean.TS38211.Codebook8.tbl23 3 [3, 4, 5, 6]
+probe	38211-117c0535-c8f662	ok	REQ-38211-6.3.1.5-592	FiveGLean.TS38211.CodebookLinks.l10_15_1	578133f4bbec9295	efb5b5a236437bfe	4f20a7a5f6950ab7	part FiveGLean.TS38211.Codebook8.tbl10 15 [3, 4, 5, 6]
