@@ -6277,6 +6277,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38213.GroupDci.groupSizes`, `FiveGLean.TS38213.GroupDci.preemptionSymbolsTotal`, `FiveGLean.TS38213.GroupDci.cancelBit`, `FiveGLean.TS38213.GroupDci.cancelledPuschSymbols`, `FiveGLean.TS38213.GroupDci.firstCancellableSymbol`, `FiveGLean.TS38213.GroupDci.dci23FieldLen`
 
+### AMB-3861: TS 38.213 clause 8.1: may an SS/PBCH block mapping cycle start inside a PRACH occasion?
+
+- **TS / clause**: TS 38.213, clause 8.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: when the number of SS/PBCH block indexes is not a multiple of `N`, the last occasion of a mapping cycle has preamble groups left. The clause says that what is left after an integer number of mapping cycles, "PRACH occasions or PRACH preambles", is not mapped, but not whether the next cycle starts in those preambles or at the next occasion.
+- **Interpretation chosen**: indexes are mapped continuously in the order of the clause (preamble index first), so the next cycle starts inside the occasion; only the groups after the last complete cycle of the association period are left out.
+- **Alternatives**: every cycle starts at a new occasion and the groups left in the last occasion of each cycle are not mapped.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.Prach.mappedGroups`, `FiveGLean.TS38213.Prach.ssbsOfOccasion`, `FiveGLean.TS38213.Prach.usedOccasions`
+
+### AMB-3862: TS 38.213 clause 17.2: a configured PDSCH against a configured UL transmission with UL prioritised
+
+- **TS / clause**: TS 38.213, clause 17.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: for a collision capable half-duplex UE on an NTN cell in RRC_CONNECTED, a PDSCH, CSI-RS or PRS is received "if the HD-UE is not provided ntn-RedcapPrioritizeUL-Semistatic", and the UL transmission is made with the parameter only "if the PDCCH reception is not according to a Type0/0A/1/2-PDCCH CSS set". Neither bullet covers a PDSCH, CSI-RS or PRS when the parameter is provided.
+- **Interpretation chosen**: the model states no choice for that case (`none`).
+- **Alternatives**: the UL transmission is made, as the name of the parameter suggests; or the DL reception is kept.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.RedCap.semiStaticCollision`
+
 ### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
 
 - **TS / clause**: TS 38.214, clause 5.1.4.1
@@ -7054,6 +7076,45 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29549.Apis.c7_4_1_4_2_20_type`
 
 ## AMB 29509: TS 29.509 AUSF services
+
+### AMB-2956101: length of the 3GPP-VLAN-Handling sub-attribute
+
+- **TS / clause**: TS 29.561, clause 11.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The figure shows Length 5, the VLAN tag in octets 3 and 4 and the VLAN type in octet 5. The text says "Length: 4" and puts the VLAN type in bits 7 to 8 of octet 3, which also holds the most significant bit of the tag.
+- **Interpretation chosen**: Follow the figure: length 5, VLAN type in bits 8 to 7 of octet 5.
+- **Alternatives**: Length 4 with a tag limited to 14 bits.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.vlanHandlingAttr`, `vlanHandlingDecode`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956102: encoding of the 3GPP-UE-MAC-Address sub-attribute
+
+- **TS / clause**: TS 29.561, clause 11.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The text gives "Length: 8", which leaves 6 octets for the address, and also says the address is encoded as 12 hexadecimal digits.
+- **Interpretation chosen**: Six binary octets, matching the length.
+- **Alternatives**: 12 ASCII hexadecimal digits with length 14.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.macAttrs`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956103: answer message to an unauthorized re-authentication request
+
+- **TS / clause**: TS 29.561, clause 17.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The NSSAAF answers a Diameter RAR from an unauthorized NSS-AAA server "with ASA message" and result code 5003. The answer to a RAR is an RAA; ASA answers an ASR.
+- **Interpretation chosen**: Follow the text (ASA).
+- **Alternatives**: RAA with result code 5003.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.onNssaaReauth`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
 ### AMB-2956201: TS 29.562 two names for the unsupported SIP authentication scheme error
 
@@ -7856,6 +7917,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: a map limited to one entry, which would contradict the description allowing several.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29122.cardinalityOk`, `FiveGLean.TS29122.enrgRepThresKeysOk`
+
+### AMB-3632101: Exceptions of the uplink transmission rule when the time alignment timer is not running
+
+- **TS / clause**: TS 36.321, clause 5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the clause lists exceptions (Random Access Preamble, PUR-RNTI transmissions, CB-Msg3-EDT) for the rule on a Serving Cell whose timeAlignmentTimer is not running, and then states a separate rule that forbids any uplink transmission when the timer of the pTAG is not running. It does not say whether the exceptions also apply to the pTAG rule.
+- **Interpretation chosen**: the exceptions apply to both rules; otherwise PUR and CB-Msg3-EDT could never be used while the pTAG timer is stopped.
+- **Alternatives**: apply the exceptions to the per cell rule only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36321.mayTransmitUl`
+- **Status**: open
+- **Decided by**: formalization (needs expert review)
+
+### AMB-3632102: The maximum number of HARQ transmissions can be exceeded
+
+- **TS / clause**: TS 36.321, clause 5.4.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the HARQ buffer is flushed when CURRENT_TX_NB equals the maximum number of transmissions minus 1, but the check is made only while a transmission is generated. CURRENT_TX_NB is also incremented when an acknowledged process does not transmit, so it can jump past that value and the process then transmits more often than the configured maximum.
+- **Interpretation chosen**: the text is modelled as written; `harqExceedsMax` shows a run with 5 transmissions for a maximum of 4, and the bound is proved for runs without positive acknowledgement.
+- **Alternatives**: read the flush condition as "greater than or equal to" the maximum minus 1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36321.ulStep`, `harqExceedsMax`, `ulRun_sent_le`
+- **Status**: open
+- **Decided by**: formalization (needs expert review)
 
 ### AMB-3641301: "does not admit at least one non-GBR E-RAB"
 

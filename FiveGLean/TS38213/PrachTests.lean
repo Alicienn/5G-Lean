@@ -20,10 +20,15 @@ open Prach
 #guard validFirst 2 ⟨10, false, false, 7, 6⟩ == true
 #guard validFirst 2 ⟨8, false, false, 7, 6⟩ == false
 #guard msgAStart 2 64 3 1 == 35
-#guard ssbsOfOccasion 2 1 [0, 1, 2, 3] 1 == [2, 3]
-#guard ssbsOfOccasion 1 4 [0, 1] 5 == [1]
-#guard cycleLength 2 1 4 == 2
+#guard ssbsOfOccasion 2 1 2 [0, 1, 2, 3] 1 == [2, 3]
+#guard ssbsOfOccasion 1 4 8 [0, 1] 5 == [1]
 #guard usedOccasions 1 4 2 19 == 16
+-- three indexes, two per occasion, three occasions: two complete cycles, the second one
+-- starting inside occasion 1
+#guard (List.range 3).map (ssbsOfOccasion 2 1 3 [0, 1, 2]) == [[0, 1], [2, 0], [1, 2]]
+-- two occasions hold one cycle and one leftover group, which is not mapped
+#guard (List.range 2).map (ssbsOfOccasion 2 1 2 [0, 1, 2]) == [[0, 1], [2]]
+#guard usedOccasions 2 1 3 2 == 2
 #guard occasionOrder 4 2 1 1 3 == 29
 #guard maskedPeriod 0 8 3 == true
 #guard maskedPeriod 1 8 3 == false

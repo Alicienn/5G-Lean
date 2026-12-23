@@ -12,7 +12,7 @@ enter and leave the event (after time to trigger, decided by
 repeated by the periodical reporting timer until `reportAmount` is reached.
 
 Not modelled: `numberOfTriggeringCells`, CSI-RS resources, sidelink pools,
-CGI, the contents of `measResults` other than the cell list.
+CGI. The cell results of `measResults` are in `MeasContents.lean`.
 -/
 
 namespace FiveGLean.TS36331.MeasReport
