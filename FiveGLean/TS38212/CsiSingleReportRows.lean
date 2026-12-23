@@ -206,7 +206,7 @@ theorem t3i_14 :
   fun c he => ⟨fun h => by rw [uei_current c h, he]; rfl,
     uei_no_current c .event2⟩
 
-/-- Table 6.3.2.1.2-3I, the value for the indicated TCI state, event 7. -/
+/-- Table 6.3.2.1.2-3I, the value for the best activated TCI state, event 7. -/
 @[req "REQ-38212-6.3.2.1.2-1666"]
 theorem t3i_15 :
     ∀ c : UeiCfg, c.event = .event7 →

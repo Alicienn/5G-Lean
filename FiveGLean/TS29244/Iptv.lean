@@ -61,7 +61,6 @@ def withQer (r : Rules) (qer : Option Nat) : Rules :=
 abbrev Tree := List (Nat × Nat)
 
 /-- Join (when accepted) and leave change the tree; a URR may report them. -/
-@[req "REQ-29244-5.25-007"]
 def join (d : Decision) (t : Tree) (group session : Nat) : Tree :=
   if d = .accept then (group, session) :: t else t
 

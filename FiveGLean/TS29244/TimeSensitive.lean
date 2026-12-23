@@ -103,7 +103,7 @@ structure DirectReporting where
   deriving DecidableEq, Repr
 
 /-- The UPF feature flag, and the instruction an SMF gives to such a UPF. -/
-@[req "REQ-29244-5.26.3.2-001" "REQ-29244-5.26.3.2-003" "REQ-29244-5.26.3.2-004"]
+@[req "REQ-29244-5.26.3.2-001" "REQ-29244-5.26.3.2-004"]
 def instruct (f : Features) (uri : String) (corr : Option Nat) : Option DirectReporting :=
   if f.drtsc then some ⟨uri, corr⟩ else none
 

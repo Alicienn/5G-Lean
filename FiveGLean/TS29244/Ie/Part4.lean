@@ -60,7 +60,7 @@ def gracefulReleasePeriod : IeDef := uintIe 112 1
 /-! ## 8.2.79 PDN Type -/
 
 /-- PDN Type: a 3-bit value. -/
-@[req "REQ-29244-8.2.79-001" "REQ-29244-8.2.79-002"]
+@[req "REQ-29244-8.2.79-001"]
 def pdnType : IeDef := { type := 113, layout := [flags 0x07] }
 
 /-- PDN Type values; 0, 6 and 7 are not sent. -/
@@ -72,7 +72,6 @@ def PdnTypeValue.code : PdnTypeValue → Nat
   | .ipv4 => 1 | .ipv6 => 2 | .ipv4v6 => 3 | .nonIp => 4 | .ethernet => 5
 
 /-- No sender uses the PDN Type values 0, 6 and 7. -/
-@[req "REQ-29244-8.2.79-003"]
 theorem pdnType_code_range (v : PdnTypeValue) : 1 ≤ v.code ∧ v.code ≤ 5 := by
   cases v <;> decide
 
@@ -80,7 +79,7 @@ theorem pdnType_code_range (v : PdnTypeValue) : 1 ≤ v.code ∧ v.code ≤ 5 :=
 
 /-- Failed Rule ID: the rule type (5 bits) and the rule identifier, whose size is
 that of the corresponding rule ID IE. -/
-@[req "REQ-29244-8.2.80-001" "REQ-29244-8.2.80-003"]
+@[req "REQ-29244-8.2.80-001"]
 def failedRuleId : IeDef := { type := 114, layout := [flags 0x1F, tailOctets] }
 
 /-- Received future rule types are read as 1 (FAR). -/
@@ -422,8 +421,6 @@ def macAddressesDetected : IeDef :=
       ((bytesAt vs 2).length == 0 || (bytesAt vs 2).length == 3) }
 
 /-- A length of zero means that the tag is absent; a present tag is coded as the tag IE from octet 5 (three octets). -/
-@[req "REQ-29244-8.2.103-006" "REQ-29244-8.2.103-009" "REQ-29244-8.2.103-005"
-  "REQ-29244-8.2.103-008"]
 def macAddressesDetectedValue (macs : List (List UInt8)) (cTagBytes sTagBytes : Option (List UInt8)) : Env :=
   [some (.items macs), some (.bytes (cTagBytes.getD [])), some (.bytes (sTagBytes.getD []))]
 
@@ -445,8 +442,6 @@ def macAddressesRemoved : IeDef :=
       ((bytesAt vs 2).length == 0 || (bytesAt vs 2).length == 3) }
 
 /-- A length of zero means that the tag is absent; a present tag is coded as the tag IE from octet 5 (three octets). -/
-@[req "REQ-29244-8.2.104-006" "REQ-29244-8.2.104-009" "REQ-29244-8.2.104-005"
-  "REQ-29244-8.2.104-008"]
 def macAddressesRemovedValue (macs : List (List UInt8)) (cTagBytes sTagBytes : Option (List UInt8)) : Env :=
   [some (.items macs), some (.bytes (cTagBytes.getD [])), some (.bytes (sTagBytes.getD []))]
 

@@ -4,6 +4,7 @@
 `tools/interop/`, through the codecs, the security functions, the NG-RAN node machines and the NAS
 authentication and security machines of this repository. The core is Open5GS 2.7.5, unless said
 otherwise. The gNB and UE are UERANSIM 3.2.6 or PacketRusher at revision `7836091`, with two gNBs.
+The 4G captures (`eps_`) are of the EPC of Open5GS with the eNB and UE of srsRAN 4G 23.11.
 
 | Captures | gNB and UE | What happens |
 |---|---|---|
@@ -14,6 +15,8 @@ otherwise. The gNB and UE are UERANSIM 3.2.6 or PacketRusher at revision `783609
 | `ho_refused`, `ho_cancelled`, `ho_expired` and their `free5gc_` forms | PacketRusher | An N2 handover fails, then is tried again: the target answers HANDOVER FAILURE, the source cancels after HANDOVER COMMAND, or the target is silent and TNGRELOCprep expires |
 | `paging_lost`, `paging_silent` | PacketRusher | The first paging does not reach the UE and the AMF pages again; none does, the AMF gives up with UE_NOT_RESPONDING to the SMF and the UE comes back on its own |
 | `auth_mac_failure`, `auth_resync`, `plmn_rejected` | PacketRusher | A wrong key (#20, AUTHENTICATION REJECT); a sequence number ahead of the network (#21, AUTS, a second challenge); REGISTRATION REJECT #11 |
+| `eps_session` | srsRAN 4G | Attach with a default bearer, user data, release for inactivity, paging and service request, a second release and service request, detach |
+| `eps_wrong_key`, `eps_wrong_apn` | srsRAN 4G | A USIM with another key; an APN that the subscription does not have |
 
 PacketRusher cannot fail a handover nor lose a paging, so the lab patches it
 (`lab/packetrusher_faults.patch`): the failing node is ours, the answers of the core are not. See
@@ -73,6 +76,35 @@ PacketRusher cannot fail a handover nor lose a paging, so the lab patches it
 * In `service_request` PacketRusher protects the initial NAS message as TS 24.501 4.4.6 requires,
   the 5G-S-TMSI in NGAP and NAS is that of the 5G-GUTI, and the downlink packets buffered during
   idle mode arrive on the new tunnel.
+
+## What agrees in EPS
+
+No deviation was found in the three 4G captures. `InteropHarness/Eps.lean` checks:
+
+* Every S1AP, GTPv2-C, PFCP and GTP-U message decodes and encodes back to the same octets; the
+  S1AP messages follow their object sets; every GTPv2-C message has the mandatory IEs of its table
+  of TS 29.274 and no IE that the table does not have.
+* The authentication vector of the HSS is that of MILENAGE and of the K_ASME derivation of
+  TS 33.401 A.2; the challenge and the response of the UE agree with it; the AVPs of 3GPP have the
+  M flag of TS 29.272 table 7.3.1/1.
+* Every protected NAS message has a right EIA2 MAC and the next NAS COUNT of its direction, and
+  deciphers with EEA2; the short MAC of each SERVICE REQUEST verifies.
+* K_eNB is derived from the NAS COUNT of the SECURITY MODE COMPLETE at attach and of the SERVICE
+  REQUEST afterwards; the eNB gets the security capabilities of the UE.
+* The S1-U and S5 tunnels and the UE address are the same in S1AP, GTPv2-C, PFCP and the user
+  plane; GTPv2-C responses carry the sequence number of their request and the TEID of their
+  receiver.
+
+* Every plain NAS message, those of the ESM message containers included, is decoded by
+  `FiveGLean/TS24301/Codec` (the tables of TS 24.301 clause 8) and written back to the same octets,
+  with no IE that its table does not have.
+* The APN that the UE asks for is that of S11; the APN, the UE address and the EPS bearer identity
+  of the default bearer are those of GTPv2-C and S1AP; paging and the service requests name the UE
+  by the MME code and M-TMSI of the GUTI of the ATTACH ACCEPT.
+
+The values of the NAS information elements other than these are not interpreted. Gx and the
+answers of S6a other than the authentication vector are decoded but not checked against a model.
+S10, N26 and S1 handover are not captured.
 
 ## Deviations of the captured implementations
 
@@ -166,6 +198,6 @@ not driven by the captures; the AMF handover machine is driven on the source con
 handovers. Two cores, one UE, IPv4, the null SUCI
 scheme, NEA2 and NIA2. PacketRusher has no radio interface: its transparent containers are dummies,
 it sends no RAN status transfer, and its refusals and cancellations are those of our patch. The PacketRusher captures
-have no uplink user data. There is no roaming and no IMS. Field values are compared across
+have no uplink user data. There is no roaming and no IMS. The 4G lab has one eNB, no S1 handover and no S10. Field values are compared across
 interfaces, not against a second ASN.1 decoder (`tools/asn1_diff.py` compares the codec with
 pycrate on generated values).

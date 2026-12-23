@@ -168,6 +168,11 @@ def q8 := run [inp (.startRel none false false), inp (.notFwdRel 5 .routing)]
 #guard q8.2.contains (.register [.threeGpp]) && q8.1.st.rel.isNone
 -- Service area restrictions: delay or local release.
 #guard (run [inp (.startRel none false false), inp (.notFwdRel 5 .serviceArea)]).2.contains .delayRelease
+-- the delayed release is started once the UE is no longer restricted
+#guard (run [inp (.startRel (some 36) false false), inp (.notFwdRel 5 .serviceArea),
+  inp .serviceAreaAllowed]).1.st.rel.map (·.cause) == some (some 36)
+#guard (run [inp .serviceAreaAllowed]).1.st.rel.isNone
+
 #guard (run [inp (.startRel none false false), inp (.notFwdRel 5 .serviceArea)]
   { cfg0 with delayReleaseOnServiceArea := false }).2.contains (.registerNext [.threeGpp])
 -- MA PDU session: registration over each access with user plane resources.
@@ -183,6 +188,14 @@ def q8 := run [inp (.startRel none false false), inp (.notFwdRel 5 .routing)]
 #guard allocPti (List.range' 1 254) == none
 
 -- PS data off: no request type, the EPCO carries the status.
+def fHc : ModFacts := { facts .s1Capabilities with s1Ctx := true, ipHcNegotiable := true }
+
+-- header compression is negotiated after the S1 to N1 change when it applies
+#guard (run [inp (.interSystemChangeToN1 fHc)]).2.any fun
+  | .sendMod tx _ => tx.msg.ipHc && !tx.msg.ethHc
+  | _ => false
+#guard (run [inp (.interSystemChangeToN1 { fHc with ipHcNegotiable := false })]).2.isEmpty
+
 def fPs : ModFacts := { facts .psDataOff with psDataOffStatus := some true }
 #guard (transportOf fPs (buildContent fPs 3)).requestType == none
 #guard (buildContent fPs 3).epco.psDataOff == some true
@@ -231,6 +244,24 @@ def fDev : ModFacts := { facts .non3gppDevice with devices := [⟨1, true⟩, �
 def ctx1 : Ctx := { key := key0, net := 1, equivNets := [2] }
 def att (m : OutMsg) (net : Nat := 1) : Attempt := { key := key0, msg := m, net := net }
 def blk (t : Table) (a : Attempt) : Bool := blocks false (fun a b => a == b) t a
+
+-- in an SNPN with equivalent SNPNs, T3396 covers them and no other SNPN
+def snpnT3396 : Table :=
+  (onReject { key := key0, net := 1, equivNets := [2], snpn := true, supportsEqSnpn := true }
+    { cause := 26, value := some (.secs 9) } []).table
+
+#guard blk snpnT3396 { key := key0, msg := .estReq, net := 2 }
+#guard !blk snpnT3396 { key := key0, msg := .estReq, net := 9 }
+#guard applyEvent snpnT3396 (.snpnEntryUpdated 2) == []
+
+-- in a PLMN, T3396 covers every PLMN, except for an LADN DNN
+def plmnT3396 (ladn : Bool) : Table :=
+  (onReject { key := key0, net := 1, equivNets := [2], ladnDnn := ladn }
+    { cause := 26, value := some (.secs 9) } []).table
+
+#guard blk (plmnT3396 false) { key := key0, msg := .estReq, net := 9 }
+#guard blk (plmnT3396 true) { key := key0, msg := .estReq, net := 2 }
+#guard !blk (plmnT3396 true) { key := key0, msg := .estReq, net := 9 }
 
 -- T3396: DNN only; blocks the establishment and the modification for the same DNN.
 def t1 := (onReject ctx1 { cause := 26, value := some (.secs 100) } []).table

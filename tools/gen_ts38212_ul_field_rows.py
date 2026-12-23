@@ -47,17 +47,22 @@ def row_props(name, cells):
             expect = "scheduled DMRS port"
             assert "corresponding to SRS resource indicator field" in c[msb[1]], c
             assert "corresponding to Second SRS resource indicator field" in c[lsb[1]], c
+            lists = ("sriPorts", "secondSriPorts")
         else:
             expect = "DMRS port which shares"
             assert c[msb[1]].endswith("PTRS port 0") and c[lsb[1]].endswith("PTRS port 1"), c
+            lists = ("ptrsPort0Ports", "ptrsPort1Ports")
         a, n = int(c[msb[0]]), ordinal(c[msb[1]], expect)
         b, m = int(c[lsb[0]]), ordinal(c[lsb[1]], expect)
-        return [(f"∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ {width} →\n"
-                 f"       ptrsPort ports (ptrsSplit {width} ({a} * 2 ^ {width} + lsb)).1 = ports[{n - 1}]?",
-                 "fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl"),
-                (f"∀ (ports : List Nat) (msb : Nat),\n"
-                 f"       ptrsPort ports (ptrsSplit {width} (msb * 2 ^ {width} + {b})).2 = ports[{m - 1}]?",
-                 "fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl")]
+        names = " ".join(lists)
+        return [(f"∀ ({names} : List Nat) (lsb : Nat), lsb < 2 ^ {width} →\n"
+                 f"       (ptrsPorts {width} {names}\n"
+                 f"         ({a} * 2 ^ {width} + lsb)).1 = {lists[0]}[{n - 1}]?",
+                 f"fun _ _ _ h => ptrsPorts_fst _ {a} _ _ _ h"),
+                (f"∀ ({names} : List Nat) (msb : Nat),\n"
+                 f"       (ptrsPorts {width} {names}\n"
+                 f"         (msb * 2 ^ {width} + {b})).2 = {lists[1]}[{m - 1}]?",
+                 f"fun _ _ msb => ptrsPorts_snd _ msb {b} _ _ (by decide)")]
     assert name == "33", name
     out = []
     for cell, offset in zip(c[1:], ("K0", "K2")):

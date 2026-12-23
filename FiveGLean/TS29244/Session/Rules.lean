@@ -59,7 +59,6 @@ def reportRequest : MessageInfo := ⟨56, .up, ⟨true, true, true, true, true�
 def reportResponse : MessageInfo := ⟨57, .cp, ⟨true, true, true, true, true⟩⟩
 
 /-- Session messages identify the session with the F-SEID in the header. -/
-@[req "REQ-29244-7.5.6-002"]
 def sessionHeaderValid (seid : Option Nat) : Bool := seid.isSome
 
 /-! ## Flags set by the sender -/
@@ -144,7 +143,7 @@ def dlpmiFlag (dlPeriodicityFromPcf : Bool) : Bool := !dlPeriodicityFromPcf
 def n6jmiFlag (measureN6Jitter : Bool) : Bool := measureN6Jitter
 
 /-- DUPL: notifications go over N4 as well as directly; otherwise only directly. -/
-@[req "REQ-29244-7.5.2.9-041" "REQ-29244-7.5.2.9-042"]
+@[req "REQ-29244-7.5.2.9-042"]
 def notificationTargets (dupl : Bool) : Bool × Bool := (dupl, true)
 
 /-- ALBI allows autonomous load balancing. -/
@@ -230,9 +229,16 @@ def headerHandlingProvided (ruleChanged ruleAdded : Bool) : Bool := ruleChanged 
 /-- The IE is also present under the listed additional conditions. -/
 def createdPdrAlsoRequired (additionalCondition : Bool) : Bool := additionalCondition
 
-/-- The SMF may set the IE for sessions controlled by several SMFs of a set. -/
-@[req "REQ-29244-7.5.9.1-008" "REQ-29244-7.5.9.1-010" "REQ-29244-7.5.9.1-012"]
-def newCpFSeidAllowed (upSupportsSmfSet acceptedOrRedirect : Bool) : Bool := upSupportsSmfSet && acceptedOrRedirect
+/-- A new CP F-SEID or N4-u F-TEID may be set in an accepted Session Report
+Response, for a UP function supporting SMF sets. -/
+@[req "REQ-29244-7.5.9.1-008" "REQ-29244-7.5.9.1-010"]
+def newCpFSeidAllowed (upSupportsSmfSet accepted : Bool) : Bool := upSupportsSmfSet && accepted
+
+/-- The alternative SMF address may be set in a Session Report Response requesting
+redirection, for a UP function supporting SMF sets. -/
+@[req "REQ-29244-7.5.9.1-012"]
+def alternativeSmfInResponseAllowed (upSupportsSmfSet redirectionRequested : Bool) : Bool :=
+  upSupportsSmfSet && redirectionRequested
 
 /-- For 5GC the QFI of the downlink packet is included over N4 when available. -/
 @[req "REQ-29244-7.5.8.2-006"]
@@ -307,7 +313,6 @@ def duplicateParameters {α : Type} (forwarding : α) (redundant : Option α) : 
 def markingExclusive (tlmip hasTransportLevelMarking : Bool) : Bool := !(tlmip && hasTransportLevelMarking)
 
 /-- Packet Rate rules are enforced only after the stated event. -/
-@[req "REQ-29244-7.5.2.5-017"]
 def enforcePacketRate (eventOccurred : Bool) (allowed sent : Nat) : Bool := !eventOccurred || decide (sent < allowed)
 
 /-- Packets beyond the suggested buffering limit are discarded. -/
@@ -402,7 +407,7 @@ def reportRateStatusAtRelease (rcsr released : Bool) : Bool := rcsr && released
 def insertMbsSequenceNumber (iqfisn : Bool) : Bool := iqfisn
 
 /-- EDBMI marks the last PDU of each data burst. -/
-@[req "REQ-29244-7.5.2.5-028" "REQ-29244-7.5.4.5-023"]
+@[req "REQ-29244-7.5.4.5-023"]
 def markEndOfDataBurst (edbmi lastPduOfBurst : Bool) : Bool := edbmi && lastPduOfBurst
 
 /-- EML4S asks for L4S ECN marking. -/
@@ -414,7 +419,6 @@ def ecnMarkingL4s (eml4s congested : Bool) : Bool := eml4s && congested
 def pduSetMarking (pdusm downlink : Bool) : Bool := pdusm && downlink
 
 /-- DBSMI inserts the data burst size in the first PDUs. -/
-@[req "REQ-29244-7.5.2.5-031" "REQ-29244-7.5.4.5-029"]
 def insertDataBurstSize (dbsmi firstPdusOfBurst : Bool) : Bool := dbsmi && firstPdusOfBurst
 
 /-- TNBMI inserts the time to next burst. -/
@@ -422,11 +426,9 @@ def insertDataBurstSize (dbsmi firstPdusOfBurst : Bool) : Bool := dbsmi && first
 def insertTimeToNextBurst (tnbmi downlink : Bool) : Bool := tnbmi && downlink
 
 /-- An indication set earlier is stopped by sending it with value 0. -/
-@[req "REQ-29244-7.5.4.5-024" "REQ-29244-7.5.4.5-026" "REQ-29244-7.5.4.5-028" "REQ-29244-7.5.4.5-030"]
 def updateIndication (stored : Bool) (received : Option Bool) : Bool := received.getD stored
 
 /-- Time to Next Burst marking stops the same way. -/
-@[req "REQ-29244-7.5.4.5-032"]
 def updateTnbmi (stored : Bool) (received : Option Bool) : Bool := updateIndication stored received
 
 /-- An IE of null length removes the stored value. -/
@@ -437,7 +439,6 @@ def updateOrRemove (stored : Option (List UInt8)) (received : Option (List UInt8
   | some b => if b.isEmpty then none else some b
 
 /-- Rules that a Session Modification Request may create. -/
-@[req "REQ-29244-7.5.4.17-001"]
 def modificationCreatableIeTypes : List Nat := [1, 3, 6, 7, 85, 165]
 
 /-- A PMIC travels with its NW-TT port number. -/

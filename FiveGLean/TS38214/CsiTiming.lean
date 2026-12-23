@@ -150,20 +150,32 @@ def csiReferenceSlot (nUl muDl muUl : Nat) (caUl : Int) (muOffUl : Nat) (caDl : 
 valid downlink slot and is at least `4 · 2^{μ_DL}` with a single CSI-RS/SSB resource,
 `5 · 2^{μ_DL}` with several, or `10 · 2^{μ_DL}` with `typeI-SinglePanel-r19`, 128 ports and
 capability 2. -/
-@[req "REQ-38214-5.2.2.5-005" "REQ-38214-5.2.2.5-006" "REQ-38214-5.2.2.5-007" "REQ-38214-5.2.2.5-008"]
+@[req "REQ-38214-5.2.2.5-006" "REQ-38214-5.2.2.5-007" "REQ-38214-5.2.2.5-008"]
 def nCsiRefPeriodic (valid : Nat → Bool) (n muDl : Nat) (singleResource r19Capability2With128 : Bool) :
     Option Nat :=
   nCqiRef valid n
     (if r19Capability2With128 then 10 * 2 ^ muDl else periodicRefMin muDl singleResource)
 
-/-- `n_CSI_ref` of aperiodic reports and of UE-initiated ones: 0, the slot of the CSI request, when
-the DCI asks for the report in that slot (not in mode B), otherwise the smallest value of at least
-`⌊Z' / N_symb^slot⌋` that designates a valid downlink slot. -/
+/-- `n_CSI_ref` of aperiodic reports and of UE-initiated ones. When the DCI asks for the report in
+the slot of the CSI request (`sameSlotRequest` is that downlink slot; not in mode B), `n_CSI_ref`
+is such that the reference resource is in that slot: `base - request`, where `base` is the slot
+given by `csiReferenceSlot` before `n_CSI_ref` is subtracted. Otherwise, and in mode B, it is the
+smallest value of at least `⌊Z' / N_symb^slot⌋` such that slot `n - n_CSI_ref` is a valid downlink
+slot. -/
 @[req "REQ-38214-5.2.2.5-009" "REQ-38214-5.2.2.5-010"]
-def nCsiRefAperiodic (valid : Nat → Bool) (n zPrime nSymbSlot : Nat) (modeB sameSlotAsRequest : Bool) :
-    Option Nat :=
-  if !modeB && sameSlotAsRequest then (if valid n then some 0 else none)
-  else nCqiRef valid n (zPrime / nSymbSlot)
+def nCsiRefAperiodic (valid : Nat → Bool) (n zPrime nSymbSlot : Nat) (modeB : Bool)
+    (sameSlotRequest : Option Nat) (base : Int) : Option Int :=
+  match modeB, sameSlotRequest with
+  | false, some request => if valid request then some (base - request) else none
+  | _, _ => (nCqiRef valid n (zPrime / nSymbSlot)).map Int.ofNat
+
+/-- With the report in the slot of the request, the reference resource is in that slot. -/
+theorem nCsiRefAperiodic_sameSlot (valid : Nat → Bool) (n zPrime nSymbSlot request : Nat)
+    (base : Int) (h : valid request = true) :
+    (nCsiRefAperiodic valid n zPrime nSymbSlot false (some request) base).map (base - ·) =
+      some (request : Int) := by
+  simp [nCsiRefAperiodic, h]
+  omega
 
 /-! ### Omission of reports -/
 

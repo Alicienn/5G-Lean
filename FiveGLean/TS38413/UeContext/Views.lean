@@ -58,12 +58,19 @@ def _root_.FiveGLean.ASN1.Val.extFind? (v : Val) (id : Nat) : Option Val :=
     | _ => none
   | _ => none
 
-/-- Whether an enumerated value, or one of the enumerated root components of a
-`SEQUENCE` of enumerations, is the second value of its enumeration (for the
-authorisation IEs, `not-authorized`). -/
+/-- Whether an enumerated value, or one of the enumerated root components or extension IEs
+of a `SEQUENCE` of enumerations, is the second value of its enumeration (for the
+authorisation IEs, `not-authorized`). A root component that is a list is the extension
+container `iE-Extensions`: each of its items is `(id, criticality, extensionValue)` and
+only the value is read. -/
 partial def _root_.FiveGLean.ASN1.Val.anyEnum1 : Val → Bool
   | .enum 1 => true
-  | .seq root _ => root.any fun o => match o with | some v => v.anyEnum1 | none => false
+  | .seq root _ => root.any fun o => match o with
+    | some (.seqOf items) => items.any fun it => match it with
+      | .seq (_ :: _ :: some x :: _) _ => x.anyEnum1
+      | _ => false
+    | some v => v.anyEnum1
+    | none => false
   | _ => false
 
 /-! ## Keys: where an information element lives in a message -/

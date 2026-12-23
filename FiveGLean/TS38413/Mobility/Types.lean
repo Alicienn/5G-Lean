@@ -98,9 +98,11 @@ structure Cfg where
   tPrep : Nat
   /-- `TNGRELOCoverall`, in ticks. -/
   tOverall : Nat
-  /-- The configured list of allowed encryption algorithms (0 is NEA0, `i` is NEA`i`). -/
+  /-- The configured list of allowed encryption algorithms: `i` is NEA`i` (gNB),
+  `eutraAlg i` is EEA`i` (ng-eNB). -/
   allowedEnc : List Nat
-  /-- The configured list of allowed integrity algorithms (0 is NIA0, `i` is NIA`i`). -/
+  /-- The configured list of allowed integrity algorithms: `i` is NIA`i` (gNB),
+  `eutraAlg i` is EIA`i` (ng-eNB). -/
   allowedInt : List Nat
   /-- The serving PLMN can be determined without the Mobility Restriction List IE. -/
   plmnDeterminable : NgMsg → Bool
@@ -418,10 +420,18 @@ def ueAlgs (v : Val) : List Nat :=
   | .bits bs => 0 :: bitIdx 0 bs
   | _ => [0]
 
-/-- The NR encryption and integrity algorithms of the `UE Security Capabilities` IE
-(`.seq [enc, int, eutraEnc, eutraInt]`), null algorithms included. -/
+/-- The code of the E-UTRA algorithm EEA`i` or EIA`i` in the configured lists of an ng-eNB
+(the NR algorithm NEA`i` or NIA`i` of a gNB has the code `i`). -/
+def eutraAlg (i : Nat) : Nat := 100 + i
+
+/-- The encryption and integrity algorithms of the `UE Security Capabilities` IE
+(`.seq [nrEnc, nrInt, eutraEnc, eutraInt]`), null algorithms included: the NR ones and the
+E-UTRA ones (`eutraAlg`), so that the configured list of a gNB is matched against the former
+and that of an ng-eNB against the latter. -/
 def ueSecCaps (m : NgMsg) : Option (List Nat × List Nat) :=
   match m.find? idUESecurityCapabilities with
+  | some (.seq (some e :: some i :: some ee :: some ei :: _) _) =>
+      some (ueAlgs e ++ (ueAlgs ee).map eutraAlg, ueAlgs i ++ (ueAlgs ei).map eutraAlg)
   | some (.seq (some e :: some i :: _) _) => some (ueAlgs e, ueAlgs i)
   | _ => none
 

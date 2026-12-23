@@ -190,13 +190,17 @@ def srOccasion (cfg : SrConfig) (prohibitRunning : Bool) (s : SrState) (o : SrOc
   else if s.counter < cfg.transMax then srSignalStep cfg s o
   else srFallbackStep s o.rachLess
 
-/-- Pending SRs triggered by the BSR procedure are cancelled (and their
-`sr-ProhibitTimer` stopped) when a MAC PDU with a Long, Refined Long or Short
-BSR covering the last triggering event is transmitted, or when the UL grants
-can accommodate all pending data. -/
+/-- The pending SR triggered by the BSR procedure is cancelled, and `sr-ProhibitTimer` stopped,
+when the UL grants can accommodate all pending data, or when a MAC PDU with a Long, Refined Long or
+Short BSR MAC CE covering the last event that triggered a BSR before the assembly is transmitted.
+`bsrTriggeredSinceAssembly`: a BSR was triggered after that assembly, so its SR stays pending. -/
 @[req "REQ-38321-5.4.4-007" "REQ-38321-5.4.4-008"]
-def srCancelledForBsr (pduHasBsrCoveringLastTrigger grantsFitAllData : Bool) : Bool :=
-  pduHasBsrCoveringLastTrigger || grantsFitAllData
+def srCancelBsrStep (s : SrState) (pduBsrCoversLastTrigger bsrTriggeredSinceAssembly
+    grantsFitAllData : Bool) : SrState × List (TimerCmd SrTimer) × List SrOutput :=
+  if s.pendingSrs.contains (some .bsr) &&
+      (grantsFitAllData || (pduBsrCoversLastTrigger && !bsrTriggeredSinceAssembly)) then
+    ({ s with pendingSrs := s.pendingSrs.filter (· != some .bsr) }, [.stop .prohibit], [])
+  else (s, [], [])
 
 /-- Whether an event cancels a pending SR of the given trigger (5.4.4): for a
 BSR the BSR PDU or a grant fitting all data; for the other triggers the rule

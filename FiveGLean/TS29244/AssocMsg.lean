@@ -445,7 +445,6 @@ def checkAll {α : Type} (f : α → CheckResult) : List α → CheckResult
   | x :: xs => seqCheck (f x) (checkAll f xs)
 
 /-- Lift `Header.checkPresence` into a `CheckResult`. -/
-@[req "REQ-29244-7.2.3.2-004" "REQ-29244-7.2.3.2-008"]
 def presenceToCheck (ieType : Nat) (p : Presence) (sufficient condMet included : Bool) :
     CheckResult :=
   match checkPresence ieType p sufficient condMet included with
@@ -672,7 +671,7 @@ inductive GtpuPathQosUpdate where
   deriving DecidableEq, Repr
 
 /-- Check Remote GTP-U Peer list and GTP-U Path Interface Type (at least one present). -/
-@[req "REQ-29244-7.4.4.1.3-002" "REQ-29244-7.4.4.1.3-003"]
+@[req "REQ-29244-7.4.4.1.3-003"]
 def checkGtpuPeerAndInterface (info : GtpuPathQosControlInfo) : CheckResult :=
   if info.remotePeers.isEmpty && info.interfaceType.isNone then
     .err (.missingConditional ieTypeRemoteGtpuPeer)
@@ -724,7 +723,6 @@ def checkGtpuThresholds (info : GtpuPathQosControlInfo) : CheckResult :=
   | none => .ok
 
 /-- Check whether a consecutive GTP-U QoS report is permitted by Minimum Waiting Time. -/
-@[req "REQ-29244-7.4.4.1.3-015"]
 def canEmitGtpuReport (minWaitingTime lastReportTime now : Nat) : Bool :=
   now ≥ lastReportTime + minWaitingTime
 
@@ -916,7 +914,6 @@ def checkN6EventThresholds (info : N6DelayMeasControlInfo) : CheckResult :=
   | none => .ok
 
 /-- Check whether a consecutive N6 delay report is permitted by Minimum Waiting Time. -/
-@[req "REQ-29244-7.4.4.1.4-016"]
 def canEmitN6Report (minWaitingTime lastReportTime now : Nat) : Bool :=
   now ≥ lastReportTime + minWaitingTime
 
@@ -1196,7 +1193,7 @@ structure VersionNotSupportedResp where
 /-! ## Flag construction helpers -/
 
 /-- Build `PFCPASReq-Flags`: include the IE iff at least one flag is set. -/
-@[req "REQ-29244-7.4.4.1.1-020" "REQ-29244-7.4.4.1.1-021" "REQ-29244-8.2.178-002"]
+@[req "REQ-29244-7.4.4.1.1-020" "REQ-29244-7.4.4.1.1-021"]
 def buildAssocSetupReqFlags (ctx : SenderContext) : Option PfcpAsReqFlags :=
   let uupsi := ctx.role == .up && ctx.configuredForIpups
   if uupsi then some { uupsi := true } else none
@@ -1224,7 +1221,7 @@ theorem assocSetupRespFlags_meaning (ctx : SenderContext) (r : Bool) (f : PfcpAs
   · contradiction
 
 /-- Build `PFCPAUReq-Flags`: include the IE iff `PARPS` is set (requires mutual EPFAR). -/
-@[req "REQ-29244-7.4.4.3-006" "REQ-29244-7.4.4.3-007" "REQ-29244-5.18.1-002"]
+@[req "REQ-29244-7.4.4.3-006" "REQ-29244-5.18.1-002"]
 def buildAssocUpdateReqFlags (ctx : SenderContext) (startReleasePrep : Bool) :
     Option PfcpAuReqFlags :=
   if startReleasePrep && ctx.bothSupportEpfar then some { parps := true } else none
@@ -1568,7 +1565,6 @@ def checkUpdateReqGracefulRelease (ctx : SenderContext) (req : AssocUpdateReques
     req.gracefulReleasePeriod.isSome
 
 /-- Check PFCPAUReq-Flags inclusion rule (present iff a flag is set; PARPS requires EPFAR). -/
-@[req "REQ-29244-7.4.4.3-007"]
 def checkUpdateReqFlags (ctx : SenderContext) (req : AssocUpdateRequest) : CheckResult :=
   match req.flags with
   | none => .ok
@@ -1850,7 +1846,6 @@ def applyN6DelayUpdate (_current : List N6DelayMeasControlInfo) (upd : N6DelayMe
   | .replace items => items
 
 /-- Replace stored N6 delay measurement protocols when the IE is present. -/
-@[req "REQ-29244-7.4.4.3-029" "REQ-29244-7.4.4.4-007"]
 def applyN6ProtocolsReplace (current : List N6DelayProtocol)
     (incoming : Option (List N6DelayProtocol)) : List N6DelayProtocol :=
   match incoming with

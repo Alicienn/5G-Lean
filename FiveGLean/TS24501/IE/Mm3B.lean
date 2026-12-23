@@ -476,7 +476,8 @@ def parseInfos (b : Bytes) : Option (List CagIdWithInfo) :=
 /-- "If the length of entry contents field indicates a length bigger than indicated in
 figure 9.11.3.86.1, receiving entity shall ignore any superfluous octets located at the end
 of the entry contents": octets after the last present field are dropped. Without LCI the
-CAG-IDs extend to the end of the entry. -/
+CAG-IDs extend to the end of the entry, and the octets left after the last complete CAG-ID
+(fewer than four) are superfluous. -/
 @[req "REQ-24501-9.11.3.86-001" "REQ-24501-9.11.3.86-002" "REQ-24501-9.11.3.86-003"
   "REQ-24501-9.11.3.86-006"]
 def decodeContent (bs : Bytes) : Option CagEntry :=
@@ -497,7 +498,8 @@ def decodeContent (bs : Bytes) : Option CagEntry :=
           | some (l, _) => some ⟨p, cagOnly, true, ids, some (l.filter fun c => !c.ignored)⟩
         else some ⟨p, cagOnly, true, ids, none⟩
     else if caili then none
-    else (parseIds rest).map fun ids => ⟨p, cagOnly, false, ids, none⟩
+    else (parseIds (rest.take (rest.length / 4 * 4))).map fun ids =>
+      ⟨p, cagOnly, false, ids, none⟩
 
 def encode (e : CagEntry) : Bytes := beEncode 2 e.content.length ++ e.content
 
@@ -513,6 +515,15 @@ theorem parseIds_enc (ids : List UInt32) : parseIds (ids.flatMap encodeCagId) = 
   parseMany_flatMap _ encodeCagId (fun _ => True) (fun a _ => encodeCagId_ne_nil a)
     (fun a r _ => decodeCagId_enc a r) ids _ (fun _ _ => trivial)
     (length_le_flatMap _ encodeCagId_ne_nil ids)
+
+theorem take_wholeCagIds (ids : List UInt32) :
+    (ids.flatMap encodeCagId).take ((ids.flatMap encodeCagId).length / 4 * 4) =
+      ids.flatMap encodeCagId := by
+  have h : (ids.flatMap encodeCagId).length = 4 * ids.length := by
+    induction ids with
+    | nil => rfl
+    | cons i ids ih => simp [encodeCagId, ih]; omega
+  exact List.take_of_length_le (by omega)
 
 theorem encode_ne_nil (c : CagIdWithInfo) : c.encode ≠ [] := by
   intro h
@@ -550,7 +561,7 @@ theorem decodeContent_content (e : CagEntry) (h : e.WellFormed) :
       | none => rfl
       | some _ => simp at h1
     subst this
-    simp [addlBytes, hids, idsBytes]
+    simp [addlBytes, -List.length_flatMap, take_wholeCagIds, hids, idsBytes]
   | true =>
     have hl3 : (ids.flatMap encodeCagId).length < 65536 := h3
     cases add with
@@ -621,6 +632,10 @@ example : encode [⟨⟨0, 0, 1, 0, 1, none⟩, false, true, [], some [⟨2, .ab
      0x00, 0x05, 0x00, 0x00, 0x00, 0x02, 0x00] := by decide +kernel
 
 example : decode [0x00, 0x08, 0x00, 0xF1, 0x10, 0x01, 0x00, 0x00, 0x00, 0x01] =
+    some [⟨⟨0, 0, 1, 0, 1, none⟩, true, false, [1], none⟩] := by decide +kernel
+
+/-- LCI = 0 and two superfluous octets after the last complete CAG-ID: they are ignored. -/
+example : decode [0x00, 0x0A, 0x00, 0xF1, 0x10, 0x01, 0x00, 0x00, 0x00, 0x01, 0xFF, 0xFF] =
     some [⟨⟨0, 0, 1, 0, 1, none⟩, true, false, [1], none⟩] := by decide +kernel
 
 /-- Time validity: one period of 16 octets (zeros here) after "number of periods = 1". -/

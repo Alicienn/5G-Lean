@@ -752,7 +752,6 @@ def applySpareMask (m : SpareMask) (bs : List UInt8) : List UInt8 :=
   bs.mapIdx fun i b => if i == m.octetIndex then clearSpareByte m.loBit m.bitLen b else b
 
 /-- Zero out all designated spare bit fields before transmitting an IE. -/
-@[req "REQ-29244-8.1.2-011"]
 def clearSpareBits (masks : List SpareMask) (bs : List UInt8) : List UInt8 :=
   masks.foldl (fun acc m => applySpareMask m acc) bs
 
@@ -765,7 +764,6 @@ def spareBitsAreZero (masks : List SpareMask) (bs : List UInt8) : Bool :=
 
 /-- Normalize a received IE content buffer by clearing all spare bits so the
 receiver never evaluates them (allowing future protocol extensions). -/
-@[req "REQ-29244-8.1.2-012"]
 def evalIgnoringSpare (masks : List SpareMask) (bs : List UInt8) : List UInt8 :=
   clearSpareBits masks bs
 

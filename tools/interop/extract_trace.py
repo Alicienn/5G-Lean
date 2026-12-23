@@ -7,9 +7,12 @@ One message per line, tab separated, in capture order:
     <packet> pfcp  <source> <destination> <PFCP message, hex>
     <packet> gtpu  <source> <destination> <GTP-U message, hex>
     <packet> sbi   <source> <destination> <JSON object: stream, method, path, status, body (hex)>
+    <packet> s1ap  <source> <destination> <S1AP PDU, hex>
+    <packet> gtpv2 <source> <destination> <GTPv2-C message, hex>
+    <packet> diam  <source> <destination> <Diameter message, hex>
 
 Sources and destinations are the node names of the lab. The NGAP framing is
-the one of `sctp_shim.c`, or SCTP DATA chunks on a host with SCTP. Heartbeats,
+the one of `sctp_shim.c`, or SCTP DATA chunks on a host with SCTP (NGAP only). Heartbeats,
 NRF traffic and repeated captures are left out.
 
     python3 -I tools/interop/extract_trace.py capture.pcapng > fixture.txt
@@ -26,8 +29,14 @@ NODES = {
     "172.30.0.31": "ue",
     # PacketRusher: its two gNBs (its UE has no address of its own).
     "172.30.0.32": "gnb", "172.30.0.33": "gnb2",
+    # The EPS lab (run_eps_lab.sh).
+    "172.30.0.40": "hss", "172.30.0.41": "mme", "172.30.0.42": "sgwc", "172.30.0.43": "sgwu",
+    "172.30.0.44": "pgwc", "172.30.0.45": "pgwu", "172.30.0.46": "pcrf", "172.30.0.50": "enb",
+    "172.30.0.51": "radio",
 }
 NGAP_PORT = 38412
+S1AP_PORT = 36412
+DIAMETER_PORT = 3868
 SBI_PORT = 7777
 
 
@@ -44,13 +53,15 @@ def tshark(path, display_filter, fields, extra=()):
     return [line.split("\t") for line in out.splitlines()]
 
 
-def ngap_tcp(path):
-    """NGAP over the TCP framing of the shim: reassemble each direction."""
+def tcp_streams(path, port):
+    """The payload of each direction of the TCP connections on `port`, reassembled,
+    with the frame at which each offset starts."""
     streams = {}
-    rows = tshark(path, f"tcp.port=={NGAP_PORT} && tcp.len>0",
+    rows = tshark(path, f"tcp.port=={port} && tcp.len>0",
                   ["frame.number", "ip.src", "ip.dst", "tcp.srcport", "tcp.dstport", "tcp.seq_raw",
                    "tcp.payload"],
-                  ["--disable-protocol", "ngap", "-d", f"tcp.port=={NGAP_PORT},data"])
+                  ["--disable-protocol", "ngap", "--disable-protocol", "s1ap",
+                   "--disable-protocol", "diameter", "-d", f"tcp.port=={port},data"])
     for frame, src, dst, sport, dport, seq, payload in rows:
         s = streams.setdefault((src, dst, sport, dport), {"next": None, "buf": b"", "marks": []})
         data = bytes.fromhex(payload.replace(":", ""))
@@ -58,19 +69,42 @@ def ngap_tcp(path):
         if s["next"] is not None and seq != s["next"]:
             if seq < s["next"]:
                 continue  # retransmission
-            raise SystemExit(f"gap in the NGAP stream at packet {frame}")
+            raise SystemExit(f"gap in the stream of port {port} at packet {frame}")
         s["next"] = seq + len(data)
         s["marks"].append((len(s["buf"]), int(frame)))
         s["buf"] += data
     for (src, dst, _, _), s in streams.items():
-        buf, at = s["buf"], 0
+        yield node(src), node(dst), s["buf"], s["marks"]
+
+
+def frame_of(marks, at):
+    return max(f for off, f in marks if off <= at)
+
+
+def framed(path, port, proto):
+    """NGAP or S1AP over the TCP framing of the shim."""
+    for src, dst, buf, marks in tcp_streams(path, port):
+        at = 0
         while at + 10 <= len(buf):
             n = int.from_bytes(buf[at:at + 4], "big")
-            frame = max(f for off, f in s["marks"] if off <= at)
-            yield (frame, "ngap", node(src), node(dst), buf[at + 10:at + 10 + n].hex())
+            yield (frame_of(marks, at), proto, src, dst, buf[at + 10:at + 10 + n].hex())
             at += 10 + n
         if at != len(buf):
-            raise SystemExit("truncated NGAP frame")
+            raise SystemExit(f"truncated {proto} frame")
+
+
+def diameter(path):
+    """Diameter over TCP: the length is in octets 2 to 4 of each message. The watchdog
+    (command 280) is left out."""
+    for src, dst, buf, marks in tcp_streams(path, DIAMETER_PORT):
+        at = 0
+        while at + 20 <= len(buf):
+            n = int.from_bytes(buf[at + 1:at + 4], "big")
+            if int.from_bytes(buf[at + 5:at + 8], "big") != 280:
+                yield (frame_of(marks, at), "diam", src, dst, buf[at:at + n].hex())
+            at += n
+        if at != len(buf):
+            raise SystemExit("truncated Diameter message")
 
 
 def ngap_sctp(path):
@@ -89,8 +123,8 @@ def udp(path, port, proto):
     rows = tshark(path, f'udp.dstport=={port} && !(frame.protocols contains "ip:icmp:ip")', ["frame.number", "ip.src", "ip.dst", "udp.payload"])
     for frame, src, dst, payload in rows:
         data = bytes.fromhex(payload.replace(":", "").split(",")[0])
-        # PFCP message types 1 and 2 are the heartbeats.
-        if proto == "pfcp" and data[1] in (1, 2):
+        # PFCP message types 1 and 2 are the heartbeats, as are the GTPv2-C echoes.
+        if proto in ("pfcp", "gtpv2") and data[1] in (1, 2):
             continue
         yield (int(frame), proto, node(src.split(",")[0]), node(dst.split(",")[0]), data.hex())
 
@@ -144,7 +178,10 @@ def sbi(path):
 def main():
     path = sys.argv[1]
     has_sctp = tshark(path, "sctp", ["frame.number"])
-    rows = list(ngap_sctp(path) if has_sctp else ngap_tcp(path))
+    rows = list(ngap_sctp(path) if has_sctp else framed(path, NGAP_PORT, "ngap"))
+    rows += list(framed(path, S1AP_PORT, "s1ap"))
+    rows += list(diameter(path))
+    rows += list(udp(path, 2123, "gtpv2"))
     rows += list(udp(path, 8805, "pfcp"))
     rows += list(udp(path, 2152, "gtpu"))
     rows += list(sbi(path))

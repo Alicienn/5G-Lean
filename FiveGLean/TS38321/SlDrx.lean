@@ -203,6 +203,34 @@ structure SlDrxConfig where
   slotOffsetTicks : Nat := 0
   deriving Repr
 
+/-! ## SL Active time (5.28.2, 5.28.3) -/
+
+/-- Conditions of the SL Active time that do not come from the timers of the machine. -/
+structure SlActiveFlags where
+  /-- Period of `sl-LatencyBoundCSI-Report` while the SL-CSI reporting MAC CE has not been received,
+  or the time between the SL-CSI request and the reception of the MAC CE. -/
+  csiPending : Bool := false
+  /-- Slot(s) associated with the announced periodic transmission(s) by the UE transmitting SL-SCH
+  data. -/
+  announcedPeriodic : Bool := false
+  /-- Between the Direct Link Establishment Request (or ProSe Direct Link Establishment Request)
+  and the `RRCReconfigurationSidelink` with the initial DRX configuration or the abort of the
+  link establishment. -/
+  linkEstablishment : Bool := false
+  /-- Between the `RRCReconfigurationSidelink` with the initial DRX configuration and the
+  `RRCReconfigurationCompleteSidelink` or `RRCReconfigurationFailureSidelink`. -/
+  reconfigurationPending : Bool := false
+  deriving Repr
+
+def anySlRetx (ts : Timers SlDrxTimer) : Bool :=
+  (List.finRange 16).any fun h => ts.isRunning (.retx h)
+
+/-- The SL DRX is in Active time: the on-duration or inactivity timer runs, or a retransmission timer
+runs, or one of the other conditions of 5.28.2 holds. -/
+def slActiveTime (ts : Timers SlDrxTimer) (f : SlActiveFlags) : Bool :=
+  ts.isRunning .onDuration || ts.isRunning .inactivity || anySlRetx ts || f.csiPending
+    || f.announcedPeriodic || f.linkEstablishment || f.reconfigurationPending
+
 /-- The destinations of the machine: processes whose last data was not decoded or whose NACK was not
 transmitted due to UL/SL prioritization. -/
 structure SlDrxState where
@@ -212,14 +240,14 @@ structure SlDrxState where
 inductive SlDrxInput where
   /-- Beginning of a subframe. -/
   | subframe (dfn sub : Nat)
-  /-- An SCI, received by monitoring in Active Time, that indicates a new SL transmission.
-  `idsMatch`: its Layer-1 IDs and cast type match the intended source and destination (unicast
-  pair) or the destination (groupcast). -/
-  | sciNewTx (idsMatch : Bool)
+  /-- A received SCI that indicates a new SL transmission, with the intended Source and
+  Destination Layer-2 IDs of the machine and the Active time conditions that do not come from its
+  timers. -/
+  | sciNewTx (intendedSrc intendedDst : Nat) (sci : SlSciRx) (f : SlActiveFlags)
   /-- An SCI that indicates an SL transmission for Sidelink process `h`: the RTT timer starts after
   `delay` slots with the value `rtt` (so it expires `delay + rtt` slots from now); the
   retransmission timer of the process is stopped. -/
-  | sciTx (h : SlDrxHarqId) (delay rtt : Nat)
+  | sciTx (h : SlDrxHarqId) (delay rtt : Nat) (f : SlActiveFlags)
   /-- The data of process `h` was decoded (`ok`) or not; or the NACK was not transmitted because
   of UL/SL prioritization (unicast). -/
   | decoded (h : SlDrxHarqId) (ok : Bool)
@@ -228,25 +256,39 @@ inductive SlDrxInput where
   | drxCommand
   deriving Repr
 
+/-- Whether an SCI for a new transmission starts or restarts the inactivity timer of the intended
+pair (unicast) or destination (groupcast): its Layer-1 IDs and cast type match them. -/
+def slSciStartsInactivity (intendedSrc intendedDst : Nat) (sci : SlSciRx) : Bool :=
+  match sci.cast with
+  | .unicast => sci.srcId == slL1Src intendedDst && sci.dstId == slL1Dst intendedSrc
+  | .groupcast => sci.dstId == slL1Dst intendedDst
+  | .broadcast => false
+
 inductive SlDrxOutput where
   | onDurationStarted
   deriving Repr, DecidableEq
 
 /-- The SL DRX timers of one destination: the on-duration timer starts `sl-drx-SlotOffset` after
 the beginning of a subframe where the cycle starts; the inactivity timer starts or restarts in the
-first slot after an SCI that indicates a new transmission; the retransmission timer starts when the
+first slot after an SCI that indicates a new transmission; an SCI only starts the inactivity or the
+HARQ RTT timer while in Active time; the retransmission timer starts when the
 HARQ RTT timer of a process with pending data expires. -/
 @[req "REQ-38321-5.28.2-009" "REQ-38321-5.28.2-011" "REQ-38321-5.28.2-013"
   "REQ-38321-5.28.2-014"]
-def slDrxHandle (c : SlDrxConfig) (_ : TCtx SlDrxTimer) (s : SlDrxState) :
+def slDrxHandle (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) :
     TEvent SlDrxInput SlDrxTimer → SlDrxState × List (TimerCmd SlDrxTimer) × List SlDrxOutput
   | .input (.subframe dfn sub) =>
     if slCycleStart c.cycleMs c.startOffset dfn sub then
       if c.slotOffsetTicks = 0 then (s, [.start .onDuration c.onDurationTicks], [.onDurationStarted])
       else (s, [.start .slotOffset c.slotOffsetTicks], [])
     else (s, [], [])
-  | .input (.sciNewTx m) => (s, if m then [.start .inactivityDelay 1] else [], [])
-  | .input (.sciTx h delay rtt) => (s, [.start (.rtt h) (delay + rtt), .stop (.retx h)], [])
+  | .input (.sciNewTx src dst sci f) =>
+    if slActiveTime ctx.timers f && slSciStartsInactivity src dst sci then
+      (s, [.start .inactivityDelay 1], [])
+    else (s, [], [])
+  | .input (.sciTx h delay rtt f) =>
+    if slActiveTime ctx.timers f then (s, [.start (.rtt h) (delay + rtt), .stop (.retx h)], [])
+    else (s, [], [])
   | .input (.decoded h ok) =>
     ({ s with pendingRetx := if ok then s.pendingRetx.filter (· ≠ h)
                               else if h ∈ s.pendingRetx then s.pendingRetx else h :: s.pendingRetx },
@@ -276,40 +318,15 @@ theorem slRtt_expiry_retx (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxSt
 theorem slDrxCommand_stops (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) :
     (slDrxHandle c ctx s (.input .drxCommand)).2.1 = [.stop .onDuration, .stop .inactivity] := rfl
 
-/-- An SCI that indicates a new transmission for the destination starts the inactivity timer in the
-next slot. -/
-theorem slSciNewTx_starts_inactivity (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) :
-    (slDrxHandle c ctx s (.input (.sciNewTx true))).2.1 = [.start .inactivityDelay 1] ∧
+/-- In Active time, an SCI that indicates a new transmission for the destination starts the
+inactivity timer in the next slot. -/
+theorem slSciNewTx_starts_inactivity (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState)
+    (src dst : Nat) (sci : SlSciRx) (f : SlActiveFlags) (ha : slActiveTime ctx.timers f = true)
+    (hm : slSciStartsInactivity src dst sci = true) :
+    (slDrxHandle c ctx s (.input (.sciNewTx src dst sci f))).2.1 = [.start .inactivityDelay 1] ∧
       (slDrxHandle c ctx s (.expiry .inactivityDelay)).2.1 =
-        [.start .inactivity c.inactivityTicks] := ⟨rfl, rfl⟩
-
-/-! ## SL Active time (5.28.2, 5.28.3) -/
-
-/-- Conditions of the SL Active time that do not come from the timers of the machine. -/
-structure SlActiveFlags where
-  /-- Period of `sl-LatencyBoundCSI-Report` while the SL-CSI reporting MAC CE has not been received,
-  or the time between the SL-CSI request and the reception of the MAC CE. -/
-  csiPending : Bool := false
-  /-- Slot(s) associated with the announced periodic transmission(s) by the UE transmitting SL-SCH
-  data. -/
-  announcedPeriodic : Bool := false
-  /-- Between the Direct Link Establishment Request (or ProSe Direct Link Establishment Request)
-  and the `RRCReconfigurationSidelink` with the initial DRX configuration or the abort of the
-  link establishment. -/
-  linkEstablishment : Bool := false
-  /-- Between the `RRCReconfigurationSidelink` with the initial DRX configuration and the
-  `RRCReconfigurationCompleteSidelink` or `RRCReconfigurationFailureSidelink`. -/
-  reconfigurationPending : Bool := false
-  deriving Repr
-
-def anySlRetx (ts : Timers SlDrxTimer) : Bool :=
-  (List.finRange 16).any fun h => ts.isRunning (.retx h)
-
-/-- The SL DRX is in Active time: the on-duration or inactivity timer runs, or a retransmission timer
-runs, or one of the other conditions of 5.28.2 holds. -/
-def slActiveTime (ts : Timers SlDrxTimer) (f : SlActiveFlags) : Bool :=
-  ts.isRunning .onDuration || ts.isRunning .inactivity || anySlRetx ts || f.csiPending
-    || f.announcedPeriodic || f.linkEstablishment || f.reconfigurationPending
+        [.start .inactivity c.inactivityTicks] := by
+  simp [slDrxHandle, ha, hm]
 
 /-- The SL DRX is in Active time whenever the on-duration, inactivity or a retransmission timer
 runs. -/
@@ -357,8 +374,8 @@ def slTxActive (ts : Timers SlDrxTimer) (f : SlActiveFlags) (future : Bool) : Bo
 /-- The transmitting UE of a groupcast new transmission starts or restarts `sl-DRX-GC-InactivityTimer`
 for the Destination Layer-2 ID in the first slot after the SCI transmission. -/
 @[req "REQ-38321-5.28.3-004"]
-def slGroupcastTxInactivity (c : SlDrxConfig) (newTxGroupcast : Bool) : List (TimerCmd SlDrxTimer) :=
-  if newTxGroupcast then [.start .inactivity c.inactivityTicks] else []
+def slGroupcastTxInactivity (newTx : Bool) (cast : SlCast) : List (TimerCmd SlDrxTimer) :=
+  if newTx && cast == .groupcast then [.start .inactivityDelay 1] else []
 
 /-- Sidelink DRX and the UE procedure on the Dedicated SL-PRS resource pool are not applied at the same
 time. -/

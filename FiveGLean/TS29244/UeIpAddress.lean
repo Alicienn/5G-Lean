@@ -128,7 +128,6 @@ inductive LeaseOp where
 
 /-- Any SMF of the set may take over, renew or release; renewing keeps the
 address. -/
-@[req "REQ-29244-5.21.2.2-003"]
 def applyLease (now : Nat) (l : Lease) : LeaseOp → Option Lease
   | .takeOver s => some { l with holder := s }
   | .renew t => some { l with expiry := now + t }
@@ -221,7 +220,6 @@ theorem alloc_in_response (p p' : Pool) (o a : Nat) (h : p.alloc o = some (p', a
     simp [responseAddresses]
 
 /-- With the per slice feature enabled the S-NSSAI is part of the pool choice. -/
-@[req "REQ-29244-5.21.3.1-009"]
 def poolKey (f : Features) (ni : Nat) (pool : Option Nat) (snssai : Nat) :
     Nat × Option Nat × Option Nat :=
   (ni, pool, if f.perSlice then some snssai else none)
@@ -245,7 +243,6 @@ def shouldReport (upSupports cpSupports : Bool) (used configured threshold : Nat
   upSupports && cpSupports && decide (threshold * configured < 100 * used)
 
 /-- A report per network instance or pool, with the S-NSSAI if per slice. -/
-@[req "REQ-29244-5.21.3.2-003"]
 def report (perSlice : Bool) (snssai : Nat) (u : Usage) : Usage :=
   { u with snssai := if perSlice then some snssai else none }
 

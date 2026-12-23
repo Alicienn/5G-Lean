@@ -116,14 +116,14 @@ structure PartialList where
 
 /-- The `child` array of a partial list: each resource (URI and representation) is embedded in an
 object with its own `self` link. -/
-@[req "REQ-29501-4.9.3-005" "REQ-29501-4.9.3-006" "REQ-29501-4.9.3-007" "REQ-29501-4.9.3-008"]
+@[req "REQ-29501-4.9.3-006" "REQ-29501-4.9.3-007" "REQ-29501-4.9.3-008"]
 def embedChildren (resources : List (String × String)) : List Embedded :=
   resources.map (fun r => { self := r.1, repr := r.2 })
 
 /-- The `i`-th partial list of a collection split into `pages` (URI of the partial list and its
 resources): a `self` link, a `next` link unless it is the last one, and the `first`, `previous` and
-`last` links when those lists exist. -/
-@[req "REQ-29501-4.9.3-002" "REQ-29501-4.9.3-003" "REQ-29501-4.9.3-004"]
+`last` links when those lists exist; its `child` array holds the resources of that page. -/
+@[req "REQ-29501-4.9.3-002" "REQ-29501-4.9.3-003" "REQ-29501-4.9.3-004" "REQ-29501-4.9.3-005"]
 def partialList (pages : List (String × List (String × String))) (i : Nat) : Option PartialList :=
   (pages[i]?).map (fun page =>
     { self := page.1
@@ -171,10 +171,12 @@ inductive Delivery where
   | direct | iterative | linksOnly | serverPush
   deriving DecidableEq, Repr
 
-/-- A consumer that announced `SETTINGS_ENABLE_PUSH = 1` should be served with Server Push. -/
+/-- A producer that supports Server Push should use it for a consumer that announced
+`SETTINGS_ENABLE_PUSH = 1`. -/
 @[req "REQ-29501-4.9.6-003"]
-def recommendedDelivery (enablePush : Option Nat) : Option Delivery :=
-  if enablePush = some 1 then some .serverPush else none
+def recommendedDelivery (producerSupportsPush : Bool) (enablePush : Option Nat) :
+    Option Delivery :=
+  if producerSupportsPush && enablePush = some 1 then some .serverPush else none
 
 /-- Whether the producer may use Server Push: when the consumer announced `1`, as it decides when the
 consumer announced nothing, and not when the consumer disabled push with `0`. -/
