@@ -4581,3 +4581,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-033	FiveGLean.TS36331.Initiati
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-038	FiveGLean.TS36331.InitiationSteps.resumeReleases	16255547d84971bc	646de2223e2067f6	1b894dabfa15ec33	if enDc then [.scgTimers] else []
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-039	FiveGLean.TS36331.InitiationSteps.resumeReleases	8ec75b12cb43736e	646de2223e2067f6	1b894dabfa15ec33	if !keepsMcgScells then [.mcgSCells] else []
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.4.3-002	FiveGLean.TS36331.onPreparationRequest	d7b8cf12083f3fe5	f11f7d86ac1cb753	697019a66b3f39a3	if m.dualRxTxRedirect then .redirect
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.4.3-004	FiveGLean.TS36331.onPreparationRequest	cef41a39bb303fb6	f11f7d86ac1cb753	697019a66b3f39a3	else .prepare m.type
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.4.3-005	FiveGLean.TS36331.onPreparationRequest	c2aa8a467bf03b17	f11f7d86ac1cb753	697019a66b3f39a3	.prepare m.type (m.type == .oneXRtt)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.4.3-007	FiveGLean.TS36331.onPreparationRequest	4e1e5b1ce8671810	f11f7d86ac1cb753	697019a66b3f39a3	(m.concurrentHrpd.getD false)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.5.3-002	FiveGLean.TS36331.ulPreparationTransfer	fcdd61eae2ffbdfb	b5a0672572ce4e56	83303d7e90d5c16b	{ type, dedicatedInfo := info
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.5.3-003	FiveGLean.TS36331.ulPreparationTransfer	a0e4ce3bb00a2278	b5a0672572ce4e56	83303d7e90d5c16b	meid := if type == .oneXRtt then some meid else none
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.6.3-003	FiveGLean.TS36331.cellChangeOutcome	ab0be6f771e31383	12ea83a1da98536a	fa2c4cff13d4130f	if connectionSetUp then .succeeded else .failed
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-003	FiveGLean.TS36331.LeaveActions.stopPriorityTimers	fadfc0ff67ef4986	2092fa40d431e61c	3462da4b43eca693	if withPriorities then running else running.filter fun t => t != 320 && t != 323
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-007	FiveGLean.TS36331.LeaveActions.barringTimers	4f258b75c76825a9	48ddff121de7312c	70fa16d78565572f	(running.contains 302 && fiveGc)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-008	FiveGLean.TS36331.LeaveActions.barringTimers	05380138f910951d	48ddff121de7312c	70fa16d78565572f	let left := running.filter (· != 309)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-009	FiveGLean.TS36331.LeaveActions.barringTimers	a153861a2b227699	48ddff121de7312c	70fa16d78565572f	|| running.contains 309
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-010	FiveGLean.TS36331.LeaveActions.timers	35440cfda2e779a2	ed4bb120825a2444	58f039095ce24c6f	.filter keptTimers.contains
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-036	FiveGLean.TS36331.LeaveActions.appLayerSide	250b0355ea18f7be	8a9da6402d3049f1	e230136093a08c2f	when_ serviceTypeStored [.releaseServiceType]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-037	FiveGLean.TS36331.LeaveActions.appLayerSide	b4f307eb87955299	8a9da6402d3049f1	e230136093a08c2f	.clearAppLayerConfig
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-038	FiveGLean.TS36331.LeaveActions.appLayerSide	65a668f902fab750	8a9da6402d3049f1	e230136093a08c2f	.discardAppLayerReports
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-039	FiveGLean.TS36331.LeaveActions.appLayerSide	1bbe53751e809e8e	8a9da6402d3049f1	e230136093a08c2f	.stopAppLayerReports
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-047	FiveGLean.TS36331.LeaveActions.lastActions	7060dd8bebd46b46	a44791683014d08b	405a51403dd5b5eb	[.discardSegments]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-048	FiveGLean.TS36331.LeaveActions.lastActions	f103c37d934bcf4f	a44791683014d08b	405a51403dd5b5eb	when_ lwa [.releaseLwa]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-049	FiveGLean.TS36331.LeaveActions.lastActions	514086730cc2b386	a44791683014d08b	405a51403dd5b5eb	when_ lwip [.releaseLwip]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-018	FiveGLean.TS36331.LeaveActions.storedIdentity	2b710ac62cc310f7	e72c34869cb3fbba	7ba600c7147dd26f	if bl5gc then .iRntis else .resumeIdentity
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-019	FiveGLean.TS36331.LeaveActions.storedIdentity	0817a0c43ad02b1a	e72c34869cb3fbba	7ba600c7147dd26f	if bl5gc then .iRntis else .resumeIdentity
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-020	FiveGLean.TS36331.Leaving.store	c32feb2ac1a8960f	89329ae9699dd942	e8b2be7ec5efb087	resumeIdentity := if bl5gc then none else some resumeIdentity
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-021	FiveGLean.TS36331.Leaving.store	ab5e705387565f14	89329ae9699dd942	e8b2be7ec5efb087	ncc := ncc.orElse fun _ => if nccMatchesKey then old.ncc else none
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-022	FiveGLean.TS36331.Leaving.store	9b3a9775305f6201	89329ae9699dd942	e8b2be7ec5efb087	continueRohc := rohc
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.13.2-001	FiveGLean.TS36331.LinkFailure.scgFailure	e27f5c4db316c9b7	7fd1a901afc0465a	8fc9392a5c6ac05b	[.resetScgMac, if neDc then .scgFailureViaNrMcg else .scgFailureInformation]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.13.2-002	FiveGLean.TS36331.LinkFailure.scgFailure	1e173632bcd9e3ad	7fd1a901afc0465a	8fc9392a5c6ac05b	scgSuspended := true
