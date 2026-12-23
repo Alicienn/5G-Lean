@@ -13,9 +13,9 @@ namespace FiveGLean.TS24301.Modify
 #guard !mayInitiateForUrsp none
 #guard stopsT3396 false true = .nothing
 #guard ratesAfter true ⟨1, 2, 3, 4⟩ none = ⟨1, 2, 3, 4⟩
-#guard (handleTft 0 true true).releasedAggregate = none
-#guard (handleTft 7 true true).releasedAggregate = some 7
-#guard (storeApnRates {} (some 1) none).apnRate = some 1
+#guard releasedAggregate 0 true = none
+#guard releasedAggregate 7 true = some 7
+#guard uplinkMapping [⟨1, .downlink⟩] = none
 #guard classify .deleteExisting true false false = some .deleteDedicated
 #guard classify .createNew true true false = some .createExisting
 #guard resolveFirst .deleteDedicated = some (.reject 41)

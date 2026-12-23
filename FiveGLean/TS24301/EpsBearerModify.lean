@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24301.BearerModification
+import FiveGLean.TS24301.EsmInformationElements
 
 /-!
 # TS 24.301 clause 6.4.3: EPS bearer context modification
@@ -16,6 +17,7 @@ namespace FiveGLean.TS24301.Modify
 
 open FiveGLean.Spec
 open FiveGLean.TS24301.BearerMod (TftOp)
+open FiveGLean.TS24301.EsmIe (PacketFilter appliedAsUplinkByUe)
 
 /-! ## 6.4.3.1 and 6.4.3.2 Initiation -/
 
@@ -99,90 +101,76 @@ structure Rates where
 def ratesAfter (gbrBearer : Bool) (old : Rates) (received : Option Rates) : Rates :=
   if gbrBearer then received.getD old else old
 
-/-- What the UE does with the TFT and the PTI of a request. -/
-structure TftHandling where
-  checked : Bool
-  accept : Bool
-  releasedAggregate : Option Nat
-  uplinkMapping : Bool
+/-- What follows the check of a received TFT. -/
+inductive TftVerdict where
+  | acceptAndUse
+  | reject (cause : Nat)
   deriving DecidableEq, Repr
 
-/-- The UE checks the TFT before use, accepts, releases the traffic flow aggregate of a UE
-initiated PTI (other than "no PTI" and "reserved") and uses uplink filters for mapping. -/
-@[req "REQ-24301-6.4.3.3-004", req "REQ-24301-6.4.3.3-005", req "REQ-24301-6.4.3.3-007"]
-def handleTft (pti : Nat) (ptiFromUeProcedure hasUplinkFilter : Bool) : TftHandling :=
-  ⟨true, true,
-    if pti ≠ 0 ∧ pti ≠ 255 ∧ ptiFromUeProcedure = true then some pti else none,
-    hasUplinkFilter⟩
+/-- The UE checks the TFT before taking it into use, and accepts the modification when the check
+finds no error. -/
+@[req "REQ-24301-6.4.3.3-004"]
+def afterTftCheck (checkError : Option Nat) : TftVerdict :=
+  checkError.elim .acceptAndUse .reject
 
-/-- Values stored for the PDN connection. -/
-structure PdnStore where
-  wlanOffload : Option (Nat × Bool) := none
-  apnRate : Option Nat := none
-  apnRateException : Option Nat := none
-  smallDataRate : Option Nat := none
-  smallDataRateException : Option Nat := none
-  uplinkAllowed : Bool := false
-  deriving DecidableEq, Repr
+/-- The traffic flow aggregate description released for a PTI other than "no procedure transaction
+identity assigned" and "reserved" that belongs to a UE requested bearer resource procedure. -/
+@[req "REQ-24301-6.4.3.3-005"]
+def releasedAggregate (pti : Nat) (ptiFromUeProcedure : Bool) : Option Nat :=
+  if pti ≠ 0 ∧ pti ≠ 255 ∧ ptiFromUeProcedure = true then some pti else none
 
-/-- The WLAN offload values are stored and the E-UTRAN one decides offloadability. -/
-@[req "REQ-24301-6.4.3.3-008"]
-def storeOffload (s : PdnStore) (ie : Option (Nat × Bool)) : PdnStore :=
-  match ie with
-  | some v => { s with wlanOffload := some v }
-  | none => s
-
-/-- Whether the connection is offloadable, from the stored E-UTRAN acceptability. -/
-def offloadable (s : PdnStore) : Option Bool := s.wlanOffload.map (·.2)
-
-/-- A received value replaces the stored one; an absent one keeps it. -/
-def replaceStored (old received : Option Nat) : Option Nat := received.or old
-
-/-- APN rate control and its exception data variant. -/
-@[req "REQ-24301-6.4.3.3-009", req "REQ-24301-6.4.3.3-010", req "REQ-24301-6.4.3.3-011",
-  req "REQ-24301-6.4.3.3-012"]
-def storeApnRates (s : PdnStore) (rate exception : Option Nat) : PdnStore :=
-  { s with
-    apnRate := replaceStored s.apnRate rate
-    apnRateException := replaceStored s.apnRateException exception }
-
-/-- Small data rate control and its exception data variant. -/
-@[req "REQ-24301-6.4.3.3-013", req "REQ-24301-6.4.3.3-014", req "REQ-24301-6.4.3.3-015",
-  req "REQ-24301-6.4.3.3-016"]
-def storeSmallDataRates (s : PdnStore) (rate exception : Option Nat) : PdnStore :=
-  { s with
-    smallDataRate := replaceStored s.smallDataRate rate
-    smallDataRateException := replaceStored s.smallDataRateException exception }
+/-- The filters of a received TFT that map uplink flows to the radio bearer, if there are any. -/
+@[req "REQ-24301-6.4.3.3-007"]
+def uplinkMapping (tft : List PacketFilter) : Option (List PacketFilter) :=
+  if tft.any appliedAsUplinkByUe then some (tft.filter appliedAsUplinkByUe) else none
 
 /-- "Uplink data allowed" lets the UE start uplink data on the connection. -/
 @[req "REQ-24301-6.4.3.3-017"]
-def allowUplink (s : PdnStore) (received : Bool) : PdnStore :=
-  { s with uplinkAllowed := s.uplinkAllowed || received }
+def allowUplink (allowed received : Bool) : Bool := allowed || received
+
+/-- A service-level-AA response: whether its result is "successful". -/
+structure SlaResponse where
+  successful : Bool
+  value : Nat := 0
+  deriving DecidableEq, Repr
 
 /-- Service level AA content received from the network. -/
 structure ServiceAa where
   contents : Nat
-  response : Option Nat := none
+  response : Option SlaResponse := none
   caaLevelUavId : Option Nat := none
   uuaaPayload : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- What the upper layers learn once UUAA is successful. -/
+structure UuaaSuccess where
+  response : Option SlaResponse
+  uavId : Option Nat
+  payload : Option Nat
   deriving DecidableEq, Repr
 
 /-- What the UE gives to the upper layers for a UAS connection. -/
 structure ToUpper where
   forwarded : Nat
-  uuaaSucceeded : Bool
-  response : Option Nat
-  uavId : Option Nat
-  payload : Option Nat
+  uuaa : Option UuaaSuccess
   deriving DecidableEq, Repr
 
-/-- A UAS capable UE forwards the container and its parameters and regards UUAA as successful. -/
+/-- A UE supporting UAS services forwards the container, and when its response says successful it
+takes UUAA as completed and provides the response, the CAA-level UAV ID and the UUAA payload. -/
 @[req "REQ-24301-6.4.3.3-018", req "REQ-24301-6.4.3.3-019", req "REQ-24301-6.4.3.3-020",
   req "REQ-24301-6.4.3.3-021"]
 def forwardServiceAa (uasConnection ueSupportsUas : Bool) (c : ServiceAa) : Option ToUpper :=
   if uasConnection && ueSupportsUas then
-    some ⟨c.contents, true, c.response, c.caaLevelUavId, c.uuaaPayload⟩
+    some { forwarded := c.contents
+           uuaa := if c.response.any (·.successful) then
+             some ⟨c.response, c.caaLevelUavId, c.uuaaPayload⟩ else none }
   else none
+
+/-- A service-level-AA payload handed down by the upper layers, with its type. -/
+structure UpperPayload where
+  payload : Nat
+  kind : Nat
+  deriving DecidableEq, Repr
 
 /-- Service level AA container that goes into the ACCEPT. -/
 structure AaContainer where
@@ -190,14 +178,14 @@ structure AaContainer where
   payloadType : Nat
   deriving DecidableEq, Repr
 
-/-- A payload from the upper layers is returned in the EPCO of the ACCEPT, with its type. -/
-@[req "REQ-24301-6.4.3.3-022", req "REQ-24301-6.4.3.3-023", req "REQ-24301-6.4.3.3-024",
-  req "REQ-24301-6.4.3.3-025"]
-def acceptServiceAa (fromUpper : Option (Nat × Nat)) : Option AaContainer :=
-  fromUpper.map fun p => ⟨p.1, p.2⟩
-
-/-- The payload type parameter is that of the payload. -/
-def payloadTypeOf (c : AaContainer) : Nat := c.payloadType
+/-- A UE supporting UAS services returns the upper layer payload, with its type, in the extended
+protocol configuration options of the ACCEPT. -/
+@[req "REQ-24301-6.4.3.3-022", req "REQ-24301-6.4.3.3-023", req "REQ-24301-6.4.3.3-025",
+  req "REQ-24301-6.4.3.3-026"]
+def acceptServiceAa (ueSupportsUas : Bool) (fromUpper : Option UpperPayload) :
+    Option AaContainer :=
+  if ueSupportsUas then fromUpper.map fun p => { payload := p.payload, payloadType := p.kind }
+  else none
 
 /-- The SDNAEPC EAP message is forwarded up, and the answer goes into the ACCEPT when one was
 received from the network. -/

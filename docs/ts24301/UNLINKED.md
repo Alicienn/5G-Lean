@@ -245,3 +245,5 @@ offset, the duration and the start: the computation is not specified), and 4.11.
 
 6.4.3.1-002 to -007 are also unlinked: they only permit the network to start the modification
 procedure for some purpose, with no condition or effect that a declaration could state.
+
+6.4.3.3-024 only introduces the list of the two sentences after it.

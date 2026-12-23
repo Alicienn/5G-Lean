@@ -2520,3 +2520,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-008	FiveGLean.TS24301.Modi
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.2-001	FiveGLean.TS24301.Modify.initiate	e446d7478503e398	f71e097708c6e594	70247f6738d6c3ab	(⟨ebi, uePti, none⟩, ⟨.pending, true, 0⟩)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.2-002	FiveGLean.TS24301.Modify.initiate	1d7671bfc353edd7	f71e097708c6e594	70247f6738d6c3ab	⟨ebi, uePti, none⟩
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.2-003	FiveGLean.TS24301.Modify.initiate	7639c38316e86a67	f71e097708c6e594	70247f6738d6c3ab	the UE requested procedure is not a condition of the PTI
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.2-004	FiveGLean.TS24301.Modify.withHeaderCompression	52d700a97881670e	fe90c2fc3c7c4039	1e64c13ec233fb23	if ueCpCiot && ueHc && mmeCpCiot && mmeHc && wanted
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-001	FiveGLean.TS24301.Modify.stopsT3396	65fbc5d4f13c9578	30eadfc951162eec	cba2f27bf11b925b	if apnProvided then .forApn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-002	FiveGLean.TS24301.Modify.stopsT3396	5adf0bbddbe4af44	30eadfc951162eec	cba2f27bf11b925b	else .forNoApn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-003	FiveGLean.TS24301.Modify.stopsT3396	d8ba5b37fe9a67e8	30eadfc951162eec	cba2f27bf11b925b	else if emergency then .nothing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-006	FiveGLean.TS24301.Modify.ratesAfter	2cc964ba37472c91	b07e173ac5e5eace	841b3eee20b0448f	received.getD old
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-004	FiveGLean.TS24301.Modify.handleTft	ed26f7cf0d2145ef	1f893aca74b04a02	9395597079adb00f	constant flags; the reply does not depend on the check
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-005	FiveGLean.TS24301.Modify.handleTft	acd2af269e5f1ae8	1f893aca74b04a02	9395597079adb00f	then some pti else none
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-007	FiveGLean.TS24301.Modify.handleTft	86eb60893dc7ac5b	1f893aca74b04a02	9395597079adb00f	the uplink flag is passed through, no filter or direction
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-008	FiveGLean.TS24301.Modify.storeOffload	d7ab169e6c884797	da0bfc9804bebdd7	5b4d4e859441252f	the offloadability is not determined from the E-UTRAN value here
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-009	FiveGLean.TS24301.Modify.storeApnRates	e043c9ef1a739d0a	8ccb992120f8fa8e	477ed0fce5a33c93	the use of the stored value as a limit is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-010	FiveGLean.TS24301.Modify.storeApnRates	3178be92d0644c2a	8ccb992120f8fa8e	477ed0fce5a33c93	replaceStored s.apnRate rate
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-011	FiveGLean.TS24301.Modify.storeApnRates	63e20613a4f65374	8ccb992120f8fa8e	477ed0fce5a33c93	the use of the stored value as a limit is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-012	FiveGLean.TS24301.Modify.storeApnRates	42b1c2a68c39b1c4	8ccb992120f8fa8e	477ed0fce5a33c93	replaceStored s.apnRateException exception
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-013	FiveGLean.TS24301.Modify.storeSmallDataRates	815816dbb4b8e2ab	c2b7280d02ce3eca	130e184bf7effd8f	the use of the limit after the inter-system change is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-014	FiveGLean.TS24301.Modify.storeSmallDataRates	260642f261bc6000	c2b7280d02ce3eca	130e184bf7effd8f	replaceStored s.smallDataRate rate
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-015	FiveGLean.TS24301.Modify.storeSmallDataRates	f4083af9168dfeaf	c2b7280d02ce3eca	130e184bf7effd8f	the use of the limit after the inter-system change is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-016	FiveGLean.TS24301.Modify.storeSmallDataRates	09622360764c60d5	c2b7280d02ce3eca	130e184bf7effd8f	replaceStored s.smallDataRateException exception
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-017	FiveGLean.TS24301.Modify.allowUplink	2d0501f68e3dccc9	2239c92477e4d403	4dca7cd430113797	s.uplinkAllowed || received
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-018	FiveGLean.TS24301.Modify.forwardServiceAa	dbac737855d45c90	a3c0123865ca742f	0fd1f02d217a0fd7	some ⟨c.contents
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.3.3-019	FiveGLean.TS24301.Modify.forwardServiceAa	23e2343e517c8aec	a3c0123865ca742f	0fd1f02d217a0fd7	UUAA is taken as successful whatever the service-level-AA response says
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.3.3-020	FiveGLean.TS24301.Modify.forwardServiceAa	7102da94b25e2167	a3c0123865ca742f	0fd1f02d217a0fd7	the CAA-level UAV ID is provided without the success condition
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.3.3-021	FiveGLean.TS24301.Modify.forwardServiceAa	a87337aa49d32071	a3c0123865ca742f	0fd1f02d217a0fd7	the UUAA payload is provided without the success condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-022	FiveGLean.TS24301.Modify.acceptServiceAa	2b813b24e674a52c	7281b756e02f6c9a	b2d92df2a13d4dab	the UE support of UAS services is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-023	FiveGLean.TS24301.Modify.acceptServiceAa	eb9f68929bc5ad79	7281b756e02f6c9a	b2d92df2a13d4dab	fromUpper.map fun p => ⟨p.1, p.2⟩
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.4.3.3-024	FiveGLean.TS24301.Modify.acceptServiceAa	562ba01bbed99979	7281b756e02f6c9a	b2d92df2a13d4dab	only introduces the list of the two sentences after it
