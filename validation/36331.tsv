@@ -4481,3 +4481,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.4-102	FiveGLean.TS36331.Handover
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.6-006	FiveGLean.TS36331.HandoverFailure.record	ce578bc38778dfc3	b72c861cf2e97012	3ed1575a11c7fe47	plmns := m.eplmns
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.6-007	FiveGLean.TS36331.HandoverFailure.record	1301b88fa468b05d	b72c861cf2e97012	3ed1575a11c7fe47	lastServing := m.serving
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.6-002	FiveGLean.TS36331.HandoverFailure.mayDiscard	321366521fdca823	91047f7bdc9c4cfe	b6aa7aff96fec793	powerOffOrDetach || decide (48 ≤ hoursSinceFailure)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-003	FiveGLean.TS36331.HandoverIn.keptDedicated	dc890d581ec6b34e	6c9d6693d2bbee6f	01f683d42cca7407	!(fullConfig && fromEutra) || d == .mcgCRnti
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-002	FiveGLean.TS36331.HandoverIn.source	e318ee0fca8db010	1f6b3fe59d29aa27	88b270b2b3b07e1b	sdapPdcpKept := !fullConfig && on5gc
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-004	FiveGLean.TS36331.HandoverIn.source	a0a244886a5dab36	1f6b3fe59d29aa27	88b270b2b3b07e1b	commonKept := !release
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-032	FiveGLean.TS36331.HandoverIn.derived	72db03c424f237d3	0d23f98a18f76253	6b4c8db80e1d776f	[.rrcInt, .rrcEnc, .upEnc] ++ (if upIntegrity then [.upInt] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-033	FiveGLean.TS36331.HandoverIn.derived	4fd2af7835d9b13e	0d23f98a18f76253	6b4c8db80e1d776f	[.rrcInt, .rrcEnc, .upEnc] ++ (if upIntegrity then [.upInt] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-034	FiveGLean.TS36331.HandoverIn.derived	bb799fb2116e7c79	0d23f98a18f76253	6b4c8db80e1d776f	(if upIntegrity then [.upInt] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-039	FiveGLean.TS36331.HandoverIn.startAsImmediately	f22308fe05cf2cb2	89016565c3577262	f0d601da6c5bbc23	| .fivegcToEpc | .interRat => true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-040	FiveGLean.TS36331.HandoverIn.startAsImmediately	8efb2e9b6b991fc9	89016565c3577262	f0d601da6c5bbc23	| .fivegcToEpc | .interRat => true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-058	FiveGLean.TS36331.HandoverIn.onRandomAccess	db4d2d8647c31a06	38180dc68f039bd8	7c8482693e78ea4b	running.filter (· != 304)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-060	FiveGLean.TS36331.HandoverIn.onRandomAccess	598955aa5740eb89	38180dc68f039bd8	7c8482693e78ea4b	⟨running.filter (· != 304), sfnKnown, true⟩
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-061	FiveGLean.TS36331.HandoverIn.onRandomAccess	08eab689f94de385	38180dc68f039bd8	7c8482693e78ea4b	⟨running.filter (· != 304), sfnKnown, true⟩
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-015	FiveGLean.TS36331.HandoverInSetup.target	c16e13bcc34407b4	0710f6c593531ee0	7e8352ec02705307	carrierFreq.getD currentFreq
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-017	FiveGLean.TS36331.HandoverInSetup.target	4aeba5c4c0df8b01	0710f6c593531ee0	7e8352ec02705307	⟨carrierFreq.getD currentFreq, pci, newUeId⟩
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-041	FiveGLean.TS36331.HandoverInSetup.radioProcedures	bae4b8cb3f6cf0f2	964372f83599556f	c125a9004d318c5b	(if a.sCellAdd then [.sCellAddition] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-042	FiveGLean.TS36331.HandoverInSetup.radioProcedures	cad432054e336205	964372f83599556f	c125a9004d318c5b	(if a.measConfig then [.measurementConfig] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-043	FiveGLean.TS36331.HandoverInSetup.radioProcedures	e4b6767b5f5cfe63	964372f83599556f	c125a9004d318c5b	[.autonomousRemoval]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-044	FiveGLean.TS36331.HandoverInSetup.radioProcedures	844227aa745ddf87	964372f83599556f	c125a9004d318c5b	(if a.otherConfig then [.otherConfig] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-045	FiveGLean.TS36331.HandoverInSetup.wlanProcedures	8fb850456cbf973a	77d37059eb57303b	f5e04e082fc81c0f	(if a.wlanOffload then [.wlanOffload] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-046	FiveGLean.TS36331.HandoverInSetup.wlanProcedures	5dbf0b84125f4133	77d37059eb57303b	f5e04e082fc81c0f	(if a.rclwi then [.wlanSteering] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-047	FiveGLean.TS36331.HandoverInSetup.wlanProcedures	a5a07e049b9db816	77d37059eb57303b	f5e04e082fc81c0f	(if a.lwa then [.lwa] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-048	FiveGLean.TS36331.HandoverInSetup.wlanProcedures	5480fbc97fe6ce5f	77d37059eb57303b	f5e04e082fc81c0f	(if a.lwip then [.lwip] else [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.2.3-057	FiveGLean.TS36331.HandoverInSetup.rlfDefaults	ceb249280bceceaa	33f8d682f6c19022	7754af25b4801c93	if rlfTimersSetup then .configured else .default925
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.4-005	FiveGLean.TS36331.HandoverSteps.start	a952c02475309ff0	5a619db8103430e0	eed631daa58b9cd3	when_ (!daps && t316) [.clearRlfReport]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.4-014	FiveGLean.TS36331.HandoverSteps.start	a153861a2b227699	5a619db8103430e0	eed631daa58b9cd3	when_ t309 [.accessBarringAlleviation]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.4-015	FiveGLean.TS36331.HandoverSteps.access	f61a52de3c6bbb9e	21395c578f108b54	0b24bb9a90c705ef	[.synchronise]
