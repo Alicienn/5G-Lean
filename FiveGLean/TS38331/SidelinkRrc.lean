@@ -1,0 +1,314 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 38.331 clause 5.8.9.1: PC5-RRC reconfiguration
+
+The exchange of `RRCReconfigurationSidelink`, seen from both ends: when it is
+initiated, what it contains, how the peer applies or rejects it, and what the
+initiator does with the answer while T400 runs.
+
+The central property is atomicity: a configuration is applied by both ends
+after `RRCReconfigurationCompleteSidelink`, and by neither after
+`RRCReconfigurationFailureSidelink`.
+-/
+
+namespace FiveGLean.TS38331.SlRrc
+
+open FiveGLean.Spec
+
+/-! ## Initiation (5.8.9.1.1) -/
+
+/-- What changed on the initiating side. -/
+inductive Change where
+  | drbRelease
+  | drbSetup
+  | drbModify
+  | rlcBearerRelease
+  | rlcBearerSetup
+  | rlcBearerModify
+  | relayChannelRelease
+  | relayChannelSetup
+  | relayChannelModify
+  | carrierRelease
+  | carrierAdd
+  | measurement
+  | csiRs
+  | drx
+  | iucLatencyBound
+  | u2uLocalIdPair
+  | sfnDfnRequested
+  | sfnDfnChanged
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.8.9.1.1-002" "REQ-38331-5.8.9.1.1-003" "REQ-38331-5.8.9.1.1-004"]
+def isDrbChange : Change → Bool
+  | .drbRelease | .drbSetup | .drbModify => true
+  | _ => false
+
+@[req "REQ-38331-5.8.9.1.1-005" "REQ-38331-5.8.9.1.1-006" "REQ-38331-5.8.9.1.1-007"]
+def isRlcBearerChange : Change → Bool
+  | .rlcBearerRelease | .rlcBearerSetup | .rlcBearerModify => true
+  | _ => false
+
+@[req "REQ-38331-5.8.9.1.1-008" "REQ-38331-5.8.9.1.1-009" "REQ-38331-5.8.9.1.1-010"]
+def isRelayChannelChange : Change → Bool
+  | .relayChannelRelease | .relayChannelSetup | .relayChannelModify => true
+  | _ => false
+
+@[req "REQ-38331-5.8.9.1.1-011" "REQ-38331-5.8.9.1.1-012"]
+def isCarrierChange : Change → Bool
+  | .carrierRelease | .carrierAdd => true
+  | _ => false
+
+@[req "REQ-38331-5.8.9.1.1-013" "REQ-38331-5.8.9.1.1-014" "REQ-38331-5.8.9.1.1-015"
+  "REQ-38331-5.8.9.1.1-016"]
+def isMeasurementOrTimingChange : Change → Bool
+  | .measurement | .csiRs | .drx | .iucLatencyBound => true
+  | _ => false
+
+@[req "REQ-38331-5.8.9.1.1-017" "REQ-38331-5.8.9.1.1-018" "REQ-38331-5.8.9.1.1-019"]
+def isRelayRoleChange : Change → Bool
+  | .u2uLocalIdPair | .sfnDfnRequested | .sfnDfnChanged => true
+  | _ => false
+
+/-- The UE may initiate the procedure for any of these changes, on an
+established PC5-RRC connection. -/
+@[req "REQ-38331-5.8.9.1.1-001"]
+def mayInitiate (connected : Bool) (changes : List Change) : Bool := connected && !changes.isEmpty
+
+/-- Every change falls in one of the six groups. -/
+theorem every_change_grouped (c : Change) :
+    (isDrbChange c || isRlcBearerChange c || isRelayChannelChange c || isCarrierChange c ||
+      isMeasurementOrTimingChange c || isRelayRoleChange c) = true := by
+  cases c <;> rfl
+
+/-! ## Message contents (5.8.9.1.2) -/
+
+/-- Where the sidelink measurement configuration comes from. -/
+inductive MeasSource where
+  | storedForDestination
+  | sib12
+  | preconfigured
+  deriving Repr, DecidableEq
+
+/-- The initiator's situation. -/
+structure TxCtx where
+  /-- The NR sidelink frequency is one of those of `sl-ConfigDedicatedNR` or
+  SIB12. -/
+  frequencyServed : Bool
+  connected : Bool
+  deriving Repr
+
+@[req "REQ-38331-5.8.9.1.2-011" "REQ-38331-5.8.9.1.2-012" "REQ-38331-5.8.9.1.2-013"]
+def measSource (c : TxCtx) : MeasSource :=
+  if c.frequencyServed then (if c.connected then .storedForDestination else .sib12)
+  else .preconfigured
+
+/-- The fields filled in `RRCReconfigurationSidelink`. -/
+inductive Field where
+  | drbRelease (index : Nat)
+  | drbAddMod (index : Nat) (withLogicalChannel : Bool)
+  | rlcBearerRelease (index : Nat)
+  | rlcBearerAddMod (index : Nat) (withLogicalChannel : Bool)
+  | carrierRelease (id : Nat)
+  | carrierAdd (id : Nat)
+  | measConfig (source : MeasSource)
+  | iucLatencyBound
+  | csiRsConfig
+  | csiLatencyBound
+  | resetConfig
+  deriving Repr, DecidableEq
+
+/-- A configured sidelink DRB to establish or modify. -/
+structure DrbChange where
+  index : Nat
+  isNew : Bool
+  /-- End-to-end through a L2 U2U Relay: no RLC or MAC fields. -/
+  endToEnd : Bool := false
+  deriving Repr
+
+@[req "REQ-38331-5.8.9.1.2-001" "REQ-38331-5.8.9.1.2-002"]
+def releaseFields (drbs : List Nat) : List Field := drbs.map .drbRelease
+
+/-- A new per-hop DRB also gets a logical channel identity. -/
+@[req "REQ-38331-5.8.9.1.2-003" "REQ-38331-5.8.9.1.2-004" "REQ-38331-5.8.9.1.2-005"]
+def drbFields (drbs : List DrbChange) : List Field :=
+  drbs.map fun d => .drbAddMod d.index (d.isNew && !d.endToEnd)
+
+@[req "REQ-38331-5.8.9.1.2-006" "REQ-38331-5.8.9.1.2-007" "REQ-38331-5.8.9.1.2-008"]
+def rlcBearerFields (release : List Nat) (addMod : List (Nat × Bool)) : List Field :=
+  release.map .rlcBearerRelease ++ addMod.map fun b => .rlcBearerAddMod b.1 b.2
+
+@[req "REQ-38331-5.8.9.1.2-009" "REQ-38331-5.8.9.1.2-010"]
+def carrierFields (release add : List Nat) : List Field :=
+  release.map .carrierRelease ++ add.map .carrierAdd
+
+@[req "REQ-38331-5.8.9.1.2-014" "REQ-38331-5.8.9.1.2-016" "REQ-38331-5.8.9.1.2-017"
+  "REQ-38331-5.8.9.1.2-018"]
+def controlFields (reset : Bool) : List Field :=
+  [.iucLatencyBound, .csiRsConfig, .csiLatencyBound] ++ if reset then [.resetConfig] else []
+
+/-- The initiator's state: the configuration in use, and the one sent and not
+yet answered, during which T400 runs. -/
+structure Initiator (κ : Type) where
+  current : κ
+  pending : Option κ := none
+
+/-- T400 runs while a reconfiguration is unanswered. -/
+def Initiator.t400Running {κ : Type} (s : Initiator κ) : Bool := s.pending.isSome
+
+/-- Send a reconfiguration: submit it and start T400. -/
+@[req "REQ-38331-5.8.9.1.2-015" "REQ-38331-5.8.9.1.2-019"]
+def send {κ : Type} (s : Initiator κ) (new : κ) : Initiator κ := { s with pending := some new }
+
+/-! ## Answers (5.8.9.1.8, 5.8.9.1.9) -/
+
+/-- On failure, T400 stops and the old configuration stays. -/
+@[req "REQ-38331-5.8.9.1.8-001" "REQ-38331-5.8.9.1.8-002" "REQ-38331-5.8.9.1.8-003"]
+def onFailure {κ : Type} (s : Initiator κ) : Initiator κ := { s with pending := none }
+
+/-- A connected UE then reports sidelink UE information. -/
+@[req "REQ-38331-5.8.9.1.8-004"]
+def reportsAfterFailure (connected : Bool) : Bool := connected
+
+/-- On completion, T400 stops and the sent configuration applies. -/
+@[req "REQ-38331-5.8.9.1.9-001" "REQ-38331-5.8.9.1.9-002" "REQ-38331-5.8.9.1.9-003"]
+def onComplete {κ : Type} (s : Initiator κ) : Initiator κ :=
+  { current := s.pending.getD s.current, pending := none }
+
+/-- A rejected sidelink DRX configuration means no sidelink DRX for this
+link. -/
+@[req "REQ-38331-5.8.9.1.9-004"]
+def drxApplied (rejected : Bool) (configured : Option Nat) : Option Nat :=
+  if rejected then none else configured
+
+/-! ## Reception (5.8.9.1.3) -/
+
+/-- The parts of a received `RRCReconfigurationSidelink`. -/
+inductive Part where
+  | resetConfig
+  | drbRelease
+  | drbAdd
+  | drbModify
+  | rlcBearerRelease
+  | rlcBearerAdd
+  | rlcBearerModify
+  | carrierRelease
+  | carrierAdd
+  | measConfig
+  | csiRsConfig
+  | csiLatencyBound
+  | relayChannelRelease
+  | relayChannelAdd
+  | relayChannelModify
+  | drxConfig
+  | iucLatencyBound
+  | localIdPair
+  | sfnDfnSetup
+  | sfnDfnRelease
+  deriving Repr, DecidableEq
+
+/-- The order in which the parts are applied. -/
+def order : List Part :=
+  [.resetConfig, .drbRelease, .drbAdd, .drbModify, .rlcBearerRelease, .rlcBearerAdd,
+    .rlcBearerModify, .carrierRelease, .carrierAdd, .measConfig, .csiRsConfig, .csiLatencyBound,
+    .relayChannelRelease, .relayChannelAdd, .relayChannelModify, .drxConfig, .iucLatencyBound,
+    .localIdPair, .sfnDfnSetup, .sfnDfnRelease]
+
+@[req "REQ-38331-5.8.9.1.3-001" "REQ-38331-5.8.9.1.3-002" "REQ-38331-5.8.9.1.3-003"
+  "REQ-38331-5.8.9.1.3-005"]
+def steps (included : Part → Bool) : List Part := order.filter included
+
+/-- The reset comes before anything else is configured. -/
+theorem reset_first (included : Part → Bool) (h : included .resetConfig = true) :
+    (steps included).head? = some .resetConfig := by
+  simp [steps, order, List.filter_cons, h]
+
+/-- The mapped QoS flows of a received DRB entry. -/
+@[req "REQ-38331-5.8.9.1.3-004" "REQ-38331-5.8.9.1.3-006" "REQ-38331-5.8.9.1.3-007"]
+def mappedFlows (flows add release : List Nat) : List Nat :=
+  (flows ++ add.filter fun f => !flows.contains f).filter fun f => !release.contains f
+
+theorem released_flows_gone (flows add release : List Nat) :
+    ∀ f ∈ mappedFlows flows add release, f ∉ release := by
+  intro f hf
+  simpa using (List.mem_filter.mp hf).2
+
+/-- What happens to an existing DRB after its flows are updated. -/
+inductive DrbDecision where
+  | release
+  | modify
+  | keep
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.8.9.1.3-008" "REQ-38331-5.8.9.1.3-009"]
+def decideDrb (releaseConditions modificationConditions : Bool) : DrbDecision :=
+  if releaseConditions then .release else if modificationConditions then .modify else .keep
+
+/-- The procedure run for the listed entries of bearers, carriers and relay
+channels. -/
+@[req "REQ-38331-5.8.9.1.3-010" "REQ-38331-5.8.9.1.3-011" "REQ-38331-5.8.9.1.3-012"]
+def entryProcedure (configured : List Nat) (id : Nat) (isRelease : Bool) : Option Part :=
+  if isRelease then (if configured.contains id then some .rlcBearerRelease else none)
+  else some (if configured.contains id then .rlcBearerModify else .rlcBearerAdd)
+
+@[req "REQ-38331-5.8.9.1.3-013" "REQ-38331-5.8.9.1.3-014"]
+def carrierEntry (configured : List Nat) (id : Nat) (isRelease : Bool) : Option Part :=
+  if isRelease then (if configured.contains id then some .carrierRelease else none)
+  else if configured.contains id then none else some .carrierAdd
+
+@[req "REQ-38331-5.8.9.1.3-018" "REQ-38331-5.8.9.1.3-019" "REQ-38331-5.8.9.1.3-020"]
+def relayChannelEntry (configured : List Nat) (id : Nat) (isRelease : Bool) : Option Part :=
+  if isRelease then (if configured.contains id then some .relayChannelRelease else none)
+  else some (if configured.contains id then .relayChannelModify else .relayChannelAdd)
+
+/-- What the peer configures for the measurements, CSI-RS, latency bounds,
+DRX and SRAP. -/
+@[req "REQ-38331-5.8.9.1.3-015" "REQ-38331-5.8.9.1.3-016" "REQ-38331-5.8.9.1.3-017"
+  "REQ-38331-5.8.9.1.3-022"]
+def appliedSettings (included : Part → Bool) : List Part :=
+  [.measConfig, .csiRsConfig, .csiLatencyBound, .iucLatencyBound].filter included
+
+@[req "REQ-38331-5.8.9.1.3-021" "REQ-38331-5.8.9.1.3-023" "REQ-38331-5.8.9.1.3-027"
+  "REQ-38331-5.8.9.1.3-028"]
+def otherSettings (included : Part → Bool) (drxAccepted : Bool) : List Part :=
+  (if included .drxConfig && drxAccepted then [.drxConfig] else [])
+    ++ [.localIdPair, .sfnDfnSetup, .sfnDfnRelease].filter included
+
+/-- The answer to a reconfiguration. -/
+inductive Reply where
+  | failure
+  | complete (drxRejected : Bool)
+  deriving Repr, DecidableEq
+
+/-- The peer applies the whole configuration or none of it. -/
+@[req "REQ-38331-5.8.9.1.3-024" "REQ-38331-5.8.9.1.3-025" "REQ-38331-5.8.9.1.3-026"]
+def receive {κ : Type} (current new : κ) (canComply : Bool) (drxRejected : Bool) : κ × Reply :=
+  if canComply then (new, .complete drxRejected) else (current, .failure)
+
+/-- A rejected sidelink DRX configuration is reported and not applied. -/
+@[req "REQ-38331-5.8.9.1.3-029" "REQ-38331-5.8.9.1.3-030" "REQ-38331-5.8.9.1.3-031"
+  "REQ-38331-5.8.9.1.3-032"]
+def completeContents (drxRejected : Bool) : Reply × Bool := (.complete drxRejected, !drxRejected)
+
+/-- One full exchange. -/
+def exchange {κ : Type} (s : Initiator κ) (peer new : κ) (canComply : Bool) : Initiator κ × κ :=
+  match receive peer new canComply false with
+  | (p, .complete _) => (onComplete (send s new), p)
+  | (p, .failure) => (onFailure (send s new), p)
+
+/-- Two ends that agreed before an exchange agree after it, whether the peer
+complies or not. -/
+theorem exchange_keeps_agreement {κ : Type} (s : Initiator κ) (peer new : κ) (c : Bool)
+    (h : s.current = peer) : (exchange s peer new c).1.current = (exchange s peer new c).2 := by
+  cases c <;> simp [exchange, receive, send, onComplete, onFailure, h]
+
+/-- T400 does not run after an answer. -/
+theorem t400_stopped {κ : Type} (s : Initiator κ) (peer new : κ) (c : Bool) :
+    (exchange s peer new c).1.t400Running = false := by
+  cases c <;> simp [exchange, receive, send, onComplete, onFailure, Initiator.t400Running]
+
+end FiveGLean.TS38331.SlRrc
