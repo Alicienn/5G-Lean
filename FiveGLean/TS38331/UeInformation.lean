@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.SuccessHoContent
 
 /-!
 # TS 38.331 clause 5.7.10: UE information
@@ -870,34 +870,12 @@ the change. -/
 def consideredObjects (snInitiated : Bool) (sourcePsCell pCell : List Nat) : List Nat :=
   if snInitiated then sourcePsCell else pCell
 
-/-- Cells with SSB results first; cells only measured on CSI-RS are added
-once. -/
-@[req "REQ-38331-5.7.10.7-020" "REQ-38331-5.7.10.7-021"]
-def neighbourList (ssbCells csiRsCells : List Nat) : List Nat :=
-  ssbCells ++ csiRsCells.filter fun c => !ssbCells.contains c
-
-theorem neighbour_list_nodup (s c : List Nat) (hs : s.Nodup) (hc : c.Nodup) :
-    (neighbourList s c).Nodup := by
-  refine List.nodup_append.mpr ⟨hs, hc.filter _, ?_⟩
-  intro a ha b hb hab
-  subst hab
-  have := (List.mem_filter.mp hb).2
-  simp [ha] at this
-
-/-- Which of the two execution conditions of a CHO with candidate SCGs was
-fulfilled first, and the time between their last events. -/
-@[req "REQ-38331-5.7.10.7-022" "REQ-38331-5.7.10.7-023" "REQ-38331-5.7.10.7-024"]
-def firstFulfilled (cho cpac : Option Nat) : Option (String × Option Nat) :=
-  match cho, cpac with
-  | none, none => none
-  | some _, none => some ("cho", none)
-  | none, some _ => some ("cpac", none)
-  | some a, some b =>
-    some (if a ≤ b then ("cho", some (b - a)) else ("cpac", some (a - b)))
-
-@[req "REQ-38331-5.7.10.7-025" "REQ-38331-5.7.10.7-026" "REQ-38331-5.7.10.7-027"]
-def closingFields (snInitiated : Bool) : List String :=
-  ["pCellId", "psCellId"] ++ (if snInitiated then ["sn-InitiatedPSCellChange"] else [])
+/-- With an SN initiated change, the location information follows the source
+PSCell's configuration and the flag is included; else the PCell's. -/
+@[req "REQ-38331-5.7.10.7-027"]
+def locationAndInitiator {α : Type} (snInitiated : Bool) (sourcePsCellLocation pCellLocation : α) :
+    α × Bool :=
+  if snInitiated then (sourcePsCellLocation, true) else (pCellLocation, false)
 
 /-- What was configured for the successful PSCell change report. -/
 structure SprConfig where
@@ -917,6 +895,5 @@ def releaseSprConfig (c : SprConfig) : SprConfig :=
 #guard ((group [⟨1, false, none, false, none⟩, ⟨1, true, none, false, none⟩,
   ⟨2, false, none, false, none⟩]).map fun g => (perBeam g).sent) = [2, 1]
 #guard overThreshold 81 100 80 = true
-#guard firstFulfilled (some 7) (some 4) = some ("cpac", some 3)
 
 end FiveGLean.TS38331.UeInfo
