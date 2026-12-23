@@ -1248,3 +1248,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-006	FiveGLean.TS33501.arpfHe
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-003	FiveGLean.TS33501.arpf_derives_from_k	76ff3095f99007a8	552c14766363f5b9	38a20e1ba786d847	Kdf.ckIkPrime (f3 k opc rand) (f4 k opc rand) snn
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.2.2.2-001	FiveGLean.TS33501.usim_accepts_arpfAv	e0f6517c74f0fb03	0073aa9e399bc0fe	fd984e0535f079a3	The equality of the two keys is assumed: the same K is used on both sides by construction of the statement.
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.2-002	FiveGLean.TS33501.usim_accepts_arpfAv	767e06436cb03269	0073aa9e399bc0fe	fd984e0535f079a3	(usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-005	FiveGLean.Crypto.Ecies.Profile.pubLen	f793c7b7bfcfe9f0	db998f1092d5241b	f06b50f3fcfffe2f	| .A => 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-005	FiveGLean.Crypto.Ecies.Profile.pubLen	cded69dd8b589144	db998f1092d5241b	f06b50f3fcfffe2f	| .B => 33
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-001	FiveGLean.Crypto.Ecies.ephPublic	577e7a21c8193933	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-006	FiveGLean.Crypto.Ecies.ephPublic	ee5654255fbcf9d1	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-003	FiveGLean.Crypto.Ecies.ephPublic	0d69cdf7073209b0	b10bb7198601c5ef	7d886a71c45b0a0f	x25519 priv basePointA
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-003	FiveGLean.Crypto.Ecies.ephPublic	d17491f2dc280422	b10bb7198601c5ef	7d886a71c45b0a0f	(smul d pG).map compress
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-004	FiveGLean.Crypto.Ecies.sharedSecret	ac5fb095c297f720	4abbd0673c1ad761	b1251bd909b497ab	let z := x25519 priv peer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-007	FiveGLean.Crypto.Ecies.sharedSecret	5f9e3b95c00af8fd	4abbd0673c1ad761	b1251bd909b497ab	decompress peer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-004	FiveGLean.Crypto.Ecies.sharedSecret	c29d039be209f319	4abbd0673c1ad761	b1251bd909b497ab	let z := x25519 priv peer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-004	FiveGLean.Crypto.Ecies.sharedSecret	2cb51cc84bec24c0	4abbd0673c1ad761	b1251bd909b497ab	p256Shared d q
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-008	FiveGLean.Crypto.Ecies.keyingData	1a73dc05272e1113	a0a680e7ed9d30a6	7b2ed215873617b7	x963Kdf z eph 64
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-008	FiveGLean.Crypto.Ecies.keyingData	1a73dc05272e1113	a0a680e7ed9d30a6	7b2ed215873617b7	x963Kdf z eph 64
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-014	FiveGLean.Crypto.Ecies.encKey	9482a1759dcb5acc	7c30db696f6ec310	e23dc42fb4aab843	(keyingData z eph).take 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-014	FiveGLean.Crypto.Ecies.encKey	9482a1759dcb5acc	7c30db696f6ec310	e23dc42fb4aab843	(keyingData z eph).take 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-015	FiveGLean.Crypto.Ecies.icbOf	ab44508f9b226e6f	22b7c7bbd7fd06bb	3f17f23acdb1e9d3	((keyingData z eph).drop 16).take 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-015	FiveGLean.Crypto.Ecies.icbOf	ab44508f9b226e6f	22b7c7bbd7fd06bb	3f17f23acdb1e9d3	((keyingData z eph).drop 16).take 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-010	FiveGLean.Crypto.Ecies.macKey	414ded6e635086c7	f194ec1186c0405b	d90e78d652b71f97	(keyingData z eph).drop 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-010	FiveGLean.Crypto.Ecies.macKey	414ded6e635086c7	f194ec1186c0405b	d90e78d652b71f97	(keyingData z eph).drop 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-002	FiveGLean.Crypto.Ecies.counterBlock	08661ce09c554a58	b4591fe6bef25675	72d1ab1312205e8f	Kdf.natBE 4 ((bytesToNat (icb.drop 12) + i) % 2 ^ 32)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	ctr32Keystream key icb n
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	ctr32Keystream key icb n
