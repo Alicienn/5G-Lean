@@ -55,6 +55,7 @@ def timerOf : Feature → Option Timer
   | _ => none
 
 /-- `release` removes the feature and stops its timer. -/
+@[req "REQ-36331-5.3.10.9-021" "REQ-36331-5.3.10.9-024" "REQ-36331-5.3.10.9-025"]
 def release (s : State) (f : Feature) : State :=
   ⟨s.on.filter (· ≠ f), s.running.filter fun t => timerOf f ≠ some t⟩
 
@@ -63,7 +64,6 @@ theorem release_keeps_others (s : State) (f g : Feature) (h : g ≠ f) (hg : g �
   simp [release, List.mem_filter, hg, h]
 
 /-- The timers are stopped by the releases of the features that own them. -/
-@[req "REQ-36331-5.3.10.9-021" "REQ-36331-5.3.10.9-024" "REQ-36331-5.3.10.9-025"]
 theorem timer_stopped (s : State) (f : Feature) (t : Timer) (h : timerOf f = some t) :
     t ∉ (release s f).running := by
   simp [release, List.mem_filter, h]
@@ -75,7 +75,10 @@ theorem release_no_timer (s : State) (f : Feature) (h : timerOf f = none) :
 /-! ## Application layer measurements and location -/
 
 inductive AppLayer
-  | forwardContainer
+  /-- Forward `measConfigAppLayerContainer` to upper layers considering the
+  service type. -/
+  | forwardContainer (serviceType : Nat)
+  /-- Configured to send application layer measurement reports. -/
   | reportEnabled
   | clearUpperLayers
   | discardReports
@@ -84,9 +87,9 @@ inductive AppLayer
 
 @[req "REQ-36331-5.3.10.9-029" "REQ-36331-5.3.10.9-030" "REQ-36331-5.3.10.9-031"
   "REQ-36331-5.3.10.9-032"]
-def appLayer (configured : Bool) : List AppLayer :=
-  if configured then [.forwardContainer, .reportEnabled]
-  else [.clearUpperLayers, .discardReports, .reportDisabled]
+def appLayer : Option Nat → List AppLayer
+  | some serviceType => [.forwardContainer serviceType, .reportEnabled]
+  | none => [.clearUpperLayers, .discardReports, .reportDisabled]
 
 /-- Location is attempted for the following reports, and the local cache bit
 follows its configuration. -/

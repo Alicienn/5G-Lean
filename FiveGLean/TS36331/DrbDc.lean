@@ -36,6 +36,26 @@ inductive Secondary
   | setup
   deriving Repr, DecidableEq
 
+/-- Which of the optional configurations the received entries of the DRB
+contain: `pdcp-Config`, the MCG `rlc-Config` or `logicalChannelConfig`, and the
+SCG `rlc-ConfigSCG` or `logicalChannelConfigSCG`. A reconfiguration only
+happens for what is included. -/
+structure Included where
+  pdcpConfig : Bool := true
+  mcgRlc : Bool := true
+  scgRlc : Bool := true
+
+/-- Reconfigure the PDCP entity if `pdcp-Config` is included. -/
+def pdcpStep (i : Included) : List Act := if i.pdcpConfig then [.reconfigurePdcp] else []
+
+/-- Reconfigure the primary MCG RLC entity or DTCH if included. -/
+def mcgStep (i : Included) : List Act :=
+  if i.mcgRlc then [.reconfigureRlc .mcg false] else []
+
+/-- Reconfigure the primary SCG RLC entity or DTCH if included. -/
+def scgStep (i : Included) : List Act :=
+  if i.scgRlc then [.reconfigureRlc .scg false] else []
+
 /-- The secondary RLC entity: released, established when there is none, else
 reconfigured. -/
 def secondary (g : Group) (present : Bool) : Option Secondary → List Act
@@ -64,51 +84,44 @@ def establishScg (dup : Bool) : List Act :=
 /-- Split to MCG: the SCG RLC goes, the MCG side is reconfigured. -/
 @[req "REQ-36331-5.3.10.3-029" "REQ-36331-5.3.10.3-030" "REQ-36331-5.3.10.3-031"
   "REQ-36331-5.3.10.3-032"]
-def splitToMcg (dup : Bool) : List Act :=
-  [.releaseRlc .scg false, .reconfigurePdcp, .reconfigureRlc .mcg false] ++
-    (if dup then [.establishRlc .mcg true] else [])
+def splitToMcg (i : Included) (dup : Bool) : List Act :=
+  .releaseRlc .scg false :: (pdcpStep i ++ mcgStep i ++
+    (if dup then [.establishRlc .mcg true] else []))
 
 /-- A split DRB that stays split. -/
 @[req "REQ-36331-5.3.10.3-033" "REQ-36331-5.3.10.3-034" "REQ-36331-5.3.10.3-035"]
-def reconfigureSplit : List Act :=
-  [.reconfigurePdcp, .reconfigureRlc .mcg false, .reconfigureRlc .scg false]
+def reconfigureSplit (i : Included) : List Act := pdcpStep i ++ mcgStep i ++ scgStep i
 
 /-- SCG DRB to MCG: after the move, the MCG RLC and its secondary. -/
 @[req "REQ-36331-5.3.10.3-038" "REQ-36331-5.3.10.3-039" "REQ-36331-5.3.10.3-040"
   "REQ-36331-5.3.10.3-041"]
-def scgToMcgRlc (present : Bool) (s : Option Secondary) : List Act :=
-  .reconfigureRlc .mcg false :: secondary .mcg present s
+def scgToMcgRlc (i : Included) (present : Bool) (s : Option Secondary) : List Act :=
+  mcgStep i ++ secondary .mcg present s
 
 /-- An SCG DRB that stays in the SCG. -/
 @[req "REQ-36331-5.3.10.3-042" "REQ-36331-5.3.10.3-043" "REQ-36331-5.3.10.3-044"
-  "REQ-36331-5.3.10.3-045"]
-def reconfigureScg (present : Bool) (s : Option Secondary) : List Act :=
-  [.reconfigurePdcp, .reconfigureRlc .scg false] ++ secondary .scg present s
+  "REQ-36331-5.3.10.3-045" "REQ-36331-5.3.10.3-046"]
+def reconfigureScg (i : Included) (present : Bool) (s : Option Secondary) : List Act :=
+  pdcpStep i ++ scgStep i ++ secondary .scg present s
 
 /-- MCG to split: the MCG secondary may be released, an SCG RLC is added. -/
 @[req "REQ-36331-5.3.10.3-047" "REQ-36331-5.3.10.3-048" "REQ-36331-5.3.10.3-049"
   "REQ-36331-5.3.10.3-050"]
-def mcgToSplit (releaseSecondary : Bool) : List Act :=
-  [.reconfigurePdcp, .reconfigureRlc .mcg false] ++
+def mcgToSplit (i : Included) (releaseSecondary : Bool) : List Act :=
+  pdcpStep i ++ mcgStep i ++
     (if releaseSecondary then [.releaseRlc .mcg true] else []) ++ [.establishRlc .scg false]
 
 /-- MCG to SCG: after the move, the SCG RLC and its secondary. -/
 @[req "REQ-36331-5.3.10.3-053" "REQ-36331-5.3.10.3-054" "REQ-36331-5.3.10.3-055"
   "REQ-36331-5.3.10.3-056"]
-def mcgToScgRlc (present : Bool) (s : Option Secondary) : List Act :=
-  .reconfigureRlc .scg false :: secondary .scg present s
-
-/-- The `reconfigured when present` half of the secondary bearer of an SCG
-DRB. -/
-@[req "REQ-36331-5.3.10.3-046"]
-theorem reconfigure_present :
-    reconfigureScg true (some .setup) =
-      [.reconfigurePdcp, .reconfigureRlc .scg false, .reconfigureRlc .scg true] := rfl
+def mcgToScgRlc (i : Included) (present : Bool) (s : Option Secondary) : List Act :=
+  scgStep i ++ secondary .scg present s
 
 /-- A split DRB that moves to the MCG keeps no SCG entity. -/
-theorem splitToMcg_no_scg_left (dup : Bool) :
-    Act.establishRlc .scg false ∉ splitToMcg dup ∧
-      Act.releaseRlc .scg false ∈ splitToMcg dup := by
-  cases dup <;> decide
+theorem splitToMcg_no_scg_left (i : Included) (dup : Bool) :
+    Act.establishRlc .scg false ∉ splitToMcg i dup ∧
+      Act.releaseRlc .scg false ∈ splitToMcg i dup := by
+  rcases i with ⟨p, m, s⟩
+  cases p <;> cases m <;> cases s <;> cases dup <;> decide
 
 end FiveGLean.TS36331.DrbDc

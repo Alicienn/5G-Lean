@@ -19,8 +19,6 @@ namespace FiveGLean.TS36331.RadioConfig
 
 /-- The sub-procedures of clause 5.3.10.0, the last ones being NAICS, SRB
 release and scheduling request. -/
-@[req "REQ-36331-5.3.10.0-010" "REQ-36331-5.3.10.0-011" "REQ-36331-5.3.10.0-012"
-  "REQ-36331-5.3.10.0-013"]
 inductive Step
   | srbAddMod | drbRelease | drbAddMod | macMain | sps | physical | rlfTimers
   | measSubframe | naicsPCell | naicsPSCell | naicsSCell | srbRelease | schedulingRequest
@@ -30,15 +28,15 @@ inductive Step
 def Present := Step → Bool
 
 /-- The order of clause 5.3.10.0. -/
-@[req "REQ-36331-5.3.10.0-006" "REQ-36331-5.3.10.0-007" "REQ-36331-5.3.10.0-008"
-  "REQ-36331-5.3.10.0-009"]
 def order : List Step :=
   [.srbAddMod, .drbRelease, .drbAddMod, .macMain, .sps, .physical, .rlfTimers,
     .measSubframe, .naicsPCell, .naicsPSCell, .naicsSCell, .srbRelease, .schedulingRequest]
 
 /-- The steps performed for a message, in order. -/
 @[req "REQ-36331-5.3.10.0-002" "REQ-36331-5.3.10.0-003" "REQ-36331-5.3.10.0-004"
-  "REQ-36331-5.3.10.0-005"]
+  "REQ-36331-5.3.10.0-005" "REQ-36331-5.3.10.0-006" "REQ-36331-5.3.10.0-007"
+  "REQ-36331-5.3.10.0-008" "REQ-36331-5.3.10.0-009" "REQ-36331-5.3.10.0-010"
+  "REQ-36331-5.3.10.0-011" "REQ-36331-5.3.10.0-012" "REQ-36331-5.3.10.0-013"]
 def plan (p : Present) : List Step := order.filter p
 
 /-- DRBs are released before DRBs are added. -/
@@ -52,12 +50,12 @@ theorem release_before_add (p : Present) (h1 : p .drbRelease = true)
       · rw [List.mem_singleton.mp hx]; exact h2
   exact e ▸ h.filter p
 
-/-- The C-RNTI after a transmission using PUR: the new UE identity, else the
-PUR RNTI. -/
+/-- The C-RNTI set from the dedicated configuration after the UE initiated a
+transmission using PUR: the new UE identity, else the PUR RNTI. `none` when the
+UE did not use PUR, so this step sets nothing. -/
 @[req "REQ-36331-5.3.10.0-015" "REQ-36331-5.3.10.0-016"]
-def cRntiAfterPur (newUeIdentity : Option Nat) (purRnti : Nat) : Nat :=
-  newUeIdentity.getD purRnti
-
+def cRntiAfterPur (usedPur : Bool) (newUeIdentity : Option Nat) (purRnti : Nat) : Option Nat :=
+  if usedPur then some (newUeIdentity.getD purRnti) else none
 /-- A timing advance group: identity and `timeAlignmentTimerSTAG`. -/
 abbrev Stag := Nat × Nat
 
@@ -72,20 +70,34 @@ structure Timers where
   /-- T301, T310, T311, N310, N311 as one set of values. -/
   values : Nat
   t313 : Option Nat := none
+  n313 : Option Nat := none
+  n314 : Option Nat := none
   t316 : Option Nat := none
   t313Running : Bool := false
   t316Running : Bool := false
-  deriving Repr, DecidableEq
+  deriving DecidableEq, Repr
 
-/-- The values of SIB2, replaced by the dedicated ones when given. -/
+/-- A received field that is either set to `release` or `setup`. -/
+inductive Reconfig (α : Type) where
+  | release
+  | setup (value : α)
+  deriving DecidableEq, Repr
+
+/-- `rlf-TimersAndConstants` received: on `release` the values of SIB2
+(SIB2-NB for NB-IoT), else the dedicated values. -/
 @[req "REQ-36331-5.3.10.7-002" "REQ-36331-5.3.10.7-003"]
-def timerValues (sib2 : Nat) (dedicated : Option Nat) : Nat := dedicated.getD sib2
+def timerValues (sib2 : Nat) : Reconfig Nat → Nat
+  | .release => sib2
+  | .setup v => v
 
-/-- Release of the SCG timers: stop T313 and drop its values. -/
+/-- `rlf-TimersAndConstantsSCG` set to `release`: stop T313 and release t313,
+n313 and n314. -/
 @[req "REQ-36331-5.3.10.7-004" "REQ-36331-5.3.10.7-005"]
-def releaseScgTimers (t : Timers) : Timers := { t with t313 := none, t313Running := false }
+def releaseScgTimers (t : Timers) : Timers :=
+  { t with t313 := none, n313 := none, n314 := none, t313Running := false }
 
-/-- Release of the fast MCG recovery timer. -/
+/-- `rlf-TimersAndConstantsMCG-Failure` set to `release`: stop T316 and release
+t316. -/
 @[req "REQ-36331-5.3.10.7-007" "REQ-36331-5.3.10.7-008"]
 def releaseMcgFailureTimer (t : Timers) : Timers :=
   { t with t316 := none, t316Running := false }
@@ -106,10 +118,14 @@ indicated, deactivated by default. -/
 def scellStateOnAdd (indicated : Option ScellState) : ScellState :=
   indicated.getD .deactivated
 
-/-- The same on modification. -/
+/-- On modification the state is set only when `sCellToAddModList` came within
+an RRCConnectionResume (`inResume`), or `sCellToAddModListSCG` came within an
+RRCConnectionReconfiguration with `mobilityControlInfoSCG` embedded in an NR
+RRCResume or RRCReconfiguration (`inNrEmbedded`). `none`: the state is kept. -/
 @[req "REQ-36331-5.3.10.3-099" "REQ-36331-5.3.10.3-100" "REQ-36331-5.3.10.3-101"]
-def scellStateOnModify (indicated : Option ScellState) : ScellState :=
-  scellStateOnAdd indicated
+def scellStateOnModify (inResume inNrEmbedded : Bool) (indicated : Option ScellState) :
+    Option ScellState :=
+  if inResume || inNrEmbedded then some (scellStateOnAdd indicated) else none
 
 /-- The directions in which a DRB uses LWIP. -/
 structure Lwip where
@@ -138,9 +154,18 @@ structure Sidelink where
   deriving Repr, DecidableEq
 
 /-- A new or released resource configuration only counts from the next period
-(SC period, discovery period or gap period, clause 5.3.10.15). -/
-@[req "REQ-36331-5.3.10.15-002" "REQ-36331-5.3.10.15-003"]
-def reconfigure (s : Sidelink) (new : Option Nat) : Sidelink := { s with pending := some new }
+(SC period, discovery period or gap period, clause 5.3.10.15). Applied
+separately to each of `commTxResources`, `discTxResources`,
+`discTxResourcesPS`, `discRxGapConfig` and `discTxGapConfig`; `none` when the
+field is absent, which changes nothing. -/
+@[req "REQ-36331-5.3.10.15-002" "REQ-36331-5.3.10.15-003" "REQ-36331-5.3.10.15-004"
+  "REQ-36331-5.3.10.15-005" "REQ-36331-5.3.10.15-006" "REQ-36331-5.3.10.15-007"
+  "REQ-36331-5.3.10.15-010" "REQ-36331-5.3.10.15-011" "REQ-36331-5.3.10.15-012"
+  "REQ-36331-5.3.10.15-013"]
+def reconfigure (s : Sidelink) : Option (Reconfig Nat) → Sidelink
+  | none => s
+  | some .release => { s with pending := some none }
+  | some (.setup v) => { s with pending := some (some v) }
 
 /-- The period boundary. -/
 def boundary (s : Sidelink) : Sidelink :=
@@ -148,20 +173,14 @@ def boundary (s : Sidelink) : Sidelink :=
   | some new => ⟨new, none⟩
   | none => s
 
-/-- Discovery transmission resources, same rule. -/
-@[req "REQ-36331-5.3.10.15-004" "REQ-36331-5.3.10.15-005" "REQ-36331-5.3.10.15-006"
-  "REQ-36331-5.3.10.15-007"]
-def reconfigureDisc (s : Sidelink) (new : Option Nat) : Sidelink := reconfigure s new
+theorem unchanged_before_boundary (s : Sidelink) (n : Option (Reconfig Nat)) :
+    (reconfigure s n).current = s.current := by
+  rcases n with _ | (_ | _) <;> rfl
 
-/-- Discovery gaps, same rule. -/
-@[req "REQ-36331-5.3.10.15-010" "REQ-36331-5.3.10.15-011" "REQ-36331-5.3.10.15-012"
-  "REQ-36331-5.3.10.15-013"]
-def reconfigureGaps (s : Sidelink) (new : Option Nat) : Sidelink := reconfigure s new
+theorem applied_at_boundary (s : Sidelink) (v : Nat) :
+    (boundary (reconfigure s (some (.setup v)))).current = some v := rfl
 
-theorem unchanged_before_boundary (s : Sidelink) (n : Option Nat) :
-    (reconfigure s n).current = s.current := rfl
-
-theorem applied_at_boundary (s : Sidelink) (n : Option Nat) :
-    (boundary (reconfigure s n)).current = n := rfl
+theorem released_at_boundary (s : Sidelink) :
+    (boundary (reconfigure s (some .release))).current = none := rfl
 
 end FiveGLean.TS36331.RadioConfig

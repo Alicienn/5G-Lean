@@ -19,6 +19,9 @@ inductive Action
   | applySpecified
   | establishRlc
   | establishDcch
+  | applySpecifiedSrb1bis
+  | establishRlcSrb1bis
+  | establishDcchSrb1bis
   | establishPdcp
   | associatePdcp
   | releaseNrPdcp
@@ -46,26 +49,33 @@ structure Request where
   secondary : Option Secondary := none
   deriving Repr, DecidableEq
 
-/-- Establishment of a secondary bearer activates duplication. -/
+/-- Establishment of the secondary MCG RLC bearer with its DCCH, associated with
+the E-UTRA PDCP entity, which activates duplication with `t-Reordering` set to
+infinity. -/
 @[req "REQ-36331-5.3.10.1-007" "REQ-36331-5.3.10.1-008"]
 def addSecondary : List Action := [.establishSecondary, .activateDuplication]
 
-/-- Establishment of an SRB that is new, for a UE that uses RRC bearers. -/
-@[req "REQ-36331-5.3.10.1-005"]
-def establish (nbIot : Bool) (r : Request) : List Action :=
-  if nbIot then [.applySpecified, .establishRlc, .establishDcch]
-  else [.applySpecified, .establishRlc, .establishDcch] ++
-    (if r.inNrList then [.associatePdcp] else [.establishPdcp]) ++
-    (if r.secondary = some .setup then addSecondary else [])
+/-- Establishment of an SRB that is new (or of SRB1 for an NB-IoT UE that has
+none). `cpOnly`: the UE only supports the Control Plane CIoT optimisations; such
+an NB-IoT UE establishes SRB1bis only, another NB-IoT UE both. -/
+@[req "REQ-36331-5.3.10.1-002" "REQ-36331-5.3.10.1-003" "REQ-36331-5.3.10.1-004"
+  "REQ-36331-5.3.10.1-005" "REQ-36331-5.3.10.1-006" "REQ-36331-5.3.10.1-009"
+  "REQ-36331-5.3.10.1-010" "REQ-36331-5.3.10.1-011"]
+def establish (nbIot cpOnly : Bool) (r : Request) : List Action :=
+  (if nbIot && cpOnly then []
+   else [.applySpecified, .establishRlc, .establishDcch] ++
+     (if r.inNrList then [.associatePdcp] else [.establishPdcp]) ++
+     (if r.secondary = some .setup then addSecondary else [])) ++
+  (if nbIot then [.applySpecifiedSrb1bis, .establishRlcSrb1bis, .establishDcchSrb1bis] else [])
 
-/-- NB-IoT establishes SRB1bis without a PDCP entity. -/
-@[req "REQ-36331-5.3.10.1-009" "REQ-36331-5.3.10.1-010" "REQ-36331-5.3.10.1-011"]
-theorem nb_no_pdcp (r : Request) : Action.establishPdcp ∉ establish true r := by
+/-- An NB-IoT UE that only uses the control plane gets no PDCP entity. -/
+theorem cp_only_no_pdcp (r : Request) : Action.establishPdcp ∉ establish true true r := by
   simp [establish]
 
 /-- Reconfiguration of a current SRB. -/
 @[req "REQ-36331-5.3.10.1-012" "REQ-36331-5.3.10.1-023" "REQ-36331-5.3.10.1-024"
-  "REQ-36331-5.3.10.1-025"]
+  "REQ-36331-5.3.10.1-025" "REQ-36331-5.3.10.1-026" "REQ-36331-5.3.10.1-027"
+  "REQ-36331-5.3.10.1-028" "REQ-36331-5.3.10.1-030"]
 def reconfigure (hasSecondary : Bool) (r : Request) : List Action :=
   (if r.pdcpVersionChange then [.establishPdcp, .associatePdcp, .releaseNrPdcp] else []) ++
   [.reconfigureRlc, .reconfigureDcch] ++
@@ -75,8 +85,6 @@ def reconfigure (hasSecondary : Bool) (r : Request) : List Action :=
   | none => []
 
 /-- An existing secondary bearer is never established twice. -/
-@[req "REQ-36331-5.3.10.1-026" "REQ-36331-5.3.10.1-027" "REQ-36331-5.3.10.1-028"
-  "REQ-36331-5.3.10.1-030"]
 theorem no_double_establish (r : Request) :
     Action.establishSecondary ∉ reconfigure true r := by
   cases r with
@@ -91,13 +99,12 @@ inductive Pdcp
 /-- A new SCG RLC bearer: E-UTRA PDCP with duplication under DC, the NR PDCP
 entity under NE-DC. -/
 @[req "REQ-36331-5.3.10.1-014" "REQ-36331-5.3.10.1-015" "REQ-36331-5.3.10.1-016"
-  "REQ-36331-5.3.10.1-017"]
+  "REQ-36331-5.3.10.1-017" "REQ-36331-5.3.10.1-018" "REQ-36331-5.3.10.1-019"]
 def scgEstablish (dc : Bool) : List Action × Pdcp :=
   ([.applySpecified, .establishRlc, .establishDcch, .associatePdcp] ++
     (if dc then [.activateDuplication] else []), if dc then .eutra else .nr)
 
 /-- Under NE-DC no duplication is activated. -/
-@[req "REQ-36331-5.3.10.1-018" "REQ-36331-5.3.10.1-019"]
 theorem nedc_no_duplication :
     Action.activateDuplication ∉ (scgEstablish false).1 ∧ (scgEstablish false).2 = .nr := by
   decide
