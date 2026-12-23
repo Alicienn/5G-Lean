@@ -103,7 +103,7 @@ def fields (liConfigured : Bool) (codewords : Nat) : Cri â†’ Fields
 
 /-- A UE is not configured with other NZP CSI-RS for interference measurement than the channel
 measurement resources configured in the `N` resource pairs, and uses `typeI-SinglePanel`. -/
-@[req "REQ-38214-5.2.1.4.2-132" "REQ-38214-5.2.1.4.2-133"]
+@[req "REQ-38214-5.2.1.4.2-133"]
 def pairConfigValid (typeISinglePanel : Bool) (pairResources interference : List Nat) : Bool :=
   typeISinglePanel && interference.all pairResources.contains
 
@@ -114,6 +114,12 @@ def mode2Report (liConfigured : Bool) (codewords m n k : Nat) : Option (Fields Ã
   if k < m then some (fields liConfigured codewords (.single k), none)
   else if k < m + n then some (fields liConfigured codewords (.pair (k - m)), some (k - m))
   else none
+
+/-- The NZP CSI-RS resources for interference measurement are among the channel measurement
+resources configured in the `N` resource pairs. -/
+@[req "REQ-38214-5.2.1.4.2-132"]
+def pairInterferenceValid (pairResources interference : List Nat) : Bool :=
+  interference.all pairResources.contains
 
 /-! ### Tests -/
 
