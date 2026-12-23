@@ -15,7 +15,7 @@ import FiveGLean.TS38211.LowPaprTables
 * 5.2.3: low-PAPR sequences of type 2.
 
 Complex unit values are kept exact as a rational multiple of `π`: `Ph num den`
-stands for `e^{jπ·num/den}`. The equations are not in the converted text
+stands for `e^{jπ·num/den}`. The equations were checked against the rendered specification
 (AMB-3850, AMB-3851).
 -/
 
@@ -35,7 +35,6 @@ def lfsr (init : Array Nat) (taps : List Nat) (len : Nat) : Array Nat := Id.run 
 
 /-- First m-sequence: `x₁(0) = 1`, `x₁(n) = 0` for `n = 1 .. 30`,
 `x₁(n + 31) = (x₁(n + 3) + x₁(n)) mod 2`. -/
-@[req "REQ-38211-5.2.1-001"]
 def x1 (len : Nat) : Array Nat :=
   lfsr (Array.ofFn (n := 31) fun i => if i.val = 0 then 1 else 0) [3, 0] len
 
@@ -127,7 +126,7 @@ theorem nZc_prime (m : Nat) (h : 3 ≤ m) : isPrime (nZc m) = true :=
 def maxV (m : Nat) : Nat := if 72 ≤ m then 1 else 0
 
 /-- Root index `q = ⌊q̄ + 1/2⌋ + v · (-1)^{⌊2q̄⌋}` with `q̄ = N_ZC (u + 1) / 31`. -/
-@[req "REQ-38211-5.2.2.1-007" "REQ-38211-5.2.2.1-010" "REQ-38211-5.2.2.1-011"]
+@[req "REQ-38211-5.2.2.1-010" "REQ-38211-5.2.2.1-011"]
 def zcRoot (m u v : Nat) : Int :=
   let n := nZc m
   let a := n * (u + 1)
@@ -139,7 +138,7 @@ def zcRoot (m u v : Nat) : Int :=
 def zcTerm (q : Int) (nz : Nat) (m : Nat) : Ph := ⟨-(q * m * (m + 1)), nz⟩
 
 /-- Base sequence of length `M_ZC ≥ 36`: `r̄(n) = x_q(n mod N_ZC)`. -/
-@[req "REQ-38211-5.2.2.1-007" "REQ-38211-5.2.2.1-004" "REQ-38211-5.2.2.1-005"]
+@[req "REQ-38211-5.2.2.1-004" "REQ-38211-5.2.2.1-005"]
 def zcBase (m u v n : Nat) : Ph := zcTerm (zcRoot m u v) (nZc m) (n % nZc m)
 
 /-- Zadoff-Chu terms repeat with period `N_ZC` when `N_ZC` is odd. -/

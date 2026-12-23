@@ -29,7 +29,6 @@ open FiveGLean.Core FiveGLean.TS24501.MM
 
 /-- The kind of assistance information. The UE and the network may support PEIPS
 assistance information (clause 5.3.25). -/
-@[req "REQ-24501-5.3.25-001"]
 inductive Kind where
   | wus
   | peips
@@ -54,8 +53,6 @@ def counts : Kind → RegType → Bool
 /-- Support of LP-WUS and its options (clause 5.3.27): the UE and the network may
 support LP-WUS, LP-WUS disabling (only with LP-WUS support) and LP-WUSPS assistance
 information (only with LP-WUS support). -/
-@[req "REQ-24501-5.3.27.1-001" "REQ-24501-5.3.27.2-001" "REQ-24501-5.3.27.2-002"
-  "REQ-24501-5.3.27.3-001"]
 structure LpWusSupport where
   lpWus : Bool := false
   disabling : Bool := false
@@ -63,6 +60,7 @@ structure LpWusSupport where
   deriving DecidableEq, Repr
 
 /-- The options only exist with LP-WUS support. -/
+@[req "REQ-24501-5.3.27.2-001" "REQ-24501-5.3.27.2-002" "REQ-24501-5.3.27.3-001"]
 def LpWusSupport.valid (s : LpWusSupport) : Bool := s.lpWus || (!s.disabling && !s.lpWuspsAssist)
 
 /-- The UE's state for one kind of assistance information. -/
@@ -185,18 +183,22 @@ def resumes (k : Kind) : Event → Bool
 
 /-- The UE's reaction to an event: after the establishment (when it had received the
 IE) the information is not used until a resuming event. -/
-@[req "REQ-24501-5.3.24-013" "REQ-24501-5.3.25-008"]
 def UeAssist.onEvent (k : Kind) (e : Event) (u : UeAssist) : UeAssist :=
   match e with
   | .established => if u.receivedLast then { u with suspended := true } else u
   | _ => if resumes k e then { u with suspended := false } else u
 
 /-- The network's reaction to an event (the same rule as the UE). -/
-@[req "REQ-24501-5.3.24-013" "REQ-24501-5.3.25-008"]
 def NetAssist.onEvent (k : Kind) (e : Event) (n : NetAssist) : NetAssist :=
   match e with
   | .established => if n.info.isSome then { n with suspended := true } else n
   | _ => if resumes k e then { n with suspended := false } else n
+
+/-- Both the UE and the AMF react to an event: after the establishment neither uses
+the information until a resuming event. -/
+@[req "REQ-24501-5.3.24-013" "REQ-24501-5.3.25-008"]
+def onEventBoth (k : Kind) (e : Event) (p : UeAssist × NetAssist) : UeAssist × NetAssist :=
+  (UeAssist.onEvent k e p.1, NetAssist.onEvent k e p.2)
 
 /-- The network may use the information. -/
 def NetAssist.usable (n : NetAssist) : Bool := n.info.isSome && !n.suspended

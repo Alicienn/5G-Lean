@@ -145,7 +145,6 @@ def sdtCgOk (cfg : SdtConfig) (f : SdtFacts) : Bool :=
   (match sdtMaxDuration cfg f.kind f.lcs with | some m => decide (f.gapToCgOccasion < m) | none => true)
 
 /-- The decision of clause 5.27.1 when initiated by the upper layers. -/
-@[req "REQ-38321-5.27.1-002"]
 def sdtDecide (cfg : SdtConfig) (f : SdtFacts) : SdtResult :=
   if sdtEligible cfg f then
     if sdtCgOk cfg f then .cgSdt (sdtCarrier cfg f)
@@ -213,7 +212,6 @@ theorem sdtMaxDurationMo_le (lcs : List SdtLc) (l : SdtLc) (d : Nat) (hl : l ∈
 configured and not running and the SS-RSRP of the SSB selected in the last successfully completed
 Random Access procedure is less than `rsrp-ThresholdSSB`: start the timer and initiate Random
 Access. -/
-@[req "REQ-38321-5.27.1-008" "REQ-38321-5.27.1-009" "REQ-38321-5.27.1-010"]
 def sdtBfrDecision (timerConfigured timerRunning raSdtOngoing : Bool) (ssRsrp rsrpThresholdSsb : Int) : Bool :=
   timerConfigured && !timerRunning && raSdtOngoing && decide (ssRsrp < rsrpThresholdSsb)
 
@@ -223,6 +221,7 @@ inductive SdtBfrAction where
   | initiateRandomAccess
   deriving Repr, DecidableEq
 
+@[req "REQ-38321-5.27.1-009" "REQ-38321-5.27.1-010"]
 def sdtBfrActions (timerConfigured timerRunning raSdtOngoing : Bool) (ssRsrp thr : Int) : List SdtBfrAction :=
   if sdtBfrDecision timerConfigured timerRunning raSdtOngoing ssRsrp thr then
     [.startProhibitTimer, .initiateRandomAccess]
@@ -233,10 +232,16 @@ theorem sdtBfr_prohibited (c o : Bool) (a b : Int) : sdtBfrActions c true o a b 
 
 /-! ## 5.27.2: validity of the TA for CG-SDT -/
 
+/-- The actions upon reception of a CG-SDT configuration. -/
+inductive CgSdtAction where
+  /-- Store the current RSRP of the downlink pathloss reference for TA validation. -/
+  | storeRsrp (rsrp : Int)
+  deriving Repr, DecidableEq
+
 /-- Upon reception of a CG-SDT configuration, the current RSRP of the downlink pathloss reference
 is stored. -/
-@[req "REQ-38321-5.27.2-001" "REQ-38321-5.27.2-002"]
-def cgSdtStoreRsrp (current : Int) : Option Int := some current
+@[req "REQ-38321-5.27.2-002"]
+def onCgSdtConfigured (current : Int) : List CgSdtAction := [.storeRsrp current]
 
 /-- The TA of the initial CG-SDT transmission with CCCH message is valid when the stored and
 current RSRP values are valid (TS 38.133), the RSRP has not moved by more than

@@ -10,7 +10,9 @@ Generated from the converted specification text by a script that reads the HTML 
 Columns: preamble format, `x` and `y` of `n_f mod x = y` (`y` can be a list), subframe
 (Tables -2 and -3) or slot (Table -4) numbers, starting symbol, number of PRACH slots within
 a subframe, number of time-domain PRACH occasions within a slot and PRACH duration. `none`
-stands for `-` or an empty cell.
+stands for `-` or an empty cell. A slot list written with an ellipsis in the specification
+(`1,3,5,…,37,39`) is stored expanded. `tools/check_ts38211_tables.py` compares every row with
+the `.docx` of the specification.
 Table 6.3.3.2-2: FR1 paired, -3: FR1 unpaired, -4: FR2 unpaired and FR2-NTN paired.
 -/
 
@@ -582,8 +584,11 @@ def fr2Unpaired : List Cfg := [
   ⟨"A1", 1, [0], [13, 14, 15, 29, 30, 31, 37, 38, 39], some 7, some 2, some 3, some 2⟩,
   ⟨"A1", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 7, some 1, some 3, some 2⟩,
   ⟨"A1", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 6, some 2⟩,
-  ⟨"A1", 1, [0], [1, 3, 5, 7, 37, 39], some 0, some 1, some 6, some 2⟩,
-  ⟨"A1", 1, [0], [0, 1, 2, 39], some 7, some 1, some 3, some 2⟩,
+  ⟨"A1", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 0, some 1, some 6, some 2⟩,
+  ⟨"A1", 1, [0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39], some 7, some 1, some 3,
+    some 2⟩,
   ⟨"A2", 16, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 3, some 4⟩,
   ⟨"A2", 16, [1], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 3, some 4⟩,
   ⟨"A2", 8, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 3, some 4⟩,
@@ -612,8 +617,11 @@ def fr2Unpaired : List Cfg := [
   ⟨"A2", 1, [0], [13, 14, 15, 29, 30, 31, 37, 38, 39], some 5, some 2, some 2, some 4⟩,
   ⟨"A2", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 5, some 1, some 2, some 4⟩,
   ⟨"A2", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 3, some 4⟩,
-  ⟨"A2", 1, [0], [1, 3, 5, 7, 37, 39], some 0, some 1, some 3, some 4⟩,
-  ⟨"A2", 1, [0], [0, 1, 2, 39], some 5, some 1, some 2, some 4⟩,
+  ⟨"A2", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 0, some 1, some 3, some 4⟩,
+  ⟨"A2", 1, [0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39], some 5, some 1, some 2,
+    some 4⟩,
   ⟨"A3", 16, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 2, some 6⟩,
   ⟨"A3", 16, [1], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 2, some 6⟩,
   ⟨"A3", 8, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 2, some 6⟩,
@@ -642,8 +650,11 @@ def fr2Unpaired : List Cfg := [
   ⟨"A3", 1, [0], [13, 14, 15, 29, 30, 31, 37, 38, 39], some 7, some 2, some 1, some 6⟩,
   ⟨"A3", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 7, some 1, some 1, some 6⟩,
   ⟨"A3", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 2, some 6⟩,
-  ⟨"A3", 1, [0], [1, 3, 5, 7, 37, 39], some 0, some 1, some 2, some 6⟩,
-  ⟨"A3", 1, [0], [0, 1, 2, 39], some 7, some 1, some 1, some 6⟩,
+  ⟨"A3", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 0, some 1, some 2, some 6⟩,
+  ⟨"A3", 1, [0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39], some 7, some 1, some 1,
+    some 6⟩,
   ⟨"B1", 16, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 2, some 6, some 2⟩,
   ⟨"B1", 8, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 2, some 6, some 2⟩,
   ⟨"B1", 8, [1, 2], [9, 19, 29, 39], some 2, some 2, some 6, some 2⟩,
@@ -665,8 +676,11 @@ def fr2Unpaired : List Cfg := [
   ⟨"B1", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 8, some 1, some 3, some 2⟩,
   ⟨"B1", 1, [0], [13, 14, 15, 29, 30, 31, 37, 38, 39], some 8, some 2, some 3, some 2⟩,
   ⟨"B1", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 2, some 1, some 6, some 2⟩,
-  ⟨"B1", 1, [0], [1, 3, 5, 7, 37, 39], some 2, some 1, some 6, some 2⟩,
-  ⟨"B1", 1, [0], [0, 1, 2, 39], some 8, some 1, some 3, some 2⟩,
+  ⟨"B1", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 2, some 1, some 6, some 2⟩,
+  ⟨"B1", 1, [0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39], some 8, some 1, some 3,
+    some 2⟩,
   ⟨"B4", 16, [1, 2], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 1, some 12⟩,
   ⟨"B4", 16, [1, 2], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 1, some 12⟩,
   ⟨"B4", 8, [1, 2], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 1, some 12⟩,
@@ -695,10 +709,13 @@ def fr2Unpaired : List Cfg := [
   ⟨"B4", 1, [0], [13, 14, 15, 29, 30, 31, 37, 38, 39], some 2, some 2, some 1, some 12⟩,
   ⟨"B4", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 1, some 12⟩,
   ⟨"B4", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 2, some 1, some 1, some 12⟩,
-  ⟨"B4", 1, [0], [3, 5, 7, 23, 25], some 2, some 1, some 1, some 12⟩,
-  ⟨"B4", 1, [0], [3, 5, 7, 23, 25], some 0, some 2, some 1, some 12⟩,
-  ⟨"B4", 1, [0], [1, 3, 5, 7, 37, 39], some 0, some 1, some 1, some 12⟩,
-  ⟨"B4", 1, [0], [0, 1, 2, 39], some 2, some 1, some 1, some 12⟩,
+  ⟨"B4", 1, [0], [3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25], some 2, some 1, some 1, some 12⟩,
+  ⟨"B4", 1, [0], [3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25], some 0, some 2, some 1, some 12⟩,
+  ⟨"B4", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 0, some 1, some 1, some 12⟩,
+  ⟨"B4", 1, [0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39], some 2, some 1, some 1,
+    some 12⟩,
   ⟨"C0", 16, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 7, some 2⟩,
   ⟨"C0", 16, [1], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 7, some 2⟩,
   ⟨"C0", 8, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 1, some 7, some 2⟩,
@@ -726,8 +743,11 @@ def fr2Unpaired : List Cfg := [
   ⟨"C0", 1, [0], [13, 14, 15, 29, 30, 31, 37, 38, 39], some 8, some 2, some 3, some 2⟩,
   ⟨"C0", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 8, some 1, some 3, some 2⟩,
   ⟨"C0", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 7, some 2⟩,
-  ⟨"C0", 1, [0], [1, 3, 5, 7, 37, 39], some 0, some 1, some 7, some 2⟩,
-  ⟨"C0", 1, [0], [0, 1, 2, 39], some 8, some 1, some 3, some 2⟩,
+  ⟨"C0", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 0, some 1, some 7, some 2⟩,
+  ⟨"C0", 1, [0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39], some 8, some 1, some 3,
+    some 2⟩,
   ⟨"C2", 16, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 2, some 6⟩,
   ⟨"C2", 16, [1], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 2, some 6⟩,
   ⟨"C2", 8, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 0, some 2, some 2, some 6⟩,
@@ -755,8 +775,11 @@ def fr2Unpaired : List Cfg := [
   ⟨"C2", 1, [0], [13, 14, 15, 29, 30, 31, 37, 38, 39], some 7, some 2, some 1, some 6⟩,
   ⟨"C2", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 7, some 1, some 1, some 6⟩,
   ⟨"C2", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 0, some 1, some 2, some 6⟩,
-  ⟨"C2", 1, [0], [1, 3, 5, 7, 37, 39], some 0, some 1, some 2, some 6⟩,
-  ⟨"C2", 1, [0], [0, 1, 2, 39], some 7, some 1, some 1, some 6⟩,
+  ⟨"C2", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 0, some 1, some 2, some 6⟩,
+  ⟨"C2", 1, [0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39], some 7, some 1, some 1,
+    some 6⟩,
   ⟨"A1/B1", 16, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 6, some 2⟩,
   ⟨"A1/B1", 16, [1], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 2, some 1, some 6, some 2⟩,
   ⟨"A1/B1", 8, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 6, some 2⟩,
@@ -774,7 +797,8 @@ def fr2Unpaired : List Cfg := [
   ⟨"A1/B1", 1, [0], [4, 9, 14, 19, 24, 29, 34, 39], some 8, some 1, some 3, some 2⟩,
   ⟨"A1/B1", 1, [0], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 6, some 2⟩,
   ⟨"A1/B1", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 2, some 1, some 6, some 2⟩,
-  ⟨"A1/B1", 1, [0], [1, 3, 5, 7, 37, 39], some 2, some 1, some 6, some 2⟩,
+  ⟨"A1/B1", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 2, some 1, some 6, some 2⟩,
   ⟨"A2/B2", 16, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 3, some 4⟩,
   ⟨"A2/B2", 16, [1], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 2, some 1, some 3, some 4⟩,
   ⟨"A2/B2", 8, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 3, some 4⟩,
@@ -792,7 +816,8 @@ def fr2Unpaired : List Cfg := [
   ⟨"A2/B2", 1, [0], [4, 9, 14, 19, 24, 29, 34, 39], some 6, some 1, some 2, some 4⟩,
   ⟨"A2/B2", 1, [0], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 3, some 4⟩,
   ⟨"A2/B2", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 2, some 1, some 3, some 4⟩,
-  ⟨"A2/B2", 1, [0], [1, 3, 5, 7, 37, 39], some 2, some 1, some 3, some 4⟩,
+  ⟨"A2/B2", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 2, some 1, some 3, some 4⟩,
   ⟨"A3/B3", 16, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 2, some 6⟩,
   ⟨"A3/B3", 16, [1], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 2, some 1, some 2, some 6⟩,
   ⟨"A3/B3", 8, [1], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 2, some 6⟩,
@@ -810,7 +835,8 @@ def fr2Unpaired : List Cfg := [
   ⟨"A3/B3", 1, [0], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 1, some 2, some 6⟩,
   ⟨"A3/B3", 1, [0], [4, 9, 14, 19, 24, 29, 34, 39], some 2, some 2, some 2, some 6⟩,
   ⟨"A3/B3", 1, [0], [3, 7, 11, 15, 19, 23, 27, 31, 35, 39], some 2, some 1, some 2, some 6⟩,
-  ⟨"A3/B3", 1, [0], [1, 3, 5, 7, 37, 39], some 2, some 1, some 2, some 6⟩]
+  ⟨"A3/B3", 1, [0], [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39],
+    some 2, some 1, some 2, some 6⟩]
 
 theorem fr1Paired_size : fr1Paired.length = 256 := by decide +kernel
 theorem fr1Paired_y_lt : fr1Paired.all (fun r => r.y.all (· < r.x)) = true := by decide +kernel
@@ -821,6 +847,10 @@ theorem fr1Unpaired_y_lt : fr1Unpaired.all (fun r => r.y.all (· < r.x)) = true 
 theorem fr1Unpaired_x_valid : fr1Unpaired.all (fun r => [1, 2, 4, 8, 16].contains r.x) = true := by decide +kernel
 
 theorem fr2Unpaired_size : fr2Unpaired.length = 256 := by decide +kernel
+/-- Rows written with an ellipsis: every second slot (index 27) and every slot (index 28). -/
+theorem fr2Unpaired_ellipsis :
+    (fr2Unpaired[27]?).map Cfg.occasions = some (List.range' 1 20 2) ∧
+      (fr2Unpaired[28]?).map Cfg.occasions = some (List.range 40) := by decide +kernel
 theorem fr2Unpaired_y_lt : fr2Unpaired.all (fun r => r.y.all (· < r.x)) = true := by decide +kernel
 theorem fr2Unpaired_x_valid : fr2Unpaired.all (fun r => [1, 2, 4, 8, 16].contains r.x) = true := by decide +kernel
 

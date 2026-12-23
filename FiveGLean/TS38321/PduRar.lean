@@ -158,6 +158,7 @@ def decodeRarSubs (noRar : Nat → Bool) : Nat → Bytes → Except DecodeError 
       else .ok ([s], r')
 
 /-- Decoder of a whole RAR PDU. -/
+@[req "REQ-38321-6.1.1-001"]
 def decodeRar (noRar : Nat → Bool) (bs : Bytes) : Except DecodeError RarPdu :=
   match decodeRarSubs noRar bs.length bs with
   | .ok (ss, rest) => .ok { subs := ss, padding := rest.length }
@@ -172,7 +173,6 @@ def RarSub.Wf (noRar : Nat → Bool) : RarSub → Prop
 
 /-- Well-formed RAR PDU: one or more subPDUs, a Backoff Indicator subPDU only at
 the beginning (6.1.5). -/
-@[req "REQ-38321-6.1.1-001"]
 def RarPdu.Wf (noRar : Nat → Bool) (p : RarPdu) : Prop :=
   p.subs ≠ [] ∧ (∀ s ∈ p.subs, s.Wf noRar) ∧
   (∀ s ∈ p.subs.tail, ∀ bi, s ≠ .backoff bi)

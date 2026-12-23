@@ -43,13 +43,11 @@ def subframeCount (sfn sub : Nat) : Nat := sfn * 10 + sub
 
 /-- Start of a Short DRX cycle, integer length: `[(SFN x 10) + subframe]
 modulo drx-ShortCycle = drx-StartOffset modulo drx-ShortCycle`. -/
-@[req "REQ-38321-5.7-013"]
 def shortStart (shortCycle startOffset sfn sub : Nat) : Bool :=
   decide (subframeCount sfn sub % shortCycle = startOffset % shortCycle)
 
 /-- Start of a Long DRX cycle, integer length: `[(SFN x 10) + subframe]
 modulo drx-LongCycle = drx-StartOffset`. -/
-@[req "REQ-38321-5.7-013"]
 def longStart (longCycle startOffset sfn sub : Nat) : Bool :=
   decide (subframeCount sfn sub % longCycle = startOffset)
 
@@ -74,7 +72,6 @@ def longStartNonInt (num den startOffset counter sfn sub : Nat) : Bool :=
   modFloorEq ((counter * 10240 + subframeCount sfn sub : Nat) : Int) num den startOffset
 
 /-- The Long cycle start condition repeats every `drx-LongCycle` subframes. -/
-@[req "REQ-38321-5.7-013"]
 theorem longStart_periodic (L off n : Nat) :
     (decide ((n + L) % L = off) : Bool) = decide (n % L = off) := by simp
 
@@ -172,6 +169,18 @@ def RttMode.startCmds (m : RttMode) (t : DrxTimer) (base : Nat) : List (TimerCmd
   | .ntn rtt => [.start t (base + rtt)]
   | .noTimer => []
 
+/-- The DL HARQ RTT timer of a process after the DL HARQ feedback: in a cell with
+`downlinkHARQ-FeedbackDisabled`, `HARQ-RTT-TimerDL-NTN` (drx value plus the latest UE-gNB
+RTT) for a process with HARQ feedback enabled and no timer otherwise; else
+`drx-HARQ-RTT-TimerDL`. Called at the first symbol after the end of the transmission that
+carries the feedback (clause 5.7). -/
+@[req "REQ-38321-5.7-010" "REQ-38321-5.7-011" "REQ-38321-5.7-012"]
+def dlRttStart (cellFeedbackDisabled procFeedbackEnabled : Bool) (ueGnbRtt : Nat)
+    (h : DrxHarqId) (rttDlTicks : Nat) : List (TimerCmd DrxTimer) :=
+  (if cellFeedbackDisabled then
+    (if procFeedbackEnabled then RttMode.ntn ueGnbRtt else RttMode.noTimer)
+  else RttMode.plain).startCmds (.rttDl h) rttDlTicks
+
 /-- Inputs of the DRX group. -/
 inductive DrxInput where
   /-- Beginning of a subframe; `onDurationAllowed` is the outcome of the DCP
@@ -204,6 +213,7 @@ inductive DrxOutput where
 
 /-- Timer commands and cycle change when `drx-InactivityTimer` expires or a DRX
 Command arrives: short cycle if configured, else long. -/
+@[req "REQ-38321-5.7-004"]
 def enterCycle (c : DrxConfig) : CycleKind × List (TimerCmd DrxTimer) × List DrxOutput :=
   match c.shortCycle with
   | some sc => (.short, [.start .shortCycle (c.shortCycleTimerCycles * sc)], [.useShortCycle])
@@ -245,9 +255,6 @@ def drxHandle (c : DrxConfig) (_ : TCtx DrxTimer) (s : DrxState) :
   | .expiry _ => (s, [], [])
 
 /-- One DRX group as a timed machine. -/
-@[req "REQ-38321-5.7-001" "REQ-38321-5.7-002" "REQ-38321-5.7-003" "REQ-38321-5.7-005"
-  "REQ-38321-5.7-009" "REQ-38321-5.7-012" "REQ-38321-5.7-004" "REQ-38321-5.7-010"
-  "REQ-38321-5.7-011"]
 def DrxMachine (c : DrxConfig) : TimedMachine DrxState DrxInput DrxOutput DrxTimer where
   init := {}
   handle := drxHandle c
@@ -278,7 +285,6 @@ def anyRetx (ts : Timers DrxTimer) : Bool :=
   (List.finRange 16).any fun h => ts.isRunning (.retxDl h) || ts.isRunning (.retxUl h)
 
 /-- The group is in Active Time. -/
-@[req "REQ-38321-5.7-001"]
 def activeTime (ts : Timers DrxTimer) (f : ActiveFlags) : Bool :=
   ts.isRunning .onDuration || ts.isRunning .inactivity || anyRetx ts || f.any
 
@@ -308,13 +314,11 @@ theorem activeTime_of_retxUl (ts : Timers DrxTimer) (f : ActiveFlags) (i : DrxHa
 /-- For a process with HARQ feedback disabled in a cell with
 `downlinkHARQ-FeedbackDisabled`, the DL transmission starts no RTT timer but
 still stops the retransmission timer. -/
-@[req "REQ-38321-5.7-010" "REQ-38321-5.7-011"]
 theorem dlTx_noTimer (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState) (h : DrxHarqId) :
     (drxHandle c ctx s (.input (.dlTx h .noTimer))).2.1 = [.stop (.retxDl h)] := rfl
 
 /-- With feedback enabled in such a cell, the NTN timer is the drx value plus the
 UE-gNB RTT. -/
-@[req "REQ-38321-5.7-010" "REQ-38321-5.7-011"]
 theorem dlTx_ntn (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState) (h : DrxHarqId) (r : Nat) :
     (drxHandle c ctx s (.input (.dlTx h (.ntn r)))).2.1
       = [.start (.rttDl h) (c.rttDlTicks + r), .stop (.retxDl h)] := rfl
@@ -323,7 +327,6 @@ variable (c : DrxConfig) (ord : ExpiryOrder DrxTimer)
 
 /-- A PDCCH indicating a new transmission starts or restarts
 `drx-InactivityTimer`, so the group is in Active Time afterwards. -/
-@[req "REQ-38321-5.7-001"]
 theorem newTx_starts_inactivity (s : TState DrxState DrxTimer) (f : ActiveFlags) :
     activeTime (((DrxMachine c).toMachine ord).step s (.input .newTx)).1.timers f = true := by
   apply activeTime_of_inactivity
@@ -331,7 +334,6 @@ theorem newTx_starts_inactivity (s : TState DrxState DrxTimer) (f : ActiveFlags)
     drxHandle, Timers.start_running]
 
 /-- A DRX Command MAC CE stops the on-duration and inactivity timers. -/
-@[req "REQ-38321-5.7-009"]
 theorem drxCommand_stops_onDuration_inactivity (s : TState DrxState DrxTimer) :
     let s' := (((DrxMachine c).toMachine ord).step s (.input .drxCommand)).1
     s'.timers.isRunning .onDuration = false ∧ s'.timers.isRunning .inactivity = false := by
@@ -341,7 +343,6 @@ theorem drxCommand_stops_onDuration_inactivity (s : TState DrxState DrxTimer) :
 
 /-- When `drx-InactivityTimer` expires the Short cycle is used if configured,
 the Long cycle otherwise. -/
-@[req "REQ-38321-5.7-009"]
 theorem inactivity_expiry_cycle (ctx : TCtx DrxTimer) (s : DrxState) :
     (drxHandle c ctx s (.expiry .inactivity)).1.cycle =
       (if c.shortCycle.isSome then .short else .long) := by

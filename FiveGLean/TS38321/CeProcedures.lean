@@ -171,31 +171,31 @@ inductive PsiEffect where
   deriving Repr, DecidableEq
 
 /-- Clause 5.18.34: one effect per configured DRB (`D_i`, `0 ≤ i ≤ 7`). -/
-@[req "REQ-38321-5.18.34-001" "REQ-38321-5.18.34-002" "REQ-38321-5.18.34-003"]
+@[req "REQ-38321-5.18.34-002" "REQ-38321-5.18.34-003"]
 def psiEffects (cfg : CeRxConfig) (x : PsiBasedSduDiscardActivationDeactivation) : List PsiEffect :=
   ((List.range 8).filter cfg.psiDrbConfigured).map fun i => .discard i (x.activated i)
 
 /-! ## Per-sub-clause reception handlers (clauses 5.18.2 to 5.18.42) -/
 
 /-- Clause 5.18.2: SP CSI-RS/CSI-IM Resource Set Activation/Deactivation MAC CE. -/
-@[req "REQ-38321-5.18.2-002" "REQ-38321-5.18.2-003"]
+@[req "REQ-38321-5.18.2-003"]
 def onSpCsiRsCsiImActivationDeactivation (x : SpCsiRsCsiImActivationDeactivation) : List CeEffect :=
   [.lower (.spCsiRsCsiImActivationDeactivation x)]
 
 /-- Clause 5.18.3: Aperiodic CSI trigger State Subselection MAC CE. -/
-@[req "REQ-38321-5.18.3-002" "REQ-38321-5.18.3-003"]
+@[req "REQ-38321-5.18.3-003"]
 def onAperiodicCsiTriggerStateSubselection (x : AperiodicCsiTriggerStateSubselection) : List CeEffect :=
   [.lower (.aperiodicCsiTriggerStateSubselection x)]
 
 /-- Clause 5.18.4: (Enhanced) TCI States Activation/Deactivation for UE-specific PDSCH MAC CE. -/
-@[req "REQ-38321-5.18.4-003" "REQ-38321-5.18.4-004" "REQ-38321-5.18.4-005"]
+@[req "REQ-38321-5.18.4-004" "REQ-38321-5.18.4-005"]
 def onTciStatesPdsch : Ce → List CeEffect
   | ce@(.tciStatesActivationDeactivationPdsch _) => [.lower ce]
   | ce@(.enhancedTciStatesActivationDeactivationPdsch _) => [.lower ce]
   | _ => []
 
 /-- Clause 5.18.5: (Enhanced / cross-RRH) TCI State Indication for UE-specific PDCCH MAC CE. -/
-@[req "REQ-38321-5.18.5-003" "REQ-38321-5.18.5-004" "REQ-38321-5.18.5-005" "REQ-38321-5.18.5-006"]
+@[req "REQ-38321-5.18.5-004" "REQ-38321-5.18.5-005" "REQ-38321-5.18.5-006"]
 def onTciStatePdcch : Ce → List CeEffect
   | ce@(.tciStateIndicationPdcch _) => [.lower ce]
   | ce@(.enhancedTciStatesIndicationPdcch _) => [.lower ce]
@@ -203,14 +203,14 @@ def onTciStatePdcch : Ce → List CeEffect
   | _ => []
 
 /-- Clause 5.18.6: (Enhanced) SP CSI reporting on PUCCH Activation/Deactivation MAC CE. -/
-@[req "REQ-38321-5.18.6-005" "REQ-38321-5.18.6-006"]
+@[req "REQ-38321-5.18.6-006"]
 def onSpCsiReportingPucch : Ce → List CeEffect
   | ce@(.spCsiReportingPucchActivationDeactivation _) => [.lower ce]
   | ce@(.enhancedSpCsiReportingPucchActivationDeactivation _) => [.lower ce]
   | _ => []
 
 /-- Clause 5.18.7: SP SRS activation/deactivation and spatial relation / TCI indications. -/
-@[req "REQ-38321-5.18.7-005" "REQ-38321-5.18.7-006" "REQ-38321-5.18.7-007" "REQ-38321-5.18.7-008"]
+@[req "REQ-38321-5.18.7-006" "REQ-38321-5.18.7-007" "REQ-38321-5.18.7-008"]
 def onSpSrsActivation : Ce → List CeEffect
   | ce@(.spSrsActivationDeactivation _) => [.lower ce]
   | ce@(.enhancedSpApSrsSpatialRelationIndication _) => [.lower ce]
@@ -218,7 +218,7 @@ def onSpSrsActivation : Ce → List CeEffect
   | _ => []
 
 /-- Clause 5.18.8: PUCCH spatial relation Activation/Deactivation MAC CEs. -/
-@[req "REQ-38321-5.18.8-004" "REQ-38321-5.18.8-005" "REQ-38321-5.18.8-006" "REQ-38321-5.18.8-007"]
+@[req "REQ-38321-5.18.8-005" "REQ-38321-5.18.8-006" "REQ-38321-5.18.8-007"]
 def onPucchSpatialRelation : Ce → List CeEffect
   | ce@(.pucchSpatialRelationActivationDeactivation _) => [.lower ce]
   | ce@(.enhancedPucchSpatialRelationActivationDeactivation _) => [.lower ce]
@@ -226,49 +226,49 @@ def onPucchSpatialRelation : Ce → List CeEffect
   | _ => []
 
 /-- Clause 5.18.9: SP ZP CSI-RS Resource Set Activation/Deactivation MAC CE. -/
-@[req "REQ-38321-5.18.9-002" "REQ-38321-5.18.9-003"]
+@[req "REQ-38321-5.18.9-003"]
 def onSpZpCsiRsActivation (x : SpZpCsiRsActivationDeactivation) : List CeEffect :=
   [.lower (.spZpCsiRsActivationDeactivation x)]
 
 /-- Clause 5.18.10: Recommended bit rate MAC CE. -/
-@[req "REQ-38321-5.18.10-002" "REQ-38321-5.18.10-003"]
+@[req "REQ-38321-5.18.10-003" "REQ-38321-5.18.10-001"]
 def onRecommendedBitRate (x : RecommendedBitRate) : List CeEffect :=
   [.recommendedBitRate x.lcid (x.ulDl == 1) x.bitRate]
 
 /-- Clause 5.18.14: SRS Pathloss Reference RS Update MAC CE. -/
-@[req "REQ-38321-5.18.14-002" "REQ-38321-5.18.14-003"]
+@[req "REQ-38321-5.18.14-003"]
 def onSrsPathlossReferenceRsUpdate (x : SrsPathlossReferenceRsUpdate) : List CeEffect :=
   [.lower (.srsPathlossReferenceRsUpdate x)]
 
 /-- Clause 5.18.15: PUSCH Pathloss Reference RS Update MAC CE. -/
-@[req "REQ-38321-5.18.15-002" "REQ-38321-5.18.15-003"]
+@[req "REQ-38321-5.18.15-003"]
 def onPuschPathlossReferenceRsUpdate (x : PuschPathlossReferenceRsUpdate) : List CeEffect :=
   [.lower (.puschPathlossReferenceRsUpdate x)]
 
 /-- Clause 5.18.16: Serving Cell set based SRS Spatial Relation / TCI State Indication MAC CEs. -/
-@[req "REQ-38321-5.18.16-002" "REQ-38321-5.18.16-003" "REQ-38321-5.18.16-004"]
+@[req "REQ-38321-5.18.16-003" "REQ-38321-5.18.16-004"]
 def onServingCellSetSrsIndication : Ce → List CeEffect
   | ce@(.servingCellSetSrsSpatialRelationIndication _) => [.lower ce]
   | ce@(.servingCellSetSrsTciStateIndication _) => [.lower ce]
   | _ => []
 
 /-- Clause 5.18.17: SP Positioning SRS Activation/Deactivation MAC CE. -/
-@[req "REQ-38321-5.18.17-002" "REQ-38321-5.18.17-003"]
+@[req "REQ-38321-5.18.17-003"]
 def onSpPositioningSrsActivation (x : SpPositioningSrsActivationDeactivation) : List CeEffect :=
   [.lower (.spPositioningSrsActivationDeactivation x)]
 
 /-- Clause 5.18.18: Timing Delta MAC CE (`Tdelta`). -/
-@[req "REQ-38321-5.18.18-003" "REQ-38321-5.18.18-004"]
+@[req "REQ-38321-5.18.18-004"]
 def onTimingDelta (x : TimingDelta) : List CeEffect :=
   [.applyTdelta x.tdelta]
 
 /-- Clause 5.18.18: Case-7 Timing advance offset MAC CE (`Toffset,2`). -/
-@[req "REQ-38321-5.18.18-005" "REQ-38321-5.18.18-006"]
+@[req "REQ-38321-5.18.18-006"]
 def onCase7TimingAdvanceOffset (x : Case7TimingAdvanceOffset) : List CeEffect :=
   [.applyToffset2 x.tOffset2]
 
 /-- Clause 5.18.19: Provided Guard Symbols MAC CE (Case-1, Case-6 and Case-7). -/
-@[req "REQ-38321-5.18.19-002" "REQ-38321-5.18.19-003"]
+@[req "REQ-38321-5.18.19-003"]
 def onProvidedGuardSymbols : Ce → List CeEffect
   | ce@(.providedGuardSymbols _) => [.providedGuardSymbols ce]
   | ce@(.providedGuardSymbolsCase6 _) => [.providedGuardSymbols ce]
@@ -276,79 +276,76 @@ def onProvidedGuardSymbols : Ce → List CeEffect
   | _ => []
 
 /-- Clause 5.18.22: PUCCH power control set update for multiple TRP PUCCH repetition MAC CE. -/
-@[req "REQ-38321-5.18.22-002" "REQ-38321-5.18.22-003"]
+@[req "REQ-38321-5.18.22-003"]
 def onPucchPowerControlSetUpdateMultiTrp (x : PucchPowerControlSetUpdateMultiTrp) : List CeEffect :=
   [.lower (.pucchPowerControlSetUpdateMultiTrp x)]
 
 /-- Clause 5.18.23: Unified TCI States Activation/Deactivation MAC CE. -/
-@[req "REQ-38321-5.18.23-002" "REQ-38321-5.18.23-003"]
+@[req "REQ-38321-5.18.23-003"]
 def onUnifiedTciStates (x : UnifiedTciStatesActivationDeactivation) : List CeEffect :=
   [.lower (.unifiedTciStatesActivationDeactivation x)]
 
 /-- Clause 5.18.24: Differential Koffset MAC CE. -/
-@[req "REQ-38321-5.18.24-002" "REQ-38321-5.18.24-003"]
+@[req "REQ-38321-5.18.24-003"]
 def onDifferentialKoffset (x : DifferentialKoffset) : List CeEffect :=
   [.lower (.differentialKoffset x)]
 
 /-- Clause 5.18.25: BFD-RS Indication MAC CE. -/
-@[req "REQ-38321-5.18.25-002" "REQ-38321-5.18.25-003"]
+@[req "REQ-38321-5.18.25-003"]
 def onBfdRsIndication (x : BfdRsIndication) : List CeEffect :=
   [.lower (.bfdRsIndication x)]
 
 /-- Clause 5.18.26: Child IAB-DU Restricted Beam Indication MAC CE. -/
-@[req "REQ-38321-5.18.26-001" "REQ-38321-5.18.26-002"]
 def onChildIabDuRestrictedBeam (x : ChildIabDuRestrictedBeamIndication) : List CeEffect :=
   [.iabApply (.childIabDuRestrictedBeamIndication x)]
 
 /-- Clause 5.18.27: DL TX Power Adjustment MAC CE. -/
-@[req "REQ-38321-5.18.27-001" "REQ-38321-5.18.27-002"]
 def onDlTxPowerAdjustment (x : DlTxPowerAdjustment) : List CeEffect :=
   [.iabApply (.dlTxPowerAdjustment x)]
 
 /-- Clause 5.18.29: Timing Case Indication MAC CE. -/
-@[req "REQ-38321-5.18.29-002" "REQ-38321-5.18.29-003"]
 def onTimingCaseIndication (x : TimingCaseIndication) : List CeEffect :=
   [.iabApply (.timingCaseIndication x)]
 
 /-- Clause 5.18.31: NCR Downlink Backhaul Link Beam Indication MAC CE. -/
-@[req "REQ-38321-5.18.31-001" "REQ-38321-5.18.31-002"]
+@[req "REQ-38321-5.18.31-002"]
 def onNcrDlBackhaulBeam (x : NcrDownlinkBackhaulLinkBeamIndication) : List CeEffect :=
   [.ncrFwdApply (.ncrDownlinkBackhaulLinkBeamIndication x)]
 
 /-- Clause 5.18.31: NCR Uplink Backhaul Link Beam Indication MAC CE. -/
-@[req "REQ-38321-5.18.31-003" "REQ-38321-5.18.31-004"]
+@[req "REQ-38321-5.18.31-004"]
 def onNcrUlBackhaulBeam (x : NcrUplinkBackhaulLinkBeamIndication) : List CeEffect :=
   [.ncrFwdApply (.ncrUplinkBackhaulLinkBeamIndication x)]
 
 /-- Clause 5.18.32: NCR Access Link Beam Indication MAC CE. -/
-@[req "REQ-38321-5.18.32-001" "REQ-38321-5.18.32-002"]
+@[req "REQ-38321-5.18.32-002"]
 def onNcrAccessLinkBeam (x : NcrAccessLinkBeamIndication) : List CeEffect :=
   [.ncrFwdApply (.ncrAccessLinkBeamIndication x)]
 
 /-- Clause 5.18.33: Enhanced Unified TCI States Activation/Deactivation MAC CE (joint/separate). -/
-@[req "REQ-38321-5.18.33-002" "REQ-38321-5.18.33-003"]
+@[req "REQ-38321-5.18.33-003"]
 def onEnhancedUnifiedTci : Ce → List CeEffect
   | ce@(.enhancedUnifiedTciJoint _) => [.lower ce]
   | ce@(.enhancedUnifiedTciSeparate _) => [.lower ce]
   | _ => []
 
 /-- Clause 5.18.36: Candidate Cell TCI States Activation/Deactivation MAC CE. -/
-@[req "REQ-38321-5.18.36-004" "REQ-38321-5.18.36-005"]
+@[req "REQ-38321-5.18.36-005"]
 def onCandidateCellTciStates (x : CandidateCellTciStatesActivationDeactivation) : List CeEffect :=
   [.lower (.candidateCellTciStatesActivationDeactivation x)]
 
 /-- Clause 5.18.37: Aggregated SP Positioning SRS Activation/Deactivation MAC CE. -/
-@[req "REQ-38321-5.18.37-002" "REQ-38321-5.18.37-003"]
+@[req "REQ-38321-5.18.37-003"]
 def onAggregatedSpPositioningSrs (x : AggregatedSpPositioningSrsActivationDeactivation) : List CeEffect :=
   [.lower (.aggregatedSpPositioningSrsActivationDeactivation x)]
 
 /-- Clause 5.18.38: SP CSI-RS/CSI-IM Resource Set Activation/Deactivation for Candidate Cell MAC CE. -/
-@[req "REQ-38321-5.18.38-004" "REQ-38321-5.18.38-005"]
+@[req "REQ-38321-5.18.38-005"]
 def onSpCsiRsCandidateCell (x : SpCsiRsCsiImActivationDeactivationCandidateCell) : List CeEffect :=
   [.lower (.spCsiRsCsiImActivationDeactivationCandidateCell x)]
 
 /-- Clause 5.18.39: Pathloss Offset Update MAC CE. -/
-@[req "REQ-38321-5.18.39-002" "REQ-38321-5.18.39-003"]
+@[req "REQ-38321-5.18.39-003"]
 def onPathlossOffsetUpdate (x : PathlossOffsetUpdate) : List CeEffect :=
   [.lower (.pathlossOffsetUpdate x)]
 
@@ -358,12 +355,12 @@ def onUlRateControl (x : UlRateControl) : List CeEffect :=
   [.upper (.ulRateControl x)]
 
 /-- Clause 5.18.41: SP CLI Measurement Resource Set Activation/Deactivation MAC CE. -/
-@[req "REQ-38321-5.18.41-002" "REQ-38321-5.18.41-003"]
+@[req "REQ-38321-5.18.41-003"]
 def onSpCliMeasurementResourceSet (x : SpCliMeasurementResourceSetActivationDeactivation) : List CeEffect :=
   [.lower (.spCliMeasurementResourceSetActivationDeactivation x)]
 
 /-- Clause 5.18.42: On-demand SSB Activation/Deactivation MAC CE (one-octet and four-octets). -/
-@[req "REQ-38321-5.18.42-002" "REQ-38321-5.18.42-003" "REQ-38321-5.18.42-004"]
+@[req "REQ-38321-5.18.42-003" "REQ-38321-5.18.42-004"]
 def onOnDemandSsb : Ce → List CeEffect
   | ce@(.onDemandSsbActivationDeactivationOneOctet _) => [.upper ce, .lower ce]
   | ce@(.onDemandSsbActivationDeactivationFourOctets _) => [.upper ce, .lower ce]

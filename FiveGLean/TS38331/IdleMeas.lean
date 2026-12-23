@@ -157,7 +157,7 @@ def servingStored (measuredCarriers : List Nat) (rsrp rsrq : Int) : Option (Int 
 
 /-! ## Dropping the configuration (5.7.8.3, 5.7.8.4) -/
 
-@[req "REQ-38331-5.7.8.3-001" "REQ-38331-5.7.8.3-002"]
+@[req "REQ-38331-5.7.8.3-002"]
 def configAfterT331 {α : Type} (expiredOrStopped : Bool) (config : Option α) : Option α :=
   if expiredOrStopped then none else config
 
@@ -171,7 +171,7 @@ def inArea (area : List ValidityEntry) (carrier pci : Nat) : Bool :=
   area.any fun e => e.carrier == carrier && e.cells.all (·.contains pci)
 
 /-- Cell reselection stops T331 when it leaves the validity area or the RAT. -/
-@[req "REQ-38331-5.7.8.4-001" "REQ-38331-5.7.8.4-002" "REQ-38331-5.7.8.4-003"]
+@[req "REQ-38331-5.7.8.4-002" "REQ-38331-5.7.8.4-003"]
 def stopsOnReselection (area : Option (List ValidityEntry)) (carrier pci : Nat) : Bool :=
   match area with
   | some a => !inArea a carrier pci
