@@ -410,9 +410,9 @@ def headerParameters (params : List (String × String)) : Bool :=
 
 @[req "REQ-29510-6.3.5.2.8-001" "REQ-29510-6.3.5.2.8-002" "REQ-29510-6.3.5.2.8-003"]
 def retrieveKeyRspAttributes : List R :=
-  [permitted "rawPublicKey" .always ["base64 Raw Public Key"],
-   permitted "x509Certificate" .always ["reference to a DER X.509 certificate"],
-   permitted "x509CertificateChain" .always ["reference to a DER CMS certificate chain"]]
+  [permitted "rawPubKey" .always ["base64 Raw Public Key"],
+   permitted "x509Cert" .always ["reference to a DER X.509 certificate"],
+   permitted "certChain" .always ["reference to a DER CMS certificate chain"]]
 
 /-- The binary data types and their media types. -/
 inductive Binary where

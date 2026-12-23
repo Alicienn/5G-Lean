@@ -698,7 +698,7 @@ def nrf2ForwardStep (nrf2ApiRoot : String) (table : List TokenNextHopEntry)
           body := incoming.body }
   | none =>
     .error { code := 404
-             body := .problem { status := some 404, cause := some "NRF_NOT_FOUND" } }
+             body := .problem { status := some 404 } }
 
 /-- Step 3 of clause 5.4.2.2.2: NRF-3 processes the forwarded request, returning
 `200 OK` on success, `400 Bad Request` with JSON error details on failure, or `3xx`
@@ -766,7 +766,7 @@ def nrf2RedirectStep (table : List TokenNextHopEntry) (req : AccessTokenReq) : T
     { code := 307, body := .empty, location := some (tokenEndpoint nrf3Uri) }
   | none =>
     { code := 404
-      body := .problem { status := some 404, cause := some "NRF_NOT_FOUND" } }
+      body := .problem { status := some 404 } }
 
 /-- Step 4 of clause 5.4.2.2.3: NRF-3 processes the redirected request, returning
 `200 OK` on success, `400 Bad Request` with JSON error details on failure, or `3xx`

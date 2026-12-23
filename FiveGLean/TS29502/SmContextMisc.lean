@@ -125,7 +125,7 @@ def miscFeatureResponse (received supported : Bool) : MiscResponse :=
 @[req "REQ-29502-5.2.2.3.6-007" "REQ-29502-5.2.2.3.6-008"]
 def miscActivationResponse (canActivate : Bool) : MiscResponse :=
   if canActivate then
-    { status := 200, upState := some .activating, n2Information := some "assign-resources" }
+    { status := 200, upState := some .activating, n2Information := some "PDU_RES_SETUP_REQ" }
   else
     { status := 200, upState := some .deactivated, cause := some .insufficientUpResources }
 
@@ -138,10 +138,10 @@ def miscQosModifyRequest (n2 : String) : MiscRequest :=
 @[req "REQ-29502-5.2.2.3.7-004" "REQ-29502-5.2.2.3.7-005" "REQ-29502-5.2.2.3.7-006" "REQ-29502-5.2.2.3.7-007"]
 def miscQosModifyResponse (canSwitch : Bool) (ok failed : List Nat) : MiscResponse :=
   if canSwitch then
-    { status := 200, n2Information := some "modify-confirm",
+    { status := 200, n2Information := some "PDU_RES_MOD_CFM",
       successfulQfis := ok, failedQfis := failed }
   else
-    { status := 500, n2Information := some "modify-unsuccessful" }
+    { status := 500, n2Information := some "PDU_RES_MOD_IND_FAIL" }
 
 /-- Identify an EPS to 5GS handover using N26 and the base handover procedure. -/
 @[req "REQ-29502-5.2.2.3.8.1-001" "REQ-29502-5.2.2.3.8.2-001"]
@@ -191,7 +191,7 @@ def miscMapEpsBearers (associations : List (String × Nat)) (bearers : List Stri
 /-- Produce direct or indirect forwarding tunnel information in the success response. -/
 @[req "REQ-29502-5.2.2.3.9.2-006" "REQ-29502-5.2.2.3.9.2-007" "REQ-29502-5.2.2.3.9.2-008" "REQ-29502-5.2.2.3.9.2-009"]
 def miscEpsForwardingResponse (indirect : Bool) (tunnel : String) : MiscResponse :=
-  { status := 200, n2Information := some "handover-command",
+  { status := 200, n2Information := some "HANDOVER_CMD",
     n2TunnelInformation := some (if indirect then "CN-UPF:" ++ tunnel else "E-UTRAN:" ++ tunnel) }
 
 /-- Return an error when SMF forwarding setup cannot proceed. -/

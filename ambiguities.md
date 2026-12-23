@@ -7306,6 +7306,20 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-23
 
+### AMB-2651208: API version of the Media AS configuration APIs
+
+- **TS / clause**: TS 26.512, clauses 9.2.2, 9.3.2, 9.4.2, 9.5.2 and the OpenAPI files
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the clauses set `{apiVersion}` to `v1`, while the OpenAPI files of the four M3
+  configuration APIs declare the server `{apiRoot}/3gpp-mas-configuration/v3`.
+- **Interpretation chosen**: `v1`, the value written in the clauses.
+- **Alternatives**: `v3` of the OpenAPI files.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS26512.M3.basePath`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
 ## AMB-2455401
 
 - **TS / clause**: TS 24.554 clause 10.3.7.15
@@ -7734,6 +7748,22 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29562.Sdm.RepoHss.follows`, `FiveGLean.TS29562.Sdm.repositoryPut`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-2956209: URI of the IMS service level trace information resource
+
+- **TS / clause**: TS 29.562, clauses 6.2.3.1 and 6.2.3.14.2, OpenAPI file Nhss_imsSDM
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the resource is written `service-level-trace-info` in the resource table,
+  `service-trace-level-information` in clause 6.2.3.14.2 and `service-level-trace-information`
+  in the OpenAPI file.
+- **Interpretation chosen**: `service-level-trace-information`, the OpenAPI file, which is what
+  an implementation is generated from.
+- **Alternatives**: the two other spellings.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.resource_c6_2_3_14_2`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
 
 ### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
 

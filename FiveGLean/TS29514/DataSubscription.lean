@@ -26,10 +26,10 @@ namespace SubscReqData
 
 @[req "REQ-29514-5.6.2.6-001"]
 def congestionAndRate : R := permitted "reqQosMonParams" (F "feature:EnQoSMon")
-  ["ulCongestion", "dlCongestion", "ulDataRate", "dlDataRate"]
+  ["UPLINK_CONGESTION", "DOWNLINK_CONGESTION", "UPLINK_DATA_RATE", "DOWNLINK_DATA_RATE"]
 @[req "REQ-29514-5.6.2.6-002"]
 def availableBitrate : R := permitted "reqQosMonParams" (F "feature:EnQoSMon_v2")
-  ["ulAvailableBitrate", "dlAvailableBitrate"]
+  ["UPLINK_AVAILABLE_BITRATE", "DOWNLINK_AVAILABLE_BITRATE"]
 @[req "REQ-29514-5.6.2.6-003"]
 def reqParams : R := shall "reqQosMonParams" (F "event:QOS_MONITORING")
 @[req "REQ-29514-5.6.2.6-004"]
@@ -96,10 +96,10 @@ namespace SubscReqDataRm
 
 @[req "REQ-29514-5.6.2.25-001"]
 def congestionAndRate : R := permitted "reqQosMonParams" (F "feature:EnQoSMon")
-  ["ulCongestion", "dlCongestion", "ulDataRate", "dlDataRate", "null"]
+  ["UPLINK_CONGESTION", "DOWNLINK_CONGESTION", "UPLINK_DATA_RATE", "DOWNLINK_DATA_RATE", "null"]
 @[req "REQ-29514-5.6.2.25-002"]
 def availableBitrate : R := permitted "reqQosMonParams" (F "feature:EnQoSMon_v2")
-  ["ulAvailableBitrate", "dlAvailableBitrate"]
+  ["UPLINK_AVAILABLE_BITRATE", "DOWNLINK_AVAILABLE_BITRATE"]
 @[req "REQ-29514-5.6.2.25-003"]
 def reqParams : R := permitted "reqQosMonParams" (F "event:QOS_MONITORING")
 /-- `reqQosMonParams` may be removed (null) only with the EnQoSMon feature. -/

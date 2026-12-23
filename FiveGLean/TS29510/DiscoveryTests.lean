@@ -18,7 +18,7 @@ def amf1 : NfProfile :=
     nfStatus := .registered
     nfServices := ["namf-comm", "namf-evts"]
     customInfo := some "amf-custom"
-    other := [("ipv4Addresses", "10.0.0.1"), ("taiList", "t1"), ("authRules", "r1")] }
+    other := [("ipv4Addresses", "10.0.0.1"), ("taiList", "t1"), ("allowedNfTypes", "AMF")] }
 
 def amf2 : NfProfile :=
   { nfInstanceId := "22222222-2222-4222-8222-222222222222"
@@ -117,16 +117,16 @@ def cachedAmf : CachedResult :=
 #guard (discStep baseDisc (.nfDiscover qAmf)).2.code == 200
 #guard (discStep baseDisc (.nfDiscover qAmf true true true)).2.code == 400
 #guard (discStep baseDisc (.nfDiscover qAmf false false true)).2
-  == discProblem 400 "INVALID_CLIENT"
+  == discProblem 400 (some "INVALID_CLIENT")
 #guard (discStep { baseDisc with allowedNfTypes := some ["SMF"] } (.nfDiscover qAmf)).2.code == 403
 #guard (discStep { baseDisc with rejectUnauthorizedComplete := true }
   (.nfDiscover { qAmf with requestCompleteProfile := true } false true false)).2.code == 403
 
--- unauthorized complete profile falls back to stripping authRules when rejectUnauthorizedComplete = false
+-- unauthorized complete profile falls back to stripping the authorization attributes when rejectUnauthorizedComplete = false
 #guard match (doNfDiscover baseDisc { qAmf with requestCompleteProfile := true } false true false).body with
   | .searchResult r =>
     r.nfInstances.all (fun p => p.customInfo == some "amf-custom" &&
-      (kvFind p.other "authRules").isNone)
+      (kvFind p.other "allowedNfTypes").isNone)
   | _ => false
 
 -- ignored unsupported query parameters and Enh-NF-Discovery map
@@ -140,7 +140,7 @@ def cachedAmf : CachedResult :=
   | _ => false
 
 -- inter-PLMN discovery: missing target-plmn-list, OAuth2 check, IP stripping, query capping
-#guard (doInterPlmnDiscover baseDisc qAmf).2 == (discProblem 400 "MISSING_TARGET_PLMN_LIST").2
+#guard (doInterPlmnDiscover baseDisc qAmf).2 == (discProblem 400 (some "MANDATORY_QUERY_PARAM_MISSING")).2
 #guard (doInterPlmnDiscover
   { baseDisc with interPlmn := { baseDisc.interPlmn with oauth2Required := true } }
   { qAmf with targetPlmnList := [plmnPartner] } false).code == 401

@@ -80,7 +80,7 @@ def tscaiUpdate : Duty := cMay (F "TimeSensitiveNetworking") "update TSCAI input
 @[req "REQ-29514-4.2.3.24-002"]
 def tscaiPatch : Duty := cShall (F "tscUpdate") "use HTTP PATCH"
 @[req "REQ-29514-4.2.3.24-003"]
-def newTscStream : R := permitted "tsnQos+tscaiInput" (F "newTscStream")
+def newTscStream : R := permitted "tsnQos+tscaiInputUl+tscaiInputDl" (F "newTscStream")
 @[req "REQ-29514-4.2.3.24-004"]
 def updatedTsc : R := permitted "tscaiInputUl|tscaiInputDl|tsnQos" (F "existingTscStream")
 /-- Removing the media component entry of a stream deletes its TSC information. -/

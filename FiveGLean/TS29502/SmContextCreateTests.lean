@@ -185,7 +185,7 @@ private def outEpsHo : SmCreateOutput :=
 #guard (match outEpsHo.response with
   | .created _ _ body =>
       body.hoState == some .preparing &&
-      body.n2SmInfo == some (.handoverRequestTransfer true "HO_REQ") &&
+      body.n2SmInfo == some (.handoverRequestTransfer true "PDU_RES_SETUP_REQ") &&
       body.udmGroupId == some "udm-grp-1" &&
       body.pcfGroupId == some "pcf-grp-1"
   | _ => false)
@@ -203,7 +203,7 @@ private def outXnFail : SmCreateOutput :=
 
 #guard outXnFail.response.status == 403
 #guard (match outXnFail.response with
-  | .error _ e => e.n2SmInfo == some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_FAILED")
+  | .error _ e => e.n2SmInfo == some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_REQ_FAIL")
   | _ => false)
 
 private def outRegRanUnchanged : SmCreateOutput :=
