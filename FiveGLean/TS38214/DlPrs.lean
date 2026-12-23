@@ -54,8 +54,7 @@ structure DlPrsLayer where
 
 /-- The supported spacings are those of TS 38.211 Table 4.2-1 without 240, 480 and
 960 kHz. -/
-@[req "REQ-38214-5.1.6.5-007" "REQ-38214-5.1.6.5-009" "REQ-38214-5.1.6.5-010"
-  "REQ-38214-5.1.6.5-012"]
+@[req "REQ-38214-5.1.6.5-009" "REQ-38214-5.1.6.5-012"]
 def prsScsOk (scsKhz : Nat) (extendedCp : Bool) : Bool :=
   [15, 30, 60, 120].contains scsKhz && (!extendedCp || scsKhz == 60)
 
@@ -68,21 +67,28 @@ def prsLayerCommonOk (l : DlPrsLayer) : Bool :=
     l.sets.all fun s => l.sets.all fun t =>
       s.combSize == t.combSize && s.bandwidthPrbs == t.bandwidthPrbs && s.startPrb == t.startPrb
 
+/-- In an accepted layer all resource sets have the same bandwidth and start PRB. -/
+@[req "REQ-38214-5.1.6.5-047" "REQ-38214-5.1.6.5-050"]
+theorem prsLayerCommonOk_sets (l : DlPrsLayer) (h : prsLayerCommonOk l = true) :
+    ∀ s ∈ l.sets, ∀ t ∈ l.sets,
+      s.bandwidthPrbs = t.bandwidthPrbs ∧ s.startPrb = t.startPrb := by
+  intro s hs t ht
+  simp only [prsLayerCommonOk, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at h
+  exact ⟨(h.2 s hs t ht).1.2, (h.2 s hs t ht).2⟩
+
 /-- A layer is a collection of one or more sets, each with one or more resources. -/
-@[req "REQ-38214-5.1.6.5-002" "REQ-38214-5.1.6.5-004" "REQ-38214-5.1.6.5-006"
-  "REQ-38214-5.1.6.5-025"]
+@[req "REQ-38214-5.1.6.5-002" "REQ-38214-5.1.6.5-006" "REQ-38214-5.1.6.5-025"]
 def prsLayerShapeOk (l : DlPrsLayer) : Bool :=
   !l.sets.isEmpty && l.sets.all fun s => !s.resources.isEmpty
 
 /-- Bandwidth between 24 and 272 PRBs in steps of 4; start PRB 0 to 2176. -/
-@[req "REQ-38214-5.1.6.5-046" "REQ-38214-5.1.6.5-047" "REQ-38214-5.1.6.5-049"
-  "REQ-38214-5.1.6.5-050"]
+@[req "REQ-38214-5.1.6.5-046" "REQ-38214-5.1.6.5-049"]
 def prsBandwidthOk (s : DlPrsSet) : Bool :=
   decide (24 ≤ s.bandwidthPrbs ∧ s.bandwidthPrbs ≤ 272) && s.bandwidthPrbs % 4 == 0 &&
     decide (s.startPrb ≤ 2176)
 
 /-- `T_per ∈ 2^μ · {4, …, 10240}` slots, the same for all resources of a set. -/
-@[req "REQ-38214-5.1.6.5-027" "REQ-38214-5.1.6.5-028"]
+@[req "REQ-38214-5.1.6.5-027"]
 def prsPeriodOk (mu period : Nat) : Bool :=
   decide (mu ≤ 3) &&
     [4, 5, 8, 10, 16, 20, 32, 40, 64, 80, 160, 320, 640, 1280, 2560, 5120, 10240].any
@@ -101,8 +107,7 @@ def prsDurationOk (instanceSlots periodSlots : Nat) : Bool := decide (instanceSl
 
 /-- Resource IDs are unique within a set, and `(dl-PRS-ID, set ID, resource ID)`
 identifies a resource. -/
-@[req "REQ-38214-5.1.6.5-017" "REQ-38214-5.1.6.5-042" "REQ-38214-5.1.6.5-053"
-  "REQ-38214-5.1.6.5-054"]
+@[req "REQ-38214-5.1.6.5-054"]
 def prsResourceIdsOk (s : DlPrsSet) : Bool := decide (s.resources.map (·.id)).Nodup
 
 theorem prsResource_unique (s : DlPrsSet) (h : prsResourceIdsOk s = true)
@@ -126,7 +131,7 @@ theorem prsResource_unique (s : DlPrsSet) (h : prsResourceIdsOk s = true)
 
 /-- The slot of a resource is the set offset plus the resource offset, in the period;
 repetitions are `timeGap` slots apart. -/
-@[req "REQ-38214-5.1.6.5-032" "REQ-38214-5.1.6.5-058"]
+@[req "REQ-38214-5.1.6.5-032" "REQ-38214-5.1.6.5-058" "REQ-38214-5.1.6.5-028"]
 def prsResourceSlot (s : DlPrsSet) (r : DlPrsResource) (instance_ rep : Nat) : Nat :=
   instance_ * s.periodSlots + s.periodOffset + r.slotOffset + rep * (s.timeGap.getD 1)
 
@@ -154,8 +159,7 @@ structure PrsMuting where
   deriving Repr
 
 /-- Whether repetition `rep` of instance `n` is transmitted. -/
-@[req "REQ-38214-5.1.6.5-036" "REQ-38214-5.1.6.5-037" "REQ-38214-5.1.6.5-039"
-  "REQ-38214-5.1.6.5-040"]
+@[req "REQ-38214-5.1.6.5-036" "REQ-38214-5.1.6.5-037" "REQ-38214-5.1.6.5-040"]
 def prsTransmitted (m : PrsMuting) (n rep : Nat) : Bool :=
   (match m.option1 with
     | none => true
@@ -176,6 +180,18 @@ def prsMutingOk (m : PrsMuting) (repetition : Nat) : Bool :=
     (match m.option2 with
     | none => true
     | some b => b.length == repetition)
+
+/-- With `dl-PRS-MutingOption2` the bitmap has one bit per repetition, and a repetition
+is transmitted only if its bit is set. -/
+@[req "REQ-38214-5.1.6.5-039"]
+theorem prsTransmitted_option2 (m : PrsMuting) (n rep repetition : Nat) (b : List Bool)
+    (h : m.option2 = some b) (hok : prsMutingOk m repetition = true) :
+    b.length = repetition ∧ (prsTransmitted m n rep = true → b.getD rep false = true) := by
+  refine ⟨?_, fun ht => ?_⟩
+  · simp only [prsMutingOk, h, Bool.and_eq_true, beq_iff_eq] at hok
+    exact hok.2
+  · simp only [prsTransmitted, h, Bool.and_eq_true] at ht
+    exact ht.2
 
 /-- Periodicity times bit repetition times bitmap size is at most `2^μ · 10240`. -/
 @[req "REQ-38214-5.1.6.5-029"]
@@ -201,7 +217,7 @@ structure ServingCellIds where
 
 /-- The DL PRS is assumed from a serving cell when an identity is provided and every
 provided field matches; otherwise it is assumed not to be. -/
-@[req "REQ-38214-5.1.6.5-018" "REQ-38214-5.1.6.5-019" "REQ-38214-5.1.6.5-020"]
+@[req "REQ-38214-5.1.6.5-019" "REQ-38214-5.1.6.5-020"]
 def prsFromServingCell (p : PrsId) (c : ServingCellIds) : Bool :=
   (p.physCellId.isSome || p.cellGlobalId.isSome) &&
     p.physCellId.all (· == c.physCellId) && p.cellGlobalId.all (· == c.cellGlobalId) &&
@@ -211,11 +227,14 @@ theorem prsFromServingCell_noIds (p : PrsId) (c : ServingCellIds) (h1 : p.physCe
     (h2 : p.cellGlobalId = none) : prsFromServingCell p c = false := by
   simp [prsFromServingCell, h1, h2]
 
-/-- A DL PRS of a serving cell may be assumed from the cell of its SS/PBCH block; else
-from the non-serving cell with the same PCI in the same band. -/
+/-- Sharing a cell with an SS/PBCH block. If the PRS is from a serving cell, the block
+must be the one defining that cell; otherwise the block is of a non-serving cell of the
+same band with the PCI of `nr-PhysCellID`. -/
 @[req "REQ-38214-5.1.6.5-021" "REQ-38214-5.1.6.5-022"]
-def prsSameCellAsSsb (p : PrsId) (servingSsb : Bool) (ssbPci : Nat) (sameBand : Bool) : Bool :=
-  servingSsb || (p.physCellId == some ssbPci && sameBand)
+def prsSameCellAsSsb (p : PrsId) (prsFromServing ssbDefinesThatCell ssbFromNonServing : Bool)
+    (ssbPci : Nat) (sameBand : Bool) : Bool :=
+  if prsFromServing then ssbDefinesThatCell
+  else ssbFromNonServing && p.physCellId == some ssbPci && sameBand
 
 /-- The QCL source of a DL PRS resource. -/
 inductive PrsQclSource where
@@ -228,8 +247,7 @@ inductive PrsQclSource where
 
 /-- A configured source is admissible: a PRS source has the same `dl-PRS-ID`, and a
 `typeD` PRS source gives its set and resource IDs. -/
-@[req "REQ-38214-5.1.6.5-060" "REQ-38214-5.1.6.5-061" "REQ-38214-5.1.6.5-117"
-  "REQ-38214-5.1.6.5-118"]
+@[req "REQ-38214-5.1.6.5-061" "REQ-38214-5.1.6.5-117"]
 def prsQclOk (dlPrsId : Nat) : PrsQclSource → Bool
   | .prsTypeD i _ _ => i == dlPrsId
   | .ssb c d _ => c || d
@@ -247,7 +265,6 @@ structure PrsReference where
 
 /-- The reference the UE uses; the resources of a different one must belong to one
 set. -/
-@[req "REQ-38214-5.1.6.5-064" "REQ-38214-5.1.6.5-067" "REQ-38214-5.1.6.5-068"]
 def prsUsedReference (indicated chosen : PrsReference) : PrsReference :=
   if chosen.dlPrsId == indicated.dlPrsId then chosen else indicated
 
@@ -284,13 +301,24 @@ inductive PrsQuantity where
 
 /-- Maximum number of measurements per `dl-PRS-ID` (per pair for RSTD): 4 RSTD, 24
 RSRP, 24 RSRPP, 4 UE Rx-Tx. -/
-@[req "REQ-38214-5.1.6.5-085" "REQ-38214-5.1.6.5-088" "REQ-38214-5.1.6.5-091"
-  "REQ-38214-5.1.6.5-105"]
+@[req "REQ-38214-5.1.6.5-088" "REQ-38214-5.1.6.5-091"]
 def PrsQuantity.maxPerId : PrsQuantity → Nat
   | .rstd => 4
   | .rsrp => 24
   | .rsrpp => 24
   | .rxTx => 4
+
+/-- At most 4 RSTD measurements per pair of `dl-PRS-ID`, each between a different pair
+of resources or resource sets. -/
+@[req "REQ-38214-5.1.6.5-085"]
+def prsRstdReportOk (resourcePairs : List (Nat × Nat)) : Bool :=
+  decide (resourcePairs.length ≤ 4) && decide resourcePairs.Nodup
+
+/-- At most 4 UE Rx-Tx time difference measurements for one configured SRS resource or
+resource set, each for one received DL PRS resource or resource set. -/
+@[req "REQ-38214-5.1.6.5-105"]
+def prsRxTxReportOk (receivedPrsPerMeasurement : List Nat) : Bool :=
+  decide (receivedPrsPerMeasurement.length ≤ 4)
 
 /-- A report respects the limit of its quantity. -/
 def prsReportOk (q : PrsQuantity) (measurements : List Int) : Bool :=
@@ -308,14 +336,16 @@ filter when every reported beam index has at least 2 of them. -/
 def prsRxBeamIndexOk (indices : List Nat) : Bool :=
   indices.all fun i => decide (2 ≤ indices.count i)
 
-/-- Up to 8 additional paths are reported with timing relative to the reference
-path, with the first path's RSRPP. -/
+/-- The RSRPP of the first path and up to 8 additional paths, each given as timing
+(relative to the reference path), quality and RSRPP. -/
 @[req "REQ-38214-5.1.6.5-107" "REQ-38214-5.1.6.5-108" "REQ-38214-5.1.6.5-109"]
-def prsPathTimings (reference : Int) (paths : List Int) : List Int :=
-  (paths.take 8).map (· - reference)
+def prsPathReport (reference firstPathRsrpp : Int) (paths : List (Int × Nat × Int)) :
+    Int × List (Int × Nat × Int) :=
+  (firstPathRsrpp, (paths.take 8).map fun p => (p.1 - reference, p.2))
 
-theorem prsPathTimings_length (r : Int) (p : List Int) : (prsPathTimings r p).length ≤ 8 := by
-  simp [prsPathTimings]; omega
+theorem prsPathReport_length (r f : Int) (p : List (Int × Nat × Int)) :
+    (prsPathReport r f p).2.length ≤ 8 := by
+  simp [prsPathReport]; omega
 
 /-- LoS/NLoS indicators: soft values in tenths or hard values. -/
 @[req "REQ-38214-5.1.6.5-116"]
@@ -324,8 +354,6 @@ def losIndicatorOk (hard : Bool) (tenths : Nat) : Bool :=
 
 /-- Each RSRP, RSRPP or positioning measurement carries a time stamp: SFN and slot
 of the reference. -/
-@[req "REQ-38214-5.1.6.5-075" "REQ-38214-5.1.6.5-076" "REQ-38214-5.1.6.5-077"
-  "REQ-38214-5.1.6.5-151"]
 structure PrsMeasurement where
   quantity : PrsQuantity
   value : Int
@@ -349,12 +377,25 @@ def tegOk (margin : Int) (errors : List Int) : Bool :=
 
 /-- At most 4 measurements with different DL PRS resources per TEG and `dl-PRS-ID`,
 and at most 8 TEGs for one resource. -/
-@[req "REQ-38214-5.1.6.5-156" "REQ-38214-5.1.6.5-163" "REQ-38214-5.1.6.5-166"]
+@[req "REQ-38214-5.1.6.5-156" "REQ-38214-5.1.6.5-163" "REQ-38214-5.1.6.5-166"
+  "REQ-38214-5.1.6.5.3-006"]
 def tegMeasurementsOk (perTegPerId : List Nat) : Bool := perTegPerId.all (· ≤ 4)
 
 /-- A resource measured with different TEGs uses at most 8 of them. -/
-@[req "REQ-38214-5.1.6.5-159" "REQ-38214-5.1.6.5-168" "REQ-38214-5.1.6.5-170"]
+@[req "REQ-38214-5.1.6.5-168"]
 def tegPerResourceOk (tegIds : List Nat) : Bool := decide (tegIds.eraseDups.length ≤ 8)
+
+/-- RSTD measurements of one resource use at most 8 Rx TEGs and one same reference;
+each entry is (TEG, reference). -/
+@[req "REQ-38214-5.1.6.5-159"]
+def rstdTegsPerResourceOk (measurements : List (Nat × Nat)) : Bool :=
+  decide ((measurements.map (·.1)).eraseDups.length ≤ 8) &&
+    measurements.all fun a => measurements.all fun b => a.2 == b.2
+
+/-- UE Rx-Tx measurements with one same UE Tx TEG use at most 8 UE RxTx TEGs. -/
+@[req "REQ-38214-5.1.6.5-170"]
+def rxTxTegsWithOneTxTegOk (rxTxTegIds : List Nat) : Bool :=
+  decide (rxTxTegIds.eraseDups.length ≤ 8)
 
 /-! ### Processing window -/
 
@@ -416,7 +457,7 @@ def prsDropDecision (w : PrsWindowType) (higherPriorityOther : Bool) (lead n2 : 
   else .mayKeepPrs
 
 /-- At most 4 activated windows, none overlapping in time. -/
-@[req "REQ-38214-5.1.6.5-125" "REQ-38214-5.1.6.5-179"]
+@[req "REQ-38214-5.1.6.5-179"]
 def prsWindowsOk (windows : List (Nat × Nat)) : Bool :=
   decide (windows.length ≤ 4) &&
     decide (windows.Pairwise fun a b => a.2 ≤ b.1 ∨ b.2 ≤ a.1)
@@ -429,7 +470,7 @@ def prsMeasuredWithoutGap (inBwp sameNumerology inWindow : Bool) (rxDiff maxRxDi
   inBwp && sameNumerology && inWindow && decide (rxDiff ≤ maxRxDiff)
 
 /-- With a measurement gap the PRS may be outside the BWP or use another numerology. -/
-@[req "REQ-38214-5.1.6.5-078" "REQ-38214-5.1.6.5-079"]
+@[req "REQ-38214-5.1.6.5-078"]
 def prsNeedsGap (inBwp sameNumerology : Bool) : Bool := !(inBwp && sameNumerology)
 
 /-- The first slot after `n + 3 N_slot^subframe,μ` in which a gap or processing window
@@ -439,7 +480,7 @@ def prsActivationSlot (n mu : Nat) : Nat := n + 3 * 2 ^ mu + 1
 
 /-- In RRC_INACTIVE and RRC_IDLE other DL signals come before PRS; inside the initial
 BWP the PRS has its SCS and CP. -/
-@[req "REQ-38214-5.1.6.5-173" "REQ-38214-5.1.6.5-176"]
+@[req "REQ-38214-5.1.6.5-176"]
 def prsIdleConfigOk (insideInitialBwp : Bool) (scs bwpScs : Nat) (ecp bwpEcp : Bool) : Bool :=
   !insideInitialBwp || (scs == bwpScs && ecp == bwpEcp)
 
@@ -488,10 +529,14 @@ theorem prsBefore_total (a b : PrsCandidate) : (prsBefore a b || prsBefore b a) 
     omega
 
 /-- The candidates in priority order. -/
-@[req "REQ-38214-5.1.6.5-135" "REQ-38214-5.1.6.5-137" "REQ-38214-5.1.6.5-138"
-  "REQ-38214-5.1.6.5-140"]
+@[req "REQ-38214-5.1.6.5-135" "REQ-38214-5.1.6.5-137" "REQ-38214-5.1.6.5-140"]
 def prsPriorityOrder (l : List PrsCandidate) : List PrsCandidate :=
   (l.mergeSort prsBefore).take 64
+
+/-- At most 2 resource sets per `dl-PRS-ID`, in priority order. -/
+@[req "REQ-38214-5.1.6.5-138"]
+def prsSetPriorityOrder (l : List PrsCandidate) : List PrsCandidate :=
+  (l.mergeSort prsBefore).take 2
 
 theorem prsPriorityOrder_length (l : List PrsCandidate) : (prsPriorityOrder l).length ≤ 64 := by
   simp [prsPriorityOrder]; omega
@@ -501,7 +546,7 @@ theorem prsPriorityOrder_length (l : List PrsCandidate) : (prsPriorityOrder l).l
 /-- Type 1 duration (symbol level buffering): the sum over slots of the smallest
 interval of symbols covering the potential PRS symbols, in the unit of the slot
 occupancies. -/
-@[req "REQ-38214-5.1.6.5-143" "REQ-38214-5.1.6.5-144" "REQ-38214-5.1.6.5-149"]
+@[req "REQ-38214-5.1.6.5-149"]
 def prsDurationType1 (slots : List (List Nat)) : Nat :=
   (slots.map fun s => match s.min?, s.max? with
     | some a, some b => b + 1 - a
@@ -509,17 +554,17 @@ def prsDurationType1 (slots : List (List Nat)) : Nat :=
 
 /-- Type 2 duration (slot level buffering): `|S| / 2^μ` milliseconds, given here in
 slots of 15 kHz as a pair `(numerator, denominator)`. -/
-@[req "REQ-38214-5.1.6.5-145" "REQ-38214-5.1.6.5-148"
-  "REQ-38214-5.1.6.5-150"]
+@[req "REQ-38214-5.1.6.5-148" "REQ-38214-5.1.6.5-150"]
 def prsDurationType2 (slotsWithPrs : List Nat) (mu : Nat) : Nat × Nat :=
   (slotsWithPrs.eraseDups.length, 2 ^ mu)
 
 /-! ### Reduced capability, carrier phase and time windows -/
 
-/-- With receiver frequency hopping the requested bandwidth may exceed the UE's, in one
-gap instance in RRC_CONNECTED. -/
-@[req "REQ-38214-5.1.6.5.1-001" "REQ-38214-5.1.6.5.1-004"]
-def redCapHoppingGaps (connected : Bool) (hops : Nat) : Nat := if connected then 1 else hops
+/-- In RRC_CONNECTED all hops are received in a single instance of a configured
+measurement gap; nothing is stated for the other states. -/
+@[req "REQ-38214-5.1.6.5.1-004"]
+def redCapHoppingGapInstances (connected : Bool) : Option Nat :=
+  if connected then some 1 else none
 
 /-- One hop or several hops give one measurement; the report says which. -/
 @[req "REQ-38214-5.1.6.5.1-002" "REQ-38214-5.1.6.5.1-003"]
@@ -546,7 +591,7 @@ def phaseCountOk (nSample : Nat) (phases : Nat) : Bool :=
 
 /-- Measurement time windows: the indicated sets are from one layer with the same
 number per `dl-PRS-ID`. -/
-@[req "REQ-38214-5.1.6.5-181" "REQ-38214-5.1.6.5-182" "REQ-38214-5.1.6.5-183"]
+@[req "REQ-38214-5.1.6.5-183"]
 def prsTimeWindowOk (layersOfSets setsPerId : List Nat) : Bool :=
   decide (layersOfSets.eraseDups.length ≤ 1) && setsPerId.all fun n => setsPerId.all (· == n)
 
@@ -570,17 +615,17 @@ structure PrsLinkKey where
   sfn0Offset : Nat
   deriving DecidableEq, Repr
 
-/-- The sets of two or three layers are linked only when all these parameters agree;
+/-- The sets of two or three layers are linked only when all these parameters agree and
+the RE pattern of their resources is uniformly spaced across the layers;
 otherwise the UE does not assume aggregation or phase continuity. -/
-@[req "REQ-38214-5.1.6.5.3-001" "REQ-38214-5.1.6.5.3-002" "REQ-38214-5.1.6.5.3-003"
-  "REQ-38214-5.1.6.5.3-009"]
-def prsAggregationLinked (keys : List PrsLinkKey) : Bool :=
-  decide (2 ≤ keys.length ∧ keys.length ≤ 3) && keys.all fun a => keys.all (· == a)
+@[req "REQ-38214-5.1.6.5.3-002" "REQ-38214-5.1.6.5.3-003" "REQ-38214-5.1.6.5.3-009"]
+def prsAggregationLinked (keys : List PrsLinkKey) (uniformRePattern : Bool) : Bool :=
+  decide (2 ≤ keys.length ∧ keys.length ≤ 3) && (keys.all fun a => keys.all (· == a)) &&
+    uniformRePattern
 
 /-- Aggregated measurements: up to 4 per pair and per TEG, from 2 or 3 layers, with
 RSRP and RSRPP over the aggregated resources. -/
-@[req "REQ-38214-5.1.6.5.3-005" "REQ-38214-5.1.6.5.3-006" "REQ-38214-5.1.6.5.3-007"
-  "REQ-38214-5.1.6.5.3-008"]
+@[req "REQ-38214-5.1.6.5.3-007"]
 def prsAggregatedReportOk (measurements layers : Nat) : Bool :=
   decide (measurements ≤ 4) && decide (2 ≤ layers ∧ layers ≤ 3)
 

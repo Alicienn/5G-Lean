@@ -4,6 +4,12 @@ A procedure is *read in full* when the whole text of its clause was compared wit
 that implements it. This is a review of behaviour by reading; it is separate from the link
 validation registry (`docs/VALIDATION.md`), which judges `@[req]` links one by one.
 
+The links of `DeregConfig`, `NwServiceRequest` and `PduModification` written by others have been
+audited in the registry. The audit of the last two found two more wrong rules, now fixed: the
+indication that the SMF need not re-trigger belongs to the rejection of an unreachable UE, not to
+blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, not subtracted
+(TS 23.501 clause 5.44.3.4). Redundant transmission can now also be stopped on NWDAF analytics.
+
 ## Read in full (2026-12-23)
 
 | Clause | Procedure | Module | Result |
