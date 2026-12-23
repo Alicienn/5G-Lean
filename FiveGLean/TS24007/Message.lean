@@ -154,7 +154,6 @@ inductive ImperativeError where
 
 /-- A message too short to contain the complete imperative part leads to an
 "imperative message part error" (clause 11.2.3.3). -/
-@[req "REQ-24007-11.2.3.3-002"]
 def analyseImperative (ss : List IEShape) (body : Bytes) :
     Except ImperativeError (List ImpValue × Bytes) :=
   match decodeImperative ss body with
@@ -261,8 +260,7 @@ def IEShape.matchesIEI (s : IEShape) (b : UInt8) : Bool :=
 message description it designates, otherwise the unknown-IEI rule of the
 protocol family. The position of the IE plays no part, so an out-of-sequence
 IE is decoded with the format defined for its IEI (clause 11.2.4). -/
-@[req "REQ-24007-11.2.4-001" "REQ-24007-11.2.4-002" "REQ-24007-11.2.4-003"
-  "REQ-24007-11.2.4-004"]
+@[req "REQ-24007-11.2.4-002" "REQ-24007-11.2.4-004"]
 def classify (rule : IEIRule) (known : List IEShape) (b : UInt8) : IEKind :=
   match known.find? (·.matchesIEI b) |>.bind IEShape.kind? with
   | some k => k
@@ -352,7 +350,7 @@ def parseIEs (cls : UInt8 → IEKind) : Nat → Bytes → Except DecodeError (Li
 succession of IEs each containing an IEI, and is prepared for IEs not
 specified in the protocol specification (they are read with the format given
 by `cls`, normally `classify`, and returned for the caller to skip). -/
-@[req "REQ-24007-11.2.4-001" "REQ-24007-11.2.4-004"]
+@[req "REQ-24007-11.2.4-001"]
 def parseNonImperative (cls : UInt8 → IEKind) (bs : Bytes) : Except DecodeError (List RawIE) :=
   parseIEs cls bs.length bs
 
@@ -413,7 +411,6 @@ theorem parseNonImperative_encode (cls : UInt8 → IEKind) (ies : List RawIE)
 
 /-- The 'comprehension required' encoding: a type 4 IE whose IEI has bits 8
 to 5 equal to zero, or a type 6 IE whose IEI has bit 8 = 0 and bits 7 to 2 = 1. -/
-@[req "REQ-24007-11.2.5-010"]
 def comprehensionRequired : IEKind → UInt8 → Bool
   | .type4, b => field b 5 4 == 0
   | .type6, b => field b 8 1 == 0 && field b 2 6 == 63
@@ -438,7 +435,6 @@ theorem comprehensionRequired_type4 (b : UInt8) :
 /-! ## Presence requirements (clause 11.2.5) -/
 
 /-- Presence requirement of an IE in a message. -/
-@[req "REQ-24007-11.2.5-001" "REQ-24007-11.2.1.1-005"]
 inductive Presence where
   | M | C | O
   deriving Repr, DecidableEq
@@ -473,8 +469,7 @@ a C IE: `some true` when sufficient conditions for its presence are fulfilled,
 `some false` when sufficient conditions for its non-presence are fulfilled,
 `none` otherwise. Static conditions depend only on the content of the message,
 which is why their type only gives them the IEs of the message. -/
-@[req "REQ-24007-11.2.5-002" "REQ-24007-11.2.5-005" "REQ-24007-11.2.5-006"
-  "REQ-24007-11.2.5-008"]
+@[req "REQ-24007-11.2.5-005" "REQ-24007-11.2.5-006" "REQ-24007-11.2.5-008"]
 def diagnosePresence (d : IEDesc) (present : Bool) (staticCondition : Option Bool) :
     Option PresenceError :=
   match d.presence with
@@ -498,8 +493,7 @@ def isPresent (d : IEDesc) (ies : List RawIE) : Bool :=
 /-- Presence diagnoses for the non-imperative part of a received message.
 IEs with an unknown IEI play no part: their presence does not by itself lead
 to an error (clause 11.2.5). -/
-@[req "REQ-24007-11.2.5-002" "REQ-24007-11.2.5-005" "REQ-24007-11.2.5-006"
-  "REQ-24007-11.2.5-008" "REQ-24007-11.2.5-010"]
+@[req "REQ-24007-11.2.5-010"]
 def diagnoseNonImperative (descs : List IEDesc)
     (staticCondition : IEDesc → List RawIE → Option Bool) (ies : List RawIE) :
     List PresenceError :=
@@ -527,7 +521,6 @@ theorem unknown_IE_no_error (descs : List IEDesc)
 assigned so that the unknown-IEI rule gives their real format (clause 11.2.4:
 IEI assignment in TS 24.501 for UE policy delivery, TS 24.519, 24.587, 24.193,
 24.554, 24.572, 24.514, 24.577, and for EPS TS 24.334, shall comply). -/
-@[req "REQ-24007-11.2.4-006" "REQ-24007-11.2.4-007" "REQ-24007-11.2.4-008"]
 def IEIAssignmentComplies (rule : IEIRule) (s : IEShape) : Bool :=
   match s with
   | .tv1 i => rule.unknownKind (ofNibbles i 0) == .oneOctet
@@ -544,9 +537,8 @@ message description:
 * two IEs with the same IEI have the same format and, for type 3, the same
   length;
 * type 3 values have at least one octet. -/
-@[req "REQ-24007-11.2.3.3-001" "REQ-24007-11.2.5-003" "REQ-24007-11.2.5-004"
-  "REQ-24007-11.2.5-007" "REQ-24007-11.2.5-009" "REQ-24007-11.2.1.1.3-001"
-  "REQ-24007-11.2.4-009"]
+@[req "REQ-24007-11.2.3.3-001" "REQ-24007-11.2.5-003" "REQ-24007-11.2.5-007"
+  "REQ-24007-11.2.5-009" "REQ-24007-11.2.1.1.3-001"]
 def MessageDesc.WellFormed (m : MessageDesc) : Prop :=
   (∀ d ∈ m.imperative, d.presence = .M ∧ d.shape.format ∈ [.V, .LV, .LVE]) ∧
   (∀ d ∈ m.nonImperative, d.shape.format.hasIEI = true) ∧
@@ -558,9 +550,26 @@ def MessageDesc.WellFormed (m : MessageDesc) : Prop :=
 /-- Recommended design rule (clause 11.2.4): a message contains a single IE of
 a given IEI. Not part of `WellFormed`: a message may contain two or more IEs
 with equal IEI. -/
-@[req "REQ-24007-11.2.4-010" "REQ-24007-11.2.4-011"]
+@[req "REQ-24007-11.2.4-011"]
 def MessageDesc.SingleIEIPerIE (m : MessageDesc) : Prop :=
   (m.nonImperative.filterMap (·.shape.ieiOctet?)).Nodup
+
+/-- Clause 11.2.4: a message may contain two or more IEs with equal IEI: some
+well-formed description has them. -/
+@[req "REQ-24007-11.2.4-009"]
+theorem MessageDesc.wellFormed_allows_equal_IEI :
+    ∃ m : MessageDesc, m.WellFormed ∧ ¬ m.SingleIEIPerIE := by
+  refine ⟨⟨[], [⟨"a", .tlv 0x15, .O⟩, ⟨"b", .tlv 0x15, .O⟩]⟩, ?_, ?_⟩
+  · simp [MessageDesc.WellFormed, IEShape.WellFormed, IEShape.format, Format.hasIEI]
+  · simp [MessageDesc.SingleIEIPerIE, IEShape.ieiOctet?]
+
+/-- Clause 11.2.5: an IE of the non-imperative part may have presence
+requirement M: some well-formed description has one. -/
+@[req "REQ-24007-11.2.5-004"]
+theorem MessageDesc.wellFormed_allows_mandatory_nonImperative :
+    ∃ m : MessageDesc, m.WellFormed ∧ ∃ d ∈ m.nonImperative, d.presence = .M := by
+  refine ⟨⟨[], [⟨"a", .tlv 0x15, .M⟩]⟩, ?_, ⟨"a", .tlv 0x15, .M⟩, by simp, rfl⟩
+  simp [MessageDesc.WellFormed, IEShape.WellFormed, IEShape.format, Format.hasIEI]
 
 /-- In a well-formed description, a non-mandatory IE has an IEI
 (clause 11.2.1.1.3). -/
@@ -588,7 +597,7 @@ theorem complies_unknownKind (rule : IEIRule) (s : IEShape) (hs : IEIAssignmentC
 (`rank` gives the position of a known IEI; IEs without a rank are not
 ordered). An out-of-sequence IE is still decoded with the format of its IEI
 and does not by itself lead to an error. -/
-@[req "REQ-24007-11.2.4-012" "REQ-24007-11.2.5-010"]
+@[req "REQ-24007-11.2.4-012"]
 def outOfSequence (rank : UInt8 → Option Nat) (ies : List RawIE) : List RawIE :=
   (ies.foldl (fun (acc : Nat × List RawIE) ie =>
     match rank ie.firstOctet with
@@ -604,14 +613,12 @@ def dropUnnecessary (unnecessary : RawIE → Bool) (ies : List RawIE) : List Raw
 
 /-- IEs of the non-imperative part not known in the message, skipped by the
 receiver (clauses 11.2.4 and 11.4). -/
-@[req "REQ-24007-11.2.4-001" "REQ-24007-11.4-001"]
 def unknownIEs (descs : List IEDesc) (ies : List RawIE) : List RawIE :=
   ies.filter fun ie => !descs.any (·.shape.matchesIEI ie.firstOctet)
 
 /-- Unknown IEs encoded as 'comprehension required', when the protocol applies
 that scheme; the reaction is defined by the protocol specification
 (clause 11.2.5). -/
-@[req "REQ-24007-11.2.5-010"]
 def unknownComprehensionRequired (applyScheme : Bool) (cls : UInt8 → IEKind)
     (descs : List IEDesc) (ies : List RawIE) : List RawIE :=
   if applyScheme then
