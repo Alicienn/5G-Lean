@@ -43,7 +43,7 @@ def Request.valid (r : Request) : Bool :=
 
 /-- The request is sent on Sxb or N4 by the CP function, only when the UP
 function supports RESPS. -/
-@[req "REQ-29244-7.4.7.1-001" "REQ-29244-7.4.7.1-002"]
+@[req "REQ-29244-7.4.7.1-002"]
 def mayRequest (i : Session.Iface) (upSupportsResps : Bool) : Bool :=
   (i == .sxb || i == .n4) && upSupportsResps
 

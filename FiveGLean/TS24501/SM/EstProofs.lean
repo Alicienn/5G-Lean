@@ -138,6 +138,8 @@ theorem handleEvent_input_coh (cfg : Config) (hw : cfg.hooks.Wf) (s : TState UeS
   | reset e =>
     exact coh_same s ({ s.st with lockout := s.st.lockout.reset e }, [], []) hc
       ⟨rfl, rfl, rfl, rfl⟩
+  | otherSessions l =>
+    exact coh_same s ({ s.st with otherEbis := l }, [], []) hc ⟨rfl, rfl, rfl, rfl⟩
 
 /-- When T3580 expires while the transaction is pending (the timer has just stopped), the hook of
 clause 6.4.1.7 restores the coherence: either the transaction ends or T3580 is restarted. -/

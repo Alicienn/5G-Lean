@@ -488,7 +488,6 @@ theorem xnLoose_check :
 
 /-- N2 handover: for every message delay, a release timer of at least three delays plus one tick
 keeps the end marker ahead of the release. -/
-@[req "REQ-23502-4.9.1.3.3-007" "REQ-23502-4.9.1.3.3-009" "REQ-23502-4.9.1.3.3-011"]
 theorem n2Handover_timed {delay duration k : Nat} (hd : 3 * delay + 1 ≤ duration) {t : Timed}
     (h : Explore.Steps (Timed.succ n2Guard duration delay) (.ofConfig n2HandoverStart) k t) :
     safe t.nodes = true ∧ t.late = false ∧ none ∉ Timed.succ n2Guard duration delay t ∧
@@ -497,7 +496,6 @@ theorem n2Handover_timed {delay duration k : Nat} (hd : 3 * delay + 1 ≤ durati
     (by decide) h
 
 /-- Xn handover: the same with four delays. -/
-@[req "REQ-23502-4.9.1.3.3-011"]
 theorem xnHandover_timed {delay duration k : Nat} (hd : 4 * delay + 1 ≤ duration) {t : Timed}
     (h : Explore.Steps (Timed.succ xnGuard duration delay) (.ofConfig xnHandoverStart) k t) :
     safe t.nodes = true ∧ t.late = false ∧ none ∉ Timed.succ xnGuard duration delay t ∧

@@ -89,8 +89,7 @@ def jobFor : Activation → Option JobType
   | .trace => none
 
 /-- Triggering events and interfaces are not sent. -/
-@[req "REQ-29244-5.15A.2-003" "REQ-29244-5.15A.3-007" "REQ-29244-5.15A.2-002"
-  "REQ-29244-5.15A.3-006"]
+@[req "REQ-29244-5.15A.2-002" "REQ-29244-5.15A.3-006"]
 def traceFor (mcc mnc id depth collector : Nat) : TraceInfo :=
   { mcc := mcc, mnc := mnc, traceId := id, depth := depth, collector := collector }
 
@@ -107,7 +106,7 @@ structure Session where
 
 /-- Activation through establishment or modification; streaming reporting may
 carry the collector URI; at most one configuration per session. -/
-@[req "REQ-29244-5.15A.2-005" "REQ-29244-5.15A.2-007" "REQ-29244-5.15A.3-002"]
+@[req "REQ-29244-5.15A.2-007"]
 def activate (s : Session) (t : Option TraceInfo) (c : Config) (uri : Option String) : Session :=
   { s with trace := t.orElse fun _ => s.trace, config := some c, collectorUri := uri }
 
@@ -117,7 +116,7 @@ theorem activate_uri (s : Session) (t : Option TraceInfo) (c : Config) (u : Opti
 
 /-- Deactivations: a null length Trace Information ends the measurement (and, with
 both, the trace); a null length configuration keeps the trace. -/
-@[req "REQ-29244-5.15A.2-006" "REQ-29244-5.15A.3-004" "REQ-29244-5.15A.3-009"]
+@[req "REQ-29244-5.15A.2-006" "REQ-29244-5.15A.3-004" "REQ-29244-5.15A.3-009" "REQ-29244-5.15-004"]
 def deactivate (s : Session) (nullTrace nullConfig : Bool) : Session :=
   if nullTrace then { s with trace := none, config := none }
   else if nullConfig then { s with config := none } else s
@@ -154,7 +153,7 @@ def MeasurementSrr.valid (r : MeasurementSrr) (timePeriod : Nat) : Bool :=
 /-- Measurement runs when both the configuration and the SRR are present; the
 configuration is kept while waiting. Results go to the trace collection
 entity. -/
-@[req "REQ-29244-5.15A.1-015" "REQ-29244-5.15A.1-016"]
+@[req "REQ-29244-5.15A.1-015"]
 def measuring (s : Session) : Bool := s.config.isSome && s.qosSrr
 
 /-- Stopping removes the configuration and the delay monitoring. -/
@@ -198,7 +197,6 @@ def interworking (cnTl tsnDeployed : Bool) : Bool := cnTl && tsnDeployed
 /-! ## UPF event subscription (5.40) -/
 
 /-- A UPF with UPSBIES is given the DNN and S-NSSAI. -/
-@[req "REQ-29244-5.40-002"]
 def eventContext (upsbies : Bool) (dnn snssai : Nat) : Option (Nat × Nat) :=
   if upsbies then some (dnn, snssai) else none
 
@@ -301,8 +299,7 @@ inductive RuleUpdate where
   deriving Repr
 
 /-- Apply a rule update; others stay. -/
-@[req "REQ-29244-5.41.2-024" "REQ-29244-5.41.2-025" "REQ-29244-5.41.2-026"
-  "REQ-29244-5.41.2-027"]
+@[req "REQ-29244-5.41.2-025" "REQ-29244-5.41.2-026" "REQ-29244-5.41.2-027"]
 def applyRules (l : List Rule) : RuleUpdate → List Rule
   | .put r => upsert (·.id) l r.id (some r)
   | .delete i => upsert (·.id) l i none
@@ -321,7 +318,7 @@ id, URI, correlation id and optional wait time. -/
 def reportingIds (l : List Reporting) : Bool := decide (l.map (·.endpoint)).Nodup
 
 /-- A delay tolerant report needs the reporting time information. -/
-@[req "REQ-29244-5.41.3-005" "REQ-29244-5.41.3-010"]
+@[req "REQ-29244-5.41.3-010"]
 def reportingValid (urgencyDelayTolerant : Bool) (r : Reporting) : Bool :=
   !r.uri.isEmpty && (!urgencyDelayTolerant || r.delayTolerant.isSome)
 
@@ -346,7 +343,7 @@ inductive PfdResult where
 
 /-- PAPFD on both sides allows installing the good applications; else any failure
 rejects. -/
-@[req "REQ-29244-5.42-002" "REQ-29244-5.42-003" "REQ-29244-5.42-005" "REQ-29244-8.2.1-005"]
+@[req "REQ-29244-5.42-002" "REQ-29244-5.42-003" "REQ-29244-5.42-005"]
 def pfdManagement (cpPapfd upPapfd : Bool) (failed : List (Nat × Nat)) : PfdResult :=
   if failed.isEmpty then .accepted
   else if cpPapfd && upPapfd then .partiallyAccepted failed

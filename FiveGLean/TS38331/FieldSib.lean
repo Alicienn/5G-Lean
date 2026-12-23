@@ -42,12 +42,13 @@ def SmtcChoice (supported : Nat) (listed chosen : List Nat) : Prop :=
 theorem first_smtcs_are_a_choice (n : Nat) (l : List Nat) : SmtcChoice n l (l.take n) :=
   ⟨List.length_take_le _ _, fun _ h => List.mem_of_mem_take h⟩
 
-/-- The extension lists of SIB3, SIB4 and SIB5 are parallel to their base
-lists. -/
+/-- The extension lists of SIB3, SIB4 and SIB5 have one entry per entry of
+their base list, in the same order. -/
 @[req "REQ-38331-6.3.1-004" "REQ-38331-6.3.1-008" "REQ-38331-6.3.1-009"
   "REQ-38331-6.3.1-014"]
-def extensionsValid {α β : Type} (base : List α) (extensions : List (Option (List β))) : Bool :=
-  extensions.all (FieldMsg.parallelList base)
+def extensionLists {α β : Type} (base : List α) (extensions : List (Option (List β))) :
+    Option (List (List (α × Option β))) :=
+  extensions.mapM (ListRules.paired base)
 
 /-- A two antenna XR UE only reselects among the listed NR frequencies. -/
 @[req "REQ-38331-6.3.1-005"]

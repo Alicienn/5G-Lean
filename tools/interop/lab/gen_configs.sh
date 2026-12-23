@@ -163,3 +163,9 @@ amfif:
 logs:
   level: 4
 P
+sed "s/key: '465B5CE8B199B49FAA5F0A2EE238A6BC'/key: '465B5CE8B199B49FAA5F0A2EE238A6BD'/" \
+  "$out/packetrusher.yml" > "$out/packetrusher-wrong-key.yml"
+sed "s/sqn: '00000000'/sqn: '000000100000'/" "$out/packetrusher.yml" > "$out/packetrusher-resync.yml"
+# The same AMF, which rejects the PLMN of the subscriber (5GMM cause #11).
+sed 's/^  time:/  access_control:\n    - plmn_id: {mcc: 999, mnc: 70, reject_cause: 11}\n  time:/' \
+  "$out/amf.yaml" > "$out/amf-plmn.yaml"

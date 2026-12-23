@@ -115,7 +115,7 @@ def ueCombinedOnRejectReceived (integrityProtected : Bool) (cause : Nat) : Bool 
   ueOnRejectReceived integrityProtected cause
 
 /-- #3, #6, #8: EU3, identities deleted, USIM invalid for EPS and non-EPS services, equivalent PLMNs deleted, EMM-DEREGISTERED.NO-IMSI. -/
-@[req "REQ-24301-5.5.3.3.5-013" "REQ-24301-5.5.3.3.5-014" "REQ-24301-5.5.3.3.5-015"]
+@[req "REQ-24301-5.5.3.3.5-013" "REQ-24301-5.5.3.3.5-015"]
 def crC368Eps (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause368State c) { usimInvalidNonEps := true, deletesEplmn := true }
 
@@ -130,7 +130,7 @@ def crC368FiveGs (cause : Nat) (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (if cause == 8 then cause8FiveGs c else { fiveGHandled := c.singleReg && cause == 3 || c.singleReg && cause == 6 })
 
 /-- #7: EU3, identities deleted, USIM invalid for EPS, EMM-DEREGISTERED, counter maximum. -/
-@[req "REQ-24301-5.5.3.3.5-021" "REQ-24301-5.5.3.3.5-022" "REQ-24301-5.5.3.3.5-023" "REQ-24301-5.5.3.3.5-024"]
+@[req "REQ-24301-5.5.3.3.5-021" "REQ-24301-5.5.3.3.5-023" "REQ-24301-5.5.3.3.5-024"]
 def crC7State (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause7State c)
 

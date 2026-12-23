@@ -108,16 +108,14 @@ inductive Monitoring where
   | bfd
   deriving Repr, DecidableEq
 
-/-- What the UE performs on the PSCell of a deactivated SCG. -/
+/-- With `bfd-and-RLM`, the UE performs RLM and BFD on the PSCell of a
+deactivated SCG, and `beamFailure` is not configured in the radio link monitoring
+of the downlink BWP on which it detects beam failure (`none`: not a valid
+configuration). -/
 @[req "REQ-38331-6.3.2-045"]
-def deactivatedScgMonitoring (bfdAndRlm : Bool) : List Monitoring :=
-  if bfdAndRlm then [.rlm, .bfd] else []
-
-/-- With `bfd-and-RLM`, `beamFailure` is not configured in the radio link
-monitoring of the downlink BWP on which the UE detects beam failure. -/
-@[req "REQ-38331-6.3.2-045"]
-def bfdAndRlmValid (bfdAndRlm beamFailureConfigured : Bool) : Bool :=
-  !bfdAndRlm || !beamFailureConfigured
+def deactivatedScgMonitoring (bfdAndRlm beamFailureConfigured : Bool) :
+    Option (List Monitoring) :=
+  if bfdAndRlm then (if beamFailureConfigured then none else some [.rlm, .bfd]) else some []
 
 /-- What a handover without RACH brings. -/
 structure RachLess where
@@ -144,16 +142,20 @@ inductive GapMechanism where
 
 /-- How a preconfigured measurement gap is activated and deactivated, depending
 on whether `preConfGapStatus` is configured (on the BWP or the SCell). The bit
-of a gap that is not preconfigured is ignored. -/
-@[req "REQ-38331-6.3.2-012" "REQ-38331-6.3.2-013" "REQ-38331-6.3.2-052"
-  "REQ-38331-6.3.2-053"]
+of a gap that is not preconfigured is ignored (`gapStatusBit`). -/
+@[req "REQ-38331-6.3.2-012" "REQ-38331-6.3.2-052"]
 def gapMechanism (preconfigured statusConfigured : Bool) : Option GapMechanism :=
   if preconfigured then some (if statusConfigured then .networkControlled else .autonomous)
   else none
 
-/-- A gap that is not preconfigured follows neither mechanism through this
-field. -/
-theorem bit_ignored (n : Bool) : gapMechanism false n = none := rfl
+/-- A gap that is not preconfigured follows neither mechanism. -/
+theorem no_mechanism_unless_preconfigured (n : Bool) : gapMechanism false n = none := rfl
+
+/-- The bit of one measurement gap in `preConfGapStatus`, which the UE ignores
+unless the gap is a pre-configured one. -/
+@[req "REQ-38331-6.3.2-013" "REQ-38331-6.3.2-053"]
+def gapStatusBit (preconfigured bit : Bool) : Option Bool :=
+  if preconfigured then some bit else none
 
 inductive SCellState where
   | activated

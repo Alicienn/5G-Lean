@@ -159,10 +159,14 @@ theorem valid_layers (p : Pdsch) (h : p.Valid = true) : p.maxMimoLayers ≤ p.se
   simp only [Pdsch.Valid, Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.2
 
-/-- Cells of a simultaneous TCI update list share the value set from the
-smallest subcarrier spacing. -/
+/-- The value shared by the serving cells of a simultaneous TCI update list, with
+the subcarrier spacing it is based on: the smallest one of the active bandwidth
+parts. `none` if the cells do not have the same value. -/
 @[req "REQ-38331-6.3.2-264"]
-def sameValue (values : List Nat) : Bool := values.all fun a => values.all (a == ·)
+def sharedValue (values activeBwpScs : List Nat) : Option (Nat × Nat) :=
+  match values, activeBwpScs.min? with
+  | v :: rest, some scs => if rest.all (· == v) then some (v, scs) else none
+  | _, _ => none
 
 /-- The DM-RS settings that may differ between mapping types A and B. -/
 structure DmRs where

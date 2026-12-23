@@ -126,7 +126,7 @@ def newGroupId (wanted : Bool) : Presence := if wanted then .may else .none
 
 /-- The Group Id the connection has afterwards: a received one replaces the
 earlier one, and without one the earlier one stays. -/
-@[req "REQ-29274-7.2.3-090" "REQ-29274-7.2.3-091"]
+@[req "REQ-29274-7.2.3-090" "REQ-29274-7.2.3-091" "REQ-29274-7.2.8-078"]
 def groupIdAfter (earlier received : Option Nat) : Option Nat := received.or earlier
 
 /-! ## Bearer contexts -/
@@ -190,7 +190,8 @@ def sgwLossRate (received : Option Nat) (i : Interface) : Option Nat :=
 
 /-- The Period of Validity of this message's overload information: what is sent
 and what the receiver reads. The rule is the one of the Delete Session Request. -/
-@[req "REQ-29274-7.2.3-069" "REQ-29274-7.2.3-070"]
+@[req "REQ-29274-7.2.3-069" "REQ-29274-7.2.3-070" "REQ-29274-7.2.10.1-045"
+  "REQ-29274-7.2.10.1-046"]
 def periodOfValidity (metric validity : Nat) : Nat × Option Nat :=
   (DeleteSession.periodOfValiditySent metric validity,
     DeleteSession.periodOfValidityRead metric validity)

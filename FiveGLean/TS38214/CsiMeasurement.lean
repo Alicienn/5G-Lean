@@ -164,8 +164,6 @@ inductive FirstReportKind where
   deriving DecidableEq, Repr
 
 /-- Number of occasions of every resource needed before the first report. -/
-@[req "REQ-38214-5.2.2.5-020" "REQ-38214-5.2.2.5-021" "REQ-38214-5.2.2.5-024"
-  "REQ-38214-5.2.2.5-025"]
 def requiredOccasions : FirstReportKind → Nat
   | .oneOccasion => 1
   | .doppler aperiodic kp => if aperiodic then 1 else kp
@@ -175,14 +173,11 @@ def requiredOccasions : FirstReportKind → Nat
 /-- The UE reports only after every resource had enough occasions no later than the CSI reference
 resource; with DRX (or a cell DTX cell for reports with RI) only occasions in the active time
 count. `occasions` lists for each resource its occasions that count. -/
-@[req "REQ-38214-5.2.2.5-017" "REQ-38214-5.2.2.5-018" "REQ-38214-5.2.2.5-019"
-  "REQ-38214-5.2.2.5-022"]
+@[req "REQ-38214-5.2.2.5-017"]
 def firstReportAllowed (k : FirstReportKind) (ref : Int) (occasions : List (List Int)) : Bool :=
   occasions.all fun r =>
     decide (requiredOccasions k ≤ (r.filter (fun t => decide (t ≤ ref))).length)
 
-@[req "REQ-38214-5.2.2.5-023" "REQ-38214-5.2.2.5-026" "REQ-38214-5.2.2.5-028"
-  "REQ-38214-5.2.2.5-029"]
 theorem firstReportAllowed_each (k : FirstReportKind) (ref : Int) (o : List (List Int))
     (h : firstReportAllowed k ref o = true) (r : List Int) (hr : r ∈ o) :
     requiredOccasions k ≤ (r.filter (fun t => decide (t ≤ ref))).length := by
@@ -191,25 +186,104 @@ theorem firstReportAllowed_each (k : FirstReportKind) (ref : Int) (o : List (Lis
   exact of_decide_eq_true (h r hr)
 
 /-- With DRX or cell DTX only occasions in active time count. -/
-@[req "REQ-38214-5.2.2.5-030" "REQ-38214-5.2.2.5-031" "REQ-38214-5.2.2.5-033"
-  "REQ-38214-5.2.2.5-038"]
 def countedOccasions (activeTimeOnly : Bool) (active : Int → Bool) (occasions : List Int) :
     List Int :=
   if activeTimeOnly then occasions.filter active else occasions
 
+/-- After a (re)configuration, activation or BWP change, with one occasion needed of each channel
+and interference measurement resource: the report is sent only when every resource had an
+occasion no later than the CSI reference resource `ref`, all within one DRX Active Time period
+when DRX is configured (`activePeriods`, first and last instant of each). Covers resource pairs,
+CJT, TDCP and the Release 19 codebooks. -/
+@[req "REQ-38214-5.2.2.5-018" "REQ-38214-5.2.2.5-019" "REQ-38214-5.2.2.5-022" "REQ-38214-5.2.2.5-023"]
+def firstReportSameActiveTime (ref : Int) (activePeriods : Option (List (Int × Int)))
+    (resources : List (List Int)) : Bool :=
+  match activePeriods with
+  | none => resources.all fun r => r.any fun t => decide (t ≤ ref)
+  | some periods => periods.any fun p =>
+      resources.all fun r => r.any fun t => decide (t ≤ ref ∧ p.1 ≤ t ∧ t ≤ p.2)
+
+/-- The same rule for `valueOfM` with several resources and for the delay, frequency and phase
+calibration reports. -/
+@[req "REQ-38214-5.2.2.5-029" "REQ-38214-5.2.2.5-030" "REQ-38214-5.2.2.5-031"]
+def multiCriOrCalibrationFirstReport (ref : Int) (activePeriods : Option (List (Int × Int)))
+    (resources : List (List Int)) : Bool :=
+  firstReportSameActiveTime ref activePeriods resources
+
+/-- Whether `need` consecutive occasions of a resource, given in transmission order with their
+reception, satisfy `counts`. -/
+def hasConsecutiveOccasions (need : Nat) (counts : Int → Bool) (occasions : List (Int × Bool)) :
+    Bool :=
+  (List.range (occasions.length + 1 - need)).any fun i =>
+    ((occasions.drop i).take need).all fun o => o.2 && counts o.1
+
+/-- Doppler codebooks: one aperiodic or `K_p ∈ {1, 2, 4}` consecutive periodic or semi-persistent
+occasions of every channel measurement resource and one of every interference measurement
+resource, no later than `ref` and within one DRX Active Time period when DRX is configured. -/
+@[req "REQ-38214-5.2.2.5-020" "REQ-38214-5.2.2.5-021" "REQ-38214-5.2.2.5-024" "REQ-38214-5.2.2.5-025"]
+def dopplerFirstReport (aperiodic : Bool) (kp : Nat) (ref : Int)
+    (activePeriods : Option (List (Int × Int))) (channel interference : List (List (Int × Bool))) :
+    Bool :=
+  let need := if aperiodic then 1 else kp
+  let within (counts : Int → Bool) :=
+    (channel.all (hasConsecutiveOccasions need counts)) &&
+      interference.all (hasConsecutiveOccasions 1 counts)
+  (aperiodic || [1, 2, 4].contains kp) &&
+    match activePeriods with
+    | none => within fun t => decide (t ≤ ref)
+    | some periods => periods.any fun p => within fun t => decide (t ≤ ref ∧ p.1 ≤ t ∧ t ≤ p.2)
+
+/-- Beam prediction and `rs-PAI-r19`: the `need` latest transmission occasions no later than `ref`
+of every resource were received, `need` being `K_BM` or `nroftransmissionOccasion`. -/
+@[req "REQ-38214-5.2.2.5-026" "REQ-38214-5.2.2.5-028"]
+def latestOccasionsFirstReport (need : Nat) (ref : Int) (resources : List (List (Int × Bool))) :
+    Bool :=
+  resources.all fun r =>
+    let past := r.filter fun o => decide (o.1 ≤ ref)
+    decide (need ≤ past.length) && (past.reverse.take need).all (·.2)
+
+/-- With DRX configured, a report with sub-configurations needs for each of them an occasion in
+DRX Active Time no later than `ref`. -/
+@[req "REQ-38214-5.2.2.5-033"]
+def subConfigActiveTimeReport (drxConfigured : Bool) (ref : Int) (active : Int → Bool)
+    (subConfigs : List (List Int)) : Bool :=
+  !drxConfigured || subConfigs.all fun r => r.any fun t => decide (t ≤ ref) && active t
+
+/-- A report comprising RI needs an occasion of each periodic or semi-persistent CSI-RS resource
+of a serving cell with cell DTX activated in an active period of cell DTX, no later than
+`ref`. -/
+@[req "REQ-38214-5.2.2.5-038"]
+def cellDtxFirstReport (comprisesRi : Bool) (ref : Int) (cellDtxActive : Int → Bool)
+    (resources : List (List Int)) : Bool :=
+  !comprisesRi || resources.all fun r => r.any fun t => decide (t ≤ ref) && cellDtxActive t
+
+/-- Periodic reports while the UE monitors DCI format 2_6 or a wake-up signal and
+`drx-onDurationTimer` is not started: `none` when this case does not apply, otherwise whether the
+report is sent during the on-duration. L1-RSRP needs `ps-` or `lpwus-TransmitPeriodicL1-RSRP`, and
+an occasion when it is measured on CSI-RS. Other quantities need `ps-` or
+`lpwus-TransmitOtherPeriodicCSI`, not `ssb-Index-SINR(-Index)`, and an occasion.
+`occasionReceived` says that, for every sub-configuration, an occasion no later than the CSI
+reference resource was received during the on-duration outside Active Time or in Active Time. -/
+@[req "REQ-38214-5.2.2.5-034" "REQ-38214-5.2.2.5-035" "REQ-38214-5.2.2.5-036" "REQ-38214-5.2.2.5-037"]
+def wakeUpPeriodicReport (monitorsDci26OrWus onDurationTimerStarted periodic l1Rsrp csiRsRsrp
+    ssbSinr transmitOtherCsi transmitL1Rsrp occasionReceived : Bool) : Option Bool :=
+  if monitorsDci26OrWus && !onDurationTimerStarted && periodic then
+    some (if l1Rsrp then transmitL1Rsrp && (!csiRsRsrp || occasionReceived)
+      else transmitOtherCsi && !ssbSinr && occasionReceived)
+  else none
+
 /-- While `drx-onDurationTimer` is not started (DCI format 2_6 or a wake-up signal monitored),
 periodic CSI or L1-RSRP is still reported when the corresponding transmit-other-periodic-CSI or
 transmit-periodic-L1-RSRP parameter is configured. -/
-@[req "REQ-38214-5.2.2.5-034" "REQ-38214-5.2.2.5-035" "REQ-38214-5.2.2.5-036"
-  "REQ-38214-5.2.2.5-037"]
 def reportsOutsideOnDuration (isL1Rsrp transmitOtherCsi transmitL1Rsrp : Bool) : Bool :=
   if isL1Rsrp then transmitL1Rsrp else transmitOtherCsi
 
-/-- Occasions whose last symbol is received up to `Z'` symbols before the first symbol of an
-aperiodic report are not measured. -/
+/-- For an aperiodic report, occasions of periodic or semi-persistent resources whose last symbol
+is received up to `Z'` symbols before its first symbol are not measured. -/
 @[req "REQ-38214-5.2.2.5-011"]
-def measurableBeforeReport (zPrime occasionLast reportFirst : Nat) : Bool :=
-  decide (occasionLast + zPrime < reportFirst)
+def measurableBeforeReport (aperiodicReport periodicOrSpResource : Bool)
+    (zPrime occasionLast reportFirst : Nat) : Bool :=
+  !(aperiodicReport && periodicOrSpResource) || decide (occasionLast + zPrime < reportFirst)
 
 /-- A channel measurement NZP CSI-RS may not overlap an interference measurement resource. -/
 @[req "REQ-38214-5.2.2.5-039"]
@@ -231,22 +305,42 @@ def setSizeValid : CliKind → Nat → Bool
   | .cliRssi, k => decide (1 ≤ k ∧ k ≤ 64)
 
 /-- The SRS-RSRP triggering offset is at least one slot. -/
-@[req "REQ-38214-5.2.2.6-006" "REQ-38214-5.2.2.6-007"]
+@[req "REQ-38214-5.2.2.6-007"]
 def srsRsrpOffsetValid (offset : Nat) : Bool := decide (1 ≤ offset)
 
-/-- The SRS resource of an SRS-RSRP measurement has one antenna port. -/
-@[req "REQ-38214-5.2.2.6-013"]
-def srsRsrpPorts : Nat := 1
+/-- The slot in which an aperiodic SRS-RSRP set is measured: `aperiodicTriggeringOffset` slots
+after the slot of the triggering DCI, for a valid offset. -/
+@[req "REQ-38214-5.2.2.6-006"]
+def srsRsrpMeasurementSlot (dciSlot offset : Nat) : Option Nat :=
+  if srsRsrpOffsetValid offset then some (dciSlot + offset) else none
 
-/-- With SBFD symbols, SRS-RSRP (in an UL subband) and CLI-RSSI resources do not share a
-symbol. -/
-@[req "REQ-38214-5.2.2.6-008" "REQ-38214-5.2.2.7-014"]
+/-- The SRS resource of an SRS-RSRP measurement is configured with one antenna port. -/
+@[req "REQ-38214-5.2.2.6-013"]
+def srsRsrpPortsValid (ports : Nat) : Bool := ports == 1
+
+/-- Whether two sets of symbols have none in common. -/
 def cliSymbolsDisjoint (srsSymbols rssiSymbols : List Nat) : Bool :=
   srsSymbols.all fun s => !rssiSymbols.contains s
 
+/-- With SBFD symbols, a configuration with SRS-RSRP resources and CLI-RSSI resources within an
+UL subband on the same symbol is not expected. -/
+@[req "REQ-38214-5.2.2.6-008"]
+def srsAndUlRssiAllowed (sbfdSymbols rssiWithinUlSubband : Bool)
+    (srsSymbols rssiSymbols : List Nat) : Bool :=
+  !(sbfdSymbols && rssiWithinUlSubband) || cliSymbolsDisjoint srsSymbols rssiSymbols
+
+/-- With SBFD symbols, CLI-RSSI and SRS-RSRP resources are not expected on the same symbol. -/
+@[req "REQ-38214-5.2.2.7-014"]
+def rssiAndSrsAllowed (sbfdSymbols : Bool) (rssiSymbols srsSymbols : List Nat) : Bool :=
+  !sbfdSymbols || cliSymbolsDisjoint srsSymbols rssiSymbols
+
 /-- CLI-RSSI bandwidths are multiples of 4 PRBs. -/
-@[req "REQ-38214-5.2.2.7-008" "REQ-38214-5.2.2.7-012"]
 def cliBandwidthValid (nrofPrbs : Nat) : Bool := nrofPrbs % 4 == 0
+
+/-- The PRBs of a CLI-RSSI resource: `nrofPRBs`, a multiple of 4, from `startingRB`. -/
+@[req "REQ-38214-5.2.2.7-008" "REQ-38214-5.2.2.7-012"]
+def cliRssiPrbs (startingRb nrofPrbs : Nat) : Option (List Nat) :=
+  if cliBandwidthValid nrofPrbs then some (List.range' startingRb nrofPrbs) else none
 
 /-- With SBFD symbols a CLI-RSSI allocation lies within a DL subband, within an UL subband or
 across two DL subbands. -/
@@ -283,14 +377,20 @@ def periodicCliQcl (qclConfigured unifiedTci : Bool) : CliQcl :=
   | false, false => .latestReception
   | false, true => .indicated
 
+/-- The QCL assumption of a periodic CLI-RSSI resource without
+`qcl-InfoPeriodicCLI-RSSI-MeasurementResource` is that of the latest reception, or the indicated
+TCI state with the unified TCI framework. -/
+@[req "REQ-38214-5.2.2.7-017" "REQ-38214-5.2.2.7-018"]
+def cliRssiQcl (qclConfigured unifiedTci : Bool) : CliQcl :=
+  periodicCliQcl qclConfigured unifiedTci
+
 /-- A configured `qcl-Info` requires the unified TCI framework. -/
-@[req "REQ-38214-5.2.2.7-016" "REQ-38214-5.2.2.7-017" "REQ-38214-5.2.2.7-018"]
 theorem periodicCliQcl_valid (u : Bool) : periodicCliQcl false u ≠ .invalid ∧
     (periodicCliQcl true u ≠ .invalid ↔ u = true) := by
   cases u <;> simp [periodicCliQcl]
 
 /-- All periodic resources of a set have `qcl-Info` configured, or none. -/
-@[req "REQ-38214-5.2.2.6-009" "REQ-38214-5.2.2.7-015"]
+@[req "REQ-38214-5.2.2.7-015"]
 def uniformQcl (configured : List Bool) : Bool :=
   configured.all id || configured.all (!·)
 
@@ -324,5 +424,9 @@ example : cqiCombination 100 [⟨50, 90⟩, ⟨40, 110⟩, ⟨60, 100⟩] = some
 example : cqiCombination 100 [⟨50, 90⟩, ⟨40, 110⟩] = some ⟨40, 110⟩ := by decide
 example : usedOccasions true [1, 5, 9, 13] 10 = [9] := by decide
 example : firstReportAllowed (.doppler false 2) 10 [[1, 5], [3, 20]] = false := by decide
+example : srsRsrpMeasurementSlot 10 2 = some 12 ∧ srsRsrpMeasurementSlot 10 0 = none := by decide
+example : cliRssiPrbs 8 4 = some [8, 9, 10, 11] ∧ cliRssiPrbs 8 6 = none := by decide
+example : srsAndUlRssiAllowed true true [1, 2] [2, 3] = false := by decide
+example : rssiAndSrsAllowed false [1, 2] [2, 3] = true := by decide
 
 end FiveGLean.TS38214.CsiMeasurement

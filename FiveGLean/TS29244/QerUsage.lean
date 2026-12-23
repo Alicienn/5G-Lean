@@ -119,7 +119,6 @@ inductive Marker where
   deriving DecidableEq, Repr
 
 /-- The TDF-C marks for application indication, the PGW-C sets the Service Class Indicator. -/
-@[req "REQ-29244-7.5.2.5-049" "REQ-29244-7.5.2.5-050"]
 def markedBy : MarkingUse → Marker
   | .applicationIndication => .tdfC
   | .serviceClassIndicator => .pgwC

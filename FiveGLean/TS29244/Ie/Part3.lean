@@ -16,25 +16,25 @@ open FiveGLean.Core FiveGLean.Spec FiveGLean.TS29244
 /-! ## 8.2.46 Time of First Packet -/
 
 /-- Time of First Packet: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.46-001" "REQ-29244-8.2.46-003"]
+@[req "REQ-29244-8.2.46-001"]
 def timeOfFirstPacket : IeDef := uintIe 69 4
 
 /-! ## 8.2.47 Time of Last Packet -/
 
 /-- Time of Last Packet: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.47-001" "REQ-29244-8.2.47-003"]
+@[req "REQ-29244-8.2.47-001"]
 def timeOfLastPacket : IeDef := uintIe 70 4
 
 /-! ## 8.2.52 Start Time -/
 
 /-- Start Time: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.52-001" "REQ-29244-8.2.52-003"]
+@[req "REQ-29244-8.2.52-001"]
 def startTime : IeDef := uintIe 75 4
 
 /-! ## 8.2.53 End Time -/
 
 /-- End Time: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.53-001" "REQ-29244-8.2.53-003"]
+@[req "REQ-29244-8.2.53-001"]
 def endTime : IeDef := uintIe 76 4
 
 /-! ## 8.2.48 Quota Holding Time -/
@@ -124,7 +124,7 @@ def linkedUrrId : IeDef := uintIe 82 4
 Port Number, C-TAG and S-TAG. Octet 5 bits: 1 GTP-U/UDP/IPv4, 2 GTP-U/UDP/IPv6,
 3 UDP/IPv4, 4 UDP/IPv6, 5 IPv4, 6 IPv6, 7 C-TAG, 8 S-TAG. At least one
 description bit is set. -/
-@[req "REQ-29244-8.2.56-001" "REQ-29244-8.2.56-002" "REQ-29244-8.2.56-003" "REQ-29244-8.2.56-004"]
+@[req "REQ-29244-8.2.56-001" "REQ-29244-8.2.56-003" "REQ-29244-8.2.56-004"]
 def outerHeaderCreation : IeDef :=
   { type := 84,
     layout := [flags 255, flags 0x07,
@@ -227,7 +227,7 @@ def applicationInstanceId : IeDef := octetStringIe 91
 def flowInformation : IeDef := { type := 92, layout := [flags 0x07, sized 2] }
 
 /-- Flow Direction values; received future values are read as unspecified. -/
-@[req "REQ-29244-8.2.61-002" "REQ-29244-8.2.61-003"]
+@[req "REQ-29244-8.2.61-003"]
 def flowDirection (v : Nat) : Nat := if v ≤ 3 then v else 0
 
 /-- The Flow Direction values a sender uses; the others are spare. -/
@@ -373,7 +373,7 @@ theorem packetRate_several_bits : packetRate.wf
       none, none, none, none] = true := by decide
 
 /-- Time unit codes; reserved values are read as 000. The additional units use the same coding. -/
-@[req "REQ-29244-8.2.63-010" "REQ-29244-8.2.63-011"]
+@[req "REQ-29244-8.2.63-011"]
 def packetRateTimeUnit (v : Nat) : Nat := if v ≤ 4 then v else 0
 
 /-- A rate is the maximum number of packets allowed within its time unit. -/
@@ -401,7 +401,7 @@ def recoveryTimeStamp : IeDef := uintIe 96 4
 /-! ## 8.2.66 DL Flow Level Marking -/
 
 /-- DL Flow Level Marking: flags TTC and SCI, then the ToS/Traffic Class and Service Class Indicator octets. -/
-@[req "REQ-29244-8.2.66-001" "REQ-29244-8.2.66-004" "REQ-29244-8.2.66-006"]
+@[req "REQ-29244-8.2.66-001" "REQ-29244-8.2.66-004"]
 def dlFlowLevelMarking : IeDef :=
   { type := 97, layout := [flags 0x03, (octets 2).ifBit 0 1, (octets 2).ifBit 0 2] }
 

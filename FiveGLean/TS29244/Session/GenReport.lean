@@ -429,12 +429,10 @@ end errorIndicationReportInSessionReportRequest
 namespace tscManagementInformationInSessionReportRequest
 
 /-- Port Management Information Container IE. -/
-@[req "REQ-29244-7.5.8.5-002"]
 def portManagementInformationContainer : Row :=
   { ieType := 202, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
 /-- User Plane Node Management Information Container IE. -/
-@[req "REQ-29244-7.5.8.5-003"]
 def userPlaneNodeManagementInformationContainer : Row :=
   { ieType := 266, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
@@ -718,7 +716,6 @@ def nodeID : Row :=
   { ieType := 60, presence := .conditional, appl := ⟨false, false, false, true, true⟩ }
 
 /-- Alternative SMF IP Address IE. -/
-@[req "REQ-29244-7.5.9.1-020"]
 def alternativeSMFIPAddress2 : Row :=
   { ieType := 178, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
