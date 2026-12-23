@@ -7,9 +7,10 @@ import FiveGLean.TS38212.UciPusch
 /-!
 # TS 38.212 clause 6.3.1: tests of the UCI multiplexing
 
-No independent implementation exists. The checks are structural: the multiplexed
+No third party implementation exists. These checks are structural: the multiplexed
 sequence is a shuffle of the two coded sequences that keeps their lengths, and
-`E_UCI` formulas match hand computations.
+`E_UCI` formulas match hand computations. `MuxVectors.lean` compares the multiplexing
+with a second transcription of the clauses.
 -/
 
 namespace FiveGLean.TS38212

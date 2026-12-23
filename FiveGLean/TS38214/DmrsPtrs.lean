@@ -549,10 +549,20 @@ structure DlFallbackDmrs where
   deriving DecidableEq, Repr
 
 /-- The values of the default assumption. -/
-@[req "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-005" "REQ-38214-5.1.6.2-006"]
+@[req "REQ-38214-5.1.6.2-005" "REQ-38214-5.1.6.2-006"]
 def dlFallbackDmrs (durationSyms : Nat) (mappingTypeB : Bool) : DlFallbackDmrs :=
   { additionalPosition := 2, type := .type1, port := 1000, frontLoadedSymbols := 1,
     remainingPortsUnused := true, pdschInDmrsSymbol := durationSyms == 2 && mappingTypeB }
+
+/-- The default assumption applies to a PDSCH scheduled by DCI format 1_0, 4_0 or 4_1, and to one
+received before any of `dmrs-AdditionalPosition`, `maxLength` and `dmrs-Type` is configured
+(`none` otherwise). -/
+@[req "REQ-38214-5.1.6.2-004"]
+def dlDmrsDefault (scheduledBy10Or40Or41 dmrsParamsConfigured : Bool) (durationSyms : Nat)
+    (mappingTypeB : Bool) : Option DlFallbackDmrs :=
+  if scheduledBy10Or40Or41 || !dmrsParamsConfigured then
+    some (dlFallbackDmrs durationSyms mappingTypeB)
+  else none
 
 /-- Number of DM-RS CDM groups without data of a fallback PDSCH: all REs of the DM-RS symbols are
 unavailable (2 groups of type 1), except for a 2-symbol type B allocation where only the CDM group 0

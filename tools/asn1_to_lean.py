@@ -120,6 +120,33 @@ class Gen:
             walk(self.names[i], node)
         return rows
 
+    def ie_rows(self) -> list[tuple[str, int, int, int]]:
+        """The protocol IE object sets written inside each named type, in the
+        order of their definition: (type name, IE id, criticality, presence).
+        Criticality is 0 reject, 1 ignore, 2 notify; presence is 0 mandatory,
+        1 optional, 2 conditional. A sender keeps this order (TS 38.413 9.4.1)."""
+        rows = []
+        crits = {"reject": 0, "ignore": 1, "notify": 2}
+        presences = {"mandatory": 0, "optional": 1, "conditional": 2}
+
+        def walk(owner, node):
+            if isinstance(node, list):
+                for v in node:
+                    walk(owner, v)
+            elif isinstance(node, dict) and node.get("t") != "REF":
+                if node.get("t") == "OPEN_TYPE" and node.get("table", {}).get("field") == "Value":
+                    for r in node["table"]["rows"]:
+                        fields = r.get("fields", {})
+                        if isinstance(r["key"], int) and "presence" in fields:
+                            rows.append((owner, r["key"], crits[fields["criticality"]],
+                                         presences[fields["presence"]]))
+                for v in node.values():
+                    walk(owner, v)
+
+        for i, (_, _, node) in enumerate(self.entries):
+            walk(self.names[i], node)
+        return rows
+
     def resolve(self, node):
         while node["t"] == "REF":
             node = self.types[tuple(node["ref"])]
@@ -313,6 +340,17 @@ def generate(tsnodot: str, part_size: int) -> str:
     lines.append("key, index in `env`). -/")
     lines.append("def openRows : Array (String × Nat × Nat) := "
                  + (" ++ ".join(f"openRows{n}" for n in range(len(chunks))) or "#[]"))
+    lines.append("")
+    ies = [f"({lean_string(o)}, {k}, {c}, {p})" for o, k, c, p in g.ie_rows()]
+    chunks = [ies[i:i + 200] for i in range(0, len(ies), 200)]
+    for n, chunk in enumerate(chunks):
+        lines.append(f"private def ieRows{n} : Array (String × Nat × Nat × Nat) := #[\n    " + ",\n    ".join(chunk) + "]")
+        lines.append("")
+    lines.append("/-- The protocol IE object sets, in definition order: (message type, IE id,")
+    lines.append("criticality: 0 reject, 1 ignore, 2 notify; presence: 0 mandatory, 1 optional,")
+    lines.append("2 conditional). -/")
+    lines.append("def ieRows : Array (String × Nat × Nat × Nat) := "
+                 + (" ++ ".join(f"ieRows{n}" for n in range(len(chunks))) or "#[]"))
     lines.append("")
     lines.append("/-- Whether PER of this TS is aligned (APER) or unaligned (UPER). -/")
     lines.append(f"def aligned : Bool := {'true' if asn1_export.aligned(tsnodot) else 'false'}")
