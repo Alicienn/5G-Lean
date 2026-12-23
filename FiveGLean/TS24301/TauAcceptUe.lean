@@ -71,7 +71,6 @@ def t3324After (stored received : Option Nat) : Option Nat := received.orElse (f
 def nonceUeKept (idleInterSystem nonceIncluded : Bool) : Bool := !(idleInterSystem && nonceIncluded)
 
 /-- Bearers deactivated locally because the MME reports them inactive. -/
-@[req "REQ-24301-5.5.3.2.4-124"]
 def ueBearersDeactivated (activeInUe activeInMme : List Nat) : List Nat :=
   activeInUe.filter (fun b => !activeInMme.contains b)
 
@@ -82,7 +81,6 @@ def uePdnDeactivated (defaultInactive isLastPdn noPdnSupported : Bool) : Bool :=
   pdnDeactivatedLocally defaultInactive isLastPdn noPdnSupported
 
 /-- MA PDU session released locally. -/
-@[req "REQ-24301-5.5.3.2.4-128"]
 def ueReleasesMaPduSession (defaultDeactivated maHasNon3gppUserPlane : Bool) : Bool :=
   releasesMaPduSession defaultDeactivated maHasNon3gppUserPlane
 
@@ -105,7 +103,7 @@ def imsiOffsetToLowerLayers (acceptOffset : Option Nat) (periodic : Bool) (curre
 
 /-- The list of equivalent PLMNs: stored as provided and replaced on each accept, deleted when
 absent. -/
-@[req "REQ-24301-5.5.3.2.4-133" "REQ-24301-5.5.3.2.4-134" "REQ-24301-5.5.3.2.4-138" "REQ-24301-5.5.3.2.4-139"]
+@[req "REQ-24301-5.5.3.2.4-134" "REQ-24301-5.5.3.2.4-138" "REQ-24301-5.5.3.2.4-139"]
 def eplmnStored (provided : Option (List Nat)) : List Nat := provided.getD []
 
 /-- Forbidden PLMNs are removed from the list when there is no emergency or RLOS PDN connection
@@ -129,18 +127,18 @@ def forbiddenAfterAccept (forbidden : List Nat) (rplmn : Nat) (notEmergencyNorRl
 
 /-- The network may indicate that ISR is active (not for an emergency only UE). -/
 @[req "REQ-24301-5.5.3.2.4-141"]
-def mayIndicateIsrActive (emergencyOnly : Bool) : Bool := !emergencyOnly
+def mayIndicateIsrActive (emergencyOnly t3324ValueSent : Bool) : Bool :=
+  !emergencyOnly && !t3324ValueSent
 
 /-- The TIN is set to "GUTI" (and T3312 or T3323 stopped) without ISR, after the IMS voice
 termination RAU requirement, or after a change of capability, DRX, usage setting or voice domain
 preference. -/
-@[req "REQ-24301-5.5.3.2.4-143" "REQ-24301-5.5.3.2.4-144" "REQ-24301-5.5.3.2.4-145" "REQ-24301-5.5.3.2.4-146"]
 def tinMustBeGuti (isrActive imsVoiceRau capabilityOrDrxChange usageChange : Bool) : Bool :=
   !isrActive || imsVoiceRau || capabilityOrDrxChange || usageChange
 
 /-- With ISR active a P-TMSI and RAI stay valid; TIN "P-TMSI" becomes "RAT-related TMSI" while
 T3312 runs or is deactivated, and "GUTI" once it has expired. -/
-@[req "REQ-24301-5.5.3.2.4-147" "REQ-24301-5.5.3.2.4-148" "REQ-24301-5.5.3.2.4-149"]
+@[req "REQ-24301-5.5.3.2.4-148" "REQ-24301-5.5.3.2.4-149"]
 def tinWithIsr (tin : Tin) (t3312Expired : Bool) : Tin :=
   match tin with
   | .ptmsi => if t3312Expired then .guti else .ratRelatedTmsi
@@ -163,7 +161,7 @@ inductive RegistrationMode where
   | dual
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.3.2.4-159" "REQ-24301-5.5.3.2.4-160" "REQ-24301-5.5.3.2.4-161" "REQ-24301-5.5.3.2.4-162"]
+@[req "REQ-24301-5.5.3.2.4-160" "REQ-24301-5.5.3.2.4-161" "REQ-24301-5.5.3.2.4-162"]
 def interworkingMode (iwkN26Supported : Bool) (ueSupportsDual : Bool) (ueChoosesDual : Bool) :
     RegistrationMode :=
   if iwkN26Supported && ueSupportsDual && ueChoosesDual then .dual else .single
@@ -200,13 +198,13 @@ def allowedCsgAfterAccept (allowed : List (Nat × Nat)) (manual inCsgCell : Bool
 
 /-- TRACKING AREA UPDATE COMPLETE is returned to acknowledge a GUTI, a negotiated IMSI offset or
 the absence of an offset that the lower layers hold. -/
-@[req "REQ-24301-5.5.3.2.4-172" "REQ-24301-5.5.3.2.4-173"]
+@[req "REQ-24301-5.5.3.2.4-172"]
 def returnsComplete (gutiIncluded offsetIncluded ueHasOffset : Bool) : Bool :=
   gutiIncluded || offsetIncluded || (ueHasOffset && !offsetIncluded)
 
 /-- Handling of the TMSI after a combined update confirmed by "combined TA/LA updated": an IMSI
 means no TMSI is allocated, a TMSI replaces the old one, else the old TMSI is kept. -/
-@[req "REQ-24301-5.5.3.2.4-174" "REQ-24301-5.5.3.2.4-175" "REQ-24301-5.5.3.2.4-176" "REQ-24301-5.5.3.2.4-177"]
+@[req "REQ-24301-5.5.3.2.4-175" "REQ-24301-5.5.3.2.4-176" "REQ-24301-5.5.3.2.4-177"]
 def tmsiAfterAccept (imsiIncluded : Bool) (newTmsi old : Option Nat) : Option Nat :=
   if imsiIncluded then none else newTmsi.orElse (fun _ => old)
 
@@ -217,7 +215,7 @@ def headerCompressionStopped (notUsed : List Nat) (cpBearers : List Nat) : List 
 
 /-- Treatment of T3448: stop and start with the received value; a zero or deactivated value with
 control plane CIoT is an abnormal case treated as absent. -/
-@[req "REQ-24301-5.5.3.2.4-181" "REQ-24301-5.5.3.2.4-182" "REQ-24301-5.5.3.2.4-183" "REQ-24301-5.5.3.2.4-184"]
+@[req "REQ-24301-5.5.3.2.4-182" "REQ-24301-5.5.3.2.4-183" "REQ-24301-5.5.3.2.4-184"]
 def t3448After (cpCiot : Bool) (received : Option Nat) (running : Option Nat) (deactivatedOrZero : Bool) :
     Option Nat :=
   match received with
@@ -230,18 +228,17 @@ def t3448StoppedWhenAbsent (idleInitiated received running : Bool) : Bool :=
   idleInitiated && !received && running
 
 /-- T3447: stored value replaced, or erased (with the timer stopped) when absent. -/
-@[req "REQ-24301-5.5.3.2.4-186" "REQ-24301-5.5.3.2.4-187"]
 def t3447After (received : Option Nat) : Option Nat × Bool := (received, received.isNone)
 
 /-- Radio capability ID deletion indication: delete the IDs of the registered PLMN, acknowledge,
 and start a new update over the existing connection unless CS fallback paging is pending. -/
-@[req "REQ-24301-5.5.3.2.4-210" "REQ-24301-5.5.3.2.4-211" "REQ-24301-5.5.3.2.4-212" "REQ-24301-5.5.3.2.4-213"]
+@[req "REQ-24301-5.5.3.2.4-211" "REQ-24301-5.5.3.2.4-212" "REQ-24301-5.5.3.2.4-213"]
 def onRadioCapabilityIdDeletion (_idsOfRplmn : List Nat) (csfbPending : Bool) :
     List Nat × Bool × Bool :=
   ([], true, !csfbPending)
 
 /-- A UE radio capability ID is stored and acknowledged. -/
-@[req "REQ-24301-5.5.3.2.4-214" "REQ-24301-5.5.3.2.4-215" "REQ-24301-5.5.3.2.4-216"]
+@[req "REQ-24301-5.5.3.2.4-215" "REQ-24301-5.5.3.2.4-216"]
 def onRadioCapabilityId (stored : List Nat) (newId : Nat) : List Nat × Bool := (stored ++ [newId], true)
 
 /-- Forbidden tracking areas for roaming: TAIs of the serving or equivalent PLMNs are stored and
@@ -270,8 +267,9 @@ def unavailabilityStartChoices (ueValue : Option Nat) (received : Nat) (keepUe :
 
 /-- Without a received duration or start the UE may use a UE determined value. -/
 @[req "REQ-24301-5.5.3.2.4-225" "REQ-24301-5.5.3.2.4-226"]
-def unavailabilityWithoutValue (stored : Option Nat) (ueDetermined : Option Nat) : Option Nat :=
-  stored.orElse (fun _ => ueDetermined)
+def unavailabilityWithoutValue (stored ueDetermined : Option Nat) (usesUeDetermined : Bool) :
+    Option Nat :=
+  if usesUeDetermined then ueDetermined else stored
 
 /-- The latest maximum time offset replaces the previous one for the same satellite access and PLMN. -/
 @[req "REQ-24301-5.5.3.2.4-228"]
@@ -280,7 +278,6 @@ def maxTimeOffsetAfter (stored : List ((Nat × Nat) × Nat)) (key : Nat × Nat) 
   (stored.filter (fun e => e.1 != key)) ++ [(key, value)]
 
 /-- A non-zero S&F wait time stops T3451 and T3452 and starts T3451. -/
-@[req "REQ-24301-5.5.3.2.4-229" "REQ-24301-5.5.3.2.4-230"]
 def sfWaitHandling (waitTime : Option Nat) : Bool × Option Nat :=
   match waitTime with
   | some w => if w != 0 then (true, some w) else (false, none)
@@ -299,7 +296,7 @@ def disasterStorageAfter (ueMint : Bool) (stored received : Option (List Nat)) :
 
 /-- The access technology utilization control information is stored with the current PLMN, or
 deleted when the UE supports it and the IE is absent. -/
-@[req "REQ-24301-5.5.3.2.4-063" "REQ-24301-5.5.3.2.4-104" "REQ-24301-5.5.3.2.4-105"]
+@[req "REQ-24301-5.5.3.2.4-104" "REQ-24301-5.5.3.2.4-105"]
 def atucAfterAccept (stored : List (Nat × Nat)) (plmn : Nat) (ie : Option Nat) (ueSupports : Bool) :
     List (Nat × Nat) :=
   match ie with
@@ -311,17 +308,14 @@ clause 5.5.3.2.4 apart from the counter actions. -/
 def followsEpsAccept (smsServicesOnly : Bool) : Bool := smsServicesOnly
 
 /-- With "TA updated" and an SMS services status value, "SMS only" is not indicated. -/
-@[req "REQ-24301-5.5.3.2.4A-002"]
 def smsAcceptWithoutSmsOnly (smsOnlyIndicated : Bool) : Bool := !smsOnlyIndicated
 
 /-- On accept for SMS services: T3430 stops, the counter resets, EU1 UPDATED, normal service; the
 USIM is then invalid for SMS until power off, UICC removal or T3245 expiry. -/
-@[req "REQ-24301-5.5.3.2.4A-003" "REQ-24301-5.5.3.2.4A-004" "REQ-24301-5.5.3.2.4A-005"]
 def smsAcceptHandling (s : UeAfterAccept) : UeAfterAccept × Bool :=
   ({ s with t3430Running := false, tauCounter := 0, updated := true, registered := true }, true)
 
 /-- No "SMS only" attach or update with the current PLMN until power off or UICC removal. -/
-@[req "REQ-24301-5.5.3.2.4A-007"]
 def mayRequestSmsOnly (blockedForCurrentPlmn : Bool) : Bool := !blockedForCurrentPlmn
 
 /-- Failure for SMS services: T3430 stops; the counter is incremented unless it was 5; T3411 or
@@ -333,14 +327,14 @@ structure SmsFailureResult where
   startsT3402 : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.3.2.4A-009" "REQ-24301-5.5.3.2.4A-010" "REQ-24301-5.5.3.2.4A-011" "REQ-24301-5.5.3.2.4A-012"]
+@[req "REQ-24301-5.5.3.2.4A-009" "REQ-24301-5.5.3.2.4A-010"]
 def smsFailureCounterUpdate (counter : Nat) : SmsFailureResult :=
   let c := if counter == 5 then 5 else counter + 1
   { t3430Running := false, counter := c, startsT3411 := c < 5, startsT3402 := c ≥ 5 }
 
 /-- Permanent SMS failure: the counter is set to 5, T3402 starts, and the procedure is considered
 failed for SMS services. -/
-@[req "REQ-24301-5.5.3.2.4A-013" "REQ-24301-5.5.3.2.4A-014" "REQ-24301-5.5.3.2.4A-015" "REQ-24301-5.5.3.2.4A-016"]
+@[req "REQ-24301-5.5.3.2.4A-013" "REQ-24301-5.5.3.2.4A-014"]
 def smsPermanentFailure : SmsFailureResult :=
   { t3430Running := false, counter := 5, startsT3411 := false, startsT3402 := true }
 

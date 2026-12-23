@@ -36,11 +36,13 @@ namespace FiveGLean.TS24301.Attach
 #guard (buildRequest { dcnr := true } .normal).additionalSecurityCapability
 #guard (buildRequest {} .normal).additionalSecurityCapability == false
 #guard (buildRequest { musim := true, pagingRestriction := true } .normal).pagingRestrictionBit == false
+#guard (buildRequest { musim := true, nasRelease := true, pagingRestriction := true } .normal).pagingRestrictionBit
 #guard (buildRequest { musim := true, rejectPaging := true, pagingRestriction := true } .normal).pagingRestrictionBit
 #guard (buildRequest { pduSessionIdInPco := true, n1Enabled := false } .normal).epcoBit
 #guard (buildRequest { pduSessionIdInPco := true } .normal).epcoBit == false
 #guard (buildRequest { nbS1 := true, nbS1Only := true, smsOnlyRequested := true } .normal).attachEpsOnly
-#guard (buildRequest {} .disasterRoaming).disasterPlmnIe
+#guard (buildRequest {} .disasterRoaming { determinedPlmnKnown := true }).disasterPlmnIe
+#guard !(buildRequest {} .disasterRoaming).disasterPlmnIe
 #guard mustSupportEpco { uas := true } && !mustSupportEpco {}
 #guard esmContainer true true false == .esmDummyMessage
 #guard esmContainer true false false == .pdnConnectivityRequest
