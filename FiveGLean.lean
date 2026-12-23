@@ -235,6 +235,10 @@ import FiveGLean.TS38331.LoggingRest
 import FiveGLean.TS38331.FullConfigRest
 import FiveGLean.TS38331.PagingRest
 import FiveGLean.TS38331.SuccessHoContent
+import FiveGLean.TS38331.SyncRefSelection
+import FiveGLean.TS38331.CapabilityBands
+import FiveGLean.TS38331.VisitedCells
+import FiveGLean.TS38331.SidelinkReportContent
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
