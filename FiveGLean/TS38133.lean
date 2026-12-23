@@ -1,6 +1,26 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38133.AnnexA.CriteriaA10
+import FiveGLean.TS38133.AnnexA.CriteriaA11
+import FiveGLean.TS38133.AnnexA.CriteriaA12
+import FiveGLean.TS38133.AnnexA.CriteriaA13
+import FiveGLean.TS38133.AnnexA.CriteriaA14
+import FiveGLean.TS38133.AnnexA.CriteriaA15
+import FiveGLean.TS38133.AnnexA.CriteriaA16
+import FiveGLean.TS38133.AnnexA.CriteriaA17
+import FiveGLean.TS38133.AnnexA.CriteriaA18
+import FiveGLean.TS38133.AnnexA.CriteriaA19
+import FiveGLean.TS38133.AnnexA.CriteriaA20
+import FiveGLean.TS38133.AnnexA.CriteriaA21
+import FiveGLean.TS38133.AnnexA.CriteriaA4
+import FiveGLean.TS38133.AnnexA.CriteriaA4A
+import FiveGLean.TS38133.AnnexA.CriteriaA5
+import FiveGLean.TS38133.AnnexA.CriteriaA6
+import FiveGLean.TS38133.AnnexA.CriteriaA7
+import FiveGLean.TS38133.AnnexA.CriteriaA8
+import FiveGLean.TS38133.AnnexA.CriteriaA9
+import FiveGLean.TS38133.AnnexA.PassCriteria
 import FiveGLean.TS38133.IdleMdtCaDc
 import FiveGLean.TS38133.LpWus
 import FiveGLean.TS38133.IdlePositioning
