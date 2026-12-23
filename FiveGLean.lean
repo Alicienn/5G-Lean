@@ -263,6 +263,13 @@ import FiveGLean.TS38214.Srs
 import FiveGLean.TS38214.SpsCg
 import FiveGLean.TS38214.FreqHop
 import FiveGLean.TS38214.MappingTests
+import FiveGLean.TS38214.Sidelink.Pool
+import FiveGLean.TS38214.Sidelink.Alloc
+import FiveGLean.TS38214.Sidelink.Tbs
+import FiveGLean.TS38214.Sidelink.Selection
+import FiveGLean.TS38214.Sidelink.Sensing
+import FiveGLean.TS38214.Sidelink.Coordination
+import FiveGLean.TS38214.Sidelink.Signals
 import FiveGLean.TS38213.HarqAck
 import FiveGLean.TS38213.PucchUci
 import FiveGLean.TS38213.RandomAccess
