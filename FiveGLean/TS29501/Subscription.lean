@@ -40,7 +40,6 @@ def SubOp.methods : SubOp → List Method
 /-- Implicit subscriptions: the subscription implied by an explicit operation and its notification
 belong to the same service, and notifications of the second kind are specified as part of an
 explicit subscription in the OpenAPI file. -/
-@[req "REQ-29501-4.6.2.2.1-004" "REQ-29501-4.6.2.2.1-005" "REQ-29501-4.6.2.2.1-006"]
 def implicitSubscriptionOk (implicit : Bool) (sameService specifiedInExplicit : Bool) : Bool :=
   !implicit || (sameService && specifiedInExplicit)
 
@@ -57,7 +56,7 @@ structure SubscribeRequest where
   deriving DecidableEq, Repr
 
 /-- The request contains a callback URI (an absolute URI without query, fragment or userinfo). -/
-@[req "REQ-29501-4.6.2.2.2-001" "REQ-29501-4.6.2.2.2-002"]
+@[req "REQ-29501-4.6.2.2.2-001"]
 def subscribeRequestOk (r : SubscribeRequest) : Bool := validCallbackUri r.callbackUri
 
 /-- A subscription creation reply. -/
@@ -72,20 +71,43 @@ structure SubscribeReply where
   confirmedExpiry : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- Expiry rules of the producer: a confirmed expiry time is a future timestamp, should not exceed
-the suggested one, and should be present when a suggestion was made. -/
-@[req "REQ-29501-4.6.2.2.2-007" "REQ-29501-4.6.2.2.2-008" "REQ-29501-4.6.2.2.2-009"]
+/-- Expiry rules of a reply: a confirmed expiry time is a future timestamp, does not exceed the
+suggested one, and is present when a suggestion was made. -/
 def confirmedExpiryOk (now : Nat) (suggested confirmed : Option Nat) : Bool :=
   (match confirmed with | none => true | some c => now < c) &&
   (match suggested, confirmed with | some s, some c => c ≤ s | _, _ => true) &&
   (suggested.isNone || confirmed.isSome)
 
+/-- The expiry time the producer confirms: a future timestamp set by its policy (a lifetime of
+`lifetime` seconds), not later than the suggested one when that one is still in the future. -/
+@[req "REQ-29501-4.6.2.2.2-007" "REQ-29501-4.6.2.2.2-008" "REQ-29501-4.6.2.2.2-009"]
+def confirmExpiry (now lifetime : Nat) (suggested : Option Nat) : Option Nat :=
+  match suggested with
+  | some s => if now < s then some (min s (now + lifetime)) else some (now + lifetime)
+  | none => some (now + lifetime)
+
+/-- With a positive policy lifetime the confirmed expiry time satisfies the expiry rules, whenever
+the suggested time (if any) is in the future. -/
+theorem confirmExpiry_ok (now lifetime : Nat) (suggested : Option Nat) (hl : 0 < lifetime)
+    (hs : ∀ s, suggested = some s → now < s) :
+    confirmedExpiryOk now suggested (confirmExpiry now lifetime suggested) = true := by
+  cases suggested with
+  | none => simp [confirmExpiry, confirmedExpiryOk, hl]
+  | some s =>
+    have h := hs s rfl
+    simp [confirmExpiry, confirmedExpiryOk, h]
+    omega
+
 /-- Success of a creation: `201 Created`, the created subscription in the content and the
 `Location` header, and the expiry rules. -/
-@[req "REQ-29501-4.6.2.2.2-003"]
 def subscribeReplyOk (now : Nat) (r : SubscribeRequest) (p : SubscribeReply) : Bool :=
   p.status == 201 && p.hasSubscription && p.location.isSome &&
   confirmedExpiryOk now r.suggestedExpiry p.confirmedExpiry
+
+/-- The success reply of a subscription creation: `201 Created`, the URI of the created resource in
+`Location` and the representation of the subscription as content. -/
+@[req "REQ-29501-4.6.2.2.2-003"]
+def subscriptionCreatedReply (uri representation : String) : Reply := createdReply uri representation
 
 /-- The subscription is served by the instance that received the request, unless a specific use case
 allows another one, and an `https` `Location` has an FQDN authority. -/
@@ -94,124 +116,149 @@ def subscribeServingOk (receiver server : Nat) (allowsOther : Bool) (idInRespons
     (scheme : Scheme) (host : String) : Bool :=
   servingInstanceOk receiver server allowsOther idInResponse && locationAuthorityOk scheme host
 
-/-- A creation reply with a suggested expiry carries a confirmed expiry that does not exceed it. -/
-@[req "REQ-29501-4.6.2.2.2-008" "REQ-29501-4.6.2.2.2-009"]
-theorem confirmed_le_suggested (now s : Nat) (c : Option Nat)
-    (h : confirmedExpiryOk now (some s) c = true) : ∃ x, c = some x ∧ x ≤ s := by
-  cases c <;> simp [confirmedExpiryOk] at h ⊢
-  omega
-
-/-- A subscription is active while its expiry time (if any) lies in the future. -/
+/-- A subscription is active while its expiry time (if any) lies in the future; without an expiry
+time it stays valid. -/
+@[req "REQ-29501-4.6.2.2.3.1-011"]
 def subscriptionActive (now : Nat) (expiry : Option Nat) : Bool :=
   match expiry with | none => true | some e => now < e
+
+/-- An event produces a notification when it passes the filter of the subscription (no criteria: all
+events) and the expiry time has not been reached. -/
+@[req "REQ-29501-4.6.2.2.2-002"]
+def emitsNotification (now : Nat) (filter : List String) (expiry : Option Nat) (event : String) :
+    Bool :=
+  subscriptionActive now expiry && (filter.isEmpty || filter.contains event)
 
 /-- Once the subscription has expired, a consumer that still wants notifications creates a new one. -/
 @[req "REQ-29501-4.6.2.2.2-010" "REQ-29501-4.6.2.2.3.1-009" "REQ-29501-4.6.2.2.3.2-009"]
 def consumerMustResubscribe (now : Nat) (expiry : Option Nat) (wantsNotifications : Bool) : Bool :=
   wantsNotifications && !subscriptionActive now expiry
 
-/-- Without an expiry time the subscription is valid without expiry. -/
-@[req "REQ-29501-4.6.2.2.3.1-011"]
-theorem no_expiry_always_active (now : Nat) : subscriptionActive now none = true := rfl
-
-/-- The producer does not give the same expiry time to many subscriptions. -/
+/-- No expiry time is shared by more than `many` subscriptions. -/
 @[req "REQ-29501-4.6.2.2.2-011" "REQ-29501-4.6.2.2.3.1-010" "REQ-29501-4.6.2.2.3.2-010"]
-def expiriesSpread (expiries : List Nat) : Bool := expiries.eraseDups.length == expiries.length
+def expiriesSpread (many : Nat) (expiries : List Nat) : Bool :=
+  expiries.all (fun e => expiries.count e ≤ many)
 
-/-- A creation failure carries an error status and, as recommended, error information. -/
+/-- The failure reply of the creation, modification and deletion of a subscription: an error status
+code and additional error information. -/
 @[req "REQ-29501-4.6.2.2.2-012" "REQ-29501-4.6.2.2.3.1-013" "REQ-29501-4.6.2.2.3.2-011"
   "REQ-29501-4.6.2.2.4-005"]
-def subscriptionFailureOk (status : Nat) (hasProblemDetails : Bool) : Bool :=
-  errorReplyConforms status hasProblemDetails
+def subscriptionFailureReply (errorStatus : Nat) (errorInfo : String) : Reply :=
+  failureReply errorStatus errorInfo
 
-/-! ## Update by PUT (4.6.2.2.3.1) -/
+/-! ## Update by PUT (4.6.2.2.3.1) and by PATCH (4.6.2.2.3.2) -/
 
-/-- The request of an update: method, target and content. -/
+/-- The content of a request on an individual subscription. -/
+inductive UpdateContent where
+  /-- The complete subscription information, filter criteria included (PUT). -/
+  | replacement (info : SubscribeRequest)
+  /-- Modification instructions (PATCH). -/
+  | modification (instructions : List (String × Option String))
+  deriving DecidableEq, Repr
+
+/-- A request on an individual subscription. -/
 structure UpdateRequest where
   /-- Method used. -/
   method : Method
-  /-- The target is the individual subscription URI. -/
-  toIndividualSubscription : Bool
-  /-- The content carries the subscription information. -/
-  hasContent : Bool
-  /-- Updated expiry time (hint for PUT, request for PATCH). -/
+  /-- Target URI. -/
+  target : String
+  /-- Content; `none` for an empty body. -/
+  content : Option UpdateContent
+  /-- Expiry time (hint for PUT, request for PATCH). -/
   expiry : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- A PUT is sent to the individual subscription with the complete information. -/
+/-- A complete replacement: PUT on the individual subscription with the subscription information,
+filter criteria included, and possibly an updated expiry time. -/
 @[req "REQ-29501-4.6.2.2.3.1-001" "REQ-29501-4.6.2.2.3.1-002" "REQ-29501-4.6.2.2.3.1-003"
   "REQ-29501-4.6.2.2.3.1-004"]
-def putRequestOk (r : UpdateRequest) : Bool :=
-  r.method == .put && r.toIndividualSubscription && r.hasContent
+def putSubscriptionRequest (subscriptionUri : String) (info : SubscribeRequest) : UpdateRequest :=
+  { method := .put, target := subscriptionUri, content := some (.replacement info),
+    expiry := info.suggestedExpiry }
 
-/-- A PATCH is sent to the individual subscription with the modification instructions. -/
+/-- A partial replacement: PATCH on the individual subscription with the modification instructions,
+and possibly a requested expiry time. -/
 @[req "REQ-29501-4.6.2.2.3.2-001" "REQ-29501-4.6.2.2.3.2-002" "REQ-29501-4.6.2.2.3.2-003"
   "REQ-29501-4.6.2.2.3.2-004"]
-def patchRequestOk (r : UpdateRequest) : Bool :=
-  r.method == .patch && r.toIndividualSubscription && r.hasContent
+def patchSubscriptionRequest (subscriptionUri : String)
+    (instructions : List (String × Option String)) (requestedExpiry : Option Nat) : UpdateRequest :=
+  { method := .patch, target := subscriptionUri, content := some (.modification instructions),
+    expiry := requestedExpiry }
 
 /-- The outcome of an update as seen by the consumer. -/
 structure UpdateReply where
   /-- Status code. -/
   status : Nat
-  /-- The response body is present. -/
-  hasBody : Bool
+  /-- Response body. -/
+  body : Option String := none
   /-- Expiry time in the response. -/
   expiry : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- Success of a PUT: `204` without body, or `200` with the current representation; an expiry time in
-the response does not exceed the requested one; an absent one means no expiry. -/
-@[req "REQ-29501-4.6.2.2.3.1-006" "REQ-29501-4.6.2.2.3.1-007" "REQ-29501-4.6.2.2.3.1-008"
-  "REQ-29501-4.6.2.2.3.1-005"]
-def putReplyOk (req : UpdateRequest) (p : UpdateReply) : Bool :=
-  ((p.status == 204 && !p.hasBody) || (p.status == 200 && p.hasBody)) &&
-  (match req.expiry, p.expiry with | some r, some e => e ≤ r | _, _ => true)
+/-- The success reply of a PUT: `204 No Content` when the producer accepts the request as it is,
+otherwise `200 OK` with the current representation and the expiry time the producer sets by its
+policy, not later than a requested one. -/
+@[req "REQ-29501-4.6.2.2.3.1-005" "REQ-29501-4.6.2.2.3.1-006" "REQ-29501-4.6.2.2.3.1-007"
+  "REQ-29501-4.6.2.2.3.1-008"]
+def putSubscriptionReply (now lifetime : Nat) (req : UpdateRequest) (acceptsAsRequested : Bool)
+    (current : String) : UpdateReply :=
+  if acceptsAsRequested then { status := 204 }
+  else { status := 200, body := some current, expiry := confirmExpiry now lifetime req.expiry }
 
 /-- The expiry time in force after a PUT: with `204` the requested expiry time is accepted entirely
-(REQ -012); with `200` the one of the response, authoritatively set by the producer. -/
+(none requested: none set); with `200` the one of the response. -/
 @[req "REQ-29501-4.6.2.2.3.1-012"]
 def expiryAfterPut (req : UpdateRequest) (p : UpdateReply) : Option Nat :=
   if p.status == 204 then req.expiry else p.expiry
 
-/-- Success of a PATCH: `204` without body (the requested expiry is accepted), or `200` with the
-modified subscription, which carries an expiry time when the request had one. -/
-@[req "REQ-29501-4.6.2.2.3.2-005" "REQ-29501-4.6.2.2.3.2-006" "REQ-29501-4.6.2.2.3.2-007"
-  "REQ-29501-4.6.2.2.3.2-008"]
-def patchReplyOk (req : UpdateRequest) (p : UpdateReply) : Bool :=
-  ((p.status == 204 && !p.hasBody) || (p.status == 200 && p.hasBody)) &&
-  (match req.expiry, p.status, p.expiry with
-    | some _, 200, none => false
-    | some r, 200, some e => e ≤ r
-    | _, _, _ => true)
+/-- The success reply of a PATCH: `204 No Content`, or `200 OK` with the modified subscription and,
+when the request had an expiry time, the one set by the producer. -/
+@[req "REQ-29501-4.6.2.2.3.2-005" "REQ-29501-4.6.2.2.3.2-007" "REQ-29501-4.6.2.2.3.2-008"]
+def patchSubscriptionReply (now lifetime : Nat) (req : UpdateRequest) (acceptsAsRequested : Bool)
+    (modified : String) : UpdateReply :=
+  putSubscriptionReply now lifetime req acceptsAsRequested modified
 
-/-- Status of an update that cannot proceed: `403` when the consumer may not update, `404` when the
-subscription does not exist. -/
+/-- The expiry time in force after a PATCH: with `204` a requested expiry time is accepted by the
+producer (without one the current expiry time stays). -/
+@[req "REQ-29501-4.6.2.2.3.2-006"]
+def expiryAfterPatch (current : Option Nat) (req : UpdateRequest) (p : UpdateReply) : Option Nat :=
+  if p.status == 204 then req.expiry.or current else p.expiry
+
+/-- Refusal of an update: `403 Forbidden` with error information when the consumer may not update,
+`404 Not Found` when the subscription does not exist. -/
 @[req "REQ-29501-4.6.2.2.3.1-014" "REQ-29501-4.6.2.2.3.1-015"]
-def updateRefusalStatus (exists_ allowed : Bool) : Option Nat :=
-  if !exists_ then some 404 else if !allowed then some 403 else none
+def updateRefusal (exists_ allowed : Bool) (errorInfo : String) : Option Reply :=
+  if !exists_ then some { status := 404 }
+  else if !allowed then some { status := 403, body := some errorInfo }
+  else none
 
 /-! ## Deletion (4.6.2.2.4) -/
 
-/-- Deletion: DELETE to the individual subscription with an empty body, answered `204` with an empty body. -/
-@[req "REQ-29501-4.6.2.2.4-001" "REQ-29501-4.6.2.2.4-002" "REQ-29501-4.6.2.2.4-003"
-  "REQ-29501-4.6.2.2.4-004"]
-def unsubscribeOk (r : UpdateRequest) (status : Nat) (responseEmpty : Bool) : Bool :=
-  r.method == .delete && r.toIndividualSubscription && !r.hasContent && status == 204 && responseEmpty
+/-- Unsubscribing: DELETE to the individual subscription with an empty body. -/
+@[req "REQ-29501-4.6.2.2.4-001" "REQ-29501-4.6.2.2.4-002"]
+def unsubscribeRequest (subscriptionUri : String) : UpdateRequest :=
+  { method := .delete, target := subscriptionUri, content := none }
+
+/-- The success reply of an unsubscription: `204 No Content` with an empty body. -/
+@[req "REQ-29501-4.6.2.2.4-003" "REQ-29501-4.6.2.2.4-004"]
+def unsubscribeReply : Reply := deleteReply
 
 /-! ## Notification (4.6.2.3) -/
 
-/-- Notifications are POSTs with the notification content, answered `200` when information is returned
-and `204` with empty body otherwise. -/
-@[req "REQ-29501-4.6.2.3-001" "REQ-29501-4.6.2.3-003" "REQ-29501-4.6.2.3-006"]
-def notificationOk (m : Method) (hasContent : Bool) (hasReplyInfo : Bool) (status : Nat)
-    (responseEmpty : Bool) : Bool :=
-  m == .post && hasContent &&
-  (if hasReplyInfo then status == 200 && !responseEmpty else status == 204 && responseEmpty)
+/-- A notification: a POST on the callback URI with the notification content. -/
+@[req "REQ-29501-4.6.2.3-001" "REQ-29501-4.6.2.3-003"]
+def notificationRequest (callbackUri content : String) : Method × String × String :=
+  (.post, callbackUri, content)
 
-/-- Default notification subscriptions given at NRF registration, and the free definition of the
-notification content by the API. -/
-@[req "REQ-29501-4.6.2.3-002" "REQ-29501-4.6.2.3-004"]
+/-- The success reply to a notification: `200 OK` when information is returned, otherwise
+`204 No Content` with empty content. -/
+@[req "REQ-29501-4.6.2.3-006"]
+def notificationReply (information : Option String) : Reply :=
+  match information with
+  | some i => { status := 200, body := some i }
+  | none => { status := 204 }
+
+/-- A default notification subscription can be given when registering with the NRF. -/
 def defaultSubscriptionAllowed (registering : Bool) (callbackUri : String) : Bool :=
   registering && validCallbackUri callbackUri
 
@@ -228,10 +275,10 @@ inductive NotifyScope where
 def scopeSpecified (isCollectionOrStore : Bool) (scope : Option NotifyScope) : Bool :=
   !isCollectionOrStore || scope.isSome
 
-/-- A failed notification carries an error status and error information. -/
+/-- The failure reply to a notification: an error status code and additional error information. -/
 @[req "REQ-29501-4.6.2.3-007"]
-def notificationFailureOk (status : Nat) (hasProblemDetails : Bool) : Bool :=
-  errorReplyConforms status hasProblemDetails
+def notificationFailureReply (errorStatus : Nat) (errorInfo : String) : Reply :=
+  failureReply errorStatus errorInfo
 
 /-! ## Seamless AMF change (4.6.1.4, 4.6.2.4) -/
 
@@ -246,17 +293,17 @@ of subsequent URIs. -/
 @[req "REQ-29501-4.6.1.4-001" "REQ-29501-4.6.2.4-001"]
 def nextUri (uri newAuthority : String) : String := exchangeAuthority uri newAuthority
 
-/-- An AMF of the set either handles the request or answers `307` with the right URI. -/
+/-- An AMF of the set receiving an update or a notification for a resource it may no longer serve:
+it handles it, or redirects with `307` to the new NF, or answers another error such as `404`. -/
 @[req "REQ-29501-4.6.1.4-002" "REQ-29501-4.6.2.4-002"]
-def amfHandling (handles : Bool) (redirectTo : String) : Nat × Option String :=
-  if handles then (200, none) else (307, some redirectTo)
+def amfHandling (handles : Bool) (handled : Reply) (newTarget : Option String) : Reply :=
+  if handles then handled
+  else match newTarget with
+    | some u => { status := 307, location := some u }
+    | none => { status := 404 }
 
 /-- The consumer accepts notifications from any producer of the set supporting seamless changes. -/
 @[req "REQ-29501-4.6.1.4-003"]
 def acceptsNotificationFrom (producerSet : List Nat) (source : Nat) : Bool := producerSet.contains source
-
-/-- An unhandled request is always redirected. -/
-@[req "REQ-29501-4.6.1.4-002"]
-theorem unhandled_redirects (u : String) : (amfHandling false u).1 = 307 := rfl
 
 end FiveGLean.TS29501

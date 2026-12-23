@@ -135,3 +135,31 @@ ue ue.yaml 465B5CE8B199B49FAA5F0A2EE238A6BC internet 1
 ue ue-wrong-key.yaml 465B5CE8B199B49FAA5F0A2EE238A6BD internet 1
 ue ue-wrong-dnn.yaml 465B5CE8B199B49FAA5F0A2EE238A6BC corporate 1
 ue ue-wrong-slice.yaml 465B5CE8B199B49FAA5F0A2EE238A6BC internet 2
+# PacketRusher: the same subscriber (OPc of test set 1), two gNBs whose
+# identifiers are consecutive from gnbid and whose addresses are consecutive
+# from the one below.
+cat > "$out/packetrusher.yml" <<P
+gnodeb:
+  controlif: {ip: '172.30.0.32', port: 9487}
+  dataif: {ip: '172.30.0.32', port: 2152}
+  plmnlist: {mcc: '999', mnc: '70', tac: '000001', gnbid: '000008'}
+  slicesupportlist: {sst: '01'}
+ue:
+  msin: '0000000001'
+  hplmn: {mcc: '999', mnc: '70'}
+  routingindicator: '0000'
+  protectionScheme: 0
+  key: '465B5CE8B199B49FAA5F0A2EE238A6BC'
+  opc: 'CD63CB71954A9F4E48A5994E37A02BAF'
+  amf: '8000'
+  sqn: '00000000'
+  dnn: 'internet'
+  snssai: {sst: '01'}
+  integrity: {nia2: true}
+  ciphering: {nea2: true}
+amfif:
+  - ip: '172.30.0.20'
+    port: 38412
+logs:
+  level: 4
+P

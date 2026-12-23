@@ -17,7 +17,9 @@ open FiveGLean.TS29501
 #guard assignNewMajor 5 [(15, 2, 0), (16, 2, 1)] == [(15, 5), (16, 5)]
 #guard assignNewMajor 5 [(15, 2, 1), (16, 2, 1)] == [(15, 5), (16, 5)]
 #guard minorAfterSharing 3 2 == 5
-#guard minorsForReleases [15, 16, 17, 18] [15, 17] == [(15, 0), (17, 2)]
+#guard minorsForReleases 3 [15, 16, 17, 18] [15, 17] == [(15, 3, 0), (17, 3, 2)]
+#guard minorsForReleases 3 [15, 16, 17] [16, 17] == [(16, 3, 0), (17, 3, 1)]
+#guard assignNewMajor 5 [(15, 2, 0), (16, 2, 1)] [16] == [(15, 5), (16, 6)]
 
 private def v1 : ApiVersion := { major := 1, minor := 0, patch := 0 }
 #guard operatorFieldPresentAfterFreeze false v1 && !operatorFieldPresentAfterFreeze true v1

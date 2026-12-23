@@ -201,14 +201,21 @@ def bfrOnRaSuccess (cfg : BfrConfig) (s : BfrState) : BfrStep :=
    [], [.stopBeamFailureRecoveryTimer] ++ (if cfg.ncrMt then [.ncrResumeForwarding] else []) ++
        [.recoverySuccessful none])
 
-/-- On reconfiguration of detection parameters/RS or expiry of `beamFailureDetectionTimer`,
-reset `BFI_COUNTER` of the BFD-RS set to 0 (and clear `pscellIndicated` when BFD-RS was
-reconfigured) (clause 5.17). -/
-@[req "REQ-38321-5.17-010"]
+/-- Reset `BFI_COUNTER` of the BFD-RS set to 0 (and clear `pscellIndicated` when BFD-RS was
+reconfigured). -/
 def bfrOnReconfigured (cfg : BfrConfig) (s : BfrState) (i : Fin 2) (bfdRs : Bool) : BfrStep :=
   let i := if cfg.twoSets then i else 0
   let s1 := if bfdRs then { s with pscellIndicated := false } else s
   (s1.set i { s1.get i with counter := 0 }, [], [])
+
+/-- `BFI_COUNTER` of the BFD-RS set is set to 0 when its `beamFailureDetectionTimer` expires,
+and when the detection parameters or reference signals of the set are reconfigured or changed
+(clause 5.17). -/
+@[req "REQ-38321-5.17-010"]
+def bfrOnCounterReset (cfg : BfrConfig) (s : BfrState) : TEvent BfrInput BfrTimer → BfrStep
+  | .expiry (.beamFailureDetectionTimer i) => (s.set i { s.get i with counter := 0 }, [], [])
+  | .input (.reconfigured i bfdRs) => bfrOnReconfigured cfg s i bfdRs
+  | _ => (s, [], [])
 
 /-- On a PDCCH addressed to C-RNTI with a new-transmission UL grant for the HARQ process of
 the (Enhanced) BFR MAC CE: reset `BFI_COUNTER` of the BFD-RS set to 0, consider BFR
@@ -238,13 +245,14 @@ def bfrOnConfigReconfigured (s : BfrState) (ongoing : Bool) : BfrStep :=
 def bfrHandle (cfg : BfrConfig) (_ctx : TCtx BfrTimer) (s : BfrState) :
     TEvent BfrInput BfrTimer → BfrStep
   | .input (.beamFailureInstance i) => onBfi cfg s i
-  | .input (.reconfigured i bfdRs) => bfrOnReconfigured cfg s i bfdRs
+  | .input (.reconfigured i bfdRs) => bfrOnCounterReset cfg s (.input (.reconfigured i bfdRs))
   | .input .scgDeactivated => ({ s with pscellIndicated := false }, [], [])
   | .input .raSuccess => bfrOnRaSuccess cfg s
   | .input (.ceGrantNewTx i) => bfrOnCeGrantNewTx cfg s i
   | .input .scellDeactivated => bfrOnScellDeactivated s
   | .input (.bfrConfigReconfigured ongoing) => bfrOnConfigReconfigured s ongoing
-  | .expiry (.beamFailureDetectionTimer i) => (s.set i { s.get i with counter := 0 }, [], [])
+  | .expiry (.beamFailureDetectionTimer i) =>
+    bfrOnCounterReset cfg s (.expiry (.beamFailureDetectionTimer i))
 
 /-- The handler of the entity: the MAC entity may be configured by RRC per Serving Cell or
 per BFD-RS set with a beam failure recovery procedure. Events about a set for which it is
@@ -314,7 +322,7 @@ theorem bfrConfigReconfigured_restarts_ra (cfg : BfrConfig) (ctx : TCtx BfrTimer
 /-- Expiry of `beamFailureDetectionTimer` of a set resets its counter. -/
 theorem timer_expiry_resets (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState) (i : Fin 2) :
     ((bfrHandle cfg ctx s (.expiry (.beamFailureDetectionTimer i))).1.get i).counter = 0 := by
-  unfold bfrHandle BfrState.get BfrState.set
+  simp only [bfrHandle, bfrOnCounterReset, BfrState.get, BfrState.set]
   by_cases h : i = 0 <;> simp [h]
 
 /-! ## MAC CE or SR for the recovery (clause 5.17) -/

@@ -446,7 +446,7 @@ def ulrcOnReceived (rs : List UlrcQuery) : List UlrcOutput := [.indicateRates rs
 
 /-- Trigger a bit rate query for a QoS flow on upper-layer request if none is already pending for
 the same flow (clause 5.18.40). -/
-@[req "REQ-38321-5.18.40-003" "REQ-38321-5.18.40-004"]
+@[req "REQ-38321-5.18.40-004"]
 def ulrcOnRequest (s : UlrcState) (q : UlrcQuery) : UlrcState :=
   if s.pending.any (·.flow == q.flow) then s
   else { pending := s.pending ++ [q] }
@@ -454,7 +454,8 @@ def ulrcOnRequest (s : UlrcState) (q : UlrcQuery) : UlrcState :=
 /-- Serve eligible pending UL Rate Control queries on UL-SCH resources: generate the MAC CE,
 start `ul-RateQueryProhibitTimer` for each included flow (when configured), and cancel each
 included query (clause 5.18.40). -/
-@[req "REQ-38321-5.18.40-007" "REQ-38321-5.18.40-008" "REQ-38321-5.18.40-009"]
+@[req "REQ-38321-5.18.40-003" "REQ-38321-5.18.40-007" "REQ-38321-5.18.40-008"
+  "REQ-38321-5.18.40-009"]
 def ulrcOnUlSch (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState) (inc : List Nat) :
     UlrcState × List (TimerCmd (Fin 16)) × List UlrcOutput :=
   let sent := (ulrcEligible ctx s).filter fun q => q.flow ∈ inc

@@ -61,7 +61,6 @@ def isUpperWithUnderscoreStrict (s : String) : Bool :=
 /-! ## API names (clause 5.1.2) -/
 
 /-- A service name `Nxxx_UpperCamel`. -/
-@[req "REQ-29501-5.1.2-001"]
 def isServiceName (s : String) : Bool :=
   match splitChar '_' s.toList with
   | [nf, svc] => isUpperCamel (String.ofList nf) && isUpperCamel (String.ofList svc)
@@ -81,9 +80,14 @@ def toLowerWithHyphen (s : String) : String :=
       else c :: go (some c) cs
   String.ofList (go none s.toList)
 
-/-- The API name in URIs: the service name in lower-with-hyphen form (an abbreviation may be used). -/
-@[req "REQ-29501-5.1.2-002"]
+/-- The API name in URIs: the service name in lower-with-hyphen form. -/
 def apiNameInUri (serviceName : String) : String := toLowerWithHyphen serviceName
+
+/-- The names a URI may use for a service: its lower-with-hyphen form, or an abbreviated form
+(such as `nudm-sdm`) that is lower-with-hyphen too. -/
+@[req "REQ-29501-5.1.2-002"]
+def uriApiNameOk (abbreviations : List String) (serviceName name : String) : Bool :=
+  name == apiNameInUri serviceName || (abbreviations.contains name && isLowerWithHyphen name)
 
 /-! ## Resource URIs (clause 5.1.3.2) -/
 
@@ -110,7 +114,7 @@ def looksPlural (s : String) : Bool := s.endsWith "s"
 
 /-- The segment rules: constants in lower-with-hyphen, variables in lowerCamel (the curly brackets are
 the constructor), no trailing slash (no empty segment). -/
-@[req "REQ-29501-5.1.3.2-001" "REQ-29501-5.1.3.2-005"]
+@[req "REQ-29501-5.1.3.2-001"]
 def segmentsOk : List Segment → Bool
   | [] => true
   | .constant s :: rest => isLowerWithHyphen s && segmentsOk rest
@@ -163,6 +167,11 @@ def queryParamNameOk (n : String) : Bool := isLowerWithHyphen n
 @[req "REQ-29501-5.1.3.3-002"]
 def queryVariableOk (s : String) : Bool :=
   s.startsWith "{" && s.endsWith "}" && isLowerCamel ((s.drop 1).dropEnd 1).toString
+
+/-- A variable path segment as written in the URI template: in lowerCamel and surrounded by curly
+brackets. -/
+@[req "REQ-29501-5.1.3.2-005"]
+def pathVariableOk (s : String) : Bool := queryVariableOk s
 
 /-! ## Attributes, arrays, enumerations and data types (clause 5.1.4) -/
 

@@ -55,11 +55,11 @@ def authority (u : ApiUri) : String :=
 def slashJoin (segs : List String) : String := segs.foldl (fun acc s => acc ++ "/" ++ s) ""
 
 /-- `apiRoot`: scheme, `://`, authority and the optional deployment-specific prefix. -/
-@[req "REQ-29501-4.4.1-002" "REQ-29501-4.4.1-003"]
+@[req "REQ-29501-4.4.1-002" "REQ-29501-4.4.1-003" "REQ-29501-4.4.1-008" "REQ-29501-4.4.1-009"]
 def apiRoot (u : ApiUri) : String := u.scheme.text ++ "://" ++ authority u ++ slashJoin u.prefixSegs
 
 /-- The API URI: `apiRoot`, `apiName` and `apiVersion` (the letter `v` and the MAJOR version). -/
-@[req "REQ-29501-4.4.1-005" "REQ-29501-4.4.1-006"]
+@[req "REQ-29501-4.4.1-006"]
 def apiUri (u : ApiUri) : String :=
   apiRoot u ++ "/" ++ u.apiName ++ "/" ++ ("v" ++ toString u.major)
 
@@ -69,7 +69,7 @@ def resourceUri (u : ApiUri) (resourcePart : List String) : String :=
   apiUri u ++ slashJoin resourcePart
 
 /-- The version segment of the API URI is the one of clause 4.3.1.3. -/
-@[req "REQ-29501-4.4.1-006"]
+@[req "REQ-29501-4.4.1-006" "REQ-29501-4.3.1.3-001"]
 theorem apiUri_version_segment (u : ApiUri) (v : ApiVersion) (h : v.major = u.major) :
     apiUri u = apiRoot u ++ "/" ++ u.apiName ++ "/" ++ uriVersion v := by
   simp [apiUri, uriVersion, h]
@@ -115,8 +115,7 @@ def validCallbackUri (s : String) : Bool :=
     !auth.isEmpty && !auth.contains '@' && !path.isEmpty &&
     !s.toList.contains '?' && !s.toList.contains '#'
 
-/-- A valid callback URI contains no query, fragment or userinfo. -/
-@[req "REQ-29501-4.4.3-001"]
+/-- A valid callback URI contains no query or fragment. -/
 theorem callback_no_query_fragment_userinfo (s : String) (h : validCallbackUri s = true) :
     s.toList.contains '?' = false ∧ s.toList.contains '#' = false := by
   unfold validCallbackUri at h

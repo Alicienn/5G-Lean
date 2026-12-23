@@ -65,3 +65,23 @@ replace session 377 model.pdu-setup-response 000000010001 000000010002
 # messages: InteropHarness/Network.lean exercises their checks on refused messages)
 drop session 238 model.smf-accept
 drop session 583 model.smf-release
+
+# N2 handover: the next hop, the transparent containers, the sessions, the slice, the capability
+# that the target checks, and the tunnel of the target
+replace n2_handover 443 ngap.nh 249239cbd90417f3 249239cbd90417f4
+replace n2_handover 443 ngap.ho-carried 002322500300001100 002322500300001200
+replace n2_handover 452 ngap.ho-carried 006a0006050003000011 006a0006050003000012
+replace n2_handover 452 ngap.ho-sessions 3b40050000010100 3b40050000020100
+replace n2_handover 443 ngap.s-nssai 0049003a000001002034 0049003a000001004034
+replace n2_handover 443 machine.handover 77000908000400 77000908000000
+replace n2_handover 445 n3.gnb-teid 0007c0ac1e0021000000010001 0007c0ac1e0021000000090001
+replace n2_handover 445 sbi.n2-forwarded 0007c0ac1e0021000000010001 0007c0ac1e0021000000090001
+
+# Xn handover: the source connection, the next hop and the identifiers of the acknowledge
+replace xn_handover 435 ngap.ps-source-id 006400020001 006400020005
+replace xn_handover 449 ngap.nh 1025e836746980 1025e836746981
+replace xn_handover 449 machine.handover 005540020001 005540020003
+
+# free5GC: the next hop, and the uplink tunnel, which its SMF allocates itself
+replace free5gc_n2_handover 1003 ngap.nh 107b23ddaf9fdbbb 107b23ddaf9fdbbc
+replace free5gc_n2_handover 845 n3.upf-teid ac1e001600000002 ac1e001600000009
