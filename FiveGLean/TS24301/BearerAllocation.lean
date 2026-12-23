@@ -70,10 +70,6 @@ def initiate (defaultEbi pti filters uplink : Nat) (qos : RequiredQos) :
       ⟨.pending, true, some pti, 0⟩)
   else none
 
-/-- The required QoS carries the QCI and the additional GBR if any. -/
-@[req "REQ-24301-6.5.3.2-005"]
-def requiredQos (qci : Nat) (additionalGbr : Option Nat) : RequiredQos := ⟨qci, additionalGbr⟩
-
 /-- The request may be used for NBIFOM. -/
 def mayUseForNbifom (nbifom : Bool) : Bool := nbifom
 

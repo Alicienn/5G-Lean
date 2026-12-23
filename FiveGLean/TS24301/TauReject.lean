@@ -162,6 +162,8 @@ structure RejectEffect where
   deactivatesBearers : Bool := false
   deletesMappedContext : Bool := false
   selectGeranUtran : Bool := false
+  /-- CS/PS mode 1 or 2: the (non-EPS) update status is U2 NOT UPDATED. -/
+  csPsUpdateU2 : Bool := false
   deriving DecidableEq, Repr
 
 /-- Context of a reject. -/
@@ -207,7 +209,8 @@ def RejectEffect.merge (a b : RejectEffect) : RejectEffect :=
     searchSuitableCell := a.searchSuitableCell || b.searchSuitableCell
     deactivatesBearers := a.deactivatesBearers || b.deactivatesBearers
     deletesMappedContext := a.deletesMappedContext || b.deletesMappedContext
-    selectGeranUtran := a.selectGeranUtran || b.selectGeranUtran }
+    selectGeranUtran := a.selectGeranUtran || b.selectGeranUtran
+    csPsUpdateU2 := a.csPsUpdateU2 || b.csPsUpdateU2 }
 
 /-- Legacy (A/Gb, Iu) and 5GMM parameter handling is delegated for the cause value. -/
 def delegated (c : RejCtx) : RejectEffect :=
@@ -324,9 +327,10 @@ def cause14Lists (c : RejCtx) : RejectEffect :=
 
 /-- #14: periodic update of a CS/PS UE still IMSI attached: update status U2, optional GERAN or UTRAN
 selection with E-UTRA capability disabled. -/
-@[req "REQ-24301-5.5.3.2.5-090" "REQ-24301-5.5.3.2.5-091" "REQ-24301-5.5.3.2.5-092" "REQ-24301-5.5.3.2.5-093"]
+@[req "REQ-24301-5.5.3.2.5-091" "REQ-24301-5.5.3.2.5-092" "REQ-24301-5.5.3.2.5-093"]
 def cause14Periodic (c : RejCtx) : RejectEffect :=
-  { selectGeranUtran := c.periodic && c.csPsMode, disableEutra := c.periodic && c.csPsMode }
+  { selectGeranUtran := c.periodic && c.csPsMode, disableEutra := c.periodic && c.csPsMode,
+    csPsUpdateU2 := c.periodic && c.csPsMode }
 
 /-- #14: PLMN selection; S1 only or CS/PS mode 2 deletes the equivalent PLMN list. -/
 @[req "REQ-24301-5.5.3.2.5-094" "REQ-24301-5.5.3.2.5-095"]
@@ -508,16 +512,6 @@ def rejectEffectFor (cause : Nat) (c : RejCtx) : RejectEffect :=
     | _ => []
   parts.foldl RejectEffect.merge {}
 
-/-- 5.5.3.2.5A: a request for an emergency PDN connection that cannot be accepted follows
-5.5.3.2.5; after AUTHENTICATION REJECT it follows 5.4.2.5. -/
-@[req "REQ-24301-5.5.3.2.5A-001" "REQ-24301-5.5.3.2.5A-002"]
-def emergencyRejectFollows (authReject : Bool) : Bool := authReject
-
-/-- In the same selected PLMN the UE informs the upper layers of the failure, or performs the
-alternative action. -/
-@[req "REQ-24301-5.5.3.2.5A-003" "REQ-24301-5.5.3.2.5A-004" "REQ-24301-5.5.3.2.5A-007" "REQ-24301-5.5.3.2.5A-008"]
-def emergencyFailureInform (samePlmn : Bool) : Bool := samePlmn
-
 /-- Failures of the emergency request due to abnormal cases: case a) follows 5.5.3.2.6 and informs
 the upper layers; cases b), c), d), f), k) and ka) follow 5.5.3.2.6. -/
 @[req "REQ-24301-5.5.3.2.5A-005" "REQ-24301-5.5.3.2.5A-006"]
@@ -528,10 +522,6 @@ disabling actions while RLOS access is needed, and a new search in E-UTRAN. -/
 @[req "REQ-24301-5.5.3.2.5B-001" "REQ-24301-5.5.3.2.5B-002" "REQ-24301-5.5.3.2.5B-003"]
 def rlosRejectSkipsAction (selectsGeranUtranOrDisablesEutra rlosStillNeeded : Bool) : Bool :=
   selectsGeranUtranOrDisablesEutra && rlosStillNeeded
-
-/-- RLOS: detach locally and select another PLMN for an RLOS attach. -/
-@[req "REQ-24301-5.5.3.2.5B-004" "REQ-24301-5.5.3.2.5B-005" "REQ-24301-5.5.3.2.5B-008" "REQ-24301-5.5.3.2.5B-009"]
-def rlosDetachAndSelect (samePlmn : Bool) : Bool := samePlmn
 
 /-- RLOS: abnormal cases a) or b), c), d). -/
 @[req "REQ-24301-5.5.3.2.5B-006" "REQ-24301-5.5.3.2.5B-007"]

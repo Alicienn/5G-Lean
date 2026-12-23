@@ -62,10 +62,6 @@ request, the accept carries an ESM DUMMY MESSAGE. -/
 @[req "REQ-24301-5.5.1.2.4-012" "REQ-24301-5.5.1.2.4-118"]
 def dummyMessageReturned (ue mme dummyReceived : Bool) : Bool := ue && mme && dummyReceived
 
-/-- The MME deletes the stored UE radio capability information or ID. -/
-@[req "REQ-24301-5.5.1.2.4-013"]
-def mmeStoredRadioCapability (_stored : Option Nat) : Option Nat := none
-
 /-- In NB-S1 mode the EMC BS bit is zero. -/
 @[req "REQ-24301-5.5.1.2.4-014"]
 def emcBsBit (nbS1 emergencySupported : Bool) : Bool := !nbS1 && emergencySupported
@@ -233,17 +229,9 @@ def ueAtucStore (stored : Option Nat) (received : Option Nat) (ueSupports : Bool
   | some r => some r
   | none => if ueSupports then none else stored
 
-/-- T3410 stops on receipt of the accept. -/
-@[req "REQ-24301-5.5.1.2.4-063"]
-def t3410AfterAccept (_running : Bool) : Bool := false
-
 /-- GUTI reallocation: a new GUTI is allocated for an IMSI or IMEI, an invalid or foreign GUTI. -/
 @[req "REQ-24301-5.5.1.2.4-064" "REQ-24301-5.5.1.2.4-065"]
 def mmeAllocatesNewGuti (imsiOrImei invalid foreign : Bool) : Bool := imsiOrImei || invalid || foreign
-
-/-- The accept carries the new GUTI and the TAI list; the MME enters EMM-COMMON-PROCEDURE-INITIATED. -/
-@[req "REQ-24301-5.5.1.2.4-066" "REQ-24301-5.5.1.2.4-067"]
-def mmeAfterGutiAllocation (allocated : Bool) : Bool × Bool := (allocated, allocated)
 
 /-- The UE uses a received GUTI, otherwise keeps the old one; TIN becomes GUTI with A/Gb or Iu. -/
 @[req "REQ-24301-5.5.1.2.4-068" "REQ-24301-5.5.1.2.4-069" "REQ-24301-5.5.1.2.4-070"]
@@ -267,10 +255,6 @@ def dcnIdList (stored : List (Nat × Nat)) (received : Option Nat) (plmn : Nat) 
   match received with
   | some d => if stored.contains (d, plmn) then stored else stored ++ [(d, plmn)]
   | none => stored
-
-/-- IMSI offset forwarded to or erased from the lower layers by a MUSIM UE. -/
-@[req "REQ-24301-5.5.1.2.4-076" "REQ-24301-5.5.1.2.4-077"]
-def lowerLayerImsiOffset (received : Option Nat) : Option Nat := received
 
 /-- Equivalent PLMNs: stored as provided, minus forbidden ones (unless emergency, RLOS or disaster
 roaming), plus the registered PLMN; replaced on each accept and deleted when absent. -/
@@ -314,20 +298,11 @@ def mayIncludeSfParams (ueSupports mmeInSfMode : Bool) : Bool := ueSupports && m
 def sfParamsCombination (waitTime uplinkDelay monitoringList deleteList : Bool) : Bool :=
   waitTime || uplinkDelay || monitoringList || deleteList
 
-/-- MINT-EPS information elements may be included for a UE that supports MINT-EPS. -/
-@[req "REQ-24301-5.5.1.2.4-095" "REQ-24301-5.5.1.2.4-096" "REQ-24301-5.5.1.2.4-097"]
-def mayIncludeMintIes (ueMint : Bool) : Bool := ueMint
-
 /-- The registered PLMN is removed from the forbidden PLMN lists (not for emergency or RLOS). -/
 @[req "REQ-24301-5.5.1.2.4-098"]
 def forbiddenPlmnsAfterAccept (forbidden : List Nat) (registered : Nat) (emergencyOrRlos : Bool) :
     List Nat :=
   if emergencyOrRlos then forbidden else forbidden.filter (· != registered)
-
-/-- IMS voice, emergency, LCS and DCNR restriction indications are given to the upper layers. -/
-@[req "REQ-24301-5.5.1.2.4-099" "REQ-24301-5.5.1.2.4-100" "REQ-24301-5.5.1.2.4-101"]
-def indicationsToUpperLayers (imsVoiceCapable lcsCapable restrictDcnr : Bool) : Bool × Bool × Bool :=
-  (imsVoiceCapable, lcsCapable, restrictDcnr)
 
 /-- Interworking with 5GS mode of operation. -/
 inductive InterworkingMode where
@@ -385,11 +360,6 @@ invalid counter is reset, and disaster roaming resets the counter of the determi
 def countersReset (plmnSpecific disasterRoaming : Bool) : Bool × Bool × Bool :=
   (plmnSpecific && !disasterRoaming, true, disasterRoaming)
 
-/-- Dedicated bearer requests received during the attach go to ESM and are answered after it. -/
-@[req "REQ-24301-5.5.1.2.4-122" "REQ-24301-5.5.1.2.4-123"]
-def dedicatedBearerRequestsHandled (requestedPdn attachComplete : Bool) : Bool × Bool :=
-  (requestedPdn, attachComplete)
-
 /-- On ATTACH COMPLETE the MME stops T3450, enters EMM-REGISTERED and the GUTI becomes valid. -/
 @[req "REQ-24301-5.5.1.2.4-124"]
 def mmeOnAttachComplete (_t3450 : Bool) : Bool × Bool × Bool := (false, true, true)
@@ -445,10 +415,6 @@ def ueSfWaitTime (wait : Option Nat) : Option Nat :=
   match wait with
   | some w => if w == 0 then none else some w
   | none => none
-
-/-- The MME may derive its reachability timers and the PSM and eDRX values from the S&F wait time. -/
-@[req "REQ-24301-5.5.1.2.4-144" "REQ-24301-5.5.1.2.4-145"]
-def mmeMayDeriveTimersFromSf (waitTimeProvided : Bool) : Bool := waitTimeProvided
 
 /-- How the MME determines the PLMN with disaster condition. -/
 inductive DisasterPlmnSource where

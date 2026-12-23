@@ -72,8 +72,7 @@ def storeIds (noReset ta : Option Nat) (s : State) : State :=
   { s with noResetId := noReset <|> s.noResetId, taId := ta <|> s.taId }
 
 /-- The `ltm-ServingCellNoSecurityChangeID`. -/
-@[req "REQ-38331-5.3.5.18.1-009" "REQ-38331-5.3.5.18.1-010" "REQ-38331-5.3.5.18.1-001"
-  "REQ-38331-5.3.5.18.1-002"]
+@[req "REQ-38331-5.3.5.18.1-009" "REQ-38331-5.3.5.18.1-010"]
 def storeSecurityId (id : Option Nat) (s : State) : State :=
   { s with noSecurityChangeId := id <|> s.noSecurityChangeId }
 

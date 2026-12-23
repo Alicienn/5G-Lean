@@ -558,10 +558,20 @@ def firstFulfilled (cho cpac : Option Nat) : Option (String × Option Nat) :=
   | some a, some b =>
     some (if a ≤ b then ("cho", some (b - a)) else ("cpac", some (a - b)))
 
-@[req "REQ-38331-5.7.10.7-025" "REQ-38331-5.7.10.7-026" "REQ-38331-5.7.10.7-027"
-  "REQ-38331-5.7.10.7-028"]
+@[req "REQ-38331-5.7.10.7-025" "REQ-38331-5.7.10.7-026" "REQ-38331-5.7.10.7-027"]
 def closingFields (snInitiated : Bool) : List String :=
   ["pCellId", "psCellId"] ++ (if snInitiated then ["sn-InitiatedPSCellChange"] else [])
+
+/-- What was configured for the successful PSCell change report. -/
+structure SprConfig where
+  sourceSuccessPsConfig : Bool
+  targetT304ScgThreshold : Option Nat
+  deriving Repr, DecidableEq
+
+/-- After the report is stored, both are released. -/
+@[req "REQ-38331-5.7.10.7-028"]
+def releaseSprConfig (c : SprConfig) : SprConfig :=
+  { c with sourceSuccessPsConfig := false, targetT304ScgThreshold := none }
 
 /-! ## Examples -/
 

@@ -39,8 +39,7 @@ theorem identity_fits_39_bits (t : Option Nat) (r : Nat) :
 /-- While the answer is pending the UE keeps measuring for cell re-selection
 and reselects when the conditions hold; a RedCap UE without CD-SSB in its
 initial BWP may. -/
-@[req "REQ-38331-5.3.3.3-005" "REQ-38331-5.3.3.3-006" "REQ-38331-5.3.13.3-016"
-  "REQ-38331-5.3.13.3-017"]
+@[req "REQ-38331-5.3.3.3-005" "REQ-38331-5.3.13.3-016"]
 def mustKeepMeasuring (redCapWithoutCdSsb : Bool) : Bool := !redCapWithoutCdSsb
 
 /-- The slice group of highest priority among those tied to the slices that

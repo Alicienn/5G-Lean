@@ -179,7 +179,6 @@ theorem a5_enter_iff (mp mn ofn ocn hys th1 th2 : Int) :
   simp [a5Enter, a2Enter, a4Enter]
 
 /-- A triggered event stays triggered as long as its leaving condition does not hold. -/
-@[req "REQ-38331-5.5.4.4-002" "REQ-38331-5.5.4.4-003"]
 theorem step_stable (enter leave : Bool) (h : leave = false) : step true enter leave = true := by
   simp [step, h]
 

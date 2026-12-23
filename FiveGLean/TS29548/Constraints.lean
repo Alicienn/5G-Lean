@@ -37,6 +37,14 @@ theorem patchedUri_keeps (u : String) : patchedUri u none = u := rfl
 
 /-! ## Background data transfer (clause 6.6.6) -/
 
+/-- A `UsageThreshold` (TS 29.122): duration and volumes. -/
+structure UsageThreshold where
+  duration : Option Nat := none
+  totalVolume : Option Nat := none
+  downlinkVolume : Option Nat := none
+  uplinkVolume : Option Nat := none
+  deriving Repr, DecidableEq
+
 /-- A `BdtSubscription`. -/
 structure BdtSubscription where
   valServiceId : String
@@ -45,6 +53,10 @@ structure BdtSubscription where
   area : List String := []
   policyGuidances : List String := []
   notifUri : String
+  /-- Size of the data to be stored. -/
+  dataVolume : UsageThreshold
+  /-- Present only when feature negotiation takes place. -/
+  suppFeat : Option String := none
   deriving Repr, DecidableEq
 
 /-- A transfer of a UE is covered by the subscription when it is of the VAL service, by one of

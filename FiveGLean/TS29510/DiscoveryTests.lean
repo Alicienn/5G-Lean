@@ -99,7 +99,7 @@ def qAmfSvc : DiscoveryQuery := { targetNfType := some "AMF", serviceName := som
 def qSmf : DiscoveryQuery := { targetNfType := some "SMF" }
 def cachedAmf : CachedResult :=
   { query := qAmf
-    result := { validityPeriod := 60, nfInstances := [amf1] }
+    result := { validityPeriod := 60, nfInstances := [], completeNfInstances := [amf1] }
     expiresAt := 100
     isComplete := true }
 #guard considerCache {} cachedAmf qAmf 50 == .reuseExact
@@ -112,6 +112,7 @@ def cachedAmf : CachedResult :=
 #guard !qAmf.extends { qAmf with supi := some "imsi-001010000000001" }
 #guard { qAmf with dnn := some "internet" }.extends qAmf
 #guard (scpCheckCachedAuth cachedAmf (fun p => p.nfType == "SMF")).isEmpty
+#guard (scpCheckCachedAuth cachedAmf (fun p => p.nfType == "AMF")).length == 1
 
 -- same-PLMN NFDiscover handler
 #guard (discStep baseDisc (.nfDiscover qAmf)).2.code == 200
@@ -127,6 +128,22 @@ def cachedAmf : CachedResult :=
   | .searchResult r =>
     r.nfInstances.all (fun p => p.customInfo == some "amf-custom" &&
       (kvFind p.other "allowedNfTypes").isNone)
+  | _ => false
+
+-- authorization attributes are only in completeNfInstances, for an authorized complete-profile request
+#guard match (doNfDiscover baseDisc qAmf).body with
+  | .searchResult r =>
+    !r.nfInstances.isEmpty && r.completeNfInstances.isEmpty &&
+      r.nfInstances.all (fun p => (kvFind p.other "allowedNfTypes").isNone)
+  | _ => false
+#guard match (doNfDiscover baseDisc { qAmf with requestCompleteProfile := true }).body with
+  | .searchResult r =>
+    r.nfInstances.all (fun p => (kvFind p.other "allowedNfTypes").isNone) &&
+      r.completeNfInstances.any (fun p => (kvFind p.other "allowedNfTypes").isSome)
+  | _ => false
+#guard match (doNfDiscover { baseDisc with completeProfileDiscovery := false }
+    { qAmf with requestCompleteProfile := true }).body with
+  | .searchResult r => r.completeNfInstances.isEmpty
   | _ => false
 
 -- ignored unsupported query parameters and Enh-NF-Discovery map

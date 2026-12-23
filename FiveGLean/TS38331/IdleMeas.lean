@@ -152,7 +152,8 @@ theorem best_beam_first (n : Nat) (t : Option Int) (b : Cell) (l : List Cell) :
 /-- The serving cell is stored whenever some configured carrier was measured,
 with its beams if its own frequency asks for them. -/
 @[req "REQ-38331-5.7.8.2-022"]
-def servingStored (measuredCarriers : List Nat) : Bool := !measuredCarriers.isEmpty
+def servingStored (measuredCarriers : List Nat) (rsrp rsrq : Int) : Option (Int × Int) :=
+  if measuredCarriers.isEmpty then none else some (rsrp, rsrq)
 
 /-! ## Dropping the configuration (5.7.8.3, 5.7.8.4) -/
 

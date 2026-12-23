@@ -42,10 +42,15 @@ theorem ntnLayers_total : minimumLayers.eutraTdd = 7 ∧ totalLayersOk 14 = true
 /-! ## Serving cell (clause 4.2C.2.2) -/
 
 /-- `M1` in tenths: 2 with one SMTC, 2.5 with two to four, when the SMTC period exceeds 20 ms and
-the DRX cycle is at most 0.64 s; else 1. -/
+the DRX cycle is at most 0.64 s; else 1 (also with more than four SMTCs). -/
 @[req "REQ-38133-4.2C.2.2-002" "REQ-38133-4.2C.2.2-003"]
 def m1x10 (smtcMs nSmtc : Nat) (d : Drx) : Nat :=
-  if 20 < smtcMs ∧ d.ms ≤ 640 then (if nSmtc ≤ 1 then 20 else 25) else 10
+  if 20 < smtcMs ∧ d.ms ≤ 640 then
+    (if nSmtc ≤ 1 then 20 else if nSmtc ≤ 4 then 25 else 10)
+  else 10
+
+#guard m1x10 40 4 .ms320 == 25
+#guard m1x10 40 5 .ms320 == 10
 
 /-- The serving cell is evaluated at least once every `M1 · N1` DRX cycles. -/
 @[req "REQ-38133-4.2C.2.2-001"]

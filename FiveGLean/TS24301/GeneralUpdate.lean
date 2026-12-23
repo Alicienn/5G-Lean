@@ -149,12 +149,6 @@ structure Counters where
   inNonVolatile : Bool := false
   deriving DecidableEq, Repr
 
-/-- Counters the UE may maintain: attempt lists, and the two event counters. -/
-@[req "REQ-24301-5.3.7-022", req "REQ-24301-5.3.7-023"]
-def mayMaintain (supportsMint : Bool) : List String :=
-  ["attempts", "psAttempts", "invalidGprs", "invalidNonGprs"] ++
-    if supportsMint then ["disaster"] else []
-
 /-- A UE supporting N1 mode stores the counters in non-volatile memory. -/
 @[req "REQ-24301-5.3.7-024"]
 def persist (c : Counters) (n1 : Bool) : Counters := { c with inNonVolatile := n1 }

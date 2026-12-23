@@ -10,6 +10,8 @@
 009|lcsQoS|F|multipleQosClass&!mutiqosSupported
 010|velocityRequested|C|velocityOfTargetRequested
 011|lcsSupportedGADShapes|C|gadShapeSupportedByClient
+051|additionalSuppGADShapes|F|!@lcsSupportedGADShapes
+052|additionalSuppGADShapes|R|multipleGadShapesSupported
 012|locationNotificationUri|R|deferredLocation&eventNotifyRequired
 013|supportedFeatures|R|locationFeatureSupported
 014|oldGuami|R|amfPlannedRemoval&towardsTargetAmf&ueAmfUnavailable

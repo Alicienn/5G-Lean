@@ -164,12 +164,13 @@ theorem command_emergency_null (i : SmcInput) (h : i.emergencyNull = true) :
 theorem command_optional_fields (i : SmcInput) (h : (commandAlgorithms i).integrity = 0) :
     (buildCommand i).lsbSessId = none := by simp [buildCommand, h]
 
-/-- The two MSBs of the K_NRP ID are chosen so that the identifier is unused in the initiator. -/
+/-- The 2 most significant octets of the K_NRP ID are chosen so that the identifier is unused
+in the initiator. -/
 @[req "REQ-24554-7.2.10.2-004"]
-def freeMsb (used : List (BitVec 2)) : Option (BitVec 2) :=
-  ([0, 1, 2, 3] : List (BitVec 2)).find? fun b => !used.contains b
+def freeMsb (used : List (BitVec 16)) : Option (BitVec 16) :=
+  ((List.range (used.length + 1)).map (BitVec.ofNat 16)).find? fun b => !used.contains b
 
-theorem freeMsb_fresh (used : List (BitVec 2)) (b : BitVec 2) (h : freeMsb used = some b) :
+theorem freeMsb_fresh (used : List (BitVec 16)) (b : BitVec 16) (h : freeMsb used = some b) :
     used.contains b = false := by
   have := List.find?_some h
   simpa using this
@@ -281,14 +282,14 @@ def rootKey : KeyPath → String
 @[req "REQ-24554-7.2.10.3-023"]
 def derivesUpPruk (relayLink : Bool) (m : SmcCommand) : Bool := relayLink && m.gpi
 
-def freeLsb (used : List (BitVec 2)) : Option (BitVec 2) :=
-  ([0, 1, 2, 3] : List (BitVec 2)).find? fun b => !used.contains b
+def freeLsb (used : List (BitVec 16)) : Option (BitVec 16) :=
+  ((List.range (used.length + 1)).map (BitVec.ofNat 16)).find? fun b => !used.contains b
 
 @[req "REQ-24554-7.2.10.3-021" "REQ-24554-7.2.10.3-022"]
-def knrpIdOf (msb : BitVec 2) (used : List (BitVec 2)) : Option (BitVec 4) :=
+def knrpIdOf (msb : BitVec 16) (used : List (BitVec 16)) : Option (BitVec 32) :=
   (freeLsb used).map (msb ++ ·)
 
-theorem freeLsb_fresh (used : List (BitVec 2)) (b : BitVec 2) (h : freeLsb used = some b) :
+theorem freeLsb_fresh (used : List (BitVec 16)) (b : BitVec 16) (h : freeLsb used = some b) :
     used.contains b = false := by
   have := List.find?_some h
   simpa using this

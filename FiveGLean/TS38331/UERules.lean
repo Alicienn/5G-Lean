@@ -160,11 +160,13 @@ theorem reject_while_resuming (cfg : Config) (ctx : TCtx T) (s : UE) (w : Option
     onInput cfg ctx s (.dl ⟨.rrcReject w, prot⟩ ok) = onRrcReject ctx s w := by
   simp [onInput, h]
 
-/-- `RRCReject` stops T300, T319 and, without a new `waitTime`, T302. -/
-@[req "REQ-38331-5.3.15.2-002" "REQ-38331-5.3.15.2-003" "REQ-38331-5.3.15.2-005"]
+/-- `RRCReject` stops T300, T319, T319a and, without a new `waitTime`, T302. -/
+@[req "REQ-38331-5.3.15.2-002" "REQ-38331-5.3.15.2-003" "REQ-38331-5.3.15.2-004"
+  "REQ-38331-5.3.15.2-005"]
 theorem reject_stops (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (V : T → Bool) :
     runsAfter V (onRrcReject ctx s w).2.1 .t300 = false ∧
       runsAfter V (onRrcReject ctx s w).2.1 .t319 = false ∧
+      runsAfter V (onRrcReject ctx s w).2.1 .t319a = false ∧
       (w = none → runsAfter V (onRrcReject ctx s w).2.1 .t302 = false) := by
   cases w <;> simp [onRrcReject, TimerCmd.starts, TimerCmd.timer]
 
@@ -407,7 +409,7 @@ theorem inactive_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .i
 
 /-- In `RRC_IDLE`, a cell reselection while T300 or T302 runs ends with 'RRC
 connection failure'. -/
-@[req "REQ-38331-5.3.3.6-002"]
+@[req "REQ-38331-5.3.3.3-006" "REQ-38331-5.3.3.6-002"]
 theorem idle_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .idle)
     (ht : ctx.timers.isRunning .t300 = true ∨ ctx.timers.isRunning .t302 = true) :
     onInput cfg ctx s (.lower .cellReselected) = goIdle ctx .rrcConnectionFailure none := by
@@ -415,7 +417,7 @@ theorem idle_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .id
 
 /-- In `RRC_INACTIVE`, a cell reselection while T319 or T302 runs ends with 'RRC
 Resume failure'. -/
-@[req "REQ-38331-5.3.13.6-002"]
+@[req "REQ-38331-5.3.13.3-017" "REQ-38331-5.3.13.6-002"]
 theorem inactive_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (ht : ctx.timers.isRunning .t319 = true ∨ ctx.timers.isRunning .t302 = true) :
     onInput cfg ctx s (.lower .cellReselected) = goIdle ctx .rrcResumeFailure none := by

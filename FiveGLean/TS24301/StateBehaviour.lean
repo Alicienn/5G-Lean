@@ -306,10 +306,6 @@ structure Updating where
   notUpdated : Bool
   deriving DecidableEq, Repr
 
-/-- An update starts on the expiry of any of the four timers. -/
-@[req "REQ-24301-5.2.3.2.2-002"]
-def updateOnExpiry (_ : UpdateTimer) : Bool := true
-
 /-- A new PLMN with T3346 running, a new tracking area without it, or a not updated status with
 no timer running. -/
 @[req "REQ-24301-5.2.3.2.2-003", req "REQ-24301-5.2.3.2.2-004",

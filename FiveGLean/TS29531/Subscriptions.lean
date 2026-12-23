@@ -185,6 +185,15 @@ inductive SubReply where
   | methodNotAllowed
   deriving DecidableEq, Repr
 
+/-- The HTTP status of a reply. -/
+@[req "REQ-29531-6.2.3.3.3.1-001"]
+def SubReply.status : SubReply → Nat
+  | .created .. => 201
+  | .ok _ => 200
+  | .noContent => 204
+  | .problem s _ => s
+  | .methodNotAllowed => 405
+
 /-- Expiry chosen by the NSSF, from operator policy and the requested time. The
 identifier spreads the expiry times of subscriptions made together. -/
 @[req "REQ-29531-5.3.2.3.1-004" "REQ-29531-5.3.2.3.1-016"]

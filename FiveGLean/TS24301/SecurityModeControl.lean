@@ -177,10 +177,6 @@ selects EIA0 and EEA0. -/
 def ksiWithoutContext (nullAlgorithms emergencyPdn : Bool) (sourceKsi : Fin 8) : KeySetId :=
   if nullAlgorithms && emergencyPdn then ⟨.native, 0⟩ else ⟨.mapped, sourceKsi⟩
 
-/-- eKSI included when the MME takes a native context into use while a mapped one is current. -/
-@[req "REQ-24301-5.4.3.2-026"]
-def ksiForNative (nativeKsi : Fin 8) : KeySetId := ⟨.native, nativeKsi⟩
-
 /-- Security capabilities replayed in a command. -/
 structure Replay where
   capabilities : List Nat
