@@ -679,9 +679,19 @@ def cause36 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
         lift ([UeAction.storeForbidden .forbiddenPlmn u.servingNet {}] ++ (if cfg.t3245Configured then [UeAction.startT3245] else [])
           ++ [UeAction.plmnSelection]) ++ emmD cfg f 36)
 
+/-- The forbidden TAI storing of the NSSAI decision for a registered UE: the TAIs
+of the current registration area (the TAI list of the access) are stored, not
+only the current TAI. -/
+def forbidArea (area : List Bytes) : UeAction → List UeAction
+  | .storeForbidden .tai5gsRoaming t s =>
+    if area.isEmpty then [.storeForbidden .tai5gsRoaming t s]
+    else area.map fun x => .storeForbidden .tai5gsRoaming x s
+  | a => [a]
+
 /-- Cause #62 (No network slices available): 5U2, NORMAL-SERVICE or PLMN-SEARCH,
-reset the counter, then the NSSAI decision of clause 5.5.1.2.5 (`nssaiDecision`);
-the rejected NSSAI itself is stored by `nssaiActions`. -/
+reset the counter, then the NSSAI decision of clause 5.5.1.2.5 (`nssaiDecision`),
+storing the TAIs of the current registration area; the rejected NSSAI itself is
+stored by `nssaiActions`. -/
 @[req "REQ-24501-5.5.2.3.2-128" "REQ-24501-5.5.2.3.2-129" "REQ-24501-5.5.2.3.2-139"
   "REQ-24501-5.5.2.3.2-140" "REQ-24501-5.5.2.3.2-141" "REQ-24501-5.5.2.3.2-142"
   "REQ-24501-5.5.2.3.2-143" "REQ-24501-5.5.2.3.2-144" "REQ-24501-5.5.2.3.2-145"
@@ -692,7 +702,7 @@ def cause62 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   let n := (rf f).nssai
   let rfN : RejectFacts := { rf f with nssai := { n with allRejectedSomeRegArea := n.allRejectedSomeRegArea && !n.hasAllowedOrConfigured } }
   let d := nssaiDecision cfg.toConfig rfN u1
-  some (d.1, lift d.2 ++ emmE cfg f .eu2Deregistered)
+  some (d.1, lift (d.2.flatMap (forbidArea (u.acc cfg.access).taiList)) ++ emmE cfg f .eu2Deregistered)
 
 /-- Cause #72 (Non-3GPP access to 5GCN not allowed): applies when received over
 non-3GPP access while registered over non-3GPP access, or received over 3GPP
@@ -879,10 +889,10 @@ leaving of multicast MBS sessions. -/
 @[req "REQ-24501-5.5.2.3.2-001" "REQ-24501-5.5.2.3.2-002" "REQ-24501-5.5.2.3.2-003"
   "REQ-24501-5.5.2.3.2-004" "REQ-24501-5.5.2.3.2-005" "REQ-24501-5.5.2.3.2-012"
   "REQ-24501-5.5.2.3.2-013" "REQ-24501-5.5.2.3.2-014" "REQ-24501-5.5.2.3.2-015"
-  "REQ-24501-5.5.2.3.2-021" "REQ-24501-5.5.2.3.2-022" "REQ-24501-5.5.2.3.2-028"
+  "REQ-24501-5.5.2.3.2-022" "REQ-24501-5.5.2.3.2-028"
   "REQ-24501-5.5.2.3.2-029" "REQ-24501-5.5.2.3.2-030" "REQ-24501-5.5.2.3.2-031"
   "REQ-24501-5.5.2.3.2-032" "REQ-24501-5.5.2.3.2-034" "REQ-24501-5.5.2.3.2-035"
-  "REQ-24501-5.5.2.3.2-036" "REQ-24501-5.5.2.3.2-037" "REQ-24501-5.5.2.3.2-039"
+  "REQ-24501-5.5.2.3.2-036" "REQ-24501-5.5.2.3.2-037"
   "REQ-24501-5.5.2.3.2-040"]
 def releaseFor (f : DFacts) (a : Access) : List DeregAction :=
   (if (if a == .threeGpp then f.pduOn3gpp else f.pduOnNon3gpp) then [DeregAction.localReleasePdu a] else [])
@@ -893,10 +903,20 @@ def releaseFor (f : DFacts) (a : Access) : List DeregAction :=
         (if f.maPdnAndNon3gpp then [DeregAction.maReleaseUserPlane a] else [])
         ++ (if f.maNon3gppOnly then [DeregAction.maReleaseSession a] else []))
 
+/-- A request for both accesses (the UE is registered in the same PLMN over
+both): the PDU sessions and the MA PDU sessions over both accesses are released
+locally, whole, not only their user plane resources. -/
+@[req "REQ-24501-5.5.2.3.2-021" "REQ-24501-5.5.2.3.2-039"]
+def releaseBoth (f : DFacts) : List DeregAction :=
+  [Access.threeGpp, .nonThreeGpp].flatMap fun a =>
+    (if (if a == .threeGpp then f.pduOn3gpp else f.pduOnNon3gpp) then [DeregAction.localReleasePdu a] else [])
+    ++ (if f.maBoth || (if a == .threeGpp then f.ma3gppOnly else f.maNon3gppOnly || f.maPdnAndNon3gpp)
+        then [.maReleaseSession a] else [])
+
 /-- The local release over the accesses of the request, then leaving the multicast
 MBS sessions the sessions are associated with. -/
 def release (f : DFacts) : List DeregAction :=
-  (f.target.accs.flatMap (releaseFor f)) ++ (if f.target != .nonThreeGpp && (f.pduMulticast || f.maMulticast) then [.leaveMulticast] else [])
+  (if f.target == .both then releaseBoth f else f.target.accs.flatMap (releaseFor f)) ++ (if f.target != .nonThreeGpp && (f.pduMulticast || f.maMulticast) then [.leaveMulticast] else [])
 
 /-- With "re-registration required" the UE stops the timers T3346, T3396, T3584,
 T3585 and, for 3GPP access only (the non-3GPP and both-access paragraphs list only the
