@@ -160,11 +160,6 @@ structure RelayUicc where
 def certificateBasedOk (u : RelayUicc) : Prop :=
   u.hasRn = true ∧ u.hasIni = true ∧ u.uiccCertificate = true ∧ u.rootCertificate = true
 
-/-- The root certificate need not be readable through an EF. -/
-@[req "REQ-31102-L.5-002"]
-def rootCertificateFile (stored : Bool) : Option String :=
-  if stored then some "EF" else none
-
 /-- The UICC supports BIP server mode, and may support the inter chip USB interface, to run the
 TLS handshake; the handshake gives the key material of the Master SA of secured APDU. -/
 @[req "REQ-31102-L.1-001" "REQ-31102-L.3-003" "REQ-31102-L.4-002"]
@@ -229,7 +224,7 @@ structure IopsUsim where
   amfMechanism : Bool
   localKeyDerivation : Bool
 
-@[req "REQ-31102-M.2-001" "REQ-31102-M.2-002"]
+@[req "REQ-31102-M.2-002"]
 def IopsUsim.regular (u : IopsUsim) : Bool := u.mandatoryFiles
 
 @[req "REQ-31102-M.2-003" "REQ-31102-M.2-004" "REQ-31102-M.2-005"]
@@ -328,10 +323,27 @@ options. -/
 @[req "REQ-31102-4.2.29-002" "REQ-31102-4.2.98-010"]
 def diallingAlpha (size : Nat) (t : AlphaText) : Bytes := encodeAlpha size t
 
-/-- The phonebook files may be read in any order: a lookup by identifier does not depend on it. -/
+/-- The phonebook files may be read in any order: when no identifier occurs twice, what the ME
+finds under an identifier does not depend on the order of reading. -/
 @[req "REQ-31102-5.3.1.1-001"]
-theorem phonebook_read_order (files : List (Nat × Bytes)) (order : List (Nat × Bytes))
-    (h : order.Perm files) (id : Nat) (x : Bytes) (m : (id, x) ∈ files) : (id, x) ∈ order :=
-  h.symm.subset m
+theorem phonebook_read_order (files order : List (Nat × Bytes)) (h : order.Perm files)
+    (u : (files.map (·.1)).Nodup) (id : Nat) : order.lookup id = files.lookup id := by
+  induction h with
+  | nil => rfl
+  | cons x _ ih =>
+    obtain ⟨k, v⟩ := x
+    simp only [List.map_cons, List.nodup_cons] at u
+    simp only [List.lookup_cons, ih u.2]
+  | swap x y l =>
+    obtain ⟨k, v⟩ := x
+    obtain ⟨k', v'⟩ := y
+    simp only [List.map_cons, List.nodup_cons, List.mem_cons, not_or] at u
+    have ne : k ≠ k' := u.1.1
+    simp only [List.lookup_cons]
+    cases a : id == k <;> cases b : id == k' <;> try rfl
+    exact absurd ((beq_iff_eq.1 a).symm.trans (beq_iff_eq.1 b)) ne
+  | trans p q ih₁ ih₂ =>
+    have u' := (q.map (·.1)).nodup_iff.2 u
+    exact (ih₁ u').trans (ih₂ u)
 
 end FiveGLean.TS31102
