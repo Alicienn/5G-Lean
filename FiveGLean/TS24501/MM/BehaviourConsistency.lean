@@ -34,7 +34,6 @@ def t3346Only : Env := { t3346Running := true }
 
 /-- In 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION, expiry of T3502 or T3511 while
 T3346 runs obliges the UE to start an initial registration (clause 5.2.2.3.3 a)). -/
-@[req "REQ-24501-5.2.2.3.3-001" "REQ-24501-5.2.2.3.3-002"]
 theorem f1_dereg_attempting (a : Access) (t : Tmr) (ht : t = .t3502 ∨ t = .t3511) :
     deregAttempting a t3346Only (.expiry t) = [Reaction.shall (.initialRegistration false)] := by
   rcases ht with rfl | rfl <;> rfl
@@ -42,7 +41,6 @@ theorem f1_dereg_attempting (a : Access) (t : Tmr) (ht : t = .t3502 ∨ t = .t35
 /-- The same in 5GMM-REGISTERED.ATTEMPTING-REGISTRATION-UPDATE over 3GPP access
 (clause 5.2.3.2.3 b)), and in NORMAL-SERVICE on expiry of T3511 (clause
 5.2.3.2.1 e)). -/
-@[req "REQ-24501-5.2.3.2.3-002" "REQ-24501-5.2.3.2.3-003" "REQ-24501-5.2.3.2.1-005"]
 theorem f1_reg_attempting (t : Tmr) (ht : t = .t3502 ∨ t = .t3511) :
     regAttempting .threeGpp t3346Only (.expiry t) = [Reaction.shall .mobilityRegistration] ∧
     regAttempting .nonThreeGpp t3346Only (.expiry t) = [Reaction.shall .mobilityRegistration] ∧
@@ -53,7 +51,6 @@ theorem f1_reg_attempting (t : Tmr) (ht : t = .t3502 ∨ t = .t3511) :
 /-- The other clauses of the same family guard on T3346 explicitly: the
 registration triggered by the 5GS update status 5U2 requires T3346 not to run.
 So the omission in the expiry rules is not uniform drafting. -/
-@[req "REQ-24501-5.2.3.2.3-020"]
 theorem f1_update_status_is_guarded (e : Env) (h : e.t3346Running = true) :
     regAttempting .threeGpp e .updateStatusCheck = [] := by
   have : e.notUpdatedIdle = false := by
@@ -63,7 +60,6 @@ theorem f1_update_status_is_guarded (e : Env) (h : e.t3346Running = true) :
 /-! ## F2: de-registration in ATTEMPTING-REGISTRATION-UPDATE over non-3GPP access -/
 
 /-- The state clause (5.1.3.2.1.4.4) allows the de-registration procedure. -/
-@[req "REQ-24501-5.1.3.2.1.4.4-001"]
 theorem f2_state_allows :
     (UeState.registered .attemptingRegistrationUpdate).mayInitiate .nonThreeGpp false .deregistration
       = true := rfl
@@ -82,7 +78,6 @@ theorem f2_substate_forbids (e : Env) (h : e.t3346Running = false) (normal : Boo
 /-- Every reaction of 5GMM-REGISTERED.LIMITED-SERVICE is cell selection, the
 emergency local de-registration option, or the eCall inactivity procedure. None
 changes the substate. -/
-@[req "REQ-24501-5.2.3.2.4-001" "REQ-24501-5.2.3.2.4-002" "REQ-24501-5.2.3.2.4-003"]
 theorem f3_no_exit (e : Env) (ev : Ev) (r : Reaction) (h : r ∈ regLimitedService e ev) :
     r.act = .cellSelection ∨ r.act = .localDeregistrationEmergencyRegistration ∨
       r.act = .eCallInactivityProcedure := by
@@ -94,7 +89,6 @@ theorem f3_no_exit (e : Env) (ev : Ev) (r : Reaction) (h : r ∈ regLimitedServi
 
 /-- By contrast, 5GMM-DEREGISTERED.LIMITED-SERVICE states its exit: entering a cell
 that provides normal service starts an initial registration (clause 5.2.2.3.2). -/
-@[req "REQ-24501-5.2.2.3.2-001"]
 theorem f3_dereg_has_exit :
     deregLimitedService .enterNormalServiceCell = [Reaction.shall (.initialRegistration false)] := rfl
 
