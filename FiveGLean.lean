@@ -476,6 +476,8 @@ import FiveGLean.TS36331.HandoverInSetup
 import FiveGLean.TS36331.SrbConfig
 import FiveGLean.TS36331.RlfReport
 import FiveGLean.TS36331.T300Expiry
+import FiveGLean.TS36331.LeaveActions
+import FiveGLean.TS36331.PhysicalDedicated
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
