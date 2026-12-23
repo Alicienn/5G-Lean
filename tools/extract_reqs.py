@@ -46,6 +46,10 @@ Extraction rules
   2026-12-23 they were all removed. Which sentences are requirements, their
   splitting and their numbering are still decided on the text without them
   (legacy_normalise), so no id moved; only the sentence and its sha256 changed.
+* Entries with no content (has_content: a "``` math" fence line, a LaTeX
+  environment or delimiter line, a row or line of punctuation and dots only) are
+  not requirements. They still take their number, so the ids of a clause can
+  have holes.
 * n restarts at 1 in every clause. id = REQ-{tsnodot}-{clause}-{n:03d}.
   sha256 = SHA-256 of the normalised sentence (NFKC, markup removed, whitespace
   collapsed, case kept), UTF-8.
@@ -79,6 +83,7 @@ that is only a table column heading ("May", "Should not").
 Usage: python3 -I tools/extract_reqs.py [--ts 24.501]
 """
 import argparse
+import functools
 import hashlib
 import html
 import json
@@ -133,7 +138,19 @@ NOISE = re.compile(
     r"|\(?[a-z0-9]{1,4}[.)>]|and|or)$")
 BOUNDARY = None  # a table cell or row boundary, as yielded by units()
 
+# Entries with no content at all (see has_content): the line that opens a fenced
+# formula, LaTeX environment and delimiter lines, and rows or lines made only of
+# punctuation and dots. They keep their number but are not requirements.
+MATH_FENCE = re.compile(r"^(?:ROW\b|\|)?[\s;|]*`{3,}\s*math[\s;|]*$")
+LATEX_LAYOUT = re.compile(
+    r"\\(?:begin|end)\{[A-Za-z]+\*?\}(?:\{[clr|]*\})?"
+    r"|\\(?:left|right|middle|lceil|rceil|lfloor|rfloor|lbrack|rbrack|lbrace|rbrace"
+    r"|vdots|cdots|ddots|ldots|dots|hline|quad|qquad)(?![A-Za-z])")
+# Characters that carry no value on their own. "-", "+" or a tick in a cell are values.
+FILLER = re.compile(r"[\s.;,:|$&\\`{}()\[\]>#…⋮⋯⋱]*")
 
+
+@functools.lru_cache(maxsize=256)  # each unit is cleaned several times
 def legacy_normalise(s):
     """The cleaning of the base rules. It also removes literal text between angle
     brackets ("<name> element" gives "element"), so it is only used to decide
@@ -151,11 +168,17 @@ def _restore(s):
     """Clean s like legacy_normalise but keep the literal text between angle
     brackets. Returns (text, mask); mask[i] is true when text[i] is a character
     that legacy_normalise removes."""
+    unit = s
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
     s = re.sub(r"\\(.)", lambda m: {"<": "\x02", ">": "\x03"}.get(m[1], m[1]), s)
     plain = s.replace("\x02", "<").replace("\x03", ">")
-    old = {i for m in ANY_TAG.finditer(plain) for i in range(*m.span())}
-    new = {i for m in REAL_TAG.finditer(s) for i in range(*m.span())}
+    removed = [m.span() for m in ANY_TAG.finditer(plain)]
+    tags = [m.span() for m in REAL_TAG.finditer(s)]
+    if removed == tags:  # nothing literal: the common case, much faster
+        text = legacy_normalise(unit)
+        return text, [False] * len(text)
+    old = {i for a, b in removed for i in range(a, b)}
+    new = {i for a, b in tags for i in range(a, b)}
     marked, literal = [], False
     for i, ch in enumerate(plain):
         if i in new:
@@ -183,6 +206,7 @@ def _restore(s):
     return "".join(out), mask
 
 
+@functools.lru_cache(maxsize=256)
 def normalise(s):
     """Text of a unit without Markdown/HTML markup, whitespace collapsed. Literal
     angle brackets and what they enclose (XML element names, URIs, comparisons)
@@ -295,6 +319,17 @@ def sentences(unit, recover=False):
         start = end
 
 
+def has_content(unit, sentence):
+    """False when the sentence says nothing: it, or the whole unit it comes from,
+    is only layout."""
+    if MATH_FENCE.match(unit.strip()):
+        return False
+    if FILLER.fullmatch(re.sub(r"^ROW\b", "", sentence)):
+        return False
+    stripped, hits = LATEX_LAYOUT.subn(" ", unit)
+    return not (hits and FILLER.fullmatch(re.sub(r"^ROW\b", "", normalise(stripped))))
+
+
 DESCRIPTIVE = set(c.load_scope().get("descriptive", []))
 
 
@@ -312,9 +347,10 @@ def skipped(chain_titles, recover):
 
 
 def scan(text, descriptive, recover):
-    """Yield (position, strength, sentence) for every requirement sentence of a
-    clause. The position (unit index, sentence index) is the same under the base
-    and the recovery rules."""
+    """Yield (position, strength, sentence, content) for every requirement
+    sentence of a clause. The position (unit index, sentence index) is the same
+    under the base and the recovery rules. content is has_content: entries
+    without content are numbered but not kept."""
     inherit = None
     for i, u in enumerate(units(text, rows=descriptive, boundaries=True)):
         if u is BOUNDARY:
@@ -353,7 +389,7 @@ def scan(text, descriptive, recover):
                 strength = "normative"
             else:
                 continue
-            yield (i, j), strength, s
+            yield (i, j), strength, s, has_content(u, s)
 
 
 def process_ts(tsdir, recover=True, texts=None):
@@ -377,10 +413,12 @@ def process_ts(tsdir, recover=True, texts=None):
             continue
         text = (tsdir / cl["file"]).read_text(encoding="utf-8")
         found = [] if skipped(chain, recover=False) else list(scan(text, descriptive, recover=False))
-        base = {pos for pos, _, _ in found}
+        base = {x[0] for x in found}
         if recover:
             found += [x for x in scan(text, descriptive, recover=True) if x[0] not in base]
-        for n, (pos, strength, s) in enumerate(found, 1):
+        for n, (pos, strength, s, content) in enumerate(found, 1):
+            if not content:
+                continue
             reqs.append({
                 "id": f"REQ-{tsn}-{cid}-{n:03d}",
                 "ts": ts,
