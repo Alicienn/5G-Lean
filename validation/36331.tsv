@@ -4181,3 +4181,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-034	FiveGLean.TS36331.Fields.Net
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.2-005	FiveGLean.TS36331.Fields.NetworkNb.releaseCauseOk	c8eb7c7e4ae50111	d387e637cdcf190e	95a0ecb96b5a575b	!(loadBalancingTau && (extendedWaitTime || connectedTo5gc))
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.2-006	FiveGLean.TS36331.Fields.NetworkNb.setupNasAllowed	42aac7bb787ea556	3cf97803998bd35f	548c9c93d28361c7	!nasIncluded || answersEarlyDataRequestMtAccess
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.2-007	FiveGLean.TS36331.Fields.NetworkNb.gummeiTypesExclusive	ed8d7d1b9450b8d5	05d9c430304a242b	ad5db1a478f27b5b	r14.isNone || v1610.isNone
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-015	FiveGLean.TS36331.Fields.NetworkNb.groupsListPresent	53a24d36856ff37d	f2cd395fb8f4d363	4b47fcc1be45726f	numGroupsList.isSome
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-016	FiveGLean.TS36331.Fields.NetworkNb.secondaryResourceOk	72c95d6b1c922326	0ee15d21ff1f4fbd	4e8ea65c569926cb	!secondary || (numGroups.length == 1 && wusInSib2)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-001	FiveGLean.TS36331.Fields.NetworkNb.gapV1530Ok	94e93dc2f571c63f	33f36483901f1dbb	4390048cfcbc6bd7	!v1530Configured || explicitGap
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-009	FiveGLean.TS36331.Fields.NetworkNb.gapV1530Ok	2e8b918ee553689d	33f36483901f1dbb	4390048cfcbc6bd7	!v1530Configured || explicitGap
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-002	FiveGLean.TS36331.Fields.NetworkNb.controlRegionSizeOk	4c0f5245456f4b9f	bc28f2a5626e0c0c	d765ce152880cc37	!inbandMode || signalled == sib1Value
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-010	FiveGLean.TS36331.Fields.NetworkNb.controlRegionSizeOk	4c0f5245456f4b9f	bc28f2a5626e0c0c	d765ce152880cc37	!inbandMode || signalled == sib1Value
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-012	FiveGLean.TS36331.Fields.NetworkNb.gapPeriodicityOk	7c934e0ab96b1ae8	e340f101dcee55c6	4976b8e6a42ac9c7	(subframes != 64 || duplex == .fdd) && (subframes != 1024 || duplex == .tdd)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-005	FiveGLean.TS36331.Fields.NetworkNb.carrierOffsetOk	78584a71c2a57fa5	99a4cabd42dd445f	559ee62451ab4087	duplex == .tdd || ![-17, -9, 7, 15].contains halfUnits
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-020	FiveGLean.TS36331.Fields.NetworkNb.startSfOk	199648870e481542	cbd48b47a93769bf	101c75908cb6e043	((tenths != 15 && tenths != 20) || duplex == .fdd) &&
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-057	FiveGLean.TS36331.Fields.NetworkNb.msXv1530Ok	9ce4ba14ea32ce5d	eedc016bd3bff9fb	7d7d211261e62937	!used || duplex == .tdd
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-059	FiveGLean.TS36331.Fields.NetworkNb.reorderingExtOk	48a1a1a08d4b5643	19aeb654a846113e	ed0f879d346d6033	!configured || twoHarqProcesses
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-029	FiveGLean.TS36331.Fields.NetworkNb.msg3RangeStartOk	8d64f9a9ca650126	000447e8df94b16d	d478e6161b69242f	others.isEmpty || others.any (·.2 != 0)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-010	FiveGLean.TS36331.Fields.NetworkNb.cbMsg3AnchorProbability	c7d887a0d2014534	b402b6f9d80daa5f	6c20ffaca4c5f753	if anchorResource then signalled else 0
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-012	FiveGLean.TS36331.Fields.NetworkNb.nprachAnchorProbability	ce76ea68ba0358bc	e0d1fe9a29a2b9aa	75af2386c5f01c8f	cbMsg3AnchorProbability anchorResource signalled
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.1-013	FiveGLean.TS36331.Fields.NetworkNb.pagingWeightsOk	f59b5c6a60518b5f	93a04d31bd1bb505	e16e45a24675a1ef	nB * weights.sum ≤ 16384
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-053	FiveGLean.TS36331.Fields.NetworkNb.modificationPeriodOk	12652d6a9e4f6fdd	85cf3b8c03dbdde4	294f49ba9156fb0f	40960 ≤ periodMs
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-047	FiveGLean.TS36331.Fields.NetworkNb.pur16QamMcs	897d9be135fbd71c	da93af6829355a66	47cba1a9ccadba47	if singleTone || 7 < signalled then none else some (signalled + 14)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-022	FiveGLean.TS36331.Fields.NetworkNb.npdschHarqDisabled	54d4d59900cab90c	3c3b8e8026a78f59	ac14e8fe19ab49c7	ignoreUnconfigured
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-035	FiveGLean.TS36331.Fields.NetworkNb.npuschHarqMode	54d4d59900cab90c	2fab4dfaf4acd811	9cf630c6d5ab211b	ignoreUnconfigured
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-034	FiveGLean.TS36331.Fields.NetworkNb.npuschSymbols	2ad841454777e722	e0079ce219ae57e0	0bbaaa9c44b8fe43	if allSymbols then symbols else symbols.filter fun s => !punctured s
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-036	FiveGLean.TS36331.Fields.NetworkNb.cipheringDisabledOk	16c68dd858f092b4	497130f8d3d2c23f	f364b6129a51d05b	!included || connectedTo5gc
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-037	FiveGLean.TS36331.Fields.NetworkNb.rohcContextsOk	343d3503c1d9b28a	9d26fb289c551a50	0716c0fafcf65a5b	maxCidPerBearer.sum ≤ maxSessions
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-038	FiveGLean.TS36331.Fields.NetworkNb.rohcProfiles	a3403ad53b219d67	b97722fee3afd2c8	e5cda738c3cd676f	if supported.contains 0 then supported else 0 :: supported
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.2-039	FiveGLean.TS36331.Fields.NetworkNb.appliedRohcProfiles	4b749b3580f3c461	e8b22eb54d1b27f2	63b40780566c5fab	supported.filter fun p => supported.all fun q => q % 256 != p % 256 || q ≤ p
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.5-001	FiveGLean.TS36331.Fields.NetworkNb.reportableNrsrq	f1af37edbe005332	9b6332060f1e6bf4	7ef49cd66478008f	value ≠ 0 && value ≠ 34
