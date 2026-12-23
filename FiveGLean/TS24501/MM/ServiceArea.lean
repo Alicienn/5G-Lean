@@ -86,8 +86,6 @@ def enforced (hpUe hpExempt : Bool) : Bool := !(hpUe && hpExempt)
 camped on a cell of the registration area (`inRegArea`) and the current TAI is
 (not) in the list. `none` when the restrictions say nothing (outside the
 registration area, or the exempted high priority UE). -/
-@[req "REQ-24501-5.3.5.2-007" "REQ-24501-5.3.5.2-008" "REQ-24501-5.3.5.2-053"
-  "REQ-24501-5.3.5.2-054"]
 def substate (hpUe hpExempt : Bool) (r : Restrictions) (tai : Tai) (inRegArea : Bool) :
     Option RegSub :=
   if !enforced hpUe hpExempt then none else
@@ -103,8 +101,6 @@ def substate (hpUe hpExempt : Bool) (r : Restrictions) (tai : Tai) (inRegArea : 
 /-- Stay in, or enter, the required 5GMM-REGISTERED substate (only from the
 substates NORMAL-SERVICE and NON-ALLOWED-SERVICE; other substates are governed
 by their own clauses). -/
-@[req "REQ-24501-5.3.5.2-007" "REQ-24501-5.3.5.2-008" "REQ-24501-5.3.5.2-053"
-  "REQ-24501-5.3.5.2-054"]
 def applyState (s : UeState) : Option RegSub → UeState
   | none => s
   | some sub =>
@@ -112,6 +108,18 @@ def applyState (s : UeState) : Option RegSub → UeState
     | .registered .normalService => .registered sub
     | .registered .nonAllowedService => .registered sub
     | _ => s
+
+/-- The effect of the stored restrictions on a successfully registered UE: the
+substate it stays in or enters, and whether it may initiate any 5GMM and 5GSM
+procedure (only in 5GMM-REGISTERED.NORMAL-SERVICE). -/
+@[req "REQ-24501-5.3.5.2-007" "REQ-24501-5.3.5.2-008" "REQ-24501-5.3.5.2-053"
+  "REQ-24501-5.3.5.2-054"]
+def areaStep (hpUe hpExempt : Bool) (r : Restrictions) (tai : Tai) (inRegArea : Bool)
+    (s : UeState) : UeState × Bool :=
+  let s' := applyState s (substate hpUe hpExempt r tai inRegArea)
+  (s', match s' with
+    | .registered .normalService => true
+    | _ => false)
 
 /-! ## What the UE may initiate in 5GMM-REGISTERED.NON-ALLOWED-SERVICE -/
 
@@ -182,7 +190,10 @@ inductive Act where
 /-- Registration with Uplink data status IE: emergency services only. -/
 @[req "REQ-24501-5.3.5.2-009" "REQ-24501-5.3.5.2-029" "REQ-24501-5.3.5.2-055"
   "REQ-24501-5.3.5.2-075"]
-def permitRegUplink (r : Reason) : Bool := r == .emergency
+def permitRegUplink (s : UeState) (r : Reason) : Bool :=
+  match s with
+  | .registered .nonAllowedService => r == .emergency
+  | _ => true
 
 /-- Registration with "Follow-on request pending" (5GMM-IDLE mode only; in
 5GMM-CONNECTED mode the clause adds no restriction). -/
@@ -190,10 +201,11 @@ def permitRegUplink (r : Reason) : Bool := r == .emergency
   "REQ-24501-5.3.5.2-013" "REQ-24501-5.3.5.2-014" "REQ-24501-5.3.5.2-015"
   "REQ-24501-5.3.5.2-056" "REQ-24501-5.3.5.2-057" "REQ-24501-5.3.5.2-058"
   "REQ-24501-5.3.5.2-059" "REQ-24501-5.3.5.2-060" "REQ-24501-5.3.5.2-061"]
-def permitFollowOn (c : Conn) (r : Reason) : Bool :=
-  match c with
-  | .idle => r == .emergency || r == .psDataOff || r == .sor || r == .uePolicy || r == .ueParamsUpdate
-  | .connected => true
+def permitFollowOn (s : UeState) (c : Conn) (r : Reason) : Bool :=
+  match s, c with
+  | .registered .nonAllowedService, .idle =>
+    r == .emergency || r == .psDataOff || r == .sor || r == .uePolicy || r == .ueParamsUpdate
+  | _, _ => true
 
 /-- Service request, or resuming a suspended connection. -/
 @[req "REQ-24501-5.3.5.2-016" "REQ-24501-5.3.5.2-017" "REQ-24501-5.3.5.2-018"
@@ -205,21 +217,25 @@ def permitFollowOn (c : Conn) (r : Reason) : Bool :=
   "REQ-24501-5.3.5.2-067" "REQ-24501-5.3.5.2-068" "REQ-24501-5.3.5.2-069"
   "REQ-24501-5.3.5.2-070" "REQ-24501-5.3.5.2-076" "REQ-24501-5.3.5.2-077"
   "REQ-24501-5.3.5.2-078" "REQ-24501-5.3.5.2-079"]
-def permitServiceRequest (c : Conn) (r : Reason) : Bool :=
-  match c with
-  | .idle =>
+def permitServiceRequest (s : UeState) (c : Conn) (r : Reason) : Bool :=
+  match s, c with
+  | .registered .nonAllowedService, .idle =>
     r == .emergency || r == .emergencyFallback || r == .paging || r == .notificationNon3gpp
       || r == .psDataOff || r == .sor || r == .uePolicy || r == .ueParamsUpdate
-  | .connected =>
+  | .registered .nonAllowedService, .connected =>
     r == .emergency || r == .emergencyFallback || r == .paging || r == .notificationNon3gpp
+  | _, _ => true
 
 /-- Uplink data status IE in SERVICE REQUEST or CONTROL PLANE SERVICE REQUEST:
 emergency services only (for the non-allowed list in 5GMM-CONNECTED mode the
 text adds high priority access). -/
 @[req "REQ-24501-5.3.5.2-025" "REQ-24501-5.3.5.2-034" "REQ-24501-5.3.5.2-071"
   "REQ-24501-5.3.5.2-080"]
-def permitSrUplink (k : Kind) (c : Conn) (r : Reason) : Bool :=
-  r == .emergency || (k == .nonAllowedList && c == .connected && r == .highPriority)
+def permitSrUplink (s : UeState) (k : Kind) (c : Conn) (r : Reason) : Bool :=
+  match s with
+  | .registered .nonAllowedService =>
+    r == .emergency || (k == .nonAllowedList && c == .connected && r == .highPriority)
+  | _ => true
 
 /-- A PDU session, with whether it is the PDU session for emergency services. -/
 structure Pdu where
@@ -231,17 +247,20 @@ structure Pdu where
 emergency services only the PDU session for emergency services. -/
 @[req "REQ-24501-5.3.5.2-026" "REQ-24501-5.3.5.2-035" "REQ-24501-5.3.5.2-072"
   "REQ-24501-5.3.5.2-081"]
-def uplinkPending (emergencyService : Bool) (pending : List Pdu) : List Pdu :=
-  if emergencyService then pending.filter (·.emergency) else pending
+def uplinkPending (s : UeState) (emergencyService : Bool) (pending : List Pdu) : List Pdu :=
+  match s with
+  | .registered .nonAllowedService =>
+    if emergencyService then pending.filter (·.emergency) else pending
+  | _ => pending
 
 /-- 5GSM procedures (5GMM-CONNECTED mode): emergency services and a change of
 3GPP PS data off UE status. -/
 @[req "REQ-24501-5.3.5.2-036" "REQ-24501-5.3.5.2-037" "REQ-24501-5.3.5.2-038"
   "REQ-24501-5.3.5.2-082" "REQ-24501-5.3.5.2-083" "REQ-24501-5.3.5.2-084"]
-def permit5gsm (c : Conn) (r : Reason) : Bool :=
-  match c with
-  | .idle => true
-  | .connected => r == .emergency || r == .psDataOff
+def permit5gsm (s : UeState) (c : Conn) (r : Reason) : Bool :=
+  match s, c with
+  | .registered .nonAllowedService, .connected => r == .emergency || r == .psDataOff
+  | _, _ => true
 
 /-- NAS transport (5GMM-CONNECTED mode): the listed payloads only; 5GSM
 messages of UE-requested procedures only when the 5GSM procedure is itself
@@ -254,33 +273,24 @@ allowed. -/
   "REQ-24501-5.3.5.2-088" "REQ-24501-5.3.5.2-089" "REQ-24501-5.3.5.2-090"
   "REQ-24501-5.3.5.2-091" "REQ-24501-5.3.5.2-092" "REQ-24501-5.3.5.2-093"
   "REQ-24501-5.3.5.2-094" "REQ-24501-5.3.5.2-095" "REQ-24501-5.3.5.2-096"]
-def permitTransport (c : Conn) (p : Payload) (r : Reason) : Bool :=
-  match c with
-  | .idle => true
-  | .connected =>
+def permitTransport (s : UeState) (c : Conn) (p : Payload) (r : Reason) : Bool :=
+  match s, c with
+  | .registered .nonAllowedService, .connected =>
     match p with
-    | .gsmUeRequested => permit5gsm c r
+    | .gsmUeRequested => permit5gsm s c r
     | .other => false
     | _ => true
+  | _, _ => true
 
-/-- Whether an action with a reason is permitted in
-5GMM-REGISTERED.NON-ALLOWED-SERVICE. -/
-def permitted (k : Kind) (c : Conn) : Act → Reason → Bool
-  | .regUplinkData, r => permitRegUplink r
-  | .regFollowOn, r => permitFollowOn c r
-  | .serviceRequest, r => permitServiceRequest c r
-  | .srUplinkData, r => permitSrUplink k c r
-  | .fiveGsm, r => permit5gsm c r
-  | .nasTransport p, r => permitTransport c p r
-
-/-- The UE may initiate the action in the state: unrestricted outside
-5GMM-REGISTERED.NON-ALLOWED-SERVICE ("allowed to initiate any 5GMM and 5GSM
-procedures" in NORMAL-SERVICE). -/
-@[req "REQ-24501-5.3.5.2-007" "REQ-24501-5.3.5.2-053"]
-def mayInitiate (s : UeState) (k : Kind) (c : Conn) (a : Act) (r : Reason) : Bool :=
-  match s with
-  | .registered .nonAllowedService => permitted k c a r
-  | _ => true
+/-- Whether the UE may initiate the action with the reason in the state: the
+restrictions bite in 5GMM-REGISTERED.NON-ALLOWED-SERVICE only. -/
+def mayInitiate (s : UeState) (k : Kind) (c : Conn) : Act → Reason → Bool
+  | .regUplinkData, r => permitRegUplink s r
+  | .regFollowOn, r => permitFollowOn s c r
+  | .serviceRequest, r => permitServiceRequest s c r
+  | .srUplinkData, r => permitSrUplink s k c r
+  | .fiveGsm, r => permit5gsm s c r
+  | .nasTransport p, r => permitTransport s c p r
 
 /-- The Allowed PDU session status IE is included in SERVICE REQUEST, CONTROL
 PLANE SERVICE REQUEST or REGISTRATION REQUEST when the UE responds to a paging
@@ -291,12 +301,16 @@ def includeAllowedPduStatus (c : Conn) (r : Reason) (nonThreeGppIndication : Boo
   nonThreeGppIndication && ((c == .idle && r == .paging) || (c == .connected && r == .notificationNon3gpp))
 
 /-- The re-establishment indication of one PDU session in the Allowed PDU
-session status IE: with an emergency PDU session established the UE indicates
-the sessions it allows (`ueAllows`); in all other cases none is allowed. -/
+session status IE: in 5GMM-REGISTERED.NON-ALLOWED-SERVICE, with an emergency PDU
+session established the UE indicates the sessions it allows (`ueAllows`) and in
+all other cases none is allowed. -/
 @[req "REQ-24501-5.3.5.2-028" "REQ-24501-5.3.5.2-052" "REQ-24501-5.3.5.2-074"
   "REQ-24501-5.3.5.2-098"]
-def allowedStatus (hasEmergencyPdu : Bool) (ueAllows : Nat → Bool) (s : Pdu) : Bool :=
-  hasEmergencyPdu && ueAllows s.id
+def allowedStatus (s : UeState) (hasEmergencyPdu : Bool) (ueAllows : Nat → Bool)
+    (p : Pdu) : Bool :=
+  match s with
+  | .registered .nonAllowedService => hasEmergencyPdu && ueAllows p.id
+  | _ => ueAllows p.id
 
 /-! ## Erasing and pruning the lists -/
 
@@ -355,20 +369,24 @@ access. -/
   "REQ-24501-5.3.5.3-005" "REQ-24501-5.3.5.3-006" "REQ-24501-5.3.5.3-007"
   "REQ-24501-5.3.5.3-008" "REQ-24501-5.3.5.3-009" "REQ-24501-5.3.5.3-010"
   "REQ-24501-5.3.5.3-011" "REQ-24501-5.3.5.3-012" "REQ-24501-5.3.5.3-013"]
-def permittedWireline (c : Conn) : Act → Reason → Bool
-  | .regUplinkData, r =>
-    match c with
-    | .idle => r == .emergency || r == .highPriority
-    | .connected => wirelineReason r
-  | .serviceRequest, r =>
-    match c with
-    | .idle => wirelineReason r
-    | .connected => r == .emergency || r == .highPriority
-  | .fiveGsm, r =>
-    match c with
-    | .idle => true
-    | .connected => r == .emergency || r == .highPriority
-  | _, _ => true
+def permittedWireline (s : UeState) (c : Conn) (a : Act) (r : Reason) : Bool :=
+  match s with
+  | .registered .nonAllowedService =>
+    match a with
+    | .regUplinkData =>
+      match c with
+      | .idle => r == .emergency || r == .highPriority
+      | .connected => wirelineReason r
+    | .serviceRequest =>
+      match c with
+      | .idle => wirelineReason r
+      | .connected => r == .emergency || r == .highPriority
+    | .fiveGsm =>
+      match c with
+      | .idle => true
+      | .connected => r == .emergency || r == .highPriority
+    | _ => true
+  | _ => true
 
 /-- Events after which the enforcement stops: switch off, removal of the UICC,
 another wireline access network. -/

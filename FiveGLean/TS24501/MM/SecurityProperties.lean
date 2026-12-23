@@ -83,7 +83,6 @@ open FiveGLean.TS24501.MM.Gen2.Unprot
 maximum, a reject without integrity protection with cause #3, #6 or #7 received
 over 3GPP access is handled exactly like an integrity protected one: the UE
 proceeds as in clauses 5.5.1 and 5.6.1 and nothing is left to authenticate it. -/
-@[req "REQ-24501-5.3.20.2-023" "REQ-24501-5.3.20.2-029"]
 theorem unprotected_cause367_saturated (cfg : Config) (f : Facts) (c : Ctx)
     (hu : applies plmnCauses f = true) (hc : f.cause = 3 ∨ f.cause = 6 ∨ f.cause = 7)
     (ha : f.access = .threeGpp) (hr : f.registeredOther = false)
@@ -129,7 +128,6 @@ theorem forged_rejects_saturate (cfg : Config) (f : Facts) (c : Ctx)
 
 /-- Expiry of T3247 makes the USIM valid for 3GPP access again only while the counter
 is below its maximum: once saturated, an invalid USIM stays invalid. -/
-@[req "REQ-24501-5.3.20.2-066"]
 theorem expiry_keeps_invalid (c : Ctx) (hs : ¬ c.ue.counters.gprs < c.ue.counterMax)
     (hi : c.ue.usimValid3gpp = false) : (plmnExpiry c).ctx.ue.usimValid3gpp = false := by
   simp [plmnExpiry, hs, hi]
