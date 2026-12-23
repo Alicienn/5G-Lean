@@ -322,6 +322,15 @@ def alternativeService (reason : String) (action : Option String) : String :=
     "</reason>" ++ (action.map fun a => "<action>" ++ a ++ "</action>").getD "" ++
     "</alternative-service></ims-3gpp>"
 
+/-- The body says the call was an emergency call and why. -/
+@[req "REQ-24229-5.2.10.5-019" "REQ-24229-5.2.10.5-020"]
+theorem alternativeService_emergency (r : String) (a : Option String) :
+    ∃ after : String, alternativeService r a =
+      "<ims-3gpp version=\"1\"><alternative-service><type>emergency</type><reason>" ++ r ++
+        after :=
+  ⟨"</reason>" ++ (a.map fun x => "<action>" ++ x ++ "</action>").getD "" ++
+      "</alternative-service></ims-3gpp>", by simp [alternativeService, String.append_assoc]⟩
+
 /-- The 380 (Alternative Service) response, with the P-CSCF's Path URI and, by regulation, an
 emergency URN (with the sub-service deduced) in Contact. -/
 @[req "REQ-24229-5.2.10.5-001" "REQ-24229-5.2.10.5-002" "REQ-24229-5.2.10.5-005"
@@ -364,12 +373,30 @@ def withAnonymousCall (regulation : Bool) (pathUri reason : String) (action : Op
       bodies := [("application/3gpp-ims+xml", alternativeService reason action)] }
   else m
 
-@[req "REQ-24229-5.2.10.5-019" "REQ-24229-5.2.10.5-020"]
 theorem rejectSos_codes (g : Bool) :
     (rejectSos g).code? = some (if g then 420 else 403) := by cases g <;> rfl
 
 #guard parentUrn "urn:service:sos.ambulance" = "urn:service:sos"
 #guard afterEmergencyRegistration ["112"] "999" none = .inl 403
 #guard verifySos "1" "000" { imsi := some "2" } = some 403
+
+/-! ## The action of the alternative service -/
+
+/-- The action element the operator may configure, depending on whether the call was
+anonymous. -/
+def emergencyAction (configured anonymous : Bool) : Option String :=
+  if configured then
+    some (if anonymous then "anonymous-emergencycall" else "emergency-registration")
+  else none
+
+@[req "REQ-24229-5.2.10.5-021"]
+theorem emergencyAction_register :
+    emergencyAction true false = some "emergency-registration" ∧
+      emergencyAction false false = none := ⟨rfl, rfl⟩
+
+@[req "REQ-24229-5.2.10.5-022"]
+theorem emergencyAction_anonymous :
+    emergencyAction true true = some "anonymous-emergencycall" ∧
+      emergencyAction false true = none := ⟨rfl, rfl⟩
 
 end FiveGLean.TS24229

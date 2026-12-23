@@ -49,4 +49,5 @@ import FiveGLean.TS24554.MultiHopU2UDiscovery
 import FiveGLean.TS24554.MultiHopRouting
 import FiveGLean.TS24554.ListItems
 import FiveGLean.TS24554.Xml
+import FiveGLean.TS24554.TwoUe
 import FiveGLean.TS24554.Tests

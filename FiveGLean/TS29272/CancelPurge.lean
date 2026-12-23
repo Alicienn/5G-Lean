@@ -78,46 +78,51 @@ structure CancelEffect where
 
 /-- The node checks that the IMSI is known and the Cancellation Type: withdrawal deletes the
 data and detaches (with immediate re-attach when the flag asks); initial attach keeps the data
-and, in an MME registered for SMS, ends that registration; disaster termination deletes the
-data. An unknown IMSI is not acted on. -/
+and, in an MME (or the MME part of a combined node) registered for SMS, ends that registration;
+disaster termination deletes the data. An unknown IMSI is answered with DIAMETER_SUCCESS and
+nothing else happens. -/
 @[req "REQ-29272-5.2.1.2.2-001" "REQ-29272-5.2.1.2.2-002" "REQ-29272-5.2.1.2.2-003"
   "REQ-29272-5.2.1.2.2-005"]
 def cancelInNode (known : Bool) (node : NodeKind) (smsRegistered : Bool) (t : CancellationType)
-    (clrFlags : Nat) : Option CancelEffect :=
-  if !known then none
-  else some <| match t with
+    (clrFlags : Nat) : CancelEffect :=
+  if !known then
+    { deleteData := false, detach := false, reattach := false, unregisterSms := false }
+  else match t with
     | .subscriptionWithdrawal =>
       { deleteData := true, detach := true, reattach := reattachRequested clrFlags,
         unregisterSms := false }
     | .initialAttach =>
       { deleteData := false, detach := false, reattach := false,
-        unregisterSms := node == .mme && smsRegistered }
+        unregisterSms := smsRegistered && (node == .mme ||
+          (node == .combined && clrFlags.testBit ClrFlag.s6aIndicator.bit)) }
     | .disasterConditionTerminated =>
       { deleteData := true, detach := false, reattach := false, unregisterSms := false }
     | _ => { deleteData := true, detach := false, reattach := false, unregisterSms := false }
 
-/-- An accepted cancellation answers DIAMETER_SUCCESS. -/
+/-- A cancellation is answered with DIAMETER_SUCCESS, whether the IMSI is known or not. -/
 @[req "REQ-29272-5.2.1.2.2-004" "REQ-29272-5.2.1.2.2-007"]
-theorem cancel_success (n : NodeKind) (s : Bool) (t : CancellationType) (f : Nat) :
-    ∃ e, cancelInNode true n s t f = some e ∧ e.result = .success := by
-  cases t <;> exact ⟨_, rfl, rfl⟩
+theorem cancel_success (k : Bool) (n : NodeKind) (s : Bool) (t : CancellationType) (f : Nat) :
+    (cancelInNode k n s t f).result = .success := by
+  cases k <;> cases t <;> rfl
+
+/-- For an unknown IMSI nothing is deleted, detached or unregistered. -/
+theorem cancel_unknown (n : NodeKind) (s : Bool) (t : CancellationType) (f : Nat) :
+    cancelInNode false n s t f =
+      { deleteData := false, detach := false, reattach := false, unregisterSms := false } := rfl
 
 /-- "Initial Attach Procedure" never deletes the subscription data. -/
 theorem cancel_initialAttach_keeps (n : NodeKind) (s : Bool) (f : Nat) :
-    ∀ e, cancelInNode true n s .initialAttach f = some e → e.deleteData = false := by
-  intro e h; cases h; rfl
+    (cancelInNode true n s .initialAttach f).deleteData = false := rfl
 
 /-- "Disaster condition terminated" deletes them; the MME may record the type. -/
 @[req "REQ-29272-5.2.1.2.2-009" "REQ-29272-5.2.1.2.2-010"]
 theorem cancel_disaster_deletes (n : NodeKind) (s : Bool) (f : Nat) :
-    ∀ e, cancelInNode true n s .disasterConditionTerminated f = some e → e.deleteData = true := by
-  intro e h; cases h; rfl
+    (cancelInNode true n s .disasterConditionTerminated f).deleteData = true := rfl
 
 /-- The MME registered for SMS considers itself unregistered after an initial attach cancel. -/
 @[req "REQ-29272-5.2.1.2.2-006"]
 theorem cancel_initialAttach_sms (f : Nat) :
-    ∀ e, cancelInNode true .mme true .initialAttach f = some e → e.unregisterSms = true := by
-  intro e h; cases h; rfl
+    (cancelInNode true .mme true .initialAttach f).unregisterSms = true := rfl
 
 /-- A single combined node checks the Cancellation-Type for the part concerned. -/
 @[req "REQ-29272-5.2.1.2.2-008"]

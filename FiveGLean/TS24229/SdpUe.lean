@@ -365,4 +365,14 @@ def modificationMet (increasesQos reserved : Bool) : Bool := !increasesQos || re
 def onReservationFailure (initiator : Bool) : String ⊕ Nat :=
   if initiator then .inl "CANCEL" else .inr 580
 
+/-- The TLS handshake of MSRP media keyed by KMS offers pre-shared key ciphersuites. -/
+def msrpCiphersuites (preShared : List String) (kms : Bool) (offered : List String) :
+    List String := if kms then preShared ++ offered else offered
+
+@[req "REQ-24229-6.1.3-037"]
+theorem msrpCiphersuites_psk (psk offered : List String) :
+    ∀ c ∈ psk, c ∈ msrpCiphersuites psk true offered := by
+  intro c hc
+  simp [msrpCiphersuites, hc]
+
 end FiveGLean.TS24229

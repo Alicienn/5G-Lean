@@ -117,7 +117,7 @@ structure UeLists where
   localizedGins : List Entry := []
   deriving DecidableEq, Repr
 
-@[req "REQ-23501-5.30.2.3-013" "REQ-23501-5.30.2.3-014"]
+@[req "REQ-23501-5.30.2.3-013"]
 def valid (e : Entry) (t : Nat) : Bool := e.validity.all fun p => p.1 ≤ t && t < p.2
 
 /-- Location assistance only says where to search, it restricts no area. -/

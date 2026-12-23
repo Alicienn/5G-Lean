@@ -151,7 +151,7 @@ structure IdentityPolicy where
 @[req "REQ-24229-7.10.3.2-001" "REQ-24229-7.10.3.2-002"
   "REQ-24229-7.10.3.2-003" "REQ-24229-7.10.3.2-004"]
 def policyElements (p : IdentityPolicy) : List String :=
-  p.resourcePriority.map (fun r => "resource-priority ns=" ++ r.1 ++ " val=" ++ r.2) ++
+  p.resourcePriority.map (fun r => "rph ns=" ++ r.1 ++ " val=" ++ r.2) ++
   (if p.privilegedSender then ["privileged-sender"] else []) ++
   (match p.privateIndication with
     | some .forward => ["private-network-indication insert=fwd"]
@@ -211,5 +211,11 @@ def dialogUeIdentities (ues : List (String × String)) : List UeIdentityElement 
 
 theorem dialogUeIdentities_length (ues : List (String × String)) :
     (dialogUeIdentities ues).length = ues.length := by simp [dialogUeIdentities]
+
+/-- Each allowed resource priority usage is an "rph" element with "ns" and "val". -/
+@[req "REQ-24229-7.10.3.2-006" "REQ-24229-7.10.3.2-007" "REQ-24229-7.10.3.2-008"]
+theorem policy_rph (ns v : String) :
+    policyElements { resourcePriority := [(ns, v)] } = ["rph ns=" ++ ns ++ " val=" ++ v] := by
+  simp [policyElements]
 
 end FiveGLean.TS24229

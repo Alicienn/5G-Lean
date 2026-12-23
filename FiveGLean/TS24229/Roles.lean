@@ -81,7 +81,28 @@ theorem scscf_registrar (g : Bool) :
     .registrar ∈ rolesOf g .scscf ∧ .ua ∈ rolesOf true .scscf := by
   cases g <;> simp [rolesOf]
 
-@[req "REQ-24229-4.1-016" "REQ-24229-4.1-017" "REQ-24229-4.1-049" "REQ-24229-4.1-052"]
+/-- When sending MESSAGE or releasing a dialog the S-CSCF is a user agent. -/
+@[req "REQ-24229-4.1-016" "REQ-24229-4.1-017"]
+theorem scscf_ua_role : .ua ∈ rolesOf true .scscf := by simp [rolesOf]
+
+@[req "REQ-24229-4.1-049"]
+theorem atcf_is_ua (g : Bool) : .ua ∈ rolesOf g .atcf := by simp [rolesOf]
+
+@[req "REQ-24229-4.1-008"]
+theorem pcscf_gateway_ua : .ua ∈ rolesOf true .pcscf := by simp [rolesOf]
+
+/-- The media control clause an entity follows. -/
+def mediaControlClause : Entity → Option String
+  | .asProxy | .asB2bua | .asOriginating | .asTerminating => some "10.2"
+  | .mrfc => some "10.3"
+  | _ => none
+
+@[req "REQ-24229-4.1-024" "REQ-24229-4.1-027"]
+theorem mediaControlClause_as_mrfc :
+    mediaControlClause .asB2bua = some "10.2" ∧ mediaControlClause .mrfc = some "10.3" :=
+  ⟨rfl, rfl⟩
+
+@[req "REQ-24229-4.1-052"]
 theorem routeing_proxy (g : Bool) : rolesOf g .routeing = [.proxy] := rfl
 
 /-- The reference points: SIP at these, HTTP at Rc and Ms, optional SIP at W2. -/
@@ -102,7 +123,7 @@ def actsAs (entity : Entity) (webrtcProxy : Bool) : Entity :=
   if webrtcProxy then .pcscf else entity
 
 /-- Entities with several roles give priority to the critical transactions. -/
-@[req "REQ-24229-4.1-051" "REQ-24229-4.1-008" "REQ-24229-4.1-024" "REQ-24229-4.1-027"]
+@[req "REQ-24229-4.1-051"]
 def transactionRank (emergency : Bool) : Nat := if emergency then 1 else 0
 
 @[req "REQ-24229-4.1-030"]
@@ -110,8 +131,20 @@ def mrbMediaControlClause : String := "10.4"
 
 /-! ## Addresses (clause 4.2) -/
 
+/-- A SIP address: an optional user part and a host. -/
+structure SipAddress where
+  user : Option String := none
+  host : String
+  deriving DecidableEq, Repr
+
+/-- Moving an address to another host keeps the user part. -/
+def SipAddress.moveTo (a : SipAddress) (host : String) : SipAddress := { a with host }
+
+@[req "REQ-24229-4.2-002"]
+theorem SipAddress.moveTo_user (a : SipAddress) (h : String) : (a.moveTo h).user = a.user := rfl
+
 /-- A public user identity is a SIP or tel URI. -/
-@[req "REQ-24229-4.2-001" "REQ-24229-4.2-002" "REQ-24229-4.2-003" "REQ-24229-4.2-004"]
+@[req "REQ-24229-4.2-004"]
 def isPublicUserIdentity (uri : String) : Bool :=
   uri.startsWith "sip:" || uri.startsWith "tel:"
 

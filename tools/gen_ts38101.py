@@ -744,6 +744,101 @@ def gen_spurious():
     return "".join(out)
 
 
+# ---------------------------------------------------------------- reference sensitivity
+
+REFSENS_HEADER = HEADER.replace("import FiveGLean.TS38101.Types",
+                                "import FiveGLean.TS38101.RefsensTypes")
+
+NOTE_GROUPS = {6: 2, 4: 2}
+
+
+def refsens_values(cell):
+    """The values of a cell with the notes of each of them."""
+    text = cell.text.strip()
+    if text in ("", "-"):
+        return []
+    parts = text.split()
+    marks = [int(m) for m in cell.marks]
+    if len(parts) == 1:
+        groups = [marks]
+    else:
+        size = NOTE_GROUPS[len(marks)]
+        groups = [marks[i:i + size] for i in range(0, len(marks), size)]
+        assert len(groups) == len(parts), (text, marks)
+    return [(deci(v), n) for v, n in zip(parts, groups)]
+
+
+def lean_refsens_value(v):
+    level, notes = v
+    return f"\u27e8{lean_int(level)}, {lean_nats(notes)}\u27e9"
+
+
+def refsens_rows(number):
+    grid = g.table("7.3.2", number)
+    head = next(r for r in grid if "MHz" in r[-1].text)
+    first = next(i for i, c in enumerate(head) if re.match(r"\d+\s*MHz", c.text))
+    bws = [int(re.match(r"\d+", c.text)[0]) for c in head[first:]]
+    rows = []
+    for r in grid[grid.index(head) + 1:]:
+        if r[0].text.startswith("NOTE"):
+            continue
+        band = re.match(r"n(\d+)", r[0].text)
+        band = int(band[1]) if band else rows[-1][0]
+        scs = int(r[1].text) if first == 2 and r[1].text else 0
+        cells = [(bw, refsens_values(c)) for bw, c in zip(bws, r[first:])]
+        rows.append((band, scs, [(bw, v) for bw, v in cells if v]))
+    assert rows, number
+    return rows
+
+
+def lean_refsens_row(row):
+    band, scs, cells = row
+    items = [f"({bw}, {lean_list([lean_refsens_value(x) for x in v], indent=6)})"
+             for bw, v in cells]
+    return f"\u27e8{band}, {scs},\n    {lean_list(items, indent=4)}\u27e9"
+
+
+def refsens_formulas():
+    grid = g.table("7.3.2", "7.3.2-1b")
+    rows = []
+    for r in grid[2:]:
+        if r[0].text.startswith("NOTE"):
+            continue
+        # an empty band cell continues the band of the row above
+        bands = [int(b) for b in re.findall(r"n(\d+)", r[0].text)] or (rows and rows[-1][0])
+        m = re.fullmatch(r"(-?[\d.]+)(?: \+ 10log10\(NRB/(\d+)\))?", r[3].text)
+        assert bands and m, r[3].text
+        duplex = r[4].text or (rows[-1][5] if rows and rows[-1][0] == bands else "")
+        assert duplex, r[0].text
+        rows.append((bands, int(r[1].text), [int(x) for x in r[2].text.split(",")], deci(m[1]),
+                     int(m[2]) if m[2] else None, duplex))
+    return rows
+
+
+def gen_refsens():
+    out = [REFSENS_HEADER, "namespace FiveGLean.TS38101\n"]
+    for name, number, doc in [
+            ("refsensFddRows", "7.3.2-1a", "two antenna port reference sensitivity of FDD bands"),
+            ("refsensDegradationRows", "7.3.2-1c",
+             "degradation from power class 3 to 2, FDD, without Tx diversity"),
+            ("refsensDegradationTxdRows", "7.3.2-1d",
+             "degradation from power class 3 to 2, FDD, with Tx diversity")]:
+        items = [lean_refsens_row(r) for r in refsens_rows(number)]
+        out.append(f"\n/-- Table {number}: {doc}. -/\n"
+                   f"def {name} : List RefsensRow :=\n  ["
+                   + ",\n   ".join(items) + "]\n")
+    items = []
+    for bands, scs, bws, base, ref, duplex in refsens_formulas():
+        items.append(f"\u27e8{lean_nats(bands)}, {scs},\n    {lean_nats(bws)},\n    "
+                     f"{lean_int(base)}, {'none' if ref is None else f'some {ref}'}, "
+                     f".{duplex.lower()}\u27e9")
+    out.append("\n/-- Table 7.3.2-1b: two antenna port reference sensitivity of TDD, SDL and\n"
+               "variable duplex bands. -/\ndef refsensFormulaRows : List RefsensFormula :=\n  ["
+               + ",\n   ".join(items) + "]\n")
+    out.append("\nend FiveGLean.TS38101\n")
+    return "".join(out)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "PowerClass.lean").write_text(gen_power(), encoding="utf-8")
@@ -755,6 +850,7 @@ def main():
     (OUT / "Psd.lean").write_text(gen_psd(), encoding="utf-8")
     (OUT / "SidelinkMpr.lean").write_text(gen_sidelink_mpr(), encoding="utf-8")
     (OUT / "NsSpurious.lean").write_text(gen_spurious(), encoding="utf-8")
+    (OUT / "Refsens.lean").write_text(gen_refsens(), encoding="utf-8")
 
 
 if __name__ == "__main__":

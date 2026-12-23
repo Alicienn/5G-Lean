@@ -19,11 +19,13 @@ namespace FiveGLean.TS38213.RedCap
 #guard msg3Gap 0 1000 500 = 3000
 #guard prachReady 1 1000 = 2250
 #guard pucchGap 0 1000 = 2500
-#guard dynamicCollision false false false = .receive
-#guard dynamicCollision false false true = .transmit
-#guard dynamicCollision true true true = .either
-#guard semiStaticCollision true false true = .transmit
-#guard semiStaticCollision false false false = .receive
+#guard dynamicCollision .puschOrPucch false false false = .receive
+#guard dynamicCollision .srs false false true = .transmit
+#guard dynamicCollision .puschOrPucch true true true = .either
+#guard dynamicCollision .prach false true true = .either
+#guard semiStaticCollision true false true = some .transmit
+#guard semiStaticCollision false false false = some .receive
+#guard semiStaticCollision false false true = none
 #guard srsKept [3, 8, 12] 2 4 = [3]
 #guard ulClearOfSsb 10 12 14 17 1 1
 

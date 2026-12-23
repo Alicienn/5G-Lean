@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import Batteries.Data.List.Lemmas
+import Mathlib.Data.Finset.Card
 import FiveGLean.Core.Spec
 import FiveGLean.TS38213.Pdcch
 
@@ -183,6 +184,70 @@ theorem allocUss_candidates_le (m c : Nat) (seen : List CceUse) (l : List SsAllo
       have := ih (m - s.candidates) (c - (newCces seen s).length) (seen ++ newCces seen s)
       omega
     · simp
+
+/-- The CCEs that are counted after the allocation are those counted before plus at most the
+CCE budget: overbooking never exceeds it. -/
+theorem allocUss_cces_le (m c : Nat) (seen : List CceUse) (l : List SsAlloc) :
+    (seen ++ (allocUss m c seen l).flatMap (·.cces)).toFinset.card ≤ seen.toFinset.card + c := by
+  induction l generalizing m c seen with
+  | nil => simp [allocUss]
+  | cons s rest ih =>
+    unfold allocUss
+    dsimp only
+    split
+    · rename_i h
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      have hih := ih (m - s.candidates) (c - (newCces seen s).length) (seen ++ newCces seen s)
+      have heq : (seen ++ (s :: allocUss (m - s.candidates) (c - (newCces seen s).length)
+            (seen ++ newCces seen s) rest).flatMap (·.cces)).toFinset =
+          (seen ++ newCces seen s ++ (allocUss (m - s.candidates) (c - (newCces seen s).length)
+            (seen ++ newCces seen s) rest).flatMap (·.cces)).toFinset := by
+        ext x
+        by_cases hx : x ∈ seen <;>
+          simp [newCces, List.mem_eraseDups, hx]
+      have hcard : (seen ++ newCces seen s).toFinset.card ≤
+          seen.toFinset.card + (newCces seen s).length := by
+        rw [List.toFinset_append]
+        exact Nat.le_trans (Finset.card_union_le _ _)
+          (Nat.add_le_add_left (List.toFinset_card_le _) _)
+      rw [heq]
+      omega
+    · simp
+
+/-- When all the sets fit, in candidates and in CCEs, none is dropped. Together with the two
+bounds, allocation is exact: it drops sets only when the budgets force it. -/
+theorem allocUss_all (m c : Nat) (seen : List CceUse) (l : List SsAlloc)
+    (hm : (l.map (·.candidates)).sum ≤ m)
+    (hc : (seen ++ l.flatMap (·.cces)).toFinset.card ≤ seen.toFinset.card + c) :
+    allocUss m c seen l = l := by
+  induction l generalizing m c seen with
+  | nil => simp [allocUss]
+  | cons s rest ih =>
+    simp only [List.map_cons, List.sum_cons] at hm
+    have heq : (seen ++ (s :: rest).flatMap (·.cces)).toFinset =
+        (seen ++ newCces seen s ++ rest.flatMap (·.cces)).toFinset := by
+      ext x
+      by_cases hx : x ∈ seen <;>
+        simp [newCces, List.mem_eraseDups, hx]
+    have hcard : (seen ++ newCces seen s).toFinset.card =
+        seen.toFinset.card + (newCces seen s).length := by
+      have hnd : (newCces seen s).Nodup := List.Nodup.filter _ List.nodup_eraseDups
+      rw [List.toFinset_append, Finset.card_union_of_disjoint,
+        List.toFinset_card_of_nodup hnd]
+      rw [Finset.disjoint_left]
+      intro x hx hn
+      simp only [newCces, List.mem_toFinset, List.mem_filter, decide_eq_true_eq] at hx hn
+      exact hn.2 hx
+    rw [heq] at hc
+    have hle : (seen ++ newCces seen s).toFinset.card ≤
+        (seen ++ newCces seen s ++ rest.flatMap (·.cces)).toFinset.card :=
+      Finset.card_le_card (by intro x hx; simp only [List.mem_toFinset] at hx ⊢
+                              exact List.mem_append_left _ hx)
+    have hfit : s.candidates ≤ m ∧ (newCces seen s).length ≤ c := ⟨by omega, by omega⟩
+    unfold allocUss
+    simp only [hfit.1, hfit.2, decide_true, Bool.and_self, ite_true]
+    rw [ih (m - s.candidates) (c - (newCces seen s).length) (seen ++ newCces seen s)
+      (by omega) (by omega)]
 
 /-- CSS sets must not exceed the budget (the UE does not expect that). -/
 @[req "REQ-38213-10.1-304"]

@@ -126,13 +126,13 @@ def ueContextIdOk (id : String) : Bool :=
     id.startsWith "imeisv-"
 
 /-- The body of a 4xx/5xx answer (`AssignEbiError`). -/
+@[req "REQ-29518-5.2.2.6.1-023"]
 structure AssignEbiError where
   cause : String
   failedArps : List Nat
 
 /-- A failure reports the cause and the ARPs for which assignment failed. -/
-@[req "REQ-29518-5.2.2.6.1-022" "REQ-29518-5.2.2.6.1-023" "REQ-29518-5.2.2.6.1-024"
-  "REQ-29518-5.2.2.6.1-025"]
+@[req "REQ-29518-5.2.2.6.1-022" "REQ-29518-5.2.2.6.1-024" "REQ-29518-5.2.2.6.1-025"]
 def failure (cause : String) (r : Request) : AssignEbiError := ⟨cause, r.arps⟩
 
 theorem assign_length (psi : Nat) : ∀ arps free : List Nat,

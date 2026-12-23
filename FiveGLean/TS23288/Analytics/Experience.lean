@@ -255,8 +255,7 @@ def dnPerfOutput (r : DnPerfRequest) (paths : List UpPath) : List UpPath :=
     | some (_, d) => orderBy (·.score) d paths
   limitObjects r.maxObjects ordered
 
-@[req "REQ-23288-6.14.1-014" "REQ-23288-6.14.1-015" "REQ-23288-6.14.1-016"
-  "REQ-23288-6.14.1-017"]
+@[req "REQ-23288-6.14.1-014" "REQ-23288-6.14.1-016" "REQ-23288-6.14.1-017"]
 theorem DnPerfRequest.no_thresholds_without_subscription (r : DnPerfRequest) (h : r.ok = true)
     (hs : r.subscription = false) : r.thresholds = [] :=
   Request.common_thresholds h hs

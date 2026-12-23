@@ -50,6 +50,18 @@ theorem preambleStart_range (N T n : Nat) (hN : 0 < N) (hd : T % N = 0) (hn : n 
   rw [Nat.add_mul, Nat.one_mul] at this
   exact this
 
+/-- **The preamble tells the SS/PBCH block.** With `N ∣ N_total`, the gNB recovers the block
+number `n` from any of the preambles `start n + r`, `r < N_total / N`, detected in the
+occasion. -/
+theorem preambleStart_recover (N T n r : Nat) (hN : 0 < N) (hd : T % N = 0) (hr : r < T / N) :
+    (preambleStart N T n + r) / (T / N) = n := by
+  obtain ⟨k, rfl⟩ : N ∣ T := Nat.dvd_of_mod_eq_zero hd
+  have h1 : ¬ N = 0 := by omega
+  rw [Nat.mul_div_cancel_left _ hN] at hr ⊢
+  unfold preambleStart
+  rw [ite_eq_right h1, Nat.mul_left_comm, Nat.mul_div_cancel_left _ hN,
+    Nat.mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hr, Nat.add_zero]
+
 /-- Table 8.1-1, rows for PRACH configuration periods of 10, 20 and 40 ms. -/
 @[req "REQ-38213-8.1-049" "REQ-38213-8.1-051" "REQ-38213-8.1-052" "REQ-38213-8.1-053"]
 def associationPeriodsShort : Nat → List Nat
@@ -132,7 +144,9 @@ def inRarWindow (w len slot : Nat) : Bool := w ≤ slot && slot < w + len
 
 /-- Contents of the RAR UL grant. The frequency allocation has 14 bits, or 12
 with shared spectrum access in FR1 / FR2-2 with `ChannelAccessMode2-r17`; the
-ChannelAccess-CPext field has 2 bits in the shared case and 0 otherwise. -/
+ChannelAccess-CPext field has 2 bits in the shared case and 0 otherwise. The CSI request
+bit is reserved. -/
+@[req "REQ-38213-8.2-022"]
 structure RarGrant where
   hop : Nat
   freq : Nat
@@ -234,13 +248,32 @@ theorem rarTpcDb_range (c : Nat) (v : Int) (h : rarTpcDb c = some v) : -6 ≤ v 
   unfold rarTpcDb at h
   split at h <;> simp at h <;> omega
 
-/-- The frequency hopping flag selects hopping; the CSI request is reserved. -/
-@[req "REQ-38213-8.2-019" "REQ-38213-8.2-022" "REQ-38213-8.2-020"]
+/-- The frequency hopping flag selects hopping. -/
+@[req "REQ-38213-8.2-019"]
 def rarHopping (g : RarGrant) : Bool := g.hop ≠ 0
 
 /-- MCS index used for Msg3: one of the first sixteen indexes (the 4 bit
 field value itself). -/
+@[req "REQ-38213-8.2-020"]
 def rarMcsIndex (g : RarGrant) : Nat := g.mcs
+
+/-- Every 27 bit grant decodes into fields that fit their widths. -/
+theorem decodeRar_wf (shared : Bool) (v : Nat) (h : v < 2 ^ 27) :
+    (decodeRar shared v).wf shared := by
+  cases shared <;>
+    simp only [RarGrant.wf, decodeRar, Bool.false_eq_true, ite_false, ite_true] <;>
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+
+/-- Encoding a decoded grant gives the 27 bits back: no bit of the grant is lost. -/
+theorem encode_decodeRar (shared : Bool) (v : Nat) :
+    encodeRar shared (decodeRar shared v) = v := by
+  cases shared <;>
+    simp only [encodeRar, decodeRar, Bool.false_eq_true, ite_false, ite_true] <;> omega
+
+/-- So the MCS index of a received grant is always one of the first sixteen. -/
+theorem rarMcsIndex_lt (shared : Bool) (v : Nat) (h : v < 2 ^ 27) :
+    rarMcsIndex (decodeRar shared v) < 16 :=
+  (decodeRar_wf shared v h).2.2.2.1
 
 /-! ### Msg3 (clause 8.3) -/
 

@@ -48,12 +48,13 @@ def direction (f : Features) (dir : Option String) : Option String :=
 /-! ## "SmPolicyContextData" (5.6.2.3) -/
 
 /-- The GPSI: an external identifier or an MSISDN. -/
+@[req "REQ-29512-5.6.2.3-001"]
 inductive Gpsi where
   | externalId (id : String)
   | msisdn (digits : String)
   deriving DecidableEq, Repr
 
-@[req "REQ-29512-5.6.2.3-001" "REQ-29512-5.6.2.3-002" "REQ-29512-5.6.2.3-003"]
+@[req "REQ-29512-5.6.2.3-002" "REQ-29512-5.6.2.3-003"]
 def peiInContext (supiAvailable supiAuthenticated : Bool) (pei : Option String) : Bool :=
   requiredWhen (!supiAvailable || !supiAuthenticated) pei.isSome
 

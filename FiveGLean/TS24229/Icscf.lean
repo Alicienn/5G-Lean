@@ -460,4 +460,50 @@ def subsequentResponse (storedOrig : Option String) (network : String) (v : Head
 #guard onRegister true true (.capabilities ["1"] []) [] [] [] = .reject 600
 #guard npRewrite [flag "npdi"] none false = [flag "npdi"]
 
+/-! ## Direct routing to a PSI, and the next hop -/
+
+/-- A request without served user location query: the own Route entry goes, and a
+Request-URI in a configured PSI subdomain is resolved to the AS by DNS. -/
+def psiRoute (own : String) (domains : List String) (dns : String → String)
+    (domain : String) (m : Msg) : Msg × Option String :=
+  (icscfPopOwnRoute own m, psiResolution domains dns domain)
+
+@[req "REQ-24229-5.3.2.1-067" "REQ-24229-5.3.2.1-068"]
+theorem psiRoute_spec (own d : String) (ds : List String) (dns : String → String)
+    (s : StartLine) (rest : List Header) :
+    let r := psiRoute own ds dns d { start := s, headers := hdr "Route" own :: rest }
+    r.1.headers = rest ∧ (r.2.isSome = true ↔ d ∈ ds) := by
+  refine ⟨icscfPopOwnRoute_head own rest s, ?_⟩
+  simp [psiRoute, psiResolution]
+
+/-- What the I-CSCF does for the location query and after it. -/
+inductive IcscfStep where
+  | selectHss (hss : String)
+  | locationQuery (hss : String) (identity : String)
+  | forwardTo (scscf : String)
+  deriving DecidableEq, Repr
+
+/-- The HSS is chosen first, through the SLF if there are several, then queried; the request
+goes to the S-CSCF it names. -/
+def icscfLocate (slf : String → String) (hss : String → String → String)
+    (identity : String) : List IcscfStep :=
+  let h := slf identity
+  [.selectHss h, .locationQuery h identity, .forwardTo (hss h identity)]
+
+@[req "REQ-24229-5.3.2.1-069" "REQ-24229-5.3.2.1-070"]
+theorem icscfLocate_order (slf : String → String) (hss : String → String → String)
+    (i : String) :
+    (icscfLocate slf hss i).head? = some (.selectHss (slf i)) ∧
+      (icscfLocate slf hss i).getLast? = some (.forwardTo (hss (slf i) i)) := ⟨rfl, rfl⟩
+
+/-- The destination is taken from the topmost Route header field, else from the
+Request-URI. -/
+def destinationUri (ruri : String) (m : Msg) : String :=
+  (m.header? "Route").elim ruri (·.value)
+
+@[req "REQ-24229-5.3.2.1-071"]
+theorem destinationUri_spec (ruri r : String) (s : StartLine) (rest : List Header) :
+    destinationUri ruri { start := s, headers := hdr "Route" r :: rest } = r ∧
+      destinationUri ruri { start := s, headers := [] } = ruri := ⟨rfl, rfl⟩
+
 end FiveGLean.TS24229

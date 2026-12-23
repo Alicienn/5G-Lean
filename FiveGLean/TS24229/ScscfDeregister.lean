@@ -213,7 +213,7 @@ def notifiable (ids : List HssIdentity) : List HssIdentity := ids.filter (!·.ba
 def deregistrationNotify (uri : String) (route : List String) (icid network body : String)
     (allTerminated : Bool) : Msg :=
   let vector : Header :=
-    { name := "P-Charging-Vector", params := [pv "icid-value" icid, pv "orig-ioi" network] }
+    { name := "P-Charging-Vector", params := [pv "icid-value" icid, pv "orig-ioi" ("Type1" ++ network)] }
   { start := .request "NOTIFY" uri,
     headers := route.map (hdr "Route") ++ [hdr "Event" "reg", vector] ++
       (if allTerminated then [hdr "Subscription-State" "terminated"] else []),
@@ -239,5 +239,23 @@ def removeIdentities (bs : List ScscfBinding) (identities : List String) :
 #guard bestContact [("a", 1), ("b", 5), ("c", 3)] = some ("b", 5)
 #guard deregistrationResponse false = some 481
 #guard (intervalTooBrief 60 0).isNone
+
+/-! ## Content of the NOTIFY -/
+
+/-- A registration that keeps some contact stays "active" in the document. -/
+@[req "REQ-24229-5.4.1.5-024"]
+def registrationState (remaining : Nat) : String :=
+  if remaining = 0 then "terminated" else "active"
+
+#guard registrationState 1 = "active"
+
+/-- The NOTIFY, sent on deregistration as on a shortened registration, has the "icid-value"
+of the subscription and a type 1 "orig-ioi". -/
+@[req "REQ-24229-5.4.1.5-025" "REQ-24229-5.4.1.6-017"]
+theorem deregistrationNotify_vector (u i n b : String) (r : List String) (t : Bool) :
+    { name := "P-Charging-Vector",
+      params := [pv "icid-value" i, pv "orig-ioi" ("Type1" ++ n)] } ∈
+      (deregistrationNotify u r i n b t).headers := by
+  simp [deregistrationNotify]
 
 end FiveGLean.TS24229

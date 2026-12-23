@@ -101,14 +101,14 @@ def faxAnswer (offer : T38Config) (mineEc : List String) (buffer : Nat) : T38Con
 theorem faxAnswer_rate_management (o : T38Config) (e : List String) (b : Nat) :
     (faxAnswer o e b).rateManagement = o.rateManagement := rfl
 
-@[req "REQ-26114-L.3.2-015" "REQ-26114-L.3.2-016" "REQ-26114-L.3.2-017"
-  "REQ-26114-L.3.2-018"]
+@[req "REQ-26114-L.3.2-015" "REQ-26114-L.3.2-016" "REQ-26114-L.3.2-017"]
 def answerAs (t38MaxBitRate overheadBps : Nat) : Nat := (t38MaxBitRate + overheadBps) / 1000
 
 /-! ## Transport (clause L.4) -/
 
 /-- The parts of an UDPTL packet: one IFP packet (of partial, single or several HDLC frames) and
 redundancy or parity FEC copies. -/
+@[req "REQ-26114-L.4-006" "REQ-26114-L.4-007"]
 structure T38Packet where
   primary : List UInt8
   redundant : List (List UInt8) := []
@@ -121,7 +121,7 @@ optional. -/
 def faxBuildPacket (primary : List UInt8) (history : List (List UInt8)) (copies : Nat) :
     T38Packet := ⟨primary, history.take copies, []⟩
 
-@[req "REQ-26114-L.4-005" "REQ-26114-L.4-006" "REQ-26114-L.4-007"]
+@[req "REQ-26114-L.4-005"]
 theorem buildPacket_primary (p : List UInt8) (h : List (List UInt8)) (n : Nat) :
     (faxBuildPacket p h n).primary = p := rfl
 

@@ -293,18 +293,30 @@ mode. -/
 @[req "REQ-24229-10.2.1-004" "REQ-24229-10.3.1-004"]
 def mrbModes : List String := ["in-line", "query"]
 
-@[req "REQ-24229-10.2.2.1-001" "REQ-24229-10.2.2.1-002"
-  "REQ-24229-10.2.2.1-003" "REQ-24229-10.2.2.1-004"]
-theorem announcement_methods_as :
-    supportsFunction .announcements [.announcement4240] = true ∧
-    supportsFunction .announcements [.voiceXml5552] = true := ⟨rfl, rfl⟩
+/-! ### The lists of methods
 
-@[req "REQ-24229-10.2.2.1-005" "REQ-24229-10.3.2.1-001"
-  "REQ-24229-10.3.2.1-002" "REQ-24229-10.3.2.1-003"]
-theorem announcement_methods_ivr : supportsFunction .announcements [.ivr6231] = true := rfl
+Each of the AS and the MRFC that supports a function supports one of the listed methods. -/
+
+@[req "REQ-24229-10.2.2.1-001" "REQ-24229-10.2.2.1-002"]
+theorem support_needs_listed_method (f : MediaFunction) (l : List MediaControlMethod)
+    (h : supportsFunction f l = true) : ∃ m ∈ methodsFor f, m ∈ l := by
+  simpa [supportsFunction] using h
+
+@[req "REQ-24229-10.2.2.1-003" "REQ-24229-10.2.2.1-004" "REQ-24229-10.2.2.1-005"]
+theorem announcement_list :
+    methodsFor .announcements = [.announcement4240, .voiceXml5552, .ivr6231] := rfl
+
+/-- The MRFC chooses from the same list. -/
+@[req "REQ-24229-10.3.2.1-001" "REQ-24229-10.3.2.1-002" "REQ-24229-10.3.2.1-003"]
+theorem announcement_any_method (m : MediaControlMethod)
+    (h : m ∈ methodsFor .announcements) : supportsFunction .announcements [m] = true := by
+  simpa [supportsFunction] using h
 
 @[req "REQ-24229-10.3.2.1-004" "REQ-24229-10.3.2.1-005"]
-theorem announcement_none : supportsFunction .announcements [] = false := rfl
+theorem announcement_other_methods :
+    supportsFunction .announcements [.voiceXml5552] = true ∧
+      supportsFunction .announcements [.ivr6231] = true ∧
+      supportsFunction .announcements [] = false := ⟨rfl, rfl, rfl⟩
 
 /-- Commands travel over Mr' or through the S-CSCF over ISC and Mr. -/
 inductive CommandPath where
@@ -342,13 +354,14 @@ def responsesInterface : String := "Cr"
 @[req "REQ-24229-10.2.3.1-001" "REQ-24229-10.2.3.1-002"
   "REQ-24229-10.2.3.1-003" "REQ-24229-10.2.3.1-004"]
 theorem conference_methods :
-    supportsFunction .adHocConference [.conference4240] = true ∧
-    supportsFunction .adHocConference [.conferencing6505] = true := ⟨rfl, rfl⟩
+    methodsFor .adHocConference = [.conference4240, .conferencing6505] := rfl
 
 @[req "REQ-24229-10.3.3.1-001" "REQ-24229-10.3.3.1-002"
   "REQ-24229-10.3.3.1-003" "REQ-24229-10.3.3.1-004"]
-theorem conference_methods_mrfc : supportsFunction .adHocConference [.announcement4240] = false :=
-  rfl
+theorem conference_needs_listed (l : List MediaControlMethod)
+    (h : supportsFunction .adHocConference l = true) :
+    .conference4240 ∈ l ∨ .conferencing6505 ∈ l := by
+  simpa [supportsFunction, methodsFor] using h
 
 @[req "REQ-24229-10.2.3.2-001" "REQ-24229-10.3.3.2-001"]
 def basicConferenceMethod : MediaControlMethod := .conference4240
@@ -366,19 +379,26 @@ theorem floor_and_messaging :
 def mrfcMixing (simulcast : Bool) : List MediaControlMethod × Bool :=
   ([.conferencing6505, .controlChannel6230], simulcast)
 
+/-- The transcoding methods of each entity: only the MRFC lists third party call control. -/
+def transcodingMethods : MediaEntity → List MediaControlMethod
+  | .applicationServer => [.conference4240, .conferencing6505]
+  | .mrfc => [.conference4240, .conferencing6505, .thirdParty4117]
+
 @[req "REQ-24229-10.2.4.1-001" "REQ-24229-10.2.4.1-002"
   "REQ-24229-10.2.4.1-003" "REQ-24229-10.2.4.1-004"]
 theorem transcoding_methods_as :
-    supportsFunction .transcoding [.conference4240] = true ∧
-    supportsFunction .transcoding [.conferencing6505] = true := ⟨rfl, rfl⟩
+    transcodingMethods .applicationServer = [.conference4240, .conferencing6505] := rfl
 
 @[req "REQ-24229-10.3.4.1-001" "REQ-24229-10.3.4.1-002"
   "REQ-24229-10.3.4.1-003" "REQ-24229-10.3.4.1-004"]
 theorem transcoding_methods_mrfc :
-    supportsFunction .transcoding [.thirdParty4117] = true := rfl
+    transcodingMethods .applicationServer <+: transcodingMethods .mrfc ∧
+      transcodingMethods .mrfc = methodsFor .transcoding := ⟨⟨[.thirdParty4117], rfl⟩, rfl⟩
 
 @[req "REQ-24229-10.3.4.1-005" "REQ-24229-10.3.4.1-006"]
-def thirdPartyTranscodingClause : String := "5.7.5.6"
+theorem transcoding_third_party :
+    .thirdParty4117 ∈ transcodingMethods .mrfc ∧
+      .thirdParty4117 ∉ transcodingMethods .applicationServer := by decide
 
 @[req "REQ-24229-10.2.4.2-001" "REQ-24229-10.3.4.2-001"]
 def basicTranscodingMethod : MediaControlMethod := .conference4240

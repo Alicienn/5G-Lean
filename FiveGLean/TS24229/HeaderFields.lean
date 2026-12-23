@@ -269,4 +269,13 @@ def forwardsAdditionalIdentity (trustForHeader : Bool) : Bool := trustForHeader
 def trustedPriority (verified : Bool) (priority : Nat) : Option Nat :=
   if verified then some priority else none
 
+/-- A proxy supporting the extension may insert "Relayed-Charge" into a message that lacks
+it, and does not replace one that is there. -/
+def relayInsert (supports : Bool) (existing : Option RelayedCharge) (own : RelayedCharge) :
+    Option RelayedCharge := existing.or (if supports then some own else none)
+
+@[req "REQ-24229-7.2.12.5-005"]
+theorem relayInsert_spec (own x : RelayedCharge) (s : Bool) :
+    relayInsert true none own = some own ∧ relayInsert s (some x) own = some x := ⟨rfl, rfl⟩
+
 end FiveGLean.TS24229

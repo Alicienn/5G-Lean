@@ -294,7 +294,7 @@ theorem asSmc_failure :
   decide
 
 /-- The AS SMC is used only at the initial context setup. -/
-@[req "REQ-33501-6.7.4-010" "REQ-33501-6.7.4-003"]
+@[req "REQ-33501-6.7.4-010"]
 def asSmcUsed (initialContextSetup : Bool) : Bool := initialContextSetup
 
 end FiveGLean.TS33501

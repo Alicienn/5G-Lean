@@ -195,13 +195,11 @@ def cssAfterAnswer (c : ResultCode) (r : CssRecord) : CssRecord :=
   if c == .userUnknown then { r with mme := none, sgsn := none } else r
 
 /-- Delete VCSG data: CSS to MME or SGSN, once for a combined node, removes all CSS data. -/
-@[req "REQ-29272-5.2.5.1.3-082" "REQ-29272-5.2.5.1.3-083" "REQ-29272-5.2.5.1.3-084"
-  "REQ-29272-5.2.5.1.3-085"]
+@[req "REQ-29272-5.2.5.1.3-082" "REQ-29272-5.2.5.1.3-083" "REQ-29272-5.2.5.1.3-084"]
 def dvrCopies (sameSgsnNumberBoth : Bool) : Nat := vcsgCopies sameSgsnNumberBoth
 
 /-- The request and answer: IMSI, result and Experimental-Result for S7a/S7d errors. -/
-@[req "REQ-29272-5.2.5.1.3-086" "REQ-29272-5.2.5.1.3-087" "REQ-29272-5.2.5.1.3-088"
-  "REQ-29272-5.2.5.1.3-089"]
+@[req "REQ-29272-5.2.5.1.3-089"]
 def dvaResultAvps (c : ResultCode) : ResultAvps := c.avps
 
 /-- The errors are carried in the grouped Experimental-Result. -/

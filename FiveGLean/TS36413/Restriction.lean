@@ -107,7 +107,7 @@ def selectScg (c : RestrictionContext) (cells : List TargetCell) : List TargetCe
 
 /-- A target for a subsequent mobility action is chosen among the allowed cells. With high
 priority CS Fallback without the additional indicator the eNB may use the list. -/
-@[req "REQ-36413-8.3.1.2-025" "REQ-36413-8.3.4.2-009"]
+@[req "REQ-36413-8.3.1.2-025"]
 def selectTarget (c : RestrictionContext) (cells : List TargetCell) : Option TargetCell :=
   cells.find? (targetAllowed c)
 

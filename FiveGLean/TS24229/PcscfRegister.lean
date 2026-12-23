@@ -775,4 +775,12 @@ def registrationRedirect (refuses : Bool) : Option Nat := if refuses then some 3
   = .inr "b"
 #guard (SaState.challenge {} 1 100 30).temporary = some ⟨1, 130⟩
 
+/-- The "rport" parameter of a protected REGISTER is ignored. -/
+def ignoreRport (via : Header) : Header :=
+  { via with params := via.params.filter (·.name != "rport") }
+
+@[req "REQ-24229-5.2.2.2-046"]
+theorem ignoreRport_none (v : Header) : (ignoreRport v).hasParam "rport" = false := by
+  simp [ignoreRport, Header.hasParam, Header.param?]
+
 end FiveGLean.TS24229

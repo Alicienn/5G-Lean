@@ -55,6 +55,7 @@ inductive SmUpdate where
   | handoverRequired
   | handoverRequestAck (dl : Nat)
   | handoverNotify
+  | handoverCancelled
   /-- The NG-RAN node did not set up the session, so the accept did not reach the UE. -/
   | setupFailed
 
@@ -77,6 +78,9 @@ inductive Body where
   | xnHandoverRequestAck (a : TS38423.Ho.TgtOutput)
   | xnSnStatusTransfer
   | xnUeContextRelease
+  | xnHandoverCancel
+  /-- The NG-RAN node asks the AMF to release the UE context. -/
+  | ueContextReleaseRequest
   | createSmContext (r : Est.Request)
   | createSmContextResponse
   | n1n2MessageTransfer (pti : Nat) (m : Est.AcceptMsg) (ul : Nat)

@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29519.Common
+import FiveGLean.TS29519.Served
 import FiveGLean.TS29519.Tests
 
 /-!

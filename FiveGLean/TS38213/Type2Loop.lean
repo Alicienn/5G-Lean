@@ -122,7 +122,10 @@ def pointsToSlot (dlSlot k0 repetitions k1 ulSlot : Nat) : Bool :=
 @[req "REQ-38213-9.1.3.1-001"]
 def perRnti {α : Type} (codebook : Nat → α) (rntis : List Nat) : List α := rntis.map codebook
 
-/-- A multicast codebook counts cells and occasions of its G-RNTI. -/
+/-- The numbers of serving cells and of monitoring occasions, for unicast and per G-RNTI: a
+multicast codebook counts the cells and occasions of its G-RNTI. -/
+@[req "REQ-38213-9.1.3.1-098" "REQ-38213-9.1.3.1-099" "REQ-38213-9.1.3.1-101"
+  "REQ-38213-9.1.3.1-102"]
 structure Counts where
   cells : Nat
   multicastCells : List Nat
@@ -130,11 +133,11 @@ structure Counts where
   multicastOccasions : List Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-9.1.3.1-098" "REQ-38213-9.1.3.1-099" "REQ-38213-9.1.3.1-100"
-  "REQ-38213-9.1.3.1-101"]
+/-- The number `G` of G-RNTIs configured to the UE. -/
+@[req "REQ-38213-9.1.3.1-100"]
 def countRntis (c : Counts) : Nat := c.multicastCells.length
 
-@[req "REQ-38213-9.1.3.1-102" "REQ-38213-9.1.3.1-106" "REQ-38213-9.1.3.1-107"]
+/-- The number of monitoring occasions of unicast (`none`) or of a G-RNTI. -/
 def occasionsFor (c : Counts) (g : Option Nat) : Nat :=
   match g with
   | none => c.occasions
@@ -142,7 +145,7 @@ def occasionsFor (c : Counts) (g : Option Nat) : Nat :=
 
 /-- With `O_ACK + O_SR + O_CSI ≤ 11` the UE also determines `n_HARQ-ACK` for the PUCCH
 power. -/
-@[req "REQ-38213-9.1.3.1-095" "REQ-38213-9.1.3.1-097" "REQ-38213-9.1.3.1-116"]
+@[req "REQ-38213-9.1.3.1-095"]
 def needsNHarq (oAck oSr oCsi : Nat) : Bool := oAck + oSr + oCsi ≤ 11
 
 end FiveGLean.TS38213.Type2Loop

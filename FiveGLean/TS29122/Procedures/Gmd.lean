@@ -98,6 +98,7 @@ theorem deallocate_success (s : Store Tmgi) (id : String) (t : Tmgi) (h : s.get 
 /-! ## Group message delivery through MB2 (clauses 4.4.7.2.2.3 to 4.4.7.2.2.5) -/
 
 /-- A group message delivery request. -/
+@[req "REQ-29122-4.4.7.2.2.4-003"]
 structure Delivery where
   externalGroupId : String
   notificationDestination : String
@@ -192,8 +193,8 @@ structure Change where
   deriving Repr, DecidableEq
 
 /-- A `PATCH` through MB2 names at least the start time; the other members are optional. -/
-@[req "REQ-29122-4.4.7.2.2.4-001", req "REQ-29122-4.4.7.2.2.4-002",
-  req "REQ-29122-4.4.7.2.2.4-003", req "REQ-29122-4.4.7.2.2.4-005"]
+@[req "REQ-29122-4.4.7.2.2.4-001", req "REQ-29122-4.4.7.2.2.4-002", req
+  "REQ-29122-4.4.7.2.2.4-005"]
 def Change.mb2PatchOk (c : Change) : Bool := c.startTime.isSome
 
 /-- The body of a `PUT` is checked as the one of the `POST`. -/

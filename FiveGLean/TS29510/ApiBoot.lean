@@ -44,6 +44,7 @@ def getBootstrapping : Endpoint :=
   { method := .get, path := "/bootstrapping", success := [⟨200, some "BootstrappingInfo"⟩] }
 
 /-- What a bootstrapping answer may tell about the NRF. -/
+@[req "REQ-29510-6.4.3.2.3.1-003"]
 structure BootstrappingInfo where
   /-- Status of the NRF. -/
   status : Option String := none
@@ -52,7 +53,6 @@ structure BootstrappingInfo where
   /-- Whether each service requires OAuth2. -/
   oauth2Required : Option (List (String × Bool)) := none
 
-@[req "REQ-29510-6.4.3.2.3.1-003"]
 def answer (info : BootstrappingInfo) : BootstrappingInfo := info
 
 @[req "REQ-29510-6.4.3.2.3.1-004"]

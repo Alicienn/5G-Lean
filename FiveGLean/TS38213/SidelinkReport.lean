@@ -44,8 +44,20 @@ def nackOnlyReport (occasions : List (Option Bool)) : Bool :=
   | _ => true
 
 /-- One bit per configured grant period. -/
-@[req "REQ-38213-16.5-003" "REQ-38213-16.5-004" "REQ-38213-16.5-005"]
+@[req "REQ-38213-16.5-003"]
 def cgReportBits : Nat := 1
+
+/-- The PUCCH occasion of a report comes after the last time resource that the DCI format 3_0
+provides. -/
+@[req "REQ-38213-16.5-004"]
+def reportOccasionOk (timeResources : List Nat) (pucchStart : Nat) : Bool :=
+  timeResources.all fun t => decide (t < pucchStart)
+
+/-- It is then also after every earlier transmission of the same grant. -/
+theorem reportOccasionOk_subset (all some : List Nat) (p : Nat) (h : reportOccasionOk all p = true)
+    (hs : ∀ t ∈ some, t ∈ all) : reportOccasionOk some p = true := by
+  simp only [reportOccasionOk, List.all_eq_true] at h ⊢
+  exact fun t ht => h t (hs t ht)
 
 /-- The bit generated when no PSFCH is expected back: ACK when no PSCCH was transmitted in any
 resource of the grant, else NACK (PSFCH not received for prioritisation, or PSSCH not sent). -/
