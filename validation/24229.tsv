@@ -6610,3 +6610,53 @@ link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.5-010	FiveGLean.TS24229.eps_mo_e
 link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.5-011	FiveGLean.TS24229.eps_mo_roaming_applies	ba5da569d59ee785	6f5f6f7004fe271d	d95c7c54fc6d178f	l <:+ exemptServices c .visited
 link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.5-012	FiveGLean.TS24229.eps_file_exempt_applies	418c92252fdeb3d1	2e07aaa721d0f4ae	45058dc86f178a43	exemptServices c .home = l
 link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.5-013	FiveGLean.TS24229.eps_file_roaming_applies	abed850e3a5ea808	8c22fe3c46503e06	a5ea222de2fecb33	l <:+ exemptServices c .visited
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.5-003	FiveGLean.TS24229.eps_file_exempt_precedence	7a0812e85913988a	c4f7c7a8cdaacce5	d5e41c94f4439c8f	exemptServices { c with moExempt := some m } loc = exemptServices c loc
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.5-006	FiveGLean.TS24229.eps_file_exempt_precedence	7a0812e85913988a	c4f7c7a8cdaacce5	d5e41c94f4439c8f	exemptServices { c with moExempt := some m } loc = exemptServices c loc
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.5-005	FiveGLean.TS24229.epsReleasedOnDataOff	e2847414fbbd6480	81ca079e5edb3ce5	af0d23cf1f995f4b	releasedOnDataOff allowed dialogs
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.1.7.2-001	FiveGLean.TS24229.rlosRegister	b5867da6172d2b5a	9eba69b0d0c502ae	0d030536b9c3060f	the additions are only partly stated, the rlos parameter and the unprotected request sit in structure defaults
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.1.7.2-002	FiveGLean.TS24229.rlosRegister	064557e45c35c39e	9eba69b0d0c502ae	0d030536b9c3060f	the "+g.3gpp.rlos" Contact parameter is a structure default, not set by the declaration
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.1.7.2-003	FiveGLean.TS24229.rlosRegister	dfc6c83901b20f25	9eba69b0d0c502ae	0d030536b9c3060f	GPRS-IMS bundled authentication is not represented
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.2-006	FiveGLean.TS24229.rlosRegister	1b4bf40d9f890954	9eba69b0d0c502ae	0d030536b9c3060f	fromUri := "sip:unavailable@unknown.invalid"
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.2-005	FiveGLean.TS24229.rlos_anonymous	62199af5089eb859	8d34bff9e4cb52b5	908644be716f3f13	(rlosRegister false u d).toUri = "sip:unavailable@unknown.invalid"
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.2-007	FiveGLean.TS24229.rlos_anonymous	73ba4fe97556584e	8d34bff9e4cb52b5	908644be716f3f13	(rlosRegister false u d).contactRlos = true
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.2-008	FiveGLean.TS24229.onRlosResponse	cbff66acf2d74d50	c354f5aceadccd01	6d92e52089a4974b	if status = 200 then .sessionPossible
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.2-009	FiveGLean.TS24229.onRlosResponse	1542a00b8ee9c8d0	c354f5aceadccd01	6d92e52089a4974b	else if status = 403 && fromSCscf then .establishUnregistered
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.1.7.3.2-001	FiveGLean.TS24229.mayStartUnregisteredRlos	d4a515bd3593add3	7bccf892aee300f4	f94521d36a8ea397	the 403 response of the S-CSCF is not stated, it sits in onRlosResponse
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-006	FiveGLean.TS24229.rlosPort	f0ec98d753519f7b	446c452ae87af586	0716e18cbdcf99ef	advertised.getD 5060
+link	24229-764491f5-5d01c1.c	noreq	REQ-24229-L.3.1.7.3.2-007	FiveGLean.TS24229.rlosInvite	b4297719783c7830	4bee0063d21c1b9d	39ba6ca5d2836983	bare introduction of a list, no behaviour of its own
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-008	FiveGLean.TS24229.rlosInvite	8b48453751282224	4bee0063d21c1b9d	39ba6ca5d2836983	fromUri := registeredIdentity
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-010	FiveGLean.TS24229.rlosInvite	78aabb774acfaff6	4bee0063d21c1b9d	39ba6ca5d2836983	toUri := requestUri
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-011	FiveGLean.TS24229.rlosInvite_service	aefcfcb1e0660cd1	1aa9769c6be2f928	4af7b5c0a7a74597	(rlosInvite r q i p).preferredService = "urn:urn-7:3gpp-service.ims.icsi.rlos"
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-026	FiveGLean.TS24229.rlosInvite_service	72943ed9516f8533	1aa9769c6be2f928	4af7b5c0a7a74597	(rlosInvite r q i p).route = [p]
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-027	FiveGLean.TS24229.rlosInvite_service	14692d107774b01e	1aa9769c6be2f928	4af7b5c0a7a74597	(rlosInvite r q i p).route = [p]
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.1.7.3.2-018	FiveGLean.TS24229.rlosInvite_contact	e0f662a3113e375a	40b3f04cd801a7ca	941a30e14d12985b	the Instance ID is not carried, only a flag that is true
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-020	FiveGLean.TS24229.rlosInvite_contact	12b5c1de610ce851	40b3f04cd801a7ca	941a30e14d12985b	(rlosInvite r q i p).gruu = false
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.1.7.3.2-013	FiveGLean.TS24229.rlosAccessInfo	cb2d1ffe513db396	0e16b091147b3f6f	cbe93bb28ee3605b	the meaning of the Option Bool result, mandatory or excluded, is not stated
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.1.7.3.2-014	FiveGLean.TS24229.rlosAccessInfo	500c702bc5e8fcf4	0e16b091147b3f6f	cbe93bb28ee3605b	that the insertion into ACK is optional is not stated, only a false flag
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.1.7.3.2-016	FiveGLean.TS24229.rlosInvite_imei	66a21355a8b0348f	03f75b25e0110b27	f0880da180693d0f	the theorem does not say the value is an IMEI based identity
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-023	FiveGLean.TS24229.rlosGeolocation	531a82a5085a345c	7dd6ccb1c077a600	237089676c6f240f	some l => [("Geolocation", l)
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.2-005	FiveGLean.TS24229.rlos_anonymous	62199af5089eb859	8d34bff9e4cb52b5	42038a54e96c4a0f	(rlosRegister false u d).toUri = "sip:unavailable@unknown.invalid"
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.2-007	FiveGLean.TS24229.rlos_anonymous	73ba4fe97556584e	8d34bff9e4cb52b5	42038a54e96c4a0f	(rlosRegister false u d).contactRlos = true
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-024	FiveGLean.TS24229.rlosGeolocation	ff56b8465a11722e	7dd6ccb1c077a600	237089676c6f240f	[("Geolocation", l), ("Geolocation-Routing", "yes")]
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.2-025	FiveGLean.TS24229.rlosGeolocation	d854a4370fc7cd47	7dd6ccb1c077a600	237089676c6f240f	| none => []
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.1.7.3.3-005	FiveGLean.TS24229.rlosRegistered_accept	14854e8d68edea6f	98ff419839f57fca	c26069c3d389900f	(rlosRegisteredInvite d i).acceptContactIcsi = "urn:urn-7:3gpp-service.ims.icsi.rlos"
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.3-001	FiveGLean.TS24229.epsEmergencyBearerCheck	6b2e0e8fdeab913f	38f4ae78097ff46a	b8f79c474f8d675b	emergencyBearerCheck emergencyConnection emergencyRegister
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.6.1-001	FiveGLean.TS24229.epsResourceShareRegister	2383127738ad22c4	09a835c62ed8e689	150e18feb8abe48f	if pcc && supports then some "supported" else none
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.6.3.2-002	FiveGLean.TS24229.freshSharingKey	22d854fcbe02bd4c	bb1a46cad8d5b6b8	75e439bed585255b	used.foldl max 0 + 1
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.6.3.2-003	FiveGLean.TS24229.temporaryRule	62cc6efd0e1ce7e9	ac6dca29e91e7e0d	43ab9eb3ef08b7f3	(freshSharingKey used, direction)
+link	24229-764491f5-5d01c1.c	noreq	REQ-24229-L.3.2.6.4-001	FiveGLean.TS24229.onSharingConflict	b760262bf69a8eda	dca110b4e9c935e6	34ad899ed2a314c3	bare introduction of a list, not all of its actions are stated
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.6.4-002	FiveGLean.TS24229.onSharingConflict	2ebb1696e037a7c6	dca110b4e9c935e6	34ad899ed2a314c3	active := false
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.6.5-001	FiveGLean.TS24229.epsUpdateSharing	569306e66be8d675	2ed83948b01e5cf8	11fb244726dd3b93	{ s with rules := update.getD s.rules }
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.7.1-002	FiveGLean.TS24229.removePriorityShare	250bd9ad81633651	97787cb874f4f3e5	af495289778cd3a3	if supports then headers.filter (· != "Priority-Share")
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.7.2-001	FiveGLean.TS24229.priorityShareCapability	b121abd05b0fe9b4	d4a5d802ec06a31f	056e0818619b94c7	if supports && policy then some "g.3gpp.priority-share" else none
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.7.3-001	FiveGLean.TS24229.appliesPriorityShare	85a23d3148c194f3	761959edca2bbab0	20fbb80d1d6e93a3	neither the Priority-Share header field nor its value is represented
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.7.4-001	FiveGLean.TS24229.appliesPriorityShare	957ce2061ea3cad2	761959edca2bbab0	20fbb80d1d6e93a3	neither the Priority-Share header field nor its value is represented
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.7.4-002	FiveGLean.TS24229.appliesPriorityShare	92f285767d496fd7	761959edca2bbab0	20fbb80d1d6e93a3	neither the Priority-Share header field nor its value is represented
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.8.2-003	FiveGLean.TS24229.rlosRegisterAtPcscf	6b4ef7382a7a14ca	8adf21461dc51638	f831cdd1296bffd7	the Route header field with the S-CSCF URI and the forwarding are not represented
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.8.2-004	FiveGLean.TS24229.rlosRecord	d896ebf6afb18520	7c21faa3b1a05d0d	3fb14cd8e3e5cab7	the 403 response and the rlos parameter are not represented
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.8.2-005	FiveGLean.TS24229.rlosRecord	cf11f1d899439143	7c21faa3b1a05d0d	3fb14cd8e3e5cab7	{ identity := identity, scscf := scscf
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.8.2-006	FiveGLean.TS24229.rlosRecord	a686f8726408c679	7c21faa3b1a05d0d	3fb14cd8e3e5cab7	the contact address is not associated
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.8.2-007	FiveGLean.TS24229.rlosRecord	cdde2361caac75e9	7c21faa3b1a05d0d	3fb14cd8e3e5cab7	the use as default identity for P-Asserted-Identity is not represented
+link	24229-764491f5-5d01c1.c	ok	REQ-24229-L.3.2.8.2-008	FiveGLean.TS24229.record_keeps_charging	d74bc90c2fb54f9c	7d1e68ea11684c45	8d09818679583a8f	(rlosRecord i s c).chargingAddresses = c
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.8.3.1-001	FiveGLean.TS24229.acceptsRlosPort	008496d20ddeafee	01902472595953fa	8e12815fca5b015b	the condition that the P-CSCF supports RLOS and the advertised IP address are missing
+link	24229-764491f5-5d01c1.c	hollow	REQ-24229-L.3.2.8.3.2-002	FiveGLean.TS24229.indicatesRlos	28a92e0344e2a334	44ff53547b6b82a3	720d212c98941693	the P-Preferred-Service value is not represented, only a flag

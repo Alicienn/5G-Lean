@@ -504,20 +504,21 @@ def onSignallingAbort (alternativeAccess : Bool) : List String :=
 /-! ## P-CSCF (annex U.3.2) -/
 
 @[req "REQ-24229-U.3.2.1-002" "REQ-24229-U.3.2.1-003"]
-def fiveGsOriginatingPlmn (fromRx fromPani : Option (String × String)) :
-    Option (String × String) := epsOriginatingPlmn fromRx fromPani
+def fiveGsOriginatingPlmn (handlesEmergency : Bool) (fromRx fromPani : Option (String × String)) :
+    Option (String × String) := epsOriginatingPlmn handlesEmergency fromRx fromPani
 
 @[req "REQ-24229-U.3.2.3-001"]
 def fiveGsEmergencySessionCheck (emergencySession emergencyRegister : Bool) : Option Nat :=
   emergencyBearerCheck emergencySession emergencyRegister
 
 @[req "REQ-24229-U.3.2.4-002" "REQ-24229-U.3.2.4-003"]
-def fiveGsMarksPackets (supports policy audioOffer featureHint telephony : Bool) : Bool :=
-  marksPackets supports policy audioOffer featureHint telephony
+def fiveGsMarksPackets (supports policy : Bool) (offerHasAudio : Option Bool)
+    (featureHint telephony : Bool) : Bool :=
+  marksPackets supports policy offerHasAudio featureHint telephony
 
 @[req "REQ-24229-U.3.2.4-005" "REQ-24229-U.3.2.4-006"]
-def fiveGsMarkingStarts (unreliable newConnection : Bool) : Bool :=
-  markingStarts unreliable newConnection
+def fiveGsMarkingStep (unreliable newConnection : Bool) : MarkingStep :=
+  markingStep unreliable newConnection
 
 @[req "REQ-24229-U.3.2.9-001"]
 def fiveGsAnbrCapability (configured : Bool) : Option String := anbrCapability configured

@@ -419,8 +419,9 @@ def epsReleasedOnDataOff (allowed : Nat → Bool) (dialogs : List Nat) : List Na
 
 /-- The header fields of the RLOS registration. -/
 structure RlosRegister where
-  unprotected : Bool := true
-  contactRlos : Bool := true
+  unprotected : Bool
+  contactRlos : Bool
+  bundledAuth : Bool
   requestUri : String := ""
   toUri : String := ""
   fromUri : String := ""
@@ -431,9 +432,13 @@ home domain from the serving PLMN and uses the unavailable identity. -/
 @[req "REQ-24229-L.3.1.7.2-001" "REQ-24229-L.3.1.7.2-002" "REQ-24229-L.3.1.7.2-003"
   "REQ-24229-L.3.1.7.2-006"]
 def rlosRegister (hasUicc : Bool) (userUri domain : String) : RlosRegister :=
-  if hasUicc then { requestUri := "sip:" ++ domain, toUri := userUri, fromUri := userUri }
-  else { requestUri := "sip:" ++ domain, toUri := "sip:unavailable@unknown.invalid",
-         fromUri := "sip:unavailable@unknown.invalid" }
+  if hasUicc then
+    { unprotected := true, contactRlos := true, bundledAuth := false,
+      requestUri := "sip:" ++ domain, toUri := userUri, fromUri := userUri }
+  else
+    { unprotected := true, contactRlos := true, bundledAuth := true,
+      requestUri := "sip:" ++ domain, toUri := "sip:unavailable@unknown.invalid",
+      fromUri := "sip:unavailable@unknown.invalid" }
 
 @[req "REQ-24229-L.3.1.7.2-005" "REQ-24229-L.3.1.7.2-007"]
 theorem rlos_anonymous (u d : String) :
@@ -452,11 +457,12 @@ def onRlosResponse (status : Nat) (fromSCscf : Bool) : RlosOutcome :=
   if status = 200 then .sessionPossible
   else if status = 403 && fromSCscf then .establishUnregistered else .abandon
 
-/-- A session without registration is only allowed after a 403 of the S-CSCF; everything
-else is rejected. -/
+/-- A session without registration is only allowed after an RLOS registration answered with
+403 (Forbidden) by an S-CSCF. -/
 @[req "REQ-24229-L.3.1.7.3.2-001"]
-def mayStartUnregisteredRlos (outcome : RlosOutcome) : Bool :=
-  outcome == .establishUnregistered
+def mayStartUnregisteredRlos (initiatedRlosRegistration : Bool) (status : Nat)
+    (fromSCscf : Bool) : Bool :=
+  initiatedRlosRegistration && status == 403 && fromSCscf
 
 /-- The transport of the RLOS signalling: same address and unprotected port, the advertised
 or default SIP port, and the P-CSCF of the registration. -/
@@ -467,37 +473,42 @@ def rlosPort (advertised : Option Nat) : Nat := advertised.getD 5060
 
 /-- The header fields of an RLOS INVITE request of an unregistered UE. -/
 structure RlosInvite where
+  requestUri : String
   fromUri : String
   toUri : String
   preferredService : String := "urn:urn-7:3gpp-service.ims.icsi.rlos"
   acceptContactIcsi : String := "urn:urn-7:3gpp-service.ims.icsi.rlos"
   preferredIdentity : String
-  sipInstance : Bool := true
+  sipInstance : Option String := none
   gruu : Bool := false
   route : List String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.3.1.7.3.2-007" "REQ-24229-L.3.1.7.3.2-008" "REQ-24229-L.3.1.7.3.2-010"]
-def rlosInvite (registeredIdentity requestUri imeiUri pcscf : String) : RlosInvite :=
-  { fromUri := registeredIdentity, toUri := requestUri, preferredIdentity := imeiUri,
-    route := [pcscf] }
+@[req "REQ-24229-L.3.1.7.3.2-008" "REQ-24229-L.3.1.7.3.2-010" "REQ-24229-L.3.1.7.3.2-016"
+  "REQ-24229-L.3.1.7.3.2-018"]
+def rlosInvite (registeredIdentity requestUri imeiUri instanceId pcscf : String) : RlosInvite :=
+  { requestUri, fromUri := registeredIdentity, toUri := requestUri, preferredIdentity := imeiUri,
+    sipInstance := some instanceId, route := [pcscf] }
 
 @[req "REQ-24229-L.3.1.7.3.2-011" "REQ-24229-L.3.1.7.3.2-026" "REQ-24229-L.3.1.7.3.2-027"]
-theorem rlosInvite_service (r q i p : String) :
-    (rlosInvite r q i p).preferredService = "urn:urn-7:3gpp-service.ims.icsi.rlos" ∧
-    (rlosInvite r q i p).route = [p] := ⟨rfl, rfl⟩
+theorem rlosInvite_service (r q i s p : String) :
+    (rlosInvite r q i s p).preferredService = "urn:urn-7:3gpp-service.ims.icsi.rlos" ∧
+    (rlosInvite r q i s p).route = [p] := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-L.3.1.7.3.2-018" "REQ-24229-L.3.1.7.3.2-020"]
-theorem rlosInvite_contact (r q i p : String) :
-    (rlosInvite r q i p).sipInstance = true ∧ (rlosInvite r q i p).gruu = false := ⟨rfl, rfl⟩
+@[req "REQ-24229-L.3.1.7.3.2-020"]
+theorem rlosInvite_contact (r q i s p : String) : (rlosInvite r q i s p).gruu = false := rfl
 
+/-- Whether a message carries the "P-Access-Network-Info" header field. -/
+inductive PaniUse where
+  | mandatory
+  | optional
+  | excluded
+  deriving DecidableEq, Repr
+
+/-- All requests and responses carry it, except CANCEL; in the ACK request it is optional. -/
 @[req "REQ-24229-L.3.1.7.3.2-013" "REQ-24229-L.3.1.7.3.2-014"]
-def rlosAccessInfo (isCancel isAck : Bool) : Option Bool :=
-  if isCancel then none else some (!isAck)
-
-/-- "P-Preferred-Identity" of the INVITE is the IMEI based identity. -/
-@[req "REQ-24229-L.3.1.7.3.2-016"]
-theorem rlosInvite_imei (r q i p : String) : (rlosInvite r q i p).preferredIdentity = i := rfl
+def rlosAccessInfo (isCancel isAck : Bool) : PaniUse :=
+  if isCancel then .excluded else if isAck then .optional else .mandatory
 
 /-- The Via carries the address and unprotected port, with "rport" for UDP. -/
 def rlosViaRport (udp : Bool) : Bool := udp
@@ -515,13 +526,15 @@ theorem rlos_no_location : rlosGeolocation none = [] := rfl
 /-- A transaction timeout may be handled as timer F; a NAT found in the response keeps TCP
 open or starts keep-alives. -/
 @[req "REQ-24229-L.3.1.7.3.2-030"]
-def rlosKeepAlive (behindNat : Bool) (keepValue : Option Nat) : Option Nat :=
-  if behindNat then keepValue else none
+def rlosKeepAlive (detectedNotBehindNat : Bool) (keepValue : Option Nat) : Option Nat :=
+  if detectedNotBehindNat then none else keepValue
 
 /-- A registered UE uses the dummy MSISDN as Request-URI and To, with the RLOS service. -/
-@[req "REQ-24229-L.3.1.7.3.3-001" "REQ-24229-L.3.1.7.3.3-003" "REQ-24229-L.3.1.7.3.3-004"]
+@[req "REQ-24229-L.3.1.7.3.3-003" "REQ-24229-L.3.1.7.3.3-004"]
 def rlosRegisteredInvite (dummyMsisdn identity : String) : RlosInvite :=
-  { fromUri := identity, toUri := dummyMsisdn, preferredIdentity := identity, route := [] }
+  { requestUri := dummyMsisdn, fromUri := identity, toUri := dummyMsisdn,
+    preferredService := "urn:urn-7:3gpp-service.ims.icsi.rlos",
+    preferredIdentity := identity, route := [] }
 
 @[req "REQ-24229-L.3.1.7.3.3-005"]
 theorem rlosRegistered_accept (d i : String) :
@@ -529,26 +542,42 @@ theorem rlosRegistered_accept (d i : String) :
 
 /-! ## P-CSCF (annex L.3.2) -/
 
-/-- The network of the originating user comes from the Rx interface or from
-P-Access-Network-Info. -/
+/-- A P-CSCF handling emergency requests takes the network of the originating user from the
+Rx interface or from P-Access-Network-Info. -/
 @[req "REQ-24229-L.3.2.1-002" "REQ-24229-L.3.2.1-003"]
-def epsOriginatingPlmn (fromRx fromPani : Option (String × String)) : Option (String × String) :=
-  fromRx.or fromPani
+def epsOriginatingPlmn (handlesEmergency : Bool) (fromRx fromPani : Option (String × String)) :
+    Option (String × String) :=
+  if handlesEmergency then fromRx.or fromPani else none
 
 @[req "REQ-24229-L.3.2.3-001"]
 def epsEmergencyBearerCheck (emergencyConnection emergencyRegister : Bool) : Option Nat :=
   emergencyBearerCheck emergencyConnection emergencyRegister
 
-/-- Paging policy differentiation marks the packets of audio requests. -/
+/-- Paging policy differentiation marks the packets of audio requests. `offerHasAudio` is
+`none` when the request has no SDP offer. -/
 @[req "REQ-24229-L.3.2.4-001" "REQ-24229-L.3.2.4-002" "REQ-24229-L.3.2.4-003"
   "REQ-24229-U.3.2.4-001"]
-def marksPackets (supports policy audioOffer featureHint telephony : Bool) : Bool :=
-  supports && policy && ((audioOffer && telephony) || featureHint)
+def marksPackets (supports policy : Bool) (offerHasAudio : Option Bool)
+    (featureHint telephony : Bool) : Bool :=
+  supports && policy &&
+    match offerHasAudio with
+    | some audio => audio && telephony
+    | none => featureHint
 
-/-- The marking covers the INVITE request: for UDP on the packets, for a new connection from
-the start, for an existing one possibly, and it is turned off later. -/
+/-- What the P-CSCF marks for an identified request. -/
+inductive MarkingStep where
+  | markInvitePackets
+  | turnOnBeforeInvite
+  | mayTurnOnBeforeInvite
+  deriving DecidableEq, Repr
+
+/-- Over an unreliable transport the packets with the INVITE request are marked; over a new
+reliable connection the marking is turned on before the INVITE request is sent. -/
 @[req "REQ-24229-L.3.2.4-005" "REQ-24229-L.3.2.4-006"]
-def markingStarts (unreliable newConnection : Bool) : Bool := unreliable || newConnection
+def markingStep (unreliable newConnection : Bool) : MarkingStep :=
+  if unreliable then .markInvitePackets
+  else if newConnection then .turnOnBeforeInvite
+  else .mayTurnOnBeforeInvite
 
 /-! ### Resource sharing (annex L.3.2.6) -/
 
@@ -562,31 +591,95 @@ structure SharingStore where
   active : Bool := true
   deriving DecidableEq, Repr
 
-/-- A "media-sharing" value stores the rules; "no-media-sharing" shares nothing; with no
-header field local configuration may apply. -/
-@[req "REQ-24229-L.3.2.6.2-001" "REQ-24229-L.3.2.6.2-002" "REQ-24229-L.3.2.6.2-003"
-  "REQ-24229-L.3.2.6.3.2-006"]
-def onShareValue (value : Option String) (key : Nat) (rule : String) (localConfig : Bool)
-    (s : SharingStore) : SharingStore :=
-  match value with
-  | some "media-sharing" => { s with rules := s.rules ++ [(key, rule)] }
-  | some "no-media-sharing" => { s with active := false }
-  | _ => if localConfig then { s with rules := s.rules ++ [(key, rule)] } else s
+/-- A Resource-Share header field with its value and "origin" header field parameter. -/
+def resourceShare (value : String) (origin : Option String) : Header :=
+  { name := "Resource-Share", value, params := origin.toList.map (pv "origin") }
+
+/-- The header field has this value and this "origin". -/
+def shareIs (share : Option Header) (value origin : String) : Bool :=
+  share.any fun h => h.value == value && h.paramValue? "origin" == some origin
+
+/-- The rule is stored under its sharing key. -/
+def storeRule (key : Nat) (rule : String) (s : SharingStore) : SharingStore :=
+  { s with rules := s.rules ++ [(key, rule)] }
+
+/-- UE-originating case: the first response to the initial INVITE request, with the SDP
+answer. -/
+def onOriginatingShare (supports localConfig : Bool) (share : Option Header) (key : Nat)
+    (rule : String) (s : SharingStore) : SharingStore :=
+  if !supports then s
+  else if shareIs share "media-sharing" "session-initiator" then storeRule key rule s
+  else if shareIs share "no-media-sharing" "session-initiator" then { s with active := false }
+  else if share.isNone && localConfig then storeRule key rule s
+  else s
+
+/-- UE-terminating case: the header field of the initial INVITE request. Local policy says
+whether resources are reserved on this SDP. -/
+def onTerminatingInviteShare (supports reservationRequired localConfig : Bool)
+    (share : Option Header) (key : Nat) (rule : String) (s : SharingStore) : SharingStore :=
+  if !supports then s
+  else if shareIs share "media-sharing" "session-receiver" then
+    if reservationRequired then storeRule key rule s else s
+  else if shareIs share "no-media-sharing" "session-receiver" then { s with active := false }
+  else if share.isNone && localConfig then storeRule key rule s
+  else s
+
+/-- UE-terminating case: the PRACK or ACK request that carries the SDP answer. -/
+def onTerminatingAckShare (supports localConfig : Bool) (share : Option Header) (key : Nat)
+    (rule : String) (s : SharingStore) : SharingStore :=
+  if !supports then s
+  else if shareIs share "media-sharing" "session-receiver" then storeRule key rule s
+  else if share.any (·.value == "no-media-sharing") then { s with active := false }
+  else if share.isNone && localConfig then storeRule key rule s
+  else s
+
+@[req "REQ-24229-L.3.2.6.2-001"]
+theorem originating_stores (l : Bool) (k : Nat) (r : String) (s : SharingStore) :
+    onOriginatingShare true l (some (resourceShare "media-sharing" (some "session-initiator")))
+      k r s = storeRule k r s := rfl
+
+@[req "REQ-24229-L.3.2.6.2-002"]
+theorem originating_stops (l : Bool) (k : Nat) (r : String) (s : SharingStore) :
+    (onOriginatingShare true l
+      (some (resourceShare "no-media-sharing" (some "session-initiator"))) k r s).active =
+      false := rfl
+
+@[req "REQ-24229-L.3.2.6.2-003"]
+theorem originating_local (k : Nat) (r : String) (s : SharingStore) :
+    onOriginatingShare true true none k r s = storeRule k r s := rfl
 
 @[req "REQ-24229-L.3.2.6.3.1-001" "REQ-24229-L.3.2.6.3.1-002" "REQ-24229-L.3.2.6.3.1-005"]
-theorem sharing_stores (k : Nat) (r : String) (l : Bool) (s : SharingStore) :
-    (k, r) ∈ (onShareValue (some "media-sharing") k r l s).rules := by
-  simp [onShareValue]
+theorem terminating_stores (l : Bool) (k : Nat) (r : String) (s : SharingStore) :
+    onTerminatingInviteShare true true l
+      (some (resourceShare "media-sharing" (some "session-receiver"))) k r s =
+      storeRule k r s := rfl
 
-@[req "REQ-24229-L.3.2.6.3.1-007" "REQ-24229-L.3.2.6.3.2-008"]
-theorem no_sharing_stops (k : Nat) (r : String) (l : Bool) (s : SharingStore) :
-    (onShareValue (some "no-media-sharing") k r l s).active = false := by
-  simp [onShareValue]
+@[req "REQ-24229-L.3.2.6.3.1-007"]
+theorem terminating_stops (p l : Bool) (k : Nat) (r : String) (s : SharingStore) :
+    (onTerminatingInviteShare true p l
+      (some (resourceShare "no-media-sharing" (some "session-receiver"))) k r s).active =
+      false := rfl
 
-@[req "REQ-24229-L.3.2.6.3.1-008" "REQ-24229-L.3.2.6.3.2-009"]
-theorem sharing_local (k : Nat) (r : String) (s : SharingStore) :
-    (k, r) ∈ (onShareValue none k r true s).rules := by
-  simp [onShareValue]
+@[req "REQ-24229-L.3.2.6.3.1-008"]
+theorem terminating_local (p : Bool) (k : Nat) (r : String) (s : SharingStore) :
+    onTerminatingInviteShare true p true none k r s = storeRule k r s := rfl
+
+@[req "REQ-24229-L.3.2.6.3.2-006"]
+theorem ack_stores (l : Bool) (k : Nat) (r : String) (s : SharingStore) :
+    onTerminatingAckShare true l
+      (some (resourceShare "media-sharing" (some "session-receiver"))) k r s =
+      storeRule k r s := rfl
+
+@[req "REQ-24229-L.3.2.6.3.2-008"]
+theorem ack_stops (l : Bool) (origin : Option String) (k : Nat) (r : String)
+    (s : SharingStore) :
+    (onTerminatingAckShare true l (some (resourceShare "no-media-sharing" origin)) k r
+      s).active = false := by
+  cases origin <;> rfl
+
+@[req "REQ-24229-L.3.2.6.3.2-009"]
+theorem ack_local (k : Nat) (r : String) (s : SharingStore) :
+    onTerminatingAckShare true true none k r s = storeRule k r s := rfl
 
 /-- Temporary rules use keys no other stream of the UE uses. -/
 @[req "REQ-24229-L.3.2.6.3.2-002"]
@@ -596,14 +689,11 @@ def freshSharingKey (used : List Nat) : Nat := used.foldl max 0 + 1
 def temporaryRule (used : List Nat) (direction : String) : Nat × String :=
   (freshSharingKey used, direction)
 
-theorem no_header_keeps (k : Nat) (r : String) (s : SharingStore) :
-    onShareValue none k r false s = s := rfl
-
-/-- A conflict between the served UE and the instructions of Rx stops all sharing, and the
-header field is removed; an AS may update the options at any time. -/
-@[req "REQ-24229-L.3.2.6.4-001" "REQ-24229-L.3.2.6.4-002"]
-def onSharingConflict (_s : SharingStore) : SharingStore × Bool :=
-  ({ rules := [], active := false }, true)
+/-- A conflict between the served UE and the instructions received over Rx stops the
+resource sharing for all media streams of the session. -/
+@[req "REQ-24229-L.3.2.6.4-002"]
+def onSharingConflict (conflict : Bool) (s : SharingStore) : SharingStore :=
+  if conflict then { rules := [], active := false } else s
 
 @[req "REQ-24229-L.3.2.6.5-001"]
 def epsUpdateSharing (s : SharingStore) (update : Option (List (Nat × String))) : SharingStore :=
@@ -619,48 +709,70 @@ def removePriorityShare (supports : Bool) (headers : List String) : List String 
 def priorityShareCapability (supports policy : Bool) : Option String :=
   if supports && policy then some "g.3gpp.priority-share" else none
 
+/-- With operator policy, priority sharing follows the value of the Priority-Share header
+field of the request or response. -/
 @[req "REQ-24229-L.3.2.7.3-001" "REQ-24229-L.3.2.7.4-001"
   "REQ-24229-L.3.2.7.4-002"]
-def appliesPriorityShare (received policy : Bool) : Bool := received && policy
+def priorityShareValue (m : Msg) (policy : Bool) : Option String :=
+  if policy then (m.header? "Priority-Share").map (·.value) else none
 
 /-- How the P-CSCF handles an RLOS REGISTER request. -/
 inductive RlosRegisterHandling where
   | reject403
-  | preconfiguredScscf
+  /-- The request with the Route header field of the preconfigured S-CSCF, which it is
+  forwarded to. -/
+  | forwardToPreconfigured (scscfUri : String) (request : Msg)
   | normal
   deriving DecidableEq, Repr
 
 @[req "REQ-24229-L.3.2.8.2-003"]
-def rlosRegisterAtPcscf (rlosAllowed roamingAgreement : Bool) : RlosRegisterHandling :=
+def rlosRegisterAtPcscf (rlosAllowed roamingAgreement : Bool) (scscfOrigUri : String)
+    (m : Msg) : RlosRegisterHandling :=
   if !rlosAllowed then .reject403
-  else if roamingAgreement then .normal else .preconfiguredScscf
+  else if roamingAgreement then .normal
+  else .forwardToPreconfigured scscfOrigUri
+    { m with headers := hdr "Route" scscfOrigUri :: m.headers }
 
-/-- The record kept after a 403 to an RLOS REGISTER. -/
+/-- The temporary unauthenticated subscriber record. -/
 structure UnauthenticatedRecord where
   identity : String
+  contact : String
+  /-- The identity asserted for requests received from the UE. -/
+  defaultIdentity : String
   scscf : String
   chargingAddresses : List String
   deriving DecidableEq, Repr
 
+/-- A 403 (Forbidden) response to a REGISTER request with "+g.3gpp.rlos" creates the
+record. -/
 @[req "REQ-24229-L.3.2.8.2-004" "REQ-24229-L.3.2.8.2-005"
   "REQ-24229-L.3.2.8.2-006" "REQ-24229-L.3.2.8.2-007"]
-def rlosRecord (identity scscf : String) (charging : List String) : UnauthenticatedRecord :=
-  { identity := identity, scscf := scscf, chargingAddresses := charging }
+def rlosRecordOn (status : Nat) (contactHadRlos : Bool) (identity contact scscf : String)
+    (charging : List String) : Option UnauthenticatedRecord :=
+  if status = 403 && contactHadRlos then
+    some { identity, contact, defaultIdentity := identity, scscf,
+           chargingAddresses := charging }
+  else none
 
 @[req "REQ-24229-L.3.2.8.2-008"]
-theorem record_keeps_charging (i s : String) (c : List String) :
-    (rlosRecord i s c).chargingAddresses = c := rfl
+theorem record_keeps_charging (i a s : String) (c : List String) :
+    (rlosRecordOn 403 true i a s c).map (·.chargingAddresses) = some c := rfl
 
-/-- Unprotected requests are accepted on the advertised or default port, and answered on the
-same one. -/
+/-- A P-CSCF supporting RLOS accepts unprotected requests on the advertised address, on the
+advertised port or the SIP default port. -/
 @[req "REQ-24229-L.3.2.8.3.1-001"]
-def acceptsRlosPort (advertised received : Nat) : Bool :=
-  received == advertised || received == 5060
+def acceptsRlosRequest (supportsRlos : Bool) (advertisedIp : String) (advertisedPort : Nat)
+    (ip : String) (port : Nat) : Bool :=
+  supportsRlos && ip == advertisedIp && (port == advertisedPort || port == 5060)
 
 /-- A request is for RLOS when the Request-URI has the dummy MSISDN or an RLOS dial string
 and the request carries the RLOS service. -/
 @[req "REQ-24229-L.3.2.8.3.2-002"]
-def indicatesRlos (dummyOrDialString hasService : Bool) : Bool := dummyOrDialString && hasService
+def indicatesRlos (dummyOrDialString : String → Bool) (m : Msg) : Bool :=
+  (match m.start with
+    | .request _ uri => dummyOrDialString uri
+    | .response _ => false) &&
+    m.hasValue "P-Preferred-Service" "urn:urn-7:3gpp-service.ims.icsi.rlos"
 
 @[req "REQ-24229-L.3.2.8.3.2-003" "REQ-24229-L.3.2.8.3.2-008" "REQ-24229-L.3.2.8.3.2-009"]
 def forwardRlosRequest (r : UnauthenticatedRecord) (behindNat keep : Bool) :
