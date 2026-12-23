@@ -79,7 +79,7 @@ def csiImMatches (csiIm nzp : List Nat) : Bool := csiIm.length == nzp.length
 @[req "REQ-38331-6.3.2-091"]
 def csiRsBandwidth (configured bwp : Nat) : Nat := min configured bwp
 
-@[req "REQ-38331-6.3.2-092" "REQ-38331-6.3.2-093"]
+@[req "REQ-38331-6.3.2-093"]
 def loggedCsi (periodicity : Nat) (slot : Nat) : Bool := slot % periodicity == 0
 
 /-- With group based beam reporting a periodic or semi-persistent
@@ -95,7 +95,7 @@ def pairValid (pair : Nat × Nat) (group1 group2 : List Nat) : Bool :=
 
 /-- Without the repetition flag set to on, the UE may not assume one spatial
 filter. -/
-@[req "REQ-38331-6.3.2-235" "REQ-38331-6.3.2-238"]
+@[req "REQ-38331-6.3.2-238"]
 def mayAssumeSameFilter (repetition : Option Bool) : Bool := repetition == some true
 
 /-! ## DM-RS bundling -/
@@ -134,7 +134,7 @@ theorem nothing_without_bits (symbols : List Bool) : rateMatched [false] symbols
 def harqBits (configured : Nat) (bits : List Bool) : List Bool := bits.take configured
 
 /-- The time domain allocation is the one the grant or assignment selects. -/
-@[req "REQ-38331-6.3.2-278" "REQ-38331-6.3.2-315" "REQ-38331-6.3.2-316"]
+@[req "REQ-38331-6.3.2-278" "REQ-38331-6.3.2-315"]
 def selectedAllocation {α : Type} (list : List α) (index : Nat) : Option α := list[index]?
 
 /-! ## Forwarding, positioning and measurement gaps -/
@@ -167,7 +167,7 @@ structure PciRange where
   deriving Repr, DecidableEq
 
 /-- The identities of a range; without `range` only the first one. -/
-@[req "REQ-38331-6.3.2-242" "REQ-38331-6.3.2-240" "REQ-38331-6.3.2-243" "REQ-38331-6.3.2-244"]
+@[req "REQ-38331-6.3.2-242" "REQ-38331-6.3.2-243"]
 def pcis (r : PciRange) : List Nat := (List.range (r.range.getD 1)).map (r.start + ·)
 
 theorem default_range (s : Nat) : pcis { start := s } = [s] := rfl
@@ -219,8 +219,12 @@ def monitoredRs (configured : List (Nat × Bool)) (maxPerSet : Nat) : List Nat :
 def tacCountValid (tacs : List (List Nat)) (maximum : Nat) : Bool :=
   decide (tacs.flatten.eraseDups.length ≤ maximum)
 
-@[req "REQ-38331-6.3.2-289" "REQ-38331-6.3.2-298" "REQ-38331-6.3.2-299" "REQ-38331-6.3.2-313"]
+@[req "REQ-38331-6.3.2-299" "REQ-38331-6.3.2-313"]
 def withinListLimit (entries maximum : Nat) : Bool := decide (entries ≤ maximum)
+
+/-- An absent additional PRB offset is zero. -/
+@[req "REQ-38331-6.3.2-298"]
+def additionalPrbOffset (configured : Option Nat) : Nat := configured.getD 0
 
 @[req "REQ-38331-6.3.2-312"]
 def ignoredIfReceived {α : Type} (_value : Option α) : Option α := none

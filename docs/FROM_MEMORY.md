@@ -215,6 +215,11 @@ conversion leaves blank).
 | 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | unchecked |
 | 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
 | 31.102 | 4 (access conditions) | `FiveGLean.TS31102.Card.step` (verify, reset, deactivate, activate) | 3110201 | the commands and the effect of deactivation are those of TS 102 221 and TS 31.101; retry counters and blocking are not modelled | unchecked |
+| 24.587 | 5.3.2.1, 5.3.2.2 | `FiveGLean.TS24587.allocatePti` | none | the PTI range 1 to 254 (0 unassigned, 255 reserved) comes from TS 24.501 clause D.1.2, not from TS 24.587 | unchecked |
+| 24.587 | 6.1.2.7.2 | `FiveGLean.TS24587.Link.nonNull`, `selectAlgorithms` | none | the specification only requires a non-null algorithm; 128-5G-IA2 and 128-5G-EA2 (value 2) are taken as the default choice | unchecked |
+| 24.587 | 6.1.4.2.1.2 | `FiveGLean.TS24587.Link.groupDstL2` | none | the SHA-256 function of ISO/IEC 10118-3 is a parameter of the model; the 24 low bits of its output are taken as the destination layer-2 ID | spec (clause text) |
+| 24.587 | 6.1.2.7 | `FiveGLean.TS24587.Link.SessionKey`, `deriveKeys` | none | keys are symbolic records of their inputs; the derivations of TS 33.536 are not modelled | unchecked |
+| 24.587 | 9.4.3 | `FiveGLean.TS24587.Sdp.dataTypeOf` | none | the spellings "IP" and "non-IP" of the type parameter come from the clause text; the message family number is read as a decimal | spec (clause 9.4.3) |
 | 31.102 | 4.2.106 | `FiveGLean.TS31102.usesFromHeader` | none | the coding of the management object value (bit 1 means "use the From header") belongs to TS 24.417 | unchecked |
 | 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
@@ -254,3 +259,5 @@ conversion leaves blank).
 | 33.220 | P.3.3 | `FiveGLean.TS33220.OscoreParams` | - | default OSCORE values (version 1, AEAD 10 = AES-CCM-16-64-128) from RFC 8613 | unchecked |
 | 33.220 | E | `FiveGLean.TS33220.dnsMatch` | - | RFC 2818 clause 3.1 wildcard rule, one label per `*` | unchecked |
 | 33.220 | 4.5.2 | `FiveGLean.TS33220.genAv` | - | AKA vector `AUTN = SQN xor AK, AMF, MAC-A` of TS 33.102 (Milenage checked by its own tests) | unchecked |
+| 29.502 | - | `FiveGLean.E2E.Crossing.recv` | - | the SMF refuses the handover of a PDU session it is releasing: modelling rule, the clause that states it was not read | unchecked |
+| 29.244 | - | `FiveGLean.E2E.Crossing.recv` | - | a UPF without the N4 session answers a late Session Modification Request: answer assumed, cause value not read | unchecked |

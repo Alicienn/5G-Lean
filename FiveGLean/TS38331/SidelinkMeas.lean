@@ -47,7 +47,6 @@ structure VarMeas.Wf (v : VarMeas) : Prop where
   report : ∀ m ∈ v.ids, m.report ∈ v.reports
   entry : ∀ e ∈ v.entries, ∃ m ∈ v.ids, m.id = e.measId
 
-@[req "REQ-38331-5.8.10.1-001" "REQ-38331-5.8.10.1-002"]
 theorem wf_empty : ({} : VarMeas).Wf := ⟨by simp, by simp, by simp⟩
 
 /-- Drop the identities selected by `p` and their report entries (with their

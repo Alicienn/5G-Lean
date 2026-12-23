@@ -1,0 +1,54 @@
+# Proofs too large for the default build (library FiveGLeanHeavy). Separate from ci.yml so that
+# they slow down no other change.
+name: Heavy proofs
+
+on:
+  pull_request:
+    paths:
+      - 'FiveGLeanHeavy/**'
+      - 'FiveGLeanHeavy.lean'
+      - 'FiveGLean/E2E/**'
+      - '.github/workflows/heavy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'FiveGLeanHeavy/**'
+      - 'FiveGLeanHeavy.lean'
+      - 'FiveGLean/E2E/**'
+      - '.github/workflows/heavy.yml'
+  # The files the proofs build on also include protocol machines outside E2E.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heavy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  heavy:
+    name: Heavy proofs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore the Lean build of main
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: lean-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: lean-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - name: Add swap
+        run: |
+          sudo fallocate -l 16G /mnt/extra-swap
+          sudo chmod 600 /mnt/extra-swap
+          sudo mkswap /mnt/extra-swap
+          sudo swapon /mnt/extra-swap
+          free -h
+      - name: Build the heavy proofs
+        uses: leanprover/lean-action@v1
+        with:
+          build-args: --wfail FiveGLeanHeavy
+          use-github-cache: false

@@ -101,7 +101,7 @@ structure RachLess where
   timingAdvance : Option Nat := none
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-046" "REQ-38331-6.3.2-047" "REQ-38331-6.3.2-048" "REQ-38331-6.3.2-049"]
+@[req "REQ-38331-6.3.2-048"]
 def rachLessValid (inReconfiguration : Bool) (r : RachLess) : Bool :=
   !inReconfiguration || (r.beam.isSome && r.timingAdvance.isSome)
 

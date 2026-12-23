@@ -530,11 +530,31 @@ theorem smtc5_periodic (offset sfn subframe : Nat) (hs : subframe < 10) (ho : of
 def additionalSmtc (elements : List (List Nat × Nat)) (pci : Nat) : Option Nat :=
   (elements.find? fun e => e.1.contains pci).map (·.2)
 
-/-- `smtc5list` (IAB-MT and others), `smtc6list` while OD-SSB is activated on an
-activated serving cell, and `smtc7-SSBAdapt`. -/
-@[req "REQ-38331-5.5.2.10-006" "REQ-38331-5.5.2.10-007" "REQ-38331-5.5.2.10-008"]
-def odSsbSmtc (odSsbActive servingActivated : Bool) (smtc6 smtc1 : Nat) : Nat :=
-  if odSsbActive && servingActivated then smtc6 else smtc1
+/-- An `smtc5list` element gives the listed cell its own periodicity and offset,
+with the duration of `smtc1`. -/
+@[req "REQ-38331-5.5.2.10-006"]
+def smtc5Setup (elements : List (List Nat × Nat)) (pci smtc1Duration : Nat) : Option (Nat × Nat) :=
+  (additionalSmtc elements pci).map (·, smtc1Duration)
+
+/-- While an OD-SSB configuration is activated on an activated serving cell, the
+`smtc6list` field with its identity applies. -/
+@[req "REQ-38331-5.5.2.10-007"]
+def odSsbSmtc (activeConfig : Option Nat) (servingActivated : Bool) (smtc6 : List Nat)
+    (smtc1 : Nat) : Nat :=
+  match activeConfig with
+  | some k => if servingActivated then smtc6.getD k smtc1 else smtc1
+  | none => smtc1
+
+/-- `smtc7-SSBAdapt`: the indicated adaptive periodicity selects its field;
+with no indication, or the serving periodicity, `smtc2` applies to the cells it
+lists and `smtc1` to the others. -/
+@[req "REQ-38331-5.5.2.10-008"]
+def adaptSmtc (indicated : Option Nat) (smtc2 : List (List Nat × Nat)) (pci smtc1 : Nat)
+    (smtc7 : List Nat) : Nat :=
+  let base := (additionalSmtc smtc2 pci).getD smtc1
+  match indicated with
+  | some k => smtc7.getD k base
+  | none => base
 
 /-- SS/PBCH blocks outside the SMTC occasion are not considered. -/
 @[req "REQ-38331-5.5.2.10-009"]
