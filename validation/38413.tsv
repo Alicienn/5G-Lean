@@ -1111,3 +1111,31 @@ link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.3.1.12-003	FiveGLean.TS38413.General
 link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.3.1.18-003	FiveGLean.TS38413.General.dynCnPdbUlRule	b6322d3f3074b6dd	12168f77bc9a388f	32245ce71051b5a3	lDynamic5QIDescriptor.has v "CNPacketDelayBudgetUL"
 link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.3.1.28-002	FiveGLean.TS38413.General.nonDynCnPdbUlRule	b6322d3f3074b6dd	4d726c7a66697cb1	a9222ecfa7bc162f	lNonDynamic5QIDescriptor.has v "CNPacketDelayBudgetUL"
 link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.3.4.9-002	FiveGLean.TS38413.General.pathSwitchCnPdbUlRule	b6322d3f3074b6dd	8e42bc2557a9363f	40a600a6da14ac47	lQosFlowParametersItem.has v "CNPacketDelayBudgetUL"
+check	38413-ceec2fbe-9e84d7	aud-37bc3afa	2026-12-23	639c2cace526a139
+skip	38413-ceec2fbe-9e84d7	REQ-38413-8.4.10.2-001	FiveGLean.TS38413.Mobility.tgtEarlyStatus
+skip	38413-ceec2fbe-9e84d7	REQ-38413-8.11.1.2-011	FiveGLean.TS38413.Misc.tracePlan
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-9.3.1.169-002	FiveGLean.TS38413.General.mdtM4Rule	292e40292dfb5347	594f967df4567b6b	eed9be7a59754e23	mdtRule "ImmediateMDTNr.m4Configuration" "m4Configuration" 2
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.2-061	FiveGLean.TS38413.UeContext.icsAccept	039ecbec4597932b	f85c9d3f3b5d8c37	c0b4618571f9b54b	(effs ++ ceEffs ++ traceEffects cfg (cfg.views.traceView m)).map GnbOut.eff
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.8.2-005	FiveGLean.TS38413.UeContext.sendAmfCpRelocStep	65cd3cd7eba14791	ec687e22d7ad7552	be0a8f2d1c401b6f	(s, [.inl (amfMsg .amfcpRelocationIndication .initiating a r ies)])
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-094	FiveGLean.TS38413.Mobility.handoverRequestRules	9911701470bafb50	d5ea3525320edc4f	f92ef0afb5710a43	key := "hoUEContextRef"
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-054	FiveGLean.TS38413.Mobility.handoverRequestRules	b6f3072877c1ecd6	d5ea3525320edc4f	f92ef0afb5710a43	key := "hoPeipsAssist"
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-021	FiveGLean.TS38413.Mobility.handoverRequestRules	14b02624f42fc15d	d5ea3525320edc4f	f92ef0afb5710a43	key := "hoPduSessionPairId"
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-095	FiveGLean.TS38413.Mobility.handoverRequestRules	69f1a403edfade76	d5ea3525320edc4f	f92ef0afb5710a43	key := "hoSourceNodeID"
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-111	FiveGLean.TS38413.Mobility.supportInfoOf	e586fc7a81ebd97f	2dbdcfb2f694e27b	7d556cb7b50c4c93	(r.values cfg.codec m).flatMap ieIdList |>.map fun i => (i, cfg.supportsIe i, m.has i)
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-067	FiveGLean.TS38413.UeContext.modRules	6b014d14cdfc8f81	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idFiveGProSeUEPC5AggregateMaximumBitRate)
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.4.2-031	FiveGLean.TS38413.UeContext.modRules	8b09d203bd0add9e	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idSRVCCOperationPossible)
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-069	FiveGLean.TS38413.PduSession.onHandover	eb042aa1daa7bda4	67303cf09493223c	ddf729b2d3dd242f	({ s with setups := [], mods := [] }, rs ++ rm ++ [Sum.inr .startHandover])
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.18.1.2-003	FiveGLean.TS38413.Misc.mbsDecideCheck	a1df8bba64c11498	8281d4c19d260f0b	8a5e233ab89115f3	if uni || multi then none else some (.badResponse [idMBSDistributionSetupResponseTransfer])
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-091	FiveGLean.TS38413.Mobility.pathSwitchAckRules	c3593e793c250d53	390cf4a427e755f3	fa3e50dc282b172f	key := "psProSeAuth"
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-035	FiveGLean.TS38413.Mobility.pathSwitchAckRules	37fcdbc48a77914e	390cf4a427e755f3	fa3e50dc282b172f	key := "psMicoMode"
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-072	FiveGLean.TS38413.PduSession.setupRespIes	a8833e5f02982d27	78756f77b7de559e	98f89978d782aacb	if (fl .pduSetQosParams || t.ies.contains .dlPduSetMarkingSupport) && cfg.supports .pduSetQosParams
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.3.4-002	FiveGLean.TS38413.UeContext.ueReturnedStep	07b313ce4e2c0eda	dc5b986bbdfdc0c1	923cae245cfa4e6f	if tc.timers.isRunning .ngRelocOverall && !s.relCmd then (s, [.stop .ngRelocOverall], [.inr .continueServing])
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.2-005	FiveGLean.TS38413.UeContext.ueInfoRules	898de039a8736f14	cc9ea67acfd5e4d0	f70bec008ff342c7	supStoreUse (T idPartiallyAllowedNSSAI)
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.12.2-003	FiveGLean.TS38413.UeContext.recvResumeReq	035923e1f3f2741f	0ef253752fbdba06	6ee0e58f74311f33	[.inr (.act .ueContextResume)]
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.3.2-001	FiveGLean.TS38413.UeContext.sendReleaseStep	dcc6ed6ad8bad7a9	839c29ee63b6acfc	040caad2bda8015b	let ids := match s.ranId with | some r => UeIds.pair a r | none => UeIds.amfOnly a
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.10.3-002	FiveGLean.TS38413.UeContext.recvUeInfo	3d08ba219c6f05fb	ebad31a4d385a65a	8fbd64edb50dd15b	if nssaiBad m then (s, [], [.inr (.procedureFailed .ueInformationTransfer cfg.nssaiCause)])
+probe	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-025	FiveGLean.TS38413.Mobility.handoverRequestAckRules	9b00e6b5914e570f	810bf7c57558c13e	602f5b724f1e68ab	Rule fires for any handover type; the sentence applies to intra-system handover only.
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.3.1.4-002	FiveGLean.TS38413.UeContext.recvIcs	00e792059a7a011f	b465bf208d6397f5	7a44635c0c77ef5b	else if nssaiBad m then fail cfg.nssaiCause
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-012	FiveGLean.TS38413.Mobility.handoverRequiredRules	02ca111912fb63cd	09dd5d6b8cacd026	9206ec981cfb128f	key := "hqDirectFwd"
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-062	FiveGLean.TS38413.PduSession.modRespIes	afc97f4c21869a87	69bacef613ba6fcd	76c2ba1def73e087	[RespIe.pduSetBasedHandlingIndicator]
+probe	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-001	FiveGLean.TS38413.PduSession.onNotify	4c6b2d0889d328c1	579ced5d9637e4cf	ea8646bddf21fdc7	(Notify.toMsg ⟨s.ids, ni, ri, cfg.uliOpt⟩)

@@ -421,7 +421,6 @@ def recvAmfCpReloc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
 
 /-! ## RAN CP Relocation Indication (clause 8.3.8) -/
 
-@[req "REQ-38413-8.3.8.2-001"]
 def ranCpRelocStep (s : GnbState) (ran : Nat) (stmsi cgi tai ulcp : Val) : GRes :=
   if s.up || s.ranCpReq then (s, [], [.inr (.notApplicable "RAN CP relocation")])
   else ({ s with ranId := some ran, ranCpReq := true }, [], [.inl (ranCpRelocation ran stmsi cgi tai ulcp)])
