@@ -132,7 +132,12 @@ modelled.
 TS 24.501 handlers of clause 5.5.2.2. The AMF has the SMF release the session (N4 first) before it
 answers and releases the UE context. With up to two lost radio messages (`dereg_sound`), and with
 "switch off" (`switch_off_sound`), nothing of the UE is left on any node. The network-initiated
-deregistration, a release crossed with a handover and the policy associations are not covered.
+deregistration is in `FiveGLean/E2E/DeregNetwork.lean`; a release crossed with a handover and the
+policy associations are not covered.
+
+In the network-initiated deregistration (T3522) every run with up to two lost radio messages releases
+everything of the UE (`DeregNetwork.dereg_sound`), and with a UE that never answers the network holds
+nothing of it after the fifth expiry (`DeregNetwork.mute_sound`).
 
 ## What is reused and what is abstracted
 
