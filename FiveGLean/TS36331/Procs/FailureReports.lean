@@ -48,7 +48,9 @@ theorem bestFirst_sorted (l : List Cell) :
       omega) l
   simpa only [bestFirst, decide_eq_true_iff] using h
 
-/-- No measured cell is lost or added by the ordering. -/
+/-- No measured cell is lost or added by the ordering, and each keeps every
+quantity that was available. -/
+@[req "REQ-36331-5.6.26.4-006"]
 theorem bestFirst_perm (l : List Cell) : (bestFirst l).Perm l := List.mergeSort_perm _ _
 
 @[req "REQ-36331-5.6.13.5-012" "REQ-36331-5.6.26.4-012" "REQ-36331-5.6.26.4-013"]
@@ -78,8 +80,13 @@ def freqResults (objects : List MeasObject) : List FreqResult :=
   (objects.filter fun o => o.serving.isSome || !o.neighbours.isEmpty).map fun o =>
     ⟨o.frequency, o.serving, bestFirst o.neighbours⟩
 
-@[req "REQ-36331-5.6.26.4-003" "REQ-36331-5.6.26.4-004" "REQ-36331-5.6.26.4-006"]
-def mcgFreqResults (objects : List MeasObject) : List FreqResult := freqResults objects
+/-- The MCG failure message lists every object with results, with the serving
+cell associated with it. -/
+@[req "REQ-36331-5.6.26.4-003" "REQ-36331-5.6.26.4-004"]
+theorem freqResults_serving (objects : List MeasObject) (o : MeasObject) (ho : o ∈ objects)
+    (c : Cell) (h : o.serving = some c) :
+    ⟨o.frequency, some c, bestFirst o.neighbours⟩ ∈ freqResults objects := by
+  refine List.mem_map.mpr ⟨o, List.mem_filter.mpr ⟨ho, by simp [h]⟩, by rw [h]⟩
 
 /-- The location fields, when available. -/
 structure Location where
@@ -141,12 +148,6 @@ other frequencies, best first, and is submitted to lower layers. -/
 def scgReport (cause : ScgCause) (scgCells : List (Nat × Option Cell)) (nonServing : List Cell) :
     ScgReport :=
   ⟨scgFailureType cause, scgCells.filterMap fun c => c.2.map (c.1, ·), bestFirst nonServing⟩
-
-/-- On initiation in DC the SCG MAC is reset and the SCG transmission
-suspended. -/
-@[req "REQ-36331-5.6.13.2-001" "REQ-36331-5.6.13.2-003"]
-def initiateScgFailure : List String := ["suspend SCG DRBs and split DRBs towards SCG",
-  "reset SCG MAC", "stop T307", "send SCG failure information"]
 
 /-! ## NR SCG failure (5.6.13a) -/
 
@@ -210,13 +211,6 @@ def includesPerRaInfo (supportsMro syncFailure randomAccessProblem t304Running :
 def mayRecoverMcg (connected securityActivated srb2AndDrb : Bool) : Bool :=
   connected && securityActivated && srb2AndDrb
 
-/-- The steps on initiation. -/
-@[req "REQ-36331-5.6.26.2-001" "REQ-36331-5.6.26.2-007" "REQ-36331-5.6.26.2-008"]
-def initiateMcgFailure (cho cpc : Bool) : List String :=
-  ["stop T310", "stop T312", "suspend MCG transmission except SRB0", "reset MCG MAC"] ++
-    (if cho then ["stop CHO evaluation"] else []) ++
-    (if cpc then ["stop CPC evaluation"] else []) ++ ["send MCG failure information"]
-
 /-- What made the UE detect the MCG failure. -/
 inductive McgCause where
   | t310Expiry
@@ -249,15 +243,5 @@ to the SCG. -/
 @[req "REQ-36331-5.6.26.4-014"]
 def primaryPathAfter (splitSrb1 duplication : Bool) (path : Path) : Path :=
   if splitSrb1 && !duplication then .scg else path
-
-/-- T316 starts and the report goes on split SRB1, or embedded on SRB3. -/
-@[req "REQ-36331-5.6.26.4-007"]
-def submitMcgFailure (splitSrb1 : Bool) : List String :=
-  ["start T316", if splitSrb1 then "SRB1" else "SRB3 in ULInformationTransferMRDC"]
-
-/-- T316 expiry leads to connection re-establishment. -/
-@[req "REQ-36331-5.6.26.5-001"]
-def onT316 (expired : Bool) : Option String :=
-  if expired then some "re-establishment" else none
 
 end FiveGLean.TS36331.Procs.FailureReports

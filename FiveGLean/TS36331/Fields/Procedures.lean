@@ -155,9 +155,6 @@ def reselectionPriorities {α : Type} (useAlternative : Bool) (alternative : Opt
 def cellInfoMatches (redirectionRat : String) (cellInfoRat : Option String) : Bool :=
   (cellInfoRat.map (· == redirectionRat)).getD true
 
-@[req "REQ-36331-6.2.2-036"]
-def releaseDummy {σ α : Type} (state : σ) (_dummy : Option α) : σ := state
-
 /-- `noLastCellUpdate`: the last cell used for wake-up signals is not
 updated. -/
 @[req "REQ-36331-6.2.2-038"]

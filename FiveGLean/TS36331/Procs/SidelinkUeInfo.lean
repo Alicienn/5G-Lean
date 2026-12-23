@@ -7,7 +7,8 @@ import FiveGLean.Core.Spec
 # TS 36.331 clause 5.10.2: SidelinkUEInformation
 
 When the UE sends the message, separately for each thing it can announce, and
-what the message contains. What the UE said last time is part of the input.
+what the message contains. What the UE said last time is part of the input, and
+the memory of it is followed over successive initiations.
 -/
 
 namespace FiveGLean.TS36331.Procs.SidelinkUeInfo
@@ -163,6 +164,67 @@ same PCell. -/
 theorem quiet_when_up_to_date {α : Type} [BEq α] [LawfulBEq α] (x : α) :
     decide' true false (some x) x = .nothing ∧ decide' false false (none : Option α) x = .nothing := by
   simp [decide']
+
+/-! ## One announcement over time -/
+
+/-- What the UE remembers having said once a decision is carried out. -/
+def remember {α : Type} (last : Option α) (now : α) : Decision → Option α
+  | .indicate => some now
+  | .release => none
+  | .nothing => last
+
+/-- The situation of one announcement at one initiation of the procedure. -/
+structure Round (α : Type) where
+  wanted : Bool
+  fresh : Bool
+  now : α
+
+/-- The decisions over successive initiations, the memory being carried along. -/
+def decisions {α : Type} [BEq α] (last : Option α) : List (Round α) → List Decision
+  | [] => []
+  | r :: rs =>
+    let d := decide' r.wanted r.fresh last r.now
+    d :: decisions (remember last r.now d) rs
+
+/-- A release is only sent for something the UE had indicated: in a history that
+starts with nothing said, every release comes after an indication. -/
+theorem release_after_indication {α : Type} [BEq α] (l : List (Round α)) (last : Option α)
+    (pre post : List Decision) (h : decisions last l = pre ++ .release :: post) :
+    .indicate ∈ pre ∨ last.isSome = true := by
+  induction l generalizing last pre with
+  | nil => simp [decisions] at h
+  | cons r rs ih =>
+    cases pre with
+    | nil =>
+      simp only [decisions, List.nil_append, List.cons.injEq] at h
+      right
+      have hd := h.1
+      unfold decide' at hd
+      split at hd
+      · split at hd <;> cases hd
+      · split at hd
+        · assumption
+        · cases hd
+    | cons d pre =>
+      simp only [decisions, List.cons_append, List.cons.injEq] at h
+      obtain ⟨hd, ht⟩ := h
+      rcases ih _ _ ht with hi | hs
+      · exact Or.inl (List.mem_cons_of_mem _ hi)
+      · rw [hd] at hs
+        cases d with
+        | indicate => exact Or.inl List.mem_cons_self
+        | release => simp [remember] at hs
+        | nothing => exact Or.inr (by simpa [remember] using hs)
+
+/-- Once said to the same PCell, the same content is not sent again. -/
+theorem not_repeated {α : Type} [BEq α] [LawfulBEq α] (last : Option α) (f : Bool) (x : α) :
+    decide' true false (remember last x (decide' true f last x)) x = .nothing := by
+  cases f <;> by_cases h : last = some x <;> simp [decide', remember, h]
+
+/-- A need that ended is announced once. -/
+theorem released_once {α : Type} [BEq α] (last : Option α) (f g : Bool) (x y : α) :
+    decide' false g (remember last x (decide' false f last x)) y = .nothing := by
+  cases last <;> simp [decide', remember]
 
 /-! ## Contents (clause 5.10.2.3) -/
 

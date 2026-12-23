@@ -193,7 +193,7 @@ theorem splitXdd_fdd (fdd tdd : List Nat) (f : Nat) :
 
 /-- The request is sent with the current configuration, and the response values
 go to the CDMA2000 1xRTT upper layers. -/
-@[req "REQ-36331-5.6.4.3-001" "REQ-36331-5.6.4.3-002"]
+@[req "REQ-36331-5.6.4.3-002"]
 def csfbRequest : List UlAction := [.submit]
 
 @[req "REQ-36331-5.6.4.4-001"]

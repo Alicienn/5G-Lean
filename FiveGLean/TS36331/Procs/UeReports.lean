@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS36331.UeAssistance
+import FiveGLean.TS36331.Procs.Logging
 
 /-!
 # TS 36.331 clauses 5.6.5, 5.6.9, 5.6.10, 5.6.19 and 5.6.23: UE initiated
@@ -34,12 +35,23 @@ structure ConnEstFail (α : Type) where
 def connEstFailReport {α : Type} (stored : ConnEstFail α) (now : Nat) : Nat × α :=
   (now - stored.failedAt, stored.contents)
 
+/-- `maxCellHistory`. -/
+def maxCellHistory : Nat := 16
+
 /-- The mobility history report: the stored entries and one for the current
-cell, with the time spent in it. -/
+cell with the time spent in it, the oldest entry leaving a full report. -/
 @[req "REQ-36331-5.6.5.3-024" "REQ-36331-5.6.5.3-025"]
 def mobilityHistoryReport (entries : List (Nat × Nat)) (currentCell entered now : Nat) :
     List (Nat × Nat) :=
-  entries ++ [(currentCell, now - entered)]
+  Logging.addEntry maxCellHistory entries (currentCell, now - entered)
+
+theorem mobilityHistoryReport_bounded (l : List (Nat × Nat)) (c e n : Nat) :
+    (mobilityHistoryReport l c e n).length ≤ maxCellHistory :=
+  Logging.addEntry_bounded _ _ _
+
+theorem mobilityHistoryReport_has_current (l : List (Nat × Nat)) (c e n : Nat) :
+    (mobilityHistoryReport l c e n).getLast? = some (c, n - e) :=
+  Logging.addEntry_keeps_new _ (by decide) _ _
 
 /-- The reports the UE keeps until the network has them. -/
 structure Stored where
@@ -71,14 +83,25 @@ def respond (idleRequested : Bool) (raRequested : Bool) (s : Stored) : Response 
 def onDelivery (confirmed anrReported : Bool) (sent : Response) (s : Stored) : Stored :=
   if !confirmed then s
   else
-    { idle := if sent.idle.isSome then none else s.idle
-      idleExtended := if sent.idle.isSome then none else s.idleExtended
-      idleNr := if sent.idle.isSome then none else s.idleNr
+    let idleSent := sent.idle.isSome || sent.idleExtended.isSome || sent.idleNr.isSome
+    { idle := if idleSent then none else s.idle
+      idleExtended := if idleSent then none else s.idleExtended
+      idleNr := if idleSent then none else s.idleNr
       anr := if anrReported then none else s.anr
       randomAccess := s.randomAccess.filter fun r => !sent.randomAccess.contains r }
 
 theorem nothing_lost_before_delivery (a : Bool) (r : Response) (s : Stored) :
     onDelivery false a r s = s := rfl
+
+/-- Once any idle mode result has been delivered, whether E-UTRA, extended or
+NR, the whole idle measurement report is discarded. -/
+theorem delivered_idle_report_discarded (a : Bool) (r : Response) (s : Stored)
+    (h : r.idle.isSome = true ∨ r.idleExtended.isSome = true ∨ r.idleNr.isSome = true) :
+    (onDelivery true a r s).idle = none ∧ (onDelivery true a r s).idleExtended = none ∧
+      (onDelivery true a r s).idleNr = none := by
+  have hs : (r.idle.isSome || r.idleExtended.isSome || r.idleNr.isSome) = true := by
+    rcases h with h | h | h <;> simp [h]
+  simp only [onDelivery, Bool.not_true, Bool.false_eq_true, ite_false, hs, ite_true, and_self]
 
 theorem delivered_reports_are_not_resent (idle : Bool) (s : Stored) :
     ∀ x ∈ (respond idle true s).randomAccess,
@@ -205,14 +228,21 @@ change. -/
 def mayInitiate (capable connected justConfigured changed : Bool) : Bool :=
   capable && connected && (justConfigured || changed)
 
+/-- Being configured is enough to initiate, also for the NR SCG deactivation
+preference. -/
+@[req "REQ-36331-5.6.10.2-006"]
+theorem mayInitiate_on_configuration (changed : Bool) :
+    mayInitiate true true true changed = true := by
+  simp [mayInitiate]
+
 /-- Overheating: once configured, on detecting overheating or its end. -/
-@[req "REQ-36331-5.6.10.2-005" "REQ-36331-5.6.10.2-006"]
+@[req "REQ-36331-5.6.10.2-005"]
 def mayReportOverheating (capable connected configured stateChanged : Bool) : Bool :=
   capable && connected && configured && stateChanged
 
 /-- In EN-DC with a deactivated SCG, uplink data for a DRB without MCG RLC
 bearer obliges the UE to initiate the procedure, when it had none before. -/
-@[req "REQ-36331-5.6.10.2-007" "REQ-36331-5.6.10.2-008" "REQ-36331-5.6.10.2-022"]
+@[req "REQ-36331-5.6.10.2-007" "REQ-36331-5.6.10.2-022"]
 def sendsForUplinkData (scgDeactivated dataWithoutMcgBearer hadScgData : Bool) : Bool :=
   scgDeactivated && dataWithoutMcgBearer && !hadScgData
 
@@ -239,15 +269,6 @@ theorem rlm_event_not_repeated (s : Rlm) (e : RlmEvent) :
     (onRlmEvent (onRlmEvent s e).1 e).2 = false := by
   rcases s with ⟨a, b⟩
   cases e <;> cases a <;> cases b <;> rfl
-
-/-- The delay budget and overheating reports are sent as `evaluate` decides. -/
-@[req "REQ-36331-5.6.10.2-017"]
-def sendsDelayBudget (s : State) (preference : Nat) : Bool :=
-  (evaluate .delayBudget s preference).2
-
-@[req "REQ-36331-5.6.10.2-019"]
-def sendsOverheating (s : State) (preference : Nat) : Bool :=
-  (evaluate .overheating s preference).2
 
 /-- The fields of `UEAssistanceInformation`. -/
 inductive Field where
@@ -313,15 +334,29 @@ nothing. -/
 def overheatingContents (overheating : Bool) (wanted : Overheating) : Overheating :=
   if overheating then wanted else {}
 
-/-- Without overheating the empty extension containers are left out, the
-innermost first. -/
-@[req "REQ-36331-5.6.10.3-028" "REQ-36331-5.6.10.3-029" "REQ-36331-5.6.10.3-030"]
-def extensionDepth (used : List Bool) : Nat :=
-  (used.reverse.dropWhile (· == false)).length
+/-- The nested extension containers of `UEAssistanceInformation` that are
+present. -/
+structure Containers where
+  v1450 : Bool
+  v1530 : Bool
+  v1610 : Bool
+  /-- `OverheatingAssistance-v1710` in its container. -/
+  v1710 : Bool
+  deriving Repr, DecidableEq
 
-theorem extensionDepth_le (used : List Bool) : extensionDepth used ≤ used.length := by
-  have := (used.reverse.dropWhile_sublist (· == false)).length_le
-  simpa [extensionDepth] using this
+/-- A container is included only when it or a container nested in it carries
+something: `inN` says that `vN` has contents of its own. -/
+@[req "REQ-36331-5.6.10.3-028" "REQ-36331-5.6.10.3-029" "REQ-36331-5.6.10.3-030"]
+def containers (in1450 in1530 in1610 overheatingScg fr22Scg : Bool) : Containers :=
+  let c1610 := in1610 || overheatingScg
+  let c1530 := in1530 || c1610
+  ⟨in1450 || c1530, c1530, c1610, fr22Scg⟩
+
+/-- Once the overheating preference for the SCG is gone, nothing is included for
+its sake. -/
+theorem containers_without_scg_preference (a : Bool) :
+    containers a false false false false = ⟨a, false, false, false⟩ := by
+  cases a <;> rfl
 
 /-! ## Application layer measurement report (5.6.19) -/
 

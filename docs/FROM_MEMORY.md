@@ -211,6 +211,7 @@ conversion leaves blank).
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
 | 36.331 | 6.7.3.1 | `FiveGLean.TS36331.Fields.NetworkNb.pagingWeightsOk` | | "W" in "nB W <= 16384" is read as the sum of the paging weights of the carriers, as in TS 36.304; this text does not define it | unchecked |
 | 36.331 | 6.3.1 | `FiveGLean.TS36331.Fields.SystemInfo.utcAtUe` | | the sentence says to take the propagation delay from the reference point into account; that the delay is added is an interpretation | unchecked |
+| 36.331 | 5.6.15.4 | `FiveGLean.TS36331.Wlan.onFailure` | | the step that removes the WLAN measurement entries is indented under the UE internal problem branch only, and is read that way although it may be meant for every failure | unchecked |
 | 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | unchecked |
 | 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
 | 31.102 | 4 (access conditions) | `FiveGLean.TS31102.Card.step` (verify, reset, deactivate, activate) | 3110201 | the commands and the effect of deactivation are those of TS 102 221 and TS 31.101; retry counters and blocking are not modelled | unchecked |
