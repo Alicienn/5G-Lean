@@ -39,7 +39,6 @@ inductive Trigger where
   deriving DecidableEq, Repr
 
 /-- The network starts the procedure, possibly for a UE requested procedure. -/
-@[req "REQ-24301-6.4.4.1-001"]
 def startedByNetwork (_ : Trigger) : Bool := true
 
 /-- Bearers to deactivate when a CSG subscription expires for emergency service, or the HSS asks
@@ -185,7 +184,6 @@ def blocksRequests : Timer → Bool
   | _ => true
 
 /-- A PLMN or inter-system change leaves T3396 as it is. -/
-@[req "REQ-24301-6.4.4.3-020", req "REQ-24301-6.4.4.3-023"]
 def afterChange (t : Timer) : Timer := t
 
 /-- Time left after switching on again, with `t1` left at switch off and `t` elapsed. -/

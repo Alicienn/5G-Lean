@@ -79,7 +79,6 @@ def sendsExtendedServiceRequest (csfbPaging procedureComplete deletionRequested 
   (csfbPaging && procedureComplete) || deletionRequested
 
 /-- "SMS only" is indicated in the additional update type IE when requested. -/
-@[req "REQ-24301-5.5.3.3.2-015"]
 def combinedSmsOnlyIndicated (requestedSmsOnly : Bool) : Bool := requestedSmsOnly
 
 /-- IEs added by the combined procedure: TMSI status without valid TMSI, Old LAI with a valid
@@ -146,7 +145,6 @@ def taiListSpansAtMostOneLa (smsOnlyIndicated : Bool) (locationAreasSpanned : Na
   smsOnlyIndicated || locationAreasSpanned ≤ 1
 
 /-- The "SIM/USIM considered invalid for non-GPRS services" counter is reset on the accept. -/
-@[req "REQ-24301-5.5.3.3.4.2-006"]
 def combinedAcceptResetsNonGprsCounter (maintainsCounter : Bool) : Bool := maintainsCounter
 
 /-- A LAI in a forbidden list is removed from that list. -/
@@ -198,7 +196,6 @@ def disablesEutraOnSmsOnly (mode : CsPsMode) (smsOnlyOrNotPreferred : Bool) : Bo
   mode == .mode1ImsVoiceNotAvailable && smsOnlyOrNotPreferred
 
 /-- The MME initiates the identification or security mode control procedure when needed. -/
-@[req "REQ-24301-5.5.3.3.4.2-019"]
 def mmeInitiatesIdentityOrSmc (needed : Bool) : Bool := needed
 
 /-- Outcome of a combined procedure that succeeded for EPS services only. -/
@@ -249,7 +246,6 @@ structure CombinedCtx where
   deriving DecidableEq, Repr
 
 /-- The accept-with-cause handling follows the normal procedure except for the counter. -/
-@[req "REQ-24301-5.5.3.3.4.3-001"]
 def epsOnlyFollowsNormal (o : EpsOnlyOutcome) : EpsOnlyOutcome := o
 
 /-- With emergency services fallback pending and no emergency bearers in S1 mode, the UE

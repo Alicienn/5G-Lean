@@ -1,0 +1,246 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 24.301 clause 4.5: disabling and re-enabling of the UE's E-UTRA capability
+
+Computable model of the conditions under which the UE disables its E-UTRA capability, of what it
+does afterwards and of when it enables it again. Every `@[req]` declaration cites at most four
+requirements, all of which it encodes.
+-/
+
+namespace FiveGLean.TS24301.Eutra
+
+open FiveGLean.Spec
+
+/-! ## Disabling -/
+
+/-- The UE disables only in EMM-IDLE mode. -/
+def mayDisable (idle : Bool) : Bool := idle
+
+/-- With N1 and S1 modes the access to the 5GCN via E-UTRA is not affected. -/
+def fiveGcViaEutra (allowed _eutraDisabled : Bool) : Bool := allowed
+
+/-- Why the capability was disabled. -/
+inductive Reason where
+  | imsVoiceUnavailable
+  | detachEpsOnly
+  | cause14
+  | attemptCounter
+  | other
+  deriving DecidableEq, Repr
+
+/-- What the UE does after disabling, when not redirected to the 5GCN. -/
+inductive Plan where
+  | otherRatOfEquivalentPlmn
+  | plmnSelection (mayReenable : Bool)
+  | reenableBothModes
+  | reenableEutra
+  | mayReenableEutra
+  deriving DecidableEq, Repr
+
+/-- Choose another access technology that is not restricted, else a PLMN selection, which may
+re-enable unless the detach for EPS services caused the disabling. -/
+@[req "REQ-24301-4.5-003", req "REQ-24301-4.5-004", req "REQ-24301-4.5-005",
+  req "REQ-24301-4.5-006"]
+def planAfter (otherRatFound : Bool) (reason : Reason) : Plan :=
+  if otherRatFound then .otherRatOfEquivalentPlmn
+  else .plmnSelection (decide (reason ≠ .detachEpsOnly))
+
+/-- With no allowed combination at all: re-enable both modes, re-enable E-UTRA, or possibly
+re-enable. -/
+@[req "REQ-24301-4.5-007", req "REQ-24301-4.5-008", req "REQ-24301-4.5-009"]
+def planWithoutAlternative (reason : Reason) (supportsN1 n1Disabled : Bool) : Plan :=
+  if reason = .imsVoiceUnavailable then
+    if n1Disabled then .reenableBothModes
+    else if !supportsN1 then .reenableEutra else .mayReenableEutra
+  else .mayReenableEutra
+
+/-- After re-enabling and staying, the UE may periodically search for non-EPS services. -/
+def mayScanForNonEps (reenabledAndStayed : Bool) : Bool := reenabledAndStayed
+
+/-! ## Redirection to the 5GCN -/
+
+/-- Actions upon reject cause #31. -/
+inductive Redirect where
+  | searchCell5gc
+  | selectCoreNetwork
+  | campAndWait
+  deriving DecidableEq, Repr
+
+/-- Without an indication of a suitable 5GCN cell the UE searches one; with it, it selects the
+5GCN. -/
+@[req "REQ-24301-4.5-011"]
+def onRedirection (cellConnected supportsCiot : Bool) : Redirect :=
+  if cellConnected && supportsCiot then .selectCoreNetwork else .searchCell5gc
+
+/-- If no suitable cell is found the UE may camp on the EPC cell in LIMITED-SERVICE with a timer
+after which it may re-enable, in NB-S1 and in WB-S1 mode. -/
+@[req "REQ-24301-4.5-012", req "REQ-24301-4.5-013"]
+def onNoCell (found mayCamp : Bool) : Option Redirect :=
+  if !found && mayCamp then some .campAndWait else none
+
+/-! ## Re-enabling at PLMN selection, handover and configuration -/
+
+/-- Re-enable at PLMN selection unless a detach for EPS services caused the disabling or it was
+already re-enabled. -/
+@[req "REQ-24301-4.5-014", req "REQ-24301-4.5-015", req "REQ-24301-4.5-016"]
+def reenablesAtSelection (reason : Reason) (alreadyReenabled : Bool) : Bool :=
+  reason ≠ .detachEpsOnly && !alreadyReenabled
+
+/-- After a handover to a new PLMN that is neither equivalent nor memorized the UE re-enables
+once the connection is released. -/
+@[req "REQ-24301-4.5-017"]
+def reenablesAfterHandover (newPlmn equivalent memorized : Bool) (reason : Reason)
+    (connectionReleased : Bool) : Bool :=
+  newPlmn && !equivalent && !memorized && reason ≠ .detachEpsOnly && connectionReleased
+
+/-- UE memory of the PLMNs in which E-UTRA was disabled. -/
+structure Memory where
+  plmns : List Nat := []
+  disabled : Bool := false
+  deriving DecidableEq, Repr
+
+/-- The PLMN is memorized, also after a re-enabling caused by a PLMN selection for IMS voice and
+CS fallback. -/
+@[req "REQ-24301-4.5-018", req "REQ-24301-4.5-039"]
+def memorize (m : Memory) (plmn : Nat) : Memory := { m with plmns := plmn :: m.plmns }
+
+/-- Disabling for EMM cause #15 with "E-UTRAN not allowed", when configured. -/
+@[req "REQ-24301-4.5-019", req "REQ-24301-4.5-020"]
+def onCause15 (m : Memory) (supported enabled : Bool) (cause : Nat) (eutranNotAllowed : Bool)
+    (plmn : Nat) : Memory :=
+  if supported && enabled && cause = 15 && eutranNotAllowed then
+    { memorize m plmn with disabled := true }
+  else m
+
+/-! ## Staying in another mode -/
+
+/-- Content of the messages sent after selecting GERAN or UTRAN. -/
+structure GsmCapabilities where
+  eutraSupportBits : Bool
+  handoverToEutran : Bool
+  isr : Bool
+  epcInAttach : Bool
+  epcInRau : Bool
+  lowerLayersTold : Bool
+  deriving DecidableEq, Repr
+
+/-- To stay in A/Gb or Iu mode the UE sets no E-UTRAN bits, keeps the same EPC bit in attach and
+routing area update and tells the access stratum. -/
+@[req "REQ-24301-4.5-021", req "REQ-24301-4.5-022", req "REQ-24301-4.5-023",
+  req "REQ-24301-4.5-024"]
+def stayInGsm (epc : Bool) : GsmCapabilities := ⟨false, false, false, epc, epc, true⟩
+
+/-- Content of the 5GS registration after disabling to stay in N1 mode. -/
+structure N1Registration where
+  s1ModeSupported : Bool
+  includesS1Capability : Bool
+  lowerLayersTold : Bool
+  deriving DecidableEq, Repr
+
+/-- To stay in N1 mode the UE declares no S1 mode and tells the access stratum. -/
+@[req "REQ-24301-4.5-025", req "REQ-24301-4.5-026", req "REQ-24301-4.5-027",
+  req "REQ-24301-4.5-028"]
+def stayInN1 : N1Registration := ⟨false, false, true⟩
+
+/-- How the UE leaves E-UTRAN. -/
+inductive Leave where
+  | waitForBearerRelease
+  | releaseLocally
+  deriving DecidableEq, Repr
+
+/-- No detach is performed; a connected UE waits for a persistent bearer unless detaching, and
+otherwise releases the connection locally first. -/
+@[req "REQ-24301-4.5-029", req "REQ-24301-4.5-030", req "REQ-24301-4.5-031"]
+def leaveForOtherRat (persistentBearer detaching : Bool) : Bool × Leave :=
+  (false, if persistentBearer && !detaching then .waitForBearerRelease else .releaseLocally)
+
+/-! ## Enabling again -/
+
+/-- Events that may enable the capability. -/
+inductive Event where
+  | reattachRequested
+  | powerCycle
+  | usimRemoved
+  | csPsModeChange
+  | psModeChange
+  deriving DecidableEq, Repr
+
+/-- After a detach for EPS services, an attach request of the upper layers enables. -/
+@[req "REQ-24301-4.5-032"]
+def enablesAfterDetach : Event → Bool
+  | .reattachRequested => true
+  | _ => false
+
+/-- After cause #14, only a power cycle or USIM removal enables. -/
+@[req "REQ-24301-4.5-033"]
+def enablesAfterCause14 : Event → Bool
+  | .powerCycle | .usimRemoved => true
+  | _ => false
+
+/-- For other reasons: mode changes, power cycle and USIM removal. -/
+@[req "REQ-24301-4.5-034", req "REQ-24301-4.5-035", req "REQ-24301-4.5-036",
+  req "REQ-24301-4.5-037"]
+def enablesOtherwise : Event → Bool
+  | .csPsModeChange | .psModeChange | .powerCycle | .usimRemoved => true
+  | .reattachRequested => false
+
+/-- A UE may run a timer for enabling E-UTRA. -/
+@[req "REQ-24301-4.5-038"]
+def timerOption (starts : Bool) : Option Unit := if starts then some () else none
+
+/-- State of the UE in the other system when the timer expires. -/
+inductive Other where
+  | gsmIdle
+  | rrConnected
+  | iuPsOnly
+  | n1Idle
+  | n1Connected
+  deriving DecidableEq, Repr
+
+/-- What happens on expiry of the enabling timer. -/
+inductive OnExpiry where
+  | enable
+  | delayUntilRelease
+  | mayAbortThenEnable
+  deriving DecidableEq, Repr
+
+/-- Enable when idle, delay while connected, and the UE may abort an Iu PS connection. -/
+@[req "REQ-24301-4.5-040", req "REQ-24301-4.5-041", req "REQ-24301-4.5-042",
+  req "REQ-24301-4.5-043"]
+def onTimerExpiry : Other → OnExpiry
+  | .gsmIdle | .n1Idle => .enable
+  | .iuPsOnly => .mayAbortThenEnable
+  | .rrConnected | .n1Connected => .delayUntilRelease
+
+/-- In N1 connected mode the enabling waits for the release. -/
+@[req "REQ-24301-4.5-044"]
+def delaysInN1Connected : Bool := onTimerExpiry .n1Connected == .delayUntilRelease
+
+/-- Enabling removes the PLMN from the memorized ones. -/
+@[req "REQ-24301-4.5-045"]
+def enable (m : Memory) (plmn : Nat) : Memory :=
+  { plmns := m.plmns.filter (· != plmn), disabled := false }
+
+/-- For an emergency or RLOS attempt in a PLMN disabled by the attempt counters the UE may
+enable. -/
+@[req "REQ-24301-4.5-046"]
+def mayEnableForEmergency (reason : Reason) (emergencyOrRlos : Bool) : Bool :=
+  reason = .attemptCounter && emergencyOrRlos
+
+/-- With "No E-UTRA Disabling In 5GS" enabled, selecting an NG-RAN cell of such a PLMN enables. -/
+@[req "REQ-24301-4.5-047", req "REQ-24301-4.5-048"]
+def enablesOnNr (supported configured : Bool) (reason : Reason) (selectsNgRan : Bool) : Bool :=
+  supported && configured && reason = .attemptCounter && selectsNgRan
+
+/-! ## Properties -/
+
+/-- After cause #14 a mode change does not enable E-UTRA. -/
+theorem cause14_only_power_or_usim :
+    enablesAfterCause14 .csPsModeChange = false ∧ enablesAfterCause14 .psModeChange = false :=
+  ⟨rfl, rfl⟩
+
+end FiveGLean.TS24301.Eutra

@@ -16,6 +16,8 @@ conversion leaves blank).
 | TS | Clause | Lean declaration | AMB | Reason | Check |
 |----|--------|------------------|-----|--------|-------|
 | 38.401 | 9.1 | `FiveGLean.TS38401.sfn` | 3840101 | SFN formula lost: SFN = time mod period(SFN), time in 10 ms units, period 1024 | spec (rendered clause 9.1) |
+| 24.302 | 7.2.2.1 | `FiveGLean.TS24302.Tunnel.idrType` | none | ID_FQDN = 2 comes from IETF RFC 7296 | unchecked |
+| 24.302 | 6.4.2.6.2 | `FiveGLean.TS24302.Twan.linkLocal` | none | the FE80::/64 link local prefix comes from IETF RFC 4291 | unchecked |
 | 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | spec (figure 11.2.12.1) |
 | 38.300 | 4.7.4.5 | `FiveGLean.TS38300.iabDuDlTiming` | none | the combination TA/2 + T_delta is not in TS 38.300 (it is in TS 38.213 clause 14, whose equations are lost in conversion) | spec (TS 38.213 clause 14, `T_delta` standing for the whole correction term) |
 | 38.300 | 16.14.2.2 | `FiveGLean.TS38300.preCompensatedTa` | none | the RTT up to the reference point is taken as service link RTT plus common TA; the exact TA formula is in TS 38.211 clause 4.3, equations lost in conversion | spec (TS 38.211 clause 4.3.1) |
@@ -196,6 +198,12 @@ conversion leaves blank).
 | 36.211 | 10.2.3 to 10.2.6B | `FiveGLean.TS36211.NbDownlink`, `FiveGLean.TS36211.NbSignals` | - | mapping and position equations | spec |
 | 36.211 | 10.2.7.2.1 | `FiveGLean.TS36211.NbSignals.b` | - | Table 10.2.7.2.1-1, written as Hadamard rows and compared entry by entry with the document table by a script | raw |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
+| 26.512 | E.2.5 | `FiveGLean.TS26512.CmcdClass.keys` | - | the reserved CMCD keys of each class are in CTA-5004 section 3, not in TS 26.512 | unchecked |
+| 26.512 | 7.6.4.5 | `FiveGLean.TS26512.base64urlAlphabet` | - | the base64url alphabet is defined in IETF RFC 4648 section 5 | diff (Python base64) |
+| 26.512 | 7.6.4.5 | `FiveGLean.Crypto.sha512`, `sha512K`, `sha512H0` | - | SHA-512 is defined in FIPS 180-4 | diff (Python hashlib) |
+| 26.512 | 10.2 | `FiveGLean.TS26512.fiveGmsIop` | - | the URN is defined in TS 26.247 clause 7.3.11 | spec (TS 26.247 V19.1.0) |
+| 26.512 | 7.5.1 | `FiveGLean.TS26512.iso3166` | - | the locator type identifier is defined in TS 26.510 table B.1-1 | spec (TS 26.510 V19.2.0) |
+| 26.512 | 11.4.3 | `FiveGLean.TS26512.reportContentType` | - | the MIME types are in TS 26.247 clause 10.6.1 and TS 26.510 clause 9.5.3.2; that virtual reality reports (TS 26.118) keep the DASH type is an assumption | spec for DASH QoE and CMCD, unchecked for VR |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
 | 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
@@ -203,6 +211,8 @@ conversion leaves blank).
 | 36.331 | 6.3.1 | `FiveGLean.TS36331.Fields.SystemInfo.utcAtUe` | | the sentence says to take the propagation delay from the reference point into account; that the delay is added is an interpretation | unchecked |
 | 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | unchecked |
 | 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
+| 31.102 | 4 (access conditions) | `FiveGLean.TS31102.Card.step` (verify, reset, deactivate, activate) | 3110201 | the commands and the effect of deactivation are those of TS 102 221 and TS 31.101; retry counters and blocking are not modelled | unchecked |
+| 31.102 | 4.2.106 | `FiveGLean.TS31102.usesFromHeader` | none | the coding of the management object value (bit 1 means "use the From header") belongs to TS 24.417 | unchecked |
 | 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |

@@ -1,0 +1,23 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS24301.EsmPdnType
+import FiveGLean.TS24301.EsmPolicies
+import FiveGLean.TS24301.BearerActivationExtras
+
+/-! Executable checks of the clause 6.1 to 6.4 models. -/
+
+namespace FiveGLean.TS24301
+
+#guard PdnTypes.grant .ipv4v6 .subscriptionV4 = ⟨.ipv4, some 50⟩
+#guard PdnTypes.requestPdnType ⟨true, false, false, false, false, false⟩ true = .ipv4
+#guard PdnTypes.pdnAddress .ipv6 1 false 2 = ⟨.ipv6, none, some 2⟩
+#guard EsmPolicy.localBlocked 29 false true
+#guard EsmPolicy.retransmits false .handoverFailure = false
+#guard Activation.onExpiry 4 = .resend
+#guard Activation.onExpiry 5 = .abort
+#guard Activation.onReusedIdentity [⟨5, none⟩, ⟨6, some 5⟩, ⟨7, none⟩] 5 = [⟨7, none⟩]
+#guard Activation.checkLinked [⟨5, none⟩] 6 = some 43
+#guard Activation.reject 5 (some .semanticFilters) = some ⟨5, 44⟩
+
+end FiveGLean.TS24301

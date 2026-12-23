@@ -54,52 +54,68 @@ structure Request where
 structure Initiator where
   controlPlane : Bool
   capabilities : List Nat
+  /-- The UP-PRUK ID or CP-PRUK ID valid for the security procedure in use. -/
   validPruk : Option Nat := none
+  /-- The UP-PRUK ID is in NAI format, which carries the home network. -/
+  prukIdIsNai : Bool := false
   hplmn : Nat
   forDirectCommunication : Bool
   deriving Repr, DecidableEq
 
-/-- The request: freshness for the security procedure in use, capabilities, the policy, the
-RSC and the counter LSBs. -/
+/-- The request: freshness for the security procedure in use, capabilities, the MSB of the
+KNRP-sess ID, the policy, the RSC and the counter LSBs. The UE identifies itself only for
+direct communication with the relay: by PRUK ID if it has one, otherwise by SUCI. -/
 @[req "REQ-24554-8.2.15.3-208" "REQ-24554-8.2.15.3-209" "REQ-24554-8.2.15.3-210"
   "REQ-24554-8.2.15.3-211"]
 def makeRequest (i : Initiator) (rsc : Nat) (counter : BitVec 32) (nonce : List UInt8)
-    (suci : Nat) (mic : Option (List UInt8)) : Request :=
+    (msb suci : Nat) (mic : Option (List UInt8)) : Request :=
   { freshness := if i.controlPlane then .controlPlane nonce else .userPlane nonce,
-    capabilities := i.capabilities, rsc, counterLsb := counter.extractLsb' 0 4,
-    suci := if i.forDirectCommunication || (i.controlPlane && i.validPruk.isNone)
-      then some suci else none,
+    capabilities := i.capabilities, knrpSessMsb := some msb, rsc,
+    counterLsb := counter.extractLsb' 0 4,
+    suci := if i.forDirectCommunication && i.validPruk.isNone then some suci else none,
     userSecurityKeyId := if i.forDirectCommunication then i.validPruk else none,
-    hplmn := if i.forDirectCommunication && i.validPruk.isSome then some i.hplmn else none,
+    hplmn := if i.forDirectCommunication && !i.controlPlane && i.validPruk.isSome &&
+      !i.prukIdIsNai then some i.hplmn else none,
     mic }
 
 @[req "REQ-24554-8.2.15.3-212" "REQ-24554-8.2.15.3-213" "REQ-24554-8.2.15.3-214"
   "REQ-24554-8.2.15.3-215"]
-theorem request_policy (i : Initiator) (r : Nat) (c : BitVec 32) (n : List UInt8) (s : Nat)
+theorem request_policy (i : Initiator) (r : Nat) (c : BitVec 32) (n : List UInt8) (b s : Nat)
     (m : Option (List UInt8)) :
-    (makeRequest i r c n s m).capabilities = i.capabilities ∧
-    (makeRequest i r c n s m).signallingIntegrityRequired = true := ⟨rfl, rfl⟩
+    (makeRequest i r c n b s m).capabilities = i.capabilities ∧
+    (makeRequest i r c n b s m).knrpSessMsb = some b ∧
+    (makeRequest i r c n b s m).signallingIntegrityRequired = true := ⟨rfl, rfl, rfl⟩
 
 @[req "REQ-24554-8.2.15.3-216" "REQ-24554-8.2.15.3-217"]
 theorem request_rsc_counter (i : Initiator) (r : Nat) (c : BitVec 32) (n : List UInt8)
-    (s : Nat) (m : Option (List UInt8)) :
-    (makeRequest i r c n s m).rsc = r ∧
-    (makeRequest i r c n s m).counterLsb = c.extractLsb' 0 4 := ⟨rfl, rfl⟩
+    (b s : Nat) (m : Option (List UInt8)) :
+    (makeRequest i r c n b s m).rsc = r ∧
+    (makeRequest i r c n b s m).counterLsb = c.extractLsb' 0 4 := ⟨rfl, rfl⟩
 
-@[req "REQ-24554-8.2.15.3-218" "REQ-24554-8.2.15.3-219" "REQ-24554-8.2.15.3-220"
-  "REQ-24554-8.2.15.3-221"]
-theorem user_plane_hides_suci (i : Initiator) (r : Nat) (c : BitVec 32) (n : List UInt8)
-    (s : Nat) (m : Option (List UInt8)) (d : i.forDirectCommunication = false)
-    (u : i.controlPlane = false) : (makeRequest i r c n s m).suci = none := by
-  simp [makeRequest, d, u]
+@[req "REQ-24554-8.2.15.3-218" "REQ-24554-8.2.15.3-219" "REQ-24554-8.2.15.3-220"]
+theorem suci_only_without_pruk (i : Initiator) (r : Nat) (c : BitVec 32) (n : List UInt8)
+    (b s : Nat) (m : Option (List UInt8)) :
+    (makeRequest i r c n b s m).suci = some s ↔
+      i.forDirectCommunication = true ∧ i.validPruk = none := by
+  cases h : i.forDirectCommunication <;> cases k : i.validPruk <;> simp [makeRequest, h, k]
 
-@[req "REQ-24554-8.2.15.3-222" "REQ-24554-8.2.15.3-223" "REQ-24554-8.2.15.3-224"
-  "REQ-24554-8.2.15.3-225"]
-theorem hplmn_needs_pruk (i : Initiator) (r : Nat) (c : BitVec 32) (n : List UInt8)
-    (s : Nat) (m : Option (List UInt8)) (p : i.validPruk = none) :
-    (makeRequest i r c n s m).hplmn = none ∧
-    (makeRequest i r c n s m).userSecurityKeyId = none := by
-  simp [makeRequest, p]
+@[req "REQ-24554-8.2.15.3-221" "REQ-24554-8.2.15.3-222" "REQ-24554-8.2.15.3-223"]
+theorem pruk_id_sent (i : Initiator) (r : Nat) (c : BitVec 32) (n : List UInt8) (b s : Nat)
+    (m : Option (List UInt8)) (d : i.forDirectCommunication = true) :
+    (makeRequest i r c n b s m).userSecurityKeyId = i.validPruk := by simp [makeRequest, d]
+
+@[req "REQ-24554-8.2.15.3-224" "REQ-24554-8.2.15.3-225"]
+theorem hplmn_only_with_up_pruk (i : Initiator) (r : Nat) (c : BitVec 32) (n : List UInt8)
+    (b s : Nat) (m : Option (List UInt8))
+    (h : (makeRequest i r c n b s m).hplmn.isSome = true) :
+    i.validPruk.isSome = true ∧ i.controlPlane = false ∧ i.prukIdIsNai = false ∧
+    (makeRequest i r c n b s m).mic = m := by
+  simp only [makeRequest] at h
+  split at h
+  · rename_i g
+    simp at g
+    exact ⟨g.1.2, g.1.1.2, g.2, rfl⟩
+  · simp at h
 
 structure State where
   t5201Running : Bool := false
@@ -163,6 +179,7 @@ structure Accept where
   pqfis : List Nat := []
   qosRules : List Nat := []
   addressConfig : Option Nat := none
+  linkLocalV6 : Option (List UInt8) := none
   mac : Option (List UInt8) := none
   deriving Repr, DecidableEq
 
@@ -180,14 +197,18 @@ def addressConfig (v4 v6 : Bool) : Nat :=
 @[req "REQ-24554-8.2.15.3-237" "REQ-24554-8.2.15.3-238" "REQ-24554-8.2.15.3-239"
   "REQ-24554-8.2.15.3-240"]
 def makeAccept (pqfis rules : List Nat) (ip : Option (Bool × Bool))
+    (completeHadLinkLocal : Bool) (ownLinkLocal : List UInt8)
     (ethernet : Option (List UInt8)) : Accept :=
   { pqfis, qosRules := rules, addressConfig := ip.map (fun p => addressConfig p.1 p.2),
+    linkLocalV6 := if ip = some (false, false) && completeHadLinkLocal then some ownLinkLocal
+      else none,
     mac := ethernet }
 
 @[req "REQ-24554-8.2.15.3-245" "REQ-24554-8.2.15.3-246" "REQ-24554-8.2.15.3-247"]
-theorem accept_contents (p r : List Nat) (e : List UInt8) :
-    (makeAccept p r (some (false, false)) (some e)).addressConfig = some 4 ∧
-    (makeAccept p r none (some e)).mac = some e := ⟨rfl, rfl⟩
+theorem accept_contents (p r : List Nat) (l e : List UInt8) :
+    (makeAccept p r (some (false, false)) true l (some e)).addressConfig = some 4 ∧
+    (makeAccept p r (some (false, false)) true l (some e)).linkLocalV6 = some l ∧
+    (makeAccept p r none true l (some e)).mac = some e := ⟨rfl, rfl, rfl⟩
 
 @[req "REQ-24554-8.2.15.3-248" "REQ-24554-8.2.15.3-249"]
 def onAccept (s : State) : State := { s with t5201Running := false, securityContext := true }

@@ -350,7 +350,6 @@ def csReaction (update idle wantsUser : Bool) : CsReaction :=
   ⟨update, idle, !idle && wantsUser⟩
 
 /-- A UE that asked for "SMS only" may ignore a CS notification or CS paging. -/
-@[req "REQ-24301-5.6.2.3.2-001"]
 def mayIgnoreCs (requestedSmsOnly : Bool) : Bool := requestedSmsOnly
 
 /-- What the MME does with a message received during a CS fallback paging. -/

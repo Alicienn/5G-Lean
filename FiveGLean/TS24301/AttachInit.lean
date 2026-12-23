@@ -111,7 +111,6 @@ def ueMustRequestDefaultBearer (ueSupportsNoPdn mmeSupportsNoPdn : Bool) : Bool 
   !(ueSupportsNoPdn && mmeSupportsNoPdn)
 
 /-- The UE may obtain the home agent IPv4 or IPv6 address, or both, with a default bearer. -/
-@[req "REQ-24301-5.5.1.1-012"]
 def mayObtainHomeAgent (defaultBearerEstablished : Bool) : Bool := defaultBearerEstablished
 
 /-- In a shared network the UE chooses one PLMN identity, constructs the TAI from it and the

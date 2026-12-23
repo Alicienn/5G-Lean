@@ -40,8 +40,9 @@ def Profile.apply (p : Profile) : Operation → Profile
   | .modifyQos fs => p.map fun f => (fs.find? fun g => g.pqfi == f.pqfi).getD f
   | .associateApps cs => p.map fun f =>
       { f with apps := f.apps ++ (cs.filter (·.1 == f.pqfi)).map (·.2) }
-  | .removeApps cs => p.map fun f =>
-      { f with apps := f.apps.filter fun a => !cs.contains (f.pqfi, a) }
+  | .removeApps cs => p.filterMap fun f =>
+      let left := f.apps.filter fun a => !cs.contains (f.pqfi, a)
+      if left.isEmpty && !f.apps.isEmpty then none else some { f with apps := left }
   | .removeFlows ids => p.filter fun f => !ids.contains f.pqfi
   | _ => p
 
@@ -51,6 +52,17 @@ theorem Profile.removeFlows_removes (p : Profile) (ids : List Nat) :
   intro f hf
   simp [Profile.apply] at hf ⊢
   exact hf.2
+
+/-- No removed ProSe application stays associated with its flow. -/
+theorem Profile.removeApps_removes (p : Profile) (cs : List (Nat × Nat)) :
+    ∀ f ∈ p.apply (.removeApps cs), ∀ a ∈ f.apps, cs.contains (f.pqfi, a) = false := by
+  intro f hf a ha
+  simp only [Profile.apply, List.mem_filterMap] at hf
+  obtain ⟨g, _, hg⟩ := hf
+  split at hg
+  · simp at hg
+  · cases hg
+    simpa using (List.mem_filter.mp ha).2
 
 /-! ## Pre-conditions (7.2.3.2) -/
 
@@ -72,13 +84,13 @@ structure ModCtx where
   ongoingWithRelay : Bool := false
   deriving Repr, DecidableEq
 
+@[req "REQ-24554-7.2.3.2-005" "REQ-24554-7.2.3.2-006"]
+def notBlocked (c : ModCtx) : Bool := !c.t5091Running && !c.peerRekeying
+
 @[req "REQ-24554-7.2.3.2-001" "REQ-24554-7.2.3.2-002" "REQ-24554-7.2.3.2-003"
   "REQ-24554-7.2.3.2-004"]
 def mayAddApplication (c : ModCtx) : Bool :=
-  c.linkExists && (c.relayOnLink || c.sameAppIdsAndProtocol) && c.policyAligned
-
-@[req "REQ-24554-7.2.3.2-005" "REQ-24554-7.2.3.2-006"]
-def notBlocked (c : ModCtx) : Bool := !c.t5091Running && !c.peerRekeying
+  c.linkExists && (c.relayOnLink || c.sameAppIdsAndProtocol) && c.policyAligned && notBlocked c
 
 @[req "REQ-24554-7.2.3.2-007" "REQ-24554-7.2.3.2-008" "REQ-24554-7.2.3.2-009"
   "REQ-24554-7.2.3.2-010"]
@@ -90,19 +102,20 @@ theorem negotiation_needs_candidates (c : ModCtx) (h : mayNegotiateRelay c = tru
     c.candidateRelays ≠ [] := by
   simp [mayNegotiateRelay] at h; exact h.2
 
-@[req "REQ-24554-7.2.3.2-012" "REQ-24554-7.2.3.2-013" "REQ-24554-7.2.3.2-014"]
-def mayAddEndUe (c : ModCtx) : Bool := c.linkExists && (c.actsL3End || c.actsL3Relay)
-
+/-- An end UE wants another end UE with the same RSC, or the relay was asked by one. -/
 @[req "REQ-24554-7.2.3.2-015" "REQ-24554-7.2.3.2-016"]
-def endUeRequested (c : ModCtx) : Bool :=
-  mayAddEndUe c && ((c.actsL3End && c.additionalEndSameRsc) ||
-    (c.actsL3Relay && c.otherEndRequested))
+def endUeReason (c : ModCtx) : Bool :=
+  (c.actsL3End && c.additionalEndSameRsc) || (c.actsL3Relay && c.otherEndRequested)
+
+@[req "REQ-24554-7.2.3.2-012" "REQ-24554-7.2.3.2-013" "REQ-24554-7.2.3.2-014"]
+def mayAddEndUe (c : ModCtx) : Bool :=
+  c.linkExists && (c.actsL3End || c.actsL3Relay) && endUeReason c
 
 /-- A UE not relaying on the link first looks for a matching QoS flow and derives the
 parameters and PQFIs only for unmatched ones. -/
 @[req "REQ-24554-7.2.3.2-017" "REQ-24554-7.2.3.2-018"]
 def newFlowsNeeded (relaying : Bool) (p : Profile) (wanted : List Flow) : List Flow :=
-  if relaying then []
+  if relaying then wanted
   else wanted.filter fun f => !p.any fun g => g.qos == f.qos
 
 /-! ## The request -/
@@ -163,44 +176,60 @@ def addFlowsRequest (c : SharedCtx) (fs : List Flow) (rules : Bool) : ModRequest
 theorem addFlows_endInfo (c : SharedCtx) (fs : List Flow) (r : Bool) :
     (addFlowsRequest c fs r).info = endInfoOf c := rfl
 
-@[req "REQ-24554-7.2.3.2-027" "REQ-24554-7.2.3.2-028" "REQ-24554-7.2.3.2-029"
-  "REQ-24554-7.2.3.2-030"]
-theorem endInfo_relay_target (c : SharedCtx) (h : c.role = .relayU2u)
-    (t : c.onTargetSide = true) : (endInfoOf c).targetMay = true ∧
-      (endInfoOf c).layer2IdMay = false := by
-  simp [endInfoOf, h, t]
+/-- Who may name the target end UE and its layer-2 ID in a request about QoS flows. -/
+@[req "REQ-24554-7.2.3.2-027" "REQ-24554-7.2.3.2-028" "REQ-24554-7.2.3.2-029"]
+theorem addFlows_target_may (c : SharedCtx) (fs : List Flow) (r : Bool) :
+    (addFlowsRequest c fs r).info.targetMay =
+      ((c.role == .sourceEnd && !c.onTargetSide && c.onlyOne) ||
+        (c.role == .relayU2u && c.onTargetSide)) ∧
+    (addFlowsRequest c fs r).info.layer2IdMay = (c.role == .sourceEnd && !c.onTargetSide) :=
+  ⟨rfl, rfl⟩
+
+/-- Only the relay towards the target end UE adds the source MAC address, to provide it. -/
+@[req "REQ-24554-7.2.3.2-030"]
+theorem addFlows_mac (c : SharedCtx) (fs : List Flow) (r : Bool) :
+    (addFlowsRequest c fs r).info.mac =
+      (c.ethernet && c.role == .relayU2u && c.onTargetSide && c.layer3 && c.provideMac) := rfl
 
 @[req "REQ-24554-7.2.3.2-031" "REQ-24554-7.2.3.2-032" "REQ-24554-7.2.3.2-033"
   "REQ-24554-7.2.3.2-034"]
 def modifyQosRequest (c : SharedCtx) (fs : List Flow) (rules : Bool) : ModRequest :=
-  { operation := some (.modifyQos fs), flows := fs, rules, info := endInfoOf c }
+  { operation := some (.modifyQos fs), flows := fs, rules,
+    info := { endInfoOf c with mac := false } }
 
 @[req "REQ-24554-7.2.3.2-035" "REQ-24554-7.2.3.2-036" "REQ-24554-7.2.3.2-037"
   "REQ-24554-7.2.3.2-038"]
 theorem modifyQos_endInfo (c : SharedCtx) (fs : List Flow) (r : Bool) :
-    (modifyQosRequest c fs r).info = endInfoOf c := rfl
+    (modifyQosRequest c fs r).info = { endInfoOf c with mac := false } := rfl
 
 @[req "REQ-24554-7.2.3.2-039" "REQ-24554-7.2.3.2-040" "REQ-24554-7.2.3.2-041"]
-theorem endInfo_source_side (c : SharedCtx) (h : c.role = .sourceEnd)
-    (t : c.onTargetSide = false) : (endInfoOf c).layer2IdMay = true ∧
-      (endInfoOf c).sourceShall = false := by
-  simp [endInfoOf, h, t]
+theorem modifyQos_target_may (c : SharedCtx) (fs : List Flow) (r : Bool) :
+    (modifyQosRequest c fs r).info.targetMay =
+      ((c.role == .sourceEnd && !c.onTargetSide && c.onlyOne) ||
+        (c.role == .relayU2u && c.onTargetSide)) ∧
+    (modifyQosRequest c fs r).info.layer2IdMay = (c.role == .sourceEnd && !c.onTargetSide) :=
+  ⟨rfl, rfl⟩
 
 @[req "REQ-24554-7.2.3.2-042" "REQ-24554-7.2.3.2-043" "REQ-24554-7.2.3.2-044"
   "REQ-24554-7.2.3.2-045"]
 def associateRequest (c : SharedCtx) (cs : List (Nat × Nat)) (fs : List Flow) (rules : Bool) :
     ModRequest :=
-  { operation := some (.associateApps cs), flows := fs, rules, info := endInfoOf c }
+  { operation := some (.associateApps cs), flows := fs, rules,
+    info := { endInfoOf c with mac := false } }
 
 @[req "REQ-24554-7.2.3.2-046" "REQ-24554-7.2.3.2-047" "REQ-24554-7.2.3.2-048"
   "REQ-24554-7.2.3.2-049"]
 theorem associate_endInfo (c : SharedCtx) (cs : List (Nat × Nat)) (fs : List Flow) (r : Bool) :
-    (associateRequest c cs fs r).info = endInfoOf c := rfl
+    (associateRequest c cs fs r).info = { endInfoOf c with mac := false } := rfl
 
 @[req "REQ-24554-7.2.3.2-050" "REQ-24554-7.2.3.2-051" "REQ-24554-7.2.3.2-052"]
-theorem endInfo_target_one (c : SharedCtx) (h : c.role = .sourceEnd)
-    (t : c.onTargetSide = false) (o : c.onlyOne = true) : (endInfoOf c).targetMay = true := by
-  simp [endInfoOf, h, t, o]
+theorem associate_target_may (c : SharedCtx) (cs : List (Nat × Nat)) (fs : List Flow)
+    (r : Bool) :
+    (associateRequest c cs fs r).info.targetMay =
+      ((c.role == .sourceEnd && !c.onTargetSide && c.onlyOne) ||
+        (c.role == .relayU2u && c.onTargetSide)) ∧
+    (associateRequest c cs fs r).info.layer2IdMay =
+      (c.role == .sourceEnd && !c.onTargetSide) := ⟨rfl, rfl⟩
 
 @[req "REQ-24554-7.2.3.2-053" "REQ-24554-7.2.3.2-054" "REQ-24554-7.2.3.2-055"]
 def removeAppsRequest (cs : List (Nat × Nat)) (fs : List Flow) : ModRequest :=
@@ -229,23 +258,27 @@ def targetMacNeeded (ethernet relay sourceSide : Bool) : Bool := ethernet && rel
 
 @[req "REQ-24554-7.2.3.2-070" "REQ-24554-7.2.3.2-071" "REQ-24554-7.2.3.2-072"]
 theorem addEndUeL3_optional_items (c : SharedCtx) (fs : List Flow) (r : Bool) :
-    (addEndUeL3Request c fs r).flows = fs ∧ (addEndUeL3Request c fs r).rules = r := ⟨rfl, rfl⟩
+    (addEndUeL3Request c fs r).flows = fs ∧ (addEndUeL3Request c fs r).rules = r ∧
+    (addEndUeL3Request c fs r).info.layer2IdMay = (c.role == .sourceEnd && !c.onTargetSide) :=
+  ⟨rfl, rfl, rfl⟩
 
 @[req "REQ-24554-7.2.3.2-073" "REQ-24554-7.2.3.2-074" "REQ-24554-7.2.3.2-075"
   "REQ-24554-7.2.3.2-076"]
 def addEndUeL2Request (c : SharedCtx) : ModRequest :=
   { operation := some .addEndUeL2,
-    info := { targetShall := c.role == .sourceEnd || c.role == .relayU2u,
+    info := { targetShall := c.role == .sourceEnd || (c.role == .relayU2u && c.onTargetSide),
               sourceShall := c.role == .relayU2u && c.onTargetSide } }
 
+/-- A source end UE waits for its ongoing procedure with the relay to complete. -/
 @[req "REQ-24554-7.2.3.2-077" "REQ-24554-7.2.3.2-078"]
-def mayAddEndUeL2 (c : ModCtx) : Bool := c.sourceEnd && !c.ongoingWithRelay
+def mayAddEndUeL2 (c : ModCtx) : Bool := !(c.sourceEnd && c.ongoingWithRelay)
 
 @[req "REQ-24554-7.2.3.2-079" "REQ-24554-7.2.3.2-080" "REQ-24554-7.2.3.2-081"
   "REQ-24554-7.2.3.2-082"]
 def releaseEndUeRequest (c : SharedCtx) : ModRequest :=
   { operation := some .removeEndUeL3,
-    info := { sourceShall := c.role == .relayU2u, targetShall := c.role == .sourceEnd } }
+    info := { sourceShall := c.role == .relayU2u,
+              targetShall := c.role == .sourceEnd || c.role == .targetEnd } }
 
 /-- The layer-3 relay reselection request of a source end UE. -/
 @[req "REQ-24554-7.2.3.2-083" "REQ-24554-7.2.3.2-084" "REQ-24554-7.2.3.2-085"
@@ -260,22 +293,31 @@ def reselectionFromSource (relays l2Ids : List Nat) (ip : Nat) (ipUsed : Bool) :
   { reselection := true, relayIds := relays, relayL2Ids := l2Ids,
     sourceIp := if ipUsed then some ip else none }
 
-@[req "REQ-24554-7.2.3.2-091" "REQ-24554-7.2.3.2-092"]
+/-- The relay sends one reselection request per target address. -/
+@[req "REQ-24554-7.2.3.2-092"]
 def relayForwardsReselection (r : ModRequest) (targetAddresses : List Nat) : List ModRequest :=
   targetAddresses.map fun a => { r with targetIps := [a] }
 
-@[req "REQ-24554-7.2.3.2-092"]
-theorem relayForwards_per_address (r : ModRequest) (l : List Nat) :
-    (relayForwardsReselection r l).length = l.length := by simp [relayForwardsReselection]
+@[req "REQ-24554-7.2.3.2-091"]
+theorem relayForwards_keeps_l2Ids (r : ModRequest) (l : List Nat) :
+    (relayForwardsReselection r l).length = l.length ∧
+    ∀ x ∈ relayForwardsReselection r l, x.relayL2Ids = r.relayL2Ids := by
+  refine ⟨by simp [relayForwardsReselection], fun x hx => ?_⟩
+  simp only [relayForwardsReselection, List.mem_map] at hx
+  obtain ⟨_, _, rfl⟩ := hx
+  rfl
 
 @[req "REQ-24554-7.2.3.2-093" "REQ-24554-7.2.3.2-094" "REQ-24554-7.2.3.2-095"
   "REQ-24554-7.2.3.2-096"]
 def reselectionL2Request (relays l2Ids : List Nat) : ModRequest :=
   { reselection := true, relayIds := relays, relayL2Ids := l2Ids, newMsbKnrpId := true }
 
+@[req "REQ-24554-7.2.3.2-097"]
+theorem reselectionL2_l2Ids (r l : List Nat) : (reselectionL2Request r l).relayL2Ids = l := rfl
+
 /-- A reselection request carries an operation code other than the reserved one; the
 receiver ignores it. -/
-@[req "REQ-24554-7.2.3.2-097" "REQ-24554-7.2.3.2-098" "REQ-24554-7.2.3.3-031"]
+@[req "REQ-24554-7.2.3.2-098" "REQ-24554-7.2.3.3-031"]
 def effectiveOperation (r : ModRequest) : Option Operation :=
   if r.reselection then none else r.operation
 
@@ -297,7 +339,10 @@ structure ModAccept where
   reselection : Bool := false
   newRelayId : Option Nat := none
   initiatorIp : Option Nat := none
+  /-- The target's IP address to be used with the newly selected relay. -/
   targetIp : Option Nat := none
+  /-- The target's IP address, named by a relay. -/
+  targetCurrentIp : Option Nat := none
   newLsbKnrpId : Bool := false
   deriving Repr, DecidableEq
 
@@ -330,10 +375,12 @@ def applyAccepted (p : Profile) (o : Operation) : Profile × List Nat :=
 def addEndUeSteps (isRelay : Bool) : List RelayStep :=
   if isRelay then [.modifyToAddTarget, .acceptModification] else [.acceptModification]
 
+/-- A target end UE names both end UEs and a changed MAC address; a relay names the target
+end UE and always gives its MAC address. -/
 @[req "REQ-24554-7.2.3.3-014" "REQ-24554-7.2.3.3-015" "REQ-24554-7.2.3.3-016"
   "REQ-24554-7.2.3.3-018"]
-def addEndUeAccept (ethernet macChanged : Bool) : EndInfo :=
-  { sourceShall := true, targetShall := true, mac := ethernet && macChanged }
+def addEndUeAccept (relay ethernet macChanged : Bool) : EndInfo :=
+  { sourceShall := !relay, targetShall := true, mac := ethernet && (relay || macChanged) }
 
 @[req "REQ-24554-7.2.3.3-017" "REQ-24554-7.2.3.3-019" "REQ-24554-7.2.3.3-020"]
 def addEndUeExtras (ip : Option Nat) (dataIp : Bool) (flows : List Flow) (rules : Bool) :
@@ -341,7 +388,7 @@ def addEndUeExtras (ip : Option Nat) (dataIp : Bool) (flows : List Flow) (rules 
 
 @[req "REQ-24554-7.2.3.3-023" "REQ-24554-7.2.3.3-024"]
 def addEndUeL2Accept (relay : Bool) : EndInfo :=
-  { sourceShall := relay, targetShall := true }
+  { sourceShall := !relay, targetShall := true }
 
 /-- Releasing communication with one end UE: the relay may release the other link or just
 remove its flows. -/
@@ -365,13 +412,18 @@ def reselectionAccept (relay : Nat) (initiatorIp targetIp : Nat) (ipUsed : Bool)
   { reselection := true, newRelayId := some relay, initiatorIp := some initiatorIp,
     targetIp := if ipUsed then some targetIp else none }
 
-@[req "REQ-24554-7.2.3.3-038" "REQ-24554-7.2.3.3-039" "REQ-24554-7.2.3.3-040"
-  "REQ-24554-7.2.3.3-041"]
+@[req "REQ-24554-7.2.3.3-038"]
 theorem reselectionAccept_target_ip (relay a b : Nat) :
     (reselectionAccept relay a b true).targetIp = some b := rfl
 
-@[req "REQ-24554-7.2.3.3-042" "REQ-24554-7.2.3.3-043" "REQ-24554-7.2.3.3-044"
-  "REQ-24554-7.2.3.3-045"]
+/-- The relay's accept to the source end UE, sent after the target's. -/
+@[req "REQ-24554-7.2.3.3-039" "REQ-24554-7.2.3.3-040" "REQ-24554-7.2.3.3-041"
+  "REQ-24554-7.2.3.3-042"]
+def reselectionAcceptRelay (relay : Nat) (currentIp newIp : Nat) (ipUsed : Bool) : ModAccept :=
+  { reselection := true, newRelayId := some relay, targetCurrentIp := some currentIp,
+    targetIp := if ipUsed then some newIp else none }
+
+@[req "REQ-24554-7.2.3.3-043" "REQ-24554-7.2.3.3-044" "REQ-24554-7.2.3.3-045"]
 def reselectionAcceptL2 (relay : Nat) : ModAccept :=
   { reselection := true, newRelayId := some relay, newLsbKnrpId := true }
 
@@ -406,11 +458,16 @@ flows. -/
 def onModAccept (s : Supervision) (p : Profile) (o : Operation) :
     Supervision × Profile × List Nat := (s.stop, applyAccepted p o)
 
-/-- A layer-3 relay answers the source end UE once the target end UE accepted. -/
+/-- A layer-3 relay answers the source end UE once the target end UE accepted: with an
+establishment accept for an added end UE, with a modification accept for a change of QoS
+flows. -/
 @[req "REQ-24554-7.2.3.4-004" "REQ-24554-7.2.3.4-005"]
-def relayAnswersSource (isL3Relay addedEndUe : Bool) : Option String :=
+def relayAnswersSource (isL3Relay : Bool) (o : Operation) : Option String :=
   if isL3Relay then
-    some (if addedEndUe then "establishment accept" else "modification accept")
+    match o with
+    | .addEndUeL3 => some "establishment accept"
+    | .addFlows _ | .modifyQos _ | .removeFlows _ => some "modification accept"
+    | _ => none
   else none
 
 /-- After a relay reselection the source end UE links to the new relay and, at layer 3,
@@ -426,11 +483,11 @@ structure ModAck where
   sourceIp : Option Nat := none
   deriving Repr, DecidableEq
 
-@[req "REQ-24554-7.2.3.4-008" "REQ-24554-7.2.3.4-009"]
+@[req "REQ-24554-7.2.3.4-008"]
 def ackFromSource (newSourceIp targetIp : Nat) (ipUsed : Bool) : ModAck :=
   if ipUsed then { sourceIpNewRelay := some newSourceIp, targetIp := some targetIp } else {}
 
-@[req "REQ-24554-7.2.3.4-010"]
+@[req "REQ-24554-7.2.3.4-009" "REQ-24554-7.2.3.4-010"]
 def ackFromRelay (newSourceIp oldSourceIp : Nat) (ipUsed : Bool) : ModAck :=
   if ipUsed then { sourceIpNewRelay := some newSourceIp, sourceIp := some oldSourceIp } else {}
 
@@ -458,12 +515,15 @@ structure ModRejectCtx where
   duplicateMac : Bool := false
   endUeRejected : Bool := false
   otherFailure : Bool := false
+  /-- LADN PDU session of a relay outside the service area, or refused with cause #46. -/
+  ladnUnavailable : Bool := false
   deriving Repr, DecidableEq
 
 @[req "REQ-24554-7.2.3.5-001" "REQ-24554-7.2.3.5-002" "REQ-24554-7.2.3.5-003"
   "REQ-24554-7.2.3.5-004"]
 def modPolicyCause (c : ModRejectCtx) : Option Cause :=
   if c.notAllowed then some .requiredServiceNotAllowed
+  else if c.ladnUnavailable then some .protocolErrorUnspecified
   else if c.congested then some .lackOfResources
   else none
 
@@ -480,19 +540,28 @@ another cause (see ambiguities.md). -/
 @[req "REQ-24554-7.2.3.5-007"]
 def lackOfCapabilitiesCode : UInt8 := 16
 
-@[req "REQ-24554-7.2.3.5-009" "REQ-24554-7.2.3.5-012" "REQ-24554-7.2.3.5-015"
-  "REQ-24554-7.2.3.5-017"]
+@[req "REQ-24554-7.2.3.5-009" "REQ-24554-7.2.3.5-012"]
 def modOtherCause (c : ModRejectCtx) : Option Cause :=
   if c.endUeRejected then some .endUeFailure
   else if c.duplicateMac then some .macNotUnique
   else if c.otherFailure then some .protocolErrorUnspecified
   else none
 
-@[req "REQ-24554-7.2.3.5-016" "REQ-24554-7.2.3.5-018" "REQ-24554-7.2.3.5-019"]
+@[req "REQ-24554-7.2.3.5-015" "REQ-24554-7.2.3.5-017" "REQ-24554-7.2.3.5-018"]
+theorem duplicate_mac_cause (c : ModRejectCtx) (h : c.duplicateMac = true)
+    (n : c.endUeRejected = false) : modOtherCause c = some .macNotUnique := by
+  simp [modOtherCause, h, n]
+
+/-- After releasing the other link for a duplicate MAC address the source is told #111. -/
+@[req "REQ-24554-7.2.3.5-016" "REQ-24554-7.2.3.5-019"]
 def modMacFollowUp : Cause := .protocolErrorUnspecified
 
-/-- Extra information elements of the reject. -/
-@[req "REQ-24554-7.2.3.5-008" "REQ-24554-7.2.3.5-010" "REQ-24554-7.2.3.5-011"]
+/-- A target end UE may name the source end UE in its reject. -/
+@[req "REQ-24554-7.2.3.5-008"]
+def targetEndRejectDetails (cause : Cause) : Reject := { cause, sourceEndInfo := true }
+
+/-- Extra information elements of the relay's reject. -/
+@[req "REQ-24554-7.2.3.5-010" "REQ-24554-7.2.3.5-011"]
 def modRejectDetails (received : Cause) : Reject :=
   { cause := .endUeFailure, endUeFailureCause := some received, targetEndInfo := true }
 

@@ -89,6 +89,7 @@ def overlapsReservation (pStep pTx cResel age extra y m p : Nat) : Bool :=
 
 /-- A candidate with what the UE knows of it: whether an unmonitored subframe hits it, and by
 how much the RSRP of each overlapping reservation is above its threshold `Th_{a,b}` (dB). -/
+@[req "REQ-36213-14.1.1.6-027"]
 structure Candidate where
   resource : Nat × Nat
   unmonitored : Bool

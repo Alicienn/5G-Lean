@@ -219,7 +219,13 @@ def targetEndL2IdOf (c : InitCtx) (s : Sources) : Option Nat :=
   if c.initiator == .sourceEnd then s.previousEndL2Id else none
 
 @[req "REQ-24554-7.2.2.2-032"]
-def keyContainerIncluded (p : Policy) (optIn : Bool) : Bool := p != .notNeeded || optIn
+def keyContainerIncluded (c : InitCtx) (p : Policy) (optIn : Bool) : Bool :=
+  !(c.u2n || (c.u2u && c.networkAssisted)) && (p != .notNeeded || optIn)
+
+/-- A link to a UE-to-network relay, or a network assisted end UE link, never carries the key
+establishment information container. -/
+theorem no_key_container_u2n (c : InitCtx) (p : Policy) (o : Bool) (h : c.u2n = true) :
+    keyContainerIncluded c p o = false := by simp [keyContainerIncluded, h]
 
 /-- Nonce_1: plain links, or relay links secured over the control plane. -/
 @[req "REQ-24554-7.2.2.2-033" "REQ-24554-7.2.2.2-034"]
@@ -304,10 +310,13 @@ theorem suci_imei_exclusive (c : InitCtx) : ¬ (sendsSuci c = true ∧ sendsImei
 
 @[req "REQ-24554-7.2.2.2-064" "REQ-24554-7.2.2.2-065" "REQ-24554-7.2.2.2-066"]
 def userSecurityKeyIdIncluded (c : InitCtx) : Bool :=
-  (c.u2n || c.initiator == .sourceEnd) && c.hasUpPruk
+  ((c.u2n || c.initiator == .sourceEnd) &&
+    ((c.userPlane && c.hasUpPruk) || (c.controlPlane && c.hasCpPruk))) ||
+  (c.ranging && c.hasSlpk)
 
 @[req "REQ-24554-7.2.2.2-067"]
-def hplmnIdIncluded (c : InitCtx) : Bool := userSecurityKeyIdIncluded c && c.upPrukNotNai
+def hplmnIdIncluded (c : InitCtx) : Bool :=
+  (c.u2n || c.initiator == .sourceEnd) && c.userPlane && c.hasUpPruk && c.upPrukNotNai
 
 @[req "REQ-24554-7.2.2.2-068" "REQ-24554-7.2.2.2-069"]
 def micIncluded (c : InitCtx) : Bool := (c.u2n || c.u2u || c.ranging) && c.hasDuik
@@ -323,7 +332,7 @@ def buildRequest (c : InitCtx) (s : Sources) : Request :=
     targetUserInfo := targetUserInfoOf s
     relayUserInfo := relayUserInfoOf c s
     targetEndL2Id := targetEndL2IdOf c s
-    keyContainer := keyContainerIncluded p false
+    keyContainer := keyContainerIncluded c p false
     nonce1 := nonce1Included c
     knrpFreshness1 := knrpFreshnessIncluded c
     kslpFreshness1 := kslpFreshnessIncluded c
@@ -342,7 +351,7 @@ def buildRequest (c : InitCtx) (s : Sources) : Request :=
 /-- A remote UE not using an emergency service code protects its signalling. -/
 theorem remote_request_protected (c : InitCtx) (s : Sources) (h : c.u2n = true)
     (e : c.emergencyRsc = false) :
-    (buildRequest c s).integrityPolicy = .required ∧ (buildRequest c s).keyContainer = true := by
+    (buildRequest c s).integrityPolicy = .required ∧ (buildRequest c s).keyContainer = false := by
   simp [buildRequest, integrityPolicyOf, keyContainerIncluded, h, e]
 
 /-- The request goes to the lower layers with the source and destination layer-2 IDs. -/

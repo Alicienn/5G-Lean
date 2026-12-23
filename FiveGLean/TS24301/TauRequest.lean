@@ -330,7 +330,6 @@ def oldGutiCaseZd (h : IdHold) : TauGuti :=
     additionalGuti := h.validGuti }
 
 /-- The EPS bearer context status IE may be included in EMM-IDLE mode. -/
-@[req "REQ-24301-5.5.3.2.2-069"]
 def mayIncludeBearerStatus (idle : Bool) : Bool := idle
 
 /-- The EPS bearer context status IE is mandatory after local deactivation due to an inter-system

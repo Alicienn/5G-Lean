@@ -92,7 +92,7 @@ def reportElements (timeZoneAsked : Bool) (zone : String) (monitoringInIdr : Boo
   (if timeZoneAsked then some zone else none, if monitoringInIdr then reports else [])
 
 /-- Monitoring configuration status for every requested event. -/
-@[req "REQ-29272-5.2.2.1.1-043" "REQ-29272-5.2.2.1.1-044" "REQ-29272-5.2.2.1.1-045"]
+@[req "REQ-29272-5.2.2.1.1-043" "REQ-29272-5.2.2.1.1-044"]
 def monitoringStatus (requested : List Nat) (ok : Nat → Bool) : List (Nat × Bool) :=
   requested.map fun e => (e, ok e)
 

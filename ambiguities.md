@@ -6973,6 +6973,50 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
 
+### AMB-2430201: TS 24.302 ePDG selection has no rule for a UE that is neither attached via 3GPP nor using WLAN
+
+- **TS / clause**: TS 24.302, clause 7.2.1.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: In a visited country, with selection information provisioned, the rules cover a UE attached to a PLMN via 3GPP access and a UE using a WLAN. A UE in neither situation is not covered.
+- **Interpretation chosen**: The model returns an explicit `unspecified` result and states it as a theorem (`gap_without_wlan`).
+- **Alternatives**: Fall back to the Home ePDG identifier or to the Operator Identifier FQDN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.EpdgSelection.select`
+
+### AMB-2430202: TS 24.302 annex J writes the emergency number replacement field in two label orders
+
+- **TS / clause**: TS 24.302, annex J.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: The positive case reads "<emergency-type>.<emergency-number>.sos..." and the negative case "<emergency-number>.<emergency-type>.sos...". The base domain is also written "pub.3gppnework.org".
+- **Interpretation chosen**: The model keeps a record as a number and a type and does not fix the label order.
+- **Alternatives**: Either order, as TS 23.003 defines it.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.EmergencyNumbers.afterDns`
+
+### AMB-2430203: TS 24.302 multi-connection emergency clause also answers SCM_REQUEST
+
+- **TS / clause**: TS 24.302, clause 6.4.3.5.3A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: In the multi-connection mode emergency clause, a request with SCM_REQUEST is answered by SCM_RESPONSE carrying TWAG control plane addresses, which a single-connection mode UE does not use (it needs the user plane MAC address).
+- **Interpretation chosen**: The model follows clause 6.4.3.5.2A for SCM and uses control plane addresses for MCM only.
+- **Alternatives**: Send control plane addresses to an SCM UE as written.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.TwanMessages.emergency`
+
+### AMB-2430204: TS 24.302 does not say which TFT error wins when several apply
+
+- **TS / clause**: TS 24.302, clauses 7.2.7.3.3 and 7.2.7.3.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Four groups of checks give four error types, without an order between them.
+- **Interpretation chosen**: Syntax of the operation, then semantics of the operation, then duplicate identifiers, then the checks on the resulting TFT (conflicts, uplink filter, precedence, reserved identifier).
+- **Alternatives**: Any other order; an implementation may report another of the applicable errors.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.Tft.modify`, `FiveGLean.TS24302.Tft.establish`
+
 ### AMB-2450201: TS 24.502 averaging window for delay critical GBR
 
 - **TS / clause**: TS 24.502, clause 9.3.1.1
@@ -7005,6 +7049,123 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: Terminate in both cases.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24502.N3an.resolveChoice`
+
+### AMB-2650101: downlink names in uplink clauses
+
+- **TS / clause**: TS 26.501, clauses 6.2.2, 6.9.8 and 6.9.9
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: REQ-26501-6.2.2.2-006 and REQ-26501-6.2.2.3-004 name the 5GMSd Application Provider for an uplink session, and REQ-26501-6.9.8-002 and REQ-26501-6.9.9-006 name the Media Player where the uplink function is the Media Streamer.
+- **Interpretation chosen**: the uplink entity is meant.
+- **Alternatives**: reading them as downlink behaviour, which the clause titles exclude.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26501.applyOp, FiveGLean.TS26501.uplinkAdapt, FiveGLean.TS26501.uplinkRate
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2650102: wrong references in the data reporting procedures
+
+- **TS / clause**: TS 26.501, clauses 4.7.2.5, 5.11.2B and 6.8.2B
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: REQ-26501-5.11.2B-001 cites figure 5.10.2B-1 for 5.11.2B-1, REQ-26501-6.8.2B-001 cites the downlink configuration clause 5.11.2A for the uplink client, and the table of clause 4.7.2.5 is numbered 4.7.2.4-1.
+- **Interpretation chosen**: the figure, table and clause of the same procedure.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26501.submit, FiveGLean.TS26501.mandatory
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651201: deprecated ingest identifier identical to the current one
+
+- **TS / clause**: TS 26.512, clause 8.2
+- **Version**: 19.3.0
+- **Kind**: spec error
+- **Issue**: REQ-26512-8.2-001 names `urn:3gpp:5gms:content-protocol:http-pull` and a deprecated value that differs from it only by zero-width characters.
+- **Interpretation chosen**: a single identifier.
+- **Alternatives**: a second identifier with another name, which the text does not give.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.ingestProtocol
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651202: Media Entry Point when the Service URL omits it
+
+- **TS / clause**: TS 26.512, clauses 4.8.3.3 and 12.4
+- **Version**: 19.3.0
+- **Kind**: contradiction
+- **Issue**: REQ-26512-4.8.3.3-004 says the Media Session Handler selects an entry point of the Service Access Information when `media-entry-point` is omitted; clause 12.4 describes the omission as leaving the application with media session handling only.
+- **Interpretation chosen**: clause 4.8.3.3, the handler selects an entry point.
+- **Alternatives**: start no Media Stream Handler.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.launch, FiveGLean.TS26512.entryUrl
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651203: descriptions of pause and seek
+
+- **TS / clause**: TS 26.512, clauses 13.2.3.6 and 13.2.3.7
+- **Version**: 19.3.0
+- **Kind**: spec error
+- **Issue**: REQ-26512-13.2.3.6-001 says an application may use `pause()` to play back media, and REQ-26512-13.2.3.7-002 says it may use `seek()` to initiate playback.
+- **Interpretation chosen**: the actions of each method: `pause` leaves the PAUSED state, `seek` pauses and then invokes `play`.
+- **Alternatives**: reading the sentences literally, which contradicts the state table.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.playerStep
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651204: IP address term of the signed URL token
+
+- **TS / clause**: TS 26.512, clause 7.6.4.5
+- **Version**: 19.3.0
+- **Kind**: contradiction
+- **Issue**: the token production always shows the `ipAddressName=ue_public_ip_address` term, while the prose includes the address only when `useIPAddress` is true.
+- **Interpretation chosen**: the term is present only when `useIPAddress` is true.
+- **Alternatives**: an empty address in the term otherwise.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.tokenInput
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651205: undefined affinity groups
+
+- **TS / clause**: TS 26.512, clause 7.6.4.8
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: distribution configurations with different `affinityGroup` values, including those that are not defined, should not be deployed together; it is unclear whether two undefined values are different.
+- **Interpretation chosen**: two undefined values are equal, so only an unequal pair is separated.
+- **Alternatives**: every undefined value differs from every other.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.shouldSeparate
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651206: wrong clause references in the M3 publishing procedures
+
+- **TS / clause**: TS 26.512, clauses 4.5.5.1, 4.5.5.6 and 4.5.5.7
+- **Version**: 19.3.0
+- **Kind**: spec error
+- **Issue**: REQ-26512-4.5.5.1-001 refers to clause 4.3.3 for publishing provisioning (4.3.3A), REQ-26512-4.5.5.6-005 to clause 4.5.3.3 (4.5.5.3) and REQ-26512-4.5.5.7-006 to clause 4.5.4.8 (4.5.5.8).
+- **Interpretation chosen**: the clause of the publishing procedures.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.M3.step
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651207: destroying a referenced Content Hosting Configuration
+
+- **TS / clause**: TS 26.512, clause 9.4.2
+- **Version**: 19.3.0
+- **Kind**: omission
+- **Issue**: the operation table says destroying a referenced Content Hosting Configuration is an error, but the procedure of clause 4.5.4.6 does not mention it and no status code is given.
+- **Interpretation chosen**: the request is refused with 409 (the status code is our choice).
+- **Alternatives**: allow it and leave a dangling reference.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.M3.step
+- **Status**: open
+- **Decided by**: author, 2026-12-23
 
 ## AMB-2455401
 
@@ -7059,6 +7220,70 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: The literal disjunction.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.hopsLeft`
+
+## AMB-2455407
+
+- **TS / clause**: TS 24.554 clause 7.2.2.5
+- **Issue**: A relay that has reached the maximum number of retransmissions "may send" a reject "with the appropriate PC5 signalling protocol cause value", and the next sentence requires cause #20 with the failure cause #13 received from the target end UE.
+- **Interpretation chosen**: Cause #20 with the received failure cause; only the sending is optional.
+- **Alternatives**: a cause chosen freely by the relay.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.relayedRejectAfterRetries`
+
+## AMB-2455408
+
+- **TS / clause**: TS 24.554 clause 7.2.6.5.1
+- **Issue**: The release request is retransmitted on T5087 expiry if its cause "was not #4 ... or not #5", a disjunction that is always true.
+- **Interpretation chosen**: Retransmit when the cause is neither #4 nor #5, the complement of the previous sentence.
+- **Alternatives**: none that makes the two sentences consistent.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.onT5087`
+
+## AMB-2455409
+
+- **TS / clause**: TS 24.554 clauses 7.2.10.3 and 7.2.10.5
+- **Issue**: The target checks that its UE signalling security policy was not altered in the SECURITY MODE COMMAND, but no cause value is given for an altered policy.
+- **Interpretation chosen**: #8 "UE security capabilities mismatch", as for altered security capabilities.
+- **Alternatives**: #10 "UE PC5 unicast signalling security policy mismatch" or #111.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.checkCommand`
+
+## AMB-2455410
+
+- **TS / clause**: TS 24.554 clause 7.2.3.5
+- **Issue**: The modification reject names "required service not allowed" with cause #6 in one sentence and #11 in another; table 11.3.8.1 gives it value 11, and 6 is "authentication failure".
+- **Interpretation chosen**: Value 11, as in the table.
+- **Alternatives**: value 6 as written in the first sentence.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.modPolicyCause`
+
+## AMB-2455411
+
+- **TS / clause**: TS 24.554 clauses 6.2.2.4 and 6.2.3.4
+- **Issue**: The UE is to discard an announce response unless its transaction ID matches a request with the command set to "announce", which read literally discards the answer to a "metadata_update" request.
+- **Interpretation chosen**: A response to a metadata update is processed like any other.
+- **Alternatives**: the literal reading.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Discovery.onAnnounceResponse`
+
+## AMB-2455412
+
+- **TS / clause**: TS 24.554 clauses 8.2.10.2.2.2 and 8.2.10.2.2.4
+- **Issue**: For relay UE parameters the UE stops T5095 and starts T5081, which is the link modification timer, while the request is repeated on expiry of T5095. The same clause 8.2.10.2.2.2 also reads "when the ... security parameters for 5G ProSe UE-to-network relay UE and the UE is in NG-RAN coverage".
+- **Interpretation chosen**: T5095 is started, as T5079 is in clause 8.2.12.2.2.4, and the trigger is that the UE has no parameters.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Relay.onParamAccept`, `FiveGLean.TS24554.Relay.shouldRequest`
+
+## AMB-2455413
+
+- **TS / clause**: TS 24.554 clauses 8.2.10.2.3.5 and 11.6.2.20
+- **Issue**: The PRUK reject uses cause "#1 UE authorization failure", while table 11.6.2.20.1 gives "UE authorization failure" the value 3 and leaves 1 unused.
+- **Interpretation chosen**: Value 3, as in the table.
+- **Alternatives**: value 1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Relay.handlePruk`
+
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -7554,6 +7779,23 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
 
+### AMB-3110201: TS 31.102 files under DF_TELECOM that are read without the PIN
+
+- **TS / clause**: TS 31.102, clause 6.4 against the access conditions of clauses 4.5.5, 4.5.6, 4.5.7 and 4.6.1.3
+- **Version**: 19.7.0
+- **Kind**: contradiction
+- **Issue**: clause 6.4 says "For access to DF_TELECOM the PIN shall be verified."
+  (REQ-31102-6.4-002), yet EF_ARR, EF_ICE_DN, EF_ICE_FF and EF_ICE_graphics, all below DF_TELECOM, have
+  the condition "READ ALWAYS".
+- **Interpretation chosen**: the condition of each file is kept. The ICE files are meant to be read
+  without the PIN by first responders, and EF_ARR holds access rules that a terminal needs first.
+- **Alternatives**: require the PIN for every file below DF_TELECOM.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS31102.accessTable`,
+  `FiveGLean.TS31102.telecom_read_conditions`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-3613301: comparison signs lost in the TS 36.133 mapping and accuracy tables
 
 - **TS / clause**: TS 36.133, clauses 7.2.2 and 9.1
@@ -7945,6 +8187,71 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 
 ## AMB 38133 (TS 38.133 RRM)
 
+### AMB-3810201: EIS spherical coverage percentile is stated on the CCDF
+
+- **TS / clause**: TS 38.101-2, clause 7.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: imprecision
+- **Issue**: The EIS spherical coverage tables give a percentile of the CCDF of the EIS, while the EIRP tables give a percentile of the CDF. The text does not restate which side of the distribution must meet the level.
+- **Interpretation chosen**: the `p`-th percentile of the CCDF is read as the `(100 − p)`-th percentile of the CDF, so that at least `p` % of the sphere reaches the level.
+- **Alternatives**: the same percentile of the CDF, which would ask much less of the sphere.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.eisCdfPercentile`, `FiveGLean.TS38101FR2.eisSphericalMet`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810202: No uplink allocation for band n259 in the sensitivity configuration
+
+- **TS / clause**: TS 38.101-2, Table 7.3.2.1-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: Table 7.3.2.1-2 has no row for n259, although a reference sensitivity is stated for that band.
+- **Interpretation chosen**: n259 uses the uplink resource blocks of the other FR2-1 bands.
+- **Alternatives**: the sensitivity requirement of n259 cannot be verified.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.ulRbs`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810203: Edge allocations may reduce less than inner ones for DFT-s-OFDM 64 QAM
+
+- **TS / clause**: TS 38.101-2, Tables 6.2.2.3-2b and 6.2.2.3-2c
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: imprecision
+- **Issue**: For DFT-s-OFDM 64 QAM in FR2-2 with channels of 400 MHz or more, the inner allocation allows a larger MPR (9.5 dB) than the edge allocation (9.0 dB), the opposite of every other row.
+- **Interpretation chosen**: the values are encoded as written; the ordering theorem excludes this case.
+- **Alternatives**: the two values are swapped by mistake.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.pc3Mpr`, `FiveGLean.TS38101FR2.pc3Wt_ordered`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810204: Precedence of the two CA MPR bandwidth bases
+
+- **TS / clause**: TS 38.101-2, clauses 6.2A.2.2.1 and 6.2A.2.4.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The clauses give a bandwidth basis for `mpr-DL-Independent-r19` and one for `mpr-ActivateDependent-r19`, but not which applies when the UE supports both.
+- **Interpretation chosen**: the downlink independent basis comes first, taken on the activated uplink carriers when the UE also supports the activation dependent one and those carriers are contiguous.
+- **Alternatives**: the activation dependent basis first, on the cumulative activated bandwidth.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.bandwidthBasis`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810205: BW_intraCA is not defined
+
+- **TS / clause**: TS 38.101-2, clause 6.2A.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The CA A-MPR conditions compare an offset frequency with `BW_intraCA`, a symbol the specification does not define.
+- **Interpretation chosen**: it is the aggregated channel bandwidth of the uplink CA configuration.
+- **Alternatives**: the cumulative aggregated bandwidth of the component carriers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.caAMpr`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
 
 - **TS / clause**: TS 38.133, clauses 7.2.2, 7.2A.2, 7.2C.2 (Tables 7.2.2-1, 7.2A.2-1, 7.2C.2-1)
@@ -8182,6 +8489,22 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36213.Sl.loop_never_ends`,
   `FiveGLean.TS36213.Sl.loop_ends`, `FiveGLean.TS36213.Sl.sensingReport`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
+
+### AMB-3621312: sidelink carriers with equal priority
+
+- **TS / clause**: TS 36.213, clause 14
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: when the total power of overlapping sidelink transmissions exceeds P_CMAX, the power
+  of "the" transmission with the largest "Priority" value is reduced, then dropped. Several
+  transmissions may have that value.
+- **Interpretation chosen**: the order of the list given to the procedure breaks the tie.
+- **Alternatives**: reduce all of them together, or leave the choice to the UE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36213.Sl.reduceThenDrop`,
+  `FiveGLean.TS36213.Sl.carrierPowers`
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23
 
@@ -8715,6 +9038,37 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: de-register on every STa termination, never de-register on SWm.
 - **CR reference**: none
 
+### AMB-3813305: TS 38.133 clause 5.6A.6.4 placeholder accuracy clause
+
+- **TS / clause**: TS 38.133, clause 5.6A.6.4 (REQ-38133-5.6A.6.4-005)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing
+- **Issue**: The UE Rx-Tx accuracy requirement of a 2 Rx RedCap UE with frequency hopping cites clause "10.1A.25.x.x.z", an unfilled placeholder.
+- **Interpretation chosen**: The model gives no accuracy clause for this case.
+
+### AMB-3813306: TS 38.133 clause 5.6A.2 cites clause 5.1.2B.3
+
+- **TS / clause**: TS 38.133, clause 5.6A.2 (REQ-38133-5.6A.2-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "Clause 5.1B.2 except clause 5.1B.2.2 and 5.1.2B.3 shall apply": there is no clause 5.1.2B.3.
+- **Interpretation chosen**: The reference is to clause 5.1B.2.3, replaced by clause 5.6A.2.2.
+
+### AMB-3813307: TS 38.133 clause 5.6A.2.1 lost comparison sign in the T_DRX definition
+
+- **TS / clause**: TS 38.133, clauses 5.6.1A.1 and 5.6A.2.1 (REQ-38133-5.6.1A.1-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing
+- **Issue**: "when RAN eDRX 10.24s" has no comparison sign and no condition on the CN eDRX cycle.
+- **Interpretation chosen**: RAN eDRX cycle at most 10.24 s with CN eDRX cycle above 10.24 s, the only case left by the two other definitions.
+
+### AMB-3813308: TS 38.133 SRS carrier switching tables disagree on one entry
+
+- **TS / clause**: TS 38.133, tables 8.2.1.2.12-1, 8.2.2.2.9-1 and 8.2.4.2.9-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: For 1 ms victim slots and 900 µs switching time, X1 is 3 slots in tables 8.2.1.2.12-1 and 8.2.4.2.9-1 and 2 slots in table 8.2.2.2.9-1.
+- **Interpretation chosen**: Each table is transcribed as printed.
 ### AMB-3322001: the 2G GBA key derivations do not give an FC value
 - **Kind**: spec gap
 - **Issue**: clause I.5.2 writes `RES = KDF (key, "3gpp-gba-res", SRES)` and
@@ -8737,5 +9091,31 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none.
 - **Affected Lean declarations**: `FiveGLean.TS33220.OscoreRequest`,
   `FiveGLean.TS33220.OscoreResponse`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-2355801: a service area expressed both topologically and geographically
+
+- **TS / clause**: TS 23.558, clauses 7.3.3.5 and 7.3.3.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: an EES or EAS service area may be a topological area, a geographical area "or both"; the text does not say whether a UE has to be inside both or inside one of them.
+- **Interpretation chosen**: inside one of the expressions that are given, since both describe the same area.
+- **Alternatives**: inside all of them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23558.ServiceArea.covers`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-2355802: the EEC refreshes an ECS discovery subscription
+
+- **TS / clause**: TS 23.558, clause 8.17.2.3.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial error
+- **Issue**: "To maintain the subscription, the EEC shall send a ECS discovery subscription update request". The subscriber of this procedure is the ECS; the EEC takes no part in it.
+- **Interpretation chosen**: the ECS sends the update.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23558.ecsDiscoveryRefreshDue`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23.

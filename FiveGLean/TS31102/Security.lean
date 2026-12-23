@@ -88,9 +88,89 @@ theorem usableKey_valid (size : Nat) (c : NasContext) (h : c.Wf) (e : c.ksi ≠ 
     (k : c.key ≠ []) : usableKey (encodeNsc size c) = some c.key := by
   rw [usableKey_encode size c h]; simp [e, k]
 
-/-- EF_EPSNSC holds one record; the 5GS files hold two when service n°136 (multiple NAS security
-contexts) is available, one otherwise. -/
-@[req "REQ-31102-4.2.92-002" "REQ-31102-4.4.11.4-002" "REQ-31102-4.4.11.4-003"]
+/-- A NAS count field. -/
+def readCount (b : Bytes) : Option (Fin (2 ^ 32)) :=
+  if h : beDecode b < 2 ^ 32 then some ⟨beDecode b, h⟩ else none
+
+theorem readCount_beEncode (c : Fin (2 ^ 32)) : readCount (beEncode 4 c.val) = some c := by
+  have e : beDecode (beEncode 4 c.val) = c.val :=
+    beDecode_beEncode_of_lt (Nat.lt_of_lt_of_eq c.isLt (by decide))
+  simp only [readCount, e, c.isLt, dite_true, Fin.eta]
+
+/-- The context read from the data objects '80' to '86'. -/
+def nscFields (ts : List Tlv) : Option NasContext :=
+  match lookupTag ts 0x80, lookupTag ts 0x81, (lookupTag ts 0x82).bind readCount,
+      (lookupTag ts 0x83).bind readCount, lookupTag ts 0x84 with
+  | some [k], some key, some ul, some dl, some algs =>
+    some { ksi := k, key := key, ulCount := ul, dlCount := dl, algs := algs,
+           epsAlgs := lookupTag ts 0x85,
+           plmn := (lookupTag ts 0x86).bind FiveGLean.TS24501.IE.Mm2.PlmnId.decode }
+  | _, _, _, _, _ => none
+
+/-- What `nscFields` returns, for any list whose look ups succeed. Stated on abstract values so
+that no proof evaluates the bound `2 ^ 32`. -/
+theorem nscFields_of (ts : List Tlv) (k : UInt8) (key algs : Bytes) (ul dl : Fin (2 ^ 32))
+    (h0 : lookupTag ts 0x80 = some [k]) (h1 : lookupTag ts 0x81 = some key)
+    (h2 : (lookupTag ts 0x82).bind readCount = some ul)
+    (h3 : (lookupTag ts 0x83).bind readCount = some dl) (h4 : lookupTag ts 0x84 = some algs) :
+    nscFields ts = some
+      { ksi := k, key := key, ulCount := ul, dlCount := dl, algs := algs,
+        epsAlgs := lookupTag ts 0x85,
+        plmn := (lookupTag ts 0x86).bind FiveGLean.TS24501.IE.Mm2.PlmnId.decode } := by
+  unfold nscFields
+  rw [h0, h1, h2, h3, h4]
+
+theorem readCount_lookup (ts : List Tlv) (tag : UInt8) (n : Fin (2 ^ 32))
+    (h : lookupTag ts tag = some (beEncode 4 n.val)) :
+    (lookupTag ts tag).bind readCount = some n := by
+  rw [h, Option.bind_some, readCount_beEncode]
+
+theorem nscFields_nscTlvs (c : NasContext) : nscFields (nscTlvs c) = some c := by
+  have l5 : lookupTag (nscTlvs c) 0x85 = c.epsAlgs := by
+    obtain ⟨_, _, _, _, _, eps, plmn⟩ := c
+    cases eps <;> cases plmn <;> rfl
+  have l6 : lookupTag (nscTlvs c) 0x86 = c.plmn.map (·.encode) := by
+    obtain ⟨_, _, _, _, _, eps, plmn⟩ := c
+    cases eps <;> cases plmn <;> rfl
+  have back : (c.plmn.map (·.encode)).bind FiveGLean.TS24501.IE.Mm2.PlmnId.decode = c.plmn := by
+    cases c.plmn with
+    | none => rfl
+    | some q => exact FiveGLean.TS24501.IE.Mm2.PlmnId.decode_encode q
+  rw [nscFields_of (nscTlvs c) c.ksi c.key c.algs c.ulCount c.dlCount rfl rfl
+    (readCount_lookup _ _ _ rfl) (readCount_lookup _ _ _ rfl) rfl, l5, l6, back]
+
+/-- Reads a whole stored context back. -/
+def decodeNsc (record : Bytes) : Option NasContext :=
+  match decodeTlvs record with
+  | some (o :: _) => if o.tag = 0xA0 then (decodeTlvs o.value).bind nscFields else none
+  | _ => none
+
+theorem decodeNsc_of (record v : Bytes) (ts : List Tlv)
+    (h1 : decodeTlvs record = some [⟨0xA0, v⟩]) (h2 : decodeTlvs v = some ts) :
+    decodeNsc record = nscFields ts := by
+  unfold decodeNsc
+  rw [h1]
+  simp only [ite_true, h2, Option.bind_some]
+
+/-- The stored context is found again in full: keys, both NAS counts, algorithms and PLMN. -/
+theorem decodeNsc_encodeNsc (size : Nat) (c : NasContext) (h : c.Wf) :
+    decodeNsc (encodeNsc size c) = some c := by
+  have h1 : decodeTlvs (encodeNsc size c) = some [⟨0xA0, encodeTlvs (nscTlvs c)⟩] := by
+    refine decodeTlvs_tlvFile _ _ fun t ht => ?_
+    simp only [List.mem_singleton] at ht
+    subst ht
+    exact ⟨show (0xA0 : UInt8) ≠ 0xFF by decide, h.outer⟩
+  have h2 : decodeTlvs (encodeTlvs (nscTlvs c)) = some (nscTlvs c) := by
+    simpa using decodeTlvs_encode (nscTlvs c) h.inner 0
+  rw [decodeNsc_of _ _ _ h1 h2, nscFields_nscTlvs]
+
+/-- EF_EPSNSC holds one record, whatever the service table says. -/
+@[req "REQ-31102-4.2.92-002"]
+def epsNscRecords (_ust : ServiceTable) : Nat := 1
+
+/-- The 5GS files hold two records when service n°136 (multiple NAS security contexts) is
+available, one otherwise. -/
+@[req "REQ-31102-4.4.11.4-002" "REQ-31102-4.4.11.4-003"]
 def nsc3gppRecords (ust : ServiceTable) : Nat := if avail ust 136 then 2 else 1
 
 @[req "REQ-31102-4.4.11.5-002" "REQ-31102-4.4.11.5-003"]
@@ -242,6 +322,43 @@ def encodeAuthKeys (a : AuthKeys) : Bytes :=
 @[req "REQ-31102-4.4.11.6-001"]
 theorem encodeAuthKeys_length (a : AuthKeys) : (encodeAuthKeys a).length = 110 := by
   simp [encodeAuthKeys, a.kausf.property.1, keyField_length, counterField_length]
+
+/-- The five data objects of the file. -/
+def authKeyTlvs (a : AuthKeys) : List Tlv :=
+  [⟨0x80, a.kausf.val⟩, ⟨0x81, keyField a.kseaf3gpp⟩, ⟨0x82, keyField a.kseafNon3gpp⟩,
+    ⟨0x83, counterField a.sorCounter⟩, ⟨0x84, counterField a.upuCounter⟩]
+
+theorem encodeAuthKeys_tlvs (a : AuthKeys) : encodeAuthKeys a = encodeTlvs (authKeyTlvs a) := by
+  simp [encodeAuthKeys, authKeyTlvs, encodeTlvs, Tlv.encode, berLength, a.kausf.property.1,
+    keyField_length, counterField_length]
+
+def decodeAuthKeys (b : Bytes) : Option AuthKeys :=
+  (decodeTlvs b).bind fun
+    | [k, s, n, sor, upu] =>
+      if h : k.value.length = 32 ∧ k.value ≠ List.replicate 32 0xFF then
+        (readKeyField s.value).bind fun s' => (readKeyField n.value).bind fun n' =>
+          (readCounterField sor.value).bind fun sor' =>
+            (readCounterField upu.value).map fun upu' => ⟨⟨k.value, h⟩, s', n', sor', upu'⟩
+      else none
+    | _ => none
+
+/-- Every key and counter, valid or not, is read back from EF_5GAUTHKEYS. -/
+theorem decodeAuthKeys_encode (a : AuthKeys) : decodeAuthKeys (encodeAuthKeys a) = some a := by
+  have wf : ∀ t ∈ authKeyTlvs a, t.Wf := by
+    intro t ht
+    simp only [authKeyTlvs, List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl | rfl <;>
+      exact ⟨by dsimp only; decide,
+        by simp [a.kausf.property.1, keyField_length, counterField_length]⟩
+  have d : decodeTlvs (encodeAuthKeys a) = some (authKeyTlvs a) := by
+    rw [encodeAuthKeys_tlvs]
+    simpa using decodeTlvs_encode (authKeyTlvs a) wf 0
+  unfold decodeAuthKeys
+  rw [d]
+  simp only [authKeyTlvs, Option.bind_some]
+  rw [dite_eq_left a.kausf.property]
+  simp [readKeyField_keyField, readCounterField_counterField]
+  rfl
 
 /-- A USIM with service n°123 but not n°133 only stores KAUSF and KSEAF for 3GPP access, in
 octets 0 to 67. -/

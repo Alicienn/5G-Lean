@@ -162,6 +162,9 @@ structure Intermediate where
 structure Policy where
   snssaiAllowed : Bool := true
   highPriority : Bool := false
+  /-- Multi-hop relaying is allowed for the relay service code. -/
+  multiHopAllowed : Bool := true
+  securitySupported : Bool := true
   deriving Repr, DecidableEq
 
 inductive Handling where
@@ -171,10 +174,12 @@ inductive Handling where
   | ignore
   deriving Repr, DecidableEq
 
-/-- The relay's slice and area conditions hold. -/
+/-- The security procedure is supported and multi-hop relaying allowed; the slice and area
+conditions are those of a layer-3 relay only. -/
 @[req "REQ-24554-8.2.15.3-552" "REQ-24554-8.2.15.3-553"]
 def mayHandle (r : Intermediate) (p : Policy) : Bool :=
-  p.snssaiAllowed && (!r.inNonAllowedArea || p.highPriority)
+  p.securitySupported && p.multiHopAllowed &&
+    (r.layer2 || (p.snssaiAllowed && (!r.inNonAllowedArea || p.highPriority)))
 
 /-- The hop count must be below the hop limit of the message, or below the configured
 maximum when there is no limit (see AMB-2455406). -/
@@ -291,7 +296,8 @@ structure Discoveree where
 @[req "REQ-24554-8.2.15.3-588" "REQ-24554-8.2.15.3-589" "REQ-24554-8.2.15.3-590"
   "REQ-24554-8.2.15.3-591"]
 def discovereeListens (d : Discoveree) (p : Policy) : Bool :=
-  p.snssaiAllowed && (!d.inNonAllowedArea || p.highPriority)
+  p.securitySupported && p.multiHopAllowed &&
+    (d.layer2 || (p.snssaiAllowed && (!d.inNonAllowedArea || p.highPriority)))
 
 /-- A solicitation of the served code is answered unless it names another discoveree. -/
 @[req "REQ-24554-8.2.15.3-592" "REQ-24554-8.2.15.3-593" "REQ-24554-8.2.15.3-594"
