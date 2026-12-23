@@ -1,0 +1,314 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 24.301 clause 6.4.4: EPS bearer context deactivation
+
+Computable model of the triggers (6.4.4.1), the initiation by the MME (6.4.4.2), the handling in
+the UE with timer T3396 (6.4.4.3), the last PDN connection (6.4.4.4), the abnormal cases
+(6.4.4.5) and the local deactivation (6.4.4.6). Every `@[req]` declaration cites at most four
+requirements, all of which it encodes.
+-/
+
+namespace FiveGLean.TS24301.Deact
+
+open FiveGLean.Spec
+
+/-- An EPS bearer context. -/
+structure Bearer where
+  ebi : Nat
+  /-- Identity of the PDN connection: the EPS bearer identity of its default bearer. -/
+  pdn : Nat
+  emergency : Bool := false
+  gbr : Bool := false
+  userPlane : Bool := true
+  deriving DecidableEq, Repr
+
+/-- Whether the bearer is the default one of its connection. -/
+def Bearer.isDefault (b : Bearer) : Bool := b.ebi == b.pdn
+
+/-! ## 6.4.4.1 Triggers -/
+
+/-- Who asked for the deactivation. -/
+inductive Trigger where
+  | network
+  | bearerResourceModification
+  | pdnDisconnect
+  deriving DecidableEq, Repr
+
+/-- The network starts the procedure, possibly for a UE requested procedure. -/
+@[req "REQ-24301-6.4.4.1-001"]
+def startedByNetwork (_ : Trigger) : Bool := true
+
+/-- Bearers to deactivate when a CSG subscription expires for emergency service, or the HSS asks
+for a detach: all but the emergency ones. -/
+@[req "REQ-24301-6.4.4.1-002", req "REQ-24301-6.4.4.1-003", req "REQ-24301-6.4.4.1-004"]
+def nonEmergencyBearers (bearers : List Bearer) : List Bearer := bearers.filter (!·.emergency)
+
+/-! ## 6.4.4.2 Initiation by the MME -/
+
+/-- The DEACTIVATE EPS BEARER CONTEXT REQUEST. -/
+structure Request where
+  ebi : Nat
+  pti : Option Nat
+  wlanOffload : Option Nat
+  cause : Nat := 36
+  t3396 : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- State of the MME side. -/
+inductive MmeState where
+  | inactivePending
+  | inactive
+  deriving DecidableEq, Repr
+
+/-- The MME side of the procedure. -/
+structure Mme where
+  state : MmeState
+  t3495 : Bool
+  expiries : Nat := 0
+  deriving DecidableEq, Repr
+
+/-- With a connection the MME sends the request, starts T3495 and waits; a UE requested
+procedure gives the PTI. Without one it deactivates locally. -/
+@[req "REQ-24301-6.4.4.2-001", req "REQ-24301-6.4.4.2-002", req "REQ-24301-6.4.4.2-005"]
+def initiate (connectionExists : Bool) (ebi : Nat) (uePti : Option Nat) :
+    Option (Request × Mme) :=
+  if connectionExists then some (⟨ebi, uePti, none, 36, none⟩, ⟨.inactivePending, true, 0⟩)
+  else none
+
+/-- To disconnect a PDN the request names its default bearer and has no WLAN offload
+indication. -/
+@[req "REQ-24301-6.4.4.2-003"]
+def disconnectRequest (b : Bearer) : Request := ⟨b.pdn, none, none, 36, none⟩
+
+/-- The UE ignores a WLAN offload indication in such a request. -/
+@[req "REQ-24301-6.4.4.2-004"]
+def wlanOffloadUsed (disconnectsPdn : Bool) (received : Option Nat) : Option Nat :=
+  if disconnectsPdn then none else received
+
+/-! ## 6.4.4.3 Handling in the UE -/
+
+/-- The bearers left after deactivating the identified one; a default bearer takes the whole
+connection. -/
+@[req "REQ-24301-6.4.4.3-001", req "REQ-24301-6.4.4.3-003"]
+def remaining (bearers : List Bearer) (ebi : Nat) : List Bearer :=
+  if bearers.any (fun b => b.ebi == ebi && b.isDefault) then
+    bearers.filter (fun b => b.pdn != ebi)
+  else bearers.filter (fun b => b.ebi != ebi)
+
+/-- The answer of the UE: an ACCEPT, after which the context is inactive. -/
+structure Accept where
+  ebi : Nat
+  inactive : Bool
+  deriving DecidableEq, Repr
+
+/-- The UE deactivates and then accepts, for one or all bearers. -/
+@[req "REQ-24301-6.4.4.3-002", req "REQ-24301-6.4.4.3-004", req "REQ-24301-6.4.4.3-005"]
+def answer (ebi : Nat) : Accept := ⟨ebi, true⟩
+
+/-- A UE left with the emergency connection alone is attached for emergency services only. -/
+@[req "REQ-24301-6.4.4.3-006"]
+def emergencyOnly (bearers : List Bearer) : Bool := !bearers.isEmpty && bearers.all (·.emergency)
+
+/-- Actions for a default bearer deactivated with cause #39. -/
+structure Reactivation where
+  stopApnTimer : Bool
+  stopNoApnTimer : Bool
+  reconnectSameApn : Bool
+  reconnectWithoutApn : Bool
+  reconnectEmergency : Bool
+  deriving DecidableEq, Repr
+
+/-- With an APN the UE stops T3396 of it and reconnects. -/
+@[req "REQ-24301-6.4.4.3-007", req "REQ-24301-6.4.4.3-008"]
+def onReactivationWithApn : Reactivation := ⟨true, false, true, false, false⟩
+
+/-- Without an APN the timer without APN is stopped and no APN is used again. An emergency
+connection does not stop it and is re-established. -/
+@[req "REQ-24301-6.4.4.3-009", req "REQ-24301-6.4.4.3-011", req "REQ-24301-6.4.4.3-012"]
+def onReactivationWithoutApn (emergency : Bool) : Reactivation :=
+  if emergency then ⟨false, false, false, false, true⟩
+  else ⟨false, true, false, true, false⟩
+
+/-- Dedicated resources the UE had asked for are requested again. -/
+@[req "REQ-24301-6.4.4.3-010"]
+def resourcesToRequestAgain (ueRequested : List Nat) (released : List Nat) : List Nat :=
+  ueRequested.filter (released.contains ·)
+
+/-- A PTI other than "no PTI" and "reserved" releases its traffic flow aggregate. -/
+@[req "REQ-24301-6.4.4.3-013"]
+def releasesAggregate (pti : Nat) : Option Nat :=
+  if pti = 0 ∨ pti = 255 then none else some pti
+
+/-! ## 6.4.4.3 Timer T3396 -/
+
+/-- Value of the T3396 IE. -/
+inductive Value where
+  | running (seconds : Nat)
+  | zero
+  | deactivated
+  deriving DecidableEq, Repr
+
+/-- State of T3396. -/
+inductive Timer where
+  | stopped
+  | started (seconds : Nat)
+  | deactivated
+  deriving DecidableEq, Repr
+
+/-- The network may include T3396 with cause #26. -/
+@[req "REQ-24301-6.4.4.3-014"]
+def withT3396 (r : Request) (value : Option Nat) : Request :=
+  if r.cause = 26 then { r with t3396 := value } else r
+
+/-- The timer for a received value; a running value restarts it. -/
+@[req "REQ-24301-6.4.4.3-015", req "REQ-24301-6.4.4.3-016", req "REQ-24301-6.4.4.3-017"]
+def timerFor : Value → Timer
+  | .running s => .started s
+  | .deactivated => .deactivated
+  | .zero => .stopped
+
+/-- The timer without APN, set when no APN was given and the connection is not for
+emergency. -/
+@[req "REQ-24301-6.4.4.3-018", req "REQ-24301-6.4.4.3-019", req "REQ-24301-6.4.4.3-022",
+  req "REQ-24301-6.4.4.3-025"]
+def noApnTimer (apnProvided emergency : Bool) (v : Value) : Option Timer :=
+  if !apnProvided && !emergency then some (timerFor v) else none
+
+/-- A deactivated value keeps blocking requests, and zero stops the timer of the APN. -/
+@[req "REQ-24301-6.4.4.3-021", req "REQ-24301-6.4.4.3-024"]
+def blocksRequests : Timer → Bool
+  | .stopped => false
+  | _ => true
+
+/-- A PLMN or inter-system change leaves T3396 as it is. -/
+@[req "REQ-24301-6.4.4.3-020", req "REQ-24301-6.4.4.3-023"]
+def afterChange (t : Timer) : Timer := t
+
+/-- Time left after switching on again, with `t1` left at switch off and `t` elapsed. -/
+@[req "REQ-24301-6.4.4.3-026", req "REQ-24301-6.4.4.3-027", req "REQ-24301-6.4.4.3-028",
+  req "REQ-24301-6.4.4.3-029"]
+def afterSwitchOn (t1 : Nat) : Option Nat → Option Nat
+  | some t => if t < t1 then some (t1 - t) else none
+  | none => some t1
+
+/-- A dual priority UE whose restarted timer comes from a low priority rejection follows
+6.5.5. -/
+@[req "REQ-24301-6.4.4.3-030", req "REQ-24301-6.4.4.3-031"]
+def dualPriorityClause (dualPriority restarted lowPriorityReject : Bool) : Option String :=
+  if dualPriority && restarted && lowPriorityReject then some "6.5.5" else none
+
+/-- Without a T3396 IE the UE just deactivates and accepts. -/
+@[req "REQ-24301-6.4.4.3-032"]
+def withoutT3396 (ebi : Nat) : Accept × Option Timer := (answer ebi, none)
+
+/-- The ACCEPT stops T3495 and the context is inactive at the MME. -/
+@[req "REQ-24301-6.4.4.3-033"]
+def onAccept (m : Mme) : Mme := { m with state := .inactive, t3495 := false }
+
+/-! ## 6.4.4.4 Last PDN connection -/
+
+/-- What the UE does about the last default bearer. -/
+inductive LastAction where
+  | detach (thenAttach : Bool)
+  | deactivate
+  deriving DecidableEq, Repr
+
+/-- Without EMM-REGISTERED without PDN connection the UE detaches and should attach again;
+with it the UE just deactivates. -/
+@[req "REQ-24301-6.4.4.4-001", req "REQ-24301-6.4.4.4-002", req "REQ-24301-6.4.4.4-003"]
+def onLastDefault (emmRegisteredWithoutPdn : Bool) : LastAction :=
+  if emmRegisteredWithoutPdn then .deactivate else .detach true
+
+/-! ## 6.4.4.5 Abnormal cases -/
+
+/-- What the MME does on expiry of T3495. -/
+inductive Expiry where
+  | retransmit
+  | abortLocally
+  deriving DecidableEq, Repr
+
+/-- Four retransmissions, then a local deactivation. -/
+@[req "REQ-24301-6.4.4.5-001", req "REQ-24301-6.4.4.5-002"]
+def onExpiry (m : Mme) : Expiry × Mme :=
+  if m.expiries < 4 then (.retransmit, { m with t3495 := true, expiries := m.expiries + 1 })
+  else (.abortLocally, ⟨.inactive, false, m.expiries + 1⟩)
+
+/-- Both procedures go on for a dedicated bearer; for the default one the deactivation does. -/
+@[req "REQ-24301-6.4.4.5-003", req "REQ-24301-6.4.4.5-004"]
+def onPdnDisconnect (defaultBearer : Bool) : Bool × Bool := (true, !defaultBearer)
+
+/-! ## 6.4.4.6 Local deactivation -/
+
+/-- Lower layer indication: keep the bearers with a user plane bearer, and drop a whole
+connection when its default one has none. -/
+@[req "REQ-24301-6.4.4.6-001", req "REQ-24301-6.4.4.6-002", req "REQ-24301-6.4.4.6-009"]
+def localDeactivate (bearers : List Bearer) : List Bearer :=
+  bearers.filter fun b =>
+    b.userPlane && bearers.all fun d => !(d.pdn == b.pdn && d.isDefault && !d.userPlane)
+
+/-- State after the last connection is gone. -/
+inductive Registration where
+  | localDetach
+  | registered
+  | emergencyOnly
+  deriving DecidableEq, Repr
+
+/-- Without EMM-REGISTERED without PDN connection, losing the last connection detaches the UE
+locally, else it stays registered; with only the emergency connection it is attached for
+emergency. -/
+def afterDeactivation (withoutPdnSupported : Bool) (bearers : List Bearer) : Registration :=
+  if bearers.isEmpty then
+    if withoutPdnSupported then .registered else .localDetach
+  else if bearers.all (·.emergency) then .emergencyOnly
+  else .registered
+
+/-- The UE side of this rule. -/
+@[req "REQ-24301-6.4.4.6-003", req "REQ-24301-6.4.4.6-005", req "REQ-24301-6.4.4.6-006"]
+def ueAfter (withoutPdnSupported : Bool) (bearers : List Bearer) : Registration :=
+  afterDeactivation withoutPdnSupported bearers
+
+/-- The MME side of this rule. -/
+@[req "REQ-24301-6.4.4.6-010", req "REQ-24301-6.4.4.6-011", req "REQ-24301-6.4.4.6-012"]
+def mmeAfter (withoutPdnSupported : Bool) (bearers : List Bearer) : Registration :=
+  afterDeactivation withoutPdnSupported bearers
+
+/-- What follows a UE local detach. -/
+inductive Next where
+  | reselectForCs
+  | attach
+  deriving DecidableEq, Repr
+
+/-- In a CS fallback service request the UE reselects to continue the CS service. -/
+@[req "REQ-24301-6.4.4.6-004"]
+def afterLocalDetach (csFallback : Bool) : Next := if csFallback then .reselectForCs else .attach
+
+/-- On a lost S1AP connection the MME deactivates the GBR bearers locally. -/
+@[req "REQ-24301-6.4.4.6-007"]
+def onS1apLost (bearers : List Bearer) : List Bearer := bearers.filter (!·.gbr)
+
+/-- On a release requested by E-UTRAN the GBR bearers are deactivated or preserved. -/
+@[req "REQ-24301-6.4.4.6-008"]
+def onS1apRelease (preserveGbr : Bool) (bearers : List Bearer) : List Bearer :=
+  if preserveGbr then bearers else onS1apLost bearers
+
+/-! ## Properties -/
+
+/-- Local deactivation never adds a bearer. -/
+theorem local_deactivate_subset (bearers : List Bearer) :
+    ∀ b ∈ localDeactivate bearers, b ∈ bearers :=
+  fun _ h => (List.mem_filter.mp h).1
+
+/-- Deactivating a default bearer removes its whole connection. -/
+theorem default_takes_connection (bearers : List Bearer) (ebi : Nat)
+    (h : bearers.any (fun b => b.ebi == ebi && b.isDefault) = true) :
+    ∀ b ∈ remaining bearers ebi, b.pdn ≠ ebi := by
+  intro b hb
+  unfold remaining at hb
+  rw [ite_eq_left h] at hb
+  simpa using (List.mem_filter.mp hb).2
+
+end FiveGLean.TS24301.Deact
