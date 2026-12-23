@@ -42,6 +42,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.4 | N4 procedures | `N4Procedures` | No contradiction found (one rule not modelled, see below). |
 | 4.9.1.2 | Xn based handover | `Handover` | No contradiction found. The module is a set of separate rules, not a state machine (see below). |
 | 4.9.1.3.1 to 4.9.1.3.3 | N2 based handover | `Handover` | No contradiction found. Same limit: separate rules; the composed run is in `FiveGLean/E2E`. |
+| 4.16.1 to 4.16.6 | AM and SM policy association procedures | `PolicyAssociation` | Fixed: the PCF unsubscribes from the CHF when the AM association ends; in roaming it neither alters counter reporting nor subscribes to analytics at an AM modification. Not modelled: usage deduction in the UDR, counter changes at an AMF relocation. |
 
 ## Not read in this review
 
