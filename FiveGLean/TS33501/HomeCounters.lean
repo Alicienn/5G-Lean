@@ -539,12 +539,17 @@ inductive SdmInfo where
 def amfSdmInfo (supportsContainer : Bool) (received : Option AckContainer) : Option SdmInfo :=
   received.map fun c => if supportsContainer then .container c.raw else .mac c.mac
 
-@[req "REQ-33501-6.14.2.1-013" "REQ-33501-6.14.2.2-010" "REQ-33501-6.14.2.2-011"
-  "REQ-33501-6.15.2.1-021"]
+@[req "REQ-33501-6.14.2.1-013" "REQ-33501-6.14.2.2-010" "REQ-33501-6.14.2.2-011"]
 theorem amf_forwards_ack (c : AckContainer) :
     amfSdmInfo true (some c) = some (.container c.raw) ∧
       amfSdmInfo false (some c) = some (.mac c.mac) :=
   ⟨rfl, rfl⟩
+
+/-- For a UE parameters update the AMF sends the transparent container that it received to
+the UDM in the Nudm_SDM_Info request. -/
+@[req "REQ-33501-6.15.2.1-021"]
+def amfUpuSdmInfo (received : Option AckContainer) : Option SdmInfo :=
+  received.map fun c => .container c.raw
 
 /-- UE parameters for the USIM travel in a secured packet the ME forwards; the
 others the ME stores itself. -/
@@ -577,26 +582,45 @@ theorem protected_header_used (clear h : Octets) (d : UpuData) (hd : d.header = 
     (meApplyUpu true true clear d).header = some h := by
   simp [meApplyUpu, hd]
 
+/-- What a UDM that supports UPU header protection does with the UPU header. -/
+structure UpuHeaderDecision where
+  includeHeaderInUpuData : Bool
+  requireAcknowledgement : Bool
+  deriving DecidableEq, Repr
+
 /-- The header is protected only when the UE's support is known; when unknown an
 acknowledgement is required. -/
 @[req "REQ-33501-6.15.2.1-004" "REQ-33501-6.15.2.1-005"]
-def udmHeaderProtection (ueSupport : Option Bool) : Bool × Bool :=
+def udmHeaderProtection (ueSupport : Option Bool) : UpuHeaderDecision :=
   match ueSupport with
-  | some true => (true, false)
-  | some false => (false, false)
-  | none => (false, true)
+  | some true => { includeHeaderInUpuData := true, requireAcknowledgement := false }
+  | some false => { includeHeaderInUpuData := false, requireAcknowledgement := false }
+  | none => { includeHeaderInUpuData := false, requireAcknowledgement := true }
 
 /-- A UE that supports UPU header protection says so in its acknowledgement. -/
 def ueAckCapability (supportsHeaderProtection : Bool) : Option Bool :=
   if supportsHeaderProtection then some true else none
 
+/-- The acknowledgement of UE Parameters Update Data: MAC-I_UE and, from a UE that supports
+UPU header protection, that capability. -/
+structure UpuAcknowledgement where
+  macIUe : Octets
+  headerProtectionCapability : Option Bool
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.15.2.1-020"]
+def ueUpuAcknowledgement (supportsHeaderProtection : Bool) (macIUe : Octets) :
+    UpuAcknowledgement :=
+  { macIUe, headerProtectionCapability := ueAckCapability supportsHeaderProtection }
+
 /-- The UDM keeps the capability it learns for later updates. -/
 def udmStoreCapability (stored fromAck : Option Bool) : Option Bool := fromAck.or stored
 
-@[req "REQ-33501-6.15.2.1-020" "REQ-33501-6.15.2.1-023"]
-theorem header_capability_learned (stored : Option Bool) :
-    udmStoreCapability stored (ueAckCapability true) = some true ∧
-      udmHeaderProtection (udmStoreCapability stored (ueAckCapability true)) = (true, false) :=
+@[req "REQ-33501-6.15.2.1-023"]
+theorem header_capability_learned (stored : Option Bool) (mac : Octets) :
+    let learned := udmStoreCapability stored
+      (ueUpuAcknowledgement true mac).headerProtectionCapability
+    learned = some true ∧ (udmHeaderProtection learned).includeHeaderInUpuData = true :=
   ⟨rfl, rfl⟩
 
 /-- Data for the USIM is protected by a secured packet inside the UPU Data, sent
@@ -645,8 +669,7 @@ theorem udm_gets_mac_from_ausf (ackRequested : Bool) (l : Option Octets)
   rfl
 
 /-- With the ACK Indication set, the UDM asks for the XMAC-I_UE and stores it. -/
-@[req "REQ-33501-6.14.2.1-004" "REQ-33501-6.14.2.1-006" "REQ-33501-6.14.2.2-003"
-  "REQ-33501-6.15.2.1-008"]
+@[req "REQ-33501-6.14.2.1-004" "REQ-33501-6.14.2.1-006" "REQ-33501-6.14.2.2-003"]
 theorem udm_requests_and_stores_xmac (supports : Bool) (l : Option Octets)
     (protect : Bool → Option Octets → ProtectionResponse) (encode : SorDelivery → Octets)
     (x : Octets) (h : (protect true l).xmac = some x) :
@@ -655,10 +678,22 @@ theorem udm_requests_and_stores_xmac (supports : Bool) (l : Option Octets)
 
 /-- The AMF sends the container on unchanged, or builds it from the elements,
 including the MAC and counter, and carries it to the UE. -/
-@[req "REQ-33501-6.14.2.1-007" "REQ-33501-6.14.2.1-008" "REQ-33501-6.14.2.1-009"]
+@[req "REQ-33501-6.14.2.1-008"]
 def amfSorToUe (encode : SorDelivery → Octets) : SorDelivery → Octets
   | .container b => b
   | d => encode d
+
+/-- The Registration Accept message with the SoR transparent container. -/
+structure RegistrationAcceptSor where
+  sorTransparentContainer : Octets
+  deriving DecidableEq, Repr
+
+/-- At registration the AMF puts in the Registration Accept the container that it received
+from the UDM, or the one that it constructs from the elements, MAC and counter included. -/
+@[req "REQ-33501-6.14.2.1-007" "REQ-33501-6.14.2.1-009"]
+def amfSorRegistrationAccept (encode : SorDelivery → Octets) (d : SorDelivery) :
+    RegistrationAcceptSor :=
+  { sorTransparentContainer := amfSorToUe encode d }
 
 /-- The UDM may leave Steering of Roaming out when the UE is configured not to
 expect it and the list in the UE needs no change. -/
@@ -686,11 +721,27 @@ def ueAckAtRegistration (macOf ackOf : Nat → Octets → Octets) (u : UeCounter
   (ueOnSor macOf ackOf u m).2.map .registrationComplete
 
 /-- After the registration the acknowledgement goes in a UL NAS Transport. -/
-@[req "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009" "REQ-33501-6.15.2.1-018"
-  "REQ-33501-6.15.2.1-019"]
+@[req "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009"]
 def ueAckOverNasTransport (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
     (m : HomeMessage) : Option UeAckMessage :=
   (ueOnSor macOf ackOf u m).2.map .ulNasTransport
+
+/-- The UL NAS Transport with which the UE acknowledges UE Parameters Update Data, with its
+transparent container. -/
+structure UpuUlNasTransport where
+  container : UpuAcknowledgement
+  deriving DecidableEq, Repr
+
+/-- After the UE verified an update for which the UDM asked an acknowledgement, it sends a UL
+NAS Transport with the UPU-MAC-I_UE of Annex A.20, computed from K_AUSF and the two octets of
+Counter_UPU, in the transparent container. -/
+@[req "REQ-33501-6.15.2.1-018" "REQ-33501-6.15.2.1-019"]
+def ueUpuUplink (supportsHeaderProtection : Bool) (kausf : Octets)
+    (macOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
+    Option UpuUlNasTransport :=
+  (ueOnUpu macOf (fun counter _ => FiveGLean.Crypto.Kdf.upuMacIUe kausf
+      [UInt8.ofNat (counter / 256), UInt8.ofNat (counter % 256)]) u m).2.map
+    fun mac => ⟨ueUpuAcknowledgement supportsHeaderProtection mac⟩
 
 /-- The UPU procedure uses the same two delivery forms. -/
 @[req "REQ-33501-6.15.2.1-006" "REQ-33501-6.15.2.1-009"]
@@ -698,5 +749,14 @@ def udmDeliverUpu (amfSupportsContainer ackRequested : Bool) (upuData : Option O
     (protect : Bool → Option Octets → ProtectionResponse) (encode : SorDelivery → Octets) :
     SorDelivery × Option Octets :=
   udmDeliverSor amfSupportsContainer ackRequested upuData protect encode
+
+/-- When the UDM decided on an acknowledgement of UE Parameters Update Data, it sets the ACK
+Indication towards the AUSF and so gets and stores UPU-XMAC-I_UE. -/
+@[req "REQ-33501-6.15.2.1-008"]
+theorem udm_requests_upu_xmac (supports : Bool) (data : Option Octets)
+    (protect : Bool → Option Octets → ProtectionResponse) (encode : SorDelivery → Octets)
+    (x : Octets) (h : (protect true data).xmac = some x) :
+    (udmDeliverUpu supports true data protect encode).2 = some x :=
+  udm_requests_and_stores_xmac supports data protect encode x h
 
 end FiveGLean.TS33501
