@@ -19,7 +19,14 @@ open FiveGLean.TS23502
 
 #guard (Sms.udmAnswer [] true [1, 2, 3, 4, 5] fun _ => true).nodes == [1, 2, 3, 4]
 #guard Sms.activate [(.threeGpp, 1)] .threeGpp 2 == [(.threeGpp, 2)]
-#guard VoiceFallback.fallbackDecision ⟨true, false, false, true⟩ == some .interRat
+#guard (Sms.activateBoth [(.threeGpp, 1)] 2).2 == [.uecmRegistration .nonThreeGpp]
+#guard Sms.reportToNef .pending 1 2 3 == none
+#guard Sms.smsfUecmDeregistration none 1 2 [.threeGpp] == []
+#guard !Sms.retryOtherAccess false true true
+#guard VoiceFallback.targetCn (some .eps) false true == none
+#guard VoiceFallback.onRejection true ⟨true, .ngRan⟩ == ⟨false, .non3gpp⟩
+#guard VoiceFallback.onLastRelease ⟨[1, 2]⟩ [(1, 2)] 1 0 true == (⟨[2]⟩, [])
+#guard (VoiceFallback.anTunnelInfo 7 [(1, true), (2, false)]).qfis == [1]
 #guard Exposure.guardDeadline 0 10 (some 5) == 5
 #guard Exposure.report [(1, 3), (2, 3)] 1 == [(1, 2), (2, 3)]
 #guard Provisioning.meets (.range true false 9) 3 3

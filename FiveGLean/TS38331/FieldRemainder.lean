@@ -175,10 +175,11 @@ def applySidelink (full : Bool) (stored new : List (Nat × Nat)) : List (Nat × 
 
 theorem full_config_forgets (s n : List (Nat × Nat)) : applySidelink true s n = n := rfl
 
-/-- The split delay budget of the first hop bounds the delay of the listed
-flows, in units of 0.5 ms. -/
+/-- The split delay budget of the first hop: an upper bound of the delay of
+each listed QoS flow. Each entry holds a `sl-QoS-FlowIdentity` and its own
+`sl-SplitPacketDelayBudget` in units of 0.5 ms; the result is in microseconds. -/
 @[req "REQ-38331-6.6.2-008"]
-def splitBudgetMicros (units : Nat) (flows : List Nat) : List (Nat × Nat) :=
-  flows.map (·, units * 500)
+def splitBudgetMicros (entries : List (Nat × Nat)) : List (Nat × Nat) :=
+  entries.map fun (flow, units) => (flow, units * 500)
 
 end FiveGLean.TS38331.FieldRest
