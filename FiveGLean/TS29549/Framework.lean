@@ -68,6 +68,9 @@ inductive Rule
   | iff (c : Cond)
   /-- The attribute shall not be present when the condition holds. -/
   | forbiddenIf (c : Cond)
+  /-- The attribute may be present when the condition holds: a permission, which forbids
+  nothing. -/
+  | mayIf (c : Cond)
   deriving Repr, Inhabited
 
 /-- Whether a rule accepts the presence (`present`) of the attribute. -/
@@ -76,6 +79,7 @@ def Rule.ok : Rule → Bool → Ctx → Bool
   | .onlyIf c, present, x => !present || c.holds x
   | .iff c, present, x => present == c.holds x
   | .forbiddenIf c, present, x => !(c.holds x && present)
+  | .mayIf _, _, _ => true
 
 /-- One row of an attribute table. -/
 structure Attr where

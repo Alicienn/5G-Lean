@@ -33,6 +33,19 @@ Rules:
 
 None yet.
 
+### AMB-2422901: authentication timer shorter than its stated worst case
+
+- **TS / clause**: TS 24.229, clause 7.8, table 7.8.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: "reg-await-auth" and "request-await-auth" are set to 4 minutes (240 s), while the same table says the authentication procedure may take in the worst case 2 times Timer F, with Timer F at 128 s, that is 256 s (REQ-24229-7.8-002).
+- **Interpretation chosen**: the recommended 4 minutes are kept and the gap is proved (`awaitAuth_shorter_than_worst_case`).
+- **Alternatives**: read the timer as at least 2 times Timer F.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24229.awaitAuthMs`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2950301: TS 29.503 authentication method of an N5GC device
 
 - **TS / clause**: TS 29.503, clause 5.4.2.1
@@ -6642,6 +6655,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: value 19 from the cause table.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.PathSwitch.uuUnavailableCode`
+
+## AMB-2455406
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.3.3 (requirement REQ-24554-8.2.15.3-557)
+- **Issue**: The intermediate relay continues "if the hop count parameter ... is smaller than the hop limit parameter in the message, or is smaller than the maximum number of allowed hops", which read literally lets a solicitation that reached its own hop limit continue while it is below the configured maximum.
+- **Interpretation chosen**: The hop limit of the message applies when present, the configured maximum otherwise.
+- **Alternatives**: The literal disjunction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.hopsLeft`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -6999,6 +7021,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: release to `RRC_IDLE`.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
+
+### AMB-2912201: two spellings of the northbound load and overload headers
+
+- **TS / clause**: TS 29.122, clauses 5.2.8.3.1 and 5.2.11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Table 5.2.8.3.1-1 names the headers `Nb-Api-Lci` and `Nb-Api-Oci`; clause 5.2.11 writes `Nbi-Api-Lci` and `Nbi-Api-Oci`.
+- **Interpretation chosen**: The names of the table that defines the headers.
+- **Alternatives**: the names of clause 5.2.11.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29122.NbHeader.name`
+
+### AMB-2912202: a map attribute with cardinality 0..1
+
+- **TS / clause**: TS 29.122, clauses 5.2.1.4 and 5.3.2.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Clause 5.2.1.4 keeps `0..1` for single values and gives `M..N` with `N` greater than one to arrays and maps; `enrgRepThres` is a `map(EnergyInfo)` with cardinality `0..1`.
+- **Interpretation chosen**: `0..1` means the map is optional; its keys are checked separately.
+- **Alternatives**: a map limited to one entry, which would contradict the description allowing several.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29122.cardinalityOk`, `FiveGLean.TS29122.enrgRepThresKeysOk`
 
 ### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
 

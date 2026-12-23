@@ -259,6 +259,11 @@ def getRoutingIds (s : State) (nfType group : String) : Response :=
 @[req "REQ-29504-6.2.3.2.3.1-005" "REQ-29504-6.2.7.3-001"]
 def applicationErrors : List (String × Nat) := [("USER_NOT_FOUND", 404)]
 
+/-- An unknown user is reported as `USER_NOT_FOUND`. -/
+@[req "REQ-29504-6.2.3.2.3.1-006"]
+theorem userNotFound_is_error : ("USER_NOT_FOUND", 404) ∈ applicationErrors := by
+  simp [applicationErrors]
+
 /-- Errors: the HTTP and protocol error handling of TS 29.500. -/
 @[req "REQ-29504-6.2.7.1-001" "REQ-29504-6.2.7.2-001" "REQ-29504-5.3.2.2.2-004"
   "REQ-29504-5.3.2.3.2-004"]
