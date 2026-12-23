@@ -580,6 +580,8 @@ import FiveGLean.TS38212.CsiReportFields
 import FiveGLean.TS38212.CsiReportRows
 import FiveGLean.TS38212.CsiReportOrder
 import FiveGLean.TS38212.CsiReportOrderRows
+import FiveGLean.TS38212.CsiSingleReportRows
+import FiveGLean.TS38212.CsiSingleReports
 import FiveGLean.TS38212.CsiTypeICells
 import FiveGLean.TS38212.CsiTypeIColumns
 import FiveGLean.TS38212.CsiTypeIIBits
@@ -868,6 +870,7 @@ import FiveGLean.TS38212.UciMuxTests
 import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.UlFieldRows
 import FiveGLean.TS38212.UlFieldValues
+import FiveGLean.TS38212.UlschHops
 import FiveGLean.TS38212.UlschMux
 import FiveGLean.TS38212.Links
 import FiveGLean.TS38212.SidelinkControl
@@ -884,6 +887,10 @@ import FiveGLean.TS38212.DlAntennaPorts
 import FiveGLean.TS38212.AntennaPortChecks
 import FiveGLean.TS38212.UciWidthCells
 import FiveGLean.TS38212.UciWidths
+import FiveGLean.TS38212.PriorityGroupRows
+import FiveGLean.TS38212.PriorityGroups
+import FiveGLean.TS38212.SmallTableRows
+import FiveGLean.TS38212.SmallTables
 import FiveGLean.TS23003.Annexes
 import FiveGLean.TS23003.Apn
 import FiveGLean.TS23003.Basic
@@ -1205,6 +1212,13 @@ import FiveGLean.TS24301.AttachRejectTests
 import FiveGLean.TS24301.AttachMore
 import FiveGLean.TS24301.AttachCombined
 import FiveGLean.TS24301.AttachCombinedTests
+import FiveGLean.TS24301.Machine.Common
+import FiveGLean.TS24301.Machine.Mme
+import FiveGLean.TS24301.Machine.MmeProofs
+import FiveGLean.TS24301.Machine.System
+import FiveGLean.TS24301.Machine.Tests
+import FiveGLean.TS24301.Machine.Ue
+import FiveGLean.TS24301.Machine.UeProofs
 import FiveGLean.TS24301.ServiceRequest
 import FiveGLean.TS24301.ServiceRequestTests
 import FiveGLean.TS24301.ServiceRequestReject
@@ -1893,6 +1907,8 @@ import FiveGLean.E2E.Release
 import FiveGLean.E2E.Dereg
 import FiveGLean.E2E.DeregNetwork
 import FiveGLean.E2E.Policy
+import FiveGLean.E2E.Memo
+import FiveGLean.E2E.Paging
 import FiveGLean.E2E.Loss
 import FiveGLean.E2E.LteCommon
 import FiveGLean.E2E.LteX2Handover

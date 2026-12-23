@@ -41,6 +41,11 @@ Extraction rules
   normative clause that contains a letter or a math span is a requirement
   (strength "normative" unless it has a keyword), and each row of a pipe table
   is one requirement.
+* Literal angle brackets: XML element names ("<msg-type> element"), URIs and
+  comparisons are text, only HTML elements and comments are markup. Until
+  2026-12-23 they were all removed. Which sentences are requirements, their
+  splitting and their numbering are still decided on the text without them
+  (legacy_normalise), so no id moved; only the sentence and its sha256 changed.
 * n restarts at 1 in every clause. id = REQ-{tsnodot}-{clause}-{n:03d}.
   sha256 = SHA-256 of the normalised sentence (NFKC, markup removed, whitespace
   collapsed, case kept), UTF-8.
@@ -95,7 +100,15 @@ SENT_END = re.compile(r"([.?!])\s+(?=[A-Z0-9(\"])")
 ASN_START = re.compile(r"^--\s*(?:/\w+/\s*)?ASN1START\s*$")
 ASN_STOP = re.compile(r"^--\s*(?:/\w+/\s*)?ASN1STOP?\s*$")
 CELL_TAGS = re.compile(r"(?i)</?(?:td|th|tr|p|table|thead|tbody|tfoot|colgroup|caption|ul|ol|li|div)\b[^>]*>|<br\s*/?>")
+# What the base rules removed as markup: everything between "<" and ">". Kept
+# only to take the same splitting and counting decisions as before (ids).
 ANY_TAG = re.compile(r"<[^>]+>")
+# What is really markup in the converted files: HTML comments and the HTML
+# elements pandoc writes. A literal "<" of the document is written "\<" (here
+# \x02, ">" is \x03), except in code blocks, autolinks and math spans.
+HTML_NAMES = ("a|b|blockquote|br|caption|code|col|colgroup|div|em|i|img|li|mark|ol|p|pre|s|small|span"
+              "|strong|sub|sup|table|tbody|td|tfoot|th|thead|tr|u|ul")
+REAL_TAG = re.compile(r"<!--.*?-->|[<\x02]/?(?:%s)(?![\w:.-])[^<>\x02\x03]*>" % HTML_NAMES, re.I)
 LIST_MARK = re.compile(r"^(?:[-+*]|\d+[.)>]|\(?[a-z]{1,2}\))\s+")
 CONDITION = re.compile(r"(?i)^(?:if|else|otherwise|for|when|upon|while|unless|in case)\b")
 
@@ -121,7 +134,10 @@ NOISE = re.compile(
 BOUNDARY = None  # a table cell or row boundary, as yielded by units()
 
 
-def normalise(s):
+def legacy_normalise(s):
+    """The cleaning of the base rules. It also removes literal text between angle
+    brackets ("<name> element" gives "element"), so it is only used to decide
+    which sentences are requirements and how they are numbered."""
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)  # md links
     s = re.sub(r"\\(.)", r"\1", s)  # md escapes
     s = ANY_TAG.sub("", s)
@@ -129,6 +145,49 @@ def normalise(s):
     s = re.sub(r"[*`]|(?<!\w)_|_(?!\w)", "", s)
     s = unicodedata.normalize("NFKC", s)
     return re.sub(r"\s+", " ", s).strip()
+
+
+def _restore(s):
+    """Clean s like legacy_normalise but keep the literal text between angle
+    brackets. Returns (text, mask); mask[i] is true when text[i] is a character
+    that legacy_normalise removes."""
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"\\(.)", lambda m: {"<": "\x02", ">": "\x03"}.get(m[1], m[1]), s)
+    plain = s.replace("\x02", "<").replace("\x03", ">")
+    old = {i for m in ANY_TAG.finditer(plain) for i in range(*m.span())}
+    new = {i for m in REAL_TAG.finditer(s) for i in range(*m.span())}
+    marked, literal = [], False
+    for i, ch in enumerate(plain):
+        if i in new:
+            continue
+        if (i in old) != literal:
+            literal = not literal
+            marked.append("\x00" if literal else "\x01")
+        marked.append(ch)
+    s = html.unescape("".join(marked))
+    s = re.sub(r"[*`]|(?<!\w)_|_(?!\w)", "", s)
+    s = unicodedata.normalize("NFKC", s)
+    out, mask, literal = [], [], False
+    for ch in s:
+        if ch in "\x00\x01":
+            literal = ch == "\x00"
+        elif not ch.isspace():
+            out.append(ch)
+            mask.append(literal)
+        elif out and out[-1] != " ":
+            out.append(" ")
+            mask.append(literal)
+    if out and out[-1] == " ":
+        out.pop()
+        mask.pop()
+    return "".join(out), mask
+
+
+def normalise(s):
+    """Text of a unit without Markdown/HTML markup, whitespace collapsed. Literal
+    angle brackets and what they enclose (XML element names, URIs, comparisons)
+    are kept."""
+    return _restore(s)[0]
 
 
 def units(text, rows=False, boundaries=False):
@@ -168,22 +227,72 @@ def units(text, rows=False, boundaries=False):
             yield from CELL_TAGS.split(cell)
 
 
-def sentences(unit, recover=False):
-    t = normalise(unit)
-    t = LIST_MARK.sub("", t)  # list marker
-    if not t or (NOTE.match(t) and not (recover and PROSE_NOTE.match(t))):
-        return
-    out, start = [], 0
-    for m in SENT_END.finditer(t):
-        head = t[start:m.start()].rsplit(" ", 1)[-1].lower().lstrip("(\"[")
+def _spans(t, recover):
+    """(start, end) of every sentence of the legacy_normalise'd unit t."""
+    m = LIST_MARK.match(t)  # list marker
+    first = m.end() if m else 0
+    body = t[first:]
+    if not body or (NOTE.match(body) and not (recover and PROSE_NOTE.match(body))):
+        return []
+    cuts, start = [], 0
+    for m in SENT_END.finditer(body):
+        head = body[start:m.start()].rsplit(" ", 1)[-1].lower().lstrip("(\"[")
         if m[1] == "." and head in ABBREV:
             continue
-        out.append(t[start:m.end() - 1].strip())
+        cuts.append((start, m.end() - 1))
         start = m.end()
-    out.append(t[start:].strip())
-    for s in out:
-        if s:
-            yield s
+    cuts.append((start, len(body)))
+    spans = []
+    for a, b in cuts:
+        piece = body[a:b]
+        if piece.strip():
+            a += len(piece) - len(piece.lstrip())
+            spans.append((first + a, first + a + len(piece.strip())))
+    return spans
+
+
+def legacy_sentences(unit, recover=False):
+    """The sentences of a unit as the base rules saw them."""
+    t = legacy_normalise(unit)
+    return [t[a:b] for a, b in _spans(t, recover)]
+
+
+def _positions(t, text, mask):
+    """For every index of the legacy text t that is not a space, the index of the
+    same character in text (which also has the masked characters)."""
+    kept = [i for i, ch in enumerate(text) if not mask[i] and ch != " "]
+    pos, j, last = {}, 0, -1
+    for k, ch in enumerate(t):
+        if ch == " ":
+            continue
+        # The two cleanings can differ by a stray "_" next to a removed name.
+        for x in range(j, min(j + 8, len(kept))):
+            if text[kept[x]] == ch:
+                last, j = kept[x], x + 1
+                break
+        pos[k] = last
+    return pos
+
+
+def sentences(unit, recover=False):
+    """The sentences of a unit. They are cut where the base rules cut them (same
+    number, same order), and each one has its literal angle brackets back."""
+    t = legacy_normalise(unit)
+    spans = _spans(t, recover)
+    if not spans:
+        return
+    text, mask = _restore(unit) if "<" in unit else (t, [])
+    if not any(mask):
+        for a, b in spans:
+            yield t[a:b]
+        return
+    pos = _positions(t, text, mask)
+    mark = LIST_MARK.match(t)
+    start = pos[mark.end() - 2] + 1 if mark else 0  # -2: skip the space
+    for i, (a, b) in enumerate(spans):
+        end = pos[b - 1] + 1 if i + 1 < len(spans) else len(text)
+        yield text[start:end].strip() or t[a:b]
+        start = end
 
 
 DESCRIPTIVE = set(c.load_scope().get("descriptive", []))
@@ -212,7 +321,7 @@ def scan(text, descriptive, recover):
             if recover:
                 inherit = None
             continue
-        line = normalise(u)
+        line = legacy_normalise(u)
         if recover:
             line = QUOTE.sub("", line)
             is_item = bool(ITEM_MARK.match(line))
@@ -224,20 +333,23 @@ def scan(text, descriptive, recover):
             if not is_item:
                 inherit = None
         # One argument in base mode: some generators wrap sentences().
-        for j, s in enumerate(sentences(u, True) if recover else sentences(u)):
-            m = (WIDE_KEYWORD if recover else KEYWORD).search(s)
+        # Decisions use the text of the base rules (old), the requirement is the
+        # sentence with its literal angle brackets (s). Both lists are aligned.
+        found = list(sentences(u, True) if recover else sentences(u))
+        for j, (old, s) in enumerate(zip(legacy_sentences(u, recover), found, strict=True)):
+            m = (WIDE_KEYWORD if recover else KEYWORD).search(old)
             # The sentence without its quote and list marks.
-            body = ITEM_MARK.sub("", QUOTE.sub("", s)) if recover else s
+            body = ITEM_MARK.sub("", QUOTE.sub("", old)) if recover else old
             if recover and NOISE.match(body):
                 continue
             if m:
                 strength = m[0].lower()
-                if s.endswith(":"):
+                if old.endswith(":"):
                     inherit = strength
-            elif (inherit and is_item and not CONDITION.match(body) and not s.endswith(":")
+            elif (inherit and is_item and not CONDITION.match(body) and not old.endswith(":")
                     and (not recover or re.search(r"[A-Za-z]{2}", body))):
                 strength = inherit
-            elif descriptive and (u.startswith("ROW ") or re.search(r"[A-Za-z$]", s)):
+            elif descriptive and (u.startswith("ROW ") or re.search(r"[A-Za-z$]", old)):
                 strength = "normative"
             else:
                 continue
@@ -260,7 +372,7 @@ def process_ts(tsdir, recover=True, texts=None):
         if cid == "0" or cl["kind"] == "informative":
             continue
         parts = cid.split(".")
-        chain = [normalise(titles.get(".".join(parts[:i]), "")) for i in range(1, len(parts) + 1)]
+        chain = [legacy_normalise(titles.get(".".join(parts[:i]), "")) for i in range(1, len(parts) + 1)]
         if skipped(chain, recover):
             continue
         text = (tsdir / cl["file"]).read_text(encoding="utf-8")

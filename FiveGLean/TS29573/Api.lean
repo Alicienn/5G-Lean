@@ -193,6 +193,39 @@ def openApiTypes (a : N32Api) : List BodyType :=
   ([N32Operation.exchangeCapability, .exchangeParams, .n32fTerminate, .n32fError, .n32fProcess,
     .n32fOptions, .getMapping].filter (·.api == a)).flatMap fun o => [o.bodies.1, o.bodies.2]
 
+/-! ## Status codes of the response tables (clauses 6.x.4) -/
+
+@[req "REQ-29573-6.1.4.2.2-001"]
+def exchangeCapabilityStatuses : List Nat := [200, 307, 403, 409]
+
+@[req "REQ-29573-6.1.4.3.2-001"]
+def exchangeParamsStatuses : List Nat := [200, 409]
+
+@[req "REQ-29573-6.1.4.4.2-001"]
+def n32fTerminateStatuses : List Nat := [200]
+
+@[req "REQ-29573-6.1.4.5.2-001"]
+def n32fErrorStatuses : List Nat := [204]
+
+@[req "REQ-29573-6.2.4.2.2-001"]
+def n32fProcessStatuses : List Nat := [200, 403, 503]
+
+@[req "REQ-29573-6.2.4.3.2.1-001"]
+def n32fOptionsStatuses : List Nat := [204, 405, 501]
+
+@[req "REQ-29573-6.3.3.2.3.1-004"]
+def getMappingStatuses : List Nat := [200, 404]
+
+/-- The statuses of each operation; the common errors also apply. -/
+def N32Operation.statuses : N32Operation → List Nat
+  | .exchangeCapability => exchangeCapabilityStatuses
+  | .exchangeParams => exchangeParamsStatuses
+  | .n32fTerminate => n32fTerminateStatuses
+  | .n32fError => n32fErrorStatuses
+  | .n32fProcess => n32fProcessStatuses
+  | .n32fOptions => n32fOptionsStatuses
+  | .getMapping => getMappingStatuses
+
 /-! ## HTTP profile (clauses 4.3 and 6.x.2) -/
 
 /-- Transport protocol under HTTP/2. -/

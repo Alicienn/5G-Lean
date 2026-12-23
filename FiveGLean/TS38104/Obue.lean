@@ -512,8 +512,17 @@ theorem catA_bands_split :
 
 /-- Inside a sub-block gap or an Inter RF Bandwidth gap the basic limit is the sum, in linear
 units, of the basic limits of the two sides. -/
-@[req "REQ-38104-6.6.4.1-002" "REQ-38104-6.6.4.1-005"]
+@[req "REQ-38104-6.6.4.1-005"]
 def combinedBasicLimit (lower upper : Nat) : Nat := lower + upper
+
+/-- In an Inter RF Bandwidth gap of a multi-band connector the combined basic limit applies only
+when `Wgap < 2·ΔfOBUE`. -/
+@[req "REQ-38104-6.6.4.1-002"]
+def interRfGapBasicLimit (wgap dfObue lower upper : Nat) : Option Nat :=
+  if wgap < 2 * dfObue then some (combinedBasicLimit lower upper) else none
+
+#guard interRfGapBasicLimit 19 10 1 2 == some 3
+#guard interRfGapBasicLimit 20 10 1 2 == none
 
 /-- The combined limit is never stricter than either side. -/
 theorem le_combinedBasicLimit (a b : Nat) :

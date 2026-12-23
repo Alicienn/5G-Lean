@@ -352,6 +352,20 @@ theorem notifiedBy_dataInd (fs : List DataFilter) (ind : String) (d : Datum)
   simp only [notifiedBy, List.any_eq_true, DataFilter.covers, Bool.and_eq_true, beq_iff_eq] at h
   exact h
 
+/-- `roamUeNetDescs` may only be given with "SVC_PARAM": the changes of service parameter data
+of the roaming UEs of these PLMNs. `none` rejects the filter. -/
+@[req "REQ-29519-6.4.2.12-014" "REQ-29519-6.4.2.12-015"]
+def filterByRoamingPlmns (dataInd : String) (roamUeNetDescs : Option (List String)) :
+    Option (List Criterion) :=
+  match roamUeNetDescs with
+  | none => some []
+  | some _ =>
+    if dataInd == "SVC_PARAM" then some (anyOfParam "roamUeNetDescs" roamUeNetDescs) else none
+
+theorem filterByRoamingPlmns_other (ind : String) (l : List String) (h : ind ≠ "SVC_PARAM") :
+    filterByRoamingPlmns ind (some l) = none := by
+  simp [filterByRoamingPlmns, h]
+
 /-- `dnns`, `snssais`, `internalGroupIds`, `supis`. -/
 @[req "REQ-29519-6.4.2.12-002" "REQ-29519-6.4.2.12-003" "REQ-29519-6.4.2.12-004"
   "REQ-29519-6.4.2.12-005"]

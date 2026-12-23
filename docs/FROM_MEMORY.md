@@ -258,3 +258,5 @@ conversion leaves blank).
 | 33.220 | P.3.3 | `FiveGLean.TS33220.OscoreParams` | - | default OSCORE values (version 1, AEAD 10 = AES-CCM-16-64-128) from RFC 8613 | unchecked |
 | 33.220 | E | `FiveGLean.TS33220.dnsMatch` | - | RFC 2818 clause 3.1 wildcard rule, one label per `*` | unchecked |
 | 33.220 | 4.5.2 | `FiveGLean.TS33220.genAv` | - | AKA vector `AUTN = SQN xor AK, AMF, MAC-A` of TS 33.102 (Milenage checked by its own tests) | unchecked |
+| 29.502 | - | `FiveGLean.E2E.Crossing.recv` | - | the SMF refuses the handover of a PDU session it is releasing: modelling rule, the clause that states it was not read | unchecked |
+| 29.244 | - | `FiveGLean.E2E.Crossing.recv` | - | a UPF without the N4 session answers a late Session Modification Request: answer assumed, cause value not read | unchecked |

@@ -72,7 +72,20 @@ structure SmPolicyUpdateContextData where
   vplmnQos : Option (Option Ambr × Option DefaultQos) := none
   vplmnQosNotApp : Bool := false
   urspEnfInfo : Option String := none
+  /-- Trace data: `some none` is the Null value that deactivates the trace. -/
+  traceReq : Option (Option String) := none
+  uePolCont : Option String := none
+  uePolFailReport : Option String := none
   deriving DecidableEq, Repr
+
+/-- `traceReq` is sent when the trace is activated, modified or deactivated: the complete new
+trace data, or Null. -/
+@[req "REQ-29512-5.6.2.19-007" "REQ-29512-5.6.2.19-008" "REQ-29512-5.6.2.19-009"]
+def traceReqFor (old new : Option String) : Option (Option String) :=
+  if old == new then none else some new
+
+theorem traceReqFor_deactivate (t : String) : traceReqFor (some t) none = some none := by
+  simp [traceReqFor]
 
 /-- The IPv6 prefix attributes: the first prefix, then one additional prefix
 with "MultiIpv6AddrPrefix" or all the others with "UnlimitedMultiIpv6Prefix". -/

@@ -162,6 +162,8 @@ structure Endpoint where
   success : List Success
   /-- Error status codes listed in the response table. -/
   errors : List (Nat × String) := []
+  /-- Redirect status codes listed in the response table. -/
+  redirects : List Nat := []
   deriving Repr
 
 /-- `GET /nf-instances` (NF list retrieval). -/
@@ -225,14 +227,16 @@ def patchSubscription : Endpoint :=
 @[req "REQ-29510-6.1.3.6.2-001" "REQ-29510-6.1.3.6.3.1-001" "REQ-29510-6.1.3.6.3.1-003"]
 def getSharedData : Endpoint :=
   { method := .get, path := "/shared-data/{sharedDataId}", query := ["requester-features"],
-    success := [⟨200, some "SharedData"⟩], errors := [(400, "ProblemDetails")] }
+    success := [⟨200, some "SharedData"⟩], errors := [(400, "ProblemDetails")],
+    redirects := [307, 308] }
 
 /-- `PUT /shared-data/{sharedDataId}`. -/
 @[req "REQ-29510-6.1.3.6.3.2-001" "REQ-29510-6.1.3.6.3.2-002"]
 def putSharedData : Endpoint :=
   { method := .put, path := "/shared-data/{sharedDataId}", request := some "SharedData",
     success := [⟨200, some "SharedData"⟩, ⟨204, none⟩, ⟨201, some "SharedData"⟩],
-    errors := [(400, "ProblemDetails"), (403, "ProblemDetails")] }
+    errors := [(400, "ProblemDetails"), (403, "ProblemDetails")],
+    redirects := [307, 308] }
 
 /-- `PATCH /shared-data/{sharedDataId}`. -/
 @[req "REQ-29510-6.1.3.6.3.3-001" "REQ-29510-6.1.3.6.3.3-002"]
@@ -240,13 +244,15 @@ def patchSharedData : Endpoint :=
   { method := .patch, path := "/shared-data/{sharedDataId}", request := some "PatchItem[]",
     success := [⟨200, some "SharedData"⟩, ⟨204, none⟩],
     errors := [(400, "ProblemDetails"), (403, "ProblemDetails"), (412, "ProblemDetails"),
-      (409, "ProblemDetails")] }
+      (409, "ProblemDetails")],
+    redirects := [307, 308] }
 
 /-- `DELETE /shared-data/{sharedDataId}`. -/
 @[req "REQ-29510-6.1.3.6.3.4-001" "REQ-29510-6.1.3.6.3.4-002"]
 def deleteSharedData : Endpoint :=
   { method := .delete, path := "/shared-data/{sharedDataId}", success := [⟨204, none⟩],
-    errors := [(400, "ProblemDetails"), (403, "ProblemDetails")] }
+    errors := [(400, "ProblemDetails"), (403, "ProblemDetails")],
+    redirects := [307, 308] }
 
 /-- `GET /shared-data` (shared data list retrieval). -/
 @[req "REQ-29510-6.1.3.7.2-001" "REQ-29510-6.1.3.7.3.1-001" "REQ-29510-6.1.3.7.3.1-002"]
@@ -507,6 +513,10 @@ def notificationRedirects := methodRedirects
 
 @[req "REQ-29510-6.1.5.2.2-006" "REQ-29510-6.1.5.2.2-007"]
 def notificationLocation := scpLocation
+
+/-- The success status of a notification (Table 6.1.5.2.2-3). -/
+@[req "REQ-29510-6.1.5.2.2-001"]
+def notificationSuccess : Nat := 204
 
 /-! ## Security and features -/
 

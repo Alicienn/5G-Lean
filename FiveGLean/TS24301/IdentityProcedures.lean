@@ -212,10 +212,6 @@ def respond (connected : Bool) (held : Kind → Option Nat) (k : Kind) :
     Option (Kind × Option Nat) :=
   if connected then some (k, held k) else none
 
-/-- The response stops T3470. -/
-@[req "REQ-24301-5.4.4.4-001"]
-def onIdentityResponse (_t3470 : Bool) : Bool := false
-
 /-- What the UE does when the identification is disturbed. -/
 inductive Restart where
   | tau

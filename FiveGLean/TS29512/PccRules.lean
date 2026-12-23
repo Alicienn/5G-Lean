@@ -38,7 +38,21 @@ structure PccRuleData where
   refQosMon : List String := []
   refCondData : Option String := none
   traffParaData : Option String := none
+  /-- ATSSS rule application descriptor. -/
+  appDescriptor : Option String := none
+  /-- Order of TFT packet filter allocation. -/
+  packFiltAllPrec : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- In a MA PDU session a rule with an application identifier has an application descriptor. -/
+@[req "REQ-29512-5.6.2.6-001"]
+def PccRuleData.appDescriptorOk (maPduSession : Bool) (r : PccRuleData) : Bool :=
+  !(maPduSession && r.appId.isSome) || r.appDescriptor.isSome
+
+/-- With "PackFiltAllocPrecedence" every rule carries `packFiltAllPrec` when the rules of the
+PDU session are first installed (Table 5.6.2.6-1, NOTE 8). -/
+def packFiltPrecedenceOk (featureSupported : Bool) (installed : List PccRuleData) : Bool :=
+  !featureSupported || installed.all (·.packFiltAllPrec.isSome)
 
 /-- The decision data and condition data referred by a rule. -/
 @[req "REQ-29512-4.2.6.2.1-011" "REQ-29512-4.2.6.2.1-013" "REQ-29512-4.2.6.2.1-015"

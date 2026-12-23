@@ -721,6 +721,37 @@ def generateHssAv (e : Env) (supi : String) (n : Nat) (resync : Option Resync) :
       let vectors := (List.range n).filterMap (e.arpf supi resync)
       if vectors.isEmpty then .error rejected else .ok vectors
 
+/-- One vector of `AvImsGbaEapAka` (Table 6.3.6.2.14-1): the type of the vector and the
+quintet of the ARPF. -/
+structure HssAka where
+  avType : String
+  rand : Octets
+  autn : Octets
+  xres : Octets
+  ck : Octets
+  ik : Octets
+
+/-- The requested authentication types answered with `AvImsGbaEapAka`; the vector carries the
+same type. "EPS_AKA" and "EAP_AKA_PRIME" have vectors of other types. -/
+def hssAkaType (authType : String) : Option String :=
+  if ["IMS_AKA", "GBA_AKA", "EAP_AKA", "UMTS_AKA"].contains authType then some authType else none
+
+/-- The response vectors of `generate-av` for an AKA authentication type. -/
+@[req "REQ-29503-5.4.2.5.2-001"]
+def hssAkaVectors (authType : String) (l : List Quintet) : Option (List HssAka) :=
+  (hssAkaType authType).map fun t => l.map fun q => ⟨t, q.rand, q.autn, q.xres, q.ck, q.ik⟩
+
+theorem hssAkaVectors_avType (a : String) (l : List Quintet) (vs : List HssAka)
+    (h : hssAkaVectors a l = some vs) : vs.length = l.length ∧ ∀ v ∈ vs, v.avType = a := by
+  unfold hssAkaVectors hssAkaType at h
+  split at h
+  · simp only [Option.map_some, Option.some.injEq] at h
+    subst h
+    refine ⟨List.length_map _, fun v hv => ?_⟩
+    obtain ⟨q, _, rfl⟩ := List.mem_map.mp hv
+    rfl
+  · simp at h
+
 theorem hss_count (e : Env) (supi : String) (n : Nat) (r : Option Resync) (l : List Quintet)
     (h : generateHssAv e supi n r = .ok l) : 1 ≤ l.length ∧ l.length ≤ n ∧ n ≤ 5 := by
   unfold generateHssAv at h

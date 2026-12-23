@@ -27,11 +27,6 @@ inductive TimerStart where
 
 /-! ### EMM cause #18 -/
 
-/-- CS fallback related request: the MM sublayer is informed and CS fallback is not attempted
-again until the combined tracking area updating completed. -/
-@[req "REQ-24301-5.6.1.5-112"]
-def e18Csfb (csfb : Bool) : Bool × Bool := (csfb, csfb)
-
 @[req "REQ-24301-5.6.1.5-113" "REQ-24301-5.6.1.5-114"]
 def e18State : SrEffect := { state := .regNormal, csPsUpdateU2 := true }
 
@@ -78,10 +73,6 @@ not indicate an abort. -/
 def e22CsfbEmergency (csfbEmergency cancelled : Bool) : Bool × Bool :=
   (csfbEmergency && !cancelled, true)
 
-/-- 1xCS fallback selects cdma2000 1x (the UE may do so for an emergency call). -/
-@[req "REQ-24301-5.6.1.5-128" "REQ-24301-5.6.1.5-129"]
-def e22Onex (onex onexEmergency : Bool) : Bool × Bool := (onex, onexEmergency)
-
 /-- A mobile originating control plane request in EMM-CONNECTED mode with the "active" flag is
 aborted. -/
 @[req "REQ-24301-5.6.1.5-130"]
@@ -122,14 +113,6 @@ def t3448Abnormal (cp : Bool) (ie : TimerIe) : Bool := cp && ie == .absent
 
 @[req "REQ-24301-5.6.1.5-143" "REQ-24301-5.6.1.5-144"]
 def e25State : SrEffect := { eu := some .eu3, state := .regLimited }
-
-/-- The CSG ID entry is removed from the Allowed CSG list; the Operator CSG list is handled per
-TS 23.122. -/
-@[req "REQ-24301-5.6.1.5-145" "REQ-24301-5.6.1.5-146"]
-def e25Csg (inAllowedList inOperatorList : Bool) : Bool × Bool := (inAllowedList, inOperatorList)
-
-@[req "REQ-24301-5.6.1.5-147"]
-def e25SearchesSuitableCell : Bool := true
 
 @[req "REQ-24301-5.6.1.5-148" "REQ-24301-5.6.1.5-149"]
 def e25Delegation (c : SrCtx) : SrEffect := (legacyFlag c).merge (fiveGFlag c .registeredU3)

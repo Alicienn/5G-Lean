@@ -8,10 +8,11 @@
 29.502 SmCreateStoredContext SmContextCreateData # renamed in the model
 29.503 AuthInfoResult AuthenticationInfoResult # renamed in the model
 29.503 Quintet AvImsGbaEapAka # renamed in the model
+29.503 HssAka AvImsGbaEapAka # renamed in the model
 29.503 SmsfReg SmsfRegistration # renamed in the model
 29.503 AmfModification AmfNon3GppAccessRegistrationModification # renamed in the model
 29.503 RoutingInfo RoutingInfoSmResponse # renamed in the model
-29.503 UdrChange AmfNon3GppAccessRegistration # renamed in the model
+29.503 UdrChange - # flags of a change notification, not the registration
 29.504 Notify GroupIdMapNotify # renamed in the model
 29.504 RestorationData DataRestorationNotification # renamed in the model
 29.505 AuthSubscription AuthenticationSubscription # renamed in the model
@@ -77,6 +78,7 @@
 29.531 SliceInfoForPduSession SliceInfoForPDUSession # renamed in the model
 29.531 SliceInfoForUeCu SliceInfoForUEConfigurationUpdate # renamed in the model
 29.548 UeToUePolicy UEToUEPolicy # renamed in the model
+29.549 MonitoringReporting MonitoringSubscription # renamed in the model
 29.549 MonitoringTargets MonitoringSubscription # renamed in the model
 29.565 AsTimeParam AfAsTimeDistributionParam # renamed in the model
 29.565 AstiReq AccessTimeDistributionData # renamed in the model

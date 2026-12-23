@@ -142,7 +142,9 @@ open FiveGLean.Spec FiveGLean.TS29518.Data
                 "V": lambda: f".value {a} {g.q(f[4])} {cond(arg)}"}[kind]()
         assert len(nums) <= 4, line
         ids = " ".join(f'"REQ-29518-{cur[0]}-{n}"' for n in nums)
-        out.append(f"@[req {ids}]\ndef {rname} : Rule := {body}")
+        # "-": the table states the content without a normative sentence.
+        link = "" if nums == ["-"] else f"@[req {ids}]\n"
+        out.append(f"{link}def {rname} : Rule := {body}")
         groups.setdefault(cur, []).append(rname)
     for cur, names in groups.items():
         out.append(f"\n/-- Rules of `{cur[1]}` (clause {cur[0]}). -/\ndef rules_{tname(*cur)} : List Rule :=\n"

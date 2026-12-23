@@ -13,14 +13,19 @@ used in the right place:
   values of the type: ``value`` (not a value of this type) and ``missing`` (a
   value the model cannot express);
 * every error cause written next to an HTTP status is compared with the
-  application error tables: ``cause-status``.
+  application error tables: ``cause-status``;
+* mandatory and conditional attributes that neither a structure holds nor a rule
+  names are reported (``omitted``); omitted optional ones are listed in
+  docs/UNMODELLED_ATTRIBUTES.md;
+* the statuses of each "response body" table must appear in the declarations of
+  its clause (``response``).
 
 A structure is matched to the data type of the same name, or to the one that
 ``tools/api_types_map.txt`` gives. Findings that are correct are listed, with the
 reason, in ``tools/api_types_allow.txt``. The tool exits with 1 when a finding is
 not listed. See docs/API_NAMES.md.
 
-Usage: python3 -I tools/check_api_types.py [--report FILE] [--candidates]
+Usage: python3 -I tools/check_api_types.py [--report FILE] [--candidates] [--write-omitted]
 (after fetch_specs.py and convert_specs.py; needs PyYAML, see
 tools/requirements-api.txt)
 """
@@ -162,7 +167,8 @@ def table_rows(block):
 
 
 def definition_tables():
-    """`{(ts, type): {attribute: P}}` of the "Definition of type" tables."""
+    """`{(ts, type): {normalised attribute: (attribute, P)}}` of the "Definition of type"
+    tables."""
     tables = collections.defaultdict(dict)
     for ts in names.SPECS:
         for f in sorted((names.RAW / ts[:2] / ts.replace(".", "")).glob("*.md")):
@@ -172,7 +178,7 @@ def definition_tables():
                 end = found[i + 1].start() if i + 1 < len(found) else len(text)
                 for cells in table_rows(text[m.end():end]):
                     if len(cells) >= 3 and cells[2] in ("M", "C", "O"):
-                        tables[ts, m.group(1)][norm(cells[0])] = cells[2]
+                        tables[ts, m.group(1)][norm(cells[0])] = (cells[0], cells[2])
     return tables
 
 
@@ -283,7 +289,7 @@ def check_structures(types, tables, mapping, ts, rel, text):
                 if norm(field) not in table:
                     yield Finding(ts, "attr", key, rel, f"no attribute of {name}")
                 continue
-            column = table.get(norm(field))
+            column = table.get(norm(field), (None, None))[1]
             kind, nullable = types.kind(attrs[attr], ts)
             opt, lst, base, core = shape(ty)
             node = attrs[attr]
@@ -385,6 +391,96 @@ def check_causes(table, ts, rel, path, text):
                           f"the tables give {'/'.join(sorted(allowed))}")
 
 
+# --------------------------------------------------------------- response tables
+
+RESPONSE_CAPTION = re.compile(r"Table\s+[\w.\-]+?\s*:\s*[^\n]*?[Rr]esponse [Bb]od")
+TABLE_CAPTION = re.compile(r"^[ \t]*(?:\*\*)?Table\s+[\w.\-]+\s*:[^\n]*", re.M)
+# Design guidelines, not the API of a service.
+NO_SERVICE = ("29.500", "29.501")
+DECLARATION = re.compile(
+    r"^(?:@\[[^\]]*\]\s*\n?)?(?:private |protected |noncomputable )?"
+    r"(?:theorem|lemma|def|abbrev|structure|inductive|instance)\s+([\w'.«»]+)"
+    r"[^\n]*\n(?:[ \t|][^\n]*\n|\n(?=[ \t]))*", re.M)
+
+
+def response_tables():
+    """`{(ts, clause): statuses}` of the "response body" tables."""
+    tables = collections.defaultdict(set)
+    for ts in names.SPECS:
+        if ts in NO_SERVICE:
+            continue
+        for f in sorted((names.RAW / ts[:2] / ts.replace(".", "")).glob("*.md")):
+            text = f.read_text(encoding="utf-8").replace("\\_", "_")
+            captions = list(TABLE_CAPTION.finditer(text))
+            for i, m in enumerate(captions):
+                if not RESPONSE_CAPTION.match(m.group().strip(" *")):
+                    continue
+                end = captions[i + 1].start() if i + 1 < len(captions) else len(text)
+                for cells in table_rows(text[m.end():end]):
+                    for cell in cells[1:]:
+                        code = re.match(r"\s*([1-5]\d\d)\b", cell)
+                        if code:
+                            tables[ts, f.stem].add(code.group(1))
+                            break
+    return tables
+
+
+def declarations():
+    """The declarations that state something about each clause: those linked to one of its
+    requirements, or named after it. Also every definition by name, to follow references."""
+    by_clause = collections.defaultdict(list)
+    by_name = collections.defaultdict(lambda: collections.defaultdict(str))
+    for ts, path in names.module_files():
+        text = strip_comments(path.read_text(encoding="utf-8"))
+        for m in DECLARATION.finditer(text + "\n"):
+            body, name = m.group(), m.group(1)
+            by_name[ts][name.split(".")[-1]] += body
+            attribute = re.match(r"@\[([^\]]*)\]", body)
+            clauses = {(t[:2] + "." + t[2:], c) for t, c in re.findall(
+                r'"REQ-(\d+)-([\w.]+)-\d+"', attribute.group(1) if attribute else "")}
+            named = re.match(r"c(\d+(?:_[0-9A-Z]+)+?)(?:_(?:op|query|bodies|created|redirects))?$",
+                             name)
+            if named:
+                clauses.add((ts, named.group(1).replace("_", ".")))
+            for clause in clauses:
+                by_clause[clause].append(body)
+    return by_clause, by_name
+
+
+def statuses_of(bodies, definitions):
+    """The statuses written in the declarations and in the definitions they refer to."""
+    seen, todo, text = set(), list(bodies), []
+    while todo:
+        body = todo.pop()
+        text.append(body)
+        code = re.sub(r'"[^"]*"|@\[[^\]]*\]', "", body)
+        for word in re.findall(r"(?<![\w])[A-Za-z_][\w']*", code):
+            if word in definitions and word not in seen:
+                seen.add(word)
+                todo.append(definitions[word])
+    code = re.sub(r"@\[[^\]]*\]", "", "\n".join(text))
+    found = set(re.findall(r"(?<![\w.\-])([1-5]\d\d)(?![\w.\-])", code))
+    if "redirects := true" in code:
+        found |= {"307", "308"}
+    return found
+
+
+def check_responses():
+    tables = response_tables()
+    by_clause, by_name = declarations()
+    modelled = {ts for ts, _ in names.module_files()}
+    for (ts, clause), wanted in sorted(tables.items()):
+        if ts not in modelled:
+            continue
+        if (ts, clause) not in by_clause:
+            yield Finding(ts, "response", clause, "-", "no declaration for this response table")
+            continue
+        missing = wanted - statuses_of(by_clause[ts, clause], by_name[ts])
+        if missing:
+            yield Finding(ts, "response", clause, "-",
+                          f"statuses of the response table not modelled: {', '.join(sorted(missing))}")
+
+
 def candidates(types, mapping):
     """Structures that match no type by name but share most attributes with one."""
     shapes = []
@@ -407,11 +503,122 @@ def candidates(types, mapping):
                 print(f"{ts} {struct} {best[2]} # {best[1]}/{len(mine)} in {rel}")
 
 
+# ------------------------------------------------------------ omitted attributes
+
+OMITTED_DOC = ROOT / "docs" / "UNMODELLED_ATTRIBUTES.md"
+
+# A line of a module that states something about presence.
+RULE = re.compile(r"\b(Rule|required|forbidden|content|value|shall\w*|permitted|may|should|"
+                  r"requiredWhen|absentWhen|present\w*|absent\w*|mandatory|requireIf|onlyWhen)\b")
+
+
+def spec_models(types, mapping):
+    """For each spec: its structures, and its module lines without comments."""
+    structs, lines = collections.defaultdict(list), collections.defaultdict(list)
+    for ts, path in names.module_files():
+        text = strip_comments(path.read_text(encoding="utf-8"))
+        rel = path.relative_to(ROOT).as_posix()
+        lines[ts] += text.split("\n")
+        for struct, _, fields in structures(text):
+            match = matched_type(types, mapping, ts, rel, struct, fields)
+            structs[ts].append((struct, match[0] if match else None, fields))
+    return structs, lines
+
+
+def modelled_fields(structs):
+    """`{type: attributes held by the structures that model it}`. A structure that models no
+    data type of its own is a group of attributes of the structures that hold it."""
+    helpers = collections.defaultdict(list)
+    for struct, name, fields in structs:
+        if name is None:
+            helpers[struct] += fields
+
+    def expand(fields, seen):
+        for field, ty, _ in fields:
+            yield norm(field)
+            for word in re.findall(r"[A-Za-z_][\w']*", ty):
+                if word in helpers and word not in seen:
+                    seen.add(word)
+                    yield from expand(helpers[word], seen)
+
+    held = collections.defaultdict(set)
+    for _, name, fields in structs:
+        if name is not None:
+            held[name] |= set(expand(fields, set()))
+    return held
+
+
+def named_by_rule(lines, attr):
+    """Whether a rule of the modules names the attribute."""
+    lean = re.sub(r"^5", "five", re.sub(r"^3", "three", attr))
+    pattern = re.compile(r'"(?:[\w.]*[.:+])?%s\b|(?<![\w])\.«?%s»?\b'
+                         % (re.escape(attr), re.escape(lean)))
+    return any(pattern.search(line) and RULE.search(line) for line in lines)
+
+
+def omitted_attributes(types, tables, mapping):
+    """`(findings for M and C attributes, {(ts, type): [optional attributes]})`: attributes of the
+    definition table of a modelled type that no structure holds and no rule names."""
+    structs, lines = spec_models(types, mapping)
+    findings, optional = [], {}
+    for ts in sorted(structs):
+        for name, have in sorted(modelled_fields(structs[ts]).items()):
+            for attr, column in tables.get((ts, name), {}).values():
+                if norm(attr) in have or column not in ("M", "C", "O") \
+                        or named_by_rule(lines[ts], attr):
+                    continue
+                if column == "O":
+                    optional.setdefault((ts, name), []).append(attr)
+                else:
+                    findings.append(Finding(
+                        ts, "omitted", f"{name}.{attr}", "-",
+                        f"{'mandatory' if column == 'M' else 'conditional'} attribute, "
+                        "neither a field nor named by a rule"))
+    return findings, optional
+
+
+def omitted_rows(optional):
+    return [f"| {ts} | {name} | {', '.join(f'`{a}`' for a in sorted(attrs))} |"
+            for (ts, name), attrs in sorted(optional.items())]
+
+
+def write_omitted(optional):
+    total = sum(len(a) for a in optional.values())
+    OMITTED_DOC.write_text("""# Optional attributes that the API models omit
+
+Generated by `python3 -I tools/check_api_types.py --write-omitted`; do not edit by hand.
+
+Each row lists the optional (`O`) attributes of a "Definition of type" table that no Lean
+structure of the type holds and no rule of the specification's modules names. They are not
+modelled: no theorem says anything about them. Mandatory and conditional attributes may not be
+omitted, CI reports them (docs/API_NAMES.md). Data types that no structure models at all are not
+listed.
+
+""" + f"{total} attributes of {len(optional)} data types.\n\n"
+        + "| TS | Data type | Omitted optional attributes |\n|---|---|---|\n"
+        + "\n".join(omitted_rows(optional)) + "\n", encoding="utf-8")
+
+
+def unlisted_omissions(optional):
+    """Omitted optional attributes that the document does not list, and listed ones that are no
+    longer omitted."""
+    listed = set()
+    if OMITTED_DOC.exists():
+        for line in OMITTED_DOC.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"\| (\d\d\.\d+) \| (\S+) \| (.*) \|$", line)
+            if m:
+                listed |= {(m[1], m[2], a) for a in re.findall(r"`([^`]+)`", m[3])}
+    found = {(ts, name, a) for (ts, name), attrs in optional.items() for a in attrs}
+    return sorted(found - listed), sorted(listed - found)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--report", type=Path, help="write every finding to this TSV file")
     ap.add_argument("--candidates", action="store_true",
                     help="list structures that could be added to api_types_map.txt")
+    ap.add_argument("--write-omitted", action="store_true",
+                    help="regenerate the list of omitted optional attributes")
     args = ap.parse_args()
     types = Types(load_schemas())
     mapping = {(ts, lean): name for (ts, lean, name) in
@@ -428,6 +635,11 @@ def main():
         findings += check_structures(types, tables, mapping, ts, rel, text)
         findings += check_enumerations(types, mapping, ts, rel, text)
         findings += check_causes(table, ts, rel, path, text)
+    omitted, optional = omitted_attributes(types, tables, mapping)
+    findings += omitted
+    findings += check_responses()
+    if args.write_omitted:
+        write_omitted(optional)
     if args.report:
         args.report.write_text("".join(
             "\t".join(f) + "\n" for f in findings), encoding="utf-8")
@@ -438,9 +650,15 @@ def main():
     stale = set(allow) - {(f.ts, f.check, f.key) for f in findings}
     for key in sorted(stale):
         print(f"warning: unused exception: {' '.join(key)}")
-    print(f"check_api_types: {len(failures)} unexplained findings, "
+    unlisted, listed = unlisted_omissions(optional)
+    for ts, name, attr in unlisted:
+        print(f"{OMITTED_DOC.name}: omitted optional attribute not listed: {name}.{attr} (TS {ts}); "
+              "run with --write-omitted")
+    for ts, name, attr in listed:
+        print(f"warning: listed as omitted but modelled: {name}.{attr} (TS {ts})")
+    print(f"check_api_types: {len(failures) + len(unlisted)} unexplained findings, "
           f"{len(allow) - len(stale)} exceptions used, {len(stale)} unused")
-    sys.exit(1 if failures else 0)
+    sys.exit(1 if failures or unlisted else 0)
 
 
 if __name__ == "__main__":

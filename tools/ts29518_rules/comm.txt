@@ -259,11 +259,12 @@
 057|forbiddenAreaList|C|forbiddenAreas
 058|serviceAreaRestriction|C|subscribedServiceAreaRestriction
 059|restrictedCnList|C|restrictedCoreNetworkTypes
-060,065|eventSubscriptionList|R|eventSubscriptionsAvailable&!caseB
+060|eventSubscriptionList|R|eventSubscriptionsAvailable&!caseB
 061|eventSubscriptionList|C|subscriptionsTargetingUeOrGroup
 062|eventSubscriptionList|C|bindingIndicationsOfSubscriptions
 063|eventSubscriptionList|C|nfTypeOfSubscriptionCreator
 064|eventSubscriptionList|O|accessBehaviorAndLocationTrendsReports
+065|mmContextList|R|mmContextsAvailable&!caseB
 066|sessionContextList|R|sessionContextsAvailable&!caseA&!caseB
 067|epsInterworkingInfo|C|apnDnnToPgwCAssociationsForEps
 068|traceData|R|signallingBasedTraceActivated&!caseB
@@ -286,6 +287,8 @@
 088|cagData|C|provisioningTimeAbsent
 089|managementMdtInd|V|managementBasedMdtAllowed|true
 090|managementMdtInd|C|managementMdtFlag
+# No normative sentence: the table only describes the content of the map.
+-|adjacentPlmnMngtMdtInds|C|managementMdtAllowedPerPlmn
 091|immediateMdtConf|R|signallingBasedImmediateMdt
 092|ecRestrictionDataWb|R|amfDeterminesEnhancedCoverageForWbN1
 093|ecRestrictionDataNb|R|amfDeterminesEnhancedCoverageForNbN1

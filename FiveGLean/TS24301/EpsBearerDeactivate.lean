@@ -122,7 +122,7 @@ structure Reactivation where
   deriving DecidableEq, Repr
 
 /-- With an APN the UE stops T3396 of it and reconnects. -/
-@[req "REQ-24301-6.4.4.3-007", req "REQ-24301-6.4.4.3-008"]
+@[req "REQ-24301-6.4.4.3-007"]
 def onReactivationWithApn : Reactivation := ⟨true, false, true, false, false⟩
 
 /-- Without an APN the timer without APN is stopped and no APN is used again. An emergency

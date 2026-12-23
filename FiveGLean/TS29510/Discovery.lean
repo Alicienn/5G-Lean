@@ -297,8 +297,12 @@ inductive IndirectCommMode where
 structure SearchResult where
   /-- Validity period, in seconds, during which the result may be cached. -/
   validityPeriod : Nat
-  /-- Matching NF profiles returned in `nfInstances`. -/
+  /-- Matching NF profiles returned in `nfInstances`, without authorization attributes. -/
   nfInstances : List NfProfile
+  /-- Complete profiles, with the authorization attributes. Present only with the
+  `Complete-Profile-Discovery` feature, `complete-profile=true` and an authorized requester;
+  the empty list means absent. -/
+  completeNfInstances : List NfProfile := []
   /-- Summary map returned in `nfInstanceList` when `Enh-NF-Discovery` is negotiated. -/
   nfInstanceList : List (String × NfInstanceInfo) := []
   /-- Reason supplied when no profile matched the filter criteria. -/
@@ -439,7 +443,7 @@ that the requester is authorized by the profile's authorization predicate. -/
 @[req "REQ-29510-5.3.2.2.1-006"]
 def scpCheckCachedAuth (cached : CachedResult) (authorized : NfProfile → Bool) :
     List NfProfile :=
-  if cached.isComplete then cached.result.nfInstances.filter authorized
+  if cached.isComplete then cached.result.completeNfInstances.filter authorized
   else cached.result.nfInstances
 
 /-- Every profile served by an SCP from a complete cached discovery result satisfies
@@ -627,14 +631,15 @@ theorem adjustQueryForCache_clears_unsupported (cfg : InterPlmnConfig) (q : Disc
   exact h.2
 
 /-- Build the inter-PLMN `SearchResult` according to the selected indirect
-communication mode, stripping IP addresses from every returned profile. -/
+communication mode, stripping IP addresses and authorization attributes from every returned
+profile. -/
 @[req "REQ-29510-5.3.2.2.3-008" "REQ-29510-5.3.2.2.3-016"
   "REQ-29510-5.3.2.2.3-022"]
 def buildInterPlmnResult (validityPeriod : Nat) (profiles : List NfProfile)
     (mode : IndirectCommMode) (ignoredParams : List String := [])
     (simplify : Bool := false) (allNfTypes : Bool := false)
     (scpApiRoot : Option String := none) : SearchResult :=
-  let sanitized := profiles.map (fun p => sanitizeForInterPlmn p simplify)
+  let sanitized := profiles.map (fun p => sanitizeForInterPlmn (projectProfile p false) simplify)
   match mode with
   | .direct =>
     { validityPeriod, nfInstances := sanitized, ignoredQueryParams := ignoredParams }
@@ -750,6 +755,8 @@ structure DiscState where
   /-- Whether unauthorized complete-profile requests are rejected (`403`) rather than
   served without complete-profile attributes. -/
   rejectUnauthorizedComplete : Bool := false
+  /-- Whether this NRF supports the `Complete-Profile-Discovery` feature. -/
+  completeProfileDiscovery : Bool := true
   /-- Allowed target NF types for discovery; `none` permits all types. -/
   allowedNfTypes : Option (List String) := none
   /-- Next-hop routing entries for intermediate redirecting/forwarding NRFs. -/
@@ -837,8 +844,12 @@ def doNfDiscover (st : DiscState) (q : DiscoveryQuery)
     else if q.requestCompleteProfile && !authorizedComplete && st.rejectUnauthorizedComplete then
       discProblem 403 none
     else
-      let includeComplete := !q.requestCompleteProfile || authorizedComplete
-      let profiles := (st.nrf.discover q).map (fun p => projectProfile p includeComplete)
+      let found := st.nrf.discover q
+      let profiles := found.map (fun p => projectProfile p false)
+      let complete :=
+        if st.completeProfileDiscovery && q.requestCompleteProfile && authorizedComplete then
+          found.map (fun p => projectProfile p true)
+        else []
       let infos :=
         if q.requesterFeatures.contains "Enh-NF-Discovery" then
           profiles.map (fun p => (p.nfInstanceId, { nfInstanceId := p.nfInstanceId, nfType := p.nfType }))
@@ -848,6 +859,7 @@ def doNfDiscover (st : DiscState) (q : DiscoveryQuery)
         body := .searchResult
           { validityPeriod := st.validityPeriod
             nfInstances := profiles
+            completeNfInstances := complete
             nfInstanceList := infos
             noProfileMatchInfo := noMatch
             ignoredQueryParams := q.unsupportedParams } }
@@ -859,36 +871,48 @@ theorem discover_invalid_client (st : DiscState) (q : DiscoveryQuery)
     doNfDiscover st q inv false auth = discProblem 400 (some "INVALID_CLIENT") := by
   simp [doNfDiscover]
 
-/-- An unauthorized complete-profile request is either rejected with `403` or served
-without complete-profile authorization attributes. -/
-@[req "REQ-29510-5.3.2.2.2-005"]
-theorem unauthorized_complete_handled (st : DiscState) (q : DiscoveryQuery)
-    (hreq : q.requestCompleteProfile = true) :
-    (doNfDiscover st q false true false).code = 403 ∨
-    ∃ r, (doNfDiscover st q false true false).body = .searchResult r ∧
-      ∀ p ∈ r.nfInstances, ∀ k v, (k, v) ∈ p.other → k ∉ authorizationAttributes := by
-  unfold doNfDiscover
-  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, hreq, Bool.true_and]
-  cases htype : (match st.allowedNfTypes, q.targetNfType with
-      | some allowed, some t => allowed.contains t
-      | _, _ => true) with
-  | false => left; simp [discProblem]
-  | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-    cases hrej : st.rejectUnauthorizedComplete with
-    | true => left; simp [discProblem]
-    | false =>
-      simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte]
-      right
-      refine ⟨_, rfl, ?_⟩
-      intro p hp k v hkv
-      simp only [List.mem_map, projectProfile, Bool.or_self,
-        Bool.false_eq_true, ↓reduceIte] at hp
-      obtain ⟨q', _, rfl⟩ := hp
-      simp only [List.mem_filter, Bool.not_eq_true'] at hkv
-      intro hk
-      have := List.contains_iff_mem.mpr hk
-      simp_all
+/-- A profile projected without authorization data carries no authorization attribute. -/
+theorem projectProfile_no_authorization (p : NfProfile) (k v : String)
+    (h : (k, v) ∈ (projectProfile p false).other) : k ∉ authorizationAttributes := by
+  simp only [projectProfile, Bool.false_eq_true, ↓reduceIte, List.mem_filter,
+    Bool.not_eq_true'] at h
+  intro hk
+  have := List.contains_iff_mem.mpr hk
+  simp_all
+
+/-- The profiles of `nfInstances` never carry authorization attributes, whoever asks. -/
+@[req "REQ-29510-6.2.6.2.2-004" "REQ-29510-5.3.2.2.2-005"]
+theorem discover_nfInstances_no_authorization (st : DiscState) (q : DiscoveryQuery)
+    (inv tls auth : Bool) (r : SearchResult)
+    (h : (doNfDiscover st q inv tls auth).body = .searchResult r) :
+    ∀ p ∈ r.nfInstances, ∀ k v, (k, v) ∈ p.other → k ∉ authorizationAttributes := by
+  unfold doNfDiscover at h
+  dsimp only at h
+  repeat' split at h
+  all_goals simp only [discProblem, DiscBody.searchResult.injEq, reduceCtorEq] at h
+  all_goals subst h
+  all_goals
+    intro p hp k v hkv
+    obtain ⟨p', _, rfl⟩ := List.mem_map.mp hp
+    exact projectProfile_no_authorization p' k v hkv
+
+/-- Complete profiles are returned only with the feature, on request and to an authorized
+requester. -/
+@[req "REQ-29510-6.2.6.2.2-005" "REQ-29510-6.2.6.2.2-006" "REQ-29510-5.3.2.2.2-004"]
+theorem discover_complete_profiles_gated (st : DiscState) (q : DiscoveryQuery)
+    (inv tls auth : Bool) (r : SearchResult)
+    (h : (doNfDiscover st q inv tls auth).body = .searchResult r)
+    (hc : r.completeNfInstances ≠ []) :
+    st.completeProfileDiscovery = true ∧ q.requestCompleteProfile = true ∧ auth = true := by
+  unfold doNfDiscover at h
+  dsimp only at h
+  repeat' split at h
+  all_goals simp only [discProblem, DiscBody.searchResult.injEq, reduceCtorEq] at h
+  all_goals subst h
+  all_goals dsimp only at hc ⊢
+  all_goals first
+    | exact absurd rfl hc
+    | simp_all
 
 /-- Execute inter-PLMN `NFDiscover` with `target-plmn-list`, OAuth2 check, and
 IP-address stripping. -/
@@ -1121,7 +1145,7 @@ theorem buildInterPlmnResult_delegated_empty (vp : Nat) (ps : List NfProfile)
 theorem buildInterPlmnResult_wo_delegated_flag (vp : Nat) (ps : List NfProfile)
     (ign : List String) (simpFlag allNf : Bool) (scp : Option String) :
     let r := buildInterPlmnResult vp ps .withoutDelegatedDisc ign simpFlag allNf scp
-    r.nfInstances = ps.map (fun p => sanitizeForInterPlmn p simpFlag) ∧
+    r.nfInstances = ps.map (fun p => sanitizeForInterPlmn (projectProfile p false) simpFlag) ∧
     r.indComWoDelDiscReq = true := by
   simp [buildInterPlmnResult]
 

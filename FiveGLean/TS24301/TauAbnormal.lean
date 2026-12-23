@@ -89,20 +89,11 @@ def counterAfterSevereCause (cause counter : Nat) (emergencyPdn : Bool) : Nat :=
   if !emergencyPdn && (cause == 95 || cause == 96 || cause == 97 || cause == 99 || cause == 111)
   then 5 else counter
 
-/-- A cell change into a new tracking area aborts the procedure and starts it again at once with
-the update status EU2. -/
-@[req "REQ-24301-5.5.3.2.6-020" "REQ-24301-5.5.3.2.6-021" "REQ-24301-5.5.3.2.6-022"]
-def onNewTrackingArea (inProgress : Bool) : Bool × Bool := (inProgress, inProgress)
-
 /-- A DETACH REQUEST during the procedure: aborted for "re-attach required" and "re-attach not
 required" detach types, ignored for the others (IMSI detach). -/
 @[req "REQ-24301-5.5.3.2.6-023" "REQ-24301-5.5.3.2.6-024" "REQ-24301-5.5.3.2.6-025"]
 def detachCollision (detachType : String) (cause : Nat) : Bool :=
   if detachType == "re-attach not required" && cause == 2 then false else detachType != "IMSI detach"
-
-/-- A GUTI REALLOCATION COMMAND is ignored and the procedure progressed. -/
-@[req "REQ-24301-5.5.3.2.6-026"]
-def gutiReallocationIgnored : Bool := true
 
 /-- Transmission failure of the request: abort and start again at once, EU2; failure of the
 complete message with a TAI change: same; without TAI change when the TAI is not in the list. -/
@@ -118,7 +109,6 @@ def extendedWaitAction (lowPriorityIndicator nbS1 ac11to15 : Bool) : Bool :=
 
 /-- Extended wait time: abort, stay in the cell, EU2, ATTEMPTING-TO-UPDATE, normal cell
 reselection, and keep the eDRX parameters received in the last attach or update. -/
-@[req "REQ-24301-5.5.3.2.6-034" "REQ-24301-5.5.3.2.6-035" "REQ-24301-5.5.3.2.6-036"]
 def extendedWaitAbort (usedEdrx : Bool) : Bool := usedEdrx
 
 /-- "Extended wait time CP data": T3448 for UEs supporting it, T3346 with counter reset for NB-S1
@@ -126,10 +116,6 @@ UEs that do not, ignored otherwise. -/
 @[req "REQ-24301-5.5.3.2.6-037" "REQ-24301-5.5.3.2.6-038" "REQ-24301-5.5.3.2.6-039"]
 def extendedWaitCpDataTimer (nbS1 supportsT3448 : Bool) : Option String :=
   if nbS1 then (if supportsT3448 then some "T3448" else some "T3346") else none
-
-/-- Same abort with eDRX continuation for "Extended wait time CP data". -/
-@[req "REQ-24301-5.5.3.2.6-040" "REQ-24301-5.5.3.2.6-041" "REQ-24301-5.5.3.2.6-042"]
-def extendedWaitCpAbort (usedEdrx : Bool) : Bool := usedEdrx
 
 /-- With T3346 running, the procedure starts only in these situations (first group). -/
 @[req "REQ-24301-5.5.3.2.6-043" "REQ-24301-5.5.3.2.6-044" "REQ-24301-5.5.3.2.6-045" "REQ-24301-5.5.3.2.6-046"]
@@ -162,20 +148,11 @@ optimization (with or without overhead reduction). -/
 @[req "REQ-24301-5.5.3.2.6-058" "REQ-24301-5.5.3.2.6-059" "REQ-24301-5.5.3.2.6-060" "REQ-24301-5.5.3.2.6-061"]
 def maySetSignallingActive (ac11to15 cpCiot cpCiotOverhead : Bool) : Bool := ac11to15 || cpCiot || cpCiotOverhead
 
-/-- Mobile originated detach: abort and detach, with the same identity as the request, or detach
-after the update completes. -/
-@[req "REQ-24301-5.5.3.2.6-062" "REQ-24301-5.5.3.2.6-063" "REQ-24301-5.5.3.2.6-064" "REQ-24301-5.5.3.2.6-065"]
-def detachAfterAbort (identityOfRequest : EpsIdKind) : EpsIdKind := identityOfRequest
-
 /-- With T3447 running the "signalling active" or "active" flag requires paging, AC11 to 15, an
 emergency PDN connection or an IMSI offset request. -/
 @[req "REQ-24301-5.5.3.2.6-066" "REQ-24301-5.5.3.2.6-067" "REQ-24301-5.5.3.2.6-068" "REQ-24301-5.5.3.2.6-069"]
 def mayStartWithFlagsUnderT3447 (paged ac11to15 emergencyPdn imsiOffset : Bool) : Bool :=
   paged || ac11to15 || emergencyPdn || imsiOffset
-
-/-- A CS SERVICE NOTIFICATION during the procedure is answered after its successful completion. -/
-@[req "REQ-24301-5.5.3.2.6-070" "REQ-24301-5.5.3.2.6-071"]
-def csNotificationAnswerAfterTau (tauCompleted : Bool) : Bool := tauCompleted
 
 /-- User data transmission stops for the listed cases. -/
 @[req "REQ-24301-5.5.3.2.6-072"]
@@ -222,10 +199,6 @@ expiry; equivalent PLMN list deleted; ATTEMPTING-TO-UPDATE or PLMN-SEARCH. -/
 @[req "REQ-24301-5.5.3.2.6-082" "REQ-24301-5.5.3.2.6-083" "REQ-24301-5.5.3.2.6-084"]
 def counterFiveOutcome (t3402FromNetwork : Nat) : Bool × Bool := (t3402FromNetwork != 0, t3402FromNetwork == 0)
 
-/-- The legacy and 5GMM handling are delegated for the case. -/
-@[req "REQ-24301-5.5.3.2.6-085" "REQ-24301-5.5.3.2.6-086"]
-def counterFiveDelegated (supportsAgbIu singleReg : Bool) : Bool × Bool := (supportsAgbIu, singleReg)
-
 /-- Without a PLMN search the UE selects GERAN, UTRAN or NG-RAN (except for case aa, where it
 may). -/
 @[req "REQ-24301-5.5.3.2.6-087" "REQ-24301-5.5.3.2.6-088" "REQ-24301-5.5.3.2.6-089"]
@@ -256,7 +229,7 @@ def smsStatusTimers (counter : Nat) : Bool × Bool :=
 /-- 5.5.3.2.7 (network): a lower layer failure before COMPLETE with an assigned GUTI aborts the
 procedure; old and new GUTI remain valid; the network may identify the UE, page with IMSI, and use
 alternative IMSI and paging probability values. -/
-@[req "REQ-24301-5.5.3.2.7-001" "REQ-24301-5.5.3.2.7-002" "REQ-24301-5.5.3.2.7-003"]
+@[req "REQ-24301-5.5.3.2.7-001" "REQ-24301-5.5.3.2.7-002"]
 def networkLowerLayerFailure (gutiAssigned completeReceived : Bool) : Bool × Bool :=
   (gutiAssigned && !completeReceived, gutiAssigned && !completeReceived)
 

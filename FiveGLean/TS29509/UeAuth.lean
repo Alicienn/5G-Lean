@@ -412,7 +412,17 @@ structure EapSession where
   supi : Option Octets := none
   msk : Option Octets := none
   pvsInfo : List String := []
+  supportedFeatures : Option String := none
   deriving DecidableEq, Repr
+
+/-- `supportedFeatures` is present when at least one feature of clause 6.1.9 is supported. -/
+@[req "REQ-29509-6.1.6.2.7-004"]
+def featuresAttribute (supported : List Nat) (encode : List Nat → String) : Option String :=
+  if supported.isEmpty then none else some (encode supported)
+
+theorem featuresAttribute_isSome (s : List Nat) (e : List Nat → String) :
+    (featuresAttribute s e).isSome = !s.isEmpty := by
+  cases s <;> rfl
 
 /-- The final answer of a successful EAP exchange: EAP-Success, K_SEAF for an AMF
 (none for an N5GC device or for NSWO), MSK for an NSWOF or when the UDM asked,
