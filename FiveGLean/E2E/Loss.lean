@@ -1,7 +1,8 @@
 import FiveGLean.E2E.Theorems
+import FiveGLean.TS24501.SM.EstAbnUe
 
 /-!
-# A lost REGISTRATION ACCEPT or REGISTRATION COMPLETE
+# Lost NAS messages on the radio link
 
 The radio link may lose a number of the two NAS messages that close the initial registration, and
 the AMF's timer T3550 then expires. It expires only when no message is in flight, that is, the timer
@@ -12,7 +13,12 @@ A lost ACCEPT is repaired by a retransmission. After a lost COMPLETE the UE igno
 retransmitted ACCEPT and the AMF closes the procedure by aborting it on the fifth expiry, which
 leaves it registered.
 
-The loss of any other message is not covered: the model runs no other retransmission timer.
+For the PDU session establishment, the request of the UE may be lost. When T3580 expires, the
+T3580 handling of the TS 24.501 abnormal cases (`Est.Abn`) retransmits the request up to four times
+and aborts on the fifth expiry.
+
+The loss of any other message is not covered. In particular a lost ESTABLISHMENT ACCEPT is carried by
+an RRC reconfiguration, whose failure is not a NAS matter.
 -/
 
 namespace FiveGLean.E2E
@@ -93,5 +99,84 @@ theorem registration_loss_needs_timer :
     ∃ k t, Explore.Steps succNoTimer (registrationStart, 1) k t ∧
       ((succNoTimer t).isEmpty && !goal t) = true :=
   Explore.somewhere_sound (fuel := 30) (by decide)
+
+/-! ## A lost PDU SESSION ESTABLISHMENT REQUEST -/
+
+open FiveGLean.TS24501.SM in
+/-- A configuration with the losses left and the state of the T3580 handling. -/
+structure LossySession where
+  c : Config
+  losses : Nat
+  abn : EstAbn.St
+
+namespace LossySession
+
+open FiveGLean.TS24501.SM
+
+/-- The T3580 handling: expiries of the pending request. -/
+def abnCfg : EstAbn.Cfg := { t3580 := 16 }
+
+/-- The message the radio link may lose. -/
+def droppable (m : Msg) : Bool :=
+  match m.body with
+  | .rrc (.establishmentRequest _) => m.src == .ue
+  | _ => false
+
+/-- The start of the establishment, with the request pending for T3580. -/
+def start (losses : Nat) : LossySession :=
+  let abn : EstAbn.St :=
+    match sessionStart.1.ue.sm.txn with
+    | some t =>
+      (EstAbn.handle abnCfg tctx {} (.input (.start { pti := t.req.pti, psi := Ngap.psId }))).1
+    | none => {}
+  ⟨sessionStart, losses, abn⟩
+
+/-- T3580 expires: retransmit the request of the UE, or give up. -/
+def expiry (s : LossySession) : LossySession :=
+  let r := EstAbn.handle abnCfg tctx s.abn (.expiry .t3580)
+  let u := s.c.1.ue
+  match u.sm.txn with
+  | some t =>
+    if r.2.2.any (fun | .sendRequest _ _ => true | _ => false) then
+      { s with abn := r.1, c := (s.c.1, [to .ue u.cell (.rrc (.establishmentRequest t.req))]) }
+    else
+      { s with abn := r.1, c := ({ s.c.1 with ue := { u with t3580 := false } }, []) }
+  | none => { s with abn := r.1 }
+
+/-- A delivery, a loss, or the expiry of T3580 once the links are quiet. -/
+def succ (s : LossySession) : List (Option LossySession) :=
+  (net.succ s.c).map (·.map fun c => { s with c := c }) ++
+  (match s.losses with
+   | 0 => []
+   | n + 1 => (List.range s.c.2.length).filterMap fun i =>
+      if (s.c.2[i]?).any droppable then
+        some (some { s with c := (s.c.1, s.c.2.eraseIdx i), losses := n })
+      else none) ++
+  (if s.c.2.isEmpty && s.c.1.ue.t3580 then [some (expiry s)] else [])
+
+def safeL (s : LossySession) : Bool := safe s.c.1
+
+def goal (s : LossySession) : Bool := sessionGoal s.c.1
+
+end LossySession
+
+theorem session_loss_check :
+    Explore.check LossySession.succ LossySession.safeL LossySession.goal 60
+      (LossySession.start 4) = true := by decide
+
+/-- Up to four lost requests: every run is safe, no message is unexpected, and a run with nothing
+left to do ends with the session established on every node. -/
+@[req "REQ-24501-6.4.1.2-104" "REQ-24501-6.4.1.3-063"]
+theorem session_loss_sound {k : Nat} {t : LossySession}
+    (h : Explore.Steps LossySession.succ (LossySession.start 4) k t) :
+    safe t.c.1 = true ∧ none ∉ LossySession.succ t ∧
+      (LossySession.succ t = [] → sessionGoal t.c.1 = true) ∧ k < 60 :=
+  Explore.check_sound session_loss_check h
+
+/-- The bound is tight: with five losses the UE gives up and no session is established. -/
+theorem session_loss_five :
+    ∃ k t, Explore.Steps LossySession.succ (LossySession.start 5) k t ∧
+      ((LossySession.succ t).isEmpty && !sessionGoal t.c.1) = true :=
+  Explore.somewhere_sound (fuel := 60) (by decide)
 
 end FiveGLean.E2E
