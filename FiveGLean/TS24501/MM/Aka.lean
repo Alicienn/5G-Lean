@@ -53,7 +53,6 @@ structure Challenge where
 
 /-- The ABBA value of this release: 2 octets with value 0000H
 (clause 5.4.1.3.2). -/
-@[req "REQ-24501-5.4.1.3.2-005"]
 def abbaThisRelease : Bytes := [0, 0]
 
 /-- Downlink messages of the procedure. -/
@@ -211,9 +210,13 @@ structure UeConfig where
   t3245Configured : Bool
   /-- The UE operates in single-registration mode. -/
   singleRegistration : Bool
-  /-- The value drawn for T3247, uniformly between 30 and 60 minutes, in
-  ticks (clause 5.3.20). -/
+  /-- The value drawn for T3247, in ticks; the UE constrains it to the range
+  between 30 and 60 minutes (clause 5.4.1.3.5). -/
   t3247 : Nat
+  /-- Number of ticks in a minute. -/
+  ticksPerMinute : Nat := 60
+  /-- T3247 is already running (a timer of TS 24.008). -/
+  t3247Running : Bool := false
 
 /-- The retransmission timers that an authentication failure stops (clause
 5.4.1.3.7 items c to f). -/
@@ -263,17 +266,17 @@ AUTHENTICATION FAILURE, starts T3520 and stops the running retransmission
 timers; the third consecutive failure (T3520 running at the second and third)
 makes it deem that the network failed the check, unless an emergency PDU
 session exists. -/
-@[req "REQ-24501-5.4.1.3.1-002" "REQ-24501-5.4.1.3.3-001" "REQ-24501-5.4.1.3.3-002"
-  "REQ-24501-5.4.1.3.3-009" "REQ-24501-5.4.1.3.3-010" "REQ-24501-5.4.1.3.3-011"
-  "REQ-24501-5.4.1.3.3-012" "REQ-24501-5.4.1.3.6-007" "REQ-24501-5.4.1.3.6-009"
-  "REQ-24501-5.4.1.3.6-011" "REQ-24501-5.4.1.3.6-013" "REQ-24501-5.4.1.3.6-014"
-  "REQ-24501-5.4.1.3.7-004" "REQ-24501-5.4.1.3.7-005" "REQ-24501-5.4.1.3.7-010"
-  "REQ-24501-5.4.1.3.7-012" "REQ-24501-5.4.1.3.7-013" "REQ-24501-5.4.1.3.7-014"
-  "REQ-24501-5.4.1.3.7-015" "REQ-24501-5.4.1.3.7-016" "REQ-24501-5.4.1.3.7-021"
-  "REQ-24501-5.4.1.3.7-023" "REQ-24501-5.4.1.3.7-024" "REQ-24501-5.4.1.3.7-025"
-  "REQ-24501-5.4.1.3.7-026" "REQ-24501-5.4.1.3.7-027" "REQ-24501-5.4.1.3.7-028"
-  "REQ-24501-5.4.1.3.7-029" "REQ-24501-5.4.1.3.7-032" "REQ-24501-5.4.1.3.7-033"
-  "REQ-24501-5.4.1.3.7-047" "REQ-24501-5.4.1.3.7-049" "REQ-24501-5.4.1.3.7-050"]
+@[req "REQ-24501-5.4.1.3.3-001" "REQ-24501-5.4.1.3.3-002" "REQ-24501-5.4.1.3.3-009"
+  "REQ-24501-5.4.1.3.3-010" "REQ-24501-5.4.1.3.3-011" "REQ-24501-5.4.1.3.3-012"
+  "REQ-24501-5.4.1.3.6-007" "REQ-24501-5.4.1.3.6-009" "REQ-24501-5.4.1.3.6-011"
+  "REQ-24501-5.4.1.3.6-013" "REQ-24501-5.4.1.3.6-014" "REQ-24501-5.4.1.3.7-004"
+  "REQ-24501-5.4.1.3.7-005" "REQ-24501-5.4.1.3.7-010" "REQ-24501-5.4.1.3.7-012"
+  "REQ-24501-5.4.1.3.7-013" "REQ-24501-5.4.1.3.7-014" "REQ-24501-5.4.1.3.7-015"
+  "REQ-24501-5.4.1.3.7-016" "REQ-24501-5.4.1.3.7-021" "REQ-24501-5.4.1.3.7-023"
+  "REQ-24501-5.4.1.3.7-024" "REQ-24501-5.4.1.3.7-025" "REQ-24501-5.4.1.3.7-026"
+  "REQ-24501-5.4.1.3.7-027" "REQ-24501-5.4.1.3.7-028" "REQ-24501-5.4.1.3.7-029"
+  "REQ-24501-5.4.1.3.7-032" "REQ-24501-5.4.1.3.7-033" "REQ-24501-5.4.1.3.7-047"
+  "REQ-24501-5.4.1.3.7-049" "REQ-24501-5.4.1.3.7-050"]
 def onRequest (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeAka) (c : Challenge) :
     (UeMm × UeAka) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let st := (u.acc cfg.access).store
@@ -360,13 +363,13 @@ cause #3 while the "considered invalid" counter of the access is below its
 maximum, and otherwise the access is barred from 5GS services; for onboarding
 services, the SNPN-specific attempt counter is incremented while below its
 maximum, and otherwise the SNPN is forbidden for onboarding services. -/
-@[req "REQ-24501-5.4.1.3.5-018" "REQ-24501-5.4.1.3.5-019" "REQ-24501-5.4.1.3.5-020"
-  "REQ-24501-5.4.1.3.5-021" "REQ-24501-5.4.1.3.5-022" "REQ-24501-5.4.1.3.5-023"
-  "REQ-24501-5.4.1.3.5-024" "REQ-24501-5.4.1.3.5-025" "REQ-24501-5.4.1.3.5-026"
-  "REQ-24501-5.4.1.3.5-027" "REQ-24501-5.4.1.3.5-028" "REQ-24501-5.4.1.3.5-029"
-  "REQ-24501-5.4.1.3.5-030" "REQ-24501-5.4.1.3.5-031" "REQ-24501-5.4.1.3.5-032"
-  "REQ-24501-5.4.1.3.5-033" "REQ-24501-5.4.1.3.5-034" "REQ-24501-5.4.1.3.5-035"
-  "REQ-24501-5.4.1.3.5-036" "REQ-24501-5.4.1.3.5-037"]
+@[req "REQ-24501-5.4.1.3.5-019" "REQ-24501-5.4.1.3.5-020" "REQ-24501-5.4.1.3.5-021"
+  "REQ-24501-5.4.1.3.5-022" "REQ-24501-5.4.1.3.5-023" "REQ-24501-5.4.1.3.5-024"
+  "REQ-24501-5.4.1.3.5-025" "REQ-24501-5.4.1.3.5-026" "REQ-24501-5.4.1.3.5-027"
+  "REQ-24501-5.4.1.3.5-028" "REQ-24501-5.4.1.3.5-029" "REQ-24501-5.4.1.3.5-030"
+  "REQ-24501-5.4.1.3.5-031" "REQ-24501-5.4.1.3.5-032" "REQ-24501-5.4.1.3.5-033"
+  "REQ-24501-5.4.1.3.5-034" "REQ-24501-5.4.1.3.5-035" "REQ-24501-5.4.1.3.5-036"
+  "REQ-24501-5.4.1.3.5-037"]
 def rejectUnprotected (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) :
     UeMm × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let _ := tc
@@ -395,7 +398,7 @@ def rejectUnprotected (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) :
       if u.counters.snpnNonThreeGpp < mx then (u, false, [.inr (.asCause3 .nonThreeGpp)])
       else ({ u with ntg := notAllowed u.ntg, entryValidNon3gpp := false, usimValidNon3gpp := false, counters := { u.counters with snpnNonThreeGpp := mx } }, false, [])
   let (u2, cmds, outs) := rejectTail cfg u1 search
-  (u2, cmds, .inr (.startT3247 cfg.t3247) :: outs ++ extra)
+  (u2, cmds, outs ++ extra)
 
 /-- The UE handler. -/
 @[req "REQ-24501-5.4.1.3.3-013" "REQ-24501-5.4.1.3.3-014" "REQ-24501-5.4.1.3.3-015"
@@ -404,7 +407,10 @@ def rejectUnprotected (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) :
   "REQ-24501-5.4.1.3.7-039" "REQ-24501-5.4.1.3.7-040" "REQ-24501-5.4.1.3.7-044"
   "REQ-24501-5.4.1.3.7-046" "REQ-24501-5.4.1.3.7-048" "REQ-24501-5.4.1.3.7-051"
   "REQ-24501-5.4.1.3.7-060" "REQ-24501-5.4.1.3.7-061" "REQ-24501-5.4.1.3.7-062"
-  "REQ-24501-5.4.1.3.7-064" "REQ-24501-5.4.1.3.7-065" "REQ-24501-5.4.1.3.7-066"]
+  "REQ-24501-5.4.1.3.7-064" "REQ-24501-5.4.1.3.7-065" "REQ-24501-5.4.1.3.7-066"
+  "REQ-24501-5.4.1.3.1-002"
+  "REQ-24501-5.4.1.3.3-018"
+  "REQ-24501-5.4.1.3.5-018"]
 def ueHandle (cfg : UeConfig) (tc : TCtx UeTimer) (s : UeMm × UeAka) :
     TEvent (Dl ⊕ UeIn) UeTimer → (UeMm × UeAka) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut)
   | .input (.inl (.request c)) => if cfg.usimPresent then onRequest cfg tc s.1 s.2 c else (s, [], [])
@@ -415,8 +421,10 @@ def ueHandle (cfg : UeConfig) (tc : TCtx UeTimer) (s : UeMm × UeAka) :
       ((u, a), cmds, outs)
     else if tc.timers.isRunning .t3516 || tc.timers.isRunning .t3520 then
       let (u, cmds, outs) := rejectUnprotected cfg tc s.1
-      ((u, a), cmds, outs)
-    else ((s.1, a), [], [])
+      let t3247 := max (30 * cfg.ticksPerMinute) (min (60 * cfg.ticksPerMinute) cfg.t3247)
+      ((u, a), cmds,
+        (if cfg.t3247Running then [] else [.inr (.startT3247 t3247)]) ++ outs)
+    else (s, [], [])
   | .input (.inr (.received m)) =>
     let a := { s.2 with stored := none }
     if m = .securityModeCommand ∧ cfg.emergency ∧ tc.timers.isRunning .t3520 then
@@ -495,17 +503,22 @@ inductive AmfIn where
   /-- Terminate with an AUTHENTICATION REJECT. -/
   | sendReject
   | lowerLayerFailure
-  /-- The request could not be delivered because of an intra AMF handover;
-  the handover completed with the target TA in the TAI list, or failed with
-  the N1 NAS signalling connection kept (item k). -/
-  | retransmitAfterHandover
+  /-- The request could not be delivered because of an intra AMF handover,
+  which has now completed successfully; whether the target TA is in the TAI
+  list (item k). -/
+  | notDeliveredHandoverCompleted (targetInTaiList : Bool)
+  /-- The lower layers report a failure of the handover procedure; whether the
+  N1 NAS signalling connection exists (item k). -/
+  | handoverFailure (n1Exists : Bool)
   deriving DecidableEq, Repr
 
 /-- What the AMF reports to its 5GMM layer. -/
 inductive AmfOut where
-  /-- RES* correct: the new partial native context is stored; a security
-  mode control procedure is to be initiated to take it into use. -/
+  /-- RES* correct: the new partial native context is stored. -/
   | success (ksi : Ksi)
+  /-- Initiate a security mode control procedure to take the new partial
+  native 5G NAS security context into use. -/
+  | initiateSecurityModeControl
   /-- RES* not valid: identification or AUTHENTICATION REJECT
   (clause 5.4.1.3.5). -/
   | resInvalid
@@ -530,7 +543,8 @@ def ksiAllowed (s : AmfAka) (k : Ksi) : Bool :=
 @[req "REQ-24501-5.4.1.3.1-001" "REQ-24501-5.4.1.3.1-003" "REQ-24501-5.4.1.3.2-002"
   "REQ-24501-5.4.1.3.2-003" "REQ-24501-5.4.1.3.2-004" "REQ-24501-5.4.1.3.5-003"
   "REQ-24501-5.4.1.3.7-001" "REQ-24501-5.4.1.3.7-002" "REQ-24501-5.4.1.3.7-003"
-  "REQ-24501-5.4.1.3.7-041" "REQ-24501-5.4.1.3.7-042"]
+  "REQ-24501-5.4.1.3.7-041" "REQ-24501-5.4.1.3.7-042"
+  "REQ-24501-5.4.1.3.2-005"]
 def amfHandle (t3560 : Nat) (_ : TCtx Timer) (s : AmfAka) :
     TEvent (Ul ⊕ AmfIn) Timer → AmfAka × List (TimerCmd Timer) × List (Dl ⊕ AmfOut)
   | .input (.inr (.start k v)) =>
@@ -544,9 +558,13 @@ def amfHandle (t3560 : Nat) (_ : TCtx Timer) (s : AmfAka) :
     match s.pending with
     | some _ => ({ s with pending := none }, [.stop .t3560], [.inr (.aborted false)])
     | none => (s, [], [])
-  | .input (.inr .retransmitAfterHandover) =>
+  | .input (.inr (.notDeliveredHandoverCompleted targetInTaiList)) =>
     match s.pending with
-    | some p => (s, [], [.inl (.request p.challenge)])
+    | some p => if targetInTaiList then (s, [], [.inl (.request p.challenge)]) else (s, [], [])
+    | none => (s, [], [])
+  | .input (.inr (.handoverFailure n1Exists)) =>
+    match s.pending with
+    | some p => if n1Exists then (s, [], [.inl (.request p.challenge)]) else (s, [], [])
     | none => (s, [], [])
   | .expiry .t3560 =>
     match s.pending with
@@ -560,7 +578,7 @@ def amfHandle (t3560 : Nat) (_ : TCtx Timer) (s : AmfAka) :
     match s.pending with
     | some p =>
       if res = p.vector.xresStar then
-        ({ s with store := s.store.afterAuthentication p.challenge.ksi.value p.vector.kamf, pending := none }, [.stop .t3560], [.inr (.success p.challenge.ksi)])
+        ({ s with store := s.store.afterAuthentication p.challenge.ksi.value p.vector.kamf, pending := none }, [.stop .t3560], [.inr (.success p.challenge.ksi), .inr .initiateSecurityModeControl])
       else ({ s with pending := none }, [.stop .t3560], [.inr .resInvalid])
     | none => (s, [], [])
   | .input (.inl (.failure cause auts)) =>

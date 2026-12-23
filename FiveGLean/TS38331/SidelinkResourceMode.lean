@@ -75,18 +75,14 @@ def camped (establishing : Bool) (p : Pools) : Mode :=
 
 @[req "REQ-38331-5.8.13.3-007" "REQ-38331-5.8.13.3-008"]
 theorem camped_prefers_selected_pool (e : Bool) (p : Pools) (h : p.available = true)
-    (d : p.discovery = true) : camped e p = .selection .sib12 true := by
-  simp [camped, h, d]
+    (d : (p.discovery || p.normal) = true) : camped e p = .selection .sib12 p.discovery := by
+  simp only [camped, d, h, Bool.and_self, ite_true]
 
 /-- Camped without a usable selected pool, the exceptional pool serves. -/
 @[req "REQ-38331-5.8.13.3-010"]
 theorem camped_falls_back_to_exceptional (e : Bool) (p : Pools) (h : p.available = false)
     (x : p.exceptional = true) : camped e p = .exceptional := by
   simp [camped, h, x]
-
-/-- Out of coverage, the preconfigured pool. -/
-@[req "REQ-38331-5.8.8-010" "REQ-38331-5.8.13.3-011"]
-def outOfCoverage : Mode := .selection .preconfiguration false
 
 theorem mode1_only_when_scheduled (c : Connected) (h : connected c = .scheduled) :
     c.scheduledConfig = true ∧ c.recovering = false := by
@@ -101,6 +97,34 @@ theorem mode1_only_when_scheduled (c : Connected) (h : connected c = .scheduled)
     · split at h
       · simp at h
       · split at h <;> simp at h
+
+/-- Where the frequency used for the sidelink is configured, and in which state. -/
+inductive Situation where
+  /-- RRC_CONNECTED on a frequency of the dedicated configuration. -/
+  | connected (c : Connected)
+  /-- On a frequency of SIB12, with a cell that provides it. -/
+  | camped (establishing : Bool) (p : Pools)
+  /-- Out of coverage on the frequency. -/
+  | outOfCoverage (discoveryPool : Bool)
+  deriving Repr, DecidableEq
+
+/-- Out of coverage, the preconfigured pool is used. -/
+@[req "REQ-38331-5.8.8-010" "REQ-38331-5.8.13.3-011"]
+def allocation : Situation → Mode
+  | .connected c => connected c
+  | .camped e p => camped e p
+  | .outOfCoverage d => .selection .preconfiguration d
+
+theorem mode1_only_in_connected (s : Situation) (h : allocation s = .scheduled) :
+    ∃ c, s = .connected c ∧ c.scheduledConfig = true := by
+  cases s with
+  | connected c => exact ⟨c, rfl, (mode1_only_when_scheduled c h).1⟩
+  | camped e p =>
+    simp only [allocation, camped] at h
+    split at h
+    · cases h
+    · split at h <;> cases h
+  | outOfCoverage d => cases h
 
 /-! ## Examples -/
 

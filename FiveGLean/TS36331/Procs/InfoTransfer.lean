@@ -56,7 +56,7 @@ def iabActions (iabMt : Bool) (m : DlTransfer) : List DlAction :=
   if iabMt && m.f1c then [.forwardToIabDu] else []
 
 /-- On reception of `DLInformationTransfer`. -/
-@[req "REQ-36331-5.6.1.3-001"]
+@[req "REQ-36331-5.6.1.3-001" "REQ-36331-5.6.1.3-002" "REQ-36331-5.6.1.3-003"]
 def onDlTransfer (nbIot iabMt : Bool) (m : DlTransfer) : List DlAction :=
   (match m.dedicated with
     | some .nas => [.forwardToNas]
@@ -99,7 +99,7 @@ inductive NasField where
   deriving Repr, DecidableEq
 
 /-- NB-IoT uses `dedicatedInfoNAS`, other UEs `dedicatedInfoType`. -/
-@[req "REQ-36331-5.6.2.3-001" "REQ-36331-5.6.2.3-002"]
+@[req "REQ-36331-5.6.2.3-001" "REQ-36331-5.6.2.3-002" "REQ-36331-5.6.2.3-003"]
 def nasField (nbIot : Bool) : NasField :=
   if nbIot then .dedicatedInfoNas else .dedicatedInfoType
 
@@ -140,7 +140,7 @@ theorem delivered_needs_no_indication (a b c d e : Bool) :
   simp [informsDeliveryFailure]
 
 /-- The MR-DC transfer puts the NR message in `ul-DCCH-MessageNR`. -/
-@[req "REQ-36331-5.6.2.4-003"]
+@[req "REQ-36331-5.6.2.4-003" "REQ-36331-5.6.2.4-005"]
 def mrdcTransfer {α : Type} (nrMessage : Option α) : Option α × List UlAction :=
   (nrMessage, [.submit])
 

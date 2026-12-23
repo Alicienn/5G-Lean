@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.SidelinkRelayMsg
 
 /-!
 # TS 38.331 clause 5.7.3: reporting SCG, MCG and indirect path failures
@@ -33,19 +34,22 @@ def scgRadioActions (beamFailureWhileDeactivated : Bool) : List ScgAction :=
   (if beamFailureWhileDeactivated then [] else [.suspendScg, .resetScgMac]) ++ [.stopT304]
 
 @[req "REQ-38331-5.7.3.2-005" "REQ-38331-5.7.3.2-006"]
-def scgEvaluationStops : List ScgAction := [.stopCpcEvaluation, .stopChoScgEvaluation]
+def scgEvaluationStops (cpcConfigured choWithPSCellConfigured : Bool) : List ScgAction :=
+  (if cpcConfigured then [.stopCpcEvaluation] else [])
+    ++ (if choWithPSCellConfigured then [.stopChoScgEvaluation] else [])
 
 /-- (NG)EN-DC uses the NR message inside the E-UTRA procedure. -/
 @[req "REQ-38331-5.7.3.2-007" "REQ-38331-5.7.3.2-008"]
 def scgMessage (enDc : Bool) : ScgAction := if enDc then .sendNr else .send
 
-def scgInitiation (beamFailureWhileDeactivated enDc : Bool) : List ScgAction :=
-  scgRadioActions beamFailureWhileDeactivated ++ scgEvaluationStops ++ [scgMessage enDc]
+def scgInitiation (beamFailureWhileDeactivated enDc cpc choWithPSCell : Bool) : List ScgAction :=
+  scgRadioActions beamFailureWhileDeactivated ++ scgEvaluationStops cpc choWithPSCell
+    ++ [scgMessage enDc]
 
 /-- Beam failure on a deactivated SCG leaves the SCG as it is. -/
-theorem deactivated_beam_failure_no_reset (e : Bool) :
-    .resetScgMac ∉ scgInitiation true e ∧ .suspendScg ∉ scgInitiation true e := by
-  cases e <;> decide
+theorem deactivated_beam_failure_no_reset (e c h : Bool) :
+    .resetScgMac ∉ scgInitiation true e c h ∧ .suspendScg ∉ scgInitiation true e c h := by
+  cases e <;> cases c <;> cases h <;> decide
 
 /-! ## SCG failure type (5.7.3.3, 5.7.3.5) -/
 
@@ -210,71 +214,105 @@ theorem best_first_sorted (cells : List (Nat × Int)) :
 theorem best_first_perm (cells : List (Nat × Int)) : (bestFirst cells).Perm cells :=
   List.mergeSort_perm _ _
 
-/-- The fields an entry of a measurement object carries. -/
-structure FreqFields where
-  ssbFrequency : Bool
-  refFreqCsiRs : Bool
+/-- What a measurement object contributes to a failure report. -/
+structure MeasObject where
+  ssbFrequency : Option Nat := none
+  refFreqCsiRs : Option Nat := none
   /-- The available quantities of the serving cell. -/
+  servingAvailable : List Int := []
+  deriving Repr, DecidableEq
+
+structure FreqEntry where
+  ssbFrequency : Option Nat
+  refFreqCsiRs : Option Nat
   measResultServingCell : List Int
   deriving Repr, DecidableEq
 
-/-- One entry per measured object; the fields follow the `rsType` of its
-reporting configurations. -/
+def freqEntry (o : MeasObject) : FreqEntry :=
+  ⟨o.ssbFrequency, o.refFreqCsiRs, o.servingAvailable⟩
+
+/-- `MeasResultSCG-Failure`: one entry per measured object, with the
+frequencies of the object. -/
+structure ScgNrReport where
+  measResultPerMOList : List FreqEntry
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-5.7.3.4-002" "REQ-38331-5.7.3.4-003" "REQ-38331-5.7.3.4-004"
   "REQ-38331-5.7.3.4-005"]
-def scgEntry (ssbConfigured csiRsConfigured : Bool) (servingAvailable : List Int) : FreqFields :=
-  ⟨ssbConfigured, csiRsConfigured, servingAvailable⟩
+def measResultScgFailure (objects : List MeasObject) : ScgNrReport :=
+  ⟨objects.map freqEntry⟩
 
+/-- `measResultFreqList` of `SCGFailureInformation`. -/
 @[req "REQ-38331-5.7.3.5-014" "REQ-38331-5.7.3.5-015" "REQ-38331-5.7.3.5-016"
   "REQ-38331-5.7.3.5-017"]
-def saEntry := scgEntry
+def scgFreqList (objects : List MeasObject) : List FreqEntry := objects.map freqEntry
 
+structure ScgReport where
+  measResultFreqList : List FreqEntry
+  measResultScgFailure : ScgNrReport
+  deriving Repr, DecidableEq
+
+/-- The report carries the SCG results in the NR format of 5.7.3.4. -/
+@[req "REQ-38331-5.7.3.5-013"]
+def scgReportResults (objects scgObjects : List MeasObject) : ScgReport :=
+  ⟨scgFreqList objects, measResultScgFailure scgObjects⟩
+
+/-- `measResultFreqList` of `MCGFailureInformation`. -/
 @[req "REQ-38331-5.7.3.5-053" "REQ-38331-5.7.3.5-054" "REQ-38331-5.7.3.5-055"
   "REQ-38331-5.7.3.5-056"]
-def mcgEntry := scgEntry
+def mcgFreqList (objects : List MeasObject) : List FreqEntry := objects.map freqEntry
 
-/-- The measurement result goes with the message, completed with whatever
-optional fields are available. -/
-@[req "REQ-38331-5.7.3.4-009" "REQ-38331-5.7.3.5-013" "REQ-38331-5.7.3.5-025"]
-def withAvailable (required optional : List String) (available : String → Bool) : List String :=
-  required ++ optional.filter available
+/-- The optional fields, by field number, that have a value. -/
+@[req "REQ-38331-5.7.3.4-009" "REQ-38331-5.7.3.5-025" "REQ-38331-5.7.3.5-060"]
+def includeAvailable (fields : List (Nat × Option Int)) : List (Nat × Int) :=
+  fields.filterMap fun f => f.2.map fun v => (f.1, v)
 
-theorem required_kept (r o : List String) (a : String → Bool) : ∀ f ∈ r, f ∈ withAvailable r o a :=
-  fun _ h => List.mem_append_left _ h
+theorem included_was_available (l : List (Nat × Option Int)) (i : Nat) (v : Int)
+    (h : (i, v) ∈ includeAvailable l) : (i, some v) ∈ l := by
+  simp only [includeAvailable, List.mem_filterMap, Option.map_eq_some_iff] at h
+  obtain ⟨⟨a, b⟩, hm, x, hx, e⟩ := h
+  cases e
+  simp only at hx
+  rw [hx] at hm
+  exact hm
 
 /-! ### Conditional reconfiguration events at the time of the failure -/
 
-/-- From the fulfilment times of the two execution conditions: which one came
-first (`true` for the second condition) and the time between them. -/
-@[req "REQ-38331-5.7.3.4-010" "REQ-38331-5.7.3.4-011" "REQ-38331-5.7.3.5-021"
-  "REQ-38331-5.7.3.5-022"]
-def conditionEvents (first second : Option Nat) : Option (Bool × Option Nat) :=
-  match first, second with
+/-- Which of the two execution conditions was fulfilled first (`true` for the
+second), when at least one was. -/
+@[req "REQ-38331-5.7.3.4-010" "REQ-38331-5.7.3.5-021" "REQ-38331-5.7.3.5-023"]
+def firstTriggered : Option Nat → Option Nat → Option Bool
   | none, none => none
-  | some _, none => some (false, none)
-  | none, some _ => some (true, none)
-  | some a, some b => some (decide (b < a), some (if a ≤ b then b - a else a - b))
+  | some _, none => some false
+  | none, some _ => some true
+  | some a, some b => some (decide (b < a))
 
-/-- The same for CHO with candidate SCGs. -/
-@[req "REQ-38331-5.7.3.5-023" "REQ-38331-5.7.3.5-024"]
-def choCandidateScgEvents := conditionEvents
+/-- The time between the two events, when both happened. -/
+@[req "REQ-38331-5.7.3.4-011" "REQ-38331-5.7.3.5-022" "REQ-38331-5.7.3.5-024"]
+def timeBetween : Option Nat → Option Nat → Option Nat
+  | some a, some b => some (if a ≤ b then b - a else a - b)
+  | _, _ => none
 
 /-- The time between the two events does not depend on their order. -/
-theorem time_between_symmetric (a b : Nat) :
-    (conditionEvents (some a) (some b)).map (·.2) =
-      (conditionEvents (some b) (some a)).map (·.2) := by
-  simp [conditionEvents]
+theorem time_between_symmetric (a b : Option Nat) : timeBetween a b = timeBetween b a := by
+  cases a <;> cases b <;> simp only [timeBetween]
+  congr 1
   split <;> split <;> omega
 
 /-! ## E-UTRA SCG failure in NE-DC -/
 
-@[req "REQ-38331-5.7.3.5-027" "REQ-38331-5.7.3.5-029" "REQ-38331-5.7.3.5-030"]
-def eutraScgContents (measuredFrequencies : Bool) : List String :=
-  ["failureReportSCG-EUTRA", "measResultSCG-FailureMRDC"]
-    ++ (if measuredFrequencies then ["measResultFreqListMRDC"] else [])
+structure EutraScgReport where
+  /-- `failureReportSCG-EUTRA`. -/
+  failureType : Nat
+  /-- `measResultSCG-FailureMRDC`. -/
+  scgResults : List Int
+  /-- `measResultFreqListMRDC`, best cell first. -/
+  freqList : List (Nat × Int)
 
-@[req "REQ-38331-5.7.3.5-031" "REQ-38331-5.7.3.5-032"]
-def eutraBestCells := bestFirst
+@[req "REQ-38331-5.7.3.5-029" "REQ-38331-5.7.3.5-030" "REQ-38331-5.7.3.5-031"]
+def eutraScgContents (failureType : Nat) (scgResults : List Int) (measured : List (Nat × Int)) :
+    EutraScgReport :=
+  ⟨failureType, scgResults, bestFirst measured⟩
 
 /-! ## Fast MCG link recovery (5.7.3b) -/
 
@@ -308,23 +346,37 @@ inductive McgAction where
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.7.3.5-035" "REQ-38331-5.7.3.5-036" "REQ-38331-5.7.3.5-037"]
-def mcgStops : List McgAction := [.stopT310, .stopT312, .suspendMcg]
+def mcgStops (t310Running t312Running : Bool) : List McgAction :=
+  (if t310Running then [.stopT310] else []) ++ (if t312Running then [.stopT312] else [])
+    ++ [.suspendMcg]
 
 @[req "REQ-38331-5.7.3.5-038" "REQ-38331-5.7.3.5-039" "REQ-38331-5.7.3.5-040"
   "REQ-38331-5.7.3.5-041"]
-def mcgEvaluationStops : List McgAction :=
-  [.resetMcgMac, .stopChoEvaluation, .stopCpcEvaluation, .stopLtmL3Evaluation]
+def mcgEvaluationStops (cho cpc ltmL3 : Bool) : List McgAction :=
+  .resetMcgMac :: ((if cho then [.stopChoEvaluation] else [])
+    ++ (if cpc then [.stopCpcEvaluation] else [])
+    ++ (if ltmL3 then [.stopLtmL3Evaluation] else []))
+
+/-- What runs when the MCG fails. -/
+structure McgRunning where
+  t310 : Bool := false
+  t312 : Bool := false
+  cho : Bool := false
+  cpc : Bool := false
+  ltmL3 : Bool := false
+  ltmL1 : Bool := false
 
 @[req "REQ-38331-5.7.3.5-042" "REQ-38331-5.7.3.5-043"]
-def mcgInitiation (ltmUsedL1 : Bool) : List McgAction :=
-  mcgStops ++ mcgEvaluationStops ++ (if ltmUsedL1 then [.stopLtmL1Evaluation] else [])
-    ++ [.sendReport]
+def mcgInitiation (r : McgRunning) : List McgAction :=
+  mcgStops r.t310 r.t312 ++ mcgEvaluationStops r.cho r.cpc r.ltmL3
+    ++ (if r.ltmL1 then [.stopLtmL1Evaluation] else []) ++ [.sendReport]
 
 /-- MCG transmission is suspended before anything is sent. -/
-theorem mcg_suspended_before_report (l : Bool) :
-    ∃ pre post, mcgInitiation l = pre ++ .suspendMcg :: post ∧ .sendReport ∈ post := by
-  refine ⟨[.stopT310, .stopT312], mcgEvaluationStops
-    ++ (if l then [.stopLtmL1Evaluation] else []) ++ [.sendReport], ?_, ?_⟩
+theorem mcg_suspended_before_report (r : McgRunning) :
+    ∃ pre post, mcgInitiation r = pre ++ .suspendMcg :: post ∧ .sendReport ∈ post := by
+  refine ⟨(if r.t310 then [.stopT310] else []) ++ (if r.t312 then [.stopT312] else []),
+    mcgEvaluationStops r.cho r.cpc r.ltmL3
+      ++ (if r.ltmL1 then [.stopLtmL1Evaluation] else []) ++ [.sendReport], ?_, ?_⟩
   · simp [mcgInitiation, mcgStops]
   · simp
 
@@ -338,51 +390,72 @@ inductive McgFailureType where
   | bhRlf
   deriving Repr, DecidableEq
 
+/-- Causes indicated by the lower layers. -/
+inductive LowerCause where
+  | lbt
+  | bh
+  deriving Repr, DecidableEq
+
 inductive McgCause where
   | t310
   | t312
   | randomAccess (beamFailureRecovery : Bool)
   | rlc
-  | lbt
-  | bh
+  | lower (c : LowerCause)
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.3.5-045" "REQ-38331-5.7.3.5-046" "REQ-38331-5.7.3.5-047"]
+@[req "REQ-38331-5.7.3.5-049" "REQ-38331-5.7.3.5-050"]
+def lowerType : LowerCause → McgFailureType
+  | .lbt => .lbtFailure
+  | .bh => .bhRlf
+
+@[req "REQ-38331-5.7.3.5-045" "REQ-38331-5.7.3.5-046" "REQ-38331-5.7.3.5-047"
+  "REQ-38331-5.7.3.5-048"]
 def mcgType : McgCause → McgFailureType
   | .t310 => .t310Expiry
   | .t312 => .t312Expiry
   | .randomAccess true => .beamFailureRecoveryFailure
   | .randomAccess false => .randomAccessProblem
   | .rlc => .rlcMaxNumRetx
-  | .lbt => .lbtFailure
-  | .bh => .bhRlf
+  | .lower c => lowerType c
 
-@[req "REQ-38331-5.7.3.5-048" "REQ-38331-5.7.3.5-049" "REQ-38331-5.7.3.5-050"]
 theorem mcg_type_injective (a b : McgCause) (h : mcgType a = mcgType b) : a = b := by
   cases a with
   | randomAccess x => cases x <;> cases b with
     | randomAccess y => cases y <;> first | rfl | cases h
+    | lower d => cases d <;> cases h
+    | _ => cases h
+  | lower c => cases c <;> cases b with
+    | randomAccess y => cases y <;> cases h
+    | lower d => cases d <;> first | rfl | cases h
     | _ => cases h
   | _ => cases b with
     | randomAccess y => cases y <;> cases h
+    | lower d => cases d <;> cases h
     | _ => first | rfl | cases h
 
-/-- Contents of `MCGFailureInformation`; the SCG and other RAT results are
-there when the UE has them. -/
-@[req "REQ-38331-5.7.3.5-052" "REQ-38331-5.7.3.5-060"]
-def mcgContents (nr eutra utra scg eutraScg : Bool) : List String :=
-  ["failureType"] ++ (if nr then ["measResultFreqList"] else [])
-    ++ otherRats eutra utra ++ (if scg then ["measResultSCG"] else [])
-    ++ (if eutraScg then ["measResultSCG-EUTRA"] else [])
-where
-  otherRats (eutra utra : Bool) : List String :=
-    (if eutra then ["measResultFreqListEUTRA"] else [])
-      ++ (if utra then ["measResultFreqListUTRA-FDD"] else [])
+/-- Results for other RATs, best cell first. -/
+@[req "REQ-38331-5.7.3.5-061" "REQ-38331-5.7.3.5-062"]
+def otherRatLists (eutra utra : List (Nat × Int)) : List (Nat × Int) × List (Nat × Int) :=
+  (bestFirst eutra, bestFirst utra)
 
-@[req "REQ-38331-5.7.3.5-061" "REQ-38331-5.7.3.5-062" "REQ-38331-5.7.3.5-063"
-  "REQ-38331-5.7.3.5-064"]
-theorem mcg_contents_has_type (nr e u s es : Bool) : "failureType" ∈ mcgContents nr e u s es := by
-  simp [mcgContents]
+structure McgReport where
+  failureType : McgFailureType
+  measResultFreqList : List FreqEntry
+  measResultFreqListEutra : List (Nat × Int)
+  measResultFreqListUtra : List (Nat × Int)
+  measResultScg : Option ScgNrReport
+  measResultScgEutra : Option (List Int)
+
+/-- Contents of `MCGFailureInformation`; the SCG results are there when an SCG
+is measured. -/
+@[req "REQ-38331-5.7.3.5-052" "REQ-38331-5.7.3.5-063" "REQ-38331-5.7.3.5-064"]
+def mcgContents (cause : McgCause) (objects : List MeasObject) (eutra utra : List (Nat × Int))
+    (nrScg : Option (List MeasObject)) (eutraScg : Option (List Int)) : McgReport :=
+  { failureType := mcgType cause, measResultFreqList := mcgFreqList objects,
+    measResultFreqListEutra := (otherRatLists eutra utra).1,
+    measResultFreqListUtra := (otherRatLists eutra utra).2,
+    measResultScg := nrScg.map measResultScgFailure, measResultScgEutra := eutraScg }
 
 inductive Carrier where
   | splitSrb1
@@ -399,18 +472,30 @@ def submitMcgReport (c : McgCtx) : McgCtx × Carrier :=
 theorem no_second_report (c : McgCtx) : fastRecoveryPossible (submitMcgReport c).1 = false := by
   simp [fastRecoveryPossible, submitMcgReport]
 
+inductive CellRef where
+  | global (identity : Nat)
+  | physical (pci carrier : Nat)
+  deriving Repr, DecidableEq
+
+inductive RecoveryFailureCause where
+  | t316Expiry
+  deriving Repr, DecidableEq
+
 structure RecoveryLog where
-  pSCell : Option Nat := none
-  cause : Option String := none
+  pSCell : Option CellRef := none
+  cause : Option RecoveryFailureCause := none
   deriving Repr, DecidableEq
 
 /-- T316 expiry: note the PSCell and the cause if RLF reporting for fast
 recovery is supported, then re-establish. -/
 @[req "REQ-38331-5.7.3.5-070" "REQ-38331-5.7.3.5-071" "REQ-38331-5.7.3.5-072"]
-def onT316Expiry (rlfReport : Bool) (pSCell : Nat) : RecoveryLog × Bool :=
-  (if rlfReport then ⟨some pSCell, some "t316-Expiry"⟩ else {}, true)
+def onT316Expiry (rlfReport : Bool) (global : Option Nat) (pci carrier : Nat) :
+    RecoveryLog × Bool :=
+  (if rlfReport then ⟨some (global.elim (.physical pci carrier) .global), some .t316Expiry⟩
+    else {}, true)
 
-theorem t316_expiry_reestablishes (r : Bool) (p : Nat) : (onT316Expiry r p).2 = true := rfl
+theorem t316_expiry_reestablishes (r : Bool) (g : Option Nat) (p c : Nat) :
+    (onT316Expiry r g p c).2 = true := rfl
 
 /-! ## Indirect path failure (5.7.3c) -/
 
@@ -421,27 +506,52 @@ inductive IndirectAction where
   | sendReport
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.3.5-074" "REQ-38331-5.7.3.5-075" "REQ-38331-5.7.3.5-076"]
+@[req "REQ-38331-5.7.3.5-074" "REQ-38331-5.7.3.5-075" "REQ-38331-5.7.3.5-076"
+  "REQ-38331-5.7.3.5-077"]
 def indirectInitiation (sidelinkPath : Bool) : List IndirectAction :=
   (if sidelinkPath then [.resetRelaySidelinkMac, .stopT421] else [])
     ++ [.suspendIndirectPath, .sendReport]
 
-inductive SlCause where
+/-- Values of `failureTypeIndirectPath`. -/
+inductive IndirectFailureType where
   | t421Expiry
-  | notification (indication : String)
-  | sidelinkRlf
+  /-- The indication received in `NotificationMessageSidelink`. -/
+  | notified (indication : SlRelayMsg.Indication)
+  | slFailure
+  | slPc5Release
+  | indirectPathAddChangeFailure
+  | n3cFailure
+  | relayUeUuRlf
+  deriving Repr, DecidableEq
+
+/-- Causes on the sidelink to the relay. -/
+inductive SlLinkCause where
+  | radioLinkFailure
   | pc5Release
   | relayChangedCell
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.3.5-077" "REQ-38331-5.7.3.5-078" "REQ-38331-5.7.3.5-079"
-  "REQ-38331-5.7.3.5-080"]
-def slFailureType : SlCause → String
-  | .t421Expiry => "t421-Expiry"
-  | .notification i => i
-  | .sidelinkRlf => "sl-Failure"
-  | .pc5Release => "sl-PC5-Release"
-  | .relayChangedCell => "indirectPathAddChangeFailure"
+@[req "REQ-38331-5.7.3.5-081" "REQ-38331-5.7.3.5-082" "REQ-38331-5.7.3.5-083"]
+def slLinkFailureType : SlLinkCause → IndirectFailureType
+  | .radioLinkFailure => .slFailure
+  | .pc5Release => .slPc5Release
+  | .relayChangedCell => .indirectPathAddChangeFailure
+
+inductive SlCause where
+  | t421Expiry
+  | notification (indication : SlRelayMsg.Indication)
+  | link (c : SlLinkCause)
+  deriving Repr, DecidableEq
+
+/-- A notified cell reselection gives no failure type. -/
+@[req "REQ-38331-5.7.3.5-079" "REQ-38331-5.7.3.5-080"]
+def slFailureType : SlCause → Option IndirectFailureType
+  | .t421Expiry => some .t421Expiry
+  | .notification i => if i = .cellReselection then none else some (.notified i)
+  | .link c => some (slLinkFailureType c)
+
+theorem cell_reselection_gives_no_type :
+    slFailureType (.notification .cellReselection) = none := rfl
 
 inductive N3cCause where
   | connectionFailure
@@ -449,41 +559,38 @@ inductive N3cCause where
   | addChangeFailure
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.3.5-081" "REQ-38331-5.7.3.5-082" "REQ-38331-5.7.3.5-083"]
-theorem sl_types_distinct :
-    ([SlCause.t421Expiry, .sidelinkRlf, .pc5Release, .relayChangedCell].map slFailureType).Nodup := by
-  decide
+@[req "REQ-38331-5.7.3.5-085" "REQ-38331-5.7.3.5-086" "REQ-38331-5.7.3.5-087"]
+def n3cFailureType : N3cCause → IndirectFailureType
+  | .connectionFailure => .n3cFailure
+  | .relayUuRlf => .relayUeUuRlf
+  | .addChangeFailure => .indirectPathAddChangeFailure
 
-@[req "REQ-38331-5.7.3.5-084" "REQ-38331-5.7.3.5-085" "REQ-38331-5.7.3.5-086"
-  "REQ-38331-5.7.3.5-087"]
-def n3cFailureType : N3cCause → String
-  | .connectionFailure => "n3c-Failure"
-  | .relayUuRlf => "relayUE-Uu-RLF"
-  | .addChangeFailure => "indirectPathAddChangeFailure"
+structure IndirectReport where
+  failureType : IndirectFailureType
+  servingRelay : Option Int
+  candidateRelays : List (Nat × Int)
+  n3cRelays : List Nat
 
-@[req "REQ-38331-5.7.3.5-089" "REQ-38331-5.7.3.5-090" "REQ-38331-5.7.3.5-091"]
-def indirectContents (sidelinkPath servingRelay candidateRelays n3cRelays : Bool) : List String :=
-  "failureTypeIndirectPath" ::
-    if sidelinkPath then
-      (if servingRelay then ["sl-MeasResultServingRelay"] else [])
-        ++ (if candidateRelays then ["sl-MeasResultsCandRelay"] else [])
-    else if n3cRelays then ["n3c-relayUE-InfoList"] else []
+/-- A sidelink indirect path reports the relay measurements, a non-3GPP one the
+relay UEs connected that way. -/
+@[req "REQ-38331-5.7.3.5-089" "REQ-38331-5.7.3.5-090" "REQ-38331-5.7.3.5-091"
+  "REQ-38331-5.7.3.5-092"]
+def indirectContents (t : IndirectFailureType) (sidelinkPath : Bool) (serving : Option Int)
+    (candidates : List (Nat × Int)) (n3c : List Nat) : IndirectReport :=
+  if sidelinkPath then ⟨t, serving, candidates, []⟩ else ⟨t, none, [], n3c⟩
 
-@[req "REQ-38331-5.7.3.5-092"]
-theorem n3c_relays_reported (s c : Bool) :
-    "n3c-relayUE-InfoList" ∈ indirectContents false s c true := by
-  simp [indirectContents]
-
-@[req "REQ-38331-5.7.3.5-093"]
-theorem n3c_report_has_no_sidelink_results (s c n : Bool) :
-    "sl-MeasResultServingRelay" ∉ indirectContents false s c n := by
-  cases n <;> simp [indirectContents]
+theorem n3c_report_has_no_sidelink_results (t : IndirectFailureType) (s : Option Int)
+    (c : List (Nat × Int)) (n : List Nat) :
+    (indirectContents t false s c n).servingRelay = none ∧
+      (indirectContents t false s c n).candidateRelays = [] :=
+  ⟨rfl, rfl⟩
 
 /-! ## Examples -/
 
 #guard decode (encode false .lbtFailure) = some .lbtFailure
 #guard bestFirst [(1, -90), (2, -80), (3, -100)] = [(2, -80), (1, -90), (3, -100)]
 #guard fastRecoveryPossible { t316Configured := true, srb3 := true } = true
-#guard conditionEvents (some 5) (some 2) = some (true, some 3)
+#guard firstTriggered (some 5) (some 2) = some true
+#guard timeBetween (some 5) (some 2) = some 3
 
 end FiveGLean.TS38331.FailInfo

@@ -47,7 +47,8 @@ root = "Asn1Check"
 name = "InteropHarness"
 roots = ["InteropHarness.Ngap", "InteropHarness.Builders", "InteropHarness.Machines",
   "InteropHarness.Endpoints", "InteropHarness.Sessions", "InteropHarness.Lifecycle",
-  "InteropHarness.PduSessions", "InteropHarness.Network", "InteropHarness.Replay"]
+  "InteropHarness.PduSessions", "InteropHarness.Network", "InteropHarness.Replay",
+  "InteropHarness.Tables"]
 
 [[lean_exe]]
 name = "interop"

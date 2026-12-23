@@ -41,6 +41,8 @@ def timerOf : Feature → Option Nat
 structure State where
   configured : List Feature := []
   timers : List Nat := []
+  /-- A proximity status reporting timer of `reportProximityConfig` runs. -/
+  proximityTimer : Bool := false
   deriving Repr, DecidableEq
 
 /-- The connection the UE resumes, if it resumes one. -/
@@ -62,7 +64,7 @@ def releasesPower (r : Resume) : List Feature :=
   else []
 
 /-- Power preference, proximity, location and Bluetooth reporting. -/
-@[req "REQ-36331-5.3.3.2-040" "REQ-36331-5.3.3.2-041" "REQ-36331-5.3.3.2-042"
+@[req "REQ-36331-5.3.3.2-042"
   "REQ-36331-5.3.3.2-043"]
 def releasesReporting (r : Resume) : List Feature :=
   if r.resuming then [.powerPrefIndication, .reportProximity, .obtainLocation, .btNameList]
@@ -77,7 +79,7 @@ def releasesAssistance (r : Resume) : List Feature :=
 
 /-- SCG deactivation preference, the PCell subframe pattern, the SCG of a UE
 that was in DC, and NAICS. -/
-@[req "REQ-36331-5.3.3.2-048" "REQ-36331-5.3.3.2-049" "REQ-36331-5.3.3.2-050"
+@[req "REQ-36331-5.3.3.2-049" "REQ-36331-5.3.3.2-050"
   "REQ-36331-5.3.3.2-051"]
 def releasesScg (r : Resume) : List Feature :=
   if r.resuming then
@@ -86,8 +88,7 @@ def releasesScg (r : Resume) : List Feature :=
   else []
 
 /-- Bandwidth preference, delay budget, AILC and UDC. -/
-@[req "REQ-36331-5.3.3.2-054" "REQ-36331-5.3.3.2-055" "REQ-36331-5.3.3.2-056"
-  "REQ-36331-5.3.3.2-057"]
+@[req "REQ-36331-5.3.3.2-056" "REQ-36331-5.3.3.2-057"]
 def releasesOthers (r : Resume) : List Feature :=
   if r.resuming then [.bwPreference, .delayBudgetReporting, .ailcBit, .uplinkDataCompression]
   else []
@@ -97,18 +98,40 @@ def releases (r : Resume) : List Feature :=
   releasesPower r ++ releasesReporting r ++ releasesAssistance r ++ releasesScg r ++
     releasesOthers r ++ (if r.resuming then [.overheatingAssistance] else [])
 
+/-- Release the features of `released` and stop the timers that go with the
+configured ones. -/
+def releaseSome (released : List Feature) (s : State) : State :=
+  let gone := s.configured.filter released.contains
+  { configured := s.configured.filter fun f => !released.contains f,
+    timers := s.timers.filter fun t => !(gone.filterMap timerOf).contains t,
+    proximityTimer := s.proximityTimer && !gone.contains .reportProximity }
+
+/-- The features of this clause that are released together with a timer. -/
+def timedFeatures : List Feature :=
+  [.powerPrefIndication, .reportProximity, .scgDeactivationPreference, .bwPreference,
+    .delayBudgetReporting]
+
+/-- On resumption the features that have a timer are released and T340, T341,
+T342, T346 and the proximity status reporting timer stop. -/
+@[req "REQ-36331-5.3.3.2-040" "REQ-36331-5.3.3.2-041" "REQ-36331-5.3.3.2-048"
+  "REQ-36331-5.3.3.2-054"]
+def releaseTimed (r : Resume) (s : State) : State :=
+  releaseSome (if r.resuming then timedFeatures else []) s
+
+/-- Delay budget reporting is released on resumption and T342 stops. -/
+@[req "REQ-36331-5.3.3.2-055"]
+def releaseDelayBudget (r : Resume) (s : State) : State :=
+  releaseSome (if r.resuming then [.delayBudgetReporting] else []) s
+
 /-- The whole clean up, with the timers of the released, configured features
 stopped. -/
 @[req "REQ-36331-5.3.3.2-058"]
-def cleanUp (r : Resume) (s : State) : State :=
-  let gone := s.configured.filter (releases r).contains
-  { configured := s.configured.filter fun f => !(releases r).contains f,
-    timers := s.timers.filter fun t => !(gone.filterMap timerOf).contains t }
+def cleanUp (r : Resume) (s : State) : State := releaseSome (releases r) s
 
 /-- A new connection, which is no resumption, releases none of these. -/
 theorem establishment_keeps (s : State) : (cleanUp {} s).configured = s.configured := by
   have h : releases {} = [] := rfl
-  simp [cleanUp, h]
+  simp [cleanUp, releaseSome, h]
 
 /-- The timer of a released, configured feature is stopped. -/
 theorem timer_stopped (r : Resume) (s : State) (f : Feature) (t : Nat) (hf : f ∈ s.configured)

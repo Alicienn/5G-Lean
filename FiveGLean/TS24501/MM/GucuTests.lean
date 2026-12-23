@@ -102,7 +102,9 @@ def cmdReg : Cmd := { allowedNssai := some [[1]], regRequested := true, ack := t
 #guard (amfCollision { pending := some { cmd := cmd1 } } (.serviceRequest false)).1.pending.isSome
 /- Paging during the dual validity period. -/
 #guard pagingTais [[1], [2]] { taiList := some [[2], [3]] } .old = [[1], [2], [3]]
-#guard pagingTais [[1], [2]] { taiList := some [[2], [3]] } .new = [[2], [3]]
+#guard pagingTais [[1], [2]] { guti := some [9], taiList := some [[2], [3]] } .new = [[2], [3]]
+/- Without a new 5G-GUTI the old TAI list is not replaced. -/
+#guard pagingTais [[1], [2]] { taiList := some [[2], [3]] } .new = [[1], [2], [3]]
 #guard pagingTais [[1], [2]] {} .new = [[1], [2]]
 /- The UE answers with the new 5G-GUTI: the new one is valid and the old invalid. -/
 #guard (amfResponse {} 3 { retry := some cmd1, store := { gutis := [[9], [1, 2]] } } false true).1.store.gutis = [[1, 2]]

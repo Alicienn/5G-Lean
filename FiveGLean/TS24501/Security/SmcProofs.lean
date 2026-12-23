@@ -415,6 +415,22 @@ theorem amfOther_ok {cfg : Config} {s0 : Store} {u : Option Command} {s : AmfSta
         exact ⟨c, h1, hcur.trans h2, h3, h4⟩
   · exact stepOk_same h
 
+/-- Sending the pending command again after a handover keeps the invariant. -/
+theorem resend_step {cfg : Config} {s0 : Store} {u : Option Command} {s : AmfState}
+    (hdec : ∀ m, cfg.codec.dec (cfg.codec.enc m) = some m) (h : AmfInv cfg s0 s) :
+    AmfStepOk cfg s0 u s (amfHandle.resend cfg s).1 (amfHandle.resend cfg s).2.2 := by
+  unfold amfHandle.resend
+  split
+  · rename_i p c hp hc
+    split
+    · rename_i sealed ctx' hs
+      obtain ⟨h1, h2⟩ := resend_ok hdec h hp hc hs p.retx
+      refine ⟨h1, ?_, fun c' hc' => hc', fun hf => ?_⟩
+      · intro x hx; simp [peerMsgs] at hx; subst hx; exact ⟨c, hc, h2⟩
+      · obtain ⟨c2, _, _, h6, _⟩ := h1.fin hf; simp at h6
+    · exact stepOk_abort h
+  · exact stepOk_same h
+
 /-- One AMF event keeps the invariant. -/
 theorem amf_step {cfg : Config} {s0 : Store} (hdec : ∀ m, cfg.codec.dec (cfg.codec.enc m) = some m)
     (u : Option Command) (tc : TCtx Timer) (s : AmfState) (e : TEvent (Pdu ⊕ AmfIn) Timer)
@@ -498,17 +514,15 @@ theorem amf_step {cfg : Config} {s0 : Store} (hdec : ∀ m, cfg.codec.dec (cfg.c
             · exact stepOk_noPeer h _
       | lowerLayerFailure => exact stepOk_abort h
       | collision => exact stepOk_abort h
-      | retransmitAfterHandover =>
+      | notDeliveredHandoverCompleted b =>
         simp only [amfHandle]
         split
-        · rename_i p c hp hc
-          split
-          · rename_i sealed ctx' hs
-            obtain ⟨h1, h2⟩ := resend_ok hdec h hp hc hs p.retx
-            refine ⟨h1, ?_, fun c' hc' => hc', fun hf => ?_⟩
-            · intro x hx; simp [peerMsgs] at hx; subst hx; exact ⟨c, hc, h2⟩
-            · obtain ⟨c2, _, _, h6, _⟩ := h1.fin hf; simp at h6
-          · exact stepOk_abort h
+        · exact resend_step hdec h
+        · exact stepOk_same h
+      | handoverFailure b =>
+        simp only [amfHandle]
+        split
+        · exact resend_step hdec h
         · exact stepOk_same h
 
 /-! ## UE invariant -/

@@ -80,7 +80,8 @@ def isNullLocal (c : Command) : Bool := c.ksi.value.val == 0 && c.algs == Algs.n
 set, and whether the NAS COUNTs restart from zero: for a partial native context
 created by a primary authentication, for a new mapped context (one that is not
 the current context), and for a locally generated K_AMF. -/
-@[req "REQ-24501-5.4.2.2-002" "REQ-24501-5.4.2.3-008" "REQ-24501-5.4.2.3-009"]
+@[req "REQ-24501-5.4.2.2-002" "REQ-24501-5.4.2.3-008" "REQ-24501-5.4.2.3-009"
+  "REQ-24501-5.4.2.3-010"]
 def candidate (st : Store) (c : Command) (localKamf : Bytes) :
     Option (Option Store.SmcTarget × SecCtx × Bool) :=
   if isNullLocal c then some (none, ⟨c.ksi, localKamf, none, Tx.fresh, Rx.fresh, none⟩, true)
@@ -99,8 +100,6 @@ def prepare (ctx : SecCtx) (c : Command) (fresh : Bool) : SecCtx :=
 /-- Take the context into use in the store: the designated context of the store
 (clause 4.4.2.1.1 rules b and f), or the locally generated null context, which
 replaces the current one (rule c, clause 5.4.2.3). -/
-@[req "REQ-24501-5.4.2.3-002" "REQ-24501-5.4.2.3-003" "REQ-24501-5.4.2.3-005"
-  "REQ-24501-5.4.2.3-007"]
 def install (st : Store) (t : Option Store.SmcTarget) (ctx : SecCtx) : Store :=
   match t, ctx.algs with
   | some t, some a => st.takeIntoUse t a (fun _ => ctx)
@@ -165,9 +164,13 @@ inductive AmfIn where
   /-- Collision with a registration, service request or deregistration
   procedure not indicating switch off (clause 5.4.2.7 c). -/
   | collision
-  /-- The command could not be delivered because of a handover; the handover
-  completed or failed with the N1 connection kept (clause 5.4.2.7 e). -/
-  | retransmitAfterHandover
+  /-- The command could not be delivered because of an intra AMF handover,
+  which has now completed successfully; whether the target TA is in the TAI
+  list (clause 5.4.2.7 e). -/
+  | notDeliveredHandoverCompleted (targetInTaiList : Bool)
+  /-- The lower layers report a failure of the handover procedure; whether the
+  N1 NAS signalling connection exists (clause 5.4.2.7 e). -/
+  | handoverFailure (n1Exists : Bool)
   deriving DecidableEq, Repr
 
 /-- Results reported by the AMF. -/
@@ -207,11 +210,10 @@ def abort (s : AmfState) : AmfState × List (TimerCmd Timer) × List (Pdu ⊕ Am
   | none => (s, [], [])
 
 /-- The AMF handler. -/
-@[req "REQ-24501-5.4.2.4-001" "REQ-24501-5.4.2.4-002" "REQ-24501-5.4.2.4-003"
-  "REQ-24501-5.4.2.4-004" "REQ-24501-5.4.2.4-007" "REQ-24501-5.4.2.4-008"
-  "REQ-24501-5.4.2.5-003" "REQ-24501-5.4.2.5-004" "REQ-24501-5.4.2.7-001"
-  "REQ-24501-5.4.2.7-002" "REQ-24501-5.4.2.7-003" "REQ-24501-5.4.2.7-004"
-  "REQ-24501-5.4.2.7-006" "REQ-24501-5.4.2.7-007"]
+@[req "REQ-24501-5.4.2.4-001" "REQ-24501-5.4.2.4-003" "REQ-24501-5.4.2.4-004"
+  "REQ-24501-5.4.2.4-007" "REQ-24501-5.4.2.4-008" "REQ-24501-5.4.2.5-003" "REQ-24501-5.4.2.5-004"
+  "REQ-24501-5.4.2.7-001" "REQ-24501-5.4.2.7-002" "REQ-24501-5.4.2.7-003" "REQ-24501-5.4.2.7-004"
+  "REQ-24501-5.4.2.7-006" "REQ-24501-5.4.2.7-007" "REQ-24501-5.4.2.2-001"]
 def amfHandle (cfg : Config) (_ : TCtx Timer) (s : AmfState) :
     TEvent (Pdu ⊕ AmfIn) Timer → AmfState × List (TimerCmd Timer) × List (Pdu ⊕ AmfOut)
   | .input (.inr (.start c)) =>
@@ -228,14 +230,10 @@ def amfHandle (cfg : Config) (_ : TCtx Timer) (s : AmfState) :
         | none => (s, [], [.inr .aborted])
   | .input (.inr .lowerLayerFailure) => abort s
   | .input (.inr .collision) => abort s
-  | .input (.inr .retransmitAfterHandover) =>
-    match s.pending, s.cmd with
-    | some p, some c =>
-      match sendCommand cfg c p.ctx with
-      | some (sealed, ctx') => ({ s with pending := some { p with ctx := ctx' } }, [],
-          [.inl (.sealed sealed)])
-      | none => abort s
-    | _, _ => (s, [], [])
+  | .input (.inr (.notDeliveredHandoverCompleted targetInTaiList)) =>
+    if targetInTaiList then resend cfg s else (s, [], [])
+  | .input (.inr (.handoverFailure n1Exists)) =>
+    if n1Exists then resend cfg s else (s, [], [])
   | .expiry .t3560 =>
     match s.pending, s.cmd with
     | some p, some c =>
@@ -263,6 +261,16 @@ def amfHandle (cfg : Config) (_ : TCtx Timer) (s : AmfState) :
     else amfOther cfg s (.sealed m)
   | .input (.inl (.plain b)) => amfOther cfg s (.plain b)
 where
+  -- The pending SECURITY MODE COMMAND, sent again.
+  resend (cfg : Config) (s : AmfState) :
+      AmfState × List (TimerCmd Timer) × List (Pdu ⊕ AmfOut) :=
+    match s.pending, s.cmd with
+    | some p, some c =>
+      match sendCommand cfg c p.ctx with
+      | some (sealed, ctx') => ({ s with pending := some { p with ctx := ctx' } }, [],
+          [.inl (.sealed sealed)])
+      | none => abort s
+    | _, _ => (s, [], [])
   -- A SECURITY MODE REJECT, checked with the context in use before the
   -- procedure (clause 4.4.4.3; it may also arrive unprotected).
   amfOther (cfg : Config) (s : AmfState) (pdu : Pdu) :
@@ -311,9 +319,7 @@ integrity protected and ciphered with the new context, header type "integrity
 protected and ciphered with new 5G NAS security context"; it carries the
 initial NAS message when requested by RINMR or when that message was sent
 without a valid context, and the IMEISV when requested. -/
-@[req "REQ-24501-5.4.2.3-023" "REQ-24501-5.4.2.3-025" "REQ-24501-5.4.2.3-026"
-  "REQ-24501-5.4.2.3-027" "REQ-24501-5.4.2.3-031" "REQ-24501-5.4.2.3-034" "REQ-24501-4.4.6-001"
-  "REQ-24501-4.4.6-002"]
+@[req "REQ-24501-5.4.2.3-031" "REQ-24501-5.4.2.3-034" "REQ-24501-4.4.6-001" "REQ-24501-4.4.6-002"]
 def completeMsg (u : UeState) (c : Command) : SmcMsg :=
   let cont := match u.initialMsg with
     | some (m, noValidCtx) => if c.rinmr || noValidCtx then some m else none
@@ -323,7 +329,7 @@ def completeMsg (u : UeState) (c : Command) : SmcMsg :=
 /-- The SECURITY MODE REJECT, protected with the context in use before the
 procedure, if any (ciphered once the secure exchange is established), plain
 otherwise. -/
-@[req "REQ-24501-5.4.2.5-001" "REQ-24501-5.4.2.5-002" "REQ-24501-5.4.2.5-005"]
+@[req "REQ-24501-5.4.2.5-005"]
 def rejectPdu (cfg : Config) (u : UeState) (cause : Nat) : Pdu × Store :=
   let b := cfg.codec.enc (.reject cause)
   match u.store.current with
@@ -343,7 +349,9 @@ COUNT reset if the context is new) and sends SECURITY MODE COMPLETE; otherwise
 it sends SECURITY MODE REJECT with cause #23 if the capabilities were altered,
 #24 otherwise. -/
 @[req "REQ-24501-5.4.2.3-001" "REQ-24501-5.4.2.3-004" "REQ-24501-5.4.2.3-011"
-  "REQ-24501-5.4.2.3-012" "REQ-24501-5.4.2.3-013"]
+  "REQ-24501-5.4.2.3-012" "REQ-24501-5.4.2.3-013" "REQ-24501-5.4.2.3-002" "REQ-24501-5.4.2.3-003"
+  "REQ-24501-5.4.2.3-005" "REQ-24501-5.4.2.3-007" "REQ-24501-5.4.2.3-023" "REQ-24501-5.4.2.3-025"
+  "REQ-24501-5.4.2.3-026" "REQ-24501-5.4.2.5-001" "REQ-24501-5.4.2.5-002"]
 def ueOnCommand (cfg : Config) (u : UeState) (s : Sealed) (c : Command) :
     UeState × List (Pdu ⊕ UeOut) :=
   let reject := fun (cause : Nat) =>
