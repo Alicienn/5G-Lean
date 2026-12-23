@@ -65,7 +65,7 @@ structure Outcome where
   nasForwarded : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.4.3.3-001" "REQ-38331-5.4.3.3-009" "REQ-38331-5.4.3.3-014"]
+@[req "REQ-38331-5.4.3.3-009" "REQ-38331-5.4.3.3-014"]
 def onCommand (s : State) (c : Command) : Outcome :=
   { state := stopTimers (stopT316 s), barringActionsPerformed := s.t390,
     towards := c.target, nasForwarded := c.nasSecurityParam }
@@ -137,8 +137,7 @@ structure CellSearch where
 /-- A voice or emergency fallback that fails to connect looks for an E-UTRA
 cell and goes to idle if it finds one; every other failure goes back to the
 source and re-establishes. -/
-@[req "REQ-38331-5.4.3.5-001" "REQ-38331-5.4.3.5-003" "REQ-38331-5.4.3.5-004"
-  "REQ-38331-5.4.3.5-005"]
+@[req "REQ-38331-5.4.3.5-003" "REQ-38331-5.4.3.5-004" "REQ-38331-5.4.3.5-005"]
 def recovery (f : Failure) (c : Command) (search : CellSearch) : Recovery :=
   if f = .cannotConnect ∧ (c.voiceFallback || c.emergencyFallback) = true
       ∧ (search.suitableSelected || search.acceptableForEmergency) = true then .toIdle

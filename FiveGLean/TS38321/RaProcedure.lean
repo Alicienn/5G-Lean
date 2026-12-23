@@ -92,6 +92,8 @@ structure MsgBCRntiInfo where
   ulGrantNewTx : Bool := false
   /-- `timeAlignmentTimer` of at least one PTAG is running. -/
   tatRunning : Bool := false
+  /-- A CG-SDT procedure is ongoing and `cg-SDT-TimeAlignmentTimer` is running. -/
+  cgSdtTatRunning : Bool := false
   /-- A downlink assignment for the C-RNTI was received and its TB decoded. -/
   dlAssignmentDecoded : Bool := false
   absoluteTaCe : Bool := false
@@ -165,6 +167,10 @@ inductive RaOutput where
   | includeCRntiCe
   | includeBfrCe (enhanced : Bool)
   | storeMsgABuffer
+  | setTempCRnti (value : Nat)
+  | finishDisassembly
+  | discardDecodedPdu
+  | discardCfra2Step
   | storeMsg3Buffer
   | moveMsgAToMsg3Buffer
   | startBeamFailureRecoveryTimer
@@ -250,7 +256,6 @@ def ctrIncrement (v : RaVars) (onSpCell : Bool) : RaVars × Bool :=
 
 /-- A Random Access problem is indicated exactly when the incremented counter
 equals `preambleTransMax + 1` on the SpCell (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-027" "REQ-38321-5.1.5-028"]
 theorem ctrIncrement_problem_iff (v : RaVars) (sp : Bool) :
     (ctrIncrement v sp).2 = true ↔
       sp = true ∧ v.preambleTransmissionCounter + 1 = v.transMax + 1 := by
@@ -279,27 +284,26 @@ inductive CrResult where
   | pending
   deriving Repr, DecidableEq
 
-/-- Contention resolution decision when a C-RNTI MAC CE was included in Msg3: BFR and PDCCH
-order require PDCCH addressed to C-RNTI; other triggers also require a new-transmission UL
-grant (clause 5.1.5). -/
+/-- Contention resolution decision when a C-RNTI MAC CE was included in Msg3: beam failure
+recovery (SpCell, both BFD-RS sets, SDT) and PDCCH order require PDCCH addressed to C-RNTI; other
+triggers also require a new-transmission UL grant (clause 5.1.5). -/
 @[req "REQ-38321-5.1.5-007"]
 def crDecideCRnti (trig : RaTrigger) (p : CrPdcchInfo) : CrResult :=
   let viaC :=
     match trig with
-    | .spCellBfr | .bfrBothSets => p.addressedToCRnti
+    | .spCellBfr | .bfrBothSets | .sdtBfr => p.addressedToCRnti
     | .pdcchOrder _ => p.addressedToCRnti
     | _ => p.addressedToCRnti && p.ulGrantNewTx
   if viaC then .success true else .pending
 
 /-- Contention resolution failure when an eRedCap UE cannot receive a PDSCH wider than its
 capability (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-019" "REQ-38321-5.1.5-020" "REQ-38321-5.1.5-021"]
+@[req "REQ-38321-5.1.5-021"]
 def crDecideCcchTooWide (pdschTooWide : Bool) : CrResult :=
   if pdschTooWide then .failure else .pending
 
 /-- Contention resolution decision when a CCCH SDU was included in Msg3 and the PDCCH is
 addressed to the Temporary C-RNTI (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-012" "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018"]
 def crDecideCcch (p : CrPdcchInfo) : CrResult :=
   if p.macPduDecoded then
     if p.hasContResIdCe && p.contResIdMatches then .success false else .failure
@@ -351,7 +355,7 @@ def stopAll : List (TimerCmd RaTimer) :=
 
 /-- Upper-layer success indications emitted upon successful completion of a Random Access
 procedure for DAPS handover or LTM cell switch (clause 5.1.6). -/
-@[req "REQ-38321-5.1.6-004" "REQ-38321-5.1.6-005" "REQ-38321-5.1.6-006" "REQ-38321-5.1.6-007"]
+@[req "REQ-38321-5.1.6-005" "REQ-38321-5.1.6-007"]
 def completeSuccessIndications (ok : Bool) (trig : RaTrigger) : List RaOutput :=
   if ok && trig == .dapsHandover then [RaOutput.dapsHandoverSuccess]
   else if ok && trig == .ltmCellSwitch then [.ltmCellSwitchSuccess]
@@ -360,7 +364,7 @@ def completeSuccessIndications (ok : Bool) (trig : RaTrigger) : List RaOutput :=
 /-- Completion of the procedure (clause 5.1.6): discard explicitly signalled
 contention-free resources except those for beam failure recovery, and flush the
 HARQ buffers of the Msg3 and MSGA buffers. -/
-@[req "REQ-38321-5.1.6-001" "REQ-38321-5.1.6-002" "REQ-38321-5.1.6-003"]
+@[req "REQ-38321-5.1.6-002" "REQ-38321-5.1.6-003"]
 def complete (s : RaState) (ok : Bool) : RaStep :=
   ({ s with phase := .done ok, msg3Empty := true, msgAEmpty := true },
    stopAll,
@@ -388,33 +392,41 @@ def firstTxIndications (cfg : RaConfig) (s : RaState) : List RaOutput :=
 /-- Whether `PREAMBLE_POWER_RAMPING_COUNTER` is incremented for a 4-step RA preamble: ordinary
 retry without suspension/LBT failure on the same RS (and not an LTM candidate order), or an
 LTM candidate re-transmission for the same cell and SSB (clause 5.1.3). -/
-@[req "REQ-38321-5.1.3-002" "REQ-38321-5.1.3-003"]
 def powerRampingInc4 (s : RaState) (rs : Option Nat × Option Nat) : Bool :=
   let f := effFacts s
-  let isLtmOrder := match s.trig with | .ltmCandidatePdcchOrder _ => true | _ => false
-  let isLtmRetx := match s.trig with | .ltmCandidatePdcchOrder r => r | _ => false
+  let isLtmOrder := match s.trig with | .ltmCandidatePdcchOrder _ _ => true | _ => false
+  let isLtmRetx := match s.trig with | .ltmCandidatePdcchOrder r _ => r | _ => false
   (decide (s.v.preambleTransmissionCounter > 1) && !s.suspendPowerRamping &&
     !s.lastLbtFailure && (s.lastRs == some rs) && !isLtmOrder) ||
   (isLtmRetx && f.sameLtmCellAndSsb)
 
+/-- `PREAMBLE_POWER_RAMPING_COUNTER` of the preamble being transmitted: incremented by 1 when
+`powerRampingInc4` holds. -/
+@[req "REQ-38321-5.1.3-002" "REQ-38321-5.1.3-003"]
+def powerRampingCounterNext (s : RaState) (rs : Option Nat × Option Nat) : Nat :=
+  if powerRampingInc4 s rs then s.v.powerRampingCounter + 1 else s.v.powerRampingCounter
+
+/-- `DELTA_PREAMBLE` in force: the clause 7.3 value of the configured preamble format. -/
+def RaConfig.delta (cfg : RaConfig) : Int :=
+  (cfg.preambleFormat.bind selectDeltaPreamble).getD cfg.deltaPreamble
+
 /-- 4-step RA preamble transmission: compute target power (using `DELTA_PREAMBLE`), RA-RNTI
 (except BFR CFRA and LTM candidate orders), emit `txPreamble`, and complete immediately for
 an LTM candidate PDCCH order (clause 5.1.3). -/
-@[req "REQ-38321-5.1.3-004" "REQ-38321-5.1.3-008" "REQ-38321-5.1.3-009" "REQ-38321-5.1.3-010"]
+@[req "REQ-38321-5.1.3-008" "REQ-38321-5.1.3-009" "REQ-38321-5.1.3-010"]
 def transmit4Step (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOccasion) : RaStep :=
   let rs := (sel.ssb, sel.csiRs)
-  let isLtmOrder := match s.trig with | .ltmCandidatePdcchOrder _ => true | _ => false
+  let isLtmOrder := match s.trig with | .ltmCandidatePdcchOrder _ _ => true | _ => false
   let v1 := { s.v with
-    powerRampingCounter :=
-      if powerRampingInc4 s rs then s.v.powerRampingCounter + 1 else s.v.powerRampingCounter
+    powerRampingCounter := powerRampingCounterNext s rs
     preambleIndex := sel.preamble }
   let grp := match sel.kind with | .contentionBased g => some g | _ => s.group
   let rnti := raRnti o.sId o.tId o.fId v1.carrier.id
-  let p := receivedTargetPower (targetPower4 cfg v1 s.trig) cfg.deltaPreamble
+  let p := receivedTargetPower (targetPower4 cfg v1) cfg.delta
     v1.powerRampingCounter v1.powerRampingStep v1.powerOffset2Step v1.powerOffsetRoType
   let v2 := { v1 with receivedTargetPower := p }
   let useRnti := if isLtmOrder then none else
-    match sel.kind with | .bfrCfra | .ltmCfra => none | _ => some rnti
+    match sel.kind with | .bfrCfra => none | _ => some rnti
   let s2 : RaState :=
     { s with v := v2, sel := some sel, group := grp, lastRs := some rs,
              suspendPowerRamping := false, lastLbtFailure := false, phase := .preambleTx }
@@ -427,18 +439,25 @@ def transmit4Step (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOcca
 /-- 2-step RA MSGA power calculation: increment `PREAMBLE_POWER_RAMPING_COUNTER` when
 appropriate, select `DELTA_PREAMBLE`, and compute `PREAMBLE_RECEIVED_TARGET_POWER`
 (clause 5.1.3a). -/
-@[req "REQ-38321-5.1.3-018" "REQ-38321-5.1.3-019" "REQ-38321-5.1.3-020"]
+@[req "REQ-38321-5.1.3-018" "REQ-38321-5.1.3-020"]
 def transmit2StepPower (cfg : RaConfig) (s : RaState) (sel : RaSelection) : RaVars × Int :=
   let rs := (sel.ssb, sel.csiRs)
   let v1 := { s.v with
-    powerRampingCounter :=
-      if powerRampingInc4 s rs then s.v.powerRampingCounter + 1 else s.v.powerRampingCounter
+    powerRampingCounter := powerRampingCounterNext s rs
     preambleIndex := sel.preamble }
-  let p := msgAReceivedTargetPower cfg.msgAPreambleReceivedTargetPower cfg.deltaPreamble
+  let p := msgAReceivedTargetPower cfg.msgAPreambleReceivedTargetPower cfg.delta
     v1.powerRampingCounter v1.powerRampingStep
   ({ v1 with receivedTargetPower := p }, p)
 
-/-- 2-step RA MSGA transmission: store MAC PDU in MSGA buffer, compute RA-RNTI and MSGB-RNTI,
+/-- The UL grant and HARQ information of the MSGA payload are delivered to the HARQ entity when
+they are determined (clause 5.1.2a). -/
+@[req "REQ-38321-5.1.2-055" "REQ-38321-5.1.2-058"]
+def msgAGrantDelivery (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaGroup)
+    (preamble prachSlot : Nat) : List RaOutput :=
+  (msgAGrant f contentionBased group preamble prachSlot).toList.map RaOutput.deliverMsgAGrant
+
+/-- 2-step RA MSGA transmission: store the MAC PDU in the MSGA buffer on the first MSGA
+transmission of the procedure, compute RA-RNTI and MSGB-RNTI,
 deliver the UL grant for the MSGA payload, and instruct lower layers to transmit MSGA
 (clause 5.1.3a). -/
 @[req "REQ-38321-5.1.3-025" "REQ-38321-5.1.3-026" "REQ-38321-5.1.3-027"]
@@ -455,10 +474,10 @@ def transmit2Step (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOcca
             suspendPowerRamping := false, lastLbtFailure := false, phase := .preambleTx,
             firstMsgADone := true, msgAEmpty := false,
             cRntiCeIncluded := s.cRntiCeIncluded || (first && !f.ccchInitiated) },
-   [], ind ++ [.storeMsgABuffer] ++
-     (msgAGrant f.msgAPusch sel.kind.isContentionBased
-        (match sel.kind with | .contentionBased g => g | _ => .a) sel.preamble slot).toList.map
-       RaOutput.deliverMsgAGrant ++ [.txMsgA sel.preamble o rnti
+   [], ind ++ (if first then [.storeMsgABuffer] else []) ++
+     msgAGrantDelivery f.msgAPusch sel.kind.isContentionBased
+       (match sel.kind with | .contentionBased g => g | _ => .a) sel.preamble slot
+     ++ [.txMsgA sel.preamble o rnti
        (msgbRnti o.sId o.tId o.fId v2.carrier.id) p
        (rampingApplied v2.powerRampingCounter v2.powerRampingStep 0 0) sel.ssb])
 
@@ -471,7 +490,7 @@ def transmitAt (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOccasio
   | .twoStep => transmit2Step cfg s sel o slot
 
 /-- 4-step RA resource selection and preamble transmission (clauses 5.1.2, 5.1.3). -/
-@[req "REQ-38321-5.1.2-001" "REQ-38321-5.1.2-038" "REQ-38321-5.1.3-001"]
+@[req "REQ-38321-5.1.2-038"]
 def startSelection4Step (cfg : RaConfig) (s : RaState) : RaStep :=
   let f := effFacts s
   let sel := select4 cfg s.v s.trig f
@@ -487,7 +506,7 @@ def startSelection4Step (cfg : RaConfig) (s : RaState) : RaStep :=
   | some (o, _) => transmit4Step cfg s sel o
 
 /-- 2-step RA resource selection and MSGA transmission (clauses 5.1.2a, 5.1.3a). -/
-@[req "REQ-38321-5.1.2-039" "REQ-38321-5.1.2-059" "REQ-38321-5.1.3-017"]
+@[req "REQ-38321-5.1.2-059"]
 def startSelection2Step (cfg : RaConfig) (s : RaState) : RaStep :=
   let f := effFacts s
   let sel := select2 cfg s.v f
@@ -529,7 +548,7 @@ def fallbackMoveAndFlush (msg3Empty : Bool) : List RaOutput :=
 4-step RA (clauses 5.1.3a, 5.1.5). -/
 @[req "REQ-38321-5.1.3-037" "REQ-38321-5.1.5-050"]
 def fallbackDiscardCfra : List RaOutput :=
-  [.discardCfraResources false]
+  [.discardCfra2Step]
 
 /-- Buffer and CFRA cleanup outputs when falling back from 2-step to 4-step RA. -/
 def fallbackCleanupOutputs (msg3Empty : Bool) : List RaOutput :=
@@ -557,6 +576,7 @@ property of the procedure, not of the last preamble selected. -/
 def cfraProvidedOf (trig : RaTrigger) (init : RaInitFacts) (f : RaSelFacts) : Bool :=
   (match trig with
    | .pdcchOrder i => decide (i ≠ 0)
+   | .ltmCandidatePdcchOrder _ i => decide (i ≠ 0)
    | .siRequest => init.siResources
    | .sib1Request => init.sib1Resources
    | _ => false) ||
@@ -566,7 +586,9 @@ def cfraProvidedOf (trig : RaTrigger) (init : RaInitFacts) (f : RaSelFacts) : Bo
 
 /-- The switch of the RO type and of the Msg1 repetition number after a failed
 attempt (clause 5.1.5): `roSwitch` then `repSwitch` on the sets of the BWP; the
-repetition switch compares with the set in force after the RO type switch. -/
+repetition switch compares with the set in force after the RO type switch. A
+newly selected set initializes the partition parameters from its values. -/
+@[req "REQ-38321-5.1.5-043"]
 def switchSets (cfg : RaConfig) (s : RaState) : RaState :=
   let cur := s.v.setId.bind fun i => cfg.sets.find? (·.id == i)
   let cfraOrSi := s.cfraProvided
@@ -630,9 +652,8 @@ def onFailure (cfg : RaConfig) (s : RaState) (endOnSib1 useBackoff : Bool) : RaS
 
 /-- Initialization of a procedure (clause 5.1.1) followed by resource
 selection. -/
-@[req "REQ-38321-5.1.1-007" "REQ-38321-5.1.1-008" "REQ-38321-5.1.1-009"
-  "REQ-38321-5.1.1-043"]
-def initiateRa (cfg : RaConfig) (_s : RaState) (trig : RaTrigger) (sp : Bool)
+@[req "REQ-38321-5.1.1-008" "REQ-38321-5.1.1-009" "REQ-38321-5.1.1-043"]
+def initiateRa (cfg : RaConfig) (s : RaState) (trig : RaTrigger) (sp : Bool)
     (init : RaInitFacts) (f : RaSelFacts) (occ : OccFacts := {}) : RaStep :=
   let v0 := initVars cfg trig init
   -- Selection of the set of Random Access resources and initialization of the
@@ -643,7 +664,8 @@ def initiateRa (cfg : RaConfig) (_s : RaState) (trig : RaTrigger) (sp : Bool)
     { initVars cfgS trig init with
       setId := set.map (·.id)
       partition := (set.bind fun x => (cfg.setParams.lookup x.id).map (·.partition)).getD {}
-      msg1Rep := msg1RepOf trig init.setSel v0.roType }
+      msg1Rep := msg1RepOf trig init.setSel v0.roType
+      powerRampingCounter := initRampingCounter trig init.sameLtmCell s.v.powerRampingCounter }
   let s0 : RaState :=
     { onSpCell := sp, trig := trig, init := init, facts := f, occ := occ,
       cfraProvided := cfraProvidedOf trig init f,
@@ -668,22 +690,28 @@ def rarBackoff (s : RaState) (bi : Option Nat) : Nat :=
 
 /-- RAPID-only RAR subPDU: reception successful, procedure completed, and acknowledge SIB1 or
 SI request when triggered for it (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-015" "REQ-38321-5.1.4-016" "REQ-38321-5.1.4-017" "REQ-38321-5.1.4-018"]
+@[req "REQ-38321-5.1.4-016" "REQ-38321-5.1.4-017" "REQ-38321-5.1.4-018"]
 def onRarRapidOnly (s1 : RaState) : RaStep :=
   let c := complete s1 true
   (c.1, [.stop .raResponseWindow] ++ c.2.1,
    (if s1.trig == .sib1Request then [RaOutput.ackSib1Request]
     else if s1.trig == .siRequest then [.ackSiRequest] else []) ++ c.2.2)
 
+/-- The target power and the amount of power ramping of the latest preamble, indicated to lower
+layers with a RAR (clause 5.1.4). -/
+@[req "REQ-38321-5.1.4-020" "REQ-38321-5.1.4-021" "REQ-38321-5.1.4-022"
+  "REQ-38321-5.1.4-023"]
+def rarPowerIndications (cfg : RaConfig) (s : RaState) (r : RarInfo) : List RaOutput :=
+  [.indicateTargetPower (indicatedTargetPower4 cfg s.v r.ulGrantInSbfd),
+   .indicatePowerRamping (rampingApplied s.v.powerRampingCounter s.v.powerRampingStep
+     s.v.powerOffset2Step s.v.powerOffsetRoType)]
+
 /-- Timing Advance and UL grant indications from a RAR carrying a grant (clause 5.1.4): process
 TA command, ignore the UL grant on an SCell without `pusch-Config`, else process it. -/
 @[req "REQ-38321-5.1.4-019" "REQ-38321-5.1.4-024" "REQ-38321-5.1.4-025"]
 def onRarDataIndications (cfg : RaConfig) (s : RaState) (r : RarInfo) : List RaOutput :=
-  [RaOutput.processTimingAdvance r.taCommand,
-   .indicateTargetPower (indicatedTargetPower4 cfg s.trig r.ulGrantInSbfd),
-   .indicatePowerRamping (rampingApplied s.v.powerRampingCounter s.v.powerRampingStep
-     s.v.powerOffset2Step s.v.powerOffsetRoType),
-   .ulGrant (!s.onSpCell && r.puschNotConfigured)]
+  [RaOutput.processTimingAdvance r.taCommand] ++ rarPowerIndications cfg s r ++
+   [.ulGrant (!s.onSpCell && r.puschNotConfigured)]
 
 /-- Non-contention-based RAR reception: stop `ra-ResponseWindow` and complete the procedure
 successfully (clause 5.1.4). -/
@@ -704,7 +732,7 @@ def onBfrPdcch (s : RaState) : RaStep :=
 RAR (clause 5.1.4). -/
 @[req "REQ-38321-5.1.4-027" "REQ-38321-5.1.4-028"]
 def onRarCbTempCRnti (s : RaState) (tempCRnti : Nat) : List RaOutput :=
-  [.setCRnti tempCRnti] ++ (if !s.facts.ccchInitiated then [.includeCRntiCe] else [])
+  [.setTempCRnti tempCRnti] ++ (if !s.facts.ccchInitiated then [.includeCRntiCe] else [])
 
 /-- Indicate (Enhanced) BFR MAC CE inclusion on the first contention-based RAR for SpCell beam
 failure recovery (clause 5.1.4). -/
@@ -724,7 +752,9 @@ def onRarCbFirstTx (cfg : RaConfig) (s : RaState) (tempCRnti : Nat) : List RaOut
 def onRarCbStoreAndWindow (first : Bool) : List (TimerCmd RaTimer) × List RaOutput :=
   ([.stop .raResponseWindow], if first then [.storeMsg3Buffer] else [])
 
-/-- Reception of a RAR on the RA-RNTI (clause 5.1.4). -/
+/-- Reception of a RAR on the RA-RNTI (clause 5.1.4): a RAR with a matching RAPID is
+successfully received. -/
+@[req "REQ-38321-5.1.4-015"]
 def onRar (cfg : RaConfig) (s : RaState) (r : RarInfo) : RaStep :=
   let s1 := { s with v := { s.v with backoff := rarBackoff s r.backoffIndicator } }
   if !r.rapidMatches then (s1, [], [])
@@ -740,7 +770,7 @@ def onRar (cfg : RaConfig) (s : RaState) (r : RarInfo) : RaStep :=
                           cRntiCeIncluded := s1.cRntiCeIncluded || (first && !s.facts.ccchInitiated) }
       let (tmr, storeOut) := onRarCbStoreAndWindow first
       (s2, tmr,
-       ind ++ (if first then onRarCbFirstTx cfg s r.tempCRnti else [.setCRnti r.tempCRnti]) ++
+       ind ++ (if first then onRarCbFirstTx cfg s r.tempCRnti else [.setTempCRnti r.tempCRnti]) ++
        storeOut)
 
 /-- MSGB C-RNTI reception for SpCell BFR: reception successful, stop `msgB-ResponseWindow`,
@@ -760,17 +790,20 @@ def onMsgBCRntiTat (s : RaState) : RaStep :=
 /-- MSGB C-RNTI reception with an absolute Timing Advance MAC CE when no PTAG TAT is running:
 process TA command, reception successful, stop `msgB-ResponseWindow`, and complete
 (clause 5.1.4a). -/
-@[req "REQ-38321-5.1.4-044" "REQ-38321-5.1.4-045" "REQ-38321-5.1.4-046" "REQ-38321-5.1.4-047"]
+@[req "REQ-38321-5.1.4-044" "REQ-38321-5.1.4-045" "REQ-38321-5.1.4-046"
+  "REQ-38321-5.1.4-047"]
 def onMsgBCRntiAbsTa (s : RaState) (taCommand : Nat) : RaStep :=
   let c := complete s true
-  (c.1, [.stop .msgBResponseWindow] ++ c.2.1, [.processTimingAdvance taCommand] ++ c.2.2)
+  (c.1, [.stop .msgBResponseWindow] ++ c.2.1,
+   [.processTimingAdvance taCommand, .finishDisassembly] ++ c.2.2)
 
 /-- Reception on the MSGB-RNTI or the C-RNTI after a MSGA (clause 5.1.4a). -/
 def onMsgBCRnti (s : RaState) (p : MsgBCRntiInfo) : RaStep :=
   if !s.cRntiCeIncluded then (s, [], [])
-  else if (s.trig == .spCellBfr || s.trig == .bfrBothSets) && p.addressedToCRnti then
+  else if (s.trig == .spCellBfr || s.trig == .bfrBothSets || s.trig == .sdtBfr)
+      && p.addressedToCRnti then
     onMsgBCRntiBfr s
-  else if p.tatRunning then
+  else if p.tatRunning || p.cgSdtTatRunning then
     if p.addressedToCRnti && p.ulGrantNewTx then onMsgBCRntiTat s else (s, [], [])
   else if p.dlAssignmentDecoded && p.absoluteTaCe then
     onMsgBCRntiAbsTa s p.taCommand
@@ -800,10 +833,26 @@ def onMsgBFallbackCb (cfg : RaConfig) (s1 : RaState) (msg3Empty : Bool)
    [.processTimingAdvance taCommand] ++ power ++
      (if msg3Empty then [.moveMsgAToMsg3Buffer] else []) ++ [.ulGrant false])
 
+/-- fallbackRAR handling in a MSGB with a matching RAPID: the reception is successful and the
+Timing Advance Command is processed; with a contention-free preamble the procedure is
+successfully completed, else Msg3 follows (clause 5.1.4a). -/
+@[req "REQ-38321-5.1.4-050" "REQ-38321-5.1.4-051" "REQ-38321-5.1.4-053"]
+def onMsgBFallback (cfg : RaConfig) (s s1 : RaState) (m : MsgBInfo) (power : List RaOutput) :
+    RaStep :=
+  let cb := (s.sel.map (·.kind.isContentionBased)).getD true
+  if !cb then onMsgBFallbackNonCb s1 m.fallbackTaCommand power
+  else onMsgBFallbackCb cfg s1 s.msg3Empty m.fallbackTempCRnti m.fallbackTaCommand power
+
+/-- The `msgA-PreambleReceivedTargetPower` and the amount of power ramping of the latest
+preamble, indicated to lower layers with a MSGB (clause 5.1.4a). -/
+@[req "REQ-38321-5.1.4-052"]
+def msgBPowerIndications (cfg : RaConfig) (s : RaState) : List RaOutput :=
+  [.indicateTargetPower (indicatedTargetPower2 cfg),
+   .indicatePowerRamping (rampingApplied s.v.powerRampingCounter s.v.powerRampingStep 0 0)]
+
 /-- successRAR handling in a MSGB: reception successful, process TA command, indicate target
 power and power ramping, deliver successRAR fields, stop `msgB-ResponseWindow`, and complete
 (clause 5.1.4a). -/
-@[req "REQ-38321-5.1.4-050" "REQ-38321-5.1.4-051" "REQ-38321-5.1.4-052" "REQ-38321-5.1.4-053"]
 def onMsgBSuccessRar (s1 : RaState) (m : MsgBInfo) (power : List RaOutput) : RaStep :=
   let c := complete s1 true
   (c.1, [.stop .msgBResponseWindow] ++ c.2.1,
@@ -814,12 +863,8 @@ def onMsgBSuccessRar (s1 : RaState) (m : MsgBInfo) (power : List RaOutput) : RaS
 /-- Reception of a MSGB (clause 5.1.4a): backoff, fallbackRAR, successRAR. -/
 def onMsgB (cfg : RaConfig) (s : RaState) (m : MsgBInfo) : RaStep :=
   let s1 := { s with v := { s.v with backoff := msgBBackoff s m.backoffIndicator } }
-  let power := [RaOutput.indicateTargetPower (indicatedTargetPower2 cfg),
-    .indicatePowerRamping (rampingApplied s.v.powerRampingCounter s.v.powerRampingStep 0 0)]
-  if m.fallbackMatches then
-    let cb := (s.sel.map (·.kind.isContentionBased)).getD true
-    if !cb then onMsgBFallbackNonCb s1 m.fallbackTaCommand power
-    else onMsgBFallbackCb cfg s1 s.msg3Empty m.fallbackTempCRnti m.fallbackTaCommand power
+  let power := msgBPowerIndications cfg s
+  if m.fallbackMatches then onMsgBFallback cfg s s1 m power
   else if m.successRarPresent && s.facts.ccchInitiated && m.successIdMatches then
     onMsgBSuccessRar s1 m power
   else (s1, [], [])
@@ -843,28 +888,32 @@ def onCrSuccessCcchFinish (s : RaState) (prefixOut : List RaOutput) : RaStep :=
 /-- Contention resolution succeeded via the CCCH SDU / Temporary C-RNTI path: stop timer,
 finish disassembly, ack SI request or set C-RNTI to Temporary C-RNTI, then finish
 (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-011" "REQ-38321-5.1.5-012" "REQ-38321-5.1.5-013" "REQ-38321-5.1.5-014"]
+@[req "REQ-38321-5.1.5-011" "REQ-38321-5.1.5-012" "REQ-38321-5.1.5-013"
+  "REQ-38321-5.1.5-014"]
 def onCrSuccessCcch (s : RaState) : RaStep :=
-  let pre := [.contentionResolutionSuccess] ++
+  let pre := [.contentionResolutionSuccess, .finishDisassembly] ++
     (if s.trig == .siRequest then [RaOutput.ackSiRequest]
      else [.setCRnti (s.v.tempCRnti.getD 0)])
   onCrSuccessCcchFinish s pre
 
-/-- Contention resolution failed on PDCCH: stop timer, discard `TEMPORARY_C-RNTI`, flush Msg3
-HARQ buffer, and count failure (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018"]
-def onCrFailurePdcch (cfg : RaConfig) (s : RaState) : RaStep :=
+/-- Contention resolution failed on PDCCH (identity not matching, or a PDSCH too wide): stop the
+timer, discard `TEMPORARY_C-RNTI` and the MAC PDU if one was decoded, flush the Msg3 HARQ buffer
+and count the failure (clause 5.1.5). -/
+@[req "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018" "REQ-38321-5.1.5-019"
+  "REQ-38321-5.1.5-020"]
+def onCrFailurePdcch (cfg : RaConfig) (s : RaState) (decoded : Bool) : RaStep :=
   let s1 := { s with v := { s.v with tempCRnti := none } }
   let r := onFailure cfg s1 false true
   (r.1, [.stop .raContentionResolutionTimer] ++ r.2.1,
-   [.discardTempCRnti, .contentionResolutionFailure, .flushHarqMsg3] ++ r.2.2)
+   [.discardTempCRnti, .contentionResolutionFailure, .flushHarqMsg3] ++
+   (if decoded then [.discardDecodedPdu] else []) ++ r.2.2)
 
 /-- Contention resolution on a PDCCH reception (clause 5.1.5). -/
 def onCrPdcch (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo) : RaStep :=
   match crDecide s.trig s.cRntiCeIncluded s.facts.ccchInitiated p with
   | .success true => onCrSuccessCRnti s
   | .success false => onCrSuccessCcch s
-  | .failure => onCrFailurePdcch cfg s
+  | .failure => onCrFailurePdcch cfg s p.macPduDecoded
   | .pending => (s, [], [])
 
 /-- LBT failure indication for a 4-step RA preamble transmission: re-select resources with
@@ -903,7 +952,8 @@ def crExpiryOutputs : List RaOutput :=
 discarded, the Contention Resolution is not successful, the HARQ buffer of the Msg3
 MAC PDU is flushed and the failure is counted. On a non-terrestrial network a Msg3
 retransmission grant received after the timer started keeps the procedure waiting. -/
-@[req "REQ-38321-5.1.5-024" "REQ-38321-5.1.5-025"]
+@[req "REQ-38321-5.1.5-024" "REQ-38321-5.1.5-025" "REQ-38321-5.1.5-027"
+  "REQ-38321-5.1.5-028"]
 def onCrExpiry (cfg : RaConfig) (s : RaState) : RaStep :=
   if s.phase == .awaitContentionResolution && !(s.facts.ntn && s.facts.msg3RetxGrantReceived) then
     let s1 := { s with v := { s.v with tempCRnti := none } }
@@ -916,7 +966,8 @@ def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
     TEvent RaInput RaTimer → RaStep
   | .input (.initiate trig sp init f occ) =>
     let busy := match s.phase with | .idle | .done _ => false | _ => true
-    if !sp && !scellInitiationAllowed trig then (s, [], [.rejected])
+    let ltmCell := match trig with | .ltmCandidatePdcchOrder _ _ => true | _ => false
+    if (!sp || ltmCell) && !scellInitiationAllowed trig then (s, [], [.rejected])
     else if busy && !cfg.preferNewProcedure then (s, [], [])
     else initiateRa cfg s trig sp init f occ
   | .input (.facts f) => ({ s with facts := f }, [], [])

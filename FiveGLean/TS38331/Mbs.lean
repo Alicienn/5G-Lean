@@ -165,7 +165,6 @@ def lowerLayerConfig (schedulingInfo searchSpace pdsch : Option Nat) :
 @[req "REQ-38331-5.9.3.3-007" "REQ-38331-5.10.3.2-007"]
 def receives (rnti : Nat) (stopped : List Nat) : Bool := !stopped.contains rnti
 
-@[req "REQ-38331-5.9.3.2-001" "REQ-38331-5.9.3.2-002"]
 def mrbWanted (sessionOngoing interested inArea capable : Bool) : Bool :=
   sessionOngoing && interested && inArea && capable
 
@@ -180,13 +179,12 @@ structure Session where
 
 /-- A frequency is of interest if a wanted broadcast session on it is ongoing
 and the UE's band combinations include it. -/
-@[req "REQ-38331-5.9.4.3-001" "REQ-38331-5.9.4.3-002"]
+@[req "REQ-38331-5.9.4.3-002"]
 def frequenciesOfInterest (sessions : List Session) (capable : Nat → Bool) : List Nat :=
   (sessions.filter fun s => s.ongoing && s.viaBroadcast && capable s.frequency).map
     (·.frequency) |>.eraseDups
 
-@[req "REQ-38331-5.9.4.4-001" "REQ-38331-5.9.4.4-002" "REQ-38331-5.9.4.4-003"
-  "REQ-38331-5.9.4.4-004"]
+@[req "REQ-38331-5.9.4.4-002" "REQ-38331-5.9.4.4-003" "REQ-38331-5.9.4.4-004"]
 def servicesOfInterest (sessions : List Session) (frequencies : List Nat) : List Nat :=
   (sessions.filter fun s => s.ongoing && s.viaBroadcast && frequencies.contains s.frequency).map
     (·.service) |>.eraseDups
@@ -199,7 +197,7 @@ structure Indication where
 
 /-- The content, frequencies and services in decreasing order of interest
 (the order of the session list). -/
-@[req "REQ-38331-5.9.4.5-001" "REQ-38331-5.9.4.5-002" "REQ-38331-5.9.4.5-003"]
+@[req "REQ-38331-5.9.4.5-002" "REQ-38331-5.9.4.5-003"]
 def indication (sessions : List Session) (capable : Nat → Bool) (prioritise sib20 : Bool) :
     Indication :=
   let fs := frequenciesOfInterest sessions capable
@@ -228,7 +226,7 @@ theorem nothing_of_interest_not_sent_first (w : Bool) (p : Bool) (sv : List Nat)
 
 /-- The events of a connected UE that may start the procedure, and only with
 SIB21 (or the non-serving cell information) from the PCell. -/
-@[req "REQ-38331-5.9.4.2-001" "REQ-38331-5.9.4.2-002"]
+@[req "REQ-38331-5.9.4.2-001"]
 def mayInitiate (connected capable sib21OrNonServing : Bool) : Bool :=
   connected && capable && sib21OrNonServing
 
