@@ -113,7 +113,7 @@ theorem pcscfOnNotify_mps (s : PcscfRegSubscription) (n : Nat) (a b : Option Nat
     (m : Bool) : (pcscfOnNotify s n a b i o m).mpsForMessaging = m := rfl
 
 /-- The charging vector of the response to a NOTIFY. -/
-@[req "REQ-24229-5.2.3-018" "REQ-24229-5.2.3-019" "REQ-24229-5.2.4-013" "REQ-24229-5.2.4-014"]
+@[req "REQ-24229-5.2.3-018" "REQ-24229-5.2.3-019"]
 def notifyResponseVector (origIoi : Option String) (network icid : String) : Header :=
   { name := "P-Charging-Vector", value := "",
     params := (origIoi.map (pv "orig-ioi")).toList ++

@@ -66,7 +66,7 @@ inductive ScscfFailureAction where
 @[req "REQ-24229-5.4.1.2.3A-001" "REQ-24229-5.4.1.2.3A-002"]
 def akaFailure (registered : Bool) : ScscfFailureAction × Bool := (.forbid, registered)
 
-@[req "REQ-24229-5.4.1.2.3A-004" "REQ-24229-5.4.1.2.3A-009" "REQ-24229-5.4.1.2.3B-004"]
+@[req "REQ-24229-5.4.1.2.3A-004" "REQ-24229-5.4.1.2.3A-009"]
 theorem akaFailure_state (r : Bool) : (akaFailure r).2 = r := rfl
 
 /-- Resynchronisation asks the HSS with "auts" and the stored RAND; then a new challenge or
@@ -200,8 +200,7 @@ def notifiable (ids : List HssIdentity) : List HssIdentity := ids.filter (!·.ba
 
 /-- The NOTIFY: to the saved route, with event "reg", the charging vector without
 "term-ioi", and "terminated" when nothing is registered any more. -/
-@[req "REQ-24229-5.4.1.5-007" "REQ-24229-5.4.1.5-008" "REQ-24229-5.4.1.5-014"
-  "REQ-24229-5.4.1.5-015"]
+@[req "REQ-24229-5.4.1.5-007" "REQ-24229-5.4.1.5-008" "REQ-24229-5.4.1.5-014"]
 def deregistrationNotify (uri : String) (route : List String) (icid network body : String)
     (allTerminated : Bool) : Msg :=
   let vector : Header :=
@@ -246,5 +245,20 @@ theorem deregistrationNotify_vector (u i n b : String) (r : List String) (t : Bo
       params := [pv "icid-value" i, pv "orig-ioi" ("Type 1" ++ n)] } ∈
       (deregistrationNotify u r i n b t).headers := by
   simp [deregistrationNotify]
+
+/-- The NOTIFY of a deregistration carries no "term-ioi". -/
+@[req "REQ-24229-5.4.1.5-015"]
+theorem deregistrationNotify_no_term_ioi (u i n b : String) (r : List String) (t : Bool) :
+    ∀ h ∈ (deregistrationNotify u r i n b t).headers, h.hasParam "term-ioi" = false := by
+  intro h hh
+  simp only [deregistrationNotify, List.mem_append, List.mem_map, List.mem_cons,
+    List.not_mem_nil, or_false] at hh
+  rcases hh with (⟨x, _, rfl⟩ | rfl | rfl) | ht
+  · simp [Header.hasParam, Header.param?, hdr]
+  · simp [Header.hasParam, Header.param?, hdr]
+  · simp [Header.hasParam, Header.param?, pv]
+  · split at ht <;> simp at ht
+    subst ht
+    simp [Header.hasParam, Header.param?, hdr]
 
 end FiveGLean.TS24229

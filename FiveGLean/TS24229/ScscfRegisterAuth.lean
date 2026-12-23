@@ -60,7 +60,7 @@ def onFlowUpdate (u : FlowUpdate) (dialogs subscribers : List String) : List Msg
   if u = .replace then replaceFlow dialogs subscribers else []
 
 /-- The Path list is kept, in order, bound to the contact. -/
-@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-026" "REQ-24229-L.3.3.2.2-027"]
+@[req "REQ-24229-L.3.3.2.2-026"]
 def preloadedRoutes (register : Msg) : List String := register.values "Path"
 
 /-- The preloaded Route entries are exactly the values of the Path header fields of the
@@ -145,8 +145,7 @@ def viaAddress (received : Option String) (sentBy : String) : String := received
 
 /-- The stored address (or prefix) of the UE must match; on a mismatch the HSS is asked again
 and the registration refused with 403 if it still does not. -/
-@[req "REQ-24229-5.4.1.2.1E-006" "REQ-24229-5.4.1.2.1E-007" "REQ-24229-5.4.1.2.1E-010"
-  "REQ-24229-5.4.1.2.1E-011"]
+@[req "REQ-24229-5.4.1.2.1E-006" "REQ-24229-5.4.1.2.1E-007" "REQ-24229-5.4.1.2.1E-011"]
 def gprsCheck (isPrefix : Bool) (stored : Option String) (fromHss : String) (address : String) :
     Option Nat :=
   let matches_ (s : String) := if isPrefix then address.startsWith s else address == s
@@ -180,7 +179,7 @@ inductive ProtectedStep where
 
 /-- A REGISTER with "integrity-protected" other than "yes" or "tls-connected" (for AKA) or
 "tls-yes" (for digest) is always authenticated; others when the S-CSCF chooses. -/
-@[req "REQ-24229-5.4.1.2.2-004" "REQ-24229-5.4.1.2.2A-004" "REQ-24229-5.4.1.4.1-005"]
+@[req "REQ-24229-5.4.1.2.2-004" "REQ-24229-5.4.1.2.2A-004"]
 def mustAuthenticate (aka : Bool) (integrity : String) (chooses : Bool) : Bool :=
   chooses || !(if aka then integrity == "yes" || integrity == "tls-connected"
     else integrity == "tls-yes")
@@ -211,7 +210,7 @@ structure AnswerCheck where
   expected : String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.4.1.2.2-013" "REQ-24229-5.4.1.2.2-015"]
+@[req "REQ-24229-5.4.1.2.2-013"]
 def checkAnswer (c : AnswerCheck) : Bool :=
   c.callIdMatches && c.usernameMatches && c.algorithmOk && c.response == some c.expected
 
@@ -307,8 +306,7 @@ def storeNonce (now duration : Nat) (nonce : String) (valid : List (String × Na
 
 /-- With "auth-done" there is no authentication and no outbound registration: "reg-id" gets
 403, expiry zero deregisters. -/
-@[req "REQ-24229-5.4.1.2.2E-002" "REQ-24229-5.4.1.2.2E-004" "REQ-24229-5.4.1.2.2E-005"
-  "REQ-24229-5.4.1.2.2E-009"]
+@[req "REQ-24229-5.4.1.2.2E-002" "REQ-24229-5.4.1.2.2E-004" "REQ-24229-5.4.1.2.2E-005"]
 def authDoneStep (expires : Nat) (hasRegId registered : Bool) : ProtectedStep :=
   if expires = 0 then .deregister
   else if hasRegId then .reject403

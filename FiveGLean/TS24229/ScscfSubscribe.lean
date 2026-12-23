@@ -106,8 +106,7 @@ theorem removed_terminated (e : ContactEvent) : (contactElement (.removed e)).1 
 
 /-- NOTIFY goes on every dialog subscribed to the user, whenever an event pertaining to it
 occurs. -/
-@[req "REQ-24229-5.4.2.1.2-005" "REQ-24229-5.4.2.1.2-006" "REQ-24229-5.4.1.5-005"
-  "REQ-24229-5.4.1.6-002"]
+@[req "REQ-24229-5.4.2.1.2-005" "REQ-24229-5.4.2.1.2-006"]
 def notifyDialogs (eventOccurred : Bool) (dialogs : List String) : List String :=
   if eventOccurred then dialogs else []
 

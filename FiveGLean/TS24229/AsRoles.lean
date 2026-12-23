@@ -18,12 +18,12 @@ open FiveGLean.Spec
 /-! ## Shared charging rules -/
 
 /-- A request the AS generates: "icid-value" and a type 3 "orig-ioi", no "term-ioi". -/
-@[req "REQ-24229-5.7.2-004" "REQ-24229-5.7.2-005" "REQ-24229-5.7.2-006" "REQ-24229-5.7.3-002"]
+@[req "REQ-24229-5.7.2-004" "REQ-24229-5.7.2-005" "REQ-24229-5.7.3-002"]
 def asRequestVector (icid provider : String) : Header :=
   { name := "P-Charging-Vector",
     params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] }
 
-@[req "REQ-24229-5.7.3-008"]
+@[req "REQ-24229-5.7.3-008" "REQ-24229-5.7.2-006"]
 theorem asRequestVector_noTerm (i p : String) :
     (asRequestVector i p).hasParam "term-ioi" = false := by
   simp [asRequestVector, Header.hasParam, Header.param?, pv]
@@ -103,7 +103,7 @@ def asInitialRequest (sender : AsSender) (target route : String) (direct : Bool)
     { start := .request "INVITE" served,
       headers := hdr "P-Asserted-Identity" asId :: routing }
 
-@[req "REQ-24229-5.7.3-019" "REQ-24229-5.7.3-015"]
+@[req "REQ-24229-5.7.3-019"]
 theorem asInitialRequest_orig (i t r : String) :
     (asInitialRequest (.publicUser i) t r false).header? "Route" =
       some { name := "Route", value := r, params := [flag "orig"] } := rfl

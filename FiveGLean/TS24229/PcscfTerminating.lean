@@ -188,8 +188,7 @@ theorem checkViaSubsequent_forward (s g l : List String) (b : Bool)
 
 /-- The Record-Route list of the request must appear in order in that of the response; else
 discard it, or restore the list of the request with the own entry first. -/
-@[req "REQ-24229-5.2.6.4.4-005" "REQ-24229-5.2.6.4.4-006" "REQ-24229-5.2.6.4.4-007"
-  "REQ-24229-5.2.6.4.4-009"]
+@[req "REQ-24229-5.2.6.4.4-005" "REQ-24229-5.2.6.4.4-006" "REQ-24229-5.2.6.4.4-007"]
 def checkRecordRoute (request : List String) (own : String) (response : List String)
     (discardOnFailure : Bool) : ResponseCheck :=
   if request.isSublist response then .forward response

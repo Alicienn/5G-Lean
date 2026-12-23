@@ -149,7 +149,6 @@ def natContentProcedures (behindNat : Bool) : List String :=
 /-! ## Header fields of the signing and verification requests -/
 
 /-- "Content-Type" is always JSON and an "Accept" header field, when present, says so too. -/
-@[req "REQ-24229-V.2.4.2-001"]
 def signingHeaders (withAccept : Bool) : List Header :=
   hdr "Content-Type" "application/json" ::
     (if withAccept then [hdr "Accept" "application/json"] else [])

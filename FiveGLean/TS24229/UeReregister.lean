@@ -120,7 +120,7 @@ structure TimerFOutcome where
   formNewFlow : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.1.1.4.1-033" "REQ-24229-5.1.1.4.1-034" "REQ-24229-5.1.1.4.1-037"]
+@[req "REQ-24229-5.1.1.4.1-033" "REQ-24229-5.1.1.4.1-034"]
 def onTimerF (dialogs : List (Nat × Nat)) (flow : Nat) (l : PcscfList) (current : String)
     (noneAnswered multiple : Bool) : TimerFOutcome :=
   { stopped := stoppedOnLoss dialogs flow
@@ -227,7 +227,7 @@ def gprsReregister (c : UeConfig) (ids : Identities) (temporary : String)
     (keep : Bool) : Msg :=
   buildReregister { c with scheme := .gprsBundled } ids temporary none keep false
 
-@[req "REQ-24229-5.1.1.4.6-007" "REQ-24229-5.1.1.4.6-006"]
+@[req "REQ-24229-5.1.1.4.6-007"]
 def gprsPorts (unprotected : Nat) : Ports := ⟨unprotected, unprotected⟩
 
 @[req "REQ-24229-5.1.1.4.6-003"]

@@ -89,8 +89,7 @@ def mgcfInviteVector (c : CsCall) : Header :=
 
 /-- The INVITE: "100rel" and (if supported) "precondition" offered but never required, a new
 "icid-value", a type 2 "orig-ioi" and no "term-ioi", Resource-Priority when required. -/
-@[req "REQ-24229-5.5.3.1.1-002" "REQ-24229-5.5.3.1.1-003" "REQ-24229-5.5.3.1.1-001"
-  "REQ-24229-5.5.3.1.1-013"]
+@[req "REQ-24229-5.5.3.1.1-002" "REQ-24229-5.5.3.1.1-001" "REQ-24229-5.5.3.1.1-013"]
 def mgcfInvite (c : CsCall) : Msg :=
   let supported : List Header :=
     hdr "Supported" "100rel" ::
@@ -142,8 +141,7 @@ def mgcfStore (keepFe : Bool) (m : Msg) : MgcfDialog :=
 
 /-- The vector of a response: the stored "orig-ioi" and "icid-value", a type 2 "term-ioi" of
 this network and, by policy, the stored "fe-identifier" plus an own "fe-addr". -/
-@[req "REQ-24229-5.5.3.1.2-004" "REQ-24229-5.5.3.1.2-005" "REQ-24229-5.5.3.1.2-013"
-  "REQ-24229-5.5.3.2.2-003"]
+@[req "REQ-24229-5.5.3.1.2-004" "REQ-24229-5.5.3.1.2-005" "REQ-24229-5.5.3.2.2-003"]
 def mgcfResponseVector (d : MgcfDialog) (network : String) (ownFe : Option String) : Header :=
   { name := "P-Charging-Vector",
     params := (d.origIoi.map fun o => [pv "orig-ioi" o]).getD [] ++
@@ -186,7 +184,7 @@ def csPriority (cs : List (String × Nat)) (namespace_ : String) (level : Nat) :
 
 /-- A subsequent request of the MGCF: the initial "icid-value", a type 2 "orig-ioi", no
 "term-ioi". -/
-@[req "REQ-24229-5.5.3.2.1-001" "REQ-24229-5.5.3.2.1-002" "REQ-24229-5.5.3.2.1-003"]
+@[req "REQ-24229-5.5.3.2.1-001" "REQ-24229-5.5.3.2.1-002"]
 def mgcfSubsequent (method uri icid network : String) : Msg :=
   let v : Header :=
     { name := "P-Charging-Vector",
@@ -318,5 +316,22 @@ theorem mgcfStore_charging (keep : Bool) (m : Msg) :
     (mgcfStore keep m).chargingAddresses = m.values "P-Charging-Function-Addresses" ∧
       (mgcfStore keep m).icid =
         (m.header? "P-Charging-Vector").bind (·.paramValue? "icid-value") := ⟨rfl, rfl⟩
+
+/-- The INVITE of the MGCF names its network in "orig-ioi" and has no "term-ioi". -/
+@[req "REQ-24229-5.5.3.1.1-003"]
+theorem mgcfInvite_ioi (c : CsCall) :
+    pv "orig-ioi" c.network ∈ (mgcfInviteVector c).params ∧
+      (mgcfInviteVector c).hasParam "term-ioi" = false := by
+  cases h : c.feAddr <;> simp [mgcfInviteVector, h, Header.hasParam, Header.param?, pv]
+
+/-- A subsequent request of the MGCF names its network in "orig-ioi" and has no "term-ioi". -/
+@[req "REQ-24229-5.5.3.2.1-003"]
+theorem mgcfSubsequent_ioi (method uri icid network : String) :
+    ∀ h ∈ (mgcfSubsequent method uri icid network).headers,
+      pv "orig-ioi" network ∈ h.params ∧ h.hasParam "term-ioi" = false := by
+  intro h hh
+  simp only [mgcfSubsequent, List.mem_singleton] at hh
+  subst hh
+  simp [Header.hasParam, Header.param?, pv]
 
 end FiveGLean.TS24229

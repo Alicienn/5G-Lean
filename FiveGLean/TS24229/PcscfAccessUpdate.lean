@@ -46,7 +46,7 @@ def accessUpdateMessage (a : AccessUpdate) : Msg :=
       (a.handover.map (hdr "Handover-Info")).toList ++ (a.route.map (hdr "Route")).toList }
 
 /-- "orig-ioi" names the sending network and there is no "term-ioi". -/
-@[req "REQ-24229-5.2.14-007" "REQ-24229-5.2.14-008" "REQ-24229-5.2.14-018" "REQ-24229-5.2.14-019"]
+@[req "REQ-24229-5.2.14-007" "REQ-24229-5.2.14-008" "REQ-24229-5.2.14-019"]
 theorem accessUpdate_ioi (a : AccessUpdate) :
     ((accessUpdateMessage a).header? "P-Charging-Vector").all
       (fun h => h.paramValue? "orig-ioi" == some a.network && !h.hasParam "term-ioi") = true := by

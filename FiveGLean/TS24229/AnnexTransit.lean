@@ -69,7 +69,7 @@ structure TransitState where
 
 /-- The criteria list is built once; an AS returning a request (original dialog identifier
 present) does not change it. -/
-@[req "REQ-24229-I.3.2.1-002" "REQ-24229-I.3.2.1-003"]
+@[req "REQ-24229-I.3.2.1-003"]
 def startCriteria (hasDialogId : Bool) (existing : TransitState) (built : List Nat) :
     TransitState :=
   if hasDialogId then existing else { criteria := built }
@@ -233,7 +233,7 @@ theorem trfInitial_no_term (n : String) (v : TransitVector) :
     (trfInitial n v).1.termIoi = none ∧ (trfInitial n v).1.transitIoi = none ∧
     (trfInitial n v).1.icid = v.icid := ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-24229-I.4.2-002" "REQ-24229-I.4.2-001"]
+@[req "REQ-24229-I.4.2-002"]
 theorem trfInitial_keeps_icid (n : String) (v : TransitVector) : (trfInitial n v).1.icid = v.icid :=
   rfl
 
@@ -271,13 +271,12 @@ theorem trfSubsequent_no_term (d : LoopbackDirection) (n : String) (v : TransitV
 
 /-- The response to a subsequent request has the received "orig-ioi" and a "term-ioi" of the
 type matching the direction. -/
-@[req "REQ-24229-I.4.2-027" "REQ-24229-I.4.2-028" "REQ-24229-I.4.2-029" "REQ-24229-I.4.2-030"]
+@[req "REQ-24229-I.4.2-027" "REQ-24229-I.4.2-028" "REQ-24229-I.4.2-029"]
 def trfSubsequentResponse (d : LoopbackDirection) (network : String)
     (request v : TransitVector) : TransitVector :=
   let ioi := if d = .towardsTerminating then "Type 1" ++ network else network
   { v with origIoi := request.origIoi, termIoi := some ioi, transitIoi := none }
 
-@[req "REQ-24229-I.4.2-025"]
 theorem trfSubsequentResponse_origin (d : LoopbackDirection) (n : String)
     (r v : TransitVector) : (trfSubsequentResponse d n r v).origIoi = r.origIoi := rfl
 

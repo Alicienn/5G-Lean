@@ -209,7 +209,7 @@ def underlyingProcedures : List String := ["TS 24.008", "TS 25.304", "TS 44.018"
 /-! ## Media PDP contexts (annexes B.2.2.5 and B.2A) -/
 
 /-- Additional contexts for media are secondary to the signalling context. -/
-@[req "REQ-24229-B.2.2.5.1-002" "REQ-24229-B.2.2.5.1A-025"]
+@[req "REQ-24229-B.2.2.5.1-002"]
 def mediaContext (signallingId : Nat) : PdpContext := { secondaryOf := some signallingId }
 
 /-- A UE configured not to initiate allocation waits for the network. -/
@@ -328,7 +328,7 @@ theorem home_not_visited (p : String × String) : isVisited p p = false := by
 
 /-- A dialled number in the ME, the USIM or the local emergency number list is an emergency
 call. -/
-@[req "REQ-24229-B.2.2.6.1-006" "REQ-24229-W.2.2.6.1-015" "REQ-24229-R.2.2.6.1-016"]
+@[req "REQ-24229-B.2.2.6.1-006"]
 def isEmergencyNumber (me usim local_ : List String) (n : String) : Bool :=
   me.contains n || usim.contains n || local_.contains n
 
@@ -492,7 +492,6 @@ theorem file_exempt_precedence (c : ExemptConfig) (l m : List String)
     exemptServices { c with moExempt := some m } loc = exemptServices c loc := by
   cases loc <;> simp [exemptServices, h]
 
-@[req "REQ-24229-L.3.1.5-004" "REQ-24229-L.3.1.5-007"]
 theorem file_roaming_precedence (c : ExemptConfig) (l m : List String)
     (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
     exemptServices { c with moRoaming := some m } loc = exemptServices c loc := by

@@ -109,8 +109,7 @@ private def lrfVectorOrig (icid provider : String) : Header :=
     params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] }
 
 /-- A subscription to all dialogs of an E-CSCF (600 000 s). -/
-@[req "REQ-24229-5.12.3.1-001" "REQ-24229-5.12.3.1-002" "REQ-24229-5.12.3.1-003"
-  "REQ-24229-5.12.3.1-004"]
+@[req "REQ-24229-5.12.3.1-001" "REQ-24229-5.12.3.1-002" "REQ-24229-5.12.3.1-003"]
 def subscribeAllDialogs (ecscf icid provider : String) : Msg :=
   { start := .request "SUBSCRIBE" ecscf,
     headers := [hdr "Event" "dialog", hdr "Expires" "600000", lrfVectorOrig icid provider] }

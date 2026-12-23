@@ -41,8 +41,7 @@ inductive EmergencyPlan where
   deriving DecidableEq, Repr
 
 /-- The plan of clause 5.1.6.1. -/
-@[req "REQ-24229-5.1.6.1-002" "REQ-24229-5.1.6.1-004" "REQ-24229-5.1.6.1-006"
-  "REQ-24229-5.1.6.1-007"]
+@[req "REQ-24229-5.1.6.1-002" "REQ-24229-5.1.6.1-004" "REQ-24229-5.1.6.1-006"]
 def emergencyPlan (c : EmergencyContext) : EmergencyPlan :=
   if !c.imsSelected then .circuitSwitched
   else if !c.credentials then .unregistered

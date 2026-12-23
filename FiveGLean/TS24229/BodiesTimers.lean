@@ -142,7 +142,6 @@ structure IdentityPolicy where
   deriving DecidableEq, Repr
 
 /-- The policy is encoded as child elements of an action of an RFC 4745 rule. -/
-@[req "REQ-24229-7.10.3.2-005"]
 def policyElements (p : IdentityPolicy) : List String :=
   p.resourcePriority.map (fun r => "rph ns=" ++ r.1 ++ " val=" ++ r.2) ++
   (if p.privilegedSender then ["privileged-sender"] else []) ++

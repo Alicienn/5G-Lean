@@ -67,7 +67,6 @@ theorem protected_contact_public (u : NatUe) :
     (natRegisterContact true u).value = "sip:" ++ u.publicHost := rfl
 
 /-- An FQDN is used only when it resolves to the public address of the NAT. -/
-@[req "REQ-24229-F.2.1.4.1-003"]
 def publicSentByHost (fqdn : Option String) (resolves : String → Bool) (publicIp : String) :
     String :=
   match fqdn with
@@ -216,8 +215,7 @@ theorem answer_keeps_call_id (c i p s : String) :
 
 /-- A lost or forbidden answer fails the registration; the temporary associations are dropped
 and the old ones kept. -/
-@[req "REQ-24229-5.1.1.5.1-024" "REQ-24229-5.1.1.5.1-025" "REQ-24229-F.2.1.2.5.1-008"
-  "REQ-24229-K.2.1.2.5.1-009"]
+@[req "REQ-24229-5.1.1.5.1-024" "REQ-24229-5.1.1.5.1-025"]
 def onFailedAnswer (status : Option Nat) (oldSetActive : Bool) : List String :=
   if status = some 200 then []
   else ["delete-temporary-sa", "keep-old-sa"] ++
@@ -389,8 +387,7 @@ structure ProtectedRegister where
 
 /-- On a temporary association the two security header fields must mirror what was sent and
 received; on an established one new Security-Client values must be present and clash free. -/
-@[req "REQ-24229-F.2.2.2-013" "REQ-24229-F.2.2.2-014" "REQ-24229-F.2.2.2-017"
-  "REQ-24229-F.2.2.2-018"]
+@[req "REQ-24229-F.2.2.2-013" "REQ-24229-F.2.2.2-017" "REQ-24229-F.2.2.2-018"]
 def pcscfProtected (r : ProtectedRegister) : NatRegisterAction :=
   if r.temporarySa then
     match r.securityVerify, r.securityClient with
@@ -514,7 +511,6 @@ theorem protected_reply_over_old (p t : Nat) :
 
 /-- The response goes back to the "received" address and "rport" port; over TCP the
 connection of the request is reused. -/
-@[req "REQ-24229-F.4.3.2-012" "REQ-24229-F.4.3.3-009"]
 def natResponseTarget (tcp : Bool) (received : String) (rport : Nat) : Option (String × Nat) :=
   if tcp then none else some (received, rport)
 

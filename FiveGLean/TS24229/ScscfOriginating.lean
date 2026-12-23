@@ -165,7 +165,6 @@ def relayedCharge (policy : Bool) (v : Header) : Option Header :=
   if policy then (v.paramValue? "transit-ioi").map (hdr "Relayed-Charge") else none
 
 /-- By local policy the own "fe-addr" is added, unless an "fe-identifier" is already there. -/
-@[req "REQ-24229-5.4.3.3-023" "REQ-24229-5.4.3.3-026"]
 def addFeIdentifier (own : Option String) (v : Header) : Header :=
   if v.hasParam "fe-identifier" then v
   else { v with params := v.params ++ (own.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
@@ -380,8 +379,7 @@ def scscfLogging (inProgress stopTrigger : Bool) : Bool := inProgress && !stopTr
 
 /-- The charging vector of a forwarded response: the stored "orig-ioi" and a type 1 or type 3
 "term-ioi"; the received identifiers are removed. -/
-@[req "REQ-24229-5.4.3.2-094" "REQ-24229-5.4.3.2-095" "REQ-24229-5.4.3.2-096"
-  "REQ-24229-5.4.3.3-043"]
+@[req "REQ-24229-5.4.3.2-094" "REQ-24229-5.4.3.2-095" "REQ-24229-5.4.3.2-096"]
 def responseCharging (nextIsAs : Bool) (network : String) (origIoi : Option String)
     (v : Header) : Header :=
   { v with params := (v.params.filter fun p =>

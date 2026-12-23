@@ -197,7 +197,6 @@ def onEnBlocInvite (a : Analysis) (sdpOffer choosesToCollect reliable : Bool) : 
 def onEnBlocInfo (stored digits : String) (forwarded : Bool) : String × Bool :=
   if forwarded then (stored, false) else (stored ++ digits, true)
 
-@[req "REQ-24229-N.3.1-004"]
 def onEnBlocComplete (stored : String) (complete : Bool) : Option String :=
   if complete then some stored else none
 

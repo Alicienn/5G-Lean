@@ -308,7 +308,6 @@ def commandPaths : List CommandPath := [.mrPrime, .iscMr]
 
 /-- Prompts and scripts are provided over the Cr interface by the AS and fetched by the
 MRFC. -/
-@[req "REQ-24229-10.3.2.2-002" "REQ-24229-10.3.2.4-002"]
 def promptInterface (direct : Bool) : String := if direct then "Cr" else "Cr via S-CSCF"
 
 /-- Data is returned over Cr, over ISC or over Mr'. -/

@@ -93,7 +93,6 @@ theorem never_roaming (s : Bool) : mayHandover true s .never = false := rfl
 def handoverPolicyFrom (usimFile isimFile managementObject : Option HandoverPolicy) :
     Option HandoverPolicy := (usimFile.or isimFile).or managementObject
 
-@[req "REQ-24229-U.2.2.1-032" "REQ-24229-U.2.2.1-033"]
 theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
     handoverPolicyFrom (some v) i m = some v := rfl
 
@@ -412,8 +411,7 @@ structure RlosInvite where
   route : List String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.3.1.7.3.2-007" "REQ-24229-L.3.1.7.3.2-008" "REQ-24229-L.3.1.7.3.2-010"
-  "REQ-24229-L.3.1.7.3.2-012"]
+@[req "REQ-24229-L.3.1.7.3.2-007" "REQ-24229-L.3.1.7.3.2-008" "REQ-24229-L.3.1.7.3.2-010"]
 def rlosInvite (registeredIdentity requestUri imeiUri pcscf : String) : RlosInvite :=
   { fromUri := registeredIdentity, toUri := requestUri, preferredIdentity := imeiUri,
     route := [pcscf] }
@@ -510,8 +508,7 @@ def onShareValue (value : Option String) (key : Nat) (rule : String) (localConfi
   | some "no-media-sharing" => { s with active := false }
   | _ => if localConfig then { s with rules := s.rules ++ [(key, rule)] } else s
 
-@[req "REQ-24229-L.3.2.6.3.1-001" "REQ-24229-L.3.2.6.3.1-002" "REQ-24229-L.3.2.6.3.1-004"
-  "REQ-24229-L.3.2.6.3.1-005"]
+@[req "REQ-24229-L.3.2.6.3.1-001" "REQ-24229-L.3.2.6.3.1-002" "REQ-24229-L.3.2.6.3.1-005"]
 theorem sharing_stores (k : Nat) (r : String) (l : Bool) (s : SharingStore) :
     (k, r) ∈ (onShareValue (some "media-sharing") k r l s).rules := by
   simp [onShareValue]

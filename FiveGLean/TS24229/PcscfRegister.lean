@@ -168,7 +168,7 @@ theorem requestChargingVector_no_term (c : PcscfConfig) :
 
 /-- What the P-CSCF does to the Via header field of a REGISTER: "received" when the sent-by
 is a domain name or differs from the source address. -/
-@[req "REQ-24229-5.2.2.1-020" "REQ-24229-F.2.2.2-006" "REQ-24229-F.2.2.2-007"]
+@[req "REQ-24229-5.2.2.1-020" "REQ-24229-F.2.2.2-007"]
 def addReceived (sentByIsFqdn : Bool) (sentBy source : String) (via : Header) : Header :=
   if sentByIsFqdn || sentBy != source then
     { via with params := via.params ++ [pv "received" source] }
@@ -649,7 +649,7 @@ def tlsCheck (r : TlsReception) (i : SecInput) (hasResponse requireAgreement : B
     else ⟨.forward, some "tls-yes"⟩
 
 /-- A different private user identity is refused with 403. -/
-@[req "REQ-24229-5.2.2.4-013" "REQ-24229-5.2.2.4-007"]
+@[req "REQ-24229-5.2.2.4-013"]
 theorem tls_bound_other_identity (i : SecInput) (p : String) (h : i.privateId ≠ p)
     (a b : Bool) : (tlsCheck (.bound p) i a b).check = .reject403 := by
   simp [tlsCheck, bne_iff_ne.mpr h]
@@ -798,5 +798,12 @@ theorem tlsCheck_agreement_mismatch (i : SecInput) (req : Bool)
 theorem tlsCheck_no_security_verify (i : SecInput) (h req : Bool) (hv : i.verify = none) :
     (tlsCheck (.bound i.privateId) i h req).check = .reject4xx := by
   simp [tlsCheck, hv]
+
+/-- During the pending authentication, another private identity than the challenged one is
+rejected. -/
+@[req "REQ-24229-5.2.2.4-007"]
+theorem tls_pending_other_identity (i : SecInput) (h : i.privateId ≠ i.challengedId)
+    (a : Bool) : (tlsCheck .pending i true a).check = .reject403 := by
+  simp [tlsCheck, bne_iff_ne.mpr h]
 
 end FiveGLean.TS24229

@@ -52,7 +52,7 @@ def ownAsserted (hidingNetwork roaming : Bool) (own : String) (m : Msg) : Msg :=
 /-- Encryption of the header entries of the hiding network. An entry is its value and whether
 it is subject to encryption (added by the hiding network and not the UE entry). `acc` is the
 current run of consecutive entries, encrypted as one string. -/
-@[req "REQ-24229-5.10.4.2-001" "REQ-24229-5.10.4.2-002"]
+@[req "REQ-24229-5.10.4.2-002"]
 def hideRuns (encrypt : List String → String) (network : String) (acc : List String) :
     List (String × Bool) → List (String × Option String)
   | [] => if acc.isEmpty then [] else [(encrypt acc, some network)]
@@ -98,7 +98,7 @@ def decryptEntries (decrypt : String → List String) (network : String)
 
 /-- Decrypting an encrypted header restores the entries in their original order, when the
 cipher inverts. -/
-@[req "REQ-24229-5.10.4.2-003" "REQ-24229-5.10.4.3-005" "REQ-24229-5.10.4.1-009"]
+@[req "REQ-24229-5.10.4.2-003" "REQ-24229-5.10.4.3-005"]
 theorem decrypt_hideRuns (enc : List String → String) (dec : String → List String)
     (n : String) (h : ∀ l, dec (enc l) = l) (acc : List String)
     (es : List (String × Bool)) :

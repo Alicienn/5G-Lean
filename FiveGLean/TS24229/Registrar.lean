@@ -393,4 +393,14 @@ theorem binding_needs_security_association (c : RegistrarConfig)
     | unprotected =>
       exact absurd ha (unprotected_never_authenticates c _ _ _ (by rw [hr]; rfl))
 
+/-- The preloaded Route entries of the Path header field are kept in order and bound to the
+registered contact. -/
+@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-027"]
+theorem accept_binds_path (c : RegistrarConfig) (now : Nat) (st : Registrar)
+    (d : RegisterData) (h0 : d.expires ≠ 0) (hmin : c.minExpires ≤ d.expires) :
+    (accept c now st d).1.bindings.head?.map (fun b => (b.contact, b.path)) =
+      some (d.contact, d.path) := by
+  rw [accept_binds_lifetime c now st d h0 hmin]
+  rfl
+
 end FiveGLean.TS24229

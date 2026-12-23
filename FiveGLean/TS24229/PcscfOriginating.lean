@@ -156,7 +156,6 @@ def restorationResponse (pathUri reason : String) : Msg :=
 def assumedXmlVersion (indicated : Option Nat) : Nat := indicated.getD 1
 
 /-- The body asks for a restoration and a new initial registration. -/
-@[req "REQ-24229-5.2.6.3.2A-001"]
 theorem restoration_is_504 (p r : String) : (restorationResponse p r).code? = some 504 := rfl
 
 /-- A request that maps to no IP association is silently discarded, unless it is an emergency

@@ -92,7 +92,7 @@ theorem ecscfVector_type (n i : String) :
     (ecscfVector .bgcf n i).map (fun v => v.paramValue? "orig-ioi") = some (some n)
     := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-5.11.2-006" "REQ-24229-5.11.2-008"]
+@[req "REQ-24229-5.11.2-006" "REQ-24229-5.11.2-008" "REQ-24229-5.11.3-005"]
 theorem ecscfVector_noTerm (h : NextHop) (n i : String) :
     ∀ v ∈ ecscfVector h n i, v.hasParam "term-ioi" = false := by
   intro v hv
@@ -156,7 +156,7 @@ def discoveryAllow (supported recvInfo accept : Bool) : List Header :=
 /-! ## Use of an LRF (clause 5.11.3) -/
 
 /-- Emergency requests go to the LRF with a type 3 "orig-ioi" when the operator uses one. -/
-@[req "REQ-24229-5.11.3-001" "REQ-24229-5.11.3-003" "REQ-24229-5.11.3-004" "REQ-24229-5.11.3-005"]
+@[req "REQ-24229-5.11.3-001" "REQ-24229-5.11.3-003" "REQ-24229-5.11.3-004"]
 def toLrf (useLrf : Bool) (lrf network icid : String) (m : Msg) : Msg :=
   match ecscfVector .lrf network icid with
   | some v => if useLrf then (routeViaLrf lrf m).add [v] else m
@@ -212,7 +212,7 @@ def ecscfSubscribeOk (requested limit : Nat) (orig icid : Option String) (networ
 def acceptRefresh : Nat := 200
 
 /-- A NOTIFY of the dialog or presence event: type 3 "orig-ioi", no "term-ioi". -/
-@[req "REQ-24229-5.11.4.2-003" "REQ-24229-5.11.4.4-005"]
+@[req "REQ-24229-5.11.4.4-005"]
 def ecscfNotify (target event icid network : String) (body : List (String × String))
     (final : Bool) : Msg :=
   let v : Header :=

@@ -179,7 +179,7 @@ def onAnswerSent (streams : List Stream) : List AgwRequest :=
   (streams.filter (!·.2)).flatMap fun s =>
     [.reserve s.1, .selectCandidates s.1, .reportSelectedPair s.1]
 
-@[req "REQ-24229-6.7.2.7.4.2-001"]
+@[req "REQ-24229-6.7.2.7.4.2-001" "REQ-24229-6.7.2.7.4.2-002"]
 theorem tcp_never_sent (streams : List Stream) (s : Nat) :
     AgwRequest.sendCandidates s true ∉ onOfferCandidates streams ∧
     AgwRequest.sendCandidates s true ∉ onAnswerCandidates streams := by
@@ -202,8 +202,7 @@ inductive SetupContext where
   | answer
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-6.7.1.2.4.1-001" "REQ-24229-6.7.1.2.4.2-001" "REQ-24229-6.7.2.7.4.1-001"
-  "REQ-24229-6.7.2.7.4.2-002"]
+@[req "REQ-24229-6.7.1.2.4.1-001" "REQ-24229-6.7.1.2.4.2-001" "REQ-24229-6.7.2.7.4.1-001"]
 def stripTcpIce (m : AlgMedia) : AlgMedia := m.strip ["candidate"]
 
 @[req "REQ-24229-6.7.1.2.4.3-001" "REQ-24229-6.7.1.2.4.3-002" "REQ-24229-6.7.1.2.4.5-001"

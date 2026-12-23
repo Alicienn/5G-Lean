@@ -259,8 +259,7 @@ theorem forbidden_new_register :
     "initial-register" ∈ outboundOnForbidden true false := by decide
 
 /-- Network initiated re-authentication starts with a reregistration when required. -/
-@[req "REQ-24229-K.2.1.2.5A-001" "REQ-24229-K.2.1.2.5A-002" "REQ-24229-K.2.1.2.5A-003"
-  "REQ-24229-5.1.1.5A-003"]
+@[req "REQ-24229-K.2.1.2.5A-001" "REQ-24229-K.2.1.2.5A-002" "REQ-24229-K.2.1.2.5A-003"]
 def outboundOnReauth (required : Bool) : Option String :=
   if required then some "reregister" else none
 
@@ -299,7 +298,6 @@ theorem event_followups :
 
 /-- The Contact of a request: with a GRUU the instance ID and "ob", else the public address
 and protected server port. -/
-@[req "REQ-24229-K.2.1.4.1-008"]
 def outboundRequestContact (gruu : Option String) (instanceId publicHost : String)
     (port : Nat) : Header :=
   match gruu with
@@ -520,7 +518,7 @@ theorem forwarded_challenge_no_keys (h : Header) :
   simp [Header.hasParam, key]
 
 /-- Protected case: the old port is kept and the response goes over the old set. -/
-@[req "REQ-24229-K.2.2.2.2-026" "REQ-24229-K.2.2.2.2-030" "REQ-24229-K.2.2.2.2-036"]
+@[req "REQ-24229-K.2.2.2.2-026" "REQ-24229-K.2.2.2.2-030"]
 theorem outbound_protected_reply_setup (o : OldAssociation) (t : Nat) :
     (natChallengeReplyOf (some o) t).deleteTemporary = true ∧
       (natChallengeReplyOf (some o) t).mechanism = "ipsec-3gpp" := ⟨rfl, rfl⟩

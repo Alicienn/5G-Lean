@@ -115,7 +115,7 @@ theorem zeroPorts_affected (p : ImsMedia → Bool) (ms : List ImsMedia) :
   obtain ⟨x, _, rfl⟩ := hm
   simp
 
-@[req "REQ-24229-6.1.1-026" "REQ-24229-6.1.1-027" "REQ-24229-6.1.1-028" "REQ-24229-6.1.1-031"]
+@[req "REQ-24229-6.1.1-026" "REQ-24229-6.1.1-027" "REQ-24229-6.1.1-028"]
 def onBearerLoss (release cancel reject : Bool) : BearerLossAction :=
   if release then .release else if cancel then .cancel else if reject then .reject
   else .zeroPorts
@@ -148,12 +148,11 @@ theorem applyRestriction_ok (r : List MediaKind) (ms : List ImsMedia) :
 
 /-- Local preconditions of an offer: mandatory, met when the resources are there, and no
 confirmation requested. -/
-@[req "REQ-24229-6.1.2-005" "REQ-24229-6.1.2-040"]
+@[req "REQ-24229-6.1.2-040"]
 def offerPrecondition (usesPreconditions reserved : Bool) (m : ImsMedia) : ImsMedia :=
   if usesPreconditions then { m with localMet := reserved, localMandatory := true } else m
 
 /-- An INVITE offer has a media description. -/
-@[req "REQ-24229-6.1.2-001"]
 def validOffer (ms : List ImsMedia) : Bool := !ms.isEmpty
 
 theorem offerPrecondition_met (m : ImsMedia) : (offerPrecondition true true m).localMet = true :=

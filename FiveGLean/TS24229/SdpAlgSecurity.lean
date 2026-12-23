@@ -105,8 +105,7 @@ def e2aeFromRemote (f : E2aeFamily) (endToEnd feedback : Bool) (key : String →
     let m' := addKeys f key (m.strip ("3ge2ae" :: f.attrs))
     { (m'.add "3ge2ae" "applied") with transport := f.secured feedback }
 
-@[req "REQ-24229-6.7.2.2-019" "REQ-24229-6.7.2.2-021" "REQ-24229-6.7.2.2-032"
-  "REQ-24229-6.7.2.2-042"]
+@[req "REQ-24229-6.7.2.2-019" "REQ-24229-6.7.2.2-021"]
 theorem e2aeFromRemote_applied (f : E2aeFamily) (fb : Bool) (k : String → String)
     (m : AlgMedia) : (e2aeFromRemote f false fb k m).has "3ge2ae" = true ∧
     (e2aeFromRemote f false fb k m).transport = f.secured fb := by
@@ -239,5 +238,11 @@ theorem e2aeFromRemote_replaces_keys (f : E2aeFamily) (fb : Bool) (k : String �
   cases f <;> simp [E2aeFamily.attrs] at hn <;>
     simp [e2aeFromRemote, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.strip] at hv <;>
     grind
+
+/-- Towards the served UE the "3ge2ae" attribute has the value "applied". -/
+@[req "REQ-24229-6.7.2.2-032" "REQ-24229-6.7.2.2-042"]
+theorem e2aeFromRemote_applied_value (f : E2aeFamily) (fb : Bool) (k : String → String)
+    (m : AlgMedia) : ("3ge2ae", "applied") ∈ (e2aeFromRemote f false fb k m).attrs := by
+  simp [e2aeFromRemote, AlgMedia.add]
 
 end FiveGLean.TS24229

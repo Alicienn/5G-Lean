@@ -142,8 +142,7 @@ def loadControlRefreshAfter (initial remaining : Nat) : Nat :=
 
 /-- Answer to an incoming subscription: 403 for an unauthorised source, else 200 with an
 Expires not above the requested one, then NOTIFY with the filters. -/
-@[req "REQ-24229-5.7.1.19.2-002" "REQ-24229-5.7.1.19.2-003" "REQ-24229-5.7.1.19.2-004"
-  "REQ-24229-5.7.1.19.2-005"]
+@[req "REQ-24229-5.7.1.19.2-002" "REQ-24229-5.7.1.19.2-003" "REQ-24229-5.7.1.19.2-004"]
 def onLoadControlSubscribe (authorised : Bool) (requested limit : Nat) (contact : String)
     (filters : String) : List Msg :=
   if authorised then
@@ -202,8 +201,7 @@ theorem chooseSharing_reuse_no_list (k f : String) (l : List String) :
     chooseSharing true (some k) f l ≠ .noMediaSharing := by
   simp [chooseSharing]
 
-@[req "REQ-24229-5.7.1.20.3.1-009" "REQ-24229-5.7.1.20.3.1-006" "REQ-24229-5.7.1.20.3.1-010"
-  "REQ-24229-5.7.1.20.3.1-007"]
+@[req "REQ-24229-5.7.1.20.3.1-009" "REQ-24229-5.7.1.20.3.1-010" "REQ-24229-5.7.1.20.3.1-007"]
 theorem chooseSharing_new (f : String) (l : List String) :
     chooseSharing true none f l = .share f l := rfl
 
