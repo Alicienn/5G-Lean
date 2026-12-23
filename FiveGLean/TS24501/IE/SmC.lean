@@ -75,7 +75,6 @@ def wf (e : MuxEntry) : Prop := e.wfBase ∧ e.kindOk
 
 /-- "If a spare value is received, the UE shall ignore the corresponding (S)RTP multiplexed media
 identification information entry": the payload type is spare above 127. -/
-@[req "REQ-24501-9.11.4.13-070"]
 def isSpare (e : MuxEntry) : Bool :=
   match e.payloadType with
   | some p => 127 < p.toNat
@@ -216,19 +215,16 @@ first, four-octet SPI, type-of-service and mask, three-octet flow label with bit
 first octet spare, six-octet MAC addresses, VIDs in two octets with bits 8 to 5 of the first
 octet spare, PCP/DEI octets with bits 8 to 5 spare (bits 8 and 7 zero for the extended types),
 two-octet Ethertype, MAC address ranges (low limit first), and no value field for match-all. -/
-@[req "REQ-24501-9.11.4.13-030" "REQ-24501-9.11.4.13-031" "REQ-24501-9.11.4.13-032"
-  "REQ-24501-9.11.4.13-033" "REQ-24501-9.11.4.13-034" "REQ-24501-9.11.4.13-035"
-  "REQ-24501-9.11.4.13-036" "REQ-24501-9.11.4.13-037" "REQ-24501-9.11.4.13-038"
-  "REQ-24501-9.11.4.13-039" "REQ-24501-9.11.4.13-040" "REQ-24501-9.11.4.13-041"
-  "REQ-24501-9.11.4.13-042" "REQ-24501-9.11.4.13-043" "REQ-24501-9.11.4.13-044"
-  "REQ-24501-9.11.4.13-045" "REQ-24501-9.11.4.13-046" "REQ-24501-9.11.4.13-047"
-  "REQ-24501-9.11.4.13-048" "REQ-24501-9.11.4.13-049" "REQ-24501-9.11.4.13-050"
+@[req "REQ-24501-9.11.4.13-030" "REQ-24501-9.11.4.13-032" "REQ-24501-9.11.4.13-033"
+  "REQ-24501-9.11.4.13-035" "REQ-24501-9.11.4.13-036" "REQ-24501-9.11.4.13-037"
+  "REQ-24501-9.11.4.13-038" "REQ-24501-9.11.4.13-039" "REQ-24501-9.11.4.13-040"
+  "REQ-24501-9.11.4.13-041" "REQ-24501-9.11.4.13-042" "REQ-24501-9.11.4.13-043"
+  "REQ-24501-9.11.4.13-044" "REQ-24501-9.11.4.13-047" "REQ-24501-9.11.4.13-049"
   "REQ-24501-9.11.4.13-051" "REQ-24501-9.11.4.13-052" "REQ-24501-9.11.4.13-053"
   "REQ-24501-9.11.4.13-054" "REQ-24501-9.11.4.13-055" "REQ-24501-9.11.4.13-056"
   "REQ-24501-9.11.4.13-057" "REQ-24501-9.11.4.13-058" "REQ-24501-9.11.4.13-059"
-  "REQ-24501-9.11.4.13-060" "REQ-24501-9.11.4.13-061" "REQ-24501-9.11.4.13-062"
-  "REQ-24501-9.11.4.13-063" "REQ-24501-9.11.4.13-064" "REQ-24501-9.11.4.13-072"
-  "REQ-24501-9.11.4.13-073"]
+  "REQ-24501-9.11.4.13-061" "REQ-24501-9.11.4.13-063" "REQ-24501-9.11.4.13-064"
+  "REQ-24501-9.11.4.13-072" "REQ-24501-9.11.4.13-073"]
 def val : PfComponent → Bytes
   | matchAll => []
   | ipv4Remote a m => a ++ m

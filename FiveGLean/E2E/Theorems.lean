@@ -69,8 +69,7 @@ theorem registration_agreement {k : Nat} {t : Config} (h : net.Steps registratio
 
 theorem session_check : net.check safe sessionGoal 24 sessionStart = true := by decide
 
-@[req "REQ-23502-4.3.2.2.1-086" "REQ-23502-4.3.2.2.1-111" "REQ-24501-6.4.1.3-062"
-  "REQ-24501-6.4.1.3-063"]
+@[req "REQ-23502-4.3.2.2.1-086" "REQ-23502-4.3.2.2.1-111"]
 theorem session_sound {k : Nat} {t : Config} (h : net.Steps sessionStart k t) :
     safe t.1 = true ∧ none ∉ net.succ t ∧ (t.2 = [] → sessionGoal t.1 = true) ∧ k < 24 :=
   Choreo.check_sound session_check h
@@ -85,7 +84,7 @@ theorem session_confluent {k : Nat} {t : Config} (h : net.Steps sessionStart k t
   simp only [sessionGoal, Bool.and_eq_true, decide_eq_true_eq] at this
   exact this.1.1
 
-@[req "REQ-23502-4.3.2.2.1-086" "REQ-24501-6.4.1.3-063"]
+@[req "REQ-23502-4.3.2.2.1-086"]
 theorem session_agreement {k : Nat} {t : Config} (h : net.Steps sessionStart k t) (hq : t.2 = []) :
     t.1.ue.sm.state = .pduSessionActive ∧ t.1.smf.session.isSome = true ∧
       t.1.upf.dl = some (.sran, ranTeid .sran) ∧ t.1.sran.dl = some (ranTeid .sran) := by

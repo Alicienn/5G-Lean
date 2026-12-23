@@ -16,48 +16,75 @@ Not modelled: the security context, the radio configuration (see `UE.lean` and
 namespace FiveGLean.TS36331.ConnectionSetup
 
 /-- Barring timers of the access classes. -/
-@[req "REQ-36331-5.3.3.4-021" "REQ-36331-5.3.3.4-022" "REQ-36331-5.3.3.4-023"
-  "REQ-36331-5.3.3.4-024"]
 def barringTimers : List Nat := [303, 305, 306, 308]
 
 /-- Reselection priority, offloading, GNSS and redirection timers. -/
-@[req "REQ-36331-5.3.3.4-026" "REQ-36331-5.3.3.4-027" "REQ-36331-5.3.3.4-030"
-  "REQ-36331-5.3.3.4-031"]
 def idleTimers : List Nat := [320, 350, 360, 322]
 
 /-- Idle measurements and the delta configuration of NB-IoT. -/
-@[req "REQ-36331-5.3.3.4-032" "REQ-36331-5.3.3.4-034" "REQ-36331-5.3.3.4-036"]
 def otherTimers : List Nat := [331, 323, 309]
+
+/-- The barring timers of the access classes are stopped. -/
+@[req "REQ-36331-5.3.3.4-021" "REQ-36331-5.3.3.4-022" "REQ-36331-5.3.3.4-023"
+  "REQ-36331-5.3.3.4-024"]
+def stopBarring (running : List Nat) : List Nat :=
+  running.filter fun t => !barringTimers.contains t
+
+/-- T320, T350, T360 and T322 are stopped. -/
+@[req "REQ-36331-5.3.3.4-026" "REQ-36331-5.3.3.4-027" "REQ-36331-5.3.3.4-030"
+  "REQ-36331-5.3.3.4-031"]
+def stopIdle (running : List Nat) : List Nat :=
+  running.filter fun t => !idleTimers.contains t
+
+/-- T331, T323 and T309 (for all access categories) are stopped. -/
+@[req "REQ-36331-5.3.3.4-032" "REQ-36331-5.3.3.4-034" "REQ-36331-5.3.3.4-036"]
+def stopOther (running : List Nat) : List Nat :=
+  running.filter fun t => !otherTimers.contains t
 
 /-- The running timers after entering RRC_CONNECTED. -/
 def stopOnSetup (running : List Nat) : List Nat :=
-  running.filter fun t => !([300, 302] ++ barringTimers ++ idleTimers ++ otherTimers).contains t
+  stopOther (stopIdle (stopBarring (running.filter fun t => !(t == 300 || t == 302))))
 
 /-- None of the listed timers is left running. -/
 theorem stopped (r : List Nat) (t : Nat)
     (h : t ∈ [300, 302] ++ barringTimers ++ idleTimers ++ otherTimers) :
     t ∉ stopOnSetup r := by
   intro hm
-  have h2 := (List.mem_filter.mp hm).2
-  rw [List.contains_iff_mem.mpr h] at h2
-  cases h2
+  simp only [stopOnSetup, stopOther, stopIdle, stopBarring, List.mem_filter, Bool.not_eq_true',
+    List.contains_eq_mem, decide_eq_false_iff_not, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hm
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
+  obtain ⟨⟨⟨⟨_, h300, h302⟩, hb⟩, hi⟩, ho⟩ := hm
+  rcases h with (((h | h) | h) | h) | h
+  · exact h300 h
+  · exact h302 h
+  · exact hb h
+  · exact hi h
+  · exact ho h
 
-/-- The reports the UE holds. -/
+/-- The information the UE holds. -/
 structure Stored where
+  nbIot : Bool := false
+  /-- Radio link failure information is in `VarRLF-Report`. -/
   rlfReport : Bool := false
+  /-- The RPLMN is in the `plmn-IdentityList` of `VarRLF-Report`. -/
+  rlfPlmnListed : Bool := false
   logMbsfn : Bool := false
   logMeas : Bool := false
+  /-- The RPLMN is in the `plmn-IdentityList` of `VarLogMeasReport`. -/
+  logPlmnListed : Bool := false
+  /-- The logged measurements include Bluetooth results. -/
   logBt : Bool := false
+  /-- The logged measurements include WLAN results. -/
   logWlan : Bool := false
   connEstFail : Bool := false
+  /-- The RPLMN is the `plmn-Identity` of `VarConnEstFailReport`. -/
+  connEstFailSamePlmn : Bool := false
   flightPath : Bool := false
+  storesMobilityHistory : Bool := false
   mobilityHistory : Bool := false
   idleMeas : Bool := false
-  deriving Repr, DecidableEq
 
 /-- The availability indications of `RRCConnectionSetupComplete`. -/
-@[req "REQ-36331-5.3.3.4-076" "REQ-36331-5.3.3.4-077" "REQ-36331-5.3.3.4-078"
-  "REQ-36331-5.3.3.4-079"]
 structure Available where
   rlfInfo : Bool
   logMbsfn : Bool
@@ -70,22 +97,49 @@ structure Available where
   idleMeas : Bool
   deriving Repr, DecidableEq
 
-/-- Each indication is included exactly when the information is stored. -/
+/-- WLAN logs, connection establishment failure, flight path and mobility
+history indications, none of them for NB-IoT. -/
+@[req "REQ-36331-5.3.3.4-076" "REQ-36331-5.3.3.4-077" "REQ-36331-5.3.3.4-078"
+  "REQ-36331-5.3.3.4-079"]
+def other (s : Stored) : Bool × Bool × Bool × Bool :=
+  (!s.nbIot && s.logPlmnListed && s.logMeas && s.logWlan,
+    !s.nbIot && s.connEstFail && s.connEstFailSamePlmn,
+    !s.nbIot && s.flightPath,
+    !s.nbIot && s.storesMobilityHistory && s.mobilityHistory)
+
+/-- Radio link failure and logged measurement indications, each only with its
+report of the registered PLMN; NB-IoT has none of the logged ones. -/
 @[req "REQ-36331-5.3.3.4-068" "REQ-36331-5.3.3.4-073" "REQ-36331-5.3.3.4-074"
   "REQ-36331-5.3.3.4-075"]
 def available (s : Stored) : Available :=
-  ⟨s.rlfReport, s.logMbsfn, s.logMeas, s.logBt, s.logWlan, s.connEstFail, s.flightPath,
-    s.mobilityHistory, s.idleMeas⟩
+  let logs := !s.nbIot && s.logPlmnListed
+  { rlfInfo := s.rlfReport && s.rlfPlmnListed
+    logMbsfn := logs && s.logMbsfn
+    logMeas := logs && s.logMeas
+    logBt := logs && s.logMeas && s.logBt
+    logWlan := (other s).1
+    connEstFail := (other s).2.1
+    flightPath := (other s).2.2.1
+    mobilityHistory := (other s).2.2.2
+    idleMeas := !s.nbIot && s.idleMeas }
 
-/-- What happens to the header compression context of the DRBs on resume. -/
+/-- What the UE does with the stored context of the DRBs on resume. -/
 inductive Rohc
+  /-- Lower layers are told that the stored UE AS context is used, with
+  `drb-ContinueROHC` when it is configured. -/
+  | contextUsed (continueRohc : Bool)
   | continued
   | reset
   deriving Repr, DecidableEq
 
-/-- `drb-ContinueROHC` keeps the context, otherwise it is reset. -/
+/-- On a resume from suspension in EPC, or of NB-IoT in 5GC without
+`fullConfig`, `drb-ContinueROHC` keeps the header compression context, else it
+is reset. -/
 @[req "REQ-36331-5.3.3.4-093" "REQ-36331-5.3.3.4-094" "REQ-36331-5.3.3.4-095"
   "REQ-36331-5.3.3.4-096"]
-def resumeRohc (continueRohc : Bool) : Rohc := if continueRohc then .continued else .reset
+def resumeRohc (suspendedEpc nbIot suspended5gc fullConfig continueRohc : Bool) : List Rohc :=
+  if suspendedEpc || (nbIot && suspended5gc && !fullConfig) then
+    if continueRohc then [.contextUsed true, .continued] else [.contextUsed false, .reset]
+  else []
 
 end FiveGLean.TS36331.ConnectionSetup

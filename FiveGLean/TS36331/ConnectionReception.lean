@@ -124,8 +124,9 @@ inductive Step
   deriving Repr, DecidableEq
 
 @[req "REQ-36331-5.3.3.4-149" "REQ-36331-5.3.3.4-150" "REQ-36331-5.3.3.4-211"]
-def submitThenMeasure (nbConnMeas obtainLocation : Bool) : List Step :=
-  [.submit] ++ (if nbConnMeas then [.measure] else []) ++
+def submitThenMeasure (nbIot supportsConnMeas connMeasConfig obtainLocation : Bool) :
+    List Step :=
+  [.submit] ++ (if nbIot && supportsConnMeas && connMeasConfig then [.measure] else []) ++
   (if obtainLocation then [.attemptLocation] else [])
 
 /-- Fields of the resume complete message. -/
@@ -144,7 +145,13 @@ structure Complete where
 
 structure Stored where
   suspended : Bool
+  nbIot : Bool := false
+  /-- Radio link or handover failure information is in `VarRLF-Report`. -/
   rlf : Bool
+  /-- The RPLMN is in the `plmn-IdentityList` of `VarRLF-Report`. -/
+  rlfListed : Bool := true
+  /-- The RPLMN is in the `plmn-IdentityList` of `VarLogMeasReport`. -/
+  logListed : Bool := true
   mbsfn : Bool
   logged : Bool
   loggedBt : Bool
@@ -157,22 +164,26 @@ structure Stored where
   nrSecondary : Bool
   deriving Repr, DecidableEq
 
-/-- The failure report indications only for a suspended connection, and the
-idle measurement indication unless they are requested. -/
+/-- The failure and logged measurement indications only for a suspended
+connection other than NB-IoT and with the report of the registered PLMN, and
+the idle measurement indication unless the measurements are requested. -/
 @[req "REQ-36331-5.3.3.4-191" "REQ-36331-5.3.3.4-192" "REQ-36331-5.3.3.4-193"
   "REQ-36331-5.3.3.4-194"]
 def complete (s : Stored) : Complete :=
-  let mbsfn := s.suspended && s.mbsfn
-  let log := s.suspended && !s.mbsfn && s.logged
-  { rlf := s.suspended && s.rlf, mbsfn, log, logBt := log && s.loggedBt,
+  let resumed := s.suspended && !s.nbIot
+  let mbsfn := resumed && s.logListed && s.mbsfn
+  let log := resumed && s.logListed && !s.mbsfn && s.logged
+  { rlf := resumed && s.rlf && s.rlfListed, mbsfn, log, logBt := log && s.loggedBt,
     logWlan := log && s.loggedWlan, connEstFail := s.suspended && s.connEstFail,
     flightPath := s.suspended && s.flightPath, mobilityHistory := s.history,
     idleAvailable := !s.idleRequested && s.idleMeas, scgResponse := s.nrSecondary }
 
-/-- The NB-IoT fields. -/
+/-- The NB-IoT fields: failure and ANR information in EPC, with the report of
+the registered PLMN. -/
 @[req "REQ-36331-5.3.3.4-207" "REQ-36331-5.3.3.4-208"]
-def nbFields (servingCellMeasInfo epc rlf anr : Bool) : Bool × Bool × Bool :=
-  (servingCellMeasInfo, epc && rlf, epc && anr)
+def nbFields (servingCellMeasInfo nbIot epc rlf rlfListed anr anrListed : Bool) :
+    Bool × Bool × Bool :=
+  (servingCellMeasInfo, nbIot && epc && rlf && rlfListed, nbIot && epc && anr && anrListed)
 
 /-- What a setup from RRC_INACTIVE or from a suspended connection releases. -/
 def releaseConfig (keep : List Nat) (config : List Nat) : List Nat :=
@@ -193,14 +204,27 @@ inductive Reconnect
   deriving Repr, DecidableEq
 
 structure NrReport where
-  /-- `reconnectCellId` not set, the UE failed re-establishment and this is the
-  first setup, or it selected this cell right after a `MobilityFromNRCommand`
-  failure. -/
-  due : Bool
+  nbIot : Bool := false
+  /-- The UE supports the RLF report for inter-RAT MRO. -/
+  supported : Bool
+  /-- `VarRLF-Report` of TS 38.331 holds failure information. -/
+  info : Bool
+  /-- The RPLMN is in its `plmn-IdentityList`. -/
+  plmnListed : Bool
+  /-- `reconnectCellId` is set. -/
+  reconnectSet : Bool
+  /-- First `RRCConnectionSetup` after failing to re-establish. -/
+  firstSetupAfterFailedReestablishment : Bool
+  /-- The PCell was selected right after a `MobilityFromNRCommand` failure. -/
+  selectedAfterMobilityFailure : Bool
   acceptable : Bool
   suitable : Bool
   ltmSupportedAndSet : Bool
-  deriving Repr, DecidableEq
+
+/-- Whether the reconnection fields of the NR report are to be set. -/
+def NrReport.due (r : NrReport) : Bool :=
+  !r.nbIot && r.supported && r.info && r.plmnListed && !r.reconnectSet &&
+    (r.firstSetupAfterFailedReestablishment || r.selectedAfterMobilityFailure)
 
 /-- Which failure the time is measured from. -/
 @[req "REQ-36331-5.3.3.4-041" "REQ-36331-5.3.3.4-042" "REQ-36331-5.3.3.4-043"]
@@ -211,8 +235,10 @@ def nrReconnect (r : NrReport) : List Reconnect :=
     (if r.suitable then [if r.ltmSupportedAndSet then .ltmRecovery else .lastFailure] else [])
 
 @[req "REQ-36331-5.3.3.4-045" "REQ-36331-5.3.3.4-046"]
-def eutraReconnect (reportThere cellIdUnset reestablishFailed : Bool) : List Reconnect :=
-  if reportThere && cellIdUnset && reestablishFailed then [.eutraFailure] else []
+def eutraReconnect (nbIot info plmnListed cellIdUnset reestablishFailed : Bool) :
+    List Reconnect :=
+  if !nbIot && info && plmnListed && cellIdUnset && reestablishFailed then [.eutraFailure]
+  else []
 
 theorem nr_nothing_if_not_due (r : NrReport) (h : r.due = false) : nrReconnect r = [] := by
   simp [nrReconnect, h]
@@ -228,7 +254,8 @@ inductive Effect
   | storeOffset
   | startT322 (value : Nat)
   | forwardExtendedWait
-  | indicateRelease
+  /-- The release is indicated with cause `other`. -/
+  | indicateReleaseOther
   deriving Repr, DecidableEq
 
 structure Early where
@@ -255,9 +282,9 @@ def earlyEffects (e : Early) : List Effect :=
     | true, some t => [.storeOffset, .startT322 t]
     | _, _ => []) ++
   (if e.extendedWait && (e.delayTolerant || e.nbIot) then [.forwardExtendedWait] else []) ++
-  [.indicateRelease]
+  [.indicateReleaseOther]
 
-theorem release_last (e : Early) : (earlyEffects e).getLast? = some .indicateRelease := by
+theorem release_last (e : Early) : (earlyEffects e).getLast? = some .indicateReleaseOther := by
   simp [earlyEffects]
 
 end FiveGLean.TS36331.ConnectionReception

@@ -103,7 +103,7 @@ def dnnToApn (emergency : Bool) (dnn : Bytes) : Option Bytes :=
 
 /-- APN of the default EPS bearer context to DNN of the PDU session, unless the PDN
 connection is an emergency PDN connection. -/
-@[req "REQ-24501-6.1.4.1-113" "REQ-24501-6.1.4.2-035" "REQ-24501-6.1.5-010"]
+@[req "REQ-24501-6.1.4.1-113" "REQ-24501-6.1.4.2-035"]
 def apnToDnn (emergency : Bool) (apn : Bytes) : Option Bytes :=
   if emergency then none else some apn
 
@@ -233,8 +233,7 @@ structure PduEstReq where
 /-- Request type for the transfer of a PDN connection to 5GS: "existing emergency PDU
 session" for an emergency connection, "MA PDU request" for a user-plane resource of an MA PDU
 session, "existing PDU session" otherwise. -/
-@[req "REQ-24501-6.1.4.2-029" "REQ-24501-6.1.4.2-030" "REQ-24501-6.1.4.2-031"
-  "REQ-24501-6.1.4.2-032"]
+@[req "REQ-24501-6.1.4.2-029" "REQ-24501-6.1.4.2-031" "REQ-24501-6.1.4.2-032"]
 def transferRequestType (p : Pdn) : RequestType :=
   if p.emergency then .existingEmergencyPduSession
   else if p.maUserPlane then .maPduRequest
@@ -284,8 +283,8 @@ structure EpdgPdn where
 
 /-- The PDU SESSION ESTABLISHMENT REQUEST for a PDN connection via an ePDG. -/
 @[req "REQ-24501-6.1.5-004" "REQ-24501-6.1.5-005" "REQ-24501-6.1.5-006" "REQ-24501-6.1.5-007"
-  "REQ-24501-6.1.5-008" "REQ-24501-6.1.5-009" "REQ-24501-6.1.5-010" "REQ-24501-6.1.5-011"
-  "REQ-24501-6.1.5-012" "REQ-24501-6.1.5-014"]
+  "REQ-24501-6.1.5-008" "REQ-24501-6.1.5-009" "REQ-24501-6.1.5-011" "REQ-24501-6.1.5-012"
+  "REQ-24501-6.1.5-014"]
 def pduEstReqOfEpdg (p : EpdgPdn) : Option PduEstReq :=
   (homeAddrToPduType p.hasV4 p.hasV6).map fun t =>
     { requestType := epdgRequestType p.emergency
@@ -315,9 +314,8 @@ inductive OtherAccessChoice where
 
 /-- The options the UE may choose among: "keep" only if supported. This is a choice of the UE,
 not fixed by the model. -/
-@[req "REQ-24501-6.1.4.1-075" "REQ-24501-6.1.4.1-076" "REQ-24501-6.1.4.1-077"
-  "REQ-24501-6.1.4.2-022" "REQ-24501-6.1.4.2-023" "REQ-24501-6.1.4.2-024"
-  "REQ-24501-6.1.4.2-025" "REQ-24501-6.1.5-001" "REQ-24501-6.1.5-002" "REQ-24501-6.1.5-003"]
+@[req "REQ-24501-6.1.4.1-076" "REQ-24501-6.1.4.1-077" "REQ-24501-6.1.4.2-023"
+  "REQ-24501-6.1.4.2-024" "REQ-24501-6.1.4.2-025" "REQ-24501-6.1.5-002" "REQ-24501-6.1.5-003"]
 def otherAccessOptions (keepSupported : Bool) : List OtherAccessChoice :=
   (if keepSupported then [.keep] else []) ++ [.release, .transfer]
 

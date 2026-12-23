@@ -102,7 +102,6 @@ abbrev BoTable := List BoEntry
 
 /-- What the UE memorizes of a PDU session at establishment: the DNN and the S-NSSAI it provided,
 the mapped S-NSSAI, and whether the PDN connection was established in S1 mode. -/
-@[req "REQ-24501-6.2.7-002" "REQ-24501-6.2.8-003" "REQ-24501-6.2.12-005" "REQ-24501-6.2.12-006"]
 structure Memo where
   dnn : Option Dnn
   snssai : Option SnssaiId
@@ -131,7 +130,6 @@ def BoKind.ofCause : Nat → BoKind
 /-- The key a timer is associated with: the DNN memorized and the S-NSSAI memorized (the mapped
 one in a VPLMN or alike); a timer provided in a modification or release procedure of a PDN
 connection established in S1 mode is associated with no S-NSSAI; for cause #27 only the DNN. -/
-@[req "REQ-24501-6.2.8-003" "REQ-24501-6.2.12-005" "REQ-24501-6.2.12-006"]
 def assocKey (cause : Nat) (m : Memo) (reg : RegCtx) (fromEstablishment : Bool) :
     Option Dnn × SKey :=
   let s := if !fromEstablishment && m.s1Established then none
@@ -196,7 +194,7 @@ def BoStart.scope (b : BoStart) : NetScope :=
 allowed ... the back-off timer is applicable only to N1 mode"; if not allowed, to both. The RATC
 bit of the re-attempt indicator (not allowed when set) is not applicable in an SNPN. The causes
 of the congestion timers #26, #67, #69 carry no re-attempt indicator: N1 mode only. -/
-@[req "REQ-24501-6.2.12-003" "REQ-24501-6.2.12-004" "REQ-24501-6.2.12-009"]
+@[req "REQ-24501-6.2.12-009"]
 def BoStart.s1Applies (b : BoStart) : Bool :=
   match BoKind.ofCause b.cause with
   | .other =>
@@ -228,10 +226,11 @@ def BoStart.entry (b : BoStart) : Option BoEntry :=
 same key. -/
 def BoEntry.sameKey (a b : BoEntry) : Bool :=
   a.kind == b.kind && a.dnn == b.dnn && a.snssai == b.snssai && a.proc == b.proc &&
-    a.access == b.access
+    a.access == b.access && a.nets.head? == b.nets.head?
 
 /-- Start (or restart) a timer: the timer of the same key is replaced; when a T3585 timer applies to
-both accesses, the T3585 timer of the other access for the same S-NSSAI is stopped. -/
+both accesses, the T3585 timer of the other access for the same S-NSSAI is stopped. The timers of
+another PLMN or SNPN (the first entry of `nets`) are kept. -/
 @[req "REQ-24501-6.2.8-002"]
 def startBackoff (t : BoTable) (b : BoStart) : BoTable :=
   match b.entry with
@@ -239,7 +238,8 @@ def startBackoff (t : BoTable) (b : BoStart) : BoTable :=
   | some e =>
     let t1 := t.filter fun x => !x.sameKey e
     let t2 := if e.kind = .t3585 && e.access.isNone then
-        t1.filter fun x => !(x.kind = .t3585 && x.snssai == e.snssai && x.access.isSome)
+        t1.filter fun x => !(x.kind = .t3585 && x.snssai == e.snssai && x.access.isSome &&
+          x.nets.head? == e.nets.head?)
       else t1
     e :: t2
 
@@ -336,9 +336,7 @@ def localBackoffCause (cause : Nat) : Bool := [26, 67, 69, 29, 31, 38].contains 
 `localBackoffCause`, a local back-off timer with an exponential or default value provisioned by
 implementation-specific means (`loc`, `none`: the UE sends the procedure again right away),
 that prevents the procedure for the DNN (or S-NSSAI) until its expiry and allows it after. -/
-@[req "REQ-24501-6.2.7-003" "REQ-24501-6.2.7-004" "REQ-24501-6.2.7-005" "REQ-24501-6.2.8-004"
-  "REQ-24501-6.2.8-005" "REQ-24501-6.2.8-006" "REQ-24501-6.2.8-007" "REQ-24501-6.2.8-008"
-  "REQ-24501-6.2.8-009" "REQ-24501-6.2.12-010" "REQ-24501-6.2.12-011" "REQ-24501-6.2.12-012"]
+@[req "REQ-24501-6.2.7-003" "REQ-24501-6.2.8-004" "REQ-24501-6.2.8-007" "REQ-24501-6.2.12-010"]
 def effectiveValue (cause : Nat) (network loc : Option BoValue) : Option BoValue :=
   match network with
   | some v => some v
@@ -419,13 +417,13 @@ theorem entry_zero (b : BoStart) (h : b.value = .ticks 0) : b.entry = none := by
   simp [BoStart.entry, h]
 
 /-- A T3585 timer that applies to both accesses removes the one of the other access: after
-starting, no access-specific T3585 timer for the same S-NSSAI is left. -/
-@[req "REQ-24501-6.2.8-002"]
+starting, no access-specific T3585 timer for the same S-NSSAI and PLMN or SNPN is left. -/
 theorem start_t3585_both (t : BoTable) (b : BoStart) (e : BoEntry) (he : b.entry = some e)
     (hk : e.kind = .t3585) (ha : e.access = none) :
-    ∀ x ∈ startBackoff t b, x ≠ e → ¬ (x.kind = .t3585 ∧ x.snssai = e.snssai ∧ x.access.isSome = true) := by
-  intro x hx hne ⟨h3, h4, h5⟩
-  simp [startBackoff, he, hk, ha, h3, h4] at hx
+    ∀ x ∈ startBackoff t b, x ≠ e → ¬ (x.kind = .t3585 ∧ x.snssai = e.snssai ∧ x.access.isSome = true ∧
+      x.nets.head? = e.nets.head?) := by
+  intro x hx hne ⟨h3, h4, h5, h6⟩
+  simp [startBackoff, he, hk, ha, h3, h4, h6] at hx
   rcases hx with h | ⟨_, h, _⟩
   · exact hne h
   · simp [h] at h5
@@ -474,6 +472,8 @@ private def req : BoRequest :=
 -- ABO: all networks
 #guard blocked (startBackoff [] { st 67 (.ticks 10) with congestion := some ⟨true, false⟩ }) { req with net := 999 }
 #guard !blocked (startBackoff [] (st 67 (.ticks 10))) { req with net := 999 }
+-- a timer started in another PLMN does not replace the one of the first PLMN
+#guard blocked (startBackoff (startBackoff [] (st 26 (.ticks 10))) { st 26 (.ticks 10) with reg := vplmn }) req
 -- S1 mode: RATC set means the timer applies to S1 mode too
 #guard blocked (startBackoff [] { st 29 (.ticks 10) with reattempt := some ⟨true, false⟩ }) { req with s1Mode := true }
 #guard !blocked (startBackoff [] { st 29 (.ticks 10) with reattempt := some ⟨false, false⟩ }) { req with s1Mode := true }

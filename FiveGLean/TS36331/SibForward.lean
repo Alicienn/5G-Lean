@@ -6,8 +6,8 @@ import FiveGLean.Core.Spec
 /-!
 # TS 36.331 clauses 5.2.2.9 and 5.2.2.15: what SIB2 and SIB8 pass on
 
-The indications of SIB2 to upper layers, the PUR configuration it releases and
-the CDMA2000 parameters of SIB8.
+The indications of SIB2 to upper layers and the CDMA2000 parameters of SIB8. The
+release of the PUR configuration is in `SibActions.lean`.
 -/
 
 namespace FiveGLean.TS36331.SibForward
@@ -29,31 +29,9 @@ def sib2Upper (attach cp up : Bool) : List Upper :=
 theorem upCiot_always_indicated (a c u : Bool) : Upper.upCiotEps u ∈ sib2Upper a c u := by
   simp [sib2Upper]
 
-/-- How a suspended or idle UE is connected, and which PUR flags SIB2 has. -/
-structure Pur where
-  on5gc : Bool
-  suspended : Bool
-  upPur5gc : Bool
-  upPurEpc : Bool
-  cpPur5gc : Bool
-  cpPurEpc : Bool
-  deriving Repr, DecidableEq
-
-/-- Whether the cell supports PUR for this UE. -/
-def Pur.supported (p : Pur) : Bool :=
-  match p.suspended, p.on5gc with
-  | true, true => p.upPur5gc
-  | true, false => p.upPurEpc
-  | false, true => p.cpPur5gc
-  | false, false => p.cpPurEpc
-
-/-- Without support a stored `pur-Config` is released and discarded. -/
-@[req "REQ-36331-5.2.2.9-023" "REQ-36331-5.2.2.9-024"]
-def keepPur (p : Pur) (config : Option Nat) : Option Nat :=
-  if p.supported then config else none
-
 /-- What SIB8 contains. -/
 structure Sib8 where
+  parameters1xrtt : Bool := false
   systemTimeInfo : Bool := false
   searchWindowSize : Bool := false
   csfbRegistrationParam : Bool := false
@@ -73,20 +51,27 @@ inductive Cdma
   | dualRxTxSupport (value : Bool)
   deriving Repr, DecidableEq
 
-/-- The 1xRTT part: registration allowed only with its parameters, and the
-dual receiver flags default to false. -/
-@[req "REQ-36331-5.2.2.15-007" "REQ-36331-5.2.2.15-008" "REQ-36331-5.2.2.15-009"
-  "REQ-36331-5.2.2.15-011"]
-def oneXrtt (s : Sib8) : List Cdma :=
-  [if s.csfbRegistrationParam then .csfbRegistrationParam else .csfbRegistrationNotAllowed] ++
-  (if s.longCodeState then [.longCodeState] else []) ++
+/-- The dual receiver flags, false when absent. -/
+@[req "REQ-36331-5.2.2.15-011" "REQ-36331-5.2.2.15-012" "REQ-36331-5.2.2.15-014"
+  "REQ-36331-5.2.2.15-015"]
+def dualRxForward (s : Sib8) : List Cdma :=
   [.dualRxSupport s.dualRxSupport, .dualRxTxSupport s.dualRxTxSupport]
 
+/-- The 1xRTT part, when `parameters1XRTT` is included: registration allowed only
+with its parameters. -/
+@[req "REQ-36331-5.2.2.15-007" "REQ-36331-5.2.2.15-008" "REQ-36331-5.2.2.15-009"]
+def oneXrtt (s : Sib8) : List Cdma :=
+  if !s.parameters1xrtt then []
+  else
+    [if s.csfbRegistrationParam then .csfbRegistrationParam
+      else .csfbRegistrationNotAllowed] ++
+    (if s.longCodeState then [.longCodeState] else []) ++ dualRxForward s
+
 /-- Absent dual receiver fields are forwarded as false. -/
-@[req "REQ-36331-5.2.2.15-012" "REQ-36331-5.2.2.15-014" "REQ-36331-5.2.2.15-015"]
-theorem dual_default (s : Sib8) (h : s.dualRxSupport = false) (h' : s.dualRxTxSupport = false) :
+theorem dual_default (s : Sib8) (p : s.parameters1xrtt = true) (h : s.dualRxSupport = false)
+    (h' : s.dualRxTxSupport = false) :
     .dualRxSupport false ∈ oneXrtt s ∧ .dualRxTxSupport false ∈ oneXrtt s := by
-  simp [oneXrtt, h, h']
+  simp [oneXrtt, dualRxForward, p, h, h']
 
 /-- Time information always goes up; the search window only in idle. -/
 @[req "REQ-36331-5.2.2.15-003" "REQ-36331-5.2.2.15-004"]

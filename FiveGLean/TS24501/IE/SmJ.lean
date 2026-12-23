@@ -39,7 +39,6 @@ def wf (p : RtpPayloadInfo) : Prop := p.types.length < 256
 
 /-- "If the RTP payload format indicates a spare value, the corresponding entry for the RTP
 payload information shall be ignored." -/
-@[req "REQ-24501-9.11.4.39-002"]
 def formatKnown (p : RtpPayloadInfo) : Bool := p.format == 1 || p.format == 2
 
 /-- "The other values are spare. If spare value is used, the UE shall ignore the value." The
@@ -192,7 +191,6 @@ theorem dec_enc (p : ProtocolDescription) (rest : Bytes) (h : p.wf) :
 
 /-- "If Transport Protocol field indicates a spare value, the corresponding entry for the
 protocol description shall be ignored." Transport protocol values are 1 (RTP) and 2 (SRTP). -/
-@[req "REQ-24501-9.11.4.39-001"]
 def transportKnown (p : ProtocolDescription) : Bool :=
   match p.body with
   | Option.none => true

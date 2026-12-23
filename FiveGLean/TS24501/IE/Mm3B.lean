@@ -341,7 +341,7 @@ def contents (c : CagIdWithInfo) : Bytes :=
 bigger than indicated in figure 9.11.3.86.4, receiving entity shall ignore any superfluous
 octets located at the end"; "if the SVII bit is set ..., the receiving entity shall ignore
 the CAG-ID with additional information field" (modelled by `unspecified`, see `ignored`). -/
-@[req "REQ-24501-9.11.3.86-007" "REQ-24501-9.11.3.86-008"]
+@[req "REQ-24501-9.11.3.86-008"]
 def decodeContents (bs : Bytes) : Option CagIdWithInfo :=
   match decodeCagId bs with
   | none => none

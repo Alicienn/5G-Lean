@@ -630,8 +630,7 @@ end SorContainer
 
 /-- MNC coding in the SNPN identity and GIN: BCD, two or three digits, digit 3 coded
 `1111` for two-digit MNCs (the digits are `Fin 10` and an absent third digit is the filler). -/
-@[req "REQ-24501-9.11.3.51-009" "REQ-24501-9.11.3.51-010" "REQ-24501-9.11.3.51-011"
-  "REQ-24501-9.11.3.51-013" "REQ-24501-9.11.3.51-014" "REQ-24501-9.11.3.51-015"]
+@[req "REQ-24501-9.11.3.51-011" "REQ-24501-9.11.3.51-015"]
 theorem snpnIdentity_mnc_coding (s : SnpnIdentity) (h : s.plmn.mnc3 = none) :
     ∃ a b c, s.plmn.encode = [a, b, c] ∧ hi b = filler :=
   PlmnId.mnc_two_digits_filler s.plmn h

@@ -110,7 +110,6 @@ def ueMayInitiate (inside normalService extAvailable : Bool) (p : LadnProc) : Bo
 
 /-- When the UE moves to 5GMM-DEREGISTERED it deletes the stored LADN and extended LADN
 information. -/
-@[req "REQ-24501-6.2.6-017"]
 def onDeregistered (_ : LadnInfo) : LadnInfo := {}
 
 /-- On inter-system change from N1 mode to S1 mode in EMM-IDLE mode, a PDU session for LADN is not
@@ -190,7 +189,6 @@ def smfOnMovedOut : MovedOutPolicy → List SmfLadnAction
 /-- The UE has returned to the LADN service area within the operator's period, and the session was
 kept: user-plane resources are re-established when downlink data is pending; the SMF initiates the
 CIoT user data transfer when downlink CIoT user data is pending. -/
-@[req "REQ-24501-6.2.6-015"]
 def smfOnReturn (dlDataPending dlCiotPending : Bool) : List SmfLadnAction :=
   (if dlDataPending then [.reestablishUserPlane] else []) ++
   (if dlCiotPending then [.startCiotTransfer] else [])
@@ -202,13 +200,11 @@ def smfAfterPeriod (notReturned release : Bool) : Option SmfLadnAction :=
   if notReturned && release then some .releasePduSession else none
 
 /-- Whatever the policy, the SMF never initiates CIoT user data transfer to a UE out of the area. -/
-@[req "REQ-24501-6.2.6-014"]
 theorem smfOnMovedOut_noCiot (p : MovedOutPolicy) :
     SmfLadnAction.noCiotTransfer ∈ smfOnMovedOut p ∧ SmfLadnAction.startCiotTransfer ∉ smfOnMovedOut p := by
   cases p <;> decide
 
 /-- Outside the service area, the UE can only release or report the data off status change. -/
-@[req "REQ-24501-6.2.6-004"]
 theorem ueMayInitiate_outside (n e : Bool) (p : LadnProc) (h : ueMayInitiate false n e p = true) :
     p = .release ∨ p = .modificationDataOffStatus := by
   cases p <;> simp_all [ueMayInitiate, LadnProc.allowedOutside]
@@ -221,7 +217,6 @@ theorem ueMayInitiate_inside_normal (e : Bool) (p : LadnProc) (h : p ≠ .establ
   cases p <;> simp_all [ueMayInitiate, LadnProc.allowedOutside]
 
 /-- No LADN service area information for the DNN means outside. -/
-@[req "REQ-24501-6.2.6-003"]
 theorem ueInside_no_info (i : LadnInfo) (d : Dnn) (s : Option SnssaiId) (cur : Tai)
     (h1 : i.ladn.find? (·.dnn == d) = none) (h2 : ∀ n, s = some n → i.ext.find? (fun e => e.dnn == d && e.snssai == n) = none) :
     ueInside i d s cur = false := by
@@ -236,7 +231,6 @@ theorem onDeregistered_empty (i : LadnInfo) : (onDeregistered i).ladn = [] ∧ (
   ⟨rfl, rfl⟩
 
 /-- The registration area always covers the LADN service area TAIs of equivalent PLMNs. -/
-@[req "REQ-24501-6.2.6-001"]
 theorem amfRegistrationArea_covers (base l : List Tai) : ∀ t ∈ l, t ∈ amfRegistrationArea base l := by
   intro t ht
   by_cases h : t ∈ base

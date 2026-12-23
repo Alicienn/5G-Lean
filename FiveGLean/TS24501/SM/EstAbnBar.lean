@@ -41,7 +41,6 @@ structure Bar where
 
 /-- The bar created by a reject, for the cause (`none` for the other causes); `eplmnc` is the
 EPLMNC bit of the Re-attempt indicator IE if present. The RATC bit is ignored for #50 to #61. -/
-@[req "REQ-24501-6.4.1.4.3-080" "REQ-24501-6.4.1.4.3-098" "REQ-24501-6.4.1.4.3-090"]
 def Bar.ofReject (cs : Cause5GSM) (net : Net) (eq : List Net) (eplmnc : Option Bool)
     (dnn snssai : Option Nat) : Option Bar :=
   if typeOnlyCauses.contains cs.num then
@@ -86,7 +85,6 @@ structure BarReq where
   sameSsc : Bool := false
 
 /-- Does the bar forbid the request? -/
-@[req "REQ-24501-6.4.1.4.3-077"]
 def Bar.blocks (b : Bar) (r : BarReq) : Bool :=
   (r.net == b.net || decide (r.net ∈ b.eqAtReject)) && r.dnn == b.dnn && r.snssai == b.snssai &&
     (match b.kind with
@@ -96,13 +94,11 @@ def Bar.blocks (b : Bar) (r : BarReq) : Bool :=
 /-- The UE not inside the LADN service area sends no establishment or modification request for the
 LADN DNN, and does not indicate its sessions in the Uplink data status IE, until the LADN
 information is updated. -/
-@[req "REQ-24501-6.4.1.4.3-076" "REQ-24501-6.4.1.4.3-077"]
 def ladnBlocked (outsideArea ladnInfoUpdated : Bool) : Bool := outsideArea && !ladnInfoUpdated
 
 /-- After the local release of a session in a handover reject, the UE may initiate a new request
 with request type "initial request" for the same DNN and S-NSSAI (in the same PLMN or SNPN). -/
-@[req "REQ-24501-6.4.1.4.3-093" "REQ-24501-6.4.1.4.3-094" "REQ-24501-6.4.1.4.3-095"
-  "REQ-24501-6.4.1.4.3-092"]
+@[req "REQ-24501-6.4.1.4.3-093" "REQ-24501-6.4.1.4.3-094"]
 def reinitiateAfterHandoverReject (dnn snssai : Option Nat) : ReqType × Option Nat × Option Nat :=
   (.initialRequest, dnn, snssai)
 
