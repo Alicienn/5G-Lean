@@ -76,10 +76,10 @@ theorem inv_response (cfg : NetConfig) (t3555 : Nat) (s : AmfGucu) (hs : RetxInv
   unfold amfResponse at hp
   split at hp
   · exact hs p hp
-  · rename_i c _
+  · dsimp only at hp
     split at hp
-    · exact hs p hp
-    · split at hp <;> (try split at hp) <;> first | (simp at hp; subst hp; simp) | exact hs p hp
+    · simp at hp; subst hp; simp
+    · cases n <;> exact hs p hp
 
 theorem inv_collision (s : AmfGucu) (hs : RetxInv s) (i : AmfIn) : RetxInv (amfCollision s i).1 := by
   intro p hp
