@@ -26,8 +26,7 @@ inductive Trigger where
   deriving Repr, DecidableEq
 
 /-- Changes of the UE's own wait for the complete message. -/
-@[req "REQ-38331-5.8.9.7.1-001" "REQ-38331-5.8.9.7.1-002" "REQ-38331-5.8.9.7.1-003"
-  "REQ-38331-5.8.9.7.1-004"]
+@[req "REQ-38331-5.8.9.7.1-002" "REQ-38331-5.8.9.7.1-003" "REQ-38331-5.8.9.7.1-004"]
 def appliesNow (t : Trigger) (completeReceived : Bool) : Bool :=
   match t with
   | .peerReconfiguration | .upperLayersOrRlf => true
@@ -41,8 +40,7 @@ inductive ChannelStep where
   | configureLogicalChannel
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.7.2-007" "REQ-38331-5.8.9.7.2-008" "REQ-38331-5.8.9.7.2-009"
-  "REQ-38331-5.8.9.7.2-010"]
+@[req "REQ-38331-5.8.9.7.2-008" "REQ-38331-5.8.9.7.2-009" "REQ-38331-5.8.9.7.2-010"]
 def channelSteps (configured : List Nat) (id : Nat) : List ChannelStep :=
   if configured.contains id then [.reconfigureRlc, .reconfigureLogicalChannel]
   else [.establishRlc, .configureLogicalChannel]
@@ -197,7 +195,7 @@ def connectedSfnDfn (needs relaySupports : Bool) : Bool := needs && relaySupport
 def asksForMultiPath (indirectPathSetup splitSrb1Duplication : Bool) : Bool :=
   indirectPathSetup && !splitSrb1Duplication
 
-@[req "REQ-38331-5.8.9.8.2-026" "REQ-38331-5.8.9.8.2-027" "REQ-38331-5.8.9.8.2-028"]
+@[req "REQ-38331-5.8.9.8.2-027" "REQ-38331-5.8.9.8.2-028"]
 def reportsEndToEnd (releaseOrFailure : Bool) (destination : Nat) : Option Nat :=
   if releaseOrFailure then some destination else none
 
@@ -271,7 +269,7 @@ def intermediateActions (sibListChanged includesPaging : Bool) : List SibAction 
   .updateList :: (if sibListChanged then [.askParent] else [])
     ++ (if includesPaging then [.askParent] else [])
 
-@[req "REQ-38331-5.8.9.8.3-020" "REQ-38331-5.8.9.8.3-021" "REQ-38331-5.8.9.8.3-022"]
+@[req "REQ-38331-5.8.9.8.3-021" "REQ-38331-5.8.9.8.3-022"]
 def u2uRelayReleases (destination : Option Nat) : Bool := destination.isSome
 
 /-! ## Uu message transfer (5.8.9.9) -/
@@ -472,8 +470,7 @@ structure Split where
   deriving Repr, DecidableEq
 
 /-- Split a packet delay budget between the two PC5 hops. -/
-@[req "REQ-38331-5.8.9.11.3-001" "REQ-38331-5.8.9.11.3-002" "REQ-38331-5.8.9.11.3-003"
-  "REQ-38331-5.8.9.11.3-004"]
+@[req "REQ-38331-5.8.9.11.3-002" "REQ-38331-5.8.9.11.3-003" "REQ-38331-5.8.9.11.3-004"]
 def split (pdb share : Nat) : Split := ⟨min share pdb, pdb - min share pdb⟩
 
 /-- The two hops never exceed the end-to-end budget. -/
@@ -504,8 +501,7 @@ def ueInformationRequest (destination slrbIndex : Nat) (qos : List Nat) : UeInfo
 @[req "REQ-38331-5.8.9.11.2-005"]
 def submittedRequest (r : UeInformationRequest) : List UeInformationRequest := [r]
 
-@[req "REQ-38331-5.8.9.11.4-001" "REQ-38331-5.8.9.11.4-002" "REQ-38331-5.8.9.11.4-003"
-  "REQ-38331-5.8.9.11.4-004"]
+@[req "REQ-38331-5.8.9.11.4-002" "REQ-38331-5.8.9.11.4-003" "REQ-38331-5.8.9.11.4-004"]
 def onResponse (connected : Bool) : List String :=
   if connected then ["report split QoS"]
   else ["merge per SLRB", "derive relay channel", "configure SRAP"]

@@ -26,7 +26,7 @@ inductive UeIdentity where
 
 /-- The 39-bit part of the 5G-S-TMSI if upper layers give one, else a random
 39-bit value. -/
-@[req "REQ-38331-5.3.3.3-001" "REQ-38331-5.3.3.3-002" "REQ-38331-5.3.3.3-003"]
+@[req "REQ-38331-5.3.3.3-002" "REQ-38331-5.3.3.3-003"]
 def ueIdentity (sTmsi : Option Nat) (random : Nat) : UeIdentity :=
   match sTmsi with
   | some t => .ng5gSTmsiPart1 (t % 2 ^ 39)
@@ -443,14 +443,12 @@ inductive CellChangeOutcome where
   | nothing
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.3.6-001" "REQ-38331-5.3.3.6-002" "REQ-38331-5.3.3.6-003"
-  "REQ-38331-5.3.3.6-004"]
+@[req "REQ-38331-5.3.3.6-002" "REQ-38331-5.3.3.6-003" "REQ-38331-5.3.3.6-004"]
 def cellChangeInSetup (t300OrT302 t390 : Bool) : CellChangeOutcome :=
   if t300OrT302 then .goIdle .connectionFailure
   else if t390 then .alleviateBarring else .nothing
 
-@[req "REQ-38331-5.3.13.6-001" "REQ-38331-5.3.13.6-002" "REQ-38331-5.3.13.6-003"
-  "REQ-38331-5.3.13.6-004"]
+@[req "REQ-38331-5.3.13.6-002" "REQ-38331-5.3.13.6-003" "REQ-38331-5.3.13.6-004"]
 def cellChangeInResume (t319OrT302OrSdt t390 : Bool) : CellChangeOutcome :=
   if t319OrT302OrSdt then .goIdle .resumeFailure
   else if t390 then .alleviateBarring else .nothing
