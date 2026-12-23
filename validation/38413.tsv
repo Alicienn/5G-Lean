@@ -2797,3 +2797,28 @@ link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.13.1.2-002	FiveGLean.TS38413.Misc.
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.14.1.2-001	FiveGLean.TS38413.Misc.mkCapInfo	d5fd7297af48cee3	51c1ebda40d92382	aa1d7d8e9b303d33	(match paging with | some v => [(idUERadioCapabilityForPaging, v)] | none => [])
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.14.1.2-002	FiveGLean.TS38413.Misc.capInfoRx	8c9e657de8ddbd22	a73ebdd1fca6b378	25cae017cb78e0d7	if pagingBoth v && cfg.supported idUERadioCapabilityForPaging
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.14.1.2-003	FiveGLean.TS38413.Misc.capInfoRx	a47600c05a10a1f7	a73ebdd1fca6b378	25cae017cb78e0d7	capStore := st.capStore.filter (·.1 != a) ++ [(a, cap)],
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.14.1.2-004	FiveGLean.TS38413.Misc.capInfoRx	eb5812d53e759c9c	a73ebdd1fca6b378	25cae017cb78e0d7	useIEs cfg true m [idUERadioCapabilityEUTRAFormat, idXrDeviceWith2Rx]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.14.1.2-005	FiveGLean.TS38413.Misc.capInfoRx	62f9f130b66b3688	a73ebdd1fca6b378	25cae017cb78e0d7	capOther := storeOther cfg m a st.capOther },
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.14.2.2-002	FiveGLean.TS38413.Misc.capCheckRx	c5246245a735f8e2	1a66854a1d3704e6	d85571bf0b2573ab	| some v => [.determineIms v] | none => []
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.14.2.2-003	FiveGLean.TS38413.Misc.capCheckRx	af66c2a55b456cd5	1a66854a1d3704e6	d85571bf0b2573ab	let id : List Eff := useIEs cfg true m [idUERadioCapabilityID]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.15.1.2-003	FiveGLean.TS38413.Misc.mkSecRat	5e1d449620346b08	af6047c1744298b8	447b3cbac2fdc413	| some v => if cfg.supported idUserLocationInformation
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.15.1.2-001	FiveGLean.TS38413.Misc.secRatRx	46680462d3e58690	609e7f8c86214f8a	e5af96ebb09cf74b	if buffer || usage then some (.smfUsage id tr buffer) else none
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.15.1.2-002	FiveGLean.TS38413.Misc.secRatRx	4e1e1d8f5474507b	609e7f8c86214f8a	e5af96ebb09cf74b	let usage := (cfg.decodeOpen "SecondaryRATDataUsageReportTransfer" tr).any
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.16.1.2-001	FiveGLean.TS38413.Misc.uplinkRimRx	679babb196499440	12c02b8d42e42b9f	a13e495c488f3def	(st, effs [.forwardRim target (mkMsg .downlinkRIMInformationTransfer .initiating
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.16.2.2-001	FiveGLean.TS38413.Misc.downlinkRimRx	5f72e27e003cb85c	e9cca4050f06a249	d4d9017ac6d91a47	| some v => (st, effs [.rim v])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.4-001	FiveGLean.TS38413.Misc.secondaryAllowed	1beb2cb0a9c3eebd	ef2d7c947e952103	28ff956dbc7f335b	(r.concurrent || r.broadcasts != 0)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.4-002	FiveGLean.TS38413.Misc.secondaryAllowed	78c76f474d667fab	ef2d7c947e952103	28ff956dbc7f335b	(r.repetition != 0 || r.broadcasts == 1)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.4-003	FiveGLean.TS38413.Misc.secondaryAllowed	b0a1c274c0e11701	ef2d7c947e952103	28ff956dbc7f335b	(r.repetition != 0 || r.broadcasts == 1)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-001	FiveGLean.TS38413.Misc.writeRx	f3b4bea8e6e495b9	13eddb257fa5934c	308d46242c2b942f	[.prioritise] ++
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-002	FiveGLean.TS38413.Misc.writeRx	e9047248baa1473b	13eddb257fa5934c	308d46242c2b942f	(if replaced.isEmpty then [] else [.stopAllBroadcasts replaced])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-003	FiveGLean.TS38413.Misc.writeRx	d2787d1c05ceb012	13eddb257fa5934c	308d46242c2b942f	(if fresh.isEmpty then [] else [.broadcast plan])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-004	FiveGLean.TS38413.Misc.writeRx	a918922af9f2ab07	13eddb257fa5934c	308d46242c2b942f	let replaced := if r.concurrent then [] else
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-005	FiveGLean.TS38413.Misc.writeRx	23de63f6207f6d05	13eddb257fa5934c	308d46242c2b942f	indefinite := r.concurrent && r.broadcasts == 0 && r.repetition != 0,
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-006	FiveGLean.TS38413.Misc.writeRx	35b59edf7acee88f	13eddb257fa5934c	308d46242c2b942f	answerNow st' m es (.accept (if same.isEmpty then [] else [(idBroadcastCompletedAreaList, cfg.areasVal same)]))
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-007	FiveGLean.TS38413.Misc.writeRx	a6cb69a83d53b623	13eddb257fa5934c	308d46242c2b942f	let cells := warnCells cfg r.areas
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-008	FiveGLean.TS38413.Misc.writeRx	3cb4c5bf385d9e69	13eddb257fa5934c	308d46242c2b942f	primary := r.warningType.isSome,
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-009	FiveGLean.TS38413.Misc.writeRx	cb06d89fd364b2e3	13eddb257fa5934c	308d46242c2b942f	secondary := r.dcs.isSome && r.contents.isSome && secondaryAllowed r,
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.1.2-010	FiveGLean.TS38413.Misc.writeRx	272e97c352f1d64b	13eddb257fa5934c	308d46242c2b942f	repetition := r.repetition, broadcasts := r.broadcasts, coords := r.coords,
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.2.2-001	FiveGLean.TS38413.Misc.cancelRx	9236017ce6c57f15	6c16f8dd2e17cb8e	22838907caa15553	let st' := { st with bcasts := st.bcasts.filter fun b => !hit b }
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.2.2-002	FiveGLean.TS38413.Misc.cancelRx	afe50343ed8dc06a	6c16f8dd2e17cb8e	22838907caa15553	let cells := warnCells cfg r.areas
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.9.2.2-003	FiveGLean.TS38413.Misc.cancelRx	8351018c26fde7bf	6c16f8dd2e17cb8e	22838907caa15553	(if stopped.isEmpty then [] else [(idBroadcastCancelledAreaList, cfg.cancelledVal stopped r.cancelAll)]))
