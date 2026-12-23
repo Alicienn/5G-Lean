@@ -1629,3 +1629,6 @@ import FiveGLean.TS36213.PucchTddF3
 import FiveGLean.TS36213.PucchTddF4
 import FiveGLean.TS36213.PucchSr
 import FiveGLean.TS36213.UlAckTiming
+import FiveGLean.TS36213.Pmch
+import FiveGLean.TS36213.UlDlConfig
+import FiveGLean.TS36213.Assumptions
