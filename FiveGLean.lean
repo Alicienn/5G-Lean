@@ -263,6 +263,13 @@ import FiveGLean.TS38214.Srs
 import FiveGLean.TS38214.SpsCg
 import FiveGLean.TS38214.FreqHop
 import FiveGLean.TS38214.MappingTests
+import FiveGLean.TS38214.Sidelink.Pool
+import FiveGLean.TS38214.Sidelink.Alloc
+import FiveGLean.TS38214.Sidelink.Tbs
+import FiveGLean.TS38214.Sidelink.Selection
+import FiveGLean.TS38214.Sidelink.Sensing
+import FiveGLean.TS38214.Sidelink.Coordination
+import FiveGLean.TS38214.Sidelink.Signals
 import FiveGLean.TS38213.HarqAck
 import FiveGLean.TS38213.PucchUci
 import FiveGLean.TS38213.RandomAccess
@@ -314,6 +321,7 @@ import FiveGLean.TS23003.Legacy14to18
 import FiveGLean.TS23003.Location
 import FiveGLean.TS23003.Misc20to27
 import FiveGLean.TS23003.Misc5g
+import FiveGLean.TS23003.Recovered
 import FiveGLean.TS23003.Nai
 import FiveGLean.TS23003.NaiWireline
 import FiveGLean.TS23003.Numbering
@@ -362,6 +370,7 @@ import FiveGLean.TS23503.Smf
 import FiveGLean.TS23503.Af
 import FiveGLean.TS23503.PccRule
 import FiveGLean.TS23503.SessionPolicy
+import FiveGLean.TS23503.Recovered
 import FiveGLean.TS38322.Reception
 import FiveGLean.TS38322.Tm
 import FiveGLean.TS38322.Um
@@ -422,6 +431,7 @@ import FiveGLean.TS24526.Match
 import FiveGLean.TS24526.Select
 import FiveGLean.TS24526.Proofs
 import FiveGLean.TS24526.Policy
+import FiveGLean.TS24526.Precedence
 import FiveGLean.TS24526.Eps
 import FiveGLean.TS24526.Tests
 import FiveGLean.TS24526.Frames
@@ -522,6 +532,7 @@ import FiveGLean.TS29501.ApiVersion
 import FiveGLean.TS29501.ApiVersionTests
 import FiveGLean.TS29501.Uri
 import FiveGLean.TS29501.UriTests
+import FiveGLean.TS29501.Recovered
 import FiveGLean.TS29501.Methods
 import FiveGLean.TS29501.MethodsTests
 import FiveGLean.TS29501.MethodsMore
@@ -858,6 +869,7 @@ import FiveGLean.TS24502.Access
 import FiveGLean.TS24502.Selection
 import FiveGLean.TS24502.N3anConfig
 import FiveGLean.TS24502.N3anSelect
+import FiveGLean.TS24502.Recovered
 import FiveGLean.TS24502.N3anSpecial
 import FiveGLean.TS24502.Tests
 import FiveGLean.TS38211.Frame
@@ -948,6 +960,7 @@ import FiveGLean.TS33501.N32f
 import FiveGLean.TS33501.N32Attributes
 import FiveGLean.TS33501.SbaAuthz
 import FiveGLean.TS33501.Features
+import FiveGLean.TS33501.FeatureEvidence
 import FiveGLean.TS33501.FeatureAlgorithms
 import FiveGLean.TS33501.Services
 import FiveGLean.TS33501.AnnexCtoL
@@ -1095,6 +1108,7 @@ import FiveGLean.TS23228.AnnexSba
 import FiveGLean.TS23228.AnnexDataChannel
 import FiveGLean.TS23228.AnnexExposure
 import FiveGLean.TS23228.SessionOrigins
+import FiveGLean.TS23122.Recovered
 import FiveGLean.E2E.Timed
 
 /-!

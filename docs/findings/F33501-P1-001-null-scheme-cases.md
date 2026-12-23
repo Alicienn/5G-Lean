@@ -48,3 +48,5 @@ between the clauses, not between a clause and the model.
 Add the two cases to the list of 6.12.2 (or replace "only" by a reference to 6.12.4 and to the
 priority list rule), and say whether "emergency registration" in 6.12.4 includes registrations
 with a 5G-GUTI.
+
+* **Rechecked:** 2026-12-22 against TS 33.501 V19.7.0: confirmed, quotes accurate.

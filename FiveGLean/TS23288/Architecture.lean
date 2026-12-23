@@ -30,6 +30,7 @@ inductive Functionality where
   | analyticsAccuracy
   | modelAccuracy
   | federatedLearning
+  | verticalFederatedLearning
   deriving DecidableEq, Repr
 
 /-- The functions whose events the NWDAF collects data from. -/
@@ -48,7 +49,7 @@ def Functionality.peers : Functionality → List Nf
   | .mfafCollection => [.mfaf]
   | .nfInformation => [.nrf]
   | .onDemandAnalytics | .bulkedData | .analyticsAccuracy | .modelAccuracy
-  | .federatedLearning => []
+  | .federatedLearning | .verticalFederatedLearning => []
 
 /-- A deployment of NWDAF instances supporting functionalities. -/
 @[req "REQ-23288-4.1-006" "REQ-23288-4.1-007" "REQ-23288-4.1-008" "REQ-23288-4.1-009"]
@@ -60,7 +61,7 @@ others: a deployment declares them. -/
 def allFunctionalities : List Functionality :=
   [.eventCollection, .dccfCollection, .repositoryRetrieval, .lcsLocation, .adrfStorage,
     .mfafCollection, .nfInformation, .onDemandAnalytics, .bulkedData, .analyticsAccuracy,
-    .modelAccuracy, .federatedLearning]
+    .modelAccuracy, .federatedLearning, .verticalFederatedLearning]
 
 /-! ## Logical functions (clause 5.1) -/
 
