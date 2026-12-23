@@ -7485,6 +7485,39 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29122.cardinalityOk`, `FiveGLean.TS29122.enrgRepThresKeysOk`
 
+### AMB-3641301: "does not admit at least one non-GBR E-RAB"
+
+- **TS / clause**: TS 36.413, clause 8.4.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The sentence can mean that no non-GBR E-RAB is admitted, or that at least one requested non-GBR E-RAB is refused.
+- **Interpretation chosen**: The handover fails only when no non-GBR E-RAB is admitted.
+- **Alternatives**: fail as soon as one requested non-GBR E-RAB is refused.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36413.handleHandover`
+
+### AMB-3641302: cause for Correlation ID together with SIPTO Correlation ID
+
+- **TS / clause**: TS 36.413, clauses 8.2.1.4 and 8.3.1.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The E-RAB is considered failed, but no cause value is given although causes are asked to be precise.
+- **Interpretation chosen**: The cause is "semantic error".
+- **Alternatives**: "unspecified".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36413.correlationRefusal`
+
+### AMB-3641303: linear relation of the eHRPD Sector Capacity Class Value
+
+- **TS / clause**: TS 36.413, clause B.1.21
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: A linear relation between sector capacity and class value (1..100) is asked, without its origin or scale.
+- **Interpretation chosen**: The class is proportional to the capacity relative to the largest one, clamped to 1..100.
+- **Alternatives**: any other linear map with a non zero offset.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36413.Son.capacityClass`
+
 ### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
 
 - **TS / clause**: TS 36.423, clause 8.7.7.2
