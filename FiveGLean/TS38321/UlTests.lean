@@ -544,9 +544,11 @@ def phrMm := (PhrMachine phrM).toMachine .canonical
 #guard ((sr.run sr.init [.input (.triggerBy .timingAdvanceReport), .input (.cancelEvent .triggerCancelled)]).1.st.pending == false)
 #guard ((sr.run sr.init [.input .trigger, .input (.cancelEvent .triggerCancelled)]).1.st.pending == true)
 
--- F24: a MAC reset only forgets that a first UL resource was seen; a triggered PHR stays.
+-- A MAC reset cancels the triggered PHR and forgets that a first UL resource was seen (5.12).
 #guard ((phr.run phr.init [.input (.event .configured), .input (.ulResources false false false),
-  .input .macReset]).1.st == { triggered := true, seenFirstResource := false })
+  .input .macReset]).1.st == {})
+#guard (phr.run phr.init [.input (.event .configured), .input .macReset,
+  .input (.ulResources true false false)]).2 == []
 
 -- MBS DRX: the on-duration timer starts after drx-SlotOffsetPTM, not at the cycle start.
 def mbsC : MbsDrxConfig :=
@@ -635,5 +637,23 @@ def eq2 : Slot := { cfg := { id := 2, priority := 3 }, avail := 100, bj := 0 }
 
 #guard preemptiveBsrKind true == .extendedPreemptive
 #guard preemptiveBsrKind false == .preemptive
+
+/-! ## Defects found by the second reading -/
+
+-- Two procedures with a pending SR on one configuration: cancelling one keeps the other.
+def twoSrs : List (TInput SrInput) :=
+  [.input (.triggerBy .bsr), .input (.triggerBy .bfrScell), .input (.cancelEvent .bsrPduTransmitted)]
+#guard (sr.run sr.init twoSrs).1.st.pending
+#guard !(sr.run sr.init (twoSrs ++ [.input (.cancelEvent .bfrPduTransmitted)])).1.st.pending
+
+-- A CS-RNTI grant with NDI = 0 (configured grant activation) is not a retransmission.
+def gAct : UlGrantIn := { addr := .csRnti, harq := 1, ndi := false }
+#guard (harq.run harq.init [.input (.grant (gC true) false), .input (.grant gAct false)]).2
+  == (harq.run harq.init [.input (.grant (gC true) false)]).2
+-- Deactivation stops no timer.
+#guard grantRxCmds hc2 { gAct with cgDeactivation := true } == []
+
+-- `lpwus-PDCCH-MonitoringTimer` running is Active Time.
+#guard activeTime drx.init.timers { lpwusMonitoringRunning := true }
 
 end FiveGLean.TS38321.Tests
