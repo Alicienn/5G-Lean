@@ -325,7 +325,6 @@ theorem sduServe_whole :
 
 /-- With enough credit (all the data may be served: the second round, or an infinite
 PBR) the transmission of data is maximal: the grant is filled or the queue is empty. -/
-@[req "REQ-38321-5.4.3.1.3-015"]
 theorem sduServe_maximal :
     ∀ (zs : List Nat) (c room : Nat), zs.sum ≤ c →
       (sduServe zs c room).1 = min zs.sum room
@@ -345,7 +344,6 @@ theorem sduServe_maximal :
 /-- With limited credit the segmenting allocation never transmits less than the byte
 allocation `min credit data room` of `Slot.take`: it takes at least what the credit
 and the room allow. -/
-@[req "REQ-38321-5.4.3.1.3-015"]
 theorem sduServe_ge_bytes :
     ∀ (zs : List Nat) (c room : Nat), min (min c zs.sum) room ≤ (sduServe zs c room).1
   | [], c, room => by simp [sduServe]
@@ -363,7 +361,6 @@ theorem sduServe_ge_bytes :
 
 /-- Room is left unused only when the queue is empty or the credit is used up: the
 UE maximises the transmission of data. -/
-@[req "REQ-38321-5.4.3.1.3-015"]
 theorem sduServe_unused :
     ∀ (zs : List Nat) (c room : Nat), (sduServe zs c room).1 < room →
       (sduServe zs c room).2 = [] ∨ c ≤ (sduServe zs c room).1
