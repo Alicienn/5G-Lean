@@ -3306,6 +3306,19 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38300.relayReport`, `reportCandidates`, `targetAdmits`
 
+### AMB-3830501: TS 38.305 sign of the K factor of the integrity bound
+
+- **TS / clause**: TS 38.305, clause 7.13.2 (Equation 7.13.2-2)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the bound is `mean + K * stdDev` with `K = normInv(IRallocation / 2)`. The inverse normal cumulative distribution of a probability below one half is negative, so the literal formula gives a bound below the mean that shrinks when the allocation shrinks.
+- **Interpretation chosen**: `K` is the magnitude of `normInv(IRallocation / 2)` (two-sided quantile); the model takes it as a parameter that decreases when the allocation grows.
+- **Alternatives**: `normInv(1 - IRallocation / 2)` written explicitly, which is the same value. The literal signed value is not usable as a bound.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38305.Integrity.KFactor`, `ErrorData.bound`, `smaller_allocation_larger_bound`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3830601: TS 38.306 missing comma in an SDT prerequisite
 
 - **TS / clause**: TS 38.306, clause 4.2.2
