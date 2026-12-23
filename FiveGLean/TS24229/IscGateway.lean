@@ -45,7 +45,7 @@ policy and the stored "fe-identifier" with an own "fe-addr". -/
 def asResponseThroughGateway (removed : List Param) (termIoi : Option String)
     (v : Header) : Header :=
   { v with params := v.params ++ removed ++
-      (termIoi.map fun t => [pv "term-ioi" ("Type3" ++ t)]).getD [] }
+      (termIoi.map fun t => [pv "term-ioi" ("Type 3" ++ t)]).getD [] }
 
 @[req "REQ-24229-5.13.2.3-010" "REQ-24229-5.13.2.3-011" "REQ-24229-5.13.2.3-012"]
 def iscFeIdentifier (stored : Option String) (own : String) (v : Header) : Header :=

@@ -335,11 +335,11 @@ theorem transitDestination_spec (ruri r : String) (s : StartLine) (rest : List H
 def trfResponseVector (storedOrig : Option String) (network : String) (v : Header) : Header :=
   { v with params := v.params.filter (fun p => p.name != "orig-ioi" && p.name != "term-ioi") ++
       (storedOrig.map fun o => [pv "orig-ioi" o]).getD [] ++
-      [pv "term-ioi" ("Type1" ++ network)] }
+      [pv "term-ioi" ("Type 1" ++ network)] }
 
 @[req "REQ-24229-I.4.2-032"]
 theorem trfResponseVector_term (o : Option String) (n : String) (v : Header) :
-    pv "term-ioi" ("Type1" ++ n) ∈ (trfResponseVector o n v).params ∧
+    pv "term-ioi" ("Type 1" ++ n) ∈ (trfResponseVector o n v).params ∧
       ∀ x, o = some x → pv "orig-ioi" x ∈ (trfResponseVector o n v).params := by
   refine ⟨by simp [trfResponseVector], fun x hx => ?_⟩
   simp [trfResponseVector, hx]

@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38331.LinkFailure
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.Bap
 import FiveGLean.TS38331.CellGroup
@@ -47,8 +48,25 @@ structure MeasSettings where
   speedState : Option Nat := none
   deriving Repr, DecidableEq
 
-/-- The dedicated configuration of the UE and the variables that the procedure
-changes. -/
+/-- The radio bearers and channels that are suspended. -/
+structure Suspended where
+  srbs : List (Fin 7) := []
+  drbs : List (Fin 32) := []
+  mrbs : List Nat := []
+  bhChannels : List Nat := []
+  relayChannels : List Nat := []
+  deriving Repr, DecidableEq
+
+/-- The fields of `VarRLF-Report` that the re-establishment sets. -/
+structure RlfReport where
+  noSuitableCellFound : Bool := false
+  reestablishmentCellId : Option Nat := none
+  /-- Set when the report was stored at a radio link failure of the MCG. -/
+  rlfCause : Option LinkFail.Cause := none
+  deriving Repr, DecidableEq
+
+/-- The dedicated configuration of the UE and the variables that the procedures
+change. -/
 structure Config where
   mcg : CellGroup.Group := {}
   scg : CellGroup.Group := { hasMac := false }
@@ -73,6 +91,21 @@ structure Config where
   aerial : Option Nat := none
   srsAggregation : Option Nat := none
   indirectRelay : Option Nat := none
+  /-- `spCellConfig` of the MCG is configured. -/
+  spCell : Bool := false
+  suspended : Suspended := {}
+  /-- `sl-L2RelayUE-Config` and `sl-L2RemoteUE-Config` are configured. -/
+  relayUeConfig : Bool := false
+  remoteUeConfig : Bool := false
+  /-- The relay UE of the N3C indirect path, and the configuration of a UE
+  that is itself the N3C relay. -/
+  n3cIndirect : Option Nat := none
+  n3cRelayConfig : Bool := false
+  musimGap : Option Nat := none
+  ulGapFr2 : Option Nat := none
+  /-- The entries of `VarCSI-LogMeasReport`. -/
+  csiLog : List Nat := []
+  rlfReport : RlfReport := {}
 
 /-! ## The message -/
 
@@ -386,7 +419,9 @@ def cellGroup (c : CellGroup.Ctx) (ie : CellGroupIe) (g : CellGroup.Group) : Cel
 @[req "REQ-38331-5.3.5.3-013"]
 def masterCellGroup (c : Ctx) (ie : CellGroupIe) : Stage := fun d =>
   let r := cellGroup c.cellGroup ie d.mcg
-  ({ d with mcg := r.1 }, r.2.map (.group true) ++
+  let susp := if ie.sync.isSome then ({} : Suspended) else d.suspended
+  let sp := d.spCell || ie.spCell.isSome
+  ({ d with mcg := r.1, spCell := sp, suspended := susp }, r.2.map (.group true) ++
     (if ie.sync.isSome then [.resumeSuspendedBearers] else []))
 
 /-! ## Security keys (5.3.5.7) -/
@@ -564,9 +599,11 @@ def sidelinkProcedure (ie : SidelinkIe) : Stage := fun d =>
 
 /-- Relay and remote UE configurations (5.3.5.15, 5.3.5.16). -/
 def relayProcedures (m : Message) : Stage :=
-  (when_ m.relay (fun s d => (d, (RelayConfig.u2nRelayConfig s).map .relay))).then <|
+  (when_ m.relay (fun s d =>
+    ({ d with relayUeConfig := s != .release },
+      (RelayConfig.u2nRelayConfig s).map .relay))).then <|
   when_ m.remote (fun r d =>
-    ({ d with srapRemote := match r with
+    ({ d with remoteUeConfig := r.isSome, srapRemote := match r with
         | some c => d.srapRemote || c.srapConfig
         | none => false },
       (RelayConfig.remoteConfig d.srapRemote false r).map .relay))
@@ -581,7 +618,8 @@ handed to their procedures. -/
 @[req "REQ-38331-5.3.5.3-048" "REQ-38331-5.3.5.3-049" "REQ-38331-5.3.5.3-050"
   "REQ-38331-5.3.5.3-051"]
 def pagingAndGaps (m : Message) : Stage := fun d =>
-  (d, (m.paging.map .paging).toList ++ (m.v2xEutra.map .eutraSidelink).toList ++
+  ({ d with musimGap := m.musimGap <|> d.musimGap, ulGapFr2 := m.fr2Gap <|> d.ulGapFr2 },
+    (m.paging.map .paging).toList ++ (m.v2xEutra.map .eutraSidelink).toList ++
     (m.fr2Gap.map .fr2UlGap).toList ++ (m.musimGap.map .musimGap).toList)
 
 /-- Application layer measurement configuration: the idle and inactive
@@ -614,12 +652,12 @@ def indirectPaths (m : Message) : Stage :=
     ({ d with indirectRelay := if ch.maintain then d.indirectRelay else some ch.relay },
       (IndirectPath.setupIndirect d.indirectRelay ch).map .indirect))).then <|
   (when_ m.n3cRemote (fun relay d =>
-    ({ d with indirectRelay := some relay },
-      (IndirectPath.n3cSetup d.indirectRelay relay).map .indirect))).then <|
+    ({ d with n3cIndirect := some relay },
+      (IndirectPath.n3cSetup d.n3cIndirect relay).map .indirect))).then <|
   (when_ m.n3cExtended (fun x d => (d, (IndirectPath.n3cExtended x).map .indirect))).then <|
   when_ m.n3cRelay (fun x d =>
     let r := IndirectPath.relaySide x d.relayUeMappings
-    ({ d with relayUeMappings := r.1 }, r.2.map .indirect))
+    ({ d with relayUeMappings := r.1, n3cRelayConfig := x.isSome }, r.2.map .indirect))
 
 /-- Apply an `ltm-Config` (5.3.5.18.1). -/
 def ltmConfigure (ie : LtmIe) : Stage := fun d =>

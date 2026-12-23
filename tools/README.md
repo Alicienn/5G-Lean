@@ -50,6 +50,9 @@ do not link them; hand-written links should not either.
   comparisons in formulas); only HTML elements and comments are markup. Which sentences count and
   how they are numbered is still decided on the text without them (`legacy_normalise`), so ids did
   not move when this was fixed on 2026-12-23. Tests: `python3 -I tools/test_extract_reqs.py`.
+* **Entries with no content are not requirements** (a "``` math" fence line, a LaTeX environment
+  or delimiter line, a row or line of punctuation and dots only). Values, formulas and sentence
+  fragments are counted. A skipped entry keeps its number, so the ids of a clause can have holes.
 * **Requirement ids never change.** Lean files cite them, so a change of the
   extraction rules may only add requirements, numbered after the existing ones
   of their clause (see "Recovery rules" in `extract_reqs.py`). Requirements

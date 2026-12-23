@@ -166,7 +166,7 @@ def slAbsenceConfigValid (noOtherTech overlapsNrOrLaa : Bool) : Bool :=
 
 /-- FR2-2 maximum: `-80 dBm + P_max - P_out + 10 log10(BW)`, where
 `P_out ≤ P_max` is the maximum EIRP of the transmissions of the occupancy. -/
-@[req "REQ-37213-4.4.7-002" "REQ-37213-4.4.7-005" "REQ-37213-4.4.7-006" "REQ-37213-4.4.7-008"]
+@[req "REQ-37213-4.4.7-005" "REQ-37213-4.4.7-006" "REQ-37213-4.4.7-008"]
 def fr22Max (pMax pOut logBw : MilliDb) : MilliDb := -80000 + pMax - pOut + logBw
 
 /-- The initiating node limits the EIRP during the occupancy to `P_out`. -/
