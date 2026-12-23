@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29500.ReqHeaders
 import FiveGLean.TS29500.Routing
 
 /-!
@@ -111,11 +112,25 @@ def reselect (announced : Option SetMember) (bound set : List SetMember)
 
 /-- Clauses 6.5.2.2, 6.5.3.2: replace authority and callback URI prefix; a missing port or
 prefix keeps the old value. -/
-@[req "REQ-29500-6.5.2.2-010" "REQ-29500-6.5.2.2-011" "REQ-29500-6.5.3.2-009"
-  "REQ-29500-6.5.3.2-010"]
+@[req "REQ-29500-6.5.2.2-011" "REQ-29500-6.5.3.2-010"]
 def moveNotificationUri (old : SbiUri) (new : SetMember) : SbiUri :=
   { old with authority := new.authority, port := new.port.orElse (fun _ => old.port),
              pathPrefix := new.pathPrefix.getD old.pathPrefix }
+
+/-- Whether a notification comes from a default notification subscription, and then the
+default notification URI of the reselected peer. -/
+inductive NotificationSubscriptionKind where
+  | defaultSubscription (reselectedDefaultUri : SbiUri)
+  | otherSubscription
+
+/-- Clauses 6.5.2.2, 6.5.3.2: a default notification goes to the default notification URI of
+the reselected peer, any other one to the old URI with the new authority and prefix. -/
+@[req "REQ-29500-6.5.2.2-010" "REQ-29500-6.5.3.2-009"]
+def notificationUriAfterChange (kind : NotificationSubscriptionKind) (old : SbiUri) (new : SetMember) :
+    SbiUri :=
+  match kind with
+  | .defaultSubscription uri => uri
+  | .otherSubscription => moveNotificationUri old new
 
 theorem moveNotificationUri_path (o : SbiUri) (n : SetMember) :
     (moveNotificationUri o n).path = o.path ∧
@@ -175,11 +190,27 @@ def discoverSet (nrf : List NfSetModel) (setId : String) : List SetMember :=
 
 /-- Clauses 6.5.2.2, 6.5.2.3, 6.5.3.2, 6.5.3.3: whether a signal reveals that the peer
 (service producer or consumer) has changed; both sides use the same signals. -/
-@[req "REQ-29500-6.5.2.3-004" "REQ-29500-6.5.3.3-003" "REQ-29500-6.5.2.2-007"
-  "REQ-29500-6.5.3.2-005"]
+@[req "REQ-29500-6.5.2.3-004" "REQ-29500-6.5.2.2-007"]
 def peerChanged : ChangeSignal → Bool
   | .errorResponse s _ => decide (300 ≤ s)
   | _ => true
+
+/-- The binding entity that corresponds to the binding level. -/
+def bindingLevelEntity (b : ReqHeaders.BindingIndication) : Option String :=
+  let name : ReqHeaders.BindingParamName := match b.bl with
+    | .nfInstance => .nfinst
+    | .nfSet => .nfset
+    | .nfServiceInstance => .nfservinst
+    | .nfServiceSet => .nfserviceset
+  (b.params.find? (·.1 == name)).map (·.2)
+
+/-- Clauses 6.5.3.2, 6.5.3.3: an updated binding tells that the peer changed only when the
+binding entity of the binding level changed; the other signals are those of `peerChanged`. -/
+@[req "REQ-29500-6.5.3.2-005" "REQ-29500-6.5.3.3-003"]
+def noticesPeerChange (signal : ChangeSignal) (old new : ReqHeaders.BindingIndication) : Bool :=
+  match signal with
+  | .updatedBinding => bindingLevelEntity new != bindingLevelEntity old
+  | s => peerChanged s
 
 /-- Clauses 6.5.2.3, 6.5.3.3: a consumer that does not know the new producer selects one. -/
 @[req "REQ-29500-6.5.2.3-006" "REQ-29500-6.5.3.3-005" "REQ-29500-6.5.3.3-006"]
