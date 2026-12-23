@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.FieldPhy
 
 /-!
 # TS 38.331 clause 6.3.2: configured grant and PDSCH configuration fields
@@ -69,33 +70,52 @@ inductive GrantType where
   | type2
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-064"]
-def grantSource : GrantType → String
-  | .type1 => "RRC"
-  | .type2 => "PDCCH"
+inductive GrantCarrier where
+  | rrc
+  | pdcchCsRnti
+  deriving Repr, DecidableEq
 
-/-- A BWP may hold several configured grants. -/
-@[req "REQ-38331-6.3.2-065"]
-def addConfiguredGrant (configured : List Nat) (id : Nat) : List Nat :=
-  if configured.contains id then configured else id :: configured
+/-- Where the actual uplink grant comes from. -/
+@[req "REQ-38331-6.3.2-064"]
+def grantSource : GrantType → GrantCarrier
+  | .type1 => .rrc
+  | .type2 => .pdcchCsRnti
+
+inductive ResourceAllocation where
+  | type0
+  | type1
+  | dynamicSwitch
+  deriving Repr, DecidableEq
+
+inductive UciOnPusch where
+  | dynamic
+  | semiStatic
+  deriving Repr, DecidableEq
 
 /-- The resource allocation and UCI fields of a Type 1 grant. -/
 structure Type1 where
-  allocationType0Or1 : Bool
-  uciSemiStatic : Bool
+  allocation : ResourceAllocation
+  uci : UciOnPusch
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-6.3.2-077" "REQ-38331-6.3.2-080"]
-def Type1.Valid (g : Type1) : Bool := g.allocationType0Or1 && g.uciSemiStatic
+def Type1.Valid (g : Type1) : Bool := g.allocation != .dynamicSwitch && g.uci == .semiStatic
 
-/-- The SRS mapping and the MCS tables apply to the grant as configured. -/
-@[req "REQ-38331-6.3.2-069" "REQ-38331-6.3.2-070" "REQ-38331-6.3.2-071"]
-def grantSettings (cyclicMapping : Bool) (mcsTable mcsTableTransformPrecoder : Nat)
-    (transformPrecoding : Bool) : Bool × Nat :=
-  (cyclicMapping, if transformPrecoding then mcsTableTransformPrecoder else mcsTable)
+/-- With two SRS resource sets, the set of the `k`-th repetition of a
+configured grant: cyclical mapping alternates, sequential mapping takes them in
+pairs. -/
+@[req "REQ-38331-6.3.2-069"]
+def srsSetOfRepetition (twoSets cyclicMapping : Bool) (k : Nat) : Nat :=
+  if twoSets then FieldPhy.spatialIndex cyclicMapping k else 0
 
-/-- Fields ignored in a configured grant used for UE initiated CSI reporting
-in mode B. -/
+/-- The MCS table of a configured grant, with or without transform
+precoding. -/
+@[req "REQ-38331-6.3.2-070" "REQ-38331-6.3.2-071"]
+def cgMcsTable (transformPrecoding : Bool) (mcsTable mcsTableTransformPrecoder : Nat) : Nat :=
+  if transformPrecoding then mcsTableTransformPrecoder else mcsTable
+
+/-- `nrofHARQ-Processes` is ignored in a configured grant used for UE initiated
+CSI reporting in mode B. -/
 @[req "REQ-38331-6.3.2-073"]
 def usedUnlessCsiModeB {α : Type} (modeB : Bool) (value : Option α) : Option α :=
   if modeB then none else value
@@ -104,12 +124,27 @@ theorem mode_b_ignores {α : Type} (v : Option α) : usedUnlessCsiModeB true v =
 
 /-! ## PDSCH configuration -/
 
-/-- A PDSCH configuration of an MBS common frequency resource leaves out the
-dedicated fields. -/
+/-- The fields of `PDSCH-Config` that are absent when it is used for an MBS
+common frequency resource. -/
+def cfrAbsentFields : List String :=
+  ["tci-StatesToAddModList", "tci-StatesToReleaseList", "zp-CSI-RS-ResourceToAddModList",
+    "minimumSchedulingOffsetK0", "antennaPortsFieldPresenceDCI-1-2",
+    "aperiodicZP-CSI-RS-ResourceSetsToAddModListDCI-1-2",
+    "aperiodicZP-CSI-RS-ResourceSetsToReleaseListDCI-1-2",
+    "dmrs-DownlinkForPDSCH-MappingTypeA-DCI-1-2", "dmrs-DownlinkForPDSCH-MappingTypeB-DCI-1-2",
+    "dmrs-SequenceInitializationDCI-1-2", "harq-ProcessNumberSizeDCI-1-2", "mcs-TableDCI-1-2",
+    "numberOfBitsForRV-DCI-1-2", "pdsch-AggregationFactor",
+    "pdsch-TimeDomainAllocationListDCI-1-2", "prb-BundlingTypeDCI-1-2", "priorityIndicatorDCI-1-2",
+    "rateMatchPatternGroup1DCI-1-2", "rateMatchPatternGroup2DCI-1-2",
+    "resourceAllocationType1GranularityDCI-1-2", "vrb-ToPRB-InterleaverDCI-1-2",
+    "referenceOfSLIVDCI-1-2", "resourceAllocationDCI-1-2", "dataScramblingIdentityPDSCH2-r16",
+    "repetitionSchemeConfig", "pdsch-ConfigDCI-1-3",
+    "pdsch-TimeDomainAllocationListForMultiPDSCH-DCI-1-3"]
+
 structure Pdsch where
   forCfr : Bool
-  /-- Number of the fields that are not allowed in a CFR. -/
-  dedicatedFieldsPresent : Nat := 0
+  /-- The names of the fields present. -/
+  fields : List String := []
   maxMimoLayers : Nat
   /-- `maxMIMO-Layers` of `PDSCH-ServingCellConfig`. -/
   servingCellLimit : Nat
@@ -117,7 +152,8 @@ structure Pdsch where
 
 @[req "REQ-38331-6.3.2-263" "REQ-38331-6.3.2-269" "REQ-38331-6.3.2-270"]
 def Pdsch.Valid (p : Pdsch) : Bool :=
-  (!p.forCfr || p.dedicatedFieldsPresent == 0) && decide (p.maxMimoLayers ≤ p.servingCellLimit)
+  (!p.forCfr || p.fields.all fun f => !cfrAbsentFields.contains f)
+    && decide (p.maxMimoLayers ≤ p.servingCellLimit)
 
 theorem valid_layers (p : Pdsch) (h : p.Valid = true) : p.maxMimoLayers ≤ p.servingCellLimit := by
   simp only [Pdsch.Valid, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -144,12 +180,19 @@ def mappingTypesConsistent (a b : DmRs) : Bool := a.others == b.others
 def mcsTableFor (dciFormat12 : Bool) (table table12 : Nat) : Nat :=
   if dciFormat12 then table12 else table
 
-/-- Rate match patterns shared by an MBS CFR and its BWP are identical, and a
-resource belongs to one type of resource set. -/
+/-- A rate match pattern configured with the same identity in an MBS CFR and its
+BWP has the same configuration. Patterns are pairs of identity and
+configuration. -/
 @[req "REQ-38331-6.3.2-275"]
 def samePatterns (cfr bwp : List (Nat × Nat)) : Bool :=
   cfr.all fun p => bwp.all fun q => p.1 != q.1 || p.2 == q.2
 
+/-- The number of configured rate match patterns: a shared one counts once. -/
+@[req "REQ-38331-6.3.2-275"]
+def patternCount (cfr bwp : List (Nat × Nat)) : Nat :=
+  ((cfr ++ bwp).map (·.1)).eraseDups.length
+
+/-- A ZP CSI-RS resource is referred to from only one type of resource set. -/
 @[req "REQ-38331-6.3.2-276"]
 def oneSetType (aperiodic semiPersistent periodic : List Nat) : Bool :=
   aperiodic.all (fun r => !semiPersistent.contains r && !periodic.contains r)
@@ -166,6 +209,9 @@ theorem one_set_type_disjoint (a s p : List Nat) (h : oneSetType a s p = true) :
 #guard override 3 (some 5) = 5
 #guard (Pdsch.Valid { forCfr := true, maxMimoLayers := 4, servingCellLimit := 4 })
 #guard !(Pdsch.Valid { forCfr := false, maxMimoLayers := 8, servingCellLimit := 4 })
+#guard !(Pdsch.Valid { forCfr := true, fields := ["mcs-TableDCI-1-2"],
+                       maxMimoLayers := 4, servingCellLimit := 4 })
+#guard patternCount [(1, 7), (2, 8)] [(1, 7)] = 2
 #guard oneSetType [1] [2] [3]
 
 end FiveGLean.TS38331.FieldSched

@@ -17,16 +17,23 @@ open FiveGLean.Spec
 
 /-! ## Radio bearer configuration -/
 
-/-- The key and algorithm in use for a radio bearer. -/
+/-- A `SecurityAlgorithmConfig`: the ciphering algorithm and, if integrity
+protection is configured, its algorithm. -/
+structure Algorithms where
+  ciphering : Nat
+  integrity : Option Nat
+  deriving Repr, DecidableEq
+
+/-- The key and algorithms in use for a radio bearer. -/
 structure Security where
   secondaryKey : Bool
-  algorithm : Nat
+  algorithm : Algorithms
   deriving Repr, DecidableEq
 
 /-- A field that is absent after AS security activation keeps what is in
 use. -/
 @[req "REQ-38331-6.3.2-365" "REQ-38331-6.3.2-367" "REQ-38331-6.3.2-368"]
-def reconfigured (current : Security) (keyToUse : Option Bool) (algorithm : Option Nat) :
+def reconfigured (current : Security) (keyToUse : Option Bool) (algorithm : Option Algorithms) :
     Security :=
   { secondaryKey := keyToUse.getD current.secondaryKey,
     algorithm := algorithm.getD current.algorithm }
@@ -81,10 +88,14 @@ capability. -/
 def withinCapability (perBearer : List Nat) (capability : Nat) : Bool :=
   decide (perBearer.sum ≤ capability)
 
-/-- A field present either always or never once the bearer is set up, and only
-with a 5GC connection. -/
-@[req "REQ-38331-6.3.2-254" "REQ-38331-6.3.2-258"]
-def sameAsAtSetup (fiveGc atSetup now : Bool) : Bool := (!now || fiveGc) && atSetup == now
+/-- Ciphering may only be disabled for a bearer of a UE connected to 5GC. -/
+@[req "REQ-38331-6.3.2-254"]
+def cipheringDisabledValid (connected5gc disabled : Bool) : Bool := !disabled || connected5gc
+
+/-- Once the bearer is established, the field stays present or stays
+absent. -/
+@[req "REQ-38331-6.3.2-258"]
+def samePresence (atSetup now : Bool) : Bool := atSetup == now
 
 inductive Dictionary where
   | sipSdp
@@ -92,13 +103,33 @@ inductive Dictionary where
   deriving Repr, DecidableEq
 
 /-- Uplink data compression: the buffer is prefilled with the chosen
-dictionary. -/
-@[req "REQ-38331-6.3.2-260" "REQ-38331-6.3.2-262"]
+dictionary; without one it is not prefilled. -/
+@[req "REQ-38331-6.3.2-262"]
 def prefill (dictionary : Option Dictionary) (sip operator : List Nat) : List Nat :=
   match dictionary with
   | some .sipSdp => sip
   | some .operator => operator
   | none => []
+
+/-- `uplinkDataCompression`: a new configuration, the continuation of the
+running protocol, or a release. -/
+inductive UdcField where
+  | newSetup (bufferKbytes : Nat) (dictionary : Option Dictionary)
+  | drbContinueUdc
+  | release
+  deriving Repr, DecidableEq
+
+structure UdcConfig where
+  bufferKbytes : Nat
+  dictionary : Option Dictionary
+  deriving Repr, DecidableEq
+
+/-- The configuration the UE applies. -/
+@[req "REQ-38331-6.3.2-260"]
+def applyUdc (current : Option UdcConfig) : UdcField → Option UdcConfig
+  | .newSetup size dictionary => some ⟨size, dictionary⟩
+  | .drbContinueUdc => current
+  | .release => none
 
 /-! ## RLC bearers -/
 
@@ -106,22 +137,42 @@ def prefill (dictionary : Option Dictionary) (sip operator : List Nat) : List Na
 @[req "REQ-38331-6.3.2-402"]
 def logicalChannelId (base : Nat) (extended : Option Nat) : Nat := extended.getD base
 
-@[req "REQ-38331-6.3.2-404" "REQ-38331-6.3.2-408"]
-def extensionValid (amMode extensionPresent presentAtCreation : Bool) : Bool :=
-  (!extensionPresent || amMode) && (!presentAtCreation || extensionPresent)
+/-- The Release 16 extension of `rlc-Config` comes only with acknowledged
+mode. -/
+@[req "REQ-38331-6.3.2-404"]
+def rlcExtensionValid (amMode extensionPresent : Bool) : Bool := !extensionPresent || amMode
 
-inductive Delivery where
-  | multicastMrb
-  | radioBearer
+/-- For a PTM reception channel of a multicast MRB, an extended logical channel
+identity given at creation is given again in every modification. -/
+@[req "REQ-38331-6.3.2-408"]
+def extendedLcidValid (givenAtCreation givenNow : Bool) : Bool := !givenAtCreation || givenNow
+
+/-- The bearer an RLC bearer serves: a radio bearer (`servedRadioBearer`) or a
+multicast MRB (`servedMBS-RadioBearer`). -/
+inductive Served where
+  | radio (identity : Nat)
+  | multicast (mrb : Nat)
   deriving Repr, DecidableEq
 
-/-- Downlink SDUs of the RLC bearer go to the PDCP entity of the served
-bearer. -/
+/-- A downlink SDU received by the RLC entity is delivered to the PDCP entity of
+the served bearer, and to no other. `pdcp b` is what the PDCP entity of bearer
+`b` has received. -/
 @[req "REQ-38331-6.3.2-405" "REQ-38331-6.3.2-406"]
-def deliverTo (servedMbs : Bool) : Delivery := if servedMbs then .multicastMrb else .radioBearer
+def deliverDl {α : Type} (served : Served) (sdu : α) (pdcp : Served → List α) :
+    Served → List α :=
+  fun b => if b = served then pdcp b ++ [sdu] else pdcp b
 
+theorem delivered_to_served {α : Type} (served : Served) (sdu : α) (pdcp : Served → List α) :
+    deliverDl served sdu pdcp served = pdcp served ++ [sdu] := by simp [deliverDl]
+
+theorem others_untouched {α : Type} (served b : Served) (h : b ≠ served) (sdu : α)
+    (pdcp : Served → List α) : deliverDl served sdu pdcp b = pdcp b := by simp [deliverDl, h]
+
+/-- An uplink PDCP PDU of the served bearer goes to this RLC entity unless a
+restriction of `moreThanOneRLC` or of `LogicalChannelConfig` forbids it. -/
 @[req "REQ-38331-6.3.2-407"]
-def submitsUplink (moreThanOneRlc restricted : Bool) : Bool := !(moreThanOneRlc && restricted)
+def submitsUplink (forbiddenByPdcp forbiddenByLogicalChannel : Bool) : Bool :=
+  !forbiddenByPdcp && !forbiddenByLogicalChannel
 
 /-- The sequence number length of a DRB changes only with reconfiguration with
 sync. -/
@@ -135,18 +186,27 @@ theorem sn_change_needs_sync (a b : Nat) (s : Bool) (h : snLengthValid a b s = t
 @[req "REQ-38331-6.3.2-411" "REQ-38331-6.3.2-413" "REQ-38331-6.3.2-414"]
 def timer (base : Nat) (extended : Option Nat) : Nat := extended.getD base
 
+/-- `t-RxDiscard` is not lower than the reassembly timer in use. -/
 @[req "REQ-38331-6.3.2-412"]
-def pollValid (retransmit reassembly : Nat) : Bool := decide (reassembly ≤ retransmit)
+def rxDiscardValid (rxDiscard reassembly : Nat) (reassemblyExt : Option Nat) : Bool :=
+  decide (reassemblyExt.getD reassembly ≤ rxDiscard)
 
 /-! ## Logical channels and scheduling requests -/
 
 @[req "REQ-38331-6.3.2-166"]
 def secondaryPriorityValid (secondary priority : Nat) : Bool := decide (secondary < priority)
 
-/-- Without an explicit list, no configured grant type 1 restriction. -/
+/-- A type 1 configured grant serves the logical channel only if type 1 grants
+are allowed for it and, when `allowedCG-List` is present, the list names it. -/
 @[req "REQ-38331-6.3.2-167"]
-def mayUseGrant (allowed : Option (List Nat)) (grant : Nat) : Bool :=
-  allowed.all (·.contains grant)
+def type1GrantAllowed (type1Allowed : Bool) (allowed : Option (List Nat)) (grant : Nat) : Bool :=
+  type1Allowed && allowed.all (·.contains grant)
+
+/-- Without `configuredGrantType1Allowed` the list names no type 1 grant.
+`type1` are the identities of the type 1 configurations. -/
+@[req "REQ-38331-6.3.2-167"]
+def allowedCgListValid (type1Allowed : Bool) (listed type1 : List Nat) : Bool :=
+  type1Allowed || listed.all fun g => !type1.contains g
 
 @[req "REQ-38331-6.3.2-168"]
 def logicalChannelGroup (base : Nat) (iab : Option Nat) : Nat := iab.getD base
@@ -159,9 +219,29 @@ structure SchedulingRequest where
 
 /-- The request is sent on the configured PUCCH resource at the slots matching
 periodicity and offset. -/
-@[req "REQ-38331-6.3.2-415" "REQ-38331-6.3.2-416" "REQ-38331-6.3.2-417"]
+@[req "REQ-38331-6.3.2-415" "REQ-38331-6.3.2-417"]
 def srOccasion (r : SchedulingRequest) (slot : Nat) : Option Nat :=
   if slot % r.periodicity == r.offset then some r.resource else none
+
+/-- A scheduling request periodicity, in symbols or in slots. The 7 symbol value
+means 6 symbols with extended cyclic prefix at 60 kHz. -/
+inductive SrPeriod where
+  | symbols (n : Nat)
+  | slots (n : Nat)
+  deriving Repr, DecidableEq
+
+/-- The periodicities that may be configured at each subcarrier spacing
+(in kHz). -/
+@[req "REQ-38331-6.3.2-416"]
+def srPeriods : Nat → List SrPeriod
+  | 15 => [.symbols 2, .symbols 7] ++ [1, 2, 4, 5, 8, 10, 16, 20, 40, 80].map .slots
+  | 30 => [.symbols 2, .symbols 7] ++ [1, 2, 4, 5, 8, 10, 16, 20, 40, 80, 160].map .slots
+  | 60 => [.symbols 2, .symbols 7] ++ [1, 2, 4, 8, 16, 20, 40, 80, 160, 320].map .slots
+  | 120 =>
+    [.symbols 2, .symbols 7] ++ [1, 2, 4, 5, 8, 10, 16, 40, 80, 160, 320, 640].map .slots
+  | 480 => [1, 2, 4, 8, 16, 40, 80, 160, 320, 640, 1280, 2560].map .slots
+  | 960 => [1, 2, 4, 8, 16, 40, 80, 160, 320, 640, 1280, 2560, 5120].map .slots
+  | _ => []
 
 /-- At most one SDAP configuration of a PDU session is the default one. -/
 @[req "REQ-38331-6.3.2-422"]
@@ -169,17 +249,23 @@ def oneDefaultPerSession (configs : List (Nat × Bool)) : Bool :=
   configs.all fun c =>
     decide ((configs.filter fun d => d.1 == c.1 && d.2).length ≤ 1)
 
-/-- All bearers of one key use the same algorithms. -/
-@[req "REQ-38331-6.3.2-429" "REQ-38331-6.3.2-430"]
-def sameAlgorithms (bearers : List Security) : Bool :=
-  bearers.all fun a => bearers.all fun b => a.secondaryKey != b.secondaryKey || a == b
+/-- All bearers of one key use the same ciphering algorithm. -/
+@[req "REQ-38331-6.3.2-429"]
+def sameCiphering (bearers : List Security) : Bool :=
+  bearers.all fun a => bearers.all fun b =>
+    a.secondaryKey != b.secondaryKey || a.algorithm.ciphering == b.algorithm.ciphering
 
-theorem same_key_same_algorithm (l : List Security) (h : sameAlgorithms l = true)
+/-- All bearers of one key use the same integrity protection algorithm. -/
+@[req "REQ-38331-6.3.2-430"]
+def sameIntegrity (bearers : List Security) : Bool :=
+  bearers.all fun a => bearers.all fun b =>
+    a.secondaryKey != b.secondaryKey || a.algorithm.integrity == b.algorithm.integrity
+
+theorem same_key_same_ciphering (l : List Security) (h : sameCiphering l = true)
     (a b : Security) (ha : a ∈ l) (hb : b ∈ l) (hk : a.secondaryKey = b.secondaryKey) :
-    a.algorithm = b.algorithm := by
+    a.algorithm.ciphering = b.algorithm.ciphering := by
   have := List.all_eq_true.mp (List.all_eq_true.mp h a ha) b hb
-  simp [hk] at this
-  rw [this]
+  simpa [hk] using this
 
 /-! ## Discontinuous reception -/
 
@@ -205,15 +291,35 @@ theorem long_start_is_short_start (long short t : Nat) (h : cyclesValid long sho
 
 /-! ## Power headroom and maximum power -/
 
-structure PhrReport where
-  mpeReport : Bool
-  multipleEntry : Bool
-  type2OfOtherMac : Bool
-  twoReports : Bool
+/-- The `PHR-Config` fields that shape the report. -/
+structure PhrConfig where
+  mpeReportingFr2 : Bool
+  multiplePhr : Bool
+  type2OtherCell : Bool
+  twoPhrMode : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-279" "REQ-38331-6.3.2-280" "REQ-38331-6.3.2-281" "REQ-38331-6.3.2-282"]
-def phrFormat (mpe multiple type2 two : Bool) : PhrReport := ⟨mpe, multiple, type2, two⟩
+/-- The MPE P-MPR goes into the PHR MAC CE of an FR2 cell when configured. -/
+@[req "REQ-38331-6.3.2-279"]
+def reportsMpe (c : PhrConfig) (fr2 : Bool) : Bool := c.mpeReportingFr2 && fr2
+
+inductive PhrCe where
+  | singleEntry
+  | multipleEntry
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-6.3.2-280"]
+def phrCe (c : PhrConfig) : PhrCe := if c.multiplePhr then .multipleEntry else .singleEntry
+
+/-- The cells for which a type 2 power headroom is reported: the SpCell of the
+other MAC entity, when configured. -/
+@[req "REQ-38331-6.3.2-281"]
+def type2Cells (c : PhrConfig) (otherSpCell : Nat) : List Nat :=
+  if c.type2OtherCell then [otherSpCell] else []
+
+/-- With two PHR mode one headroom per SRS resource set is reported. -/
+@[req "REQ-38331-6.3.2-282"]
+def phrSrsSets (c : PhrConfig) : List Nat := if c.twoPhrMode then [0, 1] else [0]
 
 /-- The maximum transmit power is the smallest of the configured limits. -/
 @[req "REQ-38331-6.3.2-284" "REQ-38331-6.3.2-285" "REQ-38331-6.3.2-286" "REQ-38331-6.3.2-287"]
@@ -239,32 +345,71 @@ beam failure recovery. -/
 def candidateBeams (threshold : Int) (beams : List (Nat × Int)) : List Nat :=
   (beams.filter fun b => decide (b.2 > threshold)).map (·.1)
 
-@[req "REQ-38331-6.3.2-004" "REQ-38331-6.3.2-005" "REQ-38331-6.3.2-006"]
+@[req "REQ-38331-6.3.2-004" "REQ-38331-6.3.2-005"]
 def bfrOccasions (sbfdSecond sbfdAware : Bool) (first second : List Nat) : List Nat :=
   if sbfdSecond && sbfdAware then second else first
 
-structure PucchPlacement where
-  /-- Cells of the PUCCH group with `PUCCH-Config`, with whether they are TDD
-  and on the normal uplink. -/
-  cells : List (Bool × Bool)
-  /-- PUCCH SCells besides the SpCell. -/
-  pucchSCells : Nat
-  deriving Repr
+/-- The dedicated CSI-RS resources of beam failure recovery: CSI-RS identity and
+its `ra-OccasionList`. The occasions used for contention free random access are
+those of the CSI-RS of the selected beam. -/
+@[req "REQ-38331-6.3.2-006"]
+def csiRsBfrOccasions (resources : List (Nat × List Nat)) (selected : Nat) :
+    Option (List Nat) :=
+  resources.lookup selected
 
-/-- At most one additional PUCCH SCell; with cell switching two TDD cells on
-the normal uplink. -/
-@[req "REQ-38331-6.3.2-027" "REQ-38331-6.3.2-028" "REQ-38331-6.3.2-029" "REQ-38331-6.3.2-030"]
-def PucchPlacement.Valid (p : PucchPlacement) (switching : Bool) : Bool :=
-  decide (p.pucchSCells ≤ 1)
-    && (!switching || decide ((p.cells.filter fun c => c.1 && c.2).length = 2))
+/-- The dedicated SSB resources: SSB index and its preamble index. The preamble
+used is that of the selected SSB. -/
+@[req "REQ-38331-6.3.2-007"]
+def ssbBfrPreamble (resources : List (Nat × Nat)) (selected : Nat) : Option Nat :=
+  resources.lookup selected
 
-/-- Configured grants and PUCCH may be released or moved by the network. -/
-@[req "REQ-38331-6.3.2-024" "REQ-38331-6.3.2-025" "REQ-38331-6.3.2-026"]
+/-- A serving cell of a PUCCH group that has `PUCCH-Config`. -/
+structure PucchCell where
+  isSpCell : Bool
+  tdd : Bool
+  onNormalUl : Bool
+  deriving Repr, DecidableEq
+
+/-- A cell group has at most one PUCCH SCell. -/
+@[req "REQ-38331-6.3.2-027"]
+def pucchSCellsValid (pucchSCells : List Nat) : Bool := decide (pucchSCells.length ≤ 1)
+
+/-- With PUCCH cell switching the group has two TDD cells with `PUCCH-Config`
+on their normal uplink: the SpCell and one SCell in the group of the SpCell, two
+SCells in the other group. -/
+@[req "REQ-38331-6.3.2-028" "REQ-38331-6.3.2-029" "REQ-38331-6.3.2-030"]
+def switchingGroupValid (groupOfSpCell : Bool) (cells : List PucchCell) : Bool :=
+  decide (cells.length = 2) && cells.all (fun c => c.tdd && c.onNormalUl)
+    && decide ((cells.filter (·.isSpCell)).length = if groupOfSpCell then 1 else 0)
+
+/-- A configured grant is for the normal or the supplementary uplink; type 1
+not for both at a time. -/
+@[req "REQ-38331-6.3.2-024"]
 def configuredGrantCarriers (type1Ul type1Sul : Bool) : Bool := !(type1Ul && type1Sul)
 
+inductive PucchChange where
+  | add
+  | remove
+  | modify
+  deriving Repr, DecidableEq
+
+structure PucchReconfiguration where
+  bwpSetup : Bool
+  isSpCell : Bool
+  isPucchSCell : Bool
+  withSync : Bool
+  scellReleaseAndAdd : Bool
+  deriving Repr, DecidableEq
+
+/-- `pucch-Config` is added when the BWP is set up, or added and removed with a
+reconfiguration with sync (SpCell or PUCCH SCell) or with release and add of the
+PUCCH SCell. Otherwise it is only modified. -/
 @[req "REQ-38331-6.3.2-031" "REQ-38331-6.3.2-032"]
-def pucchMayMove (withSync scellReleaseAdd setupBwp : Bool) : Bool :=
-  withSync || scellReleaseAdd || setupBwp
+def pucchChangeAllowed (r : PucchReconfiguration) : PucchChange → Bool
+  | .modify => true
+  | .add | .remove =>
+    r.bwpSetup || (r.withSync && (r.isSpCell || r.isPucchSCell))
+      || (r.isPucchSCell && r.scellReleaseAndAdd)
 
 @[req "REQ-38331-6.3.2-033"]
 def mayMuteOutsideSbfd (configured sbfdConfigured : Bool) : Bool := configured && sbfdConfigured

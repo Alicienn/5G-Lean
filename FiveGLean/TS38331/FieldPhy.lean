@@ -43,25 +43,16 @@ theorem decode_encode_short (s l : Nat) (hl : 1 ≤ l) (hs : l - 1 ≤ 137) (h :
   have : l - 1 + 1 = l := by omega
   rw [this]
 
-@[req "REQ-38331-6.3.2-010"]
-def addBwp (configured : List Nat) (id : Nat) : List Nat :=
-  if configured.contains id then configured else id :: configured
-
+/-- With a 12 or 20 resource block transmission bandwidth: the
+`carrierBandwidth` that the network configures, and the bandwidth that the UE
+uses. -/
 @[req "REQ-38331-6.3.2-418"]
-def carrierFor12Or20 (twelve : Bool) : Nat := if twelve then 15 else 20
+def reducedBandwidth (twelve : Bool) : Nat × Nat := if twelve then (15, 12) else (25, 20)
 
 /-! ## Downlink dedicated and common -/
 
-@[req "REQ-38331-6.3.2-012" "REQ-38331-6.3.2-013"]
-def gapActivation (preconfigured networkControlled : Bool) : Option Bool :=
-  if preconfigured then some networkControlled else none
-
-/-- SPS configurations are released at any time; at most eight failure
-detection resources for cell and beam link failure. -/
-@[req "REQ-38331-6.3.2-014" "REQ-38331-6.3.2-015"]
-def releaseSps (configured released : List Nat) : List Nat :=
-  configured.filter fun i => !released.contains i
-
+/-- At most eight failure detection resources for cell and beam link
+failure. -/
 @[req "REQ-38331-6.3.2-016"]
 def failureDetectionValid (resources : Nat) : Bool := decide (resources ≤ 8)
 
@@ -70,15 +61,24 @@ def spsSettings (table : Nat) (lowSe : Bool) (lowSeTable harq : Nat) (extended :
     Nat × Nat :=
   (if lowSe then lowSeTable else table, extended.getD harq)
 
-/-- The prioritisation flag chooses which of the two RA prioritisations
-applies. -/
+/-- `enableRA-PrioritizationForSlicing` chooses which of the two random access
+prioritisations applies. -/
 @[req "REQ-38331-6.3.2-018" "REQ-38331-6.3.2-019" "REQ-38331-6.3.2-020"]
-def prioritisation {α : Type} (override : Option Bool) (slicing accessIdentity : α) : α :=
-  if override == some true then slicing else accessIdentity
+def prioritisation {α : Type} (slicingOverrides : Bool) (slicing accessIdentity : α) : α :=
+  if slicingOverrides then slicing else accessIdentity
 
-@[req "REQ-38331-6.3.2-017" "REQ-38331-6.3.2-021" "REQ-38331-6.3.2-022" "REQ-38331-6.3.2-023"]
+/-- The MCS indices and repetition numbers for Msg3 repetition, with the values
+that apply when the fields are absent. -/
+@[req "REQ-38331-6.3.2-021" "REQ-38331-6.3.2-022"]
 def msg3Repetition (mcs repetitions : Option (List Nat)) : List Nat × List Nat :=
   (mcs.getD [0, 1, 2, 3, 4, 5, 6, 7], repetitions.getD [1, 2, 3, 4])
+
+/-- A UE indicated to use SBFD random access for CFRA derives the second PRACH
+occasions from `sbfd-RACH-Config`. -/
+@[req "REQ-38331-6.3.2-023"]
+def secondPrachOccasions {α : Type} (indicatedSbfdCfra : Bool) (sbfdRachConfig : Option α) :
+    Option α :=
+  if indicatedSbfdCfra then sbfdRachConfig else none
 
 /-- The number of paging occasions mapping to one PEI is a multiple of Ns when
 larger. -/
@@ -109,18 +109,29 @@ same order. -/
 @[req "REQ-38331-6.3.2-145" "REQ-38331-6.3.2-150"]
 def bandListsValid (base extended : List Nat) : Bool := base.length == extended.length
 
-/-- The NS values of the uplink carriers. -/
+structure UlCarrierNs where
+  /-- NS_55 or NS_57 is applicable for this carrier. -/
+  applicable : Bool
+  ns : Nat
+  deriving Repr, DecidableEq
+
+/-- Band n77: when NS_55 or NS_57 applies for some uplink carrier, such a carrier
+is configured with NS_55, NS_57 or NS_01 and the others with NS_01. -/
 @[req "REQ-38331-6.3.2-146"]
-def nsValid (applicable : Bool) (ns : List Nat) : Bool :=
-  !applicable || ns.all fun n => n == 55 || n == 57 || n == 1
+def nsValid (carriers : List UlCarrierNs) : Bool :=
+  !carriers.any (·.applicable)
+    || carriers.all fun c => if c.applicable then [55, 57, 1].contains c.ns else c.ns == 1
 
 /-- The first listed band that the UE supports. -/
 @[req "REQ-38331-6.3.2-149" "REQ-38331-6.3.2-151"]
 def bandFor (listed supported : List Nat) : Option Nat := listed.find? supported.contains
 
+/-- The maximum power on a serving cell: in FR2 that of the RF requirements,
+`p-Max` being ignored; in FR1 also limited by `p-Max` and by `p-NR-FR1` and
+`p-UE-FR1`. -/
 @[req "REQ-38331-6.3.2-147" "REQ-38331-6.3.2-148" "REQ-38331-6.3.2-152"]
-def maximumPower (fr2 : Bool) (pMax : Option Int) (rfLimit : Int) (others : List Int) : Int :=
-  others.foldl min (if fr2 then rfLimit else (pMax.map (min rfLimit)).getD rfLimit)
+def maximumPower (fr2 : Bool) (pMax : Option Int) (rfLimit : Int) (fr1Limits : List Int) : Int :=
+  if fr2 then rfLimit else fr1Limits.foldl min ((pMax.map (min rfLimit)).getD rfLimit)
 
 /-- In FR2 `p-Max` has no effect. -/
 theorem fr2_ignores_pmax (p q : Option Int) (l : Int) (o : List Int) :
@@ -147,27 +158,51 @@ theorem ta_changes_not_notified :
     countsForSiChange .taCommonDrift = false ∧ countsForSiChange .taCommonDriftVariant = false :=
   ⟨rfl, rfl⟩
 
+/-- The UE may include a TA report in a CG-SDT procedure when `ta-Report` is
+configured. -/
 @[req "REQ-38331-6.3.2-234"]
-def taReportInSdt (configured cgSdt : Bool) : Bool := configured && cgSdt
+def mayIncludeTaReport (configured cgSdt : Bool) : Bool := configured && cgSdt
 
 /-! ## PDCCH and search spaces -/
 
-@[req "REQ-38331-6.3.2-247" "REQ-38331-6.3.2-248" "REQ-38331-6.3.2-249"]
-def additionalCoreset (configured : Bool) (coreset : Nat) : Option Nat :=
-  if configured then some coreset else none
+/-- The state of an (e)RedCap UE that is not connected, as far as paging
+matters. -/
+structure RedCapState where
+  idle : Bool
+  sdtOngoing : Bool := false
+  t319aRunning : Bool := false
+  cgSdtSelected : Bool := false
+  extendedCgSdtPeriodicity : Bool := false
+  deriving Repr, DecidableEq
 
-/-- An (e)RedCap UE uses the search spaces of the initial BWP when it holds the
-CD-SSB and CORESET#0. -/
-@[req "REQ-38331-6.3.2-250" "REQ-38331-6.3.2-251" "REQ-38331-6.3.2-252" "REQ-38331-6.3.2-253"]
-def initialBwpSearch (containsCdSsbAndCoreset0 : Bool) (space : Nat) : Option Nat :=
-  if containsCdSsbAndCoreset0 then some space else none
+/-- When the RedCap initial BWP lacks the CD-SSB and CORESET#0, whether the UE
+has to monitor paging in the initial BWP that includes CORESET#0. -/
+@[req "REQ-38331-6.3.2-248" "REQ-38331-6.3.2-249"]
+def monitorsPagingInInitialBwp (redCapBwpHasCdSsbAndCoreset0 : Bool) (s : RedCapState) : Bool :=
+  !redCapBwpHasCdSsbAndCoreset0 &&
+    (if s.sdtOngoing then
+      !s.idle && !s.t319aRunning && s.cgSdtSelected && s.extendedCgSdtPeriodicity
+    else true)
+
+inductive DlBwp where
+  | redCapInitial
+  | initial
+  deriving Repr, DecidableEq
+
+/-- The BWP where an (e)RedCap UE that is not connected receives MCCH, MTCH,
+other system information and SIB1: the initial BWP when the RedCap one lacks the
+CD-SSB or CORESET#0. -/
+@[req "REQ-38331-6.3.2-250" "REQ-38331-6.3.2-251" "REQ-38331-6.3.2-252"
+  "REQ-38331-6.3.2-253"]
+def broadcastBwp (redCapBwpHasCdSsbAndCoreset0 : Bool) : DlBwp :=
+  if redCapBwpHasCdSsbAndCoreset0 then .redCapInitial else .initial
 
 @[req "REQ-38331-6.3.2-423"]
 def coresetId (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
 
 /-- With extended cyclic prefix the last two bits of the symbol bitmap are
 ignored. -/
-@[req "REQ-38331-6.3.2-424" "REQ-38331-6.3.2-425"]
+@[req "REQ-38331-6.3.2-425"]
 def symbolBitmap (extendedCp : Bool) (bits : List Bool) : List Bool :=
   if extendedCp then bits.take (bits.length - 2) else bits
 
@@ -196,8 +231,13 @@ theorem repetition_same_set (a b : SearchSpaceSet) (h : repetitionValid a b = tr
 
 /-! ## PUCCH -/
 
-@[req "REQ-38331-6.3.2-290" "REQ-38331-6.3.2-294"]
+@[req "REQ-38331-6.3.2-290"]
 def dlDataToUlAck (base : List Nat) (extended : Option (List Nat)) : List Nat := extended.getD base
+
+/-- `nrofPRBs` of PUCCH format 3 is ignored with `format-v1610`. -/
+@[req "REQ-38331-6.3.2-294"]
+def format3Prbs (nrofPrbs : Nat) (formatV1610Configured : Bool) : Option Nat :=
+  if formatV1610Configured then none else some nrofPrbs
 
 /-- The two spatial settings of a repeated resource alternate cyclically or in
 two halves. -/
@@ -208,11 +248,6 @@ def spatialIndex (cyclical : Bool) (repetition : Nat) : Nat :=
 theorem spatial_two (c : Bool) (r : Nat) : spatialIndex c r < 2 := by
   unfold spatialIndex
   split <;> omega
-
-/-- The two spatial relation lists form one. -/
-@[req "REQ-38331-6.3.2-293"]
-def spatialRelations (list listSizeExt : List (Nat × Nat)) : List (Nat × Nat) :=
-  list ++ listSizeExt
 
 @[req "REQ-38331-6.3.2-295"]
 def interlaceValid (interlace0 interlace1 : Nat) : Bool :=
@@ -226,21 +261,28 @@ def resourceSetValid (resources payload maxPayload : Nat) : Bool :=
 /-! ## PUSCH -/
 
 structure DmRs where
+  dmrsType : Nat
+  additionalPosition : Nat
+  maxLength : Nat
+  /-- The other fields of the DM-RS configuration. -/
   others : Nat
   deriving Repr, DecidableEq
 
+/-- The DM-RS configurations of mapping types A and B differ at most in
+`dmrs-Type`, `dmrs-AdditionalPosition` and `maxLength`. -/
 @[req "REQ-38331-6.3.2-303" "REQ-38331-6.3.2-304"]
-def mappingTypesConsistent (a b : DmRs) : Bool := a == b
+def mappingTypesConsistent (a b : DmRs) : Bool := a.others == b.others
 
 @[req "REQ-38331-6.3.2-306" "REQ-38331-6.3.2-307"]
 def puschMcsTable (transformPrecoding : Bool) (table : Nat) (precoded : Option Nat) : Nat :=
   if transformPrecoding then precoded.getD 64 else table
 
-/-- Bits of the DCI format 0_2 fields: absent priority indicator and semi
-static beta offsets take none. -/
+/-- Bits of the priority indicator and beta offset indicator fields of DCI: an
+absent priority indicator and semi static beta offsets take none, dynamic ones
+one or two. -/
 @[req "REQ-38331-6.3.2-308" "REQ-38331-6.3.2-309" "REQ-38331-6.3.2-310"]
-def betaOffsetBits (priorityPresent dynamic : Bool) (configured : Nat) : Nat × Nat :=
-  (if priorityPresent then 1 else 0, if dynamic then configured else 0)
+def betaOffsetBits (priorityPresent dynamic twoBits : Bool) : Nat × Nat :=
+  (if priorityPresent then 1 else 0, if dynamic then (if twoBits then 2 else 1) else 0)
 
 /-! ## SRS -/
 
@@ -254,9 +296,17 @@ inductive SrsMapping where
   | r17
   deriving Repr, DecidableEq
 
+/-- The resource mapping that applies: a release suffixed field replaces the one
+without suffix. -/
 @[req "REQ-38331-6.3.2-503" "REQ-38331-6.3.2-504"]
 def srsResourceMapping (r16 r17 : Bool) : SrsMapping :=
   if r17 && !r16 then .r17 else if r16 then .r16 else .base
+
+/-- With `resourceMapping-r17`, `resourceMapping-r16` is absent and the number of
+symbols is a multiple of the repetition factor. -/
+@[req "REQ-38331-6.3.2-504"]
+def srsR17Valid (r16 r17 : Bool) (nrofSymbols repetitionFactor : Nat) : Bool :=
+  !r17 || (!r16 && nrofSymbols % repetitionFactor == 0)
 
 @[req "REQ-38331-6.3.2-506" "REQ-38331-6.3.2-507"]
 def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : Bool :=
@@ -268,5 +318,6 @@ def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : B
 #guard decodeRiv (encodeRiv 5 260) = (5, 260)
 #guard searchSpaceIdValid 1
 #guard epreValid false false 0 3
+#guard maximumPower false (some 20) 23 [21] = 20
 
 end FiveGLean.TS38331.FieldPhy

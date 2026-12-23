@@ -67,25 +67,48 @@ theorem nonOverlapping_of_covering (ps qs : List CrsPattern) (h : pairwiseCoveri
 
 /-! ## Joint tables for multi-cell scheduling -/
 
-/-- One joint table and the number of co-scheduled cells that its rows must
-index: the cells of the scheduled cell list that have the feature
-configured. -/
+/-- One joint table with the cells of the scheduled cell list, in order, each
+with whether it has the feature of the table configured on some bandwidth
+part. -/
 structure JointTable where
   rows : List (List Nat)
-  cells : Nat
+  scheduled : List (Nat × Bool)
   deriving Repr
 
-@[req "REQ-38331-6.3.2-465" "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467"]
-def JointTable.Valid (t : JointTable) : Bool := t.rows.all (·.length == t.cells)
+/-- The cells that a row of the table has an entry for, in order. -/
+def JointTable.cells (t : JointTable) : List Nat := (t.scheduled.filter (·.2)).map (·.1)
 
-/-- The rate matching, SRS request and TCI tables of DCI format 1_3 and 0_3
-follow the rule of `JointTable.Valid`; the TDRA and ZP-CSI-RS tables too. -/
-@[req "REQ-38331-6.3.2-468" "REQ-38331-6.3.2-469" "REQ-38331-6.3.2-470"]
-def tablesValid (ts : List JointTable) : Bool := ts.all JointTable.Valid
+/-- A row of a joint table of rate matching, SRS request, TCI or ZP CSI-RS
+triggers has one entry per cell that the table indexes. -/
+@[req "REQ-38331-6.3.2-465" "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467"
+  "REQ-38331-6.3.2-470"]
+def JointTable.Valid (t : JointTable) : Bool := t.rows.all (·.length == t.cells.length)
 
-/-- Every row of a valid table has one entry per co-scheduled cell. -/
+/-- The entry of a row for a cell: entries follow the order of the cells. -/
+@[req "REQ-38331-6.3.2-465" "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467"
+  "REQ-38331-6.3.2-470"]
+def JointTable.entryFor (t : JointTable) (row : List Nat) (cell : Nat) : Option Nat :=
+  row[t.cells.idxOf cell]?
+
+/-- The bandwidth parts that a row of a joint TDRA table has an index for: cell
+by cell in the order of the list, by increasing BWP identity within a cell. -/
+def tdraSlots (cells : List (Nat × List Nat)) : List (Nat × Nat) :=
+  cells.flatMap fun (cell, bwps) => (bwps.mergeSort (· ≤ ·)).map (cell, ·)
+
+/-- A row of a joint TDRA table has as many indices as there are bandwidth parts
+that the DCI can schedule over all listed cells. -/
+@[req "REQ-38331-6.3.2-468" "REQ-38331-6.3.2-469"]
+def tdraTableValid (rows : List (List Nat)) (cells : List (Nat × List Nat)) : Bool :=
+  rows.all (·.length == (tdraSlots cells).length)
+
+/-- The index of a row for a bandwidth part of a cell. -/
+@[req "REQ-38331-6.3.2-468" "REQ-38331-6.3.2-469"]
+def tdraIndexFor (cells : List (Nat × List Nat)) (row : List Nat) (cell bwp : Nat) : Option Nat :=
+  row[(tdraSlots cells).idxOf (cell, bwp)]?
+
+/-- Every row of a valid table has one entry per indexed cell. -/
 theorem row_length (t : JointTable) (h : t.Valid = true) :
-    ∀ row ∈ t.rows, row.length = t.cells := by
+    ∀ row ∈ t.rows, row.length = t.cells.length := by
   intro row hr
   simpa using List.all_eq_true.mp h row hr
 
@@ -151,7 +174,7 @@ def crsValid (c : ServingCellDedicated) : Bool :=
 /-- Everything the network must respect. -/
 def ServingCellDedicated.Valid (common : CommonInfo) (c : ServingCellDedicated) : Bool :=
   crossCarrierValid c && uplinkValid common c && sfnValid c && dormantValid c && crsValid c
-    && tablesValid c.jointTables
+    && c.jointTables.all JointTable.Valid
 
 /-- A valid configuration never adds and releases cross carrier scheduling at
 once. -/
@@ -170,11 +193,14 @@ structure Stored where
   crossCarrierScheduling : Bool := false
   uplinkConfig : Bool := false
   supplementaryUplink : Bool := false
+  /-- `supplementaryUplinkConfig` of the common configuration. -/
+  supplementaryUplinkCommon : Bool := false
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-6.3.2-434" "REQ-38331-6.3.2-457"]
 def applyReleases (s : Stored) (c : ServingCellDedicated) : Stored :=
-  { crossCarrierScheduling :=
+  { s with
+    crossCarrierScheduling :=
       !c.crossCarrierSchedulingRelease && (s.crossCarrierScheduling || c.crossCarrierScheduling),
     uplinkConfig := s.uplinkConfig || c.uplinkConfig,
     supplementaryUplink :=
@@ -185,53 +211,90 @@ theorem released_is_gone (s : Stored) (c : ServingCellDedicated) :
       (c.supplementaryUplinkRelease = true → (applyReleases s c).supplementaryUplink = false) := by
   constructor <;> intro h <;> simp [applyReleases, h]
 
-/-- Behaviour switched on by the presence of a flag. -/
-structure Flags where
-  energyDetectionThreshold : Option Int := none
-  channelAccessFr22 : Bool := false
-  rel16DefaultTciPerPool : Bool := false
-  rel16TwoDefaultTci : Bool := false
-  pathlossOfSpCell : Bool := true
-  overlappingCrsMonitoring : Bool := false
+/-- The energy detection threshold that the UE uses to share its channel
+occupancy with the gNB is at most the configured one. -/
+@[req "REQ-38331-6.3.2-432"]
+def cotSharingThreshold (ueThreshold configuredMaximum : Int) : Int :=
+  min ueThreshold configuredMaximum
+
+/-- The channel access procedures of TS 37.213. -/
+inductive AccessProcedure where
+  /-- Clause 4.3, semi-static channel occupancy. -/
+  | semiStatic
+  /-- Clauses 4.1 and 4.2. -/
+  | dynamic
+  /-- Clause 4.4, FR2-2. -/
+  | fr22
   deriving Repr, DecidableEq
 
-structure Behaviour where
-  maxEnergyThreshold : Option Int
-  channelAccess : Bool
-  defaultTciRel16 : Bool × Bool
-  pathlossCell : CellRole
-  monitorOverCrs : Bool
-  deriving Repr, DecidableEq
+/-- `channelAccessMode2` present: the FR2-2 procedure; absent: none. -/
+@[req "REQ-38331-6.3.2-433" "REQ-38331-6.3.2-473" "REQ-38331-6.3.2-474"]
+def fr22Access (channelAccessMode2 : Bool) : Option AccessProcedure :=
+  if channelAccessMode2 then some .fr22 else none
 
-@[req "REQ-38331-6.3.2-432" "REQ-38331-6.3.2-433" "REQ-38331-6.3.2-437" "REQ-38331-6.3.2-438"]
-def behaviour (f : Flags) : Behaviour :=
-  { maxEnergyThreshold := f.energyDetectionThreshold,
-    channelAccess := f.channelAccessFr22,
-    defaultTciRel16 := (f.rel16DefaultTciPerPool, f.rel16TwoDefaultTci),
-    pathlossCell := if f.pathlossOfSpCell then .spCell else .sCell,
-    monitorOverCrs := f.overlappingCrsMonitoring }
+@[req "REQ-38331-6.3.2-486" "REQ-38331-6.3.2-487"]
+theorem fr22_access_follows_presence (present : Bool) :
+    fr22Access present = (if present then some .fr22 else none) := rfl
 
-/-- The pathloss reference cell and the monitoring over LTE CRS follow their
-flags. -/
-@[req "REQ-38331-6.3.2-450" "REQ-38331-6.3.2-451"]
-theorem pathloss_and_crs (f : Flags) :
-    (behaviour f).pathlossCell = (if f.pathlossOfSpCell then .spCell else .sCell) ∧
-      (behaviour f).monitorOverCrs = f.overlappingCrsMonitoring := ⟨rfl, rfl⟩
+/-- With two CORESET pools, the Release 16 default TCI state per pool is followed
+when the field is present. -/
+@[req "REQ-38331-6.3.2-437"]
+def rel16DefaultTciPerPool (present twoCoresetPools : Bool) : Bool := present && twoCoresetPools
 
-/-- The patterns to rate match around, and the ignored field of
-`REQ-38331-6.3.2-436` never changes them. -/
-@[req "REQ-38331-6.3.2-436" "REQ-38331-6.3.2-439" "REQ-38331-6.3.2-441" "REQ-38331-6.3.2-443"]
-def rateMatchPatterns (c : ServingCellDedicated) (pool1 : Bool) : List CrsPattern :=
-  if pool1 then c.lteCrs2 else c.lteCrs1
+/-- With a TCI codepoint mapped to two states, the Release 16 two default states
+for PDSCH are followed when the field is present. -/
+@[req "REQ-38331-6.3.2-438"]
+def rel16TwoDefaultTci (present codepointWithTwoStates : Bool) : Bool :=
+  present && codepointWithTwoStates
 
-@[req "REQ-38331-6.3.2-445" "REQ-38331-6.3.2-449"]
-def additionalPatterns (c : ServingCellDedicated) : List CrsPattern := c.lteCrs3 ++ c.lteCrs4
+@[req "REQ-38331-6.3.2-450"]
+def pathlossReferenceCell (linkedToSpCell : Bool) (spCell thisSCell : Nat) : Nat :=
+  if linkedToSpCell then spCell else thisSCell
+
+/-- A PDCCH candidate that overlaps LTE CRS is monitored when the field is
+present. -/
+@[req "REQ-38331-6.3.2-451"]
+def monitorsCandidate (overlapsLteCrs fieldPresent : Bool) : Bool := !overlapsLteCrs || fieldPresent
+
+/-- Two CRS pattern lists of TS 38.214 clause 5.1.4.2: one per CORESET pool
+when split per pool and both are configured, otherwise both together. -/
+def crsListPair (perPool dciFromPool1 : Bool) (first second : List CrsPattern) :
+    List CrsPattern :=
+  if perPool && !first.isEmpty && !second.isEmpty then
+    (if dciFromPool1 then second else first)
+  else first ++ second
+
+/-- The LTE CRS patterns around which PDSCH is rate matched: lists 1 and 2,
+lists 3 and 4, and `lte-CRS-ToMatchAround`. `perPool` says that there are two
+CORESET pools and `crs-RateMatch-PerCORESETPoolIndex` is configured. -/
+@[req "REQ-38331-6.3.2-439" "REQ-38331-6.3.2-441" "REQ-38331-6.3.2-443"
+  "REQ-38331-6.3.2-445"]
+def rateMatchedCrs (c : ServingCellDedicated) (toMatchAround : Option CrsPattern)
+    (perPool dciFromPool1 : Bool) : List CrsPattern :=
+  crsListPair perPool dciFromPool1 c.lteCrs1 c.lteCrs2
+    ++ crsListPair perPool dciFromPool1 c.lteCrs3 c.lteCrs4 ++ toMatchAround.toList
+
+@[req "REQ-38331-6.3.2-449" "REQ-38331-6.3.2-477"]
+theorem match_around_pattern_rate_matched (c : ServingCellDedicated) (p : CrsPattern)
+    (perPool pool1 : Bool) : p ∈ rateMatchedCrs c (some p) perPool pool1 := by
+  simp [rateMatchedCrs]
+
+/-- A resource element is left out of PDSCH when a pattern of the dedicated or
+common `rateMatchPatternToAddModList` contains it. -/
+@[req "REQ-38331-6.3.2-452" "REQ-38331-6.3.2-479"]
+def rateMatchedAround (dedicated common : List (List Nat)) (resourceElement : Nat) : Bool :=
+  (dedicated ++ common).any (·.contains resourceElement)
 
 /-- Rate match patterns with the same identity in the dedicated or common
 configuration and in SIB20 or on MCCH are identical. -/
-@[req "REQ-38331-6.3.2-452" "REQ-38331-6.3.2-453" "REQ-38331-6.3.2-479" "REQ-38331-6.3.2-480"]
+@[req "REQ-38331-6.3.2-453" "REQ-38331-6.3.2-480"]
 def consistentRateMatch (own broadcast : List (Nat × Nat)) : Bool :=
   own.all fun p => broadcast.all fun q => p.1 != q.1 || p.2 == q.2
+
+/-- The number of configured rate match patterns: a shared one counts once. -/
+@[req "REQ-38331-6.3.2-453" "REQ-38331-6.3.2-480"]
+def rateMatchPatternCount (own broadcast : List (Nat × Nat)) : Nat :=
+  ((own ++ broadcast).map (·.1)).eraseDups.length
 
 theorem same_id_same_pattern (own bc : List (Nat × Nat)) (h : consistentRateMatch own bc = true)
     (p q : Nat × Nat) (hp : p ∈ own) (hq : q ∈ bc) (hid : p.1 = q.1) : p.2 = q.2 := by
@@ -265,21 +328,17 @@ def monitoringRs (bfdAndRlm : Bool) (configured : List Nat) (use : TciUse) : Lis
 
 /-! ## Common configuration -/
 
-inductive ChannelAccess where
+inductive AccessMode where
   | semiStatic
   | dynamic
-  | none
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-471" "REQ-38331-6.3.2-472" "REQ-38331-6.3.2-473" "REQ-38331-6.3.2-474"]
-def channelAccess (mode : Option Bool) : ChannelAccess :=
-  match mode with
-  | some true => .semiStatic
-  | some false => .dynamic
-  | .none => .none
-
-@[req "REQ-38331-6.3.2-484" "REQ-38331-6.3.2-485" "REQ-38331-6.3.2-486" "REQ-38331-6.3.2-487"]
-def channelAccessSib := channelAccess
+/-- The procedure that `channelAccessMode` asks for. -/
+@[req "REQ-38331-6.3.2-471" "REQ-38331-6.3.2-472" "REQ-38331-6.3.2-484"
+  "REQ-38331-6.3.2-485"]
+def procedureOfMode : AccessMode → AccessProcedure
+  | .semiStatic => .semiStatic
+  | .dynamic => .dynamic
 
 /-- Common parameters repeat those of the MIB and SIB1, except the CORESET#0
 and search space 0 that may be configured apart. -/
@@ -288,48 +347,51 @@ def commonMatchesBroadcast (common broadcast : List (String × Nat)) : Bool :=
   common.all fun p =>
     p.1 = "controlResourceSetZero" || p.1 = "searchSpaceZero" || broadcast.contains p
 
-/-- Among the preamble sets that fit a feature, the one with the highest
-priority is used. -/
+/-- Among the preamble sets that a feature maps to, the one of highest priority,
+the lowest value, is used. -/
 @[req "REQ-38331-6.3.2-476"]
 def preferredPreambles (priority : Nat → Nat) : List Nat → Option Nat
-  | [] => .none
+  | [] => none
   | f :: rest =>
     match preferredPreambles priority rest with
-    | some g => some (if priority f < priority g then g else f)
-    | .none => some f
+    | some g => some (if priority g < priority f then g else f)
+    | none => some f
 
-@[req "REQ-38331-6.3.2-477"]
-def commonCrsPattern (p : Option CrsPattern) : List CrsPattern := p.toList
+/-- With `ra-ChannelAccess`, msg1 or msgA is sent only after the channel access
+procedure succeeded. -/
+@[req "REQ-38331-6.3.2-478" "REQ-38331-6.3.2-489"]
+def preambleMayBeSent (raChannelAccess channelAccessSucceeded : Bool) : Bool :=
+  !raChannelAccess || channelAccessSucceeded
 
-@[req "REQ-38331-6.3.2-478"]
-def lbtBeforeRach (fr22ChannelAccessForRach : Bool) : ChannelAccess :=
-  if fr22ChannelAccessForRach then .dynamic else .none
-
-/-- With the field present, channel access is applied before msg1. -/
-@[req "REQ-38331-6.3.2-489"]
-theorem lbt_when_present : lbtBeforeRach true = .dynamic := rfl
-
-/-- Candidate SS/PBCH blocks of the discovery burst transmission window for a
-block index, with shared spectrum (`q` is the number of positions). -/
+/-- With shared spectrum, the candidate SS/PBCH blocks of the discovery burst
+transmission window that may be sent: candidate `i` stands for SS/PBCH block
+index `i % q`, sent if that bit of `ssb-PositionsInBurst` is set. -/
 @[req "REQ-38331-6.3.2-481" "REQ-38331-6.3.2-482"]
-def candidateBlocks (q candidates k : Nat) : List Nat :=
-  (List.range candidates).filter fun i => i % q == k
+def candidateBlocks (positionsInBurst : List Bool) (q candidates : Nat) : List Nat :=
+  (List.range candidates).filter fun i => positionsInBurst[i % q]? == some true
 
-theorem candidate_index (q n k : Nat) : ∀ i ∈ candidateBlocks q n k, i % q = k := by
+theorem candidate_bit_set (b : List Bool) (q n : Nat) :
+    ∀ i ∈ candidateBlocks b q n, b[i % q]? = some true := by
   intro i hi
   simpa using (List.mem_filter.mp hi).2
 
-/-- Without the common supplementary uplink the dedicated one is released. -/
+/-- Without `supplementaryUplinkConfig` in the common configuration it is
+released, with the dedicated `supplementaryUplink`. -/
 @[req "REQ-38331-6.3.2-483"]
 def onCommonSul (present : Bool) (s : Stored) : Stored :=
-  if present then s else { s with supplementaryUplink := false }
+  if present then { s with supplementaryUplinkCommon := true }
+  else { s with supplementaryUplinkCommon := false, supplementaryUplink := false }
 
-theorem absent_common_releases (s : Stored) : (onCommonSul false s).supplementaryUplink = false :=
-  rfl
+theorem absent_common_releases (s : Stored) :
+    (onCommonSul false s).supplementaryUplink = false ∧
+      (onCommonSul false s).supplementaryUplinkCommon = false :=
+  ⟨rfl, rfl⟩
 
-/-- NTN NGSO enhancements apply to a capable UE when the cell signals them. -/
+/-- NTN NGSO cell reselection requirements apply to a capable UE in idle or
+inactive state when the cell signals them. -/
 @[req "REQ-38331-6.3.2-488"]
-def enhancedNtnReselection (flag capable : Bool) : Bool := flag && capable
+def enhancedNtnReselection (present capable idleOrInactive : Bool) : Bool :=
+  present && capable && idleOrInactive
 
 /-! ## Examples -/
 
@@ -337,6 +399,6 @@ def enhancedNtnReselection (flag capable : Bool) : Bool := flag && capable
 #guard !nonOverlapping [⟨0, 10⟩, ⟨5, 20⟩]
 #guard (ServingCellDedicated.Valid ⟨true, false⟩ { role := .spCell, uplinkConfig := true })
 #guard !(ServingCellDedicated.Valid ⟨true, false⟩ { role := .spCell, supplementaryUplink := true })
-#guard candidateBlocks 4 10 1 = [1, 5, 9]
+#guard candidateBlocks [false, true] 4 10 = [1, 5, 9]
 
 end FiveGLean.TS38331.Field
