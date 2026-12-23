@@ -456,6 +456,7 @@ import FiveGLean.TS38212.Dci01
 import FiveGLean.TS38212.Dci02
 import FiveGLean.TS38212.Dci11
 import FiveGLean.TS38212.Dci12
+import FiveGLean.TS38212.Dci13
 import FiveGLean.TS38212.DciSize
 import FiveGLean.TS38212.FallbackDci
 import FiveGLean.TS38212.GroupDci
