@@ -340,6 +340,8 @@ import FiveGLean.TS38213.Type1Inputs
 import FiveGLean.TS38213.Type1InputsTests
 import FiveGLean.TS38213.Type1Loop
 import FiveGLean.TS38213.Type1LoopTests
+import FiveGLean.TS38213.Type2Loop
+import FiveGLean.TS38213.Type2LoopTests
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
