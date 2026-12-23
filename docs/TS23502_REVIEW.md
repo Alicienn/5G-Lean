@@ -19,11 +19,13 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.2.3.3 | Network triggered service request | `NwServiceRequest` | Fixed: the Non-Allowed Area rejection was missing; a UE with a running back-off timer and no non-3GPP access ignored paging. |
 | 4.2.4 | UE configuration update | `DeregConfig` | Fixed: command sent to a CM-IDLE UE; sessions of a slice no longer allowed were kept; the AMF never accepted PDU sessions again after a required registration; the UE never started that registration on entering CM-IDLE. |
 | 4.2.6 | AN release | `DeregConfig` | Fixed: the optional deregistration only sent a message and kept the UE registered (also with an emergency session); secondary RAT usage data was dropped by the composed run. |
+| 4.2.2.2.1, 4.2.2.2.4 | Registration introduction, onboarding in an SNPN | `RegistrationMisc` | No contradiction found. |
 | 4.2.2.2.2 | General registration | `Registration` | Fixed: the AMF ignored a Release Request indication; it released the signalling connection although the UE asked for PDU Sessions to be activated or the registration started in CM-CONNECTED. |
 | 4.2.2.2.3 | Registration with AMF re-allocation | `RegistrationMisc` | Fixed: a CM-CONNECTED UE could be re-allocated via the (R)AN. |
 | 4.3.2.2.2 | PDU session establishment, home routed | `PduEstablishment` | Fixed: an always-on session required by the H-SMF without a UE request was never granted by the V-SMF. |
 | 4.3.2.2.3, 4.3.2.2.4 | SMF selection | `PduEstablishment` | No contradiction found. |
 | 4.3.2.3 | Secondary authentication by a DN-AAA server | `SecondaryAuth` | No contradiction found. |
+| 4.12.1 to 4.12.7 | Untrusted non-3GPP access | `Non3gppAccess` | Fixed: the default Child SA of a PDU Session was deleted when it lost its last QoS flow. The module is a set of separate rules. |
 | 4.3.2.2.1 | PDU session establishment, non-roaming and local breakout | `PduEstablishment` | Fixed: the (R)AN set up no resources when a "Preferred" user plane security policy could not be fulfilled; a failed establishment unsubscribed the session management data even with another session on the same DNN and S-NSSAI. |
 | 4.3.2.4 | L2TP | `SecondaryAuth` | No contradiction found. |
 | 4.3.3.2 | PDU session modification, non-roaming | `PduModification` | Fixed: a QoS flow whose modification the (R)AN rejected was removed; it keeps its previous configuration (TS 38.413 clause 8.2.3.2). |
@@ -35,9 +37,9 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 ## Not read in this review
 
-Modules not named above, among them registration clauses 4.2.2.2.1 and 4.2.2.2.4, EPS interworking (4.11), non-3GPP
-access (4.12), policy, exposure and service clauses (4.15, 4.16, 5). Some were covered by
-earlier audits; this document makes no claim about them.
+Modules not named above, among them EPS interworking (4.11), trusted non-3GPP and dual access
+clauses (4.12.8, 4.12a onwards), policy, exposure and service clauses (4.15, 4.16, 5). Some were
+covered by earlier audits; this document makes no claim about them.
 
 ## Known gaps in the procedures read
 
