@@ -80,7 +80,7 @@ valid, on a branch up to date with `main`:
 
     python3 -I tools/validation.py fetch          # requirements.json; links.json is rebuilt next
     lake build && lake exe audit build/links.json
-    python3 -I tools/validation.py migrate
+    python3 -I tools/validation.py migrate --ts 24.501    # your specification only
 
 A verdict is carried over only when the code is the one reviewed and the source of the declaration,
 and of the library declarations it mentions, reads the same as when the verdict was committed. The
@@ -156,6 +156,18 @@ squash commit names its pull request and so its branch.
 
 It needs `gh` and the full history of `main`. It does not see a thread that used another branch name,
 or a helper declaration that the reviewer wrote and the judged one calls. Script verdicts are exempt.
+
+## Taking a verdict back
+
+Never delete or edit a row: a deleted row comes back with a merge that keeps both sides, or with a
+copy in `validation/carried/`. Add an explicit withdrawal instead:
+
+    python3 -I tools/validation.py withdraw --ts 38.214 --batch B --reason "judged my own code"
+
+(`--decl` and `--req` select single links.) The row in `validation/withdrawn/<ts>.tsv` voids the `ok`
+verdicts of these links in these batches, carried copies included, and `migrate` skips them. A later
+reading, in a new batch, counts. CI fails when a pull request deletes an `ok` or `withdrawn` row;
+`authors` turns deletions into withdrawals.
 
 ## Repeated sentences
 

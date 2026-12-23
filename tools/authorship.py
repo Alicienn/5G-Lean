@@ -135,17 +135,45 @@ def lean(path):
     return path.startswith("FiveGLean/") and path.endswith(".lean")
 
 
-def registry_file(path):
-    return path.startswith("validation/") and path.endswith(".tsv") and path.count("/") == 1
+def registry_file(path, folders=()):
+    """validation/x.tsv, or with `folders` a file of one of these subdirectories."""
+    parts = path.split("/")
+    if parts[0] != "validation" or not path.endswith(".tsv"):
+        return False
+    return len(parts) == 3 and parts[1] in folders if folders else len(parts) == 2
+
+
+def verdict_key(line):
+    """(batch, req, decl) of a row whose removal takes a decision back, else None."""
+    f = line.split("\t")
+    if f[0] == "link" and len(f) == 9 and f[2] == "ok":
+        return f[1], f[3], f[4]
+    if f[0] == "withdrawn" and len(f) == 6:
+        return f[1], f[2], f[3]
+    return None
+
+
+def deletions(changes, read):
+    """{(ts, batch, req, decl)} whose `ok` (or `withdrawn`) rows one change removes.
+    `changes` are (old, new, path) of registry files, `read(sha, path, new)` their text.
+    A row moved between files, or rewritten with other words, is not removed."""
+    gone, came = set(), set()
+    for old, new, path in changes:
+        had = set(read(old, path, False).split("\n"))
+        has = set(read(new, path, True).split("\n"))
+        for lines, out in ((had - has, gone), (has - had, came)):
+            out.update((Path(path).stem, *k) for k in map(verdict_key, lines) if k)
+    return gone - came
 
 
 def walk(strip, main="origin/main"):
-    """(history, self reviews {ts: {(batch, req, decl)}}) of main followed by this branch."""
+    """(history, self reviews {ts: {(batch, req, decl)}}, deleted rows
+    {(ts, batch, req, decl): where}) of main followed by this branch."""
     log = raw_changes(git("log", "--first-parent", "--reverse", "--raw", "--no-renames", "--no-abbrev",
                           "--diff-merges=first-parent", "--format=%H %s", main, "--", "FiveGLean", "validation"))
     numbers = {h: int(m.group(1)) for h in log if (m := PR.search(h))}
     branches = pr_branches(set(numbers.values()))
-    steps = [(branches.get(numbers.get(h)), changes, None) for h, changes in log.items()]
+    steps = [(branches.get(numbers.get(h)), changes, None, f"#{numbers.get(h)}") for h, changes in log.items()]
     mine = current_branch()
     if mine:  # what this branch adds to main, committed or not
         base = git("merge-base", main, "HEAD").strip()
@@ -153,9 +181,9 @@ def walk(strip, main="origin/main"):
                                                   "FiveGLean", "validation")).values() for x in group]
         untracked = git("ls-files", "--others", "--exclude-standard", "--", "FiveGLean", "validation").split()
         changes += [("0" * 40, None, p) for p in untracked]
-        steps.append((mine, changes, c.ROOT))
+        steps.append((mine, changes, c.ROOT, f"branch {mine}"))
 
-    blobs, parsed, history, own = Blobs(), {}, History(), {}
+    blobs, parsed, history, own, deleted = Blobs(), {}, History(), {}, {}
 
     def text(sha, path, tree):
         if tree and (sha is None or sha.strip("0") == ""):  # git diff leaves the worktree side blank
@@ -169,10 +197,13 @@ def walk(strip, main="origin/main"):
             parsed[sha] = parse(blobs.read(sha), strip)
         return parsed[sha]
 
-    for branch, changes, tree in steps:
+    for branch, changes, tree, where in steps:
         files = [x for x in changes if lean(x[2])]
         history.apply([decls(old, p, None) for old, _, p in files if old.strip("0")],
                       [decls(new, p, tree) for _, new, p in files], branch)
+        rows = [x for x in changes if registry_file(x[2]) or registry_file(x[2], ("carried", "withdrawn"))]
+        for key in deletions(rows, lambda sha, path, new: text(sha, path, tree if new else None)):
+            deleted[key] = where
         for old, new, path in changes:
             if not registry_file(path) or branch is None:
                 continue
@@ -181,4 +212,4 @@ def walk(strip, main="origin/main"):
                 f = line.split("\t")
                 if f[0] == "link" and len(f) == 9 and f[2] == "ok" and branch in history.authors(f[3], f[4]):
                     own.setdefault(Path(path).stem, set()).add((f[1], f[3], f[4]))
-    return history, own
+    return history, own, deleted
