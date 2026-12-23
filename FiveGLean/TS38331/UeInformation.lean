@@ -105,13 +105,19 @@ theorem nothing_without_security (req : Bool) (p : Nat) (s : Option Report) :
   "REQ-38331-5.7.10.3-034"]
 def timeSince (now : Nat) (r : Report) : Nat := now - r.at_
 
-/-- The NR radio link failure report has priority; else an E-UTRA one, by a
-UE that can report across RATs. -/
-@[req "REQ-38331-5.7.10.3-029" "REQ-38331-5.7.10.3-030" "REQ-38331-5.7.10.3-031"]
-def rlfSource (crossRat : Bool) (nr eutra : Option Report) : Option (Bool × Report) :=
+inductive RlfContent where
+  | nr (report : Report)
+  | eutra (failedPCellIdEutra : Nat) (measResult : Report)
+  deriving Repr, DecidableEq
+
+/-- The NR radio link failure report has priority; else the E-UTRA one, by a
+UE that can report across RATs, with the PCell of that failure. -/
+@[req "REQ-38331-5.7.10.3-029" "REQ-38331-5.7.10.3-030"]
+def rlfContent (crossRat : Bool) (nr : Option Report) (eutra : Option (Nat × Report)) :
+    Option RlfContent :=
   match nr with
-  | some r => some (false, r)
-  | none => if crossRat then eutra.map (true, ·) else none
+  | some r => some (.nr r)
+  | none => if crossRat then eutra.map fun e => .eutra e.1 e.2 else none
 
 /-! ### Idle and reselection measurements -/
 
@@ -120,13 +126,21 @@ structure IdleResult where
   stillValid : Bool
   deriving Repr, DecidableEq
 
+structure SentResult where
+  frequency : Nat
+  validityStatus : Option Nat
+  deriving Repr, DecidableEq
+
 /-- With validated measurements asked for and a validity duration stored, only
-valid results are sent; else all of them. -/
+valid results are sent, each with that duration as validity status; else all of
+them, without one. -/
 @[req "REQ-38331-5.7.10.3-002" "REQ-38331-5.7.10.3-003" "REQ-38331-5.7.10.3-006"
   "REQ-38331-5.7.10.3-007"]
-def idleResults (validatedRequested durationStored : Bool) (rs : List IdleResult) :
-    List IdleResult :=
-  if validatedRequested && durationStored then rs.filter (·.stillValid) else rs
+def idleResults (validatedRequested : Bool) (validityDuration : Option Nat)
+    (rs : List IdleResult) : List SentResult :=
+  match validatedRequested, validityDuration with
+  | true, some d => (rs.filter (·.stillValid)).map fun r => ⟨r.frequency, some d⟩
+  | _, _ => rs.map fun r => ⟨r.frequency, none⟩
 
 structure IdleVars where
   report : List IdleResult
@@ -140,17 +154,20 @@ def idleAfterResponse (delivered : Bool) (v : IdleVars) : IdleVars :=
   if delivered then ⟨[], none⟩ else v
 
 /-- Reselection results, restricted to the configured carriers if a list is
-present, and to valid ones when asked. -/
+present, and to valid ones with their validity status when asked. -/
 @[req "REQ-38331-5.7.10.3-010" "REQ-38331-5.7.10.3-011" "REQ-38331-5.7.10.3-012"
   "REQ-38331-5.7.10.3-013"]
-def reselectionResults (validated : Bool) (carriers : Option (List Nat)) (rs : List IdleResult) :
-    List IdleResult :=
-  (idleResults validated true rs).filter fun r => carriers.all (·.contains r.frequency)
+def reselectionResults (validatedRequested : Bool) (validityDuration : Option Nat)
+    (carriers : Option (List Nat)) (rs : List IdleResult) : List SentResult :=
+  (idleResults validatedRequested validityDuration rs).filter fun r =>
+    carriers.all (·.contains r.frequency)
 
-theorem validated_results_are_valid (cs : Option (List Nat)) (rs : List IdleResult) :
-    ∀ r ∈ reselectionResults true cs rs, r.stillValid = true := by
+theorem validated_results_carry_validity (d : Nat) (cs : Option (List Nat))
+    (rs : List IdleResult) :
+    ∀ r ∈ reselectionResults true (some d) cs rs, r.validityStatus = some d := by
   intro r hr
-  exact (List.mem_filter.mp (List.mem_filter.mp hr).1).2
+  obtain ⟨x, _, rfl⟩ := List.mem_map.1 (List.mem_filter.1 hr).1
+  rfl
 
 /-! ### Logged measurements, sent in pieces -/
 
@@ -186,8 +203,30 @@ def logReport {α : Type} (v : LogVar α) (fits : Nat) : LogReport α :=
     logMeasAvailable := (logResponse v.log fits).2 }
 
 /-- The entries kept after a confirmed delivery. -/
-@[req "REQ-38331-5.7.10.3-055" "REQ-38331-5.7.10.3-057"]
+@[req "REQ-38331-5.7.10.3-055"]
 def logAfterDelivery {α : Type} (log : List α) (fits : Nat) : List α := log.drop fits
+
+structure CsiLogConfig (α : Type) where
+  id : Nat
+  entries : List α
+
+structure CsiLogCell (α : Type) where
+  cell : Nat
+  configs : List (CsiLogConfig α)
+
+/-- The delivered CSI entries are discarded, then the configurations without
+entries, then the cells without configurations. -/
+@[req "REQ-38331-5.7.10.3-057"]
+def csiAfterDelivery {α : Type} [BEq α] (sent : List α) (cells : List (CsiLogCell α)) :
+    List (CsiLogCell α) :=
+  (cells.map fun c => { c with
+    configs := (c.configs.map fun k => { k with entries := k.entries.filter (!sent.contains ·) })
+      |>.filter (!·.entries.isEmpty) }).filter (!·.configs.isEmpty)
+
+theorem csi_no_empty_cell {α : Type} [BEq α] (sent : List α) (cells : List (CsiLogCell α)) :
+    ∀ c ∈ csiAfterDelivery sent cells, c.configs.isEmpty = false := by
+  intro c hc
+  simpa using (List.mem_filter.1 hc).2
 
 /-- Sent and kept entries make up the log, in order: nothing is lost or sent
 twice. -/
@@ -256,9 +295,11 @@ def psCellVisit (cell entered now : Nat) (activeSpans : Option (List (Nat × Nat
   { cell, timeSpent := now - entered,
     scgActive := activeSpans.map fun l => (l.map fun x => x.2 - x.1).sum }
 
-/-- The entry for the time without a PSCell. -/
+/-- The time without a PSCell, counted from its last release, or from the
+connection to the PCell if none was released. -/
 @[req "REQ-38331-5.7.10.3-040" "REQ-38331-5.7.10.3-043"]
-def withoutPsCell (now since : Nat) : Nat := now - since
+def withoutPsCell (now connected : Nat) (lastRelease : Option Nat) : Nat :=
+  now - lastRelease.getD connected
 
 /-! ### The bearer of the response -/
 
@@ -299,7 +340,6 @@ def storedIdentities (maxIds current : Nat) (equivalents : List Nat) : List Nat 
   (if equivalents.isEmpty then [current] else equivalents).take maxIds
 
 /-- Append an entry if there is room for it and for the identities. -/
-@[req "REQ-38331-5.7.10.4-001"]
 def record (lim : RaLimits) (current : Nat) (equivalents : List Nat) (entry : Nat) (v : RaVar) :
     RaVar :=
   let v := clearIfForeign current v
@@ -346,11 +386,13 @@ def cellIdentity (global : Option (Nat × Nat)) (pci carrier : Nat) : RaCellId :
   | some g => .global g.1 g.2
   | none => .physical pci carrier
 
-/-- The `spCellId` that goes with the cell of the random access. -/
+/-- The `spCellId` that goes with the cell of the random access, if the UE
+supports the indication. -/
 @[req "REQ-38331-5.7.10.4-006" "REQ-38331-5.7.10.4-007" "REQ-38331-5.7.10.4-017"
   "REQ-38331-5.7.10.4-018"]
-def spCellId (cell : RaCell) (pCell : Nat) (psCell : Option Nat) (cellIdIsGlobalPsCell : Bool) :
-    Option Nat :=
+def spCellId (supported : Bool) (cell : RaCell) (pCell : Nat) (psCell : Option Nat)
+    (cellIdIsGlobalPsCell : Bool) : Option Nat :=
+  if !supported then none else
   match cell with
   | .pCell => none
   | .mcgSCell => some pCell
@@ -382,6 +424,21 @@ def sdtEvaluation (supported : Bool) (notMet : Option (Int × Nat)) : SdtEvaluat
   | true, some v => ⟨some v.1, some v.2⟩
   | _, _ => ⟨none, none⟩
 
+/-- A finished random access procedure, as the report sees it. -/
+structure RaProcedure (α : Type) where
+  globalCellId : Option (Nat × Nat)
+  pci : Nat
+  carrier : Nat
+  spCellSupported : Bool
+  cell : RaCell
+  pCell : Nat
+  psCell : Option Nat
+  purpose : Nat
+  information : α
+  sdtSupported : Bool
+  sdtFailureCause : Option Nat
+  sdtNotMet : Option (Int × Nat)
+
 structure RaEntry (α : Type) where
   cellId : RaCellId
   spCellId : Option Nat
@@ -393,15 +450,32 @@ structure RaEntry (α : Type) where
 carries the information of 5.7.10.5. -/
 @[req "REQ-38331-5.7.10.4-012" "REQ-38331-5.7.10.4-013" "REQ-38331-5.7.10.4-023"
   "REQ-38331-5.7.10.4-024"]
-def raEntry {α : Type} (cellId : RaCellId) (spCell : Option Nat) (purpose : Nat) (common : α)
-    (sdt : SdtFailure × SdtEvaluation) : RaEntry α :=
-  ⟨cellId, spCell, purpose, common, sdt⟩
+def raEntry {α : Type} (p : RaProcedure α) : RaEntry α :=
+  let cellId := cellIdentity p.globalCellId p.pci p.carrier
+  let isGlobalPsCell := match cellId with
+    | .global id _ => p.psCell = some id
+    | .physical _ _ => false
+  { cellId, spCellId := spCellId p.spCellSupported p.cell p.pCell p.psCell isGlobalPsCell,
+    raPurpose := p.purpose, raInformationCommon := p.information,
+    sdt := (sdtFailure p.sdtSupported p.sdtFailureCause,
+      sdtEvaluation p.sdtSupported p.sdtNotMet) }
 
 /-- The information may be discarded 48 hours after the last entry. -/
-@[req "REQ-38331-5.7.10.4-025" "REQ-38331-5.7.10.6-013" "REQ-38331-5.7.10.7-029"]
+@[req "REQ-38331-5.7.10.4-025" "REQ-38331-5.7.10.6-013"]
 def mayDiscard (hoursSinceLastEntry : Nat) : Bool := 48 ≤ hoursSinceLastEntry
 
+/-- The PSCell report may also be discarded on deregistration. -/
+@[req "REQ-38331-5.7.10.7-029"]
+def mayDiscardPsCellReport (hoursSinceLastEntry : Nat) (deregistered : Bool) : Bool :=
+  mayDiscard hoursSinceLastEntry || deregistered
+
 /-! ## The random access information (5.7.10.5) -/
+
+structure UlBwp where
+  id : Nat
+  locationAndBandwidth : Nat
+  subcarrierSpacing : Nat
+  deriving Repr, DecidableEq
 
 structure FrequencyInfo where
   absoluteFrequencyPointA : Nat
@@ -411,12 +485,14 @@ structure FrequencyInfo where
   msgARo : Option (Nat × Nat)
   deriving Repr, DecidableEq
 
-/-- The frequency description of the random access resources; the 2-step ones
-are given for contention based resources that were used. -/
+/-- The frequency description of the resources of the UL BWP used; the 2-step
+ones are given for contention based resources that were used. -/
 @[req "REQ-38331-5.7.10.5-002" "REQ-38331-5.7.10.5-003" "REQ-38331-5.7.10.5-004"]
-def frequencyInfo (pointA locationAndBandwidth scs : Nat) (contentionBased : Bool)
-    (msgARo : Option (Nat × Nat)) : FrequencyInfo :=
-  ⟨pointA, locationAndBandwidth, scs, if contentionBased then msgARo else none⟩
+def frequencyInfo (pointA : Nat) (bwps : List UlBwp) (used : Nat) (contentionBased : Bool)
+    (msgARo : Option (Nat × Nat)) : Option FrequencyInfo :=
+  (bwps.find? (·.id == used)).map fun b =>
+    ⟨pointA, b.locationAndBandwidth, b.subcarrierSpacing,
+      if contentionBased then msgARo else none⟩
 
 inductive MsgASpacing where
   | msgA (scs : Nat)
@@ -427,30 +503,45 @@ inductive MsgASpacing where
 /-- The 2-step subcarrier spacing as configured, else derived from the PRACH
 configuration index when only 2-step resources are in the BWP, else that of the
 4-step resources. -/
-@[req "REQ-38331-5.7.10.5-005" "REQ-38331-5.7.10.5-006" "REQ-38331-5.7.10.5-017"
-  "REQ-38331-5.7.10.5-018"]
+@[req "REQ-38331-5.7.10.5-005" "REQ-38331-5.7.10.5-006" "REQ-38331-5.7.10.5-007"]
 def msgASpacing (configured : Option Nat) (onlyTwoStep : Bool) (fromIndex msg1 : Nat) :
     MsgASpacing :=
   match configured with
   | some v => .msgA v
   | none => if onlyTwoStep then .msgAFromPrachIndex fromIndex else .msg1 msg1
 
-@[req "REQ-38331-5.7.10.5-007" "REQ-38331-5.7.10.5-019"]
-theorem msg1_spacing_when_neither (i m : Nat) : msgASpacing none false i m = .msg1 m := rfl
+/-- The same spacing is given with the contention free resources. -/
+@[req "REQ-38331-5.7.10.5-017" "REQ-38331-5.7.10.5-018" "REQ-38331-5.7.10.5-019"]
+def cfraMsgASpacing (contentionFree : Bool) (configured : Option Nat) (onlyTwoStep : Bool)
+    (fromIndex msg1 : Nat) : Option MsgASpacing :=
+  if contentionFree then some (msgASpacing configured onlyTwoStep fromIndex msg1) else none
 
 inductive Msg1Spacing where
   | msg1 (scs : Nat)
   | msg1FromPrachIndex (scs : Nat)
   deriving Repr, DecidableEq
 
-/-- The 4-step subcarrier spacing, configured or derived from the PRACH
-configuration index; nothing when it equals the value already reported. -/
-@[req "REQ-38331-5.7.10.5-010" "REQ-38331-5.7.10.5-011" "REQ-38331-5.7.10.5-013"
-  "REQ-38331-5.7.10.5-014"]
-def msg1Spacing (configured reported : Option Nat) (fromIndex : Nat) : Option Msg1Spacing :=
-  let value := configured.getD fromIndex
-  if reported = some value then none
-  else some (if configured.isSome then .msg1 value else .msg1FromPrachIndex value)
+/-- The 4-step subcarrier spacing when configured and different from the 2-step
+one; otherwise the one derived from the PRACH configuration index, unless the
+2-step report already derived the same. -/
+@[req "REQ-38331-5.7.10.5-010" "REQ-38331-5.7.10.5-011"]
+def msg1Spacing (configured : Option Nat) (fromIndex : Nat) (msgAScs msgAFromIndex : Option Nat) :
+    Option Msg1Spacing :=
+  let derived := if msgAFromIndex = some fromIndex then none
+    else some (.msg1FromPrachIndex fromIndex)
+  match configured with
+  | some v => if msgAScs = some v then derived else some (.msg1 v)
+  | none => derived
+
+/-- The same for the contention free resources, without the comparison. -/
+@[req "REQ-38331-5.7.10.5-013" "REQ-38331-5.7.10.5-014"]
+def cfraMsg1Spacing (contentionFree : Bool) (configured : Option Nat) (fromIndex : Nat) :
+    Option Msg1Spacing :=
+  if contentionFree then
+    some (match configured with
+      | some v => .msg1 v
+      | none => .msg1FromPrachIndex fromIndex)
+  else none
 
 /-- A 4-step frequency start or FDM value is given only when it differs from
 the 2-step one. -/
@@ -472,11 +563,21 @@ def cfraResources (contentionFree : Bool) (msg1 msgARo : Option (Nat × Nat))
     (msgAPusch : Option Nat) : CfraResources :=
   if contentionFree then ⟨msg1, msgARo, msgAPusch⟩ else ⟨none, none, none⟩
 
-/-- `msgA-TransMax`: the dedicated value for a reconfiguration with sync or an
-LTM switch, else the common one. -/
-@[req "REQ-38331-5.7.10.5-021" "REQ-38331-5.7.10.5-022"]
-def msgATransMax (syncOrLtm : Bool) (dedicated common : Option Nat) : Option Nat :=
-  if syncOrLtm && dedicated.isSome then dedicated else common
+structure TwoStepFields where
+  dlPathlossRsrp : Int
+  msgATransMax : Option Nat
+  msgAPuschPayloadSize : Nat
+  deriving Repr, DecidableEq
+
+/-- The fields of a 2-step procedure. `msgA-TransMax` is the dedicated value
+for a reconfiguration with sync or an LTM switch, else the common one. -/
+@[req "REQ-38331-5.7.10.5-020" "REQ-38331-5.7.10.5-021" "REQ-38331-5.7.10.5-022"
+  "REQ-38331-5.7.10.5-023"]
+def twoStepFields (twoStep : Bool) (pathlossRsrp : Int) (syncOrLtm : Bool)
+    (dedicated common : Option Nat) (payload : Nat) : Option TwoStepFields :=
+  if twoStep then
+    some ⟨pathlossRsrp, if syncOrLtm && dedicated.isSome then dedicated else common, payload⟩
+  else none
 
 structure OnDemandSi where
   intendedSibs : List Nat
@@ -566,14 +667,33 @@ theorem attempts_counted (l : List Attempt) :
   rw [List.length_flatten, List.map_map]
   rfl
 
+structure ContentionFields where
+  contentionDetected : Option Bool
+  fallbackToFourStepRA : Bool
+  deriving Repr, DecidableEq
+
+/-- Whether contention was detected is told for contention based attempts that
+did not request other system information; a fallback of a 2-step attempt is
+flagged. -/
 @[req "REQ-38331-5.7.10.5-033" "REQ-38331-5.7.10.5-034" "REQ-38331-5.7.10.5-035"]
-def contentionFields (resolved : Bool) (fellBack : Bool) : Bool × Bool := (!resolved, fellBack)
+def contentionFields (contentionBased otherSi resolved twoStep fellBack : Bool) :
+    ContentionFields :=
+  ⟨if contentionBased && !otherSi then some (!resolved) else none, twoStep && fellBack⟩
 
+/-- For a contention based attempt, or a contention free one ordered by PDCCH,
+whether the SS/PBCH block was above the threshold of its access type. -/
 @[req "REQ-38331-5.7.10.5-036" "REQ-38331-5.7.10.5-037"]
-def dlRsrpAboveThreshold (rsrp threshold : Int) : Bool := decide (threshold < rsrp)
+def dlRsrpAboveThreshold (contentionBased pdcchOrder twoStep : Bool)
+    (rsrp threshold msgAThreshold : Int) : Option Bool :=
+  if contentionBased || pdcchOrder then
+    some (decide ((if twoStep then msgAThreshold else threshold) < rsrp))
+  else none
 
+/-- The number of attempts that LBT failed, if there was any. -/
 @[req "REQ-38331-5.7.10.5-042"]
-def lbtFailureCount (l : List Attempt) : Nat := (l.filter (·.lbtFailed)).length
+def lbtFailureCount (l : List Attempt) : Option Nat :=
+  let n := (l.filter (·.lbtFailed)).length
+  if n = 0 then none else some n
 
 structure UplinkBwp where
   locationAndBandwidth : Nat
@@ -633,7 +753,7 @@ theorem ordinary_handover_not_stored (s : Option ShrReport) (c : Nat) :
 
 /-- A cell with its measurements. -/
 structure MeasuredCell where
-  identity : Option Nat
+  identity : Option (Nat ⊕ (Nat × Nat))
   cellResults : List Int
   rsIndexResults : List (Nat × Int)
   deriving Repr, DecidableEq
@@ -717,10 +837,17 @@ def pCellInfo (choWithScg : Bool) (sourcePCell pCell : Nat) (target : Nat ⊕ (N
     (cRnti : Nat) : PCellInfo :=
   if choWithScg then ⟨sourcePCell, some target, some cRnti⟩ else ⟨pCell, none, none⟩
 
+/-- A cell identified globally if known, else by PCI and carrier, with its
+measurements. -/
+def measuredCell (globalId : Option Nat) (pci arfcn : Nat) (cellResults : List Int)
+    (rsIndexResults : List (Nat × Int)) : MeasuredCell :=
+  ⟨some (targetIdentity globalId pci arfcn), cellResults, rsIndexResults⟩
+
 /-- The source PSCell is reported for a PSCell change. -/
 @[req "REQ-38331-5.7.10.7-007" "REQ-38331-5.7.10.7-008" "REQ-38331-5.7.10.7-009"]
-def sourcePsInfo (change : Bool) (source : MeasuredCell) : Option MeasuredCell :=
-  if change then some source else none
+def sourcePsInfo (change : Bool) (globalId : Option Nat) (pci arfcn : Nat)
+    (cellResults : List Int) (rsIndexResults : List (Nat × Int)) : Option MeasuredCell :=
+  if change then some (measuredCell globalId pci arfcn cellResults rsIndexResults) else none
 
 structure TargetPsInfo where
   cell : MeasuredCell
@@ -731,9 +858,11 @@ structure TargetPsInfo where
 its execution to the reception of the configuration. -/
 @[req "REQ-38331-5.7.10.7-010" "REQ-38331-5.7.10.7-011" "REQ-38331-5.7.10.7-012"
   "REQ-38331-5.7.10.7-013"]
-def targetPsInfo (target : MeasuredCell) (conditional : Bool) (received executionStart : Nat) :
+def targetPsInfo (globalId : Option Nat) (pci arfcn : Nat) (cellResults : List Int)
+    (rsIndexResults : List (Nat × Int)) (conditional : Bool) (received executionStart : Nat) :
     TargetPsInfo :=
-  ⟨target, if conditional then some (executionStart - received) else none⟩
+  ⟨measuredCell globalId pci arfcn cellResults rsIndexResults,
+    if conditional then some (executionStart - received) else none⟩
 
 /-- The measurement objects considered are those of the node that initiated
 the change. -/
