@@ -521,7 +521,8 @@ def fiveGsMarkingStep (unreliable newConnection : Bool) : MarkingStep :=
   markingStep unreliable newConnection
 
 @[req "REQ-24229-U.3.2.9-001"]
-def fiveGsAnbrCapability (configured : Bool) : Option String := anbrCapability configured
+def fiveGsIndicateAnbr (configured : Bool) (response : Msg) : Msg :=
+  indicateAnbr configured response
 
 theorem fiveGs_registers_after_loss (avail : Bool) :
     fiveGsRegistersAfterLoss true avail = avail := by

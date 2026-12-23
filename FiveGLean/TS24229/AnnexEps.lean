@@ -774,36 +774,51 @@ def indicatesRlos (dummyOrDialString : String → Bool) (m : Msg) : Bool :=
     | .response _ => false) &&
     m.hasValue "P-Preferred-Service" "urn:urn-7:3gpp-service.ims.icsi.rlos"
 
+/-- The value of an empty "keep" parameter of a Via header field tells that keep-alives are
+accepted. -/
+def addKeepValue (value : String) (h : Header) : Header :=
+  if h.name == "Via" && h.hasParam "keep" then
+    { h with params := h.params.map fun p =>
+        if p.name == "keep" then { p with value := some value } else p }
+  else h
+
+/-- An RLOS request of an unregistered user with a stored record goes to the S-CSCF of the
+record, with the identity of the record asserted and, behind a NAT, keep-alives accepted. -/
 @[req "REQ-24229-L.3.2.8.3.2-003" "REQ-24229-L.3.2.8.3.2-008" "REQ-24229-L.3.2.8.3.2-009"]
-def forwardRlosRequest (r : UnauthenticatedRecord) (behindNat keep : Bool) :
-    String × String × Bool := (r.scscf, r.identity, behindNat && keep)
-
-/-- Route verification, IBCF routing and the type 1 "orig-ioi" are skipped. -/
-@[req "REQ-24229-L.3.2.8.3.2-005" "REQ-24229-L.3.2.8.3.2-006" "REQ-24229-L.3.2.8.3.2-007"]
-def skippedForRlos : List String := ["preloaded-route-check", "ibcf-routing", "orig-ioi-type1"]
-
-@[req "REQ-24229-L.3.2.8.3.2-011" "REQ-24229-L.3.2.8.3.2-012"]
-def rlosSubsequentSkipped : List String := ["orig-ioi-type1"]
+def forwardRlosRequest (r : UnauthenticatedRecord) (behindNat : Bool) (keepValue : String)
+    (m : Msg) : Msg :=
+  let headers := hdr "Route" r.scscf :: m.headers ++ [hdr "P-Asserted-Identity" r.identity]
+  { m with headers := if behindNat then headers.map (addKeepValue keepValue) else headers }
 
 def registeredRlosProcedure : String := "5.2.6"
 
+/-- A P-CSCF configured to indicate ANBR support adds the g.3gpp.anbr feature-capability
+indicator to the 200 (OK) response to the REGISTER request. -/
 @[req "REQ-24229-L.3.2.9-001"]
-def anbrCapability (configured : Bool) : Option String :=
-  if configured then some "g.3gpp.anbr" else none
+def indicateAnbr (configured : Bool) (response : Msg) : Msg :=
+  if configured && response.code? == some 200 then
+    response.add [{ name := "Feature-Caps", value := "*", params := [flag "+g.3gpp.anbr"] }]
+  else response
 
 /-! ## S-CSCF (annex L.3.3) -/
 
-/-- A roaming user without agreement is served with a temporary record, or refused. -/
-inductive RlosScscfAction where
-  | gprsImsBundled
-  | temporaryRecord
-  | normal
+/-- The temporary record of an RLOS user at the S-CSCF. -/
+structure ScscfRlosRecord where
+  identity : String
+  registered : Bool
+  serviceProfile : String
+  validity : Nat
   deriving DecidableEq, Repr
 
+/-- Without GPRS-IMS bundled authentication and without a roaming agreement the identity is
+registered, with a default service profile, for an implementation specific time. -/
 @[req "REQ-24229-L.3.3.2.2-004"]
-def scscfRlosAction (bundledSupported roamingAgreement : Bool) : RlosScscfAction :=
-  if roamingAgreement then .normal
-  else if bundledSupported then .gprsImsBundled else .temporaryRecord
+def scscfTemporaryRecord (bundledSupported roamingAgreement : Bool) (identity : String)
+    (implementationTime : Nat) : Option ScscfRlosRecord :=
+  if !bundledSupported && !roamingAgreement then
+    some { identity, registered := true, serviceProfile := "default",
+           validity := implementationTime }
+  else none
 
 /-- Without an Authorization header field the authentication is skipped and the private
 identity is derived from the public one. -/
@@ -818,13 +833,16 @@ query of the HSS a mismatch is refused. -/
 def epsViaAddress (received : Option String) (sentBy : String) : String := received.getD sentBy
 
 @[req "REQ-24229-L.3.3.2.2-012" "REQ-24229-L.3.3.2.2-007"]
-def checkRlosAddress (stored fromVia fromHss : String) : Option Nat :=
+def checkRlosAddress (stored : String) (received : Option String) (sentBy fromHss : String) :
+    Option Nat :=
+  let fromVia := epsViaAddress received sentBy
   if fromVia = stored || fromVia = fromHss then none else some 403
 
 /-- The registration time may be reduced, or refused as too brief. -/
 @[req "REQ-24229-L.3.3.2.2-013"]
-def rlosExpires (requested minimum maximum : Nat) : Nat × Option Nat :=
-  if requested < minimum then (requested, some 423) else (min requested maximum, none)
+def rlosExpires (requested minimum maximum : Nat) : Nat × Option (Nat × Nat) :=
+  if requested < minimum then (requested, some (423, minimum))
+  else (min requested maximum, none)
 
 theorem rlosExpires_bounded (r lo hi : Nat) (h : lo ≤ r) : (rlosExpires r lo hi).1 ≤ hi := by
   have : ¬ r < lo := Nat.not_lt.mpr h
@@ -838,8 +856,8 @@ theorem epsPreloadedRoute_order (p : List String) : epsPreloadedRoute p = p := r
 
 /-- With a running authentication timer, only a matching Call-ID and response proceed. -/
 @[req "REQ-24229-L.3.3.2.2-016" "REQ-24229-L.3.3.2.2-017"]
-def challengeProceeds (callIdMatches responseIncluded : Bool) : Bool :=
-  callIdMatches && responseIncluded
+def challengeProceeds (callId challengeCallId : String) (responseIncluded : Bool) : Bool :=
+  callId == challengeCallId && responseIncluded
 
 @[req "REQ-24229-L.3.3.2.2-020" "REQ-24229-L.3.3.2.2-021"]
 def challengeFailed (responseIncluded responseMatches : Bool) : Bool :=
@@ -861,11 +879,21 @@ def rlosStoreIcid (stored received : Option String) : Option String := received.
 theorem rlosStoreIcid_received (s : Option String) (i : String) :
     rlosStoreIcid s (some i) = some i := rfl
 
+/-- What the replacement of a registration flow sends: the BYE requests of the dialogs of
+the flow with their Reason header field, and a NOTIFY request. -/
+structure FlowReplacement where
+  byes : List (Nat × Header)
+  notifySubscribers : Bool
+  deriving DecidableEq, Repr
+
 /-- A new flow replaces the old one: the dialogs of that flow end with 480 and the
 registration subscribers are notified; a refresh leaves it intact. -/
 @[req "REQ-24229-L.3.3.2.2-022" "REQ-24229-L.3.3.2.2-023" "REQ-24229-L.3.3.2.2-024"]
-def epsReplaceFlow (isRefresh : Bool) (dialogs : List Nat) : List (Nat × Nat) × Bool :=
-  if isRefresh then ([], false) else (dialogs.map (·, 480), true)
+def epsReplaceFlow (isRefresh : Bool) (dialogs : List Nat) : FlowReplacement :=
+  if isRefresh then { byes := [], notifySubscribers := false }
+  else
+    { byes := dialogs.map fun d => (d, hdr "Reason" "SIP;cause=480"),
+      notifySubscribers := true }
 
 def rlosForbidden : Nat × String := (403, "fe")
 
@@ -878,11 +906,14 @@ theorem eps_registers_after_loss (avail : Bool) :
     registersAfterLoss true avail = avail := by
   cases avail <;> rfl
 
-/-- The S-CSCF takes the challenge response from the "response" parameter; only with it do the
-next steps run. -/
+/-- The authentication challenge response is the "response" parameter. -/
+def rlosChallengeResponse (params : List (String × String)) : Option String :=
+  params.lookup "response"
+
 @[req "REQ-24229-L.3.3.2.2-032"]
-theorem challenge_needs_response (c : Bool) : challengeProceeds c false = false := by
-  cases c <;> rfl
+theorem rlosChallengeResponse_param (r : String) (rest : List (String × String)) :
+    rlosChallengeResponse (("response", r) :: rest) = some r := by
+  simp [rlosChallengeResponse]
 
 /-- The policy can come from the ISIM file. -/
 @[req "REQ-24229-L.2.2.1-005"]
@@ -912,7 +943,7 @@ theorem eps_different_qos : epsOnFurtherProvisional false false = .modify := rfl
 with the stored UE IP address (and the one from the HSS). -/
 @[req "REQ-24229-L.3.3.2.2-009"]
 theorem rlos_sent_by_compared (stored hss sentBy : String) :
-    checkRlosAddress stored (epsViaAddress none sentBy) hss =
+    checkRlosAddress stored none sentBy hss =
       if sentBy = stored || sentBy = hss then none else some 403 := rfl
 
 /-- The private user identity is read from the "username" parameter of Authorization. -/
