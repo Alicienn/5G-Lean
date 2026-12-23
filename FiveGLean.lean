@@ -373,6 +373,7 @@ import FiveGLean.TS38331.ConnEstFailReport
 import FiveGLean.TS38331.McgRlfActions
 import FiveGLean.TS38331.AppLayerReportContent
 import FiveGLean.TS38331.IdleCleanup
+import FiveGLean.TS38331.Resume
 import FiveGLean.TS38331.ResumeBearers
 import FiveGLean.TS38331.SidelinkResourceMode
 import FiveGLean.TS38331.SetupInitiation
@@ -2004,6 +2005,13 @@ import FiveGLean.TS31102.Applications
 import FiveGLean.TS31102.Annexes
 import FiveGLean.TS31102.Tests
 import FiveGLean.E2E.Timed
+import FiveGLean.Interop.Aka
+import FiveGLean.Interop.Check
+import FiveGLean.Interop.Crypto
+import FiveGLean.Interop.N3
+import FiveGLean.Interop.N4
+import FiveGLean.Interop.Nas
+import FiveGLean.Interop.Sbi
 import FiveGLean.TS36213.Common
 import FiveGLean.TS36213.Sync
 import FiveGLean.TS36213.CellGroups

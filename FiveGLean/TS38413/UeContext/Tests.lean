@@ -377,7 +377,7 @@ and the node releases the sessions and QoS flows that failed (8.3.12.2-006). -/
 def res1 := run (suspended3 ++ [
   gEnv (.resume (.enum 0)
     { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4, 5], [0xC0])] } []), toAmf,
-  aEnv (.resumeDecision { ok := true, resumed := [(1, [])], failed := [(2, [])], sec := some (.int 9) }), toGnb])
+  aEnv (.resumeDecision { ok := true, resumed := [(1, [])], failed := [(2, .radioNetwork 0)], sec := some (.int 9) }), toGnb])
 #guard ((gs res1).ctx.map (·.suspended)) == some false
 #guard hasOut res1 (fun | .inl (.releasePduResources [2]) => true | _ => false)
 #guard hasOut res1 (fun | .inl (.releaseQosFlows 3 [4, 5]) => true | _ => false)

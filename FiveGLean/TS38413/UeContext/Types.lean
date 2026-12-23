@@ -355,9 +355,10 @@ structure AmfState where
 structure ResumeDecision where
   ok : Bool
   cause : Cause := .radioNetwork 0
-  /-- PDU session resources resumed and failed to resume (with transfers). -/
+  /-- PDU session resources resumed (with transfers). -/
   resumed : List (Nat × List UInt8) := []
-  failed : List (Nat × List UInt8) := []
+  /-- PDU session resources that failed to resume, with the cause of each. -/
+  failed : List (Nat × Cause) := []
   sec : Option Val := none
   suspendResponse : Bool := false
   extConnectedTime : Option Val := none
