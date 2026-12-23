@@ -16,6 +16,7 @@ import FiveGLean.TS29244.Urr
 import FiveGLean.TS29244.UrrTests
 import FiveGLean.TS29244.Forwarding
 import FiveGLean.TS29244.ForwardingTests
+import FiveGLean.TS29244.UsageProcedures
 import FiveGLean.TS29244.NodeMsg
 import FiveGLean.TS29244.NodeMsgTests
 import FiveGLean.TS29244.Pcc
