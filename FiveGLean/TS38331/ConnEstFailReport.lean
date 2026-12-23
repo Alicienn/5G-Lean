@@ -47,11 +47,14 @@ def archive (s : Store) (f : Failure) : List Report :=
     else s.history
   | none => s.history
 
-/-- The counter restarts for another network or cell. -/
+/-- The counter restarts for another network or cell, and stops at 8. -/
 @[req "REQ-38331-5.3.3.7-006" "REQ-38331-5.3.3.7-013"]
 def counter (s : Store) (f : Failure) : Nat :=
   match s.current with
-  | some r => if r.network == f.network && r.cell == f.cell then r.fails + 1 else 1
+  | some r =>
+    if r.network == f.network && r.cell == f.cell then
+      (if r.fails < 8 then r.fails + 1 else r.fails)
+    else 1
   | none => 1
 
 @[req "REQ-38331-5.3.3.7-007"]
@@ -74,9 +77,16 @@ def onFailure (s : Store) (f : Failure) : Store :=
 @[req "REQ-38331-5.3.3.7-014"]
 def upperLayerNotice : String := "failure to establish the RRC connection"
 
-theorem repeated_failure_counts (s : Store) (f : Failure) :
-    ((onFailure (onFailure s f) f).current.map (·.fails)) = some (counter s f + 1) := by
-  simp [onFailure, fresh, counter]
+theorem counter_bounded (s : Store) (f : Failure) (h : ∀ r ∈ s.current, r.fails ≤ 8) :
+    counter s f ≤ 8 := by
+  unfold counter
+  split
+  · next r k =>
+    have := h r (by simp [k])
+    split
+    · split <;> omega
+    · omega
+  · omega
 
 theorem history_bounded (s : Store) (f : Failure) (h : s.history.length ≤ f.maxReports) :
     (onFailure s f).history.length ≤ f.maxReports := by
@@ -98,5 +108,7 @@ theorem history_bounded (s : Store) (f : Failure) (h : s.history.length ≤ f.ma
 /-! ## Examples -/
 
 #guard (onFailure {} { network := 1, cell := 2 }).current.map (·.fails) = some 1
+#guard counter { current := some { network := 1, cell := 2, fails := 8 } }
+  { network := 1, cell := 2 } = 8
 
 end FiveGLean.TS38331.ConnEstFailReport

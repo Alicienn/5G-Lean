@@ -250,6 +250,11 @@ import FiveGLean.TS38331.ResumeBearers
 import FiveGLean.TS38331.SidelinkResourceMode
 import FiveGLean.TS38331.SetupInitiation
 import FiveGLean.TS38331.MeasPerformance
+import FiveGLean.TS38331.ScgFailureContent
+import FiveGLean.TS38331.Pc5RelayContent
+import FiveGLean.TS38331.ResumeFailure
+import FiveGLean.TS38331.RlcBearerSetup
+import FiveGLean.TS38331.CondReconfigRest
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
