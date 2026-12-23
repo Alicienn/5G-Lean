@@ -20,7 +20,7 @@ open FiveGLean.TS29571 (SupportedFeatures)
 abbrev FeatureSet := List Nat
 
 /-- Clause 6.6.2: the features usable are those supported by both sides. -/
-@[req "REQ-29500-6.6.2-007" "REQ-29500-6.6.2-010" "REQ-29500-6.6.2-011" "REQ-29500-6.6.2-025"]
+@[req "REQ-29500-6.6.2-007" "REQ-29500-6.6.2-010" "REQ-29500-6.6.2-025"]
 def negotiate (client server : FeatureSet) : FeatureSet := client.filter server.contains
 
 theorem mem_negotiate (c s : FeatureSet) (f : Nat) :
@@ -36,12 +36,10 @@ def featureSetOf (s : SupportedFeatures) (max : Nat) : FeatureSet :=
 
 /-- Clause 6.6.2: API versions change only for incompatible changes or new mandatory
 features; features are negotiated separately per API. -/
-@[req "REQ-29500-6.6.2-001" "REQ-29500-6.6.2-002" "REQ-29500-6.6.2-003"]
 def needsNewVersion (backwardCompatible newMandatoryFeature : Bool) : Bool :=
   !backwardCompatible || newMandatoryFeature
 
 /-- The negotiation state kept for a resource representing the consumer. -/
-@[req "REQ-29500-6.6.2-004" "REQ-29500-6.6.2-005"]
 structure NegotiatedResource where
   api : String
   uri : String
@@ -50,26 +48,34 @@ structure NegotiatedResource where
 
 /-- Clause 6.6.2: creation by PUT or POST with the client's features; the response carries
 the common ones. -/
-@[req "REQ-29500-6.6.2-006" "REQ-29500-6.6.2-008"]
+@[req "REQ-29500-6.6.2-008"]
 def createResource (api uri : String) (client server : FeatureSet) : NegotiatedResource :=
   ⟨api, uri, negotiate client server⟩
 
 /-- Clause 6.6.2: a GET may carry `supported-features`; the response then carries the common
 ones when the API defines the attribute. -/
-@[req "REQ-29500-6.6.2-009" "REQ-29500-6.6.2-012"]
+@[req "REQ-29500-6.6.2-012" "REQ-29500-6.6.4-005"]
 def getFeatures (query : Option FeatureSet) (server : FeatureSet) (defined : Bool) :
     Option FeatureSet :=
   if defined then query.map (negotiate · server) else none
 
 /-- Clause 6.6.2: the features of a resource hold for its subordinate resources, custom
 operations and subscriptions' notifications. -/
-@[req "REQ-29500-6.6.2-013" "REQ-29500-6.6.2-014"]
+@[req "REQ-29500-6.6.2-013"]
 def featuresAt (resources : List NegotiatedResource) (uri : String) : FeatureSet :=
-  ((resources.find? (fun r => r.uri.toList.isPrefixOf uri.toList)).map (·.supportedFeatures)).getD []
+  let covering := resources.filter (fun r =>
+    r.uri == uri || (r.uri ++ "/").toList.isPrefixOf uri.toList ||
+    (r.uri ++ "?").toList.isPrefixOf uri.toList)
+  -- the closest resource wins
+  let closest := covering.foldl (fun best r =>
+    match best with
+    | none => some r
+    | some b => if b.uri.length < r.uri.length then some r else best) none
+  (closest.map (·.supportedFeatures)).getD []
 
 /-- Clause 6.6.2: default notification subscriptions negotiate against the features the
 consumer registered in the NRF, for all related notifications. -/
-@[req "REQ-29500-6.6.2-015" "REQ-29500-6.6.2-016"]
+@[req "REQ-29500-6.6.2-015"]
 def defaultNotificationFeatures (registered : Option FeatureSet) (producer : FeatureSet) :
     FeatureSet :=
   negotiate (registered.getD []) producer
@@ -77,7 +83,7 @@ def defaultNotificationFeatures (registered : Option FeatureSet) (producer : Fea
 /-- Clause 6.6.2: through an intermediate NF the consumer states versions and features in
 `3gpp-Sbi-Consumer-Info`, and the producer may echo the common ones in notifications, as an
 attribute that data structures do not make mandatory. -/
-@[req "REQ-29500-6.6.2-017" "REQ-29500-6.6.2-018" "REQ-29500-6.6.2-019"]
+@[req "REQ-29500-6.6.2-018"]
 def indirectFeatures (consumerInfo : Option FeatureSet) (producer : FeatureSet)
     (apiRequiresEcho : Bool) : Option FeatureSet :=
   if apiRequiresEcho then consumerInfo.map (negotiate · producer) else none
@@ -90,7 +96,6 @@ def mayUse (negotiated : FeatureSet) (required : Option Nat) : Bool :=
 
 /-- Clause 6.6.2: unknown attributes and values are ignored by the receiver (unknown query
 parameters follow clause 5.2.9). -/
-@[req "REQ-29500-6.6.2-021" "REQ-29500-6.6.2-022"]
 def ignoreUnknown {α : Type} (known : List String) (attrs : List (String × α)) :
     List (String × α) :=
   attrs.filter (fun a => known.contains a.1)
@@ -101,7 +106,7 @@ theorem ignoreUnknown_known {α : Type} (k : List String) (a : List (String × �
 
 /-- Clause 6.6.2: custom operations and notifications without a resource carry the client's
 features in the request and the common ones in the successful response. -/
-@[req "REQ-29500-6.6.2-023" "REQ-29500-6.6.2-024" "REQ-29500-6.6.2-026" "REQ-29500-6.6.2-027"]
+@[req "REQ-29500-6.6.2-026" "REQ-29500-6.6.2-027"]
 def customOperationFeatures (request : FeatureSet) (server : FeatureSet) (success : Bool) :
     Option FeatureSet :=
   if success then some (negotiate request server) else none
@@ -113,7 +118,6 @@ def updateNegotiated (current : FeatureSet) (new : Option FeatureSet) : FeatureS
 
 /-- Clause 6.6.2: NRF profile registration of the features, as producer and, in default
 notification subscriptions, as consumer. -/
-@[req "REQ-29500-6.6.2-029" "REQ-29500-6.6.2-030"]
 structure ProfileFeatures where
   asProducer : FeatureSet
   asConsumer : List (String × FeatureSet)
@@ -123,7 +127,7 @@ structure ProfileFeatures where
 
 /-- Clause 6.6.3: a vendor specific member name is `vendorSpecific-` followed by the six
 digit IANA enterprise number. -/
-@[req "REQ-29500-6.6.3-001" "REQ-29500-6.6.3-002"]
+@[req "REQ-29500-6.6.3-002"]
 def vendorMemberName (enterpriseNumber : Nat) : String :=
   let d := toString enterpriseNumber
   "vendorSpecific-" ++ String.ofList (List.replicate (6 - d.length) '0') ++ d
@@ -131,7 +135,6 @@ def vendorMemberName (enterpriseNumber : Nat) : String :=
 /-! ## Clause 6.6.4: new query parameters -/
 
 /-- A query parameter of an API with the feature that introduced it. -/
-@[req "REQ-29500-6.6.4-001" "REQ-29500-6.6.4-002" "REQ-29500-6.6.4-003"]
 structure QueryParamDef where
   name : String
   /-- `none` for parameters of the first release. -/
@@ -148,7 +151,7 @@ def sendableParams (known : Option FeatureSet) (params : List QueryParamDef) :
 
 /-- Clause 6.6.4: a successful GET response carries `supportedFeatures` when the request had
 `supported-features`; without prior knowledge the consumer may get unfiltered results. -/
-@[req "REQ-29500-6.6.4-005" "REQ-29500-6.6.4-006"]
+@[req "REQ-29500-6.6.4-006"]
 def responseMayIgnore (known : Option FeatureSet) (p : QueryParamDef) : Bool :=
   match p.feature, known with
   | none, _ => false

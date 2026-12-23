@@ -91,7 +91,6 @@ def masterAsKeys (signalled : Bool) : List Action :=
   deriveEncryption a ++ deriveIntegrity a
 
 /-- The key update procedure (5.3.5.7). -/
-@[req "REQ-38331-5.3.5.7-001"]
 def keyUpdate : Trigger → List Action
   | .eutraSkCounter sk => eutraUpdate sk
   | .masterKeyUpdate nas kamf ncc alg => masterRootKey nas kamf ncc ++ masterAsKeys alg

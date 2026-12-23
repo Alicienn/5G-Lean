@@ -21,7 +21,7 @@ structure UeId where
   deriving DecidableEq, Repr
 
 /-- Clause 6.13.2.1: at least one identifier, at most one of each type, only allowed types. -/
-@[req "REQ-29500-6.13.2.1-002" "REQ-29500-6.13.2.1-003" "REQ-29500-6.13.2.1-004"]
+@[req "REQ-29500-6.13.2.1-002" "REQ-29500-6.13.2.1-004"]
 def correlationOk (allowed : String → Bool) (ids : List UeId) : Bool :=
   !ids.isEmpty && decide (ids.map (·.ctype)).Nodup && ids.all (fun i => allowed i.ctype)
 
@@ -41,7 +41,6 @@ theorem responseCorrelation_error (own : List UeId) :
     responseCorrelation false [] own = [] := rfl
 
 /-- Clause 6.13.2.2: stored at subscription and repeated in callbacks. -/
-@[req "REQ-29500-6.13.2.2-005"]
 def callbackCorrelation (stored : List UeId) : List UeId := stored
 
 /-- Clause 6.13.2.2: SCPs forward it unmodified, also to the NRF and to a reselected NF; a
@@ -68,7 +67,7 @@ def requestPeerInfo (self : String) (destinationId destinationFqdn : Option Stri
 
 /-- Clause 6.13.3.2: the response swaps source and destination, using the server's current
 identity (also when the request had a stale one or no header). -/
-@[req "REQ-29500-6.13.3.2-002" "REQ-29500-6.13.3.2-003" "REQ-29500-6.13.3.2-004" "REQ-29500-6.13.3.2-005"]
+@[req "REQ-29500-6.13.3.2-002" "REQ-29500-6.13.3.2-004" "REQ-29500-6.13.3.2-005"]
 def responsePeerInfo (server : String) (request : Option PeerInfo) : PeerInfo :=
   { source := some server, destination := request.bind (·.source) }
 
@@ -79,7 +78,7 @@ theorem responsePeerInfo_swaps (s c : String) (d : Option String) :
 /-- Clause 6.13.3.2: an SCP updates the destination after (re)selection and its SCP
 components; a SEPP updates `dstscp` when relaying to an SCP, and may remove the header
 between PLMNs. -/
-@[req "REQ-29500-6.13.3.2-006" "REQ-29500-6.13.3.2-007"]
+@[req "REQ-29500-6.13.3.2-006"]
 def forwardPeerInfo (selected : Option String) (srcScp dstScp : Option String) (p : PeerInfo) :
     PeerInfo :=
   { p with destination := selected.orElse (fun _ => p.destination), srcScp, dstScp }
@@ -94,26 +93,23 @@ def proxyErrorPeerInfo (proxy : String) (request : PeerInfo) : PeerInfo :=
 
 /-- Configuration of a SEPP about other PLMNs: the relationship (allowed purposes) with each
 PLMN pair, preconfigured (cSEPP) or negotiated (pSEPP, TS 29.573). -/
-@[req "REQ-29500-6.14.1-001" "REQ-29500-6.14.2-002"]
 structure PurposePolicy where
   allowed : PlmnId → PlmnId → List N32Purpose
 
 /-- Clause 6.14.2: a consumer (or SCP in model D) targeting another PLMN may state the
 purpose, with additional information. -/
-@[req "REQ-29500-6.14.2-001" "REQ-29500-6.14.2-003"]
+@[req "REQ-29500-6.14.2-001"]
 def purposeHeader (targetOtherPlmn : Bool) (purpose : Option InterplmnPurposeHeader) :
     Option InterplmnPurposeHeader :=
   if targetOtherPlmn then purpose else none
 
 /-- What the receiving SEPP evaluates, from its own network or from the peer SEPP. -/
-@[req "REQ-29500-6.14.3-001" "REQ-29500-6.14.3-002" "REQ-29500-6.14.3-003" "REQ-29500-6.14.3-004"]
 structure PurposeSignalling where
   source : PlmnId
   target : PlmnId
   purpose : Option N32Purpose := none
 
 /-- Verdict of a SEPP: continue, or reject a purpose that is not allowed. -/
-@[req "REQ-29500-6.14.3-007" "REQ-29500-6.14.3-008" "REQ-29500-6.14.3-009"]
 inductive PurposeVerdict where
   | process
   | reject (status : Nat) (cause : String)
@@ -121,7 +117,8 @@ inductive PurposeVerdict where
 
 /-- Clause 6.14.3: the receiving SEPP evaluates source PLMN, target PLMN and purpose; a
 missing header counts as roaming and inter-PLMN mobility. -/
-@[req "REQ-29500-6.14.3-005" "REQ-29500-6.14.3-006" "REQ-29500-6.14.3-010" "REQ-29500-6.14.3-011"]
+@[req "REQ-29500-6.14.3-005" "REQ-29500-6.14.3-006" "REQ-29500-6.14.3-008"
+  "REQ-29500-6.14.3-010"]
 def evaluatePurpose (policy : PurposePolicy) (source target : PlmnId)
     (header : Option N32Purpose) : PurposeVerdict :=
   let ok : Bool := match header with
@@ -129,6 +126,15 @@ def evaluatePurpose (policy : PurposePolicy) (source target : PlmnId)
     | none => (policy.allowed source target).any
         (fun p => p == .roaming || p == .interPlmnMobility)
   if ok then .process else .reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
+
+/-- Clause 6.14.3: a purpose that the policy does not allow is rejected with 403. -/
+@[req "REQ-29500-6.14.3-009"]
+theorem evaluatePurpose_not_allowed (policy : PurposePolicy) (source target : PlmnId)
+    (p : N32Purpose) (h : (policy.allowed source target).contains p = false) :
+    evaluatePurpose policy source target (some p) =
+      .reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED" := by
+  unfold evaluatePurpose
+  simp only [h, Bool.false_eq_true, ↓reduceIte]
 
 /-! ## Annex B and Annex D -/
 
@@ -143,7 +149,6 @@ def callbackValueEq (a b : String) : Bool := a.toLower == b.toLower
 
 /-- Annex D: the collected ABNF serves parser tools. Such tools apply a left-most match, so
 alternatives are written longest first (e.g. `"imeisv" / "imei"`); this is ordered choice. -/
-@[req "REQ-29500-D.1-001" "REQ-29500-D.1-002"]
 def firstAlternative (alternatives : List String) (input : String) : Option String :=
   alternatives.find? (fun a => a.toList.isPrefixOf input.toList)
 

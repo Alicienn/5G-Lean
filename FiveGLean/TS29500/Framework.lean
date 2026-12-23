@@ -40,7 +40,7 @@ def NfService.selfContained (s : NfService) : Bool := s.managedWith.isEmpty
 
 /-- Clause 4.1: CP functions are service based; a service supports one or more operations;
 a function may offer several services. -/
-@[req "REQ-29500-4.1-001" "REQ-29500-4.1-002" "REQ-29500-4.1-003"]
+@[req "REQ-29500-4.1-001" "REQ-29500-4.1-002"]
 def NetworkFunction.wellFormed (nf : NetworkFunction) : Bool :=
   (!nf.controlPlane || nf.usesSbi) &&
   nf.services.all (fun s => !s.operations.isEmpty && s.selfContained)
@@ -55,7 +55,6 @@ theorem NetworkFunction.wellFormed_remove (nf : NetworkFunction) (n : String)
   exact ⟨h.1, fun s hs => h.2 s ((List.mem_filter.mp hs).1)⟩
 
 /-- Communication mode between a service consumer and a producer. -/
-@[req "REQ-29500-4.3.1-001" "REQ-29500-4.3.1-002"]
 inductive CommMode where
   | direct
   | viaScp
@@ -105,7 +104,6 @@ def HopSecurity.ok (h : HopSecurity) : Bool :=
   h.tlsSupported && (!(h.withinPlmn && !h.protectedOtherwise) || h.tlsUsed)
 
 /-- Transport layer protocol; only TCP (RFC 793) carries SBI HTTP/2. -/
-@[req "REQ-29500-5.3-001"]
 inductive Transport where
   | tcp
   deriving DecidableEq, Repr
@@ -120,7 +118,7 @@ theorem listeningPort_default :
     listeningPort none .http = 80 ∧ listeningPort none .https = 443 := ⟨rfl, rfl⟩
 
 /-- Encoding of a JSON string attribute on the wire. -/
-@[req "REQ-29500-5.4-001" "REQ-29500-5.4-002"]
+@[req "REQ-29500-5.4-002"]
 def encodeJsonString (s : String) : List UInt8 := s.toUTF8.toList
 
 /-- One binary part of a multipart/related SBI body. -/
@@ -132,7 +130,6 @@ structure BinaryPart where
   deriving DecidableEq, Repr
 
 /-- A multipart/related SBI message: JSON root referencing binary parts by Content-ID. -/
-@[req "REQ-29500-5.4-003" "REQ-29500-5.4-004" "REQ-29500-5.4-006"]
 structure MultipartRelated where
   jsonRefs : List String
   parts : List BinaryPart
@@ -156,7 +153,6 @@ theorem MultipartRelated.resolve_isSome (m : MultipartRelated) (h : m.wellFormed
   simpa [resolve, List.find?_isSome] using this
 
 /-- Interface definition language of the SBI. -/
-@[req "REQ-29500-5.5-001"]
 inductive Idl where
   | openApi
   deriving DecidableEq, Repr
