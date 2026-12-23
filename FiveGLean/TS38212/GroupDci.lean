@@ -190,11 +190,14 @@ theorem length_block23_typeA (srs : Option Nat) (cmds : List Nat) (loops : List 
     simpa using this
   cases srs <;> simp [block23, dci23FieldLen, h, length_natBits] <;> omega
 
-/-- A block of type B has the length that TS 38.213 clause 11.4 gives. -/
+/-- A block of type B is the SRS request (0 or 2 bits), a TPC command of 2 bits and the closed
+loop indicator if there is one. This is the length that TS 38.213 clause 11.4 gives. -/
 @[req "REQ-38212-7.3.1.3.4-014" "REQ-38212-7.3.1.3.4-017"]
 theorem length_block23_typeB (srs : Option Nat) (cmd : Nat) (loop : Option Bool) :
     (block23 srs [cmd] loop.toList).length =
-      dci23FieldLen .typeB 1 srs.isSome loop.toList.length := by
+        (if srs.isSome then 2 else 0) + 2 + loop.toList.length ∧
+      (block23 srs [cmd] loop.toList).length =
+        dci23FieldLen .typeB 1 srs.isSome loop.toList.length := by
   cases srs <;> cases loop <;> simp [block23, dci23FieldLen, length_natBits]
 
 /-- A block of type B as the configuration gives it: the closed loop indicator is present only

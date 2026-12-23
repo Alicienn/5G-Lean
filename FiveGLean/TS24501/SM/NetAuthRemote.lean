@@ -23,7 +23,6 @@ def pcoIeName : String := "Extended protocol configuration options"
 
 /-- The protocol configuration options are exchanged only via the Extended protocol
 configuration options IE. -/
-@[req "REQ-24501-6.6.1-001"]
 def pcoCarrierOk (ieName : String) : Bool := ieName == pcoIeName
 
 /-- The retransmissions of the REMOTE UE REPORT on T3586 expiry: two, the third expiry aborts. -/
@@ -58,8 +57,7 @@ structure RemoteUeInfo where
 /-- The Remote UE ID: the UP-PRUK ID (user plane security), the CP-PRUK ID (control plane
 security), or the PEI if the RSC is specific for emergency services and the remote UE is
 identified by a PEI (AMB 24501-SM-NetAuth-4: the PEI case is tried first). -/
-@[req "REQ-24501-6.6.2.2-003" "REQ-24501-6.6.2.2-004" "REQ-24501-6.6.2.2-005"
-  "REQ-24501-6.6.2.2-006"]
+@[req "REQ-24501-6.6.2.2-004" "REQ-24501-6.6.2.2-005" "REQ-24501-6.6.2.2-006"]
 def idKind (i : RemoteUeInfo) : RemoteIdKind :=
   if i.emergencyRsc && i.byPei then .pei
   else match i.sec with

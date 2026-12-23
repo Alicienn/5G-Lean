@@ -40,20 +40,28 @@ def pick (srb : Bool) : Option Nat → Option Config
   | some v => some (.received v)
   | none => if srb then some .default_ else none
 
-@[req "REQ-38331-5.3.5.5.4-008" "REQ-38331-5.3.5.5.4-009" "REQ-38331-5.3.5.5.4-010"
-  "REQ-38331-5.3.5.5.4-011"]
+/-- The RLC entity: the default one for an SRB without `rlc-Config`. -/
+@[req "REQ-38331-5.3.5.5.4-008" "REQ-38331-5.3.5.5.4-009"]
+def rlcEntity (r : Received) : Option Config := pick r.srb r.rlc
+
+/-- The MAC logical channel: the default one for an SRB without
+`mac-LogicalChannelConfig`. -/
+@[req "REQ-38331-5.3.5.5.4-010" "REQ-38331-5.3.5.5.4-011"]
+def macChannel (r : Received) : Option Config := pick r.srb r.mac
+
+/-- The logical channel is associated with the PDCP entity of the served
+bearer. -/
+@[req "REQ-38331-5.3.5.5.4-012"]
 def establish (r : Received) : Option Bearer :=
-  match pick r.srb r.rlc, pick r.srb r.mac with
+  match rlcEntity r, macChannel r with
   | some rlc, some mac => some { logicalChannel := r.logicalChannel, rlc, mac, pdcp := r.servedBearer }
   | _, _ => none
 
-@[req "REQ-38331-5.3.5.5.4-012"]
 theorem served_bearer_associated (r : Received) (b : Bearer) (h : establish r = some b) :
     b.pdcp = r.servedBearer ∧ b.logicalChannel = r.logicalChannel := by
   unfold establish at h
   split at h
-  · simp only [Option.some.injEq] at h
-    subst h
+  · cases h
     exact ⟨rfl, rfl⟩
   · simp at h
 

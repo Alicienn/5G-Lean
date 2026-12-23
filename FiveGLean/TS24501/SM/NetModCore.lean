@@ -63,7 +63,6 @@ end Cause
 
 /-- The number of retransmissions of the PDU SESSION MODIFICATION COMMAND: it is sent again on
 the first four expiries of T3591 and the procedure is aborted on the fifth. -/
-@[req "REQ-24501-6.3.2.5-002"]
 def maxRetransmissions : Nat := 4
 
 /-- The single SSC mode of a PDU session (only SSC mode 3 matters in clause 6.3.2). -/

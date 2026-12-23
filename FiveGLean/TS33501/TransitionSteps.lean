@@ -53,9 +53,26 @@ def amfStep5Protection (securityModeCompleted : Bool) : Option MessageProtection
 
 /-- What an AMF that got the context from the last visited AMF still has to do:
 with the old context it deciphers the container itself. -/
-@[req "REQ-33501-6.4.6-010" "REQ-33501-6.4.6-011"]
+@[req "REQ-33501-6.4.6-011"]
 def amfSkipsAuthentication (oldContextFetched newKamfReceived : Bool) : Bool :=
   oldContextFetched || newKamfReceived
+
+/-- The steps of the initial NAS message procedure that the AMF may omit: 2b is the
+authentication, 3 and 4 the security mode command and complete. -/
+inductive InitialNasStep where
+  | authentication2b
+  | securityModeCommand3
+  | securityModeComplete4
+  deriving DecidableEq, Repr
+
+/-- With the old context fetched and the NAS container deciphered with it, steps 2b to 4 may
+be omitted; with only a new K_AMF received, step 2b. -/
+@[req "REQ-33501-6.4.6-010"]
+def amfOmissibleSteps (decipheredWithOldContext newKamfReceived : Bool) : List InitialNasStep :=
+  if decipheredWithOldContext then
+    [.authentication2b, .securityModeCommand3, .securityModeComplete4]
+  else if newKamfReceived then [.authentication2b]
+  else []
 
 /-- The keys below K_gNB, and K_NASint for checking the NAS SMC. -/
 structure ReactivationKeys where
@@ -119,7 +136,7 @@ def asKeysWhenProtected (_ : KamfOrigin) (kamf : Octets) (count : UInt32)
 /-- The AMF may set up radio bearer protection for pending downlink data or
 signalling when no PDU session re-activation was requested, sending K_gNB in
 INITIAL CONTEXT SETUP. -/
-@[req "REQ-33501-6.8.1.2.2-001" "REQ-33501-6.8.1.2.2-003"]
+@[req "REQ-33501-6.8.1.2.2-001"]
 def amfInitialContextSetup (reactivationRequested pendingData : Bool) (kgnbKey : Octets) :
     Option Octets :=
   if reactivationRequested || pendingData then some kgnbKey else none

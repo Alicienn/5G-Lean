@@ -30,6 +30,9 @@ inductive Usage where
   | all
   deriving Repr, DecidableEq
 
+/-- An address without `iab-IP-Usage` serves all traffic. -/
+def storedUsage (u : Option Usage) : Usage := u.getD .all
+
 /-- A stored address with the IAB-donor-DU BAP address of its index. -/
 structure Address where
   index : Nat
@@ -62,17 +65,21 @@ def merge (old new : BapConfig) : BapConfig :=
     new.defaultUlBhChannel <|> old.defaultUlBhChannel,
     new.flowControlFeedback <|> old.flowControlFeedback⟩
 
-/-- `bap-Config` set to `setup`: establish the BAP entity if there is none and
-apply the included parameters. -/
-@[req "REQ-38331-5.3.5.12-002" "REQ-38331-5.3.5.12-003" "REQ-38331-5.3.5.12-004"]
+/-- The BAP entity, established if there is none. -/
+@[req "REQ-38331-5.3.5.12-002"]
+def established (s : State) : BapConfig := s.entity.getD {}
+
+/-- `bap-Config` set to `setup`: the included parameters are applied to the BAP
+entity, the others keep their value. -/
+@[req "REQ-38331-5.3.5.12-003" "REQ-38331-5.3.5.12-004" "REQ-38331-5.3.5.12-005"
+  "REQ-38331-5.3.5.12-006"]
 def setup (mcg : Bool) (c : BapConfig) (s : State) : State :=
-  { s with entity := some (merge (s.entity.getD {}) c),
+  { s with entity := some (merge (established s) c),
            mcgConfig := s.mcgConfig || mcg, scgConfig := s.scgConfig || !mcg }
 
 /-- `bap-Config` set to `release`: release it, and the BAP entity once no cell
 group has a `bap-Config`. -/
-@[req "REQ-38331-5.3.5.12-005" "REQ-38331-5.3.5.12-006" "REQ-38331-5.3.5.12-007"
-  "REQ-38331-5.3.5.12-008"]
+@[req "REQ-38331-5.3.5.12-007" "REQ-38331-5.3.5.12-008"]
 def release (mcg : Bool) (s : State) : State :=
   let s' := if mcg then { s with mcgConfig := false } else { s with scgConfig := false }
   if !s'.mcgConfig && !s'.scgConfig then { s' with entity := none } else s'
@@ -98,20 +105,23 @@ def releaseAddresses (ids : List Nat) (s : State) : State :=
 /-- An IPv4 address, stored for the traffic of its usage. -/
 @[req "REQ-38331-5.3.5.12-013" "REQ-38331-5.3.5.12-014" "REQ-38331-5.3.5.12-015"
   "REQ-38331-5.3.5.12-016"]
-def storeIpv4 (index donorDu : Nat) (u : Usage) : Address := ⟨index, .ipv4, u, donorDu⟩
+def storeIpv4 (index donorDu : Nat) (u : Option Usage) : Address :=
+  ⟨index, .ipv4, storedUsage u, donorDu⟩
 
 /-- An IPv6 address. -/
 @[req "REQ-38331-5.3.5.12-017" "REQ-38331-5.3.5.12-018" "REQ-38331-5.3.5.12-019"
   "REQ-38331-5.3.5.12-020"]
-def storeIpv6 (index donorDu : Nat) (u : Usage) : Address := ⟨index, .ipv6, u, donorDu⟩
+def storeIpv6 (index donorDu : Nat) (u : Option Usage) : Address :=
+  ⟨index, .ipv6, storedUsage u, donorDu⟩
 
 /-- An IPv6 address prefix. -/
 @[req "REQ-38331-5.3.5.12-021" "REQ-38331-5.3.5.12-022" "REQ-38331-5.3.5.12-023"
   "REQ-38331-5.3.5.12-024"]
-def storeIpv6Prefix (index donorDu : Nat) (u : Usage) : Address := ⟨index, .ipv6Prefix, u, donorDu⟩
+def storeIpv6Prefix (index donorDu : Nat) (u : Option Usage) : Address :=
+  ⟨index, .ipv6Prefix, storedUsage u, donorDu⟩
 
 /-- The stored form of a received address. -/
-def store (index donorDu : Nat) (k : AddressKind) (u : Usage) : Address :=
+def store (index donorDu : Nat) (k : AddressKind) (u : Option Usage) : Address :=
   match k with
   | .ipv4 => storeIpv4 index donorDu u
   | .ipv6 => storeIpv6 index donorDu u
@@ -138,5 +148,6 @@ theorem addModAddress_mem (s : State) (a : Address) : a ∈ (addModAddress s a).
 
 #guard (release false (setup false {} (setup true {} {}))).entity.isSome
 #guard !(release true (setup true {} {})).entity.isSome
+#guard (store 1 7 .ipv6 none).usage = .all
 
 end FiveGLean.TS38331.Bap

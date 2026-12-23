@@ -69,9 +69,20 @@ def UeReestablishment.release (idle : Bool) (s : UeReestablishment) : UeReestabl
   if s.completed || idle then { s with sourceKgnb := none } else s
 
 /-- The request carries the token of the chosen cell. -/
-@[req "REQ-33501-6.11-013"]
 def ueRequestToken (mac : TokenInput → BitVec 32) (krrcInt cRnti sourcePci cellId : Octets) :
     BitVec 16 := token mac (tokenInput krrcInt cRnti sourcePci cellId)
+
+/-- The RRCReestablishmentRequest: the cell the UE tries to reconnect to and the token
+for that cell. -/
+structure ReestablishmentRequest where
+  cellId : Octets
+  token : BitVec 16
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.11-013"]
+def ueReestablishmentRequest (mac : TokenInput → BitVec 32)
+    (krrcInt cRnti sourcePci cellId : Octets) : ReestablishmentRequest :=
+  { cellId, token := ueRequestToken mac krrcInt cRnti sourcePci cellId }
 
 /-- The target's answer. -/
 inductive ReestablishmentReply where

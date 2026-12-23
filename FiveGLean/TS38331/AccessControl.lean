@@ -93,8 +93,14 @@ theorem t390_range (p : BarringParams) (rand : Nat) (h : rand < 100) :
 
 /-- The barring parameters of the broadcast, per Access Category. -/
 structure Sib1Uac where
-  perPlmn : Option (List (Nat × BarringParams)) := none
+  /-- `uac-BarringPerPLMN-List`, by `plmn-IdentityIndex`. -/
+  perPlmn : List (Nat × List (Nat × BarringParams)) := []
   common : Option (List (Nat × BarringParams)) := none
+  /-- The `plmn-IdentityIndex` of the selected PLMN or SNPN. -/
+  selected : Nat := 1
+  /-- The index of the information used in the `npn-IdentityInfoList`, when
+  cell selection used it. -/
+  npnIndex : Option Nat := none
   deriving Repr, DecidableEq
 
 structure State where
@@ -102,11 +108,15 @@ structure State where
   t302 : Bool := false
   deriving Repr, DecidableEq
 
-/-- The per PLMN entry takes precedence over the common one. -/
-@[req "REQ-38331-5.3.14.2-005" "REQ-38331-5.3.14.2-006" "REQ-38331-5.3.14.2-007"
-  "REQ-38331-5.3.14.2-008"]
+/-- The `plmn-IdentityIndex` to look for: the one of the information used in
+the `npn-IdentityInfoList`, else the one of the selected PLMN or SNPN. -/
+@[req "REQ-38331-5.3.14.2-005" "REQ-38331-5.3.14.2-006"]
+def identityIndex (s : Sib1Uac) : Nat := s.npnIndex.getD s.selected
+
+/-- A selected per PLMN entry is used irrespective of the common one. -/
+@[req "REQ-38331-5.3.14.2-007" "REQ-38331-5.3.14.2-008"]
 def applicableList (s : Sib1Uac) : Option (List (Nat × BarringParams)) :=
-  s.perPlmn.or s.common
+  (s.perPlmn.lookup (identityIndex s)).or s.common
 
 /-- The parameters for a category, if the lists have them. -/
 @[req "REQ-38331-5.3.14.2-010" "REQ-38331-5.3.14.2-011" "REQ-38331-5.3.14.2-015"
@@ -193,6 +203,7 @@ def onAlleviation (category : Nat) (upperToldBarred multicast : Bool) : List Fol
 #guard check { common := some [(3, { factor := 0, time := 4 })] } {} 3 false {} 50 = false
 #guard check { common := some [(3, { factor := 0, time := 4, exempt := [1] })] } {} 3 false
   { identities := [1] } 50 = true
+#guard identityIndex { npnIndex := some 3 } = 3
 #guard t390Millis { factor := 50, time := 4 } 50 = 4000
 
 end FiveGLean.TS38331.Uac

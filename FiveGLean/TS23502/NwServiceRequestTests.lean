@@ -23,6 +23,13 @@ private def req3 : N1N2Request := { pduAccess := .threeGpp }
 #guard amfHandleN1N2 { ctx with nonAllowedArea := true }
   { req3 with regulatoryPriority := true } == ⟨.attemptingToReach, .page .threeGpp, false⟩
 #guard ueOnPaging ⟨.idle, .idle⟩ false true false .nonThreeGpp == .serviceRequest .threeGpp true
+#guard amfNasNotification
+  { ctx with rm := ⟨.registered, .registered⟩, cm := ⟨.idle, .connected⟩,
+             preferNotifyViaOther := true } req3 == some (.nonThreeGpp, .threeGpp, true)
+#guard amfBlocksPaging (some 1) true
+#guard !amfBlocksPaging none true
+#guard ueAllowedOnPaging ⟨.idle, .idle⟩ [(1, 5), (2, 6)] (fun _ => true) [5] [] (fun _ => true)
+  == some [1]
 #guard amfHandleN1N2 { ctx with regWithAmfChange := true } req3 ==
   ⟨.temporarilyRejected, .none, false⟩
 #guard amfHandleN1N2 { ctx with pagingBlocked := true, smfSubscribedReachability := false } req3 ==

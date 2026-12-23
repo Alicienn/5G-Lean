@@ -4,8 +4,9 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 
 /-!
-# TS 38.331 clause 5.3.5.8.3: failed reconfiguration with sync and
-failed handover to another RAT
+# TS 38.331 clause 5.3.5.8.3: T304 expiry of the SCG and handover to NR failure
+
+The MCG case is in `ReconfigFailure`.
 -/
 
 namespace FiveGLean.TS38331.SyncFailure
@@ -13,61 +14,61 @@ namespace FiveGLean.TS38331.SyncFailure
 open FiveGLean.Spec
 
 inductive Action where
-  | reestablish
+  | releaseDedicatedPreambles
+  | releaseDedicatedMsgAPusch
+  | initiateScgFailureInformation
+  | reconfigurationEnds
+  | reestablishNr
   | reestablishEutra
-  | scgFailureInformation
-  | otherRatProcedure
-  | idle (cause : String)
+  | resetMac
+  | otherRatFailureActions
   deriving Repr, DecidableEq
 
-structure Recovery where
-  action : Action
-  releaseDedicatedRach : Bool := false
-  resetMac : Bool := false
-  revertSource : Bool := false
+structure Scg where
+  mcgSuspended : Bool := false
+  /-- NR-DC, else (NG)EN-DC. -/
+  nrDc : Bool := false
+  /-- Dedicated preambles are configured in `rach-ConfigDedicated`. -/
+  preambles : Bool := false
+  /-- Dedicated msgA PUSCH resources are configured in it. -/
+  msgAPusch : Bool := false
   deriving Repr, DecidableEq
 
-inductive Kind where
-  /-- T304 of the MCG expired. -/
-  | mcg
-  /-- T304 of the SCG expired, with MCG transmission suspended or not, in
-  NR-DC or in (NG)EN-DC. -/
-  | scg (mcgSuspended nrDc : Bool)
-  | fromOtherRat
-  deriving Repr, DecidableEq
+/-- The dedicated random access resources that are configured are given back. -/
+@[req "REQ-38331-5.3.5.8.3-023" "REQ-38331-5.3.5.8.3-024"]
+def releaseDedicated (s : Scg) : List Action :=
+  (if s.preambles then [.releaseDedicatedPreambles] else []) ++
+    (if s.msgAPusch then [.releaseDedicatedMsgAPusch] else [])
 
-@[req "REQ-38331-5.3.5.8.3-023" "REQ-38331-5.3.5.8.3-024" "REQ-38331-5.3.5.8.3-025"
-  "REQ-38331-5.3.5.8.3-026"]
-def syncFailure : Kind → Recovery
-  | .mcg => { action := .reestablish, releaseDedicatedRach := true, revertSource := true }
-  | .scg false _ => { action := .scgFailureInformation, releaseDedicatedRach := true }
-  | .scg true true => { action := .reestablish }
-  | .scg true false => { action := .reestablishEutra }
-  | .fromOtherRat => { action := .otherRatProcedure, resetMac := true }
-
-/-- In (NG)EN-DC with the MCG suspended, the E-UTRA procedure re-establishes. -/
-@[req "REQ-38331-5.3.5.8.3-027"]
-theorem en_dc_reestablishes_in_eutra :
-    (syncFailure (.scg true false)).action = .reestablishEutra := rfl
+/-- T304 of the SCG expires: with MCG transmission the failure is reported and
+the reconfiguration ends; without it the connection is re-established, by the
+NR procedure in NR-DC and the E-UTRA one in (NG)EN-DC. -/
+@[req "REQ-38331-5.3.5.8.3-025" "REQ-38331-5.3.5.8.3-026" "REQ-38331-5.3.5.8.3-027"]
+def scgT304Expiry (s : Scg) : List Action :=
+  if !s.mcgSuspended then
+    releaseDedicated s ++ [.initiateScgFailureInformation, .reconfigurationEnds]
+  else if s.nrDc then [.reestablishNr]
+  else [.reestablishEutra]
 
 /-- A failed handover to NR resets MAC and follows the other RAT. -/
 @[req "REQ-38331-5.3.5.8.3-028" "REQ-38331-5.3.5.8.3-029"]
-theorem other_rat_failure_resets_mac :
-    (syncFailure .fromOtherRat).resetMac = true ∧
-      (syncFailure .fromOtherRat).action = .otherRatProcedure := ⟨rfl, rfl⟩
+def handoverToNrFailure : List Action := [.resetMac, .otherRatFailureActions]
 
-theorem scg_failure_keeps_connection (k : Kind)
-    (h : (syncFailure k).action = .scgFailureInformation) : ∃ n, k = .scg false n := by
-  cases k with
-  | mcg => simp [syncFailure] at h
-  | scg m n =>
-    cases m
-    · exact ⟨n, rfl⟩
-    · cases n <;> simp [syncFailure] at h
-  | fromOtherRat => simp [syncFailure] at h
+theorem no_reestablishment_with_mcg (s : Scg) (h : s.mcgSuspended = false) :
+    .reestablishNr ∉ scgT304Expiry s ∧ .reestablishEutra ∉ scgT304Expiry s := by
+  obtain ⟨m, n, p, a⟩ := s
+  subst h
+  cases p <;> cases a <;> simp [scgT304Expiry, releaseDedicated]
+
+theorem eutra_only_outside_nr_dc (s : Scg) (h : .reestablishEutra ∈ scgT304Expiry s) :
+    s.mcgSuspended = true ∧ s.nrDc = false := by
+  obtain ⟨m, n, p, a⟩ := s
+  cases m <;> cases n <;> cases p <;> cases a <;> simp [scgT304Expiry, releaseDedicated] at h ⊢
 
 /-! ## Examples -/
 
-#guard (syncFailure (.scg false true)).revertSource = false
+#guard scgT304Expiry { preambles := true } =
+  [.releaseDedicatedPreambles, .initiateScgFailureInformation, .reconfigurationEnds]
+#guard scgT304Expiry { mcgSuspended := true, nrDc := true } = [.reestablishNr]
 
 end FiveGLean.TS38331.SyncFailure

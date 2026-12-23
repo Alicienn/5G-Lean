@@ -47,7 +47,8 @@ structure Change where
 /-- Addition or change of the indirect path: with `sl-IndirectPathMaintain` the
 source relay stays; otherwise a new relay is contacted, T421 starts and, without
 a reconfiguration with sync, the old PC5 link is released. -/
-@[req "REQ-38331-5.3.5.17.2.2-002" "REQ-38331-5.3.5.17.2.2-003" "REQ-38331-5.3.5.17.2.2-004"]
+@[req "REQ-38331-5.3.5.17.2.2-002" "REQ-38331-5.3.5.17.2.2-003"
+  "REQ-38331-5.3.5.17.2.2-004" "REQ-38331-5.3.5.17.2.2-005"]
 def setupIndirect (source : Option Nat) (c : Change) : List Action :=
   if c.maintain then [.keepSourceRelayAsIndirect]
   else
@@ -57,7 +58,7 @@ def setupIndirect (source : Option Nat) (c : Change) : List Action :=
      | none => [])
 
 /-- Release of the sidelink indirect path. -/
-@[req "REQ-38331-5.3.5.17.2.2-005" "REQ-38331-5.3.5.17.2.2-006" "REQ-38331-5.3.5.17.2.2-007"]
+@[req "REQ-38331-5.3.5.17.2.2-006" "REQ-38331-5.3.5.17.2.2-007"]
 def releaseIndirect (relay : Nat) : List Action := [.releaseIndirectConfig, .releasePc5 relay]
 
 /-- T421 expiry, or the target relay moving to another cell: report the failure

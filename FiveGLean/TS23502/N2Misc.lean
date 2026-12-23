@@ -24,17 +24,30 @@ abbrev TnlaId := Nat
 /-- One UE's selected NGAP UE-TNLA binding. -/
 abbrev Binding := UeId × TnlaId
 
-/-- Binding decision when the AMF receives a 5G-AN initiated NGAP message:
-keep the association selected by the 5G-AN or redirect to a new TNLA. -/
-@[req "REQ-23502-4.2.7.2.1-001" "REQ-23502-4.2.7.2.1-003"
-  "REQ-23502-4.2.7.2.2-001" "REQ-23502-4.2.7.2.3-001"]
+/-- Bind one UE to a TNL association, replacing its previous binding. -/
 def bindUE (bindings : List Binding) (ue : UeId) (tnla : TnlaId) : List Binding :=
   (bindings.filter fun b => b.1 != ue) ++ [(ue, tnla)]
 
 /-- Remove the UE-specific N2 binding while leaving other UE bindings intact. -/
-@[req "REQ-23502-4.2.7.2.5-001"]
 def releaseBinding (bindings : List Binding) (ue : UeId) : List Binding :=
   bindings.filter fun b => b.1 != ue
+
+/-- Output action of an AMF-directed binding re-establishment. -/
+inductive RebindAction where
+  | redirectOnResponse (newTnla : TnlaId)
+  | sendOnNewTnla (newTnla : TnlaId)
+  | releaseAndRebind (newTnla : TnlaId)
+  deriving DecidableEq, Repr
+
+/-- On an initial message the AMF may use the TNL association selected by the 5G-AN, or
+modify the UE-TNLA binding by triangular redirection to another association. -/
+@[req "REQ-23502-4.2.7.2.1-001" "REQ-23502-4.2.7.2.1-003"
+  "REQ-23502-4.2.7.2.2-001" "REQ-23502-4.2.7.2.3-001"]
+def amfUeTnlaChoice (bindings : List Binding) (ue : UeId) (selectedByAn : TnlaId)
+    (redirectTo : Option TnlaId) : List Binding × Option RebindAction :=
+  match redirectTo with
+  | none => (bindUE bindings ue selectedByAn, none)
+  | some t => (bindUE bindings ue t, some (.redirectOnResponse t))
 
 /-- A binding re-establishment request names the UE and its replacement TNLA. -/
 structure RebindRequest where
@@ -54,13 +67,6 @@ inductive RebindMechanism where
   | triangularRedirection
   | amfInitiatedMessage
   | bindingReleaseUpdate
-  deriving DecidableEq, Repr
-
-/-- Output action of an AMF-directed binding re-establishment. -/
-inductive RebindAction where
-  | redirectOnResponse (newTnla : TnlaId)
-  | sendOnNewTnla (newTnla : TnlaId)
-  | releaseAndRebind (newTnla : TnlaId)
   deriving DecidableEq, Repr
 
 /-- Apply an AMF-directed rebind to one UE. -/
@@ -130,6 +136,13 @@ def handleAmfFailure (bindings : List Binding) (ue : UeId)
     (service : UeServiceState) : List Binding × UeServiceState :=
   (releaseBinding bindings ue, service)
 
+/-- The AMF may at any time release the UE-specific binding while keeping the UE in
+CM-CONNECTED state and keeping the N3 interface: only the binding changes. -/
+@[req "REQ-23502-4.2.7.2.5-001"]
+def amfReleaseBindingKeepingUe (bindings : List Binding) (ue : UeId)
+    (service : UeServiceState) : List Binding × UeServiceState :=
+  (releaseBinding bindings ue, service)
+
 /-- AMF failure does not alter the represented CM or N3 state. -/
 theorem handleAmfFailure_preserves_service (bindings : List Binding) (ue : UeId)
     (service : UeServiceState) :
@@ -155,14 +168,25 @@ def storeSliceResult (results : List SliceResult) (sn : Snssai)
   (results.filter fun r => r.1 != sn) ++ [(sn, result)]
 
 /-- A slice authentication request is permitted for an in-scope slice. -/
-@[req "REQ-23502-4.2.9.1-001" "REQ-23502-4.2.9.2-001"]
+@[req "REQ-23502-4.2.9.1-001"]
 def shouldAuthenticate (required : Bool) (triggered : Bool) : Bool :=
   required && triggered
 
-/-- Whether a previously authenticated slice can be skipped on a second access. -/
+/-- The AMF may start the procedure for an S-NSSAI that requires it, on a change of
+subscription information or when triggered by the AAA-S. -/
+@[req "REQ-23502-4.2.9.2-001"]
+def nssaaMayTrigger (requiresNssaa subscriptionChanged aaaTriggered : Bool) : Bool :=
+  requiresNssaa && (subscriptionChanged || aaaTriggered)
+
+/-- Registration on a second access: the AMF determines from the UE context whether an
+S-NSSAI was already authenticated and, depending on that result and on network policy, may
+skip the procedure. `true` means skipped. -/
 @[req "REQ-23502-4.2.9.2-002" "REQ-23502-4.2.9.2-003"]
-def maySkipSecondAccess (previous : AuthResult) (policyAllowsSkip : Bool) : Bool :=
-  policyAllowsSkip && previous == .success
+def secondAccessNssaaSkipped (context : List SliceResult) (sn : Snssai)
+    (policySkips : AuthResult → Bool) : Bool :=
+  match context.find? fun r => r.1 == sn with
+  | some r => policySkips r.2
+  | none => false
 
 /-- AMF action after a failed slice authentication. -/
 inductive AuthFailureAction where
@@ -173,29 +197,60 @@ inductive AuthFailureAction where
 
 /-- Select the failure action from whether failed slices have sessions and
 whether all allowed/requested slices failed without a default slice. -/
-@[req "REQ-23502-4.2.9.2-008" "REQ-23502-4.2.9.2-009"
-  "REQ-23502-4.2.9.4-003" "REQ-23502-4.2.9.4-004"]
+@[req "REQ-23502-4.2.9.2-008" "REQ-23502-4.2.9.4-004"]
 def authFailureAction (hasAssociatedSessions allSlicesFailedNoDefault : Bool) :
     AuthFailureAction :=
   if allSlicesFailedNoDefault then .deregister
   else if hasAssociatedSessions then .releaseSessions
   else .retain
 
+/-- When no S-NSSAI is left for the access and no Default S-NSSAI can be provided, the AMF
+executes the Network-initiated Deregistration with the list of rejected S-NSSAIs, each with
+its rejection cause: `some rejected`. -/
+@[req "REQ-23502-4.2.9.2-009" "REQ-23502-4.2.9.4-003"]
+def nssaaDeregistration (allowedLeft : List Snssai) (defaultUsable : Bool)
+    (rejected : List (Snssai × Nat)) : Option (List (Snssai × Nat)) :=
+  if allowedLeft.isEmpty && !defaultUsable then some rejected else none
+
 /-- Revoke a slice's result from the UE context. -/
-@[req "REQ-23502-4.2.9.3-002" "REQ-23502-4.2.9.4-005"]
 def revokeSlice (results : List SliceResult) (sn : Snssai) : List SliceResult :=
   results.filter fun r => r.1 != sn
 
+/-- For a registered UE whose Mapping Of Allowed NSSAI does not contain the S-NSSAI, the AMF
+removes the stored status, so that the authentication runs again at the next request. -/
+@[req "REQ-23502-4.2.9.3-002" "REQ-23502-4.2.9.4-005"]
+def amfForgetSliceStatus (registered : Bool) (mappingOfAllowed : List Snssai)
+    (results : List SliceResult) (sn : Snssai) : List SliceResult :=
+  if registered && !mappingOfAllowed.contains sn then revokeSlice results sn else results
+
 /-- A replacement default slice may be admitted if it does not have a
 previous failure on this access. -/
-@[req "REQ-23502-4.2.9.4-002"]
 def canUseDefaultSlice (existsDefault previousFailed : Bool) : Bool :=
   existsDefault && !previousFailed
 
-/-- AMF allocation change can be requested during a UE configuration update. -/
+/-- After a revocation that leaves no S-NSSAI for the access, the AMF may provide a new
+Allowed NSSAI with the Default S-NSSAIs (given with whether they require authentication)
+that need none or did not fail it before over this access. `none`: nothing to provide. -/
+@[req "REQ-23502-4.2.9.4-002"]
+def revokedAllowedNssai (allowedLeft : List Snssai) (defaults : List (Snssai × Bool))
+    (failedBefore : List Snssai) : Option (List Snssai) :=
+  let usable := (defaults.filter fun d => !d.2 || !failedBefore.contains d.1).map (·.1)
+  if allowedLeft.isEmpty && !usable.isEmpty then some usable else none
+
+/-- The UE Configuration Update sent after a revocation. -/
+structure UcuAfterRevocation where
+  /-- The new Allowed NSSAI. -/
+  allowedNssai : List Snssai
+  /-- The request to register. -/
+  registrationRequested : Bool
+  deriving DecidableEq, Repr
+
+/-- The UE Configuration Update includes a request to register if the AMF needs to be
+re-allocated. -/
 @[req "REQ-23502-4.2.9.4-001"]
-def configurationUpdateRequestsRegistration (needsAmfReallocation : Bool) : Bool :=
-  needsAmfReallocation
+def ucuAfterRevocation (allowed : List Snssai) (needsAmfReallocation : Bool) :
+    UcuAfterRevocation :=
+  ⟨allowed, needsAmfReallocation⟩
 
 /-- Revoking a slice leaves no stored authentication outcome for that slice. -/
 theorem revokeSlice_removes (results : List SliceResult) (sn : Snssai) :
@@ -203,13 +258,6 @@ theorem revokeSlice_removes (results : List SliceResult) (sn : Snssai) :
   simp only [revokeSlice, List.filter_filter, List.filter_eq_nil_iff]
   intro r _
   by_cases h : r.1 = sn <;> simp [h]
-
-/-- Skipping NSSAA on a second access requires both local policy allowance and
-a prior successful authentication result. -/
-theorem maySkipSecondAccess_iff (previous : AuthResult) (policyAllowsSkip : Bool) :
-    maySkipSecondAccess previous policyAllowsSkip = true ↔
-      policyAllowsSkip = true ∧ previous = .success := by
-  cases previous <;> cases policyAllowsSkip <;> simp [maySkipSecondAccess]
 
 /-- Slice authentication is only started when both required and triggered. -/
 theorem shouldAuthenticate_iff (required triggered : Bool) :
@@ -260,16 +308,6 @@ inductive SmfN3Outcome where
 def sessionMayUseN3 (negotiation : N3Negotiation) (p : SessionPolicy) : Bool :=
   negotiation.n3Supported && negotiation.cpCiotSupported && !p.controlPlaneOnly
 
-/-- UE connection management state. -/
-inductive CmState where
-  | idle
-  | connected
-  deriving DecidableEq, Repr
-
-/-- Both UE- and SMF-triggered procedures accept either CM state. -/
-@[req "REQ-23502-4.2.10.1-002" "REQ-23502-4.2.10.2-002"]
-def procedureMayStart (_state : CmState) : Bool := true
-
 /-- The UE may select a bounded list of sessions; NB-IoT permits at most two. -/
 @[req "REQ-23502-4.2.10.1-004"]
 def validActivationCount (rat : RatType) (activeCount : Nat) : Bool :=
@@ -292,9 +330,21 @@ def smfN3EstablishDecision (rat : RatType) (activeCount : Nat) : SmfN3Outcome :=
   | .nbIot => if activeCount ≥ 2 then .rejectN1N2Failure else .proceed
   | .other => .proceed
 
-/-- Once N3 transfer is established, data uses user-plane radio bearers. -/
+/-- How the data PDUs of a PDU Session are carried. -/
+inductive DataBearer where
+  /-- User plane radio bearers. -/
+  | userPlane
+  /-- NAS signalling (Control Plane CIoT 5GS Optimisation). -/
+  | controlPlane
+  deriving DecidableEq, Repr
+
+/-- Once N3 data transfer is set up for a PDU Session, only user plane radio bearers carry its
+data. -/
 @[req "REQ-23502-4.2.10.2-004"]
-def dataUsesUserPlaneBearers (n3Established : Bool) : Bool := n3Established
+def dataBearer (n3Established controlPlaneCiot : Bool) : DataBearer :=
+  if n3Established then .userPlane
+  else if controlPlaneCiot then .controlPlane
+  else .userPlane
 
 /-- A control-plane-only session can never use N3 data transfer. -/
 theorem sessionMayUseN3_false_of_cpOnly (negotiation : N3Negotiation)
@@ -313,28 +363,18 @@ theorem smfN3EstablishDecision_nbIot_reject (n : Nat) (h : n ≥ 2) :
     smfN3EstablishDecision .nbIot n = .rejectN1N2Failure := by
   simp [smfN3EstablishDecision, h]
 
-/-- User-plane radio bearers are used exactly when N3 transfer is established. -/
-theorem dataUsesUserPlaneBearers_eq (n3Established : Bool) :
-    dataUsesUserPlaneBearers n3Established = n3Established := by
-  rfl
+/-- The content of a UE Radio Capability Match Request. -/
+structure CapMatchRequest where
+  /-- UE radio capability information previously received from the NG-RAN. -/
+  radioCapability : Option Nat
+  deriving DecidableEq, Repr
 
-/-- UE radio capability information received earlier may be carried in the
-AMF's capability-match request. -/
-@[req "REQ-23502-4.2.8-002"]
-def capabilityMatchIncludesPriorInfo (hasPreviouslyReceivedInfo : Bool) : Bool :=
-  hasPreviouslyReceivedInfo
-
-/-- The AMF sends a capability-match request when more radio capability
-information is required. -/
-@[req "REQ-23502-4.2.8-001"]
-def shouldSendCapabilityMatchRequest (needsMoreInformation : Bool) : Bool :=
-  needsMoreInformation
-
-/-- A capability-match request is sent exactly when the AMF lacks sufficient
-UE radio capability information. -/
-theorem shouldSendCapabilityMatchRequest_iff (needsMoreInformation : Bool) :
-    shouldSendCapabilityMatchRequest needsMoreInformation = true ↔
-      needsMoreInformation = true := by
-  cases needsMoreInformation <;> simp [shouldSendCapabilityMatchRequest]
+/-- The AMF may send a UE Radio Capability Match Request when it needs more information on
+the UE radio capabilities to set the IMS voice over PS Session Supported Indication; it may
+include what it previously received from the NG-RAN. -/
+@[req "REQ-23502-4.2.8-001" "REQ-23502-4.2.8-002"]
+def capMatchRequest (needsInfoForImsVoice : Bool) (previous : Option Nat) :
+    Option CapMatchRequest :=
+  if needsInfoForImsVoice then some ⟨previous⟩ else none
 
 end FiveGLean.TS23502

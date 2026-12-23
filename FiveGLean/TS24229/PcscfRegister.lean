@@ -51,8 +51,8 @@ inductive PcscfMechanism where
   deriving DecidableEq, Repr
 
 /-- The selection rules of clause 5.2.2.1. -/
-@[req "REQ-24229-5.2.2.1-003" "REQ-24229-5.2.2.1-004" "REQ-24229-5.2.2.1-005"
-  "REQ-24229-5.2.2.1-008"]
+@[req "REQ-24229-5.2.2.1-003" "REQ-24229-5.2.2.1-005" "REQ-24229-5.2.2.1-008"
+  "REQ-24229-5.2.2.1-006"]
 def selectMechanism (i : MechanismInput) : Option PcscfMechanism :=
   match i.selected with
   | some "ipsec-3gpp" => some .ipsecAka
@@ -74,7 +74,6 @@ def selectMechanism (i : MechanismInput) : Option PcscfMechanism :=
 
 /-- When the P-CSCF selects no signalling plane mechanism, it follows neither IPsec nor TLS
 with a negotiated security agreement. -/
-@[req "REQ-24229-5.2.2.1-040" "REQ-24229-5.2.2.1-041" "REQ-24229-5.2.2.1-042"]
 theorem no_signalling_selection (i : MechanismInput) (h : i.selected = none) :
     selectMechanism i ≠ some .ipsecAka ∧ selectMechanism i ≠ some .tlsDigest := by
   unfold selectMechanism
@@ -83,7 +82,7 @@ theorem no_signalling_selection (i : MechanismInput) (h : i.selected = none) :
   all_goals simp
 
 /-- If the NASS query fails only the digest steps are done. -/
-@[req "REQ-24229-5.2.2.1-006" "REQ-24229-5.2.2.1-007" "REQ-24229-5.2.2.1-009"]
+@[req "REQ-24229-5.2.2.1-007" "REQ-24229-5.2.2.1-009"]
 theorem nass_query_failure_digest (i : MechanismInput) (hs : i.selected = none)
     (ha : i.access = .nass) (hq : i.nassQueryOk = false) (hk : i.akaV2 = false) :
     selectMechanism i = some .digestNoTls := by
@@ -109,8 +108,7 @@ structure PcscfConfig where
 
 /-- The Path entry: the P-CSCF URI with the IMS flow token in the user part, "ob", and an
 indication that requests on it are UE-terminating ("term"). -/
-@[req "REQ-24229-5.2.2.1-011" "REQ-24229-5.2.2.1-012" "REQ-24229-5.2.2.1-013"
-  "REQ-24229-5.2.2.1-017"]
+@[req "REQ-24229-5.2.2.1-012" "REQ-24229-5.2.2.1-013" "REQ-24229-5.2.2.1-017"]
 def pathHeader (c : PcscfConfig) (token : String) (ob iotl : Bool) : Header :=
   { name := "Path", value := "sip:" ++ token ++ "@" ++ c.uri,
     params := [flag "term"] ++ (if ob then [flag "ob"] else []) ++
@@ -145,7 +143,7 @@ structure FlowTokens where
   deriving Repr
 
 /-- The token of a registration flow, allocating a fresh one the first time. -/
-@[req "REQ-24229-5.2.2.1-014" "REQ-24229-5.2.2.1-015" "REQ-24229-5.2.2.1-016"]
+@[req "REQ-24229-5.2.2.1-015" "REQ-24229-5.2.2.1-016"]
 def FlowTokens.get (t : FlowTokens) (key : String × Nat) : Nat × FlowTokens :=
   match t.assigned.find? (·.1 == key) with
   | some p => (p.2, t)
@@ -160,17 +158,18 @@ theorem FlowTokens.get_refresh (t : FlowTokens) (k : String × Nat) :
 
 /-- The charging vector: icid and a type 1 "orig-ioi" naming the sending network, never a
 "term-ioi". -/
-@[req "REQ-24229-5.2.2.1-018" "REQ-24229-5.2.2.1-019"]
+@[req "REQ-24229-5.2.2.1-018"]
 def requestChargingVector (c : PcscfConfig) : Header :=
   { name := "P-Charging-Vector", value := "",
-    params := [pv "icid-value" c.icid, pv "orig-ioi" c.network] }
+    params := [pv "icid-value" c.icid, pv "orig-ioi" ("Type 1" ++ c.network)] }
 
+@[req "REQ-24229-5.2.2.1-019"]
 theorem requestChargingVector_no_term (c : PcscfConfig) :
     (requestChargingVector c).hasParam "term-ioi" = false := rfl
 
 /-- What the P-CSCF does to the Via header field of a REGISTER: "received" when the sent-by
 is a domain name or differs from the source address. -/
-@[req "REQ-24229-5.2.2.1-020"]
+@[req "REQ-24229-5.2.2.1-020" "REQ-24229-F.2.2.2-007"]
 def addReceived (sentByIsFqdn : Bool) (sentBy source : String) (via : Header) : Header :=
   if sentByIsFqdn || sentBy != source then
     { via with params := via.params ++ [pv "received" source] }
@@ -225,13 +224,13 @@ def failedAttempt : Attempt → Bool
 
 /-- Try the candidates (entry or exit points, ATCFs, I-CSCFs) in order; answer 504 when all
 fail. -/
-@[req "REQ-24229-5.2.2.1-022" "REQ-24229-5.2.2.1-023" "REQ-24229-5.2.2.1-024"
-  "REQ-24229-5.2.2.1-025"]
+@[req "REQ-24229-5.2.2.1-022" "REQ-24229-5.2.2.1-024" "REQ-24229-5.2.2.1-025"
+  "REQ-24229-5.2.2.1-026"]
 def forwardTo (try_ : String → Attempt) : List String → Nat ⊕ String
   | [] => .inl 504
   | a :: rest => if failedAttempt (try_ a) then forwardTo try_ rest else .inr a
 
-@[req "REQ-24229-5.2.2.1-026" "REQ-24229-5.2.2.1-027"]
+@[req "REQ-24229-5.2.2.1-027"]
 theorem forwardTo_all_fail (t : String → Attempt) (l : List String)
     (h : ∀ a ∈ l, failedAttempt (t a) = true) : forwardTo t l = .inl 504 := by
   induction l with
@@ -271,11 +270,12 @@ def PcscfRegistration.defaultIdentity (r : PcscfRegistration) : Option String :=
   r.identities.head?
 
 /-- Whether a response conveys a registration (expiration different from zero). -/
-@[req "REQ-24229-5.2.2.1-028" "REQ-24229-5.2.2.1-029"]
+@[req "REQ-24229-5.2.2.1-028"]
 def isRegistration (expires : Nat) : Bool := expires != 0
 
 /-- Store what the 200 (OK) carries; it replaces the list previously held for this contact. -/
-@[req "REQ-24229-5.2.2.1-030" "REQ-24229-5.2.2.1-031" "REQ-24229-5.2.2.1-033"]
+@[req "REQ-24229-5.2.2.1-030" "REQ-24229-5.2.2.1-031" "REQ-24229-5.2.2.1-033"
+  "REQ-24229-5.2.2.1-048"]
 def storeRegistration (rs : List PcscfRegistration) (resp : Msg) (contact : String)
     (session : Nat) (visited : Bool) : List PcscfRegistration :=
   { contact := contact, session := session,
@@ -289,7 +289,6 @@ def storeRegistration (rs : List PcscfRegistration) (resp : Msg) (contact : Stri
     :: rs.filter (·.contact != contact)
 
 /-- The Service-Route and identities of the 200 (OK) are stored for the contact. -/
-@[req "REQ-24229-5.2.2.1-048" "REQ-24229-5.2.2.1-049"]
 theorem storeRegistration_head (rs : List PcscfRegistration) (resp : Msg) (contact : String)
     (session : Nat) (visited : Bool) :
     (storeRegistration rs resp contact session visited).head?.map
@@ -301,7 +300,6 @@ theorem storeRegistration_head (rs : List PcscfRegistration) (resp : Msg) (conta
 def validRoute (r : PcscfRegistration) (route : List String) : Bool := route == r.serviceRoute
 
 /-- With "outbound" confirmed, requests to the UE are routed as in RFC 5626, else RFC 3261. -/
-@[req "REQ-24229-5.2.2.1-035" "REQ-24229-5.2.2.1-036"]
 def routesByFlow (r : PcscfRegistration) : Bool := r.outbound
 
 /-- The response forwarded to the UE: barred identities beyond the first are removed by a
@@ -339,24 +337,23 @@ inductive Reception where
   deriving DecidableEq, Repr
 
 /-- The "integrity-protected" value inserted with IMS AKA. -/
-@[req "REQ-24229-5.2.2.2-001" "REQ-24229-5.2.2.2-002"]
+@[req "REQ-24229-5.2.2.2-002"]
 def akaIntegrity : Reception → String
   | .temporaryWithResponse | .established => "yes"
   | .temporaryWithoutResponse | .unprotected => "no"
 
 /-- The two directions of the flow from the P-CSCF: its protected client port to the UE's
 protected server port over UDP, and the reverse direction on its protected server port. -/
-@[req "REQ-24229-5.2.2.2-003" "REQ-24229-5.2.2.2-004" "REQ-24229-5.2.2.2-005"]
+@[req "REQ-24229-5.2.2.2-005"]
 def pcscfFlow (pcscfClient pcscfServer ueClient ueServer : Nat) :
     (Nat × Nat) × (Nat × Nat) := ((pcscfClient, ueServer), (ueClient, pcscfServer))
 
 /-- Over TCP the connection is set up by the P-CSCF from its client port to the UE's server
 port. -/
-@[req "REQ-24229-5.2.2.2-006" "REQ-24229-5.2.2.2-007"]
 def pcscfTcpFlow (pcscfClient ueServer : Nat) : Nat × Nat := (pcscfClient, ueServer)
 
 /-- "rport" and "received" from the source of an unprotected request. -/
-@[req "REQ-24229-5.2.2.2-010" "REQ-24229-5.2.2.4-007"]
+@[req "REQ-24229-5.2.2.2-010" "REQ-24229-5.2.2.4-006"]
 def stampSource (address port : String) (via : Header) : Header :=
   { via with params :=
       (via.params.map fun p => if p.name = "rport" then pv "rport" port else p) ++
@@ -398,7 +395,6 @@ def akaCheck (i : SecInput) : SecCheck :=
     else if i.privateId != i.challengedId then .reject403
     else .forward
 
-@[req "REQ-24229-5.2.2.2-013" "REQ-24229-5.2.2.2-016" "REQ-24229-5.2.2.2-018"]
 theorem akaCheck_mismatch (i : SecInput) (h : i.reception = .temporaryWithResponse)
     (hm : i.verify ≠ some i.sentServer) : akaCheck i = .reject4xx := by
   simp [akaCheck, h, bne_iff_ne.mpr hm]
@@ -415,7 +411,7 @@ theorem akaCheck_identity (i : SecInput) (h : i.reception = .temporaryWithRespon
 
 /-- On an established association Security-Client is expected and the private identity must
 not change. -/
-@[req "REQ-24229-5.2.2.2-043" "REQ-24229-5.2.2.2-044" "REQ-24229-5.2.2.2-045"]
+@[req "REQ-24229-5.2.2.2-045"]
 theorem akaCheck_established (i : SecInput) (h : i.reception = .established)
     (hf : akaCheck i = .forward) :
     i.client.isSome = true ∧ i.privateId = i.challengedId := by
@@ -429,7 +425,7 @@ theorem akaCheck_established (i : SecInput) (h : i.reception = .established)
       cases hcl : i.client <;> simp_all
 
 /-- Security-Client and Security-Verify are removed (and stored) before forwarding. -/
-@[req "REQ-24229-5.2.2.2-014" "REQ-24229-5.2.2.2-015" "REQ-24229-5.2.2.2-017"]
+@[req "REQ-24229-5.2.2.2-014" "REQ-24229-5.2.2.2-015" "REQ-24229-5.2.2.4-011"]
 def removeAgreement (m : Msg) : Msg := (m.remove "Security-Client").remove "Security-Verify"
 
 /-- What happens to a 401 (Unauthorized) from the registrar: "ck" and "ik" are taken out and
@@ -440,8 +436,8 @@ structure Challenged where
   ik : Option String
   deriving Repr
 
-@[req "REQ-24229-5.2.2.2-019" "REQ-24229-5.2.2.2-021" "REQ-24229-5.2.2.2-022"
-  "REQ-24229-5.2.2.2-023"]
+@[req "REQ-24229-5.2.2.2-022" "REQ-24229-5.2.2.2-023" "REQ-24229-F.2.2.2-030"
+  "REQ-24229-K.2.2.2.2-029"]
 def on401Aka (securityServer : String) (resp : Msg) : Challenged :=
   let auth := resp.header? "WWW-Authenticate"
   let headers := resp.headers.map fun h =>
@@ -480,7 +476,6 @@ theorem on401Aka_no_keys (s : String) (resp : Msg) :
     simp [hdr] at hn
 
 /-- The security association support of the P-CSCF. -/
-@[req "REQ-24229-5.2.2.2-024" "REQ-24229-5.2.2.2-025"]
 def pcscfSupportsIpsec (mechanisms : List String) (algorithms : List String) : Bool :=
   mechanisms.contains "ipsec-3gpp" && !algorithms.isEmpty
 
@@ -506,15 +501,16 @@ def SaState.challenge (s : SaState) (id now awaitAuth : Nat) : SaState :=
 
 /-- Where a 401 is sent for an unprotected request: the "received" address and "rport" port
 over UDP, the same connection over TCP. -/
-@[req "REQ-24229-5.2.2.2-027" "REQ-24229-5.2.2.2-028"]
+@[req "REQ-24229-5.2.2.2-027" "REQ-24229-5.2.2.2-028" "REQ-24229-5.2.2.4-023"
+  "REQ-24229-5.2.2.4-024"]
 def challengeTarget (tcp : Bool) (received : String) (rport : Nat) (connection : String) :
     String ⊕ (String × Nat) := if tcp then .inl connection else .inr (received, rport)
 
 /-- On the 200 (OK): the lifetime of the set becomes the longer of its previous one and the
 registration plus 30 s. After an initial authentication the new set is used at once and the
 rest deleted; after a re-authentication the old one stays in use until the new one is. -/
-@[req "REQ-24229-5.2.2.2-029" "REQ-24229-5.2.2.2-030" "REQ-24229-5.2.2.2-035"
-  "REQ-24229-5.2.2.2-039"]
+@[req "REQ-24229-5.2.2.2-035" "REQ-24229-5.2.2.2-039" "REQ-24229-5.2.2.2-041"
+  "REQ-24229-5.2.2.2-040"]
 def SaState.registered (s : SaState) (now registration : Nat) (initial : Bool) : SaState :=
   let lifetime (x : SaSet) : SaSet := { x with endsAt := max x.endsAt (now + registration + 30) }
   match s.temporary with
@@ -548,15 +544,13 @@ def SaState.purge (s : SaState) (now : Nat) : SaState :=
   { temporary := live s.temporary, current := live s.current, fresh := live s.fresh }
 
 /-- Re-authentication keeps the set that carried the request in use. -/
-@[req "REQ-24229-5.2.2.2-036" "REQ-24229-5.2.2.2-038" "REQ-24229-5.2.2.2-040"
-  "REQ-24229-5.2.2.2-041"]
+@[req "REQ-24229-5.2.2.2-036" "REQ-24229-5.2.2.2-038" "REQ-24229-5.2.2.2-037"]
 theorem reauth_keeps_current (s : SaState) (t : SaSet) (h : s.temporary = some t)
     (now r : Nat) : (s.registered now r false).current = s.current ∧
       (s.registered now r false).fresh.map (·.id) = some t.id := by
   simp [SaState.registered, h]
 
 /-- A re-authentication does not touch the temporary set bookkeeping of the set in use. -/
-@[req "REQ-24229-5.2.2.2-037"]
 theorem reauth_no_switch (s : SaState) (now r : Nat) (h : s.temporary = none) :
     (s.registered now r false).fresh = s.fresh := by
   simp [SaState.registered, h]
@@ -572,7 +566,6 @@ theorem registered_initial_covers (s : SaState) (t : SaSet) (h : s.temporary = s
 /-! ## SIP digest without TLS (clause 5.2.2.3) -/
 
 /-- The "integrity-protected" value with SIP digest without TLS. -/
-@[req "REQ-24229-5.2.2.3-001"]
 def digestIntegrity (mapped response : Bool) : Option String :=
   if mapped then some "ip-assoc-yes" else if response then some "ip-assoc-pending" else none
 
@@ -594,15 +587,14 @@ def onRegisterError (as_ : List IpAssociation) (code : Nat) (address : String) (
   else as_
 
 /-- A 401 gets the media plane Security-Server and goes back unprotected. -/
-@[req "REQ-24229-5.2.2.3-003" "REQ-24229-5.2.2.3-004" "REQ-24229-5.2.2.3-005"]
+@[req "REQ-24229-5.2.2.3-004"]
 def on401Digest (mediaMechanisms : List String) (resp : Msg) : Msg :=
   toUe (resp.add (mediaMechanisms.map fun m =>
     { name := "Security-Server", value := m, params := [flag "mediasec"] }))
 
 /-- On the 200 (OK) the association is created, replacing any with the same address and port
 (whatever its private user identity). -/
-@[req "REQ-24229-5.2.2.3-006" "REQ-24229-5.2.2.3-007" "REQ-24229-5.2.2.3-008"
-  "REQ-24229-5.2.2.3-009"]
+@[req "REQ-24229-5.2.2.3-007" "REQ-24229-5.2.2.3-008"]
 def createAssociation (as_ : List IpAssociation) (expires : Nat) (new : IpAssociation) :
     List IpAssociation :=
   if expires = 0 then as_
@@ -620,8 +612,6 @@ theorem createAssociation_unique (as_ : List IpAssociation) (e : Nat) (n a : IpA
 /-! ## SIP digest with TLS (clause 5.2.2.4) -/
 
 /-- Support of TLS and its ciphersuites (TS 33.203). -/
-@[req "REQ-24229-5.2.2.4-001" "REQ-24229-5.2.2.4-002" "REQ-24229-5.2.2.4-021"
-  "REQ-24229-5.2.2.4-022"]
 def pcscfSupportsTls (tls ciphersuites : Bool) : Bool := !tls || ciphersuites
 
 /-- The TLS state under which a REGISTER is received. -/
@@ -640,8 +630,8 @@ structure TlsResult where
   deriving DecidableEq, Repr
 
 /-- The checks of clause 5.2.2.4. -/
-@[req "REQ-24229-5.2.2.4-003" "REQ-24229-5.2.2.4-005" "REQ-24229-5.2.2.4-008"
-  "REQ-24229-5.2.2.4-009"]
+@[req "REQ-24229-5.2.2.4-005" "REQ-24229-5.2.2.4-008" "REQ-24229-5.2.2.4-009"
+  "REQ-24229-5.2.2.4-018"]
 def tlsCheck (r : TlsReception) (i : SecInput) (hasResponse requireAgreement : Bool) :
     TlsResult :=
   match r with
@@ -660,14 +650,11 @@ def tlsCheck (r : TlsReception) (i : SecInput) (hasResponse requireAgreement : B
     else ⟨.forward, some "tls-yes"⟩
 
 /-- A different private user identity is refused with 403. -/
-@[req "REQ-24229-5.2.2.4-013" "REQ-24229-5.2.2.4-014" "REQ-24229-5.2.2.4-015"
-  "REQ-24229-5.2.2.4-016"]
+@[req "REQ-24229-5.2.2.4-013"]
 theorem tls_bound_other_identity (i : SecInput) (p : String) (h : i.privateId ≠ p)
     (a b : Bool) : (tlsCheck (.bound p) i a b).check = .reject403 := by
   simp [tlsCheck, bne_iff_ne.mpr h]
 
-@[req "REQ-24229-5.2.2.4-010" "REQ-24229-5.2.2.4-011" "REQ-24229-5.2.2.4-017"
-  "REQ-24229-5.2.2.4-018"]
 theorem tls_forward_has_integrity (i : SecInput) (p : String) (a b : Bool)
     (h : (tlsCheck (.bound p) i a b).check = .forward) :
     (tlsCheck (.bound p) i a b).integrity = some "tls-yes" := by
@@ -702,14 +689,13 @@ theorem tls_pending_forward (i : SecInput) (hasResponse a : Bool)
 
 /-- Forwarding removes and stores Security-Client, removes Security-Verify, and an FQDN in
 Contact must resolve to the address of the TLS session. -/
-@[req "REQ-24229-5.2.2.4-004" "REQ-24229-5.2.2.4-006" "REQ-24229-5.2.2.4-012"]
+@[req "REQ-24229-5.2.2.4-012"]
 def contactResolvesToSession (fqdn : Bool) (resolved session : String) : Bool :=
   !fqdn || resolved == session
 
 /-- The 401 gets the selected mechanism in Security-Server and goes over the same TLS session
 or connection, or to "received"/"rport" over UDP. -/
-@[req "REQ-24229-5.2.2.4-019" "REQ-24229-5.2.2.4-020" "REQ-24229-5.2.2.4-023"
-  "REQ-24229-5.2.2.4-024"]
+@[req "REQ-24229-5.2.2.4-020"]
 def on401Tls (mediaMechanisms : List String) (resp : Msg) : Msg :=
   on401Digest mediaMechanisms (resp.add [hdr "Security-Server" "tls"])
 
@@ -722,7 +708,7 @@ structure TlsAssociation where
   publicIds : List String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.2.2.4-025" "REQ-24229-5.2.2.4-026" "REQ-24229-5.2.2.4-027"]
+@[req "REQ-24229-5.2.2.4-026"]
 def createTlsAssociation (as_ : List TlsAssociation) (expires : Nat) (new : TlsAssociation) :
     List TlsAssociation :=
   if expires = 0 then as_ else new :: as_.filter (·.sessionId != new.sessionId)
@@ -731,7 +717,7 @@ def createTlsAssociation (as_ : List TlsAssociation) (expires : Nat) (new : TlsA
 
 /-- NASS-IMS bundled authentication: query the NASS; on success add access information; over
 UDP with "received", add "rport" with the source port. -/
-@[req "REQ-24229-5.2.2.5-001" "REQ-24229-5.2.2.5-002" "REQ-24229-5.2.2.5-003"]
+@[req "REQ-24229-5.2.2.5-003" "REQ-24229-5.2.2.6-005"]
 def nassRegister (queryOk udp receivedAdded : Bool) (location : String) (port : String)
     (via : Header) (m : Msg) : Msg × Header :=
   (if queryOk then m.add [hdr "P-Access-Network-Info" location] else m,
@@ -746,21 +732,20 @@ structure BundledAssociation where
   identities : List String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.2.2.5-004" "REQ-24229-5.2.2.5-005" "REQ-24229-5.2.2.5-006"
-  "REQ-24229-5.2.2.5-007"]
+@[req "REQ-24229-5.2.2.5-005" "REQ-24229-5.2.2.5-006"]
 def bundledAssociation (address : String) (port : Nat) (resp : Msg) : BundledAssociation :=
   ⟨address, port, resp.values "P-Associated-URI"⟩
 
+@[req "REQ-24229-5.2.2.5-007" "REQ-24229-5.2.2.6-004"]
 def BundledAssociation.defaultIdentity (a : BundledAssociation) : Option String :=
   a.identities.head?
 
 /-- The 200 (OK) of a bundled registration carries the media plane Security-Server. -/
-@[req "REQ-24229-5.2.2.5-008" "REQ-24229-5.2.2.6-001" "REQ-24229-5.2.2.6-006"]
+@[req "REQ-24229-5.2.2.5-008" "REQ-24229-5.2.2.6-006"]
 def bundledOk (mediaMechanisms : List String) (resp : Msg) : Msg :=
   on401Digest mediaMechanisms resp
 
-@[req "REQ-24229-5.2.2.6-002" "REQ-24229-5.2.2.6-003" "REQ-24229-5.2.2.6-004"
-  "REQ-24229-5.2.2.6-005"]
+@[req "REQ-24229-5.2.2.6-002" "REQ-24229-5.2.2.6-003"]
 def gprsAssociation (address : String) (port : Nat) (resp : Msg) : BundledAssociation :=
   bundledAssociation address port resp
 
@@ -782,5 +767,55 @@ def ignoreRport (via : Header) : Header :=
 @[req "REQ-24229-5.2.2.2-046"]
 theorem ignoreRport_none (v : Header) : (ignoreRport v).hasParam "rport" = false := by
   simp [ignoreRport, Header.hasParam, Header.param?]
+
+/-- Temporary association: a mismatch of the agreement is rejected. -/
+@[req "REQ-24229-5.2.2.2-013"]
+theorem akaCheck_temporary_mismatch (i : SecInput)
+    (h : i.reception = .temporaryWithResponse)
+    (hm : i.verify ≠ some i.sentServer ∨ i.client ≠ some i.challengedClient) :
+    akaCheck i = .reject4xx := by
+  rcases hm with hm | hm <;> simp [akaCheck, h, hm]
+
+/-- Temporary association: another private identity gets a 403. -/
+@[req "REQ-24229-5.2.2.2-018"]
+theorem akaCheck_temporary_identity (i : SecInput)
+    (h : i.reception = .temporaryWithResponse) (hv : i.verify = some i.sentServer)
+    (hc : i.client = some i.challengedClient) (hp : i.privateId ≠ i.challengedId) :
+    akaCheck i = .reject403 := by
+  simp [akaCheck, h, hv, hc, hp]
+
+/-- On a TLS session a missing or different agreement header field gets a 4xx response. -/
+@[req "REQ-24229-5.2.2.4-010" "REQ-24229-5.2.2.4-015" "REQ-24229-5.2.2.4-016"]
+theorem tlsCheck_agreement_mismatch (i : SecInput) (req : Bool)
+    (hm : i.verify ≠ some i.sentServer ∨ i.client ≠ some i.challengedClient) :
+    (i.privateId = i.challengedId → (tlsCheck .pending i true req).check = .reject4xx) ∧
+    (tlsCheck (.bound i.privateId) i true req).check = .reject4xx := by
+  refine ⟨fun hp => ?_, ?_⟩
+  · rcases hm with hm | hm <;> simp [tlsCheck, hp, hm]
+  · rcases hm with hm | hm <;> simp [tlsCheck, hm]
+
+/-- On a bound TLS session, a request without Security-Verify gets a 4xx response. -/
+@[req "REQ-24229-5.2.2.4-014"]
+theorem tlsCheck_no_security_verify (i : SecInput) (h req : Bool) (hv : i.verify = none) :
+    (tlsCheck (.bound i.privateId) i h req).check = .reject4xx := by
+  simp [tlsCheck, hv]
+
+/-- During the pending authentication, another private identity than the challenged one is
+rejected. -/
+@[req "REQ-24229-5.2.2.4-007"]
+theorem tls_pending_other_identity (i : SecInput) (h : i.privateId ≠ i.challengedId)
+    (a : Bool) : (tlsCheck .pending i true a).check = .reject403 := by
+  simp [tlsCheck, bne_iff_ne.mpr h]
+
+/-- The 401 sent to the UE carries the Security-Server header field. -/
+@[req "REQ-24229-F.2.2.2-043"]
+theorem on401Aka_security_server (s : String) (resp : Msg) :
+    hdr "Security-Server" s ∈ (on401Aka s resp).toUe.headers := by
+  simp [on401Aka, toUe, dropWhere, Msg.add, chargingHeaders, hdr]
+
+/-- A protected request is checked according to the security association that protected it:
+temporary or established. -/
+@[req "REQ-24229-5.2.2.2-043"]
+def checkProtectingAssociation (i : SecInput) : SecCheck := akaCheck i
 
 end FiveGLean.TS24229

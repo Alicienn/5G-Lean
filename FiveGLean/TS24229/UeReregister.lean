@@ -46,8 +46,8 @@ def sessionFor (bs : List Binding) (contact : String) : Option Nat :=
 
 /-- A reregistration request without challenge response. The user part is the one used to
 create the binding; "keep" repeats an earlier negotiation. -/
-@[req "REQ-24229-5.1.1.4.1-006" "REQ-24229-5.1.1.4.1-007" "REQ-24229-5.1.1.4.1-009"
-  "REQ-24229-5.1.1.4.1-018"]
+@[req "REQ-24229-5.1.1.4.1-007" "REQ-24229-5.1.1.4.1-009" "REQ-24229-5.1.1.4.1-018"
+  "REQ-24229-5.1.1.4.1-017"]
 def buildReregister (c : UeConfig) (ids : Identities) (impu : String)
     (previousUserPart : Option String) (keepNegotiated protectedSession : Bool) : Msg :=
   let c := { c with userPart := previousUserPart.or c.userPart,
@@ -60,12 +60,11 @@ contacts as at initial registration. -/
   "REQ-24229-5.1.1.4.1-013"]
 def reregisterContact (c : UeConfig) : Header := contactHeader c
 
-@[req "REQ-24229-5.1.1.4.1-014" "REQ-24229-5.1.1.4.1-015" "REQ-24229-5.1.1.4.1-016"
-  "REQ-24229-5.1.1.4.1-017"]
+@[req "REQ-24229-5.1.1.4.1-015" "REQ-24229-5.1.1.4.1-016"]
 def reregisterFeatures (c : UeConfig) : List Param := (reregisterContact c).params
 
 /-- The keep parameter of Via repeats an earlier negotiation of keep-alives. -/
-@[req "REQ-24229-5.1.1.4.1-019"]
+@[req "REQ-24229-5.1.1.4.1-019" "REQ-24229-F.2.1.2.4-009"]
 def reregisterAnnouncesKeep (keepNegotiated : Bool) : List Param :=
   if keepNegotiated then [flag "keep"] else []
 
@@ -74,21 +73,19 @@ def reregisterAnnouncesKeep (keepNegotiated : Bool) : List Param :=
 def reregisterGin (c : UeConfig) : List Header := ginHeaders c
 
 /-- Nonce received in Authentication-Info; a new one replaces any stored value. -/
-@[req "REQ-24229-5.1.1.4.1-025"]
+@[req "REQ-24229-5.1.1.4.1-025" "REQ-24229-5.1.1.5.4-006"]
 def storeNextNonce (stored : Option String) (nextnonce : Option String) : Option String :=
   nextnonce.or stored
 
 /-- Process the 200 (OK) response to a reregistration: the new expiry is bound to the contact
 or flow and the service route, GRUUs and media security announcement are updated. -/
-@[req "REQ-24229-5.1.1.4.1-022" "REQ-24229-5.1.1.4.1-023" "REQ-24229-5.1.1.4.1-024"
-  "REQ-24229-5.1.1.4.1-026"]
+@[req "REQ-24229-5.1.1.4.1-023" "REQ-24229-5.1.1.4.1-026"]
 def onReregisterOk (old : RegistrationState) (req resp : Msg) (bulk : Bool) (impu : String)
     (now expiresSeconds : Nat) (behindNat verstat : Bool) : RegistrationState :=
   let new := onRegisterOk req resp bulk impu now expiresSeconds behindNat verstat
   { new with defaultIdentity := old.defaultIdentity, barred := old.barred }
 
 /-- The clause handling a 401 (Unauthorized) response to a reregistration. -/
-@[req "REQ-24229-5.1.1.4.1-027"]
 def reregisterChallenge (s : SecurityScheme) : Option ChallengeClause := challengeClause s
 
 /-- What the UE does on a failed reregistration. -/
@@ -99,8 +96,7 @@ inductive ReregisterAction where
   | none
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.1.1.4.1-028" "REQ-24229-5.1.1.4.1-029" "REQ-24229-5.1.1.4.1-030"
-  "REQ-24229-5.1.1.4.1-031"]
+@[req "REQ-24229-5.1.1.4.1-028" "REQ-24229-5.1.1.4.1-029" "REQ-24229-5.1.1.4.1-030"]
 def onReregisterFailure (l : PcscfList) (current : String) (code : Nat)
     (minExpires : Option Nat) : ReregisterAction :=
   if code = 423 then .retryWithExpires (expiresAfter423 (minExpires.getD 0))
@@ -108,7 +104,6 @@ def onReregisterFailure (l : PcscfList) (current : String) (code : Nat)
   else if code = 305 then .redirect (onUseProxy l current)
   else .none
 
-@[req "REQ-24229-5.1.1.4.1-032"]
 def redirectIgnoresContact : ReregisterAction → Bool
   | .redirect _ => true
   | _ => false
@@ -125,8 +120,7 @@ structure TimerFOutcome where
   formNewFlow : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.1.1.4.1-033" "REQ-24229-5.1.1.4.1-034" "REQ-24229-5.1.1.4.1-035"
-  "REQ-24229-5.1.1.4.1-036"]
+@[req "REQ-24229-5.1.1.4.1-033" "REQ-24229-5.1.1.4.1-034"]
 def onTimerF (dialogs : List (Nat × Nat)) (flow : Nat) (l : PcscfList) (current : String)
     (noneAnswered multiple : Bool) : TimerFOutcome :=
   { stopped := stoppedOnLoss dialogs flow
@@ -134,8 +128,7 @@ def onTimerF (dialogs : List (Nat × Nat)) (flow : Nat) (l : PcscfList) (current
     mayDiscover := noneAnswered
     formNewFlow := multiple }
 
-@[req "REQ-24229-5.1.1.4.1-037" "REQ-24229-5.1.1.4.1-038" "REQ-24229-5.1.1.4.1-039"
-  "REQ-24229-5.1.1.4.1-040"]
+@[req "REQ-24229-5.1.1.4.1-038" "REQ-24229-5.1.1.4.1-039" "REQ-24229-5.1.1.4.1-040"]
 def flowRecoveryDelay (network : Option (Nat × Nat)) (failures draw : Nat) : Nat :=
   let (base, maxTime) := retryTimes network rfc5626Defaults
   retryDelay base maxTime failures draw
@@ -177,21 +170,20 @@ structure ChallengeMemory where
 
 /-- Authorization of a protected request with IMS AKA: realm, nonce and response come from the
 last challenge. -/
-@[req "REQ-24229-5.1.1.4.2-001" "REQ-24229-5.1.1.4.2-002" "REQ-24229-5.1.1.4.2-003"
-  "REQ-24229-5.1.1.4.2-004"]
+@[req "REQ-24229-5.1.1.4.2-002" "REQ-24229-5.1.1.4.2-003" "REQ-24229-5.1.1.4.2-004"
+  "REQ-24229-5.1.1.4.2-005"]
 def akaAuthorization (ids : Identities) (m : ChallengeMemory) : Header :=
   { name := "Authorization", value := "Digest",
     params := [pv "username" ids.privateId, pv "realm" m.realm,
       pv "uri" ("sip:" ++ ids.homeDomain), pv "nonce" m.nonce, pv "response" m.response] }
 
 /-- Security-Verify mirrors the Security-Server of the last successful authentication. -/
-@[req "REQ-24229-5.1.1.4.2-005" "REQ-24229-5.1.1.4.2-006" "REQ-24229-5.1.1.4.4-007"]
+@[req "REQ-24229-5.1.1.4.4-007"]
 def securityVerify (m : ChallengeMemory) : List Header :=
   m.securityServer.map (hdr "Security-Verify")
 
 /-- SIP digest: the stored nonce is used, or left empty when none is stored. -/
-@[req "REQ-24229-5.1.1.4.3-001" "REQ-24229-5.1.1.4.3-002" "REQ-24229-5.1.1.4.3-003"
-  "REQ-24229-5.1.1.4.3-004"]
+@[req "REQ-24229-5.1.1.4.3-002" "REQ-24229-5.1.1.4.3-003" "REQ-24229-5.1.1.4.3-004"]
 def digestAuthorization (ids : Identities) (nonce : Option String) : Header :=
   { name := "Authorization", value := "Digest",
     params := [pv "username" ids.privateId, pv "realm" ids.homeDomain,
@@ -211,7 +203,6 @@ def reregisterSecurity (s : SecurityScheme) (ids : Identities) (m : ChallengeMem
   | .gprsBundled => []
 
 /-- A TLS reregistration needs the same support as the initial registration. -/
-@[req "REQ-24229-5.1.1.4.4-004" "REQ-24229-5.1.1.4.4-005" "REQ-24229-5.1.1.4.4-006"]
 def reregisterSupported (u : SecuritySupport) : Bool := supportsMechanism .sipDigestTls u
 
 /-- On the 200 (OK) the IPsec lifetime grows as at initial registration; a TLS session gets the
@@ -225,15 +216,13 @@ def reregisterLifetime (s : SecurityScheme) (previous : Option Nat)
   | .sipDigestTls => some configured
   | _ => previous
 
-@[req "REQ-24229-5.1.1.4.5-001" "REQ-24229-5.1.1.4.5-002" "REQ-24229-5.1.1.4.6-001"
-  "REQ-24229-5.1.1.4.6-002"]
+@[req "REQ-24229-5.1.1.4.5-001" "REQ-24229-5.1.1.4.5-002" "REQ-24229-5.1.1.4.6-002"]
 def bundledReregisterAuthorization (s : SecurityScheme) (ids : Identities) : List Header :=
   if s = .nassBundled ∨ s = .gprsBundled then authorizationFor s ids else []
 
 /-- GPRS-IMS-Bundled: no signalling plane security, temporary identity in From and To, and
 unprotected ports. -/
-@[req "REQ-24229-5.1.1.4.6-003" "REQ-24229-5.1.1.4.6-004" "REQ-24229-5.1.1.4.6-005"
-  "REQ-24229-5.1.1.4.6-006"]
+@[req "REQ-24229-5.1.1.4.6-004" "REQ-24229-5.1.1.4.6-005"]
 def gprsReregister (c : UeConfig) (ids : Identities) (temporary : String)
     (keep : Bool) : Msg :=
   buildReregister { c with scheme := .gprsBundled } ids temporary none keep false
@@ -241,11 +230,11 @@ def gprsReregister (c : UeConfig) (ids : Identities) (temporary : String)
 @[req "REQ-24229-5.1.1.4.6-007"]
 def gprsPorts (unprotected : Nat) : Ports := ⟨unprotected, unprotected⟩
 
+@[req "REQ-24229-5.1.1.4.6-003"]
 theorem gprs_reregister_no_security (ids : Identities) (m : ChallengeMemory) (n : Option String) :
     reregisterSecurity .gprsBundled ids m n = [] := rfl
 
 /-- From and To of a reregistration name the same identity. -/
-@[req "REQ-24229-5.1.1.4.1-008"]
 theorem reregister_from_to (c : UeConfig) (ids : Identities) (impu : String)
     (u : Option String) (k p : Bool) :
     ((buildReregister c ids impu u k p).header? "From").map (·.value) =
@@ -278,7 +267,7 @@ theorem reregister_protected_ports (ps u : Nat) :
 
 /-- It offers new security association parameters and mirrors the Security-Server of the
 last successful authentication. -/
-@[req "REQ-24229-5.1.1.4.2-011" "REQ-24229-5.1.1.4.2-012"]
+@[req "REQ-24229-5.1.1.4.2-012"]
 theorem reregister_security_headers (ids : Identities) (m : ChallengeMemory)
     (n : Option String) :
     hdr "Security-Client" "ipsec-3gpp" ∈ reregisterSecurity .imsAka ids m n ∧
@@ -288,6 +277,7 @@ theorem reregister_security_headers (ids : Identities) (m : ChallengeMemory)
 
 /-- The digest answer of a reregistration: the challenge response from the stored nonce, with
 "algorithm", "cnonce", "qop" and "nc". -/
+@[req "REQ-24229-5.1.1.4.3-006" "REQ-24229-5.1.1.5.4-002"]
 def digestAnswerAuthorization (ids : Identities) (nonce : Option String)
     (response algorithm cnonce qop nc : String) : Header :=
   let base := digestAuthorization ids nonce
@@ -295,7 +285,6 @@ def digestAnswerAuthorization (ids : Identities) (nonce : Option String)
       [pv "response" response, pv "algorithm" algorithm, pv "cnonce" cnonce, pv "qop" qop,
        pv "nc" nc] }
 
-@[req "REQ-24229-5.1.1.4.3-006"]
 theorem digestAnswer_params (ids : Identities) (n r a c q k : String) :
     (digestAnswerAuthorization ids (some n) r a c q k).paramValue? "nonce" = some n ∧
       (digestAnswerAuthorization ids (some n) r a c q k).paramValue? "response" = some r ∧
@@ -316,12 +305,11 @@ def onDigestNonce (ids : Identities) (m : ChallengeMemory) (wwwAuthenticate : He
       ((wwwAuthenticate.paramValue? "algorithm").getD "") cnonce
       ((wwwAuthenticate.paramValue? "qop").getD "") nc)
 
-@[req "REQ-24229-5.1.1.5.4-007" "REQ-24229-5.1.1.5.4-008"]
+@[req "REQ-24229-5.1.1.5.4-008"]
 theorem onDigestNonce_stores (ids : Identities) (m : ChallengeMemory) (w : Header)
     (r c k : String) :
     (onDigestNonce ids m w r c k).1.nonce = (w.paramValue? "nonce").getD "" := rfl
 
-@[req "REQ-24229-5.1.1.5.4-009" "REQ-24229-5.1.1.5.4-010"]
 theorem onDigestNonce_answers (ids : Identities) (m : ChallengeMemory) (w : Header)
     (r c k : String) :
     (onDigestNonce ids m w r c k).2.name = "Authorization" ∧

@@ -26,7 +26,6 @@ def refusal (overloaded : Bool) (retryAfter : Option Nat) : Msg :=
     headers := (retryAfter.map fun n => hdr "Retry-After" (toString n)).toList }
 
 /-- The 500 may carry a FAILURE_CAUSE Reason with cause 1 and a Response-Source. -/
-@[req "REQ-24229-5.2.7.2-017"]
 def resourceReason (policy : Bool) (resp : Msg) : Msg :=
   if policy then
     resp.add [{ name := "Reason", value := "FAILURE_CAUSE", params := [pv "cause" "1"] },
@@ -39,8 +38,6 @@ def resourceReason (policy : Bool) (resp : Msg) : Msg :=
 def provisionalFor (method : String) : Option Nat :=
   if method = "INVITE" then some 100 else none
 
-@[req "REQ-24229-5.2.7.2-005" "REQ-24229-5.2.7.2-006" "REQ-24229-5.2.7.3-001"
-  "REQ-24229-5.2.7.3-002"]
 def sessionRefresh (pcscfRequires : Bool) : Option String :=
   if pcscfRequires then some "RFC 4028" else none
 
@@ -78,7 +75,6 @@ def roamingFeatureCaps (agreed roamingVisited : Bool) (trf mrb : Option String)
     (mrb.map fun u =>
       ({ name := "Feature-Caps", value := "*", params := [pv "+g.3gpp.mrb" u] } : Header)).toList
 
-@[req "REQ-24229-5.2.7.2-013"]
 theorem mrb_value (u : String) :
     (roamingFeatureCaps true true none (some u) false).head?.bind
       (·.paramValue? "+g.3gpp.mrb") = some u := rfl
@@ -89,8 +85,7 @@ def transparentContact (gruu featureTag : Bool) : Bool := gruu || featureTag
 
 /-- The Resource-Priority the P-CSCF inserts: the temporarily authorised one, or for a
 messaging session of an MPS for Messaging subscriber the stored one. -/
-@[req "REQ-24229-5.2.7.2-015" "REQ-24229-5.2.7.2-016" "REQ-24229-5.2.9.1-004"
-  "REQ-24229-5.2.9.2-003"]
+@[req "REQ-24229-5.2.7.2-015"]
 def inviteResourcePriority (temporary : Option String) (mpsMessaging msrp : Bool)
     (stored : Option String) : Option String :=
   temporary.or (if mpsMessaging && msrp then stored else none)
@@ -115,7 +110,7 @@ inductive ReleaseCause where
   deriving DecidableEq, Repr
 
 /-- The Reason header field of a BYE or CANCEL. -/
-@[req "REQ-24229-5.2.8.1.1-002"]
+@[req "REQ-24229-5.2.8.1.1-002" "REQ-24229-5.2.8.1.2-044" "REQ-24229-5.2.8.1.2-021"]
 def releaseReasonHeader : ReleaseCause → Header
   | .received p c => { name := "Reason", value := p, params := [pv "cause" c] }
   | .disallowedSdp => { name := "Reason", value := "SIP", params := [pv "cause" "488"] }
@@ -183,8 +178,8 @@ def byeToCalled (s : SessionData) (cause : ReleaseCause) (extra : List Header) :
     (releaseReasonHeader cause) extra
 
 /-- BYE towards the calling user, on behalf of the called one. -/
-@[req "REQ-24229-5.2.8.1.2-025" "REQ-24229-5.2.8.1.2-026" "REQ-24229-5.2.8.1.2-027"
-  "REQ-24229-5.2.8.1.2-028"]
+@[req "REQ-24229-5.2.8.1.2-025" "REQ-24229-5.2.8.1.2-027" "REQ-24229-5.2.8.1.2-028"
+  "REQ-24229-5.2.8.1.2-031"]
 def byeToCalling (s : SessionData) (uri : String) (cause : ReleaseCause) (extra : List Header) :
     Msg :=
   bye uri s.callingFrom s.calledTo s.callId (s.cseqToCalling + 1) s.routeToCalling
@@ -219,36 +214,33 @@ def releaseDialog (servesCalling : Bool) (s : SessionData) (cause : ReleaseCause
       (if cause = .disallowedSdp then [byeToCalled s cause extra] else [])
 
 /-- One BYE, or two exactly when the SDP was not allowed. -/
-@[req "REQ-24229-5.2.8.1.2-033" "REQ-24229-5.2.8.1.2-034" "REQ-24229-5.2.8.1.2-035"]
 theorem releaseDialog_length (b : Bool) (s : SessionData) (c : ReleaseCause)
     (e : List Header) :
     (releaseDialog b s c e).length = if c = .disallowedSdp then 2 else 1 := by
   cases b <;> by_cases h : c = .disallowedSdp <;> simp [releaseDialog, h]
 
 /-- The CSeq of a BYE is the stored one plus one. -/
-@[req "REQ-24229-5.2.8.1.2-042" "REQ-24229-5.2.8.1.2-043" "REQ-24229-5.2.8.1.2-044"
-  "REQ-24229-5.2.8.1.2-045"]
+@[req "REQ-24229-5.2.8.1.2-042"]
 theorem byeToCalled_cseq (s : SessionData) (e : List Header) :
     hdr "CSeq" (toString (s.cseqToCalled + 1) ++ " BYE") ∈
       (byeToCalled s .disallowedSdp e).headers := by
   simp [byeToCalled, bye]
 
-@[req "REQ-24229-5.2.8.1.2-030" "REQ-24229-5.2.8.1.2-031" "REQ-24229-5.2.8.1.2-041"]
+@[req "REQ-24229-5.2.8.1.2-030" "REQ-24229-5.2.8.1.2-019"]
 theorem byeToCalling_cseq (s : SessionData) (u : String) (c : ReleaseCause)
     (e : List Header) :
     hdr "CSeq" (toString (s.cseqToCalling + 1) ++ " BYE") ∈ (byeToCalling s u c e).headers := by
   simp [byeToCalling, bye]
 
 /-- The To, From and Call-ID of a BYE towards the called user are those of the dialog. -/
-@[req "REQ-24229-5.2.8.1.2-004" "REQ-24229-5.2.8.1.2-005" "REQ-24229-5.2.8.1.2-006"
-  "REQ-24229-5.2.8.1.2-007"]
+@[req "REQ-24229-5.2.8.1.2-004" "REQ-24229-5.2.8.1.2-005" "REQ-24229-5.2.8.1.2-006"]
 theorem byeToCalled_identity (s : SessionData) (c : ReleaseCause) (e : List Header) :
     (byeToCalled s c e).headers.take 3 =
       [hdr "To" s.calledTo, hdr "From" s.callingFrom, hdr "Call-ID" s.callId] := rfl
 
 /-- The stored route and the local policy header fields are in the BYE. -/
-@[req "REQ-24229-5.2.8.1.2-008" "REQ-24229-5.2.8.1.2-009" "REQ-24229-5.2.8.1.2-022"
-  "REQ-24229-5.2.8.1.2-032"]
+@[req "REQ-24229-5.2.8.1.2-008" "REQ-24229-5.2.8.1.2-009" "REQ-24229-5.2.8.1.2-043"
+  "REQ-24229-5.2.8.1.2-045"]
 theorem byeToCalled_route (s : SessionData) (c : ReleaseCause) (e : List Header) :
     (∀ r ∈ s.routeToCalled, hdr "Route" r ∈ (byeToCalled s c e).headers) ∧
       ∀ h ∈ e, h ∈ (byeToCalled s c e).headers := by
@@ -259,13 +251,13 @@ theorem byeToCalled_route (s : SessionData) (c : ReleaseCause) (e : List Header)
 
 /-- In the BYE towards the calling user the To and From are swapped. -/
 @[req "REQ-24229-5.2.8.1.2-016" "REQ-24229-5.2.8.1.2-017" "REQ-24229-5.2.8.1.2-018"
-  "REQ-24229-5.2.8.1.2-019"]
+  "REQ-24229-5.2.8.1.2-029"]
 theorem byeToCalling_identity (s : SessionData) (u : String) (c : ReleaseCause)
     (e : List Header) :
     (byeToCalling s u c e).headers.take 3 =
       [hdr "To" s.callingFrom, hdr "From" s.calledTo, hdr "Call-ID" s.callId] := rfl
 
-@[req "REQ-24229-5.2.8.1.2-020" "REQ-24229-5.2.8.1.2-021" "REQ-24229-5.2.8.1.2-029"]
+@[req "REQ-24229-5.2.8.1.2-020"]
 theorem byeToCalling_route (s : SessionData) (u : String) (c : ReleaseCause)
     (e : List Header) :
     (∀ r ∈ s.routeToCalling, hdr "Route" r ∈ (byeToCalling s u c e).headers) ∧
@@ -277,7 +269,7 @@ theorem byeToCalling_route (s : SessionData) (u : String) (c : ReleaseCause)
   · exact List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self)
 
 /-- With a GRUU and no bidirectional flow the stored address is used. -/
-@[req "REQ-24229-5.2.8.1.2-013" "REQ-24229-5.2.8.1.2-014"]
+@[req "REQ-24229-5.2.8.1.2-014"]
 theorem requestUriForUe_gruu (c a : String) : requestUriForUe c (some a) none = a := rfl
 
 /-- All information of a dialog goes after the 2xx of the BYE requests, on a 2xx for another
@@ -299,5 +291,40 @@ def onReleasingDialog (releasing : Bool) : Option Nat := if releasing then some 
 #guard (refusal true none).code? = some 503
 #guard (cancelSignalling false (.received "Q.850" "16")).cancelTowardsCalled = none
 #guard (cancelMedia true false).responseToCalling = none
+
+/-- Roaming with an agreement, the MRB URI is inserted. -/
+@[req "REQ-24229-5.2.7.2-013"]
+theorem roamingFeatureCaps_mrb (trf : Option String) (u : String) (leg : Bool) :
+    ({ name := "Feature-Caps", value := "*", params := [pv "+g.3gpp.mrb" u] } : Header) ∈
+      roamingFeatureCaps true true trf (some u) leg := by
+  simp [roamingFeatureCaps]
+
+/-- BYE towards the called user: stored contact, Call-ID of the INVITE and the next CSeq. -/
+@[req "REQ-24229-5.2.8.1.2-007" "REQ-24229-5.2.8.1.2-035" "REQ-24229-5.2.8.1.2-041"]
+theorem byeToCalled_dialog (s : SessionData) (c : ReleaseCause) (e : List Header) :
+    (byeToCalled s c e).start = .request "BYE" s.calledContact ∧
+    hdr "Call-ID" s.callId ∈ (byeToCalled s c e).headers ∧
+    hdr "CSeq" (toString (s.cseqToCalled + 1) ++ " BYE") ∈ (byeToCalled s c e).headers := by
+  simp [byeToCalled, bye]
+
+/-- BYE towards the calling user carries the header fields of the local policy. -/
+@[req "REQ-24229-5.2.8.1.2-022" "REQ-24229-5.2.8.1.2-032"]
+theorem byeToCalling_extra (s : SessionData) (uri : String) (c : ReleaseCause)
+    (e : List Header) : ∀ h ∈ e, h ∈ (byeToCalling s uri c e).headers := by
+  intro h hh
+  simp [byeToCalling, bye, hh]
+
+/-- Serving the called user, the BYE goes to the calling user. -/
+@[req "REQ-24229-5.2.8.1.2-033"]
+theorem releaseDialog_to_calling (s : SessionData) (c : ReleaseCause) (e : List Header) :
+    byeToCalling s (s.callingContact.getD s.callingFrom) c e ∈ releaseDialog false s c e := by
+  simp [releaseDialog]
+
+/-- With a GRUU in the stored Contact the Request-URI is the flow address if there is one,
+otherwise the address of the GRUU. -/
+@[req "REQ-24229-5.2.8.1.2-013"]
+theorem requestUriForUe_gruu_either (c g : String) (f : Option String) :
+    requestUriForUe c (some g) f = f.getD g := by
+  cases f <;> rfl
 
 end FiveGLean.TS24229

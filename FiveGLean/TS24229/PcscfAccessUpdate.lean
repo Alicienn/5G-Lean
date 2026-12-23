@@ -15,7 +15,6 @@ namespace FiveGLean.TS24229
 open FiveGLean.Spec
 
 /-- Resource sharing and priority sharing follow the access technology annexes. -/
-@[req "REQ-24229-5.2.12-001" "REQ-24229-5.2.13-001"]
 def sharingByAnnex (supported : Bool) : Option String :=
   if supported then some "access technology specific annex" else none
 
@@ -40,18 +39,18 @@ def accessUpdateMessage (a : AccessUpdate) : Msg :=
     headers := [hdr "From" a.pcscfFqdn, hdr "To" a.requestUri,
       hdr "P-Asserted-Identity" a.defaultIdentity,
       { name := "P-Charging-Vector", value := "",
-        params := [pv "icid-value" a.icid, pv "orig-ioi" a.network] },
+        params := [pv "icid-value" a.icid, pv "orig-ioi" ("Type 1" ++ a.network)] },
       { name := "P-Access-Network-Info", value := a.accessInfo,
         params := [flag "network-provided"] },
       hdr "P-Visited-Network-ID" a.visitedNetwork] ++
       (a.handover.map (hdr "Handover-Info")).toList ++ (a.route.map (hdr "Route")).toList }
 
-/-- "orig-ioi" names the sending network and there is no "term-ioi". -/
-@[req "REQ-24229-5.2.14-006" "REQ-24229-5.2.14-007" "REQ-24229-5.2.14-008"
-  "REQ-24229-5.2.14-009"]
+/-- "orig-ioi" is a type 1 value naming the sending network and there is no "term-ioi". -/
+@[req "REQ-24229-5.2.14-007" "REQ-24229-5.2.14-008" "REQ-24229-5.2.14-019" "REQ-24229-5.2.14-018"]
 theorem accessUpdate_ioi (a : AccessUpdate) :
     ((accessUpdateMessage a).header? "P-Charging-Vector").all
-      (fun h => h.paramValue? "orig-ioi" == some a.network && !h.hasParam "term-ioi") = true := by
+      (fun h => h.paramValue? "orig-ioi" == some ("Type 1" ++ a.network) &&
+        !h.hasParam "term-ioi") = true := by
   simp [accessUpdateMessage, Msg.header?, hdr, pv, Header.paramValue?, Header.hasParam,
     Header.param?]
 
@@ -79,18 +78,30 @@ def onInCallChange (inCall supported changed : Bool) (indicator : Option String)
     else none
   | none => none
 
-@[req "REQ-24229-5.2.14-016" "REQ-24229-5.2.14-017" "REQ-24229-5.2.14-018"
-  "REQ-24229-5.2.14-019"]
 theorem inCallChange_to_indicator (u : String) (r : Option String) (v : Bool)
     (a : AccessUpdate) :
     (onInCallChange true true true (some u) r v a).map (·.start) =
       some (.request "MESSAGE" u) := rfl
 
 /-- After a re-authentication over unencrypted signalling, "handover-completed" is sent. -/
-@[req "REQ-24229-5.2.14-020" "REQ-24229-5.2.14-021" "REQ-24229-5.2.14-022"]
+@[req "REQ-24229-5.2.14-022"]
 def afterReauthentication (reauthenticated encrypted : Bool) (a : AccessUpdate) : Option Msg :=
   if reauthenticated && !encrypted then
     some (accessUpdateMessage { a with handover := some "handover-completed" })
   else none
+
+/-- The access update carries network-provided access information. -/
+@[req "REQ-24229-5.2.14-009" "REQ-24229-5.2.14-020"]
+theorem accessUpdateMessage_access (a : AccessUpdate) :
+    ({ name := "P-Access-Network-Info", value := a.accessInfo,
+       params := [flag "network-provided"] } : Header) ∈ (accessUpdateMessage a).headers := by
+  simp [accessUpdateMessage]
+
+/-- The access update asserts the default identity and names the visited network. -/
+@[req "REQ-24229-5.2.14-016" "REQ-24229-5.2.14-021"]
+theorem accessUpdateMessage_identity (a : AccessUpdate) :
+    hdr "P-Asserted-Identity" a.defaultIdentity ∈ (accessUpdateMessage a).headers ∧
+    hdr "P-Visited-Network-ID" a.visitedNetwork ∈ (accessUpdateMessage a).headers := by
+  simp [accessUpdateMessage]
 
 end FiveGLean.TS24229

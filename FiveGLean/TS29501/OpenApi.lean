@@ -34,7 +34,6 @@ structure OpenApiFileFacts where
   deriving DecidableEq, Repr
 
 /-- The file rules of clause 5.3.1. -/
-@[req "REQ-29501-5.3.1-001" "REQ-29501-5.3.1-002" "REQ-29501-5.3.1-003"]
 def fileFactsOk (f : OpenApiFileFacts) : Bool := f.compliant && (f.oneFilePerApiInAnnex || f.isCommonData)
 
 /-! ## YAML style (clause 5.3.2) -/
@@ -47,23 +46,30 @@ def isBadSpace (c : Char) : Bool := (c.isWhitespace && c != ' ' && c != '\n') ||
 
 /-- Documentation guidelines: no tabs, no no-break spaces, only normal spaces, indentation by multiples
 of two spaces. -/
-@[req "REQ-29501-5.3.2-004" "REQ-29501-5.3.2-006" "REQ-29501-5.3.2-007" "REQ-29501-5.3.2-008"]
+@[req "REQ-29501-5.3.2-006" "REQ-29501-5.3.2-007" "REQ-29501-5.3.2-008"]
 def yamlLineOk (l : List Char) : Bool :=
   !l.any isBadSpace && leadingSpaces l % 2 == 0
 
 /-- The lines of a text. -/
 def textLines (s : String) : List (List Char) := splitChar '\n' s.toList
 
+/-- Each nested scope is indented by exactly two more spaces than the enclosing one. -/
+def indentationStepsOk : Nat → List (List Char) → Bool
+  | _, [] => true
+  | prev, l :: rest =>
+    decide (leadingSpaces l ≤ prev + 2) && decide (leadingSpaces l % 2 = 0) &&
+      indentationStepsOk (leadingSpaces l) rest
+
 /-- A file follows the style rules (comments with `#` are ordinary lines). -/
-@[req "REQ-29501-5.3.2-001" "REQ-29501-5.3.2-002" "REQ-29501-5.3.2-005"]
-def yamlStyleOk (s : String) : Bool := (textLines s).all yamlLineOk
+@[req "REQ-29501-5.3.2-004"]
+def yamlStyleOk (s : String) : Bool :=
+  (textLines s).all yamlLineOk && indentationStepsOk 0 (textLines s)
 
 /-- A line with trailing spaces (not recommended). -/
 @[req "REQ-29501-5.3.2-009"]
 def hasTrailingSpace (l : List Char) : Bool := l.getLast? == some ' '
 
 /-- The "PL" style is used for the specification. -/
-@[req "REQ-29501-5.3.2-003"]
 def styleIsPL (style : String) : Bool := style == "PL"
 
 /-! ## info, externalDocs, servers and references (5.3.3 to 5.3.6) -/
@@ -80,9 +86,13 @@ structure OpenApiInfo where
   descriptionIsBlock : Bool
   deriving Repr
 
-/-- The `info` object has the API name as title, the API version, and a block description with the
-service name and the copyright notice. -/
-@[req "REQ-29501-5.3.3-001" "REQ-29501-5.3.3-002" "REQ-29501-5.3.3-003"]
+/-- The `info` object has the API name as title and the current API version (clause 4.3). -/
+@[req "REQ-29501-5.3.3-001"]
+def infoTitleVersionOk (apiName : String) (current : ApiVersion) (i : OpenApiInfo) : Bool :=
+  i.title == apiName && i.version == current
+
+/-- The `info` object has a block description with the service name and the copyright notice. -/
+@[req "REQ-29501-5.3.3-002"]
 def infoOk (apiName serviceName copyright : String) (i : OpenApiInfo) : Bool :=
   i.title == apiName && i.descriptionIsBlock &&
   (i.description.splitOn serviceName).length > 1 && (i.description.splitOn copyright).length > 1
@@ -101,7 +111,7 @@ def archiveUrl (series : String) (tsNumber : String) : String :=
 
 /-- `externalDocs` names the TS number, its version and title, and gives the archive folder URL; the
 version is updated whenever the TS changes the OpenAPI file. -/
-@[req "REQ-29501-5.3.4-001" "REQ-29501-5.3.4-002" "REQ-29501-5.3.4-003" "REQ-29501-5.3.4-004"]
+@[req "REQ-29501-5.3.4-001" "REQ-29501-5.3.4-002" "REQ-29501-5.3.4-003"]
 def externalDocsOk (tsNumber tsVersion tsTitle series : String) (changedOpenApiInThisVersion : Bool)
     (versionUpdated : Bool) (d : ExternalDocs) : Bool :=
   (d.description.splitOn tsNumber).length > 1 && (d.description.splitOn tsVersion).length > 1 &&
@@ -114,18 +124,25 @@ def serversOk (url : String) : Bool := (url.splitOn "{apiRoot}").length > 1
 
 /-- The name of the file of another 3GPP OpenAPI file: `TSxxyyy_<API name>.yaml` or
 `TSxxyyy_CommonData.yaml`. -/
-@[req "REQ-29501-5.3.6-003" "REQ-29501-5.3.6-004" "REQ-29501-5.3.6-005" "REQ-29501-5.3.6-006"]
+@[req "REQ-29501-5.3.6-004" "REQ-29501-5.3.6-005" "REQ-29501-5.3.6-006" "REQ-29501-5.3.6-007"]
 def refFileName (tsNoDot : String) (apiNameOrCommon : String) : String :=
   "TS" ++ tsNoDot ++ "_" ++ apiNameOrCommon ++ ".yaml"
 
 /-- The file name has the TS number, an underscore, the API name (or `CommonData`) and `.yaml`. -/
-@[req "REQ-29501-5.3.6-007" "REQ-29501-5.3.6-008"]
+@[req "REQ-29501-5.3.6-008"]
 def refFileNameOk (name : String) : Bool :=
   name.startsWith "TS" && name.endsWith ".yaml" && (name.splitOn "_").length ≥ 2
 
-/-- A reference to a file in the same folder (no path). -/
+/-- The name of a referenced file: the one indicated in the Annex, else the convention. -/
+@[req "REQ-29501-5.3.6-003"]
+def referencedFileName (annexName : Option String) (tsNoDot apiNameOrCommon : String) : String :=
+  annexName.getD (refFileName tsNoDot apiNameOrCommon)
+
+/-- A reference to a fragment of another file, which must be in the same folder (no path). -/
 @[req "REQ-29501-5.3.6-001" "REQ-29501-5.3.6-002"]
-def localRef (file schema : String) : String := file ++ "#/components/schemas/" ++ schema
+def localRef (file schema : String) : Option String :=
+  if file.toList.contains '/' then none
+  else some (file ++ "#/components/schemas/" ++ schema)
 
 /-- A non-specific reference means the latest version of the TS in the same Release. -/
 @[req "REQ-29501-5.3.6-009"]
@@ -136,12 +153,10 @@ def resolveReferencedVersion (specific : Option String) (latestInRelease : Strin
 
 /-- Callbacks are used for server initiated communication; a standalone notification is documented by a
 dummy subscription pseudo-operation that consumers do not invoke. -/
-@[req "REQ-29501-5.3.7-001" "REQ-29501-5.3.7-002" "REQ-29501-5.3.7-003" "REQ-29501-5.3.7-004"]
 def callbacksOk (serverInitiated standalone describedAsCallbacks hasPseudoOperation : Bool) : Bool :=
   (!serverInitiated || describedAsCallbacks) && (!standalone || hasPseudoOperation)
 
 /-- The comment of the pseudo operation. -/
-@[req "REQ-29501-5.3.7-005"]
 def pseudoOperationComment : String := "# This is a pseudo operation, consumers shall NOT invoke this method!"
 
 /-! ## Schemas (5.3.9, 5.3.10, 5.3.12) -/
@@ -175,7 +190,6 @@ def typeSchema (t : String) (descr : Option String) : Schema :=
 
 /-- The schema of the data type notation of an attribute or alternative: `T`, `array(T)`, `map(T)` with
 the integer bounds of the cardinality. -/
-@[req "REQ-29501-5.3.9-003" "REQ-29501-5.3.9-006" "REQ-29501-5.3.10-002"]
 def notationSchema (t : BodyType) (lo hi : Option Nat) (descr : Option String) : Option Schema :=
   match t with
   | .none => none
@@ -185,22 +199,19 @@ def notationSchema (t : BodyType) (lo hi : Option Nat) (descr : Option String) :
 
 /-- The enumeration schema: `anyOf` the `enum` list of all defined values and the forward compatibility
 string. -/
-@[req "REQ-29501-5.3.12-001" "REQ-29501-5.3.12-002" "REQ-29501-5.3.12-003" "REQ-29501-5.3.12-004"]
+@[req "REQ-29501-5.3.12-002" "REQ-29501-5.3.12-003" "REQ-29501-5.3.12-004"]
 def enumSchema (values : List String) : Schema :=
   .composed .anyOf [.enumeration values, .forwardCompat]
 
 /-- The enumeration schema lists exactly the defined values and a forward-compatibility alternative. -/
-@[req "REQ-29501-5.3.12-003" "REQ-29501-5.3.12-004"]
 theorem enumSchema_shape (vs : List String) :
     enumSchema vs = .composed .anyOf [.enumeration vs, .forwardCompat] := rfl
 
 /-- The description of an enumeration and the supported feature mechanism for future extensions. -/
-@[req "REQ-29501-5.3.12-005" "REQ-29501-5.3.12-006"]
 def enumDescriptionOk (hasDescription futureExtensionsUseFeatures : Bool) : Bool :=
   hasDescription && futureExtensionsUseFeatures
 
 /-- The OpenAPI composition keyword that corresponds to a table caption. -/
-@[req "REQ-29501-5.3.10-001"]
 def compositionOfCaption (c : String) : Option Composition :=
   if c.endsWith "as a list of mutually exclusive alternatives" then some .oneOf
   else if c.endsWith "as a list of non-exclusive alternatives" then some .anyOf
@@ -209,6 +220,7 @@ def compositionOfCaption (c : String) : Option Composition :=
 
 /-- The schema of a data type describing alternatives: the keyword of the caption and one alternative
 per table line. -/
+@[req "REQ-29501-5.3.10-002"]
 def alternativesSchema (caption : String)
     (lines : List (BodyType × Option Nat × Option Nat × Option String)) : Option Schema :=
   (compositionOfCaption caption).bind fun k =>
@@ -216,11 +228,12 @@ def alternativesSchema (caption : String)
 
 /-- A structured data type schema: `type: object`, its description, and a schema per attribute (the
 description of attributes defined as maps is mandatory). -/
-@[req "REQ-29501-5.3.9-001" "REQ-29501-5.3.9-002" "REQ-29501-5.3.9-004" "REQ-29501-5.3.9-005"]
+@[req "REQ-29501-5.3.9-003" "REQ-29501-5.3.9-004"]
 def structuredSchema (descr : Option String) (attrs : List (String × Option Schema)) : Schema :=
   .object descr (attrs.filterMap (fun (n, s) => s.map (n, ·)))
 
 /-- The description of data types and attributes defined as maps is always provided. -/
+@[req "REQ-29501-5.3.9-006"]
 def mapDescriptionPresent : Schema → Bool
   | .map _ _ _ d => d.isSome
   | _ => true
@@ -229,7 +242,7 @@ def mapDescriptionPresent : Schema → Bool
 
 /-- The responses of an HTTP method in the OpenAPI file: the mandatory codes of the general table and
 those of the response table. -/
-@[req "REQ-29501-5.3.11-001" "REQ-29501-5.3.11-002" "REQ-29501-5.3.11-003"]
+@[req "REQ-29501-5.3.11-003"]
 def pathResponsesOk (mandatory tableCodes fileCodes : List Nat) : Bool :=
   mandatory.all fileCodes.contains && tableCodes.all fileCodes.contains
 

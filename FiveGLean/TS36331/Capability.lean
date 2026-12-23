@@ -33,7 +33,7 @@ def Support.has (s : Support) : RatType → Bool
 
 /-- The containers of `UECapabilityInformation`, in the order of the
 request. -/
-@[req "REQ-36331-5.6.3.3-004" "REQ-36331-5.6.3.3-005"]
+@[req "REQ-36331-5.6.3.3-005"]
 def containers (s : Support) (request : List RatType) : List RatType :=
   request.filter s.has
 

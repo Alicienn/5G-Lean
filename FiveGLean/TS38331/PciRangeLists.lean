@@ -46,18 +46,24 @@ inductive Step where
 structure Gaps where
   /-- A UL MAC CE for gap activation is triggered. -/
   pending : Bool := false
+  /-- A preconfigured measurement gap for positioning is activated. -/
   activated : Bool := false
+  /-- A gap used for positioning is configured that is not that one. -/
+  otherPositioningGap : Bool := false
   deriving Repr, DecidableEq
 
+/-- Upper layers stop the location measurements: an activated gap is
+deactivated, else a triggered activation is cancelled; another gap used for
+positioning is given back through the stop indication. -/
 @[req "REQ-38331-5.5.6.2-004" "REQ-38331-5.5.6.2-005" "REQ-38331-5.5.6.2-006"]
-def stop (g : Gaps) (useRrc : Bool) : List Step :=
-  (if g.pending then [.cancelActivationMacCe] else []) ++
-    (if g.activated then [.deactivateGaps] else []) ++
-    (if useRrc then [.indicateStop] else [])
+def stop (g : Gaps) : List Step :=
+  (if g.activated then [.deactivateGaps]
+   else if g.pending then [.cancelActivationMacCe] else []) ++
+    (if g.otherPositioningGap then [.indicateStop] else [])
 
 /-! ## Examples -/
 
 #guard listed (remove [⟨1, 0, 10⟩, ⟨2, 5, 10⟩] 1) 7
-#guard stop { activated := true } false = [.deactivateGaps]
+#guard stop { pending := true, activated := true } = [.deactivateGaps]
 
 end FiveGLean.TS38331.PciRangeLists

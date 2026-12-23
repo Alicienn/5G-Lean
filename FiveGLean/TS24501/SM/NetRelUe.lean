@@ -111,9 +111,7 @@ without Access type IE, or one with user-plane resources on only the indicated a
 released as a whole; with resources on both accesses only the indicated access is released; with
 resources on a single other access nothing is released and no error is diagnosed. Cause #46
 releases the PDU session. -/
-@[req "REQ-24501-6.3.3.3-001" "REQ-24501-6.3.3.3-002" "REQ-24501-6.3.3.3-003"
-  "REQ-24501-6.3.3.3-005" "REQ-24501-6.3.3.3-006" "REQ-24501-6.3.3.2-013"
-  "REQ-24501-6.3.3.6-002"]
+@[req "REQ-24501-6.3.3.2-013" "REQ-24501-6.3.3.6-002"]
 def effectOf (i : UeInfo) (c : Cmd) : Effect :=
   if c.cause == ModRel.Cause.outOfLadnArea || !i.ma then .whole
   else
@@ -125,12 +123,12 @@ def effectOf (i : UeInfo) (c : Cmd) : Effect :=
       else if i.up.isEmpty then .whole else .alreadyReleased a
 
 /-- The multicast MBS sessions are left locally when the PDU session is released, or when the
-user-plane resources over 3GPP access of an MA PDU session are released. -/
+user-plane resources over 3GPP access of an MA PDU session are released, or are considered
+released because only the other access had user-plane resources (clause 6.3.3.6). -/
 @[req "REQ-24501-6.3.3.3-004" "REQ-24501-6.3.3.3-010"]
 def mbsLeft (i : UeInfo) : Effect → Bool
   | .whole => i.hasMbs
-  | .oneAccess a => i.hasMbs && a == .threeGpp
-  | .alreadyReleased _ => false
+  | .oneAccess a | .alreadyReleased a => i.hasMbs && a == .threeGpp
 
 /-- The accesses for which the slice deregistration inactivity timer of an on-demand S-NSSAI is
 started: a single access PDU session released with no other PDU session associated and no
@@ -154,15 +152,16 @@ def sliceTimers (i : UeInfo) (e : Effect) : List Access :=
 
 /-- The request of the UE-requested PDU session establishment after the release (clause
 6.3.3.3, #39). -/
-@[req "REQ-24501-6.3.3.3-013" "REQ-24501-6.3.3.3-014" "REQ-24501-6.3.3.3-015"
-  "REQ-24501-6.3.3.3-016" "REQ-24501-6.3.3.3-017" "REQ-24501-6.3.3.3-018"]
+@[req "REQ-24501-6.3.3.3-014" "REQ-24501-6.3.3.3-015" "REQ-24501-6.3.3.3-016"
+  "REQ-24501-6.3.3.3-017" "REQ-24501-6.3.3.3-018"]
 def reestReq (i : UeInfo) (c : Cmd) : ReestReq :=
   { pduType := i.pduType, ssc := i.ssc, dnn := i.bo.key.dnn, snssai := i.bo.key.snssai
     mapped := i.mapped, alt := c.altSnssai }
 
 /-- The UE handler of a PDU SESSION RELEASE COMMAND (clauses 6.3.3.3 and 6.3.3.6). -/
 @[req "REQ-24501-6.3.3.3-011" "REQ-24501-6.3.3.3-012" "REQ-24501-6.3.3.3-155"
-  "REQ-24501-6.3.3.3-156" "REQ-24501-6.3.3.6-001"]
+  "REQ-24501-6.3.3.3-156" "REQ-24501-6.3.3.6-001" "REQ-24501-6.3.3.3-001" "REQ-24501-6.3.3.3-003"
+  "REQ-24501-6.3.3.3-005" "REQ-24501-6.3.3.3-006" "REQ-24501-6.3.3.3-013"]
 def rxCmd (cfg : Config) (st : UeSt) (c : Cmd) : Step :=
   if c.psi != st.info.psi then (st, [], [])
   else if st.sess == .pduSessionInactive then
