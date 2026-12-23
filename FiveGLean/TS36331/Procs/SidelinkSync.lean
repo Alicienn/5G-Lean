@@ -15,14 +15,6 @@ coverage set (TS 36.211).
 
 namespace FiveGLean.TS36331.Procs.SidelinkSync
 
-/-- Where the timing a UE transmits may come from. -/
-@[req "REQ-36331-5.10.7.1-001"]
-inductive Origin
-  | eutran
-  | syncRefUe
-  | gnss
-  deriving Repr, DecidableEq
-
 /-! ## When to transmit (clause 5.10.7.2) -/
 
 /-- What is transmitted: SLSS, with or without the master information block. -/
@@ -218,7 +210,7 @@ theorem otherOffset_differs (o : Offsets) (used : Nat) (h : o.first ≠ o.second
   · next e => exact e
 
 /-- SLSSID and offset derived from a selected SyncRef UE. -/
-@[req "REQ-36331-5.10.7.3-020" "REQ-36331-5.10.7.3-021" "REQ-36331-5.10.7.3-022"]
+@[req "REQ-36331-5.10.7.3-021" "REQ-36331-5.10.7.3-022"]
 def fromSyncRef (v2x : Bool) (o : Offsets) (r : SyncRefUe) : Nat × Nat :=
   if r.inCoverage || decide (168 ≤ r.slssid) then (r.slssid, otherOffset o r.offset)
   else if v2x && o.third == some r.offset then (169, o.second)

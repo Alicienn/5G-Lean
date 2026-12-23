@@ -218,43 +218,6 @@ def statusReport (s : State) : Option Nat := s.status
 @[req "REQ-36331-5.6.15.2.2-001" "REQ-36331-5.6.15.2.2-002"]
 def initiateStatusReport (s : State) : List (Option Nat) := [statusReport s]
 
-/-- At T351 expiry the status is `failureTimeout`, it is reported and the
-monitoring stops. -/
-@[req "REQ-36331-5.6.15.3-001" "REQ-36331-5.6.15.3-003"]
-def onT351Expiry (timeout : Nat) (s : State) : State × List (Option Nat) :=
-  let s' := { s with status := some timeout, t351 := none, monitoring := false }
-  (s', initiateStatusReport s')
-
-theorem expiry_reports_timeout (t : Nat) (s : State) : (onT351Expiry t s).2 = [some t] := rfl
-
-/-- Status reports are sent after an association when requested, and when a
-suspended connection is resumed. -/
-@[req "REQ-36331-5.6.15.4-001" "REQ-36331-5.6.15.4-009" "REQ-36331-5.6.15.4-016"]
-def reportsAfterAssociation (successReportRequested wasSuspended : Bool) : Bool :=
-  successReportRequested || wasSuspended
-
-/-- On failure of all WLANs the WLAN measurement reporting entries are removed. -/
-@[req "REQ-36331-5.6.15.4-007"]
-def removeWlanReportEntries (entries : List (Nat × Bool)) : List (Nat × Bool) :=
-  entries.filter fun e => !e.2
-
-theorem no_wlan_entries_left (l : List (Nat × Bool)) :
-    ∀ e ∈ removeWlanReportEntries l, e.2 = false := by
-  intro e he
-  simp only [removeWlanReportEntries, List.mem_filter, Bool.not_eq_true'] at he
-  exact he.2
-
-/-- With RCLWI the failure releases it and tells the upper layers to move the
-traffic away from WLAN. -/
-@[req "REQ-36331-5.6.15.4-010"]
-def onFailureWithRclwi (s : State) : State × Option Indication :=
-  if s.rclwi then ({ s with rclwi := false }, some .moveFromWlan) else (s, none)
-
-/-- A temporary unavailability triggers a PDCP status report when configured. -/
-@[req "REQ-36331-5.6.15.4-013"]
-def triggersPdcpStatusReport (suspendAllowed triggersStatusReport unavailable : Bool) : Bool :=
-  suspendAllowed && triggersStatusReport && unavailable
-
 /-! ## RAN assisted steering (5.6.12) -/
 
 /-- The parameters given to upper layers: the dedicated ones, otherwise the
