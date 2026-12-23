@@ -169,6 +169,54 @@ None yet.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29558.Procs.Services.commonEasRequest`, `FiveGLean.TS29558.Procs.AcrEvents.cesReusedApis`
 
+## AMB 29548: TS 29.548 SEALDD server services
+
+### AMB-2954801: how the threshold pairs of a UE-to-UE policy combine
+
+- **TS / clause**: TS 29.548, clause 6.5.6.2.16
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: `UEToUEPolicy` carries entering and leaving thresholds for proximity, QoS and QoE. The text says when each threshold is crossed but not whether one crossing is enough to change the communication mode, or what happens when the same measurement both enters and leaves.
+- **Interpretation chosen**: One crossed entering threshold enters the direct mode and one crossed leaving threshold leaves it; the current mode decides which set is evaluated.
+- **Alternatives**: All configured thresholds of a set must be crossed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29548.UeToUePolicy.enter`, `FiveGLean.TS29548.UeToUePolicy.leave`, `FiveGLean.TS29548.UeToUePolicy.step`
+
+## AMB 29591: TS 29.591 NEF southbound services
+
+### AMB-2959101: rounding of a sampling ratio
+
+- **TS / clause**: TS 29.591, clause 4.2.2.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: A sampling ratio in percent selects a subset of the UEs; the text does not say how to round a fractional number of UEs.
+- **Interpretation chosen**: The number is rounded up, so a ratio above zero selects at least one UE of a non-empty set.
+- **Alternatives**: Round down, or to the nearest integer.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.EventExposure.sampleSize`, `FiveGLean.TS29591.Procs.EventExposure.sample`
+
+### AMB-2959102: no status code for a rejected consumer or an untranslatable target
+
+- **TS / clause**: TS 29.591, clauses 4.7 to 4.11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: The NEF rejects a consumer that is no roaming partner, or cannot translate the target UEs, but the clause names no status code.
+- **Interpretation chosen**: The request is refused with `403 Forbidden` and changes nothing.
+- **Alternatives**: `400 Bad Request` or `404 Not Found`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.UeId.fetch`, `FiveGLean.TS29591.Procs.Proxy.create`, `FiveGLean.TS29591.Procs.Proxy.update`
+
+### AMB-2959103: two names for the UE ID mapping custom operation
+
+- **TS / clause**: TS 29.591, clause 4.7.2.2.3 and Table 5.6.4.1-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Clause 4.7.2.2.3 targets the custom operation "UEIDMappingInfoRetrieval"; the table of custom operations gives that name with the URI `/get-ueid-mapping`.
+- **Interpretation chosen**: The request URI is the one of the table, `/get-ueid-mapping`.
+- **Alternatives**: `/UEIDMappingInfoRetrieval`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.UeId.mappingRequest`
+
 ## AMB 29509: TS 29.509 AUSF services
 
 ### AMB-0100: SFN bit positions in the BCH payload
@@ -6973,6 +7021,50 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
 
+### AMB-2430201: TS 24.302 ePDG selection has no rule for a UE that is neither attached via 3GPP nor using WLAN
+
+- **TS / clause**: TS 24.302, clause 7.2.1.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: In a visited country, with selection information provisioned, the rules cover a UE attached to a PLMN via 3GPP access and a UE using a WLAN. A UE in neither situation is not covered.
+- **Interpretation chosen**: The model returns an explicit `unspecified` result and states it as a theorem (`gap_without_wlan`).
+- **Alternatives**: Fall back to the Home ePDG identifier or to the Operator Identifier FQDN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.EpdgSelection.select`
+
+### AMB-2430202: TS 24.302 annex J writes the emergency number replacement field in two label orders
+
+- **TS / clause**: TS 24.302, annex J.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: The positive case reads "<emergency-type>.<emergency-number>.sos..." and the negative case "<emergency-number>.<emergency-type>.sos...". The base domain is also written "pub.3gppnework.org".
+- **Interpretation chosen**: The model keeps a record as a number and a type and does not fix the label order.
+- **Alternatives**: Either order, as TS 23.003 defines it.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.EmergencyNumbers.afterDns`
+
+### AMB-2430203: TS 24.302 multi-connection emergency clause also answers SCM_REQUEST
+
+- **TS / clause**: TS 24.302, clause 6.4.3.5.3A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: In the multi-connection mode emergency clause, a request with SCM_REQUEST is answered by SCM_RESPONSE carrying TWAG control plane addresses, which a single-connection mode UE does not use (it needs the user plane MAC address).
+- **Interpretation chosen**: The model follows clause 6.4.3.5.2A for SCM and uses control plane addresses for MCM only.
+- **Alternatives**: Send control plane addresses to an SCM UE as written.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.TwanMessages.emergency`
+
+### AMB-2430204: TS 24.302 does not say which TFT error wins when several apply
+
+- **TS / clause**: TS 24.302, clauses 7.2.7.3.3 and 7.2.7.3.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Four groups of checks give four error types, without an order between them.
+- **Interpretation chosen**: Syntax of the operation, then semantics of the operation, then duplicate identifiers, then the checks on the resulting TFT (conflicts, uplink filter, precedence, reserved identifier).
+- **Alternatives**: Any other order; an implementation may report another of the applicable errors.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.Tft.modify`, `FiveGLean.TS24302.Tft.establish`
+
 ### AMB-2450201: TS 24.502 averaging window for delay critical GBR
 
 - **TS / clause**: TS 24.502, clause 9.3.1.1
@@ -7221,6 +7313,24 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: the literal reading.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Discovery.onAnnounceResponse`
+
+## AMB-2455412
+
+- **TS / clause**: TS 24.554 clauses 8.2.10.2.2.2 and 8.2.10.2.2.4
+- **Issue**: For relay UE parameters the UE stops T5095 and starts T5081, which is the link modification timer, while the request is repeated on expiry of T5095. The same clause 8.2.10.2.2.2 also reads "when the ... security parameters for 5G ProSe UE-to-network relay UE and the UE is in NG-RAN coverage".
+- **Interpretation chosen**: T5095 is started, as T5079 is in clause 8.2.12.2.2.4, and the trigger is that the UE has no parameters.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Relay.onParamAccept`, `FiveGLean.TS24554.Relay.shouldRequest`
+
+## AMB-2455413
+
+- **TS / clause**: TS 24.554 clauses 8.2.10.2.3.5 and 11.6.2.20
+- **Issue**: The PRUK reject uses cause "#1 UE authorization failure", while table 11.6.2.20.1 gives "UE authorization failure" the value 3 and leaves 1 unused.
+- **Interpretation chosen**: Value 3, as in the table.
+- **Alternatives**: value 1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Relay.handlePruk`
 
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 

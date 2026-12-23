@@ -122,9 +122,9 @@ of TS 38.413.
 
 The order matters: if the radio resources are released before the N4 session, the UPF still sends
 downlink packets to a node without a tunnel. The model therefore releases N4 first and sends the
-command once the UPF has answered, as TS 23.502 clause 4.3.4 orders it. The PCF association, the RRC
-messages of the reconfiguration and the registration that follows an abandoned release are not
-modelled.
+command once the UPF has answered, as TS 23.502 clause 4.3.4 orders it. The RRC messages of the
+reconfiguration and the registration that follows an abandoned release are not modelled; the PCF
+association is added in `E2E/Policy.lean` (below).
 
 ## Deregistration
 
@@ -132,7 +132,28 @@ modelled.
 TS 24.501 handlers of clause 5.5.2.2. The AMF has the SMF release the session (N4 first) before it
 answers and releases the UE context. With up to two lost radio messages (`dereg_sound`), and with
 "switch off" (`switch_off_sound`), nothing of the UE is left on any node. The network-initiated
-deregistration, a release crossed with a handover and the policy associations are not covered.
+deregistration is in `FiveGLean/E2E/DeregNetwork.lean`; a release crossed with a handover is not
+covered. Policy associations are added in `E2E/Policy.lean` (below).
+
+In the network-initiated deregistration (T3522) every run with up to two lost radio messages releases
+everything of the UE (`DeregNetwork.dereg_sound`), and with a UE that never answers the network holds
+nothing of it after the fifth expiry (`DeregNetwork.mute_sound`).
+
+## Policy associations
+
+`E2E/Policy.lean` puts a PCF next to the scenarios. The SMF creates the SM policy association
+(TS 29.512, `pcfCreate`, `pcfDelete`) when its session context appears and deletes it when the
+context goes; the AMF does the same with the AM policy association (TS 29.507, `Lifecycle.step`)
+for the registration. The exchanges with the PCF have their own ordered links and interleave with
+the network, so a release can overtake a creation in flight, and the consumer then deletes the
+association when the answer arrives. For the session establishment, both releases (two lost radio
+messages) and both deregistrations (one lost radio message, a smaller bound because of the size of
+the state space), every run ends with one association for each thing that still exists and none
+otherwise.
+
+Abstractions: procedures do not wait for the PCF, so the policy decision has no effect on the
+network; the SBI links lose nothing; PCF-initiated updates and terminations are not composed; the
+switch off deregistration and the silent UE are not composed with the PCF.
 
 ## What is reused and what is abstracted
 

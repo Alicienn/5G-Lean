@@ -140,7 +140,6 @@ def t3396Zero (ie : BackoffIe) : Decision :=
 
 /-- PDN CONNECTIVITY REQUEST sent with the ATTACH REQUEST: the decision depends on the timer value and
 the integrity protection of the ATTACH REJECT message. -/
-@[req "REQ-24301-6.5.1.4.2-013"]
 def attachCase (withAttach : Bool) : Bool := withAttach
 
 /-- An unprotected ATTACH REJECT stops T3396 for the APN sent, or for no APN. -/
@@ -155,7 +154,6 @@ def t3396Unprotected (integrity : Bool) : Decision :=
   if integrity then {}
   else { startsTimer := true, randomValue := true, blockEnd := .timerExpiryOrSwitchOffOrUsim }
 
-@[req "REQ-24301-6.5.1.4.2-020"]
 def protectedAttachRejectCase (integrity : Bool) : Bool := integrity
 
 /-- Protected ATTACH REJECT with a nonzero value: stop the matching timers and start T3396. -/
@@ -219,7 +217,6 @@ def standaloneZero (ie : BackoffIe) : Decision :=
   if ie == .zero then { mayResend := true } else {}
 
 /-- PDN CONNECTIVITY REQUEST sent with the ATTACH REQUEST. -/
-@[req "REQ-24301-6.5.1.4.3-010"]
 def withAttachDecides (withAttach : Bool) : Bool := withAttach
 
 /-- Unprotected ATTACH REJECT: random back-off, no new attach or request for the same APN (or no
@@ -229,7 +226,6 @@ def attachUnprotected (integrity : Bool) : Decision :=
   if integrity then {}
   else { startsTimer := true, randomValue := true, blockEnd := .timerExpiryOrSwitchOffOrUsim }
 
-@[req "REQ-24301-6.5.1.4.3-014"]
 def attachProtectedCase (integrity : Bool) : Bool := integrity
 
 @[req "REQ-24301-6.5.1.4.3-015" "REQ-24301-6.5.1.4.3-016" "REQ-24301-6.5.1.4.3-017"]
@@ -328,7 +324,6 @@ def pdnTypeBlockEnds (newPlmn : Bool) (ri : Option ReattemptIndicator) (notInOld
     Bool :=
   (newPlmn && (ri.map (·.equivalentPlmnAllowed)).getD true) || (newPlmn && notInOldEplmnList) || switchedOff
 
-@[req "REQ-24301-6.5.1.4.3-044"]
 def pdnTypeBlockEndsUsim (usimRemoved : Bool) : Bool := usimRemoved
 
 /-- The same conditions apply to a new attach with the PDN CONNECTIVITY REQUEST. -/
@@ -337,7 +332,6 @@ def attachPdnTypeBlockEnds (newPlmn : Bool) (ri : Option ReattemptIndicator) (no
     Bool :=
   pdnTypeBlockEnds newPlmn ri notInOldEplmnList switchedOff
 
-@[req "REQ-24301-6.5.1.4.3-049"]
 def attachPdnTypeBlockEndsUsim (usimRemoved : Bool) : Bool := usimRemoved
 
 /-- The RATC bit of the Re-attempt indicator is ignored for the IP type causes and for #66. -/

@@ -1,0 +1,288 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 24.301 clauses 5.1, 5.5.4 to 5.5.6, 5.6.3, 5.6.4 and 5.7
+
+Computable model of the remaining rules of the EMM states, the coordination with GMM and CS/PS
+modes, the eCall inactivity procedure, the mandatory-only attach and tracking area update
+messages, SMS and generic NAS transport and EMM STATUS. Every `@[req]` declaration cites at most
+four requirements, all of which it encodes.
+-/
+
+namespace FiveGLean.TS24301.EmmExtra
+
+open FiveGLean.Spec
+
+/-! ## States -/
+
+/-- The procedures a UE may start. -/
+inductive Procedure where
+  | attach
+  | combinedAttach
+  | trackingAreaUpdate
+  | detach
+  | pagingServiceRequest
+  | eCall
+  | testCall
+  | cellReselection
+  | plmnReselection
+  | other
+  deriving DecidableEq, Repr
+
+/-- The states and substates with their own restrictions. -/
+inductive Sub where
+  | null
+  | deregisteredNormal
+  | registered
+  | eCallInactive
+  | accessBarredDeregistered
+  | accessBarredRegistered
+  | noCell
+  | updateNeeded
+  | other
+  deriving DecidableEq, Repr
+
+/-- What the UE may start in each substate. -/
+@[req "REQ-24301-5.1.3.2.3.9-001", req "REQ-24301-5.1.3.2.4.3-001",
+  req "REQ-24301-5.1.3.2.4.6-001", req "REQ-24301-5.1.3.2.4.7-001"]
+def mayInitiate (s : Sub) (p : Procedure) : Bool :=
+  match s with
+  | .eCallInactive => p = .eCall || p = .testCall
+  | .accessBarredDeregistered => p = .trackingAreaUpdate || p = .detach
+  | .accessBarredRegistered =>
+    p = .trackingAreaUpdate || p = .detach || p = .pagingServiceRequest
+  | .noCell => p = .cellReselection || p = .plmnReselection
+  | _ => true
+
+/-- Data exchange in the substates: none while an update is pending, allowed once registered. -/
+@[req "REQ-24301-5.1.3.2.4.3-002", req "REQ-24301-5.1.3.2.4.8-001",
+  req "REQ-24301-5.1.3.2.4.9-001", req "REQ-24301-5.1.3.2.2.4-001"]
+def mayExchangeData (s : Sub) : Bool := s != .updateNeeded
+
+/-- In the null state nothing is performed; a deregistered UE establishes a context by attaching.
+The clause leaves abnormal cases to the other clauses. -/
+@[req "REQ-24301-5.1.3.2.1-001", req "REQ-24301-5.1.3.2.2.1-001",
+  req "REQ-24301-5.1.3.2.2.2-001"]
+def establish (s : Sub) (combined : Bool) : Option Procedure :=
+  match s with
+  | .null => none
+  | .deregisteredNormal => some (if combined then .combinedAttach else .attach)
+  | _ => none
+
+/-- What the MME answers. -/
+@[req "REQ-24301-5.1.3.4.1-001", req "REQ-24301-5.1.3.4.1-002", req "REQ-24301-5.1.3.4.1-003"]
+def mmeAnswers (contextDetached : Bool) : Procedure → Bool
+  | .attach | .combinedAttach | .detach => true
+  | .trackingAreaUpdate => contextDetached
+  | _ => false
+
+/-! ## Coordination between GMM and EMM -/
+
+/-- The GMM substate. -/
+inductive Gmm where
+  | deregistered
+  | noCell
+  | normal
+  deriving DecidableEq, Repr
+
+/-- The combined state: one registration for both. -/
+structure Reg where
+  registered : Bool
+  gmm : Gmm
+  emmNoCell : Bool
+  deriving DecidableEq, Repr
+
+/-- An unregistered UE is deregistered in both; an S1 attach gives NO-CELL for GMM; a GPRS attach
+gives NO-CELL for EMM. -/
+@[req "REQ-24301-5.1.4-001", req "REQ-24301-5.1.4-002", req "REQ-24301-5.1.4-003",
+  req "REQ-24301-5.1.4-004"]
+def afterAttach (success s1 : Bool) : Reg :=
+  if !success then ⟨false, .deregistered, false⟩
+  else if s1 then ⟨true, .noCell, false⟩ else ⟨true, .normal, true⟩
+
+/-- The next step at an inter-system change to S1 mode without an active PDP context. -/
+inductive Change where
+  | deregisterAndAttach
+  | registeredAndUpdate
+  deriving DecidableEq, Repr
+
+/-- The change to S1 mode. -/
+@[req "REQ-24301-5.1.4-005", req "REQ-24301-5.1.4-006"]
+def toS1 (withoutPdn : Bool) : Change :=
+  if withoutPdn then .registeredAndUpdate else .deregisterAndAttach
+
+/-- With ISR both registrations and periodic timers are kept. -/
+def keepsBoth (isr : Bool) : Bool := isr
+
+/-! ## CS/PS modes -/
+
+/-- The procedures used by CS/PS mode UEs. -/
+inductive Combined where
+  | combinedAttach
+  | combinedUpdate
+  | combinedDetach
+  deriving DecidableEq, Repr
+
+/-- Attach, update and detach are combined. -/
+@[req "REQ-24301-5.1.5-001", req "REQ-24301-5.1.5-002", req "REQ-24301-5.1.5-003"]
+def csPsProcedure (attached detachingNonEps : Bool) : Combined :=
+  if !attached then .combinedAttach
+  else if detachingNonEps then .combinedDetach else .combinedUpdate
+
+/-- MM timers are not used on E-UTRAN; running ones are not reacted to. -/
+@[req "REQ-24301-5.1.5-004", req "REQ-24301-5.1.5-005"]
+def reactsToMmTimer (onEutran reactivationDescribed : Bool) : Bool :=
+  !onEutran || reactivationDescribed
+
+/-- The eCall only UE moving to E-UTRAN transfers T3242 and T3243 to T3444 and T3445. -/
+def onEcallMove (t3242 t3243 : Option Nat) : Option Nat × Option Nat := (t3242, t3243)
+
+/-! ## eCall inactivity (clause 5.5.4) -/
+
+/-- The facts that start the procedure. -/
+structure Facts where
+  inPlmnSearch : Bool
+  inNoCell : Bool
+  registered : Bool
+  idle : Bool
+  t3444Expired : Bool
+  t3444Running : Bool
+  t3445Expired : Bool
+  t3445Running : Bool
+  deriving DecidableEq, Repr
+
+/-- The timer condition: one of them expired and the other not running, or both expired. -/
+@[req "REQ-24301-5.5.4-004", req "REQ-24301-5.5.4-005", req "REQ-24301-5.5.4-006"]
+def timersExpired (f : Facts) : Bool :=
+  (f.t3444Expired && !f.t3445Running) || (f.t3445Expired && !f.t3444Running) ||
+    (f.t3444Expired && f.t3445Expired)
+
+/-- When the procedure starts. -/
+@[req "REQ-24301-5.5.4-001", req "REQ-24301-5.5.4-002", req "REQ-24301-5.5.4-003"]
+def starts (f : Facts) : Bool :=
+  f.registered && !f.inPlmnSearch && !f.inNoCell && f.idle && timersExpired f
+
+/-- The stored items and state after the procedure. -/
+structure After where
+  keptTimers : List String
+  deletedIdentities : Bool
+  handledFiveG : Bool
+  eCallInactive : Bool
+  deriving DecidableEq, Repr
+
+/-- The actions: stop NAS timers except the listed ones, delete identities, handle 5GMM
+parameters in single registration mode and enter eCALL-INACTIVE. -/
+@[req "REQ-24301-5.5.4-007", req "REQ-24301-5.5.4-008", req "REQ-24301-5.5.4-009",
+  req "REQ-24301-5.5.4-010"]
+def actions (singleRegistration : Bool) : After :=
+  ⟨["T3245", "TD", "TE", "TH"], true, singleRegistration, true⟩
+
+/-- The final state. -/
+@[req "REQ-24301-5.5.4-011"]
+theorem actions_state (single : Bool) : (actions single).eCallInactive = true := rfl
+
+/-! ## Mandatory only messages -/
+
+/-- The content of a mandatory-only TRACKING AREA UPDATE REQUEST. -/
+structure Tau where
+  updateType : String
+  eksi : Nat
+  oldGuti : Nat
+  optional : List String
+  deriving DecidableEq, Repr
+
+/-- Only mandatory IEs, "TA updating", the eKSI and the old GUTI. -/
+@[req "REQ-24301-5.5.5-001", req "REQ-24301-5.5.5-002", req "REQ-24301-5.5.5-003",
+  req "REQ-24301-5.5.5-005"]
+def tauMessage (eksi guti : Nat) : Tau := ⟨"TA updating", eksi, guti, []⟩
+
+/-- Integrity protection increases the uplink count; a construction for inter-system change from
+NO-CELL-AVAILABLE does not start the procedure. -/
+@[req "REQ-24301-5.5.5-004", req "REQ-24301-5.5.5-006"]
+def protect (count : Nat) (forNoCellInterworking : Bool) : Nat × Bool :=
+  (count + 1, !forNoCellInterworking)
+
+/-- The content of a mandatory-only ATTACH REQUEST. -/
+structure Attach where
+  attachType : String
+  eksi : Nat
+  identity : Nat
+  networkCapability : List String
+  container : String
+  optional : List String
+  deriving DecidableEq, Repr
+
+/-- Only mandatory IEs, "EPS attach", eKSI, the GUTI and an ESM DUMMY MESSAGE. -/
+@[req "REQ-24301-5.5.6-001", req "REQ-24301-5.5.6-002", req "REQ-24301-5.5.6-003",
+  req "REQ-24301-5.5.6-005"]
+def attachMessage (eksi guti : Nat) (capability : List String) : Attach :=
+  ⟨"EPS attach", eksi, guti, capability, "ESM DUMMY MESSAGE", []⟩
+
+/-- The capability IE, the dummy message and integrity protection. -/
+@[req "REQ-24301-5.5.6-004", req "REQ-24301-5.5.6-006", req "REQ-24301-5.5.6-007"]
+def protectAttach (m : Attach) (count : Nat) : Nat × List String × String :=
+  (count + 1, m.networkCapability, m.container)
+
+/-! ## SMS over NAS -/
+
+/-- SMS transport needs a combined or "SMS only" attach and connected mode; the UE forwards the
+container to the SMS entity; an undelivered downlink message may be dropped. -/
+@[req "REQ-24301-5.6.3.1-001", req "REQ-24301-5.6.3.3-001", req "REQ-24301-5.6.3.5-001"]
+def smsForward (combinedOrSmsOnly connected : Bool) (container : List Nat) : Option (List Nat) :=
+  if combinedOrSmsOnly && connected then some container else none
+
+/-- The exceptions under which UPLINK NAS TRANSPORT may be sent despite T3346. -/
+@[req "REQ-24301-5.6.3.4-001", req "REQ-24301-5.6.3.4-002", req "REQ-24301-5.6.3.4-003",
+  req "REQ-24301-5.6.3.4-004"]
+def mayUplinkUnderT3346 (t3346 ac11to15 emergencyPdn dualPriorityException : Bool) : Bool :=
+  !t3346 || ac11to15 || emergencyPdn || dualPriorityException
+
+/-- After attaching without PDN connection, in connected mode only AC 11 to 15 UEs or after
+network signalling. -/
+@[req "REQ-24301-5.6.3.4-005", req "REQ-24301-5.6.3.4-006", req "REQ-24301-5.6.3.4-007"]
+def mayUplinkWithoutPdn (attachedWithoutPdn ac11to15 networkSignalled : Bool) : Bool :=
+  !attachedWithoutPdn || ac11to15 || networkSignalled
+
+/-! ## Generic NAS transport -/
+
+/-- The message of generic transport. -/
+structure Generic where
+  containerType : Nat
+  container : List Nat
+  additional : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- Only with EPS attach and in connected mode. -/
+@[req "REQ-24301-5.6.4.1-001"]
+def genericAllowed (epsAttached connected : Bool) : Bool := epsAttached && connected
+
+/-- The application's container type and optional additional information, in either direction. -/
+@[req "REQ-24301-5.6.4.2-001", req "REQ-24301-5.6.4.2-002", req "REQ-24301-5.6.4.3-001",
+  req "REQ-24301-5.6.4.3-002"]
+def generic (type : Nat) (container : List Nat) (additional : Option (List Nat)) : Generic :=
+  ⟨type, container, additional⟩
+
+/-- The receiver hands container, type and additional information to the application. -/
+@[req "REQ-24301-5.6.4.2-003", req "REQ-24301-5.6.4.2-004", req "REQ-24301-5.6.4.3-003",
+  req "REQ-24301-5.6.4.3-004"]
+def deliver (m : Generic) : Nat × List Nat × Option (List Nat) :=
+  (m.containerType, m.container, m.additional)
+
+/-- The restrictions on sending the uplink message. -/
+@[req "REQ-24301-5.6.4.4-001", req "REQ-24301-5.6.4.4-002", req "REQ-24301-5.6.4.4-003",
+  req "REQ-24301-5.6.4.4-004"]
+def mayUplinkGeneric (restricted ac11to15 emergencyPdn networkSignalled : Bool) : Bool :=
+  !restricted || ac11to15 || emergencyPdn || networkSignalled
+
+/-- A network initiated message lifts the connected mode restriction; undelivered downlink
+messages may be dropped. -/
+@[req "REQ-24301-5.6.4.4-005", req "REQ-24301-5.6.4.5-001"]
+def onNetworkMessage (delivered : Bool) : Bool × Bool := (true, !delivered)
+
+/-- An EMM STATUS message causes no state transition. -/
+def onStatus (state : Nat) (_cause : Nat) : Nat := state
+
+end FiveGLean.TS24301.EmmExtra

@@ -8,8 +8,8 @@ The UE-initiated deregistration (TS 23.502 clause 4.2.2.3.2) of a registered UE 
 with and without "switch off", run by the handlers of TS 24.501 clause 5.5.2.2: `Dereg.Ue.ueHandle`
 (T3521) in the UE and `Amf.onRequest` in the AMF. The AMF first has the SMF release the session,
 which releases N4, then answers and releases the UE context in the NG-RAN node. The radio link may
-lose the request and the accept. The network-initiated deregistration and the policy associations
-with the PCF are not modelled.
+lose the request and the accept. The network-initiated deregistration is in
+`FiveGLean.E2E.DeregNetwork`; the policy associations with the PCF are not modelled.
 -/
 
 namespace FiveGLean.E2E.Dereg
