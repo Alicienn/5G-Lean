@@ -1,6 +1,6 @@
 # F38214-4: the condition on the reported enhanced Type II coefficients excludes too much
 
-* **Spec:** TS 38.214 V19.5.0 (Rel-19), clauses 5.2.2.2.5, 5.2.2.2.7, 5.2.2.2.8 and 5.2.2.2.9.
+* **Spec:** TS 38.214 V19.5.0 (Rel-19), clauses 5.2.2.2.5, 5.2.2.2.7 to 5.2.2.2.10.
 * **Kind:** spec error (wrong condition).
 * **Severity:** low.
 
@@ -11,6 +11,7 @@
 * Clause 5.2.2.2.7 has the same wording with `i ≠ i_l*, f ≠ f_l*`.
 * The coherent joint transmission clauses 5.2.2.2.8 and 5.2.2.2.9 add `j ≠ j_l*`, with `f ≠ 0`
   and `f ≠ f_l*` respectively.
+* The predicted PMI clause 5.2.2.2.10 adds `τ ≠ τ_l*` with `f ≠ 0`.
 
 ## Consequence
 

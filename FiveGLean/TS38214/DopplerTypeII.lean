@@ -228,7 +228,7 @@ def r19PsRankAllowed (r : Fin 16) (v : Nat) : Bool := r17RankAllowed r v
 
 /-- `K ∈ {4,8,12}` aperiodic resources, or one periodic or semi-persistent one,
 with the ports and panels of clause 5.2.2.2.5. -/
-@[req "REQ-38214-5.2.2.2.10-001" "REQ-38214-5.2.2.2.10-002" "REQ-38214-5.2.2.2.10-003"
+@[req "REQ-38214-5.2.2.2.10-001" "REQ-38214-5.2.2.2.10-003"
   "REQ-38214-5.2.2.2.10-004"]
 def dopplerPanel (aperiodic : Bool) (k ports n1 n2 : Nat) : Option Panel :=
   if (if aperiodic then [4, 8, 12].contains k else k == 1) then typeIPanel? ports n1 n2
@@ -275,9 +275,16 @@ def dopplerRankValid (r : Fin 16) (R v : Nat) : Bool := validR R && eRankAllowed
 @[req "REQ-38214-5.2.2.2.10-018" "REQ-38214-5.2.2.2.10-019"]
 def dopplerRankAllowed (r : Fin 16) (v : Nat) : Bool := eRankAllowed r v
 
-/-- `N₄ ∈ {1,2,4,8}`; with `N₄ = 1` the PMI is that of clause 5.2.2.2.5. -/
-@[req "REQ-38214-5.2.2.2.10-020" "REQ-38214-5.2.2.2.10-021" "REQ-38214-5.2.2.2.10-022"]
+/-- The values `N₄ ∈ {1,2,4,8}` of `vectorLengthDD`. -/
 def dopplerN4Valid (n4 : Nat) : Bool := [1, 2, 4, 8].contains n4
+
+/-- What the PMI indicates for a configured `N₄`: for each of the `N₄` consecutive intervals of
+`d` slots, its first slot, the slot after its last one and the number `N₃` of precoding
+matrices. -/
+@[req "REQ-38214-5.2.2.2.10-020"]
+def dopplerPmiIntervals (N3 N4 d : Nat) : Option (List (Nat × Nat × Nat)) :=
+  if dopplerN4Valid N4 then some ((List.range N4).map fun ι => (ι * d, (ι + 1) * d, N3))
+  else none
 
 /-! ### Remapping around the strongest coefficient -/
 
@@ -332,13 +339,23 @@ def dopplerReported {α : Type*} [DecidableEq α] (positions : List α) (k3 : α
   cjtReported positions k3 s
 
 /-- Over `υ` layers `K^NZ - υ` coefficients are reported. -/
-@[req "REQ-38214-5.2.2.2.10-184" "REQ-38214-5.2.2.2.10-185"]
 theorem dopplerReported_total {α : Type*} [DecidableEq α] (positions : List α)
     (k3 : Nat → α → Bool) (s : Nat → α) (v : Nat)
     (h : ∀ l < v, s l ∈ positions ∧ k3 l (s l) = true) :
     ∑ l ∈ Finset.range v, (dopplerReported positions (k3 l) (s l)).length + v =
       ∑ l ∈ Finset.range v, (positions.filter (k3 l)).length :=
   cjtReported_total positions k3 s v h
+
+/-- The coefficients of a layer of the predicted PMI codebook that are not reported because their
+`k⁽³⁾` is zero: the remaining `2 L M_υ Q - K_l^NZ`. -/
+@[req "REQ-38214-5.2.2.2.10-184" "REQ-38214-5.2.2.2.10-185"]
+def dopplerNotReported {α : Type*} (positions : List α) (k3 : α → Bool) : List α :=
+  cjtNotReported positions k3
+
+/-- The precoding matrix of `υ` layers of the predicted PMI codebook: the columns `[W¹ … W^υ]`,
+with the square of the number by whose root it is divided. -/
+@[req "REQ-38214-5.2.2.2.10-191" "REQ-38214-5.2.2.2.10-192" "REQ-38214-5.2.2.2.10-193"]
+def dopplerColumns {α : Type*} (columns : List α) : Option (List α × Nat) := cjtPsColumns columns
 
 section Doppler
 
@@ -350,10 +367,25 @@ def dopplerSum (M Q : Nat) (k3 : Nat → Nat → Nat → Bool) (y : Nat → K) (
   ∑ f ∈ Finset.range M, y f *
     ∑ τ ∈ Finset.range Q, z τ * (if k3 k f τ then p2 k f τ * φ k f τ else 0)
 
+/-- `γ_{t,ι,l} = ∑_{i<2L} (p⁽¹⁾_{⌊i/L⌋})² |∑_f y ∑_τ z p⁽²⁾ φ|²`, the modulus squared taken with
+the conjugate values `yc`, `zc`, `p2c` and `φc`. -/
+@[req "REQ-38214-5.2.2.2.10-202"]
+def dopplerGamma (L M Q : Nat) (p1 : Nat → K) (k3 : Nat → Nat → Nat → Bool) (y z yc zc : Nat → K)
+    (p2 φ p2c φc : Nat → Nat → Nat → K) : K :=
+  eGamma L p1 (dopplerSum M Q k3 y z p2 φ) (dopplerSum M Q k3 yc zc p2c φc)
+
+/-- A column `Wˡ` of the predicted PMI codebook: beam `i` of the first polarisation and then of the
+second, with the square `N₁ N₂ γ` of the number by whose root the column is divided. -/
+@[req "REQ-38214-5.2.2.2.10-198" "REQ-38214-5.2.2.2.10-199" "REQ-38214-5.2.2.2.10-200"]
+def dopplerColumn {V : Type*} (n1 n2 : Nat) (beam : Nat → V) (L M Q : Nat) (p1 : Nat → K)
+    (k3 : Nat → Nat → Nat → Bool) (y z yc zc : Nat → K) (p2 φ p2c φc : Nat → Nat → Nat → K) :
+    List (V × K) × K :=
+  ((List.range L).map (fun i => (beam i, p1 0 * dopplerSum M Q k3 y z p2 φ i)) ++
+      (List.range L).map (fun i => (beam i, p1 1 * dopplerSum M Q k3 y z p2 φ (i + L))),
+    (n1 : K) * n2 * dopplerGamma L M Q p1 k3 y z yc zc p2 φ p2c φc)
+
 /-- With distinct beams a column of the predicted PMI codebook has squared norm
 `N₁ N₂ γ`, at every precoding index and Doppler instant. -/
-@[req "REQ-38214-5.2.2.2.10-198" "REQ-38214-5.2.2.2.10-199" "REQ-38214-5.2.2.2.10-200"
-  "REQ-38214-5.2.2.2.10-202"]
 theorem dopplerColumnNorm_eq (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p))
     (ho1 : 0 < p.o1) (ho2 : 0 < p.o2) (hq : 0 < quarterTurn p) (L q1 q2 M Q : Nat)
     (n : Nat → Nat) (p1 : Nat → K) (k3 : Nat → Nat → Nat → Bool) (y z yc zc : Nat → K)
@@ -367,7 +399,6 @@ theorem dopplerColumnNorm_eq (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p
   eColumnNorm_eq p hζ ho1 ho2 hq L q1 q2 n p1 _ _ hn hinj
 
 /-- The precoding matrices for `υ` layers have unit total power. -/
-@[req "REQ-38214-5.2.2.2.10-191" "REQ-38214-5.2.2.2.10-192" "REQ-38214-5.2.2.2.10-193"]
 theorem dopplerCodebook_power (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p))
     (ho1 : 0 < p.o1) (ho2 : 0 < p.o2) (hq : 0 < quarterTurn p) (L q1 q2 v : Nat)
     (hv : (v : K) ≠ 0) (hN : (p.n1 : K) * p.n2 ≠ 0) (n : Nat → Nat)
