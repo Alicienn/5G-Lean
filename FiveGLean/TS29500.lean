@@ -29,6 +29,9 @@ import FiveGLean.TS29500.Timeout
 import FiveGLean.TS29500.Binding
 import FiveGLean.TS29500.PeerInfo
 import FiveGLean.TS29500.LateBindingTests
+import FiveGLean.TS29500.Resilience
+import FiveGLean.TS29500.LoadSharing
+import FiveGLean.TS29500.ScpRouting
 
 /-!
 # TS 29.500: 5G System; Technical Realization of Service Based Architecture

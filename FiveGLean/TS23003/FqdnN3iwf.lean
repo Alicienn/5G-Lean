@@ -765,13 +765,13 @@ def NaptrSet.ValidReplacements (n : NaptrSet) : Prop :=
 /-- Visited country with mandatory N3IWF selection: the NAPTR records of the Visited
 Country FQDN have as replacement field the Operator Identifier based N3IWF FQDN of each
 PLMN of the visited country that may be used. -/
-@[req "REQ-23003-28.3.2.2.5.1-002" "REQ-23003-28.3.2.2.1-007" "REQ-23003-28.3.2.2.1-006"]
+@[req "REQ-23003-28.3.2.2.5.1-002" "REQ-23003-28.3.2.2.1-007" "REQ-23003-28.3.2.2.1-006"
+  "REQ-23003-28.3.2.2.5.1-003"]
 def visitedCountryNaptr (c : Mcc) (plmns : List PlmnId) : NaptrSet :=
   provision (visitedCountryFqdn c) (plmns.map operatorIdFqdn)
 
 /-- For countries with multiple MCC the records may contain a different MCC than the
 one of the Visited Country FQDN: nothing relates the MCC of a provisioned PLMN to `c`. -/
-@[req "REQ-23003-28.3.2.2.5.1-003"]
 theorem visitedCountryNaptr_other_mcc (c : Mcc) (p : PlmnId) :
     (visitedCountryNaptr c [p]).replacements = [operatorIdFqdn p] := by
   simp [visitedCountryNaptr]
@@ -800,12 +800,11 @@ def visitedCountryEmergencyNaptr (c : Mcc) (plmns : List PlmnId) : NaptrSet :=
 
 /-- Onboarding: the replacement fields are the Operator Identifier based Onboarding FQDNs
 for N3IWF located in the visited country. -/
-@[req "REQ-23003-28.3.2.2.1-010" "REQ-23003-28.3.2.2.1-011"]
+@[req "REQ-23003-28.3.2.2.1-010" "REQ-23003-28.3.2.2.1-011" "REQ-23003-28.3.2.2.5.3-005"]
 def visitedCountryOnboardingNaptr (c : Mcc) (plmns : List PlmnId) : NaptrSet :=
   provision (visitedCountryOnboardingFqdn c) (plmns.map operatorIdOnboardingFqdn)
 
 /-- For countries with multiple MCC the NAPTR records may contain a different MCC. -/
-@[req "REQ-23003-28.3.2.2.5.3-005"]
 theorem visitedCountryOnboardingNaptr_other_mcc (c : Mcc) (p : PlmnId) :
     (visitedCountryOnboardingNaptr c [p]).replacements = [operatorIdOnboardingFqdn p] := by
   simp [visitedCountryOnboardingNaptr]

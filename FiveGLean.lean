@@ -387,7 +387,6 @@ import FiveGLean.TS38331.SpCellActivation
 import FiveGLean.TS38331.KeyUpdateRest
 import FiveGLean.TS38331.SyncFailure
 import FiveGLean.TS38331.SidelinkDrxStore
-import FiveGLean.TS38331.HandoverAwayRelease
 import FiveGLean.TS38331.SidelinkReportTriggers
 import FiveGLean.TS38331.Conventions
 import FiveGLean.TS38331.SetupAndReestablishSend
