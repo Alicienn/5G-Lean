@@ -8137,7 +8137,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: underspecification
 - **Issue**: The RSRP, RSRQ and SINR thresholds are each said to be present whenever A2 event reporting is configured for immediate MDT. Read literally, a configuration must carry all of them, although an A2 event is triggered on one measured quantity.
-- **Interpretation chosen**: At least one threshold of the configured RAT is present.
+- **Interpretation chosen**: At least one threshold of the configured RAT is present. Since this is not what the sentences say, the five requirements are not linked.
 - **Alternatives**: require all of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`

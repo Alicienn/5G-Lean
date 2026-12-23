@@ -188,7 +188,9 @@ example : ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).
 #guard ({ maxNoOfNotif := some 5, durationBufferedNotif := some 30 } :
   MutingNotificationsSettings).shouldApplyBufferedAction 6 0 == true
 #guard ({ maxNoOfNotif := some 5, durationBufferedNotif := some 30 } :
-  MutingNotificationsSettings).shouldApplyBufferedAction 5 30 == true
+  MutingNotificationsSettings).shouldApplyBufferedAction 5 31 == true
+#guard ({ maxNoOfNotif := some 5, durationBufferedNotif := some 30 } :
+  MutingNotificationsSettings).shouldApplyBufferedAction 5 30 == false
 #guard ({ maxNoOfNotif := some 5, durationBufferedNotif := some 30 } :
   MutingNotificationsSettings).shouldApplyBufferedAction 5 10 == false
 
