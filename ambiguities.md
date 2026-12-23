@@ -33,6 +33,19 @@ Rules:
 
 None yet.
 
+### AMB-2422901: authentication timer shorter than its stated worst case
+
+- **TS / clause**: TS 24.229, clause 7.8, table 7.8.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: "reg-await-auth" and "request-await-auth" are set to 4 minutes (240 s), while the same table says the authentication procedure may take in the worst case 2 times Timer F, with Timer F at 128 s, that is 256 s (REQ-24229-7.8-002).
+- **Interpretation chosen**: the recommended 4 minutes are kept and the gap is proved (`awaitAuth_shorter_than_worst_case`).
+- **Alternatives**: read the timer as at least 2 times Timer F.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24229.awaitAuthMs`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2950301: TS 29.503 authentication method of an N5GC device
 
 - **TS / clause**: TS 29.503, clause 5.4.2.1
@@ -6642,6 +6655,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: value 19 from the cause table.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.PathSwitch.uuUnavailableCode`
+
+## AMB-2455406
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.3.3 (requirement REQ-24554-8.2.15.3-557)
+- **Issue**: The intermediate relay continues "if the hop count parameter ... is smaller than the hop limit parameter in the message, or is smaller than the maximum number of allowed hops", which read literally lets a solicitation that reached its own hop limit continue while it is below the configured maximum.
+- **Interpretation chosen**: The hop limit of the message applies when present, the configured maximum otherwise.
+- **Alternatives**: The literal disjunction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.hopsLeft`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -7293,6 +7315,24 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS23122.updateTimer`, `onNewActivity`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-2327301: TS 23.273 gives no precedence between the entries of an LCS privacy profile
+
+- **TS / clause**: TS 23.273, clauses 5.4.2.2.3 and 7.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: the Call/Session unrelated Class holds options per identified LCS client or AF,
+  per LCS client group, per service type and for unidentified clients. No sentence says which
+  entry applies when several match, for instance a client listed by itself and through a group
+  with a different option.
+- **Interpretation chosen**: the most specific entry applies: the client itself, then its
+  group, then the service type, then the default for unidentified clients.
+- **Alternatives**: the most restrictive of the matching options.
+- **CR reference**: none.
+- **Affected Lean declarations**: FiveGLean.TS23273.Privacy.Profile.entryFor,
+  FiveGLean.TS23273.Privacy.authorize.
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
 
 ### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
 
