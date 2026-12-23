@@ -72,3 +72,10 @@ open FiveGLean.TS23502
 #guard Exposure.requestParams .reachability (some 1) none (some 2) none == [.maxResponseTime 2]
 #guard Exposure.appliedValueNotice 5 5 true == []
 #guard Exposure.validAddress (.mac 1) true
+#guard TimeSync.statusListeners [(1, .area [5]), (2, .ue 9)] [5] 3 == [1]
+#guard !TimeSync.validSpatialCondition true (.geographic 1)
+#guard TimeSync.replyFrom false .tsctsf == none
+#guard TimeSync.portReport true false (some .failure) == some (false, .failure)
+#guard TimeSync.amfAsksNodes (fun _ => false) (fun _ => true) [1] [30] [(10, 1), (20, 2), (30, 3)]
+  == [10, 30]
+#guard TimeSync.removeImprovedScope true [1, 2, 3] [2] == [1, 3]

@@ -2337,3 +2337,74 @@ link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.2-001	FiveGLean.TS23502.Expos
 link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.2-002	FiveGLean.TS23502.Exposure.subscribeReachability	8377101f4936a542	4c952bb1d02b65af	9fcb2dc1480a750f	!prioritized
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.2-003	FiveGLean.TS23502.Exposure.updateTrend	8bbc1aa5fb565654	3b8c09c372c651a2	f5c90b7fa59f3f07	no access behaviour or location trends
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.3-001	FiveGLean.TS23502.Exposure.updateTrend	c26602c6d3a58f7d	3b8c09c372c651a2	f5c90b7fa59f3f07	no access behaviour or communication trends
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.7-001	FiveGLean.TS23502.TimeSync.statusReport	5de7d219e8a619e0	9158bd6f0c9315e3	278e6f5d434b0d73	the scope of the request plays no part
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.7-002	FiveGLean.TS23502.TimeSync.statusReport	2b2e720181cd0451	9158bd6f0c9315e3	278e6f5d434b0d73	⟨level, none⟩
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.1-001	FiveGLean.TS23502.TimeSync.serviceEntry	ddafda22b23f6c3b	b91d47bd20ccc085	de897417ef93798f	the may is turned into a fixed path and responses are absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.2-006	FiveGLean.TS23502.TimeSync.serviceEntry	bafa32bd1de7e00a	b91d47bd20ccc085	de897417ef93798f	the may is turned into a fixed path
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.2-002	FiveGLean.TS23502.TimeSync.serviceEntry	bafa32bd1de7e00a	b91d47bd20ccc085	de897417ef93798f	the may is turned into a fixed path
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.3-001	FiveGLean.TS23502.TimeSync.serviceEntry	ecb150ab12556c84	b91d47bd20ccc085	de897417ef93798f	the may is turned into a fixed path
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.4-001	FiveGLean.TS23502.TimeSync.deactivationEntry	bafa32bd1de7e00a	05d184ea45528aae	41a3e04b56d41a23	the may is turned into a fixed path
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.2-001	FiveGLean.TS23502.TimeSync.availability	62a501aba95e2a08	5856781704667a10	bbccea4d21969cc7	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.2-002	FiveGLean.TS23502.TimeSync.availability	419b4ce58dfed476	5856781704667a10	bbccea4d21969cc7	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.2-003	FiveGLean.TS23502.TimeSync.availability	c3ae682b327af3c1	5856781704667a10	bbccea4d21969cc7	no transport protocol or PTP profile
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.2-004	FiveGLean.TS23502.TimeSync.acceptAvailability	df11d941d5b78ccd	bf2d205c82a7b59a	96564b29d49d8793	the may is turned into a required authorisation
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.2-005	FiveGLean.TS23502.TimeSync.acceptAvailability	4f2a7acd0a642cba	bf2d205c82a7b59a	96564b29d49d8793	DNN and S-NSSAI are left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.2-007	FiveGLean.TS23502.TimeSync.updateCapabilities	b05655d79c0d94bc	5e70f0bdec073785	2f499476673e752f	returns its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.2-008	FiveGLean.TS23502.TimeSync.updateCapabilities	259266462d08a14a	5e70f0bdec073785	2f499476673e752f	returns its arguments
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.1-001	FiveGLean.TS23502.TimeSync.configure	2e38763a4f062ada	afc054a7654a7c23	1a51797850374033	| _ => (key, value) :: rest
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.1-002	FiveGLean.TS23502.TimeSync.configure	667cce9576877297	afc054a7654a7c23	1a51797850374033	| _ => (key, value) :: rest
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.1-003	FiveGLean.TS23502.TimeSync.configure	17743da48683df94	afc054a7654a7c23	1a51797850374033	| .delete => rest
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.1-004	FiveGLean.TS23502.TimeSync.statusNotification	dd56a7e608caf313	1aaa2b3b1d689f3a	9013246299828283	no clock quality acceptance criteria
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.1-005	FiveGLean.TS23502.TimeSync.statusNotification	94e21fbbc2d82a37	1aaa2b3b1d689f3a	9013246299828283	adds a port change condition
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.1-006	FiveGLean.TS23502.TimeSync.statusNotification	283322e6452462f0	1aaa2b3b1d689f3a	9013246299828283	the port events and their causes are one flag
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.2-001	FiveGLean.TS23502.TimeSync.statusNotification	d67784ec280f0707	1aaa2b3b1d689f3a	9013246299828283	no subscription, only a flag
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.9.3.1-007	FiveGLean.TS23502.TimeSync.qualityRequest	1c1b3908320f3836	1de6d5ab81d48abb	0a5180261578dc8f	reference to a table
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.1-008	FiveGLean.TS23502.TimeSync.qualityRequest	98f9019ac839517d	1de6d5ab81d48abb	0a5180261578dc8f	if gptp then requested.map fun _ => .acceptableIndication else requested
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.1-009	FiveGLean.TS23502.TimeSync.qualityRequest	787fa74096723a6f	1de6d5ab81d48abb	0a5180261578dc8f	level.map fun _ => criteria
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.3.1-010	FiveGLean.TS23502.TimeSync.qualityRequest	0268c3541013a96f	1de6d5ab81d48abb	0a5180261578dc8f	nothing about capability subscription
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.2-003	FiveGLean.TS23502.TimeSync.spatialCondition	30a9c7a12e400346	783b97c1b785bbb7	c07c2846db4e785b	the condition is not required to be a list of TAs
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.2-004	FiveGLean.TS23502.TimeSync.discoverAmfs	6145503aed1fd293	86823493e2d5d136	172f2900dcecb9c3	if byArea then areaAmfs else ueAmfs
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.4-008	FiveGLean.TS23502.TimeSync.discoverAmfs	c220fda83145e53e	86823493e2d5d136	172f2900dcecb9c3	if byArea then areaAmfs else ueAmfs
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.2-005	FiveGLean.TS23502.TimeSync.areaOfInterest	df1344b22ef615e6	be3bdb25cf1f4819	4763d3c54253461b	if narrow then coverage.filter nearUe else coverage
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.4-009	FiveGLean.TS23502.TimeSync.areaOfInterest	7009a6e7bd685132	be3bdb25cf1f4819	4763d3c54253461b	if narrow then coverage.filter nearUe else coverage
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.9.3.2-006	FiveGLean.TS23502.TimeSync.adjustAoi	c95b3256f4602da3	d8bd3a31d9e60f3b	daac283dd87e888f	header of a list
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.2-007	FiveGLean.TS23502.TimeSync.adjustAoi	d02b1d16762c2aac	d8bd3a31d9e60f3b	daac283dd87e888f	the may of the AMF is turned into a fixed adjustment
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.2-008	FiveGLean.TS23502.TimeSync.adjustAoi	699cfef06e8b4b6d	d8bd3a31d9e60f3b	daac283dd87e888f	aoi.any registrationArea.contains
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.2-009	FiveGLean.TS23502.TimeSync.adjustAoi	6b9a80e34d5c1df4	d8bd3a31d9e60f3b	daac283dd87e888f	no notification to the TSCTSF
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.9.4-010	FiveGLean.TS23502.TimeSync.adjustAoiAsti	c95b3256f4602da3	d1c515377109dceb	acac883e790d1c87	header of a list
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.4-011	FiveGLean.TS23502.TimeSync.adjustAoiAsti	d02b1d16762c2aac	d1c515377109dceb	acac883e790d1c87	the may of the AMF is turned into a fixed adjustment
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.4-012	FiveGLean.TS23502.TimeSync.adjustAoiAsti	699cfef06e8b4b6d	d1c515377109dceb	acac883e790d1c87	adjustAoi adjust aoi registrationArea ueTa
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.4-013	FiveGLean.TS23502.TimeSync.adjustAoiAsti	6b9a80e34d5c1df4	d1c515377109dceb	acac883e790d1c87	no notification to the TSCTSF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.2-010	FiveGLean.TS23502.TimeSync.initializeInstance	6a386be6fd79cff7	77eb07ec187df875	0afec3fd42e86087	a list concatenation; no PTP instance
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.3.2-011	FiveGLean.TS23502.TimeSync.initializeInstance	14d8edf0b0d1efa6	77eb07ec187df875	0afec3fd42e86087	no repetition for a new PDU Session and no capability notification
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.2-012	FiveGLean.TS23502.TimeSync.onPresenceChange	5a118fa244d0772e	dc91060fc13306ac	b5d84f9d86dda24b	the case without a spatial validity condition is not told apart
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.3.2-013	FiveGLean.TS23502.TimeSync.onPresenceChange	62d73a5c7e27703c	dc91060fc13306ac	b5d84f9d86dda24b	no Announce message clock quality
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.2-014	FiveGLean.TS23502.TimeSync.onPresenceChange	18a6de5d13682f35	dc91060fc13306ac	b5d84f9d86dda24b	only whether something changed
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.3.2-015	FiveGLean.TS23502.TimeSync.onPresenceChange	d483cdf02953c34c	dc91060fc13306ac	b5d84f9d86dda24b	no update or deletion by the AF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.3.3-002	FiveGLean.TS23502.TimeSync.presenceIndication	85a6ed8d7dcd7fcf	a64211a57e470e41	ac3acad3446cd40f	the may is turned into a fixed indication
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.3.4-002	FiveGLean.TS23502.TimeSync.deactivateOutside	789dc295d16ea074	30eaffc6a656f149	aa957975aea9d083	!inside && choose
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.4-001	FiveGLean.TS23502.TimeSync.astiStatus	35309ed2a0403d8e	b382664ccb67f476	446f60f7ceb17b6f	no query of the status
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.9.4-002	FiveGLean.TS23502.TimeSync.astiStatus	b35fa8da3c845bde	b382664ccb67f476	446f60f7ceb17b6f	reference to a table
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.4-003	FiveGLean.TS23502.TimeSync.astiStatus	eace6fec5da6f12b	b382664ccb67f476	446f60f7ceb17b6f	no creation or update of the service
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.4-004	FiveGLean.TS23502.TimeSync.astiStatus	fac3515fca95ac28	b382664ccb67f476	446f60f7ceb17b6f	if subscribe then some status else none
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.4-005	FiveGLean.TS23502.TimeSync.astiRequest	6884e9e424f5814e	0c37ea34532a8efe	7a86059cd25e68ab	no UE identities
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.4-006	FiveGLean.TS23502.TimeSync.astiRequest	2b9cc6ded04ce4db	0c37ea34532a8efe	7a86059cd25e68ab	if detail == some .acceptableIndication then some criteria else none
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.4-007	FiveGLean.TS23502.TimeSync.astiRequest	da71ba7adc0bc333	0c37ea34532a8efe	7a86059cd25e68ab	no direct invocation or UE identifiers
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.4-014	FiveGLean.TS23502.TimeSync.bindingReport	55c79354d8e6058a	4af25701f83bf206	3f1ec25a3df83a1b	returns its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.4-015	FiveGLean.TS23502.TimeSync.bindingReport	41684c7116b262b3	4af25701f83bf206	3f1ec25a3df83a1b	no policy decision or association modification
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.4-016	FiveGLean.TS23502.TimeSync.amfStore	54aea407006a9f78	bc0bd99726120d82	4d7a6e3aeac46937	nothing is stored and support is not considered
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.4-017	FiveGLean.TS23502.TimeSync.amfStore	01503a12eb5aee49	bc0bd99726120d82	4d7a6e3aeac46937	a.errorBudget.orElse fun _ => fromSubscription
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.4-018	FiveGLean.TS23502.TimeSync.amfStore	646b694e31c25251	bc0bd99726120d82	4d7a6e3aeac46937	nothing is sent to the UE
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.4-019	FiveGLean.TS23502.TimeSync.sendToRan	a22a712e0d51f824	8dd3d1f617e39686	56731d9722dc4e93	if p == .other then none else some a
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.4-020	FiveGLean.TS23502.TimeSync.sendToRan	927fcab2783117a7	8dd3d1f617e39686	56731d9722dc4e93	about the AMF sending, not NG-RAN storing
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.9.4-021	FiveGLean.TS23502.TimeSync.astiActive	d742e3809a669da7	45cc2e1f3ac39e10	93ac10798d1ad98f	!spatial || inside
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.5.1-001	FiveGLean.TS23502.TimeSync.ranSubscription	5bd33959b6f6ae1b	5a4db908fb9b08d2	0e626917d4aa8bef	the condition on clock quality criteria is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.5.1-002	FiveGLean.TS23502.TimeSync.ranSubscription	c0775543218f75f5	5a4db908fb9b08d2	0e626917d4aa8bef	no configuration through the AMF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.5.1-003	FiveGLean.TS23502.TimeSync.ranSubscription	3990e618f5aecf9a	5a4db908fb9b08d2	0e626917d4aa8bef	the TSCTSF cannot name NG-RAN nodes
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.5.1-004	FiveGLean.TS23502.TimeSync.ranSubscription	9ca193d0a8fc79ec	5a4db908fb9b08d2	0e626917d4aa8bef	no local configuration and no choice of some nodes
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.5.1-005	FiveGLean.TS23502.TimeSync.aggregate	f3a2c5fcda803f11	baca1bec5fa80648	ceeb11065bc2015b	drops answers instead of aggregating them
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.5.1-006	FiveGLean.TS23502.TimeSync.aggregate	8e2d3c01ca9fa6cb	baca1bec5fa80648	ceeb11065bc2015b	about node answers, not UPF or NW-TT subscriptions
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.9.5.1-007	FiveGLean.TS23502.TimeSync.aggregate	4297b3a33e57e31b	baca1bec5fa80648	ceeb11065bc2015b	no OAM or UMIC
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.5.1-008	FiveGLean.TS23502.TimeSync.onStatusChange	d5ac9fa872f71596	bd5dec59c3cc770c	c910ba4c0fc11fef	no check of the UE or of the acceptance criteria
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.5.1-009	FiveGLean.TS23502.TimeSync.onStatusChange	cc3010371775435c	bd5dec59c3cc770c	c910ba4c0fc11fef	the may is turned into a fixed change
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.9.5.1-010	FiveGLean.TS23502.TimeSync.onStatusChange	53e0f2f0f957b64a	bd5dec59c3cc770c	c910ba4c0fc11fef	the may is turned into a fixed change
