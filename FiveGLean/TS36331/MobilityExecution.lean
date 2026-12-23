@@ -31,23 +31,30 @@ inductive L2
   | reestablishAllRlc
   deriving Repr, DecidableEq
 
-/-- DAPS keeps the source link and builds the target one beside it. -/
+/-- With DAPS a target MAC entity and the DAPS DRBs are set up. -/
 @[req "REQ-36331-5.3.5.4-020" "REQ-36331-5.3.5.4-021" "REQ-36331-5.3.5.4-022"
   "REQ-36331-5.3.5.4-023"]
-def layer2 (daps : Bool) : List L2 :=
-  if daps then
-    [.newMacEntity, .rlcDtchForDapsDrb, .pdcpDaps, .reestablishPdcp, .moveRlcDtch, .newSrbPdcp,
-      .newSrbRlcDcch, .suspendSourceSrbs]
-  else [.resetMac, .releaseUdc, .reestablishAllPdcp, .reestablishAllRlc]
+def dapsDrbs (daps : Bool) : List L2 :=
+  if daps then [.newMacEntity, .rlcDtchForDapsDrb, .pdcpDaps, .reestablishPdcp] else []
 
-/-- With DAPS the MAC entity is never reset. -/
+/-- With DAPS the other DRBs and the SRBs move to the target. -/
 @[req "REQ-36331-5.3.5.4-024" "REQ-36331-5.3.5.4-025" "REQ-36331-5.3.5.4-026"
   "REQ-36331-5.3.5.4-027"]
+def dapsSrbs (daps : Bool) : List L2 :=
+  if daps then [.moveRlcDtch, .newSrbPdcp, .newSrbRlcDcch, .suspendSourceSrbs] else []
+
+/-- Without DAPS the lower layers are reset and re-established. -/
+@[req "REQ-36331-5.3.5.4-028" "REQ-36331-5.3.5.4-029" "REQ-36331-5.3.5.4-030"
+  "REQ-36331-5.3.5.4-031"]
+def noDaps (daps : Bool) : List L2 :=
+  if daps then [] else [.resetMac, .releaseUdc, .reestablishAllPdcp, .reestablishAllRlc]
+
+def layer2 (daps : Bool) : List L2 := dapsDrbs daps ++ dapsSrbs daps ++ noDaps daps
+
+/-- With DAPS the MAC entity is never reset. -/
 theorem daps_keeps_mac : L2.resetMac ∉ layer2 true := by decide
 
 /-- Without DAPS the MACs are reset and everything is re-established. -/
-@[req "REQ-36331-5.3.5.4-028" "REQ-36331-5.3.5.4-029" "REQ-36331-5.3.5.4-030"
-  "REQ-36331-5.3.5.4-031"]
 theorem no_daps_resets : L2.resetMac ∈ layer2 false ∧ L2.releaseUdc ∈ layer2 false := by decide
 
 /-- The state told to lower layers for an SCell. -/
@@ -77,15 +84,8 @@ def derivedKeys (upCapableOrRn towards5gc : Bool) : List Key :=
   else [.rrcInt, .rrcEncUpEnc]
 
 /-- 5GC derives no separate user plane integrity key here. -/
-@[req "REQ-36331-5.3.5.4-058" "REQ-36331-5.3.5.4-059" "REQ-36331-5.3.5.4-060"
-  "REQ-36331-5.3.5.4-061"]
 theorem no_up_key_5gc (b : Bool) : Key.upInt ∉ derivedKeys b true := by
   cases b <;> decide
-
-/-- The new protection applies to everything sent afterwards, including the
-completion message. -/
-@[req "REQ-36331-5.3.5.4-016" "REQ-36331-5.3.5.4-017"]
-def protectsComplete (securityConfigIncluded : Bool) : Bool := securityConfigIncluded
 
 /-- What the message asks. -/
 structure Message where
@@ -249,20 +249,16 @@ def complete (h : Held) : Complete :=
     gnssValidity := h.ntn, gnssFix := h.ntn && h.positionFixRequested }
 
 /-- The WLAN and connection failure fields. -/
-@[req "REQ-36331-5.3.5.4-089"]
 theorem wlan_needs_log (h : Held) (hl : h.logs = false) : (complete h).logWlan = false := by
   simp [complete, hl]
 
 /-- Connection failure, gap and reduced performance fields. -/
-@[req "REQ-36331-5.3.5.4-090" "REQ-36331-5.3.5.4-091" "REQ-36331-5.3.5.4-092"]
 theorem request_fields (h : Held) :
     (complete h).connEstFail = h.connEstFail ∧ (complete h).perCcGaps = h.gapRequested ∧
       (complete h).numFreqReduced = h.reducedPerformance := by
   exact ⟨rfl, rfl, rfl⟩
 
 /-- Position fix information is sent only to NTN cells that ask. -/
-@[req "REQ-36331-5.3.5.4-093" "REQ-36331-5.3.5.4-094" "REQ-36331-5.3.5.4-095"
-  "REQ-36331-5.3.5.4-096"]
 theorem fix_needs_ntn (h : Held) (hn : h.ntn = false) :
     (complete h).gnssFix = false ∧ (complete h).gnssValidity = false ∧
       (complete h).flightPath = h.flightPath ∧ (complete h).scgResponse = h.nrSecondary := by

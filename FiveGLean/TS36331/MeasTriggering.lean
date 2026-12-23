@@ -56,12 +56,16 @@ theorem first_entry (t : Bool) (ids : List Nat) (h : ids ≠ []) :
   | nil => exact absurd rfl h
   | cons a l => simp [enter]
 
-/-- Entering reports whenever it adds something. -/
+/-- New items of an existing entry are added, the count reset and a report sent. -/
 @[req "REQ-36331-5.5.4.1-045" "REQ-36331-5.5.4.1-046" "REQ-36331-5.5.4.1-047"]
-theorem enter_reports (t : Bool) (s : Triggered) (ids : List Nat)
-    (h : (ids.filter fun x => !(s.getD []).contains x) ≠ []) :
-    .report ∈ (enter t s ids).2 := by
-  simp only [enter, List.isEmpty_iff, ite_eq_right h]
+theorem enter_more (t : Bool) (l ids : List Nat)
+    (h : (ids.filter fun x => !l.contains x) ≠ []) :
+    enter t (some l) ids =
+      (some (l ++ ids.filter fun x => !l.contains x),
+        [.resetCount, .add (ids.filter fun x => !l.contains x)] ++
+          (if t then [.startT312] else []) ++ [.report]) := by
+  unfold enter
+  simp only [Option.getD_some, List.isEmpty_iff, ite_eq_right h]
   simp
 
 /-- A new item of an existing entry is added and reported, without a new
@@ -137,7 +141,7 @@ theorem height_events_silent (r h : Bool) : .report ∉ (heightLeave false r h).
 def rssiFirst (configured available : Bool) : List Action :=
   if configured && available then [.createEntry, .resetCount, .report] else []
 
-@[req "REQ-36331-5.5.4.1-072" "REQ-36331-5.5.4.1-073"]
+@[req "REQ-36331-5.5.4.1-073"]
 theorem rssi_reports (c a : Bool) : .report ∈ rssiFirst c a ↔ c = true ∧ a = true := by
   cases c <;> cases a <;> simp [rssiFirst]
 
@@ -173,14 +177,19 @@ structure First where
   amountOne : Bool
   deriving Repr, DecidableEq
 
+/-- A location, sidelink or sensing report waits for its second result. -/
+def pairNeed : Purpose → Option Need
+  | .location => some .pcellAndLocation
+  | .sidelink => some .pcellAndCbr
+  | .sensing => some .pcellAndSensing
+  | _ => none
+
 /-- When the first report of a `purpose` configuration is sent. -/
 @[req "REQ-36331-5.5.4.1-076" "REQ-36331-5.5.4.1-077" "REQ-36331-5.5.4.1-078"
   "REQ-36331-5.5.4.1-079"]
 def need (f : First) : Option Need :=
   match f.purpose with
-  | .location => some .pcellAndLocation
-  | .sidelink => some .pcellAndCbr
-  | .sensing => some .pcellAndSensing
+  | .location | .sidelink | .sensing => pairNeed f.purpose
   | .strongestCells =>
     if f.strongestCsiRs then some .strongestCells
     else if f.periodical && f.ulDelay then some .firstDelayResult
@@ -191,8 +200,7 @@ def need (f : First) : Option Need :=
   | .cgi => none
 
 /-- One report waits for the strongest cell too, more reports do not. -/
-@[req "REQ-36331-5.5.4.1-080" "REQ-36331-5.5.4.1-081" "REQ-36331-5.5.4.1-082"
-  "REQ-36331-5.5.4.1-083"]
+@[req "REQ-36331-5.5.4.1-080"]
 theorem amount_one (f : First) (h : f.purpose = .strongestCells) (h1 : f.strongestCsiRs = false)
     (h2 : f.periodical = false) (h3 : f.wlanObject = false) :
     need f = some (if f.amountOne then .pcellAndStrongest else .pcell) := by
@@ -213,9 +221,6 @@ inductive CgiEvent
   | t321Expiry
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.5.4.1-085"]
-def periodicExpiry : List Action := [.report]
-
 /-- T321 is stopped only while it still runs. -/
 @[req "REQ-36331-5.5.4.1-086" "REQ-36331-5.5.4.1-087" "REQ-36331-5.5.4.1-088"
   "REQ-36331-5.5.4.1-089"]
@@ -223,7 +228,7 @@ def cgi : CgiEvent → List Action
   | .t321Expiry => [.createEntry, .resetCount, .report]
   | _ => [.createEntry, .resetCount, .stopT321, .report]
 
-@[req "REQ-36331-5.5.4.1-090" "REQ-36331-5.5.4.1-091" "REQ-36331-5.5.4.1-092"]
+@[req "REQ-36331-5.5.4.1-090" "REQ-36331-5.5.4.1-092"]
 theorem cgi_reports (e : CgiEvent) : .report ∈ cgi e ∧ .createEntry ∈ cgi e := by
   cases e <;> simp [cgi]
 

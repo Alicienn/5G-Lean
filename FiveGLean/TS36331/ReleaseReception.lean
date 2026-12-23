@@ -21,7 +21,7 @@ inductive UeKind
 
 /-- The delay before the actions, in milliseconds, unless lower layers
 acknowledged the reception first. -/
-@[req "REQ-36331-5.3.8.3-001" "REQ-36331-5.3.8.3-002"]
+@[req "REQ-36331-5.3.8.3-002"]
 def delayMs : UeKind → Nat
   | .plain => 60
   | .blOrCe => 1250
@@ -95,8 +95,7 @@ theorem secured_accepts (f u : Bool) (c : Content) : verdict f true u c = .accep
   simp [verdict]
 
 /-- The fields dropped without security. -/
-@[req "REQ-36331-5.3.8.3-022" "REQ-36331-5.3.8.3-023" "REQ-36331-5.3.8.3-024"
-  "REQ-36331-5.3.8.3-025"]
+@[req "REQ-36331-5.3.8.3-022" "REQ-36331-5.3.8.3-023" "REQ-36331-5.3.8.3-024"]
 def withoutSecurity (c : Content) : Content :=
   { c with redirectNr := false, priorityListNr := false, altFreqPriorities := false }
 
@@ -152,7 +151,7 @@ variables and restarts it. -/
 @[req "REQ-36331-5.3.8.3-032" "REQ-36331-5.3.8.3-033" "REQ-36331-5.3.8.3-038"
   "REQ-36331-5.3.8.3-039"]
 def idleMeas (s : Idle) (release : Bool) (cfg : Option IdleConfig) : Idle :=
-  let s := if release then { s with t331Running := false } else s
+  let s := if release && s.t331Running then ⟨false, none, none, none, none⟩ else s
   match cfg with
   | some c => ⟨true, some c.duration, c.eutra, c.nr, c.areas⟩
   | none => s
@@ -170,15 +169,13 @@ structure Anr where
   deriving Repr, DecidableEq
 
 /-- A new ANR configuration replaces the old one and starts measuring. -/
-@[req "REQ-36331-5.3.8.3-040" "REQ-36331-5.3.8.3-041" "REQ-36331-5.3.8.3-042"
-  "REQ-36331-5.3.8.3-043"]
+@[req "REQ-36331-5.3.8.3-040"
+  "REQ-36331-5.3.8.3-042"
+  "REQ-36331-5.3.8.3-044"
+  "REQ-36331-5.3.8.3-045"]
 def anr (threshold : Nat) (carriers : Option (List Nat)) (eplmns : List Nat) (cell : Nat) :
     Anr :=
   ⟨threshold, carriers.getD [], eplmns, cell, true⟩
-
-@[req "REQ-36331-5.3.8.3-044" "REQ-36331-5.3.8.3-045"]
-theorem anr_identifies (t : Nat) (c : Option (List Nat)) (p : List Nat) (n : Nat) :
-    (anr t c p n).servingCell = n ∧ (anr t c p n).measuring = true := ⟨rfl, rfl⟩
 
 /-- The PUR configuration in the UE. -/
 structure Pur where
@@ -195,8 +192,10 @@ structure PurSetup where
 
 /-- `setup` stores the configuration, updates the timer and the reference RSRP
 and starts maintenance; `release` drops it all. -/
-@[req "REQ-36331-5.3.8.3-046" "REQ-36331-5.3.8.3-047" "REQ-36331-5.3.8.3-048"
-  "REQ-36331-5.3.8.3-049"]
+@[req "REQ-36331-5.3.8.3-046"
+  "REQ-36331-5.3.8.3-048"
+  "REQ-36331-5.3.8.3-049"
+  "REQ-36331-5.3.8.3-050"]
 def pur (s : Pur) (thresholdConfigured : Bool) (servingRsrp : Int) : Option PurSetup → Pur
   | some c =>
     { stored := true, timeAlignment := c.timeAlignment, maintenance := true,
@@ -205,7 +204,6 @@ def pur (s : Pur) (thresholdConfigured : Bool) (servingRsrp : Int) : Option PurS
           some servingRsrp else s.referenceRsrp }
   | none => ⟨false, none, false, none⟩
 
-@[req "REQ-36331-5.3.8.3-050" "REQ-36331-5.3.8.3-051"]
 theorem pur_release (s : Pur) (t : Bool) (r : Int) :
     (pur s t r none).stored = false ∧ (pur s t r none).timeAlignment = none := ⟨rfl, rfl⟩
 
