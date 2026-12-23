@@ -484,12 +484,15 @@ import FiveGLean.TS38214.CsiRsNzp
 import FiveGLean.TS38214.CsiReporting
 import FiveGLean.TS38214.CsiUeInitiated
 import FiveGLean.TS38213.HarqAck
+import FiveGLean.TS38213.DaiReconstruction
+import FiveGLean.TS38213.OccasionOptimality
 import FiveGLean.TS38213.LpWus
 import FiveGLean.TS38213.PucchUci
 import FiveGLean.TS38213.RandomAccess
 import FiveGLean.TS38213.SlotFormat
 import FiveGLean.TS38213.Pdcch
 import FiveGLean.TS38213.PowerControl
+import FiveGLean.TS38213.ClosedLoopBounds
 import FiveGLean.TS38213.PucchRepetition
 import FiveGLean.TS38213.PucchOverlap
 import FiveGLean.TS38213.LinkRecovery
