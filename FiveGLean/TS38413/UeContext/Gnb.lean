@@ -253,7 +253,7 @@ def requestReleaseStep (s : GnbState) (cause : Cause) (pdus : List (Nat × List 
   | _, _ => (s, [], [.inr (.notApplicable "release request")])
 
 /-- Receive a UE CONTEXT RELEASE COMMAND. -/
-@[req "REQ-38413-8.3.3.2-001" "REQ-38413-8.3.3.2-002" "REQ-38413-8.3.3.4-002"]
+@[req "REQ-38413-8.3.3.2-002"]
 def recvRelCmd (s : GnbState) (m : NgMsg) : GRes :=
   let ok := match (m.find? idUENGAPIDs).bind Val.toUeIds? with
     | some (.pair a r) => s.up && s.amfId == some a && s.ranId == some r
@@ -309,7 +309,7 @@ def reportOfMod (cfg : GnbCfg) (c : UeCtx) (m : NgMsg) : Option ReportReq :=
 
 /-- Receive a UE CONTEXT MODIFICATION REQUEST: the update is executed by the
 lower layers and its result is reported by `modResult`. -/
-@[req "REQ-38413-8.3.4.2-029" "REQ-38413-8.3.4.4-001" "REQ-38413-8.3.4.3-001"]
+@[req "REQ-38413-8.3.4.2-029" "REQ-38413-8.3.4.4-001"]
 def recvMod (_cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   if !s.idsMatch m && !(s.up && m.ranUeId == s.ranId && (m.amfUeId.map s.oldAmfIds.contains).getD false)
   then (s, [], [.inr (.protocolError (.radioNetwork 14))])
@@ -330,8 +330,7 @@ def recvMod (_cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
 
 /-- The result of the UE context modification. -/
 @[req "REQ-38413-8.3.4.2-025" "REQ-38413-8.3.4.2-026" "REQ-38413-8.3.4.2-027"
-  "REQ-38413-8.3.4.2-073" "REQ-38413-8.3.4.2-074" "REQ-38413-8.3.4.3-001"
-  "REQ-38413-8.3.4.3-002" "REQ-38413-8.3.4.2-029"]
+  "REQ-38413-8.3.4.3-001" "REQ-38413-8.3.4.3-002" "REQ-38413-8.3.4.2-029"]
 def modResultStep (cfg : GnbCfg) (s : GnbState) (r : ModResult) : GRes :=
   match s.mod, s.ctx, s.amfId, s.ranId with
   | some m, some c, some a, some rn =>
@@ -350,8 +349,7 @@ def modResultStep (cfg : GnbCfg) (s : GnbState) (r : ModResult) : GRes :=
 /-! ## RRC Inactive Transition Report (clause 8.3.5) -/
 
 /-- A change of the RRC state of the UE. -/
-@[req "REQ-38413-8.3.1.2-067" "REQ-38413-8.3.4.2-073" "REQ-38413-8.3.4.2-074"
-  "REQ-38413-8.3.5.2-001"]
+@[req "REQ-38413-8.3.1.2-067" "REQ-38413-8.3.4.2-073" "REQ-38413-8.3.4.2-074"]
 def rrcStateStep (s : GnbState) (st : RrcState) (uli : Val) : GRes :=
   match s.ctx, s.amfId, s.ranId with
   | some c, some a, some r =>
@@ -372,8 +370,7 @@ def rrcStateStep (s : GnbState) (st : RrcState) (uli : Val) : GRes :=
 
 /-- Receive a CONNECTION ESTABLISHMENT INDICATION. -/
 @[req "REQ-38413-8.3.6.2-003" "REQ-38413-8.3.6.2-009" "REQ-38413-8.3.6.2-012"
-  "REQ-38413-8.3.6.2-017" "REQ-38413-8.3.6.3-001" "REQ-38413-8.3.6.3-002"
-  "REQ-38413-8.3.8.2-003" "REQ-38413-8.3.8.2-004"]
+  "REQ-38413-8.3.6.2-017" "REQ-38413-8.3.6.3-001" "REQ-38413-8.3.6.3-002"]
 def recvCei (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   match m.amfUeId, m.ranUeId with
   | some a, some r =>
@@ -400,7 +397,7 @@ def recvCei (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   | _, _ => (s, [], [.inr (.protocolError (.protocol .semanticError))])
 
 /-- The UE radio capability is received from the lower layer: send it to the AMF. -/
-@[req "REQ-38413-8.3.1.2-068" "REQ-38413-8.3.1.2-069" "REQ-38413-8.3.6.2-017"]
+@[req "REQ-38413-8.3.1.2-069" "REQ-38413-8.3.6.2-017"]
 def ueRadioCapStep (s : GnbState) (cap : Val) (forPaging : Option Val) : GRes :=
   match s.amfId, s.ranId with
   | some a, some r =>
@@ -445,7 +442,6 @@ def recvUeInfo (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
 
 /-! ## UE Context Suspend and Resume (clauses 8.3.11 and 8.3.12) -/
 
-@[req "REQ-38413-8.3.11.2-001"]
 def suspendStep (s : GnbState) (extra : List NgIE) : GRes :=
   match s.ctx, s.amfId, s.ranId with
   | some c, some a, some r =>
@@ -471,7 +467,6 @@ def recvSuspendResp (s : GnbState) (m : NgMsg) : GRes :=
     else (s, [], [.inr (.protocolError (.protocol .messageNotCompatibleWithReceiverState))])
   | none => (s, [], [.inr (.protocolError (.protocol .messageNotCompatibleWithReceiverState))])
 
-@[req "REQ-38413-8.3.11.3-001"]
 def recvSuspendFail (s : GnbState) (m : NgMsg) : GRes :=
   if s.suspendReq && s.respIdsMatch m then
     ({ s with suspendReq := false }, [],
@@ -480,7 +475,6 @@ def recvSuspendFail (s : GnbState) (m : NgMsg) : GRes :=
 
 /-- The PDU sessions the node admits on resume (AMB-6402). `flowLevel`: those of `adm.admit`;
 `sessionLevel`: those of `adm.admit` none of whose QoS flows failed. -/
-@[req "REQ-38413-8.3.12.2-001" "REQ-38413-8.3.12.2-002"]
 def resumeAdmits (cfg : GnbCfg) (adm : ResumeAdmission) (i : Nat) : Bool :=
   adm.admit.contains i &&
     !(cfg.qosResume == .sessionLevel && adm.qosFailed.any fun q => q.1 == i && !q.2.1.isEmpty)
@@ -566,7 +560,6 @@ def recvMtResp (s : GnbState) (m : NgMsg) : GRes :=
     ({ s with mtReq := false }, [], [.inr (.confirmed .mtCommunicationHandling)])
   else (s, [], [.inr (.protocolError (.protocol .messageNotCompatibleWithReceiverState))])
 
-@[req "REQ-38413-8.3.13.3-001"]
 def recvMtFail (s : GnbState) (m : NgMsg) : GRes :=
   if s.mtReq && s.respIdsMatch m then
     ({ s with mtReq := false }, [],

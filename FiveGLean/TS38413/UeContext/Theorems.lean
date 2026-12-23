@@ -627,4 +627,24 @@ theorem recvCei_no_message (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
   · intro x
     split <;> (try split) <;> (try split) <;> simp [effOuts] <;> split <;> simp
 
+/-- When the AMF cannot authenticate the request of a RAN CP Relocation
+Indication, its CONNECTION ESTABLISHMENT INDICATION carries no security
+information and it releases locally; the NG-RAN node that receives that message
+fails the RRC Re-establishment and releases locally too. -/
+@[req "REQ-38413-8.3.8.2-003" "REQ-38413-8.3.8.2-004"]
+theorem authFailure_releases_both (cfg : GnbCfg) (g : GnbState) (s : AmfState) (r fresh : Nat)
+    (dl : Val) (hs : s.ranCpIn = some r) (hg : g.ranCpReq = true) :
+    ∃ m : NgMsg, (authDecisionStep s false fresh dl).2 = [.inl m, .inr .localRelease] ∧
+      m.has idDLCPSecurityInformation = false ∧
+      (recvCei cfg g m).2.2 = [.inr .failRrcReestablishment, .inr .localRelease] := by
+  refine ⟨amfMsg .connectionEstablishmentIndication .initiating fresh r [], ?_, rfl, ?_⟩
+  · simp [authDecisionStep, hs]
+  · have h1 : (amfMsg .connectionEstablishmentIndication .initiating fresh r []).amfUeId
+        = some fresh := rfl
+    have h2 : (amfMsg .connectionEstablishmentIndication .initiating fresh r []).ranUeId
+        = some r := rfl
+    have h3 : (amfMsg .connectionEstablishmentIndication .initiating fresh r []).has
+        idDLCPSecurityInformation = false := rfl
+    simp [recvCei, h1, h2, h3, hg]
+
 end FiveGLean.TS38413.UeContext

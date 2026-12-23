@@ -309,8 +309,7 @@ def mtDecisionStep (s : AmfState) (ok : Bool) (cause : Cause) : ARes :=
 /-- The result of the authentication of a RAN CP Relocation Indication: on
 success a CONNECTION ESTABLISHMENT INDICATION with the DL CP Security
 Information, on failure one without security information and a local release. -/
-@[req "REQ-38413-8.3.8.2-002" "REQ-38413-8.3.8.2-003" "REQ-38413-8.3.8.2-004"
-  "REQ-38413-8.3.6.2-001"]
+@[req "REQ-38413-8.3.8.2-002" "REQ-38413-8.3.6.2-001"]
 def authDecisionStep (s : AmfState) (ok : Bool) (fresh : Nat) (dl : Val) : ARes :=
   match s.ranCpIn with
   | some r =>
