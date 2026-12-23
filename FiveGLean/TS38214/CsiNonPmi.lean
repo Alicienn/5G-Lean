@@ -80,7 +80,7 @@ def compensates (jointlyTriggered configured : Bool) : Bool := jointlyTriggered 
 values are compensated: the latest one whose last symbol is before the first symbol of the DCI
 triggering the `typeII-CJT-r18` report (`reportLastSymbols` lists their last symbols). -/
 @[req "REQ-38214-5.2.1.4.2-058"]
-def compensationSource (delayOffsetCompensation : Bool) (reportLastSymbols : List Nat)
+def separateTriggerCompensationSource (delayOffsetCompensation : Bool) (reportLastSymbols : List Nat)
     (dciFirstSymbol : Nat) : Option Nat :=
   if delayOffsetCompensation then (reportLastSymbols.filter (· < dciFirstSymbol)).max? else none
 

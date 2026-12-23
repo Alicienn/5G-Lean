@@ -48,7 +48,8 @@ def ldpcBitSelect (k0 Ncb E : Nat) (d : NBits) : Bits :=
       match buf.getD ((k0 + j) % n) none with
       | some b => go fuel (j + 1) (b :: acc) (cnt + 1)
       | none => go fuel (j + 1) acc cnt
-  go (E * 2 + n * 2 + 8) 0 [] 0
+  -- if the buffer holds a bit that is not `<NULL>`, every `n` steps collect at least one
+  go (E * n + n) 0 [] 0
 
 /-- Clause 5.4.2.2: `f_{i + j Q_m} = e_{i E/Q_m + j}`. -/
 def ldpcBitInterleave (Qm : Nat) (e : Bits) : Bits :=
