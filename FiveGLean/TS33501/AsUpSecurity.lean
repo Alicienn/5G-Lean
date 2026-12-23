@@ -204,16 +204,20 @@ structure UpHandoverCommand where
 
 def upHandoverCommand (r : HandoverResult) : UpHandoverCommand := { sessions := r.accepted }
 
-/-- What the command indicates for a session is the activation that the target decided from
-the received policy. -/
+/-- The command indicates, for every accepted session and for no other, the activation that
+the target decided from the received policy. -/
 @[req "REQ-33501-6.6.1-010"]
 theorem handover_command_follows_policy (c : UpCapability) (i j : Bool)
-    (l : List SessionPolicy) (e : Nat × UpActivation)
-    (h : e ∈ (upHandoverCommand (targetAdmits c i j l)).sessions) :
-    ∃ s ∈ l, s.id = e.1 ∧ admitSession s.policy c i j = some e.2 := by
-  obtain ⟨s, hs, hm⟩ := List.mem_filterMap.mp h
-  obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.mp hm
-  exact ⟨s, hs, rfl, ha⟩
+    (l : List SessionPolicy) (id : Nat) (a : UpActivation) :
+    (id, a) ∈ (upHandoverCommand (targetAdmits c i j l)).sessions ↔
+      ∃ s ∈ l, s.id = id ∧ admitSession s.policy c i j = some a := by
+  simp only [upHandoverCommand, targetAdmits, List.mem_filterMap, Option.map_eq_some_iff,
+    Prod.mk.injEq]
+  constructor
+  · rintro ⟨s, hs, x, hx, rfl, rfl⟩
+    exact ⟨s, hs, rfl, hx⟩
+  · rintro ⟨s, hs, rfl, hx⟩
+    exact ⟨s, hs, a, hx, rfl, rfl⟩
 
 /-- The UP keys a side holds for a session. -/
 structure UpKeys where
@@ -256,13 +260,28 @@ def smfVerifyPolicy (stored reported : UpPolicy) : SmfVerdict :=
   if reported = stored then { correction := none, logMismatch := false }
   else { correction := some stored, logMismatch := true }
 
-/-- The target updates its policy and, if its activation then differs, starts an
-intra-cell handover with new UP keys. -/
-@[req "REQ-33501-6.6.1-016" "REQ-33501-6.6.1-017"]
-def targetOnPolicyAck (c : UpCapability) (pi pc : Bool) (current : UpActivation)
-    (policy : UpPolicy) (v : SmfVerdict) : UpPolicy × Bool :=
-  let p := v.correction.getD policy
-  (p, admitSession p c pi pc != some current)
+/-- The target replaces its UP security policy by the one the SMF sent in the Path Switch
+Acknowledge. -/
+@[req "REQ-33501-6.6.1-016"]
+def targetOnPolicyAck (policy : UpPolicy) (v : SmfVerdict) : UpPolicy :=
+  v.correction.getD policy
+
+/-- Whether a policy requirement allows a protection to be on (`true`) or off. -/
+def UpRequirement.allows : UpRequirement → Bool → Bool
+  | .required, active => active
+  | .notNeeded, active => !active
+  | .preferred, _ => true
+
+/-- When the current activation of a session is not one that the received policy allows, the
+target starts an intra-cell handover whose RRC Connection Reconfiguration switches each DRB
+to the activation that the policy gives. A node that cannot give a required protection sends
+no such message and rejects the session (`establishUp`). -/
+@[req "REQ-33501-6.6.1-017"]
+def targetReconfigureUp (c : UpCapability) (preferI preferC : Bool) (current : UpActivation)
+    (policy : UpPolicy) (drbs : List Nat) : Option UpActivationReconfiguration :=
+  if policy.integrity.allows current.integrity &&
+      policy.confidentiality.allows current.confidentiality then none
+  else gnbUpActivation policy c preferI preferC drbs
 
 /-- The UP keys of the intra-cell handover: derived, by the UE and by the node, from the
 fresh K_NG-RAN* of that handover. -/
@@ -272,9 +291,8 @@ def intraCellUpKeys (kgnb pci arfcn : List UInt8) (a : UpActivation) (algs : Cho
   upKeys (FiveGLean.Crypto.Kdf.kngranStarNr kgnb pci arfcn) a algs
 
 /-- Whatever the target reports, the policy in force afterwards is the SMF's. -/
-theorem policy_restored (c : UpCapability) (i j : Bool) (cur : UpActivation)
-    (stored reported : UpPolicy) :
-    (targetOnPolicyAck c i j cur reported (smfVerifyPolicy stored reported)).1 = stored := by
+theorem policy_restored (stored reported : UpPolicy) :
+    targetOnPolicyAck reported (smfVerifyPolicy stored reported) = stored := by
   unfold targetOnPolicyAck smfVerifyPolicy
   split <;> rename_i h <;> simp [h]
 
