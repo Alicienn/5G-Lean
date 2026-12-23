@@ -1,0 +1,64 @@
+# Conditional presence rules of the TS 29.558 attribute tables (clauses 8 and 9).
+# One line per requirement: <clause>-<nnn> <kind> <condition>
+#   kind: req (shall be present if), only (shall/may be present only if, or may
+#         be present if), iff, forbid (shall/may not be present if), may (permission
+#         that forbids nothing)
+#   condition: name=V[,V]  attribute value   ?name  attribute present
+#              f:Name  supported feature     @flag  circumstance of the exchange
+#              a|b  or    a&b  and    !a  not   (precedence ! then & then |)
+8.1.5.2.3-002 only ?svcContSupp
+8.2.5.2.2-002 req @request&@post|@request&@put
+8.2.5.2.2-003 req f:UserConsentRevocation&@post|f:UserConsentRevocation&@put|f:UserConsentRevocation&@patch&@response
+8.2.5.2.2-004 req @post&@request&@anyFeature|@post&@response&@featInRequest
+8.2.5.2.3-002 only f:UserConsentRevocation
+8.2.5.2.6-001 req @post&@request&@anyFeature
+8.2.5.2.7-001 req @post&@response&@featInRequest
+8.3.5.2.2-001 req @post
+8.3.5.2.5-001 only @edgeUeIdReturned
+8.3.5.2.5-002 only @afSpecificUeIdReturned
+8.3.5.2.5-003 only @easIdsInRequest
+8.4.5.2.2-002 req @post&@request
+8.5.5.2.2-001 only ?ueIpv4Addr
+8.5.5.2.2-002 only event=UP_PATH_CHG,ACR_MONITORING,ACR_FACILITATION
+8.5.5.2.2-003 may event=QOS_MONITORING
+8.5.5.2.2-005 req ?events
+8.5.5.2.2-008 only @get&@response&@collection
+8.5.5.2.3-001 only event=UP_PATH_CHG,ACR_MONITORING,ACR_FACILITATION
+8.6.5.2.2-002 req @post&@response&@immRep&@reportsAvailable
+8.6.5.2.2-003 may @put&@response&@reportsAvailable|@patch&@response&@reportsAvailable
+8.6.5.2.2-004 only @post&@response&@availabilityAvailable|@put&@response&@availabilityAvailable|@patch&@response&@availabilityAvailable
+8.6.5.2.2-005 req @post&@request&@anyFeature
+8.6.5.2.2-006 req @post&@response&@featInRequest|@get&@response&@suppFeatQuery
+8.6.5.2.2-007 only @get&@response&@collection
+8.6.5.2.3-001 only event=ACR_MONITORING
+8.6.5.2.3-002 only event=UP_PATH_CHG,ACR_MONITORING,ACR_FACILITATION|event=OUT_OF_SERVICE_AREA&f:EdgeApp_3
+8.6.5.2.3-003 only event=ACR_MONITORING,ACR_FACILITATION
+8.6.5.2.3-004 only event=UP_PATH_CHG
+8.6.5.2.3-005 only event=UP_PATH_CHG
+8.6.5.2.3-006 only event=ACR_MONITORING,ACR_FACILITATION
+8.6.5.2.3-007 only event=UP_PATH_CHG,ACR_MONITORING,ACR_FACILITATION
+8.6.5.2.3-009 only event=ACR_MONITORING,ACR_FACILITATION
+8.6.5.2.3-010 only event=ACR_MONITORING,ACR_FACILITATION
+8.6.5.2.6-004 only event=ACT_START_STOP
+8.6.5.2.6-005 only event=ACT_START_STOP|event=ACR_SELECTION&f:EdgeApp_2
+8.6.5.2.6-006 only event=ACT_START_STOP,ACR_SELECTION
+8.6.5.2.6-007 only event=ACR_SELECTION
+8.6.5.2.6-008 only event=ACR_SELECTION
+8.6.5.2.6-009 only actStatus=ACT_START
+8.6.5.2.6-010 req event=UP_PATH_CHG
+8.6.5.2.6-014 only event=ACT_START_STOP
+8.6.5.2.6-015 only event=OUT_OF_SERVICE_AREA
+8.6.5.2.6-016 only event=ACR_FACILITATION,UP_PATH_CHG,ACR_MONITORING,OUT_OF_SERVICE_AREA
+8.6.5.2.14-001 only ?domainNames
+9.1.5.2.3-005 only ?svcContSupp
+9.1.5.2.8-001 only status=INSTANTIABLE
+9.3.6.2.4-001 only @storage&@response|@retrieval&@response
+9.3.6.2.4-002 req @storage&@request|@update&@request
+9.3.6.2.4-003 may f:EdgeApp_3&@retrieval&@response
+9.3.6.2.4-004 only @storage&@request|@update&@request|@retrieval&@request|@retrieval&@response
+9.3.6.2.4-005 only @storage&@request
+9.3.6.2.4-006 req @storage&@response&@post
+9.3.6.2.6-001 only @storage&@response|@retrieval&@response
+9.3.6.2.6-002 req @storage&@request|@update&@request
+9.3.6.2.6-003 only @storage&@request
+9.3.6.2.6-004 req @storage&@response&@post

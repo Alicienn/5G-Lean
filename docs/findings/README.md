@@ -30,6 +30,7 @@ were derived from clause text, not from equations.
 | [F6](F6-reject-keeps-registration.md) | TS 23.501 5.3.2.2.3 vs TS 24.501 5.5.1.3.5 (#22) | contradiction | low |
 | [F7](F7-existing-smf-reuse.md) | TS 23.501 6.3.2 (existing SMF reuse) | wording ambiguity | low |
 | [F33501-K1](F33501-K1-ksci-and-nh-sync-after-new-kamf.md) | TS 33.501 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4, A.10 | missing rule | low to medium |
+| [F33220-1](F33220-1-oscore-response-payload.md) | TS 33.220 P.3.2 vs P.3.5 | contradiction | medium |
 
 ### TS 24.554 and TS 36.133
 
@@ -37,6 +38,7 @@ were derived from clause text, not from equations.
 |---|---|---|---|
 | [F24554-1](F24554-1-ncgi-mnc-filler-octet.md) | TS 24.554 11.2.12 | editorial contradiction | low |
 | [F36133-1](F36133-1-rlm-10mhz-overlap.md) | TS 36.133 7.6.1 | overlapping conditions | low |
+| [F36211-1](F36211-1-mbsfn-1p25khz-sequence-index.md) | TS 36.211 6.10.2.2.2 vs 6.10.2.2.1 and 6.10.2.2.3 | suspected wrong constant | low |
 
 ### TS 33.501 (prefix F33501-A1)
 
@@ -118,3 +120,8 @@ reject-forging counterpart to F4: the AMF has no counters of this kind.
 Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.501 V19.7.0.
 | [F38212-1](F38212-1-reserved-range-table-18A.md) | TS 38.212 7.3.1.1.2, Table -18A | spec error | low |
 | [F38212-2](F38212-2-reserved-range-table-23A.md) | TS 38.212 7.3.1.1.2, Table -23A | spec error | low |
+| [F38212-3](F38212-3-precoding-table-values.md) | TS 38.212 7.3.1.1.2, Tables -5I, -5J, -5L, -5S | spec errors | low |
+| [F38212-4](F38212-4-cg-uci-first-hop-count.md) | TS 38.212 6.2.7, step 2A | spec error | medium |
+| [F38212-5](F38212-5-pdcch-order-size-fr22.md) | TS 38.212 7.3.1.2.1, PDCCH order | inconsistency | medium |
+| [F38212-6](F38212-6-dci22-block-order.md) | TS 38.212 7.3.1.3.3 and TS 38.213 11.3, DCI 2_2 block | inconsistency | medium |
+| [F38212-7](F38212-7-sri-reserved-range.md) | TS 38.212 Table 7.3.1.1.2-30B, reserved range | table error | low |

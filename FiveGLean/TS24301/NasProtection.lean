@@ -1,0 +1,436 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 24.301 clauses 4.4.3 to 4.4.5: NAS COUNT, integrity protection and ciphering
+
+Computable model of the NAS COUNT and its estimation (4.4.3), replay protection, the choice of
+the messages that may be processed without protection (4.4.4) and ciphering (4.4.5). The
+algorithms are TS 33.401; integrity verification is an input. Every `@[req]` declaration cites at
+most four requirements, all of which it encodes.
+-/
+
+namespace FiveGLean.TS24301.NasProt
+
+open FiveGLean.Spec
+
+/-! ## 4.4.3.1 NAS COUNT -/
+
+/-- NAS COUNT: a 16-bit overflow counter followed by an 8-bit sequence number. -/
+structure Count where
+  overflow : BitVec 16
+  sqn : BitVec 8
+  deriving DecidableEq, Repr
+
+/-- The 24-bit internal representation. -/
+@[req "REQ-24301-4.4.3.1-002"]
+def Count.value (c : Count) : BitVec 24 := c.overflow ++ c.sqn
+
+/-- The 32-bit algorithm input, padded with 8 zeros on the left. -/
+@[req "REQ-24301-4.4.3.1-003"]
+def Count.input (c : Count) : BitVec 32 := c.value.zeroExtend 32
+
+/-- The two counters of a security context. -/
+structure Counters where
+  uplink : Nat
+  downlink : Nat
+  deriving DecidableEq, Repr
+
+/-- A new context starts with two separate counters at zero. -/
+@[req "REQ-24301-4.4.3.1-001"]
+def Counters.fresh : Counters := ⟨0, 0⟩
+
+/-- Count used for the next message: the stored value, as read by the UE for uplink and by the
+MME for downlink. -/
+@[req "REQ-24301-4.4.3.1-004", req "REQ-24301-4.4.3.1-005"]
+def nextCount (c : Counters) (uplink : Bool) : Nat := if uplink then c.uplink else c.downlink
+
+/-- Sequence number carried in the message. -/
+@[req "REQ-24301-4.4.3.1-006"]
+def sentSqn (count : Nat) : Nat := count % 256
+
+/-- The sender counts each outbound protected message or EMM TRANSPORT message, except an initial
+message whose RRC connection establishment failed. -/
+@[req "REQ-24301-4.4.3.1-007"]
+def afterSending (count : Nat) (initial rrcFailed : Bool) : Nat :=
+  if initial && rrcFailed then count else count + 1
+
+/-- Increment with the carry from the sequence number into the overflow counter. -/
+@[req "REQ-24301-4.4.3.1-008"]
+def increment (c : Count) : Count :=
+  if c.sqn + 1 = 0 then ⟨c.overflow + 1, 0⟩ else ⟨c.overflow, c.sqn + 1⟩
+
+/-- Receiver estimate of the count of a message: the smallest value not below the expected one
+whose low `bits` match the received sequence number. -/
+@[req "REQ-24301-4.4.3.1-009", req "REQ-24301-4.4.3.1-010"]
+def estimate (bits expected received : Nat) : Nat :=
+  let base := expected / 2 ^ bits * 2 ^ bits + received % 2 ^ bits
+  if base < expected then base + 2 ^ bits else base
+
+/-- A 5-bit sequence number leaves the other 3 bits to be estimated by the receiver. -/
+@[req "REQ-24301-4.4.3.1-018"]
+def estimateShort (expected sn : Nat) : Nat := estimate 5 expected sn
+
+/-- The UE counts the NAS token derived at an idle mode change to A/Gb or Iu mode. -/
+@[req "REQ-24301-4.4.3.1-011"]
+def afterNasToken (c : Counters) : Counters := { c with uplink := c.uplink + 1 }
+
+/-- The MME takes over the uplink count with which the NAS token was checked. -/
+@[req "REQ-24301-4.4.3.1-012"]
+def mmeOnNasToken (c : Counters) (checked : Nat) : Counters := { c with uplink := checked }
+
+/-- At handover from UTRAN or GERAN both sides set both counters of the mapped context to
+zero. -/
+@[req "REQ-24301-4.4.3.1-013", req "REQ-24301-4.4.3.1-014"]
+def mappedAtHandover : Counters := Counters.fresh
+
+/-- A mapped context coming from 5G takes over both 5G counters, at the MME and at the UE. -/
+def mappedFromFiveG (fiveG : Counters) : Counters := fiveG
+
+/-- The MME counts each NAS security transparent container it creates. -/
+@[req "REQ-24301-4.4.3.1-017"]
+def afterContainer (c : Counters) : Counters := { c with downlink := c.downlink + 1 }
+
+/-! ## 4.4.3.2 to 4.4.3.4 Replay protection, integrity and ciphering -/
+
+/-- State of the receiver: counts below `expected` have been accepted or skipped. -/
+structure Receiver where
+  expected : Nat
+  deriving DecidableEq, Repr
+
+/-- Accept a message only if its integrity verifies; its count is then never accepted again. -/
+@[req "REQ-24301-4.4.3.2-001", req "REQ-24301-4.4.3.2-002", req "REQ-24301-4.4.3.3-005"]
+def accept (r : Receiver) (count : Nat) (integrityOk : Bool) : Option Receiver :=
+  if integrityOk && decide (r.expected ≤ count) then some ⟨count + 1⟩ else none
+
+/-- The count input to the algorithms: the stored one at the sender, the estimate at the
+receiver, for integrity and for ciphering. -/
+@[req "REQ-24301-4.4.3.3-001", req "REQ-24301-4.4.3.3-002", req "REQ-24301-4.4.3.4-001",
+  req "REQ-24301-4.4.3.4-002"]
+def algorithmCounts (stored expected bits received : Nat) : Nat × Nat :=
+  (stored, estimate bits expected received)
+
+/-- Octets covered by integrity protection: from octet 6 (index 5) to the end. -/
+@[req "REQ-24301-4.4.3.3-003", req "REQ-24301-4.4.3.3-004"]
+def integrityScope (message : List UInt8) : List UInt8 := message.drop 5
+
+/-! ## 4.4.3.5 NAS COUNT wrap around -/
+
+/-- What an entity does when a count is close to wrap around. -/
+inductive WrapAction where
+  | continueContext
+  | useNonCurrent
+  | newAuthentication
+  deriving DecidableEq, Repr
+
+/-- The MME checks both counts against a threshold close to 2^24. With EIA0 the count may wrap
+and the context goes on; otherwise a non-current native context with low counts is used, or a new
+AKA procedure is run. -/
+@[req "REQ-24301-4.4.3.5-001", req "REQ-24301-4.4.3.5-002", req "REQ-24301-4.4.3.5-005",
+  req "REQ-24301-4.4.3.5-006"]
+def onCloseToWrap (threshold : Nat) (c : Counters) (eia0 nonCurrentLow : Bool) : WrapAction :=
+  if eia0 || decide (c.uplink < threshold ∧ c.downlink < threshold) then .continueContext
+  else if nonCurrentLow then .useNonCurrent
+  else .newAuthentication
+
+/-- Actions that an entity is allowed to take about authentication and release. -/
+structure WrapPermissions where
+  akaByMme : Bool
+  releaseByMme : Bool
+  localReleaseByUe : Bool
+  deriving DecidableEq, Repr
+
+/-- With EIA0 neither AKA nor any release is triggered by the counts. -/
+@[req "REQ-24301-4.4.3.5-007", req "REQ-24301-4.4.3.5-008", req "REQ-24301-4.4.3.5-009"]
+def permissions (eia0 : Bool) : WrapPermissions := ⟨!eia0, !eia0, !eia0⟩
+
+/-- A node that must send while no new KASME exists releases the connection; the UE also deletes
+the current eKSI before its next uplink message. -/
+@[req "REQ-24301-4.4.3.5-003", req "REQ-24301-4.4.3.5-004"]
+def onExhausted (isUe : Bool) (eksi : Option (Fin 7)) : Bool × Option (Fin 7) :=
+  (true, if isUe then none else eksi)
+
+/-! ## 4.4.4 Integrity protection of NAS signalling messages -/
+
+/-- The security header type is chosen as for any integrity algorithm, also with EIA0. -/
+def headerIndicatesIntegrity (protectionWanted : Bool) (_eia : Fin 8) : Bool := protectionWanted
+
+/-- With EIA0 a message whose header indicates integrity protection counts as protected. -/
+@[req "REQ-24301-4.4.4.1-002"]
+def regardedAsProtected (header eia0 macOk : Bool) : Bool := header && (eia0 || macOk)
+
+/-- Downlink messages of interest to the rules of 4.4.4.2. -/
+inductive Downlink where
+  | identityRequest (imsi : Bool)
+  | authenticationRequest
+  | authenticationReject
+  | attachReject (cause : Nat)
+  | detachAccept (switchOff : Bool)
+  | tauReject (cause : Nat)
+  | serviceReject (cause : Nat)
+  | other
+  deriving DecidableEq, Repr
+
+/-- Downlink messages that the UE processes before secure exchange: identification by IMSI and
+authentication. -/
+@[req "REQ-24301-4.4.4.2-002", req "REQ-24301-4.4.4.2-003", req "REQ-24301-4.4.4.2-004"]
+def ueAuthExempt : Downlink → Bool
+  | .identityRequest imsi => imsi
+  | .authenticationRequest => true
+  | .authenticationReject => true
+  | _ => false
+
+/-- Rejections and the detach accept that the UE processes before secure exchange. -/
+@[req "REQ-24301-4.4.4.2-005", req "REQ-24301-4.4.4.2-006", req "REQ-24301-4.4.4.2-007",
+  req "REQ-24301-4.4.4.2-008"]
+def ueRejectExempt : Downlink → Bool
+  | .attachReject c => c != 25 && c != 78
+  | .detachAccept switchOff => !switchOff
+  | .tauReject c => c != 25 && c != 78
+  | .serviceReject c => c != 25 && c != 78
+  | _ => false
+
+/-- Whether the UE processes a downlink signalling message. -/
+@[req "REQ-24301-4.4.4.2-001", req "REQ-24301-4.4.4.2-009"]
+def ueProcesses (secure integrityOk : Bool) (m : Downlink) : Bool :=
+  if secure then integrityOk else integrityOk || ueAuthExempt m || ueRejectExempt m
+
+/-- Once secure exchange is established, a message that fails the check or is unprotected is
+discarded by the UE. -/
+@[req "REQ-24301-4.4.4.2-010", req "REQ-24301-4.4.4.2-011"]
+def ueDiscards (secure isProtected integrityOk : Bool) : Bool :=
+  secure && (!isProtected || !integrityOk)
+
+/-- Uplink messages of interest to the rules of 4.4.4.3. -/
+inductive Uplink where
+  | attachRequest
+  | identityResponse (imsi : Bool)
+  | authenticationResponse
+  | authenticationFailure
+  | securityModeReject
+  | detachRequest
+  | detachAccept
+  | tauRequest
+  | serviceRequest
+  | extendedServiceRequest
+  | controlPlaneServiceRequest
+  | emmTransport
+  | other
+  deriving DecidableEq, Repr
+
+/-- Identification and authentication messages processed without secure exchange. -/
+@[req "REQ-24301-4.4.4.3-003", req "REQ-24301-4.4.4.3-004", req "REQ-24301-4.4.4.3-005",
+  req "REQ-24301-4.4.4.3-006"]
+def mmeAuthExempt : Uplink → Bool
+  | .identityResponse imsi => imsi
+  | .authenticationResponse | .authenticationFailure | .securityModeReject => true
+  | _ => false
+
+/-- Mobility messages processed without secure exchange. -/
+@[req "REQ-24301-4.4.4.3-002", req "REQ-24301-4.4.4.3-007", req "REQ-24301-4.4.4.3-008",
+  req "REQ-24301-4.4.4.3-009"]
+def mmeMobilityExempt : Uplink → Bool
+  | .attachRequest | .detachRequest | .detachAccept | .tauRequest => true
+  | _ => false
+
+/-- With a context but no secure exchange, identification and authentication messages are
+processed even if the MAC fails. -/
+@[req "REQ-24301-4.4.4.3-012", req "REQ-24301-4.4.4.3-013", req "REQ-24301-4.4.4.3-014",
+  req "REQ-24301-4.4.4.3-015"]
+def mmeAuthDespiteMac (m : Uplink) : Bool := mmeAuthExempt m
+
+/-- The same holds for attach, detach and tracking area update messages. -/
+@[req "REQ-24301-4.4.4.3-011", req "REQ-24301-4.4.4.3-016", req "REQ-24301-4.4.4.3-017",
+  req "REQ-24301-4.4.4.3-018"]
+def mmeMobilityDespiteMac (m : Uplink) : Bool := mmeMobilityExempt m
+
+/-- The same holds for the service request family and EMM TRANSPORT. -/
+@[req "REQ-24301-4.4.4.3-019", req "REQ-24301-4.4.4.3-020", req "REQ-24301-4.4.4.3-021",
+  req "REQ-24301-4.4.4.3-022"]
+def mmeServiceDespiteMac : Uplink → Bool
+  | .serviceRequest | .extendedServiceRequest | .controlPlaneServiceRequest
+  | .emmTransport => true
+  | _ => false
+
+/-- Whether the MME processes an uplink signalling message. -/
+@[req "REQ-24301-4.4.4.3-001", req "REQ-24301-4.4.4.3-010", req "REQ-24301-4.4.4.3-037"]
+def mmeProcesses (secure hasContext integrityOk : Bool) (m : Uplink) : Bool :=
+  if secure then integrityOk
+  else
+    integrityOk || mmeAuthExempt m || mmeMobilityExempt m ||
+      (hasContext && mmeServiceDespiteMac m)
+
+/-- Once secure exchange is established, the MME discards failed or unprotected messages. -/
+@[req "REQ-24301-4.4.4.3-038", req "REQ-24301-4.4.4.3-039"]
+def mmeDiscards (secure isProtected integrityOk : Bool) : Bool :=
+  secure && (!isProtected || !integrityOk)
+
+/-- Procedures the MME runs next for an unverified initial message. -/
+inductive Next where
+  | authenticate
+  | securityModeControl
+  | mappedSecurityModeControl
+  | processDirectly
+  | rejectIdentity
+  | mayIgnore
+  deriving DecidableEq, Repr
+
+/-- Unverified ATTACH REQUEST: authenticate unless it is for emergency services or RLOS. -/
+@[req "REQ-24301-4.4.4.3-023"]
+def onUnverifiedAttach (emergency rlos : Bool) : Next :=
+  if !emergency && !rlos then .authenticate else .securityModeControl
+
+/-- With an emergency or RLOS connection the MME may skip authentication even without a
+context. -/
+@[req "REQ-24301-4.4.4.3-033"]
+def mayProceedToModeControl (emergencyOrRlosPdn integrityOk : Bool) : Option Next :=
+  if emergencyOrRlosPdn && !integrityOk then some .securityModeControl else none
+
+/-- Security mode control run for an unverified attach or update carries HASH-MME. -/
+@[req "REQ-24301-4.4.4.3-024", req "REQ-24301-4.4.4.3-030"]
+def includesHash (unverified : Bool) : Next → Bool
+  | .securityModeControl | .mappedSecurityModeControl => unverified
+  | _ => false
+
+/-- The EMM context and the security context after an unsuccessful authentication. -/
+@[req "REQ-24301-4.4.4.3-025", req "REQ-24301-4.4.4.3-031"]
+def afterAuthentication {α : Type} (old new : α) (successful : Bool) : α :=
+  if successful then new else old
+
+/-- Unverified DETACH REQUEST: authenticate if not switching off and possible; otherwise the MME
+may ignore it and stay registered. -/
+@[req "REQ-24301-4.4.4.3-026", req "REQ-24301-4.4.4.3-027", req "REQ-24301-4.4.4.3-028"]
+def onUnverifiedDetach (switchOff canAuthenticate : Bool) : Next :=
+  if !switchOff && canAuthenticate then .authenticate else .mayIgnore
+
+/-- Unverified tracking area update. `mappingData` states that the nonce, the GPRS ciphering key
+sequence number, P-TMSI and RAI are present. -/
+@[req "REQ-24301-4.4.4.3-029"]
+def onUnverifiedTau (mappingData onlyNonEmergencyNonRlos : Bool) : Next :=
+  if mappingData then .mappedSecurityModeControl
+  else if onlyNonEmergencyNonRlos then .authenticate
+  else .securityModeControl
+
+/-- SERVICE REJECT answer to an unverified initial service message. -/
+structure ServiceReject where
+  cause : Nat
+  keepsContexts : Bool
+  deriving DecidableEq, Repr
+
+/-- A failed service request of a UE with only ordinary PDN connections is rejected with #9 and
+the contexts are kept. -/
+@[req "REQ-24301-4.4.4.3-032"]
+def onFailedServiceMessage (onlyNonEmergencyNonRlos : Bool) : Option ServiceReject :=
+  if onlyNonEmergencyNonRlos then some ⟨9, true⟩ else none
+
+/-- An EPS bearer context as far as the local deactivation is concerned. -/
+inductive Bearer where
+  | ordinary
+  | emergency
+  | rlos
+  deriving DecidableEq, Repr
+
+/-- After a successful service request by such a UE, the ordinary bearers are deactivated, the
+emergency ones are kept and the RLOS ones may be deactivated. -/
+@[req "REQ-24301-4.4.4.3-034", req "REQ-24301-4.4.4.3-035", req "REQ-24301-4.4.4.3-036"]
+def bearersKept (deactivateRlos : Bool) (bearers : List Bearer) : List Bearer :=
+  bearers.filter fun b =>
+    match b with
+    | .ordinary => false
+    | .emergency => true
+    | .rlos => !deactivateRlos
+
+/-! ## 4.4.5 Ciphering -/
+
+/-- Without ciphering the MME selects EEA0 for all UEs. -/
+@[req "REQ-24301-4.4.5-001"]
+def selectedEea (cipheringConfigured : Bool) (preferred : Fin 8) : Fin 8 :=
+  if cipheringConfigured then preferred else 0
+
+/-- The header type is chosen as for any ciphering algorithm, also with EEA0. -/
+def headerIndicatesCiphering (cipheringWanted : Bool) (_eea : Fin 8) : Bool := cipheringWanted
+
+/-- Initial NAS messages, as far as ciphering goes. -/
+inductive Initial where
+  | controlPlaneServiceRequest (hasContainer : Bool)
+  | emmTransport (hasData : Bool)
+  | attachRequest
+  | tauRequest
+  | other
+  deriving DecidableEq, Repr
+
+/-- How much of a message is ciphered. -/
+inductive Ciphering where
+  | none
+  | containerValue
+  | fromOctet7
+  deriving DecidableEq, Repr
+
+/-- Ciphering of the initial message on a new connection. -/
+@[req "REQ-24301-4.4.5-003", req "REQ-24301-4.4.5-004", req "REQ-24301-4.4.5-005"]
+def initialCiphering : Initial → Ciphering
+  | .controlPlaneServiceRequest true => .containerValue
+  | .emmTransport true => .fromOctet7
+  | _ => .none
+
+/-- ATTACH REQUEST and TRACKING AREA UPDATE REQUEST are always unciphered. -/
+@[req "REQ-24301-4.4.5-006", req "REQ-24301-4.4.5-007"]
+def alwaysUnciphered : Initial → Bool
+  | .attachRequest | .tauRequest => true
+  | _ => false
+
+/-- Ciphering state of a connection. -/
+inductive Connection where
+  | notSecure
+  | secure
+  | releasedOrMovedToOtherRat
+  deriving DecidableEq, Repr
+
+/-- Once secure exchange is established the UE and the MME cipher every message until release or
+handover to A/Gb or Iu mode; the MME sends SECURITY MODE COMMAND unciphered. -/
+@[req "REQ-24301-4.4.5-008", req "REQ-24301-4.4.5-009", req "REQ-24301-4.4.5-010",
+  req "REQ-24301-4.4.5-011"]
+def ciphers (c : Connection) (securityModeCommand : Bool) : Bool :=
+  c = .secure && !securityModeCommand
+
+/-- The ciphered part of a protected message: octet 7 (index 6) and all following ones. -/
+@[req "REQ-24301-4.4.5-012"]
+def cipheredPart (message : List UInt8) : List UInt8 := message.drop 6
+
+/-- A receiver discards an unciphered message that should have been ciphered. -/
+@[req "REQ-24301-4.4.5-013"]
+def discardsUnciphered (started shouldBeCiphered isCiphered : Bool) : Bool :=
+  started && shouldBeCiphered && !isCiphered
+
+/-- The MME discards an initial message with a container that lacks its ciphering. -/
+@[req "REQ-24301-4.4.5-014", req "REQ-24301-4.4.5-015", req "REQ-24301-4.4.5-016"]
+def mmeDiscardsInitial (m : Initial) (applied : Ciphering) : Bool :=
+  initialCiphering m != .none && applied != initialCiphering m
+
+/-! ## Properties -/
+
+/-- A count accepted once is refused afterwards. -/
+theorem no_replay (r r' : Receiver) (n : Nat) (b : Bool) (h : accept r n true = some r') :
+    accept r' n b = none := by
+  unfold accept at h ⊢
+  split at h
+  · cases h
+    simp
+  · cases h
+
+/-- Before secure exchange the UE never processes an attach reject with cause #25 or #78 that
+failed the integrity check. -/
+theorem guarded_causes : ueProcesses false false (.attachReject 25) = false ∧
+    ueProcesses false false (.attachReject 78) = false := by decide
+
+/-- The estimate is never below the expected count. -/
+theorem estimate_ge (bits e r : Nat) : e ≤ estimate bits e r := by
+  unfold estimate
+  have h1 := Nat.div_add_mod' e (2 ^ bits)
+  have h2 := Nat.mod_lt e (Nat.two_pow_pos bits)
+  simp only
+  split <;> omega
+
+end FiveGLean.TS24301.NasProt

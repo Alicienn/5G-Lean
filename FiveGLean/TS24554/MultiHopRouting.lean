@@ -111,13 +111,24 @@ theorem dns_resolves_inserted (t : List (Nat × Nat)) (u a : Nat) :
     resolve (dnsInsert t u a) u = some a := by
   simp [resolve, dnsInsert]
 
+/-- A received discovery entry updates the table according to its status. -/
+def dnsApply (table : List (Nat × Nat)) (e : Entry) : List (Nat × Nat) :=
+  if e.status = .removal then table.filter (·.1 != e.userInfo)
+  else dnsInsert table e.userInfo e.address
+
+theorem removed_not_resolved (t : List (Nat × Nat)) (e : Entry) (h : e.status = .removal) :
+    resolve (dnsApply t e) e.userInfo = none := by
+  have : (t.filter (·.1 != e.userInfo)).find? (·.1 == e.userInfo) = none := by
+    simp [List.find?_eq_none]
+  simp [resolve, dnsApply, h, this]
+
 @[req "REQ-24554-8.2.15.3-972"]
 def sourceAddresses (ipv4 ipv6 : Option Nat) : List Nat := ipv4.toList ++ ipv6.toList
 
 @[req "REQ-24554-8.2.15.3-973" "REQ-24554-8.2.15.3-974"]
 def pc3aProtected : Bool × Bool := (true, true)
 
-/-! ## QoS split (8c.2.6) -/
+/-! ## QoS split (8c.2.7) -/
 
 structure QosContext where
   maxPdb : Nat
@@ -166,7 +177,7 @@ def nextHopRequest (hasLink : Bool) (changed : Bool) (rest : QosContext) :
 @[req "REQ-24554-8.2.15.3-985" "REQ-24554-8.2.15.3-986"]
 def replyToPrevious (s : Split) (ids : List Nat) : QosContext × List Nat := (s.previous, ids)
 
-/-! ## Ethernet MAC addresses (8c.2.7) -/
+/-! ## Ethernet MAC addresses (8c.2.8) -/
 
 inductive LinkMessage where
   | securityModeComplete | establishAccept | modificationRequest | modificationAccept
@@ -182,29 +193,27 @@ structure Change where
   targetChanged : Bool := false
   deriving Repr, DecidableEq
 
-/-- Which link message carries the source UE's MAC address. -/
-@[req "REQ-24554-8.2.15.3-987" "REQ-24554-8.2.15.3-989" "REQ-24554-8.2.15.3-991"
-  "REQ-24554-8.2.15.3-992"]
-def sourceMacIn (l : Leg) (c : Change) : Option LinkMessage :=
-  match l with
-  | .sourceLink =>
-    if c.establishing then some .securityModeComplete
-    else if c.sourceChanged then some .modificationRequest else none
-  | .relayLink | .targetLink =>
-    if c.sourceChanged || c.establishing then some .modificationRequest else none
+/-- Which link message carries the source UE's MAC address. Establishment is the same on
+all three legs (items a, c and e of clause 8c.2.8). -/
+@[req "REQ-24554-8.2.15.3-987" "REQ-24554-8.2.15.3-989" "REQ-24554-8.2.15.3-992"]
+def sourceMacIn (c : Change) : Option LinkMessage :=
+  if c.establishing then some .securityModeComplete
+  else if c.sourceChanged then some .modificationRequest else none
 
-@[req "REQ-24554-8.2.15.3-988" "REQ-24554-8.2.15.3-990" "REQ-24554-8.2.15.3-993"]
-def targetMacIn (l : Leg) (c : Change) : Option LinkMessage :=
-  match l with
-  | .sourceLink =>
-    if c.establishing then some .establishAccept
-    else if c.targetChanged then some .modificationAccept else none
-  | .relayLink | .targetLink =>
-    if c.targetChanged || c.establishing then some .modificationAccept else none
+@[req "REQ-24554-8.2.15.3-988" "REQ-24554-8.2.15.3-993"]
+def targetMacIn (c : Change) : Option LinkMessage :=
+  if c.establishing then some .establishAccept
+  else if c.targetChanged then some .modificationAccept else none
 
-theorem unchanged_mac_silent (l : Leg) :
-    sourceMacIn l ⟨false, false, false⟩ = none ∧ targetMacIn l ⟨false, false, false⟩ = none := by
-  cases l <;> exact ⟨rfl, rfl⟩
+/-- Whether a modification message of this leg also carries the MAC address of the relay
+that initiates it: only between two relays. -/
+@[req "REQ-24554-8.2.15.3-990" "REQ-24554-8.2.15.3-991"]
+def initiatorMacIn (l : Leg) (m : LinkMessage) : Bool :=
+  l == .relayLink && (m == .modificationRequest || m == .modificationAccept)
+
+theorem unchanged_mac_silent :
+    sourceMacIn ⟨false, false, false⟩ = none ∧ targetMacIn ⟨false, false, false⟩ = none :=
+  ⟨rfl, rfl⟩
 
 structure MacTable where
   entries : List (Nat × Nat) := []

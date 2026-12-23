@@ -78,16 +78,19 @@ structure ParamRequest where
   rsc : Nat
   deriving Repr, DecidableEq
 
-/-- The request is (re)sent when an expiry timer (T5094, T5095, T5078 or T5079) has run
-out and the UE is in, or enters, coverage. -/
+/-- A UE authorised to use this security procedure requests parameters or material when
+it has none for the role, or its expiry timer (T5094, T5095, T5078 or T5079) has run out,
+and it is in, or enters, coverage. -/
 @[req "REQ-24554-8.2.10.2.2.2-001" "REQ-24554-8.2.10.2.2.2-002" "REQ-24554-8.2.10.2.2.2-003"
   "REQ-24554-8.2.10.2.2.2-004"]
-def shouldRequest (timerExpired inCoverage : Bool) : Bool := timerExpired && inCoverage
+def shouldRequest (authorised hasParameters timerExpired inCoverage : Bool) : Bool :=
+  authorised && (!hasParameters || timerExpired) && inCoverage
 
 @[req "REQ-24554-8.2.12.2.2.2-001" "REQ-24554-8.2.12.2.2.2-002" "REQ-24554-8.2.12.2.2.2-003"
   "REQ-24554-8.2.12.2.2.2-004"]
-theorem no_request_outside_coverage (t : Bool) : shouldRequest t false = false := by
-  simp [shouldRequest]
+theorem request_iff (a h t c : Bool) :
+    shouldRequest a h t c = true ↔ a = true ∧ (h = false ∨ t = true) ∧ c = true := by
+  cases a <;> cases h <;> cases t <;> cases c <;> simp [shouldRequest]
 
 /-- A new request: the roles, capabilities, the model and the relay service code; visited
 PLMNs only for a remote UE. -/
@@ -137,42 +140,87 @@ inductive ParamAnswer where
   deriving Repr, DecidableEq
 
 structure KeyServer where
-  authorised : Nat → Bool
+  /-- The UE may act as a remote UE, as a relay UE. -/
+  remoteUe : Nat → Bool
+  relayUe : Nat → Bool
+  /-- The UE may do so for the relay service code. -/
+  remoteRsc : Nat → Nat → Bool
+  relayRsc : Nat → Nat → Bool
+  ownPlmn : Nat
   /-- PLMNs of potential relays when the request names none. -/
   potentialPlmns : List Nat
-  keys : Nat → RequestedModel → Option ModelKeys
+  keys : Nat → Nat → RequestedModel → Option ModelKeys
+  policies : Nat → Option (List UInt8) := fun _ => none
   time : Nat := 0
   maxOffset : Nat := 0
   expiry : Nat := 60
 
-/-- The parameters for one PLMN, limited to the requested model. -/
-def parametersFor (s : KeyServer) (plmn : Nat) (model : Option RequestedModel) :
-    RoleParameters :=
+/-- The parameters for one PLMN and relay service code: keys of the requested model and
+the security policies, only for a code the UE is authorised for. -/
+def parametersFor (s : KeyServer) (authorised : Bool) (plmn rsc : Nat)
+    (model : Option RequestedModel) : RoleParameters :=
   { plmn, expiry := s.expiry,
-    modelA := if model = some .modelB then none else s.keys plmn .modelA,
-    modelB := if model = some .modelA then none else s.keys plmn .modelB }
+    modelA := if authorised && model != some .modelB then s.keys plmn rsc .modelA else none,
+    modelB := if authorised && model != some .modelA then s.keys plmn rsc .modelB else none,
+    policies := if authorised then s.policies rsc else none }
+
+/-- The UE is authorised for every role it asks for. -/
+def mayRequest (s : KeyServer) (ue : Nat) (roles : Roles) : Bool :=
+  (!roles.hasRemote || s.remoteUe ue) && (!roles.hasRelay || s.relayUe ue)
 
 /-- The server answers with the parameters of the requested roles, or a rejection. -/
 @[req "REQ-24554-8.2.10.2.2.3-001" "REQ-24554-8.2.10.2.2.3-002" "REQ-24554-8.2.10.2.2.3-003"
   "REQ-24554-8.2.10.2.2.3-004"]
 def handleRequest (s : KeyServer) (ue : Nat) (r : ParamRequest) : ParamAnswer :=
-  if s.authorised ue then
+  if mayRequest s ue r.roles then
     let plmns := if r.visitedPlmns.isEmpty then s.potentialPlmns else r.visitedPlmns
     .accept
       { transaction := r.transaction,
-        remote := if r.roles.hasRemote then plmns.map (parametersFor s · r.model) else [],
-        relay := if r.roles.hasRelay then some (parametersFor s ue r.model) else none,
+        remote := if r.roles.hasRemote then
+            plmns.map (parametersFor s (s.remoteRsc ue r.rsc) · r.rsc r.model)
+          else [],
+        relay := if r.roles.hasRelay then
+            some (parametersFor s (s.relayRsc ue r.rsc) s.ownPlmn r.rsc r.model)
+          else none,
         currentTime := s.time, maxOffset := s.maxOffset }
   else .reject r.transaction causeUeAuthorization
 
-@[req "REQ-24554-8.2.10.2.2.3-005" "REQ-24554-8.2.10.2.2.3-006" "REQ-24554-8.2.10.2.2.3-007"
-  "REQ-24554-8.2.10.2.2.3-008"]
-theorem requested_model_only (s : KeyServer) (p : Nat) :
-    (parametersFor s p (some .modelA)).modelB = none ∧
-    (parametersFor s p (some .modelB)).modelA = none := ⟨rfl, rfl⟩
+@[req "REQ-24554-8.2.10.2.2.3-005" "REQ-24554-8.2.10.2.2.3-006" "REQ-24554-8.2.10.2.2.3-013"
+  "REQ-24554-8.2.10.2.2.3-014"]
+theorem requested_model_only (s : KeyServer) (a : Bool) (p c : Nat) :
+    (parametersFor s a p c (some .modelA)).modelB = none ∧
+    (parametersFor s a p c (some .modelB)).modelA = none := by
+  cases a <;> simp [parametersFor]
 
-@[req "REQ-24554-8.2.10.2.2.3-009" "REQ-24554-8.2.10.2.2.3-010" "REQ-24554-8.2.10.2.2.3-011"
-  "REQ-24554-8.2.10.2.2.3-012"]
+@[req "REQ-24554-8.2.10.2.2.3-009" "REQ-24554-8.2.10.2.2.3-010" "REQ-24554-8.2.10.2.2.3-016"
+  "REQ-24554-8.2.10.2.2.3-017"]
+theorem policies_of_authorised_code (s : KeyServer) (p c : Nat) (m : Option RequestedModel) :
+    (parametersFor s true p c m).policies = s.policies c := rfl
+
+/-- The keys are delivered with their ciphering algorithm, for the named PLMN. -/
+@[req "REQ-24554-8.2.10.2.2.3-007" "REQ-24554-8.2.10.2.2.3-008" "REQ-24554-8.2.10.2.2.3-015"
+  "REQ-24554-8.2.12.2.2.3-007"]
+theorem delivered_keys (s : KeyServer) (p c : Nat) (k : ModelKeys)
+    (h : s.keys p c .modelA = some k) :
+    (parametersFor s true p c none).modelA = some k ∧
+    (parametersFor s true p c none).plmn = p := by simp [parametersFor, h]
+
+@[req "REQ-24554-8.2.12.2.2.3-009" "REQ-24554-8.2.12.2.2.3-010" "REQ-24554-8.2.12.2.2.3-016"
+  "REQ-24554-8.2.12.2.2.3-017"]
+theorem policies_follow_authorisation (s : KeyServer) (a : Bool) (p c : Nat)
+    (m : Option RequestedModel) :
+    (parametersFor s a p c m).policies = if a then s.policies c else none := rfl
+
+@[req "REQ-24554-8.2.12.2.2.3-015"]
+theorem delivered_model_b_keys (s : KeyServer) (p c : Nat) (k : ModelKeys)
+    (h : s.keys p c .modelB = some k) :
+    (parametersFor s true p c none).modelB = some k := by simp [parametersFor, h]
+
+theorem nothing_for_unauthorised_code (s : KeyServer) (p c : Nat) (m : Option RequestedModel) :
+    (parametersFor s false p c m).modelA = none ∧ (parametersFor s false p c m).modelB = none ∧
+    (parametersFor s false p c m).policies = none := by simp [parametersFor]
+
+@[req "REQ-24554-8.2.10.2.2.3-018" "REQ-24554-8.2.12.2.2.3-018"]
 theorem accepted_echoes (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
     (h : handleRequest s u r = .accept x) :
     x.transaction = r.transaction ∧ x.currentTime = s.time ∧ x.maxOffset = s.maxOffset := by
@@ -181,8 +229,6 @@ theorem accepted_echoes (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamR
   · cases h; exact ⟨rfl, rfl, rfl⟩
   · cases h
 
-@[req "REQ-24554-8.2.10.2.2.3-013" "REQ-24554-8.2.10.2.2.3-014" "REQ-24554-8.2.10.2.2.3-015"
-  "REQ-24554-8.2.10.2.2.3-016"]
 theorem remote_only_has_no_relay (s : KeyServer) (u : Nat) (r : ParamRequest)
     (x : ParamResponse) (h : handleRequest s u r = .accept x) (n : r.roles = .remote) :
     x.relay = none := by
@@ -191,52 +237,54 @@ theorem remote_only_has_no_relay (s : KeyServer) (u : Nat) (r : ParamRequest)
   · cases h; simp [n, Roles.hasRelay]
   · cases h
 
-@[req "REQ-24554-8.2.10.2.2.3-017" "REQ-24554-8.2.10.2.2.3-018" "REQ-24554-8.2.10.2.2.3-019"
-  "REQ-24554-8.2.10.2.2.3-020"]
+/-- Each requested role needs its own authorisation. -/
 theorem accept_needs_authorisation (s : KeyServer) (u : Nat) (r : ParamRequest)
-    (x : ParamResponse) (h : handleRequest s u r = .accept x) : s.authorised u = true := by
+    (x : ParamResponse) (h : handleRequest s u r = .accept x) :
+    (r.roles.hasRemote = true → s.remoteUe u = true) ∧
+    (r.roles.hasRelay = true → s.relayUe u = true) := by
   unfold handleRequest at h
   split at h
-  · assumption
+  · rename_i m
+    simp only [mayRequest, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at m
+    exact ⟨fun t => m.1.resolve_left (by simp [t]), fun t => m.2.resolve_left (by simp [t])⟩
   · cases h
 
-@[req "REQ-24554-8.2.12.2.2.3-001" "REQ-24554-8.2.12.2.2.3-002" "REQ-24554-8.2.12.2.2.3-003"
-  "REQ-24554-8.2.12.2.2.3-004"]
+@[req "REQ-24554-8.2.12.2.2.3-001" "REQ-24554-8.2.12.2.2.3-002"]
 theorem unauthorised_request_rejected (s : KeyServer) (u : Nat) (r : ParamRequest)
-    (h : s.authorised u = false) :
+    (h : mayRequest s u r.roles = false) :
     handleRequest s u r = .reject r.transaction causeUeAuthorization := by
   simp [handleRequest, h]
 
-@[req "REQ-24554-8.2.12.2.2.3-005" "REQ-24554-8.2.12.2.2.3-006" "REQ-24554-8.2.12.2.2.3-007"
-  "REQ-24554-8.2.12.2.2.3-008"]
+@[req "REQ-24554-8.2.12.2.2.3-003" "REQ-24554-8.2.12.2.2.3-004" "REQ-24554-8.2.12.2.2.3-008"
+  "REQ-24554-8.2.12.2.2.3-019"]
 theorem remote_parameters_cover_plmns (s : KeyServer) (u : Nat) (r : ParamRequest)
     (x : ParamResponse) (h : handleRequest s u r = .accept x)
     (role : r.roles.hasRemote = true) (v : r.visitedPlmns.isEmpty = false) :
-    x.remote.map (·.plmn) = r.visitedPlmns := by
+    x.remote.map (·.plmn) = r.visitedPlmns ∧ ∀ p ∈ x.remote, p.expiry = s.expiry := by
   unfold handleRequest at h
   split at h
   · cases h
     simp [v, parametersFor, Function.comp_def]
   · cases h
 
-@[req "REQ-24554-8.2.12.2.2.3-009" "REQ-24554-8.2.12.2.2.3-010" "REQ-24554-8.2.12.2.2.3-011"
-  "REQ-24554-8.2.12.2.2.3-012"]
+@[req "REQ-24554-8.2.12.2.2.3-011" "REQ-24554-8.2.12.2.2.3-012" "REQ-24554-8.2.10.2.2.3-011"
+  "REQ-24554-8.2.10.2.2.3-012"]
 theorem relay_gets_parameters (s : KeyServer) (u : Nat) (r : ParamRequest)
     (x : ParamResponse) (h : handleRequest s u r = .accept x)
-    (role : r.roles.hasRelay = true) : x.relay = some (parametersFor s u r.model) := by
+    (role : r.roles.hasRelay = true) :
+    x.relay = some (parametersFor s (s.relayRsc u r.rsc) s.ownPlmn r.rsc r.model) := by
   unfold handleRequest at h
   split at h
   · cases h; simp
   · cases h
 
-@[req "REQ-24554-8.2.12.2.2.3-013" "REQ-24554-8.2.12.2.2.3-014" "REQ-24554-8.2.12.2.2.3-015"
-  "REQ-24554-8.2.12.2.2.3-016"]
-theorem both_models_when_unspecified (s : KeyServer) (p : Nat) :
-    (parametersFor s p none).modelA = s.keys p .modelA ∧
-    (parametersFor s p none).modelB = s.keys p .modelB := ⟨rfl, rfl⟩
+@[req "REQ-24554-8.2.12.2.2.3-005" "REQ-24554-8.2.12.2.2.3-006" "REQ-24554-8.2.12.2.2.3-013"
+  "REQ-24554-8.2.12.2.2.3-014"]
+theorem both_models_when_unspecified (s : KeyServer) (p c : Nat) :
+    (parametersFor s true p c none).modelA = s.keys p c .modelA ∧
+    (parametersFor s true p c none).modelB = s.keys p c .modelB := by simp [parametersFor]
 
-@[req "REQ-24554-8.2.12.2.2.3-017" "REQ-24554-8.2.12.2.2.3-018" "REQ-24554-8.2.12.2.2.3-019"
-  "REQ-24554-8.2.12.2.2.3-020"]
+@[req "REQ-24554-8.2.10.2.2.3-019" "REQ-24554-8.2.10.2.2.3-020" "REQ-24554-8.2.12.2.2.3-020"]
 theorem potential_plmns_when_unnamed (s : KeyServer) (u : Nat) (r : ParamRequest)
     (x : ParamResponse) (h : handleRequest s u r = .accept x)
     (role : r.roles.hasRemote = true) (v : r.visitedPlmns = []) :
@@ -251,27 +299,58 @@ structure UeKeys where
   pending : Option Nat := none
   remote : List RoleParameters := []
   relay : Option RoleParameters := none
+  remotePolicy : Option (List UInt8) := none
+  relayPolicy : Option (List UInt8) := none
+  /-- T5094 (user plane) or T5078 (control plane), with its value. -/
+  remoteTimer : Option Nat := none
+  /-- T5095 (user plane, AMB-2455412) or T5079 (control plane). -/
+  relayTimer : Option Nat := none
   clock : Nat := 0
   maxOffset : Nat := 0
   deriving Repr, DecidableEq
 
-/-- A matching response stores the parameters, starts their timers and sets the ProSe
-clock. -/
+/-- A matching response stores what it contains, starts the expiry timers and sets the
+ProSe clock; what it does not contain is kept. -/
 @[req "REQ-24554-8.2.10.2.2.4-001" "REQ-24554-8.2.10.2.2.4-002" "REQ-24554-8.2.10.2.2.4-003"
   "REQ-24554-8.2.10.2.2.4-004"]
 def onParamAccept (u : UeKeys) (x : ParamResponse) : UeKeys :=
   if u.pending = some x.transaction then
-    { pending := none, remote := x.remote, relay := x.relay, clock := x.currentTime,
-      maxOffset := x.maxOffset }
+    { pending := none,
+      remote := if x.remote.isEmpty then u.remote else x.remote,
+      relay := x.relay.or u.relay,
+      remotePolicy := (x.remote.findSome? (·.policies)).or u.remotePolicy,
+      relayPolicy := (x.relay.bind (·.policies)).or u.relayPolicy,
+      remoteTimer := (x.remote.map (·.expiry)).min?.or u.remoteTimer,
+      relayTimer := (x.relay.map (·.expiry)).or u.relayTimer,
+      clock := x.currentTime, maxOffset := x.maxOffset }
   else u
 
-@[req "REQ-24554-8.2.10.2.2.4-005" "REQ-24554-8.2.12.2.2.4-001" "REQ-24554-8.2.12.2.2.4-002"
-  "REQ-24554-8.2.12.2.2.4-003"]
-theorem accept_stores (u : UeKeys) (x : ParamResponse) (h : u.pending = some x.transaction) :
+@[req "REQ-24554-8.2.10.2.2.4-005" "REQ-24554-8.2.12.2.2.4-001" "REQ-24554-8.2.12.2.2.4-005"]
+theorem accept_stores (u : UeKeys) (x : ParamResponse) (h : u.pending = some x.transaction)
+    (r : x.remote.isEmpty = false) :
     (onParamAccept u x).clock = x.currentTime ∧ (onParamAccept u x).remote = x.remote ∧
-    (onParamAccept u x).relay = x.relay := by simp [onParamAccept, h]
+    (onParamAccept u x).maxOffset = x.maxOffset := by
+  simp [onParamAccept, h, r]
 
-@[req "REQ-24554-8.2.12.2.2.4-004" "REQ-24554-8.2.12.2.2.4-005"]
+@[req "REQ-24554-8.2.12.2.2.4-003" "REQ-24554-8.2.12.2.2.4-004"]
+theorem accept_stores_relay (u : UeKeys) (x : ParamResponse) (p : RoleParameters)
+    (h : u.pending = some x.transaction) (r : x.relay = some p) :
+    (onParamAccept u x).relay = some p ∧ (onParamAccept u x).relayTimer = some p.expiry := by
+  simp [onParamAccept, h, r]
+
+/-- A relay-only answer does not erase what the UE holds as a remote UE. -/
+theorem absent_role_kept (u : UeKeys) (x : ParamResponse) (r : x.remote = []) :
+    (onParamAccept u x).remote = u.remote ∧ (onParamAccept u x).remoteTimer = u.remoteTimer := by
+  unfold onParamAccept
+  split <;> simp [r]
+
+@[req "REQ-24554-8.2.12.2.2.4-002"]
+theorem remote_policy_kept_or_replaced (u : UeKeys) (x : ParamResponse)
+    (h : u.pending = some x.transaction) :
+    (onParamAccept u x).remotePolicy =
+      (x.remote.findSome? (·.policies)).or u.remotePolicy := by
+  simp [onParamAccept, h]
+
 theorem unmatched_accept_ignored (u : UeKeys) (x : ParamResponse)
     (h : u.pending ≠ some x.transaction) : onParamAccept u x = u := by simp [onParamAccept, h]
 
@@ -365,20 +444,69 @@ structure KeyResponse where
   gpi : Option (List UInt8)
   deriving Repr, DecidableEq
 
-@[req "REQ-24554-8.2.10.2.4.3-001" "REQ-24554-8.2.10.2.4.3-002" "REQ-24554-8.2.10.2.4.3-003"
-  "REQ-24554-8.2.10.2.4.3-004"]
 def answerKey (r : KeyRequest) (prukId : Nat) (knrp nonce2 gpi : List UInt8)
     (newPruk : Bool) : KeyResponse :=
   { transaction := r.transaction, prukId, knrp, nonce2,
     gpi := if r.resync.isSome || newPruk then some gpi else none }
 
-@[req "REQ-24554-8.2.10.2.4.3-005" "REQ-24554-8.2.10.2.4.3-006" "REQ-24554-8.2.10.2.4.4-001"]
 theorem resync_gets_gpi (r : KeyRequest) (i : Nat) (k n g : List UInt8)
     (h : r.resync.isSome = true) : (answerKey r i k n g false).gpi = some g := by
   simp [answerKey, h]
 
-@[req "REQ-24554-8.2.10.2.4.5-001" "REQ-24554-8.2.10.2.4.5-002" "REQ-24554-8.2.10.2.4.5-003"]
-def rejectKey (r : KeyRequest) (cause : Nat) : Nat × Nat := (r.transaction, cause)
+/-- What the 5G PKMF allocates when it accepts a key request. -/
+structure KeyMaterial where
+  prukId : Nat
+  knrp : List UInt8
+  nonce2 : List UInt8
+  gpi : List UInt8
+  newPruk : Bool := false
+  deriving Repr, DecidableEq
+
+inductive KeyAnswer where
+  | accept (r : KeyResponse)
+  | reject (transaction cause : Nat)
+  deriving Repr, DecidableEq
+
+/-- The request of the relay is accepted if the relay may serve the code and the remote UE,
+identified from the SUCI, the UP-PRUK ID or the AUTS, may use it. -/
+@[req "REQ-24554-8.2.10.2.4.3-001" "REQ-24554-8.2.10.2.4.3-002" "REQ-24554-8.2.10.2.4.3-003"
+  "REQ-24554-8.2.10.2.4.3-004"]
+def handleKey (s : KeyServer) (relay : Nat) (identify : KeyRequest → Option Nat)
+    (m : KeyMaterial) (r : KeyRequest) : KeyAnswer :=
+  if s.relayRsc relay r.rsc && (identify r).any (s.remoteRsc · r.rsc) then
+    .accept (answerKey r m.prukId m.knrp m.nonce2 m.gpi m.newPruk)
+  else .reject r.transaction causeUeAuthorization
+
+@[req "REQ-24554-8.2.10.2.4.3-005" "REQ-24554-8.2.10.2.4.3-006"]
+theorem accepted_key (s : KeyServer) (u : Nat) (f : KeyRequest → Option Nat) (m : KeyMaterial)
+    (r : KeyRequest) (x : KeyResponse) (h : handleKey s u f m r = .accept x) :
+    s.relayRsc u r.rsc = true ∧ (f r).any (s.remoteRsc · r.rsc) = true ∧
+    x.transaction = r.transaction ∧ (r.resync.isSome = true → x.gpi = some m.gpi) := by
+  unfold handleKey at h
+  split at h
+  · rename_i c
+    cases h
+    simp only [Bool.and_eq_true] at c
+    exact ⟨c.1, c.2, rfl, fun t => by simp [answerKey, t]⟩
+  · cases h
+
+@[req "REQ-24554-8.2.10.2.4.5-001" "REQ-24554-8.2.10.2.4.5-002"]
+theorem unknown_remote_rejected (s : KeyServer) (u : Nat) (f : KeyRequest → Option Nat)
+    (m : KeyMaterial) (r : KeyRequest) (h : f r = none) :
+    handleKey s u f m r = .reject r.transaction causeUeAuthorization := by
+  simp [handleKey, h]
+
+inductive KeyOutcome where
+  | use (r : KeyResponse)
+  | rejected
+  | ignored
+  deriving Repr, DecidableEq
+
+/-- The relay takes the answer to its pending transaction only. -/
+@[req "REQ-24554-8.2.10.2.4.4-001" "REQ-24554-8.2.10.2.4.5-003"]
+def onKeyAnswer (pending : Option Nat) : KeyAnswer → KeyOutcome
+  | .accept x => if pending = some x.transaction then .use x else .ignored
+  | .reject t _ => if pending = some t then .rejected else .ignored
 
 /-! ## Abnormal cases -/
 

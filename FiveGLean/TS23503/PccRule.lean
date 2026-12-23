@@ -284,7 +284,7 @@ def steeringControl (r : Rule) : Bool × Bool :=
 
 /-- The AF influence adds, per DNAI, the steering policy or N6 information, and the rest of
 the information of TS 23.501 and TS 23.548. -/
-@[req "REQ-23503-6.3.1-053" "REQ-23503-6.3.1-054" "REQ-23503-6.3.1-055" "REQ-23503-6.3.1-056"]
+@[req "REQ-23503-6.3.1-053" "REQ-23503-6.3.1-054" "REQ-23503-6.3.1-056"]
 def influenceDnais (i : AfInfluence) : List Nat := i.dnais.map (·.1)
 
 /-- The common EAS address, the FQDNs used for EAS discovery, the NEF of the UEs of a
@@ -295,7 +295,7 @@ def correlated (i : AfInfluence) : Bool :=
 
 /-- The transport mode goes with the MPQUIC functionalities only; see clause 6.1.3.20 for
 the indicators and thresholds of the steering modes. -/
-@[req "REQ-23503-6.3.1-013" "REQ-23503-6.3.1-061" "REQ-23503-6.3.1-070" "REQ-23503-6.3.1-071"]
+@[req "REQ-23503-6.3.1-013" "REQ-23503-6.3.1-070" "REQ-23503-6.3.1-071"]
 def transportModeValid (r : Rule) : Bool :=
   r.transportMode.isNone || r.steering.any Atsss.transportModeApplies
 

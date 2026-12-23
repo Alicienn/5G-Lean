@@ -33,7 +33,7 @@ def signallingInstall (installed : List String) (flows : List Filter) (name : St
 
 /-- The PCEF answers with an RA-Answer, starts the bearer procedure if needed, and takes the AF
 address from the rules to monitor it. -/
-@[req "REQ-29212-4.5.18-005" "REQ-29212-4.5.18-006" "REQ-29212-4.5.18-009"]
+@[req "REQ-29212-4.5.18-005" "REQ-29212-4.5.18-006"]
 def afAddresses (rules : List SignallingRule) : List Nat :=
   rules.flatMap (fun r => (r.rule.filters.getD []).filterMap (·.remoteAddr))
 
@@ -44,7 +44,7 @@ def signallingRemove (names : List String) : Delivery × List RuleOp :=
 
 /-- A P-CSCF restoration request makes the PCRF send `PCSCF-Restoration-Indication` 0, which the
 PCEF acknowledges, then runs the procedure of TS 23.380 on the IMS connection. -/
-@[req "REQ-29212-4.5.18-010" "REQ-29212-4.5.18-011"]
+@[req "REQ-29212-4.5.18-010" "REQ-29212-4.5.18-011" "REQ-29212-4.5.18-009"]
 def pcscfRestoration (requested : Bool) : Option (Delivery × Nat) :=
   if requested then some (.raRequest, 0) else none
 

@@ -291,8 +291,7 @@ theorem pfdUpdate_refused (s : Store (List String)) (a : String) (p old : List S
   simp [pfdUpdateApplication, h]
 
 /-- The full replacement of the PFDs of one application, and a partial update of it. -/
-@[req "REQ-29122-4.4.10-022", req "REQ-29122-4.4.10-023", req "REQ-29122-4.4.10-024",
-  req "REQ-29122-4.4.10-025"]
+@[req "REQ-29122-4.4.10-022", req "REQ-29122-4.4.10-023", req "REQ-29122-4.4.10-025"]
 def pfdApplicationContent (replacement : Bool) (old fresh : List String) : List String :=
   if replacement then fresh else old ++ fresh.filter fun p => !old.contains p
 

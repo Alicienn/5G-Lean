@@ -35,6 +35,7 @@ import FiveGLean.TS24554.DiscoveryPc5
 import FiveGLean.TS24554.DiscoveryGroup
 import FiveGLean.TS24554.DiscoveryResources
 import FiveGLean.TS24554.RelayDiscovery
+import FiveGLean.TS24554.RelayExchange
 import FiveGLean.TS24554.RelayProcedures
 import FiveGLean.TS24554.RelaySecurity
 import FiveGLean.TS24554.RelaySwitching
@@ -43,10 +44,12 @@ import FiveGLean.TS24554.U2UProcedures
 import FiveGLean.TS24554.U2USecurity
 import FiveGLean.TS24554.U2UServer
 import FiveGLean.TS24554.MultiHopAnnounce
+import FiveGLean.TS24554.MultiHopChain
 import FiveGLean.TS24554.MultiHopSolicit
 import FiveGLean.TS24554.MultiHopProcedures
 import FiveGLean.TS24554.MultiHopU2UDiscovery
 import FiveGLean.TS24554.MultiHopRouting
 import FiveGLean.TS24554.ListItems
 import FiveGLean.TS24554.Xml
+import FiveGLean.TS24554.TwoUe
 import FiveGLean.TS24554.Tests

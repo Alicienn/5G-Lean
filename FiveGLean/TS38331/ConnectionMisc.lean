@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 38.331 clauses 5.3 and 5.4: paging, counter check, reject and release
+
+The parts of the connection control procedures that the state machine of
+`UE` leaves out: paging reception, the counter check answer, the details of
+`RRCReject`, and the conditions around release.
+-/
+
+namespace FiveGLean.TS38331.ConnMisc
+
+open FiveGLean.Spec
+
+/-! ## The connection in general (5.3.1) -/
+
+/-- Before AS security, the UE may be configured to measure, but reports only
+after it. -/
+@[req "REQ-38331-5.3.1.1-001"]
+def maySendReport (configured securityActivated : Bool) : Bool := configured && securityActivated
+
+inductive Redirect where
+  | nr (frequency : Nat)
+  | eutra (frequency : Nat)
+  deriving Repr, DecidableEq
+
+/-- The release may send the UE to an NR frequency or an E-UTRA carrier. -/
+@[req "REQ-38331-5.3.1.1-004"]
+def redirectTarget (r : Option Redirect) (camped : Nat) : Nat :=
+  match r with
+  | some (.nr f) => f
+  | some (.eutra f) => f
+  | none => camped
+
+/-- Ways the network avoids reusing a key stream when an RB identity comes
+back. -/
+@[req "REQ-38331-5.3.1.2-001"]
+def noKeyStreamReuse (newIdentity newKey wentThroughIdle : Bool) : Bool :=
+  newIdentity || newKey || wentThroughIdle
+
+/-- In NR-DC an `sk-Counter` may be given without any secondary key DRB, so
+that SRB3 can be set up. -/
+@[req "REQ-38331-5.3.1.2-002"]
+def skCounterAllowed (nrDc scgConfigured : Bool) (_secondaryDrbs : Nat) : Bool :=
+  nrDc && scgConfigured
+
+theorem sk_counter_without_drb (n : Nat) : skCounterAllowed true true n = true := rfl
+
+/-! ## Paging (5.3.2) -/
+
+structure PagingRecord where
+  ueIdentity : Nat
+  accessType : Bool := false
+  mtSdt : Bool := false
+  deriving Repr, DecidableEq
+
+structure Paging where
+  records : List PagingRecord := []
+  groups : List Nat := []
+  deriving Repr, DecidableEq
+
+/-- One record for each paged UE, and group identities for the multicast
+sessions. -/
+@[req "REQ-38331-5.3.2.2-001" "REQ-38331-5.3.2.2-002"]
+def paging (ues sessions : List Nat) : Paging :=
+  ⟨ues.map fun u => { ueIdentity := u }, sessions⟩
+
+theorem every_paged_ue_has_a_record (ues s : List Nat) (u : Nat) (h : u ∈ ues) :
+    ∃ r ∈ (paging ues s).records, r.ueIdentity = u :=
+  ⟨{ ueIdentity := u }, List.mem_map.mpr ⟨u, h, rfl⟩, rfl⟩
+
+structure ToUpper where
+  ueIdentity : Nat
+  accessType : Bool
+  cause : Option Nat
+  deriving Repr, DecidableEq
+
+/-- An idle UE forwards the records matching its identity to the upper layers,
+with the paging cause where they support it. -/
+@[req "REQ-38331-5.3.2.3-001" "REQ-38331-5.3.2.3-002" "REQ-38331-5.3.2.3-003"]
+def onPagingIdle (own : Nat) (causeSupported : Bool) (cause : Option Nat) (p : Paging) :
+    List ToUpper :=
+  (p.records.filter (·.ueIdentity == own)).map fun r =>
+    ⟨r.ueIdentity, r.accessType, if causeSupported then cause else none⟩
+
+theorem only_own_records_forwarded (own : Nat) (c : Bool) (k : Option Nat) (p : Paging) :
+    ∀ u ∈ onPagingIdle own c k p, u.ueIdentity = own := by
+  intro u hu
+  obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hu
+  simpa using (List.mem_filter.mp hr).2
+
+/-! ## Counter check (5.3.6) -/
+
+structure Drb where
+  id : Nat
+  txNext : Option Nat := none
+  rxNext : Option Nat := none
+  deriving Repr, DecidableEq
+
+structure CountInfo where
+  id : Nat
+  uplink : Nat
+  downlink : Nat
+  deriving Repr, DecidableEq
+
+/-- The last COUNT used in a direction, 0 for the unused direction of a
+uni-directional bearer. -/
+@[req "REQ-38331-5.3.6.3-002"]
+def lastCount (next : Option Nat) : Nat := next.elim 0 (· - 1)
+
+/-- A COUNT with the given most significant bits (above 7 bits) and zero
+below. -/
+@[req "REQ-38331-5.3.6.3-005"]
+def countFromMsb (msb : Nat) : Nat := msb * 128
+
+/-- The answer: the established DRBs whose identity was not listed or whose
+most significant bits differ, then the listed ones not established. -/
+@[req "REQ-38331-5.3.6.3-001" "REQ-38331-5.3.6.3-003" "REQ-38331-5.3.6.3-004"
+  "REQ-38331-5.3.6.3-006"]
+def counterCheckResponse (established : List Drb) (asked : List (Nat × Nat × Nat)) :
+    List CountInfo :=
+  let mine := established.filter fun d =>
+    match asked.find? (·.1 == d.id) with
+    | none => true
+    | some (_, ul, dl) => lastCount d.txNext / 128 != ul || lastCount d.rxNext / 128 != dl
+  mine.map (fun d => ⟨d.id, lastCount d.txNext, lastCount d.rxNext⟩)
+    ++ (asked.filter fun a => !established.any (·.id == a.1)).map
+      fun a => ⟨a.1, countFromMsb a.2.1, countFromMsb a.2.2⟩
+
+theorem unknown_drb_echoed (est : List Drb) (asked : List (Nat × Nat × Nat)) (a : Nat × Nat × Nat)
+    (h : a ∈ asked) (hn : est.any (·.id == a.1) = false) :
+    (⟨a.1, countFromMsb a.2.1, countFromMsb a.2.2⟩ : CountInfo)
+      ∈ counterCheckResponse est asked := by
+  refine List.mem_append.mpr (Or.inr (List.mem_map.mpr ⟨a, List.mem_filter.mpr ⟨h, ?_⟩, rfl⟩))
+  rw [hn]
+  rfl
+
+#guard counterCheckResponse [⟨1, some 130, some 1⟩] [(1, 1, 0)] = []
+#guard counterCheckResponse [⟨1, some 130, some 1⟩] [(1, 0, 0)] = [⟨1, 129, 0⟩]
+
+/-! ## Reject (5.3.15) -/
+
+inductive Request where
+  | setup
+  | resume (sdt : Bool)
+  deriving Repr, DecidableEq
+
+/-- What `RRCReject` does to the radio bearers of an SDT resume. -/
+@[req "REQ-38331-5.3.15.2-013" "REQ-38331-5.3.15.2-015" "REQ-38331-5.3.15.2-016"
+  "REQ-38331-5.3.15.2-017"]
+def sdtBearerActions (srbs drbs : List Nat) : List (String × Nat) :=
+  srbs.flatMap (fun s => [("discard PDCP SDUs", s), ("re-establish RLC", s)])
+    ++ drbs.flatMap (fun d => [("suspend PDCP", d), ("re-establish RLC", d)])
+    ++ (srbs ++ drbs).map (("suspend", ·))
+
+/-- The RLC entity of each signalling bearer of the SDT is re-established. -/
+@[req "REQ-38331-5.3.15.2-014"]
+theorem sdt_signalling_rlc_reestablished (srbs drbs : List Nat) (s : Nat) (h : s ∈ srbs) :
+    ("re-establish RLC", s) ∈ sdtBearerActions srbs drbs := by
+  unfold sdtBearerActions
+  refine List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl ?_)))
+  exact List.mem_flatMap.mpr ⟨s, h, by simp⟩
+
+@[req "REQ-38331-5.3.15.2-004"]
+def stopT319a (_running sdtOngoing : Bool) : Bool := !sdtOngoing
+
+/-- An inactive UE keeps monitoring paging while T302 runs. -/
+@[req "REQ-38331-5.3.15.2-019"]
+def monitorsPaging (inactive _t302Running : Bool) : Bool := inactive
+
+theorem t302_does_not_stop_paging (i a b : Bool) : monitorsPaging i a = monitorsPaging i b := rfl
+
+/-! ## Release (5.3.7.1, 5.3.8, 5.3.9) -/
+
+inductive LinkFailureReaction where
+  | reestablish
+  | toIdleOther
+  deriving Repr, DecidableEq
+
+/-- Re-establishment needs AS security, SRB2 and a DRB or multicast MRB (SRB2
+alone on IAB and NCR nodes); without security the UE goes idle. -/
+@[req "REQ-38331-5.3.7.1-001" "REQ-38331-5.3.7.1-002"]
+def onFailure (security srb2 drbOrMrb iabOrNcr : Bool) : Option LinkFailureReaction :=
+  if !security then some .toIdleOther
+  else if srb2 && (drbOrMrb || iabOrNcr) then some .reestablish
+  else none
+
+theorem no_reestablishment_without_security (a b c : Bool) :
+    onFailure false a b c = some .toIdleOther := rfl
+
+/-- The actions of `RRCRelease` wait 60 ms, or for the acknowledgement. -/
+@[req "REQ-38331-5.3.8.3-002"]
+def releaseActionTime (received : Nat) (acked : Option Nat) : Nat :=
+  acked.elim (received + 60) (min (received + 60))
+
+theorem release_delayed_at_most_60 (r : Nat) (a : Option Nat) : releaseActionTime r a ≤ r + 60 := by
+  cases a with
+  | none => exact Nat.le_refl _
+  | some a => exact Nat.min_le_left _ _
+
+/-- Without dedicated priorities, those of system information apply. -/
+@[req "REQ-38331-5.3.8.4-001" "REQ-38331-5.3.8.4-002"]
+def priorities (dedicated : Option (List (Nat × Nat))) (broadcast : List (Nat × Nat)) :
+    List (Nat × Nat) :=
+  dedicated.getD broadcast
+
+/-- The data inactivity timer sends a connected UE to idle with 'RRC
+connection failure'. -/
+@[req "REQ-38331-5.3.8.5-001" "REQ-38331-5.3.8.5-002"]
+def onDataInactivityExpiry (connected : Bool) : Option String :=
+  if connected then some "RRC connection failure" else none
+
+/-- A release asked for by the upper layers is never used to save power. -/
+@[req "REQ-38331-5.3.9.2-001"]
+def releaseRequestAllowed (forPowerSaving : Bool) : Bool := !forPowerSaving
+
+/-- When T346g expires the UE goes to idle with release cause 'other'. -/
+@[req "REQ-38331-5.3.8.6-001" "REQ-38331-5.3.8.6-002"]
+def onT346gExpiry (expired : Bool) : Option String := if expired then some "other" else none
+
+/-- The PCell is barred if the upper layers say so. -/
+@[req "REQ-38331-5.3.9.1-001" "REQ-38331-5.3.9.2-002" "REQ-38331-5.3.9.2-003"
+  "REQ-38331-5.3.9.2-004"]
+def onUpperRelease (barPCell : Bool) (pcell : Nat) : String × Option Nat :=
+  ("other", if barPCell then some pcell else none)
+
+/-- After a PCell change, barring checks wait for the SIB1 of the target. -/
+@[req "REQ-38331-5.3.14.1-001"]
+def mayCheckBarring (pcellChanged targetSib1Acquired : Bool) : Bool :=
+  !pcellChanged || targetSib1Acquired
+
+/-! ## Handover into NR (5.4.2) and reconfiguration in general (5.3.5) -/
+
+/-- The configuration applied before the handover message: the default L1
+values (but for what SIB1 gives) and the default MAC cell group. -/
+@[req "REQ-38331-5.4.2.3-001" "REQ-38331-5.4.2.3-002" "REQ-38331-5.4.2.3-003"
+  "REQ-38331-5.4.2.3-004"]
+def handoverToNr (sib1Values defaults : List (Nat × Nat)) : List String × List (Nat × Nat) :=
+  (["apply default MAC Cell Group configuration", "perform reconfiguration"],
+    sib1Values ++ defaults.filter fun d => !sib1Values.any (·.1 == d.1))
+
+/-- A connected UE may be reconfigured, and get NAS messages along the way. -/
+@[req "REQ-38331-5.3.5.1-001" "REQ-38331-5.3.5.2-001" "REQ-38331-5.3.5.18.1-004"]
+def reconfigurationContents (connected : Bool) (nas : List Nat) (ltm : Option Nat) :
+    Option (List Nat × Option Nat) :=
+  if connected then some (nas, ltm) else none
+
+end FiveGLean.TS38331.ConnMisc

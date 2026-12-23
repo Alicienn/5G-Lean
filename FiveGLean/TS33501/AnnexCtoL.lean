@@ -164,7 +164,7 @@ theorem nea0_identity (d : List Bool) : applyKeystream (nea0Keystream d.length) 
     simpa [applyKeystream, nea0Keystream, List.replicate_succ] using ih
 
 /-- Deciphering applies the same keystream again. -/
-@[req "REQ-33501-D.2.1.1-001" "REQ-33501-D.2.1.1-002" "REQ-33501-D.2.1.1-003"]
+@[req "REQ-33501-D.2.1.1-002" "REQ-33501-D.2.1.1-003"]
 theorem applyKeystream_twice (k d : List Bool) (h : d.length ≤ k.length) :
     applyKeystream k (applyKeystream k d) = d := by
   induction d generalizing k with
@@ -189,7 +189,7 @@ def nia0Allowed (dataBearer unauthenticatedEmergency : Bool) : Bool :=
 
 theorem nia0_never_on_drb (e : Bool) : nia0Allowed true e = false := rfl
 
-@[req "REQ-33501-D.3.1.1-001"]
+@[req "REQ-33501-D.3.1.1-001" "REQ-33501-D.2.1.1-001"]
 def directionBit (downlink : Bool) : Nat := if downlink then 1 else 0
 
 /-! ## EAP identities (annex F) -/
@@ -241,13 +241,35 @@ theorem srvcc_sends_derived_key (d : Octets → Nat → Octets) (k : Octets) (n 
 @[req "REQ-33501-J.1.2-004" "REQ-33501-J.1.2-005"]
 def srvccCountBits (downlink : Nat) : Nat := downlink % 16
 
+/-- The UE estimates the downlink COUNT from the 4 low bits in the handover command:
+the first value above its stored COUNT with those bits. -/
+def ueSrvccEstimate (stored lsb : Nat) : Nat :=
+  if stored < stored - stored % 16 + lsb then stored - stored % 16 + lsb
+  else stored - stored % 16 + lsb + 16
+
 /-- The UE estimates the COUNT and derives the same keys, identified by eKSI. -/
 @[req "REQ-33501-J.1.2-006" "REQ-33501-J.1.2-007" "REQ-33501-J.1.2-008" "REQ-33501-J.1.2-009"]
-def ueSrvcc (derive : Octets → Nat → Octets) (kamfKey : Octets) (estimate eksi : Nat) :
-    Nat × Octets := (eksi, derive kamfKey estimate)
+def ueSrvcc (derive : Octets → Nat → Octets) (kamfKey : Octets) (stored lsb eksi : Nat) :
+    Nat × Octets := (eksi, derive kamfKey (ueSrvccEstimate stored lsb))
 
-theorem srvcc_agreement (d : Octets → Nat → Octets) (k c : Octets) (n i : Nat) :
-    (ueSrvcc d k n i).2 = (amfSrvcc d k n i c).kasme := rfl
+/-- The 4 bits are enough while the AMF's COUNT is ahead of the UE's stored one by 1 to 16. -/
+theorem ueSrvccEstimate_correct (s d : Nat) (h1 : s < d) (h2 : d ≤ s + 16) :
+    ueSrvccEstimate s (srvccCountBits d) = d := by
+  unfold ueSrvccEstimate srvccCountBits
+  split <;> omega
+
+/-- UE and AMF derive the same K_ASME_SRVCC inside that window. -/
+theorem srvcc_agreement (derive : Octets → Nat → Octets) (k c : Octets) (s d i : Nat)
+    (h1 : s < d) (h2 : d ≤ s + 16) :
+    (ueSrvcc derive k s (srvccCountBits d) i).2 = (amfSrvcc derive k d i c).kasme := by
+  simp [ueSrvcc, amfSrvcc, ueSrvccEstimate_correct s d h1 h2]
+
+/-- Outside that window the UE derives a key the AMF did not use: the estimate never
+exceeds the stored COUNT by more than 16. -/
+theorem srvcc_wrong_outside_window (s : Nat) :
+    ueSrvccEstimate s (srvccCountBits (s + 17)) ≠ s + 17 := by
+  unfold ueSrvccEstimate srvccCountBits
+  split <;> omega
 
 /-! ## 5G LAN and time sensitive communication (annexes K and L) -/
 

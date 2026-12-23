@@ -280,7 +280,7 @@ def groupCongested (signallingRate limit : Nat) (oam : Bool) : Bool :=
 def apnGroupCongested (s : CongestionStats) (l : CongestionLimits) : Bool := apnCongested s l
 
 /-- High priority access and emergency services are not subject to NAS congestion control. -/
-@[req "REQ-23401-4.3.7.4.2.1-016" "REQ-23401-4.3.7.4.2.1-017"]
+@[req "REQ-23401-4.3.7.4.2.1-017"]
 def congestionApplies (highPriority emergency : Bool) : Bool := !highPriority && !emergency
 
 theorem no_congestion_control_for_emergency (h : Bool) : congestionApplies h true = false := by
@@ -312,6 +312,7 @@ def sessionReject (deactivate : Bool) (apn : String) (until_ : Nat) :
 
 /-- The MME keeps a back-off time per UE and APN, rejects further requests until it expires and
 clears it before sending a request itself. -/
+@[req "REQ-23401-4.3.7.4.2.4-003"]
 def mmeStore (store : List BackoffTimer) (t : BackoffTimer) : List BackoffTimer :=
   t :: store.filter (·.apn != t.apn)
 
@@ -377,7 +378,7 @@ def storeMmBackoff (hasContext lowPriority : Bool) (until_ : Nat) : Option Nat :
 @[req "REQ-23401-4.3.7.4.2.3-005"]
 def keepSubscriberData (secondsSinceReject hold : Nat) : Bool := decide (secondsSinceReject < hold)
 
-@[req "REQ-23401-4.3.7.4.2.4-001" "REQ-23401-4.3.7.4.2.4-002" "REQ-23401-4.3.7.4.2.4-003"]
+@[req "REQ-23401-4.3.7.4.2.4-001" "REQ-23401-4.3.7.4.2.4-002"]
 def generalMmReject (overloaded lowPriority hasContext : Bool) (until_ : Nat) :
     Option (Option Nat) :=
   if overloaded then some (storeMmBackoff hasContext lowPriority until_) else none

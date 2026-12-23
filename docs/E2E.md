@@ -61,9 +61,99 @@ COMPLETE the UE ignores the retransmissions and the AMF ends the procedure by ab
 
 The radio link may also lose the PDU SESSION ESTABLISHMENT REQUEST. The T3580 handling of the
 TS 24.501 abnormal cases (`Est.Abn`) then retransmits it: up to four losses the session is
-established (`session_loss_sound`), with five the UE gives up (`session_loss_five`). No other message
-is lost in this model and no other retransmission timer is run; in particular a lost ESTABLISHMENT
-ACCEPT is not covered, since it travels in an RRC reconfiguration.
+established (`session_loss_sound`), with five the UE gives up (`session_loss_five`).
+
+A lost REGISTRATION REQUEST is repaired by the UE's TS 24.501 handler: T3510 expires, T3511 restarts
+the registration, and after the fifth failure T3502 does (`request_loss_sound`, seven losses). The
+UE timers expire only when the links are quiet.
+
+The radio link may also lose the RRC reconfiguration that carries the ESTABLISHMENT ACCEPT. The
+NG-RAN node then reports the setup as failed, the SMF applies the abnormal case of clause 6.4.1.7
+(accept not forwarded) and rejects the request with cause #26: every run ends with the session either
+on every node or on none (`accept_loss_sound`). The node's supervision is an assumption of this model,
+taken to be shorter than T3580. No other message is lost in this model and no other retransmission
+timer is run.
+
+### Lost handover messages
+
+`FiveGLean/E2E/HandoverLoss.lean` runs both handovers with one message lost. The source NG-RAN node's
+supervision timers expire only once the links are quiet, so they are taken to be longer than any
+delivery.
+
+- Xn: a lost HANDOVER REQUEST or REQUEST ACKNOWLEDGE is repaired by `TXnRELOCprep` and HANDOVER
+  CANCEL; a lost UE CONTEXT RELEASE by `TXnRELOCoverall` and a release request to the AMF
+  (`xn_loss_sound`).
+- N2: a lost message of the preparation (REQUIRED, REQUEST, REQUEST ACKNOWLEDGE, COMMAND) is
+  repaired by `TNGRELOCprep` and HANDOVER CANCEL; the AMF releases the target and the SMF drops the
+  prepared path (`n2_loss_sound`).
+
+Every run ends with the handover completed, or abandoned with the source still serving the UE and
+nothing left at the target. What the AMF does toward the target and the SMF after a cancellation is
+modelled as a release and an SM context update; the AMF machine of TS 38.413 runs only the
+connection with the source there. Losses of the RRC messages, the status transfers, the path switch
+and the N2 release are not covered.
+
+### A lossy N4
+
+PFCP runs over UDP, so N4 is the core interface that really loses messages. `FiveGLean/E2E/PfcpLoss.lean`
+gives the SMF the reliable delivery of TS 29.244 clause 6.4: the request is kept until its response
+arrives and is retransmitted on `T1`, up to `N1` = 3 times. With up to three lost N4 messages, the
+session setup and both handovers complete on every run (`n4_session_sound`, `n4_xn_sound`,
+`n4_n2_sound`); with four the SMF gives up and notifies its application layer
+(`n4_session_gives_up`). The model assumes that the UPF answers a retransmitted request like the
+first one.
+
+NGAP and XnAP run over SCTP and the service based interfaces over TCP, which repeat lost packets
+themselves. The losses of NGAP and XnAP messages in the handover scenarios therefore stand for a peer
+that does not answer, which is what the supervision timers of the source node guard against. Losses on
+the service based interfaces are not modelled.
+
+## Release of a PDU session
+
+`FiveGLean/E2E/Release.lean` releases the established session, on a request of the UE or on a decision
+of the SMF, with the 5GSM release machines of TS 24.501 (T3582, T3592) and the NGAP resource release
+of TS 38.413.
+
+- With up to two lost radio messages every run ends with the session, the tunnels and the SM context
+  gone from every node (`ue_release_sound`, `network_release_sound`).
+- With a UE that never answers, the SMF gives up after the fifth expiry of T3592 and the network
+  holds nothing of the session (`mute_ue_sound`). The UE still believes the session active until it
+  is reachable again.
+
+The order matters: if the radio resources are released before the N4 session, the UPF still sends
+downlink packets to a node without a tunnel. The model therefore releases N4 first and sends the
+command once the UPF has answered, as TS 23.502 clause 4.3.4 orders it. The RRC messages of the
+reconfiguration and the registration that follows an abandoned release are not modelled; the PCF
+association is added in `E2E/Policy.lean` (below).
+
+## Deregistration
+
+`FiveGLean/E2E/Dereg.lean` runs the UE-initiated deregistration of a UE with a PDU session, with the
+TS 24.501 handlers of clause 5.5.2.2. The AMF has the SMF release the session (N4 first) before it
+answers and releases the UE context. With up to two lost radio messages (`dereg_sound`), and with
+"switch off" (`switch_off_sound`), nothing of the UE is left on any node. The network-initiated
+deregistration is in `FiveGLean/E2E/DeregNetwork.lean`; a release crossed with a handover is not
+covered. Policy associations are added in `E2E/Policy.lean` (below).
+
+In the network-initiated deregistration (T3522) every run with up to two lost radio messages releases
+everything of the UE (`DeregNetwork.dereg_sound`), and with a UE that never answers the network holds
+nothing of it after the fifth expiry (`DeregNetwork.mute_sound`).
+
+## Policy associations
+
+`E2E/Policy.lean` puts a PCF next to the scenarios. The SMF creates the SM policy association
+(TS 29.512, `pcfCreate`, `pcfDelete`) when its session context appears and deletes it when the
+context goes; the AMF does the same with the AM policy association (TS 29.507, `Lifecycle.step`)
+for the registration. The exchanges with the PCF have their own ordered links and interleave with
+the network, so a release can overtake a creation in flight, and the consumer then deletes the
+association when the answer arrives. For the session establishment, both releases (two lost radio
+messages) and both deregistrations (one lost radio message, a smaller bound because of the size of
+the state space), every run ends with one association for each thing that still exists and none
+otherwise.
+
+Abstractions: procedures do not wait for the PCF, so the policy decision has no effect on the
+network; the SBI links lose nothing; PCF-initiated updates and terminations are not composed; the
+switch off deregistration and the silent UE are not composed with the PCF.
 
 ## What is reused and what is abstracted
 

@@ -237,6 +237,15 @@ def flowInformation : IeDef := { type := 92, layout := [flags 0x07, sized 2] }
 @[req "REQ-29244-8.2.61-002" "REQ-29244-8.2.61-003"]
 def flowDirection (v : Nat) : Nat := if v ≤ 3 then v else 0
 
+/-- The Flow Direction values a sender uses; the others are spare. -/
+@[req "REQ-29244-8.2.61-005"]
+def flowDirectionSendable (v : Nat) : Bool := v ≤ 3
+
+theorem flowDirection_of_unsendable (v : Nat) (h : flowDirectionSendable v = false) :
+    flowDirection v = 0 := by
+  simp only [flowDirectionSendable, decide_eq_false_iff_not] at h
+  simp [flowDirection, h]
+
 /-! ## 8.2.62 UE IP Address -/
 
 /-- UE IP Address. Fields: flags (V6, V4, S/D, IPv6D, CHV4, CHV6, IP6PL), IPv4,

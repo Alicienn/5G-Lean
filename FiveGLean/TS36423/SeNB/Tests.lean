@@ -39,4 +39,21 @@ def additionRun : SeNbUe × List SeNbAction :=
 #guard acceptableWhileModifying true false false false
 #guard !acceptableWhileModifying true false false true
 
+-- No E-RAB can be admitted: the addition is rejected, not acknowledged.
+#guard match handleAddition { ciphering := [1, 0], admits := fun _ => false }
+    { erabs := [{ id := 1 }], ciphering := [1], securityKey := 0 } with
+  | .error .noRadioResources => true
+  | _ => false
+
+-- A modification that only changes the security algorithms is not rejected.
+#guard modificationRejection { ciphering := [1, 0] } { ciphering := some [1] } == none
+
+-- After a reconfigured modification the SeNB initiated modification is confirmed again.
+#guard ((((({} : MeNbUe).step (.request .modification)).1.step (.ack 1 [])).1.step
+  .reconfigurationDone).1.step (.required true false [])).2 == [.confirm]
+
+-- After the release a late acknowledgement is ignored.
+#guard ((((({} : MeNbUe).step (.request .addition)).1.step .startRelease).1.step
+  (.ack 1 [1])).2 == [])
+
 end FiveGLean.TS36423.SeNB

@@ -72,8 +72,11 @@ structure HssRecord where
   forbiddenRats : List String := []
   /-- Core Network Restrictions forbid access to EPC. -/
   epcRestricted : Bool := false
-  /-- Operator determined barring of roaming. -/
-  roamingBarred : Option OdbBit := none
+  /-- Operator determined barring of roaming itself. -/
+  roamingBarred : Bool := false
+  /-- ODB categories of the subscriber that the HSS only enforces through a node supporting
+  them: a node without the feature is refused roaming. -/
+  odbCategories : List OdbBit := []
   camelSgsnData : Bool := false
   urrpMme : Bool := false
   urrpSgsn : Bool := false
@@ -138,11 +141,11 @@ def ulrCheck (r : HssRecord) (u : Ulr) : Option (ResultCode × Option ErrorDiagn
   else if unknownEps r u then some (.unknownEpsSubscription, some (epsDiagnostic r.gprsData.isSome))
   else if u.ratType ∈ r.forbiddenRats then some (.ratNotAllowed, none)
   else if r.epcRestricted then some (.unknownEpsSubscription, none)
-  else match r.roamingBarred with
-    | some o =>
-      -- The diagnostic only reports a category the node does not support; never for barring of
-      -- roaming itself.
-      some (.roamingNotAllowed, if o ∈ u.supportedOdb then none else odbDiagnostic o)
+  else if r.roamingBarred then some (.roamingNotAllowed, none)
+  else match r.odbCategories.find? (· ∉ u.supportedOdb) with
+    -- The diagnostic only reports a category the node does not support; never barring of
+    -- roaming itself.
+    | some o => some (.roamingNotAllowed, odbDiagnostic o)
     | none =>
       if u.interface == .s6d && u.camelCapable && r.sgsnCamelSupported && r.camelSgsnData then
         some (.camelSubscriptionPresent, none)
@@ -181,8 +184,8 @@ def storedImei (imei : String) : String := (imei.take 14).toString
 /-- Record updates common to both interfaces: new terminal information and SRVCC capability
 (forgotten when absent), URRP cleared by the node that registers, dynamic PDN GW data replaced
 by the list of active APNs. -/
-@[req "REQ-29272-5.2.1.1.3-035" "REQ-29272-5.2.1.1.3-036" "REQ-29272-5.2.1.1.3-025"
-  "REQ-29272-5.2.1.1.3-033"]
+@[req "REQ-29272-5.2.1.1.3-035" "REQ-29272-5.2.1.1.3-036"
+  "REQ-29272-5.2.1.1.3-025"]
 def recordAfterCommon (r : HssRecord) (u : Ulr) : HssRecord :=
   { r with
     terminalInfo := (u.terminalInfo.map storedImei).or r.terminalInfo
@@ -254,7 +257,8 @@ theorem updateLocation_success_iff (r : HssRecord) (u : Ulr) :
 /-- An accepted update has a subscription, an allowed RAT, EPC access and no roaming bar. -/
 theorem ulrCheck_none (r : HssRecord) (u : Ulr) (h : ulrCheck r u = none) :
     r.anySubscription = true ∧ unknownEps r u = false ∧ u.ratType ∉ r.forbiddenRats ∧
-      r.epcRestricted = false ∧ r.roamingBarred = none := by
+      r.epcRestricted = false ∧ r.roamingBarred = false ∧
+      ∀ o ∈ r.odbCategories, o ∈ u.supportedOdb := by
   unfold ulrCheck at h
   repeat' split at h
   all_goals simp_all
@@ -490,12 +494,27 @@ theorem ulrCheck_rat (r : HssRecord) (u : Ulr) (h1 : r.anySubscription = true)
     ulrCheck r u = some (.ratNotAllowed, none) := by
   simp [ulrCheck, h1, h2, h3]
 
-/-- ODB roaming bar gives DIAMETER_ERROR_ROAMING_NOT_ALLOWED. -/
-@[req "REQ-29272-5.2.1.1.3-011" "REQ-29272-5.2.1.1.3-012" "REQ-29272-5.2.1.1.3-013"]
-theorem ulrCheck_barred (r : HssRecord) (u : Ulr) (o : OdbBit) (h1 : r.anySubscription = true)
+/-- Barring of roaming gives DIAMETER_ERROR_ROAMING_NOT_ALLOWED without Error-Diagnostic. -/
+@[req "REQ-29272-5.2.1.1.3-011" "REQ-29272-5.2.1.1.3-013"]
+theorem ulrCheck_barred (r : HssRecord) (u : Ulr) (h1 : r.anySubscription = true)
     (h2 : unknownEps r u = false) (h3 : u.ratType ∉ r.forbiddenRats) (h4 : r.epcRestricted = false)
-    (h5 : r.roamingBarred = some o) :
-    ∃ d, ulrCheck r u = some (.roamingNotAllowed, d) := by
+    (h5 : r.roamingBarred = true) : ulrCheck r u = some (.roamingNotAllowed, none) := by
   simp [ulrCheck, h1, h2, h3, h4, h5]
+
+/-- A node lacking an ODB category of the subscriber is refused, and the diagnostic names a
+category it does not support. -/
+@[req "REQ-29272-5.2.1.1.3-012"]
+theorem ulrCheck_unsupportedOdb (r : HssRecord) (u : Ulr) (o : OdbBit)
+    (h1 : r.anySubscription = true) (h2 : unknownEps r u = false) (h3 : u.ratType ∉ r.forbiddenRats)
+    (h4 : r.epcRestricted = false) (h5 : r.roamingBarred = false) (h6 : o ∈ r.odbCategories)
+    (h7 : o ∉ u.supportedOdb) :
+    ∃ c ∈ r.odbCategories, c ∉ u.supportedOdb ∧
+      ulrCheck r u = some (.roamingNotAllowed, odbDiagnostic c) := by
+  cases hf : r.odbCategories.find? (· ∉ u.supportedOdb) with
+  | none => exact absurd (List.find?_eq_none.mp hf o h6) (by simp [h7])
+  | some c =>
+    refine ⟨c, List.mem_of_find?_eq_some hf, by simpa using List.find?_some hf, ?_⟩
+    simp only [ulrCheck, h1, h2, h3, h4, h5, hf]
+    simp
 
 end FiveGLean.TS29272

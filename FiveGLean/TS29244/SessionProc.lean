@@ -122,6 +122,9 @@ def PfcpSessCause.isSuccess : PfcpSessCause → Bool
   | .requestAccepted => true
   | _ => false
 
+/-- Cause "No established PFCP Association" (value 72). -/
+def noAssociationCause : PfcpSessCause := .requestRejected 72
+
 /-- Optional feature set advertised during PFCP Association Setup and Update. -/
 structure SessFeatures where
   /-- Enhanced PFCP Association Release (`EPFAR`, clause 5.18). -/
@@ -162,6 +165,9 @@ inductive RuleKind where
   | mar
   deriving DecidableEq, Repr
 
+/-- A rule reference. A Rule ID identifies a rule only among the rules of its type. -/
+abbrev RuleKey := RuleKind × RuleId
+
 /-- A single PFCP rule within a session context. -/
 structure PfcpRule where
   /-- Rule identifier unique within the session. -/
@@ -170,11 +176,14 @@ structure PfcpRule where
   kind : RuleKind
   /-- Optional PDI (present for PDR rules). -/
   pdi : Option Pdi := none
-  /-- IDs of other rules referenced by this rule (e.g. FAR/URR/QER refs in a PDR). -/
-  refs : List RuleId := []
+  /-- Other rules referenced by this rule (e.g. the FAR, QERs and URRs of a PDR). -/
+  refs : List RuleKey := []
   /-- Rule parameters payload. -/
   payload : List UInt8 := []
   deriving DecidableEq, Repr
+
+/-- The type and Rule ID of a rule, which identify it inside its session. -/
+def PfcpRule.key (r : PfcpRule) : RuleKey := (r.kind, r.ruleId)
 
 /-- Usage Report payload carried in Session Deletion Response or Session Report Request. -/
 structure UsageReport where
@@ -206,11 +215,14 @@ structure SessionReportInfo where
 
 /-- PFCP Session Retention Information IE for CP-initiated re-association. -/
 structure SessionRetentionInfo where
-  /-- Retain all existing sessions if `true`. -/
-  retainAll : Bool := false
-  /-- Specific SEIDs requested to be retained when `retainAll = false`. -/
-  retainedSeids : List Seid := []
+  /-- CP PFCP Entity IP Address IEs: the sessions of these CP entities are kept. Without any
+  such IE all the sessions are kept. -/
+  cpEntityIps : List EntityAddr := []
   deriving DecidableEq, Repr
+
+/-- Whether the retention information covers the CP PFCP entity `ip`. -/
+def SessionRetentionInfo.covers (ri : SessionRetentionInfo) (ip : EntityAddr) : Bool :=
+  ri.cpEntityIps.isEmpty || ri.cpEntityIps.contains ip
 
 /-- Stored state for an established PFCP association. -/
 structure SessionAssocRecord where
@@ -295,6 +307,24 @@ structure PendingRequest where
   failed : Bool := false
   deriving DecidableEq, Repr
 
+/-- A single rule operation inside a PFCP Session Modification Request. -/
+inductive RuleUpdateOp where
+  /-- Create a new rule. -/
+  | create (rule : PfcpRule)
+  /-- Update an existing rule (carrying only changed/added/deleted information;
+  for PDR PDI updates, a complete PDI must be supplied). -/
+  | update (kind : RuleKind) (ruleId : RuleId) (newPdi : Option Pdi := none)
+      (newRefs : Option (List RuleKey) := none) (newPayload : Option (List UInt8) := none)
+  /-- Remove an existing rule identified by its type and Rule ID. -/
+  | remove (kind : RuleKind) (ruleId : RuleId)
+  deriving DecidableEq, Repr
+
+/-- The rule a `RuleUpdateOp` targets. -/
+def RuleUpdateOp.key : RuleUpdateOp → RuleKey
+  | .create r => r.key
+  | .update kind id _ _ _ => (kind, id)
+  | .remove kind id => (kind, id)
+
 /-- State machine state for a CP or UP PFCP node covering clauses 6.2.6–6.2.9 and 6.3–6.5. -/
 structure SessionProcState where
   /-- Local Node ID. -/
@@ -357,6 +387,11 @@ structure SessionProcState where
   pendingAssocReleases : List NodeId := []
   /-- Log of local session deletions/retentions tracked on CP after release/PSDBU. -/
   deletedSessionsLog : List Seid := []
+  /-- Rule operations of the CP requests that wait for their response, keyed by CP SEID and
+  sequence number. -/
+  pendingOps : List ((Seid × SeqNum) × List RuleUpdateOp) := []
+  /-- Usage reports the CP function has received, with the CP SEID of their session. -/
+  collectedUsageReports : List (Seid × UsageReport) := []
   deriving DecidableEq, Repr
 
 /-! ## Basic helpers on `SessionProcState` and association lists -/
@@ -512,7 +547,6 @@ theorem seidsUniquePerAssoc_of_nodup (sessions : List (Seid × SessionContext))
 /-! ## Clause 6.2.6: PFCP Association Setup Procedure -/
 
 /-- PFCP Association Setup Request message (CP- or UP-initiated). -/
-@[req "REQ-29244-6.2.6.1-001" "REQ-29244-6.2.6.1-002"]
 structure AssocSetupReqMsg where
   /-- PFCP header (node-related, `seid = none`). -/
   header : Header
@@ -536,6 +570,8 @@ structure AssocSetupReqMsg where
   operatorCaps : Option OperatorUpfCaps := none
   /-- Optional supported Packet Inspection functionalities (UP-initiated setup). -/
   packetInspection : Option PacketInspectionFunc := none
+  /-- SMF Set ID of a CP function that uses MPAS. -/
+  smfSetId : Option SmfSetId := none
   deriving DecidableEq, Repr
 
 /-- PFCP Association Setup Response message. -/
@@ -611,7 +647,8 @@ def buildCpAssocSetupReq (s : SessionProcState) (retentionInfo : Option SessionR
      nodeId := s.nodeId
      recoveryTimestamp := s.recoveryTimestamp
      features := s.features
-     retentionInfo := retentionInfo }, s')
+     retentionInfo := retentionInfo
+     smfSetId := if s.features.mpas then s.smfSetId else none }, s')
 
 /-- CP-initiated Association Setup Request optionally carries Session Retention Information. -/
 @[req "REQ-29244-6.2.6.2.1-005"]
@@ -662,23 +699,32 @@ theorem buildUpAssocSetupReq_uupsi_caps_pi (s : SessionProcState) (targetCp : No
   · cases h
   · cases h; exact ⟨rfl, rfl, rfl⟩
 
-/-- Retain or delete existing sessions belonging to `peer` during association re-setup. -/
+/-- Whether the retention information of an Association Setup keeps a session: it does when the
+IP address of the CP F-SEID of the session is covered. -/
+def keptByRetention (retention : Option SessionRetentionInfo) (cpIp : Option EntityAddr) : Bool :=
+  match retention with
+  | none => false
+  | some ri => ri.cpEntityIps.isEmpty || cpIp.any ri.cpEntityIps.contains
+
+/-- Retain or delete existing sessions belonging to `peer` during association re-setup.
+The second component tells whether a session of the peer was retained. -/
 def filterSessionsForRetention (sessions : List (Seid × SessionContext))
     (peer : NodeId) (retention : Option SessionRetentionInfo) :
     List (Seid × SessionContext) × Bool :=
-  match retention with
-  | none =>
-    (sessions.filter (fun p => p.2.peer != peer), false)
-  | some ri =>
-    let keep (p : Seid × SessionContext) : Bool :=
-      if p.2.peer != peer then true
-      else ri.retainAll || ri.retainedSeids.contains p.1
-    let retained := sessions.filter keep
-    let hadRetained := sessions.any (fun p =>
-      p.2.peer == peer && (ri.retainAll || ri.retainedSeids.contains p.1))
-    (retained, hadRetained)
+  let cpIp (p : Seid × SessionContext) := p.2.remoteFseid.map (·.entityIp)
+  (sessions.filter (fun p => p.2.peer != peer || keptByRetention retention (cpIp p)),
+    sessions.any (fun p => p.2.peer == peer && keptByRetention retention (cpIp p)))
+
+/-- Delete the sessions `keep` rejects, and forget their pending requests. -/
+def SessionProcState.dropSessions (s : SessionProcState)
+    (keep : Seid × SessionContext → Bool) : SessionProcState :=
+  let gone := (s.sessions.filter (fun p => !keep p)).map Prod.fst
+  { s with
+    sessions := s.sessions.filter keep
+    pendingOps := s.pendingOps.filter (fun p => !gone.contains p.1.1) }
 
 /-- UP function handling of a CP-initiated PFCP Association Setup Request. -/
+@[req "REQ-29244-6.2.6.1-001"]
 def handleUpAssocSetupReq (s : SessionProcState) (peerIp : EntityAddr)
     (req : AssocSetupReqMsg) (rejectCause : Option PfcpSessCause := none) :
     SessionProcState × AssocSetupOutcome :=
@@ -710,6 +756,7 @@ def handleUpAssocSetupReq (s : SessionProcState) (peerIp : EntityAddr)
         peerEntities := [peerIp]
         recoveryTimestamp := req.recoveryTimestamp
         peerFeatures := req.features
+        smfSetId := req.smfSetId
         established := true
       }
       let s' : SessionProcState := {
@@ -733,10 +780,14 @@ def handleUpAssocSetupReq (s : SessionProcState) (peerIp : EntityAddr)
       }
       (s', .setupResponse resp)
 
-/-- CP function handling of a PFCP Association Setup Response to its own request. -/
+/-- CP function handling of a PFCP Association Setup Response to its own request, which asked
+to retain the sessions `retention` covers. The UP function has deleted the other sessions of an
+association it overwrote, so the CP function deletes them too: all of them unless the PSREI
+flag says some were retained. -/
 @[req "REQ-29244-6.2.6.2.1-006"]
 def handleCpAssocSetupResp (s : SessionProcState) (upIp : EntityAddr)
-    (resp : AssocSetupRespMsg) : SessionProcState :=
+    (resp : AssocSetupRespMsg) (retention : Option SessionRetentionInfo := none) :
+    SessionProcState :=
   if resp.cause.isSuccess then
     let rec' : SessionAssocRecord := {
       peer := resp.nodeId
@@ -750,7 +801,10 @@ def handleCpAssocSetupResp (s : SessionProcState) (upIp : EntityAddr)
       isIpups := resp.uupsi
       established := true
     }
-    { s with
+    let s1 := s.dropSessions fun p =>
+      p.2.peer != resp.nodeId ||
+        (resp.psrei && keptByRetention retention (some p.2.localFseid.entityIp))
+    { s1 with
       associations := assocSet s.associations resp.nodeId rec'
       drainingPeers := s.drainingPeers.filter (· != resp.nodeId) }
   else s
@@ -788,8 +842,12 @@ def handleCpAssocSetupReq (s : SessionProcState) (upIp : EntityAddr)
         isIpups := req.uupsi
         established := true
       }
+      let restarted := match assocLookup s.associations req.nodeId with
+        | some a => a.recoveryTimestamp != req.recoveryTimestamp
+        | none => false
+      let s1 := s.dropSessions fun p => p.2.peer != req.nodeId || !restarted
       let s' : SessionProcState := {
-        s with
+        s1 with
         associations := assocSet s.associations req.nodeId rec'
         drainingPeers := s.drainingPeers.filter (· != req.nodeId)
       }
@@ -805,7 +863,6 @@ def handleCpAssocSetupReq (s : SessionProcState) (upIp : EntityAddr)
 /-! ## Clause 6.2.7: PFCP Association Update Procedure -/
 
 /-- PFCP Association Update Request message (CP- or UP-initiated). -/
-@[req "REQ-29244-6.2.7.1-001" "REQ-29244-6.2.7.1-002"]
 structure AssocUpdateReqMsg where
   /-- PFCP header (node-related, `seid = none`). -/
   header : Header
@@ -870,7 +927,8 @@ def buildCpAssocUpdateReq (s : SessionProcState) (upPeer : NodeId)
 
 /-- Build a UP-initiated PFCP Association Update Request (for feature changes,
 graceful release request, EPFAR release preparation start, or URSS). -/
-@[req "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002" "REQ-29244-6.2.7.3.1-003"]
+@[req "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002" "REQ-29244-6.2.7.3.1-003"
+  "REQ-29244-6.2.7.1-002"]
 def buildUpAssocUpdateReq (s : SessionProcState) (cpPeer : NodeId)
     (requestRelease : Bool := false)
     (gracefulReleasePeriod : Option Nat := none)
@@ -996,7 +1054,6 @@ def handleCpAssocUpdateReq (s : SessionProcState) (req : AssocUpdateReqMsg) :
 /-! ## Clause 6.2.8: PFCP Association Release Procedure -/
 
 /-- PFCP Association Release Request message. -/
-@[req "REQ-29244-6.2.8.1-001" "REQ-29244-6.2.8.1-002"]
 structure AssocReleaseReqMsg where
   /-- PFCP header (node-related, `seid = none`). -/
   header : Header
@@ -1033,6 +1090,19 @@ def shouldPreserveSessionsOnRelease (s : SessionProcState) (releasedPeer : NodeI
   | none => false
   | some a => hasOtherSmfSetAssoc s releasedPeer a
 
+/-- Another established association of the SMF set of `releasedPeer`, under MPAS. -/
+def smfSetSuccessor (s : SessionProcState) (releasedPeer : NodeId) : Option NodeId :=
+  match assocLookup s.associations releasedPeer with
+  | none => none
+  | some r =>
+    if !(s.features.mpas && r.peerFeatures.mpas) then none
+    else
+      match r.smfSetId with
+      | none => none
+      | some setId =>
+        (s.associations.find? fun (p : NodeId × SessionAssocRecord) =>
+          p.1 != releasedPeer && p.2.established && p.2.smfSetId == some setId).map Prod.fst
+
 /-- List sessions that should be deleted beforehand to collect final usage reports
 when required by operator policy prior to Association Release. -/
 @[req "REQ-29244-6.2.8.1-003"]
@@ -1049,22 +1119,21 @@ def buildCpAssocReleaseReq (s : SessionProcState) : AssocReleaseReqMsg × Sessio
   ({ header := hdr, nodeId := s.nodeId }, s')
 
 /-- UP function handling of a PFCP Association Release Request.
-Always replies with a successful cause, deletes the association, and deletes
-its sessions unless MPAS is active and another SMF-set association remains. -/
+Always replies with a successful cause and deletes the association. Its sessions are deleted,
+unless MPAS is active and another association of the SMF set remains: that SMF then takes them
+over, so that they are deleted with the last association of the set. -/
 @[req "REQ-29244-6.2.8.1-004" "REQ-29244-6.2.8.3-001"
   "REQ-29244-6.2.8.3-002" "REQ-29244-6.2.8.3-003"]
 def handleUpAssocReleaseReq (s : SessionProcState) (req : AssocReleaseReqMsg) :
     SessionProcState × AssocReleaseRespMsg :=
   let hdr := buildMatchedResponseHeader msgTypeAssocReleaseResp none req.header
-  let preserve := shouldPreserveSessionsOnRelease s req.nodeId
-  let sessions' :=
-    if preserve then s.sessions
-    else s.sessions.filter (fun p => p.2.peer != req.nodeId)
-  let s' : SessionProcState := {
-    s with
-    associations := assocErase s.associations req.nodeId
-    sessions := sessions'
-  }
+  let s1 :=
+    match smfSetSuccessor s req.nodeId with
+    | some next =>
+      { s with sessions := s.sessions.map fun (p : Seid × SessionContext) =>
+          if p.2.peer == req.nodeId then (p.1, { p.2 with peer := next }) else p }
+    | none => s.dropSessions fun p => p.2.peer != req.nodeId
+  let s' : SessionProcState := { s1 with associations := assocErase s.associations req.nodeId }
   (s', { header := hdr, cause := .requestAccepted, nodeId := s.nodeId })
 
 /-- CP function handling of a PFCP Association Release Response.
@@ -1075,19 +1144,16 @@ def handleCpAssocReleaseResp (s : SessionProcState) (resp : AssocReleaseRespMsg)
     SessionProcState :=
   if !resp.cause.isSuccess then s
   else
-    let preserve := shouldPreserveSessionsOnRelease s resp.nodeId
-    let sessions' :=
-      if preserve then s.sessions
-      else s.sessions.filter (fun p => p.2.peer != resp.nodeId)
-    { s with
+    let s1 :=
+      if shouldPreserveSessionsOnRelease s resp.nodeId then s
+      else s.dropSessions fun p => p.2.peer != resp.nodeId
+    { s1 with
       associations := assocErase s.associations resp.nodeId
-      sessions := sessions'
       drainingPeers := s.drainingPeers.filter (· != resp.nodeId) }
 
 /-! ## Clause 6.2.9: PFCP Node Report Procedure -/
 
 /-- PFCP Node Report Request message sent by the UP function. -/
-@[req "REQ-29244-6.2.9.1-001" "REQ-29244-6.2.9.2-001" "REQ-29244-6.2.9.2-002"]
 structure NodeReportReqMsg where
   /-- PFCP header (node-related, `seid = none`). -/
   header : Header
@@ -1120,11 +1186,14 @@ def buildUpNodeReportReq (s : SessionProcState) (report : NodeReportInfo) :
 def handleCpNodeReportReq (s : SessionProcState) (req : NodeReportReqMsg) :
     SessionProcState × NodeReportRespMsg :=
   let hdr := buildMatchedResponseHeader msgTypeNodeReportResp none req.header
-  let s' : SessionProcState := {
-    s with
-    receivedNodeReports := (req.nodeId, req.report) :: s.receivedNodeReports
-  }
-  (s', { header := hdr, cause := .requestAccepted, nodeId := s.nodeId })
+  match assocLookup s.associations req.nodeId with
+  | none => (s, { header := hdr, cause := noAssociationCause, nodeId := s.nodeId })
+  | some _ =>
+    let s' : SessionProcState := {
+      s with
+      receivedNodeReports := (req.nodeId, req.report) :: s.receivedNodeReports
+    }
+    (s', { header := hdr, cause := .requestAccepted, nodeId := s.nodeId })
 
 /-- UP function handling of a PFCP Node Report Response message. -/
 @[req "REQ-29244-6.2.9.2-003"]
@@ -1136,10 +1205,170 @@ def handleUpNodeReportResp (s : SessionProcState) (resp : NodeReportRespMsg) :
   else
     (s, false)
 
+/-! ## Rules of a session: references, operations and admission -/
+
+/-- Every rule that `r` references is one of `rules`. -/
+def PfcpRule.resolves (rules : List PfcpRule) (r : PfcpRule) : Bool :=
+  r.refs.all fun k => rules.any (fun x => x.key == k)
+
+/-- A PDR has a PDI, at most one FAR and at most one MAR, and any number of QERs and URRs. -/
+@[req "REQ-29244-5.2.1-002" "REQ-29244-5.2.1-046"
+  "REQ-29244-5.2.1-047" "REQ-29244-5.2.1-048"]
+def PfcpRule.shaped (r : PfcpRule) : Bool :=
+  r.kind != .pdr ||
+    (r.pdi.isSome && decide ((r.refs.filter (·.1 == .far)).length ≤ 1) &&
+      decide ((r.refs.filter (·.1 == .mar)).length ≤ 1))
+
+/-- The rules of one session: a type and Rule ID names one rule, no reference is left without
+its rule, and every PDR is well formed. -/
+@[req "REQ-29244-5.2.1-034"]
+def rulesConsistent (rules : List PfcpRule) : Bool :=
+  decide (rules.map PfcpRule.key).Nodup && rules.all (PfcpRule.resolves rules) &&
+    rules.all PfcpRule.shaped
+
+/-- Remove the references to `removed` rules from every rule. -/
+@[req "REQ-29244-6.3.3.2-003" "REQ-29244-6.3.3.3-006"]
+def removeRuleRefs (rules : List PfcpRule) (removed : List RuleKey) : List PfcpRule :=
+  rules.map fun r => { r with refs := r.refs.filter (fun k => !removed.contains k) }
+
+/-- Apply one `RuleUpdateOp` to a list of rules, returning `none` if the operation
+is invalid (updating or removing a non-existing rule, or creating an already
+existing rule). An update changes only the information it carries. -/
+@[req "REQ-29244-6.3.3.2-005"]
+def applyRuleOp (rules : List PfcpRule) (op : RuleUpdateOp) : Option (List PfcpRule) :=
+  match op with
+  | .create r =>
+    if rules.any (fun x => x.key == r.key) then none
+    else some (r :: rules)
+  | .update kind id newPdi newRefs newPayload =>
+    if !rules.any (fun x => x.key == (kind, id)) then none
+    else
+      some (rules.map fun r =>
+        if r.key == (kind, id) then
+          { r with
+            pdi := newPdi.orElse (fun _ => r.pdi)
+            refs := newRefs.getD r.refs
+            payload := newPayload.getD r.payload }
+        else r)
+  | .remove kind id =>
+    if !rules.any (fun x => x.key == (kind, id)) then none
+    else some (removeRuleRefs (rules.filter (fun r => r.key != (kind, id))) [(kind, id)])
+
+/-- Apply the operations in order. The second component lists those that could not be applied. -/
+def runOps : List PfcpRule → List RuleUpdateOp → List PfcpRule × List RuleUpdateOp
+  | rules, [] => (rules, [])
+  | rules, op :: ops =>
+    match applyRuleOp rules op with
+    | some next => runOps next ops
+    | none => ((runOps rules ops).1, op :: (runOps rules ops).2)
+
+/-- The operations whose rule is not among the failed ones. -/
+def keptOps (ops : List RuleUpdateOp) (failed : List RuleKey) : List RuleUpdateOp :=
+  ops.filter fun o => !failed.contains o.key
+
+/-- The rules after the operations on all rules but the failed ones. The UP function and, on
+receipt of the response, the CP function both compute their rules this way. -/
+def mirrorOps (rules : List PfcpRule) (ops : List RuleUpdateOp) (failed : List RuleKey) :
+    List PfcpRule :=
+  (runOps rules (keptOps ops failed)).1
+
+/-- The operations that cannot be applied, or that leave their rule with a dangling
+reference, once the `failed` rules are left out. -/
+def newFailures (rules : List PfcpRule) (ops : List RuleUpdateOp) (failed : List RuleKey) :
+    List RuleUpdateOp :=
+  (keptOps ops failed).filter fun o =>
+    (runOps rules (keptOps ops failed)).2.contains o ||
+      (mirrorOps rules ops failed).any fun r =>
+        r.key == o.key && !r.resolves (mirrorOps rules ops failed)
+
+theorem keptOps_length_lt (rules : List PfcpRule) (ops : List RuleUpdateOp)
+    (failed : List RuleKey) (h : (newFailures rules ops failed).isEmpty = false) :
+    (keptOps ops (failed ++ (newFailures rules ops failed).map RuleUpdateOp.key)).length <
+      (keptOps ops failed).length := by
+  obtain ⟨x, hx⟩ : ∃ x, x ∈ newFailures rules ops failed := by
+    cases hn : newFailures rules ops failed with
+    | nil => simp [hn] at h
+    | cons a l => exact ⟨a, List.mem_cons_self ..⟩
+  have hmem : x ∈ keptOps ops failed := (List.mem_filter.mp hx).1
+  have heq : keptOps ops (failed ++ (newFailures rules ops failed).map RuleUpdateOp.key) =
+      (keptOps ops failed).filter
+        (fun o => !((newFailures rules ops failed).map RuleUpdateOp.key).contains o.key) := by
+    unfold keptOps
+    rw [List.filter_filter]
+    congr 1
+    funext o
+    simp [Bool.and_comm]
+  rw [heq]
+  apply List.length_filter_lt_length_iff_exists.mpr
+  refine ⟨x, hmem, ?_⟩
+  have : x.key ∈ (newFailures rules ops failed).map RuleUpdateOp.key := List.mem_map_of_mem hx
+  simp [this]
+
+/-- The rules that fail: those given in `failed`, then, until nothing else fails, those whose
+operation cannot be applied or leaves a reference to a rule that does not exist. -/
+def settle (rules : List PfcpRule) (ops : List RuleUpdateOp) (failed : List RuleKey) :
+    List RuleKey :=
+  if _h : (newFailures rules ops failed).isEmpty = true then failed
+  else settle rules ops (failed ++ (newFailures rules ops failed).map RuleUpdateOp.key)
+termination_by (keptOps ops failed).length
+decreasing_by exact keptOps_length_lt rules ops failed (by simpa using _h)
+
+/-- What a UP function does with the rule operations of a request. -/
+inductive Admission where
+  /-- All the operations are applied. -/
+  | full (rules : List PfcpRule)
+  /-- Partial success: the `failed` rules are left out. -/
+  | partly (rules : List PfcpRule) (failed : List RuleKey)
+  /-- The request is refused; `offending` caused the first error. -/
+  | refused (offending : RuleKey)
+  deriving DecidableEq, Repr
+
+/-- Admit the operations on a session with the rules `rules`; `invalid` names the rules the UP
+function cannot store. Without PSUCC one failure refuses the whole request. The result is
+never a set of rules with a dangling reference. -/
+def admitOps (psucc : Bool) (rules : List PfcpRule) (ops : List RuleUpdateOp)
+    (invalid : List RuleKey) : Admission :=
+  let failed := settle rules ops invalid
+  let out := mirrorOps rules ops failed
+  match failed with
+  | [] => if rulesConsistent out then .full out else .refused (.pdr, 0)
+  | k :: _ =>
+    if psucc && !(keptOps ops failed).isEmpty && rulesConsistent out then .partly out failed
+    else .refused k
+
+theorem admitOps_full {psucc : Bool} {rules out : List PfcpRule} {ops : List RuleUpdateOp}
+    {invalid : List RuleKey} (h : admitOps psucc rules ops invalid = .full out) :
+    out = mirrorOps rules ops [] ∧ rulesConsistent out = true := by
+  unfold admitOps at h
+  dsimp only at h
+  split at h
+  · rename_i hf
+    split at h
+    · cases h
+      rw [hf]
+      rw [hf] at *
+      exact ⟨rfl, by assumption⟩
+    · cases h
+  · split at h <;> cases h
+
+theorem admitOps_partly {psucc : Bool} {rules out : List PfcpRule} {ops : List RuleUpdateOp}
+    {invalid failed : List RuleKey}
+    (h : admitOps psucc rules ops invalid = .partly out failed) :
+    psucc = true ∧ out = mirrorOps rules ops failed ∧ rulesConsistent out = true := by
+  unfold admitOps at h
+  dsimp only at h
+  split at h
+  · split at h <;> cases h
+  · split at h
+    · rename_i hc
+      cases h
+      simp only [Bool.and_eq_true] at hc
+      exact ⟨hc.1.1, rfl, hc.2⟩
+    · cases h
+
 /-! ## Clause 6.3.2: PFCP Session Establishment Procedure -/
 
 /-- PFCP Session Establishment Request message. -/
-@[req "REQ-29244-6.3.2.1-001" "REQ-29244-6.3.2.2-001" "REQ-29244-6.3.2.2-002"]
 structure SessionEstReqMsg where
   /-- PFCP header (session-related, `seid = some 0` on wire). -/
   header : Header
@@ -1163,16 +1392,17 @@ structure SessionEstRespMsg where
   nodeId : NodeId
   /-- UP F-SEID allocated if the session was created (full or partial). -/
   upFseid : Option FSeid := none
-  /-- First offending Rule ID on failure. -/
-  offendingRuleId : Option RuleId := none
-  /-- Rule IDs accepted when partially accepted under PSUCC. -/
-  acceptedRuleIds : List RuleId := []
-  /-- Rule IDs rejected when partially accepted under PSUCC. -/
-  failedRuleIds : List RuleId := []
+  /-- First offending rule on failure. -/
+  offendingRuleId : Option RuleKey := none
+  /-- Rules accepted when partially accepted under PSUCC. -/
+  acceptedRuleIds : List RuleKey := []
+  /-- Rules rejected when partially accepted under PSUCC. -/
+  failedRuleIds : List RuleKey := []
   deriving DecidableEq, Repr
 
 /-- Build a CP-initiated PFCP Session Establishment Request, respecting association
-establishment and Graceful Release Period draining. -/
+establishment and Graceful Release Period draining. The CP function keeps the session and the
+rules it asked for until the response tells which of them the UP function has created. -/
 @[req "REQ-29244-6.3.2.1-001" "REQ-29244-6.3.2.2-001" "REQ-29244-6.3.2.2-002"]
 def buildCpSessionEstReq (s : SessionProcState) (upPeer : NodeId)
     (rules : List PfcpRule) (includeRecoveryTs : Bool := false) :
@@ -1183,122 +1413,115 @@ def buildCpSessionEstReq (s : SessionProcState) (upPeer : NodeId)
     let (seq, s2) := s1.allocSeq
     let hdr : Header := { messageType := msgTypeSessionEstReq, seid := some 0, sequence := seq }
     let rts := if includeRecoveryTs then some s.recoveryTimestamp else none
+    let ctx : SessionContext := { localFseid := cpFseid, peer := upPeer }
     some ({ header := hdr
             nodeId := s.nodeId
             cpFseid := cpFseid
             rules := rules
-            recoveryTimestamp := rts }, s2)
+            recoveryTimestamp := rts },
+      { s2 with
+        sessions := assocSet s2.sessions cpFseid.seid ctx
+        pendingOps := assocSet s2.pendingOps (cpFseid.seid, seq) (rules.map .create) })
+
+/-- Whether Partial Success is in use with the peer: both functions support it. -/
+def psuccWith (s : SessionProcState) (peer : NodeId) : Bool :=
+  match assocLookup s.associations peer with
+  | some a => mutualPsucc s a
+  | none => false
+
+/-- Store a new session in the UP function and answer with its F-SEID. -/
+def createUpSession (s : SessionProcState) (req : SessionEstReqMsg) (rules : List PfcpRule) :
+    SessionProcState × FSeid :=
+  let (upFseid, s1) := s.allocFreshSeid
+  let ctx : SessionContext := {
+    localFseid := upFseid
+    peer := req.nodeId
+    remoteFseid := some req.cpFseid
+    rules := rules
+  }
+  ({ s1 with sessions := assocSet s1.sessions upFseid.seid ctx }, upFseid)
 
 /-- UP function handling of a PFCP Session Establishment Request.
-- If all rules validate, stores them, creates the session with a fresh F-SEID,
-  and returns `requestAccepted`.
-- Otherwise, if both peers support PSUCC and at least one rule validates,
-  creates the session with the valid rules and returns `requestPartiallyAccepted`.
-- Otherwise, discards all rules, creates no session context, and returns
-  `ruleError` with the first offending Rule ID. -/
-@[req "REQ-29244-6.3.2.3-001" "REQ-29244-6.3.2.3-002" "REQ-29244-6.3.2.3-003"]
+A request from a CP function without association is refused. If all rules can be stored,
+with every reference resolved, the session is created and the cause is `requestAccepted`.
+Otherwise, if both peers support PSUCC and some rules remain, the session is created with
+them and the cause is `requestPartiallyAccepted`. Otherwise no session context is created
+and the cause is `ruleError` with the first offending Rule ID. -/
+@[req "REQ-29244-6.3.2.3-001" "REQ-29244-6.3.2.3-002" "REQ-29244-6.3.2.3-003"
+  "REQ-29244-5.8.3-002"]
 def handleUpSessionEstReq (s : SessionProcState) (validateRule : PfcpRule → Bool)
     (req : SessionEstReqMsg) : SessionProcState × SessionEstRespMsg :=
   let hdr := buildMatchedResponseHeader msgTypeSessionEstResp (some req.cpFseid.seid) req.header
-  let valid := req.rules.filter validateRule
-  let invalid := req.rules.filter (fun r => !validateRule r)
-  let psucc := match assocLookup s.associations req.nodeId with
-    | some a => mutualPsucc s a
-    | none => false
-  match invalid with
-  | [] =>
-    let (upFseid, s1) := s.allocFreshSeid
-    let ctx : SessionContext := {
-      localFseid := upFseid
-      peer := req.nodeId
-      remoteFseid := some req.cpFseid
-      rules := req.rules
-    }
-    let s2 := { s1 with sessions := assocSet s1.sessions upFseid.seid ctx }
-    (s2, { header := hdr
-           cause := .requestAccepted
-           nodeId := s.nodeId
-           upFseid := some upFseid
-           acceptedRuleIds := req.rules.map (·.ruleId) })
-  | firstBad :: _ =>
-    if psucc && !valid.isEmpty then
-      let (upFseid, s1) := s.allocFreshSeid
-      let ctx : SessionContext := {
-        localFseid := upFseid
-        peer := req.nodeId
-        remoteFseid := some req.cpFseid
-        rules := valid
-      }
-      let s2 := { s1 with sessions := assocSet s1.sessions upFseid.seid ctx }
+  match assocLookup s.associations req.nodeId with
+  | none => (s, { header := hdr, cause := noAssociationCause, nodeId := s.nodeId })
+  | some _ =>
+    let invalid := (req.rules.filter (fun r => !validateRule r)).map PfcpRule.key
+    match admitOps (psuccWith s req.nodeId) [] (req.rules.map .create) invalid with
+    | .full rules =>
+      let (s2, upFseid) := createUpSession s req rules
+      (s2, { header := hdr
+             cause := .requestAccepted
+             nodeId := s.nodeId
+             upFseid := some upFseid
+             acceptedRuleIds := rules.map PfcpRule.key })
+    | .partly rules failed =>
+      let (s2, upFseid) := createUpSession s req rules
       (s2, { header := hdr
              cause := .requestPartiallyAccepted
              nodeId := s.nodeId
              upFseid := some upFseid
-             offendingRuleId := some firstBad.ruleId
-             acceptedRuleIds := valid.map (·.ruleId)
-             failedRuleIds := invalid.map (·.ruleId) })
-    else
+             offendingRuleId := failed.head?
+             acceptedRuleIds := rules.map PfcpRule.key
+             failedRuleIds := failed })
+    | .refused k =>
       (s, { header := hdr
-            cause := .ruleError firstBad.ruleId
+            cause := .ruleError k.2
             nodeId := s.nodeId
-            offendingRuleId := some firstBad.ruleId
-            failedRuleIds := invalid.map (·.ruleId) })
+            offendingRuleId := some k
+            failedRuleIds := [k] })
 
-/-- CP function handling of a PFCP Session Establishment Response. -/
+/-- Whether the CP function takes a response with this cause as the success of its request. -/
+def cpAcceptsCause (s : SessionProcState) (peer : NodeId) : PfcpSessCause → Bool
+  | .requestAccepted => true
+  | .requestPartiallyAccepted =>
+    match assocLookup s.associations peer with
+    | some a => a.peerFeatures.psucc && s.features.psucc
+    | none => s.features.psucc
+  | _ => false
+
+/-- CP function handling of a PFCP Session Establishment Response. It must answer a pending
+request of the session. On success the CP function keeps the UP F-SEID and the rules that
+were created; otherwise it drops the session. -/
 @[req "REQ-29244-6.3.2.2-003" "REQ-29244-6.3.2.2-004"]
 def handleCpSessionEstResp (s : SessionProcState) (cpSeid : Seid)
     (resp : SessionEstRespMsg) : SessionProcState × Bool :=
-  match resp.cause with
-  | .requestAccepted =>
-    let s' := { s with continuedProcs := (cpSeid, msgTypeSessionEstResp) :: s.continuedProcs }
-    (s', true)
-  | .requestPartiallyAccepted =>
-    let cpPsucc := match assocLookup s.associations resp.nodeId with
-      | some a => a.peerFeatures.psucc && s.features.psucc
-      | none => s.features.psucc
-    if cpPsucc then
-      ({ s with continuedProcs := (cpSeid, msgTypeSessionEstResp) :: s.continuedProcs }, true)
-    else (s, false)
-  | _ => (s, false)
+  match assocLookup s.pendingOps (cpSeid, resp.header.sequence),
+      assocLookup s.sessions cpSeid with
+  | some ops, some ctx =>
+    let abandoned : SessionProcState := { s with
+      sessions := assocErase s.sessions cpSeid
+      pendingOps := assocErase s.pendingOps (cpSeid, resp.header.sequence) }
+    match cpAcceptsCause s resp.nodeId resp.cause, resp.upFseid with
+    | true, some upFseid =>
+      let ctx' := { ctx with
+        remoteFseid := some upFseid
+        rules := mirrorOps ctx.rules ops resp.failedRuleIds }
+      ({ s with
+         sessions := assocSet s.sessions cpSeid ctx'
+         pendingOps := assocErase s.pendingOps (cpSeid, resp.header.sequence)
+         continuedProcs := (cpSeid, msgTypeSessionEstResp) :: s.continuedProcs }, true)
+    | _, _ => (abandoned, false)
+  | _, _ => (s, false)
 
 /-! ## Clause 6.3.3: PFCP Session Modification Procedure -/
 
-/-- A single rule operation inside a PFCP Session Modification Request. -/
-inductive RuleUpdateOp where
-  /-- Create a new rule. -/
-  | create (rule : PfcpRule)
-  /-- Update an existing rule (carrying only changed/added/deleted information;
-  for PDR PDI updates, a complete PDI must be supplied). -/
-  | update (ruleId : RuleId) (newPdi : Option Pdi := none)
-      (newRefs : Option (List RuleId) := none) (newPayload : Option (List UInt8) := none)
-  /-- Remove an existing rule identified by Rule ID. -/
-  | remove (ruleId : RuleId)
-  deriving DecidableEq, Repr
-
-/-- Extract the target Rule ID of a `RuleUpdateOp`. -/
-def RuleUpdateOp.ruleId : RuleUpdateOp → RuleId
-  | .create r => r.ruleId
-  | .update id _ _ _ => id
-  | .remove id => id
-
 /-- Check that a modification request does not contain multiple operations
-targeting the same Rule ID. -/
+targeting the same rule. -/
 @[req "REQ-29244-6.3.3.2-006"]
 def modOpsNoDuplicateRuleIds (ops : List RuleUpdateOp) : Bool :=
-  let ids := ops.map RuleUpdateOp.ruleId
-  ids.eraseDups.length == ids.length
-
-/-- Remove references to `removedIds` from every rule's `refs` list. -/
-@[req "REQ-29244-6.3.3.2-003" "REQ-29244-6.3.3.3-006"]
-def removeRuleRefs (rules : List PfcpRule) (removedIds : List RuleId) : List PfcpRule :=
-  rules.map fun r =>
-    if r.kind == .pdr then
-      { r with refs := r.refs.filter (fun ref => !removedIds.contains ref) }
-    else r
+  decide (ops.map RuleUpdateOp.key).Nodup
 
 /-- PFCP Session Modification Request message. -/
-@[req "REQ-29244-6.3.3.1-001" "REQ-29244-6.3.3.2-001"
-  "REQ-29244-6.3.3.2-002" "REQ-29244-6.3.3.2-004"]
 structure SessionModReqMsg where
   /-- PFCP header (session-related, targeting the UP F-SEID). -/
   header : Header
@@ -1308,6 +1531,10 @@ structure SessionModReqMsg where
   ops : List RuleUpdateOp
   /-- True if every updated PDR PDI is complete (CP-side precondition). -/
   completePdiForPdrUpdates : Bool := true
+  /-- URRs whose usage the CP function queries (Query URR). -/
+  queryUrrs : List RuleId := []
+  /-- Whether the usage of all URRs is queried (QAURR flag). -/
+  queryAllUrrs : Bool := false
   deriving DecidableEq, Repr
 
 /-- PFCP Session Modification Response message. -/
@@ -1318,21 +1545,46 @@ structure SessionModRespMsg where
   cause : PfcpSessCause
   /-- UP Node ID. -/
   nodeId : NodeId
-  /-- First offending Rule ID on failure. -/
-  offendingRuleId : Option RuleId := none
-  /-- Rule IDs applied when partially accepted under PSUCC. -/
-  appliedRuleIds : List RuleId := []
-  /-- Rule IDs that failed when partially accepted under PSUCC. -/
-  failedRuleIds : List RuleId := []
+  /-- First offending rule on failure. -/
+  offendingRuleId : Option RuleKey := none
+  /-- Rules applied when partially accepted under PSUCC. -/
+  appliedRuleIds : List RuleKey := []
+  /-- Rules that failed when partially accepted under PSUCC. -/
+  failedRuleIds : List RuleKey := []
+  /-- Usage reports returned with the response. -/
+  usageReports : List UsageReport := []
   deriving DecidableEq, Repr
 
+/-- Whether the rules hold the URR `id`. -/
+def hasUrr (rules : List PfcpRule) (id : RuleId) : Bool :=
+  rules.any fun r => r.key == (.urr, id)
+
+/-- Whether a PDR of the rules is associated to the URR `id`. -/
+def pdrUsesUrr (rules : List PfcpRule) (id : RuleId) : Bool :=
+  rules.any fun r => r.kind == .pdr && r.refs.contains (.urr, id)
+
+/-- A modification removed the URR, or the last PDR associated to it. -/
+@[req "REQ-29244-7.5.5.1-037"]
+def urrReleased (before after : List PfcpRule) (id : RuleId) : Bool :=
+  (hasUrr before id && !hasUrr after id) || (pdrUsesUrr before id && !pdrUsesUrr after id)
+
+/-- Whether the UP function returns a pending usage report in the response to a modification:
+its URR is queried, or it has been released and the measurement is not null. -/
+@[req "REQ-29244-7.5.5.1-034" "REQ-29244-7.5.5.1-035" "REQ-29244-7.5.5.1-038"]
+def reportedOnModification (queryAll : Bool) (query : List RuleId)
+    (before after : List PfcpRule) (u : UsageReport) : Bool :=
+  queryAll || query.contains u.urrId || (urrReleased before after u.urrId && u.volume != 0)
+
 /-- Build a CP-initiated PFCP Session Modification Request, rejecting duplicate
-Rule ID operations and incomplete PDI updates. -/
+Rule ID operations and incomplete PDI updates. The rules of the CP function change only when
+the response accepts them. The model keeps one request at a time per session. -/
 @[req "REQ-29244-6.3.3.1-001" "REQ-29244-6.3.3.2-001"
   "REQ-29244-6.3.3.2-002" "REQ-29244-6.3.3.2-004"]
 def buildCpSessionModReq (s : SessionProcState) (cpSeid : Seid) (ops : List RuleUpdateOp)
-    (completePdi : Bool := true) : Option (SessionModReqMsg × SessionProcState) :=
+    (completePdi : Bool := true) (queryUrrs : List RuleId := []) (queryAllUrrs : Bool := false) :
+    Option (SessionModReqMsg × SessionProcState) :=
   if !modOpsNoDuplicateRuleIds ops || !completePdi then none
+  else if s.pendingOps.any (fun p => p.1.1 == cpSeid) then none
   else
     match assocLookup s.sessions cpSeid with
     | none => none
@@ -1340,115 +1592,88 @@ def buildCpSessionModReq (s : SessionProcState) (cpSeid : Seid) (ops : List Rule
       match ctx.remoteFseid with
       | none => none
       | some upFseid =>
-        let removedIds := ops.filterMap fun op =>
-          match op with | .remove id => some id | _ => none
-        let updatedRules := removeRuleRefs
-          (ctx.rules.filter (fun r => !removedIds.contains r.ruleId)) removedIds
-        let ctx' := { ctx with rules := updatedRules }
         let (seq, s1) := s.allocSeq
         let hdr : Header :=
           { messageType := msgTypeSessionModReq, seid := some upFseid.seid, sequence := seq }
-        let s2 := { s1 with sessions := assocSet s1.sessions cpSeid ctx' }
         some ({ header := hdr
                 upFseid := upFseid
                 ops := ops
-                completePdiForPdrUpdates := completePdi }, s2)
+                completePdiForPdrUpdates := completePdi
+                queryUrrs := queryUrrs
+                queryAllUrrs := queryAllUrrs },
+          { s1 with pendingOps := assocSet s1.pendingOps (cpSeid, seq) ops })
 
-/-- Apply one `RuleUpdateOp` to a list of rules, returning `none` if the operation
-is invalid (e.g. updating or removing a non-existing rule, or creating an already
-existing rule). -/
-def applyRuleOp (rules : List PfcpRule) (op : RuleUpdateOp) : Option (List PfcpRule) :=
-  match op with
-  | .create r =>
-    if rules.any (fun x => x.ruleId == r.ruleId) then none
-    else some (r :: rules)
-  | .update id newPdi newRefs newPayload =>
-    if !rules.any (fun x => x.ruleId == id) then none
-    else
-      some (rules.map fun r =>
-        if r.ruleId == id then
-          { r with
-            pdi := newPdi.orElse (fun _ => r.pdi)
-            refs := newRefs.getD r.refs
-            payload := newPayload.getD r.payload }
-        else r)
-  | .remove id =>
-    if !rules.any (fun x => x.ruleId == id) then none
-    else some (removeRuleRefs (rules.filter (fun r => r.ruleId != id)) [id])
-
-/-- Apply a list of `RuleUpdateOp`s with optional PSUCC partial acceptance. -/
-def applyRuleOps (rules : List PfcpRule) (ops : List RuleUpdateOp) (allowPartial : Bool) :
-    List PfcpRule × List RuleId × List RuleId :=
-  let step (acc : List PfcpRule × List RuleId × List RuleId) (op : RuleUpdateOp) :=
-    let (cur, okIds, badIds) := acc
-    match applyRuleOp cur op with
-    | some next => (next, op.ruleId :: okIds, badIds)
-    | none => (cur, okIds, op.ruleId :: badIds)
-  let (finalRules, okIds, badIds) := ops.foldl step (rules, [], [])
-  if badIds.isEmpty || allowPartial then
-    (finalRules, okIds.reverse, badIds.reverse)
-  else
-    (rules, [], badIds.reverse)
-
-/-- UP function handling of a PFCP Session Modification Request. -/
+/-- UP function handling of a PFCP Session Modification Request. A request for an unknown
+session, for a rule that does not exist, or that would leave a dangling reference is
+refused and changes nothing, unless Partial Success lets the other operations through. -/
 @[req "REQ-29244-6.3.3.3-001" "REQ-29244-6.3.3.3-003"
   "REQ-29244-6.3.3.3-007" "REQ-29244-6.3.3.3-008"]
-def handleUpSessionModReq (s : SessionProcState) (req : SessionModReqMsg) :
+def handleUpSessionModReq (s : SessionProcState) (req : SessionModReqMsg)
+    (validateRule : PfcpRule → Bool := fun _ => true) :
     SessionProcState × SessionModRespMsg :=
   let hdr := buildMatchedResponseHeader msgTypeSessionModResp (some req.upFseid.seid) req.header
   match assocLookup s.sessions req.upFseid.seid with
   | none =>
     (s, { header := hdr, cause := .sessionContextNotFound, nodeId := s.nodeId })
   | some ctx =>
-    let psucc := match assocLookup s.associations ctx.peer with
-      | some a => mutualPsucc s a
-      | none => false
-    let (newRules, okIds, badIds) := applyRuleOps ctx.rules req.ops psucc
-    match badIds with
-    | [] =>
-      let ctx' := { ctx with rules := newRules }
-      let s' := { s with sessions := assocSet s.sessions req.upFseid.seid ctx' }
-      (s', { header := hdr
-             cause := .requestAccepted
-             nodeId := s.nodeId
-             appliedRuleIds := okIds })
-    | firstBad :: _ =>
-      if psucc && !okIds.isEmpty then
-        let ctx' := { ctx with rules := newRules }
-        let s' := { s with sessions := assocSet s.sessions req.upFseid.seid ctx' }
-        (s', { header := hdr
-               cause := .requestPartiallyAccepted
-               nodeId := s.nodeId
-               offendingRuleId := some firstBad
-               appliedRuleIds := okIds
-               failedRuleIds := badIds })
-      else
-        (s, { header := hdr
-              cause := .ruleError firstBad
-              nodeId := s.nodeId
-              offendingRuleId := some firstBad
-              failedRuleIds := badIds })
+    let invalid := req.ops.filterMap fun op =>
+      match op with
+      | .create r => if validateRule r then none else some r.key
+      | _ => none
+    let reported (rules : List PfcpRule) : UsageReport → Bool :=
+      reportedOnModification req.queryAllUrrs req.queryUrrs ctx.rules rules
+    let store (rules : List PfcpRule) : SessionProcState :=
+      { s with sessions := assocSet s.sessions req.upFseid.seid
+                 { ctx with
+                   rules := rules
+                   pendingUsageReports :=
+                     ctx.pendingUsageReports.filter fun u => !reported rules u } }
+    match admitOps (psuccWith s ctx.peer) ctx.rules req.ops invalid with
+    | .full rules =>
+      (store rules, { header := hdr
+                      cause := .requestAccepted
+                      nodeId := s.nodeId
+                      appliedRuleIds := req.ops.map RuleUpdateOp.key
+                      usageReports := ctx.pendingUsageReports.filter (reported rules) })
+    | .partly rules failed =>
+      (store rules, { header := hdr
+                      cause := .requestPartiallyAccepted
+                      nodeId := s.nodeId
+                      offendingRuleId := failed.head?
+                      appliedRuleIds := (keptOps req.ops failed).map RuleUpdateOp.key
+                      failedRuleIds := failed
+                      usageReports := ctx.pendingUsageReports.filter (reported rules) })
+    | .refused k =>
+      (s, { header := hdr
+            cause := .ruleError k.2
+            nodeId := s.nodeId
+            offendingRuleId := some k
+            failedRuleIds := [k] })
 
-/-- CP function handling of a PFCP Session Modification Response. -/
+/-- CP function handling of a PFCP Session Modification Response. It must answer the pending
+request of the session. On success the CP function applies the operations that did not fail
+and records the usage reports; otherwise its rules stay as they were. -/
 @[req "REQ-29244-6.3.3.2-007" "REQ-29244-6.3.3.2-008"]
 def handleCpSessionModResp (s : SessionProcState) (cpSeid : Seid)
     (resp : SessionModRespMsg) : SessionProcState × Bool :=
-  match resp.cause with
-  | .requestAccepted =>
-    ({ s with continuedProcs := (cpSeid, msgTypeSessionModResp) :: s.continuedProcs }, true)
-  | .requestPartiallyAccepted =>
-    let cpPsucc := match assocLookup s.associations resp.nodeId with
-      | some a => a.peerFeatures.psucc && s.features.psucc
-      | none => s.features.psucc
-    if cpPsucc then
-      ({ s with continuedProcs := (cpSeid, msgTypeSessionModResp) :: s.continuedProcs }, true)
-    else (s, false)
-  | _ => (s, false)
+  match assocLookup s.pendingOps (cpSeid, resp.header.sequence),
+      assocLookup s.sessions cpSeid with
+  | some ops, some ctx =>
+    let done : SessionProcState :=
+      { s with pendingOps := assocErase s.pendingOps (cpSeid, resp.header.sequence) }
+    if cpAcceptsCause s resp.nodeId resp.cause then
+      let ctx' := { ctx with rules := mirrorOps ctx.rules ops resp.failedRuleIds }
+      ({ done with
+         sessions := assocSet s.sessions cpSeid ctx'
+         collectedUsageReports :=
+           s.collectedUsageReports ++ resp.usageReports.map (fun u => (cpSeid, u))
+         continuedProcs := (cpSeid, msgTypeSessionModResp) :: s.continuedProcs }, true)
+    else (done, false)
+  | _, _ => (s, false)
 
 /-! ## Clause 6.3.4: PFCP Session Deletion Procedure -/
 
 /-- PFCP Session Deletion Request message. -/
-@[req "REQ-29244-6.3.4.1-001" "REQ-29244-6.3.4.2-001" "REQ-29244-6.3.4.2-002"]
 structure SessionDelReqMsg where
   /-- PFCP header (session-related, targeting the UP F-SEID). -/
   header : Header
@@ -1507,6 +1732,9 @@ def handleCpSessionDelResp (s : SessionProcState) (cpSeid : Seid)
   if resp.cause.isSuccess then
     ({ s with
        sessions := assocErase s.sessions cpSeid
+       pendingOps := s.pendingOps.filter (fun p => p.1.1 != cpSeid)
+       collectedUsageReports :=
+         s.collectedUsageReports ++ resp.usageReports.map (fun u => (cpSeid, u))
        continuedProcs := (cpSeid, msgTypeSessionDelResp) :: s.continuedProcs
        deletedSessionsLog := cpSeid :: s.deletedSessionsLog }, true)
   else
@@ -1515,8 +1743,6 @@ def handleCpSessionDelResp (s : SessionProcState) (cpSeid : Seid)
 /-! ## Clause 6.3.5: PFCP Session Report Procedure -/
 
 /-- PFCP Session Report Request message sent by the UP function. -/
-@[req "REQ-29244-6.3.5.1-001" "REQ-29244-6.3.5.2-001" "REQ-29244-6.3.5.2-002"
-  "REQ-29244-6.3.5.2-003"]
 structure SessionReportReqMsg where
   /-- PFCP header (session-related, targeting the CP F-SEID). -/
   header : Header
@@ -1583,6 +1809,8 @@ def handleCpSessionReportReq (s : SessionProcState) (req : SessionReportReqMsg) 
     let s' := { s with
       sessions := assocSet s.sessions req.cpFseid.seid ctx'
       receivedSessionReports := (req.cpFseid.seid, req.report) :: s.receivedSessionReports
+      collectedUsageReports :=
+        s.collectedUsageReports ++ req.report.usageReports.map (fun u => (req.cpFseid.seid, u))
       deletedSessionsLog := delLog }
     (s', { header := hdr, cause := .requestAccepted, nodeId := s.nodeId })
 
@@ -1622,7 +1850,9 @@ def enqueueRequest (s : SessionProcState) (ep : PfcpEndpoint) (hdr : Header)
       t1Duration := t1
       t1Deadline := now + t1
     }
-    some { s with sendQueues := assocSet s.sendQueues ep (q ++ [entry]) }
+    some { s with
+      sendQueues := assocSet s.sendQueues ep (q ++ [entry])
+      seenResponses := s.seenResponses.filter (· != (ep, hdr.sequence)) }
 
 /-- Handle T1 expiry for a specific outstanding request `(ep, seq)`.
 If `retries < maxRetries`, retransmits the exact original message (header,
@@ -1769,7 +1999,7 @@ theorem assoc_setup_overwrite_deletes_without_retention (s : SessionProcState)
     let (s', out) := handleUpAssocSetupReq s ip req none
     s'.sessions = s.sessions.filter (fun p => p.2.peer != req.nodeId) ∧
     ∃ r, out = .setupResponse r ∧ r.psrei = false ∧ r.cause = .requestAccepted := by
-  simp [handleUpAssocSetupReq, hver, hold, hnoret, filterSessionsForRetention]
+  simp [handleUpAssocSetupReq, hver, hold, hnoret, filterSessionsForRetention, keptByRetention]
 
 /-- Accepted UP Association Setup stores the peer Node ID and responds with
 success cause and the UP node's ID. -/
@@ -1858,35 +2088,41 @@ theorem handleCpAssocUpdateReq_urss_triggers_release (s : SessionProcState)
   by_cases hc : req.nodeId ∈ s.pendingAssocReleases <;> simp [hc]
 
 /-- `buildCpSessionModReq` rejects modification requests with duplicate Rule IDs. -/
-@[req "REQ-29244-6.3.3.2-005" "REQ-29244-6.3.3.2-006"]
+@[req "REQ-29244-6.3.3.2-006"]
 theorem buildCpSessionModReq_rejects_dup (s : SessionProcState) (cpSeid : Seid)
     (ops : List RuleUpdateOp) (hdup : modOpsNoDuplicateRuleIds ops = false) :
     buildCpSessionModReq s cpSeid ops true = none := by
   simp [buildCpSessionModReq, hdup]
 
-/-- Under MPAS, when another association in the same SMF set remains established,
-UP Association Release preserves all existing sessions. -/
+/-- Under MPAS, when another association of the SMF set remains, UP Association Release keeps
+every session and hands those of the released SMF over to that association. -/
 @[req "REQ-29244-6.2.8.1-004" "REQ-29244-6.2.8.3-001" "REQ-29244-6.2.8.3-003"]
 theorem up_assoc_release_mpas_preserves_sessions (s : SessionProcState)
-    (req : AssocReleaseReqMsg)
-    (hmpas : shouldPreserveSessionsOnRelease s req.nodeId = true) :
+    (req : AssocReleaseReqMsg) (next : NodeId)
+    (hmpas : smfSetSuccessor s req.nodeId = some next) :
     let (s', resp) := handleUpAssocReleaseReq s req
-    s'.sessions = s.sessions ∧
+    s'.sessions.map Prod.fst = s.sessions.map Prod.fst ∧
+    s'.sessions.map (·.2.rules) = s.sessions.map (·.2.rules) ∧
     resp.cause = .requestAccepted ∧
     resp.header.sequence = req.header.sequence := by
-  simp [handleUpAssocReleaseReq, hmpas, buildMatchedResponseHeader]
+  simp only [handleUpAssocReleaseReq, hmpas, buildMatchedResponseHeader, List.map_map]
+  refine ⟨?_, ?_, trivial, trivial⟩ <;>
+  · apply List.map_congr_left
+    intro p _
+    simp only [Function.comp]
+    split <;> rfl
 
-/-- When sessions are not preserved by MPAS, UP Association Release deletes all
-sessions belonging to the released peer. -/
+/-- Otherwise UP Association Release deletes all the sessions of the released peer. -/
 @[req "REQ-29244-6.2.8.3-001" "REQ-29244-6.2.8.3-003"]
 theorem up_assoc_release_deletes_sessions (s : SessionProcState)
     (req : AssocReleaseReqMsg)
-    (hnompas : shouldPreserveSessionsOnRelease s req.nodeId = false) :
+    (hnompas : smfSetSuccessor s req.nodeId = none) :
     let (s', resp) := handleUpAssocReleaseReq s req
     s'.sessions = s.sessions.filter (fun p => p.2.peer != req.nodeId) ∧
     resp.cause = .requestAccepted ∧
     resp.header.sequence = req.header.sequence := by
-  simp [handleUpAssocReleaseReq, hnompas, buildMatchedResponseHeader]
+  simp [handleUpAssocReleaseReq, hnompas, buildMatchedResponseHeader,
+    SessionProcState.dropSessions]
 
 /-- CP Association Release Response deletes local sessions iff MPAS does not
 preserve them (when the cause is success). -/
@@ -1897,52 +2133,90 @@ theorem cp_assoc_release_resp_mpas (s : SessionProcState) (resp : AssocReleaseRe
     (handleCpAssocReleaseResp s resp).sessions = s.sessions := by
   simp [handleCpAssocReleaseResp, hsuc, PfcpSessCause.isSuccess, hmpas]
 
-/-- UP Node Report Response echoes the request sequence number and accepts. -/
+/-- UP Node Report Response echoes the request sequence number, and accepts the report of an
+associated UP function. -/
 @[req "REQ-29244-6.2.9.3-002" "REQ-29244-6.4-009"]
-theorem node_report_resp_matches_seq (s : SessionProcState) (req : NodeReportReqMsg) :
+theorem node_report_resp_matches_seq (s : SessionProcState) (req : NodeReportReqMsg)
+    (a : SessionAssocRecord) (h : assocLookup s.associations req.nodeId = some a) :
     let (_, resp) := handleCpNodeReportReq s req
     resp.header.sequence = req.header.sequence ∧ resp.cause = .requestAccepted := by
-  simp [handleCpNodeReportReq, buildMatchedResponseHeader]
+  simp [handleCpNodeReportReq, buildMatchedResponseHeader, h]
 
-/-- UP Session Establishment creates no session context and leaves state unchanged
-when at least one rule fails without PSUCC. -/
+/-- A node report from a UP function without association is refused and not recorded. -/
+@[req "REQ-29244-5.8.3-001"]
+theorem node_report_without_association (s : SessionProcState) (req : NodeReportReqMsg)
+    (h : assocLookup s.associations req.nodeId = none) :
+    (handleCpNodeReportReq s req).1 = s ∧
+      (handleCpNodeReportReq s req).2.cause = noAssociationCause := by
+  simp [handleCpNodeReportReq, h]
+
+/-- `settle` only adds failed rules to those it is given. -/
+theorem settle_prefix (rules : List PfcpRule) (ops : List RuleUpdateOp)
+    (failed : List RuleKey) : failed <+: settle rules ops failed := by
+  induction failed using settle.induct rules ops with
+  | case1 failed h => rw [settle, dite_eq_left h]; exact List.prefix_rfl
+  | case2 failed h ih =>
+    rw [settle, dite_eq_right h]
+    exact (List.prefix_append _ _).trans ih
+
+/-- Without Partial Success, one rule that cannot be stored refuses the whole request. -/
+theorem admitOps_refused_of_invalid (rules : List PfcpRule) (ops : List RuleUpdateOp)
+    (k : RuleKey) (rest : List RuleKey) :
+    ∃ k', admitOps false rules ops (k :: rest) = .refused k' := by
+  obtain ⟨t, ht⟩ := settle_prefix rules ops (k :: rest)
+  refine ⟨k, ?_⟩
+  unfold admitOps
+  dsimp only
+  rw [← ht]
+  simp
+
+/-- UP Session Establishment creates no session context and leaves the state unchanged when
+a rule cannot be stored and Partial Success is not in use. -/
 @[req "REQ-29244-6.3.2.3-002"]
 theorem session_est_rejected_no_context (s : SessionProcState) (val : PfcpRule → Bool)
-    (req : SessionEstReqMsg) (bad : PfcpRule) (restBad : List PfcpRule)
-    (hbad : req.rules.filter (fun r => !val r) = bad :: restBad)
-    (hnopsucc : (match assocLookup s.associations req.nodeId with
-      | some a => mutualPsucc s a | none => false) = false) :
+    (req : SessionEstReqMsg) (bad : PfcpRule) (hmem : bad ∈ req.rules)
+    (hbad : val bad = false) (hnopsucc : psuccWith s req.nodeId = false) :
     let (s', resp) := handleUpSessionEstReq s val req
     s' = s ∧
-    resp.cause = .ruleError bad.ruleId ∧
     resp.upFseid = none ∧
     resp.header.sequence = req.header.sequence := by
-  simp [handleUpSessionEstReq, hbad, hnopsucc, buildMatchedResponseHeader]
+  have hne : (req.rules.filter (fun r => !val r)).map PfcpRule.key ≠ [] := by
+    simp only [ne_eq, List.map_eq_nil_iff, List.filter_eq_nil_iff]
+    exact fun h => h bad hmem (by simp [hbad])
+  obtain ⟨k, rest, hk⟩ := List.exists_cons_of_ne_nil hne
+  obtain ⟨k', hk'⟩ := admitOps_refused_of_invalid [] (req.rules.map .create) k rest
+  unfold handleUpSessionEstReq
+  dsimp only
+  cases assocLookup s.associations req.nodeId with
+  | none => exact ⟨rfl, rfl, rfl⟩
+  | some a =>
+    dsimp only
+    rw [hnopsucc, hk, hk']
+    exact ⟨rfl, rfl, rfl⟩
+
+/-- A CP function without association cannot create a session. -/
+@[req "REQ-29244-5.8.3-002"]
+theorem session_est_without_association (s : SessionProcState) (val : PfcpRule → Bool)
+    (req : SessionEstReqMsg) (h : assocLookup s.associations req.nodeId = none) :
+    (handleUpSessionEstReq s val req).1 = s ∧
+      (handleUpSessionEstReq s val req).2.cause = noAssociationCause := by
+  simp [handleUpSessionEstReq, h]
 
 /-- Allocating a fresh SEID produces an identifier not already present in `s.sessions`. -/
 theorem allocFreshSeid_not_in_sessions (s : SessionProcState) :
     (s.allocFreshSeid).1.seid ∉ s.sessions.map Prod.fst :=
   freshSeidNotIn_not_mem s.sessions s.nextSeid
 
-/-- When all rules succeed, UP Session Establishment allocates a unique SEID and
-preserves global (and therefore per-association) SEID uniqueness. -/
-theorem session_est_preserves_seid_uniqueness (s : SessionProcState)
-    (val : PfcpRule → Bool) (req : SessionEstReqMsg)
-    (hnd : (s.sessions.map Prod.fst).Nodup)
-    (hall : req.rules.filter (fun r => !val r) = []) :
-    let (s', resp) := handleUpSessionEstReq s val req
-    (s'.sessions.map Prod.fst).Nodup ∧
-    seidsUniquePerAssoc s'.sessions req.nodeId ∧
-    resp.cause = .requestAccepted ∧
-    resp.header.sequence = req.header.sequence := by
-  simp only [handleUpSessionEstReq, hall, buildMatchedResponseHeader]
-  have hnd' : ((assocSet s.sessions (s.allocFreshSeid).1.seid
-      { localFseid := (s.allocFreshSeid).1, peer := req.nodeId,
-        remoteFseid := some req.cpFseid, rules := req.rules }).map Prod.fst).Nodup :=
-    assocSet_map_fst_nodup s.sessions _ _ hnd
-  refine ⟨?_, ?_, trivial, trivial⟩
-  · simpa [SessionProcState.allocFreshSeid] using hnd'
-  · exact seidsUniquePerAssoc_of_nodup _ _ (by simpa [SessionProcState.allocFreshSeid] using hnd')
+/-- Storing a new session keeps the SEIDs unique, globally and per association. -/
+theorem createUpSession_preserves_seid_uniqueness (s : SessionProcState)
+    (req : SessionEstReqMsg) (rules : List PfcpRule)
+    (hnd : (s.sessions.map Prod.fst).Nodup) :
+    ((createUpSession s req rules).1.sessions.map Prod.fst).Nodup ∧
+    seidsUniquePerAssoc (createUpSession s req rules).1.sessions req.nodeId := by
+  have h : ((createUpSession s req rules).1.sessions.map Prod.fst).Nodup := by
+    unfold createUpSession SessionProcState.allocFreshSeid
+    exact assocSet_map_fst_nodup s.sessions _ _ hnd
+  exact ⟨h, seidsUniquePerAssoc_of_nodup _ _ h⟩
 
 /-- UP Session Modification rejects an unknown F-SEID with `sessionContextNotFound`
 and leaves the state completely unchanged. -/
@@ -1955,21 +2229,50 @@ theorem session_mod_unknown_rejected (s : SessionProcState) (req : SessionModReq
     resp.header.sequence = req.header.sequence := by
   simp [handleUpSessionModReq, hunk, buildMatchedResponseHeader]
 
-/-- UP Session Modification with a failing rule without PSUCC discards all updates
-and keeps the existing session context untouched. -/
+/-- An accepted modification returns every queried usage report that is pending. -/
+@[req "REQ-29244-7.5.5.1-036" "REQ-29244-7.5.5.1-039"]
+theorem session_mod_returns_queried_usage (s : SessionProcState) (req : SessionModReqMsg)
+    (validate : PfcpRule → Bool) (ctx : SessionContext) (u : UsageReport)
+    (hctx : assocLookup s.sessions req.upFseid.seid = some ctx)
+    (hsuc : (handleUpSessionModReq s req validate).2.cause.isSuccess = true)
+    (hu : u ∈ ctx.pendingUsageReports)
+    (hq : req.queryAllUrrs = true ∨ u.urrId ∈ req.queryUrrs) :
+    u ∈ (handleUpSessionModReq s req validate).2.usageReports := by
+  have hr : ∀ rules,
+      reportedOnModification req.queryAllUrrs req.queryUrrs ctx.rules rules u = true := by
+    intro rules
+    rcases hq with h | h <;> simp [reportedOnModification, h]
+  unfold handleUpSessionModReq at hsuc ⊢
+  simp only [hctx] at hsuc ⊢
+  split at hsuc
+  · simp only [List.mem_filter]; exact ⟨hu, hr _⟩
+  · simp only [List.mem_filter]; exact ⟨hu, hr _⟩
+  · simp [PfcpSessCause.isSuccess] at hsuc
+
+/-- A refused UP Session Modification discards all the updates and keeps the existing
+session context untouched. -/
 @[req "REQ-29244-6.3.3.3-004" "REQ-29244-6.3.3.3-005"]
 theorem session_mod_rejected_keeps_context (s : SessionProcState) (req : SessionModReqMsg)
-    (ctx : SessionContext) (newRules : List PfcpRule)
-    (okIds : List RuleId) (bad : RuleId) (restBad : List RuleId)
+    (ctx : SessionContext) (bad : RuleKey)
     (hctx : assocLookup s.sessions req.upFseid.seid = some ctx)
-    (hnopsucc : (match assocLookup s.associations ctx.peer with
-      | some a => mutualPsucc s a | none => false) = false)
-    (hres : applyRuleOps ctx.rules req.ops false = (newRules, okIds, bad :: restBad)) :
+    (hres : admitOps (psuccWith s ctx.peer) ctx.rules req.ops [] = .refused bad) :
     let (s', resp) := handleUpSessionModReq s req
     s' = s ∧
-    resp.cause = .ruleError bad ∧
+    resp.cause = .ruleError bad.2 ∧
     resp.offendingRuleId = some bad := by
-  simp [handleUpSessionModReq, hctx, hnopsucc, hres]
+  have hinv : (req.ops.filterMap fun op =>
+      match op with
+      | .create r => if (fun _ => true) r then none else some r.key
+      | _ => none) = [] := by
+    rw [List.filterMap_eq_nil_iff]
+    intro op _
+    cases op <;> rfl
+  unfold handleUpSessionModReq
+  dsimp only
+  rw [hctx]
+  dsimp only
+  rw [hinv, hres]
+  exact ⟨rfl, rfl, rfl⟩
 
 /-- A PFCP session is deleted by the UP function only if it exists in `s.sessions`;
 unknown F-SEIDs return `sessionContextNotFound` and leave state unchanged. -/
@@ -2108,12 +2411,28 @@ theorem buildCpSessionEstReq_requires_assoc (s : SessionProcState) (upPeer : Nod
     buildCpSessionEstReq s upPeer rules false = none := by
   simp [buildCpSessionEstReq, hno]
 
-/-- CP records continuation when Session Establishment Response succeeds. -/
+/-- An accepted response to a pending establishment gives the CP function the UP F-SEID and
+the requested rules, and the procedure continues. -/
 @[req "REQ-29244-6.3.2.2-003"]
 theorem handleCpSessionEstResp_accepted (s : SessionProcState) (seid : Seid)
-    (resp : SessionEstRespMsg) (hc : resp.cause = .requestAccepted) :
-    (handleCpSessionEstResp s seid resp).2 = true := by
-  simp [handleCpSessionEstResp, hc]
+    (resp : SessionEstRespMsg) (ops : List RuleUpdateOp) (ctx : SessionContext) (u : FSeid)
+    (hops : assocLookup s.pendingOps (seid, resp.header.sequence) = some ops)
+    (hctx : assocLookup s.sessions seid = some ctx)
+    (hc : resp.cause = .requestAccepted) (hu : resp.upFseid = some u) :
+    (handleCpSessionEstResp s seid resp).2 = true ∧
+      assocLookup (handleCpSessionEstResp s seid resp).1.sessions seid =
+        some { ctx with
+          remoteFseid := some u
+          rules := mirrorOps ctx.rules ops resp.failedRuleIds } := by
+  simp [handleCpSessionEstResp, hops, hctx, hc, hu, cpAcceptsCause, assocLookup_set_self]
+
+/-- A response that answers no pending request of the session changes nothing. -/
+@[req "REQ-29244-6.4-012"]
+theorem handleCpSessionEstResp_unsolicited (s : SessionProcState) (seid : Seid)
+    (resp : SessionEstRespMsg)
+    (hops : assocLookup s.pendingOps (seid, resp.header.sequence) = none) :
+    handleCpSessionEstResp s seid resp = (s, false) := by
+  simp [handleCpSessionEstResp, hops]
 
 /-- `buildCpSessionModReq` builds nothing when the session does not exist. -/
 @[req "REQ-29244-6.3.3.1-001"]
@@ -2143,6 +2462,25 @@ theorem buildUpSessionReportReq_missing_session (s : SessionProcState) (upSeid :
     (r : SessionReportInfo) (hmiss : assocLookup s.sessions upSeid = none) :
     buildUpSessionReportReq s upSeid r false = none := by
   simp [buildUpSessionReportReq, hmiss]
+
+/-- After a sequence number is used again for a new request, its response is accepted, even
+though an earlier response carried the same number. -/
+@[req "REQ-29244-6.4-002"]
+theorem response_accepted_after_reuse (s s' : SessionProcState) (ep : PfcpEndpoint)
+    (hdr : Header) (payload : List UInt8) (now : Nat)
+    (h : enqueueRequest s ep hdr payload now = some s') :
+    (onReceiveResponse s' ep hdr).2 = true := by
+  unfold enqueueRequest at h
+  dsimp only at h
+  split at h
+  · cases h
+  · cases h
+    have hseen : ((s.seenResponses.filter (· != (ep, hdr.sequence))).contains
+        (ep, hdr.sequence)) = false := by simp
+    unfold onReceiveResponse
+    dsimp only
+    rw [hseen]
+    simp [assocLookup_set_self]
 
 /-- Accepted UP Session Report Response records delivery confirmation. -/
 @[req "REQ-29244-6.3.5.2-004"]

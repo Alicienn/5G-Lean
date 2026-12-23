@@ -217,10 +217,6 @@ def redCapRedirectClause (oneRx : Bool) : String := if oneRx then "6.2E.3.2.1" e
 def identifyRedirectRedCap (oneRx : Bool) (kSat trs : Nat) : Nat :=
   if oneRx then max 680 (12 * trs) else identifyRedirectNtn kSat trs
 
-/-- HD-FDD UEs meet the redirection requirements too. -/
-@[req "REQ-38133-6.2E.3.2.1-004"]
-def redirectRequirementApplies (_hdFdd : Bool) : Bool := true
-
 /-! ## Examples -/
 
 example : identifyRedirectAtg 4 20 = 880 := by decide

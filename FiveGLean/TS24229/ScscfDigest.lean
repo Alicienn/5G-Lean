@@ -161,4 +161,18 @@ def staleChallenge (nonce : String) : Msg :=
 #guard afterFailure 2 = none
 #guard challengedIdentity (fun _ => false) (some "a") = .inl 400
 
+/-- Beyond the challenge fields, a proxy digest answer names the Request-URI, has a "cnonce"
+and a nonce count that is at least the expected one. -/
+def proxyFieldsOk (requestUri : String) (expectedCount count : Nat) (auth : Header) : Bool :=
+  auth.paramValue? "uri" == some requestUri && auth.hasParam "cnonce" && auth.hasParam "nc" &&
+    decide (expectedCount ≤ count)
+
+@[req "REQ-24229-5.4.3.6.1-027" "REQ-24229-5.4.3.6.1-028" "REQ-24229-5.4.3.6.1-029"]
+theorem proxyFields_checked (u : String) (e n : Nat) (a : Header)
+    (h : proxyFieldsOk u e n a = true) :
+    a.paramValue? "uri" = some u ∧ a.hasParam "cnonce" = true ∧ a.hasParam "nc" = true ∧
+      e ≤ n := by
+  simp only [proxyFieldsOk, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
+
 end FiveGLean.TS24229

@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "raw/29/29519"
 OUT = ROOT / "FiveGLean/TS29519"
 
-CAPTION = re.compile(r"^\**Table\s+([\w.]+?)\s*-\s*([\w]+)\s*:\s*(.*)$")
+# Some captions carry a stray full stop before the colon ("Table 5.2.25.3.3-1.:").
+CAPTION = re.compile(r"^\**Table\s+([\w.]+?)\s*-\s*([\w]+)\.?\s*:\s*(.*)$")
 
 
 def clean(s):

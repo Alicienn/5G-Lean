@@ -16,12 +16,27 @@ open IE (Cause)
 
 /-! ## General (7.2.6.1) -/
 
-/-- A radio link failure or a lower layer release indication releases the link locally,
-and the K_NRP ID may be deleted later; a layer-2 relay or remote UE releases with the
-procedure instead. -/
+/-- What the lower layers may report about a link. -/
+inductive LowerLayerIndication where
+  | radioLinkFailure | pc5RrcRelease
+  /-- A request to release the link (TS 38.331). -/
+  | releaseRequest
+  deriving Repr, DecidableEq
+
+inductive LossReaction where
+  | localRelease | releaseProcedure | ignore
+  deriving Repr, DecidableEq
+
+/-- A radio link failure or a PC5-RRC release releases the link locally, and the K_NRP ID may be
+deleted later; a layer-2 relay or remote UE answers a release request of the lower layer with the
+release procedure. -/
 @[req "REQ-24554-7.2.6.1-001" "REQ-24554-7.2.6.1-002"]
-def onRadioLoss (layer2RelayPair : Bool) : String :=
-  if layer2RelayPair then "release procedure" else "local release"
+def onLowerLayer (layer2RelayPair : Bool) : LowerLayerIndication → LossReaction
+  | .radioLinkFailure | .pc5RrcRelease => .localRelease
+  | .releaseRequest => if layer2RelayPair then .releaseProcedure else .ignore
+
+theorem radio_loss_releases_locally (l2 : Bool) :
+    onLowerLayer l2 .radioLinkFailure = .localRelease := rfl
 
 /-- A layer-3 relay reports the remote UE, also through intermediate relays. -/
 @[req "REQ-24554-7.2.6.1-003" "REQ-24554-7.2.6.1-004"]
@@ -32,10 +47,17 @@ def remoteUeReportOnRelease (layer3Relay servedRemote : Bool) : Bool := layer3Re
 /-- Why a UE releases a link. -/
 inductive ReleaseTrigger where
   | upperLayers | unresponsivePeer | linkLimit | t5084Expiry
-  /-- The application or relay service is no longer usable (authorisation or service area
-  lost, out of coverage). -/
+  /-- The authorisation of the relay or remote UE role was revoked. -/
   | serviceLost
-  | reactivationRequested | pduSessionUnavailable
+  | reactivationRequested
+  /-- The PDU session of the relayed traffic was released. -/
+  | pduSessionUnavailable
+  /-- The relay is outside the LADN service area of that PDU session. -/
+  | ladnOutOfArea
+  /-- A remote UE with N3IWF support in 5GMM-IDLE mode. -/
+  | n3iwfIdle
+  /-- The relay prioritises its own emergency services. -/
+  | ownEmergency
   | noLongerNeeded | notAllowed | congestion | peerReleased | duplicateMac
   deriving Repr, DecidableEq
 
@@ -55,29 +77,44 @@ inductive Strength where
 def releaseStrength (c : ReleaseCtx) : ReleaseTrigger → Strength
   | .upperLayers | .duplicateMac => .shall
   | .unresponsivePeer | .linkLimit | .t5084Expiry => .may
-  | .serviceLost => .should
-  | .reactivationRequested => if c.relayL3 && c.remoteOnPduSession then .should else .may
-  | .pduSessionUnavailable => .should
+  | .serviceLost | .pduSessionUnavailable => .should
+  | .reactivationRequested | .n3iwfIdle => .may
+  | .ladnOutOfArea => if c.relayL3 && c.remoteOnPduSession then .should else .may
+  | .ownEmergency => .shall
   | .noLongerNeeded | .notAllowed | .congestion => .shall
   | .peerReleased => .may
 
 @[req "REQ-24554-7.2.6.2-005" "REQ-24554-7.2.6.2-009" "REQ-24554-7.2.6.2-012"]
-theorem serviceLost_should (c : ReleaseCtx) : releaseStrength c .serviceLost = .should := rfl
+theorem revoked_or_session_lost_should (c : ReleaseCtx) :
+    releaseStrength c .serviceLost = .should ∧
+    releaseStrength c .pduSessionUnavailable = .should := ⟨rfl, rfl⟩
 
-@[req "REQ-24554-7.2.6.2-006" "REQ-24554-7.2.6.2-007" "REQ-24554-7.2.6.2-008"]
-theorem reactivation_should (c : ReleaseCtx) (h : c.relayL3 = true)
-    (r : c.remoteOnPduSession = true) : releaseStrength c .reactivationRequested = .should := by
-  simp [releaseStrength, h, r]
+@[req "REQ-24554-7.2.6.2-006" "REQ-24554-7.2.6.2-008"]
+theorem reactivation_or_idle_may (c : ReleaseCtx) :
+    releaseStrength c .reactivationRequested = .may ∧ releaseStrength c .n3iwfIdle = .may :=
+  ⟨rfl, rfl⟩
 
-/-- A relay releasing for a lost PDU session also releases that session. -/
+@[req "REQ-24554-7.2.6.2-007"]
+theorem ladn_should (c : ReleaseCtx) (h : c.relayL3 = true) (r : c.remoteOnPduSession = true) :
+    releaseStrength c .ladnOutOfArea = .should := by simp [releaseStrength, h, r]
+
+/-- A relay releasing because its authorisation was revoked, or for its own emergency services,
+also releases the PDU session of the relayed traffic. -/
 @[req "REQ-24554-7.2.6.2-010" "REQ-24554-7.2.6.2-011"]
 def releasesPduSession (relayL3 : Bool) (t : ReleaseTrigger) : Bool :=
-  relayL3 && (t == .pduSessionUnavailable || t == .serviceLost)
+  relayL3 && (t == .serviceLost || t == .ownEmergency)
 
-/-- A relay whose link to one end UE is gone may release the other links. -/
+/-- A relay (or layer-2 end UE) whose link to one end UE is gone may release the links whose PC5
+QoS flows only serve communication with that UE. Each link is a peer with the end UEs its flows
+serve. -/
 @[req "REQ-24554-7.2.6.2-013" "REQ-24554-7.2.6.2-014" "REQ-24554-7.2.6.2-015"]
-def linksToReleaseWithPeer (peers : List Nat) (releasedPeer : Nat) : List Nat :=
-  peers.filter (· != releasedPeer)
+def linksToReleaseWithPeer (links : List (Nat × List Nat)) (releasedEnd : Nat) : List Nat :=
+  (links.filter fun l => !l.2.isEmpty && l.2.all (· == releasedEnd)).map (·.1)
+
+/-- A link that also serves another end UE is kept. -/
+theorem shared_link_kept (p e other : Nat) (h : other ≠ e) :
+    linksToReleaseWithPeer [(p, [e, other])] e = [] := by
+  simp [linksToReleaseWithPeer, h]
 
 /-- The cause of the release request. -/
 @[req "REQ-24554-7.2.6.2-016" "REQ-24554-7.2.6.2-017" "REQ-24554-7.2.6.2-018"
@@ -86,7 +123,7 @@ def releaseCause : ReleaseTrigger → Cause
   | .duplicateMac => .macNotUnique
   | .congestion => .congestion
   | .noLongerNeeded | .upperLayers => .noLongerNeeded
-  | .notAllowed => .notAllowed
+  | .notAllowed | .serviceLost | .ownEmergency => .notAllowed
   | .peerReleased => .endUeFailure
   | .unresponsivePeer => .connectionNotAvailable
   | .linkLimit => .lackOfResources

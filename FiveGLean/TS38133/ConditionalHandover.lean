@@ -182,7 +182,8 @@ def deltaPSCell (ssb12Prb : Bool) (trs : Nat) : Nat := if ssb12Prb then 3 * trs 
 
 /-- PSCell delay of conditional handover with PSCell change, and the preamble deadline
 towards the target PSCell. -/
-@[req "REQ-38133-6.1.6.1-003" "REQ-38133-6.1.6.1.2-001" "REQ-38133-6.1.6.1.2-002"]
+@[req "REQ-38133-6.1.6.1-003" "REQ-38133-6.1.6.1.2-001" "REQ-38133-6.1.6.1.2-002"
+  "REQ-38133-6.1.6.1.2-003"]
 def choPscellPSCellDelay (tRrc tEvent tMeasure tExec tProc tSearchP tSearchPs tDelta tDu : Nat) :
     Nat :=
   tRrc + tEvent + tMeasure + tExec + tProc + tSearchP + tSearchPs + tDelta + tDu + 2

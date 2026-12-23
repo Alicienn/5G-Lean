@@ -170,7 +170,7 @@ def emergencyRegisterId (provisioned : List String) (registeredDefault : Option 
 @[req "REQ-24229-5.1.6.2-004" "REQ-24229-5.1.6.2-005"]
 def buildEmergencyRegister (c : UeConfig) (ids : Identities) (impu : String)
     (protectedSession : Bool) : Msg :=
-  buildRegister { c with userPart := c.userPart } { ids with } impu protectedSession
+  buildRegister c ids impu protectedSession
     |>.remove "Contact"
     |>.add [{ contactHeader c with value := contactUri c ++ ";sos" }]
 
@@ -471,5 +471,49 @@ def indicateNature (assertedEmergency : Bool) : Bool := assertedEmergency
 #guard emergencyPlan ⟨true, false, true, false, false, true⟩ = .emergencyRegistration
 #guard emergencyRegisterId [] none "t" = "t"
 #guard (geolocationHeaders .unknown) = []
+
+/-! ## ACK and the dialog addresses of an emergency session without registration -/
+
+/-- "P-Access-Network-Info" in the ACK is optional; when inserted it is the location
+identifier that routed the emergency call. -/
+def emergencyAck (target : String) (insert : Bool) (i : EmergencyInvite) : Msg :=
+  { start := .request "ACK" target
+    headers := if insert then i.accessInfo.toList.map (hdr "P-Access-Network-Info")
+      else [] }
+
+@[req "REQ-24229-5.1.6.8.2-026" "REQ-24229-5.1.6.8.2-027"]
+theorem emergencyAck_accessInfo (t a : String) (i : EmergencyInvite)
+    (h : i.accessInfo = some a) :
+    (emergencyAck t false i).has "P-Access-Network-Info" = false ∧
+      (emergencyAck t true i).headers = [hdr "P-Access-Network-Info" a] := by
+  constructor
+  · rfl
+  · simp [emergencyAck, h]
+
+/-- The equipment identifier is the one the access technology defines. -/
+@[req "REQ-24229-5.1.6.8.2-028"]
+theorem unregistered_equipment_id (i : EmergencyInvite) (e : String)
+    (h : i.equipmentId = some e) :
+    hdr "P-Preferred-Identity" e ∈ unregisteredAccessHeaders i := by
+  simp [unregisteredAccessHeaders, h]
+
+/-- The Contact of the INVITE of an emergency session without registration. -/
+def unregisteredContact (i : EmergencyInvite) : Header :=
+  { name := "Contact", value := "sip:" ++ i.address ++ ":" ++ toString i.unprotectedPort,
+    params := [pv "+sip.instance" i.instanceId] }
+
+/-- Its Via, over UDP. -/
+def unregisteredUdpVia (i : EmergencyInvite) : Header :=
+  { name := "Via", value := i.address ++ ":" ++ toString i.unprotectedPort,
+    params := [flag "rport"] ++ (if i.keep then [flag "keep"] else []) }
+
+/-- Contact and Via carry the UE address and its unprotected port. -/
+@[req "REQ-24229-5.1.6.8.2-029" "REQ-24229-5.1.6.8.2-030"]
+theorem unregistered_contact_via (i : EmergencyInvite) (h : i.udp = true) :
+    unregisteredContact i ∈ (buildUnregisteredInvite i).headers ∧
+      unregisteredUdpVia i ∈ (buildUnregisteredInvite i).headers := by
+  constructor
+  · simp [buildUnregisteredInvite, unregisteredContact]
+  · simp [buildUnregisteredInvite, unregisteredUdpVia, h, String.append_assoc]
 
 end FiveGLean.TS24229

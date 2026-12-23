@@ -44,7 +44,6 @@ inductive Coreset0Table
 def allCoreset0Tables : List Coreset0Table :=
   [.t0, .t1, .t1A, .t2, .t3, .t4, .t4A, .t5, .t6, .t7, .t8, .t9, .t10, .t10A]
 
-@[req "REQ-38213-13-035" "REQ-38213-13-036" "REQ-38213-13-037" "REQ-38213-13-038"]
 def coreset0T0_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 12, 2, 0, 0⟩
@@ -53,7 +52,6 @@ def coreset0T0_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 24, 2, 2, 2⟩
   | _ => none
 
-@[req "REQ-38213-13-039" "REQ-38213-13-040" "REQ-38213-13-041" "REQ-38213-13-042"]
 def coreset0T0_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 24, 3, 0, 0⟩
@@ -62,7 +60,6 @@ def coreset0T0_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 24, 2, 2, 2⟩
   | _ => none
 
-@[req "REQ-38213-13-043" "REQ-38213-13-044" "REQ-38213-13-045" "REQ-38213-13-046"]
 def coreset0T0_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => some ⟨1, 24, 3, 0, 0⟩
@@ -71,7 +68,7 @@ def coreset0T0_2 (i : Nat) : Option Coreset0Row :=
   | 11 => some ⟨1, 24, 3, 0, 0⟩
   | _ => none
 
-@[req "REQ-38213-13-047" "REQ-38213-13-048" "REQ-38213-13-049" "REQ-38213-13-050"]
+@[req "REQ-38213-13-039" "REQ-38213-13-040" "REQ-38213-13-041" "REQ-38213-13-042"]
 def coreset0T0_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -80,7 +77,6 @@ def coreset0T0_3 (i : Nat) : Option Coreset0Row :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-053" "REQ-38213-13-054" "REQ-38213-13-055" "REQ-38213-13-056"]
 def coreset0T1_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 24, 2, 0, 0⟩
@@ -89,7 +85,6 @@ def coreset0T1_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 24, 3, 0, 0⟩
   | _ => none
 
-@[req "REQ-38213-13-057" "REQ-38213-13-058" "REQ-38213-13-059" "REQ-38213-13-060"]
 def coreset0T1_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 24, 3, 2, 2⟩
@@ -98,7 +93,6 @@ def coreset0T1_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 48, 1, 16, 16⟩
   | _ => none
 
-@[req "REQ-38213-13-061" "REQ-38213-13-062" "REQ-38213-13-063" "REQ-38213-13-064"]
 def coreset0T1_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => some ⟨1, 48, 2, 12, 12⟩
@@ -107,7 +101,7 @@ def coreset0T1_2 (i : Nat) : Option Coreset0Row :=
   | 11 => some ⟨1, 48, 3, 16, 16⟩
   | _ => none
 
-@[req "REQ-38213-13-065" "REQ-38213-13-066" "REQ-38213-13-067" "REQ-38213-13-068"]
+@[req "REQ-38213-13-049"]
 def coreset0T1_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => some ⟨1, 96, 1, 38, 38⟩
@@ -116,7 +110,6 @@ def coreset0T1_3 (i : Nat) : Option Coreset0Row :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-071" "REQ-38213-13-072" "REQ-38213-13-073" "REQ-38213-13-074"]
 def coreset0T1A_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 96, 1, 10, 10⟩
@@ -125,7 +118,6 @@ def coreset0T1A_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 96, 1, 16, 16⟩
   | _ => none
 
-@[req "REQ-38213-13-075" "REQ-38213-13-076" "REQ-38213-13-077" "REQ-38213-13-078"]
 def coreset0T1A_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 96, 2, 10, 10⟩
@@ -134,7 +126,7 @@ def coreset0T1A_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 96, 2, 16, 16⟩
   | _ => none
 
-@[req "REQ-38213-13-079" "REQ-38213-13-080" "REQ-38213-13-081" "REQ-38213-13-082"]
+@[req "REQ-38213-13-056" "REQ-38213-13-057" "REQ-38213-13-058" "REQ-38213-13-059"]
 def coreset0T1A_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => none
@@ -143,7 +135,7 @@ def coreset0T1A_2 (i : Nat) : Option Coreset0Row :=
   | 11 => none
   | _ => none
 
-@[req "REQ-38213-13-083" "REQ-38213-13-084" "REQ-38213-13-085" "REQ-38213-13-086"]
+@[req "REQ-38213-13-060" "REQ-38213-13-061" "REQ-38213-13-062" "REQ-38213-13-063"]
 def coreset0T1A_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -152,7 +144,6 @@ def coreset0T1A_3 (i : Nat) : Option Coreset0Row :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-089" "REQ-38213-13-090" "REQ-38213-13-091" "REQ-38213-13-092"]
 def coreset0T2_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 24, 2, 5, 5⟩
@@ -161,7 +152,6 @@ def coreset0T2_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 24, 2, 8, 8⟩
   | _ => none
 
-@[req "REQ-38213-13-093" "REQ-38213-13-094" "REQ-38213-13-095" "REQ-38213-13-096"]
 def coreset0T2_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 24, 3, 5, 5⟩
@@ -170,7 +160,6 @@ def coreset0T2_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 24, 3, 8, 8⟩
   | _ => none
 
-@[req "REQ-38213-13-097" "REQ-38213-13-098" "REQ-38213-13-099" "REQ-38213-13-100"]
 def coreset0T2_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => some ⟨1, 48, 1, 18, 18⟩
@@ -179,7 +168,7 @@ def coreset0T2_2 (i : Nat) : Option Coreset0Row :=
   | 11 => some ⟨1, 48, 2, 20, 20⟩
   | _ => none
 
-@[req "REQ-38213-13-101" "REQ-38213-13-102" "REQ-38213-13-103" "REQ-38213-13-104"]
+@[req "REQ-38213-13-070" "REQ-38213-13-071"]
 def coreset0T2_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => some ⟨1, 48, 3, 18, 18⟩
@@ -188,7 +177,6 @@ def coreset0T2_3 (i : Nat) : Option Coreset0Row :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-107" "REQ-38213-13-108" "REQ-38213-13-109" "REQ-38213-13-110"]
 def coreset0T3_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 48, 1, 2, 2⟩
@@ -197,7 +185,6 @@ def coreset0T3_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 48, 2, 6, 6⟩
   | _ => none
 
-@[req "REQ-38213-13-111" "REQ-38213-13-112" "REQ-38213-13-113" "REQ-38213-13-114"]
 def coreset0T3_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 48, 3, 2, 2⟩
@@ -206,7 +193,7 @@ def coreset0T3_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 96, 2, 28, 28⟩
   | _ => none
 
-@[req "REQ-38213-13-115" "REQ-38213-13-116" "REQ-38213-13-117" "REQ-38213-13-118"]
+@[req "REQ-38213-13-078" "REQ-38213-13-079" "REQ-38213-13-080"]
 def coreset0T3_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => some ⟨1, 96, 3, 28, 28⟩
@@ -215,7 +202,7 @@ def coreset0T3_2 (i : Nat) : Option Coreset0Row :=
   | 11 => none
   | _ => none
 
-@[req "REQ-38213-13-119" "REQ-38213-13-120" "REQ-38213-13-121" "REQ-38213-13-122"]
+@[req "REQ-38213-13-081" "REQ-38213-13-082" "REQ-38213-13-083" "REQ-38213-13-084"]
 def coreset0T3_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -224,7 +211,7 @@ def coreset0T3_3 (i : Nat) : Option Coreset0Row :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-125" "REQ-38213-13-126" "REQ-38213-13-127" "REQ-38213-13-128"]
+@[req "REQ-38213-13-087" "REQ-38213-13-088" "REQ-38213-13-089" "REQ-38213-13-090"]
 def coreset0T4_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 24, 2, 0, 0⟩
@@ -233,7 +220,7 @@ def coreset0T4_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 24, 2, 3, 3⟩
   | _ => none
 
-@[req "REQ-38213-13-129" "REQ-38213-13-130" "REQ-38213-13-131" "REQ-38213-13-132"]
+@[req "REQ-38213-13-091" "REQ-38213-13-092" "REQ-38213-13-093" "REQ-38213-13-094"]
 def coreset0T4_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 24, 2, 4, 4⟩
@@ -242,7 +229,7 @@ def coreset0T4_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 24, 3, 2, 2⟩
   | _ => none
 
-@[req "REQ-38213-13-133" "REQ-38213-13-134" "REQ-38213-13-135" "REQ-38213-13-136"]
+@[req "REQ-38213-13-095" "REQ-38213-13-096" "REQ-38213-13-097" "REQ-38213-13-098"]
 def coreset0T4_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => some ⟨1, 24, 3, 3, 3⟩
@@ -251,7 +238,7 @@ def coreset0T4_2 (i : Nat) : Option Coreset0Row :=
   | 11 => some ⟨1, 48, 1, 14, 14⟩
   | _ => none
 
-@[req "REQ-38213-13-137" "REQ-38213-13-138" "REQ-38213-13-139" "REQ-38213-13-140"]
+@[req "REQ-38213-13-099" "REQ-38213-13-100" "REQ-38213-13-101" "REQ-38213-13-102"]
 def coreset0T4_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => some ⟨1, 48, 1, 16, 16⟩
@@ -260,7 +247,6 @@ def coreset0T4_3 (i : Nat) : Option Coreset0Row :=
   | 15 => some ⟨1, 48, 2, 16, 16⟩
   | _ => none
 
-@[req "REQ-38213-13-143" "REQ-38213-13-144" "REQ-38213-13-145" "REQ-38213-13-146"]
 def coreset0T4A_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 48, 1, 0, 0⟩
@@ -269,7 +255,6 @@ def coreset0T4A_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 48, 1, 3, 3⟩
   | _ => none
 
-@[req "REQ-38213-13-147" "REQ-38213-13-148" "REQ-38213-13-149" "REQ-38213-13-150"]
 def coreset0T4A_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 48, 2, 0, 0⟩
@@ -278,7 +263,7 @@ def coreset0T4A_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 48, 2, 3, 3⟩
   | _ => none
 
-@[req "REQ-38213-13-151" "REQ-38213-13-152" "REQ-38213-13-153" "REQ-38213-13-154"]
+@[req "REQ-38213-13-109" "REQ-38213-13-110" "REQ-38213-13-111" "REQ-38213-13-112"]
 def coreset0T4A_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => none
@@ -287,7 +272,7 @@ def coreset0T4A_2 (i : Nat) : Option Coreset0Row :=
   | 11 => none
   | _ => none
 
-@[req "REQ-38213-13-155" "REQ-38213-13-156" "REQ-38213-13-157" "REQ-38213-13-158"]
+@[req "REQ-38213-13-113" "REQ-38213-13-114" "REQ-38213-13-115" "REQ-38213-13-116"]
 def coreset0T4A_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -296,7 +281,6 @@ def coreset0T4A_3 (i : Nat) : Option Coreset0Row :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-161" "REQ-38213-13-162" "REQ-38213-13-163" "REQ-38213-13-164"]
 def coreset0T5_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 48, 1, 4, 4⟩
@@ -305,7 +289,6 @@ def coreset0T5_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 96, 1, 0, 0⟩
   | _ => none
 
-@[req "REQ-38213-13-165" "REQ-38213-13-166" "REQ-38213-13-167" "REQ-38213-13-168"]
 def coreset0T5_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 96, 1, 56, 56⟩
@@ -314,7 +297,7 @@ def coreset0T5_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 96, 3, 0, 0⟩
   | _ => none
 
-@[req "REQ-38213-13-169" "REQ-38213-13-170" "REQ-38213-13-171" "REQ-38213-13-172"]
+@[req "REQ-38213-13-123" "REQ-38213-13-124" "REQ-38213-13-125"]
 def coreset0T5_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => some ⟨1, 96, 3, 56, 56⟩
@@ -323,7 +306,7 @@ def coreset0T5_2 (i : Nat) : Option Coreset0Row :=
   | 11 => none
   | _ => none
 
-@[req "REQ-38213-13-173" "REQ-38213-13-174" "REQ-38213-13-175" "REQ-38213-13-176"]
+@[req "REQ-38213-13-126" "REQ-38213-13-127" "REQ-38213-13-128" "REQ-38213-13-129"]
 def coreset0T5_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -332,7 +315,6 @@ def coreset0T5_3 (i : Nat) : Option Coreset0Row :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-179" "REQ-38213-13-180" "REQ-38213-13-181" "REQ-38213-13-182"]
 def coreset0T6_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 24, 2, 0, 0⟩
@@ -341,7 +323,6 @@ def coreset0T6_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 24, 3, 4, 4⟩
   | _ => none
 
-@[req "REQ-38213-13-183" "REQ-38213-13-184" "REQ-38213-13-185" "REQ-38213-13-186"]
 def coreset0T6_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨1, 48, 1, 0, 0⟩
@@ -350,7 +331,7 @@ def coreset0T6_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 48, 2, 28, 28⟩
   | _ => none
 
-@[req "REQ-38213-13-187" "REQ-38213-13-188" "REQ-38213-13-189" "REQ-38213-13-190"]
+@[req "REQ-38213-13-136" "REQ-38213-13-137"]
 def coreset0T6_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => some ⟨1, 48, 3, 0, 0⟩
@@ -359,7 +340,7 @@ def coreset0T6_2 (i : Nat) : Option Coreset0Row :=
   | 11 => none
   | _ => none
 
-@[req "REQ-38213-13-191" "REQ-38213-13-192" "REQ-38213-13-193" "REQ-38213-13-194"]
+@[req "REQ-38213-13-138" "REQ-38213-13-139" "REQ-38213-13-140" "REQ-38213-13-141"]
 def coreset0T6_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -384,7 +365,7 @@ def coreset0T7_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨1, 96, 2, 28, 28⟩
   | _ => none
 
-@[req "REQ-38213-13-201" "REQ-38213-13-202" "REQ-38213-13-203" "REQ-38213-13-204"]
+@[req "REQ-38213-13-148" "REQ-38213-13-149" "REQ-38213-13-150" "REQ-38213-13-151"]
 def coreset0T7_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => some ⟨2, 48, 1, -41, -42⟩
@@ -393,6 +374,7 @@ def coreset0T7_2 (i : Nat) : Option Coreset0Row :=
   | 11 => some ⟨2, 96, 1, 97, 97⟩
   | _ => none
 
+@[req "REQ-38213-13-152" "REQ-38213-13-153" "REQ-38213-13-154" "REQ-38213-13-155"]
 def coreset0T7_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -409,7 +391,7 @@ def coreset0T8_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 48, 2, 14, 14⟩
   | _ => none
 
-@[req "REQ-38213-13-215" "REQ-38213-13-216" "REQ-38213-13-217" "REQ-38213-13-218"]
+@[req "REQ-38213-13-162" "REQ-38213-13-163" "REQ-38213-13-164" "REQ-38213-13-165"]
 def coreset0T8_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨3, 24, 2, -20, -21⟩
@@ -418,6 +400,7 @@ def coreset0T8_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨3, 48, 2, 48, 48⟩
   | _ => none
 
+@[req "REQ-38213-13-166" "REQ-38213-13-167" "REQ-38213-13-168" "REQ-38213-13-169"]
 def coreset0T8_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => none
@@ -426,6 +409,7 @@ def coreset0T8_2 (i : Nat) : Option Coreset0Row :=
   | 11 => none
   | _ => none
 
+@[req "REQ-38213-13-170" "REQ-38213-13-171" "REQ-38213-13-172" "REQ-38213-13-173"]
 def coreset0T8_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -434,7 +418,6 @@ def coreset0T8_3 (i : Nat) : Option Coreset0Row :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-229" "REQ-38213-13-230" "REQ-38213-13-231" "REQ-38213-13-232"]
 def coreset0T9_0 (i : Nat) : Option Coreset0Row :=
   match i with
   | 0 => some ⟨1, 96, 1, 0, 0⟩
@@ -443,7 +426,7 @@ def coreset0T9_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 96, 2, 16, 16⟩
   | _ => none
 
-@[req "REQ-38213-13-233" "REQ-38213-13-234" "REQ-38213-13-235" "REQ-38213-13-236"]
+@[req "REQ-38213-13-180" "REQ-38213-13-181" "REQ-38213-13-182" "REQ-38213-13-183"]
 def coreset0T9_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => none
@@ -452,7 +435,7 @@ def coreset0T9_1 (i : Nat) : Option Coreset0Row :=
   | 7 => none
   | _ => none
 
-@[req "REQ-38213-13-237" "REQ-38213-13-238" "REQ-38213-13-239" "REQ-38213-13-240"]
+@[req "REQ-38213-13-184" "REQ-38213-13-185" "REQ-38213-13-186" "REQ-38213-13-187"]
 def coreset0T9_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => none
@@ -461,7 +444,7 @@ def coreset0T9_2 (i : Nat) : Option Coreset0Row :=
   | 11 => none
   | _ => none
 
-@[req "REQ-38213-13-241" "REQ-38213-13-242" "REQ-38213-13-243" "REQ-38213-13-244"]
+@[req "REQ-38213-13-188" "REQ-38213-13-189" "REQ-38213-13-190" "REQ-38213-13-191"]
 def coreset0T9_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -478,7 +461,7 @@ def coreset0T10_0 (i : Nat) : Option Coreset0Row :=
   | 3 => some ⟨1, 48, 2, 8, 8⟩
   | _ => none
 
-@[req "REQ-38213-13-251" "REQ-38213-13-252" "REQ-38213-13-253" "REQ-38213-13-254"]
+@[req "REQ-38213-13-198" "REQ-38213-13-199" "REQ-38213-13-200" "REQ-38213-13-201"]
 def coreset0T10_1 (i : Nat) : Option Coreset0Row :=
   match i with
   | 4 => some ⟨2, 24, 1, -41, -42⟩
@@ -487,6 +470,7 @@ def coreset0T10_1 (i : Nat) : Option Coreset0Row :=
   | 7 => some ⟨2, 48, 1, 49, 49⟩
   | _ => none
 
+@[req "REQ-38213-13-202" "REQ-38213-13-203" "REQ-38213-13-204" "REQ-38213-13-205"]
 def coreset0T10_2 (i : Nat) : Option Coreset0Row :=
   match i with
   | 8 => none
@@ -495,6 +479,7 @@ def coreset0T10_2 (i : Nat) : Option Coreset0Row :=
   | 11 => none
   | _ => none
 
+@[req "REQ-38213-13-206" "REQ-38213-13-207" "REQ-38213-13-208" "REQ-38213-13-209"]
 def coreset0T10_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => none
@@ -527,7 +512,7 @@ def coreset0T10A_2 (i : Nat) : Option Coreset0Row :=
   | 11 => some ⟨1, 96, 2, 76, 76⟩
   | _ => none
 
-@[req "REQ-38213-13-269" "REQ-38213-13-270" "REQ-38213-13-271" "REQ-38213-13-272"]
+@[req "REQ-38213-13-216" "REQ-38213-13-217" "REQ-38213-13-218" "REQ-38213-13-219"]
 def coreset0T10A_3 (i : Nat) : Option Coreset0Row :=
   match i with
   | 12 => some ⟨3, 24, 2, -20, -21⟩
@@ -628,7 +613,7 @@ inductive MonTable
   | m11 | m12 | m12A
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-13-275" "REQ-38213-13-276" "REQ-38213-13-277" "REQ-38213-13-278"]
+@[req "REQ-38213-13-228" "REQ-38213-13-229" "REQ-38213-13-230" "REQ-38213-13-231"]
 def monT11_0 (i : Nat) : Option MonRow :=
   match i with
   | 0 => some ⟨0, false, 1, 2, .fixed 0⟩
@@ -637,7 +622,7 @@ def monT11_0 (i : Nat) : Option MonRow :=
   | 3 => some ⟨4, false, 2, 1, .evenOddCoreset⟩
   | _ => none
 
-@[req "REQ-38213-13-279" "REQ-38213-13-280" "REQ-38213-13-281" "REQ-38213-13-282"]
+@[req "REQ-38213-13-232" "REQ-38213-13-233" "REQ-38213-13-234" "REQ-38213-13-235"]
 def monT11_1 (i : Nat) : Option MonRow :=
   match i with
   | 4 => some ⟨10, false, 1, 2, .fixed 0⟩
@@ -646,7 +631,7 @@ def monT11_1 (i : Nat) : Option MonRow :=
   | 7 => some ⟨14, false, 2, 1, .evenOddCoreset⟩
   | _ => none
 
-@[req "REQ-38213-13-283" "REQ-38213-13-284" "REQ-38213-13-285" "REQ-38213-13-286"]
+@[req "REQ-38213-13-236" "REQ-38213-13-237" "REQ-38213-13-238" "REQ-38213-13-239"]
 def monT11_2 (i : Nat) : Option MonRow :=
   match i with
   | 8 => some ⟨0, false, 1, 4, .fixed 0⟩
@@ -655,7 +640,7 @@ def monT11_2 (i : Nat) : Option MonRow :=
   | 11 => some ⟨0, false, 1, 2, .fixed 2⟩
   | _ => none
 
-@[req "REQ-38213-13-287" "REQ-38213-13-288" "REQ-38213-13-289" "REQ-38213-13-290"]
+@[req "REQ-38213-13-240" "REQ-38213-13-241" "REQ-38213-13-242" "REQ-38213-13-243"]
 def monT11_3 (i : Nat) : Option MonRow :=
   match i with
   | 12 => some ⟨4, false, 1, 2, .fixed 1⟩
@@ -664,7 +649,7 @@ def monT11_3 (i : Nat) : Option MonRow :=
   | 15 => some ⟨10, false, 1, 2, .fixed 2⟩
   | _ => none
 
-@[req "REQ-38213-13-293" "REQ-38213-13-294" "REQ-38213-13-295" "REQ-38213-13-296"]
+@[req "REQ-38213-13-250" "REQ-38213-13-251"]
 def monT12_0 (i : Nat) : Option MonRow :=
   match i with
   | 0 => some ⟨0, false, 1, 2, .fixed 0⟩
@@ -673,7 +658,7 @@ def monT12_0 (i : Nat) : Option MonRow :=
   | 3 => some ⟨5, false, 2, 1, .evenOdd7⟩
   | _ => none
 
-@[req "REQ-38213-13-297" "REQ-38213-13-298" "REQ-38213-13-299" "REQ-38213-13-300"]
+@[req "REQ-38213-13-252" "REQ-38213-13-253" "REQ-38213-13-254"]
 def monT12_1 (i : Nat) : Option MonRow :=
   match i with
   | 4 => some ⟨10, false, 1, 2, .fixed 0⟩
@@ -682,7 +667,7 @@ def monT12_1 (i : Nat) : Option MonRow :=
   | 7 => some ⟨5, false, 2, 1, .evenOddCoreset⟩
   | _ => none
 
-@[req "REQ-38213-13-301" "REQ-38213-13-302" "REQ-38213-13-303" "REQ-38213-13-304"]
+@[req "REQ-38213-13-255" "REQ-38213-13-256" "REQ-38213-13-257"]
 def monT12_2 (i : Nat) : Option MonRow :=
   match i with
   | 8 => some ⟨10, false, 2, 1, .evenOddCoreset⟩
@@ -691,7 +676,7 @@ def monT12_2 (i : Nat) : Option MonRow :=
   | 11 => some ⟨15, false, 2, 1, .evenOddCoreset⟩
   | _ => none
 
-@[req "REQ-38213-13-305" "REQ-38213-13-306" "REQ-38213-13-307" "REQ-38213-13-308"]
+@[req "REQ-38213-13-258" "REQ-38213-13-259"]
 def monT12_3 (i : Nat) : Option MonRow :=
   match i with
   | 12 => some ⟨0, false, 1, 4, .fixed 0⟩
@@ -700,7 +685,7 @@ def monT12_3 (i : Nat) : Option MonRow :=
   | 15 => none
   | _ => none
 
-@[req "REQ-38213-13-311" "REQ-38213-13-312" "REQ-38213-13-313" "REQ-38213-13-314"]
+@[req "REQ-38213-13-266" "REQ-38213-13-267" "REQ-38213-13-268" "REQ-38213-13-269"]
 def monT12A_0 (i : Nat) : Option MonRow :=
   match i with
   | 0 => some ⟨0, false, 1, 2, .fixed 0⟩
@@ -709,7 +694,7 @@ def monT12A_0 (i : Nat) : Option MonRow :=
   | 3 => some ⟨0, true, 2, 1, .evenOdd7⟩
   | _ => none
 
-@[req "REQ-38213-13-315" "REQ-38213-13-316" "REQ-38213-13-317" "REQ-38213-13-318"]
+@[req "REQ-38213-13-270" "REQ-38213-13-271" "REQ-38213-13-272" "REQ-38213-13-273"]
 def monT12A_1 (i : Nat) : Option MonRow :=
   match i with
   | 4 => some ⟨10, false, 1, 2, .fixed 0⟩
@@ -718,7 +703,7 @@ def monT12A_1 (i : Nat) : Option MonRow :=
   | 7 => some ⟨0, true, 2, 1, .evenOddCoreset⟩
   | _ => none
 
-@[req "REQ-38213-13-319" "REQ-38213-13-320" "REQ-38213-13-321" "REQ-38213-13-322"]
+@[req "REQ-38213-13-274" "REQ-38213-13-275" "REQ-38213-13-276" "REQ-38213-13-277"]
 def monT12A_2 (i : Nat) : Option MonRow :=
   match i with
   | 8 => some ⟨10, false, 2, 1, .evenOddCoreset⟩
@@ -727,7 +712,7 @@ def monT12A_2 (i : Nat) : Option MonRow :=
   | 11 => some ⟨10, true, 2, 1, .evenOddCoreset⟩
   | _ => none
 
-@[req "REQ-38213-13-323" "REQ-38213-13-324" "REQ-38213-13-325" "REQ-38213-13-326"]
+@[req "REQ-38213-13-280" "REQ-38213-13-281"]
 def monT12A_3 (i : Nat) : Option MonRow :=
   match i with
   | 12 => some ⟨0, false, 1, 4, .fixed 0⟩
@@ -762,6 +747,7 @@ def xSlots : Nat := 40
 
 /-- The distance between the two monitoring slots of pattern 1: the slots are `n_0` and
 `n_0 + 1` for `μ ≤ 3`, `n_0 + 4` for `μ = 5` and `n_0 + 8` for `μ = 6`. -/
+@[req "REQ-38213-13-018" "REQ-38213-13-019" "REQ-38213-13-026" "REQ-38213-13-027"]
 def slotGap (mu : Nat) : Nat := if mu = 5 then 4 else if mu = 6 then 8 else 1
 
 /-- The index `n_0` of the first monitoring slot and the parity of the SFN for the SS/PBCH block
@@ -790,28 +776,28 @@ inductive Pat23Table
 
 /-- Table 13-13 index 0 (`{120, 60}` kHz, pattern 2): the monitoring slot is the slot of the
 SS/PBCH block and the first symbol index is `0, 1, 6, 7` for `i = 4k, 4k+1, 4k+2, 4k+3`. -/
-@[req "REQ-38213-13-332"]
+@[req "REQ-38213-13-289" "REQ-38213-13-290"]
 def pat23FirstSymbol13 (i : Nat) : Nat :=
   match i % 4 with
   | 0 => 0 | 1 => 1 | 2 => 6 | _ => 7
 
 /-- Table 13-14 index 0 (`{240, 120}` kHz, pattern 2): first symbol `0, 1, 2, 3, 0, 1` for
 `i = 8k, 8k+1, 8k+2, 8k+3, 8k+6, 8k+7` and `12, 13` for `i = 8k+4, 8k+5`. -/
-@[req "REQ-38213-13-354" "REQ-38213-13-355"]
+@[req "REQ-38213-13-313" "REQ-38213-13-314"]
 def pat23FirstSymbol14 (i : Nat) : Nat :=
   match i % 8 with
   | 0 => 0 | 1 => 1 | 2 => 2 | 3 => 3 | 4 => 12 | 5 => 13 | 6 => 0 | _ => 1
 
 /-- Table 13-15 index 0 (`{120, 120}` kHz, pattern 3): first symbol `4, 8, 2, 6` for
 `i = 4k, 4k+1, 4k+2, 4k+3`. -/
-@[req "REQ-38213-13-376"]
+@[req "REQ-38213-13-337" "REQ-38213-13-338"]
 def pat23FirstSymbol15 (i : Nat) : Nat :=
   match i % 4 with
   | 0 => 4 | 1 => 8 | 2 => 2 | _ => 6
 
 /-- Table 13-15A index 0 (`{480, 480}` and `{960, 960}` kHz, pattern 3): first symbol `2, 9`
 for `i = 2k, 2k+1`. -/
-@[req "REQ-38213-13-397"]
+@[req "REQ-38213-13-361" "REQ-38213-13-362"]
 def pat23FirstSymbol15A (i : Nat) : Nat :=
   if i % 2 == 0 then 2 else 9
 
@@ -827,6 +813,7 @@ def pat23FirstSymbol (t : Pat23Table) (i : Nat) : Nat :=
 
 /-- Table 13-16 (FR1), rows `k_SSB = 24 .. 26`: GSCN offset `1 + 256 j + x` for the group `j`,
 where `x = 16 × controlResourceSetZero + searchSpaceZero ∈ [0, 255]`. -/
+@[req "REQ-38213-13-390" "REQ-38213-13-391" "REQ-38213-13-392"]
 def gscnOffsetFr1Pos (kSsb x : Nat) : Option Int :=
   if x ≤ 255 then
     match kSsb with
@@ -835,6 +822,7 @@ def gscnOffsetFr1Pos (kSsb x : Nat) : Option Int :=
   else none
 
 /-- Table 13-16 (FR1), rows `k_SSB = 27 .. 30`: negative offsets, `k_SSB = 30` reserved. -/
+@[req "REQ-38213-13-393" "REQ-38213-13-394" "REQ-38213-13-395" "REQ-38213-13-396"]
 def gscnOffsetFr1Neg (kSsb x : Nat) : Option Int :=
   if x ≤ 255 then
     match kSsb with
@@ -843,10 +831,12 @@ def gscnOffsetFr1Neg (kSsb x : Nat) : Option Int :=
   else none
 
 /-- Table 13-16: GSCN offset for FR1. -/
+@[req "REQ-38213-13-383"]
 def gscnOffsetFr1 (kSsb x : Nat) : Option Int :=
   gscnOffsetFr1Pos kSsb x <|> gscnOffsetFr1Neg kSsb x
 
 /-- Table 13-17 (FR2): `k_SSB = 12` gives `1 + x`, `k_SSB = 13` gives `-(1 + x)`, 14 reserved. -/
+@[req "REQ-38213-13-397" "REQ-38213-13-404" "REQ-38213-13-405" "REQ-38213-13-406"]
 def gscnOffsetFr2 (kSsb x : Nat) : Option Int :=
   if x ≤ 255 then
     match kSsb with

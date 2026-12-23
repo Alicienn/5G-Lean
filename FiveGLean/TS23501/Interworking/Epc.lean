@@ -261,7 +261,7 @@ def singleRegistrationMove (mmeAsksReattach : Bool) : Bool × Bool :=
 
 theorem no_ip_preservation_without_n26 (b) : (singleRegistrationMove b).2 = false := rfl
 
-@[req "REQ-23501-5.17.2.3.2-005" "REQ-23501-5.17.2.3.2-006" "REQ-23501-5.17.2.3.2-007"]
+@[req "REQ-23501-5.17.2.3.2-007"]
 def moveCause (reactivationRequested : Bool) : String :=
   if reactivationRequested then "reactivation-requested" else "none"
 

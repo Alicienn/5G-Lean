@@ -7,6 +7,9 @@ import FiveGLean.TS29244.NodeProc
 import FiveGLean.TS29244.NodeProcTests
 import FiveGLean.TS29244.SessionProc
 import FiveGLean.TS29244.SessionProcTests
+import FiveGLean.TS29244.SessionCoherence
+import FiveGLean.TS29244.SessionCoherenceTests
+import FiveGLean.TS29244.SessionInvariants
 import FiveGLean.TS29244.IeGeneral
 import FiveGLean.TS29244.IeGeneralTests
 import FiveGLean.TS29244.Urr
@@ -16,12 +19,17 @@ import FiveGLean.TS29244.ForwardingTests
 import FiveGLean.TS29244.NodeMsg
 import FiveGLean.TS29244.NodeMsgTests
 import FiveGLean.TS29244.Pcc
+import FiveGLean.TS29244.QerUsage
 import FiveGLean.TS29244.PccTests
 import FiveGLean.TS29244.Functions
 import FiveGLean.TS29244.FunctionsTests
 import FiveGLean.TS29244.AssocMsg
 import FiveGLean.TS29244.AssocMsgTests
 import FiveGLean.TS29244.Ie.Tests
+import FiveGLean.TS29244.Ie.Part3
+import FiveGLean.TS29244.Ie.Part4
+import FiveGLean.TS29244.Ie.Part5
+import FiveGLean.TS29244.Ie.Part7
 import FiveGLean.TS29244.Session.Tests
 import FiveGLean.TS29244.ServiceFunctions
 import FiveGLean.TS29244.Ethernet

@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.E2E.Network
+import FiveGLean.TS24501.SM.EstAbnNet
 
 /-!
 # The handlers of the end-to-end network
@@ -42,7 +43,11 @@ def regAmfConfig : Reg.Amf.Config :=
 
 /-- PDU session establishment, UE side. -/
 def estConfig : Est.Config :=
-  { hooks := { reject := fun s _ _ => (s, [], []), expiry := fun s _ => (s, [], []) }
+  { hooks :=
+      { reject := fun s _ _ =>
+          ({ s with state := .pduSessionInactive, pt := .procedureTransactionInactive, txn := none },
+            [.stop .t3580], [])
+        expiry := fun s _ => (s, [], []) }
     timers := fun _ => 16 }
 
 /-- The registration accept of the AMF. -/
@@ -111,6 +116,7 @@ def ueNas (u : UeNode) : Nas → Option (UeNode × List Nas)
     some (ueMm u (.inl (.accept v ies)))
   | .establishmentAccept pti m =>
     if u.sm.txn.isSome then some ((ueSm u (.accept pti m)).1, []) else none
+  | .establishmentReject pti c => some ((ueSm u (.reject pti c)).1, [])
   | _ => none
 
 /-- The UE. -/
@@ -139,7 +145,8 @@ def ranSetup (me : Node) (r : RanNode) (m : TS38413.NgMsg) (n : Option Nas) :
   | some (g, nas, resp) =>
     match g.sessions.head?, nas with
     | some sess, true =>
-      let r1 := { r with ngap := g, response := some resp }
+      let r1 := { r with ngap := g, response := some resp,
+                         failure := Ngap.gnbFailure r.ngap m }
       some ({ r1 with ul := some sess.ulTnl, dl := some (ranTeid me) },
         [to me .ue (.rrcReconfiguration n)])
     | _, _ => none
@@ -172,6 +179,7 @@ def ranMobility (me : Node) (r : RanNode) (m : TS38413.NgMsg) : Option (RanNode 
             to me .amf (.ngap status none)])
         else none
       | _ => none
+    | .handoverCancel, .successful => some ({ r with mob := g }, [])
     | .downlinkRANStatusTransfer, .initiating =>
       if r.context then some ({ r with mob := g }, []) else none
     | .pathSwitchRequest, .successful =>
@@ -209,7 +217,8 @@ def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode 
       if r.handover then ranArrival me r
       else
         match r.response with
-        | some m => some ({ r with response := none }, [to me .amf (.ngap m none)])
+        | some m =>
+          some ({ r with response := none, failure := none }, [to me .amf (.ngap m none)])
         | none => none
     else none
   | .xnHandoverRequest q ul =>
@@ -235,8 +244,10 @@ def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode 
     match Xnap.sourceStepOk r.xnSource .contextRelease with
     | some (_, o) => if r.context ∧ o.contains .releaseContext then some ({}, []) else none
     | none => none
-  | .ueContextReleaseCommand =>
-    if r.context then some ({}, [to me .amf .ueContextReleaseComplete]) else none
+  | .xnHandoverCancel =>
+    some ({ xnTarget := TS38423.Ho.targetCancel r.xnTarget Xnap.srcId none }, [])
+  -- A node without the context (the request for it was lost) completes the release too.
+  | .ueContextReleaseCommand => some ({}, [to me .amf .ueContextReleaseComplete])
   | .endMarker =>
     -- The source forwards the end marker to the target; a released source drops it.
     if from_ = .upf then
@@ -285,7 +296,10 @@ def amfNgap (a : AmfNode) (from_ : Node) (m : TS38413.NgMsg) : Option (AmfNode �
       match Ngap.amfResponse a.ngap m with
       | (g, some dl) =>
         some ({ a with ngap := g }, [to .amf .smf (.updateSmContext (.resourceSetup dl))])
-      | _ => none
+      | _ =>
+        match Ngap.amfFailed a.ngap m with
+        | some g => some ({ a with ngap := g }, [to .amf .smf (.updateSmContext .setupFailed)])
+        | none => none
     else none
   | .handoverPreparation =>
     if a.wait = .idle ∧ a.smContext ∧ from_ = a.ran then
@@ -293,6 +307,20 @@ def amfNgap (a : AmfNode) (from_ : Node) (m : TS38413.NgMsg) : Option (AmfNode �
       | some (g, none, _) =>
         some ({ a with wait := .handoverPreparation, mobSource := g },
           [to .amf .smf (.updateSmContext .handoverRequired)])
+      | _ => none
+    else none
+  | .handoverCancel =>
+    if from_ = a.ran then
+      match Ngap.amfStepOk (TS38413.Mobility.aOnMsg Ngap.mobCfg a.mobSource m) with
+      | some (g, some ack, _) =>
+        let a1 := { a with mobSource := g }
+        let ackMsg := to .amf from_ (.ngap ack none)
+        if a.wait = .targetAllocation ∨ a.wait = .handoverExecution then
+          -- The target may hold resources: release them and drop the path the SMF prepared.
+          some ({ a1 with wait := .sourceRelease },
+            [ackMsg, to .amf .tran .ueContextReleaseCommand,
+              to .amf .smf (.updateSmContext .handoverCancelled)])
+        else some ({ a1 with wait := .idle }, [ackMsg])
       | _ => none
     else none
   | .handoverResourceAllocation =>
@@ -354,6 +382,11 @@ def amfRecv (a : AmfNode) (from_ : Node) : Body → Option (AmfNode × List Msg)
       | _ => none
     else none
   | .ngap m _ => amfNgap a from_ m
+  | .n1n2RejectTransfer pti c =>
+    if a.wait = .sessionSetup then
+      some ({ a with wait := .idle, smContext := false },
+        [to .amf a.ran (.downlinkNasTransport (.establishmentReject pti c))])
+    else none
   | .updateSmContextResponse ul =>
     match a.wait with
     | .sessionSetup => some ({ a with wait := .idle }, [])
@@ -370,6 +403,10 @@ def amfRecv (a : AmfNode) (from_ : Node) : Body → Option (AmfNode × List Msg)
     | .handoverCompletion =>
       some ({ a with wait := .sourceRelease }, [to .amf .sran .ueContextReleaseCommand])
     | _ => none
+  | .ueContextReleaseRequest =>
+    if a.wait = .idle ∧ from_ ≠ a.ran then
+      some ({ a with wait := .sourceRelease }, [to .amf from_ .ueContextReleaseCommand])
+    else none
   | .ueContextReleaseComplete =>
     if a.wait = .sourceRelease then some ({ a with wait := .idle }, []) else none
   | _ => none
@@ -410,6 +447,15 @@ def smfRecv (f : SmfNode) : Body → Option (SmfNode × List Msg)
     | some (n, dl) =>
       some ({ f with dl := some (n, dl), target := none }, [to .smf .upf (.n4SessionModificationRequest n dl)])
     | none => none
+  | .updateSmContext .handoverCancelled => some ({ f with target := none }, [])
+  | .updateSmContext .setupFailed =>
+    -- The accept did not reach the UE: the abnormal cases of clause 6.4.1.7 reject the request.
+    match f.session, TS24501.SM.EstAbn.abnormal { acceptNotForwarded := true } with
+    | some (_, pti), .reject c =>
+      some ({ f with session := none, dl := none },
+        [to .smf .amf (.n1n2RejectTransfer pti c.num), to .smf .upf .n4SessionReleaseRequest])
+    | _, _ => none
+  | .n4SessionReleaseResponse => some (f, [])
   | .n4SessionModificationResponse => some (f, [to .smf .amf (.updateSmContextResponse upfTeid)])
   | _ => none
 
@@ -417,6 +463,8 @@ def smfRecv (f : SmfNode) : Body → Option (SmfNode × List Msg)
 def upfRecv (p : UpfNode) : Body → Option (UpfNode × List Msg)
   | .n4SessionEstablishmentRequest _ =>
     some ({ p with session := true }, [to .upf .smf .n4SessionEstablishmentResponse])
+  | .n4SessionReleaseRequest =>
+    some ({ p with session := false, dl := none }, [to .upf .smf .n4SessionReleaseResponse])
   | .n4SessionModificationRequest n dl =>
     if p.session then
       -- A path switch is followed by an end marker on the old path.

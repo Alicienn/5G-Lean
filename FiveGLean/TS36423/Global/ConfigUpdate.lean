@@ -65,8 +65,15 @@ def applyEnbCells (u : EnbConfigUpdate) (cells : List EnbCell) : List EnbCell :=
 /-- The GU Group ID list after an update. -/
 @[req "REQ-36423-8.3.5.2-016" "REQ-36423-8.3.5.2-017"]
 def applyGuGroups (u : EnbConfigUpdate) (l : List Nat) : List Nat :=
-  l.filter (fun g => !u.guGroupDelete.contains g) ++
-    u.guGroupAdd.filter (fun g => !l.contains g)
+  let kept := l.filter (fun g => !u.guGroupDelete.contains g)
+  kept ++ u.guGroupAdd.filter (fun g => !kept.contains g)
+
+/-- Every GU Group ID to be added is in the list afterwards, also one that the same update
+deletes. -/
+theorem applyGuGroups_added (u : EnbConfigUpdate) (l : List Nat) (g : Nat)
+    (h : g ∈ u.guGroupAdd) : g ∈ applyGuGroups u l := by
+  unfold applyGuGroups
+  by_cases hl : g ∈ l <;> by_cases hd : g ∈ u.guGroupDelete <;> simp_all
 
 theorem applyGuGroups_deleted (u : EnbConfigUpdate) (l : List Nat) (g : Nat)
     (h : g ∈ u.guGroupDelete) (ha : g ∉ u.guGroupAdd) : g ∉ applyGuGroups u l := by

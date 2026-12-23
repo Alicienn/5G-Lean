@@ -204,6 +204,7 @@ inductive Functionality where
   deriving DecidableEq, Repr
 
 /-- The content of a MAR. -/
+@[req "REQ-29244-5.2.7.1-023"]
 structure Mar where
   mode : SteeringMode
   functionality : Functionality
@@ -213,6 +214,22 @@ structure Mar where
   autonomousBalance : Bool := false
   ueAssistance : Bool := false
   deriving DecidableEq, Repr
+
+/-- What a MAR provisions for one of the two accesses. -/
+@[req "REQ-29244-5.2.7.1-024" "REQ-29244-5.2.7.1-027"]
+structure MarAccess where
+  far : Nat
+  weight : Option Nat := none
+  priority : Option Nat := none
+  urrIds : List Nat := []
+  deriving DecidableEq, Repr
+
+/-- A Weight is given for load sharing only, a Priority for active-standby and priority-based
+steering only. -/
+@[req "REQ-29244-5.2.7.1-025" "REQ-29244-5.2.7.1-026"]
+def MarAccess.validFor (mode : SteeringMode) (a : MarAccess) : Bool :=
+  (a.weight.isSome == (mode == .loadBalancing)) &&
+    (a.priority.isSome == (mode == .activeStandby || mode == .priorityBased))
 
 /-- Conditions on the optional parameters of a MAR. -/
 @[req "REQ-29244-5.2.7.1-005" "REQ-29244-5.2.7.1-007" "REQ-29244-5.2.7.1-008"

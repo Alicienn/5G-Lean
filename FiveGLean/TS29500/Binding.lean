@@ -168,7 +168,7 @@ def groupBindingOk (sharedContexts : Bool) (b : BindingIndication) : Bool :=
   (!sharedContexts || b.group == some true) &&
   (!b.hasGroupParam .oldgroupid || b.hasGroupParam .groupid)
 
-@[req "REQ-29500-6.12.1-039" "REQ-29500-6.12.1-040"]
+@[req "REQ-29500-6.12.1-040"]
 def affectedContexts (b : BindingIndication) (contexts : List (String × String)) : List String :=
   (contexts.filter (fun c => b.groupParams.any (fun p => p.2 == c.2))).map (·.1)
 

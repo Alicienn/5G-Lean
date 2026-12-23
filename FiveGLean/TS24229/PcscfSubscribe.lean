@@ -286,4 +286,26 @@ private def exampleBinding : UserBinding := { impu := "sip:a", contact := "c" }
 #guard applyNotify "c" [exampleBinding] [exampleElement true] = []
 #guard deregister [exampleBinding] ["sip:a"] { uri := "c", expires := 0 } = []
 
+/-! ## What one contact of a NOTIFY does -/
+
+/-- A "registered" or "created" contact of the UE in an active registration is bound. -/
+@[req "REQ-24229-5.2.4-018"]
+theorem applyRegistration_activates (ue aor : String) (bs : List UserBinding)
+    (c : NotifyContact) (hu : c.uri = ue) (h : activates c = true) :
+    applyRegistration ue bs { aor := aor, terminated := false, contacts := [c] } =
+      bindContact bs aor ue none := by
+  simp [applyRegistration, NotifyRegistration.identity, h, hu]
+
+/-- A terminated contact of the UE with an ending event removes that binding, and only
+that one. -/
+@[req "REQ-24229-5.2.4-019" "REQ-24229-5.2.4-020" "REQ-24229-5.2.4-021"]
+theorem applyRegistration_ends (ue aor : String) (bs : List UserBinding) (c : NotifyContact)
+    (hu : c.uri = ue) (ht : c.terminated = true) (he : c.event ∈ endingEvents) :
+    ∀ b, b ∈ applyRegistration ue bs { aor := aor, terminated := false, contacts := [c] } ↔
+      b ∈ bs ∧ ¬(b.impu = aor ∧ b.contact = ue) := by
+  intro b
+  have ha : activates c = false := by simp [activates, ht]
+  simp [applyRegistration, NotifyRegistration.identity, ha, ht, hu, he]
+  exact fun _ => Decidable.imp_iff_not_or.symm
+
 end FiveGLean.TS24229

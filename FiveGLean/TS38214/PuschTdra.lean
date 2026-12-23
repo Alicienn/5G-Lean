@@ -542,6 +542,52 @@ counts, and then the same number of PT-RS ports. -/
 def typeBCsiSplit (multiplexingMode otherUci : Bool) (len1 len2 : Nat) : Bool :=
   multiplexingMode && !otherUci && len1 == len2
 
+/-- Without a transport block and with two SRS resource sets, the number of repetitions is
+taken as 2 whatever is configured. -/
+@[req "REQ-38214-6.1.2.1-253" "REQ-38214-6.1.2.1-256" "REQ-38214-6.1.2.1-260"
+  "REQ-38214-6.1.2.1-263"]
+def csiOnlyRepetitions (_configured : Nat) : Nat := 2
+
+/-- Type B without a transport block: CSI on both actual repetitions with the multiplexing mode
+and no other UCI, else on the first. -/
+@[req "REQ-38214-6.1.2.1-257" "REQ-38214-6.1.2.1-258"]
+def typeBCsiOnlyRepetitions (multiplexingMode otherUci : Bool) : List Nat :=
+  if multiplexingMode && !otherUci then [0, 1] else [0]
+
+/-- Semi-persistent CSI on type B repetitions without a PDCCH: `same1`, `same2` say whether the
+nominal repetition equals its actual one. A repetition that differs is omitted when the other
+one does not. -/
+@[req "REQ-38214-6.1.2.1-264" "REQ-38214-6.1.2.1-265" "REQ-38214-6.1.2.1-266"]
+def spCsiTypeBRepetitions (multiplexingMode otherUci same1 same2 : Bool) : List Nat :=
+  if multiplexingMode && (same1 != same2) then (if same1 then [0] else [1])
+  else if multiplexingMode && same1 && same2 && !otherUci then [0, 1]
+  else [0]
+
+/-- CSI is always sent on one or two repetitions. -/
+theorem spCsiTypeBRepetitions_length (m u a b : Bool) :
+    1 ≤ (spCsiTypeBRepetitions m u a b).length ∧
+      (spCsiTypeBRepetitions m u a b).length ≤ 2 := by
+  cases m <;> cases u <;> cases a <;> cases b <;> decide
+
+/-- The conditions of directional collision handling among serving cells. -/
+structure DirectionalContext where
+  /-- `directionalCollisionHandling-r16` is enabled for a set of cells. -/
+  handlingEnabled : Bool
+  halfDuplexCapability : Bool
+  monitorsDci20 : Bool
+  simultaneousRxTx : Bool
+  sameBandAsSsbCell : Bool
+  deriving DecidableEq, Repr
+
+/-- A symbol of an SS/PBCH block of one cell is invalid for type B configured grant repetitions
+in another cell: in all cells without simultaneous transmission and reception, and always in the
+cells of the same band. -/
+@[req "REQ-38214-6.1.2.1-165" "REQ-38214-6.1.2.1-169" "REQ-38214-6.1.2.1-170"
+  "REQ-38214-6.1.2.1-172"]
+def invalidByOtherCellSsb (c : DirectionalContext) (ssbSymbol : Bool) : Bool :=
+  ssbSymbol && c.handlingEnabled && c.halfDuplexCapability && !c.monitorsDci20 &&
+    (!c.simultaneousRxTx || c.sameBandAsSsbCell)
+
 /-! ### Checks -/
 
 #guard puschRepetitions ⟨1, 0, 14, false, none, none⟩ (some 4) = 4

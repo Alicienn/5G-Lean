@@ -131,7 +131,7 @@ def smfFunctions4 : List String :=
   ["sm-nas", "downlink-notification", "an-sm-information", "ssc-mode"]
 
 /-- SMF functions (part 5). -/
-@[req "REQ-23501-6.2.2-017" "REQ-23501-6.2.2-018" "REQ-23501-6.2.2-019" "REQ-23501-6.2.2-020"]
+@[req "REQ-23501-6.2.2-017" "REQ-23501-6.2.2-019" "REQ-23501-6.2.2-020"]
 def smfFunctions5 : List String :=
   ["cp-ciot", "header-compression", "i-smf", "external-parameters"]
 

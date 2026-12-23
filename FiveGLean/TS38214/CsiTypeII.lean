@@ -333,6 +333,7 @@ def paramCombAllowed (ports k R : Nat) (rankAbove2Allowed : Bool) : Bool :=
   paramCombRankOk k R rankAbove2Allowed
 
 /-- `R ∈ {1, 2}` (`numberOfPMI-SubbandsPerCQI-Subband`). -/
+@[req "REQ-38214-5.2.2.2.5-011" "REQ-38214-5.2.2.2.5-300" "REQ-38214-5.2.2.2.6-011"]
 def validR (R : Nat) : Bool := R = 1 || R = 2
 
 /-- `M_υ = ⌈p_υ N₃ / R⌉`. -/
@@ -422,13 +423,14 @@ def eI2Bits (v Knz : Nat) : Nat := eI2BitsK1 v + eI2BitsOthers v Knz
 
 /-- Wideband and bitmap bits `i₁` of the enhanced Type II codebook for `υ`
 layers: `q₁`, `q₂`, `i₁,₂`, `i₁,₅`, and per layer `i₁,₆,l`, the `2LM` bit bitmap
-`i₁,₇,l` and (for `υ > 1`) the strongest coefficient `i₁,₈,l` (`2L` values). -/
+`i₁,₇,l` and the strongest coefficient `i₁,₈,l` (`K^NZ` values for `υ = 1`, as in
+TS 38.212 Table 6.3.2.1.2-1A, and `2L` values per layer otherwise). -/
 @[req "REQ-38214-5.2.2.2.5-170" "REQ-38214-5.2.2.2.5-218"
   "REQ-38214-5.2.2.2.5-219" "REQ-38214-5.2.2.2.5-240"]
-def eI1Bits (p : Panel) (L N3 M v : Nat) : Nat :=
+def eI1Bits (p : Panel) (L N3 M v Knz : Nat) : Nat :=
   ceilLog2 p.o1 + ceilLog2 p.o2 + ceilLog2 (comb (p.n1 * p.n2) L) +
   ceilLog2 (eI15Count N3 M) +
-  v * (ceilLog2 (eI16Count N3 M) + 2 * L * M + (if 1 < v then ceilLog2 (2 * L) else 0))
+  v * (ceilLog2 (eI16Count N3 M) + 2 * L * M + (if 1 < v then ceilLog2 (2 * L) else ceilLog2 Knz))
 
 /-- Length of `typeII-RI-Restriction-r16`. -/
 @[req "REQ-38214-5.2.2.2.5-277" "REQ-38214-5.2.2.2.5-278"]
@@ -514,7 +516,7 @@ theorem paramCombR16_wf : (List.range 10).all (fun k => match paramCombR16 k wit
 #guard knzValid 4 [4, 4] && knzValid 4 [1, 8 - 4] && !knzValid 4 [5, 1] && !knzValid 4 [0, 1]
 #guard eI2Bits 1 1 == 4 && eI2Bits 2 10 == 8 + 56
 -- 8 ports (2,2), L = 4, N3 = 13, M = 4, rank 1: 2 + 2 + 0 + 0 + (comb 12 3 -> 8 bits + 32 bitmap)
-#guard eI1Bits ⟨2, 2, 4, 4⟩ 4 13 4 1 == 2 + 2 + 0 + 0 + (8 + 32 + 0)
-#guard eI1Bits ⟨2, 2, 4, 4⟩ 4 13 4 2 == 2 + 2 + 0 + 0 + 2 * (8 + 32 + 3)
+#guard eI1Bits ⟨2, 2, 4, 4⟩ 4 13 4 1 5 == 2 + 2 + 0 + 0 + (8 + 32 + 3)
+#guard eI1Bits ⟨2, 2, 4, 4⟩ 4 13 4 2 10 == 2 + 2 + 0 + 0 + 2 * (8 + 32 + 3)
 
 end FiveGLean.TS38214.Csi

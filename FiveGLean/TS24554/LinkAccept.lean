@@ -204,7 +204,7 @@ def ipConfigOf (c : TargetCtx) : Option IpConfig :=
 
 @[req "REQ-24554-7.2.2.3-040"]
 def linkLocalIncluded (c : TargetCtx) : Bool :=
-  ipConfigOf c == some .notSupported && c.peerSentLinkLocal && !c.layer2Relay
+  ipConfigOf c == some .notSupported && c.peerSentLinkLocal && !c.layer2Relay && !c.u2n
 
 structure Accept where
   sourceUserInfo : List UInt8
@@ -229,15 +229,20 @@ def acceptRelayInfo (c : TargetCtx) (relayUserInfoId : List UInt8) : Option (Lis
 @[req "REQ-24554-7.2.2.3-033" "REQ-24554-7.2.2.3-034"]
 def acceptQos (c : TargetCtx) : Bool := !c.layer2Relay && !c.integratedDiscovery
 
-/-- The user plane protection configuration is included; without a relay security
-procedure for an emergency service it is "off". -/
+/-- The user plane protection configuration is included; towards a UE-to-network relay with
+an emergency service code it is "off" when the security procedure failed or the initiating UE
+is identified by a PEI. -/
 @[req "REQ-24554-7.2.2.3-041" "REQ-24554-7.2.2.3-042"]
 def userPlaneProtectionOn (c : TargetCtx) (agreed : Bool) : Bool :=
-  agreed && !emergencyFallback c
+  agreed && !(c.u2n && c.emergencyRsc && (c.securityFailed || c.initiatorByPei))
+
+theorem pei_emergency_unprotected (c : TargetCtx) (a : Bool) (h : c.u2n = true)
+    (e : c.emergencyRsc = true) (p : c.initiatorByPei = true) :
+    userPlaneProtectionOn c a = false := by simp [userPlaneProtectionOn, h, e, p]
 
 @[req "REQ-24554-7.2.2.3-043" "REQ-24554-7.2.2.3-044"]
 def acceptTargetMac (c : TargetCtx) : Bool :=
-  (c.layer3U2u || c.multiHop) && c.u2uSource && c.ethernet
+  (c.layer3U2u || c.multiHop) && (c.u2uSource || c.u2uTarget) && c.ethernet
 
 @[req "REQ-24554-7.2.2.3-045"]
 def acceptTargetIp (c : TargetCtx) : Bool := c.layer3U2u && c.u2uSource && c.dataIsIp

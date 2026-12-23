@@ -10,10 +10,12 @@ The regulatory and commercial MT-LR, the checks of the (H)GMLC and NEF, the priv
 along the procedure, the handling of pseudonyms, bulk requests to groups and the choice of
 AMF when the UE is served by several PLMNs.
 
-Main properties: `accepted_within_limit` (an accepted request never exceeds the maximum
-number of targets of the client), `pseudonym_hides_verinym` (a request made with a
-pseudonym is answered with the pseudonym) and `bulk_only_permitted` (in a bulk request only
-UEs whose privacy allows it are located).
+Main properties: `admit_ok` (an accepted request respects the target limit, the authorised
+UE list and the access barring list of the client), `serviceResponse_safe` (a location
+reaches the client only if the privacy rules let it through), `serviceResponse_pseudonym`
+(the response to a request made with a pseudonym does not depend on the verinym),
+`nefRoute_direct` (no direct AMF query when the UE must be asked) and
+`bulk_privacy_checked` (in a bulk request every located UE passed its own check).
 -/
 
 namespace FiveGLean.TS23273.MtLr
@@ -34,8 +36,8 @@ inductive Target where
 /-- The request an LCS client, NF or AF sends to the (H)GMLC: location and possibly
 velocity, QoS, shapes, service identity, codeword, coverage, integrity requirements and a
 scheduled location time. -/
-@[req "REQ-23273-6.1.2-003" "REQ-23273-6.1.2-004" "REQ-23273-6.1.2-008"
-  "REQ-23273-6.1.2-009"]
+@[req "REQ-23273-6.1.2-003" "REQ-23273-6.1.2-004" "REQ-23273-6.1.2-005"
+  "REQ-23273-6.1.2-008" "REQ-23273-6.1.2-009"]
 structure LcsRequest where
   targets : List Target
   clientId : String
@@ -43,6 +45,8 @@ structure LcsRequest where
   supportedShapes : List String := []
   serviceIdentity : Option Nat := none
   codeword : Option String := none
+  /-- Service coverage: the country codes where the client wants the service. -/
+  coverage : List String := []
   scheduledTime : Option Nat := none
   /-- Time-to-Alert, Target Integrity Risk and Alert Limit. -/
   integrity : Option (Nat × Nat × Nat) := none
@@ -53,6 +57,7 @@ inductive Reject where
   | serviceIdentity
   | noVerinym
   | tooManyTargets
+  | notAuthorised
   | privacy
   deriving DecidableEq, Repr
 
@@ -91,27 +96,50 @@ theorem verinyms_length (r : String → Option String) (l : List Target) (vs : L
       simp [ih _ hs]
     · simp at h
 
+/-- The maximum number of targets of one request, which may depend on the service type. -/
+@[req "REQ-23273-7.2.1-005"]
+def targetLimit (info : ClientInfo) (service : Option Nat) : Nat :=
+  (service.bind (info.maxTargetsByService.lookup ·)).getD info.maxTargetUes
+
 /-- The number of targets must not exceed the maximum of the client; beyond it the request
 is rejected and the positioning steps are skipped. -/
 @[req "REQ-23273-6.1.1-002" "REQ-23273-6.1.1-003" "REQ-23273-6.1.2-013"
   "REQ-23273-6.1.2-014"]
-def withinTargetLimit (info : ClientInfo) (targets : List Target) : Bool :=
-  decide (targets.length ≤ info.maxTargetUes)
+def withinTargetLimit (info : ClientInfo) (targets : List Target)
+    (service : Option Nat := none) : Bool :=
+  decide (targets.length ≤ targetLimit info service)
 
-/-- The checks of the (H)GMLC before it locates anyone. -/
-def admit (info : ClientInfo) (resolve : String → Option String) (r : LcsRequest) :
-    Except Reject (List String) :=
-  if !(withinTargetLimit info r.targets) then .error .tooManyTargets
+/-- The client may ask for this UE: neither the UE nor one of its groups is on the access
+barring list, and the authorised UE list, where there is one, has one of them. -/
+@[req "REQ-23273-7.2.1-003"]
+def ueAuthorised (info : ClientInfo) (supiOf : String → String)
+    (groupsOf : String → List String) (ue : String) : Bool :=
+  let names := supiOf ue :: groupsOf (supiOf ue)
+  !(names.any info.barredUes.contains) &&
+    info.authorisedUes.all (fun l => names.any l.contains)
+
+/-- The checks of the (H)GMLC before it locates anyone. `supiOf` gives the SUPI behind a
+verinym, `groupsOf` the groups of a SUPI and `typeOf` the service type of a service
+identity. -/
+def admit (info : ClientInfo) (resolve : String → Option String) (r : LcsRequest)
+    (supiOf : String → String := id) (groupsOf : String → List String := fun _ => [])
+    (typeOf : Nat → Nat := id) : Except Reject (List String) :=
+  if !(withinTargetLimit info r.targets (r.serviceIdentity.map typeOf)) then
+    .error .tooManyTargets
   else if !(serviceIdentityAllowed info r.serviceIdentity) then .error .serviceIdentity
   else
     match verinyms resolve r.targets with
-    | some vs => .ok vs
+    | some vs =>
+      if vs.all (ueAuthorised info supiOf groupsOf) then .ok vs else .error .notAuthorised
     | none => .error .noVerinym
 
-/-- An accepted request has at most as many targets as the client is allowed. -/
-@[req "REQ-23273-6.1.1-002"]
-theorem accepted_within_limit (i : ClientInfo) (f : String → Option String) (r : LcsRequest)
-    (vs : List String) (h : admit i f r = .ok vs) : vs.length ≤ i.maxTargetUes := by
+/-- What an accepted request guarantees: the target limit holds, and every target is one the
+client may ask for. -/
+theorem admit_ok (i : ClientInfo) (f : String → Option String) (r : LcsRequest)
+    (supiOf : String → String) (groupsOf : String → List String) (typeOf : Nat → Nat)
+    (vs : List String) (h : admit i f r supiOf groupsOf typeOf = .ok vs) :
+    vs.length ≤ targetLimit i (r.serviceIdentity.map typeOf) ∧
+      ∀ v ∈ vs, ueAuthorised i supiOf groupsOf v = true := by
   unfold admit at h
   split at h
   · simp at h
@@ -120,16 +148,40 @@ theorem accepted_within_limit (i : ClientInfo) (f : String → Option String) (r
     · simp at h
     · split at h
       · rename_i hv
-        cases h
-        have := verinyms_length f r.targets _ hv
-        simp [withinTargetLimit] at hl
-        omega
+        split at h
+        · rename_i ha
+          cases h
+          refine ⟨?_, List.all_eq_true.mp ha⟩
+          have := verinyms_length f r.targets _ hv
+          simp [withinTargetLimit] at hl
+          omega
+        · simp at h
       · simp at h
+
+/-- An accepted request has at most as many targets as the client is allowed. -/
+@[req "REQ-23273-6.1.1-002" "REQ-23273-6.1.2-013"]
+theorem accepted_within_limit (i : ClientInfo) (f : String → Option String) (r : LcsRequest)
+    (supiOf : String → String) (groupsOf : String → List String) (typeOf : Nat → Nat)
+    (vs : List String) (h : admit i f r supiOf groupsOf typeOf = .ok vs) :
+    vs.length ≤ targetLimit i (r.serviceIdentity.map typeOf) :=
+  (admit_ok i f r supiOf groupsOf typeOf vs h).1
+
+/-- A UE that is on the access barring list is never among the targets of an accepted
+request. -/
+theorem barred_never_admitted (i : ClientInfo) (f : String → Option String) (r : LcsRequest)
+    (supiOf : String → String) (groupsOf : String → List String) (typeOf : Nat → Nat)
+    (vs : List String) (h : admit i f r supiOf groupsOf typeOf = .ok vs) (v : String)
+    (hb : supiOf v ∈ i.barredUes) : v ∉ vs := by
+  intro hv
+  have ha := (admit_ok i f r supiOf groupsOf typeOf vs h).2 v hv
+  simp [ueAuthorised, hb] at ha
 
 /-- A request over the limit is rejected before any step of the procedure. -/
 theorem over_limit_rejected (i : ClientInfo) (f : String → Option String) (r : LcsRequest)
-    (h : i.maxTargetUes < r.targets.length) : admit i f r = .error .tooManyTargets := by
-  have : withinTargetLimit i r.targets = false := by
+    (supiOf : String → String) (groupsOf : String → List String) (typeOf : Nat → Nat)
+    (h : targetLimit i (r.serviceIdentity.map typeOf) < r.targets.length) :
+    admit i f r supiOf groupsOf typeOf = .error .tooManyTargets := by
+  have : withinTargetLimit i r.targets (r.serviceIdentity.map typeOf) = false := by
     simp [withinTargetLimit]; omega
   simp [admit, this]
 
@@ -155,13 +207,56 @@ theorem pseudonym_hides_verinym (p v w : String) :
 @[req "REQ-23273-6.1.2-002"]
 def privacyCheckRequired (regulatory : Bool) : Bool := !regulatory
 
-/-- When the check says "allowed without notification", the notification and verification
-steps 3 to 23 may be skipped. -/
-@[req "REQ-23273-6.1.2-011"]
+/-- Only a check that says "allowed without notification", with no area restriction, needs
+no interaction with the UE and no further check. -/
 def stepsSkippable (d : Decision) : Bool :=
   match d with
   | .forward .allowedWithoutNotification none => true
   | _ => false
+
+/-- A location estimate that the (H)GMLC stored earlier, with its accuracy in metres and
+its age in seconds. -/
+structure StoredEstimate where
+  accuracy : Nat
+  age : Nat
+  deriving DecidableEq, Repr
+
+/-- Steps 3 to 23 may be skipped, and the stored estimate returned, only for an unscheduled
+request whose privacy check allows it silently and whose required accuracy and maximum age
+the estimate meets. -/
+@[req "REQ-23273-6.1.2-011"]
+def storedAnswer (d : Decision) (scheduled requiredAccuracy maxAge : Option Nat)
+    (stored : Option StoredEstimate) : Option StoredEstimate :=
+  if stepsSkippable d && scheduled.isNone then
+    stored.filter (fun e =>
+      requiredAccuracy.all (fun a => decide (e.accuracy ≤ a)) &&
+        maxAge.any (fun m => decide (e.age ≤ m)))
+  else none
+
+/-- A stored estimate is only returned when no interaction with the UE is due, for an
+unscheduled request, and when it is as fresh as asked. -/
+@[req "REQ-23273-6.1.2-011"]
+theorem storedAnswer_sound (d : Decision) (s q m : Option Nat) (x : Option StoredEstimate)
+    (e : StoredEstimate) (h : storedAnswer d s q m x = some e) :
+    d = .forward .allowedWithoutNotification none ∧ s = none ∧
+      ∃ limit, m = some limit ∧ e.age ≤ limit := by
+  unfold storedAnswer at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at hc
+    obtain ⟨hd, hs⟩ := hc
+    refine ⟨?_, hs, ?_⟩
+    · unfold stepsSkippable at hd
+      split at hd
+      · rfl
+      · simp at hd
+    · rw [Option.filter_eq_some_iff] at h
+      cases m with
+      | none => simp at h
+      | some limit =>
+        simp at h
+        exact ⟨limit, rfl, h.2.2⟩
+  · simp at h
 
 /-- When the check needs the current location first, the HGMLC asks the VGMLC or AMF for it
 "allowed without notification". -/
@@ -227,16 +322,40 @@ def lmfId (perClient : List (String × String)) (global : Option String) (client
     Option String :=
   (perClient.lookup client).orElse (fun _ => global)
 
-/-- The UDM may answer with the LPHAP indication, and the LMF uses it to pick a positioning
-method. -/
+/-- The UDM may answer with the LPHAP indication, and the LMF may take it into account when
+it picks a positioning method: a low power one is then preferred. Which methods are low
+power is left to the implementation. -/
 @[req "REQ-23273-6.1.2-015" "REQ-23273-6.1.2-029"]
-def lphapMethod (lphap : Bool) : Option String := if lphap then some "network based" else none
+def lphapMethod (lphap : Bool) (lowPower : String → Bool) (methods : List String) :
+    Option String :=
+  if lphap then (methods.find? lowPower).orElse (fun _ => methods.head?) else methods.head?
 
-/-- The NEF may use the GMLC when cell identity accuracy is not enough, or when a scheduled
-location time is given. -/
+/-- The LPHAP indication never leads to a method the LMF does not have. -/
+theorem lphapMethod_mem (b : Bool) (f : String → Bool) (l : List String) (m : String)
+    (h : lphapMethod b f l = some m) : m ∈ l := by
+  unfold lphapMethod at h
+  split at h
+  · cases hf : l.find? f with
+    | some x =>
+      rw [hf] at h
+      cases h
+      exact List.mem_of_find?_eq_some hf
+    | none =>
+      rw [hf] at h
+      exact List.mem_of_head? h
+  · exact List.mem_of_head? h
+
+/-- The NEF uses the GMLC when more than cell identity accuracy is needed. For a lower
+accuracy it may do so as an implementation option, or for a scheduled location time. -/
 @[req "REQ-23273-6.1.2-012"]
-def nefMayUseGmlc (lowerThanCellId : Bool) (scheduledTime : Option Nat) : Bool :=
-  lowerThanCellId || scheduledTime.isSome
+def nefMayUseGmlc (lowerThanCellId : Bool) (scheduledTime : Option Nat)
+    (localOption : Bool := false) : Bool :=
+  !lowerThanCellId || scheduledTime.isSome || localOption
+
+/-- A scheduled location time always lets the NEF use the GMLC. -/
+theorem nefMayUseGmlc_scheduled (l o : Bool) (t : Nat) :
+    nefMayUseGmlc l (some t) o = true := by
+  simp [nefMayUseGmlc]
 
 /-! ## Notification, verification and the Location Privacy Indication (6.1.2) -/
 
@@ -348,24 +467,25 @@ def ueRequestTime (scheduled : Option Nat) : Option Nat := scheduled
 with the last known cell or tracking area converted into geography, with its age. -/
 @[req "REQ-23273-6.1.1-011"]
 def lastKnownAnswer (skip : Bool) (lastKnown : Option (Nat × Nat)) (toGeo : Nat → Int × Int)
-    (now : Nat) : Option PositioningResult :=
+    (radius : Nat → Nat) (now : Nat) : Option PositioningResult :=
   if skip then
     lastKnown.map fun (cell, seen) =>
-      { geographical := toGeo cell, ageSeconds := now - seen, accuracy := 0 }
+      { geographical := toGeo cell, ageSeconds := now - seen, accuracy := radius cell }
   else none
 
-/-- A last known answer carries the age of the sighting. -/
-theorem lastKnown_age (c seen now : Nat) (f : Nat → Int × Int) (r : PositioningResult)
-    (h : lastKnownAnswer true (some (c, seen)) f now = some r) : r.ageSeconds = now - seen := by
+/-- A last known answer carries the age of the sighting, and is no more accurate than the
+cell it comes from. -/
+theorem lastKnown_age (c seen now : Nat) (f : Nat → Int × Int) (g : Nat → Nat)
+    (r : PositioningResult) (h : lastKnownAnswer true (some (c, seen)) f g now = some r) :
+    r.ageSeconds = now - seen ∧ r.accuracy = g c := by
   simp [lastKnownAnswer] at h
   subst h
-  rfl
+  exact ⟨rfl, rfl⟩
 
 /-! ## The response (6.1.2, 6.1.3) -/
 
-/-- The (H)GMLC may convert co-ordinates to a local reference system, and may record
-charging data. -/
-@[req "REQ-23273-6.1.2-035" "REQ-23273-6.1.2-036"]
+/-- The (H)GMLC may convert co-ordinates to a local reference system. -/
+@[req "REQ-23273-6.1.2-035"]
 def toLocal (wanted : Bool) (convert : Int × Int → Int × Int) (p : Int × Int) : Int × Int :=
   if wanted then convert p else p
 
@@ -377,6 +497,40 @@ structure ServiceResponse where
   method : Option String := none
   accuracyMet : Option Bool := none
   deriving Repr
+
+/-- The answer to the LCS client: the location only if the privacy rules let it through,
+under the identity the client is allowed to see. -/
+@[req "REQ-23273-6.1.2-034"]
+def serviceResponse (asked : Target) (resolved : String) (d : Decision) (u : UeResponse)
+    (cell : Nat) (toGeo : Nat → Int × Int) : ServiceResponse :=
+  { identity := responseIdentity asked resolved, estimate := (deliver d u cell).map toGeo }
+
+/-- A response with a location comes from an accepted check, with the consent of the user
+where needed, and from inside the permitted area. -/
+theorem serviceResponse_safe (a : Target) (v : String) (d : Decision) (u : UeResponse)
+    (cell : Nat) (f : Nat → Int × Int) (p : Int × Int)
+    (h : (serviceResponse a v d u cell f).estimate = some p) :
+    ∃ ind area, d = .forward ind area ∧ permits ind u = true ∧
+      (∀ x, area = some x → cell ∈ x.cells) ∧ p = f cell := by
+  simp only [serviceResponse, Option.map_eq_some_iff] at h
+  obtain ⟨c, hc, rfl⟩ := h
+  obtain ⟨ind, area, hd, rfl, hp, ha⟩ := deliver_safe d u cell c hc
+  exact ⟨ind, area, hd, hp, ha, rfl⟩
+
+/-- Nothing in the response to a request made with a pseudonym depends on the verinym. -/
+@[req "REQ-23273-6.1.2-034"]
+theorem serviceResponse_pseudonym (p v w : String) (d : Decision) (u : UeResponse)
+    (cell : Nat) (f : Nat → Int × Int) :
+    serviceResponse (.pseudonym p) v d u cell f = serviceResponse (.pseudonym p) w d u cell f :=
+  rfl
+
+/-- The charging information the (H)GMLC may record, for the client and for the network of
+the AMF. -/
+@[req "REQ-23273-6.1.2-036"]
+structure ChargingRecord where
+  clientId : String
+  amfPlmn : String
+  deriving DecidableEq, Repr
 
 /-- An external client may accept intermediate responses, with a maximum response time; the
 GMLC and AMF forward that acceptance with their contact address and reference number. -/
@@ -393,6 +547,31 @@ def intermediateDue (a : IntermediateAcceptance) (elapsed : Nat) : Bool :=
   a.accept && decide (elapsed < a.maxResponseTime)
 
 /-! ## NEF exposure (6.5.1) -/
+
+/-- What the NEF does with a request of an AF when no GMLC handles it yet. -/
+inductive NefRoute where
+  | directToAmf
+  | viaGmlc
+  | error
+  deriving DecidableEq, Repr
+
+/-- A direct query to the AMF supports neither notification nor verification: when either is
+or may be required, the NEF goes through a GMLC or returns an error (NOTE 2 of 5.4.5). -/
+def nefRoute (d : Decision) (gmlcAvailable : Bool) : NefRoute :=
+  match d with
+  | .refused => .error
+  | .forward .allowedWithoutNotification none => .directToAmf
+  | .forward _ _ => if gmlcAvailable then .viaGmlc else .error
+
+/-- The NEF only queries the AMF directly when no interaction with the UE is due and there is
+no area restriction. -/
+theorem nefRoute_direct (d : Decision) (g : Bool) (h : nefRoute d g = .directToAmf) :
+    d = .forward .allowedWithoutNotification none := by
+  unfold nefRoute at h
+  split at h
+  · cases h
+  · rfl
+  · split at h <;> cases h
 
 /-- The service the NEF maps a location request to. -/
 inductive Mapping where
@@ -462,10 +641,20 @@ theorem bulk_only_permitted (a : String → Bool) (l : List String) (s : String)
   simp [selectBulk] at h
   exact ⟨h.2, h.1⟩
 
-/-- The per UE request leaves out the notification correlation identifier of the NEF. -/
+/-- With the privacy check of each UE's own profile as the selection, every UE that the bulk
+procedure locates has passed it. -/
+theorem bulk_privacy_checked (u : Udm) (r : Requester) (t : Nat) (l : List String)
+    (s : String)
+    (h : s ∈ (selectBulk (fun x => authorize (u.profile x) r t != .refused) l).1) :
+    authorize (u.profile s) r t ≠ .refused := by
+  have := (bulk_only_permitted _ l s h).1
+  simpa using this
+
+/-- The per UE request targets one SUPI and leaves out the notification correlation
+identifier of the NEF. -/
 @[req "REQ-23273-6.8-008"]
-def perUeRequest (r : BulkRequest) (supi : String) : String × Option Nat :=
-  (supi ++ "@" ++ r.groupId, none)
+def perUeRequest (_r : BulkRequest) (supi : String) : String × Option Nat :=
+  (supi, none)
 
 /-- The per UE request never leaks the identifier of the group request. -/
 theorem perUe_no_correlation (r : BulkRequest) (s : String) : (perUeRequest r s).2 = none := rfl
@@ -501,16 +690,26 @@ structure Candidate where
   connected : Bool := false
   deriving DecidableEq, Repr
 
-/-- The GMLC selects an AMF, among those of the UDM, by operator policy; it may use the
-connectivity state retrieved from the UDM or the AMFs. -/
+/-- The GMLC selects the only AMF the UDM gives, and otherwise one by operator policy; it may
+use the connectivity state retrieved from the UDM or the AMFs. -/
 @[req "REQ-23273-5.3.2-001" "REQ-23273-6.9.2-001"]
 def selectAmf (policy : Candidate → Bool) (cands : List Candidate) : Option Candidate :=
-  (cands.find? (fun c => policy c && c.connected)).orElse (fun _ => cands.find? policy)
+  match cands with
+  | [c] => some c
+  | _ => (cands.find? (fun c => policy c && c.connected)).orElse (fun _ => cands.find? policy)
 
-/-- The selected AMF is one of the candidates and satisfies the policy. -/
+/-- A single AMF is selected whatever the policy says. -/
+theorem selectAmf_single (p : Candidate → Bool) (c : Candidate) :
+    selectAmf p [c] = some c := rfl
+
+/-- The selected AMF is one of the candidates and, where there was a choice, satisfies the
+policy. -/
 theorem selectAmf_sound (p : Candidate → Bool) (l : List Candidate) (c : Candidate)
-    (h : selectAmf p l = some c) : c ∈ l ∧ p c = true := by
+    (h : selectAmf p l = some c) : c ∈ l ∧ (l.length = 1 ∨ p c = true) := by
   unfold selectAmf at h
+  split at h
+  · cases h
+    simp
   cases hf : l.find? (fun c => p c && c.connected) with
   | some x =>
     rw [hf] at h
@@ -518,11 +717,11 @@ theorem selectAmf_sound (p : Candidate → Bool) (l : List Candidate) (c : Candi
     subst h
     have := List.find?_some hf
     simp only [Bool.and_eq_true] at this
-    exact ⟨List.mem_of_find?_eq_some hf, this.1⟩
+    exact ⟨List.mem_of_find?_eq_some hf, Or.inr this.1⟩
   | none =>
     rw [hf] at h
     simp only [Option.orElse_none] at h
-    exact ⟨List.mem_of_find?_eq_some h, List.find?_some h⟩
+    exact ⟨List.mem_of_find?_eq_some h, Or.inr (List.find?_some h)⟩
 
 /-- If the result of this AMF does not meet the QoS, another access type and AMF of the list
 may be tried. -/

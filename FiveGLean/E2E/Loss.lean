@@ -13,12 +13,15 @@ A lost ACCEPT is repaired by a retransmission. After a lost COMPLETE the UE igno
 retransmitted ACCEPT and the AMF closes the procedure by aborting it on the fifth expiry, which
 leaves it registered.
 
+A lost REGISTRATION REQUEST is retried by the UE: T3510, then T3511, and T3502 after the fifth
+failure.
+
 For the PDU session establishment, the request of the UE may be lost. When T3580 expires, the
 T3580 handling of the TS 24.501 abnormal cases (`Est.Abn`) retransmits the request up to four times
 and aborts on the fifth expiry.
 
-The loss of any other message is not covered. In particular a lost ESTABLISHMENT ACCEPT is carried by
-an RRC reconfiguration, whose failure is not a NAS matter.
+A lost ESTABLISHMENT ACCEPT is detected by the NG-RAN node, and the SMF rejects the request. The loss
+of any other message is not covered.
 -/
 
 namespace FiveGLean.E2E
@@ -179,4 +182,154 @@ theorem session_loss_five :
       ((LossySession.succ t).isEmpty && !sessionGoal t.c.1) = true :=
   Explore.somewhere_sound (fuel := 60) (by decide)
 
+/-! ## A lost REGISTRATION REQUEST -/
+
+/-- A configuration with the losses left and the two retry timers of the UE. -/
+structure LossyRequest where
+  c : Config
+  losses : Nat
+  t3511 : Bool := false
+  t3502 : Bool := false
+
+namespace LossyRequest
+
+/-- The message the radio link may lose. -/
+def droppable (m : Msg) : Bool :=
+  match m.body with
+  | .rrc (.registrationRequest _ _) => m.src == .ue
+  | _ => false
+
+/-- The expiry of the UE timer `t`, run by the TS 24.501 handler. -/
+def expiry (s : LossyRequest) (t : UeTimer) : LossyRequest :=
+  let u := s.c.1.ue
+  let r := Reg.ueHandle regUeConfig tctx (u.mm, u.reg) (.expiry t)
+  let released := r.2.2.any fun | .inr .releaseLocally => true | _ => false
+  let sent := r.2.2.filterMap fun
+    | .inl (.request k ies) => some (Nas.registrationRequest k ies)
+    | _ => none
+  let u' := { u with mm := r.1.1, reg := r.1.2, t3510 := running .t3510 u.t3510 r.2.1,
+                     cm := if released then TS23501.CmState.idle
+                           else if sent.isEmpty then u.cm else TS23501.ueCmStep u.cm .nasTransmit }
+  { s with
+    c := ({ s.c.1 with ue := u' }, sent.map fun n => to .ue u'.cell (.rrc n))
+    t3511 := running .t3511 (s.t3511 && t != .t3511) r.2.1
+    t3502 := running .t3502 (s.t3502 && t != .t3502) r.2.1 }
+
+/-- A delivery, a loss, or the expiry of a UE timer once the links are quiet. -/
+def succ (s : LossyRequest) : List (Option LossyRequest) :=
+  (net.succ s.c).map (·.map fun c => { s with c := c }) ++
+  (match s.losses with
+   | 0 => []
+   | n + 1 => (List.range s.c.2.length).filterMap fun i =>
+      if (s.c.2[i]?).any droppable then
+        some (some { s with c := (s.c.1, s.c.2.eraseIdx i), losses := n })
+      else none) ++
+  (if s.c.2.isEmpty then
+    (if s.c.1.ue.t3510 then [some (expiry s .t3510)] else []) ++
+    (if s.t3511 then [some (expiry s .t3511)] else []) ++
+    (if s.t3502 then [some (expiry s .t3502)] else [])
+   else [])
+
+def safeL (s : LossyRequest) : Bool := safe s.c.1
+
+def goal (s : LossyRequest) : Bool := mobilityConsistent s.c.1 .sran
+
+def start (losses : Nat) : LossyRequest := { c := registrationStart, losses }
+
+end LossyRequest
+
+theorem request_loss_check :
+    Explore.check LossyRequest.succ LossyRequest.safeL LossyRequest.goal 60
+      (LossyRequest.start 7) = true := by decide
+
+/-- Up to seven lost requests, more than the five attempts of the counter: every run is safe, no
+message is unexpected, and a run with nothing left to do ends registered. The UE restarts on T3511,
+and after the fifth failure on T3502. -/
+@[req "REQ-24501-5.5.1.2.7-036" "REQ-24501-5.5.1.2.7-039"]
+theorem request_loss_sound {k : Nat} {t : LossyRequest}
+    (h : Explore.Steps LossyRequest.succ (LossyRequest.start 7) k t) :
+    safe t.c.1 = true ∧ none ∉ LossyRequest.succ t ∧
+      (LossyRequest.succ t = [] → mobilityConsistent t.c.1 .sran = true) ∧ k < 60 :=
+  Explore.check_sound request_loss_check h
+
+/-- The fifth failure is reached: a run where T3502 runs. -/
+theorem request_loss_reaches_t3502 :
+    ∃ k t, Explore.Steps LossyRequest.succ (LossyRequest.start 7) k t ∧ t.t3502 = true :=
+  Explore.somewhere_sound (fuel := 40) (by decide)
+
+/-! ## A lost PDU SESSION ESTABLISHMENT ACCEPT
+
+The accept travels in an RRC reconfiguration. If it is lost, the NG-RAN node does not get the
+reconfiguration complete; when the links are quiet it reports the failed setup to the AMF, and the
+SMF rejects the request (clause 6.4.1.7, accept not forwarded). This supervision is taken to be
+shorter than T3580, which is therefore not expired here. -/
+
+/-- A configuration with the losses left. -/
+structure LossyAccept where
+  c : Config
+  losses : Nat
+
+namespace LossyAccept
+
+/-- The message the radio link may lose. -/
+def droppable (m : Msg) : Bool :=
+  match m.body with
+  | .rrcReconfiguration (some (.establishmentAccept _ _)) => m.dst == .ue
+  | _ => false
+
+/-- The source node gives up on the reconfiguration of the UE. -/
+def giveUp (s : Nodes) : Option (Nodes × List Msg) :=
+  s.sran.failure.map fun (g, m) =>
+    ({ s with sran := { s.sran with ngap := g, response := none, failure := none, ul := none,
+                                    dl := none } },
+      [to .sran .amf (.ngap m none)])
+
+/-- A delivery, a loss, or the supervision of the NG-RAN node once the links are quiet. -/
+def succ (s : LossyAccept) : List (Option LossyAccept) :=
+  (net.succ s.c).map (·.map fun c => { s with c := c }) ++
+  (match s.losses with
+   | 0 => []
+   | n + 1 => (List.range s.c.2.length).filterMap fun i =>
+      if (s.c.2[i]?).any droppable then
+        some (some { c := (s.c.1, s.c.2.eraseIdx i), losses := n })
+      else none) ++
+  (if s.c.2.isEmpty then
+    ((giveUp s.c.1).map fun c => some { s with c := c }).toList
+   else [])
+
+def safeL (s : LossyAccept) : Bool := safe s.c.1
+
+/-- Either the session is established on every node, or no node holds anything of it. -/
+def goal (s : LossyAccept) : Bool :=
+  let n := s.c.1
+  sessionGoal n ||
+    (n.ue.sm.state == .pduSessionInactive && n.ue.sm.txn == none && n.ue.t3580 == false &&
+      n.smf.session.isNone && n.smf.pending == none && n.upf.session == false &&
+      n.upf.dl == none && n.sran.dl == none && n.amf.smContext == false && n.amf.wait == .idle &&
+      mobilityConsistent n .sran)
+
+def start : LossyAccept := { c := sessionStart, losses := 1 }
+
+end LossyAccept
+
+theorem accept_loss_check :
+    Explore.check LossyAccept.succ LossyAccept.safeL LossyAccept.goal 40 LossyAccept.start = true := by
+  decide
+
+/-- A lost accept: every run is safe, no message is unexpected, and a run with nothing left to do
+either has the session on every node or has released it on every node. -/
+@[req "REQ-24501-6.4.1.7-005"]
+theorem accept_loss_sound {k : Nat} {t : LossyAccept}
+    (h : Explore.Steps LossyAccept.succ LossyAccept.start k t) :
+    safe t.c.1 = true ∧ none ∉ LossyAccept.succ t ∧
+      (LossyAccept.succ t = [] → LossyAccept.goal t = true) ∧ k < 40 :=
+  Explore.check_sound accept_loss_check h
+
+/-- The loss does happen: there is a run that ends with the session released everywhere. -/
+theorem accept_loss_releases :
+    ∃ k t, Explore.Steps LossyAccept.succ LossyAccept.start k t ∧
+      ((LossyAccept.succ t).isEmpty && t.c.1.smf.session.isNone) = true :=
+  Explore.somewhere_sound (fuel := 40) (by decide)
+
 end FiveGLean.E2E
+

@@ -162,6 +162,9 @@ structure Intermediate where
 structure Policy where
   snssaiAllowed : Bool := true
   highPriority : Bool := false
+  /-- Multi-hop relaying is allowed for the relay service code. -/
+  multiHopAllowed : Bool := true
+  securitySupported : Bool := true
   deriving Repr, DecidableEq
 
 inductive Handling where
@@ -171,10 +174,12 @@ inductive Handling where
   | ignore
   deriving Repr, DecidableEq
 
-/-- The relay's slice and area conditions hold. -/
+/-- The security procedure is supported and multi-hop relaying allowed; the slice and area
+conditions are those of a layer-3 relay only. -/
 @[req "REQ-24554-8.2.15.3-552" "REQ-24554-8.2.15.3-553"]
 def mayHandle (r : Intermediate) (p : Policy) : Bool :=
-  p.snssaiAllowed && (!r.inNonAllowedArea || p.highPriority)
+  p.securitySupported && p.multiHopAllowed &&
+    (r.layer2 || (p.snssaiAllowed && (!r.inNonAllowedArea || p.highPriority)))
 
 /-- The hop count must be below the hop limit of the message, or below the configured
 maximum when there is no limit (see AMB-2455406). -/
@@ -200,10 +205,10 @@ theorem layer2_with_link_responds (r : Intermediate) (p : Policy) (b : Bool) (x 
 @[req "REQ-24554-8.2.15.3-558" "REQ-24554-8.2.15.3-559" "REQ-24554-8.2.15.3-560"
   "REQ-24554-8.2.15.3-561"]
 def forwardSolicitation (sec : Pc5Security) (s : Sender) (r : Intermediate)
-    (receivedFrom : Nat) (x : Solicitation) : Option (Send Solicitation) :=
+    (x : Solicitation) : Option (Send Solicitation) :=
   if maySend s then
     some { message :=
-             { x with path := x.path ++ [⟨x.userInfo, receivedFrom⟩],
+             { x with path := x.path ++ [⟨r.userInfo, r.layer2Id⟩],
                       hopCount := x.hopCount.map (· + 1),
                       mic := sec.mic [UInt8.ofNat x.rsc] s.counter,
                       counterLsb := s.counter.extractLsb' 0 4 },
@@ -212,9 +217,9 @@ def forwardSolicitation (sec : Pc5Security) (s : Sender) (r : Intermediate)
 
 @[req "REQ-24554-8.2.15.3-562" "REQ-24554-8.2.15.3-563" "REQ-24554-8.2.15.3-564"
   "REQ-24554-8.2.15.3-565"]
-theorem forward_keeps_request (sec : Pc5Security) (s : Sender) (r : Intermediate) (f : Nat)
+theorem forward_keeps_request (sec : Pc5Security) (s : Sender) (r : Intermediate)
     (x : Solicitation) (y : Send Solicitation)
-    (h : forwardSolicitation sec s r f x = some y) :
+    (h : forwardSolicitation sec s r x = some y) :
     y.message.rsc = x.rsc ∧ y.message.userInfo = x.userInfo ∧
     y.message.counterLsb = s.counter.extractLsb' 0 4 := by
   unfold forwardSolicitation at h
@@ -224,10 +229,10 @@ theorem forward_keeps_request (sec : Pc5Security) (s : Sender) (r : Intermediate
 
 @[req "REQ-24554-8.2.15.3-566" "REQ-24554-8.2.15.3-567" "REQ-24554-8.2.15.3-568"
   "REQ-24554-8.2.15.3-569"]
-theorem forward_path (sec : Pc5Security) (s : Sender) (r : Intermediate) (f : Nat)
+theorem forward_path (sec : Pc5Security) (s : Sender) (r : Intermediate)
     (x : Solicitation) (y : Send Solicitation)
-    (h : forwardSolicitation sec s r f x = some y) :
-    y.message.path = x.path ++ [⟨x.userInfo, f⟩] ∧ y.message.target = x.target ∧
+    (h : forwardSolicitation sec s r x = some y) :
+    y.message.path = x.path ++ [⟨r.userInfo, r.layer2Id⟩] ∧ y.message.target = x.target ∧
     y.message.intermediates = x.intermediates ∧
     y.message.hopCount = x.hopCount.map (· + 1) := by
   unfold forwardSolicitation at h
@@ -237,9 +242,9 @@ theorem forward_path (sec : Pc5Security) (s : Sender) (r : Intermediate) (f : Na
 
 @[req "REQ-24554-8.2.15.3-570" "REQ-24554-8.2.15.3-571" "REQ-24554-8.2.15.3-572"
   "REQ-24554-8.2.15.3-573"]
-theorem forward_limits (sec : Pc5Security) (s : Sender) (r : Intermediate) (f : Nat)
+theorem forward_limits (sec : Pc5Security) (s : Sender) (r : Intermediate)
     (x : Solicitation) (y : Send Solicitation)
-    (h : forwardSolicitation sec s r f x = some y) :
+    (h : forwardSolicitation sec s r x = some y) :
     y.message.hopLimit = x.hopLimit ∧ y.message.accumulatedQos = x.accumulatedQos ∧
     y.message.plmn = x.plmn := by
   unfold forwardSolicitation at h
@@ -249,9 +254,9 @@ theorem forward_limits (sec : Pc5Security) (s : Sender) (r : Intermediate) (f : 
 
 @[req "REQ-24554-8.2.15.3-574" "REQ-24554-8.2.15.3-575" "REQ-24554-8.2.15.3-576"
   "REQ-24554-8.2.15.3-577"]
-theorem forward_sent (sec : Pc5Security) (s : Sender) (r : Intermediate) (f : Nat)
+theorem forward_sent (sec : Pc5Security) (s : Sender) (r : Intermediate)
     (x : Solicitation) (y : Send Solicitation)
-    (h : forwardSolicitation sec s r f x = some y) :
+    (h : forwardSolicitation sec s r x = some y) :
     y.sourceL2 = r.layer2Id ∧ y.destinationL2 = s.defaultDestinationL2 := by
   unfold forwardSolicitation at h
   split at h
@@ -291,7 +296,8 @@ structure Discoveree where
 @[req "REQ-24554-8.2.15.3-588" "REQ-24554-8.2.15.3-589" "REQ-24554-8.2.15.3-590"
   "REQ-24554-8.2.15.3-591"]
 def discovereeListens (d : Discoveree) (p : Policy) : Bool :=
-  p.snssaiAllowed && (!d.inNonAllowedArea || p.highPriority)
+  p.securitySupported && p.multiHopAllowed &&
+    (d.layer2 || (p.snssaiAllowed && (!d.inNonAllowedArea || p.highPriority)))
 
 /-- A solicitation of the served code is answered unless it names another discoveree. -/
 @[req "REQ-24554-8.2.15.3-592" "REQ-24554-8.2.15.3-593" "REQ-24554-8.2.15.3-594"
@@ -300,16 +306,16 @@ def discovereeAnswers (d : Discoveree) (rsc : Nat) (verify : Solicitation → Bo
     (x : Solicitation) : Bool :=
   x.rsc == rsc && x.plmn == d.plmn && verify x && x.target.all (· == d.userInfo)
 
-/-- The response returns to the sender of the solicitation with the full path, this relay
-last. -/
+/-- The response returns to the sender of the solicitation with the selected path, from the
+remote UE to the last intermediate relay; the discoveree info names this relay. -/
 @[req "REQ-24554-8.2.15.3-596" "REQ-24554-8.2.15.3-597" "REQ-24554-8.2.15.3-598"
   "REQ-24554-8.2.15.3-599"]
-def respond (sec : Pc5Security) (s : Sender) (d : Discoveree) (from_ : Nat)
+def respond (sec : Pc5Security) (s : Sender) (d : Discoveree) (from_ remoteL2 : Nat)
     (x : Solicitation) : Option (Send Response) :=
   if maySend s then
     some { message :=
              { userInfo := d.userInfo, rsc := x.rsc, plmn := d.plmn,
-               path := x.path ++ [⟨x.userInfo, from_⟩, ⟨d.userInfo, d.sourceL2⟩],
+               path := ⟨x.userInfo, remoteL2⟩ :: x.path,
                hopCount := x.hopCount, accumulatedQos := x.accumulatedQos,
                rrcContainer := if d.layer2 then d.rrcContainer else none,
                hasResources := d.hasResources, mic := sec.mic [UInt8.ofNat x.rsc] s.counter,
@@ -319,8 +325,8 @@ def respond (sec : Pc5Security) (s : Sender) (d : Discoveree) (from_ : Nat)
 
 @[req "REQ-24554-8.2.15.3-600" "REQ-24554-8.2.15.3-601" "REQ-24554-8.2.15.3-602"
   "REQ-24554-8.2.15.3-603"]
-theorem respond_fields (sec : Pc5Security) (s : Sender) (d : Discoveree) (f : Nat)
-    (x : Solicitation) (y : Send Response) (h : respond sec s d f x = some y) :
+theorem respond_fields (sec : Pc5Security) (s : Sender) (d : Discoveree) (f r : Nat)
+    (x : Solicitation) (y : Send Response) (h : respond sec s d f r x = some y) :
     y.message.hasResources = d.hasResources ∧ y.message.rsc = x.rsc ∧
     y.message.counterLsb = s.counter.extractLsb' 0 4 := by
   unfold respond at h
@@ -330,20 +336,20 @@ theorem respond_fields (sec : Pc5Security) (s : Sender) (d : Discoveree) (f : Na
 
 @[req "REQ-24554-8.2.15.3-604" "REQ-24554-8.2.15.3-605" "REQ-24554-8.2.15.3-606"
   "REQ-24554-8.2.15.3-607"]
-theorem respond_path (sec : Pc5Security) (s : Sender) (d : Discoveree) (f : Nat)
-    (x : Solicitation) (y : Send Response) (h : respond sec s d f x = some y) :
-    y.message.path = x.path ++ [⟨x.userInfo, f⟩, ⟨d.userInfo, d.sourceL2⟩] ∧
+theorem respond_path (sec : Pc5Security) (s : Sender) (d : Discoveree) (f r : Nat)
+    (x : Solicitation) (y : Send Response) (h : respond sec s d f r x = some y) :
+    y.message.path = ⟨x.userInfo, r⟩ :: x.path ∧ y.message.userInfo = d.userInfo ∧
     y.message.hopCount = x.hopCount ∧ y.message.accumulatedQos = x.accumulatedQos ∧
     y.message.plmn = d.plmn := by
   unfold respond at h
   split at h
-  · cases h; exact ⟨rfl, rfl, rfl, rfl⟩
+  · cases h; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   · cases h
 
 @[req "REQ-24554-8.2.15.3-608" "REQ-24554-8.2.15.3-609" "REQ-24554-8.2.15.3-610"
   "REQ-24554-8.2.15.3-611"]
-theorem respond_addressing (sec : Pc5Security) (s : Sender) (d : Discoveree) (f : Nat)
-    (x : Solicitation) (y : Send Response) (h : respond sec s d f x = some y) :
+theorem respond_addressing (sec : Pc5Security) (s : Sender) (d : Discoveree) (f r : Nat)
+    (x : Solicitation) (y : Send Response) (h : respond sec s d f r x = some y) :
     y.destinationL2 = f ∧ y.sourceL2 = d.sourceL2 ∧
     (d.layer2 = false → y.message.rrcContainer = none) := by
   unfold respond at h
@@ -364,8 +370,16 @@ def relayListens (r : Intermediate) (p : Policy) : Bool := mayHandle r p
 
 @[req "REQ-24554-8.2.15.3-617" "REQ-24554-8.2.15.3-618" "REQ-24554-8.2.15.3-619"
   "REQ-24554-8.2.15.3-620"]
-def relayAccepts (rsc plmn : Nat) (verify : Response → Bool) (x : Response) : Bool :=
-  x.rsc == rsc && x.plmn == plmn && verify x
+def relayAccepts (own rsc plmn : Nat) (verify : Response → Bool) (x : Response) : Bool :=
+  x.rsc == rsc && x.plmn == plmn && x.path.any (·.userInfo == own) && verify x
+
+theorem relay_off_path_ignores (own rsc plmn : Nat) (v : Response → Bool) (x : Response)
+    (h : ∀ q ∈ x.path, q.userInfo ≠ own) : relayAccepts own rsc plmn v x = false := by
+  have n : x.path.any (·.userInfo == own) = false := by
+    rw [List.any_eq_false]
+    intro q hq
+    simpa using h q hq
+  simp [relayAccepts, n]
 
 @[req "REQ-24554-8.2.15.3-621" "REQ-24554-8.2.15.3-622" "REQ-24554-8.2.15.3-623"
   "REQ-24554-8.2.15.3-624"]
