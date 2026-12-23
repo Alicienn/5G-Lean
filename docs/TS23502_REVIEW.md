@@ -25,6 +25,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.3.2.2.2 | PDU session establishment, home routed | `PduEstablishment` | Fixed: an always-on session required by the H-SMF without a UE request was never granted by the V-SMF. |
 | 4.3.2.2.3, 4.3.2.2.4 | SMF selection | `PduEstablishment` | No contradiction found. |
 | 4.3.2.3 | Secondary authentication by a DN-AAA server | `SecondaryAuth` | No contradiction found. |
+| 4.11, 4.11.0, 4.11.0a | Interworking with EPC, changes to EPS procedures, URSP delivery in EPS | `EpsGeneral` | Fixed: the PDU Session ID created by the SMF+PGW-C for a UE without 5GC NAS could fall in the range a UE creates. Not modelled: termination of the UE Policy Association in EPS. |
 | 4.11.1.2.1 | 5GS to EPS handover over N26 | `EpsN26Handover` | No contradiction found. The module is a set of separate rules: the UE deletion of the sessions and QoS rules without an EPS bearer (step 11) is not modelled. |
 | 4.11.1.1, 4.11.1.2.2, 4.11.1.2.3 | Interworking principles, EPS to 5GS handover over N26, handover cancel | `EpsN26Handover` | Fixed: a downlink only bearer gets the filter that blocks uplink even when it has downlink filters; EBI allocation with UP integrity Required needs UE and AMF support. Not modelled: release of a session rejected by the target for UP security, all QoS flows of one EPS bearer having to accept indirect forwarding. |
 | 4.11.1.3.2 | 5GS to EPS idle mode mobility over N26 | `EpsN26Idle` | No contradiction found. Separate rules: a bearer whose QoS flows are all marked deleted is still returned (step 5c, not modelled). |
@@ -44,7 +45,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 ## Not read in this review
 
-Modules not named above, among them the rest of EPS interworking (4.11), policy, exposure and service clauses (4.15, 4.16, 5). Some were
+Modules not named above, among them the policy, exposure and service clauses (4.15, 4.16, 5). Some were
 covered by earlier audits; this document makes no claim about them.
 
 ## Known gaps in the procedures read
