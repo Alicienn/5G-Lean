@@ -70,9 +70,10 @@ structure Chargeable where
   backgroundRef : Option Nat
   deriving DecidableEq, Repr
 
-/-- Creating the chargeable party. -/
+/-- Creating the chargeable party, with sponsoring started or stopped. -/
 @[req "REQ-23502-4.15.6.4-001"]
-def requestChargeable (ref : Option Nat) : Chargeable := ⟨true, ref⟩
+def requestChargeable (sponsored : Bool) (ref : Option Nat) : Chargeable :=
+  ⟨sponsored, ref⟩
 
 /-- Updating the sponsoring status of an ongoing AF session. -/
 @[req "REQ-23502-4.15.6.5-001"]
