@@ -30,10 +30,9 @@ structure Recovery where
 inductive Kind where
   /-- T304 of the MCG expired. -/
   | mcg
-  /-- T304 of the SCG expired. -/
-  | scg
-  /-- Handover to NR from E-UTRA within a dual connection. -/
-  | eutraConnected
+  /-- T304 of the SCG expired, with MCG transmission suspended or not, in
+  NR-DC or in (NG)EN-DC. -/
+  | scg (mcgSuspended nrDc : Bool)
   | fromOtherRat
   deriving Repr, DecidableEq
 
@@ -41,14 +40,31 @@ inductive Kind where
   "REQ-38331-5.3.5.8.3-026"]
 def syncFailure : Kind → Recovery
   | .mcg => { action := .reestablish, releaseDedicatedRach := true, revertSource := true }
-  | .scg => { action := .scgFailureInformation, releaseDedicatedRach := true }
-  | .eutraConnected => { action := .reestablishEutra, resetMac := true }
-  | .fromOtherRat => { action := .otherRatProcedure }
+  | .scg false _ => { action := .scgFailureInformation, releaseDedicatedRach := true }
+  | .scg true true => { action := .reestablish }
+  | .scg true false => { action := .reestablishEutra }
+  | .fromOtherRat => { action := .otherRatProcedure, resetMac := true }
 
-@[req "REQ-38331-5.3.5.8.3-027" "REQ-38331-5.3.5.8.3-028" "REQ-38331-5.3.5.8.3-029"]
-theorem scg_failure_keeps_connection (k : Kind) (h : (syncFailure k).action = .scgFailureInformation) :
-    k = .scg := by
-  cases k <;> simp [syncFailure] at h ⊢
+/-- In (NG)EN-DC with the MCG suspended, the E-UTRA procedure re-establishes. -/
+@[req "REQ-38331-5.3.5.8.3-027"]
+theorem en_dc_reestablishes_in_eutra :
+    (syncFailure (.scg true false)).action = .reestablishEutra := rfl
+
+/-- A failed handover to NR resets MAC and follows the other RAT. -/
+@[req "REQ-38331-5.3.5.8.3-028" "REQ-38331-5.3.5.8.3-029"]
+theorem other_rat_failure_resets_mac :
+    (syncFailure .fromOtherRat).resetMac = true ∧
+      (syncFailure .fromOtherRat).action = .otherRatProcedure := ⟨rfl, rfl⟩
+
+theorem scg_failure_keeps_connection (k : Kind)
+    (h : (syncFailure k).action = .scgFailureInformation) : ∃ n, k = .scg false n := by
+  cases k with
+  | mcg => simp [syncFailure] at h
+  | scg m n =>
+    cases m
+    · exact ⟨n, rfl⟩
+    · cases n <;> simp [syncFailure] at h
+  | fromOtherRat => simp [syncFailure] at h
 
 structure MobilityFromNr where
   /-- The connection to the target could not be established. -/
@@ -81,6 +97,6 @@ theorem reverts_before_reestablishing (m : MobilityFromNr)
 /-! ## Examples -/
 
 #guard (mobilityFailure { targetFailed := true }).action = .reestablish
-#guard (syncFailure .scg).revertSource = false
+#guard (syncFailure (.scg false true)).revertSource = false
 
 end FiveGLean.TS38331.SyncFailure

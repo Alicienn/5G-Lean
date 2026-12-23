@@ -28,7 +28,10 @@ structure Drx where
   "REQ-38331-5.7.4.3-069"]
 def drxPreference (preferred : Option Drx) : Drx := preferred.getD {}
 
-@[req "REQ-38331-5.7.4.3-070" "REQ-38331-5.7.4.3-071"]
+@[req "REQ-38331-5.7.4.3-070"]
+theorem drx_preference_kept (d : Drx) : drxPreference (some d) = d := rfl
+
+@[req "REQ-38331-5.7.4.3-071"]
 theorem no_drx_preference_empty : drxPreference none = {} := rfl
 
 /-- A downlink and uplink pair. -/
@@ -128,7 +131,12 @@ theorem base_offsets_kept (ps : List OffsetPref) (p : OffsetPref) (h : p ∈ ps)
     (k : p.scs.extended = false) : p ∈ minOffset ps := by
   simp [minOffset, h, k]
 
-@[req "REQ-38331-5.7.4.3-111" "REQ-38331-5.7.4.3-112"]
+@[req "REQ-38331-5.7.4.3-111"]
+theorem k120_preference_in_base_ie (ps : List OffsetPref) (p : OffsetPref) (h : p ∈ ps)
+    (k : p.scs = .k120) : p ∈ minOffset ps :=
+  base_offsets_kept ps p h (by rw [k]; rfl)
+
+@[req "REQ-38331-5.7.4.3-112"]
 theorem no_offset_preference_empty : minOffset [] = [] := rfl
 
 @[req "REQ-38331-5.7.4.3-113" "REQ-38331-5.7.4.3-114" "REQ-38331-5.7.4.3-115"
@@ -136,7 +144,10 @@ theorem no_offset_preference_empty : minOffset [] = [] := rfl
 def minOffsetExt (preferences : List OffsetPref) : List OffsetPref :=
   preferences.filter (·.scs.extended)
 
-@[req "REQ-38331-5.7.4.3-117" "REQ-38331-5.7.4.3-118" "REQ-38331-5.7.4.3-119"]
+@[req "REQ-38331-5.7.4.3-119"]
+theorem no_ext_offset_preference_empty : minOffsetExt [] = [] := rfl
+
+@[req "REQ-38331-5.7.4.3-117" "REQ-38331-5.7.4.3-118"]
 theorem offsets_split (ps : List OffsetPref) (p : OffsetPref) (h : p ∈ ps) :
     p ∈ minOffset ps ∨ p ∈ minOffsetExt ps := by
   cases k : p.scs.extended
@@ -352,30 +363,67 @@ def changedValues (f : Flow) : Traffic :=
     pduSets := news f.measured.pduSets f.sent.pduSets,
     psi := news f.measured.psi f.sent.psi }
 
+/-- A new or changed PDU set and PSI identification is reported with the value
+measured. -/
 @[req "REQ-38331-5.7.4.3-172" "REQ-38331-5.7.4.3-173" "REQ-38331-5.7.4.3-174"
   "REQ-38331-5.7.4.3-175"]
+theorem changed_identification_carried (f : Flow) (sets psi : Bool)
+    (a : f.measured.pduSets = some sets) (b : f.sent.pduSets ≠ some sets)
+    (c : f.measured.psi = some psi) (d : f.sent.psi ≠ some psi) :
+    (changedValues f).pduSets = some sets ∧ (changedValues f).psi = some psi := by
+  simp [changedValues, news, a, c, Ne.symm b, Ne.symm d]
+
 theorem unchanged_identification_omitted (f : Flow) (h : f.measured = f.sent) :
     changedValues f = {} := by
   simp [changedValues, news, h]
 
-/-- The flows of a PDU session that go in the message. A reconfiguration first
-stops their prohibit timers. -/
-@[req "REQ-38331-5.7.4.3-165" "REQ-38331-5.7.4.3-166" "REQ-38331-5.7.4.3-167"
-  "REQ-38331-5.7.4.3-168"]
+/-- The flows that go in the message. A reconfiguration first stops the
+prohibit timers, so every intended flow goes. -/
+@[req "REQ-38331-5.7.4.3-166"]
+def sentFlows (reconfiguration : Bool) (intended : List Flow) : List Flow :=
+  intended.filter fun f => reconfiguration || !f.t346l
+
 def reportedFlows (reconfiguration : Bool) (intended : List Flow) : List (Nat × Traffic) :=
-  (intended.filter fun f => reconfiguration || !f.t346l).map fun f => (f.qfi, changedValues f)
+  (sentFlows reconfiguration intended).map fun f => (f.qfi, changedValues f)
+
+/-- The entry of one PDU session: its identity and the QFI of each flow. -/
+@[req "REQ-38331-5.7.4.3-165" "REQ-38331-5.7.4.3-168"]
+def sessionReport (pduSessionId : Nat) (reconfiguration : Bool) (intended : List Flow) :
+    Nat × List (Nat × Traffic) :=
+  (pduSessionId, reportedFlows reconfiguration intended)
+
+/-- Each flow that goes in the message starts its prohibit timer. -/
+@[req "REQ-38331-5.7.4.3-167"]
+def afterReport (reconfiguration : Bool) (intended : List Flow) : List Flow :=
+  intended.map fun f => if reconfiguration || !f.t346l then { f with t346l := true } else f
+
+theorem prohibited_after_report (r : Bool) (fs : List Flow) :
+    ∀ f ∈ afterReport r fs, f.t346l = true := by
+  intro f h
+  obtain ⟨g, _, e⟩ := List.mem_map.mp h
+  split at e
+  · rw [← e]
+  · next c =>
+    simp only [Bool.or_eq_true, Bool.not_eq_true', not_or, Bool.not_eq_false] at c
+    rw [← e]
+    exact c.2
 
 theorem reconfiguration_reports_all (fs : List Flow) :
     (reportedFlows true fs).map (·.1) = fs.map (·.qfi) := by
   have h : fs.filter (fun f => true || !f.t346l) = fs := by simp
-  simp only [reportedFlows, h, List.map_map]
+  simp only [reportedFlows, sentFlows, h, List.map_map]
   rfl
 
 theorem prohibited_flow_waits (fs : List Flow) (h : ∀ f ∈ fs, f.t346l = true) :
     reportedFlows false fs = [] := by
   have k : fs.filter (fun f => false || !f.t346l) = [] := by
     simpa [List.filter_eq_nil_iff] using h
-  simp only [reportedFlows, k, List.map_nil]
+  simp only [reportedFlows, sentFlows, k, List.map_nil]
+
+/-- A second message without reconfiguration repeats no flow. -/
+theorem no_repeat_while_prohibited (r : Bool) (fs : List Flow) :
+    reportedFlows false (afterReport r fs) = [] :=
+  prohibited_flow_waits _ (prohibited_after_report r fs)
 
 /-! ## Relay, gap occasion cancellation and LP-WUS -/
 

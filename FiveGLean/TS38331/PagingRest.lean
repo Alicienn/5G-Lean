@@ -133,13 +133,16 @@ theorem stopped_session_reconfigures (c : GroupCtx) (ss : List Session) (s : Ses
   rw [a]
   split <;> simp
 
-@[req "REQ-38331-5.3.2.3-013" "REQ-38331-5.3.2.3-014" "REQ-38331-5.3.2.3-015"
-  "REQ-38331-5.3.2.3-016"]
 def joinedSessions (listed : List Session) : List Session := listed.filter (·.joined)
+
+/-- The resume cause of group paging. -/
+@[req "REQ-38331-5.3.2.3-015" "REQ-38331-5.3.2.3-016" "REQ-38331-5.3.2.3-017"
+  "REQ-38331-5.3.2.3-018"]
+def groupResumeCause (ids : List Nat) : String := (priorityCause ids).getD "mt-Access"
 
 /-- Group paging of a UE: in idle the TMGIs go up; in inactive the UE resumes
 when some session needs it, else stays and monitors. -/
-@[req "REQ-38331-5.3.2.3-017" "REQ-38331-5.3.2.3-018" "REQ-38331-5.3.2.3-019"
+@[req "REQ-38331-5.3.2.3-013" "REQ-38331-5.3.2.3-014" "REQ-38331-5.3.2.3-019"
   "REQ-38331-5.3.2.3-026"]
 def groupPaging (c : GroupCtx) (listed : List Session) : List GroupAct :=
   let ss := joinedSessions listed
@@ -150,7 +153,7 @@ def groupPaging (c : GroupCtx) (listed : List Session) : List GroupAct :=
     | some (.fullIRnti _) => []
     | none =>
       if ss.any (!·.receivedInactive) then
-        [.resume ((priorityCause c.accessIdentities).getD "mt-Access")]
+        [.resume (groupResumeCause c.accessIdentities)]
       else if ss.any (!·.inactiveAllowed) then [.resumeForMulticast]
       else stayInactive c ss
 

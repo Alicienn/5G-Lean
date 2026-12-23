@@ -83,12 +83,14 @@ def transport (srb : Srb) (size maxSdu : Nat) (segmentationAllowed : Bool) : Han
   else if segmentationAllowed then .segment srb else .discard
 
 @[req "REQ-38331-5.7.16.2-019" "REQ-38331-5.7.16.2-020" "REQ-38331-5.7.16.2-021"]
-theorem oversized_never_submitted (srb : Srb) (size maxSdu : Nat) (a : Bool)
-    (h : maxSdu < size) : transport srb size maxSdu a ≠ .submit srb := by
-  unfold transport
-  split
-  · omega
-  · cases a <;> simp
+theorem transport_outcomes (srb : Srb) (size maxSdu : Nat) (a : Bool) :
+    (size ≤ maxSdu → transport srb size maxSdu a = .submit srb) ∧
+    (maxSdu < size → a = true → transport srb size maxSdu a = .segment srb) ∧
+    (maxSdu < size → a = false → transport srb size maxSdu a = .discard) := by
+  refine ⟨fun h => ?_, fun h k => ?_, fun h k => ?_⟩
+  · simp [transport, h]
+  · simp [transport, Nat.not_le.mpr h, k]
+  · simp [transport, Nat.not_le.mpr h, k]
 
 /-! ## Examples -/
 

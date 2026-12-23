@@ -122,6 +122,13 @@ theorem present_field_stored (c : IdleConfig) (f : String) (h : c.setup = true)
   simp [h, k, p]
 
 @[req "REQ-38331-5.3.8.3-029" "REQ-38331-5.3.8.3-030"]
+theorem validity_durations_stored (c : IdleConfig) (h : c.setup = true)
+    (p : "measReselectionValidityDuration" ∈ c.fields)
+    (q : "measIdleValidityDuration" ∈ c.fields) :
+    .store "measReselectionValidityDuration" ∈ idleMeasurements c ∧
+      .store "measIdleValidityDuration" ∈ idleMeasurements c :=
+  ⟨present_field_stored c _ h (by decide) p, present_field_stored c _ h (by decide) q⟩
+
 theorem nothing_stored_without_setup (c : IdleConfig) (f : String) (h : c.setup = false) :
     .store f ∉ idleMeasurements c := by
   unfold idleMeasurements when_
@@ -280,9 +287,15 @@ def refresh (m : ResumeReply) : Context :=
   { kgnb := m.kgnb, kRrcInt := m.kRrcInt, ncc := m.receivedNcc, cellIdentity := m.cellIdentity,
     pci := m.remote.elim m.cellPci (·.2), cRnti := m.remote.elim m.cellCRnti (·.1) }
 
-@[req "REQ-38331-5.3.8.3-062" "REQ-38331-5.3.8.3-063" "REQ-38331-5.3.8.3-064"]
+@[req "REQ-38331-5.3.8.3-063" "REQ-38331-5.3.8.3-064"]
 theorem direct_ue_takes_cell_identity (m : ResumeReply) (h : m.remote = none) :
     (refresh m).cRnti = m.cellCRnti ∧ (refresh m).pci = m.cellPci := by
+  simp [refresh, h]
+
+/-- A remote UE takes the identity and the cell of its relay. -/
+@[req "REQ-38331-5.3.8.3-062"]
+theorem remote_ue_takes_relay_cell (m : ResumeReply) (ue pci : Nat) (h : m.remote = some (ue, pci)) :
+    (refresh m).pci = pci ∧ (refresh m).cRnti = ue := by
   simp [refresh, h]
 
 @[req "REQ-38331-5.3.8.3-057" "REQ-38331-5.3.8.3-065" "REQ-38331-5.3.8.3-066"]

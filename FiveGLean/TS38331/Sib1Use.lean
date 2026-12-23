@@ -35,6 +35,8 @@ inductive Act where
   | initiate (procedure : String)
   deriving Repr, DecidableEq
 
+@[req "REQ-38331-5.2.2.4.2-025" "REQ-38331-5.2.2.4.2-026" "REQ-38331-5.2.2.4.2-027"
+  "REQ-38331-5.2.2.4.2-028"]
 def forwarded (i : Info) : List Act :=
   .forward "cellIdentity"
     :: (if i.trackingAreaCode.isSome then [.forward "trackingAreaCode"] else [])
@@ -43,14 +45,12 @@ def forwarded (i : Info) : List Act :=
 
 /-- A connected UE ignores the band list and only forwards identities, applies
 the common configuration and gets the SIBs it needs. -/
-@[req "REQ-38331-5.2.2.4.2-024" "REQ-38331-5.2.2.4.2-025" "REQ-38331-5.2.2.4.2-026"
-  "REQ-38331-5.2.2.4.2-027"]
+@[req "REQ-38331-5.2.2.4.2-024" "REQ-38331-5.2.2.4.2-029"]
 def connected (i : Info) (required stored : List String) : List Act :=
   forwarded i ++ [.apply "servingCellConfigCommon"]
     ++ required.map fun s => if stored.contains s then .useStored s else .acquire s
 
-@[req "REQ-38331-5.2.2.4.2-028" "REQ-38331-5.2.2.4.2-029" "REQ-38331-5.2.2.4.2-030"
-  "REQ-38331-5.2.2.4.2-031"]
+@[req "REQ-38331-5.2.2.4.2-030" "REQ-38331-5.2.2.4.2-031"]
 theorem required_sib_stored_or_acquired (i : Info) (req stored : List String) (s : String)
     (h : s ∈ req) : .useStored s ∈ connected i req stored ∨
       .acquire s ∈ connected i req stored := by
@@ -74,8 +74,14 @@ def bandwidthsSupported (ulSupported dlSupported : List Nat) (ulCarrier ulBwp dl
   (usableBandwidth ulSupported ulCarrier ulBwp).isSome &&
     (usableBandwidth dlSupported dlCarrier dlBwp).isSome
 
-@[req "REQ-38331-5.2.2.4.2-044" "REQ-38331-5.2.2.4.2-045" "REQ-38331-5.2.2.4.2-046"
-  "REQ-38331-5.2.2.4.2-047"]
+/-- The uplink and downlink channel bandwidths applied. -/
+@[req "REQ-38331-5.2.2.4.2-044" "REQ-38331-5.2.2.4.2-047"]
+def appliedBandwidths (ulSupported dlSupported : List Nat) (ulCarrier ulBwp dlCarrier
+    dlBwp : Nat) : Option Nat × Option Nat :=
+  (usableBandwidth ulSupported ulCarrier ulBwp, usableBandwidth dlSupported dlCarrier dlBwp)
+
+@[req "REQ-38331-5.2.2.4.2-045" "REQ-38331-5.2.2.4.2-046" "REQ-38331-5.2.2.4.2-048"
+  "REQ-38331-5.2.2.4.2-049"]
 theorem chosen_bandwidth_fits (s : List Nat) (c w b : Nat)
     (h : usableBandwidth s c w = some b) : b ≤ c ∧ w ≤ b := by
   unfold usableBandwidth at h
@@ -83,7 +89,6 @@ theorem chosen_bandwidth_fits (s : List Nat) (c w b : Nat)
   have p := (List.mem_filter.mp m).2
   simpa using p
 
-@[req "REQ-38331-5.2.2.4.2-048" "REQ-38331-5.2.2.4.2-049"]
 theorem chosen_bandwidth_supported (s : List Nat) (c w b : Nat)
     (h : usableBandwidth s c w = some b) : b ∈ s := by
   unfold usableBandwidth at h
@@ -101,15 +106,19 @@ structure Cell where
   ncrSupport : Bool := false
   deriving Repr, DecidableEq
 
-/-- The cell is barred, and reselection goes to other cells on the frequency. -/
-@[req "REQ-38331-5.2.2.4.2-036" "REQ-38331-5.2.2.4.2-037" "REQ-38331-5.2.2.4.2-038"
-  "REQ-38331-5.2.2.4.2-039"]
+/-- Whether the UE considers the cell barred. -/
+@[req "REQ-38331-5.2.2.4.2-036" "REQ-38331-5.2.2.4.2-038" "REQ-38331-5.2.2.4.2-040"
+  "REQ-38331-5.2.2.4.2-042"]
 def barred (c : Cell) : Bool :=
   !c.trackingArea || (c.iabMt && !c.mobileIab && !c.iabSupport) || (c.ncrMt && !c.ncrSupport)
     || (c.mobileIab && !c.mobileIabSupport)
 
-@[req "REQ-38331-5.2.2.4.2-040" "REQ-38331-5.2.2.4.2-041" "REQ-38331-5.2.2.4.2-042"
+/-- From a barred cell, reselection goes to other cells of the frequency. -/
+@[req "REQ-38331-5.2.2.4.2-037" "REQ-38331-5.2.2.4.2-039" "REQ-38331-5.2.2.4.2-041"
   "REQ-38331-5.2.2.4.2-043"]
+def reselectionAfterBarring (c : Cell) : Option String :=
+  if barred c then some "other cells on the same frequency" else none
+
 theorem plain_ue_needs_tracking_area (t : Bool) : barred { trackingArea := t } = !t := by
   cases t <;> rfl
 
@@ -174,12 +183,17 @@ structure Camp where
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.2.2.4.2-055" "REQ-38331-5.2.2.4.2-056" "REQ-38331-5.2.2.4.2-057"
-  "REQ-38331-5.2.2.4.2-058"]
+  "REQ-38331-5.2.2.4.2-059"]
 def identities (i : Info) : List Act := forwarded i ++ [.forward "PLMN or SNPN identity"]
+
+@[req "REQ-38331-5.2.2.4.2-058"]
+theorem pos_sib_mapping_forwarded (i : Info) (h : i.posSibMapping = true) :
+    .forward "posSIB-MappingInfo" ∈ identities i := by
+  simp [identities, forwarded, h]
 
 /-- An inactive UE outside its notification area updates it, and one that has
 lost multicast resumes. -/
-@[req "REQ-38331-5.2.2.4.2-059" "REQ-38331-5.2.2.4.2-060" "REQ-38331-5.2.2.4.2-061"]
+@[req "REQ-38331-5.2.2.4.2-060" "REQ-38331-5.2.2.4.2-061"]
 def inactiveActions (c : Camp) : List Act :=
   (if c.inactive && !c.triggersUpperLayers && !c.inRna then [.initiate "RNA update (5.3.13.8)"]
     else [])
