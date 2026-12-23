@@ -93,6 +93,21 @@ modelled as a release and an SM context update; the AMF machine of TS 38.413 run
 connection with the source there. Losses of the RRC messages, the status transfers, the path switch
 and the N2 release are not covered.
 
+### A lossy N4
+
+PFCP runs over UDP, so N4 is the core interface that really loses messages. `FiveGLean/E2E/PfcpLoss.lean`
+gives the SMF the reliable delivery of TS 29.244 clause 6.4: the request is kept until its response
+arrives and is retransmitted on `T1`, up to `N1` = 3 times. With up to three lost N4 messages, the
+session setup and both handovers complete on every run (`n4_session_sound`, `n4_xn_sound`,
+`n4_n2_sound`); with four the SMF gives up and notifies its application layer
+(`n4_session_gives_up`). The model assumes that the UPF answers a retransmitted request like the
+first one.
+
+NGAP and XnAP run over SCTP and the service based interfaces over TCP, which repeat lost packets
+themselves. The losses of NGAP and XnAP messages in the handover scenarios therefore stand for a peer
+that does not answer, which is what the supervision timers of the source node guard against. Losses on
+the service based interfaces are not modelled, and no end-to-end scenario releases a PDU session yet.
+
 ## What is reused and what is abstracted
 
 Reused: the 5GMM registration handlers of TS 24.501 (`Reg.ueHandle`, `Reg.Amf.handle`), the 5GSM
