@@ -51,15 +51,22 @@ FILES = [("Registration", ["8.1.", "9.1."]), ("LocationIdentity", ["8.2.", "8.3.
          ("Ecs", ["9.2.", "9.3.", "9.4.", "9.5.", "9.6."])]
 
 
+# Parameters of the specification being generated; gen_nef_seal_api.py overrides them.
+TS = "29558"
+API_PREFIX = r"(?:eees|eecs|ecas)-"
+CLAUSES = ("8.", "9.")
+USE_PATTERN = r"shall use the E"
+
+
 def requirements():
-    """{clause: [(id, sentence)]} of clauses 8 and 9, as the extractor sees them."""
+    """{clause: [(id, sentence)]} of the API clauses, as the extractor sees them."""
     meta = json.loads((RAW / "index.json").read_text(encoding="utf-8"))
     _, reqs = e.process_ts(RAW, recover=True)
     out, files = {}, {}
     for cl in meta["clauses"]:
         cid = cl["clause"]
         files[cid] = (cl["file"], cl["title"])
-        if not cid.startswith(("8.", "9.")):
+        if not cid.startswith(CLAUSES):
             continue
         by = {}
         for u in e.units((RAW / cl["file"]).read_text(encoding="utf-8")):
@@ -76,7 +83,7 @@ def load_rules():
     for line in RULES.read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.startswith("#"):
             rid, kind, cond = line.split()
-            rules[f"REQ-29558-{rid}"] = (kind, cond)
+            rules[f"REQ-{TS}-{rid}"] = (kind, cond)
     return rules
 
 
@@ -100,7 +107,7 @@ def attr_rules(ids, sentences, rules):
 
 
 def clause(em, cid, title, text, rs, rules, api):
-    rs = [(i, s) for i, s in rs if i.split("REQ-29558-")[1] not in HAND]
+    rs = [(i, s) for i, s in rs if i.split(f"REQ-{TS}-")[1] not in HAND]
     tabs = g.tables(text)
     caps = [c for c, _ in tabs]
     used = set()
@@ -148,6 +155,8 @@ def clause(em, cid, title, text, rs, rules, api):
                     uri = m[1].rstrip(".")
                     break
             _, body = g.body_rows(rows)
+            if not uri and body and body[0][0] == "notifUri":
+                uri = "{notifUri}"
             mine = [i for i, s in rs if i not in used and re.search(r"URI [Vv]ariables|Callback URI", s)]
             used.update(mine)
             em.decl(f"{n}_resource", "Resource",
@@ -173,21 +182,21 @@ def clause(em, cid, title, text, rs, rules, api):
     if not rest:
         return
     names = [(i, s) for i, s in rest
-             if re.search(r'shall be "|API URI|request URI|URI of the|shall be set as|shall use the E', s)]
+             if re.search(rf'shall be "|API URI|request URI|URI of the|shall be set as|{USE_PATTERN}', s)]
     others = [(i, s) for i, s in rest if (i, s) not in names]
     if names:
         apiname = next((m[1] for _, s in names
-                        for m in [re.search(r'shall be "((?:eees|eecs|ecas)-[^"]*)"', s)] if m), None)
+                        for m in [re.search(rf'shall be "({API_PREFIX}[^"]*)"', s)] if m), None)
         groups = [
             ("apiName", g.q(apiname or ""),
-             [i for i, s in names if re.search(r'"(eees|eecs|ecas)-|API URI|shall use the', s)],
+             [i for i, s in names if re.search(rf'"{API_PREFIX}|API URI|shall use the', s)],
              "String"),
             ("apiVersion", g.q("v1"), [i for i, s in names if '"v1"' in s], "String"),
             ("uriClauses",
              g.lst([g.q(x) for x in dict.fromkeys(
                  c for _, s in names for c in re.findall(r"clauses? (\d+(?:\.\w+)*)", s))]),
              [i for i, s in names
-              if not re.search(r'"(eees|eecs|ecas)-|"v1"|API URI|shall use the', s)], "List String")]
+              if not re.search(rf'"{API_PREFIX}|"v1"|API URI|shall use the', s)], "List String")]
         for part, body, ids, typ in groups:
             if ids:
                 em.decl(f"{n}_{part}", typ, body, ids[:4], f"API URI component, clause {cid}.")

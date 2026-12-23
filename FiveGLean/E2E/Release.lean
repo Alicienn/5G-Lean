@@ -18,7 +18,8 @@ The SMF releases the N4 session, sends the command to the UE with the request to
 resources, and releases the SM context once the UE has answered. The radio link may lose the release
 request, the command and the answer of the UE; timers expire only once the links are quiet. The
 RRC messages of the reconfiguration, the registration that follows an abandoned release and the
-policy association with the PCF are not modelled.
+policy association with the PCF are not modelled here (`E2E/Policy.lean` adds the
+association).
 -/
 
 namespace FiveGLean.E2E.Release

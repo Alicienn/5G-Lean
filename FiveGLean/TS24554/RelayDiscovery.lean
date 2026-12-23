@@ -66,19 +66,34 @@ structure RelayState where
   inNonAllowedArea : Bool := false
   /-- The NAS congestion control back-off timer T3346. -/
   t3346Running : Bool := false
+  /-- The relay uses its own emergency service. -/
+  ownEmergency : Bool := false
+  /-- The relay already relays the emergency service of a remote UE. -/
+  relayingEmergency : Bool := false
+  /-- The network did not answer "emergency services not supported". -/
+  emergencySupported : Bool := true
+  /-- A layer-2 relay: the cell supports emergency bearers in limited service. -/
+  cellEmergency : Bool := true
   rrcContainer : Option (List UInt8) := none
   hasResources : Bool := true
   sourceL2 : Nat
   deriving Repr, DecidableEq
 
+/-- Whether an emergency code may be served: a layer-3 relay needs the network to support
+emergency services and must not be busy with an emergency of its own or of a remote UE; a
+layer-2 relay needs the support of the cell. -/
+@[req "REQ-24554-8.2.1.1-001"]
+def emergencyAllowed (s : RelayState) : Bool :=
+  if s.layer3 then s.emergencySupported && !s.ownEmergency && !s.relayingEmergency
+  else s.cellEmergency
+
 /-- Whether the relay may announce or answer for this relay service code. The security
-procedure must be supported and T3346 not running. A layer-3 relay never serves an
-emergency code, needs the slice to be allowed and, in a non-allowed area, a high priority
-code; a layer-2 relay has none of these three restrictions. -/
-@[req "REQ-24554-8.2.1.1-001" "REQ-24554-8.2.1.2.2.2-001" "REQ-24554-8.2.1.2.2.2-002"]
+procedure must be supported and T3346 not running. A layer-3 relay needs the slice to be
+allowed and, in a non-allowed area, a high priority code. -/
+@[req "REQ-24554-8.2.1.2.2.2-001" "REQ-24554-8.2.1.2.2.2-002"]
 def mayServe (s : RelayState) (p : RscPolicy) : Bool :=
-  p.securitySupported && !s.t3346Running &&
-    (!s.layer3 || (!p.emergency && p.snssaiAllowed && (!s.inNonAllowedArea || p.highPriority)))
+  p.securitySupported && !s.t3346Running && (!p.emergency || emergencyAllowed s) &&
+    (!s.layer3 || (p.snssaiAllowed && (!s.inNonAllowedArea || p.highPriority)))
 
 /-- An idle UE served by NG-RAN that needs radio resources performs a service request
 first. -/
@@ -86,10 +101,15 @@ first. -/
 def mustRequestService (servedByNgRan idle needsResources : Bool) : Bool :=
   servedByNgRan && idle && needsResources
 
-@[req "REQ-24554-8.2.1.3.2.2-001" "REQ-24554-8.2.1.3.2.2-002"]
-theorem layer3_no_emergency (s : RelayState) (p : RscPolicy) (h : s.layer3 = true)
-    (e : p.emergency = true) : mayServe s p = false := by simp [mayServe, h, e]
+theorem no_emergency_while_in_own (s : RelayState) (p : RscPolicy) (h : s.layer3 = true)
+    (own : s.ownEmergency = true) (e : p.emergency = true) : mayServe s p = false := by
+  simp [mayServe, emergencyAllowed, h, own, e]
 
+@[req "REQ-24554-8.2.1.3.2.2-001"]
+theorem slice_needed (s : RelayState) (p : RscPolicy) (l : s.layer3 = true)
+    (n : p.snssaiAllowed = false) : mayServe s p = false := by simp [mayServe, l, n]
+
+@[req "REQ-24554-8.2.1.3.2.2-002"]
 theorem nonAllowed_needs_priority (s : RelayState) (p : RscPolicy) (l : s.layer3 = true)
     (h : s.inNonAllowedArea = true) (n : p.highPriority = false) : mayServe s p = false := by
   simp [mayServe, l, h, n]
