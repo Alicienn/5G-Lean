@@ -32,11 +32,21 @@ open AttachMore
 #guard handoverRetryAction true true "b" 19 == .epsAttachWithEmergencyHandover
 #guard handoverRetryAction true true "b" 3 == .emergencyAttachWithEmergencyHandover
 #guard handoverRetryAction true false "b" 19 == .none
-#guard mmeRejectsRlos false
-#guard !mmeRejectsRlos true
-#guard rlosActionSkipped true true
-#guard smsAbnormalCounter 5 == 5
-#guard mmeOnLowerLayerFailure.deregistered && !mmeOnLowerLayerFailure.resendsAccept
+#guard mmeRejectsRlos true false
+#guard !mmeRejectsRlos true true
+#guard mmeRlosAttachReject true false true 3 == some 35
+#guard (rlosCause35SearchesPlmn true 35).isSome
+#guard rlosHandlingOfRejectAction .disablesEutra true == .skip
+#guard rlosHandlingOfRejectAction .searchesEutranCell true == .proceedAndAttachForRlosInNewTrackingArea
+#guard rlosActionSkipped "b" true true
+#guard !rlosActionSkipped "a" true true
+#guard (smsAbnormalTimer true .other 4).map (fun s => (s.counter, s.startsT3402)) == some (5, true)
+#guard (smsAbnormalCounter true .congestion 4) == none
+#guard (mmeOnLowerLayerFailure false).map (·.resendsAccept) == some false
+#guard (tauBeforeAttachComplete true false).map (·.tauRejectCause) == some 10
+#guard (esmErrorMayProceed true true 7).length == 2
+#guard securityCapabilitiesReject 0 1 true true 23 == some 23
+#guard securityCapabilitiesReject 1 1 true true 23 == none
 #guard gutiValid 1 1 2 true
 #guard gutiValid 2 1 2 true
 #guard !gutiValid 1 1 2 false
@@ -45,9 +55,6 @@ open AttachMore
 #guard duplicateAttachBeforeComplete true true == some .abortOldProgressNew
 #guard duplicateAttachBeforeComplete false true == some .resendAcceptRestartT3450
 #guard duplicateAttachBeforeAccept false == .continueIgnoreSecond
-#guard tauBeforeAttachComplete.2.2 == 10
-#guard securityCapabilitiesAcceptable 1 1 true true
-#guard !securityCapabilitiesAcceptable 0 1 true true
 
 open AttachCombined AttachReject
 
