@@ -303,6 +303,17 @@ def modifyQosRefusal (p : Policy) (old new : ErabQos) : Option Cause :=
   if !p.gbrQci old.qci && p.gbrQci new.qci && new.gbrInfo.isNone then some .invalidQosCombination
   else none
 
+/-- The QoS parameters after a modification. The message carries only what changes, so a bearer
+that stays GBR keeps its `GBR QoS Information` when the message has none. -/
+def mergeQos (p : Policy) (old new : ErabQos) : ErabQos :=
+  { new with
+    gbrInfo := if p.gbrQci new.qci then new.gbrInfo.orElse fun _ => old.gbrInfo else new.gbrInfo }
+
+/-- A GBR bearer modified without `GBR QoS Information` keeps its bit rates. -/
+theorem mergeQos_keeps_gbr (p : Policy) (old new : ErabQos) (h : p.gbrQci new.qci = true)
+    (hn : new.gbrInfo = none) : (mergeQos p old new).gbrInfo = old.gbrInfo := by
+  simp [mergeQos, h, hn, Option.orElse]
+
 /-- The new configuration of one E-RAB. With `Transport Information` only the S1 endpoint
 changes and the QoS parameters and NAS PDU are ignored; otherwise the Data Radio Bearer and the
 S1 resources follow the new QoS. -/
@@ -319,7 +330,7 @@ def modifyOne (p : Policy) (ids : List ErabId) (table : List Erab) (it : ModifyI
         match modifyQosRefusal p e.qos it.qos with
         | some c => .error c
         | none =>
-          if p.resources it.id it.qos then .ok { e with qos := it.qos }
+          if p.resources it.id it.qos then .ok { e with qos := mergeQos p e.qos it.qos }
           else .error .radioResourcesNotAvailable
 
 /-- Duplicated and unrecognised E-RAB IDs are reported as failed. -/

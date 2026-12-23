@@ -82,7 +82,8 @@ def preCheck (n : TargetNode) (r : HoRequest) : Option Cause :=
 /-- A non-member of a closed cell with an E-RAB of a particular ARP value gets only those. -/
 @[req "REQ-36413-8.4.2.2-017"]
 def csgRestricted (n : TargetNode) (r : HoRequest) : Bool :=
-  r.csgMember == some false && (n.cell matches .csg _) && r.erabs.any (·.particularArp)
+  r.csgId.isSome && r.csgMember == some false && (n.cell matches .csg _) &&
+    r.erabs.any (·.particularArp)
 
 /-- The items the target considers for admission. -/
 def admissible (n : TargetNode) (r : HoRequest) : List SetupItem :=
@@ -362,8 +363,25 @@ theorem report_requires_coverage (t : Thresholds) (s : List (List Measurement)) 
 endpoints of an inter system handover may be assigned using the source's information, and the
 UE context reference may identify an existing UE for internal forwarding; time based handover
 information may be used to allocate resources. -/
-@[req "REQ-36413-8.4.2.2-027" "REQ-36413-8.4.2.2-072" "REQ-36413-8.4.2.2-077"]
+@[req "REQ-36413-8.4.2.2-027" "REQ-36413-8.4.2.2-077"]
 def usesSourceHints (contextRefKnown timeBased : Bool) : Bool × Bool := (contextRefKnown, timeBased)
+
+/-- A RACS Indication is only returned for a request with a UE Radio Capability ID. -/
+@[req "REQ-36413-8.4.2.2-072"]
+theorem racs_needs_capability_id {n r a} (h : handleHandover n r = .acknowledge a)
+    (hr : a.racsIndication = true) : r.hasRadioCapabilityId = true := by
+  unfold handleHandover at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · dsimp only at h
+      split at h
+      · simp at h
+      · simp only [HoAnswer.acknowledge.injEq] at h
+        subst h
+        simp only [Bool.and_eq_true] at hr
+        exact hr.1
 
 /-- With IMS voice fallback from 5G the eNB records that the UE comes from NG-RAN. -/
 @[req "REQ-36413-8.4.2.2-025" "REQ-36413-8.4.2.2-026"]

@@ -142,10 +142,22 @@ def applyEarlyStatus (prepared : Bool) (items : List (ErabId × Count)) (i : Era
 theorem early_status_ignored (items : List (ErabId × Count)) (i : ErabId) :
     applyEarlyStatus false items i = none := rfl
 
-/-- The early status container of a time based handover: with E-RABs Subject to DL Discarding
-the rest of the container is ignored, and forwarded downlink SDUs below the given COUNT are
-discarded. -/
-@[req "REQ-36413-9.2.1.157-001" "REQ-36413-9.2.1.157-002"
+/-- The two lists of the eNB Early Status Transfer Transparent Container. -/
+structure EarlyStatusContainer where
+  earlyStatus : List (ErabId × Count) := []
+  dlDiscarding : Option (List (ErabId × Count)) := none
+
+/-- With E-RABs Subject to DL Discarding, the early status list is ignored. -/
+@[req "REQ-36413-9.2.1.157-001"]
+def EarlyStatusContainer.effective (c : EarlyStatusContainer) : List (ErabId × Count) :=
+  if c.dlDiscarding.isSome then [] else c.earlyStatus
+
+theorem discarding_overrides_early_status (c : EarlyStatusContainer)
+    (h : c.dlDiscarding.isSome) : c.effective = [] := by
+  simp [EarlyStatusContainer.effective, h]
+
+/-- Forwarded downlink SDUs below the COUNT of the DL discarding list are discarded. -/
+@[req "REQ-36413-9.2.1.157-002"
   "REQ-36413-9.2.1.157-003" "REQ-36413-9.2.1.157-004"]
 def discards (bits : Nat) (discardBelow : Option Count) (c : Count) : Bool :=
   match discardBelow with
