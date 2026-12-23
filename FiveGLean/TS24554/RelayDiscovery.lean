@@ -49,6 +49,10 @@ structure RscPolicy where
   emergency : Bool := false
   highPriority : Bool := false
   snssaiAllowed : Bool := true
+  /-- The indicated security procedure is supported by the UE. -/
+  securitySupported : Bool := true
+  /-- The PDU session parameters for relayed traffic are configured (layer-3). -/
+  pduSessionConfigured : Bool := true
   deriving Repr, DecidableEq
 
 structure RelayState where
@@ -60,26 +64,35 @@ structure RelayState where
   servingNcgi : Nat := 0
   servingTai : Nat := 0
   inNonAllowedArea : Bool := false
+  /-- The NAS congestion control back-off timer T3346. -/
+  t3346Running : Bool := false
   rrcContainer : Option (List UInt8) := none
   hasResources : Bool := true
   sourceL2 : Nat
   deriving Repr, DecidableEq
 
-/-- Whether the relay may announce or answer for this relay service code: a layer-3 relay
-never for an emergency code; the slice must be allowed; in a non-allowed area only high
-priority codes. -/
-@[req "REQ-24554-8.2.1.1-001" "REQ-24554-8.2.1.2.2.2-001" "REQ-24554-8.2.1.2.2.2-002"
-  "REQ-24554-8.2.1.2.2.2-003"]
+/-- Whether the relay may announce or answer for this relay service code. The security
+procedure must be supported and T3346 not running. A layer-3 relay never serves an
+emergency code, needs the slice to be allowed and, in a non-allowed area, a high priority
+code; a layer-2 relay has none of these three restrictions. -/
+@[req "REQ-24554-8.2.1.1-001" "REQ-24554-8.2.1.2.2.2-001" "REQ-24554-8.2.1.2.2.2-002"]
 def mayServe (s : RelayState) (p : RscPolicy) : Bool :=
-  !(s.layer3 && p.emergency) && p.snssaiAllowed && (!s.inNonAllowedArea || p.highPriority)
+  p.securitySupported && !s.t3346Running &&
+    (!s.layer3 || (!p.emergency && p.snssaiAllowed && (!s.inNonAllowedArea || p.highPriority)))
 
-@[req "REQ-24554-8.2.1.3.2.2-001" "REQ-24554-8.2.1.3.2.2-002" "REQ-24554-8.2.1.3.2.2-003"]
+/-- An idle UE served by NG-RAN that needs radio resources performs a service request
+first. -/
+@[req "REQ-24554-8.2.1.2.2.2-003" "REQ-24554-8.2.1.3.2.2-003"]
+def mustRequestService (servedByNgRan idle needsResources : Bool) : Bool :=
+  servedByNgRan && idle && needsResources
+
+@[req "REQ-24554-8.2.1.3.2.2-001" "REQ-24554-8.2.1.3.2.2-002"]
 theorem layer3_no_emergency (s : RelayState) (p : RscPolicy) (h : s.layer3 = true)
     (e : p.emergency = true) : mayServe s p = false := by simp [mayServe, h, e]
 
-theorem nonAllowed_needs_priority (s : RelayState) (p : RscPolicy)
+theorem nonAllowed_needs_priority (s : RelayState) (p : RscPolicy) (l : s.layer3 = true)
     (h : s.inNonAllowedArea = true) (n : p.highPriority = false) : mayServe s p = false := by
-  simp [mayServe, h, n]
+  simp [mayServe, l, h, n]
 
 /-- A layer-2 remote UE does not use a relay camped in one of its forbidden tracking areas,
 except for emergency service. -/
@@ -105,7 +118,7 @@ def buildRelay (sec : Pc5Security) (s : Sender) (r : RelayState) (type : Message
   "REQ-24554-8.2.1.2.2.2-007"]
 def announceRelay (sec : Pc5Security) (s : Sender) (r : RelayState) (p : RscPolicy) :
     Option RelaySend :=
-  if mayServe r p && maySend s then
+  if mayServe r p && (!r.layer3 || p.pduSessionConfigured) && maySend s then
     some { message := buildRelay sec s r .announcement p.rsc none, sourceL2 := r.sourceL2,
            destinationL2 := s.defaultDestinationL2 }
   else none
