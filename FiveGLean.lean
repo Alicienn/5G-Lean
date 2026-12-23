@@ -459,12 +459,16 @@ import FiveGLean.TS38214.CsiParamTables
 import FiveGLean.TS38214.CsiPart2Omission
 import FiveGLean.TS38214.CsiPredictedPmi
 import FiveGLean.TS38214.CsiQclSignals
+import FiveGLean.TS38214.CsiReportRules
 import FiveGLean.TS38214.DlPrsProcessing
 import FiveGLean.TS38214.McsTables
 import FiveGLean.TS38214.DefaultTables
 import FiveGLean.TS38214.DlPower
 import FiveGLean.TS38214.PdschCapability
+import FiveGLean.TS38214.PdschSchemes
 import FiveGLean.TS38214.PdschSlot
+import FiveGLean.TS38214.PmiSubbands
+import FiveGLean.TS38214.PuschSrsAssoc
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
 import FiveGLean.TS38214.CsiCommon
