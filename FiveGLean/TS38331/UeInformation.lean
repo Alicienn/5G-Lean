@@ -28,7 +28,7 @@ structure Report where
 
 /-- What goes in the response: asked for, stored, and the registered PLMN is
 among the stored ones. -/
-@[req "REQ-38331-5.7.10.2-001" "REQ-38331-5.7.10.3-001"]
+@[req "REQ-38331-5.7.10.3-001"]
 def included (securityActivated requested : Bool) (rplmn : Nat) (s : Option Report) :
     Option Report :=
   s.filter fun r => securityActivated && requested && r.plmns.contains rplmn
@@ -55,17 +55,46 @@ theorem included_as_stored (p : Nat) (r : Report) (h : p ∈ r.plmns) :
     included true true p (some r) = some r := by
   simp [included, Option.filter, h]
 
-/-- The random access, radio link failure and connection establishment failure
-reports are discarded once delivery is confirmed. -/
+/-- The stored reports of the UE. -/
+structure Reports where
+  ra : Option Report := none
+  rlf : Option Report := none
+  rlfEutra : Option Report := none
+  connEstFail : Option Report := none
+  successHo : Option Report := none
+  successPsCell : Option Report := none
+  deriving Repr, DecidableEq
+
+/-- Which reports the response carried. -/
+structure Carried where
+  ra : Bool := false
+  rlf : Bool := false
+  rlfEutra : Bool := false
+  connEstFail : Bool := false
+  successHo : Bool := false
+  successPsCell : Bool := false
+
+private def discardIf (b : Bool) (r : Option Report) : Option Report := if b then none else r
+
+/-- A random access, radio link failure or connection establishment failure
+report is discarded once its delivery is confirmed. -/
 @[req "REQ-38331-5.7.10.3-024" "REQ-38331-5.7.10.3-027" "REQ-38331-5.7.10.3-031"
   "REQ-38331-5.7.10.3-035"]
-theorem failure_reports_discarded (r : Report) (s : Option Report) :
-    afterResponse true (some r) s = none := rfl
+def discardFailureReports (delivered : Bool) (c : Carried) (v : Reports) : Reports :=
+  { v with
+    ra := discardIf (delivered && c.ra) v.ra, rlf := discardIf (delivered && c.rlf) v.rlf,
+    rlfEutra := discardIf (delivered && c.rlfEutra) v.rlfEutra,
+    connEstFail := discardIf (delivered && c.connEstFail) v.connEstFail }
 
-/-- The same holds for the successful handover and PSCell change reports. -/
+/-- The same for the successful handover and PSCell change reports. -/
 @[req "REQ-38331-5.7.10.3-047" "REQ-38331-5.7.10.3-049"]
-theorem success_reports_discarded (r : Report) (s : Option Report) :
-    afterResponse true (some r) s = none := rfl
+def discardSuccessReports (delivered : Bool) (c : Carried) (v : Reports) : Reports :=
+  { v with
+    successHo := discardIf (delivered && c.successHo) v.successHo,
+    successPsCell := discardIf (delivered && c.successPsCell) v.successPsCell }
+
+theorem failure_reports_kept_without_delivery (c : Carried) (v : Reports) :
+    discardFailureReports false c v = v := rfl
 
 theorem nothing_without_security (req : Bool) (p : Nat) (s : Option Report) :
     included false req p s = none := by
@@ -125,26 +154,39 @@ theorem validated_results_are_valid (cs : Option (List Nat)) (rs : List IdleResu
 
 /-! ### Logged measurements, sent in pieces -/
 
-/-- The trace identification and time fields that open a logged measurement report. -/
-structure LogHeader where
+/-- The oldest entries that fit, and whether more remain. -/
+@[req "REQ-38331-5.7.10.3-018" "REQ-38331-5.7.10.3-019" "REQ-38331-5.7.10.3-052"
+  "REQ-38331-5.7.10.3-053"]
+def logResponse {α : Type} (log : List α) (fits : Nat) : List α × Bool :=
+  (log.take fits, !(log.drop fits).isEmpty)
+
+/-- `VarLogMeasReport`. -/
+structure LogVar (α : Type) where
+  absoluteTimeInfo : Nat
+  traceReference : Nat
+  traceRecordingSessionRef : Nat
+  tceId : Nat
+  log : List α
+
+structure LogReport (α : Type) where
   absoluteTimeStamp : Nat
   traceReference : Nat
   traceRecordingSessionRef : Nat
   tceId : Nat
-  deriving Repr, DecidableEq
+  logMeasInfoList : List α
+  logMeasAvailable : Bool
 
-/-- The response carries the values stored in `VarLogMeasReport`. -/
+/-- A logged measurement report identifies the trace it belongs to. -/
 @[req "REQ-38331-5.7.10.3-014" "REQ-38331-5.7.10.3-015" "REQ-38331-5.7.10.3-016"
   "REQ-38331-5.7.10.3-017"]
-def logHeader (stored : LogHeader) : LogHeader := stored
-
-/-- The oldest entries that fit, and whether more remain. -/
-@[req "REQ-38331-5.7.10.3-018" "REQ-38331-5.7.10.3-019"]
-def logResponse {α : Type} (log : List α) (fits : Nat) : List α × Bool :=
-  (log.take fits, !(log.drop fits).isEmpty)
+def logReport {α : Type} (v : LogVar α) (fits : Nat) : LogReport α :=
+  { absoluteTimeStamp := v.absoluteTimeInfo, traceReference := v.traceReference,
+    traceRecordingSessionRef := v.traceRecordingSessionRef, tceId := v.tceId,
+    logMeasInfoList := (logResponse v.log fits).1,
+    logMeasAvailable := (logResponse v.log fits).2 }
 
 /-- The entries kept after a confirmed delivery. -/
-@[req "REQ-38331-5.7.10.3-055"]
+@[req "REQ-38331-5.7.10.3-055" "REQ-38331-5.7.10.3-057"]
 def logAfterDelivery {α : Type} (log : List α) (fits : Nat) : List α := log.drop fits
 
 /-- Sent and kept entries make up the log, in order: nothing is lost or sent
@@ -161,9 +203,6 @@ theorem log_more_iff {α : Type} (log : List α) (n : Nat) :
 @[req "REQ-38331-5.7.10.3-020" "REQ-38331-5.7.10.3-021"]
 def remainingKinds (rest : List (Bool × Bool)) : Bool × Bool :=
   (rest.any (·.1), rest.any (·.2))
-
-@[req "REQ-38331-5.7.10.3-052" "REQ-38331-5.7.10.3-053" "REQ-38331-5.7.10.3-057"]
-def csiLogResponse {α : Type} := @logResponse α
 
 /-! ### Random access, success reports, location and flight path -/
 
@@ -200,20 +239,22 @@ structure Visit where
   scgActive : Option Nat := none
   deriving Repr, DecidableEq
 
-/-- Add an entry, newest first, dropping the oldest ones when the list is
-full. -/
+/-- Add an entry for the cell just left, newest first, dropping the oldest ones
+when the list is full. -/
 @[req "REQ-38331-5.7.10.3-036" "REQ-38331-5.7.10.3-037"]
-def addVisit (maxEntries : Nat) (v : Visit) (history : List Visit) : List Visit :=
-  (v :: history).take maxEntries
+def addVisit (maxEntries cell entered now : Nat) (history : List Visit) : List Visit :=
+  ({ cell, timeSpent := now - entered } :: history).take maxEntries
 
-theorem history_bounded (n : Nat) (v : Visit) (h : List Visit) : (addVisit n v h).length ≤ n :=
+theorem history_bounded (n c e t : Nat) (h : List Visit) : (addVisit n c e t h).length ≤ n :=
   List.length_take_le _ _
 
-/-- The current PSCell entry: time spent in it, and how long its SCG was
-activated. -/
+/-- The current PSCell entry: time spent in it, and the accumulated time its
+SCG was activated, from the activation spans. -/
 @[req "REQ-38331-5.7.10.3-038" "REQ-38331-5.7.10.3-039" "REQ-38331-5.7.10.3-041"
   "REQ-38331-5.7.10.3-042"]
-def psCellVisit (cell spent : Nat) (scgActive : Option Nat) : Visit := ⟨cell, spent, scgActive⟩
+def psCellVisit (cell entered now : Nat) (activeSpans : Option (List (Nat × Nat))) : Visit :=
+  { cell, timeSpent := now - entered,
+    scgActive := activeSpans.map fun l => (l.map fun x => x.2 - x.1).sum }
 
 /-- The entry for the time without a PSCell. -/
 @[req "REQ-38331-5.7.10.3-040" "REQ-38331-5.7.10.3-043"]
@@ -250,19 +291,23 @@ those it was collected in. -/
 def clearIfForeign (current : Nat) (v : RaVar) : RaVar :=
   if !v.entries.isEmpty && !v.ids.contains current then {} else v
 
+/-- The identities stored with the report: the equivalent PLMNs or SNPNs when
+the UE has stored some, else the selected one. -/
+@[req "REQ-38331-5.7.10.4-003" "REQ-38331-5.7.10.4-004" "REQ-38331-5.7.10.4-014"
+  "REQ-38331-5.7.10.4-015"]
+def storedIdentities (maxIds current : Nat) (equivalents : List Nat) : List Nat :=
+  (if equivalents.isEmpty then [current] else equivalents).take maxIds
+
 /-- Append an entry if there is room for it and for the identities. -/
-@[req "REQ-38331-5.7.10.4-001" "REQ-38331-5.7.10.4-003" "REQ-38331-5.7.10.4-004"]
+@[req "REQ-38331-5.7.10.4-001"]
 def record (lim : RaLimits) (current : Nat) (equivalents : List Nat) (entry : Nat) (v : RaVar) :
     RaVar :=
   let v := clearIfForeign current v
   if v.entries.length < lim.maxReports ∧
       (v.ids.length < lim.maxIds ∨ equivalents.all v.ids.contains) then
-    { ids := (if equivalents.isEmpty then [current] else equivalents).take lim.maxIds,
+    { ids := storedIdentities lim.maxIds current equivalents,
       entries := v.entries ++ [entry] }
   else v
-
-@[req "REQ-38331-5.7.10.4-014" "REQ-38331-5.7.10.4-015"]
-def recordSnpn := record
 
 /-- The report never outgrows its limit. -/
 theorem record_bounded (lim : RaLimits) (c : Nat) (eq : List Nat) (e : Nat) (v : RaVar)
@@ -288,8 +333,22 @@ inductive RaCell where
   | psCell
   deriving Repr, DecidableEq
 
+/-- The cell identity of an entry: global with the tracking area if available,
+else the physical identity and carrier. -/
+inductive RaCellId where
+  | global (identity tac : Nat)
+  | physical (pci carrier : Nat)
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.10.4-005" "REQ-38331-5.7.10.4-016"]
+def cellIdentity (global : Option (Nat × Nat)) (pci carrier : Nat) : RaCellId :=
+  match global with
+  | some g => .global g.1 g.2
+  | none => .physical pci carrier
+
 /-- The `spCellId` that goes with the cell of the random access. -/
-@[req "REQ-38331-5.7.10.4-005" "REQ-38331-5.7.10.4-006" "REQ-38331-5.7.10.4-007"]
+@[req "REQ-38331-5.7.10.4-006" "REQ-38331-5.7.10.4-007" "REQ-38331-5.7.10.4-017"
+  "REQ-38331-5.7.10.4-018"]
 def spCellId (cell : RaCell) (pCell : Nat) (psCell : Option Nat) (cellIdIsGlobalPsCell : Bool) :
     Option Nat :=
   match cell with
@@ -298,23 +357,45 @@ def spCellId (cell : RaCell) (pCell : Nat) (psCell : Option Nat) (cellIdIsGlobal
   | .scgSCell => some (psCell.getD pCell)
   | .psCell => if cellIdIsGlobalPsCell then none else some pCell
 
-@[req "REQ-38331-5.7.10.4-016" "REQ-38331-5.7.10.4-017" "REQ-38331-5.7.10.4-018"]
-def snpnCellIds := spCellId
+structure SdtFailure where
+  failed : Bool
+  cause : Option Nat
+  deriving Repr, DecidableEq
 
-/-- The fields of a new entry, besides the identities. -/
-@[req "REQ-38331-5.7.10.4-008" "REQ-38331-5.7.10.4-009" "REQ-38331-5.7.10.4-010"
-  "REQ-38331-5.7.10.4-011"]
-def sdtFields (sdtFailed causeSupported notMet : Bool) : List String :=
-  (if sdtFailed then "sdt-Failed" :: (if causeSupported then ["sdt-FailureCause"] else []) else [])
-    ++ (if causeSupported && notMet then ["sdt-DL-Rsrp-Info", "sdt-UL-DataVolume"] else [])
+/-- A failed SDT is marked; its cause is added by a UE that supports it. -/
+@[req "REQ-38331-5.7.10.4-008" "REQ-38331-5.7.10.4-009" "REQ-38331-5.7.10.4-019"
+  "REQ-38331-5.7.10.4-020"]
+def sdtFailure (supported : Bool) (failureCause : Option Nat) : SdtFailure :=
+  { failed := failureCause.isSome, cause := if supported then failureCause else none }
 
-@[req "REQ-38331-5.7.10.4-019" "REQ-38331-5.7.10.4-020" "REQ-38331-5.7.10.4-021"
+structure SdtEvaluation where
+  dlRsrp : Option Int
+  ulDataVolume : Option Nat
+  deriving Repr, DecidableEq
+
+/-- When MO-SDT was evaluated and its conditions were not met, the values of
+the evaluation are reported. -/
+@[req "REQ-38331-5.7.10.4-010" "REQ-38331-5.7.10.4-011" "REQ-38331-5.7.10.4-021"
   "REQ-38331-5.7.10.4-022"]
-def snpnSdtFields := sdtFields
+def sdtEvaluation (supported : Bool) (notMet : Option (Int × Nat)) : SdtEvaluation :=
+  match supported, notMet with
+  | true, some v => ⟨some v.1, some v.2⟩
+  | _, _ => ⟨none, none⟩
 
+structure RaEntry (α : Type) where
+  cellId : RaCellId
+  spCellId : Option Nat
+  raPurpose : Nat
+  raInformationCommon : α
+  sdt : SdtFailure × SdtEvaluation
+
+/-- A new entry, in either access mode, names the purpose of the procedure and
+carries the information of 5.7.10.5. -/
 @[req "REQ-38331-5.7.10.4-012" "REQ-38331-5.7.10.4-013" "REQ-38331-5.7.10.4-023"
   "REQ-38331-5.7.10.4-024"]
-def entryFields (sdt : List String) : List String := "raPurpose" :: "ra-InformationCommon" :: sdt
+def raEntry {α : Type} (cellId : RaCellId) (spCell : Option Nat) (purpose : Nat) (common : α)
+    (sdt : SdtFailure × SdtEvaluation) : RaEntry α :=
+  ⟨cellId, spCell, purpose, common, sdt⟩
 
 /-- The information may be discarded 48 hours after the last entry. -/
 @[req "REQ-38331-5.7.10.4-025" "REQ-38331-5.7.10.6-013" "REQ-38331-5.7.10.7-029"]
@@ -322,44 +403,74 @@ def mayDiscard (hoursSinceLastEntry : Nat) : Bool := 48 ≤ hoursSinceLastEntry
 
 /-! ## The random access information (5.7.10.5) -/
 
-/-- The frequency description of the random access resources. -/
-@[req "REQ-38331-5.7.10.5-001" "REQ-38331-5.7.10.5-002" "REQ-38331-5.7.10.5-003"
-  "REQ-38331-5.7.10.5-004"]
-def commonFields (twoStep : Bool) : List String :=
-  ["absoluteFrequencyPointA", "locationAndBandwidth", "subcarrierSpacing"]
-    ++ (if twoStep then ["msgA-RO-FrequencyStart", "msgA-RO-FDM", "msgA-SubcarrierSpacing"] else [])
-
-inductive ScsSource where
-  | configured
-  | fromPrachIndex
-  /-- `msg1-SubcarrierSpacing` of the 4-step resources. -/
-  | msg1
+structure FrequencyInfo where
+  absoluteFrequencyPointA : Nat
+  locationAndBandwidth : Nat
+  subcarrierSpacing : Nat
+  /-- `msgA-RO-FrequencyStart` and `msgA-RO-FDM`. -/
+  msgARo : Option (Nat × Nat)
   deriving Repr, DecidableEq
 
-/-- The subcarrier spacing is reported as configured, else derived from the
-PRACH configuration index when only that kind of resources is in the BWP. -/
-@[req "REQ-38331-5.7.10.5-005" "REQ-38331-5.7.10.5-006" "REQ-38331-5.7.10.5-010"
-  "REQ-38331-5.7.10.5-011"]
-def scsSource (configured onlyThisType : Bool) : ScsSource :=
-  if configured then .configured else if onlyThisType then .fromPrachIndex else .msg1
+/-- The frequency description of the random access resources; the 2-step ones
+are given for contention based resources that were used. -/
+@[req "REQ-38331-5.7.10.5-002" "REQ-38331-5.7.10.5-003" "REQ-38331-5.7.10.5-004"]
+def frequencyInfo (pointA locationAndBandwidth scs : Nat) (contentionBased : Bool)
+    (msgARo : Option (Nat × Nat)) : FrequencyInfo :=
+  ⟨pointA, locationAndBandwidth, scs, if contentionBased then msgARo else none⟩
 
-@[req "REQ-38331-5.7.10.5-019"]
-theorem msg1_spacing_when_neither : scsSource false false = .msg1 := rfl
+inductive MsgASpacing where
+  | msgA (scs : Nat)
+  | msgAFromPrachIndex (scs : Nat)
+  | msg1 (scs : Nat)
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.10.5-007" "REQ-38331-5.7.10.5-008" "REQ-38331-5.7.10.5-009"]
-def msg1Fields (used : Bool) : List String :=
-  if used then ["msg1-SubcarrierSpacing", "msg1-FrequencyStart", "msg1-FDM"] else []
-
-@[req "REQ-38331-5.7.10.5-012" "REQ-38331-5.7.10.5-013" "REQ-38331-5.7.10.5-014"]
-def cfraFields (used configured onlyThisType : Bool) : List String × ScsSource :=
-  (if used then ["msg1-FrequencyStartCFRA", "msg1-FDMCFRA"] else [],
-    scsSource configured onlyThisType)
-
-@[req "REQ-38331-5.7.10.5-015" "REQ-38331-5.7.10.5-016" "REQ-38331-5.7.10.5-017"
+/-- The 2-step subcarrier spacing as configured, else derived from the PRACH
+configuration index when only 2-step resources are in the BWP, else that of the
+4-step resources. -/
+@[req "REQ-38331-5.7.10.5-005" "REQ-38331-5.7.10.5-006" "REQ-38331-5.7.10.5-017"
   "REQ-38331-5.7.10.5-018"]
-def twoStepCfraFields (used configured onlyThisType : Bool) : List String × ScsSource :=
-  (if used then ["msgA-RO-FrequencyStartCFRA", "msgA-RO-FDMCFRA", "msgA-PUSCH"] else [],
-    scsSource configured onlyThisType)
+def msgASpacing (configured : Option Nat) (onlyTwoStep : Bool) (fromIndex msg1 : Nat) :
+    MsgASpacing :=
+  match configured with
+  | some v => .msgA v
+  | none => if onlyTwoStep then .msgAFromPrachIndex fromIndex else .msg1 msg1
+
+@[req "REQ-38331-5.7.10.5-007" "REQ-38331-5.7.10.5-019"]
+theorem msg1_spacing_when_neither (i m : Nat) : msgASpacing none false i m = .msg1 m := rfl
+
+inductive Msg1Spacing where
+  | msg1 (scs : Nat)
+  | msg1FromPrachIndex (scs : Nat)
+  deriving Repr, DecidableEq
+
+/-- The 4-step subcarrier spacing, configured or derived from the PRACH
+configuration index; nothing when it equals the value already reported. -/
+@[req "REQ-38331-5.7.10.5-010" "REQ-38331-5.7.10.5-011" "REQ-38331-5.7.10.5-013"
+  "REQ-38331-5.7.10.5-014"]
+def msg1Spacing (configured reported : Option Nat) (fromIndex : Nat) : Option Msg1Spacing :=
+  let value := configured.getD fromIndex
+  if reported = some value then none
+  else some (if configured.isSome then .msg1 value else .msg1FromPrachIndex value)
+
+/-- A 4-step frequency start or FDM value is given only when it differs from
+the 2-step one. -/
+@[req "REQ-38331-5.7.10.5-008" "REQ-38331-5.7.10.5-009"]
+def differingValue (msg1 msgA : Option Nat) : Option Nat := if msg1 = msgA then none else msg1
+
+structure CfraResources where
+  /-- `msg1-FrequencyStartCFRA` and `msg1-FDMCFRA`. -/
+  msg1 : Option (Nat × Nat)
+  /-- `msgA-RO-FrequencyStartCFRA` and `msgA-RO-FDMCFRA`. -/
+  msgARo : Option (Nat × Nat)
+  /-- The MCS and PUSCH occasion parameters of msgA. -/
+  msgAPusch : Option Nat
+  deriving Repr, DecidableEq
+
+/-- The contention free resources are described when they were used. -/
+@[req "REQ-38331-5.7.10.5-012" "REQ-38331-5.7.10.5-015" "REQ-38331-5.7.10.5-016"]
+def cfraResources (contentionFree : Bool) (msg1 msgARo : Option (Nat × Nat))
+    (msgAPusch : Option Nat) : CfraResources :=
+  if contentionFree then ⟨msg1, msgARo, msgAPusch⟩ else ⟨none, none, none⟩
 
 /-- `msgA-TransMax`: the dedicated value for a reconfiguration with sync or an
 LTM switch, else the common one. -/
@@ -367,15 +478,21 @@ LTM switch, else the common one. -/
 def msgATransMax (syncOrLtm : Bool) (dedicated common : Option Nat) : Option Nat :=
   if syncOrLtm && dedicated.isSome then dedicated else common
 
-@[req "REQ-38331-5.7.10.5-024" "REQ-38331-5.7.10.5-025" "REQ-38331-5.7.10.5-026"]
-def onDemandSiFields (siRequest success : Bool) : List String :=
-  if siRequest then
-    ["intendedSIBs", "ssbsForSI-Acquisition"] ++ (if success then ["onDemandSISuccess"] else [])
-  else []
+structure OnDemandSi where
+  intendedSibs : List Nat
+  ssbsForSiAcquisition : List Nat
+  onDemandSiSuccess : Option Unit
+  deriving Repr, DecidableEq
 
+/-- The fields of a random access that requested on-demand system
+information. -/
+@[req "REQ-38331-5.7.10.5-024" "REQ-38331-5.7.10.5-025" "REQ-38331-5.7.10.5-026"]
+def onDemandSi (siRequest success : Bool) (sibs ssbs : List Nat) : Option OnDemandSi :=
+  if siRequest then some ⟨sibs, ssbs, if success then some () else none⟩ else none
+
+/-- The preamble partition of the last used feature combination. -/
 @[req "REQ-38331-5.7.10.5-027" "REQ-38331-5.7.10.5-028"]
-def partitionFields (startPreamble preamblesPerSsb : Nat) : Nat × Nat :=
-  (startPreamble, preamblesPerSsb)
+def partitionFields (used : List (Nat × Nat)) : Option (Nat × Nat) := used.getLast?
 
 structure Attempt where
   /-- SS/PBCH block (or CSI-RS) used. -/
@@ -412,13 +529,35 @@ theorem group_flatten (l : List Attempt) : (group l).flatten = l := by
       split <;> simp [← ih]
     · simp [ih]
 
-/-- One `perRAInfo` entry: the number of successive attempts, and the attempts
-not blocked by LBT, in order. -/
+inductive RsKind where
+  | ssb
+  | csiRs
+  deriving Repr, DecidableEq
+
+structure PerRs where
+  rs : RsKind
+  index : Nat
+  sent : Nat
+  allBlocked : Bool
+  lbtDetected : Bool
+  attempts : List Attempt
+  deriving Repr, DecidableEq
+
+/-- The successive attempts on one reference signal: how many, whether LBT
+blocked all of them or only the last, and those not blocked, in order. -/
+def perRs (rs : RsKind) (g : List Attempt) : PerRs :=
+  { rs, index := (g.head?.map (·.beam)).getD 0, sent := g.length,
+    allBlocked := g.all (·.lbtFailed),
+    lbtDetected := !g.all (·.lbtFailed) && (g.getLast?.any (·.lbtFailed)),
+    attempts := g.filter (!·.lbtFailed) }
+
 @[req "REQ-38331-5.7.10.5-029" "REQ-38331-5.7.10.5-030" "REQ-38331-5.7.10.5-031"
   "REQ-38331-5.7.10.5-032"]
-def perBeam (g : List Attempt) : PerBeam :=
-  { beam := (g.head?.map (·.beam)).getD 0, sent := g.length, allBlocked := g.all (·.lbtFailed),
-    attempts := g.filter (!·.lbtFailed) }
+def perBeam (g : List Attempt) : PerRs := perRs .ssb g
+
+@[req "REQ-38331-5.7.10.5-038" "REQ-38331-5.7.10.5-039" "REQ-38331-5.7.10.5-040"
+  "REQ-38331-5.7.10.5-041"]
+def perCsiRs (g : List Attempt) : PerRs := perRs .csiRs g
 
 /-- The report counts every attempt exactly once. -/
 theorem attempts_counted (l : List Attempt) :
@@ -433,16 +572,20 @@ def contentionFields (resolved : Bool) (fellBack : Bool) : Bool × Bool := (!res
 @[req "REQ-38331-5.7.10.5-036" "REQ-38331-5.7.10.5-037"]
 def dlRsrpAboveThreshold (rsrp threshold : Int) : Bool := decide (threshold < rsrp)
 
-@[req "REQ-38331-5.7.10.5-038" "REQ-38331-5.7.10.5-039" "REQ-38331-5.7.10.5-040"
-  "REQ-38331-5.7.10.5-041"]
-def perCsiRs := perBeam
-
 @[req "REQ-38331-5.7.10.5-042"]
 def lbtFailureCount (l : List Attempt) : Nat := (l.filter (·.lbtFailed)).length
 
+structure UplinkBwp where
+  locationAndBandwidth : Nat
+  subcarrierSpacing : Nat
+  /-- Consistent LBT failure triggered on it and not cancelled. -/
+  lbtFailed : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The BWPs with a consistent LBT failure, in the order they were selected. -/
 @[req "REQ-38331-5.7.10.5-043" "REQ-38331-5.7.10.5-044"]
-def attemptedBwps (lbtFailedBwpsInOrder : List (Nat × Nat)) : List (Nat × Nat) :=
-  lbtFailedBwpsInOrder
+def attemptedBwps (selected : List UplinkBwp) : List (Nat × Nat) :=
+  (selected.filter (·.lbtFailed)).map fun b => (b.locationAndBandwidth, b.subcarrierSpacing)
 
 /-! ## Successful handover report (5.7.10.6) -/
 
@@ -461,32 +604,64 @@ structure HoOutcome where
   dapsSourceRlf : Bool := false
   deriving Repr, DecidableEq
 
+inductive ShrCause where
+  | t304
+  | t310
+  | t312
+  | sourceDapsFailure
+  deriving Repr, DecidableEq
+
 /-- The report is stored if at least one condition holds; its causes are those
 conditions. -/
-def shrCauses (o : HoOutcome) : List String :=
-  (if o.t304Over then ["t304-cause"] else []) ++ (if o.t310Over then ["t310-cause"] else [])
-    ++ (if o.t312Over then ["t312-cause"] else [])
-    ++ (if o.dapsSourceRlf then ["sourceDAPS-Failure"] else [])
+def shrCauses (o : HoOutcome) : List ShrCause :=
+  (if o.t304Over then [.t304] else []) ++ (if o.t310Over then [.t310] else [])
+    ++ (if o.t312Over then [.t312] else [])
+    ++ (if o.dapsSourceRlf then [.sourceDapsFailure] else [])
+
+structure ShrReport where
+  causes : List ShrCause
+  content : Nat
+  deriving Repr, DecidableEq
 
 /-- A new successful handover report replaces the stored one. -/
-@[req "REQ-38331-5.7.10.6-001" "REQ-38331-5.7.10.6-002"]
-def newShrReport (_stored : List String) (o : HoOutcome) : List String := shrCauses o
+@[req "REQ-38331-5.7.10.6-002"]
+def newShrReport (stored : Option ShrReport) (o : HoOutcome) (content : Nat) : Option ShrReport :=
+  if (shrCauses o).isEmpty then stored else some ⟨shrCauses o, content⟩
 
-def shrStored (o : HoOutcome) : Bool := !(shrCauses o).isEmpty
+theorem ordinary_handover_not_stored (s : Option ShrReport) (c : Nat) :
+    newShrReport s {} c = s := rfl
 
-theorem ordinary_handover_not_stored : shrStored {} = false := by decide
+/-- A cell with its measurements. -/
+structure MeasuredCell where
+  identity : Option Nat
+  cellResults : List Int
+  rsIndexResults : List (Nat × Int)
+  deriving Repr, DecidableEq
 
+structure SourcePCellInfo where
+  cell : MeasuredCell
+  /-- `resultsSSB-Indexes` of `sourceCellMeasL1`. -/
+  l1Results : Option (List (Nat × Int))
+  deriving Repr, DecidableEq
+
+/-- The source PCell, with its L1 results for an MCG LTM configured source. -/
 @[req "REQ-38331-5.7.10.6-003" "REQ-38331-5.7.10.6-004" "REQ-38331-5.7.10.6-005"
   "REQ-38331-5.7.10.6-006"]
-def sourcePCellFields (ltmL1 : Bool) : List String :=
-  ["sourcePCellID", "sourceCellMeas", "rsIndexResults"]
-    ++ (if ltmL1 then ["resultsSSB-Indexes"] else [])
+def sourcePCellInfo (source : MeasuredCell) (ltmReporting : Bool) (l1 : List (Nat × Int)) :
+    SourcePCellInfo :=
+  ⟨source, if ltmReporting && !l1.isEmpty then some l1 else none⟩
 
+structure SourcePsCellInfo where
+  rlfInSourceDaps : Bool
+  sourcePsCell : Option MeasuredCell
+  deriving Repr, DecidableEq
+
+/-- A radio link failure of the source during DAPS is flagged; a CHO with
+candidate SCGs also reports the source PSCell. -/
 @[req "REQ-38331-5.7.10.6-007" "REQ-38331-5.7.10.6-008" "REQ-38331-5.7.10.6-009"
   "REQ-38331-5.7.10.6-010"]
-def sourcePsCellFields (dapsRlf choWithScg : Bool) : List String :=
-  (if dapsRlf then ["rlf-InSourceDAPS"] else [])
-    ++ (if choWithScg then ["sourcePSCellId", "sourcePSCellMeas", "rsIndexResults"] else [])
+def sourcePsCellInfo (dapsRlf choWithScg : Bool) (psCell : MeasuredCell) : SourcePsCellInfo :=
+  ⟨dapsRlf, if choWithScg then some psCell else none⟩
 
 @[req "REQ-38331-5.7.10.6-011" "REQ-38331-5.7.10.6-012"]
 def targetIdentity (globalId : Option Nat) (pci arfcn : Nat) : Nat ⊕ (Nat × Nat) :=
@@ -502,30 +677,63 @@ structure PsOutcome where
   t312Over : Bool := false
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.10.7-001" "REQ-38331-5.7.10.7-002" "REQ-38331-5.7.10.7-014"
-  "REQ-38331-5.7.10.7-016"]
-def sprCauses (o : PsOutcome) : List String :=
-  (if o.t304Over then ["t304-cause"] else []) ++ (if o.t310Over then ["t310-cause"] else [])
-    ++ (if o.t312Over then ["t312-cause"] else [])
+inductive SprCause where
+  | t304
+  | t310
+  | t312
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.10.7-015" "REQ-38331-5.7.10.7-017"]
-def sprExtras (o : PsOutcome) : List String :=
-  (if o.t304Over then ["ra-InformationCommon"] else [])
+@[req "REQ-38331-5.7.10.7-014" "REQ-38331-5.7.10.7-016" "REQ-38331-5.7.10.7-017"]
+def sprCauses (o : PsOutcome) : List SprCause :=
+  (if o.t304Over then [.t304] else []) ++ (if o.t310Over then [.t310] else [])
+    ++ (if o.t312Over then [.t312] else [])
 
+structure SprReport where
+  causes : List SprCause
+  content : Nat
+  deriving Repr, DecidableEq
+
+/-- A new report replaces the stored one. -/
+@[req "REQ-38331-5.7.10.7-002"]
+def newSprReport (stored : Option SprReport) (o : PsOutcome) (content : Nat) : Option SprReport :=
+  if (sprCauses o).isEmpty then stored else some ⟨sprCauses o, content⟩
+
+/-- The random access of a slow change is reported with it. -/
+@[req "REQ-38331-5.7.10.7-015"]
+def sprRaInformation {α : Type} (o : PsOutcome) (common : α) : Option α :=
+  if o.t304Over then some common else none
+
+structure PCellInfo where
+  pCellId : Nat
+  targetPCellId : Option (Nat ⊕ (Nat × Nat))
+  cRnti : Option Nat
+  deriving Repr, DecidableEq
+
+/-- After a CHO with candidate SCGs, the source and target PCells and the new
+C-RNTI; else the PCell. -/
 @[req "REQ-38331-5.7.10.7-003" "REQ-38331-5.7.10.7-004" "REQ-38331-5.7.10.7-005"
   "REQ-38331-5.7.10.7-006"]
-def pCellFields (choWithScg : Bool) : List String :=
-  if choWithScg then ["pCellId", "targetPCellId", "c-RNTI"] else ["pCellId"]
+def pCellInfo (choWithScg : Bool) (sourcePCell pCell : Nat) (target : Nat ⊕ (Nat × Nat))
+    (cRnti : Nat) : PCellInfo :=
+  if choWithScg then ⟨sourcePCell, some target, some cRnti⟩ else ⟨pCell, none, none⟩
 
+/-- The source PSCell is reported for a PSCell change. -/
 @[req "REQ-38331-5.7.10.7-007" "REQ-38331-5.7.10.7-008" "REQ-38331-5.7.10.7-009"]
-def sourcePsFields (change : Bool) : List String :=
-  if change then ["sourcePSCellId", "sourcePSCellMeas", "rsIndexResults"] else []
+def sourcePsInfo (change : Bool) (source : MeasuredCell) : Option MeasuredCell :=
+  if change then some source else none
 
+structure TargetPsInfo where
+  cell : MeasuredCell
+  timeSinceCpacReconfig : Option Nat
+  deriving Repr, DecidableEq
+
+/-- The target PSCell; for a conditional change also the time from the start of
+its execution to the reception of the configuration. -/
 @[req "REQ-38331-5.7.10.7-010" "REQ-38331-5.7.10.7-011" "REQ-38331-5.7.10.7-012"
   "REQ-38331-5.7.10.7-013"]
-def targetPsFields (conditional : Bool) : List String :=
-  ["targetPSCellID", "targetPSCellMeas", "rsIndexResults"]
-    ++ (if conditional then ["timeSinceCPAC-Reconfig"] else [])
+def targetPsInfo (target : MeasuredCell) (conditional : Bool) (received executionStart : Nat) :
+    TargetPsInfo :=
+  ⟨target, if conditional then some (executionStart - received) else none⟩
 
 /-- The measurement objects considered are those of the node that initiated
 the change. -/
