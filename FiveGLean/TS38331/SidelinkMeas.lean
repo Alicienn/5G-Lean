@@ -38,6 +38,8 @@ structure VarMeas where
   reports : List Nat := []
   ids : List MeasId := []
   entries : List ReportEntry := []
+  /-- The stored `sl-QuantityConfig`, as the filter coefficient. -/
+  filterCoefficient : Nat := 4
   deriving Repr
 
 /-- Identities refer to stored objects and configurations, and report entries
@@ -70,8 +72,7 @@ theorem wf_dropIds (v : VarMeas) (p : MeasId → Bool) (h : v.Wf) : (dropIds v p
       List.any_eq_true.mpr ⟨m, hm, by simp [hp, hid]⟩
     simp [this] at hn
 
-@[req "REQ-38331-5.8.10.2.2-001" "REQ-38331-5.8.10.2.2-002" "REQ-38331-5.8.10.2.2-003"
-  "REQ-38331-5.8.10.2.2-004"]
+@[req "REQ-38331-5.8.10.2.2-002" "REQ-38331-5.8.10.2.2-003" "REQ-38331-5.8.10.2.2-004"]
 def removeIds (v : VarMeas) (remove : List Nat) : VarMeas :=
   dropIds v fun m => remove.contains m.id
 
@@ -86,8 +87,7 @@ theorem dropped_leave_no_entry (v : VarMeas) (p : MeasId → Bool) :
   exact k m hm hp h
 
 /-- Replace or add the entry; its report entry starts over. -/
-@[req "REQ-38331-5.8.10.2.3-001" "REQ-38331-5.8.10.2.3-002" "REQ-38331-5.8.10.2.3-003"
-  "REQ-38331-5.8.10.2.3-004"]
+@[req "REQ-38331-5.8.10.2.3-002" "REQ-38331-5.8.10.2.3-003" "REQ-38331-5.8.10.2.3-004"]
 def addId (v : VarMeas) (m : MeasId) : VarMeas :=
   let v' := dropIds v fun x => x.id == m.id
   if v.objects.contains m.object && v.reports.contains m.report then
@@ -112,8 +112,7 @@ theorem wf_addId (v : VarMeas) (m : MeasId) (h : v.Wf) : (addId v m).Wf := by
       exact ⟨x, List.mem_cons_of_mem _ hx, hid⟩
   · exact h'
 
-@[req "REQ-38331-5.8.10.2.4-001" "REQ-38331-5.8.10.2.4-002" "REQ-38331-5.8.10.2.4-003"
-  "REQ-38331-5.8.10.2.4-004"]
+@[req "REQ-38331-5.8.10.2.4-002" "REQ-38331-5.8.10.2.4-003" "REQ-38331-5.8.10.2.4-004"]
 def removeObject (v : VarMeas) (o : Nat) : VarMeas :=
   let v' := dropIds v fun m => m.object == o
   { v' with objects := v'.objects.filter (· != o) }
@@ -125,8 +124,7 @@ theorem wf_removeObject (v : VarMeas) (o : Nat) (h : v.Wf) : (removeObject v o).
   have := (List.mem_filter.mp hm).2
   simpa using this
 
-@[req "REQ-38331-5.8.10.2.6-001" "REQ-38331-5.8.10.2.6-002" "REQ-38331-5.8.10.2.6-003"
-  "REQ-38331-5.8.10.2.6-004"]
+@[req "REQ-38331-5.8.10.2.6-002" "REQ-38331-5.8.10.2.6-003" "REQ-38331-5.8.10.2.6-004"]
 def removeReport (v : VarMeas) (r : Nat) : VarMeas :=
   let v' := dropIds v fun m => m.report == r
   { v' with reports := v'.reports.filter (· != r) }
@@ -145,8 +143,7 @@ def resetEntries (v : VarMeas) (p : MeasId → Bool) : VarMeas :=
 theorem wf_resetEntries (v : VarMeas) (p : MeasId → Bool) (h : v.Wf) : (resetEntries v p).Wf :=
   ⟨h.object, h.report, fun e he => h.entry e (List.mem_filter.mp he).1⟩
 
-@[req "REQ-38331-5.8.10.2.5-001" "REQ-38331-5.8.10.2.5-002" "REQ-38331-5.8.10.2.5-003"
-  "REQ-38331-5.8.10.2.5-004"]
+@[req "REQ-38331-5.8.10.2.5-002" "REQ-38331-5.8.10.2.5-003" "REQ-38331-5.8.10.2.5-004"]
 def addObject (v : VarMeas) (o : Nat) : VarMeas :=
   let v' := resetEntries v fun m => m.object == o
   if v.objects.contains o then v' else { v' with objects := o :: v'.objects }
@@ -160,8 +157,7 @@ theorem wf_addObject (v : VarMeas) (o : Nat) (h : v.Wf) : (addObject v o).Wf := 
   · exact h'
   · exact ⟨fun m hm => List.mem_cons_of_mem _ (h'.object m hm), h'.report, h'.entry⟩
 
-@[req "REQ-38331-5.8.10.2.7-001" "REQ-38331-5.8.10.2.7-002" "REQ-38331-5.8.10.2.7-003"
-  "REQ-38331-5.8.10.2.7-004"]
+@[req "REQ-38331-5.8.10.2.7-002" "REQ-38331-5.8.10.2.7-003" "REQ-38331-5.8.10.2.7-004"]
 def addReport (v : VarMeas) (r : Nat) : VarMeas :=
   let v' := resetEntries v fun m => m.report == r
   if v.reports.contains r then v' else { v' with reports := r :: v'.reports }
@@ -175,10 +171,11 @@ theorem wf_addReport (v : VarMeas) (r : Nat) (h : v.Wf) : (addReport v r).Wf := 
   · exact h'
   · exact ⟨h'.object, fun m hm => List.mem_cons_of_mem _ (h'.report m hm), h'.entry⟩
 
-/-- A new quantity configuration restarts every evaluation. -/
-@[req "REQ-38331-5.8.10.2.8-001" "REQ-38331-5.8.10.2.8-002" "REQ-38331-5.8.10.2.8-003"
-  "REQ-38331-5.8.10.2.8-004"]
-def setQuantity (v : VarMeas) : VarMeas := resetEntries v fun _ => true
+/-- A new quantity configuration replaces the stored one and restarts every
+evaluation. -/
+@[req "REQ-38331-5.8.10.2.8-002" "REQ-38331-5.8.10.2.8-003" "REQ-38331-5.8.10.2.8-004"]
+def setQuantity (v : VarMeas) (coefficient : Nat) : VarMeas :=
+  { resetEntries v fun _ => true with filterCoefficient := coefficient }
 
 /-- The parts of a received `sl-MeasConfig`. -/
 structure Received where
@@ -186,14 +183,13 @@ structure Received where
   addObjects : List Nat := []
   removeReports : List Nat := []
   addReports : List Nat := []
-  quantity : Bool := false
+  quantity : Option Nat := none
   removeIds : List Nat := []
   addIds : List MeasId := []
 
 /-- Removals and additions of objects and configurations first, identities
 last. -/
-@[req "REQ-38331-5.8.10.2.1-001" "REQ-38331-5.8.10.2.1-002" "REQ-38331-5.8.10.2.1-003"
-  "REQ-38331-5.8.10.2.1-004"]
+@[req "REQ-38331-5.8.10.2.1-002" "REQ-38331-5.8.10.2.1-003" "REQ-38331-5.8.10.2.1-004"]
 def configureObjects (v : VarMeas) (r : Received) : VarMeas :=
   r.addReports.foldl addReport
     (r.removeReports.foldl removeReport
@@ -203,7 +199,9 @@ def configureObjects (v : VarMeas) (r : Received) : VarMeas :=
   "REQ-38331-5.8.10.2.1-008"]
 def configure (v : VarMeas) (r : Received) : VarMeas :=
   let v := configureObjects v r
-  let v := if r.quantity then setQuantity v else v
+  let v := match r.quantity with
+    | some q => setQuantity v q
+    | none => v
   r.addIds.foldl addId (removeIds v r.removeIds)
 
 private theorem wf_foldl {α : Type} (f : VarMeas → α → VarMeas)
@@ -221,7 +219,8 @@ theorem wf_configure (v : VarMeas) (r : Received) (h : v.Wf) : (configure v r).W
   dsimp only
   refine wf_foldl _ wf_addId _ _ (wf_dropIds _ _ ?_)
   split
-  · exact wf_resetEntries _ _ h1
+  · have k := wf_resetEntries (configureObjects v r) (fun _ => true) h1
+    exact ⟨k.object, k.report, k.entry⟩
   · exact h1
 
 /-! ## Derivation of results (5.8.10.3) -/
@@ -231,8 +230,7 @@ inductive RsType where
   | slPrs
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.10.3.1-001" "REQ-38331-5.8.10.3.1-002" "REQ-38331-5.8.10.3.1-003"
-  "REQ-38331-5.8.10.3.1-004"]
+@[req "REQ-38331-5.8.10.3.1-001" "REQ-38331-5.8.10.3.1-003" "REQ-38331-5.8.10.3.1-004"]
 def derive (v : VarMeas) (rsType : Nat → RsType) : List (Nat × RsType) :=
   v.ids.map fun m => (m.id, rsType m.object)
 
@@ -241,8 +239,7 @@ def evaluated (v : VarMeas) : List Nat := v.ids.map (·.id)
 
 /-- The quantity is filtered in layer 3 after it is measured on the frequency
 of the object. -/
-@[req "REQ-38331-5.8.10.3.2-001" "REQ-38331-5.8.10.3.2-002" "REQ-38331-5.8.10.3.2-003"
-  "REQ-38331-5.8.10.3.2-004"]
+@[req "REQ-38331-5.8.10.3.2-001" "REQ-38331-5.8.10.3.2-003" "REQ-38331-5.8.10.3.2-004"]
 def filtered (l3 : Int → Int → Int) (previous : Option Int) (measured : Int) : Int :=
   match previous with
   | some p => l3 p measured
@@ -250,13 +247,13 @@ def filtered (l3 : Int → Int → Int) (previous : Option Int) (measured : Int)
 
 /-! ## Events S1 and S2 (5.8.10.4.2, 5.8.10.4.3) -/
 
-@[req "REQ-38331-5.8.10.4.2-001" "REQ-38331-5.8.10.4.2-002"]
+@[req "REQ-38331-5.8.10.4.2-002"]
 def s1Enter (ms hys thresh : Int) : Bool := decide (ms - hys > thresh)
 
 @[req "REQ-38331-5.8.10.4.2-003"]
 def s1Leave (ms hys thresh : Int) : Bool := decide (ms + hys < thresh)
 
-@[req "REQ-38331-5.8.10.4.3-001" "REQ-38331-5.8.10.4.3-002"]
+@[req "REQ-38331-5.8.10.4.3-002"]
 def s2Enter (ms hys thresh : Int) : Bool := decide (ms + hys < thresh)
 
 @[req "REQ-38331-5.8.10.4.3-003"]
@@ -274,8 +271,7 @@ theorem s_events_exclusive (ms hys thresh : Int) (h : 0 ≤ hys) :
 
 /-- The first fulfilment creates the entry; a further frequency joins it. Both
 restart the count of reports. -/
-@[req "REQ-38331-5.8.10.4.1-001" "REQ-38331-5.8.10.4.1-002" "REQ-38331-5.8.10.4.1-003"
-  "REQ-38331-5.8.10.4.1-004"]
+@[req "REQ-38331-5.8.10.4.1-002" "REQ-38331-5.8.10.4.1-003" "REQ-38331-5.8.10.4.1-004"]
 def enter (e : Option ReportEntry) (measId frequency : Nat) : ReportEntry :=
   match e with
   | none => { measId, numberSent := 0, frequencies := [frequency] }

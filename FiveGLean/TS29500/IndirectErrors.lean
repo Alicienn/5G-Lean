@@ -36,7 +36,7 @@ inductive RetryScope where
 
 /-- Clause 6.10.8.1: with `no-retry` nothing is retried; otherwise a failure at a proxy
 calls for another path, a failure at the server for another server. -/
-@[req "REQ-29500-6.10.8.1-001" "REQ-29500-6.10.8.1-002" "REQ-29500-6.10.8.1-003" "REQ-29500-6.10.8.1-004"]
+@[req "REQ-29500-6.10.8.1-003"]
 def retryScope (atProxy : Bool) (e : SbiError) : RetryScope :=
   if e.noRetry then .none else if atProxy then .otherPath else .otherServer
 
@@ -51,7 +51,7 @@ def markRetransmission (attempted : List String) (e : SbiError) : SbiError :=
 
 /-- Clause 6.10.8.1: the client uses the information to decide; an SCP or SEPP forwards it
 unmodified unless it reselects, in which case it may add what it tried. -/
-@[req "REQ-29500-6.10.8.1-008" "REQ-29500-6.10.8.1-009"]
+@[req "REQ-29500-6.10.8.1-009"]
 def relayRetransmitted (reselectedFailed : List String) (e : SbiError) : SbiError :=
   if reselectedFailed.isEmpty then e
   else { e with attempted := e.attempted ++ reselectedFailed }
@@ -62,17 +62,16 @@ theorem relayRetransmitted_unmodified (e : SbiError) : relayRetransmitted [] e =
 
 /-- Clause 6.10.8.2: the originator should set `Server` with its type and identity (FQDN of
 an SCP or SEPP, instance id of an NF). -/
-@[req "REQ-29500-6.10.8.2-001" "REQ-29500-6.10.8.2-002" "REQ-29500-6.10.8.2-003"]
+@[req "REQ-29500-6.10.8.2-001"]
 def originate (nfType identity : String) (status : Nat) (cause : Option String) : SbiError :=
   { status, cause, server := some (nfType, identity) }
 
 /-- Clause 6.10.8.3: a relaying SCP or SEPP adds `Via` (protocol, its type and FQDN) and
 forwards status and application error unchanged. -/
-@[req "REQ-29500-6.10.8.3-001" "REQ-29500-6.10.8.3-002" "REQ-29500-6.10.8.3-003" "REQ-29500-6.10.8.3-004"]
+@[req "REQ-29500-6.10.8.3-001" "REQ-29500-6.10.8.3-006"]
 def relayError (nfType fqdn : String) (e : SbiError) : SbiError :=
   { e with via := e.via ++ [(nfType, fqdn)] }
 
-@[req "REQ-29500-6.10.8.3-006"]
 theorem relayError_unchanged (t f : String) (e : SbiError) :
     (relayError t f e).status = e.status ∧ (relayError t f e).cause = e.cause ∧
     (relayError t f e).server = e.server := ⟨rfl, rfl, rfl⟩
@@ -108,17 +107,32 @@ def scpError (fqdn : String) : ScpFailure → SbiError
 
 /-- Clause 6.10.8.2: NRF 4xx errors are relayed with their cause; every case carries the SCP
 identity. -/
-@[req "REQ-29500-6.10.8.2-011" "REQ-29500-6.10.8.2-012" "REQ-29500-6.10.8.2-013" "REQ-29500-6.10.8.2-014"]
 theorem scpError_server (f : String) (x : ScpFailure) : (scpError f x).server = some ("SCP", f) := by
   cases x <;> simp only [scpError, originate]
   split <;> rfl
 
+/-- Clause 6.10.8.2: a 4xx answer of the NRF is relayed with its status and cause. -/
+@[req "REQ-29500-6.10.8.2-011"]
+theorem scpError_nrf_client_error (f : String) (s : Nat) (c : Option String)
+    (h4 : 400 ≤ s ∧ s < 500) (h429 : s ≠ 429) :
+    (scpError f (.nrfError s c)).status = s ∧ (scpError f (.nrfError s c)).cause = c := by
+  have h : ¬ (500 ≤ s ∨ s = 429) := by omega
+  simp [scpError, originate, h]
+
+/-- Clause 6.10.8.2: no matching producer in a successful discovery gives 400. -/
+@[req "REQ-29500-6.10.8.2-012"]
+theorem scpError_no_producer (f : String) :
+    (scpError f .noMatchingProducer).status = 400 ∧
+    (scpError f .noMatchingProducer).cause = some "NF_DISCOVERY_FAILURE" := ⟨rfl, rfl⟩
+
 /-- Clause 6.10.8.2: a cSEPP rejects a request carrying `encBlockIndex` from an NF, naming
 the incorrect IE and itself. -/
-@[req "REQ-29500-6.10.8.2-006" "REQ-29500-6.10.8.2-007"]
-def cseppRejectEncBlockIndex (fqdn : String) (mandatoryIe : Bool) : SbiError :=
-  originate "SEPP" fqdn 400
-    (some (if mandatoryIe then "MANDATORY_IE_INCORRECT" else "OPTIONAL_IE_INCORRECT"))
+@[req "REQ-29500-6.10.8.2-007" "REQ-29500-6.10.8.2-006"]
+def cseppRejectEncBlockIndex (fqdn : String) (mandatoryIe : Bool) : SbiError × List String :=
+  -- the second component is the `invalidParams` attribute
+  (originate "SEPP" fqdn 400
+    (some (if mandatoryIe then "MANDATORY_IE_INCORRECT" else "OPTIONAL_IE_INCORRECT")),
+   ["encBlockIndex"])
 
 /-! ## Clause 6.10.9.1: redirection -/
 
@@ -134,7 +148,7 @@ structure Redirect where
 
 /-- Clause 6.10.9.1: redirection to another instance uses 307 or 308 with `Location`, and
 should name the instance in `3gpp-Sbi-Target-Nf-Id` when it changes. -/
-@[req "REQ-29500-6.10.9.1-001" "REQ-29500-6.10.9.1-002" "REQ-29500-6.10.9.1-003"]
+@[req "REQ-29500-6.10.9.1-002"]
 def redirectToInstance (permanent : Bool) (location : String) (nfId : Option String) : Redirect :=
   { status := if permanent then 308 else 307, location := some location, targetNfId := nfId }
 
@@ -167,7 +181,7 @@ theorem followRedirect_proxy (p s : Bool) (t : ApiRoot) (l : String) :
 
 /-- Clause 6.10.9.1: an SCP forwards a redirect that changes the path; otherwise local policy
 may let it follow the redirect itself, then naming the new target to the client. -/
-@[req "REQ-29500-6.10.9.1-005" "REQ-29500-6.10.9.1-006"]
+@[req "REQ-29500-6.10.9.1-005"]
 def scpOnRedirect (samePath followByPolicy : Bool) : Bool := samePath && followByPolicy
 
 theorem scpOnRedirect_path_change (p : Bool) : scpOnRedirect false p = false := rfl
@@ -183,7 +197,7 @@ inductive ForwardDecision where
 /-- Clause 6.10.10.2: depth control: the client or first SCP inserts
 `3gpp-Sbi-Max-Forward-Hops`; each SCP forwarding to an SCP rejects at zero, else
 decrements. -/
-@[req "REQ-29500-6.10.10.2-001" "REQ-29500-6.10.10.2-002" "REQ-29500-6.10.10.2-003" "REQ-29500-6.10.10.2-004"]
+@[req "REQ-29500-6.10.10.2-002" "REQ-29500-6.10.10.2-003" "REQ-29500-6.10.10.2-004"]
 def forwardDepth (header : Option Nat) (configured : Nat) : Except (Nat × String) Nat :=
   match header with
   | none => .ok configured
@@ -197,7 +211,7 @@ theorem forwardDepth_decreases (n c m : Nat) (h : forwardDepth (some n) c = .ok 
 
 /-- Clause 6.10.10.3: proxies, SCPs and SEPPs record themselves in `Via`; an SCP finding its
 own `SCP-<fqdn>` rejects with 400 `MSG_LOOP_DETECTED`. -/
-@[req "REQ-29500-6.10.10.3-001" "REQ-29500-6.10.10.3-002" "REQ-29500-6.10.10.3-003"]
+@[req "REQ-29500-6.10.10.3-002" "REQ-29500-6.10.10.3-003"]
 def forwardVia (detect : Bool) (own : String) (via : List String) : ForwardDecision :=
   if detect && via.contains ("SCP-" ++ own) then .reject 400 "MSG_LOOP_DETECTED"
   else .forward none (via ++ ["SCP-" ++ own])
@@ -212,7 +226,6 @@ theorem forwardVia_twice (own : String) (v w : List String) (h : Option Nat)
   · cases hf; simp
 
 /-- Clause 6.10.10.1: several SCPs may loop; two optional mechanisms detect it. -/
-@[req "REQ-29500-6.10.10.1-001" "REQ-29500-6.10.10.1-002" "REQ-29500-6.10.10.1-003"]
 structure LoopProtection where
   depthControl : Bool := false
   viaDetection : Bool := false

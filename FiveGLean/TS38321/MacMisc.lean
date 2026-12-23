@@ -56,17 +56,14 @@ def dupNetworkAllowed (dupConfigured : Bool) (associatedRlcs targetRlcs : List N
 
 /-- Clause 5.10: Duplication Activation/Deactivation MAC CE for a DRB configured with PDCP
 duplication. -/
-@[req "REQ-38321-5.10-002" "REQ-38321-5.10-003" "REQ-38321-5.10-004"]
 def dupIndicateCe (drb : Nat) (activate : Bool) : DupIndication :=
   .drbDuplication drb activate
 
 /-- Clause 5.10: Duplication RLC Activation/Deactivation MAC CE for secondary RLC entities. -/
-@[req "REQ-38321-5.10-005" "REQ-38321-5.10-006"]
 def dupIndicateRlcCe (drb : Nat) (rlcs : List Nat) (activate : Bool) : DupIndication :=
   .rlcDuplication drb rlcs activate
 
 /-- Clause 5.10: activation for all configured RLC entities triggered as in clause 5.4.1. -/
-@[req "REQ-38321-5.10-007"]
 def dupIndicateSurvivalTime (drb : Nat) : DupIndication :=
   .allRlcDuplication drb
 
@@ -76,11 +73,20 @@ def dupIndicate : DupOrder → DupIndication
   | .dupRlcCe d r a => dupIndicateRlcCe d r a
   | .survivalTimeActivation d => dupIndicateSurvivalTime d
 
-/-- Apply `dupIndicate` only when the addressed DRB is configured with PDCP duplication. -/
+/-- For a DRB configured with PDCP duplication whose duplication for all configured RLC entities
+is triggered (clause 5.4.1), the activation for all of them is indicated to upper layers. -/
+@[req "REQ-38321-5.10-007"]
+def dupSurvivalTimeIndication (dupConfigured : Nat → Bool) (drb : Nat) : Option DupIndication :=
+  if dupConfigured drb then some (dupIndicateSurvivalTime drb) else none
+
+/-- What the MAC entity indicates to upper layers for an order, for a DRB configured with PDCP
+duplication: activation or deactivation of the DRB (Duplication Activation/Deactivation MAC CE),
+or of the indicated secondary RLC entities (Duplication RLC Activation/Deactivation MAC CE). -/
+@[req "REQ-38321-5.10-003" "REQ-38321-5.10-004" "REQ-38321-5.10-005" "REQ-38321-5.10-006"]
 def dupIndicateIfConfigured (dupConfigured : Nat → Bool) : DupOrder → Option DupIndication
   | o@(.dupCe d _) => if dupConfigured d then some (dupIndicate o) else none
   | o@(.dupRlcCe d _ _) => if dupConfigured d then some (dupIndicate o) else none
-  | o@(.survivalTimeActivation d) => if dupConfigured d then some (dupIndicate o) else none
+  | .survivalTimeActivation d => dupSurvivalTimeIndication dupConfigured d
 
 theorem dupIndicate_activate (d : Nat) :
     dupIndicate (.dupCe d true) = .drbDuplication d true := rfl
@@ -125,20 +131,17 @@ inductive MacReconfEffect where
   deriving Repr, DecidableEq
 
 /-- Clause 5.11: adding or removing an SCell initializes or removes its HARQ entity. -/
-@[req "REQ-38321-5.11-001" "REQ-38321-5.11-002" "REQ-38321-5.11-003"]
+@[req "REQ-38321-5.11-002" "REQ-38321-5.11-003"]
 def reconfScellHarq (id : Nat) (add : Bool) : MacReconfEffect :=
   if add then .initializeHarqEntity id else .removeHarqEntity id
 
 /-- Clause 5.11: a new timer value is applied when the timer is (re)started. -/
-@[req "REQ-38321-5.11-004"]
 def reconfTimerValue : MacReconfEffect := .applyAtNextStart
 
 /-- Clause 5.11: a new maximum counter value is applied when counters are initialized. -/
-@[req "REQ-38321-5.11-005"]
 def reconfCounterMax : MacReconfEffect := .applyAtNextInit
 
 /-- Clause 5.11: other parameters are applied immediately. -/
-@[req "REQ-38321-5.11-006"]
 def reconfOtherParameter : MacReconfEffect := .applyImmediately
 
 def reconfEffect : MacReconf → MacReconfEffect
@@ -304,12 +307,12 @@ inductive ResetAction where
   deriving Repr, DecidableEq
 
 /-- Clause 5.12: reset requested upon receiving `RRCResume` or `RRCSetup`. -/
-@[req "REQ-38321-5.12-001" "REQ-38321-5.12-002" "REQ-38321-5.12-003"]
+@[req "REQ-38321-5.12-002" "REQ-38321-5.12-003"]
 def rrcResumeOrSetupResetActions : List ResetAction :=
   [.stopMbsMulticastDrxTimers, .flushMbsMulticastSoftBuffers, .nextTbIsFirstForMbsMulticast]
 
 /-- Clause 5.12: initializing `Bj` (unless SCG deactivation) and `SBj` (if sidelink mode 1). -/
-@[req "REQ-38321-5.12-004" "REQ-38321-5.12-005" "REQ-38321-5.12-006"]
+@[req "REQ-38321-5.12-005" "REQ-38321-5.12-006"]
 def resetBjActions (k : ResetKind) (sidelinkMode1 : Bool) : List ResetAction :=
   let notScg := match k with | .scgDeactivation _ => false | _ => true
   (if notScg then [ResetAction.initBjZero] else []) ++
@@ -486,7 +489,7 @@ def SlResetStep.applies (st : SlResetStep) (assoc : List Nat) : Bool :=
 
 /-- Clause 5.12 (sidelink specific reset): flush SL soft buffers and mark SL processes
 unoccupied. -/
-@[req "REQ-38321-5.12-053" "REQ-38321-5.12-054" "REQ-38321-5.12-055"]
+@[req "REQ-38321-5.12-054" "REQ-38321-5.12-055"]
 def slResetProcessActions : List SlResetAction :=
   [.flushSlSoftBuffers, .considerSlProcessesUnoccupied]
 
@@ -551,7 +554,7 @@ structure GapBehavior where
 
 /-- Clause 5.14: `(harqFeedbackAndSr, csi, srs)` allowed during a gap (CSI allowed only for the
 LTM / reconfiguration-with-sync MSGA payload exception). -/
-@[req "REQ-38321-5.14-001" "REQ-38321-5.14-002" "REQ-38321-5.14-003" "REQ-38321-5.14-004"]
+@[req "REQ-38321-5.14-002" "REQ-38321-5.14-003" "REQ-38321-5.14-004"]
 def gapUplinkControl (gapActive csiException : Bool) : Bool × Bool × Bool :=
   if gapActive then (false, csiException, false) else (true, true, true)
 

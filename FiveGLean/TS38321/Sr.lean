@@ -139,6 +139,8 @@ inductive SrOutput where
   | signalSr
   | deprioritizedSr
   | initiateRandomAccess
+  /-- Cancel all pending SRs, those of the other SR configurations included. -/
+  | cancelAllSrs
   | releasePucch
   | releaseSrs
   | clearGrantsAndAssignments
@@ -165,12 +167,12 @@ def srFallbackReleases : List SrOutput :=
 
 /-- Actions when `SR_COUNTER` has reached `sr-TransMax`: release PUCCH/SRS,
 clear configured grants/assignments and semi-persistent CSI resources, and
-unless RACH-less initiate Random Access on SpCell and cancel pending SRs. -/
+unless RACH-less initiate Random Access on SpCell and cancel all pending SRs. -/
 @[req "REQ-38321-5.4.4-025"]
 def srFallbackStep (s : SrState) (rachLess : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   (if rachLess then s else { s with pending := false }, [],
-    srFallbackReleases ++ (if rachLess then [] else [.initiateRandomAccess]))
+    srFallbackReleases ++ (if rachLess then [] else [.initiateRandomAccess, .cancelAllSrs]))
 
 /-- Output produced when an SR transmission occasion is de-prioritized. -/
 @[req "REQ-38321-5.4.4-026"]
@@ -198,7 +200,6 @@ of the trigger (Pre-emptive BSR: its PDU; beam failure recovery: the BFR PDU or
 the deactivation of the SCell; consistent LBT failure: its PDU or the
 cancellation; positioning gap, Timing Advance report, DSR and L1 report: the
 cancellation of the triggering item). Pre-emptive BSR needs its own PDU. -/
-@[req "REQ-38321-5.4.4-009"]
 def srCancelledBy : SrTrigger → SrCancelEvent → Bool
   | .bsr, .bsrPduTransmitted | .bsr, .grantsFitAllData => true
   | .preemptiveBsr, .preemptiveBsrPduTransmitted => true
@@ -287,8 +288,8 @@ structure SrRaStopFacts where
 /-- Stopping condition for RA started by a pending SR for BSR (5.4.4). -/
 @[req "REQ-38321-5.4.4-027" "REQ-38321-5.4.4-028" "REQ-38321-5.4.4-029"]
 def mayStopRaForBsr (f : SrRaStopFacts) : Bool :=
-  (f.raInitiatedPriorToAssembly && f.nonRarNonMsgaUlGrant && f.hasBsrCeCoveringLast)
-    || f.ulGrantsFitAllData
+  f.raInitiatedPriorToAssembly
+    && ((f.nonRarNonMsgaUlGrant && f.hasBsrCeCoveringLast) || f.ulGrantsFitAllData)
 
 /-- Stopping condition for RA started by a pending SR for SL-BSR (5.4.4). -/
 @[req "REQ-38321-5.4.4-030" "REQ-38321-5.4.4-031" "REQ-38321-5.4.4-032"]
@@ -296,13 +297,15 @@ def mayStopRaForSlBsr (f : SrRaStopFacts) : Bool :=
   f.raInitiatedPriorToAssembly
     && ((f.nonRarNonMsgaUlGrant && f.hasSlBsrCeCoveringLast) || f.slGrantsFitAllData)
 
-/-- Stopping condition for RA started by a pending SR for SL-CSI reporting (5.4.4). -/
-@[req "REQ-38321-5.4.4-033" "REQ-38321-5.4.4-034"]
-def mayStopRaForSlCsi (f : SrRaStopFacts) : Bool := f.slGrantFitsCsiCe
-
-/-- Stopping condition for RA started by a pending SR for SL-DRX command indication (5.4.4). -/
-@[req "REQ-38321-5.4.4-035" "REQ-38321-5.4.4-036"]
-def mayStopRaForSlDrx (f : SrRaStopFacts) : Bool := f.slGrantFitsDrxCommand
+/-- A Random Access procedure started by a pending SR for SL-CSI reporting or for the SL-DRX
+command indication may be stopped when the SL grant can accommodate the MAC CE or the
+indication; this rule is for these two triggers only. -/
+@[req "REQ-38321-5.4.4-033" "REQ-38321-5.4.4-034" "REQ-38321-5.4.4-035" "REQ-38321-5.4.4-036"]
+def mayStopRaForSlReport (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :=
+  match trig with
+  | .slCsi => f.slGrantFitsCsiCe
+  | .slDrxCommand => f.slGrantFitsDrxCommand
+  | _ => false
 
 /-- Stopping condition for RA started by a pending SR for BFR of an SCell (5.4.4). -/
 @[req "REQ-38321-5.4.4-037" "REQ-38321-5.4.4-038" "REQ-38321-5.4.4-039"]
@@ -324,10 +327,6 @@ def mayStopRaForLbtFailure (f : SrRaStopFacts) : Bool :=
 def mayStopRaForSlLbtFailure (f : SrRaStopFacts) : Bool :=
   (f.nonRarNonMsgaUlGrant && f.hasSlLbtCe) || f.allSlLbtCancelled
 
-/-- Stopping condition for RA started by a pending SR for positioning measurement gap request (5.4.4). -/
-@[req "REQ-38321-5.4.4-048" "REQ-38321-5.4.4-049"]
-def mayStopRaForPosGap (f : SrRaStopFacts) : Bool := f.posGapCeCancelled
-
 /-- Stopping condition for RA started by a pending SR for Timing Advance report (5.4.4). -/
 @[req "REQ-38321-5.4.4-050" "REQ-38321-5.4.4-051"]
 def mayStopRaForTaReport (f : SrRaStopFacts) : Bool :=
@@ -348,18 +347,20 @@ def mayStopRaForSlPrsReq (f : SrRaStopFacts) : Bool :=
 def mayStopRaForL1Report (f : SrRaStopFacts) : Bool :=
   f.nonRarNonMsgaUlGrant && f.hasL1ReportCe
 
-/-- Dispatch of optional Random Access stopping rules by SR trigger (5.4.4). -/
+/-- The optional stopping rules for a Random Access procedure started by a pending SR, by the
+trigger of the SR. For the positioning measurement gap activation/deactivation request the
+procedure may be stopped when the request MAC CE that triggers the SR was already cancelled. -/
+@[req "REQ-38321-5.4.4-048" "REQ-38321-5.4.4-049"]
 def mayStopRandomAccessFor (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :=
   match trig with
   | .bsr => mayStopRaForBsr f
   | .slBsr => mayStopRaForSlBsr f
-  | .slCsi => mayStopRaForSlCsi f
-  | .slDrxCommand => mayStopRaForSlDrx f
+  | .slCsi | .slDrxCommand => mayStopRaForSlReport trig f
   | .bfrScell => mayStopRaForBfrScell f
   | .bfrBfdSet => mayStopRaForBfrBfdSet f
   | .lbtFailure => mayStopRaForLbtFailure f
   | .slLbtFailure => mayStopRaForSlLbtFailure f
-  | .posGapRequest => mayStopRaForPosGap f
+  | .posGapRequest => f.posGapCeCancelled
   | .timingAdvanceReport => mayStopRaForTaReport f
   | .dsr => mayStopRaForDsr f
   | .slPrsRequest => mayStopRaForSlPrsReq f
@@ -374,7 +375,7 @@ def srTriggerStep (s : SrState) (t : Option SrTrigger) : SrState :=
 /-- Check a pending SR when no valid PUCCH resource is configured and no
 RACH-less handover or LTM cell switch is active: initiate Random Access on
 SpCell and cancel the pending SR. -/
-@[req "REQ-38321-5.4.4-011" "REQ-38321-5.4.4-012"]
+@[req "REQ-38321-5.4.4-012"]
 def srNoValidPucchStep (s : SrState) (valid rachLess : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   if s.pending && !valid && !rachLess then ({ s with pending := false }, [], [.initiateRandomAccess])
@@ -410,7 +411,6 @@ def SrMachine (cfg : SrConfig) : TimedMachine SrState SrInput SrOutput SrTimer w
   handle := srHandle cfg
 
 /-- `srHandle`'s `.check` branch coincides with `srNoValidPucchStep`. -/
-@[req "REQ-38321-5.4.4-011" "REQ-38321-5.4.4-012"]
 theorem srHandle_check_eq (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState)
     (valid rachLess : Bool) :
     srHandle cfg ctx s (.input (.check valid rachLess)) = srNoValidPucchStep s valid rachLess := rfl
@@ -420,7 +420,6 @@ def SrMachine.exec (cfg : SrConfig) (ord : ExpiryOrder SrTimer := .canonical) :=
   (SrMachine cfg).toMachine ord
 
 /-- An SR is signalled only while `SR_COUNTER < sr-TransMax`. -/
-@[req "REQ-38321-5.4.4-017"]
 theorem occasion_signal_lt (cfg : SrConfig) (pr : Bool) (s : SrState) (o : SrOccasion)
     (h : SrOutput.signalSr ∈ (srOccasion cfg pr s o).2.2) (_hp : o.prioritized = true) :
     s.counter < cfg.transMax := by
@@ -436,7 +435,6 @@ theorem occasion_signal_lt (cfg : SrConfig) (pr : Bool) (s : SrState) (o : SrOcc
 
 /-- The PUCCH release and the Random Access fallback after repeated SRs happen
 only once `SR_COUNTER` has reached `sr-TransMax`. -/
-@[req "REQ-38321-5.4.4-021" "REQ-38321-5.4.4-025"]
 theorem occasion_fallback_ge (cfg : SrConfig) (pr : Bool) (s : SrState) (o : SrOccasion)
     (h : SrOutput.releasePucch ∈ (srOccasion cfg pr s o).2.2) :
     cfg.transMax ≤ s.counter := by
@@ -500,7 +498,6 @@ theorem srHandle_inv (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) (e : TE
 
 /-- Over every run, `SR_COUNTER ≤ sr-TransMax`: the counter is checked against
 the bound before each increment. -/
-@[req "REQ-38321-5.4.4-017" "REQ-38321-5.4.4-018"]
 theorem sr_counter_le_transMax (cfg : SrConfig) (ord : ExpiryOrder SrTimer)
     (is : List (TInput SrInput)) :
     SrInv cfg (((SrMachine.exec cfg ord).run (SrMachine.exec cfg ord).init is).1.st) := by

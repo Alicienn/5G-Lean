@@ -25,7 +25,8 @@ Found while preparing this plan:
 | The NAS authentication and security mode control machines were never driven by decoded NAS messages | Closed: `InteropHarness/Endpoints.lean` |
 | REGISTRATION ACCEPT and PDU SESSION ESTABLISHMENT ACCEPT never reached the UE machines as octets | Closed: `InteropHarness/Sessions.lean` |
 | The UE side of configuration update, session release and de-registration never ran on decoded NAS messages | Closed: `InteropHarness/Lifecycle.lean` |
-| The AMF and SMF sides of the NAS procedures and the service request machines are never driven by decoded NAS messages | Open |
+| The network side of configuration update, session establishment and release never ran on decoded NAS messages | Closed: `InteropHarness/Network.lean` |
+| The network side of registration and de-registration and the service request machines are never driven by decoded NAS messages | Open |
 | SBI messages are read as JSON by the harness; no model of the SBI services is run | Open |
 | RRC is absent from every composition | Open |
 
@@ -127,9 +128,9 @@ failure cases are in the proofs.
 
 ## Next steps, in order
 
-1. **The remaining 5GMM and 5GSM state machines** on the decoded NAS messages of the captures: the
-   AMF and SMF sides, and the service request. The UE side of the registration, the configuration
-   update, the session establishment and release and the de-registration is done.
+1. **The remaining 5GMM state machines** on the decoded NAS messages of the captures: the network
+   side of the registration and of the de-registration, and the service request. The UE side and the
+   network side of the configuration update and of the session establishment and release are done.
 2. **A second UE and node implementation** (for example srsRAN or OpenAirInterface), which also gives
    Xn and N2 handover captures: UERANSIM does not provide them here.
 3. **Service request that succeeds**, and a QoS flow added by a policy change.

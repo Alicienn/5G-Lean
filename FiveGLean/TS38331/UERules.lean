@@ -74,7 +74,7 @@ theorem goIdle_indicates_cause (ctx : TCtx T) (c : ReleaseCause) (w : Option (Fi
 
 /-- In `RRC_IDLE` a barred access attempt only informs upper layers; an allowed
 one starts T300 and sends `RRCSetupRequest`. -/
-@[req "REQ-38331-5.3.3.2-002" "REQ-38331-5.3.3.2-003" "REQ-38331-5.3.3.3-004"]
+@[req "REQ-38331-5.3.3.2-003" "REQ-38331-5.3.3.3-004"]
 theorem establish_result (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64) (cause : Fin 16)
     (u : Bool) (hc : s.rrc = .idle) (hp : s.proc = .none) :
     onInput cfg ctx s (.upper (.establish cat cause u)) =
@@ -84,7 +84,7 @@ theorem establish_result (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64) (
   simp [onInput, hc, hp]
 
 /-- T300 expiry ends the establishment and informs upper layers. -/
-@[req "REQ-38331-5.3.3.7-001" "REQ-38331-5.3.3.7-014"]
+@[req "REQ-38331-5.3.3.7-014"]
 theorem t300_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .establishing) :
     onExpiry cfg ctx s .t300 =
       ({ s with proc := .none }, [], [.upper .establishmentFailure]) := by
@@ -141,7 +141,7 @@ theorem connected_ignores_reselection (cfg : Config) (ctx : TCtx T) (s : UE)
   simp [onInput, h]
 
 /-- `RRCSetup` as the answer to `RRCResumeRequest` is handled by 5.3.3.4. -/
-@[req "REQ-38331-5.3.13.7-001" "REQ-38331-5.3.13.7-002"]
+@[req "REQ-38331-5.3.13.7-002"]
 theorem resume_answered_by_setup (cfg : Config) (ctx : TCtx T) (s : UE)
     (rb : RadioBearerConfig) (prot ok : Bool) (h : s.proc = .resuming) :
     onInput cfg ctx s (.dl ⟨.rrcSetup rb, prot⟩ ok) = onRrcSetup ctx s rb := by
@@ -158,14 +158,14 @@ theorem reestablishment_answered_by_setup (cfg : Config) (ctx : TCtx T) (s : UE)
 /-! ## `RRCReject` (5.3.15) -/
 
 /-- `RRCReject` during an establishment is handled by 5.3.15. -/
-@[req "REQ-38331-5.3.3.5-001" "REQ-38331-5.3.3.5-002"]
+@[req "REQ-38331-5.3.3.5-002"]
 theorem reject_while_establishing (cfg : Config) (ctx : TCtx T) (s : UE) (w : Option (Fin 16))
     (prot ok : Bool) (h : s.proc = .establishing) :
     onInput cfg ctx s (.dl ⟨.rrcReject w, prot⟩ ok) = onRrcReject ctx s w := by
   simp [onInput, h]
 
 /-- `RRCReject` during a resume is handled by 5.3.15. -/
-@[req "REQ-38331-5.3.13.10-001" "REQ-38331-5.3.13.10-002"]
+@[req "REQ-38331-5.3.13.10-002"]
 theorem reject_while_resuming (cfg : Config) (ctx : TCtx T) (s : UE) (w : Option (Fin 16))
     (prot ok : Bool) (h : s.proc = .resuming) :
     onInput cfg ctx s (.dl ⟨.rrcReject w, prot⟩ ok) = onRrcReject ctx s w := by
@@ -259,7 +259,7 @@ theorem unprotected_after_activation (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- T304 expiry: the UE reverts to the radio bearers of the source cell and
 re-establishes with cause `handoverFailure`. -/
-@[req "REQ-38331-5.3.5.8.3-001" "REQ-38331-5.3.5.8.3-020" "REQ-38331-5.3.5.8.3-022"]
+@[req "REQ-38331-5.3.5.8.3-020" "REQ-38331-5.3.5.8.3-022"]
 theorem t304_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (b : Bearers)
     (hc : s.rrc = .connected) (hp : s.proc = .none) (hs : s.security = true)
     (hb : s.sourceBearers = some b) (h2 : b.srb2 = true) (hd : b.drbs ≠ []) :
@@ -349,7 +349,7 @@ theorem t311_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentC
   simp [onExpiry, h]
 
 /-- So on T301 expiry. -/
-@[req "REQ-38331-5.3.7.7-001" "REQ-38331-5.3.7.7-002"]
+@[req "REQ-38331-5.3.7.7-002"]
 theorem t301_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .reestWaiting) :
     onExpiry cfg ctx s .t301 = goIdle ctx .rrcConnectionFailure none := by
   simp [onExpiry, h]
@@ -421,7 +421,7 @@ theorem inactive_acceptableCellOnly (cfg : Config) (ctx : TCtx T) (s : UE)
   simp [onInput, h]
 
 /-- A `RRCResume` the UE cannot comply with fails the resume. -/
-@[req "REQ-38331-5.3.13.11-001" "REQ-38331-5.3.13.11-002"]
+@[req "REQ-38331-5.3.13.11-002"]
 theorem resume_not_complied (cfg : Config) (ctx : TCtx T) (s : UE) (c : InactiveCtx)
     (rb : RadioBearerConfig) (h : s.proc = .resuming) (hc : s.inactive = some c) :
     onInput cfg ctx s (.dl ⟨.rrcResume rb, true⟩ false) =

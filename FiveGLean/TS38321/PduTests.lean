@@ -380,6 +380,16 @@ def ulPdu : List SubPdu := [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 58, [0x12, 0x34]�
 #guard !decide (AtMostOneBfr .ul
     [⟨.elcid1 UlElcid.enhancedBFROneOctetCi.code, [0x01, 0x00, 0x05]⟩,
      ⟨.elcid1 UlElcid.enhancedBFROneOctetCi.code, [0x01, 0x00, 0x05]⟩])
+#guard !decide (AtMostOneBfr .ul
+    [⟨.lcid 50, [0x01, 0x05]⟩,
+     ⟨.elcid1 UlElcid.enhancedBFROneOctetCi.code, [0x01, 0x00, 0x05]⟩])
+#guard decide (AtMostOnePreemptiveBsr .ul [⟨.elcid1 UlElcid.preEmptiveBSR.code, [0x01, 0x05]⟩])
+#guard !decide (AtMostOnePreemptiveBsr .ul
+    [⟨.elcid1 UlElcid.preEmptiveBSR.code, [0x01, 0x05]⟩,
+     ⟨.elcid1 UlElcid.extendedPreEmptiveBSR.code, [0x01, 0x05]⟩])
+#guard !decide (AtMostOneTaReport .ul
+    [⟨.lcid UlLcid.timingAdvanceReport.code, [0, 5]⟩,
+     ⟨.lcid UlLcid.timingAdvanceReport.code, [0, 5]⟩])
 #guard decide (Ordered .ul [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 63, [0]⟩]) &&
   decide (AtMostOneBfr .ul [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 63, [0]⟩])
 #guard decide (Ordered .ul [⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 50, [0x01, 0x05]⟩]) &&

@@ -136,10 +136,10 @@ Data. -/
 @[req "REQ-23502-4.11.4.3.3-006"]
 def emergencyIdentityConfigured (identity : Option String) : Bool := identity.isSome
 
-/-- With LBO roaming the N10 interface may replace S6b when the HSS+UDM supports
-it. -/
+/-- When S6b is not deployed, the SMF+PGW-C uses the N10 interface instead. With
+LBO roaming this may depend on the HSS+UDM supporting it. -/
 @[req "REQ-23502-4.11.4.3.6-001"]
-def useN10 (localBreakout udmSupports : Bool) : Bool := localBreakout && udmSupports
+def useN10 (localBreakout udmSupports : Bool) : Bool := !localBreakout || udmSupports
 
 /-- Registration type handling when moving from EPC. -/
 @[req "REQ-23502-4.11.5.2-001"]
