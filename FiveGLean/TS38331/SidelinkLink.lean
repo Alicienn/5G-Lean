@@ -38,8 +38,9 @@ structure Enquiry where
   own : Option Capabilities
   filter : List Nat
 
-/-- The enquirer adds its own capabilities only when needed. -/
-@[req "REQ-38331-5.8.9.2.3-002"]
+/-- The enquirer adds its own capabilities only when needed, and asks only for
+the bands it is interested in. -/
+@[req "REQ-38331-5.8.9.2.3-002" "REQ-38331-5.8.9.2.3-003"]
 def enquiry (needed : Bool) (own : Capabilities) (bandsOfInterest : List Nat) : Enquiry :=
   ⟨if needed then some own else none, bandsOfInterest⟩
 
