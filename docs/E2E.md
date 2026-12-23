@@ -57,7 +57,11 @@ links are quiet, the AMF's T3550 expires and its TS 24.501 handler retransmits t
 four times. With up to four losses every run ends with both ends registered
 (`registration_loss_sound`); with five the UE can stay unregistered (`registration_loss_five`);
 without the timer one loss stops the procedure (`registration_loss_needs_timer`). After a lost
-COMPLETE the UE ignores the retransmissions and the AMF ends the procedure by aborting it.
+COMPLETE the registered UE answers the retransmitted ACCEPT with a new COMPLETE
+(`retransmitted_accept_acknowledged`). The specification can be read two ways here: TS 24.501 clause
+5.5.1.2.4 has the UE return a COMPLETE on an ACCEPT that carries a 5G-GUTI, while the general rule of
+clause 7.4 asks for a 5GMM STATUS with cause #98 for a message not compatible with the protocol
+state. The model follows the clause of the procedure.
 
 The radio link may also lose the PDU SESSION ESTABLISHMENT REQUEST. The T3580 handling of the
 TS 24.501 abnormal cases (`Est.Abn`) then retransmits it: up to four losses the session is
@@ -90,7 +94,8 @@ delivery.
 Every run ends with the handover completed, or abandoned with the source still serving the UE and
 nothing left at the target. What the AMF does toward the target and the SMF after a cancellation is
 modelled as a release and an SM context update; the AMF machine of TS 38.413 runs only the
-connection with the source there. Losses of the RRC messages, the status transfers, the path switch
+connection with the source there. The model sends the cancel acknowledge to the source without
+waiting for those releases, whereas TS 23.502 clause 4.11.1.2.3 draws it after them. Losses of the RRC messages, the status transfers, the path switch
 and the N2 release are not covered.
 
 ### A lossy N4

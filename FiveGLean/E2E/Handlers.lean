@@ -112,8 +112,10 @@ def ueNas (u : UeNode) : Nas → Option (UeNode × List Nas)
   | .authenticationRequest => some (u, [.authenticationResponse])
   | .securityModeCommand => some (u, [.securityModeComplete])
   | .registrationAccept v ies =>
-    -- The 5GMM handler itself ignores an ACCEPT when no registration is ongoing.
-    some (ueMm u (.inl (.accept v ies)))
+    if u.reg.ongoing.isNone && u.rm == .registered && v.needsComplete then
+      -- A retransmitted ACCEPT: the UE acknowledges it again (TS 24.501 clause 5.5.1.2.4).
+      some (u, [.registrationComplete])
+    else some (ueMm u (.inl (.accept v ies)))
   | .establishmentAccept pti m =>
     if u.sm.txn.isSome then some ((ueSm u (.accept pti m)).1, []) else none
   | .establishmentReject pti c => some ((ueSm u (.reject pti c)).1, [])
