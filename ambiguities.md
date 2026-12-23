@@ -9117,6 +9117,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Kind**: inconsistency
 - **Issue**: For 1 ms victim slots and 900 µs switching time, X1 is 3 slots in tables 8.2.1.2.12-1 and 8.2.4.2.9-1 and 2 slots in table 8.2.2.2.9-1.
 - **Interpretation chosen**: Each table is transcribed as printed.
+### AMB-3813309: TS 38.133 annex A handover tests rest on unstated shared parameters
+
+- **TS / clause**: TS 38.133, A.6.3.1.1 to A.6.3.1.3, A.6.3.1.18, A.7.3.1.1 to A.7.3.1.3 against 6.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec gap
+- **Issue**: The test notes give the interruption time as one number without listing the SSB to PRACH association period used.
+- **Interpretation chosen**: SMTC period 20 ms and association period 10 ms; the same pair reproduces all the linked values.
+- **Affected Lean declarations**: `FiveGLean.TS38133.AnnexA.HandoverTest.limitMs`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-3813310: TS 38.133 annex A FR2-2 handover limit not reproduced
+
+- **TS / clause**: TS 38.133, A.7.3.1.9 and A.7.3.1.10 against 6.1.1.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Both tests state Tinterrupt = 762 ms. With N = 12, SMTC 20 ms and association 10 ms the clause gives 302 ms (intra) and 782 ms (inter). The tests may use other parameters that the note does not state.
+- **Interpretation chosen**: The two limit sentences are not linked to a derivation.
+- **Affected Lean declarations**: `FiveGLean.TS38133.AnnexA.fr2_2_not_reproduced`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
 ### AMB-3322001: the 2G GBA key derivations do not give an FC value
 - **Kind**: spec gap
 - **Issue**: clause I.5.2 writes `RES = KDF (key, "3gpp-gba-res", SRES)` and
