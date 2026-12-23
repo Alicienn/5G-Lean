@@ -23,6 +23,7 @@ def symbolKinds : List Sym := [.D, .U, .F]
 
 /-- The common configuration (`tdd-UL-DL-ConfigurationCommon` or its SIB1 form) of each serving
 cell: a reference SCS and `pattern1`, optionally followed by `pattern2`. -/
+@[req "REQ-38213-11.1-026" "REQ-38213-11.1-027" "REQ-38213-11.1-028" "REQ-38213-11.1-029"]
 structure Common where
   muRef : Nat
   pattern1 : Pattern
@@ -37,22 +38,6 @@ def Common.patterns (c : Common) : List Pattern := c.pattern1 :: c.pattern2.toLi
 def Common.periodsValid (c : Common) (us : Nat) (us2 : Option Nat) : Bool :=
   validPeriod c.muRef us && us2.all (validPeriod c.muRef)
 
-/-- The fields of a pattern: period, numbers of downlink slots and symbols, numbers of uplink
-slots and symbols. -/
-@[req "REQ-38213-11.1-007" "REQ-38213-11.1-008" "REQ-38213-11.1-009" "REQ-38213-11.1-010"]
-def mkPattern (period dSlots dSyms uSlots uSyms : Nat) : Pattern :=
-  ⟨period, dSlots, dSyms, uSlots, uSyms⟩
-
-@[req "REQ-38213-11.1-011" "REQ-38213-11.1-012" "REQ-38213-11.1-026" "REQ-38213-11.1-027"]
-theorem mkPattern_fields (p d ds u us : Nat) :
-    (mkPattern p d ds u us).nDlSlots = d ∧ (mkPattern p d ds u us).nDlSyms = ds ∧
-      (mkPattern p d ds u us).nUlSlots = u ∧ (mkPattern p d ds u us).nUlSyms = us :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-@[req "REQ-38213-11.1-028" "REQ-38213-11.1-029"]
-theorem mkPattern_ul (p d ds u us : Nat) :
-    (mkPattern p d ds u us).nUlSlots = u ∧ (mkPattern p d ds u us).nUlSyms = us := ⟨rfl, rfl⟩
-
 /-- The first symbol of every `20 / P` periods is the first symbol of an even frame: a slot
 of period index `k` starts a 20 ms span when `k · P` is a multiple of 20 ms. -/
 @[req "REQ-38213-11.1-022"]
@@ -61,24 +46,17 @@ def startsEvenFrame (periodUs k : Nat) : Bool := (k * periodUs) % 20000 == 0
 theorem startsEvenFrame_zero (p : Nat) : startsEvenFrame p 0 = true := by
   simp [startsEvenFrame]
 
-/-- With two patterns the second pattern occupies the last `S₂` slots of the joint period: its
-own leading downlink and trailing uplink symbols follow the rules of `Pattern.sym`. -/
+/-- In the second part of a joint period the symbols are those of `pattern2`, counted from its
+own first slot: leading downlink, trailing uplink, flexible in between. -/
 @[req "REQ-38213-11.1-032" "REQ-38213-11.1-033" "REQ-38213-11.1-034"]
-def secondSym (p2 : Pattern) (i s : Nat) : Sym := p2.sym i s
-
-theorem secondSym_dl (p : Pattern) (h : 0 < p.nDlSlots) (s : Nat) : secondSym p 0 s = .D :=
-  sym_first_dl p h s
+theorem commonSym_second (p1 q : Pattern) (j s : Nat)
+    (h : p1.period ≤ j % (p1.period + q.period)) :
+    commonSym p1 (some q) j s = q.sym (j % (p1.period + q.period) - p1.period) s := by
+  simp [commonSym, Nat.not_lt.2 h]
 
 /-- The reference SCS does not exceed the SCS of any configured DL or UL BWP. -/
 @[req "REQ-38213-11.1-038"]
 def muRefOk (muRef : Nat) (bwpMus : List Nat) : Bool := bwpMus.all (muRef ≤ ·)
-
-/-- A downlink symbol that is SBFD stays available for transmissions unless stated otherwise,
-and SBFD/non-SBFD is fixed by the common configuration. -/
-@[req "REQ-38213-11.1-042" "REQ-38213-11.1-044"]
-def sbfdKind (commonSbfd _other : Bool) : Bool := commonSbfd
-
-theorem sbfdKind_fixed (c a b : Bool) : sbfdKind c a = sbfdKind c b := rfl
 
 /-- A UE with SBFD symbols on a cell is not configured with two TCI states per codepoint
 without `coresetPoolIndex`. -/
@@ -121,14 +99,6 @@ def explicitSymbols (nDl nUl : Option Nat) : DedSlot := .explicit (nDl.getD 0) (
 def dedOnSymbol (sbfd : Bool) (common : Sym) (ded : Option Sym) : Sym :=
   if sbfd then common else (ded.map (overrideFlex common)).getD common
 
-/-- The reference SCS of the dedicated configuration is that of the common one. -/
-@[req "REQ-38213-11.1-082"]
-def dedMuRef (c : Common) : Nat := c.muRef
-
-/-- Flexible symbols without DCI format 2_0 monitoring follow clause 11.1.1 (`withoutSfi`). -/
-@[req "REQ-38213-11.1-085"]
-def flexibleRule (monitorsDci20 : Bool) : Bool := !monitorsDci20
-
 /-- With shared spectrum, `csi-RS-ValidationWithDCI` and no CO durations, CSI-RS is validated
 by DCI. -/
 @[req "REQ-38213-11.1-089"]
@@ -168,10 +138,6 @@ duplex capability, and no DCI format 2_0 monitoring. -/
 def applies (multiCell provided halfDuplex monitorsDci20 : Bool) : Bool :=
   multiCell && provided && halfDuplex && !monitorsDci20
 
-/-- A symbol is configured by higher layers as downlink or uplink on the reference cell. -/
-@[req "REQ-38213-11.1-126"]
-def configuredDirection (common ded : Sym) : Sym := overrideFlex common ded
-
 /-- With different bands, when another cell indicates the opposite direction the symbol is
 taken as flexible. -/
 @[req "REQ-38213-11.1-134" "REQ-38213-11.1-135" "REQ-38213-11.1-136"]
@@ -185,10 +151,6 @@ theorem assumedOnOtherCell_conflict : assumedOnOtherCell .D .U = .F ∧ assumedO
 cell. -/
 @[req "REQ-38213-11.1-137" "REQ-38213-11.1-138"]
 def refDownlinkDciTx (refSym : Sym) (dciTxOther : Bool) : Bool := refSym == .D && dciTxOther
-
-/-- Whether or not the cells are in the same band, the reference cell direction is used. -/
-@[req "REQ-38213-11.1-139" "REQ-38213-11.1-140"]
-def refUsedAcrossBands (refDir : Sym) (_sameBand : Bool) : Sym := refDir
 
 /-- After these rules no directional collision remains among cells that the UE cannot use
 simultaneously. -/
@@ -314,8 +276,12 @@ def noSfiCancelled (enableConfiguredUl partialCap : Bool) (set : List Nat) (pdcc
     List Nat :=
   if enableConfiguredUl then [] else cancelled partialCap set pdcchLast tproc
 
+/-- With partial cancellation and without `enableConfiguredUL`, only symbols past `T_proc,2`
+are cancelled. -/
 @[req "REQ-38213-11.1.1-884" "REQ-38213-11.1.1-886" "REQ-38213-11.1.1-887" "REQ-38213-11.1.1-888"]
-theorem noSfiCancelled_enabled (p : Bool) (set : List Nat) (l t : Nat) :
-    noSfiCancelled true p set l t = [] := rfl
+theorem noSfiCancelled_late (set : List Nat) (l t s : Nat)
+    (h : s ∈ noSfiCancelled false true set l t) : l + t < s := by
+  simp [noSfiCancelled, cancelled] at h
+  exact SlotRules.cancelPartial_late set l t s h
 
 end FiveGLean.TS38213.SlotConfig

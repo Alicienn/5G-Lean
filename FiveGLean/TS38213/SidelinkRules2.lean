@@ -48,10 +48,6 @@ def powerPerReOverPorts (ports : List Int) : Int := ports.sum
 @[req "REQ-38213-16.2.1-029" "REQ-38213-16.2.1-031" "REQ-38213-16.2.2-001" "REQ-38213-16.2.2-004"]
 def split (pPssch : Int) (mPscch mPssch : Nat) : Int × Int := Sidelink.pscchSplit pPssch mPscch mPssch
 
-/-- On a dedicated SL PRS pool the PSCCH power equals the SL PRS power of clause 16.2.3A. -/
-@[req "REQ-38213-16.2.2-007" "REQ-38213-16.2.2-008"]
-def pscchOnPrsPool (slPrsPower : Int) : Int := slPrsPower
-
 /-- The PRBs of a PSFCH: its PRB, all PRBs of the interlace, or the subset in the second
 interlace. -/
 @[req "REQ-38213-16.2.3-006" "REQ-38213-16.2.3-007" "REQ-38213-16.2.3-008"]
@@ -96,16 +92,11 @@ inductive Rat | eutra | nr
 def winner (o : Overlap) (eutraPrio nrPrio : Nat) : Option Rat :=
   if applies o then some (if eutraPrio ≤ nrPrio then .eutra else .nr) else none
 
-/-- The same with reception on one side. -/
-@[req "REQ-38213-16.2.4.1-009" "REQ-38213-16.2.4.1-010" "REQ-38213-16.2.4.1-011"
-  "REQ-38213-16.2.4.1-012"]
-def appliesWithReception (o : Overlap) : Bool := applies o
-
+/-- The same holds with reception on one side: the overlap covers both directions. -/
 @[req "REQ-38213-16.2.4.1-013" "REQ-38213-16.2.4.1-014" "REQ-38213-16.2.4.1-015"
   "REQ-38213-16.2.4.1-016"]
-theorem winner_when_applies (o : Overlap) (a b : Nat) (h : appliesWithReception o = true) :
+theorem winner_when_applies (o : Overlap) (a b : Nat) (h : applies o = true) :
     (winner o a b).isSome = true := by
-  unfold appliesWithReception at h
   simp [winner, h]
 
 /-! ### PSFCH RB sets and UL/SL simultaneity (clauses 16.2.4.2, 16.2.4.3) -/
@@ -155,11 +146,6 @@ def urllcWins (ulPriorityOne : Bool) (slPriority : Nat) (threshold : Option Nat)
 def pucchPriorityValue (bits : List Nat) : Option Nat := bits.min?
 
 /-! ### Multiple carriers (clause 16.2.5) -/
-
-/-- Synchronization and powers are determined per carrier; with several PSCCH/PSSCH of the
-largest priority value the UE picks one to reduce. -/
-@[req "REQ-38213-16.2.5-001" "REQ-38213-16.2.5-002" "REQ-38213-16.2.5-004"]
-def perCarrier {α β : Type} (carriers : List α) (f : α → β) : List β := carriers.map f
 
 @[req "REQ-38213-16.2.5-006"]
 def reducedOne (largest : List Nat) : Option Nat := largest.head?

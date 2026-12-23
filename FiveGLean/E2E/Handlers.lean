@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.E2E.Network
+import FiveGLean.TS24501.SM.EstAbnNet
 
 /-!
 # The handlers of the end-to-end network
@@ -42,7 +43,11 @@ def regAmfConfig : Reg.Amf.Config :=
 
 /-- PDU session establishment, UE side. -/
 def estConfig : Est.Config :=
-  { hooks := { reject := fun s _ _ => (s, [], []), expiry := fun s _ => (s, [], []) }
+  { hooks :=
+      { reject := fun s _ _ =>
+          ({ s with state := .pduSessionInactive, pt := .procedureTransactionInactive, txn := none },
+            [.stop .t3580], [])
+        expiry := fun s _ => (s, [], []) }
     timers := fun _ => 16 }
 
 /-- The registration accept of the AMF. -/
@@ -111,6 +116,7 @@ def ueNas (u : UeNode) : Nas → Option (UeNode × List Nas)
     some (ueMm u (.inl (.accept v ies)))
   | .establishmentAccept pti m =>
     if u.sm.txn.isSome then some ((ueSm u (.accept pti m)).1, []) else none
+  | .establishmentReject pti c => some ((ueSm u (.reject pti c)).1, [])
   | _ => none
 
 /-- The UE. -/
@@ -139,7 +145,8 @@ def ranSetup (me : Node) (r : RanNode) (m : TS38413.NgMsg) (n : Option Nas) :
   | some (g, nas, resp) =>
     match g.sessions.head?, nas with
     | some sess, true =>
-      let r1 := { r with ngap := g, response := some resp }
+      let r1 := { r with ngap := g, response := some resp,
+                         failure := Ngap.gnbFailure r.ngap m }
       some ({ r1 with ul := some sess.ulTnl, dl := some (ranTeid me) },
         [to me .ue (.rrcReconfiguration n)])
     | _, _ => none
@@ -209,7 +216,8 @@ def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode 
       if r.handover then ranArrival me r
       else
         match r.response with
-        | some m => some ({ r with response := none }, [to me .amf (.ngap m none)])
+        | some m =>
+          some ({ r with response := none, failure := none }, [to me .amf (.ngap m none)])
         | none => none
     else none
   | .xnHandoverRequest q ul =>
@@ -285,7 +293,10 @@ def amfNgap (a : AmfNode) (from_ : Node) (m : TS38413.NgMsg) : Option (AmfNode �
       match Ngap.amfResponse a.ngap m with
       | (g, some dl) =>
         some ({ a with ngap := g }, [to .amf .smf (.updateSmContext (.resourceSetup dl))])
-      | _ => none
+      | _ =>
+        match Ngap.amfFailed a.ngap m with
+        | some g => some ({ a with ngap := g }, [to .amf .smf (.updateSmContext .setupFailed)])
+        | none => none
     else none
   | .handoverPreparation =>
     if a.wait = .idle ∧ a.smContext ∧ from_ = a.ran then
@@ -354,6 +365,11 @@ def amfRecv (a : AmfNode) (from_ : Node) : Body → Option (AmfNode × List Msg)
       | _ => none
     else none
   | .ngap m _ => amfNgap a from_ m
+  | .n1n2RejectTransfer pti c =>
+    if a.wait = .sessionSetup then
+      some ({ a with wait := .idle, smContext := false },
+        [to .amf a.ran (.downlinkNasTransport (.establishmentReject pti c))])
+    else none
   | .updateSmContextResponse ul =>
     match a.wait with
     | .sessionSetup => some ({ a with wait := .idle }, [])
@@ -410,6 +426,14 @@ def smfRecv (f : SmfNode) : Body → Option (SmfNode × List Msg)
     | some (n, dl) =>
       some ({ f with dl := some (n, dl), target := none }, [to .smf .upf (.n4SessionModificationRequest n dl)])
     | none => none
+  | .updateSmContext .setupFailed =>
+    -- The accept did not reach the UE: the abnormal cases of clause 6.4.1.7 reject the request.
+    match f.session, TS24501.SM.EstAbn.abnormal { acceptNotForwarded := true } with
+    | some (_, pti), .reject c =>
+      some ({ f with session := none, dl := none },
+        [to .smf .amf (.n1n2RejectTransfer pti c.num), to .smf .upf .n4SessionReleaseRequest])
+    | _, _ => none
+  | .n4SessionReleaseResponse => some (f, [])
   | .n4SessionModificationResponse => some (f, [to .smf .amf (.updateSmContextResponse upfTeid)])
   | _ => none
 
@@ -417,6 +441,8 @@ def smfRecv (f : SmfNode) : Body → Option (SmfNode × List Msg)
 def upfRecv (p : UpfNode) : Body → Option (UpfNode × List Msg)
   | .n4SessionEstablishmentRequest _ =>
     some ({ p with session := true }, [to .upf .smf .n4SessionEstablishmentResponse])
+  | .n4SessionReleaseRequest =>
+    some ({ p with session := false, dl := none }, [to .upf .smf .n4SessionReleaseResponse])
   | .n4SessionModificationRequest n dl =>
     if p.session then
       -- A path switch is followed by an end marker on the old path.

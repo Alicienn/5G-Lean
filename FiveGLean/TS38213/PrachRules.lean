@@ -24,11 +24,6 @@ structure Config where
   raRnti : Option Nat
   resource : Nat
 
-/-- Higher layers, a PDCCH order or an LTM cell switch command trigger PRACH; the configuration
-is the cell PRACH configuration plus preamble index, SCS, target power, RA-RNTI and resource. -/
-@[req "REQ-38213-8.1-001" "REQ-38213-8.1-002" "REQ-38213-8.1-003" "REQ-38213-8.1-004"]
-def configure (_t : Trigger) (c : Config) : Config := c
-
 /-- The PRACH uses the selected format and power, on one occasion or on a set of repetitions
 with the same spatial filter. -/
 @[req "REQ-38213-8.1-006"]
@@ -92,14 +87,6 @@ def ssbPerRoSource : Procedure → String
   | .linkRecovery => "ssb-perRACH-Occasion (BeamFailureRecoveryConfig)"
   | .dedicatedCfra => "ssb-perRACH-Occasion (RACH-ConfigDedicated)"
   | .candidateCell => "ssb-PerRACH-Occasion-r18"
-
-@[req "REQ-38213-8.1-036"]
-theorem ssbPerRoSource_candidate :
-    ssbPerRoSource .candidateCell = "ssb-PerRACH-Occasion-r18" := rfl
-
-/-- SS/PBCH blocks are mapped separately to the adapted occasions and to the others. -/
-@[req "REQ-38213-8.1-040"]
-def mappings (common adapted : List Nat) : List (List Nat) := [common, adapted]
 
 /-! ### PDCCH order and ordering of occasions -/
 

@@ -46,7 +46,7 @@ inductive SyncIndication
 
 /-- Out-of-sync when the quality is worse than `Q_out` for all resources of the
 set; in-sync when it is better than `Q_in` for any resource; nothing otherwise. -/
-@[req "REQ-38213-5-029" "REQ-38213-5-030"]
+@[req "REQ-38213-5-036" "REQ-38213-5-037"]
 def rlmIndication (qOut qIn : Int) (qs : List Int) : Option SyncIndication :=
   let cs := qs.map (linkClass qOut qIn)
   if !cs.isEmpty && cs.all (· == .worseThanOut) then some .outOfSync
@@ -73,7 +73,7 @@ theorem rlmIndication_outOfSync_no_good (qOut qIn : Int) (h : qOut ≤ qIn) (qs 
 
 /-- Indication period (ms): the maximum of the shortest periodicity of the
 monitoring resources and 10 ms (non-DRX) or the DRX period (DRX). -/
-@[req "REQ-38213-5-025" "REQ-38213-5-026" "REQ-38213-5-027" "REQ-38213-5-028"]
+@[req "REQ-38213-5-032" "REQ-38213-5-033" "REQ-38213-5-034" "REQ-38213-5-035"]
 def indicationPeriod (drxPeriod : Option Nat) (periodicities : List Nat) : Nat :=
   let shortest := periodicities.foldl min (periodicities.headD 0)
   max shortest (drxPeriod.getD 10)
@@ -82,7 +82,7 @@ def indicationPeriod (drxPeriod : Option Nat) (periodicities : List Nat) : Nat :
 SS/PBCH blocks per half frame): the number of `RadioLinkMonitoringRS` that can
 be configured for link recovery and RLM, and the number used for RLM. The column
 header of the converted table is garbled (AMB-3803). -/
-@[req "REQ-38213-5-018" "REQ-38213-5-020" "REQ-38213-5-021" "REQ-38213-5-022"]
+@[req "REQ-38213-5-019" "REQ-38213-5-027" "REQ-38213-5-028" "REQ-38213-5-029"]
 def rlmTable : Nat → Option (Nat × Nat)
   | 4 => some (2, 2) | 8 => some (6, 4) | 64 => some (8, 8) | _ => none
 

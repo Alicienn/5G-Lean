@@ -252,7 +252,7 @@ def msg3Delta (mu : Nat) : Option Nat :=
 
 /-- Slot of the Msg3 PUSCH when the RAR PDSCH ends in slot `n`: `n + K₂ + Δ +
 2^μ · K_cell,offset`, where `K_cell,offset` is `cellSpecificKoffset` or 0. -/
-@[req "REQ-38213-8.3-039"]
+@[req "REQ-38213-8.3-043"]
 def msg3Slot (n k2 delta mu : Nat) (kOffset : Option Nat) : Nat :=
   n + k2 + delta + 2 ^ mu * kOffset.getD 0
 
@@ -264,7 +264,7 @@ theorem msg3Slot_gt (n k2 d mu : Nat) (ko : Option Nat) (h : 1 ≤ d) : n < msg3
 /-- Number of Msg3 repetitions when repetitions are requested: indicated by the
 2 MSBs of the MCS field from the list of four configured values, or from
 `{1, 2, 3, 4}` if the list is not provided. -/
-@[req "REQ-38213-8.3-042"]
+@[req "REQ-38213-8.3-046"]
 def msg3Repetitions (list : Option (List Nat)) (mcsField : Nat) : Option Nat :=
   (list.getD [1, 2, 3, 4])[mcsField / 4]?
 
@@ -277,12 +277,12 @@ theorem msg3Repetitions_default (m : Nat) (h : m < 16) :
   rcases hc with hc | hc | hc | hc <;> simp [hc]
 
 /-- Redundancy version of a Msg3 PUSCH without repetitions. -/
-@[req "REQ-38213-8.3-034"]
+@[req "REQ-38213-8.3-038"]
 def msg3Rv (repetitions : Bool) : Option Nat := if repetitions then none else some 0
 
 /-- Scrambling identity of the Msg3 PUSCH: TC-RNTI if provided by higher
 layers, otherwise C-RNTI. -/
-@[req "REQ-38213-8.3-035" "REQ-38213-8.3-036"]
+@[req "REQ-38213-8.3-039" "REQ-38213-8.3-040"]
 def msg3Rnti (tc : Option Nat) (c : Nat) : Nat := tc.getD c
 
 /-! ### PRACH power (clause 7.4) -/

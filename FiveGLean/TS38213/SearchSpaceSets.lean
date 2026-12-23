@@ -167,12 +167,9 @@ theorem followedSsb_ignores_cfra (e : List (Source × Nat)) (s : Nat) :
 /-! ### Quasi co-location, scrambling and SCS -/
 
 /-- A CORESET configured by `pdcch-ConfigSIB1` with no TCI state is quasi co-located with the
-SS/PBCH block; the DM-RS scrambling initialisation is the cell ID. -/
+SS/PBCH block. -/
 @[req "REQ-38213-10.1-041"]
 def coreset0Qcl (tci : Option Nat) (ssb : Nat) : Nat := tci.getD ssb
-
-@[req "REQ-38213-10.1-042"]
-def coreset0ScramblingId (cellId : Nat) : Nat := cellId
 
 /-- SCS of the CORESET: from the MIB, or that of the SS/PBCH block with shared spectrum and in
 FR2-2. -/
