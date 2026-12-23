@@ -34,8 +34,18 @@ def srsTag (follow : Bool) (unifiedTag pointerTag : Nat) : Nat :=
 def cellsAdjusted (cellTag : List (Nat × Nat)) (tag : Nat) : List Nat :=
   (cellTag.filter (·.2 == tag)).map (·.1)
 
+/-- Synchronous contiguous intra-band EN-DC with `ul-TimingAlignmentEUTRA-NR` 'required' and
+different MCG and SCG timings: every serving cell of the band follows the MCG timing. -/
+@[req "REQ-38213-4.2-011"]
+def endcTiming (required differ : Bool) (mcg own : Int) : Int :=
+  if required && differ then mcg else own
+
+/-- Then the cells of the band transmit with one common timing, whatever their own is. -/
+theorem endcTiming_common (mcg a b : Int) : endcTiming true true mcg a = endcTiming true true mcg b :=
+  rfl
+
 /-- A PUSCH, SRS or PUCCH of one CG does not overlap a preamble of the other CG. -/
-@[req "REQ-38213-4.2-011" "REQ-38213-4.2-012"]
+@[req "REQ-38213-4.2-012"]
 def ulAllowed (overlapsOtherCgPreamble : Bool) : Bool := !overlapsOtherCgPreamble
 
 /-- An uncompensated downlink timing change moves the uplink accordingly. -/
@@ -64,7 +74,7 @@ def tagOverlapAllowed (stx2Panel capability : Bool) : Bool := stx2Panel || capab
 
 /-- With ephemeris or `atg-gNB-Location`, the UE pre-compensates the two way delay of the
 service link; the synchronization reference point is aligned up to `N_TA,offset`. -/
-@[req "REQ-38213-4.2-014" "REQ-38213-4.2-036" "REQ-38213-4.2-041"]
+@[req "REQ-38213-4.2-036" "REQ-38213-4.2-041"]
 def preCompensation (roundTrip offset : Int) : Int := roundTrip + offset
 
 /-! ### DCI format 2_6 configuration (clause 10.3) -/

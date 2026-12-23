@@ -55,12 +55,11 @@ theorem inTbCodebook_cases (c : Bool) :
 
 /-- With CBG feedback the first sub-codebook is for SPS, releases, TCI updates and transport
 block receptions; the second for CBG receptions. -/
-@[req "REQ-38213-9.1.3.1-119" "REQ-38213-9.1.3.1-122" "REQ-38213-9.1.3.1-124"
-  "REQ-38213-9.1.3.1-125"]
+@[req "REQ-38213-9.1.3.1-124" "REQ-38213-9.1.3.1-125" "REQ-38213-9.1.3.1-126"
+  "REQ-38213-9.1.3.1-127"]
 def firstSubCbg (r : Reception) : Bool := inTbCodebook true r
 
-@[req "REQ-38213-9.1.3.1-126" "REQ-38213-9.1.3.1-127" "REQ-38213-9.1.3.1-132"
-  "REQ-38213-9.1.3.1-173"]
+/-- What is not in the first sub-codebook is in the second one. -/
 def secondSubCbg (r : Reception) : Bool := !firstSubCbg r
 
 theorem sub_partition (r : Reception) : secondSubCbg r = !firstSubCbg r := rfl

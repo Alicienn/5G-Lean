@@ -256,9 +256,26 @@ def msg3Band (sameNumerology activeContainsInitial : Bool) (activeStart initialS
 
 /-- Truncation of the field to `X` LSBs with interlaces: 6 bits for `mu = 0`, 5 for
 `mu = 1`. -/
-@[req "REQ-38213-8.3-018" "REQ-38213-8.3-019" "REQ-38213-8.3-020"]
+@[req "REQ-38213-8.3-018"]
 def interlaceBits (mu : Nat) : Option Nat :=
   if mu = 0 then some 6 else if mu = 1 then some 5 else none
+
+/-- Interlaced allocation of a RAR UL grant: the `X` LSBs of the frequency field (MSB first)
+give the interlaces, and the RB set is the one of the PRACH transmission. -/
+@[req "REQ-38213-8.3-019" "REQ-38213-8.3-020"]
+def interlaceAllocation (mu : Nat) (field : List Bool) (prachRbSet : Nat) :
+    Option (List Bool × Nat) :=
+  (interlaceBits mu).map fun x => (field.drop (field.length - x), prachRbSet)
+
+/-- A long enough field gives exactly `X` interlace bits, and the RB set never depends on the
+field. -/
+theorem interlaceAllocation_spec (mu x set : Nat) (field bits : List Bool) (r : Nat)
+    (hx : interlaceBits mu = some x) (hl : x ≤ field.length)
+    (h : interlaceAllocation mu field set = some (bits, r)) :
+    bits.length = x ∧ r = set := by
+  simp only [interlaceAllocation, hx, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨by simp; omega, rfl⟩
 
 /-- Redundancy version 0 for a RAR-scheduled PUSCH without repetitions, on the carrier of
 the PRACH. -/

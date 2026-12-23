@@ -153,6 +153,26 @@ theorem pucchPower_le (p : PucchPower) : pucchPower p ≤ p.pcmax := Int.min_le_
 
 theorem srsPower_le (p : SrsPower) : srsPower p ≤ p.pcmax := Int.min_le_left _ _
 
+/-- A larger pathloss never lowers the PUSCH power: a UE farther from the gNB does not
+transmit less (for `α ≥ 0`). -/
+theorem puschPower_mono_pl (p : PuschPower) (pl : Int) (hα : 0 ≤ p.alphaPct) (h : p.pl ≤ pl) :
+    puschPower p ≤ puschPower { p with pl := pl } := by
+  have := Int.ediv_le_ediv (c := 100) (by decide) (Int.mul_le_mul_of_nonneg_left h hα)
+  simp only [puschPower, alphaPl]
+  omega
+
+theorem srsPower_mono_pl (p : SrsPower) (pl : Int) (hα : 0 ≤ p.alphaPct) (h : p.pl ≤ pl) :
+    srsPower p ≤ srsPower { p with pl := pl } := by
+  have := Int.ediv_le_ediv (c := 100) (by decide) (Int.mul_le_mul_of_nonneg_left h hα)
+  simp only [srsPower, alphaPl]
+  omega
+
+/-- PUCCH compensates the whole pathloss. -/
+theorem pucchPower_mono_pl (p : PucchPower) (pl : Int) (h : p.pl ≤ pl) :
+    pucchPower p ≤ pucchPower { p with pl := pl } := by
+  simp only [pucchPower]
+  omega
+
 /-- A transmission is power limited when the formula exceeds `P_CMAX`. -/
 def powerLimited (formula pcmax : Int) : Bool := decide (pcmax ≤ formula)
 
