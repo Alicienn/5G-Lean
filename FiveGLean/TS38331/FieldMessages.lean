@@ -300,7 +300,7 @@ def measurementsInCell (eutraIdle nrIdle reselection : Bool) : List String :=
     ++ (if nrIdle then ["NR idle measurements"] else [])
     ++ (if reselection then ["reselection measurements"] else [])
 
-@[req "REQ-38331-6.2.2-059" "REQ-38331-6.2.2-060"]
+@[req "REQ-38331-6.2.2-059"]
 def accessCategory1Info {α : Type} (r16 legacy : Option α) : Option α := r16.or legacy
 
 /-! ## `SidelinkUEInformationNR` -/

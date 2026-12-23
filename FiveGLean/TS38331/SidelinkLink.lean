@@ -247,10 +247,8 @@ structure MibSources (α : Type) where
   refTdd : α
   refReserved : α
 
-/-- The block is rebuilt at every transmission: there is neither a modification
-period nor a repetition of the same content. -/
-@[req "REQ-38331-5.8.9.4.1-001" "REQ-38331-5.8.9.4.3-001" "REQ-38331-5.8.9.4.3-002"
-  "REQ-38331-5.8.9.4.3-007"]
+/-- The `inCoverage` bit of the block. -/
+@[req "REQ-38331-5.8.9.4.3-001" "REQ-38331-5.8.9.4.3-002" "REQ-38331-5.8.9.4.3-007"]
 def inCoverageBit : SyncState → Bool
   | .inCoverage | .listedFrequency | .gnss => true
   | .syncRefUe | .alone => false
@@ -359,6 +357,11 @@ def maySendAssistance (unicast rxCapable txCapable interested : Bool) : Bool :=
 /-- A connected UE in mode 1 may report it to the network. -/
 @[req "REQ-38331-5.8.9.6.3-001"]
 def mayReportAssistance (connected mode1 : Bool) : Bool := connected && mode1
+
+/-- In mode 2, or outside `RRC_CONNECTED`, the UE may itself determine the DRX
+configuration of its peer. -/
+@[req "REQ-38331-5.8.9.6.3-002"]
+def mayDeterminePeerDrx (connected mode2 : Bool) : Bool := !connected || mode2
 
 /-! ## Examples -/
 

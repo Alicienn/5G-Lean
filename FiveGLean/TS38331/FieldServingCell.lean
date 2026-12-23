@@ -121,7 +121,7 @@ structure ServingCellDedicated where
   outsideActiveTime : Bool := false
   jointTables : List JointTable := []
 
-@[req "REQ-38331-6.3.2-431" "REQ-38331-6.3.2-435"]
+@[req "REQ-38331-6.3.2-435"]
 def crossCarrierValid (c : ServingCellDedicated) : Bool :=
   !(c.crossCarrierScheduling && c.crossCarrierSchedulingRelease)
 
@@ -211,13 +211,20 @@ def behaviour (f : Flags) : Behaviour :=
     pathlossCell := if f.pathlossOfSpCell then .spCell else .sCell,
     monitorOverCrs := f.overlappingCrsMonitoring }
 
+/-- The pathloss reference cell and the monitoring over LTE CRS follow their
+flags. -/
+@[req "REQ-38331-6.3.2-450" "REQ-38331-6.3.2-451"]
+theorem pathloss_and_crs (f : Flags) :
+    (behaviour f).pathlossCell = (if f.pathlossOfSpCell then .spCell else .sCell) ∧
+      (behaviour f).monitorOverCrs = f.overlappingCrsMonitoring := ⟨rfl, rfl⟩
+
 /-- The patterns to rate match around, and the ignored field of
 `REQ-38331-6.3.2-436` never changes them. -/
 @[req "REQ-38331-6.3.2-436" "REQ-38331-6.3.2-439" "REQ-38331-6.3.2-441" "REQ-38331-6.3.2-443"]
 def rateMatchPatterns (c : ServingCellDedicated) (pool1 : Bool) : List CrsPattern :=
   if pool1 then c.lteCrs2 else c.lteCrs1
 
-@[req "REQ-38331-6.3.2-445" "REQ-38331-6.3.2-449" "REQ-38331-6.3.2-450" "REQ-38331-6.3.2-451"]
+@[req "REQ-38331-6.3.2-445" "REQ-38331-6.3.2-449"]
 def additionalPatterns (c : ServingCellDedicated) : List CrsPattern := c.lteCrs3 ++ c.lteCrs4
 
 /-- Rate match patterns with the same identity in the dedicated or common
@@ -298,6 +305,10 @@ def commonCrsPattern (p : Option CrsPattern) : List CrsPattern := p.toList
 def lbtBeforeRach (fr22ChannelAccessForRach : Bool) : ChannelAccess :=
   if fr22ChannelAccessForRach then .dynamic else .none
 
+/-- With the field present, channel access is applied before msg1. -/
+@[req "REQ-38331-6.3.2-489"]
+theorem lbt_when_present : lbtBeforeRach true = .dynamic := rfl
+
 /-- Candidate SS/PBCH blocks of the discovery burst transmission window for a
 block index, with shared spectrum (`q` is the number of positions). -/
 @[req "REQ-38331-6.3.2-481" "REQ-38331-6.3.2-482"]
@@ -317,7 +328,7 @@ theorem absent_common_releases (s : Stored) : (onCommonSul false s).supplementar
   rfl
 
 /-- NTN NGSO enhancements apply to a capable UE when the cell signals them. -/
-@[req "REQ-38331-6.3.2-488" "REQ-38331-6.3.2-489"]
+@[req "REQ-38331-6.3.2-488"]
 def enhancedNtnReselection (flag capable : Bool) : Bool := flag && capable
 
 /-! ## Examples -/

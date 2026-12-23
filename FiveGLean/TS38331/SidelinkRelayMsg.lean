@@ -190,8 +190,7 @@ theorem releases_only_sent (sent : List ReleaseField) :
   intro f hf
   simpa using (List.mem_filter.mp hf).2
 
-@[req "REQ-38331-5.8.9.8.2-019" "REQ-38331-5.8.9.8.2-020" "REQ-38331-5.8.9.8.2-021"
-  "REQ-38331-5.8.9.8.2-022"]
+@[req "REQ-38331-5.8.9.8.2-020" "REQ-38331-5.8.9.8.2-021" "REQ-38331-5.8.9.8.2-022"]
 def connectedSfnDfn (needs relaySupports : Bool) : Bool := needs && relaySupports
 
 @[req "REQ-38331-5.8.9.8.2-023" "REQ-38331-5.8.9.8.2-024" "REQ-38331-5.8.9.8.2-025"]

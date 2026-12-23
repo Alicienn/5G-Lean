@@ -283,10 +283,8 @@ inductive Path where
   deriving Repr, DecidableEq
 
 /-- Which of the two independent `VarConditionalReconfig` receives it: the MCG
-one for SRB1, the SCG one for SRB3 or an embedded message. A complementary CHO
-only configuration is an ordinary entry of the MCG variable. -/
-@[req "REQ-38331-5.3.5.13.1-001" "REQ-38331-5.3.5.13.1-002" "REQ-38331-5.3.5.13.1-003"
-  "REQ-38331-5.3.5.13.1-004"]
+one for SRB1, the SCG one for SRB3 or an embedded message. -/
+@[req "REQ-38331-5.3.5.13.1-002" "REQ-38331-5.3.5.13.1-003" "REQ-38331-5.3.5.13.1-004"]
 def variableOf : Path → Bool
   | .srb1 => false
   | .srb3 | .embedded => true
