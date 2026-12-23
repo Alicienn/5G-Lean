@@ -125,6 +125,13 @@ theorem inv_onResumeReject (s : UE) (w : Fin 16) (i : Bool) (h : Inv s) :
   · exact inv_default
   · exact inv_noProc h
 
+theorem inv_onT301 (cfg : Config) (ctx : TCtx T) (s : UE) (h : Inv s) :
+    Inv (onT301OrUnsuitable cfg ctx s).1 := by
+  simp only [onT301OrUnsuitable]
+  split
+  · exact inv_leave ..
+  · exact h
+
 theorem inv_onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : Inv s) :
     Inv (onExpiry cfg ctx s t).1 := by
   cases t <;> simp only [onExpiry]
@@ -134,10 +141,7 @@ theorem inv_onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : Inv s) 
     · split
       · exact inv_noProc h
       · exact h
-  case t301 =>
-    split
-    · exact inv_leave ..
-    · exact h
+  case t301 => exact inv_onT301 cfg ctx s h
   case t302 => exact h
   case t304 => exact inv_onT304 cfg s h
   case t310 =>
@@ -241,10 +245,7 @@ theorem inv_onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) (h : I
     split
     · exact inv_leave ..
     · exact h
-  case selectedCellUnsuitable =>
-    split
-    · exact inv_leave ..
-    · exact h
+  case selectedCellUnsuitable => exact inv_onT301 cfg ctx s h
   case nrScgFailure =>
     split
     · next hc =>

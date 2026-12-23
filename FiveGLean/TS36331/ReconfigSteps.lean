@@ -193,4 +193,19 @@ inductive Transfer
 @[req "REQ-36331-5.3.5.3-050"]
 def transfer (neDc : Bool) : Transfer := if neDc then .embeddedNr else .srb1
 
+/-- What the UE does when it cannot comply with a reconfiguration, after it has
+kept the previous configuration (clause 5.3.5.5). -/
+inductive ComplianceFailure
+  /-- In NE-DC, re-establishment of TS 38.331. -/
+  | nrReestablishment
+  /-- Leave `RRC_CONNECTED` with release cause 'other'. -/
+  | leaveOther
+  | reestablish
+  deriving Repr, DecidableEq
+
+@[req "REQ-36331-5.3.5.5-004" "REQ-36331-5.3.5.5-005"]
+def onCannotComply (neDc securityActivated : Bool) : ComplianceFailure :=
+  if neDc then .nrReestablishment
+  else if !securityActivated then .leaveOther else .reestablish
+
 end FiveGLean.TS36331.ReconfigSteps

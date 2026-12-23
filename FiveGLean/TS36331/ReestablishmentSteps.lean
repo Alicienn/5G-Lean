@@ -63,4 +63,10 @@ theorem nbiot_no_sps (c s g r a b p o : Bool) :
   cases c <;> cases s <;> cases g <;> cases r <;> cases a <;> cases b <;> cases p <;> cases o <;>
     decide
 
+/-- Re-establishment is only initiated with AS security, or by an NB-IoT UE
+that supports it for the control plane CIoT optimisation. -/
+@[req "REQ-36331-5.3.7.2-001"]
+def mayInitiate (securityActivated nbIotCpReestablishment : Bool) : Bool :=
+  securityActivated || nbIotCpReestablishment
+
 end FiveGLean.TS36331.ReestablishmentSteps

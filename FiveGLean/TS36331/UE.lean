@@ -265,7 +265,6 @@ def initiateReestablishment (cfg : Config) (s : UE) (cause : ReestablishmentCaus
 /-- A failure that needs the connection to be recovered: before AS security is
 activated the UE can only leave, with the given cause; otherwise it initiates
 re-establishment (clauses 5.3.5.5, 5.3.11.3). -/
-@[req "REQ-36331-5.3.5.5-004" "REQ-36331-5.3.5.5-005" "REQ-36331-5.3.7.2-001"]
 def recover (cfg : Config) (ctx : TCtx T) (s : UE) (cause : ReestablishmentCause)
     (idleCause : LeaveCause) : Reaction :=
   if s.security then initiateReestablishment cfg s cause
@@ -321,8 +320,7 @@ def scgStateCmds (r : Reconfig) (c : RadioCfg) : List Output :=
 /-- `RRCConnectionReconfiguration` without `mobilityControlInfo` (clause
 5.3.5.3). After a re-establishment, the first one re-establishes PDCP and RLC
 and resumes SRB2 and the DRBs. -/
-@[req "REQ-36331-5.3.5.3-001" "REQ-36331-5.3.5.3-011" "REQ-36331-5.3.5.3-012"
-  "REQ-36331-5.3.5.3-014"]
+@[req "REQ-36331-5.3.5.3-011" "REQ-36331-5.3.5.3-012" "REQ-36331-5.3.5.3-014"]
 def onReconfiguration (s : UE) (r : Reconfig) : Reaction :=
   let c := applyReconfig r s.cfg
   let c := if s.firstAfterReest then
@@ -365,7 +363,7 @@ def onConnectionResume (s : UE) (restoreScg : Bool) (r : Reconfig) : Reaction :=
 /-- `RRCConnectionReject` in answer to a resume request (clause 5.3.3.8): start
 T302. A UE in `RRC_IDLE` keeps its suspended context only if the message has
 `rrc-SuspendIndication`; a UE in `RRC_INACTIVE` stays there. -/
-@[req "REQ-36331-5.3.3.8-004" "REQ-36331-5.3.3.8-005"]
+@[req "REQ-36331-5.3.3.8-004"]
 def onResumeReject (s : UE) (waitTime : Fin 16) (suspendIndication : Bool) : Reaction :=
   let timers : List (TimerCmd T) := [.stop .t300, .start .t302 (msOfWaitTime waitTime)]
   if s.rrc == .idle && !suspendIndication then
@@ -580,8 +578,14 @@ def onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) : Reacti
       if ok then onMobilityFromEutra s c else onMobilityFailure cfg s c
     else stay s
 
-/-- Lower layer indications. -/
+/-- T301 expired, or the cell selected for re-establishment is no longer
+suitable (clause 5.3.7.7): leave `RRC_CONNECTED` with 'RRC connection
+failure'. -/
 @[req "REQ-36331-5.3.7.7-002"]
+def onT301OrUnsuitable (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
+  if s.proc == .reestWaiting then leaveToIdle cfg ctx .rrcConnectionFailure Option.none else stay s
+
+/-- Lower layer indications. -/
 def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
   if s.rrc != .connected then stay s else
   match i with
@@ -607,8 +611,7 @@ def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
     match s.proc with
     | .reestSelecting _ => leaveToIdle cfg ctx .rrcConnectionFailure Option.none
     | _ => stay s
-  | .selectedCellUnsuitable =>
-    if s.proc == .reestWaiting then leaveToIdle cfg ctx .rrcConnectionFailure Option.none else stay s
+  | .selectedCellUnsuitable => onT301OrUnsuitable cfg ctx s
   | .nrScgFailure =>
     if s.proc == .none && s.security && s.cfg.endc.scg then onNrScgFailure cfg s else stay s
   | .nrPscellChangeDone =>
@@ -623,8 +626,7 @@ def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
     | Option.none => stay s
 
 /-- Upper layer requests (establishment: clauses 5.3.3.2 and 5.3.3.9). -/
-@[req "REQ-36331-5.3.3.2-072" "REQ-36331-5.3.3.2-074" "REQ-36331-5.3.3.9-002"
-  "REQ-36331-5.3.3.9-003"]
+@[req "REQ-36331-5.3.3.2-072" "REQ-36331-5.3.3.9-002" "REQ-36331-5.3.3.9-003"]
 def onUpper (cfg : Config) (ctx : TCtx T) (s : UE) (r : UpperReq) : Reaction :=
   match r with
   | .establish =>
@@ -654,8 +656,7 @@ def onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) : Reaction :=
     else if s.proc == .resuming then
       ({ s with proc := .none }, [], [.lower .resetMac, .upper (.resumeFailure true)])
     else stay s
-  | .t301 =>
-    if s.proc == .reestWaiting then leaveToIdle cfg ctx .rrcConnectionFailure Option.none else stay s
+  | .t301 => onT301OrUnsuitable cfg ctx s
   | .t302 => (s, [], [.upper .barringAlleviated])
   | .t304 => onT304Expiry cfg s
   | .t310 => if s.proc == .none then mcgRadioLinkFailure cfg ctx s else stay s

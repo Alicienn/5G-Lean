@@ -114,7 +114,7 @@ inductive Msg
 
 /-- Resumption first, then early data for CP-EDT or PUR, else the request. -/
 @[req "REQ-36331-5.3.3.2-106" "REQ-36331-5.3.3.2-108" "REQ-36331-5.3.3.2-110"
-  "REQ-36331-5.3.3.2-111"]
+  "REQ-36331-5.3.3.2-111" "REQ-36331-5.3.3.2-074"]
 def message (suspendedOrInactive cpEdtOrPur : Bool) : Msg :=
   if suspendedOrInactive then .resume else if cpEdtOrPur then .earlyData else .setup
 

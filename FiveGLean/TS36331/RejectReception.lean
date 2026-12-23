@@ -31,6 +31,9 @@ def barred (nbIot : Bool) : List Barred :=
   if nbIot then [] else [.mobileOriginatingCsfb]
 
 inductive Step
+  | stopT300
+  | resetMac
+  | startT302 (waitTime : Nat)
   | stopT302
   | forwardExtendedWait
   | startT325 (minutes : Nat)
@@ -50,12 +53,14 @@ inductive Step
 
 private def when_ (b : Bool) (s : List Step) : List Step := if b then s else []
 
-/-- `deprioritisation` is the timer of `deprioritisationReq` when it is included. -/
-@[req "REQ-36331-5.3.3.8-003" "REQ-36331-5.3.3.8-006" "REQ-36331-5.3.3.8-007"
-  "REQ-36331-5.3.3.8-008"]
+/-- The first steps for every rejection. `deprioritisation` is the timer of
+`deprioritisationReq` when it is included. -/
+@[req "REQ-36331-5.3.3.8-003" "REQ-36331-5.3.3.8-005" "REQ-36331-5.3.3.8-006"
+  "REQ-36331-5.3.3.8-007" "REQ-36331-5.3.3.8-008"]
 def common (t302Running extendedWait nbIot delayTolerant supportsDeprioritisation : Bool)
-    (deprioritisation : Option Nat) : List Step :=
-  when_ t302Running [.stopT302] ++
+    (waitTime : Nat) (deprioritisation : Option Nat) : List Step :=
+  [.stopT300] ++ when_ t302Running [.stopT302] ++ [.resetMac] ++
+  when_ (!nbIot) [.startT302 waitTime] ++
   when_ (nbIot || extendedWait && delayTolerant) [.forwardExtendedWait] ++
   match deprioritisation with
   | some t => when_ supportsDeprioritisation [.startT325 t, .storeDeprioritisation]
