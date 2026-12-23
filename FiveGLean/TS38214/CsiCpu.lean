@@ -111,13 +111,14 @@ inductive OneCpu where
 
 /-- Sub-configurations: the sum of `K_s^i` over all `L_R` configured ones for periodic
 reporting, and over the `N_R` indicated ones, `1 ≤ N_R ≤ L_R`, for aperiodic and
-semi-persistent reporting. `ks` lists `K_s^i` per configured sub-configuration. -/
-@[req "REQ-38214-5.2.1.6-024" "REQ-38214-5.2.1.6-025" "REQ-38214-5.2.1.6-026"]
+semi-persistent reporting. `ks` lists `K_s^i` per configured sub-configuration, and the indicated
+ones are distinct configured ones. -/
+@[req "REQ-38214-5.2.1.6-025" "REQ-38214-5.2.1.6-026"]
 def subConfigCpu (periodicity : Periodicity) (ks indicated : List Nat) : Option Nat :=
   match periodicity with
   | .periodic => if ks = [] then none else some ks.sum
   | .aperiodicOrSp =>
-    if 1 ≤ indicated.length ∧ indicated.length ≤ ks.length then
+    if 1 ≤ indicated.length ∧ indicated.Nodup ∧ indicated.all (decide <| · < ks.length) then
       some (indicated.map fun i => ks.getD i 0).sum
     else none
 
@@ -144,10 +145,11 @@ def dopplerR19AperiodicCpu (capability y1 kDopp p : Nat) : Option Nat :=
 
 /-- `typeI-SinglePanel-r19` with `L` sub-configurations: `L` for periodic reporting, and the
 number `N` of indicated ones, `1 ≤ N ≤ L`, otherwise. -/
-@[req "REQ-38214-5.2.1.6-037" "REQ-38214-5.2.1.6-038" "REQ-38214-5.2.1.6-039"]
+@[req "REQ-38214-5.2.1.6-038" "REQ-38214-5.2.1.6-039"]
 def typeIr19Cpu (periodicity : Periodicity) (l n : Nat) : Option Nat :=
-  if 1 ≤ n ∧ n ≤ l then some (match periodicity with | .periodic => l | .aperiodicOrSp => n)
-  else none
+  match periodicity with
+  | .periodic => if 1 ≤ l then some l else none
+  | .aperiodicOrSp => if 1 ≤ n ∧ n ≤ l then some n else none
 
 /-- The kinds of CSI report with their parameters for `O_CPU`. -/
 inductive Report where
@@ -292,7 +294,7 @@ theorem oCpu_typeIr19_le (nCpu l n a b : Nat)
   simp only [oCpu, typeIr19Cpu] at ha hb
   split at ha
   · rename_i hc
-    rw [ite_eq_left hc] at hb
+    rw [ite_eq_left (Nat.le_trans hc.1 hc.2)] at hb
     cases ha; cases hb; exact hc.2
   · cases ha
 
