@@ -7222,6 +7222,24 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Discovery.onAnnounceResponse`
 
+## AMB-2455412
+
+- **TS / clause**: TS 24.554 clauses 8.2.10.2.2.2 and 8.2.10.2.2.4
+- **Issue**: For relay UE parameters the UE stops T5095 and starts T5081, which is the link modification timer, while the request is repeated on expiry of T5095. The same clause 8.2.10.2.2.2 also reads "when the ... security parameters for 5G ProSe UE-to-network relay UE and the UE is in NG-RAN coverage".
+- **Interpretation chosen**: T5095 is started, as T5079 is in clause 8.2.12.2.2.4, and the trigger is that the UE has no parameters.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Relay.onParamAccept`, `FiveGLean.TS24554.Relay.shouldRequest`
+
+## AMB-2455413
+
+- **TS / clause**: TS 24.554 clauses 8.2.10.2.3.5 and 11.6.2.20
+- **Issue**: The PRUK reject uses cause "#1 UE authorization failure", while table 11.6.2.20.1 gives "UE authorization failure" the value 3 and leaves 1 unused.
+- **Interpretation chosen**: Value 3, as in the table.
+- **Alternatives**: value 1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Relay.handlePruk`
+
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
