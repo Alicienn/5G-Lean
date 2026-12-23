@@ -73,10 +73,27 @@ def ignoredForLtm {α : Type} (inLtmCandidate : Bool) (value : Option α) : Opti
   if inLtmCandidate then none else value
 
 /-- A field that another configured field makes the UE ignore. -/
-@[req "REQ-38331-6.3.2-086" "REQ-38331-6.3.2-117" "REQ-38331-6.3.2-106"
-  "REQ-38331-6.3.2-090"]
+@[req "REQ-38331-6.3.2-086" "REQ-38331-6.3.2-117" "REQ-38331-6.3.2-106"]
 def ignoredWhenPresent {α β : Type} (other : Option β) (value : Option α) : Option α :=
   if other.isSome then none else value
+
+/-- The fields that `resourcesForChannelCLI` makes the UE ignore. -/
+structure CliOverridden where
+  resourcesForChannel : Option Nat := none
+  csiImResourcesForInterference : Option Nat := none
+  nzpCsiRsResourcesForInterference : Option Nat := none
+  resourcesForChannel2 : Option Nat := none
+  resourcesForChannelTdcp : Option Nat := none
+  applyIndicatedTciState : Option Nat := none
+  csiReportSubConfigTriggerList : Option (List Nat) := none
+  deriving Repr, DecidableEq
+
+/-- What the UE reads of those fields: none of them when
+`resourcesForChannelCLI` is present. -/
+@[req "REQ-38331-6.3.2-090"]
+def afterCliResources {β : Type} (resourcesForChannelCli : Option β)
+    (fields : CliOverridden) : CliOverridden :=
+  if resourcesForChannelCli.isSome then {} else fields
 
 /-- `ltm-SSB-ResourceSet` is ignored when a CSI-IM or NZP CSI-RS resource set is
 present. -/
