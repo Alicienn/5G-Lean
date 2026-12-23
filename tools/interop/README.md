@@ -7,7 +7,8 @@
 own lab runs; the subscriber keys are the public test values of TS 35.207 test set 1.
 
 `lake exe interop` (after generating the ASN.1 schemas, see `tools/README.md`) replays them.
-`traces/expected.txt` pins the known deviations and the rules each capture must exercise;
+`traces/expected.txt` pins the known deviations and the rules each capture must exercise (every rule
+that passes on a capture must be listed);
 `traces/mutations.txt` lists corruptions that must be detected.
 
 ## Producing new captures

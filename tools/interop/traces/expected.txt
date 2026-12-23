@@ -28,9 +28,30 @@ fail n2_handover 581 model.release
 fail xn_handover 535 model.release
 fail service_request 637 model.release
 
+# free5GC v4.3.0 as the core, same PacketRusher scenarios. F8 and F9 are PacketRusher again.
+# F10: the SMF of free5GC writes the PFCP message priority into the spare bits of octet 16.
+fail free5gc_n2_handover 528 model.cu-complete
+fail free5gc_n2_handover 855 n4.reencode
+fail free5gc_n2_handover 1018 n4.reencode
+fail free5gc_n2_handover 1095 n4.reencode
+fail free5gc_n2_handover 1189 model.release
+fail free5gc_xn_handover 518 model.cu-complete
+fail free5gc_xn_handover 831 n4.reencode
+fail free5gc_xn_handover 966 n4.reencode
+fail free5gc_xn_handover 1003 n4.reencode
+fail free5gc_xn_handover 1089 model.release
+fail free5gc_service_request 531 model.cu-complete
+fail free5gc_service_request 850 n4.reencode
+fail free5gc_service_request 993 n4.reencode
+fail free5gc_service_request 995 n4.reencode
+fail free5gc_service_request 1047 n4.reencode
+fail free5gc_service_request 1133 model.release
 
 # Rules that each capture exercises: at least one check of each must pass.
 #   require <capture> <rule>
+# Every rule that passes on a capture is listed (the replay fails on a missing line), so that none
+# can stop running unnoticed.
+
 require session nas.decode
 require session nas.reencode
 require session nas.known
@@ -72,6 +93,31 @@ require session n3.teid
 require session n3.qfi
 require session ue-ip.user-packet
 require session ngap.s-tmsi
+require session machine.ics-accepted
+require session machine.response
+require session machine.release-accepted
+require session model.ue-accepts
+require session model.amf-accepts
+require session model.ue-aka
+require session model.amf-aka
+require session model.ue-smc
+require session model.amf-smc
+require session model.reg-ie
+require session model.reg-complete
+require session model.sm-accept
+require session model.cu-ie
+require session model.cu-complete
+require session model.release
+require session model.dereg-request
+require session model.pdu-setup-request
+require session model.pdu-setup-response
+require session model.cu-network
+require session model.smf-accept
+require session model.smf-release
+require session nas.s-tmsi
+require session ngap.ie-structure
+require session ngap.s-nssai
+
 require wrong_key nas.decode
 require wrong_key nas.reencode
 require wrong_key nas.known
@@ -87,6 +133,13 @@ require wrong_key sbi.aka.kausf
 require wrong_key sbi.aka.hxres-star
 require wrong_key nas.same-challenge
 require wrong_key sbi.aka.auts
+require wrong_key machine.release-accepted
+require wrong_key machine.response
+require wrong_key model.ue-accepts
+require wrong_key model.amf-accepts
+require wrong_key model.amf-aka
+require wrong_key ngap.ie-structure
+
 require wrong_dnn nas.decode
 require wrong_dnn nas.reencode
 require wrong_dnn nas.known
@@ -109,6 +162,21 @@ require wrong_dnn sbi.aka.res-star
 require wrong_dnn sbi.aka.kseaf
 require wrong_dnn ngap.kgnb
 require wrong_dnn ngap.security-capability
+require wrong_dnn machine.ics-accepted
+require wrong_dnn machine.response
+require wrong_dnn model.ue-accepts
+require wrong_dnn model.amf-accepts
+require wrong_dnn model.ue-aka
+require wrong_dnn model.amf-aka
+require wrong_dnn model.ue-smc
+require wrong_dnn model.amf-smc
+require wrong_dnn model.reg-ie
+require wrong_dnn model.reg-complete
+require wrong_dnn model.cu-ie
+require wrong_dnn model.cu-complete
+require wrong_dnn model.cu-network
+require wrong_dnn ngap.ie-structure
+
 require wrong_slice nas.decode
 require wrong_slice nas.reencode
 require wrong_slice nas.known
@@ -129,56 +197,16 @@ require wrong_slice sbi.aka.hxres-star
 require wrong_slice nas.same-challenge
 require wrong_slice sbi.aka.res-star
 require wrong_slice sbi.aka.kseaf
-require session machine.ics-accepted
-require session machine.response
-require session machine.release-accepted
-require wrong_key machine.release-accepted
-require wrong_key machine.response
-require wrong_dnn machine.ics-accepted
-require wrong_dnn machine.response
 require wrong_slice machine.release-accepted
 require wrong_slice machine.response
-require session model.ue-accepts
-require session model.amf-accepts
-require session model.ue-aka
-require session model.amf-aka
-require session model.ue-smc
-require session model.amf-smc
-require wrong_dnn model.ue-accepts
-require wrong_dnn model.amf-accepts
-require wrong_dnn model.ue-aka
-require wrong_dnn model.amf-aka
-require wrong_dnn model.ue-smc
-require wrong_dnn model.amf-smc
 require wrong_slice model.ue-accepts
 require wrong_slice model.amf-accepts
 require wrong_slice model.ue-aka
 require wrong_slice model.amf-aka
 require wrong_slice model.ue-smc
 require wrong_slice model.amf-smc
-require wrong_key model.ue-accepts
-require wrong_key model.amf-accepts
-require wrong_key model.amf-aka
-require session model.reg-ie
-require session model.reg-complete
-require session model.sm-accept
-require session model.cu-ie
-require session model.cu-complete
-require session model.release
-require session model.dereg-request
-require session model.pdu-setup-request
-require session model.pdu-setup-response
-require session model.cu-network
-require session model.smf-accept
-require session model.smf-release
-require wrong_dnn model.reg-ie
-require wrong_dnn model.reg-complete
-require wrong_dnn model.cu-ie
-require wrong_dnn model.cu-complete
-require wrong_dnn model.cu-network
-require n2_handover nas.decode
-require xn_handover nas.decode
-require service_request nas.decode
+require wrong_slice ngap.ie-structure
+
 require n2_handover nas.decode
 require n2_handover nas.reencode
 require n2_handover sec.mac
@@ -205,6 +233,43 @@ require n2_handover n3.upf-teid
 require n2_handover n3.gnb-teid
 require n2_handover model.amf-accepts
 require n2_handover model.ue-accepts
+require n2_handover nas.known
+require n2_handover aka.autn-mac
+require n2_handover aka.separation-bit
+require n2_handover aka.res-star
+require n2_handover sec.algorithms
+require n2_handover sbi.subscription
+require n2_handover sbi.aka.autn-mac
+require n2_handover sbi.aka.xres-star
+require n2_handover sbi.aka.kausf
+require n2_handover sbi.aka.hxres-star
+require n2_handover nas.same-challenge
+require n2_handover sbi.aka.res-star
+require n2_handover sbi.aka.kseaf
+require n2_handover sbi.n1-forwarded
+require n2_handover n4.decode
+require n2_handover n4.reencode
+require n2_handover n4.ie-reencode
+require n2_handover n4.ie-typed
+require n2_handover ue-ip.nas-pfcp
+require n2_handover n3.decode
+require n2_handover n3.reencode
+require n2_handover n3.container
+require n2_handover model.ue-aka
+require n2_handover model.amf-aka
+require n2_handover model.amf-smc
+require n2_handover model.ue-smc
+require n2_handover model.reg-ie
+require n2_handover model.reg-complete
+require n2_handover model.sm-accept
+require n2_handover model.cu-ie
+require n2_handover model.pdu-setup-request
+require n2_handover model.pdu-setup-response
+require n2_handover model.cu-network
+require n2_handover model.smf-accept
+require n2_handover model.smf-release
+
+require xn_handover nas.decode
 require xn_handover ngap.ie-structure
 require xn_handover ngap.nh
 require xn_handover ngap.ps-source-id
@@ -215,6 +280,55 @@ require xn_handover machine.release-accepted
 require xn_handover sbi.n2-delivered
 require xn_handover sbi.n2-forwarded
 require xn_handover n3.gnb-teid
+require xn_handover nas.reencode
+require xn_handover nas.known
+require xn_handover aka.autn-mac
+require xn_handover aka.separation-bit
+require xn_handover aka.res-star
+require xn_handover sec.algorithms
+require xn_handover sec.mac
+require xn_handover sec.ciphered
+require xn_handover ngap.ie-reencode
+require xn_handover ngap.message-reencode
+require xn_handover ngap.pdu-reencode
+require xn_handover sbi.subscription
+require xn_handover sbi.aka.autn-mac
+require xn_handover sbi.aka.xres-star
+require xn_handover sbi.aka.kausf
+require xn_handover sbi.aka.hxres-star
+require xn_handover nas.same-challenge
+require xn_handover sbi.aka.res-star
+require xn_handover sbi.aka.kseaf
+require xn_handover ngap.kgnb
+require xn_handover machine.ics-accepted
+require xn_handover machine.response
+require xn_handover sbi.n1-forwarded
+require xn_handover n4.decode
+require xn_handover n4.reencode
+require xn_handover n4.ie-reencode
+require xn_handover n4.ie-typed
+require xn_handover ue-ip.nas-pfcp
+require xn_handover n3.upf-teid
+require xn_handover sbi.n1-delivered
+require xn_handover n3.decode
+require xn_handover n3.reencode
+require xn_handover n3.container
+require xn_handover model.amf-accepts
+require xn_handover model.ue-accepts
+require xn_handover model.ue-aka
+require xn_handover model.amf-aka
+require xn_handover model.amf-smc
+require xn_handover model.ue-smc
+require xn_handover model.reg-ie
+require xn_handover model.reg-complete
+require xn_handover model.sm-accept
+require xn_handover model.cu-ie
+require xn_handover model.pdu-setup-request
+require xn_handover model.pdu-setup-response
+require xn_handover model.cu-network
+require xn_handover model.smf-accept
+require xn_handover model.smf-release
+
 require service_request nas.decode
 require service_request sec.mac
 require service_request sec.ciphered
@@ -230,30 +344,55 @@ require service_request n3.gnb-teid
 require service_request n3.teid
 require service_request n3.qfi
 require service_request ue-ip.user-packet
-require service_request n3.teid
-require service_request n3.qfi
-require service_request ue-ip.user-packet
-require session nas.s-tmsi
 require service_request nas.s-tmsi
-
-# free5GC v4.3.0 as the core, same PacketRusher scenarios. F8 and F9 are PacketRusher again.
-# F10: the SMF of free5GC writes the PFCP message priority into the spare bits of octet 16.
-fail free5gc_n2_handover 528 model.cu-complete
-fail free5gc_n2_handover 855 n4.reencode
-fail free5gc_n2_handover 1018 n4.reencode
-fail free5gc_n2_handover 1095 n4.reencode
-fail free5gc_n2_handover 1189 model.release
-fail free5gc_xn_handover 518 model.cu-complete
-fail free5gc_xn_handover 831 n4.reencode
-fail free5gc_xn_handover 966 n4.reencode
-fail free5gc_xn_handover 1003 n4.reencode
-fail free5gc_xn_handover 1089 model.release
-fail free5gc_service_request 531 model.cu-complete
-fail free5gc_service_request 850 n4.reencode
-fail free5gc_service_request 993 n4.reencode
-fail free5gc_service_request 995 n4.reencode
-fail free5gc_service_request 1047 n4.reencode
-fail free5gc_service_request 1133 model.release
+require service_request nas.reencode
+require service_request nas.known
+require service_request aka.autn-mac
+require service_request aka.separation-bit
+require service_request aka.res-star
+require service_request sec.algorithms
+require service_request sec.container-ciphered
+require service_request ngap.ie-reencode
+require service_request ngap.message-reencode
+require service_request ngap.pdu-reencode
+require service_request sbi.subscription
+require service_request sbi.aka.autn-mac
+require service_request sbi.aka.xres-star
+require service_request sbi.aka.kausf
+require service_request sbi.aka.hxres-star
+require service_request nas.same-challenge
+require service_request sbi.aka.res-star
+require service_request sbi.aka.kseaf
+require service_request ngap.security-capability
+require service_request sbi.n1-forwarded
+require service_request n4.decode
+require service_request n4.reencode
+require service_request n4.ie-reencode
+require service_request n4.ie-typed
+require service_request ue-ip.nas-pfcp
+require service_request sbi.n2-delivered
+require service_request sbi.n1-delivered
+require service_request sbi.n2-forwarded
+require service_request ngap.s-nssai
+require service_request n3.decode
+require service_request n3.reencode
+require service_request n3.container
+require service_request model.amf-accepts
+require service_request model.ue-accepts
+require service_request model.ue-aka
+require service_request model.amf-aka
+require service_request model.amf-smc
+require service_request model.ue-smc
+require service_request model.reg-ie
+require service_request model.reg-complete
+require service_request model.sm-accept
+require service_request model.cu-ie
+require service_request model.cu-complete
+require service_request model.pdu-setup-request
+require service_request model.pdu-setup-response
+require service_request model.cu-network
+require service_request model.smf-accept
+require service_request model.smf-release
 
 require free5gc_n2_handover nas.decode
 require free5gc_n2_handover nas.reencode
@@ -282,6 +421,38 @@ require free5gc_n2_handover n3.gnb-teid
 require free5gc_n2_handover model.amf-accepts
 require free5gc_n2_handover model.ue-accepts
 require free5gc_n2_handover model.pdu-setup-request
+require free5gc_n2_handover nas.known
+require free5gc_n2_handover aka.autn-mac
+require free5gc_n2_handover aka.separation-bit
+require free5gc_n2_handover aka.res-star
+require free5gc_n2_handover sec.algorithms
+require free5gc_n2_handover sbi.subscription
+require free5gc_n2_handover sbi.aka.autn-mac
+require free5gc_n2_handover sbi.aka.xres-star
+require free5gc_n2_handover sbi.aka.kausf
+require free5gc_n2_handover sbi.aka.hxres-star
+require free5gc_n2_handover nas.same-challenge
+require free5gc_n2_handover sbi.aka.res-star
+require free5gc_n2_handover sbi.aka.kseaf
+require free5gc_n2_handover sbi.n1-forwarded
+require free5gc_n2_handover n4.decode
+require free5gc_n2_handover n4.reencode
+require free5gc_n2_handover n4.ie-reencode
+require free5gc_n2_handover n4.ie-typed
+require free5gc_n2_handover ue-ip.nas-pfcp
+require free5gc_n2_handover model.ue-aka
+require free5gc_n2_handover model.amf-aka
+require free5gc_n2_handover model.amf-smc
+require free5gc_n2_handover model.ue-smc
+require free5gc_n2_handover model.reg-ie
+require free5gc_n2_handover model.reg-complete
+require free5gc_n2_handover model.sm-accept
+require free5gc_n2_handover model.cu-ie
+require free5gc_n2_handover model.pdu-setup-response
+require free5gc_n2_handover model.cu-network
+require free5gc_n2_handover model.smf-accept
+require free5gc_n2_handover model.smf-release
+
 require free5gc_xn_handover nas.decode
 require free5gc_xn_handover ngap.ie-structure
 require free5gc_xn_handover ngap.nh
@@ -294,6 +465,51 @@ require free5gc_xn_handover sbi.n2-delivered
 require free5gc_xn_handover sbi.n2-forwarded
 require free5gc_xn_handover n3.gnb-teid
 require free5gc_xn_handover model.pdu-setup-request
+require free5gc_xn_handover nas.reencode
+require free5gc_xn_handover nas.known
+require free5gc_xn_handover aka.autn-mac
+require free5gc_xn_handover aka.separation-bit
+require free5gc_xn_handover aka.res-star
+require free5gc_xn_handover sec.algorithms
+require free5gc_xn_handover sec.mac
+require free5gc_xn_handover sec.ciphered
+require free5gc_xn_handover ngap.ie-reencode
+require free5gc_xn_handover ngap.message-reencode
+require free5gc_xn_handover ngap.pdu-reencode
+require free5gc_xn_handover sbi.subscription
+require free5gc_xn_handover sbi.aka.autn-mac
+require free5gc_xn_handover sbi.aka.xres-star
+require free5gc_xn_handover sbi.aka.kausf
+require free5gc_xn_handover sbi.aka.hxres-star
+require free5gc_xn_handover nas.same-challenge
+require free5gc_xn_handover sbi.aka.res-star
+require free5gc_xn_handover sbi.aka.kseaf
+require free5gc_xn_handover ngap.kgnb
+require free5gc_xn_handover machine.ics-accepted
+require free5gc_xn_handover machine.response
+require free5gc_xn_handover sbi.n1-forwarded
+require free5gc_xn_handover n4.decode
+require free5gc_xn_handover n4.reencode
+require free5gc_xn_handover n4.ie-reencode
+require free5gc_xn_handover n4.ie-typed
+require free5gc_xn_handover ue-ip.nas-pfcp
+require free5gc_xn_handover n3.upf-teid
+require free5gc_xn_handover sbi.n1-delivered
+require free5gc_xn_handover model.amf-accepts
+require free5gc_xn_handover model.ue-accepts
+require free5gc_xn_handover model.ue-aka
+require free5gc_xn_handover model.amf-aka
+require free5gc_xn_handover model.amf-smc
+require free5gc_xn_handover model.ue-smc
+require free5gc_xn_handover model.reg-ie
+require free5gc_xn_handover model.reg-complete
+require free5gc_xn_handover model.sm-accept
+require free5gc_xn_handover model.cu-ie
+require free5gc_xn_handover model.pdu-setup-response
+require free5gc_xn_handover model.cu-network
+require free5gc_xn_handover model.smf-accept
+require free5gc_xn_handover model.smf-release
+
 require free5gc_service_request nas.decode
 require free5gc_service_request sec.mac
 require free5gc_service_request sec.ciphered
@@ -308,3 +524,46 @@ require free5gc_service_request n3.upf-teid
 require free5gc_service_request n3.gnb-teid
 require free5gc_service_request nas.s-tmsi
 require free5gc_service_request model.pdu-setup-request
+require free5gc_service_request nas.reencode
+require free5gc_service_request nas.known
+require free5gc_service_request aka.autn-mac
+require free5gc_service_request aka.separation-bit
+require free5gc_service_request aka.res-star
+require free5gc_service_request sec.algorithms
+require free5gc_service_request sec.container-ciphered
+require free5gc_service_request ngap.ie-reencode
+require free5gc_service_request ngap.message-reencode
+require free5gc_service_request ngap.pdu-reencode
+require free5gc_service_request sbi.subscription
+require free5gc_service_request sbi.aka.autn-mac
+require free5gc_service_request sbi.aka.xres-star
+require free5gc_service_request sbi.aka.kausf
+require free5gc_service_request sbi.aka.hxres-star
+require free5gc_service_request nas.same-challenge
+require free5gc_service_request sbi.aka.res-star
+require free5gc_service_request sbi.aka.kseaf
+require free5gc_service_request ngap.security-capability
+require free5gc_service_request sbi.n1-forwarded
+require free5gc_service_request n4.decode
+require free5gc_service_request n4.reencode
+require free5gc_service_request n4.ie-reencode
+require free5gc_service_request n4.ie-typed
+require free5gc_service_request ue-ip.nas-pfcp
+require free5gc_service_request sbi.n2-delivered
+require free5gc_service_request sbi.n1-delivered
+require free5gc_service_request sbi.n2-forwarded
+require free5gc_service_request ngap.s-nssai
+require free5gc_service_request model.amf-accepts
+require free5gc_service_request model.ue-accepts
+require free5gc_service_request model.ue-aka
+require free5gc_service_request model.amf-aka
+require free5gc_service_request model.amf-smc
+require free5gc_service_request model.ue-smc
+require free5gc_service_request model.reg-ie
+require free5gc_service_request model.reg-complete
+require free5gc_service_request model.sm-accept
+require free5gc_service_request model.cu-ie
+require free5gc_service_request model.pdu-setup-response
+require free5gc_service_request model.cu-network
+require free5gc_service_request model.smf-accept
+require free5gc_service_request model.smf-release

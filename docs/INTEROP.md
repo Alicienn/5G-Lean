@@ -114,6 +114,7 @@ incorrect", offending IE QER ID).
 | NG RESET ACKNOWLEDGE could carry an empty connection list | The list is left out |
 | The harness did not know the IEs written as `OCTET STRING (CONTAINING ...)` and would have reported a capture that holds one | `ieType` |
 | The harness read the 5G-S-TMSI of SERVICE REQUEST at the wrong position, so the comparison with the 5G-GUTI had never run | `InteropHarness/Replay.lean`; the captures now require the rule |
+| Many rules passed on a capture without being required by `expected.txt` (254 pairs of capture and rule), so they could have stopped running unnoticed, as the one above | All are listed, and the replay fails on a passing rule that is not (`InteropHarness/Main.lean`). Rules that only report failures are not covered by this |
 | The capture extractor took the ICMP errors that quote a GTP-U or PFCP datagram for messages of the protocol | `extract_trace.py` |
 | The harness kept one UE context machine per RAN UE NGAP ID, so two gNBs shared it | One per node and ID |
 | The harness expected every UPF tunnel to be allocated by the UPF and did not read the F-TEIDs that the SMF of free5GC allocates in the PDI (TS 29.244 5.5) | `InteropHarness/Replay.lean`; a mutation checks that a wrong tunnel is still reported |
