@@ -6890,6 +6890,33 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: The literal disjunction.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.hopsLeft`
+
+## AMB-2455407
+
+- **TS / clause**: TS 24.554 clause 7.2.2.5
+- **Issue**: A relay that has reached the maximum number of retransmissions "may send" a reject "with the appropriate PC5 signalling protocol cause value", and the next sentence requires cause #20 with the failure cause #13 received from the target end UE.
+- **Interpretation chosen**: Cause #20 with the received failure cause; only the sending is optional.
+- **Alternatives**: a cause chosen freely by the relay.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.relayedRejectAfterRetries`
+
+## AMB-2455408
+
+- **TS / clause**: TS 24.554 clause 7.2.6.5.1
+- **Issue**: The release request is retransmitted on T5087 expiry if its cause "was not #4 ... or not #5", a disjunction that is always true.
+- **Interpretation chosen**: Retransmit when the cause is neither #4 nor #5, the complement of the previous sentence.
+- **Alternatives**: none that makes the two sentences consistent.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.onT5087`
+
+## AMB-2455409
+
+- **TS / clause**: TS 24.554 clauses 7.2.10.3 and 7.2.10.5
+- **Issue**: The target checks that its UE signalling security policy was not altered in the SECURITY MODE COMMAND, but no cause value is given for an altered policy.
+- **Interpretation chosen**: #8 "UE security capabilities mismatch", as for altered security capabilities.
+- **Alternatives**: #10 "UE PC5 unicast signalling security policy mismatch" or #111.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.checkCommand`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
