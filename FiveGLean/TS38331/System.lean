@@ -121,30 +121,44 @@ theorem initiateReestablishment_bearerSec (cfg : Config) (s : UE) (c : Reestabli
     (h : BearerSec s) : BearerSec (initiateReestablishment cfg s c).1 := by
   simpa [BearerSec, initiateReestablishment] using h
 
-theorem mcgFailure_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentCause)
-    (h : BearerSec s) : BearerSec (mcgFailure cfg ctx s c).1 := by
+/-- Whatever the state, a failure of the MCG leaves the UE either in
+`RRC_IDLE` or with AS security activated. -/
+theorem mcgFailure_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentCause) :
+    BearerSec (mcgFailure cfg ctx s c).1 := by
   unfold mcgFailure
   split
   · rw [goIdle_fst]; exact bearerSec_default
   · split
     · rw [goIdle_fst]; exact bearerSec_default
-    · exact initiateReestablishment_bearerSec cfg s c h
+    · next h _ =>
+      intro hs
+      simp only [initiateReestablishment] at hs
+      simp [hs] at h
+
+theorem radioLinkFailure_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE)
+    (h : BearerSec s) : BearerSec (radioLinkFailure cfg ctx s).1 := by
+  unfold radioLinkFailure
+  split
+  · exact h
+  · split
+    · split
+      · exact h
+      · exact mcgFailure_bearerSec cfg ctx s _
+    · exact mcgFailure_bearerSec cfg ctx s _
 
 theorem initiateResume_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64)
-    (cause : Fin 16) (u b : Bool) (h : BearerSec s) :
-    BearerSec (initiateResume cfg ctx s cat cause u b).1 := by
+    (cause : Fin 16) (u : Bool) (tr : ResumeTrigger) (sdt : Option (Fin 9)) (h : BearerSec s) :
+    BearerSec (initiateResume cfg ctx s cat cause u tr sdt).1 := by
   unfold initiateResume
   split
-  · split
-    · exact h
-    · exact h
+  · split <;> exact h
   · exact h
 
 theorem onIntegrityFailure_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE)
     (h : BearerSec s) : BearerSec (onIntegrityFailure cfg ctx s).1 := by
   unfold onIntegrityFailure
   split
-  · exact mcgFailure_bearerSec cfg ctx s _ h
+  · exact mcgFailure_bearerSec cfg ctx s _
   · split
     · rw [goIdle_fst]; exact bearerSec_default
     · exact h
@@ -161,16 +175,19 @@ theorem onInput_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input)
     (hwf : InputWf (.input i)) (h : BearerSec s) : BearerSec (onInput cfg ctx s i).1 := by
   cases i with
   | upper r =>
-    cases r <;> simp only [onInput] <;> (try split) <;> (try split) <;>
+    cases r <;> simp only [onInput] <;> (repeat' split) <;>
       first
         | exact h
-        | exact initiateResume_bearerSec cfg ctx s _ _ _ _ h
+        | exact initiateResume_bearerSec cfg ctx s _ _ _ _ _ h
+        | (rw [goIdle_fst]; exact bearerSec_default)
         | simpa [BearerSec] using h
   | lower l =>
-    cases l <;> simp only [onInput] <;> (try split) <;> (try split) <;>
+    cases l <;> simp only [onInput] <;> (repeat' split) <;>
       first
         | exact h
-        | exact mcgFailure_bearerSec cfg ctx s _ h
+        | exact mcgFailure_bearerSec cfg ctx s _
+        | exact radioLinkFailure_bearerSec cfg ctx s h
+        | exact initiateResume_bearerSec cfg ctx s _ _ _ _ _ h
         | exact onIntegrityFailure_bearerSec cfg ctx s h
         | (rw [goIdle_fst]; exact bearerSec_default)
         | simpa [BearerSec] using h
@@ -209,7 +226,7 @@ theorem onInput_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input)
           · next hp1 hp2 =>
             simp only [onRrcReconfiguration]
             split
-            · exact mcgFailure_bearerSec cfg ctx s _ h
+            · exact mcgFailure_bearerSec cfg ctx s _
             · intro hsec
               simp only at hsec
               have hprot : prot = false := by
@@ -257,12 +274,12 @@ theorem onInput_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input)
 
 theorem onExpiry_bearerSec (cfg : Config) (ctx : TCtx T) (s : UE) (t : T)
     (h : BearerSec s) : BearerSec (onExpiry cfg ctx s t).1 := by
-  cases t <;> simp only [onExpiry] <;> (try split) <;>
+  cases t <;> simp only [onExpiry] <;> (repeat' split) <;>
     first
       | exact h
-      | exact mcgFailure_bearerSec cfg ctx s _ h
-      | exact initiateReestablishment_bearerSec cfg s _ h
-      | exact initiateResume_bearerSec cfg ctx s _ _ _ _ h
+      | exact mcgFailure_bearerSec cfg ctx _ _
+      | exact radioLinkFailure_bearerSec cfg ctx s h
+      | exact initiateResume_bearerSec cfg ctx s _ _ _ _ _ h
       | (rw [goIdle_fst]; exact bearerSec_default)
       | simpa [BearerSec] using h
 
@@ -396,7 +413,11 @@ theorem ue_reconfigure (cfg : Config) (ord : ExpiryOrder T) (a : TState UE T)
     (rb : RadioBearerConfig) (sync : Option (Fin 8)) (hr : a.st.rrc = .connected)
     (hp : a.st.proc = .none) (hs : a.st.security = true) (hf : a.st.firstAfterReest = false) :
     let r := (uePeer cfg ord).step (a, true) (.inl ⟨.rrcReconfiguration rb sync, true⟩)
-    r.1.1.st = { a.st with bearers := a.st.bearers.apply rb } ∧ r.1.2 = true ∧
+    r.1.1.st = { a.st with
+        bearers := a.st.bearers.apply rb
+        sourceBearers :=
+          if sync.isSome then a.st.sourceBearers <|> some a.st.bearers
+          else a.st.sourceBearers } ∧ r.1.2 = true ∧
       r.2 = [.inl .rrcReconfigurationComplete] := by
   simp [uePeer, ueInput, ueM, TimedMachine.toMachine, TimedMachine.handleEvent,
     TimedMachine.react, ueMachine, handle, onInput, hr, hp, hs, hf, withProtection,
