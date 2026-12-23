@@ -27,6 +27,7 @@ def pTmsiSignature : IeDef := { type := 112, layout := [tailOctets] }
 def hopCounter : IeDef := { type := 113, layout := [uint 1] }
 
 /-- UE Time Zone (clause 8.44): time zone octet and daylight saving adjustment. -/
+@[req "REQ-29274-8.44-001"]
 def ueTimeZone : IeDef :=
   { type := 114, layout := [uint 1, flags 0x03], valid := fun v => decide (numAt v 1 < 3) }
 
@@ -43,7 +44,6 @@ def guti : IeDef := { type := 117, layout := [octets 3, uint 2, uint 1, uint 4] 
 
 /-- F-Container (clause 8.48): container type and the container copied from the
 RAN protocol. -/
-@[req "REQ-29274-8.48-001" "REQ-29274-8.48-008"]
 def fContainer : IeDef :=
   { type := 118, layout := [flags 0x0F, tailOctets],
     valid := fun v => decide (0 < numAt v 0) && decide (numAt v 0 ≤ 6) }
@@ -54,7 +54,6 @@ inductive ContainerType where
   deriving DecidableEq, Repr
 
 /-- Wire value of a container type. -/
-@[req "REQ-29274-8.48-002" "REQ-29274-8.48-006" "REQ-29274-8.48-007" "REQ-29274-8.48-009"]
 def ContainerType.code : ContainerType → Nat
   | .utran => 1 | .bss => 2 | .eUtran => 3 | .nbifom => 4 | .enDc => 5 | .interSystemSon => 6
 
@@ -68,7 +67,7 @@ def bssContainerLayout : Layout :=
    (sized 1).ifBit 0 4]
 
 /-- The presence of each BSS container parameter follows its flag. -/
-@[req "REQ-29274-8.48-014" "REQ-29274-8.48-015" "REQ-29274-8.48-016"]
+@[req "REQ-29274-8.48-014"]
 theorem bssContainer_presence (vs : Env) (h : wfFrom [] bssContainerLayout vs = true) :
     (vs[1]?).map Option.isSome = some (bitAt (vs.take 1) 0 1) := by
   match vs, h with
@@ -82,9 +81,25 @@ theorem bssContainer_presence (vs : Env) (h : wfFrom [] bssContainerLayout vs = 
   | [_, _, _], h => simp [bssContainerLayout, wfFrom] at h
   | _ :: _ :: _ :: _ :: _ :: _, h => simp [bssContainerLayout, wfFrom] at h
 
+/-- Octet `b` (Radio Priority and SAPI) is present exactly when the RP or SAPI
+flag is set. -/
+@[req "REQ-29274-8.48-015" "REQ-29274-8.48-016"]
+theorem bssContainer_secondOctet (vs : Env) (h : wfFrom [] bssContainerLayout vs = true) :
+    (vs[2]?).map Option.isSome = some (bitAt (vs.take 1) 0 2 || bitAt (vs.take 1) 0 3) := by
+  match vs, h with
+  | [a, b, c, d], h =>
+    have := FiveGLean.TS29244.Ie.wfFrom_isSome bssContainerLayout [] [a, b, c, d] h 2
+      ((uint 1).when (fun v => bitAt v 0 2 || bitAt v 0 3)) c (by rfl) (by rfl)
+    simp [this, Slot.when, bitAt, numAt]
+  | [], h => simp [bssContainerLayout, wfFrom] at h
+  | [_], h => simp [bssContainerLayout, wfFrom] at h
+  | [_, _], h => simp [bssContainerLayout, wfFrom] at h
+  | [_, _, _], h => simp [bssContainerLayout, wfFrom] at h
+  | _ :: _ :: _ :: _ :: _ :: _, h => simp [bssContainerLayout, wfFrom] at h
+
 /-- F-Cause (clause 8.49): the cause type, then the RANAP (two octets), BSSGP or
 S1-AP cause value. The instance says which protocol the cause comes from. -/
-@[req "REQ-29274-8.49-001" "REQ-29274-8.49-002" "REQ-29274-8.49-008"]
+@[req "REQ-29274-8.49-002"]
 def fCause : IeDef := { type := 119, layout := [flags 0x0F, tailOctets] }
 
 /-- Protocol of an F-Cause field. -/
@@ -109,13 +124,13 @@ def fCauseType? (k : FCauseKind) (typeNibble : Nat) : Option Nat :=
   | _ => none
 
 /-- PLMN ID (clause 8.50), in the S1-AP digit order. -/
-@[req "REQ-29274-8.50-001" "REQ-29274-8.50-002" "REQ-29274-8.50-003"]
+@[req "REQ-29274-8.50-001"]
 def plmnId : IeDef := { type := 120, layout := [octets 3] }
 
 /-- Target Identification (clause 8.51): the target type selects the layout of
 the target identity (RNC, macro or home eNodeB, cell, gNodeB, ng-eNodeB,
 en-gNB). -/
-@[req "REQ-29274-8.51.2-001" "REQ-29274-8.51.2-003"]
+@[req "REQ-29274-8.51.2-001" "REQ-29274-8.51.2-003" "REQ-29274-8.51.2-006" "REQ-29274-8.51.3-002"]
 def targetIdentification : IeDef :=
   let t (v : Env) := numAt v 0
   let isPlmnType (v : Env) := t v != 2 && decide (t v < 9)
@@ -150,15 +165,13 @@ def gnbIdValid (octet9 id : Nat) : Bool :=
   decide (22 ≤ gnbIdLength octet9) && decide (gnbIdLength octet9 ≤ 32) &&
     decide (id < 2 ^ gnbIdLength octet9)
 
-/-- The default RAC when the target RNC-ID has none, ignored by the MME. -/
-@[req "REQ-29274-8.51.2-004" "REQ-29274-8.51.2-005"]
-def defaultRac : Nat := 0xFF
-
 /-- Packet Flow ID (clause 8.53). -/
+@[req "REQ-29274-8.53-001"]
 def packetFlowId : IeDef := { type := 123, layout := [flags 0x0F, tailOctets] }
 
 /-- RAB Context (clause 8.54): indication flags and NSAPI, then GTP-U and PDCP
 sequence numbers. -/
+@[req "REQ-29274-8.54-001" "REQ-29274-8.54-003"]
 def rabContext : IeDef := { type := 124, layout := [flags, uint 2, uint 2, uint 2, uint 2] }
 
 /-- Sequence numbers not received from the source RNC are flagged and set to
@@ -172,14 +185,13 @@ def sourceRncPdcpContextInfo : IeDef := { type := 125, layout := [tailOctets] }
 def portNumber : IeDef := { type := 126, layout := [uint 2] }
 
 /-- APN Restriction (clause 8.57). -/
-@[req "REQ-29274-8.57-001"]
 def apnRestriction : IeDef := { type := 127, layout := [uint 1] }
 
 /-- Selection Mode (clause 8.58); the value 3 is read as 2. -/
-@[req "REQ-29274-8.58-001"]
 def selectionMode : IeDef := { type := 128, layout := [flags 0x03] }
 
 /-- Selection mode after the "shall not be sent" value is mapped. -/
+@[req "REQ-29274-8.58-001"]
 def selectionModeValue (v : Nat) : Nat := if v % 4 = 3 then 2 else v % 4
 
 /-- Source Identification (clause 8.59): target cell identity, source type and
@@ -259,12 +271,14 @@ def rfspIndex : IeDef :=
 
 /-- User CSG Information (clause 8.75): PLMN, CSG identity, access mode and
 membership flags. -/
+@[req "REQ-29274-8.75-001"]
 def userCsgInformation : IeDef := { type := 145, layout := [octets 3, uint 4, flags 0xC3] }
 
 /-- CSG Information Reporting Action (clause 8.76). -/
 def csgInformationReportingAction : IeDef := { type := 146, layout := [flags 0x07] }
 
 /-- CSG ID (clause 8.78), 27 bits. -/
+@[req "REQ-29274-8.78-001"]
 def csgId : IeDef :=
   { type := 147, layout := [uint 4], valid := fun v => decide (numAt v 0 < 2 ^ 27) }
 

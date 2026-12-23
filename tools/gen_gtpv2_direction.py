@@ -20,11 +20,22 @@ sys.path.insert(0, str(ROOT / "tools"))
 import gen_gtpv2_tables as tables  # noqa: E402
 IFACE = r"(?:S\d+[abc]?|N26|Sm|Sn)"
 IFACES = rf"{IFACE}(?:\s*(?:/|,|and|or)\s*{IFACE})*"
-NODE = r"(?:MME|S4-SGSN|SGSN|SGW|PGW|ePDG|TWAN|AMF|MBMS GW)(?:\([a-z]\))?(?:\s*(?:/|or)\s*(?:the )?(?:MME|S4-SGSN|S4 SGSN|SGSN|SGW|PGW|ePDG|TWAN|AMF))*"
+NODE = r"(?:MME|S4-SGSN|SGSN|SGW|PGW|ePDG|TWAN|AMF|MBMS GW)(?:\([a-z]\))?(?:\s*(?:/|or)\s*(?:to )?(?:the |a |an )?(?:MME|S4-SGSN|S4 SGSN|SGSN|SGW|PGW|ePDG|TWAN|AMF))*"
 DET = r"(?:a |an |the )?"
-LEG = re.compile(rf"(?:on|over) {DET}(?P<i>{IFACES}) interfaces?,? by {DET}(?P<a>{NODE}) to {DET}(?P<b>{NODE})")
+LEG = re.compile(rf"(?:on|over|and) {DET}(?P<i>{IFACES})(?: interfaces?)?,? by {DET}(?P<a>{NODE}) to {DET}(?P<b>{NODE})")
 # "by the A to the B on the X interface"
 LEG2 = re.compile(rf"by {DET}(?P<a>{NODE}) to {DET}(?P<b>{NODE}) on {DET}(?P<i>{IFACES}) interface")
+
+# Sentences whose statement the legs do not express: they are conditional, they
+# are about one information element and not the message, or a node premise
+# restricts them. Their legs are kept as data without a requirement link.
+NOT_LINKED = {
+    "REQ-29274-7.2.1-194", "REQ-29274-7.2.1-195", "REQ-29274-7.2.1-196", "REQ-29274-7.2.1-197",
+    "REQ-29274-7.2.7-051", "REQ-29274-7.2.7-052", "REQ-29274-7.2.9.1-002",
+    "REQ-29274-7.2.9.2-008", "REQ-29274-7.2.9.2-009", "REQ-29274-7.2.9.2-012",
+    "REQ-29274-7.2.15-021", "REQ-29274-7.4.3-002", "REQ-29274-7.4.4-002",
+    "REQ-29274-7.2.11.1-006",
+}
 
 
 def registry():
@@ -77,8 +88,8 @@ def main():
                     ifs = split(leg["i"], r"/|,|\band\b|\bor\b")
                     a = split(leg["a"], r"/|\bor\b")
                     b = split(leg["b"], r"/|\bor\b")
-                    a = [re.sub(r"^the |\([a-z]\)$", "", x) for x in a]
-                    b = [re.sub(r"^the |\([a-z]\)$", "", x) for x in b]
+                    a = [re.sub(r"^(?:to )?(?:the |a |an )?|\([a-z]\)$", "", x) for x in a]
+                    b = [re.sub(r"^(?:to )?(?:the |a |an )?|\([a-z]\)$", "", x) for x in b]
                     legs.append((ifs, a, b))
             if legs:
                 found.setdefault(msg, []).append((rid, legs))
@@ -103,7 +114,9 @@ def main():
             body = ",\n    ".join(
                 "{ interfaces := %s, senders := %s, receivers := %s }"
                 % (lean_list(i), lean_list(a), lean_list(b)) for i, a, b in legs)
-            out += [f'@[req "{rid}"]', f"def {sub} : List Leg :=", f"  [{body}]", ""]
+            if rid not in NOT_LINKED:
+                out.append(f'@[req "{rid}"]')
+            out += [f"def {sub} : List Leg :=", f"  [{body}]", ""]
         out += [f"/-- Legs of the {name}. -/", f"def {ident}Legs : List Leg :=",
                 "  " + " ++ ".join(parts), ""]
         by_code.append((code, ident))

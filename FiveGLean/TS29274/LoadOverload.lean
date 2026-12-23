@@ -157,7 +157,7 @@ structure Loss where
 
 /-- Offer one initial message with a reduction of `m` percent; `true` means
 it is discarded. -/
-@[req "REQ-29274-12.3.9.1-002" "REQ-29274-12.3.9.1-007" "REQ-29274-12.3.9.2.1-002"]
+@[req "REQ-29274-12.3.9.1-002" "REQ-29274-12.3.9.1-007"]
 def Loss.offer (s : Loss) (m : Nat) : Loss × Bool :=
   if 100 ≤ s.acc + m then
     ({ acc := s.acc + m - 100, seen := s.seen + 1, dropped := s.dropped + 1 }, true)
@@ -180,14 +180,10 @@ theorem Loss.run_invariant (m n : Nat) (h : m ≤ 100) :
 
 /-- With a reduction of `m` percent, exactly the floor of `m` percent of the
 offered messages is discarded. -/
-@[req "REQ-29274-12.3.9.2.1-001" "REQ-29274-12.3.9.2.1-003"]
+@[req "REQ-29274-12.3.9.2.1-003"]
 theorem Loss.run_dropped (m n : Nat) (h : m ≤ 100) : (Loss.run m n).dropped = n * m / 100 := by
   obtain ⟨_, h2, h3⟩ := Loss.run_invariant m n h
   omega
-
-/-- Triggered and triggered reply messages are not throttled. -/
-@[req "REQ-29274-12.3.9.1-003" "REQ-29274-12.3.9.1-004"]
-def mayThrottle (initial : Bool) : Bool := initial
 
 /-- A piggybacked initial message is throttled like any other: the response is
 then sent alone. -/
@@ -203,15 +199,22 @@ inductive Category where
   deriving DecidableEq, Repr
 
 /-- Rank: a higher rank is throttled in preference. -/
-@[req "REQ-29274-12.3.9.3.2-003" "REQ-29274-12.3.9.3.2-006" "REQ-29274-12.3.9.3.2-008"
-  "REQ-29274-12.3.9.3.2-013"]
+@[req "REQ-29274-12.3.9.3.2-003" "REQ-29274-12.3.9.3.2-008"]
 def Category.rank : Category → Nat
   | .mobility => 0 | .release => 1 | .miscellaneous => 2 | .newBearer => 3
 
-/-- Category of a message by its name, for the messages the clause lists. -/
+/-- Messages that have the highest priority when a UE mobility procedure sends
+them. -/
+def mobilityMessages : List String :=
+  ["Create Session Request", "Modify Bearer Request", "Modify Access Bearers Request"]
+
+/-- Category of a message by its name, for the messages the clause lists.
+`mobility` says that the message belongs to a UE mobility procedure. -/
 @[req "REQ-29274-12.3.9.3.2-009" "REQ-29274-12.3.9.3.2-010" "REQ-29274-12.3.9.3.2-017"
   "REQ-29274-12.3.9.3.2-025"]
-def category? : String → Option Category
+def category? (name : String) (mobility : Bool := false) : Option Category :=
+  if mobility && mobilityMessages.contains name then some .mobility
+  else match name with
   | "Delete Session Request" | "Delete Bearer Request" | "Delete Bearer Command"
   | "Delete Indirect Data Forwarding Tunnel Request" => some .release
   | "Release Access Bearers Request" | "Modify Bearer Request" | "Change Notification"
@@ -220,6 +223,15 @@ def category? : String → Option Category
   | "Bearer Resource Command" | "Modify Bearer Command"
   | "Create Indirect Data Forwarding Tunnel Request" => some .newBearer
   | _ => none
+
+/-- A session management message of a UE mobility procedure is in the mobility
+category. -/
+@[req "REQ-29274-12.3.9.3.2-006"]
+theorem category?_mobility (name : String) (h : mobilityMessages.contains name = true) :
+    category? name true = some .mobility := by
+  unfold category?
+  rw [h]
+  rfl
 
 /-- Priority and emergency sessions are throttled last. -/
 @[req "REQ-29274-12.3.9.3.1-001" "REQ-29274-12.3.1-007"]
@@ -235,8 +247,7 @@ theorem priority_last (c₁ c₂ : Category) : throttledBefore true c₁ false c
 
 /-- Cause of a rejection for overload: node level or APN level. The values are
 "GTP-C Entity Congestion" (120) and "APN Congestion" (113) of Table 8.4-1. -/
-@[req "REQ-29274-12.3.10.2.3-005" "REQ-29274-12.3.8-003" "REQ-29274-12.3.10.2.3-003"
-  "REQ-29274-12.3.13-001"]
+@[req "REQ-29274-12.3.8-003" "REQ-29274-12.3.10.2.3-005"]
 def overloadCause (apnLevel : Bool) : Nat := if apnLevel then 113 else 120
 
 /-- Message Priority of a triggered or triggered reply message: that of the
@@ -250,10 +261,6 @@ highest priority ARP, the lowest value. -/
 @[req "REQ-29274-12.3.9.3.4-005"]
 def bearerSetPriority (default : Nat) (arps : List Nat) : Nat := arps.min?.getD default
 
-/-- A node enforces the reduction for its direct peers and for remote nodes on
-its own messages; an intermediate node does not enforce it again. -/
-@[req "REQ-29274-12.3.10.3-001" "REQ-29274-12.3.10.4.1-001" "REQ-29274-12.3.10.4.1-002"]
-def enforces (source : Bool) : Bool := source
 
 #guard (Loss.run 10 100).dropped = 10
 #guard forApn true [⟨1, 50, []⟩, ⟨1, 80, ["ims"]⟩] "ims" = [⟨1, 80, ["ims"]⟩]

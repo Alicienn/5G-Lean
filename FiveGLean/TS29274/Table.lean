@@ -18,7 +18,6 @@ namespace FiveGLean.TS29274
 open FiveGLean.Core FiveGLean.Spec
 
 /-- Presence requirement column "P" (clause 6.1.1). -/
-@[req "REQ-29274-6.1.1-003" "REQ-29274-6.1.1-006" "REQ-29274-6.1.1-009"]
 inductive Presence where
   | mandatory | conditional | conditionalOptional | optional
   deriving DecidableEq, Repr
@@ -79,7 +78,7 @@ def Table.expects (t : Table) (ie : Ie) : Bool := t.any (·.matches ie)
 
 /-- Keep the IEs the table expects: unknown types and unexpected instances are
 silently discarded. -/
-@[req "REQ-29274-7.7.1-005" "REQ-29274-7.7.9-001" "REQ-29274-7.7.9-002" "REQ-29274-7.7.9-003"]
+@[req "REQ-29274-7.7.1-005" "REQ-29274-7.7.9-002" "REQ-29274-7.7.9-003"]
 def Table.filterExpected (t : Table) (ies : List Ie) : List Ie := ies.filter t.expects
 
 /-- A repeated IE that the table does not allow to repeat counts only once, at
@@ -100,12 +99,11 @@ def minimumLength (type : Nat) : Nat :=
   | none => 0
 
 /-- A fixed or extendable IE shorter than its fixed octets is erroneous. -/
-@[req "REQ-29274-7.7.7-003" "REQ-29274-7.7.7-005"]
 def Ie.lengthOk (ie : Ie) : Bool := decide (minimumLength ie.type ≤ ie.content.length)
 
 /-- Extra octets of a fixed length IE are discarded. Extendable IEs keep theirs
 for their decoder, which ignores unknown trailing octets. -/
-@[req "REQ-29274-7.7.7-002" "REQ-29274-7.7.7-004" "REQ-29274-8.1-004"]
+@[req "REQ-29274-7.7.7-002"]
 def Ie.trim (ie : Ie) : Ie :=
   match ieType? ie.type with
   | some r =>
@@ -130,8 +128,7 @@ def Table.mustReport (t : Table) (rc : Receiver) (ie : Ie) : Bool :=
 /-- IE level checks in decreasing priority: missing mandatory IE, missing
 conditional IE, invalid length, semantically incorrect value. Erroneous IEs
 that need no report are treated as absent. -/
-@[req "REQ-29274-7.7.1-010" "REQ-29274-7.7.6-001" "REQ-29274-7.7.6-007"
-  "REQ-29274-7.7.6-008"]
+@[req "REQ-29274-7.7.6-001" "REQ-29274-7.7.6-007" "REQ-29274-7.7.6-008" "REQ-29274-7.7.7-003"]
 def Table.check (t : Table) (rc : Receiver) (received : List Ie) : Checked :=
   let ies := t.dropRepeats (t.filterExpected received) []
   let good := (ies.filter fun ie => ie.lengthOk && rc.valid ie).map Ie.trim
@@ -150,13 +147,11 @@ def Table.check (t : Table) (rc : Receiver) (received : List Ie) : Checked :=
         | none => { ies := good }
 
 /-- The Cause IE of the rejecting response, naming the offending IE. -/
-@[req "REQ-29274-6.1.1-002" "REQ-29274-7.7.6-002" "REQ-29274-7.7.7-001"
-  "REQ-29274-7.7.8-004"]
+@[req "REQ-29274-6.1.1-002" "REQ-29274-7.7.8-004" "REQ-29274-8.4-010"]
 def Checked.rejectCause (c : Checked) : Option Cause :=
   c.error.map fun (value, offending) => { value, offending := some offending }
 
 /-- An absent optional IE never causes an error. -/
-@[req "REQ-29274-7.7.6-013" "REQ-29274-6.1.1-007"]
 theorem Table.missing_optional_ignored (t : Table) (rc : Receiver)
     (h : ∀ r ∈ t, r.presence = .optional ∨ r.presence = .conditionalOptional) :
     (t.check rc []).error = none := by

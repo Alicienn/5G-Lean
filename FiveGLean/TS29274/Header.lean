@@ -17,7 +17,6 @@ namespace FiveGLean.TS29274
 open FiveGLean.Core FiveGLean.Spec FiveGLean.TS29244
 
 /-- GTPv2-C protocol version (clause 5.5.1). -/
-@[req "REQ-29274-5.5.1-003"]
 def version : Nat := 2
 
 /-- Header fields. `teid = none` means T = 0. -/
@@ -32,7 +31,6 @@ structure Header where
   deriving DecidableEq, Repr
 
 /-- Field widths. The MP flag exists only in the format carrying a TEID. -/
-@[req "REQ-29274-5.5.1-027"]
 def Header.wf (h : Header) : Bool :=
   decide (h.msgType < 256) && decide (h.seq < 2 ^ 24) &&
     (match h.teid with | none => h.priority.isNone | some t => decide (t < 2 ^ 32)) &&
@@ -40,7 +38,7 @@ def Header.wf (h : Header) : Bool :=
 
 /-- Octet 1: version in bits 8 to 6, P in bit 5, T in bit 4, MP in bit 3,
 spare bits 2 and 1 sent as zero. -/
-@[req "REQ-29274-5.1-004" "REQ-29274-5.1-005" "REQ-29274-5.1-006" "REQ-29274-5.5.1-002"]
+@[req "REQ-29274-5.1-004" "REQ-29274-5.1-005" "REQ-29274-5.1-006" "REQ-29274-5.5.1-003"]
 def Header.firstOctet (h : Header) : Nat :=
   version * 32 + (if h.piggyback then 16 else 0) + (if h.teid.isSome then 8 else 0) +
     (if h.priority.isSome then 4 else 0)
@@ -50,7 +48,6 @@ theorem Header.firstOctet_lt (h : Header) : h.firstOctet < 256 := by
   cases h.piggyback <;> cases h.teid <;> cases h.priority <;> simp
 
 /-- The flags are recovered from octet 1 and the spare bits are zero. -/
-@[req "REQ-29274-5.1-003" "REQ-29274-5.1-007" "REQ-29274-5.5.1-015" "REQ-29274-5.5.1-016"]
 theorem Header.firstOctet_bits (h : Header) :
     h.firstOctet / 32 = 2 ∧ (h.firstOctet / 16 % 2 = 1 ↔ h.piggyback = true) ∧
       (h.firstOctet / 8 % 2 = 1 ↔ h.teid.isSome = true) ∧
@@ -62,14 +59,13 @@ theorem Header.firstOctet_bits (h : Header) :
 def Header.tailLength (h : Header) : Nat := if h.teid.isSome then 8 else 4
 
 /-- Encode with a given Message Length field. -/
-@[req "REQ-29274-5.1-002" "REQ-29274-5.3-001" "REQ-29274-5.4-001" "REQ-29274-5.5.1-013"]
+@[req "REQ-29274-5.1-002" "REQ-29274-5.5.1-012" "REQ-29274-5.5.1-013"]
 def Header.encode (h : Header) (len : Nat) : List UInt8 :=
   [Bytes.octet h.firstOctet, Bytes.octet h.msgType] ++ Bytes.beEncode 2 len ++
     (match h.teid with | none => [] | some t => Bytes.beEncode 4 t) ++
     Bytes.beEncode 3 h.seq ++ [Bytes.octet (h.priority.getD 0 * 16)]
 
 /-- The header is a multiple of four octets. -/
-@[req "REQ-29274-5.1-001" "REQ-29274-5.5.1-012"]
 theorem Header.encode_length (h : Header) (len : Nat) :
     (h.encode len).length = 4 + h.tailLength := by
   cases e : h.teid <;> simp [Header.encode, Header.tailLength, e]
@@ -84,7 +80,7 @@ inductive HeaderError where
 
 /-- Decode a header, returning it with the Message Length field. Spare bits,
 and the priority bits when MP = 0, are ignored. -/
-@[req "REQ-29274-5.3-002" "REQ-29274-5.4-002" "REQ-29274-5.5.1-028" "REQ-29274-5.5.1-029"]
+@[req "REQ-29274-5.5.1-015"]
 def Header.decode : List UInt8 → Except HeaderError (Header × Nat × List UInt8)
   | o1 :: ty :: l1 :: l2 :: r =>
     if o1.toNat / 32 ≠ version then .error (.version (o1.toNat / 32))
@@ -160,7 +156,7 @@ def Message.wf (m : Message) : Bool :=
   m.header.wf && m.ies.all Ie.wf && decide (m.length < 65536)
 
 /-- Encode a message: the header followed by zero or more IEs. -/
-@[req "REQ-29274-5.6-001" "REQ-29274-4.3-001"]
+@[req "REQ-29274-5.6-001"]
 def Message.encode (m : Message) : List UInt8 := m.header.encode m.length ++ encodeIes m.ies
 
 /-- Why a received message is rejected. -/
