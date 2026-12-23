@@ -60,11 +60,15 @@ that disallows useful uplink. -/
 def tftForBearer (downlinkOnly : Bool) (filters : List Nat) (dropAll : Nat) : List Nat :=
   if downlinkOnly then filters ++ [dropAll] else filters
 
-/-- With PCC, the Precedence for TFT packet filter allocation orders the PCC
-rules; 5G QoS parameters may come from the PCF. -/
+/-- When a limit on the number of TFT packet filters may be hit and PCC is
+deployed, the PCF may include the Precedence for TFT packet filter allocation,
+and the SMF+PGW-C then allocates in that order. -/
 @[req "REQ-23502-4.11.1.1-003"]
-def allocationOrder (rules : List Flow) : List Flow :=
-  rules.mergeSort fun a b => decide (a.precedence ≤ b.precedence)
+def allocationOrder (restrictionPossible pccDeployed includePrecedence : Bool)
+    (tftPrecedence : Nat → Nat) (rules : List Flow) : List Flow :=
+  if restrictionPossible && pccDeployed && includePrecedence then
+    rules.mergeSort fun a b => decide (tftPrecedence a.qfi ≤ tftPrecedence b.qfi)
+  else rules
 
 /-- With UP integrity Required, the SMF may run the EBI allocation procedure only if
 the UE and the AMF support user plane integrity protection with EPS. -/

@@ -387,18 +387,21 @@ def accessCategory1Info {α : Type} (r16 legacy : Option α) : Option α := r16.
 
 /-- A list extension has one entry per entry of the base list, in the same
 order: the two are read entry by entry. -/
-@[req "REQ-38331-6.2.2-062" "REQ-38331-6.2.2-063" "REQ-38331-6.2.2-064"
-  "REQ-38331-6.2.2-066"]
+@[req "REQ-38331-6.2.2-062" "REQ-38331-6.2.2-063"]
 def parallelList {α β : Type} (base : List α) (ext : Option (List β)) :
     Option (List (α × Option β)) :=
   ListRules.paired base ext
 
-/-- The second positioning list: one synchronisation type per frequency of
-`sl-PosTxInterestedFreqList2`, in the same order. -/
-@[req "REQ-38331-6.2.2-067"]
-def secondSyncList {α : Type} (interestedFreqList2 : List Nat) (syncTypes2 : Option (List α)) :
-    Option (List (Nat × Option α)) :=
-  ListRules.paired interestedFreqList2 syncTypes2
+/-- A list of synchronisation references goes with a list of interested
+frequencies: one entry per frequency, in the same order. `none` when the numbers
+differ, also when the references are left out. This is the rule of
+`sl-TypeTxSyncList` and of both positioning lists. -/
+@[req "REQ-38331-6.2.2-064" "REQ-38331-6.2.2-066" "REQ-38331-6.2.2-067"]
+def syncList {α : Type} (interestedFreqList : List Nat) (syncTypes : List α) :
+    Option (List (Nat × α)) :=
+  if syncTypes.length = interestedFreqList.length then
+    some (interestedFreqList.zip syncTypes)
+  else none
 
 /-- Frequencies interested in gaps are among those of interest. -/
 @[req "REQ-38331-6.2.2-061" "REQ-38331-6.2.2-065"]

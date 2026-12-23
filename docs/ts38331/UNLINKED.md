@@ -159,3 +159,9 @@ each other's declarations). They are now on the right ones.
 | Sentences | Why |
 |---|---|
 | 6.3.2-299, 6.3.2-313 | the sentences bound the pathloss reference signals by `maxNrofPUCCH-PathlossReference-RSs` and `maxNrofPUSCH-PathlossReferenceRSs` (4), while the list extensions of later releases hold up to 64: the text and the ASN.1 do not agree, and the declaration compared two free numbers |
+
+## Removed by the fourth review outside clause 5
+
+| Sentences | Why |
+|---|---|
+| 10.3-001, 10.4-006, 10.5-001 | lead-ins |

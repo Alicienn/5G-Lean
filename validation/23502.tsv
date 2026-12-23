@@ -1710,3 +1710,536 @@ link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.11.6.1-003	FiveGLean.TS23502.Eps
 link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.11.6.1-004	FiveGLean.TS23502.EpsWithoutN26.forwardDuration	4f59478b48274dde	8b0c88fac652baa5	8aee0a4bc2b5026b	returns its argument; no message
 link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.11.6.3-001	FiveGLean.TS23502.EpsWithoutN26.scefAddress	cd0824415ddd0702	cd0e19e91721bee2	ed69cbbf63e548d7	if direct then some address else none
 link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.11.6.3-002	FiveGLean.TS23502.EpsWithoutN26.useHssServices	84733e11d67b922d	22e18ec4941b6796	aeed131a3cb520c7	returns its argument
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-001	FiveGLean.TS23502.Untrusted.ikeAuth	7b7ea09fff9e712b	36d9016b5f3f4778	fbf3335a00b4b5c7	⟨false, u.supportsMobike, u.hasN3iwfRoot, u.wlan && u.mps⟩
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-002	FiveGLean.TS23502.Untrusted.ikeAuth	7f9f06bf87918c5b	36d9016b5f3f4778	fbf3335a00b4b5c7	⟨false, u.supportsMobike, u.hasN3iwfRoot, u.wlan && u.mps⟩
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-003	FiveGLean.TS23502.Untrusted.ikeAuth	9c37b4ed32747f6b	36d9016b5f3f4778	fbf3335a00b4b5c7	⟨false, u.supportsMobike, u.hasN3iwfRoot, u.wlan && u.mps⟩
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-004	FiveGLean.TS23502.Untrusted.ikeAuth	9d90121f2df2ccde	36d9016b5f3f4778	fbf3335a00b4b5c7	⟨false, u.supportsMobike, u.hasN3iwfRoot, u.wlan && u.mps⟩
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-005	FiveGLean.TS23502.Untrusted.ikeAuth_mps	11fb14ea3da6f8cf	40b27e6d8e660a35	0d1e531eedb69f33	a theorem restating the definition
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-006	FiveGLean.TS23502.Untrusted.ikeResponse	17afaebf7c4b6968	b747ea00adb67f01	97a46f81caa2205b	returns two fields of its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-028	FiveGLean.TS23502.Untrusted.ikeResponse	24af7f32f0b59c2b	b747ea00adb67f01	97a46f81caa2205b	returns two fields of its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-007	FiveGLean.TS23502.Untrusted.anParameters	ef8c027ddd6c7170	fc8f0952eab8624a	3b7fee8804d0aa83	builds AN parameters only; no Registration Request
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-011	FiveGLean.TS23502.Untrusted.anParameters	3ebdc6133a8d45ed	fc8f0952eab8624a	3b7fee8804d0aa83	returns its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-008	FiveGLean.TS23502.Untrusted.dscpFor	23292dacf6920fe1	2eeeb5ac979a5424	c1a021003be58dc7	applies a mapping given as a parameter
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-015	FiveGLean.TS23502.Untrusted.dscpFor	e5f2ef0ccd8f0685	2eeeb5ac979a5424	c1a021003be58dc7	applies a mapping given as a parameter; no Message Priority
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-009	FiveGLean.TS23502.Untrusted.registrationExtras	c1c1eb8826cecb31	2fbace7d43f09963	f5647d0b065cfd17	returns its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-010	FiveGLean.TS23502.Untrusted.registrationExtras	13ce7b8970efaccd	2fbace7d43f09963	f5647d0b065cfd17	the optional inclusion is turned into an obligation
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-012	FiveGLean.TS23502.Untrusted.selectAmf	a42b7005019a359a	33941c6b864a1b01	f46b2fb469e28cc7	the AN parameters and local policy do not take part in the choice
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-013	FiveGLean.TS23502.Untrusted.selectAmf	4a48dae0974086d9	33941c6b864a1b01	f46b2fb469e28cc7	no Registration Request is forwarded
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-014	FiveGLean.TS23502.Untrusted.authenticate	e49e69738b451e39	9893b4f062513b64	805a3f1186540f33	a flag; no NAS Identity Request
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-016	FiveGLean.TS23502.Untrusted.authenticate	2b211330eb8fa00e	9893b4f062513b64	805a3f1186540f33	no AUSF is invoked
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-017	FiveGLean.TS23502.Untrusted.authenticate	00b4340df1704fae	9893b4f062513b64	805a3f1186540f33	no AUSF selection
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-018	FiveGLean.TS23502.Untrusted.authenticate	621979a6221c4759	9893b4f062513b64	805a3f1186540f33	the key derivation is replaced by an increment
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-019	FiveGLean.TS23502.Untrusted.ausfSupi	2dd9120001f65b87	f2c6c5d6c7a6e71f	690b4e717d906513	if givenSuci then some supi else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-020	FiveGLean.TS23502.Untrusted.securityModeCommand	f330a4ba40cc7f45	006372d3b4681345	2fb96c0223bb018f	no NAS Security Mode Command
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-021	FiveGLean.TS23502.Untrusted.securityModeCommand	7effb7cc803ca3ee	006372d3b4681345	2fb96c0223bb018f	the message and the EAP-Success are only an optional flag
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-022	FiveGLean.TS23502.Untrusted.securityModeCommand	ec58e9dd30ad20d5	006372d3b4681345	2fb96c0223bb018f	no forwarding
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-023	FiveGLean.TS23502.Untrusted.securityModeCommand	527e998791433bb0	006372d3b4681345	2fb96c0223bb018f	no Initial Context Setup Request
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-024	FiveGLean.TS23502.Untrusted.signallingSa	a0a2f74cf32fe564	df6dadcc5c5ff51b	90a63ce92823021b	⟨true, inner, nasIp, port, dscp⟩
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-025	FiveGLean.TS23502.Untrusted.signallingSa	1af388165384d4e2	df6dadcc5c5ff51b	90a63ce92823021b	⟨true, inner, nasIp, port, dscp⟩
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-026	FiveGLean.TS23502.Untrusted.signallingSa	2002803f614b4b8f	df6dadcc5c5ff51b	90a63ce92823021b	⟨true, inner, nasIp, port, dscp⟩
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-027	FiveGLean.TS23502.Untrusted.signallingSa	046fcc9a4a7c98f9	df6dadcc5c5ff51b	90a63ce92823021b	stores the DSCP value; no packet is marked
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-029	FiveGLean.TS23502.Untrusted.uplinkNas	a6cc74867e77d6f9	ce6c4edb06f230cb	5f0a9c3eee07de1b	addresses only; neither the SA nor TCP
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-030	FiveGLean.TS23502.Untrusted.uplinkNas	0b3972a80376feff	ce6c4edb06f230cb	5f0a9c3eee07de1b	(⟨sa.innerIp, sa.nasIp⟩, ⟨sa.nasIp, sa.innerIp⟩)
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-031	FiveGLean.TS23502.Untrusted.uplinkNas	ebd3c06c045b92c9	ce6c4edb06f230cb	5f0a9c3eee07de1b	(⟨sa.innerIp, sa.nasIp⟩, ⟨sa.nasIp, sa.innerIp⟩)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-032	FiveGLean.TS23502.Untrusted.tcpConnect	322e6ef607cbf683	c30381206d1302e4	9a9bf58e0cb8e78f	nothing states when the UE opens the connection
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-033	FiveGLean.TS23502.Untrusted.tcpConnect	e7c8fddbcffefbb9	c30381206d1302e4	9a9bf58e0cb8e78f	(sa.nasIp, sa.nasPort)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-034	FiveGLean.TS23502.Untrusted.changeN3iwf	f9768b8cce7aff3d	938ea93927354be3	a1ebbb07f542c51b	the allowed subset is given as input
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-035	FiveGLean.TS23502.Untrusted.deliverAccept	f167d6d673a168ab	ca69d3546523eb16	4d461dbb1019e05b	if saUp then (stored, none) else (none, stored)
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-036	FiveGLean.TS23502.Untrusted.triggerUePolicy	aca1fb427d9c9c48	10312e69cc4eb08c	d1f646e1fa58ac5b	!exists_ && trigger
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-037	FiveGLean.TS23502.Untrusted.triggerUePolicy	497caf4421ad485f	10312e69cc4eb08c	d1f646e1fa58ac5b	the condition of a PCF supporting slice policies is absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.2-038	FiveGLean.TS23502.Untrusted.nextN3iwf	01a00fda726dc225	2a4b76076c9dccf5	77b74426c6e212d7	no Registration Reject
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.2.2-039	FiveGLean.TS23502.Untrusted.nextN3iwf	a98eec214fb1406d	2a4b76076c9dccf5	77b74426c6e212d7	a UE that supports it and received no target keeps the old N3IWF instead of selecting again
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.2-040	FiveGLean.TS23502.Untrusted.nextN3iwf	068625d772b9f05f	2a4b76076c9dccf5	77b74426c6e212d7	(if supports then target.getD selected else stored.getD selected, stored)
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.3-001	FiveGLean.TS23502.Untrusted.emergencyIdentity	9fb9a461e2e67d0e	5b022fa4a08cf6bf	e93946c4b91e1eaf	if hasGuti then .guti else if hasSupi then .suci else .pei
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.3-002	FiveGLean.TS23502.Untrusted.emergencyIdentity	9f13a0c9f13d7630	5b022fa4a08cf6bf	e93946c4b91e1eaf	a constant empty list
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.3-003	FiveGLean.TS23502.Untrusted.emergencyAccept	7676cb05b70faee5	606b799c26587872	fe2c6d587e5d5d37	a constant empty list
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.3-004	FiveGLean.TS23502.Untrusted.emergencyAccept	f05997193bbbbc3e	606b799c26587872	fe2c6d587e5d5d37	if supported then some [] else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.3-005	FiveGLean.TS23502.Untrusted.continueRegistration	54bce1b959d38fc3	af2bda49a8c6b495	90871f7a875bb1a3	the Emergency Registration type is not checked
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.3-006	FiveGLean.TS23502.Untrusted.initialContextSetup	31de36357c262913	ae8d31d9550ffa2f	f3b46f5f82aa156b	returns its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.3-007	FiveGLean.TS23502.Untrusted.initialContextSetup	9464c2fbe4e50a1a	ae8d31d9550ffa2f	f3b46f5f82aa156b	returns its argument and ignores authentication
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.3-008	FiveGLean.TS23502.Untrusted.initialContextSetup	2b93f09410f97be7	ae8d31d9550ffa2f	f3b46f5f82aa156b	a constant
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.2.3-009	FiveGLean.TS23502.Untrusted.emergencyChecks	7308c9d9b32d2545	241b2708551f17ea	301c5b0d4ce6044b	(authenticated, false)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.2.3-010	FiveGLean.TS23502.Untrusted.emergencyChecks	09cb4aa7500274d1	241b2708551f17ea	301c5b0d4ce6044b	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.3-001	FiveGLean.TS23502.Untrusted.deregister	0c5bf688d523b48f	84098fd185a58268	485e096b24545047	a constant string
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.3-002	FiveGLean.TS23502.Untrusted.deregister	d65884edace7e5bf	84098fd185a58268	485e096b24545047	a constant string
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.4.1-001	FiveGLean.TS23502.Untrusted.serviceRequest	81ba62319810d050	469cc0085a6905f5	41c539340610d087	a flag and its argument; no procedure
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.4.1-002	FiveGLean.TS23502.Untrusted.serviceRequest	3483f8f217df4a7f	469cc0085a6905f5	41c539340610d087	a flag and its argument; no procedure
+link	23502-bb3699bc-2ced1e.c	noreq	REQ-23502-4.12.4.1-005	FiveGLean.TS23502.Untrusted.ranOfNon3gpp	78ba150a827758cd	1f1e45eaac65ac1e	60ce6dd34ca037a3	a reading convention of the clause, no behaviour
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.4.1-003	FiveGLean.TS23502.Untrusted.childSas	476604d082598eba	3e327f257480ed8d	46bbe5fa6e3c7a5b	lists Child SA numbers, nothing about the Additional QoS Information
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.4.1-007	FiveGLean.TS23502.Untrusted.childSas	8e2c102ead6fa47d	3e327f257480ed8d	46bbe5fa6e3c7a5b	allows a PDU session without any Child SA
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.4.1-004	FiveGLean.TS23502.Untrusted.networkTriggered	4b70fa92acd87a40	dfaa0b185757e6cc	03fecf4ebdba0e47	connected && !hasUserPlane && downlink
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.4.1-006	FiveGLean.TS23502.Untrusted.networkTriggered	2faded875cc6cec2	dfaa0b185757e6cc	03fecf4ebdba0e47	no IKEv2 exchange
+link	23502-bb3699bc-2ced1e.c	noreq	REQ-23502-4.12.4.2-001	FiveGLean.TS23502.Untrusted.contextReleasable	ed74cdb398162f08	1e9ace6aad52078e	e52784a838236937	a precondition of the figure
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-001	FiveGLean.TS23502.Untrusted.relayEstablishment	311cc02892526bb2	0cc71cc8e0195d18	dc7d66ed43a1195b	no PDU Session Establishment Request
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.5-002	FiveGLean.TS23502.Untrusted.relayEstablishment	8113e9d08995462e	0cc71cc8e0195d18	dc7d66ed43a1195b	if saUp then some request else none
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.5-003	FiveGLean.TS23502.Untrusted.relayEstablishment	3d2718a24588402b	0cc71cc8e0195d18	dc7d66ed43a1195b	about the N2 PDU Session Request of the AMF, not about relaying NAS
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-004	FiveGLean.TS23502.Untrusted.singleSa	b799a8e8cdb2ad92	7cbce3cbcc839dc3	698e9c5f2ddbb353	always one Child SA
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.5-005	FiveGLean.TS23502.Untrusted.singleSa	b43aad32e94a010a	7cbce3cbcc839dc3	698e9c5f2ddbb353	[⟨session, qfis, none, true, up⟩]
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-006	FiveGLean.TS23502.Untrusted.dedicatedSa	54e53ff17ba5c930	e73def304bb15ff9	acc1bc8d68acc247	the PDU Set QoS condition is absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-026	FiveGLean.TS23502.Untrusted.dedicatedSa	3830382eb91e1133	e73def304bb15ff9	acc1bc8d68acc247	L4S is absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-007	FiveGLean.TS23502.Untrusted.createChildSa	e9e2c485d275ce6c	1b5f484cb5a776c5	2746855bc65db39b	returns its arguments; no request
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-008	FiveGLean.TS23502.Untrusted.createChildSa	f59aa034063bd47f	1b5f484cb5a776c5	2746855bc65db39b	an unnamed constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-009	FiveGLean.TS23502.Untrusted.createChildSa	9bd8d929b9b52d3e	1b5f484cb5a776c5	2746855bc65db39b	returns its arguments
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-010	FiveGLean.TS23502.Untrusted.createChildSa	3cdc9b7b4c1eefc1	1b5f484cb5a776c5	2746855bc65db39b	returns its arguments
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.5-012	FiveGLean.TS23502.Untrusted.oneDefault	30f8aeafb2d21d3e	85842232c047cc1a	ef26db660092eeb7	(sas.filter (·.isDefault)).length == 1
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.5-013	FiveGLean.TS23502.Untrusted.uplinkSa	f60879003c2d932d	8474f2f020f97b40	5fe4133ac50e3fb7	(sas.find? fun s => s.qfis.contains qfi).orElse fun _ => sas.find? (·.isDefault)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-021	FiveGLean.TS23502.Untrusted.uplinkSa	75e965c696eee2fd	8474f2f020f97b40	5fe4133ac50e3fb7	neither QoS rules nor GRE
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-011	FiveGLean.TS23502.Untrusted.mark	a86e11d6b6a19f30	e52bc4fa0b4baa43	5f6434f6aa09236f	returns a field of its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-027	FiveGLean.TS23502.Untrusted.mark	2185248596f2ed6e	e52bc4fa0b4baa43	5f6434f6aa09236f	returns a field of its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-014	FiveGLean.TS23502.Untrusted.answerChildSa	cd06dc265477cb2d	ccf0d77e8e472beb	cebd29247a760407	adds an acceptance condition the sentence does not have
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-015	FiveGLean.TS23502.Untrusted.answerChildSa	a8654cbcc96f67d7	ccf0d77e8e472beb	cebd29247a760407	returns its argument; no response message
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-018	FiveGLean.TS23502.Untrusted.answerChildSa	1e883b9aaa5ce854	ccf0d77e8e472beb	cebd29247a760407	adds an acceptance condition and nothing is per Child SA
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-016	FiveGLean.TS23502.Untrusted.addressAssigned	c56b4a7ecd2976b3	0d677dd68ca630fe	4dde7aef6d00c0ab	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-017	FiveGLean.TS23502.Untrusted.afterAllSas	f4e0870401b60bea	3581d8b83f3b33e2	8333fc3335aa052f	only compares two lists; no Child SA is established
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-019	FiveGLean.TS23502.Untrusted.afterAllSas	c25231c9c8e575dc	3581d8b83f3b33e2	8333fc3335aa052f	no forwarding of the Accept
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-020	FiveGLean.TS23502.Untrusted.afterAllSas	e26bcf1b1b777f67	3581d8b83f3b33e2	8333fc3335aa052f	no N2 PDU Session Response
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.5-022	FiveGLean.TS23502.Untrusted.uplinkGre	c59e3b1c640a4d60	fa23c8823ff74138	8305fb1b7ac085eb	⟨qfi, false, inner, sa.upAddress, pdu⟩
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.5-023	FiveGLean.TS23502.Untrusted.downlinkGre	0ca884ecc1e535e3	0be3fe47baae7918	fbe668defe60fd17	the use by the UE for reflective QoS is absent
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.5-024	FiveGLean.TS23502.Untrusted.downlinkGre	38b4b0b92da80fc8	0be3fe47baae7918	fbe668defe60fd17	⟨qfi, rqi, sa.upAddress, inner, pdu⟩
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.5-025	FiveGLean.TS23502.Untrusted.dscpFromImportance	e8027e111216ef53	757d951b7a747085	53b4b129aa1a098f	if setHandling && use then some (map psi) else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-001	FiveGLean.TS23502.Untrusted.relayModification	d776403bf7f51d6b	ed6256b0e7d0dc85	9ee150f698ca4637	no PDU Session Modification Request
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.6-002	FiveGLean.TS23502.Untrusted.relayModification	07a3ef4305ea3ce6	ed6256b0e7d0dc85	9ee150f698ca4637	relayEstablishment saUp request
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.6-003	FiveGLean.TS23502.Untrusted.relayModification	c80d803e217daaa8	ed6256b0e7d0dc85	9ee150f698ca4637	relayEstablishment saUp request
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-004	FiveGLean.TS23502.Untrusted.saAction	4df684686d121a15	0fc1f6b37b14b461	1a83db8106fa086b	no IKEv2 exchange and no SMF information
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-005	FiveGLean.TS23502.Untrusted.saAction	4ff887ce12544f05	0fc1f6b37b14b461	1a83db8106fa086b	the choice of doing nothing and the SMF information are absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-006	FiveGLean.TS23502.Untrusted.saAction	58a48a4ce1a623fe	0fc1f6b37b14b461	1a83db8106fa086b	the optional creation is turned into an obligation
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-007	FiveGLean.TS23502.Untrusted.saAction	e3eb86fddba38ec6	0fc1f6b37b14b461	1a83db8106fa086b	the PDU Set QoS condition is absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-009	FiveGLean.TS23502.Untrusted.informational	90289cb4d92d9725	e790b9b0049a458e	098d17288e8157d3	L4S is absent
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.6-011	FiveGLean.TS23502.Untrusted.informational	8fc987feab700cc9	e790b9b0049a458e	098d17288e8157d3	let flows := (sa.qfis.filter fun q => !remove.contains q) ++ add
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-012	FiveGLean.TS23502.Untrusted.informational	eea3308f0c3e4719	e790b9b0049a458e	098d17288e8157d3	no INFORMATIONAL message
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-014	FiveGLean.TS23502.Untrusted.informational	2aacb4b02b50d4ad	e790b9b0049a458e	098d17288e8157d3	the optional deletion is turned into an obligation
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.6-008	FiveGLean.TS23502.Untrusted.updateReservation	53f6df82ff65fe39	30e2a71af3132a66	4600b1f2f35574c3	if apply then new.orElse fun _ => old else old
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.6-013	FiveGLean.TS23502.Untrusted.updateReservation	a3e0648075df2fb6	30e2a71af3132a66	4600b1f2f35574c3	if apply then new.orElse fun _ => old else old
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.6-010	FiveGLean.TS23502.Untrusted.markModified	2185248596f2ed6e	0c400352be1a8f22	b6e2fa53931ab017	returns a field of its argument
+link	23502-bb3699bc-2ced1e.c	noreq	REQ-23502-4.12.6-015	FiveGLean.TS23502.Untrusted.stepOrder	8fa5769d9bed8735	c447a03c5b57e54d	bea7d0ec5ca42e9b	ordering freedom between figure steps, no behaviour to model
+link	23502-bb3699bc-2ced1e.c	noreq	REQ-23502-4.12.7-001	FiveGLean.TS23502.Untrusted.stepOrder	5eec0b6506274a1d	c447a03c5b57e54d	bea7d0ec5ca42e9b	ordering freedom between figure steps, no behaviour to model
+link	23502-bb3699bc-2ced1e.c	noreq	REQ-23502-4.12.7-002	FiveGLean.TS23502.Untrusted.stepOrder	6d483f28de178b93	c447a03c5b57e54d	bea7d0ec5ca42e9b	ordering freedom between figure steps, no behaviour to model
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-001	FiveGLean.TS23502.Trusted.afterAmfChange	66706bc05809f08d	600bed600347a4fe	1a18d585372d4eab	returns its argument
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-002	FiveGLean.TS23502.Trusted.afterAmfChange	9e9cbba736afc40b	600bed600347a4fe	1a18d585372d4eab	(newGuti, newGuti, activate)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-003	FiveGLean.TS23502.Trusted.needsIdentityStep	c31678a18cb8db5f	9b2a5d70b5f91d1f	f95bbb6a84ae87ef	an optional step is turned into a fixed rule
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-004	FiveGLean.TS23502.Trusted.naiFlags	b499f042ed737106	8e96d3502034bbc8	136e2ead8eb03c73	a flag; no NAI username
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-005	FiveGLean.TS23502.Trusted.tnapIdentifier	fe9d948c24857db5	f33205391fc80655	9245cd3628a7365b	(bssid, if rgActsAsTnap then civic else none)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-006	FiveGLean.TS23502.Trusted.anParameters	ac8a7601fe0afecb	7a783b00545c9c53	5b13cb1a218d6fef	the registration request is not the AN parameters
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-007	FiveGLean.TS23502.Trusted.anParameters	54be2a64ec238948	7a783b00545c9c53	5b13cb1a218d6fef	if nssaiAllowed then nssai else []
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-008	FiveGLean.TS23502.Trusted.anParameters	f1179a0fef2238ee	7a783b00545c9c53	5b13cb1a218d6fef	returns its argument; no UE Id is required
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-009	FiveGLean.TS23502.Trusted.anParameters	d4433323db9a4502	7a783b00545c9c53	5b13cb1a218d6fef	returns its argument; SNPN access mode is absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-010	FiveGLean.TS23502.Trusted.eapEnd	6abda77ac218cdca	bdabf65d683fce95	cb6c3028c4b5719b	no notification packet
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-011	FiveGLean.TS23502.Trusted.eapEnd	ecee8845d4081b84	bdabf65d683fce95	cb6c3028c4b5719b	a flag; no EAP-Success
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-012	FiveGLean.TS23502.Trusted.identityConsistent	e42806e7a550a835	ef6546dae7e8853b	e367ce184a6d9307	anId == ikeId
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-013	FiveGLean.TS23502.Trusted.accessClass	ea1f67df065ce12c	5695b2ae0c46b24f	1383683a26f56f53	no packet is marked
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-014	FiveGLean.TS23502.Trusted.accessClass	7864f3f06266c1c0	5695b2ae0c46b24f	1383683a26f56f53	the optional mapping is turned into an obligation
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-015	FiveGLean.TS23502.Trusted.nasPath	f6fa27264dc06ab5	12fc5fc2c27eafbe	d5bbe1a0ae70fa2f	neither TCP nor the time of the connection
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-016	FiveGLean.TS23502.Trusted.nasPath	3dda96561cb25ff0	12fc5fc2c27eafbe	d5bbe1a0ae70fa2f	((inner, nasIp), (nasIp, inner))
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-017	FiveGLean.TS23502.Trusted.nasPath	f51531095c2babcd	12fc5fc2c27eafbe	d5bbe1a0ae70fa2f	((inner, nasIp), (nasIp, inner))
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-018	FiveGLean.TS23502.Trusted.amfActions	2c641ba868eb4e2a	f027cbed57329417	b9551107da1174c3	the allowed subset is given as input
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-019	FiveGLean.TS23502.Trusted.amfActions	aca1fb427d9c9c48	f027cbed57329417	b9551107da1174c3	!assocExists && trigger
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-020	FiveGLean.TS23502.Trusted.amfActions	4e6ca62fbd358912	f027cbed57329417	b9551107da1174c3	the condition on the PCF is absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-021	FiveGLean.TS23502.Trusted.nextTnan	473fd6951fa475e9	fbc570fa2e013c48	122fa3230c5a7693	no Registration Reject
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-022	FiveGLean.TS23502.Trusted.nextTnan	0c749bb3edadd382	fbc570fa2e013c48	122fa3230c5a7693	the optional new selection is turned into a fixed fallback
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-023	FiveGLean.TS23502.Trusted.nextTnan	8ace1b71c8721a84	fbc570fa2e013c48	122fa3230c5a7693	no NAI is built
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-024	FiveGLean.TS23502.Trusted.nextTnan	b2a5611b4e7c2509	fbc570fa2e013c48	122fa3230c5a7693	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-025	FiveGLean.TS23502.Trusted.substitution	455d85613f1da185	7e7a17138afa7235	806ac741833556ab	a constant list of strings
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-026	FiveGLean.TS23502.Trusted.substitution	c5bdc10c563cf94b	7e7a17138afa7235	806ac741833556ab	a constant list of strings
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-028	FiveGLean.TS23502.Trusted.substitution	af9ef5b5bad4ace8	7e7a17138afa7235	806ac741833556ab	a constant list of strings
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-029	FiveGLean.TS23502.Trusted.substitution	9360868c43f64885	7e7a17138afa7235	806ac741833556ab	a constant list of strings
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-033	FiveGLean.TS23502.Trusted.reusedClause	ee74211d9fb22fe1	a42063c52e345486	d6c824bae15ba3ef	a clause number
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-034	FiveGLean.TS23502.Trusted.reusedClause	7106643e3e186076	a42063c52e345486	d6c824bae15ba3ef	a clause number
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-038	FiveGLean.TS23502.Trusted.reusedClause	ffe28362de750507	a42063c52e345486	d6c824bae15ba3ef	a clause number
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-039	FiveGLean.TS23502.Trusted.reusedClause	0b23a9a1c008e334	a42063c52e345486	d6c824bae15ba3ef	a clause number
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-040	FiveGLean.TS23502.Trusted.gatewayFor	1ea583aebf0f6662	d16d73eb8f604f5f	8f6f553fb9caa197	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-041	FiveGLean.TS23502.Trusted.gatewayFor	c0c432f2be48ba0d	d16d73eb8f604f5f	8f6f553fb9caa197	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-042	FiveGLean.TS23502.Trusted.gatewayFor	977f98d152bbfb6e	d16d73eb8f604f5f	8f6f553fb9caa197	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-060	FiveGLean.TS23502.Trusted.gatewayFor	f974887e501ba352	d16d73eb8f604f5f	8f6f553fb9caa197	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-036	FiveGLean.TS23502.Trusted.userPlaneRequest	d514a6d6522a3e4e	51ba25e289fb6e0c	9e40adc300043e6f	a constant string
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-037	FiveGLean.TS23502.Trusted.userPlaneRequest	1d4d0cfa6f278666	51ba25e289fb6e0c	9e40adc300043e6f	returns its argument; no request
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-032	FiveGLean.TS23502.Trusted.releaseReserved	c205d83e0b91fb53	5e757b3e2c473b3e	d5a13ed61f7271c7	reserved.filter fun _ => false
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-043	FiveGLean.TS23502.Trusted.tngfInformation	bf55b412c65732c4	356a94b5f2d92a05	ad966467837c278f	returns its arguments; no message
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-044	FiveGLean.TS23502.Trusted.tngfInformation	984622f2a8cfa995	356a94b5f2d92a05	ad966467837c278f	returns its arguments
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-045	FiveGLean.TS23502.Trusted.tngfInformation	fea4bae463402177	356a94b5f2d92a05	ad966467837c278f	returns its arguments; no forwarding
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-046	FiveGLean.TS23502.Trusted.tngfInformation	b3446c4b0cabf32c	356a94b5f2d92a05	ad966467837c278f	returns its arguments
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-047	FiveGLean.TS23502.Trusted.additionalQos	e9d271ca8bd8c87d	f35ede7cac405568	e5600077971ebfd3	no request
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-048	FiveGLean.TS23502.Trusted.additionalQos	09f1e645db9c3c92	f35ede7cac405568	e5600077971ebfd3	states nothing of the content
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-049	FiveGLean.TS23502.Trusted.characteristics	516664bc0c4cf1f3	f6a568851834e74f	46b23d051411205b	else configured fiveQi
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-050	FiveGLean.TS23502.Trusted.characteristics	d49e8e4f5024094b	f6a568851834e74f	46b23d051411205b	if f.dynamic5qi then f.characteristics.getD (configured fiveQi) else configured fiveQi
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-053	FiveGLean.TS23502.Trusted.characteristics	7e5276bf8dd1a560	f6a568851834e74f	46b23d051411205b	if f.dynamic5qi then f.characteristics.getD (configured fiveQi) else configured fiveQi
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-051	FiveGLean.TS23502.Trusted.gbrInfo	50e42db0d7efc024	9b853e4aefc8af37	865c9dc9099c426f	f.mfbr.bind fun m => f.gfbr.map fun g => (m, g, f.maxLossRate)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-052	FiveGLean.TS23502.Trusted.gbrInfo	6df18304eaf8bfd3	9b853e4aefc8af37	865c9dc9099c426f	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-054	FiveGLean.TS23502.Trusted.aggregate	b97661cba54d242e	9bd38dd956901353	2cfbaca3b0f7ac5b	the optional aggregation is turned into a fixed rule
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-055	FiveGLean.TS23502.Trusted.reserve	1176daef3f271187	d013414dd0186c14	e4bf2cdf1e541a07	info.map fun f => (f.qfi, f.gfbr)
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-058	FiveGLean.TS23502.Trusted.answer	0eb065f678594b98	6f3ed26c1695056c	aad3173c0bec208f	else if createRequest then .reject else .indicateFailure
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-062	FiveGLean.TS23502.Trusted.answer	30df76689656a6fb	6f3ed26c1695056c	aad3173c0bec208f	else if createRequest then .reject else .indicateFailure
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-067	FiveGLean.TS23502.Trusted.answer	c8ec4671677bcfd9	6f3ed26c1695056c	aad3173c0bec208f	else if createRequest then .reject else .indicateFailure
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-063	FiveGLean.TS23502.Trusted.retry	8aab20bde50e3ed0	0881ecde5c4f0c35	2effdc62611a7787	if a != .accept && operatorRetry then some none else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-068	FiveGLean.TS23502.Trusted.retry	7c5a67e569ca614e	0881ecde5c4f0c35	2effdc62611a7787	if a != .accept && operatorRetry then some none else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-064	FiveGLean.TS23502.Trusted.l4sSa	69a9002896cb9ece	ea22872b4a0eba0f	0a6990ea01f6cd73	the optional dedicated SA is turned into an obligation
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-065	FiveGLean.TS23502.Trusted.mark	57a5efa7e5d92ffe	2eeadbcfb6651c6c	7eb9f7fe1efee9ab	returns its argument
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-061	FiveGLean.TS23502.Trusted.reservations	d3ce082f43f496a4	60726555560e10d5	a02d47a5b785bd6b	about releasing reservations, not about the content of the request
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-066	FiveGLean.TS23502.Trusted.reservations	152390ae1f2a4f8b	60726555560e10d5	a02d47a5b785bd6b	about releasing reservations, not about the content of the request
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-069	FiveGLean.TS23502.Trusted.reservations	f68754ad0928e497	60726555560e10d5	a02d47a5b785bd6b	| some sa => held.filter (·.1 != sa)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-070	FiveGLean.TS23502.Trusted.reservations	86891930ff808881	60726555560e10d5	a02d47a5b785bd6b	no INFORMATIONAL exchange is initiated
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-071	FiveGLean.TS23502.Trusted.fullAuthentication	7c85fe30ef036e8d	41b8b9baf1820a8d	96c81967f6e9bf87	!(ueSupports && networkSupports)
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-072	FiveGLean.TS23502.Trusted.usesTwif	76c1d8b3b71af426	9a834c4eac2062e1	efc667a3dbf72e1b	!nas5gOverWlan
+link	23502-bb3699bc-2ced1e.c	noreq	REQ-23502-4.12.8-073	FiveGLean.TS23502.Trusted.usesTwif	c42129fdbbdd04d8	9a834c4eac2062e1	efc667a3dbf72e1b	a remark on 3GPP capability, no behaviour
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-074	FiveGLean.TS23502.Trusted.twifSelect	bea7d012ec15e051	d28560543b3f28e0	efcd65502da94107	about the TWIF removing a decoration, not about the device using it
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-075	FiveGLean.TS23502.Trusted.twifSelect	012ec41d8bdf3ca0	d28560543b3f28e0	efcd65502da94107	about the TWIF removing a decoration, not about the device using it
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-076	FiveGLean.TS23502.Trusted.twifSelect	7a27fe28361c1dd8	d28560543b3f28e0	efcd65502da94107	(n.decoratedRealm, { n with decoratedRealm := none })
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-077	FiveGLean.TS23502.Trusted.twifSession	02e275ef9e9cb991	9cd92d077c4f2391	39f1c9a13e32a56f	the optional trigger is turned into the only one
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-078	FiveGLean.TS23502.Trusted.twifSession	b2b4db58e3682533	9cd92d077c4f2391	39f1c9a13e32a56f	if dhcpRequest then some (fixedId, defaultDnn) else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-079	FiveGLean.TS23502.Trusted.twifSession	a9b5a5b85f6fe66e	9cd92d077c4f2391	39f1c9a13e32a56f	returns its argument
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-080	FiveGLean.TS23502.Trusted.twifTraffic	fe1d04052e14cbc7	7802d5db7a094891	7eb6362043818e0f	about traffic offload, not about reserving WLAN resources
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-081	FiveGLean.TS23502.Trusted.twifTraffic	bf515c54e9ece37f	7802d5db7a094891	7eb6362043818e0f	(flows.filter offload, flows.filter fun f => !offload f)
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-082	FiveGLean.TS23502.Trusted.twifTraffic	ce89562dac6bc73e	7802d5db7a094891	7eb6362043818e0f	about traffic offload, not about TWIF Identities
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-083	FiveGLean.TS23502.Trusted.forwardTwifIdentities	e0d614c254e6c986	3d6e8dd54692ffb6	fec6adf23a549ba3	returns its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-084	FiveGLean.TS23502.Trusted.forwardTwifIdentities	4d36448948b91fcc	3d6e8dd54692ffb6	fec6adf23a549ba3	returns its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-085	FiveGLean.TS23502.Trusted.n5cwSubstitution	bdc7ec07c4cc25df	82e7e789d8f71474	647d8e65566bad37	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-086	FiveGLean.TS23502.Trusted.n5cwSubstitution	fab0d532d3ecb49e	82e7e789d8f71474	647d8e65566bad37	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-087	FiveGLean.TS23502.Trusted.n5cwSubstitution	c49484751268caa1	82e7e789d8f71474	647d8e65566bad37	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-093	FiveGLean.TS23502.Trusted.n5cwSubstitution	41835861c0706117	82e7e789d8f71474	647d8e65566bad37	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-088	FiveGLean.TS23502.Trusted.twifDeregisters	24e36bad47bd3890	c8cded42ac2c6c88	c552ec8933049283	no NAS message
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-089	FiveGLean.TS23502.Trusted.twifDeregisters	0e8b3b7876119606	c8cded42ac2c6c88	c552ec8933049283	returns its argument
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-090	FiveGLean.TS23502.Trusted.twifDeregisters	6ffd3fa7343bfb40	c8cded42ac2c6c88	c552ec8933049283	(lostConnectivity || ueRequests, releaseYt)
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-096	FiveGLean.TS23502.Trusted.twifDeregisters	857487352926ff4c	c8cded42ac2c6c88	c552ec8933049283	about deregistration triggers, not about relaying NAS in the Service Request
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-091	FiveGLean.TS23502.Trusted.twifServiceRequest	33b7a04e31690e49	c0083633743efafd	d8069af78a1cc037	returns its arguments and a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-092	FiveGLean.TS23502.Trusted.twifServiceRequest	22b5c9167231ee8e	c0083633743efafd	d8069af78a1cc037	returns its arguments and a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-094	FiveGLean.TS23502.Trusted.twifServiceRequest	50371a1aa3b7b5b0	c0083633743efafd	d8069af78a1cc037	a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-097	FiveGLean.TS23502.Trusted.twifServiceRequest	413144cd25de3666	c0083633743efafd	d8069af78a1cc037	a constant string
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-098	FiveGLean.TS23502.Trusted.twifRelease	e2403a0d0f441860	f487cdbf63971097	3d10d51db061a40f	about releasing the Yt' connection, not about the N2 release clause
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-099	FiveGLean.TS23502.Trusted.twifRelease	a2533303f00f1f23	f487cdbf63971097	3d10d51db061a40f	only the name of a connection
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-100	FiveGLean.TS23502.Trusted.twifRelease	9bab79d85dae837f	f487cdbf63971097	3d10d51db061a40f	only the name of a connection
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-101	FiveGLean.TS23502.Trusted.twifRelease	c080122487b87f13	f487cdbf63971097	3d10d51db061a40f	if initiate then some "Yt'" else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-027	FiveGLean.TS23502.Trusted.substitution_gateway	1ea583aebf0f6662	e22fdd8665da47ba	06f3cf074871bb5b	a theorem restating a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-030	FiveGLean.TS23502.Trusted.substitution_gateway	0b23a9a1c008e334	e22fdd8665da47ba	06f3cf074871bb5b	a theorem restating a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-031	FiveGLean.TS23502.Trusted.substitution_gateway	1ea583aebf0f6662	e22fdd8665da47ba	06f3cf074871bb5b	a theorem restating a constant
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.12.8-035	FiveGLean.TS23502.Trusted.substitution_gateway	1ea583aebf0f6662	e22fdd8665da47ba	06f3cf074871bb5b	a theorem restating a constant
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-056	FiveGLean.TS23502.Trusted.dscpMark	69a9002896cb9ece	21dc8ecdaea47112	b441f84ae7ccd50f	about DSCP marking, not about L4S dedicated Child SAs
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-057	FiveGLean.TS23502.Trusted.dscpMark	57a5efa7e5d92ffe	21dc8ecdaea47112	b441f84ae7ccd50f	(packet, dscp)
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-059	FiveGLean.TS23502.Trusted.dscpMark	8aab20bde50e3ed0	21dc8ecdaea47112	b441f84ae7ccd50f	about DSCP marking, not about reattempting the Child SA
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-095	FiveGLean.TS23502.Trusted.dscpMark	9bab79d85dae837f	21dc8ecdaea47112	b441f84ae7ccd50f	about DSCP marking, not about substituting the TWIF
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-001	FiveGLean.TS23502.Sms.nefFor	9597f290fdf33edf	d5d21e089c5856e4	857f100b48190673	configured.orElse discover
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-002	FiveGLean.TS23502.Sms.udmAnswer	db06de915eb97949	6f3e89cab3828da5	d7c7d2a082d4d50f	no UDR query for the list of allowed AFs; the policy is a Bool
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-003	FiveGLean.TS23502.Sms.udmAnswer	7c2972152bc600fc	6f3e89cab3828da5	d7c7d2a082d4d50f	no UDR query for the SMSF identities
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-004	FiveGLean.TS23502.Sms.udmAnswer	726b90f9e595c361	6f3e89cab3828da5	d7c7d2a082d4d50f	(nodes.filter visibleInVplmn).take 4
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-009	FiveGLean.TS23502.Sms.udmAnswer	384202e7569d3a91	6f3e89cab3828da5	d7c7d2a082d4d50f	(nodes.filter visibleInVplmn).take 4
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-008	FiveGLean.TS23502.Sms.mayRelay	1458adaf51df6615	2fe7bc4166c5b5b2	7c6107c201506433	id != .supi
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-005	FiveGLean.TS23502.Sms.onAbsent	4e7ef47fa8d628a4	2cd693324680b06b	ae99ab1712c930d7	storing the message and the Routing Information request are one unnamed Bool
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-006	FiveGLean.TS23502.Sms.forwardRouting	5603d54677353645	5e9e76a6e1262d73	c84dd48b0bdd8753	if give then routing else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-007	FiveGLean.TS23502.Sms.statusReportNeeded	554214177dbc649d	974f750def4c6bc7	1dd1a26b8b8e22cb	failed && validity != 0
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-010	FiveGLean.TS23502.Sms.deliveryReport	9c085ee6e835fdce	9fc0868685c030ed	d47e012a2b30f137	returns its three arguments; the report conditions and receiver are absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-011	FiveGLean.TS23502.Sms.ueAction	3fdd0fdc78b0410d	9f82c28890cfef76	6a0462c12e96b12f	returns the payload or nothing; the UE action is absent
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.1-005	FiveGLean.TS23502.Sms.activate	ecec241f95f95737	2b454e0e2c953eab	bfd87719d959099b	(access, amf) :: ctx.filter (·.1 != access)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-007	FiveGLean.TS23502.Sms.activate	9a82db0b8c5292be	2b454e0e2c953eab	bfd87719d959099b	a request with two Access Types is not modelled
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-006	FiveGLean.TS23502.Sms.udmRegistrations	eda9aa9aa50dd6b1	3bd68b76bed0e4c8	608a15930cc6d083	the store flag is returned as given; no UDR update
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-008	FiveGLean.TS23502.Sms.udmRegistrations	4c4a5e63b7ba9000	3bd68b76bed0e4c8	608a15930cc6d083	lists all access types; the other one and Nudm_UECM_Registration are absent
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.1-001	FiveGLean.TS23502.Sms.amfSubscription	b9746779b5d4da3f	3df148d9eab8d1af	e3692b6ef6e38e9b	returns two flags; no retrieval of SMS subscription data
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.1-002	FiveGLean.TS23502.Sms.amfSubscription	f4e7d5484fe26ed8	3df148d9eab8d1af	e3692b6ef6e38e9b	nothing about the UDM retrieving from UDR
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-003	FiveGLean.TS23502.Sms.amfSubscription	1996ae3f47eb2a3a	3df148d9eab8d1af	e3692b6ef6e38e9b	only the allowed condition; the subscribe operations are absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-004	FiveGLean.TS23502.Sms.amfSubscription	d35fbbb981a42f9a	3df148d9eab8d1af	e3692b6ef6e38e9b	the may include indication is forced to the subscriber flag
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-009	FiveGLean.TS23502.Sms.smsfSubscription	1e195626cd948815	68671c33eca792a4	e8e507a4dd5bff9b	retrieval is a condition here, not the action; no UDR query
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-010	FiveGLean.TS23502.Sms.smsfSubscription	eae2df02525685c8	68671c33eca792a4	e8e507a4dd5bff9b	the UDM subscription at the UDR is absent
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.2-001	FiveGLean.TS23502.Sms.amfDeregister	0c98280ed44da802	3723e433468291b8	e903d6f424e8b187	deletes the SMSF address instead of unsubscribing at the UDM
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.2-002	FiveGLean.TS23502.Sms.amfDeregister	e17b9a7f5e007143	3723e433468291b8	e903d6f424e8b187	if !otherAccessRegistered && choose then none else smsfAddress
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.2-003	FiveGLean.TS23502.Sms.smsfDeregister	186206a8a49e84ac	bde09a5577600ca9	f856054fba68db1b	filters a local context; no Nudm_UECM_Deregistration
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.2-004	FiveGLean.TS23502.Sms.smsfDeregister	e7baa88eb727624d	bde09a5577600ca9	f856054fba68db1b	no Nudr_DM_Update
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.2-005	FiveGLean.TS23502.Sms.smsfDeregister	46dc60eea6d7065b	bde09a5577600ca9	f856054fba68db1b	filters a local context; no Nudr_DM_Unsubscribe
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.3-001	FiveGLean.TS23502.Sms.transportPriority	3dc40c5ad0eac5f1	7113ea333a056b35	f6d1ea554b5fbc5b	if messageIsMps then chosen else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.3-002	FiveGLean.TS23502.Sms.lastMessageIndication	03e35956a4062a3a	07867c0b06c14373	96ef07227afd13ef	if lastOne then some true else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.6-005	FiveGLean.TS23502.Sms.lastMessageIndication	b127cd1740c4ded4	07867c0b06c14373	96ef07227afd13ef	if lastOne then some true else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.6-001	FiveGLean.TS23502.Sms.routingInfo	3226e038eb3539a3	aa3b2f850970077b	cf74aa614c4ea09b	[smsf3gpp, smsfNon3gpp]
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.6-002	FiveGLean.TS23502.Sms.routingInfo	4c15ce1cf9b3d2e9	aa3b2f850970077b	cf74aa614c4ea09b	if mps && include_ then some true else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.6-003	FiveGLean.TS23502.Sms.priorityHeader	8bb95405fab60831	593dcf242aa80b2f	4783b1d0b5a8d787	mpsFromUdm || priorityFromSc
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.6-004	FiveGLean.TS23502.Sms.priorityHeader	1af3a8716a719fb9	593dcf242aa80b2f	4783b1d0b5a8d787	decides a header of the SMS-GMSC, not paging by the AMF
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.7-001	FiveGLean.TS23502.Sms.pagingPriority	b413f73bef705302	79feb145ea432dbe	1f5687cf2de9451b	if mpsIndication || mpsHeader then some priority else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.7-002	FiveGLean.TS23502.Sms.pagingPriority	2cf6c1af2c2a3ff6	79feb145ea432dbe	1f5687cf2de9451b	nothing about the NG-RAN paging or RRC-INACTIVE
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.9-001	FiveGLean.TS23502.Sms.onFailure	e5ee4732e9090e74	c6b9370ad54a0183	19d99fc358aa5ab7	the registration over both accesses in the same AMF is not a condition
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.9-002	FiveGLean.TS23502.Sms.onFailure	2e82bc86645a3bfb	c6b9370ad54a0183	19d99fc358aa5ab7	if triedBoth || !operatorRetries then .informSmsf else .otherAccess
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.9-003	FiveGLean.TS23502.Sms.gmscRetry	90a898cd55830dab	c7fee4ee3ad4717c	b51e9c5cf104098f	entities.find? (· != failed)
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.9-004	FiveGLean.TS23502.Sms.udmUnreachable	28960eba3a59e34b	e4e38b23581deae9	7a81628efe0b2923	(true, if mwd.contains sc then mwd else sc :: mwd)
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.4.1-001	FiveGLean.TS23502.VoiceFallback.initiateFallback	a27f630560efa930	d9f6b2e92e746979	d461d81b8521e49b	decides to start the fallback procedure; not the domain selection rules
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.4.1-002	FiveGLean.TS23502.VoiceFallback.initiateFallback	51779d2e40d70094	d9f6b2e92e746979	d461d81b8521e49b	c.fallbackSupportedByTa && c.ueSupportsFallback
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.4.1-003	FiveGLean.TS23502.VoiceFallback.onEmergencyQosRequest	365186bf468f82f8	c552144ec6db9fc9	a99f7a514ab2ae0f	returns its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.4.2-001	FiveGLean.TS23502.VoiceFallback.targetCn	d12c798f2edb0f70	9aeb853cf7325f3b	3f484db6d8783187	the may indicate is forced whenever a core supports emergency services
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.4.2-002	FiveGLean.TS23502.VoiceFallback.pendingDataFlag	6a9fdd333dbabf8b	7bf159afda297b54	3132392422c15c87	returns its argument
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.4.2-003	FiveGLean.TS23502.VoiceFallback.mmeFallback	9525055e64f58e48	f705b7ed0f701f85	b5103567691fc087	else if combinedUpdate then some "CSFB" else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.1-001	FiveGLean.TS23502.VoiceFallback.solicitMeasurement	364b885d38205a90	84495f9db01fe543	2a2288f9e5b7d587	the E-UTRAN target of the sentence is a free parameter
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.2-001	FiveGLean.TS23502.VoiceFallback.solicitMeasurement	e80ef8dff8cf8d61	84495f9db01fe543	2a2288f9e5b7d587	the target NG-RAN of the sentence is a free parameter
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.3-003	FiveGLean.TS23502.VoiceFallback.solicitMeasurement	d0d005abfbc473c2	84495f9db01fe543	2a2288f9e5b7d587	the E-UTRA target of the sentence is a free parameter
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.6.3-001	FiveGLean.TS23502.VoiceFallback.needsRegistration	020ac5e14efc0ee8	4456348c87dcbf9d	d6add33933e58fb7	!registered3gpp
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.3-002	FiveGLean.TS23502.VoiceFallback.fallbackDecision	42118ef6d637fbdb	7c0c7c1e0facd60e	d4659c9267b1d85b	the may decide is turned into one fixed decision
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.3-004	FiveGLean.TS23502.VoiceFallback.onRejection	d9f4622897f88f95	5967432e7b8382d7	88961c522369adb7	stopping the ongoing procedure is absent
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.8.2.2-001	FiveGLean.TS23502.VoiceFallback.createGroupSessions	db908b044af03a8d	0d89d662477ee31a	c1d613be1dda1dc7	if n19 then ⟨anchors.eraseDups⟩ else ⟨[]⟩
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.8.2.2-002	FiveGLean.TS23502.VoiceFallback.createGroupSessions	b8f459a7000413ac	0d89d662477ee31a	c1d613be1dda1dc7	if n19 then ⟨anchors.eraseDups⟩ else ⟨[]⟩
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.8.2.2-003	FiveGLean.TS23502.VoiceFallback.onLastRelease	cec06821056f7495	93e67fdf4bf7bd5b	a4e20e05d49710af	the release of the N19 tunnels is absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.8.2.2-004	FiveGLean.TS23502.VoiceFallback.updateRules	d435f7b5d901d5c5	e762f5ae10b07431	e6190610112e2f97	the may update is forced
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.14.1-001	FiveGLean.TS23502.VoiceFallback.request	7a0a3d6f341b675a	2061e86296104f5b	225144c20e9ce7ef	a record of its arguments
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.14.1-002	FiveGLean.TS23502.VoiceFallback.request	9638965992d059d2	2061e86296104f5b	225144c20e9ce7ef	if dual then some pscell else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.14.1-003	FiveGLean.TS23502.VoiceFallback.failed	6307b6805fe9fcd5	48b6849d59ea28cf	4cf51cfebc4aac5b	!m.qfis.any switched
+batch	23502-bb3699bc-398da5.f.c	aud-bb3699bc	2026-12-23
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-017	FiveGLean.TS23502.relAmfSliceOrAuthReleaseAllowed	ef41770941e62266	20f27ed551dfa326	1b4c248761ff51af	.sliceCongestedOrUnavailable => needsN1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-018	FiveGLean.TS23502.relAmfLadnReleaseAllowed	85fb8e8da31eb893	bc155c5433a3324e	b19bccfaacb9856b	.noLadnServiceArea => needsN1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-019	FiveGLean.TS23502.relAmfLadnReleaseAllowed	a79bf2f108c4038e	bc155c5433a3324e	b19bccfaacb9856b	.ladnServiceAreaRemoved => needsN1
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-002	FiveGLean.TS23502.Provisioning.meets	f21ad3c8d1227fe2	ce7c1c282adcb125	9f32462113bd286f	only the comparison; that a subscription may carry a threshold is absent
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.2-003	FiveGLean.TS23502.Provisioning.meets	ffd048270f34a43f	ce7c1c282adcb125	9f32462113bd286f	| .equal => level == bound
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.2-004	FiveGLean.TS23502.Provisioning.meets	d3157986ecfc618f	ce7c1c282adcb125	9f32462113bd286f	(if li then bound ≤ level else bound < level) && (if hi then level ≤ top else level < top)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-001	FiveGLean.TS23502.Provisioning.notify	b99fd4e056481aaf	5d4034496a3d4665	ac814dd778d1efa3	no request to be notified about externally provisioned parameters
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-006	FiveGLean.TS23502.Provisioning.notify	ca235db931d229b7	5d4034496a3d4665	ac814dd778d1efa3	filters parameters; accuracy levels are absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-005	FiveGLean.TS23502.Provisioning.analyticsSubscription	81e456244c3bc3e1	e9d4260cc9c4f6f6	05cd9aa59ca41fb7	returns the UE id; no NWDAF subscription through the NEF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-007	FiveGLean.TS23502.Provisioning.deleteGroup	0007002289ef9372	40b25f087736d9f9	00103e783159c30f	no request of the AF
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.2-008	FiveGLean.TS23502.Provisioning.deleteGroup	3ba2767e74d797d5	40b25f087736d9f9	00103e783159c30f	deletes a group; not what the AF request has to indicate
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-009	FiveGLean.TS23502.Provisioning.store	d3d0509b3a6110fc	bec4385807f675d1	0f1a00122489c6ab	no UDR query; authorisation is a given Bool
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.2-010	FiveGLean.TS23502.Provisioning.store	2a6b5ff5aad8b829	bec4385807f675d1	0f1a00122489c6ab	| some (c, b) => p.confidence.any (meets c b)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.2-011	FiveGLean.TS23502.Provisioning.store	159f4a02318afd6b	bec4385807f675d1	0f1a00122489c6ab	if authorised && ok then p :: stored.filter (·.id != p.id) else stored
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-012	FiveGLean.TS23502.Provisioning.createGroup	5fd2d1a6aee122b8	0f333e8117cd9cab	7473fa469fc15b5b	no Nudr_DM_Create request carrying the new identifier
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.2-013	FiveGLean.TS23502.Provisioning.relate	6702fdd7141e4700	a375be839a9825fa	2783e9f61bb632c7	(table.find? (·.1 == af)).map (·.2)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.2-014	FiveGLean.TS23502.Provisioning.purge	8c6a9954ccaf2ffb	596cd37c75f60600	6a7054823bd97037	match p.validUntil with | some t => now < t | none => true
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-002	FiveGLean.TS23502.Provisioning.purge	8723ef5cbad0bb03	596cd37c75f60600	6a7054823bd97037	match p.validUntil with | some t => now < t | none => true
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-003	FiveGLean.TS23502.Provisioning.purge	84f11511eb9cb731	596cd37c75f60600	6a7054823bd97037	ps.filter fun p => match p.validUntil with | some t => now < t
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-004	FiveGLean.TS23502.Provisioning.purge	6f8aedc58d3b1d13	596cd37c75f60600	6a7054823bd97037	| none => true
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-015	FiveGLean.TS23502.Provisioning.sharedDataTargets	4b6aff3b964171e2	923247c8dfae8d37	d9ae5a821e901bef	the shared data mechanism is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-016	FiveGLean.TS23502.Provisioning.weigh	3f3305d262f6be96	e86328caf27b005a	23179c332092b533	accuracy levels are absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-019	FiveGLean.TS23502.Provisioning.weigh	ce76aa7eca90d1e5	e86328caf27b005a	23179c332092b533	accuracy levels are absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-017	FiveGLean.TS23502.Provisioning.registrationArea	b68a6ed67a23fce4	98b8812bb94cc0cb	a25eda59f9dec307	the may determine is forced
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.2-018	FiveGLean.TS23502.Provisioning.releaseForStaticIp	9cbd55f646f27d29	a03968a7c2f126dd	0909b1ceb820d087	if old != new && release then some "re-establishment requested" else none
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-020	FiveGLean.TS23502.Provisioning.smfConfigure	28ff9907f239bbfc	6ebb0e6ec6784121	ec67f2eb2359d793	list header; returns two numbers
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-021	FiveGLean.TS23502.Provisioning.smfConfigure	50e4e2c4980d8b8c	6ebb0e6ec6784121	ec67f2eb2359d793	nothing is configured in a UPF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-022	FiveGLean.TS23502.Provisioning.smfConfigure	3832c4066aa8973e	6ebb0e6ec6784121	ec67f2eb2359d793	the Scheduled Communication Type is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-023	FiveGLean.TS23502.Provisioning.smfConfigure	b8ee5e4530548dbc	6ebb0e6ec6784121	ec67f2eb2359d793	the Battery Indication and the confidence levels are absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-024	FiveGLean.TS23502.Provisioning.deactivate	faf8ea750d1f9b9a	fd54f60b91f2f8a7	6f5b9bb7c8bf25eb	no UPF report is waited for as such
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-025	FiveGLean.TS23502.Provisioning.deactivate	e60415eba8aa1a43	fd54f60b91f2f8a7	6f5b9bb7c8bf25eb	the may determine is forced and no selective deactivation procedure
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.2-026	FiveGLean.TS23502.Provisioning.ranInformation	e83b81a39537e071	2926b71a3bb841c8	75de4540824db5a3	if derive then some info else none
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.2-027	FiveGLean.TS23502.Provisioning.ranInformation	b64f16344a5fce1a	2926b71a3bb841c8	75de4540824db5a3	the AMF is not given anything
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-001	FiveGLean.TS23502.Provisioning.storeSubscriber	a296a5f54ad96631	2ebfa4b857a03a4a	52ddfcdaa19c1137	the provision through the NEF is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-005	FiveGLean.TS23502.Provisioning.storeSubscriber	bbb3b2587c9f8bb4	2ebfa4b857a03a4a	52ddfcdaa19c1137	the accuracy level is absent
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.3-006	FiveGLean.TS23502.Provisioning.usableBySmf	c8e0d4a92904f3c8	bd2d1eda26608ce9	ac52193adce5aa0f	which entity may use a parameter; no retrieval from the UDM
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-007	FiveGLean.TS23502.Provisioning.usableBySmf	96279620edb73516	bd2d1eda26608ce9	ac52193adce5aa0f	says only that the SMF does not use them
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-008	FiveGLean.TS23502.Provisioning.usableBySmf	4ac877fefea5759f	bd2d1eda26608ce9	ac52193adce5aa0f	says only the SMF part
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-009	FiveGLean.TS23502.Provisioning.releaseSource	8058c9e9056df4cc	8573295d9dee0239	11478c8a645527ab	rai.getD expected
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-010	FiveGLean.TS23502.Provisioning.toRan	452ee370440abf66	115328817c24b20b	801c8895462a8e6b	if nbIot && forward then some p else none
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-011	FiveGLean.TS23502.Provisioning.extendedConnected	0b2f34b4e3e958ef	f48fe84d54384ec3	b3da672a67696b2f	the may use as guide is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-012	FiveGLean.TS23502.Provisioning.extendedConnected	ef9e42a60ba63eb5	f48fe84d54384ec3	b3da672a67696b2f	MICO mode is absent
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-013	FiveGLean.TS23502.Provisioning.combine	866e31901968112d	7111ce6929063611	c4d8e5f323432da3	(latencies ++ responses).all (fun v => lo ≤ v && v ≤ hi)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-014	FiveGLean.TS23502.Provisioning.combine	59ade2bfdecbae0e	7111ce6929063611	c4d8e5f323432da3	some (latencies.min?, responses.max?)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-015	FiveGLean.TS23502.Provisioning.buffered	447ac40bba89377f	364ccc0b44e6b65c	a17d7d722309d7ab	the UE not reachable condition and the buffering entity are absent
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.3-016	FiveGLean.TS23502.Provisioning.onDeletion	09cd9611bb9736ed	b64c5927fc7adf08	70ab2a1cefa9298f	about a changed value on deletion; no validity time
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-017	FiveGLean.TS23502.Provisioning.onDeletion	558fc62f7f10a761	b64c5927fc7adf08	70ab2a1cefa9298f	the notification to the AMF or SMF is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.10-001	FiveGLean.TS23502.UeIdExposure.request	840db8997b1203aa	895cbe5149f99cf5	7f17e82224e2ee43	MTC Provider Information, Application Port ID and IP domain are absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.10-002	FiveGLean.TS23502.UeIdExposure.request	eeaf69588d86f098	895cbe5149f99cf5	7f17e82224e2ee43	DNN and S-NSSAI are only given together
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.10-003	FiveGLean.TS23502.UeIdExposure.resolve	7073a254525e0765	dc764419ccb9f273	dbf16789e386d613	the MTC Provider Information plays no part
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.10-004	FiveGLean.TS23502.UeIdExposure.resolve	5ff9f64080d5c521	dc764419ccb9f273	dbf16789e386d613	r.port.any natPorts
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.10-005	FiveGLean.TS23502.UeIdExposure.resolve	8c38fb612c3008b5	dc764419ccb9f273	dbf16789e386d613	resolves the DNN and NAT; no discovery request
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.10-006	FiveGLean.TS23502.UeIdExposure.lookup	51c41022447e27df	f74db6294f5e5034	f7a7c73e239cee43	fromUpf.orElse viaBsfAndUdm
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.10A-001	FiveGLean.TS23502.UeIdExposure.mayExposeMsisdn	35734bb0de3ea099	4bd34301bb92a356	f3ec2c1ed1571a0f	e.policyAllows && e.afAuthorised
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.10A-002	FiveGLean.TS23502.UeIdExposure.mayExposeMsisdn	69d7fd4877c72e7b	4bd34301bb92a356	f3ec2c1ed1571a0f	(!e.consentRequired || e.consented)
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.10A-003	FiveGLean.TS23502.UeIdExposure.retrieveMsisdn	286092ddd77da81d	a5cf941e3832f2a2	2a958abb075d2eaf	says which clause the procedure follows, with the differences listed after
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.10A-004	FiveGLean.TS23502.UeIdExposure.retrieveMsisdn	4c24cacee618a289	a5cf941e3832f2a2	2a958abb075d2eaf	a renaming of the description
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.10A-005	FiveGLean.TS23502.UeIdExposure.retrieveMsisdn	e40fa266ea41990d	a5cf941e3832f2a2	2a958abb075d2eaf	a plain number stands for the MSISDN
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.10A-006	FiveGLean.TS23502.UeIdExposure.retrieveMsisdn	13b206f5a4508d89	a5cf941e3832f2a2	2a958abb075d2eaf	the UDM as the checking entity is absent
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.10B-001	FiveGLean.TS23502.UeIdExposure.verificationAllowed	a6beb1ae6e161671	af19f5db404a7842	218846d912d9a7f3	mayExposeMsisdn e
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.10B-002	FiveGLean.TS23502.UeIdExposure.verificationAllowed	93b65429108017dc	af19f5db404a7842	218846d912d9a7f3	mayExposeMsisdn e
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.10B-003	FiveGLean.TS23502.UeIdExposure.verificationAllowed	fc2d0e224e51409a	af19f5db404a7842	218846d912d9a7f3	says which clause the procedure follows, with the differences listed after
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.10B-004	FiveGLean.TS23502.UeIdExposure.verificationAllowed	76ce3da46c0de0ea	af19f5db404a7842	218846d912d9a7f3	a renaming of the description
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.10B-005	FiveGLean.TS23502.UeIdExposure.verify	e40fa266ea41990d	293d03101ee63159	2c65aea5dc399c0f	compares two numbers; the identifier form is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.10B-006	FiveGLean.TS23502.UeIdExposure.verify	f664119060b057e6	293d03101ee63159	2c65aea5dc399c0f	the VerificationGet request is absent
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.10B-007	FiveGLean.TS23502.UeIdExposure.verify	82fd45af7e992c46	293d03101ee63159	2c65aea5dc399c0f	provided == fromUdm
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.12.1-001	FiveGLean.TS23502.UeIdExposure.upfExposes	afb3933db3c8a746	a65bf1559d4d83b9	4940005521f4a087	only the name of a service
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.12.2-001	FiveGLean.TS23502.UeIdExposure.qosNotificationTarget	f21f1d73807c95f7	d8bec140cb362abe	ad866aeafc9e5bef	localNef.getD af
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.12.3-001	FiveGLean.TS23502.UeIdExposure.headerHandlingSubscription	ced43fd036e66e02	edb15e6e71dd2f48	21d64bd2b7384c5b	if configured then some (endpoint, actions) else none
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.4.5.1-001	FiveGLean.TS23502.UpfExposure.mayReceive	dc14827cd964ae4a	328b31fcbc76e75c	c6444fd89867c413	a reference to the clause that holds the list
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.1-002	FiveGLean.TS23502.UpfExposure.mayReceive	d5cc5590027350ef	328b31fcbc76e75c	c6444fd89867c413	the path is ignored by the rule
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.1-003	FiveGLean.TS23502.UpfExposure.qosMonitoring	ae94dc1d4e56c294	03316f89d4be3a20	f0eeab3b6532cc5b	if forDefaultRule then (if localConfig then .enableOnDefaultRule else .none)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.1-004	FiveGLean.TS23502.UpfExposure.qosMonitoring	a96c80745c87fd80	03316f89d4be3a20	f0eeab3b6532cc5b	else if acceptsDefault then .enableOnDefaultRule
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.1-005	FiveGLean.TS23502.UpfExposure.qosMonitoring	a99af233c1a1cdf1	03316f89d4be3a20	f0eeab3b6532cc5b	the Indication of the default QoS rule flow is absent
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.1-006	FiveGLean.TS23502.UpfExposure.qosMonitoring	24f781330b241846	03316f89d4be3a20	f0eeab3b6532cc5b	else if defer then .activateLater else .reject
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.1-007	FiveGLean.TS23502.UpfExposure.usageSubscription	354704947fbbb983	397c48d5a501f372	dc8bc2a8905f8c6f	returns its arguments; the subscription and the direct notifications are absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.1-008	FiveGLean.TS23502.UpfExposure.usageSubscription	542298bed0001c7e	397c48d5a501f372	dc8bc2a8905f8c6f	returns its arguments
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.1-009	FiveGLean.TS23502.UpfExposure.deadlineOk	0153abcef762bde2	a6751b0b996cd17b	18d7896de05ae133	!delayTolerant || deadline.any (reportAt ≤ ·)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.1-010	FiveGLean.TS23502.UpfExposure.smfFollowsAoi	948cdd92af53713b	9aaf1c4ae067904b	d908ccde1083a30f	returns the list of UEs; no subscription to the AMF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.1-011	FiveGLean.TS23502.UpfExposure.finalNotification	4aa3d5a44406f65f	7d9fd40d879ec12c	a0ff70178d35ac6f	if p.remainingIndication || p.localPolicy then p.data else []
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.7-001	FiveGLean.TS23502.UpfExposure.finalNotification	cc2817fceea2af04	7d9fd40d879ec12c	a0ff70178d35ac6f	if p.remainingIndication || p.localPolicy then p.data else []
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.7-002	FiveGLean.TS23502.UpfExposure.finalNotification	3c31836203cd789a	7d9fd40d879ec12c	a0ff70178d35ac6f	p.terminationIndication && !p.anyUe
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.7-004	FiveGLean.TS23502.UpfExposure.finalNotification	c14311b6b4678773	7d9fd40d879ec12c	a0ff70178d35ac6f	if p.remainingIndication || p.localPolicy then p.data else []
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.7-003	FiveGLean.TS23502.UpfExposure.finalNotification_terminated	8b4cbc1d6ad73a79	46dc59ad408ae757	a04d73cc8666d787	a theorem restating the definition; the cause code is absent
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.6-001	FiveGLean.TS23502.UpfExposure.sourceUpfReport	cc5717d8d3df22be	b2ac173d96976776	c107b3a9cd422933	(finalNotification p none).data
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.6-002	FiveGLean.TS23502.UpfExposure.sourceUpfReport	f32c4ec257d57b5e	b2ac173d96976776	c107b3a9cd422933	(finalNotification p none).data
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.6-003	FiveGLean.TS23502.UpfExposure.sourceUpfReport	8f8ce0864ad0b345	b2ac173d96976776	c107b3a9cd422933	(finalNotification p none).data
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.6-004	FiveGLean.TS23502.UpfExposure.resubscribe	2862d7bd4d0c3cbc	2f1c200ea9f122ea	823adc327d23bcb7	if matches_ then sessions.map fun s => (s, t) else []
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.6-005	FiveGLean.TS23502.UpfExposure.resubscribe	01a106bf6de194bf	2f1c200ea9f122ea	823adc327d23bcb7	sending the subscription to the target UPF earlier is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.6-006	FiveGLean.TS23502.UpfExposure.resubscribe	c06ba3d2a2ac02c2	2f1c200ea9f122ea	823adc327d23bcb7	steps 4 to 8 for any selected PDU session are absent
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.1-012	FiveGLean.TS23502.UpfExposure.upfUeKey	326e796b6c156e69	a8d3bb734e91d191	1c34a7b7c2bae4af	if ipSession then ip else supi
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.2-001	FiveGLean.TS23502.UpfExposure.needsDnai	3c7bb15a8cda0a2e	012ab6af3c3ea0cc	a35ea3264ee46f5b	consumerIsNwdaf && hasServerFilter
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.3-001	FiveGLean.TS23502.UpfExposure.needsDnai	731c8566134a1561	012ab6af3c3ea0cc	a35ea3264ee46f5b	consumerIsNwdaf && hasServerFilter
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.4.5.2-002	FiveGLean.TS23502.UpfExposure.smfMethod	ec4197836bff6fc4	15cfc175a75d0d67	edadb3ba75e7fc43	if usesPfcp event then "N4 Session Modification" else "Nupf_EventExposure_Subscribe"
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.3-002	FiveGLean.TS23502.UpfExposure.discovered	101a10e490d7000e	d962717373f56007	37d8c2526054b90f	returns its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.4.5.4-001	FiveGLean.TS23502.UpfExposure.onAoiChange	e6916a3e8083be4d	df75e9fde5934b99	c942076cb1805973	neither cancelling nor issuing a subscription
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.0-001	FiveGLean.TS23502.MemberSelection.update	6bfc26fb11ac268b	dd9ae97ec06dbf79	fb6f09d416494bab	(s.criteria.filter fun c => !remove.contains c.kind) ++ add
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.0-002	FiveGLean.TS23502.MemberSelection.update	2d28984da152ea69	dd9ae97ec06dbf79	fb6f09d416494bab	only the expiry; no time window
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.0-003	FiveGLean.TS23502.MemberSelection.update	20c7b3ccea9bc062	dd9ae97ec06dbf79	fb6f09d416494bab	(s.criteria.filter fun c => !remove.contains c.kind) ++ add
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.0-004	FiveGLean.TS23502.MemberSelection.update	0734d26b43f32ae2	dd9ae97ec06dbf79	fb6f09d416494bab	(s.criteria.filter fun c => !remove.contains c.kind) ++ add
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.1-001	FiveGLean.TS23502.MemberSelection.update_targets	1e7b40d5a2f273a1	e9b3faea9f0b8fa1	6d71d83c82c6ee6b	a theorem restating the definition; no Subscription Correlation ID
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.13.0-005	FiveGLean.TS23502.MemberSelection.delete	fc36d60dcc0bcb8d	62383d45bed1b031	f63f84b04e26356f	deletes a subscription; not selection without the NEF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.0-006	FiveGLean.TS23502.MemberSelection.delete	d301117186142dca	62383d45bed1b031	f63f84b04e26356f	subs.filter (·.1 != id)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.1-002	FiveGLean.TS23502.MemberSelection.recommendedWindows	e1c61321cc948e73	969b616e528189a0	7d2dd991c63c52af	(requested.filter fun w => w.1 < validUntil).map fun w => (w.1, min w.2 validUntil)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.1-003	FiveGLean.TS23502.MemberSelection.recommendedWindows	e5f5c87a3c4a3f27	969b616e528189a0	7d2dd991c63c52af	(requested.filter fun w => w.1 < validUntil).map fun w => (w.1, min w.2 validUntil)
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.13.1-004	FiveGLean.TS23502.MemberSelection.recommendedWindows	cc059c2248da1e0f	969b616e528189a0	7d2dd991c63c52af	an observation on what results may look like
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.13.2-001	FiveGLean.TS23502.MemberSelection.separated	e552764641d63b6a	a87ccd5bfdbd6f6d	fc99dc89a4ab53eb	introduces a summary table
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.13.2-002	FiveGLean.TS23502.MemberSelection.separated	6530d6e3fadc7607	a87ccd5bfdbd6f6d	fc99dc89a4ab53eb	about distance, not moving directions
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.2-003	FiveGLean.TS23502.MemberSelection.separated	80363fe836b097fa	a87ccd5bfdbd6f6d	fc99dc89a4ab53eb	a == b || minimum ≤ (max a b - min a b)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.3.1-001	FiveGLean.TS23502.MemberSelection.qosCandidates	1f6fc51367b4aee8	57205a8e74508158	fc0075db7fe47283	(measured.filter fun m => threshold ≤ m.2).map (·.1)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.13.3.3-001	FiveGLean.TS23502.MemberSelection.qosCandidates	238f198e57f4362e	57205a8e74508158	fc0075db7fe47283	filters UEs by QoS; not the restriction of SMF discovery
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.13.3.3-002	FiveGLean.TS23502.MemberSelection.qosCandidates	3dc0bdf36c43fe6a	57205a8e74508158	fc0075db7fe47283	filters UEs by QoS; no UDM subscription
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.13.3.3-003	FiveGLean.TS23502.MemberSelection.qosCandidates	fad4a928d0f6fb68	57205a8e74508158	fc0075db7fe47283	filters UEs by QoS; no N4 modification
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.4-001	FiveGLean.TS23502.MemberSelection.perArea	f9469ef5d38b4935	f3ef45e7a79142ac	792998135176dd8f	inArea.take quota
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.4-002	FiveGLean.TS23502.MemberSelection.dropLeaving	c6a055e4a20ace80	cbba489ece0d091b	09d0403041b02e23	candidates.filter fun u => !leaving.contains u
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.13.4-003	FiveGLean.TS23502.MemberSelection.dropLeaving	bc2dfda0ae32e3be	cbba489ece0d091b	09d0403041b02e23	(candidates.filter fun u => !leaving.contains u, candidates.any leaving.contains)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.1-001	FiveGLean.TS23502.MemberSelection.experienceRequest	36e4e431dbd1d562	112d469ca87d22e0	5a21af7a0e385197	a record of its arguments; no subscribe and no list of UEs
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.13.5.1-002	FiveGLean.TS23502.MemberSelection.experienceRequest	3b11eb065d3e27de	112d469ca87d22e0	5a21af7a0e385197	header of a parameter list
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.1-003	FiveGLean.TS23502.MemberSelection.experienceRequest	86086886fdeffa25	112d469ca87d22e0	5a21af7a0e385197	a record of its arguments; the may include is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.1-004	FiveGLean.TS23502.MemberSelection.experienceRequest	07b0e60b91ac9834	112d469ca87d22e0	5a21af7a0e385197	a record of its arguments; the may include is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.1-005	FiveGLean.TS23502.MemberSelection.withWeights	7c970d35c3b29f12	1bce8416c4f80fec	e806085c7c541db7	a record update; the may include is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.1-006	FiveGLean.TS23502.MemberSelection.withWeights	4096a0335d29bf96	1bce8416c4f80fec	e806085c7c541db7	a record update; the may include is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.1-007	FiveGLean.TS23502.MemberSelection.withWeights	37aad0abae608a89	1bce8416c4f80fec	e806085c7c541db7	a record update; the may include is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.1-008	FiveGLean.TS23502.MemberSelection.withWeights	100316f5115f487c	1bce8416c4f80fec	e806085c7c541db7	the weights carry no location, time window or application
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.2-001	FiveGLean.TS23502.MemberSelection.experienceCandidates	cac8fc7aa23f2ad8	440cbb9b05cd4c5c	0ca8bea14c60d92f	no experience type from the AF and no operator policy interpretation
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.5.2-002	FiveGLean.TS23502.MemberSelection.experienceCandidates	6860b6a3d4e98c0d	440cbb9b05cd4c5c	0ca8bea14c60d92f	the application, location and time window of the weights are absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.6.1-001	FiveGLean.TS23502.MemberSelection.volumeRequest	c5971f8830b888bb	6395af4633a9e6a3	bd1d1e989ffbc1ef	a record of its arguments; no subscribe and no list of UEs
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.13.6.1-002	FiveGLean.TS23502.MemberSelection.volumeRequest	3b11eb065d3e27de	6395af4633a9e6a3	bd1d1e989ffbc1ef	header of a parameter list
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.6.1-003	FiveGLean.TS23502.MemberSelection.volumeRequest	c7b6030240569ad1	6395af4633a9e6a3	bd1d1e989ffbc1ef	the data volume of the transfer time is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.6.1-004	FiveGLean.TS23502.MemberSelection.volumeRequest	07b0e60b91ac9834	6395af4633a9e6a3	bd1d1e989ffbc1ef	a record of its arguments; the may include is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.6.1-005	FiveGLean.TS23502.MemberSelection.withVolume	7c970d35c3b29f12	b3633730c9d3cd80	8d6e6ffd35d55247	a record update; the may include is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.6.1-006	FiveGLean.TS23502.MemberSelection.withVolume	cc5f32c43cefed03	b3633730c9d3cd80	8d6e6ffd35d55247	uplink and downlink volumes are not told apart
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.6.1-007	FiveGLean.TS23502.MemberSelection.withVolume	9e96d9721821501d	b3633730c9d3cd80	8d6e6ffd35d55247	the target time interval is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.6.1-008	FiveGLean.TS23502.MemberSelection.withVolume	583a5d1002f796cc	b3633730c9d3cd80	8d6e6ffd35d55247	a record update; the may include is absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.13.6.2-001	FiveGLean.TS23502.MemberSelection.volumeCandidates	fa464db8f28805f7	ecefe7e651175263	8df1a103d22e616f	the data volumes indicated by the AF play no part
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-018	FiveGLean.TS23502.AfRequests.vnData	14ffbaaee9b24eea	7a5d745519c0d6b8	d30ed18386e6e30f	a list of numbers; nothing about building URSP from it
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.3-019	FiveGLean.TS23502.AfRequests.vnData	e2f65f31ed76dbf1	7a5d745519c0d6b8	d30ed18386e6e30f	header of a list
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-020	FiveGLean.TS23502.AfRequests.vnData	c463e4f5994542d1	7a5d745519c0d6b8	d30ed18386e6e30f	the two needs are one flag and the may is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-021	FiveGLean.TS23502.AfRequests.vnData	3199f8ed296b763b	7a5d745519c0d6b8	d30ed18386e6e30f	a constructor returning its arguments
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.3-022	FiveGLean.TS23502.AfRequests.ecsConfiguration	9d7a9c30d1590c68	60f719433a4aea18	fade949e743013f3	reference to a table
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.3-023	FiveGLean.TS23502.AfRequests.ecsConfiguration	b80a341defde1936	60f719433a4aea18	fade949e743013f3	reference to a table
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-024	FiveGLean.TS23502.AfRequests.ecsConfiguration	02f65e71bcc277b9	60f719433a4aea18	fade949e743013f3	(af, group, ecs) :: stored.filter fun e => !(e.1 == af && e.2.1 == group)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-025	FiveGLean.TS23502.AfRequests.ecsConfiguration	417e600663a879c4	60f719433a4aea18	fade949e743013f3	stored.filter fun e => !(e.1 == af && e.2.1 == group)
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.3-026	FiveGLean.TS23502.AfRequests.smfEcs	90b0d975f9ef2008	e7f10791ef016fdc	93591178e40137cb	reference to a table
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.3-027	FiveGLean.TS23502.AfRequests.smfEcs	27630c7d34229c79	e7f10791ef016fdc	93591178e40137cb	header of a list
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-028	FiveGLean.TS23502.AfRequests.appBehaviour	228a6000577f283d	287ed827f51a8a61	502b5a897d16f833	if descriptors.isEmpty then none else some (descriptors, params)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-029	FiveGLean.TS23502.AfRequests.appBehaviour	c2a9450b6f435b97	287ed827f51a8a61	502b5a897d16f833	no confidence or accuracy level
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-030	FiveGLean.TS23502.AfRequests.authorisedProvision	91249a504c2e890a	671588b4fe15c3d3	a90d5710f6784313	no S-NSSAI, removal or release
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-031	FiveGLean.TS23502.AfRequests.authorisedProvision	657002006519e43e	671588b4fe15c3d3	a90d5710f6784313	no NEF and no subscriber data
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-032	FiveGLean.TS23502.AfRequests.authorisedProvision	8930ce19e2dad66d	671588b4fe15c3d3	a90d5710f6784313	no subscriber, DNN or S-NSSAI
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.3-033	FiveGLean.TS23502.AfRequests.authorisedProvision	3cb30127c822eed8	671588b4fe15c3d3	a90d5710f6784313	no GPSI, NEF or UE subscriber data
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.3-034	FiveGLean.TS23502.AfRequests.staticIp	ea314f8a335d1588	1bb99ddd3cb820bf	cebb2837622b6eaf	(gpsi, address) :: table.filter (·.1 != gpsi)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.4-001	FiveGLean.TS23502.AfRequests.requestChargeable	cff8842388e72a43	97d226025774825f	61d04489a9a3eb8f	a record of two arguments; no request to the NEF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.5-001	FiveGLean.TS23502.AfRequests.updateChargeable	3e9d33dc12286797	4a395dc34124fd46	5322324a1c991707	only the sponsoring status changes
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-001	FiveGLean.TS23502.AfRequests.createRequest	822052567f6de2c5	7f3e34547f44b6e3	63d9a77845a981f3	no Multi-modal Service Requirements
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-002	FiveGLean.TS23502.AfRequests.createRequest	f64ce2df482ecec6	7f3e34547f44b6e3	63d9a77845a981f3	one flag for the whole request, not per media flow
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-003	FiveGLean.TS23502.AfRequests.createRequest	abf1e934affb4e27	7f3e34547f44b6e3	63d9a77845a981f3	a constructor returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-004	FiveGLean.TS23502.AfRequests.createRequest	cdbcc04e799b3bf0	7f3e34547f44b6e3	63d9a77845a981f3	a field of a type; nothing is derived for GBR flows
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-005	FiveGLean.TS23502.AfRequests.withOptions	0f4b98a3f169df57	9ad430aaf4de63cf	aaec7a2a5af4f56f	time domain, BAT window and periodicity range absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-006	FiveGLean.TS23502.AfRequests.withOptions	bac6c935bb1fe221	9ad430aaf4de63cf	aaec7a2a5af4f56f	a record update of its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-007	FiveGLean.TS23502.AfRequests.withOptions	4f709c2cca5d7ac7	9ad430aaf4de63cf	aaec7a2a5af4f56f	a record update of its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-008	FiveGLean.TS23502.AfRequests.withOptions	5ab219b0da5a6c32	9ad430aaf4de63cf	aaec7a2a5af4f56f	a record update of its argument
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.6-009	FiveGLean.TS23502.AfRequests.authorise	8fb9f3103a37c145	e0c465430f41a00f	99a5423c03e24d53	an overall QoS limit; no multiplexed media
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-010	FiveGLean.TS23502.AfRequests.authorise	ec32bab62660fced	e0c465430f41a00f	99a5423c03e24d53	no single UE address and the may is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-011	FiveGLean.TS23502.AfRequests.usesTsctsf	6d92b727cb232dec	79ee2c9253e0d053	e5b9824de2113873	the QoS reference or parameters are never looked at
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-012	FiveGLean.TS23502.AfRequests.usesTsctsf	fe298828640a8f5d	79ee2c9253e0d053	e5b9824de2113873	the may is turned into a fixed rule
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-013	FiveGLean.TS23502.AfRequests.usesTsctsf	404fbc4a7fb067e2	79ee2c9253e0d053	e5b9824de2113873	no TSCTSF per DNN and S-NSSAI
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-014	FiveGLean.TS23502.AfRequests.pccRule	c3da003dc9020511	d96cce89a58a50e1	8f2b6f2ff70b87f3	returns the priority as it is
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.6-015	FiveGLean.TS23502.AfRequests.pccRule	5798ab28e80d23c9	d96cce89a58a50e1	8f2b6f2ff70b87f3	no multiplexed media
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.6-016	FiveGLean.TS23502.AfRequests.pccRule	679a7fe0c9ceb45b	d96cce89a58a50e1	8f2b6f2ff70b87f3	if configured then multiModal else none
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-017	FiveGLean.TS23502.AfRequests.subscriptions	c79c9d6c8228020b	b3e043f1ed9cf466	d911a921fc2e0923	no NEF and no other events
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-018	FiveGLean.TS23502.AfRequests.subscriptions	440525bb89606183	b3e043f1ed9cf466	d911a921fc2e0923	no TSCTSF and no other events
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-019	FiveGLean.TS23502.AfRequests.subscriptions	f8b3632120a1926f	b3e043f1ed9cf466	d911a921fc2e0923	the TSCTSF is not told apart from the NEF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.6-020	FiveGLean.TS23502.AfRequests.revoke	6d76b4efd2d4bda9	c903c30d239de74e	085a3411b846436f	sessions.filter (·.1 != ref)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.6-021	FiveGLean.TS23502.AfRequests.revoke	50d7bf714d72925e	c903c30d239de74e	085a3411b846436f	removes a session; the sentence is an update
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-022	FiveGLean.TS23502.AfRequests.update	7f2be4b377b26bca	89b99b55c709cd39	711707202dad1fa3	one flag; no two media flows
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-023	FiveGLean.TS23502.AfRequests.update	25485508fb0f635f	89b99b55c709cd39	711707202dad1fa3	an identifier, not the service requirements
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-024	FiveGLean.TS23502.AfRequests.update	f64ce2df482ecec6	89b99b55c709cd39	711707202dad1fa3	one flag, not per media flow
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-025	FiveGLean.TS23502.AfRequests.update	abf1e934affb4e27	89b99b55c709cd39	711707202dad1fa3	a record update of its argument
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.6-026	FiveGLean.TS23502.AfRequests.updateTraffic	2dc7d95cf8f86393	79b0005ae690a18e	5ef0ea3483b50e5b	no averaging window
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-027	FiveGLean.TS23502.AfRequests.updateTraffic	e005318489aa3e82	79b0005ae690a18e	5ef0ea3483b50e5b	time domain, BAT window and periodicity range absent
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-028	FiveGLean.TS23502.AfRequests.updateTraffic	7787340f3bbfaf01	79b0005ae690a18e	5ef0ea3483b50e5b	a record update of its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.6-029	FiveGLean.TS23502.AfRequests.updateTraffic	3b90a0f71be715b9	79b0005ae690a18e	5ef0ea3483b50e5b	only a flag
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.6-030	FiveGLean.TS23502.AfRequests.checkUpdate	e4ee256386c9acff	a5a19f12544a5260	847e5135393a461b	no authorisation of the update
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.6-031	FiveGLean.TS23502.AfRequests.checkUpdate	3092b2c771d597fd	a5a19f12544a5260	847e5135393a461b	else .ok initialTsctsf
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.6-032	FiveGLean.TS23502.AfRequests.checkUpdate	9cdc9833d391b222	a5a19f12544a5260	847e5135393a461b	if needsTsctsf && !initialTsctsf then .error "TSCTSF not used for the initial request"
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.7.1-001	FiveGLean.TS23502.AfRequests.recipients	b233b8baa359ae3f	852098efbb06dbdc	a6ee37864ce5ce9b	nothing about who owns the application
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.1-002	FiveGLean.TS23502.AfRequests.recipients	96e281a3e31b064a	852098efbb06dbdc	a6ee37864ce5ce9b	no PLMN IDs of inbound roamers
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.1-003	FiveGLean.TS23502.AfRequests.recipients	136a9c79ea4d5966	852098efbb06dbdc	a6ee37864ce5ce9b	the case of inbound roamer PLMN IDs is left out
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.7.1-004	FiveGLean.TS23502.AfRequests.recipients	8359c230fb002d76	852098efbb06dbdc	a6ee37864ce5ce9b	no subscription to the outcome
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.7.2-001	FiveGLean.TS23502.AfRequests.mapIds	0962fcd1307df5a8	ae568b2f78e59fdd	43ab5657a17c4b33	identifier mapping; no outcome subscription
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.7.2-002	FiveGLean.TS23502.AfRequests.mapIds	2fac1f22c728b6c3	ae568b2f78e59fdd	43ab5657a17c4b33	header of a list
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.2-003	FiveGLean.TS23502.AfRequests.mapIds	83b1fd89b91aae2a	ae568b2f78e59fdd	43ab5657a17c4b33	the condition on the service parameters is left out
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.7.2-004	FiveGLean.TS23502.AfRequests.mapIds	1945bd7dc5fc7d42	ae568b2f78e59fdd	43ab5657a17c4b33	(serviceMap service, appMap app)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.2-005	FiveGLean.TS23502.AfRequests.mapTargets	22ac5217da0df752	304300a595fb1498	75ca20cfc0fc2207	the Nudm_SDM_Get operation is not stated
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.7.2-006	FiveGLean.TS23502.AfRequests.mapTargets	2dbe404d58fd6157	304300a595fb1498	75ca20cfc0fc2207	gpsi.bind supi
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.7.2-007	FiveGLean.TS23502.AfRequests.mapTargets	3dbb88332c7a6267	304300a595fb1498	75ca20cfc0fc2207	group.bind internal
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.2-008	FiveGLean.TS23502.AfRequests.udmAuthorise	6d57289d9b06fd7d	18cb6d6e4a4eb3ef	7dd0afa05feab31b	no UDM and no operation
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.2-009	FiveGLean.TS23502.AfRequests.pcfReport	27bf1d58b5b66c1d	8366d6644bc65b27	260589effb6d9e93	the may is turned into a fixed retry
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.2-010	FiveGLean.TS23502.AfRequests.pcfReport	6a31b208a27196df	8366d6644bc65b27	260589effb6d9e93	the may is turned into a fixed report
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.2-011	FiveGLean.TS23502.AfRequests.pcfReport	77796fb9ff4ab44b	8366d6644bc65b27	260589effb6d9e93	the may is turned into a fixed report
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.7.3-001	FiveGLean.TS23502.AfRequests.policyRepository	5d92e389d9219349	b683b08c3a069cb2	654a4395856cd59b	only the name of a repository; no subscription to changes
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.7.3-002	FiveGLean.TS23502.AfRequests.policyRepository	f7dcd9a94b302c52	b683b08c3a069cb2	654a4395856cd59b	about repositories, not a third party AF
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.7.3-003	FiveGLean.TS23502.AfRequests.policyRepository	f7dcd9a94b302c52	b683b08c3a069cb2	654a4395856cd59b	about repositories, not a third party AF
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.9.1-001	FiveGLean.TS23502.AfRequests.influencePath	b566388b5558a014	b8c65a3436a3fb0a	5802e4fd1278da8f	cross-reference
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.9.1-002	FiveGLean.TS23502.AfRequests.influencePath	bda24908f24673a3	b8c65a3436a3fb0a	5802e4fd1278da8f	a trusted AF bypasses the NEF and nothing is stored in the UDR
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.9.2-001	FiveGLean.TS23502.AfRequests.influencePath	04888172d6ad41f7	b8c65a3436a3fb0a	5802e4fd1278da8f	a path choice; not the condition of use of the procedure
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.9.2-002	FiveGLean.TS23502.AfRequests.influencePath	02c1eb6cba76f2d6	b8c65a3436a3fb0a	5802e4fd1278da8f	if trusted then ["PCF"] else ["NEF", "PCF"]
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.2-003	FiveGLean.TS23502.AfRequests.immediateBinding	d8079fea5b255b31	1fcd9c91766a2215	3ad37110bfe9652f	a function returning its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.2-010	FiveGLean.TS23502.AfRequests.immediateBinding	e075832f9380099f	1fcd9c91766a2215	3ad37110bfe9652f	a function returning its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.2-004	FiveGLean.TS23502.AfRequests.directRequest	cd83252cbc66ac4d	395844c5002f994b	98690e76b296d9b7	a record of its arguments; nothing sent to the PCF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.2-005	FiveGLean.TS23502.AfRequests.directRequest	0e96d767a16b7a90	395844c5002f994b	98690e76b296d9b7	no events subscribed or unsubscribed
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.2-007	FiveGLean.TS23502.AfRequests.viaNef	9d351d48c5c166ff	8e1b95338a95cb19	cf8f35b6f89af12f	a record of its arguments; nothing sent to the NEF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.2-008	FiveGLean.TS23502.AfRequests.viaNef	ee991e9ac01546c7	8e1b95338a95cb19	cf8f35b6f89af12f	no events subscribed or unsubscribed
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.9.2-009	FiveGLean.TS23502.AfRequests.viaNef	2d0e01dab8e3e0d4	8e1b95338a95cb19	cf8f35b6f89af12f	services.map fun s => (toSnssai s.1, toSnssai s.2)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.9.2-011	FiveGLean.TS23502.AfRequests.pcfDecide	ccd9a4b1558c57b0	2005d0de83c93d24	86fdeac5310491ab	the PCF decision, not the content of the request
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.9.2-012	FiveGLean.TS23502.AfRequests.pcfDecide	5e7f20ce3adc51f1	2005d0de83c93d24	86fdeac5310491ab	no event subscription by the NEF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.2-013	FiveGLean.TS23502.AfRequests.pcfDecide	a6399fe5b1b0b90f	2005d0de83c93d24	86fdeac5310491ab	no policy decision, only a flag
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.3-001	FiveGLean.TS23502.AfRequests.udrSubscribe	1badba821baa4fe4	b6009263633e62e6	bee13fb9366f6f1b	one key number; none of the data keys
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.9.3-002	FiveGLean.TS23502.AfRequests.udrSubscribe	05a78ea9680a21ae	b6009263633e62e6	bee13fb9366f6f1b	no transaction id or timer
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.9.3-003	FiveGLean.TS23502.AfRequests.udrSubscribe	40d8f4e96b6eeb2e	b6009263633e62e6	bee13fb9366f6f1b	entries.filter (·.1 == key)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.3-004	FiveGLean.TS23502.AfRequests.amDecision	1de326c7641dad28	87d3ff2292f3449c	0de3b4ce13a0945b	no SM association check for SUPI, DNN, S-NSSAI and no trigger subscription
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.9.3-005	FiveGLean.TS23502.AfRequests.amDecision	87f6b35b0937c449	87d3ff2292f3449c	0de3b4ce13a0945b	no association modification
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.10-001	FiveGLean.TS23502.AfRequests.guidancePath	b2785f5e530a4176	9b92490f8e962a39	0ef10b5d506d1e8f	a PCF path, not who the AF belongs to
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.10-002	FiveGLean.TS23502.AfRequests.guidancePath	9699c73738c26b64	9b92490f8e962a39	0ef10b5d506d1e8f	if visitedAf then ["V-PCF", "H-PCF"] else ["H-PCF"]
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.10-003	FiveGLean.TS23502.AfRequests.guidancePath	12d96e9699a53342	9b92490f8e962a39	0ef10b5d506d1e8f	no UE location
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.10-004	FiveGLean.TS23502.AfRequests.guidancePath	40d49edce25cb44b	9b92490f8e962a39	0ef10b5d506d1e8f	no rule list or traffic descriptor
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.10-005	FiveGLean.TS23502.AfRequests.validRule	327e01cdb9eb3d05	bd257c548b8b4641	16b09ce1e7304e93	no definition of the traffic descriptor
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.10-006	FiveGLean.TS23502.AfRequests.validRule	b0a49feb6f60303e	bd257c548b8b4641	16b09ce1e7304e93	!pin || r.pinId.isSome
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.10-007	FiveGLean.TS23502.AfRequests.validRule	0a5f39059d5180f0	bd257c548b8b4641	16b09ce1e7304e93	!r.routes.isEmpty
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-008	FiveGLean.TS23502.AfRequests.routeDnn	e07ff29a9e7c9198	da4fc77b808b681b	c630964fa3421173	only a field of a type
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-009	FiveGLean.TS23502.AfRequests.routeDnn	55945cd09c89cd00	da4fc77b808b681b	c630964fa3421173	the only one instance condition is left out
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.10-010	FiveGLean.TS23502.AfRequests.routeDnn	0bf7165de175a81f	da4fc77b808b681b	c630964fa3421173	if pin then fromAf
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.10-011	FiveGLean.TS23502.AfRequests.routeDnn	544bd5c1790e57a1	da4fc77b808b681b	c630964fa3421173	no PDU session type
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.10-012	FiveGLean.TS23502.AfRequests.precedence	d0ecdfb7c608ebbf	1f4b5463b9876865	46d0d059c18c2d97	.getD r.defaultPrecedence
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.10-013	FiveGLean.TS23502.AfRequests.precedence	096f227c96b04b62	1f4b5463b9876865	46d0d059c18c2d97	r.spatial.find? (·.1 == area)).map (·.2)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-014	FiveGLean.TS23502.AfRequests.precedence	79a49a9b30d4e446	1f4b5463b9876865	46d0d059c18c2d97	an area is only a number
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.10-015	FiveGLean.TS23502.AfRequests.nefAuthorise	f4bf8fad30854393	d395f10c9abf24b2	8954c80d41814487	authorisation, not completing parameters
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-016	FiveGLean.TS23502.AfRequests.nefAuthorise	74b6610601fad1b5	d395f10c9abf24b2	8954c80d41814487	no UE, UDR storage or parameters
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-017	FiveGLean.TS23502.AfRequests.nefAuthorise	32c0a03a2b2b1fd5	d395f10c9abf24b2	8954c80d41814487	no group and no group data
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-018	FiveGLean.TS23502.AfRequests.lateAuthorisation	f37c0330558a9e34	ece30778de3c4b6e	7fa8eb87887a324b	the condition of a group or any UE is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-019	FiveGLean.TS23502.AfRequests.applies	3938b3e4b20a3ba1	186ba6a2530b81e3	5181fec26048e42f	the linked rule does not list the kinds of target
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.10-020	FiveGLean.TS23502.AfRequests.applies	b2cb3fde58dd61df	186ba6a2530b81e3	5181fec26048e42f	header of a list
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.10-021	FiveGLean.TS23502.AfRequests.applies	fb45274886cb9ebb	186ba6a2530b81e3	5181fec26048e42f	| _ => roamingIn.all vplmns.contains
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-022	FiveGLean.TS23502.AfRequests.applies	75a9fe4645bdf6c7	186ba6a2530b81e3	5181fec26048e42f	the three kinds of target are not told apart
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-023	FiveGLean.TS23502.AfRequests.serviceAreaList	7f887fd86fcddc73	4b580207777d30df	ddb7581bc7c1f79b	the VPLMN association is returned as given
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-024	FiveGLean.TS23502.AfRequests.serviceAreaList	e7f57b2a3790e38e	4b580207777d30df	ddb7581bc7c1f79b	a function returning its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-025	FiveGLean.TS23502.AfRequests.serviceAreaList	4fe8b729cc52d335	4b580207777d30df	ddb7581bc7c1f79b	a function returning its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-026	FiveGLean.TS23502.AfRequests.serviceAreaList	8d4077438f3b5227	4b580207777d30df	ddb7581bc7c1f79b	a function returning its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-027	FiveGLean.TS23502.AfRequests.includeOutcome	1fb21b07edb9d307	cebc3eb06112983f	b82bc13adba506cb	a function returning its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.10-028	FiveGLean.TS23502.AfRequests.includeOutcome	f3332534fde49316	cebc3eb06112983f	b82bc13adba506cb	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.15.6.12-001	FiveGLean.TS23502.AfRequests.includeOutcome	ec599f07ed2924f3	cebc3eb06112983f	b82bc13adba506cb	cross-reference
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.13.1-001	FiveGLean.TS23502.AfRequests.multiMember	86d0b996d4f24388	8f83941a0573255e	6d06eaa5437bb923	⟨nef, ues, subset.filter ues.contains, threshold, true⟩
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.13.1-002	FiveGLean.TS23502.AfRequests.multiMember	6d8981d93716a50a	8f83941a0573255e	6d06eaa5437bb923	the data rate monitoring condition is left out
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.13.1-003	FiveGLean.TS23502.AfRequests.multiMember	8055169baa5f8ecb	8f83941a0573255e	6d06eaa5437bb923	subset.filter ues.contains
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.13.1-004	FiveGLean.TS23502.AfRequests.multiMember	524c598d509ccc0d	8f83941a0573255e	6d06eaa5437bb923	nothing about several PCFs
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.13.2-001	FiveGLean.TS23502.AfRequests.creation	abf1e934affb4e27	ae798a114d4edd7a	3b2bcb6b58e4f78f	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.13.2-002	FiveGLean.TS23502.AfRequests.creation	4f709c2cca5d7ac7	ae798a114d4edd7a	3b2bcb6b58e4f78f	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.13.2-003	FiveGLean.TS23502.AfRequests.creation	93db89805497483d	ae798a114d4edd7a	3b2bcb6b58e4f78f	no monitoring parameters
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.13.2-004	FiveGLean.TS23502.AfRequests.creation	616e0fe68cffb787	ae798a114d4edd7a	3b2bcb6b58e4f78f	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.13.2-005	FiveGLean.TS23502.AfRequests.pcfRequests	0a3a2be8a7ece046	46a46a78e76fb8d9	c5d75f13233bcd37	the AF obligation to subscribe is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.13.2-006	FiveGLean.TS23502.AfRequests.pcfRequests	21807a189298092b	46a46a78e76fb8d9	c5d75f13233bcd37	no list of addresses and no QoS policy
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.13.2-007	FiveGLean.TS23502.AfRequests.pcfRequests	e20f7061a082b176	46a46a78e76fb8d9	c5d75f13233bcd37	pcfs.map fun p => (p, nef, true)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.13.3-001	FiveGLean.TS23502.AfRequests.addedSubscriptions	077f039adb07e115	be0bd47578de3fb1	903e8e9730bb20c7	address differences; no authorisation
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.13.3-002	FiveGLean.TS23502.AfRequests.addedSubscriptions	dd8c5aaa7a22ab95	be0bd47578de3fb1	903e8e9730bb20c7	no resource allocation status subscription
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.14-001	FiveGLean.TS23502.AfRequests.unaddressedRequest	8e788546326df6b9	995dadc60b31c323	1b0a87815ebfeb33	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.15.6.14-002	FiveGLean.TS23502.AfRequests.unaddressedRequest	b8901aa6dcbd803b	995dadc60b31c323	1b0a87815ebfeb33	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.15.6.15-001	FiveGLean.TS23502.AfRequests.deviceInfo	b2785f5e530a4176	f4d83be3bbe8baf0	bacf5c2a7fe44e37	about device information, not who the AF belongs to
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.15.6.15-002	FiveGLean.TS23502.AfRequests.deviceInfo	56ccad45c3d9580b	f4d83be3bbe8baf0	bacf5c2a7fe44e37	fromAf.orElse derived
