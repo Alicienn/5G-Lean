@@ -20,8 +20,8 @@ For the PDU session establishment, the request of the UE may be lost. When T3580
 T3580 handling of the TS 24.501 abnormal cases (`Est.Abn`) retransmits the request up to four times
 and aborts on the fifth expiry.
 
-The loss of any other message is not covered. In particular a lost ESTABLISHMENT ACCEPT is carried by
-an RRC reconfiguration, whose failure is not a NAS matter.
+A lost ESTABLISHMENT ACCEPT is detected by the NG-RAN node, and the SMF rejects the request. The loss
+of any other message is not covered.
 -/
 
 namespace FiveGLean.E2E
@@ -255,6 +255,80 @@ theorem request_loss_sound {k : Nat} {t : LossyRequest}
 /-- The fifth failure is reached: a run where T3502 runs. -/
 theorem request_loss_reaches_t3502 :
     ∃ k t, Explore.Steps LossyRequest.succ (LossyRequest.start 7) k t ∧ t.t3502 = true :=
+  Explore.somewhere_sound (fuel := 40) (by decide)
+
+/-! ## A lost PDU SESSION ESTABLISHMENT ACCEPT
+
+The accept travels in an RRC reconfiguration. If it is lost, the NG-RAN node does not get the
+reconfiguration complete; when the links are quiet it reports the failed setup to the AMF, and the
+SMF rejects the request (clause 6.4.1.7, accept not forwarded). This supervision is taken to be
+shorter than T3580, which is therefore not expired here. -/
+
+/-- A configuration with the losses left. -/
+structure LossyAccept where
+  c : Config
+  losses : Nat
+
+namespace LossyAccept
+
+/-- The message the radio link may lose. -/
+def droppable (m : Msg) : Bool :=
+  match m.body with
+  | .rrcReconfiguration (some (.establishmentAccept _ _)) => m.dst == .ue
+  | _ => false
+
+/-- The source node gives up on the reconfiguration of the UE. -/
+def giveUp (s : Nodes) : Option (Nodes × List Msg) :=
+  s.sran.failure.map fun (g, m) =>
+    ({ s with sran := { s.sran with ngap := g, response := none, failure := none, ul := none,
+                                    dl := none } },
+      [to .sran .amf (.ngap m none)])
+
+/-- A delivery, a loss, or the supervision of the NG-RAN node once the links are quiet. -/
+def succ (s : LossyAccept) : List (Option LossyAccept) :=
+  (net.succ s.c).map (·.map fun c => { s with c := c }) ++
+  (match s.losses with
+   | 0 => []
+   | n + 1 => (List.range s.c.2.length).filterMap fun i =>
+      if (s.c.2[i]?).any droppable then
+        some (some { c := (s.c.1, s.c.2.eraseIdx i), losses := n })
+      else none) ++
+  (if s.c.2.isEmpty then
+    ((giveUp s.c.1).map fun c => some { s with c := c }).toList
+   else [])
+
+def safeL (s : LossyAccept) : Bool := safe s.c.1
+
+/-- Either the session is established on every node, or no node holds anything of it. -/
+def goal (s : LossyAccept) : Bool :=
+  let n := s.c.1
+  sessionGoal n ||
+    (n.ue.sm.state == .pduSessionInactive && n.ue.sm.txn == none && n.ue.t3580 == false &&
+      n.smf.session.isNone && n.smf.pending == none && n.upf.session == false &&
+      n.upf.dl == none && n.sran.dl == none && n.amf.smContext == false && n.amf.wait == .idle &&
+      mobilityConsistent n .sran)
+
+def start : LossyAccept := { c := sessionStart, losses := 1 }
+
+end LossyAccept
+
+theorem accept_loss_check :
+    Explore.check LossyAccept.succ LossyAccept.safeL LossyAccept.goal 40 LossyAccept.start = true := by
+  decide
+
+/-- A lost accept: every run is safe, no message is unexpected, and a run with nothing left to do
+either has the session on every node or has released it on every node. -/
+@[req "REQ-24501-6.4.1.7-005"]
+theorem accept_loss_sound {k : Nat} {t : LossyAccept}
+    (h : Explore.Steps LossyAccept.succ LossyAccept.start k t) :
+    safe t.c.1 = true ∧ none ∉ LossyAccept.succ t ∧
+      (LossyAccept.succ t = [] → LossyAccept.goal t = true) ∧ k < 40 :=
+  Explore.check_sound accept_loss_check h
+
+/-- The loss does happen: there is a run that ends with the session released everywhere. -/
+theorem accept_loss_releases :
+    ∃ k t, Explore.Steps LossyAccept.succ LossyAccept.start k t ∧
+      ((LossyAccept.succ t).isEmpty && t.c.1.smf.session.isNone) = true :=
   Explore.somewhere_sound (fuel := 40) (by decide)
 
 end FiveGLean.E2E

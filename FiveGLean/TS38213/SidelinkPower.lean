@@ -165,4 +165,49 @@ def psfchPowerNoP0 (pcmax : Int) (nTx : Nat) : Int := pcmax - tenLog10 nTx
 @[req "REQ-38213-16.2.3-015" "REQ-38213-16.2.3-036"]
 def psfchCandidates (scheduled maximum : Nat) : Nat := min scheduled maximum
 
+/-! ### SL PRS parameters by resource pool (clause 16.2.3A) -/
+
+/-- A shared SL PRS resource pool also carries PSSCH; a dedicated one does not. -/
+inductive PrsPool | shared | dedicated
+  deriving Repr, DecidableEq
+
+/-- `P_O,D` and `P_O,SL` come from the PSSCH parameters in a shared pool and from the SL PRS
+parameters in a dedicated pool. -/
+@[req "REQ-38213-16.2.3A-016" "REQ-38213-16.2.3A-027"]
+def prsParam {α : Type} (pool : PrsPool) (psschValue slPrsValue : α) : α :=
+  match pool with
+  | .shared => psschValue
+  | .dedicated => slPrsValue
+
+/-- The exponent `alpha_D` or `alpha_SL` of the pool, 1 when not provided. -/
+@[req "REQ-38213-16.2.3A-017" "REQ-38213-16.2.3A-028"]
+def prsAlphaPct (pool : PrsPool) (pssch slPrs : Option Int) : Int :=
+  alphaPct (prsParam pool pssch slPrs)
+
+@[req "REQ-38213-16.2.3A-017" "REQ-38213-16.2.3A-028"]
+theorem prsAlphaPct_default (pool : PrsPool) : prsAlphaPct pool none none = 100 := by
+  cases pool <;> rfl
+
+/-- The priority level that selects the congestion control limit. -/
+@[req "REQ-38213-16.2.3A-008" "REQ-38213-16.2.3A-010"]
+def prsPriority (pool : PrsPool) (pssch slPrs : Nat) : Nat := prsParam pool pssch slPrs
+
+/-- The path loss reference of `PL_D`: that of a PUSCH scheduled by DCI format 0_0 when the UE
+monitors the format, else the SS/PBCH block of the MIB. -/
+@[req "REQ-38213-16.2.3A-018" "REQ-38213-16.2.3A-019" "REQ-38213-16.2.3A-020"]
+theorem prs_plRs {α : Type} (puschRs mibSsb : α) :
+    plRs true puschRs mibSsb = puschRs ∧ plRs false puschRs mibSsb = mibSsb := ⟨rfl, rfl⟩
+
+/-- What is transmitted or measured for the sidelink path loss. -/
+inductive PrsSignal | pssch | psschDmrs | slPrs
+  deriving Repr, DecidableEq
+
+/-- `referenceSignalPower` is the filtered transmit power per RE of PSSCH or of SL PRS. -/
+@[req "REQ-38213-16.2.3A-030" "REQ-38213-16.2.3A-031" "REQ-38213-16.2.3A-032"]
+def prsPowerSignal (pool : PrsPool) : PrsSignal := prsParam pool .pssch .slPrs
+
+/-- The reported RSRP is measured on the PSSCH DM-RS or on the SL PRS. -/
+@[req "REQ-38213-16.2.3A-033" "REQ-38213-16.2.3A-034" "REQ-38213-16.2.3A-035"]
+def prsRsrpSignal (pool : PrsPool) : PrsSignal := prsParam pool .psschDmrs .slPrs
+
 end FiveGLean.TS38213.Sidelink

@@ -165,17 +165,20 @@ inductive EmergencyRoute where
   deriving DecidableEq, Repr
 
 /-- A roamer at home, or CS media, is rejected; else operator policy may reject, and the
-S-CSCF path is used when the originating network is the P-CSCF's own. -/
+S-CSCF path is used when the originating network is the P-CSCF's own. After an emergency
+registration (clause 5.2.10.4) a roaming user always goes to the E-CSCF directly. -/
 @[req "REQ-24229-5.2.10.4-008" "REQ-24229-5.2.10.4-009" "REQ-24229-5.2.10.4-010"]
-def pcscfEmergencyRoute (roaming atHome csMedia policyReject viaScscfRequired originHere : Bool)
-    (serviceRoute : List String) (ecscf : String) : EmergencyRoute :=
+def pcscfEmergencyRoute (roaming atHome csMedia policyReject viaScscfRequired originHere
+    afterSosRegistration : Bool) (serviceRoute : List String) (ecscf : String) :
+    EmergencyRoute :=
   if (roaming && atHome) || csMedia then .reject380
   else if policyReject then .reject380
-  else if viaScscfRequired && originHere then .viaScscf (serviceRoute ++ [ecscf])
+  else if viaScscfRequired && originHere && !(afterSosRegistration && roaming) then
+    .viaScscf (serviceRoute ++ [ecscf])
   else .direct [ecscf]
 
-theorem direct_route_only_ecscf (a b c d e f : Bool) (s : List String) (x : String)
-    (r : List String) (h : pcscfEmergencyRoute a b c d e f s x = .direct r) : r = [x] := by
+theorem direct_route_only_ecscf (a b c d e f g : Bool) (s : List String) (x : String)
+    (r : List String) (h : pcscfEmergencyRoute a b c d e f g s x = .direct r) : r = [x] := by
   unfold pcscfEmergencyRoute at h
   split at h
   · cases h
@@ -184,6 +187,16 @@ theorem direct_route_only_ecscf (a b c d e f : Bool) (s : List String) (x : Stri
     · split at h
       · cases h
       · cases h; rfl
+
+/-- A roamer who registered for the emergency is never sent through the S-CSCF. -/
+theorem roaming_sos_not_via_scscf (a b c d e : Bool) (s : List String) (x : String)
+    (r : List String) : pcscfEmergencyRoute true a b c d e true s x ≠ .viaScscf r := by
+  unfold pcscfEmergencyRoute
+  split
+  · simp
+  · split
+    · simp
+    · simp
 
 /-- The steps of an unregistered request: no Route check, no IBCF, P-Preferred-Identity kept,
 no P-Asserted-Identity and no "orig-ioi" inserted; the E-CSCF is the topmost Route. -/
