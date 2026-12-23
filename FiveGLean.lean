@@ -1115,6 +1115,11 @@ import FiveGLean.TS24301.TauCombinedReject
 import FiveGLean.TS24301.TauCombinedTests
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests
+import FiveGLean.TS24301.AreaLists
+import FiveGLean.TS24301.CiotFeatures
+import FiveGLean.TS24301.CommonFeaturesTests
+import FiveGLean.TS24301.PeriodicTimers
+import FiveGLean.TS24301.PowerSaving
 import FiveGLean.TS24501.Security.Count
 import FiveGLean.TS24501.Security.Context
 import FiveGLean.TS24501.Security.Protect
