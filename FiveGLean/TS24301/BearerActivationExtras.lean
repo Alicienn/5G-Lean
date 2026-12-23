@@ -34,11 +34,19 @@ structure Mme where
   linked : Option Nat
   deriving DecidableEq, Repr
 
-/-- The default bearer request: alone with T3485 for a stand-alone request, with ATTACH ACCEPT and
-no timer during attach. -/
+/-- The downlink messages of an activation. -/
+inductive Downlink where
+  | activateDefaultRequest
+  | activateDedicatedRequest
+  | attachAccept
+  deriving DecidableEq, Repr
+
+/-- The default bearer activation: the request goes with ATTACH ACCEPT and without T3485 during
+attach, and alone with T3485 running for a stand-alone request. -/
 @[req "REQ-24301-6.4.1.2-001", req "REQ-24301-6.4.1.2-002", req "REQ-24301-6.4.1.2-003"]
-def sendDefault (inAttach : Bool) (m : Mme) : Mme :=
-  { m with state := .activePending, t3485 := !inAttach, resources := true }
+def sendDefault (inAttach : Bool) (m : Mme) : Mme × List Downlink :=
+  ({ m with state := .activePending, t3485 := !inAttach, expiries := 0, resources := true },
+    if inAttach then [.activateDefaultRequest, .attachAccept] else [.activateDefaultRequest])
 
 /-- The contents of the request. -/
 structure Request where
@@ -69,37 +77,65 @@ def sendDedicated (wbS1 : Bool) (ebi defaultEbi : Nat) (uePti : Option Nat) (m :
 @[req "REQ-24301-6.4.1.3-020", req "REQ-24301-6.4.2.3-019"]
 def onAccept (m : Mme) : Mme := { m with state := .active, t3485 := false }
 
-/-- A reject in the pending state stops T3485, inactivates and releases the resources. -/
-@[req "REQ-24301-6.4.1.4-004", req "REQ-24301-6.4.2.4-012"]
+/-- A reject of a dedicated activation in the pending state stops T3485, inactivates and releases
+the resources. -/
+@[req "REQ-24301-6.4.2.4-012"]
 def onReject (m : Mme) : Mme :=
   if m.state = .activePending then
     { m with state := .inactive, t3485 := false, resources := false }
   else m
 
-/-- T3485 expiry: resend four times; on the fifth, abort. -/
-inductive Expiry where
-  | resend
-  | abort
+/-- A reject of a default activation inactivates the context and stops T3485. -/
+@[req "REQ-24301-6.4.1.4-004"]
+def onRejectDefault (m : Mme) : Mme :=
+  { m with state := .inactive, t3485 := false }
+
+/-- A T3485 expiry of a default activation: the first four resend the request and restart T3485,
+the fifth releases the resources and aborts. -/
+@[req "REQ-24301-6.4.1.6-001", req "REQ-24301-6.4.1.6-002"]
+def onExpiryDefault (m : Mme) : Mme × Option Downlink :=
+  if m.expiries < 4 then
+    ({ m with expiries := m.expiries + 1, t3485 := true }, some .activateDefaultRequest)
+  else
+    ({ m with state := .inactive, expiries := m.expiries + 1, t3485 := false,
+              resources := false }, none)
+
+/-- The same for a dedicated activation, which ends in BEARER CONTEXT INACTIVE. -/
+@[req "REQ-24301-6.4.2.6-001", req "REQ-24301-6.4.2.6-002"]
+def onExpiryDedicated (m : Mme) : Mme × Option Downlink :=
+  if m.expiries < 4 then
+    ({ m with expiries := m.expiries + 1, t3485 := true }, some .activateDedicatedRequest)
+  else
+    ({ m with state := .inactive, expiries := m.expiries + 1, t3485 := false,
+              resources := false }, none)
+
+/-- The PDN CONNECTIVITY REJECT sent when an activation cannot go on. -/
+structure PdnReject where
+  cause : Nat
   deriving DecidableEq, Repr
 
-/-- The action at the `n`-th expiry. -/
-@[req "REQ-24301-6.4.1.6-001", req "REQ-24301-6.4.1.6-002", req "REQ-24301-6.4.2.6-001",
-  req "REQ-24301-6.4.2.6-002"]
-def onExpiry (n : Nat) : Expiry := if n ≤ 4 then .resend else .abort
-
-/-- On abort the MME releases resources and becomes inactive; a default bearer failure rejects
-the PDN connectivity request with cause #34. -/
+/-- The HeNB rejects the default bearer of a LIPA or SIPTO at the local network connection after a
+triggered handover: the context is dropped and the connectivity request rejected with #34. -/
 @[req "REQ-24301-6.4.1.6-003", req "REQ-24301-6.4.1.6-004"]
-def abortActivation (m : Mme) (default : Bool) : Mme × Option Nat :=
-  ({ m with state := .inactive, t3485 := false, resources := false },
-    if default then some 34 else none)
+def onHenbRejection (localGatewayConnection triggeredHandover : Bool) (m : Mme) :
+    Mme × Option PdnReject :=
+  if localGatewayConnection && triggeredHandover then
+    ({ m with state := .inactive, t3485 := false, resources := false }, some ⟨34⟩)
+  else (m, none)
 
-/-- A PDN disconnect for the same connection ends the dedicated activation locally. -/
+/-- What the MME does about a PDN disconnect request that meets a dedicated activation. -/
+structure DisconnectCollision where
+  mme : Mme
+  proceedsWithDisconnect : Bool
+  deriving DecidableEq, Repr
+
+/-- A PDN disconnect for the connection of the bearer being activated ends the activation locally,
+releases its resources and goes on with the disconnect. -/
 @[req "REQ-24301-6.4.2.6-003"]
-def onDisconnect (m : Mme) (sameConnection : Bool) : Mme :=
+def onDisconnect (m : Mme) (sameConnection : Bool) : Option DisconnectCollision :=
   if sameConnection && m.state = .activePending then
-    { m with state := .inactive, t3485 := false, resources := false }
-  else m
+    some ⟨{ m with state := .inactive, t3485 := false, resources := false }, true⟩
+  else none
 
 /-- A low priority indication of the PDN connectivity request is kept in the default context. -/
 def storeLowPriority (requestLow : Bool) : Bool := requestLow

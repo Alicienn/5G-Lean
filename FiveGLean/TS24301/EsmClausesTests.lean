@@ -14,8 +14,10 @@ namespace FiveGLean.TS24301
 #guard PdnTypes.pdnAddress .ipv6 1 false 2 = ⟨.ipv6, none, some 2⟩
 #guard EsmPolicy.localBlocked 29 false true
 #guard EsmPolicy.retransmits false .handoverFailure = false
-#guard Activation.onExpiry 4 = .resend
-#guard Activation.onExpiry 5 = .abort
+#guard (Activation.onExpiryDefault ⟨.activePending, true, 3, true, none⟩).2 =
+  some .activateDefaultRequest
+#guard (Activation.onExpiryDefault ⟨.activePending, true, 4, true, none⟩).1.resources = false
+#guard (Activation.onExpiryDedicated ⟨.activePending, true, 4, true, none⟩).1.state = .inactive
 #guard Activation.onReusedIdentity [⟨5, none⟩, ⟨6, some 5⟩, ⟨7, none⟩] 5 = [⟨7, none⟩]
 #guard Activation.checkLinked [⟨5, none⟩] 6 = some 43
 #guard Activation.reject 5 (some .semanticFilters) = some ⟨5, 44⟩
