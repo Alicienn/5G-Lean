@@ -11,3 +11,5 @@ model could hold.
 | REQ-24229-5.1.1.3-011 | Void. |
 | REQ-24229-5.1.1.3-012 | Void. |
 | REQ-24229-5.4.3.3-045 | Void. |
+| REQ-24229-5.4.3.2-119 | Database aspects of ENUM are outside the scope of the specification. |
+| REQ-24229-5.4.3.2-122 | Database aspects of ENUM are outside the scope of the specification. |
