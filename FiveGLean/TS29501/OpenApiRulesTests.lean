@@ -25,10 +25,12 @@ private def allowed : List (String × List JsonPatchOp × String) := [("/a", [.r
 #guard !jsonPatchItemAllowed "application/merge-patch+json" allowed true { path := "/a", op := .replace }
 #guard isJsonPointer "" && isJsonPointer "/a/b" && !isJsonPointer "a"
 
-#guard multipartPatchOk "multipart/mixed" "boundary42" [⟨"patch", "application/json-patch+json"⟩, ⟨"bin", "application/octet-stream"⟩]
-#guard !multipartPatchOk "multipart/mixed" "b" [⟨"bin", "application/octet-stream"⟩]
-#guard !multipartPatchOk "multipart/mixed" "" [⟨"patch", "application/json-patch+json"⟩]
-#guard !multipartPatchOk "application/json" "b" [⟨"patch", "application/json-patch+json"⟩]
+#guard multipartPatchOk "multipart/mixed" "boundary42" [⟨"patch", "application/json-patch+json", some [⟨"remove", "/a", none, none⟩]⟩, ⟨"bin", "application/octet-stream", none⟩]
+#guard !multipartPatchOk "multipart/mixed" "b" [⟨"bin", "application/octet-stream", none⟩]
+#guard !multipartPatchOk "multipart/mixed" "" [⟨"patch", "application/json-patch+json", some []⟩]
+#guard !multipartPatchOk "application/json" "b" [⟨"patch", "application/json-patch+json", some []⟩]
+#guard !multipartPatchOk "multipart/mixed" "b" [⟨"patch", "application/json-patch+json", none⟩]
+#guard !multipartPatchOk "multipart/mixed" "b" [⟨"patch", "application/json-patch+json", some [⟨"add", "/a", none, none⟩]⟩]
 #guard boundaryOk "gc0p4Jq0M2Yt08jU534c0p" && !boundaryOk "a b " && !boundaryOk "a\"b"
 
 #guard formatArray ["a", "b", "c"] == "a,b,c".toList
@@ -60,7 +62,8 @@ private def x0 : Present := { a := false, b := false }
 #guard securityOk "nsmf-pdusession" true ["nsmf-pdusession"] && !securityOk "nsmf-pdusession" false ["nsmf-pdusession"]
 #guard !securityOk "nsmf-pdusession" true ["nsmf-pdusession", "x"]
 #guard operationSecurity "o" "n" [["n:r:read"]] == [none, some ("o", ["n"]), some ("o", ["n", "n:r:read"])]
-#guard writeCovers .delete .document false false && !writeCovers .get .document false false
+#guard writeCovers .delete false false false && !writeCovers .get false false false
+#guard writeCovers .post false true true && !writeCovers .post false true false
 #guard extendCommon "TS29571_CommonData.yaml#/components/schemas/ProblemDetails" [("action", .simple "string" none)] ==
   .composed .allOf [.ref "TS29571_CommonData.yaml#/components/schemas/ProblemDetails",
     .object none [("action", .simple "string" none)]]
