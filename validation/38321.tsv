@@ -3209,3 +3209,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-026	FiveGLean.TS38321.initTwoS
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-027	FiveGLean.TS38321.prio2Bfr	e0127a1197aed565	a7f4d59eb81000fb	e5d0ff6ece6fa92f	if bfrInit then p.map (applyRaPrio v) else none
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-028	FiveGLean.TS38321.prio2Bfr	10995ed3aab70902	a7f4d59eb81000fb	e5d0ff6ece6fa92f	p.map (applyRaPrio v)
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-029	FiveGLean.TS38321.prio2Dedicated	83ff482ababe3ca5	8eb1f5fdc2102289	f1ed2575e21cd983	if dedInit then p.map (applyRaPrio v) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-030	FiveGLean.TS38321.prio2Dedicated	10995ed3aab70902	8eb1f5fdc2102289	f1ed2575e21cd983	if dedInit then p.map (applyRaPrio v) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-031	FiveGLean.TS38321.prio2BothSlicing	bb0c9e124773e1e9	381b96cc7014e778	6a7f91b5e21bac4b	if enableSlicing then some (applyRaPrio v sl) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-032	FiveGLean.TS38321.prio2BothSlicing	10995ed3aab70902	381b96cc7014e778	6a7f91b5e21bac4b	if enableSlicing then some (applyRaPrio v sl) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-033	FiveGLean.TS38321.prio2BothAi	bb0c9e124773e1e9	efe31480b80507c9	26605e130437f7ef	if !enableSlicing then some (applyRaPrio v ai) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-034	FiveGLean.TS38321.prio2BothAi	10995ed3aab70902	efe31480b80507c9	26605e130437f7ef	if !enableSlicing then some (applyRaPrio v ai) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-035	FiveGLean.TS38321.prio2SlicingOnly	bb0c9e124773e1e9	7a3c98a00f2be26c	d0159343534159b7	sl.map (applyRaPrio v)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-036	FiveGLean.TS38321.prio2SlicingOnly	10995ed3aab70902	7a3c98a00f2be26c	d0159343534159b7	sl.map (applyRaPrio v)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-037	FiveGLean.TS38321.prio2AiOnly	bb0c9e124773e1e9	7cf06c24fb1200d9	3ed440ba3d0605eb	ai.map (applyRaPrio v)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-038	FiveGLean.TS38321.prio2AiOnly	10995ed3aab70902	7cf06c24fb1200d9	3ed440ba3d0605eb	ai.map (applyRaPrio v)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-039	FiveGLean.TS38321.finalizeTwoStepVars	14d5861aea744464	4f8668086a605c56	d100ebaae80ae247	msgAPowerRampingStep := v.powerRampingStep
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-040	FiveGLean.TS38321.initFourStepBase	af06f5640152650b	a82d91273fc24af5	898e3dcfc94f7fa3	powerRampingStep := cfg.powerRampingStep
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-041	FiveGLean.TS38321.initFourStepBase	582e2db23c2adc90	a82d91273fc24af5	898e3dcfc94f7fa3	scalingFactorBi := 100
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-042	FiveGLean.TS38321.initFourStepBase	9b77b8a99401920d	a82d91273fc24af5	898e3dcfc94f7fa3	transMax := cfg.preambleTransMax
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-044	FiveGLean.TS38321.initFourStepBfr	4cffba4308bb7ed4	f05f34dc40b3c24f	111f3f767f053083	{ v with powerRampingStep := st, transMax := tm, bfrTargetPower := some p }
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-045	FiveGLean.TS38321.prio4Bfr	3d6d58fd523fb68d	c067be0a8f10050d	ffcc6426985a8247	if bfrInit then p.map (applyRaPrio v) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-046	FiveGLean.TS38321.prio4Bfr	10995ed3aab70902	c067be0a8f10050d	ffcc6426985a8247	if bfrInit then p.map (applyRaPrio v) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-047	FiveGLean.TS38321.prio4Dedicated	0cfde7e7cbd81f7d	9e0b3b04e808e1ff	1bbb84856d7a4dc7	if dedInit then p.map (applyRaPrio v) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-048	FiveGLean.TS38321.prio4Dedicated	10995ed3aab70902	9e0b3b04e808e1ff	1bbb84856d7a4dc7	if dedInit then p.map (applyRaPrio v) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-049	FiveGLean.TS38321.prio4BothSlicing	bb0c9e124773e1e9	9f5eb4bd1adfecf0	4e9b016b57f38d33	if enableSlicing then some (applyRaPrio v sl) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-050	FiveGLean.TS38321.prio4BothSlicing	10995ed3aab70902	9f5eb4bd1adfecf0	4e9b016b57f38d33	if enableSlicing then some (applyRaPrio v sl) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-051	FiveGLean.TS38321.prio4BothAi	bb0c9e124773e1e9	39c2118dd5b87a70	7ff08d24f82f10ab	if !enableSlicing then some (applyRaPrio v ai) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-052	FiveGLean.TS38321.prio4BothAi	10995ed3aab70902	39c2118dd5b87a70	7ff08d24f82f10ab	if !enableSlicing then some (applyRaPrio v ai) else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-053	FiveGLean.TS38321.prio4SlicingOnly	bb0c9e124773e1e9	1fbfeb45503508bb	f651387b76ec2daf	sl.map (applyRaPrio v)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-054	FiveGLean.TS38321.prio4SlicingOnly	10995ed3aab70902	1fbfeb45503508bb	f651387b76ec2daf	sl.map (applyRaPrio v)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.1-055	FiveGLean.TS38321.prio4AiOnly	bb0c9e124773e1e9	6ecebf1d607e47b2	ce430c2afa247e4b	ai.map (applyRaPrio v)
