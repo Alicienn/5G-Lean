@@ -25,33 +25,39 @@ structure Power where
   pmax : Int
   deriving Repr, DecidableEq
 
-/-- The first listed emission value the UE supports, with the `additionalPmax`
-of the same entry or else `p-Max`; without one, the value of SIB2. -/
+/-- The first emission value of `NS-PmaxList` that the UE supports, with the
+`additionalPmax` of the same entry or else `p-Max`. It applies when the band
+information is present (`nsList`) and the UE is capable of `multiNS-Pmax`;
+otherwise the value of SIB2 and `p-Max` apply. -/
 @[req "REQ-36331-5.2.2.7-029" "REQ-36331-5.2.2.7-030" "REQ-36331-5.2.2.7-031"
   "REQ-36331-5.2.2.7-032"]
-def power (nsList : List NsEntry) (supported : List Nat) (pMax : Int) (sib2Emission : Nat) :
-    Power :=
-  match nsList.find? (fun e => supported.contains e.emission) with
+def power (multiNsPmax : Bool) (nsList : Option (List NsEntry)) (supported : List Nat)
+    (pMax : Int) (sib2Emission : Nat) : Power :=
+  match (if multiNsPmax then
+      nsList.bind (·.find? fun e => supported.contains e.emission) else none) with
   | some e => ⟨e.emission, e.additionalPmax.getD pMax⟩
   | none => ⟨sib2Emission, pMax⟩
 
 /-- The applied emission value is supported by the UE or is the one of SIB2. -/
-theorem power_supported (l : List NsEntry) (s : List Nat) (p : Int) (d : Nat) :
-    (power l s p d).emission ∈ s ∨ (power l s p d).emission = d := by
+theorem power_supported (m : Bool) (l : Option (List NsEntry)) (s : List Nat) (p : Int) (d : Nat) :
+    (power m l s p d).emission ∈ s ∨ (power m l s p d).emission = d := by
   unfold power
   split
   · next e h =>
-    have := List.find?_some h
-    simp only [List.contains_iff_mem] at this
-    exact .inl this
+    left
+    split at h
+    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+      simpa using List.find?_some h
+    · cases h
   · exact .inr rfl
 
-/-- The NB-IoT version of the same choice, with the list of SIB1-NB. -/
+/-- The NB-IoT version of the same choice, with the list of SIB1-NB and the
+value of SIB2-NB. -/
 @[req "REQ-36331-5.2.2.7-047" "REQ-36331-5.2.2.7-048" "REQ-36331-5.2.2.7-049"
   "REQ-36331-5.2.2.7-050"]
-def powerNb (nsList : List NsEntry) (supported : List Nat) (pMax : Int) (sib2Emission : Nat) :
-    Power :=
-  power nsList supported pMax sib2Emission
+def powerNb (multiNsPmax : Bool) (nsList : Option (List NsEntry)) (supported : List Nat)
+    (pMax : Int) (sib2Emission : Nat) : Power :=
+  power multiNsPmax nsList supported pMax sib2Emission
 
 /-- How a cell is treated. -/
 structure Barring where
@@ -61,30 +67,53 @@ structure Barring where
   csgIndication : Option Bool := none
   deriving Repr, DecidableEq
 
-/-- Aerial UE: a listed band information without any supported value bars the
-cell, else the choice of `power` applies to the aerial list. -/
-@[req "REQ-36331-5.2.2.7-024" "REQ-36331-5.2.2.7-026" "REQ-36331-5.2.2.7-027"
-  "REQ-36331-5.2.2.7-028"]
-def aerial (nsList : List NsEntry) (supported : List Nat) (pMax : Int) (sib2Emission : Nat) :
-    Barring ⊕ Power :=
-  if nsList.any (fun e => supported.contains e.emission) then
-    .inr (power nsList supported pMax sib2Emission)
-  else .inl ⟨true, some false, some false⟩
+/-- The aerial rule: with the aerial band information present and a UE capable
+of `multiNS-Pmax`, either no listed value is supported and the cell is barred
+(intra-frequency reselection not allowed, no CSG), or the first supported one
+applies. `none` when the rule does not apply. -/
+@[req "REQ-36331-5.2.2.7-024" "REQ-36331-5.2.2.7-025" "REQ-36331-5.2.2.7-026"
+  "REQ-36331-5.2.2.7-027" "REQ-36331-5.2.2.7-028"]
+def aerial (isAerial multiNsPmax : Bool) (info : Option (List NsEntry)) (supported : List Nat)
+    (pMax : Int) (sib2Emission : Nat) : Option (Barring ⊕ Power) :=
+  match isAerial, multiNsPmax, info with
+  | true, true, some l =>
+    if l.any (fun e => supported.contains e.emission) then
+      some (.inr (power true (some l) supported pMax sib2Emission))
+    else some (.inl ⟨true, some false, some false⟩)
+  | _, _, _ => none
 
 /-- Category 0 without `category0Allowed` in idle or during T311. -/
 @[req "REQ-36331-5.2.2.7-004"]
 def category0 (idleOrT311 isCat0 allowed : Bool) : Bool := idleOrT311 && isCat0 && !allowed
 
-/-- An IAB-MT with no `iab-Support` treats reselection as allowed. -/
+/-- An IAB-MT whose selected, registered and equivalent PLMNs all lack
+`iab-Support` bars the cell, reselection being allowed. -/
 @[req "REQ-36331-5.2.2.7-011" "REQ-36331-5.2.2.7-012"]
-def iab (isIabMt supported : Bool) : Option Barring :=
-  if isIabMt && !supported then some ⟨true, some true, some false⟩ else none
+def iab (isIabMt : Bool) (iabSupport : Nat → Bool) (selected registered : Nat)
+    (equivalent : List Nat) : Option Barring :=
+  if isIabMt && !(selected :: registered :: equivalent).any iabSupport then
+    some ⟨true, some true, some false⟩
+  else none
 
-/-- No supported downlink band: barred and reselection not allowed. -/
-@[req "REQ-36331-5.2.2.7-033" "REQ-36331-5.2.2.7-034" "REQ-36331-5.2.2.7-051"
-  "REQ-36331-5.2.2.7-052"]
-def noBand (bands supportedBands : List Nat) : Option Barring :=
-  if bands.any supportedBands.contains then none else some ⟨true, some false, some false⟩
+/-- The UE supports the band of `freqBandIndicator`, or, if it supports
+`multiBandInfoList`, one of those, and that band is not downlink only. -/
+def bandSupported (main : Nat) (multi : List Nat) (supported dlOnly : Nat → Bool)
+    (multiBandUe : Bool) : Bool :=
+  (supported main && !dlOnly main) ||
+    (multiBandUe && multi.any fun b => supported b && !dlOnly b)
+
+/-- No supported band: barred, reselection not allowed. -/
+@[req "REQ-36331-5.2.2.7-033" "REQ-36331-5.2.2.7-034"]
+def noBand (main : Nat) (multi : List Nat) (supported dlOnly : Nat → Bool)
+    (multiBandUe : Bool) : Option Barring :=
+  if bandSupported main multi supported dlOnly multiBandUe then none
+  else some ⟨true, some false, some false⟩
+
+/-- The NB-IoT case, which says nothing about CSG. -/
+@[req "REQ-36331-5.2.2.7-051" "REQ-36331-5.2.2.7-052"]
+def noBandNb (main : Nat) (multi : List Nat) (supported : Nat → Bool) : Option Barring :=
+  if supported main || multi.any supported then none
+  else some ⟨true, some false, none⟩
 
 /-- One item forwarded or indicated to upper layers. -/
 inductive Indication
@@ -120,22 +149,32 @@ structure Present where
 /-- Keep the items whose flag holds. -/
 def kept (l : List (Bool × Indication)) : List Indication := (l.filter (·.1)).map (·.2)
 
-/-- In RRC_CONNECTED outside T311 only the cell and tracking area go up. -/
-@[req "REQ-36331-5.2.2.7-007" "REQ-36331-5.2.2.7-008" "REQ-36331-5.2.2.7-009"
-  "REQ-36331-5.2.2.7-010"]
-def connected (p : Present) : List Indication :=
-  kept [(true, .cellIdentity), (true, .trackingAreaCode),
-    (p.trackingAreaList, .trackingAreaList)]
+/-- A UE in `RRC_CONNECTED` outside T311 that supports multi-band cells
+disregards the frequency bands of a received SIB1. -/
+@[req "REQ-36331-5.2.2.7-007"]
+def consideredBands (connected t311Running multiBandUe : Bool) (bands : List Nat) : List Nat :=
+  if connected && !t311Running && multiBandUe then [] else bands
 
-/-- Store and Forward mode, for NTN capable UEs. -/
+/-- What such a UE forwards to upper layers; `none` for the other UEs, which
+follow the rules of the idle mode. -/
+@[req "REQ-36331-5.2.2.7-008" "REQ-36331-5.2.2.7-009" "REQ-36331-5.2.2.7-010"]
+def connected (t311Running multiBandUe : Bool) (p : Present) : Option (List Indication) :=
+  if !t311Running && multiBandUe then
+    some (kept [(true, .cellIdentity), (true, .trackingAreaCode),
+      (p.trackingAreaList, .trackingAreaList)])
+  else none
+
+/-- Store and Forward mode, when the access is for NTN and the UE is capable of
+it. -/
 @[req "REQ-36331-5.2.2.7-005" "REQ-36331-5.2.2.7-006" "REQ-36331-5.2.2.7-041"
   "REQ-36331-5.2.2.7-042"]
-def storeAndForward (ntnCapable : Bool) (p : Present) : List Indication :=
-  if ntnCapable then [.storeAndForward p.sfOperationMode] else []
+def storeAndForward (ntnAccess sfCapable : Bool) (p : Present) : List Indication :=
+  if ntnAccess && sfCapable then [.storeAndForward p.sfOperationMode] else []
 
 /-- The idle mode indications of SIB1. -/
 @[req "REQ-36331-5.2.2.7-015" "REQ-36331-5.2.2.7-016" "REQ-36331-5.2.2.7-018"
-  "REQ-36331-5.2.2.7-019"]
+  "REQ-36331-5.2.2.7-019" "REQ-36331-5.2.2.7-020" "REQ-36331-5.2.2.7-021" "REQ-36331-5.2.2.7-022"
+  "REQ-36331-5.2.2.7-023"]
 def idle (nas5g : Bool) (p : Present) : List Indication :=
   kept [(true, .cellIdentity), (true, .trackingAreaCode),
     (p.trackingAreaList, .trackingAreaList), (true, .plmnIdentity),
@@ -145,8 +184,6 @@ def idle (nas5g : Bool) (p : Present) : List Indication :=
     (nas5g && p.cpCiot5gs, .cpCiot5gs), (nas5g && p.upCiot5gs, .upCiot5gs)]
 
 /-- Without 5G NAS no 5GC indication is given. -/
-@[req "REQ-36331-5.2.2.7-020" "REQ-36331-5.2.2.7-021" "REQ-36331-5.2.2.7-022"
-  "REQ-36331-5.2.2.7-023"]
 theorem no_5gc_without_nas (p : Present) :
     ∀ i ∈ idle false p, i ≠ .imsEmergency5gc ∧ i ≠ .eCallOverIms5gc ∧
       i ≠ .cpCiot5gs ∧ i ≠ .upCiot5gs := by

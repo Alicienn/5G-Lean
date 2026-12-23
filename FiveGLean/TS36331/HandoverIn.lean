@@ -44,12 +44,16 @@ inductive Pdcp
   | unchanged
   deriving Repr, DecidableEq
 
-/-- `fivegc-ToEPC` releases to E-UTRA PDCP, `epc-To5GC` to NR PDCP. -/
-@[req "REQ-36331-5.4.2.3-008" "REQ-36331-5.4.2.3-009" "REQ-36331-5.4.2.3-010"]
-def srbPdcp : HandoverType → Pdcp
-  | .fivegcToEpc => .eutra
-  | .epcTo5gc => .nr
-  | .intra5gc | .interRat => .unchanged
+/-- On a `fullConfig` handover from E-UTRA, `fivegc-ToEPC` releases to E-UTRA
+PDCP and `epc-To5GC` to NR PDCP. -/
+@[req "REQ-36331-5.4.2.3-008" "REQ-36331-5.4.2.3-009"]
+def srbPdcp (fullConfig fromEutra : Bool) (t : HandoverType) : Pdcp :=
+  if fullConfig && fromEutra then
+    match t with
+    | .fivegcToEpc => .eutra
+    | .epcTo5gc => .nr
+    | .intra5gc | .interRat => .unchanged
+  else .unchanged
 
 /-- The source of `KeNB`. -/
 inductive KeNbSource
@@ -70,12 +74,12 @@ structure Keys where
 
 /-- The keys for each handover type. -/
 @[req "REQ-36331-5.4.2.3-021" "REQ-36331-5.4.2.3-022" "REQ-36331-5.4.2.3-023"
-  "REQ-36331-5.4.2.3-024"]
-def keys (t : HandoverType) (keyChange : Bool) (ncc : Nat) : Keys :=
+  "REQ-36331-5.4.2.3-024" "REQ-36331-5.4.2.3-029"]
+def keys (t : HandoverType) (keyChange nasContainer : Bool) (ncc : Nat) : Keys :=
   match t with
   | .fivegcToEpc => ⟨.mappedKasme, some ncc, false, true⟩
   | .intra5gc =>
-    if keyChange then ⟨.kamf, some ncc, true, false⟩
+    if keyChange then ⟨.kamf, some ncc, nasContainer, false⟩
     else ⟨.chaining ncc, some ncc, false, false⟩
   | .epcTo5gc => ⟨.interworking, none, true, false⟩
   | .interRat => ⟨.nasSecurityParam, none, true, false⟩
@@ -83,15 +87,15 @@ def keys (t : HandoverType) (keyChange : Bool) (ncc : Nat) : Keys :=
 /-- Intra 5GC the chaining count is stored whichever key is used, and a key
 change takes `KAMF`. -/
 @[req "REQ-36331-5.4.2.3-025" "REQ-36331-5.4.2.3-026" "REQ-36331-5.4.2.3-027"]
-theorem intra5gc_stores (b : Bool) (n : Nat) :
-    (keys .intra5gc b n).storedNcc = some n ∧
-      ((keys .intra5gc b n).source = if b then .kamf else .chaining n) := by
+theorem intra5gc_stores (b c : Bool) (n : Nat) :
+    (keys .intra5gc b c n).storedNcc = some n ∧
+      ((keys .intra5gc b c n).source = if b then .kamf else .chaining n) := by
   cases b <;> simp [keys]
 
 /-- Into EPC or 5GC the NAS container or security parameter goes up. -/
-@[req "REQ-36331-5.4.2.3-028" "REQ-36331-5.4.2.3-029" "REQ-36331-5.4.2.3-030"]
-theorem nas_forwarded (b : Bool) (n : Nat) :
-    (keys .epcTo5gc b n).nasToUpper = true ∧ (keys .interRat b n).nasToUpper = true :=
+@[req "REQ-36331-5.4.2.3-028" "REQ-36331-5.4.2.3-030"]
+theorem nas_forwarded (b c : Bool) (n : Nat) :
+    (keys .epcTo5gc b c n).nasToUpper = true ∧ (keys .interRat b c n).nasToUpper = true :=
   ⟨rfl, rfl⟩
 
 /-- An access stratum key. -/
@@ -104,7 +108,7 @@ inductive AsKey
 
 /-- The keys derived from `KeNB`; `KUPint` only when the UE has user plane
 integrity protection. -/
-@[req "REQ-36331-5.4.2.3-034"]
+@[req "REQ-36331-5.4.2.3-034" "REQ-36331-5.4.2.3-032" "REQ-36331-5.4.2.3-033"]
 def derived (upIntegrity : Bool) : List AsKey :=
   [.rrcInt, .rrcEnc, .upEnc] ++ (if upIntegrity then [.upInt] else [])
 
@@ -122,8 +126,7 @@ structure Done where
   deriving Repr, DecidableEq
 
 /-- Random access success stops T304 and ends the procedure connected. -/
-@[req "REQ-36331-5.4.2.3-058" "REQ-36331-5.4.2.3-059" "REQ-36331-5.4.2.3-060"
-  "REQ-36331-5.4.2.3-061"]
+@[req "REQ-36331-5.4.2.3-058" "REQ-36331-5.4.2.3-060" "REQ-36331-5.4.2.3-061"]
 def onRandomAccess (running : List Nat) (sfnKnown : Bool) : Done :=
   ⟨running.filter (· != 304), sfnKnown, true⟩
 

@@ -17,13 +17,16 @@ structure State where
   t326 : Bool
   deriving Repr, DecidableEq
 
-/-- On entering connected mode. -/
+/-- On entering connected mode, with `neighCellMeasCriteria` in SIB3-NB: the
+reference is the last serving cell result, and T326 starts unless the relaxed
+monitoring criterion was fulfilled. -/
 @[req "REQ-36331-5.5.8-002" "REQ-36331-5.5.8-003"]
-def enter (serving : Int) (relaxedFulfilled : Bool) : State := ⟨serving, !relaxedFulfilled⟩
+def enter (criteria relaxedFulfilled : Bool) (serving : Int) (s : State) : State :=
+  if criteria then ⟨serving, !relaxedFulfilled⟩ else s
 
 /-- After a measurement the reference follows a drop larger than the
 threshold and restarts T326. -/
-@[req "REQ-36331-5.5.8-005" "REQ-36331-5.5.8-006" "REQ-36331-5.5.8-007"]
+@[req "REQ-36331-5.5.8-006" "REQ-36331-5.5.8-007"]
 def measured (criteria : Bool) (nrsrp offset delta : Int) (s : State) : State :=
   let level := nrsrp - offset
   if criteria && decide (delta < s.reference - level) then ⟨level, true⟩ else s
@@ -33,11 +36,25 @@ theorem reference_updated (nrsrp offset delta : Int) (s : State)
     (measured true nrsrp offset delta s).reference = nrsrp - offset := by
   simp [measured, h]
 
-/-- Measurements are triggered by the level, by time to the end of service or
-by distance to the reference location. -/
+/-- `referenceLocation` and `distanceThresh` of SIB31-NB, with the distances of
+the UE to a fixed reference location and to the serving cell reference location
+derived from ephemeris and epoch time. -/
+structure Distance where
+  moving : Bool
+  toFixed : Int
+  toMoving : Int
+  threshold : Int
+
+/-- The distance condition, for a fixed or a moving reference location. -/
+def far (d : Distance) : Bool :=
+  decide (d.threshold < if d.moving then d.toMoving else d.toFixed)
+
+/-- Measurements are performed by the level criterion, before the end of the
+service announced by `t-Service` (`serviceEnding`, the UE chooses when to
+start) or by the distance to the reference location. -/
 @[req "REQ-36331-5.5.8-009" "REQ-36331-5.5.8-010" "REQ-36331-5.5.8-011"]
-def performs (criteria t326 : Bool) (level threshold : Int) (beforeTService farEnough : Bool) :
-    Bool :=
-  ((!criteria || t326) && decide (level < threshold)) || beforeTService || farEnough
+def performs (criteria t326 : Bool) (level threshold : Int) (serviceEnding : Bool)
+    (location : Option Distance) : Bool :=
+  ((!criteria || t326) && decide (level < threshold)) || serviceEnding || location.any far
 
 end FiveGLean.TS36331.NbConnMeas

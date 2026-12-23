@@ -14,6 +14,7 @@ namespace FiveGLean.TS36331.MeasReportLists
 
 structure Cell where
   id : Nat
+  /-- The sorting quantity (RSRP for the best non-serving E-UTRA cell). -/
   quantity : Int
   fresh : Bool
   deriving Repr, DecidableEq
@@ -22,16 +23,32 @@ structure Cell where
 @[req "REQ-36331-5.5.5.1-012"]
 def bestFirst (l : List Cell) : List Cell := l.mergeSort fun a b => b.quantity ≤ a.quantity
 
-/-- An event report lists the triggered cells, a periodical one those with new
-results. -/
+/-- An event report, other than for D1 and D2, lists the triggered cells;
+otherwise the cells with new results since the last periodical report or since
+the measurement was initiated or reset. -/
 @[req "REQ-36331-5.5.5.1-009" "REQ-36331-5.5.5.1-010"]
-def selected (periodical : Bool) (triggered : List Nat) (l : List Cell) : List Cell :=
-  if periodical then l.filter (·.fresh) else l.filter fun c => triggered.contains c.id
+def selected (periodical distanceEvent : Bool) (triggered : List Nat) (l : List Cell) :
+    List Cell :=
+  if periodical || distanceEvent then l.filter (·.fresh)
+  else l.filter fun c => triggered.contains c.id
 
-/-- The best non-serving cell of a serving frequency. -/
-@[req "REQ-36331-5.5.5.1-006" "REQ-36331-5.5.5.1-008"]
-def bestNonServing (serving : List Nat) (l : List Cell) : Option Cell :=
-  (bestFirst (l.filter fun c => !serving.contains c.id)).head?
+/-- With `reportAddNeighMeas`, the best non-serving cell of a serving frequency
+other than the one of the triggering identity. -/
+@[req "REQ-36331-5.5.5.1-006"]
+def bestNonServing (addNeighMeas triggeringFreq : Bool) (serving : List Nat) (l : List Cell) :
+    Option Cell :=
+  if addNeighMeas && !triggeringFreq then
+    (bestFirst (l.filter fun c => !serving.contains c.id)).head?
+  else none
+
+/-- On an NR serving frequency the best non-serving cell is added with
+`reportAddNeighMeas` for events A3, A4 and A5, when (NG)EN-DC is configured and
+the purpose is not `reportLocation`. -/
+@[req "REQ-36331-5.5.5.1-008"]
+def bestNonServingNr (enDc reportLocation addNeighMeas eventA345 : Bool) (serving : List Nat)
+    (l : List Cell) : Option Cell :=
+  if enDc && !reportLocation then bestNonServing (addNeighMeas && eventA345) false serving l
+  else none
 
 /-- The quantities of an entry are those of the reporting configuration. -/
 @[req "REQ-36331-5.5.5.1-011" "REQ-36331-5.5.5.1-013"]
@@ -96,16 +113,16 @@ structure Wlan where
   inMobilitySet : Bool
   deriving Repr, DecidableEq
 
-/-- Without a mobility configuration every WLAN is applicable, with one only
-those outside the set; the connected one is always included. -/
+/-- With `reportAnyWLAN` every WLAN is applicable, otherwise only those outside
+the mobility set; the connected one is always included. Best RSSI first. -/
 @[req "REQ-36331-5.5.5.1-070" "REQ-36331-5.5.5.1-071" "REQ-36331-5.5.5.1-072"
   "REQ-36331-5.5.5.1-073"]
-def wlans (mobilityConfig : Bool) (l : List Wlan) : List Wlan :=
-  (l.filter fun w => w.connected || !mobilityConfig || !w.inMobilitySet).mergeSort
+def wlans (reportAnyWlan : Bool) (l : List Wlan) : List Wlan :=
+  (l.filter fun w => w.connected || reportAnyWlan || !w.inMobilitySet).mergeSort
     fun a b => b.rssi ≤ a.rssi
 
-theorem connected_listed (m : Bool) (l : List Wlan) (w : Wlan) (h : w ∈ l)
-    (c : w.connected = true) : w ∈ wlans m l := by
+theorem connected_listed (a : Bool) (l : List Wlan) (w : Wlan) (h : w ∈ l)
+    (c : w.connected = true) : w ∈ wlans a l := by
   simp [wlans, List.mem_mergeSort, List.mem_filter, h, c]
 
 structure WlanResult where
@@ -142,7 +159,7 @@ def after (s : ReportState) (amount : Option Nat) (periodical : Bool) (interval 
   if amount.all (sent < ·) then { s with sent, timer := some interval }
   else { sent, timer := none, entry := s.entry && !periodical, measId := s.measId && !periodical }
 
-/-- HRPD pre-registration status, FALSE without upper layer support. -/
+/-- The upper layers' pre-registration status for HRPD results, FALSE for 1xRTT. -/
 @[req "REQ-36331-5.5.5.1-068" "REQ-36331-5.5.5.1-069"]
 def preRegistration (hrpd upperStatus : Bool) : Bool := hrpd && upperStatus
 

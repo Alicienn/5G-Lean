@@ -241,6 +241,10 @@ theorem inv_onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) (h : I
     split
     · exact inv_leave ..
     · exact h
+  case selectedCellUnsuitable =>
+    split
+    · exact inv_leave ..
+    · exact h
   case nrScgFailure =>
     split
     · next hc =>

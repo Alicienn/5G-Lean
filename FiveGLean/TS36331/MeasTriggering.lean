@@ -68,12 +68,14 @@ theorem enter_more (t : Bool) (l ids : List Nat)
   simp only [Option.getD_some, List.isEmpty_iff, ite_eq_right h]
   simp
 
-/-- A new item of an existing entry is added and reported, without a new
-entry. -/
+/-- New pools of an existing entry are added and reported, without a new entry
+and without T312. -/
 @[req "REQ-36331-5.5.4.1-056" "REQ-36331-5.5.4.1-057" "REQ-36331-5.5.4.1-058"]
-theorem enter_new (l : List Nat) (a : Nat) (h : a ∉ l) :
-    enter false (some l) [a] = (some (l ++ [a]), [.resetCount, .add [a], .report]) := by
-  simp [enter, h]
+theorem enter_new (l ids : List Nat) (h : (ids.filter fun x => !l.contains x) ≠ []) :
+    enter false (some l) ids =
+      (some (l ++ ids.filter fun x => !l.contains x),
+        [.resetCount, .add (ids.filter fun x => !l.contains x), .report]) := by
+  simpa using enter_more false l ids h
 
 /-- A repeated item changes nothing. -/
 theorem enter_known (t : Bool) (l ids : List Nat) (h : ∀ x ∈ ids, x ∈ l) :
@@ -172,12 +174,14 @@ structure First where
   purpose : Purpose
   strongestCsiRs : Bool
   periodical : Bool
+  /-- `ul-DelayConfig` or `ul-DelayValueConfig` is included. -/
   ulDelay : Bool
   wlanObject : Bool
   amountOne : Bool
   deriving Repr, DecidableEq
 
 /-- A location, sidelink or sensing report waits for its second result. -/
+@[req "REQ-36331-5.5.4.1-081" "REQ-36331-5.5.4.1-082" "REQ-36331-5.5.4.1-083"]
 def pairNeed : Purpose → Option Need
   | .location => some .pcellAndLocation
   | .sidelink => some .pcellAndCbr
@@ -202,15 +206,18 @@ def need (f : First) : Option Need :=
 /-- One report waits for the strongest cell too, more reports do not. -/
 @[req "REQ-36331-5.5.4.1-080"]
 theorem amount_one (f : First) (h : f.purpose = .strongestCells) (h1 : f.strongestCsiRs = false)
-    (h2 : f.periodical = false) (h3 : f.wlanObject = false) :
+    (h2 : (f.periodical && f.ulDelay) = false) (h3 : f.wlanObject = false) :
     need f = some (if f.amountOne then .pcellAndStrongest else .pcell) := by
   cases ha : f.amountOne <;> simp [need, h, h1, h2, h3, ha]
 
-/-- The entry of a first report. -/
+/-- A first measurement result creates the entry; the report is sent once what
+the purpose waits for is available. -/
 @[req "REQ-36331-5.5.4.1-074" "REQ-36331-5.5.4.1-075" "REQ-36331-5.5.4.1-084"]
-def firstReport (f : First) (available : Need → Bool) : List Action :=
+def firstReport (f : First) (measured : Bool) (available : Need → Bool) : List Action :=
   match need f with
-  | some n => if available n then [.createEntry, .resetCount, .report] else []
+  | some n =>
+    if measured then [.createEntry, .resetCount] ++ (if available n then [.report] else [])
+    else []
   | none => []
 
 /-- The CGI report: the fields are acquired, the cell has no SIB1, or T321

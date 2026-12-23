@@ -44,31 +44,37 @@ def reset (_e : Entry) (_w : Warning) : Warning := ⟨false, none⟩
 
 theorem reset_empty (e : Entry) (w : Warning) : (reset e w).identifiers = none := rfl
 
-/-- ETWS and CMAS acquisitions after `SystemInformationBlockType1`. -/
+/-- ETWS and CMAS acquisitions after `SystemInformationBlockType1` is acquired
+following an indication, on entering a cell in idle, after handover or on
+re-establishment. Each block comes with whether it is started immediately: not
+for SIB10 by a UE in coverage enhancement. -/
 @[req "REQ-36331-5.2.2.4-015" "REQ-36331-5.2.2.4-016" "REQ-36331-5.2.2.4-017"
   "REQ-36331-5.2.2.4-020"]
-def warningBlocks (etws cmas sib10 sib11 sib12 : Bool) : List Nat :=
-  (if etws && sib10 then [10] else []) ++ (if etws && sib11 then [11] else []) ++
-  (if cmas && sib12 then [12] else [])
+def warningBlocks (etws cmas inCe sib10 sib11 sib12 : Bool) : List (Nat × Bool) :=
+  (if etws && sib10 then [(10, !inCe)] else []) ++ (if etws && sib11 then [(11, true)] else []) ++
+  (if cmas && sib12 then [(12, false)] else [])
 
 /-! ## MBMS, EAB and sidelink -/
 
-/-- SIB13 comes from the schedule, or from SIB1-MBMS, when not stored. -/
+/-- The MBMS blocks. SIB13 is marked with whether it is taken from
+`SystemInformationBlockType1-MBMS`. -/
 @[req "REQ-36331-5.2.2.4-021" "REQ-36331-5.2.2.4-022" "REQ-36331-5.2.2.4-023"
   "REQ-36331-5.2.2.4-024"]
 def mbmsBlocks (interested mbms scPtm continuity : Bool) (sib13 sib13Mbms sib20 sib15 : Sched) :
-    List Nat :=
+    List (Nat × Bool) :=
   if !interested then []
   else
-    (if mbms && needed sib13 then [13]
-     else if mbms && needed sib13Mbms then [13] else []) ++
-    (if scPtm && needed sib20 then [20] else []) ++
-    (if continuity && needed sib15 then [15] else [])
+    (if mbms && needed sib13 then [(13, false)]
+     else if mbms && needed sib13Mbms then [(13, true)] else []) ++
+    (if scPtm && needed sib20 then [(20, false)] else []) ++
+    (if continuity && needed sib15 then [(15, false)] else [])
 
 theorem mbms_only_if_interested (a b c : Bool) (s t u v : Sched) :
     mbmsBlocks false a b c s t u v = [] := rfl
 
-/-- SIB14 is acquired at once when scheduled, else the old one is dropped. -/
+/-- SIB14 is acquired at once when scheduled, else the old one is dropped. The
+moments are: no valid copy on entering idle, after an EAB change notification,
+on entering a cell in idle, or before establishing with a long eDRX cycle. -/
 inductive Eab
   | start
   | discard
@@ -85,42 +91,49 @@ def sidelinkBlocks (commCapable commConfigured discCapable discConfigured sCrite
   (if commCapable && commConfigured && sCriteria && needed sib18 then [18] else []) ++
   (if discCapable && discConfigured && needed sib19 then [19] else [])
 
-/-- SIB19 of an inter-frequency cell, for reception or transmission. -/
+/-- SIB19 of an inter-frequency cell listed in `discInterFreqList`, to receive
+announcements there or to transmit them. -/
 @[req "REQ-36331-5.2.2.4-029" "REQ-36331-5.2.2.4-030"]
-def interFreqSib19 (receive servingHasRx transmitFromCarrier : Bool) (sib19 : Sched) : Bool :=
-  needed sib19 && (if receive then !servingHasRx else transmitFromCarrier)
+def interFreqSib19 (discCapable listed rxConfigured servingHasRx txConfigured
+    servingSaysAcquire : Bool) (sib19 : Sched) : Bool :=
+  discCapable && listed && needed sib19 &&
+    ((rxConfigured && !servingHasRx) || (txConfigured && servingSaysAcquire))
 
-/-- V2X blocks of the serving cell, and of another frequency when the serving
-cell gives no pool. -/
+/-- V2X blocks of the serving cell, and of a non-primary frequency to receive on
+when the serving cell gives no pool for it. The flag says "from that other
+frequency". -/
 @[req "REQ-36331-5.2.2.4-032" "REQ-36331-5.2.2.4-033" "REQ-36331-5.2.2.4-034"
   "REQ-36331-5.2.2.4-035"]
-def v2xBlocks (serving21 serving26 : Sched) (servingPool sCriteria : Bool)
-    (other21 other26 : Sched) : List (Nat × Bool) :=
-  (if needed serving21 then [(21, false)] else []) ++
-  (if needed serving26 then [(26, false)] else []) ++
-  (if !servingPool && sCriteria then
-    (if needed other21 then [(21, true)] else []) ++
-    (if needed other26 then [(26, true)] else [])
-   else [])
+def v2xBlocks (capable configured rxNonPrimary servingPool sCriteria : Bool)
+    (serving21 serving26 other21 other26 : Sched) : List (Nat × Bool) :=
+  if !capable then []
+  else
+    (if configured && needed serving21 then [(21, false)] else []) ++
+    (if configured && needed serving26 then [(26, false)] else []) ++
+    (if rxNonPrimary && !servingPool && sCriteria then
+      (if needed other21 then [(21, true)] else []) ++
+      (if needed other26 then [(26, true)] else [])
+     else [])
 
-/-- Transmission on a frequency not listed by the serving cell uses its own
-blocks. -/
+/-- Transmission on a non-primary frequency that the serving cell does not list
+uses the blocks of that frequency. -/
 @[req "REQ-36331-5.2.2.4-036" "REQ-36331-5.2.2.4-037"]
-def v2xTxBlocks (listedByServing sCriteria : Bool) (other21 other26 : Sched) : List Nat :=
-  if listedByServing || !sCriteria then []
+def v2xTxBlocks (capable txNonPrimary listedByServing sCriteria : Bool)
+    (other21 other26 : Sched) : List Nat :=
+  if !capable || !txNonPrimary || listedByServing || !sCriteria then []
   else (if needed other21 then [21] else []) ++ (if needed other26 then [26] else [])
 
-theorem no_tx_blocks_outside_scriteria (l : Bool) (a b : Sched) :
-    v2xTxBlocks l false a b = [] := by
+theorem no_tx_blocks_outside_scriteria (c t l : Bool) (a b : Sched) :
+    v2xTxBlocks c t l false a b = [] := by
   simp [v2xTxBlocks]
 
 /-- NPRACH format 2, positioning and NR sidelink. -/
 @[req "REQ-36331-5.2.2.4-038" "REQ-36331-5.2.2.4-039" "REQ-36331-5.2.2.4-040"]
-def otherBlocks (nprach2 positioningRequested nrSidelink : Bool) (sib23 sib28 : Sched) :
-    List (Option Nat) :=
+def otherBlocks (nprach2 positioningRequested nrCapable nrConfigured : Bool)
+    (sib23 sib28 : Sched) : List (Option Nat) :=
   (if nprach2 && needed sib23 then [some 23] else []) ++
   (if positioningRequested then [none] else []) ++
-  (if nrSidelink && needed sib28 then [some 28] else [])
+  (if nrCapable && nrConfigured && needed sib28 then [some 28] else [])
 
 /-- SIB25 for BL or CE UEs in 5GC: started before connection attempts, else
 discarded. -/
@@ -142,7 +155,8 @@ def sib31 (ntn scheduled : Bool) (m : NtnMoment) : Bool :=
     | _ => true
 
 @[req "REQ-36331-5.2.2.4-047"]
-def sib32 (discontinuousCoverage : Bool) (s : Sched) : Bool := discontinuousCoverage && needed s
+def sib32 (ntnCapable discontinuousCoverage : Bool) (s : Sched) : Bool :=
+  ntnCapable && discontinuousCoverage && needed s
 
 /-! ## Access while a block is missing -/
 
@@ -150,27 +164,38 @@ inductive Procedure
   | establish
   | resume
   | reestablish
-  | terminatingCall
   deriving Repr, DecidableEq
 
+/-- What the UE has no valid version of, and the barring bits of the MIB of an
+NB-IoT cell. -/
 structure Missing where
-  mib : Bool
-  sib14Eab : Bool
-  nbAbEnabledEpc : Bool
-  nbAbEnabled5gc : Bool
+  mib : Bool := false
+  sib1 : Bool := false
+  sib2 : Bool := false
+  /-- NB-IoT only. -/
+  sib22Nb : Bool := false
+  /-- `SystemInformationBlockType14` is broadcast and no valid version is stored. -/
+  sib14Eab : Bool := false
+  /-- `ab-Enabled` for a UE connected to EPC. -/
+  abEnabledEpc : Bool := false
+  /-- `ab-Enabled-5GC` for a UE connected to 5GC. -/
+  abEnabled5gc : Bool := false
+  sib14NbAcquired : Bool := false
   deriving Repr, DecidableEq
 
-/-- What stays blocked. -/
+/-- What stays blocked. EAB holds only the procedures subject to it, and the EPC
+barring bit lets mobile terminating calls through. -/
 @[req "REQ-36331-5.2.2.4-011" "REQ-36331-5.2.2.4-012" "REQ-36331-5.2.2.4-031"
   "REQ-36331-5.2.2.4-043"]
-def blocked (m : Missing) : Procedure → Bool
-  | .establish => m.mib || m.sib14Eab || m.nbAbEnabledEpc || m.nbAbEnabled5gc
-  | .resume => m.mib || m.sib14Eab || m.nbAbEnabledEpc || m.nbAbEnabled5gc
-  | .reestablish => m.mib || m.nbAbEnabled5gc
-  | .terminatingCall => m.mib || m.nbAbEnabled5gc
+def blocked (m : Missing) (p : Procedure) (subjectToEab mobileTerminating : Bool) : Bool :=
+  m.mib || m.sib1 || m.sib2 || m.sib22Nb ||
+  (p != .reestablish && subjectToEab && m.sib14Eab) ||
+  (p != .reestablish && !mobileTerminating && m.abEnabledEpc && !m.sib14NbAcquired) ||
+  (m.abEnabled5gc && !m.sib14NbAcquired)
 
 /-- Mobile terminating calls are not held by the EPC barring bit. -/
-theorem mt_passes_epc_ab : blocked ⟨false, false, true, false⟩ .terminatingCall = false := rfl
+theorem mt_passes_epc_ab :
+    blocked { abEnabledEpc := true } .establish false true = false := rfl
 
 /-! ## Acquisition moments -/
 

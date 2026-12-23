@@ -107,6 +107,9 @@ inductive LowerInd where
   | eutraCellSelected
   /-- Cell selection picked a cell of another RAT. -/
   | interRatCellSelected
+  /-- The cell selected for re-establishment is no longer suitable
+  (TS 36.304). -/
+  | selectedCellUnsuitable
   /-- NR RRC (TS 38.331) detected a failure of the NR SCG. -/
   | nrScgFailure
   /-- NR RRC completed the PSCell addition or change. -/
@@ -154,6 +157,7 @@ inductive UpperInd where
   | establishmentFailure
   | released (cause : LeaveCause)
   | suspended
+  /-- Access barring applies to all access categories except '0' and '2'. -/
   | accessBarred
   | barringAlleviated
   | csFallbackFailure
@@ -171,6 +175,10 @@ inductive LowerCmd where
   | resetMcgMac
   | resetScgMac
   | reestablishPdcpRlc
+  | reestablishRlc
+  /-- Apply integrity protection and ciphering with the configured algorithms and
+  keys at once, to all subsequent messages. -/
+  | applyAsSecurity
   | mrdcRelease
   | scgActivate
   | scgDeactivate
@@ -217,7 +225,7 @@ def t302OnLeave (running : Bool) (waitTime : Option (Fin 16)) :
 /-- Leaving `RRC_CONNECTED` or `RRC_INACTIVE` without suspension (clause
 5.3.12): reset MAC, stop the timers, discard the AS context and keys, release
 all radio resources (the NR ones included) and enter `RRC_IDLE`. -/
-@[req "REQ-36331-5.3.12-001" "REQ-36331-5.3.12-002" "REQ-36331-5.3.12-010"]
+@[req "REQ-36331-5.3.12-002" "REQ-36331-5.3.12-010"]
 def leaveToIdle (ctx : TCtx T) (cause : LeaveCause) (waitTime : Option (Fin 16)) : Reaction :=
   let h := t302OnLeave (ctx.timers.isRunning .t302) waitTime
   ({}, stopAllExceptT302 ++ h.1, .lower .resetMac :: h.2 ++ [.upper (.released cause)])
@@ -228,18 +236,16 @@ def RadioCfg.suspendAll (c : RadioCfg) : RadioCfg :=
 
 /-- Leaving `RRC_CONNECTED` on suspension (clause 5.3.12): re-establish RLC,
 keep the configuration as the UE AS context, suspend all bearers. -/
-@[req "REQ-36331-5.3.12-012" "REQ-36331-5.3.12-017" "REQ-36331-5.3.12-023"
-  "REQ-36331-5.3.12-025"]
+@[req "REQ-36331-5.3.12-012" "REQ-36331-5.3.12-023"]
 def suspend (s : UE) (state : RrcState) : Reaction :=
   ({ s with rrc := state, proc := .none, cfg := s.cfg.suspendAll, mcgSuspended := false,
             source := Option.none, outOfSync := 0, inSync := 0, outgoing := Option.none,
             incoming := false },
     stopAllExceptT302,
-    [.lower .resetMac, .lower .reestablishPdcpRlc, .upper .suspended])
+    [.lower .resetMac, .lower .reestablishRlc, .upper .suspended])
 
 /-- MR-DC release: the NR secondary cell group and its keys are released
 (TS 38.331 clause 5.3.5.10). -/
-@[req "REQ-36331-5.3.7.2-025" "REQ-36331-5.3.7.2-026"]
 def RadioCfg.mrdcRelease (c : RadioCfg) : RadioCfg := { c with endc := {} }
 
 /-- Initiation of re-establishment (clause 5.3.7.2): stop T310 and T316, start
@@ -327,14 +333,14 @@ def onReconfiguration (s : UE) (r : Reconfig) : Reaction :=
     [.ul (.reconfigurationComplete r.nrScg.isSome)])
 
 /-- `RRCConnectionReconfiguration` with `mobilityControlInfo` (handover, clause
-5.3.5.4): stop T310 and T316, resume MCG transmission, start T304, reset MCG
+5.3.5.4): without DAPS stop T310 and T316 and resume MCG transmission; start T304, reset MCG
 and SCG MAC, re-establish PDCP and RLC, apply the configuration and answer. -/
 @[req "REQ-36331-5.3.5.4-003" "REQ-36331-5.3.5.4-004" "REQ-36331-5.3.5.4-006"
   "REQ-36331-5.3.5.4-009"]
 def onHandover (s : UE) (r : Reconfig) (t304 : Fin 8) : Reaction :=
-  ({ s with cfg := applyReconfig r s.cfg, source := some s.cfg, mcgSuspended := false,
-            outOfSync := 0, inSync := 0 },
-    [.stop .t310, .stop .t316, .start .t304 (msOfT304 t304)],
+  ({ s with cfg := applyReconfig r s.cfg, source := some s.cfg,
+            mcgSuspended := r.daps && s.mcgSuspended, outOfSync := 0, inSync := 0 },
+    (if r.daps then [] else [.stop .t310, .stop .t316]) ++ [.start .t304 (msOfT304 t304)],
     [.lower .resetMcgMac, .lower .resetScgMac, .lower .reestablishPdcpRlc] ++
     (if releasesNr r && s.cfg.endc.scg then [.lower .mrdcRelease] else []) ++
     [.ul (.reconfigurationComplete r.nrScg.isSome)])
@@ -370,8 +376,7 @@ def onResumeReject (s : UE) (waitTime : Fin 16) (suspendIndication : Bool) : Rea
 /-- Handover to E-UTRA from another RAT (clause 5.4.2.3): apply the
 configuration, start T304, derive the AS keys, activate security and answer. A
 message the UE cannot comply with is left to the source RAT (clause 5.4.2.4). -/
-@[req "REQ-36331-5.4.2.3-014" "REQ-36331-5.4.2.3-031" "REQ-36331-5.4.2.3-032"
-  "REQ-36331-5.4.2.3-033"]
+@[req "REQ-36331-5.4.2.3-014" "REQ-36331-5.4.2.3-031"]
 def onHandoverToEutra (type : HandoverType) (r : Reconfig) (t304 : Fin 8) : Reaction :=
   ({ rrc := .connected, security := true, incoming := true,
      cfg := applyReconfig r { eutra := { srb1 := true } } },
@@ -419,7 +424,7 @@ to E-UTRA from another RAT has failed, so MAC is reset and the UE is left to the
 source RAT (clause 5.4.2.5); otherwise an intra-E-UTRA handover has failed:
 revert to the source configuration and initiate re-establishment (clause
 5.3.5.6). -/
-@[req "REQ-36331-5.3.5.6-001" "REQ-36331-5.4.2.5-003" "REQ-36331-5.4.2.5-004"]
+@[req "REQ-36331-5.4.2.5-003"]
 def onT304Expiry (cfg : Config) (s : UE) : Reaction :=
   match s.outgoing, s.incoming, s.source with
   | some c, _, _ => onMobilityFailure cfg s c
@@ -489,8 +494,7 @@ def onInSync (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
 
 /-- `RRCConnectionSetup` while establishing (clause 5.3.3.4): apply the
 configuration, stop T300 and T302, enter `RRC_CONNECTED` and answer. -/
-@[req "REQ-36331-5.3.3.4-017" "REQ-36331-5.3.3.4-018" "REQ-36331-5.3.3.4-019"
-  "REQ-36331-5.3.3.4-038"]
+@[req "REQ-36331-5.3.3.4-018" "REQ-36331-5.3.3.4-019" "REQ-36331-5.3.3.4-038"]
 def onConnectionSetup : Reaction :=
   ({ rrc := .connected, cfg := { eutra := { srb1 := true } } },
     [.stop .t300, .stop .t302], [.upper .connected, .ul .connectionSetupComplete])
@@ -526,12 +530,11 @@ def onRelease (cfg : Config) (ctx : TCtx T) (s : UE) (cause : ReleaseCauseIe) (i
 
 /-- `RRCConnectionReestablishment` (clause 5.3.7.5): stop T301, resume SRB1 and
 answer. -/
-@[req "REQ-36331-5.3.7.5-002" "REQ-36331-5.3.7.5-003" "REQ-36331-5.3.7.5-004"
-  "REQ-36331-5.3.7.5-005"]
+@[req "REQ-36331-5.3.7.5-002" "REQ-36331-5.3.7.5-004" "REQ-36331-5.3.7.5-005"]
 def onReestablishment (s : UE) : Reaction :=
   ({ s with proc := .none, firstAfterReest := true,
             cfg := { s.cfg with eutra := { s.cfg.eutra with srb1 := true } } },
-    [.stop .t301], [.ul .reestablishmentComplete])
+    [.stop .t301], [.lower .applyAsSecurity, .ul .reestablishmentComplete])
 
 /-- Downlink messages, by the state in which they are expected. -/
 def onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) : Reaction :=
@@ -577,6 +580,7 @@ def onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) : Reacti
     else stay s
 
 /-- Lower layer indications. -/
+@[req "REQ-36331-5.3.7.7-002"]
 def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
   if s.rrc != .connected then stay s else
   match i with
@@ -602,6 +606,8 @@ def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
     match s.proc with
     | .reestSelecting _ => leaveToIdle ctx .rrcConnectionFailure Option.none
     | _ => stay s
+  | .selectedCellUnsuitable =>
+    if s.proc == .reestWaiting then leaveToIdle ctx .rrcConnectionFailure Option.none else stay s
   | .nrScgFailure =>
     if s.proc == .none && s.security && s.cfg.endc.scg then onNrScgFailure cfg s else stay s
   | .nrPscellChangeDone =>
@@ -627,7 +633,9 @@ def onUpper (cfg : Config) (ctx : TCtx T) (s : UE) (r : UpperReq) : Reaction :=
         [.ul .connectionRequest])
     else stay s
   | .abortEstablishment =>
-    if s.proc == .establishing then ({}, [.stop .t300], [.lower .resetMac]) else stay s
+    if s.proc == .establishing then
+      ({}, [.stop .t300], [.lower .resetMac, .lower .reestablishRlc])
+    else stay s
   | .resume =>
     if (s.rrc == .inactive || (s.rrc == .idle && s.security)) && s.proc == .none then
       if ctx.timers.isRunning .t302 then (s, [], [.upper (.resumeFailure true)])
@@ -636,7 +644,7 @@ def onUpper (cfg : Config) (ctx : TCtx T) (s : UE) (r : UpperReq) : Reaction :=
     else stay s
 
 /-- Timer expiries. -/
-@[req "REQ-36331-5.3.7.6-002" "REQ-36331-5.3.7.7-002" "REQ-36331-5.6.26.5-002"
+@[req "REQ-36331-5.3.7.6-002" "REQ-36331-5.6.26.5-002"
   "REQ-36331-5.3.3.6-002"]
 def onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) : Reaction :=
   match t with

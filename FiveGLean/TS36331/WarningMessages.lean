@@ -24,6 +24,10 @@ structure Segment where
   index : Nat
   last : Bool
   data : List Nat
+  /-- `dataCodingScheme`, carried by the first segment. -/
+  dcs : Option Nat := none
+  /-- `warningAreaCoordinatesSegment`, if any. -/
+  area : List Nat := []
   deriving Repr, DecidableEq
 
 /-- Whether two segments belong to the same message. -/
@@ -33,15 +37,30 @@ def sameMsg (a b : Segment) : Bool := a.msgId == b.msgId && a.serial == b.serial
 def find (store : List Segment) (s : Segment) (i : Nat) : Option Segment :=
   store.find? fun x => sameMsg x s && x.index == i
 
+/-- What is handed to upper layers. -/
+structure Delivered where
+  msgId : Nat
+  serial : Nat
+  dcs : Option Nat
+  data : List Nat
+  /-- The geographical area coordinates, empty when there are none. -/
+  area : List Nat
+  deriving Repr, DecidableEq
+
+/-- The message of a single complete segment. -/
+def deliver (s : Segment) : Delivered := ⟨s.msgId, s.serial, s.dcs, s.data, s.area⟩
+
 /-- The assembled message, when the last segment and all before it are
 stored. -/
-def assemble (store : List Segment) (s : Segment) : Option (List Nat) :=
+def assemble (store : List Segment) (s : Segment) : Option Delivered :=
   match store.find? fun x => sameMsg x s && x.last with
   | none => none
   | some l =>
     let parts := (List.range (l.index + 1)).map (find store s)
     if parts.all Option.isSome then
-      some (parts.flatMap fun p => (p.map (·.data)).getD [])
+      let got := parts.filterMap id
+      some ⟨s.msgId, s.serial, got.findSome? (·.dcs), got.flatMap (·.data),
+        got.flatMap (·.area)⟩
     else none
 
 /-- Reception of a segment: a complete message is forwarded at once; otherwise
@@ -49,8 +68,8 @@ the segment is stored (a new message is started for a new identity) and the
 message is forwarded, and its storage deleted, when complete. -/
 @[req "REQ-36331-5.2.2.19-002" "REQ-36331-5.2.2.19-004" "REQ-36331-5.2.2.19-008"
   "REQ-36331-5.2.2.19-009"]
-def receive (store : List Segment) (s : Segment) : List Segment × Option (List Nat) :=
-  if s.index == 0 && s.last then (store, some s.data)
+def receive (store : List Segment) (s : Segment) : List Segment × Option Delivered :=
+  if s.index == 0 && s.last then (store, some (deliver s))
   else
     let store' := store ++ [s]
     match assemble store' s with
@@ -58,7 +77,7 @@ def receive (store : List Segment) (s : Segment) : List Segment × Option (List 
     | none => (store', none)
 
 /-- After a message was forwarded from segments, nothing of it stays stored. -/
-theorem forwarded_cleared (store : List Segment) (s : Segment) (m : List Nat)
+theorem forwarded_cleared (store : List Segment) (s : Segment) (m : Delivered)
     (h : (receive store s).2 = some m) (hs : (s.index == 0 && s.last) = false) :
     ∀ x ∈ (receive store s).1, sameMsg x s = false := by
   unfold receive at h ⊢
@@ -70,7 +89,8 @@ theorem forwarded_cleared (store : List Segment) (s : Segment) (m : List Nat)
     simpa using (List.mem_filter.mp hx).2
 
 -- Two segments received in reverse order are assembled in order.
-example : (receive (receive [] ⟨1, 7, 1, true, [3, 4]⟩).1 ⟨1, 7, 0, false, [1, 2]⟩).2 =
-    some [1, 2, 3, 4] := by decide
+example : (receive (receive [] ⟨1, 7, 1, true, [3, 4], none, [9]⟩).1
+    ⟨1, 7, 0, false, [1, 2], some 15, [8]⟩).2 =
+    some ⟨1, 7, some 15, [1, 2, 3, 4], [8, 9]⟩ := by decide
 
 end FiveGLean.TS36331.Warning

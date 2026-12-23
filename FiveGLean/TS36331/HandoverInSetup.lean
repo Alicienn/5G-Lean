@@ -14,27 +14,18 @@ The security and PDCP choices are in `HandoverIn.lean`.
 
 namespace FiveGLean.TS36331.HandoverInSetup
 
-/-- What is applied to an SRB of the message. -/
-structure SrbDefaults where
-  specifiedConfig : Bool := true
-  rlcDefault : Bool := true
-  logicalChannelDefault : Bool := true
+/-- The clause of TS 36.331 that gives the default RLC and logical channel
+configuration of an SRB: 9.2.1.1 for SRB1, 9.2.1.2 for SRB2. -/
+inductive SrbDefaultClause
+  | c9_2_1_1
+  | c9_2_1_2
   deriving Repr, DecidableEq
 
-/-- Every SRB of a full configuration gets the specified and default ones. -/
+/-- For each SRB of `srb-ToAddModList`: its specified configuration (9.1.2) and
+the default RLC and logical channel configurations of the listed clause. -/
 @[req "REQ-36331-5.4.2.3-005" "REQ-36331-5.4.2.3-006" "REQ-36331-5.4.2.3-007"]
-def srbSetup (srbs : List Nat) : List (Nat × SrbDefaults) := srbs.map (·, {})
-
-/-- The default lower layer configurations of the target cell. -/
-inductive Default
-  | physical
-  | sps
-  | mac
-  deriving Repr, DecidableEq
-
-/-- They are all applied, in this order. -/
-@[req "REQ-36331-5.4.2.3-011" "REQ-36331-5.4.2.3-012" "REQ-36331-5.4.2.3-013"]
-def defaults : List Default := [.physical, .sps, .mac]
+def srbSetup (srbs : List Nat) : List (Nat × SrbDefaultClause) :=
+  srbs.map fun i => (i, if i = 1 then .c9_2_1_1 else .c9_2_1_2)
 
 /-- The target PCell and identity. -/
 structure Target where
@@ -44,7 +35,7 @@ structure Target where
   deriving Repr, DecidableEq
 
 /-- From `mobilityControlInfo`. -/
-@[req "REQ-36331-5.4.2.3-015" "REQ-36331-5.4.2.3-016" "REQ-36331-5.4.2.3-017"]
+@[req "REQ-36331-5.4.2.3-015" "REQ-36331-5.4.2.3-017"]
 def target (currentFreq : Nat) (carrierFreq : Option Nat) (pci newUeId : Nat) : Target :=
   ⟨carrierFreq.getD currentFreq, pci, newUeId⟩
 
@@ -74,7 +65,8 @@ inductive Procedure
 
 /-- Build the list. -/
 @[req "REQ-36331-5.4.2.3-041" "REQ-36331-5.4.2.3-042" "REQ-36331-5.4.2.3-043"
-  "REQ-36331-5.4.2.3-044"]
+  "REQ-36331-5.4.2.3-044" "REQ-36331-5.4.2.3-045" "REQ-36331-5.4.2.3-046" "REQ-36331-5.4.2.3-047"
+  "REQ-36331-5.4.2.3-048"]
 def procedures (a : Asks) : List Procedure :=
   (if a.sCellAdd then [.sCellAddition] else []) ++
   (if a.measConfig then [.measurementConfig] else []) ++ [.autonomousRemoval] ++
@@ -84,14 +76,18 @@ def procedures (a : Asks) : List Procedure :=
   (if a.lwa then [.lwa] else []) ++ (if a.lwip then [.lwip] else [])
 
 /-- The removal of measurement identities runs in every handover. -/
-@[req "REQ-36331-5.4.2.3-045" "REQ-36331-5.4.2.3-046" "REQ-36331-5.4.2.3-047"
-  "REQ-36331-5.4.2.3-048"]
 theorem autonomous_always (a : Asks) : Procedure.autonomousRemoval ∈ procedures a := by
   simp [procedures]
 
 /-- What the UE holds for the complete message. -/
 structure Held where
   rlfReport : Bool := false
+  /-- The RPLMN is in the `plmn-IdentityList` of `VarRLF-Report`. -/
+  rlfPlmnListed : Bool := false
+  /-- The RPLMN is in the `plmn-IdentityList` of `VarLogMeasReport`. -/
+  logPlmnListed : Bool := false
+  /-- The RPLMN is the `plmn-Identity` of `VarConnEstFailReport`. -/
+  cefSamePlmn : Bool := false
   mbsfnLogs : Bool := false
   logs : Bool := false
   t330Running : Bool := false
@@ -110,21 +106,23 @@ structure Flags where
   connEstFail : Bool
   deriving Repr, DecidableEq
 
-/-- Logged measurements are indicated for MBSFN while T330 is stopped, else for
-E-UTRA with their Bluetooth and WLAN parts. -/
+/-- Availability indications: reports of this PLMN only; logged measurements for
+MBSFN while T330 is stopped, else for E-UTRA with their Bluetooth and WLAN
+parts. -/
 @[req "REQ-36331-5.4.2.3-049" "REQ-36331-5.4.2.3-050" "REQ-36331-5.4.2.3-051"
-  "REQ-36331-5.4.2.3-052"]
+  "REQ-36331-5.4.2.3-052" "REQ-36331-5.4.2.3-053" "REQ-36331-5.4.2.3-054"]
 def flags (h : Held) : Flags :=
-  let mbsfn := h.mbsfnLogs && !h.t330Running
-  let eutra := !mbsfn && h.logs
-  ⟨h.rlfReport, mbsfn, eutra, eutra && h.bluetooth, eutra && h.wlan, h.connEstFail⟩
+  let mbsfn := h.mbsfnLogs && h.logPlmnListed && !h.t330Running
+  let eutra := !mbsfn && h.logs && h.logPlmnListed
+  ⟨h.rlfReport && h.rlfPlmnListed, mbsfn, eutra, eutra && h.bluetooth, eutra && h.wlan,
+    h.connEstFail && h.cefSamePlmn⟩
 
 /-- At most one of the two logged measurement indications is present. -/
-@[req "REQ-36331-5.4.2.3-053" "REQ-36331-5.4.2.3-054"]
 theorem one_log (h : Held) : ¬ ((flags h).logMbsfn = true ∧ (flags h).logMeas = true) := by
   intro ⟨a, b⟩
-  change (h.mbsfnLogs && !h.t330Running) = true at a
-  change (!(h.mbsfnLogs && !h.t330Running) && h.logs) = true at b
+  change (h.mbsfnLogs && h.logPlmnListed && !h.t330Running) = true at a
+  change (!(h.mbsfnLogs && h.logPlmnListed && !h.t330Running) && h.logs && h.logPlmnListed)
+    = true at b
   rw [a] at b
   cases b
 

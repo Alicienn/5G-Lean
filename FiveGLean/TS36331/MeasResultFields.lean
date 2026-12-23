@@ -46,8 +46,11 @@ structure Cgi where
   furtherPlmns : List Nat
   csgIdentity : Option Nat
   csgMember : Bool
-  /-- The PLMN is the RPLMN or an EPLMN and on the permitted CSG list. -/
-  permitted : Nat → Bool
+  /-- The identity is the RPLMN or an EPLMN. -/
+  equivalent : Nat → Bool
+  /-- The Permitted CSG list has an entry with the identity and the CSG identity
+  of the cell. -/
+  listed : Nat → Bool
 
 /-- For a CSG member cell with `si-RequestForHO`, only the permitted further
 PLMNs are included; without it all further PLMNs. -/
@@ -55,7 +58,7 @@ PLMNs are included; without it all further PLMNs. -/
 def plmnList (c : Cgi) (siRequestForHo reportsOpenCells : Bool) : Option (List Nat) :=
   if !siRequestForHo then some c.furtherPlmns
   else if c.csgMember then
-    let l := c.furtherPlmns.filter c.permitted
+    let l := c.furtherPlmns.filter fun p => c.equivalent p && c.listed p
     if l.isEmpty then none else some l
   else if c.csgIdentity.isNone && reportsOpenCells then some c.furtherPlmns
   else none

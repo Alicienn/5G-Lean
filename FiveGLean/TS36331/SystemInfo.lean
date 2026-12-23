@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS36331.UE
+import FiveGLean.TS36331.Sib1
 
 /-!
 # TS 36.331 clause 5.2: E-UTRA system information
@@ -50,12 +51,18 @@ structure SiProfile where
 private def when_ (b : Bool) (x : List SiBlock) : List SiBlock := if b then x else []
 
 /-- The required system information in `RRC_IDLE` (clause 5.2.2.3). -/
-@[req "REQ-36331-5.2.2.3-001" "REQ-36331-5.2.2.3-003"]
+@[req "REQ-36331-5.2.2.3-003"]
 def requiredIdle (p : SiProfile) : List SiBlock :=
   [.mib, .sib 1, .sib 2, .sib 3, .sib 4, .sib 5, .sib 21] ++
   when_ p.utra [.sib 6] ++ when_ p.geran [.sib 7] ++ when_ p.cdma2000 [.sib 8] ++
   when_ p.nr [.sib 24] ++ when_ p.wlanInterworking [.sib 17] ++ when_ p.eutra5gc [.sib 25] ++
   when_ p.v2x [.sib 26] ++ when_ p.nrSidelink [.sib 28] ++ when_ p.disasterRoaming [.sib 30]
+
+/-- An NTN capable UE in `RRC_IDLE` that is initiating a connection establishment
+or resume also needs `SystemInformationBlockType31`, if scheduled. -/
+@[req "REQ-36331-5.2.2.3-004"]
+def requiredIdleInitiating (p : SiProfile) (initiating : Bool) : List SiBlock :=
+  requiredIdle p ++ when_ (initiating && p.ntnSib31) [.sib 31]
 
 /-- The required system information in `RRC_INACTIVE` (clause 5.2.2.3). -/
 @[req "REQ-36331-5.2.2.3-005"]
@@ -71,15 +78,16 @@ def requiredConnected (p : SiProfile) (t317Running : Bool) : List SiBlock :=
   when_ (p.ntnSib31 && !t317Running) [.sib 31]
 
 /-- The required system information by RRC state. -/
-def required (p : SiProfile) (t317Running : Bool) : RrcState → List SiBlock
-  | .idle => requiredIdle p ++ when_ p.ntnSib31 [.sib 31]
+def required (p : SiProfile) (t317Running initiating : Bool) : RrcState → List SiBlock
+  | .idle => requiredIdleInitiating p initiating
   | .inactive => requiredInactive p
   | .connected => requiredConnected p t317Running
 
 /-- Every state requires MIB, SIB1 and SIB2. -/
-theorem required_core (p : SiProfile) (t : Bool) (s : RrcState) :
-    .mib ∈ required p t s ∧ .sib 1 ∈ required p t s ∧ .sib 2 ∈ required p t s := by
-  cases s <;> simp [required, requiredIdle, requiredInactive, requiredConnected]
+theorem required_core (p : SiProfile) (t i : Bool) (s : RrcState) :
+    .mib ∈ required p t i s ∧ .sib 1 ∈ required p t i s ∧ .sib 2 ∈ required p t i s := by
+  cases s <;>
+    simp [required, requiredIdle, requiredIdleInitiating, requiredInactive, requiredConnected]
 
 /-! ## Validity and change -/
 
@@ -96,14 +104,30 @@ def exemptFromValueTag : SiBlock → Bool
   | .sib n => [10, 11, 12, 14, 25, 31, 33].contains n
   | .mib => false
 
-/-- The validity duration for a UE that is neither BL, in coverage enhancement
-nor NB-IoT: 3 hours. -/
-def siValidityMs : Nat := 3 * 60 * 60 * 1000
+/-- The UE categories that change how long system information stays valid. -/
+structure SiUe where
+  /-- Bandwidth reduced UE, or UE in coverage enhancement. -/
+  blOrCe : Bool := false
+  nbIot : Bool := false
+  /-- `si-ValidityTime` is configured. -/
+  siValidityTime : Bool := false
+  deriving Repr, DecidableEq
 
-/-- A stored block is valid at time `now` in a cell broadcasting `tag`. -/
+/-- The validity duration (clause 5.2.1.3): 3 hours, or 24 hours for NB-IoT and
+for BL or CE UEs without `si-ValidityTime`. -/
+def siValidityMs (u : SiUe) : Nat :=
+  if u.nbIot || (u.blOrCe && !u.siValidityTime) then 24 * 60 * 60 * 1000
+  else 3 * 60 * 60 * 1000
+
+/-- A stored block is valid at time `now` in a cell broadcasting `tag`.
+`siTagBroadcast` says that `systemInfoValueTagSI` is broadcast, which BL, CE and
+NB-IoT UEs then use instead of the common value tag. -/
 @[req "REQ-36331-5.2.2.3-011" "REQ-36331-5.2.2.3-012"]
-def StoredSi.valid (s : StoredSi) (now tag : Nat) : Bool :=
-  decide (now < s.confirmedAt + siValidityMs) && (exemptFromValueTag s.block || s.valueTag == tag)
+def StoredSi.valid (s : StoredSi) (now tag : Nat) (u : SiUe := {})
+    (siTagBroadcast : Bool := false) : Bool :=
+  decide (now < s.confirmedAt + siValidityMs u) &&
+    (exemptFromValueTag s.block || s.valueTag == tag ||
+      ((u.blOrCe || u.nbIot) && siTagBroadcast))
 
 /-- The stored blocks that survive: invalid ones are deleted. -/
 def purge (now tag : Nat) (store : List StoredSi) : List StoredSi :=
@@ -123,10 +147,10 @@ theorem valid_of_not_toAcquire {now tag : Nat} {store : List StoredSi} {need : L
   rw [purge, List.mem_filter] at hs
   exact ⟨s, hs.1, hb, hs.2⟩
 
-/-- No block is valid three hours after it was confirmed. -/
-theorem not_valid_after_3h (s : StoredSi) (now tag : Nat)
-    (h : s.confirmedAt + siValidityMs ≤ now) : s.valid now tag = false := by
-  have : ¬now < s.confirmedAt + siValidityMs := by omega
+/-- No block stays valid beyond the validity duration. -/
+theorem not_valid_after (s : StoredSi) (now tag : Nat) (u : SiUe) (b : Bool)
+    (h : s.confirmedAt + siValidityMs u ≤ now) : s.valid now tag u b = false := by
+  have : ¬now < s.confirmedAt + siValidityMs u := by omega
   simp [StoredSi.valid, this]
 
 /-- The first modification period boundary after frame `now`, for a period of
@@ -166,14 +190,36 @@ inductive Barring where
   | treatedAsBarred
   deriving Repr, DecidableEq
 
-/-- The outcome when the UE (idle, inactive, or connected with T311 running)
-fails to acquire some required blocks (clause 5.2.2.5). `sib25` and `sib31`
-count only when the UE needs them, which is what `need` states. -/
+/-- What the UE failed to acquire. `sib1` stands for SIB1, SIB1-BR (also when
+not scheduled) or SIB1-NB, according to the UE. -/
+structure Unacquired where
+  mib : Bool := false
+  sib1 : Bool := false
+  sib2 : Bool := false
+  /-- NB-IoT: `SystemInformationBlockType22-NB` is scheduled but not acquired. -/
+  sib22Nb : Bool := false
+  sib25 : Bool := false
+  sib31 : Bool := false
+  deriving Repr, DecidableEq
+
+/-- What the cell broadcasts and how the UE is attached. -/
+structure CellContext where
+  sib25Broadcast : Bool := false
+  connected5gc : Bool := false
+  ntnCapable : Bool := false
+  sib31Broadcast : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The outcome when required system information cannot be acquired by a UE in
+`RRC_IDLE`, `RRC_INACTIVE`, or `RRC_CONNECTED` with T311 running
+(clause 5.2.2.5). -/
 @[req "REQ-36331-5.2.2.5-002" "REQ-36331-5.2.2.5-003" "REQ-36331-5.2.2.5-004"]
-def onAcquisitionFailure (need missing : List SiBlock) : Option Barring :=
-  if missing.contains .mib || missing.contains (.sib 1) then some .barredIntraFreqAllowed
-  else if missing.any fun b => need.contains b && [SiBlock.sib 2, .sib 25, .sib 31].contains b then
-    some .treatedAsBarred
+def onAcquisitionFailure (s : RrcState) (t311Running : Bool) (c : CellContext)
+    (u : Unacquired) : Option Barring :=
+  if s == .connected && !t311Running then none
+  else if u.mib || u.sib1 then some .barredIntraFreqAllowed
+  else if u.sib2 || u.sib22Nb || (c.sib25Broadcast && c.connected5gc && u.sib25) ||
+      (c.ntnCapable && c.sib31Broadcast && u.sib31) then some .treatedAsBarred
   else none
 
 /-- The UE neither starts establishment or resume nor requests
@@ -207,8 +253,8 @@ structure CellAccess where
 structure Sib1 where
   accessEpc : List CellAccess := []
   access5gc : List CellAccess := []
-  /-- `freqBandIndicator` and `multiBandInfoList`. -/
-  bands : List Nat := []
+  freqBandIndicator : Nat := 0
+  multiBandInfoList : List Nat := []
   deriving Repr, DecidableEq
 
 /-- What SIB1 makes the UE do. -/
@@ -232,11 +278,12 @@ def selectAccess (s : Sib1) (cn : CnType) (plmn : Nat) : Option CellAccess :=
   l.find? fun a => a.plmn == plmn
 
 /-- Handling of SIB1 in `RRC_IDLE`, or in `RRC_CONNECTED` while T311 is
-running (clause 5.2.2.7). -/
-@[req "REQ-36331-5.2.2.7-024" "REQ-36331-5.2.2.7-025" "REQ-36331-5.2.2.7-013"
-  "REQ-36331-5.2.2.7-014"]
-def onSib1 (s : Sib1) (cn : CnType) (plmn : Nat) (supported : List Nat) : Sib1Result :=
-  if s.bands.any supported.contains then
+running (clause 5.2.2.7). `supported` and `dlOnly` describe the UE's bands. -/
+@[req "REQ-36331-5.2.2.7-013" "REQ-36331-5.2.2.7-014"]
+def onSib1 (s : Sib1) (cn : CnType) (plmn : Nat) (supported dlOnly : Nat → Bool)
+    (multiBandUe : Bool) : Sib1Result :=
+  if Sib1.bandSupported s.freqBandIndicator s.multiBandInfoList supported dlOnly
+      multiBandUe then
     match selectAccess s cn plmn with
     | some a => .camp a
     | none => .plmnNotBroadcast
@@ -244,9 +291,10 @@ def onSib1 (s : Sib1) (cn : CnType) (plmn : Nat) (supported : List Nat) : Sib1Re
 
 /-- A UE that camps does so on an entry of its own PLMN, on a supported
 band. -/
-theorem camp_own_plmn (s : Sib1) (cn : CnType) (plmn : Nat) (sup : List Nat) (a : CellAccess)
-    (h : onSib1 s cn plmn sup = .camp a) :
-    a.plmn = plmn ∧ s.bands.any sup.contains = true := by
+theorem camp_own_plmn (s : Sib1) (cn : CnType) (plmn : Nat) (sup dl : Nat → Bool) (mb : Bool)
+    (a : CellAccess) (h : onSib1 s cn plmn sup dl mb = .camp a) :
+    a.plmn = plmn ∧
+      Sib1.bandSupported s.freqBandIndicator s.multiBandInfoList sup dl mb = true := by
   unfold onSib1 at h
   split at h
   · next hb =>
@@ -274,11 +322,11 @@ SIB2 is not the source of the indication, otherwise whether
 def upperLayerIndication (s : Sib2Info) (plmn : Nat) : Option Bool :=
   if s.hasSib26a then none else some (s.upperLayerIndication.contains plmn)
 
-/-- Whether a connected UE configured with `rlf-TimersAndConstants` takes a
-timer or constant from the `ue-TimersAndConstants` of SIB2: only T300
-(clause 5.2.2.9). -/
-@[req "REQ-36331-5.2.2.9-007"]
-def sib2UpdatesTimer (rlfConfigured : Bool) (t : T) : Bool :=
-  !rlfConfigured || t == .t300
+/-- Whether a UE takes a timer or constant from the `ue-TimersAndConstants` of
+SIB2 (SIB2-NB): a connected UE configured with `rlf-TimersAndConstants` only
+takes T300 (clause 5.2.2.9). -/
+@[req "REQ-36331-5.2.2.9-007" "REQ-36331-5.2.2.9-021"]
+def sib2UpdatesTimer (connected rlfConfigured : Bool) (t : T) : Bool :=
+  !(connected && rlfConfigured) || t == .t300
 
 end FiveGLean.TS36331

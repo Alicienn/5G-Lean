@@ -23,7 +23,8 @@ inductive Object
 
 /-- T321 in milliseconds. -/
 @[req "REQ-36331-5.5.2.3-006" "REQ-36331-5.5.2.3-007" "REQ-36331-5.5.2.3-008"
-  "REQ-36331-5.5.2.3-009"]
+  "REQ-36331-5.5.2.3-009" "REQ-36331-5.5.2.3-010" "REQ-36331-5.5.2.3-011" "REQ-36331-5.5.2.3-012"
+  "REQ-36331-5.5.2.3-013"]
 def durationMs : Object → Nat
   | .eutra true true => 190
   | .eutra true false => 150
@@ -37,8 +38,6 @@ def durationMs : Object → Nat
   | .nrFr2 false => 16000
   | .other => 8000
 
-@[req "REQ-36331-5.5.2.3-010" "REQ-36331-5.5.2.3-011" "REQ-36331-5.5.2.3-012"
-  "REQ-36331-5.5.2.3-013"]
 theorem nr_and_other :
     durationMs .nrFr1 = 2000 ∧ durationMs (.nrFr2 true) = 5000 ∧
       durationMs (.nrFr2 false) = 16000 ∧ durationMs .other = 8000 := by
