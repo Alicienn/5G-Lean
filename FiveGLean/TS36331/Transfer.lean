@@ -117,7 +117,7 @@ def mrdcTransfer (nrMessage : List UInt8) : UlTransfer := .mrdc nrMessage
 
 /-- A response with CDMA2000 parameters is forwarded to the CDMA2000 upper
 layers (clause 5.6.4.4). -/
-@[req "REQ-36331-5.6.4.4-002"]
+@[req "REQ-36331-5.6.4.4-001" "REQ-36331-5.6.4.4-002"]
 def onCsfbParametersResponse (rand : List UInt8) (mobilityParameters : List UInt8) :
     List Forward := [.toCdma2000 rand, .toCdma2000 mobilityParameters]
 

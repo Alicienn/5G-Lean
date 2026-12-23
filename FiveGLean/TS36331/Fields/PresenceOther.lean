@@ -22,11 +22,16 @@ def maxEarfcn : Nat := 65535
 
 /-! ## Messages and system information -/
 
-/-- `MobilityFromEUTRACommand` condition `GERAN`: the field "should" be present
-for a handover to GERAN, and is absent otherwise. -/
+/-- A presence that the specification only recommends. -/
+inductive Recommended where
+  | shouldBePresent
+  | notPresent
+  deriving Repr, DecidableEq
+
+/-- Condition `GERAN`: the field should be present on a handover to GERAN. -/
 @[req "REQ-36331-6.2.2-016"]
-def geranField (purposeHandover targetGeran : Bool) : Presence :=
-  if purposeHandover && targetGeran then .optional .op else .notPresent false
+def geranField (purposeHandover targetGeran : Bool) : Recommended :=
+  if purposeHandover && targetGeran then .shouldBePresent else .notPresent
 
 /-- SIB1 condition `RSRQ2`. -/
 @[req "REQ-36331-6.2.2-067"]

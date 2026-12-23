@@ -81,12 +81,12 @@ def freqResults (objects : List MeasObject) : List FreqResult :=
     ⟨o.frequency, o.serving, bestFirst o.neighbours⟩
 
 /-- The MCG failure message lists every object with results, with the serving
-cell associated with it. -/
+cell when one is associated with it. -/
 @[req "REQ-36331-5.6.26.4-003" "REQ-36331-5.6.26.4-004"]
-theorem freqResults_serving (objects : List MeasObject) (o : MeasObject) (ho : o ∈ objects)
-    (c : Cell) (h : o.serving = some c) :
-    ⟨o.frequency, some c, bestFirst o.neighbours⟩ ∈ freqResults objects := by
-  refine List.mem_map.mpr ⟨o, List.mem_filter.mpr ⟨ho, by simp [h]⟩, by rw [h]⟩
+theorem freqResults_lists (objects : List MeasObject) (o : MeasObject) (ho : o ∈ objects)
+    (h : (o.serving.isSome || !o.neighbours.isEmpty) = true) :
+    ⟨o.frequency, o.serving, bestFirst o.neighbours⟩ ∈ freqResults objects :=
+  List.mem_map.mpr ⟨o, List.mem_filter.mpr ⟨ho, h⟩, rfl⟩
 
 /-- The location fields, when available. -/
 structure Location where
@@ -185,13 +185,14 @@ def nrScgReport (failureType : Nat) (changeFailure : Bool) (current : PsCell)
     perRaInfo := raInfo }
 
 /-- In the other cases the report names the PSCell in which the failure was
-declared, and the source of the change that led into it. -/
+declared, the time since the last reconfiguration with sync and, when that one
+led into this PSCell, its source. -/
 @[req "REQ-36331-5.6.13.5-019" "REQ-36331-5.6.13.5-020" "REQ-36331-5.6.13.5-021"]
-theorem otherFailure_names_current (t : Nat) (h : PsCellHistory) (now : Nat)
-    (ra : Option Nat) :
-    let r := nrScgReport t false h.target h now ra
-    r.failedPsCell = h.target ∧ r.previousPsCell = h.source ∧
-      r.timeSinceFailure = now - h.executedAt := by
+theorem otherFailure_names_current (t : Nat) (current : PsCell) (h : PsCellHistory)
+    (now : Nat) (ra : Option Nat) :
+    let r := nrScgReport t false current h now ra
+    r.failedPsCell = current ∧ r.timeSinceFailure = now - h.executedAt ∧
+      r.previousPsCell = if h.target == current then h.source else none := by
   simp [nrScgReport]
 
 @[req "REQ-36331-5.6.13.5-010"]
@@ -227,7 +228,13 @@ def mcgFailureType : McgCause → String
   | .randomAccess => "randomAccessProblem"
   | .rlcMaxRetransmissions => "rlc-MaxNumRetx"
 
-@[req "REQ-36331-5.6.26.3-004" "REQ-36331-5.6.26.3-005" "REQ-36331-5.6.26.4-001"]
+/-- The indications of MCG MAC and MCG RLC. -/
+@[req "REQ-36331-5.6.26.3-004" "REQ-36331-5.6.26.3-005"]
+theorem mcgFailureType_of_indication :
+    mcgFailureType .randomAccess = "randomAccessProblem" ∧
+      mcgFailureType .rlcMaxRetransmissions = "rlc-MaxNumRetx" :=
+  ⟨rfl, rfl⟩
+
 theorem mcgFailureType_injective (a b : McgCause) (h : mcgFailureType a = mcgFailureType b) :
     a = b := by
   cases a <;> cases b <;> first | rfl | (revert h; decide)

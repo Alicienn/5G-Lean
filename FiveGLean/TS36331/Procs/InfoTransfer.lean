@@ -99,7 +99,7 @@ inductive NasField where
   deriving Repr, DecidableEq
 
 /-- NB-IoT uses `dedicatedInfoNAS`, other UEs `dedicatedInfoType`. -/
-@[req "REQ-36331-5.6.2.3-001" "REQ-36331-5.6.2.3-002" "REQ-36331-5.6.2.3-003"]
+@[req "REQ-36331-5.6.2.3-002" "REQ-36331-5.6.2.3-003"]
 def nasField (nbIot : Bool) : NasField :=
   if nbIot then .dedicatedInfoNas else .dedicatedInfoType
 
@@ -117,7 +117,7 @@ inductive UlAction where
   | submit
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.6.2.3-007" "REQ-36331-5.6.2.3-008"]
+@[req "REQ-36331-5.6.2.3-001" "REQ-36331-5.6.2.3-007" "REQ-36331-5.6.2.3-008"]
 def ulTransfer (nbIot : Bool) (needs : List UlNeed) : List UlAction :=
   (needs.map fun
     | .nas => .setNas (nasField nbIot)
@@ -156,15 +156,26 @@ def interRatTransfer {α : Type} (nrInfo : Option α) : Option α × List UlActi
 def requestsNasUpdate {α : Type} [DecidableEq α] (registered current : α) : Bool :=
   decide (registered ≠ current)
 
-/-- E-UTRAN retrieves the capabilities after security activation, and forwards
-only those, except with the control plane CIoT EPS optimisation. -/
-@[req "REQ-36331-5.6.3.2-001"]
-def forwardsCapabilities (controlPlaneCiot retrievedAfterSecurity : Bool) : Bool :=
-  controlPlaneCiot || retrievedAfterSecurity
+/-- What E-UTRAN does with the capabilities of a UE. -/
+structure CapabilityHandling where
+  /-- E-UTRAN should retrieve them now. -/
+  mayRetrieve : Bool
+  /-- E-UTRAN forwards what it retrieves now to the CN. -/
+  forwards : Bool
+  deriving Repr, DecidableEq
 
-/-- The NB-IoT capability message. -/
-@[req "REQ-36331-5.6.3.3-001" "REQ-36331-5.6.3.3-002" "REQ-36331-5.6.3.3-003"]
-def nbCapabilityContents : List String := ["ue-Capability", "ue-RadioPagingInfo"]
+/-- Retrieval and forwarding both wait for AS security, except with the control
+plane CIoT EPS optimisation. -/
+@[req "REQ-36331-5.6.3.2-001"]
+def capabilityHandling (controlPlaneCiot securityActivated : Bool) : CapabilityHandling :=
+  ⟨controlPlaneCiot || securityActivated, controlPlaneCiot || securityActivated⟩
+
+/-- The contents of the NB-IoT capability message and its submission, `none`
+for another UE. -/
+@[req "REQ-36331-5.6.3.3-001" "REQ-36331-5.6.3.3-002" "REQ-36331-5.6.3.3-003"
+  "REQ-36331-5.6.3.3-004"]
+def nbCapabilityContents (nbIot : Bool) : Option (List String × List UlAction) :=
+  if nbIot then some (["ue-Capability", "ue-RadioPagingInfo"], [.submit]) else none
 
 /-- The features a UE reports: the common field, and the additions for one
 duplex mode. -/
@@ -191,13 +202,9 @@ theorem splitXdd_fdd (fdd tdd : List Nat) (f : Nat) :
 
 /-! ## CDMA2000 parameters (5.6.4) -/
 
-/-- The request is sent with the current configuration, and the response values
-go to the CDMA2000 1xRTT upper layers. -/
+/-- The request is submitted to lower layers. -/
 @[req "REQ-36331-5.6.4.3-002"]
 def csfbRequest : List UlAction := [.submit]
-
-@[req "REQ-36331-5.6.4.4-001"]
-def csfbResponse {α : Type} (rand mobilityParameters : α) : List α := [rand, mobilityParameters]
 
 /-! ## Failure information (5.6.21) -/
 

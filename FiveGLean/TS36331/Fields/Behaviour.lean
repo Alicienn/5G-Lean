@@ -128,11 +128,11 @@ theorem without_eMimo_pc_applies {α : Type} (b a i : Bool) (f : Option α) :
 @[req "REQ-36331-6.3.2-038"]
 def apListSubframeConfig {α : Type} (_field : Option α) : Option α := none
 
-/-- `subframeConfig` is used only where the zero power CSI-RS configuration is
-not in the aperiodic list. -/
+/-- In `csi-RS-ConfigZP-ApList` (aperiodic ZP CSI-RS) `subframeConfig` applies
+only to semi-persistent CSI-RS reporting and is ignored otherwise. -/
 @[req "REQ-36331-6.3.2-092"]
-def zpSubframeConfig {α : Type} (inApList : Bool) (field : Option α) : Option α :=
-  if inApList then none else field
+def zpSubframeConfig {α : Type} (semiPersistent : Bool) (field : Option α) : Option α :=
+  if semiPersistent then field else none
 
 /-- The older codebook subset restrictions are ignored once the Release 13 one
 is configured. -/
@@ -178,8 +178,9 @@ inductive PhrFormat where
   | dualConnectivity
   deriving Repr, DecidableEq
 
-/-- `dualConnectivityPHR` set up selects the dual connectivity report. -/
-@[req "REQ-36331-6.3.2-054"]
+/-- The report format that is set up: dual connectivity, else `extendedPHR2`,
+else `extendedPHR`, else the legacy one. -/
+@[req "REQ-36331-6.3.2-054" "REQ-36331-6.3.2-055" "REQ-36331-6.3.2-057"]
 def phrFormat (dualConnectivity extended2 extended : SetupRelease) : PhrFormat :=
   if dualConnectivity == .setup then .dualConnectivity
   else if extended2 == .setup then .extended2
@@ -187,11 +188,9 @@ def phrFormat (dualConnectivity extended2 extended : SetupRelease) : PhrFormat :
   else .legacy
 
 /-- `extendedPHR` alone selects the extended report. -/
-@[req "REQ-36331-6.3.2-055"]
 theorem phr_extended : phrFormat .absent .absent .setup = .extended := rfl
 
 /-- `extendedPHR2` set up selects its report. -/
-@[req "REQ-36331-6.3.2-057"]
 theorem phr_extended2 : phrFormat .absent .setup .absent = .extended2 := rfl
 
 /-- With `skipUplinkTxSPS`, `implicitReleaseAfter` is ignored. -/
@@ -313,10 +312,12 @@ def rlcReestablishes (reestablishRlc : Option Unit) : Bool := reestablishRlc.isS
 
 /-! ## Physical layer and measurement requirements -/
 
-/-- The paging is received with wake-up signals where the cell uses them and the
-UE supports them. -/
+/-- Whether the UE attempts to receive paging: where the cell uses wake-up
+signals and the UE supports them, when the signal indicates it; otherwise it
+monitors paging as usual. -/
 @[req "REQ-36331-6.3.2-203" "REQ-36331-6.3.2-048"]
-def wusAttemptsPaging (supports used : Bool) : Bool := supports && used
+def wusAttemptsPaging (supports used signalIndicates : Bool) : Bool :=
+  if supports && used then signalIndicates else true
 
 /-- The PUCCH SCell that carries the feedback of an SCell: it stays when the
 field is not modified, also on a change of PUCCH SCell. -/
