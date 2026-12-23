@@ -22,91 +22,73 @@ def dataNetworkAccessIdentifier : IeDef := octetStringIe 232
 /-! ## 8.2.162 Average Packet Delay -/
 
 /-- Average Packet Delay in milliseconds. -/
-@[req "REQ-29244-8.2.162-001" "REQ-29244-8.2.162-002"]
+@[req "REQ-29244-8.2.162-001"]
 def averagePacketDelay : IeDef := uintIe 234 4
 
 /-! ## 8.2.163 Minimum Packet Delay -/
 
 /-- Minimum Packet Delay in milliseconds. -/
-@[req "REQ-29244-8.2.163-001" "REQ-29244-8.2.163-002"]
+@[req "REQ-29244-8.2.163-001"]
 def minimumPacketDelay : IeDef := uintIe 235 4
 
 /-! ## 8.2.164 Maximum Packet Delay -/
 
 /-- Maximum Packet Delay in milliseconds. -/
-@[req "REQ-29244-8.2.164-001" "REQ-29244-8.2.164-002"]
+@[req "REQ-29244-8.2.164-001"]
 def maximumPacketDelay : IeDef := uintIe 236 4
 
 /-! ## 8.2.165 QoS Report Trigger -/
 
 /-- QoS Report Trigger: a flag bitmap. -/
-@[req "REQ-29244-8.2.165-001" "REQ-29244-8.2.165-002"]
+@[req "REQ-29244-8.2.165-001"]
 def qosReportTrigger : IeDef := bitmap 237 1
 
-@[req "REQ-29244-8.2.165-003"]
 def QosReportTriggerFlags.per : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.165-004"]
 def QosReportTriggerFlags.thr : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.165-005"]
 def QosReportTriggerFlags.ire : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.165-006"]
 def QosReportTriggerFlags.spare : Flag := ⟨0, 4⟩
 
 /-! ## 8.2.166 GTP-U Path Interface Type -/
 
 /-- GTP-U Path Interface Type: a flag bitmap. -/
-@[req "REQ-29244-8.2.166-001" "REQ-29244-8.2.166-002"]
+@[req "REQ-29244-8.2.166-001"]
 def gtpuPathInterfaceType : IeDef := bitmap 241 1
 
-@[req "REQ-29244-8.2.166-003"]
 def PathInterfaceFlags.n9 : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.166-004"]
 def PathInterfaceFlags.n3 : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.166-005"]
 def PathInterfaceFlags.spare : Flag := ⟨0, 3⟩
 
 /-! ## 8.2.167 Requested QoS Monitoring -/
 
 /-- Requested QoS Monitoring: a flag bitmap. -/
-@[req "REQ-29244-8.2.167-001" "REQ-29244-8.2.167-002" "REQ-29244-8.2.167-016"]
+@[req "REQ-29244-8.2.167-001" "REQ-29244-8.2.167-016"]
 def requestedQosMonitoring : IeDef := bitmap 243 1 anyBit
 
-@[req "REQ-29244-8.2.167-003"]
 def QosMonitoringFlags.dlpd : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.167-004"]
 def QosMonitoringFlags.ulpd : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.167-005"]
 def QosMonitoringFlags.rppd : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.167-006" "REQ-29244-8.2.167-007"]
 def QosMonitoringFlags.gtpupm : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.167-008"]
 def QosMonitoringFlags.dlci : Flag := ⟨0, 5⟩
 
-@[req "REQ-29244-8.2.167-009"]
 def QosMonitoringFlags.ulci : Flag := ⟨0, 6⟩
 
-@[req "REQ-29244-8.2.167-010"]
 def QosMonitoringFlags.dldr : Flag := ⟨0, 7⟩
 
-@[req "REQ-29244-8.2.167-011"]
 def QosMonitoringFlags.uldr : Flag := ⟨0, 8⟩
 
-@[req "REQ-29244-8.2.167-012" "REQ-29244-8.2.167-013"]
 def QosMonitoringFlags.dlab : Flag := ⟨1, 1⟩
 
-@[req "REQ-29244-8.2.167-014"]
 def QosMonitoringFlags.ulab : Flag := ⟨1, 2⟩
 
-@[req "REQ-29244-8.2.167-015"]
 def QosMonitoringFlags.spare : Flag := ⟨1, 3⟩
 
 @[req "REQ-29244-8.2.167-017"]
@@ -116,20 +98,16 @@ theorem requestedQosMonitoring_several_bits :
 /-! ## 8.2.168 Reporting Frequency -/
 
 /-- Reporting Frequency: a flag bitmap. -/
-@[req "REQ-29244-8.2.168-001" "REQ-29244-8.2.168-002" "REQ-29244-8.2.168-007"]
+@[req "REQ-29244-8.2.168-001" "REQ-29244-8.2.168-007"]
 def reportingFrequency : IeDef := bitmap 244 1 anyBit
 
-@[req "REQ-29244-8.2.168-003"]
 def ReportingFrequencyFlags.evett : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.168-004"]
 def ReportingFrequencyFlags.perio : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.168-005" "REQ-29244-8.2.168-006"]
 def ReportingFrequencyFlags.reserved : Flag := ⟨0, 3⟩
 
 /-- The defined Reporting Frequency flags leave the spare bits 4 to 8 at "0". -/
-@[req "REQ-29244-8.2.168-009"]
 theorem reportingFrequency_spare_bits_zero (event periodic reserved : Bool) :
     (if event then 1 else 0) + (if periodic then 2 else 0) + (if reserved then 4 else 0) < 8 := by
   cases event <;> cases periodic <;> cases reserved <;> decide
@@ -140,7 +118,7 @@ theorem reportingFrequency_several_bits : reportingFrequency.wf [some (.bytes [0
 /-! ## 8.2.169 Packet Delay Thresholds -/
 
 /-- Packet Delay Thresholds: flags DL, UL, RP and the thresholds in milliseconds; at least one flag is set. -/
-@[req "REQ-29244-8.2.169-001" "REQ-29244-8.2.169-005" "REQ-29244-8.2.169-007" "REQ-29244-8.2.169-008"]
+@[req "REQ-29244-8.2.169-001" "REQ-29244-8.2.169-005" "REQ-29244-8.2.169-007"]
 def packetDelayThresholds : IeDef :=
   { type := 245,
     layout := [flags 0x07, (uint 4).ifBit 0 1, (uint 4).ifBit 0 2, (uint 4).ifBit 0 3],
@@ -174,7 +152,7 @@ theorem packetDelayThresholds_several_bits : packetDelayThresholds.wf
 /-! ## 8.2.170 Minimum Wait Time -/
 
 /-- Minimum Wait Time in seconds. -/
-@[req "REQ-29244-8.2.170-001" "REQ-29244-8.2.170-002" "REQ-29244-8.2.170-003"]
+@[req "REQ-29244-8.2.170-001" "REQ-29244-8.2.170-002"]
 def minimumWaitTime : IeDef := uintIe 246 4
 
 /-! ## 8.2.171 QoS Monitoring Measurement -/
@@ -244,7 +222,6 @@ theorem qosMonitoringMeasurement_several_bits : qosMonitoringMeasurement.wf
     [some (.num 0x11), some (.num 1), none, none, some (.num 500), none, none, none] = true := by decide
 
 /-- The delays are reported in milliseconds. -/
-@[req "REQ-29244-8.2.171-013"]
 def measuredDelayMs (vs : Env) (field : Nat) : Nat := numAt vs field
 
 /-- Congestion levels are percentages with two decimals, from 0 to 10000. -/
@@ -261,7 +238,6 @@ def monitoredRateKbps (bps : Nat) : Nat := bpsToKbps bps
 def mtEdtControlInformation : IeDef := bitmap 249 1
 
 /-- RDSI is set when the UP function is to report the sum of DL data packet sizes. -/
-@[req "REQ-29244-8.2.172-001"]
 def mtEdtReportSize (vs : Env) : Bool := Flag.isSet ⟨0, 1⟩ vs
 
 /-! ## 8.2.173 DL Data Packets Size -/
@@ -273,19 +249,16 @@ def dlDataPacketsSize : IeDef := uintIe 250 2
 /-! ## 8.2.174 QER Control Indications -/
 
 /-- QER Control Indications: a flag bitmap. -/
-@[req "REQ-29244-8.2.174-001"]
 def qerControlIndications : IeDef := bitmap 251 1
 
-@[req "REQ-29244-8.2.174-002" "REQ-29244-8.2.174-003"]
 def QerControlFlags.rcsr : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.174-004"]
 def QerControlFlags.spare : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.175 NF Instance ID -/
 
 /-- NF Instance ID: a UUID on sixteen octets. -/
-@[req "REQ-29244-8.2.175-001" "REQ-29244-8.2.175-002"]
+@[req "REQ-29244-8.2.175-001"]
 def nfInstanceId : IeDef := { type := 253, layout := [octets 16] }
 
 /-- A version 4 UUID has version nibble 4 in octet 7 and variant bits 10 in octet 9 (IETF RFC 9562). -/
@@ -308,19 +281,16 @@ def ipVersion : IeDef :=
 /-! ## 8.2.178 PFCPASReq-Flags -/
 
 /-- PFCPASReq-Flags: a flag bitmap. -/
-@[req "REQ-29244-8.2.178-001"]
 def pfcpasReqFlags : IeDef := bitmap 259 1
 
-@[req "REQ-29244-8.2.178-002" "REQ-29244-8.2.178-003"]
 def PfcpasReqFlags.uupsi : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.178-004"]
 def PfcpasReqFlags.spare : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.180 RDS configuration information -/
 
 /-- RDS configuration information: flag RDS. -/
-@[req "REQ-29244-8.2.180-001" "REQ-29244-8.2.180-002"]
+@[req "REQ-29244-8.2.180-002"]
 def rdsConfigurationInformation : IeDef := bitmap 262 1
 
 /-! ## 8.2.181 Multipath Applicable Indication -/
@@ -332,7 +302,7 @@ def multipathApplicableIndication : IeDef := bitmap 265 1
 /-! ## 8.2.182 User Plane Node Management Information Container -/
 
 /-- User Plane Node Management Information Container: an OctetString. -/
-@[req "REQ-29244-8.2.182-001" "REQ-29244-8.2.182-002" "REQ-29244-8.2.182-003"]
+@[req "REQ-29244-8.2.182-001" "REQ-29244-8.2.182-002"]
 def userPlaneNodeManagementInformationContainer : IeDef := octetStringIe 266
 
 /-! ## 8.2.183 Number of UE IP Addresses -/
@@ -359,7 +329,7 @@ theorem numberOfUeIpAddresses_ipv6 {vs : Env} {v : Option Val} (h : numberOfUeIp
 /-! ## 8.2.184 Validity Timer -/
 
 /-- Validity Timer in seconds, on two octets. -/
-@[req "REQ-29244-8.2.184-001" "REQ-29244-8.2.184-002"]
+@[req "REQ-29244-8.2.184-001"]
 def validityTimer : IeDef := uintIe 269 2
 
 /-! ## 8.2.185 Offending IE Information -/
@@ -376,7 +346,7 @@ def offendingIeInformationOf (faulty : IE) : Env :=
 /-! ## 8.2.186 RAT Type -/
 
 /-- RAT Type: an Unsigned binary integer on 1 octets. -/
-@[req "REQ-29244-8.2.186-001" "REQ-29244-8.2.186-002"]
+@[req "REQ-29244-8.2.186-001"]
 def ratType : IeDef := uintIe 275 1
 
 /-! ## 8.2.187 L2TP User Authentication -/
@@ -384,7 +354,7 @@ def ratType : IeDef := uintIe 275 1
 /-- L2TP User Authentication: Proxy Authen Type, flags PAN, PAC, PAR, PAI, then the
 length-prefixed name, challenge and response and the Proxy Authen ID, each coded as
 the RFC 2661 AVP values. -/
-@[req "REQ-29244-8.2.187-001" "REQ-29244-8.2.187-006"]
+@[req "REQ-29244-8.2.187-001"]
 def l2tpUserAuthentication : IeDef :=
   { type := 278,
     layout := [uint 2, flags 0x0F, (sized 1).ifBit 1 1, (sized 1).ifBit 1 2,
@@ -443,7 +413,7 @@ def tunnelPreference : IeDef := uintIe 281 3
 /-! ## 8.2.190 Calling Number -/
 
 /-- Calling Number: an OctetString. -/
-@[req "REQ-29244-8.2.190-001" "REQ-29244-8.2.190-002" "REQ-29244-8.2.190-003"]
+@[req "REQ-29244-8.2.190-001"]
 def callingNumber : IeDef := octetStringIe 282
 
 end FiveGLean.TS29244.Ie

@@ -77,7 +77,7 @@ theorem receive_version (p : Parsed) (hh : p.headerComplete = true) (hv : p.vers
     receive p = .versionNotSupported := by simp [receive, hh, hv]
 
 /-- A message shorter than its header is silently discarded. -/
-@[req "REQ-29244-7.6.3-001" "REQ-29244-7.6.1-001"]
+@[req "REQ-29244-7.6.3-001"]
 theorem receive_short (p : Parsed) (h : p.headerComplete = false) : receive p = .silentlyDiscard := by
   simp [receive, h]
 
@@ -132,7 +132,6 @@ theorem receive_incorrect (t : Nat) (req : Bool) :
   cases req <;> rfl
 
 /-- A response rejecting the request needs no further IE. -/
-@[req "REQ-29244-7.6.6-010"]
 theorem receive_rejection (p : Parsed) (hh : p.headerComplete = true)
     (hv : p.versionSupported = true) (hl : p.lengthConsistent = true) (hk : p.knownType = true)
     (he : p.expected = true) (hr : p.rejectionCause = true) (hq : p.isRequest = false) :
@@ -184,7 +183,7 @@ theorem handledRepetitions_single {α : Type} (x : α) (xs : List α) :
     handledRepetitions 1 (x :: xs) = [x] := by simp [handledRepetitions]
 
 /-- Detected protocol errors are logged and may be counted, then handled as above. -/
-@[req "REQ-29244-7.6.1-006" "REQ-29244-7.6.1-007"]
+@[req "REQ-29244-7.6.1-006"]
 def logged (errors : Nat) (a : Action) : Nat := if a = .process then errors else errors + 1
 
 /-! ## Presence of information elements (clause 7.2.3) -/
@@ -195,20 +194,17 @@ Cause plus Node ID, Offending IE, load, overload and Failed Rule ID. -/
 def rejectionIeAllowed (ieType : Nat) : Bool := [19, 60, 40, 51, 54, 114].contains ieType
 
 /-- A grouped IE whose own Cause reports failure may omit its other IEs. -/
-@[req "REQ-29244-7.2.3.2-023"]
 def groupedOthersOptional (groupAccepted : Bool) : Bool := !groupAccepted
 
 /-- An IE that an earlier protocol version does not know is handled as optional. -/
-@[req "REQ-29244-7.2.3.2-010" "REQ-29244-7.2.3.2-013" "REQ-29244-7.2.3.2-016"]
 def effectivelyOptional (senderSupports : Bool) : Bool := !senderSupports
 
 /-- A conditional IE is mandatory only when critical for the receiver, and the
 errors of embedded IEs are handled like those of top level ones. -/
-@[req "REQ-29244-7.2.3.2-017" "REQ-29244-7.2.3.2-019"]
 def conditionalEnforced (conditionMet critical : Bool) : Bool := conditionMet && critical
 
 /-- Grouped IE types of the same content but different purposes are distinct. -/
-@[req "REQ-29244-7.2.3.3-003" "REQ-29244-7.2.3.3-004"]
+@[req "REQ-29244-7.2.3.3-004"]
 def groupedPurposesDistinct (types : List Nat) : Bool := decide types.Nodup
 
 /-- The SEID identifies one session endpoint in the receiving entity. -/
@@ -216,7 +212,6 @@ def groupedPurposesDistinct (types : List Nat) : Bool := decide types.Nodup
 def seidIdentifies (sessions : List Nat) (seid : Nat) : Bool := sessions.count seid == 1
 
 /-- Octets are sent in network order, most significant first. -/
-@[req "REQ-29244-7.1-001"]
 def networkOrder (hi lo : UInt8) : List UInt8 := [hi, lo]
 
 end FiveGLean.TS29244.ErrorHandling

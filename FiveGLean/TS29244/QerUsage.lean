@@ -99,11 +99,13 @@ def sdfGbrCovers (session sdf : Nat) (t : Traffic) : Bool :=
 PDU session. -/
 @[req "REQ-29244-7.5.2.5-047"]
 def servingPlmnRateCovers (ue session : Nat) (t : Traffic) : Bool :=
-  t.ue == ue && t.session == session
+  t.ue == ue && t.session == session && t.downlink
 
-/-- APN Rate Control: all the PDRs of the UE in all PDN connections to the APN. -/
+/-- APN Rate Control (EPC): all the PDRs of the UE in all PDN connections to the APN. Small
+Data Rate Control (5GC): the PDRs of the PDU session. -/
 @[req "REQ-29244-7.5.2.5-048"]
-def apnRateCovers (ue apn : Nat) (t : Traffic) : Bool := t.ue == ue && t.apn == apn
+def apnOrSmallDataRateCovers (epc : Bool) (ue apn session : Nat) (t : Traffic) : Bool :=
+  t.ue == ue && (if epc then t.apn == apn else t.session == session)
 
 /-- The uses of the DL Flow Level Marking and the CP function that sets each. -/
 inductive MarkingUse where
@@ -117,7 +119,6 @@ inductive Marker where
   deriving DecidableEq, Repr
 
 /-- The TDF-C marks for application indication, the PGW-C sets the Service Class Indicator. -/
-@[req "REQ-29244-7.5.2.5-049" "REQ-29244-7.5.2.5-050"]
 def markedBy : MarkingUse → Marker
   | .applicationIndication => .tdfC
   | .serviceClassIndicator => .pgwC

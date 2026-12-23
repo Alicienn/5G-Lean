@@ -1250,16 +1250,9 @@ theorem releaseStep_inv (p : N4Pair) (h : N4Inv p) : N4Inv (releaseStep p) := by
       split
       · rfl
       · split <;> simp
-  have hpre : shouldPreserveSessionsOnRelease cp1 p.up.nodeId = false := by
+  have hpre : shouldPreserveSessionsOnRelease cp1 p.up.nodeId false = false := by
     unfold shouldPreserveSessionsOnRelease
-    rw [hcp1a]
-    by_cases e : p.cp.associations = []
-    · simp [e, assocLookup]
-    · obtain ⟨a, h1, _⟩ := h.assoc.cp_one e
-      simp only [h1, assocLookup, beq_self_eq_true, ite_true, hasOtherSmfSetAssoc, hcp1a]
-      split
-      · rfl
-      · split <;> simp
+    split <;> simp
   have hup0 : p.up.sessions.filter (fun q => q.2.peer != p.cp.nodeId) = [] := by
     rw [List.filter_eq_nil_iff]
     rintro ⟨j, x⟩ hm

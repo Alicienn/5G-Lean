@@ -10,7 +10,6 @@ import FiveGLean.Core.Spec
 namespace FiveGLean.TS29244.Ethernet
 
 /-- Support of Ethernet PDU sessions is optional for SMF, UPF and their EPC combinations. -/
-@[req "REQ-29244-5.13.1-001" "REQ-29244-5.13.1-002" "REQ-29244-5.13.1-003"]
 structure Support where
   smf : Bool
   upf : Bool
@@ -50,8 +49,6 @@ structure Frame where
   deriving DecidableEq, Repr
 
 /-- An Ethernet packet filter of a PDR. -/
-@[req "REQ-29244-5.13.1-006" "REQ-29244-5.13.1-007" "REQ-29244-5.13.1-008"
-  "REQ-29244-5.13.1-009"]
 structure Filter where
   src : Option Nat := none
   dst : Option Nat := none
@@ -61,7 +58,7 @@ structure Filter where
   deriving DecidableEq, Repr
 
 /-- Whether a frame matches a filter. -/
-@[req "REQ-29244-5.13.1-018" "REQ-29244-5.13.1-010"]
+@[req "REQ-29244-5.13.1-006" "REQ-29244-5.13.1-007" "REQ-29244-5.13.1-008" "REQ-29244-5.13.1-009"]
 def Filter.matches (f : Filter) (p : Frame) : Bool :=
   f.src.all (· == p.src) && f.dst.all (· == p.dst) && f.etherType.all (· == p.etherType) &&
     f.cTag.all (fun t => p.cTag.any t.matches) && f.sTag.all (fun t => p.sTag.any t.matches)
@@ -76,8 +73,6 @@ def forwarded (pdrs : List Filter) (p : Frame) : Bool := pdrs.any (·.matches p)
 theorem forwarded_nil (p : Frame) : forwarded [] p = false := rfl
 
 /-- What the SMF provisions for an Ethernet PDU session. -/
-@[req "REQ-29244-5.13.1-004" "REQ-29244-5.13.1-005" "REQ-29244-5.13.1-011"
-  "REQ-29244-5.13.1-012"]
 structure SessionSetup where
   pdnTypeEthernet : Bool := true
   /-- Downlink matching by the UE MAC addresses and tags, unless the N6
@@ -90,8 +85,6 @@ sessions share one N6 interface. -/
 def setupFor (sharedN6 : Bool) : SessionSetup := { dlByUeAddresses := sharedN6 }
 
 /-- Optional requests of the SMF to the PSA UPF. -/
-@[req "REQ-29244-5.13.1-013" "REQ-29244-5.13.1-014" "REQ-29244-5.13.1-015"
-  "REQ-29244-5.13.1-016"]
 inductive SmfRequest where
   | redirectArpNd | respondFromCache | reportMacAddresses | updateMacList
   deriving DecidableEq, Repr
@@ -115,28 +108,23 @@ inductive Responder where
 
 /-- UPF handling: forward to the SMF in GTP-U, or answer from the local cache
 when the ARP or INS bit of the Proxying IE is set. -/
-@[req "REQ-29244-5.13.1-017" "REQ-29244-5.13.1-019" "REQ-29244-5.13.1-020"
-  "REQ-29244-5.13.2-004"]
 def responder (proxyBit : Bool) : Responder := if proxyBit then .upf else .smf
 
 /-- Provisioning for redirection to the SMF: an ARP filter and/or a Neighbour
 Solicitation application ID, each with a forwarding FAR. -/
-@[req "REQ-29244-5.13.2-001" "REQ-29244-5.13.2-002" "REQ-29244-5.13.2-003"
-  "REQ-29244-5.13.2-005"]
+@[req "REQ-29244-5.13.2-002" "REQ-29244-5.13.2-003"]
 def redirectedToSmf (arpPdr ndPdr : Bool) (p : Frame) (nextHeader icmpType : Nat) : Bool :=
   (arpPdr && p.etherType == etherTypeArp) || (ndPdr && isNeighbourSolicitation p nextHeader icmpType)
 
 /-- Provisioning for local answering: the same PDRs with the ARP or INS bit. -/
-@[req "REQ-29244-5.13.3-001" "REQ-29244-5.13.3-002" "REQ-29244-5.13.3-003"
-  "REQ-29244-5.13.3-004"]
+@[req "REQ-29244-5.13.3-002" "REQ-29244-5.13.3-003" "REQ-29244-5.13.3-004"]
 def answeredByUpf (arpBit insBit : Bool) (p : Frame) (nextHeader icmpType : Nat) : Bool :=
   (arpBit && p.etherType == etherTypeArp) || (insBit && isNeighbourSolicitation p nextHeader icmpType)
 
 /-! ## Filter direction (5.13.3A, 5.13.4) -/
 
 /-- Filter applied by the UP function: MAC addresses are swapped for uplink (Access). -/
-@[req "REQ-29244-5.13.3A-001" "REQ-29244-5.13.3A-002" "REQ-29244-5.13.3A-003"
-  "REQ-29244-5.13.4-004"]
+@[req "REQ-29244-5.13.3A-003"]
 def Filter.applied (access : Bool) (f : Filter) : Filter :=
   if access then { f with src := f.dst, dst := f.src } else f
 
@@ -146,7 +134,7 @@ theorem Filter.applied_involutive (f : Filter) : (f.applied true).applied true =
 abbrev Store := List (Nat × Filter)
 
 /-- The first provisioning carries the BIDE flag, the definition and a new identifier. -/
-@[req "REQ-29244-5.13.4-001" "REQ-29244-5.13.4-002" "REQ-29244-5.13.4-007"]
+@[req "REQ-29244-5.13.4-001"]
 def Store.define (s : Store) (bide : Bool) (id : Nat) (f : Filter) : Option Store :=
   if bide && !(s.map (·.1)).contains id then some ((id, f) :: s) else none
 
@@ -167,8 +155,6 @@ def Store.deletePdr (s : Store) (pdrs : List (Nat × Nat)) (pdr : Nat) : Store �
 /-! ## MAC address reporting and relocation (5.13.5, 5.13.6) -/
 
 /-- The URR that reports UE MAC addresses, linked to the uplink PDR. -/
-@[req "REQ-29244-5.13.5-001" "REQ-29244-5.13.5-002" "REQ-29244-5.13.5-003"
-  "REQ-29244-5.13.5-004"]
 structure MacReporting where
   urr : Nat
   uplinkPdr : Nat
@@ -185,7 +171,7 @@ inductive MacEvent where
   deriving DecidableEq, Repr
 
 /-- On start the UPF reports the addresses it already knows. -/
-@[req "REQ-29244-5.13.5-005" "REQ-29244-5.13.5-006"]
+@[req "REQ-29244-5.13.5-006"]
 def startReport (known : Macs) : MacEvent := .detected known
 
 /-- A newly seen source address is reported and remembered. -/
@@ -207,8 +193,7 @@ theorem observe_once (known : Macs) (src : Nat) : (observe (observe known src).1
 
 /-- Relocation: a UPF supporting it sets ETHAR and takes over the addresses sent
 in the Ethernet context information. -/
-@[req "REQ-29244-5.13.6-001" "REQ-29244-5.13.6-002" "REQ-29244-5.13.6-003"
-  "REQ-29244-5.13.6-004"]
+@[req "REQ-29244-5.13.6-003" "REQ-29244-5.13.6-004"]
 def relocate (ethar : Bool) (known context : Macs) : Macs :=
   if ethar then known ++ context.filter (!known.contains ·) else known
 
@@ -227,8 +212,6 @@ def admitted (allowed : Option (List Nat)) (outerVid : Option Nat) : Bool :=
 
 /-- VLAN handling: the uplink FAR inserts the tags, the downlink PDR matches
 them and removes them. -/
-@[req "REQ-29244-5.13.7-003" "REQ-29244-5.13.7-005" "REQ-29244-5.13.7-006"
-  "REQ-29244-5.13.7-007"]
 structure VlanHandling where
   cTag : Option Nat := none
   sTag : Option Nat := none

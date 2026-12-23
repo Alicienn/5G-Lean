@@ -35,6 +35,7 @@ BY_CLAUSE = {
     ("TSC Management Information", "7.5.5."): 200,
     ("TSC Management Information", "7.5.8."): 201,
     ("DNN", "7.5."): 159,
+    ("Notification Binding Indication", "7.5."): 402,
 }
 
 
@@ -100,6 +101,9 @@ def element_rows(rows):
                 del row[3]
             elif row[-1] == "":
                 del row[-1]
+        # A name cell spanning two columns: the IE type column is lost in conversion.
+        if len(row) == 8 and row[1] in PRESENCE:
+            row.append(row[0])
         if len(row) == 9 and row[1] in PRESENCE:
             yield row
 
@@ -132,6 +136,35 @@ def kind(sentence):
     return "other"
 
 
+CONDITION = re.compile(r"\b(if|when|upon|during|in case|only|according|based|unless|where|otherwise|"
+                       r"as specified|also|for an?|for N4|for end-to-end|in (a|an) (DL|UL) PDR|"
+                       r"should|null length|up to|as follows)\b", re.I)
+
+
+def carries(k, sentence, presence):
+    """Whether the declaration emitted for a sentence of kind `k` states all of it.
+
+    A row records an IE type, a presence class, interfaces and a multiplicity flag
+    only, so a sentence with a condition or with content rules is not linked
+    (see docs/ts29244/UNLINKED.md).
+    """
+    s = sentence.strip()
+    if k == "pres":
+        # A "may be present" sentence states the purpose of the IE, which a row
+        # does not record.
+        return bool(re.match(r"This IE shall be (present|included)\b", s)) \
+            and not CONDITION.search(s) and presence == "M" \
+            and not re.search(r"\band (contain|indicate|include|identify)\b", s)
+    if k == "multi":
+        return not re.search(r"\bif\b|IP6PL|MTE feature|^Two |^Up to|shall be present", s)
+    if k == "replace":
+        # Only the receiver rule: a sentence asking the sender to provide the full
+        # set is not stated by `replaceAll`.
+        return bool(re.search(r"shall (replace|overwrite)", s)) \
+            and not s.startswith("If the UP function allocates")
+    return k in ("changed", "unmodified", "load")
+
+
 def ident(name, used):
     words = re.findall(r"[A-Za-z0-9]+", name.replace("'", ""))
     if not words:
@@ -159,6 +192,9 @@ def ie_types():
             if len(row) >= 2 and row[0].isdigit():
                 table.setdefault(norm(row[1]), int(row[0]))
     return table
+
+
+NAMES = {"Traffic Parameter Measurement Control Information": 323}
 
 
 def lookup(types, clause, *names):
@@ -190,10 +226,12 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
     for caption, rows in tables(clause):
         elems = list(element_rows(rows))
         head = " ".join(" ".join(r) for r in rows[:2])
-        m = re.search(r"Type\s*=\s*(\d+)", head)
+        m = re.search(r"=\s*(\d+)\s*\(decimal", head)
         if not elems:
             continue
-        if tabs and tabs[-1]["caption"] == caption:
+        # A caption can head two tables (7.5.2.9-4): a new "= N (decimal)" header
+        # starts a new table.
+        if tabs and tabs[-1]["caption"] == caption and not (m and int(m[1]) != tabs[-1]["type"]):
             tabs[-1]["rows"] += [{"cells": r, "reqs": []} for r in elems]
             continue
         tabs.append({"caption": caption, "type": int(m[1]) if m else 0,
@@ -220,17 +258,22 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
             continue
         cursor = hit
         if k in ("pres", "multi", "content", "changed", "unmodified", "replace", "load"):
-            flat[hit][1]["reqs"].append((k, rid))
+            flat[hit][1]["reqs"].append((k, rid, sentence))
         else:
             leftovers.append((rid, sentence))
     out = []
     for t in tabs:
         name = re.sub(r"\s*\(.*?\)", "", t["caption"])
+        if t["type"] and any(u is not t and u["caption"] == t["caption"] and u["type"] < t["type"]
+                             for u in tabs):
+            # The second table under one caption is named after its IE type.
+            name = next(n for n, v in NAMES.items() if v == t["type"])
         name = re.sub(r" (IE )?(within|in) (the )?(PFCP )?", " in ", name)
         name = name.replace("Information Elements in a ", "").replace("Information Elements in ", "")
         tname = ident(name, used_tables)
         used = set()
         row_names = []
+        theorems = []
         out.append(f"/-! ## {name} -/\n")
         out.append(f"namespace {tname}\n")
         for r in t["rows"]:
@@ -241,20 +284,21 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
             if ie is None:
                 unresolved.append((clause, cells[0], cells[8]))
                 ie = 0
-            multi = any(k == "multi" for k, _ in r["reqs"]) or bool(
+            multi = any(k == "multi" for k, _, _ in r["reqs"]) or bool(
                 re.search(r"Several (IEs|instances)|several instances|Two IEs|Up to two IEs", cells[2]))
             appl = ", ".join("true" if cells[i] == "X" else "false" for i in range(3, 8))
-            by = {k: [i for kk, i in r["reqs"] if kk == k] for k in ("content", "pres", "multi")}
-            content = chunks(by["content"])
-            out.append(f"/-- {re.sub(r' IE$', '', cells[0])} IE. -/\n{attr(content[0] if content else [])}"
+            by = {k: [i for kk, i, s in r["reqs"] if kk == k and carries(kk, s, cells[1])]
+                  for k in ("pres", "multi", "changed", "unmodified", "replace", "load")}
+            out.append(f"/-- {re.sub(r' IE$', '', cells[0])} IE. -/\n"
                        f"def {rname} : Row :=\n  {{ ieType := {ie}, presence := .{PRESENCE[cells[1]]}, "
                        f"appl := ⟨{appl}⟩{', multiple := true' if multi else ''} }}\n")
-            for j, group in enumerate(content[1:]):
-                out.append(f"{attr(group)}theorem {rname}_ieType{j} : {rname}.ieType = {ie} := rfl\n")
             for j, group in enumerate(chunks(by["pres"])):
                 suffix = "" if j == 0 else str(j + 1)
-                out.append(f"{attr(group)}theorem {rname}_presence{suffix} : "
-                           f"{rname}.presence = .{PRESENCE[cells[1]]} := rfl\n")
+                theorems.append(
+                    f"{attr(group)}theorem {rname}_presence{suffix} (i : Iface) (cond : Nat → Bool)\n"
+                    f"    (ies : List Nat) (on : {rname}.appl.on i = true)\n"
+                    f"    (h : table.accepts i cond ies = true) : {rname}.ieType ∈ ies :=\n"
+                    f"  Table.accepts_mandatory h (r := {rname}) (by decide) rfl on\n")
             for k, suffix_, params, body in (
                     ("changed", "update", "{α : Type} [DecidableEq α] (old new : α) : Option α",
                      "onlyIfChanged old new"),
@@ -262,17 +306,32 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
                      "modifiedOnly old new"),
                     ("replace", "provisioned", "{α : Type} (old : List α) (new : Option (List α)) : List α",
                      "replaceAll old new"),
-                    ("load", "allowed", "(supported activated : Bool) : Bool", "supported && activated")):
-                for j, group in enumerate(chunks([i for kk, i in r["reqs"] if kk == k])):
+                    ("load", "allowed", "(supported activated : Bool) : Bool", "supported && activated"),
+                    ("overload", "allowed", "(overloaded supported activated : Bool) : Bool",
+                     "overloaded && supported && activated")):
+                if k == "overload":
+                    ids = [i for kk, i, s in r["reqs"] if kk == "load" and "overload condition" in s]
+                else:
+                    ids = [i for i in by[k] if not (k == "load" and i in {
+                        i2 for kk, i2, s in r["reqs"] if "overload condition" in s})]
+                for j, group in enumerate(chunks(ids)):
                     suffix = "" if j == 0 else str(j + 1)
                     out.append(f"{attr(group)}def {rname}_{suffix_}{suffix} {params} :=\n  {body}\n")
             for j, group in enumerate(chunks(by["multi"])):
                 suffix = "" if j == 0 else str(j + 1)
-                out.append(f"{attr(group)}theorem {rname}_multiple{suffix} : "
-                           f"{rname}.multiple = true := rfl\n")
+                theorems.append(
+                    f"{attr(group)}theorem {rname}_multiple{suffix} (ies : List Nat) :\n"
+                    f"    table.countOk ies {rname}.ieType = true :=\n"
+                    f"  Table.countOk_of_multiple (r := {rname}) (by decide) rfl ies\n")
         body = ",\n      ".join(row_names)
-        out.append(f"/-- {name}. -/\n{attr(t['encoding'][:4])}def table : Table :=\n"
+        out.append(f"/-- {name}. -/\ndef table : Table :=\n"
                    f"  {{ type := {t['type']}, rows :=\n    [ {body} ] }}\n")
+        if t["encoding"]:
+            if not t["type"]:
+                raise SystemExit(f"no IE type for the grouped IE table {t['caption']}")
+            out.append(f"/-- {name} as a grouped IE. -/\n{attr(t['encoding'][:4])}"
+                       f"def group (children : List IE) : IE :=\n  table.group children\n")
+        out.extend(theorems)
         out.append(f"end {tname}\n")
     return out
 
@@ -298,7 +357,8 @@ def main():
             f"/-!\n# TS 29.244 clause 7.5 tables: {group}\n\n"
             "Generated by tools/gen_pfcp_session_tables.py. Do not edit by hand.\n"
             "Each row records the IE type, presence class, applicable interfaces\n"
-            "(Sxa, Sxb, Sxc, N4, N4mb) and whether several instances are allowed.\n-/\n\n"
+            "(Sxa, Sxb, Sxc, N4, N4mb) and whether several instances are allowed.\n"
+            "Sentences the rows do not state are not linked; see docs/ts29244/UNLINKED.md.\n-/\n\n"
             "namespace FiveGLean.TS29244.Session\n\nopen FiveGLean.TS29244\n\n")
         (OUT / f"Gen{group}.lean").write_text(
             header + "\n".join(body) + "\nend FiveGLean.TS29244.Session\n", encoding="utf-8")

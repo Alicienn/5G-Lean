@@ -16,13 +16,13 @@ open FiveGLean.Core FiveGLean.Spec FiveGLean.TS29244
 /-! ## 8.2.226 MPQUIC Address Information -/
 
 /-- MPQUIC Address Information: flags V4 and V6, proxy type, UDP port, then the announced addresses. -/
-@[req "REQ-29244-8.2.226-001" "REQ-29244-8.2.226-002" "REQ-29244-8.2.226-005" "REQ-29244-8.2.226-006"]
+@[req "REQ-29244-8.2.226-002"]
 def mpquicAddressInformation : IeDef :=
   { type := 332,
     layout := [flags 0x03, uint 1, uint 2, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2] }
 
 /-- The IPv4 address is present iff V4 is set. -/
-@[req "REQ-29244-8.2.226-003" "REQ-29244-8.2.226-007"]
+@[req "REQ-29244-8.2.226-003"]
 theorem mpquicAddressInformation_ipv4 {vs : Env} {v : Option Val} (h : mpquicAddressInformation.wf vs = true) (hv : vs[3]? = some v) :
     v.isSome = bitAt vs 0 1 := by
   rw [IeDef.present _ h 3 rfl hv]
@@ -35,19 +35,19 @@ theorem mpquicAddressInformation_ipv6 {vs : Env} {v : Option Val} (h : mpquicAdd
   rw [IeDef.present _ h 4 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
-/-- For an IPv4v6 PDU session both proxy addresses are included. -/
-@[req "REQ-29244-8.2.226-008" "REQ-29244-8.2.226-009"]
-def mpquicAddressesComplete (ipv4v6 : Bool) (vs : Env) : Bool :=
-  !ipv4v6 || (bitAt vs 0 1 && bitAt vs 0 2)
+/-- For an IPv4v6 PDU session requiring MPQUIC-UDP or MPQUIC-IP steering both proxy
+addresses are included. -/
+@[req "REQ-29244-8.2.226-008"]
+def mpquicAddressesComplete (ipv4v6 udpOrIpSteering : Bool) (vs : Env) : Bool :=
+  !(ipv4v6 && udpOrIpSteering) || (bitAt vs 0 1 && bitAt vs 0 2)
 
 /-! ## 8.2.227 Transport Mode: a 4 bit value -/
 
 /-- Transport Mode: a 4 bit value. -/
-@[req "REQ-29244-8.2.227-001" "REQ-29244-8.2.227-002"]
+@[req "REQ-29244-8.2.227-001"]
 def transportMode : IeDef := { type := 333, layout := [flags 0x0F] }
 
 /-- Transport Mode values. -/
-@[req "REQ-29244-8.2.227-002"]
 inductive TransportModeValue where
   | datagram1 | datagram2 | stream | spare
   deriving DecidableEq, Repr
@@ -62,12 +62,12 @@ def TransportModeValue.ofCode : Nat → TransportModeValue
 /-! ## 8.2.229 Reporting Suggestion Info -/
 
 /-- Reporting Suggestion Info: a 4 bit urgency and, when delay tolerant (0), the Reporting Time Info in seconds. -/
-@[req "REQ-29244-8.2.229-001" "REQ-29244-8.2.229-002"]
+@[req "REQ-29244-8.2.229-001"]
 def reportingSuggestionInfo : IeDef :=
   { type := 335, layout := [flags 0x0F, (uint 4).when (fun e => numAt e 0 == 0)] }
 
 /-- The Reporting Time Info is present iff the report is delay tolerant. -/
-@[req "REQ-29244-8.2.229-003" "REQ-29244-8.2.229-004"]
+@[req "REQ-29244-8.2.229-003"]
 theorem reportingSuggestionInfo_timeInfo {vs : Env} {v : Option Val} (h : reportingSuggestionInfo.wf vs = true) (hv : vs[1]? = some v) :
     v.isSome = (numAt vs 0 == 0) := by
   rw [IeDef.present _ h 1 rfl hv]
@@ -76,7 +76,7 @@ theorem reportingSuggestionInfo_timeInfo {vs : Env} {v : Option Val} (h : report
 /-! ## 8.2.230 TL-Container -/
 
 /-- TL-Container: an OctetString. -/
-@[req "REQ-29244-8.2.230-001" "REQ-29244-8.2.230-002" "REQ-29244-8.2.230-003"]
+@[req "REQ-29244-8.2.230-001" "REQ-29244-8.2.230-002"]
 def tlContainer : IeDef := octetStringIe 336
 
 /-! ## 8.2.231 Measurement Indication -/
@@ -85,7 +85,6 @@ def tlContainer : IeDef := octetStringIe 336
 @[req "REQ-29244-8.2.231-001"]
 def measurementIndication : IeDef := bitmap 337 1
 
-@[req "REQ-29244-8.2.231-002"]
 def MeasurementIndicationFlag.dqfi : Flag := ⟨0, 1⟩
 
 /-! ## 8.2.232 HPLMN S-NSSAI -/
@@ -97,11 +96,10 @@ def hplmnSNssai : IeDef := { type := 338, layout := [uint 1, octets 3] }
 /-! ## 8.2.233 Media Transport Protocol -/
 
 /-- Media Transport Protocol. -/
-@[req "REQ-29244-8.2.233-001" "REQ-29244-8.2.233-002"]
+@[req "REQ-29244-8.2.233-001"]
 def mediaTransportProtocol : IeDef := { type := 339, layout := [flags 0x0F] }
 
 /-- Media Transport Protocol values. -/
-@[req "REQ-29244-8.2.233-002"]
 inductive MediaTransportProtocolValue where
   | unspecified | rtp | srtp | moqt | spare
   deriving DecidableEq, Repr
@@ -117,11 +115,10 @@ def MediaTransportProtocolValue.ofCode : Nat → MediaTransportProtocolValue
 /-! ## 8.2.234 RTP Header Extension Type -/
 
 /-- RTP Header Extension Type. -/
-@[req "REQ-29244-8.2.234-001" "REQ-29244-8.2.234-002"]
+@[req "REQ-29244-8.2.234-001"]
 def rtpHeaderExtensionType : IeDef := { type := 342, layout := [flags 0xFF] }
 
 /-- RTP Header Extension Type values. -/
-@[req "REQ-29244-8.2.234-002"]
 inductive RtpHeaderExtensionTypeValue where
   | pduSetMarking | dynamicTraffic | expeditedTransfer | spare
   deriving DecidableEq, Repr
@@ -148,11 +145,10 @@ def rtpPayloadType : IeDef := { type := 344, layout := [flags 0xFF], valid := fu
 /-! ## 8.2.237 RTP Payload Format -/
 
 /-- RTP Payload Format. -/
-@[req "REQ-29244-8.2.237-001" "REQ-29244-8.2.237-002"]
+@[req "REQ-29244-8.2.237-001"]
 def rtpPayloadFormat : IeDef := { type := 345, layout := [flags 0xFF] }
 
 /-- Payload Format values. -/
-@[req "REQ-29244-8.2.237-002"]
 inductive RtpPayloadFormatValue where
   | h264 | h265 | spare
   deriving DecidableEq, Repr
@@ -166,10 +162,8 @@ def RtpPayloadFormatValue.ofCode : Nat → RtpPayloadFormatValue
 /-! ## 8.2.238 Extended DL Buffering Notification Policy -/
 
 /-- Extended DL Buffering Notification Policy: a flag bitmap; spare bits are discarded by the receiver. -/
-@[req "REQ-29244-8.2.238-002"]
 def extendedDlBufferingNotificationPolicy : IeDef := bitmap 346 1
 
-@[req "REQ-29244-8.2.238-001"]
 def ExtendedDlBufferingFlag.edbn : Flag := ⟨0, 1⟩
 
 /-! ## 8.2.239 MT-SDT Control Information -/
@@ -177,7 +171,6 @@ def ExtendedDlBufferingFlag.edbn : Flag := ⟨0, 1⟩
 /-- MT-SDT Control Information: a flag bitmap. -/
 def mtSdtControlInformation : IeDef := bitmap 347 1
 
-@[req "REQ-29244-8.2.239-001"]
 def MtSdtFlag.rdsi : Flag := ⟨0, 1⟩
 
 /-! ## 8.2.240 Reporting Thresholds -/
@@ -226,24 +219,20 @@ def reportingThresholdRate (bps : Nat) : Nat := bpsToKbps bps
 /-! ## 8.2.241 RTP Header Extension Additional Information -/
 
 /-- RTP Header Extension Additional Information: flags FI, PSSAI, NPDSI, then Format (bits 1 and 2), PSSA (bit 3) and NPDS (bit 4). -/
-@[req "REQ-29244-8.2.241-001" "REQ-29244-8.2.241-007"]
+@[req "REQ-29244-8.2.241-001"]
 def rtpHeaderExtensionAdditionalInformation : IeDef :=
   { type := 349, layout := [flags 0x07, flags 0x0F] }
 
 /-- Format field as read by the receiver: ignored unless FI is set. -/
-@[req "REQ-29244-8.2.241-002"]
 def rtpExtensionFormat (vs : Env) : Nat := if bitAt vs 0 1 then numAt vs 1 &&& 3 else 0
 
 /-- PDU Set Size Active as read by the receiver. -/
-@[req "REQ-29244-8.2.241-003" "REQ-29244-8.2.241-004" "REQ-29244-8.2.241-008"]
 def rtpPduSetSizeActive (vs : Env) : Bool := bitAt vs 0 2 && bitAt vs 1 3
 
 /-- Number of PDUs in the PDU Set as read by the receiver. -/
-@[req "REQ-29244-8.2.241-005" "REQ-29244-8.2.241-006" "REQ-29244-8.2.241-009"]
 def rtpNumberOfPdusActive (vs : Env) : Bool := bitAt vs 0 3 && bitAt vs 1 4
 
 /-- A conforming sender zeroes the fields whose indication flag is clear. -/
-@[req "REQ-29244-8.2.241-002" "REQ-29244-8.2.241-003" "REQ-29244-8.2.241-005"]
 def rtpAdditionalInfoSenderConforms (vs : Env) : Bool :=
   (bitAt vs 0 1 || numAt vs 1 &&& 3 == 0) && (bitAt vs 0 2 || !bitAt vs 1 3) &&
     (bitAt vs 0 3 || !bitAt vs 1 4)
@@ -251,13 +240,12 @@ def rtpAdditionalInfoSenderConforms (vs : Env) : Bool :=
 /-! ## 8.2.242 Mapped N6 IP Address -/
 
 /-- Mapped N6 IP Address: flags CHV4 (choose) and V4, never both, and the address. -/
-@[req "REQ-29244-8.2.242-001" "REQ-29244-8.2.242-002" "REQ-29244-8.2.242-004"]
+@[req "REQ-29244-8.2.242-001" "REQ-29244-8.2.242-004"]
 def mappedN6IpAddress : IeDef :=
   { type := 350, layout := [flags 0x03, (octets 4).ifBit 0 2],
     valid := fun vs => !(bitAt vs 0 1 && bitAt vs 0 2) }
 
 /-- The IPv4 address is present iff V4 is set. -/
-@[req "REQ-29244-8.2.242-004" "REQ-29244-8.2.242-005"]
 theorem mappedN6IpAddress_ipv4 {vs : Env} {v : Option Val} (h : mappedN6IpAddress.wf vs = true) (hv : vs[1]? = some v) :
     v.isSome = bitAt vs 0 2 := by
   rw [IeDef.present _ h 1 rfl hv]
@@ -331,13 +319,13 @@ def applyN6Routing (vs : Env) (p : OutgoingEndpoints) : OutgoingEndpoints :=
 /-! ## 8.2.244 URI (IETF RFC 3986) -/
 
 /-- URI (IETF RFC 3986): an OctetString. -/
-@[req "REQ-29244-8.2.244-001" "REQ-29244-8.2.244-002"]
+@[req "REQ-29244-8.2.244-001"]
 def uri : IeDef := octetStringIe 352
 
 /-! ## 8.2.245 UE Level Measurements Configuration -/
 
 /-- UE Level Measurements Configuration: job type, counted measurement types (one octet each), time period in seconds on 3 octets. -/
-@[req "REQ-29244-8.2.245-001" "REQ-29244-8.2.245-002" "REQ-29244-8.2.245-003" "REQ-29244-8.2.245-004"]
+@[req "REQ-29244-8.2.245-001" "REQ-29244-8.2.245-003" "REQ-29244-8.2.245-004"]
 def ueLevelMeasurementsConfiguration : IeDef :=
   { type := 353, layout := [uint 1, counted 1 1, uint 3] }
 
@@ -350,36 +338,31 @@ def jobTypeAssigned (v : Nat) : Bool := v == 1 || v == 2
 def measurementTypeAssigned (v : Nat) : Bool := decide (1 ≤ v ∧ v ≤ 9)
 
 /-- Trace Recording Session period in seconds. -/
-@[req "REQ-29244-8.2.245-006" "REQ-29244-8.2.245-007"]
 def ueMeasurementPeriodSeconds (vs : Env) : Nat := numAt vs 2
 
 /-! ## 8.2.246 N6 Delay Measurement Protocols -/
 
 /-- N6 Delay Measurement Protocols: flags TWAMP, OWAMP, STAMP, OTHER. -/
-@[req "REQ-29244-8.2.246-001" "REQ-29244-8.2.246-002"]
+@[req "REQ-29244-8.2.246-001" "REQ-29244-8.2.246-008"]
 def n6DelayMeasurementProtocols : IeDef := { type := 354, layout := [flags 0x0F] }
 
-@[req "REQ-29244-8.2.246-003" "REQ-29244-8.2.246-007"]
 def N6Protocol.twamp : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.246-004" "REQ-29244-8.2.246-007"]
 def N6Protocol.owamp : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.246-005" "REQ-29244-8.2.246-007"]
 def N6Protocol.stamp : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.246-006" "REQ-29244-8.2.246-007"]
 def N6Protocol.other : Flag := ⟨0, 4⟩
 
 /-- A UPF report may list several protocols; an SMF selection sets exactly one bit. -/
-@[req "REQ-29244-8.2.246-008" "REQ-29244-8.2.246-009"]
+@[req "REQ-29244-8.2.246-009"]
 def n6ProtocolSelection (vs : Env) : Bool :=
   numAt vs 0 == 1 || numAt vs 0 == 2 || numAt vs 0 == 4 || numAt vs 0 == 8
 
 /-! ## 8.2.247 N6 Delay Measurement Information -/
 
 /-- N6 Delay Measurement Information: flags MIND and MAXD, then average, minimum and maximum packet delay in milliseconds. -/
-@[req "REQ-29244-8.2.247-001" "REQ-29244-8.2.247-002" "REQ-29244-8.2.247-005" "REQ-29244-8.2.247-006"]
+@[req "REQ-29244-8.2.247-001" "REQ-29244-8.2.247-005"]
 def n6DelayMeasurementInformation : IeDef :=
   { type := 357, layout := [flags 0x03, uint 4, (uint 4).ifBit 0 1, (uint 4).ifBit 0 2] }
 
@@ -400,13 +383,13 @@ theorem n6DelayMeasurementInformation_maximum {vs : Env} {v : Option Val} (h : n
 /-! ## 8.2.248 Measurement Endpoint Address -/
 
 /-- Measurement Endpoint Address: flags V4 and V6 (at least one) and the addresses. -/
-@[req "REQ-29244-8.2.248-001" "REQ-29244-8.2.248-002" "REQ-29244-8.2.248-005"]
+@[req "REQ-29244-8.2.248-002" "REQ-29244-8.2.248-005"]
 def measurementEndpointAddress : IeDef :=
   { type := 358, layout := [flags 0x03, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2],
     valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2 }
 
 /-- The IPv4 address is present iff V4 is set. -/
-@[req "REQ-29244-8.2.248-003" "REQ-29244-8.2.248-006"]
+@[req "REQ-29244-8.2.248-003"]
 theorem measurementEndpointAddress_ipv4 {vs : Env} {v : Option Val} (h : measurementEndpointAddress.wf vs = true) (hv : vs[1]? = some v) :
     v.isSome = bitAt vs 0 1 := by
   rw [IeDef.present _ h 1 rfl hv]
@@ -422,22 +405,19 @@ theorem measurementEndpointAddress_ipv6 {vs : Env} {v : Option Val} (h : measure
 /-! ## 8.2.249 Operator Configurable UPF Capability -/
 
 /-- Operator Configurable UPF Capability: an OctetString. -/
-@[req "REQ-29244-8.2.249-001" "REQ-29244-8.2.249-002"]
+@[req "REQ-29244-8.2.249-001"]
 def operatorConfigurableUpfCapability : IeDef := octetStringIe 359
 
 /-! ## 8.2.250 Packet Inspection functionality -/
 
 /-- Packet Inspection functionality: a flag bitmap, all bits zero when none is supported. -/
-@[req "REQ-29244-8.2.250-001" "REQ-29244-8.2.250-002" "REQ-29244-8.2.250-009" "REQ-29244-8.2.250-010"]
+@[req "REQ-29244-8.2.250-001" "REQ-29244-8.2.250-009"]
 def packetInspectionFunctionality : IeDef := bitmap 360 1
 
-@[req "REQ-29244-8.2.250-003" "REQ-29244-8.2.250-004"]
 def PacketInspectionFlag.ipbd : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.250-005" "REQ-29244-8.2.250-006"]
 def PacketInspectionFlag.macd : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.250-007" "REQ-29244-8.2.250-008"]
 def PacketInspectionFlag.dpid : Flag := ⟨0, 3⟩
 
 /-! ## 8.2.251 Header Detection Reference -/

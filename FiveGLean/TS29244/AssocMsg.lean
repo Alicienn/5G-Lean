@@ -444,6 +444,7 @@ def checkAll {α : Type} (f : α → CheckResult) : List α → CheckResult
   | x :: xs => seqCheck (f x) (checkAll f xs)
 
 /-- Lift `Header.checkPresence` into a `CheckResult`. -/
+@[req "REQ-29244-7.2.3.2-004" "REQ-29244-7.2.3.2-008"]
 def presenceToCheck (ieType : Nat) (p : Presence) (sufficient condMet included : Bool) :
     CheckResult :=
   match checkPresence ieType p sufficient condMet included with
@@ -476,17 +477,10 @@ inductive RetentionScope where
   deriving DecidableEq, Repr
 
 /-- Compute the session retention scope from `SessionRetentionInfo`. -/
-@[req "REQ-29244-7.4.4.1.1-029" "REQ-29244-7.4.4.1.1-030" "REQ-29244-7.4.4.1.1-031"]
 def resolveSessionRetention (info : SessionRetentionInfo) : RetentionScope :=
   match info.cpEntityIpAddrs with
   | [] => .allSessions
   | ips => .specificEntities ips
-
-/-- TLV encoding of `SessionRetentionInfo` (IE type 183). -/
-@[req "REQ-29244-7.4.4.1.1-029" "REQ-29244-7.4.4.1.1-030"]
-def encodeSessionRetentionInfo (info : SessionRetentionInfo) : IE :=
-  let sub := info.cpEntityIpAddrs.flatMap fun ip => (mkIe ieTypeCpEntityIpAddr (strBytes ip)).encode
-  mkIe ieTypeSessionRetentionInfo sub
 
 /-- UE IP Address Pool Information grouped IE (IE 233, Table 7.4.4.1-3). -/
 structure UeIpPoolInfo where
@@ -508,14 +502,13 @@ def checkUeIpPoolIdentities (info : UeIpPoolInfo) : CheckResult :=
   else .ok
 
 /-- Check optional Network Instance field in UE IP address Pool Information. -/
-@[req "REQ-29244-7.4.4.1.1-034"]
 def checkUeIpPoolNetworkInstance (info : UeIpPoolInfo) : CheckResult :=
   match info.networkInstance with
   | none => .ok
   | some ni => if ni.isEmpty then .err (.invalidValue ieTypeNetworkInstance) else .ok
 
 /-- Check optional S-NSSAI list in UE IP address Pool Information. -/
-@[req "REQ-29244-7.4.4.1.1-035" "REQ-29244-7.4.4.1.1-036"]
+@[req "REQ-29244-7.4.4.1.1-036"]
 def checkUeIpPoolSnssais (info : UeIpPoolInfo) : CheckResult :=
   if info.snssais.any (·.isEmpty) then .err (.invalidValue ieTypeSnssai) else .ok
 
@@ -533,16 +526,6 @@ def checkUeIpPoolInfo (info : UeIpPoolInfo) : CheckResult :=
   seqCheck (checkUeIpPoolIdentities info) <|
   seqCheck (checkUeIpPoolNetworkInstance info)
     (checkUeIpPoolSnssais info)
-
-/-- TLV encoding of `UeIpPoolInfo` (IE type 233, Table 7.4.4.1-3). -/
-def encodeUeIpPoolInfo (info : UeIpPoolInfo) : IE :=
-  let idBytes := info.poolIdentities.flatMap fun pid => (mkIe ieTypeUeIpPoolId (strBytes pid)).encode
-  let niBytes := match info.networkInstance with
-    | none => []
-    | some ni => (mkIe ieTypeNetworkInstance (strBytes ni)).encode
-  let snBytes := info.snssais.flatMap fun s => (mkIe ieTypeSnssai (strBytes s)).encode
-  let ipBytes := encodeUeIpPoolIpVersion info.ipVersion
-  mkIe ieTypeUeIpPoolInfo (idBytes ++ niBytes ++ snBytes ++ ipBytes)
 
 /-! ## Grouped IE: Clock Drift Control Information (clause 7.4.4.1.2) -/
 
@@ -568,12 +551,11 @@ inductive ClockDriftUpdate where
   deriving DecidableEq, Repr
 
 /-- Check mandatory Requested Clock Drift Information IE. -/
-@[req "REQ-29244-7.4.4.1.2-002"]
 def checkClockDriftMandatory (info : ClockDriftControlInfo) : CheckResult :=
   presenceToCheck ieTypeReqClockDriftInfo .mandatory true true info.requestedInfo.isSome
 
 /-- Check Time Domain Number IE (multiple allowed; excluded when Configured Time Domain is present). -/
-@[req "REQ-29244-7.4.4.1.2-003" "REQ-29244-7.4.4.1.2-004" "REQ-29244-7.4.4.1.2-005"]
+@[req "REQ-29244-7.4.4.1.2-004" "REQ-29244-7.4.4.1.2-005"]
 def checkClockDriftTimeDomainNumber (info : ClockDriftControlInfo) : CheckResult :=
   if !info.timeDomainNumbers.isEmpty && info.configuredTimeDomain.isSome then
     .err (.unexpectedIe ieTypeTimeDomainNumber)
@@ -689,7 +671,7 @@ inductive GtpuPathQosUpdate where
   deriving DecidableEq, Repr
 
 /-- Check Remote GTP-U Peer list and GTP-U Path Interface Type (at least one present). -/
-@[req "REQ-29244-7.4.4.1.3-002" "REQ-29244-7.4.4.1.3-003" "REQ-29244-7.4.4.1.3-004"]
+@[req "REQ-29244-7.4.4.1.3-002" "REQ-29244-7.4.4.1.3-003"]
 def checkGtpuPeerAndInterface (info : GtpuPathQosControlInfo) : CheckResult :=
   if info.remotePeers.isEmpty && info.interfaceType.isNone then
     .err (.missingConditional ieTypeRemoteGtpuPeer)
@@ -699,7 +681,6 @@ def checkGtpuPeerAndInterface (info : GtpuPathQosControlInfo) : CheckResult :=
     .ok
 
 /-- Check mandatory QoS Report Trigger IE. -/
-@[req "REQ-29244-7.4.4.1.3-005"]
 def checkGtpuReportTrigger (info : GtpuPathQosControlInfo) : CheckResult :=
   presenceToCheck ieTypeQosReportTrigger .mandatory true true info.reportTrigger.isSome
 
@@ -714,7 +695,7 @@ def checkGtpuDscps (info : GtpuPathQosControlInfo) (dscpAvailable : Bool := fals
     .ok
 
 /-- Check Measurement Period (required when QoS Report Trigger indicates periodic reporting). -/
-@[req "REQ-29244-7.4.4.1.3-009" "REQ-29244-7.4.4.1.3-010"]
+@[req "REQ-29244-7.4.4.1.3-009"]
 def checkGtpuMeasurementPeriod (info : GtpuPathQosControlInfo) : CheckResult :=
   match info.reportTrigger with
   | some trig =>
@@ -755,39 +736,6 @@ def checkGtpuPathQosControlInfo (info : GtpuPathQosControlInfo)
   seqCheck (checkGtpuMeasurementPeriod info)
     (checkGtpuThresholds info)
 
-/-- TLV encoding of `GtpuPathQosControlInfo` (IE type 238, Table 7.4.4.1.3-1). -/
-@[req "REQ-29244-7.4.4.1.3-001"]
-def encodeGtpuPathQosControlInfo (info : GtpuPathQosControlInfo) : IE :=
-  let peerBytes := info.remotePeers.flatMap fun p =>
-    let niBytes := match p.networkInstance with | none => [] | some s => strBytes s
-    (mkIe ieTypeRemoteGtpuPeer (strBytes p.ipAddr ++ niBytes)).encode
-  let trigBytes := match info.reportTrigger with
-    | none => []
-    | some t =>
-      let b := (if t.periodic then 1 else 0) + (if t.thresholdBased then 2 else 0) +
-               (if t.eventBased then 4 else 0) + (if t.immediate then 8 else 0)
-      (mkIe ieTypeQosReportTrigger [UInt8.ofNat b]).encode
-  let dscpBytes := info.dscps.flatMap fun d =>
-    (mkIe ieTypeTransportLevelMarking [UInt8.ofNat (d % 256), 0]).encode
-  let periodBytes := match info.measurementPeriod with
-    | none => []
-    | some p => (mkIe ieTypeMeasurementPeriod (FiveGLean.Core.Bytes.beEncode 4 p)).encode
-  let avgBytes := match info.avgPacketDelayThreshold with
-    | none => []
-    | some v => (mkIe ieTypeAvgPacketDelay (FiveGLean.Core.Bytes.beEncode 4 v)).encode
-  let minBytes := match info.minPacketDelayThreshold with
-    | none => []
-    | some v => (mkIe ieTypeMinPacketDelay (FiveGLean.Core.Bytes.beEncode 4 v)).encode
-  let maxBytes := match info.maxPacketDelayThreshold with
-    | none => []
-    | some v => (mkIe ieTypeMaxPacketDelay (FiveGLean.Core.Bytes.beEncode 4 v)).encode
-  let waitBytes := match info.minWaitingTime with
-    | none => []
-    | some v => (mkIe ieTypeTimer [UInt8.ofNat (v % 256)]).encode
-  mkIe ieTypeGtpuPathQosCtrlInfo
-    (peerBytes ++ trigBytes ++ dscpBytes ++ periodBytes ++
-      avgBytes ++ minBytes ++ maxBytes ++ waitBytes)
-
 /-! ## Grouped IEs: N6 Delay Measurement Control Information (clause 7.4.4.1.4) -/
 
 /-- Protocol Specific Configuration Parameters grouped IE (IE 378, Table 7.4.4.1.4-2). -/
@@ -809,19 +757,17 @@ structure ProtocolSpecificConfigParams where
   deriving DecidableEq, Repr
 
 /-- Check mandatory Measurement Protocol field in Table 7.4.4.1.4-2. -/
-@[req "REQ-29244-7.4.4.1.4-017"]
 def checkProtoConfigMandatory (p : ProtocolSpecificConfigParams) : CheckResult :=
   presenceToCheck ieTypeN6DelayMeasProtocols .mandatory true true p.protocol.isSome
 
 /-- Check optional Measurement Endpoint Port Number (valid TCP/UDP port 0..65535). -/
-@[req "REQ-29244-7.4.4.1.4-018"]
 def checkProtoConfigPort (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.endpointPort with
   | none => .ok
   | some port => if port ≤ 65535 then .ok else .err (.invalidValue ieTypeMeasEndpointPort)
 
 /-- Check optional STAMP Security Mode (allowed only when protocol is STAMP). -/
-@[req "REQ-29244-7.4.4.1.4-019" "REQ-29244-7.4.4.1.4-020"]
+@[req "REQ-29244-7.4.4.1.4-019"]
 def checkProtoConfigStampSecurity (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.stampSecurityMode, p.protocol with
   | none, _ => .ok
@@ -829,7 +775,7 @@ def checkProtoConfigStampSecurity (p : ProtocolSpecificConfigParams) : CheckResu
   | some _, _ => .err (.unexpectedIe ieTypeStampSecurityMode)
 
 /-- Check optional STAMP HMAC Key (allowed only when protocol is STAMP, non-empty). -/
-@[req "REQ-29244-7.4.4.1.4-021" "REQ-29244-7.4.4.1.4-022"]
+@[req "REQ-29244-7.4.4.1.4-021"]
 def checkProtoConfigStampHmacKey (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.stampHmacKey, p.protocol with
   | none, _ => .ok
@@ -838,7 +784,7 @@ def checkProtoConfigStampHmacKey (p : ProtocolSpecificConfigParams) : CheckResul
   | some _, _ => .err (.unexpectedIe ieTypeStampHmacKey)
 
 /-- Check optional STAMP Session Reflector Mode (allowed only when protocol is STAMP). -/
-@[req "REQ-29244-7.4.4.1.4-023" "REQ-29244-7.4.4.1.4-024"]
+@[req "REQ-29244-7.4.4.1.4-023"]
 def checkProtoConfigStampReflector (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.stampReflectorMode, p.protocol with
   | none, _ => .ok
@@ -846,7 +792,7 @@ def checkProtoConfigStampReflector (p : ProtocolSpecificConfigParams) : CheckRes
   | some _, _ => .err (.unexpectedIe ieTypeStampReflectorMode)
 
 /-- Check optional OWAMP/TWAMP Security Mode (allowed only when protocol is OWAMP or TWAMP). -/
-@[req "REQ-29244-7.4.4.1.4-025" "REQ-29244-7.4.4.1.4-026"]
+@[req "REQ-29244-7.4.4.1.4-025"]
 def checkProtoConfigOwampSecurity (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.owampTwampSecurityMode, p.protocol with
   | none, _ => .ok
@@ -875,37 +821,6 @@ def checkProtocolSpecificConfig (p : ProtocolSpecificConfigParams) : CheckResult
   seqCheck (checkProtoConfigStampReflector p) <|
   seqCheck (checkProtoConfigOwampSecurity p)
     (checkProtoConfigOwampKeyPairs p)
-
-/-- TLV encoding of `ProtocolSpecificConfigParams` (IE type 378, Table 7.4.4.1.4-2). -/
-def encodeProtocolSpecificConfig (p : ProtocolSpecificConfigParams) : IE :=
-  let protoBytes := match p.protocol with
-    | none => []
-    | some pr => (mkIe ieTypeN6DelayMeasProtocols [UInt8.ofNat pr.toNat]).encode
-  let portBytes := match p.endpointPort with
-    | none => []
-    | some pt => (mkIe ieTypeMeasEndpointPort (FiveGLean.Core.Bytes.beEncode 2 pt)).encode
-  let ssecBytes := match p.stampSecurityMode with
-    | none => []
-    | some m =>
-      let b := (if m.integrityProtected then 1 else 0) + (if m.confidentialityProtected then 2 else 0)
-      (mkIe ieTypeStampSecurityMode [UInt8.ofNat b]).encode
-  let keyBytes := match p.stampHmacKey with
-    | none => []
-    | some k => (mkIe ieTypeStampHmacKey k).encode
-  let reflBytes := match p.stampReflectorMode with
-    | none => []
-    | some .stateless => (mkIe ieTypeStampReflectorMode [0]).encode
-    | some .stateful => (mkIe ieTypeStampReflectorMode [1]).encode
-  let osecBytes := match p.owampTwampSecurityMode with
-    | none => []
-    | some .unauthenticated => (mkIe ieTypeOwampTwampSecurityMode [1]).encode
-    | some .authenticated => (mkIe ieTypeOwampTwampSecurityMode [2]).encode
-    | some .encrypted => (mkIe ieTypeOwampTwampSecurityMode [4]).encode
-    | some (.mixed m) => (mkIe ieTypeOwampTwampSecurityMode [UInt8.ofNat (m % 256)]).encode
-  let okpBytes := p.owampTwampKeyPairs.flatMap fun kp =>
-    (mkIe ieTypeOwampTwampKeyPair (strBytes kp.keyId ++ kp.sharedSecret)).encode
-  mkIe ieTypeProtoSpecConfigParams
-    (protoBytes ++ portBytes ++ ssecBytes ++ keyBytes ++ reflBytes ++ osecBytes ++ okpBytes)
 
 /-- N6 Delay Measurement Control Information grouped IE (IE 355, Table 7.4.4.1.4-1). -/
 structure N6DelayMeasControlInfo where
@@ -941,7 +856,6 @@ inductive N6DelayMeasUpdate where
   deriving DecidableEq, Repr
 
 /-- Check mandatory N6 Delay Measurement Control Information ID (IE 377). -/
-@[req "REQ-29244-7.4.4.1.4-002"]
 def checkN6CtrlId (info : N6DelayMeasControlInfo) : CheckResult :=
   presenceToCheck ieTypeN6DelayMeasCtrlInfoId .mandatory true true info.controlId.isSome
 
@@ -953,32 +867,29 @@ def checkN6EndpointAddrs (info : N6DelayMeasControlInfo) : CheckResult :=
   else .ok
 
 /-- Check mandatory Network Instance field (IE 22). -/
-@[req "REQ-29244-7.4.4.1.4-005"]
 def checkN6NetworkInstance (info : N6DelayMeasControlInfo) : CheckResult :=
   match info.networkInstance with
   | none => .err (.missingMandatory ieTypeNetworkInstance)
   | some ni => if ni.isEmpty then .err (.invalidValue ieTypeNetworkInstance) else .ok
 
 /-- Check mandatory Measurement Protocols list (non-empty, multiple allowed). -/
-@[req "REQ-29244-7.4.4.1.4-006" "REQ-29244-7.4.4.1.4-007"]
+@[req "REQ-29244-7.4.4.1.4-007"]
 def checkN6MeasProtocols (info : N6DelayMeasControlInfo) : CheckResult :=
   if info.protocols.isEmpty then .err (.missingMandatory ieTypeN6DelayMeasProtocols)
   else .ok
 
 /-- Check optional Protocol Specific Configuration Parameters grouped IE. -/
-@[req "REQ-29244-7.4.4.1.4-008"]
 def checkN6ProtoParamsField (info : N6DelayMeasControlInfo) : CheckResult :=
   match info.protocolParams with
   | none => .ok
   | some p => checkProtocolSpecificConfig p
 
 /-- Check mandatory Measurement Reporting Type IE (IE 375). -/
-@[req "REQ-29244-7.4.4.1.4-009"]
 def checkN6ReportingType (info : N6DelayMeasControlInfo) : CheckResult :=
   presenceToCheck ieTypeMeasReportingType .mandatory true true info.reportingType.isSome
 
 /-- Check Measurement Period (present if Measurement Reporting Type is periodic). -/
-@[req "REQ-29244-7.4.4.1.4-010" "REQ-29244-7.4.4.1.4-011"]
+@[req "REQ-29244-7.4.4.1.4-010"]
 def checkN6MeasPeriod (info : N6DelayMeasControlInfo) : CheckResult :=
   match info.reportingType with
   | some .periodic =>
@@ -1019,31 +930,6 @@ def checkN6DelayMeasControlInfo (info : N6DelayMeasControlInfo) : CheckResult :=
   seqCheck (checkN6MeasPeriod info)
     (checkN6EventThresholds info)
 
-/-- TLV encoding of `N6DelayMeasControlInfo` (IE type 355, Table 7.4.4.1.4-1). -/
-@[req "REQ-29244-7.4.4.1.4-001"]
-def encodeN6DelayMeasControlInfo (info : N6DelayMeasControlInfo) : IE :=
-  let idBytes := match info.controlId with
-    | none => []
-    | some cid => (mkIe ieTypeN6DelayMeasCtrlInfoId (FiveGLean.Core.Bytes.beEncode 4 cid)).encode
-  let epBytes := info.endpointAddrs.flatMap fun a => (mkIe ieTypeMeasEndpointAddr (strBytes a)).encode
-  let niBytes := match info.networkInstance with
-    | none => []
-    | some ni => (mkIe ieTypeNetworkInstance (strBytes ni)).encode
-  let prBytes := info.protocols.flatMap fun p =>
-    (mkIe ieTypeN6DelayMeasProtocols [UInt8.ofNat p.toNat]).encode
-  let ppBytes := match info.protocolParams with
-    | none => []
-    | some p => (encodeProtocolSpecificConfig p).encode
-  let rtBytes := match info.reportingType with
-    | none => []
-    | some .periodic => (mkIe ieTypeMeasReportingType [1]).encode
-    | some .eventTriggered => (mkIe ieTypeMeasReportingType [2]).encode
-    | some .immediate => (mkIe ieTypeMeasReportingType [4]).encode
-  let mpBytes := match info.measurementPeriod with
-    | none => []
-    | some p => (mkIe ieTypeMeasurementPeriod (FiveGLean.Core.Bytes.beEncode 4 p)).encode
-  mkIe ieTypeN6DelayMeasCtrlInfo (idBytes ++ epBytes ++ niBytes ++ prBytes ++ ppBytes ++ rtBytes ++ mpBytes)
-
 /-! ## Grouped IE: UE IP Address Usage Information (clause 7.4.4.3.1) -/
 
 /-- UE IP Address Usage Information grouped IE (IE 267, Table 7.4.4.3.1-1). -/
@@ -1072,7 +958,7 @@ def checkUeIpUsageSeqNum (u : UeIpUsageInfo) : CheckResult :=
   presenceToCheck ieTypeSequenceNumber .mandatory true true u.seqNum.isSome
 
 /-- Check mandatory UE IP Address Usage Metric (percentage 0..100). -/
-@[req "REQ-29244-7.4.4.3.1-004" "REQ-29244-7.4.4.3.1-005"]
+@[req "REQ-29244-7.4.4.3.1-005"]
 def checkUeIpUsageMetric (u : UeIpUsageInfo) : CheckResult :=
   match u.usageMetric with
   | none => .err (.missingMandatory ieTypeMetric)
@@ -1085,7 +971,6 @@ def ueIpUsageFull (u : UeIpUsageInfo) : Bool :=
   | none => false
 
 /-- Check mandatory Validity Timer field (IE 269). -/
-@[req "REQ-29244-7.4.4.3.1-006"]
 def checkUeIpUsageValidityTimer (u : UeIpUsageInfo) : CheckResult :=
   presenceToCheck ieTypeValidityTimer .mandatory true true u.validityTimer.isSome
 
@@ -1096,12 +981,10 @@ def isUeIpUsageValidAt (receivedAt : Nat) (u : UeIpUsageInfo) (now : Nat) : Bool
   | none => false
 
 /-- Check mandatory Number of UE IP Addresses field (IE 268). -/
-@[req "REQ-29244-7.4.4.3.1-007"]
 def checkUeIpUsageNumAddresses (u : UeIpUsageInfo) : CheckResult :=
   presenceToCheck ieTypeNumUeIpAddresses .mandatory true true u.numUeIpAddresses.isSome
 
 /-- Check mandatory Network Instance field (IE 22). -/
-@[req "REQ-29244-7.4.4.3.1-008"]
 def checkUeIpUsageNetworkInstance (u : UeIpUsageInfo) : CheckResult :=
   match u.networkInstance with
   | none => .err (.missingMandatory ieTypeNetworkInstance)
@@ -1118,7 +1001,7 @@ def checkUeIpUsagePoolId (ctx : SenderContext) (u : UeIpUsageInfo) : CheckResult
     else .ok
 
 /-- Check optional S-NSSAI field (IE 257). -/
-@[req "REQ-29244-7.4.4.3.1-011" "REQ-29244-7.4.4.3.1-012"]
+@[req "REQ-29244-7.4.4.3.1-011"]
 def checkUeIpUsageSnssai (ctx : SenderContext) (u : UeIpUsageInfo) : CheckResult :=
   match u.snssai with
   | none => .ok
@@ -1154,32 +1037,6 @@ def collateUeIpUsage (table : List (UeIpUsageKey × UeIpUsageInfo)) (incoming : 
         if newSeq > oldSeq then (assocSet table key incoming, true)
         else (table, false)
   | _, _ => (table, false)
-
-/-- TLV encoding of `UeIpUsageInfo` (IE type 267, Table 7.4.4.3.1-1). -/
-@[req "REQ-29244-7.4.4.3.1-001"]
-def encodeUeIpUsageInfo (u : UeIpUsageInfo) : IE :=
-  let snBytes := match u.seqNum with
-    | none => []
-    | some s => (mkIe ieTypeSequenceNumber (FiveGLean.Core.Bytes.beEncode 4 s)).encode
-  let mBytes := match u.usageMetric with
-    | none => []
-    | some m => (mkIe ieTypeMetric [UInt8.ofNat (m % 256)]).encode
-  let vtBytes := match u.validityTimer with
-    | none => []
-    | some v => (mkIe ieTypeValidityTimer (FiveGLean.Core.Bytes.beEncode 4 v)).encode
-  let numBytes := match u.numUeIpAddresses with
-    | none => []
-    | some n => (mkIe ieTypeNumUeIpAddresses (FiveGLean.Core.Bytes.beEncode 4 n)).encode
-  let niBytes := match u.networkInstance with
-    | none => []
-    | some ni => (mkIe ieTypeNetworkInstance (strBytes ni)).encode
-  let pBytes := match u.poolId with
-    | none => []
-    | some p => (mkIe ieTypeUeIpPoolId (strBytes p)).encode
-  let sBytes := match u.snssai with
-    | none => []
-    | some s => (mkIe ieTypeSnssai (strBytes s)).encode
-  mkIe ieTypeUeIpUsageInfo (snBytes ++ mBytes ++ vtBytes ++ numBytes ++ niBytes ++ pBytes ++ sBytes)
 
 /-! ## Message body structures (clauses 7.4.4.1–7.4.4.7) -/
 
@@ -1352,7 +1209,7 @@ def buildAssocSetupRespFlags (ctx : SenderContext) (reqHasRetention : Bool) :
   if psrei || uupsi then some { psrei := psrei, uupsi := uupsi } else none
 
 /-- Build `PFCPAUReq-Flags`: include the IE iff `PARPS` is set (requires mutual EPFAR). -/
-@[req "REQ-29244-7.4.4.3-006" "REQ-29244-7.4.4.3-007"]
+@[req "REQ-29244-7.4.4.3-006" "REQ-29244-7.4.4.3-007" "REQ-29244-5.18.1-002"]
 def buildAssocUpdateReqFlags (ctx : SenderContext) (startReleasePrep : Bool) :
     Option PfcpAuReqFlags :=
   if startReleasePrep && ctx.bothSupportEpfar then some { parps := true } else none
@@ -1360,26 +1217,24 @@ def buildAssocUpdateReqFlags (ctx : SenderContext) (startReleasePrep : Bool) :
 /-! ## Validators for PFCP Association Setup Request (clause 7.4.4.1.1) -/
 
 /-- Check mandatory Node ID in Association Setup Request. -/
-@[req "REQ-29244-7.4.4.1.1-001"]
 def checkSetupReqNodeId (req : AssocSetupRequest) : CheckResult :=
   match req.nodeId with
   | none => .err (.missingMandatory ieTypeNodeId)
   | some nid => if nid.isEmpty then .err (.invalidValue ieTypeNodeId) else .ok
 
 /-- Check mandatory Recovery Time Stamp in Association Setup Request. -/
-@[req "REQ-29244-7.4.4.1.1-002"]
 def checkSetupReqRecoveryTs (req : AssocSetupRequest) : CheckResult :=
   presenceToCheck ieTypeRecoveryTimeStamp .mandatory true true req.recoveryTimestamp.isSome
 
 /-- Check conditional UP Function Features in Association Setup Request. -/
-@[req "REQ-29244-7.4.4.1.1-003" "REQ-29244-7.4.4.1.1-004"]
+@[req "REQ-29244-7.4.4.1.1-003"]
 def checkSetupReqUpFeatures (ctx : SenderContext) (req : AssocSetupRequest) : CheckResult :=
   let cond := ctx.role == .up && ctx.upSupportsAnyFeature
   presenceToCheck ieTypeUpFunctionFeatures .conditional ctx.hasSufficientInfo cond
     req.upFeatures.isSome
 
 /-- Check conditional CP Function Features in Association Setup Request. -/
-@[req "REQ-29244-7.4.4.1.1-005" "REQ-29244-7.4.4.1.1-006"]
+@[req "REQ-29244-7.4.4.1.1-005"]
 def checkSetupReqCpFeatures (ctx : SenderContext) (req : AssocSetupRequest) : CheckResult :=
   let cond := ctx.role == .cp && ctx.cpSupportsAnyFeature
   presenceToCheck ieTypeCpFunctionFeatures .conditional ctx.hasSufficientInfo cond
@@ -1398,7 +1253,7 @@ def checkSetupReqAltSmfAddrs (req : AssocSetupRequest) : CheckResult :=
     else .ok
 
 /-- Check conditional SMF Set ID (mandatory when CP advertises MPAS). -/
-@[req "REQ-29244-7.4.4.1.1-010" "REQ-29244-7.4.4.1.1-011"]
+@[req "REQ-29244-7.4.4.1.1-010"]
 def checkSetupReqSmfSetId (ctx : SenderContext) (req : AssocSetupRequest) : CheckResult :=
   let mpas := match req.cpFeatures with | some f => f.mpas | none => false
   let pres := presenceToCheck ieTypeSmfSetId .conditional ctx.hasSufficientInfo mpas
@@ -1409,7 +1264,6 @@ def checkSetupReqSmfSetId (ctx : SenderContext) (req : AssocSetupRequest) : Chec
     | none => .ok
 
 /-- Check optional PFCP Session Retention Information. -/
-@[req "REQ-29244-7.4.4.1.1-012"]
 def checkSetupReqSessionRetention (req : AssocSetupRequest) : CheckResult :=
   match req.sessionRetention with
   | none => .ok
@@ -1450,7 +1304,6 @@ def checkSetupReqUpfInstanceId (ctx : SenderContext) (req : AssocSetupRequest) :
     | none => .ok
 
 /-- Check PFCPASReq-Flags inclusion rule (present only if at least one flag is set). -/
-@[req "REQ-29244-7.4.4.1.1-020" "REQ-29244-7.4.4.1.1-021"]
 def checkSetupReqFlags (ctx : SenderContext) (req : AssocSetupRequest) : CheckResult :=
   match req.flags with
   | none => .ok
@@ -1467,7 +1320,7 @@ def checkSetupReqN6DelayCtrl (ctx : SenderContext) (req : AssocSetupRequest) : C
   else checkAll checkN6DelayMeasControlInfo req.n6DelayCtrl
 
 /-- Check conditional N6 Delay Measurement Protocols (should be present if UPF signals UN6DM). -/
-@[req "REQ-29244-7.4.4.1.1-024" "REQ-29244-7.4.4.1.1-025"]
+@[req "REQ-29244-7.4.4.1.1-024"]
 def checkSetupReqN6Protocols (ctx : SenderContext) (req : AssocSetupRequest) : CheckResult :=
   let upUn6dm := match req.upFeatures with | some f => f.un6dm | none => false
   let cond := ctx.role == .up && upUn6dm && ctx.enforceShould
@@ -1516,14 +1369,12 @@ def checkAssocSetupReq (ctx : SenderContext) (req : AssocSetupRequest) : CheckRe
 /-! ## Validators for PFCP Association Setup Response (clause 7.4.4.2) -/
 
 /-- Check mandatory Node ID in Association Setup Response. -/
-@[req "REQ-29244-7.4.4.2-001"]
 def checkSetupRespNodeId (resp : AssocSetupResponse) : CheckResult :=
   match resp.nodeId with
   | none => .err (.missingMandatory ieTypeNodeId)
   | some nid => if nid.isEmpty then .err (.invalidValue ieTypeNodeId) else .ok
 
 /-- Check mandatory Cause IE in Association Setup Response. -/
-@[req "REQ-29244-7.4.4.2-002"]
 def checkSetupRespCause (resp : AssocSetupResponse) : CheckResult :=
   match resp.cause with
   | none => .err (.missingMandatory ieTypeCause)
@@ -1531,12 +1382,11 @@ def checkSetupRespCause (resp : AssocSetupResponse) : CheckResult :=
   | some _ => .ok
 
 /-- Check mandatory Recovery Time Stamp in Association Setup Response. -/
-@[req "REQ-29244-7.4.4.2-003"]
 def checkSetupRespRecoveryTs (resp : AssocSetupResponse) : CheckResult :=
   presenceToCheck ieTypeRecoveryTimeStamp .mandatory true true resp.recoveryTimestamp.isSome
 
 /-- Check conditional UP Function Features in Association Setup Response. -/
-@[req "REQ-29244-7.4.4.2-004" "REQ-29244-7.4.4.2-005"]
+@[req "REQ-29244-7.4.4.2-004"]
 def checkSetupRespUpFeatures (ctx : SenderContext) (resp : AssocSetupResponse) : CheckResult :=
   let cond := ctx.role == .up && ctx.upSupportsAnyFeature
   presenceToCheck ieTypeUpFunctionFeatures .conditional ctx.hasSufficientInfo cond
@@ -1562,7 +1412,7 @@ def checkSetupRespAltSmfAddrs (resp : AssocSetupResponse) : CheckResult :=
     else .ok
 
 /-- Check conditional SMF Set ID in Association Setup Response. -/
-@[req "REQ-29244-7.4.4.2-010" "REQ-29244-7.4.4.2-011"]
+@[req "REQ-29244-7.4.4.2-010"]
 def checkSetupRespSmfSetId (ctx : SenderContext) (resp : AssocSetupResponse) : CheckResult :=
   let mpas := match resp.cpFeatures with | some f => f.mpas | none => false
   let cond := ctx.role == .cp && mpas
@@ -1574,7 +1424,6 @@ def checkSetupRespSmfSetId (ctx : SenderContext) (resp : AssocSetupResponse) : C
     | none => .ok
 
 /-- Check PFCPASRsp-Flags inclusion rule (present iff PSREI or UUPSI is set). -/
-@[req "REQ-29244-7.4.4.2-012" "REQ-29244-7.4.4.2-013" "REQ-29244-7.4.4.2-014"]
 def checkSetupRespFlags (ctx : SenderContext) (resp : AssocSetupResponse) : CheckResult :=
   match resp.flags with
   | none => .ok
@@ -1591,7 +1440,7 @@ def checkSetupRespClockDrift (ctx : SenderContext) (resp : AssocSetupResponse) :
   else checkAll checkClockDriftControlInfo resp.clockDrift
 
 /-- Check optional UE IP Address Pool Information list in Association Setup Response (Table 7.4.4.1-3). -/
-@[req "REQ-29244-7.4.4.2-017" "REQ-29244-7.4.4.2-018" "REQ-29244-7.4.4.2-019"]
+@[req "REQ-29244-7.4.4.2-017" "REQ-29244-7.4.4.2-018"]
 def checkSetupRespUeIpPools (ctx : SenderContext) (resp : AssocSetupResponse) : CheckResult :=
   if resp.ueIpPools.isEmpty then .ok
   else if ctx.role != .up || !ctx.ueIpPoolsConfigured then .err (.unexpectedIe ieTypeUeIpPoolInfo)
@@ -1623,7 +1472,7 @@ def checkSetupRespN6DelayCtrl (ctx : SenderContext) (resp : AssocSetupResponse) 
   else checkAll checkN6DelayMeasControlInfo resp.n6DelayCtrl
 
 /-- Check conditional N6 Delay Measurement Protocols in Association Setup Response. -/
-@[req "REQ-29244-7.4.4.2-025" "REQ-29244-7.4.4.2-026"]
+@[req "REQ-29244-7.4.4.2-025"]
 def checkSetupRespN6Protocols (ctx : SenderContext) (resp : AssocSetupResponse) : CheckResult :=
   let upUn6dm := match resp.upFeatures with | some f => f.un6dm | none => false
   let cond := ctx.role == .up && upUn6dm && ctx.enforceShould
@@ -1672,21 +1521,18 @@ def checkAssocSetupResp (ctx : SenderContext) (resp : AssocSetupResponse) : Chec
 /-! ## Validators for PFCP Association Update Request (clause 7.4.4.3) -/
 
 /-- Check mandatory Node ID in Association Update Request. -/
-@[req "REQ-29244-7.4.4.3-001"]
 def checkUpdateReqNodeId (req : AssocUpdateRequest) : CheckResult :=
   match req.nodeId with
   | none => .err (.missingMandatory ieTypeNodeId)
   | some nid => if nid.isEmpty then .err (.invalidValue ieTypeNodeId) else .ok
 
 /-- Check optional UP Function Features in Association Update Request. -/
-@[req "REQ-29244-7.4.4.3-002"]
 def checkUpdateReqUpFeatures (ctx : SenderContext) (req : AssocUpdateRequest) : CheckResult :=
   match req.upFeatures with
   | none => .ok
   | some _ => if ctx.role != .up then .err (.unexpectedIe ieTypeUpFunctionFeatures) else .ok
 
 /-- Check optional CP Function Features in Association Update Request. -/
-@[req "REQ-29244-7.4.4.3-003"]
 def checkUpdateReqCpFeatures (ctx : SenderContext) (req : AssocUpdateRequest) : CheckResult :=
   match req.cpFeatures with
   | none => .ok
@@ -1707,7 +1553,7 @@ def checkUpdateReqGracefulRelease (ctx : SenderContext) (req : AssocUpdateReques
     req.gracefulReleasePeriod.isSome
 
 /-- Check PFCPAUReq-Flags inclusion rule (present iff a flag is set; PARPS requires EPFAR). -/
-@[req "REQ-29244-7.4.4.3-006" "REQ-29244-7.4.4.3-007"]
+@[req "REQ-29244-7.4.4.3-007"]
 def checkUpdateReqFlags (ctx : SenderContext) (req : AssocUpdateRequest) : CheckResult :=
   match req.flags with
   | none => .ok
@@ -1751,7 +1597,7 @@ def checkUpdateReqClockDrift (ctx : SenderContext) (req : AssocUpdateRequest) : 
     | some (.replace items) => checkAll checkClockDriftControlInfo items
 
 /-- Check optional UE IP Address Pool Information list in Association Update Request (Table 7.4.4.1-3). -/
-@[req "REQ-29244-7.4.4.3-016" "REQ-29244-7.4.4.3-017" "REQ-29244-7.4.4.3-018"]
+@[req "REQ-29244-7.4.4.3-016" "REQ-29244-7.4.4.3-017"]
 def checkUpdateReqUeIpPools (ctx : SenderContext) (req : AssocUpdateRequest) : CheckResult :=
   if req.ueIpPools.isEmpty then .ok
   else if ctx.role != .up || !ctx.ueIpPoolsConfigured then .err (.unexpectedIe ieTypeUeIpPoolInfo)
@@ -1834,14 +1680,12 @@ def checkAssocUpdateReq (ctx : SenderContext) (req : AssocUpdateRequest) : Check
 /-! ## Validators for PFCP Association Update Response (clause 7.4.4.4) -/
 
 /-- Check mandatory Node ID in Association Update Response. -/
-@[req "REQ-29244-7.4.4.4-001"]
 def checkUpdateRespNodeId (resp : AssocUpdateResponse) : CheckResult :=
   match resp.nodeId with
   | none => .err (.missingMandatory ieTypeNodeId)
   | some nid => if nid.isEmpty then .err (.invalidValue ieTypeNodeId) else .ok
 
 /-- Check mandatory Cause IE in Association Update Response. -/
-@[req "REQ-29244-7.4.4.4-002"]
 def checkUpdateRespCause (resp : AssocUpdateResponse) : CheckResult :=
   match resp.cause with
   | none => .err (.missingMandatory ieTypeCause)
@@ -1849,14 +1693,12 @@ def checkUpdateRespCause (resp : AssocUpdateResponse) : CheckResult :=
   | some _ => .ok
 
 /-- Check optional UP Function Features in Association Update Response. -/
-@[req "REQ-29244-7.4.4.4-003"]
 def checkUpdateRespUpFeatures (ctx : SenderContext) (resp : AssocUpdateResponse) : CheckResult :=
   match resp.upFeatures with
   | none => .ok
   | some _ => if ctx.role != .up then .err (.unexpectedIe ieTypeUpFunctionFeatures) else .ok
 
 /-- Check optional CP Function Features in Association Update Response. -/
-@[req "REQ-29244-7.4.4.4-004"]
 def checkUpdateRespCpFeatures (ctx : SenderContext) (resp : AssocUpdateResponse) : CheckResult :=
   match resp.cpFeatures with
   | none => .ok
@@ -1870,7 +1712,6 @@ def checkUpdateRespUeIpUsage (ctx : SenderContext) (resp : AssocUpdateResponse) 
   else checkAll (checkUeIpUsageInfo ctx) resp.ueIpUsage
 
 /-- Check optional N6 Delay Measurement Protocols in Association Update Response. -/
-@[req "REQ-29244-7.4.4.4-007"]
 def checkUpdateRespN6Protocols (resp : AssocUpdateResponse) : CheckResult :=
   match resp.n6DelayProtocols with
   | none => .ok
@@ -1905,21 +1746,18 @@ def checkAssocUpdateResp (ctx : SenderContext) (resp : AssocUpdateResponse) : Ch
 /-! ## Validators for Release Request/Response and Version Not Supported (7.4.4.5–7.4.4.7) -/
 
 /-- Check mandatory Node ID in Association Release Request. -/
-@[req "REQ-29244-7.4.4.5-001"]
 def checkAssocReleaseReq (req : AssocReleaseRequest) : CheckResult :=
   match req.nodeId with
   | none => .err (.missingMandatory ieTypeNodeId)
   | some nid => if nid.isEmpty then .err (.invalidValue ieTypeNodeId) else .ok
 
 /-- Check mandatory Node ID in Association Release Response. -/
-@[req "REQ-29244-7.4.4.6-001"]
 def checkReleaseRespNodeId (resp : AssocReleaseResponse) : CheckResult :=
   match resp.nodeId with
   | none => .err (.missingMandatory ieTypeNodeId)
   | some nid => if nid.isEmpty then .err (.invalidValue ieTypeNodeId) else .ok
 
 /-- Check mandatory Cause IE in Association Release Response. -/
-@[req "REQ-29244-7.4.4.6-002"]
 def checkReleaseRespCause (resp : AssocReleaseResponse) : CheckResult :=
   match resp.cause with
   | none => .err (.missingMandatory ieTypeCause)
@@ -1937,7 +1775,6 @@ def checkVersionNotSupportedBody (resp : VersionNotSupportedResp) : CheckResult 
   else .err (.invalidLength 0)
 
 /-- Construct a PFCP Version Not Supported Response carrying the highest supported version. -/
-@[req "REQ-29244-7.4.4.7-002"]
 def makeVersionNotSupported (reqSeq highestSupportedVersion : Nat) : VersionNotSupportedResp :=
   { header := { messageType := msgTypeVersionNotSupportedResp, seid := none, sequence := reqSeq },
     supportedVersion := highestSupportedVersion,
@@ -1975,7 +1812,7 @@ structure AssocStoredInfo where
   deriving DecidableEq, Repr
 
 /-- Apply a Clock Drift Control Information update: replace all entries, or clear on `stopAll`. -/
-@[req "REQ-29244-7.4.4.3-014" "REQ-29244-7.4.4.3-015"]
+@[req "REQ-29244-7.4.4.3-014"]
 def applyClockDriftUpdate (_current : List ClockDriftControlInfo) (upd : ClockDriftUpdate) :
     List ClockDriftControlInfo :=
   match upd with
@@ -1983,7 +1820,7 @@ def applyClockDriftUpdate (_current : List ClockDriftControlInfo) (upd : ClockDr
   | .replace items => items
 
 /-- Apply a GTP-U Path QoS Control Information update: replace all entries, or clear on `stopAll`. -/
-@[req "REQ-29244-7.4.4.3-021" "REQ-29244-7.4.4.3-022"]
+@[req "REQ-29244-7.4.4.3-021"]
 def applyGtpuPathQosUpdate (_current : List GtpuPathQosControlInfo) (upd : GtpuPathQosUpdate) :
     List GtpuPathQosControlInfo :=
   match upd with
@@ -1991,7 +1828,6 @@ def applyGtpuPathQosUpdate (_current : List GtpuPathQosControlInfo) (upd : GtpuP
   | .replace items => items
 
 /-- Apply an N6 Delay Measurement Control Information update: replace entries, or clear on `stopAll`. -/
-@[req "REQ-29244-7.4.4.3-027"]
 def applyN6DelayUpdate (_current : List N6DelayMeasControlInfo) (upd : N6DelayMeasUpdate) :
     List N6DelayMeasControlInfo :=
   match upd with
@@ -1999,7 +1835,7 @@ def applyN6DelayUpdate (_current : List N6DelayMeasControlInfo) (upd : N6DelayMe
   | .replace items => items
 
 /-- Replace stored N6 delay measurement protocols when the IE is present. -/
-@[req "REQ-29244-7.4.4.3-029"]
+@[req "REQ-29244-7.4.4.3-029" "REQ-29244-7.4.4.4-007"]
 def applyN6ProtocolsReplace (current : List N6DelayProtocol)
     (incoming : Option (List N6DelayProtocol)) : List N6DelayProtocol :=
   match incoming with
@@ -2049,6 +1885,7 @@ def applyUpdateReqToStored (stored : AssocStoredInfo) (req : AssocUpdateRequest)
 Rejects with the cause corresponding to the first validation error (without
 modifying node state), or accepts with `requestAccepted` and establishes the
 association via `NodeProc.assocSetup`. -/
+@[req "REQ-29244-7.4.4.2-002" "REQ-29244-7.4.4.2-001" "REQ-29244-7.4.4.2-003"]
 def recvAssocSetupRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
     (senderCtx : SenderContext) (localCtx : SenderContext) (req : AssocSetupRequest) :
     PfcpNodeState × AssocStoredInfo × AssocSetupResponse :=
@@ -2079,6 +1916,7 @@ def recvAssocSetupRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
 /-- Handle an incoming PFCP Association Update Request.
 Rejects invalid requests with the validation cause; rejects unassociated peers
 with `noEstablishedPfcpAssoc`; otherwise applies updates and replies `requestAccepted`. -/
+@[req "REQ-29244-7.4.4.4-002" "REQ-29244-7.4.4.4-001" "REQ-29244-5.18.1-004"]
 def recvAssocUpdateRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
     (senderCtx : SenderContext) (req : AssocUpdateRequest) :
     PfcpNodeState × AssocStoredInfo × AssocUpdateResponse :=
@@ -2103,6 +1941,7 @@ def recvAssocUpdateRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
 Rejects missing Node ID with `mandatoryIeMissing`; rejects unassociated peers
 with `noEstablishedPfcpAssoc`; otherwise releases the association and replies
 `requestAccepted`. -/
+@[req "REQ-29244-7.4.4.6-002" "REQ-29244-7.4.4.6-001"]
 def recvAssocReleaseRequest (state : PfcpNodeState) (req : AssocReleaseRequest) :
     PfcpNodeState × AssocReleaseResponse :=
   let baseResp : AssocReleaseResponse := { nodeId := some state.nodeId }
@@ -2272,22 +2111,18 @@ theorem checkSetupReqSmfSetId_mpas_missing (ctx : SenderContext) (req : AssocSet
   simp [checkSetupReqSmfSetId, hf, hmpas, hsuff, hnone, presenceToCheck, checkPresence, seqCheck]
 
 /-- Empty `SessionRetentionInfo` retains all existing PFCP sessions. -/
-@[req "REQ-29244-7.4.4.1.1-031"]
 theorem sessionRetention_empty_retains_all :
     resolveSessionRetention { cpEntityIpAddrs := [] } = .allSessions := rfl
 
 /-- Null-length (stopAll) Clock Drift update clears all stored entries. -/
-@[req "REQ-29244-7.4.4.3-015"]
 theorem clockDriftUpdate_stopAll_clears (curr : List ClockDriftControlInfo) :
     applyClockDriftUpdate curr .stopAll = [] := rfl
 
 /-- Null-length (stopAll) GTP-U Path QoS update clears all stored entries. -/
-@[req "REQ-29244-7.4.4.3-022"]
 theorem gtpuPathQosUpdate_stopAll_clears (curr : List GtpuPathQosControlInfo) :
     applyGtpuPathQosUpdate curr .stopAll = [] := rfl
 
 /-- Null-length (stopAll) N6 Delay update clears all stored entries. -/
-@[req "REQ-29244-7.4.4.3-027"]
 theorem n6DelayUpdate_stopAll_clears (curr : List N6DelayMeasControlInfo) :
     applyN6DelayUpdate curr .stopAll = [] := rfl
 
@@ -2327,7 +2162,6 @@ theorem collateUeIpUsage_accepts_newer (table : List (UeIpUsageKey × UeIpUsageI
   simp [collateUeIpUsage, hni, hnewS, hold, holdS, hgt, assocLookup_set_self]
 
 /-- Version Not Supported Response has an empty body and carries the highest supported version. -/
-@[req "REQ-29244-7.4.4.7-001" "REQ-29244-7.4.4.7-002"]
 theorem versionNotSupported_header_only (reqSeq highest : Nat) :
     let resp := makeVersionNotSupported reqSeq highest
     checkVersionNotSupportedBody resp = .ok ∧
@@ -2338,7 +2172,6 @@ theorem versionNotSupported_header_only (reqSeq highest : Nat) :
 
 /-- `PFCPASRsp-Flags` sets `PSREI` iff UP role, session retention requested,
 existing association present, and sessions retained. -/
-@[req "REQ-29244-7.4.4.2-013"]
 theorem assocSetupResp_psrei_iff (ctx : SenderContext) (reqRet : Bool) :
     ((buildAssocSetupRespFlags ctx reqRet).map (·.psrei)).getD false =
       (ctx.role == .up && reqRet && ctx.existingAssoc && ctx.sessionsRetained) := by

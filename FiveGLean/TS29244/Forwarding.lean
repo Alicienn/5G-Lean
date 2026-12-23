@@ -97,18 +97,15 @@ def matchField (spec : Option FieldMatch) (actual : Nat) : Bool :=
     | some m => (actual &&& m) == (fm.value &&& m)
 
 /-- An omitted match field matches every possible header value. -/
-@[req "REQ-29244-5.2.1-038"]
 theorem matchField_none_matches_all (actual : Nat) :
     matchField none actual = true := rfl
 
 /-- A present match field without mask matches iff the values are equal. -/
-@[req "REQ-29244-5.2.1-039"]
 theorem matchField_unmasked_iff (v actual : Nat) :
     matchField (some { value := v, mask := none }) actual = true ↔ actual = v := by
   simp [matchField]
 
 /-- A present match field with mask matches iff the masked bits agree. -/
-@[req "REQ-29244-5.2.1-040"]
 theorem matchField_masked_iff (v m actual : Nat) :
     matchField (some { value := v, mask := some m }) actual = true ↔
       (actual &&& m) = (v &&& m) := by
@@ -334,7 +331,6 @@ def MatchPdi.matchesPacket (pdi : MatchPdi) (pkt : UserPacket) : Bool :=
    | some _, none => false)
 
 /-- Packet Detection Rule (PDR) associating a PDI and precedence with rule IDs. -/
-@[req "REQ-29244-5.2.1-002"]
 structure Pdr where
   /-- PDR identifier unique within a PFCP session. -/
   pdrId : RuleId
@@ -375,7 +371,6 @@ def Pdr.matchesPacket (p : Pdr) (pkt : UserPacket) : Bool :=
 /-! ## FAR and Apply Action (clause 5.2.3) -/
 
 /-- Apply Action flags from TS 29.244 clause 8.2.26. -/
-@[req "REQ-29244-5.2.1-003" "REQ-29244-5.2.3.1-002"]
 structure ApplyAction where
   /-- Drop packets (`DROP`). -/
   drop : Bool := false
@@ -485,7 +480,6 @@ structure HeaderHandlingRule where
   deriving DecidableEq, Repr
 
 /-- Forwarding Action Rule (FAR) configuring packet handling instructions. -/
-@[req "REQ-29244-5.2.1-008" "REQ-29244-5.2.1-010"]
 structure Far where
   /-- FAR identifier unique within a PFCP session. -/
   farId : RuleId
@@ -520,7 +514,6 @@ def setFarApplyAction (f : Far) (action : ApplyAction) : Far :=
   { f with applyAction := action }
 
 /-- Updating `ApplyAction` preserves `forwardingParams`, `barId`, and `duplicatingParams`. -/
-@[req "REQ-29244-5.2.1-009"]
 theorem setFarApplyAction_preserves_params (f : Far) (action : ApplyAction) :
     (setFarApplyAction f action).forwardingParams = f.forwardingParams ∧
     (setFarApplyAction f action).barId = f.barId ∧
@@ -571,7 +564,6 @@ structure DlDataReport where
   deriving DecidableEq, Repr
 
 /-- Build a PFCP Session Report Request carrying a Downlink Data Report. -/
-@[req "REQ-29244-5.2.3.1-020"]
 def buildDlDataReport (cpSeid : Seid) (seq : Nat) (pdrIds : List RuleId)
     (qfi : Option Nat := none) (dlPacketSizeSum : Option Nat := none) : DlDataReport :=
   { pdrIds := pdrIds
@@ -639,7 +631,7 @@ def nocpTriggered (rat : RatKind) (a : ApplyAction) (dir : Direction)
     | .fiveGc => !(notifiedQfis.contains qfi)
 
 /-- Check if the `FORW` branch forwards a packet. -/
-@[req "REQ-29244-5.2.3.1-004"]
+@[req "REQ-29244-5.2.3.1-004" "REQ-29244-5.2.1-008"]
 def evalForwardBranch (f : Far) (pkt : UserPacket) : List (ForwardingParams × UserPacket) :=
   if f.applyAction.forw then
     match f.forwardingParams with
@@ -780,7 +772,6 @@ inductive BarMsgKind where
   deriving DecidableEq, Repr
 
 /-- Buffering Action Rule (BAR) providing session-level buffering parameters. -/
-@[req "REQ-29244-5.2.4.2-001"]
 structure Bar where
   /-- BAR identifier unique within a PFCP session. -/
   barId : RuleId
@@ -809,7 +800,6 @@ def canProvisionDlBufferingDuration (caps : UpForwardingFeatures) (msg : BarMsgK
   | .sessionEstReq => caps.dlbd || caps.dbdm
 
 /-- Feature guard for provisioning `dlBufferingSuggestedPacketCount` in Report Response. -/
-@[req "REQ-29244-5.2.4.2-003"]
 def canProvisionDlBufferingSuggestedCountInReportResp (caps : UpForwardingFeatures) : Bool :=
   caps.dlbd
 
@@ -824,7 +814,7 @@ def canProvisionSuggestedBufferingPacketCount (caps : UpForwardingFeatures) : Bo
   caps.udbc
 
 /-- Feature guard for setting `EDBNC` feature advertisement. -/
-@[req "REQ-29244-5.2.4.1-009" "REQ-29244-5.2.4.1-010" "REQ-29244-5.2.4.2-006"]
+@[req "REQ-29244-5.2.4.1-010"]
 def canSetEdbnPolicy (caps : UpForwardingFeatures) (b : Bar) : Bool :=
   b.edbnPolicy.isNone || (caps.edbnc && b.dlBufferingDuration.isSome)
 
@@ -840,7 +830,7 @@ def canSetMtSdt (caps : UpForwardingFeatures) (b : Bar) : Bool :=
 
 /-- Determine whether a notification is sent during extended DL buffering
 when `EDBN` is set to 1. -/
-@[req "REQ-29244-5.2.4.1-011"]
+@[req "REQ-29244-5.2.4.1-011" "REQ-29244-5.2.4.2-006"]
 def shouldNotifyDuringExtendedBuffering (caps : UpForwardingFeatures) (b : Bar)
     (alreadyNotifiedQfis : List Nat) (qfi : Nat) : Bool :=
   caps.edbnc &&
@@ -849,7 +839,7 @@ def shouldNotifyDuringExtendedBuffering (caps : UpForwardingFeatures) (b : Bar)
   !(alreadyNotifiedQfis.contains qfi)
 
 /-- Modify the Downlink Data Notification Delay in a BAR (EPC Session Mod Request). -/
-@[req "REQ-29244-5.2.4.1-002" "REQ-29244-5.2.4.1-003"]
+@[req "REQ-29244-5.2.4.1-003"]
 def modifyBarDdnDelay (caps : UpForwardingFeatures) (msg : BarMsgKind)
     (b : Bar) (delay : Option Nat) : Option Bar :=
   if msg == .sessionModReq && caps.ddnDelay then
@@ -882,8 +872,7 @@ def modifyBarExtendedParams (caps : UpForwardingFeatures) (msg : BarMsgKind)
 @[req "REQ-29244-5.2.4.1-005"]
 def modifyBarSuggestedPacketCount (caps : UpForwardingFeatures) (msg : BarMsgKind)
     (b : Bar) (count : Option Nat) : Option Bar :=
-  let _ := msg
-  if caps.udbc then
+  if caps.udbc && msg != .sessionEstReq then
     some { b with suggestedBufferingPacketCount := count }
   else none
 
@@ -896,7 +885,6 @@ def endExtendedBuffering (b : Bar) : Bar :=
     dlBufferingSuggestedPacketCount := none }
 
 /-- Ending extended buffering removes both duration and suggested packet count. -/
-@[req "REQ-29244-5.2.4.2-007"]
 theorem endExtendedBuffering_clears_params (b : Bar) :
     (endExtendedBuffering b).dlBufferingDuration = none ∧
     (endExtendedBuffering b).dlBufferingSuggestedPacketCount = none :=
@@ -994,7 +982,6 @@ theorem buffering_resumes (st : BufferState) (x : BufferReleaseAction) (a : Appl
   simp [applyBufferingInstruction, ha, enqueueBufferedPacket]
 
 /-- Enqueuing a packet under capacity keeps it in the buffer until release. -/
-@[req "REQ-29244-5.2.4.2-008"]
 theorem enqueue_keeps_packet_in_buffer (st : BufferState) (farId : RuleId) (pkt : UserPacket)
     (hAct : st.active = true) :
     let res := enqueueBufferedPacket st none farId pkt
@@ -1013,7 +1000,6 @@ theorem releaseBuffer_empties_and_marks_processed (st : BufferState)
   cases action <;> simp [releaseBufferOnNewInstruction, List.all_map]
 
 /-- CP-side state for optional extended DL buffering (clause 5.2.4.3). -/
-@[req "REQ-29244-5.2.4.3-001"]
 structure CpExtendedBufferingState where
   /-- Local Extended Buffering time (5GS) or DL Data Buffer Expiration Time (EPS),
   kept at CP without provisioning to UP. -/
@@ -1027,7 +1013,7 @@ structure CpExtendedBufferingState where
   deriving DecidableEq, Repr
 
 /-- Initialize CP-side extended buffering keeping the expiration timer local and `NOCP = 1`. -/
-@[req "REQ-29244-5.2.4.3-002" "REQ-29244-5.2.4.3-003"]
+@[req "REQ-29244-5.2.4.3-002"]
 def cpKeepExtendedBufferingLocal (caps : UpForwardingFeatures) (expTime : Nat) :
     Option CpExtendedBufferingState :=
   if caps.extendedDlBuffering then
@@ -1072,7 +1058,6 @@ structure QosControlParams where
   deriving DecidableEq, Repr
 
 /-- QoS Enforcement Rule (QER) providing QoS actions for matching traffic. -/
-@[req "REQ-29244-5.2.5.2-001"]
 structure Qer where
   /-- QER identifier unique within a PFCP session. -/
   qerId : RuleId
@@ -1105,7 +1090,6 @@ def Qer.sameContents (a b : Qer) : Bool :=
   a.rqi == b.rqi
 
 /-- Check whether QER Correlation ID is applicable for the session RAT / mobility state. -/
-@[req "REQ-29244-5.2.1-012" "REQ-29244-5.2.1-015"]
 def qerCorrelationApplicable (rat : RatKind) (mayMoveToEpc : Bool) : Bool :=
   match rat with
   | .epc => true
@@ -1127,7 +1111,6 @@ def applyQerGating (q : Qer) (pkt : UserPacket) : Bool :=
   | .downlink => q.dlGate == .open
 
 /-- Apply QER QoS control (MBR, GBR, or Packet Rate enforcement). -/
-@[req "REQ-29244-5.2.5.2-003"]
 def applyQerQosControl (q : Qer) (pkt : UserPacket) (currentRateKbps : Nat)
     (currentPktRate : Nat) : Bool :=
   let _ := pkt
@@ -1174,17 +1157,14 @@ def applyQers : List Qer → UserPacket → Nat → Nat → QerOutcome
     | .pass pkt' => applyQers qs pkt' rate prate
 
 /-- Enable Reflective QoS (`RQI = 1`) on a QER associated with a DL PDR. -/
-@[req "REQ-29244-5.2.5.3-002"]
 def enableReflectiveQos (q : Qer) : Qer :=
   { q with rqi := true }
 
 /-- Disable Reflective QoS by clearing `RQI = 0` on the DL PDR's QER. -/
-@[req "REQ-29244-5.2.5.3-004"]
 def disableReflectiveQos (q : Qer) : Qer :=
   { q with rqi := false }
 
 /-- Disabling Reflective QoS sets the RQI bit to `false`. -/
-@[req "REQ-29244-5.2.5.3-004"]
 theorem disableReflectiveQos_clears_rqi (q : Qer) :
     (disableReflectiveQos q).rqi = false := rfl
 
@@ -1274,7 +1254,7 @@ def provisionQers (s : ForwardingSession) (newQers : List Qer) : ForwardingSessi
 
 /-- Create a session-level BAR and attach its ID to the specified FARs
 (enforcing at most one BAR per session). -/
-@[req "REQ-29244-5.2.4.1-001" "REQ-29244-5.2.4.1-012"]
+@[req "REQ-29244-5.2.4.1-001" "REQ-29244-5.2.4.1-012" "REQ-29244-5.2.4.1-006"]
 def createAndAttachBar (s : ForwardingSession) (b : Bar) (targetFarIds : List RuleId) :
     Option ForwardingSession :=
   if s.bars.isEmpty || (s.bars.length == 1 && s.bars.any (·.barId == b.barId)) then
@@ -1291,7 +1271,6 @@ def resolveBar (s : ForwardingSession) (f : Far) : Option Bar :=
   | some bid => s.bars.find? (fun b => b.barId == bid)
 
 /-- Check that every FAR in the session references the single shared session BAR. -/
-@[req "REQ-29244-5.2.4.1-006"]
 def sharedBarForSession (s : ForwardingSession) (barId : RuleId) : Bool :=
   (s.bars.any (·.barId == barId)) && s.fars.all (fun f => f.barId == some barId)
 
@@ -1301,7 +1280,7 @@ def atMostOneBarPerSession (s : ForwardingSession) : Bool :=
   s.bars.length ≤ 1
 
 /-- Check combined Sxa/Sxb interface capability support. -/
-@[req "REQ-29244-5.2.6-001" "REQ-29244-5.2.6-002"]
+@[req "REQ-29244-5.2.6-002"]
 def combinedSupportsBoth (iface : PfcpInterface) (hasSxa hasSxb : Bool) : Bool :=
   match iface with
   | .combinedSxaSxb => hasSxa && hasSxb
@@ -1310,13 +1289,11 @@ def combinedSupportsBoth (iface : PfcpInterface) (hasSxa hasSxb : Bool) : Bool :
   | .sxc => true
 
 /-- Check whether a single PFCP session supports both SGW-U and PGW-U functionalities. -/
-@[req "REQ-29244-5.2.6-003"]
 def isCombinedSession (s : ForwardingSession) : Bool :=
   s.interface == .combinedSxaSxb && s.supportsSgwU && s.supportsPgwU
 
 /-- Check whether a combined session concurrently carries PDRs, QERs, URRs, FARs
 (possibly with buffering), and a BAR. -/
-@[req "REQ-29244-5.2.6-004"]
 def combinedSessionProvisioning (s : ForwardingSession) : Bool :=
   isCombinedSession s &&
   !s.pdrs.isEmpty && !s.fars.isEmpty && !s.qers.isEmpty &&
@@ -1400,7 +1377,6 @@ theorem deleteSession_removes_context (st : UpForwardingState) (seid : Seid)
   · simp [List.all_filter]
 
 /-- Apply a CP-initiated session/rule management operation to the UP state. -/
-@[req "REQ-29244-5.2.1-001"]
 def applyCpSessionOp (st : UpForwardingState) (op : CpSessionOp) : UpForwardingState :=
   match op with
   | .establish s =>
@@ -1435,7 +1411,6 @@ def applyCpSessionOp (st : UpForwardingState) (op : CpSessionOp) : UpForwardingS
   | .delete seid => (deleteSession st seid).1
 
 /-- Multi-CP UP state handling Rule IDs independently per controlling CP function. -/
-@[req "REQ-29244-5.2.1-044"]
 structure MultiCpUpState where
   /-- Per-CP session and rule states keyed by CP `NodeId`. -/
   byCp : List (NodeId × UpForwardingState) := []
@@ -1455,7 +1430,6 @@ def lookupFarByCp (st : MultiCpUpState) (cp : NodeId) (seid : Seid) (farId : Rul
 /-! ## Provisioning invariants (clauses 5.2.1 and 5.2.3.1) -/
 
 /-- Collect all QERs across sessions sharing a given Correlation ID (e.g. APN-AMBR). -/
-@[req "REQ-29244-5.2.1-013"]
 def apnAmbrQerGroup (sessions : List ForwardingSession) (corrId : QerCorrelationId) :
     List Qer :=
   sessions.flatMap (fun s => s.qers.filter (fun q => q.correlationId == some corrId))
@@ -1490,12 +1464,10 @@ def pdrHasUniqueFar (s : ForwardingSession) : Bool :=
     | some fid => (s.fars.filter (fun f => f.farId == fid)).length == 1)
 
 /-- Session contains at least one FAR. -/
-@[req "REQ-29244-5.2.3.1-018"]
 def sessionHasFars (s : ForwardingSession) : Bool :=
   !s.fars.isEmpty
 
 /-- Two FARs in the same session may carry different `ApplyAction` flags. -/
-@[req "REQ-29244-5.2.3.1-019"]
 def hasDistinctFarActions (s : ForwardingSession) : Bool :=
   s.fars.any (fun f1 => s.fars.any (fun f2 => f1.farId != f2.farId && f1.applyAction != f2.applyAction))
 
@@ -1545,7 +1517,6 @@ def interSessionNonOverlap (s1 s2 : ForwardingSession) : Bool :=
     !MatchPdi.overlaps p1.pdi p2.pdi || canOverlapInterSession p1 p2))
 
 /-- Combined PDR provisioning validity check for a single PFCP session. -/
-@[req "REQ-29244-5.2.1-016"]
 def pdrProvisioningValid (s : ForwardingSession) : Bool :=
   s.pdrs.all (fun p => p.isCatchAll || p.pdi.identifiesSession) &&
   noDuplicatePdrMatchFields s.pdrs &&
@@ -1615,7 +1586,12 @@ def lookupAcrossSessions (sessions : List ForwardingSession) (pkt : UserPacket) 
       first.2.pdi.detectionCarryOn ||
       (first.2.dir == .downlink && first.2.pdi.ipMulticastAddr.isSome) ||
       (first.2.dir == .downlink && first.2.pdi.mbsSessionId.isSome)
-    if carry then first :: rest else [first]
+    let mbsOnly :=
+      !first.2.pdi.detectionCarryOn && !first.2.pdi.ipMulticastAddr.isSome &&
+      (first.2.dir == .downlink && first.2.pdi.mbsSessionId.isSome)
+    if mbsOnly then
+      first :: rest.filter (fun x => x.2.pdi.mbsSessionId == first.2.pdi.mbsSessionId)
+    else if carry then first :: rest else [first]
 
 /-- Outcome of handling a user-plane packet in the UP function. -/
 structure PacketHandlingResult where
@@ -1854,7 +1830,6 @@ theorem selectHighestPrecedencePdr_none_iff {pdrs : List Pdr} {pkt : UserPacket}
   · intro h q hq; exact h q (mem_sortByPrecedence.mp hq)
 
 /-- If a packet matches no PDR in any session, `handlePacket` drops it and forwards nothing. -/
-@[req "REQ-29244-5.2.1-042"]
 theorem handlePacket_unmatched_drops (st : UpForwardingState) (pkt : UserPacket)
     (rate prate : Nat)
     (hNone : identifySessionForPacket (st.sessions.map (·.2)) pkt = none) :

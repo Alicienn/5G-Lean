@@ -16,7 +16,7 @@ open FiveGLean.Core FiveGLean.Spec FiveGLean.TS29244
 /-! ## 8.2.1 Cause -/
 
 /-- Cause (octet 5). The value 0 is reserved and makes the IE invalid. -/
-@[req "REQ-29244-8.2.1-001" "REQ-29244-8.2.1-002"]
+@[req "REQ-29244-8.2.1-002"]
 def cause : IeDef := { type := 19, layout := [uint 1], valid := fun vs => numAt vs 0 != 0 }
 
 theorem cause_zero_invalid : cause.valid [some (.num 0)] = false := rfl
@@ -142,85 +142,58 @@ def causeFor : CauseReason → Nat
   | .pfdSemanticsError => 91
   | .pfdUnknownApplication => 92
 
-@[req "REQ-29244-8.2.1-003"]
 theorem causeFor_moreUsageReportToSend : causeFor .moreUsageReportToSend = 2 := rfl
 
-@[req "REQ-29244-8.2.1-004"]
 theorem causeFor_partiallyAcceptedSessionRequest : causeFor .partiallyAcceptedSessionRequest = 3 := rfl
 
-@[req "REQ-29244-8.2.1-005"]
 theorem causeFor_partiallyAcceptedPfds : causeFor .partiallyAcceptedPfds = 3 := rfl
 
-@[req "REQ-29244-8.2.1-007"]
 theorem causeFor_unspecifiedRejection : causeFor .unspecifiedRejection = 64 := rfl
 
-@[req "REQ-29244-8.2.1-008"]
 theorem causeFor_sessionContextNotFound : causeFor .sessionContextNotFound = 65 := rfl
 
-@[req "REQ-29244-8.2.1-009"]
 theorem causeFor_mandatoryIeMissing : causeFor .mandatoryIeMissing = 66 := rfl
 
-@[req "REQ-29244-8.2.1-010"]
 theorem causeFor_conditionalIeMissing : causeFor .conditionalIeMissing = 67 := rfl
 
-@[req "REQ-29244-8.2.1-011"]
 theorem causeFor_invalidLength : causeFor .invalidLength = 68 := rfl
 
-@[req "REQ-29244-8.2.1-012"]
 theorem causeFor_mandatoryIeIncorrect : causeFor .mandatoryIeIncorrect = 69 := rfl
 
-@[req "REQ-29244-8.2.1-013"]
 theorem causeFor_unknownForwardingPolicy : causeFor .unknownForwardingPolicy = 70 := rfl
 
-@[req "REQ-29244-8.2.1-014"]
 theorem causeFor_incompatibleFteidOption : causeFor .incompatibleFteidOption = 71 := rfl
 
-@[req "REQ-29244-8.2.1-015"]
 theorem causeFor_noAssociation : causeFor .noAssociation = 72 := rfl
 
-@[req "REQ-29244-8.2.1-016"]
 theorem causeFor_ruleFailure : causeFor .ruleFailure = 73 := rfl
 
-@[req "REQ-29244-8.2.1-017"]
 theorem causeFor_congestion : causeFor .congestion = 74 := rfl
 
-@[req "REQ-29244-8.2.1-018"]
 theorem causeFor_noResources : causeFor .noResources = 75 := rfl
 
-@[req "REQ-29244-8.2.1-019"]
 theorem causeFor_ruleResourceLimitation : causeFor .ruleResourceLimitation = 75 := rfl
 
-@[req "REQ-29244-8.2.1-020"]
 theorem causeFor_unsupportedService : causeFor .unsupportedService = 76 := rfl
 
-@[req "REQ-29244-8.2.1-021"]
 theorem causeFor_systemError : causeFor .systemError = 77 := rfl
 
-@[req "REQ-29244-8.2.1-022"]
 theorem causeFor_redirection : causeFor .redirection = 78 := rfl
 
-@[req "REQ-29244-8.2.1-023"]
 theorem causeFor_ueIpAddressesExhausted : causeFor .ueIpAddressesExhausted = 79 := rfl
 
-@[req "REQ-29244-8.2.1-024"]
 theorem causeFor_unknownPredefinedRule : causeFor .unknownPredefinedRule = 80 := rfl
 
-@[req "REQ-29244-8.2.1-025"]
 theorem causeFor_unknownApplicationId : causeFor .unknownApplicationId = 81 := rfl
 
-@[req "REQ-29244-8.2.1-026"]
 theorem causeFor_l2tpTunnelFailure : causeFor .l2tpTunnelFailure = 82 := rfl
 
-@[req "REQ-29244-8.2.1-027"]
 theorem causeFor_l2tpSessionFailure : causeFor .l2tpSessionFailure = 83 := rfl
 
-@[req "REQ-29244-8.2.1-028"]
 theorem causeFor_l2tpTunnelReleased : causeFor .l2tpTunnelReleased = 84 := rfl
 
-@[req "REQ-29244-8.2.1-029"]
 theorem causeFor_l2tpSessionReleased : causeFor .l2tpSessionReleased = 85 := rfl
 
-@[req "REQ-29244-8.2.1-030"]
 theorem causeFor_restorationResourceUnavailable : causeFor .restorationResourceUnavailable = 86 := rfl
 
 /-- A request to re-establish a session whose resources are not available is refused with the
@@ -231,22 +204,16 @@ def restorationRefusal (restorationIndication resourceAvailable : Bool) : Option
     some (causeFor .restorationResourceUnavailable)
   else none
 
-@[req "REQ-29244-8.2.1-031"]
 theorem causeFor_l2tpTunnelAuthFailure : causeFor .l2tpTunnelAuthFailure = 87 := rfl
 
-@[req "REQ-29244-8.2.1-032"]
 theorem causeFor_l2tpSessionAuthFailure : causeFor .l2tpSessionAuthFailure = 88 := rfl
 
-@[req "REQ-29244-8.2.1-033"]
 theorem causeFor_lnsNotReachable : causeFor .lnsNotReachable = 89 := rfl
 
-@[req "REQ-29244-8.2.1-034"]
 theorem causeFor_pfdSyntaxError : causeFor .pfdSyntaxError = 90 := rfl
 
-@[req "REQ-29244-8.2.1-035"]
 theorem causeFor_pfdSemanticsError : causeFor .pfdSemanticsError = 91 := rfl
 
-@[req "REQ-29244-8.2.1-036"]
 theorem causeFor_pfdUnknownApplication : causeFor .pfdUnknownApplication = 92 := rfl
 
 theorem causeFor_valid (r : CauseReason) : cause.wf [some (.num (causeFor r))] = true := by
@@ -279,7 +246,7 @@ theorem SourceInterfaceValue.code_wf (i : SourceInterfaceValue) : sourceInterfac
 /-- F-TEID. Fields: flags (V4, V6, CH, CHID), TEID, IPv4, IPv6, CHOOSE ID.
 The CHOOSE ID may only be requested together with CH, and at least one of V4
 and V6 is set. -/
-@[req "REQ-29244-8.2.3-001" "REQ-29244-8.2.3-007" "REQ-29244-8.2.3-009"]
+@[req "REQ-29244-8.2.3-001" "REQ-29244-8.2.3-007" "REQ-29244-8.2.3-009" "REQ-29244-8.2.3-010"]
 def fTeid : IeDef :=
   { type := 21,
     layout := [flags 0x0F,
@@ -318,7 +285,6 @@ theorem fTeid_chooseId {vs : Env} {v : Option Val} (h : fTeid.wf vs = true) (hv 
   simp [Slot.when, Slot.ifBit, uint, octets]
 
 /-- With CH set, neither TEID nor any address is carried. -/
-@[req "REQ-29244-8.2.3-004"]
 theorem fTeid_choose_omits_fields {vs : Env} {a b c : Option Val} (h : fTeid.wf vs = true)
     (hch : bitAt vs 0 3 = true) (h1 : vs[1]? = some a) (h2 : vs[2]? = some b)
     (h3 : vs[3]? = some c) : a = none ∧ b = none ∧ c = none := by
@@ -335,7 +301,6 @@ def fTeidSenderAllowed (fromCp : Bool) (vs : Env) : Bool :=
 
 /-- A dual-stack F-TEID carries one TEID shared by both addresses, and both
 flags may be set together, with or without CHOOSE. -/
-@[req "REQ-29244-8.2.3-010" "REQ-29244-8.2.3-012" "REQ-29244-8.2.3-013"]
 theorem fTeid_dual_stack :
     fTeid.wf [some (.num 3), some (.num 7), some (.bytes [10, 0, 0, 1]),
       some (.bytes (List.replicate 16 1)), none] = true ∧
@@ -485,7 +450,6 @@ def PrefixPattern.matches (width : Nat) (p : PrefixPattern) (a : Nat) : Bool :=
   a >>> (width - p.prefixLength) == p.address >>> (width - p.prefixLength)
 
 /-- A filter pattern over the IP 5-tuple; `none` leaves a value unspecified. -/
-@[req "REQ-29244-8.2.5-014" "REQ-29244-8.2.5-015" "REQ-29244-8.2.5-018"]
 structure FlowPattern where
   /-- Source address or prefix. -/
   src : Option PrefixPattern := none
@@ -503,7 +467,7 @@ private def inRange (r : Option (Nat × Nat)) (n : Nat) : Bool :=
   r.all (fun r => decide (r.1 ≤ n ∧ n ≤ r.2))
 
 /-- Matching of a packet against a pattern over `width`-bit addresses. -/
-@[req "REQ-29244-8.2.5-016"]
+@[req "REQ-29244-8.2.5-016" "REQ-29244-8.2.5-015" "REQ-29244-8.2.5-018"]
 def FlowPattern.matches (width : Nat) (f : FlowPattern) (p : Packet5Tuple) : Bool :=
   f.src.all (·.matches width p.src) && f.dst.all (·.matches width p.dst) &&
     inRange f.srcPorts p.srcPort && inRange f.dstPorts p.dstPort &&
@@ -514,7 +478,6 @@ theorem FlowPattern.unspecified_matches_all (width : Nat) (p : Packet5Tuple) :
 
 /-- The pattern extensions of an SDF Filter: ToS with mask, IPsec SPI (with
 destination address and protocol) or IPv6 Flow Label (with destination). -/
-@[req "REQ-29244-8.2.5-019" "REQ-29244-8.2.5-020" "REQ-29244-8.2.5-021"]
 structure FilterExtension where
   /-- ToS/Traffic Class and mask. -/
   tos : Option (UInt8 × UInt8) := none
@@ -594,6 +557,13 @@ theorem rtpInfo_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x1F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x1F), tail) :=
   Field.decode_num_ignores_spare 1 0x1F r tail (by simpa using h)
 
+/-- A sender puts spare bits 6 to 8 of an instance at zero. -/
+@[req "REQ-29244-8.2.5-034"]
+theorem rtpInfo_spare_sent (n : Nat) (tail : List UInt8)
+    (h : (Field.num 1 0x1F).fits (.num n) = true) :
+    readNat 1 ((Field.num 1 0x1F).encode (.num n) ++ tail) = some (n &&& 0x1F, tail) :=
+  Field.encode_num_spare_zero 1 0x1F n tail h
+
 /-- Value ranges of the Payload Type and MID header extension ID fields. -/
 @[req "REQ-29244-8.2.5-036" "REQ-29244-8.2.5-039" "REQ-29244-8.2.5-040"]
 def rtpRangesOk (vs : Env) : Bool :=
@@ -618,10 +588,12 @@ def rtcpOnlyOk (vs : Env) : Bool := bitAt vs 0 5 && (bitAt vs 0 1 || bitAt vs 0 
 @[req "REQ-29244-8.2.5-047" "REQ-29244-8.2.5-048"]
 def rtpOnlyOk (vs : Env) : Bool := bitAt vs 0 2 && !bitAt vs 0 5
 
-/-- An RTP-only instance may add the SSRC and the MID tag with its header ID. -/
+/-- An RTP-only instance may add any of the SSRC and the MID tag with its header ID. -/
 @[req "REQ-29244-8.2.5-049" "REQ-29244-8.2.5-050" "REQ-29244-8.2.5-051"]
-theorem rtpOnly_optional_components :
-    rtpOnlyOk [some (.num 0x0F)] = true ∧ rtpOnlyOk [some (.num 0x02)] = true := by decide
+theorem rtpOnly_optional_components (ssrc mid extensionId : Bool) :
+    rtpOnlyOk [some (.num (2 + (if ssrc then 1 else 0) + (if mid then 4 else 0) +
+      (if extensionId then 8 else 0)))] = true := by
+  cases ssrc <;> cases mid <;> cases extensionId <;> decide
 
 /-- Components of an instance, `none` when not provisioned. -/
 structure RtpMatch where
@@ -644,13 +616,12 @@ def RtpMatch.matches (m : RtpMatch) (p : RtpMatch) : Bool :=
   m.rtcpType.all (fun x => p.rtcpType == some x)
 
 /-- With instances, one of them must match along with the rest of the filter. -/
-@[req "REQ-29244-8.2.5-052"]
+@[req "REQ-29244-8.2.5-052" "REQ-29244-8.2.5-059"]
 def rtpFilterMatches (restMatches : Bool) (instances : List RtpMatch) (p : RtpMatch) : Bool :=
   restMatches && (instances.isEmpty || instances.any (·.matches p))
 
 /-- Two instances overlap when some packet matches both: an SSRC-only instance
 overlaps the same SSRC with an RTCP packet type, which the sender avoids. -/
-@[req "REQ-29244-8.2.5-054" "REQ-29244-8.2.5-055"]
 theorem rtp_overlap_example :
     let rtcp : RtpMatch := { ssrc := some 1, rtcpType := some 200 }
     let ssrcOnly : RtpMatch := { ssrc := some 1 }
@@ -660,20 +631,19 @@ theorem rtp_overlap_example :
 
 /-- Separating RTCP and RTP of one SSRC with two precedences: the RTCP rule
 (higher precedence) takes the RTCP packets, the SSRC-only rule the rest. -/
-@[req "REQ-29244-8.2.5-056" "REQ-29244-8.2.5-059"]
 def classifyRtp (rtcpRule rtpRule p : RtpMatch) : Option Bool :=
   if rtcpRule.matches p then some true else if rtpRule.matches p then some false else none
 
 /-! ## 8.2.6 Application ID -/
 
 /-- Application ID: an OctetString naming an application detection filter. -/
-@[req "REQ-29244-8.2.6-001" "REQ-29244-8.2.6-002" "REQ-29244-8.2.6-003"]
+@[req "REQ-29244-8.2.6-001" "REQ-29244-8.2.6-003"]
 def applicationId : IeDef := octetStringIe 24
 
 /-! ## 8.2.7 Gate Status -/
 
 /-- Gate Status: UL Gate in bits 3 to 4, DL Gate in bits 1 to 2. -/
-@[req "REQ-29244-8.2.7-001" "REQ-29244-8.2.7-002"]
+@[req "REQ-29244-8.2.7-001"]
 def gateStatus : IeDef := { type := 25, layout := [flags 0x0F] }
 
 /-- A received gate value: 0 is open, anything else (including the values that
@@ -702,22 +672,22 @@ theorem gate_future_values_closed : ulGateOpen [some (.num 0x08)] = false ∧
 /-! ## 8.2.8 MBR -/
 
 /-- MBR: UL and DL rates on five octets each, in kbps. -/
-@[req "REQ-29244-8.2.8-001" "REQ-29244-8.2.8-002"]
+@[req "REQ-29244-8.2.8-001"]
 def mbr : IeDef := { type := 26, layout := [uint 5, uint 5] }
 
 /-- Values received in bits per second are converted to kbps, rounding up. -/
-@[req "REQ-29244-8.2.8-003" "REQ-29244-8.2.8-004"]
+@[req "REQ-29244-8.2.8-003" "REQ-29244-8.2.8-004" "REQ-29244-8.2.8-002"]
 def mbrOfBps (ulBps dlBps : Nat) : Env :=
   [some (.num (bpsToKbps ulBps)), some (.num (bpsToKbps dlBps))]
 
 /-! ## 8.2.9 GBR -/
 
 /-- GBR: UL and DL rates on five octets each, in kbps. -/
-@[req "REQ-29244-8.2.9-001" "REQ-29244-8.2.9-002"]
+@[req "REQ-29244-8.2.9-001"]
 def gbr : IeDef := { type := 27, layout := [uint 5, uint 5] }
 
 /-- Values received in bits per second are converted to kbps, rounding up. -/
-@[req "REQ-29244-8.2.9-003" "REQ-29244-8.2.9-004"]
+@[req "REQ-29244-8.2.9-003" "REQ-29244-8.2.9-004" "REQ-29244-8.2.9-002"]
 def gbrOfBps (ulBps dlBps : Nat) : Env :=
   [some (.num (bpsToKbps ulBps)), some (.num (bpsToKbps dlBps))]
 
@@ -729,7 +699,6 @@ def qerCorrelationId : IeDef := uintIe 28 4
 
 /-- The CP function assigns the same QER Correlation ID to QERs of different
 sessions that are to be correlated. -/
-@[req "REQ-29244-8.2.10-002"]
 def correlatedSessions (assigned : List (Nat × Nat)) (correlationId : Nat) : List Nat :=
   (assigned.filter (·.2 == correlationId)).map (·.1)
 
@@ -742,19 +711,19 @@ def precedence : IeDef := uintIe 29 4
 /-! ## 8.2.14 Time Threshold -/
 
 /-- Time Threshold: an Unsigned32 binary integer. -/
-@[req "REQ-29244-8.2.14-001" "REQ-29244-8.2.14-002" "REQ-29244-8.2.14-003"]
+@[req "REQ-29244-8.2.14-001" "REQ-29244-8.2.14-002"]
 def timeThreshold : IeDef := uintIe 32 4
 
 /-! ## 8.2.15 Monitoring Time -/
 
 /-- Monitoring Time: an Unsigned32 binary integer. -/
-@[req "REQ-29244-8.2.15-001" "REQ-29244-8.2.15-002" "REQ-29244-8.2.15-003"]
+@[req "REQ-29244-8.2.15-001" "REQ-29244-8.2.15-003"]
 def monitoringTime : IeDef := uintIe 33 4
 
 /-! ## 8.2.17 Subsequent Time Threshold -/
 
 /-- Subsequent Time Threshold: an Unsigned32 binary integer (seconds). -/
-@[req "REQ-29244-8.2.17-001" "REQ-29244-8.2.17-002" "REQ-29244-8.2.17-003"]
+@[req "REQ-29244-8.2.17-001" "REQ-29244-8.2.17-002"]
 def subsequentTimeThreshold : IeDef := uintIe 35 4
 
 /-! ## 8.2.18 Inactivity Detection Time -/
@@ -780,7 +749,7 @@ theorem dscpMarking_wf (dscp : BitVec 6) : transportLevelMarking.wf (dscpMarking
 
 /-- Volume Threshold: flags TOVOL, ULVOL, DLVOL and the Unsigned64 volumes they
 announce, in octets. At least one flag is set. -/
-@[req "REQ-29244-8.2.13-001" "REQ-29244-8.2.13-005" "REQ-29244-8.2.13-007" "REQ-29244-8.2.13-008"]
+@[req "REQ-29244-8.2.13-001" "REQ-29244-8.2.13-005" "REQ-29244-8.2.13-007"]
 def volumeThreshold : IeDef :=
   { type := 31,
     layout := [flags 0x07, (uint 8).ifBit 0 1, (uint 8).ifBit 0 2, (uint 8).ifBit 0 3],
@@ -812,7 +781,7 @@ theorem volumeThreshold_several_bits :
 
 /-- Subsequent Volume Threshold: flags TOVOL, ULVOL, DLVOL and the Unsigned64 volumes they
 announce, in octets. At least one flag is set. -/
-@[req "REQ-29244-8.2.16-001" "REQ-29244-8.2.16-005" "REQ-29244-8.2.16-007" "REQ-29244-8.2.16-008"]
+@[req "REQ-29244-8.2.16-001" "REQ-29244-8.2.16-005" "REQ-29244-8.2.16-007"]
 def subsequentVolumeThreshold : IeDef :=
   { type := 34,
     layout := [flags 0x07, (uint 8).ifBit 0 1, (uint 8).ifBit 0 2, (uint 8).ifBit 0 3],
@@ -850,58 +819,40 @@ def reportingTriggers : IeDef := bitmap 37 2 anyBit
 theorem reportingTriggers_several_bits :
     reportingTriggers.wf [some (.bytes [0xFF, 0xFF, 0x03])] = true := by decide
 
-@[req "REQ-29244-8.2.19-002" "REQ-29244-8.2.19-003"]
 def ReportingTrigger.perio : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.19-004"]
 def ReportingTrigger.volth : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.19-005"]
 def ReportingTrigger.timth : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.19-006"]
 def ReportingTrigger.quhti : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.19-007"]
 def ReportingTrigger.start : Flag := ⟨0, 5⟩
 
-@[req "REQ-29244-8.2.19-008"]
 def ReportingTrigger.stopt : Flag := ⟨0, 6⟩
 
-@[req "REQ-29244-8.2.19-009"]
 def ReportingTrigger.droth : Flag := ⟨0, 7⟩
 
-@[req "REQ-29244-8.2.19-010"]
 def ReportingTrigger.liusa : Flag := ⟨0, 8⟩
 
-@[req "REQ-29244-8.2.19-011" "REQ-29244-8.2.19-012"]
 def ReportingTrigger.volqu : Flag := ⟨1, 1⟩
 
-@[req "REQ-29244-8.2.19-013"]
 def ReportingTrigger.timqu : Flag := ⟨1, 2⟩
 
-@[req "REQ-29244-8.2.19-014"]
 def ReportingTrigger.envcl : Flag := ⟨1, 3⟩
 
-@[req "REQ-29244-8.2.19-015"]
 def ReportingTrigger.macar : Flag := ⟨1, 4⟩
 
-@[req "REQ-29244-8.2.19-016"]
 def ReportingTrigger.eveth : Flag := ⟨1, 5⟩
 
-@[req "REQ-29244-8.2.19-017"]
 def ReportingTrigger.evequ : Flag := ⟨1, 6⟩
 
-@[req "REQ-29244-8.2.19-018"]
 def ReportingTrigger.ipmjl : Flag := ⟨1, 7⟩
 
-@[req "REQ-29244-8.2.19-019"]
 def ReportingTrigger.quvti : Flag := ⟨1, 8⟩
 
-@[req "REQ-29244-8.2.19-020" "REQ-29244-8.2.19-021" "REQ-29244-8.2.19-022"]
 def ReportingTrigger.reemr : Flag := ⟨2, 1⟩
 
-@[req "REQ-29244-8.2.19-023" "REQ-29244-8.2.19-024"]
 def ReportingTrigger.upint : Flag := ⟨2, 2⟩
 
 /-! ## 8.2.20 Redirect Information -/
@@ -913,7 +864,7 @@ def redirectHasPort (t : Nat) : Bool := decide (5 ≤ t ∧ t ≤ 8)
 
 /-- Redirect Information: address type, server address, other server address
 and port, according to the address type. -/
-@[req "REQ-29244-8.2.20-001" "REQ-29244-8.2.20-002" "REQ-29244-8.2.20-003"]
+@[req "REQ-29244-8.2.20-001" "REQ-29244-8.2.20-002"]
 def redirectInformation : IeDef :=
   { type := 38,
     layout := [flags 0x0F,
@@ -922,23 +873,55 @@ def redirectInformation : IeDef :=
       (uint 2).when (fun e => redirectHasPort (numAt e 0))],
     valid := fun vs => decide (numAt vs 0 ≤ 8) }
 
-@[req "REQ-29244-8.2.20-004" "REQ-29244-8.2.20-008"]
 theorem redirectInformation_other {vs : Env} {v : Option Val} (h : redirectInformation.wf vs = true)
     (hv : vs[2]? = some v) : v.isSome = redirectHasOther (numAt vs 0) := by
   rw [IeDef.present _ h 2 rfl hv]
   simp [Slot.when, sized]
 
-@[req "REQ-29244-8.2.20-006"]
+/-- With the two IPv4 and IPv6 address types (4, and 8 with a port) both the server address
+and the other server address are present. -/
+@[req "REQ-29244-8.2.20-004" "REQ-29244-8.2.20-008"]
+theorem redirectInformation_dual {vs : Env} {a o : Option Val}
+    (h : redirectInformation.wf vs = true) (ht : numAt vs 0 = 4 ∨ numAt vs 0 = 8)
+    (ha : vs[1]? = some a) (ho : vs[2]? = some o) : a.isSome = true ∧ o.isSome = true := by
+  rw [IeDef.present _ h 1 rfl ha, IeDef.present _ h 2 rfl ho]
+  have h0 : numAt (vs.take 1) 0 = numAt vs 0 := by
+    cases vs <;> rfl
+  have h1 : numAt (vs.take 2) 0 = numAt vs 0 := by
+    match vs with
+    | [] => rfl
+    | [_] => rfl
+    | _ :: _ :: _ => rfl
+  rcases ht with ht | ht <;>
+    simp [Slot.when, sized, redirectHasAddress, redirectHasOther, h0, h1, ht]
+
 theorem redirectInformation_address {vs : Env} {v : Option Val} (h : redirectInformation.wf vs = true)
     (hv : vs[1]? = some v) : v.isSome = redirectHasAddress (numAt vs 0) := by
   rw [IeDef.present _ h 1 rfl hv]
   simp [Slot.when, sized]
 
-@[req "REQ-29244-8.2.20-007"]
 theorem redirectInformation_port {vs : Env} {v : Option Val} (h : redirectInformation.wf vs = true)
     (hv : vs[3]? = some v) : v.isSome = redirectHasPort (numAt vs 0) := by
   rw [IeDef.present _ h 3 rfl hv]
   simp [Slot.when, uint]
+
+/-- With an address and port type (6, 7 or 8) the server address and the port are present. -/
+@[req "REQ-29244-8.2.20-007"]
+theorem redirectInformation_addressAndPort {vs : Env} {a p : Option Val}
+    (h : redirectInformation.wf vs = true)
+    (ht : numAt vs 0 = 6 ∨ numAt vs 0 = 7 ∨ numAt vs 0 = 8)
+    (ha : vs[1]? = some a) (hp : vs[3]? = some p) : a.isSome = true ∧ p.isSome = true := by
+  rw [IeDef.present _ h 1 rfl ha, IeDef.present _ h 3 rfl hp]
+  have h0 : numAt (vs.take 1) 0 = numAt vs 0 := by
+    cases vs <;> rfl
+  have h2 : numAt (vs.take 3) 0 = numAt vs 0 := by
+    match vs with
+    | [] => rfl
+    | [_] => rfl
+    | [_, _] => rfl
+    | _ :: _ :: _ :: _ => rfl
+  rcases ht with ht | ht | ht <;>
+    simp [Slot.when, sized, uint, redirectHasAddress, redirectHasPort, h0, h2, ht]
 
 /-- Port-only redirection keeps the destination address and changes the port. -/
 def redirectDestination (dstAddress dstPort newPort : Nat) (addressType : Nat) : Nat × Nat :=

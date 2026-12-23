@@ -64,7 +64,7 @@ def headerHandlingControlRuleId : IeDef := uintIe 373 1
 /-! ## 8.2.261 On-path N6 Connection Information -/
 
 /-- On-path N6 Connection Information: signaling method (bits 1 to 3), flags V4, V6, PN, then the AS proxy addresses and port. -/
-@[req "REQ-29244-8.2.261-001" "REQ-29244-8.2.261-002" "REQ-29244-8.2.261-006" "REQ-29244-8.2.261-007"]
+@[req "REQ-29244-8.2.261-001"]
 def onPathN6ConnectionInformation : IeDef :=
   { type := 374, layout := [flags 0x3F, (octets 4).ifBit 0 4, (octets 16).ifBit 0 5,
       (uint 2).ifBit 0 6] }
@@ -91,24 +91,20 @@ theorem onPathN6ConnectionInformation_port {vs : Env} {v : Option Val} (h : onPa
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- Signaling method field. -/
-@[req "REQ-29244-8.2.261-002"]
 def signalingMethod (vs : Env) : Nat := numAt vs 0 &&& 7
 
 /-! ## 8.2.262 Measurement Reporting Type -/
 
 /-- Measurement Reporting Type: flags PER, EVT, IRE; at least one, PER and EVT exclusive. -/
-@[req "REQ-29244-8.2.262-001" "REQ-29244-8.2.262-002" "REQ-29244-8.2.262-007" "REQ-29244-8.2.262-008"]
+@[req "REQ-29244-8.2.262-001" "REQ-29244-8.2.262-007" "REQ-29244-8.2.262-008"]
 def measurementReportingType : IeDef :=
   { type := 375, layout := [flags 0x07],
     valid := fun vs => numAt vs 0 != 0 && !(bitAt vs 0 1 && bitAt vs 0 2) }
 
-@[req "REQ-29244-8.2.262-003" "REQ-29244-8.2.262-006"]
 def MeasurementReportingFlag.per : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.262-004"]
 def MeasurementReportingFlag.evt : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.262-005"]
 def MeasurementReportingFlag.ire : Flag := ⟨0, 3⟩
 
 /-- PER and EVT may each be combined with IRE. -/
@@ -135,7 +131,7 @@ def n6DelayMeasurementControlInformationId : IeDef := uintIe 377 2
 /-! ## 8.2.265 Measurement Endpoint Port Number -/
 
 /-- Measurement Endpoint Port Number: one Unsigned16 port number. -/
-@[req "REQ-29244-8.2.265-001" "REQ-29244-8.2.265-002" "REQ-29244-8.2.265-003"]
+@[req "REQ-29244-8.2.265-001" "REQ-29244-8.2.265-003"]
 def measurementEndpointPortNumber : IeDef := uintIe 379 2
 
 /-! ## 8.2.266 Header Handling Reporting Indication -/
@@ -147,27 +143,64 @@ def headerHandlingReportingIndication : IeDef := bitmap 380 1
 /-! ## 8.2.267 SMF Change Reason -/
 
 /-- SMF Change Reason: a flag bitmap; spare bits are discarded by the receiver. -/
-@[req "REQ-29244-8.2.267-001" "REQ-29244-8.2.267-005"]
 def smfChangeReason : IeDef := bitmap 382 1
 
-@[req "REQ-29244-8.2.267-002"]
 def SmfChangeReasonFlag.mpsnr : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.267-003"]
 def SmfChangeReasonFlag.mpssf : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.267-004"]
 def SmfChangeReasonFlag.mpsai : Flag := ⟨0, 3⟩
 
 /-! ## 8.2.268 PDU Set Importance -/
 
 /-- PDU Set Importance: sixteen PSI flags on two octets, at least one set. -/
-@[req "REQ-29244-8.2.268-001" "REQ-29244-8.2.268-002" "REQ-29244-8.2.268-020" "REQ-29244-8.2.268-021"]
+@[req "REQ-29244-8.2.268-001" "REQ-29244-8.2.268-020" "REQ-29244-8.2.268-021"]
 def pduSetImportance : IeDef := bitmap 384 2 anyBit
 
 /-- Flag of PSI value `i` (0 to 15): octet 5 for 0 to 7, octet 6 for 8 to 15. -/
-@[req "REQ-29244-8.2.268-011"]
 def psiFlag (i : Fin 16) : Flag := ⟨i.val / 8, i.val % 8 + 1⟩
+
+/-- The octet holding the flags of eight consecutive PSI values, the first one in bit 1. -/
+def psiOctet (present : Fin 16 → Bool) (base : Fin 2) : UInt8 :=
+  UInt8.ofNat (BitVec.ofBoolListLE
+    (List.ofFn fun k : Fin 8 => present ⟨8 * base.val + k.val, by omega⟩)).toNat
+
+/-- The two value octets for a set of PSI values: a bit is set for a value present and is
+zero otherwise. -/
+def psiOctets (present : Fin 16 → Bool) : List UInt8 :=
+  [psiOctet present 0, psiOctet present 1]
+
+/-- A flag is set exactly when its PSI value is present. -/
+@[req "REQ-29244-8.2.268-003"]
+theorem psiOctets_flag (present : Fin 16 → Bool) (i : Fin 16) :
+    (psiFlag i).inBytes (psiOctets present) = present i := by
+  have key : ∀ (base : Fin 2) (k : Fin 8),
+      (psiOctet present base).toNat.testBit k.val = present ⟨8 * base.val + k.val, by omega⟩ := by
+    intro base k
+    have hlt : ∀ x : BitVec (List.ofFn fun k : Fin 8 =>
+        present ⟨8 * base.val + k.val, by omega⟩).length, x.toNat < 256 :=
+      fun x => by simpa using x.isLt
+    rw [psiOctet, UInt8.toNat_ofNat', Nat.mod_eq_of_lt (hlt _), BitVec.testBit_toNat,
+      BitVec.getLsbD_ofBoolListLE]
+    match k with
+    | 0 => rfl
+    | 1 => rfl
+    | 2 => rfl
+    | 3 => rfl
+    | 4 => rfl
+    | 5 => rfl
+    | 6 => rfl
+    | 7 => rfl
+  by_cases h : i.val < 8
+  · have h0 : i.val / 8 = 0 := by omega
+    have h1 : i.val % 8 = i.val := by omega
+    have := key 0 ⟨i.val, h⟩
+    simpa [psiFlag, Flag.inBytes, psiOctets, h0, h1] using this
+  · have h0 : i.val / 8 = 1 := by omega
+    have h1 : i.val % 8 = i.val - 8 := by omega
+    have h3 : 8 + (i.val - 8) = i.val := by omega
+    have := key 1 ⟨i.val - 8, by omega⟩
+    simpa [psiFlag, Flag.inBytes, psiOctets, h0, h1, h3] using this
 
 @[req "REQ-29244-8.2.268-003"]
 theorem psiFlag_0 : psiFlag 0 = ⟨0, 1⟩ := rfl
@@ -220,7 +253,7 @@ theorem psiFlag_15 : psiFlag 15 = ⟨1, 8⟩ := rfl
 /-! ## 8.2.269 MoQ Control Information -/
 
 /-- MoQ Control Information: a flag bitmap of the required MoQ functionality. -/
-@[req "REQ-29244-8.2.269-001" "REQ-29244-8.2.269-002"]
+@[req "REQ-29244-8.2.269-002"]
 def moqControlInformation : IeDef := bitmap 385 1
 
 /-- MoQ relay functionality flags. -/
@@ -238,7 +271,7 @@ def moqRelayIpAddress : IeDef :=
     valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2 }
 
 /-- The IPv6 address is present iff V6 is set. -/
-@[req "REQ-29244-8.2.270-003" "REQ-29244-8.2.270-005"]
+@[req "REQ-29244-8.2.270-003"]
 theorem moqRelayIpAddress_ipv6 {vs : Env} {v : Option Val} (h : moqRelayIpAddress.wf vs = true) (hv : vs[2]? = some v) :
     v.isSome = bitAt vs 0 1 := by
   rw [IeDef.present _ h 2 rfl hv]
@@ -254,29 +287,26 @@ theorem moqRelayIpAddress_ipv4 {vs : Env} {v : Option Val} (h : moqRelayIpAddres
 /-! ## 8.2.271 Media Related Information Transfer Info -/
 
 /-- Media Related Information Transfer Info: transferring method (0 unspecified, 1 UDP Option). -/
-@[req "REQ-29244-8.2.271-001" "REQ-29244-8.2.271-002"]
+@[req "REQ-29244-8.2.271-001"]
 def mediaRelatedInformationTransferInfo : IeDef :=
   { type := 388, layout := [flags 0x0F] }
 
 /-! ## 8.2.272 Reporting Control Information -/
 
 /-- Reporting Control Information: a flag bitmap. -/
-@[req "REQ-29244-8.2.272-001" "REQ-29244-8.2.272-002" "REQ-29244-8.2.272-004"]
+@[req "REQ-29244-8.2.272-001"]
 def reportingControlInformation : IeDef := bitmap 389 1
 
-@[req "REQ-29244-8.2.272-003"]
 def ReportingControlFlag.uelm : Flag := ⟨0, 1⟩
 
 /-! ## 8.2.273 Security Mode (STAMP) -/
 
 /-- Security Mode (STAMP): flags INTP and CONP. -/
-@[req "REQ-29244-8.2.273-001" "REQ-29244-8.2.273-002" "REQ-29244-8.2.273-003" "REQ-29244-8.2.273-007"]
+@[req "REQ-29244-8.2.273-001"]
 def securityModeStamp : IeDef := bitmap 390 1
 
-@[req "REQ-29244-8.2.273-004" "REQ-29244-8.2.273-005"]
 def StampSecurityFlag.intp : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.273-006"]
 def StampSecurityFlag.conp : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.274 HMAC Key (STAMP) -/
@@ -294,60 +324,55 @@ def securityModeTwamp : IeDef := uintIe 392 4
 /-! ## 8.2.276 Key ID and Shared Secret (OWAMP or TWAMP) -/
 
 /-- Key ID (at most 80 octets) and shared secret passphrase, each length-prefixed, UTF-8. -/
-@[req "REQ-29244-8.2.276-001" "REQ-29244-8.2.276-002" "REQ-29244-8.2.276-003" "REQ-29244-8.2.276-005"]
+@[req "REQ-29244-8.2.276-001" "REQ-29244-8.2.276-002" "REQ-29244-8.2.276-005"]
 def keyIdSharedSecret : IeDef :=
   { type := 393, layout := [sized 1, sized 1],
     valid := fun vs => decide ((bytesAt vs 0).length ≤ 80) }
 
 /-- The Shared Secret field encodes a passphrase. -/
-@[req "REQ-29244-8.2.276-004" "REQ-29244-8.2.276-006"]
 def sharedSecretPassphrase (vs : Env) : List UInt8 := bytesAt vs 1
 
 /-! ## 8.2.277 Remaining Data Reporting Indication -/
 
 /-- Remaining Data Reporting Indication: 0 discard the collected data, 1 send it to the consumer. -/
-@[req "REQ-29244-8.2.277-001" "REQ-29244-8.2.277-002"]
+@[req "REQ-29244-8.2.277-001"]
 def remainingDataReportingIndication : IeDef :=
   { type := 394, layout := [flags 0x0F] }
 
 /-! ## 8.2.278 Expedited Transfer Indication -/
 
 /-- Expedited Transfer Indication: exactly one of the TRUE and FALSE flags. -/
-@[req "REQ-29244-8.2.278-001" "REQ-29244-8.2.278-002" "REQ-29244-8.2.278-005" "REQ-29244-8.2.278-006"]
+@[req "REQ-29244-8.2.278-001" "REQ-29244-8.2.278-005" "REQ-29244-8.2.278-006"]
 def expeditedTransferIndication : IeDef :=
   { type := 395, layout := [flags 0x03],
     valid := fun vs => numAt vs 0 == 1 || numAt vs 0 == 2 }
 
-@[req "REQ-29244-8.2.278-003"]
 def ExpeditedTransferFlag.isTrue : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.278-004"]
 def ExpeditedTransferFlag.isFalse : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.279 Session Reflector Mode (STAMP) -/
 
 /-- Session Reflector Mode (STAMP): SRM bit. -/
-@[req "REQ-29244-8.2.279-001" "REQ-29244-8.2.279-002" "REQ-29244-8.2.279-004"]
+@[req "REQ-29244-8.2.279-001" "REQ-29244-8.2.279-004"]
 def sessionReflectorModeStamp : IeDef :=
   { type := 396, layout := [flags 0x01] }
 
 /-- SRM: true is stateful mode, false stateless. -/
-@[req "REQ-29244-8.2.279-003"]
 def statefulReflector (vs : Env) : Bool := bitAt vs 0 1
 
 /-! ## 8.2.280 Transport Level Marking Indications -/
 
 /-- Transport Level Marking Indications: a flag bitmap; spare bits are discarded by the receiver. -/
-@[req "REQ-29244-8.2.280-001" "REQ-29244-8.2.280-002" "REQ-29244-8.2.280-005"]
+@[req "REQ-29244-8.2.280-001"]
 def transportLevelMarkingIndications : IeDef := bitmap 398 1
 
-@[req "REQ-29244-8.2.280-003" "REQ-29244-8.2.280-004"]
 def TransportMarkingFlag.tlmip : Flag := ⟨0, 1⟩
 
 /-! ## 8.2.281 Binding Indication -/
 
 /-- Binding Indication: an OctetString. -/
-@[req "REQ-29244-8.2.281-001" "REQ-29244-8.2.281-002"]
+@[req "REQ-29244-8.2.281-001"]
 def bindingIndication : IeDef := octetStringIe 402
 
 /-! ## 8.2.282 PDU Set Importance for N6-unmarked PDUs -/
