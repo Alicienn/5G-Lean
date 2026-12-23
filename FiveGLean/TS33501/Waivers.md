@@ -96,6 +96,16 @@ The list is produced by comparing the links with the extracted requirements.
 | 10.2.2.1-001 | Description of the scenarios of unauthenticated sessions. |
 | 10.2.2.1-008 | An unauthenticated session stays unauthenticated after a handover to another RAT, where TS 33.401 applies. |
 
+## TS 33.501 clauses 15 to 18: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 15.2-002, 15.3-002, 17.2-002, 17.3-003, 18.2.2-004 | TLS, DTLS and certificate profiles of TS 33.210 and TS 33.310. |
+| 16.3-001, 16.3-002, 16.3-004, 16.3-009 | Scope of the clause, EAP framework of RFC 3748 (EAP contents not modelled), permitted co-location and iterations. |
+| 16.4-002, 16.5-001 | Optional discovery of the callback URI through the NRF. |
+| 18.2.2-002 | The AF provisions the AS proxy address through NEF, PCF and SMF; that signalling is not modelled here. |
+| 18.2.4-001, 18.2.4-002, 18.2.4-003 | AES-128-CCM with a 64-bit tag is abstract, and only one direction is used. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
