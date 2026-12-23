@@ -44,7 +44,7 @@ structure Ecn where
   deriving DecidableEq, Repr
 
 /-- Enabled per flow and direction, for GBR and non GBR flows, with EML4S. -/
-@[req "REQ-29244-5.38.1-002" "REQ-29244-5.38.1-003" "REQ-29244-8.2.216-005"]
+@[req "REQ-29244-5.38.1-002"]
 def enableEcn (f : Features) (s : Ecn) (qfi : Nat) (d : Direction) : Ecn :=
   if f.eml4s then ⟨(qfi, d) :: s.enabled⟩ else s
 
@@ -70,7 +70,6 @@ theorem markCount_le (s : Ecn) (q : Nat) (d : Direction) (p n : Nat) : markCount
 
 /-- The SMF starts or stops the marking according to the NG-RAN reporting status
 at establishment and handover. -/
-@[req "REQ-29244-5.38.1-007" "REQ-29244-5.38.1-008"]
 def keepMarking (ngRanSupportsReporting marking : Bool) : Bool := marking && ngRanSupportsReporting
 
 /-! ## QoS monitoring (5.38.2) -/
@@ -116,13 +115,12 @@ theorem pduSetInfo_end (q s n u : Nat) (i : Option Nat) :
     (pduSetInfo q s n (n + 1) i u).endPdu = true := by simp [pduSetInfo]
 
 /-- PDU set marking per QoS flow in downlink, with PDUSM and RAN support. -/
-@[req "REQ-29244-5.38.3-002" "REQ-29244-5.38.3-003" "REQ-29244-8.2.216-006"]
+@[req "REQ-29244-5.38.3-002"]
 def startMarking (f : Features) (ranSupports : Bool) (marked : List Nat) (qfi : Nat) : List Nat :=
   if f.pdusm && ranSupports then qfi :: marked else marked
 
 /-- Handover between NG-RAN nodes: stop where unsupported, start where newly
 supported. -/
-@[req "REQ-29244-5.38.3-005" "REQ-29244-5.38.3-006"]
 def onHandover (sourceSupports targetSupports : Bool) (marked flows : List Nat) : List Nat :=
   if targetSupports then (if sourceSupports then marked else flows) else []
 
@@ -145,8 +143,7 @@ structure JitterRequest where
   deriving DecidableEq, Repr
 
 /-- With N6JEDB; the known periodicity is given and missing ones are measured. -/
-@[req "REQ-29244-5.38.4.1-002" "REQ-29244-5.38.4.2-001" "REQ-29244-5.38.4.2-003"
-  "REQ-29244-5.38.4.2-004"]
+@[req "REQ-29244-5.38.4.1-002" "REQ-29244-5.38.4.2-003" "REQ-29244-5.38.4.2-004"]
 def jitterRequest (f : Features) (known : Option Nat) (edb : Bool) : Option JitterRequest :=
   if f.n6jedb then some ⟨known, true, known.isNone, edb⟩ else none
 
@@ -162,7 +159,7 @@ structure QerIndications where
   deriving DecidableEq, Repr
 
 /-- The End of Data Burst is marked on the last PDU of a burst with EDBMI. -/
-@[req "REQ-29244-5.38.4.4-001" "REQ-29244-5.38.4.4-004" "REQ-29244-8.2.216-004"]
+@[req "REQ-29244-5.38.4.4-001"]
 def marksEndOfBurst (q : QerIndications) (lastOfBurst : Bool) : Bool := q.edbmi && lastOfBurst
 
 /-- The Protocol Description may tell the UPF how to find the last PDU, the burst
@@ -178,12 +175,10 @@ structure ProtocolDescription where
 def dynamicTraffic (f : Features) : Bool := f.dyntr
 
 /-- The burst size marked in the first DL packets of a burst. -/
-@[req "REQ-29244-5.38.5.2-001" "REQ-29244-5.38.5.2-003" "REQ-29244-8.2.216-007"]
 def burstSizeMark (q : QerIndications) (firstPackets : Bool) (size : Nat) : Option Nat :=
   if q.dbsmi && firstPackets then some size else none
 
 /-- The time to the next burst marked in DL packets. -/
-@[req "REQ-29244-5.38.5.3-001" "REQ-29244-5.38.5.3-003" "REQ-29244-8.2.216-008"]
 def nextBurstMark (q : QerIndications) (time : Option Nat) : Option Nat :=
   if q.tnbmi then time else none
 
@@ -205,7 +200,7 @@ def expedited (fromDescription fromMediaInfo : Bool) : Bool := fromDescription |
 
 /-- SDF filters with multiplexed media identification differentiate flows of one
 RTP stream, with MUXMF. -/
-@[req "REQ-29244-5.38.6-001" "REQ-29244-5.38.6-003"]
+@[req "REQ-29244-5.38.6-001"]
 def mediaFlow (f : Features) (filters : List (Nat × Nat)) (identifier : Nat) : Option Nat :=
   if f.muxmf then (filters.find? (·.1 == identifier)).map (·.2) else none
 

@@ -38,12 +38,11 @@ structure Far where
 
 /-- Two local F-TEIDs for the PDR, on the same or disjoint paths; a single one may
 be assigned first and the second when the PDR is updated. -/
-@[req "REQ-29244-5.24.2.2-002" "REQ-29244-5.24.2.2-003" "REQ-29244-5.24.2.2-004"]
+@[req "REQ-29244-5.24.2.2-003" "REQ-29244-5.24.2.2-004"]
 def addRedundantUl (p : UlPdr) (teid address : Nat) (ni : Option Nat) : UlPdr :=
   { p with redundant := some ⟨teid, address, ni.getD p.primary.networkInstance⟩ }
 
 /-- Two remote endpoints in the FAR, the second possibly later. -/
-@[req "REQ-29244-5.24.2.2-006"]
 def addRedundantDl (f : Far) (t : FTeid) : Far := { f with redundant := some t }
 
 /-- The response returns the local F-TEID for redundant transmission only if it
@@ -53,8 +52,7 @@ def responseFTeid (requested : Bool) (p : UlPdr) : Option FTeid :=
   if requested then p.redundant else none
 
 /-- Removal of the redundant tunnel: null length parameters and the flags cleared. -/
-@[req "REQ-29244-5.24.2.2-009" "REQ-29244-5.24.2.2-010" "REQ-29244-5.24.2.2-011"
-  "REQ-29244-5.24.2.2-012"]
+@[req "REQ-29244-5.24.2.2-011" "REQ-29244-5.24.2.2-012"]
 def stop (p : UlPdr) (f : Far) : UlPdr × Far :=
   ({ p with redundant := none }, { f with redundant := none, duplicate := false, eliminate := false })
 
@@ -70,7 +68,7 @@ def duplicateFar (primary remote : FTeid) : Far :=
 
 /-- The downlink packets sent: the original and, when duplicating, a copy on the
 redundant tunnel with the same sequence number. -/
-@[req "REQ-29244-5.24.2.3-004" "REQ-29244-5.24.2.3-005"]
+@[req "REQ-29244-5.24.2.3-005"]
 def replicate (f : Far) (sequence : Nat) : List (FTeid × Nat) :=
   (f.primary, sequence) ::
     (match f.redundant with
@@ -168,7 +166,7 @@ def Flow.waited (f : Flow) (now : Nat) : Bool :=
 
 /-- A report on an uplink measurement: event triggered when a threshold is
 exceeded and the waiting time passed. -/
-@[req "REQ-29244-5.24.4.3-002" "REQ-29244-5.24.4.3-003"]
+@[req "REQ-29244-5.24.4.3-003"]
 def onMeasurement (f : Flow) (now : Nat) (d : Delays) : Flow × Option Report :=
   if f.control.eventTriggered && exceeds f.control d && f.waited now then
     ({ f with lastReport := some now }, some (.delays d))
@@ -194,7 +192,6 @@ def sessionReport (reports : List (Nat × Report)) : List (Nat × Report) := rep
 
 /-- The monitoring continues until new instructions; a new threshold applies to
 the ongoing measurement. -/
-@[req "REQ-29244-5.24.4.3-008"]
 def reconfigure (f : Flow) (c : Control) : Flow := { f with control := c }
 
 /-- Stopping monitoring produces a final report of the detected delays. -/
@@ -228,7 +225,7 @@ def pathMonitoringRequest (gpqm : Bool) (c : PathControl) : Option PathControl :
 
 /-- The delay estimate: half the Echo round trip plus the internal processing
 time. -/
-@[req "REQ-29244-5.24.5.2-008" "REQ-29244-5.24.5.2-009"]
+@[req "REQ-29244-5.24.5.2-009"]
 def pathDelay (sent received processing : Nat) : Nat := (received - sent) / 2 + processing
 
 theorem pathDelay_ge_processing (s r p : Nat) : p ≤ pathDelay s r p := Nat.le_add_left _ _
@@ -243,7 +240,6 @@ def monitoredPeers (c : PathControl) (fars : List (Nat × Nat)) : List Nat :=
 
 /-- Event triggered path reports are spaced by the waiting time per measurement
 type and peer. -/
-@[req "REQ-29244-5.24.5.2-012"]
 def pathReportDue (lastSent : Option Nat) (wait now : Nat) (exceeded : Bool) : Bool :=
   exceeded && lastSent.all fun t => decide (t + wait ≤ now)
 

@@ -57,7 +57,7 @@ structure Control where
   deriving DecidableEq, Repr
 
 /-- A delay tolerant report has a last valid reporting time. -/
-@[req "REQ-29244-5.39.2-013" "REQ-29244-5.39.2-025"]
+@[req "REQ-29244-5.39.2-013"]
 def Control.suggestionValid (c : Control) : Bool :=
   !c.delayTolerant || c.reportingTime.isSome
 
@@ -81,12 +81,11 @@ structure Srr where
   deriving Repr
 
 /-- Requests of different consumers go into separate SRRs. -/
-@[req "REQ-29244-5.39.2-003"]
 def srrsSeparate (l : List Srr) : Bool := decide (l.map (·.requester)).Nodup
 
 /-- Reports go to the consumer and, with DUPL or without direct information, to
 the SMF. -/
-@[req "REQ-29244-5.39.2-016" "REQ-29244-5.39.2-017" "REQ-29244-5.39.4-006"]
+@[req "REQ-29244-5.39.2-017" "REQ-29244-5.39.4-006" "REQ-29244-5.33.5-001"]
 def destinations : Option Direct → Bool × Bool
   | none => (false, true)
   | some d => (true, d.duplicate)
@@ -95,7 +94,6 @@ theorem destinations_some_target (d : Option Direct) : (destinations d).1 || (de
   cases d <;> simp [destinations]
 
 /-- What the UPF still sends, when the session is released, of the data not yet reported. -/
-@[req "REQ-29244-5.39.2-026"]
 def Control.onRelease (c : Control) (unreported : Option Nat) : Option Nat :=
   if c.remainingData then unreported else none
 
@@ -144,7 +142,6 @@ def update (s : Srrs) (id : Nat) : Option (List Control) → Srrs
   | some cs => s.map fun r => if r.id == id then { r with controls := cs } else r
 
 /-- The UPF keeps applying the SRRs until instructed otherwise. -/
-@[req "REQ-29244-5.39.4-007"]
 def monitored (s : Srrs) : List Nat := s.flatMap fun r => r.controls.flatMap (·.qfis)
 
 theorem remove_stops (s : Srrs) (i : Nat) : ∀ r ∈ update s i none, r.id ≠ i := by
@@ -220,7 +217,6 @@ def averagingWindow (gbrFlow : Bool) (qerWindow sessionWindow : Option Nat) (upf
   if gbrFlow then qerWindow.getD upfDefault else sessionWindow.getD 2000
 
 /-- Average throughput over the last window of the period. -/
-@[req "REQ-29244-5.39.3.4-007"]
 def throughput (bytesInWindow windowMs : Nat) : Nat := bytesInWindow * 8 * 1000 / windowMs
 
 /-- Available bitrate: QMABR implies DRQOS, direct information, no threshold, no
