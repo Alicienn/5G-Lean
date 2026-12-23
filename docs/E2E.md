@@ -106,7 +106,25 @@ first one.
 NGAP and XnAP run over SCTP and the service based interfaces over TCP, which repeat lost packets
 themselves. The losses of NGAP and XnAP messages in the handover scenarios therefore stand for a peer
 that does not answer, which is what the supervision timers of the source node guard against. Losses on
-the service based interfaces are not modelled, and no end-to-end scenario releases a PDU session yet.
+the service based interfaces are not modelled.
+
+## Release of a PDU session
+
+`FiveGLean/E2E/Release.lean` releases the established session, on a request of the UE or on a decision
+of the SMF, with the 5GSM release machines of TS 24.501 (T3582, T3592) and the NGAP resource release
+of TS 38.413.
+
+- With up to two lost radio messages every run ends with the session, the tunnels and the SM context
+  gone from every node (`ue_release_sound`, `network_release_sound`).
+- With a UE that never answers, the SMF gives up after the fifth expiry of T3592 and the network
+  holds nothing of the session (`mute_ue_sound`). The UE still believes the session active until it
+  is reachable again.
+
+The order matters: if the radio resources are released before the N4 session, the UPF still sends
+downlink packets to a node without a tunnel. The model therefore releases N4 first and sends the
+command once the UPF has answered, as TS 23.502 clause 4.3.4 orders it. The PCF association, the RRC
+messages of the reconfiguration and the registration that follows an abandoned release are not
+modelled.
 
 ## What is reused and what is abstracted
 
