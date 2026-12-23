@@ -1,6 +1,9 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38133.IdleMdtCaDc
+import FiveGLean.TS38133.LpWus
+import FiveGLean.TS38133.IdlePositioning
 import FiveGLean.TS38133.TxTiming
 import FiveGLean.TS38133.TxAdjust
 import FiveGLean.TS38133.TimerTa
