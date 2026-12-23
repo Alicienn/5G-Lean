@@ -237,11 +237,21 @@ def encryptedImsiOctet4 (odd : Bool) : Nat := 1 + 8 * odd.toNat
 theorem encryptedImsi_spare (odd : Bool) : encryptedImsiOctet4 odd / 16 = 0 := by
   cases odd <;> decide
 
-/-- Digits after the first one of an IMSI: an even number of digits in all leaves one digit
-alone in the last octet, filled with the end mark 1111. -/
+/-- With an even number of identity digits, hence an odd number after the first one, the last
+octet carries the last digit and the end mark "1111" in bits 5 to 8. -/
 @[req "REQ-24301-9.9.4.20-002", req "REQ-24301-9.9.4.20-003"]
-theorem endMark (a b c : Fin 10) :
-    identityTail [a] = [15 * 16 + a.val] ∧
-      identityTail [a, b, c] = [b.val * 16 + a.val, 15 * 16 + c.val] := ⟨rfl, rfl⟩
+theorem endMark : ∀ l : List (Fin 10), l.length % 2 = 1 →
+    (identityTail l).getLast? = l.getLast?.map (fun d => 15 * 16 + d.val)
+  | [], h => by simp at h
+  | [_], _ => rfl
+  | a :: b :: rest, h => by
+    have hr : rest.length % 2 = 1 := by simp only [List.length_cons] at h; omega
+    have ih := endMark rest hr
+    match rest, hr, ih with
+    | [], hr, _ => simp at hr
+    | [c], _, _ => rfl
+    | c :: d :: t, _, ih =>
+      rw [List.getLast?_cons_cons, List.getLast?_cons_cons, ← ih]
+      exact List.getLast?_cons_cons ..
 
 end FiveGLean.TS24301.EsmIe

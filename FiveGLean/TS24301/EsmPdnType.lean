@@ -70,11 +70,31 @@ theorem gb_needs_qos (p : Params) (h : p.r99Qos = false) : mayActivateGb p = fal
 @[req "REQ-24301-6.1.4-006", req "REQ-24301-6.1.4-007", req "REQ-24301-6.1.4-008"]
 def mayActivateIu (p : Params) : Bool := p.transactionId && p.r99Qos
 
-/-- Leaving S1 mode without a PS handover, or for a bearer activated after ISR, deactivates ISR
-locally: TIN becomes GUTI and the periodic routing area timer stops. -/
+/-- The events at which the UE deactivates ISR locally. -/
+inductive IsrEvent where
+  | bearerModified (activatedBeforeIsr : Bool)
+  | leftS1ForGbOrIu (psHandover bearerActivatedAfterIsr : Bool)
+  | lastNonEmergencyDeactivated (onlyEmergencyRemains : Bool)
+  deriving DecidableEq, Repr
+
+/-- What deactivating ISR locally does. -/
+structure IsrDeactivation where
+  changesTinToGuti : Bool
+  stopsPeriodicRauTimer : Bool
+  deriving DecidableEq, Repr
+
+/-- With TIN "RAT-related TMSI" and ISR activated, a modification of a bearer from before ISR, a
+change to A/Gb or Iu mode not by PS handover with a bearer from after ISR, or the deactivation of
+the last non-emergency bearer set the TIN to GUTI and stop T3312 or T3323. -/
 @[req "REQ-24301-6.1.5-001", req "REQ-24301-6.1.5-002"]
-def deactivatesIsr (tinRatTmsi isrActive psHandover bearerAfterIsr : Bool) : Bool :=
-  tinRatTmsi && isrActive && !psHandover && bearerAfterIsr
+def deactivatesIsr (tinRatTmsi isrActive : Bool) (e : IsrEvent) : Option IsrDeactivation :=
+  let applies := match e with
+    | .bearerModified before => before
+    | .leftS1ForGbOrIu psHandover after => !psHandover && after
+    | .lastNonEmergencyDeactivated onlyEmergency => onlyEmergency
+  if tinRatTmsi && isrActive && applies then
+    some { changesTinToGuti := true, stopsPeriodicRauTimer := true }
+  else none
 
 /-- Deactivating the default bearer releases the addresses of the PDN connection. -/
 @[req "REQ-24301-6.2.1-001"]

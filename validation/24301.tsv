@@ -2745,3 +2745,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.7A-001	FiveGLean.TS24301.EsmIe.n
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.10-001	FiveGLean.TS24301.EsmIe.pdnTypeAtNetwork	640d851ca587bb2c	7ebfbc9ec631b999	cbe7867d7c32cf9b	| 4 => some .ipv6
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.23-001	FiveGLean.TS24301.EsmIe.controlPlaneOnlyRead	cb16f4f65ad5024c	05ab178a01ced3c6	14a25d191b2b7087	if cpoi then some () else none
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.25-001	FiveGLean.TS24301.EsmIe.ddx	243c42c748cfe224	40e58ba1c297091e	80469ee79c4746ab	| 0 => .neither
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.9-002	FiveGLean.TS24301.EsmIe.dhcp_address_zero	4f26761bb356ccb6	da73d2992ce54ad6	67476659d156b083	ipv4Octets true a = [0, 0, 0, 0]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.9-003	FiveGLean.TS24301.EsmIe.nonIp_ethernet_zero	dc5b762ff474c14d	ed9e0deffcf7396c	5bee065186298f9b	spareAddressOctets .nonIp = some [0, 0, 0, 0]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.9-004	FiveGLean.TS24301.EsmIe.nonIp_ethernet_zero	62bf92002c966e1c	ed9e0deffcf7396c	5bee065186298f9b	spareAddressOctets .ethernet = some [0, 0, 0, 0]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.15-001	FiveGLean.TS24301.EsmIe.Aggregate	14ccf6de663602e0	75bfd5825c84726b	27efbd76907eb6c1	filters : List PacketFilter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.15-002	FiveGLean.TS24301.EsmIe.filter_application	2b16188016601f72	1303b8e9e63cbe50	43b20620fd3bbecb	appliedAsDownlinkByNetwork ⟨i, .downlink⟩ = true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.15-003	FiveGLean.TS24301.EsmIe.filter_application	fd2290e306176492	1303b8e9e63cbe50	43b20620fd3bbecb	appliedAsDownlinkByNetwork ⟨i, .both⟩ = true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.15-004	FiveGLean.TS24301.EsmIe.releaseOnCompletion	c517b511a3e313f9	595a20146450c663	a0cbbc4eacf2a39b	ongoing.filter (fun e => e.1 != completedPti)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.15-005	FiveGLean.TS24301.EsmIe.mayInclude	f0dc7fed431785cf	1ea900bdff338ca5	83b87c10369fdb97	new.filters.all (fun f => ongoing.all (fun e => !e.2.filters.contains f))
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.15-006	FiveGLean.TS24301.EsmIe.validIdentifiers	745ba0c60c2f6484	83a9a0c28938f7f1	cabb45be7232b5ef	requested.all (assigned.contains ·) && decide requested.Nodup
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.4.20-001	FiveGLean.TS24301.EsmIe.encryptedImsi_spare	fdb88b14161f22fb	240d837b86eb83f4	b18ab7c4119209c3	encryptedImsiOctet4 odd / 16 = 0
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-9.9.4.20-002	FiveGLean.TS24301.EsmIe.endMark	a1e7268d59ed28fb	1f3e857503d2ca4f	754bf84566bc7c33	the end mark is only shown for one and three digit examples
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-9.9.4.20-003	FiveGLean.TS24301.EsmIe.endMark	e2b14d2e83073573	1f3e857503d2ca4f	754bf84566bc7c33	the end mark is only shown for one and three digit examples
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.1-001	FiveGLean.TS24301.PdnTypes.mayActivateDedicated	f1578c918762266a	9dc4b78864da1097	b47a57682459a7f3	t ≠ .nonIp
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.2-001	FiveGLean.TS24301.PdnTypes.mayStartUserData	dd06872d4f1e2015	5c31e2b84f9bebf6	a01b55f0f9fdd707	.bearerContext | .transaction => false
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.2-002	FiveGLean.TS24301.PdnTypes.mayStartUserData	7849acb027f81ec4	5c31e2b84f9bebf6	a01b55f0f9fdd707	.bearerContext | .transaction => false
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-001	FiveGLean.TS24301.PdnTypes.mayActivateGb	9636b90956df8f56	dce1d75b46f9e368	d5b960ee346a051b	p.llcSapi && p.radioPriority && p.transactionId && p.r99Qos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-002	FiveGLean.TS24301.PdnTypes.mayActivateGb	b077b50e9f6ee662	dce1d75b46f9e368	d5b960ee346a051b	p.llcSapi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-003	FiveGLean.TS24301.PdnTypes.mayActivateGb	6421e365b02d7813	dce1d75b46f9e368	d5b960ee346a051b	p.radioPriority
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-004	FiveGLean.TS24301.PdnTypes.mayActivateGb	3471849f87835ac6	dce1d75b46f9e368	d5b960ee346a051b	p.transactionId
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-005	FiveGLean.TS24301.PdnTypes.gb_needs_qos	950f6ecdbc5f2601	ee16ee80d2488875	d3ffe756c6794083	mayActivateGb p = false
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-006	FiveGLean.TS24301.PdnTypes.mayActivateIu	032f0188f10490b4	f0f93c837f634f32	02ec4ffe30534f33	p.transactionId && p.r99Qos
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-007	FiveGLean.TS24301.PdnTypes.mayActivateIu	3471849f87835ac6	f0f93c837f634f32	02ec4ffe30534f33	p.transactionId
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.1.4-008	FiveGLean.TS24301.PdnTypes.mayActivateIu	950f6ecdbc5f2601	f0f93c837f634f32	02ec4ffe30534f33	p.r99Qos
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.1.5-001	FiveGLean.TS24301.PdnTypes.deactivatesIsr	e9be01f7a3314dd9	1717f97e86b0741b	a36a6ad91b8a395b	only the inter-system change event is covered, and the change of TIN and the timer are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.1.5-002	FiveGLean.TS24301.PdnTypes.deactivatesIsr	0801f693386ed864	1717f97e86b0741b	a36a6ad91b8a395b	the change from S1 mode is not an input and the effect is not expressed
