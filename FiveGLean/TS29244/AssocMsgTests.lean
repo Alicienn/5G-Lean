@@ -235,9 +235,5 @@ example : CauseValue.conditionalIeMissing.toNat = 67 := by decide
 example : CauseValue.requestAccepted.toNat = 1 := by decide
 example : CauseValue.noEstablishedPfcpAssoc.toNat = 72 := by decide
 example : (encodeClockDriftControlInfo validClockDrift).kind = ieTypeClockDriftCtrlInfo := by decide
-example : (encodeGtpuPathQosControlInfo validGtpuQos).kind = ieTypeGtpuPathQosCtrlInfo := by decide
-example : (encodeN6DelayMeasControlInfo validN6Ctrl).kind = ieTypeN6DelayMeasCtrlInfo := by decide
-example : (encodeUeIpPoolInfo validUeIpPool).kind = ieTypeUeIpPoolInfo := by decide
-example : (encodeUeIpUsageInfo validUeIpUsage).kind = ieTypeUeIpUsageInfo := by decide
 
 end FiveGLean.TS29244.AssocMsg

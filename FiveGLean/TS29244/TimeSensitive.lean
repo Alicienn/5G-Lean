@@ -10,8 +10,6 @@ import FiveGLean.Core.Spec
 namespace FiveGLean.TS29244.TimeSensitive
 
 /-- The integration cases of the 5G system. -/
-@[req "REQ-29244-5.26.1-001" "REQ-29244-5.26.1-002" "REQ-29244-5.26.1-003"
-  "REQ-29244-5.26.1-004"]
 inductive Integration where
   | tsnBridge
   | tscts
@@ -36,11 +34,9 @@ def applicable (f : Features) : Integration → Bool
 
 /-- UE to UE communication may be switched locally, by Ethernet or 5G VN
 forwarding. -/
-@[req "REQ-29244-5.26.1-008"]
 def localSwitching (sameUpf : Bool) : Bool := sameUpf
 
 /-- The identity of the 5GS user plane node: a bridge or an optional router. -/
-@[req "REQ-29244-5.26.2-001" "REQ-29244-5.26.2-003"]
 inductive NodeId where
   | bridge (id : Nat)
   | router (id : Option Nat)
@@ -57,7 +53,7 @@ structure Establishment where
 
 /-- The session request: network instance, optional DNN and S-NSSAI, and the
 indication asking for a port number and node identity. -/
-@[req "REQ-29244-5.26.2-002" "REQ-29244-5.26.2-004" "REQ-29244-5.26.2-005"]
+@[req "REQ-29244-5.26.2-002" "REQ-29244-5.26.2-005"]
 def establishment (k : Integration) (ni : Nat) (dnn snssai : Option Nat) : Establishment :=
   { networkInstance := ni, dnn := dnn, snssai := snssai
     bridgeInfoIndication := k != .detnetRouter
@@ -81,7 +77,6 @@ def created (configured : Nat → Option NodeId) (e : Establishment) (port : Nat
 /-! ## Management information (5.26.3) -/
 
 /-- Management containers: port (PMIC, one per port) and user plane node (UMIC). -/
-@[req "REQ-29244-5.26.3.1-001" "REQ-29244-5.26.3.1-002" "REQ-29244-5.26.3.1-003"]
 inductive Container where
   | pmic (port : Nat) (bytes : List UInt8)
   | umic (bytes : List UInt8)
@@ -95,7 +90,6 @@ theorem perPort_length (l : List (Nat × List UInt8)) : (perPort l).length = l.l
   simp [perPort]
 
 /-- Messages that carry the TSC Management Information IE. -/
-@[req "REQ-29244-5.26.3.1-004" "REQ-29244-5.26.3.1-005" "REQ-29244-5.26.3.1-006"]
 inductive Carrier where
   | modificationRequest
   | modificationResponse
@@ -109,8 +103,7 @@ structure DirectReporting where
   deriving DecidableEq, Repr
 
 /-- The UPF feature flag, and the instruction an SMF gives to such a UPF. -/
-@[req "REQ-29244-5.26.3.2-001" "REQ-29244-5.26.3.2-002" "REQ-29244-5.26.3.2-003"
-  "REQ-29244-5.26.3.2-004"]
+@[req "REQ-29244-5.26.3.2-001" "REQ-29244-5.26.3.2-003" "REQ-29244-5.26.3.2-004"]
 def instruct (f : Features) (uri : String) (corr : Option Nat) : Option DirectReporting :=
   if f.drtsc then some ⟨uri, corr⟩ else none
 
@@ -130,7 +123,6 @@ def sink : Option DirectReporting → Sink
 /-! ## Clock drift (5.26.4) -/
 
 /-- The Clock Drift Control Information. -/
-@[req "REQ-29244-5.26.4-002" "REQ-29244-5.26.4-005" "REQ-29244-5.26.4-007"]
 structure ClockControl where
   domains : List Nat
   configured : Bool
@@ -140,8 +132,7 @@ structure ClockControl where
 
 /-- The domains to report: the listed ones, the configured one, or all when
 neither is present. -/
-@[req "REQ-29244-5.26.4-001" "REQ-29244-5.26.4-003" "REQ-29244-5.26.4-004"
-  "REQ-29244-5.26.4-006"]
+@[req "REQ-29244-5.26.4-004" "REQ-29244-5.26.4-002" "REQ-29244-5.26.4-005"]
 def reportedDomains (c : ClockControl) (all configuredDomains : List Nat) : List Nat :=
   if c.domains.isEmpty && !c.configured then all
   else c.domains ++ (if c.configured then configuredDomains else [])
@@ -151,7 +142,7 @@ theorem reportedDomains_all (c : ClockControl) (all cfg : List Nat) (h1 : c.doma
   simp [reportedDomains, h1, h2]
 
 /-- A clock drift report to send: a requested threshold is exceeded. -/
-@[req "REQ-29244-5.26.4-008" "REQ-29244-5.26.4-009" "REQ-29244-5.26.4-010"]
+@[req "REQ-29244-5.26.4-008" "REQ-29244-5.26.4-009" "REQ-29244-5.26.4-007"]
 def exceeded (c : ClockControl) (offset rateRatio : Nat) : Bool :=
   c.timeOffsetThreshold.any (· < offset) || c.rateRatioThreshold.any (· < rateRatio)
 

@@ -162,9 +162,18 @@ theorem Field.decode_encode (f : Field) (v : Val) (tail : List UInt8)
     simp only [Field.decode, Field.encode, List.append_assoc, readNat_beEncode_append _ h.1,
       decodeChunks_flatten k l tail h.2, Option.map_some]
 
+/-- A value a sender may encode in a bit field goes on the wire with all its spare bits at
+zero: the octets read back as they are already have them cleared. -/
+@[req "REQ-29244-8.1.2-011"]
+theorem Field.encode_num_spare_zero (w mask n : Nat) (tail : List UInt8)
+    (h : (Field.num w mask).fits (.num n) = true) :
+    readNat w ((Field.num w mask).encode (.num n) ++ tail) = some (n &&& mask, tail) := by
+  simp only [Field.fits, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp [Field.encode, readNat_beEncode_append tail h.1, h.2]
+
 /-- Spare bits of a bit field are not evaluated by the receiver: they are
 cleared, whatever the sender put there. -/
-@[req "REQ-29244-8.1.2-010" "REQ-29244-8.1.2-011" "REQ-29244-8.1.2-012"]
+@[req "REQ-29244-8.1.2-012"]
 theorem Field.decode_num_ignores_spare (w mask r : Nat) (tail : List UInt8) (h : r < 256 ^ w) :
     (Field.num w mask).decode (Bytes.beEncode w r ++ tail) = some (.num (r &&& mask), tail) := by
   simp [Field.decode, readNat_beEncode_append tail h]

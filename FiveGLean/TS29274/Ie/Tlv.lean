@@ -32,14 +32,13 @@ structure Ie where
   deriving DecidableEq, Repr
 
 /-- Field widths of a TLIV header. -/
-@[req "REQ-29274-8.1-001" "REQ-29274-8.1-002"]
 def Ie.wf (ie : Ie) : Bool :=
   decide (ie.type < 256) && decide (ie.inst < 16) && decide (ie.content.length < 65536) &&
     decide (ie.spare < 16)
 
 /-- Encode an IE; the length field counts the value octets only and the spare
 bits of octet 4 are zero unless the IE puts flags there. -/
-@[req "REQ-29274-8.1-007" "REQ-29274-8.1-008"]
+@[req "REQ-29274-8.1-002"]
 def Ie.encode (ie : Ie) : List UInt8 :=
   [Bytes.octet ie.type] ++ Bytes.beEncode 2 ie.content.length ++
     [Bytes.octet (ie.spare * 16 + ie.inst)] ++
@@ -47,7 +46,7 @@ def Ie.encode (ie : Ie) : List UInt8 :=
 
 /-- Decode one IE, returning the remaining octets. Bits 8 to 5 of octet 4
 are kept apart from the instance. -/
-@[req "REQ-29274-8.1-009" "REQ-29274-6.1.2-001"]
+@[req "REQ-29274-6.1.2-001"]
 def Ie.decode : List UInt8 → Option (Ie × List UInt8)
   | t :: l1 :: l2 :: i :: r =>
     let n := l1.toNat * 256 + l2.toNat

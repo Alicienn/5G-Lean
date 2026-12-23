@@ -69,11 +69,9 @@ def sessionHeaderValid (seid : Option Nat) : Bool := seid.isSome
 def restiFlag (reestablishing upAllocatesFTeidOrAddress : Bool) : Bool := reestablishing && upAllocatesFTeidOrAddress
 
 /-- SUMPC is set to stop the measurement of charging URRs (ASPOC set). -/
-@[req "REQ-29244-7.5.2.1-035" "REQ-29244-7.5.4.1-044"]
 def sumpcFlag (stopChargingUsage : Bool) : Bool := stopChargingUsage
 
 /-- RUMUC is set to resume the measurement of charging URRs. -/
-@[req "REQ-29244-7.5.4.1-045"]
 def rumucFlag (resumeChargingUsage : Bool) : Bool := resumeChargingUsage
 
 /-- HRSBOM is set by a V-SMF towards the local PSA. -/
@@ -85,51 +83,39 @@ def hrsbomFlag (vSmfSupportsHrSbo pduSessionInHrSbo : Bool) : Bool := vSmfSuppor
 def epriFlag (ssetOrMpasSupported excludeFromRestoration : Bool) : Bool := ssetOrMpasSupported && excludeFromRestoration
 
 /-- PLLSSM asks the MB-UPF for a lower layer SSM and C-TEID. -/
-@[req "REQ-29244-7.5.2.1-080"]
 def pllssmFlag (multicastOnN3mbOrN19mb : Bool) : Bool := multicastOnN3mbOrN19mb
 
 /-- JMBSSM asks the MB-UPF to join the source specific multicast tree. -/
-@[req "REQ-29244-7.5.2.1-081"]
 def jmbssmFlag (multicastOnN6mb : Bool) : Bool := multicastOnN6mb
 
 /-- MBS RESTI is set on re-establishment. -/
-@[req "REQ-29244-7.5.2.1-082"]
 def mbsRestiFlag (reestablishing : Bool) : Bool := reestablishing
 
 /-- DROBU asks the UP function to drop buffered packets. -/
-@[req "REQ-29244-7.5.4.1-042" "REQ-29244-7.5.9.1-007"]
 def drobuFlag (dropBuffered : Bool) : Bool := dropBuffered
 
 /-- QAURR requests immediate reports of all URRs. -/
-@[req "REQ-29244-7.5.4.1-043"]
 def qaurrFlag (queryAll : Bool) : Bool := queryAll
 
 /-- DETEID deletes all N3mb and N19mb downlink F-TEIDs on a change to buffering. -/
-@[req "REQ-29244-7.5.4.1-046"]
 def deteidFlag (deleteAll fromForwardToBuffer : Bool) : Bool := deleteAll && fromForwardToBuffer
 
 /-- TLMIP derives the outer DSCP from the incoming packets. -/
-@[req "REQ-29244-7.5.2.3-032" "REQ-29244-7.5.4.3-022"]
 def tlmipFlag (copyIncomingMarking : Bool) : Bool := copyIncomingMarking
 
 /-- OTRI requests a single report per data flow. -/
-@[req "REQ-29244-7.5.2.3-101"]
 def otriFlag (reportFirstOccurrenceOnly : Bool) : Bool := reportFirstOccurrenceOnly
 
 /-- NN19DT reports a new N19mb downlink TEID. -/
-@[req "REQ-29244-7.5.3.1-045"]
 def nn19dtFlag (allocatedNewN19mbTeid : Bool) : Bool := allocatedNewN19mbTeid
 
 /-- JMTI reports the joined multicast tree. -/
-@[req "REQ-29244-7.5.3.1-046"]
 def jmtiFlag (joinedMulticastTree : Bool) : Bool := joinedMulticastTree
 
 /-- N19DTR reports the removal of the N19mb tunnel. -/
-@[req "REQ-29244-7.5.3.1-047"]
 def n19dtrFlag (removingN19mbTunnel : Bool) : Bool := removingN19mbTunnel
 
 /-- PURU reports unacknowledged usage reports. -/
-@[req "REQ-29244-7.5.7.1-014"]
 def puruFlag (unacknowledgedReportsPending : Bool) : Bool := unacknowledgedReportsPending
 
 /-- The UP function may ask to delete the session when both support EPFAR. -/
@@ -145,11 +131,9 @@ def lastReportAfterDeletion (lastReport deletionRequestReceived : Bool) : Bool :
 def pppcpFlag (reportTypeUisr uplinkPayloadPending : Bool) : Bool := reportTypeUisr && uplinkPayloadPending
 
 /-- DQFI marks the flow of the default QoS rule. -/
-@[req "REQ-29244-7.5.2.9-030"]
 def dqfiFlag (defaultQosRule : Bool) : Bool := defaultQosRule
 
 /-- ULPMI requests UL periodicity measurement when the PCF gave none. -/
-@[req "REQ-29244-7.5.2.9-047"]
 def ulpmiFlag (ulPeriodicityFromPcf : Bool) : Bool := !ulPeriodicityFromPcf
 
 /-- DLPMI requests DL periodicity measurement when the PCF gave none. -/
@@ -157,7 +141,6 @@ def ulpmiFlag (ulPeriodicityFromPcf : Bool) : Bool := !ulPeriodicityFromPcf
 def dlpmiFlag (dlPeriodicityFromPcf : Bool) : Bool := !dlPeriodicityFromPcf
 
 /-- N6JMI requests N6 jitter measurement. -/
-@[req "REQ-29244-7.5.2.9-049"]
 def n6jmiFlag (measureN6Jitter : Bool) : Bool := measureN6Jitter
 
 /-- DUPL: notifications go over N4 as well as directly; otherwise only directly. -/
@@ -175,11 +158,9 @@ def ueaiFlag (smfAllows loadBalancing : Bool) : Bool := smfAllows && loadBalanci
 /-! ## CHOOSE bits -/
 
 /-- CH asks the UP function to assign a local F-TEID. -/
-@[req "REQ-29244-7.5.2.2-035" "REQ-29244-7.5.2.2-112" "REQ-29244-7.5.2.7-004" "REQ-29244-7.5.4.13-004"]
 def chooseFTeidFlag (cpWantsUpToAllocate : Bool) : Bool := cpWantsUpToAllocate
 
 /-- CH asks the UP function to assign a local ingress tunnel. -/
-@[req "REQ-29244-7.5.2.2-038" "REQ-29244-7.5.2.7-033"]
 def chooseIngressTunnelFlag (cpWantsUpToAllocate : Bool) : Bool := cpWantsUpToAllocate
 
 /-- CHV4/CHV6 ask the UP function to assign the UE address or prefix. -/
@@ -189,23 +170,18 @@ def chooseUeIpFlag (upSupportsAllocation cpWantsUpToAllocate : Bool) : Bool := u
 /-! ## Permitted and conditional inclusions -/
 
 /-- The UE IP Address IE may carry the CP function address, to match signalling towards it. -/
-@[req "REQ-29244-7.5.2.2-046" "REQ-29244-7.5.2.7-010"]
 def cpAddressAsDestinationAllowed (matchesCpSignalling : Bool) : Bool := matchesCpSignalling
 
 /-- The IE may also be sent when UP function features need it. -/
-@[req "REQ-29244-7.5.2.2-076" "REQ-29244-7.5.2.3-047" "REQ-29244-7.5.2.7-030"]
 def interfaceTypeAllowedOtherwise (neededByUpFunction : Bool) : Bool := neededByUpFunction
 
 /-- Unencrypted traffic: the IE may describe protocol, header extensions and payload. -/
-@[req "REQ-29244-7.5.2.2-088"]
 def protocolDescriptionAllowed (endToEndEncrypted : Bool) : Bool := !endToEndEncrypted
 
 /-- Encrypted traffic: the IE may say how to retrieve media related information. -/
-@[req "REQ-29244-7.5.2.2-089"]
 def protocolDescriptionRetrievalAllowed (endToEndEncrypted : Bool) : Bool := endToEndEncrypted
 
 /-- The IE is present when a bidirectional Ethernet filter is required. -/
-@[req "REQ-29244-7.5.2.2-096"]
 def bidirectionalFilterRequired (bidirectionalEthernetFilter : Bool) : Bool := bidirectionalEthernetFilter
 
 /-- For IPv4 or IPv6 Ethertypes the IE describes the IP packet filter set. -/
@@ -213,31 +189,27 @@ def bidirectionalFilterRequired (bidirectionalEthernetFilter : Bool) : Bool := b
 def ipFilterSetInEthernetFilter (filteringRequired ipPayload : Bool) : Bool := filteringRequired && ipPayload
 
 /-- The IE may be present in the latter steering case. -/
-@[req "REQ-29244-7.5.2.8-006" "REQ-29244-7.5.2.8-008"]
 def steeringModeExtraAllowed (latterCase : Bool) : Bool := latterCase
 
 /-- Redundant steering takes a maximum RTT or a maximum loss rate, not both. -/
 @[req "REQ-29244-7.5.2.8-012"]
-def redundantThresholdsValid (rtt lossRate : Option Nat) : Bool := !(rtt.isSome && lossRate.isSome)
+def redundantThresholdsValid (redundant : Bool) (rtt lossRate : Option Nat) : Bool :=
+  !(redundant && rtt.isSome && lossRate.isSome)
 
 /-- In all other cases the IE is absent. -/
 @[req "REQ-29244-7.5.2.8-017"]
 def steeringExtraAbsent (applicable present : Bool) : Bool := applicable || !present
 
 /-- The DL Flow Level Marking related values may be taken from the listed sources; any provided value is used. -/
-@[req "REQ-29244-7.5.2.5-007" "REQ-29244-7.5.2.5-008" "REQ-29244-7.5.2.5-011" "REQ-29244-7.5.2.5-014"]
 def markingValueChoice (provided : Option Nat) (preconfigured : Nat) : Nat := provided.getD preconfigured
 
 /-- Same choice of marking values on modification. -/
-@[req "REQ-29244-7.5.4.5-008" "REQ-29244-7.5.4.5-009" "REQ-29244-7.5.4.5-012"]
 def markingValueUpdate (provided : Option Nat) (stored : Nat) : Nat := provided.getD stored
 
 /-- The IE is set when the UP function marks packets for QoS. -/
-@[req "REQ-29244-7.5.2.5-018"]
 def qosMarkingRequired (upMustMark : Bool) : Bool := upMustMark
 
 /-- The IE is set when the DL Flow Level Marking changes. -/
-@[req "REQ-29244-7.5.4.5-014"]
 def flowLevelMarkingUpdateRequired (markingNeedsChange : Bool) : Bool := markingNeedsChange
 
 /-- A RAT change is reported for non MA PDU sessions. -/
@@ -249,7 +221,6 @@ def ratTypeRequired (ratChanged cpInforms maPduSession : Bool) : Bool := ratChan
 def sndemRequired (fteidModified endMarkersRequested : Bool) : Bool := fteidModified && endMarkersRequested
 
 /-- The IE is provided over N16a when changed. -/
-@[req "REQ-29244-7.5.4.3-032"]
 def provideOverN16aWhenChanged (changed : Bool) : Bool := changed
 
 /-- The Header Handling Control Rule is provided when changed or added. -/
@@ -257,7 +228,6 @@ def provideOverN16aWhenChanged (changed : Bool) : Bool := changed
 def headerHandlingProvided (ruleChanged ruleAdded : Bool) : Bool := ruleChanged || ruleAdded
 
 /-- The IE is also present under the listed additional conditions. -/
-@[req "REQ-29244-7.5.5.1-010"]
 def createdPdrAlsoRequired (additionalCondition : Bool) : Bool := additionalCondition
 
 /-- The SMF may set the IE for sessions controlled by several SMFs of a set. -/
@@ -306,15 +276,12 @@ def l2tpAttemptOrder {α : Type} (tunnels : List (Nat × α)) : List (Nat × α)
 /-! ## Values taken from the MBS session -/
 
 /-- On N4mb the multicast filter takes the addresses of the MBS session SSM. -/
-@[req "REQ-29244-7.5.2.2-107" "REQ-29244-7.5.2.2-110"]
 def ssmFilterAddresses (ssmSource ssmDestination : List UInt8) : List UInt8 × List UInt8 := (ssmSource, ssmDestination)
 
 /-- The outer header uses the lower layer SSM and C-TEID of the MBS session. -/
-@[req "REQ-29244-7.5.2.3-071"]
 def mbsOuterHeader (llSsm : List UInt8) (cTeid : Nat) : List UInt8 × Nat := (llSsm, cTeid)
 
 /-- The new multicast transport information is carried when it changes. -/
-@[req "REQ-29244-7.5.4.1-096"]
 def multicastTransportInfoRequired (transportChanged : Bool) : Bool := transportChanged
 
 /-! ## UP function behaviour -/
@@ -329,7 +296,6 @@ def traceDestination (supportsStreaming : Bool) (uri : Option (List UInt8)) (ip 
 def traceDeactivated (info : List UInt8) : Bool := info.isEmpty
 
 /-- Trace and UE level measurement set the Trace Information per clause 5.15A.2. -/
-@[req "REQ-29244-7.5.4.1-060"]
 def traceWithMeasurement (trace ueMeasurement : Bool) : Bool := trace && ueMeasurement
 
 /-- Duplicated packets use the forwarding parameters except for the redundant transmission ones. -/
@@ -362,7 +328,7 @@ theorem bufferPacket_length {α : Type} (limit : Nat) (buffer : List α) (p : α
 def pduSetImportance (received : Option Nat) (preconfigured : Nat) : Nat := received.getD preconfigured
 
 /-- Later messages use the new CP F-SEID. -/
-@[req "REQ-29244-7.5.4.1-002"]
+@[req "REQ-29244-7.5.4.1-002" "REQ-29244-7.5.9.1-009"]
 def currentCpFSeid (stored : Nat) (new : Option Nat) : Nat := new.getD stored
 
 /-- Removing a Traffic Endpoint deletes the PDRs that refer to it. -/
@@ -377,11 +343,9 @@ theorem removeTrafficEndpoint_clean (pdrs : List (Nat × Option Nat)) (e : Nat)
   exact h.2
 
 /-- PDRs referring to a Traffic Endpoint use its updated information. -/
-@[req "REQ-29244-7.5.4.1-039"]
 def endpointOf {α : Type} (endpoints : Nat → α) (pdrEndpoint : Nat) : α := endpoints pdrEndpoint
 
 /-- Which directions QoS monitoring covers. -/
-@[req "REQ-29244-7.5.2.9-016" "REQ-29244-7.5.2.9-017" "REQ-29244-7.5.2.9-018" "REQ-29244-7.5.2.9-019"]
 structure MonitoredDirections where
   uplink : Bool
   downlink : Bool
@@ -390,7 +354,7 @@ structure MonitoredDirections where
   deriving DecidableEq, Repr
 
 /-- The N6 jitter report is triggered when the measured jitter exceeds the provisioned threshold. -/
-@[req "REQ-29244-7.5.2.9-053" "REQ-29244-7.5.2.9-055"]
+@[req "REQ-29244-7.5.2.9-055"]
 def n6JitterReport (measureJitter : Bool) (threshold : Option Nat) (jitter : Nat) : Bool :=
   measureJitter && threshold.any (decide <| · < jitter)
 
@@ -402,17 +366,19 @@ def measuredVolume (beforeQos : Bool) (received forwarded : Nat) : Nat := if bef
 @[req "REQ-29244-7.5.2.4-044" "REQ-29244-7.5.2.4-045" "REQ-29244-7.5.4.4-046" "REQ-29244-7.5.4.4-047"]
 def measurementActive (inactiveFlag : Option Bool) : Bool := inactiveFlag != some true
 
-/-- Reduced reporting keeps only the Application ID in application detection reports. -/
+/-- With the Reduced Application Detection Information Flag, which counts when the reporting
+triggers request the start or stop of an application, only the Application ID is reported. -/
 @[req "REQ-29244-7.5.2.4-046" "REQ-29244-7.5.4.4-048"]
-def applicationReport (reduced : Bool) (appId : List UInt8) (details : List (List UInt8)) : List UInt8 × List (List UInt8) :=
-  (appId, if reduced then [] else details)
+def applicationReport (reduced startStopTrigger : Bool) (appId : List UInt8)
+    (details : List (List UInt8)) : List UInt8 × List (List UInt8) :=
+  (appId, if reduced && startStopTrigger then [] else details)
 
 /-- Time metering starts at once when requested, else at the first packet. -/
 @[req "REQ-29244-7.5.2.4-047" "REQ-29244-7.5.4.4-049"]
 def immediateTimeMetering (timeBased flag firstPacketSeen : Bool) : Bool := firstPacketSeen || (timeBased && flag)
 
 /-- Packet counts accompany volume measurements on request. -/
-@[req "REQ-29244-7.5.2.4-048" "REQ-29244-7.5.4.4-050"]
+@[req "REQ-29244-7.5.2.4-048"]
 def numberOfPacketsReported (volumeBased flag : Bool) : Bool := volumeBased && flag
 
 /-- Start Pause of Charging is sent upstream when the dropped traffic threshold is reached. -/
@@ -433,7 +399,6 @@ def applyInactiveControl (control aspoc : Bool) (current inactive : Bool) : Bool
 def reportRateStatusAtRelease (rcsr released : Bool) : Bool := rcsr && released
 
 /-- IQFISN asks to insert the DL MBS QFI sequence number. -/
-@[req "REQ-29244-7.5.2.5-027"]
 def insertMbsSequenceNumber (iqfisn : Bool) : Bool := iqfisn
 
 /-- EDBMI marks the last PDU of each data burst. -/
@@ -483,10 +448,13 @@ def nwttPortRequired (pmicPresent portPresent : Bool) : Bool := !pmicPresent || 
 @[req "REQ-29244-7.5.8.2-005"]
 def pagingPolicyIndication (tosOrTrafficClass : UInt8) : Nat := tosOrTrafficClass.toNat / 4
 
-/-- MT-SDT: the sum of downlink packet sizes per QFI. -/
+/-- MT-SDT: the sum of downlink packet sizes of one QFI, reported when the UP function
+supports the feature and the SMF requested it. -/
 @[req "REQ-29244-7.5.8.2-007"]
-def downlinkSizePerQfi (packets : List (Nat × Nat)) (qfi : Nat) : Nat :=
-  ((packets.filter (·.1 == qfi)).map (·.2)).sum
+def downlinkSizePerQfi (supportsMtSdt requested : Bool) (packets : List (Nat × Nat))
+    (qfi : Nat) : Option Nat :=
+  if supportsMtSdt && requested then some ((packets.filter (·.1 == qfi)).map (·.2)).sum
+  else none
 
 /-- One Downlink Data Service Information per reported PDR ID, in the same order. -/
 @[req "REQ-29244-7.5.8.2-008" "REQ-29244-7.5.8.2-009"]
@@ -497,7 +465,6 @@ theorem serviceInfoPerPdr_length {α : Type} (ids : List Nat) (f : Nat → α) :
     (serviceInfoPerPdr ids f).length = ids.length := List.length_map ..
 
 /-- The N6 jitter measurement carries the DL periodicity. -/
-@[req "REQ-29244-7.5.8.6-022"]
 def n6JitterMeasurement (jitter dlPeriodicity : Nat) : Nat × Nat := (jitter, dlPeriodicity)
 
 end FiveGLean.TS29244.Session

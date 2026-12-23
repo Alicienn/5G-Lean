@@ -128,7 +128,6 @@ theorem n4_session_check :
 
 /-- The session setup with up to `N1` = 3 lost N4 messages: every run is safe, no message is
 unexpected, and a run with nothing left to do has the session on every node. -/
-@[req "REQ-29244-6.4-001" "REQ-29244-6.4-006" "REQ-29244-6.4-007" "REQ-29244-6.4-009"]
 theorem n4_session_sound {k : Nat} {t : LossyN4}
     (h : Explore.Steps succ (.of sessionStart 3) k t) :
     safe t.c.1.1 = true ∧ none ∉ succ t ∧ (succ t = [] → sessionDone t = true) ∧ k < 60 :=
@@ -145,7 +144,6 @@ theorem n4_xn_check :
   decide
 
 /-- The Xn handover with up to three lost N4 messages completes. -/
-@[req "REQ-29244-6.4-006" "REQ-29244-6.4-007" "REQ-29244-6.4-009"]
 theorem n4_xn_sound {k : Nat} {t : LossyN4}
     (h : Explore.Steps succ (.of xnHandoverStart 3) k t) :
     safe t.c.1.1 = true ∧ none ∉ succ t ∧ (succ t = [] → movedDone t = true) ∧ k < 60 :=
@@ -158,7 +156,6 @@ theorem n4_n2_check :
   decide
 
 /-- The N2 handover with up to three lost N4 messages completes. -/
-@[req "REQ-29244-6.4-006" "REQ-29244-6.4-007" "REQ-29244-6.4-009"]
 theorem n4_n2_sound {k : Nat} {t : LossyN4}
     (h : Explore.Steps succ (.of n2HandoverStart 3) k t) :
     safe t.c.1.1 = true ∧ none ∉ succ t ∧ (succ t = [] → movedDone t = true) ∧ k < 60 :=

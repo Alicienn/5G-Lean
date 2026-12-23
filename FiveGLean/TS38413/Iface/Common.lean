@@ -138,9 +138,11 @@ def ackItems (echoEmpty : Bool) (items : List ConnItem) : List ConnItem :=
 def resetAckMsg (echoEmpty : Bool) : ResetScope → NgMsg
   | .all => mkMsg .ngReset .successful []
   | .part items =>
+    -- the list is not empty in the ASN.1: it is left out when no item remains
     mkMsg .ngReset .successful
-      [ie idUEAssociatedLogicalNGConnectionList .ignore
-        (.seqOf ((ackItems echoEmpty items).map fun i => resetItemVal (i.1, i.2)))]
+      (if (ackItems echoEmpty items).isEmpty then []
+       else [ie idUEAssociatedLogicalNGConnectionList .ignore
+        (.seqOf ((ackItems echoEmpty items).map fun i => resetItemVal (i.1, i.2)))])
 
 /-- The two UE NGAP IDs of a received UE-associated message, when it carries both: an ERROR
 INDICATION in response to it includes them. -/

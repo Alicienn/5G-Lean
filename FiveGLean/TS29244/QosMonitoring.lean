@@ -25,7 +25,6 @@ inductive Parameter where
   deriving DecidableEq, Repr
 
 /-- Parameters measured by the UPF. -/
-@[req "REQ-29244-5.39.3.1-001"]
 def isDelay : Parameter → Bool
   | .delayUl | .delayDl | .delayRt => true
   | _ => false
@@ -44,8 +43,6 @@ structure Direct where
   deriving DecidableEq, Repr
 
 /-- The QoS Monitoring per QoS flow Control Information. -/
-@[req "REQ-29244-5.39.2-004" "REQ-29244-5.39.2-005" "REQ-29244-5.39.2-006"
-  "REQ-29244-5.39.2-018"]
 structure Control where
   qfis : List Nat
   requested : List Parameter
@@ -64,15 +61,15 @@ structure Control where
 def Control.suggestionValid (c : Control) : Bool :=
   !c.delayTolerant || c.reportingTime.isSome
 
-/-- Event triggered needs a threshold per parameter and a waiting time, periodic
-a period. -/
-@[req "REQ-29244-5.39.2-007" "REQ-29244-5.39.2-012" "REQ-29244-5.39.2-023"
-  "REQ-29244-5.39.2-024"]
+/-- Event triggered needs a waiting time and a threshold per parameter, except for the
+available bitrate whose thresholds are given to the NG-RAN only; periodic needs a period. -/
+@[req "REQ-29244-5.39.2-007" "REQ-29244-5.39.2-023" "REQ-29244-5.39.2-024"]
 def Control.valid (c : Control) : Bool :=
   !c.qfis.isEmpty && !c.requested.isEmpty && c.suggestionValid &&
     match c.frequency with
     | .eventTriggered => c.minimumWait.isSome &&
-        c.requested.all fun p => c.thresholds.any (·.1 == p)
+        c.requested.all fun p =>
+          p == .bitrateUl || p == .bitrateDl || c.thresholds.any (·.1 == p)
     | .periodic => c.period.isSome
 
 /-- A Session Reporting Rule. -/
@@ -84,13 +81,12 @@ structure Srr where
   deriving Repr
 
 /-- Requests of different consumers go into separate SRRs. -/
-@[req "REQ-29244-5.39.2-001" "REQ-29244-5.39.2-002" "REQ-29244-5.39.2-003"]
+@[req "REQ-29244-5.39.2-003"]
 def srrsSeparate (l : List Srr) : Bool := decide (l.map (·.requester)).Nodup
 
 /-- Reports go to the consumer and, with DUPL or without direct information, to
 the SMF. -/
-@[req "REQ-29244-5.39.2-015" "REQ-29244-5.39.2-016" "REQ-29244-5.39.2-017"
-  "REQ-29244-5.39.4-006"]
+@[req "REQ-29244-5.39.2-016" "REQ-29244-5.39.2-017" "REQ-29244-5.39.4-006"]
 def destinations : Option Direct → Bool × Bool
   | none => (false, true)
   | some d => (true, d.duplicate)
@@ -111,7 +107,7 @@ structure Wait where
   deriving DecidableEq, Repr
 
 /-- Report a result that reaches the threshold, unless within the wait. -/
-@[req "REQ-29244-5.39.2-008" "REQ-29244-5.39.2-009" "REQ-29244-5.39.2-011"]
+@[req "REQ-29244-5.39.2-008" "REQ-29244-5.39.2-009" "REQ-29244-5.39.2-011" "REQ-29244-5.39.3.3-008"]
 def onResult (now wait threshold : Nat) (w : Wait) (v : Nat) : Wait × Option Nat :=
   if v < threshold then (w, none)
   else if w.until_ ≤ now then (⟨now + wait, none⟩, some v)
@@ -132,7 +128,7 @@ theorem onResult_waits (now wt th v : Nat) (w : Wait) (h : now < w.until_) :
   · simp [Nat.not_le.2 h]
 
 /-- Several reports of one session may be concatenated in one message. -/
-@[req "REQ-29244-5.39.2-014" "REQ-29244-5.39.4-002" "REQ-29244-5.39.4-003"]
+@[req "REQ-29244-5.39.4-003"]
 def concatenate (reports : List (Nat × Nat)) : List (List (Nat × Nat)) :=
   if reports.isEmpty then [] else [reports]
 
@@ -163,7 +159,6 @@ def flushRemaining (c : Control) (local_ : Bool) (buffered : List Nat) : List Na
   if c.remainingData || local_ then buffered else []
 
 /-- Direct event reporting uses the UPF Event Exposure service. -/
-@[req "REQ-29244-5.39.4-001" "REQ-29244-5.39.4-004" "REQ-29244-5.39.4-005"]
 def directUri (d : Option Direct) : Option String := d.map (·.uri)
 
 /-! ## Delay, congestion, data rate and available bitrate (5.39.3) -/
@@ -178,12 +173,11 @@ structure Features where
   deriving DecidableEq, Repr
 
 /-- Delay monitoring needs QFQM. -/
-@[req "REQ-29244-5.39.3.2-001"]
 def mayMonitorDelay (f : Features) : Bool := f.qfqm
 
 /-- Congestion monitoring: QMCON, event triggered, no measurement period. -/
-@[req "REQ-29244-5.39.3.3-001" "REQ-29244-5.39.3.3-002" "REQ-29244-5.39.3.3-003"
-  "REQ-29244-5.39.3.3-004"]
+@[req "REQ-29244-5.39.3.3-002" "REQ-29244-5.39.3.3-004" "REQ-29244-5.39.3.3-005"
+  "REQ-29244-5.39.3.3-006"]
 def congestionControl (f : Features) (qfis : List Nat) (threshold wait : Nat) : Option Control :=
   if f.qmcon then
     some ⟨qfis, [.congestionUl, .congestionDl], .eventTriggered,
@@ -199,7 +193,6 @@ theorem congestionControl_valid (f : Features) (q : List Nat) (t w : Nat) (c : C
   · cases h
 
 /-- The congestion control has no period and is event triggered. -/
-@[req "REQ-29244-5.39.3.3-005" "REQ-29244-5.39.3.3-006" "REQ-29244-5.39.3.3-008"]
 theorem congestionControl_shape (f : Features) (q : List Nat) (t w : Nat) (c : Control)
     (h : congestionControl f q t w = some c) :
     c.frequency = .eventTriggered ∧ c.period = none := by
@@ -214,18 +207,14 @@ def supportsDirect (f : Features) (monitorFeature : Bool) : Bool := f.drqos && m
 
 /-- Data rate monitoring: QMDRM, either frequency, averaged over the monitoring
 window. -/
-@[req "REQ-29244-5.39.3.4-001" "REQ-29244-5.39.3.4-002" "REQ-29244-5.39.3.4-003"
-  "REQ-29244-5.39.3.4-004"]
 def mayMonitorRate (f : Features) : Bool := f.qmdrm
 
 /-- Both frequencies are allowed for data rate. -/
-@[req "REQ-29244-5.39.3.4-005" "REQ-29244-5.39.3.4-012"]
 def rateFrequencies : List Frequency := [.eventTriggered, .periodic]
 
 /-- The window: the flow's GBR window, the session AMBR window for non GBR, else
 the default 2000 ms. -/
-@[req "REQ-29244-5.39.3.4-008" "REQ-29244-5.39.3.4-009" "REQ-29244-5.39.3.4-010"
-  "REQ-29244-5.39.3.4-011"]
+@[req "REQ-29244-5.39.3.4-009" "REQ-29244-5.39.3.4-010" "REQ-29244-5.39.3.4-011"]
 def averagingWindow (gbrFlow : Bool) (qerWindow sessionWindow : Option Nat) (upfDefault : Nat) :
     Nat :=
   if gbrFlow then qerWindow.getD upfDefault else sessionWindow.getD 2000
@@ -236,19 +225,27 @@ def throughput (bytesInWindow windowMs : Nat) : Nat := bytesInWindow * 8 * 1000 
 
 /-- Available bitrate: QMABR implies DRQOS, direct information, no threshold, no
 period. -/
-@[req "REQ-29244-5.39.3.5-001" "REQ-29244-5.39.3.5-002" "REQ-29244-5.39.3.5-003"
-  "REQ-29244-5.39.3.5-004"]
+@[req "REQ-29244-5.39.3.5-002"]
 def featuresValid (f : Features) : Bool := !f.qmabr || f.drqos
 
 /-- The available bitrate control. -/
 @[req "REQ-29244-5.39.3.5-005" "REQ-29244-5.39.3.5-006" "REQ-29244-5.39.3.5-007"
   "REQ-29244-5.39.3.5-008"]
-def bitrateControl (qfis : List Nat) (target : Direct) : Control × Direct :=
-  (⟨qfis, [.bitrateUl, .bitrateDl], .eventTriggered, [], none, none, false, false, none⟩, target)
+def bitrateControl (qfis : List Nat) (minimumWait : Nat) (target : Direct) : Control × Direct :=
+  (⟨qfis, [.bitrateUl, .bitrateDl], .eventTriggered, [], some minimumWait, none, false, false,
+    none⟩, target)
 
 /-- No measurement period, and reports on every value from the RAN. -/
-@[req "REQ-29244-5.39.3.5-009" "REQ-29244-5.39.3.5-010"]
-theorem bitrateControl_no_period (q : List Nat) (t : Direct) :
-    (bitrateControl q t).1.period = none ∧ (bitrateControl q t).1.thresholds = [] := ⟨rfl, rfl⟩
+@[req "REQ-29244-5.39.3.5-009"]
+theorem bitrateControl_no_period (q : List Nat) (w : Nat) (t : Direct) :
+    (bitrateControl q w t).1.period = none ∧ (bitrateControl q w t).1.thresholds = [] :=
+  ⟨rfl, rfl⟩
+
+/-- The available bitrate control is accepted although it has no threshold and no period. -/
+theorem bitrateControl_valid (q : List Nat) (w : Nat) (t : Direct) (h : q ≠ []) :
+    (bitrateControl q w t).1.valid = true := by
+  cases q with
+  | nil => exact absurd rfl h
+  | cons a rest => rfl
 
 end FiveGLean.TS29244.QosMonitoring
