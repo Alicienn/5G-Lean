@@ -1948,3 +1948,4 @@ link	38214-71032915-1d003c	ok	REQ-38214-6.1-061	FiveGLean.TS38214.dci00SpatialRe
 link	38214-71032915-1d003c	ok	REQ-38214-6.1-067	FiveGLean.TS38214.ulHarqProcesses	cb7a83b285f4e39e	d23651ada45c0deb	e231b5f1f9667173	configured.getD 16
 link	38214-71032915-1d003c	ok	REQ-38214-6.1-010	FiveGLean.TS38214.cgParamSource	5e151c4d625aa169	50cfeaf480ef0130	651bb9b38c4af68f	| .dataScramblingIdentity | .txConfig | .codebookSubset | .maxRank | .uciScaling =>
 link	38214-71032915-1d003c	ok	REQ-38214-6.1-012	FiveGLean.TS38214.cgParamSource	9a26423db3f6b938	50cfeaf480ef0130	651bb9b38c4af68f	| .ra1Granularity => if dci02 then .puschConfig else .configuredGrantConfig
+link	38214-71032915-1d003c	ok	REQ-38214-6.1.1-005	FiveGLean.TS38214.dci00Fr2Expected	55840e8380b6638b	f6d126ae473faa87	9d283ef7a6cf3613	!(fr2 && connected) || pucchWithRelation || defaultBeamEnabled
