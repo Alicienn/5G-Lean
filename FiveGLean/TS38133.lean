@@ -16,6 +16,11 @@ import FiveGLean.TS38133.ConditionalHandover
 import FiveGLean.TS38133.HandoverNtn
 import FiveGLean.TS38133.MobilityVariants
 import FiveGLean.TS38133.CellReselection
+import FiveGLean.TS38133.CellReselectionCca
+import FiveGLean.TS38133.CellReselectionAtg
+import FiveGLean.TS38133.CellReselectionNtnRedCap
+import FiveGLean.TS38133.CellReselectionNtn
+import FiveGLean.TS38133.CellReselectionRedCap
 
 /-!
 # TS 38.133: requirements for support of radio resource management
