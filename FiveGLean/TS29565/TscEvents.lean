@@ -134,7 +134,7 @@ def sponsorModificationError (o : PcfOutcome) : Option (Response TscProblem) := 
 /-- The usage thresholds of a modification, with "USAGE_REPORT". -/
 @[req "REQ-29565-5.3.2.3.7-005" "REQ-29565-5.3.2.3.7-006" "REQ-29565-5.3.2.3.7-007"]
 def sponsorThresholds (t : UsageThreshold) : EventsSubscRm :=
-  { events := [.usageReport], usgThres := some t }
+  { events := [.usageReport], usgThres := .set t }
 
 /-- The BAT offset subscription of "EnTSCAC". -/
 @[req "REQ-29565-5.3.2.2.9-001" "REQ-29565-5.3.2.2.9-003" "REQ-29565-5.3.2.3.9-003"

@@ -89,9 +89,10 @@ def putOk (old new : Doc) : Bool :=
   unchanged fixedAttributes old new &&
     providedAttributes.all fun k => (old.lookup k).isNone || old.lookup k == new.lookup k
 
-/-- A `PATCH` names none of the attributes that cannot be updated. -/
+/-- A `PATCH` names none of the attributes that cannot be updated, not even to set them to
+`null`. -/
 @[req "REQ-29122-4.4.2.2.1-018"]
-def patchOk (old patch : Doc) : Bool :=
+def patchOk (old : Doc) (patch : FiveGLean.Optional.MergePatch String String) : Bool :=
   fixedAttributes.all (fun k => (patch.lookup k).isNone) &&
     providedAttributes.all fun k => (old.lookup k).isNone || (patch.lookup k).isNone
 

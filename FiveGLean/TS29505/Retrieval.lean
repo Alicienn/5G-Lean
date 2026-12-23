@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.Optional
 import FiveGLean.TS29505.Common
 import FiveGLean.TS29571.Identifiers
 import FiveGLean.TS29571.Generic
@@ -48,6 +49,20 @@ structure DnnConfig where
 def selectDnns (nssai : Option Snssai) (dnn : Option String) (all : List DnnConfig) :
     List DnnConfig :=
   all.filter fun c => nssai.all (snssaiMatches · c.snssai) && dnn.all (c.dnn == ·)
+
+/-- `single-nssai` and `dnn` are each a filter: omitted it removes nothing, given it only
+restricts. -/
+theorem selectDnns_nssai_isFilter (dnn : Option String) (l : List DnnConfig) :
+    FiveGLean.Optional.IsFilter (selectDnns none dnn l) (selectDnns · dnn l) := by
+  have h := FiveGLean.Optional.IsFilter.of_test_left (fun q (c : DnnConfig) => snssaiMatches q c.snssai)
+    (fun c => dnn.all (c.dnn == ·)) l
+  simpa only [selectDnns, Option.all_none, Bool.true_and] using h
+
+theorem selectDnns_dnn_isFilter (nssai : Option Snssai) (l : List DnnConfig) :
+    FiveGLean.Optional.IsFilter (selectDnns nssai none l) (selectDnns nssai · l) := by
+  have h := FiveGLean.Optional.IsFilter.of_test (fun d (c : DnnConfig) => c.dnn == d)
+    (fun c => nssai.all (snssaiMatches · c.snssai)) l
+  simpa only [selectDnns, Option.all_none, Bool.and_true] using h
 
 /-- Without parameters all configurations of all slices are returned. -/
 @[req "REQ-29505-5.2.5.3.1-004"]
@@ -100,6 +115,11 @@ def provisionedSets (names : Option (List String)) (held : List String) : List S
 /-- Without `dataset-names` every provisioned data set is returned. -/
 theorem provisionedSets_all (held : List String) : provisionedSets none held = held := by
   simp [provisionedSets, askedFor]
+
+/-- `dataset-names` only restricts. -/
+theorem provisionedSets_isFilter (held : List String) :
+    FiveGLean.Optional.IsFilter held (provisionedSets · held) :=
+  FiveGLean.Optional.IsFilter.of_all (fun (n : List String) s => n.contains s) held
 
 /-- The context data sets returned: the ones named. -/
 @[req "REQ-29505-5.2.32.3.1-002"]

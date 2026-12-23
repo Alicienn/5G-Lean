@@ -198,6 +198,7 @@ conversion leaves blank).
 | 36.211 | 10.2.3 to 10.2.6B | `FiveGLean.TS36211.NbDownlink`, `FiveGLean.TS36211.NbSignals` | - | mapping and position equations | spec |
 | 36.211 | 10.2.7.2.1 | `FiveGLean.TS36211.NbSignals.b` | - | Table 10.2.7.2.1-1, written as Hadamard rows and compared entry by entry with the document table by a script | raw |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
+| 29.501 | 4.6.1.1.3.2 | `FiveGLean.Optional.mergeDoc` | - | JSON Merge Patch of a flat object (`null` removes, a value replaces, the rest is kept) from IETF RFC 7396, which is not among the converted documents | unchecked |
 | 26.512 | E.2.5 | `FiveGLean.TS26512.CmcdClass.keys` | - | the reserved CMCD keys of each class are in CTA-5004 section 3, not in TS 26.512 | unchecked |
 | 26.512 | 7.6.4.5 | `FiveGLean.TS26512.base64urlAlphabet` | - | the base64url alphabet is defined in IETF RFC 4648 section 5 | diff (Python base64) |
 | 29.244 | 6.2.6 | `FiveGLean.TS29244.handleCpAssocSetupReq` | - | a changed Recovery Time Stamp of the UP function means it restarted and lost its sessions: the rule is in TS 23.007, not in TS 29.244 | unchecked |

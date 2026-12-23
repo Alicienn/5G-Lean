@@ -38,8 +38,9 @@ open FiveGLean.TS29501
 #guard ({ encodings := [.jsonPatch] } : PatchSpec).wellFormed
 #guard !({ encodings := [.jsonPatch, .jsonMergePatch] } : PatchSpec).wellFormed
 #guard ({ encodings := [.jsonPatch, .jsonMergePatch], backwardCompat := true } : PatchSpec).wellFormed
-#guard applyMerge ["a", "b"] [("a", "1"), ("b", "2")] [("a", "9"), ("zz", "7")] ==
+#guard applyMerge ["a", "b"] [("a", "1"), ("b", "2")] [("a", some "9"), ("zz", some "7")] ==
   [("a", "9"), ("b", "2")]
+#guard applyMerge ["a", "b"] [("a", "1"), ("b", "2")] [("a", none)] == [("b", "2")]
 
 #guard collectionQueryOk .get .collection true && !collectionQueryOk .get .document true
 #guard !collectionQueryOk .post .store true
