@@ -72,6 +72,13 @@ inductive MeasTimer where
   | t322 (ms : Nat)
   deriving Repr, DecidableEq
 
+/-- The `quantityConfig` parameters, one set per radio technology. -/
+structure QuantityParams where
+  nr : Option Nat := none
+  eutra : Option Nat := none
+  utraFdd : Option Nat := none
+  deriving Repr, DecidableEq
+
 /-- `VarMeasConfig` and `VarMeasReportList`. -/
 structure VarMeas where
   objects : List MeasObject := []
@@ -80,6 +87,7 @@ structure VarMeas where
   /-- The `measId`s that have a measurement reporting entry. -/
   reportList : List Nat := []
   timers : List (Nat × MeasTimer) := []
+  quantityConfig : QuantityParams := {}
   deriving Repr
 
 /-- Every identity refers to configured entries, and nothing is kept for an
@@ -99,7 +107,6 @@ def VarMeas.forget (s : VarMeas) (ids : List Nat) : VarMeas :=
     timers := s.timers.filter fun t => !ids.contains t.1 }
 
 /-- Nothing is left running or reported for the forgotten identities. -/
-@[req "REQ-38331-5.5.2.3-005"]
 theorem forgotten_leave_nothing (s : VarMeas) (ids : List Nat) :
     (∀ t ∈ (s.forget ids).timers, t.1 ∉ ids) ∧ ∀ i ∈ (s.forget ids).reportList, i ∉ ids := by
   refine ⟨fun t h => ?_, fun i h => ?_⟩
@@ -169,19 +176,20 @@ def scellReportingToDisable (s : VarMeas) (ids : List Nat) : List Nat :=
     s.reports.any fun r => r.id == m.report && r.type == .onScellActivation
 
 /-- `measObjectToRemoveList`: the object, then every identity that used it. -/
-@[req "REQ-38331-5.5.2.4-002" "REQ-38331-5.5.2.4-003"]
+@[req "REQ-38331-5.5.2.4-002" "REQ-38331-5.5.2.4-003"
+  "REQ-38331-5.5.2.4-004" "REQ-38331-5.5.2.4-005"]
 def removeObjects (s : VarMeas) (ids : List Nat) : VarMeas :=
   { s.dropWhere (fun m => ids.contains m.obj) with
     objects := s.objects.filter fun o => !ids.contains o.id }
 
 /-- `reportConfigToRemoveList`. -/
-@[req "REQ-38331-5.5.2.6-002" "REQ-38331-5.5.2.6-003"]
+@[req "REQ-38331-5.5.2.6-002" "REQ-38331-5.5.2.6-003"
+  "REQ-38331-5.5.2.6-004" "REQ-38331-5.5.2.6-005"]
 def removeReports (s : VarMeas) (ids : List Nat) : VarMeas :=
   { s.dropWhere (fun m => ids.contains m.report) with
     reports := s.reports.filter fun r => !ids.contains r.id }
 
 /-- A removed object takes its identities' entries and timers with it. -/
-@[req "REQ-38331-5.5.2.4-004" "REQ-38331-5.5.2.4-005"]
 theorem wf_removeObjects (s : VarMeas) (ids : List Nat) (h : s.Wf) : (removeObjects s ids).Wf := by
   have hd := wf_dropWhere s (fun m => ids.contains m.obj) h
   refine ⟨fun m hm => ?_, hd.report, hd.entry, hd.timer⟩
@@ -191,7 +199,6 @@ theorem wf_removeObjects (s : VarMeas) (ids : List Nat) (h : s.Wf) : (removeObje
   rw [hoe]
   simp only [hm'.2, Bool.not_false]
 
-@[req "REQ-38331-5.5.2.6-004" "REQ-38331-5.5.2.6-005"]
 theorem wf_removeReports (s : VarMeas) (ids : List Nat) (h : s.Wf) : (removeReports s ids).Wf := by
   have hd := wf_dropWhere s (fun m => ids.contains m.report) h
   refine ⟨hd.obj, fun m hm => ?_, hd.entry, hd.timer⟩
@@ -233,7 +240,8 @@ def startTimer (u : TimerUe) (rat : ObjRat) : ReportType → Option MeasTimer
 
 /-- One entry of `measIdToAddModList`: replace or add it, forget its report
 entry and timers, and start T321 or T322 when the report type asks for it. -/
-@[req "REQ-38331-5.5.2.3-002" "REQ-38331-5.5.2.3-003" "REQ-38331-5.5.2.3-004"]
+@[req "REQ-38331-5.5.2.3-002" "REQ-38331-5.5.2.3-003"
+  "REQ-38331-5.5.2.3-004" "REQ-38331-5.5.2.3-005"]
 def addModMeasId (u : TimerUe) (s : VarMeas) (m : MeasId) : VarMeas :=
   let s' := { s.forget [m.id] with measIds := upsert (·.id) m s.measIds }
   match s.objects.find? (·.id == m.obj), s.reports.find? (·.id == m.report) with
@@ -286,6 +294,7 @@ structure ListUpdate where
   deriving Repr
 
 /-- Apply the removal list, then each add or modify entry. -/
+@[req "REQ-38331-5.5.2.5-003" "REQ-38331-5.5.2.5-004" "REQ-38331-5.5.2.5-005"]
 def applyList (l : List (Nat × Nat)) (u : ListUpdate) : List (Nat × Nat) :=
   u.addMod.foldl (fun acc e => upsert (·.1) e acc) (l.filter fun e => !u.remove.contains e.1)
 
@@ -300,7 +309,7 @@ structure ObjectUpdate where
   deriving Repr
 
 /-- The entry after a received update: fields replaced, lists updated. -/
-@[req "REQ-38331-5.5.2.5-002" "REQ-38331-5.5.2.5-003" "REQ-38331-5.5.2.5-004"]
+@[req "REQ-38331-5.5.2.5-002"]
 def mergeObject (old : Option MeasObject) (u : ObjectUpdate) : MeasObject :=
   let o := old.getD { id := u.id, rat := u.rat }
   { id := u.id, rat := u.rat, other := u.other,
@@ -316,7 +325,6 @@ def VarMeas.staleOnObjectUpdate (s : VarMeas) (delayKept : Bool) (obj : Nat) : L
 
 /-- One entry of `measObjectToAddModList`. `delayKept` says whether the UE
 supports uplink PDCP delay measurements across an object update. -/
-@[req "REQ-38331-5.5.2.5-005" "REQ-38331-5.5.2.5-006"]
 def addModObject (delayKept : Bool) (s : VarMeas) (u : ObjectUpdate) : VarMeas :=
   let old := s.objects.find? (·.id == u.id)
   let s' := if old.isSome then s.forget (s.staleOnObjectUpdate delayKept u.id) else s
@@ -324,7 +332,8 @@ def addModObject (delayKept : Bool) (s : VarMeas) (u : ObjectUpdate) : VarMeas :
 
 /-- One entry of `reportConfigToAddModList`: replace or add it, and forget the
 entries and timers of the identities that use it. -/
-@[req "REQ-38331-5.5.2.7-002" "REQ-38331-5.5.2.7-003" "REQ-38331-5.5.2.7-004"]
+@[req "REQ-38331-5.5.2.7-002" "REQ-38331-5.5.2.7-003"
+  "REQ-38331-5.5.2.7-004" "REQ-38331-5.5.2.7-005"]
 def addModReport (s : VarMeas) (r : ReportConfig) : VarMeas :=
   let s' := s.forget (s.idsWhere fun m => m.report == r.id)
   { s' with reports := upsert (·.id) r s.reports }
@@ -346,7 +355,6 @@ theorem wf_addModObject (delayKept : Bool) (s : VarMeas) (u : ObjectUpdate) (h :
     split at hm <;> exact hm
   exact exists_key_upsert _ (mergeObject _ u) _ _ (h.obj m hm')
 
-@[req "REQ-38331-5.5.2.7-005"]
 theorem wf_addModReport (s : VarMeas) (r : ReportConfig) (h : s.Wf) : (addModReport s r).Wf := by
   have h' := wf_forget s (s.idsWhere fun m => m.report == r.id) h
   exact ⟨h'.obj, fun m hm => exists_key_upsert _ r _ _ (h.report m hm), h'.entry, h'.timer⟩
@@ -355,7 +363,16 @@ theorem wf_addModReport (s : VarMeas) (r : ReportConfig) (h : s.Wf) : (addModRep
 
 /-- A new `quantityConfig` invalidates every report entry and timer. -/
 @[req "REQ-38331-5.5.2.8-002" "REQ-38331-5.5.2.8-003" "REQ-38331-5.5.2.8-004"]
-def applyQuantityConfig (s : VarMeas) : VarMeas := s.forget (s.measIds.map (·.id))
+def applyQuantityConfig (s : VarMeas) (q : QuantityParams) : VarMeas :=
+  { s.forget (s.measIds.map (·.id)) with
+    quantityConfig :=
+      { nr := q.nr <|> s.quantityConfig.nr, eutra := q.eutra <|> s.quantityConfig.eutra,
+        utraFdd := q.utraFdd <|> s.quantityConfig.utraFdd } }
+
+/-- The `quantityConfig` of a `measConfig`, when it is included. -/
+def applyIncludedQuantity (s : VarMeas) : Option QuantityParams → VarMeas
+  | some q => applyQuantityConfig s q
+  | none => s
 
 /-- The CSI logged measurement configurations of serving cells whose object
 uses the quantity configuration have their `timeToTrigger` reset. -/
@@ -364,8 +381,8 @@ def loggedConfigsToReset (loggedWithEventTrigger : List Nat) (usesQuantityConfig
     List Nat :=
   loggedWithEventTrigger.filter usesQuantityConfig
 
-theorem quantity_config_clears (s : VarMeas) (h : s.Wf) :
-    (applyQuantityConfig s).reportList = [] ∧ (applyQuantityConfig s).timers = [] := by
+theorem quantity_config_clears (s : VarMeas) (q : QuantityParams) (h : s.Wf) :
+    (applyQuantityConfig s q).reportList = [] ∧ (applyQuantityConfig s q).timers = [] := by
   constructor
   · simp only [applyQuantityConfig, VarMeas.forget, List.filter_eq_nil_iff]
     intro i hi
@@ -426,7 +443,6 @@ theorem gaps_after_identities :
 /-- The first subframe of a gap of repetition period `mgrp` (in ms) and offset
 `offset`: `SFN mod T = offset / 10` and `subframe = offset mod 10` with
 `T = mgrp / 10`. -/
-@[req "REQ-38331-5.5.2.9-001"]
 def gapStart (mgrp offset sfn subframe : Nat) : Bool :=
   sfn % (mgrp / 10) == offset / 10 && subframe == offset % 10
 
@@ -467,22 +483,39 @@ inductive SetupRelease where
 
 /-- A `setup` releases what was there before setting up the new value; an
 absent field leaves the configuration. -/
+@[req "REQ-38331-5.5.2.12-002"]
 def applySetup (current : Option Nat) : Option SetupRelease → Option Nat
   | some (.setup v) => some v
   | some .release => none
   | none => current
 
+/-- The gap sharing configurations of FR1, of FR2 and per UE. -/
+structure GapSharing where
+  fr1 : Option Nat := none
+  fr2 : Option Nat := none
+  ue : Option Nat := none
+  deriving Repr, DecidableEq
+
+structure GapSharingUpdate where
+  fr1 : Option SetupRelease := none
+  fr2 : Option SetupRelease := none
+  ue : Option SetupRelease := none
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-5.5.2.11-002" "REQ-38331-5.5.2.11-003" "REQ-38331-5.5.2.11-004"]
-def gapSharingFr1 := applySetup
+def gapSharingFr1 (g : GapSharing) (x : Option SetupRelease) : GapSharing :=
+  { g with fr1 := applySetup g.fr1 x }
 
 @[req "REQ-38331-5.5.2.11-005" "REQ-38331-5.5.2.11-006" "REQ-38331-5.5.2.11-007"]
-def gapSharingFr2 := applySetup
+def gapSharingFr2 (g : GapSharing) (x : Option SetupRelease) : GapSharing :=
+  { g with fr2 := applySetup g.fr2 x }
 
 @[req "REQ-38331-5.5.2.11-008" "REQ-38331-5.5.2.11-009" "REQ-38331-5.5.2.11-010"]
-def gapSharingUe := applySetup
+def gapSharingUe (g : GapSharing) (x : Option SetupRelease) : GapSharing :=
+  { g with ue := applySetup g.ue x }
 
-@[req "REQ-38331-5.5.2.12-002"]
-def effectiveWindow := applySetup
+def applyGapSharing (g : GapSharing) (u : GapSharingUpdate) : GapSharing :=
+  gapSharingUe (gapSharingFr2 (gapSharingFr1 g u.fr1) u.fr2) u.ue
 
 /-- Applying the same command twice changes nothing more. -/
 theorem applySetup_idempotent (c : Option Nat) (x : Option SetupRelease) :
@@ -511,18 +544,42 @@ theorem smtc5_periodic (offset sfn subframe : Nat) (hs : subframe < 10) (ho : of
     show ¬5 > 5 by decide, ite_false, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, true_and]
   omega
 
-/-- A list of additional SMTCs (`smtc2`, `smtc2-LP`, `smtc3list` to
-`smtc5list`): each element applies to the cells of its `pci-List`. -/
-@[req "REQ-38331-5.5.2.10-002" "REQ-38331-5.5.2.10-003" "REQ-38331-5.5.2.10-004"
-  "REQ-38331-5.5.2.10-005"]
-def additionalSmtc (elements : List (List Nat × Nat)) (pci : Nat) : Option Nat :=
+/-- A timing configuration: periodicity, offset, duration and `ssb-ToMeasure`. -/
+structure Smtc where
+  periodicity : Nat
+  offset : Nat
+  duration : Nat
+  toMeasure : Nat := 0
+  deriving Repr, DecidableEq
+
+/-- The value given to a cell by the element of a list whose `pci-List`
+contains it. -/
+def additionalSmtc {α : Type} (elements : List (List Nat × α)) (pci : Nat) : Option α :=
   (elements.find? fun e => e.1.contains pci).map (·.2)
+
+/-- `smtc2` and `smtc2-LP`: their own periodicity, with offset and duration of
+the first configuration. -/
+@[req "REQ-38331-5.5.2.10-002" "REQ-38331-5.5.2.10-003"]
+def smtc2Setup (elements : List (List Nat × Nat)) (pci : Nat) (smtc1 : Smtc) : Option Smtc :=
+  (additionalSmtc elements pci).map fun p => { smtc1 with periodicity := p }
+
+/-- `smtc3list` of an IAB-MT: periodicity, offset, duration and `ssb-ToMeasure`
+of the element. -/
+@[req "REQ-38331-5.5.2.10-004"]
+def smtc3Setup (elements : List (List Nat × Smtc)) (pci : Nat) : Option Smtc :=
+  additionalSmtc elements pci
+
+/-- `smtc4list`: its own offset, with periodicity and duration of `smtc1`. -/
+@[req "REQ-38331-5.5.2.10-005"]
+def smtc4Setup (elements : List (List Nat × Nat)) (pci : Nat) (smtc1 : Smtc) : Option Smtc :=
+  (additionalSmtc elements pci).map fun o => { smtc1 with offset := o }
 
 /-- An `smtc5list` element gives the listed cell its own periodicity and offset,
 with the duration of `smtc1`. -/
 @[req "REQ-38331-5.5.2.10-006"]
-def smtc5Setup (elements : List (List Nat × Nat)) (pci smtc1Duration : Nat) : Option (Nat × Nat) :=
-  (additionalSmtc elements pci).map (·, smtc1Duration)
+def smtc5Setup (elements : List (List Nat × Nat × Nat)) (pci : Nat) (smtc1 : Smtc) :
+    Option Smtc :=
+  (additionalSmtc elements pci).map fun e => { smtc1 with periodicity := e.1, offset := e.2 }
 
 /-- While an OD-SSB configuration is activated on an activated serving cell, the
 `smtc6list` field with its identity applies. -/
@@ -544,14 +601,33 @@ def adaptSmtc (indicated : Option Nat) (smtc2 : List (List Nat × Nat)) (pci smt
   | some k => smtc7.getD k base
   | none => base
 
-/-- SS/PBCH blocks outside the SMTC occasion are not considered. -/
-@[req "REQ-38331-5.5.2.10-009"]
-def ssbConsidered (inSmtcOccasion : Bool) : Bool := inSmtcOccasion
+/-- What an SS/PBCH block is used for. -/
+inductive SsbPurpose where
+  | ssbRrm
+  | csiRsRrm
+  | sftd
+  | odSsb
+  deriving Repr, DecidableEq
 
-/-- The RSSI measurement timing, and the symbols outside it that are ignored. -/
+/-- SS/PBCH blocks outside the SMTC occasion are not considered for RRM
+measurements, except for SFTD and OD-SSB. -/
+@[req "REQ-38331-5.5.2.10-009"]
+def ssbConsidered (purpose : SsbPurpose) (inSmtcOccasion : Bool) : Bool :=
+  inSmtcOccasion || purpose == .sftd || purpose == .odSsb
+
+/-- The RMTC occasion starts at the first symbol of the subframe given by the
+period (in ms) and the offset, configured or else chosen by the UE, and lasts
+`duration` symbols. `t` is a symbol counted from SFN 0. -/
 @[req "REQ-38331-5.5.2.10-010" "REQ-38331-5.5.2.10-011"]
-def rssiConsidered (periodicity offset sfn subframe symbol duration : Nat) : Bool :=
-  gapStart periodicity offset sfn subframe && decide (symbol < duration)
+def rssiConsidered (periodicity : Nat) (offset : Option Nat) (chosen symbolsPerSubframe duration
+    t : Nat) : Bool :=
+  decide ((t + (periodicity - offset.getD chosen % periodicity) * symbolsPerSubframe)
+    % (periodicity * symbolsPerSubframe) < duration)
+
+/-- The occasions repeat with the configured period. -/
+theorem rssiConsidered_periodic (p : Nat) (o : Option Nat) (c sps d t : Nat) :
+    rssiConsidered p o c sps d (t + p * sps) = rssiConsidered p o c sps d t := by
+  simp only [rssiConsidered, Nat.add_right_comm t (p * sps), Nat.add_mod_right]
 
 /-! ## Two `measConfig`s in NR-DC (5.5.1) -/
 
@@ -571,7 +647,7 @@ inductive Arrival where
 
 /-- The `measConfig` of the MCG comes on SRB1; that of the SCG on SRB3 or
 embedded in a message of SRB1. -/
-@[req "REQ-38331-5.5.1-033" "REQ-38331-5.5.1-034" "REQ-38331-5.5.1-035"]
+@[req "REQ-38331-5.5.1-034" "REQ-38331-5.5.1-035"]
 def measConfigOf : Arrival → MeasCg
   | .srb1 => .mcg
   | .srb3 => .scg

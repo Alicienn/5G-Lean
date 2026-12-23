@@ -200,14 +200,18 @@ inductive RequestTarget where
   deriving DecidableEq, Repr
 
 /-- The identity to look up, with the rewritten Request-URI. -/
-@[req "REQ-24229-5.3.2.1-013"]
+@[req "REQ-24229-5.3.2.1-013" "REQ-24229-5.3.2.1-011"]
 def lookupTarget (ruri : String) : RequestTarget → String × String
   | .presOrIm p => (p, p)
   | .phoneSip u ps =>
-    let tel := "tel:" ++ u ++ String.join (ps.map fun p => ";" ++ p.name)
+    let tel := "tel:" ++ u ++
+      String.join (ps.map fun p => ";" ++ p.name ++ (p.value.map ("=" ++ ·)).getD "")
     (tel, tel)
   | .gruu i => (ruri, i)
   | .other u => (u, u)
+
+#guard (lookupTarget "" (.phoneSip "+15551234" [pv "cic" "0110", flag "npdi"])).1 ==
+  "tel:+15551234;cic=0110;npdi"
 
 /-- A PSI subdomain match resolves the AS by DNS without HSS query. -/
 def psiResolution (domains : List String) (dns : String → String) (domain : String) :
@@ -313,16 +317,16 @@ theorem npRewrite_npdi (p : List Param) (r : Option String) (h : p.any (·.name 
 structure Interconnect where
   needed : Bool
   ibcf : String
-  hideTopology : Bool
   iotl : Bool
   deriving DecidableEq, Repr
 
 /-- Routing of a translated request, through an IBCF with "iotl=homeA-homeB" when
 interconnect functionalities are required. -/
+@[req "REQ-24229-5.3.2.1-044" "REQ-24229-5.3.2.1-045"]
 def routeTranslated (i : Interconnect) (uri : String) (m : Msg) : Msg × String :=
   if i.needed then
     let uri := if i.iotl then uri ++ ";iotl=homeA-homeB" else uri
-    (if i.hideTopology then routeTo i.ibcf m else m, uri)
+    (routeTo i.ibcf m, uri)
   else (m, uri)
 
 /-- Overlap INVITE requests of a call go to the same next hop. -/
@@ -398,14 +402,16 @@ def originatingResponseVector (receivedOrig : Option String) (network : String) 
 def icscfNotFound (queryFailed : Bool) : Option Nat := if queryFailed then some 404 else none
 
 /-- Restoration: a new S-CSCF not yet tried, until the SIP transaction timer expires. -/
-@[req "REQ-24229-5.3.2.2-003" "REQ-24229-5.3.2.2-006" "REQ-24229-5.3.2.2-004"]
-def reselectTerminating (timerRunning supported : Bool) (cs : List ScscfCandidate)
+@[req "REQ-24229-5.3.2.2-003" "REQ-24229-5.3.2.2-006" "REQ-24229-5.3.2.2-004"
+  "REQ-24229-5.3.2.2-007"]
+def reselectTerminating (timerRunning assigned supported : Bool) (cs : List ScscfCandidate)
     (mandatory optional tried : List String) : Option String :=
-  if timerRunning && supported then
+  if timerRunning && (!assigned || supported) then
     (selectScscf cs mandatory optional tried).map fun c => reselectionUri c.uri
   else none
 
-theorem reselect_stops (s : Bool) (cs m o t) : reselectTerminating false s cs m o t = none := rfl
+theorem reselect_stops (a s : Bool) (cs m o t) :
+    reselectTerminating false a s cs m o t = none := rfl
 
 /-- CANCEL during a pending Cx query: 200 to the CANCEL, 487 to the request. -/
 @[req "REQ-24229-5.3.2.2-009" "REQ-24229-5.3.2.2-010"]
