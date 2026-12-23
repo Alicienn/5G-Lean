@@ -700,7 +700,7 @@ def ueStoreSequences (_old : List (Nat × ScpacList)) (received : List (Nat × L
     List (Nat × ScpacList) :=
   received.map fun (sn, values) => (sn, ⟨values⟩)
 
-@[req "REQ-33501-6.10.2.4.2-003" "REQ-33501-6.10.2.4.2-004" "REQ-33501-6.10.2.4.2-009"]
+@[req "REQ-33501-6.10.2.4.2-004" "REQ-33501-6.10.2.4.2-009"]
 theorem ue_stores_new_sequences (old : List (Nat × ScpacList))
     (received : List (Nat × List Nat)) (sn : Nat) (values : List Nat)
     (h : (sn, values) ∈ received) :
@@ -713,6 +713,19 @@ those it held. -/
 @[req "REQ-33501-6.10.2.4.2-006" "REQ-33501-6.10.2.4.2-007" "REQ-33501-6.10.2.4.2-010"]
 def configureCandidate (kgnbKey : Octets) (values : List Nat) (_old : List (Nat × Octets)) :
     List (Nat × Octets) := values.map fun v => (v, deriveKsn kgnbKey v)
+
+/-- What the MN sends for selective activation: each candidate SN's sequence of counter
+values goes to the UE, and the same values with their K_SN go to that SN. -/
+structure ScpacProvision where
+  toUe : List (Nat × List Nat)
+  toSns : List (Nat × List (Nat × Octets))
+  deriving Repr
+
+@[req "REQ-33501-6.10.2.4.2-003"]
+def mnProvideSequences (kgnbKey : Octets) (sequences : List (Nat × List Nat)) :
+    ScpacProvision :=
+  { toUe := sequences
+    toSns := sequences.map fun (sn, values) => (sn, configureCandidate kgnbKey values []) }
 
 /-- The RRC Reconfiguration Complete of the UE names the counter value it used. -/
 structure ScpacComplete where
@@ -745,13 +758,14 @@ theorem ue_access_uses_first_value (node : SnNode) (k : Octets) (v : Nat) (rest 
 
 /-- The SN compares the counter value the UE reports with that of the K_SN it used, and
 deletes the pair only when they match. -/
+@[req "REQ-33501-6.10.2.4.3-007" "REQ-33501-6.10.2.4.4-009"]
 def snCheckCounter (stored : List (Nat × Octets)) (reported : SnReconfigurationComplete) :
     Option (Octets × List (Nat × Octets)) :=
   match stored with
   | (v, k) :: rest => if v = reported.snCounter then some (k, rest) else none
   | [] => none
 
-@[req "REQ-33501-6.10.2.4.3-007" "REQ-33501-6.10.2.4.4-009" "REQ-33501-6.10.2.4.4-010"]
+@[req "REQ-33501-6.10.2.4.4-010"]
 theorem sn_deletes_only_matching (s : List (Nat × Octets)) (m : SnReconfigurationComplete)
     (k : Octets) (rest : List (Nat × Octets)) (h : snCheckCounter s m = some (k, rest)) :
     s = (m.snCounter, k) :: rest := by
@@ -766,18 +780,40 @@ theorem sn_deletes_only_matching (s : List (Nat × Octets)) (m : SnReconfigurati
 
 /-- An SN that protects already at the Random Access request takes the first unused K_SN it
 stored and derives the UP keys. -/
+@[req "REQ-33501-6.10.2.4.4-008"]
 def snOnRandomAccess (node : SnNode) (stored : List (Nat × Octets)) (enc int : UInt8) :
     Option (Octets × Octets) :=
   stored.head?.map fun x => ((snKeys node x.2 enc int).upEnc, (snKeys node x.2 enc int).upInt)
 
-/-- The UP keys that the SN derives at Random Access are those of the UE, which used the
-first value of the same list. -/
-@[req "REQ-33501-6.10.2.4.4-008" "REQ-33501-6.10.2.4.3-006" "REQ-33501-6.10.2.4.4-005"]
-theorem random_access_keys_agree (node : SnNode) (k : Octets) (v : Nat) (rest : List Nat)
+/-- The UE and the SN derive the UP keys from the K_SN of the first value of the list. -/
+@[req "REQ-33501-6.10.2.4.3-006"]
+theorem up_keys_from_ksn (node : SnNode) (k : Octets) (v : Nat) (rest : List Nat)
     (old : List (Nat × Octets)) (e i : UInt8) :
+    let keys := snKeys node (deriveKsn k v) e i
     snOnRandomAccess node (configureCandidate k (v :: rest) old) e i =
-      (ueAccessTarget node k ⟨v :: rest⟩ e i).map fun x => (x.2.1.upEnc, x.2.1.upInt) :=
-  rfl
+        some (keys.upEnc, keys.upInt) ∧
+      (ueAccessTarget node k ⟨v :: rest⟩ e i).map (fun x => (x.2.1.upEnc, x.2.1.upInt)) =
+        some (keys.upEnc, keys.upInt) :=
+  ⟨rfl, rfl⟩
+
+/-- The UE executes a candidate configuration: it applies the reconfiguration it stored for
+that SN with the first unused counter value. -/
+def ueExecuteCandidate (node : SnNode) (kgnbKey : Octets) (stored : MrDcReconfiguration)
+    (l : ScpacList) (u : UeSn) : Option (ScpacComplete × UeSn × ScpacList) :=
+  l.select.map fun (v, l') =>
+    (⟨v⟩, ueApplyReconfiguration node kgnbKey u true { stored with snCounter := some v }, l')
+
+/-- On executing a candidate configuration the UE computes the UP keys and activates the
+protection of the DRBs as indicated for them. -/
+@[req "REQ-33501-6.10.2.4.4-005"]
+theorem scpac_ue_activates_as_indicated (node : SnNode) (k : Octets) (counter : Option Nat)
+    (ack : SnAck) (v : Nat) (rest : List Nat) (u : UeSn) :
+    ∃ u', ueExecuteCandidate node k (mnReconfiguration counter ack) ⟨v :: rest⟩ u =
+        some (⟨v⟩, u', ⟨rest⟩) ∧
+      u'.keys = some (snKeys node (deriveKsn k v) (UInt8.ofNat ack.algs.ciphering.val)
+        (UInt8.ofNat ack.algs.integrity.val)) ∧
+      u'.indications = ack.indications :=
+  ⟨_, rfl, rfl, rfl⟩
 
 /-- Without the SN Reconfiguration Complete the SN terminates the connection. -/
 def snOnSupervisionExpiry (received : Option SnReconfigurationComplete) (s : SnContext) :
@@ -800,14 +836,18 @@ theorem sn_protects_from_access (a r c : Bool) (h : a = true ∨ r = true ∨ c 
   rcases h with h | h | h <;> simp [snProtectionActive, h]
 
 /-- A single counter value for an ordinary conditional PSCell change: above every value
-handed out under this K_gNB, and passed over by every later list. -/
+handed out under this K_gNB, and passed over by every later list. The MN may
+configure it beside pre-configured lists, which it leaves unchanged. -/
+@[req "REQ-33501-6.10.2.4.4-012"]
 def MnKeys.single (m : MnKeys) (v : Nat) : Option MnKeys :=
   if m.counter.next ≤ v ∧ v < 2 ^ 16 then some { m with counter := ⟨v + 1⟩ } else none
 
-@[req "REQ-33501-6.10.2.4.4-012" "REQ-33501-6.10.2.4.4-013"]
-theorem single_value_unique (m m' : MnKeys) (v k : Nat) (c : SnCounter) (l : List Nat)
-    (h : m.single v = some m') (h' : m'.counter.takeMany k = some (l, c)) :
-    m.counter.next ≤ v ∧ v ∉ l := by
+/-- The single value is at or above the counter, so above every value handed out before,
+and no list taken at any later state of the counter contains it. -/
+@[req "REQ-33501-6.10.2.4.4-013"]
+theorem single_value_unique (m m' : MnKeys) (v k : Nat) (later c : SnCounter) (l : List Nat)
+    (h : m.single v = some m') (hl : m'.counter.next ≤ later.next)
+    (h' : later.takeMany k = some (l, c)) : m.counter.next ≤ v ∧ v ∉ l := by
   unfold MnKeys.single at h
   split at h
   · rename_i hv
@@ -817,6 +857,7 @@ theorem single_value_unique (m m' : MnKeys) (v k : Nat) (c : SnCounter) (l : Lis
     split at h' <;> simp at h'
     obtain ⟨rfl, _⟩ := h'
     obtain ⟨a, _, ha⟩ := List.mem_map.mp hm
+    simp only at hl
     omega
   · cases h
 
