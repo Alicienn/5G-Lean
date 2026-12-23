@@ -230,6 +230,8 @@ import FiveGLean.TS38331.Sib1Use
 import FiveGLean.TS38331.LtmSwitch
 import FiveGLean.TS38331.RlfReport
 import FiveGLean.TS38331.OtherConfigRest
+import FiveGLean.TS38331.MeasTriggerRest
+import FiveGLean.TS38331.LoggingRest
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
