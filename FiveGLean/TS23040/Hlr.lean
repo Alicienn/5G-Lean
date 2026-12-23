@@ -195,13 +195,27 @@ the SC is told so; it must then retransmit periodically. -/
 def canStore (supported : Bool) (capacity : Nat) (mwd : List ScAddr) (sc : ScAddr) : Bool :=
   supported && (sc ∈ mwd || mwd.length < capacity)
 
-/-- When the SC address is stored, the SC gets an Alert-SC once the mobile is active. -/
+/-- When the SC address is stored after a failure to reach the mobile, the SC gets an
+Alert-SC once the mobile has resumed operation. -/
+@[req "REQ-23040-3.2.7-001" "REQ-23040-3.2.7-003"]
 theorem alert_when_stored (m : Mwi) (v w : Via) (sc : ScAddr) (h : m.mcef = false) :
     sc ∈ ((m.failAbsent v sc none).recovered w).alerted := by
   have h1 : (m.failAbsent v sc none).mcef = false := by cases v <;> exact h
   have h2 : (m.failAbsent v sc none).mwd = Mwi.addSc m.mwd sc := by cases v <;> rfl
   rw [(Mwi.recovered_alerts _ w h1).1, h2]
   exact Mwi.mem_addSc _ _
+
+/-- When the delivery failed because the memory of the mobile was full, the SC gets an
+Alert-SC once memory is newly available. -/
+@[req "REQ-23040-3.2.7-002"]
+theorem alert_when_memory_free (m : Mwi) (v w : Via) (sc : ScAddr) :
+    sc ∈ ((m.failMemory v sc).memoryAvailable w).alerted := by
+  have h : sc ∈ Mwi.addSc m.mwd sc := Mwi.mem_addSc m.mwd sc
+  have he : (Mwi.addSc m.mwd sc).isEmpty = false := by
+    cases hl : Mwi.addSc m.mwd sc with
+    | nil => rw [hl] at h; cases h
+    | cons a t => rfl
+  cases v <;> simpa [Mwi.failMemory, Mwi.memoryAvailable, Mwi.setPath, he] using h
 
 /-! ## Priority (clause 3.2.5) -/
 
