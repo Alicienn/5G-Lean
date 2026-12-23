@@ -35,7 +35,7 @@ def pascalRow : Nat → List Nat
 def comb (x y : Nat) : Nat := (pascalRow x).getD y 0
 
 /-- Table 5.2.2.2.3-1: rows `x = 0..15`, columns `y = 1..4`. -/
-@[req "REQ-38214-5.2.2.2.3-013" "REQ-38214-5.2.2.2.3-024"]
+@[req "REQ-38214-5.2.2.2.3-017" "REQ-38214-5.2.2.2.3-028"]
 def combTable1 : List (List Nat) :=
   [[0, 0, 0, 0],
    [1, 0, 0, 0],
@@ -55,7 +55,7 @@ def combTable1 : List (List Nat) :=
    [15, 105, 455, 1365]]
 
 /-- Table 5.2.2.2.5-4: rows `x = 0..17`, columns `y = 1..9`. -/
-@[req "REQ-38214-5.2.2.2.5-087"]
+@[req "REQ-38214-5.2.2.2.5-224" "REQ-38214-5.2.2.2.5-238"]
 def combTable4 : List (List Nat) :=
   [[0, 0, 0, 0, 0, 0, 0, 0, 0],
    [1, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -95,14 +95,15 @@ def largestX (lo hi y r : Nat) : Nat :=
 
 /-- The algorithm of clause 5.2.2.2.3: the `L` increasing indices
 `n⁽ⁱ⁾ ∈ {0,…,N-1}` selected by the index `idx ∈ {0,…,C(N,L)-1}`. -/
-@[req "REQ-38214-5.2.2.2.3-014" "REQ-38214-5.2.2.2.3-015" "REQ-38214-5.2.2.2.3-016"]
+@[req "REQ-38214-5.2.2.2.3-018" "REQ-38214-5.2.2.2.3-019"
+  "REQ-38214-5.2.2.2.3-020" "REQ-38214-5.2.2.2.3-021"]
 def combDecode (N L idx : Nat) : List Nat :=
   ((List.range L).foldl (fun (acc : List Nat × Nat) i =>
       let x := largestX (L - 1 - i) (N - 1 - i) (L - i) (idx - acc.2)
       (acc.1 ++ [N - 1 - x], acc.2 + comb x (L - i))) ([], 0)).1
 
 /-- `i₁,₂ = Σᵢ C(N-1-n⁽ⁱ⁾, L-i)` for increasing `n⁽⁰⁾ < … < n⁽ᴸ⁻¹⁾`. -/
-@[req "REQ-38214-5.2.2.2.3-017" "REQ-38214-5.2.2.2.3-018" "REQ-38214-5.2.2.2.3-019"]
+@[req "REQ-38214-5.2.2.2.3-017" "REQ-38214-5.2.2.2.3-022" "REQ-38214-5.2.2.2.3-023"]
 def combEncode (N L : Nat) (ns : List Nat) : Nat :=
   (((List.range L).zip ns).map fun (i, n) => comb (N - 1 - n) (L - i)).sum
 
@@ -133,8 +134,8 @@ theorem combDecode_encode_typeII :
 /-- Number of values of `i₁,₂` and whether it is reported (clause 5.2.2.2.3):
 not reported for `(N₁,N₂) = (2,1)`, and for `(4,1)` or `(2,2)` with `L = 4`,
 where `C(N₁N₂, L) = 1`. -/
-@[req "REQ-38214-5.2.2.2.3-020" "REQ-38214-5.2.2.2.3-021" "REQ-38214-5.2.2.2.3-022"
-  "REQ-38214-5.2.2.2.3-023"]
+@[req "REQ-38214-5.2.2.2.3-024" "REQ-38214-5.2.2.2.3-025"
+  "REQ-38214-5.2.2.2.3-026" "REQ-38214-5.2.2.2.3-027"]
 def i12Count (p : Panel) (L : Nat) : Nat := comb (p.n1 * p.n2) L
 
 theorem i12_not_reported : i12Count ⟨2, 1, 4, 1⟩ 2 = 1 ∧ i12Count ⟨4, 1, 4, 1⟩ 4 = 1 ∧
@@ -179,35 +180,34 @@ def TypeIIParams.valid (t : TypeIIParams) : Bool :=
 def typeIIMaxRank : Nat := 2
 
 /-- Length of `typeII-RI-Restriction`. -/
-@[req "REQ-38214-5.2.2.2.3-070" "REQ-38214-5.2.2.2.3-071"]
+@[req "REQ-38214-5.2.2.2.3-061" "REQ-38214-5.2.2.2.3-062"]
 def typeIIRiRestrictionBits : Nat := 2
 
 /-- Table 5.2.2.2.3-4: `K⁽²⁾` for `subbandAmplitude = true`. -/
-@[req "REQ-38214-5.2.2.2.3-055" "REQ-38214-5.2.2.2.3-061" "REQ-38214-5.2.2.2.3-062"
-  "REQ-38214-5.2.2.2.3-063"]
+@[req "REQ-38214-5.2.2.2.3-048" "REQ-38214-5.2.2.2.3-049"]
 def typeIIK2 (L : Nat) : Option Nat :=
   if L = 2 || L = 3 then some 4 else if L = 4 then some 6 else none
 
 /-- Table 5.2.2.2.3-2, rows `k⁽¹⁾ ∈ {0,…,3}`. -/
-@[req "REQ-38214-5.2.2.2.3-032" "REQ-38214-5.2.2.2.3-033" "REQ-38214-5.2.2.2.3-034"
-  "REQ-38214-5.2.2.2.3-035"]
+@[req "REQ-38214-5.2.2.2.3-032" "REQ-38214-5.2.2.2.3-033"
+  "REQ-38214-5.2.2.2.3-034" "REQ-38214-5.2.2.2.3-035"]
 def typeIIAmp1SqLow (k : Nat) : Option (Nat × Nat) :=
   if k = 0 then some (0, 1) else if k ≤ 3 then some (1, 2 ^ (7 - k)) else none
 
 /-- Table 5.2.2.2.3-2, rows `k⁽¹⁾ ∈ {4,…,7}`. -/
-@[req "REQ-38214-5.2.2.2.3-036" "REQ-38214-5.2.2.2.3-037" "REQ-38214-5.2.2.2.3-038"
-  "REQ-38214-5.2.2.2.3-039"]
+@[req "REQ-38214-5.2.2.2.3-032" "REQ-38214-5.2.2.2.3-035"]
 def typeIIAmp1SqHigh (k : Nat) : Option (Nat × Nat) :=
   if 4 ≤ k && k ≤ 7 then some (1, 2 ^ (7 - k)) else none
 
 /-- Table 5.2.2.2.3-2: squared amplitude `(p⁽¹⁾)²` as `(numerator, denominator)`
 for the wideband amplitude indicator `k⁽¹⁾ ∈ {0,…,7}`: `0`, then `2^(k-7)`. -/
-@[req "REQ-38214-5.2.2.2.3-026"]
+@[req "REQ-38214-5.2.2.2.3-030" "REQ-38214-5.2.2.2.3-032"
+  "REQ-38214-5.2.2.2.3-033" "REQ-38214-5.2.2.2.3-035"]
 def typeIIAmp1Sq (k : Nat) : Option (Nat × Nat) :=
   (typeIIAmp1SqLow k).or (typeIIAmp1SqHigh k)
 
 /-- Table 5.2.2.2.3-3: squared amplitude `(p⁽²⁾)²` for `k⁽²⁾ ∈ {0,1}`. -/
-@[req "REQ-38214-5.2.2.2.3-040" "REQ-38214-5.2.2.2.3-041" "REQ-38214-5.2.2.2.3-042"]
+@[req "REQ-38214-5.2.2.2.3-032" "REQ-38214-5.2.2.2.3-036"]
 def typeIIAmp2Sq (k : Nat) : Option (Nat × Nat) :=
   if k = 0 then some (1, 2) else if k = 1 then some (1, 1) else none
 
@@ -217,32 +217,32 @@ def numNonzero (ks : List Nat) : Nat := (ks.filter (0 < ·)).length
 /-- Wideband PMI bits `i₁` of Type II for `υ` layers: `q₁`, `q₂`, `i₁,₂`, the
 strongest coefficient `i₁,₃,l` (`2L` values) and the `2L-1` wideband amplitudes
 `i₁,₄,l` (3 bits each; the strongest is not reported). -/
-@[req "REQ-38214-5.2.2.2.3-010" "REQ-38214-5.2.2.2.3-025" "REQ-38214-5.2.2.2.3-046"
-  "REQ-38214-5.2.2.2.3-047"]
+@[req "REQ-38214-5.2.2.2.3-010" "REQ-38214-5.2.2.2.3-029"
+  "REQ-38214-5.2.2.2.3-030" "REQ-38214-5.2.2.2.3-031"]
 def typeIIWidebandBits (t : TypeIIParams) (v : Nat) : Nat :=
   ceilLog2 t.panel.o1 + ceilLog2 t.panel.o2 + ceilLog2 (i12Count t.panel t.L) +
   v * (ceilLog2 (2 * t.L) + (2 * t.L - 1) * 3)
 
 /-- `subbandAmplitude = false`: one `log₂ N_PSK`-bit phase per non-zero
 coefficient other than the strongest. -/
-@[req "REQ-38214-5.2.2.2.3-050" "REQ-38214-5.2.2.2.3-051" "REQ-38214-5.2.2.2.3-052"]
+@[req "REQ-38214-5.2.2.2.3-044" "REQ-38214-5.2.2.2.3-045" "REQ-38214-5.2.2.2.3-046"]
 def typeIILayerSubbandBitsNoAmp (t : TypeIIParams) (M : Nat) : Nat :=
   (M - 1) * ceilLog2 t.nPsk
 
 /-- `subbandAmplitude = true`: the `min(M, K⁽²⁾) - 1` strongest coefficients
 (excluding the strongest one) carry a 1-bit amplitude and an `N_PSK` phase. -/
-@[req "REQ-38214-5.2.2.2.3-054" "REQ-38214-5.2.2.2.3-056"]
+@[req "REQ-38214-5.2.2.2.3-047" "REQ-38214-5.2.2.2.3-048" "REQ-38214-5.2.2.2.3-050"]
 def typeIIStrongBits (t : TypeIIParams) (M : Nat) : Nat :=
   (min M ((typeIIK2 t.L).getD 0) - 1) * (1 + ceilLog2 t.nPsk)
 
 /-- `subbandAmplitude = true`: the remaining `M - min(M, K⁽²⁾)` non-zero
 coefficients (the weakest ones) carry a QPSK phase (2 bits). -/
-@[req "REQ-38214-5.2.2.2.3-057" "REQ-38214-5.2.2.2.3-058"]
+@[req "REQ-38214-5.2.2.2.3-051" "REQ-38214-5.2.2.2.3-052"]
 def typeIIWeakBits (t : TypeIIParams) (M : Nat) : Nat :=
   (M - min M ((typeIIK2 t.L).getD 0)) * 2
 
 /-- `subbandAmplitude = true` case of the subband bits. -/
-@[req "REQ-38214-5.2.2.2.3-053"]
+@[req "REQ-38214-5.2.2.2.3-047" "REQ-38214-5.2.2.2.3-053"]
 def typeIILayerSubbandBitsAmp (t : TypeIIParams) (M : Nat) : Nat :=
   typeIIStrongBits t M + typeIIWeakBits t M
 
@@ -252,7 +252,8 @@ amplitudes (including the strongest coefficient). With
 other than the strongest. With `true`: the `min(M, K⁽²⁾) - 1` strongest
 coefficients carry a 1-bit amplitude and an `N_PSK` phase, the remaining
 `M - min(M, K⁽²⁾)` non-zero ones a QPSK phase (2 bits). -/
-@[req "REQ-38214-5.2.2.2.3-045" "REQ-38214-5.2.2.2.3-049"]
+@[req "REQ-38214-5.2.2.2.3-042" "REQ-38214-5.2.2.2.3-043"
+  "REQ-38214-5.2.2.2.3-044" "REQ-38214-5.2.2.2.3-047"]
 def typeIILayerSubbandBits (t : TypeIIParams) (M : Nat) : Nat :=
   if t.subbandAmp then typeIILayerSubbandBitsAmp t M else typeIILayerSubbandBitsNoAmp t M
 
@@ -291,8 +292,7 @@ structure EParams where
   deriving DecidableEq, Repr
 
 /-- Table 5.2.2.2.5-1, rows `paramCombination-r16 ∈ {1,…,4}`. -/
-@[req "REQ-38214-5.2.2.2.5-024" "REQ-38214-5.2.2.2.5-025" "REQ-38214-5.2.2.2.5-026"
-  "REQ-38214-5.2.2.2.5-027"]
+@[req "REQ-38214-5.2.2.2.5-005"]
 def paramCombR16Low : Nat → Option EParams
   | 1 => some ⟨2, (1, 4), some (1, 8), (1, 4)⟩
   | 2 => some ⟨2, (1, 4), some (1, 8), (1, 2)⟩
@@ -301,8 +301,7 @@ def paramCombR16Low : Nat → Option EParams
   | _ => none
 
 /-- Table 5.2.2.2.5-1, rows `paramCombination-r16 ∈ {5,…,8}`. -/
-@[req "REQ-38214-5.2.2.2.5-028" "REQ-38214-5.2.2.2.5-029" "REQ-38214-5.2.2.2.5-030"
-  "REQ-38214-5.2.2.2.5-031"]
+@[req "REQ-38214-5.2.2.2.5-005"]
 def paramCombR16High : Nat → Option EParams
   | 5 => some ⟨4, (1, 4), some (1, 4), (3, 4)⟩
   | 6 => some ⟨4, (1, 2), some (1, 4), (1, 2)⟩
@@ -337,7 +336,7 @@ def paramCombAllowed (ports k R : Nat) (rankAbove2Allowed : Bool) : Bool :=
 def validR (R : Nat) : Bool := R = 1 || R = 2
 
 /-- `M_υ = ⌈p_υ N₃ / R⌉`. -/
-@[req "REQ-38214-5.2.2.2.5-035" "REQ-38214-5.2.2.2.5-037"]
+@[req "REQ-38214-5.2.2.2.5-005" "REQ-38214-5.2.2.2.5-012" "REQ-38214-5.2.2.2.5-154"]
 def eMv (p : Nat × Nat) (N3 R : Nat) : Nat := ceilDiv (p.1 * N3) (p.2 * R)
 
 /-- `p_υ` for rank `υ` (`none` for ranks above 2 in rows 7 and 8, and above 4). -/
@@ -345,13 +344,14 @@ def EParams.pv (e : EParams) (v : Nat) : Option (Nat × Nat) :=
   if v = 1 || v = 2 then some e.p12 else if v = 3 || v = 4 then e.p34 else none
 
 /-- `K₀ = ⌈β · 2L · M₁⌉`. -/
-@[req "REQ-38214-5.2.2.2.5-043" "REQ-38214-5.2.2.2.5-044" "REQ-38214-5.2.2.2.5-045"]
+@[req "REQ-38214-5.2.2.2.5-005" "REQ-38214-5.2.2.2.5-206" "REQ-38214-5.2.2.2.5-207"]
 def eK0 (e : EParams) (N3 R : Nat) : Nat :=
   ceilDiv (e.beta.1 * (2 * e.L * eMv e.p12 N3 R)) e.beta.2
 
 /-- Number of values of `i₁,₆,l` (clause 5.2.2.2.5): `C(N₃-1, M-1)` for
 `N₃ ≤ 19`, else `C(2M-1, M-1)`. -/
-@[req "REQ-38214-5.2.2.2.5-038"]
+@[req "REQ-38214-5.2.2.2.5-239" "REQ-38214-5.2.2.2.5-241"
+  "REQ-38214-5.2.2.2.5-242" "REQ-38214-5.2.2.2.5-254"]
 def eI16Count (N3 M : Nat) : Nat := if N3 ≤ 19 then comb (N3 - 1) (M - 1) else comb (2 * M - 1) (M - 1)
 
 /-- Number of values of `i₁,₅` (`2M` for `N₃ > 19`, else not reported). -/
@@ -360,13 +360,14 @@ def eI15Count (N3 M : Nat) : Nat := if 19 < N3 then 2 * M else 1
 /-- Selection of the `M-1` non-zero DFT indices `n₃⁽ᶠ⁾` (`n₃⁽⁰⁾ = 0`) from
 `i₁,₆,l` for `N₃ ≤ 19`: the algorithm of clause 5.2.2.2.3 with `N₃-1` and `M-1`,
 shifted by one. -/
-@[req "REQ-38214-5.2.2.2.5-077" "REQ-38214-5.2.2.2.5-078"]
+@[req "REQ-38214-5.2.2.2.5-220" "REQ-38214-5.2.2.2.5-221"
+  "REQ-38214-5.2.2.2.5-224" "REQ-38214-5.2.2.2.5-225"]
 def n3Decode (N3 M idx : Nat) : List Nat :=
   0 :: (combDecode (N3 - 1) (M - 1) idx).map (· + 1)
 
 /-- Same for `N₃ > 19` with `M_initial ∈ {-2M+1,…,0}` (from `i₁,₅`). -/
-@[req "REQ-38214-5.2.2.2.5-083" "REQ-38214-5.2.2.2.5-084" "REQ-38214-5.2.2.2.5-085"
-  "REQ-38214-5.2.2.2.5-086"]
+@[req "REQ-38214-5.2.2.2.5-219" "REQ-38214-5.2.2.2.5-221"
+  "REQ-38214-5.2.2.2.5-243" "REQ-38214-5.2.2.2.5-248"]
 def n3DecodeLarge (N3 M idx : Nat) (minit : Int) : List Nat :=
   0 :: (combDecode (2 * M - 1) (M - 1) idx).map fun (n0 : Nat) =>
     let n : Nat := n0 + 1
@@ -379,19 +380,17 @@ def minitOf (M i15 : Nat) : Int := if i15 = 0 then 0 else (i15 : Int) - 2 * M
 
 /-- Table 5.2.2.2.5-2: `(p⁽¹⁾)⁴ = 2^(k-15)` for `k ∈ {1,…,15}`; `k = 0` is
 reserved. Returned as `(1, 2^(15-k))`. -/
-@[req "REQ-38214-5.2.2.2.5-047" "REQ-38214-5.2.2.2.5-056" "REQ-38214-5.2.2.2.5-057"]
+@[req "REQ-38214-5.2.2.2.5-155" "REQ-38214-5.2.2.2.5-176" "REQ-38214-5.2.2.2.5-179"]
 def eAmp1Pow4 (k : Nat) : Option (Nat × Nat) :=
   if 1 ≤ k && k ≤ 15 then some (1, 2 ^ (15 - k)) else none
 
 /-- Table 5.2.2.2.5-3, rows `k⁽²⁾ ∈ {0,…,3}`: `(p⁽²⁾)² = 2^(k-7)`. -/
-@[req "REQ-38214-5.2.2.2.5-067" "REQ-38214-5.2.2.2.5-068" "REQ-38214-5.2.2.2.5-069"
-  "REQ-38214-5.2.2.2.5-070"]
+@[req "REQ-38214-5.2.2.2.5-155" "REQ-38214-5.2.2.2.5-208" "REQ-38214-5.2.2.2.5-210"]
 def eAmp2SqLow (k : Nat) : Option (Nat × Nat) :=
   if k ≤ 3 then some (1, 2 ^ (7 - k)) else none
 
 /-- Table 5.2.2.2.5-3, rows `k⁽²⁾ ∈ {4,…,7}`: `(p⁽²⁾)² = 2^(k-7)`. -/
-@[req "REQ-38214-5.2.2.2.5-071" "REQ-38214-5.2.2.2.5-072" "REQ-38214-5.2.2.2.5-073"
-  "REQ-38214-5.2.2.2.5-074"]
+@[req "REQ-38214-5.2.2.2.5-155" "REQ-38214-5.2.2.2.5-208"]
 def eAmp2SqHigh (k : Nat) : Option (Nat × Nat) :=
   if 4 ≤ k && k ≤ 7 then some (1, 2 ^ (7 - k)) else none
 
@@ -400,39 +399,39 @@ def eAmp2Sq (k : Nat) : Option (Nat × Nat) := (eAmp2SqLow k).or (eAmp2SqHigh k)
 
 /-- Number of non-zero coefficients: each layer has at least its strongest
 coefficient and at most `K₀`; all layers together at most `2 K₀`. -/
-@[req "REQ-38214-5.2.2.2.5-045"]
+@[req "REQ-38214-5.2.2.2.5-170" "REQ-38214-5.2.2.2.5-206" "REQ-38214-5.2.2.2.5-207"]
 def knzValid (K0 : Nat) (perLayer : List Nat) : Bool :=
   perLayer.all (fun k => 1 ≤ k && k ≤ K0) && perLayer.sum ≤ 2 * K0
 
 /-- One 4-bit amplitude indicator `k⁽¹⁾` per layer. -/
-@[req "REQ-38214-5.2.2.2.5-061"]
+@[req "REQ-38214-5.2.2.2.5-200" "REQ-38214-5.2.2.2.5-203"]
 def eI2BitsK1 (v : Nat) : Nat := 4 * v
 
 /-- For each of the `K^NZ - υ` non-zero coefficients other than the strongest of
 each layer, a 3-bit amplitude `k⁽²⁾` and a 4-bit phase `c`; the indicators are
 not reported for the strongest coefficient, and only for non-zero coefficients. -/
-@[req "REQ-38214-5.2.2.2.5-041" "REQ-38214-5.2.2.2.5-060" "REQ-38214-5.2.2.2.5-062"
-  "REQ-38214-5.2.2.2.5-063"]
+@[req "REQ-38214-5.2.2.2.5-204" "REQ-38214-5.2.2.2.5-205"
+  "REQ-38214-5.2.2.2.5-206" "REQ-38214-5.2.2.2.5-207"]
 def eI2BitsOthers (v Knz : Nat) : Nat := 7 * (Knz - v)
 
 /-- Bits of the subband part `i₂`: per layer one 4-bit `k⁽¹⁾`, and for each of the
 `K^NZ - υ` other non-zero coefficients a 3-bit amplitude `k⁽²⁾` and a 4-bit phase
 `c`. -/
-@[req "REQ-38214-5.2.2.2.5-039" "REQ-38214-5.2.2.2.5-058"]
+@[req "REQ-38214-5.2.2.2.5-200" "REQ-38214-5.2.2.2.5-201"]
 def eI2Bits (v Knz : Nat) : Nat := eI2BitsK1 v + eI2BitsOthers v Knz
 
 /-- Wideband and bitmap bits `i₁` of the enhanced Type II codebook for `υ`
 layers: `q₁`, `q₂`, `i₁,₂`, `i₁,₅`, and per layer `i₁,₆,l`, the `2LM` bit bitmap
 `i₁,₇,l` and (for `υ > 1`) the strongest coefficient `i₁,₈,l` (`2L` values). -/
-@[req "REQ-38214-5.2.2.2.5-038" "REQ-38214-5.2.2.2.5-044" "REQ-38214-5.2.2.2.5-054"
-  "REQ-38214-5.2.2.2.5-055"]
+@[req "REQ-38214-5.2.2.2.5-170" "REQ-38214-5.2.2.2.5-218"
+  "REQ-38214-5.2.2.2.5-219" "REQ-38214-5.2.2.2.5-240"]
 def eI1Bits (p : Panel) (L N3 M v : Nat) : Nat :=
   ceilLog2 p.o1 + ceilLog2 p.o2 + ceilLog2 (comb (p.n1 * p.n2) L) +
   ceilLog2 (eI15Count N3 M) +
   v * (ceilLog2 (eI16Count N3 M) + 2 * L * M + (if 1 < v then ceilLog2 (2 * L) else 0))
 
 /-- Length of `typeII-RI-Restriction-r16`. -/
-@[req "REQ-38214-5.2.2.2.5-105" "REQ-38214-5.2.2.2.5-106"]
+@[req "REQ-38214-5.2.2.2.5-277" "REQ-38214-5.2.2.2.5-278"]
 def eRiRestrictionBits : Nat := 4
 
 theorem eMv_ge (p : Nat × Nat) (N3 R : Nat) (hp : 0 < p.2) (hR : 0 < R) :

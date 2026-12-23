@@ -114,4 +114,27 @@ node. -/
 def scgFailureRootCause (m : ScgFailureTransfer) : Option Nat × Option Nat :=
   (m.sourceCell, m.failedCell)
 
+/-! ## IEs ignored on reception -/
+
+/-- The PDCP SN lengths that the SgNB modification messages can carry. -/
+structure SnLengths where
+  uplink : Option Nat
+  downlink : Option Nat
+  deriving DecidableEq, Repr
+
+/-- What the en-gNB keeps of the PDCP SN lengths it receives: nothing. -/
+@[req "REQ-36423-9.1.4.5-007" "REQ-36423-9.1.4.5-008" "REQ-36423-9.1.4.9-001"
+  "REQ-36423-9.1.4.9-002"]
+def snLengthsKeptByEnGnb (_received : SnLengths) : SnLengths := ⟨none, none⟩
+
+/-- What the MeNB keeps of the PDCP SN lengths it receives: nothing. -/
+@[req "REQ-36423-9.1.4.6-006" "REQ-36423-9.1.4.6-007" "REQ-36423-9.1.4.8-002"
+  "REQ-36423-9.1.4.8-003"]
+def snLengthsKeptByMenb (_received : SnLengths) : SnLengths := ⟨none, none⟩
+
+/-- Ignored values have no effect on either receiver. -/
+theorem snLengths_ignored (a b : SnLengths) :
+    snLengthsKeptByEnGnb a = snLengthsKeptByEnGnb b ∧
+      snLengthsKeptByMenb a = snLengthsKeptByMenb b := ⟨rfl, rfl⟩
+
 end FiveGLean.TS36423.Ies
