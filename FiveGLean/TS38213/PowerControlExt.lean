@@ -187,7 +187,7 @@ def phType1Actual (p : PuschPower) : Int := p.pcmax - puschFormula p
 /-- Reference PUSCH: `P̃_CMAX` computed with MPR = A-MPR = P-MPR = ΔT_C = 0 (a
 parameter `pcmaxRef`), `P_O` / `α` of set 0, path loss RS 0, the closed loop state
 `f(i, 0)` of adjustment state `l = 0`, and no bandwidth or `Δ_TF` term. -/
-@[req "REQ-38213-7.7.1-029" "REQ-38213-7.7.1-030"]
+@[req "REQ-38213-7.7.1-030"]
 def phType1Reference (pcmaxRef p0 alphaPct pl f : Int) : Int :=
   pcmaxRef - (p0 + alphaPl alphaPct pl + f)
 

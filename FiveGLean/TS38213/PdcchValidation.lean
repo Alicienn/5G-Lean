@@ -48,36 +48,55 @@ activation, an applicable feedback timing. -/
 def preconditions (p : Purpose) (d : ActivationDci) : Bool :=
   d.csRnti && !d.ndi && !d.dfi && d.singleSliv && !(p == .activation && d.inapplicableK1)
 
-/-- The release pattern of the frequency domain resource assignment (Table 10.2-2 and 10.2-4):
-ones for type 1 and the other cases of UL grants, zeros for type 0, dynamic switch and type 2
-with `μ = 1`. -/
+/-- The release pattern of the frequency domain resource assignment (Table 10.2-2 and 10.2-4).
+`uplink` selects the column of the DCI formats 0_0, 0_1 and 0_2: zeros for type 2 with `μ = 1`,
+ones otherwise. The downlink column has zeros for type 0 and dynamic switch and ones for type 1;
+it has no type 2. -/
 @[req "REQ-38213-10.2-049" "REQ-38213-10.2-050" "REQ-38213-10.2-051" "REQ-38213-10.2-052"]
-def fdraRelease (t : Fdra) (b : List Bool) : Bool :=
-  match t with
-  | .type0 | .dynamicSwitch | .type2Mu1 => allZeros b
-  | .type1 => allOnes b
+def fdraRelease (uplink : Bool) (t : Fdra) (b : List Bool) : Bool :=
+  if uplink then
+    match t with
+    | .type2Mu1 => allZeros b
+    | _ => allOnes b
+  else
+    match t with
+    | .type0 | .dynamicSwitch => allZeros b
+    | .type1 => allOnes b
+    | .type2Mu1 => false
+
+/-- The uplink column of Table 10.2-4. -/
+@[req "REQ-38213-10.2-075" "REQ-38213-10.2-076"]
+theorem fdraRelease_uplink (t : Fdra) (b : List Bool) :
+    fdraRelease true t b = if t = .type2Mu1 then allZeros b else allOnes b := by
+  cases t <;> rfl
+
+/-- The downlink column of Table 10.2-4. -/
+@[req "REQ-38213-10.2-077" "REQ-38213-10.2-078"]
+theorem fdraRelease_downlink (b : List Bool) :
+    fdraRelease false .type0 b = allZeros b ∧ fdraRelease false .dynamicSwitch b = allZeros b ∧
+      fdraRelease false .type1 b = allOnes b := ⟨rfl, rfl, rfl⟩
 
 /-- Tables 10.2-1 and 10.2-2: one configuration. The HARQ process number is all zeros; a release
 also needs all-ones MCS and the release pattern of the FDRA. -/
 @[req "REQ-38213-10.2-007"]
-def validSingle (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
+def validSingle (uplink : Bool) (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
   preconditions p d && allZeros d.harqProcess && allZeros d.rv &&
     match p with
     | .activation => true
-    | .release => allOnes d.mcs && fdraRelease t d.fdra
+    | .release => allOnes d.mcs && fdraRelease uplink t d.fdra
 
 /-- Tables 10.2-3 and 10.2-4: several configurations, the HARQ process number selects one, so it
 is not fixed. -/
 @[req "REQ-38213-10.2-009" "REQ-38213-10.2-014"]
-def validMultiple (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
+def validMultiple (uplink : Bool) (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
   preconditions p d && allZeros d.rv &&
     match p with
     | .activation => true
-    | .release => allOnes d.mcs && fdraRelease t d.fdra
+    | .release => allOnes d.mcs && fdraRelease uplink t d.fdra
 
 /-- A single configuration check is stricter than the several configurations one. -/
-theorem validSingle_multiple (p : Purpose) (t : Fdra) (d : ActivationDci)
-    (h : validSingle p t d = true) : validMultiple p t d = true := by
+theorem validSingle_multiple (u : Bool) (p : Purpose) (t : Fdra) (d : ActivationDci)
+    (h : validSingle u p t d = true) : validMultiple u p t d = true := by
   simp only [validSingle, validMultiple, Bool.and_eq_true] at h ⊢
   exact ⟨⟨h.1.1.1, h.1.2⟩, h.2⟩
 

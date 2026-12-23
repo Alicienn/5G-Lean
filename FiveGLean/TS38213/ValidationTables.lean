@@ -79,10 +79,8 @@ theorem table2_rv (f : RelFormat) : table2 .rv f = some .allZeros := by cases f 
 @[req "REQ-38213-10.2-046" "REQ-38213-10.2-047"]
 theorem table2_mcs (f : RelFormat) : table2 .mcs f = some .allOnes := by cases f <;> rfl
 
-@[req "REQ-38213-10.2-050"]
 theorem table2_fdra_uplink : table2 .fdra .uplink = some .zerosForType2Mu1 := rfl
 
-@[req "REQ-38213-10.2-051" "REQ-38213-10.2-052"]
 theorem table2_fdra_downlink : table2 .fdra .downlink = some .byResourceType := rfl
 
 /-- Table 10.2-3: several configurations, activation; no HARQ process number row. -/
@@ -111,23 +109,21 @@ theorem table4_rv (c : RelFormat) : table4 .rv c = some .allZeros := by cases c 
 @[req "REQ-38213-10.2-072" "REQ-38213-10.2-073"]
 theorem table4_mcs (c : RelFormat) : table4 .mcs c = some .allOnes := by cases c <;> rfl
 
-@[req "REQ-38213-10.2-076"]
 theorem table4_fdra_uplink : table4 .fdra .uplink = some .zerosForType2Mu1 := rfl
 
-@[req "REQ-38213-10.2-077" "REQ-38213-10.2-078"]
 theorem table4_fdra_downlink : table4 .fdra .downlink = some .byResourceType := rfl
 
 /-- The validation predicate of a single configuration enforces the zero rows of
 Table 10.2-1. -/
-theorem validSingle_zeros (p : Purpose) (t : Fdra) (d : ActivationDci)
-    (h : validSingle p t d = true) :
+theorem validSingle_zeros (u : Bool) (p : Purpose) (t : Fdra) (d : ActivationDci)
+    (h : validSingle u p t d = true) :
     Validation.allZeros d.harqProcess = true ∧ Validation.allZeros d.rv = true := by
   simp only [validSingle, Bool.and_eq_true] at h
   exact ⟨h.1.1.2, h.1.2⟩
 
 /-- A release validated by the predicate has an all-ones MCS, as Table 10.2-2 requires. -/
-theorem validSingle_release_mcs (t : Fdra) (d : ActivationDci)
-    (h : validSingle .release t d = true) : allOnes d.mcs = true := by
+theorem validSingle_release_mcs (u : Bool) (t : Fdra) (d : ActivationDci)
+    (h : validSingle u .release t d = true) : allOnes d.mcs = true := by
   simp only [validSingle, Bool.and_eq_true] at h
   exact h.2.1
 

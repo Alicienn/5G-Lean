@@ -40,7 +40,7 @@ theorem overlapGroup_subset (r : Row) (rs : List Row) (x : Row) (h : x ∈ overl
 
 /-- The CBG variant of the single-cell case applies to a UE with one serving cell and
 `PDSCH-CodeBlockGroupTransmission`. -/
-@[req "REQ-38213-9.1.2.1-203" "REQ-38213-9.1.2.1-205" "REQ-38213-9.1.2.1-210"]
+@[req "REQ-38213-9.1.2.1-203" "REQ-38213-9.1.2.1-205"]
 def cbgSingleCell (nCells : Nat) (cbgProvided : Bool) : Bool := nCells == 1 && cbgProvided
 
 /-! ### Type-2 multi-cell scheduling conditions (clause 9.1.3.1) -/

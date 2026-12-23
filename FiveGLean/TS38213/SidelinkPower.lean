@@ -122,8 +122,13 @@ def psfchOne (p0 : Int) (mu : Nat) (alpha : Option Int) (pl : Int) : Int :=
 
 /-- `N^K`: the PSFCHs of priorities `1..K`, at least 1. `counts` lists `M_1, M_2, ...`
 (HARQ-ACK priorities first, then conflict information). -/
-@[req "REQ-38213-16.2.3-026" "REQ-38213-16.2.3-047"]
 def nOneK (counts : List Nat) (k : Nat) : Nat := max 1 (counts.take k).sum
+
+/-- `N^K` is the formula of `nOneK` without shared spectrum channel access, and with it when
+`sl-TransmissionStructureForPSFCH` is not provided. `none`: another formula applies. -/
+@[req "REQ-38213-16.2.3-026" "REQ-38213-16.2.3-047"]
+def nOneKPlain (shared structureProvided : Bool) (counts : List Nat) (k : Nat) : Option Nat :=
+  if !shared || !structureProvided then some (nOneK counts k) else none
 
 /-- The largest `K` whose PSFCHs fit under `P_CMAX`, 0 when none. -/
 @[req "REQ-38213-16.2.3-025" "REQ-38213-16.2.3-046"]

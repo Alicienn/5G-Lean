@@ -168,6 +168,7 @@ def setBits (max : Nat) (cells : List (List Bool)) : List Bool :=
   FiveGLean.TS38213.Type2Sub.pad max cells.flatten
 
 /-- A cell with a BWP change before the PUCCH and not triggered in the occasion is NACK. -/
+@[req "REQ-38213-9.1.3.1-288"]
 def skippedCell (beforeChange triggeredHere pucchAfter : Bool) : Bool :=
   beforeChange && !triggeredHere && pucchAfter
 
@@ -175,7 +176,9 @@ def skippedCell (beforeChange triggeredHere pucchAfter : Bool) : Bool :=
 @[req "REQ-38213-9.1.3.1-399"]
 def appended (first second : List Bool) : List Bool := first ++ second
 
-/-- Table 9.1.3-1 gives `V = ((Y - 1) mod T_D) + 1` for `Y ≥ 1` pairs. -/
+/-- Tables 9.1.3-1 and 9.1.3-1A give `V = ((Y - 1) mod T_D) + 1` for `Y ≥ 1` pairs. -/
+@[req "REQ-38213-9.1.3.1-405" "REQ-38213-9.1.3.1-408" "REQ-38213-9.1.3.1-413"
+  "REQ-38213-9.1.3.1-414"]
 def daiOfCount (tD y : Nat) : Nat := (y - 1) % tD + 1
 
 theorem daiOfCount_range (tD y : Nat) (h : 0 < tD) : 1 ≤ daiOfCount tD y ∧ daiOfCount tD y ≤ tD

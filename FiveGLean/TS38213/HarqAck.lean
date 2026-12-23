@@ -29,11 +29,10 @@ namespace FiveGLean.TS38213.HarqAck
 
 /-- Table 9.1.3-1: the DAI field `(MSB, LSB)` as a number `0..3` stands for the
 value `V_DAI = field + 1`. -/
-@[req "REQ-38213-9.1.3.1-022" "REQ-38213-9.1.3.1-405" "REQ-38213-9.1.3.1-408"]
+@[req "REQ-38213-9.1.3.1-022"]
 def daiValue (field : Fin 4) : Nat := field.val + 1
 
 /-- Table 9.1.3-1A: a one bit counter DAI field stands for `field + 1`. -/
-@[req "REQ-38213-9.1.3.1-413" "REQ-38213-9.1.3.1-414"]
 def daiValue1 (field : Fin 2) : Nat := field.val + 1
 
 /-- The DAI field the gNB sends for an accumulated count `n ≥ 1` of
