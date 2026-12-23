@@ -41,6 +41,8 @@ import FiveGLean.TS29274.Lifecycle
 import FiveGLean.TS29274.Conditions.CreateSession
 import FiveGLean.TS29274.Conditions.CreateSessionBearer
 import FiveGLean.TS29274.Conditions.CreateSessionFlags
+import FiveGLean.TS29274.Conditions.CreateBearer
+import FiveGLean.TS29274.Conditions.CreateSessionResponse
 import FiveGLean.TS29274.Conditions.DeleteSession
 import FiveGLean.TS29274.Conditions.ModifyBearerFlags
 import FiveGLean.TS29274.Conditions.ModifyBearer
