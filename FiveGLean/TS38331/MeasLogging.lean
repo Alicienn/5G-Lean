@@ -28,7 +28,7 @@ inductive MobilityState where
 
 /-- The counting rule of the connected mode: the thresholds of
 `speedStatePars` compared with the number of handovers. -/
-@[req "REQ-38331-5.5.7.1-001" "REQ-38331-5.5.7.1-004" "REQ-38331-5.5.7.1-005"]
+@[req "REQ-38331-5.5.7.1-004" "REQ-38331-5.5.7.1-005"]
 def detectState (handovers medium high : Nat) : MobilityState :=
   if high < handovers then .high else if medium < handovers then .medium else .normal
 
@@ -37,8 +37,8 @@ def detectState (handovers medium high : Nat) : MobilityState :=
 abbrev Quarters := Fin 5
 
 /-- The `timeToTrigger` in use. -/
-@[req "REQ-38331-5.5.7.1-002" "REQ-38331-5.5.7.1-006" "REQ-38331-5.5.7.1-007"
-  "REQ-38331-5.5.7.1-008"]
+@[req "REQ-38331-5.5.7.1-001" "REQ-38331-5.5.7.1-006"
+  "REQ-38331-5.5.7.1-007" "REQ-38331-5.5.7.1-008"]
 def scaledTimeToTrigger (state : MobilityState) (sfMedium sfHigh : Quarters) (ttt : Nat) : Nat :=
   match state with
   | .normal => ttt
@@ -60,10 +60,30 @@ theorem scaled_le (state : MobilityState) (m h : Quarters) (ttt : Nat) :
 
 /-! ## Logged measurement configuration (5.5a.1, 5.5a.2) -/
 
+structure LogNames where
+  bt : Option (List Nat) := none
+  wlan : Option (List Nat) := none
+  sensor : Option (List Nat) := none
+  deriving Repr, DecidableEq
+
+structure LogOptions where
+  earlyMeasIndication : Bool := false
+  areaNtn : Option (List Nat) := none
+  deriving Repr, DecidableEq
+
+structure LogReportInfo where
+  trace : Option Nat := none
+  sigLoggedMeasType : Option Nat := none
+  deriving Repr, DecidableEq
+
 /-- The variables of logged MDT. -/
 structure LogState where
   /-- `VarLogMeasConfig`. -/
   config : Option Nat := none
+  /-- What `VarLogMeasConfig` and `VarLogMeasReport` keep of the fields. -/
+  names : LogNames := {}
+  options : LogOptions := {}
+  reportInfo : LogReportInfo := {}
   /-- `VarLogMeasReport`: the number of entries. -/
   entries : Nat := 0
   /-- T330, in seconds left. -/
@@ -76,6 +96,15 @@ structure LogConfig where
   durationSeconds : Nat
   plmns : Option (List Nat) := none
   snpns : Option (List Nat) := none
+  /-- `absoluteTimeInfo`, `traceReference`, `traceRecordingSessionRef` and
+  `tce-Id`. -/
+  trace : Nat := 0
+  sigLoggedMeasType : Option Nat := none
+  btNames : Option (List Nat) := none
+  wlanNames : Option (List Nat) := none
+  sensorNames : Option (List Nat) := none
+  earlyMeasIndication : Bool := false
+  areaNtn : Option (List Nat) := none
   deriving Repr
 
 /-- The list of networks in which logging is allowed. -/
@@ -96,39 +125,45 @@ theorem registered_allowed (snpn : Bool) (r : Nat) (c : LogConfig) :
     r ∈ (allowedNetworks snpn r c).plmns ∨ r ∈ (allowedNetworks snpn r c).snpns := by
   cases snpn <;> simp [allowedNetworks]
 
-/-- Release T330, the configuration and the logged information. -/
-@[req "REQ-38331-5.5.7.1-026" "REQ-38331-5.5.7.1-027" "REQ-38331-5.5.7.1-029"]
-def releaseLogging (_s : LogState) : LogState := {}
-
-/-- A new `LoggedMeasurementConfiguration` replaces whatever was there. -/
-@[req "REQ-38331-5.5.7.1-009" "REQ-38331-5.5.7.1-010" "REQ-38331-5.5.7.1-011"
-  "REQ-38331-5.5.7.1-020"]
-def receiveLogConfig (s : LogState) (c : LogConfig) : LogState :=
-  { releaseLogging s with config := some c.reference, t330 := some c.durationSeconds }
-
-/-- The optional fields stored with the configuration. -/
-inductive StoredField where
-  | absoluteTimeAndTrace
-  | btNames
-  | wlanNames
-  | sensorNames
-  | signallingBasedType
-  | earlyMeasIndication
-  | areaNtn
+/-- Events that may release the logged measurement configuration. -/
+inductive LogEvent where
+  /-- A logged measurement configuration received, in the same or another RAT. -/
+  | newConfiguration
+  | powerOff
+  | deregistration
+  | other
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.7.1-016" "REQ-38331-5.5.7.1-017" "REQ-38331-5.5.7.1-018"
-  "REQ-38331-5.5.7.1-019"]
-def storedReferences (included : StoredField → Bool) : List StoredField :=
-  [.absoluteTimeAndTrace, .btNames, .wlanNames, .sensorNames].filter included
+/-- T330 is stopped and the configuration and logged information are
+discarded. -/
+@[req "REQ-38331-5.5.7.1-026" "REQ-38331-5.5.7.1-027" "REQ-38331-5.5.7.1-029"]
+def releaseLogging (e : LogEvent) (s : LogState) : LogState :=
+  if e = .other then s else {}
 
-@[req "REQ-38331-5.5.7.1-021" "REQ-38331-5.5.7.1-022" "REQ-38331-5.5.7.1-023"]
-def storedOptions (included : StoredField → Bool) : List StoredField :=
-  [.signallingBasedType, .earlyMeasIndication, .areaNtn].filter included
+/-- The name lists, kept in `VarLogMeasConfig` when included. -/
+@[req "REQ-38331-5.5.7.1-017" "REQ-38331-5.5.7.1-018" "REQ-38331-5.5.7.1-019"]
+def storedNames (c : LogConfig) : LogNames := ⟨c.btNames, c.wlanNames, c.sensorNames⟩
+
+/-- The options kept in `VarLogMeasConfig` when included. -/
+@[req "REQ-38331-5.5.7.1-022" "REQ-38331-5.5.7.1-023"]
+def storedOptions (c : LogConfig) : LogOptions := ⟨c.earlyMeasIndication, c.areaNtn⟩
+
+/-- The trace references and `sigLoggedMeasType` go to `VarLogMeasReport`. -/
+@[req "REQ-38331-5.5.7.1-016" "REQ-38331-5.5.7.1-021"]
+def storedInReport (c : LogConfig) : LogReportInfo := ⟨some c.trace, c.sigLoggedMeasType⟩
+
+/-- A new `LoggedMeasurementConfiguration` replaces whatever was there, is
+stored and starts T330. -/
+@[req "REQ-38331-5.5.7.1-010" "REQ-38331-5.5.7.1-011" "REQ-38331-5.5.7.1-020"]
+def receiveLogConfig (s : LogState) (c : LogConfig) : LogState :=
+  { releaseLogging .newConfiguration s with
+    config := some c.reference, t330 := some c.durationSeconds, names := storedNames c,
+    options := storedOptions c, reportInfo := storedInReport c }
 
 /-- On expiry of T330 the configuration is released; the results stay. -/
-@[req "REQ-38331-5.5.7.1-024" "REQ-38331-5.5.7.1-025"]
-def t330Expiry (s : LogState) : LogState := { s with config := none, t330 := none }
+@[req "REQ-38331-5.5.7.1-025"]
+def t330Expiry (s : LogState) : LogState :=
+  { s with config := none, t330 := none, names := {}, options := {} }
 
 theorem expiry_keeps_results (s : LogState) : (t330Expiry s).entries = s.entries := rfl
 
@@ -155,23 +190,35 @@ structure LogCtx where
   where it is. -/
   outsideNtnArea : Bool := false
   suspended : Bool := false
+  t330Running : Bool := true
+  sdtOngoing : Bool := false
   deriving Repr
 
-/-- Whether to log at this interval. -/
-@[req "REQ-38331-5.5.7.1-030" "REQ-38331-5.5.7.1-031" "REQ-38331-5.5.7.1-032"
-  "REQ-38331-5.5.7.1-033"]
-def logsNow (type : LogType) (c : LogCtx) : Bool :=
-  if c.suspended || c.outsideNtnArea then false
-  else
-    let camped := c.campedNormally && c.networkAllowed && c.inArea
-    match type with
-    | .periodical => c.anyCellSelection || camped
-    | .outOfCoverage => c.anyCellSelection
-    | .eventL1 => camped && c.eventFulfilled
+/-- Camped normally on a cell of an allowed network, inside the area. -/
+def LogCtx.camped (c : LogCtx) : Bool := c.campedNormally && c.networkAllowed && c.inArea
 
-/-- `outOfCoverage` and `eventL1` logging, and the entry when the UE leaves cell
-selection. -/
-@[req "REQ-38331-5.5.7.1-034" "REQ-38331-5.5.7.1-035" "REQ-38331-5.5.7.1-036"]
+/-- `periodical` logging: in any cell selection state, or camped. -/
+@[req "REQ-38331-5.5.7.1-032" "REQ-38331-5.5.7.1-033"]
+def periodicalLogs (c : LogCtx) : Bool := c.anyCellSelection || c.camped
+
+/-- `outOfCoverage` logs only in any cell selection, `eventL1` only while the
+event is met on an allowed cell. -/
+@[req "REQ-38331-5.5.7.1-034" "REQ-38331-5.5.7.1-036"]
+def eventLogs (type : LogType) (c : LogCtx) : Bool :=
+  match type with
+  | .periodical => false
+  | .outOfCoverage => c.anyCellSelection
+  | .eventL1 => c.camped && c.eventFulfilled
+
+/-- Whether to log at this interval: only while T330 runs without SDT, and not
+outside a supported NTN area. -/
+@[req "REQ-38331-5.5.7.1-030" "REQ-38331-5.5.7.1-031"]
+def logsNow (type : LogType) (c : LogCtx) : Bool :=
+  if !c.t330Running || c.sdtOngoing || c.suspended || c.outsideNtnArea then false
+  else if type = .periodical then periodicalLogs c else eventLogs type c
+
+/-- `outOfCoverage` logging once when the UE camps after cell selection. -/
+@[req "REQ-38331-5.5.7.1-035"]
 def logsOnRecovery (type : LogType) (leftCellSelection : Bool) (c : LogCtx) : Bool :=
   type == .outOfCoverage && leftCellSelection && c.networkAllowed && c.inArea
 
@@ -202,21 +249,29 @@ def storeContainers (camping : Bool) (unconfirmed stored : List Nat) : List Nat 
 
 /-! ## CSI logged measurements for network-side data collection (5.5c) -/
 
-/-- The CSI logged measurement configurations of a serving cell: an identity
-and its content. -/
-abbrev CsiConfigs := List (Nat × Nat)
+/-- A CSI logged measurement configuration of a serving cell, with the
+progress of its `timeToTrigger`. -/
+structure CsiConfig where
+  id : Nat
+  content : Nat
+  eventTriggered : Bool := false
+  timeToTrigger : Nat := 0
+  deriving Repr, DecidableEq
 
-/-- Modify the configuration with this identity, or add it. -/
-@[req "REQ-38331-5.5.7.1-042" "REQ-38331-5.5.7.1-043" "REQ-38331-5.5.7.1-044"]
-def addModCsiConfig (l : CsiConfigs) (id content : Nat) : CsiConfigs :=
-  (id, content) :: l.filter (·.1 != id)
+abbrev CsiConfigs := List CsiConfig
 
-@[req "REQ-38331-5.5.7.1-045" "REQ-38331-5.5.7.1-046"]
+/-- Modify the configuration with this identity, or add it; an event triggered
+one starts its `timeToTrigger` again. -/
+@[req "REQ-38331-5.5.7.1-043" "REQ-38331-5.5.7.1-044"]
+def addModCsiConfig (l : CsiConfigs) (received : CsiConfig) : CsiConfigs :=
+  { received with timeToTrigger := 0 } :: l.filter (·.id != received.id)
+
+@[req "REQ-38331-5.5.7.1-046"]
 def releaseCsiConfigs (l : CsiConfigs) (ids : List Nat) : CsiConfigs :=
-  l.filter fun c => !ids.contains c.1
+  l.filter fun c => !ids.contains c.id
 
 theorem released_is_gone (l : CsiConfigs) (ids : List Nat) :
-    ∀ c ∈ releaseCsiConfigs l ids, c.1 ∉ ids := by
+    ∀ c ∈ releaseCsiConfigs l ids, c.id ∉ ids := by
   intro c hc
   simpa [releaseCsiConfigs] using (List.mem_filter.mp hc).2
 
