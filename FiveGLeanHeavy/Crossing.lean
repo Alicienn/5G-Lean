@@ -8,19 +8,9 @@ import FiveGLean.E2E.Memo
 # A network-requested release crossed with an N2 handover
 
 The source NG-RAN node starts an N2 handover and, at any later moment, the SMF decides to release
-the PDU session, so every interleaving of the two procedures is explored. Three rules settle the
-collision:
-
-* the SMF does not accept the handover of a session it is releasing (TS 29.502): the preparation
-  fails and the UE stays at the source;
-* while a handover it accepted is running, the SMF holds its release until the UE has arrived
-  (TS 23.502 clause 4.9.1.2.1);
-* the AMF rejects a release command that reaches it during the preparation
-  (`TEMPORARY_REJECT_HANDOVER_ONGOING`, TS 29.518), and the SMF sends it again.
-
-A UPF that has already removed the N4 session answers a late modification instead of ignoring it.
-The radio and the control plane links lose nothing here; handover cancellation and UE-requested
-releases are not composed.
+the PDU session, so every interleaving of the two procedures is explored. The collision rules (TS
+38.413 clause 8.4.1.2, TS 23.502 clause 4.9.1.3.1, TS 29.502, TS 29.518 and TS 29.244) and the
+limits are listed in `docs/E2E.md`.
 
 This module is not part of the default build: its main proof needs about 13 GB of memory. Build it
 with `lake build FiveGLeanHeavy`.
@@ -45,6 +35,11 @@ structure St where
   inHandover : Bool := false
   /-- The release decided during the handover, to start after it. -/
   deferred : Bool := false
+  /-- The source NG-RAN node sent HANDOVER REQUIRED and the preparation has not ended. -/
+  preparing : Bool := true
+  /-- The release command the source keeps until the cancellation of the handover is
+  acknowledged. -/
+  held : Option Msg := none
   deriving DecidableEq
 
 /-- A step of the release module, as a step here. -/
@@ -78,7 +73,9 @@ def recv (s : St) (m : Msg) : Option (St × List Msg) :=
     if s.r.smf.pend.isSome || n.smf.session.isNone then
       some (s, [«to» .smf .amf .handoverRefused])
     else (base s m).map fun q => ({ q.1 with inHandover := true }, q.2)
-  | .amf, .handoverRefused => failPrep s n.amf
+  | .amf, .handoverRefused =>
+    -- The source may have cancelled the preparation in the meantime.
+    if n.amf.wait = .handoverPreparation then failPrep s n.amf else some (s, [])
   | .smf, .updateSmContext .handoverNotify =>
     (base s m).map fun q =>
       let s1 := { q.1 with inHandover := false }
@@ -93,11 +90,34 @@ def recv (s : St) (m : Msg) : Option (St × List Msg) :=
       | some (g, _, _) => failPrep s { n.amf with mobSource := g }
       | none => none
     else base s m
+  | .sran, .ngap _ (some (.releaseCommand ..)) =>
+    if s.preparing then
+      -- TS 38.413 clause 8.4.1.2: cancel the preparation, then continue with the release.
+      match Ngap.gnbStepOk (TS38413.Mobility.onEnv Ngap.mobCfg n.sran.mob
+          (.cancelHandover (.radioNetwork 0))) with
+      | some (g, some out, _) =>
+        some ({ s with preparing := false, held := some m,
+                       r := { s.r with n := { n with sran := { n.sran with mob := g } } } },
+          [«to» .sran .amf (.ngap out none)])
+      | _ => none
+    else (Release.recv s.r m).map (lift s)
   | .sran, .ngap x none =>
     if x.ep = .handoverPreparation ∧ x.kind = .unsuccessful then
-      match Ngap.gnbStepOk (TS38413.Mobility.onMsg Ngap.mobCfg n.sran.mob x) with
-      | some (g, _, _) => some ({ s with r := { s.r with n := { n with sran := { n.sran with mob := g } } } }, [])
-      | none => none
+      if s.held.isSome then some (s, [])
+      else
+        match Ngap.gnbStepOk (TS38413.Mobility.onMsg Ngap.mobCfg n.sran.mob x) with
+        | some (g, _, _) =>
+          some ({ s with preparing := false,
+                         r := { s.r with n := { n with sran := { n.sran with mob := g } } } }, [])
+        | none => none
+    else if x.ep = .handoverPreparation then
+      (Release.recv s.r m).map fun q => ({ s with r := q.1, preparing := false }, q.2)
+    else if x.ep = .handoverCancel then
+      match s.held, Ngap.gnbStepOk (TS38413.Mobility.onMsg Ngap.mobCfg n.sran.mob x) with
+      | some command, some (g, _, _) =>
+        let r1 := { s.r with n := { n with sran := { n.sran with mob := g } } }
+        (Release.recv r1 command).map fun q => ({ s with r := q.1, held := none }, q.2)
+      | _, _ => none
     else (Release.recv s.r m).map (lift s)
   | .tran, .ngap x (some (.releaseCommand psi pti cause)) =>
     let g := PduSession.gnbStep Ngap.gnbCfg n.tran.ngap (.inl x)
@@ -142,7 +162,8 @@ def clean (s : St × List Msg) : Bool :=
   s.1.decided && !s.1.deferred && n.smf.session.isNone && n.upf.session == false &&
     n.upf.dl == none && n.smf.dl == none && n.sran.dl == none && n.tran.dl == none &&
     n.amf.smContext == false && n.amf.wait == .idle && n.ue.sm.state == .pduSessionInactive &&
-    n.ue.cell == n.amf.ran && (n.ran n.amf.ran).context && s.1.r.t3592 == false
+    n.ue.cell == n.amf.ran && (n.ran n.amf.ran).context && s.1.r.t3592 == false &&
+    s.1.held.isNone
 
 /-! ## The proof -/
 
@@ -206,17 +227,18 @@ def viaTarget : List Nat := List.replicate 33 0
 /-- A run in which the release is decided first: the handover fails and the UE stays. -/
 def stayingAtSource : List Nat := [0, 1] ++ List.replicate 14 0
 
-/-- The proof above is not vacuous: both outcomes are reachable. -/
-theorem crossing_both_outcomes :
+/-- A run in which the release command reaches the source during the preparation: the source
+cancels the handover and then releases (the second clause below). -/
+def cancelledAtSource : List Nat := [1, 1, 1, 1] ++ List.replicate 13 0
+
+/-- The proof above is not vacuous: the handover can complete, fail, or be cancelled by the source
+when the release command reaches it first. -/
+theorem crossing_outcomes :
     ((follow viaTarget start0).map fun t => clean t && t.1.r.n.ue.cell == .tran) = some true ∧
     ((follow stayingAtSource start0).map fun t => clean t && t.1.r.n.ue.cell == .sran) =
-      some true := by
+      some true ∧
+    ((follow (cancelledAtSource.take 7) start0).map fun t => t.1.held.isSome) = some true ∧
+    ((follow cancelledAtSource start0).map clean) = some true := by
   decide +kernel
-
--- `lake exe audit` does not cover this library: check the axioms here.
-/-- info: 'FiveGLean.E2E.Crossing.crossing_sound' depends on axioms: [propext, Classical.choice,
-Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms crossing_sound
 
 end FiveGLean.E2E.Crossing

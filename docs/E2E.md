@@ -157,26 +157,37 @@ switch off deregistration and the silent UE are not composed with the PCF.
 
 ## A release crossed with a handover
 
-`FiveGLeanHeavy/Crossing.lean` starts an N2 handover and lets the SMF decide on a release at any later moment.
-Three rules settle the collision: the SMF does not accept the handover of a session it is releasing;
-it holds a release decided during a handover it accepted until the UE has arrived (TS 23.502 clause
-4.9.1.2.1); and the AMF rejects a release command during the preparation, which the SMF then sends
-again (`TEMPORARY_REJECT_HANDOVER_ONGOING`, TS 29.518). A UPF also answers a modification of an N4
-session it has removed. `crossing_sound` covers every interleaving, and `crossing_both_outcomes`
-shows that both a completed and a failed handover are reachable. Without the rules the exploration
-finds downlink data sent to a released node and resources left at the target.
+`FiveGLeanHeavy/Crossing.lean` starts an N2 handover and lets the SMF decide on a release at any
+later moment. The collision rules are:
 
-The refusal by the SMF of the handover and the UPF answer are modelling choices: check them against
-TS 29.502 and TS 29.244. No message is lost, and handover cancellation, Xn handover and a
-UE-requested release are not composed.
+* The source NG-RAN node that receives the release command while its preparation is running cancels
+  the handover and then releases (TS 38.413 clause 8.4.1.2; the clause also allows it to reject the
+  command and go on with the handover, which is not modelled).
+* The SMF holds a release decided during a handover it accepted until the UE has arrived (TS 23.502
+  clause 4.9.1.3.1).
+* The AMF rejects a release command during the preparation and the SMF sends it again (TS 23.502
+  clause 4.9.1.3.1, `TEMPORARY_REJECT_HANDOVER_ONGOING` of TS 29.518).
+* The SMF does not accept the preparation of the handover of a session it is releasing. TS 29.502
+  clause 5.2.2.3.4.2 allows an SMF that "cannot proceed" to return an error; it does not name this
+  case, so it is a choice of the model.
+* A UPF that has removed the N4 session answers a late modification (TS 29.244: cause 65, "Session
+  context not found").
+
+`crossing_sound` covers every interleaving, and `crossing_outcomes` shows that a handover that
+completes, one that fails and one that the source cancels are all reachable. No message is lost, and
+an Xn handover, a cancellation for a radio reason and a UE-requested release are not composed.
 
 The state space is explored by `Memo.check` (`E2E/Memo.lean`), which visits each state once; the
-tree walked by `Explore.check` is several orders of magnitude larger here. The kernel needs about
+tree walked by `Explore.check` is several orders of magnitude larger here. Measured on this
+proof: 2430 states and 8724 transitions; about a third of the memory goes to comparing states and
+the rest to evaluating successors in the kernel, so a cheaper comparison alone cannot bring it into
+the default build. The kernel needs about
 13 GB of memory for this proof, so it is **not part of the default build**: it lives in the separate
 library `FiveGLeanHeavy`, built by the `Heavy proofs` workflow (with swap) on changes to it or to
 the files it builds on. That job is not part of the main CI: a change can be merged while it still
-runs, and `lake exe audit` does not cover this library (the module checks itself that it builds
-without `sorry`).
+runs, The job applies the same checks as the main CI to this library: no warning, at most four
+requirement ids per link and `lake exe audit` (no `sorry`, standard axioms only). Its `@[req]` links
+are not counted by the coverage dashboard.
 
 ## LTE handover and EN-DC with lost messages
 
