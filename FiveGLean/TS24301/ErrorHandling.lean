@@ -193,14 +193,14 @@ def networkTransactionEbi (m : Message) (e : Ebi) : Option Reaction :=
   if rejectsBadPti m && e != .unassigned then some (.reject 43) else none
 
 /-- The network's other cases. -/
-@[req "REQ-24301-7.3.2-001", req "REQ-24301-7.3.2-006", req "REQ-24301-7.3.2-007",
-  req "REQ-24301-7.3.2-008"]
+@[req "REQ-24301-7.3.2-006", req "REQ-24301-7.3.2-007", req "REQ-24301-7.3.2-008"]
 def networkOtherEbi (m : Message) (e : Ebi) : Option Reaction :=
   match m with
   | .informationResponse => if e = .unassigned then none else some .ignore
   | .dataTransport | .emmTransport =>
     if e = .reserved || e = .assignedUnknown then some (.status 43) else none
-  | _ => if e = .reserved || e = .assignedUnknown then some .ignore else none
+  | _ =>
+    if !rejectsBadPti m && (e = .reserved || e = .assignedUnknown) then some .ignore else none
 
 /-- The UE ignores a reject carrying an identity. -/
 @[req "REQ-24301-7.3.2-010", req "REQ-24301-7.3.2-011", req "REQ-24301-7.3.2-012",
@@ -230,24 +230,43 @@ def ueEbiReject (m : Message) (e : Ebi) : Option Reaction :=
     if e = .unassigned || e = .reserved || e = .assignedUnknown then some (.reject 43) else none
   | _ => none
 
-/-- Deactivation accepts with the received identity; data transport gets STATUS; other messages
-are ignored. -/
-@[req "REQ-24301-7.3.2-019", req "REQ-24301-7.3.2-020", req "REQ-24301-7.3.2-021"]
+/-- A DEACTIVATE EPS BEARER CONTEXT ACCEPT with its EPS bearer identity. -/
+structure DeactivateAccept where
+  ebi : Nat
+  deriving DecidableEq, Repr
+
+/-- A deactivation with an unassigned, reserved or unmatched identity is accepted with the received
+identity. -/
+@[req "REQ-24301-7.3.2-019"]
+def deactivateEbiAccept (e : Ebi) (received : Nat) : Option DeactivateAccept :=
+  if e = .assignedKnown then none else some ⟨received⟩
+
+/-- The messages whose identity handling the items before "other ESM messages" give. -/
+def hasOwnEbiRule : Message → Bool
+  | .pdnConnectivityReject | .pdnDisconnectReject | .allocationReject | .modificationReject
+  | .informationRequest | .notification | .activateDefault | .activateDedicated | .modify
+  | .deactivate | .dataTransport | .emmTransport => true
+  | _ => false
+
+/-- Data transport with a bad identity gets STATUS #43; any message without a rule of its own is
+ignored for an unassigned, reserved or unmatched identity. -/
+@[req "REQ-24301-7.3.2-020", req "REQ-24301-7.3.2-021"]
 def ueEbiRest (m : Message) (e : Ebi) : Option Reaction :=
   let bad := e = .unassigned || e = .reserved || e = .assignedUnknown
   match m with
-  | .deactivate => if bad then some .accept else none
   | .dataTransport | .emmTransport =>
     if e = .reserved || e = .assignedUnknown then some (.status 43) else none
-  | _ => if bad then some .ignore else none
+  | _ => if bad && !hasOwnEbiRule m then some .ignore else none
 
 /-! ## Message type, mandatory IE and IE errors -/
 
-/-- Unknown or unimplemented types get STATUS #97; the network may only ignore. An incompatible
-message gets #98 from the UE. -/
+/-- Unknown or unimplemented types get STATUS #97, at the network only in a state that foresees
+an unsolicited message (otherwise the action is implementation dependent). An incompatible message
+gets #98 from the UE. -/
 @[req "REQ-24301-7.4-001", req "REQ-24301-7.4-002", req "REQ-24301-7.4-003"]
-def onBadType (side : Side) (unknownType incompatible : Bool) : Option Reaction :=
-  if unknownType then some (.status 97)
+def onBadType (side : Side) (unknownType incompatible foreseen : Bool) : Option Reaction :=
+  if unknownType then
+    if side = .ue || foreseen then some (.status 97) else none
   else if incompatible && side = .ue then some (.status 98) else none
 
 /-- The UE's answers to messages with a mandatory IE error that are not status reports. -/
