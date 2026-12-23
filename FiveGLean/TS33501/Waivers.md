@@ -71,6 +71,13 @@ The list is produced by comparing the links with the extracted requirements.
 | 6.12.3-008 | Best practice for unpredictable 5G-TMSI generation; randomness quality is not modelled. |
 | 6.12.4-005 | Permission: the AMF may authenticate to get the SUPI; the exchange is that of clause 6.1.3. |
 
+## TS 33.501 clauses 9 and 12: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 9.1.2-001 to -004, 12.2-002, 12.3-002 | Conformance to the profiles of other documents (RFC 4303, TS 33.210, TS 33.310), modelled where those documents are. |
+| 9.1.3-001 | Observation that DSCP marking can reorder IPsec traffic. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
