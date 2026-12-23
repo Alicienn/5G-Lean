@@ -1946,3 +1946,5 @@ link	38214-71032915-1d003c	ok	REQ-38214-6.1-055	FiveGLean.TS38214.cgDfiTerminate
 link	38214-71032915-1d003c	ok	REQ-38214-6.1-060	FiveGLean.TS38214.dci00SpatialRelation	cd100375bf6fdb8a	4fc61efd2f29d04d	ba74e9805381fe8f	.bind (·.2.min?)
 link	38214-71032915-1d003c	ok	REQ-38214-6.1-061	FiveGLean.TS38214.dci00SpatialRelation	635b8a2ed7538ce1	4fc61efd2f29d04d	ba74e9805381fe8f	.bind (·.2.min?)
 link	38214-71032915-1d003c	ok	REQ-38214-6.1-067	FiveGLean.TS38214.ulHarqProcesses	cb7a83b285f4e39e	d23651ada45c0deb	e231b5f1f9667173	configured.getD 16
+link	38214-71032915-1d003c	ok	REQ-38214-6.1-010	FiveGLean.TS38214.cgParamSource	5e151c4d625aa169	50cfeaf480ef0130	651bb9b38c4af68f	| .dataScramblingIdentity | .txConfig | .codebookSubset | .maxRank | .uciScaling =>
+link	38214-71032915-1d003c	ok	REQ-38214-6.1-012	FiveGLean.TS38214.cgParamSource	9a26423db3f6b938	50cfeaf480ef0130	651bb9b38c4af68f	| .ra1Granularity => if dci02 then .puschConfig else .configuredGrantConfig
