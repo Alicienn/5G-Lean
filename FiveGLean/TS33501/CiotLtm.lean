@@ -594,10 +594,25 @@ structure LtmSnActivation where
 def ueOnLtmCellSwitch (kgnb : Octets) (snCounter : Nat) : LtmSnActivation :=
   ⟨snCounter, ksn kgnb (natBE 2 snCounter)⟩
 
-@[req "REQ-33501-6.17.2-002" "REQ-33501-6.17.2-003"]
+@[req "REQ-33501-6.17.2-002"]
 theorem cell_switch_keeps_sn_counter (kgnb : Octets) (n : Nat) :
     (ueOnLtmCellSwitch kgnb n).snCounter = n ∧
       (ueOnLtmCellSwitch kgnb n).ksn = ksn kgnb (natBE 2 n) := ⟨rfl, rfl⟩
+
+/-- The keys of the connection with the SN. -/
+structure LtmSnKeys where
+  kRrcEnc : Octets
+  kRrcInt : Octets
+  kUpEnc : Octets
+  kUpInt : Octets
+  deriving DecidableEq, Repr
+
+/-- At the cell switch the UE activates, with the SN, the ciphering and integrity keys of the
+chosen algorithms derived from the K_SN. -/
+@[req "REQ-33501-6.17.2-003"]
+def ueActivateSnKeys (s : LtmSnActivation) (ciphering integrity : UInt8) : LtmSnKeys :=
+  { kRrcEnc := algKey s.ksn .rrcEnc ciphering 128, kRrcInt := algKey s.ksn .rrcInt integrity 128,
+    kUpEnc := algKey s.ksn .upEnc ciphering 128, kUpInt := algKey s.ksn .upInt integrity 128 }
 
 /-- The MN delivers K_SN once K_gNB is available. -/
 def mnDeliverKsn (kgnb : Option Octets) (snCounter : Nat) : Option Octets :=
