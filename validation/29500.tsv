@@ -1616,3 +1616,8 @@ link	29500-d1c83466-d149c4	ok	REQ-29500-5.2.7.1-007	FiveGLean.TS29500.checkServe
 link	29500-d1c83466-d149c4	ok	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.checkServerResponse	532c4ca985d59329	6bc3b2752fdee53f	c06e576bbf9e4283	if isStatusForbiddenForMethod resp.status method then
 link	29500-d1c83466-d149c4	ok	REQ-29500-5.2.7.4-006	FiveGLean.TS29500.checkScpSeppResponse	c96a1c992a25f91b	444ccd7283e15a44	cbef321509ad49ef	match lookupScpSeppRedirect c with
 link	29500-d1c83466-d149c4	hollow	REQ-29500-6.2.2-002	FiveGLean.TS29500.invokedVersion	dfcbcb4c6f8ac017	cb8cd849e811bc6b	0d7e50eca4c9bfd3	the condition of requiring the target NF to report directly to the consumer is not expressed
+batch	29500-d1c83466-7d0d89.c	aud-d1c83466	2026-12-23
+link	29500-d1c83466-7d0d89.c	ok	REQ-29500-6.1.4.1-009	FiveGLean.TS29500.pseudoHeaders	8864698d08b7f00c	3a42aaf62fcd386b	24e6355b2be39a47	| .ordinary => ⟨method, some scheme, some authority, some path⟩
+link	29500-d1c83466-7d0d89.c	ok	REQ-29500-6.1.4.1-010	FiveGLean.TS29500.pseudoHeaders_valid	e2560bce19fc48cc	8fac4b994350b7a9	ee3f7ef0a0be3def	(pseudoHeaders f m s a p).valid f = true
+link	29500-d1c83466-7d0d89.c	ok	REQ-29500-6.10.2.4-022	FiveGLean.TS29500.scpToServer	7e857f4760357668	c8533a171cf78659	4ddd094eaa5fc3d7	targetApiRoot := none, cacheKey := none }
+link	29500-d1c83466-7d0d89.c	ok	REQ-29500-6.10.9.1-011	FiveGLean.TS29500.redirectToProxy	1163253d6c85ba84	8ff6d62dc0ed9a06	627a65f615da2f53	{ status := if permanent then 308 else 307, location := some location,
