@@ -60,25 +60,34 @@ def Fr2UlTx.allowedInGap : Fr2UlTx → Bool
   | .ulSchDynamic | .other => false
 
 /-- During the FR2 UL gap the MAC entity only performs the allowed transmissions on the Serving
-Cells the gap restricts (`restricted`); outside the gap or on other cells nothing is blocked. -/
+Cells the gap restricts (`fr2GapRestricts`); outside the gap or on other cells nothing is
+blocked. -/
 @[req "REQ-38321-5.30-001"]
-def fr2GapPermits (inGap restricted : Bool) (tx : Fr2UlTx) : Bool :=
-  if inGap && restricted then tx.allowedInGap else true
+def fr2GapPermits (inGap singleCcOrIntraBand interBandCa txSupportUlGapFr2 : Bool)
+    (tx : Fr2UlTx) : Bool :=
+  if inGap && fr2GapRestricts singleCcOrIntraBand interBandCa txSupportUlGapFr2 then
+    tx.allowedInGap
+  else true
 
-theorem fr2GapPermits_outside (restricted : Bool) (tx : Fr2UlTx) : fr2GapPermits false restricted tx = true := by
+theorem fr2GapPermits_outside (single inter support : Bool) (tx : Fr2UlTx) :
+    fr2GapPermits false single inter support tx = true := by
   simp [fr2GapPermits]
 
-theorem fr2GapPermits_unrestricted (inGap : Bool) (tx : Fr2UlTx) : fr2GapPermits inGap false tx = true := by
-  simp [fr2GapPermits]
+theorem fr2GapPermits_unrestricted (inGap single inter support : Bool) (tx : Fr2UlTx)
+    (h : fr2GapRestricts single inter support = false) :
+    fr2GapPermits inGap single inter support tx = true := by
+  simp [fr2GapPermits, h]
 
-theorem fr2GapPermits_allowed (tx : Fr2UlTx) (h : tx.allowedInGap = true) (g r : Bool) :
-    fr2GapPermits g r tx = true := by
+theorem fr2GapPermits_allowed (tx : Fr2UlTx) (h : tx.allowedInGap = true)
+    (g single inter support : Bool) : fr2GapPermits g single inter support tx = true := by
   unfold fr2GapPermits; split <;> simp [h]
 
-theorem fr2GapPermits_dynamicUlSch : fr2GapPermits true true .ulSchDynamic = false := rfl
+theorem fr2GapPermits_dynamicUlSch :
+    fr2GapPermits true true false false .ulSchDynamic = false := rfl
 
 /-- A CSI report with CQI index 0 is never let through during the gap. -/
-theorem fr2GapPermits_csi_zero (ms : Nat) : fr2GapPermits true true (.csiReportDuringActivation 0 ms) = false := by
-  simp [fr2GapPermits, Fr2UlTx.allowedInGap]
+theorem fr2GapPermits_csi_zero (ms : Nat) :
+    fr2GapPermits true true false false (.csiReportDuringActivation 0 ms) = false := by
+  simp [fr2GapPermits, fr2GapRestricts, Fr2UlTx.allowedInGap]
 
 end FiveGLean.TS38321

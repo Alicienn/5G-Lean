@@ -232,11 +232,29 @@ description of attributes defined as maps is mandatory). -/
 def structuredSchema (descr : Option String) (attrs : List (String × Option Schema)) : Schema :=
   .object descr (attrs.filterMap (fun (n, s) => s.map (n, ·)))
 
-/-- The description of data types and attributes defined as maps is always provided. -/
+mutual
+
+/-- Every map in a schema, at any depth, carries a description that clearly indicates the strings
+used as its keys. `namesKeys` is the reading of the description text that decides this. -/
 @[req "REQ-29501-5.3.9-006"]
-def mapDescriptionPresent : Schema → Bool
-  | .map _ _ _ d => d.isSome
-  | _ => true
+def mapDescriptionPresent (namesKeys : String → Bool) : Schema → Bool
+  | .map values _ _ d => d.any namesKeys && mapDescriptionPresent namesKeys values
+  | .array items _ _ _ => mapDescriptionPresent namesKeys items
+  | .composed _ alts => mapDescriptionsInList namesKeys alts
+  | .object _ props => mapDescriptionsInProps namesKeys props
+  | .simple .. | .ref _ | .enumeration _ | .forwardCompat => true
+
+/-- `mapDescriptionPresent` on the alternatives of a composed schema. -/
+def mapDescriptionsInList (namesKeys : String → Bool) : List Schema → Bool
+  | [] => true
+  | s :: rest => mapDescriptionPresent namesKeys s && mapDescriptionsInList namesKeys rest
+
+/-- `mapDescriptionPresent` on the attributes of an object schema. -/
+def mapDescriptionsInProps (namesKeys : String → Bool) : List (String × Schema) → Bool
+  | [] => true
+  | (_, s) :: rest => mapDescriptionPresent namesKeys s && mapDescriptionsInProps namesKeys rest
+
+end
 
 /-! ## Status codes in the paths (5.3.11) -/
 

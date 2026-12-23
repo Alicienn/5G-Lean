@@ -102,7 +102,6 @@ def uePage (s : St) : St × List Msg :=
   else ({ s with uePaging := r.1 }, [])
 
 /-- Delivery of a message. -/
-@[req "REQ-24501-5.6.2.2.1-034"]
 def recv (s : St) (m : Msg) : Option (St × List Msg) :=
   let n := s.n
   match m.dst, m.body with
@@ -227,7 +226,6 @@ theorem paging_check :
 /-- Downlink data for an idle UE, with up to two lost radio messages and timers that expire in any
 order: every run is safe, no message is unexpected, and a run with nothing left to do has either
 activated the user plane or left the UE idle with nothing pending. -/
-@[req "REQ-24501-5.6.2.2.1-034" "REQ-24501-5.6.2.2.1-040"]
 theorem paging_sound {k : Nat} {t : Lossy} (h : Explore.Steps succ { c := start, losses := 2 } k t) :
     safe t = true ∧ none ∉ succ t ∧ (succ t = [] → servedOrGivenUp t = true) ∧ k < 60 :=
   Explore.check_sound paging_check h
@@ -237,7 +235,6 @@ theorem short_t3517_check :
   decide +kernel
 
 /-- When T3517 expires before T3513, the same losses never stop the data from being delivered. -/
-@[req "REQ-24501-5.6.2.2.1-034"]
 theorem short_t3517_sound {k : Nat} {t : Lossy}
     (h : Explore.Steps (succWith ueFirst) { c := start, losses := 2 } k t) :
     safe t = true ∧ none ∉ succWith ueFirst t ∧
@@ -261,7 +258,6 @@ theorem mute_check : Explore.check muteSucc safe givenUp 60 { c := start, losses
 
 /-- A UE that never receives the paging: after the reinitiations the network gives up, and nothing
 is left pending. -/
-@[req "REQ-24501-5.6.2.2.1-041"]
 theorem mute_sound {k : Nat} {t : Lossy}
     (h : Explore.Steps muteSucc { c := start, losses := 0 } k t) :
     safe t = true ∧ none ∉ muteSucc t ∧ (muteSucc t = [] → givenUp t = true) ∧ k < 60 :=

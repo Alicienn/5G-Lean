@@ -358,32 +358,32 @@ def cbgConfigAllowed (cbgConfigured scheduledCellListDci03 : Bool) : Bool :=
 
 /-! ### Remaining rules of clause 6.1 -/
 
-/-- A `TCI-UL-State` has at most one reference signal for the uplink spatial filter,
-and with a TCI state list it applies to every grant type. -/
-@[req "REQ-38214-6.1-006" "REQ-38214-6.1-015"]
+/-- A `TCI-UL-State` has at most one reference signal for the uplink spatial filter. -/
+@[req "REQ-38214-6.1-006"]
 def ulStateRsOk (nRs : Nat) : Bool := decide (nRs ≤ 1)
 
-/-- With two indicated states `applyIndicatedTCI-State` selects, when two SRS resource
-sets exist both are used. -/
-@[req "REQ-38214-6.1-020" "REQ-38214-6.1-045"]
-def ulStatesUsed (twoIndicated twoSrsSets : Bool) : Nat :=
-  if twoIndicated && twoSrsSets then 2 else 1
+/-- With a `dl-OrJointTCI-StateList` or `ul-TCI-StateList`, a PUSCH of a configured or dynamic
+grant uses the spatial filter RS of the indicated state: the RS of `qcl-Type` `typeD` of a
+`TCI-State`, or the RS of a `TCI-UL-State`. -/
+@[req "REQ-38214-6.1-015" "REQ-38214-6.1-016"]
+def puschFilterRs (tciStateListConfigured indicatedIsUlState : Bool) (typeDRs ulStateRs : Nat) :
+    Option Nat :=
+  if tciStateListConfigured then some (if indicatedIsUlState then ulStateRs else typeDRs)
+  else none
 
-/-- `N2` of the smaller subcarrier spacing and `T_switch` come from clause 6.4. -/
-@[req "REQ-38214-6.1-058" "REQ-38214-6.1-059"]
-def cgTimeline (n2 tSwitch : Nat) : Nat := n2 + tSwitch
-
-/-- With `nrofSlotsInCG-Period` the HARQ ID grows by one per valid grant. -/
+/-- With `nrofSlotsInCG-Period` the HARQ ID of the first and of each further valid occasion of a
+period grows by one; a valid occasion collides with no DL or SS/PBCH symbol and no symbol of
+the wrong type. -/
 @[req "REQ-38214-6.1-019"]
-def cgSlotHarqIds (first nProc : Nat) (valid : List Bool) : List (Option Nat) :=
-  (valid.foldl (fun (acc : Nat × List (Option Nat)) v =>
-    if v then (acc.1 + 1, acc.2 ++ [some (acc.1 % nProc)]) else (acc.1, acc.2 ++ [none]))
+def cgSlotHarqIds (first nProc : Nat) (occasions : List GrantSymbols) : List (Option Nat) :=
+  (occasions.foldl (fun (acc : Nat × List (Option Nat)) g =>
+    if g.valid then (acc.1 + 1, acc.2 ++ [some (acc.1 % nProc)]) else (acc.1, acc.2 ++ [none]))
     (first, [])).2
 
 /-! ### Checks -/
 
 #guard (List.range 3).map (cbgBlocks 7 3) = [[0, 1, 2], [3, 4], [5, 6]]
 #guard puschTbCodewords false true = [(2, 0)]
-#guard cgSlotHarqIds 3 4 [true, false, true] = [some 3, none, some 0]
+#guard cgSlotHarqIds 3 4 [{}, { ssbSymbol := true }, {}] = [some 3, none, some 0]
 
 end FiveGLean.TS38214

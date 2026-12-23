@@ -133,7 +133,6 @@ theorem dereg_check : Explore.check succ safeL gone 80 (start false 2) = true :=
 
 /-- Deregistration with up to two lost radio messages: every run is safe, no message is
 unexpected, and a run with nothing left to do has released everything of the UE. -/
-@[req "REQ-24501-5.5.2.2.1-005" "REQ-24501-5.5.2.2.2-002" "REQ-24501-5.5.2.2.6-012"]
 theorem dereg_sound {k : Nat} {t : Lossy} (h : Explore.Steps succ (start false 2) k t) :
     safeL t = true ∧ none ∉ succ t ∧ (succ t = [] → gone t = true) ∧ k < 80 :=
   Explore.check_sound dereg_check h
@@ -142,7 +141,6 @@ theorem switch_off_check : Explore.check succ safeL gone 80 (start true 0) = tru
   decide
 
 /-- Deregistration with "switch off": the UE does not wait, and the network releases everything. -/
-@[req "REQ-24501-5.5.2.2.1-005"]
 theorem switch_off_sound {k : Nat} {t : Lossy} (h : Explore.Steps succ (start true 0) k t) :
     safeL t = true ∧ none ∉ succ t ∧ (succ t = [] → gone t = true) ∧ k < 80 :=
   Explore.check_sound switch_off_check h

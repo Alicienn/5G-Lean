@@ -50,7 +50,6 @@ open FiveGLean.TS24501.MM.Reg.Accept (RegistrationAccept AmfConfig ReqFacts UeCo
 def storeCapabilityOctets := @Reg.Accept.storeCapabilityOctets
 
 /-- The rule of `Reg.Accept.serviceAreaIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-051"]
 def serviceAreaIe := @Reg.Accept.serviceAreaIe
 
 /-- The rule of `Reg.Accept.equivalentPlmnsIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -67,7 +66,6 @@ def equivalentSnpnsIe := @Reg.Accept.equivalentSnpnsIe
 def ladnIes := @Reg.Accept.ladnIes
 
 /-- The rule of `Reg.Accept.lpWusStatusIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-019" "REQ-24501-5.5.1.3.4-020"]
 def lpWusStatusIe := @Reg.Accept.lpWusStatusIe
 
 /-- The rule of `Reg.Accept.cagIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -75,7 +73,7 @@ def lpWusStatusIe := @Reg.Accept.lpWusStatusIe
 def cagIe := @Reg.Accept.cagIe
 
 /-- The rule of `Reg.Accept.micoIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-053" "REQ-24501-5.5.1.3.4-054" "REQ-24501-5.5.1.3.4-057"]
+@[req "REQ-24501-5.5.1.3.4-053" "REQ-24501-5.5.1.3.4-054"]
 def micoIe := @Reg.Accept.micoIe
 
 /-- The rule of `Reg.Accept.t3324Ie` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -83,7 +81,7 @@ def micoIe := @Reg.Accept.micoIe
 def t3324Ie := @Reg.Accept.t3324Ie
 
 /-- The rule of `Reg.Accept.t3512Ie` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-061" "REQ-24501-5.5.1.3.4-062" "REQ-24501-5.5.1.3.4-421"]
+@[req "REQ-24501-5.5.1.3.4-061" "REQ-24501-5.5.1.3.4-062"]
 def t3512Ie := @Reg.Accept.t3512Ie
 
 /-- The rule of `Reg.Accept.nonThreeGppTimerIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -127,9 +125,8 @@ def restrictEcFor := @Reg.Accept.restrictEcFor
 @[req "REQ-24501-5.5.1.3.4-064" "REQ-24501-5.5.1.3.4-065" "REQ-24501-5.5.1.3.4-066"
   "REQ-24501-5.5.1.3.4-067" "REQ-24501-5.5.1.3.4-074" "REQ-24501-5.5.1.3.4-105"
   "REQ-24501-5.5.1.3.4-106" "REQ-24501-5.5.1.3.4-107" "REQ-24501-5.5.1.3.4-345"
-  "REQ-24501-5.5.1.3.4-346" "REQ-24501-5.5.1.3.4-347" "REQ-24501-5.5.1.3.4-362"
-  "REQ-24501-5.5.1.3.4-363" "REQ-24501-5.5.1.3.4-364" "REQ-24501-5.5.1.3.4-365"
-  "REQ-24501-5.5.1.3.4-366" "REQ-24501-5.5.1.3.4-386"]
+  "REQ-24501-5.5.1.3.4-346" "REQ-24501-5.5.1.3.4-347" "REQ-24501-5.5.1.3.4-386"
+  "REQ-24501-5.5.1.3.4-403"]
 def networkFeatures := @Reg.Accept.networkFeatures
 
 /-- The rule of `Reg.Accept.drxIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -142,11 +139,9 @@ def drxIes := @Reg.Accept.drxIes
 def atuIe := @Reg.Accept.atuIe
 
 /-- The rule of `Reg.Accept.operatorCategoriesIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-459"]
 def operatorCategoriesIe := @Reg.Accept.operatorCategoriesIe
 
 /-- The rule of `Reg.Accept.inclusionModeIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-452"]
 def inclusionModeIe := @Reg.Accept.inclusionModeIe
 
 /-- The rule of `Reg.Accept.cipheringIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -162,7 +157,7 @@ def slicingIndicationIe := @Reg.Accept.slicingIndicationIe
 def radioCapabilityIe := @Reg.Accept.radioCapabilityIe
 
 /-- The rule of `Reg.Accept.disasterResultValue` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-486" "REQ-24501-5.5.1.3.4-487"]
+@[req "REQ-24501-5.5.1.3.4-486"]
 def disasterResultValue := @Reg.Accept.disasterResultValue
 
 /-- The rule of `Reg.Accept.disasterPlmn` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -171,46 +166,37 @@ def disasterResultValue := @Reg.Accept.disasterResultValue
 def disasterPlmn := @Reg.Accept.disasterPlmn
 
 /-- The rule of `Reg.Accept.registrationResultIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-156" "REQ-24501-5.5.1.3.4-160" "REQ-24501-5.5.1.3.4-164"]
+@[req "REQ-24501-5.5.1.3.4-160" "REQ-24501-5.5.1.3.4-164"]
 def registrationResultIe := @Reg.Accept.registrationResultIe
 
 /-- The rule of `Reg.Accept.mayStartOnboardingTimer` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-474" "REQ-24501-5.5.1.3.4-477"]
 def mayStartOnboardingTimer := @Reg.Accept.mayStartOnboardingTimer
 
 /-- The rule of `Reg.Accept.allowedList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-171" "REQ-24501-5.5.1.3.4-172"
-  "REQ-24501-5.5.1.3.4-182" "REQ-24501-5.5.1.3.4-183" "REQ-24501-5.5.1.3.4-194"
-  "REQ-24501-5.5.1.3.4-195" "REQ-24501-5.5.1.3.4-198" "REQ-24501-5.5.1.3.4-199"
-  "REQ-24501-5.5.1.3.4-205" "REQ-24501-5.5.1.3.4-214" "REQ-24501-5.5.1.3.4-244"
-  "REQ-24501-5.5.1.3.4-245" "REQ-24501-5.5.1.3.4-246" "REQ-24501-5.5.1.3.4-248"
-  "REQ-24501-5.5.1.3.4-249" "REQ-24501-5.5.1.3.4-252" "REQ-24501-5.5.1.3.4-253"
-  "REQ-24501-5.5.1.3.4-254" "REQ-24501-5.5.1.3.4-256" "REQ-24501-5.5.1.3.4-258"
-  "REQ-24501-5.5.1.3.4-282" "REQ-24501-5.5.1.3.4-285"]
+@[req "REQ-24501-5.5.1.3.4-172" "REQ-24501-5.5.1.3.4-182" "REQ-24501-5.5.1.3.4-194"
+  "REQ-24501-5.5.1.3.4-198" "REQ-24501-5.5.1.3.4-199" "REQ-24501-5.5.1.3.4-245"
+  "REQ-24501-5.5.1.3.4-249" "REQ-24501-5.5.1.3.4-253"]
 def allowedList := @Reg.Accept.allowedList
 
 /-- The rule of `Reg.Accept.pendingList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-181" "REQ-24501-5.5.1.3.4-186" "REQ-24501-5.5.1.3.4-189"
-  "REQ-24501-5.5.1.3.4-190" "REQ-24501-5.5.1.3.4-193" "REQ-24501-5.5.1.3.4-201"
-  "REQ-24501-5.5.1.3.4-257" "REQ-24501-5.5.1.3.4-259"]
+@[req "REQ-24501-5.5.1.3.4-186" "REQ-24501-5.5.1.3.4-190" "REQ-24501-5.5.1.3.4-193"
+  "REQ-24501-5.5.1.3.4-201" "REQ-24501-5.5.1.3.4-257"]
 def pendingList := @Reg.Accept.pendingList
 
 /-- The rule of `Reg.Accept.rejectedList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
 @[req "REQ-24501-5.5.1.3.4-174" "REQ-24501-5.5.1.3.4-176" "REQ-24501-5.5.1.3.4-179"
-  "REQ-24501-5.5.1.3.4-180" "REQ-24501-5.5.1.3.4-184" "REQ-24501-5.5.1.3.4-191"
-  "REQ-24501-5.5.1.3.4-196" "REQ-24501-5.5.1.3.4-202" "REQ-24501-5.5.1.3.4-203"
-  "REQ-24501-5.5.1.3.4-204" "REQ-24501-5.5.1.3.4-218" "REQ-24501-5.5.1.3.4-247"
-  "REQ-24501-5.5.1.3.4-250" "REQ-24501-5.5.1.3.4-251"]
+  "REQ-24501-5.5.1.3.4-180" "REQ-24501-5.5.1.3.4-202" "REQ-24501-5.5.1.3.4-203"
+  "REQ-24501-5.5.1.3.4-218" "REQ-24501-5.5.1.3.4-247" "REQ-24501-5.5.1.3.4-250"
+  "REQ-24501-5.5.1.3.4-251"]
 def rejectedList := @Reg.Accept.rejectedList
 
 /-- The rule of `Reg.Accept.configuredTrigger` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-209" "REQ-24501-5.5.1.3.4-210" "REQ-24501-5.5.1.3.4-211"
-  "REQ-24501-5.5.1.3.4-212" "REQ-24501-5.5.1.3.4-213" "REQ-24501-5.5.1.3.4-215"]
+@[req "REQ-24501-5.5.1.3.4-210" "REQ-24501-5.5.1.3.4-211" "REQ-24501-5.5.1.3.4-212"
+  "REQ-24501-5.5.1.3.4-213"]
 def configuredTrigger := @Reg.Accept.configuredTrigger
 
 /-- The rule of `Reg.Accept.configuredIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-208" "REQ-24501-5.5.1.3.4-216" "REQ-24501-5.5.1.3.4-217"
-  "REQ-24501-5.5.1.3.4-219" "REQ-24501-5.5.1.3.4-222"]
+@[req "REQ-24501-5.5.1.3.4-208" "REQ-24501-5.5.1.3.4-217"]
 def configuredIe := @Reg.Accept.configuredIe
 
 /-- The rule of `Reg.Accept.alternativeIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -218,11 +204,12 @@ def configuredIe := @Reg.Accept.configuredIe
 def alternativeIe := @Reg.Accept.alternativeIe
 
 /-- The rule of `Reg.Accept.nssaiIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-175" "REQ-24501-5.5.1.3.4-177" "REQ-24501-5.5.1.3.4-185"
-  "REQ-24501-5.5.1.3.4-187" "REQ-24501-5.5.1.3.4-188" "REQ-24501-5.5.1.3.4-192"
-  "REQ-24501-5.5.1.3.4-197" "REQ-24501-5.5.1.3.4-200" "REQ-24501-5.5.1.3.4-206"
-  "REQ-24501-5.5.1.3.4-221" "REQ-24501-5.5.1.3.4-223" "REQ-24501-5.5.1.3.4-225"
-  "REQ-24501-5.5.1.3.4-227" "REQ-24501-5.5.1.3.4-279" "REQ-24501-5.5.1.3.4-288"]
+@[req "REQ-24501-5.5.1.3.4-175" "REQ-24501-5.5.1.3.4-177" "REQ-24501-5.5.1.3.4-184"
+  "REQ-24501-5.5.1.3.4-185" "REQ-24501-5.5.1.3.4-187" "REQ-24501-5.5.1.3.4-189"
+  "REQ-24501-5.5.1.3.4-191" "REQ-24501-5.5.1.3.4-196" "REQ-24501-5.5.1.3.4-197"
+  "REQ-24501-5.5.1.3.4-206" "REQ-24501-5.5.1.3.4-221" "REQ-24501-5.5.1.3.4-223"
+  "REQ-24501-5.5.1.3.4-225" "REQ-24501-5.5.1.3.4-227" "REQ-24501-5.5.1.3.4-259"
+  "REQ-24501-5.5.1.3.4-279" "REQ-24501-5.5.1.3.4-288"]
 def nssaiIes := @Reg.Accept.nssaiIes
 
 /-- The rule of `Reg.Accept.amfOnComplete` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -231,12 +218,11 @@ def nssaiIes := @Reg.Accept.nssaiIes
 def amfOnComplete := @Reg.Accept.amfOnComplete
 
 /-- The rule of `Reg.Accept.newTaiList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-024" "REQ-24501-5.5.1.3.4-056"]
+@[req "REQ-24501-5.5.1.3.4-024"]
 def newTaiList := @Reg.Accept.newTaiList
 
 /-- The rule of `Reg.Accept.otherAccessUpdate` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-165" "REQ-24501-5.5.1.3.4-166" "REQ-24501-5.5.1.3.4-167"
-  "REQ-24501-5.5.1.3.4-168" "REQ-24501-5.5.1.3.4-169"]
+@[req "REQ-24501-5.5.1.3.4-166" "REQ-24501-5.5.1.3.4-168"]
 def otherAccessUpdate := @Reg.Accept.otherAccessUpdate
 
 /-- The rule of `Reg.Accept.resetCounters` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -266,8 +252,7 @@ def areaActions := @Reg.Accept.areaActions
 def forbiddenActions := @Reg.Accept.forbiddenActions
 
 /-- The rule of `Reg.Accept.maxUesActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-238" "REQ-24501-5.5.1.3.4-239" "REQ-24501-5.5.1.3.4-240"
-  "REQ-24501-5.5.1.3.4-241" "REQ-24501-5.5.1.3.4-242"]
+@[req "REQ-24501-5.5.1.3.4-240" "REQ-24501-5.5.1.3.4-241" "REQ-24501-5.5.1.3.4-242"]
 def maxUesActions := @Reg.Accept.maxUesActions
 
 /-- The rule of `Reg.Accept.t3526Expiry` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -275,25 +260,19 @@ def maxUesActions := @Reg.Accept.maxUesActions
 def t3526Expiry := @Reg.Accept.t3526Expiry
 
 /-- The rule of `Reg.Accept.rejectedActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-235" "REQ-24501-5.5.1.3.4-236" "REQ-24501-5.5.1.3.4-237"]
 def rejectedActions := @Reg.Accept.rejectedActions
 
 /-- The rule of `Reg.Accept.nssaiActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-025" "REQ-24501-5.5.1.3.4-026" "REQ-24501-5.5.1.3.4-027"
-  "REQ-24501-5.5.1.3.4-028" "REQ-24501-5.5.1.3.4-029" "REQ-24501-5.5.1.3.4-030"
-  "REQ-24501-5.5.1.3.4-178" "REQ-24501-5.5.1.3.4-232" "REQ-24501-5.5.1.3.4-233"
-  "REQ-24501-5.5.1.3.4-234" "REQ-24501-5.5.1.3.4-260" "REQ-24501-5.5.1.3.4-261"
-  "REQ-24501-5.5.1.3.4-262" "REQ-24501-5.5.1.3.4-269" "REQ-24501-5.5.1.3.4-270"
-  "REQ-24501-5.5.1.3.4-271" "REQ-24501-5.5.1.3.4-272" "REQ-24501-5.5.1.3.4-273"
-  "REQ-24501-5.5.1.3.4-274" "REQ-24501-5.5.1.3.4-275" "REQ-24501-5.5.1.3.4-276"
-  "REQ-24501-5.5.1.3.4-277" "REQ-24501-5.5.1.3.4-278" "REQ-24501-5.5.1.3.4-281"
-  "REQ-24501-5.5.1.3.4-287" "REQ-24501-5.5.1.3.4-289" "REQ-24501-5.5.1.3.4-294"
-  "REQ-24501-5.5.1.3.4-295"]
+@[req "REQ-24501-5.5.1.3.4-178" "REQ-24501-5.5.1.3.4-232" "REQ-24501-5.5.1.3.4-233"
+  "REQ-24501-5.5.1.3.4-234" "REQ-24501-5.5.1.3.4-261" "REQ-24501-5.5.1.3.4-262"
+  "REQ-24501-5.5.1.3.4-269" "REQ-24501-5.5.1.3.4-270" "REQ-24501-5.5.1.3.4-271"
+  "REQ-24501-5.5.1.3.4-272" "REQ-24501-5.5.1.3.4-273" "REQ-24501-5.5.1.3.4-274"
+  "REQ-24501-5.5.1.3.4-275" "REQ-24501-5.5.1.3.4-276" "REQ-24501-5.5.1.3.4-277"
+  "REQ-24501-5.5.1.3.4-278" "REQ-24501-5.5.1.3.4-281" "REQ-24501-5.5.1.3.4-287"
+  "REQ-24501-5.5.1.3.4-289"]
 def nssaiActions := @Reg.Accept.nssaiActions
 
 /-- The rule of `Reg.Accept.restrictActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-290" "REQ-24501-5.5.1.3.4-291" "REQ-24501-5.5.1.3.4-292"
-  "REQ-24501-5.5.1.3.4-293"]
 def restrictActions := @Reg.Accept.restrictActions
 
 /-- The rule of `Reg.Accept.accessIdActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -309,9 +288,8 @@ def accessIdActions := @Reg.Accept.accessIdActions
 def upperLayerFeatures := @Reg.Accept.upperLayerFeatures
 
 /-- The rule of `Reg.Accept.featureActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-348" "REQ-24501-5.5.1.3.4-349" "REQ-24501-5.5.1.3.4-350"
-  "REQ-24501-5.5.1.3.4-351" "REQ-24501-5.5.1.3.4-352" "REQ-24501-5.5.1.3.4-358"
-  "REQ-24501-5.5.1.3.4-361"]
+@[req "REQ-24501-5.5.1.3.4-349" "REQ-24501-5.5.1.3.4-350" "REQ-24501-5.5.1.3.4-351"
+  "REQ-24501-5.5.1.3.4-358" "REQ-24501-5.5.1.3.4-361"]
 def featureActions := @Reg.Accept.featureActions
 
 /-- The rule of `Reg.Accept.cagActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -330,17 +308,13 @@ def sorActions := @Reg.Accept.sorActions
 def sorAck := @Reg.Accept.sorAck
 
 /-- The rule of `Reg.Accept.miscActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-144" "REQ-24501-5.5.1.3.4-145" "REQ-24501-5.5.1.3.4-147"
-  "REQ-24501-5.5.1.3.4-148" "REQ-24501-5.5.1.3.4-149" "REQ-24501-5.5.1.3.4-150"
-  "REQ-24501-5.5.1.3.4-424" "REQ-24501-5.5.1.3.4-425" "REQ-24501-5.5.1.3.4-426"
-  "REQ-24501-5.5.1.3.4-427" "REQ-24501-5.5.1.3.4-428" "REQ-24501-5.5.1.3.4-429"
-  "REQ-24501-5.5.1.3.4-430" "REQ-24501-5.5.1.3.4-431" "REQ-24501-5.5.1.3.4-465"
-  "REQ-24501-5.5.1.3.4-466" "REQ-24501-5.5.1.3.4-467" "REQ-24501-5.5.1.3.4-468"
-  "REQ-24501-5.5.1.3.4-469" "REQ-24501-5.5.1.3.4-470" "REQ-24501-5.5.1.3.4-471"
-  "REQ-24501-5.5.1.3.4-472" "REQ-24501-5.5.1.3.4-475" "REQ-24501-5.5.1.3.4-476"
-  "REQ-24501-5.5.1.3.4-478" "REQ-24501-5.5.1.3.4-479" "REQ-24501-5.5.1.3.4-480"
-  "REQ-24501-5.5.1.3.4-494" "REQ-24501-5.5.1.3.4-495" "REQ-24501-5.5.1.3.4-498"
-  "REQ-24501-5.5.1.3.4-500" "REQ-24501-5.5.1.3.4-503" "REQ-24501-5.5.1.3.4-504"]
+@[req "REQ-24501-5.5.1.3.4-145" "REQ-24501-5.5.1.3.4-148" "REQ-24501-5.5.1.3.4-149"
+  "REQ-24501-5.5.1.3.4-150" "REQ-24501-5.5.1.3.4-425" "REQ-24501-5.5.1.3.4-426"
+  "REQ-24501-5.5.1.3.4-428" "REQ-24501-5.5.1.3.4-429" "REQ-24501-5.5.1.3.4-467"
+  "REQ-24501-5.5.1.3.4-468" "REQ-24501-5.5.1.3.4-469" "REQ-24501-5.5.1.3.4-471"
+  "REQ-24501-5.5.1.3.4-472" "REQ-24501-5.5.1.3.4-476" "REQ-24501-5.5.1.3.4-478"
+  "REQ-24501-5.5.1.3.4-479" "REQ-24501-5.5.1.3.4-480" "REQ-24501-5.5.1.3.4-498"
+  "REQ-24501-5.5.1.3.4-503" "REQ-24501-5.5.1.3.4-504"]
 def miscActions := @Reg.Accept.miscActions
 
 /-- The rule of `Reg.Accept.completeNeeded` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -358,7 +332,7 @@ declarations of this section replace the aliased `Reg.Accept` functions. -/
 (NB-N1 mode or not, according to the UE's mode) in which all S-NSSAIs of the allowed
 NSSAI (`allowed`) are available. Clause 5.5.1.3.4 has no single-TAI rule for a request
 over non-3GPP access. -/
-@[req "REQ-24501-5.5.1.3.4-021" "REQ-24501-5.5.1.3.4-022" "REQ-24501-5.5.1.3.4-255"]
+@[req "REQ-24501-5.5.1.3.4-022" "REQ-24501-5.5.1.3.4-255"]
 def assignTaiList (c : AmfConfig) (f : ReqFacts) (allowed : List Bytes) : List Bytes :=
   c.candidateTais.filter fun t => c.isNbN1Tai t == f.nbN1Mode && allowed.all (c.taiSupportsSnssai t)
 
@@ -368,7 +342,7 @@ performed during the registration procedure according to operator policy: with a
 valid successful UUAA result in the context the response is "successful"; without
 one the UUAA-MM procedure is initiated and the pending indication is included
 (over either access: clause 5.5.1.3.4 has no access restriction). -/
-@[req "REQ-24501-5.5.1.3.4-090" "REQ-24501-5.5.1.3.4-093"]
+@[req "REQ-24501-5.5.1.3.4-093"]
 def serviceLevelAaIe (c : AmfConfig) (f : ReqFacts) : Option Reg.Accept.ServiceLevelAa :=
   if f.hasCaaUavId && c.aerialSubscriptionValid && c.uuaaDuringRegistration then
     if c.uuaaValidResult then some { pending := false, response := some [1] }
@@ -401,8 +375,8 @@ def inclusionModeOf (cfg : UeConfig) (m : RegistrationAccept) : Reg.Accept.Inclu
 
 /-- The local release of the N1 NAS signalling connection after the REGISTRATION
 COMPLETE: when the SOR transparent container fails the integrity check and the UE
-attempts service on another PLMN or SNPN; or (a choice) when a valid container is
-received over 3GPP access and the UE attempts service on another PLMN or SNPN. No
+attempts service on another PLMN or SNPN; or (a choice) when a container passing
+the integrity and SOR counter checks is received over 3GPP access and the UE attempts service on another PLMN or SNPN. No
 release when the container is absent. -/
 @[req "REQ-24501-5.5.1.3.4-436" "REQ-24501-5.5.1.3.4-439" "REQ-24501-5.5.1.3.4-440"]
 def releasesAfterSor (cfg : UeConfig) (m : RegistrationAccept) : Bool :=
@@ -410,7 +384,7 @@ def releasesAfterSor (cfg : UeConfig) (m : RegistrationAccept) : Bool :=
   | none => false
   | some _ =>
     if !cfg.sorIntegrityOk then cfg.seeksOtherNet
-    else cfg.access = .threeGpp && cfg.seeksOtherNet && cfg.releaseN1OnSor
+    else cfg.sorCounterOk && cfg.access = .threeGpp && cfg.seeksOtherNet && cfg.releaseN1OnSor
 
 /-! ## The REGISTRATION ACCEPT of an update -/
 
@@ -483,7 +457,8 @@ inductive SmfResult where
   deriving DecidableEq, Repr
 
 /-- The facts of the REGISTRATION REQUEST of a mobility or periodic registration
-update, besides those of `ReqFacts` (`base`; its `kind` is not used). -/
+update, besides those of `ReqFacts` (`base`; of its `kind` only `.snpnOnboarding`
+matters, meaning registered for onboarding services in SNPN). -/
 structure UpdFacts where
   base : ReqFacts
   /-- 5GS registration type "periodic registration updating". -/
@@ -498,8 +473,11 @@ structure UpdFacts where
   pduSessionStatus : Option (List Nat) := none
   /-- The Allowed PDU session status IE. -/
   allowedPduSessionStatus : Option (List Nat) := none
-  /-- Sent for non-3GPP access path switching (trigger d of clause 5.5.1.3.2). -/
+  /-- Sent for non-3GPP access path switching (trigger zp of clause 5.5.1.3.2). -/
   pathSwitch : Bool := false
+  /-- Sent for trigger d of clause 5.5.1.3.2 (paging or NOTIFICATION received while
+  attempting the registration update). -/
+  triggerD : Bool := false
   /-- The NSONR bit of the Non-3GPP path switching information IE:
   "non-3GPP path switching while using old non-3GPP resources requested". -/
   nsonr : Bool := false
@@ -565,8 +543,8 @@ structure UpdConfig where
   /-- The PDU sessions the UE is outside the NS-AoS of the S-NSSAI of. -/
   outsideNsAos : List Nat := []
   /-- "May": the AMF indicates the SMF to re-establish the user-plane resources
-  without Uplink data status IE after non-3GPP access path switching. -/
-  reestablishOnPathSwitch : Bool := false
+  without Uplink data status IE for a request sent for trigger d. -/
+  reestablishOnTriggerD : Bool := false
   /-- The AMF needs to initiate PDU session status synchronization. -/
   statusSync : Bool := false
   /-- The AMF supports non-3GPP path switching while using old non-3GPP
@@ -631,7 +609,7 @@ def timersOnRequest (c : UpdConfig) (f : UpdFacts) : List (TimerCmd AmfTimer) :=
 registration update (the new 5G-GUTI is included unless it was allocated by the
 generic UE configuration update procedure) and, as the AMF chooses (`should`), of the
 periodic registration update. -/
-@[req "REQ-24501-5.5.1.3.4-005" "REQ-24501-5.5.1.3.4-006" "REQ-24501-5.5.1.3.4-007"]
+@[req "REQ-24501-5.5.1.3.4-007"]
 def gutiIe (c : UpdConfig) (f : UpdFacts) : Option Bytes :=
   if c.base.gutiAllocatedByConfigUpdate then none
   else if f.periodic && !c.reallocateGutiOnPeriodic then none
@@ -659,7 +637,7 @@ def micoEnabledAfter (c : UpdConfig) (f : UpdFacts) : Bool :=
 
 /-- The 5GS additional request result IE: for a MUSIM UE that included the Paging
 restriction IE, the decision of the AMF, if it supports the paging restriction. -/
-@[req "REQ-24501-5.5.1.3.4-070" "REQ-24501-5.5.1.3.4-072"]
+@[req "REQ-24501-5.5.1.3.4-070"]
 def pagingRestrictionDecision (c : UpdConfig) (f : UpdFacts) : Option Bool :=
   if f.musim && f.pagingRestrictionIe && c.supportsPagingRestriction then some c.acceptPagingRestriction else none
 
@@ -667,7 +645,7 @@ def pagingRestrictionDecision (c : UpdConfig) (f : UpdFacts) : Option Bool :=
 procedure: if accepted, the AMF stores it and enforces it; if rejected, it
 discards it; a MUSIM UE that does not include the Paging restriction IE has its
 stored paging restriction deleted. Other UEs keep their state (`old`). -/
-@[req "REQ-24501-5.5.1.3.4-068" "REQ-24501-5.5.1.3.4-071" "REQ-24501-5.5.1.3.4-073"]
+@[req "REQ-24501-5.5.1.3.4-068" "REQ-24501-5.5.1.3.4-073"]
 def pagingRestrictionStored (c : UpdConfig) (f : UpdFacts) (old : Bool) : Bool :=
   if f.musim then (if f.pagingRestrictionIe then c.supportsPagingRestriction && c.acceptPagingRestriction else false) else old
 
@@ -681,7 +659,6 @@ def musimReleaseAfterCompletion (c : UpdConfig) (f : UpdFacts) : Bool :=
 /-- The stored control plane data back-off time after the procedure: replaced by
 the value of the T3448 value IE; deleted when the AMF deactivates the congestion
 control (and then no T3448 value IE is included). -/
-@[req "REQ-24501-5.5.1.3.4-076"]
 def cpBackoffAfter (c : UpdConfig) (f : UpdFacts) (old : Option Gt) : Option Gt :=
   if f.base.caps.cpCiot then c.base.congestionControlT3448 else old
 
@@ -704,12 +681,11 @@ else those provided by the UE. A request without the Unavailability information 
 deletes the stored values (nothing is stored and no Unavailability configuration IE
 is included). For "periodic registration updating" the Unavailability
 configuration IE is not included. -/
-@[req "REQ-24501-5.5.1.3.4-403" "REQ-24501-5.5.1.3.4-404" "REQ-24501-5.5.1.3.4-405"
-  "REQ-24501-5.5.1.3.4-407" "REQ-24501-5.5.1.3.4-408" "REQ-24501-5.5.1.3.4-410"
-  "REQ-24501-5.5.1.3.4-411" "REQ-24501-5.5.1.3.4-412" "REQ-24501-5.5.1.3.4-413"
-  "REQ-24501-5.5.1.3.4-414" "REQ-24501-5.5.1.3.4-415" "REQ-24501-5.5.1.3.4-416"
-  "REQ-24501-5.5.1.3.4-417" "REQ-24501-5.5.1.3.4-418" "REQ-24501-5.5.1.3.4-420"
-  "REQ-24501-5.5.1.3.4-422" "REQ-24501-5.5.1.3.4-423"]
+@[req "REQ-24501-5.5.1.3.4-405" "REQ-24501-5.5.1.3.4-407" "REQ-24501-5.5.1.3.4-408"
+  "REQ-24501-5.5.1.3.4-410" "REQ-24501-5.5.1.3.4-411" "REQ-24501-5.5.1.3.4-413"
+  "REQ-24501-5.5.1.3.4-414" "REQ-24501-5.5.1.3.4-416" "REQ-24501-5.5.1.3.4-417"
+  "REQ-24501-5.5.1.3.4-418" "REQ-24501-5.5.1.3.4-420" "REQ-24501-5.5.1.3.4-422"
+  "REQ-24501-5.5.1.3.4-423"]
 def unavailabilityOutcome (c : UpdConfig) (f : UpdFacts) : UnavailabilityOutcome :=
   let gate := f.base.caps.unPer && c.base.unPerAccepted
   let net : Option Nat × Option Nat :=
@@ -720,14 +696,13 @@ def unavailabilityOutcome (c : UpdConfig) (f : UpdFacts) : UnavailabilityOutcome
     | some (false, d, s) => (net.1.orElse fun _ => d, net.2.orElse fun _ => s)
     | none => (none, none)
   let v := if gate then pick f.ueUnavailability else (none, none)
-  let have_ := v.1.isSome || v.2.isSome
-  { config := if f.periodic || !have_ then none else some { duration := v.1, start := v.2 },
-    eupr := if f.periodic || !have_ then none else some c.requireEndReport,
+  let none_ := f.periodic || !gate || f.ueUnavailability.isNone
+  { config := if none_ then none else some { duration := v.1, start := v.2 },
+    eupr := if none_ then none else some c.requireEndReport,
     storedDuration := v.1, storedStart := v.2 }
 
 /-- When the time of the start of the unavailability period arrives the AMF
 considers the UE as unreachable until it registers for normal service. -/
-@[req "REQ-24501-5.5.1.3.4-406" "REQ-24501-5.5.1.3.4-419"]
 def considerUnreachable (start : Option Nat) (now : Nat) : Bool :=
   match start with
   | some s => s ≤ now
@@ -737,8 +712,7 @@ def considerUnreachable (start : Option Nat) (now : Nat) : Bool :=
 asks for SMS over NAS and the SMS allowed bit of the 5GS registration result IE is
 set (the AMF then stores the SMSF address and the bit); a request that does not ask
 for SMS over NAS marks the UE as not available. -/
-@[req "REQ-24501-5.5.1.3.4-157" "REQ-24501-5.5.1.3.4-158" "REQ-24501-5.5.1.3.4-159"
-  "REQ-24501-5.5.1.3.4-161" "REQ-24501-5.5.1.3.4-162"]
+@[req "REQ-24501-5.5.1.3.4-159" "REQ-24501-5.5.1.3.4-162"]
 def smsContextAfter (f : UpdFacts) (r : RegistrationResult) (a : AmfCtx) : AmfCtx :=
   if f.base.smsRequested = some true then { a with smsAvailable := r.smsAllowed }
   else { a with smsAvailable := false }
@@ -790,10 +764,9 @@ the request has no valid KSIAMF in the Non-current native NAS key set identifier
 (5GMM-CONNECTED mode only), and either (only with a valid KSIAMF) takes the native
 context into use by a security mode control procedure, or protects the ACCEPT with
 K'AMF and takes the mapped context into use. -/
-@[req "REQ-24501-5.5.1.3.4-079" "REQ-24501-5.5.1.3.4-080" "REQ-24501-5.5.1.3.4-081"
-  "REQ-24501-5.5.1.3.4-082" "REQ-24501-5.5.1.3.4-083" "REQ-24501-5.5.1.3.4-084"
-  "REQ-24501-5.5.1.3.4-085" "REQ-24501-5.5.1.3.4-086" "REQ-24501-5.5.1.3.4-087"
-  "REQ-24501-5.5.1.3.4-088" "REQ-24501-5.5.1.3.4-089"]
+@[req "REQ-24501-5.5.1.3.4-080" "REQ-24501-5.5.1.3.4-081" "REQ-24501-5.5.1.3.4-082"
+  "REQ-24501-5.5.1.3.4-086" "REQ-24501-5.5.1.3.4-087" "REQ-24501-5.5.1.3.4-088"
+  "REQ-24501-5.5.1.3.4-089"]
 def securityDecision (c : UpdConfig) (f : UpdFacts) : SecurityOutcome :=
   let idleCurrent := f.s1ToN1 && f.idle && f.ngKsiCurrent
   let fails := idleCurrent && (!c.contextRetrievable || (!f.additionalGuti && c.failWithoutAdditionalGuti))
@@ -827,13 +800,11 @@ def t3447Exempt (c : UpdConfig) (f : UpdFacts) : Bool :=
 
 /-- The AMF ignores the Uplink data status IE (proceeds as if it was not received)
 while T3447 runs, unless one of the exceptions `t3447Exempt` applies. -/
-@[req "REQ-24501-5.5.1.3.4-460"]
 def uplinkStatusIgnored (c : UpdConfig) (f : UpdFacts) : Bool :=
   c.base.t3447Running && f.uplinkDataStatus.isSome && !t3447Exempt c f
 
 /-- The Follow-on request indicator as the AMF handles it: ignored while T3447 runs,
 unless one of the exceptions `t3447Exempt` applies. -/
-@[req "REQ-24501-5.5.1.3.4-460"]
 def effectiveFollowOn (c : UpdConfig) (f : UpdFacts) : Bool :=
   if c.base.t3447Running && !t3447Exempt c f then false else f.base.followOnPending
 
@@ -895,6 +866,7 @@ the UE is not configured for high priority access, is not re-established, with
 cause #28; otherwise the SMF is indicated to re-establish the user-plane resources,
 and the result and cause are those the SMF reports; the UE presence in the LADN
 service area is forwarded for a LADN PDU session. -/
+@[req "REQ-24501-5.5.1.3.4-296" "REQ-24501-5.5.1.3.4-298" "REQ-24501-5.5.1.3.4-300"]
 def reactivateOne (c : UpdConfig) (p : Nat) : Reactivation :=
   let blocked := c.nonAllowedArea && (!isEmergencyPsi c p || !c.base.highPriorityAccess)
   if blocked then
@@ -911,22 +883,18 @@ def Reactivation.append (x y : Reactivation) : Reactivation :=
     ladnPresence := x.ladnPresence ++ y.ladnPresence }
 
 /-- The PDU session IDs in the Uplink data status IE: re-established or refused. -/
-@[req "REQ-24501-5.5.1.3.4-296" "REQ-24501-5.5.1.3.4-297" "REQ-24501-5.5.1.3.4-298"
-  "REQ-24501-5.5.1.3.4-299" "REQ-24501-5.5.1.3.4-300" "REQ-24501-5.5.1.3.4-301"
-  "REQ-24501-5.5.1.3.4-320" "REQ-24501-5.5.1.3.4-325"]
+@[req "REQ-24501-5.5.1.3.4-301"]
 def uplinkReactivation (c : UpdConfig) (f : UpdFacts) : Reactivation :=
   match effectiveUplinkStatus c f with
   | some l => l.foldl (fun acc p => acc.append (reactivateOne c p)) {}
   | none =>
-    if f.pathSwitch && c.reestablishOnPathSwitch then
+    if f.triggerD && c.reestablishOnTriggerD then
       { toSmf := (c.pdus.filter fun s => s.active).map (·.psi) }
     else {}
 
 /-- The PDU sessions associated with non-3GPP access for which the AMF notifies the
 SMF that reactivation of the user-plane resources can (`true`) or cannot (`false`)
 be performed: those indicated in the Allowed PDU session status IE can. -/
-@[req "REQ-24501-5.5.1.3.4-312" "REQ-24501-5.5.1.3.4-313" "REQ-24501-5.5.1.3.4-314"
-  "REQ-24501-5.5.1.3.4-315" "REQ-24501-5.5.1.3.4-316"]
 def allowedNotifications (c : UpdConfig) (f : UpdFacts) : List (Nat × Bool) :=
   match f.allowedPduSessionStatus with
   | none => []
@@ -957,7 +925,7 @@ ACCEPT: the result of the sessions of the Uplink data status IE and of the allow
 sessions, included if there are any. The error cause IE is included only if there is
 a cause. With the NS-AoS exception: a failure because the UE is outside the NS-AoS of
 the S-NSSAI of the PDU session may be indicated with cause #69. -/
-@[req "REQ-24501-5.5.1.3.4-299" "REQ-24501-5.5.1.3.4-318"]
+@[req "REQ-24501-5.5.1.3.4-299" "REQ-24501-5.5.1.3.4-318" "REQ-24501-5.5.1.3.4-325"]
 def reactivationIes (c : UpdConfig) (f : UpdFacts) :
     Option (List (Nat × Bool)) × Option (List (Nat × Nat)) :=
   let r := (uplinkReactivation c f).append (allowedReactivation c f)
@@ -969,14 +937,16 @@ def reactivationIes (c : UpdConfig) (f : UpdFacts) :
 /-- Non-3GPP access path switching: the PDU sessions whose user-plane resources of
 the old non-3GPP access the AMF releases (the PDU sessions are not released): the
 single access PDU sessions associated with the old non-3GPP access and the MA PDU
-sessions not indicated in the Uplink data status IE, unless the UE requests the
-use of the old resources and the AMF supports it. -/
+sessions of it; if the UE requests the use of the old resources and the AMF supports
+it, only those not indicated in the Uplink data status IE. -/
 @[req "REQ-24501-5.5.1.3.4-302" "REQ-24501-5.5.1.3.4-388" "REQ-24501-5.5.1.3.4-389"]
 def pathSwitchRelease (c : UpdConfig) (f : UpdFacts) : List Nat :=
-  if !f.pathSwitch || (f.nsonr && c.supportsOldNon3gppResources) then []
+  if !f.pathSwitch then []
   else
     let ul := f.uplinkDataStatus.getD []
-    (c.pdus.filter fun s => s.active && (s.ma || s.access == .nonThreeGpp) && s.onAccess .nonThreeGpp && !ul.contains s.psi).map (·.psi)
+    let keep := f.nsonr && c.supportsOldNon3gppResources
+    (c.pdus.filter fun s => s.active && (s.ma || s.access == .nonThreeGpp) && s.onAccess .nonThreeGpp
+      && !(keep && ul.contains s.psi)).map (·.psi)
 
 /-- The outcome of the PDU session status synchronization of the AMF. -/
 structure PduSync where
@@ -1000,9 +970,9 @@ if the resources are only on that access, and have the user-plane resources of t
 access released if they are on both accesses. The ACCEPT's PDU session status IE
 indicates the remaining single access PDU sessions of the access and the MA PDU
 sessions with user-plane resources on the access. -/
-@[req "REQ-24501-5.5.1.3.4-303" "REQ-24501-5.5.1.3.4-304" "REQ-24501-5.5.1.3.4-305"
-  "REQ-24501-5.5.1.3.4-306" "REQ-24501-5.5.1.3.4-307" "REQ-24501-5.5.1.3.4-308"
-  "REQ-24501-5.5.1.3.4-309" "REQ-24501-5.5.1.3.4-310" "REQ-24501-5.5.1.3.4-311"]
+@[req "REQ-24501-5.5.1.3.4-304" "REQ-24501-5.5.1.3.4-305" "REQ-24501-5.5.1.3.4-306"
+  "REQ-24501-5.5.1.3.4-307" "REQ-24501-5.5.1.3.4-308" "REQ-24501-5.5.1.3.4-309"
+  "REQ-24501-5.5.1.3.4-310" "REQ-24501-5.5.1.3.4-311"]
 def pduSync (c : UpdConfig) (f : UpdFacts) : PduSync :=
   match f.pduSessionStatus with
   | none => {}
@@ -1018,22 +988,6 @@ def pduSync (c : UpdConfig) (f : UpdFacts) : PduSync :=
       multicastRemoved := ((single ++ maWhole).filter (·.multicast)).map (·.psi) ++
         (if a == .threeGpp then (maUp.filter (·.multicast)).map (·.psi) else []),
       status := some (remaining.map (·.psi)) }
-
-/-- The PDU session status IE of the ACCEPT: the result of the synchronization if the
-request included the IE; the PDU sessions of the access that are not inactive in
-the AMF if the AMF initiates the synchronization; all PDU sessions inactive if the
-AMF cannot derive the identity of the UE and so chooses. -/
-@[req "REQ-24501-5.5.1.3.4-327" "REQ-24501-5.5.1.3.4-328" "REQ-24501-5.5.1.3.4-329"
-  "REQ-24501-5.5.1.3.4-397" "REQ-24501-8.2.7.9-001"]
-def pduStatusIe (c : UpdConfig) (f : UpdFacts) : Option (List Nat) :=
-  if !f.identityDerivable && c.inactiveOnUnknownIdentity then some []
-  else
-    match f.pduSessionStatus with
-    | some _ => (pduSync c f).status
-    | none =>
-      if c.statusSync then
-        some ((c.pdus.filter fun s => s.active && s.onAccess f.base.access).map (·.psi))
-      else none
 
 /-- The EPS bearer context status IE: included if the status information is generated
 during the change from S1 mode to N1 mode and the AMF supports the N26 interface. -/
@@ -1070,7 +1024,7 @@ accept the request and have all non-emergency PDU sessions (for CAG restrictions
 those associated with 3GPP access) locally released; the emergency PDU session is
 never released, and the network behaves as if the UE is registered for emergency
 services. -/
-@[req "REQ-24501-5.5.1.3.4-432" "REQ-24501-5.5.1.3.4-433" "REQ-24501-5.5.1.3.4-434"]
+@[req "REQ-24501-5.5.1.3.4-433" "REQ-24501-5.5.1.3.4-434"]
 def emergencyRestrictedAccept (c : UpdConfig) (f : UpdFacts) : EmergencyOnly :=
   let acc := f.accessRestricted && f.emergencyPduEstablished && c.acceptWithEmergencyOnly
   { accepted := acc,
@@ -1078,11 +1032,30 @@ def emergencyRestrictedAccept (c : UpdConfig) (f : UpdFacts) : EmergencyOnly :=
       (c.pdus.filter fun s => !s.emergency && (!f.cagRestricted || s.onAccess .threeGpp)).map (·.psi) else [],
     emergencyRegistered := acc }
 
+/-- The PDU session status IE of the ACCEPT: the result of the synchronization if the
+request included the IE; the PDU sessions of the access that are not inactive in
+the AMF if the AMF initiates the synchronization; all PDU sessions inactive if the
+AMF cannot derive the identity of the UE and so chooses. When a UE not allowed to
+access is accepted with its emergency PDU session, the IE is present and does not list
+the released sessions. -/
+@[req "REQ-24501-5.5.1.3.4-327" "REQ-24501-5.5.1.3.4-328" "REQ-24501-5.5.1.3.4-329"
+  "REQ-24501-5.5.1.3.4-397" "REQ-24501-8.2.7.9-001"]
+def pduStatusIe (c : UpdConfig) (f : UpdFacts) : Option (List Nat) :=
+  let active := (c.pdus.filter fun s => s.active && s.onAccess f.base.access).map (·.psi)
+  let st :=
+    if !f.identityDerivable && c.inactiveOnUnknownIdentity then some []
+    else
+      match f.pduSessionStatus with
+      | some _ => (pduSync c f).status
+      | none => if c.statusSync then some active else none
+  let em := emergencyRestrictedAccept c f
+  if em.accepted then some ((st.getD active).filter (· ∉ em.released)) else st
+
 /-- The allowed NSSAI with the S-NSSAIs associated with each of the active PDN
 connections for which interworking to 5GS is supported, when the UE included the UE
 status IE with the EMM registration status "UE is in EMM-REGISTERED state" and the AMF
 supports the N26 interface; otherwise the allowed NSSAI of the initial registration. -/
-@[req "REQ-24501-5.5.1.3.4-173" "REQ-24501-5.5.1.3.4-398"]
+@[req "REQ-24501-5.5.1.3.4-173"]
 def allowedWithPdn (c : UpdConfig) (f : UpdFacts) (allowed : Option (List Bytes)) : Option (List Bytes) :=
   if f.emmRegistered && c.base.supportsN26 && !c.pdnSnssais.isEmpty then
     some (allowed.getD [] ++ c.pdnSnssais.filter fun x => x ∉ allowed.getD [])
@@ -1091,8 +1064,6 @@ def allowedWithPdn (c : UpdConfig) (f : UpdFacts) (allowed : Option (List Bytes)
 /-- The negotiated paging assistance information IEs: WUS assistance (not if the UE has
 an active emergency PDU session), PEIPS assistance (UE supports NR paging subgrouping)
 and LP-WUSPS assistance. -/
-@[req "REQ-24501-5.5.1.3.4-012" "REQ-24501-5.5.1.3.4-013" "REQ-24501-5.5.1.3.4-017"
-  "REQ-24501-5.5.1.3.4-018" "REQ-24501-5.5.1.3.4-401" "REQ-24501-5.5.1.3.4-402"]
 def pagingAssistance (c : UpdConfig) (f : UpdFacts) : Option Bytes × Option Bytes × Option Bytes :=
   let pa := Reg.Accept.pagingAssistance c.base f.base
   ((if f.emergencyPduEstablished then none else pa.1), pa.2)
@@ -1105,7 +1076,6 @@ registration update. The IEs of the initial registration are those of
 TAI list (optional), the Unavailability configuration IE and the emergency
 registered bit (a UE not allowed to access with an emergency PDU session); the
 PDU session related IEs are added. -/
-@[req "REQ-24501-5.5.1.3.4-001"]
 def build (c : UpdConfig) (f : UpdFacts) (cellRat : Nat := 0) : UpdAccept :=
   let b := Reg.Accept.build c.base f.base cellRat
   let n := Reg.Accept.nssaiIes c.base f.base
@@ -1142,8 +1112,7 @@ def startsT3550 (f : UpdFacts) (m : UpdAccept) : Bool := Reg.Accept.startsT3550 
 /-- The AMF after sending the REGISTRATION ACCEPT: as for the initial registration,
 with the SMS availability of the update and the unavailability period and start
 stored (deleted when the request has no Unavailability information IE). -/
-@[req "REQ-24501-5.5.1.3.4-091" "REQ-24501-5.5.1.3.4-094" "REQ-24501-5.5.1.3.4-391"
-  "REQ-24501-5.5.1.3.4-393" "REQ-24501-5.5.1.3.4-401"]
+@[req "REQ-24501-5.5.1.3.4-091" "REQ-24501-5.5.1.3.4-094"]
 def amfAfterSend (c : UpdConfig) (f : UpdFacts) (a : AmfCtx) (m : UpdAccept) :
     AmfCtx × List (TimerCmd AmfTimer) :=
   let x := Reg.Accept.amfAfterSend c.base f.base a m.base
@@ -1243,17 +1212,28 @@ def UePdu.onAccess (s : UePdu) (a : Access) : Bool :=
 forbidden PLMNs are removed only if no emergency PDU session is established (they
 are removed when the emergency PDU session is released: `onEmergencyPduReleased`). -/
 @[req "REQ-24501-5.5.1.3.4-032" "REQ-24501-5.5.1.3.4-033" "REQ-24501-5.5.1.3.4-035"
-  "REQ-24501-5.5.1.3.4-036" "REQ-24501-5.5.1.3.4-037" "REQ-24501-5.5.1.3.4-041"
-  "REQ-24501-5.5.1.3.4-047" "REQ-24501-5.5.1.3.4-048"]
+  "REQ-24501-5.5.1.3.4-036" "REQ-24501-5.5.1.3.4-037"]
 def newEquivalentPlmns (cfg : UeUpdConfig) (m : RegistrationAccept) : List Bytes :=
-  Reg.Accept.newEquivalentPlmns { cfg.base with forbiddenPlmns := if cfg.emergencyPdu then [] else cfg.base.forbiddenPlmns } m
+  match m.equivalentPlmns with
+  | none => []
+  | some l =>
+    let l1 := if !cfg.emergencyPdu && cfg.base.kind != .disasterRoaming then
+        l.filter (· ∉ cfg.base.forbiddenPlmns) else l
+    l1 ++ (if cfg.base.registeredNet ∈ l1 then [] else [cfg.base.registeredNet])
 
 /-- The new list of equivalent SNPNs: as for the initial registration, but the
 forbidden SNPNs are removed only if no emergency PDU session is established. -/
-@[req "REQ-24501-5.5.1.3.4-042" "REQ-24501-5.5.1.3.4-043" "REQ-24501-5.5.1.3.4-044"
-  "REQ-24501-5.5.1.3.4-046" "REQ-24501-5.5.1.3.4-497"]
+@[req "REQ-24501-5.5.1.3.4-041" "REQ-24501-5.5.1.3.4-042" "REQ-24501-5.5.1.3.4-043"
+  "REQ-24501-5.5.1.3.4-044" "REQ-24501-5.5.1.3.4-046" "REQ-24501-5.5.1.3.4-047"
+  "REQ-24501-5.5.1.3.4-048"]
 def newEquivalentSnpns (cfg : UeUpdConfig) (m : RegistrationAccept) : List Bytes :=
-  Reg.Accept.newEquivalentSnpns { cfg.base with forbiddenSnpns := if cfg.emergencyPdu then [] else cfg.base.forbiddenSnpns, forbiddenSnpnsLs := if cfg.emergencyPdu then [] else cfg.base.forbiddenSnpnsLs } m
+  match m.equivalentSnpns with
+  | none => []
+  | some l =>
+    let bad (s : Bytes) : Bool :=
+      if cfg.base.isLsSnpn s then s ∈ cfg.base.forbiddenSnpnsLs else s ∈ cfg.base.forbiddenSnpns
+    let l1 := if !cfg.emergencyPdu && cfg.base.kind != .snpnOnboarding then l.filter fun s => !bad s else l
+    l1 ++ (if cfg.base.registeredNet ∈ l1 then [] else [cfg.base.registeredNet])
 
 /-- When the emergency PDU session is released, the UE removes from the lists of
 equivalent PLMNs or SNPNs the identities present in the forbidden lists (the UE is
@@ -1270,9 +1250,6 @@ def onEmergencyPduReleased (cfg : UeUpdConfig) (u : UeMm) : UeMm :=
 /-- The 5GMM substate entered because of the CAG information list: as for the
 initial registration, except that a UE with an emergency PDU session enters
 5GMM-REGISTERED.LIMITED-SERVICE instead of PLMN-SEARCH. -/
-@[req "REQ-24501-5.5.1.3.4-128" "REQ-24501-5.5.1.3.4-132" "REQ-24501-5.5.1.3.4-133"
-  "REQ-24501-5.5.1.3.4-134" "REQ-24501-5.5.1.3.4-135" "REQ-24501-5.5.1.3.4-137"
-  "REQ-24501-5.5.1.3.4-138" "REQ-24501-5.5.1.3.4-140"]
 def cagOutcome (cfg : UeUpdConfig) (m : RegistrationAccept) : Option RegSub :=
   let r := Reg.Accept.cagOutcome cfg.base m
   if cfg.emergencyPdu && r == some RegSub.plmnSearch then some RegSub.limitedService else r
@@ -1280,7 +1257,6 @@ def cagOutcome (cfg : UeUpdConfig) (m : RegistrationAccept) : Option RegSub :=
 /-- The PDU sessions the UE locally releases because of the CAG information list:
 with an emergency PDU session, all PDU sessions associated with 3GPP access
 except the emergency PDU session. -/
-@[req "REQ-24501-5.5.1.3.4-136" "REQ-24501-5.5.1.3.4-139"]
 def cagLocalRelease (cfg : UeUpdConfig) (m : RegistrationAccept) : List Nat :=
   if cfg.emergencyPdu && Reg.Accept.cagOutcome cfg.base m == some RegSub.plmnSearch then
     (cfg.pdus.filter fun s => !s.emergency && s.onAccess .threeGpp).map (·.psi)
@@ -1302,7 +1278,6 @@ def effectiveT3512 (cfg : UeUpdConfig) (m : RegistrationAccept) : Option Gt :=
 
 /-- The active timer value T3324: the received one; without a value in the message
 the UE does not start T3324 until a new value is received (`none`). -/
-@[req "REQ-24501-5.5.1.3.4-120"]
 def activeTimerValue (m : RegistrationAccept) : Option Gt := m.t3324
 
 /-- The non-3GPP de-registration timer value in use: the received one, else the
@@ -1322,7 +1297,6 @@ def stopT3448 (cfg : UeUpdConfig) (m : RegistrationAccept) : Bool :=
 /-- The PDU sessions the UE locally releases when the message indicates the
 emergency registered bit and the UE was not (yet) registered for emergency services:
 all non-emergency PDU sessions. -/
-@[req "REQ-24501-5.5.1.3.4-170"]
 def releasedForEmergencyRegistration (cfg : UeUpdConfig) (m : RegistrationAccept) : List Nat :=
   if !cfg.registeredForEmergency && m.registrationResult.emergencyRegistered then
     (cfg.pdus.filter fun s => !s.emergency).map (·.psi)
@@ -1379,7 +1353,7 @@ support IMS voice over PS sessions, or of an emergency PDU session with user-pla
 resources because it does not support emergency services, is allowed only if the AMF
 indicates the PDU session in 5GSM state PDU SESSION INACTIVE via the PDU session
 status IE. -/
-@[req "REQ-24501-5.5.1.3.4-354" "REQ-24501-5.5.1.3.4-355"]
+@[req "REQ-24501-5.5.1.3.4-354"]
 def releaseOnFeatureLoss (nf : NetworkFeatureSupport) (s : UePdu) (amfInactive : Bool) : Bool :=
   !((s.persistent && !nf.imsVoPs) || (s.emergency && nf.emc == 0 && s.state == .active)) || amfInactive
 
@@ -1417,8 +1391,7 @@ the UE may locally release the PDU session, except an emergency PDU session and 
 PDU session established while registered for onboarding services in SNPN. (The UE
 may also initiate the PDU session release procedure, or the PDU session modification
 procedure for the 3GPP PS data off UE status, and the SMF may initiate the release.) -/
-@[req "REQ-24501-5.5.1.3.4-263" "REQ-24501-5.5.1.3.4-264" "REQ-24501-5.5.1.3.4-265"
-  "REQ-24501-5.5.1.3.4-266" "REQ-24501-5.5.1.3.4-267" "REQ-24501-5.5.1.3.4-268"]
+@[req "REQ-24501-5.5.1.3.4-263" "REQ-24501-5.5.1.3.4-264"]
 def sliceAction (cfg : UeUpdConfig) (allowed : List (Bytes × Bytes)) (s : UePdu) : SliceAction :=
   match s.hplmnSnssai with
   | none => .keep
@@ -1436,7 +1409,6 @@ def deregisteredOverOldNon3gpp (cfg : UeUpdConfig) : Bool :=
 
 /-- The UE restarts the service request procedure after the successful completion
 of the update if a request for emergency services fallback is pending. -/
-@[req "REQ-24501-5.5.1.3.4-473"]
 def restartServiceRequest (cfg : UeUpdConfig) : Bool := cfg.pendingEsFallback
 
 /-! ### The UE's context -/
@@ -1450,24 +1422,33 @@ def hasRestrictedAreaCause (m : UpdAccept) : Bool :=
 5GMM-REGISTERED.NON-ALLOWED-SERVICE if the PDU session reactivation result error
 cause IE has the 5GMM cause #28 (the UE then behaves as specified in clause 5.3.5);
 else NORMAL-SERVICE. -/
+@[req "REQ-24501-5.5.1.3.4-435"]
 def substateAfter (cfg : UeUpdConfig) (m : UpdAccept) : RegSub :=
   match cagOutcome cfg m.base with
   | some s => s
   | none => if hasRestrictedAreaCause m then RegSub.nonAllowedService else RegSub.normalService
 
+/-- The TAI list without the forbidden TAIs of the REGISTRATION ACCEPT that belong to
+the serving or an equivalent PLMN. -/
+def taiListWithoutForbidden (cfg : UeConfig) (m : RegistrationAccept) (l : List Bytes) : List Bytes :=
+  let nets := Reg.Accept.netsOf cfg m
+  let forbidden := (m.forbiddenTaisRoaming.getD [] ++ m.forbiddenTaisRegional.getD []).filter fun t =>
+    cfg.taiPlmn t ∈ nets
+  l.filter (· ∉ forbidden)
+
 /-- The UE's 5GMM context after the REGISTRATION ACCEPT: as for the initial
 registration (counters reset, lists replaced, 5G-GUTI and TAI list stored, SUCI
-deleted, 5U1 UPDATED, 5GMM-REGISTERED), and the service request attempt counter
-reset. -/
-@[req "REQ-24501-5.5.1.3.4-023" "REQ-24501-5.5.1.3.4-108" "REQ-24501-5.5.1.3.4-124"
-  "REQ-24501-5.5.1.3.4-435"]
+deleted, 5U1 UPDATED, 5GMM-REGISTERED), without the forbidden TAIs of the message in
+the TAI list, and the service request attempt counter reset. -/
+@[req "REQ-24501-5.5.1.3.4-023" "REQ-24501-5.5.1.3.4-108"]
 def ueState (cfg : UeUpdConfig) (u : UeMm) (m : UpdAccept) : UeMm :=
   let u1 := Reg.Accept.ueState cfg.base u m.base
   let u2 : UeMm :=
     match u.net with
     | .plmn => { u1 with ePlmns := newEquivalentPlmns cfg m.base }
     | .snpn _ _ => { u1 with eSnpns := newEquivalentSnpns cfg m.base }
-  let u3 := u2.modAcc cfg.base.access fun d => { d with state := .registered (substateAfter cfg m) }
+  let u3 := u2.modAcc cfg.base.access fun d =>
+    { d with state := .registered (substateAfter cfg m), taiList := taiListWithoutForbidden cfg.base m.base d.taiList }
   { u3 with serviceRequestAttempts := 0 }
 
 /-- The accesses the UE considers itself registered to (case o of clause
@@ -1489,6 +1470,7 @@ inductive UpdUeAction where
   | localReleasePdu (psis : List Nat)
   | releaseUserPlane (psis : List Nat)
   | leaveMulticast (psis : List Nat)
+  /-- Locally delete the QoS flow descriptions and all associated QoS rules. -/
   | deleteQosFlows (qfis : List Nat)
   | considerDeregisteredOverOldNon3gpp
   | restartServiceRequest
@@ -1507,7 +1489,8 @@ S1 mode, a new mobility registration with the S1 mode indication); "no additiona
 information" means registered for disaster roaming if the RPLMN is a forbidden PLMN or
 the cell broadcasts the disaster indication or list, else registered for normal
 services. -/
-@[req "REQ-24501-5.5.1.3.4-488" "REQ-24501-5.5.1.3.4-490" "REQ-24501-5.5.1.3.4-491"
+@[req "REQ-24501-5.5.1.3.4-165" "REQ-24501-5.5.1.3.4-167" "REQ-24501-5.5.1.3.4-169"
+  "REQ-24501-5.5.1.3.4-488" "REQ-24501-5.5.1.3.4-490" "REQ-24501-5.5.1.3.4-491"
   "REQ-24501-5.5.1.3.4-492" "REQ-24501-5.5.1.3.4-493"]
 def resultActions (cfg : UeUpdConfig) (m : RegistrationAccept) : List UeAction :=
   [.registeredOver m.registrationResult.access, .smsAllowedForBothAccesses m.registrationResult.smsAllowed] ++
@@ -1546,6 +1529,7 @@ def accessIdResets (cfg : UeUpdConfig) (m : RegistrationAccept) : List UpdUeActi
       [.stopActingAsAccessIdentity 2 cfg.base.snpnAccessMode] else [])
 
 /-- The actions of the update specific rules. -/
+@[req "REQ-24501-5.5.1.3.4-473"]
 def extraActions (cfg : UeUpdConfig) (m : UpdAccept) : List UpdUeAction :=
   let sync := uePduSync cfg m
   let em := releasedForEmergencyRegistration cfg m.base

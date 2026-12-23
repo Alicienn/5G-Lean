@@ -35,8 +35,7 @@ open FiveGLean.TS24501.IE.Mm1 (ControlPlaneServiceType)
 p, case m when the release of the NAS signalling connection is requested, and
 elevated signalling in a non-allowed area; otherwise present when it indicates a
 PDU session. -/
-@[req "REQ-24501-5.6.1.2.1-008" "REQ-24501-5.6.1.2.1-012" "REQ-24501-5.6.1.2.1-018"
-  "REQ-24501-5.6.1.2.1-027" "REQ-24501-5.6.1.2.1-039" "REQ-24501-5.6.1.2.1-040"
+@[req "REQ-24501-5.6.1.2.1-008" "REQ-24501-5.6.1.2.1-012" "REQ-24501-5.6.1.2.1-039"
   "REQ-24501-8.2.16.2-001"]
 def uplinkDataStatus (q : Req) : Option (List Nat) :=
   if q.kind == .h || q.kind == .o || q.kind == .p || (q.kind == .m && q.releaseRequest)
@@ -77,9 +76,8 @@ def pduSessionStatus (q : Req) : Option (List Nat) :=
 
 /-- The UE request type IE: case o (release), case p (rejection of paging), case m
 when the UE requests the release at the same time. -/
-@[req "REQ-24501-5.6.1.2.1-038" "REQ-24501-5.6.1.2.1-041" "REQ-24501-5.6.1.2.1-042"
-  "REQ-24501-5.6.1.2.2-029" "REQ-24501-5.6.1.2.2-030" "REQ-24501-5.6.1.2.2-034"
-  "REQ-24501-8.2.16.6-001" "REQ-24501-8.2.30.12-001"]
+@[req "REQ-24501-5.6.1.2.1-038" "REQ-24501-5.6.1.2.2-034" "REQ-24501-8.2.16.6-001"
+  "REQ-24501-8.2.30.12-001"]
 def ueRequestType (q : Req) : Option UeRequestType :=
   match q.kind with
   | .o => some .nasSignallingConnectionRelease
@@ -89,8 +87,7 @@ def ueRequestType (q : Req) : Option UeRequestType :=
 
 /-- The Paging restriction IE: only cases o and p, with the UE's preference; never
 for case m. -/
-@[req "REQ-24501-5.6.1.2.1-043" "REQ-24501-5.6.1.2.2-031" "REQ-24501-5.6.1.2.1-037"
-  "REQ-24501-5.6.1.2.2-033"]
+@[req "REQ-24501-5.6.1.2.1-043" "REQ-24501-5.6.1.2.2-031" "REQ-24501-5.6.1.2.2-033"]
 def pagingRestriction (q : Req) : Option FiveGLean.TS24501.IE.Mm3.PagingRestriction :=
   if q.kind == .o || q.kind == .p then q.pagingPreference else none
 
@@ -104,10 +101,9 @@ signalling to indicate a change of the PS data off status is "elevated signallin
 (that sentence has no exception for high priority access). -/
 @[req "REQ-24501-5.6.1.2.1-003" "REQ-24501-5.6.1.2.1-004" "REQ-24501-5.6.1.2.1-016"
   "REQ-24501-5.6.1.2.1-017" "REQ-24501-5.6.1.2.1-021" "REQ-24501-5.6.1.2.1-022"
-  "REQ-24501-5.6.1.2.1-024" "REQ-24501-5.6.1.2.1-025" "REQ-24501-5.6.1.2.1-028"
-  "REQ-24501-5.6.1.2.1-029" "REQ-24501-5.6.1.2.1-030" "REQ-24501-5.6.1.2.1-032"
-  "REQ-24501-5.6.1.2.1-033" "REQ-24501-5.6.1.2.1-034" "REQ-24501-5.6.1.2.1-035"
-  "REQ-24501-5.6.1.2.1-036"]
+  "REQ-24501-5.6.1.2.1-024" "REQ-24501-5.6.1.2.1-025" "REQ-24501-5.6.1.2.1-029"
+  "REQ-24501-5.6.1.2.1-030" "REQ-24501-5.6.1.2.1-033" "REQ-24501-5.6.1.2.1-034"
+  "REQ-24501-5.6.1.2.1-035" "REQ-24501-5.6.1.2.1-036"]
 def serviceTypeOf (q : Req) : ServiceType :=
   match q.kind with
   | .a | .b | .g | .p => .mobileTerminatedServices
@@ -126,7 +122,9 @@ def serviceTypeOf (q : Req) : ServiceType :=
       | _ => if emergencyIndicated q then .emergencyServices else .signalling
 
 /-- The SERVICE REQUEST message (clause 5.6.1.2.1). -/
-@[req "REQ-24501-5.6.1.2.1-002" "REQ-24501-5.6.1.2.1-044" "REQ-24501-8.2.16.5-001"]
+@[req "REQ-24501-5.6.1.2.1-002" "REQ-24501-5.6.1.2.1-018" "REQ-24501-5.6.1.2.1-027"
+  "REQ-24501-5.6.1.2.1-037" "REQ-24501-5.6.1.2.1-040" "REQ-24501-5.6.1.2.1-041"
+  "REQ-24501-5.6.1.2.1-042" "REQ-24501-5.6.1.2.1-044" "REQ-24501-8.2.16.5-001"]
 def serviceRequest (q : Req) : Content :=
   { cp := false
     serviceType := some (serviceTypeOf q)
@@ -152,8 +150,7 @@ def cpUlSessions (q : Req) : List Pdu :=
 /-- The Uplink data status IE of a CONTROL PLANE SERVICE REQUEST: cases a and b with
 pending user data via the user plane, cases d, k and j; never for cases h, o, p and
 case m with the release request. -/
-@[req "REQ-24501-5.6.1.2.2-014" "REQ-24501-5.6.1.2.2-020" "REQ-24501-5.6.1.2.2-028"
-  "REQ-24501-5.6.1.2.2-035" "REQ-24501-8.2.30.8-001"]
+@[req "REQ-24501-5.6.1.2.2-035" "REQ-24501-8.2.30.8-001"]
 def cpUplinkDataStatus (q : Req) : Option (List Nat) :=
   let l := (cpUlSessions q).map (·.id)
   match q.kind with
@@ -175,9 +172,9 @@ def cpAllowedStatus (q : Req) : Option (List Nat) :=
 sent as a CONTROL PLANE SERVICE REQUEST when `Req.esFallbackCp` holds (see `requestOf`).
 Clause 5.6.1.2.2 has no sentence for the cases e, f, g, l, la, n and q: the default
 "mobile originating request" is a modelling choice. -/
-@[req "REQ-24501-5.6.1.2.2-002" "REQ-24501-5.6.1.2.2-010" "REQ-24501-5.6.1.2.2-020" "REQ-24501-5.6.1.2.2-016"
-  "REQ-24501-5.6.1.2.2-017" "REQ-24501-5.6.1.2.2-018" "REQ-24501-5.6.1.2.2-021"
-  "REQ-24501-5.6.1.2.2-026" "REQ-24501-5.6.1.2.2-032"]
+@[req "REQ-24501-5.6.1.2.2-002" "REQ-24501-5.6.1.2.2-010" "REQ-24501-5.6.1.2.2-014"
+  "REQ-24501-5.6.1.2.2-016" "REQ-24501-5.6.1.2.2-017" "REQ-24501-5.6.1.2.2-018"
+  "REQ-24501-5.6.1.2.2-021" "REQ-24501-5.6.1.2.2-026" "REQ-24501-5.6.1.2.2-032"]
 def cpServiceTypeOf (q : Req) : ControlPlaneServiceType :=
   match q.kind with
   | .a | .b | .p => .mobileTerminating
@@ -197,8 +194,7 @@ def otherOptionalIe (c : Content) : Bool :=
 container IE when the data size is at most 254 octets and there is no other optional
 IE, otherwise the payload container; the additional information of a location
 services message only when the UE has routing information. -/
-@[req "REQ-24501-5.6.1.2.2-003" "REQ-24501-5.6.1.2.2-011" "REQ-24501-5.6.1.2.2-012"
-  "REQ-24501-5.6.1.2.2-013" "REQ-24501-5.6.1.2.2-022"]
+@[req "REQ-24501-5.6.1.2.2-012" "REQ-24501-5.6.1.2.2-013"]
 def containerOf (d : CpData) (other : Bool) : Container :=
   let psi : Option Nat := if d.kind == .ciotUserData then some d.psi else none
   if d.size ≤ 254 && !other then
@@ -206,8 +202,9 @@ def containerOf (d : CpData) (other : Bool) : Container :=
   else .payload d.kind psi (d.kind == .locationServices && d.routingLen > 0)
 
 /-- The CONTROL PLANE SERVICE REQUEST message (clause 5.6.1.2.2). -/
-@[req "REQ-24501-5.6.1.2.2-023" "REQ-24501-5.6.1.2.2-024" "REQ-24501-5.6.1.2.2-025"
-  "REQ-24501-5.6.1.2.2-022" "REQ-24501-8.2.30.9-001"]
+@[req "REQ-24501-5.6.1.2.2-022" "REQ-24501-5.6.1.2.2-024" "REQ-24501-5.6.1.2.2-025"
+  "REQ-24501-5.6.1.2.2-028" "REQ-24501-5.6.1.2.2-029" "REQ-24501-5.6.1.2.2-030"
+  "REQ-24501-8.2.30.9-001"]
 def cpServiceRequest (q : Req) : Content :=
   let base : Content :=
     { cp := true
@@ -232,6 +229,7 @@ control plane CIoT 5GS optimization, a SERVICE REQUEST otherwise. For case h the
 CONTROL PLANE SERVICE REQUEST is only sent in WB-N1 mode without a PDU session
 associated with the control plane only indication (clause 5.6.1.2.2); the text does not
 say what the UE sends otherwise, the model sends the SERVICE REQUEST of clause 5.6.1.2.1. -/
+@[req "REQ-24501-5.6.1.2.2-020"]
 def requestOf (q : Req) : Content :=
   if q.cp && (q.kind != .h || q.esFallbackCp) then cpServiceRequest q else serviceRequest q
 

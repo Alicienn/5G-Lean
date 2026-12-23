@@ -50,10 +50,11 @@ theorem broadband_tunnel_applies : tunnelPlan .s2c false false true = .ipsec fal
 media; the address stays valid. -/
 def tunnelStays (registered : Bool) : Bool := registered
 
-/-- P-CSCF addresses come from DHCP or DNS, the management object or the signalling of the
-access. -/
+/-- The UE may request the address of a DNS server: over IPv4 with the DHCP option of
+RFC 2132, over IPv6 with DHCPv6 (RFC 8415, RFC 3646). -/
 @[req "REQ-24229-R.2.2.1-014" "REQ-24229-R.2.2.1-015"]
-def wlanDnsRequest (ipv6 : Bool) : String := if ipv6 then "DHCPv6-DNS" else "DHCPv4-DNS"
+def wlanDnsServerAddressRequest (wanted ipv6 : Bool) : Option (List String) :=
+  if wanted then some (if ipv6 then ["RFC 8415", "RFC 3646"] else ["RFC 2132"]) else none
 
 /-- Received lists are ordered by preference, the first one highest. -/
 @[req "REQ-24229-R.2.2.1-017" "REQ-24229-R.2.2.1-019" "REQ-24229-R.2.2.1-021"]
@@ -327,6 +328,7 @@ theorem restoration_registers (p : String) (rest : List String) :
 
 /-- DNS server addresses may be requested with DHCP over fixed access too. -/
 @[req "REQ-24229-E.2.2.1-003"]
-def docsisDnsRequest (ipv6 : Bool) : String := wlanDnsRequest ipv6
+def docsisDnsRequest (wanted ipv6 : Bool) : Option (List String) :=
+  wlanDnsServerAddressRequest wanted ipv6
 
 end FiveGLean.TS24229

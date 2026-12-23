@@ -176,6 +176,10 @@ def nss : List RejectedSnssai :=
 
 /-! ## Regression tests for the V3 review findings -/
 
+-- #72: the optional PLMN selection is only for a UE not registered over 3GPP access.
+#guard (handle { cfg with access := .nonThreeGpp, plmnSearchOnCause72 := true }
+  { ue0 with tg := { acc0 with state := .registered .normalService } } 72 facts).1.ntg.state == .deregistered .normalService
+
 -- F5: #72 over non-3GPP access can enter PLMN-SEARCH (not replaced by LIMITED-SERVICE).
 #guard (handle { cfg with access := .nonThreeGpp, plmnSearchOnCause72 := true } ue0 72 facts).1.ntg.state == .deregistered .plmnSearch
 #guard (handle { cfg with access := .nonThreeGpp, supportsSliceBasedN3iwf := true, preferPlmnSearch := true } ue0 81
@@ -230,5 +234,14 @@ def started := (send regCfg ue0 RegUe.init .initial).1
 -- #111: the counter is set to 5, T3502 is started.
 #guard (ueHandle regCfg tc started (.input (.inl (.reject 111 [])))).1.2.attempts == 5
 #guard (ueHandle regCfg tc started (.input (.inl (.reject 111 [])))).2.1.contains (.start .t3502 720) == false
+
+-- #62 with neither an allowed nor a configured NSSAI: the TAI is stored as forbidden
+-- without memorizing the slice reason
+def f62d : RejectFacts := { facts with nssai := { allRejectedSomeRegArea := true } }
+#guard (handle cfg ue0 62 f62d).2.2.contains (.storeForbidden .tai5gsRoaming [2] { accesses := [.threeGpp] })
+
+-- The localized forbidden list is used only for an SNPN selected for localized services.
+#guard (snpnForbid { supportsLocalizedServices := true } {} ueSnpn false [.threeGpp]).length == 1
+#guard (snpnForbid { supportsLocalizedServices := true } { localizedSnpn := true } ueSnpn false [.threeGpp]).length == 2
 
 end FiveGLean.TS24501.MM.Reg.RejectTests

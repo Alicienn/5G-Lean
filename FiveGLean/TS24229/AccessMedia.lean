@@ -45,14 +45,19 @@ optional. -/
 def sigCompRequired (side : CompressionSide) (access : AccessClass) : Bool :=
   side == .pcscf || access != .other
 
+/-- A side that has to support SigComp does, with a state memory of at least 4096 bytes; who
+supports SigComp supports the SIP dictionary. -/
 @[req "REQ-24229-8.1.1-010" "REQ-24229-8.1.1-003"]
-def conforming (s : SigCompSupport) : Bool := 4096 ≤ s.stateMemory && s.sipDictionary
+def conforming (side : CompressionSide) (access : AccessClass) : Option SigCompSupport → Bool
+  | some s => 4096 ≤ s.stateMemory && s.sipDictionary
+  | none => !sigCompRequired side access
 
 @[req "REQ-24229-8.2.1-001" "REQ-24229-8.2.1-002"]
 theorem pcscf_always_requires (a : AccessClass) : sigCompRequired .pcscf a = true := rfl
 
 @[req "REQ-24229-8.2.1-010" "REQ-24229-8.2.1-003"]
-theorem conforming_memory (s : SigCompSupport) (h : conforming s = true) :
+theorem conforming_memory (a : AccessClass) (s : SigCompSupport)
+    (h : conforming .pcscf a (some s) = true) :
     4096 ≤ s.stateMemory ∧ s.sipDictionary = true := by
   simpa [conforming] using h
 
@@ -68,26 +73,28 @@ inductive CompartmentEvent where
   | deregister
   deriving DecidableEq, Repr
 
-/-- The compartment is only created once security exists and ends with the deregistration. -/
+/-- With signalling security in use the compartment is only created once security exists; it
+ends with the deregistration. -/
 @[req "REQ-24229-8.1.1-008" "REQ-24229-8.2.1-008"]
-def compartmentStep (c : Compartment) : CompartmentEvent → Compartment
+def compartmentStep (securityInUse : Bool) (c : Compartment) :
+    CompartmentEvent → Compartment
   | .securityEstablished => { c with secured := true }
-  | .create => if c.secured then { c with created := true } else c
+  | .create => if !securityInUse || c.secured then { c with created := true } else c
   | .deregister => {}
 
 @[req "REQ-24229-8.2.1-007" "REQ-24229-8.1.1-007"]
 theorem compartment_needs_security (es : List CompartmentEvent) :
-    (es.foldl compartmentStep {}).created = true →
-      (es.foldl compartmentStep {}).secured = true := by
+    (es.foldl (compartmentStep true) {}).created = true →
+      (es.foldl (compartmentStep true) {}).secured = true := by
   suffices H : ∀ c : Compartment, (c.created = true → c.secured = true) →
-      (es.foldl compartmentStep c).created = true →
-      (es.foldl compartmentStep c).secured = true by
+      (es.foldl (compartmentStep true) c).created = true →
+      (es.foldl (compartmentStep true) c).secured = true by
     exact H {} (by simp)
   induction es with
   | nil => exact fun c h => h
   | cons e es ih =>
     intro c h
-    refine ih (compartmentStep c e) ?_
+    refine ih (compartmentStep true c e) ?_
     cases e
     · simp [compartmentStep]
     · simp only [compartmentStep]; split <;> simp_all
@@ -356,8 +363,7 @@ theorem transcoding_methods_as :
 
 @[req "REQ-24229-10.3.4.1-003" "REQ-24229-10.3.4.1-004"]
 theorem transcoding_methods_mrfc :
-    transcodingMethods .applicationServer <+: transcodingMethods .mrfc ∧
-      transcodingMethods .mrfc = methodsFor .transcoding := ⟨⟨[.thirdParty4117], rfl⟩, rfl⟩
+    transcodingMethods .mrfc = [.conference4240, .conferencing6505, .thirdParty4117] := rfl
 
 @[req "REQ-24229-10.3.4.1-005"]
 theorem transcoding_third_party :
@@ -382,15 +388,5 @@ def mrbRequired : List MrbInterface := [.inlineUnaware]
 @[req "REQ-24229-10.4-003" "REQ-24229-10.4-004"
   "REQ-24229-10.4-005"]
 def mrbOptional : List MrbInterface := [.publish, .consumer]
-
-/-- Prior to communication over GPRS, EPS, cdma2000 or HRPD access: attached, with an address
-and a P-CSCF address. -/
-@[req "REQ-24229-B.2.2.1-001" "REQ-24229-L.2.2.1-008" "REQ-24229-M.2.2.1-001"
-  "REQ-24229-O.2.2.1-001"]
-def readyForImsOnMobileAccess (a : UeAccess) : Bool := readyForIms a
-
-/-- Prior to communication over DVB-RCS2 or 5GS access. -/
-@[req "REQ-24229-S.2.2.1-001" "REQ-24229-U.2.2.1-001"]
-def readyForImsOnDvbOrFiveGs (a : UeAccess) : Bool := readyForIms a
 
 end FiveGLean.TS24229

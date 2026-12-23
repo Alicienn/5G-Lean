@@ -171,7 +171,6 @@ theorem serveLimited_equal (hdr share rem : Nat) (s : Slot) (hs : share ≤ s.av
 group, if the grant covers a share and a subheader for each channel and each channel
 has at least the share to send, every channel receives exactly the same number of
 bytes. -/
-@[req "REQ-38321-5.4.3.1.3-011"]
 theorem passLimited_equal_service (hdr share : Nat) :
     ∀ (g : List Slot) (rem : Nat), (∀ s ∈ g, share ≤ s.avail) →
       g.length * (hdr + share) ≤ rem →
@@ -207,7 +206,6 @@ theorem fairShare_covered (hdr rem n : Nat) (hq : 1 ≤ (rem - n * hdr) / n) :
 /-- The first turn of `equalShare` service of a group of `n` channels with data:
 every channel receives the same number of bytes (the share), when each has at least
 the share to send and the grant covers the subheaders and one byte each. -/
-@[req "REQ-38321-5.4.3.1.3-011"]
 theorem equalShare_first_turn (hdr rem : Nat) (g : List Slot)
     (hq : 1 ≤ (rem - g.length * hdr) / g.length)
     (hs : ∀ s ∈ g, fairShare hdr rem g.length ≤ s.avail) :
@@ -327,7 +325,6 @@ theorem sduServe_whole :
 
 /-- With enough credit (all the data may be served: the second round, or an infinite
 PBR) the transmission of data is maximal: the grant is filled or the queue is empty. -/
-@[req "REQ-38321-5.4.3.1.3-015"]
 theorem sduServe_maximal :
     ∀ (zs : List Nat) (c room : Nat), zs.sum ≤ c →
       (sduServe zs c room).1 = min zs.sum room
@@ -347,7 +344,6 @@ theorem sduServe_maximal :
 /-- With limited credit the segmenting allocation never transmits less than the byte
 allocation `min credit data room` of `Slot.take`: it takes at least what the credit
 and the room allow. -/
-@[req "REQ-38321-5.4.3.1.3-015"]
 theorem sduServe_ge_bytes :
     ∀ (zs : List Nat) (c room : Nat), min (min c zs.sum) room ≤ (sduServe zs c room).1
   | [], c, room => by simp [sduServe]
@@ -365,7 +361,6 @@ theorem sduServe_ge_bytes :
 
 /-- Room is left unused only when the queue is empty or the credit is used up: the
 UE maximises the transmission of data. -/
-@[req "REQ-38321-5.4.3.1.3-015"]
 theorem sduServe_unused :
     ∀ (zs : List Nat) (c room : Nat), (sduServe zs c room).1 < room →
       (sduServe zs c room).2 = [] ∨ c ≤ (sduServe zs c room).1

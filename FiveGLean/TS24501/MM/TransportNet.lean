@@ -473,6 +473,8 @@ inductive DlAct where
   | upuSmsToUicc
   | upuAck
   | upuReplaceDefaultNssai
+  /-- Delete the stored disaster roaming indications (enabled, applicability of the
+  PLMN list, EPS) and store those of the UE parameters update data set. -/
   | upuStoreDisasterInfo
   | upuSetRoutingIndicator
   /-- Re-registration over one access after a REFRESH: `deleteGuti` is `true` when the 5G-GUTI

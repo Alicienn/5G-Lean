@@ -29,9 +29,20 @@ theorem send_attempts (cfg : Config) (u : UeMm) (r : RegUe) (k : Kind) :
 
 theorem fail_attempts (cfg : Config) (u : UeMm) (r : RegUe) (k : Kind) (b : Bool)
     (t1 t2 : Option Nat) (h : r.attempts ≤ 5) : (fail cfg u r k b t1 t2).1.2.attempts ≤ 5 := by
+  have hs : ∀ (v : UeMm) (q : RegUe) (k' : Kind), (send cfg v q k').1.2.attempts = q.attempts :=
+    fun _ _ _ => rfl
+  have hn : (if b && counted k && r.attempts < 5 then r.attempts + 1 else r.attempts) ≤ 5 := by
+    split
+    · rename_i hc
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+      omega
+    · exact h
   unfold fail
   dsimp only
-  split <;> split <;> (try split) <;> simp_all [send] <;> omega
+  generalize (if b && counted k && r.attempts < 5 then r.attempts + 1 else r.attempts) = n at hn ⊢
+  repeat' split
+  all_goals (try simp only [hs])
+  all_goals omega
 
 /-- The registration attempt counter never exceeds 5. -/
 theorem attempts_le_five (cfg : Config) (tc : TCtx UeTimer) (s : UeMm × RegUe)
@@ -69,16 +80,25 @@ theorem t3510_ends_attempt (cfg : Config) (tc : TCtx UeTimer) (s : UeMm × RegUe
   simp only [ueHandle, h]
   unfold fail
   dsimp only
-  split <;> split <;> (try split) <;> simp_all [send]
+  repeat' split
+  all_goals simp_all [send]
 
 /-- T3511 is started only with the counter below 5. -/
 theorem fail_t3511 (cfg : Config) (u : UeMm) (r : RegUe) (k : Kind) (b : Bool) (t1 t2 : Option Nat)
     (v : Nat) (h : TimerCmd.start .t3511 v ∈ (fail cfg u r k b t1 t2).2.1) :
     (fail cfg u r k b t1 t2).1.2.attempts < 5 := by
+  have hs : ∀ (v : UeMm) (q : RegUe) (k' : Kind), (send cfg v q k').1.2.attempts = q.attempts :=
+    fun _ _ _ => rfl
   unfold fail at h ⊢
   dsimp only at h ⊢
-  split at h <;> split <;> (try split at h) <;> (try split) <;> (try split) <;> (try split at h) <;>
-    simp_all [send] <;> omega
+  generalize (if b && counted k && r.attempts < 5 then r.attempts + 1 else r.attempts) = n at h ⊢
+  by_cases hn : n < 5
+  · rw [ite_eq_left hn]; exact hn
+  · rw [ite_eq_right hn] at h ⊢
+    repeat' split at h
+    all_goals (repeat' split)
+    all_goals (try simp only [hs])
+    all_goals (first | omega | (simp at h))
 
 /-- A re-send during the procedure keeps the state from before the procedure
 (restored if the access is then barred, case b). -/

@@ -56,6 +56,17 @@ def lcpM := LcpMachine [chA, chB]
 def chB1 : LcpChannel := { chB with allowedScsList := some [1] }
 #guard (chB1.allowedOn g0 == false)
 #guard (chB1.allowedOn { g0 with scs := 1 } == true)
+
+-- DAPS handover: before the Random Access completes, the target MAC entity
+-- leaves out non-DAPS DRB channels only; SRB channels stay selectable.
+#guard dapsTargetSelectable true true true == false
+#guard dapsTargetSelectable false true true == true
+#guard dapsTargetSelectable true false true == true
+#guard dapsTargetSelectable true true false == true
+-- The source MAC entity keeps only DAPS DRB channels during the handover.
+#guard dapsSourceSelectable true false == false
+#guard dapsSourceSelectable true true == true
+#guard dapsSourceSelectable false false == true
 def lcpM1 := LcpMachine [chA, chB1]
 #guard (lcpM1.run lcpM1.init
     (List.replicate 5 .tick ++ [.grant 200 2 g0 [(1, 20, 0), (2, 1000, 0)]])).2
@@ -171,6 +182,9 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
 #guard ((bsr.run bsr.init [.input (.setData 3 100)]).1.st.regular == false)
 -- A BSR in a MAC PDU cancels the triggers and the SR.
 #guard (bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr]).2 == [.cancelSr]
+-- A BSR triggered after the assembly of that PDU stays triggered.
+#guard ((bsr.run bsr.init [.input (.setData 1 100),
+    .input (.pduWithBsr .short true { regular := true })]).1.st.regular == true)
 -- retxBSR-Timer expiry with data buffered triggers a regular BSR (20 ticks).
 #guard ((bsr.run bsr.init ([.input (.setData 1 100), .input .pduWithBsr, .input (.newDataGrant)]
     ++ List.replicate 20 .tick)).1.st.regular == true)
@@ -260,6 +274,8 @@ def p30 : FrameParams := { slotsPerFrame := 20 }
 #guard (dlSpsSlot p30 100 3 20 0 == 20 * 100 + 3) && (dlSpsSlot p30 100 3 20 1 == 20 * 100 + 43)
 -- Wrap-around at 1024 frames.
 #guard (dlSpsSlot p30 1023 19 20 1 == 39)
+-- periodicityExt = 3 at 30 kHz SCS is 1.5 ms, that is 3 slots.
+#guard (dlSpsSlot p30 100 3 (3 / 2) 2 == 20 * 100 + 9)
 #guard (type1Symbol { slotsPerFrame := 10 } 0 4 2 140 0 == 4 * 14 + 2)
 #guard (type1Symbol { slotsPerFrame := 10 } 0 4 2 140 3 == 4 * 14 + 2 + 420)
 #guard (type2Symbol { slotsPerFrame := 10 } 8 1 3 280 2 == 8 * 140 + 14 + 3 + 560)
