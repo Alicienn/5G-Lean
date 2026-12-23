@@ -300,6 +300,8 @@ import FiveGLean.TS38213.HarqTests
 import FiveGLean.TS38213.PdcchValidation
 import FiveGLean.TS38213.PdcchMonitoring
 import FiveGLean.TS38213.PdcchTests
+import FiveGLean.TS38213.CoresetQcl
+import FiveGLean.TS38213.PdcchLimits
 import FiveGLean.TS38213.SlotFormatTable
 import FiveGLean.TS38213.SlotFormatRules
 import FiveGLean.TS38213.SlotFormatTests
