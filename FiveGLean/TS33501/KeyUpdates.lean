@@ -84,10 +84,10 @@ source AMF deletes its non-current context. -/
 @[req "REQ-33501-6.9.3-015"]
 theorem old_context_not_transferred (h : HeldContext) (x : SecCtx) (u : UInt32) (k : Ksi)
     (c : UeSecurityCapabilities) (hc : h.current = some x) :
-    (∃ supi kamf ksi caps, sourceContextRequest (some h) true true u k c =
-        .derived supi kamf ksi caps) ∧ (sourceAfterResponse h true).nonCurrent = none := by
-  refine ⟨⟨h.supi, kamfPrime x.kamf (.idle u), k, c, ?_⟩, rfl⟩
-  simp [sourceContextRequest, hc]
+    sourceContextRequest (some h) true true u k c =
+        .derived h.supi (kamfPrime x.kamf (.idle u)) k c ∧
+      (sourceAfterResponse h true).nonCurrent = none :=
+  ⟨by simp [sourceContextRequest, hc], rfl⟩
 
 /-- What the target AMF does with the answer. -/
 inductive TargetStep where
@@ -102,11 +102,31 @@ inductive TargetStep where
   | useReceivedContext
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.3-009" "REQ-33501-6.9.3-010" "REQ-33501-6.9.3-016"]
+@[req "REQ-33501-6.9.3-010" "REQ-33501-6.9.3-016"]
 def targetOnContext (useDerived : Bool) : ContextResponse → TargetStep
   | .notRetrievable => .identifyUser
   | .current _ _ _ => .storeContext
   | .derived _ _ _ _ => if useDerived then .smcWithKamfChange else .authenticate
+
+/-- The security context that the target AMF received. -/
+inductive ReceivedContext where
+  | current (ctx nonCurrent : Option SecCtx)
+  | derived (kamf : Octets) (ksi : Ksi) (caps : UeSecurityCapabilities)
+  deriving DecidableEq, Repr
+
+/-- The entry that the target AMF creates for the UE. -/
+structure TargetEntry where
+  supi : Octets
+  context : ReceivedContext
+  deriving DecidableEq, Repr
+
+/-- A response with a SUPI makes the target AMF create an entry with the SUPI and store the
+security context that was received. -/
+@[req "REQ-33501-6.9.3-009"]
+def targetCreateEntry : ContextResponse → Option TargetEntry
+  | .notRetrievable => none
+  | .current supi ctx nonCurrent => some ⟨supi, .current ctx nonCurrent⟩
+  | .derived supi kamf ksi caps => some ⟨supi, .derived kamf ksi caps⟩
 
 /-- The NAS Security Mode Command of a K_AMF change without authentication. -/
 structure KamfChangeSmc where
@@ -136,8 +156,16 @@ def targetNewNasKeys (kamf : Octets) (a : ChosenAlgs) : NewNasKeys :=
   let k := amfNasKeys kamf (UInt8.ofNat a.integrity.val) (UInt8.ofNat a.ciphering.val)
   { kNasInt := k.1, kNasEnc := k.2, counts := {} }
 
-/-- The UE on the change flag: derives K_AMF' with the uplink COUNT of its
-Registration Request, the NAS keys, and a new initial K_gNB with NCC 0. -/
+/-- The target AMF sends the NAS Security Mode Command with its MAC under the new
+K_NASint. -/
+@[req "REQ-33501-6.9.3-019"]
+def targetProtectSmc (mac : Octets → Octets → BitVec 32) (kamf : Octets) (a : ChosenAlgs)
+    (smc : Octets) : Octets × BitVec 32 :=
+  (smc, mac (targetNewNasKeys kamf a).kNasInt smc)
+
+/-- The UE on the change flag: derives K_AMF' with the uplink COUNT of its Registration
+Request, the NAS keys, and a new initial K_gNB with NCC 0. K_gNB takes the uplink NAS COUNT
+of the NAS Security Mode Complete (clause 6.8), which is 0 for the new K_AMF. -/
 structure UeRekeyed where
   kamf : Octets
   ksi : Ksi
@@ -149,7 +177,7 @@ structure UeRekeyed where
 def ueOnSmcWithChange (kamf : Octets) (ksi : Ksi) (regCount : UInt32) (a : ChosenAlgs) : UeRekeyed :=
   let k := kamfPrime kamf (.idle regCount)
   { kamf := k, ksi, nas := targetNewNasKeys k a,
-    as := initialChain (kgnb k regCount .threeGpp) }
+    as := initialChain (kgnb k 0 .threeGpp) }
 
 /-- UE and source AMF obtain the same new K_AMF. -/
 theorem ue_rekey_matches (h : HeldContext) (x : SecCtx) (u : UInt32) (k k' : Ksi)
@@ -165,14 +193,20 @@ theorem ue_rekey_resets (kamf : Octets) (ksi : Ksi) (u : UInt32) (a : ChosenAlgs
       (ueOnSmcWithChange kamf ksi u a).nas.counts = {} :=
   ⟨rfl, rfl⟩
 
-/-- The UE, deriving the same K_AMF, computes the same integrity check of the command as the
-target AMF that protected it with the new K_NASint. -/
-@[req "REQ-33501-6.9.3-019" "REQ-33501-6.9.3-022"]
-theorem ue_verifies_target_smc (mac : Octets → Octets → BitVec 32) (kamf smc : Octets)
+/-- The UE derives the new K_AMF and NAS keys and checks the MAC of the command with the new
+K_NASint; it goes on only when the check succeeds. -/
+@[req "REQ-33501-6.9.3-022"]
+def ueCheckSmc (mac : Octets → Octets → BitVec 32) (kamf : Octets) (ksi : Ksi)
+    (regCount : UInt32) (a : ChosenAlgs) (msg : Octets × BitVec 32) : Option UeRekeyed :=
+  let u := ueOnSmcWithChange kamf ksi regCount a
+  if mac u.nas.kNasInt msg.1 = msg.2 then some u else none
+
+/-- The UE accepts the command that the target AMF protected. -/
+theorem ue_accepts_target_smc (mac : Octets → Octets → BitVec 32) (kamf smc : Octets)
     (ksi : Ksi) (u : UInt32) (a : ChosenAlgs) :
-    mac (targetNewNasKeys (kamfPrime kamf (.idle u)) a).kNasInt smc =
-      mac (ueOnSmcWithChange kamf ksi u a).nas.kNasInt smc :=
-  rfl
+    ueCheckSmc mac kamf ksi u a (targetProtectSmc mac (kamfPrime kamf (.idle u)) a smc) =
+      some (ueOnSmcWithChange kamf ksi u a) :=
+  ite_eq_left rfl
 
 /-- K_AMF and ngKSI as stored on the USIM and in the ME. -/
 structure MeStores where
@@ -188,7 +222,6 @@ def meReplaceStored (success : Bool) (new : Octets × Ksi) (s : MeStores) : MeSt
 /-! ## Re-keying and refresh (clause 6.9.4) -/
 
 /-- The AS key changes on the fly. -/
-@[req "REQ-33501-6.9.4.1-004"]
 inductive AsKeyChange where
   | pdcpCountWrap
   | newAka
@@ -262,13 +295,14 @@ theorem rekey_before_wrap (p n : Bool) (m : Option UInt32) :
 
 /-- After a horizontal refresh both sides derive K_AMF' with the uplink NAS COUNT of the
 initial NAS message and new NAS keys for the algorithms in use with zero COUNTs, and with AS
-security in place a new initial K_gNB with NCC 0. -/
+security in place a new initial K_gNB with NCC 0. K_gNB takes the uplink NAS COUNT of the NAS
+Security Mode Complete that activates the new K_AMF (clauses 6.8 and 6.9.4.4), which is 0. -/
 @[req "REQ-33501-6.9.4.3-002" "REQ-33501-6.9.4.3-003" "REQ-33501-6.9.4.3-004"]
 def refreshKamf (kamf : Octets) (ulCount : UInt32) (a : ChosenAlgs) (asActive : Bool) :
     NewNasKeys × Option Chain :=
   let k := kamfPrime kamf (.idle ulCount)
   (targetNewNasKeys k a,
-    if asActive then some (initialChain (kgnb k ulCount .threeGpp)) else none)
+    if asActive then some (initialChain (kgnb k 0 .threeGpp)) else none)
 
 /-- On a key change on the fly the UE derives a temporary K_gNB from K_AMF and the uplink
 NAS COUNT of the last Security Mode Complete, then K_NG-RAN* from it; the gNB uses the same
@@ -319,6 +353,17 @@ structure RekeyState where
 def mayRekeyAs : AsKeyChange → Bool
   | .pdcpCountWrap => false
   | _ => true
+
+/-- The three changes on the fly are performed: a local refresh when the PDCP COUNT is about
+to wrap, and a re-keying from a K_AMF other than the active one, as it comes from an AKA run or
+from a native context after a handover from E-UTRAN. -/
+@[req "REQ-33501-6.9.4.1-004"]
+theorem on_the_fly_changes_possible (count limit : Nat) (hw : limit ≤ count) (kg : Octets)
+    (cell : TargetCell) (enc int : UInt8) (activeKamf otherKamf : Octets)
+    (hk : otherKamf ≠ activeKamf) (ulCount : UInt32) :
+    (gnbKeyRefresh count limit kg cell enc int).isSome = true ∧
+      amfAsRekey activeKamf otherKamf ulCount = some (amfSendKgnb otherKamf ulCount) := by
+  simp [gnbKeyRefresh, amfAsRekey, hw, hk]
 
 def afterAsRekey (succeeded : Bool) : RekeyState := { needsNasSmc := !succeeded }
 
