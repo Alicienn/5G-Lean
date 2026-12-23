@@ -107,11 +107,18 @@ inductive Sm where
   | otherRequest
   deriving DecidableEq, Repr
 
-/-- With congestion control active the network may reject with #26, not the bearer resource
-modification; the back-off time is stored per UE and APN. -/
-@[req "REQ-24301-6.3.5-001", req "REQ-24301-6.3.5-002", req "REQ-24301-6.3.5-003"]
-def mayReject26 (active : Bool) (r : Sm) : Option Nat :=
-  if active && r != .bearerModification then some 26 else none
+/-- What congestion control lets the network do, with the ESM cause. -/
+structure CongestionPowers where
+  rejectRequest : Option Nat
+  disconnectExisting : Option Nat
+  deriving DecidableEq, Repr
+
+/-- With APN congestion control active the network may reject session management requests with
+#26, except a bearer resource modification, or disconnect existing PDN connections with it. -/
+@[req "REQ-24301-6.3.5-003"]
+def apnCongestion (active : Bool) (r : Sm) : CongestionPowers :=
+  { rejectRequest := if active && r != .bearerModification then some 26 else none
+    disconnectExisting := if active then some 26 else none }
 
 /-- The UE memorizes the APN it used to establish the connection. -/
 @[req "REQ-24301-6.3.5-004", req "REQ-24301-6.3.6-005"]
@@ -124,8 +131,8 @@ def apnBlocked (cause : Nat) (t3396 localRunning : Bool) : Bool :=
   cause = 26 && !t3396 && localRunning
 
 /-- Group specific control follows the APN mechanism. -/
-@[req "REQ-24301-6.3.5A-001", req "REQ-24301-6.3.5A-002"]
-def groupReject (groupActive : Bool) (r : Sm) : Option Nat := mayReject26 groupActive r
+@[req "REQ-24301-6.3.5A-002"]
+def groupCongestion (groupActive : Bool) (r : Sm) : CongestionPowers := apnCongestion groupActive r
 
 /-- The content of a back-off in a reject. -/
 structure Backoff where
@@ -178,8 +185,20 @@ def maySend (limit : Option Nat) (sent : Nat) : Bool := limit.all (sent < ·)
 def servingPlmnInfo (info : Option Nat) (registeredOtherPlmn : Bool) : Option Nat :=
   if registeredOtherPlmn then none else info
 
-/-- The UE reports both supports, and exception data parameters only go to UEs that did. -/
-@[req "REQ-24301-6.3.9-003", req "REQ-24301-6.3.9-004", req "REQ-24301-6.3.9-005"]
+/-- The support indications of a UE. -/
+inductive RateSupport where
+  | apnRateControl
+  | additionalExceptionData
+  deriving DecidableEq, Repr
+
+/-- A UE supporting APN rate control indicates it, with the additional rate control for exception
+data reporting. -/
+@[req "REQ-24301-6.3.9-003"]
+def supportIndications (supportsApnRate : Bool) : List RateSupport :=
+  if supportsApnRate then [.apnRateControl, .additionalExceptionData] else []
+
+/-- Exception data parameters only go to UEs that indicated their support. -/
+@[req "REQ-24301-6.3.9-004", req "REQ-24301-6.3.9-005"]
 def exceptionParameters (ueSupportsException : Bool) (params : Option Nat) : Option Nat :=
   if ueSupportsException then params else none
 

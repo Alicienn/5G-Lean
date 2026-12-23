@@ -266,3 +266,6 @@ procedure for some purpose, with no condition or effect that a declaration could
 
 6.2A-002 and 6.3.12-001 and -002 are permissions to support ROHC profiles and the Ethernet PDN
 type, with nothing to state. 6.3.2-007 only introduces the list of the PTI settings.
+
+6.3.5-001 and -002 and 6.3.5A-001 only permit the network to detect congestion and store a
+back-off time, with criteria defined in TS 23.401.

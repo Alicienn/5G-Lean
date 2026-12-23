@@ -2820,3 +2820,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.3-001	FiveGLean.TS24301.EsmPol
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.4-001	FiveGLean.TS24301.EsmPolicy.retransmits	eab9d66b8ec8e977	5e5578697d4d9f0e	200e25ce2344f187	.intraMmeHandover inList => inList
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.4-002	FiveGLean.TS24301.EsmPolicy.retransmits	d85776b1a78ad2d1	5e5578697d4d9f0e	200e25ce2344f187	.handoverFailure | .mobilityFailure => s1Exists
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.4-003	FiveGLean.TS24301.EsmPolicy.retransmits	16d696e2c01cb0ca	5e5578697d4d9f0e	200e25ce2344f187	.interENodeBMobility changed => !changed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.4-004	FiveGLean.TS24301.EsmPolicy.retransmits	50502fa75352a554	5e5578697d4d9f0e	200e25ce2344f187	.handoverFailure | .mobilityFailure => s1Exists
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.5-001	FiveGLean.TS24301.EsmPolicy.mayReject26	9cb1eb58191e7546	9445ede066cbd838	d544f3cb2072e42f	the detection from the congestion criteria is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.5-002	FiveGLean.TS24301.EsmPolicy.mayReject26	e42b710d9e70f91d	9445ede066cbd838	d544f3cb2072e42f	the stored back-off time is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.5-003	FiveGLean.TS24301.EsmPolicy.mayReject26	2116f7bf96258a49	9445ede066cbd838	d544f3cb2072e42f	the disconnection of existing PDN connections is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.5-004	FiveGLean.TS24301.EsmPolicy.memorize	10ec77f94c383ffd	03ff2e36a9b3caf7	dd85f9abaa3d7173	if apn ∈ apns then apns else apn :: apns
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-005	FiveGLean.TS24301.EsmPolicy.memorize	bfb00c0dde33516d	03ff2e36a9b3caf7	dd85f9abaa3d7173	if apn ∈ apns then apns else apn :: apns
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.5-005	FiveGLean.TS24301.EsmPolicy.apnBlocked	1e003bfdde1660f8	d79779db7fcdb12a	597343237117ee1b	cause = 26 && !t3396 && localRunning
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.5-006	FiveGLean.TS24301.EsmPolicy.apnBlocked	3f1073d6ce3d02e4	d79779db7fcdb12a	597343237117ee1b	cause = 26 && !t3396 && localRunning
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.5-007	FiveGLean.TS24301.EsmPolicy.apnBlocked	a6d1464b5490d361	d79779db7fcdb12a	597343237117ee1b	cause = 26 && !t3396 && localRunning
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.5A-001	FiveGLean.TS24301.EsmPolicy.groupReject	782ae46dcc2aee09	a60db9c14165c87e	19ad29e7464c235b	the detection from the congestion criteria is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.5A-002	FiveGLean.TS24301.EsmPolicy.groupReject	c9e3592cd7652db3	a60db9c14165c87e	19ad29e7464c235b	mayReject26 groupActive r
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-001	FiveGLean.TS24301.EsmPolicy.backoffIn	9c202c02d7a8a22d	86d9c890522ef0bf	c7ff40c11d20ee5b	⟨timer, if cause = 26 then none else reattempt, false⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-002	FiveGLean.TS24301.EsmPolicy.backoffIn	a4b99a7c850c4108	86d9c890522ef0bf	c7ff40c11d20ee5b	if cause = 26 then none else reattempt
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-003	FiveGLean.TS24301.EsmPolicy.blockedProtocols	57c12744c5f0b999	f84b4951d7471052	d6bb2a834eb2235b	if reattemptAllowed then [.esm]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-004	FiveGLean.TS24301.EsmPolicy.blockedProtocols	02bc4c1a195b0043	f84b4951d7471052	d6bb2a834eb2235b	else [.esm, .gsm, .fiveGsm]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-006	FiveGLean.TS24301.EsmPolicy.coveredPlmns	82a7aa27bc1f0ce1	fd3beda96daae241	94870ab9b4927b0f	if forEquivalent then current :: equivalentAtReject else [current]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-007	FiveGLean.TS24301.EsmPolicy.localBlocked	bb6b07689483f49e	186db33282772e85	dcdd1d7e37e26647	cause ∈ [29, 30, 31, 34, 38] && !networkTimer && localRunning
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-008	FiveGLean.TS24301.EsmPolicy.localBlocked	ef5bb16227a148ad	186db33282772e85	dcdd1d7e37e26647	cause ∈ [29, 30, 31, 34, 38] && !networkTimer && localRunning
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.6-009	FiveGLean.TS24301.EsmPolicy.localBlocked	60dc75a861ebcb24	186db33282772e85	dcdd1d7e37e26647	cause ∈ [29, 30, 31, 34, 38] && !networkTimer && localRunning
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.8-001	FiveGLean.TS24301.EsmPolicy.servingPlmnStarts	4f813186601c1dbb	9c526f75d2285a15	e12f99ee61c49f87	enabled && (started || firstData)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.8-002	FiveGLean.TS24301.EsmPolicy.maySend	00c74da6b7c68fb5	b3bc2640b529f8ce	13b5369fd45a7513	limit.all (sent < ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.9-001	FiveGLean.TS24301.EsmPolicy.maySend	b11f7ac7a3454bfe	b3bc2640b529f8ce	13b5369fd45a7513	limit.all (sent < ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.8-003	FiveGLean.TS24301.EsmPolicy.servingPlmnInfo	58f98355ece9cb55	9229cf21724831c8	7de68138fdbc42af	if registeredOtherPlmn then none else info
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.9-003	FiveGLean.TS24301.EsmPolicy.exceptionParameters	29d21b2bb3626db2	6c63f4b405dc85bb	02b6e80ddb90cc47	the support indications of the UE are not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.9-004	FiveGLean.TS24301.EsmPolicy.exceptionParameters	45a84661699e7bbe	6c63f4b405dc85bb	02b6e80ddb90cc47	if ueSupportsException then params else none
