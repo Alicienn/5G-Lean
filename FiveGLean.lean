@@ -244,6 +244,12 @@ import FiveGLean.TS38331.MeasTimers
 import FiveGLean.TS38331.CannotComply
 import FiveGLean.TS38331.ConnEstFailReport
 import FiveGLean.TS38331.McgRlfActions
+import FiveGLean.TS38331.AppLayerReportContent
+import FiveGLean.TS38331.IdleCleanup
+import FiveGLean.TS38331.ResumeBearers
+import FiveGLean.TS38331.SidelinkResourceMode
+import FiveGLean.TS38331.SetupInitiation
+import FiveGLean.TS38331.MeasPerformance
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
