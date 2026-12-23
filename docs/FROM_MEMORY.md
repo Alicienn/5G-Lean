@@ -225,6 +225,9 @@ conversion leaves blank).
 | 38.214 | 5.1.2.2.2 | `FiveGLean.TS38331.FieldPhy.decodeRiv`, `encodeRiv` | - | TS 38.331 gives only the reference to the resource indicator value; its formula (N = 275) is written from TS 38.214 | unchecked |
 | 38.214 | 5.2.2.2.1 | `w3HighSigns`, `w4HighSigns`, `highInner` (TypeIPrecoder.lean) | 3811 | the rendering shows the tilde of `v~_{l,m}` on the first column only; all columns are read as using it, since a column on `v_{l,m}` would exceed `P_CSI-RS` entries | spec (rendered page 141, with this inference) |
 | 29.548 | 6.2.6.3 | `FiveGLean.TS29548.isUuidV4` | none | the text asks for a UUID version 4; the textual form (8-4-4-4-12 hexadecimal digits, version digit 4, variant 8, 9, a or b) is that of RFC 4122 | unchecked |
+| 29.222 | 8.5.2.3.4 | `FiveGLean.TS29222.Ccf.obtainToken` | none | which failure gives which OAuth error, and the order of the checks, follow IETF RFC 6749 clause 5.2 | unchecked |
+| 29.222 | 5.4.2.2.2 | `FiveGLean.TS29222.ReportingInformation` | none | meaning of `notifMethod`, `maxReportNbr`, `monDur`, `repPeriod` and `immRep` from the reporting information type of TS 29.523 | unchecked |
+| 29.222 | 8.5.4.2.8 | `FiveGLean.TS29222.compact` | none | JWS Compact Serialization of IETF RFC 7515: base64url parts hold no `.` | unchecked |
 | 36.413 | 8.12.4.2 | `FiveGLean.TS36413.pwsFailure` | - | the MME behaviour is delegated to TS 23.041; only "record the failed cells" is modelled | unchecked |
 | 36.413 | 8.2.3, 8.3 | `FiveGLean.TS36413.mmeHandleReport` | - | delegated to TS 23.401: usage reports appended to charging data, location and paging information replaced | unchecked |
 | 36.413 | 8.10.2.2, 8.10.4.2 | `FiveGLean.TS36413.TraceControl.mmeOnFailure`, `anonymise` | - | delegated to TS 32.422: a failed trace reference is dropped, the privacy indicator removes the subscriber identity | unchecked |

@@ -7079,6 +7079,84 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-23
 
+### AMB-2922201: scope format when both extension features are supported
+
+- **TS / clause**: TS 29.222, clauses 8.5.4.2.6 to 8.5.4.2.8
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing rule
+- **Issue**: The format of `scope` is given for no extension feature, for `CAPIF_Ext1` alone and for `CAPIF_Ext2` alone, not for both.
+- **Interpretation chosen**: The model keeps the case as `Format.unspecified` and picks no format.
+- **Alternatives**: the `CAPIF_Ext2` space delimited list, or the `CAPIF_Ext1` resource syntax
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29222.Scope.format`
+- **Status**: open
+- **Decided by**: model
+
+### AMB-2922202: reference of the Open Discover API to a clause 7.3
+
+- **TS / clause**: TS 29.222, clause 8.11.1A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: The sentence cites clause 7.3 of TS 29.549 with reference [15], which is TS 29.522; neither clause holds provisions for CAPIF (finding F29222-03).
+- **Interpretation chosen**: The sentence is not formalized, because the clause it imports cannot be determined.
+- **Alternatives**: clause 7.3 of TS 29.222 (usage of HTTP), or a clause of TS 29.122
+- **CR reference**: none
+- **Affected Lean declarations**: none
+- **Status**: open
+- **Decided by**: model
+
+### AMB-2922203: recipient named in two response sentences
+
+- **TS / clause**: TS 29.222, clauses 5.3.2.2.3 and 5.4.2.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The peer CAPIF core function is told to answer "the peer CAPIF core function", and the CAPIF core function is told to respond to the CCF, where the requester of each procedure is meant.
+- **Interpretation chosen**: The response goes to the requester.
+- **Alternatives**: literal reading, a response sent to the sender itself
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29222.Ccf.publishFromPeer`, `FiveGLean.TS29222.Ccf.updateSubscription`
+- **Status**: open
+- **Decided by**: model
+
+### AMB-2922204: published APIs of a deregistered provider
+
+- **TS / clause**: TS 29.222, clause 5.11.2.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing rule
+- **Issue**: Deregistration deletes the registration resource and the provider domain profile; no clause removes the service APIs that the domain published.
+- **Interpretation chosen**: The published APIs stay (theorem `deregister_keeps_published`).
+- **Alternatives**: removal of the APIs of the publishing functions of the domain
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29222.Ccf.deregisterProvider`
+- **Status**: open
+- **Decided by**: model
+
+### AMB-2922205: success of a logged invocation
+
+- **TS / clause**: TS 29.222, clauses 5.7.2.2.2 and 8.7.4.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing rule
+- **Issue**: The events tell success from failure apart, but `result` is only a string holding, for HTTP, the status code.
+- **Interpretation chosen**: A result starting with 2 (an HTTP 2xx code) is a success; other protocols are not interpreted.
+- **Alternatives**: operator policy
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29222.Log.succeeded`
+- **Status**: open
+- **Decided by**: model
+
+### AMB-2922206: status code of a failed access token request
+
+- **TS / clause**: TS 29.222, clauses 5.6.2.3.2 and 8.5.2.3.4.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Clause 5.6.2.3.2 says that a failed access token request is answered "400 Bad Request", while table 8.5.2.3.4.4.2-3 also lists "401 Unauthorized" with `invalid_client`, following IETF RFC 6749 clause 5.2.
+- **Interpretation chosen**: 401 for a client that failed to authenticate with the authorization header, 400 otherwise.
+- **Alternatives**: always 400
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29222.TokenError.status`, `FiveGLean.TS29222.Ccf.tokenAnswer`
+- **Status**: open
+- **Decided by**: model
+
 ### AMB-2924401: TS 29.244 Redirect Information address length for port-only redirection
 
 - **TS / clause**: TS 29.244, clause 8.2.20
