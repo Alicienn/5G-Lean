@@ -73,6 +73,22 @@ def smPolicyCriteria (dnn snssai : Option String) : List Criterion :=
 theorem select_omitted (store : List Datum) : select (smPolicyCriteria none none) store = store := by
   simp [select, matchesAll, smPolicyCriteria]
 
+/-! ## Optional parameters -/
+
+/-- The criterion of an optional array parameter: none when it is omitted. -/
+def anyOfParam (attr : String) (param : Option (List String)) : List Criterion :=
+  (param.map (Criterion.oneOf attr)).toList
+
+/-- The same for a parameter that asks for all of its values. -/
+def allOfParam (attr : String) (param : Option (List String)) : List Criterion :=
+  (param.map (Criterion.allOf attr)).toList
+
+/-- A further parameter only narrows the selection. -/
+theorem select_append_subset (cs more : List Criterion) (store : List Datum) (d : Datum)
+    (h : d ∈ select (cs ++ more) store) : d ∈ select cs store := by
+  rw [mem_select] at h ⊢
+  exact ⟨h.1, fun c hc => h.2 c (List.mem_append_left _ hc)⟩
+
 /-! ## Combinations of array parameters -/
 
 /-- The single-valued criteria that `c` is the disjunction of. -/
@@ -161,15 +177,20 @@ theorem combinations_two_by_two (s1 s2 d1 d2 : String) :
 
 /-- `dnns` and `snssais` of an Influence Data query. -/
 @[req "REQ-29519-6.2.5.3.1-002" "REQ-29519-6.2.5.3.1-003"]
-def influenceSlice (dnns snssais : List String) : List Criterion :=
-  [.oneOf "dnn" dnns, .oneOf "snssai" snssais]
+def influenceSlice (dnns snssais : Option (List String)) : List Criterion :=
+  anyOfParam "dnn" dnns ++ anyOfParam "snssai" snssais
 
 /-- `internal-Group-Ids` (one of), `internal-group-ids-add` (all of), `supis`, and the any-UE value
 of the group list. -/
 @[req "REQ-29519-6.2.5.3.1-004" "REQ-29519-6.2.5.3.1-005" "REQ-29519-6.2.5.3.1-007"
   "REQ-29519-6.2.5.3.1-010"]
-def influenceTarget (groups groupList supis : List String) : List Criterion :=
-  [.oneOf "interGroupId" groups, .allOf "interGroupIdList" groupList, .oneOf "supi" supis]
+def influenceTarget (groups groupList supis : Option (List String)) : List Criterion :=
+  anyOfParam "interGroupId" groups ++ allOfParam "interGroupIdList" groupList ++
+    anyOfParam "supi" supis
+
+/-- At least one query parameter other than `supp-feat` is provided (NOTE 1 of the table). -/
+def influenceQueryValid (ids dnns snssais groups groupList supis : Option (List String)) : Bool :=
+  ids.isSome || dnns.isSome || snssais.isSome || groups.isSome || groupList.isSome || supis.isSome
 
 /-- The entry of `internal-Group-Ids` that asks for the data applying to any UE. -/
 def anyUeGroup : String := "AnyUE"
@@ -211,20 +232,27 @@ theorem sameElements_perm (x y y' : List String) (h : y.Perm y') :
 @[req "REQ-29519-6.2.9.3.1-002" "REQ-29519-6.2.9.3.1-003" "REQ-29519-6.2.9.3.1-004"]
 def bdtPolicyIdCriterion (ids : List String) : Criterion := .oneOf "bdtPolicyId" ids
 
+/-- The groups and SUPIs of an applied BDT policy query: a datum may match either list, and an
+omitted list does not count. -/
+def groupOrSupi (groups supis : Option (List String)) : List Criterion :=
+  match groups, supis with
+  | some g, some u => [.either "interGroupId" g "supi" u]
+  | g, u => anyOfParam "interGroupId" g ++ anyOfParam "supi" u
+
 /-- Identifiers together with groups or SUPIs: any combination of the two sets of values. -/
 @[req "REQ-29519-6.2.9.3.1-005" "REQ-29519-6.2.9.3.1-006"]
-def appliedBdtCriteria (ids groups supis : List String) : List Criterion :=
-  [bdtPolicyIdCriterion ids, .either "interGroupId" groups "supi" supis]
+def appliedBdtCriteria (ids groups supis : Option (List String)) : List Criterion :=
+  (ids.map bdtPolicyIdCriterion).toList ++ groupOrSupi groups supis
 
 /-- IPTV configurations by `config-ids` and `dnns`. -/
 @[req "REQ-29519-6.2.11.3.1-002" "REQ-29519-6.2.11.3.1-003"]
-def iptvByConfigAndDnn (configIds dnns : List String) : List Criterion :=
-  [.oneOf "configurationId" configIds, .oneOf "dnn" dnns]
+def iptvByConfigAndDnn (configIds dnns : Option (List String)) : List Criterion :=
+  anyOfParam "configurationId" configIds ++ anyOfParam "dnn" dnns
 
 /-- IPTV configurations by S-NSSAI, SUPI and internal group. -/
 @[req "REQ-29519-6.2.11.3.1-004" "REQ-29519-6.2.11.3.1-005" "REQ-29519-6.2.11.3.1-006"]
-def iptvByTarget (snssais supis groups : List String) : List Criterion :=
-  [.oneOf "snssai" snssais, .oneOf "supi" supis, .oneOf "interGroupId" groups]
+def iptvByTarget (snssais supis groups : Option (List String)) : List Criterion :=
+  anyOfParam "snssai" snssais ++ anyOfParam "supi" supis ++ anyOfParam "interGroupId" groups
 
 /-! ## Application data subscriptions (6.2.13) -/
 
@@ -238,15 +266,16 @@ def subsByDataFilter (wanted : List String) : Criterion := .oneOf "dataFilters" 
 /-- Service parameter data by identifier, DNN, S-NSSAI and group. -/
 @[req "REQ-29519-6.2.15.3.1-002" "REQ-29519-6.2.15.3.1-003" "REQ-29519-6.2.15.3.1-004"
   "REQ-29519-6.2.15.3.1-005"]
-def serviceParamBySlice (ids dnns snssais groups : List String) : List Criterion :=
-  [.oneOf "serviceParamId" ids, .oneOf "dnn" dnns, .oneOf "snssai" snssais,
-    .oneOf "interGroupId" groups]
+def serviceParamBySlice (ids dnns snssais groups : Option (List String)) : List Criterion :=
+  anyOfParam "serviceParamId" ids ++ anyOfParam "dnn" dnns ++ anyOfParam "snssai" snssais ++
+    anyOfParam "interGroupId" groups
 
 /-- Service parameter data by SUPI, IP address or MAC address. -/
 @[req "REQ-29519-6.2.15.3.1-006" "REQ-29519-6.2.15.3.1-007" "REQ-29519-6.2.15.3.1-008"
   "REQ-29519-6.2.15.3.1-009"]
-def serviceParamByUe (supis ipv4s ipv6s macs : List String) : List Criterion :=
-  [.oneOf "supi" supis, .oneOf "ueIpv4" ipv4s, .oneOf "ueIpv6" ipv6s, .oneOf "ueMac" macs]
+def serviceParamByUe (supis ipv4s ipv6s macs : Option (List String)) : List Criterion :=
+  anyOfParam "supi" supis ++ anyOfParam "ueIpv4" ipv4s ++ anyOfParam "ueIpv6" ipv6s ++
+    anyOfParam "ueMac" macs
 
 /-- The `any-ue` parameter filters on its value, true or false, when provided. -/
 @[req "REQ-29519-6.2.15.3.1-010" "REQ-29519-6.2.15.3.1-011" "REQ-29519-6.2.15.3.1-012"]
@@ -265,15 +294,23 @@ def serviceParamByPlmn (plmns : List String) : Criterion := .oneOf "plmn" plmns
 /-- AM influence data by identifier, DNN, S-NSSAI and DNN/S-NSSAI combination. -/
 @[req "REQ-29519-6.2.17.3.1-002" "REQ-29519-6.2.17.3.1-003" "REQ-29519-6.2.17.3.1-004"
   "REQ-29519-6.2.17.3.1-005"]
-def amInfluenceBySlice (ids dnns snssais combs : List String) : List Criterion :=
-  [.oneOf "amInfluenceId" ids, .oneOf "dnn" dnns, .oneOf "snssai" snssais,
-    .oneOf "dnnSnssai" combs]
+def amInfluenceBySlice (ids dnns snssais combs : Option (List String)) : List Criterion :=
+  anyOfParam "amInfluenceId" ids ++ anyOfParam "dnn" dnns ++ anyOfParam "snssai" snssais ++
+    anyOfParam "dnnSnssai" combs
 
-/-- AM influence data by group, SUPI, any-UE indication and PLMN. -/
+/-- Only one of `dnns`, `snssais` and `dnn-snssai-infos` may be provided (NOTE 2 of the
+table). -/
+def amInfluenceQueryValid (dnns snssais combs : Option (List String)) : Bool :=
+  [dnns.isSome, snssais.isSome, combs.isSome].count true ≤ 1
+
+/-- AM influence data by group, SUPI, any-UE indication and PLMN. The any-UE indication filters
+only when `any-ue` is `true`; `false`, the default, does not ask for it. -/
 @[req "REQ-29519-6.2.17.3.1-006" "REQ-29519-6.2.17.3.1-007" "REQ-29519-6.2.17.3.1-008"
   "REQ-29519-6.2.17.3.1-009"]
-def amInfluenceByTarget (groups supis : List String) (plmns : List String) : List Criterion :=
-  [.oneOf "interGroupId" groups, .oneOf "supi" supis, .oneOf "anyUe" ["true"], .oneOf "plmn" plmns]
+def amInfluenceByTarget (groups supis : Option (List String)) (anyUe : Bool)
+    (plmns : Option (List String)) : List Criterion :=
+  anyOfParam "interGroupId" groups ++ anyOfParam "supi" supis ++
+    (if anyUe then [.oneOf "anyUe" ["true"]] else []) ++ anyOfParam "plmn" plmns
 
 /-! ## AF requested QoS (6.2.21) and non-3GPP device identifiers (6.2.28) -/
 
@@ -318,24 +355,30 @@ theorem notifiedBy_dataInd (fs : List DataFilter) (ind : String) (d : Datum)
 /-- `dnns`, `snssais`, `internalGroupIds`, `supis`. -/
 @[req "REQ-29519-6.4.2.12-002" "REQ-29519-6.4.2.12-003" "REQ-29519-6.4.2.12-004"
   "REQ-29519-6.4.2.12-005"]
-def filterBySlice (dnns snssais groups supis : List String) : List Criterion :=
-  [.oneOf "dnn" dnns, .oneOf "snssai" snssais, .oneOf "interGroupId" groups, .oneOf "supi" supis]
+def filterBySlice (dnns snssais groups supis : Option (List String)) : List Criterion :=
+  anyOfParam "dnn" dnns ++ anyOfParam "snssai" snssais ++ anyOfParam "interGroupId" groups ++
+    anyOfParam "supi" supis
 
 /-- `appIds`, `ueIpv4s`, `ueIpv6s`, `ueMacs`. -/
 @[req "REQ-29519-6.4.2.12-006" "REQ-29519-6.4.2.12-007" "REQ-29519-6.4.2.12-008"
   "REQ-29519-6.4.2.12-009"]
-def filterByUe (appIds ipv4s ipv6s macs : List String) : List Criterion :=
-  [.oneOf "appId" appIds, .oneOf "ueIpv4" ipv4s, .oneOf "ueIpv6" ipv6s, .oneOf "ueMac" macs]
+def filterByUe (appIds ipv4s ipv6s macs : Option (List String)) : List Criterion :=
+  anyOfParam "appId" appIds ++ anyOfParam "ueIpv4" ipv4s ++ anyOfParam "ueIpv6" ipv6s ++
+    anyOfParam "ueMac" macs
 
-/-- `anyUeInd`, `dnnSnssaiInfos` (AM), `dnais`. -/
+/-- `anyUeInd`, `dnnSnssaiInfos` (AM), `dnais`. `anyUeInd` filters only when `true`. -/
 @[req "REQ-29519-6.4.2.12-010" "REQ-29519-6.4.2.12-011" "REQ-29519-6.4.2.12-012"]
-def filterByOther (anyUe : Bool) (combs dnais : List String) : List Criterion :=
-  [.oneOf "anyUe" [toString anyUe], .oneOf "dnnSnssai" combs, .oneOf "dnai" dnais]
+def filterByOther (anyUe : Bool) (combs dnais : Option (List String)) : List Criterion :=
+  (if anyUe then [.oneOf "anyUe" ["true"]] else []) ++ anyOfParam "dnnSnssai" combs ++
+    anyOfParam "dnai" dnais
 
-/-- `plmnIds`, only provided for service parameter data. -/
+/-- The PLMNs of roaming UEs: `roamUePlmnIds` filters AM influence data and `roamUeNetDescs`, which
+may only be provided with `SVC_PARAM`, filters service parameter data. -/
 @[req "REQ-29519-6.4.2.12-013" "REQ-29519-6.4.2.12-014" "REQ-29519-6.4.2.12-015"]
-def filterByPlmn (dataInd : String) (plmns : List String) : Option Criterion :=
-  if dataInd == "SVC_PARAM" then some (.oneOf "plmn" plmns) else none
+def filterByPlmn (dataInd : String) (roamUePlmnIds roamUeNetDescs : Option (List String)) :
+    List Criterion :=
+  (if dataInd == "AM" then anyOfParam "plmn" roamUePlmnIds else []) ++
+    (if dataInd == "SVC_PARAM" then anyOfParam "plmn" roamUeNetDescs else [])
 
 /-! ## Policy data (5.2) -/
 
@@ -382,5 +425,37 @@ theorem fieldsParam_subset (all wanted : List String) (a : String) (ha : a ∈ a
   unfold fieldsParam
   rw [this]
   rfl
+
+/-! ## Omitted parameters -/
+
+/-- A query on influence data without any selecting parameter selects everything: an omitted
+parameter is not a filter that nothing passes. -/
+theorem influence_omitted (store : List Datum) :
+    select (influenceSlice none none ++ influenceTarget none none none) store = store := by
+  simp [select, matchesAll, influenceSlice, influenceTarget, anyOfParam, allOfParam]
+
+theorem appliedBdt_omitted (store : List Datum) :
+    select (appliedBdtCriteria none none none) store = store := by
+  simp [select, matchesAll, appliedBdtCriteria, groupOrSupi, anyOfParam]
+
+theorem iptv_omitted (store : List Datum) :
+    select (iptvByConfigAndDnn none none ++ iptvByTarget none none none) store = store := by
+  simp [select, matchesAll, iptvByConfigAndDnn, iptvByTarget, anyOfParam]
+
+theorem serviceParam_omitted (store : List Datum) :
+    select (serviceParamBySlice none none none none ++ serviceParamByUe none none none none)
+      store = store := by
+  simp [select, matchesAll, serviceParamBySlice, serviceParamByUe, anyOfParam]
+
+theorem amInfluence_omitted (store : List Datum) :
+    select (amInfluenceBySlice none none none none ++ amInfluenceByTarget none none false none)
+      store = store := by
+  simp [select, matchesAll, amInfluenceBySlice, amInfluenceByTarget, anyOfParam]
+
+/-- A `DataFilter` with only `dataInd` covers every change of that data type. -/
+theorem dataFilter_omitted (ind : String) (d : Datum) :
+    DataFilter.covers ⟨ind, filterBySlice none none none none ++
+      filterByUe none none none none ++ filterByOther false none none⟩ ind d = true := by
+  simp [DataFilter.covers, matchesAll, filterBySlice, filterByUe, filterByOther, anyOfParam]
 
 end FiveGLean.TS29519

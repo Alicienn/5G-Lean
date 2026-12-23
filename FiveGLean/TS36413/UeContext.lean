@@ -141,16 +141,32 @@ theorem not_authorized_revokes (cells : ServingCells) (r : ModificationRequest)
       cells.scgHybrid := by
   simp [handleModification, h, hn]
 
+/-- The request carries both the CS Fallback Indicator and a security IE, which the eNB shall
+ignore, answering with a failure. -/
+def ModificationRequest.conflicting (r : ModificationRequest) : Bool :=
+  r.csFallbackIndicator && (r.securityKey || r.ueSecurityCapabilities)
+
 /-- The request may carry any of these IEs and the eNB applies them to the UE context
-(`CtxMod.rules`), then replies, and acts as TS 23.272 defines for CS Fallback. -/
+(`CtxMod.rules`), then replies, and acts as TS 23.272 defines for CS Fallback. A request with
+conflicting IEs changes nothing and starts no CS Fallback. -/
 @[req "REQ-36413-8.3.4.2-001" "REQ-36413-8.3.4.2-002" "REQ-36413-8.3.4.2-012"]
 def applyModification (env : Env) (ctx : Store) (r : ModificationRequest) : Store × Bool :=
-  (applyRules env CtxMod.rules r.info ctx, r.csFallbackIndicator)
+  if r.conflicting then (ctx, false)
+  else (applyRules env CtxMod.rules r.info ctx, r.csFallbackIndicator)
 
 /-- Without the IE in the request, the stored information is kept. -/
 theorem modification_keeps (env : Env) (ctx : Store) (r : ModificationRequest) (k : Info)
     (h : ∀ x ∈ CtxMod.rules, x.target = k → r.info.get x.ie = none) :
-    (applyModification env ctx r).1 k = ctx k := applyRules_absent env _ _ _ _ h
+    (applyModification env ctx r).1 k = ctx k := by
+  unfold applyModification
+  split
+  · rfl
+  · exact applyRules_absent env _ _ _ _ h
+
+/-- A refused request leaves the UE context as it was. -/
+theorem conflicting_changes_nothing (env : Env) (ctx : Store) (r : ModificationRequest)
+    (h : r.conflicting = true) : applyModification env ctx r = (ctx, false) := by
+  simp [applyModification, h]
 
 /-! ## UE Radio Capability Match (clause 8.3.5) -/
 
@@ -245,12 +261,13 @@ def resume (enbAdmits mmeAdmits : ErabId → Bool) : EnbUeState → EnbUeState
   | .suspended e => .connected ((resumeSplit enbAdmits e).1.filter mmeAdmits)
   | s => s
 
-theorem resume_keeps_only_admitted (a b : ErabId → Bool) (e : List ErabId) (i : ErabId)
-    (h : resume a b (.suspended e) = .connected ((resumeSplit a e).1.filter b))
-    (hi : i ∈ (resumeSplit a e).1.filter b) : a i = true ∧ b i = true ∧
-      resume a b (.suspended e) = .connected ((resumeSplit a e).1.filter b) := by
+theorem resume_keeps_only_admitted (a b : ErabId → Bool) (e l : List ErabId)
+    (h : resume a b (.suspended e) = .connected l) (i : ErabId) (hi : i ∈ l) :
+    i ∈ e ∧ a i = true ∧ b i = true := by
+  simp only [resume, EnbUeState.connected.injEq] at h
+  subst h
   simp only [resumeSplit, List.mem_filter] at hi
-  exact ⟨hi.1.2, hi.2, h⟩
+  exact ⟨hi.1.1, hi.1.2, hi.2⟩
 
 /-- On UE CONTEXT RESUME FAILURE the eNB releases the RRC connection and all related
 resources. -/

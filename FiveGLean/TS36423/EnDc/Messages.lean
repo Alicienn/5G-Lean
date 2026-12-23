@@ -61,6 +61,13 @@ structure ConfirmedModification where
   secondaryMeNbUl : Option Tunnel := none
   deriving DecidableEq, Repr
 
+/-- The E-RABs after a required modification: those to be released are gone and those to be
+modified have the new configuration. Both nodes apply it. -/
+def requiredErabs (erabs : List (ErabId × ResourceConfig)) (q : ModificationRequired) :
+    List (ErabId × ResourceConfig) :=
+  let kept := erabs.filter fun e => !q.toRelease.contains e.1
+  kept.map fun e => (e.1, ((q.toModify.find? (·.id == e.1)).map (·.config)).getD e.2)
+
 /-- `SGNB CHANGE REQUIRED`. -/
 structure ChangeRequired where
   target : Nat

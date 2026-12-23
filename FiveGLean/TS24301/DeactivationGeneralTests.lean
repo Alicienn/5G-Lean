@@ -1,0 +1,50 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS24301.EpsBearerDeactivate
+import FiveGLean.TS24301.GeneralUpdate
+
+/-! # Tests for TS 24.301 clauses 6.4.4 and 5.3.7 -/
+
+namespace FiveGLean.TS24301.Deact
+
+private def bs : List Bearer :=
+  [⟨5, 5, false, false, true⟩, ⟨6, 5, false, true, false⟩, ⟨7, 7, true, false, true⟩]
+
+#guard (nonEmergencyBearers bs).length = 2
+#guard (initiate false 5 none).isNone
+#guard (remaining bs 5).map (·.ebi) = [7]
+#guard (remaining bs 6).map (·.ebi) = [5, 7]
+#guard emergencyOnly (remaining bs 5)
+#guard (localDeactivate bs).map (·.ebi) = [5, 7]
+#guard (onReactivationWithoutApn true).reconnectEmergency
+#guard releasesAggregate 0 = none
+#guard (withT3396 ⟨5, none, none, 36, none⟩ (some 4)).t3396 = none
+#guard noApnTimer false false .zero = some .stopped
+#guard afterSwitchOn 9 (some 3) = some 6
+#guard onLastDefault false = .detach true
+#guard ueAfter false [] = .localDetach
+#guard mmeAfter true [] = .registered
+#guard (onS1apLost bs).map (·.ebi) = [5, 7]
+
+end FiveGLean.TS24301.Deact
+
+namespace FiveGLean.TS24301.General
+
+#guard isEmergency ⟨[112], [911], []⟩ 911
+#guard setupFor .cs ⟨[112], [], [999]⟩ 999 = .setup
+#guard (receive {} ⟨some (List.range 12), none, .country⟩).1.localList.length = 10
+#guard (onRegistration ⟨[1], [2], .plmnOnly⟩ true false).extended = []
+#guard (onRegistration ⟨[1], [2], .country⟩ true false).extended = [2]
+#guard (onBarring { t3245 := some 3 } 9).t3245 = some 3
+#guard (onT3245Expiry { plmns := [1], invalidEps := true } false).plmns = []
+#guard startT3247 false false false 3 100 = some 37
+#guard startT3247 true false false 3 0 = none
+#guard (onUsimCause {} 2 7 true).2 = .searchCell
+#guard (onUsimCause { counters := { invalidGprs := 2 } } 2 7 true).2 = .followProcedures
+#guard gmmCause true 35 = some 11
+#guard (onVisitedReject {} 3 208 14).psAttempts = [(208, 1)]
+#guard removeCounted 3 [(1, 1), (2, 3)] [1, 2] = [2]
+#guard validForEps 3 (some 3) = false
+
+end FiveGLean.TS24301.General

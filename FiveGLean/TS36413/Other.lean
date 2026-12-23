@@ -190,11 +190,12 @@ theorem handover_leaves_sessions (active : List Nat) (d s : Option Nat) :
 def connectionAfterStart (_connected : Bool) : Bool := true
 
 /-- The MME acts on a TRACE FAILURE INDICATION according to its cause: the reference is dropped
-from the active ones. A privacy indicator asks to anonymise the MDT data. -/
-@[req "REQ-36413-8.10.2.2-001" "REQ-36413-8.10.4.2-001"]
+from the active ones. -/
+@[req "REQ-36413-8.10.2.2-001"]
 def mmeOnFailure (active : List Nat) (ref : Nat) : List Nat := active.filter (· != ref)
 
-/-- Anonymised MDT records drop the subscriber identity. -/
+/-- With the Privacy Indicator, anonymised MDT records drop the subscriber identity. -/
+@[req "REQ-36413-8.10.4.2-001"]
 def anonymise (privacy : Bool) (imsi : Option Nat) : Option Nat := if privacy then none else imsi
 
 end TraceControl

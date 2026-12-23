@@ -192,7 +192,7 @@ def ausfSteps (onboarding anonymousSuci : Bool) : ChSteps :=
 
 /-- With an anonymous or missing username the UDM picks the method from the
 realm or local policy. -/
-@[req "REQ-33501-I.10.2.1-002"]
+@[req "REQ-33501-I.10.2.1-002" "REQ-33501-I.10.4.1-001"]
 def udmMethodByRealm (byRealm : String → SnpnMethod) (realm : String) : SnpnMethod := byRealm realm
 
 @[req "REQ-33501-I.10.2.2-001" "REQ-33501-I.10.2.2-002"]
@@ -212,7 +212,7 @@ def trustedAusfSteps (onboarding anonymousSuci : Bool) : ChSteps :=
 def trustedWithHolder (suciPossible methodProtects : Bool) (suci anonymous : String) : String :=
   untrustedWithHolder suciPossible methodProtects suci anonymous
 
-@[req "REQ-33501-I.10.4.1-001" "REQ-33501-I.10.4.1-002"]
+@[req "REQ-33501-I.10.4.1-002"]
 def n5cwSteps (anonymousSuci : Bool) : ChSteps := ausfSteps false anonymousSuci
 
 @[req "REQ-33501-I.10.4.2-001" "REQ-33501-I.10.4.2-002"]

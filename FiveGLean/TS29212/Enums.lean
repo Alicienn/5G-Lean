@@ -139,6 +139,7 @@ theorem ReportingLevel.values_1 :
     ReportingLevel.ofCode 2 = some .sponsoredConnectivity := ⟨rfl, rfl, rfl⟩
 
 /-- `QoS-Class-Identifier` (AVP 1028): the standardized QCI values of TS 23.203. -/
+@[req "REQ-29212-5.3.17-001" "REQ-29212-5.3.17-004"]
 inductive Qci where
   | qci1
   | qci2
@@ -204,7 +205,7 @@ def Qci.ofCode (n : Nat) : Option Qci :=
 theorem Qci.ofCode_code (x : Qci) : Qci.ofCode x.code = some x := by
   cases x <;> rfl
 
-@[req "REQ-29212-5.3.17-001" "REQ-29212-5.3.17-002" "REQ-29212-5.3.17-003" "REQ-29212-5.3.17-004"]
+@[req "REQ-29212-5.3.17-002" "REQ-29212-5.3.17-003"]
 theorem Qci.values_1 :
     Qci.ofCode 1 = some .qci1 ∧
     Qci.ofCode 2 = some .qci2 ∧

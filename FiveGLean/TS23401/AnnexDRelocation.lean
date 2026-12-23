@@ -71,6 +71,7 @@ def gnGpForwardingList := forwardingList
 /-- The target RNC detects the relocation on the trigger, starts SRNC operation and, when the
 identities are exchanged, sends Relocation Complete; the CN then switches the user plane; a
 timer supervises release. -/
+@[req "REQ-23401-D.3.3-018"]
 inductive RelocationStep where
   | detect | srncOperation | complete | switchPath
   deriving DecidableEq, Repr
@@ -80,7 +81,7 @@ def relocationSteps (identitiesExchanged : Bool) : List RelocationStep :=
   [.detect, .srncOperation] ++
     (if identitiesExchanged then [.complete, .switchPath] else [])
 
-@[req "REQ-23401-D.3.3-017" "REQ-23401-D.3.3-018"]
+@[req "REQ-23401-D.3.3-017"]
 def releaseAfterComplete (now started expiry : Nat) : Bool := releaseSupervision now started expiry
 
 /-- The SGSN sends the serving network and, with Direct Tunnel, the RNC address, TEID and DTI to

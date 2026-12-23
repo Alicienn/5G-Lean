@@ -120,6 +120,7 @@ def consumerMayChange (transferPending : Bool) (consumerNfType : Nf) : Bool :=
   transferPending && consumerNfType == .amf
 
 /-- Analytics Feedback Information: the consumer acted on the analytics. -/
+@[req "REQ-23288-6.1.3-017"]
 structure Feedback where
   analytics : List AnalyticsId
   /-- Whether the action affects the ground truth data, when known. -/
@@ -127,8 +128,7 @@ structure Feedback where
   actionTimes : List Int := []
   deriving DecidableEq, Repr
 
-@[req "REQ-23288-6.1.3-015" "REQ-23288-6.1.3-016" "REQ-23288-6.1.3-017"
-  "REQ-23288-6.1.3-018"]
+@[req "REQ-23288-6.1.3-015" "REQ-23288-6.1.3-016" "REQ-23288-6.1.3-018"]
 def feedbackFor (actedOn : List AnalyticsId) (affects : Option Bool) (times : List Int) :
     Option Feedback :=
   if actedOn.isEmpty then none else some ⟨actedOn, affects, times⟩

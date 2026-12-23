@@ -164,7 +164,7 @@ theorem nea0_identity (d : List Bool) : applyKeystream (nea0Keystream d.length) 
     simpa [applyKeystream, nea0Keystream, List.replicate_succ] using ih
 
 /-- Deciphering applies the same keystream again. -/
-@[req "REQ-33501-D.2.1.1-001" "REQ-33501-D.2.1.1-002" "REQ-33501-D.2.1.1-003"]
+@[req "REQ-33501-D.2.1.1-002" "REQ-33501-D.2.1.1-003"]
 theorem applyKeystream_twice (k d : List Bool) (h : d.length ≤ k.length) :
     applyKeystream k (applyKeystream k d) = d := by
   induction d generalizing k with
@@ -189,7 +189,7 @@ def nia0Allowed (dataBearer unauthenticatedEmergency : Bool) : Bool :=
 
 theorem nia0_never_on_drb (e : Bool) : nia0Allowed true e = false := rfl
 
-@[req "REQ-33501-D.3.1.1-001"]
+@[req "REQ-33501-D.3.1.1-001" "REQ-33501-D.2.1.1-001"]
 def directionBit (downlink : Bool) : Nat := if downlink then 1 else 0
 
 /-! ## EAP identities (annex F) -/

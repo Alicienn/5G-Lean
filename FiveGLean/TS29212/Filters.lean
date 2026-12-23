@@ -255,6 +255,7 @@ theorem routingRuleAssigner_identifier (a : Assigner) (r : String) :
   cases a <;> simp [routingRuleAssigner, routingRuleIdentifier, Assigner.text]
 
 /-- The Routing-Filter AVP. -/
+@[req "REQ-29212-5.3.72-004"]
 structure RoutingFilter where
   direction : FlowDirection
   description : Option FlowDescription
@@ -264,7 +265,7 @@ structure RoutingFilter where
   deriving Repr
 
 /-- Direction is BIDIRECTIONAL (the description direction is `out` by construction). -/
-@[req "REQ-29212-5.3.72-001" "REQ-29212-5.3.72-002" "REQ-29212-5.3.72-004"]
+@[req "REQ-29212-5.3.72-001" "REQ-29212-5.3.72-002"]
 def RoutingFilter.valid (f : RoutingFilter) : Bool := f.direction == .bidirectional
 
 /-- The wild card: `permit out ip from any to any`, bidirectional, nothing else. -/

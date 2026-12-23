@@ -279,8 +279,7 @@ def immediateBinding (existing : Option Nat) : Option Nat := existing
 
 /-- The request names the UE, an optional duration timer and a slice replacement,
 with event subscriptions, directly to the PCF. -/
-@[req "REQ-23502-4.15.6.9.2-004" "REQ-23502-4.15.6.9.2-005"
-  "REQ-23502-4.15.6.9.2-006"]
+@[req "REQ-23502-4.15.6.9.2-004" "REQ-23502-4.15.6.9.2-005"]
 def directRequest (ue : Nat) (timer : Option Nat) (replaced : Option (Nat × Nat))
     (events : List Nat) : AmRequest := ⟨ue, timer, replaced, events⟩
 

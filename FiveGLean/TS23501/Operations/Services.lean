@@ -131,8 +131,7 @@ inductive RrcFormat where
   | both
   deriving DecidableEq, Repr
 
-@[req "REQ-23501-7.2.10-001" "REQ-23501-7.2.13-001" "REQ-23501-7.2.18-001"
-  "REQ-23501-7.2.18-002"]
+@[req "REQ-23501-7.2.10-001" "REQ-23501-7.2.18-001" "REQ-23501-7.2.18-002"]
 def formatsCover : RrcFormat → List String
   | .lte36331 => ["36.331"]
   | .nr38331 => ["38.331"]

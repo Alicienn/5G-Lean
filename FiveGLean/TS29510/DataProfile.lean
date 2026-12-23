@@ -289,7 +289,7 @@ def selectionConditions : R := permitted "selectionConditions" .always
 
 /-- `canaryRelease` marks a registered instance that consumers should use only under the selection
 conditions. -/
-@[req "REQ-29510-6.1.6.2.2-087" "REQ-29510-6.1.6.2.2-088"]
+@[req "REQ-29510-6.1.6.2.2-087" "REQ-29510-6.1.6.2.2-088" "REQ-29510-6.1.6.2.3-050"]
 def usableByConsumer (status : String) (canary : Option Bool) (conditionsMet : Bool) : Bool :=
   if status == "CANARY_RELEASE" || flag canary then conditionsMet else true
 
@@ -516,7 +516,7 @@ def serviceSelectionConditions : R := selectionConditions
 @[req "REQ-29510-6.1.6.2.3-048" "REQ-29510-6.1.6.2.3-049"]
 def serviceUsableByConsumer := usableByConsumer
 
-@[req "REQ-29510-6.1.6.2.3-050" "REQ-29510-6.1.6.2.3-051"]
+@[req "REQ-29510-6.1.6.2.3-051"]
 def serviceCandidate := candidate
 
 @[req "REQ-29510-6.1.6.2.3-052" "REQ-29510-6.1.6.2.3-053"]

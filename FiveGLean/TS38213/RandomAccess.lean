@@ -144,7 +144,9 @@ def inRarWindow (w len slot : Nat) : Bool := w ≤ slot && slot < w + len
 
 /-- Contents of the RAR UL grant. The frequency allocation has 14 bits, or 12
 with shared spectrum access in FR1 / FR2-2 with `ChannelAccessMode2-r17`; the
-ChannelAccess-CPext field has 2 bits in the shared case and 0 otherwise. -/
+ChannelAccess-CPext field has 2 bits in the shared case and 0 otherwise. The CSI request
+bit is reserved. -/
+@[req "REQ-38213-8.2-022"]
 structure RarGrant where
   hop : Nat
   freq : Nat
@@ -246,13 +248,32 @@ theorem rarTpcDb_range (c : Nat) (v : Int) (h : rarTpcDb c = some v) : -6 ≤ v 
   unfold rarTpcDb at h
   split at h <;> simp at h <;> omega
 
-/-- The frequency hopping flag selects hopping; the CSI request is reserved. -/
-@[req "REQ-38213-8.2-019" "REQ-38213-8.2-022" "REQ-38213-8.2-020"]
+/-- The frequency hopping flag selects hopping. -/
+@[req "REQ-38213-8.2-019"]
 def rarHopping (g : RarGrant) : Bool := g.hop ≠ 0
 
 /-- MCS index used for Msg3: one of the first sixteen indexes (the 4 bit
 field value itself). -/
+@[req "REQ-38213-8.2-020"]
 def rarMcsIndex (g : RarGrant) : Nat := g.mcs
+
+/-- Every 27 bit grant decodes into fields that fit their widths. -/
+theorem decodeRar_wf (shared : Bool) (v : Nat) (h : v < 2 ^ 27) :
+    (decodeRar shared v).wf shared := by
+  cases shared <;>
+    simp only [RarGrant.wf, decodeRar, Bool.false_eq_true, ite_false, ite_true] <;>
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+
+/-- Encoding a decoded grant gives the 27 bits back: no bit of the grant is lost. -/
+theorem encode_decodeRar (shared : Bool) (v : Nat) :
+    encodeRar shared (decodeRar shared v) = v := by
+  cases shared <;>
+    simp only [encodeRar, decodeRar, Bool.false_eq_true, ite_false, ite_true] <;> omega
+
+/-- So the MCS index of a received grant is always one of the first sixteen. -/
+theorem rarMcsIndex_lt (shared : Bool) (v : Nat) (h : v < 2 ^ 27) :
+    rarMcsIndex (decodeRar shared v) < 16 :=
+  (decodeRar_wf shared v h).2.2.2.1
 
 /-! ### Msg3 (clause 8.3) -/
 

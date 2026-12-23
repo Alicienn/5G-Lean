@@ -144,6 +144,7 @@ def isValidExternalGroupId (s : String) : Bool :=
 abbrev Pei := String
 
 /-- Kind of a Permanent Equipment Identifier. -/
+@[req "REQ-29571-5.3.2-010"]
 inductive PeiKind where
   | imei | imeisv | mac (untrusted : Bool) | eui64 | other
   deriving DecidableEq, Repr
@@ -155,7 +156,6 @@ def isDashOctets : Nat → List Char → Bool
   | _, _ => false
 
 /-- IMEI, IMEISV, MAC address (possibly untrusted) or EUI-64. -/
-@[req "REQ-29571-5.3.2-010"]
 def Pei.classify (s : Pei) : PeiKind :=
   let cs := s.toList
   match stripPrefix? "imeisv-".toList cs, stripPrefix? "imei-".toList cs,

@@ -80,6 +80,10 @@ declaration that formalizes more (for example the rows of a table) is split into
 declarations that each carry their own ids. It needs no specification text and runs in the CI Lean
 job before the build.
 
+`align_links.py` is an informative report (not run in CI) that lists the links whose sentence and
+declaration share few words. It needs the converted specifications. What it can and cannot tell,
+and the manual audit that calibrates it, are in `docs/LINK_ALIGNMENT.md`.
+
 ## Typical run
 
     python3 -I tools/lock_specs.py

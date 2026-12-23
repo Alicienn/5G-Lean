@@ -65,7 +65,7 @@ def initialRequest (c : GwContext) : GwRequest :=
       present "Session-Linking-Indicator" c.sessionLinking ++
       (if c.multipleBearers && c.defaultEpsBearer then ["Default-EPS-Bearer-QoS"] else []) }
 
-@[req "REQ-29212-4.6-032" "REQ-29212-4.6-033" "REQ-29212-4.6-034" "REQ-29212-4.6-035"]
+@[req "REQ-29212-4.6-032" "REQ-29212-4.6-034"]
 theorem initialRequest_type (c : GwContext) : (initialRequest c).requestType = .initialRequest := rfl
 
 theorem initialRequest_identity (c : GwContext) (i : String) (h : c.imsi = some i) :

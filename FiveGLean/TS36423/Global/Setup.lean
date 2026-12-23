@@ -139,7 +139,8 @@ theorem useCell_radio (s : Bool) (c : EnbCell) :
 @[req "REQ-36423-8.3.3.2-016" "REQ-36423-8.3.3.2-019" "REQ-36423-8.3.3.2-040"
   "REQ-36423-8.3.3.2-020"]
 theorem useCell_radio_response (s : Bool) (c : EnbCell) :
-    (useCell s c).antennaPorts = c.antennaPorts := rfl
+    (useCell s c).antennaPorts = c.antennaPorts ∧ (useCell s c).prach = c.prach ∧
+      (useCell s c).nprach = c.nprach := ⟨rfl, rfl, rfl⟩
 
 /-- MBSFN subframes, MBMS service areas, the LHN ID and bandwidth reduced SI reach the
 receiver. -/
@@ -153,13 +154,16 @@ theorem useCell_broadcast (s : Bool) (c : EnbCell) :
 @[req "REQ-36423-8.3.3.2-022" "REQ-36423-8.3.3.2-028" "REQ-36423-8.3.3.2-034"
   "REQ-36423-8.3.3.2-037"]
 theorem useCell_broadcast_response (s : Bool) (c : EnbCell) :
-    (useCell s c).mbsfn = c.mbsfn ∧ (useCell s c).mbmsAreas = c.mbmsAreas := ⟨rfl, rfl⟩
+    (useCell s c).mbsfn = c.mbsfn ∧ (useCell s c).mbmsAreas = c.mbmsAreas ∧
+      (useCell s c).lhnId = c.lhnId ∧ (useCell s c).bandwidthReducedSi = c.bandwidthReducedSi :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-36423-8.3.3.2-023" "REQ-36423-8.3.3.2-029" "REQ-36423-8.3.3.2-035"
   "REQ-36423-8.3.3.2-038"]
 theorem useCell_broadcast_use (s : Bool) (c : EnbCell) :
-    (useCell s c).lhnId = c.lhnId ∧ (useCell s c).bandwidthReducedSi = c.bandwidthReducedSi :=
-  ⟨rfl, rfl⟩
+    (useCell s c).mbsfn = c.mbsfn ∧ (useCell s c).mbmsAreas = c.mbmsAreas ∧
+      (useCell s c).lhnId = c.lhnId ∧ (useCell s c).bandwidthReducedSi = c.bandwidthReducedSi :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-36423-8.3.3.2-041"]
 theorem useCell_nprach (s : Bool) (c : EnbCell) : (useCell s c).nprach = c.nprach := rfl
@@ -250,6 +254,16 @@ theorem onReset_clean (s : PeerResources) :
     (onReset s).contexts = [] ∧ ∀ p ∈ (onReset s).procedures, p = true := by
   refine ⟨rfl, fun p hp => ?_⟩
   simpa [onReset] using (List.mem_filter.mp hp).2
+
+/-- A successful X2 Setup replaces the application level configuration of the peer by the
+received one, and also resets the interface like a Reset (clause 8.3.3.1). -/
+def onSetup (received : EnbConfig) (s : PeerResources) : PeerResources :=
+  { onReset s with configuration := received }
+
+theorem onSetup_clean (c : EnbConfig) (s : PeerResources) :
+    (onSetup c s).configuration = c ∧ (onSetup c s).contexts = [] ∧
+      ∀ p ∈ (onSetup c s).procedures, p = true :=
+  ⟨rfl, (onReset_clean s).1, (onReset_clean s).2⟩
 
 /-- The response follows the release, whether or not the node's own reset is ongoing. -/
 @[req "REQ-36423-8.3.4.2-003" "REQ-36423-8.3.4.2-005" "REQ-36423-8.3.4.4-002"]
