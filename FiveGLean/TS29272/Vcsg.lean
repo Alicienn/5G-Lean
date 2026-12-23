@@ -25,8 +25,7 @@ structure VcsgStore where
 
 /-- Update VCSG Location updates the location in the CSS or gets CSG data; used between MME or
 SGSN and CSS. -/
-@[req "REQ-29272-5.2.5.1.3-017" "REQ-29272-5.2.5.1.3-018" "REQ-29272-5.2.5.1.3-019"
-  "REQ-29272-7.3.155-001"]
+@[req "REQ-29272-5.2.5.1.3-017" "REQ-29272-5.2.5.1.3-018"]
 def uvrImsiPresent : Bool := true
 
 /-- MSISDN when available; SGSN-Number on S7d, optional on S7a for a combined node. -/
@@ -137,13 +136,12 @@ theorem updateVcsg_stores (r : CssRecord) (t : Bool) (n : String) (s : Bool) :
 /-! ## Cancel VCSG Location and Insert / Delete VCSG data -/
 
 /-- Cancel VCSG Location is used by the CSS on withdrawal of the CSG subscription. -/
-@[req "REQ-29272-5.2.5.1.3-052" "REQ-29272-5.2.5.1.3-053" "REQ-29272-5.2.5.1.3-054"
-  "REQ-29272-5.2.5.1.3-055"]
+@[req "REQ-29272-5.2.5.1.3-052" "REQ-29272-5.2.5.1.3-053"
+  "REQ-29272-5.2.5.1.3-054"]
 def cvrInvoker : String := "CSS"
 
 /-- The CSS sends it with Cancellation-Type "Subscription Withdrawal". -/
-@[req "REQ-29272-5.2.5.1.3-056" "REQ-29272-5.2.5.1.3-057" "REQ-29272-5.2.5.1.3-058"
-  "REQ-29272-5.2.5.1.3-063"]
+@[req "REQ-29272-5.2.5.1.3-063"]
 def cvrType : CancellationType := .subscriptionWithdrawal
 
 /-- The node checks the IMSI and the type, then drops the CSS registration and data; a combined
@@ -161,8 +159,7 @@ theorem applyCvr_withdraws (s : VcsgStore) :
 
 /-- Insert VCSG data: CSS to MME or SGSN, after a change of CSG data; once for a combined node
 registered over both interfaces with one SGSN number. -/
-@[req "REQ-29272-5.2.5.1.3-064" "REQ-29272-5.2.5.1.3-065" "REQ-29272-5.2.5.1.3-066"
-  "REQ-29272-5.2.5.1.3-067"]
+@[req "REQ-29272-5.2.5.1.3-064" "REQ-29272-5.2.5.1.3-065" "REQ-29272-5.2.5.1.3-066"]
 def vcsgCopies (sameSgsnNumberBoth : Bool) : Nat := if sameSgsnNumberBoth then 1 else 2
 
 /-- The request holds IMSI, CSG ids with expiry dates; the answer a result, Experimental-Result
@@ -222,12 +219,12 @@ def cssAfterDelete (c : ResultCode) (r : CssRecord) : CssRecord := cssAfterAnswe
 /-! ## VCSG Reset -/
 
 /-- VCSG Reset: used by the CSS after a restart, towards MME and SGSN. -/
-@[req "REQ-29272-5.2.5.1.3-100" "REQ-29272-5.2.5.1.3-101" "REQ-29272-5.2.5.1.3-102"
-  "REQ-29272-5.2.5.1.3-103"]
+@[req "REQ-29272-5.2.5.1.3-100"]
 def vrrInvoker : String := "CSS"
 
 /-- The request and the answer carry results, Experimental-Result for S7a/S7d errors. -/
-@[req "REQ-29272-5.2.5.1.3-104" "REQ-29272-5.2.5.1.3-105" "REQ-29272-5.2.5.1.3-106"]
+@[req "REQ-29272-5.2.5.1.3-104" "REQ-29272-5.2.5.1.3-105" "REQ-29272-5.2.5.1.3-102"
+  "REQ-29272-5.2.5.1.3-103"]
 def vraResultAvps (c : ResultCode) : ResultAvps := c.avps
 
 /-- On a VCSG Reset the node marks the registrations of its roaming users with that CSS "Not

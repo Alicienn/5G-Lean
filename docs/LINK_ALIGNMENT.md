@@ -74,6 +74,29 @@ and 33.501 (13 %). Specifications with fewer than 30 links can rank higher.
   (wrong, with no right place under the limit of four identifiers, or a duplicate
   on unrelated declarations).
 
+## Second pass: TS 29.272, 29.273 and 29.549
+
+Aim: see how far reading the tool's low-scoring links lowers the share of wrong
+links. A random sample of 80 links of these three specifications was judged
+before the fixes and a new one after them, by the same reader, not blind.
+
+| Sample | Encodes or table cell | Weak | Wrong | Not a requirement |
+|---|---:|---:|---:|---:|
+| before | 49 (61 %) | 26 (33 %) | 4 (5 %) | 1 (1 %) |
+| after | 51 (64 %) | 26 (33 %) | 3 (4 %) | 0 |
+
+**The difference is within the sampling noise** (about 5 points): this pass did
+not measurably improve these specifications. It removed 33 wrong links and moved
+5 (two of them found in the second sample), out of about 5,600.
+
+What was read: the suspect, doubtful and fragment links of TS 29.272; the suspect
+and fragment links of TS 29.273; the four suspect links of TS 29.549 whose
+declaration is not named after the clause of the sentence. Many of the wrong
+links left score too well for the tool to show them. In TS 29.549 the
+declarations are generated, so a wrong link there (for example the presence rule
+of a query parameter attached to the whole operation) has to be fixed in
+`tools/gen_ts29549_api.py` or `tools/gen_ts29549_proc.py`.
+
 ## What is left
 
 * **Weak by construction.** Generated tables link a sentence to a row that only
