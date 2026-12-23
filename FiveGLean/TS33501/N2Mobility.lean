@@ -31,7 +31,6 @@ structure SourceAmf where
 
 /-- Content of Namf_Communication_CreateUEContext that concerns security. It holds one
 5G security context only, the current one; nothing of an older context. -/
-@[req "REQ-33501-6.9.2.3.3-011"]
 structure CreateUeContext where
   kamf : Octets
   ngKsi : Ksi

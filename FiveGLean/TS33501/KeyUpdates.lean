@@ -74,6 +74,21 @@ theorem local_policy_decides_horizontal (h : HeldContext) (x : SecCtx) (u : UInt
       sourceContextRequest (some h) true false u k c = .current h.supi h.current h.nonCurrent := by
   simp [sourceContextRequest, hc]
 
+/-- The source AMF of an N2 handover builds the request from its current context; it reads
+nothing of an older context. -/
+def sourceRequestOfHeld (h : HeldContext) (s : SourceAmf) (horizontal : Bool) :
+    Option CreateUeContext :=
+  h.current.map fun c =>
+    (sourceHandoverRequired { s with kamf := c.kamf, ngKsi := c.ksi } horizontal).1
+
+/-- The request contains no data about an old security context: two source AMFs that differ
+only in the old context send the same request. -/
+@[req "REQ-33501-6.9.2.3.3-011"]
+theorem no_old_context_in_request (h h' : HeldContext) (hc : h.current = h'.current)
+    (s : SourceAmf) (horizontal : Bool) :
+    sourceRequestOfHeld h s horizontal = sourceRequestOfHeld h' s horizontal := by
+  simp [sourceRequestOfHeld, hc]
+
 /-- What the source AMF keeps after answering: after a horizontal derivation it deletes its
 non-current context. -/
 def sourceAfterResponse (h : HeldContext) (horizontal : Bool) : HeldContext :=
@@ -480,10 +495,19 @@ neither runs on the other. -/
 @[req "REQ-33501-6.9.5.2-002" "REQ-33501-6.9.5.2-003"]
 def mayStartOnSecondConnection (first : Ongoing) : Bool := !first.authentication && !first.nasSmc
 
+/-- How far the primary authentication on the first NAS connection went. -/
+inductive FirstAuthentication where
+  | notStarted
+  | ongoing
+  | complete
+  deriving DecidableEq, Repr
+
 /-- The UE registers over a second NAS connection only after the primary authentication on
 the first one is complete. -/
 @[req "REQ-33501-6.9.5.2-005"]
-def ueMayRegisterSecond (first : Ongoing) : Bool := !first.authentication
+def ueMayRegisterSecond : FirstAuthentication → Bool
+  | .complete => true
+  | .notStarted | .ongoing => false
 
 /-! ## AMF re-allocation by NAS reroute (clause 6.9.6) -/
 
@@ -501,11 +525,23 @@ def initialAmfReroute (clearRequest : Octets) (h : HeldContext) (horizontal : Bo
 
 /-- With a horizontal derivation the target runs a NAS SMC; otherwise it uses the
 received context for protected messages, authentication included. -/
-@[req "REQ-33501-6.9.6-004" "REQ-33501-6.9.6-005"]
+@[req "REQ-33501-6.9.6-004"]
 def targetAfterReroute : ContextResponse → TargetStep
   | .derived _ _ _ _ => .smcWithKamfChange
   | .current _ _ _ => .useReceivedContext
   | .notRetrievable => .identifyUser
+
+/-- Without keyAmfHDerivationInd the target AMF uses the received security context: the NAS
+message it sends, an authentication request when authentication is needed, is protected with
+K_NASint of that context. -/
+@[req "REQ-33501-6.9.6-005"]
+def targetRerouteMessage (mac : Octets → Octets → BitVec 32) (needsAuthentication : Bool)
+    (authenticationRequest other : Octets) : ContextResponse → Option (Octets × BitVec 32)
+  | .current _ (some ctx) _ =>
+    ctx.algs.map fun a =>
+      let message := if needsAuthentication then authenticationRequest else other
+      (message, mac (algKey ctx.kamf .nasInt (UInt8.ofNat a.integrity.val) 128) message)
+  | _ => none
 
 /-! ## Context modification and handover (clause 6.9.2) -/
 
@@ -515,12 +551,20 @@ structure UeContextModification where
   deriving DecidableEq, Repr
 
 /-- The AMF computes a fresh K_gNB from K_AMF (Annex A.9) and transfers it to the gNB. -/
-@[req "REQ-33501-6.9.2.2-001" "REQ-33501-6.9.2.2-002"]
+@[req "REQ-33501-6.9.2.2-001"]
 def amfContextModification (kamf : Octets) (count : UInt32) : UeContextModification :=
   ⟨kgnb kamf count .threeGpp⟩
 
 /-- The gNB and the UE compute K_NG-RAN* from the fresh K_gNB and use it as their K_gNB. -/
 def useFreshKgnb (m : UeContextModification) (cell : TargetCell) : Octets := kngStar m.kgnb cell
+
+/-- AMF and ME compute the same fresh K_gNB from K_AMF as in Annex A.9. -/
+@[req "REQ-33501-6.9.2.2-002"]
+theorem amf_and_me_compute_fresh_kgnb (kamf : Octets) (count : UInt32)
+    (integrity ciphering : UInt8) :
+    (amfContextModification kamf count).kgnb = kgnb kamf count .threeGpp ∧
+      (meSubkeys kamf integrity ciphering count).kgnb = kgnb kamf count .threeGpp :=
+  ⟨rfl, rfl⟩
 
 @[req "REQ-33501-6.9.2.2-003"]
 theorem gnb_and_ue_use_fresh_kng_ran (kamf : Octets) (count : UInt32) (cell : TargetCell) :
@@ -537,18 +581,25 @@ def conditionalHandoverKey (valid : Octets → Nasc → Bool) (key : Octets)
     | none => some s
     | some n => ueOnNasc valid n s)
 
+/-- At mobility registration update the target AMF sends a NAS SMC when K_AMF changed or it
+uses other NAS algorithms than the source AMF. -/
+def targetRegistrationSmc (kamfChanged : Bool) (source target : ChosenAlgs)
+    (caps : UeSecurityCapabilities) (ksi : Ksi) : Option KamfChangeSmc :=
+  if kamfChanged || source != target then
+    some { kamfChangeFlag := kamfChanged, replayedCapabilities := caps, algs := target, ksi }
+  else none
+
 /-- A changed K_AMF or changed algorithms reach the UE in a NASC at N2 handover and in a NAS
 SMC at mobility registration update. -/
 @[req "REQ-33501-6.9.2.1.2-001"]
-theorem changed_context_reaches_ue (m : CreateUeContext) (algs : ChosenAlgs) (changed : Bool)
+theorem changed_context_reaches_ue (m : CreateUeContext) (source target : ChosenAlgs)
     (nia : NascMacInput → BitVec 32) (enc : Bool → UInt32 → Ksi → ChosenAlgs → Octets)
-    (h : (m.keyAmfHDerivationInd || changed) = true) (supi kamf : Octets) (k : Ksi)
-    (caps : UeSecurityCapabilities) :
-    (buildNasc m algs changed nia enc).isSome = true ∧
-      targetOnContext true (.derived supi kamf k caps) = .smcWithKamfChange := by
-  refine ⟨?_, rfl⟩
-  unfold buildNasc
+    (h : (m.keyAmfHDerivationInd || source != target) = true)
+    (caps : UeSecurityCapabilities) (k : Ksi) :
+    (buildNasc m target (source != target) nia enc).isSome = true ∧
+      (targetRegistrationSmc m.keyAmfHDerivationInd source target caps k).isSome = true := by
+  unfold buildNasc targetRegistrationSmc
   rw [h]
-  rfl
+  exact ⟨rfl, rfl⟩
 
 end FiveGLean.TS33501
