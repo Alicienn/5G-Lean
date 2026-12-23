@@ -23,7 +23,6 @@ open FiveGLean.Core FiveGLean.TS24501.SM FiveGLean.TS24501.SM.ModRel FiveGLean.S
 
 /-- The authentication procedures are not performed during or after the establishment of an
 emergency PDU session. -/
-@[req "REQ-24501-6.3.1.1-001" "REQ-24501-6.3.1A.1-001"]
 def aaAllowed (emergency : Bool) : Bool := !emergency
 
 /-- The credentials the UE uses: those stored per DNN, or the default UE credentials for
@@ -40,13 +39,11 @@ def credSource (onboardingSnpn networkInitiated : Bool) : CredSource :=
 
 /-- The SMF may initiate the procedure for a UE registered for onboarding services in an SNPN,
 based on local policy (with a DCS or a DN-AAA server). -/
-@[req "REQ-24501-6.3.1.1-002"]
 def smfMayInitiateOnboarding (registeredForOnboarding localPolicy : Bool) : Bool :=
   registeredForOnboarding && localPolicy
 
 /-- The authenticator retransmission timer of RFC 3748 clause 4.3 is set to an infinite value
 (`none`): no EAP-layer retransmission of the SMF occurs. -/
-@[req "REQ-24501-6.3.1.1-004"]
 def eapRetransmissionTimer : Option Nat := none
 
 /-- The phase from the state of the PDU session in the SMF: during the establishment
@@ -67,7 +64,6 @@ def delivery (k : AaKind) : Phase → Result → Delivery
   | .after, .failure => .relCommand
 
 /-- The PTI of the commands: "No procedure transaction identity assigned". -/
-@[req "REQ-24501-6.3.1.2.1-002" "REQ-24501-6.3.1.3.1-002" "REQ-24501-6.3.1A.2-002"]
 def commandPti : Nat := Gen.ptiToSend .command 0 .none
 
 /-- The PTI of the COMPLETE messages: the one of the command. -/
@@ -80,7 +76,8 @@ type if the DN provided one), sends it and starts T3590 or T3594. The PDU sessio
 being established or established, not an emergency one, and no procedure may be in progress. -/
 @[req "REQ-24501-6.3.1.2.1-001" "REQ-24501-6.3.1.2.1-002" "REQ-24501-6.3.1.2.1-003"
   "REQ-24501-6.3.1.2.1-004" "REQ-24501-6.3.1A.2-001" "REQ-24501-6.3.1A.2-002"
-  "REQ-24501-6.3.1A.2-003" "REQ-24501-6.3.1A.2-004" "REQ-24501-6.3.1A.2-005"]
+  "REQ-24501-6.3.1A.2-003" "REQ-24501-6.3.1A.2-004" "REQ-24501-6.3.1A.2-005"
+  "REQ-24501-6.3.1.1-001" "REQ-24501-6.3.1A.1-001"]
 def smfStart (cfg : SmfConfig) (st : SmfSt) (k : AaKind) (payload : Payload)
     (ty : Option Nat) : SmfStep :=
   match phaseOf st.sess with
@@ -161,12 +158,6 @@ def smfResult (st : SmfSt) (k : AaKind) (res : Result) (payload : Payload) : Smf
 /-- Stop the back-off timers T3396, T3584 and T3585 associated with the session (DNN and
 S-NSSAI provided at the establishment, or none), for all PLMNs or the registered one and, for
 T3585, for the access of the message or both accesses. -/
-@[req "REQ-24501-6.3.1.2.1-005" "REQ-24501-6.3.1.2.1-006" "REQ-24501-6.3.1.2.1-007"
-  "REQ-24501-6.3.1.2.1-008" "REQ-24501-6.3.1.2.1-009" "REQ-24501-6.3.1.2.1-010"
-  "REQ-24501-6.3.1.2.1-011" "REQ-24501-6.3.1.2.1-012" "REQ-24501-6.3.1A.2-006"
-  "REQ-24501-6.3.1A.2-007" "REQ-24501-6.3.1A.2-008" "REQ-24501-6.3.1A.2-009"
-  "REQ-24501-6.3.1A.2-010" "REQ-24501-6.3.1A.2-011" "REQ-24501-6.3.1A.2-012"
-  "REQ-24501-6.3.1A.2-013"]
 def stopBackoff (c : Ctx) (t : Table) : Table :=
   stopFor c .t3585 (stopFor c .t3584 (stopFor c .t3396 t))
 
@@ -177,7 +168,12 @@ A PDU session being released by the UE: ignore the message and proceed with the 
 the payload goes to the upper layers; a command also stops the back-off timers and the UE
 awaits the response. -/
 @[req "REQ-24501-6.3.1.2.4-001" "REQ-24501-6.3.1.2.4-002" "REQ-24501-6.3.1.3.2-001"
-  "REQ-24501-6.3.1.3.2-002" "REQ-24501-6.3.1A.5-001"]
+  "REQ-24501-6.3.1.3.2-002" "REQ-24501-6.3.1A.5-001" "REQ-24501-6.3.1.2.1-005"
+  "REQ-24501-6.3.1.2.1-006" "REQ-24501-6.3.1.2.1-007" "REQ-24501-6.3.1.2.1-008"
+  "REQ-24501-6.3.1.2.1-009" "REQ-24501-6.3.1.2.1-010" "REQ-24501-6.3.1.2.1-011"
+  "REQ-24501-6.3.1.2.1-012" "REQ-24501-6.3.1A.2-006" "REQ-24501-6.3.1A.2-007"
+  "REQ-24501-6.3.1A.2-008" "REQ-24501-6.3.1A.2-009" "REQ-24501-6.3.1A.2-010"
+  "REQ-24501-6.3.1A.2-011" "REQ-24501-6.3.1A.2-012" "REQ-24501-6.3.1A.2-013"]
 def ueRx (cfg : UeConfig) (st : UeSt) (cmd : NetCmd) (payload : Payload) (ty : Option Nat) :
     UeStep :=
   if st.sess == .pduSessionInactive then

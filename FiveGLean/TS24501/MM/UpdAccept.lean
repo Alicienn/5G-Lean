@@ -1024,7 +1024,7 @@ request included the IE; the PDU sessions of the access that are not inactive in
 the AMF if the AMF initiates the synchronization; all PDU sessions inactive if the
 AMF cannot derive the identity of the UE and so chooses. -/
 @[req "REQ-24501-5.5.1.3.4-327" "REQ-24501-5.5.1.3.4-328" "REQ-24501-5.5.1.3.4-329"
-  "REQ-24501-5.5.1.3.4-397"]
+  "REQ-24501-5.5.1.3.4-397" "REQ-24501-8.2.7.9-001"]
 def pduStatusIe (c : UpdConfig) (f : UpdFacts) : Option (List Nat) :=
   if !f.identityDerivable && c.inactiveOnUnknownIdentity then some []
   else
