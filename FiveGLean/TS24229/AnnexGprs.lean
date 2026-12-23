@@ -403,12 +403,60 @@ def onNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
 
 def includesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause51
 
-/-- Without precondition support and with network reservation the UE does not alert but
-sends a reliable 183 with the answer, or an offer. -/
-@[req "REQ-24229-B.3.1.4-002" "REQ-24229-B.3.1.4-003" "REQ-24229-B.3.1.4-007"]
-def progressWithoutResources (reliableSupported : Bool) : Nat × Bool := (183, reliableSupported)
+/-- The session description carried by the 183 (Session Progress) response. -/
+inductive ProgressSdp where
+  | answer
+  | generatedOffer
+  deriving DecidableEq, Repr
 
-theorem progress_is_183 (r : Bool) : (progressWithoutResources r).1 = 183 := rfl
+/-- The 183 (Session Progress) response of a terminating UE that waits for resources. -/
+structure EarlyProgress where
+  code : Nat
+  reliable : Bool
+  alertsUser : Bool
+  waitsForReservation : Bool
+  sdp : ProgressSdp
+  deriving DecidableEq, Repr
+
+/-- The INVITE request announces no preconditions and the IP-CAN reserves the resources. -/
+def reservesWithoutPrecondition (supported required networkInitiated : Bool) : Bool :=
+  !supported && !required && networkInitiated
+
+/-- Without an SDP offer, and with reliable provisional responses supported, the UE
+generates the offer. -/
+@[req "REQ-24229-B.3.1.4-005"]
+def terminatingGeneratesOffer (supported required networkInitiated offerInInvite
+    reliableSupported : Bool) : Bool :=
+  reservesWithoutPrecondition supported required networkInitiated && !offerInInvite &&
+    reliableSupported
+
+/-- The response sent while the local resources are not available. -/
+def progressWithoutResources (supported required networkInitiated offerInInvite
+    resourcesAvailable reliableSupported : Bool) : Option EarlyProgress :=
+  if !reservesWithoutPrecondition supported required networkInitiated || resourcesAvailable then
+    none
+  else if offerInInvite then
+    some { code := 183, reliable := reliableSupported, alertsUser := false,
+           waitsForReservation := false, sdp := .answer }
+  else if reliableSupported then
+    some { code := 183, reliable := true, alertsUser := false, waitsForReservation := false,
+           sdp := .generatedOffer }
+  else none
+
+/-- An INVITE request with an offer is answered without alerting the user. -/
+@[req "REQ-24229-B.3.1.4-001" "REQ-24229-B.3.1.4-002" "REQ-24229-B.3.1.4-003"
+  "REQ-24229-B.3.1.4-004"]
+theorem progress_answers_offer (reliableSupported : Bool) :
+    progressWithoutResources false false true true false reliableSupported =
+      some { code := 183, reliable := reliableSupported, alertsUser := false,
+             waitsForReservation := false, sdp := .answer } := rfl
+
+/-- An INVITE request without an offer gets the offer of the UE, reliably. -/
+@[req "REQ-24229-B.3.1.4-006" "REQ-24229-B.3.1.4-007" "REQ-24229-B.3.1.4-008"]
+theorem progress_sends_offer :
+    progressWithoutResources false false true false false true =
+      some { code := 183, reliable := true, alertsUser := false, waitsForReservation := false,
+             sdp := .generatedOffer } := rfl
 
 /-! ### 3GPP PS data off (annex B.3.1.5, shared with annexes L and U) -/
 

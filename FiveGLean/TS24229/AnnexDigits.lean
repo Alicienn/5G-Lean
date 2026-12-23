@@ -16,14 +16,16 @@ open FiveGLean.Spec
 
 /-! ## Digit collection (annexes N.2) -/
 
-/-- The digit collection function sits in a B2BUA and may consult a routeing database. -/
-structure DigitFunctionRole where
-  b2bua : Bool := true
-  nodeChosenByOperator : Bool := true
+/-- How an entity takes part in a session. -/
+inductive DigitEntityMode where
+  | b2bua
+  | proxy
+  | userAgent
   deriving DecidableEq, Repr
 
+/-- The digit collection function is performed by an entity acting as a B2BUA. -/
 @[req "REQ-24229-N.2.1-002"]
-def digitFunctionRole : DigitFunctionRole := {}
+def mayPerformDigitCollection (mode : DigitEntityMode) : Bool := mode == .b2bua
 
 /-- Whether a number suffices to route. -/
 inductive Analysis where
@@ -64,7 +66,8 @@ structure DigitCollection where
 
 /-- The collection starts with the reliable 183 and the digit collection timer. -/
 @[req "REQ-24229-N.2.2.1-005"]
-def startCollection (digits : String) : DigitCollection := { stored := digits }
+def startCollection (digits : String) : DigitCollection :=
+  { stored := digits, timerRunning := true }
 
 /-- When the timer expires the call setup ends with 484. -/
 @[req "REQ-24229-N.2.2.1-006"]
@@ -104,14 +107,16 @@ theorem enough_digits_forward (s : DigitCollection) (d : String) (p : Bool)
 @[req "REQ-24229-N.2.2.2-007" "REQ-24229-N.2.2.2-009"]
 theorem keeps_digits_without_dialog (s : DigitCollection) (d : String) (e p : Bool)
     (h : s.forwarded = true) (h2 : s.earlyDialog = false) :
+    (onDigitInfo s d e p).2.okToSender = true ∧
     (onDigitInfo s d e p).1.pending = s.pending ++ d := by
   simp [onDigitInfo, h, h2]
 
-/-- The provisional response of the destination releases the digits kept, in one INFO whose
-Request-URI holds all of them. -/
+/-- The provisional response of the destination releases the digits kept: one INFO request
+whose Request-URI holds the digits received since the INVITE request was forwarded. The pair
+is the method and the digits of the Request-URI. -/
 @[req "REQ-24229-N.2.2.2-010" "REQ-24229-N.2.2.2-011"]
-def onDestinationProvisional (s : DigitCollection) : Option String :=
-  if s.pending.isEmpty then none else some (s.stored ++ s.pending)
+def onDestinationProvisional (s : DigitCollection) : Option (String × String) :=
+  if s.pending.isEmpty then none else some ("INFO", s.pending)
 
 @[req "REQ-24229-N.2.2.2-012"]
 theorem early_dialog_forwards (s : DigitCollection) (d : String) (e p : Bool)
@@ -122,7 +127,8 @@ theorem early_dialog_forwards (s : DigitCollection) (d : String) (e p : Bool)
 @[req "REQ-24229-N.2.2.2-013" "REQ-24229-N.2.2.2-015"]
 theorem routed_policy (s : DigitCollection) (d : String) (e : Bool) (h : s.forwarded = true)
     (h2 : s.earlyDialog = true) (h3 : s.routed = true) :
-    (onDigitInfo s d e true).2.forwardInfo = false ∧
+    ((onDigitInfo s d e true).2.okToSender = true ∧
+      (onDigitInfo s d e true).2.forwardInfo = false) ∧
     (onDigitInfo s d e false).2.forwardInfo = true := by
   simp [onDigitInfo, h, h2, h3]
 
@@ -200,8 +206,12 @@ def onEnBlocInfo (stored digits : String) (forwarded : Bool) : String × Bool :=
 def onEnBlocComplete (stored : String) (complete : Bool) : Option String :=
   if complete then some stored else none
 
+/-- On expiry of the in-dialog method an incomplete number is answered 484; otherwise the
+INVITE request goes to the next hop with all the digits received. The pair is the action and
+the digits forwarded. -/
 @[req "REQ-24229-N.3.3-010"]
-def onEnBlocExpiry (incomplete : Bool) : String := onInterDigitExpiry incomplete
+def onEnBlocExpiry (incomplete : Bool) (received : String) : String × Option String :=
+  (onInterDigitExpiry incomplete, if incomplete then none else some received)
 
 /-- A late INFO is answered and not forwarded; everything else is forwarded with the To tag
 rewritten. -/

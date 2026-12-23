@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24229.AnnexGprs
+import FiveGLean.TS24229.Sip
 
 /-!
 # TS 24.229 annex L: EPS access
@@ -19,10 +20,15 @@ open FiveGLean.Spec
 
 /-- The policy on the PDN connection of the attach, from the USIM or ISIM file or from the
 management object, the files winning. -/
-@[req "REQ-24229-L.2.2.1-003" "REQ-24229-L.2.2.1-004" "REQ-24229-L.2.2.1-006"
-  "REQ-24229-L.2.2.1-007"]
+@[req "REQ-24229-L.2.2.1-004" "REQ-24229-L.2.2.1-006" "REQ-24229-L.2.2.1-007"]
 def attachPolicy (usimFile isimFile managementObject : Option Bool) : Option Bool :=
   (usimFile.or isimFile).or managementObject
+
+/-- Only a UE that supports the policy takes it from those sources. -/
+@[req "REQ-24229-L.2.2.1-003"]
+def configuredAttachPolicy (supportsPolicy : Bool)
+    (usimFile isimFile managementObject : Option Bool) : Option Bool :=
+  if supportsPolicy then attachPolicy usimFile isimFile managementObject else none
 
 theorem attachPolicy_file (v : Bool) (i m : Option Bool) : attachPolicy (some v) i m = some v :=
   rfl
@@ -61,11 +67,17 @@ theorem eps_isim (f : DiscoveryFacts) (h1 : f.homeSought = true) (h2 : f.roaming
 
 def epsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMethodII
 
-/-- With all method II P-CSCFs used up and several PDN connections, the signalling only
-bearer (never an emergency one) is released and the UE registers anew. -/
+/-- With all method II P-CSCFs used up, several PDN connections and a bearer that other
+applications do not use: a bearer carrying only SIP signalling (never an emergency one) is
+released; unless the UE no longer needs the service it discovers a P-CSCF again and registers
+anew. -/
 @[req "REQ-24229-L.2.2.1-026" "REQ-24229-L.2.2.1-027" "REQ-24229-L.2.2.1-029"]
-def epsAllPcscfsUsed (severalPdn inUse emergency : Bool) : List Recovery :=
-  if severalPdn && !inUse then allPcscfsUsed true emergency else []
+def epsAllPcscfsUsed (severalPdn inUse onlySignalling emergency serviceNeeded : Bool) :
+    List Recovery :=
+  if severalPdn && !inUse then
+    (if onlySignalling && !emergency then [.releaseSignallingBearer] else []) ++
+      (if serviceNeeded then [.rediscover, .initialRegistration] else [])
+  else []
 
 @[req "REQ-24229-L.2.2.1-032"]
 def epsKeepsPcscfs (sameAddress registered : Bool) (old new : List String) : List String :=
@@ -87,10 +99,15 @@ def mayHandover (roaming inSession : Bool) : HandoverPolicy → Bool
 theorem never_roaming (s : Bool) : mayHandover true s .never = false := rfl
 
 /-- The policy may be configured from the USIM, ISIM or management object; the files win. -/
-@[req "REQ-24229-L.2.2.1-037" "REQ-24229-L.2.2.1-038"
-  "REQ-24229-L.2.2.1-039" "REQ-24229-L.2.2.1-040"]
+@[req "REQ-24229-L.2.2.1-038" "REQ-24229-L.2.2.1-039" "REQ-24229-L.2.2.1-040"]
 def handoverPolicyFrom (usimFile isimFile managementObject : Option HandoverPolicy) :
     Option HandoverPolicy := (usimFile.or isimFile).or managementObject
+
+/-- Only a UE that supports the policy takes it from those sources. -/
+@[req "REQ-24229-L.2.2.1-037"]
+def configuredHandoverPolicy (supportsPolicy : Bool)
+    (usimFile isimFile managementObject : Option HandoverPolicy) : Option HandoverPolicy :=
+  if supportsPolicy then handoverPolicyFrom usimFile isimFile managementObject else none
 
 theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
     handoverPolicyFrom (some v) i m = some v := rfl
@@ -99,10 +116,9 @@ theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
 
 /-- A signalling only bearer stays so, and later messages neither set the flag nor ask for a
 P-CSCF; what the network sends in these fields is ignored. -/
-@[req "REQ-24229-L.2.2.1A-002"]
 def epsModifyOptions : ModifyOptions := modifyOptions
 
-@[req "REQ-24229-L.2.2.1A-004"]
+@[req "REQ-24229-L.2.2.1A-002" "REQ-24229-L.2.2.1A-004"]
 theorem epsModify_silent :
     epsModifyOptions.signallingFlag = false ∧ epsModifyOptions.pcscfRequest = false :=
   ⟨rfl, rfl⟩
@@ -210,12 +226,23 @@ def emergencyProcedure (inExtendedList inMeOrUsim : Bool) : EmergencyProcedure :
   if inExtendedList then (if inMeOrUsim then .either else .extendedList)
   else if inMeOrUsim then .categoryValue else .none_
 
-@[req "REQ-24229-L.2.2.6.1-010"]
 def epsIsEmergencyNumber (me usim local_ : List String) (n : String) : Bool :=
   isEmergencyNumber me usim local_ n
 
-@[req "REQ-24229-L.2.2.6.1-012"]
+/-- A number that is not in the Extended Local Emergency Number List but is in the ME, the
+USIM or the Local Emergency Number List is recognised as an emergency call and handled by the
+category value procedures (L.2.2.6.1A). -/
+@[req "REQ-24229-L.2.2.6.1-010"]
+def categoryValueProcedureApplies (extended me usim local_ : List String) (n : String) : Bool :=
+  !extended.contains n && epsIsEmergencyNumber me usim local_ n
+
 def epsOnEmergencyOutcome (status : Nat) : Bool := onEmergencyOutcome status
+
+/-- After a failed INVITE for a UE detectable emergency call the UE performs domain selection
+again (TS 23.167 annex H). -/
+@[req "REQ-24229-L.2.2.6.1-012"]
+def epsReattemptsByDomainSelection (ueDetectable : Bool) (status : Nat) : Bool :=
+  ueDetectable && epsOnEmergencyOutcome status
 
 @[req "REQ-24229-L.2.2.6.1A-001" "REQ-24229-L.2.2.6.1A-002"
   "REQ-24229-L.2.2.6.1A-003" "REQ-24229-L.2.2.6.1A-004"]
@@ -254,18 +281,32 @@ structure AnbrState where
   networkIndicated : Bool := false
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.3.1.0-005" "REQ-24229-L.3.1.0-006"]
+@[req "REQ-24229-L.3.1.0-005"]
 def anbrState (supports indicated : Bool) : AnbrState :=
   { ueSupports := supports, ranAdaptation := supports,
     networkIndicated := supports && indicated }
 
+/-- A UE supporting ANBR assumes RAN-assisted codec adaptation in the network when the 200
+(OK) response to the REGISTER request carries the g.3gpp.anbr feature-capability
+indicator. -/
+@[req "REQ-24229-L.3.1.0-006"]
+def anbrNetworkAdaptation (supports : Bool) (response : Msg) : Bool :=
+  supports && response.code? == some 200 &&
+    (response.all "Feature-Caps").any (·.hasParam "+g.3gpp.anbr")
+
 theorem anbr_needs_ran (s i : Bool) (h : (anbrState s i).ueSupports = true) :
     (anbrState s i).ranAdaptation = true := h
 
-@[req "REQ-24229-L.3.1.0-008" "REQ-24229-L.3.1.0-009" "REQ-24229-L.3.1.0-010"
-  "REQ-24229-L.3.1.0-011"]
+@[req "REQ-24229-L.3.1.0-009" "REQ-24229-L.3.1.0-010" "REQ-24229-L.3.1.0-011"]
 def epsRegistrationPolicy (usimFile isimFile managementObject : Option Bool) : Option Bool :=
   registrationPolicy usimFile isimFile managementObject
+
+/-- A UE supporting the IMS registration handling policy may be configured with it; a UE
+that does not support it has none. -/
+@[req "REQ-24229-L.3.1.0-008"]
+def epsSupportedRegistrationPolicy (supportsPolicy : Bool)
+    (usimFile isimFile managementObject : Option Bool) : Option Bool :=
+  if supportsPolicy then epsRegistrationPolicy usimFile isimFile managementObject else none
 
 theorem eps_file_precedence (v : Bool) (i m : Option Bool) :
     epsRegistrationPolicy (some v) i m = some v := rfl
@@ -276,28 +317,60 @@ def epsOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
 def epsIncludesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause51
 
 /-- A UE performs an initial registration over the SIP signalling bearer when it is in PS
-mode 1, or attached for EPS only in CS/PS mode 1, and speech codecs are available. -/
+mode 1, or in CS/PS mode 1 and attached for EPS services only, and speech codecs are
+available. -/
 @[req "REQ-24229-L.3.1.2-002" "REQ-24229-L.3.1.2-003" "REQ-24229-L.3.1.2-004"
   "REQ-24229-L.3.1.2-005"]
-def availableForCalls (psMode1 epsOnly audio codecs restricted : Bool) : Bool :=
-  (psMode1 || epsOnly) && audio && codecs && !restricted
+def availableForCalls (psMode1 csPsMode1 epsOnly audio codecs restricted : Bool) : Bool :=
+  (psMode1 || (csPsMode1 && epsOnly)) && audio && codecs && !restricted
 
 @[req "REQ-24229-L.3.1.2-006"]
-theorem restricted_audio_not_available (p e a c : Bool) :
-    availableForCalls p e a c true = false := by
+theorem restricted_audio_not_available (p m e a c : Bool) :
+    availableForCalls p m e a c true = false := by
   simp [availableForCalls]
 
-@[req "REQ-24229-L.3.1.4-002" "REQ-24229-L.3.1.4-003" "REQ-24229-L.3.1.4-007"]
-def epsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
-  progressWithoutResources reliableSupported
+@[req "REQ-24229-L.3.1.4-005"]
+def epsGeneratesOffer (supported required networkInitiated offerInInvite
+    reliableSupported : Bool) : Bool :=
+  terminatingGeneratesOffer supported required networkInitiated offerInInvite reliableSupported
 
-theorem eps_progress_183 (r : Bool) : (epsProgressWithoutResources r).1 = 183 := rfl
+def epsProgressWithoutResources (supported required networkInitiated offerInInvite
+    resourcesAvailable reliableSupported : Bool) : Option EarlyProgress :=
+  progressWithoutResources supported required networkInitiated offerInInvite resourcesAvailable
+    reliableSupported
+
+/-- An INVITE request with an offer is answered without alerting the user. -/
+@[req "REQ-24229-L.3.1.4-001" "REQ-24229-L.3.1.4-002" "REQ-24229-L.3.1.4-003"
+  "REQ-24229-L.3.1.4-004"]
+theorem eps_progress_answers_offer (reliableSupported : Bool) :
+    epsProgressWithoutResources false false true true false reliableSupported =
+      some { code := 183, reliable := reliableSupported, alertsUser := false,
+             waitsForReservation := false, sdp := .answer } := rfl
+
+/-- An INVITE request without an offer gets the offer of the UE, reliably. -/
+@[req "REQ-24229-L.3.1.4-006" "REQ-24229-L.3.1.4-007" "REQ-24229-L.3.1.4-008"]
+theorem eps_progress_sends_offer :
+    epsProgressWithoutResources false false true false false true =
+      some { code := 183, reliable := true, alertsUser := false, waitsForReservation := false,
+             sdp := .generatedOffer } := rfl
+
+/-- Over EPS, access to restricted local operator services is allowed too. -/
+@[req "REQ-24229-L.3.1.5-009"]
+def epsMaySendRequest (dataOff enforcing emergency rlos : Bool) (exempt : List String)
+    (service : String) : Bool :=
+  maySendRequest dataOff enforcing emergency exempt service || rlos
 
 @[req "REQ-24229-L.3.1.5-001" "REQ-24229-L.3.1.5-002"]
-theorem eps_dataOff_only_allowed (enforcing emergency : Bool) (ex : List String) (s : String)
-    (h : maySendRequest true enforcing emergency ex s = true) :
-    enforcing = true ∨ emergency = true ∨ s ∈ ex :=
-  dataOff_only_allowed enforcing emergency ex s h
+theorem eps_dataOff_only_allowed (enforcing emergency rlos : Bool) (ex : List String)
+    (s : String) (h : epsMaySendRequest true enforcing emergency rlos ex s = true) :
+    enforcing = true ∨ emergency = true ∨ rlos = true ∨ s ∈ ex := by
+  simp only [epsMaySendRequest, Bool.or_eq_true] at h
+  rcases h with h | h
+  · rcases dataOff_only_allowed enforcing emergency ex s h with h | h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+    · exact .inr (.inr (.inr h))
+  · exact .inr (.inr (.inl h))
 
 @[req "REQ-24229-L.3.1.5-008"]
 theorem eps_dataOff_emergency_allowed (d e : Bool) (ex : List String) (s : String) :
@@ -341,11 +414,6 @@ theorem eps_file_roaming_precedence (c : ExemptConfig) (l m : List String)
 @[req "REQ-24229-L.3.1.5-005"]
 def epsReleasedOnDataOff (allowed : Nat → Bool) (dialogs : List Nat) : List Nat :=
   releasedOnDataOff allowed dialogs
-
-/-- Access to restricted local operator services is allowed too. -/
-theorem eps_dataOff_rlos_allowed (d e : Bool) (ex : List String) (s : String) :
-    maySendRequest d e true ex s = true :=
-  dataOff_emergency_allowed d e ex s
 
 /-! ## Restricted local operator services at the UE (annex L.3.1.7) -/
 

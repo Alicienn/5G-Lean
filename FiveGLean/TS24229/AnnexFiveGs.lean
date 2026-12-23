@@ -402,11 +402,30 @@ theorem voiceMedia_audio (nr eutra eps codecs restricted : Bool)
     Bool.not_eq_eq_eq_not, Bool.not_true] at h
   exact h.2
 
-@[req "REQ-24229-U.3.1.4-002" "REQ-24229-U.3.1.4-003" "REQ-24229-U.3.1.4-007"]
-def fiveGsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
-  progressWithoutResources reliableSupported
+@[req "REQ-24229-U.3.1.4-005"]
+def fiveGsGeneratesOffer (supported required networkInitiated offerInInvite
+    reliableSupported : Bool) : Bool :=
+  terminatingGeneratesOffer supported required networkInitiated offerInInvite reliableSupported
 
-theorem fiveGs_progress_183 (r : Bool) : (fiveGsProgressWithoutResources r).1 = 183 := rfl
+def fiveGsProgressWithoutResources (supported required networkInitiated offerInInvite
+    resourcesAvailable reliableSupported : Bool) : Option EarlyProgress :=
+  progressWithoutResources supported required networkInitiated offerInInvite resourcesAvailable
+    reliableSupported
+
+/-- An INVITE request with an offer is answered without alerting the user. -/
+@[req "REQ-24229-U.3.1.4-001" "REQ-24229-U.3.1.4-002" "REQ-24229-U.3.1.4-003"
+  "REQ-24229-U.3.1.4-004"]
+theorem fiveGs_progress_answers_offer (reliableSupported : Bool) :
+    fiveGsProgressWithoutResources false false true true false reliableSupported =
+      some { code := 183, reliable := reliableSupported, alertsUser := false,
+             waitsForReservation := false, sdp := .answer } := rfl
+
+/-- An INVITE request without an offer gets the offer of the UE, reliably. -/
+@[req "REQ-24229-U.3.1.4-006" "REQ-24229-U.3.1.4-007" "REQ-24229-U.3.1.4-008"]
+theorem fiveGs_progress_sends_offer :
+    fiveGsProgressWithoutResources false false true false false true =
+      some { code := 183, reliable := true, alertsUser := false, waitsForReservation := false,
+             sdp := .generatedOffer } := rfl
 
 @[req "REQ-24229-U.3.1.5-001" "REQ-24229-U.3.1.5-002"]
 theorem fiveGs_dataOff_only_allowed (enforcing emergency : Bool) (ex : List String) (s : String)
