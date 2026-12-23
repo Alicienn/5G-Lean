@@ -1073,6 +1073,9 @@ import FiveGLean.TS24301.Authentication
 import FiveGLean.TS24301.AuthenticationTests
 import FiveGLean.TS24301.BearerAllocation
 import FiveGLean.TS24301.BearerModification
+import FiveGLean.TS24301.DataTransport
+import FiveGLean.TS24301.EutraDisabling
+import FiveGLean.TS24301.EutraTransportTests
 import FiveGLean.TS24301.DeactivationGeneralTests
 import FiveGLean.TS24301.EpsBearerDeactivate
 import FiveGLean.TS24301.GeneralUpdate
@@ -1092,6 +1095,8 @@ import FiveGLean.TS24301.NasProtection
 import FiveGLean.TS24301.NasSecurityTests
 import FiveGLean.TS24301.Paging
 import FiveGLean.TS24301.SecurityContext
+import FiveGLean.TS24301.StateBehaviour
+import FiveGLean.TS24301.StateBehaviourTests
 import FiveGLean.TS24301.PagingTests
 import FiveGLean.TS24301.SecurityModeControl
 import FiveGLean.TS24301.SecurityModeControlTests
