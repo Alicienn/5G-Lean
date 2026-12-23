@@ -225,12 +225,12 @@ inductive Dci23Type
 
 /-- Length of a field of DCI format 2_3 for `n` serving cells (`typeA`: a set of cells; `typeB`: one
 cell, `n = 1`): a 2-bit TPC command per cell, a 2-bit SRS request for the set or the cell when
-`fieldTypeFormat2-3` is 1, and a 1-bit closed loop indicator per cell when two separate power
-control adjustment states are enabled for SRS. -/
+`fieldTypeFormat2-3` is 1, and a 1-bit closed loop indicator for each of the `nLoops` cells that
+have two separate power control adjustment states for SRS. -/
 @[req "REQ-38213-11.4-007" "REQ-38213-11.4-008" "REQ-38213-11.4-009"]
-def dci23FieldLen (t : Dci23Type) (nCells : Nat) (srsRequest closedLoop : Bool) : Nat :=
+def dci23FieldLen (t : Dci23Type) (nCells : Nat) (srsRequest : Bool) (nLoops : Nat) : Nat :=
   let n := match t with | .typeA => nCells | .typeB => 1
-  2 * n + (if srsRequest then 2 else 0) + (if closedLoop then n else 0)
+  2 * n + (if srsRequest then 2 else 0) + nLoops
 
 /-- The first bit of the field of a serving cell: `startingBitOfFormat2-3` for the non-supplementary
 uplink carrier, `startingBitOfFormat2-3SUL-v1530` for the supplementary uplink carrier. -/
