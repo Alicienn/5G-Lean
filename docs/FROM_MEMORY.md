@@ -148,6 +148,7 @@ conversion leaves blank).
 | 36.133 | 8.1.2.2.1.1, 8.1.2.3.1.1 | `FiveGLean.TS36133.intraIdentifyMs`, `intraCells`, `interIdentifyMs` | | identification time and gap cell count expressions blank in the conversion, verified on the rendered document | spec |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
+| 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
@@ -155,3 +156,6 @@ conversion leaves blank).
 | 38.104 | 6.6.4.2.4A | `FiveGLean.TS38104.sharedA1`, `sharedA2`, `sharedGap1` to `sharedGap3` | 3810404 | the equations are cut in the rendering | spec (equation text of the locked docx) |
 | 38.104 | 5.4.2, 5.4.3, 5.3 | global raster, GSCN formulas and SBFD/CA spacing rules of `ChannelRaster.lean`, `SyncRaster.lean`, `Bandwidth.lean` | none | formulas copied by hand from the clause text | spec |
 | 38.104 | 6.1 to 6.5 | constants and formulas of `FiveGLean.TS38104` `Tx.lean` | none | transcribed by hand from the clause text and tables | spec |
+| 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
+| 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
+| 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |

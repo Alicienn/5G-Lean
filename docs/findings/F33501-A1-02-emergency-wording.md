@@ -16,3 +16,5 @@
 3. Clause 10.2.2.2 a) speaks of a NAS SMC "selecting NEA0 and NIA0". An SMC selecting NIA0 with
    a ciphering algorithm other than NEA0, or the reverse, is not addressed; `ueAcceptsSmc`
    refuses NIA0 with a non-NULL cipher.
+
+* **Rechecked:** 2026-12-22 against TS 33.501 V19.7.0: confirmed, quotes accurate.

@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29514.AccessReport
 import FiveGLean.TS29514.Api
 import FiveGLean.TS29514.ApiMisc
 import FiveGLean.TS29514.Core
@@ -21,6 +22,7 @@ import FiveGLean.TS29514.DataTables
 import FiveGLean.TS29514.Delete
 import FiveGLean.TS29514.DeleteServices
 import FiveGLean.TS29514.ErrorNames
+import FiveGLean.TS29514.EventContent
 import FiveGLean.TS29514.FeatureNames
 import FiveGLean.TS29514.ImsGate
 import FiveGLean.TS29514.ImsLocation
@@ -28,6 +30,7 @@ import FiveGLean.TS29514.ImsServices
 import FiveGLean.TS29514.ImsSession
 import FiveGLean.TS29514.Notify
 import FiveGLean.TS29514.NotifyMore
+import FiveGLean.TS29514.QosContent
 import FiveGLean.TS29514.Subscribe
 import FiveGLean.TS29514.Update
 import FiveGLean.TS29514.UpdateFeatures
