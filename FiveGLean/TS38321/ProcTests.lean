@@ -450,6 +450,18 @@ def cfgSbfd : RaConfig :=
 #guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } {} true == -90
 #guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } {} false == -100
 #guard indicatedTargetPower4 cfgRa { bfrTargetPower := some (-88) } false == -88
+-- `ra-Prioritization` of `rach-ConfigDedicated` applies to reconfiguration with sync (DAPS
+-- handover included) and SCG activation, not to recovery with an LTM candidate configuration.
+def cfgDedPrio : RaConfig := { cfgRa with prio4 := { dedicated := some { step := some 6 } } }
+#guard (initVars cfgDedPrio .reconfWithSync {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .dapsHandover {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .scgActivation {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .reconfWithSync { ltmRecovery := true }).powerRampingStep == 2
+#guard (initVars cfgRa .dapsHandover { reconfCfra4 := true, bwpOnly2Step := true }).raType ==
+  .fourStep
+-- The dual SBFD target power applies when the single configuration has no value of its own.
+#guard targetPower4 { cfgRa with sbfdSingle := some none, sbfdDual := some (-90) }
+  { roType := .second } == -90
 #guard (onRar cfgSbfd (rarState true) { rapidMatches := true, ulGrantInSbfd := true }).2.2.contains
   (.indicateTargetPower (-95))
 #guard (onMsgB cfg2 { phase := .awaitMsgB, facts := facts2 } { fallbackMatches := true }).2.2.contains

@@ -421,6 +421,14 @@ lower layers is not a condition here, unlike for a 4-step preamble (clause 5.1.3
 def powerRampingInc2 (s : RaState) (rs : Option Nat × Option Nat) : Bool :=
   decide (s.v.preambleTransmissionCounter > 1) && !s.lastLbtFailure && (s.lastRs == some rs)
 
+/-- PREAMBLE_RECEIVED_TARGET_POWER of a Random Access Preamble (clause 5.1.3): the target power
+in force for the RO type and configuration (`targetPower4`) in the formula of
+`receivedTargetPower`. -/
+@[req "REQ-38321-5.1.3-005" "REQ-38321-5.1.3-006" "REQ-38321-5.1.3-007"]
+def preambleTargetPower (cfg : RaConfig) (v : RaVars) : Int :=
+  receivedTargetPower (targetPower4 cfg v) cfg.delta
+    v.powerRampingCounter v.powerRampingStep v.powerOffset2Step v.powerOffsetRoType
+
 /-- 4-step RA preamble transmission: compute target power (using `DELTA_PREAMBLE`), RA-RNTI
 (except BFR CFRA and LTM candidate orders), emit `txPreamble`, and complete immediately for
 an LTM candidate PDCCH order (clause 5.1.3). -/
@@ -433,8 +441,7 @@ def transmit4Step (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOcca
     preambleIndex := sel.preamble }
   let grp := match sel.kind with | .contentionBased g => some g | _ => s.group
   let rnti := raRnti o.sId o.tId o.fId v1.carrier.id
-  let p := receivedTargetPower (targetPower4 cfg v1) cfg.delta
-    v1.powerRampingCounter v1.powerRampingStep v1.powerOffset2Step v1.powerOffsetRoType
+  let p := preambleTargetPower cfg v1
   let v2 := { v1 with receivedTargetPower := p }
   let useRnti := if isLtmOrder then none else
     match sel.kind with | .bfrCfra => none | _ => some rnti
@@ -551,7 +558,7 @@ and re-initialize type-specific variables (clauses 5.1.3a, 5.1.5). -/
 @[req "REQ-38321-5.1.3-033" "REQ-38321-5.1.3-034" "REQ-38321-5.1.5-047" "REQ-38321-5.1.5-048"]
 def fallbackVars (cfg : RaConfig) (s : RaState) : RaVars :=
   initTypeVars cfg { s.v with raType := .fourStep, msgAPowerRampingStep := s.v.powerRampingStep }
-    s.trig true cfg.bfrParams.isSome (s.trig == .reconfWithSync || s.trig == .scgActivation)
+    s.trig true cfg.bfrParams.isSome (raDedicatedInit s.trig s.init.ltmRecovery)
 
 /-- Buffer move and HARQ flush outputs when falling back from 2-step to 4-step RA: move MSGA
 PDU to Msg3 buffer if empty and flush the MSGA HARQ buffer (clauses 5.1.3a, 5.1.5). -/
@@ -614,7 +621,7 @@ def switchSets (cfg : RaConfig) (s : RaState) : RaState :=
     if s.v.raType != .fourStep then s
     else
       let avail := availableSets (featureCtxOf s.trig s.init.setSel s.v.roType) cfg.sets
-      let ded := s.trig == .reconfWithSync || s.trig == .scgActivation
+      let ded := raDedicatedInit s.trig s.init.ltmRecovery
       let s1 :=
         match roSwitch cfg.preambleTransMaxRoType s.v.preambleTransmissionCounter s.v.roType
             cfraOrSi c avail withRep with

@@ -469,7 +469,7 @@ def selectSet (sets : List RaSet) (trig : RaTrigger) (i : RaInitFacts) (ro : RoT
   let avail := availableSets c sets
   let byId (o : Option Nat) : Option RaSet := o.bind fun n => avail.find? (·.id == n)
   let pdcchCfra := match trig with | .pdcchOrder k => k != 0 | _ => false
-  let dedicatedCfra := trig == .reconfWithSync && (i.reconfCfra4 || i.reconfCfra2)
+  let dedicatedCfra := trig.isReconfWithSync && (i.reconfCfra4 || i.reconfCfra2)
   let cfra := pdcchCfra || i.ltmCeCfra || dedicatedCfra || (trig.isBfr && (i.bfrCfra4 || f.bfrCfra))
   let si := trig == .siRequest && i.siResources
   let app := applicableFeatures c
