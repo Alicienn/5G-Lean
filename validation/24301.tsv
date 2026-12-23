@@ -2545,3 +2545,28 @@ link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.3.3-021	FiveGLean.TS24301.Modif
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-022	FiveGLean.TS24301.Modify.acceptServiceAa	2b813b24e674a52c	7281b756e02f6c9a	b2d92df2a13d4dab	the UE support of UAS services is not a condition
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-023	FiveGLean.TS24301.Modify.acceptServiceAa	eb9f68929bc5ad79	7281b756e02f6c9a	b2d92df2a13d4dab	fromUpper.map fun p => ⟨p.1, p.2⟩
 link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.4.3.3-024	FiveGLean.TS24301.Modify.acceptServiceAa	562ba01bbed99979	7281b756e02f6c9a	b2d92df2a13d4dab	only introduces the list of the two sentences after it
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-027	FiveGLean.TS24301.Modify.sdnaepc	3f14e07e63dfd35d	7b6fc06a9a83f6ff	1f8212ed3b90dcb7	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-028	FiveGLean.TS24301.Modify.sdnaepc	630463b5da791f7f	7b6fc06a9a83f6ff	1f8212ed3b90dcb7	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-029	FiveGLean.TS24301.Modify.forwardEcs	88d3af9f6080de7e	c33d5845e5e5deba	96a72f80b1ec28c3	the address and ECSP identifier conditions are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-030	FiveGLean.TS24301.Modify.uePolicy	4d46c2f895277745	58941aaab23a55c4	e502feb7cb215333	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.3-031	FiveGLean.TS24301.Modify.uePolicy	645a025c63f58e7e	58941aaab23a55c4	e502feb7cb215333	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-032	FiveGLean.TS24301.Modify.requestsUeState	d20fbc243c0e12ec	ccb988c01c256fa2	c7294dc3dbae0bef	ueSentIndicator && networkSentIndicator
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.3-033	FiveGLean.TS24301.Modify.onAccept	9003fd545a00aa6d	51170dd90d1b66c3	1cc07451121e485b	{ m with state := .active, t3486 := false }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-001	FiveGLean.TS24301.Modify.rejectRequest	b6e0d5385acc2360	43b0abb71f0e7bfa	05fe14e98cfaa6cb	if refuses then some ⟨ebi, cause⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-002	FiveGLean.TS24301.Modify.rejectRequest	ed66de02769deab1	43b0abb71f0e7bfa	05fe14e98cfaa6cb	some ⟨ebi, cause⟩
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.4.3.4-003	FiveGLean.TS24301.Modify.classify	f42e5bdacb33b754	e05daa04654adb3d	48d70644b05c1e8f	only introduces the list of TFT error types
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-004	FiveGLean.TS24301.Modify.classify	0daddd5738cd5f77	e05daa04654adb3d	48d70644b05c1e8f	op = .createNew ∧ hasTft = true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-005	FiveGLean.TS24301.Modify.classify	71f28a853555ba53	e05daa04654adb3d	48d70644b05c1e8f	op = .delete ∧ wouldEmpty = true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-006	FiveGLean.TS24301.Modify.classify	57a4fbb704079d98	e05daa04654adb3d	48d70644b05c1e8f	op = .deleteExisting ∧ isDefault = false
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-007	FiveGLean.TS24301.Modify.resolveFirst	4c4751d37f4048f3	a04db41037c099eb	6b9bee89bfe5a58f	.deleteDedicated => some (.reject 41)
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.4.3.4-008	FiveGLean.TS24301.Modify.resolveFirst	a6d9b028ef8e415a	a04db41037c099eb	6b9bee89bfe5a58f	only introduces the actions of the other cases
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-009	FiveGLean.TS24301.Modify.resolveFirst	44fa0666c082e161	a04db41037c099eb	6b9bee89bfe5a58f	.createExisting => some .createAndDeleteOld
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.4.3.4-010	FiveGLean.TS24301.Modify.resolveNoTft	842ae7dd4fa99b5c	8c8150290a34b81d	8957acfd00cff1ef	only introduces the list of case 2
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.4-011	FiveGLean.TS24301.Modify.resolveNoTft	476c8d7120a2ab33	8c8150290a34b81d	8957acfd00cff1ef	the case 2 condition is not an input
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.4-012	FiveGLean.TS24301.Modify.resolveNoTft	c1ddf64d205a19c6	8c8150290a34b81d	8957acfd00cff1ef	the case 2 condition is not an input
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.4-013	FiveGLean.TS24301.Modify.resolveEmptying	c177bd813e9818e7	34f58dfa01a34044	d7d702616664a65b	the cause 41 and the case 3 condition are missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.4-014	FiveGLean.TS24301.Modify.resolveEmptying	ae5eef83442cd0e8	34f58dfa01a34044	d7d702616664a65b	the case 3 condition is missing
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.3.4-015	FiveGLean.TS24301.Modify.resolveSyntax	8529d690f3ff3c49	3c427db1ae506483	4fc5aabd4b29fdc7	a missing filter to replace is treated as a creation instead of adding the filters, without the condition on errors c and d
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.3.4-016	FiveGLean.TS24301.Modify.resolveSyntax	61c5c599f4438cef	3c427db1ae506483	4fc5aabd4b29fdc7	a missing filter to delete is reported as the TFT deleted, without the condition on errors c and d
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-017	FiveGLean.TS24301.Modify.resolveSyntax	cc21b981f0728912	3c427db1ae506483	4fc5aabd4b29fdc7	| _ => .reject 42
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-018	FiveGLean.TS24301.Modify.resolveFilter	0f32d46b7883fecc	fff64469e57fdd24	7fe4e13ba1a70c83	.semantic => { cause := some 44 }

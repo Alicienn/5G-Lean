@@ -187,24 +187,41 @@ def acceptServiceAa (ueSupportsUas : Bool) (fromUpper : Option UpperPayload) :
   if ueSupportsUas then fromUpper.map fun p => { payload := p.payload, payloadType := p.kind }
   else none
 
-/-- The SDNAEPC EAP message is forwarded up, and the answer goes into the ACCEPT when one was
-received from the network. -/
+/-- What goes to the upper layers and what goes into the ACCEPT. -/
+structure Exchange where
+  toUpper : Option Nat
+  inAccept : Option Nat
+  deriving DecidableEq, Repr
+
+/-- A UE supporting secondary DN authentication over EPC forwards a received SDNAEPC EAP message
+up, and returns the upper layer answer in the ACCEPT when it received such a message. -/
 @[req "REQ-24301-6.4.3.3-027", req "REQ-24301-6.4.3.3-028"]
-def sdnaepc (ueSupports : Bool) (received : Option Nat) (answer : Option Nat) :
-    Option Nat × Option Nat :=
+def sdnaepc (ueSupports : Bool) (received fromUpper : Option Nat) : Exchange :=
   let up := if ueSupports then received else none
-  (up, if up.isSome then answer else none)
+  { toUpper := up, inAccept := if up.isSome then fromUpper else none }
 
-/-- ECS configuration information goes to the upper layers. -/
+/-- ECS configuration information. -/
+structure EcsConfig where
+  /-- ECS IPv4 and IPv6 addresses and FQDNs. -/
+  addresses : List Nat
+  ecspIds : List Nat
+  spatialValidity : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- A UE supporting ECS provisioning passes up information with at least one address or FQDN and
+one ECSP identifier, with the spatial validity conditions when present. -/
 @[req "REQ-24301-6.4.3.3-029"]
-def forwardEcs (ueSupports : Bool) (ecs : List Nat) : List Nat := if ueSupports then ecs else []
+def forwardEcs (ueSupports : Bool) (c : EcsConfig) : Option EcsConfig :=
+  if ueSupports && !c.addresses.isEmpty && !c.ecspIds.isEmpty then some c else none
 
-/-- The UE policy container goes to the policy delivery service, whose answer goes into the
-ACCEPT, when URSP provisioning in EPS applies. -/
+/-- A UE policy container is exchanged with the UE policy delivery service when the UE sent the
+URSP provisioning in EPS support indicator for the connection or its default bearer is
+associated with it. -/
 @[req "REQ-24301-6.4.3.3-030", req "REQ-24301-6.4.3.3-031"]
-def uePolicy (indicatedByUe associated : Bool) (container reply : Option Nat) :
-    Option Nat × Option Nat :=
-  if (indicatedByUe || associated) && container.isSome then (container, reply) else (none, none)
+def uePolicy (indicatedByUe associated : Bool) (received fromService : Option Nat) : Exchange :=
+  if (indicatedByUe || associated) && received.isSome then
+    { toUpper := received, inAccept := fromService }
+  else { toUpper := none, inAccept := none }
 
 /-- The URSP indicator in the request makes the UE ask for the policy, only when the UE had sent
 the indicator in a bearer resource modification. -/
@@ -259,33 +276,41 @@ inductive Resolution where
   | createAndDeleteOld
   | tftDeleted
   | asCreation
-  /-- Process the deletion and then reject with #41. -/
-  | processThenReject
+  /-- Process the deletion and then reject with the cause. -/
+  | processThenReject (cause : Nat)
   /-- Delete the existing TFT of the default bearer: it uses match-all. -/
   | matchAll
+  /-- Include the received packet filters in the existing TFT. -/
+  | includeFilters
+  /-- Consider the packet filter to delete as deleted. -/
+  | filterDeleted
   deriving DecidableEq, Repr
 
 /-- Deleting a dedicated TFT is rejected with #41; creating over a TFT replaces it. -/
-@[req "REQ-24301-6.4.3.4-007", req "REQ-24301-6.4.3.4-008", req "REQ-24301-6.4.3.4-009"]
+@[req "REQ-24301-6.4.3.4-007", req "REQ-24301-6.4.3.4-009"]
 def resolveFirst : OpError → Option Resolution
   | .deleteDedicated => some (.reject 41)
   | .createExisting => some .createAndDeleteOld
   | _ => none
 
-/-- With no TFT on the default bearer a deletion counts as done and an add or replace as a
-creation. -/
-@[req "REQ-24301-6.4.3.4-010", req "REQ-24301-6.4.3.4-011", req "REQ-24301-6.4.3.4-012"]
-def resolveNoTft (op : TftOp) (otherError : Bool) : Option Resolution :=
-  match op with
-  | .delete | .deleteExisting => if otherError then none else some .tftDeleted
-  | .add | .replace => some .asCreation
-  | _ => none
+/-- With no TFT on the default bearer a deletion counts as done, unless another error is found, and
+an add or replace is processed as a creation. -/
+@[req "REQ-24301-6.4.3.4-011", req "REQ-24301-6.4.3.4-012"]
+def resolveNoTft (e : OpError) (op : TftOp) (otherError : Bool) : Option Resolution :=
+  match e, op with
+  | .defaultWithoutTft, .delete | .defaultWithoutTft, .deleteExisting =>
+    if otherError then none else some .tftDeleted
+  | .defaultWithoutTft, .add | .defaultWithoutTft, .replace => some .asCreation
+  | _, _ => none
 
-/-- A deletion that empties the TFT: rejected with #41 for a dedicated bearer, match-all for the
-default one. -/
+/-- A deletion that empties the TFT: after processing without other error, rejected with #41 for a
+dedicated bearer, the TFT deleted for the default one. -/
 @[req "REQ-24301-6.4.3.4-013", req "REQ-24301-6.4.3.4-014"]
-def resolveEmptying (isDefault otherError : Bool) : Option Resolution :=
-  if otherError then none else some (if isDefault then .matchAll else .processThenReject)
+def resolveEmptying (e : OpError) (isDefault otherError : Bool) : Option Resolution :=
+  match e with
+  | .deleteWouldEmpty =>
+    if otherError then none else some (if isDefault then .matchAll else .processThenReject 41)
+  | _ => none
 
 /-- Syntactical errors in TFT operations. -/
 inductive OpSyntaxError where
@@ -296,13 +321,14 @@ inductive OpSyntaxError where
   | otherCoding
   deriving DecidableEq, Repr
 
-/-- A missing filter to replace is added, a missing one to delete counts as deleted; the other
-syntactical errors give #42. -/
+/-- A missing filter to replace is included, a missing one to delete counts as deleted, when the
+packet filters have no error; the other syntactical errors give #42. -/
 @[req "REQ-24301-6.4.3.4-015", req "REQ-24301-6.4.3.4-016", req "REQ-24301-6.4.3.4-017"]
-def resolveSyntax : OpSyntaxError → Resolution
-  | .replaceMissing => .asCreation
-  | .deleteMissing => .tftDeleted
-  | _ => .reject 42
+def resolveSyntax (e : OpSyntaxError) (filterError : Bool) : Option Resolution :=
+  match e with
+  | .replaceMissing => if filterError then none else some .includeFilters
+  | .deleteMissing => if filterError then none else some .filterDeleted
+  | _ => some (.reject 42)
 
 /-- Errors in the packet filters themselves. -/
 inductive FilterError where

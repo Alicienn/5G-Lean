@@ -247,3 +247,5 @@ offset, the duration and the start: the computation is not specified), and 4.11.
 procedure for some purpose, with no condition or effect that a declaration could state.
 
 6.4.3.3-024 only introduces the list of the two sentences after it.
+
+6.4.3.4-003, -008 and -010 only introduce the lists of the sentences after them.

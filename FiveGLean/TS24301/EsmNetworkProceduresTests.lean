@@ -19,7 +19,7 @@ namespace FiveGLean.TS24301.Modify
 #guard classify .deleteExisting true false false = some .deleteDedicated
 #guard classify .createNew true true false = some .createExisting
 #guard resolveFirst .deleteDedicated = some (.reject 41)
-#guard resolveSyntax .deleteMissing = .tftDeleted
+#guard resolveSyntax .deleteMissing false = some .filterDeleted
 #guard (resolveFilter .semantic true).cause = some 44
 #guard (resolvePrecedence .duplicatePrecedenceDefault true).releasesConnection
 #guard (onCollisionUe 0 true false).any (·.entersActive)
