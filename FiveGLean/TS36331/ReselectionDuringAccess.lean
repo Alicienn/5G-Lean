@@ -96,8 +96,11 @@ theorem idle_nothing : onReselection ⟨false, false, [], false, false⟩ = {} :
 /-- A UE in RRC_INACTIVE whose resume is in progress leaves it. -/
 theorem inactive_resume_fails (s : State) (hi : s.inactive = true)
     (h : s.running.contains 300 = true) : (onReselection s).leaveInactive = true := by
-  unfold onReselection pending
-  simp [hi, h]
+  have h' : (pending s).leaveInactive = true := by
+    unfold pending
+    rw [hi]
+    exact h
+  simp only [onReselection, h', Bool.or_true]
 
 /-- Without a pending resume request the MAC configuration is released. -/
 @[req "REQ-36331-5.3.3.5-014"]
