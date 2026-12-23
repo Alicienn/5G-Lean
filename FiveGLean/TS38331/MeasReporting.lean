@@ -79,9 +79,10 @@ theorem excluded_never_applicable (l : CellLists) (serving relay c : Nat) (d : L
   have := (List.mem_filter.mp hm).2
   simp [CellLists.admits, h, hc] at this
 
-/-- The RSSI resource of `rmtc-Config`. -/
+/-- With `measRSSI-ReportConfig`, the resource of `rmtc-Config` is applicable. -/
 @[req "REQ-38331-5.5.4.1-002"]
-def rssiResourceApplicable (hasRssiReportConfig : Bool) : Bool := hasRssiReportConfig
+def applicableRssi (hasRssiReportConfig : Bool) (rmtcResource : Nat) : List Nat :=
+  if hasRssiReportConfig then [rmtcResource] else []
 
 /-- E-UTRA objects: the serving cell of the frequency counts as a neighbour for
 B1 and B2, and detected cells that are not excluded are applicable. -/
@@ -123,9 +124,26 @@ theorem sftd_without_list_at_most_three (excluded detected : List Nat) :
     (applicableSftdNeighbours none excluded detected).length ≤ 3 :=
   List.length_take_le _ _
 
-/-- CLI and Rx-Tx resources, and sidelink pools: all those of the object. -/
+/-- What the report type measures besides cells. -/
+inductive ResourceKind where
+  | cli
+  | rxTx
+  | sidelinkPool
+  deriving Repr, DecidableEq
+
+structure ObjectResources where
+  cli : List Nat := []
+  rxTx : List Nat := []
+
+/-- All CLI or Rx-Tx resources of the measurement object, or the pools of
+`tx-PoolMeasToAddModList` for sidelink. -/
 @[req "REQ-38331-5.5.4.1-016" "REQ-38331-5.5.4.1-017" "REQ-38331-5.5.4.1-018"]
-def applicableResources (configured : List Nat) : List Nat := configured
+def applicableResources (kind : ResourceKind) (object : ObjectResources)
+    (txPoolMeasList : List Nat) : List Nat :=
+  match kind with
+  | .cli => object.cli
+  | .rxTx => object.rxTx
+  | .sidelinkPool => txPoolMeasList
 
 /-! ## Measurement reporting entries -/
 
@@ -169,12 +187,22 @@ private def t312Start (cfg : EventCfg) (t : T312Ctx) : List Out :=
 def firstTrigger (cfg : EventCfg) (t : T312Ctx) (cells : List Nat) : Entry × List Out :=
   ({ triggered := cells }, t312Start cfg t ++ [.report])
 
-/-- Further cells while the entry exists: the report count starts again. -/
+/-- The list with the items it does not contain yet. -/
+def addItems (listed new : List Nat) : List Nat :=
+  listed ++ new.filter fun c => !listed.contains c
+
+theorem mem_addItems (listed new : List Nat) (c : Nat) :
+    c ∈ addItems listed new ↔ c ∈ listed ∨ c ∈ new := by
+  by_cases h : c ∈ listed <;> simp [addItems, h]
+
+/-- Cells not yet listed fulfil the condition while the entry exists: they are
+listed and the report count starts again. -/
 @[req "REQ-38331-5.5.4.1-024" "REQ-38331-5.5.4.1-025" "REQ-38331-5.5.4.1-026"
   "REQ-38331-5.5.4.1-027"]
 def furtherTrigger (cfg : EventCfg) (t : T312Ctx) (e : Entry) (cells : List Nat) :
     Entry × List Out :=
-  ({ e with triggered := e.triggered ++ cells, sent := 0 }, t312Start cfg t ++ [.report])
+  if cells.all e.triggered.contains then (e, [])
+  else ({ e with triggered := addItems e.triggered cells, sent := 0 }, t312Start cfg t ++ [.report])
 
 /-- With `numberOfTriggeringCells`: collect cells, and report when the list
 first reaches that size. -/
@@ -182,7 +210,7 @@ first reaches that size. -/
   "REQ-38331-5.5.4.1-031"]
 def countingTrigger (n : Nat) (e : Option Entry) (cells : List Nat) : Entry × List Out :=
   let old := e.getD {}
-  let new := old.triggered ++ cells
+  let new := addItems old.triggered cells
   if n ≤ old.triggered.length then ({ old with triggered := new }, [])
   else if n ≤ new.length then ({ old with triggered := new, sent := 0 }, [.report])
   else ({ old with triggered := new }, [])
@@ -209,7 +237,8 @@ def onLeave (cfg : EventCfg) (e : Entry) (leaving : List Nat) (reportedBefore : 
     Option Entry × List Out :=
   let kept := e.triggered.filter fun c => !leaving.contains c
   let report : List Out :=
-    if cfg.reportOnLeave && (cfg.numberOfTriggeringCells.isNone || reportedBefore) then [.report]
+    if e.triggered.any leaving.contains && cfg.reportOnLeave &&
+      (cfg.numberOfTriggeringCells.isNone || reportedBefore) then [.report]
     else []
   let after := dropIfEmpty { e with triggered := kept, left := [] }
   (after.1, report ++ after.2)
@@ -223,14 +252,17 @@ def metLeaving (cfg : EventCfg) (leaving : List Nat) : List Nat :=
 theorem onEnter_lists (cfg : EventCfg) (t : T312Ctx) (e : Option Entry) (cells : List Nat) :
     ∀ c ∈ cells, c ∈ (onEnter cfg t e cells).1.triggered := by
   intro c hc
+  have added (l : List Nat) : c ∈ addItems l cells := (mem_addItems _ _ _).mpr (.inr hc)
   unfold onEnter countingTrigger firstTrigger furtherTrigger
   split
   · dsimp only
     split
-    · exact List.mem_append_right _ hc
-    · split <;> exact List.mem_append_right _ hc
+    · exact added _
+    · split <;> exact added _
   · exact hc
-  · exact List.mem_append_right _ hc
+  · split
+    · next h => exact List.contains_iff_mem.mp (List.all_eq_true.mp h c hc)
+    · exact added _
 
 /-- With `numberOfTriggeringCells`, a report only leaves when the list has at
 least that many cells. -/
@@ -242,15 +274,19 @@ theorem counting_report_needs_enough (n : Nat) (e : Option Entry) (cells : List 
   by_cases h1 : n ≤ (e.getD {}).triggered.length
   · simp only [h1, ite_true] at h
     cases h
-  · by_cases h2 : n ≤ ((e.getD {}).triggered ++ cells).length
+  · by_cases h2 : n ≤ (addItems (e.getD {}).triggered cells).length
     · simp only [h1, h2, ite_true, ite_false]
     · simp only [h1, h2, ite_false] at h
       cases h
 
-/-- Without it, every entering cell is reported. -/
+/-- Without it, entering cells that are not listed yet are reported. -/
 theorem entry_reports (cfg : EventCfg) (t : T312Ctx) (e : Option Entry) (cells : List Nat)
-    (h : cfg.numberOfTriggeringCells = none) : Out.report ∈ (onEnter cfg t e cells).2 := by
-  cases e <;> simp [onEnter, h, firstTrigger, furtherTrigger]
+    (h : cfg.numberOfTriggeringCells = none)
+    (fresh : ∀ old, e = some old → cells.all old.triggered.contains = false) :
+    Out.report ∈ (onEnter cfg t e cells).2 := by
+  cases e with
+  | none => simp [onEnter, h, firstTrigger]
+  | some old => simp [onEnter, h, furtherTrigger, fresh old rfl]
 
 /-- When all cells leave, the entry is gone and the periodical timer stops. -/
 theorem all_leave_removes (cfg : EventCfg) (e : Entry) (leaving : List Nat) (b : Bool)
@@ -285,27 +321,39 @@ theorem onLeave_subset (cfg : EventCfg) (e e' : Entry) (leaving : List Nat) (b :
   "REQ-38331-5.5.4.1-042"]
 def relayFirst (relays : List Nat) : Entry × List Out := ({ triggered := relays }, [.report])
 
-@[req "REQ-38331-5.5.4.1-043" "REQ-38331-5.5.4.1-044" "REQ-38331-5.5.4.1-045"]
-def relayFurther (e : Entry) (relays : List Nat) : Entry × List Out :=
-  ({ e with triggered := e.triggered ++ relays, sent := 0 }, [.report])
+private def furtherItems (e : Entry) (items : List Nat) : Entry × List Out :=
+  if items.all e.triggered.contains then (e, [])
+  else ({ e with triggered := addItems e.triggered items, sent := 0 }, [.report])
 
+private def removeItems (report : Bool) (e : Entry) (leaving : List Nat) :
+    Option Entry × List Out :=
+  let after := dropIfEmpty { e with triggered := e.triggered.filter fun c => !leaving.contains c }
+  (after.1, (if report && e.triggered.any leaving.contains then [.report] else []) ++ after.2)
+
+/-- Relay UEs not yet listed fulfil the condition. -/
+@[req "REQ-38331-5.5.4.1-043" "REQ-38331-5.5.4.1-044" "REQ-38331-5.5.4.1-045"]
+def relayFurther (e : Entry) (relays : List Nat) : Entry × List Out := furtherItems e relays
+
+/-- Listed relay UEs fulfil the leaving condition: reported with
+`reportOnLeave`. -/
 @[req "REQ-38331-5.5.4.1-046" "REQ-38331-5.5.4.1-047" "REQ-38331-5.5.4.1-048"
   "REQ-38331-5.5.4.1-049"]
 def relayLeave (reportOnLeave : Bool) (e : Entry) (leaving : List Nat) :
     Option Entry × List Out :=
-  let after := dropIfEmpty { e with triggered := e.triggered.filter fun c => !leaving.contains c }
-  (after.1, (if reportOnLeave then [.report] else []) ++ after.2)
+  removeItems reportOnLeave e leaving
 
 @[req "REQ-38331-5.5.4.1-050" "REQ-38331-5.5.4.1-051" "REQ-38331-5.5.4.1-052"
   "REQ-38331-5.5.4.1-053"]
 def poolFirst (pools : List Nat) : Entry × List Out := ({ triggered := pools }, [.report])
 
+/-- Resource pools not yet listed fulfil the condition. -/
 @[req "REQ-38331-5.5.4.1-054" "REQ-38331-5.5.4.1-055" "REQ-38331-5.5.4.1-056"]
-def poolFurther (e : Entry) (pools : List Nat) : Entry × List Out := relayFurther e pools
+def poolFurther (e : Entry) (pools : List Nat) : Entry × List Out := furtherItems e pools
 
 /-- A pool that leaves is removed without a report. -/
 @[req "REQ-38331-5.5.4.1-057" "REQ-38331-5.5.4.1-058" "REQ-38331-5.5.4.1-059"]
-def poolLeave (e : Entry) (leaving : List Nat) : Option Entry × List Out := relayLeave false e leaving
+def poolLeave (e : Entry) (leaving : List Nat) : Option Entry × List Out :=
+  removeItems false e leaving
 
 /-- D1, D2, H1 and H2 concern the UE itself: the entry has no item list. -/
 @[req "REQ-38331-5.5.4.1-060" "REQ-38331-5.5.4.1-061" "REQ-38331-5.5.4.1-062"]
@@ -341,6 +389,9 @@ theorem nothing_before_security (cfg : EventCfg) (t : T312Ctx) (e : Option Entry
   = [.report]
 #guard (onLeave { reportOnLeave := true } { triggered := [3] } [3] true).2
   = [.report, .stopPeriodicalTimer]
+#guard (onEnter {} {} (some { triggered := [3] }) [3]).2 = []
+#guard (onLeave { reportOnLeave := true } { triggered := [3] } [4] true).2 = []
+#guard (relayFurther { triggered := [3], sent := 2 } [3, 4]).1.triggered = [3, 4]
 #guard applicableNr .neighbours { excluded := [5] } 1 2 [4, 5] = [4]
 
 end FiveGLean.TS38331.MeasTrig

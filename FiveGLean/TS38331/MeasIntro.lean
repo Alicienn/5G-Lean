@@ -67,7 +67,6 @@ def Config.Valid (c : Config) : Prop :=
 
 instance : DecidablePred Config.Valid := fun _ => by unfold Config.Valid; infer_instance
 
-@[req "REQ-38331-5.5.1-031" "REQ-38331-5.5.1-032"]
 theorem unlinked_is_valid (os : List Object) (rs : List Report)
     (h : ∀ o ∈ os, o.rat = .nr → o.quantityConfig = 1 ∨ o.quantityConfig = 2) :
     ({ objects := os, reports := rs } : Config).Valid := by
