@@ -211,4 +211,23 @@ def takePrecedence : Item := .rule ⟨.modifyAdd, 1, false, 20, 9, [4], 0, false
 #guard (qosStore.apply qosCtx takePrecedence (verdict qosCtx qosStore takePrecedence)).rules.map
     (fun e => (e.qri, e.precedence, e.pfIds)) = [(1, 20, [4, 1, 2])]
 
+/- A normal activation of a default bearer with a GBR rule and its flow description reports no
+cause and stores the rule for the bearer. -/
+
+def actCtx : Ctx := ⟨.actDefault, 5, true, .ipv4, none, fun q => q == 1⟩
+def gbrItems : List Item :=
+  [.rule ⟨.create, 1, true, 255, 1, [1], 0, false, false, false⟩,
+   .flow ⟨.create, 1, some 5, false, false⟩]
+
+#guard (validate Pick.first actCtx ⟨[], []⟩ gbrItems).cause = none
+#guard (validate Pick.first actCtx ⟨[], []⟩ gbrItems).store.rules.map (·.flowEbi) = [some 5]
+#guard (validate Pick.first actCtx ⟨[], []⟩ (gbrItems.take 1)).cause = some causeSynQos
+
+/- A flow description that names another EPS bearer is deleted with its rules, with #84. -/
+
+def otherEbi : Item := .flow ⟨.modify, 9, some 6, false, false⟩
+
+#guard (validate Pick.first qosCtx qosStore [otherEbi]).cause = some causeSynQos
+#guard (validate Pick.first qosCtx qosStore [otherEbi]).store.rules = []
+
 end FiveGLean.TS24501.SM.Eps

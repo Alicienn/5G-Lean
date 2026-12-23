@@ -135,7 +135,8 @@ inductive Act where
   | proceedDeleted
   /-- delete the QoS rule, no cause. -/
   | deleteRule
-  /-- delete the QoS rule and report the cause. -/
+  /-- delete the target (the QoS rule, or the QoS flow description with its QoS rules) and
+  report the cause. -/
   | deleteRuleCause
   | reject
   deriving DecidableEq, Repr
@@ -301,21 +302,40 @@ def handle (c : Ctx) (s : Store) (it : Item) (k : Case) : Verdict :=
   | .actDefault, .pfSyn, _, _ | .actDedicated, .pfSyn, _, _ => ⟨.deleteRuleCause, some causeSynPf⟩
   | _, _, _, _ => err
 
-/-- The verdict on an operation: no case, or the handling of the first case. -/
+/-- A flow description whose EPS bearer identity is another bearer's is deleted locally with its
+rules and reported with #84. Otherwise it is stored for the bearer. -/
+@[req "REQ-24501-6.1.4.1-048" "REQ-24501-6.1.4.1-049" "REQ-24501-6.1.4.1-050"
+  "REQ-24501-6.1.4.1-095" "REQ-24501-6.1.4.1-096" "REQ-24501-6.1.4.1-097"]
+def flowEbiCheck (c : Ctx) (f : FlowIn) : Verdict :=
+  match f.ebi with
+  | none => ⟨.proceed, none⟩
+  | some e => if e == c.ebi then ⟨.proceed, none⟩ else ⟨.deleteRuleCause, some causeSynQos⟩
+
+/-- The cause of the EPS bearer identity check of an operation, if it fails. -/
+def ebiCause (c : Ctx) : Item → Option Cause5GSM
+  | .flow f => (flowEbiCheck c f).cause
+  | .rule _ => none
+
+/-- The verdict on an operation: the failed EPS bearer identity check of a flow description,
+else no case, or the handling of the first case. -/
 @[req "REQ-24501-6.1.4.1-052" "REQ-24501-6.1.4.1-099"]
 def verdict (c : Ctx) (s : Store) (it : Item) : Verdict :=
-  match cases c s it with
-  | [] => ⟨.proceed, none⟩
-  | k :: _ => handle c s it k
+  match ebiCause c it with
+  | some x => ⟨.deleteRuleCause, some x⟩
+  | none =>
+    match cases c s it with
+    | [] => ⟨.proceed, none⟩
+    | k :: _ => handle c s it k
 
-/-- Cause of one of the detected cases that is not the first (they are offered to `Pick`). -/
+/-- The causes of all the errors detected for an operation (they are offered to `Pick`). -/
 def causesOf (c : Ctx) (s : Store) (it : Item) : List Cause5GSM :=
-  (cases c s it).filterMap fun k =>
-    match handle c s it k with
-    | v => v.cause
+  match ebiCause c it with
+  | some x => [x]
+  | none => (cases c s it).filterMap fun k => (handle c s it k).cause
 
 /-- Effect of a verdict on the store (simplified: creation, deletion and replacement of rules
-and flow descriptions; modification of an existing rule updates its fields). Replacing the old
+and flow descriptions; modification of an existing rule updates its fields). A new flow
+description takes the rules with its QFI to the EPS bearer context. Replacing the old
 rules never removes the rule that a modify operation changes, and of two packet filters with
 the same identifier only the new one is kept. -/
 def Store.apply (s : Store) (c : Ctx) (it : Item) (v : Verdict) : Store :=
@@ -339,20 +359,14 @@ def Store.apply (s : Store) (c : Ctx) (it : Item) (v : Verdict) : Store :=
           { e with pfIds := (resultantPfIds (some e) r).eraseDups, precedence := r.precedence }
         else e }
   | _, .flow f =>
-    match f.op with
+    if v.act == .deleteRuleCause then
+      { rules := s.rules.filter (·.qfi != f.qfi), flows := s.flows.filter (·.qfi != f.qfi) }
+    else match f.op with
     | .delete => { s with flows := s.flows.filter fun x => !(x.qfi == f.qfi && x.ebi == c.ebi) }
     | .create =>
-      { s with flows := ⟨f.qfi, c.ebi⟩ :: s.flows.filter fun x => !(x.qfi == f.qfi && x.ebi == c.ebi) }
+      { rules := s.rules.map fun e => if e.qfi == f.qfi then { e with flowEbi := some c.ebi } else e,
+        flows := ⟨f.qfi, c.ebi⟩ :: s.flows.filter fun x => !(x.qfi == f.qfi && x.ebi == c.ebi) }
     | .modify => s
-
-/-- A flow description whose EPS bearer identity is another bearer's is rejected with #84; its
-rules go too. Otherwise it is stored for the bearer. -/
-@[req "REQ-24501-6.1.4.1-048" "REQ-24501-6.1.4.1-049" "REQ-24501-6.1.4.1-050"
-  "REQ-24501-6.1.4.1-095" "REQ-24501-6.1.4.1-096" "REQ-24501-6.1.4.1-097"]
-def flowEbiCheck (c : Ctx) (f : FlowIn) : Verdict :=
-  match f.ebi with
-  | none => ⟨.proceed, none⟩
-  | some e => if e == c.ebi then ⟨.proceed, none⟩ else ⟨.reject, some causeSynQos⟩
 
 /-- At most one of the rules parameters and one of the flow descriptions parameters is
 provided: the "length of two octets" variant excludes the other. -/
@@ -393,14 +407,22 @@ structure Result where
   store : Store
 
 /-- Processes the items of a message sequentially (rules first, then flow descriptions, each
-starting with the first) and returns the single 5GSM cause. -/
+starting with the first) and returns the single 5GSM cause. A GBR QoS rule whose flow
+description comes in the same message does not lack it. -/
 @[req "REQ-24501-6.1.4.1-051" "REQ-24501-6.1.4.1-098" "REQ-24501-6.1.4.1-069"
   "REQ-24501-6.1.4.1-109"]
 def validate (p : Pick) (c : Ctx) (s : Store) (items : List Item) : Result :=
+  let incoming : List Nat := items.filterMap fun it =>
+    match it with
+    | .flow f => if f.op == .create && (ebiCause c it).isNone then some f.qfi else none
+    | .rule _ => none
+  let ctxOf : Item → Ctx
+    | .rule _ => { c with gbr := fun q => c.gbr q && !incoming.contains q }
+    | .flow _ => c
   let step : Store × List Verdict × List Cause5GSM → Item → Store × List Verdict × List Cause5GSM :=
     fun (st, vs, cs) it =>
-      let v := verdict c st it
-      (st.apply c it v, vs ++ [v], cs ++ causesOf c st it)
+      let v := verdict (ctxOf it) st it
+      (st.apply c it v, vs ++ [v], cs ++ causesOf (ctxOf it) st it)
   let (st, vs, cs) := items.foldl step (s, [], [])
   let extra : List Cause5GSM :=
     (if bearerDefaultRuleError c st || noDefaultRuleInMessage c items then [causeSemQos] else [])
