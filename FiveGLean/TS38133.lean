@@ -33,6 +33,7 @@ import FiveGLean.TS38133.L1RsrpVariants
 import FiveGLean.TS38133.SftdCli
 import FiveGLean.TS38133.L1Sinr
 import FiveGLean.TS38133.PositioningMeasurements
+import FiveGLean.TS38133.PositioningRequests
 import FiveGLean.TS38133.PositioningVariants
 import FiveGLean.TS38133.InterCellL1Rsrp
 import FiveGLean.TS38133.CjtCalibration
