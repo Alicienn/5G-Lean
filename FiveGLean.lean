@@ -457,6 +457,7 @@ import FiveGLean.TS36331.Eab
 import FiveGLean.TS36331.ReselectionDuringAccess
 import FiveGLean.TS36331.HandoverInSetup
 import FiveGLean.TS36331.SrbConfig
+import FiveGLean.TS36331.RlfReport
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
