@@ -7282,6 +7282,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-23
 
+### AMB-2401101: Identifier octet of CP-User data and CP-Cause
+
+- **TS / clause**: TS 24.011, clauses 7.2.1, 7.2.3, 8.1.4.1 and 8.1.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: figures 8.2 and 8.3 draw an information element identifier octet (0x01, 0x02) before CP-User data and CP-Cause, while the message tables 7.1 and 7.3 give the formats LV and V, which carry no identifier.
+- **Interpretation chosen**: no identifier octet, following the message tables.
+- **Alternatives**: send the identifier of the figures.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24011.CpMessage.bodyOctets`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-2312201: "Unless no other PLMN is available" for several temporary lists
 
 - **TS / clause**: TS 23.122, clauses 3.1 and 4.4.3.1.1 i)

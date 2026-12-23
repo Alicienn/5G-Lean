@@ -41,6 +41,6 @@ private def submit : Tpdu :=
             validity := .relative 167, ud := ⟨5, [0xE8, 0x32, 0x9B, 0xFD, 0x06]⟩ }
 
 #guard FiveGs.receiveBody FiveGLean.TS24501.Msg.ulNasTransport .transparent .toSc .data
-    (FiveGs.uplinkBody .transparent submit) = some submit
+    (FiveGs.uplinkBody (FiveGs.payload .transparent submit)) = some submit
 
 end FiveGLean.TS23040
