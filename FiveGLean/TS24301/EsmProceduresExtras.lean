@@ -254,7 +254,7 @@ def ueMayCarry : Procedure → Bool
   | _ => false
 
 /-- Options from the gateway ride on bearer procedures and rejects. -/
-@[req "REQ-24301-6.6.1.3-003", req "REQ-24301-6.6.1.3-004"]
+@[req "REQ-24301-6.6.1.3-003"]
 def gatewayMayCarry : Procedure → Bool
   | .pdnConnectivity | .pdnDisconnect | .resourceAllocation | .resourceModification => false
   | _ => true
@@ -269,10 +269,11 @@ def mayNotify (ueSupports connection transaction : Bool) : Bool :=
 /-- The indicator goes up to the upper layer. -/
 def onNotification (indicator : Nat) : Nat × String := (indicator, "upper layer")
 
-/-- Retransmission after mobility. -/
+/-- After an intra MME handover kept the NOTIFICATION message from being delivered, the MME sends it
+again, on success or, with an S1 signalling connection, on failure. -/
 @[req "REQ-24301-6.6.2.4-001", req "REQ-24301-6.6.2.4-002"]
-def retransmitsNotification (handoverDone failed s1Exists : Bool) : Bool :=
-  handoverDone || (failed && s1Exists)
+def retransmitsNotification (notDelivered handoverDone failed s1Exists : Bool) : Bool :=
+  notDelivered && (handoverDone || (failed && s1Exists))
 
 /-! ## Remote UE report -/
 
@@ -294,27 +295,52 @@ structure Report where
   tcp : Option (Nat × Nat)
   deriving DecidableEq, Repr
 
-/-- Connected and disconnected remote UEs, the PKMF address with an encrypted IMSI, the default
-bearer of the relay connection and the NAT port ranges. -/
-@[req "REQ-24301-6.6.3.2-001", req "REQ-24301-6.6.3.2-002", req "REQ-24301-6.6.3.2-003"]
+/-- The remote UEs whose information a report has to give. -/
+structure RemoteChanges where
+  newlyConnected : List Nat
+  disconnected : List Nat
+  deriving DecidableEq, Repr
+
+/-- Every remote UE connected or disconnected since the last report. -/
+@[req "REQ-24301-6.6.3.2-001"]
+def remoteChanges (reported current : List Nat) : RemoteChanges :=
+  { newlyConnected := current.filter fun u => u ∉ reported
+    disconnected := reported.filter fun u => u ∉ current }
+
+/-- The report about a remote UE: the PKMF address with an encrypted IMSI, the default bearer of
+the relay connection and, with IPv4, the NAT port ranges of the enabled transports. -/
+@[req "REQ-24301-6.6.3.2-002", req "REQ-24301-6.6.3.2-003", req "REQ-24301-6.6.3.2-004",
+  req "REQ-24301-6.6.3.2-005"]
 def report (r : Remote) (pkmf defaultEbi : Nat) : Report :=
   ⟨r, r.encryptedImsi.map fun _ => pkmf, defaultEbi,
     if r.ipv4 then r.udpPorts else none, if r.ipv4 then r.tcpPorts else none⟩
 
-/-- Port ranges only for IPv4 with the transport enabled. -/
-@[req "REQ-24301-6.6.3.2-004", req "REQ-24301-6.6.3.2-005"]
+/-- No port ranges without IPv4. -/
 theorem report_noPorts (r : Remote) (pkmf ebi : Nat) (h : r.ipv4 = false) :
     (report r pkmf ebi).udp = none ∧ (report r pkmf ebi).tcp = none := by
   simp [report, h]
 
-/-- The MME answers with the report's PTI; an unknown bearer gets ESM STATUS #43. -/
+/-- What the MME sends back for a REMOTE UE REPORT. -/
+inductive ReportAnswer where
+  | remoteUeReportResponse (header : Header)
+  | esmStatus (status : Reject)
+  deriving DecidableEq, Repr
+
+/-- The response carries the PTI of the report; an unknown bearer gets ESM STATUS #43. -/
 @[req "REQ-24301-6.6.3.3-001", req "REQ-24301-6.6.3.3-002", req "REQ-24301-6.6.3.6-001"]
-def onReport (bearers : List Nat) (ebi pti : Nat) : Sum Header Reject :=
-  if ebi ∈ bearers then .inl ⟨none, pti⟩ else .inr ⟨pti, 43⟩
+def onReport (bearers : List Nat) (ebi pti : Nat) : ReportAnswer :=
+  if ebi ∈ bearers then .remoteUeReportResponse ⟨none, pti⟩ else .esmStatus ⟨pti, 43⟩
+
+/-- The UE's reporting transaction. -/
+structure ReportState where
+  t3493Running : Bool
+  pending : Bool
+  deriving DecidableEq, Repr
 
 /-- The response stops T3493 and ends the transaction. -/
 @[req "REQ-24301-6.6.3.4-001"]
-def onReportResponse : Bool × Bool := (false, false)
+def onReportResponse (s : ReportState) : ReportState :=
+  { s with t3493Running := false, pending := false }
 
 /-- T3493: resend twice, then abort. -/
 @[req "REQ-24301-6.6.3.5-001", req "REQ-24301-6.6.3.5-002"]
@@ -329,13 +355,21 @@ inductive Mode where
   | idleSuspend
   deriving DecidableEq, Repr
 
-/-- Either side may start in connected mode; an idle UE starts with a CONTROL PLANE SERVICE
-REQUEST carrying ESM DATA TRANSPORT. -/
+/-- Who starts a transport of user data. -/
+inductive Initiator where
+  | ue
+  | network
+  deriving DecidableEq, Repr
+
+/-- Either side may start in connected mode; only the UE may start in idle mode, with or without
+suspend indication, inside a CONTROL PLANE SERVICE REQUEST. -/
 @[req "REQ-24301-6.6.4.1-001", req "REQ-24301-6.6.4.1-002", req "REQ-24301-6.6.5.1-001",
   req "REQ-24301-6.6.5.1-002"]
-def carrier : Mode → List String
-  | .connected => ["ESM DATA TRANSPORT"]
-  | .idle | .idleSuspend => ["CONTROL PLANE SERVICE REQUEST", "ESM DATA TRANSPORT"]
+def carrier : Initiator → Mode → Option (List String)
+  | _, .connected => some ["ESM DATA TRANSPORT"]
+  | .ue, .idle | .ue, .idleSuspend =>
+    some ["CONTROL PLANE SERVICE REQUEST", "ESM DATA TRANSPORT"]
+  | .network, _ => none
 
 /-- The size of user data should not exceed the MTU, payload MTU for Ethernet frames. -/
 @[req "REQ-24301-6.6.4.2-001", req "REQ-24301-6.6.4.2-002", req "REQ-24301-6.6.5.2-002",

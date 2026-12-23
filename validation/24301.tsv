@@ -2895,3 +2895,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.6-001	FiveGLean.TS24301.EsmMor
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.2.6-002	FiveGLean.TS24301.EsmMore.onT3489	5e542f2c1c13c94d	05e5f4a79b625658	b696de44ee798d8f	if n ≤ 2 then .resend else .rejectPdn 53
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.3-001	FiveGLean.TS24301.EsmMore.ueMayCarry	d48f2c17a06acfc4	e5ad36404ea64182	2806c939c5b78933	.resourceAllocation | .resourceModification => true
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.1.3-002	FiveGLean.TS24301.EsmMore.ueMayCarry	625bedda1dd739ac	e5ad36404ea64182	2806c939c5b78933	the MSISDN notification procedure is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.1.3-003	FiveGLean.TS24301.EsmMore.gatewayMayCarry	d00cdc0b808804cc	581d38749d3d4b0a	7c611e87121fb3eb	.pdnConnectivity | .pdnDisconnect | .resourceAllocation | .resourceModification => false
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.1.3-004	FiveGLean.TS24301.EsmMore.gatewayMayCarry	be0991e97045af20	581d38749d3d4b0a	7c611e87121fb3eb	the MSISDN notification procedure is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.2.1-001	FiveGLean.TS24301.EsmMore.mayNotify	c64f7ca1f0b814d6	f699d6b16c278bc5	f6dd2cbf5ff9172f	ueSupports && (connection || transaction)
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.6.2.4-001	FiveGLean.TS24301.EsmMore.retransmitsNotification	d1aebc48acde6e9d	196e99d06f96db26	9abdbf685cb858c3	retransmits after any successful handover, delivered or not
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.2.4-002	FiveGLean.TS24301.EsmMore.retransmitsNotification	4cad962b53c02519	196e99d06f96db26	9abdbf685cb858c3	the non delivery of the NOTIFICATION message is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.3.2-001	FiveGLean.TS24301.EsmMore.report	0d10e8ba07bcf053	7205fe5bc3d31b69	90cbc1a7a1a67c2f	which remote UEs are newly connected or disconnected is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.3.2-002	FiveGLean.TS24301.EsmMore.report	830205ae5a970603	7205fe5bc3d31b69	90cbc1a7a1a67c2f	r.encryptedImsi.map fun _ => pkmf
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.3.2-003	FiveGLean.TS24301.EsmMore.report	09ecbfb99bd99e33	7205fe5bc3d31b69	90cbc1a7a1a67c2f	defaultEbi
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.3.2-004	FiveGLean.TS24301.EsmMore.report_noPorts	b49a91e94231bce4	fc77f96a64080f28	8464a7d3e1eda50f	the theorem states only the case without IPv4
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.3.2-005	FiveGLean.TS24301.EsmMore.report_noPorts	65d30c8dc6c42b28	fc77f96a64080f28	8464a7d3e1eda50f	the theorem states only the case without IPv4
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.3.3-001	FiveGLean.TS24301.EsmMore.onReport	313f1b32b80a47a8	d6a7216387486e88	38bf968ac4b56413	the answer is not named as the response message
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.3.3-002	FiveGLean.TS24301.EsmMore.onReport	504ec2096a3e531c	d6a7216387486e88	38bf968ac4b56413	the header is not named as the response message
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.3.6-001	FiveGLean.TS24301.EsmMore.onReport	9e6a3bb6337d2aa6	d6a7216387486e88	38bf968ac4b56413	the ESM STATUS message is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.3.4-001	FiveGLean.TS24301.EsmMore.onReportResponse	896ae9556d0ab18a	7583fdab80f42423	d4fcb9a9c6cc298f	an unnamed constant pair
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.3.5-001	FiveGLean.TS24301.EsmMore.onT3493	0967087fc18802f2	a109ede598eb6489	9e770de715abe937	if n ≤ 2 then .resend
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.3.5-002	FiveGLean.TS24301.EsmMore.onT3493	d5aea9f1136736a1	a109ede598eb6489	9e770de715abe937	if n ≤ 2 then .resend else .abortLocally
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.4.1-001	FiveGLean.TS24301.EsmMore.carrier	a23b238fe10149ed	1264fd49cd279f21	2657701954d1498f	who may initiate is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.4.1-002	FiveGLean.TS24301.EsmMore.carrier	7fb43ce666a7baff	1264fd49cd279f21	2657701954d1498f	the restriction of the idle case to the UE is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.5.1-001	FiveGLean.TS24301.EsmMore.carrier	a23b238fe10149ed	1264fd49cd279f21	2657701954d1498f	who may initiate is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.5.1-002	FiveGLean.TS24301.EsmMore.carrier	91d73713c5063632	1264fd49cd279f21	2657701954d1498f	the restriction of the idle case to the UE is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.2-001	FiveGLean.TS24301.EsmMore.fits	be03d1583e3ccc69	79434009e1cc9c28	54833bf3780e6983	length ≤ if ethernet then payloadMtu else linkMtu
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.2-002	FiveGLean.TS24301.EsmMore.fits	489af42b7b2ec386	79434009e1cc9c28	54833bf3780e6983	length ≤ if ethernet then payloadMtu else linkMtu
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.2-002	FiveGLean.TS24301.EsmMore.fits	8f7c1229401599ac	79434009e1cc9c28	54833bf3780e6983	length ≤ if ethernet then payloadMtu else linkMtu
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.2-003	FiveGLean.TS24301.EsmMore.fits	7aab5414e7295bb7	79434009e1cc9c28	54833bf3780e6983	length ≤ if ethernet then payloadMtu else linkMtu
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.2-004	FiveGLean.TS24301.EsmMore.route	ebe4c088170849d2	f40cb89c4344d1c2	91053af73a3db21b	connections.find? fun c => c.1 = d.ebi

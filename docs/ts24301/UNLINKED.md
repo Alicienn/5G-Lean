@@ -274,3 +274,4 @@ back-off time, with criteria defined in TS 23.401.
 only introduces the list of options.
 6.5.5-001 only refers to clause 6.5.1.4, and 6.6.1.3-002 only permits the MSISDN notification
 procedure of TS 24.008.
+6.6.1.3-004 only permits the MSISDN notification procedure of TS 24.008.
