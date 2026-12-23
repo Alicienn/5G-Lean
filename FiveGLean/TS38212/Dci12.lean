@@ -47,7 +47,7 @@ theorem nRbgK_le (nRB start k : Nat) (hk : 1 ≤ k) (hn : 1 ≤ nRB) : nRbgK nRB
 
 /-- The width of the frequency field: resource allocation type 0, type 1 or dynamic switching,
 with type 1 counted in groups of `k` blocks. -/
-@[req "REQ-38212-7.3.1.2.3-013" "REQ-38212-7.3.1.2.3-016" "REQ-38212-7.3.1.2.3-017"]
+@[req "REQ-38212-7.3.1.2.3-013"]
 def freqBits (a : Allocation) (nRB start k nRBG : Nat) : Nat := fdra42 a (nRbgK nRB start k) nRBG
 
 /-- The granularity never widens the frequency field. -/
@@ -62,8 +62,7 @@ theorem freqBits_le (a : Allocation) (nRB start k nRBG : Nat) (hk : 1 ≤ k) (hn
 /-! ## Redundancy version -/
 
 /-- Table 7.3.1.2.3-1: the redundancy version of the 1-bit field. -/
-@[req "REQ-38212-7.3.1.2.3-033" "REQ-38212-7.3.1.2.3-117" "REQ-38212-7.3.1.2.3-118"
-  "REQ-38212-7.3.1.2.3-119"]
+@[req "REQ-38212-7.3.1.2.3-033" "REQ-38212-7.3.1.2.3-118" "REQ-38212-7.3.1.2.3-119"]
 def rvOneBit : List Nat := [0, 3]
 
 /-- The redundancy version applied for field value `v` of a field of `bits` bits. -/
@@ -87,20 +86,20 @@ def adaptationBits (durations groups : Nat) : Nat :=
   else if durations = 0 then (if groups ≤ 2 then 1 else 2)
   else 2
 
-@[req "REQ-38212-7.3.1.2.3-094" "REQ-38212-7.3.1.2.3-095" "REQ-38212-7.3.1.2.3-098"
-  "REQ-38212-7.3.1.2.3-101"]
+attribute [req "REQ-38212-7.3.1.2.3-094" "REQ-38212-7.3.1.2.3-095" "REQ-38212-7.3.1.2.3-098"
+  "REQ-38212-7.3.1.2.3-101"] adaptationBits
+
 theorem adaptationBits_le (durations groups : Nat) : adaptationBits durations groups ≤ 2 := by
   unfold adaptationBits
   (repeat' split) <;> omega
 
 /-- SRS request: `param` is `srs-RequestDCI-1-2` or `-0-2` (`0` when not configured), `sul`
 whether a supplementary uplink is configured. -/
-@[req "REQ-38212-7.3.1.2.3-083" "REQ-38212-7.3.1.2.3-084" "REQ-38212-7.3.1.2.3-085"
-  "REQ-38212-7.3.1.2.3-086"]
+@[req "REQ-38212-7.3.1.2.3-081" "REQ-38212-7.3.1.2.3-082" "REQ-38212-7.3.1.2.3-083"
+  "REQ-38212-7.3.1.2.3-085"]
 def srsRequestBits (param : Fin 3) (sul : Bool) : Nat :=
   if param.val = 0 then 0 else param.val + flag sul
 
-@[req "REQ-38212-7.3.1.2.3-081" "REQ-38212-7.3.1.2.3-082"]
 theorem srsRequestBits_le (param : Fin 3) (sul : Bool) : srsRequestBits param sul ≤ 3 := by
   revert param sul; decide
 
@@ -151,8 +150,7 @@ structure Cfg where
 
 /-- The downlink assignment index: the configured width, or four bits (counter and total) with a
 dynamic codebook over several cells or two CORESET pools with joint feedback. -/
-@[req "REQ-38212-7.3.1.2.3-039" "REQ-38212-7.3.1.2.3-040" "REQ-38212-7.3.1.2.3-041"
-  "REQ-38212-7.3.1.2.3-042"]
+@[req "REQ-38212-7.3.1.2.3-039" "REQ-38212-7.3.1.2.3-040"]
 def Cfg.daiBits (c : Cfg) : Nat :=
   if !c.daiConfigured then 0
   else if c.daiDynamic && (c.multiCell || c.jointTwoPools) then 4
@@ -160,7 +158,7 @@ def Cfg.daiBits (c : Cfg) : Nat :=
 
 /-- The antenna port field takes the larger width of the two mapping types; the shorter one is
 padded with zeros. -/
-@[req "REQ-38212-7.3.1.2.3-067" "REQ-38212-7.3.1.2.3-068"]
+@[req "REQ-38212-7.3.1.2.3-067"]
 def Cfg.portBits (c : Cfg) : Nat := if c.portsPresent then max c.portBitsA c.portBitsB else 0
 
 /-- Identifier, carrier, bandwidth part, time, VRB mapping, bundling, rate matching and ZP CSI-RS

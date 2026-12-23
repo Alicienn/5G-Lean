@@ -57,7 +57,6 @@ def sriBits (nonCodebook : Bool) (lmax n : Nat) : Nat :=
 
 /-- Width of the second SRS resource indicator of non-codebook based transmission, whose number
 of layers is already given by the first one. -/
-@[req "REQ-38212-7.3.1.1.3-086"]
 def sri2Bits (lmax n : Nat) : Nat :=
   clog (((List.range (min lmax n)).map fun k => n.choose (k + 1)).foldl max 0)
 
@@ -90,6 +89,8 @@ def daiWidths (configured dynamic twoSubCodebooks : Bool) (mc : Multicast) : Lis
   else [if dynamic then 2 else 1, if dynamic && twoSubCodebooks then 2 else 0,
     match mc with | .none => 0 | .fdmSemiStatic => 1 | .dynamic => 2]
 
+attribute [req "REQ-38212-7.3.1.1.3-046"] daiWidths
+
 /-- A configured downlink assignment index takes one to six bits in total. -/
 theorem daiWidths_sum (configured dynamic two : Bool) (mc : Multicast) :
     (daiWidths configured dynamic two mc).sum = 0 ↔ configured = false := by
@@ -120,15 +121,15 @@ precoding and also whenever the transform precoder indicator field is present. -
 def dmrsInitBits (configured transformPrecoding indicator : Bool) : Nat :=
   flag (configured && (!transformPrecoding || indicator))
 
-/-- A grant without shared channel data must trigger a CSI report, or an SRS if the UE supports
-triggering SRS only. -/
-@[req "REQ-38212-7.3.1.1.3-212" "REQ-38212-7.3.1.1.3-213" "REQ-38212-7.3.1.1.3-214"]
-def validGrant (ulSch srsOnlySupported : Bool) (csiRequest srsRequest : Nat) : Bool :=
-  ulSch || csiRequest != 0 || (srsOnlySupported && srsRequest != 0)
+/-- Except with SP-CSI-RNTI, a grant without shared channel data must trigger a CSI report, or an
+SRS if the UE supports triggering SRS only. -/
+@[req "REQ-38212-7.3.1.1.3-213" "REQ-38212-7.3.1.1.3-214"]
+def validGrant (spCsiRnti ulSch srsOnlySupported : Bool) (csiRequest srsRequest : Nat) : Bool :=
+  spCsiRnti || ulSch || csiRequest != 0 || (srsOnlySupported && srsRequest != 0)
 
-theorem validGrant_monotone (ulSch : Bool) (csiRequest srsRequest : Nat)
-    (h : validGrant ulSch false csiRequest srsRequest = true) :
-    validGrant ulSch true csiRequest srsRequest = true := by
+theorem validGrant_monotone (spCsiRnti ulSch : Bool) (csiRequest srsRequest : Nat)
+    (h : validGrant spCsiRnti ulSch false csiRequest srsRequest = true) :
+    validGrant spCsiRnti ulSch true csiRequest srsRequest = true := by
   simp only [validGrant, Bool.false_and, Bool.or_false, Bool.true_and, Bool.or_eq_true] at h ⊢
   exact Or.inl h
 
@@ -180,7 +181,7 @@ structure Cfg where
   mgCancellation : Bool
 
 /-- Identifier, carrier, supplementary uplink, bandwidth part, frequency, time and hopping. -/
-@[req "REQ-38212-7.3.1.1.3-003" "REQ-38212-7.3.1.1.3-005" "REQ-38212-7.3.1.1.3-007"
+@[req "REQ-38212-7.3.1.1.3-003" "REQ-38212-7.3.1.1.3-005"
   "REQ-38212-7.3.1.1.3-014"]
 def Cfg.head (c : Cfg) : List Nat :=
   [1, c.carrierBits.val, flag c.sulIndicator, bwpBits c.nBwpRrc,

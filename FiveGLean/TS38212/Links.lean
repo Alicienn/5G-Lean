@@ -25,8 +25,7 @@ attribute [req "REQ-38212-5.1-005"] gCRC24C
 attribute [req "REQ-38212-5.1-006"] gCRC16
 attribute [req "REQ-38212-5.1-007"] gCRC11
 attribute [req "REQ-38212-5.1-008"] gCRC6
-attribute [req "REQ-38212-5.1-002"] crcParity
-attribute [req "REQ-38212-5.1-013"] crcAttach
+attribute [req "REQ-38212-5.1-014" "REQ-38212-5.1-015"] crcAttach
 attribute [req "REQ-38212-5.1-009" "REQ-38212-5.1-011"] crc_residue_zero
 
 /-! ## 5.2 Code block segmentation -/
@@ -41,15 +40,15 @@ theorem segmentPolar_length (g : Bits) (Iseg : Bool) (a : Bits) :
   simp [segmentPolar]
 
 /-- Clause 5.2.2: maximum code block size of base graph 1. -/
-@[req "REQ-38212-5.2.2-003" "REQ-38212-5.2.2-004"]
+@[req "REQ-38212-5.2.2-004"]
 theorem kcb_bg1 : Kcb .bg1 = 8448 := rfl
 
 /-- Clause 5.2.2: maximum code block size of base graph 2. -/
-@[req "REQ-38212-5.2.2-005" "REQ-38212-5.2.2-006"]
+@[req "REQ-38212-5.2.2-006"]
 theorem kcb_bg2 : Kcb .bg2 = 3840 := rfl
 
 /-- Clause 5.2.2: `K_b = 22` for base graph 1. -/
-@[req "REQ-38212-5.2.2-024" "REQ-38212-5.2.2-025"]
+@[req "REQ-38212-5.2.2-025"]
 theorem kb_bg1 (B : Nat) : Kb .bg1 B = 22 := rfl
 
 /-- Clause 5.2.2: `K_b` of base graph 2 above 560 bits. -/
@@ -91,14 +90,14 @@ theorem polarInterleave_off (c : Bits) : polarInterleave false c = c := by
 attribute [req "REQ-38212-5.3.1.2-003"] polarSeqN
 attribute [req "REQ-38212-5.3.1.2-009" "REQ-38212-5.3.1.2-010" "REQ-38212-5.3.1.2-011"] polarQPC
 attribute [req "REQ-38212-5.3.1.2-006" "REQ-38212-5.3.1.2-041"] polarTransform
-attribute [req "REQ-38212-5.3.1.2-012" "REQ-38212-5.3.1.2-017" "REQ-38212-5.3.1.2-020"
+attribute [req "REQ-38212-5.3.1.2-017" "REQ-38212-5.3.1.2-020"
   "REQ-38212-5.3.1.2-024"] polarEncodeCore
 attribute [req "REQ-38212-5.3.1.2-040"] polarEncode
 
 attribute [req "REQ-38212-5.4.1.1-005" "REQ-38212-5.4.1.1-006"] subBlockJ
 attribute [req "REQ-38212-5.4.1.1-004" "REQ-38212-5.4.1.1-007" "REQ-38212-5.4.1.1-009"]
   subBlockInterleave
-attribute [req "REQ-38212-5.4.1.1-048" "REQ-38212-5.4.1.1-067" "REQ-38212-5.4.1.1-068"] polarQI
+attribute [req "REQ-38212-5.4.1.1-067" "REQ-38212-5.4.1.1-068"] polarQI
 
 /-- Clause 5.4.1.2, repetition (`E ≥ N`). -/
 @[req "REQ-38212-5.4.1.2-003" "REQ-38212-5.4.1.2-004" "REQ-38212-5.4.1.2-005"]
@@ -143,8 +142,7 @@ attribute [req "REQ-38212-5.3.2-004"] liftingSetIndex
 
 /-! ## 5.3.3 and 5.4.3 Small block lengths -/
 
-attribute [req "REQ-38212-5.3.3.1-001" "REQ-38212-5.3.3.2-001" "REQ-38212-5.3.3.3-001"
-  "REQ-38212-5.3.3.1-022"] smallEncode
+attribute [req "REQ-38212-5.3.3.1-001" "REQ-38212-5.3.3.2-001" "REQ-38212-5.3.3.3-001"] smallEncode
 attribute [req "REQ-38212-5.4.3-004" "REQ-38212-5.4.3-005"] smallRateMatch
 
 /-! ## 5.4.2 and 5.5 LDPC rate matching and concatenation -/
@@ -179,7 +177,7 @@ attribute [req "REQ-38212-5.5-003"]
 
 attribute [req "REQ-38212-6.2.1-001" "REQ-38212-6.2.1-002" "REQ-38212-6.2.1-005"
   "REQ-38212-7.2.1-005"] tbCrcAttach
-attribute [req "REQ-38212-6.2.2-001" "REQ-38212-6.2.2-003" "REQ-38212-7.2.2-001"
+attribute [req "REQ-38212-6.2.2-002" "REQ-38212-6.2.2-003" "REQ-38212-7.2.2-002"
   "REQ-38212-7.2.2-003"] selectBaseGraph
 attribute [req "REQ-38212-6.2.3-002" "REQ-38212-6.2.4-001" "REQ-38212-6.2.6-002"] schEncode
 attribute [req "REQ-38212-7.2.3-002" "REQ-38212-7.2.4-001" "REQ-38212-7.2.5-002"
@@ -208,8 +206,7 @@ attribute [req "REQ-38212-6.3.1.3.1-004" "REQ-38212-6.3.1.3.1-005"] uciPolarPara
 attribute [req "REQ-38212-6.3.1.2.1-001" "REQ-38212-6.3.1.3.1-003" "REQ-38212-6.3.1.5-002"
   "REQ-38212-6.3.1.5-004"] uciPolarEncode
 attribute [req "REQ-38212-6.3.1.2.2-001" "REQ-38212-6.3.1.3.2-003"] uciSmallEncode
-attribute [req "REQ-38212-6.3.1.4-007" "REQ-38212-6.3.1.4-010" "REQ-38212-6.3.1.4-013"
-  "REQ-38212-6.3.1.4-014"] eTot
+attribute [req "REQ-38212-6.3.1.4-014"] eTot
 
 /-- Table 6.3.1.4.1-1, UCI of a single part: `E_UCI = E_tot`. -/
 theorem eUciSingle_eq (Etot : Nat) : eUciSingle Etot = Etot := rfl
@@ -225,7 +222,7 @@ attribute [req "REQ-38212-6.3.1.6-028" "REQ-38212-6.3.1.6-031" "REQ-38212-6.3.1.
 
 /-! ## 6.3.2 Uplink control information on PUSCH -/
 
-attribute [req "REQ-38212-6.3.2.4.1.2-041" "REQ-38212-6.3.2.4.1.2-042"] qCsi1NoUlsch
+attribute [req "REQ-38212-6.3.2.4.1.2-041"] qCsi1NoUlsch
 attribute [req "REQ-38212-6.3.2.4.1.1-005" "REQ-38212-6.3.2.4.1.2-005"
   "REQ-38212-6.3.2.4.1.3-005"] puschUciCrcLen
 attribute [req "REQ-38212-6.3.2.4.1.1-057" "REQ-38212-6.3.2.4.1.2-063"
