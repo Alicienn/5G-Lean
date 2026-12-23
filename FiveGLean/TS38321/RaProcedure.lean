@@ -415,11 +415,12 @@ def RaConfig.delta (cfg : RaConfig) : Int :=
   (cfg.preambleFormat.bind selectDeltaPreamble).getD cfg.deltaPreamble
 
 /-- Whether `PREAMBLE_POWER_RAMPING_COUNTER` is incremented for an MSGA: a retry on the
-same SSB without an LBT failure for the last MSGA preamble. The suspension notified by
-lower layers is not a condition here, unlike for a 4-step preamble (clause 5.1.3a). -/
+same SSB without a suspension of the ramping counter notified by lower layers and without
+an LBT failure for the last MSGA preamble (clause 5.1.3a). -/
 @[req "REQ-38321-5.1.3-018"]
 def powerRampingInc2 (s : RaState) (rs : Option Nat × Option Nat) : Bool :=
-  decide (s.v.preambleTransmissionCounter > 1) && !s.lastLbtFailure && (s.lastRs == some rs)
+  decide (s.v.preambleTransmissionCounter > 1) && !s.suspendPowerRamping && !s.lastLbtFailure &&
+    (s.lastRs == some rs)
 
 /-- PREAMBLE_RECEIVED_TARGET_POWER of a Random Access Preamble (clause 5.1.3): the target power
 in force for the RO type and configuration (`targetPower4`) in the formula of

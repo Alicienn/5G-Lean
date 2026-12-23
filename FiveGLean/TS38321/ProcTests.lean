@@ -213,10 +213,14 @@ def init2 : RaInitFacts := { bwpOnly2Step := true }
 def cfg2 : RaConfig := { cfgRa with msgATransMax := some 1, preambleTransMaxTwoStep := 5, msgAPreambleReceivedTargetPower := -90, msgAPowerRampingStep := 2 }
 
 #guard (initVars cfg2 .other init2).transMax == 5
--- The suspension of the power ramping counter is not a condition for an MSGA
--- (clause 5.1.3a): the counter of the second MSGA is still incremented.
-#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2), ev .preambleTransmitted,
-    ev .suspendPowerRamping] ++ TimedMachine.ticks 10 ++ TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 2
+-- A second MSGA on the same SSB ramps the power (clause 5.1.3a), unless lower layers notified
+-- the suspension of the ramping counter.
+#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2),
+    ev .preambleTransmitted] ++ TimedMachine.ticks 10 ++
+    TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 2
+#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2),
+    ev .preambleTransmitted, ev .suspendPowerRamping] ++ TimedMachine.ticks 10 ++
+    TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 1
 #guard hasOut (runRa cfg2 [ev (.initiate .other true init2 facts2)])
   (.txMsgA 40 {} 1 17921 (-90) 0 (some 2))
 -- successRAR with a matching identity completes the procedure.
