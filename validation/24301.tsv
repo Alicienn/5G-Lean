@@ -3538,3 +3538,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.35.2-003	FiveGLean.TS24301.Message
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-C-001	FiveGLean.TS24301.Storage.usimIdentityParams	7fcaac40524ba581	dcaa2becae720403	c9c0a38e79597b53	a constant list ignoring whether the USIM file is present
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-C-002	FiveGLean.TS24301.Storage.usimIdentityParams	f8405256c60b488a	dcaa2becae720403	c9c0a38e79597b53	a constant list ignoring whether the USIM file is present
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-C-003	FiveGLean.TS24301.Storage.usimIdentityParams	6c22212caf7574a0	dcaa2becae720403	c9c0a38e79597b53	a constant list ignoring whether the USIM file is present
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-009	FiveGLean.TS24301.Storage.meParams	1f4a8b4ca775aaa2	3cd2780887dfe29b	e3926e27d322d583	[.tin, .dcnIdList, .radioCapabilityIds]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-010	FiveGLean.TS24301.Storage.meParams	5f07cb5da4de66b6	3cd2780887dfe29b	e3926e27d322d583	[.tin, .dcnIdList, .radioCapabilityIds]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-011	FiveGLean.TS24301.Storage.meParams	2eb8a766a48a7fab	3cd2780887dfe29b	e3926e27d322d583	[.tin, .dcnIdList, .radioCapabilityIds]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-012	FiveGLean.TS24301.Storage.meParams	7a9e94303c1c3ab6	3cd2780887dfe29b	e3926e27d322d583	[.tin, .dcnIdList, .radioCapabilityIds]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-013	FiveGLean.TS24301.Storage.meInterworkingParams	25b457f4b2ace488	fd21d0f69fd13dd0	8d8471c20ca8be07	if mint then [.disasterPlmnLists, .disasterRoamingWait, .disasterReturnWait] else []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-014	FiveGLean.TS24301.Storage.meInterworkingParams	48ed7f67e2dda61e	fd21d0f69fd13dd0	8d8471c20ca8be07	if mint then [.disasterPlmnLists, .disasterRoamingWait, .disasterReturnWait] else []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-015	FiveGLean.TS24301.Storage.meInterworkingParams	c9e209ee25e5306a	fd21d0f69fd13dd0	8d8471c20ca8be07	if mint then [.disasterPlmnLists, .disasterRoamingWait, .disasterReturnWait] else []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-016	FiveGLean.TS24301.Storage.meInterworkingParams	9b74f40270e382ea	fd21d0f69fd13dd0	8d8471c20ca8be07	if mint then [.disasterPlmnLists, .disasterRoamingWait, .disasterReturnWait] else []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-008	FiveGLean.TS24301.Storage.usableEmm	f72716f3f1e2e64c	1252860563ae206b	020cb6f1ea69bba3	(keepFor usimImsi storedImsi params).getD []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-017	FiveGLean.TS24301.Storage.usableEmm	fe4f04f3ff9f93ba	1252860563ae206b	020cb6f1ea69bba3	(keepFor usimImsi storedImsi params).getD []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-021	FiveGLean.TS24301.Storage.usableEmm	d64c22424ca38f7f	1252860563ae206b	020cb6f1ea69bba3	(keepFor usimImsi storedImsi params).getD []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-023	FiveGLean.TS24301.Storage.usableEmm	bbe683654ca9db35	1252860563ae206b	020cb6f1ea69bba3	(keepFor usimImsi storedImsi params).getD []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-027	FiveGLean.TS24301.Storage.usableValue	714f425e6cbe3d8d	f4887badad7e7a9e	0a140ba9cce4bf23	keepFor usimImsi storedImsi value
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-038	FiveGLean.TS24301.Storage.usableValue	87f9ebc02462d9d9	f4887badad7e7a9e	0a140ba9cce4bf23	keepFor usimImsi storedImsi value
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-041	FiveGLean.TS24301.Storage.usableValue	d38033fa35981307	f4887badad7e7a9e	0a140ba9cce4bf23	keepFor usimImsi storedImsi value
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-042	FiveGLean.TS24301.Storage.usableValue	628ee6c7de020bcb	f4887badad7e7a9e	0a140ba9cce4bf23	keepFor usimImsi storedImsi value
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-018	FiveGLean.TS24301.Storage.dcnCapacity	d49573a8f4f0e048	0d4c718538b1bbde	6035b21210352447	Nat := 32
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-019	FiveGLean.TS24301.Storage.addDcn	dd64cdbdeb2a53cb	8c020d4678a7dbe6	8e5ddf43501fcdc3	if rest.length < dcnCapacity then rest else rest.drop 1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-020	FiveGLean.TS24301.Storage.addDcn	e8e87c20f402f3b7	8c020d4678a7dbe6	8e5ddf43501fcdc3	list.filter (·.plmn != e.plmn)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-022	FiveGLean.TS24301.Storage.afterDefaultChange	06e6f14cc6e8ed87	b9006fb6674e6013	f57f4b2435e2e92f	if oldDefault = newDefault then list else []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-024	FiveGLean.TS24301.Storage.addCapabilityId	e4d4288f56559fcb	aada5af5bbb3c24e	33ee2e4c38873a13	((rest ++ [e]).length - capabilityCapacity)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-025	FiveGLean.TS24301.Storage.addCapabilityId	f783e2a5cfbda8a9	aada5af5bbb3c24e	33ee2e4c38873a13	!(x.plmn == e.plmn && x.configuration == e.configuration)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-C-026	FiveGLean.TS24301.Storage.versionChange	a09d0b80e704c276	7bd99900a85bc474	d5d196c198b52e07	a permission turned into an unconditional deletion
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-028	FiveGLean.TS24301.Storage.persistent	8fcb8b53cfc27a54	43fca69a9b6972af	d6d4c9e41c86adef	| .emergency | .eCallOnly | .rlos => false
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-C-030	FiveGLean.TS24301.Storage.persistent	27559414373f2783	43fca69a9b6972af	d6d4c9e41c86adef	| .emergency | .eCallOnly | .rlos => false

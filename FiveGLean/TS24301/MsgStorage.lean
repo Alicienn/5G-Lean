@@ -118,10 +118,15 @@ def addCapabilityId (list : List CapabilityId) (e : CapabilityId) : List Capabil
   let rest := list.filter fun x => !(x.plmn == e.plmn && x.configuration == e.configuration)
   (rest ++ [e]).drop ((rest ++ [e]).length - capabilityCapacity)
 
-/-- A different version for the serving PLMN allows deleting the stored identifiers. -/
+/-- A stored identity of the serving PLMN with another version than the received one may be
+deleted. -/
 @[req "REQ-24301-C-026"]
+def mayDeleteOnVersion (stored : CapabilityId) (plmn version : Nat) : Bool :=
+  stored.plmn == plmn && stored.version != version
+
+/-- A UE that uses the permission to delete. -/
 def versionChange (list : List CapabilityId) (plmn version : Nat) : List CapabilityId :=
-  list.filter fun x => !(x.plmn == plmn && x.version != version)
+  list.filter fun x => !mayDeleteOnVersion x plmn version
 
 /-- Situations in which the parameters are not stored on the USIM or in non-volatile memory. -/
 inductive Session where
