@@ -4556,3 +4556,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-081	FiveGLean.TS36331.Initiati
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-082	FiveGLean.TS36331.InitiationAccess.barredData	1a4501d5ef57b238	e086c0f7bc0176b9	24357d53089f1613	else ⟨!t306Running, true⟩
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-085	FiveGLean.TS36331.InitiationAccess.csfbCheck	e16802611076fc67	f61ed2f81dcb2cc2	19471249ebbe915b	if csfbBroadcast then .forCsfb else .forMoData
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-087	FiveGLean.TS36331.InitiationAccess.csfbCheck	d587e4dbf722f5e0	f61ed2f81dcb2cc2	19471249ebbe915b	if csfbBroadcast then .forCsfb else .forMoData
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-060	FiveGLean.TS36331.InitiationAccess.nbEpcChecks	e7cb641fb2feb9dd	5cc5e51da07bdcf1	b3c76e7e10fa62c7	moExceptionData || moData || delayTolerant || moSignalling
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-013	FiveGLean.TS36331.InitiationSteps.eabCheck	f0b8ee327b1b3da4	be7b38081a612b38	50d28b0fe0dc3a83	if subject && barred then some .eab else none
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-065	FiveGLean.TS36331.InitiationSteps.purRelease	af3fe6a02a1a6d75	01fdc4cde16a2845	64cd459332cdcfb7	[.releasePur, .discardPur]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-066	FiveGLean.TS36331.InitiationSteps.purRelease	57eb2cd3c8f91835	01fdc4cde16a2845	64cd459332cdcfb7	[.releasePur, .discardPur]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-097	FiveGLean.TS36331.InitiationSteps.purRelease	af3fe6a02a1a6d75	01fdc4cde16a2845	64cd459332cdcfb7	[.releasePur, .discardPur]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-098	FiveGLean.TS36331.InitiationSteps.purRelease	57eb2cd3c8f91835	01fdc4cde16a2845	64cd459332cdcfb7	[.releasePur, .discardPur]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-067	FiveGLean.TS36331.InitiationSteps.nbDefaults	f7cf4ddd43b01e4f	2df48505ae586ff7	2a573711a138c623	if obtainLocation then [.releaseObtainLocationNb] else []
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-068	FiveGLean.TS36331.InitiationSteps.nbDefaults	9b2229dffc1cca80	2df48505ae586ff7	2a573711a138c623	[.physicalDefault, .macDefault, .ccchConfig]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-069	FiveGLean.TS36331.InitiationSteps.nbDefaults	91e94be9fc9daad1	2df48505ae586ff7	2a573711a138c623	[.physicalDefault, .macDefault, .ccchConfig]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-070	FiveGLean.TS36331.InitiationSteps.nbDefaults	c3e5fd14cb6a780b	2df48505ae586ff7	2a573711a138c623	[.physicalDefault, .macDefault, .ccchConfig]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-071	FiveGLean.TS36331.InitiationSteps.startAccess	6429dac4282cb9b7	f47a1be04923307b	88aa3744a0256bb7	if supportsTaReport && taReportIncluded && !cbMsg3Edt then [.reportTimingAdvance]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-103	FiveGLean.TS36331.InitiationSteps.startAccess	327fd4cd0a8b30b4	f47a1be04923307b	88aa3744a0256bb7	.timeAlignmentCommon ::
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-104	FiveGLean.TS36331.InitiationSteps.startAccess	6429dac4282cb9b7	f47a1be04923307b	88aa3744a0256bb7	if supportsTaReport && taReportIncluded && !cbMsg3Edt then [.reportTimingAdvance]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-105	FiveGLean.TS36331.InitiationSteps.startAccess	4fc10289efaa00ef	f47a1be04923307b	88aa3744a0256bb7	++ [.startT300]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-074	FiveGLean.TS36331.InitiationSteps.newConnectionMessage	3f89a8d5888ffb70	917263f943f9d26c	d8c0f2794040de8f	if cpEdtOrPur then .earlyData else .setup
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-110	FiveGLean.TS36331.InitiationSteps.newConnectionMessage	bcd51b53a6c44b68	917263f943f9d26c	d8c0f2794040de8f	if cpEdtOrPur then .earlyData else .setup
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-111	FiveGLean.TS36331.InitiationSteps.newConnectionMessage	3f89a8d5888ffb70	917263f943f9d26c	d8c0f2794040de8f	if cpEdtOrPur then .earlyData else .setup
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-106	FiveGLean.TS36331.InitiationSteps.message	2622f4a951fb0fab	39af7af36cf48b59	2ae47a26432d6447	if suspendedOrInactive then .resume else newConnectionMessage cpEdtOrPur
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-108	FiveGLean.TS36331.InitiationSteps.message	2622f4a951fb0fab	39af7af36cf48b59	2ae47a26432d6447	if suspendedOrInactive then .resume else newConnectionMessage cpEdtOrPur
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-5.3.3.2-107	FiveGLean.TS36331.InitiationSteps.beforeTransmission	cc369ae20108ee51	a0e8531f0a2397a5	d541cfec3964ac73	the pendingRnaUpdate variable is only an unnamed Option Bool of the result: nothing in the code says which variable is set
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-109	FiveGLean.TS36331.InitiationSteps.beforeTransmission	f6a9a366eca1a816	a0e8531f0a2397a5	d541cfec3964ac73	else ([.discardContext, .releaseInactiveConfig, .discardMtEdt], none)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-033	FiveGLean.TS36331.InitiationSteps.resumeReleases	5ef71ce3aeb684ec	646de2223e2067f6	1b894dabfa15ec33	if enDc && !keepsScg then [.mrdc] else []
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-038	FiveGLean.TS36331.InitiationSteps.resumeReleases	16255547d84971bc	646de2223e2067f6	1b894dabfa15ec33	if enDc then [.scgTimers] else []
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.3.2-039	FiveGLean.TS36331.InitiationSteps.resumeReleases	8ec75b12cb43736e	646de2223e2067f6	1b894dabfa15ec33	if !keepsMcgScells then [.mcgSCells] else []
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.4.4.3-002	FiveGLean.TS36331.onPreparationRequest	d7b8cf12083f3fe5	f11f7d86ac1cb753	697019a66b3f39a3	if m.dualRxTxRedirect then .redirect
