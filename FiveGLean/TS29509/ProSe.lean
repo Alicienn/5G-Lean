@@ -21,7 +21,7 @@ open FiveGLean.TS33501
 @[req "REQ-29509-6.1.6.2.12-001" "REQ-29509-6.1.6.2.12-002" "REQ-29509-6.1.6.2.12-003" "REQ-29509-6.1.6.2.12-004"]
 structure ProSeAuthenticationInfo where
   supiOrSuci : Option String := none
-  prukId : Option String := none
+  fiveGPrukId : Option String := none
   relayServiceCode : Nat
   nonce1 : Octets
   servingNetworkName : String
@@ -31,7 +31,7 @@ structure ProSeAuthenticationInfo where
 SUCI from the UE, else the CP-PRUK ID it holds. -/
 @[req "REQ-29509-5.2.2.4.1-004" "REQ-29509-6.1.6.2.12-005" "REQ-29509-A.2-001"]
 def proSeInfoOk (consumerHasFeatures : Bool) (i : ProSeAuthenticationInfo) : Bool :=
-  (i.supiOrSuci.isSome != i.prukId.isSome) && !i.nonce1.isEmpty &&
+  (i.supiOrSuci.isSome != i.fiveGPrukId.isSome) && !i.nonce1.isEmpty &&
     requestFeaturesOk ueAuthApi "ProSeAuthentication" i.supportedFeatures consumerHasFeatures
 
 /-- The result of a CP-PRUK ID request (Table 6.1.6.2.16-1) and of an accepted
@@ -48,7 +48,7 @@ structure ProSeAuthenticationResult where
 structure ProSeAuthenticationCtx where
   authType : AuthType
   link : Link
-  eapPacket : Octets
+  proSeAuthData : Octets
 
 /-- `ProSeEapSession` (Table 6.1.6.2.14-1). -/
 structure ProSeEapSession where
@@ -57,7 +57,7 @@ structure ProSeEapSession where
   link : Option Link := none
   authResult : Option AuthResult := none
   nonce2 : Option Octets := none
-  prukId : Option String := none
+  fiveGPrukId : Option String := none
   deriving DecidableEq, Repr
 
 /-- One `prose-authentications/{authCtxId}` resource. -/
@@ -110,7 +110,7 @@ inductive ProSeSource where
 @[req "REQ-29509-5.2.2.4.1-001"]
 def sourceOk (i : ProSeAuthenticationInfo) : ProSeSource → Bool
   | .udm _ => i.supiOrSuci.isSome
-  | .panf _ => i.prukId.isSome
+  | .panf _ => i.fiveGPrukId.isSome
 
 inductive ProSeBody where
   | ctx (c : ProSeAuthenticationCtx)
@@ -131,7 +131,7 @@ def proSeAuthenticate (env : ProSeEnv) (i : ProSeAuthenticationInfo) (src : ProS
       (s', .ok 201 (some (resourceUri env.base.apiRoot ueAuthApi
           ("/prose-authentications/" ++ toString id)))
         (.ctx { authType := .eapAkaPrime, link := env.link id,
-                eapPacket := env.base.eapChallenge av }))
+                proSeAuthData := env.base.eapChallenge av }))
     | .aka _ => (s, fail .rejected)
   | .udm (.error e) => (s, fail e)
   | .panf (.ok cp) =>
@@ -144,7 +144,7 @@ def proSeAuthenticate (env : ProSeEnv) (i : ProSeAuthenticationInfo) (src : ProS
 theorem proSe_created (env : ProSeEnv) (i : ProSeAuthenticationInfo) (d : UdmData) (av : AvPrime)
     (hv : d.vector = .eap av) (s : ProSeAusf) :
     ∃ loc c, (proSeAuthenticate env i (.udm (.ok d)) s).2 = .ok 201 (some loc) (.ctx c) ∧
-      c.link.rel = .proseAuth ∧ c.eapPacket = env.base.eapChallenge av := by
+      c.link.rel = .proseAuth ∧ c.proSeAuthData = env.base.eapChallenge av := by
   unfold proSeAuthenticate
   simp only [hv]
   exact ⟨_, _, rfl, rfl, rfl⟩
@@ -170,7 +170,7 @@ def proSeEapSession (env : ProSeEnv) (i : ProSeAuthenticationInfo) (id : Nat) (r
           ({ eapPayload := env.base.eapSuccess, authResult := some .success,
              knrProSe := some (env.knr kausf i.relayServiceCode i.nonce1 env.nonce2),
              nonce2 := some env.nonce2,
-             prukId := some (env.prukIdOf kausf) } : ProSeEapSession),
+             fiveGPrukId := some (env.prukIdOf kausf) } : ProSeEapSession),
         [UdmRequest.resultConfirmation supi true])
     match c.state with
     | .eap av supi _ notify =>
@@ -198,9 +198,9 @@ while the exchange continues, and failure reports AUTHENTICATION_FAILURE. -/
 @[req "REQ-29509-6.1.3.7.3.1-003" "REQ-29509-6.1.3.7.3.1-004" "REQ-29509-6.1.3.7.1-001"]
 def proSeBodyOk (b : ProSeEapSession) : Bool :=
   match b.authResult with
-  | some .success => b.knrProSe.isSome && b.nonce2.isSome && b.prukId.isSome && b.link.isNone
-  | some .failure => b.knrProSe.isNone && b.nonce2.isNone && b.prukId.isNone && b.link.isNone
-  | some .ongoing => b.link.isSome && b.knrProSe.isNone && b.nonce2.isNone && b.prukId.isNone
+  | some .success => b.knrProSe.isSome && b.nonce2.isSome && b.fiveGPrukId.isSome && b.link.isNone
+  | some .failure => b.knrProSe.isNone && b.nonce2.isNone && b.fiveGPrukId.isNone && b.link.isNone
+  | some .ongoing => b.link.isSome && b.knrProSe.isNone && b.nonce2.isNone && b.fiveGPrukId.isNone
   | none => false
 
 @[req "REQ-29509-5.2.2.4.1-022" "REQ-29509-6.1.6.2.14-001" "REQ-29509-6.1.6.2.14-002" "REQ-29509-6.1.6.2.14-005"]
@@ -219,7 +219,7 @@ was provided by the UE: the CP-PRUK ID case, answered from the PAnF. -/
 @[req "REQ-29509-6.1.6.2.14-003" "REQ-29509-6.1.6.2.14-004" "REQ-29509-6.1.6.2.14-006" "REQ-29509-6.1.6.2.14-007"]
 def proSeNoPacketOk (packetFromUe : Bool) (b : ProSeEapSession) : Bool :=
   packetFromUe ||
-    (b.authResult.isSome && (b.authResult != some .success || (b.prukId.isSome && b.nonce2.isSome)))
+    (b.authResult.isSome && (b.authResult != some .success || (b.fiveGPrukId.isSome && b.nonce2.isSome)))
 
 @[req "REQ-29509-6.1.6.2.14-008"]
 def proSeFeaturesOk (consumerHasFeatures : Bool) (sf : Option FiveGLean.TS29571.SupportedFeatures) : Bool :=

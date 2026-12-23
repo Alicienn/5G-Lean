@@ -269,7 +269,7 @@ theorem filterBsfInfo_sound (entries : List BsfInfo) (matched b : BsfInfo) (ind 
 
 /-! ## Discovery result, caching, and reuse rules (clause 5.3.2.2.1) -/
 
-/-- Summary entry returned in `nfInstanceInfos` when `Enh-NF-Discovery` is enabled. -/
+/-- Summary entry returned in `nfInstanceList` when `Enh-NF-Discovery` is enabled. -/
 structure NfInstanceInfo where
   /-- Target NF instance identifier. -/
   nfInstanceId : String
@@ -299,8 +299,8 @@ structure SearchResult where
   validityPeriod : Nat
   /-- Matching NF profiles returned in `nfInstances`. -/
   nfInstances : List NfProfile
-  /-- Summary map returned in `nfInstanceInfos` when `Enh-NF-Discovery` is negotiated. -/
-  nfInstanceInfos : List (String × NfInstanceInfo) := []
+  /-- Summary map returned in `nfInstanceList` when `Enh-NF-Discovery` is negotiated. -/
+  nfInstanceList : List (String × NfInstanceInfo) := []
   /-- Reason supplied when no profile matched the filter criteria. -/
   noProfileMatchInfo : Option String := none
   /-- Unsupported query parameters ignored by the NRF. -/
@@ -639,7 +639,7 @@ def buildInterPlmnResult (validityPeriod : Nat) (profiles : List NfProfile)
   | .direct =>
     { validityPeriod, nfInstances := sanitized, ignoredQueryParams := ignoredParams }
   | .withDelegatedDisc =>
-    { validityPeriod, nfInstances := [], nfInstanceInfos := [],
+    { validityPeriod, nfInstances := [], nfInstanceList := [],
       ignoredQueryParams := ignoredParams,
       indComWithDelDiscReq := true, allNfTypesInd := allNfTypes,
       scpApiRoot }
@@ -848,7 +848,7 @@ def doNfDiscover (st : DiscState) (q : DiscoveryQuery)
         body := .searchResult
           { validityPeriod := st.validityPeriod
             nfInstances := profiles
-            nfInstanceInfos := infos
+            nfInstanceList := infos
             noProfileMatchInfo := noMatch
             ignoredQueryParams := q.unsupportedParams } }
 
@@ -1113,7 +1113,7 @@ theorem discover_forbidden_403 (st : DiscState) (q : DiscoveryQuery)
 theorem buildInterPlmnResult_delegated_empty (vp : Nat) (ps : List NfProfile)
     (ign : List String) (simpFlag allNf : Bool) (scp : Option String) :
     let r := buildInterPlmnResult vp ps .withDelegatedDisc ign simpFlag allNf scp
-    r.nfInstances = [] ∧ r.nfInstanceInfos = [] ∧ r.indComWithDelDiscReq = true := by
+    r.nfInstances = [] ∧ r.nfInstanceList = [] ∧ r.indComWithDelDiscReq = true := by
   simp [buildInterPlmnResult]
 
 /-- Direct mode and non-delegated indirect communication mode return sanitized profiles. -/

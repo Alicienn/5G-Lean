@@ -289,7 +289,7 @@ structure UeCtxSeafData where
 
 /-- 5G-SRVCC parameters carried when the UE supports 5G-SRVCC (clause 5.2.2.2.3.1). -/
 structure UeCtxSrvccInfo where
-  classmark2 : String
+  msClassmark2 : String
   stnSr : TS29571.StnSr
   cMsisdn : TS29571.CMsisdn
   supportedCodecList : List String
@@ -298,7 +298,7 @@ structure UeCtxSrvccInfo where
 /-- Checks whether a 5G-SRVCC UE context carries Classmark 2, STN-SR, C-MSISDN, and codecs. -/
 @[req "REQ-29518-5.2.2.2.3.1-009"]
 def UeCtxSrvccInfo.hasRequiredFields (info : UeCtxSrvccInfo) : Bool :=
-  !info.classmark2.isEmpty && !info.stnSr.isEmpty &&
+  !info.msClassmark2.isEmpty && !info.stnSr.isEmpty &&
   !info.cMsisdn.isEmpty && !info.supportedCodecList.isEmpty
 
 /-- Slice mapping information inserted by an initial AMF during inter-PLMN N2 handover. -/

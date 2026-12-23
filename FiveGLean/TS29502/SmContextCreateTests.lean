@@ -26,7 +26,7 @@ private def baseReq : SmContextCreateData :=
   , anType := .access3gpp
   , requestType := some .initialRequest
   , smContextStatusUri := "https://amf.example.net/namf-comm/v1/sm-status/5"
-  , hasN1SmInfo := true }
+  , n1SmMsg := true }
 
 private def emptySmf : SmCreateState := {}
 
@@ -52,7 +52,7 @@ private def emptySmf : SmCreateState := {}
 private def outCreated : SmCreateOutput :=
   smContextCreate emptySmf
     { baseReq with
-        smPolicyEventNotif := some { pcfId := "pcf-1", callbackUri := "https://pcf.example.net/cb" }
+        pcfUeCallbackInfo := some { pcfId := "pcf-1", callbackUri := "https://pcf.example.net/cb" }
         sliceAreaRestrictInd := true }
     { knownGpsi := some "msisdn-33600000001" }
 
@@ -125,7 +125,7 @@ private def outLadnReject : SmCreateOutput :=
 
 private def outPserReject : SmCreateOutput :=
   smContextCreate emptySmf
-    { baseReq with amfRejection := some { cause := "ODB" } }
+    { baseReq with estabRejectionCause := some { cause := "ODB" } }
     { supportsPser := true }
 
 #guard outPserReject.response.status == 403

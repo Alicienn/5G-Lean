@@ -102,6 +102,10 @@ Correct findings are listed with their reason in `api_names_allow.txt`. It needs
 converted specifications and `requirements-api.txt`, and runs in the CI specifications job. Checks
 and limits: `docs/API_NAMES.md`.
 
+`check_api_types.py` compares the structures, enumerations and status codes of the same modules with
+the data type definitions and error tables. Its exceptions are in `api_types_allow.txt`, its renamed
+types in `api_types_map.txt`.
+
 ## Typical run
 
     python3 -I tools/lock_specs.py
