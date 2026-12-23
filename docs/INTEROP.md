@@ -67,6 +67,7 @@ Each one is pinned in `tools/interop/traces/expected.txt`.
 | BROADCAST SESSION TRANSPORT FAILURE lacked its mandatory failure transfer, and a failure that carried it was refused | IE 417 added |
 | NG RESET ACKNOWLEDGE could carry an empty connection list | The list is left out |
 | The harness did not know the IEs written as `OCTET STRING (CONTAINING ...)` and would have reported a capture that holds one | `ieType` |
+| The F1AP, E1AP, XnAP and S1AP message tables lacked 27 IEs of that same form, several of them mandatory (for instance the S1-Message of REROUTE NAS REQUEST), so the error handling built on them did not know IEs that a valid message carries | `tools/gen_ranap_tables.py`; `InteropHarness/Tables.lean` compares every table with its schema |
 
 Open: the RAN status transfer and early status transfer containers are octet strings in the model
 while the ASN.1 gives structured types, so those four messages cannot be encoded and the AMF machine
