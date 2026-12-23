@@ -36,6 +36,7 @@ formalized nothing.
 | 5.2.2.4.9-003, 5.2.2.4.9-010, 5.2.2.4.9-015 | "continue reception of SIB8": no state of its own is modelled |
 | 5.2.2.4.14-001, 5.2.2.4.15-001, 5.2.2.4.18-001 | delegations to TS 36.331 SIB21 and SIB26 and to TS 38.304, which are not modelled |
 | 5.2.2.2.1-006, 5.2.2.2.2-011, 5.2.2.3.1-001, 5.2.2.3.2-001, 5.2.2.5-001, 5.2.2.6-001 | lead-ins of a list |
+| 5.2.2.3.3-043, 5.2.2.3.4-001, 5.2.2.3.5-001, 5.2.2.3.6-001 | lead-ins of a list |
 | 5.2.1-001, 5.2.2.2.2-006 | a permission for the network and a statement of what the UE might not receive |
 | 5.2.2.3.2-014 | a delegation to clause 5.2.2.4, whose actions are linked there |
 
