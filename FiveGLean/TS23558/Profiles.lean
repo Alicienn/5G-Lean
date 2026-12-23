@@ -57,7 +57,7 @@ structure AcProfile where
 
 /-! ## EAS identification and profile (clauses 7.2 and 8.2.4) -/
 
-/-- An EAS instance is identified by its EASID and its end point. -/
+/-- An EAS instance is uniquely identified by its EASID and its end point. -/
 structure EasKey where
   easId : String
   endpoint : String
@@ -69,7 +69,9 @@ structure Window where
   stop : Nat
   deriving Repr, DecidableEq
 
-/-- The information of the EAS bundle to which an EAS belongs (clauses 7.2.10 and 8.2.10). -/
+/-- The information of the EAS bundle to which an EAS belongs (clauses 7.2.10 and 8.2.10): it
+may name a main EAS and the bundle requirements. -/
+@[req "REQ-23558-7.2.10-001"]
 structure Bundle where
   bundleId : String
   members : List String := []
@@ -84,11 +86,6 @@ structure Bundle where
   /-- A direct bundle: the EASs exchange traffic with each other. -/
   direct : Bool := false
   deriving Repr, DecidableEq
-
-/-- The EAS bundle information may name a main EAS and the bundle requirements. -/
-@[req "REQ-23558-7.2.10-001"]
-def Bundle.hasMainAndRequirements (b : Bundle) : Bool :=
-  b.mainEasId.isSome && (b.coordinatedDiscovery || b.coordinatedAcr)
 
 /-- An EAS profile. -/
 structure EasProfile where

@@ -60,6 +60,190 @@ theorem lookup_register (now : Nat) (s : Registry α) (id : String) (a : α) (ex
 theorem get_deregister (s : Registry α) (id : String) : (deregister s id).get id = none :=
   Store.get_del s id
 
+/-! ### Every sequence of operations -/
+
+/-- What can happen to a registry. -/
+inductive Op (α : Type) where
+  | register (id : String) (a : α) (expiry : Option Nat)
+  | refresh (id : String) (change : α → α) (expiry : Option Nat)
+  | deregister (id : String)
+  | expire
+
+/-- One operation at time `now`. A refresh that finds nothing alive changes nothing. -/
+def step (s : Registry α) (now : Nat) : Op α → Registry α
+  | .register id a expiry => register s id a expiry
+  | .refresh id change expiry => (refresh now s id change expiry).getD s
+  | .deregister id => deregister s id
+  | .expire => purge now s
+
+/-- A history of operations with their times. -/
+def run (s : Registry α) (l : List (Nat × Op α)) : Registry α :=
+  l.foldl (fun t x => step t x.1 x.2) s
+
+/-- The identifiers of a registry are distinct. -/
+def Unique (s : Registry α) : Prop := (s.map Prod.fst).Nodup
+
+theorem unique_filter (s : Registry α) (f : String × Timed α → Bool) (h : Unique s) :
+    Unique (s.filter f) := List.Nodup.sublist (List.Sublist.map Prod.fst List.filter_sublist) h
+
+theorem unique_put (s : Registry α) (id : String) (t : Timed α) (h : Unique s) :
+    Unique (Store.put s id t) := by
+  refine List.nodup_cons.mpr ⟨?_, unique_filter s _ h⟩
+  intro hm
+  obtain ⟨e, he, hk⟩ := List.mem_map.mp hm
+  have := (List.mem_filter.mp he).2
+  simp [hk] at this
+
+theorem unique_step (s : Registry α) (now : Nat) (o : Op α) (h : Unique s) :
+    Unique (step s now o) := by
+  cases o with
+  | register id a expiry => exact unique_put s id _ h
+  | refresh id change expiry =>
+    unfold step refresh
+    simp only
+    split
+    · exact h
+    · exact unique_put _ id _ (unique_filter s _ h)
+  | deregister id => exact unique_filter s _ h
+  | expire => exact unique_filter s _ h
+
+/-- No history gives two registrations the same identifier. -/
+theorem unique_run (s : Registry α) (l : List (Nat × Op α)) (h : Unique s) :
+    Unique (run s l) := by
+  induction l generalizing s with
+  | nil => exact h
+  | cons x l ih => exact ih _ (unique_step s x.1 x.2 h)
+
+theorem eq_of_key (s : Registry α) (hu : Unique s) (a b : String × Timed α) (ha : a ∈ s)
+    (hb : b ∈ s) (h : a.1 = b.1) : a = b := by
+  induction s with
+  | nil => cases ha
+  | cons c s ih =>
+    obtain ⟨hc, hs⟩ := List.nodup_cons.mp hu
+    rcases List.mem_cons.mp ha with rfl | ha' <;> rcases List.mem_cons.mp hb with rfl | hb'
+    · rfl
+    · exact absurd (List.mem_map.mpr ⟨b, hb', h.symm⟩) hc
+    · exact absurd (List.mem_map.mpr ⟨a, ha', h⟩) hc
+    · exact ih hs ha' hb'
+
+theorem get_eq_some_mem (s : Registry α) (id : String) (t : Timed α)
+    (h : Store.get s id = some t) : (id, t) ∈ s := by
+  obtain ⟨e, he, ht⟩ := Option.map_eq_some_iff.mp h
+  have hk := List.find?_some he
+  simp only [beq_iff_eq] at hk
+  obtain ⟨k, v⟩ := e
+  simp only at hk ht
+  subst hk ht
+  exact List.mem_of_find?_eq_some he
+
+theorem get_eq_none_iff (s : Registry α) (id : String) :
+    Store.get s id = none ↔ ∀ e ∈ s, e.1 ≠ id := by
+  simp [Store.get]
+
+theorem get_filter_none (s : Registry α) (id : String) (f : String × Timed α → Bool)
+    (h : Store.get s id = none) : Store.get (α := Timed α) (s.filter f) id = none := by
+  rw [get_eq_none_iff] at h ⊢
+  exact fun e he => h e (List.mem_filter.mp he).1
+
+theorem get_put_ne_none (s : Registry α) (id k : String) (t : Timed α) (hk : k ≠ id)
+    (h : Store.get s id = none) : Store.get (Store.put s k t) id = none := by
+  rw [get_eq_none_iff] at h ⊢
+  intro e he
+  rcases List.mem_cons.mp he with rfl | he
+  · exact hk
+  · exact h e (List.mem_filter.mp he).1
+
+/-- A registration that is gone (de-registered or expired) stays gone until there is a new
+registration under its identifier: a late update never brings it back. -/
+theorem no_resurrection (s : Registry α) (id : String) (l : List (Nat × Op α))
+    (h : Store.get s id = none) (hl : ∀ x ∈ l, ∀ a e, x.2 ≠ .register id a e) :
+    Store.get (run s l) id = none := by
+  induction l generalizing s with
+  | nil => exact h
+  | cons x l ih =>
+    refine ih _ ?_ fun y hy => hl y (List.mem_cons_of_mem _ hy)
+    have hx := hl x List.mem_cons_self
+    obtain ⟨now, o⟩ := x
+    cases o with
+    | register k a e =>
+      have hk : k ≠ id := fun c => hx a e (by rw [c])
+      exact get_put_ne_none s id k _ hk h
+    | refresh k change e =>
+      unfold step refresh
+      simp only
+      split
+      · exact h
+      · rename_i t ht
+        have hk : k ≠ id := by
+          intro c
+          have hn : Store.get (purge now s) id = none := get_filter_none s id _ h
+          rw [c, hn] at ht
+          cases ht
+        exact get_put_ne_none _ id k _ hk (get_filter_none s id _ h)
+    | deregister k => exact get_filter_none s id _ h
+    | expire => exact get_filter_none s id _ h
+
+/-- An update sent at or after the expiration time is refused. -/
+theorem refresh_expired (now T : Nat) (s : Registry α) (id : String) (t : Timed α)
+    (change : α → α) (expiry : Option Nat) (hu : Unique s) (h : Store.get s id = some t)
+    (hT : t.expiry = some T) (hn : T ≤ now) : refresh now s id change expiry = none := by
+  have gone : Store.get (purge now s) id = none := by
+    rw [get_eq_none_iff]
+    intro e he hk
+    have hm : e ∈ s := (List.mem_filter.mp he).1
+    have hlive := purge_live now s e he
+    have same : e = (id, t) :=
+      eq_of_key s hu e (id, t) hm (get_eq_some_mem s id t h) hk
+    rw [same] at hlive
+    simp only [Timed.live, hT, Option.all_some, decide_eq_true_eq] at hlive
+    omega
+  simp [refresh, gone]
+
+/-- The update of an entry that is still alive is accepted and gives the new expiration time. -/
+theorem refresh_alive (now : Nat) (s : Registry α) (id : String) (t : Timed α)
+    (change : α → α) (expiry : Option Nat) (h : Store.get s id = some t)
+    (ht : t.live now = true) :
+    ∃ s', refresh now s id change expiry = some s' ∧
+      Store.get s' id = some { value := change t.value, expiry } := by
+  have keep : Store.get (purge now s) id = some t := by
+    obtain ⟨e, he, hv⟩ := Option.map_eq_some_iff.mp h
+    refine Option.map_eq_some_iff.mpr ⟨e, ?_, hv⟩
+    rw [purge, List.find?_filter]
+    obtain ⟨hk, pre, post, hs, hpre⟩ := List.find?_eq_some_iff_append.mp he
+    refine List.find?_eq_some_iff_append.mpr ⟨?_, pre, post, hs, ?_⟩
+    · simp only [Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true]
+      exact ⟨by rw [hv]; exact ht, hk⟩
+    · intro a ha
+      have := hpre a ha
+      simp only [Bool.not_eq_true'] at this
+      simp [this]
+  refine ⟨_, by simp only [refresh, keep]; rfl, Store.get_put _ _ _⟩
+
+/-- A sequence of updates of one registration, each with its sending time and the new
+expiration time. -/
+def refreshAll (s : Registry α) (id : String) (l : List (Nat × Option Nat)) : Registry α :=
+  run s (l.map fun x => (x.1, .refresh id (fun a => a) x.2))
+
+/-- Every update is sent before the expiration time that the previous one gave. -/
+def InTime : Option Nat → List (Nat × Option Nat) → Prop
+  | _, [] => True
+  | e, x :: l => refreshInTime x.1 e = true ∧ InTime x.2 l
+
+/-- A registration that is refreshed in time stays, however long the history is. -/
+theorem kept_alive (s : Registry α) (id : String) (a : α) (e : Option Nat)
+    (l : List (Nat × Option Nat)) (h : Store.get s id = some { value := a, expiry := e })
+    (hl : InTime e l) :
+    ∃ e', Store.get (refreshAll s id l) id = some { value := a, expiry := e' } := by
+  induction l generalizing s e with
+  | nil => exact ⟨e, h⟩
+  | cons x l ih =>
+    obtain ⟨hx, hr⟩ := hl
+    obtain ⟨s', hs', hg⟩ :=
+      refresh_alive x.1 s id { value := a, expiry := e } (fun a => a) x.2 h hx
+    have hstep : step s x.1 (.refresh id (fun a => a) x.2) = s' := by simp [step, hs']
+    have := ih s' x.2 hg hr
+    simpa only [refreshAll, run, List.map_cons, List.foldl_cons, hstep] using this
+
 end Registry
 
 /-! ## EAS registration at the EES (clause 8.4.3) -/
@@ -78,8 +262,7 @@ abbrev EasRegistry := Registry EasProfile
 def EasRegistry.alive (now : Nat) (s : EasRegistry) : List EasProfile :=
   (purge now s).map (·.2.value)
 
-/-- The identifier of an EAS registration: EASID and end point identify the EAS uniquely. -/
-@[req "REQ-23558-5.2.3.3-003"]
+/-- The identifier of an EAS registration, made of the EASID and the end point. -/
 def easRegistrationId (k : EasKey) : String := k.easId ++ "@" ++ k.endpoint
 
 /-- The EES accepts the registration of an authorized EAS. The request carries the profile; the
@@ -88,9 +271,9 @@ answer carries the identifier and the expiration time, which the EES may set. -/
   "REQ-23558-5.2.6.2-002"]
 def registerEas (s : EasRegistry) (r : EasRegRequest) (granted : Option Nat) :
     Option (EasRegistry × String × Option Nat) :=
-  if r.authorized then
+  let id := easRegistrationId r.profile.key
+  if r.authorized && (s.get id).all (·.value.key == r.profile.key) then
     let expiry := granted.orElse fun _ => r.proposedExpiry
-    let id := easRegistrationId r.profile.key
     some (Registry.register s id r.profile expiry, id, expiry)
   else none
 
@@ -98,6 +281,14 @@ def registerEas (s : EasRegistry) (r : EasRegRequest) (granted : Option Nat) :
 theorem registerEas_unauthorized (s : EasRegistry) (r : EasRegRequest) (g : Option Nat)
     (h : r.authorized = false) : registerEas s r g = none := by
   simp [registerEas, h]
+
+/-- EASs are uniquely identified: a registration never takes over the identifier that another
+EAS holds. -/
+@[req "REQ-23558-5.2.3.3-003"]
+theorem registerEas_no_takeover (s : EasRegistry) (r : EasRegRequest) (g : Option Nat)
+    (t : Timed EasProfile) (h : s.get (easRegistrationId r.profile.key) = some t)
+    (hk : t.value.key ≠ r.profile.key) : registerEas s r g = none := by
+  simp [registerEas, h, hk]
 
 /-- The EAS keeps its registration only by sending the update before the expiration time. -/
 @[req "REQ-23558-8.4.3.2.2-003" "REQ-23558-8.4.3.2.3-003"]
@@ -391,12 +582,22 @@ theorem registerEec_failure (p : EesPolicy) (now : Nat) (s s' : EecServer) (r : 
       · cases h; rfl
       · simp at h
 
-/-- A successful registration may carry the expiration time of the registration. -/
-@[req "REQ-23558-8.4.2.2.2-011" "REQ-23558-8.4.2.2.3-003"]
-def registrationExpiry (r : EecRegResponse) : Option Nat :=
-  match r with
-  | .success _ _ e _ _ _ => e
-  | .failure _ => none
+/-- A successful registration carries the expiration time of the registration: the one that
+the EES gives, or else the proposed one. -/
+@[req "REQ-23558-8.4.2.2.2-011"]
+theorem registerEec_expiry (p : EesPolicy) (now : Nat) (s s' : EecServer) (r : EecRegRequest)
+    (i c : String) (e : Option Nat) (u : List (String × String)) (sel : List EasKey)
+    (t : List String) (h : registerEec p now s r = (s', .success i c e u sel t)) :
+    e = (p.grantedExpiry.orElse fun _ => r.proposedExpiry) := by
+  unfold registerEec at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · split at h
+      · simp at h
+      · simp only [Prod.mk.injEq, EecRegResponse.success.injEq] at h
+        exact h.2.2.2.1.symm
 
 /-- A registration update request: credentials, possibly a new expiration time, AC profiles (with
 the selected EAS information) and the mobility support indication. -/
@@ -423,6 +624,18 @@ def updateEec (p : EesPolicy) (now : Nat) (s : EecServer) (r : EecUpdateRequest)
       ({ s with registrations := regs }, expiry,
         unfulfilled (EasRegistry.alive now s.eass) (r.acProfiles.getD []))
 
+/-- A successful update answers with the updated expiration time. -/
+@[req "REQ-23558-8.4.2.2.3-003"]
+theorem updateEec_expiry (p : EesPolicy) (now : Nat) (s s' : EecServer) (r : EecUpdateRequest)
+    (e : Option Nat) (u : List (String × String)) (h : updateEec p now s r = some (s', e, u)) :
+    e = (p.grantedExpiry.orElse fun _ => r.proposedExpiry) := by
+  unfold updateEec at h
+  split at h
+  · simp at h
+  · obtain ⟨regs, _, hr⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at hr
+    exact hr.2.1.symm
+
 /-- The EEC keeps its registration only by sending the update before the expiration time. -/
 @[req "REQ-23558-8.4.2.2.2-012" "REQ-23558-8.4.2.2.3-005"]
 def eecMustRefresh (sent : Nat) (expiry : Option Nat) : Bool := refreshInTime sent expiry
@@ -442,10 +655,31 @@ theorem expireEec_gone (now T : Nat) (s : EecServer) (e : String × Timed EecReg
 def deregisterEec (s : EecServer) (regId : String) : EecServer :=
   { s with registrations := Registry.deregister s.registrations regId }
 
-/-- An EEC registers on the EES. -/
-@[req "REQ-23558-5.2.3.2-001"]
+/-- Whether an EEC is registered at time `now`. -/
 def isRegistered (now : Nat) (s : EecServer) (eecId : String) : Bool :=
   (purge now s.registrations).any fun e => e.2.value.eecId == eecId
+
+/-- An EEC that registers successfully is registered until the expiration time. -/
+@[req "REQ-23558-5.2.3.2-001"]
+theorem registerEec_registered (p : EesPolicy) (now : Nat) (s s' : EecServer)
+    (r : EecRegRequest) (i c : String) (e : Option Nat) (u : List (String × String))
+    (sel : List EasKey) (t : List String)
+    (h : registerEec p now s r = (s', .success i c e u sel t))
+    (he : e.all (now < ·) = true) : isRegistered now s' r.eecId = true := by
+  have hx := registerEec_expiry p now s s' r i c e u sel t h
+  unfold registerEec at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · split at h
+      · simp at h
+      · simp only [Prod.mk.injEq] at h
+        obtain ⟨rfl, _⟩ := h
+        rw [hx] at he
+        simp only [isRegistered, List.any_eq_true]
+        refine ⟨_, List.mem_filter.mpr ⟨List.mem_cons_self, he⟩, ?_⟩
+        simp
 
 /-- One EEC may be registered at several EESs at the same time, on behalf of several ACs. -/
 @[req "REQ-23558-8.4.2.1-002"]

@@ -119,7 +119,9 @@ theorem Acr.run_wf (s : Acr) (l : List AcrStep) (h : s.WF) : (s.run l).WF := by
   | cons a l ih => exact ih _ (s.step_wf a h)
 
 /-- After initiation, transfer and success, the target holds the context, the source does not,
-and the ACR is over. -/
+and the ACR is over: this is how the context of an S-EAS moves to a T-EAS, from an EAS to a CAS
+and from a CAS to an EAS (the servers are arbitrary). -/
+@[req "REQ-23558-5.2.11.2-001" "REQ-23558-5.2.11.2-002" "REQ-23558-5.2.11.2-003"]
 theorem Acr.run_complete (s : Acr) (id : AcrId) (h : s.mayInitiate id = true) :
     let e := s.run [.initiate id, .transfer id, .succeed id]
     id.tEas ∈ e.holders ∧ id.sEas ∉ e.holders ∧ id ∉ e.ongoing := by
@@ -233,11 +235,6 @@ the S-EAS or from the overload of the EDN. -/
 def sEesNeedsAcr (overloaded : Bool) (events : List AcrTrigger) : Bool :=
   overloaded || events.any (detects .sEes)
 
-/-- In the scenario executed by the S-EES, the S-EAS, the S-EES and the EEC can all detect the
-ACR. -/
-@[req "REQ-23558-8.8.2.5-004" "REQ-23558-8.8.2.5-002"]
-def eelDetectors : List Detector := [.sEas, .sEes, .eec]
-
 /-- The main S-EAS of a bundle may depend on UE location notifications as well. -/
 @[req "REQ-23558-8.8.2.8-002"]
 def mainEasNeedsAcr (b : Bundle) (easId : String) (events : List AcrTrigger) : Bool :=
@@ -285,7 +282,7 @@ inductive AcrAction where
 /-- The scenario initiated by the EEC with regular discovery: service provisioning and EAS
 discovery find the T-EES and the T-EAS that serve the AC at the new location; how the context is
 then transferred is outside the specification. -/
-@[req "REQ-23558-8.8.2.2-001" "REQ-23558-8.8.2.2-004"]
+@[req "REQ-23558-8.8.2.2-001"]
 def regularDiscoveryFlow (act : String → List AcrAction) (tEas : String) : List AcrAction :=
   [.provisionService, .discoverTargetEas] ++ act tEas
 
@@ -353,11 +350,6 @@ def pushForGroup (commonEas : Bool) (ues : List String) (tEes : String) :
     List (String × AcrAction) :=
   if commonEas then ues.map (·, .relocateEecContext tEes) else []
 
-/-- The notification to the EEC carries the selected T-EES and the ACID of the target EAS. -/
-@[req "REQ-23558-8.8.2.4-010"]
-def targetNotification (tEes : Option String) (acId : String) : Option String × String :=
-  (tEes, acId)
-
 /-- Without an available T-EAS the S-EES may decide not to perform the ACR. -/
 @[req "REQ-23558-8.8.2.5-013"]
 def sEesDecides (tEasAvailable : Bool) (needed : Bool) : Bool := needed && tEasAvailable
@@ -385,62 +377,86 @@ for them. -/
 def bundleTraffic (applicable : Bool) (tEas : List String) : List AcrAction :=
   tEas.flatMap (trafficInfluence applicable)
 
-/-- The main S-EAS may subscribe to ACR facilitation at the main S-EES, which may notify the
-other S-EASs with the selected T-EAS of their service. -/
+/-- The main S-EAS that subscribed to ACR facilitation at the main S-EES gets the ACR detected
+there; the main S-EES may then tell each S-EAS of the bundle the T-EAS selected for its
+service. -/
 @[req "REQ-23558-8.8.2.9-001" "REQ-23558-8.8.2.9-002"]
-def bundleFacilitation (mainSubscribed : Bool) (targets : List (String × String)) :
+def bundleFacilitation (mainSubscribed : Bool) (b : Bundle) (select : String → Option String) :
     List (String × String) :=
-  if mainSubscribed then targets else []
+  if mainSubscribed then b.members.filterMap fun m => (select m).map (m, ·) else []
 
-/-- With coordinated discovery required, the discovery of one member of a bundle returns all of
-them. -/
-@[req "REQ-23558-8.2.10-001"]
-def coordinatedDiscovery (b : Bundle) (registered found : List EasProfile) : List EasProfile :=
-  if b.coordinatedDiscovery && found.any (b.members.contains ·.key.easId) then
-    found ++ registered.filter fun p =>
-      b.members.contains p.key.easId && !found.contains p
-  else found
-
-/-- Every registered member is then in the answer. -/
-theorem coordinatedDiscovery_all (b : Bundle) (reg found : List EasProfile) (p q : EasProfile)
-    (hb : b.coordinatedDiscovery = true) (hq : q ∈ found) (hqm : q.key.easId ∈ b.members)
-    (hp : p ∈ reg) (hpm : p.key.easId ∈ b.members) : p ∈ coordinatedDiscovery b reg found := by
-  have ha : found.any (b.members.contains ·.key.easId) = true :=
-    List.any_eq_true.mpr ⟨q, hq, List.contains_iff_mem.mpr hqm⟩
-  simp only [coordinatedDiscovery, hb, ha, Bool.and_self, ite_true, List.mem_append,
-    List.mem_filter]
-  by_cases h : p ∈ found
-  · exact .inl h
-  · exact .inr ⟨hp, by simp [hpm, h]⟩
-
-/-- With coordinated ACR required, the ACR of one member initiates the ACR of all members. -/
-@[req "REQ-23558-8.2.10-002"]
-def coordinatedAcrMembers (b : Bundle) (moving : String) : List String :=
-  if b.coordinatedAcr && b.members.contains moving then b.members else [moving]
-
-/-- What must be cancelled when the ACR of some member fails: the ACR of all other members, or
-nothing, as the bundle requirements say. -/
-@[req "REQ-23558-8.2.10-003"]
-def cancelledOnFailure (b : Bundle) (failed : List String) : List String :=
-  if b.cancelAllOnFailure && !failed.isEmpty then b.members.filter (!failed.contains ·)
-  else []
-
-theorem cancelledOnFailure_disjoint (b : Bundle) (f : List String) (m : String)
-    (h : m ∈ cancelledOnFailure b f) : m ∈ b.members ∧ m ∉ f := by
-  unfold cancelledOnFailure at h
+theorem bundleFacilitation_members (s : Bool) (b : Bundle) (f : String → Option String)
+    (x : String × String) (h : x ∈ bundleFacilitation s b f) :
+    x.1 ∈ b.members ∧ f x.1 = some x.2 := by
+  unfold bundleFacilitation at h
   split at h
-  · obtain ⟨h1, h2⟩ := List.mem_filter.mp h
-    exact ⟨h1, by simpa using h2⟩
+  · obtain ⟨m, hm, he⟩ := List.mem_filterMap.mp h
+    obtain ⟨t, ht, rfl⟩ := Option.map_eq_some_iff.mp he
+    exact ⟨hm, ht⟩
   · simp at h
 
-/-- When the S-EAS and the T-EAS are main EASs of a proxy bundle, the other EASs of the bundle
-may transfer their application contexts in the same step. -/
-@[req "REQ-23558-8.8.2.6-007"]
-def proxyTransfers (b : Bundle) (sEas tEas : String) (other : String → Option String) :
-    List (String × String) :=
-  if b.mainEasId == some sEas && b.mainEasId == some tEas then
-    b.members.filterMap fun m => (other m).map (m, ·)
-  else []
+/-- With coordinated discovery, a discovery that finds one member of the bundle returns all the
+registered members. -/
+@[req "REQ-23558-8.2.10-001"]
+def bundleDiscovery (b : Bundle) (registered found : List EasProfile) : List EasProfile :=
+  if b.coordinatedDiscovery && found.any (fun p => b.members.contains p.key.easId) then
+    found ++ registered.filter fun p => b.members.contains p.key.easId && !found.contains p
+  else found
+
+theorem bundleDiscovery_all (b : Bundle) (registered found : List EasProfile)
+    (hc : b.coordinatedDiscovery = true)
+    (hf : found.any (fun p => b.members.contains p.key.easId) = true) (p : EasProfile)
+    (hp : p ∈ registered) (hm : b.members.contains p.key.easId = true) :
+    p ∈ bundleDiscovery b registered found := by
+  unfold bundleDiscovery
+  rw [hc, hf]
+  simp only [Bool.and_self, ite_true]
+  by_cases h : found.contains p = true
+  · exact List.mem_append_left _ (List.contains_iff_mem.mp h)
+  · exact List.mem_append_right _ (List.mem_filter.mpr ⟨hp, by
+      simp only [hm, Bool.true_and, Bool.not_eq_true'] at h ⊢
+      simpa using h⟩)
+
+/-- With coordinated ACR, the ACR of one member is initiated for all members of the bundle; in
+a proxy bundle, the members transfer their contexts when the main EAS relocates. -/
+@[req "REQ-23558-8.2.10-002" "REQ-23558-8.8.2.6-007"]
+def bundleAcr (b : Bundle) (easId : String) : List String :=
+  if (b.coordinatedAcr && b.members.contains easId) || b.mainEasId == some easId then b.members
+  else [easId]
+
+theorem bundleAcr_all (b : Bundle) (easId x : String) (hc : b.coordinatedAcr = true)
+    (hm : b.members.contains easId = true) (hx : x ∈ b.members) : x ∈ bundleAcr b easId := by
+  unfold bundleAcr
+  rw [hc, hm]
+  simpa using hx
+
+/-- What the failure of one ACR of a bundle cancels: all of them, or only that one. -/
+@[req "REQ-23558-8.2.10-003"]
+def bundleOnFailure (b : Bundle) (ids : List AcrId) (failed : AcrId) : List AcrStep :=
+  (if b.cancelAllOnFailure then ids else [failed]).map .fail
+
+theorem Acr.run_fails_ongoing (s : Acr) (ids : List AcrId) (x : AcrId)
+    (h : x ∈ (s.run (ids.map .fail)).ongoing) : x ∈ s.ongoing ∧ x ∉ ids := by
+  induction ids generalizing s with
+  | nil => exact ⟨h, List.not_mem_nil⟩
+  | cons a l ih =>
+    have := ih (s.step (.fail a)) h
+    obtain ⟨h1, h2⟩ := this
+    have h3 := List.mem_filter.mp h1
+    refine ⟨h3.1, ?_⟩
+    rw [List.mem_cons]
+    rintro (rfl | hl)
+    · simp at h3
+    · exact h2 hl
+
+/-- When the bundle asks for it, no ACR of the bundle stays ongoing after one failed. -/
+theorem bundleOnFailure_all (s : Acr) (b : Bundle) (ids : List AcrId) (failed x : AcrId)
+    (hc : b.cancelAllOnFailure = true) (hx : x ∈ ids) :
+    x ∉ (s.run (bundleOnFailure b ids failed)).ongoing := by
+  intro h
+  unfold bundleOnFailure at h
+  rw [hc] at h
+  exact (s.run_fails_ongoing ids x h).2 hx
 
 /-! ## Unused contexts and changes during planning (clauses 8.8.1.3 and 8.8.1.4) -/
 
@@ -474,41 +490,22 @@ structure PlanningInput where
   core : List CoreCapability := eesCapabilities
   deriving Repr, DecidableEq
 
-@[req "REQ-23558-8.8.1.2-001" "REQ-23558-8.8.1.2-002" "REQ-23558-8.8.1.2-003"]
+@[req "REQ-23558-8.8.1.2-001" "REQ-23558-8.8.1.2-002"]
 def planningTargets (p : PlanningInput) (eess : List EesProfile) : List EesProfile :=
   eess.filter fun e => (p.preferredEcsps.isEmpty || p.preferredEcsps.contains e.ecsp) &&
     p.acKpiMs.all fun m => e.responseMs.all (· ≤ m)
 
-/-! ## Capabilities for continuity (clauses 4.6, 5.2.11 and 8.8.1.1) -/
-
-/-- What an EAS may use from its EES for continuity. -/
-inductive ContinuityCapability where
-  | subscribeEvents
-  | discoverTargetEas
-  | relocate
-  deriving Repr, DecidableEq
-
-@[req "REQ-23558-8.8.1.1-002" "REQ-23558-8.8.1.1-003" "REQ-23558-8.8.1.1-004"
-  "REQ-23558-8.8.1.1-005"]
-def easContinuityCapabilities : List ContinuityCapability :=
-  [.subscribeEvents, .discoverTargetEas, .relocate]
+/-! ## Traffic influence and fallback to a CAS (clauses 4.6 and 8.8.1.1) -/
 
 /-- On the 5GC the EES or EAS, acting as AF, may use AF traffic influence. -/
 @[req "REQ-23558-8.8.1.1-006"]
 def mayInfluenceTraffic (core : CoreKind) : Bool := core == .fiveGc
 
-/-- The kinds of application server that hold a context. -/
+
 inductive ServerKind where
   | eas
   | cas
   deriving Repr, DecidableEq
-
-/-- The relocations that the architecture supports: between EASs, from an EAS to a CAS and from
-a CAS to an EAS. -/
-@[req "REQ-23558-5.2.11.2-001" "REQ-23558-5.2.11.2-002" "REQ-23558-5.2.11.2-003"]
-def relocationSupported : ServerKind → ServerKind → Bool
-  | .cas, .cas => false
-  | _, _ => true
 
 /-- When no suitable EAS can serve the UE, the service session may move to a CAS. -/
 @[req "REQ-23558-4.6-001"]
@@ -549,20 +546,18 @@ def casSession (connected : Bool) : List AcrAction :=
 def toCasFlow (applicable : Bool) (sEas cas : String) : List AcrAction :=
   trafficInfluence applicable cas ++ [.notifyActStart sEas, .transferContext cas]
 
-/-- With a CAS as target the S-EAS may decide after ACR monitoring events or on its own, the
-S-EES may manage the ACR for it, or the S-EAS may perform the ACT directly (outside the
-specification). -/
+/-- With a CAS as target the S-EAS may decide after ACR monitoring events or on its own, or
+the S-EES may manage the ACR when the S-EAS asks for it. -/
 inductive ToCasDriver where
   | sEasDecides
   | eelManaged
-  | directAct
   deriving Repr, DecidableEq
 
-@[req "REQ-23558-8.8.2A.4-001" "REQ-23558-8.8.2A.5-001" "REQ-23558-8.8.2A.5-003"]
-def toCasDriver (eelRequested local_ monitoringEvent : Bool) : ToCasDriver :=
-  if eelRequested then .eelManaged
-  else if local_ || monitoringEvent then .sEasDecides
-  else .directAct
+@[req "REQ-23558-8.8.2A.4-001" "REQ-23558-8.8.2A.5-001"]
+def toCasDriver (eelRequested local_ monitoringEvent : Bool) : Option ToCasDriver :=
+  if eelRequested then some .eelManaged
+  else if local_ || monitoringEvent then some .sEasDecides
+  else none
 
 /-- To come back from a CAS, the EEC may obtain an AF specific or Edge UE ID from the S-EES,
 which the CAS uses for EAS discovery, and may subscribe to notifications through SEAL for when
@@ -584,11 +579,6 @@ then the T-EAS; it detects the need from monitoring events or on its own. -/
 def fromCasTarget (lastSEes : Option String) (selectTEes : String → Option String)
     (events : List AcrTrigger) : Option String :=
   if events.any (detects .cas) then lastSEes.bind selectTEes else none
-
-/-- The CAS then acts as an S-EAS and may give the UE ID so that the S-EES identifies the UE. -/
-@[req "REQ-23558-8.8.2A.6-005"]
-def casDiscoveryRequest (cas : String) (ueId : Option String) : DiscoveryRequest :=
-  { requestor := ueId.getD cas }
 
 /-- Because an EAS may have a restricted service area, a UE that leaves the edge coverage uses
 the CAS; the source EES transfers the context to the CAS through the CES over ECI-4, and later

@@ -33,9 +33,15 @@ structure TEasDiscovery where
 
 /-- The S-EAS uses the procedure when it transfers the context itself, and the S-EES when it
 decides to execute the ACR; a prediction expiration time may be included. -/
-@[req "REQ-23558-8.8.3.2-001" "REQ-23558-8.8.3.2-002"]
+@[req "REQ-23558-8.8.3.2-001" "REQ-23558-8.8.3.2-002" "REQ-23558-8.8.1.1-004"]
 def tEasDiscovery (requester easId : String) (predictionExpiry : Option Nat) : TEasDiscovery :=
   { requester, easId, predictionExpiry }
+
+/-- A CAS acts as an S-EAS in the discovery and may give the UE ID, so that the S-EES can
+identify the UE. -/
+@[req "REQ-23558-8.8.2A.6-005"]
+def casDiscovery (cas easId : String) (ueId : Option String) : TEasDiscovery :=
+  { requester := cas, easId, ueId }
 
 /-- The EAS may ask for the EASs that serve an application group with its EASID, in order to
 synchronize content with them: the UEs of a group in different EDNs may use several common
@@ -64,21 +70,9 @@ def forwardedFilter (fromEec fromSEas : TEasDiscovery) : TEasDiscovery :=
     expectedKpiMs := fromSEas.expectedKpiMs.or fromEec.expectedKpiMs
     minimumKpiMs := fromSEas.minimumKpiMs.or fromEec.minimumKpiMs }
 
-/-- Which figures are used to evaluate a KPI. -/
-inductive KpiBasis where
-  | statistics
-  | prediction
-  deriving Repr, DecidableEq
-
-/-- The S-EES and the T-EES choose statistics or predictions from the situation of the
-discovery: predictions when the relocation is for a later time. -/
-@[req "REQ-23558-8.8.3.2-006" "REQ-23558-8.8.3.2-011"]
-def kpiBasis (predictionExpiry : Option Nat) : KpiBasis :=
-  if predictionExpiry.isSome then .prediction else .statistics
-
 /-- The EESs may collect the edge load performance to keep the T-EASs that satisfy the
 expected or minimum KPIs of the AC. -/
-@[req "REQ-23558-8.8.3.2-005" "REQ-23558-8.8.3.2-010" "REQ-23558-5.2.8.2-002"]
+@[req "REQ-23558-8.8.3.2-005" "REQ-23558-8.8.3.2-010"]
 def kpiCandidates (measuredMs : EasKey → Option Nat) (d : TEasDiscovery)
     (l : List EasProfile) : List EasProfile :=
   l.filter (meetsKpi measuredMs (d.minimumKpiMs.or d.expectedKpiMs))
@@ -113,7 +107,9 @@ structure RetrieveEesRequest where
   predictionExpiry : Option Nat := none
   deriving Repr, DecidableEq
 
-/-- The provisioning request that the retrieval amounts to. -/
+/-- The provisioning request that the retrieval amounts to. The latest time at which the UE may
+reach the predicted location becomes the horizon within which an EAS must be instantiable. -/
+@[req "REQ-23558-8.8.4.6-001"]
 def RetrieveEesRequest.asProvisioning (r : RetrieveEesRequest) : ProvisioningRequest :=
   { eecId := r.sEesId, location := r.location, continuitySupport := r.continuitySupport,
     predictionExpiry := r.predictionExpiry, acProfiles := [{ acId := "", easIds := r.easIds }] }
@@ -174,10 +170,12 @@ structure AcrRequest where
 /-- The request may carry the predicted location or expected area, so that the EES detects in
 the clean-up phase whether the UE got there, and the simultaneous connectivity information of
 the AC profile. -/
-@[req "REQ-23558-8.8.3.4-001" "REQ-23558-8.8.3.4-002"]
+@[req "REQ-23558-8.8.3.4-001" "REQ-23558-8.8.3.4-002" "REQ-23558-8.8.4.4-001"
+  "REQ-23558-8.8.4.4-002"]
 def acrRequest (id : AcrId) (predicted : Option Location) (area : Option GeoArea)
-    (acConnectivity : Option Bool) : AcrRequest :=
-  { id, predicted, expectedArea := area, simultaneousConnectivity := acConnectivity }
+    (acConnectivity : Option Bool) (predictionExpiry : Option Nat) : AcrRequest :=
+  { id, predicted, expectedArea := area, simultaneousConnectivity := acConnectivity,
+    predictionExpiry }
 
 /-- What the EES does on the request. -/
 inductive LaunchAction where
@@ -236,13 +234,6 @@ theorem launch_start_subscribed (a : Bool) (s : String → Bool) (r : AcrRequest
       · simp at h
   · split at h <;> simp at h
 
-/-- The estimated latest time at which the UE may reach the predicted location or service area
-travels with the ACR, retrieval and parameter requests. -/
-@[req "REQ-23558-8.8.4.4-001" "REQ-23558-8.8.4.4-002" "REQ-23558-8.8.4.6-001"
-  "REQ-23558-8.8.4.24-001"]
-def predictionTimes (a : AcrRequest) (r : RetrieveEesRequest) (now : Nat) : Bool :=
-  a.predictionExpiry.all (now ≤ ·) && r.predictionExpiry.all (now ≤ ·)
-
 /-- For a direct bundle, the T-EES may use the T-EASs of the bundle that it received. -/
 @[req "REQ-23558-8.8.3.4-007"]
 def directBundleTargets (b : Bundle) (received : List String) (own : String) : List String :=
@@ -274,16 +265,18 @@ def acrInfoRefreshDue (sent : Nat) (expiry : Option Nat) : Bool :=
 @[req "REQ-23558-8.8.3.5.2-004"]
 def currentAcrInfoSubs (now : Nat) (s : AcrInfoSubs) : AcrInfoSubs := Subs.current now s
 
-/-- An ACR information notification: the ACID whose relocation is complete and whether it
-succeeded. -/
+/-- An ACR information notification: the ACID whose relocation is complete, whether it
+succeeded and the selected T-EES. -/
 structure AcrInfoNotification where
   acId : String
   success : Bool
+  tEes : Option String := none
   selected : List AcrScenario := []
   deriving Repr, DecidableEq
 
-/-- The notifications of a completed ACR go to the current subscribers that serve that AC. -/
-@[req "REQ-23558-8.8.3.5.3-001" "REQ-23558-5.2.7.2-006"]
+/-- The notifications of a completed ACR, with the ACID and the selected T-EES, go to the
+current subscribers that serve that AC. -/
+@[req "REQ-23558-8.8.3.5.3-001" "REQ-23558-5.2.7.2-006" "REQ-23558-8.8.2.4-010"]
 def notifyAcrComplete (now : Nat) (s : AcrInfoSubs) (n : AcrInfoNotification) :
     List (Target × AcrInfoNotification) :=
   (currentAcrInfoSubs now s).filterMap fun e =>
@@ -314,9 +307,8 @@ structure EelManagedRequest where
   sharedStorageAgreement : Bool
   deriving Repr, DecidableEq
 
-/-- The S-EAS may initiate the request on various triggers and may give the address of the
-application context. -/
-@[req "REQ-23558-8.8.3.6.2.2-001" "REQ-23558-8.8.3.6.2.2-002"]
+/-- The S-EAS may give the address of the application context. -/
+@[req "REQ-23558-8.8.3.6.2.2-002"]
 def eelManagedRequest (id : AcrId) (address : Option String) (agreement : Bool) :
     EelManagedRequest :=
   { id, contextAddress := address, sharedStorageAgreement := agreement }
@@ -429,7 +421,7 @@ structure AcrParameters where
 
 /-- The parameters are provided at the beginning of the ACR execution and may be updated during
 an ongoing ACR. -/
-@[req "REQ-23558-8.8.3.9-001" "REQ-23558-8.8.3.9-002"]
+@[req "REQ-23558-8.8.3.9-001" "REQ-23558-8.8.3.9-002" "REQ-23558-8.8.4.24-001"]
 def setParameters (s : FiveGLean.TS29122.Procs.Store AcrParameters) (acr : String)
     (p : AcrParameters) : FiveGLean.TS29122.Procs.Store AcrParameters :=
   s.put acr p

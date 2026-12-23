@@ -172,10 +172,6 @@ theorem eci3_4_many (links : List Link) (a b : String) :
 theorem cloud2_many (links : List Link) (a b : String) :
     mayConnect links ⟨.cloud2, a, b⟩ = true := mayConnect_many _ _ rfl
 
-/-- EDGE-9 may link EESs of the same EDN or of different ones. -/
-@[req "REQ-23558-6.5.10-001"]
-def edge9Allowed (_firstEdn _secondEdn : String) : Bool := true
-
 /-- A CAS outside the EDN, in a cloud DN, may interact with the entities of the layer, with the
 CES in particular, for example for service continuity. -/
 @[req "REQ-23558-6.2-002" "REQ-23558-6.2-003" "REQ-23558-6.9.1-001"]
@@ -183,10 +179,6 @@ def casPeers : List Entity :=
   [RefPoint.eci1, .eci2, .cloud1].map fun p => p.ends.2
 
 example : casPeers = [.ees, .ecs, .ces] := by decide
-
-/-- The CES exposes capabilities that the CAS uses. -/
-@[req "REQ-23558-6.8.1-001"]
-def cesExposes : Entity × Entity := RefPoint.cloud1.ends
 
 /-- How two entities interact in a representation of the architecture. -/
 inductive Interface where
@@ -285,7 +277,7 @@ structure Peer where
 /-- A protected session exists only when both sides authenticate and are authorized, whether
 they are a client and a server or two servers, and whether or not they are in the trust domain
 of the 3GPP system. -/
-@[req "REQ-23558-5.2.6.2-006" "REQ-23558-5.2.6.2-003" "REQ-23558-5.2.6.2-004"]
+@[req "REQ-23558-5.2.6.2-006" "REQ-23558-5.2.6.2-004"]
 def establish (p : SecurityPolicy) (a b : Peer) (_sameTrustDomain : Bool) : Bool :=
   p.accepts a.credential && a.authorized && p.accepts b.credential && b.authorized
 

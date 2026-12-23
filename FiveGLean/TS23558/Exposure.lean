@@ -86,8 +86,7 @@ inductive Northbound where
 
 /-- The EAS may access the core network directly, or through the EES, which then acts as the
 API exposing function and calls the northbound API provider or a core network entity. -/
-@[req "REQ-23558-8.7.2-001" "REQ-23558-8.7.3-001" "REQ-23558-8.7.3-002"
-  "REQ-23558-8.7.3-003"]
+@[req "REQ-23558-8.7.2-001" "REQ-23558-8.7.3-001" "REQ-23558-8.7.3-003"]
 def serveCapability (path : ExposurePath) (preferPcf : Bool) : List Northbound :=
   match path with
   | .direct => []
@@ -102,28 +101,18 @@ def exposedByEes (supported : List CoreCapability) : List CoreCapability :=
 theorem exposedByEes_usable (s : List CoreCapability) (c : CoreCapability)
     (h : c ∈ exposedByEes s) : mayUse .ees c = true := (List.mem_filter.mp h).2
 
-/-- The capabilities that are exposed to the EASs and also to the EECs. -/
-inductive ExposedTo where
-  | eas
-  | eec
-  deriving Repr, DecidableEq
-
-@[req "REQ-23558-8.6.1-001"]
-def capabilityConsumers : List ExposedTo := [.eas, .eec]
-
-/-- The capabilities of the EES itself are exposed to EASs, and those of an EAS to other
-EASs. -/
-inductive CapabilityOwner where
-  | core
-  | ees
-  | eas
-  deriving Repr, DecidableEq
-
+/-- The capabilities that an EAS can use: those of the EES, and those that the other EASs
+expose (pairs of EAS and capability). -/
 @[req "REQ-23558-5.2.5.2-002" "REQ-23558-5.2.5.2-003"]
-def visibleToEas (owner : CapabilityOwner) (ownerId consumer : String) : Bool :=
-  match owner with
-  | .eas => ownerId != consumer
-  | _ => true
+def capabilitiesFor (consumer : String) (ees : List String) (eas : List (String × String)) :
+    List String :=
+  ees ++ (eas.filter (·.1 != consumer)).map (·.2)
+
+/-- What another EAS exposes is visible. -/
+theorem capabilitiesFor_other (c : String) (ees : List String) (eas : List (String × String))
+    (o cap : String) (h : (o, cap) ∈ eas) (hne : o ≠ c) : cap ∈ capabilitiesFor c ees eas :=
+  List.mem_append_right _
+    (List.mem_map.mpr ⟨(o, cap), List.mem_filter.mpr ⟨h, by simpa using hne⟩, rfl⟩)
 
 /-! ## UE location (clause 8.6.2) -/
 
@@ -229,10 +218,11 @@ def subscribeLocation (s : LocationSubs) (id : String) (eas : String) (address :
   else some (Subs.subscribe s id { subscriber := eas, target := .url address, filter := sub }
     expiry)
 
-/-- The EES may also use UE mobility analytics of the NWDAF for the subscription. -/
+/-- For its own subscription in the core network the EES may also subscribe to the UE mobility
+analytics of the NWDAF, for each UE of the subscription. -/
 @[req "REQ-23558-8.6.2.2.3.2-003" "REQ-23558-8.6.2.2.3.4-003"]
-def usesMobilityAnalytics (predictionWanted analyticsAvailable : Bool) : Bool :=
-  predictionWanted && analyticsAvailable
+def mobilityAnalytics (available : Bool) (sub : LocationSubscription) : List String :=
+  if available then sub.ueIds else []
 
 /-- An authorized update changes the granularity, the QoS and the expiration time, and the EES
 updates its own subscription in the core network. -/
@@ -276,15 +266,14 @@ def AcInfoFilter.selects (f : AcInfoFilter) (i : AcInfo) : Bool :=
 /-- AC information subscriptions of an EES. -/
 abbrev AcInfoSubs := Subs AcInfoFilter
 
-/-- A subscription carries the Notification Target Address of the EAS. -/
-@[req "REQ-23558-8.6.4.3.2-001"]
+/-- A subscription to AC information. -/
 def subscribeAcInfo (s : AcInfoSubs) (id eas address : String) (f : AcInfoFilter)
     (expiry : Option Nat) : AcInfoSubs :=
   (Subs.subscribe s id { subscriber := eas, target := .url address, filter := f } expiry).1
 
-/-- The EES notifies the matching AC information, for example so that the EAS can push a
-notification to the AC. -/
-@[req "REQ-23558-8.6.4.1-001" "REQ-23558-5.2.7.2-004"]
+/-- The EES notifies the matching AC information at the Notification Target Address of the
+EAS. -/
+@[req "REQ-23558-8.6.4.3.2-001" "REQ-23558-5.2.7.2-004"]
 def notifyAcInfo (now : Nat) (s : AcInfoSubs) (infos : List AcInfo) :
     List (Target × List AcInfo) :=
   (Subs.current now s).map fun e => (e.2.value.target, infos.filter e.2.value.filter.selects)
@@ -403,7 +392,7 @@ structure QosRequest where
   deriving Repr, DecidableEq
 
 /-- The EAS gives the UE, the DNN and the S-NSSAI of the data session. -/
-@[req "REQ-23558-8.6.6.2.2-002" "REQ-23558-8.6.6.3.2-001"]
+@[req "REQ-23558-8.6.6.2.2-002"]
 def QosRequest.wellFormed (r : QosRequest) : Bool :=
   !r.ue.isEmpty && !r.dnn.isEmpty && !r.snssai.isEmpty && !r.qosReferences.isEmpty
 
@@ -471,6 +460,23 @@ def updateSession (s : QosSessions) (contextId : String) (qos : String)
     (events : List String) : Option QosSessions :=
   (s.get contextId).map fun old =>
     s.put contextId { old with qos, request := { old.request with events } }
+
+/-- The event notifications of a session go to the Notification Target Address of the EAS, and
+only for events that it subscribed to. -/
+@[req "REQ-23558-8.6.6.3.2-001"]
+def sessionNotification (s : QosSessions) (contextId event : String) :
+    Option (String × String) :=
+  (s.get contextId).bind fun x =>
+    if x.request.events.contains event then some (x.request.notifyAddress, event) else none
+
+theorem sessionNotification_subscribed (s : QosSessions) (c e : String) (n : String × String)
+    (h : sessionNotification s c e = some n) :
+    ∃ x, s.get c = some x ∧ e ∈ x.request.events ∧ n = (x.request.notifyAddress, e) := by
+  obtain ⟨x, hx, h⟩ := Option.bind_eq_some_iff.mp h
+  split at h
+  · rename_i he
+    exact ⟨x, hx, List.contains_iff_mem.mp he, (Option.some.inj h).symm⟩
+  · cases h
 
 /-- A revocation names the context. -/
 @[req "REQ-23558-8.6.6.2.4-001"]

@@ -161,15 +161,17 @@ structure EasInfoRequest where
   appGroupId : Option String := none
   deriving Repr, DecidableEq
 
-/-- The request of an EEC that selected an EAS: the scenarios, the EAS, the bundle
-information, the DNAIs and area of the EAS. -/
+/-- The request of an EEC that selected an EAS: the scenarios (also per EAS of a bundle), the
+EAS, the AC profile, the continuity support, the associated EESs, DNAIs and area of the EAS. -/
 @[req "REQ-23558-8.15.2.2-001" "REQ-23558-8.15.2.2-002" "REQ-23558-8.15.2.2-003"
   "REQ-23558-8.15.2.2-004"]
 def selectionRequest (eecId acId credential : String) (eas : EasKey)
-    (selected : List AcrScenario) (profile : Option AcProfile) (dnais : List String)
-    (area : Option ServiceArea) : EasInfoRequest :=
+    (selected : List AcrScenario) (bundle : List (String × List AcrScenario))
+    (profile : Option AcProfile) (continuity : Bool) (assoc : List (String × List String))
+    (dnais : List String) (area : Option ServiceArea) : EasInfoRequest :=
   { eecId, acId, credentials := some credential, easId := some eas.easId,
-    easEndpoint := some eas.endpoint, selected, acProfile := profile, dnais, area }
+    easEndpoint := some eas.endpoint, selected, bundleSelected := bundle, acProfile := profile,
+    continuitySupport := continuity, associatedEes := assoc, dnais, area }
 
 /-- When the EEC determines the associated EESs of a direct bundle, the request lists them with
 the EASIDs, and the EAS to instantiate may be announced by its EASID alone. -/
@@ -189,8 +191,7 @@ inductive EasInfoResponse where
 
 /-- The scenarios to use: those that the EEC selected if the EES allows the EEC to select, and
 otherwise those that the EES selects from the common ones. -/
-@[req "REQ-23558-8.15.1-002" "REQ-23558-8.15.1-006" "REQ-23558-8.15.2.2-009"
-  "REQ-23558-8.15.2.2-007"]
+@[req "REQ-23558-8.15.1-002" "REQ-23558-8.15.2.2-009" "REQ-23558-8.15.2.2-007"]
 def chooseScenarios (eecMaySelect : Bool) (selected common : List AcrScenario) :
     Option (List AcrScenario) :=
   let chosen := if selected.isEmpty then common else selected
@@ -215,7 +216,7 @@ theorem chooseScenarios_common (m : Bool) (s c r : List AcrScenario)
 
 /-- The EES records the selected scenarios in the session context of the EEC context and
 returns them; without an EEC context it answers with a failure. -/
-@[req "REQ-23558-8.15.2.2-010" "REQ-23558-8.15.2.2-016"]
+@[req "REQ-23558-8.15.2.2-010" "REQ-23558-8.15.2.2-016" "REQ-23558-8.15.1-006"]
 def provisionEasInfo (context : Option EecContext) (acId : String) (eas : EasKey)
     (chosen : Option (List AcrScenario)) : Option EecContext × EasInfoResponse :=
   match context, chosen with

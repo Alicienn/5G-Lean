@@ -270,6 +270,90 @@ theorem discover_suppressed (policy : DiscoveryPolicy) (now : Nat) (s : Discover
     | (cases h; rfl)
     | (simp at h)
 
+/-- Soundness of the whole answer. A returned EAS is registered and alive, passes every filter,
+is covered by an authorization of the requestor, supports a common ACR scenario when
+continuity is required, and serves the UE. -/
+theorem discover_sound (policy : DiscoveryPolicy) (now : Nat) (s : DiscoveryServer)
+    (r : DiscoveryRequest) (l : List EasProfile) (a b : List Instantiable) (t : Option Nat)
+    (h : discover policy now s r = .success l a b t) (p : EasProfile) (hp : p ∈ l) :
+    p ∈ EasRegistry.alive now s.eass ∧ matchesFilter r.filter p = true ∧
+      (∃ c ∈ policy.grants r.requestor, c.covers p = true) ∧
+      (r.continuityRequired = true → discoveryScenarios r s.scenarios p ≠ []) ∧
+      servesUe r.location r.predicted p = true := by
+  have hc := discover_candidates policy now s r l a b t h p hp
+  obtain ⟨hf, hs⟩ := List.mem_filter.mp hc
+  obtain ⟨halive, hcond⟩ := List.mem_filter.mp hf
+  simp only [Bool.and_eq_true, List.any_eq_true] at hcond
+  refine ⟨halive, hcond.1.1, hcond.1.2, ?_, hs⟩
+  intro hr hempty
+  have := hcond.2
+  simp [continuityOk, hr, hempty] at this
+
+/-- Nothing is returned to a requestor without a valid credential, and nothing to an
+unregistered EEC when the policy requires the registration. -/
+theorem discover_authorized (policy : DiscoveryPolicy) (now : Nat) (s : DiscoveryServer)
+    (r : DiscoveryRequest) (l : List EasProfile) (a b : List Instantiable) (t : Option Nat)
+    (h : discover policy now s r = .success l a b t) :
+    (∃ c, r.credentials = some c ∧ policy.validCredential c = true) ∧
+      (policy.requireRegistration = true → r.requestor ∈ s.registeredEecs) := by
+  unfold discover at h
+  split at h
+  · cases h
+  · rename_i hc
+    split at h
+    · cases h
+    · rename_i hr
+      simp only [Bool.not_eq_true', Bool.not_eq_false] at hc
+      refine ⟨?_, fun hq => ?_⟩
+      · cases hcr : r.credentials with
+        | none => rw [hcr] at hc; cases hc
+        | some c => exact ⟨c, rfl, by rw [hcr] at hc; simpa using hc⟩
+      · simp only [hq, Bool.true_and, Bool.not_eq_true', Bool.not_eq_false,
+          List.contains_iff_mem] at hr
+        exact hr
+
+/-- Completeness: an authorized request without selection gets every registered EAS that is
+alive, matches, is authorized, supports the continuity and serves the UE. -/
+theorem discover_complete (policy : DiscoveryPolicy) (now : Nat) (s : DiscoveryServer)
+    (r : DiscoveryRequest) (p : EasProfile)
+    (hcred : r.credentials.any policy.validCredential = true)
+    (hreg : policy.requireRegistration = true → r.requestor ∈ s.registeredEecs)
+    (hsel : r.selectionRequested = false)
+    (halive : p ∈ EasRegistry.alive now s.eass) (hm : matchesFilter r.filter p = true)
+    (ha : ∃ c ∈ policy.grants r.requestor, c.covers p = true)
+    (hcont : r.continuityRequired = true → discoveryScenarios r s.scenarios p ≠ [])
+    (hserve : servesUe r.location r.predicted p = true) :
+    ∃ l, discover policy now s r = .success l [] [] policy.lifetime ∧ p ∈ l := by
+  have hok : continuityOk r s.scenarios p = true := by
+    unfold continuityOk
+    cases hr : r.continuityRequired with
+    | false => rfl
+    | true =>
+      cases hd : discoveryScenarios r s.scenarios p with
+      | nil => exact absurd hd (hcont hr)
+      | cons _ _ => rfl
+  have hcand : p ∈ candidates policy now s r := by
+    refine List.mem_filter.mpr ⟨List.mem_filter.mpr ⟨halive, ?_⟩, hserve⟩
+    simp only [Bool.and_eq_true, List.any_eq_true]
+    exact ⟨⟨hm, ha⟩, hok⟩
+  have hfound : applySelection r.selectionRequested (candidates policy now s r) =
+      candidates policy now s r := by simp [applySelection, hsel]
+  have hreg' : (policy.requireRegistration && !s.registeredEecs.contains r.requestor) = false := by
+    cases hq : policy.requireRegistration with
+    | false => rfl
+    | true =>
+      have h1 : s.registeredEecs.contains r.requestor = true :=
+        List.contains_iff_mem.mpr (hreg hq)
+      rw [h1]
+      rfl
+  have hne : (candidates policy now s r).isEmpty = false := by
+    cases h : candidates policy now s r with
+    | nil => rw [h] at hcand; cases hcand
+    | cons _ _ => rfl
+  refine ⟨candidates policy now s r, ?_, hcand⟩
+  simp only [discover, hcred, Bool.not_true, Bool.false_eq_true, ite_false, hreg', hfound, hne,
+    Bool.not_false, ite_true]
+
 /-- The EES triggers the instantiation only when the EEC did not suppress it. -/
 @[req "REQ-23558-8.5.2.2-012" "REQ-23558-8.5.2.2-013" "REQ-23558-8.5.2.2-016"]
 def triggersInstantiation (policy : DiscoveryPolicy) (r : DiscoveryRequest)
@@ -294,7 +378,7 @@ def groupCandidates (common : List String) (l : List EasProfile) : List EasProfi
 
 /-- The EES may already know the common EAS of an application group; a newly selected one is
 announced to the other EESs when there is no ECS-ER. -/
-@[req "REQ-23558-8.5.2.2-008" "REQ-23558-8.5.2.2-009"]
+@[req "REQ-23558-8.5.2.2-008" "REQ-23558-8.5.2.2-009" "REQ-23558-E.2.2-003"]
 def commonEas (stored : Option EasKey) (selected : EasKey) (ecsEr : Bool)
     (others : List String) : EasKey × List (String × EasKey) :=
   match stored with
@@ -362,32 +446,7 @@ the EASs that also serve the predicted location. -/
 def overlapping (next : Location) (discovered : List EasProfile) : List EasProfile :=
   discovered.filter (·.serves next)
 
-/-- The EEC, the EAS, the EES or the CAS may initiate a discovery. -/
-inductive Initiator where
-  | eec
-  | eas
-  | ees
-  | cas
-  deriving Repr, DecidableEq
-
-/-- The conditions that start a discovery. -/
-inductive DiscoveryCause where
-  | ueCondition
-  | relocation
-  | other
-  deriving Repr, DecidableEq
-
-/-- The EEC initiates on conditions at the UE; the EAS, EES and CAS on their own triggers, such
-as a relocation. -/
-@[req "REQ-23558-8.5.1-005" "REQ-23558-8.5.1-006" "REQ-23558-8.5.1-001"]
-def mayDiscover : Initiator → DiscoveryCause → Bool
-  | .eec, _ => true
-  | _, .relocation => true
-  | _, .other => true
-  | _, .ueCondition => false
-
-/-- After the selection of an EAS the EEC may subscribe to the ACR events at the EES of that
-EAS, and use the EDN configuration information to connect to it. -/
+/-- A connection to a selected EAS, which may use the EDN configuration information. -/
 structure Connection where
   eas : EasKey
   eesId : String
@@ -395,7 +454,7 @@ structure Connection where
   acrSubscription : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-23558-8.5.1-003" "REQ-23558-8.5.1-004"]
+@[req "REQ-23558-8.5.1-004"]
 def connect (eas : EasKey) (eesId : String) (edn : Option SessionInfo) (wantsAcrEvents : Bool) :
     Connection :=
   { eas, eesId, dnn := edn.map (·.dnn), acrSubscription := wantsAcrEvents }
@@ -424,8 +483,7 @@ abbrev DiscoverySubs := Subs DiscoverySubscription
 
 /-- The subscription of an EEC: the identifier, the event, the filters and where to notify; the
 EES answers with the identifier and may give an expiration time. -/
-@[req "REQ-23558-8.5.2.3.2-001" "REQ-23558-8.5.2.3.2-002" "REQ-23558-8.5.2.3.2-005"
-  "REQ-23558-8.5.3.4-001"]
+@[req "REQ-23558-8.5.2.3.2-001" "REQ-23558-8.5.2.3.2-002" "REQ-23558-8.5.2.3.2-005"]
 def subscribeDiscovery (s : DiscoverySubs) (id : String) (target : Target)
     (sub : DiscoverySubscription) (expiry : Option Nat) :
     DiscoverySubs × String × Option Nat :=
@@ -495,9 +553,9 @@ structure DiscoveryNotification where
   instantiable : List Instantiable := []
   deriving Repr, DecidableEq
 
-/-- The notifications to the current subscribers; an EAS outside whose service area the UE is
-is not in the list. -/
-@[req "REQ-23558-8.5.2.3.3-004" "REQ-23558-5.2.7.2-001" "REQ-23558-5.2.7.2-002"]
+/-- The notifications to the current subscribers, at their Notification Target Address; an EAS
+outside whose service area the UE is is not in the list. -/
+@[req "REQ-23558-8.5.3.4-001" "REQ-23558-8.5.2.3.3-004" "REQ-23558-5.2.7.2-001" "REQ-23558-5.2.7.2-002"]
 def notifyDiscovery (policy : DiscoveryPolicy) (now : Nat) (s : DiscoveryServer)
     (subs : DiscoverySubs) : List DiscoveryNotification :=
   (currentDiscoverySubs now subs).map fun e =>

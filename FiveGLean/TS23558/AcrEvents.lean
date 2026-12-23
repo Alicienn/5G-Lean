@@ -85,22 +85,38 @@ def raised (s : AcrEventSubscription) (d : Detection) : List AcrEvent :=
     | .actStartStop => d.actNeeded
     | .acrSelection => d.selectionMade
 
-/-- Only subscribed events are raised. -/
+/-- An EAS that subscribed to service continuity events receives the notifications of those
+events only. -/
+@[req "REQ-23558-8.8.1.1-003"]
 theorem raised_subscribed (s : AcrEventSubscription) (d : Detection) (e : AcrEvent)
     (h : e ∈ raised s d) : e ∈ s.events := (List.mem_filter.mp h).1
 
-/-- What the EES does for an ACR facilitation: it decides the ACR, discovers the target,
-influences the traffic towards it and tells the source EAS. -/
+/-- What the EES does for an ACR facilitation. -/
 inductive FacilitationStep where
-  | decideAcr
-  | discoverTarget
-  | influenceTraffic
-  | notifySource
+  | influenceTraffic (tEas : String)
+  | notifySource (sEas tEas : String)
   deriving Repr, DecidableEq
 
+/-- For ACR facilitation the EES makes the decision, discovers the T-EAS, influences the
+traffic towards the selected one and tells the S-EAS which it selected. Without a T-EAS there
+is no relocation. -/
 @[req "REQ-23558-8.6.3.2.2-006"]
-def facilitationSteps : List FacilitationStep :=
-  [.decideAcr, .discoverTarget, .influenceTraffic, .notifySource]
+def facilitate (needed : Bool) (discovered : List String) (sEas : String) :
+    List FacilitationStep :=
+  match needed, discovered with
+  | true, t :: _ => [.influenceTraffic t, .notifySource sEas t]
+  | _, _ => []
+
+/-- The S-EAS is only told of a target that was discovered. -/
+theorem facilitate_discovered (b : Bool) (l : List String) (s x t : String)
+    (h : FacilitationStep.notifySource x t ∈ facilitate b l s) : t ∈ l ∧ x = s := by
+  unfold facilitate at h
+  split at h
+  · simp only [List.mem_cons, reduceCtorEq, FacilitationStep.notifySource.injEq,
+      List.not_mem_nil, or_false, false_or] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨List.mem_cons_self, rfl⟩
+  · simp at h
 
 /-- What the EES does towards the core network when it accepts a subscription. -/
 inductive CoreAction where
@@ -149,7 +165,6 @@ def updateCoreActions (authorized analytics : Bool) (s : AcrEventSubscription) :
   | none => []
 
 /-- The ACR events rely on the northbound API of the NEF (path events and UE mobility). -/
-@[req "REQ-23558-8.6.3.1-001"]
 def coreSource (e : AcrEvent) : List Northbound :=
   if e.aboutUe then [.nef] else []
 

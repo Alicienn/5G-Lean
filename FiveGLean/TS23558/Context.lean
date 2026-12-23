@@ -23,7 +23,9 @@ structure ServiceSession where
   scenarios : List AcrScenario := []
   deriving Repr, DecidableEq
 
-/-- An EEC context. -/
+/-- An EEC context: it may hold information about the UE that hosts the EEC, the ACs that the
+EEC serves and the list of its EDGE-1 subscriptions. -/
+@[req "REQ-23558-8.9.1-001" "REQ-23558-8.9.1-003"]
 structure EecContext where
   contextId : String
   eecId : String
@@ -51,7 +53,7 @@ def ContextStore.live (s : ContextStore) (id : String) : Option EecContext :=
 identifier, takes the EEC ID and the UE ID from the request, and sets the source EES end point
 to its own. It records the information on the UE and the ACs. -/
 @[req "REQ-23558-8.9.1.1-001" "REQ-23558-8.9.1.1-002" "REQ-23558-8.9.1.1-003"
-  "REQ-23558-8.9.1-001"]
+  "REQ-23558-8.9.1.1-007"]
 def createContext (s : ContextStore) (id eecId ueId : String) (ueInfo : Option String)
     (acs : List String) (mobility : Bool) : ContextStore :=
   { s with
@@ -67,10 +69,27 @@ theorem createContext_live (s : ContextStore) (id e u : String) (i : Option Stri
              acs := a, mobilitySupport := m } := by
   simp [createContext, ContextStore.live, Store.get_put]
 
-/-- A registration or a relocation for a UE that already has a context updates that context. -/
-@[req "REQ-23558-8.9.1.5-004" "REQ-23558-8.9.1.5-003"]
-def existingContext (s : ContextStore) (ueId : String) : Option EecContext :=
-  (s.contexts.find? fun e => e.2.ueId == ueId && !s.stale.contains e.1).map (·.2)
+/-- The live context of a UE, if there is one, with its identifier. -/
+def existingContext (s : ContextStore) (ueId : String) : Option (String × EecContext) :=
+  s.contexts.find? fun e => e.2.ueId == ueId && !s.stale.contains e.1
+
+/-- At a registration or a relocation the EES checks whether the UE identifier has a context:
+that context is then updated, and otherwise a new one is created. -/
+@[req "REQ-23558-8.9.1.5-003" "REQ-23558-8.9.1.5-004"]
+def registerContext (s : ContextStore) (id eecId ueId : String) (ueInfo : Option String)
+    (acs : List String) (mobility : Bool) : ContextStore × String :=
+  match existingContext s ueId with
+  | some (old, c) =>
+    let c' : EecContext :=
+      { c with eecId := eecId, ueInfo := ueInfo, acs := acs, mobilitySupport := mobility }
+    ({ s with contexts := s.contexts.put old c' }, old)
+  | none => (createContext s id eecId ueId ueInfo acs mobility, id)
+
+/-- A UE that has a context keeps its identifier: no second context is created. -/
+theorem registerContext_existing (s : ContextStore) (id e u : String) (i : Option String)
+    (a : List String) (m : Bool) (x : String × EecContext) (h : existingContext s u = some x) :
+    (registerContext s id e u i a m).2 = x.1 := by
+  simp [registerContext, h]
 
 /-- A registration update for the EEC updates its context. -/
 @[req "REQ-23558-8.9.1.2-001"]
@@ -107,7 +126,7 @@ theorem endSession_gone (c : EecContext) (a : String) (e : EasKey) (x : ServiceS
   simp [h1, h2] at this
 
 /-- The subscriptions of the EEC over EDGE-1 are listed in the context. -/
-@[req "REQ-23558-8.9.1.5-005" "REQ-23558-8.9.1-003"]
+@[req "REQ-23558-8.9.1.5-005"]
 def recordSubscription (c : EecContext) (id : String) : EecContext :=
   { c with edge1Subscriptions := id :: c.edge1Subscriptions }
 
@@ -151,7 +170,7 @@ theorem relocateContext_moved (p q : ContextPair) (id fresh n : String) (keep : 
     simp [ContextStore.live, Store.get_put]
 
 /-- The variant in which the target always assigns a new identifier. -/
-@[req "REQ-23558-8.9.1.1-006" "REQ-23558-8.9.1.1-007"]
+@[req "REQ-23558-8.9.1.1-006"]
 def relocateAssigning (p : ContextPair) (id fresh : String) : Option (ContextPair × String) :=
   relocateContext p id false fresh
 
@@ -166,10 +185,5 @@ decides whether to subscribe to the NEF or the NWDAF for the UE location. -/
 @[req "REQ-23558-8.2.8-001"]
 def subscribesLocation (policy easNeedsLocation : Bool) (c : EecContext) : Bool :=
   policy && easNeedsLocation && c.mobilitySupport
-
-/-- The context may also be used for other edge specific processing, such as analytics. -/
-@[req "REQ-23558-8.4.2.1-001"]
-def contextAnalytics (s : ContextStore) : List (String × Nat) :=
-  s.contexts.map fun e => (e.1, e.2.sessions.length)
 
 end FiveGLean.TS23558

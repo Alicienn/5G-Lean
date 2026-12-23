@@ -99,13 +99,16 @@ structure ProvisioningRequest where
   satelliteId : Option String := none
   deriving Repr, DecidableEq
 
-/-- The request of an EEC that has been authorized, with the ECSPs that it prefers. -/
-@[req "REQ-23558-8.3.3.2.2-001" "REQ-23558-8.3.3.2.2-002" "REQ-23558-8.3.3.3.2-001"]
+/-- The request of an EEC that has been authorized, with the ECSPs that it prefers and, for an
+application group, the expected area of the group profile. -/
+@[req "REQ-23558-8.3.3.2.2-001" "REQ-23558-8.3.3.2.2-002" "REQ-23558-8.3.3.3.2-001"
+  "REQ-23558-E.2.2-001"]
 def provisioningRequest (eecId credential : String) (ueId : Option String)
     (plmn : Option String) (location : Option Location) (acs : List AcProfile)
-    (preferred : List String) (predictionExpiry : Option Nat) : ProvisioningRequest :=
+    (preferred : List String) (predictionExpiry : Option Nat)
+    (groupArea : Option Location := none) : ProvisioningRequest :=
   { eecId, credentials := some credential, ueId, servingPlmn := plmn, location,
-    acProfiles := acs, desiredEcsps := preferred, predictionExpiry }
+    acProfiles := acs, desiredEcsps := preferred, predictionExpiry, groupArea }
 
 /-! ## What the ECS knows -/
 
@@ -215,7 +218,7 @@ abbrev GroupRepository := Store (List EesProfile)
 
 /-- The ECS takes the EES information of an application group from the ECS-ER when it is there,
 and otherwise identifies the EESs and stores them there. -/
-@[req "REQ-23558-8.3.3.2.2-008"]
+@[req "REQ-23558-8.3.3.2.2-008" "REQ-23558-E.2.2-002"]
 def eesForGroup (repo : GroupRepository) (group : String) (identified : List EesProfile) :
     GroupRepository × List EesProfile :=
   match repo.get group with
@@ -357,7 +360,7 @@ theorem selectEes_continuity (eess : List EesProfile) (e : EesProfile) (he : e �
 
 /-- The EEC gives either a Notification Target Address or, when it needs the EEC triggering
 service, the triggering request. -/
-@[req "REQ-23558-8.3.3.2.3.2-003" "REQ-23558-8.3.3.3.4-001" "REQ-23558-8.16.1-001"]
+@[req "REQ-23558-8.3.3.2.3.2-003" "REQ-23558-8.16.1-001"]
 def eecTarget (address ueId : String) (needsTriggering : Bool) : Target :=
   if needsTriggering then .trigger ueId else .url address
 
@@ -393,7 +396,8 @@ def currentProvisioningSubs (now : Nat) (s : ProvisioningSubs) : ProvisioningSub
   Subs.current now s
 
 /-- The notifications that the ECS sends when its knowledge changes: to each current subscriber,
-at its target, the new answer to its request. -/
+at its Notification Target Address, the new answer to its request. -/
+@[req "REQ-23558-8.3.3.3.4-001"]
 def notifyProvisioning (now : Nat) (answer : ProvisioningRequest → ProvisioningResponse)
     (s : ProvisioningSubs) : List (Target × ProvisioningResponse) :=
   (currentProvisioningSubs now s).map fun e =>

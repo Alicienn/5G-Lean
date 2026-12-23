@@ -8,8 +8,8 @@ import FiveGLean.TS23558.Client
 
 * roaming and federation with the ECS repository (ECS-ER, clause 8.17);
 * the EEC service through a leading and a partner ECSP (clause 8.18);
-* the announcement and storage of the common EAS of an application group (clauses 8.19, 8.20
-  and annex E);
+* the announcement and storage of the common EAS of an application group (clauses 8.19 and
+  8.20);
 * sets of equivalent edge servers (clause 10).
 -/
 
@@ -30,9 +30,15 @@ inductive EcsAccess where
 
 /-- A UE may be served by a V-ECS, or by an H-ECS through local breakout or through a home
 routed session, and it may use federation services whether or not it roams. -/
-@[req "REQ-23558-8.17.1-001" "REQ-23558-8.17.1-002" "REQ-23558-8.17.1-003"]
+@[req "REQ-23558-8.17.1-001" "REQ-23558-8.17.1-002"]
 def ecsAccessOptions (roaming : Bool) : List EcsAccess :=
   if roaming then [.visited, .homeLocalBreakout, .homeRouted] else [.homeLocalBreakout]
+
+/-- Federation services are usable both while roaming and not: in both cases some ECS serves
+the UE. -/
+@[req "REQ-23558-8.17.1-003"]
+theorem ecsAccessOptions_ne_nil (roaming : Bool) : ecsAccessOptions roaming ≠ [] := by
+  cases roaming <;> simp [ecsAccessOptions]
 
 /-- The profile that an ECS registers at the ECS-ER. -/
 structure EcsProfile where
@@ -110,9 +116,9 @@ def ecsDiscoveryRefreshDue (sent : Nat) (expiry : Option Nat) : Bool :=
 def currentEcsDiscoverySubs (now : Nat) (s : EcsDiscoverySubs) : EcsDiscoverySubs :=
   Subs.current now s
 
-/-- A notification carries the profiles of the partner ECSs asked for, with the information
-that roaming UEs need. -/
-@[req "REQ-23558-8.17.2.3.3.3-001"]
+/-- A notification goes to the Notification Target Address of the ECS and carries the profiles of
+the partner ECSs asked for, with the information that roaming UEs need. -/
+@[req "REQ-23558-8.17.2.3.3.3-001" "REQ-23558-8.17.3.10-001" "REQ-23558-8.17.3.13-001"]
 def notifyEcsDiscovery (now : Nat) (s : EcsDiscoverySubs)
     (profiles : EcsDiscoveryFilter → List EcsProfile) : List (Target × List EcsProfile) :=
   (currentEcsDiscoverySubs now s).map fun e => (e.2.value.target, profiles e.2.value.filter)
@@ -169,8 +175,9 @@ def ednInfoRefreshDue (sent : Nat) (expiry : Option Nat) : Bool :=
 @[req "REQ-23558-8.17.2.4.2.3.2-003" "REQ-23558-8.17.2.4.2.3.4-004"]
 def currentEdnInfoSubs (now : Nat) (s : EdnInfoSubs) : EdnInfoSubs := Subs.current now s
 
-/-- A notification carries the updated information and may give its lifetime. -/
-@[req "REQ-23558-8.17.2.4.2.3.3-001"]
+/-- A notification goes to the Notification Target Address of the ECS, carries the updated
+information and may give its lifetime. -/
+@[req "REQ-23558-8.17.2.4.2.3.3-001" "REQ-23558-8.17.3.19-001" "REQ-23558-8.17.3.22-001"]
 def notifyEdnInfo (now : Nat) (s : EdnInfoSubs) (eess : List EesProfile)
     (lifetime : Option Nat) : List (Target × EdnInfo) :=
   (currentEdnInfoSubs now s).map fun e =>
@@ -187,12 +194,6 @@ def updateEdnInfoSubscription (authorized : Bool) (now : Nat) (s : EdnInfoSubs) 
     (Subs.update now s id (fun old => { old with
       filter := f, target := (address.map .url).getD old.target }) expiry).map (·, expiry)
   else none
-
-/-- The subscription requests to the ECS-ER and to a partner ECS carry the Notification Target
-Address of the ECS. -/
-@[req "REQ-23558-8.17.3.10-001" "REQ-23558-8.17.3.13-001" "REQ-23558-8.17.3.19-001"
-  "REQ-23558-8.17.3.22-001"]
-def ecsTarget (address : String) : Target := .url address
 
 /-! ## Leading and partner ECSP (clause 8.18) -/
 
@@ -233,15 +234,9 @@ structure Relayed where
   deriving Repr, DecidableEq
 
 /-- EDGE-1 and EDGE-3 messages may be relayed over EDGE-9 between the leading and the partner
-EES, with the identifiers of the sender; so the AC can change EAS within a partner ECSP, to
-another one or back to the leading ECSP. -/
-@[req "REQ-23558-8.18.2.4.1-001" "REQ-23558-8.18.2.4.1-002"]
+EES, with the identifiers of the sender. -/
+@[req "REQ-23558-8.18.2.4.1-002"]
 def relay (body ecspId eesId : String) : Relayed := { body, ecspId, eesId }
-
-/-- A partner EES that may subscribe to the core network of the leading operator interacts with
-it as the events require. -/
-@[req "REQ-23558-8.18.2.4.6-001"]
-def partnerCoreAccess (policyAllows subscribed : Bool) : Bool := policyAllows && subscribed
 
 /-! ## The common EAS (clauses 8.19, 8.20 and annex E) -/
 
@@ -311,35 +306,6 @@ theorem storeCommonEas_stable (s : CommonEasStore) (i j k : CommonEasInfo)
     rw [h1] at hj
     simp only [storeCommonEas, h2, Option.some.injEq] at hj
     exact hj.symm
-
-/-- The procedures that support a common EAS: those of every deployment, then the announcement
-without an ECS-ER, or the obtention and storage with one. -/
-inductive CommonEasProcedure where
-  | serviceProvisioning
-  | easDiscovery
-  | easInfoProvisioning
-  | retrieveTEes
-  | announcement
-  | obtain
-  | store
-  deriving Repr, DecidableEq
-
-@[req "REQ-23558-E.2.1-001" "REQ-23558-E.2.1-002" "REQ-23558-E.2.1-003"
-  "REQ-23558-E.2.1-004"]
-def baseProcedures : List CommonEasProcedure :=
-  [.serviceProvisioning, .easDiscovery, .easInfoProvisioning, .retrieveTEes]
-
-@[req "REQ-23558-E.2.1-005" "REQ-23558-E.2.1-006" "REQ-23558-E.2.1-007"
-  "REQ-23558-E.2.1-008"]
-def commonEasProcedures (ecsEr : Bool) : List CommonEasProcedure :=
-  baseProcedures ++ if ecsEr then [.obtain, .store] else [.announcement]
-
-/-- Without the repository function the request carries the application group profile, the
-answer contains one common EES or several EESs, and the EES may already know the common EAS. -/
-@[req "REQ-23558-E.2.2-001" "REQ-23558-E.2.2-002" "REQ-23558-E.2.2-003"]
-def groupProvisioning (announced : Store EasKey) (group : String) (eess : List EesProfile) :
-    List EesProfile × Option EasKey :=
-  (eess, announced.get group)
 
 /-! ## Edge server sets (clause 10) -/
 
