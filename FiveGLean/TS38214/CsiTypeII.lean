@@ -426,9 +426,12 @@ def eI1Bits (p : Panel) (L N3 M v Knz : Nat) : Nat :=
   ceilLog2 (eI15Count N3 M) +
   v * (ceilLog2 (eI16Count N3 M) + 2 * L * M + (if 1 < v then ceilLog2 (2 * L) else ceilLog2 Knz))
 
-/-- Length of `typeII-RI-Restriction-r16`. -/
+/-- The bit sequence `r₃, r₂, r₁, r₀` of `typeII-RI-Restriction-r16`,
+`typeII-PortSelectionRI-Restriction-r16` and `-r17`, with `r₀` the LSB and `r₃` the MSB. -/
 @[req "REQ-38214-5.2.2.2.5-277" "REQ-38214-5.2.2.2.6-012" "REQ-38214-5.2.2.2.7-028"]
-def eRiRestrictionBits : Nat := 4
+def eRiRestriction (r3 r2 r1 r0 : Bool) : Fin 16 :=
+  ⟨8 * r3.toNat + 4 * r2.toNat + 2 * r1.toNat + r0.toNat, by
+    cases r3 <;> cases r2 <;> cases r1 <;> cases r0 <;> decide⟩
 
 theorem eMv_ge (p : Nat × Nat) (N3 R : Nat) (hp : 0 < p.2) (hR : 0 < R) :
     p.1 * N3 ≤ p.2 * R * eMv p N3 R :=
