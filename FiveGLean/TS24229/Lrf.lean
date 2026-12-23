@@ -197,4 +197,12 @@ theorem subscribeDialog_vector (asserted route callId toTag icid provider : Stri
       (subscribeDialog asserted route callId toTag icid provider).headers := by
   simp [subscribeDialog, lrfVectorOrig]
 
+/-- The subscription of the LRF to all dialogs carries no "term-ioi". -/
+@[req "REQ-24229-5.12.3.1-004"]
+theorem subscribeAllDialogs_no_term_ioi (e i p : String) :
+    ∀ h ∈ (subscribeAllDialogs e i p).headers, h.hasParam "term-ioi" = false := by
+  intro h hh
+  simp only [subscribeAllDialogs, List.mem_cons, List.not_mem_nil, or_false] at hh
+  rcases hh with rfl | rfl | rfl <;> simp [lrfVectorOrig, Header.hasParam, Header.param?, hdr, pv]
+
 end FiveGLean.TS24229

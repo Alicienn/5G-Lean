@@ -161,8 +161,9 @@ theorem FlowTokens.get_refresh (t : FlowTokens) (k : String × Nat) :
 @[req "REQ-24229-5.2.2.1-018"]
 def requestChargingVector (c : PcscfConfig) : Header :=
   { name := "P-Charging-Vector", value := "",
-    params := [pv "icid-value" c.icid, pv "orig-ioi" c.network] }
+    params := [pv "icid-value" c.icid, pv "orig-ioi" ("Type 1" ++ c.network)] }
 
+@[req "REQ-24229-5.2.2.1-019"]
 theorem requestChargingVector_no_term (c : PcscfConfig) :
     (requestChargingVector c).hasParam "term-ioi" = false := rfl
 
@@ -805,5 +806,11 @@ rejected. -/
 theorem tls_pending_other_identity (i : SecInput) (h : i.privateId ≠ i.challengedId)
     (a : Bool) : (tlsCheck .pending i true a).check = .reject403 := by
   simp [tlsCheck, bne_iff_ne.mpr h]
+
+/-- The 401 sent to the UE carries the Security-Server header field. -/
+@[req "REQ-24229-F.2.2.2-043"]
+theorem on401Aka_security_server (s : String) (resp : Msg) :
+    hdr "Security-Server" s ∈ (on401Aka s resp).toUe.headers := by
+  simp [on401Aka, toUe, dropWhere, Msg.add, chargingHeaders, hdr]
 
 end FiveGLean.TS24229

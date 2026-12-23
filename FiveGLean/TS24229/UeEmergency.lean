@@ -41,7 +41,8 @@ inductive EmergencyPlan where
   deriving DecidableEq, Repr
 
 /-- The plan of clause 5.1.6.1. -/
-@[req "REQ-24229-5.1.6.1-002" "REQ-24229-5.1.6.1-004" "REQ-24229-5.1.6.1-006"]
+@[req "REQ-24229-5.1.6.1-002" "REQ-24229-5.1.6.1-004" "REQ-24229-5.1.6.1-006"
+  "REQ-24229-5.1.6.1-009"]
 def emergencyPlan (c : EmergencyContext) : EmergencyPlan :=
   if !c.imsSelected then .circuitSwitched
   else if !c.credentials then .unregistered
@@ -177,7 +178,7 @@ theorem emergency_leaves_normal (n e : RegStore) (i c : String) :
 
 /-- 420 or 403 with the body "anonymous-emergencycall" make the UE call without
 registration (420 only without GPRS-IMS-Bundled authentication). -/
-@[req "REQ-24229-5.1.6.2-015"]
+@[req "REQ-24229-5.1.6.2-015" "REQ-24229-5.1.6.2-014"]
 def fallbackUnregistered (code : Nat) (gprsBundled anonymousCall : Bool) : Bool :=
   anonymousCall && (code == 403 || (code == 420 && !gprsBundled))
 

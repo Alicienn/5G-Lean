@@ -564,4 +564,21 @@ theorem discoveryMethod_methodIV (f : DiscoveryFacts) (h : f.homeSought = true)
     discoveryMethod f = .methodIV := by
   simp [discoveryMethod, h, r, p, l]
 
+/-- Without an ISIM the private and temporary public user identities are derived from the
+IMSI. -/
+@[req "REQ-24229-5.1.1.1A-003" "REQ-24229-5.1.1.1A-004"]
+def identitiesWithoutIsim (imsi domain : String) : DerivedIdentities :=
+  deriveIdentities imsi domain
+
+/-- In the VPLMN the roaming exempt node of the USIM file is used instead of the one of the
+management object, whatever the latter contains. -/
+@[req "REQ-24229-B.3.1.5-004" "REQ-24229-B.3.1.5-007"]
+theorem file_roaming_node_wins (c : ExemptConfig) (l m m' : List String)
+    (h : c.fileRoaming = some l) (loc : DataOffLocation) :
+    exemptServices { c with moRoaming := some m } loc =
+        exemptServices { c with moRoaming := some m' } loc ∧
+      ∀ x ∈ l, x ∈ exemptServices { c with moRoaming := some m } .visited := by
+  refine ⟨by cases loc <;> simp [exemptServices, h], fun x hx => ?_⟩
+  simp [exemptServices, h, hx]
+
 end FiveGLean.TS24229

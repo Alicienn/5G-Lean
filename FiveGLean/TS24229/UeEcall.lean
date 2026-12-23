@@ -226,7 +226,7 @@ def testCallbackConditions (window : Nat) (testUrns : List String) (i : Callback
     i.recvInfoMsd
 
 /-- The header fields of the 200 (OK) to such a call. -/
-@[req "REQ-24229-5.1.6A-027" "REQ-24229-5.1.6A-028" "REQ-24229-5.1.6A-029"]
+@[req "REQ-24229-5.1.6A-027" "REQ-24229-5.1.6A-028" "REQ-24229-5.1.6A-029" "REQ-24229-5.1.6B-009"]
 def msdCapableOk (ok : Bool) : List Header :=
   if ok then
     [hdr "Recv-Info" "EmergencyCallData.eCall.MSD",
@@ -284,5 +284,12 @@ theorem testEcall_msd_ack :
     testEcallOutcome 200 (some ⟨true, some false⟩) = .failure ∧
     ∀ code ∈ [486, 600, 603],
       testEcallOutcome code (some ⟨true, some true⟩) = .successCallFailed false := by decide
+
+/-- The call after a test eCall is only accepted as such with the MSD "Recv-Info". -/
+@[req "REQ-24229-5.1.6A-026"]
+theorem testCallback_requires_recvInfo (w : Nat) (u : List String) (i : CallbackInvite)
+    (h : testCallbackConditions w u i = true) : i.recvInfoMsd = true := by
+  simp only [testCallbackConditions, Bool.and_eq_true] at h
+  exact h.2
 
 end FiveGLean.TS24229

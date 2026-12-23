@@ -229,6 +229,7 @@ def reauthentication (hasDigestResponse : Bool) : ProtectedStep :=
 /-- With the reg-await-auth timer running (`stored` is the Call-ID of the 401 that carried
 the last challenge) only a request with that Call-ID goes on, and the timer stops. `none`
 means the request does not proceed; otherwise the new timer state. -/
+@[req "REQ-24229-5.4.1.2.2-012" "REQ-24229-5.4.1.2.2-014"]
 def awaitedAnswer (stored : Option String) (callId : String) : Option (Option String) :=
   match stored with
   | some c => if c = callId then some none else none
@@ -378,7 +379,7 @@ def successResponse (i : OkInput) (route : List Header) : Msg :=
   let vector : Header :=
     { name := "P-Charging-Vector"
       params := (i.origIoi.map (pv "orig-ioi")).toList ++
-        [pv "term-ioi" i.network, pv "icid-value" i.icid] }
+        [pv "term-ioi" ("Type 1" ++ i.network), pv "icid-value" i.icid] }
   { start := .response 200,
     headers := i.path ++ associatedUris i.identities ++ route ++
       (if i.sameNetwork then i.chargingAddresses.map (hdr "P-Charging-Function-Addresses")

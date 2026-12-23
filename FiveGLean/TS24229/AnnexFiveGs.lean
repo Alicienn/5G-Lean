@@ -537,4 +537,34 @@ theorem dualRegistration_emergency_session (f : DualFacts) (h : f.emc.on f.cell 
   cases ha : f.epsAttached && f.epsBearerSupported <;>
     simp [dualRegistrationPaths, singleRegistrationPath, ha, h]
 
+/-- The roaming exempt node of the USIM file takes precedence, as for GPRS. -/
+@[req "REQ-24229-U.3.1.5-004" "REQ-24229-U.3.1.5-007"]
+theorem fiveGs_file_roaming_node_wins (c : ExemptConfig) (l m m' : List String)
+    (h : c.fileRoaming = some l) (loc : DataOffLocation) :
+    exemptServices { c with moRoaming := some m } loc =
+        exemptServices { c with moRoaming := some m' } loc ∧
+      ∀ x ∈ l, x ∈ exemptServices { c with moRoaming := some m } .visited :=
+  file_roaming_node_wins c l m m' h loc
+
+/-- A media stream that needs another QoS modifies the resources. -/
+@[req "REQ-24229-U.2.2.5.2-005"]
+theorem fiveGs_different_qos : fiveGsOnFurtherProvisional false false = .modify := rfl
+
+/-- Not attached for EPS services, a UE camping on a cell without emergency support uses
+emergency services fallback when it can. -/
+@[req "REQ-24229-U.2.2.6.5-002" "REQ-24229-U.2.2.6.5-009" "REQ-24229-U.2.2.6.5-021"
+  "REQ-24229-U.2.2.6.5-025"]
+theorem dual_fallback_not_attached (f : DualFacts) (h : f.epsAttached = false)
+    (he : f.emc.on f.cell = false) (hs : f.esfbSupported = true) (ha : f.esfbAvailable = true) :
+    dualRegistrationPaths f = [.fallback f.cell] := by
+  simp [dualRegistrationPaths, singleRegistrationPath, h, he, hs, ha]
+
+/-- Without EPS services or EPS emergency bearers, the UE uses an emergency PDU session on a
+cell that supports it. -/
+@[req "REQ-24229-U.2.2.6.5-017"]
+theorem dual_session_without_eps (f : DualFacts)
+    (h : f.epsAttached = false ∨ f.epsBearerSupported = false) (he : f.emc.on f.cell = true) :
+    dualRegistrationPaths f = [.emergencySession f.cell] := by
+  rcases h with h | h <;> simp [dualRegistrationPaths, singleRegistrationPath, h, he]
+
 end FiveGLean.TS24229

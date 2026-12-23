@@ -65,7 +65,7 @@ def buildPcscfSubscribe (c : SubscribeContext) : Msg :=
        hdr "Expires" (toString (c.registrationExpires + 1)),
        hdr "P-Asserted-Identity" (assertedIdentity c),
        { name := "P-Charging-Vector", value := "",
-         params := [pv "icid-value" c.icid, pv "orig-ioi" c.network] }] ++
+         params := [pv "icid-value" c.icid, pv "orig-ioi" ("Type 1" ++ c.network)] }] ++
       (if c.useServiceRoute then c.serviceRoute.map (hdr "Route") else []) }
 
 /-- The requested expiry is longer than the registration. -/
@@ -76,11 +76,11 @@ theorem subscribe_outlives_registration (c : SubscribeContext) :
       c.registrationExpires < c.registrationExpires + 1 :=
   ⟨rfl, Nat.lt_succ_self _⟩
 
-/-- The charging vector names the sending network and carries no "term-ioi". -/
+/-- The charging vector carries a type 1 "orig-ioi" and no "term-ioi". -/
 @[req "REQ-24229-5.2.3-009" "REQ-24229-5.2.3-010"]
 theorem subscribe_no_term_ioi (c : SubscribeContext) :
     ((buildPcscfSubscribe c).header? "P-Charging-Vector").all
-      (fun h => h.paramValue? "orig-ioi" == some c.network && !h.hasParam "term-ioi") = true := by
+      (fun h => h.paramValue? "orig-ioi" == some ("Type 1" ++ c.network) && !h.hasParam "term-ioi") = true := by
   simp [buildPcscfSubscribe, Msg.header?, hdr, pv, Header.paramValue?, Header.hasParam,
     Header.param?]
 
@@ -113,11 +113,11 @@ theorem pcscfOnNotify_mps (s : PcscfRegSubscription) (n : Nat) (a b : Option Nat
     (m : Bool) : (pcscfOnNotify s n a b i o m).mpsForMessaging = m := rfl
 
 /-- The charging vector of the response to a NOTIFY. -/
-@[req "REQ-24229-5.2.3-018" "REQ-24229-5.2.3-019"]
+@[req "REQ-24229-5.2.3-018" "REQ-24229-5.2.3-019" "REQ-24229-5.2.4-013" "REQ-24229-5.2.4-014"]
 def notifyResponseVector (origIoi : Option String) (network icid : String) : Header :=
   { name := "P-Charging-Vector", value := "",
     params := (origIoi.map (pv "orig-ioi")).toList ++
-      [pv "term-ioi" network, pv "icid-value" icid] }
+      [pv "term-ioi" ("Type 1" ++ network), pv "icid-value" icid] }
 
 /-- When to refresh: 600 s before expiry for long subscriptions, else at half time. -/
 @[req "REQ-24229-5.2.3-022"]

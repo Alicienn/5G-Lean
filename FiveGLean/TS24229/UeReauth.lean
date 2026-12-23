@@ -130,7 +130,8 @@ inductive TempSaOutcome where
 
 /-- The 200 (OK) makes the temporary set established; the reg-await-auth timer or a 403 make
 the registration fail. -/
-@[req "REQ-24229-5.1.1.5.1-021" "REQ-24229-5.1.1.5.1-023"]
+@[req "REQ-24229-5.1.1.5.1-021" "REQ-24229-5.1.1.5.1-023" "REQ-24229-F.2.1.2.5.1-008"
+  "REQ-24229-K.2.1.2.5.1-009"]
 def onAnswerOutcome (code : Option Nat) (now deadline : Nat) (previous : Option Nat)
     (registration : Nat) : TempSaOutcome :=
   if code = some 403 then .failed

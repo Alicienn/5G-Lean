@@ -141,7 +141,7 @@ structure UeAccess where
 def readyForIms (a : UeAccess) : Bool := a.connected && a.address.isSome && !a.pcscfs.isEmpty
 
 /-- The IP address does not change while the UE is registered. -/
-@[req "REQ-24229-9.2.1-004"]
+@[req "REQ-24229-9.2.1-004" "REQ-24229-R.2.2.1-012"]
 def reassignAddress (a : UeAccess) (new : String) : UeAccess :=
   if a.registered then a else { a with address := some new }
 

@@ -36,7 +36,8 @@ def fixedDiscovery (moHasList : Bool) : FixedDiscovery :=
   if moHasList then .methodII else .methodI
 
 /-- A silent P-CSCF is replaced by another one and the UE registers anew. -/
-@[req "REQ-24229-E.2.2.1C-001" "REQ-24229-H.2.2.1C-001"]
+@[req "REQ-24229-E.2.2.1C-001" "REQ-24229-H.2.2.1C-001" "REQ-24229-M.2.2.1C-001"
+  "REQ-24229-S.2.2.1C-001"]
 def restore (responded : Bool) (current : String) (others : List String) : String × Bool :=
   if responded then (current, false) else (others.head?.getD current, true)
 
@@ -153,7 +154,6 @@ def insertedLocation (policy : Bool) (kind fromServer : Option String) : Option 
 def docsisNeedsAttachment : Bool := true
 
 /-- A DOCSIS originating request to a PSAP comes from the same country. -/
-@[req "REQ-24229-H.3.2.1-001"]
 def docsisSameCountry (accessType : String) : Bool := accessType == "DOCSIS"
 
 def docsisIncludesLocation (policy : Bool) : Bool := policy

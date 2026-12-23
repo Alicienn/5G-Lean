@@ -395,7 +395,7 @@ theorem binding_needs_security_association (c : RegistrarConfig)
 
 /-- The preloaded Route entries of the Path header field are kept in order and bound to the
 registered contact. -/
-@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-027"]
+@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-027" "REQ-24229-5.4.1.2.2E-012"]
 theorem accept_binds_path (c : RegistrarConfig) (now : Nat) (st : Registrar)
     (d : RegisterData) (h0 : d.expires ≠ 0) (hmin : c.minExpires ≤ d.expires) :
     (accept c now st d).1.bindings.head?.map (fun b => (b.contact, b.path)) =

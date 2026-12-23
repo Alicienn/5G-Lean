@@ -295,4 +295,10 @@ theorem addIdentities_has (c : String) (m : Msg) : (addIdentities [c] m).has "Id
 #guard algContact true false false "own" "c" = "own"
 #guard bodyPolicy 10 100 true .remove = .reject 415
 
+/-- The value of the "identity" claim is carried in an Identity header field. -/
+@[req "REQ-24229-5.10.10.3-007"]
+theorem addIdentities_value (c : String) (m : Msg) :
+    hdr "Identity" c ∈ (addIdentities [c] m).headers := by
+  simp [addIdentities, Msg.add]
+
 end FiveGLean.TS24229

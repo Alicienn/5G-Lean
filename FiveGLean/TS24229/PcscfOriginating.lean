@@ -286,13 +286,13 @@ def assertIdentities (privileged : Bool) (parties : Parties) (displayName : Opti
 @[req "REQ-24229-5.2.6.3.3-010" "REQ-24229-5.2.6.3.3-012" "REQ-24229-5.2.6.3.7-009"]
 def originatingVector (icid network : String) (feAddr : Option String) : Header :=
   { name := "P-Charging-Vector", value := "",
-    params := [pv "icid-value" icid, pv "orig-ioi" network] ++
+    params := [pv "icid-value" icid, pv "orig-ioi" ("Type 1" ++ network)] ++
       (feAddr.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
 
 @[req "REQ-24229-5.2.6.3.7-010" "REQ-24229-5.2.6.3.11-007" "REQ-24229-5.2.6.3.11-008"
   "REQ-24229-5.2.6.3.3-011"]
 theorem originatingVector_ioi (i n : String) (f : Option String) :
-    (originatingVector i n f).paramValue? "orig-ioi" = some n ∧
+    (originatingVector i n f).paramValue? "orig-ioi" = some ("Type 1" ++ n) ∧
       (originatingVector i n f).hasParam "term-ioi" = false := by
   cases f <;> exact ⟨rfl, rfl⟩
 
@@ -441,7 +441,7 @@ theorem inDialogVector_noTerm (d : PcscfDialog) (n : String) :
 @[req "REQ-24229-5.2.6.3.9-009" "REQ-24229-5.2.6.3.9-010"]
 theorem inDialogVector_subsequent (d : PcscfDialog) (n : String) :
     (inDialogVector d n).paramValue? "icid-value" = some d.icid ∧
-      (inDialogVector d n).paramValue? "orig-ioi" = some n := ⟨rfl, rfl⟩
+      (inDialogVector d n).paramValue? "orig-ioi" = some ("Type 1" ++ n) := ⟨rfl, rfl⟩
 
 def onTargetRefresh (d : PcscfDialog) (contact : String) (cseq : Nat) : PcscfDialog :=
   { d with contact := some contact, cseq := some cseq }
@@ -477,7 +477,7 @@ def unknownMethodFailure (try_ : String → Attempt) (icscfs : List String) : Na
 @[req "REQ-24229-5.2.6.3.5-015" "REQ-24229-5.2.6.3.5-017"]
 theorem inDialogVector_params (d : PcscfDialog) (n : String) :
     (inDialogVector d n).paramValue? "icid-value" = some d.icid ∧
-      (inDialogVector d n).paramValue? "orig-ioi" = some n := ⟨rfl, rfl⟩
+      (inDialogVector d n).paramValue? "orig-ioi" = some ("Type 1" ++ n) := ⟨rfl, rfl⟩
 
 /-- The restoration body asks for a new initial registration. -/
 @[req "REQ-24229-5.2.6.3.2A-009"]
@@ -517,5 +517,16 @@ theorem restorationResponse_reason (path reason : String) :
         reason ++
         "</reason><action>initial-registration</action></alternative-service></ims-3gpp>")] :=
   rfl
+
+/-- A subsequent request of an unknown dialog is answered with 403, hence not forwarded. -/
+@[req "REQ-24229-5.2.6.3.9-003"]
+theorem subsequentRoute_unknown_dialog (ds : List PcscfDialog) (i p own : String)
+    (route : List String) (r : Bool) (h : ∀ d ∈ ds, ¬(d.dialogId = i ∧ d.publicId = p)) :
+    subsequentRoute ds i p own route r = .reject403 := by
+  have : ds.find? (fun d => d.dialogId == i && d.publicId == p) = none := by
+    rw [List.find?_eq_none]
+    intro d hd
+    simpa using h d hd
+  simp [subsequentRoute, inDialogRoute, this]
 
 end FiveGLean.TS24229

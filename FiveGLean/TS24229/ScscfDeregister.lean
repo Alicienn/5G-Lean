@@ -45,7 +45,7 @@ def onNewInitial (s : ChallengeState) (rand : String) : ChallengeState :=
 def errorVector (origIoi : Option String) (network icid : String) : Header :=
   { name := "P-Charging-Vector"
     params := (origIoi.map (pv "orig-ioi")).toList ++
-      [pv "term-ioi" network, pv "icid-value" icid] }
+      [pv "term-ioi" ("Type 1" ++ network), pv "icid-value" icid] }
 
 /-- An invalid RFC 6140 Contact (both "bnc" and "user") gets 400. -/
 @[req "REQ-24229-5.4.1.2.3-016"]

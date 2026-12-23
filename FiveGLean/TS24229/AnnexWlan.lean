@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24229.AnnexEps
+import FiveGLean.TS24229.AnnexFixed
 
 /-!
 # TS 24.229 annex R: access to the EPC via WLAN
@@ -304,5 +305,13 @@ def wlanPriorityShare (pcc supports policy : Bool) : Option String :=
 theorem wlan_discovers_after_wait :
     wlanReestablish true true =
       ["wait-for-activation", "discover-pcscf", "initial-register"] := rfl
+
+/-- Over WLAN, a UE that used FTT-IMS makes the same assumptions as in annex E. -/
+@[req "REQ-24229-R.3.1.0-009" "REQ-24229-R.3.1.0-010" "REQ-24229-R.3.1.0-011"]
+def fttImsNatView (ftt : Bool) : NatView := natViewFor ftt
+
+/-- The traversal of restrictive WLAN access networks is set up as in annex E. -/
+@[req "REQ-24229-R.3.1.0-014" "REQ-24229-R.3.1.0-015"]
+def wlanTraversalSetup (throughEpc : Bool) : Option TraversalSetup := traversalSetup throughEpc
 
 end FiveGLean.TS24229

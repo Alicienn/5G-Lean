@@ -251,4 +251,19 @@ theorem b2buaInvite_keeps (own : String) (direct : Bool) (next : String) (m : Ms
   · exact key
   · simp [Msg.add, key]
 
+/-- On behalf of a hosted PSI the Request-URI is the target of the service logic, and a
+routed request has the "orig" parameter in its Route header field. -/
+@[req "REQ-24229-5.7.3-013" "REQ-24229-5.7.3-015"]
+theorem asInitialRequest_psi (i t r : String) :
+    (asInitialRequest (.psi i) t r false).start = .request "INVITE" t ∧
+      (asInitialRequest (.psi i) t r false).header? "Route" =
+        some { name := "Route", value := r, params := [flag "orig"] } := ⟨rfl, rfl⟩
+
+/-- On behalf of a public user identity the request asserts that identity. -/
+@[req "REQ-24229-5.7.3-018"]
+theorem asInitialRequest_publicUser_identity (i t r : String) (d : Bool) :
+    (asInitialRequest (.publicUser i) t r d).header? "P-Asserted-Identity" =
+      some (hdr "P-Asserted-Identity" i) := by
+  cases d <;> rfl
+
 end FiveGLean.TS24229

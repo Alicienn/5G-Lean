@@ -239,7 +239,7 @@ def responseVector (d : TerminatingDialog) (network : String) (feAddr : Option S
     Header :=
   { name := "P-Charging-Vector", value := "",
     params := (d.icid.map (pv "icid-value")).toList ++ (d.origIoi.map (pv "orig-ioi")).toList ++
-      [pv "term-ioi" network] ++ (d.feIdentifier.map (pv "fe-identifier")).toList ++
+      [pv "term-ioi" ("Type 1" ++ network)] ++ (d.feIdentifier.map (pv "fe-identifier")).toList ++
       (if d.feIdentifier.isSome then (feAddr.map (pv "fe-addr")).toList else []) }
 
 @[req "REQ-24229-5.2.6.4.6-019" "REQ-24229-5.2.6.4.6-020" "REQ-24229-5.2.6.4.6-021"
@@ -261,7 +261,7 @@ theorem checkVia_failure (s g : List String) (b : Bool) (h : g ≠ s) :
 /-- The charging vector of a response in a dialog carries a type 1 "term-ioi". -/
 @[req "REQ-24229-5.2.6.4.6-012"]
 theorem responseVector_term (d : TerminatingDialog) (n : String) :
-    pv "term-ioi" n ∈ (dialogResponseChargingVector d n).params := by
+    pv "term-ioi" ("Type 1" ++ n) ∈ (dialogResponseChargingVector d n).params := by
   simp [dialogResponseChargingVector, responseVector]
 
 /-- The originator of a response is the P-Called-Party-ID saved from the request, unless the
@@ -364,5 +364,20 @@ theorem subsequentToUe_origIoi (via o : String) (cseq : Nat) (req : Msg)
 theorem checkVia_replaces (saved got : List String) (h : got ≠ saved) :
     checkVia saved got false = .forward saved := by
   simp [checkVia, h]
+
+/-- A failed Via verification leads to discarding the response or to forwarding it with the
+saved values. -/
+@[req "REQ-24229-5.2.6.4.4-002"]
+theorem checkVia_failure_either (s g : List String) (b : Bool) (h : g ≠ s) :
+    checkVia s g b = .discard ∨ checkVia s g b = .forward s := by
+  cases b <;> simp [checkVia, h]
+
+/-- The Via header field values are compared one by one. -/
+@[req "REQ-24229-5.2.6.4.6-003" "REQ-24229-5.2.6.4.6-015"]
+theorem checkVia_per_value (s g : List String) (b : Bool) :
+    ((∀ i : Nat, g[i]? = s[i]?) → checkVia s g b = .forward g) ∧
+      ((∃ i : Nat, g[i]? ≠ s[i]?) → checkVia s g b = if b then .discard else .forward s) := by
+  refine ⟨fun h => ?_, fun ⟨i, hi⟩ => checkVia_failure s g b fun e => hi (by rw [e])⟩
+  simp [checkVia, List.ext_getElem? h]
 
 end FiveGLean.TS24229

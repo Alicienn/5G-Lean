@@ -214,11 +214,15 @@ theorem udptl_offer :
     ("tls-id", "") ∈ e2aeAttributes { udptl := true } .udptl := by
   simp [e2aeAttributes]
 
-/-- Without P-CSCF support, and on any other media, "a=3ge2ae:requested" is never sent. -/
-@[req "REQ-24229-6.1.2-031" "REQ-24229-6.1.2-032"]
-theorem no_requested_without_support (t : Transport) :
-    e2aeAttributes {} t = [] := by
-  cases t <;> rfl
+/-- Without P-CSCF support for the protection of a media type, "a=3ge2ae:requested" is not
+sent in that media. -/
+@[req "REQ-24229-6.1.2-029" "REQ-24229-6.1.2-030" "REQ-24229-6.1.2-031" "REQ-24229-6.1.2-032"]
+theorem no_requested_without_support (p : E2ae) (n : String) :
+    (p.dtlsSrtp = false → p.sdes = false → e2aeAttributes p (.rtp n) = []) ∧
+      (p.msrp = false → e2aeAttributes p .msrp = []) ∧
+      (p.bfcp = false → e2aeAttributes p .bfcp = []) ∧
+      (p.udptl = false → e2aeAttributes p .udptl = []) := by
+  refine ⟨fun h1 h2 => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp [e2aeAttributes, *]
 
 @[req "REQ-24229-6.1.2-033"]
 theorem no_requested_on_other (p : E2ae) :

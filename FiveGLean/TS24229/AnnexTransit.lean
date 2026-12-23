@@ -124,6 +124,7 @@ structure TransitStore where
   deriving DecidableEq, Repr
 
 /-- A request from an entity that is not an AS, forwarded to an AS. -/
+@[req "REQ-24229-I.3.2.1A-001"]
 def transitRequestToAs (network : String) (relay : Bool) (st : TransitStore)
     (v : TransitVector) : TransitStore × TransitVector :=
   ({ st with origNonAs := v.origIoi, transit := v.transitIoi },
@@ -131,12 +132,14 @@ def transitRequestToAs (network : String) (relay : Bool) (st : TransitStore)
              relayedCharge := if relay then v.transitIoi else none })
 
 /-- A request from an AS, forwarded to an entity that is not an AS. -/
+@[req "REQ-24229-I.3.2.1A-003"]
 def transitRequestFromAs (st : TransitStore) (v : TransitVector) :
     TransitStore × TransitVector :=
   ({ st with origAs := v.origIoi },
     { v with origIoi := st.origNonAs, transitIoi := st.transit, relayedCharge := none })
 
 /-- A 1xx or 2xx response from an entity that is not an AS, forwarded to an AS. -/
+@[req "REQ-24229-I.3.2.1A-005" "REQ-24229-I.3.2.1A-017"]
 def transitResponseToAs (network : String) (relay : Bool) (st : TransitStore)
     (v : TransitVector) : TransitStore × TransitVector :=
   ({ st with origNonAs := v.origIoi, termNonAs := v.termIoi, transit := v.transitIoi },

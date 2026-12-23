@@ -24,7 +24,8 @@ def emptyAuthorization (ids : Identities) : Header :=
       pv "uri" ("sip:" ++ ids.homeDomain), pv "nonce" "", pv "response" ""] }
 
 /-- The signalling plane mechanism the UE names in Security-Client, if any. -/
-@[req "REQ-24229-5.1.1.2.2-008" "REQ-24229-5.1.1.2.4-005" "REQ-24229-5.1.1.2.6-003"]
+@[req "REQ-24229-5.1.1.2.2-008" "REQ-24229-5.1.1.2.4-005" "REQ-24229-5.1.1.2.6-003"
+  "REQ-24229-5.1.1.4.4-005"]
 def signallingMechanism : SecurityScheme → Option String
   | .imsAka => some "ipsec-3gpp"
   | .sipDigestTls => some "tls"
@@ -64,7 +65,8 @@ def registerPorts (s : SecurityScheme) (protectedServer unprotected : Nat)
 
 /-- The complete REGISTER request for a security mechanism. GPRS-IMS-Bundled registers the
 temporary public user identity of TS 23.003. -/
-@[req "REQ-24229-5.1.1.2.4-001" "REQ-24229-5.1.1.2.5-001" "REQ-24229-5.1.1.2.6-004"]
+@[req "REQ-24229-5.1.1.2.4-001" "REQ-24229-5.1.1.2.5-001" "REQ-24229-5.1.1.2.6-004"
+  "REQ-24229-5.1.1.2.4-003"]
 def buildSecureRegister (c : UeConfig) (ids : Identities) (impu temporary : String)
     (protectedSession : Bool) : Msg :=
   let impu := if c.scheme = .gprsBundled then temporary else impu

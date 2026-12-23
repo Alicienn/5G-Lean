@@ -39,17 +39,17 @@ def accessUpdateMessage (a : AccessUpdate) : Msg :=
     headers := [hdr "From" a.pcscfFqdn, hdr "To" a.requestUri,
       hdr "P-Asserted-Identity" a.defaultIdentity,
       { name := "P-Charging-Vector", value := "",
-        params := [pv "icid-value" a.icid, pv "orig-ioi" a.network] },
+        params := [pv "icid-value" a.icid, pv "orig-ioi" ("Type 1" ++ a.network)] },
       { name := "P-Access-Network-Info", value := a.accessInfo,
         params := [flag "network-provided"] },
       hdr "P-Visited-Network-ID" a.visitedNetwork] ++
       (a.handover.map (hdr "Handover-Info")).toList ++ (a.route.map (hdr "Route")).toList }
 
-/-- "orig-ioi" names the sending network and there is no "term-ioi". -/
-@[req "REQ-24229-5.2.14-007" "REQ-24229-5.2.14-008" "REQ-24229-5.2.14-019"]
+/-- "orig-ioi" is a type 1 value naming the sending network and there is no "term-ioi". -/
+@[req "REQ-24229-5.2.14-007" "REQ-24229-5.2.14-008" "REQ-24229-5.2.14-019" "REQ-24229-5.2.14-018"]
 theorem accessUpdate_ioi (a : AccessUpdate) :
     ((accessUpdateMessage a).header? "P-Charging-Vector").all
-      (fun h => h.paramValue? "orig-ioi" == some a.network && !h.hasParam "term-ioi") = true := by
+      (fun h => h.paramValue? "orig-ioi" == some ("Type 1" ++ a.network) && !h.hasParam "term-ioi") = true := by
   simp [accessUpdateMessage, Msg.header?, hdr, pv, Header.paramValue?, Header.hasParam,
     Header.param?]
 

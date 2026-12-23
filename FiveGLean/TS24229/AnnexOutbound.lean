@@ -492,7 +492,7 @@ def natChallengeDestination (udp : Bool) (received : String) (rport sourcePort :
     String × Nat :=
   (received, if udp then rport else sourcePort)
 
-@[req "REQ-24229-K.2.2.2.2-023" "REQ-24229-K.2.2.2.2-024"]
+@[req "REQ-24229-K.2.2.2.2-023" "REQ-24229-K.2.2.2.2-024" "REQ-24229-F.2.2.2-037"]
 theorem unprotected_reply_destination (ip : String) (rp sp : Nat) :
     natChallengeDestination true ip rp sp = (ip, rp) ∧
       natChallengeDestination false ip rp sp = (ip, sp) ∧
@@ -528,7 +528,7 @@ theorem protected_reply_port (o : OldAssociation) (t : Nat) :
     (natChallengeReplyOf (some o) t).modes = ["UDP-enc-tun"] ∧
       (natChallengeReplyOf (some o) t).portUenc = some o.portUenc := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-K.2.2.2.2-035" "REQ-24229-K.2.2.2.2-033"]
+@[req "REQ-24229-K.2.2.2.2-035" "REQ-24229-K.2.2.2.2-033" "REQ-24229-K.2.2.2.2-036"]
 theorem protected_reply_lifetime (o : OldAssociation) (t : Nat) :
     (natChallengeReplyOf (some o) t).lifetime = t ∧
       (natChallengeReplyOf (some o) t).overOld = true := ⟨rfl, rfl⟩

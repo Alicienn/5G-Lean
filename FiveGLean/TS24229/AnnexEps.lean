@@ -465,8 +465,7 @@ theorem rlosRegistered_accept (d i : String) :
 
 /-- The network of the originating user comes from the Rx interface or from
 P-Access-Network-Info. -/
-@[req "REQ-24229-L.3.2.1-001" "REQ-24229-L.3.2.1-002"
-  "REQ-24229-L.3.2.1-003"]
+@[req "REQ-24229-L.3.2.1-002" "REQ-24229-L.3.2.1-003"]
 def epsOriginatingPlmn (fromRx fromPani : Option (String × String)) : Option (String × String) :=
   fromRx.or fromPani
 
@@ -475,8 +474,7 @@ def epsEmergencyBearerCheck (emergencyConnection emergencyRegister : Bool) : Opt
   emergencyBearerCheck emergencyConnection emergencyRegister
 
 /-- Paging policy differentiation marks the packets of audio requests. -/
-@[req "REQ-24229-L.3.2.4-001" "REQ-24229-L.3.2.4-002"
-  "REQ-24229-L.3.2.4-003" "REQ-24229-L.3.2.4-004"]
+@[req "REQ-24229-L.3.2.4-001" "REQ-24229-L.3.2.4-002" "REQ-24229-L.3.2.4-003"]
 def marksPackets (supports policy audioOffer featureHint telephony : Bool) : Bool :=
   supports && policy && ((audioOffer && telephony) || featureHint)
 
@@ -717,5 +715,18 @@ theorem attachPolicy_isim (v : Bool) (mo : Option Bool) :
 theorem epsRegistrationPolicy_file (usim isim mo : Option Bool) (v : Bool)
     (h : (usim.or isim) = some v) : epsRegistrationPolicy usim isim mo = some v := by
   simp [epsRegistrationPolicy, registrationPolicy, h]
+
+/-- The roaming exempt node of the USIM file takes precedence, as for GPRS. -/
+@[req "REQ-24229-L.3.1.5-004" "REQ-24229-L.3.1.5-007"]
+theorem eps_file_roaming_node_wins (c : ExemptConfig) (l m m' : List String)
+    (h : c.fileRoaming = some l) (loc : DataOffLocation) :
+    exemptServices { c with moRoaming := some m } loc =
+        exemptServices { c with moRoaming := some m' } loc ∧
+      ∀ x ∈ l, x ∈ exemptServices { c with moRoaming := some m } .visited :=
+  file_roaming_node_wins c l m m' h loc
+
+/-- A media stream that needs another QoS modifies the resources. -/
+@[req "REQ-24229-L.2.2.5.2-005"]
+theorem eps_different_qos : epsOnFurtherProvisional false false = .modify := rfl
 
 end FiveGLean.TS24229

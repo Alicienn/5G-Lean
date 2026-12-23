@@ -320,4 +320,11 @@ theorem releaseDialog_to_calling (s : SessionData) (c : ReleaseCause) (e : List 
     byeToCalling s (s.callingContact.getD s.callingFrom) c e ∈ releaseDialog false s c e := by
   simp [releaseDialog]
 
+/-- With a GRUU in the stored Contact the Request-URI is the flow address if there is one,
+otherwise the address of the GRUU. -/
+@[req "REQ-24229-5.2.8.1.2-013"]
+theorem requestUriForUe_gruu_either (c g : String) (f : Option String) :
+    requestUriForUe c (some g) f = f.getD g := by
+  cases f <;> rfl
+
 end FiveGLean.TS24229

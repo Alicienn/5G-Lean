@@ -139,6 +139,7 @@ def notifyVector (toAs : Bool) (network icid : String) : Header :=
     params := [pv "icid-value" icid,
       pv "orig-ioi" ((if toAs then "Type 3" else "Type 1") ++ network)] }
 
+@[req "REQ-24229-5.4.2.1.2-019" "REQ-24229-5.4.2.1.2-021"]
 theorem notifyVector_no_term (a : Bool) (n i : String) :
     (notifyVector a n i).hasParam "term-ioi" = false := rfl
 
@@ -189,5 +190,15 @@ theorem fullState_bindings (owned : List HssIdentity) (bindings : List ScscfBind
       fullState owned bindings := by
   simp only [fullState, List.mem_map]
   exact ⟨i, h, rfl⟩
+
+/-- For a subscriber other than an application server, the vector of a response is the
+received "orig-ioi", a type 1 "term-ioi" and the "icid-value". -/
+@[req "REQ-24229-5.4.2.1.1-014"]
+theorem subscribeResponseVector_owner (who : Subscriber) (h : who ≠ .applicationServer)
+    (o : Option String) (n i : String) :
+    (subscribeResponseVector who o n i).params =
+      (o.map (pv "orig-ioi")).toList ++
+        [pv "term-ioi" ("Type 1" ++ n), pv "icid-value" i] := by
+  simp [subscribeResponseVector, h]
 
 end FiveGLean.TS24229

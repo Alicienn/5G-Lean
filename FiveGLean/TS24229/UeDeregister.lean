@@ -273,9 +273,16 @@ theorem deregister_aka_security (ids : Identities) (m : ChallengeMemory) :
   simp [akaDeregisterSecurity, securityClientSignalling, signallingMechanism]
 
 /-- The To header field names the identity to deregister. -/
-@[req "REQ-24229-5.1.1.6.1-006"]
+@[req "REQ-24229-5.1.1.6.1-007"]
 theorem buildDeregister_to (c : UeConfig) (ids : Identities) (impu : String) (s : DeregScope)
     (p : Bool) : hdr "To" (aorUri c impu) ∈ (buildDeregister c ids impu s p).headers := by
+  simp [buildDeregister]
+
+/-- The From header field of the deregistration names the identity being deregistered, or the
+main URI for an external attached network. -/
+@[req "REQ-24229-5.1.1.6.1-006"]
+theorem buildDeregister_from (c : UeConfig) (ids : Identities) (impu : String) (s : DeregScope)
+    (p : Bool) : hdr "From" (aorUri c impu) ∈ (buildDeregister c ids impu s p).headers := by
   simp [buildDeregister]
 
 end FiveGLean.TS24229

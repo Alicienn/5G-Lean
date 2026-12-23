@@ -482,7 +482,7 @@ theorem unprotected_reply_setup (t : Nat) :
     (challengeReply none t).deleteTemporary = true ∧
       (challengeReply none t).mechanism = "ipsec-3gpp" := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-F.2.2.2-033" "REQ-24229-F.2.2.2-035"]
+@[req "REQ-24229-F.2.2.2-033" "REQ-24229-F.2.2.2-035" "REQ-24229-K.2.2.2.2-021"]
 theorem unprotected_reply_leaves_port (t : Nat) :
     (challengeReply none t).modes = ["UDP-enc-tun"] ∧ (challengeReply none t).portUenc = none :=
   ⟨rfl, rfl⟩
@@ -649,5 +649,22 @@ def natMediaKeepalives (sdpReceived : Bool) (udpStreams : List Nat) : List Nat :
 @[req "REQ-24229-F.5-002" "REQ-24229-F.5-003"]
 theorem every_stream_kept_alive (streams : List Nat) :
     natMediaKeepalives true streams = streams := rfl
+
+/-- The check of the security association in the procedures of annex K. -/
+@[req "REQ-24229-K.2.2.2.2-005" "REQ-24229-K.2.2.2.2-010"]
+def pcscfProtectedOutbound (r : ProtectedRegister) : NatRegisterAction := pcscfProtected r
+
+/-- The temporary security associations live for the temporary SIP level lifetime, with or
+without an old set. -/
+@[req "REQ-24229-F.2.2.2-034" "REQ-24229-F.2.2.2-047"]
+theorem challengeReply_lifetime (old : Option Nat) (t : Nat) :
+    (challengeReply old t).lifetime = t := rfl
+
+/-- A "rejected" or "deactivated" event removes the registration details. -/
+@[req "REQ-24229-K.2.1.2.7-001"]
+theorem removing_events :
+    "remove-registration" ∈ natOnRegistrationEvent "rejected" ∧
+      "remove-registration" ∈ natOnRegistrationEvent "deactivated" := by
+  decide
 
 end FiveGLean.TS24229

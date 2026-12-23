@@ -66,7 +66,7 @@ def n3gppAfter380 (threeGppAvailable alreadyTried3gpp : Bool) : String :=
 
 theorem n3gpp_tried_uses_wlan (a : Bool) : n3gppAfter380 a true = "wlan" := tried_3gpp_uses_wlan a
 
-@[req "REQ-24229-W.2.2.6.1-022"]
+@[req "REQ-24229-W.2.2.6.1-022" "REQ-24229-U.2.2.6.1-014"]
 def onEmergencyRegistrationExpiry : Option String := some "disconnect-emergency-pdu-session"
 
 @[req "REQ-24229-W.2.2.6.2-001"]

@@ -38,7 +38,6 @@ def hrpdDhcpv6 (server : Option String) : String × Nat :=
 
 #guard hrpdDhcpv6 none = ("FF02::1:2", 547)
 
-@[req "REQ-24229-O.2.2.1-018"]
 def hrpdSelects (provided : List String) : Option String := provided.head?
 
 /-- A signalling only bearer stays so, and later modifications neither ask for nor use
