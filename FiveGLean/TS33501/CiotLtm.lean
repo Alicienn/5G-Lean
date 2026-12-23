@@ -200,7 +200,7 @@ def suspend (c : CiotAsContext) (iRnti : Nat) : CiotAsContext × CiotSuspendRele
       kgnb := if sent = c.ncc then c.kgnb else none,
       iRnti := some iRnti }, ⟨true, true, true, iRnti, sent⟩)
 
-@[req "REQ-33501-6.16.2.2-005" "REQ-33501-6.16.2.2-006" "REQ-33501-6.16.2.2-013"]
+@[req "REQ-33501-6.16.2.2-005" "REQ-33501-6.16.2.2-013"]
 theorem release_protected_with_irnti (c : CiotAsContext) (i : Nat) :
     (suspend c i).2.rrcSuspend = true ∧ (suspend c i).2.ciphered = true ∧
       (suspend c i).2.integrityProtected = true ∧ (suspend c i).2.iRnti = i ∧
@@ -235,8 +235,26 @@ theorem freshIRnti_differs (p c : Nat) : freshIRnti (some p) c ≠ p := by
   · simp at h
     omega
 
+/-- The release of a suspension carries an I-RNTI that differs from the previous one of the UE
+and the NCC of the unused pair, or the current one. -/
+@[req "REQ-33501-6.16.2.2-006"]
+theorem release_carries_fresh_irnti_and_ncc (c : CiotAsContext) (previous candidate : Nat) :
+    (suspend c (freshIRnti (some previous) candidate)).2.iRnti ≠ previous ∧
+      (suspend c (freshIRnti (some previous) candidate)).2.ncc =
+        (c.nh.map (·.2)).getD c.ncc :=
+  ⟨freshIRnti_differs previous candidate, release_ncc c _⟩
+
+/-- The UE deciphers the RRC Release with K_RRCenc and accepts it only if the PDCP MAC-I that
+it computes with K_RRCint is the received one. -/
+@[req "REQ-33501-6.16.2.2-014"]
+def ueOpenSuspendRelease (decipher macI : Octets → Octets → Octets)
+    (kRrcEnc kRrcInt ciphered received : Octets) : Option Octets :=
+  if macI kRrcInt (decipher kRrcEnc ciphered) == received then
+    some (decipher kRrcEnc ciphered)
+  else none
+
 /-- The UE stores the received NCC only after decryption and integrity check. -/
-@[req "REQ-33501-6.16.2.2-014" "REQ-33501-6.16.2.2-015"]
+@[req "REQ-33501-6.16.2.2-015"]
 def ueOnSuspendRelease (decipheredAndVerified : Bool) (stored received : Nat) : Nat :=
   if decipheredAndVerified then received else stored
 
@@ -318,12 +336,13 @@ structure RetrievedContext where
 
 /-- The source ng-eNB answers the Retrieve UE Context Request with the context holding the
 new K_NG-RAN*. -/
+@[req "REQ-33501-6.16.2.3-011"]
 def ngEnbRetrieveResponse (c : CiotAsContext) (pci earfcn caps policy : Octets)
     (up : Bool × Bool) (cipher integ : UInt8) : Option RetrievedContext :=
   (resumeKey c pci earfcn).map fun k =>
     ⟨k, (c.nh.map (·.2)).getD c.ncc, caps, policy, up, cipher, integ⟩
 
-@[req "REQ-33501-6.16.2.3-011" "REQ-33501-6.16.2.3-012"]
+@[req "REQ-33501-6.16.2.3-012"]
 theorem retrieved_context (c : CiotAsContext) (pci e caps pol : Octets) (up : Bool × Bool)
     (ci ig : UInt8) (r : RetrievedContext)
     (h : ngEnbRetrieveResponse c pci e caps pol up ci ig = some r) :

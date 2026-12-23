@@ -637,3 +637,28 @@ link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-002	FiveGLean.TS33501.amf_fre
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-003	FiveGLean.TS33501.amf_fresh_pair	cdd35160fc4d8b93	48436f451b8bb421	020eccc2a8b1628f	some (nextHop k st.sync, (st.ncc + 1) % 8)
 link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.4-004	FiveGLean.TS33501.amf_fresh_pair	d1f25f8aba88ceb8	48436f451b8bb421	020eccc2a8b1628f	states only the branch where the policy asks for a new NH, not that the AMF checks its policy
 link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.4-005	FiveGLean.TS33501.amf_keeps_pair_without_policy	b0f24530476206dc	49d831e958f4dc03	35f4062e0f206a83	only says a pair is sent only if the policy asks: neither the NCC increase nor the A.10 derivation
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-004	FiveGLean.TS33501.ngEnbStorePair	bad4d3c5240271e0	cf33a66c8b968cec	283f158cbee2de17	fresh.or unused
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.4-007	FiveGLean.TS33501.ngEnbStorePair	0fadcdeb195a943c	cf33a66c8b968cec	283f158cbee2de17	fresh.or unused
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-005	FiveGLean.TS33501.release_protected_with_irnti	1b379a84b2c9a45e	56b32392fb0f0d23	4d385565048b4033	(suspend c i).2.integrityProtected = true
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.2-006	FiveGLean.TS33501.release_protected_with_irnti	40ffd1bcab130616	56b32392fb0f0d23	4d385565048b4033	says nothing about the NCC in the release, nor that the I-RNTI is a fresh one
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-013	FiveGLean.TS33501.release_protected_with_irnti	4d9448992339438d	56b32392fb0f0d23	4d385565048b4033	(suspend c i).1.iRnti = some i
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-008	FiveGLean.TS33501.release_ncc	f0628ea6e7c640ab	fc2a72dd8f58e53b	d73f00aec3bac787	(suspend c i).2.ncc = (c.nh.map (·.2)).getD c.ncc
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-009	FiveGLean.TS33501.release_ncc	2d4f11031d49ee40	fc2a72dd8f58e53b	d73f00aec3bac787	(suspend c i).2.ncc = (c.nh.map (·.2)).getD c.ncc
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-011	FiveGLean.TS33501.suspend_kgnb	9f6e62da08619253	468709855f66ba47	dc7ea64d6732e0ab	(suspend c i).1.kgnb = (if (suspend c i).2.ncc = c.ncc then c.kgnb else none)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-012	FiveGLean.TS33501.suspend_kgnb	158f1badfe5680d7	468709855f66ba47	dc7ea64d6732e0ab	(suspend c i).1.ncc = c.ncc
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-010	FiveGLean.TS33501.suspend_keeps_only_rrcInt	276aca15156a086a	821c6ae30df0d2b8	e3ce2d4565d6f123	(suspend c i).1.krrcInt = c.krrcInt
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-007	FiveGLean.TS33501.freshIRnti_differs	d150f2e31cab4275	6571a2fbfe538062	8c3007a82105a28f	freshIRnti (some p) c ≠ p
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.2-014	FiveGLean.TS33501.ueOnSuspendRelease	ecf273c64c157a7b	9f254b7862a4ad1e	0fc4d3ee1e9c861b	deciphering and MAC-I check are one Bool passed in: no key, no MAC-I
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-015	FiveGLean.TS33501.ueOnSuspendRelease	83b7856589564c05	9f254b7862a4ad1e	0fc4d3ee1e9c861b	if decipheredAndVerified then received else stored
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-004	FiveGLean.TS33501.shortResume_inputs	5fcc4fd076c71170	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).key = k
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-005	FiveGLean.TS33501.shortResume_inputs	fac1dda93599b241	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).bearer = 31
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-006	FiveGLean.TS33501.shortResume_inputs	506f5d4a6b012716	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).direction = 1
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-007	FiveGLean.TS33501.shortResume_inputs	9ef92abc9976cef9	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).count = 2 ^ 32 - 1
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-008	FiveGLean.TS33501.shortResume_message	af89c6dc01cc19af	766a475d4f076df6	ccd839a99a43a037	(shortResumeInputs k ⟨c, p, r, t⟩).message = ⟨c, p, r, t⟩
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-001	FiveGLean.TS33501.resume_request_uses_stored	e0a9c61656973b2e	7edf2806f988eb0e	a4dd9b21dce37907	c.iRnti = some i ∧ ∃ k, c.krrcInt = some k ∧ m = lsb 2 (e (shortResumeInputs k v))
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-002	FiveGLean.TS33501.resume_request_uses_stored	2f562e6a27f69de3	7edf2806f988eb0e	a4dd9b21dce37907	c.iRnti = some i
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-003	FiveGLean.TS33501.resume_request_uses_stored	f784d8bd76555d59	7edf2806f988eb0e	a4dd9b21dce37907	m = lsb 2 (e (shortResumeInputs k v))
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-009	FiveGLean.TS33501.resume_key_derivation	91aaaac6a76541cc	91bc499383dbb1ef	90f8bd119c2e47ef	resumeKey c pci earfcn = some (kngranStarEutra base pci earfcn)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.4-002	FiveGLean.TS33501.resume_key_derivation	90cb14b27344177e	91bc499383dbb1ef	90f8bd119c2e47ef	resumeKey c pci earfcn = some (kngranStarEutra base pci earfcn)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.3-010	FiveGLean.TS33501.resumeAsKeys	febe7e45fd640678	9ad5917f4a730ca2	1544fea09dbf716f	krrcInt := some (algKey kng .rrcInt integrity 128)
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-011	FiveGLean.TS33501.retrieved_context	9815a0aacc4da523	fcc89407d1a8c71b	e238b4195a967db7	only constrains the context when a response exists: nothing states that the source ng-eNB answers
