@@ -475,27 +475,30 @@ def includesRaInfo (d : Details) : Bool :=
     || (d.cause == .lbtFailure && d.duringRandomAccess)
 
 @[req "REQ-38331-5.3.10.5-062"]
-def includesLbtBwp (d : Details) : Bool :=
-  !d.handover && d.cause == .lbtFailure && !d.duringRandomAccess
+def lbtBwp (d : Details) (locationAndBandwidth subcarrierSpacing : Nat) : Option (Nat × Nat) :=
+  if !d.handover && d.cause == .lbtFailure && !d.duringRandomAccess then
+    some (locationAndBandwidth, subcarrierSpacing)
+  else none
 
 @[req "REQ-38331-5.3.10.5-063"]
-def includesRlmConfig (cause : LinkFail.Cause) : Bool :=
-  cause == .t310Expiry || cause == .t312Expiry
+def rlmConfig (cause : LinkFail.Cause) (ssbBitmap csiRsBitmap : Option (List Bool)) :
+    Option (Option (List Bool) × Option (List Bool)) :=
+  if cause == .t310Expiry || cause == .t312Expiry then some (ssbBitmap, csiRsBitmap) else none
 
 /-- An LBT failure is described either by the random access or by the BWP. -/
-theorem lbt_described_once (d : Details) (h : d.handover = false) (c : d.cause = .lbtFailure) :
-    includesRaInfo d = !includesLbtBwp d := by
+theorem lbt_described_once (d : Details) (h : d.handover = false) (c : d.cause = .lbtFailure)
+    (l s : Nat) : includesRaInfo d = (lbtBwp d l s).isNone := by
   obtain ⟨cause, ho, t, ra, i⟩ := d
   simp only at h c
   subst h c
-  cases ra <;> simp [includesRaInfo, includesLbtBwp]
+  cases ra <;> simp [includesRaInfo, lbtBwp]
 
 /-! ## Examples -/
 
 #guard identify { pci := 3, frequency := 640000 } = .physical 3 640000
 #guard scgInfo 100 { choAt := some 40 } = { first := some .cho, lastToFailure := some 60 }
 #guard lastHoTypeAtRlf { ltm := true } = some .ltm
-#guard includesRlmConfig .t310Expiry = true
+#guard rlmConfig .t310Expiry (some [true]) none = some (some [true], none)
 private def recovered : Rlf :=
   { trigger := .t310, cell := { pci := 1, frequency := 5 }, t311Before := true,
     lastSync := some { kind := .intraNr, previous := { global := 7, tac := 2 } } }
