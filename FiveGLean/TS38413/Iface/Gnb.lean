@@ -315,7 +315,7 @@ def applyDl (cfg : GnbCfg) (m : NgMsg) (ue : UeCtx) : UeCtx :=
 when the RAN UE NGAP ID was allocated over another NG interface instance); the first
 returned message establishes the connection. -/
 @[req "REQ-38413-8.6.2.2-002" "REQ-38413-8.6.2.2-010" "REQ-38413-8.6.2.2-016"
-  "REQ-38413-8.6.2.2-022" "REQ-38413-8.6.2.2-023" "REQ-38413-8.6.2.2-028"
+  "REQ-38413-8.6.2.2-022" "REQ-38413-8.6.2.2-023"
   "REQ-38413-8.6.2.3-001" "REQ-38413-8.6.2.3-002"]
 def onDlNas (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
@@ -380,6 +380,20 @@ def onReroute (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
         (st, [eff (.reroute setId msg)])
   | _, _ => (st, [eff (.procedureFailed .rerouteNASRequest)])
 
+/-- The NG-RAN node sends a rerouted INITIAL UE MESSAGE over another NG interface instance, of
+which `st` is the state: the RAN UE NGAP ID allocated over the first instance identifies the
+connection on this one too. -/
+def onSendRerouted (st : GnbState) (msg : NgMsg) : R :=
+  if st.phase != .up then (st, [eff (.refused .initialUEMessage)]) else
+  match msg.ranUeId with
+  | some r =>
+    if st.conns.any (·.loc == some r) then (st, [eff (.refused .initialUEMessage)])
+    else
+      ({ st with nextRan := max st.nextRan (r + 1), conns := st.conns ++ [⟨some r, none⟩],
+                 ues := upsert st.ues r {}, initialMsgs := upsert st.initialMsgs r msg },
+       [send msg])
+  | none => (st, [eff (.procedureFailed .initialUEMessage)])
+
 /-! ## NG Setup (clause 8.7.1) -/
 
 /-- The IE ids of the NG SETUP REQUEST object set, in order. -/
@@ -407,6 +421,16 @@ the Onboarding Support is considered only if supported. -/
 def snpnItems (cfg : GnbCfg) (items : List PlmnItem) : List PlmnItem :=
   (items.filter (·.nid.isSome)).map fun i => { i with onboarding := i.onboarding && cfg.supports idOnboardingSupport }
 
+/-- The node ignores the AMF-only IEs of the NG SETUP RESPONSE: the procedure runs with an AIOTF,
+or the node only supports A-IoT. -/
+def ignoresAmfIes (cfg : GnbCfg) : Bool := cfg.aiotf || cfg.aiotOnly
+
+/-- The IEs of the NG SETUP RESPONSE that are not applicable to the node (clause 9.2.6.2). -/
+def setupRespIgnored (cfg : GnbCfg) : List Nat :=
+  (if ignoresAmfIes cfg then
+     [idAMFName, idServedGUAMIList, idRelativeAMFCapacity, idPLMNSupportList]
+   else []) ++ (if cfg.aiotf then [] else [idAIOTFIdentifier, idAIOTFName])
+
 /-- NG SETUP RESPONSE: replaces the application level configuration, clears the AMF
 overload state, and re-initialises the UE-related contexts unless both nodes agreed to retain
 them. -/
@@ -418,13 +442,9 @@ def onSetupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   match (m.find? idServedGUAMIList).bind (servedGuamiListOf cfg.decodeOpen),
         (m.find? idPLMNSupportList).bind (plmnItemListOf cfg.decodeOpen) with
   | some items, some pitems =>
-    -- IEs ignored (clause 9.2.6.2): with an AIOTF, the AMF-only ones; otherwise the AIOTF ones
-    let ignored := if cfg.aiotf then
-        [idAMFName, idServedGUAMIList, idRelativeAMFCapacity, idPLMNSupportList]
-      else [idAIOTFIdentifier, idAIOTFName]
-    let m' := m.keep (!ignored.contains ·)
-    let items := if cfg.aiotf then [] else items
-    let pitems := if cfg.aiotf then [] else pitems
+    let m' := m.keep (!(setupRespIgnored cfg).contains ·)
+    let items := if ignoresAmfIes cfg then [] else items
+    let pitems := if ignoresAmfIes cfg then [] else pitems
     let gs := items.map (·.guami)
     let ps := (pitems.filter (·.nid.isNone)).map (·.plmn)
     let agree := st.proposedRetain && m.find? idUERetentionInformation == some (.enum 0)
@@ -726,11 +746,11 @@ def hasNoReporting (dec : OpenDec) (v : Val) : Bool :=
   | _ => false
 
 /-- DOWNLINK RAN CONFIGURATION TRANSFER: the SON information is used when the node chooses
-to; an Inter-system SON Information with "No Reporting" makes the message ignored; with an
-IPsec star topology the IP-Sec Transport Layer Address is ignored. -/
+to; an Inter-system SON Information with "No Reporting" makes the message ignored. The IPsec
+star topology setting is passed on with the information (the routing through the tunnel is not
+modelled). -/
 @[req "REQ-38413-8.8.2.2-002" "REQ-38413-8.8.2.2-003" "REQ-38413-8.8.2.2-004"
-  "REQ-38413-8.8.2.2-005" "REQ-38413-8.8.2.2-006" "REQ-38413-8.8.2.2-007"
-  "REQ-38413-8.8.2.2-008"]
+  "REQ-38413-8.8.2.2-005" "REQ-38413-8.8.2.2-006" "REQ-38413-8.8.2.2-007"]
 def onDownlinkSon (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
   let inter := m.find? idIntersystemSONConfigurationTransferDL

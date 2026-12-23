@@ -386,11 +386,23 @@ def directForwardingDirs (cfg : Cfg) (m : NgMsg) : List Directive :=
       (handoverRequestRules.filter (·.key == "hoDirectFwdPath")) m
   else []
 
+/-- The target considers the mobile IAB-MT as without PDU session and ignores the PDU Session
+Resource Setup List (8.4.2.2-068 and 8.4.2.2-004): the Mobile IAB Authorized IE and the No PDU
+Session Indication IE are contained in the HANDOVER REQUEST and the feature is supported. -/
+def hoNoPdu (cfg : Cfg) (m : NgMsg) : Bool :=
+  m.has idNoPDUSessionIndication && m.has idMobileIABAuthorized && cfg.supports "hoNoPduSession"
+
+/-- The keys of the HANDOVER REQUEST rules that read the PDU Session Resource Setup List. -/
+def setupListKeys : List String :=
+  (handoverRequestRules.filter fun r =>
+    r.paths.all (·.top == idPDUSessionResourceSetupListHOReq)).map (·.key)
+
 /-- The directives of the HANDOVER REQUEST rules for the target NG-RAN node: the IEs that the
 specification asks the node to ignore are reported with the handling `ignore`. -/
 @[req "REQ-38413-8.4.2.2-088"]
 def hoDirs (cfg : Cfg) (m : NgMsg) : List (NgMsg ⊕ GnbOut) :=
-  let ign := mdtIgnoredKeys cfg.codec m ++ ceModeBIgnoredKeys m
+  let ign := mdtIgnoredKeys cfg.codec m ++ ceModeBIgnoredKeys m ++
+    (if hoNoPdu cfg m then setupListKeys else [])
   ((applyRules cfg.codec cfg.supports .ran handoverRequestRules m).filter fun d =>
     d.key != "hoDirectFwdPath" || !(directForwardingDirs cfg m).isEmpty).map fun d =>
     .inr (.directive (markIgnored ign d))
@@ -408,17 +420,10 @@ if the Allowed PNI-NPN List is present. -/
 def accessRestrictionsOf (cfg : Cfg) (m : NgMsg) : Bool × Bool :=
   (m.has idMobilityRestrictionList && !cfg.arpExempt m, cfg.allowedPniNpn m)
 
-/-- The target considers the mobile IAB-MT as without PDU session and ignores the PDU Session
-Resource Setup List (8.4.2.2-068 and 8.4.2.2-004): the Mobile IAB Authorized IE and the No PDU
-Session Indication IE are contained in the HANDOVER REQUEST and the feature is supported. -/
-def hoNoPdu (cfg : Cfg) (m : NgMsg) : Bool :=
-  m.has idNoPDUSessionIndication && m.has idMobileIABAuthorized && cfg.supports "hoNoPduSession"
-
 /-- HANDOVER REQUEST received: reject with HANDOVER FAILURE if one of the conditions of the
 abnormal-conditions clause holds, otherwise apply the IE handling rules and run the admission
 control. -/
-@[req "REQ-38413-8.4.2.2-002" "REQ-38413-8.4.2.2-035"
-  "REQ-38413-8.4.2.2-068"]
+@[req "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-068"]
 def tgtRequest (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt, m.amfUeId with
   | .idle, some a =>
