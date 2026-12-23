@@ -1503,3 +1503,37 @@ link	36331-f7590646-12dd48	ok	REQ-36331-5.3.3.9-002	FiveGLean.TS36331.onUpper	25
 link	36331-f7590646-12dd48	ok	REQ-36331-5.3.3.9-003	FiveGLean.TS36331.onUpper	69d80b376d5d0e98	5f5e62699410dca3	0ab4661fc2ff55b7	({}, [.stop .t300], [.lower .resetMac, .lower .reestablishRlc])
 link	36331-f7590646-12dd48	ok	REQ-36331-5.3.3.6-002	FiveGLean.TS36331.onExpiry	89e6fdad97b0eec1	4280eb51217189d9	6c0d3a734255e8d3	({ s with proc := .none }, [], [.lower .resetMac, .upper (.resumeFailure true)])
 link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.6-002	FiveGLean.TS36331.onExpiry	d23f63027407fd14	4280eb51217189d9	6c0d3a734255e8d3	| .reestSelecting _ => leaveToIdle cfg ctx .rrcConnectionFailure Option.none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.18-002	FiveGLean.TS36331.Warning.Etws.switch	db8b85f6bf8509f7	536e3e41be21a3bd	349adb82ac9a7f87	else ⟨some (s.msgId, s.serial), []⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.18-003	FiveGLean.TS36331.Warning.Etws.switch	c41ac6d330581127	536e3e41be21a3bd	349adb82ac9a7f87	else ⟨some (s.msgId, s.serial), []⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.18-005	FiveGLean.TS36331.Warning.Etws.receive	6588c759efd7c650	92d674dc9339c391	ca534e28f0d1b5d3	| some m => ({}, some m)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.18-007	FiveGLean.TS36331.Warning.Etws.receive	e33ac69ba108d358	92d674dc9339c391	ca534e28f0d1b5d3	| some m => ({}, some m)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.18-008	FiveGLean.TS36331.Warning.Etws.receive	e2a2a4030a00c482	92d674dc9339c391	ca534e28f0d1b5d3	| none => ({ e' with buffer := store }, none)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.18-013	FiveGLean.TS36331.Warning.Etws.forwarded_reset	e33ac69ba108d358	27c7f2ab85584d47	c62ba27af9b97b07	(e.receive s).1 = {}
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.19-006	FiveGLean.TS36331.Warning.assemble	e01a48ae6d183726	5fa595ea7fe87b72	50af17cea663cc73	got.flatMap (·.data)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.19-007	FiveGLean.TS36331.Warning.assemble	24a2f9f9f7f21b8d	5fa595ea7fe87b72	50af17cea663cc73	got.flatMap (·.area)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.19-002	FiveGLean.TS36331.Warning.receive	6588c759efd7c650	77b0a7fc61f826a1	fe6f08ded1758223	if s.index == 0 && s.last then (store, some (deliver s))
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.19-004	FiveGLean.TS36331.Warning.receive	2a1aac91b215ffc9	77b0a7fc61f826a1	fe6f08ded1758223	let store' := store ++ [s]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.19-008	FiveGLean.TS36331.Warning.receive	5fe5d44caf81b686	77b0a7fc61f826a1	fe6f08ded1758223	| some m => (store'.filter fun x => !sameMsg x s, some m)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.19-009	FiveGLean.TS36331.Warning.receive	1c969b653d4d4b62	77b0a7fc61f826a1	fe6f08ded1758223	store'.filter fun x => !sameMsg x s
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-061	FiveGLean.TS36331.WlanDrb.ac	10b5b645bf907cf4	d556ba0b8ae9724c	bb4d79b801aa4c83	if configured then [.applyWlanAc] else []
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-062	FiveGLean.TS36331.WlanDrb.establishedIndication	dc77d7114886dfcf	1fc671e1b98646e8	49c8205519575ed7	if current.contains drb then none else some (.drbEstablished epsBearerIdentity)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-063	FiveGLean.TS36331.WlanDrb.toLwa	e3f8e5cfbed4714d	119857637e08fe42	1598d173643f1133	reconfigureIncluded pdcp rlc ++ [.enableLwaap] ++ ac wlanAc
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-064	FiveGLean.TS36331.WlanDrb.toLwa	a7e61f34871d50d1	119857637e08fe42	1598d173643f1133	reconfigureIncluded pdcp rlc ++ [.enableLwaap] ++ ac wlanAc
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-065	FiveGLean.TS36331.WlanDrb.toLwa	4533179d7181c8d4	119857637e08fe42	1598d173643f1133	reconfigureIncluded pdcp rlc ++ [.enableLwaap] ++ ac wlanAc
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-066	FiveGLean.TS36331.WlanDrb.toLwa	10b5b645bf907cf4	119857637e08fe42	1598d173643f1133	reconfigureIncluded pdcp rlc ++ [.enableLwaap] ++ ac wlanAc
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-067	FiveGLean.TS36331.WlanDrb.toLte	e3f8e5cfbed4714d	8c79769d07c1f223	81ca4dc0fd85cf87	if rlcAm then [.pdcpDataRecovery] else []
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-068	FiveGLean.TS36331.WlanDrb.toLte	a7e61f34871d50d1	8c79769d07c1f223	81ca4dc0fd85cf87	if rlcAm then [.pdcpDataRecovery] else []
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-069	FiveGLean.TS36331.WlanDrb.toLte	61220a82aba05ffd	8c79769d07c1f223	81ca4dc0fd85cf87	if rlcAm then [.pdcpDataRecovery] else []
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-070	FiveGLean.TS36331.WlanDrb.toLte	7001563eec5a0ff6	8c79769d07c1f223	81ca4dc0fd85cf87	[.disableLwaap]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-071	FiveGLean.TS36331.WlanDrb.reconfigure	e3f8e5cfbed4714d	5ada7b7a32b4eb6e	c076d6a0b2f05e93	reconfigureIncluded pdcp rlc ++ ac wlanAc
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-072	FiveGLean.TS36331.WlanDrb.reconfigure	a7e61f34871d50d1	5ada7b7a32b4eb6e	c076d6a0b2f05e93	reconfigureIncluded pdcp rlc ++ ac wlanAc
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-075	FiveGLean.TS36331.WlanDrb.indicateBoth	8202707ae5c094fa	7143b5ca3e5c53e4	a8d704fad520356b	⟨true, true, dlAgg, ulAgg⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-076	FiveGLean.TS36331.WlanDrb.indicateBoth	1fffe8100d00f3e4	7143b5ca3e5c53e4	a8d704fad520356b	⟨true, true, dlAgg, ulAgg⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-077	FiveGLean.TS36331.WlanDrb.indicateBoth	8ad49b23f4977b42	7143b5ca3e5c53e4	a8d704fad520356b	⟨true, true, dlAgg, ulAgg⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-078	FiveGLean.TS36331.WlanDrb.indicateBoth	debc6bfeafdce63d	7143b5ca3e5c53e4	a8d704fad520356b	⟨true, true, dlAgg, ulAgg⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-080	FiveGLean.TS36331.WlanDrb.indicate	8202707ae5c094fa	303b2e3b00ae7fa8	ff4d8f249942350f	| .dlOnly => ⟨true, false, dlAgg.filter (·), none⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-082	FiveGLean.TS36331.WlanDrb.indicate	8ad49b23f4977b42	303b2e3b00ae7fa8	ff4d8f249942350f	| .ulOnly => ⟨false, true, none, ulAgg.filter (·)⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.3.4-177	FiveGLean.TS36331.ResumeReception.stopTimers	d7d902b63c6160ba	017ef791fb28e8f0	23c5d3b601e75623	running.contains 309 || (running.contains 302 && fiveGc), r.2⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.11.3-043	FiveGLean.TS36331.RlfActions.onMcg	a1cbbdae0c584bff	705aadfc1f6392c8	7c704ebc7a55105b	onMcgUnsecured f.nbIot f.cpReestablishment
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.3-011	FiveGLean.TS36331.StoredSi.valid	91b83df85bbb02d1	db24437b1463aaf7	ffe51a7ed63e868f	decide (now < s.confirmedAt + siValidityMs u)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.2.2.3-012	FiveGLean.TS36331.StoredSi.valid	03a19c3a03f02f95	db24437b1463aaf7	ffe51a7ed63e868f	(exemptFromValueTag s.block || s.valueTag == tag ||
