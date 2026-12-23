@@ -17,9 +17,6 @@ open RadioLinkMonitoring
 
 /-! ## Monitored cell and thresholds -/
 
-@[req "REQ-38133-8.1A.1-001" "REQ-38133-8.1B.1-001" "REQ-38133-8.1C.1-001" "REQ-38133-8.1D.1-001"]
-def monitorsCell (rlmRsConfigured : Bool) : Bool := rlmRsConfigured
-
 @[req "REQ-38133-8.1A.1-002" "REQ-38133-8.1B.1-002" "REQ-38133-8.1C.1-002" "REQ-38133-8.1D.1-002"]
 def assessVariant (t : Thresholds) (snr : Int) : Quality := assess t snr
 
@@ -47,10 +44,6 @@ def resourcesSupportedCca (lmax configured : Nat) : Bool :=
 def resourcesSupportedVariant (lmax configured : Nat) : Bool := resourcesSupported lmax configured
 
 /-! ## Evaluation periods -/
-
-@[req "REQ-38133-8.1A.2.1-001"]
-def ssbRequirementsApplyCca (withinActiveBwpForWholePeriod : Bool) : Bool :=
-  withinActiveBwpForWholePeriod
 
 @[req "REQ-38133-8.1A.2.2-001" "REQ-38133-8.1A.2.2-002" "REQ-38133-8.1B.2.2-001"
   "REQ-38133-8.1B.2.2-002"]
@@ -101,10 +94,6 @@ def csiUnrestrictedNtn (sameScsAsSsb diffNumerology : Bool) : Bool :=
 def csiUnrestrictedAtg (sameScsAsSsb diffNumerology : Bool) : Bool :=
   csiUnrestricted sameScsAsSsb diffNumerology
 
-@[req "REQ-38133-8.1B.3.3-005" "REQ-38133-8.1B.3.3-006" "REQ-38133-8.1C.3.3-004"
-  "REQ-38133-8.1D.3.3-005"]
-def csiWithCsiUnrestrictedVariant (sameSymbol : Bool) : Bool := csiWithCsiUnrestricted sameSymbol
-
 /-- When CSI-RS measurements restrict each other, a longer period is expected but the
 specification defines no requirement for it. -/
 @[req "REQ-38133-8.1C.3.3-005"]
@@ -119,12 +108,6 @@ theorem transition_cca (t f s : Nat) (h : s ≤ t) : transitionPeriodOk t s f s 
 @[req "REQ-38133-8.1C.4-001" "REQ-38133-8.1C.4-002" "REQ-38133-8.1C.4-004" "REQ-38133-8.1C.4-005"]
 theorem transition_ntn (t f s : Nat) (h : s ≤ t) : transitionPeriodOk t s f s = true :=
   transitionPeriod_new t f s h
-
-@[req "REQ-38133-8.1A.3-003" "REQ-38133-8.1A.3-006" "REQ-38133-8.1C.4-003" "REQ-38133-8.1C.4-006"]
-def transitionAppliesToVariant (s : Sync) : Bool := transitionAppliesTo s
-
-@[req "REQ-38133-8.1C.4-007" "REQ-38133-8.1C.4-008"]
-def tciTransitionPeriodNtn (first second : Nat) : Nat := tciTransitionPeriod first second
 
 @[req "REQ-38133-8.1B.4-001" "REQ-38133-8.1B.4-002"]
 def ssbSwitchPeriodRedCap (switchWithinPeriod : Bool) (first second : Nat) : Nat :=
@@ -179,10 +162,6 @@ def redCapDelegations : List (String × String) :=
 
 @[req "REQ-38133-8.1D.4-001" "REQ-38133-8.1D.5-001"]
 def atgDelegations : List (String × String) := [("8.1D.4", "8.1.4"), ("8.1D.5", "8.1.5")]
-
-/-- Clause 8.1.6 applies only in NR standalone operation. -/
-@[req "REQ-38133-8.1D.6-001"]
-def atgIndicationsApply (nrStandalone : Bool) : Bool := nrStandalone
 
 /-- Clause 8.1E.1: clause 8.1C.1 with the tables of 8.1E. -/
 @[req "REQ-38133-8.1E.1-001" "REQ-38133-8.1E.1-002" "REQ-38133-8.1E.1-003" "REQ-38133-8.1E.1-004"]

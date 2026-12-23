@@ -119,8 +119,6 @@ def tddNoGapReportAccuracy : List String := accuracy
   "REQ-38133-9.4.8.4.4.2-002"]
 def firstReportClause (base : String) : String := base ++ ".3"
 
-@[req "REQ-38133-9.4.2.4.3-002" "REQ-38133-9.4.3.4.3-002" "REQ-38133-9.4.8.3.4.3-002"
-  "REQ-38133-9.4.8.4.4.3-002"]
 def maySendEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 @[req "REQ-38133-9.4.2.4.3-003" "REQ-38133-9.4.3.4.3-003" "REQ-38133-9.4.8.3.4.3-003"
@@ -198,7 +196,6 @@ def timingDetermined (acquiringSfnOrDetecting determined : Bool) : Bool :=
 @[req "REQ-38133-9.4.4.1.2.2-005" "REQ-38133-9.4.4.2.2.2-005"]
 def detectabilityClause (tdd : Bool) : String := if tdd then "9.4.3.1" else "9.4.2.1"
 
-@[req "REQ-38133-9.4.4.1.2.2-006" "REQ-38133-9.4.4.2.2.2-006"]
 def mibDecodable (pbchRequirementsMet : Bool) : Bool := pbchRequirementsMet
 
 /-- ACK/NACK and MIB, plus ECGI when read, on the cells with autonomous gaps. -/
@@ -209,9 +206,6 @@ def minimumAcks (nackPerSlot mib ecgi : Nat) (readingMib readingEcgi : Bool) : N
 
 /-! ## E-CID (clause 9.4.5) -/
 
-@[req "REQ-38133-9.4.5.1.1-001" "REQ-38133-9.4.5.2.1-001"]
-def ecidApplies (requestReceived : Bool) : Bool := requestReceived
-
 @[req "REQ-38133-9.4.5.1.3-001" "REQ-38133-9.4.5.2.3-001"]
 def ecidAccuracyClauses : List String := ["10.2.2", "10.2.3"]
 
@@ -221,18 +215,12 @@ def ecidAccuracyClauses : List String := ["10.2.2", "10.2.3"]
 def utraIdentifyApplies (neighbourList gapsOrNoGapCapability : Bool) : Bool :=
   neighbourList && gapsOrNoGapCapability
 
-@[req "REQ-38133-9.4.6.2.1-002" "REQ-38133-9.4.6.3-002"]
-def utraDetectable (conditionsMet : Bool) : Bool := conditionsMet
-
 @[req "REQ-38133-9.4.6.2.2-001" "REQ-38133-9.4.6.2.3-001" "REQ-38133-9.4.6.2.4-001"
   "REQ-38133-9.4.6.2.5-001"]
 def utraAccuracyClause : String := "10"
 
 @[req "REQ-38133-9.4.6.2.2-002"]
 def utraMeasurementCells (cells xBasic : Nat) : Bool := decide (xBasic ≤ cells)
-
-@[req "REQ-38133-9.4.6.2.4-002" "REQ-38133-9.4.6.3.2-002"]
-def utraMaySendEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 @[req "REQ-38133-9.4.6.2.4-003" "REQ-38133-9.4.6.3.2-003"]
 def utraEventDelayOk (delayMs identifyMs : Nat) : Bool := decide (delayMs < identifyMs)
@@ -257,10 +245,8 @@ def utraDrxReportClause : String := utraAccuracyClause
 
 /-! ## E-UTRAN CGI reading (clause 9.4.7) -/
 
-@[req "REQ-38133-9.4.7.1-001"]
 def reportsCgi (requested : Bool) : Bool := requested
 
-@[req "REQ-38133-9.4.7.1-002"]
 def mayUseAutonomousGapsForCgi (readingMibOrSib1 : Bool) : Bool := readingMibOrSib1
 
 /-- With autonomous gaps the CGI is identified within 150 ms. -/

@@ -17,12 +17,6 @@ open TciSwitching
 
 /-! ## E-UTRAN PSCell in NE-DC (clause 8.8) -/
 
-@[req "REQ-38133-8.8.1-001"]
-def eutraPscellApplies (neDc : Bool) : Bool := neDc
-
-@[req "REQ-38133-8.8.2-001"]
-def pcellConfigured (pcell : Bool) (_scells : Nat) : Bool := pcell
-
 /-- `T_config = T_RRC + T_activation + 50 + T_DU`; activation takes 20 ms for a known cell and
 30 ms for an unknown one found at the first attempt. -/
 def eutraConfigMs (tRrc : Nat) (known : Bool) (tDu : Nat) : Nat :=
@@ -36,9 +30,6 @@ def eutraAddDeadline (n tRrc : Nat) (known : Bool) (tDu : Nat) : Nat :=
 def eutraReleaseDeadline (n tRrc : Nat) : Nat := n + tRrc
 
 /-! ## NR PSCell addition and release (clauses 8.9, 8.9B) -/
-
-@[req "REQ-38133-8.9.1-001" "REQ-38133-8.9B.1-001"]
-def additionApplies (nrDc : Bool) : Bool := nrDc
 
 @[req "REQ-38133-8.9.2-001" "REQ-38133-8.9B.2-001" "REQ-38133-8.9A.2-001"
   "REQ-38133-8.9C.2-001"]
@@ -66,9 +57,6 @@ subsequent conditional changes have no `T_RRC`. -/
 def conditionalConfigMs (tRrc event measure prep processing delta du : Nat) : Nat :=
   tRrc + event + measure + prep + processing + delta + du + 2
 
-@[req "REQ-38133-8.9A.1-001" "REQ-38133-8.9C.1-001"]
-def conditionalAdditionApplies (nrDcOrEnDc : Bool) : Bool := nrDcOrEnDc
-
 @[req "REQ-38133-8.9A.2-002"]
 def conditionalAddDeadline (n tRrc event measure prep processing delta du : Nat) : Nat :=
   n + conditionalConfigMs tRrc event measure prep processing delta du
@@ -89,13 +77,6 @@ def reappearedKnown (detectedMs identifyMs : Nat) (reappeared : Bool) : Bool :=
   decide (identifyMs ≤ detectedMs) && reappeared
 
 /-! ## PSCell change (clauses 8.11, 8.11A, 8.11B, 8.11D, 8.11E) -/
-
-@[req "REQ-38133-8.11-001" "REQ-38133-8.11A-001" "REQ-38133-8.11B.1-001"
-  "REQ-38133-8.11D.1-001"]
-def changeApplies (nrDcOrEnDc : Bool) : Bool := nrDcOrEnDc
-
-@[req "REQ-38133-8.11E.1-001"]
-def subsequentChangeApplies (nrDc : Bool) : Bool := nrDc
 
 /-- The PRACH deadline is that of PSCell addition (NR-DC) or of TS 36.133 (EN-DC). -/
 @[req "REQ-38133-8.11-002" "REQ-38133-8.11A-002"]
@@ -144,16 +125,8 @@ def changeReappearedKnown (detectedMs identifyMs : Nat) (reappeared : Bool) : Bo
 
 /-! ## SCG activation and deactivation (clause 8.17) -/
 
-@[req "REQ-38133-8.17.1-001" "REQ-38133-8.17.1-002"]
-def scgActivationApplies (nrDc : Bool) : Bool := nrDc
-
 @[req "REQ-38133-8.17.2-001"]
 def oneDeactivatedScg (scgs : Nat) : Bool := scgs == 1
-
-@[req "REQ-38133-8.17.2-002"]
-def scgDelayDependsOnConditions (rachBased known parameterModified : Bool) :
-    Bool × Bool × Bool :=
-  (rachBased, known, parameterModified)
 
 /-- `T_processing` is 20 ms if a PSCell parameter changes, else 5 ms. -/
 def scgActivationMs (tRrc : Nat) (modified : Bool) (tSearch tDelta tIu : Nat) : Nat :=

@@ -20,9 +20,6 @@ def receivesSlPrs (monitorsPscch sameSlot : Bool) : Bool := monitorsPscch && sam
 def signalledRangeOk (signalLo signalHi accLo accHi : Int) : Bool :=
   decide (signalLo ≤ accLo ∧ accHi ≤ signalHi)
 
-@[req "REQ-38133-10.4A.5.2.1-001"]
-def rsrppRequirementsApply (requestReceived : Bool) : Bool := requestReceived
-
 @[req "REQ-38133-10.4A.6.1.1-001" "REQ-38133-10.4A.6.1.1-002"]
 def reportsAngles : List String := ["A-AoA", "Z-AoA"]
 

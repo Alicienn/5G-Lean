@@ -17,7 +17,6 @@ open IntraFrequency
 
 /-! ## General (clauses 9.3.1 and 9.3.2) -/
 
-@[req "REQ-38133-9.3.1-001"]
 def interMustMeasure (carrierProvided neighbourListProvided : Bool) : Bool :=
   mustMeasure carrierProvided neighbourListProvided
 
@@ -28,7 +27,6 @@ def restrictionClause (ncsg noGapNoNcsg : Bool) : String :=
 @[req "REQ-38133-9.3.1-006"]
 def windowPerObjectOk (configured : Nat) : Bool := decide (configured ≤ 1)
 
-@[req "REQ-38133-9.3.1-007"]
 def appliesWithSrsSwitching (_usingGaps : Bool) : Bool := true
 
 @[req "REQ-38133-9.3.2-001" "REQ-38133-9.3.2-002" "REQ-38133-9.3.2-003" "REQ-38133-9.3.2-004"]
@@ -69,8 +67,8 @@ def mSsbIndex (fr22 : Bool) (powerClass : Nat) : Nat :=
   else if powerClass = 1 ∨ powerClass = 5 then 40 else 24
 
 @[req "REQ-38133-9.3.4-001" "REQ-38133-9.3.4-002" "REQ-38133-9.3.4-003"]
-def indexNeeded (indexReported deriveIndexConfigured : Bool) : Bool :=
-  indexReported && !deriveIndexConfigured
+def indexNeeded (alreadyDetected indexReported deriveIndexConfigured : Bool) : Bool :=
+  !alreadyDetected && indexReported && !deriveIndexConfigured
 
 @[req "REQ-38133-9.3.4-004"]
 def fastRxSamples (nReduced : Nat) : Nat := 3 * nReduced
@@ -78,7 +76,6 @@ def fastRxSamples (nReduced : Nat) : Nat := 3 * nReduced
 @[req "REQ-38133-9.3.5-001"]
 def accuracyClauses : List String := ["10.1.4", "10.1.5", "10.1.9", "10.1.10", "10.1.14", "10.1.15"]
 
-@[req "REQ-38133-9.3.5-002"]
 def meetsWithCancellation (conditionsMet : Bool) : Bool := conditionsMet
 
 /-! ## Reporting (clause 9.3.6) -/
@@ -90,7 +87,6 @@ def reportClauses : List String :=
 @[req "REQ-38133-9.3.6.2-002"]
 def firstReportClause : String := "9.3.6.3"
 
-@[req "REQ-38133-9.3.6.3-002"]
 def maySendEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 /-- The delay is bounded by the identification time matching whether the index is needed. -/
@@ -103,12 +99,6 @@ def reappearedBound (goneMs identifyMs measurementMs : Nat) (timingKept : Bool) 
   reappearedDelayBound goneMs identifyMs measurementMs timingKept
 
 /-! ## Inter-frequency SFTD (clause 9.3.8) -/
-
-@[req "REQ-38133-9.3.8.1-001"]
-def performsSftd (networkRequest : Bool) : Bool := networkRequest
-
-@[req "REQ-38133-9.3.8.2-001"]
-def carriedOutWithOrWithoutGaps (_gapsConfigured : Bool) : Bool := true
 
 /-- Up to 3 of the strongest cells; RSRP is added for the one or more strongest. -/
 @[req "REQ-38133-9.3.8.2-002" "REQ-38133-9.3.8.2-003" "REQ-38133-9.3.8.2-004"]
@@ -145,9 +135,6 @@ def sftdGapMs (fr2 withRsrp : Bool) (cssf mgrpMs smtcMs : Nat) : Nat :=
     | true, true => 104
   cssf * n * max mgrpMs smtcMs
 
-@[req "REQ-38133-9.3.8.2-010"]
-def terminatesOnHandover (pcellChanged : Bool) : Bool := pcellChanged
-
 @[req "REQ-38133-9.3.8.2-011" "REQ-38133-9.3.8.2-012"]
 def sftdAccuracyClauses : List String := ["10.1.21.3", "10.1.4.1", "10.1.5.1"]
 
@@ -158,8 +145,8 @@ def sftdReportDelayOk (delayMs measurementMs rrcDelayMs : Nat) : Bool :=
 /-! ## Without gaps and with NCSG (clauses 9.3.9 and 9.3.10) -/
 
 @[req "REQ-38133-9.3.9.1-001" "REQ-38133-9.3.9.1-002" "REQ-38133-9.3.9.1-003"]
-def noGapIndexNeeded (indexReported deriveIndexConfigured : Bool) : Bool :=
-  indexNeeded indexReported deriveIndexConfigured
+def noGapIndexNeeded (alreadyDetected indexReported deriveIndexConfigured : Bool) : Bool :=
+  indexNeeded alreadyDetected indexReported deriveIndexConfigured
 
 @[req "REQ-38133-9.3.9.2-001"]
 def noGapAccuracyClauses (supportsNoGaps : Bool) : List String :=
@@ -172,8 +159,8 @@ def receivesPdcchAndPdschOnSsb (pattern : Nat) : Bool := receivesPdcchAndPdsch p
 def receivesPdschOnlyOnSsb (pattern : Nat) : Bool := receivesPdschOnly pattern
 
 @[req "REQ-38133-9.3.10.1-001" "REQ-38133-9.3.10.1-002" "REQ-38133-9.3.10.1-003"]
-def ncsgIndexNeeded (indexReported deriveIndexConfigured : Bool) : Bool :=
-  indexNeeded indexReported deriveIndexConfigured
+def ncsgIndexNeeded (alreadyDetected indexReported deriveIndexConfigured : Bool) : Bool :=
+  indexNeeded alreadyDetected indexReported deriveIndexConfigured
 
 @[req "REQ-38133-9.3.10.1-004"]
 def ncsgFastRxSamples (nReduced : Nat) : Nat := fastRxSamples nReduced

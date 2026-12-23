@@ -40,7 +40,6 @@ def resourceCombination2 (csiCmr ssbCmr dedicatedImr : Bool) : Bool :=
 def measuresActiveBwp (bs bl rs rl : Nat) : Bool :=
   L1Rsrp.withinActiveBwp bs bl rs rl
 
-@[req "REQ-38133-9.8.1-010" "REQ-38133-9.8D.1-006"]
 def measuresAll (resources : List Nat) : List Nat :=
   resources
 
@@ -100,53 +99,12 @@ def atgReportClauses : List String :=
 def periodicityClause : String :=
   L1Rsrp.periodicityClause
 
-@[req "REQ-38133-9.8.3.2-002" "REQ-38133-9.8D.3.2-002"]
 def onPusch (dci : Bool) : Bool :=
-  dci
-
-@[req "REQ-38133-9.8.3.2-003" "REQ-38133-9.8D.3.2-003"]
-def onPucch (activation : Bool) : Bool :=
-  activation
-
-@[req "REQ-38133-9.8.3.2-006" "REQ-38133-9.8D.3.3-002"]
-def aperiodicOnDci (dci : Bool) : Bool :=
   dci
 
 @[req "REQ-38133-9.8.3.2-007" "REQ-38133-9.8D.3.3-003"]
 def aperiodicClause : String :=
   L1Rsrp.periodicityClause
-
-@[req "REQ-38133-9.8.4.1-001" "REQ-38133-9.8D.4.1-001"]
-def csiCmrOnly (configured : Bool) : Bool :=
-  configured
-
-@[req "REQ-38133-9.8.4.2-001" "REQ-38133-9.8.4.2-002"
-  "REQ-38133-9.8D.4.2-001" "REQ-38133-9.8D.4.2-002"]
-def ssbCmrImr (configured : Bool) : Bool :=
-  configured
-
-@[req "REQ-38133-9.8.4.2-003" "REQ-38133-9.8D.4.2-003"]
-def pCmrFromSsb (pRsrpSsb : Nat) : Nat :=
-  pRsrpSsb
-
-@[req "REQ-38133-9.8.4.2-004" "REQ-38133-9.8D.4.2-004"
-  "REQ-38133-9.8.4.3-004" "REQ-38133-9.8D.4.3-004"]
-def pImrFromCsiRs (pRsrpCsiRs : Nat) : Nat :=
-  pRsrpCsiRs
-
-@[req "REQ-38133-9.8.4.2-005" "REQ-38133-9.8D.4.2-005"]
-def ssbCmrApplies (repetitionOff : Bool) : Bool :=
-  repetitionOff
-
-@[req "REQ-38133-9.8.4.2-006" "REQ-38133-9.8D.4.2-006"
-  "REQ-38133-9.8.4.3-007" "REQ-38133-9.8D.4.3-007"]
-def noRequirementWhenOverlapped (fullyOverlapped : Bool) : Bool :=
-  fullyOverlapped
-
-@[req "REQ-38133-9.8.4.3-001" "REQ-38133-9.8.4.3-002"
-  "REQ-38133-9.8D.4.3-001" "REQ-38133-9.8D.4.3-002"]
-def csiCmrImr (configured : Bool) : Bool :=
-  configured
 
 @[req "REQ-38133-9.8.4.3-003" "REQ-38133-9.8D.4.3-003"]
 def mOne (conditionMet : Bool) : Option Nat :=
@@ -189,11 +147,6 @@ def csiQclFirst (inRepetitionOn qclMatches : Bool) : Bool :=
 def csiQclSecond (first secondQclMatches tciKnown : Bool) : Bool :=
   first && secondQclMatches && tciKnown
 
-@[req "REQ-38133-9.8.5.3-001" "REQ-38133-9.8.5.3-002"
-  "REQ-38133-9.8D.5.3-001"]
-def csiImUnrestricted (_fr1 : Bool) : Bool :=
-  true
-
 /-! ## Specific rules of clause 9.8 -/
 
 @[req "REQ-38133-9.8.1-005" "REQ-38133-9.8.1-006"]
@@ -214,7 +167,6 @@ def sameCellAndCarrier (sameCellId sameFrequency sameScs samePower : Bool) : Boo
 @[req "REQ-38133-9.8.1-017"]
 def qclProperties : List String := L1Rsrp.qclProperties
 
-@[req "REQ-38133-9.8.3-001" "REQ-38133-9.8D.3-001"]
 def mayReport (activeBwp supportsBwpOperation ssbInUeCbw : Bool) : Bool :=
   L1Rsrp.mayReport activeBwp supportsBwpOperation ssbInUeCbw
 

@@ -14,9 +14,6 @@ namespace FiveGLean.TS38133.NeighbourCellL1Rsrp
 
 /-! ## Intra-frequency neighbour cells (9.14) -/
 
-@[req "REQ-38133-9.14.1-001"]
-def measuresNeighbourCell (ltmResourcesConfigured : Bool) : Bool := ltmResourcesConfigured
-
 @[req "REQ-38133-9.14.1-002"]
 def exceedsCapability (configured capability : Nat) : Bool := decide (capability < configured)
 
@@ -33,7 +30,6 @@ def interSsbMeasurable (sideConditions rpAndEsIot : Bool) : Bool := ssbMeasurabl
 
 /-- Differential reporting as soon as more than one resource per cell or more than one cell is
 reported; otherwise 7 bits with 1 dB steps over [-140, -44] dBm. -/
-
 @[req "REQ-38133-9.14.3-001" "REQ-38133-9.14.3-002"
   "REQ-38133-9.14.7.5-004" "REQ-38133-9.14.7.5-005"]
 def usesDifferentialReporting (rsPerCell cells : Nat) : Bool :=
@@ -42,9 +38,6 @@ def usesDifferentialReporting (rsPerCell cells : Nat) : Bool :=
 @[req "REQ-38133-9.15.3-002" "REQ-38133-9.15.3-003"]
 def interUsesDifferentialReporting (rsPerCell cells : Nat) : Bool :=
   usesDifferentialReporting rsPerCell cells
-
-@[req "REQ-38133-9.15.3-001"]
-def sendsInterReport (configuredForInterFreqL1 : Bool) : Bool := configuredForInterFreqL1
 
 @[req "REQ-38133-9.14.3.1-001" "REQ-38133-9.14.3.2-001"
   "REQ-38133-9.14.3.3-001"]
@@ -75,24 +68,16 @@ def periodicityClause : String := "38.214 5.2.1.4"
 @[req "REQ-38133-9.15.3.1-002" "REQ-38133-9.15.3.2-004"]
 def interPeriodicityClause : String := periodicityClause
 
-@[req "REQ-38133-9.14.3.2-002" "REQ-38133-9.14.7.5-009"
-  "REQ-38133-9.15.3.2-002"]
 def semiPersistentOnPusch (dciReceived : Bool) : Bool := dciReceived
 
-@[req "REQ-38133-9.14.3.2-003" "REQ-38133-9.14.7.5-010"
-  "REQ-38133-9.15.3.2-003"]
 def semiPersistentOnPucch (activationCommand : Bool) : Bool := activationCommand
 
-@[req "REQ-38133-9.14.3.3-002" "REQ-38133-9.14.7.5-013"
-  "REQ-38133-9.15.3.3-002"]
 def sendsAperiodic (dciTrigger : Bool) : Bool := dciTrigger
 
 @[req "REQ-38133-9.14.3.3-003" "REQ-38133-9.14.7.5-014"
   "REQ-38133-9.15.3.3-003"]
 def aperiodicTimingClause : String := "38.214 6.1.2.1"
 
-@[req "REQ-38133-9.14.3.4-002" "REQ-38133-9.14.7.5-018"
-  "REQ-38133-9.15.3.4-002"]
 def sendsEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 @[req "REQ-38133-9.14.3.4-003" "REQ-38133-9.14.7.5-019"
@@ -118,7 +103,6 @@ def capabilityParameters : List String :=
 def fr2LayerIsL3Layer (l1Layer l3IntraLayer : Nat) : Bool := decide (l1Layer = l3IntraLayer)
 
 /-- Without a known SSB index the time to acquire it is added to the measurement period. -/
-
 @[req "REQ-38133-9.14.5.1-001" "REQ-38133-9.14.5.1-002"]
 def reportedPeriodMs (deriveEnabled indexReported : Bool) (periodMs indexMs : Nat) : Nat :=
   if deriveEnabled || indexReported then periodMs else periodMs + indexMs
@@ -136,7 +120,6 @@ def fr1Unrestricted (other : Rs) (diffNumerology : Bool) : Bool :=
   | .ssb => true
   | .csiRs sameScs => sameScs || diffNumerology
 
-@[req "REQ-38133-9.14.6.1-004"]
 def unrestrictedAcrossFr2Bands (differentBand : Bool) : Bool := differentBand
 
 @[req "REQ-38133-9.14.7.3-001"]
@@ -154,15 +137,6 @@ def mayTransmit (onRestrictedSymbol : Bool) : Bool := !onRestrictedSymbol
 
 /-! ## CSI-RS based L1-RSRP of a neighbour cell (9.14.7.5) -/
 
-@[req "REQ-38133-9.14.7.5-002"]
-def measuresCsiRs (configuredByNetwork : Bool) : Bool := configuredByNetwork
-
-@[req "REQ-38133-9.14.7.5-020"]
-def capabilityReported (reported : Bool) : Bool := reported
-
-@[req "REQ-38133-9.14.7.5-021"]
-def csiRsPeriodApplies (known : Bool) : Bool := known
-
 @[req "REQ-38133-9.14.7.5-022"]
 def relaxedRxBeamFactorEight (skipSsbCapable typeDWithL3Ssb ltmResource : Bool) : Bool :=
   skipSsbCapable && typeDWithL3Ssb && ltmResource
@@ -170,9 +144,6 @@ def relaxedRxBeamFactorEight (skipSsbCapable typeDWithL3Ssb ltmResource : Bool) 
 @[req "REQ-38133-9.14.7.5-023" "REQ-38133-9.14.7.5-024"
   "REQ-38133-9.14.7.5-025" "REQ-38133-9.14.7.5-026"]
 def csiRsFr1Unrestricted (sameScs diffNumerology : Bool) : Bool := sameScs || diffNumerology
-
-@[req "REQ-38133-9.14.7.5-027" "REQ-38133-9.14.7.5-028"]
-def csiRsWithCsiRsUnrestricted : Bool := true
 
 structure Fr2Overlap where
   relaxationSupported : Bool
@@ -204,9 +175,6 @@ def measuresWithGaps (supportsGapMeas gapsConfigured : Bool) : Bool :=
 def measuresWithoutGaps (supportsNoGap ssbsInActiveBwp : Bool) : Bool :=
   supportsNoGap && ssbsInActiveBwp
 
-@[req "REQ-38133-9.15.1-003"]
-def measuresLtmResources (withinCapability : Bool) : Bool := withinCapability
-
 @[req "REQ-38133-9.15.1-004"]
 def prioritised (hasActiveLtmTci : List Bool) : List Bool :=
   hasActiveLtmTci.filter id ++ hasActiveLtmTci.filter (! ·)
@@ -231,9 +199,6 @@ def noGapPeriodMs (deriveEnabled indexReported : Bool) (periodMs indexMs : Nat) 
   "REQ-38133-9.15.6.2.1-003"]
 def interFr1Unrestricted (other : Rs) (diffNumerology : Bool) : Bool :=
   fr1Unrestricted other diffNumerology
-
-@[req "REQ-38133-9.15.6.2.1-004"]
-def interUnrestrictedAcrossFr2Bands (differentBand : Bool) : Bool := differentBand
 
 @[req "REQ-38133-9.15.6.3.3-001" "REQ-38133-9.15.6.3.3-002"]
 def interReceivesOnSsbSymbols (multiplexingPattern : Nat) : List String × Bool :=

@@ -14,17 +14,6 @@ by several measurements are linked in groups of at most four. Processing windows
 
 namespace FiveGLean.TS38133.PositioningMeasurements
 
-@[req "REQ-38133-9.9.2.1-001" "REQ-38133-9.9.3.1-001"
-  "REQ-38133-9.9.4.1-001" "REQ-38133-9.9.5.1-001"]
-def requestReceived1 (requested : Bool) : Bool :=
-  requested
-
-@[req "REQ-38133-9.9.6.1-001" "REQ-38133-9.9.6.1-002"
-  "REQ-38133-9.9.7.1-001" "REQ-38133-9.9.8.1-001"]
-def requestReceived2 (requested : Bool) : Bool :=
-  requested
-
-@[req "REQ-38133-9.9.1.1-001" "REQ-38133-9.9.1.2-002"]
 def appliesWithAnyDrx (_drx : Option Nat) : Bool :=
   true
 
@@ -32,22 +21,9 @@ def appliesWithAnyDrx (_drx : Option Nat) : Bool :=
 def mayBeLonger (requests periodMs extraMs : Nat) : Nat :=
   if 1 < requests then periodMs + extraMs else periodMs
 
-@[req "REQ-38133-9.9.2.10-005" "REQ-38133-9.9.2.5-003"
-  "REQ-38133-9.9.2.7-002" "REQ-38133-9.9.3.5-006"]
-def handoverContinues1 (handover : Bool) : Bool :=
-  handover
-
-@[req "REQ-38133-9.9.7.5-006"]
-def handoverContinues2 (handover : Bool) : Bool :=
-  handover
-
-@[req "REQ-38133-9.9.2.10-004" "REQ-38133-9.9.2.5-002"
-  "REQ-38133-9.9.3.5-002" "REQ-38133-9.9.4.5-002"]
 def periodicEventReporting1 (periodicLocation : Bool) : Bool :=
   periodicLocation
 
-@[req "REQ-38133-9.9.4.9-004" "REQ-38133-9.9.7.5-005"
-  "REQ-38133-9.9.8.5-005"]
 def periodicEventReporting2 (periodicLocation : Bool) : Bool :=
   periodicLocation
 
@@ -111,59 +87,10 @@ def followsRxTxRequirements (withRxTx : Bool) : Option String :=
 def longerWithDroppedPrs (prsDropped : Bool) (periodMs extraMs : Nat) : Nat :=
   if prsDropped then periodMs + extraMs else periodMs
 
-@[req "REQ-38133-9.9.4.5-004" "REQ-38133-9.9.4.6-003"
-  "REQ-38133-9.9.4.6-004" "REQ-38133-9.9.4.9-005"]
-def restartOnSrsReconfiguration1 (srsReconfigured : Bool) : Bool :=
-  srsReconfigured
-
-@[req "REQ-38133-9.9.4.9-006" "REQ-38133-9.9.8.5-008"
-  "REQ-38133-9.9.8.5-009"]
-def restartOnSrsReconfiguration2 (srsReconfigured : Bool) : Bool :=
-  srsReconfigured
-
-@[req "REQ-38133-9.9.4.5-007" "REQ-38133-9.9.4.6-005"
-  "REQ-38133-9.9.4.6-006" "REQ-38133-9.9.4.9-007"]
-def restartOnTimingChange1 (taCommandOrOffsetChange : Bool) : Bool :=
-  taCommandOrOffsetChange
-
-@[req "REQ-38133-9.9.4.9-009" "REQ-38133-9.9.8.5-011"
-  "REQ-38133-9.9.8.5-012"]
-def restartOnTimingChange2 (taCommandOrOffsetChange : Bool) : Bool :=
-  taCommandOrOffsetChange
-
 @[req "REQ-38133-9.9.4.5-006" "REQ-38133-9.9.4.9-008"
   "REQ-38133-9.9.8.5-007"]
 def continueOnCellChange (impactsSrs : Bool) : Bool :=
   !impactsSrs
-
-@[req "REQ-38133-9.9.8.5-010"]
-def restartAfterCellChange (_servingCellChanged : Bool) : Bool :=
-  true
-
-@[req "REQ-38133-9.9.4.5-008" "REQ-38133-9.9.4.5-009"
-  "REQ-38133-9.9.4.6-007" "REQ-38133-9.9.4.6-008"]
-def appliesToCell1 (downlinkReferenceCell : Bool) : Bool :=
-  downlinkReferenceCell
-
-@[req "REQ-38133-9.9.4.9-010" "REQ-38133-9.9.4.9-011"
-  "REQ-38133-9.9.8.5-013" "REQ-38133-9.9.8.5-014"]
-def appliesToCell2 (downlinkReferenceCell : Bool) : Bool :=
-  downlinkReferenceCell
-
-@[req "REQ-38133-9.9.4.5-010" "REQ-38133-9.9.4.6-009"
-  "REQ-38133-9.9.4.9-012" "REQ-38133-9.9.8.5-015"]
-def mayRestart (notReferenceCell : Bool) : Bool :=
-  notReferenceCell
-
-@[req "REQ-38133-9.9.2.10-001" "REQ-38133-9.9.2.5-001"
-  "REQ-38133-9.9.2.7-001" "REQ-38133-9.9.3.5-001"]
-def measuresWhenConfigured1 (assistanceAndRequestReceived : Bool) : Bool :=
-  assistanceAndRequestReceived
-
-@[req "REQ-38133-9.9.3.6-001" "REQ-38133-9.9.4.5-001"
-  "REQ-38133-9.9.4.6-001" "REQ-38133-9.9.4.9-001"]
-def measuresWhenConfigured2 (assistanceAndRequestReceived : Bool) : Bool :=
-  assistanceAndRequestReceived
 
 @[req "REQ-38133-9.9.7.5-001" "REQ-38133-9.9.7.5-002"
   "REQ-38133-9.9.7.5-003" "REQ-38133-9.9.7.5-004"]
@@ -188,7 +115,6 @@ def withinGapsOrWindow (gapApplicable ppwConfigured : Bool) : Bool :=
 /-! ## Specific rules -/
 
 /-- Without gaps the requirements apply under the stated conditions. -/
-@[req "REQ-38133-9.9.1.2-001"]
 def appliesWithoutGaps (conditionsMet : Bool) : Bool := conditionsMet
 
 /-- An SRS reconfiguration without a serving cell change restarts the measurement, as does a
@@ -225,19 +151,10 @@ def mayReceivePrsInstead (symbolsBeforeNotice n2 : Nat) : Bool := decide (symbol
 @[req "REQ-38133-9.9.5.2.1-001"]
 def ecidIntraClauses : List String := ["9.2", "9.10.2"]
 
-@[req "REQ-38133-9.9.5.2.1-002"]
-def ecidIntraAlsoReportsAccuracy (accuracyMet : Bool) : Bool := accuracyMet
-
 @[req "REQ-38133-9.9.5.2.2-001"]
 def ecidInterClauses : List String := ["9.3", "9.10.4"]
 
-@[req "REQ-38133-9.9.5.2.2-002"]
-def ecidInterAlsoReportsAccuracy (accuracyMet : Bool) : Bool := accuracyMet
-
 @[req "REQ-38133-9.9.5.2.3-001"]
 def ecidMappingClause : String := "10.1.6"
-
-@[req "REQ-38133-9.9.5.2.3-002"]
-def ecidMayReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 end FiveGLean.TS38133.PositioningMeasurements

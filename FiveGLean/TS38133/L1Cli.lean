@@ -19,13 +19,12 @@ def servingCellKinds : List String := ["PCell", "PSCell", "SCell"]
 
 /-! ## L1-SRS-RSRP (9.18.2) -/
 
-@[req "REQ-38133-9.18.2.1-001"]
-def measuresSrs (configuredByNetwork : Bool) : Bool := configuredByNetwork
+/-- SRS-RSRP is sampled at a constant offset before the downlink reference timing. -/
+@[req "REQ-38133-9.18.2.1-002"]
+def srsSamplingTimeTc (downlinkReferenceTc offsetTc : Int) : Int := downlinkReferenceTc - offsetTc
 
-/-- The implementation chooses the constant offset to the downlink timing, at least
-`T_cNTA_offset`. -/
-
-@[req "REQ-38133-9.18.2.1-002" "REQ-38133-9.18.2.1-003"]
+/-- The implementation chooses the offset, at least `T_cNTA_offset`. -/
+@[req "REQ-38133-9.18.2.1-003"]
 def timingOffsetOk (offsetTc minimumTc : Nat) : Bool := decide (minimumTc ≤ offsetTc)
 
 @[req "REQ-38133-9.18.2.2-001" "REQ-38133-9.18.2.2-002"
@@ -45,7 +44,6 @@ def usesDifferentialReporting (nrofReported : Nat) : Bool := decide (1 < nrofRep
 @[req "REQ-38133-9.18.2.3.1-001"]
 def reportAccuracyClause : String := "10"
 
-@[req "REQ-38133-9.18.2.3.1-002" "REQ-38133-9.18.3.3.2-002"]
 def sendsAperiodic (dciTrigger : Bool) : Bool := dciTrigger
 
 @[req "REQ-38133-9.18.2.3.1-003" "REQ-38133-9.18.3.3.2-003"]
@@ -54,12 +52,8 @@ def aperiodicTimingClause : String := "38.214 6.1.2.1"
 @[req "REQ-38133-9.18.2.4-001"]
 def srsWithinCapability (configured capability : Nat) : Bool := decide (configured ≤ capability)
 
-@[req "REQ-38133-9.18.2.5-001" "REQ-38133-9.18.2.5-002"]
-def reportsSrsPeriodic (periodicOrSemiPersistent : Bool) : Bool := periodicOrSemiPersistent
-
 /-! ## L1-CLI-RSSI (9.18.3) -/
 
-@[req "REQ-38133-9.18.3.1-001"]
 def measuresRssi (configuredByNetwork : Bool) : Bool := configuredByNetwork
 
 @[req "REQ-38133-9.18.3.1-002" "REQ-38133-9.18.3.1-003"]
@@ -69,7 +63,6 @@ def subbandsMeasured (spansTwoDlSubbands inUlSubband : Bool) : Nat :=
 @[req "REQ-38133-9.18.3.1-004"]
 def rssiTimingOffsetTc : Nat := 0
 
-@[req "REQ-38133-9.18.3.2-001" "REQ-38133-9.18.3.2-002"]
 def rssiMeasurable (sideConditions : Bool) : Bool := sideConditions
 
 @[req "REQ-38133-9.18.3.3-001"]

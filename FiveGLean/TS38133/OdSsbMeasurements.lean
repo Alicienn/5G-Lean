@@ -28,13 +28,9 @@ inductive IdentifyKind where
   | withIndex
 
 /-- Without the index when no SSB index has to be reported, or the neighbour is synchronous. -/
-
-@[req "REQ-38133-9.17.5.1-001" "REQ-38133-9.17.5.1-002"]
-def identifyKind (indexReported synchronous : Bool) : IdentifyKind :=
-  if !indexReported || synchronous then .withoutIndex else .withIndex
-
-@[req "REQ-38133-9.17.5.1-003"]
-def newSsbOfDetectedCellKind : IdentifyKind := .withoutIndex
+@[req "REQ-38133-9.17.5.1-001" "REQ-38133-9.17.5.1-002" "REQ-38133-9.17.5.1-003"]
+def identifyKind (alreadyDetected indexReported synchronous : Bool) : IdentifyKind :=
+  if alreadyDetected || !indexReported || synchronous then .withoutIndex else .withIndex
 
 @[req "REQ-38133-9.17.5.1-004"]
 def powerClass6SccPeriodTable (smtcMs : Nat) : String :=
@@ -45,7 +41,6 @@ def powerClass6SccMeasurementTable (smtcMs : Nat) : String :=
   if smtcMs ≤ 40 then "9.2.5.2-3" else "9.2.5.2-2"
 
 /-- The DRX cycle that applies to a cell group: its own group's cycle, none without DRX. -/
-
 @[req "REQ-38133-9.17.5.1-005" "REQ-38133-9.17.5.1-006"
   "REQ-38133-9.17.5.1-007"]
 def identifyDrxCycleMs (inScg : Bool) (mcgDrxMs scgDrxMs : Option Nat) : Option Nat :=
@@ -67,7 +62,6 @@ def processingTimeOk (ms : Nat) : Bool := ms = 2 || ms = 5
 
 /-- The first slot after `n + (T_HARQ + 3 ms + T_processing) / slot length`. Times are in
 microseconds. -/
-
 @[req "REQ-38133-9.17.5.3-001"]
 def measurementStartSlot (n harqUs processingUs slotUs : Nat) : Nat :=
   n + (harqUs + 3000 + processingUs) / slotUs
@@ -146,9 +140,6 @@ def odSsbOccasions (overlapped : List Bool) : Nat × Nat :=
   "REQ-38133-9.17.5.4-003"]
 def periodDrxCycleMs (inScg : Bool) (mcgDrxMs scgDrxMs : Option Nat) : Option Nat :=
   identifyDrxCycleMs inScg mcgDrxMs scgDrxMs
-
-@[req "REQ-38133-9.17.5.5-001"]
-def withoutGapCapable (odSsbInActiveBwp : Bool) : Bool := odSsbInActiveBwp
 
 @[req "REQ-38133-9.17.5.5.2-001"]
 def receivesType0OnSsbSymbols : List String := ["PDCCH", "PDSCH"]

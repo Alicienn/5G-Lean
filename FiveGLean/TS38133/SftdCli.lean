@@ -17,9 +17,6 @@ def noDrxMs (smtcMs : Nat) : Nat := max 200 (5 * smtcMs)
 @[req "REQ-38133-9.6.2.2-002"]
 def drxMs (drx smtcMs : Nat) : Nat := IntraFrequency.sftdDrxMs drx smtcMs
 
-@[req "REQ-38133-9.6.2.2-003"]
-def keepsRequirements (sameCarrier : Bool) : Bool := sameCarrier
-
 @[req "REQ-38133-9.6.2.2-004"]
 def afterChangesMs (changes t1Ms changeMs : Nat) : Nat :=
   IntraFrequency.sftdAfterChangesMs changes t1Ms changeMs
@@ -42,16 +39,11 @@ def inActiveBwp (bwpStart bwpLength start length : Nat) : Bool :=
 @[req "REQ-38133-9.7.1-002" "REQ-38133-9.7.1-003"]
 def timingOffsetValid (offsetTc ntaOffsetTc : Nat) : Bool := decide (ntaOffsetTc ≤ offsetTc)
 
-@[req "REQ-38133-9.7.2.1-001" "REQ-38133-9.7.3.1-001"]
 def measuresConfigured (configured : Bool) : Bool := configured
-
-@[req "REQ-38133-9.7.3.1-002"]
-def rssiScs (activeBwpScsKHz : Nat) : Nat := activeBwpScsKHz
 
 @[req "REQ-38133-9.7.2.2-001" "REQ-38133-9.7.2.2-002" "REQ-38133-9.7.2.2-003"]
 def srsMeasurable (sideConditions rpAndEsIot : Bool) : Bool := sideConditions && rpAndEsIot
 
-@[req "REQ-38133-9.7.3.2-001" "REQ-38133-9.7.3.2-002"]
 def rssiMeasurable (sideConditions : Bool) : Bool := sideConditions
 
 inductive ReportType where
@@ -83,7 +75,6 @@ def rssiReportClause : String := "10.1.22.2"
 @[req "REQ-38133-9.7.2.3.2-002" "REQ-38133-9.7.3.3.2-002"]
 def firstReportClause (rssi : Bool) : String := if rssi then "9.7.3.3.3" else "9.7.2.3.3"
 
-@[req "REQ-38133-9.7.2.3.3-002" "REQ-38133-9.7.3.3.3-002"]
 def sendsEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 /-- At most 8 SRS to monitor. -/
@@ -98,7 +89,6 @@ def rssiCapabilityOk (resources : Nat) : Bool := decide (resources ≤ 64)
 def reportedWithin (elapsedMs periodMs : Nat) : Bool := decide (elapsedMs ≤ periodMs)
 
 /-- One sample per configured resource occurrence. -/
-@[req "REQ-38133-9.7.3.5-002"]
 def rssiSamples (occurrences : Nat) : Nat := occurrences
 
 end FiveGLean.TS38133.SftdCli

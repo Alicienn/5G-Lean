@@ -14,9 +14,6 @@ namespace FiveGLean.TS38133.CsiRsMobility
 
 /-! ## Intra-frequency measurements without gaps (9.10.2, 9.10D.2) -/
 
-@[req "REQ-38133-9.10.2.1-001" "REQ-38133-9.10D.2.1-001"]
-def measuresWhenCarrierGiven (carrierFromSpCell : Bool) : Bool := carrierFromSpCell
-
 @[req "REQ-38133-9.10.2.1-002" "REQ-38133-9.10D.2.1-002"]
 def restrictionClause (atg : Bool) : String :=
   if atg then "9.10D.2.6" else "9.10.2.6"
@@ -54,7 +51,6 @@ def atgOneResourceMeasurable (c : Conditions) : Bool := oneResourceMeasurable c
 
 /-- At least 32 CSI-RSs per layer period, and only cells also monitored on the associated SSB
 layer. -/
-
 @[req "REQ-38133-9.10.2.3.1-001" "REQ-38133-9.10.2.3.1-002"
   "REQ-38133-9.10.2.3.1-003" "REQ-38133-9.10D.2.3.1-001"]
 def intraCapability (csiRsCount : Nat) (csiRsCells ssbCells : List Nat) : Bool :=
@@ -71,12 +67,12 @@ structure Carrier where
   csiRsrpReporting : Bool
 
 @[req "REQ-38133-9.10.2.3.2-001" "REQ-38133-9.10.2.3.2-002"
-  "REQ-38133-9.10.2.3.2-003" "REQ-38133-9.10.2.3.2-004"]
+  "REQ-38133-9.10.2.3.2-003"]
 def fr2LayerCapability (csiRsCount : Nat) (csiRsCells ssbCells : List Nat) : Bool :=
   intraCapability csiRsCount csiRsCells ssbCells
 
-@[req "REQ-38133-9.10.2.3.2-005" "REQ-38133-9.10.2.3.2-006"
-  "REQ-38133-9.10.2.3.2-007"]
+@[req "REQ-38133-9.10.2.3.2-004" "REQ-38133-9.10.2.3.2-005"
+  "REQ-38133-9.10.2.3.2-006" "REQ-38133-9.10.2.3.2-007"]
 def singleLayerCarrier (carriers : List Carrier) : Option Carrier :=
   match carriers.find? (fun c => c.isPcc), carriers.find? (fun c => c.isPscc) with
   | some c, _ => some c
@@ -102,8 +98,6 @@ def atgIntraAccuracyClauses : List String := ["10.1.2.3", "10.1.7.2", "10.1.12.2
 def firstReportClause (atg : Bool) : String :=
   if atg then "9.10D.2.4.3" else "9.10.2.4.3"
 
-@[req "REQ-38133-9.10.2.4.3-002" "REQ-38133-9.10D.2.4.3-002"
-  "REQ-38133-9.10.3.4.3-002" "REQ-38133-9.10D.3.4.3-002"]
 def sendsEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 @[req "REQ-38133-9.10.2.4.3-003" "REQ-38133-9.10D.2.4.3-003"]
@@ -118,9 +112,6 @@ def intraIdentifyDelayMs (pssSssMs sfnMs measurementMs : Nat) : Nat :=
 @[req "REQ-38133-9.10.3.1-001" "REQ-38133-9.10D.3.1-001"]
 def identifiesInterCells (mobilityConfigured associatedSsbConfigured : Bool) : Bool :=
   mobilityConfigured && associatedSsbConfigured
-
-@[req "REQ-38133-9.10.3.1-002"]
-def appliesWithConcurrentGaps (gapAssociatedToLayer : Bool) : Bool := gapAssociatedToLayer
 
 @[req "REQ-38133-9.10.3.2-001" "REQ-38133-9.10.3.2-002"
   "REQ-38133-9.10.3.2-003" "REQ-38133-9.10.3.2-004"]

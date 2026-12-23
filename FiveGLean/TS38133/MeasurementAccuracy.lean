@@ -47,10 +47,6 @@ def signalledRangeOk5 (signalLo signalHi accLo accHi : Int) : Bool :=
 def differentialRangeOk (signalRange guaranteed receiver : Nat) : Bool :=
   decide (guaranteed ≤ signalRange) || decide (receiver ≤ signalRange)
 
-@[req "REQ-38133-10.1.34.3-001"]
-def rssiRangeMayExceed (measuredBandwidthIsChannelBandwidth : Bool) : Bool :=
-  measuredBandwidthIsChannelBandwidth
-
 /-! ## RedCap accuracy requirements taken over from other clauses -/
 
 @[req "REQ-38133-10.1A.2.1.1-001"]
@@ -205,7 +201,6 @@ def apply10_1_20_1_1 : String :=
 /-! ## Accuracy bounds -/
 
 /-- The error `err` lies within `± (x + y + z + delta)`, all in `T_c`. -/
-
 @[req "REQ-38133-10.1.23.2-001" "REQ-38133-10.1.23A.1-003"
   "REQ-38133-10.1A.16.2-001"]
 def withinSum4 (err : Int) (x y z delta : Nat) : Bool := decide (err.natAbs ≤ x + y + z + delta)
@@ -276,13 +271,6 @@ def aggregatedRsrppClauses : List String := ["10.1.38.2.1", "10.1.38.3.1", "10.1
 @[req "REQ-38133-10.1A.18.3.1-001" "REQ-38133-10.1A.18.3.2-001"
   "REQ-38133-10.1A.18.3.3-001"]
 def redCapRxTxMappingClauses : List String := ["10.1.25.3.1", "10.1.25.3.2", "10.1.25.3.3"]
-
-/-- Without receive frequency hopping a RedCap UE uses the accuracy requirements of the PRS
-bandwidth it supports. -/
-
-@[req "REQ-38133-10.1.25D.2.1-001" "REQ-38133-10.1.25D.2.2-001"
-  "REQ-38133-10.1A.18.2.1-001"]
-def accuracyBandwidthMhz (supportedPrsBandwidthMhz : Nat) : Nat := supportedPrsBandwidthMhz
 
 /-! ## UE Rx-Tx time difference and DL RSCP: when the accuracy requirements apply -/
 
@@ -398,14 +386,12 @@ def l1CliAccuracyTable (rssi fr2 : Bool) : String :=
 
 /-- The measured CLI-RSSI is scaled to the nominal RSSI of 6 RBs at 15 kHz, that is 72
 subcarriers. `measuredSubcarriers` is the number of measured resource elements in frequency. -/
-
 @[req "REQ-38133-10.1.22.2.2-002" "REQ-38133-10.1.47.2.2-002"]
 def nominalRssi (measuredPower measuredSubcarriers : Nat) : Nat :=
   measuredPower * (6 * 12) / measuredSubcarriers
 
 /-- Channel occupancy is evaluated correctly when every RSSI sample symbol is available and the
 RSSI is further than the accuracy from the threshold. -/
-
 @[req "REQ-38133-10.1.35.1-001" "REQ-38133-10.1.35.1-002"
   "REQ-38133-10.1.35.1-003" "REQ-38133-10.1.35.1-004"]
 def intraOccupancyEvaluable (allSymbolsAvailable : Bool) (rssi threshold : Int) (delta : Nat) :

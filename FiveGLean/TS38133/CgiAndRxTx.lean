@@ -24,12 +24,7 @@ def atgCgiApplies (fr1 caOrDc interRat : Bool) : Bool := fr1 && !caOrDc && !inte
   "REQ-38133-9.11D.2-001"]
 def identifiesCgi (requested targetKnown : Bool) : Bool := requested && targetKnown
 
-@[req "REQ-38133-9.11.2-002" "REQ-38133-9.11A.2-002"
-  "REQ-38133-9.11D.2-002"]
-def mayUseAutonomousGaps (useAutonomousGaps : Bool) : Bool := useAutonomousGaps
-
 /-- `T_identify_CGI = T_MIB + T_SIB1`. `T_MIB` is 6 SMTC periods in FR1 and 25 in FR2. -/
-
 @[req "REQ-38133-9.11.2-003"]
 def identifyCgiMs (fr2 : Bool) (smtcMs sib1PeriodMs : Nat) (pattern1 : Bool) : Nat :=
   (if fr2 then 25 else 6) * smtcMs + 6 * max sib1PeriodMs (if pattern1 then 20 else smtcMs)
@@ -68,7 +63,6 @@ def atgReportingDelayBoundMs (identifyMs rrcMs : Nat) : Nat := identifyMs + rrcM
 
 /-! ## UE Rx-Tx time difference for propagation delay compensation (9.12) -/
 
-@[req "REQ-38133-9.12.2-001"]
 def appliesWithAnyDrx (_drxCycleMs : Option Nat) : Bool := true
 
 /-- `T_UERxTx,PRS = ceil(N_PRS^slot / N') * 4 * K_layer3 * LCM(T_PRS, T_DRX)`, with
@@ -85,9 +79,6 @@ def rxTxTrsPeriodMs (nTotal nAvailable tTrsMs : Nat) (drxMs : Option Nat) : Nat 
 
 @[req "REQ-38133-9.12.4.1-002" "REQ-38133-9.12.4.2-002"]
 def requirementsApply (nAvailable : Nat) : Bool := decide (0 < nAvailable)
-
-@[req "REQ-38133-9.12.5-001"]
-def reportsRxTx (supportsGnbSidePdc : Bool) : Bool := supportsGnbSidePdc
 
 @[req "REQ-38133-9.12.5-002"]
 def reportMapping : String × Nat := ("10.1.25.3", 5)

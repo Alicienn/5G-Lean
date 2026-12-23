@@ -20,7 +20,6 @@ def slots (mu ms : Nat) : Nat := ms * 2 ^ mu
 inductive Deployment | enDc | saCa | neDc | nrDc
   deriving DecidableEq, Repr
 
-@[req "REQ-38133-8.3.1-001" "REQ-38133-8.3.1-002"]
 def applies (_d : Deployment) : Bool := true
 
 /-! ## Which clause applies to a configuration -/
@@ -31,8 +30,6 @@ def applies (_d : Deployment) : Bool := true
 def appliesSingleActivation (configured activated : Nat) : Bool :=
   decide (1 ≤ configured ∧ activated = 1)
 
-@[req "REQ-38133-8.3.2-005" "REQ-38133-8.3.2A-002" "REQ-38133-8.3.16-003"
-  "REQ-38133-8.3.17-003"]
 def delayDependsOnConditions (known contiguous ssbAvailable : Bool) : Bool × Bool × Bool :=
   (known, contiguous, ssbAvailable)
 
@@ -40,7 +37,6 @@ def delayDependsOnConditions (known contiguous ssbAvailable : Bool) : Bool × Bo
 def appliesOdSsbActivation (onDemandSsb : Bool) (odSsbSCells activated : Nat) : Bool :=
   onDemandSsb && decide (1 ≤ odSsbSCells ∧ activated = 1)
 
-@[req "REQ-38133-8.3.16-002"]
 def appliesAperiodicCsiRs (provided : Bool) : Bool := provided
 
 @[req "REQ-38133-8.3.17-001" "REQ-38133-8.3.26-001"]
@@ -71,10 +67,6 @@ def appliesL3Multiple (scells : Nat) (supportsL3 reportConfigured : Bool) : Bool
 def appliesOdSsbSCell (onDemandSsb : Bool) (scells : Nat) : Bool :=
   onDemandSsb && decide (1 ≤ scells)
 
-@[req "REQ-38133-8.3.22-011" "REQ-38133-8.3.7-011"]
-def multipleDelayDependsOnConditions (known sameBandActive : Bool) : Bool × Bool :=
-  (known, sameBandActive)
-
 /-! ## Conditions for activating several SCells at once -/
 
 /-- The situation while several SCells are activated or directly activated. -/
@@ -89,10 +81,6 @@ structure MultiContext where
   "REQ-38133-8.3.7-005"]
 def multiConditions (c : MultiContext) : Bool :=
   c.commands == 1 && !c.otherSCellChange && !c.eutraSCellChange && c.unknownSCellsCovered
-
-@[req "REQ-38133-8.3.7-006" "REQ-38133-8.3.22-006" "REQ-38133-8.3.9-008"
-  "REQ-38133-8.3.13-006"]
-def unknownCovered (servingOrKnownOnSameBand : Bool) : Bool := servingOrKnownOnSameBand
 
 @[req "REQ-38133-8.3.22-002" "REQ-38133-8.3.22-003" "REQ-38133-8.3.22-004"
   "REQ-38133-8.3.22-005"]
@@ -173,20 +161,8 @@ theorem activation_after_command (n tHarq mu a c : Nat) :
     n + tHarq ≤ activationDeadline n tHarq mu a c := by
   unfold activationDeadline; omega
 
-@[req "REQ-38133-8.3.19-003"]
-def activationSsb (odSsbTransmitted : List Nat) : List Nat := odSsbTransmitted
-
 /-- Actions other than CSI reporting are applied at their first opportunity. -/
-@[req "REQ-38133-8.3.2-008" "REQ-38133-8.3.16-005" "REQ-38133-8.3.17-005"
-  "REQ-38133-8.3.19-005"]
 def otherActionSlot (firstOpportunity : Nat) : Nat := firstOpportunity
-
-@[req "REQ-38133-8.3.4-013" "REQ-38133-8.3.5-008" "REQ-38133-8.3.9-015"
-  "REQ-38133-8.3.10-015"]
-def otherActionSlotDirect (firstOpportunity : Nat) : Nat := otherActionSlot firstOpportunity
-
-@[req "REQ-38133-8.3.21-007"]
-def otherActionSlotOdSsb (firstOpportunity : Nat) : Nat := otherActionSlot firstOpportunity
 
 @[req "REQ-38133-8.3.13-008"]
 def pucchSCellDeadline (n totalPucchSlots : Nat) : Nat := n + totalPucchSlots
@@ -216,25 +192,12 @@ def pucchDeadlinesNoTa (n tHarq mu activationMs delayMs : Nat) : Nat × Nat :=
 def pucchDelayApplies (plRsKnown raInterrupted srsSwitching : Bool) : Bool :=
   plRsKnown && !raInterrupted && !srsSwitching
 
-@[req "REQ-38133-8.3.13-014"]
-def pucchMultiDelayApplies (plRsKnown : Bool) : Bool := plRsKnown
-
 /-- PRACH on the PUCCH SCell takes priority over other uplink when the UE cannot send both. -/
 @[req "REQ-38133-8.3.12-008" "REQ-38133-8.3.13-011" "REQ-38133-8.3.13-012"]
 def mayDropOtherUplink (parallelCapable overlapping : Bool) : Bool :=
   !parallelCapable && overlapping
 
-@[req "REQ-38133-8.3.23-004"]
-def odSsbPucchUsesClause812 (commandsTogether : Bool) : Bool := commandsTogether
-
 /-! ## Longer delays -/
-
-@[req "REQ-38133-8.3.13-013" "REQ-38133-8.3.7-017" "REQ-38133-8.3.18-018"
-  "REQ-38133-8.3.22-017"]
-def longerForInterruptions (multipleInterruptions : Bool) : Bool := multipleInterruptions
-
-@[req "REQ-38133-8.3.7-016" "REQ-38133-8.3.18-017" "REQ-38133-8.3.22-016"]
-def mayNeedMoreInterruptions (conditionsMet : Bool) : Bool := conditionsMet
 
 @[req "REQ-38133-8.3.7-013" "REQ-38133-8.3.22-013" "REQ-38133-8.3.7-014"
   "REQ-38133-8.3.22-014"]
@@ -471,19 +434,9 @@ def directOdSsbDeadline (n mu rrc t1 tHarq act csi : Nat) (tci : Bool) : Nat :=
   directDeadline n mu rrc t1 tHarq act csi tci
 
 /-- The SCell is activated when the RRC reconfiguration completes within its delay. -/
-@[req "REQ-38133-8.3.4-006" "REQ-38133-8.3.5-001" "REQ-38133-8.3.9-009"
-  "REQ-38133-8.3.10-005"]
 def configuredActivated (rrcCompletedInTime : Bool) : Bool := rrcCompletedInTime
 
-@[req "REQ-38133-8.3.21-003"]
-def configuredActivatedOdSsb (rrcCompletedInTime : Bool) : Bool :=
-  configuredActivated rrcCompletedInTime
-
-@[req "REQ-38133-8.3.4-001" "REQ-38133-8.3.21-001"]
-def directMayBeLonger (withPSCellAdditionOrChange : Bool) : Bool := withPSCellAdditionOrChange
-
 /-- TCI state given in the same message counts as received with the activation command. -/
-@[req "REQ-38133-8.3.4-005" "REQ-38133-8.3.21-002"]
 def tciReceivedWithActivation (tciInReconfiguration : Bool) : Bool := tciInReconfiguration
 
 /-- Clauses whose definitions direct activation reuses. -/
@@ -499,7 +452,7 @@ TS 38.213. -/
 @[req "REQ-38133-8.3.10-009" "REQ-38133-8.3.10-010"]
 def handoverTermsClause : String := "8.3.5"
 
-@[req "REQ-38133-8.3.5-015" "REQ-38133-8.3.10-023"]
+@[req "REQ-38133-8.3.5-015"]
 def inheritedClause (multiple : Bool) : String := if multiple then "8.3.9" else "8.3.4"
 
 /-- The first complete SSB burst ends after the RRC terms have elapsed. -/

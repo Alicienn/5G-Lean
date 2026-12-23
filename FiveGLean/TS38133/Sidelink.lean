@@ -41,10 +41,6 @@ def reselectsReference (lslssDuringEvaluate lslssMax : Nat) : Bool :=
 
 /-! ## Selection and reselection of the synchronization reference (12.4, 12.4A) -/
 
-@[req "REQ-38133-12.4-001" "REQ-38133-12.4-002"
-  "REQ-38133-12.4A-001" "REQ-38133-12.4A-002"]
-def mayDropForSyncReference : Bool := false
-
 @[req "REQ-38133-12.4-003" "REQ-38133-12.4-004"
   "REQ-38133-12.4-006" "REQ-38133-12.4-007"]
 def detectedInTime (delayMs detectMs : Nat) : Bool := decide (delayMs ≤ detectMs)
@@ -54,7 +50,6 @@ def detectedInTimeV2x (delayMs detectMs : Nat) : Bool := detectedInTime delayMs 
 
 /-- At most 2 dropped reception slots per PSBCH monitoring occasion and a drop rate of at most
 0.3 % during the detection time. -/
-
 @[req "REQ-38133-12.4-005" "REQ-38133-12.4-008"
   "REQ-38133-12.4A-006" "REQ-38133-12.4A-011"]
 def receptionDropsOk (perOccasion : List Nat) (dropped total : Nat) : Bool :=
@@ -70,12 +65,8 @@ def periodMayBeExtended (conditionsMet : Bool) : Bool := !conditionsMet
 @[req "REQ-38133-12.4-012" "REQ-38133-12.4A-016"]
 def mayLeaveGnss (evaluatedS : Nat) : Bool := decide (20 ≤ evaluatedS)
 
-@[req "REQ-38133-12.4-013" "REQ-38133-12.4A-017"]
-def staysOnGnssWhileEvaluating : Bool := true
-
 /-- On a carrier subject to CCA the detection time applies when every selected S-SSB period is
 available. -/
-
 @[req "REQ-38133-12.4A-003" "REQ-38133-12.4A-004"
   "REQ-38133-12.4A-007" "REQ-38133-12.4A-009"]
 def ccaDetectedInTime (allSsbAvailable : Bool) (delayMs detectMs : Nat) : Bool :=
@@ -92,17 +83,8 @@ def shortDetectionAllowed (slssDropPercent : Nat) (allSsbAvailable : Bool) : Boo
 
 /-! ## L1 SL-RSRP and channel busy ratio (12.5, 12.6) -/
 
-@[req "REQ-38133-12.5.2-001"]
-def measuresL1SlRsrp (resourceSelectionMode2 : Bool) : Bool := resourceSelectionMode2
-
 @[req "REQ-38133-12.5.2-002"]
 def l1SlRsrpPeriodSlots : Nat := 1
-
-@[req "REQ-38133-12.5.2-003"]
-def mayTriggerReselection (preemptionEnabled : Bool) : Bool := preemptionEnabled
-
-@[req "REQ-38133-12.5.2-004"]
-def measuresOnSensingPeriods (partialSensing : Bool) : Bool := partialSensing
 
 @[req "REQ-38133-12.5.2-005"]
 def measuresInActiveTime (slDrxEnabled inActiveTime : Bool) : Bool := !slDrxEnabled || inActiveTime
@@ -119,17 +101,12 @@ def slRssiAccuracyClause : String := "10"
 
 /-! ## Interruptions (12.7) and reference source selection (12.8) -/
 
-@[req "REQ-38133-12.7.1-001" "REQ-38133-12.7.8-001"
-  "REQ-38133-12.7.9-001"]
-def mayIndicateInterest (capable : Bool) : Bool := capable
-
 @[req "REQ-38133-12.7.4-001" "REQ-38133-12.7.5-001"]
 def interruptionOk (lengthSlots boundSlots : Nat) : Bool := decide (lengthSlots ≤ boundSlots)
 
 /-- On the transition from SL-DRX active to inactive, no interruption while receiving paging or
 system information, and, with an SL-DRX cycle below 320 ms, while T310 runs or during
 candidate beam detection. -/
-
 @[req "REQ-38133-12.7.4-002" "REQ-38133-12.7.4-003"
   "REQ-38133-12.7.4-004" "REQ-38133-12.7.4-005"]
 def interruptionExempt (paging systemInformation t310 beamDetection : Bool) (cycleMs : Nat) :
@@ -154,9 +131,6 @@ def selectsOtherReference (gnssReliable : Bool) : Bool := !gnssReliable
 
 /-! ## Sidelink relay (re)selection (12.10) and component carriers (12.11) -/
 
-@[req "REQ-38133-12.10.2-001"]
-def searchPeriodMs (reservationOrSpsPeriodMs : Nat) : Nat := reservationOrSpsPeriodMs
-
 @[req "REQ-38133-12.10.2-002"]
 def measureSelectedRelayEveryMs (discoveryPeriodMs : Nat) : Nat := 4 * discoveryPeriodMs
 
@@ -165,8 +139,5 @@ def measureCandidatesDue (sinceLastMs measurePeriodMs : Nat) : Bool := decide (m
 
 @[req "REQ-38133-12.10.2-004"]
 def relayEvaluatedInTime (delayMs evaluateMs : Nat) : Bool := decide (delayMs ≤ evaluateMs)
-
-@[req "REQ-38133-12.11-001"]
-def ccChangeDelayOk (_delayMs : Nat) : Bool := true
 
 end FiveGLean.TS38133.Sidelink

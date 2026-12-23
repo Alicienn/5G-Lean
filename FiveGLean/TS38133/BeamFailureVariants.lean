@@ -20,14 +20,6 @@ open BeamFailure
 inductive CcaMode | saPcell | enDcPscell | nrDcPscell
   deriving DecidableEq, Repr
 
-@[req "REQ-38133-8.5A.1-001" "REQ-38133-8.5A.1-002" "REQ-38133-8.5A.1-003"
-  "REQ-38133-8.5A.1-004"]
-def ccaDetects (_m : CcaMode) : Bool := true
-
-@[req "REQ-38133-8.5B.1-001" "REQ-38133-8.5C.1-001" "REQ-38133-8.5D.1-001"
-  "REQ-38133-8.5E.1-001"]
-def assessesVariant (_c : Cell) : Bool := true
-
 @[req "REQ-38133-8.5D.1-002"]
 def atgResourceAllowed (c : Cell) (periodicCsiRs : Bool) : Bool := q0ResourceAllowed c periodicCsiRs
 
@@ -145,13 +137,6 @@ def csiBfdPeriodRequired (sameScsAsSsb simultaneous : Bool) : Bool :=
 def csiCbdPeriodRequired (sameScsAsSsb simultaneous : Bool) : Bool :=
   csiPeriodRequiredBeam sameScsAsSsb simultaneous
 
-@[req "REQ-38133-8.5B.3.3-005" "REQ-38133-8.5B.3.3-006" "REQ-38133-8.5C.3.3-005"
-  "REQ-38133-8.5D.3.3-005"]
-def csiBfdWithCsi (sameSymbol : Bool) : Bool := csiWithCsiUnrestrictedBeam sameSymbol
-
-@[req "REQ-38133-8.5B.6.3-005" "REQ-38133-8.5C.6.3-005" "REQ-38133-8.5D.6.3-005"]
-def csiCbdWithCsi (sameSymbol : Bool) : Bool := csiWithCsiUnrestrictedBeam sameSymbol
-
 /-! ## Indication, SIB1 multiplexing and recovery -/
 
 @[req "REQ-38133-8.5A.4-001" "REQ-38133-8.5B.4-001" "REQ-38133-8.5C.4-001"]
@@ -164,10 +149,6 @@ def instanceClauseVariant : String := instanceEvaluationClause
 @[req "REQ-38133-8.5A.4-003" "REQ-38133-8.5B.4-003" "REQ-38133-8.5C.4-003"]
 def instancesSeparatedVariant (firstMs secondMs : Nat) (drx : Option Nat) (tRs : Nat) : Bool :=
   instancesSeparated firstMs secondMs drx tRs
-
-/-- The ATG indication rules of clause 8.5.4 apply only in standalone operation. -/
-@[req "REQ-38133-8.5D.4-001"]
-def atgIndicationApplies (standalone : Bool) : Bool := standalone
 
 @[req "REQ-38133-8.5B.7.3-001" "REQ-38133-8.5B.7.3-002" "REQ-38133-8.5B.8.3-001"
   "REQ-38133-8.5B.8.3-002"]
@@ -192,9 +173,6 @@ def ntnTransitionOk (elapsedMs used first second : Nat) : Bool :=
 
 @[req "REQ-38133-8.5C.9-002" "REQ-38133-8.5C.9-004"]
 def ntnAfterTransitionOk (used second : Nat) : Bool := afterTransitionOk used second
-
-@[req "REQ-38133-8.5C.9-005"]
-def ntnTciChangePeriod (first second : Nat) : Nat := tciChangePeriod first second
 
 @[req "REQ-38133-8.5D.9-001"]
 def atgTransitionClause : String := "8.5.10"

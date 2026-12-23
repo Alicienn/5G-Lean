@@ -12,53 +12,19 @@ RedCap (9.9A), satellite access (9.9C), the variant of clause 9.9D and AI/ML pos
 
 namespace FiveGLean.TS38133.PositioningVariants
 
-@[req "REQ-38133-9.9A.1.1-001" "REQ-38133-9.9A.1.2-011"
-  "REQ-38133-9.9C.1.1-001" "REQ-38133-9.9C.1.2-002"]
-def appliesWithAnyDrx1 (_drx : Option Nat) : Bool :=
-  true
-
-@[req "REQ-38133-9.9E.2-001" "REQ-38133-9.9E.3-001"]
-def appliesWithAnyDrx2 (_drx : Option Nat) : Bool :=
-  true
-
 @[req "REQ-38133-9.9A.1.1-002" "REQ-38133-9.9A.1.2-012"
   "REQ-38133-9.9C.1.1-002" "REQ-38133-9.9C.1.2-003"]
 def mayBeLonger (requests periodMs extraMs : Nat) : Nat :=
   if 1 < requests then periodMs + extraMs else periodMs
 
-@[req "REQ-38133-9.9A.2.1-001" "REQ-38133-9.9A.3.1-001"
-  "REQ-38133-9.9C.4.1-001" "REQ-38133-9.9D.4.1-001"]
 def requestReceived (requested : Bool) : Bool :=
   requested
 
-@[req "REQ-38133-9.9A.2.5.1-001" "REQ-38133-9.9A.2.5.2-001"
-  "REQ-38133-9.9A.2.6.1-001" "REQ-38133-9.9A.3.5.1-001"]
-def measuresWhenReceived1 (assistanceAndRequestReceived : Bool) : Bool :=
-  assistanceAndRequestReceived
-
-@[req "REQ-38133-9.9A.3.5.2-001" "REQ-38133-9.9A.3.6.1-001"
-  "REQ-38133-9.9C.4.5-001" "REQ-38133-9.9C.4.6-001"]
-def measuresWhenReceived2 (assistanceAndRequestReceived : Bool) : Bool :=
-  assistanceAndRequestReceived
-
-@[req "REQ-38133-9.9E.5-001" "REQ-38133-9.9E.6-001"
-  "REQ-38133-9.9E.7-001"]
-def measuresAiMl (assistanceAndRequestReceived : Bool) : Bool :=
-  assistanceAndRequestReceived
-
-@[req "REQ-38133-9.9A.2.5.1-002" "REQ-38133-9.9A.3.5.1-002"
-  "REQ-38133-9.9C.4.5-002" "REQ-38133-9.9E.5-002"]
 def periodicEventReporting1 (periodicLocation : Bool) : Bool :=
   periodicLocation
 
-@[req "REQ-38133-9.9E.7-002"]
 def periodicEventReporting2 (periodicLocation : Bool) : Bool :=
   periodicLocation
-
-@[req "REQ-38133-9.9A.2.5.1-003" "REQ-38133-9.9A.2.5.2-002"
-  "REQ-38133-9.9A.3.5.1-006"]
-def handoverContinues (handover : Bool) : Bool :=
-  handover
 
 @[req "REQ-38133-9.9A.2.4-002" "REQ-38133-9.9A.2.5.1-004"
   "REQ-38133-9.9A.2.5.2-003"]
@@ -139,26 +105,9 @@ def rsrppClauses : List String :=
 def ntnMappingClause : String :=
   "10.1.25C"
 
-@[req "REQ-38133-9.9C.4.5-003" "REQ-38133-9.9C.4.6-002"]
-def restartAfterHandover (targetSrsReconfigured : Bool) : Bool :=
-  targetSrsReconfigured
-
 @[req "REQ-38133-9.9C.4.5-004" "REQ-38133-9.9C.4.6-003"]
 def satelliteSwitchStopTime (softSwitch : Bool) (tService tServiceStart : Nat) : Nat :=
   if softSwitch then tServiceStart else tService
-
-@[req "REQ-38133-9.9C.4.5-006" "REQ-38133-9.9C.4.6-005"]
-def restartOnSrsReconfiguration (srsReconfigured : Bool) : Bool :=
-  srsReconfigured
-
-@[req "REQ-38133-9.9C.4.5-007" "REQ-38133-9.9C.4.5-008"
-  "REQ-38133-9.9C.4.6-006" "REQ-38133-9.9C.4.6-007"]
-def restartOnTimingChange (taCommandOrOffsetChange : Bool) : Bool :=
-  taCommandOrOffsetChange
-
-@[req "REQ-38133-9.9C.4.5-009" "REQ-38133-9.9C.4.6-008"]
-def appliesToCell (downlinkReferenceCell : Bool) : Bool :=
-  downlinkReferenceCell
 
 @[req "REQ-38133-9.9D.1.2-001" "REQ-38133-9.9D.1.3-001"
   "REQ-38133-9.9D.4.5-001" "REQ-38133-9.9D.4.6-001"]
@@ -213,9 +162,5 @@ def redCapReceptionInPpw (t : PpwType) : Reception := receptionInPpw t
 @[req "REQ-38133-9.9A.1.3-004" "REQ-38133-9.9A.1.3-005"]
 def redCapMayReceivePrsInstead (symbolsBeforeNotice n2 : Nat) : Bool :=
   mayReceivePrsInstead symbolsBeforeNotice n2
-
-/-- UE Rx-Tx measurement without gaps applies under the stated conditions. -/
-@[req "REQ-38133-9.9C.1.2-001"]
-def ntnAppliesWithoutGaps (conditionsMet : Bool) : Bool := conditionsMet
 
 end FiveGLean.TS38133.PositioningVariants

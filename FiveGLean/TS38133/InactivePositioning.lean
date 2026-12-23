@@ -87,10 +87,6 @@ theorem m1Serv_tServ (smtc tDrx tPos : Nat) :
   unfold m1Serv tServMs
   split <;> omega
 
-/-- The serving cell is measured whether or not the UE is inside a PTW. -/
-@[req "REQ-38133-5.6.1A.1-011" "REQ-38133-5.6A.2.1-011"]
-def servingMeasurementAllowed (_insidePtw : Bool) : Bool := true
-
 /-- Intra-frequency period tables with a long inactive eDRX cycle (FR1, FR2-1). -/
 @[req "REQ-38133-5.6.1A.2-001"]
 def intraTables : List String := ["5.6.1A.2-1", "5.6.1A.2-2"]
@@ -100,15 +96,10 @@ def redCapIntraTables : List String := ["5.6A.2.2-1", "5.6A.2.2-2"]
 
 /-! ## Triggers -/
 
-@[req "REQ-38133-5.6.2.1-001" "REQ-38133-5.6.4.1-001" "REQ-38133-5.6.5.1-001"
-  "REQ-38133-5.6.7.1-001"]
 def applies (requestReceived : Bool) : Bool := requestReceived
 
 @[req "REQ-38133-5.6.3.1-001"]
 def appliesRsrp (requestReceived capable : Bool) : Bool := requestReceived && capable
-
-@[req "REQ-38133-5.6.8.1-001"]
-def appliesRscp (requestReceived : Bool) : Bool := applies requestReceived
 
 /-- RedCap: the clause without frequency hopping (`.5`) or with it (`.6`). -/
 def redCapVariant (base : String) (hopping : Bool) : String :=
@@ -265,11 +256,6 @@ def rscpRestarts (e : RxTxEvent) : Bool × Bool :=
 
 @[req "REQ-38133-5.6.8.5-007" "REQ-38133-5.6.8.5-008"]
 def onRscpTimingChange (e : RxTxEvent) : Restart := onRxTxEvent e
-
-/-- The DL RSCP period requirements apply to the downlink reference cell of the SRS only;
-otherwise the measurement may be restarted. -/
-@[req "REQ-38133-5.6.8.5-009" "REQ-38133-5.6.8.5-010" "REQ-38133-5.6.8.5-011"]
-def rscpPeriodApplies (isDownlinkReferenceCell : Bool) : Bool := isDownlinkReferenceCell
 
 /-! ## Report mapping and accuracy -/
 

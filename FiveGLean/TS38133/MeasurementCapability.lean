@@ -14,7 +14,6 @@ namespace FiveGLean.TS38133.MeasurementCapability
 
 /-! ## General -/
 
-@[req "REQ-38133-9.1.1-001"]
 def ranMayUseMeasurements : Bool := true
 
 @[req "REQ-38133-9.1.1-002"]
@@ -184,7 +183,6 @@ def sanEffectiveLayers : Option Nat := none
 @[req "REQ-38133-9.1.4.1-001"]
 def otherRequirementsMet (configuredCriteria limit : Nat) : Bool := decide (configuredCriteria ≤ limit)
 
-@[req "REQ-38133-9.1.4.1-002"]
 def limitsParallelCriteria : Bool := true
 
 /-- Per category up to `Ecat` criteria in parallel, and at most the stated total over the

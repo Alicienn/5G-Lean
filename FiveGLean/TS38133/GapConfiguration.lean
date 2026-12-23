@@ -95,9 +95,6 @@ def mayExtendForSftd (overlapsSftd gapsProvided : Bool) : Bool := overlapsSftd &
 @[req "REQ-38133-9.1.5.2-001"]
 def measuredInAssociatedGap (associatedGap usedGap : Nat) : Bool := associatedGap == usedGap
 
-@[req "REQ-38133-9.1.5.2.2-001" "REQ-38133-9.1.5.3.1-001"]
-def occasionsMayBeDropped (colliding : Bool) : Bool := colliding
-
 @[req "REQ-38133-9.1.5.2.2-002"]
 def mayExtendForDetection (occasionsDropped overlapsEutraDetect : Bool) : Bool :=
   occasionsDropped && overlapsEutraDetect
@@ -147,10 +144,6 @@ theorem preMg_off_iff (l : List Bool) : preMgStatus l = .deactivated ↔ l.any i
 def associatedPreMgStatus (objects : List (Bool × Bool)) : PreMgStatus :=
   preMgStatus ((objects.filter (·.1)).map (·.2))
 
-@[req "REQ-38133-9.1.12.2-001"]
-def associationRulesApply (isGapOrPreMg : Bool) : Bool := isGapOrPreMg
-
-@[req "REQ-38133-9.1.12.3-001"]
 def dynamicCollision (higherIsPreMg : Bool) : Bool := higherIsPreMg
 
 /-- A Pre-MG can collide only while activated. -/
@@ -164,16 +157,12 @@ def measuredGap (first second : Nat) : Nat := if first ≤ second then first els
 @[req "REQ-38133-9.1.12.4-001"]
 def preMgActivationAtMs (occasionEndMs : Nat) : Nat := occasionEndMs + 5
 
-@[req "REQ-38133-9.1.12.4-002"]
-def occasionDroppedOnDeactivation (preMgHigherPriority : Bool) : Bool := preMgHigherPriority
-
 /-! ## Priorities between gaps (clauses 9.1.8 and 9.1.10) -/
 
 @[req "REQ-38133-9.1.8.2-001" "REQ-38133-9.1.13.2-001"]
 def eutraObjectsOneGap (supportsConcurrentEutra : Bool) (gapsUsed : Nat) : Bool :=
   supportsConcurrentEutra || decide (gapsUsed ≤ 1)
 
-@[req "REQ-38133-9.1.8.3-001" "REQ-38133-9.1.13.3-001"]
 def collisionsMayOccur (sameFrOrPerUe : Bool) : Bool := sameFrOrPerUe
 
 /-- A smaller number is a higher priority: the occasion of the higher priority gap is kept. -/
@@ -194,12 +183,6 @@ def concurrentRequirementsApply (unprioritisedGap sameFrColliding : Bool) : Bool
 @[req "REQ-38133-9.1.9.2-002"]
 def mlSchedulingClauses : List String := ["9.2.7.3", "9.3.10.3", "9.4.2.5", "9.4.3.5"]
 
-@[req "REQ-38133-9.1.10-001"]
-def musimGapsNeeded (purposeRequiresGaps : Bool) : Bool := purposeRequiresGaps
-
-@[req "REQ-38133-9.1.10-002"]
-def mayRequestPattern (listed : Bool) : Bool := listed
-
 /-- The UE asks for a priority for every periodic MUSIM gap, all different. -/
 @[req "REQ-38133-9.1.10.2-001" "REQ-38133-9.1.10.2-002"]
 def validPriorityRequest (periodicGaps : Nat) (priorities : List Nat) : Bool :=
@@ -208,12 +191,6 @@ def validPriorityRequest (periodicGaps : Nat) (priorities : List Nat) : Bool :=
 @[req "REQ-38133-9.1.10.2-003" "REQ-38133-9.1.10.2-004"]
 def effectivePriority (requested : Nat) (configured : Option Nat) : Nat :=
   configured.getD requested
-
-@[req "REQ-38133-9.1.10.3-001"]
-def keepAllCollided (gapKeepGranted : Bool) : Bool := gapKeepGranted
-
-@[req "REQ-38133-9.1.10.5-001"]
-def droppedForAperiodicMusim (collidesAperiodic : Bool) : Bool := collidesAperiodic
 
 /-- MUSIM gap against measurement gap: priority first, then the longer MGRP; equal MGRP
 leaves the requirements of clause 9 out. Returns which to keep, if defined. -/
@@ -228,9 +205,6 @@ def musimMusimClauses : List String := ["9.1.10.3", "9.1.10.4"]
 
 @[req "REQ-38133-9.1.11-001"]
 def ulGapSupportValid (supported : List Nat) : Bool := supported.contains 1 || supported.contains 3
-
-@[req "REQ-38133-9.1.13.2-002"]
-def measuredInNcsg (smtcOverlapsNcsg : Bool) : Bool := smtcOverlapsNcsg
 
 @[req "REQ-38133-9.1.13.2-003"]
 def ncsgByAssociation (smtcOverlapsNcsg : Bool) (associated : Nat) : Option Nat :=

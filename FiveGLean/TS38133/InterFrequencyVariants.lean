@@ -16,8 +16,6 @@ open IntraFrequency InterFrequency
 
 /-! ## Common to the variants -/
 
-@[req "REQ-38133-9.3A.1-001" "REQ-38133-9.3B.1-001" "REQ-38133-9.3C.1-001"
-  "REQ-38133-9.3D.1-001"]
 def variantMustMeasure (carrierProvided neighbourListProvided : Bool) : Bool :=
   interMustMeasure carrierProvided neighbourListProvided
 
@@ -98,7 +96,7 @@ def redCapFr2Capability (ssbsPerCell : List Nat) (ssbs : Nat) : Bool :=
 /-! ## Identification -/
 
 @[req "REQ-38133-9.3A.4-001" "REQ-38133-9.3A.4-002" "REQ-38133-9.3A.4-003"]
-def ccaIndexNeeded (indexReported deriveIndex : Bool) : Bool := indexNeeded indexReported deriveIndex
+def ccaIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool := indexNeeded alreadyDetected indexReported deriveIndex
 
 @[req "REQ-38133-9.3A.4-004" "REQ-38133-9.3A.4-006" "REQ-38133-9.3A.4-007"
   "REQ-38133-9.3A.4-009"]
@@ -110,15 +108,15 @@ def restartIndexDetection (unavailable maxUnavailable : Nat) : Bool :=
   decide (maxUnavailable < unavailable)
 
 @[req "REQ-38133-9.3B.4-001" "REQ-38133-9.3B.4-002" "REQ-38133-9.3B.4-003"]
-def redCapIndexNeeded (indexReported deriveIndex : Bool) : Bool :=
-  indexNeeded indexReported deriveIndex
+def redCapIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool :=
+  indexNeeded alreadyDetected indexReported deriveIndex
 
 @[req "REQ-38133-9.3C.4-001" "REQ-38133-9.3C.4-002" "REQ-38133-9.3C.4-003"]
-def ntnIndexNeeded (indexReported deriveIndex : Bool) : Bool := indexNeeded indexReported deriveIndex
+def ntnIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool := indexNeeded alreadyDetected indexReported deriveIndex
 
 @[req "REQ-38133-9.3D.4-001" "REQ-38133-9.3D.4-002" "REQ-38133-9.3D.4-003"]
-def nineDIndexNeeded (indexReported deriveIndex : Bool) : Bool :=
-  indexNeeded indexReported deriveIndex
+def nineDIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool :=
+  indexNeeded alreadyDetected indexReported deriveIndex
 
 /-! ## Measurement and accuracy -/
 
@@ -159,8 +157,6 @@ def variantFirstReportClause (variant : String) : String := variant ++ ".6.3"
 @[req "REQ-38133-9.3E.6.2-003"]
 def ntnRedCapFirstReportClause : String := "9.3E.6.3"
 
-@[req "REQ-38133-9.3A.6.3-002" "REQ-38133-9.3B.6.3-003" "REQ-38133-9.3C.6.3-002"
-  "REQ-38133-9.3D.6.3-002"]
 def variantMaySendEventReport (criterionFulfilled : Bool) : Bool :=
   InterFrequency.maySendEventReport criterionFulfilled
 
@@ -196,14 +192,9 @@ def nineDReportClauses : List String := ["10.1.4.1", "10.1.9.1", "10.1.14.1"]
 
 /-! ## RSSI and channel occupancy (clauses 9.3A.8 and 9.3A.9) -/
 
-@[req "REQ-38133-9.3A.8-001"]
 def measuresRssi (indicatedByHigherLayers : Bool) : Bool := indicatedByHigherLayers
 
-@[req "REQ-38133-9.3A.8-002"]
 def rssiSamples (durationSymbols : Nat) : Nat := durationSymbols
-
-@[req "REQ-38133-9.3A.8-003" "REQ-38133-9.3A.8-004"]
-def qclFromTci (tciProvided : Bool) : Bool := tciProvided
 
 @[req "REQ-38133-9.3A.8-005"]
 def rssiUsedSymbols (durationSymbols : Nat) : Option Nat :=
@@ -216,9 +207,6 @@ def rssiWithinGap (start length gapStart gapLength : Nat) : Bool :=
 
 @[req "REQ-38133-9.3A.8-008" "REQ-38133-9.3A.8-009" "REQ-38133-9.3A.9-004"]
 def occupancyClauses : List String := ["10.1.34.2", "10.1.34.3", "10.1.35.2"]
-
-@[req "REQ-38133-9.3A.9-001"]
-def estimatesOccupancy (indicatedByHigherLayers : Bool) : Bool := indicatedByHigherLayers
 
 @[req "REQ-38133-9.3A.9-005"]
 def occupancyReportRange : Nat × Nat := (0, 100)
@@ -235,24 +223,24 @@ def detectionSsbPositionsOk (positions : Nat) : Bool := decide (1 ≤ positions)
 /-! ## Without gaps (clauses 9.3B.7, 9.3C.7, 9.3C.8, 9.3C.10 and 9.3D.9) -/
 
 @[req "REQ-38133-9.3B.7.1-001" "REQ-38133-9.3B.7.1-002" "REQ-38133-9.3B.7.1-003"]
-def redCapNoGapIndexNeeded (indexReported deriveIndex : Bool) : Bool :=
-  noGapIndexNeeded indexReported deriveIndex
+def redCapNoGapIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool :=
+  noGapIndexNeeded alreadyDetected indexReported deriveIndex
 
 @[req "REQ-38133-9.3C.7.1-001" "REQ-38133-9.3C.7.1-002" "REQ-38133-9.3C.7.1-003"]
-def ntnNoGapIndexNeeded (indexReported deriveIndex : Bool) : Bool :=
-  noGapIndexNeeded indexReported deriveIndex
+def ntnNoGapIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool :=
+  noGapIndexNeeded alreadyDetected indexReported deriveIndex
 
 @[req "REQ-38133-9.3C.8-001" "REQ-38133-9.3C.8-002" "REQ-38133-9.3C.8-003"]
-def ntnNcsgIndexNeeded (indexReported deriveIndex : Bool) : Bool :=
-  indexNeeded indexReported deriveIndex
+def ntnNcsgIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool :=
+  indexNeeded alreadyDetected indexReported deriveIndex
 
 @[req "REQ-38133-9.3C.10.1-001" "REQ-38133-9.3C.10.1-002" "REQ-38133-9.3C.10.1-003"]
-def ntnSecondNoGapIndexNeeded (indexReported deriveIndex : Bool) : Bool :=
-  noGapIndexNeeded indexReported deriveIndex
+def ntnSecondNoGapIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool :=
+  noGapIndexNeeded alreadyDetected indexReported deriveIndex
 
 @[req "REQ-38133-9.3D.9.1-001" "REQ-38133-9.3D.9.1-002" "REQ-38133-9.3D.9.1-003"]
-def nineDNoGapIndexNeeded (indexReported deriveIndex : Bool) : Bool :=
-  noGapIndexNeeded indexReported deriveIndex
+def nineDNoGapIndexNeeded (alreadyDetected indexReported deriveIndex : Bool) : Bool :=
+  noGapIndexNeeded alreadyDetected indexReported deriveIndex
 
 @[req "REQ-38133-9.3C.10.1-004"]
 def ntnKpNoOccasion (availableSan : Nat) : Option Nat := if availableSan = 0 then some 1 else none
@@ -276,13 +264,9 @@ def redCapReceivesOnSsb (pattern : Nat) : Bool :=
 
 /-! ## Satellite windows -/
 
-@[req "REQ-38133-9.3C.1-003"]
-def ntnWindowPerObject : Bool := true
-
 @[req "REQ-38133-9.3C.1-004"]
 def ntnWindowsOk (configured parallelSmtc : Nat) : Bool := decide (configured ≤ parallelSmtc)
 
-@[req "REQ-38133-9.3C.1-005" "REQ-38133-9.3D.1-004"]
 def appliesWithSrsSwitching (usingGaps : Bool) : Bool := InterFrequency.appliesWithSrsSwitching usingGaps
 
 /-! ## RedCap satellite access (clause 9.3E) -/

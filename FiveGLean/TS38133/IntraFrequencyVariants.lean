@@ -16,8 +16,6 @@ open IntraFrequency
 
 /-! ## Common to the variants -/
 
-@[req "REQ-38133-9.2A.1-003" "REQ-38133-9.2B.1-001" "REQ-38133-9.2C.1-001"
-  "REQ-38133-9.2D.1-001"]
 def variantMustMeasure (carrierProvided neighbourListProvided : Bool) : Bool :=
   mustMeasure carrierProvided neighbourListProvided
 
@@ -113,8 +111,6 @@ def variantFirstReportClause (variant : String) : String := variant ++ ".4.3"
 @[req "REQ-38133-9.2E.4.2-002"]
 def ntnRedCapFirstReportClause : String := "9.2E.4.3"
 
-@[req "REQ-38133-9.2A.4-005" "REQ-38133-9.2B.4.3-003" "REQ-38133-9.2C.4.3-002"
-  "REQ-38133-9.2D.4.3-002"]
 def variantMaySendEventReport (criterionFulfilled : Bool) : Bool :=
   maySendEventReport criterionFulfilled
 
@@ -133,14 +129,8 @@ def variantReappearedDelayBound (goneMs identifyMs measurementMs : Nat) (timingK
   reappearedDelayBound goneMs identifyMs measurementMs timingKept
 
 @[req "REQ-38133-9.2A.5-001" "REQ-38133-9.2A.5-002" "REQ-38133-9.2A.5-003"]
-def ccaWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
-
-@[req "REQ-38133-9.2A.5-004" "REQ-38133-9.2A.5-005" "REQ-38133-9.2A.5-006"]
-def ccaIdentificationDrx (groupDrx : Option Nat) : Option Nat := identificationDrx groupDrx
-
-@[req "REQ-38133-9.2A.5.2-001" "REQ-38133-9.2A.5.2-002"]
-def ccaMeasurementDrx (groupDrx : Option Nat) : Option Nat := measurementDrx groupDrx
+def ccaWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 /-- The requirements apply while consecutive available SMTC occasions are no further apart
 than the time for the cell to stay known. -/
@@ -152,18 +142,9 @@ def occasionsCloseEnough (knownTimeMs : Nat) (gapsMs : List Nat) : Bool :=
 @[req "REQ-38133-9.2A.5.2-004"]
 def restartDetection (unsuccessfulMs knownTimeMs : Nat) : Bool := decide (knownTimeMs < unsuccessfulMs)
 
-@[req "REQ-38133-9.2A.5.3-001" "REQ-38133-9.2B.5.3-001" "REQ-38133-9.2D.5.3-001"]
-def variantCapableWithoutGaps (ssbInActiveBwp : Bool) : Bool := ssbInActiveBwp
-
 @[req "REQ-38133-9.2A.6.1-001" "REQ-38133-9.2A.6.1-002" "REQ-38133-9.2A.6.1-003"]
-def ccaGapWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
-
-@[req "REQ-38133-9.2A.6.1-004" "REQ-38133-9.2A.6.1-005" "REQ-38133-9.2A.6.1-006"]
-def ccaGapIdentificationDrx (groupDrx : Option Nat) : Option Nat := gapIdentificationDrx groupDrx
-
-@[req "REQ-38133-9.2A.6.2-001" "REQ-38133-9.2A.6.2-002" "REQ-38133-9.2A.6.2-003"]
-def ccaGapMeasurementDrx (groupDrx : Option Nat) : Option Nat := gapMeasurementDrx groupDrx
+def ccaGapWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 @[req "REQ-38133-9.2A.6.1-007" "REQ-38133-9.2A.6.2-004"]
 def gapOccasionsCloseEnough (knownTimeMs : Nat) (gapsMs : List Nat) : Bool :=
@@ -175,11 +156,9 @@ def gapRestartDetection (unsuccessfulMs knownTimeMs : Nat) : Bool :=
 
 /-! ## RSSI and channel occupancy (clause 9.2A.7) -/
 
-@[req "REQ-38133-9.2A.7.1-001"]
 def measuresRssi (indicatedByHigherLayers : Bool) : Bool := indicatedByHigherLayers
 
 /-- One sample for each OFDM symbol of the configured duration. -/
-@[req "REQ-38133-9.2A.7.1-002"]
 def rssiSamples (durationSymbols : Nat) : Nat := durationSymbols
 
 inductive RssiQcl where
@@ -223,12 +202,12 @@ def redCap2RxReportClauses : List String := ["9.2.4.1", "9.2.4.2", "9.2.4.3"]
 def redCap1RxAccuracyClauses : List String := ["10.1A.2.1", "10.1A.6.1", "10.1A.10.1"]
 
 @[req "REQ-38133-9.2B.5.1-001" "REQ-38133-9.2B.5.1-002" "REQ-38133-9.2B.5.1-003"]
-def redCapWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def redCapWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 @[req "REQ-38133-9.2B.6.1-001" "REQ-38133-9.2B.6.1-002" "REQ-38133-9.2B.6.1-003"]
-def redCapGapWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def redCapGapWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 @[req "REQ-38133-9.2B.5.3.2-001" "REQ-38133-9.2C.5.3.2-001" "REQ-38133-9.2D.5.3.2-001"]
 def variantReceivesType0 (siUpdatePaged : Bool) (gapSlots : Nat) : Bool :=
@@ -261,29 +240,26 @@ def ntnAccuracyClauses : List String :=
   ["10.1.2C.1", "10.1.3C", "10.1.7C.1", "10.1.8C", "10.1.12C.1", "10.1.13C"]
 
 @[req "REQ-38133-9.2C.5.1-001" "REQ-38133-9.2C.5.1-002" "REQ-38133-9.2C.5.1-003"]
-def ntnWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def ntnWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 @[req "REQ-38133-9.2C.6.2-001" "REQ-38133-9.2C.6.2-002" "REQ-38133-9.2C.6.2-003"]
-def ntnGapWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def ntnGapWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 @[req "REQ-38133-9.2C.7.1-001" "REQ-38133-9.2C.7.1-002" "REQ-38133-9.2C.7.1-003"]
-def ntnNcsgWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def ntnNcsgWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 /-- `K_p = 1` (in brackets in the specification) without any available occasion. -/
 @[req "REQ-38133-9.2C.7.1-004"]
 def ntnKpNoOccasion (availableSan : Nat) : Option Nat := if availableSan = 0 then some 1 else none
 
 @[req "REQ-38133-9.2C.8.1-001" "REQ-38133-9.2C.8.1-002" "REQ-38133-9.2C.8.1-003"]
-def ntnSecondWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def ntnSecondWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 /-! ## Clause 9.2D -/
-
-@[req "REQ-38133-9.2D.1-004" "REQ-38133-9.2D.1-005"]
-def nineDAppliesToDormant (activated : Bool) : Bool := appliesToDormantSCell activated
 
 @[req "REQ-38133-9.2D.4.1-001" "REQ-38133-9.2D.4.2-001" "REQ-38133-9.2D.4.3-001"
   "REQ-38133-9.2D.4.4-002"]
@@ -297,12 +273,12 @@ def nineDScellReportApplies (supports validL3 unknownScell : Bool) : Bool :=
 def nineDScellReportDelayMs (tHarqMs : Nat) : Nat := scellReportDelayMs tHarqMs
 
 @[req "REQ-38133-9.2D.5.1-001" "REQ-38133-9.2D.5.1-002" "REQ-38133-9.2D.5.1-003"]
-def nineDWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def nineDWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 @[req "REQ-38133-9.2D.6.2-001" "REQ-38133-9.2D.6.2-002" "REQ-38133-9.2D.6.2-003"]
-def nineDGapWithIndexNeeded (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def nineDGapWithIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 /-! ## RedCap satellite access (clause 9.2E) -/
 

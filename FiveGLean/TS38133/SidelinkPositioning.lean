@@ -32,12 +32,7 @@ def receptionDropsOk (perOccasion : List Nat) (dropped total : Nat) : Bool :=
 @[req "REQ-38133-12.12-008"]
 def mayNeedDiscovery (anchorsKnown : Bool) : Bool := !anchorsKnown
 
-@[req "REQ-38133-12.12-009" "REQ-38133-12.12-017"
-  "REQ-38133-12.12-024" "REQ-38133-12.12-031"]
 def requirementsApply (requestReceived : Bool) : Bool := requestReceived
-
-@[req "REQ-38133-12.12-042" "REQ-38133-12.12-049"]
-def angleAndToaRequirementsApply (requestReceived : Bool) : Bool := requestReceived
 
 inductive Quantity where
   | rstd
@@ -81,7 +76,6 @@ def powerAnchorCountOk (anchors capability : Nat) : Bool := anchorCountOk anchor
 def measuredInPeriod (delayMs totalMs : Nat) : Bool := decide (delayMs ≤ totalMs)
 
 /-- A power measurement uses the period of the mandatory measurement it is configured with. -/
-
 @[req "REQ-38133-12.12-021" "REQ-38133-12.12-035"]
 def mandatoryPeriodClause : Quantity → Option String
   | .rstd => some "12A.2.5"
@@ -110,12 +104,5 @@ def mayMissWholeMeasurement (samples : Nat) : Bool := samples = 1
 
 @[req "REQ-38133-12.12-047" "REQ-38133-12.12-054"]
 def mayMissWholeAngleOrToa (samples : Nat) : Bool := mayMissWholeMeasurement samples
-
-@[req "REQ-38133-12.12-016" "REQ-38133-12.12-030"
-  "REQ-38133-12.12-055"]
-def restartsOnSyncChange (changed : Bool) : Bool := changed
-
-@[req "REQ-38133-12.12-048"]
-def aoaContinuesOnSyncChange : Bool := true
 
 end FiveGLean.TS38133.SidelinkPositioning

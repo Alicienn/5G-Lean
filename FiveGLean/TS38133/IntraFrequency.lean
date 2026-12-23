@@ -17,7 +17,6 @@ namespace FiveGLean.TS38133.IntraFrequency
 /-! ## General and capability -/
 
 /-- Identification and measurement need only the carrier frequency, no neighbour list. -/
-@[req "REQ-38133-9.2.1-001"]
 def mustMeasure (carrierProvided _neighbourListProvided : Bool) : Bool := carrierProvided
 
 @[req "REQ-38133-9.2.1-002"]
@@ -29,10 +28,8 @@ def noGapRestrictionClause : String := "9.2.5.3"
 @[req "REQ-38133-9.2.1-004"]
 def windowPeriodicitiesOk (configured : Nat) : Bool := decide (configured ≤ 2)
 
-@[req "REQ-38133-9.2.1-005"]
 def appliesWithSrsSwitching (_usingGaps : Bool) : Bool := true
 
-@[req "REQ-38133-9.2.1-006"]
 def appliesToDormantSCell (activated : Bool) : Bool := activated
 
 /-- A cell is detectable when all side conditions hold for each relevant SSB. -/
@@ -102,7 +99,6 @@ def reportAccuracyClauses : List String :=
 @[req "REQ-38133-9.2.4.2-002"]
 def firstReportClause : String := "9.2.4.3"
 
-@[req "REQ-38133-9.2.4.3-002"]
 def maySendEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 @[req "REQ-38133-9.2.4.3-003"]
@@ -177,9 +173,11 @@ def identifyWithIndex (pssSssMs measurementMs indexMs : Nat) : Nat :=
 
 /-! ## Without gaps (clause 9.2.5) -/
 
-/-- The index is not needed when not reported or when the neighbour is synchronous. -/
+/-- The index is not needed for a new SS block of an already detected cell, when not reported or
+when the neighbour is synchronous. -/
 @[req "REQ-38133-9.2.5.1-001" "REQ-38133-9.2.5.1-002" "REQ-38133-9.2.5.1-003"]
-def withIndexNeeded (indexReported synchronous : Bool) : Bool := indexReported && !synchronous
+def withIndexNeeded (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  !alreadyDetected && indexReported && !synchronous
 
 @[req "REQ-38133-9.2.5.1-004" "REQ-38133-9.2.5.2-001" "REQ-38133-9.2.6.2-004"
   "REQ-38133-9.2.6.3-001"]
@@ -191,10 +189,8 @@ def pc6SccTable (smtcMs : Nat) : String := if smtcMs ≤ 40 then "pc6-short" els
 def fastRxSamples (nReduced : Nat) : Nat := 3 * nReduced
 
 /-- The DRX cycle used by a cell group: its own, or none. -/
-@[req "REQ-38133-9.2.5.1-006" "REQ-38133-9.2.5.1-007" "REQ-38133-9.2.5.1-008"]
 def identificationDrx (groupDrx : Option Nat) : Option Nat := groupDrx
 
-@[req "REQ-38133-9.2.5.2-002" "REQ-38133-9.2.5.2-003" "REQ-38133-9.2.5.2-004"]
 def measurementDrx (groupDrx : Option Nat) : Option Nat := groupDrx
 
 @[req "REQ-38133-9.2.5.1-009"]
@@ -222,9 +218,6 @@ def receivesPdschOnly (pattern : Nat) : Bool := pattern == 2
 
 /-! ## SFTD (clause 9.2.5.4) -/
 
-@[req "REQ-38133-9.2.5.4.1-001"]
-def measuresSftd (reportSftd : Bool) : Bool := reportSftd
-
 @[req "REQ-38133-9.2.5.4.2-001"]
 def sftdNoDrxMs (smtcPCellMs smtcPSCellMs : Nat) : Nat := max 200 (5 * max smtcPCellMs smtcPSCellMs)
 
@@ -234,9 +227,6 @@ def sftdDrxMs (drxMs smtcMs : Nat) : Nat :=
   if drxMs ≤ 40 then max 200 (5 * smtcMs)
   else if drxMs ≤ 320 then 8 * max drxMs smtcMs
   else 5 * drxMs
-
-@[req "REQ-38133-9.2.5.4.2-003"]
-def keepsRequirementsOnSameFrequency (sameCarrier : Bool) : Bool := sameCarrier
 
 /-- `T_SFTD2 = (M+1) * T_SFTD1 + M * T_PSCell_change`, the change taking up to 25 ms. -/
 @[req "REQ-38133-9.2.5.4.2-004"]
@@ -260,21 +250,18 @@ theorem sftd_no_changes (t c : Nat) : sftdAfterChangesMs 0 t c = t := by
 /-! ## With gaps and with NCSG (clauses 9.2.6 and 9.2.7) -/
 
 @[req "REQ-38133-9.2.6.2-001" "REQ-38133-9.2.6.2-002" "REQ-38133-9.2.6.2-003"]
-def gapIdentifyWithIndex (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def gapIdentifyWithIndex (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
 @[req "REQ-38133-9.2.7.1-001" "REQ-38133-9.2.7.1-002" "REQ-38133-9.2.7.1-003"]
-def ncsgIdentifyWithIndex (indexReported synchronous : Bool) : Bool :=
-  withIndexNeeded indexReported synchronous
+def ncsgIdentifyWithIndex (alreadyDetected indexReported synchronous : Bool) : Bool :=
+  withIndexNeeded alreadyDetected indexReported synchronous
 
-@[req "REQ-38133-9.2.6.2-006" "REQ-38133-9.2.6.2-007" "REQ-38133-9.2.6.2-008"]
 def gapIdentificationDrx (groupDrx : Option Nat) : Option Nat := groupDrx
 
-@[req "REQ-38133-9.2.6.3-002" "REQ-38133-9.2.6.3-003" "REQ-38133-9.2.6.3-004"]
 def gapMeasurementDrx (groupDrx : Option Nat) : Option Nat := groupDrx
 
 /-- Measurement accuracy and period still hold with gap cancellation. -/
-@[req "REQ-38133-9.2.6.3-005"]
 def meetsWithCancellation (conditionsMet : Bool) : Bool := conditionsMet
 
 example : (measurementFr1 1 1 40 1).period none = 200 := by decide

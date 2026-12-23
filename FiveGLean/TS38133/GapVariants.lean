@@ -16,8 +16,6 @@ namespace FiveGLean.TS38133.GapVariants
 
 open GapConfiguration MeasurementCapability
 
-@[req "REQ-38133-9.1A.1-001" "REQ-38133-9.1C.1-001" "REQ-38133-9.1D.1-001"
-  "REQ-38133-9.1E.1-001"]
 def ranMayUse : Bool := ranMayUseMeasurements
 
 @[req "REQ-38133-9.1A.2-001" "REQ-38133-9.1C.2-001" "REQ-38133-9.1D.2-001"]
@@ -54,7 +52,6 @@ def ccaSaTotalOk (layers : Nat) : Bool := decide (10 ≤ layers)
 def variantOtherRequirementsMet (configured limit : Nat) : Bool :=
   otherRequirementsMet configured limit
 
-@[req "REQ-38133-9.1A.4.1-002" "REQ-38133-9.1D.8.1-002"]
 def variantLimitsCriteria : Bool := limitsParallelCriteria
 
 @[req "REQ-38133-9.1A.4.2-001" "REQ-38133-9.1D.8.2-001"]
@@ -73,9 +70,6 @@ def ccaMeasurementPeriod (first second : Nat) : Nat := transitionPeriod first se
 
 /-! ## Satellite access (clauses 9.1C and 9.1E) -/
 
-@[req "REQ-38133-9.1C.8.3-001"]
-def sanCollisionsMayOccur (sameFr : Bool) : Bool := collisionsMayOccur sameFr
-
 /-- Not fully overlapping gaps follow priority; fully overlapping 160 ms gaps leave the
 choice of occasion to the UE. -/
 inductive Kept where
@@ -88,12 +82,6 @@ def sanCollision (fullyOverlapping : Bool) (mgrpMs p1 p2 : Nat) : Kept :=
 
 @[req "REQ-38133-9.1C.8.3-003"]
 def sanUsableSlot (interrupted : Bool) : Bool := usableSlot interrupted
-
-@[req "REQ-38133-9.1C.9.2-001"]
-def smtcGapCollisionPossible (overlaps : Bool) : Bool := overlaps
-
-@[req "REQ-38133-9.1C.9.3-001"]
-def smtcSmtcCollisionPossible (overlaps : Bool) : Bool := overlaps
 
 @[req "REQ-38133-9.1E.2-001" "REQ-38133-9.1E.8.2-001" "REQ-38133-9.1E.8.3-001"
   "REQ-38133-9.1E.8.4-001"]

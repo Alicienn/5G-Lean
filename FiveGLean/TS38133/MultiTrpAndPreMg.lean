@@ -17,10 +17,6 @@ open BeamFailure
 
 /-! ## General (clause 8.18.1) -/
 
-@[req "REQ-38133-8.18.1-001" "REQ-38133-8.18.1-002" "REQ-38133-8.18.1-003"
-  "REQ-38133-8.18.1-004"]
-def detectsPerTrp (_c : Cell) : Bool := true
-
 @[req "REQ-38133-8.18.1-005"]
 def q0SetsAllowed (c : Cell) (periodicCsiRs : Bool) : Bool := q0ResourceAllowed c periodicCsiRs
 
@@ -53,15 +49,6 @@ def cbdNoDrxTablePerTrp (drx : Option Nat) : Bool := cbdUsesNoDrxTable drx
 def ssbUnrestrictedPerTrp (sameScs simultaneous : Bool) : Bool :=
   ssbUnrestrictedBeam sameScs simultaneous
 
-/-- Resources of different sets are both measured. -/
-@[req "REQ-38133-8.18.2.3-003" "REQ-38133-8.18.3.3-007" "REQ-38133-8.18.5.3-003"
-  "REQ-38133-8.18.6.3-006"]
-def differentSetsBothMeasured (differentSets : Bool) : Bool := differentSets
-
-@[req "REQ-38133-8.18.2.3-004" "REQ-38133-8.18.5.3-004"]
-def otherBandUnrestrictedPerTrp (independentBeamManagement : Bool) : Bool :=
-  otherBandUnrestricted independentBeamManagement
-
 @[req "REQ-38133-8.18.3.3-001" "REQ-38133-8.18.3.3-002" "REQ-38133-8.18.3.3-003"
   "REQ-38133-8.18.6.3-001"]
 def csiUnrestrictedPerTrp (sameScsAsSsb simultaneous : Bool) : Bool :=
@@ -74,9 +61,6 @@ def csiCandidateUnrestrictedPerTrp (sameScsAsSsb simultaneous : Bool) : Bool :=
 @[req "REQ-38133-8.18.3.3-004" "REQ-38133-8.18.6.3-004"]
 def csiPeriodRequiredPerTrp (sameScsAsSsb simultaneous : Bool) : Bool :=
   csiPeriodRequiredBeam sameScsAsSsb simultaneous
-
-@[req "REQ-38133-8.18.3.3-005" "REQ-38133-8.18.3.3-006" "REQ-38133-8.18.6.3-005"]
-def csiWithCsiPerTrp (sameSymbol : Bool) : Bool := csiWithCsiUnrestrictedBeam sameSymbol
 
 /-! ## Indication, recovery and SIB1 multiplexing -/
 

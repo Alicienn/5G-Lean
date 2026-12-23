@@ -25,10 +25,11 @@ def identifyNeedsGaps (gapsRequired patternScheduled : Bool) : Bool :=
 @[req "REQ-38133-9.4A.2.2-002" "REQ-38133-9.4A.3.2-002"]
 def redCapIdentification (detectMs measureMs : Nat) : Nat := identificationTotal detectMs measureMs
 
-/-- At least 4 identified cells per layer. -/
+/-- At least 4 identified cells per layer, for up to 7 layers. -/
 @[req "REQ-38133-9.4A.2.2-003" "REQ-38133-9.4A.3.2-003" "REQ-38133-9.4A.2.3-002"
   "REQ-38133-9.4A.3.3-002"]
-def redCapCapability (cellsPerLayer : Nat) : Bool := decide (4 ≤ cellsPerLayer)
+def redCapCapability (cellsPerLayer layers : Nat) : Bool :=
+  decide (4 ≤ cellsPerLayer ∧ layers ≤ 7)
 
 @[req "REQ-38133-9.4A.2.2-004" "REQ-38133-9.4A.2.2-005" "REQ-38133-9.4A.2.2-006"]
 def fddAccuracy2Rx : List String := accuracy
@@ -76,9 +77,6 @@ def eventReport1Rx : List String := fddAccuracy1Rx
 @[req "REQ-38133-9.4A.2.4.2-003" "REQ-38133-9.4A.3.4.2-003"]
 def redCapFirstReportClause (tdd : Bool) : String := if tdd then "9.4A.3.4.3" else "9.4A.2.4.3"
 
-@[req "REQ-38133-9.4A.2.4.3-003" "REQ-38133-9.4A.3.4.3-003"]
-def redCapMaySendEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
-
 @[req "REQ-38133-9.4A.2.4.3-004" "REQ-38133-9.4A.3.4.3-004"]
 def redCapEventDelayOk (delayMs noDrxMs drxMs : Nat) (drx : Bool) : Bool :=
   eventDelayOk delayMs noDrxMs drxMs drx
@@ -88,13 +86,6 @@ def redCapReappearedBound (goneMs identifyMs measureMs timingChangeTs : Nat) : N
   reappearedBound goneMs identifyMs measureMs timingChangeTs
 
 /-! ## CGI reading -/
-
-@[req "REQ-38133-9.4A.4.1-001"]
-def redCapReportsCgi (requested : Bool) : Bool := reportsCgi requested
-
-@[req "REQ-38133-9.4A.4.1-002"]
-def redCapAutonomousGaps (readingMibOrSib1 : Bool) : Bool :=
-  mayUseAutonomousGapsForCgi readingMibOrSib1
 
 /-- 150 ms with 2 Rx antennas, 190 ms with 1. -/
 @[req "REQ-38133-9.4A.4.1-003" "REQ-38133-9.4A.4.1-004"]

@@ -53,10 +53,6 @@ def ccaApplies (d : Deployment) : Bool := d == .enDc || d == .saCa
 @[req "REQ-38133-8.3A.2-001" "REQ-38133-8.3A.3-001"]
 def ccaAppliesSingle (configured changed : Nat) : Bool := appliesSingleActivation configured changed
 
-@[req "REQ-38133-8.3A.2-002"]
-def ccaDelayDependsOnConditions (measCycleLong known : Bool) : Bool × Bool :=
-  (measCycleLong, known)
-
 /-- `T_HARQ`, extended to the successful feedback opportunity when UL CCA fails. -/
 @[req "REQ-38133-8.3A.2-004" "REQ-38133-8.3A.2-005"]
 def effectiveTHarq (tHarq successfulFeedbackOffset : Nat) : Nat :=
@@ -79,9 +75,6 @@ def tActKnownLong (firstSsbMax l21 l22 smtcMax trs : Nat) : Nat :=
 @[req "REQ-38133-8.3A.2-009"]
 def tActUnknown (firstSsbMax l31 l32 smtcMax trs : Nat) : Nat :=
   firstSsbMax + (1 + l31) * smtcMax + (2 + l32) * trs + 5
-
-@[req "REQ-38133-8.3A.2-010"]
-def fr22QclOk (qclTypeDWithActiveServing : Bool) : Bool := qclTypeDWithActiveServing
 
 /-- FR2-2: both uncertainties vanish when all three commands arrive together. -/
 @[req "REQ-38133-8.3A.2-011"]
@@ -111,15 +104,9 @@ def tActFr22UnknownPeriodic (firstSsbMax nl51 nl52 smtcMax trs : Nat) (l1 : L1Rs
 theorem tActUnknown_ge_known (s l a b c : Nat) : tActKnownShort s 0 c ≤ tActUnknown s l a b c := by
   unfold tActKnownShort tActUnknown; omega
 
-@[req "REQ-38133-8.3A.2-015"]
-def csiReportSlot (firstUplinkOpportunity : Nat) : Nat := firstUplinkOpportunity
-
 /-- Exceeding a maximum number of missed occasions aborts the activation. -/
 @[req "REQ-38133-8.3A.2-016"]
 def abandonActivation (missed maxMissed : Nat) : Bool := decide (maxMissed < missed)
-
-@[req "REQ-38133-8.3A.2-017"]
-def ccaOtherActionSlot (firstOpportunity : Nat) : Nat := otherActionSlot firstOpportunity
 
 /-- Intra-band and inter-band CA use the same window bounds with their own `T_X`. -/
 @[req "REQ-38133-8.3A.2-018" "REQ-38133-8.3A.2-022"]
@@ -165,13 +152,6 @@ def atgApplies (d : Deployment) : Bool := d == .saCa
   "REQ-38133-8.3D.8-002"]
 def atgAppliesSingle (configured changed : Nat) : Bool := appliesSingleActivation configured changed
 
-@[req "REQ-38133-8.3D.2-002" "REQ-38133-8.3D.7-003" "REQ-38133-8.3D.8-003"]
-def atgDelayDependsOnConditions (known contiguous ssbAvailable : Bool) : Bool × Bool × Bool :=
-  delayDependsOnConditions known contiguous ssbAvailable
-
-@[req "REQ-38133-8.3D.7-002"]
-def atgAppliesAperiodicCsiRs (provided : Bool) : Bool := appliesAperiodicCsiRs provided
-
 @[req "REQ-38133-8.3D.8-001"]
 def atgAppliesL3 (supportsL3 reportConfigured validResults : Bool) : Bool :=
   appliesL3UnknownCell supportsL3 reportConfigured validResults
@@ -183,12 +163,6 @@ def atgActivationDeadline (n tHarq mu activationMs csiMs : Nat) : Nat :=
 @[req "REQ-38133-8.3D.2-004"]
 def atgSsbLessQclOk (qclSource referenceServing : Nat) : Bool :=
   ssbLessQclOk qclSource referenceServing
-
-@[req "REQ-38133-8.3D.2-005" "REQ-38133-8.3D.7-005" "REQ-38133-8.3D.8-005"]
-def atgOtherActionSlot (firstOpportunity : Nat) : Nat := otherActionSlot firstOpportunity
-
-@[req "REQ-38133-8.3D.4-008" "REQ-38133-8.3D.5-007"]
-def atgOtherActionSlotDirect (firstOpportunity : Nat) : Nat := otherActionSlot firstOpportunity
 
 @[req "REQ-38133-8.3D.2-006" "REQ-38133-8.3D.7-006" "REQ-38133-8.3D.8-006"]
 def atgActivationWindow (n tHarq mu tXMs : Nat) : Window := activationWindow n tHarq mu tXMs
@@ -236,14 +210,6 @@ def atgTxDirect (i : Includes) : Nat := tX i
 
 @[req "REQ-38133-8.3D.5-010" "REQ-38133-8.3D.5-011" "REQ-38133-8.3D.5-012"]
 def atgTxDirectHandover (i : Includes) : Nat := tX i
-
-@[req "REQ-38133-8.3D.4-001"]
-def atgTciReceivedWithActivation (tciInReconfiguration : Bool) : Bool :=
-  tciReceivedWithActivation tciInReconfiguration
-
-@[req "REQ-38133-8.3D.4-002" "REQ-38133-8.3D.5-001"]
-def atgConfiguredActivated (rrcCompletedInTime : Bool) : Bool :=
-  configuredActivated rrcCompletedInTime
 
 @[req "REQ-38133-8.3D.4-003"]
 def atgDirectDeadline (n mu rrc t1 tHarq act csi : Nat) (tci : Bool) : Nat :=

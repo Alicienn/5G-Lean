@@ -103,19 +103,15 @@ def reportClauses : List String := ["10.1.19", "10.1.20"]
 @[req "REQ-38133-9.5.3.1-003" "REQ-38133-9.5.3.2-004"]
 def periodicityClause : String := "38.214 5.2.1.4"
 
-@[req "REQ-38133-9.5.3.2-002"]
 def semiPersistentOnPusch (dciReceived : Bool) : Bool := dciReceived
 
-@[req "REQ-38133-9.5.3.2-003"]
 def semiPersistentOnPucch (activationCommand : Bool) : Bool := activationCommand
 
-@[req "REQ-38133-9.5.3.3-002"]
 def sendsAperiodic (dciTrigger : Bool) : Bool := dciTrigger
 
 @[req "REQ-38133-9.5.3.3-003"]
 def aperiodicTimingClause : String := "38.214 6.1.2.1"
 
-@[req "REQ-38133-9.5.3.4-002"]
 def sendsEventReport (criterionFulfilled : Bool) : Bool := criterionFulfilled
 
 /-- `T_L1-meas_basic + T_first_UL_channel`. -/
@@ -171,7 +167,6 @@ def csiRsResourceSets (groupBasedR17 : Bool) : Nat := if groupBasedR17 then 2 el
   "REQ-38133-9.5.5.1-004"]
 def ssbUnrestricted (sameScs simultaneousRx : Bool) : Bool := sameScs || simultaneousRx
 
-@[req "REQ-38133-9.5.5.1-005"]
 def otherBandUnrestricted (independentBeamManagement : Bool) : Bool := independentBeamManagement
 
 @[req "REQ-38133-9.5.5.2-001" "REQ-38133-9.5.5.2-002" "REQ-38133-9.5.5.2-003"]

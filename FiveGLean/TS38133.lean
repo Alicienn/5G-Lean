@@ -39,6 +39,7 @@ import FiveGLean.TS38133.CjtCalibration
 import FiveGLean.TS38133.L1Cli
 import FiveGLean.TS38133.MeasurementAccuracy
 import FiveGLean.TS38133.SideConditions
+import FiveGLean.TS38133.DelayProperties
 import FiveGLean.TS38133.NetworkRequirements
 import FiveGLean.TS38133.SidelinkPositioning
 import FiveGLean.TS38133.Sidelink

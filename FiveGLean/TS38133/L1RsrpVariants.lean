@@ -15,8 +15,6 @@ namespace FiveGLean.TS38133.L1RsrpVariants
 
 open L1Rsrp
 
-@[req "REQ-38133-9.5A.1-001" "REQ-38133-9.5B.1-001"
-  "REQ-38133-9.5C.1-001" "REQ-38133-9.5D.1-001"]
 def measuresConfigured (configured : Bool) : Bool :=
   configured
 
@@ -69,20 +67,6 @@ def pairOk1 (csiRs ssb : Measurable) : Bool :=
 def pairOk2 (csiRs ssb : Measurable) : Bool :=
   pairMeasurable csiRs ssb
 
-@[req "REQ-38133-9.5A.3-001" "REQ-38133-9.5B.3-001"
-  "REQ-38133-9.5C.3-001" "REQ-38133-9.5D.3-001"]
-def reportsActiveOnly1 (activeBwp : Bool) : Bool :=
-  activeBwp
-
-@[req "REQ-38133-9.5E.3-001" "REQ-38133-9.5A.3.1-002"
-  "REQ-38133-9.5B.3.1-003" "REQ-38133-9.5C.3.1-002"]
-def reportsActiveOnly2 (activeBwp : Bool) : Bool :=
-  activeBwp
-
-@[req "REQ-38133-9.5D.3.1-002" "REQ-38133-9.5E.3.1-003"]
-def reportsActiveOnly3 (activeBwp : Bool) : Bool :=
-  activeBwp
-
 @[req "REQ-38133-9.5A.3-002" "REQ-38133-9.5B.3-002"
   "REQ-38133-9.5C.3-002" "REQ-38133-9.5D.3-002"]
 def value1 (dbm : Int) : Int :=
@@ -114,33 +98,6 @@ def periodicityClauses2 : String :=
 @[req "REQ-38133-9.5D.3.2-004" "REQ-38133-9.5E.3.2-005"]
 def periodicityClauses3 : String :=
   periodicityClause
-
-@[req "REQ-38133-9.5A.3.2-002" "REQ-38133-9.5B.3.2-003"
-  "REQ-38133-9.5C.3.2-002" "REQ-38133-9.5D.3.2-002"]
-def onPusch1 (dci : Bool) : Bool :=
-  semiPersistentOnPusch dci
-
-@[req "REQ-38133-9.5E.3.2-003"]
-def onPusch2 (dci : Bool) : Bool :=
-  semiPersistentOnPusch dci
-
-@[req "REQ-38133-9.5A.3.2-003" "REQ-38133-9.5B.3.2-004"
-  "REQ-38133-9.5C.3.2-003" "REQ-38133-9.5D.3.2-003"]
-def onPucch1 (activation : Bool) : Bool :=
-  semiPersistentOnPucch activation
-
-@[req "REQ-38133-9.5E.3.2-004"]
-def onPucch2 (activation : Bool) : Bool :=
-  semiPersistentOnPucch activation
-
-@[req "REQ-38133-9.5A.3.3-002" "REQ-38133-9.5B.3.3-003"
-  "REQ-38133-9.5C.3.3-002" "REQ-38133-9.5D.3.3-002"]
-def aperiodicOnTrigger1 (dci : Bool) : Bool :=
-  sendsAperiodic dci
-
-@[req "REQ-38133-9.5E.3.3-003"]
-def aperiodicOnTrigger2 (dci : Bool) : Bool :=
-  sendsAperiodic dci
 
 @[req "REQ-38133-9.5A.3.3-003" "REQ-38133-9.5B.3.3-004"
   "REQ-38133-9.5C.3.3-003" "REQ-38133-9.5D.3.3-003"]
@@ -184,16 +141,6 @@ def ntnRedCapReportClauses1 : List String :=
 @[req "REQ-38133-9.5E.3.3-001" "REQ-38133-9.5E.3.3-002"]
 def ntnRedCapReportClauses2 : List String :=
   ["10.1.19F"]
-
-@[req "REQ-38133-9.5B.4.1-001" "REQ-38133-9.5C.4.1-001"
-  "REQ-38133-9.5C.7.1-001" "REQ-38133-9.5D.4.1-001"]
-def ssbResourceReport (configured : Bool) : Bool :=
-  configured
-
-@[req "REQ-38133-9.5B.4.2-001" "REQ-38133-9.5C.4.1-002"
-  "REQ-38133-9.5C.7.2-001" "REQ-38133-9.5D.4.2-001"]
-def csiResourceReport (configured : Bool) : Bool :=
-  configured
 
 @[req "REQ-38133-9.5A.5.1-001" "REQ-38133-9.5A.5.1-002"
   "REQ-38133-9.5B.5.1-001" "REQ-38133-9.5B.5.1-002"]
@@ -266,8 +213,7 @@ def csiRequirementsApply (hdFdd collidesUlPriority collidesPrach : Bool) : Bool 
 /-! ## UE sided prediction (clause 9.5F) -/
 
 /-- The quantity decides what is predicted; `timeInstances` counts the predicted instants. -/
-@[req "REQ-38133-9.5F.1-001" "REQ-38133-9.5F.1-002" "REQ-38133-9.5F.1-003"
-  "REQ-38133-9.5F.1-004"]
+@[req "REQ-38133-9.5F.1-004"]
 def predictedInstances (configured : Option Nat) : Nat := configured.getD 1
 
 @[req "REQ-38133-9.5F.1-005"]
@@ -289,9 +235,6 @@ def predictionCsiOk (m : Measurable) : Bool := csiRsMeasurable m
 @[req "REQ-38133-9.5F.2-007"]
 def predictionPairOk (csiRs ssb : Measurable) : Bool := pairMeasurable csiRs ssb
 
-@[req "REQ-38133-9.5F.3-001" "REQ-38133-9.5F.3-002"]
-def predictionReportAllowed (activeBwp : Bool) : Bool := activeBwp
-
 @[req "REQ-38133-9.5F.3-003"]
 def predictionValue (dbm : Int) : Int := reportedDbm dbm
 
@@ -302,25 +245,10 @@ def predictionDifferential (timeInstances nrofPredictedRs : Nat) : Bool :=
 @[req "REQ-38133-9.5F.3.1-001" "REQ-38133-9.5F.3.2-001" "REQ-38133-9.5F.3.3-001"]
 def predictionReportClauses : List String := ["10.1.20"]
 
-@[req "REQ-38133-9.5F.3.1-002"]
-def predictionPeriodicAllowed (activeBwp : Bool) : Bool := activeBwp
-
 @[req "REQ-38133-9.5F.3.1-003" "REQ-38133-9.5F.3.2-004"]
 def predictionPeriodicity : String := periodicityClause
 
-@[req "REQ-38133-9.5F.3.2-002"]
-def predictionOnPusch (dci : Bool) : Bool := semiPersistentOnPusch dci
-
-@[req "REQ-38133-9.5F.3.2-003"]
-def predictionOnPucch (activation : Bool) : Bool := semiPersistentOnPucch activation
-
-@[req "REQ-38133-9.5F.3.3-002"]
-def predictionAperiodic (dci : Bool) : Bool := sendsAperiodic dci
-
 @[req "REQ-38133-9.5F.3.3-003"]
 def predictionAperiodicClause : String := aperiodicTimingClause
-
-@[req "REQ-38133-9.5F.4.1-001" "REQ-38133-9.5F.4.2-001"]
-def predictionMeasured (configured : Bool) : Bool := configured
 
 end FiveGLean.TS38133.L1RsrpVariants

@@ -21,15 +21,9 @@ def measuresAll (indicated measured : List Nat) : Bool := indicated.all fun r =>
 def resourceSetsOk (nTrp : Nat) (allTrsInfo : Bool) : Bool :=
   decide (2 ≤ nTrp ∧ nTrp ≤ 4) && allTrsInfo
 
-@[req "REQ-38133-9.16.1-004"]
-def sendsAperiodicCsiReport (forActiveBwp : Bool) : Bool := forActiveBwp
-
 @[req "REQ-38133-9.16.2-001" "REQ-38133-9.16.2-002"
   "REQ-38133-9.16.2-003"]
 def measurable (sideConditions esIotAtLeastLevel : Bool) : Bool := sideConditions && esIotAtLeastLevel
-
-@[req "REQ-38133-9.16.3-001"]
-def sendsReport (forActiveBwp : Bool) : Bool := forActiveBwp
 
 @[req "REQ-38133-9.16.3-002"]
 def reportValueValid (n value : Nat) : Bool := decide (value < 2 ^ n)
@@ -37,11 +31,7 @@ def reportValueValid (n value : Nat) : Bool := decide (value < 2 ^ n)
 @[req "REQ-38133-9.16.3.1-001"]
 def accuracyClause : String := "10"
 
-@[req "REQ-38133-9.16.3.1-002"]
 def sendsAperiodic (dciTrigger : Bool) : Bool := dciTrigger
-
-@[req "REQ-38133-9.16.4.1-001"]
-def reportsMisalignment (configuredCsiRs : Bool) : Bool := configuredCsiRs
 
 @[req "REQ-38133-9.16.5.1-001" "REQ-38133-9.16.5.1-002"
   "REQ-38133-9.16.5.1-003" "REQ-38133-9.16.5.1-004"]
