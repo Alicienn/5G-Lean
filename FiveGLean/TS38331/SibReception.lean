@@ -47,7 +47,7 @@ def mibBarredActions (u : MibUe) : List MibAction :=
   (if u.readsSib1WhenBarred then [.acquireSib1] else [])
     ++ [.considerBarred, .reselectOnSameFrequency]
 
-@[req "REQ-38331-5.2.2.4.1-001" "REQ-38331-5.2.2.4.1-002" "REQ-38331-5.2.2.4.1-006"]
+@[req "REQ-38331-5.2.2.4.1-002" "REQ-38331-5.2.2.4.1-006"]
 def mibActions (mode : Mode) (u : MibUe) (cellBarred : Bool) : List MibAction :=
   .storeMib ::
     if mode.camping then
@@ -150,7 +150,9 @@ theorem ntn_absent_bars (u : BarUe) (s : Sib1Barring) (hu : u.ntnAccess = true)
     (hs : s.ntn = none) : sib1Barred .idle u s false = true := by
   simp [sib1Barred, Mode.camping, ntnBarred, barredOrAbsent, hu, hs]
 
-/-! ## Using SIB1 (5.2.2.4.2) -/
+/-! ## Using SIB1 (5.2.2.4.2)
+
+The rest of the procedure is in `Sib1Use.lean`. -/
 
 /-- An entry of `PLMN-IdentityInfoList` or `npn-IdentityInfoList`. -/
 structure AccessEntry where
@@ -158,10 +160,6 @@ structure AccessEntry where
   trackingAreaCode : Nat
   cellIdentity : Nat
   deriving Repr, DecidableEq
-
-/-- SIB1 as stored: the barring fields are above. -/
-@[req "REQ-38331-5.2.2.4.2-001" "REQ-38331-5.2.2.4.2-002"]
-def storeSib1 {α : Type} (sib1 : α) : Option α := some sib1
 
 /-- The entry whose values the UE uses in the rest of its procedures: the NPN
 entry when the selected network is reached through one, else the PLMN entry. -/
@@ -208,12 +206,16 @@ def sib2Supplementary (supported : List Nat) (sul : BandEmissions) : UlPower :=
   uplinkPower supported sul.list sul.pMax
 
 /-- SIB2 while camping: the normal uplink, and the supplementary one if the UE
-selected a band there. -/
-@[req "REQ-38331-5.2.2.4.3-001" "REQ-38331-5.2.2.4.3-010"]
+selected a band there and supports an emission value on the normal uplink.
+Otherwise only `p-Max` applies. -/
+@[req "REQ-38331-5.2.2.4.3-010"]
 def sib2Uplink (mode : Mode) (supported : List Nat) (aerialUe : Bool) (b : BandEmissions)
     (sul : Option BandEmissions) : Option (UlPower × Option UlPower) :=
   if mode.camping then
-    some (sib2Normal supported aerialUe b, sul.map (sib2Supplementary supported))
+    some (sib2Normal supported aerialUe b,
+      if (selectEmission supported (bandList supported aerialUe b)).isSome then
+        sul.map (sib2Supplementary supported)
+      else none)
   else none
 
 /-- A UE that is not aerial never takes its values from the aerial list. -/
@@ -230,13 +232,35 @@ def sib4Normal (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : Ul
 def sib4Supplementary (supported : List Nat) (sul : BandEmissions) : UlPower :=
   sib2Supplementary supported sul
 
-/-- One inter-frequency carrier of SIB4. A downlink only band gives no uplink
-values. -/
-@[req "REQ-38331-5.2.2.4.5-001" "REQ-38331-5.2.2.4.5-010"]
-def sib4Carrier (supported : List Nat) (aerialUe downlinkOnly : Bool) (b : BandEmissions)
-    (sul : Option BandEmissions) : Option (UlPower × Option UlPower) :=
-  if downlinkOnly then none
-  else some (sib4Normal supported aerialUe b, sul.map (sib4Supplementary supported))
+/-- The kind of UE that the inter-frequency list extensions distinguish. -/
+inductive InterFreqUe where
+  | other
+  | redcap
+  | eredcap
+  | xr2Rx
+  deriving Repr, DecidableEq
+
+/-- One entry of `interFreqCarrierFreqList`: for each kind of UE, `none` when the
+extension list that concerns it is absent, else whether access is allowed. -/
+def entryConsidered (u : InterFreqUe) (redcapAllowed eredcapAllowed xrAllowed : Option Bool) :
+    Bool :=
+  match u with
+  | .other => true
+  | .redcap => redcapAllowed.getD true
+  | .eredcap => eredcapAllowed.getD true
+  | .xr2Rx => xrAllowed.getD true
+
+/-- One considered inter-frequency carrier of SIB4. A downlink only band gives
+no uplink values, and the supplementary uplink values are applied only with an
+emission value supported on the normal uplink. -/
+@[req "REQ-38331-5.2.2.4.5-010"]
+def sib4Carrier (supported : List Nat) (aerialUe considered downlinkOnly : Bool)
+    (b : BandEmissions) (sul : Option BandEmissions) : Option (UlPower × Option UlPower) :=
+  if !considered || downlinkOnly then none
+  else some (sib4Normal supported aerialUe b,
+    if (selectEmission supported (bandList supported aerialUe b)).isSome then
+      sul.map (sib4Supplementary supported)
+    else none)
 
 /-- With T331 running, an idle or inactive UE performs 5.7.8.1a. -/
 @[req "REQ-38331-5.2.2.4.5-011"]
@@ -257,6 +281,10 @@ structure Segment where
   number : Nat
   /-- `warningMessageSegmentType` is `lastSegment`. -/
   last : Bool
+  message : List Nat := []
+  coordinates : List Nat := []
+  /-- When it arrived. -/
+  at_ : Nat := 0
   deriving Repr, DecidableEq
 
 /-- A last segment is stored and so is every segment before it. -/
@@ -264,9 +292,23 @@ def complete (segments : List Segment) : Bool :=
   segments.any fun s =>
     s.last && (List.range (s.number + 1)).all fun i => segments.any (·.number == i)
 
+/-- What goes to upper layers. -/
+structure Delivery where
+  warning : Warning
+  message : List Nat
+  coordinates : List Nat
+  deriving Repr, DecidableEq
+
+/-- The parts of the segments, in the order of their segment numbers. -/
+def assemblePart (part : Segment → List Nat) (segments : List Segment) : List Nat :=
+  (List.range segments.length).flatMap fun i =>
+    (segments.find? (·.number == i)).elim [] part
+
 /-- SIB6 (ETWS primary notification) goes to upper layers as it is. -/
-@[req "REQ-38331-5.2.2.4.7-001" "REQ-38331-5.2.2.4.7-002"]
-def sib6Forward (w : Warning) : List Warning := [w]
+@[req "REQ-38331-5.2.2.4.7-002"]
+def sib6Forward (warningType : Nat) (w : Warning) (coordinates : List Nat) :
+    Nat × Delivery :=
+  (warningType, ⟨w, [], coordinates⟩)
 
 /-- The reception state of SIB7. -/
 structure Sib7 where
@@ -282,15 +324,15 @@ structure Sib7 where
 def sib7Adopt (s : Sib7) (w : Warning) (now : Nat) : Sib7 :=
   if s.current = some w then s else { current := some w, buffer := [], since := now }
 
-/-- Keep a segment and go on receiving SIB7. -/
-@[req "REQ-38331-5.2.2.4.8-010" "REQ-38331-5.2.2.4.8-011" "REQ-38331-5.2.2.4.8-012"
-  "REQ-38331-5.2.2.4.8-018"]
+/-- Store a segment and go on receiving SIB7. -/
+@[req "REQ-38331-5.2.2.4.8-010" "REQ-38331-5.2.2.4.8-011" "REQ-38331-5.2.2.4.8-012"]
 def sib7Keep (s : Sib7) (buffer : List Segment) : Sib7 := { s with buffer, receiving := true }
 
-/-- Assemble and forward the complete message. -/
+/-- Assemble the message and the coordinates, for upper layers. -/
 @[req "REQ-38331-5.2.2.4.8-005" "REQ-38331-5.2.2.4.8-006" "REQ-38331-5.2.2.4.8-007"
   "REQ-38331-5.2.2.4.8-013"]
-def sib7Deliver (w : Warning) (buffer : List Segment) : Warning × List Segment := (w, buffer)
+def sib7Deliver (w : Warning) (buffer : List Segment) : Delivery :=
+  ⟨w, assemblePart (·.message) buffer, assemblePart (·.coordinates) buffer⟩
 
 /-- Stop receiving SIB7 and forget the current identifiers. -/
 @[req "REQ-38331-5.2.2.4.8-008" "REQ-38331-5.2.2.4.8-009" "REQ-38331-5.2.2.4.8-016"
@@ -298,16 +340,27 @@ def sib7Deliver (w : Warning) (buffer : List Segment) : Warning × List Segment 
 def sib7Stop : Sib7 := {}
 
 /-- Reception of one segment of SIB7. -/
-@[req "REQ-38331-5.2.2.4.8-001" "REQ-38331-5.2.2.4.8-014" "REQ-38331-5.2.2.4.8-015"
+@[req "REQ-38331-5.2.2.4.8-014" "REQ-38331-5.2.2.4.8-015" "REQ-38331-5.2.2.4.8-018"
   "REQ-38331-5.2.2.4.8-019"]
-def receiveSib7 (s : Sib7) (seg : Segment) (now : Nat) : Sib7 × Option (Warning × List Segment) :=
+def receiveSib7 (s : Sib7) (seg : Segment) (now : Nat) : Sib7 × Option Delivery :=
   let s := sib7Adopt s seg.warning now
   let buffer := s.buffer ++ [seg]
   if complete buffer then (sib7Stop, some (sib7Deliver seg.warning buffer))
   else (sib7Keep s buffer, none)
 
+/-- A segment that does not complete the message is kept and reception goes on. -/
+@[req "REQ-38331-5.2.2.4.8-020"]
+theorem sib7_incomplete_continues (s : Sib7) (seg : Segment) (now : Nat)
+    (h : (receiveSib7 s seg now).2 = none) : (receiveSib7 s seg now).1.receiving = true := by
+  unfold receiveSib7 at h ⊢
+  dsimp only at h ⊢
+  split at h
+  · simp at h
+  · rename_i hc
+    simp [hc, sib7Keep]
+
 /-- Discard an assembly that is three hours old. -/
-@[req "REQ-38331-5.2.2.4.8-020" "REQ-38331-5.2.2.4.8-021"]
+@[req "REQ-38331-5.2.2.4.8-021"]
 def ageSib7 (s : Sib7) (now : Nat) : Sib7 := if now < s.since + maxAge then s else {}
 
 /-- Every buffered segment belongs to the current warning. -/
@@ -333,16 +386,17 @@ theorem sib7_consistent_preserved (s : Sib7) (seg : Segment) (now : Nat) (h : s.
     · rw [List.mem_singleton.mp hg]
       exact adopt.2
 
-/-- Only complete messages reach the upper layers. -/
-theorem sib7_delivers_complete (s : Sib7) (seg : Segment) (now : Nat) (w : Warning)
-    (l : List Segment) (h : (receiveSib7 s seg now).2 = some (w, l)) :
-    complete l = true ∧ w = seg.warning := by
-  unfold receiveSib7 sib7Deliver at h
+/-- A message reaches the upper layers only when all its segments are there. -/
+theorem sib7_delivers_complete (s : Sib7) (seg : Segment) (now : Nat) (d : Delivery)
+    (h : (receiveSib7 s seg now).2 = some d) :
+    complete ((sib7Adopt s seg.warning now).buffer ++ [seg]) = true ∧ d.warning = seg.warning := by
+  unfold receiveSib7 at h
   dsimp only at h
   split at h
-  · simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨by assumption, rfl⟩
+  · rename_i hc
+    simp only [Option.some.injEq] at h
+    subst h
+    exact ⟨hc, rfl⟩
   · simp at h
 
 /-- The warning messages being assembled from SIB8, one entry per pair of
@@ -357,20 +411,20 @@ def Sib8.stored (s : Sib8) (w : Warning) : Option (List Segment) :=
 def Sib8.forget (s : Sib8) (w : Warning) : Sib8 := s.filter (·.1 != w)
 
 /-- A SIB8 that carries the whole message is forwarded at once. -/
-@[req "REQ-38331-5.2.2.4.9-001" "REQ-38331-5.2.2.4.9-002" "REQ-38331-5.2.2.4.9-003"]
+@[req "REQ-38331-5.2.2.4.9-002"]
 def sib8Whole (seg : Segment) : Bool := seg.number == 0 && seg.last
 
 /-- Add a segment to a running assembly. -/
-@[req "REQ-38331-5.2.2.4.9-004" "REQ-38331-5.2.2.4.9-005" "REQ-38331-5.2.2.4.9-010"]
+@[req "REQ-38331-5.2.2.4.9-004" "REQ-38331-5.2.2.4.9-005"]
 def sib8Store (s : Sib8) (w : Warning) (segments : List Segment) : Sib8 :=
   (w, segments) :: s.forget w
 
-/-- Deliver a completed assembly and delete everything held for it. -/
+/-- Assemble and deliver a completed message, and delete everything held for
+it. -/
 @[req "REQ-38331-5.2.2.4.9-006" "REQ-38331-5.2.2.4.9-007" "REQ-38331-5.2.2.4.9-008"
   "REQ-38331-5.2.2.4.9-009"]
-def sib8Finish (s : Sib8) (w : Warning) (segments : List Segment) :
-    Sib8 × Option (Warning × List Segment) :=
-  (s.forget w, some (w, segments))
+def sib8Finish (s : Sib8) (w : Warning) (segments : List Segment) : Sib8 × Option Delivery :=
+  (s.forget w, some (sib7Deliver w segments))
 
 /-- Start assembling a new pair of identifiers. -/
 @[req "REQ-38331-5.2.2.4.9-011" "REQ-38331-5.2.2.4.9-012" "REQ-38331-5.2.2.4.9-013"
@@ -378,9 +432,8 @@ def sib8Finish (s : Sib8) (w : Warning) (segments : List Segment) :
 def sib8Start (s : Sib8) (seg : Segment) : Sib8 := sib8Store s seg.warning [seg]
 
 /-- Reception of one segment of SIB8. -/
-@[req "REQ-38331-5.2.2.4.9-015"]
-def receiveSib8 (s : Sib8) (seg : Segment) : Sib8 × Option (Warning × List Segment) :=
-  if sib8Whole seg then (s, some (seg.warning, [seg]))
+def receiveSib8 (s : Sib8) (seg : Segment) : Sib8 × Option Delivery :=
+  if sib8Whole seg then (s, some (sib7Deliver seg.warning [seg]))
   else
     match s.stored seg.warning with
     | some old =>
@@ -388,10 +441,10 @@ def receiveSib8 (s : Sib8) (seg : Segment) : Sib8 × Option (Warning × List Seg
       if complete l then sib8Finish s seg.warning l else (sib8Store s seg.warning l, none)
     | none => (sib8Start s seg, none)
 
-/-- The UE drops an assembly that stays incomplete for too long. -/
+/-- The UE drops an assembly whose first segment is three hours old. -/
 @[req "REQ-38331-5.2.2.4.9-016"]
-def sib8Discard (s : Sib8) (expired : List Warning) : Sib8 :=
-  s.filter fun a => !expired.contains a.1
+def sib8Discard (s : Sib8) (now : Nat) : Sib8 :=
+  s.filter fun a => !a.2.any fun g => decide (g.at_ + maxAge ≤ now)
 
 private theorem stored_forget_self (s : Sib8) (w : Warning) : (s.forget w).stored w = none := by
   have h : (s.forget w).find? (·.1 == w) = none := by
@@ -413,7 +466,7 @@ private theorem find?_forget (s : Sib8) (w v : Warning) (h : v ≠ w) :
 
 /-- A delivered warning is no longer being assembled. -/
 theorem sib8_delivery_forgets (s : Sib8) (seg : Segment) (h : sib8Whole seg = false)
-    (l : Warning × List Segment) (hd : (receiveSib8 s seg).2 = some l) :
+    (l : Delivery) (hd : (receiveSib8 s seg).2 = some l) :
     (receiveSib8 s seg).1.stored seg.warning = none := by
   unfold receiveSib8 at hd ⊢
   simp only [h, Bool.false_eq_true, ite_false] at hd ⊢
@@ -450,54 +503,78 @@ theorem sib8_others_untouched (s : Sib8) (seg : Segment) (v : Warning) (h : v �
 structure Segments where
   valueTag : Nat := 0
   numbers : List Nat := []
+  /-- The number of the last segment, once it has arrived. -/
+  lastNumber : Option Nat := none
   /-- When the first of them arrived. -/
   since : Nat := 0
   deriving Repr, DecidableEq
 
-/-- Store a segment, after discarding those of another `valueTag`. -/
-def Segments.receive (s : Segments) (tag number now : Nat) : Segments :=
-  if s.numbers = [] ∨ s.valueTag ≠ tag then ⟨tag, [number], now⟩
-  else { s with numbers := number :: s.numbers }
+/-- All segments up to the last one are there. -/
+def Segments.complete (s : Segments) : Bool :=
+  s.lastNumber.any fun n => (List.range (n + 1)).all s.numbers.contains
 
-/-- All `total` segments are there. -/
-def Segments.complete (s : Segments) (total : Nat) : Bool :=
-  (List.range total).all s.numbers.contains
+/-- Store a segment, after discarding those of another `valueTag`. The result
+says whether the SIB can be assembled. -/
+def Segments.receive (s : Segments) (tag number : Nat) (last : Bool) (now : Nat) :
+    Segments × Bool :=
+  let kept : Segments :=
+    if s.numbers = [] ∨ s.valueTag ≠ tag then { valueTag := tag, since := now } else s
+  let new : Segments :=
+    { kept with numbers := number :: kept.numbers,
+                lastNumber := if last then some number else kept.lastNumber }
+  (new, new.complete)
 
 /-- Discard the segments after three hours or on cell (re)selection. -/
 def Segments.keep (s : Segments) (now : Nat) (reselected : Bool) : Segments :=
   if reselected || decide (s.since + maxAge ≤ now) then {} else s
 
-@[req "REQ-38331-5.2.2.4.13-001" "REQ-38331-5.2.2.4.13-002" "REQ-38331-5.2.2.4.13-003"
-  "REQ-38331-5.2.2.4.13-004"]
-def receiveSib12 := Segments.receive
+/-- The segments of the four segmented SIBs, each on its own. -/
+structure Stores where
+  sib12 : Segments := {}
+  sib17 : Segments := {}
+  sib17bis : Segments := {}
+  sib23 : Segments := {}
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.2.2.4.13-002" "REQ-38331-5.2.2.4.13-003" "REQ-38331-5.2.2.4.13-004"]
+def receiveSib12 (s : Stores) (tag number : Nat) (last : Bool) (now : Nat) : Stores × Bool :=
+  let r := s.sib12.receive tag number last now
+  ({ s with sib12 := r.1 }, r.2)
 
 @[req "REQ-38331-5.2.2.4.13-023" "REQ-38331-5.2.2.4.13-024"]
-def keepSib12 := Segments.keep
+def keepSib12 (s : Stores) (now : Nat) (reselected : Bool) : Stores :=
+  { s with sib12 := s.sib12.keep now reselected }
 
-@[req "REQ-38331-5.2.2.4.19-001" "REQ-38331-5.2.2.4.19-002" "REQ-38331-5.2.2.4.19-003"
-  "REQ-38331-5.2.2.4.19-004"]
-def receiveSib17 := Segments.receive
+@[req "REQ-38331-5.2.2.4.19-002" "REQ-38331-5.2.2.4.19-003" "REQ-38331-5.2.2.4.19-004"]
+def receiveSib17 (s : Stores) (tag number : Nat) (last : Bool) (now : Nat) : Stores × Bool :=
+  let r := s.sib17.receive tag number last now
+  ({ s with sib17 := r.1 }, r.2)
 
 @[req "REQ-38331-5.2.2.4.19-005" "REQ-38331-5.2.2.4.19-006"]
-def keepSib17 := Segments.keep
+def keepSib17 (s : Stores) (now : Nat) (reselected : Bool) : Stores :=
+  { s with sib17 := s.sib17.keep now reselected }
 
-@[req "REQ-38331-5.2.2.4.19-007" "REQ-38331-5.2.2.4.19-008" "REQ-38331-5.2.2.4.19-009"
-  "REQ-38331-5.2.2.4.19-010"]
-def receiveSib17bis := Segments.receive
+@[req "REQ-38331-5.2.2.4.19-008" "REQ-38331-5.2.2.4.19-009" "REQ-38331-5.2.2.4.19-010"]
+def receiveSib17bis (s : Stores) (tag number : Nat) (last : Bool) (now : Nat) : Stores × Bool :=
+  let r := s.sib17bis.receive tag number last now
+  ({ s with sib17bis := r.1 }, r.2)
 
 @[req "REQ-38331-5.2.2.4.19-011" "REQ-38331-5.2.2.4.19-012"]
-def keepSib17bis := Segments.keep
+def keepSib17bis (s : Stores) (now : Nat) (reselected : Bool) : Stores :=
+  { s with sib17bis := s.sib17bis.keep now reselected }
 
-@[req "REQ-38331-5.2.2.4.25-001" "REQ-38331-5.2.2.4.25-002" "REQ-38331-5.2.2.4.25-003"
-  "REQ-38331-5.2.2.4.25-004"]
-def receiveSib23 := Segments.receive
+@[req "REQ-38331-5.2.2.4.25-002" "REQ-38331-5.2.2.4.25-003" "REQ-38331-5.2.2.4.25-004"]
+def receiveSib23 (s : Stores) (tag number : Nat) (last : Bool) (now : Nat) : Stores × Bool :=
+  let r := s.sib23.receive tag number last now
+  ({ s with sib23 := r.1 }, r.2)
 
 @[req "REQ-38331-5.2.2.4.25-009" "REQ-38331-5.2.2.4.25-010"]
-def keepSib23 := Segments.keep
+def keepSib23 (s : Stores) (now : Nat) (reselected : Bool) : Stores :=
+  { s with sib23 := s.sib23.keep now reselected }
 
 /-- A new `valueTag` leaves only the new segment. -/
-theorem new_valueTag_discards (s : Segments) (tag number now : Nat) (h : s.valueTag ≠ tag) :
-    s.receive tag number now = ⟨tag, [number], now⟩ := by
+theorem new_valueTag_discards (s : Segments) (tag number now : Nat) (last : Bool)
+    (h : s.valueTag ≠ tag) : (s.receive tag number last now).1.numbers = [number] := by
   simp [Segments.receive, h]
 
 /-- After a cell reselection nothing is kept. -/
@@ -588,11 +665,11 @@ inductive TimerSource where
   | sib1
   deriving Repr, DecidableEq
 
-/-- An L2 U2N Remote UE takes the timers of SIB12, if SIB12 has them. A
-`none` leaves the previous values in place. -/
+/-- An L2 U2N Remote UE takes T300, T301 and T319 from SIB12 when SIB12 has
+them, and from SIB1 otherwise. The procedure says nothing for other UEs. -/
 @[req "REQ-38331-5.2.2.4.13-021" "REQ-38331-5.2.2.4.13-022"]
 def timerSource (u : SlUe) (c : Sib12Content) : Option TimerSource :=
-  if u.remoteUe then (if c.remoteTimers then some .sib12RemoteUe else none) else some .sib1
+  if u.remoteUe then some (if c.remoteTimers then .sib12RemoteUe else .sib1) else none
 
 /-- A UE that upper layers did not configure for sidelink starts nothing. -/
 theorem unconfigured_ue_starts_nothing (c : Sib12Content) :
@@ -607,49 +684,42 @@ def sib23Actions (u : SlUe) (posFreqInfoList : Bool) : List SlAction :=
 
 /-! ## The other SIBs -/
 
-/-- What the reception of a SIB hands on. -/
+/-- What the reception of a SIB hands to upper layers. -/
 inductive Effect where
-  | forwardHrnn
-  | forwardGroupIds
-  | forwardDisasterRoaming
-  /-- Perform the actions of `SystemInformationBlockType21` of TS 36.331. -/
-  | lteSib21
-  /-- Perform the actions of `SystemInformationBlockType26` of TS 36.331. -/
-  | lteSib26
-  | sliceReselectionPriorities
+  /-- An HRNN with the identity of its PNI-NPN or SNPN. -/
+  | forwardHrnn (network name : Nat)
+  /-- The GINs of an SNPN. -/
+  | forwardGroupIds (snpn : Nat) (gins : List Nat)
+  | forwardDisasterRoaming (plmn info : Nat)
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.2.2.4.11-001" "REQ-38331-5.2.2.4.11-002"]
-def sib10Effects : List Effect := [.forwardHrnn]
+@[req "REQ-38331-5.2.2.4.11-002"]
+def sib10Effects (hrnn : List (Nat × Nat)) : List Effect :=
+  hrnn.map fun e => .forwardHrnn e.1 e.2
 
-@[req "REQ-38331-5.2.2.4.20-001" "REQ-38331-5.2.2.4.20-002"]
-def sib18Effects : List Effect := [.forwardGroupIds]
+@[req "REQ-38331-5.2.2.4.20-002"]
+def sib18Effects (gins : List (Nat × List Nat)) : List Effect :=
+  gins.map fun e => .forwardGroupIds e.1 e.2
 
-@[req "REQ-38331-5.2.2.4.17-001" "REQ-38331-5.2.2.4.17-002"]
-def sib15Effects : List Effect := [.forwardDisasterRoaming]
+/-- The disaster roaming information of the PLMNs that share the cell. -/
+@[req "REQ-38331-5.2.2.4.17-002"]
+def sib15Effects (sharing : List Nat) (info : List (Nat × Nat)) : List Effect :=
+  (info.filter fun e => sharing.contains e.1).map fun e => .forwardDisasterRoaming e.1 e.2
 
-@[req "REQ-38331-5.2.2.4.14-001"]
-def sib13Effects : List Effect := [.lteSib21]
-
-@[req "REQ-38331-5.2.2.4.15-001"]
-def sib14Effects : List Effect := [.lteSib26]
-
-@[req "REQ-38331-5.2.2.4.18-001"]
-def sib16Effects : List Effect := [.sliceReselectionPriorities]
-
-/-- SIB11 with T331 running: perform 5.7.8.1a. -/
-@[req "REQ-38331-5.2.2.4.12-001" "REQ-38331-5.2.2.4.12-002"]
+/-- SIB11 in idle or inactive with T331 running: perform 5.7.8.1a. -/
+@[req "REQ-38331-5.2.2.4.12-002"]
 def sib11IdleMeasurements (mode : Mode) (t331Running : Bool) : Bool :=
   sib4IdleMeasurements mode t331Running
 
 /-! ### SIB9: time synchronisation status (5.2.2.4.10) -/
 
 /-- The gNB identity is the `gNB-ID-Length` leftmost bits of the 36 bit cell
-identity, taken from the first NPN entry in an NPN-only cell and from the first
-PLMN entry otherwise. -/
+identity, taken with the network identity from the first NPN entry when an NPN
+capable UE is in an NPN-only cell, and from the first PLMN entry otherwise. -/
 @[req "REQ-38331-5.2.2.4.10-002" "REQ-38331-5.2.2.4.10-003" "REQ-38331-5.2.2.4.10-004"]
-def globalGnbId (npnOnly : Bool) (npn plmn : AccessEntry) (gnbIdLength : Nat) : Nat × Nat :=
-  let e := if npnOnly then npn else plmn
+def globalGnbId (npnCapable npnOnly : Bool) (npn plmn : AccessEntry) (gnbIdLength : Nat) :
+    Nat × Nat :=
+  let e := if npnCapable && npnOnly then npn else plmn
   (e.identity, e.cellIdentity >>> (36 - gnbIdLength))
 
 /-- `VarTSS-Info`. -/
@@ -658,29 +728,34 @@ structure VarTssInfo where
   storedGnbId : Option (Nat × Nat) := none
   deriving Repr, DecidableEq
 
-/-- SIB9 with `eventID-TSS`: the result says whether upper layers are told that
-the clock quality may have changed. -/
+/-- SIB9 with `eventID-TSS`, when upper layers requested it: the result says
+whether they are told that the clock quality may have changed. -/
 @[req "REQ-38331-5.2.2.4.10-005" "REQ-38331-5.2.2.4.10-006" "REQ-38331-5.2.2.4.10-007"]
-def receiveEventId (s : VarTssInfo) (eventId : Nat) (gnb : Nat × Nat) : VarTssInfo × Bool :=
-  if s.storedEventId = some eventId ∧ s.storedGnbId = some gnb then (s, false)
+def receiveEventId (requested : Bool) (s : VarTssInfo) (eventId : Nat) (gnb : Nat × Nat) :
+    VarTssInfo × Bool :=
+  if !requested then (s, false)
+  else if s.storedEventId = some eventId ∧ s.storedGnbId = some gnb then (s, false)
   else (⟨some eventId, some gnb⟩, true)
 
 /-- Receiving the same SIB9 again notifies nothing. -/
-theorem same_eventId_silent (s : VarTssInfo) (e : Nat) (g : Nat × Nat) :
-    (receiveEventId (receiveEventId s e g).1 e g).2 = false := by
-  unfold receiveEventId
-  split
-  · simp [*]
-  · simp
+theorem same_eventId_silent (r : Bool) (s : VarTssInfo) (e : Nat) (g : Nat × Nat) :
+    (receiveEventId r (receiveEventId r s e g).1 e g).2 = false := by
+  cases r
+  · rfl
+  · unfold receiveEventId
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false]
+    split
+    · simp [*]
+    · simp
 
 /-! ### SIB19 and SIB26 -/
 
-/-- T430 starts from the epoch time of SIB19, for the uplink synchronisation
-validity duration. -/
-@[req "REQ-38331-5.2.2.4.21-001" "REQ-38331-5.2.2.4.21-002"]
-def t430Expiry (mode : Mode) (epoch validity : Nat) : Option Nat :=
+/-- A connected UE in an NTN cell starts T430 from the epoch time of SIB19, for
+the uplink synchronisation validity duration. -/
+@[req "REQ-38331-5.2.2.4.21-002"]
+def t430Expiry (mode : Mode) (ntnCell : Bool) (epoch validity : Nat) : Option Nat :=
   match mode with
-  | .connected _ => some (epoch + validity)
+  | .connected _ => if ntnCell then some (epoch + validity) else none
   | _ => none
 
 /-- The stored SIB26 of a cell. -/
@@ -690,8 +765,9 @@ structure Sib26 where
   validCells : List Nat := []
   deriving Repr
 
-@[req "REQ-38331-5.2.2.4.28-001" "REQ-38331-5.2.2.4.28-002"]
-def storeSib26 (cell : Nat) (validCells : List Nat) : Sib26 := ⟨cell, validCells⟩
+/-- The received SIB26 replaces the stored one. -/
+@[req "REQ-38331-5.2.2.4.28-002"]
+def storeSib26 (_stored : Option Sib26) (received : Sib26) : Option Sib26 := some received
 
 /-- The stored SIB26 serves the OD-SIB1 acquisition of its own cell and of the
 listed cells. -/
@@ -702,8 +778,14 @@ def Sib26.usableFor (s : Sib26) (cell : Nat) : Bool := cell == s.cell || s.valid
 
 #guard sib1Barred .idle { redcap := true, rxBranches := 1 } { redcap1Rx := some true } false
 #guard !sib1Barred .idle { redcap := true, rxBranches := 2 } { redcap1Rx := some true } false
-#guard (receiveSib7 {} ⟨⟨1, 2⟩, 0, true⟩ 0).2 = some (⟨1, 2⟩, [⟨⟨1, 2⟩, 0, true⟩])
-#guard (receiveSib7 (receiveSib7 {} ⟨⟨1, 2⟩, 1, true⟩ 0).1 ⟨⟨1, 2⟩, 0, false⟩ 1).2.isSome
-#guard (receiveSib8 (receiveSib8 [] ⟨⟨1, 2⟩, 0, false⟩).1 ⟨⟨1, 2⟩, 1, true⟩).1.length = 0
+private def seg (number : Nat) (last : Bool) (message : List Nat := []) : Segment :=
+  { warning := ⟨1, 2⟩, number, last, message }
+
+#guard (receiveSib7 {} (seg 0 true [7]) 0).2 = some ⟨⟨1, 2⟩, [7], []⟩
+#guard (receiveSib7 (receiveSib7 {} (seg 1 true [2]) 0).1 (seg 0 false [1]) 1).2 =
+  some ⟨⟨1, 2⟩, [1, 2], []⟩
+#guard (receiveSib8 (receiveSib8 [] (seg 0 false)).1 (seg 1 true)).1.length = 0
+#guard timerSource { remoteUe := true } {} = some .sib1
+#guard timerSource {} {} = none
 
 end FiveGLean.TS38331.SibRx
