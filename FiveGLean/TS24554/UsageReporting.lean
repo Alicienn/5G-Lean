@@ -61,29 +61,37 @@ inductive Item where
   | transactionId | sequenceNumber | coverageState | moveTime | cellId | cellStartTime
   | groupL2Id | groupIp | sourceIp | sourceL2 | peerIdentities
   | amount | coverageFlag | firstTimestamp | radioResources | radioFrequency
-  | start | stop | parameters | newParameters | newParametersTime
+  | start | stop | parameters | newParameters | newParametersTime | newParametersAmount
   | relayedAmount | firstRelayTime | areaRadioParameters | applicationData
   deriving Repr, DecidableEq
 
-/-- The head of a report, with a move between coverage states and the camped cells. -/
+/-- The head of a report. `moved`: the time stamps of coverage changes are configured and
+there is a move to report; only then, and only when the location list is configured and the
+UE camped on or used a cell (`camped`), does the move carry the cells. -/
 @[req "REQ-24554-7.6.2.1.2-012" "REQ-24554-7.6.2.1.2-013" "REQ-24554-7.6.2.1.2-014"
   "REQ-24554-7.6.2.1.2-015"]
 def headerItems (moved camped : Bool) : List Item :=
-  [.transactionId, .sequenceNumber, .coverageState] ++ (if moved then [.moveTime] else []) ++
-  (if camped then [.cellId, .cellStartTime] else [])
+  [.transactionId, .sequenceNumber] ++
+  (if moved then
+    [.coverageState, .moveTime] ++ (if camped then [.cellId, .cellStartTime] else [])
+  else [])
 
 @[req "REQ-24554-7.6.2.1.2-016" "REQ-24554-7.6.2.1.2-017"]
-theorem header_cell (moved : Bool) :
-    .cellId ∈ headerItems moved true ∧ .cellStartTime ∈ headerItems moved true := by
-  cases moved <;> decide
+theorem header_cell :
+    .cellId ∈ headerItems true true ∧ .cellStartTime ∈ headerItems true true := by decide
+
+/-- Without a configured coverage change the report head names no coverage state and no
+cell. -/
+theorem header_without_move (camped : Bool) :
+    headerItems false camped = [.transactionId, .sequenceNumber] := rfl
 
 /-- Group parameters and the transmitters of a group. -/
 @[req "REQ-24554-7.6.2.1.2-018" "REQ-24554-7.6.2.1.2-019" "REQ-24554-7.6.2.1.2-020"
   "REQ-24554-7.6.2.1.2-021"]
-def groupItems (c : Config) (sent received : Bool) : List Item :=
+def groupItems (c : Config) (sent received groupcast : Bool) : List Item :=
   (if c.groupParameters then [.groupL2Id, .groupIp, .sourceIp, .sourceL2] else []) ++
   (if (sent || received) && c.timestamps then [.firstTimestamp] else []) ++
-  (if received then [.peerIdentities] else [])
+  (if received && groupcast then [.peerIdentities] else [])
 
 /-- The identities reported for unicast, including the relay case. -/
 @[req "REQ-24554-7.6.2.1.2-062" "REQ-24554-7.6.2.1.2-063" "REQ-24554-7.6.2.1.2-064"
@@ -116,7 +124,7 @@ def trafficItems (_d : Direction) (p : Place) (c : Config) : List Item :=
 
 def flowItems (_d : Direction) (changed : Bool) : List Item :=
   [.start, .stop, .parameters, .amount] ++
-  (if changed then [.newParametersTime, .newParameters] else [])
+  (if changed then [.newParametersTime, .newParameters, .newParametersAmount] else [])
 
 /-! ## Traffic and QoS flow sections -/
 
@@ -334,8 +342,20 @@ def answer (transaction : Nat) (failure : Option Nat) : Response :=
   | none => .accepted transaction
   | some c => .rejected transaction c
 
-/-- Cause #3, invalid message format, stops reporting until power off or USIM removal. -/
+/-- Cause #3, invalid message format, stops reporting until the UE is powered off and on
+again or the USIM is removed. -/
 @[req "REQ-24554-7.6.2.1.6-001"]
-def reportingBlocked (cause : Nat) (poweredCycled : Bool) : Bool := cause == 3 && !poweredCycled
+def reportingBlocked (cause : Nat) (poweredCycled usimRemoved : Bool) : Bool :=
+  cause == 3 && !poweredCycled && !usimRemoved
+
+/-- The procedure ends only with a response for the transaction that was sent:
+`some true` on an accept, `some false` on a reject (7.6.2.1.4, 7.6.2.1.6). -/
+def outcome (sent : Nat) : Response → Option Bool
+  | .accepted t => if t = sent then some true else none
+  | .rejected t _ => if t = sent then some false else none
+
+theorem outcome_of_answer (sent : Nat) (failure : Option Nat) :
+    outcome sent (answer sent failure) = some failure.isNone := by
+  cases failure <;> simp [answer, outcome]
 
 end FiveGLean.TS24554.Usage

@@ -40,6 +40,7 @@ import FiveGLean.TS24554.RelayProcedures
 import FiveGLean.TS24554.RelaySecurity
 import FiveGLean.TS24554.RelaySwitching
 import FiveGLean.TS24554.U2UDiscovery
+import FiveGLean.TS24554.U2UExchange
 import FiveGLean.TS24554.U2UProcedures
 import FiveGLean.TS24554.U2USecurity
 import FiveGLean.TS24554.U2UServer
