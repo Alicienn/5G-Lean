@@ -40,7 +40,6 @@ def Replacement.apply (r : Replacement) (e : Endpoint) : Endpoint :=
 
 /-- Edge relocation: the SMF instructs replacement of source or destination,
 which needs a UPF with IPREP. -/
-@[req "REQ-29244-5.33.3-002"]
 def replaceEndpoints (f : Features) (src dst : Option Replacement) (s d : Endpoint) :
     Endpoint × Endpoint :=
   if f.iprep then ((src.map (·.apply s)).getD s, (dst.map (·.apply d)).getD d) else (s, d)
@@ -62,19 +61,16 @@ def localRoute (localPrefixes : List Nat) (dst : Nat) : Bool := localPrefixes.co
 
 /-- Option D: DNS queries of an FQDN range are routed locally by the UL CL and
 the local PSA; the UPF must have DNSTS. -/
-@[req "REQ-29244-5.33.4-003"]
 def dnsSteering (f : Features) (routable matched : Bool) : Option (DnsTarget × DnsTarget) :=
   if f.dnsts && routable && matched then some (.localPsa, .localDnsServer) else none
 
 /-- Direct reporting of QoS monitoring events needs DRQOS and a Direct Reporting
 Information IE in the SRR. -/
-@[req "REQ-29244-5.33.5-001" "REQ-29244-5.33.5-003"]
 def directReportUri (f : Features) (uri : Option String) : Option String :=
   if f.drqos then uri else none
 
 /-- HR-SBO with V-EASDF: queries are sent with address replacement, responses
 have their source replaced. -/
-@[req "REQ-29244-5.33.6-002" "REQ-29244-5.33.6-003"]
 def veasdfRules (veasdf real : Endpoint) : (Replacement × Replacement) :=
   (⟨some veasdf.address, some veasdf.port⟩, ⟨some real.address, some real.port⟩)
 
@@ -94,7 +90,7 @@ structure N6Tunnel where
 
 /-- Tunnelling over N6 needs UN6TU: the UL FAR carries N6 Routing Information;
 the DL PDR has the reverse endpoints (the V-UPF address is the destination). -/
-@[req "REQ-29244-5.33.7-002" "REQ-29244-5.33.7-003"]
+@[req "REQ-29244-5.33.7-002"]
 def n6Route (f : Features) (t : N6Tunnel) : Option N6Tunnel := if f.un6tu then some t else none
 
 /-- Source and destination in the N6 Routing Information of the UL FAR: from the V-UPF to
@@ -110,7 +106,6 @@ def n6Downlink (t : N6Tunnel) : Endpoint × Endpoint :=
   (⟨t.easdfAddress, t.easdfPort.getD 0⟩, ⟨t.upfAddress, t.upfPort.getD 0⟩)
 
 /-- Sessions with overlapping addresses need distinct tunnels. -/
-@[req "REQ-29244-5.33.7-008"]
 def tunnelsDistinct (sessions : List (Nat × Nat)) : Bool :=
   decide (sessions.map fun s => (s.1, s.2)).Nodup
 
@@ -213,8 +208,7 @@ inductive Update where
   deriving DecidableEq, Repr
 
 /-- Apply an update in an Association Update Request. -/
-@[req "REQ-29244-5.33.8.2-018" "REQ-29244-5.33.8.2-020" "REQ-29244-5.33.8.2-021"
-  "REQ-29244-5.33.8.2-022"]
+@[req "REQ-29244-5.33.8.2-018" "REQ-29244-5.33.8.2-020" "REQ-29244-5.33.8.2-022"]
 def applyUpdate (cs : Controls) : Update → Controls
   | .replace c => provision cs c
   | .stop i => cs.filter (·.id != i)
@@ -276,7 +270,7 @@ structure Wait where
   deriving DecidableEq, Repr
 
 /-- A measurement reaching a threshold: sent now, or kept as the latest. -/
-@[req "REQ-29244-5.33.8.3-007" "REQ-29244-5.33.8.3-009"]
+@[req "REQ-29244-5.33.8.3-009"]
 def onReached (now wait : Nat) (w : Wait) (d : Delay) : Wait × Option Delay :=
   if w.until_ ≤ now then (⟨now + wait, none⟩, some d) else ({ w with pending := some d }, none)
 
@@ -293,7 +287,6 @@ theorem onReached_holds (now wt : Nat) (w : Wait) (d : Delay) (h : now < w.until
 
 /-- After a failure the UPF retries with a growing period until told to stop;
 success reports again. -/
-@[req "REQ-29244-5.33.8.3-022"]
 def nextRetry (period : Nat) (success : Bool) : Nat := if success then 1 else 2 * period
 
 end FiveGLean.TS29244.EdgeComputing

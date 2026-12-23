@@ -35,7 +35,6 @@ structure MeasurementMethod where
   deriving DecidableEq, Repr
 
 /-- Valid combinations of measurement methods for EPC envelope reporting. -/
-@[req "REQ-29244-5.2.2.2.1-017"]
 def MeasurementMethod.isValidEnvelopeCombo (m : MeasurementMethod) : Bool :=
   m.durat
 
@@ -520,7 +519,6 @@ structure UrrState where
   deriving DecidableEq, Repr
 
 /-- Initialize runtime state from a newly provisioned `UrrRule`. -/
-@[req "REQ-29244-5.2.2.2.1-010" "REQ-29244-8.2.68-006"]
 def initUrrState (rule : UrrRule) (pdrs : List RuleId := []) : UrrState :=
   { rule := rule
     associatedPdrs := pdrs
@@ -558,7 +556,6 @@ def provisionUrr (msg : ProvisionMessage) (rule : UrrRule) (pdrs : List RuleId :
   { state := initUrrState rule pdrs, message := msg }
 
 /-- Update the Reporting Triggers IE on an existing URR by replacing the complete list. -/
-@[req "REQ-29244-5.2.2.2.1-002"]
 def updateReportingTriggers (st : UrrState) (newTriggers : ReportingTriggers) : UrrState :=
   { st with rule := { st.rule with triggers := newTriggers } }
 
@@ -659,8 +656,7 @@ def volumeThresholdReached (st : UrrState) : Bool :=
   | none => false
 
 /-- Check whether the dropped DL traffic threshold has been reached. -/
-@[req "REQ-29244-5.2.2.2.1-006" "REQ-29244-7.5.2.4-022" "REQ-29244-7.5.4.4-024"
-  "REQ-29244-8.2.19-009"]
+@[req "REQ-29244-5.2.2.2.1-006" "REQ-29244-7.5.2.4-022" "REQ-29244-7.5.4.4-024"]
 def droppedDlThresholdReached (st : UrrState) : Bool :=
   match st.rule.volume.droppedDlThreshold with
   | some th => st.rule.triggers.droth && st.counts.droppedDl >= th
@@ -860,7 +856,7 @@ def updateTimeActivity (st : UrrState) (elapsed : Nat) (trafficSeen : Bool) : Ur
 
 /-- Advance one Base Time Interval (BTI) for EPC CTP (Continuous Time Period).
 Includes the last empty BTI when suspending, and resumes on subsequent traffic. -/
-@[req "REQ-29244-5.2.2.2.1-014" "REQ-29244-5.2.2.2.1-015"]
+@[req "REQ-29244-5.2.2.2.1-014"]
 def stepCtpInterval (st : UrrState) (bti : Nat) (trafficInInterval : Bool) :
     UrrState × Bool :=
   if st.inactive || !st.rule.method.durat then (st, false)
@@ -882,7 +878,7 @@ def stepCtpInterval (st : UrrState) (bti : Nat) (trafficInInterval : Bool) :
 
 /-- Advance one Base Time Interval (BTI) for EPC DTP (Discrete Time Period).
 Triggers an Envelope Closure report at the end of each BTI when `ENVCL` is set. -/
-@[req "REQ-29244-5.2.2.3.1-044"]
+@[req "REQ-29244-5.2.2.3.1-044" "REQ-29244-5.2.2.2.1-015"]
 def stepDtpInterval (st : UrrState) (bti : Nat) (trafficInInterval : Bool) :
     UrrState × Bool :=
   if st.inactive || !st.rule.method.durat then (st, false)
@@ -896,7 +892,6 @@ def stepDtpInterval (st : UrrState) (bti : Nat) (trafficInInterval : Bool) :
     (st, st.rule.triggers.envcl)
 
 /-- Check whether Envelope Closure should fire on IDT expiry, CTP empty BTI, or DTP end. -/
-@[req "REQ-29244-5.2.2.3.1-043" "REQ-29244-8.2.19-014" "REQ-29244-8.2.41-017"]
 def checkEnvelopeClosure (st : UrrState) (idtExpired : Bool) (ctpEmptyBti : Bool)
     (dtpBtiEnd : Bool) : Bool :=
   st.rule.triggers.envcl && (idtExpired || ctpEmptyBti || dtpBtiEnd)
@@ -909,7 +904,7 @@ def checkQuotaHoldingTime (st : UrrState) : Bool :=
   | none => false
 
 /-- Check Quota Validity Time expiry; once expired, stops forwarding on incoming packets. -/
-@[req "REQ-29244-5.2.2.2.1-055" "REQ-29244-8.2.19-019" "REQ-29244-8.2.41-024"]
+@[req "REQ-29244-5.2.2.2.1-055"]
 def checkQuotaValidityExpiry (features : UrrFeatures) (st : UrrState) (elapsed : Nat) :
     UrrState × Bool :=
   if !features.vtime then (st, false)
@@ -929,8 +924,7 @@ def checkQuotaValidityExpiry (features : UrrFeatures) (st : UrrState) (elapsed :
       ({ st with validityElapsed := totalElapsed }, false)
 
 /-- Check Measurement Period expiry for periodic usage reports. -/
-@[req "REQ-29244-5.2.2.2.1-034" "REQ-29244-7.5.2.4-006" "REQ-29244-7.5.4.4-008"
-  "REQ-29244-8.2.19-003"]
+@[req "REQ-29244-5.2.2.2.1-034" "REQ-29244-7.5.2.4-006" "REQ-29244-7.5.4.4-008"]
 def checkMeasurementPeriod (st : UrrState) (elapsed : Nat) : UrrState × Bool :=
   let newElapsed := st.elapsedPeriod + elapsed
   match st.rule.common.measurementPeriod with
@@ -944,7 +938,7 @@ def checkMeasurementPeriod (st : UrrState) (elapsed : Nat) : UrrState × Bool :=
 
 /-- Check User Plane Inactivity Timer expiry across all associated PDRs. -/
 @[req "REQ-29244-5.2.2.2.1-035" "REQ-29244-7.5.2.4-070" "REQ-29244-7.5.4.4-077"
-  "REQ-29244-7.5.2.1-023"]
+ ]
 def checkUpInactivityTimer (st : UrrState) : Bool :=
   match st.rule.common.userPlaneInactivityTimer with
   | some upit => st.rule.triggers.upint && st.idleTime >= upit
@@ -954,7 +948,7 @@ def checkUpInactivityTimer (st : UrrState) : Bool :=
 
 /-- Build the `VolumeMeasurement` IE including Total/UL/DL counters, and packet
 counts when `MNOP` is both supported and requested. -/
-@[req "REQ-29244-5.2.2.3.1-025" "REQ-29244-5.2.2.2.1-054" "REQ-29244-8.2.68-007"]
+@[req "REQ-29244-5.2.2.3.1-025" "REQ-29244-5.2.2.2.1-054"]
 def buildVolumeMeasurement (features : UrrFeatures) (rule : UrrRule) (vc : VolumeCounter) :
     VolumeMeasurement :=
   let includePkts := features.mnop && rule.info.measureNumberOfPackets
@@ -1031,7 +1025,6 @@ def applyNorpAfterReport (features : UrrFeatures) (st : UrrState) (isSplitExtra 
 
 /-- Apply all post-report state transitions: reset counts, update thresholds/quotas,
 clear quota on `QUHTI`/`QUVTI`, increment `UR-SEQN`, and apply `NORP` accounting. -/
-@[req "REQ-29244-5.2.2.3.1-010"]
 def applyPostReportUpdate (features : UrrFeatures) (st : UrrState)
     (trig : UsageReportTrigger) (reported : UrrCounters) (isSplitExtra : Bool := false) :
     UrrState :=
@@ -1095,7 +1088,7 @@ def generateReport (features : UrrFeatures) (st : UrrState) (trig : UsageReportT
 
 /-- Build before/after QoS enforcement usage reports for the same URR ID when `MBQE`
 is enabled; otherwise emit a single post-QoS report. -/
-@[req "REQ-29244-5.2.2.3.1-022" "REQ-29244-5.2.2.3.1-023" "REQ-29244-8.2.68-003"]
+@[req "REQ-29244-5.2.2.3.1-022" "REQ-29244-5.2.2.3.1-023"]
 def buildQosEnforcementReports (features : UrrFeatures) (st : UrrState)
     (trig : UsageReportTrigger) (queryUrrRef : Option Nat := none) :
     List UrrUsageReport × UrrState :=
@@ -1126,7 +1119,6 @@ def buildQosEnforcementReports (features : UrrFeatures) (st : UrrState)
     ([rep], st')
 
 /-- Compute the reporting trigger flags currently fired by ongoing counters and timers. -/
-@[req "REQ-29244-5.2.2.1-003" "REQ-29244-7.5.2.4-004" "REQ-29244-7.5.4.4-006"]
 def detectReportingTriggers (st : UrrState) (periodicDue : Bool := false)
     (immediateReq : Bool := false) : UsageReportTrigger :=
   let vq := volumeQuotaAction st
@@ -1233,8 +1225,7 @@ def resetThresholdsAtMonitoringTime (st : UrrState) : UrrState :=
 
 /-- Build separate usage reports for usage before and after a Monitoring Time for
 the same URR ID. -/
-@[req "REQ-29244-5.2.2.2.1-033" "REQ-29244-5.2.2.3.1-017" "REQ-29244-5.2.2.3.1-047"
-  "REQ-29244-5.2.2.2.1-056"]
+@[req "REQ-29244-5.2.2.2.1-033" "REQ-29244-5.2.2.3.1-017" "REQ-29244-5.2.2.2.1-056"]
 def buildMonitoringTimeReports (features : UrrFeatures) (st : UrrState)
     (beforeCounts afterCounts : UrrCounters) : List UrrUsageReport × UrrState :=
   let trig : UsageReportTrigger := { monit := true }
@@ -1268,7 +1259,6 @@ def buildMultiMonitoringTimeReports (features : UrrFeatures) (st : UrrState)
 
 /-- Check whether a trigger is still allowed to produce a usage report while the URR
 is inactive (deactivated via `INAM`). -/
-@[req "REQ-29244-5.2.2.3.1-030"]
 def allowedWhileInactive (trig : UsageReportTrigger) (isQueryOrRemoval : Bool) : Bool :=
   trig.quhti || trig.quvti || trig.perio || trig.liusa || trig.upint || isQueryOrRemoval
 
@@ -1300,13 +1290,13 @@ structure NspocFlags where
 
 /-- Determine whether the UP function (SGW-U or I/V-UPF) should send a Start Pause
 of Charging indication upstream when Dropped DL Traffic Threshold is reached. -/
-@[req "REQ-29244-5.2.2.2.1-041" "REQ-29244-8.2.68-008"]
+@[req "REQ-29244-5.2.2.2.1-041"]
 def shouldSendStartPauseCharging (features : UrrFeatures) (st : UrrState) : Bool :=
   features.nspoc && st.rule.info.sspoc && droppedDlThresholdReached st
 
 /-- Stop usage measurement for a URR with `ASPOC = 1` upon receiving Start Pause
 of Charging indication from a peer downstream GTP-U entity. -/
-@[req "REQ-29244-5.2.2.2.1-042" "REQ-29244-8.2.68-009"]
+@[req "REQ-29244-5.2.2.2.1-042"]
 def handleStartPauseChargingIndication (features : UrrFeatures) (st : UrrState) : UrrState :=
   if features.nspoc && st.rule.info.aspoc then
     { st with inactive := true, inactiveReason := some .sumpcPaused }
@@ -1314,7 +1304,6 @@ def handleStartPauseChargingIndication (features : UrrFeatures) (st : UrrState) 
     st
 
 /-- Apply session-level `SUMPC`/`RUMUC` flags to all URRs with `ASPOC = 1`. -/
-@[req "REQ-29244-5.2.2.2.1-043"]
 def applySessionPauseFlags (features : UrrFeatures) (flags : NspocFlags)
     (urrs : List UrrState) : List UrrState :=
   if !features.nspoc then urrs
@@ -1330,7 +1319,6 @@ def applySessionPauseFlags (features : UrrFeatures) (flags : NspocFlags)
 
 /-- Apply the `CIAM` flag in Create/Update URR to stop or resume a specific `ASPOC`
 URR according to its `INAM` flag. -/
-@[req "REQ-29244-5.2.2.2.1-044" "REQ-29244-5.2.2.2.1-050"]
 def applyCiamFlag (features : UrrFeatures) (st : UrrState) (ciam inam : Bool) : UrrState :=
   if features.nspoc && st.rule.info.aspoc && ciam then
     if inam then
@@ -1358,7 +1346,6 @@ inductive NumberOfReportsUpdate where
 
 /-- Update the `Number of Reports` limit on a URR; null length clears the limit for
 continuous measurement. -/
-@[req "REQ-29244-5.2.2.2.1-052"]
 def updateNumberOfReports (st : UrrState) (upd : NumberOfReportsUpdate) : UrrState :=
   match upd with
   | .unchanged => st
@@ -1381,7 +1368,6 @@ def resolveResumedReportLimit (previous : Option Nat) (upd : NumberOfReportsUpda
   | .unchanged => previous
 
 /-- Resume a URR deactivated by setting `INAM` from `0` to `1`. -/
-@[req "REQ-29244-5.2.2.2.1-047"]
 def resumeFromInam (st : UrrState) (norpUpd : NumberOfReportsUpdate := .unchanged) : UrrState :=
   if st.inactiveReason == some .inamFlag then
     let st1 := updateNumberOfReports st norpUpd
@@ -1431,7 +1417,6 @@ def associatePdr (st : UrrState) (pdrId : RuleId) : UrrState :=
 
 /-- Remove a URR from the session: stop ongoing measurements and return a final
 usage report if there are non-null measurements. -/
-@[req "REQ-29244-5.2.2.3.1-027"]
 def removeUrr (features : UrrFeatures) (st : UrrState) :
     Option UrrUsageReport × UrrState :=
   if !st.counts.isZero then
@@ -1489,7 +1474,7 @@ def postQueryThresholdUpdate (st : UrrState) (reported : UrrCounters)
 
 /-- Query a single URR (using its definition prior to any update) and emit a usage
 report if there are non-null measurements. -/
-@[req "REQ-29244-5.2.2.3.1-031" "REQ-29244-5.2.2.3.1-042" "REQ-29244-8.2.41-010"]
+@[req "REQ-29244-5.2.2.3.1-042"]
 def querySingleUrr (features : UrrFeatures) (st : UrrState)
     (queryUrrRef : Option Nat := none) (updateVolTh updateTimeTh : Option Nat := none) :
     Option UrrUsageReport × UrrState :=
@@ -1640,8 +1625,7 @@ def findLinkedDependents (urrs : List UrrState) (targetUrrId : RuleId) : List Ru
 
 /-- Generate a usage report for a target URR Y and also generate linked usage reports
 (`LIUSA` trigger) for every URR X referencing Y. -/
-@[req "REQ-29244-5.2.2.4-001" "REQ-29244-5.2.2.4-004" "REQ-29244-7.5.2.4-040"
-  "REQ-29244-8.2.19-010"]
+@[req "REQ-29244-5.2.2.4-001" "REQ-29244-5.2.2.4-004" "REQ-29244-7.5.2.4-040"]
 def generateReportsWithLinks (features : UrrFeatures) (urrs : List UrrState)
     (targetUrrId : RuleId) (trig : UsageReportTrigger) (queryUrrRef : Option Nat := none) :
     List UrrUsageReport × List UrrState :=
@@ -1659,7 +1643,7 @@ def generateReportsWithLinks (features : UrrFeatures) (urrs : List UrrState)
     ([], [])
 
 /-- Query one or more URRs and collect their non-null reports plus any linked reports. -/
-@[req "REQ-29244-5.2.2.3.1-033" "REQ-29244-8.2.41-014"]
+@[req "REQ-29244-5.2.2.3.1-033"]
 def queryUrrs (features : UrrFeatures) (urrs : List UrrState) (targetIds : List RuleId)
     (queryUrrRef : Option Nat := none) : List UrrUsageReport × List UrrState :=
   let linkedIds :=
@@ -1842,7 +1826,6 @@ structure EndMarkerResult where
 
 /-- Process a received End Marker packet: send a usage report with `EMRRE = 1`
 containing the configured measurements and discard the End Marker packet. -/
-@[req "REQ-29244-5.2.2.5-006" "REQ-29244-8.2.19-021" "REQ-29244-8.2.41-025"]
 def handleEndMarkerReception (features : UrrFeatures) (st : UrrState)
     (obs : PacketObservation) : EndMarkerResult :=
   if obs.isEndMarker && st.rule.triggers.reemr then
@@ -1852,7 +1835,6 @@ def handleEndMarkerReception (features : UrrFeatures) (st : UrrState)
     { packetDiscarded := false, report := none, state := measureUsage st obs }
 
 /-- Transition the buffered DL FAR from `BUFF` to `FORW` after End Marker reporting. -/
-@[req "REQ-29244-5.2.2.5-007"]
 def releaseBufferedDlFar (far : SimpleFar) : SimpleFar :=
   if far.applyAction == .buff then { far with applyAction := .forw } else far
 
@@ -1989,7 +1971,6 @@ theorem eventThreshold_fires_when_unreported (st : UrrState) (th : Nat)
 
 /-- The usage reported by `generateReport` equals the usage accumulated since the last
 report, and the ongoing counters are reset to zero afterwards. -/
-@[req "REQ-29244-5.2.2.3.1-021"]
 theorem report_usage_eq_measured_since_last (features : UrrFeatures) (st : UrrState)
     (trig : UsageReportTrigger)
     (hVol : st.rule.method.volum = true)
@@ -2003,15 +1984,24 @@ theorem report_usage_eq_measured_since_last (features : UrrFeatures) (st : UrrSt
     st'.counts = {} := by
   simp [generateReport, hVol, hDur, hEvt, hNoSupp, applyPostReportUpdate_counts]
 
-/-- `UR-SEQN` starts at 0 for a newly initialized URR and increments by 1 on each report. -/
+/-- `UR-SEQN` is 0 for a newly initialized URR, and every report carries the current
+value and increments it. -/
 @[req "REQ-29244-5.2.2.3.1-003"]
 theorem urSeqn_starts_zero_and_increments (features : UrrFeatures) (rule : UrrRule)
-    (t1 t2 : UsageReportTrigger) :
-    let s0 := initUrrState rule
-    let (r1, s1) := generateReport features s0 t1
-    let (r2, _) := generateReport features s1 t2
-    r1.urSeqn = 0 ∧ r2.urSeqn = 1 := by
+    (st : UrrState) (trig : UsageReportTrigger) :
+    (initUrrState rule).nextSeqn = 0 ∧
+    (generateReport features st trig).1.urSeqn = st.nextSeqn ∧
+    (generateReport features st trig).2.nextSeqn = st.nextSeqn + 1 := by
   simp [initUrrState, generateReport, applyPostReportUpdate_nextSeqn]
+
+/-- Volume based measurement reports the volume counted after QoS enforcement. -/
+@[req "REQ-29244-5.2.2.3.1-021"]
+theorem report_volume_after_qos (features : UrrFeatures) (st : UrrState)
+    (trig : UsageReportTrigger) (hVol : st.rule.method.volum = true)
+    (hNoSupp : trig.isMeasurementSuppressed = false) :
+    (generateReport features st trig).1.volumeMeasurement =
+      some (buildVolumeMeasurement features st.rule st.counts.volumeAfterQos) := by
+  simp [generateReport, hVol, hNoSupp]
 
 /-- Threshold-triggered reports re-apply the provisioned threshold; other triggers
 subtract the reported usage from the active threshold. -/

@@ -171,6 +171,7 @@ def CauseCode.toNat : CauseCode → Nat
 
 /-- Whether a rejection cause indicates a missing or faulty mandatory or
 conditional IE, requiring the Offending IE to be included in the response. -/
+@[req "REQ-29244-7.2.3.2-004" "REQ-29244-7.2.3.2-008"]
 def CauseCode.requiresOffendingIe : CauseCode → Bool
   | .mandatoryIeMissing => true
   | .conditionalIeMissing => true
@@ -246,7 +247,6 @@ def validateHeartbeatResp (resp : HeartbeatRespBody) : CheckResult :=
 /-- Receiver decision for an incoming Heartbeat Request body.
 Rejects with Mandatory IE missing if `recoveryTimeStamp` is absent; otherwise
 replies with the local node's recovery timestamp. -/
-@[req "REQ-29244-7.4.2.2-001"]
 def handleHeartbeatReq (localRecovery : RecoveryTimestamp) (req : HeartbeatReqBody) :
     HeartbeatOutcome :=
   match validateHeartbeatReq req with
@@ -357,7 +357,7 @@ def validateAppIdsPfdsList : List AppIdsPfdsIE → CheckResult
 /-- Validate a PFCP PFD Management Request body (Table 7.4.3.1-1).
 An empty `appIdsPfds` list is valid and deletes all PFDs; an optional `nodeId`
 when present must be non-empty. -/
-@[req "REQ-29244-7.4.3.1-001" "REQ-29244-7.4.3.1-002"]
+@[req "REQ-29244-7.4.3.1-002"]
 def validatePfdMgmtReq (req : PfdMgmtReqBody) : CheckResult :=
   match req.nodeId with
   | some "" => .err .mandatoryIeIncorrect ieTypeNodeId
@@ -1095,7 +1095,6 @@ theorem hbReq_missing_recoveryTimeStamp_rejected (localRt : RecoveryTimestamp)
 
 /-- A valid Heartbeat Request is accepted and receives a response carrying the
 responder's Recovery Time Stamp (regardless of optional Source IP Address). -/
-@[req "REQ-29244-7.4.2.2-001"]
 theorem hbReq_valid_replies_local_timestamp (localRt peerRt : RecoveryTimestamp)
     (srcIp : Option EntityAddr) :
     handleHeartbeatReq localRt { recoveryTimeStamp := some peerRt, sourceIpAddress := srcIp } =
@@ -1115,7 +1114,7 @@ theorem hbResp_missing_recoveryTimeStamp_invalid :
       .err .mandatoryIeMissing ieTypeRecoveryTimeStamp := rfl
 
 /-- An empty PFD Management Request deletes all stored PFDs and returns Request accepted. -/
-@[req "REQ-29244-7.4.3.1-003"]
+@[req "REQ-29244-7.4.3.1-003" "REQ-29244-6.2.5.3-005"]
 theorem pfdMgmtReq_empty_deletes_all (localNid : NodeId) (iface : NodeMsgInterface)
     (table : List (AppId × List PfdEntry)) (upP cpP : Bool)
     (checkApp : AppIdsPfdsIE → Option CauseCode) (reqNid : Option NodeId)
@@ -1285,7 +1284,6 @@ theorem nodeReport_no_bits_rejected (localNid : NodeId) (iface : NodeMsgInterfac
   exact ⟨trivial, trivial⟩
 
 /-- A Node Report Request sent in the wrong direction (CP to UP) is rejected. -/
-@[req "REQ-29244-7.4.5.1.1-001"]
 theorem nodeReportReq_cp_to_up_rejected (localNid : NodeId) (iface : NodeMsgInterface)
     (ctx : NodeReportCtx) (req : NodeReportReqBody) :
     (handleNodeReportReq localNid iface .cp .up ctx req).cause = some .requestRejected := rfl
