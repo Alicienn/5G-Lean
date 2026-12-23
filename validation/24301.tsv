@@ -2343,3 +2343,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-077	FiveGLean.TS24301.Detach
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-078	FiveGLean.TS24301.Detach.cause14Single	f7c6659bc357973f	6b86465e5f973b6a	06223cafed358573	.resetRegistrationCounter
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-079	FiveGLean.TS24301.Detach.cause15Core	2477220e944c6682	cbbf2f9965ccccd0	0a8855dd74422207	.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-080	FiveGLean.TS24301.Detach.cause15Core	4353ccae4a5a88bf	cbbf2f9965ccccd0	0a8855dd74422207	.resetAttachCounter,
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-081	FiveGLean.TS24301.Detach.cause15Core	d8fa14064c1d0d2b	cbbf2f9965ccccd0	0a8855dd74422207	if c.atucPresent then [.storeAtuc]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-082	FiveGLean.TS24301.Detach.cause15Core	ef5e00345ac057ba	cbbf2f9965ccccd0	0a8855dd74422207	else [.storeCurrentTaiForbiddenRoaming]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-087	FiveGLean.TS24301.Detach.cause25Core	ca84d2a53b5cc097	66ef9c7fbf619c49	62ca94c0aa563f53	.setEuStatus3RoamingNotAllowed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-088	FiveGLean.TS24301.Detach.cause25Core	4353ccae4a5a88bf	66ef9c7fbf619c49	62ca94c0aa563f53	.resetAttachCounter, .enterState .deregisteredLimitedService
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-089	FiveGLean.TS24301.Detach.cause25Core	b6815cfcf483f7ca	66ef9c7fbf619c49	62ca94c0aa563f53	when (c.csg && c.csgInAllowedList) [.removeAllowedCsg]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-090	FiveGLean.TS24301.Detach.cause25Core	142c692cb1d8b76a	66ef9c7fbf619c49	62ca94c0aa563f53	when (c.csg && c.csgInOperatorList) [.applyOperatorCsgList]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-099	FiveGLean.TS24301.Detach.cause78Single	fcca4ed04726b866	13f77280c50ca97d	5309100ce4ee170f	.set5gmmDeregistered5U3, .delete5gGuti
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-100	FiveGLean.TS24301.Detach.cause78Single	f7c6659bc357973f	13f77280c50ca97d	5309100ce4ee170f	.resetRegistrationCounter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-101	FiveGLean.TS24301.Detach.cause36Core	debbd0e2e73b0e38	f70d405dd4a058e0	9d9ea6aa3133bdef	.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-102	FiveGLean.TS24301.Detach.cause36Core	865b5a213adee763	f70d405dd4a058e0	9d9ea6aa3133bdef	.deleteEquivalentPlmns,
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-103	FiveGLean.TS24301.Detach.cause36Core	8ce832906594699d	f70d405dd4a058e0	9d9ea6aa3133bdef	.storeForbiddenPlmn, .startT3245IfConfigured
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-104	FiveGLean.TS24301.Detach.cause36Core	adcaebd19dcbbad4	f70d405dd4a058e0	9d9ea6aa3133bdef	when c.integrityChecked [.setPlmnCounterMax]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-105	FiveGLean.TS24301.Detach.cause36Rest	18188ce8b5a32800	8bdbe798a09b825b	c66036266b3c3207	.plmnSelection
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.2-106	FiveGLean.TS24301.Detach.cause36Rest	7ad842efc700102b	8bdbe798a09b825b	c66036266b3c3207	when c.singleRegistration [.handle5gmmPer24501]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-003	FiveGLean.TS24301.Disaster.registrationFor	35eae4288fd97df5	99289595f764b63b	c4ab385b9be7fc47	if from5gs then .tau true else .attach true
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.12-004	FiveGLean.TS24301.Disaster.taiListFor	f0b6a7bc0c8ec6db	1c12a244a1dbef9a	742499814fab008f	the attachment for disaster roaming is not a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.12-027	FiveGLean.TS24301.Disaster.taiListFor	8cd527372f9a3aaf	1c12a244a1dbef9a	742499814fab008f	the attachment for disaster roaming is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-005	FiveGLean.TS24301.Disaster.onSelected	2c23bea583c8c433	146adee8f52b78eb	2aa076c4b2edb35b	| none => .attachNow
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-006	FiveGLean.TS24301.Disaster.onSelected	38802b747dcc443a	146adee8f52b78eb	2aa076c4b2edb35b	.waitFor (lo + random % (hi - lo + 1))
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.12-007	FiveGLean.TS24301.Disaster.mayAttachNow	bed34d8ec24a42d0	ef21ec907344bc30	17b22866f10cb7d7	neither the emergency attach type nor the timer staying is expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-008	FiveGLean.TS24301.Disaster.onWaitExpiry	53a125987fdcaaff	b5d9f0f90d1e857f	cae9b801b9ede133	else .attachNow
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-009	FiveGLean.TS24301.Disaster.onWaitExpiry	cd4b3eea8d562781	b5d9f0f90d1e857f	cae9b801b9ede133	then .attachAfterEmergencyRelease
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.12-014	FiveGLean.TS24301.Disaster.onWaitExpiry	b0d7e2b287534eb2	b5d9f0f90d1e857f	cae9b801b9ede133	an unnamed constant of a pair does not say the timer is not started again before the disaster ends
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-4.12-011	FiveGLean.TS24301.Disaster.resume	5481745eb1975622	15d19a9b1c40e43f	a13ab39bfd4c02cb	only defines the symbols t1 and t of the next sentences
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-012	FiveGLean.TS24301.Disaster.resume	a6ffd1e3040d18b2	15d19a9b1c40e43f	a13ab39bfd4c02cb	if t < t1 then some (t1 - t)

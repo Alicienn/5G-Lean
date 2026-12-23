@@ -236,4 +236,4 @@ Five sentences that only point to other clauses lost their link: 6.5.3.3-005, 6.
 
 5.3.17-001 (the network may control the frequency of EMM-IDLE to EMM-CONNECTED transitions via
 service gap control) only introduces the feature and lost its link. So did 5.3.17-018, which only
-defines the symbols used by the two sentences after it.
+defines the symbols used by the two sentences after it, as did 4.12-011 and 4.12-023.

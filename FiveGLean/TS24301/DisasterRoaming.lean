@@ -30,9 +30,11 @@ inductive Registration where
 def registrationFor (from5gs : Bool) : Registration :=
   if from5gs then .tau true else .attach true
 
-/-- The MME includes only TAIs of the disaster area. -/
+/-- For a UE attached for disaster roaming the MME includes only TAIs of the disaster area, in the
+accept messages and when it assigns a tracking area. -/
 @[req "REQ-24301-4.12-004", req "REQ-24301-4.12-027"]
-def taiListFor (tais : List Nat) (covers : Nat → Bool) : List Nat := tais.filter covers
+def taiListFor (attachedForDisaster : Bool) (tais : List Nat) (covers : Nat → Bool) : List Nat :=
+  if attachedForDisaster then tais.filter covers else tais
 
 /-- What the UE does on the selected PLMN. -/
 inductive Start where
@@ -47,9 +49,25 @@ def onSelected (waitRange : Option (Nat × Nat)) (random : Nat) : Start :=
   | none => .attachNow
   | some (lo, hi) => .waitFor (lo + random % (hi - lo + 1))
 
-/-- While the timer runs, only an emergency attach, the timer staying. -/
+/-- The attach the UE initiates on the PLMN selected for disaster roaming. -/
+inductive AttachType where
+  | disasterRoaming
+  | epsEmergency
+  deriving DecidableEq, Repr
+
+/-- What a wish to attach leads to, and whether the wait range timer still runs. -/
+structure Attempt where
+  attach : Option AttachType
+  timerRunning : Bool
+  deriving DecidableEq, Repr
+
+/-- While the timer runs, only an "EPS emergency attach" for a needed emergency PDN connection,
+keeping the timer running. -/
 @[req "REQ-24301-4.12-007"]
-def mayAttachNow (timerRunning emergency : Bool) : Bool := !timerRunning || emergency
+def attachAttempt (timerRunning emergencyNeeded : Bool) : Attempt :=
+  if timerRunning then
+    ⟨if emergencyNeeded then some .epsEmergency else none, true⟩
+  else ⟨some .disasterRoaming, false⟩
 
 /-- At expiry: attach if still camped, after the release of an emergency PDN connection. -/
 inductive AtExpiry where
@@ -59,13 +77,18 @@ inductive AtExpiry where
   deriving DecidableEq, Repr
 
 /-- Expiry of the wait range timer. -/
-@[req "REQ-24301-4.12-008", req "REQ-24301-4.12-009", req "REQ-24301-4.12-014"]
-def onWaitExpiry (camped emergency : Bool) : AtExpiry × Bool :=
-  (if !camped then .nothing
-   else if emergency then .attachAfterEmergencyRelease else .attachNow, false)
+@[req "REQ-24301-4.12-008", req "REQ-24301-4.12-009"]
+def onWaitExpiry (camped emergency : Bool) : AtExpiry :=
+  if !camped then .nothing
+  else if emergency then .attachAfterEmergencyRelease else .attachNow
+
+/-- After the wait range timer expired, its value starts no timer again until the disaster
+condition has ended. -/
+@[req "REQ-24301-4.12-014"]
+def mayStartWaitAgain (expired disasterEnded : Bool) : Bool := !expired || disasterEnded
 
 /-- After switch on, `t1` remaining and `t` elapsed if known. -/
-@[req "REQ-24301-4.12-011", req "REQ-24301-4.12-012", req "REQ-24301-4.12-013"]
+@[req "REQ-24301-4.12-012", req "REQ-24301-4.12-013"]
 def resume (t1 : Nat) : Option Nat → Option Nat
   | some t => if t < t1 then some (t1 - t) else none
   | none => some t1
@@ -76,8 +99,7 @@ def resumeWait (sameUsim selectsSame : Bool) (t1 : Nat) (t : Option Nat) : Optio
   if sameUsim && selectsSame then resume t1 t else none
 
 /-- The return wait range timer resumes likewise. -/
-@[req "REQ-24301-4.12-022", req "REQ-24301-4.12-023", req "REQ-24301-4.12-024",
-  req "REQ-24301-4.12-025"]
+@[req "REQ-24301-4.12-022", req "REQ-24301-4.12-024", req "REQ-24301-4.12-025"]
 def resumeReturn (sameUsim selectsUeDetermined : Bool) (t1 : Nat) (t : Option Nat) : Option Nat :=
   if sameUsim && selectsUeDetermined then resume t1 t else none
 
