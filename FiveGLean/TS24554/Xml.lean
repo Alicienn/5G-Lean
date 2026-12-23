@@ -80,16 +80,17 @@ def pc3achDocuments : List Pc3ach := [.usageReportList, .usageReportListResponse
 
 /-! ## MANET message header (10.8) -/
 
-/-- The header of the MANET message, following RFC 5444 with the 3GPP adaptations. -/
+/-- The header of the MANET message, following RFC 5444 with the 3GPP adaptations: the
+`<msg-hop-limit>` and `<msg-hop-count>` fields are absent. -/
 structure ManetHeader where
   msgType : UInt8
-  hasOriginator : Bool
-  hasSequenceNumber : Bool
+  hasHopLimit : Bool
+  hasHopCount : Bool
   deriving Repr, DecidableEq
 
 @[req "REQ-24554-10.8.2.1-001" "REQ-24554-10.8.2.1-002" "REQ-24554-10.8.2.1-003"]
 def ManetHeader.Ok (h : ManetHeader) : Bool :=
-  h.msgType == 240 && !h.hasOriginator && !h.hasSequenceNumber
+  h.msgType == 240 && !h.hasHopLimit && !h.hasHopCount
 
 /-- Security TLVs and address blocks follow NHDP and OLSRv2 (RFC 6130, RFC 7181): they are
 left to the parameter `rfcBody`. -/

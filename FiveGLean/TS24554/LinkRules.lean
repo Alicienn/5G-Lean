@@ -23,6 +23,8 @@ inductive LinkKind where
   | sourceRelayL2 | sourceRelayL3
   /-- UE-to-UE relay UE and target end UE. -/
   | relayTargetL2 | relayTargetL3
+  /-- Source and target end UE across a layer-2 UE-to-UE relay. -/
+  | endToEndL2
   /-- Ranging and sidelink positioning. -/
   | ranging
   deriving Repr, DecidableEq
@@ -149,7 +151,7 @@ def relayIndicationShall (c : LinkCtx) (mayBeForwarded integratedDiscovery : Boo
 
 @[req "REQ-24554-10.3.1.19-001" "REQ-24554-10.3.1.19-002"]
 def multiHopPathShall (c : LinkCtx) : Bool :=
-  c.role == .multiHopSourceEnd || c.role == .multiHopU2uRelay
+  !c.dataUnitIp && (c.role == .multiHopSourceEnd || c.role == .multiHopU2uRelay)
 
 @[req "REQ-24554-10.3.1.20-001"]
 def hopLimitMay (multiHopEndToRelay : Bool) (required configuredMax : Nat) : Bool :=
@@ -202,7 +204,7 @@ theorem targetIpMay_needs_address (c : LinkCtx) (a : Bool) (h : targetIpMay c a 
   simp [targetIpMay] at h; exact h.2
 
 @[req "REQ-24554-10.3.2.9-001"]
-def multiHopPathShall (c : LinkCtx) : Bool := c.role == .multiHopU2uRelay
+def multiHopPathShall (c : LinkCtx) : Bool := !c.dataUnitIp && c.role == .multiHopU2uRelay
 
 /-- Every QoS flow description rule excludes only the layer-2 remote/relay link. -/
 theorem qosFlowDescriptionsShall_iff (c : LinkCtx) :
@@ -316,7 +318,7 @@ def sourceEndIpShall (c : LinkCtx) (reselection : Bool) : Bool :=
 
 @[req "REQ-24554-10.3.6.13-001"]
 def newMsbKnrpIdShall (c : LinkCtx) (reselection : Bool) : Bool :=
-  reselection && c.link == .sourceRelayL2
+  reselection && c.link == .endToEndL2
 
 @[req "REQ-24554-10.3.6.14-001"]
 def remoteUeParametersShall (c : LinkCtx) : Bool := c.role == .intermediateU2nRelay
@@ -331,7 +333,7 @@ def endToEndQosMay (c : LinkCtx) : Bool :=
 @[req "REQ-24554-10.3.6.17-001" "REQ-24554-10.3.6.17-002" "REQ-24554-10.3.6.17-003"
   "REQ-24554-10.3.6.17-004"]
 def multiHopPathShall (c : LinkCtx) : Bool :=
-  c.role == .multiHopSourceEnd || c.role == .multiHopU2uRelay
+  !c.dataUnitIp && (c.role == .multiHopSourceEnd || c.role == .multiHopU2uRelay)
 
 @[req "REQ-24554-10.3.6.18-001"]
 def initiatingRelayMacShall (linkBetweenU2uRelays : Bool) : Bool := linkBetweenU2uRelays
@@ -424,7 +426,7 @@ def newRelayTargetIpShall (c : LinkCtx) (reselection : Bool) : Bool :=
 
 @[req "REQ-24554-10.3.7.12-001"]
 def newLsbKnrpIdShall (c : LinkCtx) (reselection : Bool) : Bool :=
-  reselection && c.link == .sourceRelayL2
+  reselection && c.link == .endToEndL2
 
 @[req "REQ-24554-10.3.7.13-001"]
 def endToEndQosMay (c : LinkCtx) : Bool :=
@@ -433,7 +435,7 @@ def endToEndQosMay (c : LinkCtx) : Bool :=
 @[req "REQ-24554-10.3.7.14-001" "REQ-24554-10.3.7.14-002" "REQ-24554-10.3.7.14-003"
   "REQ-24554-10.3.7.14-004"]
 def multiHopPathShall (c : LinkCtx) : Bool :=
-  c.role == .multiHopTargetEnd || c.role == .multiHopU2uRelay
+  !c.dataUnitIp && (c.role == .multiHopTargetEnd || c.role == .multiHopU2uRelay)
 
 @[req "REQ-24554-10.3.7.15-001"]
 def initiatingRelayMacShall (linkBetweenU2uRelays : Bool) : Bool := linkBetweenU2uRelays
@@ -448,7 +450,7 @@ def targetIpForIpShall (c : LinkCtx) : Bool :=
 
 @[req "REQ-24554-10.3.7.15-006"]
 def reselectionL2Shall (c : LinkCtx) (reselection : Bool) : Bool :=
-  reselection && c.link == .sourceRelayL2
+  reselection && c.link == .endToEndL2
 
 end ModAccept
 
