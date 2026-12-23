@@ -1898,6 +1898,8 @@ import FiveGLean.E2E.Release
 import FiveGLean.E2E.Dereg
 import FiveGLean.E2E.DeregNetwork
 import FiveGLean.E2E.Policy
+import FiveGLean.E2E.Memo
+import FiveGLean.E2E.Paging
 import FiveGLean.E2E.Loss
 import FiveGLean.E2E.LteCommon
 import FiveGLean.E2E.LteX2Handover

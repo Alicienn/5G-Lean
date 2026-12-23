@@ -73,6 +73,9 @@ inductive SmUpdate where
   | releaseLocally
   | releaseComplete
   | smStatus (cause : Nat)
+  /-- The AMF could not send the release command because of an ongoing handover
+  (`TEMPORARY_REJECT_HANDOVER_ONGOING`, TS 29.518). -/
+  | temporaryReject (psi pti cause : Nat)
 
 /-- Message contents. A tunnel identifier stands for the tunnel information of N3. -/
 inductive Body where
@@ -114,6 +117,8 @@ inductive Body where
   /-- The SMF sends the release command; `n2` asks to release the NG-RAN resources too. -/
   | n1n2ReleaseTransfer (psi pti cause : Nat) (n2 : Bool)
   | smContextReleased
+  /-- The SMF does not accept the handover of the session. -/
+  | handoverRefused
 
 /-- A message in flight. -/
 structure Msg where
