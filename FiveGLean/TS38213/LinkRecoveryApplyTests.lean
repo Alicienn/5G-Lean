@@ -18,6 +18,6 @@ namespace FiveGLean.TS38213.Recovery
 #guard pucchAfterRecovery 4 = ⟨0, 4, 0⟩
 #guard smallestControlId [3, 1, 2] = some 1
 #guard p0AlphaSet 1 (some 2) true = 2
-#guard pucchScellUsesNewBeam false true true
+#guard pucchScellUsesNewBeam true true true
 
 end FiveGLean.TS38213.Recovery

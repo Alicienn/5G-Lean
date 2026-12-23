@@ -4,10 +4,10 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 
 /-!
-# TS 38.331 clauses 5.5a to 5.5c: logged and application layer measurements
+# TS 38.331 clauses 5.5a and 5.5b: logged and application layer measurements
 
-The contents of one logged entry, the handling of application layer reports in
-idle and inactive, and the network-side data collection configuration.
+The contents of one logged entry and the handling of application layer reports
+in idle and inactive.
 -/
 
 namespace FiveGLean.TS38331.LoggingRest
@@ -20,6 +20,10 @@ structure Camping where
   anyCellSelection : Bool := false
   eventTriggered : Bool := false
   periodical : Bool := false
+  /-- The network was allowed when any cell selection was entered. -/
+  networkAllowed : Bool := true
+  /-- The last suitable cell is inside the area, when one is configured. -/
+  lastInArea : Bool := true
   lastSuitable : Nat := 0
   lastLogged : Nat := 0
   current : Nat := 0
@@ -37,12 +41,14 @@ structure LogEntry where
   deriving Repr, DecidableEq
 
 /-- The serving cell logged: the camped one, or, without a suitable cell, the
-last suitable or last logged one. -/
+last suitable one (event triggered logging of an allowed network and area) or
+the last logged one (periodical). -/
 @[req "REQ-38331-5.5.7.1-060" "REQ-38331-5.5.7.1-061" "REQ-38331-5.5.7.1-062"
   "REQ-38331-5.5.7.1-063"]
 def servingCell (c : Camping) : Option Nat :=
   if !c.anyCellSelection then some c.current
-  else if c.eventTriggered then some c.lastSuitable
+  else if c.eventTriggered then
+    if c.networkAllowed && c.lastInArea then some c.lastSuitable else none
   else if c.periodical then some c.lastLogged else none
 
 @[req "REQ-38331-5.5.7.1-056" "REQ-38331-5.5.7.1-057" "REQ-38331-5.5.7.1-058"
@@ -153,31 +159,6 @@ def reselectToEutra (a : AppLayer) : AppLayer :=
 theorem eutra_leaves_nothing_to_send (a : AppLayer) :
     (reselectToEutra a).unsentReports = [] ∧ (reselectToEutra a).reportingConfigured = false :=
   ⟨rfl, rfl⟩
-
-/-! ## Network-side logged measurement configuration (5.5c.1.3) -/
-
-structure CsiLogConfig where
-  id : Nat
-  content : Nat
-  deriving Repr, DecidableEq
-
-/-- The received configuration replaces the one with its identity, or is added,
-and logging starts for it. -/
-@[req "REQ-38331-5.5.7.1-084" "REQ-38331-5.5.7.1-085"]
-def addOrModify (configs : List CsiLogConfig) (c : CsiLogConfig) : List CsiLogConfig × Nat :=
-  (if configs.any (·.id == c.id) then configs.map fun x => if x.id == c.id then c else x
-    else configs ++ [c], c.id)
-
-theorem added_is_present (cs : List CsiLogConfig) (c : CsiLogConfig) :
-    c ∈ (addOrModify cs c).1 := by
-  unfold addOrModify
-  dsimp only
-  split
-  · rename_i h
-    obtain ⟨x, hx, e⟩ := List.any_eq_true.mp h
-    refine List.mem_map.mpr ⟨x, hx, ?_⟩
-    simp only [e, ite_true]
-  · simp
 
 /-! ## Examples -/
 

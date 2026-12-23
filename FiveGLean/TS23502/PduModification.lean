@@ -1260,7 +1260,6 @@ private theorem filter_modApplyFlowChanges (chgs : List ModQosFlowChange)
     exact hcs.trans (filter_modApplyFlowChange flows c q (h c List.mem_cons_self))
 
 /-- A QoS flow rejected by (R)AN keeps, after step 7, the configuration it had before. -/
-@[req "REQ-23502-4.3.3.2-084"]
 theorem mod_rejected_flows_keep_previous (ctx : ModSessionContext) (ueTriggered : Bool)
     (flowChanges : List ModQosFlowChange) (ruleChanges : List ModQosRuleChange)
     (ack : ModN2Ack) (hNotWhole : ack.wholeN2Failed = false)
@@ -1276,7 +1275,6 @@ theorem mod_rejected_flows_keep_previous (ctx : ModSessionContext) (ueTriggered 
 
 /-- In home-routed roaming, a QoS flow rejected by either V-SMF or (R)AN keeps the
 configuration it had before in the updated H-SMF context. -/
-@[req "REQ-23502-4.3.3.3-007"]
 theorem mod_hr_rejected_flows_keep_previous (ctx : ModSessionContext)
     (vsmfRes : ModVsmfFilterResult) (ranRej : List Nat) (unreach : Bool) (q : Nat)
     (hq : q ∈ vsmfRes.rejectedQfis ++ ranRej) :

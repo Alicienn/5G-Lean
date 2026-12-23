@@ -59,7 +59,7 @@ def _root_.FiveGLean.TS24501.MM.UeState.pduSessionMayExist : UeState → Bool
 
 /-- No user data is sent in 5GMM-REGISTERED.ATTEMPTING-REGISTRATION-UPDATE or in
 5GMM-REGISTERED.UPDATE-NEEDED. -/
-@[req "REQ-24501-5.2.3.2.3-001" "REQ-24501-5.2.3.2.3-026" "REQ-24501-5.2.3.2.7-001"]
+@[req "REQ-24501-5.2.3.2.7-001"]
 def userDataAllowed : UeState → Bool
   | .registered .updateNeeded => false
   | s => s.dataAllowed
@@ -187,8 +187,7 @@ EMM-DEREGISTERED.NORMAL-SERVICE and attaches with a handover request; otherwise 
 performs tracking area updating. Without a supported PDU session type the UE
 enters 5GMM-DEREGISTERED.NO-CELL-AVAILABLE and EMM-DEREGISTERED.NORMAL-SERVICE
 and attaches. -/
-@[req "REQ-24501-5.1.4.3-003" "REQ-24501-4.8.2.3.1-002" "REQ-24501-4.8.2.3.1-003"
-  "REQ-24501-4.8.2.3.1-007"]
+@[req "REQ-24501-5.1.4.3-003" "REQ-24501-4.8.2.3.1-003" "REQ-24501-4.8.2.3.1-007"]
 def iscN1ToS1Idle (pduTypeSupported attachHandoverSupported noN26Indication : Bool) : IwOutcome :=
   if !pduTypeSupported then
     { ue := .deregistered .noCellAvailable, emm := .deregistered, next := some .epsAttach,

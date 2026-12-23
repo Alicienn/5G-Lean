@@ -16,26 +16,32 @@ namespace FiveGLean.TS38213.UciMux
 
 /-- With `multi-CSI-PUCCH-ResourceList` and overlapping resources all CSI reports are
 multiplexed in a resource of that list. -/
-@[req "REQ-38213-9.2.5-007" "REQ-38213-9.2.5-003"]
+@[req "REQ-38213-9.2.5-007"]
 def useMultiCsiList (listProvided overlapping : Bool) : Bool := listProvided && overlapping
 
-/-- Without `simultaneousHARQ-ACK-CSI` the CSI reports are dropped. -/
+/-- PUCCH formats 2, 3 and 4 are expected to have the same `simultaneousHARQ-ACK-CSI`
+configuration. -/
 @[req "REQ-38213-9.2.5-009"]
 def simultaneousConsistent (f2 f3 f4 : Bool) : Bool := f2 == f3 && f3 == f4
 
-/-- For sizing, a CSI report is assumed to have rank 1 (or `{1,1}`), each CRI of Mode 2 a
-resource pair, and each of `M` sub-reports rank 1. -/
+/-- What a CSI report is assumed to indicate when the PUCCH resource is sized: its rank, and
+whether each CRI of Mode 2 is a resource pair. -/
 structure SizingAssumption where
   rank : Nat
   pairPerCri : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-9.2.5-010" "REQ-38213-9.2.5-011" "REQ-38213-9.2.5-012" "REQ-38213-9.2.5-013"]
-def sizingAssumption (mode2 : Bool) : SizingAssumption := ⟨1, mode2⟩
+@[req "REQ-38213-9.2.5-013"]
+def sizingAssumption (mode2 r19 modeB : Bool) (allowedRanks : List Nat) : SizingAssumption :=
+  let rank :=
+    if !r19 then 1
+    else if modeB then 4
+    else if allowedRanks.any (fun r => 5 ≤ r) then 8
+    else 1
+  ⟨rank, mode2⟩
 
 /-- A group of overlapping PUCCHs and PUSCHs is multiplexed when the UE is configured to mux the
 UCI types or priorities and at least one transmission answers a DCI format. -/
-@[req "REQ-38213-9.2.5-014"]
 def muxGroup (configured anyDci : Bool) : Bool := configured && anyDci
 
 /-! ### Timeline conditions -/
@@ -54,16 +60,13 @@ def tProc2Pusch (n2 d21 d22 mu tSwitch : Nat) : Nat := max ((n2 + d21 + 1) * uni
 
 /-- `T_proc,2^mux` without any PUSCH in the group: `(N2 + 1)` symbols, with capability 1 if the
 PUCCH cell has none configured. -/
-@[req "REQ-38213-9.2.5-022"]
 def tProc2NoPusch (n2Capability1 : Nat) (configuredN2 : Option Nat) (mu : Nat) : Nat :=
   (configuredN2.getD n2Capability1 + 1) * unit mu
 
 /-- The extra symbols of `T_proc,CSI^mux`. -/
-@[req "REQ-38213-9.2.5-027"]
 def csiD (mu : Nat) : Nat := if mu ≤ 1 then 2 else if mu = 2 then 3 else 4
 
 /-- `T_proc,CSI^mux`; `T_switch` applies only when `Z1` determines `Z`. -/
-@[req "REQ-38213-9.2.5-026"]
 def tCsi (z d22 mu tSwitch : Nat) (z1Applies : Bool) : Nat :=
   max ((z + csiD mu) * unit mu + if z1Applies then tSwitch else 0) d22
 
@@ -90,12 +93,10 @@ theorem le_tMax (values : List Nat) (x : Nat) (h : x ∈ values) : x ≤ tMax va
 def notBefore (s0 lastSymbolEnd t : Nat) : Bool := decide (lastSymbolEnd + t ≤ s0)
 
 /-- First condition: `S0` versus the PDSCHs with HARQ-ACK in the group. -/
-@[req "REQ-38213-9.2.5-018" "REQ-38213-9.2.5-019" "REQ-38213-9.2.5-020"]
 def proc2Ok (s0 lastPdcchEnd : Nat) (perChannel : List Nat) : Bool :=
   notBefore s0 lastPdcchEnd (tMax perChannel)
 
 /-- With an aperiodic CSI report on a PUSCH the CSI condition is used instead. -/
-@[req "REQ-38213-9.2.5-023" "REQ-38213-9.2.5-024" "REQ-38213-9.2.5-025"]
 def csiOk (s0 lastPdcchEnd t : Nat) : Bool := notBefore s0 lastPdcchEnd t
 
 /-- The UE expects no overlap with a transmission that misses the conditions. -/
@@ -105,7 +106,6 @@ def overlapExpected (answersDci otherMeetsConditions overlap : Bool) : Bool :=
 
 /-- The CSI report is not updated when `S0` is before `Z'_ref`, the first uplink symbol
 `(Z' + d)` symbols after the last CSI-RS or CSI-IM. -/
-@[req "REQ-38213-9.2.5-036" "REQ-38213-9.2.5-037" "REQ-38213-9.2.5-038"]
 def csiUpdateRequired (s0 lastCsiRsEnd zPrime mu : Nat) : Bool :=
   decide (lastCsiRsEnd + (zPrime + csiD mu) * unit mu ≤ s0)
 
@@ -113,7 +113,7 @@ def csiUpdateRequired (s0 lastCsiRsEnd zPrime mu : Nat) : Bool :=
 
 /-- Without `sTx-2Panel` the transmissions of the two CORESET pools do not overlap; with it,
 only a HARQ-ACK PUCCH of one pool may not overlap a PUSCH of the other alone. -/
-@[req "REQ-38213-9.2.5-031" "REQ-38213-9.2.5-032" "REQ-38213-9.2.5-033" "REQ-38213-9.2.5-034"]
+@[req "REQ-38213-9.2.5-034"]
 def poolOverlapAllowed (twoPanel harqPucch pusch1Other pusch1Own : Bool) : Bool :=
   twoPanel && !(harqPucch && pusch1Other && !pusch1Own)
 
@@ -121,7 +121,7 @@ def poolOverlapAllowed (twoPanel harqPucch pusch1Other pusch1Own : Bool) : Bool 
 
 /-- Without the multi-CSI list, an SPS HARQ-ACK or SR resource overlapping two CSI resources,
 and no DCI based HARQ-ACK resource overlapping them. -/
-@[req "REQ-38213-9.2.5-043" "REQ-38213-9.2.5-044" "REQ-38213-9.2.5-045" "REQ-38213-9.2.5-046"]
+@[req "REQ-38213-9.2.5-043" "REQ-38213-9.2.5-044" "REQ-38213-9.2.5-045"]
 def spsCsiCase (multiList spsOrSrOverlapsBoth dciHarqOverlaps : Bool) : Bool :=
   !multiList && spsOrSrOverlapsBoth && !dciHarqOverlaps
 
@@ -134,7 +134,7 @@ def noNewOverlap (groupOverlapsRepeated mergedOverlapsRepeated : Bool) : Bool :=
   groupOverlapsRepeated || !mergedOverlapsRepeated
 
 /-- The assumptions of clauses 9.2.5.0 to 9.2.5.3 and 18. -/
-@[req "REQ-38213-9.2.5-107" "REQ-38213-9.2.5-108" "REQ-38213-9.2.5-109" "REQ-38213-9.2.5-110"]
+@[req "REQ-38213-9.2.5-108" "REQ-38213-9.2.5-109" "REQ-38213-9.2.5-110"]
 def clauseAssumptions (overlap conditionsMet noPusch : Bool) : Bool :=
   overlap && conditionsMet && noPusch
 

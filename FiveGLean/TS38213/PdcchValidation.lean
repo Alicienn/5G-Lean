@@ -48,36 +48,55 @@ activation, an applicable feedback timing. -/
 def preconditions (p : Purpose) (d : ActivationDci) : Bool :=
   d.csRnti && !d.ndi && !d.dfi && d.singleSliv && !(p == .activation && d.inapplicableK1)
 
-/-- The release pattern of the frequency domain resource assignment (Table 10.2-2 and 10.2-4):
-ones for type 1 and the other cases of UL grants, zeros for type 0, dynamic switch and type 2
-with `μ = 1`. -/
+/-- The release pattern of the frequency domain resource assignment (Table 10.2-2 and 10.2-4).
+`uplink` selects the column of the DCI formats 0_0, 0_1 and 0_2: zeros for type 2 with `μ = 1`,
+ones otherwise. The downlink column has zeros for type 0 and dynamic switch and ones for type 1;
+it has no type 2. -/
 @[req "REQ-38213-10.2-049" "REQ-38213-10.2-050" "REQ-38213-10.2-051" "REQ-38213-10.2-052"]
-def fdraRelease (t : Fdra) (b : List Bool) : Bool :=
-  match t with
-  | .type0 | .dynamicSwitch | .type2Mu1 => allZeros b
-  | .type1 => allOnes b
+def fdraRelease (uplink : Bool) (t : Fdra) (b : List Bool) : Bool :=
+  if uplink then
+    match t with
+    | .type2Mu1 => allZeros b
+    | _ => allOnes b
+  else
+    match t with
+    | .type0 | .dynamicSwitch => allZeros b
+    | .type1 => allOnes b
+    | .type2Mu1 => false
+
+/-- The uplink column of Table 10.2-4. -/
+@[req "REQ-38213-10.2-075" "REQ-38213-10.2-076"]
+theorem fdraRelease_uplink (t : Fdra) (b : List Bool) :
+    fdraRelease true t b = if t = .type2Mu1 then allZeros b else allOnes b := by
+  cases t <;> rfl
+
+/-- The downlink column of Table 10.2-4. -/
+@[req "REQ-38213-10.2-077" "REQ-38213-10.2-078"]
+theorem fdraRelease_downlink (b : List Bool) :
+    fdraRelease false .type0 b = allZeros b ∧ fdraRelease false .dynamicSwitch b = allZeros b ∧
+      fdraRelease false .type1 b = allOnes b := ⟨rfl, rfl, rfl⟩
 
 /-- Tables 10.2-1 and 10.2-2: one configuration. The HARQ process number is all zeros; a release
 also needs all-ones MCS and the release pattern of the FDRA. -/
-@[req "REQ-38213-10.2-007" "REQ-38213-10.2-017" "REQ-38213-10.2-034" "REQ-38213-10.2-045"]
-def validSingle (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
+@[req "REQ-38213-10.2-007"]
+def validSingle (uplink : Bool) (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
   preconditions p d && allZeros d.harqProcess && allZeros d.rv &&
     match p with
     | .activation => true
-    | .release => allOnes d.mcs && fdraRelease t d.fdra
+    | .release => allOnes d.mcs && fdraRelease uplink t d.fdra
 
 /-- Tables 10.2-3 and 10.2-4: several configurations, the HARQ process number selects one, so it
 is not fixed. -/
-@[req "REQ-38213-10.2-008" "REQ-38213-10.2-009" "REQ-38213-10.2-014" "REQ-38213-10.2-053"]
-def validMultiple (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
+@[req "REQ-38213-10.2-009" "REQ-38213-10.2-014"]
+def validMultiple (uplink : Bool) (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
   preconditions p d && allZeros d.rv &&
     match p with
     | .activation => true
-    | .release => allOnes d.mcs && fdraRelease t d.fdra
+    | .release => allOnes d.mcs && fdraRelease uplink t d.fdra
 
 /-- A single configuration check is stricter than the several configurations one. -/
-theorem validSingle_multiple (p : Purpose) (t : Fdra) (d : ActivationDci)
-    (h : validSingle p t d = true) : validMultiple p t d = true := by
+theorem validSingle_multiple (u : Bool) (p : Purpose) (t : Fdra) (d : ActivationDci)
+    (h : validSingle u p t d = true) : validMultiple u p t d = true := by
   simp only [validSingle, validMultiple, Bool.and_eq_true] at h ⊢
   exact ⟨⟨h.1.1.1, h.1.2⟩, h.2⟩
 
@@ -87,7 +106,7 @@ def accept {α : Type} (valid : Bool) (info : α) : Option α := if valid then s
 
 /-- The configuration an activation addresses, or the configurations a release addresses: an
 entry of the deactivation state list when there is one, else the HARQ process number itself. -/
-@[req "REQ-38213-10.2-010" "REQ-38213-10.2-011" "REQ-38213-10.2-012"]
+@[req "REQ-38213-10.2-011" "REQ-38213-10.2-012"]
 def released (stateList : Option (List (List Nat))) (harqValue : Nat) : List Nat :=
   match stateList with
   | some l => l.getD harqValue []
@@ -100,7 +119,7 @@ def multicastReleaseOk (targets : List (Nat × Bool)) : Bool :=
 
 /-- `N` symbols after an SPS release PDCCH before the HARQ-ACK, in half symbols, for the smallest
 SCS of the PDCCH and the PUCCH. -/
-@[req "REQ-38213-10.2-079" "REQ-38213-10.2-080"]
+@[req "REQ-38213-10.2-080"]
 def releaseN (cap2 : Bool) (mu : Nat) : Option Nat :=
   if cap2 then
     match mu with | 0 => some 10 | 1 => some 11 | 2 => some 22 | _ => none
@@ -167,15 +186,26 @@ def dormancyOutside (bit : Bool) (current : Bwp) : Bwp :=
 def dormancyWithin (bit : Bool) (current : Bwp) : Bwp :=
   if !bit then .dormant else if current = .dormant then .firstWithin else current
 
+/-- A '1' bit leaves a BWP that is not the dormant one unchanged. -/
+@[req "REQ-38213-10.3-062"]
+theorem dormancyWithin_active (c : Bwp) (h : c ≠ .dormant) : dormancyWithin true c = c := by
+  simp [dormancyWithin, h]
+
 /-- A `1` never leaves the UE on the dormant BWP, and a `0` always puts it there. -/
 theorem dormancyWithin_spec (b : Bool) (c : Bwp) :
     dormancyWithin b c = .dormant ↔ b = false := by
   cases b <;> cases c <;> simp [dormancyWithin]
 
-/-- The bitmap over the SCell groups: every activated SCell follows the bit of its group. -/
-@[req "REQ-38213-10.3-008" "REQ-38213-10.3-010" "REQ-38213-10.3-033" "REQ-38213-10.3-034"]
+/-- The bitmap over the SCell groups within Active Time: every activated SCell follows the bit of
+its group. -/
+@[req "REQ-38213-10.3-033" "REQ-38213-10.3-034"]
 def applyGroups (bitmap : List Bool) (scells : List (Nat × Bwp)) : List Bwp :=
   scells.map fun c => dormancyWithin (bitmap.getD c.1 true) c.2
+
+/-- The bitmap over the SCell groups outside Active Time. -/
+@[req "REQ-38213-10.3-008" "REQ-38213-10.3-010"]
+def applyGroupsOutside (bitmap : List Bool) (scells : List (Nat × Bwp)) : List Bwp :=
+  scells.map fun c => dormancyOutside (bitmap.getD c.1 true) c.2
 
 theorem applyGroups_length (b : List Bool) (s : List (Nat × Bwp)) :
     (applyGroups b s).length = s.length := by simp [applyGroups]
@@ -203,7 +233,7 @@ theorem applyPerCell_length (b : List Bool) (s : List Bwp) :
 
 /-- `N` symbols after a DCI format 1_1/1_3 indicating SCell dormancy before the HARQ-ACK, in
 half symbols. -/
-@[req "REQ-38213-10.3-065" "REQ-38213-10.3-066"]
+@[req "REQ-38213-10.3-066"]
 def dormancyN (cap2 : Bool) (mu : Nat) : Option Nat :=
   if cap2 then
     match mu with | 0 => some 14 | 1 => some 15 | 2 => some 30 | _ => none

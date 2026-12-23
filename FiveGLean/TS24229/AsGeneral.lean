@@ -17,10 +17,9 @@ namespace FiveGLean.TS24229
 open FiveGLean.Spec
 
 @[req "REQ-24229-5.7.1.0-001"]
-def asResponseSource (policy : Bool) (role feParam : String) (m : Msg) : Msg :=
+def asResponseSource (policy : Bool) (feParam : String) (m : Msg) : Msg :=
   let source : Header :=
-    { name := "Response-Source",
-      params := [pv "fe" ("urn:3gpp:fe:as" ++ feParam), pv "role" role] }
+    { name := "Response-Source", params := [pv "fe" ("urn:3gpp:fe:as" ++ feParam)] }
   if policy then m.add [source] else m
 
 /-! ## Registration status (clause 5.7.1.1) -/

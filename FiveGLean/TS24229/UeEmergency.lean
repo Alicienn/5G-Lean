@@ -125,9 +125,10 @@ def configuredTimer (simFile managed : Option Nat) : Option Nat := simFile.or ma
   "REQ-24229-5.1.6.1-027"]
 def emergRegTimer (simFile managed : Option Nat) : Option Nat := configuredTimer simFile managed
 
+/-- The emerg-reg-retry timer can be pre-configured by the management object only; else the
+value of table 7.8.1 applies. -/
 @[req "REQ-24229-5.1.6.1-029" "REQ-24229-5.1.6.1-030"]
-def emergRetryTimer (simFile managed : Option Nat) (emergReg : Nat) : Nat :=
-  if simFile.isSome then simFile.getD 0 else managed.getD emergReg
+def emergRetryTimer (managed : Option Nat) (tableValue : Nat) : Nat := managed.getD tableValue
 
 /-- The UE's emergency registration: at most one is valid. -/
 structure EmergencyRegistration where

@@ -162,14 +162,24 @@ class Batch:
         self.checks = {}   # checker -> population digest
         self.probes = []   # (checker, key, hashes, verdict)
         self.skips = []    # key
+        self.sealed = None  # number of rows counter-checked, when rows were carried over since
 
-    def digest(self):
-        return digest("\t".join((*k, *h, v)) for k, h, v in self.rows)
+    def digest(self, size=None):
+        return digest("\t".join((*k, *h, v)) for k, h, v in self.rows[:size])
+
+    def sealed_size(self, seal):
+        """The number of rows a counter-check sealed, when every later row only
+        repeats one of their verdicts (`migrate` on another branch); else None."""
+        for size in range(len(self.rows) - 1, 0, -1):
+            if self.digest(size) == seal:
+                known = {(k, v) for k, _, v in self.rows[:size]}
+                return size if all((k, v) in known for k, _, v in self.rows[size:]) else None
+        return None
 
     def order(self):
         """The pairs judged ok, in the order the counter-check must read them."""
-        seed = self.digest()
-        pairs = {k for k, _, v in self.rows if v == "ok"}
+        seed = self.digest(self.sealed)
+        pairs = {k for k, _, v in self.rows[:self.sealed] if v == "ok"}
         return sorted(pairs, key=lambda k: hashlib.sha256("\t".join((seed, *k)).encode()).hexdigest())
 
     def void(self):
@@ -177,7 +187,7 @@ class Batch:
 
     def passed(self, links, reqs):
         """True when the seeded sample of the batch was read without a defect."""
-        if self.void() or not self.checks:
+        if self.void() or not self.checks or self.sealed:
             return False
         skipped = set(self.skips)
         if any(k in links and current(links, reqs, k) == h
@@ -286,8 +296,15 @@ def parse(tsn, rows, reqs):
             bad(n, f"probe of {key[0]} {key[1]}: the batch holds no ok verdict with these hashes")
         batch.probes.append((None, key, hashes, f[2]))  # the checker is in the `check` row
     for name, batch in batches.items():
-        for checker, sealed in batch.checks.items():
-            if sealed != batch.digest():
+        # A batch that failed its counter-check counts for nothing, whatever was carried
+        # over or changed afterwards: there is nothing left to protect.
+        if batch.void():
+            continue
+        for checker, seal in batch.checks.items():
+            if seal != batch.digest():
+                batch.sealed = batch.sealed_size(seal)
+                if batch.sealed:
+                    continue  # not passed any more: `migrate` restarts the counter-check
                 errors.append(f"{tsn}.tsv: batch {name} changed after {checker} started to counter-check it "
                               "(add new verdicts to a new batch)")
         if batch.checks:
@@ -418,6 +435,7 @@ SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rej
 
 def report(_args):
     links, e2e, reqs, registry, errors = load_all()
+    live(registry)
     per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
     errors += more
     total = {k: sum(v[k] for v in per.values()) for k in SUMMED}
@@ -441,6 +459,7 @@ def report(_args):
 
 def status(args):
     links, e2e, reqs, registry, errors = load_all()
+    live(registry)
     per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
     wanted = c.nodot(args.ts) if args.ts else None
     print(f"{'TS':9} {'state':10} {'links':>7} {'audited':>8} {'validated':>10} {'lapsed':>7}")
@@ -658,6 +677,7 @@ def how_to_answer(tsn, probe):
 
 def next_packet(args):
     links, _, reqs, registry, _ = load_all()
+    live(registry)
     tsn = c.nodot(args.ts)
     if not AUDITOR.fullmatch(args.auditor):
         sys.exit("--auditor must be an id printed by `new-auditor`")
@@ -691,6 +711,7 @@ def next_packet(args):
 
 def sample(args):
     links, _, reqs, registry, _ = load_all()
+    live(registry)
     tsn = c.nodot(args.ts)
     batches, _, errors = parse(tsn, registry.get(tsn, []), reqs)
     batch = batches.get(args.batch)
@@ -700,6 +721,8 @@ def sample(args):
         sys.exit("--auditor must be a new-auditor id other than the one of the batch")
     if batch.void():
         sys.exit("this batch failed a counter-check: its links are due for a new review")
+    if batch.sealed:
+        sys.exit(f"rows were carried over since this counter-check started: run `migrate --ts {args.ts}` first")
     if batch.passed(links, reqs):
         sys.exit("this batch already passed its counter-check")
     order = batch.order()
@@ -738,6 +761,7 @@ def evidence_ok(evidence, code):
 
 def record(args):
     links, _, reqs, registry, _ = load_all()
+    live(registry)
     tsn = c.nodot(args.ts)
     if not packet_path(tsn).exists():
         sys.exit("no packet: run `next` or `sample` first")
@@ -1000,9 +1024,14 @@ def migrated(lines, links, reqs, born, unchanged):
         added.append("\t".join(f[:6] + [rec["own"], rec["deps"], f[8]]))
         have.add((f[1], *key, *now))
         count["carried"] += 1
-    # A counter-check is seeded by the content of its batch: it starts again.
+    # A counter-check is seeded by the content of its batch: it starts again, also when
+    # rows carried over on another branch changed that content after it was drawn.
+    content = {}
+    for _, f in links_of:
+        content.setdefault(f[1], []).append("\t".join((f[3], f[4], f[5], f[6], f[7], f[2])))
     touched = {line.split("\t")[1] for line in added}
-    dropped = {f[1] for f in rows if f[0] == "check" and f[1] in touched}
+    dropped = {f[1] for f in rows if f[0] == "check" and f[1] not in voided
+               and (f[1] in touched or f[4] != digest(content.get(f[1], [])))}
     return added, count, dropped
 
 
@@ -1100,37 +1129,56 @@ def withdraw(args):
     print(f"{len(keys - taken)} verdict(s) withdrawn in validation/withdrawn/{tsn}.tsv")
 
 
+def unlisted(registry, own, deleted):
+    """({tsn: self reviews}, {tsn: {key: reason}} of deleted rows) not yet in the registry files."""
+    selfs, lost = {}, {}
+    for tsn, keys in self_reviews(registry, own).items():
+        listed = {(f[1], f[2], f[3]) for _, f in registry[tsn] if f[0] == "self"}
+        if set(keys) - listed:
+            selfs[tsn] = sorted(set(keys) - listed)
+    for (tsn, *key), where in deleted.items():
+        if not any(f[0] == "withdrawn" and (f[1], f[2], f[3]) == tuple(key) for _, f in registry.get(tsn, [])):
+            lost.setdefault(tsn, {})[tuple(key)] = f"row deleted from the registry by {where}"
+    return selfs, lost
+
+
+def live(registry):
+    """Add, in memory, what `authors` has not listed yet: a pull request merged while the
+    check was elsewhere must not count on main in the meantime."""
+    _, own, deleted, _ = history()
+    selfs, lost = unlisted(registry, own, deleted)
+    for tsn, keys in selfs.items():
+        registry.setdefault(tsn, []).extend((0, ["self", *k]) for k in keys)
+    for tsn, keys in lost.items():
+        registry.setdefault(tsn, []).extend((0, ["withdrawn", *k, today(), r]) for k, r in keys.items())
+
+
 def authors(args):
     """Write validation/self/ and the withdrawals of deleted rows. With --check, fail when
     this branch adds or deletes rows without them; older misses only warn, so that they
     never block an unrelated pull request."""
     registry, _ = load_registry()
     _, own, deleted, fresh = history()
-    found = self_reviews(registry, own)
-    lost = {}
-    for (tsn, *key), where in deleted.items():
-        if not any(f[0] == "withdrawn" and (f[1], f[2], f[3]) == tuple(key) for _, f in registry.get(tsn, [])):
-            lost.setdefault(tsn, {})[tuple(key)] = f"row deleted from the registry by {where}"
+    selfs, lost = unlisted(registry, own, deleted)
     blocking = sum(deleted[tsn, *k].startswith("branch ") for tsn, keys in lost.items() for k in keys)
     missing = sum(map(len, lost.values()))
     for tsn, keys in sorted(lost.items()):
         print(f"TS {dotted(tsn)}: {len(keys)} deleted verdict(s) without a `withdrawn` row")
         if not args.check:
             add_withdrawals(tsn, keys)
-    for tsn, keys in sorted(found.items()):
-        listed = {(f[1], f[2], f[3]) for _, f in registry[tsn] if f[0] == "self"}
-        new = [k for k in keys if k not in listed]
+    for tsn, new in sorted(selfs.items()):
         missing += len(new)
         blocking += sum((tsn, *k) in fresh for k in new)
-        print(f"TS {dotted(tsn)}: {len(keys)} verdict(s) on the reviewer's own code, {len(new)} not listed")
+        print(f"TS {dotted(tsn)}: {len(new)} verdict(s) on the reviewer's own code to list")
         if not args.check:
+            listed = {(f[1], f[2], f[3]) for _, f in registry[tsn] if f[0] == "self"}
             path = REGISTRY / "self" / f"{tsn}.tsv"
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("".join("self\t" + "\t".join(k) + "\n" for k in sorted(listed | set(keys))),
+            path.write_text("".join("self\t" + "\t".join(k) + "\n" for k in sorted(listed | set(new))),
                             encoding="utf-8")
     if args.check and missing - blocking:
-        print(f"::warning::{missing - blocking} verdict(s) already on main are not listed: "
-              "run `python3 -I tools/validation.py authors`")
+        print(f"::warning::{missing - blocking} verdict(s) already on main are not listed yet (they do not "
+              "count in the report): `python3 -I tools/validation.py authors` lists them")
     if args.check and blocking:
         sys.exit(f"{blocking} verdict(s) of this branch must not count (given by the branch that wrote the code, or "
                  "deleted instead of withdrawn): run `python3 -I tools/validation.py authors` and "

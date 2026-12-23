@@ -74,11 +74,19 @@ def sessionExpiresHeader (c : OriginatingConfig) (refresherUac : Bool) : List He
     | none => []
   else []
 
-/-- The Request-URI may carry a "cic" parameter naming a dialled carrier (RFC 4694). -/
+/-- The Request-URI may carry a "cic" parameter naming a dialled carrier (RFC 4694): a tel
+URI parameter, or in the userinfo of a "user=phone" SIP URI. -/
+@[req "REQ-24229-5.1.3.1-034"]
 def requestUri (c : OriginatingConfig) (target : String) : String :=
   match c.cic with
-  | some k => target ++ ";cic=" ++ k
+  | some k =>
+    match target.splitOn "@" with
+    | [user, host] => user ++ ";cic=" ++ k ++ "@" ++ host
+    | _ => target ++ ";cic=" ++ k
   | none => target
+
+#guard requestUri { cic := some "0110" } "sip:+15551234@home1.net;user=phone" ==
+  "sip:+15551234;cic=0110@home1.net;user=phone"
 
 /-- The initial INVITE request. -/
 @[req "REQ-24229-5.1.3.1-038"]
