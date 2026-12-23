@@ -2795,3 +2795,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-018	FiveGLean.TS24301.PdnTyp
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-021	FiveGLean.TS24301.PdnTypes.mayRequestOtherType	cb7474541c78f1aa	0497635f00d4dfec	e4383bb65f997923	the APN and the PDN type asked are not conditions
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-022	FiveGLean.TS24301.PdnTypes.mayRequestOtherType	7eba2af660a1417a	0497635f00d4dfec	e4383bb65f997923	the APN and the PDN type asked are not conditions
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2.2-024	FiveGLean.TS24301.PdnTypes.mayRequestOtherType	346f8e3be1d2af05	0497635f00d4dfec	e4383bb65f997923	the APN and the PDN type asked are not conditions
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-028	FiveGLean.TS24301.PdnTypes.secondRequest	cfaf48eec49086f9	28799c1851e0dddf	19f2e76896af8d37	⟨.ipv4, some 52⟩ => some .ipv6
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-029	FiveGLean.TS24301.PdnTypes.pdnAddress	c1b179617aa5d6c2	0d3d7db555f25d37	0bc8405f91af096f	some (if dhcp then 0 else address)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-030	FiveGLean.TS24301.PdnTypes.pdnAddress	e5ef193767deab58	0d3d7db555f25d37	0bc8405f91af096f	if dhcp then 0 else address
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-031	FiveGLean.TS24301.PdnTypes.pdnAddress	2c85a5d970aa314e	0d3d7db555f25d37	0bc8405f91af096f	if t = .ipv6 || t = .ipv4v6 then some iid
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2.2-032	FiveGLean.TS24301.PdnTypes.pdnAddress	dae95f3495d78373	0d3d7db555f25d37	0bc8405f91af096f	{ type := t
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.2A-001	FiveGLean.TS24301.PdnTypes.rohcPossible	5be4ccae70743112	e4f3b33b39a99b3e	f12eed8b4099240f	ueSupports && mmeSupports && cpOptimization
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.2A-002	FiveGLean.TS24301.PdnTypes.rohcPossible	c60ecca669931bca	e4f3b33b39a99b3e	f12eed8b4099240f	the ROHC profiles are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.12-001	FiveGLean.TS24301.PdnTypes.ethernetUsable	7be7fc8a2a05e43e	153c9c9162279763	ff320eff65e2b517	a permission to support, folded into a conjunction
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.12-002	FiveGLean.TS24301.PdnTypes.ethernetUsable	6535bae366e20ccc	153c9c9162279763	ff320eff65e2b517	a permission to support, folded into a conjunction
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.2-001	FiveGLean.TS24301.EsmPolicy.transactionRequest	54a2622ea9adbf67	d9f1b881fe26f78f	6b1b086971ae9093	nothing forces the request to have no EPS bearer identity
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.2-002	FiveGLean.TS24301.EsmPolicy.transactionRequest	d7a10f9b115455e7	d9f1b881fe26f78f	6b1b086971ae9093	the EPS bearer identity of the remote UE report is optional
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.2-003	FiveGLean.TS24301.EsmPolicy.transactionResponse	27d2f12962e117dc	9d973b46d23bbb6b	35fb3fa503d51dc7	⟨request.pti, if remoteReport then request.ebi else none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.2-004	FiveGLean.TS24301.EsmPolicy.transactionResponse	34d67a9f394701ec	9d973b46d23bbb6b	35fb3fa503d51dc7	if remoteReport then request.ebi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.2-005	FiveGLean.TS24301.EsmPolicy.transactionResponse	cc93035eff197677	9d973b46d23bbb6b	35fb3fa503d51dc7	⟨request.pti, if remoteReport then request.ebi else none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.2-006	FiveGLean.TS24301.EsmPolicy.bearerRequest	3ea9a6465141db63	bf84387e6111b4fd	3ef47a430a545e5b	.transaction p => ⟨some p, some ebi⟩
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.3.2-007	FiveGLean.TS24301.EsmPolicy.bearerRequest	c074696b4bd85e41	bf84387e6111b4fd	3ef47a430a545e5b	only introduces the list of the PTI settings
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.2-008	FiveGLean.TS24301.EsmPolicy.bearerRequest	45458e6ad8085dd4	bf84387e6111b4fd	3ef47a430a545e5b	.transaction p => ⟨some p, some ebi⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.2-009	FiveGLean.TS24301.EsmPolicy.bearerRequest_noPti	d507f8c65ff6db46	f16b6d4126f366d8	33d1fa2c693f26b7	(bearerRequest ebi .internal).pti = none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.2-010	FiveGLean.TS24301.EsmPolicy.bearerRequest_noPti	b80a76874721c065	f16b6d4126f366d8	33d1fa2c693f26b7	(bearerRequest ebi .controlPlaneData).pti = none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.2-011	FiveGLean.TS24301.EsmPolicy.bearerResponse	834380781f3f5a2d	9bf2adc9eeffed9b	eb6ce741c5918907	⟨none, received.ebi⟩
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.2-012	FiveGLean.TS24301.EsmPolicy.bearerResponse	94493bff5e58d998	9bf2adc9eeffed9b	eb6ce741c5918907	the data triggered request of the UE is modelled as a response to a received header
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.3-001	FiveGLean.TS24301.EsmPolicy.abortsOnTaiChange	3dfd182ef4b0d711	b25d73faea27c033	07148d7ea7b5af2f	the re-initiation after the tracking area update is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.4-001	FiveGLean.TS24301.EsmPolicy.retransmits	eab9d66b8ec8e977	5e5578697d4d9f0e	200e25ce2344f187	.intraMmeHandover inList => inList
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.4-002	FiveGLean.TS24301.EsmPolicy.retransmits	d85776b1a78ad2d1	5e5578697d4d9f0e	200e25ce2344f187	.handoverFailure | .mobilityFailure => s1Exists
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.4-003	FiveGLean.TS24301.EsmPolicy.retransmits	16d696e2c01cb0ca	5e5578697d4d9f0e	200e25ce2344f187	.interENodeBMobility changed => !changed

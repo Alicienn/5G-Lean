@@ -26,10 +26,14 @@ structure Header where
   ebi : Option Nat
   deriving DecidableEq, Repr
 
-/-- A transaction request from the UE or network; the relay's report carries a bearer. -/
-@[req "REQ-24301-6.3.2-001", req "REQ-24301-6.3.2-002"]
-def transactionRequest (pti : Nat) (remoteReportBearer : Option Nat) : Header :=
-  ⟨some pti, remoteReportBearer⟩
+/-- A transaction request: a valid PTI and no EPS bearer identity. -/
+@[req "REQ-24301-6.3.2-001"]
+def transactionRequest (pti : Nat) : Header := ⟨some pti, none⟩
+
+/-- The remote UE report of a ProSe UE-to-network relay: a valid PTI and a valid EPS bearer
+identity. -/
+@[req "REQ-24301-6.3.2-002"]
+def remoteReportRequest (pti ebi : Nat) : Header := ⟨some pti, some ebi⟩
 
 /-- The response to a transaction: the same PTI, no bearer, except the remote report response
 which echoes the relay's bearer. -/
@@ -46,7 +50,7 @@ inductive Trigger where
 
 /-- The network's bearer context request: a valid bearer identity, the PTI only when triggered
 by a transaction. -/
-@[req "REQ-24301-6.3.2-006", req "REQ-24301-6.3.2-007", req "REQ-24301-6.3.2-008"]
+@[req "REQ-24301-6.3.2-006", req "REQ-24301-6.3.2-008"]
 def bearerRequest (ebi : Nat) : Trigger → Header
   | .transaction p => ⟨some p, some ebi⟩
   | _ => ⟨none, some ebi⟩
@@ -57,15 +61,27 @@ theorem bearerRequest_noPti (ebi : Nat) :
     (bearerRequest ebi .internal).pti = none ∧ (bearerRequest ebi .controlPlaneData).pti = none :=
   ⟨rfl, rfl⟩
 
-/-- The UE's response, and its data triggered request: the bearer identity, no PTI. -/
-@[req "REQ-24301-6.3.2-011", req "REQ-24301-6.3.2-012"]
+/-- The UE's response: the bearer identity it received, no PTI. -/
+@[req "REQ-24301-6.3.2-011"]
 def bearerResponse (received : Header) : Header := ⟨none, received.ebi⟩
+
+/-- A request the UE initiates for the transport of user data via the control plane: a valid
+bearer identity and no PTI. -/
+@[req "REQ-24301-6.3.2-012"]
+def ueDataRequest (ebi : Nat) : Header := ⟨none, some ebi⟩
 
 /-! ## Abort and retransmission after mobility -/
 
-/-- A TAI change outside the TAI list aborts the ESM procedure, restarted after the update. -/
+/-- What the UE does with an ongoing ESM procedure on a TAI change. -/
+inductive EsmAbort where
+  | abortAndReinitiateAfterTau
+  deriving DecidableEq, Repr
+
+/-- A change to a TAI outside the TAI list aborts the procedure, which is initiated again after a
+successful tracking area update. -/
 @[req "REQ-24301-6.3.3-001"]
-def abortsOnTaiChange (taiChanged inList : Bool) : Bool := taiChanged && !inList
+def onTaiChange (taiChanged inList : Bool) : Option EsmAbort :=
+  if taiChanged && !inList then some .abortAndReinitiateAfterTau else none
 
 /-- Why the lower layers could not deliver the message. -/
 inductive Failure where

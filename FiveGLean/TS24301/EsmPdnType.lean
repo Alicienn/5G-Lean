@@ -232,14 +232,12 @@ def pdnAddress (t : PdnType) (address : Nat) (dhcp : Bool) (iid : Nat) : Address
 
 /-! ## Header compression -/
 
-/-- ROHC is possible with control plane optimization on IP connections, with the profiles of
-TS 36.323. -/
-@[req "REQ-24301-6.2A-001", req "REQ-24301-6.2A-002"]
+/-- ROHC is possible with control plane optimization on IP connections. -/
+@[req "REQ-24301-6.2A-001"]
 def rohcPossible (ueSupports mmeSupports cpOptimization : Bool) (t : PdnType) : Bool :=
   ueSupports && mmeSupports && cpOptimization && (t = .ipv4 || t = .ipv6 || t = .ipv4v6)
 
 /-- Ethernet PDN type support is optional on both sides. -/
-@[req "REQ-24301-6.3.12-001", req "REQ-24301-6.3.12-002"]
 def ethernetUsable (ue net : Bool) : Bool := ue && net
 
 end FiveGLean.TS24301.PdnTypes

@@ -263,3 +263,6 @@ procedure for some purpose, with no condition or effect that a declaration could
 9.9.4.27-001 only introduces the coding of the EBI bits.
 
 6.2.2-001 only introduces the list of the PDN type cases.
+
+6.2A-002 and 6.3.12-001 and -002 are permissions to support ROHC profiles and the Ethernet PDN
+type, with nothing to state. 6.3.2-007 only introduces the list of the PTI settings.
