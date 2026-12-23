@@ -47,8 +47,8 @@ structure Provided where
 /-- The AMF's choice of what it provides (its own values `own`), if the UE is
 registered via a satellite NG-RAN cell and the AMF chooses to provide them. -/
 @[req "REQ-24501-5.3.26-002"]
-def amfProvides (satellite choose : Bool) (own : Provided) : Provided :=
-  if satellite && choose then own else {}
+def amfProvides (satellite discontinuousCoverage choose : Bool) (own : Provided) : Provided :=
+  if satellite && discontinuousCoverage && choose then own else {}
 
 /-- The unavailability period duration the AMF determines: the one provided by the UE
 if the AMF considers it ("may") and it is available, otherwise its own value. -/
@@ -77,14 +77,12 @@ structure Timers where
 discontinuous coverage maximum time offset, the unavailability duration and its start
 (`derived`, when the AMF makes use of that option); otherwise the usual values
 (`usual`). -/
-@[req "REQ-24501-5.3.26-006"]
 def amfTimers (use : Bool) (derived usual : Timers) : Timers := if use then derived else usual
 
 /-- The AMF sets the mobile reachable timer (and likewise the implicit de-registration
 timer) based on the unavailability duration and start, longer than the unavailability
 period (NOTE 3): the remaining time until the end of the period, plus one, but not less
 than the usual value. -/
-@[req "REQ-24501-5.3.26-007"]
 def mobileReachable (usual now start : Nat) (duration : Option Nat) : Nat :=
   match duration with
   | some d => Nat.max usual (start + d - now + 1)
@@ -112,14 +110,12 @@ structure UeDc where
 /-- Back in satellite coverage of a TA in the registration area, the UE starts the
 timer with a random value up to the stored offset and enters
 5GMM-REGISTERED.ATTEMPTING-REGISTRATION-UPDATE. -/
-@[req "REQ-24501-5.3.26-009"]
 def UeDc.onReturn (stored : Option Nat) (rand : Nat) (u : UeDc) : UeDc :=
   match stored with
   | some s => { state := .registered .attemptingRegistrationUpdate, timer := some (rand % (s + 1)) }
   | none => u
 
 /-- No NAS signalling is initiated while the timer is running. -/
-@[req "REQ-24501-5.3.26-009"]
 def UeDc.maySignal (u : UeDc) : Bool := u.timer.isNone
 
 /-- The events that stop the timer and make the UE initiate NAS signalling. -/
@@ -136,7 +132,6 @@ inductive StopEvent where
   deriving DecidableEq, Repr
 
 /-- The UE stops the timer on any of the events. -/
-@[req "REQ-24501-5.3.26-010"]
 def UeDc.onEvent (_ : StopEvent) (u : UeDc) : UeDc := { u with timer := none }
 
 /-- The AMF's Unavailability configuration IE: `some true` is EUPR "UE needs to report
@@ -217,7 +212,7 @@ def activate (viaRegistration : Bool) (s : Un) : Un :=
 /-- The registration procedure that activates the unavailability period has completed.
 Without a start of the period the UE enters 5GMM-REGISTERED.NO-CELL-AVAILABLE and may
 deactivate the AS layer; with a start it waits until the period is activated. -/
-@[req "REQ-24501-5.3.26-015" "REQ-24501-5.3.26-016"]
+@[req "REQ-24501-5.3.26-015"]
 def onRegistrationDone (cfg : Config) (providedStart : Bool) (s : Un) : Un :=
   if providedStart then { s with phase := .startPending }
   else

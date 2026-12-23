@@ -23,7 +23,7 @@ ignored. Timers count ms.
 Theorems: `slLbt_trigger_iff` (a failure is triggered exactly when the counter reaches the maximum),
 `slLbt_detection_started`, `slLbt_detect_expiry_resets`, `slLbt_reconfig_resets`,
 `slLbt_reconfigRecovery_cancels`, `slLbt_recovery_expiry_cancels`, `slLbt_pdu_cancels` and
-`slLbt_rlf_needs_all` (the unicast RLF indication needs a triggered failure in every RB set).
+`slLbt_rlf_iff` (when the unicast RLF indication is given).
 -/
 
 namespace FiveGLean.TS38321
@@ -111,7 +111,6 @@ def slAnyTriggered (s : SlLbtState) : Bool := (List.finRange 8).any s.triggered
 /-- Evaluation of SL LBT failure recovery (clause 5.31.2): if a failure is triggered and
 uncancelled and the MAC CE has not yet been generated, start `sl-LBT-RecoveryTimer` if not
 running, then generate the MAC CE if UL-SCH resources accommodate it or trigger an SR otherwise. -/
-@[req "REQ-38321-5.31.2-009"]
 def slLbtEvaluate (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) (acc : Bool) :
     SlLbtState × List (TimerCmd SlLbtTimer) × List SlLbtOutput :=
   if slAnyTriggered s && !s.ceGenerated then
@@ -121,6 +120,9 @@ def slLbtEvaluate (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) (ac
     else (s, start, [.triggerSr])
   else (s, [], [])
 
+/-- Sidelink LBT failure detection and recovery of an activated SL BWP. A failure of the last
+RB set not yet triggered also indicates the RLF for all unicast destinations. -/
+@[req "REQ-38321-5.31.2-006"]
 def slLbtHandle (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) :
     TEvent SlLbtInput SlLbtTimer → SlLbtState × List (TimerCmd SlLbtTimer) × List SlLbtOutput
   | .input (.lbtFailure r) =>
@@ -157,7 +159,6 @@ def slLbtHandleOpt (cfg : Option SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbt
   | some c => slLbtHandle c ctx s e
 
 /-- The Sidelink consistent LBT failure detection and recovery of an activated SL BWP. -/
-@[req "REQ-38321-5.31.2-002"]
 def SlLbtMachine (c : SlLbtConfig) : TimedMachine SlLbtState SlLbtInput SlLbtOutput SlLbtTimer where
   init := {}
   handle := slLbtHandle c
@@ -270,23 +271,22 @@ theorem slLbt_evaluate_triggers_sr (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s 
     SlLbtOutput.triggerSr ∈ (slLbtEvaluate c ctx s false).2.2 := by
   simp [slLbtEvaluate, ht, hg]
 
-/-- The RLF indication for unicast is only given when the failure is triggered in all RB sets. -/
-@[req "REQ-38321-5.31.2-006"]
-theorem slLbt_rlf_needs_all (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) (r : SlRbSet)
-    (h : SlLbtOutput.rlfUnicast ∈ (slLbtHandle c ctx s (.input (.lbtFailure r))).2.2) :
-    slAllFailed c (slLbtHandle c ctx s (.input (.lbtFailure r))).1 = true := by
+/-- An LBT failure indication leads to the RLF indication for unicast exactly when it triggers
+the failure of its RB set and the failure is then triggered in all the RB sets. -/
+theorem slLbt_rlf_iff (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) (r : SlRbSet) :
+    SlLbtOutput.rlfUnicast ∈ (slLbtHandle c ctx s (.input (.lbtFailure r))).2.2 ↔
+      r.val < c.nRb ∧ c.instanceMaxCount ≤ s.counter r + 1 ∧
+        slAllFailed c (slLbtHandle c ctx s (.input (.lbtFailure r))).1 = true := by
   by_cases h1 : r.val < c.nRb
   · by_cases h2 : c.instanceMaxCount ≤ s.counter r + 1
-    · simp [slLbtHandle, h1, h2] at h ⊢
-      exact h
-    · simp [slLbtHandle, h1, h2] at h
-  · simp [slLbtHandle, h1] at h
+    · simp [slLbtHandle, h1, h2]
+    · simp [slLbtHandle, h1, h2]
+  · simp [slLbtHandle, h1]
 
 /-- The SL LBT procedure of the lower layers: unless otherwise specified, the actions of the
 specification are performed regardless of whether an SL LBT failure indication is received
 (`some true`, whatever `failureIndicated` is); where it is otherwise specified, this rule says
 nothing (`none`). -/
-@[req "REQ-38321-5.31.1-001"]
 def slLbtIgnoresFailure (otherwiseSpecified : Bool) (_failureIndicated : Bool) : Option Bool :=
   if otherwiseSpecified then none else some true
 

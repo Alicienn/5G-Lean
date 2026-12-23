@@ -48,8 +48,8 @@ inductive RachlessHoAction where
 
 /-- The actions of the MAC entity when `rach-LessHO` is configured. A `tci-StateID` takes
 precedence over an `ssb-Index`. -/
-@[req "REQ-38321-5.33-001" "REQ-38321-5.33-002" "REQ-38321-5.33-003" "REQ-38321-5.33-004"
-  "REQ-38321-5.33-005" "REQ-38321-5.33-006" "REQ-38321-5.33-007"]
+@[req "REQ-38321-5.33-002" "REQ-38321-5.33-003" "REQ-38321-5.33-004" "REQ-38321-5.33-005"
+  "REQ-38321-5.33-006" "REQ-38321-5.33-007"]
 def rachlessHo (c : RachlessHoConfig) : List RachlessHoAction :=
   if c.cgRrcConfigured then [.selectConfiguredGrant, .firstPuschInCgOccasion, .monitorPdcchCg]
   else
