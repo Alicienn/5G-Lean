@@ -787,3 +787,28 @@ link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-016	FiveGLean.TS33501.sn_prot
 link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.4-007	FiveGLean.TS33501.sn_protects_from_access	badcc1b3163953b2	8e20360d570d5907	fd71e9c9d957de1b	snProtectionActive a r c = true
 link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.2.4.4-012	FiveGLean.TS33501.single_value_unique	72ae7ad29dca920e	2b1e8f86f44d4cc4	9a1f62577e19aeaf	states properties of the single value, not that the MN may configure one beside pre-configured lists
 link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.2.4.4-013	FiveGLean.TS33501.single_value_unique	99bcf2f1820ac96f	2b1e8f86f44d4cc4	9a1f62577e19aeaf	states only the list taken immediately afterwards, not any future list
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.4.1-002	FiveGLean.TS33501.ueSelectsCandidate	54734b8a3c906c95	ec44b76d18da30d6	106b19aef7da4d83	candidates.find? better
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-002	FiveGLean.TS33501.udmAvPrime	9ee902953ce2e6be	262eadec9c546139	62ff5c10352075b7	let (c, i) := ckIkPrime ck ik snn (sqnXorAk autn)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-010	FiveGLean.TS33501.seafEapSession	e4298dca11c7df0b	8ed95f582f13aa83	4533f086ac59562f	{ ngKsi, abba := abbaInitial }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-027	FiveGLean.TS33501.seafEapSession	e4298dca11c7df0b	8ed95f582f13aa83	4533f086ac59562f	{ ngKsi, abba := abbaInitial }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-005	FiveGLean.TS33501.ausfEapStart	2107a3960f9a2ba6	e5301adad59cda63	5ce3149d5485124b	.eapChallenge (challenge av)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-018	FiveGLean.TS33501.seafForwardUplink	21c8208f04f9fb52	624319c28af3402c	105a100cd79aff5b	{ eap := m.eap }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-022	FiveGLean.TS33501.seaf_notifications_transparent	6f8585b44aadd67f	f06c675cdb9b3b8e	bf880facfbe31b93	(seafForwardUplink ⟨response⟩).eap = response
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-025	FiveGLean.TS33501.seaf_success_to_ue	778d6fd9046fcc39	cfcc513fef1f333d	fa39cb9cf4bdd5eb	some { ngKsi := s.ngKsi, abba := s.abba, eap := p }
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-026	FiveGLean.TS33501.seaf_success_to_ue	eaa25c192cb446b4	cfcc513fef1f333d	fa39cb9cf4bdd5eb	some { ngKsi := s.ngKsi, abba := s.abba, eap := p }
+link	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.1.3.1-028	FiveGLean.TS33501.eapAnchorKey	ad44ceb88d3a2f82	7de803438801a42b	90b0f7c2a9d8d46f	a projection of the response: nothing states that the SEAF uses the key as anchor key
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-007	FiveGLean.TS33501.uePeer	d0a114d22325de4b	bd92a68aca6600ed	fcb3b13a5120199b	match usim rand autn with
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-015	FiveGLean.TS33501.uePeer	0833624e8fcf2529	bd92a68aca6600ed	fcb3b13a5120199b	let (c, i) := ckIkPrime ck ik snn (sqnXorAk autn)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-019	FiveGLean.TS33501.ausfEapVerify	d32df1e7c910f95b	6f2a88fd7a51b7f7	32c0e0a1925dbbcb	if res == av.xres then
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-024	FiveGLean.TS33501.ausfEapVerify	b101961758541654	6f2a88fd7a51b7f7	32c0e0a1925dbbcb	(if fromSuci then some supi else none)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.2.2.1-005	FiveGLean.TS33501.ausfEapVerify	365f946154a77d4e	6f2a88fd7a51b7f7	32c0e0a1925dbbcb	k.kausf av.ck' av.ik'
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.2.2.1-010	FiveGLean.TS33501.ausfEapVerify	eaa5fb0147055f96	6f2a88fd7a51b7f7	32c0e0a1925dbbcb	kseaf (k.kausf av.ck' av.ik') snn
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-023	FiveGLean.TS33501.eap_success_reaches_ue	67942c6634c6f8a7	8e505a93138a85b6	c38fc456f7ec8083	seafOnNausfResponse s (ausfEapRespond k av snn supi b p av.xres)
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.2.0-004	FiveGLean.TS33501.udmResponseAka	7c241e2a719c400f	572c6ff5332fd1c7	b8514519473137a3	{ av := he, method := .fiveGAka
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.2.0-005	FiveGLean.TS33501.udmResponseAka	682009a33904d325	572c6ff5332fd1c7	b8514519473137a3	akma := akmaSubscription
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.2.2.1-004	FiveGLean.TS33501.udmResponseAka	b8a052d244467036	572c6ff5332fd1c7	b8514519473137a3	{ av := he, method := .fiveGAka
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-003	FiveGLean.TS33501.udmResponseEap	f153e642a8916984	47ff030e96e18bed	4ff8d6ba00bfd3ef	{ av, method := .eapAkaPrime
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-004	FiveGLean.TS33501.udmResponseEap	682009a33904d325	47ff030e96e18bed	4ff8d6ba00bfd3ef	akma := akmaSubscription
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.2.2.1-004	FiveGLean.TS33501.udmResponseEap	b8a052d244467036	47ff030e96e18bed	4ff8d6ba00bfd3ef	{ av, method := .eapAkaPrime
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.2.0-012	FiveGLean.TS33501.seafAkaRequest	e4298dca11c7df0b	f093ae25189481e5	019c090da7420c13	abba := seafAbba
+link	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.1-016	FiveGLean.TS33501.usim_rejection_fails	bd06c973a36eda46	609b28804004c022	3850928b590a6cd3	uePeer k usim rand autn snn = .error .macFailure
