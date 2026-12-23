@@ -53,6 +53,13 @@ inductive TerminationCause where
   | pduSessionTermination
   | allSdfDeactivation
   | psToCsHo
+  | insufficientServerResources
+  | insufficientQosFlowResources
+  | sponsoredDataDisallowed
+  | requestQosNotSupportedInPlmn
+  | ueAddrRelease
+  | smfFailure
+  | reflectiveQosNotSupported
   deriving DecidableEq, Repr
 
 /-- The termination request goes to the `terminate` segment of the notification URI. -/

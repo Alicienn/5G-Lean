@@ -170,7 +170,28 @@ structure GroupQosRequest where
   qos : String
   monitoring : List String := []
   traffic : Option Nat := none
+  /-- Temporal invalidity condition (start time, end time): no user payload is
+  expected then. -/
+  invalidity : Option (Nat × Nat) := none
+  /-- Events the AF subscribes to (clause 6.1.3.18). -/
+  events : List String := []
   deriving DecidableEq, Repr
+
+/-- Besides DNN, S-NSSAI, target and flows the request may carry traffic
+characteristics, QoS parameters, QoS parameters to monitor, a temporal invalidity
+condition and event subscriptions. -/
+@[req "REQ-23503-6.1.3.28-007" "REQ-23503-6.1.3.28-008" "REQ-23503-6.1.3.28-009"
+  "REQ-23503-6.1.3.28-011"]
+def GroupQosRequest.full (dnn : String) (snssai : Nat) (target : Target) (flows : List String)
+    (qos : String) (monitoring : List String) (traffic : Option Nat)
+    (events : List String) : GroupQosRequest :=
+  { dnn, snssai, target, flows, qos, monitoring, traffic, events }
+
+/-- Whether no user payload is expected at time `t`, from the invalidity condition
+(start included, end excluded). -/
+@[req "REQ-23503-6.1.3.28-010"]
+def GroupQosRequest.noPayloadAt (r : GroupQosRequest) (t : Nat) : Bool :=
+  r.invalidity.any fun (s, e) => decide (s ≤ t) && decide (t < e)
 
 /-- The members a request applies to. -/
 def members (groups : String → List String) (r : GroupQosRequest) : List String :=
