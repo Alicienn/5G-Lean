@@ -33,6 +33,19 @@ Rules:
 
 None yet.
 
+### AMB-2422901: authentication timer shorter than its stated worst case
+
+- **TS / clause**: TS 24.229, clause 7.8, table 7.8.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: "reg-await-auth" and "request-await-auth" are set to 4 minutes (240 s), while the same table says the authentication procedure may take in the worst case 2 times Timer F, with Timer F at 128 s, that is 256 s (REQ-24229-7.8-002).
+- **Interpretation chosen**: the recommended 4 minutes are kept and the gap is proved (`awaitAuth_shorter_than_worst_case`).
+- **Alternatives**: read the timer as at least 2 times Timer F.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24229.awaitAuthMs`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2950301: TS 29.503 authentication method of an N5GC device
 
 - **TS / clause**: TS 29.503, clause 5.4.2.1
@@ -54,6 +67,50 @@ None yet.
 - **Alternatives**: 403, as in the procedure.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29503.Ee.check`, `FiveGLean.TS29503.Ee.eventUnsupported`
+
+### AMB-2950303: TS 29.503 answer to a modification by an AMF that is not registered
+
+- **TS / clause**: TS 29.503, clauses 5.3.2.4.2, 5.3.2.6.2, 5.3.2.6.3 and Table 6.2.3.2.3.2-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: Clauses 5.3.2.6.2 and 5.3.2.6.3 answer "422 Unprocessable Entity" when the requesting AMF is not the registered one. The response table of the same PATCH lists "403 Forbidden" with `INVALID_GUAMI` ("it is not the registered AMF"), clause 5.3.2.4.2 also answers 403, and keeps 422 for semantic errors only.
+- **Interpretation chosen**: 403 `INVALID_GUAMI`, as in the response table and Table 6.2.7.3-1.
+- **Alternatives**: 422, as in clauses 5.3.2.6.2 and 5.3.2.6.3.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Uecm.registeredAmf`, `FiveGLean.TS29503.Uecm.patchAmf`
+
+### AMB-2950304: TS 29.503 deregistration reason not determined by the text
+
+- **TS / clause**: TS 29.503, clauses 5.3.2.3.2 and 6.2.6.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: No `deregReason` is named for the deregistration caused by a change of the CAG subscription, and no precedence is given when a UDR notification carries both `reRegistrationRequired` and `adminDeregSubWithdrawn`.
+- **Interpretation chosen**: The reason of the CAG case is a parameter of the model (operator choice); the withdrawal of the subscription wins over re-registration.
+- **Alternatives**: `REREGISTRATION_REQUIRED` for the CAG case; re-registration first.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Uecm.cagDeregister`, `FiveGLean.TS29503.Uecm.udrReason`
+
+### AMB-2950305: TS 29.503 cause of a refused registration or guarded deletion
+
+- **TS / clause**: TS 29.503, clauses 5.3.2.2 and 6.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The response tables list application errors without saying which refusal condition gives which one (access barring, CAG, core network restriction, SMS barring at registration), and give no status for a deletion rejected by the `smf-set-id`, `smf-instance-id` or `smsf-set-id` guard.
+- **Interpretation chosen**: `ACCESS_NOT_ALLOWED` for barring, CAG and core network restriction; roaming, SNPN and DNN have their own causes; a rejected guard is 422 `UNPROCESSABLE_REQUEST`.
+- **Alternatives**: `UNKNOWN_5GS_SUBSCRIPTION` or `RAT_NOT_ALLOWED`; 403 or 404 for the guard.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Uecm.amfRefusal`, `FiveGLean.TS29503.Uecm.smfRefusal`, `FiveGLean.TS29503.Uecm.smsfRefusal`, `FiveGLean.TS29503.Uecm.deregisterSmf`, `FiveGLean.TS29503.Uecm.deleteSmsf`
+
+### AMB-2950306: TS 29.503 replacement of an authentication event
+
+- **TS / clause**: TS 29.503, clauses 5.4.2.3.2 and 5.4.2.3.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: There is only one `AuthEvent` per UE and serving network, but the `PUT` that removes a result replaces the whole resource and nothing forbids another `servingNetworkName` in the replacement.
+- **Interpretation chosen**: The replacement keeps the serving network and asks for the removal, else 400 `MANDATORY_IE_INCORRECT`.
+- **Alternatives**: Accept it and merge or drop the other event of that serving network.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Ueau.remove`
 
 ### AMB-2952201: TS 29.522 label of the A-TID in the AKMA Key Identifier
 
@@ -6642,6 +6699,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: value 19 from the cause table.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.PathSwitch.uuUnavailableCode`
+
+## AMB-2455406
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.3.3 (requirement REQ-24554-8.2.15.3-557)
+- **Issue**: The intermediate relay continues "if the hop count parameter ... is smaller than the hop limit parameter in the message, or is smaller than the maximum number of allowed hops", which read literally lets a solicitation that reached its own hop limit continue while it is below the configured maximum.
+- **Interpretation chosen**: The hop limit of the message applies when present, the configured maximum otherwise.
+- **Alternatives**: The literal disjunction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.hopsLeft`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -6819,6 +6885,84 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none
 - **CR reference**: none
 - **Affected Lean declarations**: none
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
+### AMB-2957301: letter case of the N32 identifiers
+
+- **TS / clause**: TS 29.573, clauses 6.1.5.2.2 to 6.1.5.2.5 and Annex A.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the sentences say that each character is "0" to "9" or "A" to "F"; the OpenAPI pattern `^[A-Fa-f0-9]{16}$` also accepts "a" to "f".
+- **Interpretation chosen**: encode in upper case, accept both cases on reception.
+- **Alternatives**: reject lower case.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29573.encodeId64`, `decodeId64`
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
+### AMB-2957302: space in the messageId pattern
+
+- **TS / clause**: TS 29.573, clause 6.2.5.2.9
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the pattern is printed `^[a-fA-F0-9]{1, 16}$`; with the space the quantifier is not a valid ECMA-262 quantifier.
+- **Interpretation chosen**: read it as `{1,16}`.
+- **Alternatives**: apply the pattern literally, which matches no identifier.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29573.isMessageId`
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
+### AMB-2957303: which N32 handshake identifier correlates an N32-f connection
+
+- **TS / clause**: TS 29.573, clauses 5.3.3.2.1, 5.2.2 and 6.1.5.2.2 to 6.1.5.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: clause 5.3.3.2.1 matches the header of the incoming message with the "received" identifier; clause 5.2.2 makes the peer send the identifier it received, that is the one this SEPP sent. The two identifiers may differ (clause 6.1.5.2.3). See finding F29573-01.
+- **Interpretation chosen**: match the identifier this SEPP sent.
+- **Alternatives**: match the identifier received from the peer, which fails whenever the two differ.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29573.correlate`, `literal_reading_fails`
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
+### AMB-2957304: wrong table references and attribute name
+
+- **TS / clause**: TS 29.573, clauses 6.1.4.2.2, 6.1.4.4.1, 6.2.4.2.1 and 6.1.5.2.11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: clause 6.1.4.2.2 cites tables 6.2.4.2.2-1 and -2 instead of 6.1.4.2.2; clause 6.1.4.4.1 cites table 6.1.4.3.1-1 and clause 6.2.4.2.1 table 6.1.4.2.1-1; clause 6.1.5.2.11 writes "n32ErrorType" for the attribute `n32fErrorType`.
+- **Interpretation chosen**: use the table of the clause and the attribute `n32fErrorType`.
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29573.N32Operation.bodies`, `uriVariables`
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
+### AMB-2957305: comparison of FQDNs in the collision rule
+
+- **TS / clause**: TS 29.573, clauses 5.2.2 and 5.2.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: the SEPP whose FQDN "lexicographically precedes" rejects the incoming request; the text does not say whether the comparison ignores letter case, although FQDNs do.
+- **Interpretation chosen**: compare the strings as received.
+- **Alternatives**: compare in lower case; two SEPPs that choose differently could both reject or both continue when their FQDNs differ only by case.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29573.rejectsIncoming`
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
+### AMB-2957306: INDIRECT_NETWORK_SHARING is not an N32 purpose
+
+- **TS / clause**: TS 29.573, clause 6.1.5.3.9 (with TS 29.500 clause 5.2.3.3.11)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: TS 29.500 lists `INDIRECT_NETWORK_SHARING` among the values of `3gpp-Sbi-Interplmn-Purpose` and says that the values of Table 6.1.5.3.9-1 of TS 29.573 are used; that table does not define it. See finding F29573-02.
+- **Interpretation chosen**: only the values of the table can be negotiated.
+- **Alternatives**: treat the TS 29.500 value as negotiable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29573.definedPurposes`, `indirectSharing_refused`
 - **Status**: open
 - **Decided by**: thread author, 2026-12-22.
 
@@ -7210,6 +7354,24 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS23122.updateTimer`, `onNewActivity`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-2327301: TS 23.273 gives no precedence between the entries of an LCS privacy profile
+
+- **TS / clause**: TS 23.273, clauses 5.4.2.2.3 and 7.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: the Call/Session unrelated Class holds options per identified LCS client or AF,
+  per LCS client group, per service type and for unidentified clients. No sentence says which
+  entry applies when several match, for instance a client listed by itself and through a group
+  with a different option.
+- **Interpretation chosen**: the most specific entry applies: the client itself, then its
+  group, then the service type, then the default for unidentified clients.
+- **Alternatives**: the most restrictive of the matching options.
+- **CR reference**: none.
+- **Affected Lean declarations**: FiveGLean.TS23273.Privacy.Profile.entryFor,
+  FiveGLean.TS23273.Privacy.authorize.
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
 
 ### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
 
