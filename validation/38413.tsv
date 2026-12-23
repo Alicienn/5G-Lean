@@ -128,3 +128,490 @@ link	38413-ceec2fbe-9e84d7	ok	REQ-38413-10.3.4.1-002	FiveGLean.TS38413.procCodeV
 link	38413-ceec2fbe-9e84d7	ok	REQ-38413-10.3.4.1-003	FiveGLean.TS38413.procCodeVerdict	c8580bfacf6a8feb	5b771c5d3aa01cd2	6280d8c9edb41b23	RanAp.Crit.procCodeVerdict
 link	38413-ceec2fbe-9e84d7	ok	REQ-38413-10.3.4.1-004	FiveGLean.TS38413.procCodeVerdict	53378cf475a1110e	5b771c5d3aa01cd2	6280d8c9edb41b23	RanAp.Crit.procCodeVerdict
 link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.11.1.2-009	FiveGLean.TS38413.Misc.mdtWellFormed	e4cdc7e992f23504	fb521d4c31f24f63	5eba801fe426a713	if cfg.isGnb then c.nr.isSome else c.eutraPresent
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-063	FiveGLean.TS38413.PduSession.NoFlowReport	6a945305b3c0b0ab	8b55b1fafb98ab8a	7aa1491c63179107	only a type with two readings: it carries no rule about reporting
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-065	FiveGLean.TS38413.PduSession.NoFlowReport	d8693d4e5625cf51	8b55b1fafb98ab8a	7aa1491c63179107	only a type with two readings: it carries no rule about reporting
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.4-004	FiveGLean.TS38413.PduSession.NoFlowReport	de86febf982c8b8a	8b55b1fafb98ab8a	7aa1491c63179107	only a type with two readings: it carries no rule about reporting
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-049	FiveGLean.TS38413.PduSession.NoFlowReport	d78a32d9a73e3658	8b55b1fafb98ab8a	7aa1491c63179107	only a type with two readings: it carries no rule about reporting
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.4-003	FiveGLean.TS38413.PduSession.NoFlowReport	e6f2043d59229c99	8b55b1fafb98ab8a	7aa1491c63179107	only a type with two readings: it carries no rule about reporting
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.4-004	FiveGLean.TS38413.PduSession.NoFlowReport	9c2b4e64398b40a9	8b55b1fafb98ab8a	7aa1491c63179107	only a type with two readings: it carries no rule about reporting
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-032	FiveGLean.TS38413.PduSession.flowFault	f2f58b673ef0c7d6	445f4aa1bdc6f9fe	8c364206d9812647	flowFault does not look at the alternative parameter sets
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-065	FiveGLean.TS38413.PduSession.flowFault	d8693d4e5625cf51	445f4aa1bdc6f9fe	8c364206d9812647	reports a cause but does not initiate the fallback
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.4-004	FiveGLean.TS38413.PduSession.flowFault	de86febf982c8b8a	445f4aa1bdc6f9fe	8c364206d9812647	if f.gbr && !f.gbrInfo then some cfg.causes.invalidQos
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-014	FiveGLean.TS38413.PduSession.flowFault	696af606b6476432	445f4aa1bdc6f9fe	8c364206d9812647	flowFault does not look at the alternative parameter sets
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-060	FiveGLean.TS38413.PduSession.flowFault	237cf6019f1b3189	445f4aa1bdc6f9fe	8c364206d9812647	reports a cause but does not initiate the fallback
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-003	FiveGLean.TS38413.PduSession.flowFault	e6f2043d59229c99	445f4aa1bdc6f9fe	8c364206d9812647	if f.gbr && !f.gbrInfo then some cfg.causes.invalidQos
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-004	FiveGLean.TS38413.PduSession.flowFault	9c2b4e64398b40a9	445f4aa1bdc6f9fe	8c364206d9812647	else if f.delayCritical && !f.mdbvDyn then some cfg.causes.invalidQos
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-032	FiveGLean.TS38413.PduSession.usesDynamicMdbv	f2f58b673ef0c7d6	9cc232654901ab76	418c8039c1d868d7	f.delayCritical && !f.mdbvAlt && f.mdbvDyn
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-014	FiveGLean.TS38413.PduSession.usesDynamicMdbv	696af606b6476432	9cc232654901ab76	418c8039c1d868d7	f.delayCritical && !f.mdbvAlt && f.mdbvDyn
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-021	FiveGLean.TS38413.PduSession.precheckSetup	537329eae1480e7d	6eeedceecc8f6a14	52fd595ae5bb400f	only refuses what the node cannot do, nothing says protection is performed
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-022	FiveGLean.TS38413.PduSession.precheckSetup	e34ba767e35be82c	6eeedceecc8f6a14	52fd595ae5bb400f	if s.integrity == .required && !cfg.canIntegrity then .rejected cfg.causes.upIntegrity
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-023	FiveGLean.TS38413.PduSession.precheckSetup	712e08d8ce279539	6eeedceecc8f6a14	52fd595ae5bb400f	nothing about an ng-eNB
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-026	FiveGLean.TS38413.PduSession.precheckSetup	58a8b7af77e26698	6eeedceecc8f6a14	52fd595ae5bb400f	nothing about the not needed value
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-027	FiveGLean.TS38413.PduSession.precheckSetup	b7c1d85685646cc4	6eeedceecc8f6a14	52fd595ae5bb400f	nothing about the not needed value
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-028	FiveGLean.TS38413.PduSession.precheckSetup	5e5c4e6587f7307e	6eeedceecc8f6a14	52fd595ae5bb400f	only refuses a request without the bit rate, nothing is stored or used
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-062	FiveGLean.TS38413.PduSession.precheckSetup	1e41b1e814fa3d85	6eeedceecc8f6a14	52fd595ae5bb400f	let bad := t.flows.filterMap fun f => (flowFault cfg f).map (f.qfi, ·)
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-063	FiveGLean.TS38413.PduSession.precheckSetup	6a945305b3c0b0ab	6eeedceecc8f6a14	52fd595ae5bb400f	no Unsuccessful Transfer is built here
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-065	FiveGLean.TS38413.PduSession.precheckSetup	d8693d4e5625cf51	6eeedceecc8f6a14	52fd595ae5bb400f	refuses the session but does not initiate the fallback
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.4-001	FiveGLean.TS38413.PduSession.precheckSetup	5d38146b07abe5f0	6eeedceecc8f6a14	52fd595ae5bb400f	if dups.contains it.id then .rejected cfg.causes.duplicateId
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.4-002	FiveGLean.TS38413.PduSession.precheckSetup	bc02517f6840c41c	6eeedceecc8f6a14	52fd595ae5bb400f	else if active.contains it.id then .rejected cfg.causes.activeId
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.4-003	FiveGLean.TS38413.PduSession.precheckSetup	25baf6b79875c8fe	6eeedceecc8f6a14	52fd595ae5bb400f	if !t.aggMbr && t.flows.any (fun f => !f.gbr) then .rejected cfg.causes.invalidQos
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.4-004	FiveGLean.TS38413.PduSession.precheckSetup	de86febf982c8b8a	6eeedceecc8f6a14	52fd595ae5bb400f	let bad := t.flows.filterMap fun f => (flowFault cfg f).map (f.qfi, ·)
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-030	FiveGLean.TS38413.PduSession.SetupOk	8e044dbf2208e938	9fa19b855c37f521	b7ece2de7e0665a3	a structure of the environment answer: nothing about alternative parameter sets being accepted
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-013	FiveGLean.TS38413.PduSession.setupRespIes	30a9a27bc76260cc	65a95fc0dc574359	b76fe3908ba03a47	response IE selection says nothing about redundant transmission
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-018	FiveGLean.TS38413.PduSession.setupRespIes	b6aed37c10c252d8	65a95fc0dc574359	b76fe3908ba03a47	onlyIf (fl .burstArrival) RespIe.anPdbUplink
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-019	FiveGLean.TS38413.PduSession.setupRespIes	1dae600f3a70f5d9	65a95fc0dc574359	b76fe3908ba03a47	the RAN Feedback Type and node support are not considered
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-024	FiveGLean.TS38413.PduSession.setupRespIes	ae0eb13b9f2a6c63	65a95fc0dc574359	b76fe3908ba03a47	(if s.integrity == .preferred then
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-031	FiveGLean.TS38413.PduSession.setupRespIes	950a3fb8a959f8c1	65a95fc0dc574359	b76fe3908ba03a47	the current parameter set index is only kept if the environment offers it, never required
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-038	FiveGLean.TS38413.PduSession.setupRespIes	849a5d4a335d2926	65a95fc0dc574359	b76fe3908ba03a47	only allows a status IE, the request is not used for the flow
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-039	FiveGLean.TS38413.PduSession.setupRespIes	b1b0028ea786c7cb	65a95fc0dc574359	b76fe3908ba03a47	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-056	FiveGLean.TS38413.PduSession.setupRespIes	f41d78c523ca091b	65a95fc0dc574359	b76fe3908ba03a47	fulfilment by a secondary node is not represented and the IE is never required
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-066	FiveGLean.TS38413.PduSession.setupRespIes	110f7e2f01b77c62	65a95fc0dc574359	b76fe3908ba03a47	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-071	FiveGLean.TS38413.PduSession.setupRespIes	dc46861f6208ec7d	65a95fc0dc574359	b76fe3908ba03a47	(if t.ies.contains .dlTlContainer && cfg.supports .dlTlContainer then
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-072	FiveGLean.TS38413.PduSession.setupRespIes	a8833e5f02982d27	65a95fc0dc574359	b76fe3908ba03a47	(if (fl .pduSetQosParams || t.ies.contains .dlPduSetMarkingSupport) &&
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-073	FiveGLean.TS38413.PduSession.setupRespIes	ce17352407ef9722	65a95fc0dc574359	b76fe3908ba03a47	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-078	FiveGLean.TS38413.PduSession.setupRespIes	fef6bf94d612e0b4	65a95fc0dc574359	b76fe3908ba03a47	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-002	FiveGLean.TS38413.PduSession.settleSetup	da207567fa3615d6	32e71dfe912319f1	9bb4ffe77b836283	the configuration is not executed here, the function records an answer
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-004	FiveGLean.TS38413.PduSession.settleSetup	7838e0b543e3227e	32e71dfe912319f1	9bb4ffe77b836283	let verdict := flowVerdict cfg assigned o.failed (fun q => o.drb.lookup q) o.preempt
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-008	FiveGLean.TS38413.PduSession.settleSetup	46a876a19543668a	32e71dfe912319f1	9bb4ffe77b836283	id := id, ulTnl := t.ulTnl
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-009	FiveGLean.TS38413.PduSession.settleSetup	91bd37699039a857	32e71dfe912319f1	9bb4ffe77b836283	let bs := keepBearers (1 + t.addUl.length) reqd o.bearers
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-010	FiveGLean.TS38413.PduSession.settleSetup	d210b65c9fb547f2	32e71dfe912319f1	9bb4ffe77b836283	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-011	FiveGLean.TS38413.PduSession.settleSetup	9b2b762eb7226994	32e71dfe912319f1	9bb4ffe77b836283	the IE is stored, not used to select the transport resource
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-012	FiveGLean.TS38413.PduSession.settleSetup	96821c797c2da1a3	32e71dfe912319f1	9bb4ffe77b836283	the IE is stored, not used to select the transport resource
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-014	FiveGLean.TS38413.PduSession.settleSetup	52d8b18ce3194732	32e71dfe912319f1	9bb4ffe77b836283	(if cfg.supports .addRedundantUlTnl then t.addRedUl.length else 0)
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-015	FiveGLean.TS38413.PduSession.settleSetup	5bfe80bfa1c4b1de	32e71dfe912319f1	9bb4ffe77b836283	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-016	FiveGLean.TS38413.PduSession.settleSetup	f804bf73fae28261	32e71dfe912319f1	9bb4ffe77b836283	the IE is stored, not used to select the transport resource
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-017	FiveGLean.TS38413.PduSession.settleSetup	fdab009456ee4342	32e71dfe912319f1	9bb4ffe77b836283	stored := keptIes cfg t.ies,
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-020	FiveGLean.TS38413.PduSession.settleSetup	9a8282df89914d51	32e71dfe912319f1	9bb4ffe77b836283	nothing about header compression
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-024	FiveGLean.TS38413.PduSession.settleSetup	ae0eb13b9f2a6c63	32e71dfe912319f1	9bb4ffe77b836283	integrityOn := (match sec with | some s => integrityPerformed cfg s | none => false),
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-025	FiveGLean.TS38413.PduSession.settleSetup	4bb85591a91c7f38	32e71dfe912319f1	9bb4ffe77b836283	the rates are stored, nothing here enforces them
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-028	FiveGLean.TS38413.PduSession.settleSetup	5e5c4e6587f7307e	32e71dfe912319f1	9bb4ffe77b836283	only whether the bit rate is present is kept, not its value
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-029	FiveGLean.TS38413.PduSession.settleSetup	1d7b0d00e3a171ef	32e71dfe912319f1	9bb4ffe77b836283	the choice of bearers is the environment's, the IE constrains nothing
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-033	FiveGLean.TS38413.PduSession.settleSetup	604fa50ebf2e2b04	32e71dfe912319f1	9bb4ffe77b836283	flows := okFlows.map fun f => f.ctx cfg (o.drb.lookup f.qfi), bearers := bs',
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-034	FiveGLean.TS38413.PduSession.settleSetup	921d662568fe8fda	32e71dfe912319f1	9bb4ffe77b836283	stored only if supported and no measurement is performed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-035	FiveGLean.TS38413.PduSession.settleSetup	bcb2f6b5ae3d08db	32e71dfe912319f1	9bb4ffe77b836283	stored only if supported and no reporting uses it
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-036	FiveGLean.TS38413.PduSession.settleSetup	a8f3135655f11a3a	32e71dfe912319f1	9bb4ffe77b836283	the information is stored, no bitrate monitoring is performed
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-037	FiveGLean.TS38413.PduSession.settleSetup	ebe95faeb6a10fdc	32e71dfe912319f1	9bb4ffe77b836283	stored := keptIes cfg t.ies,
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-040	FiveGLean.TS38413.PduSession.settleSetup	d097a49cf2f7391c	32e71dfe912319f1	9bb4ffe77b836283	flows := okFlows.map fun f => f.ctx cfg (o.drb.lookup f.qfi), bearers := bs',
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.2.1.2-041	FiveGLean.TS38413.PduSession.settleSetup	08f3aa3e5376defd	32e71dfe912319f1	9bb4ffe77b836283	a lead-in of a list, not a requirement
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-042	FiveGLean.TS38413.PduSession.settleSetup	ee037a1b88e5fb8e	32e71dfe912319f1	9bb4ffe77b836283	priority only limits pre-emption victims, the allocation decision ignores it
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-043	FiveGLean.TS38413.PduSession.settleSetup	90d70fb75a8de0a1	32e71dfe912319f1	9bb4ffe77b836283	a permission on unconditional setup with no counterpart
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-044	FiveGLean.TS38413.PduSession.settleSetup	ef48e10134ea6dc5	32e71dfe912319f1	9bb4ffe77b836283	let verdict := flowVerdict cfg assigned o.failed (fun q => o.drb.lookup q) o.preempt
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.2.1.2-045	FiveGLean.TS38413.PduSession.settleSetup	a8fea51922d43b74	32e71dfe912319f1	9bb4ffe77b836283	a lead-in of a list, not a requirement
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-046	FiveGLean.TS38413.PduSession.settleSetup	fafa2987a7e27f6b	32e71dfe912319f1	9bb4ffe77b836283	victim parameters come from the environment, not from the last received values
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-047	FiveGLean.TS38413.PduSession.settleSetup	2d71f357d4f1a682	32e71dfe912319f1	9bb4ffe77b836283	let verdict := flowVerdict cfg assigned o.failed (fun q => o.drb.lookup q) o.preempt
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-048	FiveGLean.TS38413.PduSession.settleSetup	e47d929b274181a7	32e71dfe912319f1	9bb4ffe77b836283	let verdict := flowVerdict cfg assigned o.failed (fun q => o.drb.lookup q) o.preempt
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-049	FiveGLean.TS38413.PduSession.settleSetup	128989a300a768d7	32e71dfe912319f1	9bb4ffe77b836283	nothing makes a pre-emptable flow part of the process
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-050	FiveGLean.TS38413.PduSession.settleSetup	140e946610153ec6	32e71dfe912319f1	9bb4ffe77b836283	let verdict := flowVerdict cfg assigned o.failed (fun q => o.drb.lookup q) o.preempt
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.2.1.2-051	FiveGLean.TS38413.PduSession.settleSetup	fa917c5ac89e9e7e	32e71dfe912319f1	9bb4ffe77b836283	a lead-in of a list, not a requirement
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-052	FiveGLean.TS38413.PduSession.settleSetup	f4e1cb3a15db4fe3	32e71dfe912319f1	9bb4ffe77b836283	let verdict := flowVerdict cfg assigned o.failed (fun q => o.drb.lookup q) o.preempt
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-053	FiveGLean.TS38413.PduSession.settleSetup	559a7b913b58aa46	32e71dfe912319f1	9bb4ffe77b836283	a permission on whose flows are pre-empted, with no counterpart
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-054	FiveGLean.TS38413.PduSession.settleSetup	d05a013af07bdcb6	32e71dfe912319f1	9bb4ffe77b836283	stored only if supported and nothing uses it
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-055	FiveGLean.TS38413.PduSession.settleSetup	7c0ef0696e4a1d29	32e71dfe912319f1	9bb4ffe77b836283	the information is stored, no redundant user plane is set up
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-057	FiveGLean.TS38413.PduSession.settleSetup	14b02624f42fc15d	32e71dfe912319f1	9bb4ffe77b836283	the pair identifier is not used
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-058	FiveGLean.TS38413.PduSession.settleSetup	494c6cde033b7f37	32e71dfe912319f1	9bb4ffe77b836283	settles one session, reporting every requested session is done elsewhere
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-059	FiveGLean.TS38413.PduSession.settleSetup	436a24c6dfdb1336	32e71dfe912319f1	9bb4ffe77b836283	the Response Transfer is not built here
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-060	FiveGLean.TS38413.PduSession.settleSetup	9f09d5123b921328	32e71dfe912319f1	9bb4ffe77b836283	let bs' := restrictBearers bs okq.contains
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-061	FiveGLean.TS38413.PduSession.settleSetup	4be9f38909c9d645	32e71dfe912319f1	9bb4ffe77b836283	preFailed ++ bad, setupRespIes cfg t o.ies, rbs
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-062	FiveGLean.TS38413.PduSession.settleSetup	1e41b1e814fa3d85	32e71dfe912319f1	9bb4ffe77b836283	let bad := t.flows.filterMap fun f => (verdict f).map (f.qfi, ·)
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-063	FiveGLean.TS38413.PduSession.settleSetup	6a945305b3c0b0ab	32e71dfe912319f1	9bb4ffe77b836283	no Unsuccessful Transfer is built here
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-065	FiveGLean.TS38413.PduSession.settleSetup	d8693d4e5625cf51	32e71dfe912319f1	9bb4ffe77b836283	reports flow causes but does not initiate the fallback
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-069	FiveGLean.TS38413.PduSession.settleSetup	3c31a855a2e3dd54	32e71dfe912319f1	9bb4ffe77b836283	the information is at most stored, not handled
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-074	FiveGLean.TS38413.PduSession.settleSetup	1c44e5cb745f6d5b	32e71dfe912319f1	9bb4ffe77b836283	the identifier is at most stored, the flow is not treated as multi-modal
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-075	FiveGLean.TS38413.PduSession.settleSetup	a838a4354403847c	32e71dfe912319f1	9bb4ffe77b836283	the indication is at most stored, no uplink rate control uses it
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.4-004	FiveGLean.TS38413.PduSession.settleSetup	de86febf982c8b8a	32e71dfe912319f1	9bb4ffe77b836283	preFailed ++ bad, setupRespIes cfg t o.ies, rbs
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-012	FiveGLean.TS38413.PduSession.ModOk	287a82465b132fbf	ad58bc95a30e3979	80b887e12d48a9a1	a structure of the environment answer: nothing about alternative parameter sets being accepted
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-014	FiveGLean.TS38413.PduSession.precheckModify	696af606b6476432	e5ae1b4d18e76abe	80922a68a9a4a7d7	nothing about the maximum data burst volume of the alternative sets
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-037	FiveGLean.TS38413.PduSession.precheckModify	7c3f5911e491ab55	e5ae1b4d18e76abe	80922a68a9a4a7d7	nothing about the Security Indication
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-060	FiveGLean.TS38413.PduSession.precheckModify	237cf6019f1b3189	e5ae1b4d18e76abe	80922a68a9a4a7d7	reports flow causes but does not initiate the fallback
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-001	FiveGLean.TS38413.PduSession.precheckModify	7f7270b43756bca8	e5ae1b4d18e76abe	80922a68a9a4a7d7	if dups.contains it.id then .rejected cfg.causes.duplicateId
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-002	FiveGLean.TS38413.PduSession.precheckModify	3c96b40462213926	e5ae1b4d18e76abe	80922a68a9a4a7d7	else if !known.contains it.id then .rejected cfg.causes.unknownId
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-003	FiveGLean.TS38413.PduSession.precheckModify	e6f2043d59229c99	e5ae1b4d18e76abe	80922a68a9a4a7d7	else (flowFault cfg f).map (f.qfi, ·)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-004	FiveGLean.TS38413.PduSession.precheckModify	9c2b4e64398b40a9	e5ae1b4d18e76abe	80922a68a9a4a7d7	else (flowFault cfg f).map (f.qfi, ·)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-005	FiveGLean.TS38413.PduSession.precheckModify	cfdc512732cde427	e5ae1b4d18e76abe	80922a68a9a4a7d7	if t.release.contains f.qfi then some (f.qfi, cfg.causes.conflictingFlow)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-006	FiveGLean.TS38413.PduSession.precheckModify	f259f009ed6ad458	e5ae1b4d18e76abe	80922a68a9a4a7d7	release := t.release.filter fun q => !both.any (·.qfi == q)
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-009	FiveGLean.TS38413.PduSession.modRespIes	f21baaacdb2754e2	5f6d64864c9d1633	3097258bd905395b	the RAN Feedback Type and node support are not considered
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-011	FiveGLean.TS38413.PduSession.modRespIes	65aede5c5d9dcd61	5f6d64864c9d1633	3097258bd905395b	(if t.ies.contains .dlTlContainer || fl .dlTlContainer then
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-013	FiveGLean.TS38413.PduSession.modRespIes	f3423e598beaa681	5f6d64864c9d1633	3097258bd905395b	the current parameter set index is only kept if the environment offers it, never required
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-019	FiveGLean.TS38413.PduSession.modRespIes	19ff7690cca1f8fb	5f6d64864c9d1633	3097258bd905395b	only allows a status IE, the request is not used for the flow
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-020	FiveGLean.TS38413.PduSession.modRespIes	19accb72b003c7fd	5f6d64864c9d1633	3097258bd905395b	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-025	FiveGLean.TS38413.PduSession.modRespIes	5cb8f7cb8ee8819d	5f6d64864c9d1633	3097258bd905395b	onlyIf (fl .burstArrival || t.ies.contains .burstArrival) RespIe.anPdbUplink
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-034	FiveGLean.TS38413.PduSession.modRespIes	e222c00fa2ab097a	5f6d64864c9d1633	3097258bd905395b	response IE flags say nothing about additional redundant bearers
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-036	FiveGLean.TS38413.PduSession.modRespIes	c346e2828e1c6e1c	5f6d64864c9d1633	3097258bd905395b	response IE flags say nothing about the redundant endpoint
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-041	FiveGLean.TS38413.PduSession.modRespIes	ade1b5e223677a97	5f6d64864c9d1633	3097258bd905395b	only the report value is set, not the new DL information nor the uplink use
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-056	FiveGLean.TS38413.PduSession.modRespIes	2d46ac9a0b945665	5f6d64864c9d1633	3097258bd905395b	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-062	FiveGLean.TS38413.PduSession.modRespIes	afc97f4c21869a87	5f6d64864c9d1633	3097258bd905395b	(if (fl .pduSetQosParams || t.ies.contains .dlPduSetMarkingSupport) &&
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-063	FiveGLean.TS38413.PduSession.modRespIes	eb80e91834873e9e	5f6d64864c9d1633	3097258bd905395b	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-067	FiveGLean.TS38413.PduSession.modRespIes	eaa2eab461e354ea	5f6d64864c9d1633	3097258bd905395b	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-068	FiveGLean.TS38413.PduSession.modRespIes	0441545e16b4c34b	5f6d64864c9d1633	3097258bd905395b	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-072	FiveGLean.TS38413.PduSession.modRespIes	22ded4950b2c0cfa	5f6d64864c9d1633	3097258bd905395b	| some .release => [RespIe.upFailureReportReleased]
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-073	FiveGLean.TS38413.PduSession.modRespIes	eba76bc7c223a98d	5f6d64864c9d1633	3097258bd905395b	| some .move => [RespIe.upFailureReportMoved]
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-038	FiveGLean.TS38413.PduSession.upActOf	7c08c16427b5206b	9b6dda833038f598	9677058e4081fb83	some (match o.upAct with
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-040	FiveGLean.TS38413.PduSession.upActOf	924a23f6e574cf77	9b6dda833038f598	9677058e4081fb83	chooses the move action but triggers no procedure
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-041	FiveGLean.TS38413.PduSession.upActOf	ade1b5e223677a97	9b6dda833038f598	9677058e4081fb83	chooses the action, no tunnel information is included or used here
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-001	FiveGLean.TS38413.PduSession.settleModify	3cd11e169fcca1ce	0af2d9ab75d7574c	e6d62d5cfad1bbcb	about the content of the request sent by the AMF, not about settling an answer
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-002	FiveGLean.TS38413.PduSession.settleModify	258bfee67f6ea5b4	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the configuration is not executed here, the function records an answer
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-004	FiveGLean.TS38413.PduSession.settleModify	b210131508879049	0af2d9ab75d7574c	e6d62d5cfad1bbcb	snssai := snssai.orElse fun _ => old.snssai
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-005	FiveGLean.TS38413.PduSession.settleModify	848995f3c5709414	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the IE is stored, not used to select the transport resource
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-006	FiveGLean.TS38413.PduSession.settleModify	45b0b367f1fd190e	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the IE is stored, not used to select the transport resource
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-007	FiveGLean.TS38413.PduSession.settleModify	85a95fa548d8a48b	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the IE is stored, not used for the redundant transmission
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-008	FiveGLean.TS38413.PduSession.settleModify	6590d895b405fc1f	0af2d9ab75d7574c	e6d62d5cfad1bbcb	stored := old.stored ++ (keptIes cfg t.ies).filter fun i => !old.stored.contains i
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-010	FiveGLean.TS38413.PduSession.settleModify	1f0bbdbbaac22fd8	0af2d9ab75d7574c	e6d62d5cfad1bbcb	nothing about a redundant indicator set to false
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-012	FiveGLean.TS38413.PduSession.settleModify	287a82465b132fbf	0af2d9ab75d7574c	e6d62d5cfad1bbcb	nothing about alternative parameter sets
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-015	FiveGLean.TS38413.PduSession.settleModify	e78c8ae6652f1433	0af2d9ab75d7574c	e6d62d5cfad1bbcb	a permission with no counterpart in the code
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-016	FiveGLean.TS38413.PduSession.settleModify	ac7315bc4e4fa49b	0af2d9ab75d7574c	e6d62d5cfad1bbcb	else if !f.mbs && (drbOf f.qfi).isNone then some cfg.causes.noResources
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-017	FiveGLean.TS38413.PduSession.settleModify	46ce0de1ea872049	0af2d9ab75d7574c	e6d62d5cfad1bbcb	a permission with no counterpart in the code
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-018	FiveGLean.TS38413.PduSession.settleModify	a5abdb587174714e	0af2d9ab75d7574c	e6d62d5cfad1bbcb	okFlows.map fun f => f.ctx cfg (drbOf f.qfi)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-021	FiveGLean.TS38413.PduSession.settleModify	d6c5221c4b8ca900	0af2d9ab75d7574c	e6d62d5cfad1bbcb	okFlows.map fun f => f.ctx cfg (drbOf f.qfi)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-022	FiveGLean.TS38413.PduSession.settleModify	f91fcf97eb88354e	0af2d9ab75d7574c	e6d62d5cfad1bbcb	old.flows.filter fun c => !okq.contains c.qfi && !t.release.contains c.qfi
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-023	FiveGLean.TS38413.PduSession.settleModify	8f4a349d235df354	0af2d9ab75d7574c	e6d62d5cfad1bbcb	!t.release.contains c.qfi
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-024	FiveGLean.TS38413.PduSession.settleModify	b2eef64364e0a460	0af2d9ab75d7574c	e6d62d5cfad1bbcb	else if f.ulTnl.isSome && cfg.supports .flowUlTnl && !assigned.contains f.qfi then
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-027	FiveGLean.TS38413.PduSession.settleModify	839343f2f76cb886	0af2d9ab75d7574c	e6d62d5cfad1bbcb	a permission with no counterpart in the code
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-028	FiveGLean.TS38413.PduSession.settleModify	9ae6b65d5b9a540c	0af2d9ab75d7574c	e6d62d5cfad1bbcb	only whether the bit rate is present is kept, not its value
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-029	FiveGLean.TS38413.PduSession.settleModify	d1b84d6ad4b3db78	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let ulOf := updUl old.ulOf t.ulTnlMod ++
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-030	FiveGLean.TS38413.PduSession.settleModify	6ca4fe9415222139	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let bs := keepBearers (1 + t.addUl.length) movable o.bearers
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-031	FiveGLean.TS38413.PduSession.settleModify	d210b65c9fb547f2	0af2d9ab75d7574c	e6d62d5cfad1bbcb	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-032	FiveGLean.TS38413.PduSession.settleModify	ea414762ca41b452	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the 5GC side of the sentence is missing
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-033	FiveGLean.TS38413.PduSession.settleModify	a9c9bae7223db980	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let redUlOf := updUl old.redUlOf t.redUlTnlMod ++
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-035	FiveGLean.TS38413.PduSession.settleModify	5bfe80bfa1c4b1de	0af2d9ab75d7574c	e6d62d5cfad1bbcb	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-037	FiveGLean.TS38413.PduSession.settleModify	7c3f5911e491ab55	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let upd := t.security.isSome && cfg.canIntegrity
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-038	FiveGLean.TS38413.PduSession.settleModify	7c08c16427b5206b	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let up := upActOf cfg t hasB hasOther o
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-039	FiveGLean.TS38413.PduSession.settleModify	7e1a22e24d43d9e2	0af2d9ab75d7574c	e6d62d5cfad1bbcb	releases the tunnel here but triggers no procedure
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-040	FiveGLean.TS38413.PduSession.settleModify	924a23f6e574cf77	0af2d9ab75d7574c	e6d62d5cfad1bbcb	no procedure is triggered here
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-042	FiveGLean.TS38413.PduSession.settleModify	0f65ed9607657ee2	0af2d9ab75d7574c	e6d62d5cfad1bbcb	stored only if supported and no measurement is performed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-043	FiveGLean.TS38413.PduSession.settleModify	2ca038909a2ef70d	0af2d9ab75d7574c	e6d62d5cfad1bbcb	stored only if supported and no monitoring or reporting uses it
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-044	FiveGLean.TS38413.PduSession.settleModify	218a6d5eee33a385	0af2d9ab75d7574c	e6d62d5cfad1bbcb	stored only if supported and no monitoring or reporting uses it
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-045	FiveGLean.TS38413.PduSession.settleModify	af387ab5160e3677	0af2d9ab75d7574c	e6d62d5cfad1bbcb	settles one session, reporting every listed session is done elsewhere
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-046	FiveGLean.TS38413.PduSession.settleModify	cd543a74baa2ecb2	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the Response Transfer is not built here
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-047	FiveGLean.TS38413.PduSession.settleModify	27bd01c9b1c25e44	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let res : ModRes := ⟨bs', okq, preFailed ++ bad, nodup (modRespIes cfg t up o), rbs⟩
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-048	FiveGLean.TS38413.PduSession.settleModify	2be20c2c2ba780a1	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let res : ModRes := ⟨bs', okq, preFailed ++ bad, nodup (modRespIes cfg t up o), rbs⟩
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-049	FiveGLean.TS38413.PduSession.settleModify	d78a32d9a73e3658	0af2d9ab75d7574c	e6d62d5cfad1bbcb	no Unsuccessful Transfer is built here
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-050	FiveGLean.TS38413.PduSession.settleModify	965e7079c7c6ae48	0af2d9ab75d7574c	e6d62d5cfad1bbcb	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-051	FiveGLean.TS38413.PduSession.settleModify	864537e53af1ad52	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the mapping is kept in the context, it is not indicated in the response
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-052	FiveGLean.TS38413.PduSession.settleModify	d5646aa7df8f2f61	0af2d9ab75d7574c	e6d62d5cfad1bbcb	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-053	FiveGLean.TS38413.PduSession.settleModify	864537e53af1ad52	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the mapping is kept in the context, it is not indicated in the response
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-054	FiveGLean.TS38413.PduSession.settleModify	4255cd035c4ac0d7	0af2d9ab75d7574c	e6d62d5cfad1bbcb	an SMF sentence on a function of the NG-RAN node
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-055	FiveGLean.TS38413.PduSession.settleModify	7a0b84395076c4f0	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the mapping is kept in the context, it is not indicated in the response
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-059	FiveGLean.TS38413.PduSession.settleModify	7b04b2112aec7c04	0af2d9ab75d7574c	e6d62d5cfad1bbcb	old.flows.filter fun c => !okq.contains c.qfi && !t.release.contains c.qfi
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-060	FiveGLean.TS38413.PduSession.settleModify	237cf6019f1b3189	0af2d9ab75d7574c	e6d62d5cfad1bbcb	reports flow causes but does not initiate the fallback
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-061	FiveGLean.TS38413.PduSession.settleModify	686ddd317c511695	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the information is at most stored, not handled
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-064	FiveGLean.TS38413.PduSession.settleModify	50debc4ea4b3a9b9	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the identifier is at most stored, the flow is not treated as multi-modal
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-065	FiveGLean.TS38413.PduSession.settleModify	347fec0b207cbadc	0af2d9ab75d7574c	e6d62d5cfad1bbcb	the indication is at most stored, no uplink rate control uses it
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-003	FiveGLean.TS38413.PduSession.settleModify	e6f2043d59229c99	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let res : ModRes := ⟨bs', okq, preFailed ++ bad, nodup (modRespIes cfg t up o), rbs⟩
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.4-004	FiveGLean.TS38413.PduSession.settleModify	9c2b4e64398b40a9	0af2d9ab75d7574c	e6d62d5cfad1bbcb	let res : ModRes := ⟨bs', okq, preFailed ++ bad, nodup (modRespIes cfg t up o), rbs⟩
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-023	FiveGLean.TS38413.PduSession.Sess.dropFlows	8f4a349d235df354	40f544a1f32c42c0	93d35c5f7f5df10f	s.flows.filter (fun c => !qs.contains c.qfi)
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-032	FiveGLean.TS38413.PduSession.Sess.dropFlows	ea414762ca41b452	40f544a1f32c42c0	93d35c5f7f5df10f	only the NG-RAN context changes, the 5GC side of the sentence is missing
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.4.2-004	FiveGLean.TS38413.PduSession.Sess.dropFlows	e78828b9b5815ff1	40f544a1f32c42c0	93d35c5f7f5df10f	only the NG-RAN context changes, the 5GC side of the sentence is missing
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-016	FiveGLean.TS38413.PduSession.Sess.deassociateDrb	e6296a98c43220df	bce0ee3a0d9bdf4a	0787925df491dc23	only one of the two alternatives
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.4.2-002	FiveGLean.TS38413.PduSession.cleanNotify	5d98c2852673b612	ed7a2ff3f22eda69	846bc2447ce6942f	cleans the content of a transfer, nothing requires it to be included
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-003	FiveGLean.TS38413.PduSession.cleanNotify	02494883b09b6fc3	ed7a2ff3f22eda69	846bc2447ce6942f	released := n.released.filter fun p => s.flows.any (·.qfi == p.1),
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-005	FiveGLean.TS38413.PduSession.cleanNotify	14d53c6caa4e5462	ed7a2ff3f22eda69	846bc2447ce6942f	n.notify.filter fun f => s.flows.any fun c => c.qfi == f.qfi && c.gbr
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-006	FiveGLean.TS38413.PduSession.cleanNotify	eb2b9e77f3db3e9a	ed7a2ff3f22eda69	846bc2447ce6942f	if f.fulfilled then { f with altIndex := false, tscFeedback := false } else f,
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-007	FiveGLean.TS38413.PduSession.cleanNotify	8a28a49f6e485115	ed7a2ff3f22eda69	846bc2447ce6942f	if f.fulfilled then { f with altIndex := false, tscFeedback := false } else f,
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.4.2-008	FiveGLean.TS38413.PduSession.cleanNotify	c291765322d3e49f	ed7a2ff3f22eda69	846bc2447ce6942f	the feedback list is passed through unchanged
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-004	FiveGLean.TS38413.PduSession.cleanModInd	2e15ae8a94b506e0	382045643094653f	6aeef4f3118e82c7	only the NG-RAN context changes, the 5GC side of the sentence is missing
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-005	FiveGLean.TS38413.PduSession.setupStep	ef252cc7b68cd82f	7272c9c7e7f49264	4b3a177f99057b0f	(e.nas.map (GnbOut.nasToUe (some e.id))).toList
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-006	FiveGLean.TS38413.PduSession.setupStep	b5b433997ab4e16b	7272c9c7e7f49264	4b3a177f99057b0f	| .inl c => (acc.1, acc.2.1, acc.2.2.1 ++ [Item.plain e.id (cfg.codec.encSetupUnsucc c)], acc.2.2.2)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-058	FiveGLean.TS38413.PduSession.setupStep	494c6cde033b7f37	7272c9c7e7f49264	4b3a177f99057b0f	acc.2.1 ++ [Item.plain e.id (cfg.codec.encSetupRes r)]
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-059	FiveGLean.TS38413.PduSession.setupStep	436a24c6dfdb1336	7272c9c7e7f49264	4b3a177f99057b0f	acc.2.1 ++ [Item.plain e.id (cfg.codec.encSetupRes r)]
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-060	FiveGLean.TS38413.PduSession.setupStep	9f09d5123b921328	7272c9c7e7f49264	4b3a177f99057b0f	the content of the transfer is not decided here
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-061	FiveGLean.TS38413.PduSession.setupStep	4be9f38909c9d645	7272c9c7e7f49264	4b3a177f99057b0f	the content of the transfer is not decided here
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-063	FiveGLean.TS38413.PduSession.setupStep	6a945305b3c0b0ab	7272c9c7e7f49264	4b3a177f99057b0f	Item.plain e.id (cfg.codec.encSetupUnsucc c)
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-076	FiveGLean.TS38413.PduSession.setupStep	5ba0ae23ced6c3fe	7272c9c7e7f49264	4b3a177f99057b0f	nothing about the User Location Information
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-080	FiveGLean.TS38413.PduSession.setupStep	e828ff555c9aee3a	7272c9c7e7f49264	4b3a177f99057b0f	nothing about a handover in progress or its causes
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-026	FiveGLean.TS38413.PduSession.finishModify	a45c0663a5d3e804	55f81e7fdb03dc3d	baa4218ef9376333	es.foldl (modifyStep cfg ans)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-045	FiveGLean.TS38413.PduSession.finishModify	af387ab5160e3677	55f81e7fdb03dc3d	baa4218ef9376333	es.foldl (modifyStep cfg ans)
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-048	FiveGLean.TS38413.PduSession.finishModify	2be20c2c2ba780a1	55f81e7fdb03dc3d	baa4218ef9376333	the content of the transfer is not decided here
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-049	FiveGLean.TS38413.PduSession.finishModify	d78a32d9a73e3658	55f81e7fdb03dc3d	baa4218ef9376333	es.foldl (modifyStep cfg ans)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-058	FiveGLean.TS38413.PduSession.finishModify	36e4da27d72d45bb	55f81e7fdb03dc3d	baa4218ef9376333	modResMsg ⟨s.ids, ok, bad, cfg.uliOpt⟩
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.2.2-001	FiveGLean.TS38413.PduSession.doRelease	50add7e5dd5fbe2e	59b63bd41331cead	2609ea7d89ce78c7	about the content of the command sent by the AMF, not about executing it
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.2-002	FiveGLean.TS38413.PduSession.doRelease	98f34f0cace52c7b	59b63bd41331cead	2609ea7d89ce78c7	(r.nas.map (GnbOut.nasToUe none)).toList
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.2-003	FiveGLean.TS38413.PduSession.doRelease	16e2902a6b6cb954	59b63bd41331cead	2609ea7d89ce78c7	s.sessions.filter fun x => !ids.contains x.id
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.2-004	FiveGLean.TS38413.PduSession.doRelease	8c02a0477f5a75a9	59b63bd41331cead	2609ea7d89ce78c7	(ids.filter fun i => s.sessions.any (·.id == i)).map GnbOut.releaseResources
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.2-005	FiveGLean.TS38413.PduSession.doRelease	b24a9960fe075021	59b63bd41331cead	2609ea7d89ce78c7	(r.paging.map GnbOut.pagingPriority).toList
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.2-006	FiveGLean.TS38413.PduSession.doRelease	4cc54a11bbcce230	59b63bd41331cead	2609ea7d89ce78c7	relResMsg ⟨s.ids, ids.map item, [], cfg.uliOpt⟩
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.2-007	FiveGLean.TS38413.PduSession.doRelease	83cec89b93b02e88	59b63bd41331cead	2609ea7d89ce78c7	s.sessions.filter fun x => !ids.contains x.id
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.2.2-008	FiveGLean.TS38413.PduSession.doRelease	2b6d3d4ee6929c8e	59b63bd41331cead	2609ea7d89ce78c7	about a message or behaviour of the AMF, not of the NG-RAN function linked here
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.2.2-009	FiveGLean.TS38413.PduSession.doRelease	d5dcee7bcff7c02a	59b63bd41331cead	2609ea7d89ce78c7	an SMF behaviour, not an NG-RAN one
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.2-010	FiveGLean.TS38413.PduSession.doRelease	ff6ea2fd1d4d7dc4	59b63bd41331cead	2609ea7d89ce78c7	Item.plain id (cfg.codec.encRelRes ⟨dl.getD false && cfg.supports .dlTlContainer⟩)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.4-001	FiveGLean.TS38413.PduSession.doRelease	f16550b100d2f9ad	59b63bd41331cead	2609ea7d89ce78c7	let ids := dedup (r.items.map (·.id))
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.5.2-012	FiveGLean.TS38413.PduSession.applyConfirm	f6c1a722cb307d85	3646c515a32d5dfb	667c4bf0603b199b	content of the Modify Confirm message, which the 5GC builds; this function only processes it
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.5.2-013	FiveGLean.TS38413.PduSession.applyConfirm	1e9cee0fa395fcac	3646c515a32d5dfb	667c4bf0603b199b	content of the Modify Confirm message, which the 5GC builds; this function only processes it
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.5.2-014	FiveGLean.TS38413.PduSession.applyConfirm	e12333a4a1a38c0f	3646c515a32d5dfb	667c4bf0603b199b	content of the Modify Confirm message, which the 5GC builds; this function only processes it
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.5.2-015	FiveGLean.TS38413.PduSession.applyConfirm	8a837e0623a00d59	3646c515a32d5dfb	667c4bf0603b199b	content of the Modify Confirm message, which the 5GC builds; this function only processes it
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-016	FiveGLean.TS38413.PduSession.applyConfirm	e6296a98c43220df	3646c515a32d5dfb	667c4bf0603b199b	ps.foldl (confirmStep cfg c) (s, [])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-017	FiveGLean.TS38413.PduSession.applyConfirm	1525e0733e7e966d	3646c515a32d5dfb	667c4bf0603b199b	ps.foldl (confirmStep cfg c) (s, [])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-018	FiveGLean.TS38413.PduSession.applyConfirm	91bf055d810655d5	3646c515a32d5dfb	667c4bf0603b199b	ps.foldl (confirmStep cfg c) (s, [])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-019	FiveGLean.TS38413.PduSession.applyConfirm	e49d65b858b90b4c	3646c515a32d5dfb	667c4bf0603b199b	ps.foldl (confirmStep cfg c) (s, [])
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-001	FiveGLean.TS38413.PduSession.onSetupReq	519bf542697f4192	593fceeefc740164	9fedcb4a20aa1bab	about a message or behaviour of the AMF, not of the NG-RAN function linked here
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-002	FiveGLean.TS38413.PduSession.onSetupReq	da207567fa3615d6	593fceeefc740164	9fedcb4a20aa1bab	(pre ++ [GnbOut.allocateSetup s.nextTag req]).map Sum.inr
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-003	FiveGLean.TS38413.PduSession.onSetupReq	68626a82a0489913	593fceeefc740164	9fedcb4a20aa1bab	(r.paging.map GnbOut.pagingPriority).toList
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-007	FiveGLean.TS38413.PduSession.onSetupReq	f66a35dabe65a2ce	593fceeefc740164	9fedcb4a20aa1bab	(r.nas.map (GnbOut.nasToUe none)).toList
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-067	FiveGLean.TS38413.PduSession.onSetupReq	8d4dbb509d09cfdf	593fceeefc740164	9fedcb4a20aa1bab	about a message or behaviour of the AMF, not of the NG-RAN function linked here
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-068	FiveGLean.TS38413.PduSession.onSetupReq	9ca820ed940a2f98	593fceeefc740164	9fedcb4a20aa1bab	only the presence of the bit rate is kept, not its value or its use
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-070	FiveGLean.TS38413.PduSession.onSetupReq	0e582d2953eac5cc	593fceeefc740164	9fedcb4a20aa1bab	only the presence of the list is kept, not its content or its use
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.1.2-079	FiveGLean.TS38413.PduSession.onSetupReq	ebd7c17362131735	593fceeefc740164	9fedcb4a20aa1bab	nothing about a handover
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-001	FiveGLean.TS38413.PduSession.onModReq	3cd11e169fcca1ce	1d1cf71f335288e6	bc7c8e1bbd69fe9b	about a message or behaviour of the AMF, not of the NG-RAN function linked here
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-002	FiveGLean.TS38413.PduSession.onModReq	258bfee67f6ea5b4	1d1cf71f335288e6	bc7c8e1bbd69fe9b	(pre ++ [GnbOut.allocateModify s.nextTag req]).map Sum.inr
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-003	FiveGLean.TS38413.PduSession.onModReq	93787ca7c0e0d6ce	1d1cf71f335288e6	bc7c8e1bbd69fe9b	(r.paging.map GnbOut.pagingPriority).toList
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.3.2-069	FiveGLean.TS38413.PduSession.onModReq	eb042aa1daa7bda4	1d1cf71f335288e6	bc7c8e1bbd69fe9b	nothing about a handover
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-079	FiveGLean.TS38413.PduSession.onHandover	ebd7c17362131735	2e41f36006901523	e73eb0904a75bd8f	({ s with setups := [], mods := [] }, rs ++ rm ++ [Sum.inr .startHandover])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-080	FiveGLean.TS38413.PduSession.onHandover	e828ff555c9aee3a	2e41f36006901523	e73eb0904a75bd8f	Sum.inl (finishSetup cfg s (failEntries c p.entries) (fun _ => .fail c)).2.1
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-081	FiveGLean.TS38413.PduSession.onHandover	ccd8106576dcd33a	2e41f36006901523	e73eb0904a75bd8f	({ s with setups := [], mods := [] }, rs ++ rm ++ [Sum.inr .startHandover])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-069	FiveGLean.TS38413.PduSession.onHandover	eb042aa1daa7bda4	2e41f36006901523	e73eb0904a75bd8f	({ s with setups := [], mods := [] }, rs ++ rm ++ [Sum.inr .startHandover])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-070	FiveGLean.TS38413.PduSession.onHandover	80d01c645292c734	2e41f36006901523	e73eb0904a75bd8f	Sum.inl (finishModify cfg s (failEntries c p.entries) (fun _ => .fail c)).2.1
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-071	FiveGLean.TS38413.PduSession.onHandover	ccd8106576dcd33a	2e41f36006901523	e73eb0904a75bd8f	({ s with setups := [], mods := [] }, rs ++ rm ++ [Sum.inr .startHandover])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-001	FiveGLean.TS38413.PduSession.onNotify	4c6b2d0889d328c1	b42e6762ec1dfabb	7b30f539a89be60f	[Sum.inl (Notify.toMsg ⟨s.ids, ni, ri, cfg.uliOpt⟩)])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-002	FiveGLean.TS38413.PduSession.onNotify	5d98c2852673b612	b42e6762ec1dfabb	7b30f539a89be60f	acc.2 ++ [Item.plain p.1 (cfg.codec.encNotify n)])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-009	FiveGLean.TS38413.PduSession.onNotify	40febe1d28b83f88	b42e6762ec1dfabb	7b30f539a89be60f	acc.2 ++ [Item.plain p.1 (cfg.codec.encNotifyRel p.2)])
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.2.4.2-010	FiveGLean.TS38413.PduSession.onNotify	1fa10407fe006616	b42e6762ec1dfabb	7b30f539a89be60f	an SMF behaviour, not an NG-RAN one
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-011	FiveGLean.TS38413.PduSession.onNotify	9b76ee7dc044ed0f	b42e6762ec1dfabb	7b30f539a89be60f	⟨s.ids, ni, ri, cfg.uliOpt⟩
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-004	FiveGLean.TS38413.PduSession.onModInd	2e15ae8a94b506e0	6c1ce865dc1789f1	c6fd8128295cc907	only the NG-RAN side is modelled, the 5GC side of the sentence is missing
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-020	FiveGLean.TS38413.PduSession.onModInd	b66e0d3a3a2967bc	6c1ce865dc1789f1	c6fd8128295cc907	cfg.uliOpt⟩)])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-064	FiveGLean.TS38413.PduSession.fwd	1a6d369f0b6dbeed	99822f1a5856892b	0197769b9067bf07	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.2.2-009	FiveGLean.TS38413.PduSession.fwd	d5dcee7bcff7c02a	99822f1a5856892b	0197769b9067bf07	only forwards the transfer to the SMF, the SMF handling itself is not modelled
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-057	FiveGLean.TS38413.PduSession.fwd	b87ca8265a4e5591	99822f1a5856892b	0197769b9067bf07	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.3.2-067	FiveGLean.TS38413.PduSession.fwd	eaa2eab461e354ea	99822f1a5856892b	0197769b9067bf07	only forwards the transfer to the SMF, the SMF handling itself is not modelled
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-012	FiveGLean.TS38413.PduSession.fwd	c10d779242be7213	99822f1a5856892b	0197769b9067bf07	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.4.2-013	FiveGLean.TS38413.PduSession.fwd	5fdef158df834d97	99822f1a5856892b	0197769b9067bf07	only forwards the transfer to the SMF, the SMF handling itself is not modelled
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-001	FiveGLean.TS38413.PduSession.fwd	70d0ff7b12af2287	99822f1a5856892b	0197769b9067bf07	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-010	FiveGLean.TS38413.PduSession.fwd	74b173ffd77eceae	99822f1a5856892b	0197769b9067bf07	only forwards the transfer to the SMF, the SMF handling itself is not modelled
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-022	FiveGLean.TS38413.PduSession.fwd	18b7173ef82c3885	99822f1a5856892b	0197769b9067bf07	only forwards the transfer to the SMF, the SMF handling itself is not modelled
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.1.2-077	FiveGLean.TS38413.PduSession.uliOut	2415a2f708135b01	0a6c0daf727fedd0	85b285cf0935132f	(u.map AmfOut.uli).toList
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.2.2-008	FiveGLean.TS38413.PduSession.uliOut	2b6d3d4ee6929c8e	0a6c0daf727fedd0	85b285cf0935132f	(u.map AmfOut.uli).toList
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.3.2-066	FiveGLean.TS38413.PduSession.uliOut	004ef55ca5812494	0a6c0daf727fedd0	85b285cf0935132f	(u.map AmfOut.uli).toList
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.4.2-014	FiveGLean.TS38413.PduSession.uliOut	568d174ffc7c7835	0a6c0daf727fedd0	85b285cf0935132f	(u.map AmfOut.uli).toList
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-011	FiveGLean.TS38413.PduSession.amfStep	02b0725bfb33ba97	a61f5ad4465a2124	1601ba315e0c8b2f	({ s with inds := rest }, [.inl (modCfmMsg ⟨s.ids, ok, bad, none⟩)])
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-012	FiveGLean.TS38413.PduSession.amfStep	f6c1a722cb307d85	a61f5ad4465a2124	1601ba315e0c8b2f	| .ok t => some (Item.plain i t)
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-013	FiveGLean.TS38413.PduSession.amfStep	1e9cee0fa395fcac	a61f5ad4465a2124	1601ba315e0c8b2f	the content of the transfer comes from the environment, the AMF does not build it
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-014	FiveGLean.TS38413.PduSession.amfStep	e12333a4a1a38c0f	a61f5ad4465a2124	1601ba315e0c8b2f	the content of the transfer comes from the environment, the AMF does not build it
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-015	FiveGLean.TS38413.PduSession.amfStep	8a837e0623a00d59	a61f5ad4465a2124	1601ba315e0c8b2f	| .fail t => some (Item.plain i t)
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.2.5.2-021	FiveGLean.TS38413.PduSession.amfStep	a240963786209d2b	a61f5ad4465a2124	1601ba315e0c8b2f	| .pduSessionResourceModifyIndication, .initiating =>
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-002	FiveGLean.TS38413.PduSession.ModIndTr	c5fd592ba889cbf6	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-003	FiveGLean.TS38413.PduSession.ModIndTr	e74773c66a9362e3	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-005	FiveGLean.TS38413.PduSession.ModIndTr	ad7485b5784aec4e	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-006	FiveGLean.TS38413.PduSession.ModIndTr	fa2bf60f5f8d2217	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-007	FiveGLean.TS38413.PduSession.ModIndTr	213b1f05b272ddea	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-008	FiveGLean.TS38413.PduSession.ModIndTr	b5079f0b01b0f8fb	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-009	FiveGLean.TS38413.PduSession.ModIndTr	044428f3c0d7ff4d	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-010	FiveGLean.TS38413.PduSession.ModIndTr	74b173ffd77eceae	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.5.2-022	FiveGLean.TS38413.PduSession.ModIndTr	18b7173ef82c3885	670fd8caf1b518f7	740e53da51289f9a	a data type with no SMF behaviour
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-002	FiveGLean.TS38413.Mobility.handoverRequestRules	29cd1f6ce6ab5791	0f124ce084519d48	6c1da9e155b1219b	only the storing bullets are in the rules, not the execution of the sessions nor the use of the security context
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-018	FiveGLean.TS38413.Mobility.handoverRequestRules	294fa94a598d1d6c	0f124ce084519d48	6c1da9e155b1219b	the permission to leave out the forwarding information is not expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-029	FiveGLean.TS38413.Mobility.handoverRequestRules	662d515dbd7ecd51	0f124ce084519d48	6c1da9e155b1219b	the inclusion of the forwarding information in the acknowledge is not expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-034	FiveGLean.TS38413.Mobility.handoverRequestRules	2f08011d1e15a15b	0f124ce084519d48	6c1da9e155b1219b	the rule fires only when the list is present
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-035	FiveGLean.TS38413.Mobility.handoverRequestRules	017b782cc029d549	0f124ce084519d48	6c1da9e155b1219b	the rule fires only when the list is present
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-036	FiveGLean.TS38413.Mobility.handoverRequestRules	35608b2d1272e286	0f124ce084519d48	6c1da9e155b1219b	the rule fires only when the list is present
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-037	FiveGLean.TS38413.Mobility.handoverRequestRules	6964fd3da93312f3	0f124ce084519d48	6c1da9e155b1219b	the Allowed PNI-NPN List is not looked at
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.4.2.2-039	FiveGLean.TS38413.Mobility.handoverRequestRules	3d250a0283c5b668	0f124ce084519d48	6c1da9e155b1219b	a lead-in to the items that follow
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-040	FiveGLean.TS38413.Mobility.handoverRequestRules	45980ed207307ca1	0f124ce084519d48	6c1da9e155b1219b	neither the MDT activation value nor the ignored IEs are in the rule
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-041	FiveGLean.TS38413.Mobility.handoverRequestRules	be675abf985a3ad9	0f124ce084519d48	6c1da9e155b1219b	the PLMN list is not distinguished
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-042	FiveGLean.TS38413.Mobility.handoverRequestRules	dc2e1c361347841b	0f124ce084519d48	6c1da9e155b1219b	no presence check of the NR or E-UTRA configuration
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-051	FiveGLean.TS38413.Mobility.handoverRequestRules	eaca0f7a807e6916	0f124ce084519d48	6c1da9e155b1219b	the TAI list is not ignored
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-066	FiveGLean.TS38413.Mobility.handoverRequestRules	07bc277496c64fa9	0f124ce084519d48	6c1da9e155b1219b	the handling says store, the sentence says consider and use
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-067	FiveGLean.TS38413.Mobility.handoverRequestRules	e07b31138028dfda	0f124ce084519d48	6c1da9e155b1219b	the handling says store, the sentence says consider
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-068	FiveGLean.TS38413.Mobility.handoverRequestRules	34d7555cb436c1d9	0f124ce084519d48	6c1da9e155b1219b	the ignoring of the setup list is not in the rule
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-076	FiveGLean.TS38413.Mobility.handoverRequestRules	d7ae9d332caf0157	0f124ce084519d48	6c1da9e155b1219b	storing is conditional on support in the rule, the sentence says shall store
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-077	FiveGLean.TS38413.Mobility.handoverRequestRules	46b4a2e70c944d8f	0f124ce084519d48	6c1da9e155b1219b	storing is conditional on support in the rule, the sentence says shall store
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-082	FiveGLean.TS38413.Mobility.handoverRequestRules	ad8202fabf520be9	0f124ce084519d48	6c1da9e155b1219b	the handling says replace, the sentence says use
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-083	FiveGLean.TS38413.Mobility.handoverRequestRules	15cb929a3bd54237	0f124ce084519d48	6c1da9e155b1219b	the handling says replace, the sentence says use
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-084	FiveGLean.TS38413.Mobility.handoverRequestRules	c122656a3a94c89b	0f124ce084519d48	6c1da9e155b1219b	the handling says replace, the sentence says use
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-085	FiveGLean.TS38413.Mobility.handoverRequestRules	c1c66e45f37ec126	0f124ce084519d48	6c1da9e155b1219b	the handling says replace, the sentence says use
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.2.2-088	FiveGLean.TS38413.Mobility.handoverRequestRules	b669f929bd652e5f	0f124ce084519d48	6c1da9e155b1219b	stores the indication even when the Enhanced Coverage Restriction is restricted
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.2.2-097	FiveGLean.TS38413.Mobility.handoverRequestRules	5415350cdbdc882e	0f124ce084519d48	6c1da9e155b1219b	an SMF obligation linked to an NG-RAN rule
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-105	FiveGLean.TS38413.Mobility.handoverRequestRules	d5148064d1cb9325	0f124ce084519d48	6c1da9e155b1219b	the handling says replace, the sentence says use
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.2.2-107	FiveGLean.TS38413.Mobility.handoverRequestRules	b49b4de9bbbd8953	0f124ce084519d48	6c1da9e155b1219b	looks for the source address in the E-RAB list only, not in the QoS flow list
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.2.2-108	FiveGLean.TS38413.Mobility.handoverRequestRules	3e24e1877fcb3338	0f124ce084519d48	6c1da9e155b1219b	looks for the source address in the E-RAB list only, not in the QoS flow list
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.2.2-126	FiveGLean.TS38413.Mobility.handoverRequestRules	6886c0863ae07959	0f124ce084519d48	6c1da9e155b1219b	fires for every S-NSSAI, not only for the one dedicated to WAB-MT backhaul
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-127	FiveGLean.TS38413.Mobility.handoverRequestRules	a51779fb3db3b81e	0f124ce084519d48	6c1da9e155b1219b	neither the reported value nor the sending of the report
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.4-007	FiveGLean.TS38413.Mobility.handoverRequestRules	b51eeacf0b574f29	0f124ce084519d48	6c1da9e155b1219b	neither the condition on the Area Scope of MDT nor the ignoring is in the rule
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.4-010	FiveGLean.TS38413.Mobility.handoverRequestRules	ed4c6fcbc9f4f42c	0f124ce084519d48	6c1da9e155b1219b	neither the condition on the MDT activation nor the ignoring is in the rule
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.4.2-044	FiveGLean.TS38413.Mobility.handoverRequestRules	b6f3072877c1ecd6	0f124ce084519d48	6c1da9e155b1219b	about PEIPS in the path switch, linked to the LP-WUSPS rule of handover
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-040	FiveGLean.TS38413.Mobility.pathSwitchAckRules	eaca0f7a807e6916	eb624c948d5cff38	fb26a713fb0058c7	the TAI list is not ignored
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-062	FiveGLean.TS38413.Mobility.pathSwitchAckRules	587c61161993a3c5	eb624c948d5cff38	fb26a713fb0058c7	neither the not authorized value nor the actions to stop the service are expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-064	FiveGLean.TS38413.Mobility.pathSwitchAckRules	4eb8f0af77dabb1d	eb624c948d5cff38	fb26a713fb0058c7	neither the not authorized value nor the actions to stop the service are expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-066	FiveGLean.TS38413.Mobility.pathSwitchAckRules	6cd819d7a2a65141	eb624c948d5cff38	fb26a713fb0058c7	neither the not authorized value nor the actions to stop the service are expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-068	FiveGLean.TS38413.Mobility.pathSwitchAckRules	bf155e9d7ebb9799	eb624c948d5cff38	fb26a713fb0058c7	neither the not authorized value nor the actions to stop the service are expressed
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.4.4.2-069	FiveGLean.TS38413.Mobility.pathSwitchAckRules	3cb41699b05b9beb	eb624c948d5cff38	fb26a713fb0058c7	a lead-in to the items that follow
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-071	FiveGLean.TS38413.Mobility.pathSwitchAckRules	540b12e6cd3d4407	eb624c948d5cff38	fb26a713fb0058c7	the handling says replace, the use of the received value is not expressed
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.4.4.2-072	FiveGLean.TS38413.Mobility.pathSwitchAckRules	209a51ab4f1c3cf7	eb624c948d5cff38	fb26a713fb0058c7	a lead-in to the items that follow
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-074	FiveGLean.TS38413.Mobility.pathSwitchAckRules	c640163d100fe33b	eb624c948d5cff38	fb26a713fb0058c7	the handling says replace, the use of the received value is not expressed
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.4.4.2-075	FiveGLean.TS38413.Mobility.pathSwitchAckRules	a3d2bd5b81d8dc67	eb624c948d5cff38	fb26a713fb0058c7	a lead-in to the items that follow
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-077	FiveGLean.TS38413.Mobility.pathSwitchAckRules	0c8b3126dd571ae0	eb624c948d5cff38	fb26a713fb0058c7	the handling says replace, the use of the received value is not expressed
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.4.4.2-078	FiveGLean.TS38413.Mobility.pathSwitchAckRules	06aea62c866d13d8	eb624c948d5cff38	fb26a713fb0058c7	a lead-in to the items that follow
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-080	FiveGLean.TS38413.Mobility.pathSwitchAckRules	6313b283bdcf659d	eb624c948d5cff38	fb26a713fb0058c7	the handling says replace, the use of the received value is not expressed
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.4.2-083	FiveGLean.TS38413.Mobility.pathSwitchAckRules	a826ab03841f99d6	eb624c948d5cff38	fb26a713fb0058c7	stores the indication even when the Enhanced Coverage Restriction is restricted
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-088	FiveGLean.TS38413.Mobility.pathSwitchAckRules	ec832fbcef5a819d	eb624c948d5cff38	fb26a713fb0058c7	storing is conditional on support in the rule, the sentence says shall store
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-092	FiveGLean.TS38413.Mobility.pathSwitchAckRules	40ddc95d6bd3e1ca	eb624c948d5cff38	fb26a713fb0058c7	neither the not authorized value nor the actions to stop the service are expressed
+link	38413-ceec2fbe-9e84d7	noreq	REQ-38413-8.4.4.2-093	FiveGLean.TS38413.Mobility.pathSwitchAckRules	d2a4af286b51fa95	eb624c948d5cff38	fb26a713fb0058c7	a lead-in to the items that follow
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-095	FiveGLean.TS38413.Mobility.pathSwitchAckRules	6b014d14cdfc8f81	eb624c948d5cff38	fb26a713fb0058c7	the handling says replace, the use of the received value is not expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-100	FiveGLean.TS38413.Mobility.pathSwitchAckRules	217650509f7aa071	eb624c948d5cff38	fb26a713fb0058c7	neither the not authorized value nor the refusal to serve UEs is expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-103	FiveGLean.TS38413.Mobility.pathSwitchAckRules	95c1b943b035c1ce	eb624c948d5cff38	fb26a713fb0058c7	neither the not authorized value nor the actions to stop the service are expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-105	FiveGLean.TS38413.Mobility.pathSwitchAckRules	5b159cce03d42f9c	eb624c948d5cff38	fb26a713fb0058c7	neither the value, the UE state nor the sending of the report is expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-106	FiveGLean.TS38413.Mobility.pathSwitchAckRules	9a0afaf065cf6021	eb624c948d5cff38	fb26a713fb0058c7	neither the value, the UE state nor the sending of the report is expressed
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-107	FiveGLean.TS38413.Mobility.pathSwitchAckRules	40d38818b634e921	eb624c948d5cff38	fb26a713fb0058c7	neither the value, the UE state nor the sending of the report is expressed
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.4.2-108	FiveGLean.TS38413.Mobility.pathSwitchAckRules	c8b2f352206b7a39	eb624c948d5cff38	fb26a713fb0058c7	asks to replace the values although the sentence says to keep the old ones when they cannot be accepted
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.1.2-007	FiveGLean.TS38413.Mobility.handoverCommandRules	22f3eba2533acc95	9dbfa02b5ee23e55	b8cd2287fbe8a08f	the MRB progress information is not distinguished
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.1.2-017	FiveGLean.TS38413.Mobility.handoverCommandRules	fe2413b1f6569c6a	9dbfa02b5ee23e55	b8cd2287fbe8a08f	looks only for the QoS flow list, not the DRB list
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.2.2-014	FiveGLean.TS38413.Mobility.handoverRequestAckRules	f65c98f66b23d6e4	bb18d97411c2d88a	7588c3d131ee1e17	about what the target includes, linked to a rule about handling by the SMF
+link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.2.2-032	FiveGLean.TS38413.Mobility.handoverRequestAckRules	ad5abcdda1bed4ef	bb18d97411c2d88a	7588c3d131ee1e17	the inclusion of the IE by the target node is not expressed
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.2.2-075	FiveGLean.TS38413.Mobility.handoverRequestAckRules	181eb6111b495270	bb18d97411c2d88a	7588c3d131ee1e17	looks only for the RedCap Indication, not the eRedCap Indication
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.4.2-004	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	1bda79c2b7969a1b	423d3b3562c55a7d	39817857c002f797	looks only for the RedCap Indication, not the eRedCap Indication
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.4.2-008	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	e0c099a607bb9143	423d3b3562c55a7d	39817857c002f797	about what the NG-RAN node includes, linked to a rule about use by the AMF
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.4.2-020	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	a90c2f3ffebbd1d3	423d3b3562c55a7d	39817857c002f797	about what the NG-RAN node reports, linked to a rule about handling by the SMF
+link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.4.2-023	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	a16dfc3c9fef0bcb	423d3b3562c55a7d	39817857c002f797	about what the NG-RAN node reports, linked to a rule about handling by the SMF
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-024	FiveGLean.TS38413.Mobility.handoverRequestRules	6c3428c95cc606db	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoIndexToRfsp"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-001	FiveGLean.TS38413.Mobility.handoverRequestRules	b079caedaa359904	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMaskedIMEISV"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-003	FiveGLean.TS38413.Mobility.handoverRequestRules	c0f2d95d07301129	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoUEHistory"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-019	FiveGLean.TS38413.Mobility.handoverRequestRules	2e587c3bf8bd67d5	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoRedundantPduSession"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-021	FiveGLean.TS38413.Mobility.handoverRequestRules	14b02624f42fc15d	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoPduSessionPairId"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-028	FiveGLean.TS38413.Mobility.handoverRequestRules	d656f910bd9a9d02	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoDirectFwdPath"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-031	FiveGLean.TS38413.Mobility.handoverRequestRules	d20ae907ed4e8e61	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoSgNB"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-033	FiveGLean.TS38413.Mobility.handoverRequestRules	b241be4fcf89c39d	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMobilityRestriction"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-038	FiveGLean.TS38413.Mobility.handoverRequestRules	8b508add2199ee54	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoTraceActivation"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-043	FiveGLean.TS38413.Mobility.handoverRequestRules	9f9bcd686430ee24	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoLocationReporting"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-044	FiveGLean.TS38413.Mobility.handoverRequestRules	e19ab13c60b4733e	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoCnAssist"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-045	FiveGLean.TS38413.Mobility.handoverRequestRules	15be42a735c967be	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoUeSpecificDrx"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-046	FiveGLean.TS38413.Mobility.handoverRequestRules	37fcdbc48a77914e	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMicoMode"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-047	FiveGLean.TS38413.Mobility.handoverRequestRules	1c2f0231c26120ed	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoExpectedUeBehaviour"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-048	FiveGLean.TS38413.Mobility.handoverRequestRules	e481e163c59ec019	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoEutraPagingEdrx"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-049	FiveGLean.TS38413.Mobility.handoverRequestRules	2a1180f8465633ae	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoExtUeIdIndex"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-050	FiveGLean.TS38413.Mobility.handoverRequestRules	ee28bdd9f7c1c84c	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoUeRadioCapForPaging"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-052	FiveGLean.TS38413.Mobility.handoverRequestRules	6d4225dc5c5cad31	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoNrPagingEdrx"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-053	FiveGLean.TS38413.Mobility.handoverRequestRules	35927c1e3b0be895	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoPagingCauseVoice"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-054	FiveGLean.TS38413.Mobility.handoverRequestRules	b6f3072877c1ecd6	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoPeipsAssist"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-055	FiveGLean.TS38413.Mobility.handoverRequestRules	70f5627f0fd729cd	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoHashedUeIdIndex"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-056	FiveGLean.TS38413.Mobility.handoverRequestRules	09da40ec253ecc2c	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoCnMtComm"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-057	FiveGLean.TS38413.Mobility.handoverRequestRules	6c758ea54eed4335	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoLpWusps"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-058	FiveGLean.TS38413.Mobility.handoverRequestRules	81ff81d2fba4621b	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoFurtherExtUeIdIndex"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-059	FiveGLean.TS38413.Mobility.handoverRequestRules	9054436633933969	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoLpWusDisable"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-060	FiveGLean.TS38413.Mobility.handoverRequestRules	afd962255eadf740	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoCnAssistedTuning"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-061	FiveGLean.TS38413.Mobility.handoverRequestRules	318b1cc1487ee836	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoNewSecCtxInd"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-062	FiveGLean.TS38413.Mobility.handoverRequestRules	a66cc2407ec5f553	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoNASC"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-063	FiveGLean.TS38413.Mobility.handoverRequestRules	835745995d6f429e	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoRrcInactiveReport"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-064	FiveGLean.TS38413.Mobility.handoverRequestRules	93293e916dd82dcf	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoRedirVoiceEps"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-065	FiveGLean.TS38413.Mobility.handoverRequestRules	638bceed0eb9e0d5	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoSrvcc"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-070	FiveGLean.TS38413.Mobility.handoverRequestRules	1b6ca2daf8004d89	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoEnhancedCoverage"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-071	FiveGLean.TS38413.Mobility.handoverRequestRules	d25e2c80eeef6d67	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoUeDifferentiation"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-072	FiveGLean.TS38413.Mobility.handoverRequestRules	9199ffd94cb160ae	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoCIoTUp"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-073	FiveGLean.TS38413.Mobility.handoverRequestRules	ff44817d2c5ac7fb	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoUEHistoryFromUE"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-078	FiveGLean.TS38413.Mobility.handoverRequestRules	2c419851c59d9bcf	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoNrV2x"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-079	FiveGLean.TS38413.Mobility.handoverRequestRules	3fba584255faf7b9	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoLteV2x"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-080	FiveGLean.TS38413.Mobility.handoverRequestRules	363076b780ee4d0b	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoNrA2x"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-081	FiveGLean.TS38413.Mobility.handoverRequestRules	84127e97c6513c65	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoLteA2x"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-086	FiveGLean.TS38413.Mobility.handoverRequestRules	819becea316672ff	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoPc5Qos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-087	FiveGLean.TS38413.Mobility.handoverRequestRules	acdd0cba45e35243	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoA2xPc5Qos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-089	FiveGLean.TS38413.Mobility.handoverRequestRules	bad3e97c9688093e	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMbsdtPlmn"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-090	FiveGLean.TS38413.Mobility.handoverRequestRules	f507353e331cf2af	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoUeRadioCapId"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-091	FiveGLean.TS38413.Mobility.handoverRequestRules	00d9b3c0308ad1d5	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoDAPS"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-093	FiveGLean.TS38413.Mobility.handoverRequestRules	a132ef29a7c2480b	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoExtConnectedTime"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-094	FiveGLean.TS38413.Mobility.handoverRequestRules	9911701470bafb50	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoUEContextRef"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-095	FiveGLean.TS38413.Mobility.handoverRequestRules	69f1a403edfade76	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoSourceNodeID"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-098	FiveGLean.TS38413.Mobility.handoverRequestRules	6397a93f9f9873aa	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMbsSetupReq"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-099	FiveGLean.TS38413.Mobility.handoverRequestRules	c433a972fe0e4497	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMbsActive"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-100	FiveGLean.TS38413.Mobility.handoverRequestRules	cfed41e65aa02b79	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMbsActive"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-101	FiveGLean.TS38413.Mobility.handoverRequestRules	2a625e4d0b6f0436	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMdtMbsAreaId"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-102	FiveGLean.TS38413.Mobility.handoverRequestRules	61da7b58dfeff932	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoMdtMbsServiceArea"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-103	FiveGLean.TS38413.Mobility.handoverRequestRules	b2f5a2d72efb1142	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoTimeSync"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-104	FiveGLean.TS38413.Mobility.handoverRequestRules	a8cb4c7d42173221	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoProSeAuth"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-106	FiveGLean.TS38413.Mobility.handoverRequestRules	60c5eb55c8f2cd05	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoProSeQos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-111	FiveGLean.TS38413.Mobility.handoverRequestRules	e586fc7a81ebd97f	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoNgapIeSupportReq"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-112	FiveGLean.TS38413.Mobility.handoverRequestRules	ceeea375309b7630	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoTimeBasedHo"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-113	FiveGLean.TS38413.Mobility.handoverRequestRules	9599f59859617a33	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoCandidateRelay"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-114	FiveGLean.TS38413.Mobility.handoverRequestRules	34d12b393a29147c	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoQmc"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-115	FiveGLean.TS38413.Mobility.handoverRequestRules	5a66569fecf24c8b	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoSnQmc"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-116	FiveGLean.TS38413.Mobility.handoverRequestRules	b9c3131099e1797c	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoAerialUe"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-117	FiveGLean.TS38413.Mobility.handoverRequestRules	27ba29e4823fedd3	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoPniNpnAreaMdt"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-118	FiveGLean.TS38413.Mobility.handoverRequestRules	039ecbec4597932b	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoPniNpnAreaMdt"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-119	FiveGLean.TS38413.Mobility.handoverRequestRules	657bb8decc765fd0	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoPartiallyAllowedNssai"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-120	FiveGLean.TS38413.Mobility.handoverRequestRules	ee081f5fc7816e0c	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoAmfUeNgapId2"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-121	FiveGLean.TS38413.Mobility.handoverRequestRules	32aa3c06fe00dee4	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoTargetRanNodeId"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-122	FiveGLean.TS38413.Mobility.handoverRequestRules	dc26e7a04e630e04	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoNetworkSliceAreaMdt"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-123	FiveGLean.TS38413.Mobility.handoverRequestRules	a6239f4b464b2656	d5ea3525320edc4f	2ff6054b1d89e0af	key := "hoNetworkSliceAreaMdt"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-025	FiveGLean.TS38413.Mobility.pathSwitchAckRules	350a94abb42e1043	390cf4a427e755f3	3eb5c4292c2f852f	key := "psSecIndication"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-026	FiveGLean.TS38413.Mobility.pathSwitchAckRules	2be08ff0ac72b9ef	390cf4a427e755f3	3eb5c4292c2f852f	key := "psUlNguTnl"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-027	FiveGLean.TS38413.Mobility.pathSwitchAckRules	b9f19829752dad35	390cf4a427e755f3	3eb5c4292c2f852f	key := "psAddNguTnl"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-028	FiveGLean.TS38413.Mobility.pathSwitchAckRules	5de4ae8a6e64a245	390cf4a427e755f3	3eb5c4292c2f852f	key := "psRedUlNguTnl"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-029	FiveGLean.TS38413.Mobility.pathSwitchAckRules	42699e3bd43d89a8	390cf4a427e755f3	3eb5c4292c2f852f	key := "psAddRedNguTnl"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-030	FiveGLean.TS38413.Mobility.pathSwitchAckRules	a791f222b1999578	390cf4a427e755f3	3eb5c4292c2f852f	key := "psCnPdbDl"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-031	FiveGLean.TS38413.Mobility.pathSwitchAckRules	d327314ef8996634	390cf4a427e755f3	3eb5c4292c2f852f	key := "psCnPdbUl"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-032	FiveGLean.TS38413.Mobility.pathSwitchAckRules	e9caed6ec7bb3a4e	390cf4a427e755f3	3eb5c4292c2f852f	key := "psBurstArrival"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-033	FiveGLean.TS38413.Mobility.pathSwitchAckRules	c2b46c0a2eff5b34	390cf4a427e755f3	3eb5c4292c2f852f	key := "psCnAssist"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-034	FiveGLean.TS38413.Mobility.pathSwitchAckRules	15be42a735c967be	390cf4a427e755f3	3eb5c4292c2f852f	key := "psUeSpecificDrx"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-035	FiveGLean.TS38413.Mobility.pathSwitchAckRules	37fcdbc48a77914e	390cf4a427e755f3	3eb5c4292c2f852f	key := "psMicoMode"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-036	FiveGLean.TS38413.Mobility.pathSwitchAckRules	1c2f0231c26120ed	390cf4a427e755f3	3eb5c4292c2f852f	key := "psExpectedUeBehaviour"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-037	FiveGLean.TS38413.Mobility.pathSwitchAckRules	e481e163c59ec019	390cf4a427e755f3	3eb5c4292c2f852f	key := "psEutraPagingEdrx"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-038	FiveGLean.TS38413.Mobility.pathSwitchAckRules	2a1180f8465633ae	390cf4a427e755f3	3eb5c4292c2f852f	key := "psExtUeIdIndex"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-039	FiveGLean.TS38413.Mobility.pathSwitchAckRules	ee28bdd9f7c1c84c	390cf4a427e755f3	3eb5c4292c2f852f	key := "psUeRadioCapForPaging"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-041	FiveGLean.TS38413.Mobility.pathSwitchAckRules	6d4225dc5c5cad31	390cf4a427e755f3	3eb5c4292c2f852f	key := "psNrPagingEdrx"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-042	FiveGLean.TS38413.Mobility.pathSwitchAckRules	35927c1e3b0be895	390cf4a427e755f3	3eb5c4292c2f852f	key := "psPagingCauseVoice"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-043	FiveGLean.TS38413.Mobility.pathSwitchAckRules	618e47088eef4df5	390cf4a427e755f3	3eb5c4292c2f852f	key := "psPeipsAssist"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-045	FiveGLean.TS38413.Mobility.pathSwitchAckRules	70f5627f0fd729cd	390cf4a427e755f3	3eb5c4292c2f852f	key := "psHashedUeIdIndex"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-046	FiveGLean.TS38413.Mobility.pathSwitchAckRules	09da40ec253ecc2c	390cf4a427e755f3	3eb5c4292c2f852f	key := "psCnMtComm"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-047	FiveGLean.TS38413.Mobility.pathSwitchAckRules	6c758ea54eed4335	390cf4a427e755f3	3eb5c4292c2f852f	key := "psLpWusps"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-048	FiveGLean.TS38413.Mobility.pathSwitchAckRules	81ff81d2fba4621b	390cf4a427e755f3	3eb5c4292c2f852f	key := "psFurtherExtUeIdIndex"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-049	FiveGLean.TS38413.Mobility.pathSwitchAckRules	9054436633933969	390cf4a427e755f3	3eb5c4292c2f852f	key := "psLpWusDisable"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-050	FiveGLean.TS38413.Mobility.pathSwitchAckRules	19fd83c275011046	390cf4a427e755f3	3eb5c4292c2f852f	key := "psCnAssistedTuning"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-051	FiveGLean.TS38413.Mobility.pathSwitchAckRules	c2566da435b6a4f7	390cf4a427e755f3	3eb5c4292c2f852f	key := "psRrcInactiveReport"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-052	FiveGLean.TS38413.Mobility.pathSwitchAckRules	fc3136a32d648de0	390cf4a427e755f3	3eb5c4292c2f852f	key := "psNewSecCtxInd"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-053	FiveGLean.TS38413.Mobility.pathSwitchAckRules	5d4f028f172a1dfa	390cf4a427e755f3	3eb5c4292c2f852f	key := "psSecCtx"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-054	FiveGLean.TS38413.Mobility.pathSwitchAckRules	c9ba167ad8425913	390cf4a427e755f3	3eb5c4292c2f852f	key := "psUeSecCap"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-055	FiveGLean.TS38413.Mobility.pathSwitchAckRules	adc3e1560fc1aeee	390cf4a427e755f3	3eb5c4292c2f852f	key := "psRedirVoiceEps"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-057	FiveGLean.TS38413.Mobility.pathSwitchAckRules	c6dac93c2199305c	390cf4a427e755f3	3eb5c4292c2f852f	key := "psSrvcc"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-058	FiveGLean.TS38413.Mobility.pathSwitchAckRules	410eb5950cfa09d7	390cf4a427e755f3	3eb5c4292c2f852f	key := "psEnhancedCoverage"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-059	FiveGLean.TS38413.Mobility.pathSwitchAckRules	06773f65ae20358d	390cf4a427e755f3	3eb5c4292c2f852f	key := "psExtConnectedTime"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-060	FiveGLean.TS38413.Mobility.pathSwitchAckRules	68a8547e3cae5f85	390cf4a427e755f3	3eb5c4292c2f852f	key := "psUeDifferentiation"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-061	FiveGLean.TS38413.Mobility.pathSwitchAckRules	fbe8a5f842cdc6a3	390cf4a427e755f3	3eb5c4292c2f852f	key := "psNrV2x"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-063	FiveGLean.TS38413.Mobility.pathSwitchAckRules	8715c115aecb4dff	390cf4a427e755f3	3eb5c4292c2f852f	key := "psLteV2x"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-065	FiveGLean.TS38413.Mobility.pathSwitchAckRules	74cd0bb8a73ff108	390cf4a427e755f3	3eb5c4292c2f852f	key := "psNrA2x"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-067	FiveGLean.TS38413.Mobility.pathSwitchAckRules	ea25ef28b32eb6ce	390cf4a427e755f3	3eb5c4292c2f852f	key := "psLteA2x"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-070	FiveGLean.TS38413.Mobility.pathSwitchAckRules	d95bcdbb9206252c	390cf4a427e755f3	3eb5c4292c2f852f	key := "psNrSlAmbr"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-073	FiveGLean.TS38413.Mobility.pathSwitchAckRules	d95bcdbb9206252c	390cf4a427e755f3	3eb5c4292c2f852f	key := "psLteSlAmbr"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-076	FiveGLean.TS38413.Mobility.pathSwitchAckRules	b00b8fc265c25cc3	390cf4a427e755f3	3eb5c4292c2f852f	key := "psNrA2xPc5Ambr"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-079	FiveGLean.TS38413.Mobility.pathSwitchAckRules	7e2857e6ef42a1de	390cf4a427e755f3	3eb5c4292c2f852f	key := "psLteA2xPc5Ambr"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-081	FiveGLean.TS38413.Mobility.pathSwitchAckRules	2a565d73627e7df1	390cf4a427e755f3	3eb5c4292c2f852f	key := "psPc5Qos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-082	FiveGLean.TS38413.Mobility.pathSwitchAckRules	5b85030ed79d00ee	390cf4a427e755f3	3eb5c4292c2f852f	key := "psA2xPc5Qos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-084	FiveGLean.TS38413.Mobility.pathSwitchAckRules	fdbfe738ed3411c2	390cf4a427e755f3	3eb5c4292c2f852f	key := "psCIoTUp"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-085	FiveGLean.TS38413.Mobility.pathSwitchAckRules	1ff1705cbc6622ab	390cf4a427e755f3	3eb5c4292c2f852f	key := "psUeRadioCapId"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-086	FiveGLean.TS38413.Mobility.pathSwitchAckRules	a2f39e5198dfbf4f	390cf4a427e755f3	3eb5c4292c2f852f	key := "psAltQos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-087	FiveGLean.TS38413.Mobility.pathSwitchAckRules	f386759faedf1f45	390cf4a427e755f3	3eb5c4292c2f852f	key := "psExpActivity"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-089	FiveGLean.TS38413.Mobility.pathSwitchAckRules	581eb917860b7901	390cf4a427e755f3	3eb5c4292c2f852f	key := "psMbsdtMod"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-090	FiveGLean.TS38413.Mobility.pathSwitchAckRules	ca8301fd077ff265	390cf4a427e755f3	3eb5c4292c2f852f	key := "psTimeSync"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-091	FiveGLean.TS38413.Mobility.pathSwitchAckRules	c3593e793c250d53	390cf4a427e755f3	3eb5c4292c2f852f	key := "psProSeAuth"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-094	FiveGLean.TS38413.Mobility.pathSwitchAckRules	1d8bf55010a66bc5	390cf4a427e755f3	3eb5c4292c2f852f	key := "psProSeAmbr"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-096	FiveGLean.TS38413.Mobility.pathSwitchAckRules	73554b8e5fa189c7	390cf4a427e755f3	3eb5c4292c2f852f	key := "psProSeQos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-097	FiveGLean.TS38413.Mobility.pathSwitchAckRules	b126255df40367e2	390cf4a427e755f3	3eb5c4292c2f852f	key := "psAerialUe"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-098	FiveGLean.TS38413.Mobility.pathSwitchAckRules	33215b013c668518	390cf4a427e755f3	3eb5c4292c2f852f	key := "psIabAuthorized"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-099	FiveGLean.TS38413.Mobility.pathSwitchAckRules	9927948fc3376a2f	390cf4a427e755f3	3eb5c4292c2f852f	key := "psMobileIabAuthorized"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-101	FiveGLean.TS38413.Mobility.pathSwitchAckRules	cec978275066869e	390cf4a427e755f3	3eb5c4292c2f852f	key := "psPartiallyAllowedNssai"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-102	FiveGLean.TS38413.Mobility.pathSwitchAckRules	b781d9cfd16eecb6	390cf4a427e755f3	3eb5c4292c2f852f	key := "psRanging"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-104	FiveGLean.TS38413.Mobility.pathSwitchAckRules	4fd7d82b8f34a3e2	390cf4a427e755f3	3eb5c4292c2f852f	key := "psAmfUeNgapId2"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-006	FiveGLean.TS38413.Mobility.handoverCommandRules	9170ef3aff8bc96a	3bf0969871df7323	126bc939130bd1af	key := "hcMbsTargetToSource"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-008	FiveGLean.TS38413.Mobility.handoverCommandRules	b9aa55273bdd4138	3bf0969871df7323	126bc939130bd1af	key := "hcDlFwdDrb"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-009	FiveGLean.TS38413.Mobility.handoverCommandRules	1901d45d87e7c77b	3bf0969871df7323	126bc939130bd1af	key := "hcDlFwdERab"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-010	FiveGLean.TS38413.Mobility.handoverCommandRules	40e32a9e49786729	3bf0969871df7323	126bc939130bd1af	key := "hcUlFwd"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-018	FiveGLean.TS38413.Mobility.handoverCommandRules	382b04e9f78a8cce	3bf0969871df7323	126bc939130bd1af	key := "hcAddDlFwd"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-019	FiveGLean.TS38413.Mobility.handoverCommandRules	dc5c1007326e069c	3bf0969871df7323	126bc939130bd1af	key := "hcAddUlFwd"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-020	FiveGLean.TS38413.Mobility.handoverCommandRules	516ed8a8fe025745	3bf0969871df7323	126bc939130bd1af	key := "hcNasSecurity"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-022	FiveGLean.TS38413.Mobility.handoverCommandRules	8bc794efe5b59e79	3bf0969871df7323	126bc939130bd1af	key := "hcQosFailed"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-012	FiveGLean.TS38413.Mobility.handoverRequiredRules	02ca111912fb63cd	09dd5d6b8cacd026	ff655dd155e28487	key := "hqDirectFwd"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.2-013	FiveGLean.TS38413.Mobility.handoverRequiredRules	1d333b565efe4c43	09dd5d6b8cacd026	ff655dd155e28487	key := "hqDirectFwdSmf"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-016	FiveGLean.TS38413.Mobility.handoverRequestAckRules	4a50f4d64a37199f	810bf7c57558c13e	7e4c36bca543518f	key := "haCurrentQosSet"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-022	FiveGLean.TS38413.Mobility.handoverRequestAckRules	129a32bb07937ebd	810bf7c57558c13e	7e4c36bca543518f	key := "haGlobalRanNodeSec"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-025	FiveGLean.TS38413.Mobility.handoverRequestAckRules	9b00e6b5914e570f	810bf7c57558c13e	7e4c36bca543518f	key := "haAddDlUpTnl"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-026	FiveGLean.TS38413.Mobility.handoverRequestAckRules	82f247d17f9a004f	810bf7c57558c13e	7e4c36bca543518f	key := "haAddUlFwd"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-124	FiveGLean.TS38413.Mobility.handoverRequestAckRules	f60284a18c7ee059	810bf7c57558c13e	7e4c36bca543518f	key := "haMbsSupport"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.2.2-125	FiveGLean.TS38413.Mobility.handoverRequestAckRules	2e8007fbe80a67c7	810bf7c57558c13e	7e4c36bca543518f	key := "haEcn"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-003	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	e2ce40ee7d7fe000	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prRrcResume"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-007	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	ea96dfc3f3eecd0c	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prQosAccepted"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-011	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	f88f49e8a4d23be3	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prAddDlQos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-013	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	63b593d1ff743d2e	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prFailedSetup"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-014	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	69c3036563c6d018	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prUpSecurity"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-015	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	08be956cca8c08f9	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prDlTnlReused"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-016	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	c09a19f26cce3b96	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prAddRedDlQos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-017	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	8f6f91540abe7bb4	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prRedDlTnlReused"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-018	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	6a821cf90a7f2dd3	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prGlobalRanNodeSec"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-019	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	19d2f6fe14f1f654	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prCurrentQos"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-021	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	32c5595da275725d	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prPduSetHandling"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-022	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	8aa67d370dafd112	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prMbsSupport"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.4.2-024	FiveGLean.TS38413.Mobility.pathSwitchRequestRules	29620340096bb422	1674eeb2dc5395cf	aa68fe2d6fe7a8c3	key := "prEcn"
+link	38413-ceec2fbe-9e84d7	ok	REQ-38413-8.4.1.3-002	FiveGLean.TS38413.Mobility.handoverPrepFailureRules	aa05c945dd2b4911	a45493384e0c4159	099a0df2a6bd6b07	key := "hpfCellCag"

@@ -453,6 +453,9 @@ structure GFacts (s s' : GnbState) (inm : Option NgMsg) (ms : List NgMsg) : Prop
 theorem msgsOf_ranDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : msgsOf (ranDirs cfg rules m) = [] := by
   simp [msgsOf, ranDirs, List.filterMap_map, Function.comp_def]
 
+theorem msgsOf_psDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : msgsOf (psDirs cfg rules m) = [] := by
+  simp [msgsOf, psDirs, List.filterMap_map, Function.comp_def]
+
 theorem msgsOf_ite {α : Type} (c : Prop) [Decidable c] (a b : List (NgMsg ⊕ α)) :
     msgsOf (if c then a else b) = if c then msgsOf a else msgsOf b := by split <;> rfl
 
@@ -606,7 +609,7 @@ theorem psAck_facts (cfg : Cfg) (s : GnbState) (m : NgMsg) (hq : pPsAck m = true
     GFacts s (psAck cfg s m).1 (some m) (msgsOf (psAck cfg s m).2.2) := by
   unfold psAck
   rcases hs : s.ps with _ | ⟨ran, n⟩ | _ <;> rcases ha : m.amfUeId with _ | a <;> simp only [] <;>
-    (try split) <;> (try split) <;> simp only [ign, msgsOf_append, msgsOf_ranDirs, msgsOf_cons_inr, msgsOf_ite, msgsOf_nil'] <;>
+    (try split) <;> (try split) <;> simp only [ign, msgsOf_append, msgsOf_psDirs, msgsOf_cons_inr, msgsOf_ite, msgsOf_nil'] <;>
     gfacts <;>
     first | exact ⟨ha, ‹_›⟩ | (intro _; exact ⟨a, ran, by simp, ids_rep _ _ _ _⟩)
 
@@ -769,6 +772,10 @@ theorem accCnt_ranDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : accCnt (ran
   unfold ranDirs
   exact accCnt_inr_dirs [] (fun d => .directive d) _ (fun _ => rfl)
 
+theorem accCnt_psDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : accCnt (psDirs cfg rules m) = 0 := by
+  unfold psDirs
+  exact accCnt_inr_dirs [] (fun d => .directive (markIgnored (ceModeBIgnoredKeys m) d)) _ (fun _ => rfl)
+
 theorem accCnt_hoDirs (cfg : Cfg) (m : NgMsg) : accCnt (hoDirs cfg m) = 0 := by
   unfold hoDirs
   simp only [accCnt]
@@ -791,8 +798,8 @@ theorem accCnt_cons (x : NgMsg ⊕ GnbOut) (l : List (NgMsg ⊕ GnbOut)) :
 /-- Close the goals of a `GAcc`. -/
 macro "gacc" : tactic =>
   `(tactic| (refine ⟨?_, ?_⟩ <;> (try split) <;>
-    simp_all [accCnt_append, accCnt_ite, accCnt_ranDirs, accCnt_hoDirs, countP_ite', msgsOf_ite,
-      msgsOf_append, msgsOf_cons_inr, msgsOf_cons_inl, msgsOf_ranDirs, msgsOf_nil', msgsOf_hoDirs,
+    simp_all [accCnt_append, accCnt_ite, accCnt_ranDirs, accCnt_psDirs, accCnt_hoDirs, countP_ite', msgsOf_ite,
+      msgsOf_append, msgsOf_cons_inr, msgsOf_cons_inl, msgsOf_ranDirs, msgsOf_psDirs, msgsOf_nil', msgsOf_hoDirs,
       List.countP_append, List.countP_cons, accCnt_nil, accCnt_cons, isAcc, ign, gPrep, cnt, qReq, Cls]))
 
 theorem srcStart_acc (cfg : Cfg) (s : GnbState) (h : HoStart) :

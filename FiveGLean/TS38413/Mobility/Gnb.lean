@@ -333,12 +333,28 @@ def mdtIgnoredKeys (cd : Codec) (m : NgMsg) : List String :=
   (if mdtLoggedOnly cd m then ["hoNetworkSliceAreaMdt"] else []) ++
   (if mdtAreaScopePniNpnBased cd m then ["hoPniNpnAreaMdt"] else [])
 
+/-- The keys of the CE-mode-B rules when the message carries the *Enhanced Coverage
+Restriction* IE, whose only value is "restricted": the *CE-mode-B Restricted* IE is then not
+stored. The restriction already held in the UE context is not part of this model. -/
+def ceModeBIgnoredKeys (m : NgMsg) : List String :=
+  if m.has idEnhancedCoverageRestriction then ["hoCeModeB", "psCeModeB"] else []
+
+/-- A directive whose IE is to be ignored gets the handling `ignore`. -/
+def markIgnored (ign : List String) (d : Directive) : Directive :=
+  if ign.contains d.key then { d with handling := .ignore } else d
+
 /-- The directives of the HANDOVER REQUEST rules for the target NG-RAN node: the IEs that the
 specification asks the node to ignore are reported with the handling `ignore`. -/
+@[req "REQ-38413-8.4.2.2-088"]
 def hoDirs (cfg : Cfg) (m : NgMsg) : List (NgMsg ⊕ GnbOut) :=
-  let ign := mdtIgnoredKeys cfg.codec m
+  let ign := mdtIgnoredKeys cfg.codec m ++ ceModeBIgnoredKeys m
   (applyRules cfg.codec cfg.supports .ran handoverRequestRules m).map fun d =>
-    .inr (.directive (if ign.contains d.key then { d with handling := .ignore } else d))
+    .inr (.directive (markIgnored ign d))
+
+/-- The directives of the PATH SWITCH REQUEST ACKNOWLEDGE rules for the NG-RAN node. -/
+def psDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ GnbOut) :=
+  (applyRules cfg.codec cfg.supports .ran rules m).map fun d =>
+    .inr (.directive (markIgnored (ceModeBIgnoredKeys m) d))
 
 /-- The roaming and access restrictions that apply to the UE (8.4.2.2-033 to -037): none when
 the Mobility Restriction List is absent (except for the PNI-NPN mobility), none when one of the
@@ -723,8 +739,8 @@ def psAck (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
         ({ s with ps := .done a ran, report := (if m.has idRRCInactiveTransitionReportRequest then mode else s.report) }, [],
           -- With no PDU session the PDU Session Resource Switched List is ignored.
           (if noPdu then
-            ranDirs cfg (pathSwitchAckRules.filter fun r => !r.paths.any (·.top == idPDUSessionResourceSwitchedList)) m
-           else ranDirs cfg pathSwitchAckRules m) ++
+            psDirs cfg (pathSwitchAckRules.filter fun r => !r.paths.any (·.top == idPDUSessionResourceSwitchedList)) m
+           else psDirs cfg pathSwitchAckRules m) ++
           (if released.isEmpty then [] else [.inr (.releaseSessions released)]) ++
           (if noPdu then [.inr (.ignored .noPduSessionList)] else []) ++
           (if reportNow then [.inl (rrcReportMsg a ran s.rrcInactive s.uli)] else []) ++
