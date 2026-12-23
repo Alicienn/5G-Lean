@@ -380,11 +380,19 @@ def retransmitsIdentity (f : Failure) : Bool := retransmits f
 /-- The network may send information at any time during an EMM context. -/
 def mayInform (emmContext : Bool) : Bool := emmContext
 
-/-- A UE supporting the message accepts it and may use the content, else it returns EMM STATUS
-with cause #97. -/
+/-- What the UE does with an EMM INFORMATION message. -/
+structure Information where
+  accepted : Bool
+  contentUsable : List Nat
+  emmStatusCause : Option Nat
+  deriving DecidableEq, Repr
+
+/-- A UE supporting the message accepts it and may use the content; another one ignores the
+content and returns EMM STATUS with cause #97. -/
 @[req "REQ-24301-5.4.5.1-001", req "REQ-24301-5.4.5.3-001", req "REQ-24301-5.4.5.3-002"]
-def onInformation (supports : Bool) (content : List Nat) : List Nat × Option Nat :=
-  if supports then (content, none) else ([], some 97)
+def onInformation (supports : Bool) (content : List Nat) : Information :=
+  if supports then { accepted := true, contentUsable := content, emmStatusCause := none }
+  else { accepted := false, contentUsable := [], emmStatusCause := some 97 }
 
 /-- The MME retransmits after mobility. -/
 @[req "REQ-24301-5.4.5.4-001", req "REQ-24301-5.4.5.4-002"]

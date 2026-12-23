@@ -11,7 +11,7 @@ namespace FiveGLean.TS24301
 #guard Identity.onT3450 4 = .resend
 #guard Identity.onT3450 5 = .abort
 #guard Identity.restart .trackingAreaUpdate false true = .tau
-#guard (Identity.onInformation false [1]).2 = some 97
+#guard (Identity.onInformation false [1]).emmStatusCause = some 97
 #guard EmmExtra.mayInitiate .noCell .attach = false
 #guard EmmExtra.toS1 false false = some .deregisterBothAndAttach
 #guard (EmmExtra.tauMessage 1 2).updateType = "TA updating"

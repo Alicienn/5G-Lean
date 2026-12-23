@@ -3145,3 +3145,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-011	FiveGLean.TS24301.Identity
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-012	FiveGLean.TS24301.Identity.retransmitsIdentity	900c38a82444dd9e	1852f2ffdb0482cd	b12ff9c9087e3673	retransmits f
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.5.1-001	FiveGLean.TS24301.Identity.onInformation	ff4758e3c032d516	0906cb586eff475d	f1bcaaa496992f97	if supports then (content, none)
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.5.3-001	FiveGLean.TS24301.Identity.onInformation	234c2e1237145e42	0906cb586eff475d	f1bcaaa496992f97	if supports then (content, none)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.5.3-002	FiveGLean.TS24301.Identity.onInformation	0b6c264f4836bf72	0906cb586eff475d	f1bcaaa496992f97	the EMM STATUS cause is an unnamed pair member
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.5.4-001	FiveGLean.TS24301.Identity.retransmitsInformation	46912df594c795e2	4ddf747ff19492aa	9574672293bf126f	retransmits f
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.5.4-002	FiveGLean.TS24301.Identity.retransmitsInformation	0aeeae2412e058fa	4ddf747ff19492aa	9574672293bf126f	retransmits f
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.0A-001	FiveGLean.TS24301.IeRules.type1_spare_bits	ec0d9cff1244244d	08616112bf16cd1d	545e3fe5077a085b	additionalUpdateResult iei v / 4 % 4 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.45-001	FiveGLean.TS24301.IeRules.type1_spare_bits	65581b5fc0203685	08616112bf16cd1d	545e3fe5077a085b	gutiType iei m / 2 % 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.4B-002	FiveGLean.TS24301.IeRules.type1_spare_bits	beeca4663ca7b09e	08616112bf16cd1d	545e3fe5077a085b	smsServicesStatus iei v / 8 % 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.52-001	FiveGLean.TS24301.IeRules.type1_spare_bits	15ac32e99077de38	08616112bf16cd1d	545e3fe5077a085b	networkPolicy iei p / 2 % 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.10-001	FiveGLean.TS24301.IeRules.threeBitValue_spare	beeca4663ca7b09e	448a803a69c2f500	0a7f5bb67184176f	threeBitValue iei v / 8 % 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.11-002	FiveGLean.TS24301.IeRules.threeBitValue_spare	beeca4663ca7b09e	448a803a69c2f500	0a7f5bb67184176f	threeBitValue iei v / 8 % 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.13-001	FiveGLean.TS24301.IeRules.threeBitValue_spare	beeca4663ca7b09e	448a803a69c2f500	0a7f5bb67184176f	threeBitValue iei v / 8 % 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.7-001	FiveGLean.TS24301.IeRules.networkDetach_and_ueInformation_spare	8f38d3a938ffc4a7	12f07c3f3c7980b5	90f375f3c3c731c7	networkDetachType iei v / 8 % 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.71-001	FiveGLean.TS24301.IeRules.networkDetach_and_ueInformation_spare	75b1513abf54d78e	12f07c3f3c7980b5	90f375f3c3c731c7	ueInformationRequest iei u / 2 % 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.55-001	FiveGLean.TS24301.IeRules.value_octet_spare_a	17f3fe8740824324	81d2a43abd41cdc9	f9fc63a0f96b00ab	additionalInformationRequested k / 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.58-001	FiveGLean.TS24301.IeRules.value_octet_spare_a	d6ce1a8823466fff	81d2a43abd41cdc9	f9fc63a0f96b00ab	radioCapabilityIdAvailability v / 8 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.59-002	FiveGLean.TS24301.IeRules.value_octet_spare_a	53f554b36f2dcca3	81d2a43abd41cdc9	f9fc63a0f96b00ab	radioCapabilityIdRequest u / 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.63-002	FiveGLean.TS24301.IeRules.value_octet_spare_a	32131dc97fd3e109	81d2a43abd41cdc9	f9fc63a0f96b00ab	nbS1Drx v / 16 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.65-001	FiveGLean.TS24301.IeRules.value_octet_spare_b	32131dc97fd3e109	e0287358d0ba5a2b	49764d75b40eb1ef	lowNibble v / 16 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.66-001	FiveGLean.TS24301.IeRules.value_octet_spare_b	32131dc97fd3e109	e0287358d0ba5a2b	49764d75b40eb1ef	lowNibble v / 16 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.67-001	FiveGLean.TS24301.IeRules.value_octet_spare_b	4c5baa0ffab5c9fc	e0287358d0ba5a2b	49764d75b40eb1ef	additionalRequestResult p / 4 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.66-002	FiveGLean.TS24301.IeRules.pagingRestriction_ebi0	ae31fcec068480da	433f12251905c4e2	130ca6178fe6e3af	pagingRestrictionOctet4 e % 2 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12A-006	FiveGLean.TS24301.IeRules.seven_bit_octets	04d4c6a1de9bee62	f5ee8144f3e95154	2597476363294bab	featureSupportOctet5 b / 128 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.36-005	FiveGLean.TS24301.IeRules.seven_bit_octets	b045fc6795e1d585	f5ee8144f3e95154	2597476363294bab	securityAlgorithmOctet b / 128 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.36-006	FiveGLean.TS24301.IeRules.seven_bit_octets	c493c760329432c5	f5ee8144f3e95154	2597476363294bab	securityAlgorithmOctet b / 128 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.57-001	FiveGLean.TS24301.IeRules.seven_bit_octets	36c280418b0d1475	f5ee8144f3e95154	2597476363294bab	n1CapabilityOctet3 b / 128 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.34-006	FiveGLean.TS24301.IeRules.ueCapability_spare	c66594f285c32ef6	468969ec05948d69	dc6c7a5799706e37	∀ o ∈ ueCapabilityOctets12to15 b, o / 2 = 0
