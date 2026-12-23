@@ -39,6 +39,10 @@ inductive Interface where
   | internal5gc | interPlmnNotN32 | w5gan | nefAf
   /-- the user plane interface for location services (annex Q) -/
   | lcsUp
+  /-- DNS between the UE and the (V-)EASDF (annex T) -/
+  | ueEasdf
+  /-- the interfaces of the messaging framework adaptor function (annex X) -/
+  | mfaf
   deriving DecidableEq, Repr
 
 /-- Mechanisms that must be supported on each interface. -/
@@ -48,6 +52,8 @@ def mandatory : Interface → List Mechanism
   | .n3 | .xnU | .f1U | .diameterGtp | .internal5gc | .interPlmnNotN32 | .w5gan => [.ipsecEspIkev2]
   | .nefAf => [.tls]
   | .lcsUp => [.tls]
+  | .ueEasdf => [.tls]
+  | .mfaf => [.tls]
 
 /-- IPsec ESP with IKEv2 is mandatory on F1-U, F1-C and E1, and DTLS as well on F1-C and
 E1. -/

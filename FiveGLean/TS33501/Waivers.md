@@ -195,6 +195,22 @@ The list is produced by comparing the links with the extracted requirements.
 | M.4-001, M.5-001 | Pointers to the protection of clauses 9 and M.3. |
 | N.2.1.1-001, O.3-001, S.1-001, S.2-002, S.3.1-001, -005, S.3.2-003, S.4-001 | Scope and architecture sentences (which clauses apply, which functions are involved, routing by realm) with no behaviour to encode. |
 
+## TS 33.501 annexes T to Z: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| A.1.1-001 | Holds by construction: every 5GC derivation of `FiveGLean.Crypto.Kdf` calls the KDF of TS 33.220; no single declaration states it. |
+| T.5-001 to -003 | Optional N6 delay measurement, its configuration (TS 23.501) and the sentence introducing the requirements linked at -004 to -007. |
+| V.2-001 | Sentence introducing the list of consent services, linked item by item. |
+| W.4.2-001, -004 | Remarks that protection depends on the data; no behaviour. |
+| W.4.4-001 to -003 | Service layer protection in MOCN sharing is TS 33.246; restriction on uses of MCC and MNC outside the model. |
+| X.1-012 | Optional data collection from an AF (TS 23.288). |
+| X.12.2.2-001 | NF profile registration (TS 23.288 and TS 29.510). |
+| Y.2-001 to -004, Y.3-001, -002, Y.6-001 | Authentication and protection based on AKMA and its Ua protocols (TS 33.535), not modelled. |
+| Y.6-002 | Unicast mode 5G ProSe Direct Communication security (TS 33.503), not modelled. |
+| Z.1-001 | Permission naming the two possible authenticators; the UDM selection is linked at Z.2. |
+| Z.3-001, -002 | Deployment risk and its mitigation. |
+
 ## TS 33.501 clause 13: requirements without a Lean link
 
 | Requirement | Reason |

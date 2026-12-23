@@ -781,7 +781,7 @@ def timeOk (now : Nat) (maxAge : Option Nat) (t : AccessToken) : Bool :=
     | _, _ => true
 
 /-- A CCA in the request may be verified; its subject is the token's. -/
-@[req "REQ-33501-13.4.1.1.2-045"]
+@[req "REQ-33501-13.4.1.1.2-045" "REQ-33501-X.1-006"]
 def ccaOk (e : VerifyEnv) (t : AccessToken) : Bool :=
   if e.checkCca then
     match e.cca with
@@ -879,7 +879,8 @@ inductive ServiceAnswer where
 
 /-- The producer serves an authenticated consumer whose token verifies; else it
 answers with an OAuth 2.0 error. -/
-@[req "REQ-33501-13.4.1.1.2-033" "REQ-33501-13.4.1.1.2-046" "REQ-33501-13.4.1.1.2-047"]
+@[req "REQ-33501-13.4.1.1.2-033" "REQ-33501-13.4.1.1.2-046" "REQ-33501-13.4.1.1.2-047"
+  "REQ-33501-X.1-004"]
 def serveRequest (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest) : ServiceAnswer :=
   if r.peerAuthenticated &&
       tokenValid { e with integrityOk := fun t => p.verify t r.token.value } r.token.claims then

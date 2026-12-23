@@ -101,7 +101,7 @@ theorem conforming_endpoints_negotiate (c s : TlsEndpoint) (hc : endpointConform
 /-- A conforming endpoint offers mutually authenticated TLS and HTTPS, holds
 server and client certificates, sends SNI as a client, and offers neither of the
 excluded TLS 1.3 features. -/
-@[req "REQ-33501-13.1.0-001" "REQ-33501-13.1.0-003" "REQ-33501-13.1.0-006"]
+@[req "REQ-33501-13.1.0-001" "REQ-33501-13.1.0-003" "REQ-33501-13.1.0-006" "REQ-33501-X.1-013"]
 theorem conforming_endpoint_properties (e : TlsEndpoint) (h : endpointConforms e = true) :
     e.mutualAuth = true ∧ e.https = true ∧ e.serverCert = true ∧ e.clientCert = true ∧
       e.sendsSni = true ∧ e.pskKe = false ∧ e.ffdhe2048 = false := by
@@ -134,7 +134,7 @@ theorem authenticatePeer_sound (allowed : List String) (cert : PeerCertificate) 
   · simp at h
 
 /-- TLS within a PLMN unless the network is secured by other means. -/
-@[req "REQ-33501-13.1.0-007"]
+@[req "REQ-33501-13.1.0-007" "REQ-33501-X.1-014" "REQ-33501-Y.3-005"]
 def useTlsInPlmn (otherwiseSecured : Bool) : Bool := !otherwiseSecured
 
 /-! ## Telescopic FQDN and target header (clause 13.1.1) -/
