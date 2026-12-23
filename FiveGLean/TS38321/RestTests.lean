@@ -184,10 +184,12 @@ def diRun (v : Option Nat) (is : List (TInput DiInput)) := (diM v).run (diM v).i
     { numEntry := 1, items := [{ servingCellId := 0, ppwId := 2, activate := 1 }, { servingCellId := 1, ppwId := 0, activate := 1 }] }) ==
   ({ activated := [(0, 2), (1, 0)] }, [.activateAndFollow524 0 2, .activateAndFollow524 1 0])
 #guard ((({} : PpwState).onCommand { numEntry := 0, items := [{ servingCellId := 0, ppwId := 2, activate := 1 }] }).1.onBwpActivation 0 [2]).activated == []
-#guard ppwRxIn true true true == some .monitorPdcchForRa
-#guard ppwRxIn true true false == some .receiveNothing
-#guard ppwRxIn true false false == none
-#guard ppwRxIn false true false == none
+#guard ppwRxIn true true true false false == some .monitorPdcchForRa
+#guard ppwRxIn true true false true false == some .monitorPdcchForRa
+#guard ppwRxIn true true false false true == some .monitorPdcchForRa
+#guard ppwRxIn true true false false false == some .receiveNothing
+#guard ppwRxIn true false false false false == none
+#guard ppwRxIn false true false false false == none
 #guard (({} : PosGapRequest).onUpperRequest true 3).evaluate false [] true == ({}, [.generateCe true 3])
 #guard (({} : PosGapRequest).onUpperRequest true 3).evaluate false [] false ==
   ({ triggered := some (true, 3) }, [.triggerSr])
