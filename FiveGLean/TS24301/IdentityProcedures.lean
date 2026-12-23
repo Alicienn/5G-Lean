@@ -134,16 +134,45 @@ structure Mme where
 def onComplete (m : Mme) (newAtuc : Option (List Nat)) : Mme :=
   { m with t3450 := false, oldGuti := none, oldTai := none, atuc := newAtuc.or m.atuc }
 
-/-- Reallocation is aborted for a tracking area update when the TAI left the list. -/
-@[req "REQ-24301-5.4.1.5-001"]
-def abortsOnTaiChange (inList : Bool) : Bool := !inList
+/-- What follows a failed transmission of the complete message with a TAI change. -/
+structure AbortForUpdate where
+  reallocationAborted : Bool
+  trackingAreaUpdateInitiated : Bool
+  deriving DecidableEq, Repr
 
-/-- Without the complete message both GUTIs and TAI lists stay valid. -/
+/-- When the current TAI left the list, the reallocation is aborted and a tracking area update is
+initiated. -/
+@[req "REQ-24301-5.4.1.5-001"]
+def onTaiChange (inList : Bool) : Option AbortForUpdate :=
+  if inList then none
+  else some { reallocationAborted := true, trackingAreaUpdateInitiated := true }
+
+/-- The identities and lists the network holds valid. -/
+structure Valid where
+  gutis : List Nat
+  taiLists : List (List Nat)
+  deriving DecidableEq, Repr
+
+/-- After a lower layer failure before the complete message both GUTIs and, with a new list, both
+TAI lists stay valid. -/
 @[req "REQ-24301-5.4.1.6-001", req "REQ-24301-5.4.1.6-002"]
-def bothValid (lowerFailure completed : Bool) (m : Mme) : List Nat × List (List Nat) :=
+def bothValid (lowerFailure completed : Bool) (m : Mme) : Valid :=
   if lowerFailure && !completed then
-    (m.oldGuti.toList ++ [m.guti], m.oldTai.toList ++ [m.taiList])
-  else ([m.guti], [m.taiList])
+    { gutis := m.oldGuti.toList ++ [m.guti], taiLists := m.oldTai.toList ++ [m.taiList] }
+  else { gutis := [m.guti], taiLists := [m.taiList] }
+
+/-- Where the old S-TMSI is paged. -/
+structure OldPaging where
+  oldTaiListArea : List Nat
+  newTaiListArea : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- The old S-TMSI is paged in the area of the old TAI list and, when a new list went with the
+command, in that of the new list too. -/
+@[req "REQ-24301-5.4.1.6-003", req "REQ-24301-5.4.1.6-004"]
+def oldPagingArea (m : Mme) : OldPaging :=
+  { oldTaiListArea := m.oldTai.getD m.taiList
+    newTaiListArea := m.oldTai.map fun _ => m.taiList }
 
 /-- Which identity the next paging attempts use. -/
 inductive PageWith where
@@ -153,8 +182,7 @@ inductive PageWith where
   deriving DecidableEq, Repr
 
 /-- Paging order: old S-TMSI (in the old, or old and new, TAI list), then new, then IMSI. -/
-@[req "REQ-24301-5.4.1.6-003", req "REQ-24301-5.4.1.6-004", req "REQ-24301-5.4.1.6-007",
-  req "REQ-24301-5.4.1.6-010"]
+@[req "REQ-24301-5.4.1.6-007", req "REQ-24301-5.4.1.6-010"]
 def paging (oldAttemptsLeft newAttemptsLeft : Nat) (newTai : Bool) : PageWith × Bool :=
   if 0 < oldAttemptsLeft then (.oldTmsi, newTai)
   else if 0 < newAttemptsLeft then (.newTmsi, newTai)
@@ -168,14 +196,31 @@ def areaForNewTmsi (m : Mme) : List Nat := m.taiList
 def onResponse (m : Mme) (usesNewGuti : Bool) : Mme :=
   if usesNewGuti then { m with oldGuti := none, oldTai := none } else m
 
-/-- On a response the network may or must reallocate again: it must when the area is in both
-lists, may also after the old GUTI is used with identification first. -/
-@[req "REQ-24301-5.4.1.6-005", req "REQ-24301-5.4.1.6-006", req "REQ-24301-5.4.1.6-012"]
-def reinitiates (inBothLists usesOldGuti : Bool) : Bool × List String :=
-  (inBothLists, if usesOldGuti then ["IDENTITY REQUEST", "GUTI REALLOCATION COMMAND"] else [])
+/-- What the network may or must do on a response during the recovery. -/
+structure Reinitiation where
+  mayReallocate : Bool
+  shallReallocate : Bool
+  identificationBeforeReallocation : Bool
+  deriving DecidableEq, Repr
 
-/-- With eDRX the next paging window comes from both GUTIs, and T3415 covers both. -/
-@[req "REQ-24301-5.4.1.6-013", req "REQ-24301-5.4.1.6-014", req "REQ-24301-5.4.1.6-015"]
+/-- On a response the network may reallocate again, must when the tracking area is in both lists,
+and may identify the UE first when it uses the old GUTI. -/
+@[req "REQ-24301-5.4.1.6-005", req "REQ-24301-5.4.1.6-006", req "REQ-24301-5.4.1.6-012"]
+def reinitiates (inBothLists usesOldGuti : Bool) : Reinitiation :=
+  { mayReallocate := true, shallReallocate := inBothLists,
+    identificationBeforeReallocation := usesOldGuti }
+
+/-- With eDRX the identity whose paging window comes first is paged first, and the other one when
+no response comes. -/
+@[req "REQ-24301-5.4.1.6-013", req "REQ-24301-5.4.1.6-014"]
+def edrxPagingOrder (edrxAccepted : Bool) (oldWindowStart newWindowStart : Nat) :
+    List PageWith :=
+  if !edrxAccepted then []
+  else if oldWindowStart ≤ newWindowStart then [.oldTmsi, .newTmsi]
+  else [.newTmsi, .oldTmsi]
+
+/-- T3415 covers the paging attempts of both eDRX cycles. -/
+@[req "REQ-24301-5.4.1.6-015"]
 def t3415 (firstCycle secondCycle margin : Nat) : Nat := firstCycle + secondCycle + margin
 
 /-- T3450: resend four times, abort on the fifth expiry. -/
