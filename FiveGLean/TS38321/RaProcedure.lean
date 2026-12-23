@@ -967,8 +967,8 @@ def onCrSuccessCcch (s : RaState) : RaStep :=
 /-- Contention resolution failed on PDCCH (identity not matching, or a PDSCH too wide): stop the
 timer, discard `TEMPORARY_C-RNTI` and the MAC PDU if one was decoded, flush the Msg3 HARQ buffer
 and count the failure (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018" "REQ-38321-5.1.5-019"
-  "REQ-38321-5.1.5-020"]
+@[req "REQ-38321-5.1.5-011" "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018" "REQ-38321-5.1.5-019"
+  "REQ-38321-5.1.5-020" "REQ-38321-5.1.5-026" "REQ-38321-5.1.5-027"]
 def onCrFailurePdcch (cfg : RaConfig) (s : RaState) (decoded : Bool) : RaStep :=
   let s1 := { s with v := { s.v with tempCRnti := none } }
   let r := onFailure cfg s1 false true
