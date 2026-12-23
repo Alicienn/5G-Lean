@@ -959,7 +959,7 @@ theorem AmRxState.releasePoll_triggers (l : AmSn) (st : AmRxState) (x : Nat)
 
 /-- Expiry of `t-Reassembly` always triggers a STATUS report after updating `RX_Highest_Status`
 (clauses 5.3.4, 4.2.1.3.3). -/
-@[req "REQ-38322-5.3.4-004" "REQ-38322-4.2.1.3.3-003"]
+@[req "REQ-38322-5.3.4-004" "REQ-38322-5.3.4-017" "REQ-38322-4.2.1.3.3-003"]
 theorem AmRxState.expireReass_triggers_status (cfg : AmConfig) (st : AmRxState) :
     (AmRxState.expireReass cfg st).1.statusPending = true := by
   unfold AmRxState.expireReass

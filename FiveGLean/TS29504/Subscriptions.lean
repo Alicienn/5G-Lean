@@ -331,4 +331,10 @@ application errors of the response table. -/
 def restorationReplyOk (status : Nat) (body : Option String) (cause : Option String) : Bool :=
   (status == 204 && body.isNone) || (status == 404 && cause == some "CONTEXT_NOT_FOUND")
 
+/-- A missing context is answered with `404` and `CONTEXT_NOT_FOUND`. -/
+@[req "REQ-29504-6.1.5.3-011"]
+theorem restorationReplyOk_contextNotFound (body : Option String) :
+    restorationReplyOk 404 body (some "CONTEXT_NOT_FOUND") = true := by
+  simp [restorationReplyOk]
+
 end FiveGLean.TS29504
