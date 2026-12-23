@@ -3270,3 +3270,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.1.2.7-014	FiveGLean.TS24301.Ma
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.3.7-004	FiveGLean.TS24301.Machine.Mme.tauWhileSecuring	0431368859e2dfbf	aa8c1f9cbd9f74ca	fc7e54fe42d50647	emm := .tauDeciding
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.7-012	FiveGLean.TS24301.Machine.Mme.tauWhileTauDeciding	1f9684a0d8f16d6b	3246b7f00a402e40	2ef182ab29cd81cb	{ s with info := info }
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.7-013	FiveGLean.TS24301.Machine.Mme.tauWhileTauDeciding	b1ba445f00667ae2	3246b7f00a402e40	2ef182ab29cd81cb	if info = s.info then noChange s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.7-009	FiveGLean.TS24301.Machine.Mme.tauWhileTauWaiting	a70f3bc8e1d4d862	3237d9b5657aafff	583421c748e1c7b7	{ s with emm := .tauDeciding, info := info }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.7-010	FiveGLean.TS24301.Machine.Mme.tauWhileTauWaiting	6e85f594c358f4f9	3237d9b5657aafff	583421c748e1c7b7	reply .tauAccept
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-010	FiveGLean.TS24301.Machine.Mme.tauWhileDetaching	dae1263f35eeeae6	40e8b088658962e6	c6eb3c9db0c115a3	else noChange s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-011	FiveGLean.TS24301.Machine.Mme.tauWhileDetaching	1ea465cf16e41300	40e8b088658962e6	c6eb3c9db0c115a3	s.detachKind.keepsEps
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.1.2.7-015	FiveGLean.TS24301.Machine.Mme.onSwitchOff	3cd1be570adf1187	eab77b22da454285	ec7f64aab723d74b	covers the switch off detach only
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-005	FiveGLean.TS24301.Machine.Mme.onSwitchOff	4b052860637d6e21	eab77b22da454285	ec7f64aab723d74b	deregister s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.7-017	FiveGLean.TS24301.Machine.Mme.onSwitchOff	7a608c0175ff8dad	eab77b22da454285	ec7f64aab723d74b	deregister s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.2-001	FiveGLean.TS24301.Machine.Mme.onDetachNoSwitchOff	a687c485e09cf069	916f02c35c879fd2	dc779f2698e202d7	deregister s [reply .detachAccept]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-006	FiveGLean.TS24301.Machine.Mme.onDetachNoSwitchOff	146e1ba9de7f7b2e	916f02c35c879fd2	dc779f2698e202d7	| .detaching => (s, [], [reply .detachAccept])
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.3.2.7-018	FiveGLean.TS24301.Machine.Mme.onDetachNoSwitchOff	0493d5fd406cceab	916f02c35c879fd2	dc779f2698e202d7	only records the pending detach and does not progress it after the update
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-012	FiveGLean.TS24301.Machine.Mme.onServiceRequest	c37c0894f4d5cd9f	1cdb67950341fa15	03092818e5290cc7	then (s, [], [reply .serviceAccept])
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-013	FiveGLean.TS24301.Machine.Mme.onServiceRequest	40f23bde3420d869	1cdb67950341fa15	03092818e5290cc7	else noChange s
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.2.7-025	FiveGLean.TS24301.Machine.Mme.onAuthFailure	7de94eae2d71829b	da8e24488b33e6fa	af978cd0f15a0e13	no use of the AUTS parameter
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.2.7-026	FiveGLean.TS24301.Machine.Mme.onAuthFailure	22bd81fe52006cb5	da8e24488b33e6fa	af978cd0f15a0e13	resends the request for any failure cause
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.1.2.7-012	FiveGLean.TS24301.Machine.Mme.onSecurityModeComplete	e1ed9168789d4af3	f7361512c44e3d34	fcd952526e92e397	the case where the context is maintained is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.3-001	FiveGLean.TS24301.Machine.Mme.onDetachAccept	4c086e296340934a	c1824ec80bb944c5	4b244633a40b1117	s.emm = .detaching
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.3-002	FiveGLean.TS24301.Machine.Mme.onDetachAccept	882bb84509e8b786	c1824ec80bb944c5	4b244633a40b1117	if s.detachKind.keepsEps then backToRegistered s else deregister s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-001	FiveGLean.TS24301.Machine.Mme.onLowerLayerFailure	7e63e75a9c55706c	6e7c176166505c77	f16e38326e19036f	| .authenticating | .securing => abortAttach s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.3.7-001	FiveGLean.TS24301.Machine.Mme.onLowerLayerFailure	08318c15f08f8c53	6e7c176166505c77	f16e38326e19036f	| .authenticating | .securing => abortAttach s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.7-001	FiveGLean.TS24301.Machine.Mme.onLowerLayerFailure	103f604298f0c9bd	6e7c176166505c77	f16e38326e19036f	| .attachWait => deregister s
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.3.2.7-001	FiveGLean.TS24301.Machine.Mme.onLowerLayerFailure	19083df2eb128e04	6e7c176166505c77	f16e38326e19036f	neither EMM-IDLE mode nor the validity of both GUTIs
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-002	FiveGLean.TS24301.Machine.Mme.onT3460	a900ad8aed3d59cd	42ca1f6b251fdc24	23738dd3e65d00d7	if s.retx < 4 then
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.2.7-003	FiveGLean.TS24301.Machine.Mme.onT3460	07ae229dca364135	42ca1f6b251fdc24	23738dd3e65d00d7	the release of the NAS signalling connection is missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.3.7-002	FiveGLean.TS24301.Machine.Mme.onT3460	aad2e60bb9d75ce9	42ca1f6b251fdc24	23738dd3e65d00d7	if s.emm = .authenticating then .authRequest .valid else .securityModeCommand
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.3.7-003	FiveGLean.TS24301.Machine.Mme.onT3460	0dff588bcf1cfa46	42ca1f6b251fdc24	23738dd3e65d00d7	else abortAttach s
