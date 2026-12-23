@@ -74,11 +74,18 @@ def ConsumerInfoEntry.forIntermediate (e : ConsumerInfoEntry) : Bool :=
 
 /-- Clause 6.2.2: the highest API version offered by the target NF that the intermediate NF
 and, when it indicated its versions, the consumer support. -/
-@[req "REQ-29500-6.2.2-002"]
 def invokedVersion (target intermediate : List Nat) (consumer : Option (List Nat)) : Option Nat :=
   (target.filter (fun v => intermediate.contains v && match consumer with
     | some c => c.contains v
     | none => true)).max?
+
+/-- Clause 6.2.2: the API versions the intermediate NF may invoke at the target NF. When the
+target shall report directly to the consumer, only the highest common one. -/
+@[req "REQ-29500-6.2.2-002"]
+def mayInvokeVersion (reportsDirectlyToConsumer : Bool) (target intermediate : List Nat)
+    (consumer : Option (List Nat)) (v : Nat) : Bool :=
+  if reportsDirectlyToConsumer then invokedVersion target intermediate consumer == some v
+  else target.contains v && intermediate.contains v
 
 theorem invokedVersion_supported (t i c : List Nat) (v : Nat)
     (h : invokedVersion t i (some c) = some v) : v ∈ t ∧ v ∈ i ∧ v ∈ c := by

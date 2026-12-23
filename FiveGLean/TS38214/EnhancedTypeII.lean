@@ -419,7 +419,7 @@ def eI15Of (M : Nat) (minit : Int) : Nat := if minit = 0 then 0 else (minit + 2 
 (`none` otherwise). -/
 @[req "REQ-38214-5.2.2.2.5-242"]
 def eI16OfN3 (N3 M : Nat) (n3 : List Nat) : Option Nat :=
-  if n3.length + 1 = M ∧ n3.Pairwise (· < ·) then
+  if N3 ≤ 19 ∧ n3.length + 1 = M ∧ n3.Pairwise (· < ·) then
     some (combEncode (N3 - 1) (M - 1) (n3.map (· - 1)))
   else none
 
