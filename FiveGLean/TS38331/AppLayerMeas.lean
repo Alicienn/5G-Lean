@@ -54,13 +54,13 @@ inductive Action where
 abbrev State := List Config
 
 /-- Release one configuration (release list of `appLayerMeasConfig`). -/
-@[req "REQ-38331-5.3.5.13.8-075" "REQ-38331-5.3.5.13.8-076" "REQ-38331-5.3.5.13.8-077"]
+@[req "REQ-38331-5.3.5.13.8-075" "REQ-38331-5.3.5.13.8-076" "REQ-38331-5.3.5.13.8-077"
+  "REQ-38331-5.3.5.13.8-078"]
 def releaseOne (s : State) (id : Nat) : State × List Action :=
   (s.filter (fun c => c.id ≠ id),
     [.forwardRelease id, .discardReports id, .releaseVariables id, .notConfigured id])
 
 /-- A released configuration is gone. -/
-@[req "REQ-38331-5.3.5.13.8-078"]
 theorem releaseOne_removed (s : State) (id : Nat) : ∀ c ∈ (releaseOne s id).1, c.id ≠ id := by
   intro c hc
   simp only [releaseOne, List.mem_filter, decide_eq_true_eq] at hc
@@ -178,17 +178,38 @@ theorem resume_flushes (c : Config) (h : c.paused = true) :
     (resume c).1.paused = false ∧ (resume c).1.stored = [] := by
   simp [resume, h]
 
-/-- The `plmn-IdentityList` of `VarAppLayerPLMN-ListConfig`: the registered
-PLMN plus those of the area scope. -/
+/-- What `appLayerIdleInactiveConfig` asks to keep for one configuration. -/
+structure IdleSetup where
+  qoeReference : Nat
+  serviceType : Nat
+  measurementType : Nat
+  /-- The `plmn-IdentityList` of `qoe-AreaScope`, when it has one. -/
+  areaPlmns : Option (List Nat) := none
+  mceId : Nat := 0
+  ranVisibleMetrics : List Nat := []
+  priority : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- The two UE variables of one configuration. -/
+structure IdleVariables where
+  idle : Option (Nat × IdleSetup) := none
+  plmns : List Nat := []
+  deriving Repr, DecidableEq
+
+/-- On setup the received fields are stored, and the PLMN list holds the
+registered PLMN, with those of the area scope when it lists some. -/
 @[req "REQ-38331-5.3.5.13.8-092" "REQ-38331-5.3.5.13.8-093" "REQ-38331-5.3.5.13.8-094"]
-def plmnList (rplmn : Nat) (areaScope : List Nat) : List Nat :=
-  rplmn :: areaScope.filter (· ≠ rplmn)
+def setupIdle (rplmn id : Nat) (c : IdleSetup) : IdleVariables :=
+  { idle := some (id, c),
+    plmns := rplmn :: (c.areaPlmns.getD []).filter (· ≠ rplmn) }
 
-theorem rplmn_in_plmnList (p : Nat) (l : List Nat) : p ∈ plmnList p l := List.mem_cons_self
+theorem rplmn_listed (p i : Nat) (c : IdleSetup) : p ∈ (setupIdle p i c).plmns :=
+  List.mem_cons_self
 
-/-- `appLayerIdleInactiveConfig` set up or released for one configuration. -/
+/-- `appLayerIdleInactiveConfig` set to release is released. -/
 @[req "REQ-38331-5.3.5.13.8-095"]
-def idleInactive (setup : Bool) (c : Config) : Config := { c with idleInactive := setup }
+def releaseIdle (c : Config) (v : IdleVariables) : Config × IdleVariables :=
+  ({ c with idleInactive := false }, { v with idle := none, plmns := [] })
 
 /-! ## Examples -/
 

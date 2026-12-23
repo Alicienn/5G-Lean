@@ -46,18 +46,25 @@ monitoring and beam failure detection. -/
 def activateMonitoring (s : Scg) : Scg :=
   { s with activated := true, rlmRunning := true, bfdRunning := true }
 
-/-- Activation after a reconfiguration of a UE with a deactivated SCG. -/
-@[req "REQ-38331-5.3.5.13.8-054"]
-def activate (s : Scg) : Scg × List Action :=
+/-- Activation of an SCG that was deactivated: monitoring that was stopped is
+resumed and lower layers are told. -/
+def resume (s : Scg) : Scg × List Action :=
   if s.activated then (s, [])
-  else (activateMonitoring s, [.resumeRlm, .resumeBfd, .indicateActivated])
+  else (activateMonitoring s,
+    (if s.rlmRunning then [] else [.resumeRlm]) ++ (if s.bfdRunning then [] else [.resumeBfd]) ++
+      [.indicateActivated])
+
+/-- The activation procedure applies when the UE still has an SCG after the
+message. -/
+@[req "REQ-38331-5.3.5.13.8-054"]
+def activate (configuredAfter : Bool) (s : Scg) : Scg × List Action :=
+  if configuredAfter then resume s else (s, [])
 
 /-- After an activation the SCG is activated and monitored. -/
-@[req "REQ-38331-5.3.5.13.8-068" "REQ-38331-5.3.5.13.8-070" "REQ-38331-5.3.5.13.8-071"]
 theorem activate_monitored (s : Scg) (h : s.activated = false) :
-    (activate s).1.activated = true ∧ (activate s).1.rlmRunning = true ∧
-      (activate s).1.bfdRunning = true := by
-  simp [activate, h, activateMonitoring]
+    (activate true s).1.activated = true ∧ (activate true s).1.rlmRunning = true ∧
+      (activate true s).1.bfdRunning = true := by
+  simp [activate, resume, h, activateMonitoring]
 
 /-- Deactivation with `bfd-and-RLM`: monitoring continues. -/
 @[req "REQ-38331-5.3.5.13.8-056" "REQ-38331-5.3.5.13.8-057" "REQ-38331-5.3.5.13.8-058"
@@ -75,46 +82,55 @@ def deactivateUnmonitored (s : Scg) : Scg × List Action :=
             t312 := false, n310 := 0, n311 := 0 },
     [.indicateDeactivated, .stopBfd])
 
-/-- SRB3 is flushed when the SCG was activated, connected and SRB3 is not to be
-released. -/
+/-- SRB3 is flushed when the UE was connected with the SCG activated, and SRB3
+was configured and is not to be released. -/
 @[req "REQ-38331-5.3.5.13.8-065" "REQ-38331-5.3.5.13.8-066"]
-def flushSrb3 (wasConnectedActivated srb3Kept : Bool) : List Action :=
-  if wasConnectedActivated && srb3Kept then [.discardSrb3Sdus, .reestablishSrb3Rlc] else []
+def flushSrb3 (wasConnectedActivated srb3Configured srb3Released : Bool) : List Action :=
+  if wasConnectedActivated && srb3Configured && !srb3Released then
+    [.discardSrb3Sdus, .reestablishSrb3Rlc]
+  else []
 
 /-- SCG deactivation. -/
-def deactivate (bfdAndRlm wasConnectedActivated srb3Kept : Bool) (s : Scg) : Scg × List Action :=
+def deactivate (bfdAndRlm wasConnected srb3Configured srb3Released : Bool) (s : Scg) :
+    Scg × List Action :=
   let r := if bfdAndRlm then deactivateMonitored s else deactivateUnmonitored s
-  (r.1, r.2 ++ flushSrb3 (wasConnectedActivated && s.activated) srb3Kept)
+  (r.1, r.2 ++ flushSrb3 (wasConnected && s.activated) srb3Configured srb3Released)
 
 /-- A deactivated SCG without `bfd-and-RLM` has no running T310 or T312 and
 is not monitored. -/
-theorem deactivate_without_bfd (w k : Bool) (s : Scg) :
-    (deactivate false w k s).1.rlmRunning = false ∧ (deactivate false w k s).1.t310 = false ∧
-      (deactivate false w k s).1.t312 = false := by
+theorem deactivate_without_bfd (w c k : Bool) (s : Scg) :
+    (deactivate false w c k s).1.rlmRunning = false ∧ (deactivate false w c k s).1.t310 = false ∧
+      (deactivate false w c k s).1.t312 = false := by
   simp [deactivate, deactivateUnmonitored]
 
 /-- Without `bfd-and-RLM` the counters are reset too. -/
 @[req "REQ-38331-5.3.5.13.8-064"]
-theorem counters_reset_without_bfd (w k : Bool) (s : Scg) :
-    (deactivate false w k s).1.n310 = 0 ∧ (deactivate false w k s).1.n311 = 0 := by
+theorem counters_reset_without_bfd (w c k : Bool) (s : Scg) :
+    (deactivate false w c k s).1.n310 = 0 ∧ (deactivate false w c k s).1.n311 = 0 := by
   simp [deactivate, deactivateUnmonitored]
 
+/-- On activation without an SN message, random access is needed when
+`bfd-and-RLM` was not configured before the message or the lower layers ask for
+it. -/
+@[req "REQ-38331-5.3.5.13.8-072"]
+def randomAccessNeeded (bfdAndRlm lowerNeedsRa : Bool) : Bool := !bfdAndRlm || lowerNeedsRa
+
 /-- Activation triggered by a reconfiguration or an E-UTRA reconfiguration of a
-previously deactivated SCG: random access on the PSCell when `bfd-and-RLM` was
-not configured or the lower layers need it. -/
-@[req "REQ-38331-5.3.5.13.8-069"]
+previously deactivated SCG. -/
+@[req "REQ-38331-5.3.5.13.8-068" "REQ-38331-5.3.5.13.8-069" "REQ-38331-5.3.5.13.8-070"
+  "REQ-38331-5.3.5.13.8-071"]
 def activateOnReconfiguration (bfdAndRlm lowerNeedsRa : Bool) (s : Scg) : Scg × List Action :=
-  let r := activate s
-  (r.1, r.2 ++ (if !s.activated && (!bfdAndRlm || lowerNeedsRa) then [.randomAccessPscell]
-    else []))
+  let r := resume s
+  (r.1, r.2 ++ (if !s.activated && randomAccessNeeded bfdAndRlm lowerNeedsRa then
+    [.randomAccessPscell] else []))
 
 /-- Random access is only ordered on activation of a deactivated SCG. -/
-@[req "REQ-38331-5.3.5.13.8-072"]
 theorem random_access_only_on_activation (b r : Bool) (s : Scg)
     (h : Action.randomAccessPscell ∈ (activateOnReconfiguration b r s).2) :
     s.activated = false ∧ (b = false ∨ r = true) := by
-  cases hs : s.activated <;> cases b <;> cases r <;>
-    simp_all [activateOnReconfiguration, activate]
+  unfold activateOnReconfiguration resume randomAccessNeeded at h
+  obtain ⟨a, rl, bf, t310, t312, n310, n311⟩ := s
+  cases a <;> cases rl <;> cases bf <;> cases b <;> cases r <;> simp at h ⊢
 
 /-! ## FR2 UL gap (5.3.5.13c) -/
 

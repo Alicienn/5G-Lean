@@ -52,17 +52,6 @@ inductive Action where
   | switchCell (candidate : Nat)
   deriving Repr, DecidableEq
 
-/-- What the switch does to a DRB with a PDCP entity: ciphering unless
-disabled, and integrity protection when configured, on the MCG and on the SCG
-when the DRB uses the secondary key or changes its key. -/
-@[req "REQ-38331-5.3.5.18.6-002"]
-def drbRekeyNeeded (mcg secondaryKey keyChanged : Bool) : Bool := mcg || secondaryKey || keyChanged
-
-/-- What the switch does to an SRB: rekey and re-establish PDCP on the MCG, and
-on the SCG when the SRB uses the secondary key. -/
-@[req "REQ-38331-5.3.5.18.6-003" "REQ-38331-5.3.5.18.6-004"]
-def srbRekeyNeeded (mcg secondaryKey : Bool) : Bool := mcg || secondaryKey
-
 /-! ## Reception of `LTM-Config` (5.3.5.18.1) -/
 
 /-- The received identities replace or fill the stored ones. -/
@@ -135,18 +124,21 @@ def startEvaluations (bySwitch : Bool) (conditionSetup l3 l1 : Bool) : List Acti
 
 /-! ## L3 evaluation (5.3.5.18.8) -/
 
-/-- The entry condition fulfils an event, the leaving condition cancels it. -/
+/-- For an A3 or A5 event, the entry condition fulfils it and the leaving
+condition cancels it. -/
 @[req "REQ-38331-5.3.5.18.8-002" "REQ-38331-5.3.5.18.8-003"]
-def stepEvent (candidate measId : Nat) (entry leaving : Bool) (s : State) : State :=
+def stepEvent (candidate measId : Nat) (a3OrA5 entry leaving : Bool) (s : State) : State :=
   let rest := s.fulfilled.filter (· ≠ (candidate, measId))
-  if leaving then { s with fulfilled := rest }
+  if !a3OrA5 then s
+  else if leaving then { s with fulfilled := rest }
   else if entry then { s with fulfilled := (candidate, measId) :: rest }
   else s
 
 /-- The candidate switches when all its `measId`s are fulfilled. -/
 @[req "REQ-38331-5.3.5.18.8-004"]
 def evaluateCandidate (candidate : Nat) (measIds : List Nat) (s : State) : Option Action :=
-  if measIds.all (fun m => (candidate, m) ∈ s.fulfilled) then some (.switchCell candidate)
+  if !measIds.isEmpty && measIds.all (fun m => (candidate, m) ∈ s.fulfilled) then
+    some (.switchCell candidate)
   else none
 
 /-- A switch requires all the events. -/
@@ -156,7 +148,8 @@ theorem switch_requires_all (c : Nat) (ms : List Nat) (s : State) (a : Action)
   unfold evaluateCandidate at h
   split at h
   · rename_i hall
-    exact of_decide_eq_true (List.all_eq_true.mp hall m hm)
+    simp only [Bool.and_eq_true] at hall
+    exact of_decide_eq_true (List.all_eq_true.mp hall.2 m hm)
   · cases h
 
 /-! ## `sk-Counter` lists and release (5.3.5.18.9, 5.3.5.18.10, 5.3.5.18.7) -/
@@ -173,7 +166,7 @@ def releaseSkLists (ids : List Nat) (s : State) : State :=
 
 /-- Release of the LTM configuration of a cell group: the three identity
 variables, then the configuration. -/
-@[req "REQ-38331-5.3.5.18.7-001" "REQ-38331-5.3.5.18.7-002" "REQ-38331-5.3.5.18.7-003"
+@[req "REQ-38331-5.3.5.18.7-002" "REQ-38331-5.3.5.18.7-003"
   "REQ-38331-5.3.5.18.7-004"]
 def releaseConfigVariables (s : State) : State :=
   { s with noResetId := none, taId := none, noSecurityChangeId := none, skLists := [] }
@@ -228,7 +221,7 @@ theorem switch_again_keeps (s : State) (c : Candidate) (h : c.noResetId ≠ none
       by_cases hj : j = c.noSecurityChangeId <;> simp [needsKeyChange, hs, hj]
 
 #guard (receiveConfig (some 1) none none [] [{ id := 3, noResetId := some 1 }] false {}).1.candidates.length = 1
-#guard evaluateCandidate 3 [1, 2] (stepEvent 3 2 true false (stepEvent 3 1 true false {})) =
+#guard evaluateCandidate 3 [1, 2] (stepEvent 3 2 true true false (stepEvent 3 1 true true false {})) =
   some (.switchCell 3)
 
 end FiveGLean.TS38331.Ltm
