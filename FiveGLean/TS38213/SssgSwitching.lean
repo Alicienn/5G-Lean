@@ -103,7 +103,7 @@ def skipOneBit (durations : List Nat) (field : Fin 2) : Action :=
 
 /-- With skipping durations only: a two bit field, the value 3 being reserved for two
 durations. -/
-@[req "REQ-38213-10.4-043" "REQ-38213-10.4-044" "REQ-38213-10.4-045" "REQ-38213-10.4-046"]
+@[req "REQ-38213-10.4-044" "REQ-38213-10.4-045" "REQ-38213-10.4-046" "REQ-38213-10.4-047"]
 def skipTwoBits (durations : List Nat) (field : Fin 4) : Action :=
   match field.val with
   | 0 => .none_
@@ -111,7 +111,6 @@ def skipTwoBits (durations : List Nat) (field : Fin 4) : Action :=
     | some d => .skip d
     | none => .reserved
 
-@[req "REQ-38213-10.4-047"]
 theorem skipTwoBits_reserved (a b : Nat) : skipTwoBits [a, b] 3 = .reserved := rfl
 
 /-- With groups only: a one bit field switches to group 0 or 1, stopping the others. -/

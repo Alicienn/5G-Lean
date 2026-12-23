@@ -102,7 +102,10 @@ def alpha0 (nominalIsMsgA : Bool) (msgAAlpha msg3Alpha msg3AlphaSbfd : Option In
     (sbfd : Bool) : Int :=
   match (if nominalIsMsgA then msgAAlpha else none) with
   | some a => a
-  | none => ((if sbfd then msg3AlphaSbfd else none).or msg3Alpha).getD 100
+  | none =>
+    match msg3Alpha with
+    | some a => if sbfd then msg3AlphaSbfd.getD a else a
+    | none => 100
 
 theorem alpha0_default (m s : Bool) : alpha0 m none none none s = 100 := by
   cases m <;> cases s <;> rfl

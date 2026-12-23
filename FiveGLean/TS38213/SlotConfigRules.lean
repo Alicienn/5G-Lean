@@ -58,11 +58,11 @@ theorem commonSym_second (p1 q : Pattern) (j s : Nat)
 @[req "REQ-38213-11.1-038"]
 def muRefOk (muRef : Nat) (bwpMus : List Nat) : Bool := bwpMus.all (muRef ≤ ·)
 
-/-- A UE with SBFD symbols on a cell is not configured with two TCI states per codepoint
-without `coresetPoolIndex`. -/
+/-- A UE with SBFD symbols on a cell is provided neither `coresetPoolIndex` nor two TCI states
+per codepoint. -/
 @[req "REQ-38213-11.1-045"]
 def sbfdTciOk (sbfd hasPoolIndex twoTciPerCodepoint : Bool) : Bool :=
-  !(sbfd && !hasPoolIndex && twoTciPerCodepoint)
+  !(sbfd && (hasPoolIndex || twoTciPerCodepoint))
 
 /-- Flexible SBFD symbols with a PUCCH or PUSCH tied to PRACH in first PRACH occasions are
 treated as non-SBFD in that RACH attempt. -/
@@ -105,9 +105,11 @@ by DCI. -/
 def csiRsNeedsDci (sharedSpectrum validation coDurations : Bool) : Bool :=
   sharedSpectrum && validation && !coDurations
 
-/-- Dynamic channel access with configured RB sets requires the CO duration lists. -/
+/-- With dynamic channel access and configured RB sets, CO durations or slot format
+combinations (or both) are provided. -/
 @[req "REQ-38213-11.1-090"]
-def coDurationsRequired (dynamicAccess rbSetLists : Bool) : Bool := dynamicAccess && rbSetLists
+def channelOccupancyProvided (dynamicAccess rbSetLists coDurations slotFormatComb : Bool) : Bool :=
+  !(dynamicAccess && rbSetLists) || coDurations || slotFormatComb
 
 /-- Configured uplink that overlaps a DCI scheduled reception is cancelled as in
 `cancelPartial`. -/

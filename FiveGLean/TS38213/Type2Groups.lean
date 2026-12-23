@@ -57,12 +57,12 @@ theorem inTbCodebook_cases (c : Bool) :
 block receptions; the second for CBG receptions. -/
 @[req "REQ-38213-9.1.3.1-124" "REQ-38213-9.1.3.1-125" "REQ-38213-9.1.3.1-126"
   "REQ-38213-9.1.3.1-127"]
-def firstSubCbg (r : Reception) : Bool := inTbCodebook true r
+def firstSubCbg (cbgConfigured : Bool) (r : Reception) : Bool := inTbCodebook cbgConfigured r
 
 /-- What is not in the first sub-codebook is in the second one. -/
-def secondSubCbg (r : Reception) : Bool := !firstSubCbg r
+def secondSubCbg (cbgConfigured : Bool) (r : Reception) : Bool := !firstSubCbg cbgConfigured r
 
-theorem sub_partition (r : Reception) : secondSubCbg r = !firstSubCbg r := rfl
+theorem sub_partition (c : Bool) (r : Reception) : secondSubCbg c r = !firstSubCbg c r := rfl
 
 /-- The number of CBG-scheduling DCI formats of a cell, and the last DAI value: the counter with
 one cell, the total with more, 0 without any detection. -/

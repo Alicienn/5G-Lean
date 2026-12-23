@@ -29,7 +29,7 @@ theorem capped_le (a b : Int) : capped a b ≤ a := Int.min_le_left _ _
 @[req "REQ-38213-16.2.1-006" "REQ-38213-16.2.3-002"]
 def dlTerm (p0 : Option Int) (term : Int → Int) (cap : Int) : Int :=
   match p0 with
-  | some v => min cap (term v)
+  | some v => term v
   | none => cap
 
 /-- The path loss RS is that of a PUSCH scheduled by DCI format 0_0 when the UE monitors it,

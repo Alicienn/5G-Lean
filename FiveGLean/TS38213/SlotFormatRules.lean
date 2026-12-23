@@ -192,15 +192,15 @@ and configured for reception. -/
 def sameBandDciTxOk (refSemi : Sym) (refCfgDl dciTxOther : Bool) : Bool :=
   !(dciTxOther && (refSemi = .D || (refSemi = .F && refCfgDl)))
 
-/-- Higher layer configured transmission on another cell: allowed unless the symbol is
-downlink on the reference cell (indicated or configured for reception). -/
-@[req "REQ-38213-11.1-143" "REQ-38213-11.1-144" "REQ-38213-11.1-146"]
-def otherMayTransmit (refDir : Sym) : Bool := refDir != .D
+/-- Higher layer configured transmission on another cell over a set of symbols: allowed unless
+one of them is downlink on the reference cell (indicated or configured for reception). -/
+@[req "REQ-38213-11.1-143"]
+def otherMayTransmit (refDirs : List Sym) : Bool := refDirs.all (· != .D)
 
-/-- Higher layer configured reception on another cell: allowed unless the symbol is uplink
-on the reference cell (indicated or configured for transmission). -/
-@[req "REQ-38213-11.1-145" "REQ-38213-11.1-146"]
-def otherMayReceive (refDir : Sym) : Bool := refDir != .U
+/-- Higher layer configured reception on another cell over a set of symbols: allowed unless one
+of them is uplink on the reference cell (indicated or configured for transmission). -/
+@[req "REQ-38213-11.1-145"]
+def otherMayReceive (refDirs : List Sym) : Bool := refDirs.all (· != .U)
 
 /-- On a symbol with a direction on the reference cell, configured transmission and
 configured reception on another cell are never both allowed. -/

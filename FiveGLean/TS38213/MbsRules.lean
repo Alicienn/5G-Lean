@@ -78,10 +78,11 @@ def multicastList (m : Mode) : Nat := match m with | .ackNack => 1 | .nackOnly =
 def retransmitAllowed (initialGcs : Nat) (byCs : Bool) (gcs : Nat) : Bool :=
   byCs || gcs == initialGcs
 
-/-- Activation and release of a G-CS-RNTI SPS PDSCH come from multicast DCI formats, and the
-release HARQ-ACK is as for unicast. -/
-@[req "REQ-38213-18-060" "REQ-38213-18-061" "REQ-38213-18-063"]
-def spsControlFormat (kind : Kind) : Bool := kind == .multicast
+/-- A G-CS-RNTI SPS PDSCH is activated only by a multicast DCI format, and released by a
+multicast DCI format or by one scrambled by CS-RNTI. -/
+@[req "REQ-38213-18-060" "REQ-38213-18-061"]
+def spsControlFormat (release : Bool) (kind : Kind) (byCsRnti : Bool) : Bool :=
+  kind == .multicast || (release && byCsRnti)
 
 /-- With a semi-static multicast codebook `dci-enabler` is not expected. -/
 @[req "REQ-38213-18-067"]

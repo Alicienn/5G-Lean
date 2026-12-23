@@ -88,12 +88,12 @@ theorem pendingPerGroupOk_append (a b : List (Nat × Nat × Nat)) :
 
 /-! ### Candidate allocation on the primary cell -/
 
-/-- When USS allocation by candidate dropping applies: the primary cell, without
-`monitoringCapabilityConfig` or with Rel-15 capability, and no second `coresetPoolIndex`
-group exceeding the limit. -/
-@[req "REQ-38213-10.1-325" "REQ-38213-10.1-326"]
-def dropsUss (primary capabilityR15 twoPoolsOverLimit : Bool) : Bool :=
-  primary && capabilityR15 && !twoPoolsOverLimit
+/-- When USS allocation by candidate dropping applies to the sets of a CORESET: the primary
+cell, without `monitoringCapabilityConfig` or with Rel-15 capability; if the limit with two
+`coresetPoolIndex` values is larger than the single one, only the sets of the first CORESETs. -/
+@[req "REQ-38213-10.1-326"]
+def dropsUss (primary capabilityR15 twoPoolsOverLimit firstPool : Bool) : Bool :=
+  primary && capabilityR15 && (!twoPoolsOverLimit || firstPool)
 
 /-- The candidates of a set are doubled when it is the later of two linked sets and the UE
 counts 3. -/
