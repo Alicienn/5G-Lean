@@ -3070,3 +3070,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-047	FiveGLean.TS24301.Genera
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-048	FiveGLean.TS24301.General.onVisitedReject	6d015801b15d524a	04c48609cca2f503	89a4eb7923fedaab	the home PLMN condition is missing
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-054	FiveGLean.TS24301.General.onVisitedReject	a7c2d942be7a3865	04c48609cca2f503	89a4eb7923fedaab	cause = 80 then { c with disaster := bump maximum plmn c.disaster }
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-049	FiveGLean.TS24301.General.onCause31	96164bdbe800876a	8e6210d97c0a0f3c	b7ce9aa9c6f6b11b	the other actions of the sentence are not stated for the CIoT UE only
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-5.3.7-055	FiveGLean.TS24301.General.removeUnprotected	7674570b3525eeb0	2d7e50d7b4f0eeba	aee1c8029429cb23	only introduces the list of actions
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-056	FiveGLean.TS24301.General.removeUnprotected	affd8925557c2c4c	2d7e50d7b4f0eeba	aee1c8029429cb23	forbiddenTracking := r.forbiddenTracking.filter (!r.forbiddenForUnprotected.contains ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-057	FiveGLean.TS24301.General.validForEps	7603e4de67ec6cef	daf35672a0882b61	201d975a36255c2f	permits maximum counter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-058	FiveGLean.TS24301.General.validForEps	b081883373e3dcbb	daf35672a0882b61	201d975a36255c2f	permits maximum counter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-059	FiveGLean.TS24301.General.validForNonEps	a5699cc38588dd30	a9eed5f72a67df8d	4c196312af17096f	permits maximum counter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-060	FiveGLean.TS24301.General.validForNonEps	f52f935eab3cb112	a9eed5f72a67df8d	4c196312af17096f	permits maximum counter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-061	FiveGLean.TS24301.General.validForNonEps	729f363e2a0f35a6	a9eed5f72a67df8d	4c196312af17096f	permits maximum counter
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-062	FiveGLean.TS24301.General.reenablesEutra	4069cd8a55caad8b	b056261654546691	b7a2266997d5798f	(removeCounted maximum counters gprs).isEmpty
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-063	FiveGLean.TS24301.General.atSwitchOff	d78d99342722d790	003632510dd534fe	fe7d2d9c82092a83	removeCounted maximum c.attempts forbidden
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-064	FiveGLean.TS24301.General.atSwitchOff	e509786f9c7a0d9f	003632510dd534fe	fe7d2d9c82092a83	the removal of the USIM is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-065	FiveGLean.TS24301.General.onPlmnRemoved	104b8b8650f0946e	3a7c6017cd0a9a10	fe017fc1e87fc48f	attempts := c.attempts.filter (·.1 != plmn)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.1.2-001	FiveGLean.TS24301.Identity.command	210d227d849b446f	e50d3f6f9ec54a5a	bef4d0e460f0de23	the start of T3450 is an unnamed flag
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.2-002	FiveGLean.TS24301.Identity.command	719ee4df97af2388	e50d3f6f9ec54a5a	bef4d0e460f0de23	⟨guti, tai, dcn, false, none, none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.2-003	FiveGLean.TS24301.Identity.command	cb628d3d6be406ed	e50d3f6f9ec54a5a	bef4d0e460f0de23	⟨guti, tai, dcn, false, none, none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.2-004	FiveGLean.TS24301.Identity.command	ed706f2d251abe9b	e50d3f6f9ec54a5a	bef4d0e460f0de23	⟨guti, tai, dcn, false, none, none⟩
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.1.2-005	FiveGLean.TS24301.Identity.withCapability	700d5db8f4c942e1	7ba250c23e539eda	00c333cbdd413e17	the exclusivity of the deletion indication and the identity is not expressed
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-5.4.1.3-001	FiveGLean.TS24301.Identity.storeGuti	3409bf65f3e0dbae	22e18b4ad4264466	12c769d36779f1a3	only introduces the list of actions
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.3-002	FiveGLean.TS24301.Identity.storeGuti	d0cba256f26d8abc	22e18b4ad4264466	12c769d36779f1a3	guti := c.guti
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.3-003	FiveGLean.TS24301.Identity.storeGuti	e278f65bd893a4a1	22e18b4ad4264466	12c769d36779f1a3	taiList := c.taiList.getD s.taiList
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.3-010	FiveGLean.TS24301.Identity.storeGuti	a2fb2735b80ffb1c	22e18b4ad4264466	12c769d36779f1a3	taiList := c.taiList.getD s.taiList
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.3-004	FiveGLean.TS24301.Identity.storeDcn	83a1cda99a4b5ba8	733beb595f529999	2da6701087c2bc07	dcnList := (plmn, d) :: s.dcnList.filter fun e => e.1 ≠ plmn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.3-011	FiveGLean.TS24301.Identity.storeDcn	3e0fa9bf25401ed1	733beb595f529999	2da6701087c2bc07	dcnList := (plmn, d) :: s.dcnList.filter fun e => e.1 ≠ plmn
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.1.3-005	FiveGLean.TS24301.Identity.capabilityUpdate	3ba940f89f7b2e2a	046c5d2530e04d6c	818516ecded63dc7	the mode and support conditions are missing and the update is an unnamed flag
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.1.3-007	FiveGLean.TS24301.Identity.capabilityUpdate	b1b4e4160cf833df	046c5d2530e04d6c	818516ecded63dc7	the mode and support conditions are missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.3-006	FiveGLean.TS24301.Identity.availabilityInUpdate	a5b8b800c3776154	4acf9e52e2f8ba39	38789e2a42bc484b	some "UE radio capability ID available"

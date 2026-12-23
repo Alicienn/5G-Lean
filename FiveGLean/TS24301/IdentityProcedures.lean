@@ -29,15 +29,36 @@ structure Command where
 
 /-- The command starts T3450; it carries a GUTI and optionally a TAI list, DCN-ID and, in WB-S1
 mode with RACS, a capability ID or deletion indication. -/
-@[req "REQ-24301-5.4.1.2-001", req "REQ-24301-5.4.1.2-002", req "REQ-24301-5.4.1.2-003",
-  req "REQ-24301-5.4.1.2-004"]
+@[req "REQ-24301-5.4.1.2-002", req "REQ-24301-5.4.1.2-003", req "REQ-24301-5.4.1.2-004"]
 def command (guti : Nat) (tai : Option (List Nat)) (dcn : Option Nat) : Command × Bool :=
   (⟨guti, tai, dcn, false, none, none⟩, true)
 
-/-- The radio capability signalling in the command. -/
+/-- What the MME does to start a reallocation. -/
+structure Initiation where
+  message : Command
+  t3450Started : Bool
+  deriving DecidableEq, Repr
+
+/-- The MME sends the GUTI REALLOCATION COMMAND and starts T3450. -/
+@[req "REQ-24301-5.4.1.2-001"]
+def initiate (guti : Nat) (tai : Option (List Nat)) (dcn : Option Nat) : Initiation :=
+  { message := (command guti tai dcn).1, t3450Started := true }
+
+/-- The radio capability signalling of a command: one of the two, never both. -/
+inductive Racs where
+  | deletionRequested
+  | capabilityId (id : Nat)
+  deriving DecidableEq, Repr
+
+/-- In WB-S1 mode with a UE supporting RACS the command carries a deletion indication or a UE
+radio capability identity. -/
 @[req "REQ-24301-5.4.1.2-005"]
-def withCapability (wbS1 racs delete : Bool) (id : Option Nat) (c : Command) : Command :=
-  if wbS1 && racs then { c with deleteCapabilityIds := delete, capabilityId := id } else c
+def withRacs (wbS1 racs : Bool) (content : Racs) (c : Command) : Command :=
+  if wbS1 && racs then
+    match content with
+    | .deletionRequested => { c with deleteCapabilityIds := true, capabilityId := none }
+    | .capabilityId i => { c with deleteCapabilityIds := false, capabilityId := some i }
+  else c
 
 /-- What the UE stores. -/
 structure UeStore where
@@ -49,8 +70,7 @@ structure UeStore where
   deriving DecidableEq, Repr
 
 /-- Store the GUTI, the TAI list (the old one staying valid otherwise), the DCN-ID per PLMN. -/
-@[req "REQ-24301-5.4.1.3-001", req "REQ-24301-5.4.1.3-002", req "REQ-24301-5.4.1.3-003",
-  req "REQ-24301-5.4.1.3-010"]
+@[req "REQ-24301-5.4.1.3-002", req "REQ-24301-5.4.1.3-003", req "REQ-24301-5.4.1.3-010"]
 def storeGuti (s : UeStore) (c : Command) : UeStore :=
   { s with guti := c.guti, taiList := c.taiList.getD s.taiList }
 
@@ -61,15 +81,26 @@ def storeDcn (s : UeStore) (plmn : Nat) (c : Command) : UeStore :=
   | some d => { s with dcnList := (plmn, d) :: s.dcnList.filter fun e => e.1 ≠ plmn }
   | none => s
 
-/-- A deletion indication removes the PLMN's IDs; an ID is stored; after a deletion a tracking
-area update follows. -/
+/-- The effect of the radio capability signalling on the UE. -/
+structure RacsEffect where
+  store : UeStore
+  tauAfterCompletion : Bool
+  deriving DecidableEq, Repr
+
+/-- In WB-S1 mode with RACS, a deletion indication removes the network-assigned identities of the
+registered PLMN and is followed, after the reallocation, by a tracking area update; an identity is
+stored. -/
 @[req "REQ-24301-5.4.1.3-005", req "REQ-24301-5.4.1.3-007"]
-def capabilityUpdate (s : UeStore) (plmn : Nat) (c : Command) : UeStore × Bool :=
-  if c.deleteCapabilityIds then
-    ({ s with capabilityIds := s.capabilityIds.filter fun e => e.1 ≠ plmn }, true)
+def onRacs (wbS1 racs : Bool) (s : UeStore) (plmn : Nat) (c : Command) : RacsEffect :=
+  if !(wbS1 && racs) then { store := s, tauAfterCompletion := false }
+  else if c.deleteCapabilityIds then
+    { store := { s with capabilityIds := s.capabilityIds.filter fun e => e.1 ≠ plmn }
+      tauAfterCompletion := true }
   else match c.capabilityId with
-    | some i => ({ s with capabilityIds := (plmn, i) :: s.capabilityIds }, false)
-    | none => (s, false)
+    | some i =>
+      { store := { s with capabilityIds := (plmn, i) :: s.capabilityIds }
+        tauAfterCompletion := false }
+    | none => { store := s, tauAfterCompletion := false }
 
 /-- That update says an applicable manufacturer-assigned ID is available. -/
 @[req "REQ-24301-5.4.1.3-006"]

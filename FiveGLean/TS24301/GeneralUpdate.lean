@@ -410,7 +410,7 @@ def permits (maximum : Nat) : Option Nat → Bool
   | some n => n < maximum
 
 /-- On expiry the tracking areas stored for unprotected rejects are removed. -/
-@[req "REQ-24301-5.3.7-055", req "REQ-24301-5.3.7-056"]
+@[req "REQ-24301-5.3.7-056"]
 def removeUnprotected (r : Registration) : Registration :=
   { r with
     forbiddenTracking := r.forbiddenTracking.filter (!r.forbiddenForUnprotected.contains ·)
@@ -433,10 +433,15 @@ def removeCounted (maximum : Nat) (counters : List (Nat × Nat)) (list : List Na
 def reenablesEutra (maximum : Nat) (counters : List (Nat × Nat)) (gprs : List Nat) : Bool :=
   (removeCounted maximum counters gprs).isEmpty
 
-/-- At switch off, and possibly at USIM removal, counted PLMNs leave the forbidden list. -/
-@[req "REQ-24301-5.3.7-063", req "REQ-24301-5.3.7-064"]
+/-- At switch off the counted PLMNs leave the forbidden list. -/
+@[req "REQ-24301-5.3.7-063"]
 def atSwitchOff (maximum : Nat) (c : Counters) (forbidden : List Nat) : List Nat :=
   removeCounted maximum c.attempts forbidden
+
+/-- At USIM removal the UE should do the same. -/
+@[req "REQ-24301-5.3.7-064"]
+def atUsimRemoval (maximum : Nat) (c : Counters) (forbidden : List Nat) : List Nat :=
+  atSwitchOff maximum c forbidden
 
 /-- A PLMN removed from the forbidden list has its counter reset. -/
 @[req "REQ-24301-5.3.7-065"]
