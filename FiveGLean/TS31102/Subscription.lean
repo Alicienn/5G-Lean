@@ -175,8 +175,8 @@ def epsFile (size : Nat) (content : Bytes) : Bytes := padFF size content
   "REQ-31102-4.2.103-006"]
 def configFile (size : Nat) (content : Bytes) : Bytes := padFF size content
 
-/-- Unused bytes of the connectivity file are 'FF'. -/
-@[req "REQ-31102-4.2.90-013"]
+/-- Unused bytes of the connectivity and signal threshold files are 'FF'. -/
+@[req "REQ-31102-4.2.90-013" "REQ-31102-4.2.115-006"]
 def connectivityFile (size : Nat) (content : Bytes) : Bytes := padFF size content
 
 /-- The IMS Application Reference Identifier is coded as TS 24.229 says: the coding is supplied

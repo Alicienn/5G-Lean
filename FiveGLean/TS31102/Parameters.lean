@@ -62,8 +62,7 @@ structure ThresholdEntry where
 
 /-- With SENSE configured, the threshold of the first entry for the technology is used; entries
 with no technology and the threshold 'FF' are ignored. -/
-@[req "REQ-31102-4.2.115-002" "REQ-31102-4.2.115-004" "REQ-31102-4.2.115-005"
-  "REQ-31102-4.2.115-006"]
+@[req "REQ-31102-4.2.115-003" "REQ-31102-4.2.115-004" "REQ-31102-4.2.115-005"]
 def signalThreshold (sense : Bool) (entries : List ThresholdEntry) (technology : Nat) :
     Option UInt8 :=
   if !sense then none
@@ -89,7 +88,7 @@ theorem signalThreshold_ne_FF (s : Bool) (l : List ThresholdEntry) (t : Nat) :
       exact ne (Option.some.inj he)
 
 /-- Each entry should configure exactly one access technology. -/
-@[req "REQ-31102-4.2.115-003"]
+@[req "REQ-31102-4.2.115-002"]
 def wellConfigured (entries : List ThresholdEntry) : Prop :=
   ∀ e ∈ entries, e.technology.isSome = true
 
