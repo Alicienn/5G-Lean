@@ -153,5 +153,11 @@ require wrong_key model.amf-aka
 require session model.reg-ie
 require session model.reg-complete
 require session model.sm-accept
+require session model.cu-ie
+require session model.cu-complete
+require session model.release
+require session model.dereg-request
 require wrong_dnn model.reg-ie
 require wrong_dnn model.reg-complete
+require wrong_dnn model.cu-ie
+require wrong_dnn model.cu-complete
