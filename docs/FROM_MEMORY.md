@@ -165,3 +165,10 @@ conversion leaves blank).
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
+| 29.273 | 5.1.2.1.1, 7.1.2.1.1 | `authorizeAuthenticate`, `authorizeOnly`, `ReauthType.value` (AUTHORIZE_AUTHENTICATE 3, AUTHORIZE_ONLY 2, Re-Auth-Request-Type 0/1) | none | enumerations of IETF RFC 6733 | spec (RFC 6733 text) |
+| 29.273 | 9.1.2.1.1 | `Result.successRelocateHa` code 2009, `noStateMaintained`, `stateMaintained` | none | IETF RFC 5778 and RFC 6733 values | spec (RFC 5778 and RFC 6733 text) |
+| 29.273 | 5.1.2.2.1 | `terminationAdministrative` (Termination-Cause 4) | none | DIAMETER_ADMINISTRATIVE value of RFC 6733, not quoted by the specification | unchecked |
+| 29.273 | 5.1.2.1.1 | `Sta.ratWlan` (RAT-Type WLAN 0), `Swm.ratVirtual` (1) | none | RAT-Type values of TS 29.212, not converted here | unchecked |
+| 29.273 | 5.1.2.1.1 | PDN type numbers 0, 1, 2 in `Sta.hasIpv4`, `Sta.hasIpv6` | none | PDN-Type values of TS 29.272 | unchecked |
+| 29.273 | 9.2.3.2.6 | `S6b.originationStamp` (offset 2208988800 s from 1900 to 1970) | none | arithmetic, not specification text | unchecked |
+| 29.273 | 11.2 | `Cmd.ecr` command code 324 | none | command code of TS 29.272 clause 7 | unchecked |

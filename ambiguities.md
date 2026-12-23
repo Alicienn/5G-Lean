@@ -7450,3 +7450,13 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-22.
+
+### AMB-2927301: Mobile-Node-Identifier has two different types
+
+- **TS / clause**: TS 29.273, tables 5.2.3.1/1 and 7.2.3.1/1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the same AVP (code 506, both rows referring to clause 5.2.3.2) has type UTF8String in the STa table and OctetString in the SWm table.
+- **Interpretation chosen**: the identifier is a NAI carried as text, as in the STa table (and, from knowledge, in IETF RFC 5779 which defines the AVP).
+- **Alternatives**: an opaque octet string on SWm.
+- **CR reference**: none
