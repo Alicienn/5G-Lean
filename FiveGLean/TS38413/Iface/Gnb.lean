@@ -746,11 +746,11 @@ def hasNoReporting (dec : OpenDec) (v : Val) : Bool :=
   | _ => false
 
 /-- DOWNLINK RAN CONFIGURATION TRANSFER: the SON information is used when the node chooses
-to; an Inter-system SON Information with "No Reporting" makes the message ignored; with an
-IPsec star topology the IP-Sec Transport Layer Address is ignored. -/
+to; an Inter-system SON Information with "No Reporting" makes the message ignored. The IPsec
+star topology setting is passed on with the information (the routing through the tunnel is not
+modelled). -/
 @[req "REQ-38413-8.8.2.2-002" "REQ-38413-8.8.2.2-003" "REQ-38413-8.8.2.2-004"
-  "REQ-38413-8.8.2.2-005" "REQ-38413-8.8.2.2-006" "REQ-38413-8.8.2.2-007"
-  "REQ-38413-8.8.2.2-008"]
+  "REQ-38413-8.8.2.2-005" "REQ-38413-8.8.2.2-006" "REQ-38413-8.8.2.2-007"]
 def onDownlinkSon (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
   let inter := m.find? idIntersystemSONConfigurationTransferDL
