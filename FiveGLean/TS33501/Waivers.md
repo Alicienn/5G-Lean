@@ -119,6 +119,17 @@ The list is produced by comparing the links with the extracted requirements.
 | 7.2.1-136, 7.2.1-140 | XRES storage and the EAP-AKA' checks of RFC 5448 are not modelled byte by byte. |
 | 7.2.1-149 | Introduction of clause 7B.7.3. |
 
+## TS 33.501 annex I: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| I.2.1-001, I.2.2.1-001, I.10.2.2-001, I.10.3.2-001, I.10.4.2-001, I.9.2.1-003, I.9.2.2-001 | Descriptive sentences and permissions on the credentials and methods. |
+| I.2.2.1-002, I.2.2.2.2-001, I.2.2.2.2-018 | Configuration and content of EAP-method credentials and identities. |
+| I.2.2.2.2-006, I.2.2.2.2-008 | Discovery and selection criteria of TS 23.501. |
+| I.5-001, I.5-003 | SUPI privacy support of clause 6.12 and the EAP-TLS considerations of annex B. |
+| I.10.3.1-002 | Random number generation of SP 800-90A. |
+| I.10.5.1.1-001 | Reuse of the NSWO procedure of annex S. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
