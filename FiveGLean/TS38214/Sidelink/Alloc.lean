@@ -490,7 +490,7 @@ theorem indicatedResources_length_le (maxNum nS nR f fr : Nat) (ind : ResourceIn
 
 /-- The RB set `FRIV` is encoded like the sub-channel `FRIV`, with the number of
 RB sets of the pool as `N`, RB sets numbered from the lowest frequency. -/
-@[req "REQ-38214-8.1.5-029" "REQ-38214-8.1.5-032" "REQ-38214-8.1.5-037"
+@[req "REQ-38214-8.1.5-037"
   "REQ-38214-8.1.5-039"]
 def frivRbSetEncode (maxNum nRbSet l n1 n2 : Nat) : Nat :=
   if maxNum = 2 then frivEncode2 nRbSet l n1 else frivEncode3 nRbSet l n1 n2

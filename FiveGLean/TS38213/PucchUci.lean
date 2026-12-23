@@ -233,7 +233,7 @@ def srWithHarq (harqBits : Nat) (harqFmt srFmt : Fmt) (srPositive : Bool) : SrAc
 /-- Table 9.2.5-1: cyclic shift selection of format 0 with a positive SR and one HARQ-ACK bit,
 `{0 ↦ 3, 1 ↦ 9}` in units of `N_cs/12` of 12. The table is empty in the converted text
 (AMB-3801), values from TS 38.213. -/
-@[req "REQ-38213-9.2.5.1-008" "REQ-38213-9.2.5.1-009" "REQ-38213-9.2.5.1-010" "REQ-38213-9.2.5.1-011"]
+@[req "REQ-38213-9.2.5.1-008" "REQ-38213-9.2.5.1-009" "REQ-38213-9.2.5.1-010"]
 def srCyclicShift1 : List Bool → Option Nat
   | [false] => some 3 | [true] => some 9
   | _ => none

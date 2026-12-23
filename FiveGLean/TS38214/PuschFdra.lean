@@ -294,8 +294,7 @@ theorem interlaceExtraRows_high :
 
 /-- For `μ = 0` (`M` interlaces), the RIV of contiguous interlaces `m0 .. m0+L−1`
 or, past `M(M+1)/2`, a row of Table 6.1.2.2.3-1. -/
-@[req "REQ-38214-6.1.2.2.3-008" "REQ-38214-6.1.2.2.3-009" "REQ-38214-6.1.2.2.3-011"
-  "REQ-38214-6.1.2.2.3-015"]
+@[req "REQ-38214-6.1.2.2.3-008" "REQ-38214-6.1.2.2.3-009" "REQ-38214-6.1.2.2.3-011"]
 def interlacesOfRiv (m riv_ : Nat) : Option (List Nat) :=
   if riv_ < m * (m + 1) / 2 then
     let (m0, l) := rivDecode m riv_
