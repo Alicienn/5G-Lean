@@ -307,12 +307,16 @@ transaction id and optional timer, and existing entries are reported at once. -/
 def udrSubscribe (entries : List (Nat × Nat)) (key : Nat) : List (Nat × Nat) :=
   entries.filter (·.1 == key)
 
-/-- With an SM policy association present the PCF may use application detection
-before assigning a service area or RFSP, then decides and may modify the AM
-association. -/
+/-- A policy that depends on an application in use waits for its detection, one that
+depends on an SM policy association waits for its establishment; otherwise the PCF
+decides at once. The decision may modify the AM association. -/
 @[req "REQ-23502-4.15.6.9.3-004" "REQ-23502-4.15.6.9.3-005"]
-def amDecision (smAssociation detected : Bool) (value : Nat) : Option Nat :=
-  if smAssociation && detected then some value else none
+def amDecision (needsApp needsSm detected established : Bool) (value : Nat) :
+    Option Nat :=
+  if (needsApp && !detected) || (needsSm && !established) then none else some value
+
+#guard amDecision false false false false 7 = some 7
+#guard amDecision true false false true 7 = none
 
 /-- Route selection parameters of the URSP guidance. -/
 structure Route where
