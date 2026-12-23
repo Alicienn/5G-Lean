@@ -374,6 +374,7 @@ import FiveGLean.TS36331.Handover
 import FiveGLean.TS36331.DrbType
 import FiveGLean.TS36331.MeasEventsExt
 import FiveGLean.TS36331.MeasObjects
+import FiveGLean.TS36331.SetupComplete
 import FiveGLean.TS36331.EstablishmentStart
 import FiveGLean.TS36331.RadioConfig
 import FiveGLean.TS36331.SiWindow
