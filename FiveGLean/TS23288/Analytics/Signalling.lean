@@ -15,6 +15,7 @@ open FiveGLean.Spec
 /-! ## Movement behaviour (clause 6.21) -/
 
 /-- "Preferred orientation of location information". -/
+@[req "REQ-23288-6.21.1-011"]
 inductive Orientation where
   | horizontal
   | vertical
@@ -51,7 +52,7 @@ number of objects. -/
 def movementOutput (r : MovementRequest) (ues : List (String × Nat)) : List (String × Nat) :=
   limitObjects r.maxObjects ues
 
-@[req "REQ-23288-6.21.1-010" "REQ-23288-6.21.1-011" "REQ-23288-6.21.1-012"]
+@[req "REQ-23288-6.21.1-010" "REQ-23288-6.21.1-012"]
 theorem movementOutput_length (r : MovementRequest) (n : Nat) (l : List (String × Nat))
     (h : r.maxObjects = some n) : (movementOutput r l).length ≤ n := by
   simp only [movementOutput, h]

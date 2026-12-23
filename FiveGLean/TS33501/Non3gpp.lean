@@ -99,7 +99,7 @@ def amfOnAn3Registration (verified newerOn3gpp decides : Bool) : An3Auth :=
 theorem unverified_authenticates (n d : Bool) : amfOnAn3Registration false n d = .authenticate := rfl
 
 /-- Authentication yields K_SEAF, from which the SEAF derives K_AMF. -/
-@[req "REQ-33501-7.2.1-020" "REQ-33501-7.2.1-021" "REQ-33501-7.2.1-022" "REQ-33501-7.2.1-023"]
+@[req "REQ-33501-7.2.1-021" "REQ-33501-7.2.1-022" "REQ-33501-7.2.1-023"]
 def anchorToKamf (kseaf : Octets) (supi abba : Octets) : Octets := kamf kseaf supi abba
 
 /-- The SMC activates the NAS connection identifier 0x02 and carries EAP-Success
@@ -206,7 +206,7 @@ def tngfSignalling : List String :=
   ["EAP-Request/5G-Notification", "EAP-Response/5G-Notification", "EAP-Success", "IKE_INIT",
     "IKE_AUTH"]
 
-@[req "REQ-33501-7.2.1-061" "REQ-33501-7.2.1-064"]
+@[req "REQ-33501-7.2.1-064"]
 def ueRestoresAfterSwitch (mobike : Bool) : Bool := mobike
 
 /-! ## Devices without 5G NAS behind a TWIF (clause 7A.2.4) -/
@@ -267,7 +267,7 @@ def rgRegistration (suci : Nat) (context : Option Nat) : An3Registration :=
 def amfOnRgRegistration (verified newerOnNgRan decides : Bool) : An3Auth :=
   amfOnAn3Registration verified newerOnNgRan decides
 
-@[req "REQ-33501-7.2.1-097" "REQ-33501-7.2.1-098" "REQ-33501-7.2.1-099" "REQ-33501-7.2.1-100"]
+@[req "REQ-33501-7.2.1-098" "REQ-33501-7.2.1-099" "REQ-33501-7.2.1-100"]
 def rgKamf (kseaf supi abba : Octets) : Octets := anchorToKamf kseaf supi abba
 
 @[req "REQ-33501-7.2.1-101" "REQ-33501-7.2.1-102" "REQ-33501-7.2.1-103" "REQ-33501-7.2.1-104"]

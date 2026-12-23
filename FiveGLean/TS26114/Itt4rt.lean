@@ -136,6 +136,7 @@ def erpGuardBandFlag : Nat := 0
 
 /-- The frame packing values of stereoscopic video: top-bottom (type 4), no quincunx sampling,
 flipping or field views, all grid positions 0, not cancelled. -/
+@[req "REQ-26114-Y.3-043" "REQ-26114-Y.3-046" "REQ-26114-Y.3-047"]
 structure FramePacking where
   cancel : Nat
   packingType : Nat
@@ -150,10 +151,9 @@ def FramePacking.valid (f : FramePacking) : Bool :=
   f.cancel == 0 && f.packingType == 4 && f.quincunx == 0 && f.flipping == 0 &&
     f.fieldViews == 0 && f.grid == [0, 0, 0, 0]
 
-@[req "REQ-26114-Y.3-042" "REQ-26114-Y.3-043" "REQ-26114-Y.3-044" "REQ-26114-Y.3-045"]
+@[req "REQ-26114-Y.3-042" "REQ-26114-Y.3-044" "REQ-26114-Y.3-045"]
 def stereoPacking : FramePacking := ⟨0, 4, 0, 0, 0, [0, 0, 0, 0]⟩
 
-@[req "REQ-26114-Y.3-046" "REQ-26114-Y.3-047"]
 theorem stereoPacking_valid : stereoPacking.valid = true := rfl
 
 /-! ## Speech and overlays at the sender (clauses Y.4 and Y.5) -/
@@ -164,6 +164,7 @@ def speechBandwidth : String := "SWB"
 
 /-- The sources of an overlay: a video stream or HEVC images, signalled as clauses 6.2.11 and
 7.4.8 say. -/
+@[req "REQ-26114-Y.5-005"]
 inductive OverlaySource where
   | video | images
   deriving DecidableEq, Repr
@@ -174,7 +175,7 @@ configuration. -/
 @[req "REQ-26114-Y.5-001" "REQ-26114-Y.5-002" "REQ-26114-Y.5-003" "REQ-26114-Y.5-004"]
 def overlaySources : List OverlaySource := [.video, .images]
 
-@[req "REQ-26114-Y.5-005" "REQ-26114-Y.5-006" "REQ-26114-Y.5-007" "REQ-26114-Y.5-008"]
+@[req "REQ-26114-Y.5-006" "REQ-26114-Y.5-007" "REQ-26114-Y.5-008"]
 def renderDefault (configured : Option String) : String := configured.getD "implementation choice"
 
 /-! ## Session setup of 360 video (clauses Y.6.1 and Y.6.2) -/
@@ -300,7 +301,7 @@ def chosenControl (offered : List ViewportCtrl) (answer : Option ViewportCtrl) :
   answer.or offered.head?
 
 /-- With recommended viewports the receiver should not predict its own. -/
-@[req "REQ-26114-Y.6.2.4-017" "REQ-26114-Y.6.2.4-018" "REQ-26114-Y.6.2.4-019"]
+@[req "REQ-26114-Y.6.2.4-017" "REQ-26114-Y.6.2.4-019"]
 def predictsViewport (ctrl : ViewportCtrl) : Bool := ctrl != .recommendedViewport
 
 /-! ### Grouping overlays, viewport size and feedback (clause Y.6.2.6 to Y.6.2.9) -/

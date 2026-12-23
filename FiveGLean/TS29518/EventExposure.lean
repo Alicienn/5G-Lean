@@ -395,6 +395,7 @@ structure MutingExceptionInstructions where
   deriving DecidableEq, Repr
 
 /-- AMF estimates returned when accepting muting exception instructions (`ENAPH3`). -/
+@[req "REQ-29518-5.3.2.2.3-015" "REQ-29518-5.3.2.2.3-016"]
 structure MutingBufferEstimate where
   /-- Maximum number of notifications the AMF expects to store. -/
   maxStoredNotifications : Option Nat := none
@@ -1369,7 +1370,7 @@ def handleModifySubscription (st : AmfEventState) (req : ModifySubscriptionReque
 
 /-- Modifying a subscription with unacceptable muting exception instructions returns 403
 `MUTING_EXC_INSTR_NOT_ACCEPTED`. -/
-@[req "REQ-29518-5.3.2.2.3-015" "REQ-29518-5.3.2.2.3-016" "REQ-29518-5.3.2.2.3-020"]
+@[req "REQ-29518-5.3.2.2.3-020"]
 theorem modify_muting_rejected_403 (st : AmfEventState) (req : ModifySubscriptionRequest)
     (sub : AmfSubscription) (hFound : st.lookup req.subId = some sub)
     (hEne : st.features.eneNa = true) (hCEne : req.consumerSupportsEneNa = true)
