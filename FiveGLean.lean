@@ -352,6 +352,8 @@ import FiveGLean.TS38213.PucchSpatial
 import FiveGLean.TS38213.PucchSpatialTests
 import FiveGLean.TS38213.PucchHarqRes
 import FiveGLean.TS38213.PucchHarqResTests
+import FiveGLean.TS38213.UciMuxTimeline
+import FiveGLean.TS38213.UciMuxTimelineTests
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
