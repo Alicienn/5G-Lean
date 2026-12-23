@@ -18,7 +18,6 @@ def fallsBackToSource (dapsConfigured sourceRlf : Bool) : Bool := dapsConfigured
 
 /-- With `attemptCondReconf` everything is restored, else the physical, MAC and
 SPS configurations are excluded. -/
-@[req "REQ-36331-5.3.5.6-003" "REQ-36331-5.3.5.6-004"]
 def restoreExcept (attemptCondReconf : Bool) : List String :=
   if attemptCondReconf then [] else ["physicalConfigDedicated", "mac-MainConfig", "sps-Config"]
 
@@ -50,7 +49,6 @@ structure Measured where
 
 /-- The old report is cleared and every field written from the measurements,
 neighbours ordered best first. -/
-@[req "REQ-36331-5.3.5.6-006" "REQ-36331-5.3.5.6-007"]
 def record (m : Measured) : Report :=
   { plmns := m.eplmns, lastServing := m.serving,
     neighbours := m.neighbours.mergeSort fun a b => b.2 ≤ a.2, location := m.location,
@@ -62,13 +60,13 @@ def record (m : Measured) : Report :=
 def mayDiscard (hoursSinceFailure : Nat) (powerOffOrDetach : Bool) : Bool :=
   powerOffOrDetach || decide (48 ≤ hoursSinceFailure)
 
-/-- The actions of the fallback to the source cell. -/
+/-- The actions after T304 expiry. -/
 inductive Action
   | releaseTargetMac
-  | reestablishTargetRlc
-  | releaseTargetRlc
-  | releaseDaps
-  | revertDrb
+  | reestablishTargetRlc (drb : Nat)
+  | releaseTargetRlc (drb : Nat)
+  | releaseDaps (drb : Nat)
+  | revertDrb (drb : Nat)
   | discardSourceSrbData
   | reestablishSourceRlcSrb
   | releaseTargetPdcpSrb
@@ -76,10 +74,12 @@ inductive Action
   | releaseTargetPhysical
   | resumeSourceSrbs
   | reportDapsFailure
+  | revertSourceConfig (excluded : List String)
+  | storeFailureReport (report : Report)
   | reestablish
-  deriving Repr, DecidableEq
 
-def dapsBearer : List Action := [.reestablishTargetRlc, .releaseTargetRlc, .releaseDaps]
+def dapsBearer (drb : Nat) : List Action :=
+  [.reestablishTargetRlc drb, .releaseTargetRlc drb, .releaseDaps drb]
 
 def srbActions : List Action :=
   [.discardSourceSrbData, .reestablishSourceRlcSrb, .releaseTargetPdcpSrb, .releaseTargetRlcSrb]
@@ -87,13 +87,21 @@ def srbActions : List Action :=
 @[req "REQ-36331-5.3.5.6-020" "REQ-36331-5.3.5.6-024" "REQ-36331-5.3.5.6-029"
   "REQ-36331-5.3.5.6-030"]
 def fallback (daps others : List Nat) : List Action :=
-  .releaseTargetMac :: (daps.flatMap fun _ => dapsBearer) ++
-  (others.map fun _ => Action.revertDrb) ++ srbActions ++
+  .releaseTargetMac :: daps.flatMap dapsBearer ++
+  others.map Action.revertDrb ++ srbActions ++
   [.releaseTargetPhysical, .resumeSourceSrbs, .reportDapsFailure]
 
-@[req "REQ-36331-5.3.5.6-019"]
-def failureActions (dapsConfigured sourceRlf : Bool) (daps others : List Nat) : List Action :=
-  if fallsBackToSource dapsConfigured sourceRlf then fallback daps others else [.reestablish]
+/-- Without DAPS, or with the source cell lost: revert, store the report unless
+the handover came from conditional reconfiguration upon cell selection while
+T311 ran, and re-establish. Else fall back to the source. -/
+@[req "REQ-36331-5.3.5.6-003" "REQ-36331-5.3.5.6-004" "REQ-36331-5.3.5.6-006"
+  "REQ-36331-5.3.5.6-007" "REQ-36331-5.3.5.6-019"]
+def failureActions (dapsConfigured sourceRlf attemptCondReconf condUponSelection : Bool)
+    (daps others : List Nat) (m : Measured) : List Action :=
+  if fallsBackToSource dapsConfigured sourceRlf then fallback daps others
+  else
+    [.revertSourceConfig (restoreExcept attemptCondReconf)] ++
+    (if condUponSelection then [] else [.storeFailureReport (record m)]) ++ [.reestablish]
 
 /-- Falling back to the source never re-establishes. -/
 theorem fallback_no_reestablish (d o : List Nat) : .reestablish ∉ fallback d o := by
