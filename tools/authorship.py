@@ -168,7 +168,8 @@ def deletions(changes, read):
 
 def walk(strip, main="origin/main"):
     """(history, self reviews {ts: {(batch, req, decl)}}, deleted rows
-    {(ts, batch, req, decl): where}) of main followed by this branch."""
+    {(ts, batch, req, decl): where}, the self reviews this branch adds {(ts, batch, req, decl)})
+    of main followed by this branch."""
     log = raw_changes(git("log", "--first-parent", "--reverse", "--raw", "--no-renames", "--no-abbrev",
                           "--diff-merges=first-parent", "--format=%H %s", main, "--", "FiveGLean", "validation"))
     numbers = {h: int(m.group(1)) for h in log if (m := PR.search(h))}
@@ -184,6 +185,7 @@ def walk(strip, main="origin/main"):
         steps.append((mine, changes, c.ROOT, f"branch {mine}"))
 
     blobs, parsed, history, own, deleted = Blobs(), {}, History(), {}, {}
+    fresh = set()
 
     def text(sha, path, tree):
         if tree and (sha is None or sha.strip("0") == ""):  # git diff leaves the worktree side blank
@@ -212,4 +214,6 @@ def walk(strip, main="origin/main"):
                 f = line.split("\t")
                 if f[0] == "link" and len(f) == 9 and f[2] == "ok" and branch in history.authors(f[3], f[4]):
                     own.setdefault(Path(path).stem, set()).add((f[1], f[3], f[4]))
-    return history, own, deleted
+                    if tree:
+                        fresh.add((Path(path).stem, f[1], f[3], f[4]))
+    return history, own, deleted, fresh

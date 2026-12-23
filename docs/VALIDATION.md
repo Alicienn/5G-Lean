@@ -153,6 +153,7 @@ squash commit names its pull request and so its branch.
 * `python3 -I tools/validation.py authors` writes `validation/self/<ts>.tsv`; the listed verdicts stay
   in the registry, do not count and are shown again by `next`.
 * CI runs `authors --check` and fails when a pull request adds such a verdict without listing it.
+  Cases that reached `main` anyway only raise a warning; `authors` lists them.
 
 It needs `gh` and the full history of `main`. It does not see a thread that used another branch name,
 or a helper declaration that the reviewer wrote and the judged one calls. Script verdicts are exempt.

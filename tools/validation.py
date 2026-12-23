@@ -1101,15 +1101,17 @@ def withdraw(args):
 
 
 def authors(args):
-    """Write validation/self/ and the withdrawals of deleted rows, or with --check fail
-    when one is missing."""
+    """Write validation/self/ and the withdrawals of deleted rows. With --check, fail when
+    this branch adds or deletes rows without them; older misses only warn, so that they
+    never block an unrelated pull request."""
     registry, _ = load_registry()
-    _, own, deleted = history()
+    _, own, deleted, fresh = history()
     found = self_reviews(registry, own)
     lost = {}
     for (tsn, *key), where in deleted.items():
         if not any(f[0] == "withdrawn" and (f[1], f[2], f[3]) == tuple(key) for _, f in registry.get(tsn, [])):
             lost.setdefault(tsn, {})[tuple(key)] = f"row deleted from the registry by {where}"
+    blocking = sum(deleted[tsn, *k].startswith("branch ") for tsn, keys in lost.items() for k in keys)
     missing = sum(map(len, lost.values()))
     for tsn, keys in sorted(lost.items()):
         print(f"TS {dotted(tsn)}: {len(keys)} deleted verdict(s) without a `withdrawn` row")
@@ -1119,14 +1121,18 @@ def authors(args):
         listed = {(f[1], f[2], f[3]) for _, f in registry[tsn] if f[0] == "self"}
         new = [k for k in keys if k not in listed]
         missing += len(new)
+        blocking += sum((tsn, *k) in fresh for k in new)
         print(f"TS {dotted(tsn)}: {len(keys)} verdict(s) on the reviewer's own code, {len(new)} not listed")
         if not args.check:
             path = REGISTRY / "self" / f"{tsn}.tsv"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("".join("self\t" + "\t".join(k) + "\n" for k in sorted(listed | set(keys))),
                             encoding="utf-8")
-    if args.check and missing:
-        sys.exit(f"{missing} verdict(s) must not count (given by the branch that wrote the code, or "
+    if args.check and missing - blocking:
+        print(f"::warning::{missing - blocking} verdict(s) already on main are not listed: "
+              "run `python3 -I tools/validation.py authors`")
+    if args.check and blocking:
+        sys.exit(f"{blocking} verdict(s) of this branch must not count (given by the branch that wrote the code, or "
                  "deleted instead of withdrawn): run `python3 -I tools/validation.py authors` and "
                  "commit validation/")
 

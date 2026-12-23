@@ -11,3 +11,5 @@ self	23502-55d4bae5-dd308e	REQ-23502-4.2.3.3-023	FiveGLean.TS23502.smfUnreachabl
 self	23502-55d4bae5-dd308e	REQ-23502-4.2.3.3-024	FiveGLean.TS23502.smfMayRefrainFromN1N2
 self	23502-55d4bae5-dd308e	REQ-23502-4.2.4.2-026	FiveGLean.TS23502.selectConfigFollowUp
 self	23502-55d4bae5-dd308e	REQ-23502-4.2.4.2-030	FiveGLean.TS23502.selectConfigFollowUp
+self	23502-bb3699bc-815685	REQ-23502-4.2.2.2.2-093	FiveGLean.TS23502.amfRejectReason
+self	23502-bb3699bc-815685	REQ-23502-4.2.2.2.2-113	FiveGLean.TS23502.amfSelectLadnInfo
