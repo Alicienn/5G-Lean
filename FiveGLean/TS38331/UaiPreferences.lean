@@ -1,0 +1,527 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 38.331 clause 5.7.4.3: contents of the preference indications
+
+Each indication includes its IE whenever the message is sent for it, and fills
+the fields only when the UE has a preference. An empty IE therefore withdraws an
+earlier preference. Values the clause leaves to the UE are natural numbers.
+-/
+
+namespace FiveGLean.TS38331.UaiPrefs
+
+open FiveGLean.Spec
+
+/-! ## DRX, bandwidth, carriers and layers -/
+
+structure Drx where
+  longCycle : Option Nat := none
+  inactivityTimer : Option Nat := none
+  shortCycle : Option Nat := none
+  shortCycleTimer : Option Nat := none
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-066" "REQ-38331-5.7.4.3-067" "REQ-38331-5.7.4.3-068"
+  "REQ-38331-5.7.4.3-069"]
+def drxPreference (preferred : Option Drx) : Drx := preferred.getD {}
+
+@[req "REQ-38331-5.7.4.3-070" "REQ-38331-5.7.4.3-071"]
+theorem no_drx_preference_empty : drxPreference none = {} := rfl
+
+/-- A downlink and uplink pair. -/
+abbrev Pair := Nat × Nat
+
+structure MaxBw where
+  fr1 : Option Pair := none
+  fr2 : Option Pair := none
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-072" "REQ-38331-5.7.4.3-073" "REQ-38331-5.7.4.3-074"
+  "REQ-38331-5.7.4.3-075"]
+def maxBwFr1 (fr1 : Option Pair) : MaxBw := { fr1 }
+
+@[req "REQ-38331-5.7.4.3-076" "REQ-38331-5.7.4.3-077" "REQ-38331-5.7.4.3-078"]
+def maxBw (fr1 fr2 : Option Pair) : MaxBw := { maxBwFr1 fr1 with fr2 }
+
+@[req "REQ-38331-5.7.4.3-079"]
+theorem no_bandwidth_preference_empty : maxBw none none = {} := rfl
+
+@[req "REQ-38331-5.7.4.3-080" "REQ-38331-5.7.4.3-081" "REQ-38331-5.7.4.3-082"
+  "REQ-38331-5.7.4.3-083"]
+def maxBwFr22 (fr22 : Option Pair) : Option Pair := fr22
+
+@[req "REQ-38331-5.7.4.3-084"]
+theorem no_fr22_bandwidth_empty : maxBwFr22 none = none := rfl
+
+@[req "REQ-38331-5.7.4.3-085" "REQ-38331-5.7.4.3-086" "REQ-38331-5.7.4.3-087"
+  "REQ-38331-5.7.4.3-088"]
+def maxCc (sCells : Option Pair) : Option Pair := sCells
+
+@[req "REQ-38331-5.7.4.3-089"]
+theorem no_cc_preference_empty : maxCc none = none := rfl
+
+/-- The implicit request to release the SCG: zero bandwidth and zero carriers
+in every configured preference. -/
+def impliesScgRelease (bw : MaxBw) (cc : Option Pair) : Bool :=
+  bw.fr1 == some (0, 0) && bw.fr2 == some (0, 0) && cc == some (0, 0)
+
+structure Mimo where
+  fr1 : Option Pair := none
+  fr2 : Option Pair := none
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-090" "REQ-38331-5.7.4.3-091" "REQ-38331-5.7.4.3-092"
+  "REQ-38331-5.7.4.3-093"]
+def mimoFr1 (fr1 : Option Pair) : Mimo := { fr1 }
+
+@[req "REQ-38331-5.7.4.3-094" "REQ-38331-5.7.4.3-095" "REQ-38331-5.7.4.3-096"]
+def mimo (fr1 fr2 : Option Pair) : Mimo := { mimoFr1 fr1 with fr2 }
+
+@[req "REQ-38331-5.7.4.3-097"]
+theorem no_mimo_preference_empty : mimo none none = {} := rfl
+
+@[req "REQ-38331-5.7.4.3-098" "REQ-38331-5.7.4.3-099" "REQ-38331-5.7.4.3-100"
+  "REQ-38331-5.7.4.3-101"]
+def mimoFr22 (fr22 : Option Pair) : Option Pair := fr22
+
+@[req "REQ-38331-5.7.4.3-102"]
+theorem no_fr22_mimo_empty : mimoFr22 none = none := rfl
+
+/-! ## Minimum scheduling offset -/
+
+inductive Scs where
+  | k15
+  | k30
+  | k60
+  | k120
+  | k480
+  | k960
+  deriving Repr, DecidableEq
+
+inductive Offset where
+  | k0
+  | k2
+  deriving Repr, DecidableEq
+
+structure OffsetPref where
+  offset : Offset
+  scs : Scs
+  value : Nat
+  deriving Repr, DecidableEq
+
+def Scs.extended : Scs → Bool
+  | .k480 | .k960 => true
+  | _ => false
+
+/-- The base IE carries 15 to 120 kHz, the extension IE 480 and 960 kHz. -/
+@[req "REQ-38331-5.7.4.3-103" "REQ-38331-5.7.4.3-104" "REQ-38331-5.7.4.3-105"
+  "REQ-38331-5.7.4.3-106"]
+def minOffset (preferences : List OffsetPref) : List OffsetPref :=
+  preferences.filter (!·.scs.extended)
+
+@[req "REQ-38331-5.7.4.3-107" "REQ-38331-5.7.4.3-108" "REQ-38331-5.7.4.3-109"
+  "REQ-38331-5.7.4.3-110"]
+theorem base_offsets_kept (ps : List OffsetPref) (p : OffsetPref) (h : p ∈ ps)
+    (k : p.scs.extended = false) : p ∈ minOffset ps := by
+  simp [minOffset, h, k]
+
+@[req "REQ-38331-5.7.4.3-111" "REQ-38331-5.7.4.3-112"]
+theorem no_offset_preference_empty : minOffset [] = [] := rfl
+
+@[req "REQ-38331-5.7.4.3-113" "REQ-38331-5.7.4.3-114" "REQ-38331-5.7.4.3-115"
+  "REQ-38331-5.7.4.3-116"]
+def minOffsetExt (preferences : List OffsetPref) : List OffsetPref :=
+  preferences.filter (·.scs.extended)
+
+@[req "REQ-38331-5.7.4.3-117" "REQ-38331-5.7.4.3-118" "REQ-38331-5.7.4.3-119"]
+theorem offsets_split (ps : List OffsetPref) (p : OffsetPref) (h : p ∈ ps) :
+    p ∈ minOffset ps ∨ p ∈ minOffsetExt ps := by
+  cases k : p.scs.extended
+  · exact .inl (by simp [minOffset, h, k])
+  · exact .inr (by simp [minOffsetExt, h, k])
+
+/-! ## Release, reference time and UL gap -/
+
+inductive RrcState where
+  | idle
+  | inactive
+  | connected
+  | outOfConnected
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-120" "REQ-38331-5.7.4.3-121"]
+def releasePreference (desired : RrcState) : RrcState := desired
+
+@[req "REQ-38331-5.7.4.3-122" "REQ-38331-5.7.4.3-123"]
+def referenceTimeInfoPreference (wanted : Bool) : Bool := wanted
+
+@[req "REQ-38331-5.7.4.3-124" "REQ-38331-5.7.4.3-125"]
+def ulGapPreference (pattern : Option Nat) : Option Nat := pattern
+
+/-! ## MUSIM gaps -/
+
+structure PeriodicGap where
+  length : Nat
+  repetitionAndOffset : Nat
+  priority : Option Nat := none
+  deriving Repr, DecidableEq
+
+structure AperiodicGap where
+  length : Nat
+  start : Option (Nat × Nat) := none
+  deriving Repr, DecidableEq
+
+structure MusimWish where
+  periodic : List PeriodicGap := []
+  aperiodic : Option AperiodicGap := none
+  keepColliding : Bool := false
+  leaveTo : Option RrcState := none
+  deriving Repr, DecidableEq
+
+structure MusimAssistance where
+  gaps : List (Nat × Option Nat × Option (Nat × Nat)) := []
+  priorities : List Nat := []
+  keep : Bool := false
+  preferredState : Option RrcState := none
+  deriving Repr, DecidableEq
+
+/-- Periodic entries carry a repetition and offset, the aperiodic one at most a
+starting point. -/
+@[req "REQ-38331-5.7.4.3-126" "REQ-38331-5.7.4.3-127" "REQ-38331-5.7.4.3-129"
+  "REQ-38331-5.7.4.3-130"]
+def gapList (w : MusimWish) : List (Nat × Option Nat × Option (Nat × Nat)) :=
+  w.periodic.map (fun g => (g.length, some g.repetitionAndOffset, none))
+    ++ (w.aperiodic.map fun a => (a.length, none, a.start)).toList
+
+@[req "REQ-38331-5.7.4.3-128" "REQ-38331-5.7.4.3-131" "REQ-38331-5.7.4.3-132"
+  "REQ-38331-5.7.4.3-134"]
+def musimAssistance (w : MusimWish) : MusimAssistance :=
+  { gaps := gapList w, priorities := w.periodic.filterMap (·.priority),
+    keep := w.keepColliding, preferredState := w.leaveTo }
+
+@[req "REQ-38331-5.7.4.3-133"]
+theorem no_gap_preference_empty (s : Option RrcState) :
+    musimAssistance { leaveTo := s } = { preferredState := s } := rfl
+
+theorem one_entry_per_periodic_gap (ps : List PeriodicGap) :
+    (gapList { periodic := ps }).length = ps.length := by
+  simp [gapList]
+
+/-! ## MUSIM capability restriction -/
+
+structure Restriction where
+  releaseCells : List Nat := []
+  releaseScg : Bool := false
+  affectCells : List (Nat × String) := []
+  maxCc : List (String × Nat) := []
+  affectedBands : List (List Nat × String) := []
+  avoidedBands : List (List Nat) := []
+  deriving Repr, DecidableEq
+
+/-- The PCell, index 0, is never proposed for release. -/
+@[req "REQ-38331-5.7.4.3-135" "REQ-38331-5.7.4.3-136" "REQ-38331-5.7.4.3-137"]
+def releaseProposal (r : Restriction) : Restriction :=
+  { releaseCells := r.releaseCells.filter (· != 0), releaseScg := r.releaseScg }
+
+theorem pcell_not_released (r : Restriction) : 0 ∉ (releaseProposal r).releaseCells := by
+  simp [releaseProposal]
+
+/-- Band restrictions concern combinations with a candidate band only. -/
+@[req "REQ-38331-5.7.4.3-142" "REQ-38331-5.7.4.3-143" "REQ-38331-5.7.4.3-144"]
+def affectedBands (candidates : List Nat) (wanted : List (List Nat × String)) :
+    List (List Nat × String) :=
+  wanted.filter fun c => c.1.any candidates.contains
+
+@[req "REQ-38331-5.7.4.3-145" "REQ-38331-5.7.4.3-146"]
+def avoidedBands (candidates : List Nat) (wanted : List (List Nat)) : List (List Nat) :=
+  wanted.filter fun c => c.any candidates.contains
+
+/-- Only the preferences the UE still has are included. -/
+@[req "REQ-38331-5.7.4.3-138" "REQ-38331-5.7.4.3-139" "REQ-38331-5.7.4.3-140"
+  "REQ-38331-5.7.4.3-141"]
+def capabilityRestriction (candidates : List Nat) (r : Restriction) : Restriction :=
+  { releaseProposal r with
+    affectCells := r.affectCells, maxCc := r.maxCc,
+    affectedBands := affectedBands candidates r.affectedBands,
+    avoidedBands := avoidedBands candidates r.avoidedBands }
+
+@[req "REQ-38331-5.7.4.3-147"]
+theorem withdrawn_restriction_empty (c : List Nat) : capabilityRestriction c {} = {} := rfl
+
+/-! ## Gaps for measurements and relaxation states -/
+
+@[req "REQ-38331-5.7.4.3-148" "REQ-38331-5.7.4.3-149"]
+def needForGaps (servingCells supportedBands : List Nat) (gapNeeded : Nat → Bool) :
+    List (Nat × Bool) × List (Nat × Bool) :=
+  (servingCells.map fun c => (c, gapNeeded c), supportedBands.map fun b => (b, gapNeeded b))
+
+@[req "REQ-38331-5.7.4.3-150" "REQ-38331-5.7.4.3-151"]
+def rlmRelaxationState (relaxing : Bool) : Bool := relaxing
+
+/-- Bit `servCellIndex + 1`, counting from one, stands for the serving cell, so
+bit `servCellIndex` counting from zero. -/
+@[req "REQ-38331-5.7.4.3-152" "REQ-38331-5.7.4.3-153"]
+def bfdRelaxationState (relaxing : List Nat) : Nat :=
+  relaxing.foldr (fun i acc => acc ||| 2 ^ i) 0
+
+theorem bfd_bit_iff (cells : List Nat) (i : Nat) :
+    (bfdRelaxationState cells).testBit i = true ↔ i ∈ cells := by
+  induction cells with
+  | nil => simp [bfdRelaxationState]
+  | cons c cs ih =>
+    have h : bfdRelaxationState (c :: cs) = bfdRelaxationState cs ||| 2 ^ c := rfl
+    rw [h, Nat.testBit_or, Bool.or_eq_true, ih, Nat.testBit_two_pow, decide_eq_true_eq,
+      List.mem_cons, or_comm, eq_comm]
+
+/-! ## SDT, SCG deactivation, RRM relaxation and neighbours -/
+
+structure NonSdtData where
+  resumeCause : Option String := none
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-154" "REQ-38331-5.7.4.3-155"]
+def nonSdtDataIndication (causeFromUpperLayers : Option String) : NonSdtData :=
+  { resumeCause := causeFromUpperLayers }
+
+inductive ScgPreference where
+  | deactivationPreferred
+  | noPreference
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-156" "REQ-38331-5.7.4.3-157"]
+def scgDeactivationPreference (prefersDeactivated : Bool) : ScgPreference :=
+  if prefersDeactivated then .deactivationPreferred else .noPreference
+
+@[req "REQ-38331-5.7.4.3-158"]
+def uplinkDataIndication : String := "uplinkData"
+
+@[req "REQ-38331-5.7.4.3-159" "REQ-38331-5.7.4.3-160"]
+def rrmRelaxationFulfilment (fulfilled : Bool) : Bool := fulfilled
+
+@[req "REQ-38331-5.7.4.3-161"]
+def propagationDelayDifferences (neighbours : List Nat) (difference : Nat → Int) : List Int :=
+  neighbours.map difference
+
+theorem one_difference_per_neighbour (ns : List Nat) (d : Nat → Int) :
+    (propagationDelayDifferences ns d).length = ns.length := by
+  simp [propagationDelayDifferences]
+
+inductive MultiRx where
+  | single
+  | multiple
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-162" "REQ-38331-5.7.4.3-163"]
+def multiRxPreference (simultaneous : Bool) : MultiRx :=
+  if simultaneous then .multiple else .single
+
+@[req "REQ-38331-5.7.4.3-164"]
+def flightPathAvailability : String := "flightPathInfoAvailable"
+
+/-! ## UL traffic information -/
+
+structure Traffic where
+  jitter : Option Nat := none
+  burstArrival : Option Nat := none
+  periodicity : Option Nat := none
+  pduSets : Option Bool := none
+  psi : Option Bool := none
+  deriving Repr, DecidableEq
+
+structure Flow where
+  qfi : Nat
+  t346l : Bool := false
+  /-- What the network has been told since configuration. -/
+  sent : Traffic := {}
+  measured : Traffic := {}
+  deriving Repr, DecidableEq
+
+/-- A value goes in the message when it is known and differs from the one
+last provided. -/
+def news {α : Type} [BEq α] (measured sent : Option α) : Option α :=
+  if measured != sent then measured else none
+
+@[req "REQ-38331-5.7.4.3-169" "REQ-38331-5.7.4.3-170" "REQ-38331-5.7.4.3-171"]
+def changedValues (f : Flow) : Traffic :=
+  { jitter := news f.measured.jitter f.sent.jitter,
+    burstArrival := news f.measured.burstArrival f.sent.burstArrival,
+    periodicity := news f.measured.periodicity f.sent.periodicity,
+    pduSets := news f.measured.pduSets f.sent.pduSets,
+    psi := news f.measured.psi f.sent.psi }
+
+@[req "REQ-38331-5.7.4.3-172" "REQ-38331-5.7.4.3-173" "REQ-38331-5.7.4.3-174"
+  "REQ-38331-5.7.4.3-175"]
+theorem unchanged_identification_omitted (f : Flow) (h : f.measured = f.sent) :
+    changedValues f = {} := by
+  simp [changedValues, news, h]
+
+/-- The flows of a PDU session that go in the message. A reconfiguration first
+stops their prohibit timers. -/
+@[req "REQ-38331-5.7.4.3-165" "REQ-38331-5.7.4.3-166" "REQ-38331-5.7.4.3-167"
+  "REQ-38331-5.7.4.3-168"]
+def reportedFlows (reconfiguration : Bool) (intended : List Flow) : List (Nat × Traffic) :=
+  (intended.filter fun f => reconfiguration || !f.t346l).map fun f => (f.qfi, changedValues f)
+
+theorem reconfiguration_reports_all (fs : List Flow) :
+    (reportedFlows true fs).map (·.1) = fs.map (·.qfi) := by
+  have h : fs.filter (fun f => true || !f.t346l) = fs := by simp
+  simp only [reportedFlows, h, List.map_map]
+  rfl
+
+theorem prohibited_flow_waits (fs : List Flow) (h : ∀ f ∈ fs, f.t346l = true) :
+    reportedFlows false fs = [] := by
+  have k : fs.filter (fun f => false || !f.t346l) = [] := by
+    simpa [List.filter_eq_nil_iff] using h
+  simp only [reportedFlows, k, List.map_nil]
+
+/-! ## Relay, gap occasion cancellation and LP-WUS -/
+
+@[req "REQ-38331-5.7.4.3-176"]
+def n3cRelayList (relays : List Nat) : List Nat := relays
+
+structure GapConfig where
+  perUe : Bool := false
+  fr1 : Bool := false
+  fr2 : Bool := false
+  listIds : List Nat := []
+  deriving Repr, DecidableEq
+
+structure Cancellation where
+  perUe : Option Nat := none
+  fr1 : Option Nat := none
+  fr2 : Option Nat := none
+  perGap : List (Nat × Nat) := []
+  deriving Repr, DecidableEq
+
+/-- A ratio is given only for a gap configuration that exists. -/
+@[req "REQ-38331-5.7.4.3-177" "REQ-38331-5.7.4.3-178" "REQ-38331-5.7.4.3-179"
+  "REQ-38331-5.7.4.3-180"]
+def cancellation (c : GapConfig) (wish : Cancellation) : Cancellation :=
+  { perUe := if c.perUe then wish.perUe else none,
+    fr1 := if c.fr1 || c.fr2 then wish.fr1 else none,
+    fr2 := if c.fr1 || c.fr2 then wish.fr2 else none,
+    perGap := wish.perGap.filter fun g => c.listIds.contains g.1 }
+
+theorem no_gaps_no_ratio (w : Cancellation) : cancellation {} w = {} := by
+  simp [cancellation]
+
+@[req "REQ-38331-5.7.4.3-181" "REQ-38331-5.7.4.3-182" "REQ-38331-5.7.4.3-183"]
+def lpwusOffsetPreference (offset : Option Nat) : Option Nat := offset
+
+/-! ## Applicability report -/
+
+inductive ConfigId where
+  | report (id : Nat)
+  | set (id : Nat)
+  deriving Repr, DecidableEq
+
+structure Config where
+  id : ConfigId
+  applicable : Bool
+  changed : Bool
+  preferRelease : Bool := false
+  deriving Repr, DecidableEq
+
+structure Status where
+  id : ConfigId
+  applicable : Bool
+  release : Bool
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-186" "REQ-38331-5.7.4.3-187" "REQ-38331-5.7.4.3-188"
+  "REQ-38331-5.7.4.3-189"]
+def statuses (configs : List Config) : List Status :=
+  (configs.filter (·.changed)).map fun c =>
+    { id := c.id, applicable := c.applicable, release := !c.applicable && c.preferRelease }
+
+/-- One entry for each serving cell with a change, identified by its index. -/
+@[req "REQ-38331-5.7.4.3-184" "REQ-38331-5.7.4.3-185"]
+def applicabilityReport (cells : List (Nat × List Config)) : List (Nat × List Status) :=
+  (cells.filter fun c => c.2.any (·.changed)).map fun c => (c.1, statuses c.2)
+
+theorem release_only_of_inapplicable (cs : List Config) (s : Status) (h : s ∈ statuses cs)
+    (k : s.release = true) : s.applicable = false := by
+  simp only [statuses, List.mem_map] at h
+  obtain ⟨c, _, rfl⟩ := h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at k
+  exact k.1
+
+/-! ## Data collection -/
+
+structure Cell where
+  index : Nat
+  candidates : List Nat := []
+  preferred : List Nat := []
+  stop : List Nat := []
+  deriving Repr, DecidableEq
+
+structure DataCollection where
+  request : Bool := false
+  preferred : List (Nat × List Nat) := []
+  stop : List (Nat × List Nat) := []
+  deriving Repr, DecidableEq
+
+/-- Without stored candidates the UE only asks; with them it names the ones it
+prefers. -/
+@[req "REQ-38331-5.7.4.3-190" "REQ-38331-5.7.4.3-191" "REQ-38331-5.7.4.3-192"
+  "REQ-38331-5.7.4.3-193"]
+def startDataCollection (cells : List Cell) : DataCollection :=
+  if cells.all (·.candidates.isEmpty) then { request := true }
+  else
+    { preferred := (cells.filter fun c => !c.candidates.isEmpty && !c.preferred.isEmpty).map
+        fun c => (c.index, c.preferred.filter c.candidates.contains) }
+
+@[req "REQ-38331-5.7.4.3-194" "REQ-38331-5.7.4.3-195"]
+def stopDataCollection (cells : List Cell) : DataCollection :=
+  { stop := (cells.filter fun c => !c.stop.isEmpty).map fun c => (c.index, c.stop) }
+
+/-! ## Logged data, reference locations and beam sweeping -/
+
+inductive Memory where
+  | full
+  | aboveThreshold
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-196"]
+def lowPowerState (entered : Bool) : Option Bool := if entered then some true else none
+
+@[req "REQ-38331-5.7.4.3-197" "REQ-38331-5.7.4.3-198"]
+def memoryStatus (full : Bool) (amount : Nat) (threshold : Option Nat) : Option Memory :=
+  if full then some .full
+  else if threshold.any (· ≤ amount) then some .aboveThreshold else none
+
+theorem full_takes_precedence (a : Nat) (t : Option Nat) :
+    memoryStatus true a t = some .full := rfl
+
+@[req "REQ-38331-5.7.4.3-199"]
+def closestReferenceLocations (distance : Nat → Nat) (locations : List Nat) (count : Nat) :
+    List Nat :=
+  (locations.mergeSort fun a b => distance a ≤ distance b).take count
+
+theorem closest_bounded (d : Nat → Nat) (ls : List Nat) (n : Nat) :
+    (closestReferenceLocations d ls n).length ≤ n := by
+  simp only [closestReferenceLocations, List.length_take]
+  exact Nat.min_le_left _ _
+
+inductive Fbs where
+  | notPreferred
+  | preferred
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.4.3-200" "REQ-38331-5.7.4.3-201"]
+def fbsPreference (wantsSweeping : Bool) : Fbs :=
+  if wantsSweeping then .preferred else .notPreferred
+
+/-! ## Examples -/
+
+#guard bfdRelaxationState [0, 2] = 5
+#guard (capabilityRestriction [78] { avoidedBands := [[78, 1], [3]] }).avoidedBands = [[78, 1]]
+#guard memoryStatus false 10 (some 8) = some .aboveThreshold
+#guard (startDataCollection [{ index := 1 }]).request = true
+#guard closestReferenceLocations id [7, 2, 5] 2 = [2, 5]
+#guard reportedFlows false [{ qfi := 1, t346l := true }, { qfi := 2 }] = [(2, {})]
+
+end FiveGLean.TS38331.UaiPrefs

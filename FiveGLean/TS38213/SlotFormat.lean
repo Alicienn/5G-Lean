@@ -56,6 +56,7 @@ theorem sfiTable_wf : sfiTable.length = 56 ∧
 
 /-- A TDD pattern: period in slots, DL-only slots, DL symbols after them,
 UL-only slots, UL symbols before them. -/
+@[req "REQ-38213-11.1-007" "REQ-38213-11.1-008" "REQ-38213-11.1-009" "REQ-38213-11.1-010"]
 structure Pattern where
   period : Nat
   nDlSlots : Nat
@@ -124,6 +125,7 @@ theorem sym_first_dl (p : Pattern) (h : 0 < p.nDlSlots) (s : Nat) : p.sym 0 s = 
 
 /-- Within a period, the last slot is uplink in every symbol if `u ≥ 1` and it
 is not a DL slot. -/
+@[req "REQ-38213-11.1-011" "REQ-38213-11.1-012"]
 theorem sym_last_ul (p : Pattern) (hu : 0 < p.nUlSlots) (hd : p.nDlSlots < p.period)
     (s : Nat) :
     p.sym (p.period - 1) s = .U := by

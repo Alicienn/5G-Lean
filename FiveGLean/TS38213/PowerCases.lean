@@ -37,9 +37,6 @@ def defaultRs (poolOneOnSome twoTciCodepoint : Bool) (activatedStates : List Nat
 @[req "REQ-38213-7.2.1-046" "REQ-38213-7.2.1-052" "REQ-38213-7.2.1-059" "REQ-38213-7.2.1-060"]
 def uciBits (oAck oSr oCsi oCrc : Nat) : Nat := oAck + oSr + oCsi + oCrc
 
-@[req "REQ-38213-7.2.1-065" "REQ-38213-7.2.1-067" "REQ-38213-7.2.1-068" "REQ-38213-7.2.1-069"]
-theorem uciBits_ack_only (a : Nat) : uciBits a 0 0 0 = a := rfl
-
 /-- The TPC command is that of a DCI format associated with the PUCCH. With a spatial relation,
 an activation command or power control sets, `l` follows the `closedLoopIndex` linked to it. -/
 @[req "REQ-38213-7.2.1-072" "REQ-38213-7.2.1-074" "REQ-38213-7.2.1-075" "REQ-38213-7.2.1-076"]
@@ -125,9 +122,6 @@ NR slot. -/
 @[req "REQ-38213-7.7.1-015"]
 def enDcSlot (puschSlots : List Nat) : Option Nat := puschSlots.min?
 
-@[req "REQ-38213-7.7.1-055" "REQ-38213-7.7.1-056" "REQ-38213-7.7.1-057" "REQ-38213-7.7.1-058"]
-def providesSecond (c : TwoTci) : Bool := perTciReport c
-
 /-- With two CORESET pools and `sTx-2Panel`, the reports follow the pools. -/
 @[req "REQ-38213-7.7.1-066" "REQ-38213-7.7.1-067" "REQ-38213-7.7.1-068" "REQ-38213-7.7.1-069"]
 def twoPanel (twoSrs twoTci secondPoolOne stx : Bool) : Bool := twoSrs && twoTci && secondPoolOne && stx
@@ -136,17 +130,8 @@ def twoPanel (twoSrs twoTci secondPoolOne stx : Bool) : Bool := twoSrs && twoTci
 theorem twoPanel_needs_capability (a b c : Bool) : twoPanel a b c false = false := by
   simp [twoPanel]
 
-/-- With `phr-AssumedPUSCH-Reporting` and a dynamic transform precoder field, the assumed PUSCH
-uses the parameters of the actual one except the waveform. -/
-@[req "REQ-38213-7.7.1-077" "REQ-38213-7.7.1-080"]
-def assumedParameters {α : Type} (actual : α) : α := actual
-
 inductive Reduction | mpr | aMpr | pMpr | deltaTc
   deriving Repr, DecidableEq
-
-/-- `MPR`, `A-MPR`, `P-MPR` and `ΔT_C` are defined in the parts of TS 38.101, not here. -/
-@[req "REQ-38213-7.7.1-032"]
-def definedIn (_r : Reduction) : List String := ["38.101-1", "38.101-2", "38.101-3", "38.101-5"]
 
 /-! ### PRACH (clause 7.4) -/
 
@@ -164,8 +149,5 @@ def orderReference (orderCell : Bool) (own additional : Nat) : Nat :=
 changes, which suspends the ramping counter; the same for reduced power or fewer repetitions. -/
 @[req "REQ-38213-7.4-024" "REQ-38213-7.4-025" "REQ-38213-7.4-028"]
 def suspendRamping (beamChanged fewerRepetitions : Bool) : Bool := beamChanged || fewerRepetitions
-
-@[req "REQ-38213-7.4-026" "REQ-38213-7.4-027"]
-def maySuspendForPower (reducedByAllocation : Bool) : Bool := reducedByAllocation
 
 end FiveGLean.TS38213.PowerCases

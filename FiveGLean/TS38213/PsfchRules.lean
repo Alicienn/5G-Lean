@@ -55,10 +55,6 @@ def prbSetsDisjoint (harq conflict : List Nat) : Bool := harq.all fun p => !conf
 def interlacePrbs (rbSet : List Nat) (inInterlace : Nat → Bool) : List Nat :=
   rbSet.filter inInterlace
 
-/-- The interlaces used for conflict information and HARQ-ACK must differ. -/
-@[req "REQ-38213-16.3.0-026"]
-def interlacesDiffer (harq conflict : List Nat) : Bool := prbSetsDisjoint harq conflict
-
 /-- The set of interlaces is indexed in ascending order of the interlace indexes. -/
 @[req "REQ-38213-16.3.0-027"]
 def orderInterlaces (l : List Nat) : List Nat := l.mergeSort
@@ -86,10 +82,6 @@ theorem interlaceResourceIndex_lt (nSets nRbSets nPairs i r p : Nat) (hi : i < n
   rw [Nat.mul_add, Nat.mul_one] at h2
   omega
 
-/-- The CP extension before the first PSFCH symbol follows `sl-CPE-StartingPositionPSFCH`. -/
-@[req "REQ-38213-16.3.0-054"]
-def cpExtensionIndex (configured : Nat) : Nat := configured
-
 /-! ### Cyclic shift table selection -/
 
 inductive Cast | broadcast | groupcast | unicast | groupNackOnly
@@ -105,10 +97,6 @@ def harqTable : Sci → Option Nat
   | .a2 .unicast | .a2 .groupcast | .c2 => some 2
   | .a2 .groupNackOnly | .b2 => some 3
   | .a2 .broadcast => none
-
-/-- Conflict information uses Table 16.3-4; one shift of a cyclic shift pair is applied. -/
-@[req "REQ-38213-16.3.0-070" "REQ-38213-16.3.0-071"]
-def conflictTable : Nat := 4
 
 /-- The captions of Tables 16.3-2 and 16.3-3 match the reporting kind. -/
 @[req "REQ-38213-16.3.0-072" "REQ-38213-16.3.0-075"]

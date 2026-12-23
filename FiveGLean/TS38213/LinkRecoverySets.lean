@@ -71,18 +71,10 @@ the PDCCH DM-RS. -/
 def assessable (isSsb onSpCell qcledWithPdcch : Bool) : Bool :=
   if isSsb then onSpCell else qcledWithPdcch
 
-/-- In DRX the physical layer indication has the periodicity of TS 38.133. -/
-@[req "REQ-38213-6-026"]
-def drxPeriod (configured : Nat) : Nat := configured
-
 /-- With `recoverySearchSpaceId` the CORESET of that set has no other search space set. -/
 @[req "REQ-38213-6-029" "REQ-38213-6-030"]
 def recoveryCoresetOk (searchSpaces : List Nat) (recovery : Nat) : Bool :=
   !searchSpaces.contains recovery || searchSpaces.length == 1
-
-/-- The PRACH configuration of the PCell or PSCell recovery is `PRACH-ResourceDedicatedBFR`. -/
-@[req "REQ-38213-6-031"]
-def recoveryPrach {α : Type} (dedicated : Option α) : Option α := dedicated
 
 /-- A PUCCH resource with spatial relation after a contention based recovery: from 28 symbols
 after the PDCCH that completes the procedure, on the cell of the PRACH. -/
@@ -99,10 +91,6 @@ def tciBeams (before : Recovery.Beams) (qNew lastPrachFilter : Recovery.Beam) (n
 /-- Path loss, `p0Alpha` and the adjustment state use the smallest `ul-powercontrolId`. -/
 @[req "REQ-38213-6-057" "REQ-38213-6-074" "REQ-38213-6-076" "REQ-38213-6-108"]
 def powerSetId (ids : List Nat) : Option Nat := Recovery.smallestControlId ids
-
-/-- The LRR PUCCH of an SCell recovery is configured by `schedulingRequestID-BFR-SCell`. -/
-@[req "REQ-38213-6-058"]
-def lrrResource {α : Type} (configured : Option α) : Option α := configured
 
 /-- The first PUSCH MAC CE lists the failed SCells with, for each, whether a candidate beam is
 present and its index. -/
@@ -125,12 +113,6 @@ the SCells of the MAC CE use `q_new`. -/
 def scellTciBeams (before : Recovery.Beams) (qNew : Option Recovery.Beam) (now application : Nat) :
     Recovery.Beams :=
   Recovery.scellBeams before qNew now application
-
-/-- With two sets per cell the UE can report, in a second MAC CE, the failed sets of each cell
-and the candidate beam of each. -/
-@[req "REQ-38213-6-077"]
-def secondMacCe (failedSets : List (Nat × Nat × Option Nat)) : List (Nat × Nat × Option Nat) :=
-  failedSets
 
 /-- With TCI states, PUSCH, PUCCH and SRS apply the first (second) TCI state with the filter of
 `q_new` from `q1,0` (`q1,1`). -/

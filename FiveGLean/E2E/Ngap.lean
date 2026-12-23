@@ -81,6 +81,20 @@ def amfResponse (s : AmfState) (m : NgMsg) : AmfState × Option Nat :=
     | .inr (.toSmf _ _ [t] true) => some t.toNat
     | _ => none)
 
+/-- Did the NG-RAN node report that the session could not be set up? -/
+def amfFailed (s : AmfState) (m : NgMsg) : Option AmfState :=
+  let r := amfStep {} s (.inl m)
+  if r.2.any (fun | .inr (.toSmf _ _ _ false) => true | _ => false) then some r.1 else none
+
+/-- The answer of the NG-RAN node if it could not deliver the NAS PDU to the UE. -/
+def gnbFailure (s : GnbState) (m : NgMsg) : Option (GnbState × NgMsg) :=
+  let r := gnbStep gnbCfg s (.inl m)
+  match r.2.findSome? (fun | .inr (.allocateSetup tag _) => some tag | _ => none) with
+  | none => none
+  | some tag =>
+    let a := gnbStep gnbCfg r.1 (.inr (.setupDone tag fun _ => .fail (.radioNetwork 0)))
+    (a.2.findSome? fun | .inl m => some m | .inr _ => none).map fun resp => (a.1, resp)
+
 /-- The NG-RAN node on a setup request, with the resources allocated at once on the downlink tunnel
 `dl`: whether the NAS PDU goes to the UE, and the response. `none` if the machine asks for no
 allocation. -/
