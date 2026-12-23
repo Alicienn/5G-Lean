@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24229.AnnexEps
+import FiveGLean.TS24229.AnnexFixed
 
 /-!
 # TS 24.229 annex R: access to the EPC via WLAN
@@ -32,38 +33,30 @@ inductive TunnelPlan where
   | trusted
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-R.2.2.1-001" "REQ-24229-R.2.2.1-002"
-  "REQ-24229-R.2.2.1-004" "REQ-24229-R.2.2.1-009"]
+@[req "REQ-24229-R.2.2.1-002" "REQ-24229-R.2.2.1-004"]
 def tunnelPlan (i : WlanInterface) (restrictiveSupported restrictive fab : Bool) : TunnelPlan :=
   match i with
   | .s2b => .ipsec (restrictiveSupported && restrictive) fab
   | .s2c => .ipsec false fab
   | .s2a => .trusted
 
-@[req "REQ-24229-R.2.2.1-005" "REQ-24229-R.2.2.1-006"
-  "REQ-24229-R.2.2.1-007" "REQ-24229-R.2.2.1-008"]
 theorem no_firewall_without_support (i : WlanInterface) (r f : Bool) :
     tunnelPlan i false r f ≠ .ipsec true f := by
   cases i <;> simp [tunnelPlan]
 
-@[req "REQ-24229-R.2.2.1-003"]
 theorem broadband_tunnel_applies : tunnelPlan .s2c false false true = .ipsec false true := rfl
 
 /-- The tunnel stays up while connected to the IM CN subsystem and may carry signalling and
 media; the address stays valid. -/
-@[req "REQ-24229-R.2.2.1-010" "REQ-24229-R.2.2.1-011"
-  "REQ-24229-R.2.2.1-012" "REQ-24229-R.2.2.1-013"]
 def tunnelStays (registered : Bool) : Bool := registered
 
 /-- P-CSCF addresses come from DHCP or DNS, the management object or the signalling of the
 access. -/
-@[req "REQ-24229-R.2.2.1-014" "REQ-24229-R.2.2.1-015"
-  "REQ-24229-R.2.2.1-016" "REQ-24229-R.2.2.1-018"]
+@[req "REQ-24229-R.2.2.1-014" "REQ-24229-R.2.2.1-015"]
 def wlanDnsRequest (ipv6 : Bool) : String := if ipv6 then "DHCPv6-DNS" else "DHCPv4-DNS"
 
 /-- Received lists are ordered by preference, the first one highest. -/
-@[req "REQ-24229-R.2.2.1-017" "REQ-24229-R.2.2.1-019"
-  "REQ-24229-R.2.2.1-021" "REQ-24229-R.2.2.1-020"]
+@[req "REQ-24229-R.2.2.1-017" "REQ-24229-R.2.2.1-019" "REQ-24229-R.2.2.1-021"]
 def wlanPreferredPcscf (list : List String) : Option String := preferredPcscf list
 
 /-- In a visited WLAN, a home network P-CSCF is taken from the management object. -/
@@ -71,8 +64,7 @@ def wlanPreferredPcscf (list : List String) : Option String := preferredPcscf li
 def forcesMethodIII (homeSought visitedWlan : Bool) : Bool := homeSought && visitedWlan
 
 /-- DHCP is queried with an Information Request to all servers, or unicast to a known one. -/
-@[req "REQ-24229-R.2.2.1-023" "REQ-24229-R.2.2.1-024"
-  "REQ-24229-R.2.2.1-025" "REQ-24229-R.2.2.1-026"]
+@[req "REQ-24229-R.2.2.1-024" "REQ-24229-R.2.2.1-025" "REQ-24229-R.2.2.1-026"]
 def dhcpTarget (ipv6 : Bool) (server : Option String) : String × Nat :=
   match ipv6, server with
   | false, none => ("255.255.255.255", 67)
@@ -82,22 +74,18 @@ def dhcpTarget (ipv6 : Bool) (server : Option String) : String × Nat :=
 
 #guard dhcpTarget true none = ("FF02::1:2", 547)
 
-@[req "REQ-24229-R.2.2.1-027" "REQ-24229-R.2.2.1-028"
-  "REQ-24229-R.2.2.1-029" "REQ-24229-R.2.2.1-030"]
+@[req "REQ-24229-R.2.2.1-030"]
 def keepsAcrossHandover (sameAddress boundElsewhere : Bool) (old : List String) : List String :=
   if sameAddress && boundElsewhere then old else []
 
 /-! ### Handover between EPC via WLAN and EPS or 5GS -/
 
-@[req "REQ-24229-R.2.2.1-031" "REQ-24229-R.2.2.1-032"
-  "REQ-24229-R.2.2.1-033" "REQ-24229-R.2.2.1-034"]
+@[req "REQ-24229-R.2.2.1-032" "REQ-24229-R.2.2.1-034"]
 def wlanEpsHandover (roaming inSession : Bool) (p : HandoverPolicy) : Bool :=
   mayHandover roaming inSession p
 
 theorem wlan_never_roaming (s : Bool) : wlanEpsHandover true s .never = false := rfl
 
-@[req "REQ-24229-R.2.2.1-035" "REQ-24229-R.2.2.1-036"
-  "REQ-24229-R.2.2.1-037" "REQ-24229-R.2.2.1-038"]
 def wlan5gsHandover (roaming inSession : Bool) (p : HandoverPolicy) : Bool :=
   mayHandover roaming inSession p
 
@@ -112,8 +100,7 @@ def wlanReestablish (nasActivating available : Bool) : List String :=
 
 /-- P-CSCF restoration with a new address list or a silent keep-alive target, then a new
 initial registration; the first address has the highest priority. -/
-@[req "REQ-24229-R.2.2.1C-001" "REQ-24229-R.2.2.1C-002"
-  "REQ-24229-R.2.2.1C-003" "REQ-24229-R.2.2.1C-004"]
+@[req "REQ-24229-R.2.2.1C-002" "REQ-24229-R.2.2.1C-004"]
 def wlanRestoration (newList : List String) : List String :=
   match newList.head? with
   | some p => ["use:" ++ p, "initial-register"]
@@ -123,23 +110,18 @@ def wlanRestoration (newList : List String) : List String :=
 
 /-- Additional tunnels follow the media grouping given by the P-CSCF only when the UE and the
 ePDG allow them; otherwise the media is negotiated with plain offer/answer. -/
-@[req "REQ-24229-R.2.2.5.1-001" "REQ-24229-R.2.2.5.1-002"
-  "REQ-24229-R.2.2.5.1-003"]
 def groupsMediaTunnels (capable policyAllows : Bool) : Bool := capable && policyAllows
 
 /-- A media authorization token is ignored and the tunnel reused. -/
 @[req "REQ-24229-R.2.2.5.1-004"]
 def onWlanMediaToken (_token : String) : String := "reuse-tunnel"
 
-@[req "REQ-24229-R.2.2.5.1A-001" "REQ-24229-R.2.2.5.1A-002"
-  "REQ-24229-R.2.2.5.1B-001" "REQ-24229-R.2.2.5.1B-002"]
 def wlanModificationProcedures (fab : Bool) : List String :=
   "TS 24.302" :: (if fab then ["TS 24.139"] else [])
 
 /-- A new or modified tunnel is correlated with the media descriptions, and an updated SDP
 offer is sent in the dialog when a description changes. -/
-@[req "REQ-24229-R.2.2.5.1B-003" "REQ-24229-R.2A.1-001"
-  "REQ-24229-R.2A.1-002"]
+@[req "REQ-24229-R.2A.1-001" "REQ-24229-R.2A.1-002"]
 def wlanReoffers (tunnelChanged descriptionChanged : Bool) : Bool :=
   tunnelChanged && descriptionChanged
 
@@ -158,8 +140,7 @@ inductive EmergencySearchEvent where
   | timerExpired
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-R.2.2.6.1-001" "REQ-24229-R.2.2.6.1-002"
-  "REQ-24229-R.2.2.6.1-003"]
+@[req "REQ-24229-R.2.2.6.1-002" "REQ-24229-R.2.2.6.1-003"]
 def onSearchEvent (s : EmergencySearch) (e : EmergencySearchEvent) : EmergencySearch :=
   match s, e with
   | .searching, .accessFound => .found3gpp
@@ -169,40 +150,32 @@ def onSearchEvent (s : EmergencySearch) (e : EmergencySearchEvent) : EmergencySe
 theorem found_is_stable (e : EmergencySearchEvent) : onSearchEvent .found3gpp e = .found3gpp :=
   by cases e <;> rfl
 
-@[req "REQ-24229-R.2.2.6.1-004" "REQ-24229-R.2.2.6.1-005"
-  "REQ-24229-R.2.2.6.1-006" "REQ-24229-R.2.2.6.1-007"]
 def emergencyTimerSetting (usimFile isimFile mo : Option Nat) : Option Nat :=
   (usimFile.or isimFile).or mo
 
 /-- Sessions over WLAN follow TS 24.302; the visited network is found by the MCC and MNC. -/
-@[req "REQ-24229-R.2.2.6.1-008" "REQ-24229-R.2.2.6.1-009"
-  "REQ-24229-R.2.2.6.1-010" "REQ-24229-R.2.2.6.1-011"]
+@[req "REQ-24229-R.2.2.6.1-010" "REQ-24229-R.2.2.6.1-011"]
 def wlanVisitedPlmn (imsiPlmn attachedPlmn : String × String) : Bool :=
   isVisited imsiPlmn attachedPlmn
 
 /-- A dialled emergency number not found in any list gets the generic URN. -/
-@[req "REQ-24229-R.2.2.6.1-012" "REQ-24229-R.2.2.6.1-013"]
 def wlanDefaultUrn : String := "urn:service:sos"
 
 /-- What to do with a number in the Extended Local Emergency Number List: annex R.2.2.6.1A
 when it is also in the ME or USIM, else the sub-services field of R.2.2.6.1B. -/
-@[req "REQ-24229-R.2.2.6.1-014" "REQ-24229-R.2.2.6.1-015"
-  "REQ-24229-R.2.2.6.1-016" "REQ-24229-R.2.2.6.1-017"]
+@[req "REQ-24229-R.2.2.6.1-014" "REQ-24229-R.2.2.6.1-015" "REQ-24229-R.2.2.6.1-013"]
 def wlanEmergencyRule (inExtendedList inMeOrUsim : Bool) : EmergencyProcedure :=
   emergencyProcedure inExtendedList inMeOrUsim
 
 /-- The UE's steps on a 380 response: another 3GPP attempt when possible, else WLAN, and
 tear the tunnel down when the emergency session ends. -/
-@[req "REQ-24229-R.2.2.6.1-018" "REQ-24229-R.2.2.6.1-019"
-  "REQ-24229-R.2.2.6.1-020" "REQ-24229-R.2.2.6.1-022"]
+@[req "REQ-24229-R.2.2.6.1-018" "REQ-24229-R.2.2.6.1-019" "REQ-24229-R.2.2.6.1-022"]
 def after380 (threeGppAvailable alreadyTried3gpp : Bool) : String :=
   if threeGppAvailable && !alreadyTried3gpp then "3gpp-access" else "wlan"
 
-@[req "REQ-24229-R.2.2.6.1-021"]
 theorem tried_3gpp_uses_wlan (a : Bool) : after380 a true = "wlan" := by cases a <;> rfl
 
-@[req "REQ-24229-R.2.2.6.1-023" "REQ-24229-R.2.2.6.1-024"
-  "REQ-24229-R.2.2.6.1-025" "REQ-24229-R.2.2.6.1-026"]
+@[req "REQ-24229-R.2.2.6.1-023"]
 def afterEmergencyEnds (ownEpdg hasNormalBearer registered : Bool) : List String :=
   "release-tunnel" ::
     ((if ownEpdg then ["select-normal-epdg"] else []) ++
@@ -224,7 +197,6 @@ def wlanMayInvite (uri : String) : Bool :=
 
 theorem no_ecall_over_wlan : wlanMayInvite "urn:service:sos.ecall.manual" = false := by decide
 
-@[req "REQ-24229-R.2.2.6.3-001"]
 def wlanMayDiscoverLocation (supports : Bool) : Bool := supports
 
 /-! ## Registration, access information and transport (annex R.3.1) -/
@@ -242,29 +214,25 @@ def RestrictivePath.priority : RestrictivePath → Nat
   | .natTraversal => 1
   | .fttIms => 2
 
-@[req "REQ-24229-R.3.1.0-001" "REQ-24229-R.3.1.0-002"
-  "REQ-24229-R.3.1.0-003" "REQ-24229-R.3.1.0-004"]
+@[req "REQ-24229-R.3.1.0-001" "REQ-24229-R.3.1.0-002" "REQ-24229-R.3.1.0-004"]
 def nextTraversal (natSupported fttSupported : Bool) : RestrictivePath → Option RestrictivePath
   | .direct => if natSupported then some .natTraversal
       else if fttSupported then some .fttIms else none
   | .natTraversal => if fttSupported then some .fttIms else none
   | .fttIms => none
 
-@[req "REQ-24229-R.3.1.0-005" "REQ-24229-R.3.1.0-006"
-  "REQ-24229-R.3.1.0-007" "REQ-24229-R.3.1.0-008"]
+@[req "REQ-24229-R.3.1.0-005" "REQ-24229-R.3.1.0-006"]
 theorem next_has_lower_priority (n f : Bool) (t u : RestrictivePath)
     (h : nextTraversal n f t = some u) : t.priority < u.priority := by
   cases t <;> cases n <;> cases f <;> simp_all [nextTraversal] <;> subst h <;> decide
 
 /-- With FTT-IMS the UE behaves as if behind a NAT and configured for keep-alives. -/
-@[req "REQ-24229-R.3.1.0-009" "REQ-24229-R.3.1.0-010"
-  "REQ-24229-R.3.1.0-011"]
 def fttImsAssumptions (used : Bool) : Bool × Bool := (used, used)
 
 /-- Restrictive access traversal applies only outside the EPC; SIP goes over TLS on port 443
 with SIP digest and keep-alives. -/
-@[req "REQ-24229-R.3.1.0-012" "REQ-24229-R.3.1.0-013"
-  "REQ-24229-R.3.1.0-014" "REQ-24229-R.3.1.0-015"]
+@[req "REQ-24229-R.3.1.0-012" "REQ-24229-R.3.1.0-013" "REQ-24229-R.3.2.0-004"
+  "REQ-24229-R.3.2.0-005"]
 def restrictiveSip (viaEpc : Bool) : Option (String × Nat) :=
   if viaEpc then none else some ("TLS", 443)
 
@@ -272,17 +240,14 @@ theorem no_restrictive_over_epc : restrictiveSip true = none := rfl
 
 /-- TURN over TCP on port 80 is preferred to TURN over TLS on port 443, and ICE TCP is
 supported. -/
-@[req "REQ-24229-R.3.1.0-016" "REQ-24229-R.3.1.0-017"
-  "REQ-24229-R.3.1.0-018" "REQ-24229-R.3.1.0-019"]
+@[req "REQ-24229-R.3.1.0-017" "REQ-24229-R.3.1.0-018" "REQ-24229-R.3.1.0-019"]
 def turnTransport (tcp80 tls443 : Bool) : Option (String × Nat) :=
   if tcp80 then some ("TCP", 80) else if tls443 then some ("TLS", 443) else none
 
 #guard turnTransport true true = some ("TCP", 80)
 
-@[req "REQ-24229-R.3.1.0-020"]
 def wlanReregisters (toAnnexBLU : Bool) : Bool := toAnnexBLU
 
-@[req "REQ-24229-R.3.1.1-001"]
 def wlanIncludesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause51
 
 /-- Cellular-Network-Info accompanies P-Access-Network-Info when the information is
@@ -300,7 +265,7 @@ theorem effectiveMtu_le (p o : Nat) : effectiveMtu p o ≤ p := Nat.sub_le p o
 
 /-! ## P-CSCF (annex R.3.2) -/
 
-@[req "REQ-24229-R.3.2.0-001" "REQ-24229-R.3.2.0-002"]
+@[req "REQ-24229-R.3.2.0-002"]
 def wlanKeepValue (supportsRestrictive eftfAddress keepPresent : Bool) : Bool :=
   supportsRestrictive && eftfAddress && keepPresent
 
@@ -313,16 +278,13 @@ structure RestrictiveSupport where
   keepIndicated : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-R.3.2.0-003" "REQ-24229-R.3.2.0-004"
-  "REQ-24229-R.3.2.0-005" "REQ-24229-R.3.2.0-006"]
+@[req "REQ-24229-R.3.2.0-006"]
 def restrictiveSupport (ueKeep : Bool) : RestrictiveSupport := { keepIndicated := ueKeep }
 
-@[req "REQ-24229-R.3.2.0-007"]
 theorem restrictive_uses_ice (k : Bool) : (restrictiveSupport k).imsAlg = true := rfl
 
 /-- The network of origin comes from 3GPP-User-Location-Info, else from
 Cellular-Network-Info. -/
-@[req "REQ-24229-R.3.2.1-001"]
 def wlanOriginatingPlmn (fromRx fromCni : Option (String × String)) : Option (String × String) :=
   fromRx.or fromCni
 
@@ -342,5 +304,29 @@ def wlanPriorityShare (pcc supports policy : Bool) : Option String :=
 theorem wlan_discovers_after_wait :
     wlanReestablish true true =
       ["wait-for-activation", "discover-pcscf", "initial-register"] := rfl
+
+/-- Over WLAN, a UE that used FTT-IMS makes the same assumptions as in annex E. -/
+@[req "REQ-24229-R.3.1.0-009" "REQ-24229-R.3.1.0-010" "REQ-24229-R.3.1.0-011"]
+def fttImsNatView (ftt : Bool) : NatView := natViewFor ftt
+
+/-- The traversal of restrictive WLAN access networks is set up as in annex E. -/
+@[req "REQ-24229-R.3.1.0-014" "REQ-24229-R.3.1.0-015"]
+def wlanTraversalSetup (throughEpc : Bool) : Option TraversalSetup := traversalSetup throughEpc
+
+/-- The UE may use address and port conversion by a NAT, or the FTT-IMS tunnel. -/
+@[req "REQ-24229-R.3.1.0-007" "REQ-24229-R.3.1.0-008"]
+theorem restrictive_options :
+    nextTraversal true false .direct = some .natTraversal ∧
+      nextTraversal false true .direct = some .fttIms := ⟨rfl, rfl⟩
+
+/-- Once a different P-CSCF address is acquired, the UE performs an initial registration. -/
+@[req "REQ-24229-O.2.2.1C-004"]
+theorem restoration_registers (p : String) (rest : List String) :
+    "initial-register" ∈ wlanRestoration (p :: rest) := by
+  simp [wlanRestoration]
+
+/-- DNS server addresses may be requested with DHCP over fixed access too. -/
+@[req "REQ-24229-E.2.2.1-003"]
+def docsisDnsRequest (ipv6 : Bool) : String := wlanDnsRequest ipv6
 
 end FiveGLean.TS24229

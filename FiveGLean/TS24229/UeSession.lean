@@ -36,8 +36,7 @@ structure OriginatingConfig where
 
 /-- Whether the UE uses the precondition mechanism: never when disabled, and it should be used
 whenever supported and enabled, even without local resource reservation. -/
-@[req "REQ-24229-5.1.3.1-003" "REQ-24229-5.1.3.1-004" "REQ-24229-5.1.3.1-005"
-  "REQ-24229-5.1.3.1-006"]
+@[req "REQ-24229-5.1.3.1-004" "REQ-24229-5.1.3.1-006"]
 def usesPreconditions (c : OriginatingConfig) : Bool :=
   c.preconditionsEnabled && c.preconditionsSupported
 
@@ -53,8 +52,7 @@ def acceptHeaders (c : OriginatingConfig) : List Header :=
 
 /-- Supported header fields: reliable provisional responses and preconditions when the latter
 are used (never in Require), "timer" with session timers. -/
-@[req "REQ-24229-5.1.3.1-007" "REQ-24229-5.1.3.1-008" "REQ-24229-5.1.3.1-009"
-  "REQ-24229-5.1.3.1-010"]
+@[req "REQ-24229-5.1.3.1-007" "REQ-24229-5.1.3.1-008" "REQ-24229-5.1.3.1-009"]
 def supportedHeaders (c : OriginatingConfig) : List Header :=
   (if usesPreconditions c then [hdr "Supported" "100rel", hdr "Supported" "precondition"]
    else []) ++
@@ -66,7 +64,7 @@ def earlyMediaHeaders (c : OriginatingConfig) : List Header :=
 
 /-- With session timers, a Session-Expires header field with the configured interval, optionally
 asking to be the refresher; without a configured value the header field is left out. -/
-@[req "REQ-24229-5.1.3.1-020" "REQ-24229-5.1.3.1-021" "REQ-24229-5.1.3.1-024"]
+@[req "REQ-24229-5.1.3.1-024"]
 def sessionExpiresHeader (c : OriginatingConfig) (refresherUac : Bool) : List Header :=
   if c.sessionTimer then
     match sessionInterval c with
@@ -77,7 +75,6 @@ def sessionExpiresHeader (c : OriginatingConfig) (refresherUac : Bool) : List He
   else []
 
 /-- The Request-URI may carry a "cic" parameter naming a dialled carrier (RFC 4694). -/
-@[req "REQ-24229-5.1.3.1-034"]
 def requestUri (c : OriginatingConfig) (target : String) : String :=
   match c.cic with
   | some k => target ++ ";cic=" ++ k
@@ -92,7 +89,6 @@ def buildInitialInvite (c : OriginatingConfig) (target : String) (refresherUac :
       [{ name := "Contact", params := c.mediaTags.map flag }] }
 
 /-- Access domain selection happens before the initial INVITE when several domains exist. -/
-@[req "REQ-24229-5.1.3.1-001"]
 def mustSelectAccessDomain (domains : Nat) : Bool := decide (1 < domains)
 
 /-- Whether an in-dialog message with SDP carries "precondition" in Require: it follows what
@@ -113,7 +109,6 @@ def preconditionTags (firstSdpResponseRequired isResponse peerAsks : Bool) : Lis
   else []
 
 /-- Once local resources are reserved, the reservation is confirmed in the next request. -/
-@[req "REQ-24229-5.1.3.1-018"]
 def confirmsReservation (used reserved : Bool) : Bool := used && reserved
 
 /-- A final 200 (OK) of another early dialog is acknowledged and the dialog closed with BYE. -/
@@ -136,8 +131,7 @@ inductive InviteRetry where
   | none
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.1.3.1-029" "REQ-24229-5.1.3.1-030" "REQ-24229-5.1.3.1-031"
-  "REQ-24229-5.1.3.1-033"]
+@[req "REQ-24229-5.1.3.1-029" "REQ-24229-5.1.3.1-031" "REQ-24229-5.1.3.1-033"]
 def onInviteFailure (c : OriginatingConfig) (code now : Nat) (requiresPrecondition : Bool)
     (retryAfter : Option Nat) : InviteRetry :=
   if code = 488 then .newOffer
@@ -168,7 +162,7 @@ def unwantedReason (announced607 : Bool) (text : Option String) : Option Header 
 
 /-- A 380 (Alternative Service) with a matching P-Asserted-Identity and an IM CN XML body
 asking for "emergency" leads to domain selection, then clause 5.1.6 in the IMS. -/
-@[req "REQ-24229-5.1.3.1-035" "REQ-24229-5.1.3.1-036"]
+@[req "REQ-24229-5.1.3.1-035"]
 def emergencyRedirect (code : Nat) (assertedId lastPath : String) (emergencyBody : Bool) :
     Bool :=
   code == 380 && assertedId == lastPath && emergencyBody
@@ -198,8 +192,7 @@ inductive PreconditionUse where
 
 /-- The terminating side of the precondition mechanism. It applies when the terminating UE
 supports it (or the request requires it and it is disabled). -/
-@[req "REQ-24229-5.1.4.1-001" "REQ-24229-5.1.4.1-002" "REQ-24229-5.1.4.1-003"
-  "REQ-24229-5.1.4.1-007"]
+@[req "REQ-24229-5.1.4.1-007"]
 def terminatingPreconditions (enabled localReservationNeeded originatingReserved : Bool) :
     PreconditionRequest → PreconditionUse
   | .absent => .dontUse
@@ -220,7 +213,7 @@ theorem disabled_or_absent_not_used (e n r : Bool) (q : PreconditionRequest)
     terminatingPreconditions e n r q = .dontUse := by
   rcases h with rfl | ⟨rfl, rfl⟩ <;> rfl
 
-@[req "REQ-24229-5.1.4.1-010" "REQ-24229-5.1.4.1-014" "REQ-24229-5.1.4.1-017"]
+@[req "REQ-24229-5.1.4.1-014" "REQ-24229-5.1.4.1-017"]
 theorem used_when_needed (n r : Bool) :
     terminatingPreconditions true n r .required = .use ∧
       terminatingPreconditions true false false .supported = .use ∧
@@ -260,7 +253,7 @@ structure Reliable18x where
 
 /-- `some true`: reliably, `some false`: unreliably, `none`: left to the service or the
 implementation. A request requiring reliability always gets it. -/
-@[req "REQ-24229-5.1.4.1-019" "REQ-24229-5.1.4.1-020" "REQ-24229-5.1.4.2-001"]
+@[req "REQ-24229-5.1.4.1-019" "REQ-24229-5.1.4.2-001"]
 def reliable18x (r : Reliable18x) : Option Bool :=
   if r.peerRequires then some true
   else if !(r.peerSupports && r.ueSupports) then some false
@@ -305,7 +298,6 @@ def removeStreams (remove bothUpdate offeredInProvisional : Bool) : MediaChange 
 def responseMediaTags (code : Nat) (tags : List String) : List Param :=
   if code = 100 then [] else tags.map flag
 
-@[req "REQ-24229-5.1.4.1-026"]
 def maySend607 (announced607 : Bool) : Bool := announced607
 
 /-! ## Session timers on the terminating side -/
@@ -326,8 +318,7 @@ def TerminatingTimer.configured (t : TerminatingTimer) : Nat × String :=
 
 /-- The Session-Expires of the 200 (OK) to an INVITE with "timer" in Supported. `offered` is
 its Session-Expires (value and refresher), `minSe` its Min-SE. -/
-@[req "REQ-24229-5.1.4.1-027" "REQ-24229-5.1.4.1-028" "REQ-24229-5.1.4.1-033"
-  "REQ-24229-5.1.4.1-036"]
+@[req "REQ-24229-5.1.4.1-028" "REQ-24229-5.1.4.1-033" "REQ-24229-5.1.4.1-036"]
 def answerSessionExpires (t : TerminatingTimer) (offered : Option (Nat × Option String))
     (minSe : Option Nat) : Nat × String :=
   match offered with
@@ -335,7 +326,7 @@ def answerSessionExpires (t : TerminatingTimer) (offered : Option (Nat × Option
   | some (v, none) => (v, t.configured.2)
   | some (v, some r) => (v, r)
 
-@[req "REQ-24229-5.1.4.1-034" "REQ-24229-5.1.4.1-035"]
+@[req "REQ-24229-5.1.4.1-035"]
 theorem refresher_local_precedence (t : TerminatingTimer) (r : String)
     (h : t.localRefresher = some r) : t.configured.2 = r := by
   simp [TerminatingTimer.configured, h]
@@ -347,6 +338,7 @@ theorem answer_keeps_offered (t : TerminatingTimer) (v : Nat) (r : Option String
 
 /-- The initial INVITE never requires the precondition mechanism: it has no Require header
 field at all. -/
+@[req "REQ-24229-5.1.3.1-010"]
 theorem invite_has_no_require (c : OriginatingConfig) (t : String) (b : Bool) :
     (buildInitialInvite c t b).headers.all (·.name != "Require") = true := by
   have h1 : (acceptHeaders c).all (·.name != "Require") = true := by

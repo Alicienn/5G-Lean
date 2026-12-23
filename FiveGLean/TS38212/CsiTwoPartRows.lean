@@ -394,7 +394,7 @@ theorem u3_0 :
   ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-3, row 5, row 6, row 7, row 8. -/
-@[req "REQ-38212-6.3.2.1.2-1537" "REQ-38212-6.3.2.1.2-1538" "REQ-38212-6.3.2.1.2-1539" "REQ-38212-6.3.2.1.2-1540"]
+@[req "REQ-38212-6.3.2.1.2-1537" "REQ-38212-6.3.2.1.2-1538" "REQ-38212-6.3.2.1.2-1540"]
 theorem u3_1 :
     part1Pusch[4]? = some ⟨.nonZero0, .t5, [.reported], .any, .none, .all⟩ ∧
       (part1Pusch[5]? = some ⟨.nonZero1, .t5, [.twoLayersAllowed, .reported], .any, .none, .all⟩ ∧
@@ -834,8 +834,6 @@ theorem u5I_3 :
       subbandMultiPusch.length = 16 :=
   ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
-attribute [req "REQ-38212-6.3.1.1.2-778" "REQ-38212-6.3.1.1.2-797"] zeroPaddingBits
-
-attribute [req "REQ-38212-6.3.2.1.2-1577" "REQ-38212-6.3.2.1.2-1614"] zeroPaddingBits
+attribute [req "REQ-38212-6.3.1.1.2-778" "REQ-38212-6.3.1.1.2-797" "REQ-38212-6.3.2.1.2-1577" "REQ-38212-6.3.2.1.2-1614"] zeroPaddingBits
 
 end FiveGLean.TS38212.Csi.TwoPart

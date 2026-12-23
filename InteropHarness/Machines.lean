@@ -33,13 +33,15 @@ abbrev RanMachine := FiveGLean.Core.Machine
 
 def ranMachine : RanMachine := UeContext.gnb ranCfg .canonical
 
-/-- One machine per RAN UE NGAP ID. -/
-abbrev Ran := List (Nat × FiveGLean.Core.TState UeContext.GnbState Tm)
+/-- One machine per NG-RAN node and RAN UE NGAP ID. -/
+abbrev Ran := List ((String × Nat) × FiveGLean.Core.TState UeContext.GnbState Tm)
 
-def Ran.stateOf (s : Ran) (id : Nat) : Option (FiveGLean.Core.TState UeContext.GnbState Tm) :=
+def Ran.stateOf (s : Ran) (id : String × Nat) :
+    Option (FiveGLean.Core.TState UeContext.GnbState Tm) :=
   (s.find? (·.1 == id)).map (·.2)
 
-def Ran.set (s : Ran) (id : Nat) (st : FiveGLean.Core.TState UeContext.GnbState Tm) : Ran :=
+def Ran.set (s : Ran) (id : String × Nat) (st : FiveGLean.Core.TState UeContext.GnbState Tm) :
+    Ran :=
   (id, st) :: s.filter (·.1 != id)
 
 /-- The items `(PDU session ID, transfer)` of a PDU session list IE. -/
@@ -84,7 +86,7 @@ def toRan (m : Ngap) : Bool :=
   m.name == "InitialContextSetupRequest" || m.name == "UEContextReleaseCommand"
 
 /-- Replay one message of the NG-U side of the capture. -/
-def ranStep (s : Ran) (packet : Nat) (m : Ngap) : Ran × List Check :=
+def ranStep (s : Ran) (node : String) (packet : Nat) (m : Ngap) : Ran × List Check :=
   if toRan m then
     -- a release command names the UE in its UE NGAP IDs IE
     let id := m.msg.ranUeId.orElse fun _ =>
@@ -94,24 +96,24 @@ def ranStep (s : Ran) (packet : Nat) (m : Ngap) : Ran × List Check :=
     match id with
     | none => (s, [⟨"machine.ran-id", packet, false, m.name⟩])
     | some r =>
-      let st := (s.stateOf r).getD ranMachine.init
+      let st := (s.stateOf (node, r)).getD ranMachine.init
       -- a UE-associated connection opened by another procedure
-      let st := match s.stateOf r, m.name == "InitialContextSetupRequest",
+      let st := match s.stateOf (node, r), m.name == "InitialContextSetupRequest",
           (m.msg.find? 114).bind Val.toUeIds? with
         | none, false, some (.pair a _) => (ranMachine.step st (.inr (.attach a r))).1
         | _, _, _ => st
       let (st, outs) := ranMachine.step st (.inl m.msg)
       let rule := if m.name == "InitialContextSetupRequest" then "machine.ics-accepted"
         else "machine.release-accepted"
-      (s.set r st, [⟨rule, packet, !refused outs && (sent outs).isEmpty, m.name⟩])
+      (s.set (node, r) st, [⟨rule, packet, !refused outs && (sent outs).isEmpty, m.name⟩])
   else
     match triggerOf m, m.msg.ranUeId with
     | some e, some r =>
-      match s.stateOf r with
+      match s.stateOf (node, r) with
       | none => (s, [⟨"machine.response", packet, false, s!"{m.name}: no connection"⟩])
       | some st =>
         let (st, outs) := ranMachine.step st (.inr e)
-        (s.set r st, [⟨"machine.response", packet,
+        (s.set (node, r) st, [⟨"machine.response", packet,
           (sent outs).length == 1 && (sent outs).all (sameMsg m.msg), m.name⟩])
     | _, _ => (s, [])
 

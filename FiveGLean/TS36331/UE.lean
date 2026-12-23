@@ -458,7 +458,7 @@ def mcgRadioLinkFailure (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
 /-- Failure of the NR SCG in EN-DC (clause 5.6.13a): if MCG transmission is not
 suspended, suspend the SCG and report it with `SCGFailureInformationNR`;
 otherwise initiate re-establishment (clause 5.3.7.2). -/
-@[req "REQ-36331-5.6.13.5-008" "REQ-36331-5.6.13.5-011"]
+@[req "REQ-36331-5.6.13.5-011"]
 def onNrScgFailure (cfg : Config) (s : UE) : Reaction :=
   if s.mcgSuspended then initiateReestablishment cfg s .otherFailure
   else if s.cfg.endc.scgSuspended then stay s

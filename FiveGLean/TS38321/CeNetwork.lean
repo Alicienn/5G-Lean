@@ -285,7 +285,6 @@ theorem net_5_18_29_001 (x0 : TimingCaseIndication) :
 /-- Clause 5.18.18: a timing adjustment provided to an IAB node by its parent node is applied by
 the MAC entity; two different values may be provided, related to the Case-1/Case-6 timing modes
 (`Tdelta`) and to the Case-7 timing mode (`Toffset,2`). -/
-@[req "REQ-38321-5.18.18-002"]
 theorem net_5_18_18_002 (x : TimingDelta) (y : Case7TimingAdvanceOffset) :
     onCe (Ce.timingDelta x) = [CeEffect.applyTdelta x.tdelta] ∧
     onCe (Ce.case7TimingAdvanceOffset y) = [CeEffect.applyToffset2 y.tOffset2] ∧

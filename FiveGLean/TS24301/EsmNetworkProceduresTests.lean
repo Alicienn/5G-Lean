@@ -33,15 +33,21 @@ namespace FiveGLean.TS24301.BearerAlloc
 #guard (initiate 5 1 2 1 ⟨9, none⟩).any (·.2.t3480)
 #guard (reject true true true 1 26).any (·.cause = 60)
 #guard (reject true false true 1 26).isNone
-#guard causeFor .noUplinkFilter = 44
+#guard causeFor .noUplinkFilter = some 44
+#guard causeFor .duplicatePrecedenceDedicated = none
 #guard (addBackoff ⟨1, 26, none, none⟩ (some 5) (some 1)).reattempt = none
-#guard (onCause26 (.running 60) ⟨false, false⟩).noApnTimer = some (.started 60)
-#guard (onCause26 .deactivated ⟨true, false⟩).noApnTimer = none
+#guard (onCause26 (some (.running 60)) ⟨false, false⟩ [] .pdnConnectivity none).noApn = some ⟨.started 60, false⟩
+#guard (onCause26 (some .deactivated) ⟨true, false⟩ [] .pdnConnectivity none).noApn = none
+#guard (apnBackoff (some .deactivated) [.plmnChange] .resourceAllocation).mayRequest = false
+#guard (apnBackoff (some .deactivated) [] (.resourceModification true)).mayRequest
+#guard (apnBackoff (some .deactivated) [.usimRemoved] .resourceAllocation).mayRequest
+#guard (otherBackoff 31 .deactivated [.expiry]).map (·.mayRequest) = some false
 #guard afterSwitchOn 10 (some 4) = some 6
 #guard afterSwitchOn 10 (some 12) = none
-#guard (withoutBackoffIe 32 ⟨false, some 5, none⟩ none).1 = .running 12
-#guard blockedInS1 [⟨false, true, false⟩] = false
-#guard blockedInS1 [⟨true, true, false⟩]
-#guard checkLinked false false = some 43
+#guard withoutBackoffIe 32 ⟨false, some 5, none⟩ none = .running 12
+#guard blockedInS1 [⟨false, true, false⟩] false = false
+#guard blockedInS1 [⟨true, true, false⟩] false
+#guard blockedInS1 [⟨true, true, false⟩] true = false
+#guard checkLinked 5 false false = some ⟨5, 43, none, none⟩
 
 end FiveGLean.TS24301.BearerAlloc

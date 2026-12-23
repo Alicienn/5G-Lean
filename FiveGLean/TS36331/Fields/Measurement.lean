@@ -59,13 +59,27 @@ theorem nrBandFor_supported (l s : List Nat) (b : Nat) (h : nrBandFor l s = some
 
 /-! ## Idle measurement results -/
 
-/-- What a beam result of an idle or inactive measurement contains. -/
+/-- The NR quantities that a beam result can carry. -/
+structure BeamQuantities where
+  rsrp : Bool
+  rsrq : Bool
+  deriving Repr, DecidableEq
+
+/-- The content of the results per beam index of an idle or inactive NR
+measurement. -/
+structure IdleBeamResult where
+  /-- The quantities given for each beam index (`reportQuantityRS-IndexNR`). -/
+  indexQuantities : BeamQuantities
+  /-- Whether the beam measurements go with the indexes
+  (`reportRS-IndexResultsNR`). -/
+  measurements : Bool
+  deriving Repr, DecidableEq
+
+/-- Beam results are reported when `reportQuantityRS-IndexNR` is configured. -/
 @[req "REQ-36331-6.3.5-011" "REQ-36331-6.3.5-012"]
-def idleBeamResult (quantity : Option (Bool × Bool)) (includeBeamMeasurements : Bool) :
-    Option (Bool × Bool) × Bool :=
-  match quantity with
-  | some q => (some q, includeBeamMeasurements)
-  | none => (none, false)
+def idleBeamResult (quantity : Option BeamQuantities) (includeBeamMeasurements : Bool) :
+    Option IdleBeamResult :=
+  quantity.map fun q => ⟨q, includeBeamMeasurements⟩
 
 /-! ## Object and cell configuration -/
 
@@ -74,23 +88,40 @@ def idleBeamResult (quantity : Option (Bool × Bool)) (includeBeamMeasurements :
 def cellRangeValue {α : Type} (range : Nat × Nat) (value : α) (pci : Nat) : Option α :=
   if range.1 ≤ pci ∧ pci < range.1 + range.2 then some value else none
 
-/-- For cells of `measSubframeCellList` the subframes of
-`measSubframePatternNeigh` are non-MBSFN, with the PCell special subframe
-configuration. -/
+/-- What the UE assumes of a subframe taken as non-MBSFN. -/
+structure AssumedNonMbsfn where
+  specialSubframeConfig : Nat
+  deriving Repr, DecidableEq
+
+/-- For a cell of `measSubframeCellList`, a subframe of
+`measSubframePatternNeigh` is assumed non-MBSFN, with the special subframe
+configuration of the PCell. -/
 @[req "REQ-36331-6.3.5-017"]
-def assumeNonMbsfn (listedCell : Bool) (patternSubframes : List Nat) (subframe : Nat) : Bool :=
-  listedCell && patternSubframes.contains subframe
+def assumedSubframe (listedCell : Bool) (patternSubframes : List Nat)
+    (pCellSpecialSubframeConfig subframe : Nat) : Option AssumedNonMbsfn :=
+  if listedCell && patternSubframes.contains subframe then
+    some ⟨pCellSpecialSubframeConfig⟩
+  else none
 
 /-- The DS occasion duration: ignored and 1 on an unlicensed carrier. -/
 @[req "REQ-36331-6.3.5-007"]
 def dsOccasionDuration (unlicensed : Bool) (configured : Nat) : Nat :=
   if unlicensed then 1 else configured
 
-/-- With `locationMeasConfig` or `timeMeasConfig` present the UE initiates the
-measurements by location or by time. -/
+/-- How the initiation of measurements is decided, besides the signal
+quality. -/
+inductive Initiation where
+  | locationBased
+  | timeBased
+  deriving Repr, DecidableEq
+
+/-- `locationMeasConfig` makes the UE initiate measurements by location,
+`timeMeasConfig` by time. -/
 @[req "REQ-36331-6.3.5-005" "REQ-36331-6.3.5-006"]
-def initiationMethods {α β : Type} (location : Option α) (time : Option β) : Bool × Bool :=
-  (location.isSome, time.isSome)
+def initiationMethods {α β : Type} (locationMeasConfig : Option α) (timeMeasConfig : Option β) :
+    List Initiation :=
+  (if locationMeasConfig.isSome then [.locationBased] else []) ++
+    (if timeMeasConfig.isSome then [.timeBased] else [])
 
 /-! ## Report configuration -/
 
@@ -128,29 +159,50 @@ def ignoredByCondTriggerNr (c : ReportConfig) : List ReportField :=
 def ignoredByHysteresis (c : ReportConfig) : List ReportField :=
   if c.h1h2Hysteresis then [.hysteresis] else []
 
-/-- RSSI and channel occupancy reporting ignores the trigger quantity, the
-report quantity and the number of cells; E-UTRA and NR variants. -/
-@[req "REQ-36331-6.3.5-034" "REQ-36331-6.3.5-055"]
-def ignoredByRssi (c : ReportConfig) : List ReportField :=
-  if c.rssiConfig || c.rssiConfigNr then
-    [.triggerQuantity, .reportQuantity, .maxReportCells]
-  else []
+/-- A measurement that a field sets up in place of the ordinary one. -/
+inductive Replacement where
+  | rssiAndChannelOccupancy
+  /-- SSTD between the PCell and the PSCell, TS 36.214. -/
+  | sstdPCellPSCell
+  | ueRxTxTimeDiff
+  | ulPdcpDelayPerQci
+  /-- UL PDCP packet delay per DRB, TS 38.314. -/
+  | ulPdcpDelayPerDrb
+  deriving Repr, DecidableEq
 
+/-- What the UE measures instead and which fields it then ignores. -/
+structure Override where
+  performs : Option Replacement := none
+  ignores : List ReportField := []
+  deriving Repr, DecidableEq
+
+/-- RSSI and channel occupancy reporting; E-UTRA and NR variants. -/
+@[req "REQ-36331-6.3.5-034" "REQ-36331-6.3.5-055"]
+def rssiOverride (c : ReportConfig) : Override :=
+  if c.rssiConfig || c.rssiConfigNr then
+    ⟨some .rssiAndChannelOccupancy, [.triggerQuantity, .reportQuantity, .maxReportCells]⟩
+  else {}
+
+/-- `reportSSTD-Meas` set to true. -/
 @[req "REQ-36331-6.3.5-037"]
-def ignoredBySstd (c : ReportConfig) : List ReportField :=
-  if c.sstdMeas then [.triggerQuantity, .reportQuantity, .maxReportCells] else []
+def sstdOverride (c : ReportConfig) : Override :=
+  if c.sstdMeas then
+    ⟨some .sstdPCellPSCell, [.triggerQuantity, .reportQuantity, .maxReportCells]⟩
+  else {}
 
 @[req "REQ-36331-6.3.5-038"]
-def ignoredByRxTx (c : ReportConfig) : List ReportField :=
-  if c.rxTxTimeDiff then [.triggerQuantity, .reportQuantity, .maxReportCells] else []
+def rxTxOverride (c : ReportConfig) : Override :=
+  if c.rxTxTimeDiff then
+    ⟨some .ueRxTxTimeDiff, [.triggerQuantity, .reportQuantity, .maxReportCells]⟩
+  else {}
 
 @[req "REQ-36331-6.3.5-043"]
-def ignoredByUlDelayQci (c : ReportConfig) : List ReportField :=
-  if c.ulDelayQci then [.triggerQuantity, .maxReportCells] else []
+def ulDelayQciOverride (c : ReportConfig) : Override :=
+  if c.ulDelayQci then ⟨some .ulPdcpDelayPerQci, [.triggerQuantity, .maxReportCells]⟩ else {}
 
 @[req "REQ-36331-6.3.5-044"]
-def ignoredByUlDelayDrb (c : ReportConfig) : List ReportField :=
-  if c.ulDelayDrb then [.reportQuantityCell, .maxReportCells] else []
+def ulDelayDrbOverride (c : ReportConfig) : Override :=
+  if c.ulDelayDrb then ⟨some .ulPdcpDelayPerDrb, [.reportQuantityCell, .maxReportCells]⟩ else {}
 
 @[req "REQ-36331-6.3.5-060"]
 def ignoredBySftd (c : ReportConfig) : List ReportField :=
@@ -159,8 +211,8 @@ def ignoredBySftd (c : ReportConfig) : List ReportField :=
 /-- All the fields that the configuration makes irrelevant. -/
 def ignoredFields (c : ReportConfig) : List ReportField :=
   ignoredByCondTriggerEutra c ++ ignoredByCondTriggerNr c ++ ignoredByHysteresis c ++
-    ignoredByRssi c ++ ignoredBySstd c ++ ignoredByRxTx c ++ ignoredByUlDelayQci c ++
-    ignoredByUlDelayDrb c ++ ignoredBySftd c
+    (rssiOverride c).ignores ++ (sstdOverride c).ignores ++ (rxTxOverride c).ignores ++
+    (ulDelayQciOverride c).ignores ++ (ulDelayDrbOverride c).ignores ++ ignoredBySftd c
 
 theorem plain_config_ignores_nothing : ignoredFields {} = [] := by decide
 
@@ -208,17 +260,26 @@ measurement report. -/
 @[req "REQ-36331-6.3.5-029"]
 def includesCoarseLocation (requested available : Bool) : Bool := requested && available
 
+/-- What the UE does about multi band information. -/
+inductive MultiBandAction where
+  | acquire
+  | includeInReport
+  deriving Repr, DecidableEq
+
+/-- With `includeMultiBandInfo` the UE both acquires the information and
+reports it. -/
 @[req "REQ-36331-6.3.5-033"]
-def includesMultiBandInfo (includeMultiBandInfo acquired : Bool) : Bool :=
-  includeMultiBandInfo && acquired
+def multiBandActions (includeMultiBandInfo : Bool) : List MultiBandAction :=
+  if includeMultiBandInfo then [.acquire, .includeInReport] else []
 
 /-- `reportCRS-Meas` TRUE: RSRP and RSRQ go with CSI-RSRP where possible. -/
 @[req "REQ-36331-6.3.5-035"]
 def includesCrsWithCsiRs (reportCrsMeas possible : Bool) : Bool := reportCrsMeas && possible
 
-/-- Which beam results of NR go into the report. -/
+/-- The NR beam measurement results put into the report. -/
 @[req "REQ-36331-6.3.5-057"]
-def includesNrBeamResult (reportRsIndexResultsNr : Bool) : Bool := reportRsIndexResultsNr
+def reportedNrBeams {α : Type} (reportRsIndexResultsNr : Bool) (beams : List α) : List α :=
+  if reportRsIndexResultsNr then beams else []
 
 /-- The NR quantities requested: SS-RSRP, SS-RSRQ and SS-SINR. -/
 @[req "REQ-36331-6.3.5-061" "REQ-36331-6.3.5-062" "REQ-36331-6.3.5-063"]
@@ -255,22 +316,27 @@ inductive SftdTargets where
   | neighbourCells (cells : List Nat)
   deriving Repr, DecidableEq
 
-/-- `reportSFTD-Meas` set to `pSCell`: the PSCell. -/
-@[req "REQ-36331-6.3.5-058"]
-def sftdPSCell : SftdTargets := .psCell
+/-- The values of `reportSFTD-Meas`. -/
+inductive ReportSftdMeas where
+  | pSCell
+  | neighborCells
+  deriving Repr, DecidableEq
 
-/-- Set to `neighborCells`: the configured cells, otherwise up to 3 strongest
-detected NR cells. -/
-@[req "REQ-36331-6.3.5-059"]
-def sftdNeighbours (forWhichToReport : Option (List Nat)) (detectedByStrength : List Nat) :
-    SftdTargets :=
-  match forWhichToReport with
-  | some l => .neighbourCells l
-  | none => .neighbourCells (detectedByStrength.take 3)
+/-- With `pSCell` the PSCell is measured; with `neighborCells` the cells of
+`cellsForWhichToReportSFTD`, otherwise up to 3 strongest detected NR cells. -/
+@[req "REQ-36331-6.3.5-058" "REQ-36331-6.3.5-059"]
+def sftdTargets (setting : ReportSftdMeas) (cellsForWhichToReport : Option (List Nat))
+    (detectedByStrength : List Nat) : SftdTargets :=
+  match setting with
+  | .pSCell => .psCell
+  | .neighborCells =>
+    match cellsForWhichToReport with
+    | some l => .neighbourCells l
+    | none => .neighbourCells (detectedByStrength.take 3)
 
-theorem sftd_unconfigured_at_most_three (d l : List Nat) (h : sftdNeighbours none d = .neighbourCells l) :
-    l.length ≤ 3 := by
-  simp only [sftdNeighbours, SftdTargets.neighbourCells.injEq] at h
+theorem sftd_unconfigured_at_most_three (d l : List Nat)
+    (h : sftdTargets .neighborCells none d = .neighbourCells l) : l.length ≤ 3 := by
+  simp only [sftdTargets, SftdTargets.neighbourCells.injEq] at h
   subst h
   exact List.length_take_le _ _
 

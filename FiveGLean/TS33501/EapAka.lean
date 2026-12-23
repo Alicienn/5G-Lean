@@ -59,6 +59,10 @@ structure EapNas where
   eap : Octets
   deriving DecidableEq, Repr
 
+/-- The parameters of an EAP exchange of the SEAF: the ngKSI and the ABBA of Annex A.7.1. -/
+@[req "REQ-33501-6.1.3.1-010" "REQ-33501-6.1.3.1-027"]
+def seafEapSession (ngKsi : Nat) : SeafEapSession := { ngKsi, abba := abbaInitial }
+
 /-- The SEAF forwards EAP packets unchanged and adds ngKSI and ABBA to each. -/
 @[req "REQ-33501-6.1.3.1-006" "REQ-33501-6.1.3.1-008" "REQ-33501-6.1.3.1-009" "REQ-33501-6.1.3.1-011"]
 def seafForward (s : SeafEapSession) (eap : Octets) : EapNas :=
@@ -124,7 +128,6 @@ theorem ngKsi_abba_constant (s : SeafEapSession) (a b : Octets) :
       (seafForward s a).abba = (seafForward s b).abba := ⟨rfl, rfl⟩
 
 /-- The SEAF sets the ABBA parameter of Annex A.7.1. -/
-@[req "REQ-33501-6.1.3.1-010" "REQ-33501-6.1.3.1-027" "REQ-33501-6.1.3.2.0-012"]
 def seafAbba : Octets := abbaInitial
 
 /-- The ME forwards RAND and AUTN to the USIM, derives CK' and IK' (Annex A.3) from its

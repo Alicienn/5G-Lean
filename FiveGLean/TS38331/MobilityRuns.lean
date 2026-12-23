@@ -43,10 +43,12 @@ theorem onEnter_only_adds (cfg : EventCfg) (t : T312Ctx) (e : Option Entry) (cel
   split at hc
   · dsimp only at hc
     split at hc
-    · exact List.mem_append.mp hc
-    · split at hc <;> exact List.mem_append.mp hc
+    · exact (mem_addItems _ _ _).mp hc
+    · split at hc <;> exact (mem_addItems _ _ _).mp hc
   · exact .inr hc
-  · exact List.mem_append.mp hc
+  · split at hc
+    · exact .inl hc
+    · exact (mem_addItems _ _ _).mp hc
 
 private theorem onLeave_nonempty (cfg : EventCfg) (e e' : Entry) (l : List Nat) (b : Bool)
     (h : (onLeave cfg e l b).1 = some e') : e'.triggered ≠ [] := by
@@ -216,15 +218,16 @@ theorem fulfilled_iff_live_entry (observations : List EventObs) (m : Nat) :
 
 /-- A triggered candidate has a live entry for each event it requires. -/
 theorem triggered_candidate_has_live_entries (observations : List EventObs) (pscell : Option Nat)
-    (sub : Bool) (v : Var) :
-    ∀ e ∈ evaluate (fulfilledAfter observations) pscell sub v,
+    (pscellConds : Option (List Nat)) (v : Var) :
+    ∀ e ∈ evaluate (fulfilledAfter observations) pscell pscellConds v, e.nesPair = false →
       ∀ m ∈ requiredMeasIds e, LiveEntry observations m :=
-  fun e he m hm =>
-    (fulfilled_iff_live_entry observations m).mp (evaluate_all_fulfilled _ _ _ _ e he m hm)
+  fun e he hn m hm =>
+    (fulfilled_iff_live_entry observations m).mp (evaluate_all_fulfilled _ _ _ _ e he hn m hm)
 
 /-- A removed candidate is never triggered again. -/
-theorem removed_never_triggered (f ids : List Nat) (pscell : Option Nat) (sub : Bool) (v : Var) :
-    ∀ e ∈ evaluate f pscell sub (remove ids v), e.id ∉ ids := by
+theorem removed_never_triggered (f ids : List Nat) (pscell : Option Nat)
+    (pscellConds : Option (List Nat)) (v : Var) :
+    ∀ e ∈ evaluate f pscell pscellConds (remove ids v), e.id ∉ ids := by
   intro e he
   have h := (List.mem_filter.mp he).1
   simpa [remove] using (List.mem_filter.mp h).2

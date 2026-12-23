@@ -28,7 +28,6 @@ def storeAsAddress (table : List ((String × String) × String)) (impu asUri ip 
   ((impu, asUri), ip) :: table.filter (·.1 != (impu, asUri))
 
 /-- A failure response may carry Response-Source with fe-id "s-cscf" and the side. -/
-@[req "REQ-24229-5.4.0-003"]
 def scscfResponseSource (policy originating : Bool) (resp : Msg) : Msg :=
   if policy then
     resp.add [{ name := "Response-Source", value := "urn:3gpp:fe",
@@ -70,13 +69,14 @@ inductive RegisterProcedure where
   deriving DecidableEq, Repr
 
 /-- The HSS decides between SIP digest and NASS-IMS bundled authentication. -/
-@[req "REQ-24229-5.4.1.1-011" "REQ-24229-5.4.1.1-012" "REQ-24229-5.4.1.1-013"]
+@[req "REQ-24229-5.4.1.1-012" "REQ-24229-5.4.1.1-013"]
 def fromHss (i : AuthSelection) : RegisterProcedure :=
   if i.hssNass && i.pcscfTispanHome then .nassInitial else .digestInitial
 
 /-- With no Authorization header field the network-provided access type and the supported
 mechanisms decide. -/
-@[req "REQ-24229-5.4.1.1-008" "REQ-24229-5.4.1.1-009" "REQ-24229-5.4.1.1-010"]
+@[req "REQ-24229-5.4.1.1-008" "REQ-24229-5.4.1.1-009" "REQ-24229-5.4.1.1-010"
+  "REQ-24229-5.4.1.1-011"]
 def withoutAuthorization (i : AuthSelection) : RegisterProcedure :=
   match i.access with
   | none | some .threeGpp => if i.gprsSupported then .gprsInitial else .reject403
@@ -110,13 +110,12 @@ theorem authorization_without_integrity (i : AuthSelection) (h : i.authorization
     (hn : i.integrity = none) : selectProcedure i = fromHss i := by
   simp [selectProcedure, h, hn]
 
-@[req "REQ-24229-5.4.1.1-017" "REQ-24229-5.4.1.1-018"]
 theorem protected_digest (i : AuthSelection) (h : i.authorization = true)
     (hi : i.integrity = some "tls-yes") : selectProcedure i = .digestProtected := by
   simp [selectProcedure, h, hi]
 
 /-- The private user identity derived from a public one: no scheme, port, parameters. -/
-@[req "REQ-24229-5.4.1.1-005" "REQ-24229-5.4.1.1-006" "REQ-24229-5.4.1.1-007"]
+@[req "REQ-24229-5.4.1.1-006"]
 def derivePrivateId (user host : String) : String := user ++ "@" ++ host
 
 /-- WebRTC: a barred WAF or WWSF named by the token gets 403. -/
@@ -127,11 +126,10 @@ def webRtcCheck (supported authorised : Bool) (claim : Option String) (barred : 
 
 /-- The S-CSCF is a registrar, never a redirect server; emergency and priority registrations
 go first. -/
-@[req "REQ-24229-5.4.1.1-021" "REQ-24229-5.4.1.1-022" "REQ-24229-5.4.1.1-025"]
+@[req "REQ-24229-5.4.1.1-022"]
 def registrationPriority (emergency prioritySupport authorised : Bool) : Bool :=
   emergency || (prioritySupport && authorised)
 
-@[req "REQ-24229-5.4.1.1-023" "REQ-24229-5.4.1.1-024"]
 def scscfSupportedHeaders : List String := ["Path", "Service-Route", "Require", "Supported"]
 
 /-- A P-CSCF considered non-working is working again once it registers somebody. -/
@@ -163,8 +161,7 @@ inductive InitialOutcome where
   deriving DecidableEq, Repr
 
 /-- A private identity reserved for MSC servers, or one flow too many, gets 403. -/
-@[req "REQ-24229-5.4.1.2.1-001" "REQ-24229-5.4.1.2.1-002" "REQ-24229-5.4.1.2.1-003"
-  "REQ-24229-5.4.1.2.1-004"]
+@[req "REQ-24229-5.4.1.2.1-001" "REQ-24229-5.4.1.2.1-003" "REQ-24229-5.4.1.2.1-004"]
 def initialOutcome (mscReserved addsFlow : Bool) (flows maxFlows : Nat) : InitialOutcome :=
   if mscReserved then .reject403
   else if addsFlow && maxFlows ≤ flows then .reject403
@@ -173,7 +170,7 @@ def initialOutcome (mscReserved addsFlow : Bool) (flows maxFlows : Nat) : Initia
 /-- After a successful authentication of a new registration: without multiple registrations
 every identity registered with another contact is deregistered; with them the flow of the
 same instance and "reg-id" is replaced. -/
-@[req "REQ-24229-5.4.1.2.1-005" "REQ-24229-5.4.1.2.1-006" "REQ-24229-5.4.1.2.1-007"]
+@[req "REQ-24229-5.4.1.2.1-007"]
 def superseded (flows : List ScscfFlow) (new : ScscfFlow) : List ScscfFlow :=
   match new.regId with
   | none => flows.filter fun f => f.privateId == new.privateId && f.contact != new.contact
@@ -182,7 +179,9 @@ def superseded (flows : List ScscfFlow) (new : ScscfFlow) : List ScscfFlow :=
 
 /-- The requests sent for a replaced flow: its dialogs are terminated with 480 in the Reason
 of the BYE, and subscribers are notified. -/
-@[req "REQ-24229-5.4.1.2.1-008" "REQ-24229-5.4.1.2.1-009"]
+@[req "REQ-24229-5.4.1.2.1-008" "REQ-24229-5.4.1.2.1-009"
+  "REQ-24229-5.4.1.2.2-020"
+  "REQ-24229-5.4.1.2.2A-014"]
 def replaceFlow (dialogCallIds subscribers : List String) : List Msg :=
   let reason : Header := { name := "Reason", value := "SIP", params := [pv "cause" "480"] }
   let bye (c : String) : Msg := { start := .request "BYE" c, headers := [reason] }
@@ -197,7 +196,8 @@ def responseUsed (integrity : Option String) (response : Option String) : Option
 
 /-- A new registration identifies the public user identity from To, the private one from the
 Authorization header field, and the visited network if given. -/
-@[req "REQ-24229-5.4.1.2.1-011" "REQ-24229-5.4.1.2.1-012" "REQ-24229-5.4.1.2.1-013"]
+@[req "REQ-24229-5.4.1.2.1-012" "REQ-24229-5.4.1.2.1-013" "REQ-24229-5.4.1.2.2-001"
+  "REQ-24229-5.4.1.2.2A-001"]
 def identifyRegistrant (m : Msg) : Option String × Option String × Option String :=
   ((m.header? "To").map (·.value),
     (m.header? "Authorization").bind (·.paramValue? "username"),
@@ -295,5 +295,28 @@ theorem digestChallenge_qop (a r n : String) :
 #guard selectProcedure { authorization := false, gprsSupported := true } = .gprsInitial
 #guard selectProcedure { authorization := true, integrity := some "no" } = .akaInitial
 #guard initialOutcome false true 2 2 = .reject403
+
+/-- The public identity is taken from To and the private identity from the Authorization
+username, when there is one. -/
+@[req "REQ-24229-5.4.1.1-005" "REQ-24229-5.4.1.2.1D-008" "REQ-24229-5.4.1.2.2E-003"]
+theorem identifyRegistrant_identities (m : Msg) :
+    (identifyRegistrant m).1 = (m.header? "To").map (·.value) ∧
+    (identifyRegistrant m).2.1 = (m.header? "Authorization").bind (·.paramValue? "username") :=
+  ⟨rfl, rfl⟩
+
+/-- TLS and IP association values of "integrity-protected" give the protected digest
+procedures. -/
+@[req "REQ-24229-5.4.1.1-017"]
+theorem selectProcedure_digest_protected (i : AuthSelection) (h : i.authorization = true)
+    (v : String) (hv : v ∈ ["tls-pending", "tls-yes", "ip-assoc-pending", "ip-assoc-yes"])
+    (hi : i.integrity = some v) : selectProcedure i = .digestProtected := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
+  rcases hv with rfl | rfl | rfl | rfl <;> simp [selectProcedure, h, hi]
+
+/-- "auth-done" gives the procedures of clause 5.4.1.2.2E. -/
+@[req "REQ-24229-5.4.1.1-018"]
+theorem selectProcedure_auth_done (i : AuthSelection) (h : i.authorization = true)
+    (hi : i.integrity = some "auth-done") : selectProcedure i = .authDone := by
+  simp [selectProcedure, h, hi]
 
 end FiveGLean.TS24229

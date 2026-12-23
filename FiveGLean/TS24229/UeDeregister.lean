@@ -44,7 +44,7 @@ def dialogsToRelease (ds : List UeDialog) (impus : List String) (contact : Strin
 /-- The Contact header fields of a deregistration. With GRUU, multiple registrations, an IMEI
 or a MEID the instance ID is present; a flow is identified by "reg-id", otherwise "reg-id" is
 absent. -/
-@[req "REQ-24229-5.1.1.6.1-007" "REQ-24229-5.1.1.6.1-008" "REQ-24229-5.1.1.6.1-009"]
+@[req "REQ-24229-5.1.1.6.1-009" "REQ-24229-F.2.1.2.6-003" "REQ-24229-K.2.1.2.6.1-003"]
 def deregContact (c : UeConfig) (s : DeregScope) : Header :=
   match s with
   | .all => hdr "Contact" "*"
@@ -80,14 +80,13 @@ def buildDeregisterMany (c : UeConfig) (ids : Identities) (impu : String)
   (m.remove "Contact").add (scopes.map (deregContact c))
 
 /-- The identities used and the protection of the request. -/
-@[req "REQ-24229-5.1.1.6.1-001" "REQ-24229-5.1.1.6.1-002"]
+@[req "REQ-24229-5.1.1.6.1-001"]
 def deregisterRoute (contactSession : Option Nat) : RegisterRoute := registerRoute contactSession
 
 /-- The "*" Contact of a full deregistration has no "+sip.instance" or "reg-id". -/
 @[req "REQ-24229-5.1.1.6.1-015"]
 theorem deregister_all_no_params (c : UeConfig) : (deregContact c .all).params = [] := rfl
 
-@[req "REQ-24229-5.1.1.6.1-016"]
 def deregisterChallenge (s : SecurityScheme) : Option ChallengeClause := challengeClause s
 
 /-- What the UE holds about its registrations. -/
@@ -102,8 +101,7 @@ structure RegStore where
 /-- The 200 (OK) to a deregistration: remove the binding; when nothing remains for the
 contact, drop its media security and sessions; when nothing at all remains, the reg event
 subscription is cancelled. -/
-@[req "REQ-24229-5.1.1.6.1-017" "REQ-24229-5.1.1.6.1-018" "REQ-24229-5.1.1.6.1-020"
-  "REQ-24229-5.1.1.6.1-021"]
+@[req "REQ-24229-5.1.1.6.1-018" "REQ-24229-5.1.1.6.1-020" "REQ-24229-5.1.1.6.1-021"]
 def onDeregisterOk (st : RegStore) (impu contact : String) : RegStore :=
   let kept := st.bindings.filter fun b => !(b.impu == impu && b.contact == contact)
   let dead := (st.bindings.filter (·.contact == contact)).map (·.session)
@@ -121,8 +119,7 @@ def mediaSecurityOfDeregisterOk (resp : Msg) : List String := storedMediaSecurit
 
 /-- IMS AKA: Authorization from the last challenge, Security-Client and Security-Verify, and the
 protected server port in Contact and Via. -/
-@[req "REQ-24229-5.1.1.6.2-001" "REQ-24229-5.1.1.6.2-002" "REQ-24229-5.1.1.6.2-003"
-  "REQ-24229-5.1.1.6.2-004"]
+@[req "REQ-24229-5.1.1.6.2-002" "REQ-24229-5.1.1.6.2-003" "REQ-24229-5.1.1.6.2-004"]
 def akaDeregisterSecurity (ids : Identities) (m : ChallengeMemory) : List Header :=
   [akaAuthorization ids m] ++ securityClientSignalling .imsAka ++ securityVerify m
 
@@ -136,8 +133,7 @@ theorem akaDeregister_nonce (ids : Identities) (m : ChallengeMemory) :
       (akaAuthorization ids m).paramValue? "response" = some m.response := ⟨rfl, rfl⟩
 
 /-- SIP digest: empty nonce and response. -/
-@[req "REQ-24229-5.1.1.6.3-001" "REQ-24229-5.1.1.6.3-002" "REQ-24229-5.1.1.6.3-003"
-  "REQ-24229-5.1.1.6.3-004"]
+@[req "REQ-24229-5.1.1.6.3-002" "REQ-24229-5.1.1.6.3-003" "REQ-24229-5.1.1.6.3-004"]
 def digestDeregisterAuth (ids : Identities) : Header := emptyAuthorization ids
 
 @[req "REQ-24229-5.1.1.6.3-007"]
@@ -153,14 +149,12 @@ theorem digestDeregister_empty (ids : Identities) :
 def tlsDeregisterSecurity (ids : Identities) (m : ChallengeMemory) : List Header :=
   [digestDeregisterAuth ids] ++ securityClientSignalling .sipDigestTls ++ securityVerify m
 
-@[req "REQ-24229-5.1.1.6.5-001" "REQ-24229-5.1.1.6.5-002" "REQ-24229-5.1.1.6.6-001"
-  "REQ-24229-5.1.1.6.6-002"]
+@[req "REQ-24229-5.1.1.6.5-001" "REQ-24229-5.1.1.6.5-002" "REQ-24229-5.1.1.6.6-002"]
 def bundledDeregisterSecurity (s : SecurityScheme) (ids : Identities) : List Header :=
   bundledReregisterAuthorization s ids
 
 /-- GPRS-IMS-Bundled: no signalling plane security; the temporary identity is deregistered. -/
-@[req "REQ-24229-5.1.1.6.6-003" "REQ-24229-5.1.1.6.6-004" "REQ-24229-5.1.1.6.6-005"
-  "REQ-24229-5.1.1.6.6-006"]
+@[req "REQ-24229-5.1.1.6.6-004" "REQ-24229-5.1.1.6.6-005"]
 def gprsDeregister (c : UeConfig) (ids : Identities) (temporary : String)
     (s : DeregScope) : Msg :=
   buildDeregister { c with scheme := .gprsBundled } ids temporary s false
@@ -237,7 +231,6 @@ theorem buildDeregister_expires (c : UeConfig) (ids : Identities) (impu : String
   exact ⟨hdr "Expires" "0", ⟨by simp [buildDeregister, hdr], rfl⟩, rfl⟩
 
 /-- From and To of a deregistration name the same identity. -/
-@[req "REQ-24229-5.1.1.6.1-006"]
 theorem deregister_from_to (c : UeConfig) (ids : Identities) (impu : String) (s : DeregScope)
     (p : Bool) :
     ((buildDeregister c ids impu s p).header? "From").map (·.value) =
@@ -272,11 +265,29 @@ theorem deregister_media_security (c : UeConfig) (ids : Identities) (impu : Stri
   simp only [buildDeregister, List.mem_append]
   exact .inl (.inr hh)
 
-@[req "REQ-24229-5.1.1.6.2-009" "REQ-24229-5.1.1.6.2-010"]
+@[req "REQ-24229-5.1.1.6.2-010"]
 theorem deregister_aka_security (ids : Identities) (m : ChallengeMemory) :
     hdr "Security-Client" "ipsec-3gpp" ∈ akaDeregisterSecurity ids m ∧
       securityVerify m <:+ akaDeregisterSecurity ids m := by
   refine ⟨?_, List.suffix_append _ _⟩
   simp [akaDeregisterSecurity, securityClientSignalling, signallingMechanism]
+
+/-- The To header field names the identity to deregister. -/
+@[req "REQ-24229-5.1.1.6.1-007"]
+theorem buildDeregister_to (c : UeConfig) (ids : Identities) (impu : String) (s : DeregScope)
+    (p : Bool) : hdr "To" (aorUri c impu) ∈ (buildDeregister c ids impu s p).headers := by
+  simp [buildDeregister]
+
+/-- The From header field of the deregistration names the identity being deregistered, or the
+main URI for an external attached network. -/
+@[req "REQ-24229-5.1.1.6.1-006"]
+theorem buildDeregister_from (c : UeConfig) (ids : Identities) (impu : String) (s : DeregScope)
+    (p : Bool) : hdr "From" (aorUri c impu) ∈ (buildDeregister c ids impu s p).headers := by
+  simp [buildDeregister]
+
+/-- With GPRS-IMS-Bundled authentication the Contact and Via ports of a deregistration are the
+unprotected port too. -/
+@[req "REQ-24229-5.1.1.6.6-006"]
+def bundledDeregisterPorts (unprotected : Nat) : Ports := digestDeregisterPorts unprotected
 
 end FiveGLean.TS24229

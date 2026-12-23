@@ -30,7 +30,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause files, 5.18 su
 | 5.18 | 142/182 | `onCe`, `CeKind.clause518`, `psiEffects`, `onLtmCellSwitch`, `LtmActivation`, `QueryState`, `rbrHandle`, `ulrcHandle`, `PosGapState.onCommand`, `PpwState.onCommand` |
 | 5.19 | 3/4 | `diHandle` |
 | 5.21 | 16/18 | `lbtHandle`, `lbtCeDecision` |
-| 5.24 | 4/4 | `ppwRx` |
+| 5.24 | 4/4 | `ppwRxIn` |
 | 5.25 | 4/4 | `PosGapRequest.evaluate` |
 | 5.26 | 8/8 | `posSrsTaValid`, `PosSrsState.onEvent`, `posSrsTxAllowed` |
 | 5.27 | 15/16 | `sdtDecide`, `sdtMaxDuration`, `sdtRsrpThreshold`, `sdtBfrActions`, `cgSdtTaValid` |
@@ -249,10 +249,10 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.21.2-015 | shall | Cancel a triggered item (LBT failure detection and recovery procedure). | `lbtHandle` |
 | REQ-38321-5.21.2-016 | shall | Cancel a triggered item (LBT failure detection and recovery procedure). | `lbtHandle` |
 | REQ-38321-5.21.2-017 | shall | Cancel a triggered item (LBT failure detection and recovery procedure). | `lbtHandle` |
-| REQ-38321-5.24-001 | shall | Introduces the actions of the MAC entity (Handling of PRS Processing Window). | `ppwRx` |
-| REQ-38321-5.24-002 | shall | Monitor the PDCCH (Handling of PRS Processing Window). | `ppwRx` |
-| REQ-38321-5.24-003 | shall | Restriction: do not transmit or monitor (Handling of PRS Processing Window). | `ppwRx` |
-| REQ-38321-5.24-004 | shall | Restriction: do not transmit or monitor (Handling of PRS Processing Window). | `ppwRx` |
+| REQ-38321-5.24-001 | shall | Introduces the actions of the MAC entity (Handling of PRS Processing Window). | `ppwRxIn` |
+| REQ-38321-5.24-002 | shall | Monitor the PDCCH (Handling of PRS Processing Window). | `ppwRxIn` |
+| REQ-38321-5.24-003 | shall | Restriction: do not transmit or monitor (Handling of PRS Processing Window). | `ppwRxIn` |
+| REQ-38321-5.24-004 | shall | Restriction: do not transmit or monitor (Handling of PRS Processing Window). | `ppwRxIn` |
 | REQ-38321-5.25-001 | may | Normative statement (Positioning Measurement Gap Activation/Deactivation Request). | `PosGapRequest.onUpperRequest` |
 | REQ-38321-5.25-002 | shall | Trigger a query, report or failure (Positioning Measurement Gap Activation/Deactivation Request). | `PosGapRequest.onUpperRequest` |
 | REQ-38321-5.25-003 | shall | Normative statement (Positioning Measurement Gap Activation/Deactivation Request). | `PosGapRequest.evaluate` |
@@ -423,7 +423,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | `cellDtxDrxMachine` (5.34) | `subframe n`, `lowerDtx`, `lowerDrx`, `configured`, `released` | `cellDTX-DRX-onDurationTimer` | the timer starts at `n mod cycle = startOffset` while DTX or DRX is activated |
 | `l1Machine` (5.35) | `evaluate`, `ulResources`, `removedOrModified` | periodical reporting timer | lists `BEAM_ENTERING_LIST`, `BEAM_LEAVING_LIST`, `BEAM_REPORTED_LIST`, `MR_SENT_COUNTER`; full report, truncated report or scheduling request |
 
-Decision functions without state: `onCe`, `onLtmCellSwitch`, `cltmDecide`, `sdtDecide`, `ppwRx`, `PosGapRequest.evaluate`, `posSrsTaValid`, `fr2GapPermits`, `rachlessHo`, `dtxMustMonitor`, `cellDrxRestrictions`, `lbtCeDecision`.
+Decision functions without state: `onCe`, `onLtmCellSwitch`, `cltmDecide`, `sdtDecide`, `ppwRxIn`, `PosGapRequest.evaluate`, `posSrsTaValid`, `fr2GapPermits`, `rachlessHo`, `dtxMustMonitor`, `cellDrxRestrictions`, `lbtCeDecision`.
 
 ## Messages and IEs
 

@@ -16,10 +16,13 @@ of clause 13.2.3.2) and is not modelled. SUPI is only "should" and is left to th
 namespace FiveGLean.TS33501
 
 /-- Data types protected whatever the policy says. -/
+@[req "REQ-33501-5.9.3.3-003" "REQ-33501-5.9.3.3-004" "REQ-33501-5.9.3.3-005"
+  "REQ-33501-5.9.3.3-006"]
 def alwaysConfidential : List DataType :=
   [.authenticationVector, .cryptographicMaterial, .location, .authorizationToken]
 
 /-- The policy as enforced: the configured types plus the fixed list. -/
+@[req "REQ-33501-5.9.3.3-008"]
 def effectiveEncrypt (p : EncryptionPolicy) : List DataType := alwaysConfidential ++ p.encrypt
 
 /-- IEs of one API that must be encrypted under the enforced policy. -/
@@ -58,6 +61,7 @@ def classify (p : EncryptionPolicy) (m : PlacementMapping) (raw : List (String �
 
 /-- Every attribute is integrity protected: the cleartext block, which is the
 authenticated data of the JWE, has one entry for each attribute. -/
+@[req "REQ-33501-5.9.3.3-001"]
 theorem reformat_clear_length (attrs : List Attribute) :
     (reformat attrs).clear.length = attrs.length := by
   have h : ∀ (acc : Reformatted), (attrs.foldl reformatStep acc).clear.length =
@@ -72,6 +76,7 @@ theorem reformat_clear_length (attrs : List Attribute) :
 
 /-- The value of every attribute whose path must be encrypted ends up in the
 ciphered block. -/
+@[req "REQ-33501-13.2.3.1-002" "REQ-33501-5.9.3.3-002"]
 theorem must_encrypt_ends_up_ciphered (p : EncryptionPolicy) (m : PlacementMapping)
     (raw : List (String × String)) (x : String × String) (hx : x ∈ raw)
     (hs : (mustEncryptEff p m).contains x.1 = true) :

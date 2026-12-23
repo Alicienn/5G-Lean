@@ -143,6 +143,23 @@ def failRun (n : Nat) : List (TInput RaInput) :=
 #guard (runRa cfgRa (failRun 1)).1.st.v.powerRampingCounter == 2
 #guard hasOut (runRa cfgRa (failRun 1)) (.txPreamble 17 {} (some 1) (-98) (some 1))
 #guard !hasOut (runRa cfgRa (failRun 1)) .raProblem
+
+-- The contention-free criteria becoming met during the backoff time start the
+-- selection at once, without waiting for the backoff to expire (clause 5.1.5).
+def inBackoff : List (TInput RaInput) :=
+  [ev (.initiate .other true {} facts1), ev .preambleTransmitted] ++ TimedMachine.ticks 10
+#guard (runRa cfgRa inBackoff).1.st.phase == .backoff
+#guard (runRa cfgRa (inBackoff ++ [ev (.facts facts1)])).1.st.phase == .backoff
+#guard (runRa cfgRa (inBackoff ++
+  [ev (.facts { facts1 with cfraCriteriaMet := true })])).1.st.phase == .preambleTx
+
+-- The values of the selected set of Random Access resources stay in force for a
+-- preamble sent after the backoff (clause 5.1.1).
+def cfgSet : RaConfig :=
+  { cfgRa with sets := [{ id := 1 }],
+               setParams := [(1, { preambleReceivedTargetPower := some (-80) })] }
+#guard hasOut (runRa cfgSet (failRun 0)) (.txPreamble 17 {} (some 1) (-80) (some 1))
+#guard hasOut (runRa cfgSet (failRun 1)) (.txPreamble 17 {} (some 1) (-78) (some 1))
 -- With preambleTransMax = 2 the problem is indicated when the counter reaches 3.
 #guard hasOut (runRa cfgRa (failRun 2)) .raProblem
 #guard (runRa cfgRa (failRun 2)).1.st.v.preambleTransmissionCounter == 3
@@ -196,6 +213,14 @@ def init2 : RaInitFacts := { bwpOnly2Step := true }
 def cfg2 : RaConfig := { cfgRa with msgATransMax := some 1, preambleTransMaxTwoStep := 5, msgAPreambleReceivedTargetPower := -90, msgAPowerRampingStep := 2 }
 
 #guard (initVars cfg2 .other init2).transMax == 5
+-- A second MSGA on the same SSB ramps the power (clause 5.1.3a), unless lower layers notified
+-- the suspension of the ramping counter.
+#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2),
+    ev .preambleTransmitted] ++ TimedMachine.ticks 10 ++
+    TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 2
+#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2),
+    ev .preambleTransmitted, ev .suspendPowerRamping] ++ TimedMachine.ticks 10 ++
+    TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 1
 #guard hasOut (runRa cfg2 [ev (.initiate .other true init2 facts2)])
   (.txMsgA 40 {} 1 17921 (-90) 0 (some 2))
 -- successRAR with a matching identity completes the procedure.
@@ -429,6 +454,18 @@ def cfgSbfd : RaConfig :=
 #guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } {} true == -90
 #guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } {} false == -100
 #guard indicatedTargetPower4 cfgRa { bfrTargetPower := some (-88) } false == -88
+-- `ra-Prioritization` of `rach-ConfigDedicated` applies to reconfiguration with sync (DAPS
+-- handover included) and SCG activation, not to recovery with an LTM candidate configuration.
+def cfgDedPrio : RaConfig := { cfgRa with prio4 := { dedicated := some { step := some 6 } } }
+#guard (initVars cfgDedPrio .reconfWithSync {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .dapsHandover {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .scgActivation {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .reconfWithSync { ltmRecovery := true }).powerRampingStep == 2
+#guard (initVars cfgRa .dapsHandover { reconfCfra4 := true, bwpOnly2Step := true }).raType ==
+  .fourStep
+-- The dual SBFD target power applies when the single configuration has no value of its own.
+#guard targetPower4 { cfgRa with sbfdSingle := some none, sbfdDual := some (-90) }
+  { roType := .second } == -90
 #guard (onRar cfgSbfd (rarState true) { rapidMatches := true, ulGrantInSbfd := true }).2.2.contains
   (.indicateTargetPower (-95))
 #guard (onMsgB cfg2 { phase := .awaitMsgB, facts := facts2 } { fallbackMatches := true }).2.2.contains
@@ -762,10 +799,8 @@ def sdu (n : Nat) (p : List UInt8) : SubPdu := { lcid := .lcid n, payload := p }
 -- A MSGB PDU: the RAR subPDUs, then the demultiplexed SDUs.
 #guard disassembleMsgbPdu dlCfg (encodeMsgb { subs := [.backoff 3], tail := [sdu 1 [4]] })
   == .ok { rars := [.backoff 3], rest := [.sdu 1 [4]] }
--- SL-SCH: the reading of AMB-9621.
-#guard slDisassembleKeepWith true false [.notConfigured] == [true]
-#guard slDisassembleKeepWith true true [.notConfigured] == [false]
-#guard slDisassembleKeepWith false false [.notConfigured] == [false]
+-- SL-SCH: an LCID that is not configured is discarded alone for every cast type (AMB-9621).
+#guard slDisassembleKeep true [.notConfigured, .ok] == [false, true]
 
 -- The RA preamble or MSGA exception covers the SpCell only (F11), SCell feedback (F15).
 #guard !harqFeedbackSuppressedByInterruption true true
@@ -812,5 +847,14 @@ def noPusch : TInput RaInput :=
 #guard (runRa cfgRa ([noPusch] ++ failedAttempt)).1.st.phase == .awaitPdcchOrder
 #guard (runRa cfgRa ([noPusch] ++ failedAttempt ++ [noPusch])).1.st.phase == .preambleTx
 #guard (runRa cfgRa ([noPusch] ++ failedAttempt ++ [noPusch])).1.st.v.preambleTransmissionCounter == 2
+
+/-! An uplink grant switches the UL BWP and leaves the DL BWP; on unpaired spectrum both
+switch. -/
+
+#guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .uplink)]).1.st.activeUl == 2
+#guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .uplink)]).1.st.activeDl ==
+  (bwpRun cfgBwp []).1.st.activeDl
+#guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeDl == 2
+#guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeUl == 2
 
 end FiveGLean.TS38321.Tests

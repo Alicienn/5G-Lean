@@ -15,60 +15,102 @@ namespace FiveGLean.TS38212.UlField
 /-- Table 7.3.1.1.2-25, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1261" "REQ-38212-7.3.1.1.2-1262" "REQ-38212-7.3.1.1.2-1263" "REQ-38212-7.3.1.1.2-1264"]
 theorem table25_rows_0 :
-    ([ptrsPort [1, 2, 3, 4] 0 == some 1,
-     ptrsPort [1, 2, 3, 4] 1 == some 2,
-     ptrsPort [1, 2, 3, 4] 2 == some 3,
-     ptrsPort [1, 2, 3, 4] 3 == some 4] : List Bool).all id = true := by
-  decide +kernel
+    (∀ ports : List Nat, ptrsPort ports 0 = ports[0]?) ∧
+    (∀ ports : List Nat, ptrsPort ports 1 = ports[1]?) ∧
+    (∀ ports : List Nat, ptrsPort ports 2 = ports[2]?) ∧
+    (∀ ports : List Nat, ptrsPort ports 3 = ports[3]?) :=
+  ⟨fun _ => rfl,
+   fun _ => rfl,
+   fun _ => rfl,
+   fun _ => rfl⟩
 
 /-- Table 7.3.1.1.2-25A, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1267" "REQ-38212-7.3.1.1.2-1268"]
 theorem table25A_rows_0 :
-    ([ptrsPort [1, 2, 3, 4] (ptrsSplit 1 0).1 == some 1,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 0).2 == some 1,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 3).1 == some 2,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 3).2 == some 2] : List Bool).all id = true := by
-  decide +kernel
+    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
+       ptrsPort ports (ptrsSplit 1 (0 * 2 ^ 1 + lsb)).1 = ports[0]?) ∧
+    (∀ (ports : List Nat) (msb : Nat),
+       ptrsPort ports (ptrsSplit 1 (msb * 2 ^ 1 + 0)).2 = ports[0]?) ∧
+    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
+       ptrsPort ports (ptrsSplit 1 (1 * 2 ^ 1 + lsb)).1 = ports[1]?) ∧
+    (∀ (ports : List Nat) (msb : Nat),
+       ptrsPort ports (ptrsSplit 1 (msb * 2 ^ 1 + 1)).2 = ports[1]?) :=
+  ⟨fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
+   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
+   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
+   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl⟩
 
 /-- Table 7.3.1.1.2-25B, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1271" "REQ-38212-7.3.1.1.2-1272" "REQ-38212-7.3.1.1.2-1273" "REQ-38212-7.3.1.1.2-1274"]
 theorem table25B_rows_0 :
-    ([ptrsPort [1, 2, 3, 4] 0 == some 1,
-     ptrsPort [1, 2, 3, 4] 1 == some 2,
-     ptrsPort [1, 2, 3, 4] 2 == some 3,
-     ptrsPort [1, 2, 3, 4] 3 == some 4] : List Bool).all id = true := by
-  decide +kernel
+    (∀ ports : List Nat, ptrsPort ports 0 = ports[0]?) ∧
+    (∀ ports : List Nat, ptrsPort ports 1 = ports[1]?) ∧
+    (∀ ports : List Nat, ptrsPort ports 2 = ports[2]?) ∧
+    (∀ ports : List Nat, ptrsPort ports 3 = ports[3]?) :=
+  ⟨fun _ => rfl,
+   fun _ => rfl,
+   fun _ => rfl,
+   fun _ => rfl⟩
 
 /-- Table 7.3.1.1.2-26, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1277" "REQ-38212-7.3.1.1.2-1278"]
 theorem table26_rows_0 :
-    ([ptrsPort [1, 2, 3, 4] (ptrsSplit 1 0).1 == some 1,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 0).2 == some 1,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 3).1 == some 2,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 3).2 == some 2] : List Bool).all id = true := by
-  decide +kernel
+    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
+       ptrsPort ports (ptrsSplit 1 (0 * 2 ^ 1 + lsb)).1 = ports[0]?) ∧
+    (∀ (ports : List Nat) (msb : Nat),
+       ptrsPort ports (ptrsSplit 1 (msb * 2 ^ 1 + 0)).2 = ports[0]?) ∧
+    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
+       ptrsPort ports (ptrsSplit 1 (1 * 2 ^ 1 + lsb)).1 = ports[1]?) ∧
+    (∀ (ports : List Nat) (msb : Nat),
+       ptrsPort ports (ptrsSplit 1 (msb * 2 ^ 1 + 1)).2 = ports[1]?) :=
+  ⟨fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
+   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
+   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
+   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl⟩
 
 /-- Table 7.3.1.1.2-26A, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1281" "REQ-38212-7.3.1.1.2-1282" "REQ-38212-7.3.1.1.2-1283" "REQ-38212-7.3.1.1.2-1284"]
 theorem table26A_rows_0 :
-    ([ptrsPort [1, 2, 3, 4] (ptrsSplit 2 0).1 == some 1,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 2 0).2 == some 1,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 2 5).1 == some 2,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 2 5).2 == some 2,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 2 10).1 == some 3,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 2 10).2 == some 3,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 2 15).1 == some 4,
-     ptrsPort [1, 2, 3, 4] (ptrsSplit 2 15).2 == some 4] : List Bool).all id = true := by
-  decide +kernel
+    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
+       ptrsPort ports (ptrsSplit 2 (0 * 2 ^ 2 + lsb)).1 = ports[0]?) ∧
+    (∀ (ports : List Nat) (msb : Nat),
+       ptrsPort ports (ptrsSplit 2 (msb * 2 ^ 2 + 0)).2 = ports[0]?) ∧
+    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
+       ptrsPort ports (ptrsSplit 2 (1 * 2 ^ 2 + lsb)).1 = ports[1]?) ∧
+    (∀ (ports : List Nat) (msb : Nat),
+       ptrsPort ports (ptrsSplit 2 (msb * 2 ^ 2 + 1)).2 = ports[1]?) ∧
+    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
+       ptrsPort ports (ptrsSplit 2 (2 * 2 ^ 2 + lsb)).1 = ports[2]?) ∧
+    (∀ (ports : List Nat) (msb : Nat),
+       ptrsPort ports (ptrsSplit 2 (msb * 2 ^ 2 + 2)).2 = ports[2]?) ∧
+    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
+       ptrsPort ports (ptrsSplit 2 (3 * 2 ^ 2 + lsb)).1 = ports[3]?) ∧
+    (∀ (ports : List Nat) (msb : Nat),
+       ptrsPort ports (ptrsSplit 2 (msb * 2 ^ 2 + 3)).2 = ports[3]?) :=
+  ⟨fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
+   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
+   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
+   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
+   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
+   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
+   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
+   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl⟩
 
 /-- Table 7.3.1.1.2-33, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-2433" "REQ-38212-7.3.1.1.2-2434"]
 theorem table33_rows_0 :
-    ([minSchedulingOffset [5, 9] 0 == 5,
-     minSchedulingOffset [5, 9] 0 == 5,
-     minSchedulingOffset [5, 9] 1 == 9 && minSchedulingOffset [5] 1 == 0,
-     minSchedulingOffset [5, 9] 1 == 9 && minSchedulingOffset [5] 1 == 0] : List Bool).all id = true := by
-  decide +kernel
+    (∀ (first : Nat) (rest : List Nat), minSchedulingOffset (first :: rest) 0 = first) ∧
+    (∀ (first : Nat) (rest : List Nat), minSchedulingOffset (first :: rest) 0 = first) ∧
+    (∀ (first second : Nat) (rest : List Nat),
+       minSchedulingOffset (first :: second :: rest) 1 = second ∧
+         minSchedulingOffset [first] 1 = 0) ∧
+    (∀ (first second : Nat) (rest : List Nat),
+       minSchedulingOffset (first :: second :: rest) 1 = second ∧
+         minSchedulingOffset [first] 1 = 0) :=
+  ⟨fun _ _ => rfl,
+   fun _ _ => rfl,
+   fun _ _ _ => ⟨rfl, rfl⟩,
+   fun _ _ _ => ⟨rfl, rfl⟩⟩
 
 /-- Table 7.3.1.1.2-34, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-2437" "REQ-38212-7.3.1.1.2-2438"]

@@ -209,7 +209,6 @@ def f8 (key : List UInt8) (count bearer dir : UInt32) (bitLen : Nat) (msg : List
 
 /-- 128-NEA1 (TS 33.501 D.2.1.4): identical to 128-EEA1, that is `f8` with
 `COUNT`, `BEARER`, `DIRECTION` and `LENGTH` as input parameters. -/
-@[req "REQ-33501-D.2.1.1-001" "REQ-33501-D.2.1.1-002" "REQ-33501-D.2.1.1-003"]
 def nea1 (key : List UInt8) (count bearer dir : UInt32) (bitLen : Nat) (msg : List UInt8) :
     List UInt8 :=
   f8 key count bearer dir bitLen msg
@@ -262,7 +261,6 @@ def f9 (key : List UInt8) (count fresh dir : UInt32) (bitLen : Nat) (msg : List 
 
 /-- 128-NIA1 (TS 33.501 D.3.1.4): identical to 128-EIA1, that is `f9` with
 `FRESH = BEARER << 27`. The result is the 32-bit MAC-I / NAS-MAC. -/
-@[req "REQ-33501-D.3.1.1-001"]
 def nia1 (key : List UInt8) (count bearer dir : UInt32) (bitLen : Nat) (msg : List UInt8) :
     List UInt8 :=
   f9 key count ((bearer &&& 0x1F) <<< 27) dir bitLen msg
@@ -359,6 +357,7 @@ theorem f8_involutive (key : List UInt8) (count bearer dir : UInt32) (bitLen : N
       · simp only [hi, ↓reduceIte]
         exact u8_xor_cancel _ _
 
+@[req "REQ-33501-D.2.1.1-002"]
 theorem nea1_involutive (key : List UInt8) (count bearer dir : UInt32) (bitLen : Nat)
     (msg : List UInt8) (h : msg.length = (bitLen + 7) / 8) (hm : maskTail bitLen msg = msg) :
     nea1 key count bearer dir bitLen (nea1 key count bearer dir bitLen msg) = msg :=

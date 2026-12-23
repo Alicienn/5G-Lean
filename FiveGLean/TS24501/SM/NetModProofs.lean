@@ -23,7 +23,6 @@ open FiveGLean.Core FiveGLean.TS24501.SM FiveGLean.TS24501.SM.ModRel FiveGLean.T
 
 /-! ## The command -/
 
-@[req "REQ-24501-6.3.2.2-035" "REQ-24501-6.3.2.2-048"]
 theorem buildCommand_pti (f : CmdFacts) : (buildCommand f).pti = commandPti f.trigger := rfl
 
 @[req "REQ-24501-6.3.2.2-035"]
@@ -33,7 +32,6 @@ theorem commandPti_ue (p : Pti) : commandPti (.ueRequested p) = p := rfl
 theorem commandPti_network : commandPti .network = 0 := rfl
 
 /-- The cause #39 is only sent for an SSC mode 3 PDU session. -/
-@[req "REQ-24501-6.3.2.2-049" "REQ-24501-6.3.2.2-050" "REQ-24501-6.3.2.2-051"]
 theorem buildCommand_cause39 (f : CmdFacts) (h : (buildCommand f).cause = some Cause.reactivationRequested) :
     f.ssc = .mode3 := by
   simp only [buildCommand, reactivation] at h
@@ -42,7 +40,6 @@ theorem buildCommand_cause39 (f : CmdFacts) (h : (buildCommand f).cause = some C
   · simp [hs] at h
 
 /-- The RQ timer is only included when the SMF considers reflective QoS supported. -/
-@[req "REQ-24501-6.3.2.2-023"]
 theorem buildCommand_rqTimer (f : CmdFacts) (v : Nat) (h : (buildCommand f).rqTimer = some v) :
     (considerCaps f.trigger f.sessCaps f.ueCaps).rqos = true := by
   simp only [buildCommand] at h
@@ -51,7 +48,6 @@ theorem buildCommand_rqTimer (f : CmdFacts) (v : Nat) (h : (buildCommand f).rqTi
   · simp [hr] at h
 
 /-- The Port management information container is only sent when the UE set the TPMIC bit. -/
-@[req "REQ-24501-6.3.2.2-024"]
 theorem buildCommand_port (f : CmdFacts) (h : (buildCommand f).portContainer = true) :
     f.ueTpmic = true ∧ f.portNeeded = true := by
   simp only [buildCommand, Bool.and_eq_true] at h
@@ -74,7 +70,6 @@ theorem filtersWithinMax_iff (u m : Nat) : filtersWithinMax u m = true ↔ u ≤
   simp [filtersWithinMax]
 
 /-- The maximum is 16 when the UE did not give one, in the S1 mode to N1 mode situation. -/
-@[req "REQ-24501-6.3.2.2-025"]
 theorem maxFilters_default (known : Option Nat) : maxFilters true false none known = 16 := rfl
 
 /-- An EAS rediscovery indication only contains ranges the UE supports. -/
@@ -125,7 +120,6 @@ theorem reject_stops (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt) (c : N
   simp [Smf.handle, Smf.abortProc, h]
 
 /-- The retransmission counter never exceeds four. -/
-@[req "REQ-24501-6.3.2.5-002"]
 theorem retx_le (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt) (e : TEvent SmfIn SmfTimer)
     (h : st.retx ≤ maxRetransmissions) : (Smf.handle cfg ctx st e).1.retx ≤ maxRetransmissions := by
   have hm : maxRetransmissions = 4 := rfl
@@ -166,7 +160,6 @@ theorem collision_release (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt)
 
 /-- A PDU SESSION MODIFICATION REQUEST of the UE for the same PDU session does not change the
 state: the SMF proceeds with its own procedure. -/
-@[req "REQ-24501-6.3.2.5-007"]
 theorem collision_modRequest (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt) (u : Bool)
     (hs : st.state = .pduSessionModificationPending) :
     let r := Smf.handle cfg ctx st (.input (.modRequest true u))
@@ -198,7 +191,6 @@ theorem stopFor_idem (c : Ctx) (k : BoKind) (t : Table) :
 
 /-- The back-off timer T3584 of the session is stopped, and T3396 when a DNN was provided
 (NOTE 1 and NOTE 2 of clause 6.3.2.3: both timers are stopped together). -/
-@[req "REQ-24501-6.3.2.3-004" "REQ-24501-6.3.2.3-001"]
 theorem stopBackoffs_both (c : Ctx) (t : Table) (hd : c.key.dnn.isSome = true) :
     (∀ e ∈ stopBackoffs c t, e.hits c .t3584 = false) ∧
     (∀ e ∈ stopBackoffs c t, e.hits c .t3396 = false) := by
@@ -214,7 +206,6 @@ theorem stopBackoffs_both (c : Ctx) (t : Table) (hd : c.key.dnn.isSome = true) :
     exact stopFor_removes c .t3396 t e h3
 
 /-- An emergency PDU session without DNN does not stop the timer T3396 associated with no DNN. -/
-@[req "REQ-24501-6.3.2.3-003"]
 theorem stopBackoffs_emergency_no_dnn (c : Ctx) (t : Table) (hd : c.key.dnn = none)
     (he : c.key.emergency = true) :
     ∀ e ∈ t, e.kind = .t3396 → e ∈ stopBackoffs c t := by
@@ -229,7 +220,7 @@ theorem stopBackoffs_emergency_no_dnn (c : Ctx) (t : Table) (hd : c.key.dnn = no
   · simp [stopFor, h84, h85, hm]
   · simp [stopFor, h84, hm]
 
-@[req "REQ-24501-6.3.2.3-075" "REQ-24501-6.3.2.3-072"]
+@[req "REQ-24501-6.3.2.3-072"]
 theorem alwaysOn_required (s : AlwaysOnSt) (b : Bool) :
     (alwaysOnAfter s b (some .required)).2 = true := rfl
 
@@ -288,7 +279,6 @@ theorem t3587_restart_pos (t1 t r : Nat) (h : t3587AfterPowerOff t1 t = some r) 
   · simp [hh] at h
 
 /-- A join accepted by the SMF is passed to the lower layers. -/
-@[req "REQ-24501-6.3.2.3-081"]
 theorem applyMbs_join_lower (s : MbsSt) (i : MbsInfo) (h : i.decision = .joinAccepted) :
     MbsOut.tmgiToLower i.tmgi ∈ (applyMbs s i).2 := by
   simp [applyMbs, h]
@@ -300,7 +290,6 @@ theorem applyMbs_remove_lower (s : MbsSt) (i : MbsInfo) (h : i.decision = .remov
   simp [applyMbs, h]
 
 /-- A deactivated back-off prevents any new attempt for the TMGI. -/
-@[req "REQ-24501-6.3.2.3-087"]
 theorem mayJoin_blocked (s : MbsSt) (t : Nat) (a : Bool) (h : (t, T3587.deactivated) ∈ s.backoffs) :
     mayJoin s t a = false := by
   simp only [mayJoin, Bool.and_eq_false_iff, Bool.not_eq_false']
@@ -324,7 +313,6 @@ theorem contextVerdict_cause (f : EpsFacts) (c : Nat) (h : contextVerdict f = .d
         Cause.semanticPacketFilter, Cause.syntacticalPacketFilter]
     · cases h
 
-@[req "REQ-24501-6.3.2.3-044"]
 theorem combinedCause_mem (cs : List Nat) (c : Nat) (h : combinedCause cs = some c) :
     c ∈ Cause.deletionCauses := by
   unfold combinedCause at h
@@ -333,7 +321,6 @@ theorem combinedCause_mem (cs : List Nat) (c : Nat) (h : combinedCause cs = some
   simpa using this.2
 
 /-- The update of the association discards the associations of a deleted mapped EPS bearer context. -/
-@[req "REQ-24501-6.3.2.3-042"]
 theorem updateAssoc_deleted (a : Assoc) (n : List (Nat × Nat)) (d : List Nat) :
     ∀ p ∈ updateAssoc a n d, p.2 ∉ d := by
   intro p hp
@@ -357,7 +344,10 @@ theorem epsDeletions_causes (cs : List (Nat × EpsFacts)) :
 theorem ruleReaction_reject (cur : List QosRule) (o : Bool) (r : QosRule) (e : QErr) (c : Nat)
     (h : ruleReaction cur o r e = some (.reject c)) : c = 83 ∨ c = 84 ∨ c = 44 ∨ c = 45 := by
   cases e <;> simp only [ruleReaction] at h <;> (try split_ifs at h) <;>
-    first | (cases h; simp) | (cases h)
+    first
+      | (cases h; simp)
+      | (cases h)
+      | (obtain ⟨_, _, hm⟩ := Option.map_eq_some_iff.1 h; cases hm)
 
 theorem flowReaction_reject (q : Option Nat) (o : Bool) (d : QosFlowDescription) (e : QErr) (c : Nat)
     (h : flowReaction q o d e = some (.reject c)) : c = 83 ∨ c = 84 := by
@@ -365,7 +355,6 @@ theorem flowReaction_reject (q : Option Nat) (o : Bool) (d : QosFlowDescription)
     first | (cases h; simp) | (cases h)
 
 /-- A command for a PDU session in state PDU SESSION INACTIVE only gets a 5GSM STATUS with #43. -/
-@[req "REQ-24501-6.3.2.6-001"]
 theorem ueHandle_inactive (i : UeIn) (h : i.state = .pduSessionInactive) :
     ueHandle i = { state := .pduSessionInactive, outs := [.status 43] } := by
   simp [ueHandle, h, Cause.invalidPsi]
@@ -418,7 +407,6 @@ theorem ueActive_complete_exclusive (i : UeIn) (p : Bool)
 
 /-- A rejection only has the causes of the clause when the checks only produce them: #26 for the
 resources, and the causes of the QoS checks. -/
-@[req "REQ-24501-6.3.2.4-004"]
 theorem ueActive_reject_cause (i : UeIn)
     (hq : ∀ c, i.qos = .reject c → c = 83 ∨ c = 84 ∨ c = 44 ∨ c = 45)
     (c : Nat) (d : Bool) (h : UeOut.commandReject c d ∈ (ueActive i).outs) :

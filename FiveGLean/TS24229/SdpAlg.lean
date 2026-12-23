@@ -43,7 +43,6 @@ theorem AlgMedia.strip_has (m : AlgMedia) (names : List String) (n : String)
 /-! ## ECN (clauses 6.7.1.1 and 6.7.2.3) -/
 
 /-- Multimedia priority service never negotiates ECN. -/
-@[req "REQ-24229-6.7.1.1-001" "REQ-24229-6.7.2.3.1-001" "REQ-24229-6.7.2.3.1-002"]
 def priorityEcn (priority : Bool) (m : AlgMedia) : AlgMedia :=
   if priority then m.strip ["ecn-capable-rtp"] else m
 
@@ -56,7 +55,6 @@ structure EcnConfig where
   deriving DecidableEq, Repr
 
 /-- Drop the "ice" initialisation method; nothing remains if it was the only one. -/
-@[req "REQ-24229-6.7.2.3.2-001"]
 def forwardedEcnMethods (methods : List String) : Option (List String) :=
   let rest := methods.filter (· != "ice")
   if rest.isEmpty then none else some rest
@@ -79,7 +77,7 @@ inductive EcnAction where
 
 /-- Forward when the AGW and the network carry ECN and no transcoding happens; otherwise
 remove the attributes and, when the AGW can be an endpoint, answer with one of its methods. -/
-@[req "REQ-24229-6.7.2.3.2-002" "REQ-24229-6.7.2.3.2-003" "REQ-24229-6.7.2.3.2-004"]
+@[req "REQ-24229-6.7.2.3.2-003"]
 def ecnOnOffer (c : EcnConfig) (supported methods : List String) : EcnAction :=
   if c.agwForwards && c.networkHandles && !c.transcodes then
     .forward (forwardedEcnMethods methods)
@@ -89,11 +87,10 @@ def ecnOnOffer (c : EcnConfig) (supported methods : List String) : EcnAction :=
 
 /-- Without ECN in the offer the IMS-ALG may insert it; the answer then does not reach the
 offerer with the attribute and the AGW is the ECN endpoint. -/
-@[req "REQ-24229-6.7.2.3.3-001" "REQ-24229-6.7.2.3.3-002"]
+@[req "REQ-24229-6.7.2.3.3-001"]
 def insertsEcn (agwEndpoint succeedingSupports policy : Bool) : Bool :=
   agwEndpoint && succeedingSupports && policy
 
-@[req "REQ-24229-6.7.2.3.3-002"]
 def relayedAnswer (inserted : Bool) (answer : AlgMedia) : AlgMedia :=
   if inserted then answer.strip ["ecn-capable-rtp"] else answer
 
@@ -114,8 +111,7 @@ structure IceSides where
   towardsAnswerer : Bool := false
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-6.7.1.2.1-004" "REQ-24229-6.7.1.2.1-005" "REQ-24229-6.7.2.7.1-003"
-  "REQ-24229-6.7.2.7.1-004"]
+@[req "REQ-24229-6.7.1.2.1-005" "REQ-24229-6.7.2.7.1-004"]
 def iceSides (configured offererSupports answererSupports : IceSides → Bool)
     (s : IceSides) : Bool := configured s && offererSupports s && answererSupports s
 
@@ -126,7 +122,6 @@ inductive CandidateType where
   | relay
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-6.7.1.2.1-006" "REQ-24229-6.7.2.7.1-005"]
 def generatedCandidateType : CandidateType := .host
 
 inductive IceRole where
@@ -161,15 +156,13 @@ abbrev Stream := Nat × Bool
 
 /-- On a received offer the candidates of each UDP stream go to the gateway, which reserves
 media and STUN resources; TCP candidate attributes are ignored. -/
-@[req "REQ-24229-6.7.1.2.2.2-001" "REQ-24229-6.7.2.7.2.2-001" "REQ-24229-6.7.2.7.2.2-002"
-  "REQ-24229-6.7.2.7.2.2-003"]
+@[req "REQ-24229-6.7.1.2.2.2-001" "REQ-24229-6.7.2.7.2.2-001" "REQ-24229-6.7.2.7.2.2-003"
+  "REQ-24229-6.7.1.2.4.2-002"]
 def onOfferCandidates (streams : List Stream) : List AgwRequest :=
   (streams.filter (!·.2)).flatMap fun s => [.sendCandidates s.1 false, .reserve s.1]
 
 /-- Before sending an offer the ALG may reserve a host candidate for every UDP stream (and
 TCP host candidates for them). -/
-@[req "REQ-24229-6.7.1.2.2.3-001" "REQ-24229-6.7.2.7.2.3-001" "REQ-24229-6.7.2.7.2.3-002"
-  "REQ-24229-6.7.2.7.2.3-003"]
 def onOfferSent (iceUsed : Bool) (streams : List Stream) : List AgwRequest :=
   if iceUsed then (streams.filter (!·.2)).map (.reserve ·.1) else []
 
@@ -181,12 +174,12 @@ def onAnswerCandidates (streams : List Stream) : List AgwRequest :=
 
 /-- On a sent answer the candidate matches the c and m lines, and selection runs towards the
 offerer. -/
-@[req "REQ-24229-6.7.1.2.2.5-001" "REQ-24229-6.7.2.7.2.5-001" "REQ-24229-6.7.2.7.2.5-002"
-  "REQ-24229-6.7.2.7.2.5-003"]
+@[req "REQ-24229-6.7.2.7.2.5-003" "REQ-24229-6.7.2.7.2.5-004"]
 def onAnswerSent (streams : List Stream) : List AgwRequest :=
   (streams.filter (!·.2)).flatMap fun s =>
     [.reserve s.1, .selectCandidates s.1, .reportSelectedPair s.1]
 
+@[req "REQ-24229-6.7.2.7.4.2-001" "REQ-24229-6.7.2.7.4.2-002"]
 theorem tcp_never_sent (streams : List Stream) (s : Nat) :
     AgwRequest.sendCandidates s true ∉ onOfferCandidates streams ∧
     AgwRequest.sendCandidates s true ∉ onAnswerCandidates streams := by
@@ -199,7 +192,6 @@ offer. -/
 def needsNewOffer (role : IceRole) (selected signalled : String × Nat) : Bool :=
   role == .controlling && selected != signalled
 
-@[req "REQ-24229-6.7.2.7.2.5-004"]
 theorem no_new_offer_same_pair (r : IceRole) (p : String × Nat) : needsNewOffer r p p = false := by
   simp [needsNewOffer]
 
@@ -210,8 +202,7 @@ inductive SetupContext where
   | answer
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-6.7.1.2.4.1-001" "REQ-24229-6.7.1.2.4.2-001" "REQ-24229-6.7.1.2.4.2-002"
-  "REQ-24229-6.7.2.7.4.1-001"]
+@[req "REQ-24229-6.7.1.2.4.1-001" "REQ-24229-6.7.1.2.4.2-001" "REQ-24229-6.7.2.7.4.1-001"]
 def stripTcpIce (m : AlgMedia) : AlgMedia := m.strip ["candidate"]
 
 @[req "REQ-24229-6.7.1.2.4.3-001" "REQ-24229-6.7.1.2.4.3-002" "REQ-24229-6.7.1.2.4.5-001"
@@ -219,13 +210,18 @@ def stripTcpIce (m : AlgMedia) : AlgMedia := m.strip ["candidate"]
 def tcpMedia (c : SetupContext) (m : AlgMedia) : AlgMedia :=
   ((stripTcpIce m).strip ["setup"]).add "setup" (if c = .offer then "actpass" else "passive")
 
-@[req "REQ-24229-6.7.2.7.4.2-001" "REQ-24229-6.7.2.7.4.2-002" "REQ-24229-6.7.2.7.4.3-001"
-  "REQ-24229-6.7.2.7.4.3-002"]
+@[req "REQ-24229-6.7.2.7.4.3-001"]
 theorem tcpMedia_offer (m : AlgMedia) :
     ("setup", "actpass") ∈ (tcpMedia .offer m).attrs := by
   simp [tcpMedia, AlgMedia.add]
 
-@[req "REQ-24229-6.7.2.7.4.5-001" "REQ-24229-6.7.2.7.4.5-002"]
+/-- The offer towards TCP has no candidate attributes. -/
+@[req "REQ-24229-6.7.2.7.4.3-002"]
+theorem tcpMedia_offer_no_candidate (m : AlgMedia) :
+    (stripTcpIce m).has "candidate" = false :=
+  AlgMedia.strip_has m _ _ (by simp)
+
+@[req "REQ-24229-6.7.2.7.4.5-001"]
 theorem tcpMedia_answer (m : AlgMedia) :
     ("setup", "passive") ∈ (tcpMedia .answer m).attrs ∧
     (stripTcpIce m).has "candidate" = false := by
@@ -233,14 +229,12 @@ theorem tcpMedia_answer (m : AlgMedia) :
   exact AlgMedia.strip_has m _ _ (by simp)
 
 /-- The application gateway function handles ICE as the IBCF does. -/
-@[req "REQ-24229-6.7.3.2-001"]
 def agfRelayed : Bool → AlgMedia → AlgMedia := relayed
 
 /-! ## General IMS-ALG behaviour, OMR and address conversion (clauses 6.7.2.1, 6.7.2.4-6) -/
 
 /-- The new description carries the gateway address and port and the modified media; the
 answer is modified by the same policy as the offer. -/
-@[req "REQ-24229-6.7.2.1-001" "REQ-24229-6.7.2.1-002"]
 def algDescription (policy : AlgMedia → AlgMedia) (gatewayPort : Nat) (m : AlgMedia) :
     AlgMedia :=
   { policy m with port := if m.port == 0 then 0 else gatewayPort }
@@ -251,7 +245,7 @@ theorem algDescription_rejected (p : AlgMedia → AlgMedia) (g : Nat) (m : AlgMe
   simp [algDescription, h]
 
 /-- Every SDP answer of every provisional response of a forked request is processed. -/
-@[req "REQ-24229-6.7.2.1-003" "REQ-24229-6.7.2.1-004"]
+@[req "REQ-24229-6.7.2.1-004"]
 def processAnswers (f : AlgMedia → AlgMedia) (answers : List AlgMedia) : List AlgMedia :=
   answers.map f
 
@@ -282,15 +276,14 @@ def altcAttributes (ipv6First : Bool) (v4 v6 : String) : List (String × String)
 
 /-- An IPv6 only offer refused with 488 and warning 301 is acknowledged, and the IBCF may
 retry with an IPv4 address only. -/
-@[req "REQ-24229-6.7.1.4.1-004" "REQ-24229-6.7.1.4.1-005"]
+@[req "REQ-24229-6.7.1.4.1-005"]
 def retryIpv4 (status warning : Nat) (offerIpv6Only interworking : Bool) : Bool :=
   status == 488 && warning == 301 && offerIpv6Only && interworking
 
 /-! ## Transcoding (clauses 6.7.1.3 and 6.7.2.8) -/
 
 /-- Codecs added to a forwarded offer: chosen by local policy and supported by the gateway. -/
-@[req "REQ-24229-6.7.1.3-001" "REQ-24229-6.7.1.3-002" "REQ-24229-6.7.2.8-004"
-  "REQ-24229-6.7.2.8-005"]
+@[req "REQ-24229-6.7.1.3-001" "REQ-24229-6.7.2.8-004"]
 def addedCodecs (policy : Nat → Bool) (offered candidates : List Nat) : List Nat :=
   offered ++ candidates.filter fun c => policy c && !offered.contains c
 
@@ -304,15 +297,14 @@ structure TranscodingResult where
 /-- If an originally offered codec is answered there is no transcoding; otherwise the answer
 towards the offerer carries an original codec on a non-zero port. Added codecs are removed
 in both cases. -/
-@[req "REQ-24229-6.7.1.3-003" "REQ-24229-6.7.1.3-004" "REQ-24229-6.7.1.3-005"
-  "REQ-24229-6.7.1.3-006"]
+@[req "REQ-24229-6.7.1.3-003" "REQ-24229-6.7.1.3-004" "REQ-24229-6.7.1.3-006"
+  "REQ-24229-6.7.2.8-006"]
 def onTranscodingAnswer (original answered : List Nat) (port : Nat) : TranscodingResult :=
   match answered.filter original.contains with
   | [] => { transcode := true, answer := original.take 1, port := if port == 0 then 1 else port }
   | kept => { transcode := false, answer := kept, port := port }
 
-@[req "REQ-24229-6.7.1.3-007" "REQ-24229-6.7.2.8-006" "REQ-24229-6.7.2.8-007"
-  "REQ-24229-6.7.2.8-008"]
+@[req "REQ-24229-6.7.1.3-007" "REQ-24229-6.7.2.8-007"]
 theorem transcoding_only_original (o a : List Nat) (p : Nat) :
     ∀ c ∈ (onTranscodingAnswer o a p).answer, c ∈ o := by
   intro c hc
@@ -327,13 +319,13 @@ theorem transcoding_only_original (o a : List Nat) (p : Nat) :
     simpa using (List.mem_filter.mp hm).2
 
 /-- Transcoding is offered only when the ALG and its gateway support it. -/
-@[req "REQ-24229-6.7.2.8-001" "REQ-24229-6.7.2.8-002" "REQ-24229-6.7.2.8-003"]
+@[req "REQ-24229-6.7.2.8-002"]
 def offersTranscoding (algSupports gatewaySupports policy : Bool) : Bool :=
   algSupports && gatewaySupports && policy
 
 /-- An ATCF avoids transcoding before the access transfer and keeps the codec of the remote
 leg during it. -/
-@[req "REQ-24229-6.7.2.8-009" "REQ-24229-6.7.2.8-010"]
+@[req "REQ-24229-6.7.2.8-010"]
 def atcfCodec (configured : Option Nat) (mscOffer : List Nat) : Option Nat :=
   match configured.filter mscOffer.contains with
   | some c => some c
@@ -347,14 +339,11 @@ def webRtcPassthrough : List String :=
 
 /-- The contact address is replaced by the gateway one, inside "tra-contact" too; the other
 "tra-" attributes pass unchanged. -/
-@[req "REQ-24229-6.7.1.5-001" "REQ-24229-6.7.1.5-002" "REQ-24229-6.7.1.5-003"
-  "REQ-24229-6.7.1.5-004"]
 def webRtcRewrite (gateway : String) (attrs : List (String × String)) :
     List (String × String) :=
   attrs.map fun a => if a.1 == "tra-contact" then (a.1, gateway) else a
 
-@[req "REQ-24229-6.7.1.5-005" "REQ-24229-6.7.1.5-006" "REQ-24229-6.7.1.5-007"
-  "REQ-24229-6.7.1.5-008"]
+@[req "REQ-24229-6.7.1.5-005" "REQ-24229-6.7.1.5-008"]
 theorem webRtcRewrite_passes (g : String) (attrs : List (String × String))
     (a : String × String) (ha : a ∈ attrs) (h : a.1 ≠ "tra-contact") :
     a ∈ webRtcRewrite g attrs := by

@@ -22,8 +22,7 @@ structure DigitFunctionRole where
   nodeChosenByOperator : Bool := true
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-N.2.1-001" "REQ-24229-N.2.1-002"
-  "REQ-24229-N.2.1-003"]
+@[req "REQ-24229-N.2.1-002"]
 def digitFunctionRole : DigitFunctionRole := {}
 
 /-- Whether a number suffices to route. -/
@@ -42,8 +41,7 @@ inductive InviteReaction where
 
 /-- Collection needs an SDP offer and support of reliable responses; without it a request
 with too few digits is answered 404. -/
-@[req "REQ-24229-N.2.2.1-001" "REQ-24229-N.2.2.1-002"
-  "REQ-24229-N.2.2.1-003" "REQ-24229-N.2.2.1-004"]
+@[req "REQ-24229-N.2.2.1-001" "REQ-24229-N.2.2.1-003" "REQ-24229-N.2.2.1-004"]
 def onDigitInvite (a : Analysis) (sdpOffer choosesToCollect reliable : Bool) : InviteReaction :=
   match a with
   | .enough => .forward
@@ -96,15 +94,14 @@ def onDigitInfo (s : DigitCollection) (digits : String) (enough dropAfterRinging
   else if s.routed && dropAfterRinging then (s, { okToSender := true, forwardInfo := false })
   else (s, { okToSender := false, forwardInfo := true })
 
-@[req "REQ-24229-N.2.2.2-005" "REQ-24229-N.2.2.2-006"]
+@[req "REQ-24229-N.2.2.2-005"]
 theorem enough_digits_forward (s : DigitCollection) (d : String) (p : Bool)
     (h : s.forwarded = false) :
     (onDigitInfo s d true p).2.forwardInvite = true ∧
     (onDigitInfo s d true p).1.timerRunning = false := by
   simp [onDigitInfo, h]
 
-@[req "REQ-24229-N.2.2.2-007" "REQ-24229-N.2.2.2-008"
-  "REQ-24229-N.2.2.2-009"]
+@[req "REQ-24229-N.2.2.2-007" "REQ-24229-N.2.2.2-009"]
 theorem keeps_digits_without_dialog (s : DigitCollection) (d : String) (e p : Bool)
     (h : s.forwarded = true) (h2 : s.earlyDialog = false) :
     (onDigitInfo s d e p).1.pending = s.pending ++ d := by
@@ -122,8 +119,7 @@ theorem early_dialog_forwards (s : DigitCollection) (d : String) (e p : Bool)
     (onDigitInfo s d e p).2.forwardInfo = true := by
   simp [onDigitInfo, h, h2, h3]
 
-@[req "REQ-24229-N.2.2.2-013" "REQ-24229-N.2.2.2-014"
-  "REQ-24229-N.2.2.2-015"]
+@[req "REQ-24229-N.2.2.2-013" "REQ-24229-N.2.2.2-015"]
 theorem routed_policy (s : DigitCollection) (d : String) (e : Bool) (h : s.forwarded = true)
     (h2 : s.earlyDialog = true) (h3 : s.routed = true) :
     (onDigitInfo s d e true).2.forwardInfo = false ∧
@@ -131,7 +127,7 @@ theorem routed_policy (s : DigitCollection) (d : String) (e : Bool) (h : s.forwa
   simp [onDigitInfo, h, h2, h3]
 
 /-- A 404 or 484 to the forwarded INVITE is absorbed and the timer restarted. -/
-@[req "REQ-24229-N.2.2.3-001" "REQ-24229-N.2.2.3-002"]
+@[req "REQ-24229-N.2.2.3-002"]
 def onIncompleteResponse (status : Nat) (s : DigitCollection) : DigitCollection × Bool :=
   if status = 404 || status = 484 then ({ s with timerRunning := true }, false) else (s, true)
 
@@ -141,7 +137,7 @@ theorem incomplete_not_forwarded (s : DigitCollection) :
 /-! ### Forwarding on both legs (annex N.2.3) -/
 
 /-- Only the absorbed responses and late INFO requests stay at the function. -/
-@[req "REQ-24229-N.2.3-001" "REQ-24229-N.2.3-002"]
+@[req "REQ-24229-N.2.3-001"]
 def forwardsMessage (absorbedResponse lateInfo : Bool) : Bool := !absorbedResponse && !lateInfo
 
 /-- The To tag given in the 183 is replaced by the destination's one, and the function's
@@ -152,17 +148,15 @@ structure LegRewrite where
   route : List String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-N.2.3-003" "REQ-24229-N.2.3-004"]
+@[req "REQ-24229-N.2.3-004"]
 def rewriteToTag (own destination tag : String) : String :=
   if tag == own then destination else tag
 
-@[req "REQ-24229-N.2.3-005" "REQ-24229-N.2.3-006"
-  "REQ-24229-N.2.3-007"]
+@[req "REQ-24229-N.2.3-007"]
 def rewriteRequestUri (functionUri destinationContact uri : String) : String :=
   if uri == functionUri then destinationContact else uri
 
-@[req "REQ-24229-N.2.3-008" "REQ-24229-N.2.3-009"
-  "REQ-24229-N.2.3-010"]
+@[req "REQ-24229-N.2.3-010"]
 def rewriteRoute (givenRoute destinationRoute route : List String) : List String :=
   if route = givenRoute then destinationRoute else route
 
@@ -173,19 +167,15 @@ theorem foreign_uri_kept (f d u : String) (h : u ≠ f) : rewriteRequestUri f d 
 
 /-- Where the conversion may sit, and when the end of address signalling is determined: the
 maximum numbering length, number analysis, or an inter digit timer with the minimum length. -/
-@[req "REQ-24229-N.3.1-001" "REQ-24229-N.3.1-002"
-  "REQ-24229-N.3.1-003"]
 def endOfAddressing (length maximum minimum : Nat) (analysisComplete timerExpired : Bool) :
     Bool :=
   length ≥ maximum || analysisComplete || (timerExpired && length ≥ minimum)
 
-@[req "REQ-24229-N.3.1-004"]
 theorem max_length_ends (m n : Nat) (a t : Bool) : endOfAddressing m m n a t = true := by
   simp [endOfAddressing]
 
 /-- A newer INVITE with the same Call-ID and From replaces the one being held when it has
 more digits; the other gets 484. -/
-@[req "REQ-24229-N.3.2-001"]
 def onRepeatedInvite (previousDigits newDigits : Nat) : String × Nat :=
   if previousDigits < newDigits then ("reject-previous", 484) else ("reject-new", 484)
 
@@ -194,7 +184,7 @@ theorem more_digits_replace (p n : Nat) (h : p < n) :
 
 /-- On expiry an incomplete number is answered 484, otherwise the INVITE goes on; afterwards
 the function acts as a proxy. -/
-@[req "REQ-24229-N.3.2-002" "REQ-24229-N.3.2-003"]
+@[req "REQ-24229-N.3.2-002"]
 def onInterDigitExpiry (incomplete : Bool) : String := if incomplete then "484" else "forward"
 
 /-- The in-dialog method. -/
@@ -203,12 +193,10 @@ def onInterDigitExpiry (incomplete : Bool) : String := if incomplete then "484" 
 def onEnBlocInvite (a : Analysis) (sdpOffer choosesToCollect reliable : Bool) : InviteReaction :=
   onDigitInvite a sdpOffer choosesToCollect reliable
 
-@[req "REQ-24229-N.3.3-004" "REQ-24229-N.3.3-005"
-  "REQ-24229-N.3.3-006" "REQ-24229-N.3.3-007"]
+@[req "REQ-24229-N.3.3-006"]
 def onEnBlocInfo (stored digits : String) (forwarded : Bool) : String × Bool :=
   if forwarded then (stored, false) else (stored ++ digits, true)
 
-@[req "REQ-24229-N.3.3-008" "REQ-24229-N.3.3-009"]
 def onEnBlocComplete (stored : String) (complete : Bool) : Option String :=
   if complete then some stored else none
 
@@ -217,8 +205,21 @@ def onEnBlocExpiry (incomplete : Bool) : String := onInterDigitExpiry incomplete
 
 /-- A late INFO is answered and not forwarded; everything else is forwarded with the To tag
 rewritten. -/
-@[req "REQ-24229-N.3.3-011" "REQ-24229-N.3.3-012"
-  "REQ-24229-N.3.3-013"]
 theorem late_info_absorbed (s d : String) : (onEnBlocInfo s d true).2 = false := rfl
+
+/-- After forwarding and without an early dialog, the INFO is answered and the digits kept. -/
+@[req "REQ-24229-N.2.2.2-008"]
+theorem onDigitInfo_pending (s : DigitCollection) (d : String) (e r : Bool)
+    (hf : s.forwarded = true) (he : s.earlyDialog = false) :
+    (onDigitInfo s d e r).2.okToSender = true ∧
+    (onDigitInfo s d e r).1.pending = s.pending ++ d := by
+  simp [onDigitInfo, hf, he]
+
+/-- After ringing, the function may answer the INFO and not forward it. -/
+@[req "REQ-24229-N.2.2.2-014"]
+theorem onDigitInfo_dropped (s : DigitCollection) (d : String) (e : Bool)
+    (hf : s.forwarded = true) (he : s.earlyDialog = true) (hr : s.routed = true) :
+    (onDigitInfo s d e true).2 = { okToSender := true, forwardInfo := false } := by
+  simp [onDigitInfo, hf, he, hr]
 
 end FiveGLean.TS24229

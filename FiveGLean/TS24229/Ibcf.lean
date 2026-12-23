@@ -23,7 +23,6 @@ inductive IbcfRole where
   | exit
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.10.1-001" "REQ-24229-5.10.1-002"]
 def ibcfRole (fromOtherNetwork : Bool) : IbcfRole := if fromOtherNetwork then .entry else .exit
 
 @[req "REQ-24229-5.10.1-003"]
@@ -34,7 +33,6 @@ def ibcfMustLog (policy : Bool) (m : Msg) : Bool :=
 def ibcfReject (policyRejects : Bool) : Option Nat := if policyRejects then some 403 else none
 
 /-- Between visited and home network the B2BUA keeps the dialog identifier. -/
-@[req "REQ-24229-5.10.1-005"]
 def preserveDialogId (_own : String × String) (received : String × String) : String × String :=
   received
 
@@ -50,7 +48,6 @@ def psapCallback (mark priority : Bool) (level : String) (m : Msg) : Msg :=
     else m1
 
 /-- One "iotl" is selected when several are received. -/
-@[req "REQ-24229-5.10.1-008"]
 def selectIotl (values : List String) : Option String := values.head?
 
 @[req "REQ-24229-5.10.1-009"]
@@ -62,7 +59,7 @@ def ibcfResponseSource (policy : Bool) (feParam : String) (m : Msg) : Msg :=
 /-! ## Registration (clauses 5.10.2.1 and 5.10.3.1) -/
 
 /-- Own URI on top of Path when hiding, screening, gateway or plane control apply. -/
-@[req "REQ-24229-5.10.2.1-001" "REQ-24229-5.10.2.1-002" "REQ-24229-5.10.2.1-003"]
+@[req "REQ-24229-5.10.2.1-003" "REQ-24229-5.10.4.1-003"]
 def ibcfAddPath (needed : Bool) (own : String) (m : Msg) : Msg :=
   if needed then { m with headers := hdr "Path" own :: m.headers } else m
 
@@ -70,7 +67,7 @@ def ibcfAddPath (needed : Bool) (own : String) (m : Msg) : Msg :=
 def nextTarget (tried : List String) (targets : List String) : Option String :=
   targets.find? fun t => !tried.contains t
 
-@[req "REQ-24229-5.10.2.1-004" "REQ-24229-5.10.2.1-005"]
+@[req "REQ-24229-5.10.2.1-005"]
 def forwardRegisterResult (tried targets : List String) : Option String × Option Nat :=
   match nextTarget tried targets with
   | some t => (some t, none)
@@ -82,10 +79,10 @@ theorem forwardRegisterResult_exhausted (t : List String) :
     simp [nextTarget]
   simp [forwardRegisterResult, this]
 
-@[req "REQ-24229-5.10.3.1-001" "REQ-24229-5.10.3.1-002"]
+@[req "REQ-24229-5.10.3.1-002"]
 def ibcfAdmitRegister (trusted : Bool) : Option Nat := if trusted then none else some 403
 
-@[req "REQ-24229-5.10.3.1-003" "REQ-24229-5.10.3.1-004"]
+@[req "REQ-24229-5.10.3.1-004"]
 def selectIcscf (colocated : Option String) (tried targets : List String) :
     Option String × Option Nat :=
   match colocated with
@@ -94,8 +91,7 @@ def selectIcscf (colocated : Option String) (tried targets : List String) :
 
 /-! ## Priority and transit (clauses 5.10.2.1A and 5.10.3.1A) -/
 
-@[req "REQ-24229-5.10.2.1A-001" "REQ-24229-5.10.2.1A-002" "REQ-24229-5.10.3.1A-001"
-  "REQ-24229-5.10.3.1A-002"]
+@[req "REQ-24229-5.10.2.1A-002" "REQ-24229-5.10.3.1A-002"]
 def ibcfPriority (supported : Bool) (previous latest : Option Nat) : Nat :=
   if supported then (latest.or previous).getD 0 else 0
 
@@ -129,7 +125,6 @@ def stripForExit (vectorPolicy : Bool) (m : Msg) : Msg :=
 
 /-- Exit point: 100 for INVITE, own Route removed, private network indication of a configured
 source removed, charging data stored and removed. -/
-@[req "REQ-24229-5.10.2.2-001" "REQ-24229-5.10.2.2-002"]
 def exitForward (own : String) (privateSource vectorPolicy : Bool) (m : Msg) : Msg :=
   let m := { m with headers := m.headers.eraseP fun h => h.name == "Route" && h.value == own }
   let m := if privateSource then m.remove "P-Private-Network-Indication" else m
@@ -147,8 +142,6 @@ theorem stripForExit_no_addresses (p : Bool) (m : Msg) :
   split <;> simpa using key
 
 /-- Session refresh by RFC 4028 clause 8 and no recursion on 3xx except 305. -/
-@[req "REQ-24229-5.10.2.2-003" "REQ-24229-5.10.2.2-004" "REQ-24229-5.10.3.2-011"
-  "REQ-24229-5.10.3.2-012"]
 def ibcfSessionRefresh (needed : Bool) : Option String :=
   if needed then some "RFC 4028 clause 8" else none
 
@@ -181,7 +174,7 @@ theorem entryAdmit_clean (m : Msg) (h : (entryAdmit false m).1 = none) :
 
 /-- Private network indication: removed unless allowed with the configured domain, inserted
 for a source configured to use private traffic. -/
-@[req "REQ-24229-5.10.3.2-004" "REQ-24229-5.10.3.2-005" "REQ-24229-5.10.3.2-006"]
+@[req "REQ-24229-5.10.3.2-005" "REQ-24229-5.10.3.2-006"]
 def privateIndication (allowed : Bool) (configured : Option String) (alwaysPrivate : Bool)
     (m : Msg) : Msg :=
   let ok := allowed && (m.header? "P-Private-Network-Indication").map (·.value) == configured
@@ -192,7 +185,7 @@ def privateIndication (allowed : Bool) (configured : Option String) (alwaysPriva
   | _, _ => m1
 
 /-- State saved for release by the gateway or plane control, and subscription state. -/
-@[req "REQ-24229-5.10.3.2-007" "REQ-24229-5.10.3.2-008"]
+@[req "REQ-24229-5.10.3.2-007"]
 def savedForRelease (needed : Bool) (m : Msg) : List Header :=
   if needed then
     m.headers.filter fun h => h.name == "Contact" || h.name == "CSeq" || h.name == "Record-Route"
@@ -239,8 +232,7 @@ def entryResponse (m : Msg) : List String × Msg :=
 
 /-- Contact and CSeq are saved for release when the gateway or plane control need it; a
 terminated NOTIFY lets the subscription state go. -/
-@[req "REQ-24229-5.10.2.3-001" "REQ-24229-5.10.3.3-001" "REQ-24229-5.10.3.3-002"
-  "REQ-24229-5.10.3.3-003"]
+@[req "REQ-24229-5.10.3.3-002" "REQ-24229-5.10.3.3-003"]
 def saveSubsequent (needed : Bool) (m : Msg) : List Header :=
   if needed then m.headers.filter fun h => h.name == "Contact" || h.name == "CSeq" else []
 
@@ -257,7 +249,6 @@ goes after both 2xx. -/
 def ibcfRelease (terminating originating : String) : List Msg :=
   [{ start := .request "BYE" terminating }, { start := .request "BYE" originating }]
 
-@[req "REQ-24229-5.10.3.4-002" "REQ-24229-5.10.3.4-003"]
 theorem ibcfRelease_both (t o : String) : (ibcfRelease t o).length = 2 := rfl
 
 @[req "REQ-24229-5.10.2.4-004" "REQ-24229-5.10.3.4-004"]
@@ -294,5 +285,11 @@ theorem forwardRegister_entry (targets : List String) (t : String) (rest : List 
 theorem restorationFailure_action (u r : String) :
     ∃ before : String, (restorationFailure u r).bodies.map (·.2) =
       [before ++ ";action=initial-registration"] := ⟨_, rfl⟩
+
+/-- A release sends a BYE to each side. -/
+@[req "REQ-24229-5.10.3.4-002" "REQ-24229-5.10.3.4-003"]
+theorem ibcfRelease_sides (terminating originating : String) :
+    (ibcfRelease terminating originating).map (·.start) =
+      [.request "BYE" terminating, .request "BYE" originating] := rfl
 
 end FiveGLean.TS24229

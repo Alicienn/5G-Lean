@@ -155,8 +155,10 @@ def phrMultiFieldsAssumed (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
 /-- Multiple Entry PHR two-panel `P_CMAX,f,c,k` and `MPE_k` fields under `twoPHRMode`
 (clause 5.4.6). -/
 @[req "REQ-38321-5.4.6-019" "REQ-38321-5.4.6-020"]
-def phrMultiFieldsTwoPhrMultipanel (mpeOn : Bool) : List PhrQuery :=
-  [.pcmaxK2] ++ (if mpeOn then [.mpeK2] else [])
+def phrMultiFieldsTwoPhrMultipanel (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  if c.twoPhrMode && c.anyMultipanel && x.multipanel && x.cellMacTwoPhr then
+    [.pcmaxK2] ++ (if x.cellMacMpe && x.fr2 then [.mpeK2] else [])
+  else []
 
 /-- Multiple Entry PHR per-TCI `P_CMAX,f,c` and MPE fields for a real PUSCH transmission
 (clause 5.4.6). -/
@@ -171,7 +173,9 @@ def phrMultiFieldsTci (x : PhrCellCtx) (mpeOn : Bool) : List PhrQuery :=
 /-- Multiple Entry PHR standard `P_CMAX,f,c` and FR2 MPE fields (clause 5.4.6). -/
 @[req "REQ-38321-5.4.6-025" "REQ-38321-5.4.6-026"]
 def phrMultiFieldsPcmaxMpe (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
-  [.pcmax] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpe] else [])
+  if x.hasUl c then
+    [.pcmax] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpe] else [])
+  else []
 
 /-- Multiple Entry PHR `MPE_i`, `Resource_i` and DPC fields (clause 5.4.6). -/
 @[req "REQ-38321-5.4.6-027" "REQ-38321-5.4.6-028" "REQ-38321-5.4.6-029"]
@@ -185,7 +189,7 @@ def phrMultiFields (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   let mpeOn := x.cellMacMpe && x.fr2
   if c.assumedPusch then phrMultiFieldsAssumed c x
   else if c.twoPhrMode && c.anyMultipanel && x.multipanel && x.cellMacTwoPhr then
-    phrMultiFieldsTwoPhrMultipanel mpeOn
+    phrMultiFieldsTwoPhrMultipanel c x
   else if (!c.twoPhrMode || (c.twoPhrMode && c.anyMtrpRepetition))
       && x.multipanel && x.cellMacTwoPhr then
     phrMultiFieldsTci x mpeOn
@@ -218,7 +222,9 @@ def phrSingleAssumed (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
 /-- Single Entry PHR two-panel `P_CMAX,f,c,k` and `MPE_k` fields (clause 5.4.6). -/
 @[req "REQ-38321-5.4.6-040" "REQ-38321-5.4.6-041"]
 def phrSingleTwoPhrFields (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
-  [.pcmaxK2] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpeK2] else [])
+  if c.twoPhrMode && x.multipanel then
+    [.pcmaxK2] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpeK2] else [])
+  else []
 
 /-- Single Entry PHR standard `P_CMAX,f,c` and FR2 MPE fields (clause 5.4.6). -/
 @[req "REQ-38321-5.4.6-042" "REQ-38321-5.4.6-043"]

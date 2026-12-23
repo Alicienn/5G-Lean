@@ -117,7 +117,7 @@ inductive AccessSource where
   deriving DecidableEq, Repr
 
 /-- The access type or class parameter of the network-provided header field. -/
-@[req "REQ-24229-5.2.1-013" "REQ-24229-5.2.1-014"]
+@[req "REQ-24229-5.2.1-014"]
 def accessClass : AccessSource → String
   | .none_ a => a
   | .nass a _ => a
@@ -153,7 +153,7 @@ def timeZoneParams (t : Option (String × String)) : List Param :=
 
 /-- The operator specific geographical identifier, when local policy asks for it and it can
 be deduced from the TWAN identifier, the WLAN location or the cell identity. -/
-@[req "REQ-24229-5.2.1-016" "REQ-24229-5.2.1-017" "REQ-24229-5.2.1-023"]
+@[req "REQ-24229-5.2.1-017" "REQ-24229-5.2.1-023"]
 def geoIdentifier (policy : Bool) (x : PcrfExtras) : List Param :=
   if policy then
     opt "operator-specific-GI" (x.twanCircuitGi.or (x.wlanGi.or x.cgiGi))
@@ -189,7 +189,7 @@ theorem networkAccessInfo_provided (src : AccessSource) (x : PcrfExtras) (g l u 
 
 /-- An emergency INVITE from a ProSe layer 3 UE-to-network relay: the EPC level identities are
 retrieved from the PCRF and an IMSI becomes "U2N-relay-ID". -/
-@[req "REQ-24229-5.2.1-011" "REQ-24229-5.2.1-012"]
+@[req "REQ-24229-5.2.1-012"]
 def relayAccessInfo (emergencyInvite : Bool) (accessType : String) (imsi : Option String)
     (base : Header) : Header :=
   if emergencyInvite && accessType == "3GPP-NR-ProSe-L3UNR" then
@@ -203,7 +203,7 @@ def noVisitedNetworkId : List String :=
   ["ACK", "BYE", "CANCEL", "NOTIFY", "PRACK", "INFO", "UPDATE"]
 
 /-- The string identifying the visited network. -/
-@[req "REQ-24229-5.2.1-025" "REQ-24229-5.2.1-026"]
+@[req "REQ-24229-5.2.1-025" "REQ-24229-5.2.1-044"]
 def visitedNetworkId (method : String) (roamingNoInterface : Bool)
     (homeString visitedString : String) : Option Header :=
   if noVisitedNetworkId.contains method then none
@@ -212,7 +212,7 @@ def visitedNetworkId (method : String) (roamingNoInterface : Bool)
 
 /-- With priority and MPS for Messaging enabled, a MESSAGE or a messaging session INVITE gets
 the stored Resource-Priority. -/
-@[req "REQ-24229-5.2.1-028" "REQ-24229-5.2.1-029"]
+@[req "REQ-24229-5.2.1-028" "REQ-24229-5.2.1-029" "REQ-24229-5.2.7.2-016"]
 def mpsMessagingPriority (prioritySupport enabled : Bool) (method : String) (msrp : Bool)
     (value : String) : Option Header :=
   if prioritySupport && enabled && (method == "MESSAGE" || (method == "INVITE" && msrp)) then
@@ -250,11 +250,9 @@ def userPolicy (localWins : Bool) (registration local_ : Option Bool) : Bool :=
 /-- Static mode: TLS sessions without the registration procedures are accepted, but used
 without a REGISTER only if the P-CSCF is configured for that UE; a REGISTER is processed
 normally. -/
-@[req "REQ-24229-5.2.1-040" "REQ-24229-5.2.1-041"]
 def mayUseStaticSession (configured registered : Bool) : Bool := configured || registered
 
 /-- A failure response may be marked with Response-Source, fe-id "p-cscf". -/
-@[req "REQ-24229-5.2.1-042"]
 def pcscfResponseSource (policy originating : Bool) (resp : Msg) : Msg :=
   if policy then
     resp.add [{ name := "Response-Source", value := "urn:3gpp:fe",
@@ -262,7 +260,6 @@ def pcscfResponseSource (policy originating : Bool) (resp : Msg) : Msg :=
   else resp
 
 /-- The P-CSCF supports Path and Service-Route. -/
-@[req "REQ-24229-5.2.1-004"]
 def supportedRoutingHeaders : List String := ["Path", "Service-Route"]
 
 #guard (fromUe false { start := .request "INVITE" "x", headers := [hdr "P-Charging-Vector" "a",
@@ -274,7 +271,6 @@ def supportedRoutingHeaders : List String := ["Path", "Service-Route"]
 
 /-- With a PCRF the access type follows the reported IP-CAN type, radio access type and
 trust. -/
-@[req "REQ-24229-5.2.1-043"]
 theorem accessClass_from_pcrf (ipCan a i : String) (rat : Option String) (t : Option Bool)
     (h : ipCan ≠ "Non-3GPP-EPS") :
     accessClass (.pcrfNoLocation ipCan rat t) = ipCan ∧
@@ -283,7 +279,6 @@ theorem accessClass_from_pcrf (ipCan a i : String) (rat : Option String) (t : Op
 
 /-- At home the "P-Visited-Network-ID" header field carries the pre-provisioned string that
 identifies the network of the P-CSCF. -/
-@[req "REQ-24229-5.2.1-044"]
 theorem visitedNetworkId_home (h v : String) :
     visitedNetworkId "INVITE" false h v = some (hdr "P-Visited-Network-ID" h) := by
   simp [visitedNetworkId, noVisitedNetworkId]

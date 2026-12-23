@@ -250,13 +250,11 @@ def eia3 (key : List UInt8) (count : UInt32) (bearer : UInt8) (dir : Bool)
 
 /-- 128-NEA3 is identical to 128-EEA3 (TS 33.501 D.2.1.4). The `dir` flag is
 `false` for uplink and `true` for downlink. -/
-@[req "REQ-33501-D.2.1.1-001"]
 def nea3 (key : List UInt8) (count : UInt32) (bearer : UInt8) (dir : Bool)
     (len : Nat) (m : List UInt8) : List UInt8 :=
   eea3 key count bearer dir len m
 
 /-- 128-NIA3 is identical to 128-EIA3 (TS 33.501 D.3.1.4); MAC-I / NAS-MAC. -/
-@[req "REQ-33501-D.3.1.1-001"]
 def nia3 (key : List UInt8) (count : UInt32) (bearer : UInt8) (dir : Bool)
     (len : Nat) (m : List UInt8) : UInt32 :=
   eia3 key count bearer dir len m
@@ -274,6 +272,15 @@ def nea0 (m : List UInt8) : List UInt8 := xorBytes m (nea0Keystream m.length)
 def nia0 (_m : List UInt8) : UInt32 := 0
 
 /-! ## Properties -/
+
+theorem zuc_go_prefix (m n : Nat) (st : State) (h : m ≤ n) :
+    keystreamWords.go m st = (keystreamWords.go n st).take m := by
+  induction m generalizing n st with
+  | zero => simp [keystreamWords.go]
+  | succ k ih =>
+    cases n with
+    | zero => omega
+    | succ n => simp [keystreamWords.go, ← ih n _ (by omega)]
 
 theorem byte_mask_xor (a k m : UInt8) :
     ((((a ^^^ k) &&& m) ^^^ k) &&& m) = a &&& m := by
@@ -301,13 +308,37 @@ theorem wordsToBytes_length (ws : List UInt32) : (wordsToBytes ws).length = 4 * 
       List.length_nil] at ih ⊢
     omega
 
-/-- The keystream length is exactly the requested one (D.2.1.1: LENGTH affects
-only the length of the keystream block). -/
-@[req "REQ-33501-D.2.1.1-003"]
+/-- The keystream length is exactly the requested one. -/
 theorem keystreamBytes_length (key iv : List UInt8) (n : Nat) :
     (keystreamBytes key iv n).length = n := by
   simp only [keystreamBytes, List.length_take, wordsToBytes_length, zuc_length, words]
   omega
+
+theorem wordsToBytes_take (k : Nat) (ws : List UInt32) :
+    wordsToBytes (ws.take k) = (wordsToBytes ws).take (4 * k) := by
+  induction ws generalizing k with
+  | nil => simp [wordsToBytes]
+  | cons w r ih =>
+    cases k with
+    | zero => simp [wordsToBytes]
+    | succ k =>
+      have h4 : (u32ToBE w).length = 4 := by simp [u32ToBE]
+      have e : 4 * (k + 1) = (u32ToBE w).length + 4 * k := by omega
+      simp only [wordsToBytes, List.take_succ_cons, List.flatMap_cons] at ih ⊢
+      rw [e, List.take_length_add_append, ih k]
+
+/-- LENGTH affects only the length of the keystream block, not the bits in it: a
+shorter keystream is a prefix of a longer one. -/
+@[req "REQ-33501-D.2.1.1-003"]
+theorem keystreamBytes_prefix (key iv : List UInt8) (m n : Nat) (h : m ≤ n) :
+    keystreamBytes key iv m = (keystreamBytes key iv n).take m := by
+  have hw : words (8 * m) ≤ words (8 * n) := by simp only [words]; omega
+  have hz : zuc key iv (words (8 * m)) = (zuc key iv (words (8 * n))).take (words (8 * m)) :=
+    zuc_go_prefix _ _ _ hw
+  have hm : m ≤ 4 * words (8 * m) := by simp only [words]; omega
+  simp only [keystreamBytes]
+  rw [hz, wordsToBytes_take, List.take_take, List.take_take, Nat.min_eq_left hm,
+    Nat.min_eq_left h]
 
 theorem length_xorBytes {a b : List UInt8} (h : a.length = b.length) :
     (xorBytes a b).length = a.length := by

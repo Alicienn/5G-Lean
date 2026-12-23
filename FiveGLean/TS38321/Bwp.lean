@@ -121,6 +121,15 @@ inductive BwpActivity where
   | configuredDlRx
   deriving Repr, DecidableEq
 
+/-- What a PDCCH for BWP switching switches: a downlink assignment switches the DL BWP, an
+uplink grant switches the UL BWP, and for unpaired spectrum the DL and UL BWPs are paired and
+switch together (clause 5.15.1). -/
+inductive BwpSwitchDir where
+  | downlink
+  | uplink
+  | paired
+  deriving Repr, DecidableEq
+
 /-- Inputs. -/
 inductive BwpInput where
   /-- Activity of the kinds above. `raCompletedByThisPdcch`: the ongoing
@@ -132,6 +141,7 @@ inductive BwpInput where
   procedure. `switchDuringRa`: implementation decision when a Random Access
   procedure is ongoing (the specification leaves it to the UE). -/
   | pdcchSwitch (target : BwpId) (raCompletedByCRnti : Bool) (switchDuringRa : Bool)
+      (dir : BwpSwitchDir := .downlink)
   /-- RRC (re-)configuration for BWP switching. -/
   | rrcSwitch (dl ul : BwpId)
   /-- Random Access initiated on the Serving Cell, after carrier selection.
@@ -246,13 +256,25 @@ def bwpRaInitStep (cfg : BwpConfig) (s : BwpState) (prachConfigured : Bool) : Bw
     | some d => [.switchDl d] ++ dlSwitchEffects cfg s.activeDl d
     | none => []) ++ scellOut)
 
+/-- Switch to the BWP indicated by a PDCCH: the DL BWP, the UL BWP, or both. -/
+def bwpSwitchTo (cfg : BwpConfig) (s : BwpState) (dir : BwpSwitchDir) (target : BwpId) :
+    BwpStep :=
+  let dlOut := BwpOutput.switchDl target :: dlSwitchEffects cfg s.activeDl target
+  let ulOut := BwpOutput.switchUl target :: ulSwitchEffects s.activeUl target
+  match dir with
+  | .downlink => ({ s with activeDl := target }, restartIfApplies cfg target, dlOut)
+  | .uplink => ({ s with activeUl := target }, [], ulOut)
+  | .paired =>
+    ({ s with activeDl := target, activeUl := target }, restartIfApplies cfg target,
+     dlOut ++ ulOut)
+
 /-- Handle a PDCCH for BWP switching when no RA procedure interferes or when
 this PDCCH addressed to C-RNTI completes the ongoing RA procedure (5.15.1). -/
 def bwpPdcchSwitchNormal (cfg : BwpConfig) (s : BwpState) (target : BwpId)
-    (raCompletedByCRnti : Bool) : BwpStep :=
-  ({ s with activeDl := target, raOngoing := s.raOngoing && !raCompletedByCRnti },
-   restartIfApplies cfg target,
-   [.cancelConsistentLbtFailure, .switchDl target] ++ dlSwitchEffects cfg s.activeDl target)
+    (raCompletedByCRnti : Bool) (dir : BwpSwitchDir) : BwpStep :=
+  let (s', tmr, out) := bwpSwitchTo cfg s dir target
+  ({ s' with raOngoing := s.raOngoing && !raCompletedByCRnti }, tmr,
+   .cancelConsistentLbtFailure :: out)
 
 /-- Handle a PDCCH for BWP switching (5.15.1): without an ongoing Random Access
 procedure, or when this PDCCH completes it, cancel any triggered consistent LBT failure
@@ -260,13 +282,13 @@ and switch; during a procedure the UE chooses, and switching stops and re-initia
 @[req "REQ-38321-5.15.1-050" "REQ-38321-5.15.1-051" "REQ-38321-5.15.1-052"
   "REQ-38321-5.15.1-053"]
 def bwpPdcchSwitchStep (cfg : BwpConfig) (s : BwpState) (target : BwpId)
-    (raCompletedByCRnti switchDuringRa : Bool) : BwpStep :=
+    (raCompletedByCRnti switchDuringRa : Bool) (dir : BwpSwitchDir := .downlink) : BwpStep :=
   if !s.raOngoing || raCompletedByCRnti then
-    bwpPdcchSwitchNormal cfg s target raCompletedByCRnti
+    bwpPdcchSwitchNormal cfg s target raCompletedByCRnti dir
   else if switchDuringRa then
-    ({ s with activeDl := target, raOngoing := false }, restartIfApplies cfg target,
-     [.stopRandomAccess, .switchDl target] ++ dlSwitchEffects cfg s.activeDl target ++
-       [.initiateRandomAccess])
+    let (s', tmr, out) := bwpSwitchTo cfg s dir target
+    ({ s' with raOngoing := false }, tmr,
+     .stopRandomAccess :: out ++ [.initiateRandomAccess])
   else (s, [], [])
 
 /-- Handle RRC (re-)configuration for BWP switching, stopping and re-initiating
@@ -306,8 +328,8 @@ def bwpExpiryStep (cfg : BwpConfig) (s : BwpState) : BwpStep :=
 def bwpHandle (cfg : BwpConfig) (_ctx : TCtx BwpTimer) (s : BwpState) :
     TEvent BwpInput BwpTimer → BwpStep
   | .input (.activity kind raCompleted) => bwpActivityStep cfg s kind raCompleted
-  | .input (.pdcchSwitch target raCompletedByCRnti switchDuringRa) =>
-    bwpPdcchSwitchStep cfg s target raCompletedByCRnti switchDuringRa
+  | .input (.pdcchSwitch target raCompletedByCRnti switchDuringRa dir) =>
+    bwpPdcchSwitchStep cfg s target raCompletedByCRnti switchDuringRa dir
   | .input (.rrcSwitch dl ul) => bwpRrcSwitchStep cfg s dl ul
   | .input (.raInitiated prachConfigured) => bwpRaInitStep cfg s prachConfigured
   | .input .raFinished => ({ s with raOngoing := false }, [], [])
@@ -435,11 +457,10 @@ def bwpPdcch (c : BwpCond) : Bool := c.isActive
 def bwpDlSch (c : BwpCond) : Bool := c.isActive
 
 /-- CSI reporting: everything when active; on a dormant BWP everything except aperiodic
-CSI and mode-A UE-initiated CSI; nothing when inactive. `aperiodic`: the report is an
-aperiodic or mode-A UE-initiated one. -/
+CSI and mode-A UE-initiated CSI; nothing when inactive. -/
 @[req "REQ-38321-5.15.1-008" "REQ-38321-5.15.1-020" "REQ-38321-5.15.1-033"]
-def bwpCsiReport (c : BwpCond) (aperiodic : Bool) : Bool :=
-  c.isActive || (c.isDormant && !aperiodic)
+def bwpCsiReport (c : BwpCond) (aperiodicOrModeAUeInitiated : Bool) : Bool :=
+  c.isActive || (c.isDormant && !aperiodicOrModeAUeInitiated)
 
 /-- The MAC entity logs CSI for the BWP: when active and configured. -/
 @[req "REQ-38321-5.15.1-009" "REQ-38321-5.15.1-021" "REQ-38321-5.15.1-034"]
