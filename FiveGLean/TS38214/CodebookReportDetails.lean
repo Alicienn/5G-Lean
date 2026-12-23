@@ -26,15 +26,19 @@ def reportedCombination {α : Type} (configured : List α) (selected : Nat) :
 
 /-- With `mode1` an offset `d_j` is reported for the resources `j = 2, …, N0`, relative to
 the first; with `mode2` `i_{1,9}` is not reported. -/
-@[req "REQ-38214-5.2.2.2.8-180" "REQ-38214-5.2.2.2.8-190" "REQ-38214-5.2.2.2.9-165"
-  "REQ-38214-5.2.2.2.9-177"]
+@[req "REQ-38214-5.2.2.2.8-180" "REQ-38214-5.2.2.2.9-165"]
 def offsetResources (mode1 : Bool) (n0 : Nat) : List Nat :=
   if mode1 then List.range' 2 (n0 - 1) else []
 
 /-- `N0 - 1` offsets are reported with `mode1`, the same for all layers. -/
-@[req "REQ-38214-5.2.2.2.8-181" "REQ-38214-5.2.2.2.9-166"]
 theorem length_offsetResources (n0 : Nat) : (offsetResources true n0).length = n0 - 1 := by
   simp [offsetResources]
+
+/-- `i₁,₉ = [d₂ … d_{N0}]`, the same for all layers, and the offsets `ψⱼ = dⱼ/O₃` as fractions
+`(num, den)`; with `mode2` nothing is reported and `ψⱼ = 0`. -/
+@[req "REQ-38214-5.2.2.2.8-181" "REQ-38214-5.2.2.2.8-190" "REQ-38214-5.2.2.2.9-166" "REQ-38214-5.2.2.2.9-177"]
+def offsetIndicator (mode1 : Bool) (n0 o3 : Nat) (d : Nat → Nat) : List Nat × (Nat → Nat × Nat) :=
+  ((offsetResources mode1 n0).map d, fun j => if mode1 then (d j, o3) else (0, 1))
 
 /-- With `α = 1` all ports of a half are selected in order and `i_{1,2,j}` is not
 reported. -/
@@ -45,7 +49,7 @@ def selectedPorts (alphaIsOne : Bool) (half : Nat) (reported : List Nat) :
 
 /-- The index `n = N1 n2 + n1` of the beam indicator, and the vector index
 `m = O n + q` of each dimension. -/
-@[req "REQ-38214-5.2.2.2.8-173" "REQ-38214-5.2.2.2.8-174"]
+@[req "REQ-38214-5.2.2.2.8-174"]
 def beamVector (n1Ports o1 o2 q1 q2 n : Nat) : Nat × Nat :=
   (o1 * (n % n1Ports) + q1, o2 * (n / n1Ports) + q2)
 
@@ -61,11 +65,9 @@ theorem beamVector_of (bigN1 o1 o2 q1 q2 n1 n2 : Nat) (h : n1 < bigN1) :
 /-- Of the `K1 M υ` amplitude (or phase) coefficients, those of the `υ` strongest
 positions are not reported, `K^NZ - υ` nonzero ones are, and the remaining
 `K1 M υ - K^NZ` are not. -/
-@[req "REQ-38214-5.2.2.2.7-172" "REQ-38214-5.2.2.2.7-174" "REQ-38214-5.2.2.2.7-175"]
 def reportedCoefficients (kNz v : Nat) : Nat := kNz - v
 
 /-- The number of coefficients that are not reported. -/
-@[req "REQ-38214-5.2.2.2.7-176" "REQ-38214-5.2.2.2.7-177"]
 def omittedCoefficients (k1 m v kNz : Nat) : Nat := k1 * m * v - kNz
 
 /-- Strongest, reported and omitted coefficients make up all of them. -/

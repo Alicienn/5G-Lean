@@ -97,7 +97,6 @@ inductive UriRole where
 
 /-- Clause 6.1.4.2: inside the client's PLMN the host is the FQDN or the IP address of the
 target service; `UriHost` admits nothing else. -/
-@[req "REQ-29500-6.1.4.2-001" "REQ-29500-6.1.4.2-002" "REQ-29500-6.1.4.2-003" "REQ-29500-6.1.4.2-004"]
 theorem UriHost.fqdn_or_ip (h : UriHost) : (∃ n p, h = .fqdn n p) ∨ (∃ a, h = .ip a) := by
   cases h with
   | fqdn n p => exact Or.inl ⟨n, p, rfl⟩
@@ -105,7 +104,7 @@ theorem UriHost.fqdn_or_ip (h : UriHost) : (∃ n p, h = .fqdn n p) ∨ (∃ a, 
 
 /-- Clauses 6.1.4.2 and 6.1.4.3.1: towards another PLMN the host is an FQDN with the PLMN
 identifier of the target (service, callback or link relation). -/
-@[req "REQ-29500-6.1.4.3.1-001" "REQ-29500-6.1.4.3.1-002" "REQ-29500-6.1.4.3.1-003" "REQ-29500-6.1.4.3.1-004"]
+@[req "REQ-29500-6.1.4.3.1-001" "REQ-29500-6.1.4.3.1-002" "REQ-29500-6.1.4.3.1-003"]
 def Authority.valid (own target : PlmnId) (a : Authority) : Bool :=
   if own = target then true
   else match a.host with
@@ -125,7 +124,6 @@ theorem Authority.interPlmn_has_plmn (own target : PlmnId) (a : Authority)
 /-! ## Clause 6.1.4.3.1, 6.1.4.3.2: TLS between SEPP and NFs -/
 
 /-- SEPP capabilities for TLS with the functions of its own PLMN. -/
-@[req "REQ-29500-6.1.4.3.1-006" "REQ-29500-6.1.4.3.1-007" "REQ-29500-6.1.4.3.1-008"]
 structure SeppTlsSupport where
   wildcardCertificate : Bool
   telescopicFqdn : Bool
@@ -136,7 +134,6 @@ def SeppTlsSupport.compliant (s : SeppTlsSupport) : Bool :=
   s.wildcardCertificate && s.telescopicFqdn && s.targetApiRootForwarding
 
 /-- Which of the two TLS solutions a transaction uses; both may coexist in one PLMN. -/
-@[req "REQ-29500-6.1.4.3.1-009"]
 inductive SeppTlsSolution where
   | telescopic
   | targetApiRoot
@@ -149,13 +146,12 @@ inductive FromRemote where
   deriving DecidableEq, Repr
 
 /-- Clause 6.1.4.3.1: whether the SEPP skips converting URIs into telescopic FQDNs. -/
-@[req "REQ-29500-6.1.4.3.1-010" "REQ-29500-6.1.4.3.1-011" "REQ-29500-6.1.4.3.1-012"]
+@[req "REQ-29500-6.1.4.3.1-010" "REQ-29500-6.1.4.3.1-011"]
 def seppSkipsTelescopic : FromRemote → Bool
   | .response hadHeader => hadHeader
   | .request policy => policy
 
 /-- The URI whose authority a SEPP turns into a telescopic FQDN. -/
-@[req "REQ-29500-6.1.4.3.2-001"]
 structure ForeignUri where
   role : UriRole
   /-- PLMN owning the resource. -/
@@ -184,7 +180,7 @@ structure Routed where
 
 /-- Clause 6.1.4.3.3: an NF calling a remote PLMN moves the target apiRoot into the header
 and addresses the SEPP, or the SCP on the way to it; that apiRoot may carry a prefix. -/
-@[req "REQ-29500-6.1.4.3.3-001" "REQ-29500-6.1.4.3.3-002" "REQ-29500-6.1.4.3.3-003"]
+@[req "REQ-29500-6.1.4.3.3-001" "REQ-29500-6.1.4.3.3-002"]
 def nfToSepp (target sepp : ApiRoot) (scp : Option ApiRoot) : Routed :=
   { requestApiRoot := scp.getD sepp, targetHeader := some target }
 
@@ -241,8 +237,15 @@ def seppForward (sec : N32Security) (remoteSepp : ApiRoot) (m : NfMode) : N32Out
     else
       { requestApiRoot := m.target, targetHeader := none, passThrough := true }
 
+/-- Clause 6.1.4.3.4: without header support on both sides, the request goes to the apiRoot
+of the target NF, however the NF conveyed it. -/
+@[req "REQ-29500-6.1.4.3.4-005"]
+theorem seppForward_passThrough (s : ApiRoot) (m : NfMode) (l r : Bool) (h : (l && r) = false) :
+    (seppForward (.tls l r) s m).requestApiRoot = m.target := by
+  unfold seppForward
+  simp only [h, Bool.false_eq_true, ↓reduceIte]
+
 /-- Clause 6.1.4.3.4: the apiRoot carried inside the N32-f protected message. -/
-@[req "REQ-29500-6.1.4.3.4-004" "REQ-29500-6.1.4.3.4-005"]
 def protectedApiRoot (m : NfMode) : ApiRoot := m.target
 
 @[req "REQ-29500-6.1.4.3.4-006" "REQ-29500-6.1.4.3.4-007" "REQ-29500-6.1.4.3.4-008" "REQ-29500-6.1.4.3.4-009"]
@@ -261,7 +264,7 @@ def noHostHeader (headers : List String) : Bool := !headers.contains "host"
 
 /-- Clause 6.1.6: a proxy that cannot answer from cache connects inbound using `:authority`,
 optionally refined by other headers or content. -/
-@[req "REQ-29500-6.1.6-001" "REQ-29500-6.1.6-002"]
+@[req "REQ-29500-6.1.6-001"]
 def proxyNextHop (authority : String) (cache : Option String)
     (refine : String → String := id) : Option String :=
   match cache with

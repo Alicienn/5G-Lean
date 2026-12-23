@@ -34,7 +34,7 @@ theorem rateMatchField_length (group1 group2 : Option Bool) :
 
 /-- HARQ process number: the extended size parameter when configured, otherwise
 `harq-ProcessNumberSizeDCI-1-2`. -/
-@[req "REQ-38212-7.3.1.2.3-035" "REQ-38212-7.3.1.2.3-036" "REQ-38212-7.3.1.2.3-037"]
+@[req "REQ-38212-7.3.1.2.3-036" "REQ-38212-7.3.1.2.3-037"]
 def harqBits12 (extended : Option (Fin 6)) (base : Fin 5) : Nat :=
   (extended.map Fin.val).getD base.val
 
@@ -89,7 +89,7 @@ theorem portBits12_mem (c : Dci12.Cfg)
 
 /-- Transmission configuration indication of format 1_3: `tci-PresentInDCI` enabled and
 `tci-ListDCI-1-3` configured with `entries` entries. -/
-@[req "REQ-38212-7.3.1.2.4-135" "REQ-38212-7.3.1.2.4-136" "REQ-38212-7.3.1.2.4-137"]
+@[req "REQ-38212-7.3.1.2.4-136" "REQ-38212-7.3.1.2.4-137"]
 def tciBits13 (enabled : Bool) (entries : Option Nat) : Nat :=
   match enabled, entries with
   | true, some n => clog n
@@ -113,7 +113,6 @@ def sfnBits (rnti : SfnRnti) (shared : Bool) (window : Nat) : Nat :=
 /-! ## Format 0_2 -/
 
 /-- A downlink assignment index that is not configured takes no bit. -/
-@[req "REQ-38212-7.3.1.1.3-046"]
 theorem dai02_absent (dynamic two : Bool) (mc : Dci02.Multicast) :
     (Dci02.daiWidths false dynamic two mc).sum = 0 := by
   simp [Dci02.daiWidths]
@@ -126,8 +125,8 @@ theorem dai02_present (dynamic two : Bool) (mc : Dci02.Multicast) :
 
 /-- `L_max` for non-codebook based transmission. `dci02` is `maxMIMO-LayersDCI-0-2`, `sdm` and
 `sfn` are its variants for SDM and SFN, `ueMax` is what the UE supports on the cell. -/
-@[req "REQ-38212-7.3.1.1.3-076" "REQ-38212-7.3.1.1.3-077" "REQ-38212-7.3.1.1.3-078"
-  "REQ-38212-7.3.1.1.3-079"]
+@[req "REQ-38212-7.3.1.1.3-077" "REQ-38212-7.3.1.1.3-078" "REQ-38212-7.3.1.1.3-079"
+  "REQ-38212-7.3.1.1.3-080"]
 def lmax02 (supports : Bool) (dci02 sdm sfn : Option Nat) (ueMax : Nat) : Nat :=
   match supports, dci02 with
   | true, some d =>
@@ -137,7 +136,6 @@ def lmax02 (supports : Bool) (dci02 sdm sfn : Option Nat) (ueMax : Nat) : Nat :=
     | none, none => d
   | _, _ => ueMax
 
-@[req "REQ-38212-7.3.1.1.3-080"]
 theorem lmax02_otherwise (supports : Bool) (dci02 sdm sfn : Option Nat) (ueMax : Nat)
     (h : supports = false ∨ dci02 = none) : lmax02 supports dci02 sdm sfn ueMax = ueMax := by
   rcases h with rfl | rfl
@@ -145,9 +143,9 @@ theorem lmax02_otherwise (supports : Bool) (dci02 sdm sfn : Option Nat) (ueMax :
   · cases supports <;> rfl
 
 /-- The antenna port field of format 0_2; `tableBits` is the width of the applicable table. -/
+@[req "REQ-38212-7.3.1.1.3-150"]
 def antennaBits02 (present : Bool) (tableBits : Nat) : Nat := if present then tableBits else 0
 
-@[req "REQ-38212-7.3.1.1.3-150"]
 theorem antennaBits02_absent (tableBits : Nat) : antennaBits02 false tableBits = 0 := rfl
 
 /-- With any uplink antenna port table the field has two to six bits. -/

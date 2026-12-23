@@ -435,8 +435,7 @@ inductive LocationAction where
   deriving Repr, DecidableEq
 
 /-- The contents of `LocationMeasurementIndication`. -/
-@[req "REQ-38331-5.5.6.3-001" "REQ-38331-5.5.6.3-002" "REQ-38331-5.5.6.3-003"
-  "REQ-38331-5.5.6.3-004"]
+@[req "REQ-38331-5.5.6.3-002" "REQ-38331-5.5.6.3-003" "REQ-38331-5.5.6.3-004"]
 def indicationFor : LocationRequest → Indication
   | .startEutraRstd => .eutraRstd
   | .startNrPrs => .nrPrsMeasurement
@@ -449,8 +448,7 @@ def submitIndication (r : LocationRequest) : LocationAction := .send (indication
 
 /-- Starting measurements that need gaps: activate a preconfigured gap, or ask
 the network. -/
-@[req "REQ-38331-5.5.6.1-001" "REQ-38331-5.5.6.2-001" "REQ-38331-5.5.6.2-002"
-  "REQ-38331-5.5.6.2-003"]
+@[req "REQ-38331-5.5.6.1-001" "REQ-38331-5.5.6.2-002" "REQ-38331-5.5.6.2-003"]
 def startLocation (c : GapCtx) (r : LocationRequest) : List LocationAction :=
   if c.gapsSufficient then []
   else if c.preconfiguredSuffices then [.activateGapByMacCe]

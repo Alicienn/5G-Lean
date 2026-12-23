@@ -456,8 +456,7 @@ def radioBearers (c : Ctx) (mk : Bool) (cfg : Rbc.Config) : Stage := fun d =>
 /-- The measurement configuration procedure (5.5.2.1) on one `VarMeasConfig`:
 object and reporting configuration lists, quantity configuration, then the
 measurement identities. -/
-@[req "REQ-38331-5.5.2.1-001" "REQ-38331-5.5.2.1-002" "REQ-38331-5.5.2.1-003"
-  "REQ-38331-5.5.2.1-004"]
+@[req "REQ-38331-5.5.2.1-002" "REQ-38331-5.5.2.1-003" "REQ-38331-5.5.2.1-004"]
 def measLists (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
   let s1 := MeasCfg.removeObjects s ie.objectRemove
   let s2 := ie.objectAddMod.foldl (MeasCfg.addModObject c.delayKept) s1
@@ -726,7 +725,6 @@ def afterKeys (c : Ctx) (m : Message) : Stage :=
 /-- Reception of an `RRCReconfiguration` (5.3.5.3), also upon execution of a
 conditional reconfiguration or of an LTM cell switch, up to the completion
 message. -/
-@[req "REQ-38331-5.3.5.3-001"]
 def receive (c : Ctx) (m : Message) : Stage := (beforeBearers c m).then (afterKeys c m)
 
 /-! ## Frame and order -/

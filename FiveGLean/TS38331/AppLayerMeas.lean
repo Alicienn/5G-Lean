@@ -54,8 +54,7 @@ inductive Action where
 abbrev State := List Config
 
 /-- Release one configuration (release list of `appLayerMeasConfig`). -/
-@[req "REQ-38331-5.3.5.13.8-074" "REQ-38331-5.3.5.13.8-075" "REQ-38331-5.3.5.13.8-076"
-  "REQ-38331-5.3.5.13.8-077"]
+@[req "REQ-38331-5.3.5.13.8-075" "REQ-38331-5.3.5.13.8-076" "REQ-38331-5.3.5.13.8-077"]
 def releaseOne (s : State) (id : Nat) : State × List Action :=
   (s.filter (fun c => c.id ≠ id),
     [.forwardRelease id, .discardReports id, .releaseVariables id, .notConfigured id])

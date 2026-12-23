@@ -41,26 +41,24 @@ inductive Setting where
 
 /-- The L2 U2N or U2U Relay UE applies `sl-L2RelayUE-Config`: releases first,
 then additions and modifications. -/
-@[req "REQ-38331-5.3.5.15.1-001" "REQ-38331-5.3.5.15.1-002" "REQ-38331-5.3.5.15.1-003"
-  "REQ-38331-5.3.5.15.1-004"]
+@[req "REQ-38331-5.3.5.15.1-002" "REQ-38331-5.3.5.15.1-003" "REQ-38331-5.3.5.15.1-004"]
 def u2nRelayConfig : Setting → List Action
   | .setup rel add => rel.map .releaseRemote ++ add.map .addModRemote
   | .release => [.releaseRelayOperation]
 
 /-- The U2U variant of the relay configuration. -/
-@[req "REQ-38331-5.3.5.15.1-005" "REQ-38331-5.3.5.15.1-006" "REQ-38331-5.3.5.15.1-007"
-  "REQ-38331-5.3.5.15.1-008"]
+@[req "REQ-38331-5.3.5.15.1-006" "REQ-38331-5.3.5.15.1-007" "REQ-38331-5.3.5.15.1-008"]
 def u2uRelayConfig : Setting → List Action := u2nRelayConfig
 
 /-- Release of a U2N Remote UE: only with an existing PC5-RRC connection,
 indicate the PC5 release and release its configuration, including indirectly
 connected children. -/
-@[req "REQ-38331-5.3.5.15.2-001" "REQ-38331-5.3.5.15.2-002" "REQ-38331-5.3.5.15.2-003"]
+@[req "REQ-38331-5.3.5.15.2-002" "REQ-38331-5.3.5.15.2-003"]
 def releaseU2nRemote (connected : List Nat) (id : Nat) : List Action :=
   if id ∈ connected then [.indicatePc5Release id, .releaseRemoteConfig id] else []
 
 /-- Release of a U2U Remote UE: only its configuration. -/
-@[req "REQ-38331-5.3.5.15.2-004" "REQ-38331-5.3.5.15.2-005"]
+@[req "REQ-38331-5.3.5.15.2-005"]
 def releaseU2uRemote (connected : List Nat) (id : Nat) : List Action :=
   if id ∈ connected then [.releaseRemoteConfig id] else []
 
@@ -85,8 +83,7 @@ theorem srb1_relay_no_default (e : Bool) :
   cases e <;> simp [srb1Channel]
 
 /-- A U2N relay UE adds a new Remote UE. -/
-@[req "REQ-38331-5.3.5.15.3-001" "REQ-38331-5.3.5.15.3-002" "REQ-38331-5.3.5.15.3-003"
-  "REQ-38331-5.3.5.15.3-004"]
+@[req "REQ-38331-5.3.5.15.3-002" "REQ-38331-5.3.5.15.3-003" "REQ-38331-5.3.5.15.3-004"]
 def addU2nRemote (srap : Bool) (id : Nat) (children : List Nat) : List Action :=
   (if srap then [] else [.establishSrap]) ++ [.configureSrap id] ++ children.map .configureSrap
 
@@ -98,7 +95,7 @@ def modifyU2nRemote (id : Nat) (childRelease childModify childAdd : List Nat) : 
     childAdd.map .configureSrap
 
 /-- A U2U relay UE adds a target Remote UE with its source Remote UEs. -/
-@[req "REQ-38331-5.3.5.15.3-012" "REQ-38331-5.3.5.15.3-013" "REQ-38331-5.3.5.15.3-014"]
+@[req "REQ-38331-5.3.5.15.3-013" "REQ-38331-5.3.5.15.3-014"]
 def addU2uTarget (srap : Bool) (sources : List Nat) : List Action :=
   (if srap then [] else [.establishSrap]) ++ sources.map .configureSrap
 
@@ -119,7 +116,7 @@ structure RemoteConfig where
 
 /-- The SRAP entity and configuration of a remote UE with `sl-SRAP-ConfigRemote`,
 including the channel of SRB1. -/
-@[req "REQ-38331-5.3.5.16-001" "REQ-38331-5.3.5.16-002" "REQ-38331-5.3.5.16-003"]
+@[req "REQ-38331-5.3.5.16-002" "REQ-38331-5.3.5.16-003"]
 def remoteSrap (srapEstablished : Bool) (c : RemoteConfig) (slRlc1 : Bool) : List Action :=
   if c.srapConfig then
     (if srapEstablished then [] else [.establishSrap]) ++ [.configureSrap 0] ++
@@ -139,18 +136,17 @@ theorem remote_release (srap slRlc1 : Bool) :
     remoteConfig srap slRlc1 none = [.releaseRelayOperation] := rfl
 
 /-- The U2U Remote UE applies `sl-L2RemoteUE-Config`. -/
-@[req "REQ-38331-5.3.5.16-009" "REQ-38331-5.3.5.16-010" "REQ-38331-5.3.5.16-011"
-  "REQ-38331-5.3.5.16-012"]
+@[req "REQ-38331-5.3.5.16-010" "REQ-38331-5.3.5.16-011" "REQ-38331-5.3.5.16-012"]
 def u2uRemoteConfig : Setting → List Action
   | .setup rel add => rel.map .releaseRelayPeer ++ add.map .addModRemote
   | .release => [.releaseRelayOperation]
 
 /-- Release of the U2U Relay UEs listed by the network. -/
-@[req "REQ-38331-5.3.5.16.1-001" "REQ-38331-5.3.5.16.1-002"]
+@[req "REQ-38331-5.3.5.16.1-002"]
 def releaseU2uRelays (ids : List Nat) : List Action := ids.map .releaseRelayPeer
 
 /-- Addition of a U2U Relay UE with a target Remote UE per entry. -/
-@[req "REQ-38331-5.3.5.16.2-001" "REQ-38331-5.3.5.16.2-002" "REQ-38331-5.3.5.16.2-003"]
+@[req "REQ-38331-5.3.5.16.2-002" "REQ-38331-5.3.5.16.2-003"]
 def addU2uRelay (srap : Bool) (targets : List Nat) : List Action :=
   (if srap then [] else [.establishSrap]) ++ targets.map .configureSrap
 

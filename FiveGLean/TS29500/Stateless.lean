@@ -35,7 +35,6 @@ structure SetMember where
 /-! ## Clauses 6.5.1, 6.5.2.1, 6.5.3.1: state storage -/
 
 /-- Where an NF keeps its contexts. -/
-@[req "REQ-29500-6.5.1-001" "REQ-29500-6.5.2.1-001"]
 inductive ContextStore where
   | local
   | udsf
@@ -52,7 +51,6 @@ def storeAllowed (nfType : String) (structured : Bool) : ContextStore → Bool
 
 /-- Clause 6.5.3.1: stateless instances grouped in NF sets and NF service sets (instances of
 a service set share their context); UDM, AUSF, UDR and PCF groups hold one or more sets. -/
-@[req "REQ-29500-6.5.3.1-003" "REQ-29500-6.5.3.1-004" "REQ-29500-6.5.3.1-005"]
 structure NfSetModel where
   setId : String
   members : List SetMember
@@ -62,7 +60,6 @@ structure NfSetModel where
 /-! ## Clause 6.5.2.2 and 6.5.3.2: the (stateless) consumer side -/
 
 /-- What a consumer adds to a subscription so that another member of its set can be reached. -/
-@[req "REQ-29500-6.5.2.2-001" "REQ-29500-6.5.2.2-002" "REQ-29500-6.5.3.2-001" "REQ-29500-6.5.3.2-002"]
 structure ConsumerResilienceInfo where
   callbackUri : SbiUri
   guami : Option String := none
@@ -74,7 +71,7 @@ structure ConsumerResilienceInfo where
 
 /-- Clauses 6.5.2.2 and 6.5.3.2: members of the set (or backup AMFs) are found through the
 NRF, the one given in `3gpp-Sbi-Nrf-Uri-Callback` if present. -/
-@[req "REQ-29500-6.5.2.2-003" "REQ-29500-6.5.3.2-003" "REQ-29500-6.5.3.2-004"]
+@[req "REQ-29500-6.5.3.2-004"]
 def discoveryUri (info : ConsumerResilienceInfo) (default : String) : String :=
   info.nrfDiscoveryUri.getD default
 
@@ -88,7 +85,6 @@ def notificationMember (members : List SetMember) (service : Option String) :
   | none => members.find? (·.available)
 
 /-- Ways of noticing that a peer changed. -/
-@[req "REQ-29500-6.5.2.2-006" "REQ-29500-6.5.2.2-007" "REQ-29500-6.5.2.2-008"]
 inductive ChangeSignal where
   | statusChangeNotification
   | updatedBinding
@@ -98,7 +94,8 @@ inductive ChangeSignal where
   deriving DecidableEq, Repr
 
 /-- The signal carries the new peer (redirect or updated binding). -/
-@[req "REQ-29500-6.5.3.2-005" "REQ-29500-6.5.3.2-006"]
+@[req "REQ-29500-6.5.3.2-006" "REQ-29500-6.5.2.3-005" "REQ-29500-6.5.3.3-004"
+  "REQ-29500-6.5.2.2-008"]
 def ChangeSignal.namesNewPeer : ChangeSignal → Option String
   | .errorResponse s (some target) => if 300 ≤ s ∧ s < 400 then some target else none
   | _ => none
@@ -114,12 +111,12 @@ def reselect (announced : Option SetMember) (bound set : List SetMember)
 
 /-- Clauses 6.5.2.2, 6.5.3.2: replace authority and callback URI prefix; a missing port or
 prefix keeps the old value. -/
-@[req "REQ-29500-6.5.2.2-010" "REQ-29500-6.5.2.2-011" "REQ-29500-6.5.2.2-012"]
+@[req "REQ-29500-6.5.2.2-010" "REQ-29500-6.5.2.2-011" "REQ-29500-6.5.3.2-009"
+  "REQ-29500-6.5.3.2-010"]
 def moveNotificationUri (old : SbiUri) (new : SetMember) : SbiUri :=
   { old with authority := new.authority, port := new.port.orElse (fun _ => old.port),
              pathPrefix := new.pathPrefix.getD old.pathPrefix }
 
-@[req "REQ-29500-6.5.3.2-009" "REQ-29500-6.5.3.2-010" "REQ-29500-6.5.3.2-011"]
 theorem moveNotificationUri_path (o : SbiUri) (n : SetMember) :
     (moveNotificationUri o n).path = o.path ∧
     (moveNotificationUri o n).authority = n.authority := ⟨rfl, rfl⟩
@@ -129,13 +126,15 @@ theorem moveNotificationUri_keeps_port (o : SbiUri) (n : SetMember) (h : n.port 
   simp [moveNotificationUri, h]
 
 /-- How a set member answers a message addressed with the information of another member. -/
-@[req "REQ-29500-6.5.2.2-013" "REQ-29500-6.5.3.2-014"]
 inductive MemberAnswer where
   | handle
   | redirect (target : String)
   | error (status : Nat)
   deriving DecidableEq, Repr
 
+/-- Clauses 6.5.2.2, 6.5.3.2: a member of a set handles a notification, redirects it to
+another member or answers with an error. -/
+@[req "REQ-29500-6.5.2.2-013" "REQ-29500-6.5.3.2-014"]
 def memberAnswer (canHandle : Bool) (other : Option String) : MemberAnswer :=
   if canHandle then .handle else match other with
     | some t => .redirect t
@@ -149,7 +148,7 @@ def acceptFromSet (set : List SetMember) (sender : String) : Bool :=
 
 /-- Clauses 6.5.2.2, 6.5.3.2 (last bullets): a new consumer that cannot serve the old URI
 should update its peers with a new one, and may send an updated binding indication. -/
-@[req "REQ-29500-6.5.2.2-015" "REQ-29500-6.5.3.2-012" "REQ-29500-6.5.3.2-013"]
+@[req "REQ-29500-6.5.3.2-012"]
 def newConsumerUpdates (supportsOldUri : Bool) (peers : List String) : List String :=
   if supportsOldUri then [] else peers
 
@@ -164,20 +163,21 @@ def scpReselect (targetAvailable : Bool) (target : String)
 /-! ## Clause 6.5.2.3 and 6.5.3.3: the (stateless) producer side -/
 
 /-- What a producer returns at creation so the consumer can follow it. -/
-@[req "REQ-29500-6.5.2.3-001" "REQ-29500-6.5.3.3-001"]
 structure ProducerResilienceInfo where
   backupAmf : Option String := none
   bindingIndication : Option String := none
   deriving DecidableEq, Repr
 
 /-- Clauses 6.5.2.3, 6.5.3.3: set members are found through NRF discovery. -/
-@[req "REQ-29500-6.5.2.3-002" "REQ-29500-6.5.2.3-003" "REQ-29500-6.5.3.3-002"]
+@[req "REQ-29500-6.5.2.3-002" "REQ-29500-6.5.3.3-002" "REQ-29500-6.5.3.2-003"]
 def discoverSet (nrf : List NfSetModel) (setId : String) : List SetMember :=
   ((nrf.find? (·.setId == setId)).map (·.members)).getD []
 
-/-- Clauses 6.5.2.3, 6.5.3.3: same detection signals as on the consumer side. -/
-@[req "REQ-29500-6.5.2.3-004" "REQ-29500-6.5.2.3-005" "REQ-29500-6.5.3.3-003" "REQ-29500-6.5.3.3-004"]
-def producerChanged : ChangeSignal → Bool
+/-- Clauses 6.5.2.2, 6.5.2.3, 6.5.3.2, 6.5.3.3: whether a signal reveals that the peer
+(service producer or consumer) has changed; both sides use the same signals. -/
+@[req "REQ-29500-6.5.2.3-004" "REQ-29500-6.5.3.3-003" "REQ-29500-6.5.2.2-007"
+  "REQ-29500-6.5.3.2-005"]
+def peerChanged : ChangeSignal → Bool
   | .errorResponse s _ => decide (300 ≤ s)
   | _ => true
 
@@ -186,18 +186,21 @@ def producerChanged : ChangeSignal → Bool
 def reselectProducer := reselect
 
 /-- Clauses 6.5.2.3, 6.5.3.3: the apiRoot of the resource URI is exchanged. -/
-@[req "REQ-29500-6.5.2.3-007" "REQ-29500-6.5.3.3-007"]
 def moveResourceUri (old : SbiUri) (new : SetMember) : SbiUri :=
   { old with authority := new.authority, port := new.port,
              pathPrefix := new.pathPrefix.getD "" }
 
 /-- Clause 6.5.3.3: a new producer may send its updated binding in notifications unless the
-consumer restricted it (`3gpp-Sbi-Binding-Indication-Notify-Restricted`). -/
+consumer restricted it (`3gpp-Sbi-Binding-Indication-Notify-Restricted`). The list holds the
+callback roots or callback URI prefixes of the header; an empty list restricts every
+notification. -/
 @[req "REQ-29500-6.5.3.3-008"]
 def mayNotifyBinding (restrictedUris : Option (List String)) (callback : String) : Bool :=
   match restrictedUris with
   | none => true
-  | some l => !l.isEmpty && !l.contains callback
+  | some l => !l.isEmpty && !l.any (fun p =>
+      p == callback || (p ++ "/").toList.isPrefixOf callback.toList ||
+      (p.toList.getLast? == some '/' && p.toList.isPrefixOf callback.toList))
 
 /-- Clauses 6.5.2.3, 6.5.3.3: a set member serves a resource with its own apiRoot, serves a
 URI it notified, redirects (also to a new resource URI) or fails. -/

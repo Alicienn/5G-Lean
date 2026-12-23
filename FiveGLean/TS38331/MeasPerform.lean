@@ -105,7 +105,7 @@ def sinrCsiOnly (w : Wants) : List Derivation := csi .sinr w
 def sinrOnDemand (w : Wants) : List Derivation := both .sinr w
 
 /-- All derivations of a serving cell; SINR only if some reporting uses it. -/
-@[req "REQ-38331-5.5.3.1-001" "REQ-38331-5.5.3.1-002" "REQ-38331-5.5.3.1-003"]
+@[req "REQ-38331-5.5.3.1-001" "REQ-38331-5.5.3.1-002"]
 def servingDerivations (c : SsbCtx) (w : Wants) (sinrWanted : Bool) : List Derivation :=
   match ssbCase c with
   | .alwaysOn => rsrpAlwaysOn w ++ if sinrWanted then sinrAlwaysOn w else []
@@ -337,7 +337,7 @@ def cellValue (c : Consolidation) (avg : List Int → Int) (beams : List Int) : 
   | best :: _, some n, some t =>
     if best ≤ t then some best else some (avg (averagedBeams n t beams))
 
-@[req "REQ-38331-5.5.3.3-003" "REQ-38331-5.5.3.3-004" "REQ-38331-5.5.3.3-005"]
+@[req "REQ-38331-5.5.3.3-004" "REQ-38331-5.5.3.3-005"]
 def ssbCellValue := cellValue
 
 /-- CSI-RS resources count when listed in `csi-rs-CellMobility` of the cell. -/
@@ -362,15 +362,14 @@ theorem cellValue_low (avg : List Int → Int) (b t : Int) (n : Nat) (l : List I
 def idleCellValue := cellValue
 
 /-- Beam values are filtered at layer 3 per beam. -/
-@[req "REQ-38331-5.5.3.3-010" "REQ-38331-5.5.3.3-011" "REQ-38331-5.5.3.3-012"]
+@[req "REQ-38331-5.5.3.3-011" "REQ-38331-5.5.3.3-012"]
 def beamValue (num den : Nat) (previous : Option Int) (measured : Int) : Int :=
   l3Filter num den previous measured
 
 /-! ## L2 U2N Relay measurements (5.5.3.4) -/
 
 /-- The relay value from DM-RS measurements, filtered at layer 3. -/
-@[req "REQ-38331-5.5.3.4-001" "REQ-38331-5.5.3.4-002" "REQ-38331-5.5.3.4-003"
-  "REQ-38331-5.5.3.4-004"]
+@[req "REQ-38331-5.5.3.4-001" "REQ-38331-5.5.3.4-003" "REQ-38331-5.5.3.4-004"]
 def relayValue (num den : Nat) (previous : Option Int) (dmrs : Int) : Int :=
   l3Filter num den previous dmrs
 

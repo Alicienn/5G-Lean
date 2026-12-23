@@ -19,7 +19,6 @@ open ReqHeaders (ApiRoot SbiScheme)
 /-! ## Clause 6.10.1: general -/
 
 /-- Whether an NF knows its SCP. -/
-@[req "REQ-29500-6.10.1-001" "REQ-29500-6.10.1-002" "REQ-29500-6.10.1-009"]
 inductive ScpKnowledge where
   | known (apiRoot : ApiRoot)
   | unknown (delegatedDiscovery : Bool)
@@ -32,7 +31,6 @@ inductive ScpHost where
   deriving DecidableEq, Repr
 
 /-- Configuration of a known SCP: scheme, authority, optional prefix. -/
-@[req "REQ-29500-6.10.1-003" "REQ-29500-6.10.1-004" "REQ-29500-6.10.1-007" "REQ-29500-6.10.1-008"]
 structure ScpConfig where
   scheme : SbiScheme
   host : ScpHost
@@ -49,19 +47,17 @@ def ScpConfig.valid (c : ScpConfig) : Bool :=
 
 /-- Clause 6.10.1: security is as strong as with direct communication: TLS towards the SCP
 unless protected otherwise; co-located NF and SCP may use plain HTTP. -/
-@[req "REQ-29500-6.10.1-010" "REQ-29500-6.10.1-011" "REQ-29500-6.10.1-012"]
+@[req "REQ-29500-6.10.1-011" "REQ-29500-6.10.1-012"]
 def scpHopOk (tls protectedOtherwise colocated : Bool) : Bool :=
   tls || protectedOtherwise || colocated
 
 /-- Clause 6.10.1: a path may hold several SCPs. -/
-@[req "REQ-29500-6.10.1-013"]
 abbrev ScpChain := List ApiRoot
 
 /-! ## Clause 6.10.2.1 to 6.10.2.3: routing and connections -/
 
 /-- Clause 6.10.2.1: the explicit SCP routing of clause 6.10.2 (on top of clause 6.1) is
 mandatory with TLS and allowed without. -/
-@[req "REQ-29500-6.10.2.1-001" "REQ-29500-6.10.2.1-002" "REQ-29500-6.10.2.1-003"]
 def explicitRoutingAllowed (_tls : Bool) : Bool := true
 
 /-- Separate connections per hop: client to SCP, SCP to SCP, SCP to server. -/
@@ -75,7 +71,7 @@ theorem hopConnections_length (c s : String) (p : List String) :
 
 /-- Clause 6.10.2.2: no `CONNECT` in indirect communication; connections are managed as in
 clause 5.2.6. -/
-@[req "REQ-29500-6.10.2.2-002" "REQ-29500-6.10.2.2-003"]
+@[req "REQ-29500-6.10.2.2-002"]
 def methodAllowedViaScp (method : String) : Bool := method != "CONNECT"
 
 /-- Next connection target of a node in the chain. -/
@@ -115,19 +111,17 @@ def SbiRequest.wirePath (r : SbiRequest) : String := r.root.pathPrefix.getD "" +
 /-- Clause 6.10.2.4: how the HTTP client addresses the SCP (scheme, authority and path of the
 SCP apiRoot, target in the header). The callback prefix is unknown unless received, and is
 then empty. -/
-@[req "REQ-29500-6.10.2.4-001" "REQ-29500-6.10.2.4-002" "REQ-29500-6.10.2.4-003" "REQ-29500-6.10.2.4-005"]
+@[req "REQ-29500-6.10.2.4-001" "REQ-29500-6.10.2.4-009" "REQ-29500-6.10.2.5-001"]
 def clientToScp (scp : ApiRoot) (target : Option ApiRoot) (path : String)
     (cacheKey : Option String) : SbiRequest :=
   { root := scp, path, targetApiRoot := target, cacheKey }
 
 /-- Clauses 6.10.2.4, 6.10.2.5: the target apiRoot (including a received callback prefix)
 goes into `3gpp-Sbi-Target-apiRoot` when available. -/
-@[req "REQ-29500-6.10.2.4-006" "REQ-29500-6.10.2.4-009" "REQ-29500-6.10.2.5-001"]
 theorem clientToScp_target (s : ApiRoot) (t : Option ApiRoot) (p : String) (k : Option String) :
     (clientToScp s t p k).targetApiRoot = t := rfl
 
 /-- The pseudo target URI of a default notification with unknown target. -/
-@[req "REQ-29500-6.10.2.4-007"]
 def pseudoDefaultNotifyPath : String := "/scp-default-sub-notify-uri"
 
 /-- Clause 6.10.2.4: cacheable requests (e.g. GET) should carry a cache key. -/
@@ -137,25 +131,27 @@ def shouldAddCacheKey (cacheable : Bool) (key : String) : Option String :=
 
 /-- Clauses 6.10.2.4, 6.10.2.5: forwarding to a next hop SCP: replace the apiRoot, keep the
 target header (adding it when the SCP knows the target), remove the cache key. -/
-@[req "REQ-29500-6.10.2.4-010" "REQ-29500-6.10.2.4-011" "REQ-29500-6.10.2.4-013" "REQ-29500-6.10.2.4-014"]
+@[req "REQ-29500-6.10.2.4-010" "REQ-29500-6.10.2.4-011" "REQ-29500-6.10.2.4-014"
+  "REQ-29500-6.10.2.4-015"]
 def scpToScp (nextScp : ApiRoot) (knownTarget : Option ApiRoot) (r : SbiRequest) :
     SbiRequest :=
   { r with root := nextScp, targetApiRoot := knownTarget.orElse (fun _ => r.targetApiRoot),
            cacheKey := none }
 
 /-- Between SCPs the pseudo-headers follow the same rules and the cache key is removed. -/
-@[req "REQ-29500-6.10.2.4-012" "REQ-29500-6.10.2.4-015"]
 theorem scpToScp_removes_cacheKey (n : ApiRoot) (k : Option ApiRoot) (r : SbiRequest) :
     (scpToScp n k r).cacheKey = none ∧ (scpToScp n k r).path = r.path := ⟨rfl, rfl⟩
 
 /-- Real path substituted for the pseudo default subscription URI. -/
+@[req "REQ-29500-6.10.2.4-023"]
 def resolvePseudoPath (registered : String) (path : String) : String :=
   if path = pseudoDefaultNotifyPath then registered else path
 
 /-- Clause 6.10.2.4: forwarding to the HTTP server: the apiRoot becomes that of the selected
 target (the header when not reselected), the header and cache key are removed, the pseudo
 default subscription path is replaced. -/
-@[req "REQ-29500-6.10.2.4-016" "REQ-29500-6.10.2.4-017" "REQ-29500-6.10.2.4-018" "REQ-29500-6.10.2.4-020"]
+@[req "REQ-29500-6.10.2.4-016" "REQ-29500-6.10.2.4-017" "REQ-29500-6.10.2.4-018"
+  "REQ-29500-6.10.2.4-022"]
 def scpToServer (reselected : Option ApiRoot) (defaultSubPath : Option String)
     (r : SbiRequest) : Option SbiRequest :=
   (reselected.orElse fun _ => r.targetApiRoot).map fun t =>
@@ -164,12 +160,21 @@ def scpToServer (reselected : Option ApiRoot) (defaultSubPath : Option String)
 
 /-- Clause 6.10.2.4: towards the server the SCP sets the pseudo-headers from the target
 apiRoot, swapping the SCP prefix for the target prefix. -/
-@[req "REQ-29500-6.10.2.4-019" "REQ-29500-6.10.2.4-021" "REQ-29500-6.10.2.4-022" "REQ-29500-6.10.2.4-023"]
 theorem scpToServer_clean (s : Option ApiRoot) (d : Option String) (r q : SbiRequest)
     (h : scpToServer s d r = some q) : q.targetApiRoot = none ∧ q.cacheKey = none := by
   simp only [scpToServer, Option.map_eq_some_iff] at h
   obtain ⟨t, _, rfl⟩ := h
   exact ⟨rfl, rfl⟩
+
+/-- Clause 6.10.2.4: the `:path` sent to the server carries the deployment specific string of
+the target, not that of the SCP. -/
+@[req "REQ-29500-6.10.2.4-021"]
+theorem scpToServer_wirePath (s : Option ApiRoot) (r q : SbiRequest) (t : ApiRoot)
+    (ht : s.orElse (fun _ => r.targetApiRoot) = some t) (h : scpToServer s none r = some q) :
+    q.wirePath = t.pathPrefix.getD "" ++ r.path := by
+  simp only [scpToServer, ht, Option.map_some, Option.some.injEq] at h
+  subst h
+  rfl
 
 /-- Clause 6.10.2.4, example 1: a service request through an SCP with prefix `/1/2/3`. -/
 @[req "REQ-29500-6.10.2.4-024" "REQ-29500-6.10.2.4-025"]
@@ -201,7 +206,7 @@ theorem example_default_notification :
   decide
 
 /-- Clause 6.10.2.4, example 4: a callback URI with a known prefix. -/
-@[req "REQ-29500-6.10.2.4-030" "REQ-29500-6.10.2.4-031"]
+@[req "REQ-29500-6.10.2.4-031"]
 theorem example_prefixed_callback :
     let scp : ApiRoot := ⟨.https, "scp.com", none, some "/1/2/3"⟩
     let tgt : ApiRoot := ⟨.https, "example.com", none, some "/prefix123"⟩
@@ -246,13 +251,13 @@ theorem forwardedTarget_keeps (r : ApiRoot) (sel : Option ApiRoot) (d : Bool) :
     forwardedTarget ⟨some r, false, sel, d⟩ = some r := rfl
 
 /-- Clause 6.10.2.5: towards the server pseudo-headers follow clause 6.10.2.4. -/
-@[req "REQ-29500-6.10.2.5-009"]
+@[req "REQ-29500-6.10.2.5-009" "REQ-29500-6.10.2.6-004"]
 def forwardToServer := scpToServer
 
 /-! ## Clause 6.10.2.6: cache key -/
 
 /-- Clause 6.10.2.6: the key depends only on the target apiRoot (e.g. a short hash). -/
-@[req "REQ-29500-6.10.2.6-001" "REQ-29500-6.10.2.6-002" "REQ-29500-6.10.2.6-003"]
+@[req "REQ-29500-6.10.2.6-003"]
 def cacheKeyOf (hash : ApiRoot → String) (target : ApiRoot) : String := hash target
 
 theorem cacheKeyOf_deterministic (h : ApiRoot → String) (a b : ApiRoot) (e : a = b) :
@@ -260,25 +265,23 @@ theorem cacheKeyOf_deterministic (h : ApiRoot → String) (a b : ApiRoot) (e : a
 
 /-- Clause 6.10.2.6: used only between consumer and SCP, never sent to the producer; it is a
 query parameter named `ck` with a string value. -/
-@[req "REQ-29500-6.10.2.6-004" "REQ-29500-6.10.2.6-005"]
 theorem cacheKey_not_forwarded (next : ApiRoot) (k : Option ApiRoot) (r : SbiRequest) :
     (scpToScp next k r).cacheKey = none := rfl
 
 /-! ## Clause 6.10.2A: routing through an unknown SCP -/
 
 /-- Clause 6.10.2A.1: the SCP intercepts a direct connection; impossible under TLS. -/
-@[req "REQ-29500-6.10.2A.1-001" "REQ-29500-6.10.2A.1-002"]
+@[req "REQ-29500-6.10.2A.1-002"]
 def interceptionUsable (tlsToScp : Bool) : Bool := !tlsToScp
 
 /-- Clauses 6.10.2A.2, 6.10.2A.3: connections as in clause 5.2.6; scheme `http`, authority
-of the target resource, path and query of the target URI. -/
-@[req "REQ-29500-6.10.2A.2-001" "REQ-29500-6.10.2A.3-001" "REQ-29500-6.10.2A.3-002"]
-def interceptedRequest (targetAuthority path : String) : PseudoHeaders :=
-  pseudoHeaders .ordinary "GET" "http" targetAuthority path
+of the target resource, path and query of the target URI, and the method of the request. -/
+@[req "REQ-29500-6.10.2A.3-002"]
+def interceptedRequest (method targetAuthority path : String) : PseudoHeaders :=
+  pseudoHeaders .ordinary method "http" targetAuthority path
 
-@[req "REQ-29500-6.10.2A.3-003" "REQ-29500-6.10.2A.3-004"]
-theorem interceptedRequest_fields (a p : String) :
-    (interceptedRequest a p).authority = some a ∧ (interceptedRequest a p).path = some p ∧
-    (interceptedRequest a p).scheme = some "http" := ⟨rfl, rfl, rfl⟩
+theorem interceptedRequest_fields (m a p : String) :
+    (interceptedRequest m a p).authority = some a ∧ (interceptedRequest m a p).path = some p ∧
+    (interceptedRequest m a p).scheme = some "http" := ⟨rfl, rfl, rfl⟩
 
 end FiveGLean.TS29500
