@@ -43,7 +43,7 @@ def storedMediaSecurity (resp : Msg) : List String :=
   ((resp.all "Security-Server").filter (·.hasParam "mediasec")).map (·.value)
 
 /-- A media security mechanism may be initiated on new media only if the server offered it. -/
-@[req "REQ-24229-5.1.1.2.1-032" "REQ-24229-5.1.1.2.1-039"]
+@[req "REQ-24229-5.1.1.2.1-032" "REQ-24229-5.1.1.2.1-039" "REQ-24229-5.1.1.4.1-024"]
 def mayInitiateMedia (offered : List String) (chosen : String) : Bool := offered.contains chosen
 
 /-! ## 200 (OK) -/
@@ -74,7 +74,6 @@ def matchingContact (req resp : Msg) : Option Header :=
 
 /-- The GRUU values taken from the matching Contact: both kinds for an ordinary UE, and for a
 bulk registration the public GRUU and the temporary GRUU cookie of RFC 6140. -/
-@[req "REQ-24229-5.1.1.2.1-034"]
 def gruusOf (bulk : Bool) (contact : Header) :
     Option String × Option String × Option String :=
   if bulk then
@@ -90,7 +89,6 @@ def outboundConfirmed (req resp : Msg) : Bool :=
 
 /-- Whether additional IMS flows may be registered for the same private identity: only when
 the S-CSCF applied RFC 5626. -/
-@[req "REQ-24229-5.1.1.2.1-037" "REQ-24229-5.1.1.2.1-038"]
 def mayAddFlows (st : RegistrationState) : Bool := st.outbound
 
 /-- The ICSI values the IM CN subsystem supports, from Feature-Caps. -/
@@ -159,7 +157,7 @@ def nextPcscf (l : PcscfList) (now : Nat) (current : String) : NextStep :=
 
 /-- The base and maximum retry times, in seconds, provided by the network in the management
 object or, if absent, the RFC 5626 defaults. -/
-@[req "REQ-24229-5.1.1.2.1-059" "REQ-24229-5.1.1.2.1-060"]
+@[req "REQ-24229-5.1.1.2.1-060"]
 def retryTimes (network : Option (Nat × Nat)) (defaults : Nat × Nat) : Nat × Nat :=
   network.getD defaults
 
@@ -205,7 +203,6 @@ def expiresAfter423 (minExpires : Nat) : Nat := max defaultExpires minExpires
 
 /-- After 305 (Use Proxy) the Contact is ignored and an address different from the current one
 is selected. -/
-@[req "REQ-24229-5.1.1.2.1-041" "REQ-24229-5.1.1.2.1-042"]
 def onUseProxy (l : PcscfList) (current : String) : Option String :=
   l.addresses.find? (· != current)
 
@@ -313,7 +310,7 @@ theorem useProxy_releases_then_registers (l : PcscfList) (c : String) :
     (useProxyPlan l c).head? = some .releaseBearers ∧
       (useProxyPlan l c).getLast? = some .initialRegistration := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-5.1.1.2.1-066" "REQ-24229-5.1.1.2.1-067"]
+@[req "REQ-24229-5.1.1.2.1-067"]
 theorem useProxy_selects_other (l : PcscfList) (c a : String)
     (h : .selectPcscf a ∈ useProxyPlan l c) : a ≠ c ∧ a ∈ l.addresses := by
   unfold useProxyPlan at h

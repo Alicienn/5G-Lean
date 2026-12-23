@@ -19,20 +19,17 @@ open FiveGLean.Spec
 
 /-- The policy on the PDN connection of the attach, from the USIM or ISIM file or from the
 management object, the files winning. -/
-@[req "REQ-24229-L.2.2.1-001" "REQ-24229-L.2.2.1-002"
-  "REQ-24229-L.2.2.1-003" "REQ-24229-L.2.2.1-004"]
+@[req "REQ-24229-L.2.2.1-003" "REQ-24229-L.2.2.1-004" "REQ-24229-L.2.2.1-006"
+  "REQ-24229-L.2.2.1-007"]
 def attachPolicy (usimFile isimFile managementObject : Option Bool) : Option Bool :=
   (usimFile.or isimFile).or managementObject
 
-@[req "REQ-24229-L.2.2.1-005" "REQ-24229-L.2.2.1-006"
-  "REQ-24229-L.2.2.1-007"]
 theorem attachPolicy_file (v : Bool) (i m : Option Bool) : attachPolicy (some v) i m = some v :=
   rfl
 
 /-- The bearer for SIP signalling is available before IMS and stays active; it gives the UE
 what it needs to build an address. -/
-@[req "REQ-24229-L.2.2.1-008" "REQ-24229-L.2.2.1-009"
-  "REQ-24229-L.2.2.1-010" "REQ-24229-L.2.2.1-011"]
+@[req "REQ-24229-L.2.2.1-011"]
 def epsBearerReady (registered active : Bool) : Bool := !registered || active
 
 /-- How the UE asks for the signalling bearer. -/
@@ -44,12 +41,11 @@ structure EpsRequest where
 
 /-- Without a default bearer it asks for SIP signalling, with one it sets the flag for a
 dedicated bearer; the P-CSCF addresses are requested in the options. -/
-@[req "REQ-24229-L.2.2.1-012" "REQ-24229-L.2.2.1-013"
-  "REQ-24229-L.2.2.1-014" "REQ-24229-L.2.2.1-015"]
+@[req "REQ-24229-L.2.2.1-013"]
 def epsSignallingRequest (defaultAvailable : Bool) : EpsRequest :=
   if defaultAvailable then { imCnFlag := true } else { forSipSignalling := true }
 
-@[req "REQ-24229-L.2.2.1-016" "REQ-24229-L.2.2.1-017"]
+@[req "REQ-24229-L.2.2.1-016"]
 theorem eps_requests_pcscf (d : Bool) : (epsSignallingRequest d).pcscfRequest = true := by
   cases d <;> rfl
 
@@ -63,18 +59,16 @@ theorem eps_isim (f : DiscoveryFacts) (h1 : f.homeSought = true) (h2 : f.roaming
     (h3 : f.moHasList = false) (h4 : f.isimHasList = true) : epsDiscovery f = .methodIII :=
   isim_method f h1 h2 h3 h4
 
-@[req "REQ-24229-L.2.2.1-024" "REQ-24229-L.2.2.1-025"]
+@[req "REQ-24229-L.2.2.1-025"]
 def epsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMethodII
 
 /-- With all method II P-CSCFs used up and several PDN connections, the signalling only
 bearer (never an emergency one) is released and the UE registers anew. -/
-@[req "REQ-24229-L.2.2.1-026" "REQ-24229-L.2.2.1-027"
-  "REQ-24229-L.2.2.1-028" "REQ-24229-L.2.2.1-029"]
+@[req "REQ-24229-L.2.2.1-026" "REQ-24229-L.2.2.1-027" "REQ-24229-L.2.2.1-029"]
 def epsAllPcscfsUsed (severalPdn inUse emergency : Bool) : List Recovery :=
   if severalPdn && !inUse then allPcscfsUsed true emergency else []
 
-@[req "REQ-24229-L.2.2.1-030" "REQ-24229-L.2.2.1-031"
-  "REQ-24229-L.2.2.1-032"]
+@[req "REQ-24229-L.2.2.1-032"]
 def epsKeepsPcscfs (sameAddress registered : Bool) (old new : List String) : List String :=
   keepsPcscfs sameAddress registered old new
 
@@ -85,8 +79,7 @@ inductive HandoverPolicy where
   | never
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.2.2.1-033" "REQ-24229-L.2.2.1-034"
-  "REQ-24229-L.2.2.1-035" "REQ-24229-L.2.2.1-036"]
+@[req "REQ-24229-L.2.2.1-034" "REQ-24229-L.2.2.1-036"]
 def mayHandover (roaming inSession : Bool) : HandoverPolicy → Bool
   | .never => !roaming
   | .notInSession => !(roaming && inSession)
@@ -100,7 +93,6 @@ theorem never_roaming (s : Bool) : mayHandover true s .never = false := rfl
 def handoverPolicyFrom (usimFile isimFile managementObject : Option HandoverPolicy) :
     Option HandoverPolicy := (usimFile.or isimFile).or managementObject
 
-@[req "REQ-24229-L.2.2.1-041"]
 theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
     handoverPolicyFrom (some v) i m = some v := rfl
 
@@ -108,11 +100,10 @@ theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
 
 /-- A signalling only bearer stays so, and later messages neither set the flag nor ask for a
 P-CSCF; what the network sends in these fields is ignored. -/
-@[req "REQ-24229-L.2.2.1A-001" "REQ-24229-L.2.2.1A-002"
-  "REQ-24229-L.2.2.1A-003"]
+@[req "REQ-24229-L.2.2.1A-002"]
 def epsModifyOptions : ModifyOptions := modifyOptions
 
-@[req "REQ-24229-L.2.2.1A-004" "REQ-24229-L.2.2.1A-005"]
+@[req "REQ-24229-L.2.2.1A-004"]
 theorem epsModify_silent :
     epsModifyOptions.signallingFlag = false ∧ epsModifyOptions.pcscfRequest = false :=
   ⟨rfl, rfl⟩
@@ -124,8 +115,7 @@ inductive EpsRelease where
   | nothing
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.2.2.1B-001" "REQ-24229-L.2.2.1B-002"
-  "REQ-24229-L.2.2.1B-003" "REQ-24229-L.2.2.1B-004"]
+@[req "REQ-24229-L.2.2.1B-002" "REQ-24229-L.2.2.1B-003" "REQ-24229-L.2.2.1B-004"]
 def releaseAfterLoss (dedicated onlySipBearers : Bool) : EpsRelease :=
   if !dedicated then .nothing
   else if onlySipBearers then .pdnDisconnect else .bearerResourceModification
@@ -140,14 +130,11 @@ def registersAfterLoss (defaultLost available : Bool) : Bool := defaultLost && a
 def epsPcscfFromList (reselection : Bool) (current : String) (list : List String) :
     Option String := pcscfFromList reselection current list
 
-@[req "REQ-24229-L.2.2.1C-005" "REQ-24229-L.2.2.1C-006"
-  "REQ-24229-L.2.2.1C-007"]
+@[req "REQ-24229-L.2.2.1C-006" "REQ-24229-L.2.2.1C-007"]
 def epsRegistersNow (fromNetworkList ongoingSession : Bool) : Bool :=
   registersNow fromNetworkList ongoingSession
 
 /-- TS 24.301 and TS 36.304 procedures apply unchanged. -/
-@[req "REQ-24229-L.2.2.2-001" "REQ-24229-L.2.2.3-001"
-  "REQ-24229-L.2.2.4-001"]
 def epsUnderlyingProcedures : List String := ["TS 24.301", "TS 36.304"]
 
 /-! ## Media bearers (annexes L.2.2.5 and L.2A) -/
@@ -158,20 +145,18 @@ def epsMayRequest (configuredNotToInitiate networkSilent : Bool) : Bool :=
   !configuredNotToInitiate || networkSilent
 
 /-- A network activated or modified bearer is tied to the ongoing session by its template. -/
-@[req "REQ-24229-L.2.2.5.1B-001" "REQ-24229-L.2.2.5.1B-002"
-  "REQ-24229-L.2.2.5.1B-003"]
+@[req "REQ-24229-L.2.2.5.1B-001"]
 def epsCorrelatedSession (templateFlows : List Nat) (sessions : List (Nat × List Nat)) :
     Option Nat := correlatedSession templateFlows sessions
 
 /-- Restricted media are not sent; the policy may come from the files or the management
 object, the files winning. -/
-@[req "REQ-24229-L.2.2.5.1D-001" "REQ-24229-L.2.2.5.1D-002"
-  "REQ-24229-L.2.2.5.1D-003" "REQ-24229-L.2.2.5.1D-004"]
+@[req "REQ-24229-L.2.2.5.1D-002"]
 def allowedMedia (restricted media : List String) : List String :=
   media.filter fun m => !restricted.contains m
 
-@[req "REQ-24229-L.2.2.5.1D-005" "REQ-24229-L.2.2.5.1D-006"
-  "REQ-24229-L.2.2.5.1D-007"]
+@[req "REQ-24229-L.2.2.5.1D-005" "REQ-24229-L.2.2.5.1D-006" "REQ-24229-L.2.2.5.1D-007"
+  "REQ-24229-L.2.2.5.1D-004"]
 def epsRestrictionPolicy (usimFile isimFile managementObject : Option (List String)) :
     List String := ((usimFile.or isimFile).or managementObject).getD []
 
@@ -184,8 +169,7 @@ theorem restricted_not_sent (r m : List String) : ∀ x ∈ allowedMedia r m, x 
 def epsOnFurtherProvisional (fitsExisting newFlows : Bool) : ContextAction :=
   onFurtherProvisional fitsExisting newFlows
 
-@[req "REQ-24229-L.2.2.5.2-005" "REQ-24229-L.2.2.5.2-006"
-  "REQ-24229-L.2.2.5.2-007"]
+@[req "REQ-24229-L.2.2.5.2-006" "REQ-24229-L.2.2.5.2-007"]
 theorem eps_new_flows : epsOnFurtherProvisional false true = .establish := rfl
 
 @[req "REQ-24229-L.2.2.5.2-008" "REQ-24229-L.2.2.5.2-009"]
@@ -195,11 +179,10 @@ def epsKeptResources (dialog : Nat) (resources : List (Nat × Nat)) : List (Nat 
 @[req "REQ-24229-L.2.2.5.3-001"]
 def epsMayRetransmit (retransmissions : Nat) : Bool := mayRetransmit retransmissions
 
-@[req "REQ-24229-L.2A.1-001" "REQ-24229-L.2A.1-002"]
+@[req "REQ-24229-L.2A.1-001"]
 def epsDialogsToReoffer (changed : Bool) (dialogs : List Nat) : List Nat :=
   dialogsToReoffer changed dialogs
 
-@[req "REQ-24229-L.2A.2-001"]
 def epsAnswersWithoutReserving (offerMeetsRemote preconditions networkInitiated : Bool) :
     Bool := answersWithoutReserving offerMeetsRemote preconditions networkInitiated
 
@@ -207,8 +190,6 @@ def epsAnswersWithoutReserving (offerMeetsRemote preconditions networkInitiated 
 
 /-- Emergency bearers carry signalling and media, after an emergency registration on an
 emergency PDN connection. -/
-@[req "REQ-24229-L.2.2.6.1-001" "REQ-24229-L.2.2.6.1-002"
-  "REQ-24229-L.2.2.6.1-003"]
 def epsEmergencyContext (coreSupports : Bool) : Option PdpContext :=
   emergencyContext coreSupports
 
@@ -225,8 +206,7 @@ inductive EmergencyProcedure where
   | none_
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.2.2.6.1-006" "REQ-24229-L.2.2.6.1-007"
-  "REQ-24229-L.2.2.6.1-008" "REQ-24229-L.2.2.6.1-009"]
+@[req "REQ-24229-L.2.2.6.1-007" "REQ-24229-L.2.2.6.1-008" "REQ-24229-L.2.2.6.1-009"]
 def emergencyProcedure (inExtendedList inMeOrUsim : Bool) : EmergencyProcedure :=
   if inExtendedList then (if inMeOrUsim then .either else .extendedList)
   else if inMeOrUsim then .categoryValue else .none_
@@ -235,7 +215,7 @@ def emergencyProcedure (inExtendedList inMeOrUsim : Bool) : EmergencyProcedure :
 def epsIsEmergencyNumber (me usim local_ : List String) (n : String) : Bool :=
   isEmergencyNumber me usim local_ n
 
-@[req "REQ-24229-L.2.2.6.1-011" "REQ-24229-L.2.2.6.1-012"]
+@[req "REQ-24229-L.2.2.6.1-012"]
 def epsOnEmergencyOutcome (status : Nat) : Bool := onEmergencyOutcome status
 
 @[req "REQ-24229-L.2.2.6.1A-001" "REQ-24229-L.2.2.6.1A-002"
@@ -261,11 +241,9 @@ def epsMaySendEcall (indicated csAvailable : Bool) : Bool := indicated || !csAva
 
 /-! ## Registration, access information and data off (annex L.3.1) -/
 
-@[req "REQ-24229-L.3.1.0-001"]
 def epsReregisterOnChange (toAnnexRorW : Bool) : Bool := toAnnexRorW
 
-@[req "REQ-24229-L.3.1.0-002" "REQ-24229-L.3.1.0-003"
-  "REQ-24229-L.3.1.0-004"]
+@[req "REQ-24229-L.3.1.0-003"]
 def epsRegisteredServices (dataOff : Bool) (exempt services : List String) : List String :=
   registeredServices dataOff exempt services
 
@@ -285,42 +263,35 @@ def anbrState (supports indicated : Bool) : AnbrState :=
 theorem anbr_needs_ran (s i : Bool) (h : (anbrState s i).ueSupports = true) :
     (anbrState s i).ranAdaptation = true := h
 
-@[req "REQ-24229-L.3.1.0-007" "REQ-24229-L.3.1.0-008"
-  "REQ-24229-L.3.1.0-009" "REQ-24229-L.3.1.0-010"]
+@[req "REQ-24229-L.3.1.0-008" "REQ-24229-L.3.1.0-009" "REQ-24229-L.3.1.0-010"
+  "REQ-24229-L.3.1.0-011"]
 def epsRegistrationPolicy (usimFile isimFile managementObject : Option Bool) : Option Bool :=
   registrationPolicy usimFile isimFile managementObject
 
-@[req "REQ-24229-L.3.1.0-011" "REQ-24229-L.3.1.0-012"]
 theorem eps_file_precedence (v : Bool) (i m : Option Bool) :
     epsRegistrationPolicy (some v) i m = some v := rfl
 
-@[req "REQ-24229-L.3.1.0-013" "REQ-24229-L.3.1.0-014"
-  "REQ-24229-L.3.1.0-015"]
+@[req "REQ-24229-L.3.1.0-013" "REQ-24229-L.3.1.0-014"]
 def epsOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   onNoVoPS ongoingSession deregisterPolicy
 
-@[req "REQ-24229-L.3.1.1-001"]
 def epsIncludesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause51
 
 /-- A UE performs an initial registration over the SIP signalling bearer when it is in PS
 mode 1, or attached for EPS only in CS/PS mode 1, and speech codecs are available. -/
-@[req "REQ-24229-L.3.1.2-001" "REQ-24229-L.3.1.2-002"
-  "REQ-24229-L.3.1.2-003" "REQ-24229-L.3.1.2-004"]
+@[req "REQ-24229-L.3.1.2-002" "REQ-24229-L.3.1.2-003" "REQ-24229-L.3.1.2-004"]
 def availableForCalls (psMode1 epsOnly audio codecs restricted : Bool) : Bool :=
   (psMode1 || epsOnly) && audio && codecs && !restricted
 
-@[req "REQ-24229-L.3.1.2-005" "REQ-24229-L.3.1.2-006"]
+@[req "REQ-24229-L.3.1.2-006"]
 theorem restricted_audio_not_available (p e a c : Bool) :
     availableForCalls p e a c true = false := by
   simp [availableForCalls]
 
-@[req "REQ-24229-L.3.1.4-001" "REQ-24229-L.3.1.4-002"
-  "REQ-24229-L.3.1.4-003" "REQ-24229-L.3.1.4-004"]
+@[req "REQ-24229-L.3.1.4-002" "REQ-24229-L.3.1.4-003"]
 def epsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
   progressWithoutResources reliableSupported
 
-@[req "REQ-24229-L.3.1.4-005" "REQ-24229-L.3.1.4-006"
-  "REQ-24229-L.3.1.4-007" "REQ-24229-L.3.1.4-008"]
 theorem eps_progress_183 (r : Bool) : (epsProgressWithoutResources r).1 = 183 := rfl
 
 @[req "REQ-24229-L.3.1.5-001" "REQ-24229-L.3.1.5-002"]
@@ -363,7 +334,6 @@ theorem eps_file_exempt_precedence (c : ExemptConfig) (l m : List String)
     exemptServices { c with moExempt := some m } loc = exemptServices c loc :=
   file_exempt_precedence c l m h loc
 
-@[req "REQ-24229-L.3.1.5-004" "REQ-24229-L.3.1.5-007"]
 theorem eps_file_roaming_precedence (c : ExemptConfig) (l m : List String)
     (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
     exemptServices { c with moRoaming := some m } loc = exemptServices c loc :=
@@ -374,7 +344,6 @@ def epsReleasedOnDataOff (allowed : Nat → Bool) (dialogs : List Nat) : List Na
   releasedOnDataOff allowed dialogs
 
 /-- Access to restricted local operator services is allowed too. -/
-@[req "REQ-24229-L.3.1.5-009"]
 theorem eps_dataOff_rlos_allowed (d e : Bool) (ex : List String) (s : String) :
     maySendRequest d e true ex s = true :=
   dataOff_emergency_allowed d e ex s
@@ -392,15 +361,14 @@ structure RlosRegister where
 
 /-- With a UICC the usual registration adds "+g.3gpp.rlos"; without one the UE builds the
 home domain from the serving PLMN and uses the unavailable identity. -/
-@[req "REQ-24229-L.3.1.7.2-001" "REQ-24229-L.3.1.7.2-002"
-  "REQ-24229-L.3.1.7.2-003" "REQ-24229-L.3.1.7.2-004"]
+@[req "REQ-24229-L.3.1.7.2-001" "REQ-24229-L.3.1.7.2-002" "REQ-24229-L.3.1.7.2-003"
+  "REQ-24229-L.3.1.7.2-006"]
 def rlosRegister (hasUicc : Bool) (userUri domain : String) : RlosRegister :=
   if hasUicc then { requestUri := "sip:" ++ domain, toUri := userUri, fromUri := userUri }
   else { requestUri := "sip:" ++ domain, toUri := "sip:unavailable@unknown.invalid",
          fromUri := "sip:unavailable@unknown.invalid" }
 
-@[req "REQ-24229-L.3.1.7.2-005" "REQ-24229-L.3.1.7.2-006"
-  "REQ-24229-L.3.1.7.2-007"]
+@[req "REQ-24229-L.3.1.7.2-005" "REQ-24229-L.3.1.7.2-007"]
 theorem rlos_anonymous (u d : String) :
     (rlosRegister false u d).toUri = "sip:unavailable@unknown.invalid" ∧
     (rlosRegister false u d).contactRlos = true := ⟨rfl, rfl⟩
@@ -419,14 +387,13 @@ def onRlosResponse (status : Nat) (fromSCscf : Bool) : RlosOutcome :=
 
 /-- A session without registration is only allowed after a 403 of the S-CSCF; everything
 else is rejected. -/
-@[req "REQ-24229-L.3.1.7.3.2-001" "REQ-24229-L.3.1.7.3.2-002"]
+@[req "REQ-24229-L.3.1.7.3.2-001"]
 def mayStartUnregisteredRlos (outcome : RlosOutcome) : Bool :=
   outcome == .establishUnregistered
 
 /-- The transport of the RLOS signalling: same address and unprotected port, the advertised
 or default SIP port, and the P-CSCF of the registration. -/
-@[req "REQ-24229-L.3.1.7.3.2-003" "REQ-24229-L.3.1.7.3.2-004"
-  "REQ-24229-L.3.1.7.3.2-005" "REQ-24229-L.3.1.7.3.2-006"]
+@[req "REQ-24229-L.3.1.7.3.2-005" "REQ-24229-L.3.1.7.3.2-006"]
 def rlosPort (advertised : Option Nat) : Nat := advertised.getD 5060
 
 #guard rlosPort none == 5060
@@ -443,25 +410,22 @@ structure RlosInvite where
   route : List String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.3.1.7.3.2-007" "REQ-24229-L.3.1.7.3.2-008"
-  "REQ-24229-L.3.1.7.3.2-009" "REQ-24229-L.3.1.7.3.2-010"]
+@[req "REQ-24229-L.3.1.7.3.2-007" "REQ-24229-L.3.1.7.3.2-008" "REQ-24229-L.3.1.7.3.2-010"
+  "REQ-24229-L.3.1.7.3.2-012"]
 def rlosInvite (registeredIdentity requestUri imeiUri pcscf : String) : RlosInvite :=
   { fromUri := registeredIdentity, toUri := requestUri, preferredIdentity := imeiUri,
     route := [pcscf] }
 
-@[req "REQ-24229-L.3.1.7.3.2-011" "REQ-24229-L.3.1.7.3.2-012"
-  "REQ-24229-L.3.1.7.3.2-026" "REQ-24229-L.3.1.7.3.2-027"]
+@[req "REQ-24229-L.3.1.7.3.2-011" "REQ-24229-L.3.1.7.3.2-026" "REQ-24229-L.3.1.7.3.2-027"]
 theorem rlosInvite_service (r q i p : String) :
     (rlosInvite r q i p).preferredService = "urn:urn-7:3gpp-service.ims.icsi.rlos" ∧
     (rlosInvite r q i p).route = [p] := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-L.3.1.7.3.2-017" "REQ-24229-L.3.1.7.3.2-018"
-  "REQ-24229-L.3.1.7.3.2-019" "REQ-24229-L.3.1.7.3.2-020"]
+@[req "REQ-24229-L.3.1.7.3.2-018" "REQ-24229-L.3.1.7.3.2-020"]
 theorem rlosInvite_contact (r q i p : String) :
     (rlosInvite r q i p).sipInstance = true ∧ (rlosInvite r q i p).gruu = false := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-L.3.1.7.3.2-013" "REQ-24229-L.3.1.7.3.2-014"
-  "REQ-24229-L.3.1.7.3.2-015"]
+@[req "REQ-24229-L.3.1.7.3.2-013" "REQ-24229-L.3.1.7.3.2-014"]
 def rlosAccessInfo (isCancel isAck : Bool) : Option Bool :=
   if isCancel then none else some (!isAck)
 
@@ -470,7 +434,6 @@ def rlosAccessInfo (isCancel isAck : Bool) : Option Bool :=
 theorem rlosInvite_imei (r q i p : String) : (rlosInvite r q i p).preferredIdentity = i := rfl
 
 /-- The Via carries the address and unprotected port, with "rport" for UDP. -/
-@[req "REQ-24229-L.3.1.7.3.2-021" "REQ-24229-L.3.1.7.3.2-022"]
 def rlosViaRport (udp : Bool) : Bool := udp
 
 /-- The Geolocation is given only when known, with routing allowed. -/
@@ -485,14 +448,12 @@ theorem rlos_no_location : rlosGeolocation none = [] := rfl
 
 /-- A transaction timeout may be handled as timer F; a NAT found in the response keeps TCP
 open or starts keep-alives. -/
-@[req "REQ-24229-L.3.1.7.3.2-028" "REQ-24229-L.3.1.7.3.2-029"
-  "REQ-24229-L.3.1.7.3.2-030"]
+@[req "REQ-24229-L.3.1.7.3.2-030"]
 def rlosKeepAlive (behindNat : Bool) (keepValue : Option Nat) : Option Nat :=
   if behindNat then keepValue else none
 
 /-- A registered UE uses the dummy MSISDN as Request-URI and To, with the RLOS service. -/
-@[req "REQ-24229-L.3.1.7.3.3-001" "REQ-24229-L.3.1.7.3.3-002"
-  "REQ-24229-L.3.1.7.3.3-003" "REQ-24229-L.3.1.7.3.3-004"]
+@[req "REQ-24229-L.3.1.7.3.3-001" "REQ-24229-L.3.1.7.3.3-003" "REQ-24229-L.3.1.7.3.3-004"]
 def rlosRegisteredInvite (dummyMsisdn identity : String) : RlosInvite :=
   { fromUri := identity, toUri := dummyMsisdn, preferredIdentity := identity, route := [] }
 
@@ -521,8 +482,7 @@ def marksPackets (supports policy audioOffer featureHint telephony : Bool) : Boo
 
 /-- The marking covers the INVITE request: for UDP on the packets, for a new connection from
 the start, for an existing one possibly, and it is turned off later. -/
-@[req "REQ-24229-L.3.2.4-005" "REQ-24229-L.3.2.4-006"
-  "REQ-24229-L.3.2.4-007" "REQ-24229-L.3.2.4-008"]
+@[req "REQ-24229-L.3.2.4-005" "REQ-24229-L.3.2.4-006"]
 def markingStarts (unreliable newConnection : Bool) : Bool := unreliable || newConnection
 
 /-! ### Resource sharing (annex L.3.2.6) -/
@@ -548,41 +508,36 @@ def onShareValue (value : Option String) (key : Nat) (rule : String) (localConfi
   | some "no-media-sharing" => { s with active := false }
   | _ => if localConfig then { s with rules := s.rules ++ [(key, rule)] } else s
 
-@[req "REQ-24229-L.3.2.6.3.1-001" "REQ-24229-L.3.2.6.3.1-002"
-  "REQ-24229-L.3.2.6.3.1-003"]
+@[req "REQ-24229-L.3.2.6.3.1-001" "REQ-24229-L.3.2.6.3.1-002" "REQ-24229-L.3.2.6.3.1-004"
+  "REQ-24229-L.3.2.6.3.1-005"]
 theorem sharing_stores (k : Nat) (r : String) (l : Bool) (s : SharingStore) :
     (k, r) ∈ (onShareValue (some "media-sharing") k r l s).rules := by
   simp [onShareValue]
 
-@[req "REQ-24229-L.3.2.6.3.1-004" "REQ-24229-L.3.2.6.3.1-005"
-  "REQ-24229-L.3.2.6.3.1-006" "REQ-24229-L.3.2.6.3.1-007"]
+@[req "REQ-24229-L.3.2.6.3.1-007" "REQ-24229-L.3.2.6.3.2-008"]
 theorem no_sharing_stops (k : Nat) (r : String) (l : Bool) (s : SharingStore) :
     (onShareValue (some "no-media-sharing") k r l s).active = false := by
   simp [onShareValue]
 
-@[req "REQ-24229-L.3.2.6.3.1-008" "REQ-24229-L.3.2.6.3.1-009"]
+@[req "REQ-24229-L.3.2.6.3.1-008" "REQ-24229-L.3.2.6.3.2-009"]
 theorem sharing_local (k : Nat) (r : String) (s : SharingStore) :
     (k, r) ∈ (onShareValue none k r true s).rules := by
   simp [onShareValue]
 
 /-- Temporary rules use keys no other stream of the UE uses. -/
-@[req "REQ-24229-L.3.2.6.3.2-001" "REQ-24229-L.3.2.6.3.2-002"
-  "REQ-24229-L.3.2.6.3.2-003" "REQ-24229-L.3.2.6.3.2-004"]
+@[req "REQ-24229-L.3.2.6.3.2-002"]
 def freshSharingKey (used : List Nat) : Nat := used.foldl max 0 + 1
 
-@[req "REQ-24229-L.3.2.6.3.2-005" "REQ-24229-L.3.2.6.3.2-006"
-  "REQ-24229-L.3.2.6.3.2-007" "REQ-24229-L.3.2.6.3.2-008"]
+@[req "REQ-24229-L.3.2.6.3.2-003"]
 def temporaryRule (used : List Nat) (direction : String) : Nat × String :=
   (freshSharingKey used, direction)
 
-@[req "REQ-24229-L.3.2.6.3.2-009"]
 theorem no_header_keeps (k : Nat) (r : String) (s : SharingStore) :
     onShareValue none k r false s = s := rfl
 
 /-- A conflict between the served UE and the instructions of Rx stops all sharing, and the
 header field is removed; an AS may update the options at any time. -/
-@[req "REQ-24229-L.3.2.6.4-001" "REQ-24229-L.3.2.6.4-002"
-  "REQ-24229-L.3.2.6.4-003"]
+@[req "REQ-24229-L.3.2.6.4-001" "REQ-24229-L.3.2.6.4-002"]
 def onSharingConflict (_s : SharingStore) : SharingStore × Bool :=
   ({ rules := [], active := false }, true)
 
@@ -592,7 +547,7 @@ def epsUpdateSharing (s : SharingStore) (update : Option (List (Nat × String)))
 
 /-! ### Priority sharing and RLOS (annexes L.3.2.7 to L.3.2.9) -/
 
-@[req "REQ-24229-L.3.2.7.1-001" "REQ-24229-L.3.2.7.1-002"]
+@[req "REQ-24229-L.3.2.7.1-002"]
 def removePriorityShare (supports : Bool) (headers : List String) : List String :=
   if supports then headers.filter (· != "Priority-Share") else headers
 
@@ -611,8 +566,7 @@ inductive RlosRegisterHandling where
   | normal
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.3.2.8.2-001" "REQ-24229-L.3.2.8.2-002"
-  "REQ-24229-L.3.2.8.2-003"]
+@[req "REQ-24229-L.3.2.8.2-003"]
 def rlosRegisterAtPcscf (rlosAllowed roamingAgreement : Bool) : RlosRegisterHandling :=
   if !rlosAllowed then .reject403
   else if roamingAgreement then .normal else .preconfiguredScscf
@@ -635,30 +589,26 @@ theorem record_keeps_charging (i s : String) (c : List String) :
 
 /-- Unprotected requests are accepted on the advertised or default port, and answered on the
 same one. -/
-@[req "REQ-24229-L.3.2.8.3.1-001" "REQ-24229-L.3.2.8.3.1-002"]
+@[req "REQ-24229-L.3.2.8.3.1-001"]
 def acceptsRlosPort (advertised received : Nat) : Bool :=
   received == advertised || received == 5060
 
 /-- A request is for RLOS when the Request-URI has the dummy MSISDN or an RLOS dial string
 and the request carries the RLOS service. -/
-@[req "REQ-24229-L.3.2.8.3.2-001" "REQ-24229-L.3.2.8.3.2-002"]
+@[req "REQ-24229-L.3.2.8.3.2-002"]
 def indicatesRlos (dummyOrDialString hasService : Bool) : Bool := dummyOrDialString && hasService
 
-@[req "REQ-24229-L.3.2.8.3.2-003" "REQ-24229-L.3.2.8.3.2-004"
-  "REQ-24229-L.3.2.8.3.2-008" "REQ-24229-L.3.2.8.3.2-009"]
+@[req "REQ-24229-L.3.2.8.3.2-003" "REQ-24229-L.3.2.8.3.2-008" "REQ-24229-L.3.2.8.3.2-009"]
 def forwardRlosRequest (r : UnauthenticatedRecord) (behindNat keep : Bool) :
     String × String × Bool := (r.scscf, r.identity, behindNat && keep)
 
 /-- Route verification, IBCF routing and the type 1 "orig-ioi" are skipped. -/
-@[req "REQ-24229-L.3.2.8.3.2-005" "REQ-24229-L.3.2.8.3.2-006"
-  "REQ-24229-L.3.2.8.3.2-007" "REQ-24229-L.3.2.8.3.2-010"]
+@[req "REQ-24229-L.3.2.8.3.2-005" "REQ-24229-L.3.2.8.3.2-006" "REQ-24229-L.3.2.8.3.2-007"]
 def skippedForRlos : List String := ["preloaded-route-check", "ibcf-routing", "orig-ioi-type1"]
 
-@[req "REQ-24229-L.3.2.8.3.2-011" "REQ-24229-L.3.2.8.3.2-012"
-  "REQ-24229-L.3.2.8.3.2-013"]
+@[req "REQ-24229-L.3.2.8.3.2-011" "REQ-24229-L.3.2.8.3.2-012"]
 def rlosSubsequentSkipped : List String := ["orig-ioi-type1"]
 
-@[req "REQ-24229-L.3.2.8.3.3-001"]
 def registeredRlosProcedure : String := "5.2.6"
 
 @[req "REQ-24229-L.3.2.9-001"]
@@ -674,15 +624,14 @@ inductive RlosScscfAction where
   | normal
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-L.3.3.2.2-001" "REQ-24229-L.3.3.2.2-002"
-  "REQ-24229-L.3.3.2.2-003" "REQ-24229-L.3.3.2.2-004"]
+@[req "REQ-24229-L.3.3.2.2-004"]
 def scscfRlosAction (bundledSupported roamingAgreement : Bool) : RlosScscfAction :=
   if roamingAgreement then .normal
   else if bundledSupported then .gprsImsBundled else .temporaryRecord
 
 /-- Without an Authorization header field the authentication is skipped and the private
 identity is derived from the public one. -/
-@[req "REQ-24229-L.3.3.2.2-005" "REQ-24229-L.3.3.2.2-006"]
+@[req "REQ-24229-L.3.3.2.2-006"]
 def derivePrivateIdentity (publicUri : List Char) : List Char :=
   (publicUri.dropWhile (· != ':')).drop 1 |>.takeWhile fun c => c != ':' && c != ';'
 
@@ -690,17 +639,14 @@ def derivePrivateIdentity (publicUri : List Char) : List Char :=
 
 /-- The address or prefix of the Via must still be the one stored at registration; after a
 query of the HSS a mismatch is refused. -/
-@[req "REQ-24229-L.3.3.2.2-007" "REQ-24229-L.3.3.2.2-008"
-  "REQ-24229-L.3.3.2.2-009" "REQ-24229-L.3.3.2.2-010"]
 def epsViaAddress (received : Option String) (sentBy : String) : String := received.getD sentBy
 
-@[req "REQ-24229-L.3.3.2.2-011" "REQ-24229-L.3.3.2.2-012"]
+@[req "REQ-24229-L.3.3.2.2-012"]
 def checkRlosAddress (stored fromVia fromHss : String) : Option Nat :=
   if fromVia = stored || fromVia = fromHss then none else some 403
 
 /-- The registration time may be reduced, or refused as too brief. -/
-@[req "REQ-24229-L.3.3.2.2-013" "REQ-24229-L.3.3.2.2-029"
-  "REQ-24229-L.3.3.2.2-028"]
+@[req "REQ-24229-L.3.3.2.2-013" "REQ-24229-L.3.3.2.2-029"]
 def rlosExpires (requested minimum maximum : Nat) : Nat × Option Nat :=
   if requested < minimum then (requested, some 423) else (min requested maximum, none)
 
@@ -710,14 +656,12 @@ theorem rlosExpires_bounded (r lo hi : Nat) (h : lo ≤ r) : (rlosExpires r lo h
   exact Nat.min_le_right _ _
 
 /-- The Path header field gives the preloaded Route list, kept in order. -/
-@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-026" "REQ-24229-L.3.3.2.2-027"]
 def epsPreloadedRoute (path : List String) : List String := path
 
 theorem epsPreloadedRoute_order (p : List String) : epsPreloadedRoute p = p := rfl
 
 /-- With a running authentication timer, only a matching Call-ID and response proceed. -/
-@[req "REQ-24229-L.3.3.2.2-015" "REQ-24229-L.3.3.2.2-016"
-  "REQ-24229-L.3.3.2.2-017" "REQ-24229-L.3.3.2.2-018"]
+@[req "REQ-24229-L.3.3.2.2-016" "REQ-24229-L.3.3.2.2-017"]
 def challengeProceeds (callIdMatches responseIncluded : Bool) : Bool :=
   callIdMatches && responseIncluded
 
@@ -743,21 +687,17 @@ theorem rlosStoreIcid_received (s : Option String) (i : String) :
 
 /-- A new flow replaces the old one: the dialogs of that flow end with 480 and the
 registration subscribers are notified; a refresh leaves it intact. -/
-@[req "REQ-24229-L.3.3.2.2-022" "REQ-24229-L.3.3.2.2-023"
-  "REQ-24229-L.3.3.2.2-024" "REQ-24229-L.3.3.2.2-025"]
+@[req "REQ-24229-L.3.3.2.2-022" "REQ-24229-L.3.3.2.2-023" "REQ-24229-L.3.3.2.2-024"]
 def epsReplaceFlow (isRefresh : Bool) (dialogs : List Nat) : List (Nat × Nat) × Bool :=
   if isRefresh then ([], false) else (dialogs.map (·, 480), true)
 
-@[req "REQ-24229-L.3.3.2.2-031"]
 def rlosForbidden : Nat × String := (403, "fe")
 
 /-- The initial filter criteria come from the temporary unauthenticated record. -/
-@[req "REQ-24229-L.3.3.2.3.1-001" "REQ-24229-L.3.3.2.3.1-002"]
 def filterCriteriaSource (temporaryRecord : Bool) : String :=
   if temporaryRecord then "temporary-record" else "user-profile"
 
 /-- After the pending activation the bearer procedures run again, then registration. -/
-@[req "REQ-24229-L.2.2.1B-006"]
 theorem eps_registers_after_loss (avail : Bool) :
     registersAfterLoss true avail = avail := by
   cases avail <;> rfl

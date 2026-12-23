@@ -61,8 +61,7 @@ inductive AkaAction where
   deriving DecidableEq, Repr
 
 /-- The decision on a 401 (Unauthorized) with IMS AKA. -/
-@[req "REQ-24229-5.1.1.5.1-002" "REQ-24229-5.1.1.5.1-003" "REQ-24229-5.1.1.5.1-026"
-  "REQ-24229-5.1.1.5.3-001"]
+@[req "REQ-24229-5.1.1.5.1-026" "REQ-24229-5.1.1.5.3-001"]
 def onAkaChallenge (cs : List Challenge) (server : Option SecurityServer)
     (check : AutnCheck) : AkaAction :=
   match selectChallenge akaAlgorithms cs with
@@ -88,14 +87,13 @@ structure TempSa where
 
 /-- The mechanism used is the most preferred one of the P-CSCF list that the UE supports, keyed
 with IK (and CK if encryption is enabled), with the reg-await-auth lifetime. -/
-@[req "REQ-24229-5.1.1.5.1-004" "REQ-24229-5.1.1.5.1-005" "REQ-24229-5.1.1.5.1-006"
-  "REQ-24229-5.1.1.5.1-007"]
+@[req "REQ-24229-5.1.1.5.1-005" "REQ-24229-5.1.1.5.1-006" "REQ-24229-5.1.1.5.1-008"]
 def temporarySa (server : SecurityServer) (supported : List String) (encrypt : Bool)
     (awaitAuth port : Nat) : Option TempSa :=
   (server.mechanisms.find? supported.contains).map fun m =>
     { mechanism := m, ck := encrypt, ik := true, lifetime := awaitAuth, port := port }
 
-@[req "REQ-24229-5.1.1.5.1-008" "REQ-24229-5.1.1.5.1-009" "REQ-24229-5.1.1.5.6-004"]
+@[req "REQ-24229-5.1.1.5.1-009" "REQ-24229-5.1.1.5.6-004"]
 def rememberedMediaSec (server : SecurityServer) : List String := server.mediaSec
 
 /-- The Authorization header field that answers an AKA challenge: realm, algorithm and nonce as
@@ -110,8 +108,7 @@ def answerAuthorization (ids : Identities) (c : Challenge) (res : String) : Head
 /-- The protected REGISTER that carries the response: the fields of the challenged request, the
 same Security-Client, a Security-Verify mirroring the Security-Server, and the Call-ID of the
 401. -/
-@[req "REQ-24229-5.1.1.5.1-010" "REQ-24229-5.1.1.5.1-017" "REQ-24229-5.1.1.5.1-018"
-  "REQ-24229-5.1.1.5.1-019"]
+@[req "REQ-24229-5.1.1.5.1-010" "REQ-24229-5.1.1.5.1-018"]
 def answerRegister (challenged : Msg) (auth : Header) (serverValues : List String)
     (callId : String) : Msg :=
   let base := ((challenged.remove "Authorization").remove "Call-ID").remove "Security-Verify"
@@ -133,8 +130,7 @@ inductive TempSaOutcome where
 
 /-- The 200 (OK) makes the temporary set established; the reg-await-auth timer or a 403 make
 the registration fail. -/
-@[req "REQ-24229-5.1.1.5.1-020" "REQ-24229-5.1.1.5.1-021" "REQ-24229-5.1.1.5.1-023"
-  "REQ-24229-5.1.1.5.1-024"]
+@[req "REQ-24229-5.1.1.5.1-021" "REQ-24229-5.1.1.5.1-023"]
 def onAnswerOutcome (code : Option Nat) (now deadline : Nat) (previous : Option Nat)
     (registration : Nat) : TempSaOutcome :=
   if code = some 403 then .failed
@@ -150,12 +146,11 @@ def mayDeleteOld (newUsed oldExpired : Bool) (openTransactions : Nat) : Bool :=
 
 /-- After a failure, an old set considered inactive is replaced by a new unprotected
 registration. -/
-@[req "REQ-24229-5.1.1.5.1-025"]
 def reregisterUnprotected (oldActive : Bool) : Bool := !oldActive
 
 /-- The Authorization header field reporting an invalid challenge: an empty response, and
 "auts" only for a sequence number failure. -/
-@[req "REQ-24229-5.1.1.5.3-002" "REQ-24229-5.1.1.5.3-003" "REQ-24229-5.1.1.5.3-004"]
+@[req "REQ-24229-5.1.1.5.3-002" "REQ-24229-5.1.1.5.3-003"]
 def rejectionAuthorization (ids : Identities) (c : Challenge) (auts : Option String) : Header :=
   { name := "Authorization", value := "Digest",
     params := [pv "username" ids.privateId, pv "realm" c.realm, pv "nonce" c.nonce,
@@ -169,7 +164,7 @@ structure SecurityClientParams where
   deriving DecidableEq, Repr
 
 /-- After an invalid challenge the parameters are all new. -/
-@[req "REQ-24229-5.1.1.5.3-006" "REQ-24229-5.1.1.5.3-007" "REQ-24229-5.1.1.5.3-008"]
+@[req "REQ-24229-5.1.1.5.3-007"]
 def freshParams (old new : SecurityClientParams) : Bool :=
   old.spiUc != new.spiUc && old.spiUs != new.spiUs && old.portUc != new.portUc
 
@@ -187,7 +182,7 @@ def fallbackToGprsBundled (resp : Msg) (supportsBundled : Bool) : Bool :=
 
 /-- The second REGISTER of SIP digest: header fields of the initial request plus the computed
 credentials, with the Call-ID of the 401. Without TLS there are no RFC 3329 header fields. -/
-@[req "REQ-24229-5.1.1.5.4-002" "REQ-24229-5.1.1.5.4-003" "REQ-24229-5.1.1.5.4-004"]
+@[req "REQ-24229-5.1.1.5.4-004"]
 def digestAnswer (initial : Msg) (ids : Identities) (c : Challenge) (response : String)
     (callId : String) : Msg :=
   let auth := { digestAuthorization ids (some c.nonce) with
@@ -198,7 +193,7 @@ def digestAnswer (initial : Msg) (ids : Identities) (c : Challenge) (response : 
   base.add [auth, hdr "Call-ID" callId]
 
 /-- The S-CSCF is authenticated with "rspauth" for the digest algorithms. -/
-@[req "REQ-24229-5.1.1.5.4-005" "REQ-24229-5.1.1.5.4-006"]
+@[req "REQ-24229-5.1.1.5.4-005"]
 def mustCheckRspauth (algorithm : String) : Bool := digestAlgorithms.contains algorithm
 
 /-- A 403 (Forbidden) means the registration failed. -/
@@ -207,7 +202,7 @@ def registrationFailed (code : Nat) : Bool := code == 403
 
 /-- SIP digest with TLS: without a Security-Server offering "tls" the UE abandons and starts
 again. -/
-@[req "REQ-24229-5.1.1.5.6-001" "REQ-24229-5.1.1.5.6-002" "REQ-24229-5.1.1.5.6-003"]
+@[req "REQ-24229-5.1.1.5.6-001" "REQ-24229-5.1.1.5.6-002"]
 def onTlsChallenge (cs : List Challenge) (server : Option SecurityServer) : AkaAction :=
   match selectChallenge digestAlgorithms cs with
   | none => .ignore
@@ -216,15 +211,14 @@ def onTlsChallenge (cs : List Challenge) (server : Option SecurityServer) : AkaA
 
 /-- The answer of SIP digest with TLS: digest credentials, the same Security-Client, a
 Security-Verify mirroring Security-Server, and the same Call-ID. -/
-@[req "REQ-24229-5.1.1.5.6-005" "REQ-24229-5.1.1.5.6-006" "REQ-24229-5.1.1.5.6-007"
-  "REQ-24229-5.1.1.5.6-008"]
+@[req "REQ-24229-5.1.1.5.6-007"]
 def tlsAnswer (challenged : Msg) (ids : Identities) (c : Challenge)
     (serverValues : List String) (callId : String) : Msg :=
   answerRegister challenged (digestAuthorization ids (some c.nonce)) serverValues callId
 
 /-- A valid challenge is followed by the TLS session, used for all later messages to the
 protected server port. -/
-@[req "REQ-24229-5.1.1.5.6-009" "REQ-24229-5.1.1.5.6-010" "REQ-24229-5.1.1.5.7-002"]
+@[req "REQ-24229-5.1.1.5.6-010"]
 def laterMessagePort (tlsActive : Bool) (protectedServer unprotected : Nat) : Nat :=
   if tlsActive then protectedServer else unprotected
 
@@ -235,7 +229,6 @@ def laterMessagePort (tlsActive : Bool) (protectedServer unprotected : Nat) : Na
 def mayAnswerInvalid (consecutive : Nat) : Bool := decide (consecutive < 2)
 
 /-- It may try again after an implementation specific time, `delay`. -/
-@[req "REQ-24229-5.1.1.5.12-002"]
 def retryAfterInvalid (now delay : Nat) : Nat := now + delay
 
 /-- One contact element of a reg event NOTIFY (RFC 3680). -/
@@ -248,7 +241,7 @@ structure RegContact where
   deriving DecidableEq, Repr
 
 /-- A "shortened" event for the UE contact gives the new expiration time. -/
-@[req "REQ-24229-5.1.1.5A-001" "REQ-24229-5.1.1.5A-002" "REQ-24229-5.1.1.5A-003"]
+@[req "REQ-24229-5.1.1.5A-002"]
 def onShortened (myContact : String) (now : Nat) (c : RegContact) : Option (String × Nat) :=
   if c.regActive ∧ c.uri = myContact ∧ c.event = "shortened" then
     some (c.aor, now + c.expires)
@@ -262,20 +255,17 @@ inductive AddressStep where
 
 /-- The order of the steps of an IPv6 address change; transferring the dialogs (TS 24.237) is
 preferred to terminating them. -/
-@[req "REQ-24229-5.1.1.5B-001" "REQ-24229-5.1.1.5B-002" "REQ-24229-5.1.1.5B-003"
-  "REQ-24229-5.1.1.5B-004"]
+@[req "REQ-24229-5.1.1.5B-002" "REQ-24229-5.1.1.5B-003" "REQ-24229-5.1.1.5B-004"
+  "REQ-24229-5.1.1.5B-006"]
 def addressChangeSteps (change : Bool) : List AddressStep :=
   if change then [.terminateDialogs, .deregister, .newAddress, .initialRegistration,
     .subscribeReg, .resubscribeOthers]
   else []
 
-@[req "REQ-24229-5.1.1.5B-005" "REQ-24229-5.1.1.5B-006" "REQ-24229-5.1.1.5B-007"
-  "REQ-24229-5.1.1.5B-008"]
 theorem addressChange_deregisters_first :
     (addressChangeSteps true).takeWhile (· != AddressStep.newAddress) =
       [.terminateDialogs, .deregister] := by decide
 
-@[req "REQ-24229-5.1.1.5B-009"]
 def preferTransfer (transferAvailable : Bool) : Bool := transferAvailable
 
 /-- A bad MAC never produces "auts". -/
@@ -302,7 +292,7 @@ theorem third_invalid_ignored : mayAnswerInvalid 2 = false := rfl
 
 /-- The UE answers only a challenge whose AUTN passes the MAC and sequence number checks and
 that comes with a Security-Server header field carrying the association parameters. -/
-@[req "REQ-24229-5.1.1.5.1-027" "REQ-24229-5.1.1.5.1-028" "REQ-24229-5.1.1.5.1-029"]
+@[req "REQ-24229-5.1.1.5.1-029"]
 theorem aka_answer_needs_checks (cs : List Challenge) (s : Option SecurityServer)
     (check : AutnCheck) (c : Challenge) (h : onAkaChallenge cs s check = .answer c) :
     check = .valid ∧ (s.map (·.hasSaParameters)).getD false = true := by

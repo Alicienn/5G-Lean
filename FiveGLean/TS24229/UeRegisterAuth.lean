@@ -24,8 +24,7 @@ def emptyAuthorization (ids : Identities) : Header :=
       pv "uri" ("sip:" ++ ids.homeDomain), pv "nonce" "", pv "response" ""] }
 
 /-- The signalling plane mechanism the UE names in Security-Client, if any. -/
-@[req "REQ-24229-5.1.1.2.2-008" "REQ-24229-5.1.1.2.4-003" "REQ-24229-5.1.1.2.4-005"
-  "REQ-24229-5.1.1.2.6-003"]
+@[req "REQ-24229-5.1.1.2.2-008" "REQ-24229-5.1.1.2.4-005" "REQ-24229-5.1.1.2.6-003"]
 def signallingMechanism : SecurityScheme → Option String
   | .imsAka => some "ipsec-3gpp"
   | .sipDigestTls => some "tls"
@@ -35,8 +34,7 @@ def securityClientSignalling (s : SecurityScheme) : List Header :=
   (signallingMechanism s).toList.map (hdr "Security-Client")
 
 /-- The Authorization header field of each mechanism. -/
-@[req "REQ-24229-5.1.1.2.2-001" "REQ-24229-5.1.1.2.3-001" "REQ-24229-5.1.1.2.4-002"
-  "REQ-24229-5.1.1.2.6-002"]
+@[req "REQ-24229-5.1.1.2.4-002" "REQ-24229-5.1.1.2.6-002"]
 def authorizationFor (s : SecurityScheme) (ids : Identities) : List Header :=
   match s with
   | .imsAka | .sipDigestNoTls | .sipDigestTls => [emptyAuthorization ids]
@@ -66,8 +64,7 @@ def registerPorts (s : SecurityScheme) (protectedServer unprotected : Nat)
 
 /-- The complete REGISTER request for a security mechanism. GPRS-IMS-Bundled registers the
 temporary public user identity of TS 23.003. -/
-@[req "REQ-24229-5.1.1.2.4-001" "REQ-24229-5.1.1.2.5-001" "REQ-24229-5.1.1.2.6-001"
-  "REQ-24229-5.1.1.2.6-004"]
+@[req "REQ-24229-5.1.1.2.4-001" "REQ-24229-5.1.1.2.5-001" "REQ-24229-5.1.1.2.6-004"]
 def buildSecureRegister (c : UeConfig) (ids : Identities) (impu temporary : String)
     (protectedSession : Bool) : Msg :=
   let impu := if c.scheme = .gprsBundled then temporary else impu
@@ -85,8 +82,7 @@ structure SecuritySupport where
   deriving DecidableEq, Repr
 
 /-- Whether the support declared matches what the mechanism requires. -/
-@[req "REQ-24229-5.1.1.2.2-007" "REQ-24229-5.1.1.2.2-009" "REQ-24229-5.1.1.2.4-004"
-  "REQ-24229-5.1.1.2.4-006"]
+@[req "REQ-24229-5.1.1.2.2-007"]
 def supportsMechanism (s : SecurityScheme) (u : SecuritySupport) : Bool :=
   match s with
   | .imsAka => decide (2 ≤ u.saPairs) && u.ipsec3gpp && u.ipsecAlgorithms
@@ -95,21 +91,17 @@ def supportsMechanism (s : SecurityScheme) (u : SecuritySupport) : Bool :=
 
 /-- The unidirectional flows of a bidirectional flow over UDP (RFC 5626): the first carries
 what the UE sends, the second what it receives. -/
-@[req "REQ-24229-5.1.1.2.2-012" "REQ-24229-5.1.1.2.2-013" "REQ-24229-5.1.1.2.2-014"
-  "REQ-24229-5.1.1.2.2-015"]
 def udpFlowPorts (ueClient ueServer pcscfClient pcscfServer : Nat) :
     (Nat × Nat) × (Nat × Nat) :=
   ((ueClient, pcscfServer), (pcscfClient, ueServer))
 
 /-- The single TCP connection, established by the UE from its protected client port to the
 P-CSCF's protected server port. -/
-@[req "REQ-24229-5.1.1.2.2-016" "REQ-24229-5.1.1.2.2-017"]
 def tcpFlowPorts (ueClient pcscfServer : Nat) : Nat × Nat := (ueClient, pcscfServer)
 
 /-- After a 200 (OK) the association or TLS session lives as long as the longer of the old
 lifetime and the registration expiry plus 30 seconds. -/
-@[req "REQ-24229-5.1.1.2.2-018" "REQ-24229-5.1.1.2.4-008" "REQ-24229-5.1.1.2.2-010"
-  "REQ-24229-5.1.1.2.4-007"]
+@[req "REQ-24229-5.1.1.2.2-018" "REQ-24229-5.1.1.2.4-008" "REQ-24229-5.1.1.2.4-007"]
 def sessionLifetime (previous : Option Nat) (registration : Nat) : Nat :=
   max (previous.getD 0) (registration + 30)
 
@@ -125,7 +117,6 @@ inductive ChallengeClause where
   | c51151 | c51154 | c51156
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.1.1.2.2-019" "REQ-24229-5.1.1.2.3-010" "REQ-24229-5.1.1.2.4-010"]
 def challengeClause : SecurityScheme → Option ChallengeClause
   | .imsAka => some .c51151
   | .sipDigestNoTls => some .c51154
@@ -140,8 +131,7 @@ theorem emptyAuthorization_unchallenged (ids : Identities) :
       (emptyAuthorization ids).paramValue? "response" = some "" := ⟨rfl, rfl⟩
 
 /-- SIP digest names the private identity, the home domain as realm and its SIP URI. -/
-@[req "REQ-24229-5.1.1.2.3-002" "REQ-24229-5.1.1.2.3-003" "REQ-24229-5.1.1.2.3-004"
-  "REQ-24229-5.1.1.2.3-009"]
+@[req "REQ-24229-5.1.1.2.3-002" "REQ-24229-5.1.1.2.3-003" "REQ-24229-5.1.1.2.3-004"]
 theorem digest_authorization (ids : Identities) :
     ∀ h ∈ authorizationFor .sipDigestNoTls ids,
       h.paramValue? "username" = some ids.privateId ∧
@@ -164,7 +154,6 @@ theorem nass_authorization (ids : Identities) :
   rfl
 
 /-- A TLS UE supports the ciphersuites of TS 33.203. -/
-@[req "REQ-24229-5.1.1.2.4-009"]
 theorem tls_needs_ciphersuites (u : SecuritySupport)
     (h : supportsMechanism .sipDigestTls u = true) : u.tlsCiphersuites = true := by
   simp [supportsMechanism] at h
@@ -226,7 +215,6 @@ theorem register_protected_ports (ps u : Nat) :
     registerPorts .imsAka ps u true = some ⟨ps, ps⟩ := rfl
 
 /-- And offers "ipsec-3gpp" in Security-Client (syntax of annex H of TS 33.203). -/
-@[req "REQ-24229-5.1.1.2.2-022" "REQ-24229-5.1.1.2.2-023"]
 theorem register_security_client :
     securityClientSignalling .imsAka = [hdr "Security-Client" "ipsec-3gpp"] := rfl
 

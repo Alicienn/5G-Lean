@@ -18,7 +18,7 @@ open FiveGLean.Spec
 @[req "REQ-24229-5.6.1-001"]
 def bgcfUsesPath : Bool := false
 
-@[req "REQ-24229-5.6.1-002" "REQ-24229-5.6.1-003"]
+@[req "REQ-24229-5.6.1-003"]
 def bgcfPriority (supported : Bool) (previous latest : Option Nat) : Nat :=
   if supported then (latest.or previous).getD 0 else 0
 
@@ -59,12 +59,12 @@ policy needs it or beyond an Ici interface. -/
 def bgcfHop (inOwnNetwork needsIbcf beyondIci : Bool) : BgcfHop :=
   if inOwnNetwork then .mgcf else if needsIbcf || beyondIci then .ibcf else .otherNetwork
 
-@[req "REQ-24229-5.6.2-009" "REQ-24229-5.6.2-001"]
+@[req "REQ-24229-5.6.2-009"]
 theorem bgcfHop_ici (n : Bool) : bgcfHop false n true = .ibcf := by
   cases n <;> rfl
 
 /-- NP data may be retrieved, "npdi" and "rn" added. -/
-@[req "REQ-24229-5.6.2-002" "REQ-24229-5.6.2-003" "REQ-24229-5.6.2-004"]
+@[req "REQ-24229-5.6.2-003"]
 def bgcfNpData (params : List Param) (retrieved : Bool) (ported : Option String) :
     List Param :=
   if !retrieved then params
@@ -73,7 +73,7 @@ def bgcfNpData (params : List Param) (retrieved : Bool) (ported : Option String)
 
 /-- The Request-URI may stay unchanged; P-Served-User goes unless the next hop is a BGCF or
 has the additional routeing functionality. -/
-@[req "REQ-24229-5.6.2-010" "REQ-24229-5.6.2-011"]
+@[req "REQ-24229-5.6.2-011"]
 def bgcfForward (nextIsRouter : Bool) (m : Msg) : Msg :=
   if nextIsRouter then m else m.remove "P-Served-User"
 
@@ -97,15 +97,13 @@ def onLocalNumber (forwardOutsideAllowed annexI ownEntity : Bool) : LocalNumberA
   else if ownEntity then .ownEntity
   else .reject 404
 
-@[req "REQ-24229-5.6.2-014" "REQ-24229-5.6.2-017"]
 def translationFailed (code : Nat) : LocalNumberAction := .reject code
 
 /-- Privacy procedures are not applied towards an MGCF. -/
-@[req "REQ-24229-5.6.2-018"]
 def bgcfAppliesPrivacy (nextIsMgcf : Bool) : Bool := !nextIsMgcf
 
 /-- The charging vector keeps "icid-value" and the function addresses are stored. -/
-@[req "REQ-24229-5.6.2-019" "REQ-24229-5.6.2-020"]
+@[req "REQ-24229-5.6.2-019"]
 def bgcfStore (m : Msg) : Option String × List String :=
   ((m.header? "P-Charging-Vector").bind (·.paramValue? "icid-value"),
     m.values "P-Charging-Function-Addresses")
@@ -182,12 +180,11 @@ theorem bgcfVector_noTerm (n : String) (v : Header) :
 
 /-- With its own Record-Route the BGCF may require session refresh (RFC 4028 clause 8);
 overlapping INVITEs keep their next hop. -/
-@[req "REQ-24229-5.6.3-007" "REQ-24229-5.6.3-008" "REQ-24229-5.6.3-009"]
+@[req "REQ-24229-5.6.3-009"]
 def bgcfOverlapHop (previous : Option String) (fresh : String) : String := previous.getD fresh
 
 /-- Parameters inserted in Feature-Caps of the initial request are repeated in target refresh
 requests and their responses. -/
-@[req "REQ-24229-5.6.3-010"]
 def bgcfRefreshCaps (inserted : LoopbackCaps) : LoopbackCaps := inserted
 
 /-! ## Subsequent requests (clause 5.6.4) -/
@@ -231,7 +228,6 @@ the loopback indicators are retained. -/
 def deferLoopback (furtherBgcf : Option String) (c : LoopbackCaps) :
     Option (String × LoopbackCaps) := furtherBgcf.map fun b => (b, c)
 
-@[req "REQ-24229-5.6.3-015"]
 theorem deferLoopback_configured (n : Option String) (c : LoopbackCaps) :
     (deferLoopback n c).isSome = n.isSome ∧
       ∀ x ∈ deferLoopback n c, x.2 = c := by

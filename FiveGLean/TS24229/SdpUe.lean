@@ -42,18 +42,17 @@ structure ImsMedia where
 
 /-- The UE never encrypts SDP, and a message carries SDP only to modify the session or
 because RFC 3261 requires it. -/
-@[req "REQ-24229-6.1.1-001" "REQ-24229-6.1.1-002"]
+@[req "REQ-24229-6.1.1-002"]
 def carriesSdp (modifies requiredByRfc3261 : Bool) : Bool := modifies || requiredByRfc3261
 
 /-- The packetisation time used: "a=maxprate" if present, else "a=ptime" of the media line,
 else the codec default. -/
-@[req "REQ-24229-6.1.1-003" "REQ-24229-6.1.1-004" "REQ-24229-6.1.1-005"
-  "REQ-24229-6.1.1-013"]
+@[req "REQ-24229-6.1.1-004" "REQ-24229-6.1.1-005" "REQ-24229-6.1.1-013" "REQ-24229-6.1.1-014"]
 def packetisation (maxprate ptime : Option Nat) (default_ : Nat) : Nat :=
   (maxprate.or ptime).getD default_
 
 /-- One packetisation valid for every codec of the line. -/
-@[req "REQ-24229-6.1.1-014" "REQ-24229-6.1.1-015"]
+@[req "REQ-24229-6.1.1-015"]
 def validPacketisation (supported : List (List Nat)) (wanted : Nat) : Bool :=
   supported.all (·.contains wanted)
 
@@ -66,8 +65,7 @@ def hasRequiredBandwidth (m : ImsMedia) : Bool :=
 
 /-- "a=bw-info", "b=TIAS" and "a=maxprate" may add bandwidth information (TS 26.114), and it
 may affect QoS. -/
-@[req "REQ-24229-6.1.1-007" "REQ-24229-6.1.1-008" "REQ-24229-6.1.1-009"
-  "REQ-24229-6.1.1-010"]
+@[req "REQ-24229-6.1.1-007" "REQ-24229-6.1.1-010"]
 def bandwidthAttributes (bwInfo : List String) (tias maxprate : Option Nat) :
     List (String × String) :=
   bwInfo.map (("bw-info", ·)) ++ (tias.map fun t => [("TIAS", toString t)]).getD [] ++
@@ -75,8 +73,7 @@ def bandwidthAttributes (bwInfo : List String) (tias maxprate : Option Nat) :
 
 /-- With a configured non default RTCP bandwidth, "b=RS" and "b=RR" are both added; other
 media may carry "b=". -/
-@[req "REQ-24229-6.1.1-011" "REQ-24229-6.1.1-012" "REQ-24229-6.1.1-016"
-  "REQ-24229-6.1.1-017"]
+@[req "REQ-24229-6.1.1-016"]
 def rtcpBandwidth (configured : Option (Nat × Nat)) (m : Media) : Media :=
   match configured with
   | some (rs, rr) => { m with bwRS := some rs, bwRR := some rr }
@@ -84,18 +81,18 @@ def rtcpBandwidth (configured : Option (Nat × Nat)) (m : Media) : Media :=
 
 /-- In-band DTMF: a "telephone-event" payload type for every clock rate of the audio
 codecs. -/
-@[req "REQ-24229-6.1.1-018" "REQ-24229-6.1.1-019"]
+@[req "REQ-24229-6.1.1-019"]
 def dtmfRates (dtmf : Bool) (clockRates : List Nat) : List Nat :=
   if dtmf then clockRates.eraseDups else []
 
 /-- Grouped media (RFC 3524) are inspected for bearer establishment; local resources are
 reserved as soon as the media, authorisation and codecs are known. -/
-@[req "REQ-24229-6.1.1-020" "REQ-24229-6.1.1-021"]
+@[req "REQ-24229-6.1.1-021"]
 def startsReservation (needed mediaKnown authorised codecsKnown : Bool) : Bool :=
   needed && mediaKnown && authorised && codecsKnown
 
 /-- Reused resources count as met local preconditions. -/
-@[req "REQ-24229-6.1.1-022" "REQ-24229-6.1.1-023"]
+@[req "REQ-24229-6.1.1-023"]
 def reuseResources (m : ImsMedia) : ImsMedia := { m with localMet := true }
 
 /-- A rejected or released bearer: ports of the affected streams to zero, or the session is
@@ -107,13 +104,10 @@ inductive BearerLossAction where
   | reject
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-6.1.1-024" "REQ-24229-6.1.1-025" "REQ-24229-6.1.1-029"
-  "REQ-24229-6.1.1-030"]
+@[req "REQ-24229-6.1.1-025" "REQ-24229-6.1.1-030"]
 def zeroPorts (affected : ImsMedia → Bool) (ms : List ImsMedia) : List ImsMedia :=
   ms.map fun m => if affected m then { m with base := { m.base with port := 0 } } else m
 
-@[req "REQ-24229-6.1.1-031" "REQ-24229-6.1.1-032" "REQ-24229-6.1.1-033"
-  "REQ-24229-6.1.1-034"]
 theorem zeroPorts_affected (p : ImsMedia → Bool) (ms : List ImsMedia) :
     ∀ m ∈ zeroPorts (fun _ => true) ms, m.base.port = 0 ∧ (p m = p m) := by
   intro m hm
@@ -121,7 +115,7 @@ theorem zeroPorts_affected (p : ImsMedia → Bool) (ms : List ImsMedia) :
   obtain ⟨x, _, rfl⟩ := hm
   simp
 
-@[req "REQ-24229-6.1.1-026" "REQ-24229-6.1.1-027" "REQ-24229-6.1.1-028"]
+@[req "REQ-24229-6.1.1-026" "REQ-24229-6.1.1-027" "REQ-24229-6.1.1-028" "REQ-24229-6.1.1-031"]
 def onBearerLoss (release cancel reject : Bool) : BearerLossAction :=
   if release then .release else if cancel then .cancel else if reject then .reject
   else .zeroPorts
@@ -134,8 +128,7 @@ def restrictionPolicy (efFile omaNode : Option (List MediaKind)) : List MediaKin
   (efFile.or omaNode).getD []
 
 /-- No restricted media type is sent with a non-zero port. -/
-@[req "REQ-24229-6.1.1-039" "REQ-24229-6.1.1-040" "REQ-24229-6.1.1-041"
-  "REQ-24229-6.1.1-042"]
+@[req "REQ-24229-6.1.1-040" "REQ-24229-6.1.1-041" "REQ-24229-6.1.1-042"]
 def applyRestriction (restricted : List MediaKind) (ms : List ImsMedia) : List ImsMedia :=
   zeroPorts (fun m => restricted.contains m.base.kind) ms
 
@@ -155,15 +148,12 @@ theorem applyRestriction_ok (r : List MediaKind) (ms : List ImsMedia) :
 
 /-- Local preconditions of an offer: mandatory, met when the resources are there, and no
 confirmation requested. -/
-@[req "REQ-24229-6.1.2-001" "REQ-24229-6.1.2-002" "REQ-24229-6.1.2-003"
-  "REQ-24229-6.1.2-004"]
 def offerPrecondition (usesPreconditions reserved : Bool) (m : ImsMedia) : ImsMedia :=
   if usesPreconditions then { m with localMet := reserved, localMandatory := true } else m
 
 /-- An INVITE offer has a media description. -/
 def validOffer (ms : List ImsMedia) : Bool := !ms.isEmpty
 
-@[req "REQ-24229-6.1.2-005"]
 theorem offerPrecondition_met (m : ImsMedia) : (offerPrecondition true true m).localMet = true :=
   rfl
 
@@ -178,6 +168,7 @@ structure E2ae where
 
 /-- The attributes of an offered media line under e2ae protection; emergency calls use no end
 to end security. -/
+@[req "REQ-24229-6.1.2-013" "REQ-24229-6.1.2-014" "REQ-24229-6.1.2-026" "REQ-24229-6.1.2-027"]
 def e2aeAttributes (p : E2ae) : Transport → List (String × String)
   | .rtp _ =>
     if p.dtlsSrtp then
@@ -202,55 +193,48 @@ theorem sdes_offer (n : String) :
     e2aeAttributes { sdes := true } (.rtp n) = [("crypto", ""), ("3ge2ae", "requested")] ∧
     e2aeTransport { sdes := true } (.rtp n) = .rtp "RTP/SAVPF" := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-6.1.2-010" "REQ-24229-6.1.2-011" "REQ-24229-6.1.2-012"
-  "REQ-24229-6.1.2-013"]
+@[req "REQ-24229-6.1.2-011" "REQ-24229-6.1.2-012"]
 theorem dtls_offer (n : String) :
     e2aeTransport { dtlsSrtp := true } (.rtp n) = .rtp "UDP/TLS/RTP/SAVPF" ∧
     ("fingerprint", "") ∈ e2aeAttributes { dtlsSrtp := true } (.rtp n) := by
   refine ⟨rfl, ?_⟩
   simp [e2aeAttributes]
 
-@[req "REQ-24229-6.1.2-014" "REQ-24229-6.1.2-015" "REQ-24229-6.1.2-016"
-  "REQ-24229-6.1.2-017"]
+@[req "REQ-24229-6.1.2-017" "REQ-24229-6.1.2-018"]
 theorem msrp_offer :
     e2aeAttributes { msrp := true } .msrp = [("fingerprint", ""), ("3ge2ae", "requested")] := rfl
 
-@[req "REQ-24229-6.1.2-018" "REQ-24229-6.1.2-019" "REQ-24229-6.1.2-020"
-  "REQ-24229-6.1.2-021"]
+@[req "REQ-24229-6.1.2-021" "REQ-24229-6.1.2-022"]
 theorem bfcp_offer :
     e2aeAttributes { bfcp := true } .bfcp = [("fingerprint", ""), ("3ge2ae", "requested")] := rfl
 
-@[req "REQ-24229-6.1.2-022" "REQ-24229-6.1.2-024" "REQ-24229-6.1.2-025"
-  "REQ-24229-6.1.2-026"]
+@[req "REQ-24229-6.1.2-028"]
 theorem udptl_offer :
     ("tls-id", "") ∈ e2aeAttributes { udptl := true } .udptl := by
   simp [e2aeAttributes]
 
 /-- Without P-CSCF support, and on any other media, "a=3ge2ae:requested" is never sent. -/
-@[req "REQ-24229-6.1.2-027" "REQ-24229-6.1.2-028" "REQ-24229-6.1.2-029"
-  "REQ-24229-6.1.2-030"]
 theorem no_requested_without_support (t : Transport) :
     e2aeAttributes {} t = [] := by
   cases t <;> rfl
 
-@[req "REQ-24229-6.1.2-031" "REQ-24229-6.1.2-032" "REQ-24229-6.1.2-033"]
+@[req "REQ-24229-6.1.2-033"]
 theorem no_requested_on_other (p : E2ae) :
     e2aeAttributes p .tcp = [] ∧ e2aeAttributes p .other = [] := ⟨rfl, rfl⟩
 
 /-- The TLS roles stay unless a new TLS session is negotiated. -/
-@[req "REQ-24229-6.1.2-023"]
+@[req "REQ-24229-6.1.2-023" "REQ-24229-6.1.3-027"]
 def tlsRole (newSession : Bool) (previous next : String) : String :=
   if newSession then next else previous
 
 /-- End to end MSRP with KMS offers MSRP over TLS with "a=key-mgmt"; an emergency call has no
 end to end security. -/
-@[req "REQ-24229-6.1.2-034" "REQ-24229-6.1.2-035" "REQ-24229-6.1.2-036"
-  "REQ-24229-6.1.2-037"]
+@[req "REQ-24229-6.1.2-036"]
 def kmsAttributes (emergency kms : Bool) : List (String × String) :=
   if kms && !emergency then [("key-mgmt", "")] else []
 
 /-- After a 488 the new offer keeps only what all 488 bodies allow, in their codec order. -/
-@[req "REQ-24229-6.1.2-038" "REQ-24229-6.1.2-039"]
+@[req "REQ-24229-6.1.2-039"]
 def offerAfter488 (allowed : List (List Nat)) (mine : List Nat) : List Nat :=
   match allowed with
   | [] => mine
@@ -265,13 +249,13 @@ theorem offerAfter488_subset (a : List Nat) (rest : List (List Nat)) (m : List N
 
 /-- After local reservation a new offer marks the preconditions met; an answer with several
 codecs is narrowed to one at once (not for simulcast conferences). -/
-@[req "REQ-24229-6.1.2-040" "REQ-24229-6.1.2-041" "REQ-24229-6.1.2-042"]
+@[req "REQ-24229-6.1.2-041" "REQ-24229-6.1.2-042"]
 def narrowOffer (simulcast : Bool) (dtmf : Nat → Bool) (codecs : List Nat) : List Nat :=
   if simulcast then codecs
   else (codecs.filter fun c => !dtmf c).take 1 ++ codecs.filter dtmf
 
 /-- An IPv6-only offer refused for its address format is retried with IPv4 only. -/
-@[req "REQ-24229-6.1.2-043" "REQ-24229-6.1.2-044"]
+@[req "REQ-24229-6.1.2-044"]
 def retryAddressType (offered : String) (warning : Option Nat) : Option String :=
   if offered == "IP6" && warning == some 301 then some "IP4" else none
 
@@ -281,23 +265,20 @@ def retryAddressType (offered : String) (warning : Option Nat) : Option String :
 
 /-- Without preconditions in the offer, streams become active once resources are reserved,
 inactive ones staying inactive. -/
-@[req "REQ-24229-6.1.3-001" "REQ-24229-6.1.3-002" "REQ-24229-6.1.3-003"
-  "REQ-24229-6.1.3-004"]
+@[req "REQ-24229-6.1.3-001" "REQ-24229-6.1.3-002" "REQ-24229-6.1.3-003"]
 def answerActivity (reserved offeredInactive : Bool) : Bool :=
   !reserved || offeredInactive
 
 /-- One codec per media line, plus DTMF. -/
-@[req "REQ-24229-6.1.3-005" "REQ-24229-6.1.3-006" "REQ-24229-6.1.3-007"]
+@[req "REQ-24229-6.1.3-006" "REQ-24229-6.1.3-007"]
 def answerCodecs (supported dtmf : Nat → Bool) (offered : List Nat) : List Nat :=
   (offered.filter fun c => supported c && !dtmf c).take 1 ++ offered.filter dtmf
 
 /-- No common codec gives 488 with the supported parameters. -/
-@[req "REQ-24229-6.1.3-008"]
 def answerStatus (supported dtmf : Nat → Bool) (offered : List Nat) : Nat :=
   if offered.any (fun c => supported c && !dtmf c) then 200 else 488
 
 /-- Unmet offerer preconditions make the answer request confirmation. -/
-@[req "REQ-24229-6.1.3-009"]
 def requestsConfirmation (usesPreconditions offererMet : Bool) : Bool :=
   usesPreconditions && !offererMet
 
@@ -308,8 +289,7 @@ inductive AddressReaction where
   | accept
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-6.1.3-010" "REQ-24229-6.1.3-011" "REQ-24229-6.1.3-012"
-  "REQ-24229-6.1.3-013"]
+@[req "REQ-24229-6.1.3-010" "REQ-24229-6.1.3-011" "REQ-24229-6.1.3-012"]
 def onAddressType (supported externalNetwork hasAltc altcSupported : Bool) : AddressReaction :=
   if supported then .accept
   else if externalNetwork && hasAltc && altcSupported then .useAlternative
@@ -320,44 +300,38 @@ def answerProtection (p : E2ae) (t : Transport) (applied : Bool) : List (String 
   if !applied then []
   else (e2aeAttributes p t).filter (·.1 != "3ge2ae")
 
-@[req "REQ-24229-6.1.3-014" "REQ-24229-6.1.3-015" "REQ-24229-6.1.3-016"
-  "REQ-24229-6.1.3-017"]
+@[req "REQ-24229-6.1.3-016"]
 theorem answer_sdes (n : String) :
     answerProtection { sdes := true } (.rtp n) true = [("crypto", "")] := rfl
 
-@[req "REQ-24229-6.1.3-018" "REQ-24229-6.1.3-019" "REQ-24229-6.1.3-020"
-  "REQ-24229-6.1.3-021"]
+@[req "REQ-24229-6.1.3-019" "REQ-24229-6.1.3-020"]
 theorem answer_dtls (n : String) :
     answerProtection { dtlsSrtp := true } (.rtp n) true =
       [("fingerprint", ""), ("tls-id", "")] := rfl
 
-@[req "REQ-24229-6.1.3-022" "REQ-24229-6.1.3-023" "REQ-24229-6.1.3-024"
-  "REQ-24229-6.1.3-025"]
+@[req "REQ-24229-6.1.3-023" "REQ-24229-6.1.3-026"]
 theorem answer_msrp_bfcp :
     answerProtection { msrp := true } .msrp true = [("fingerprint", "")] ∧
     answerProtection { bfcp := true } .bfcp true = [("fingerprint", "")] := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-6.1.3-026" "REQ-24229-6.1.3-027" "REQ-24229-6.1.3-028"
-  "REQ-24229-6.1.3-029"]
+@[req "REQ-24229-6.1.3-030" "REQ-24229-6.1.3-031"]
 theorem answer_udptl :
     answerProtection { udptl := true } .udptl true = [("fingerprint", ""), ("tls-id", "")] := rfl
 
 /-- An MSRP offer with "key-mgmt" is answered the same way. -/
-@[req "REQ-24229-6.1.3-030" "REQ-24229-6.1.3-031" "REQ-24229-6.1.3-032"
-  "REQ-24229-6.1.3-033"]
+@[req "REQ-24229-6.1.3-034"]
 def answerKms (offered accepted : Bool) : List (String × String) :=
   if offered && accepted then [("key-mgmt", "")] else []
 
 /-- Terminating preconditions are those of the originating side; removed streams get port
 zero. -/
-@[req "REQ-24229-6.1.3-034" "REQ-24229-6.1.3-035" "REQ-24229-6.1.3-036"]
 def answerPrecondition (usesPreconditions reserved : Bool) (m : ImsMedia) : ImsMedia :=
   offerPrecondition usesPreconditions reserved m
 
 /-! ## Session modification (clause 6.1.4) -/
 
 /-- Without a QoS increase both ends are met; otherwise the initial offer rules apply. -/
-@[req "REQ-24229-6.1.4.2-001" "REQ-24229-6.1.4.2-002" "REQ-24229-6.1.4.3-001"]
+@[req "REQ-24229-6.1.4.2-002"]
 def modificationMet (increasesQos reserved : Bool) : Bool := !increasesQos || reserved
 
 /-- A failed network reservation: CANCEL by the initiator, 580 by the receiver. -/

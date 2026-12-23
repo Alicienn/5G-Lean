@@ -44,7 +44,7 @@ theorem proxy_roles (g : Bool) :
     rolesOf g .asTerminating = [.ua] ∧ rolesOf g .asOriginating = [.ua] :=
   ⟨rfl, rfl, rfl, rfl⟩
 
-@[req "REQ-24229-4.1-022" "REQ-24229-4.1-023" "REQ-24229-4.1-025" "REQ-24229-4.1-026"]
+@[req "REQ-24229-4.1-022" "REQ-24229-4.1-023" "REQ-24229-4.1-026"]
 theorem as_roles (g : Bool) :
     rolesOf g .asProxy = [.proxy] ∧ rolesOf g .asB2bua = [.ua] ∧ rolesOf g .mrfc = [.ua] :=
   ⟨rfl, rfl, rfl⟩
@@ -55,17 +55,17 @@ theorem mrb_ibcf_roles :
     rolesOf false .ibcf = [.proxy] ∧ rolesOf true .ibcf = [.proxy, .ua] :=
   ⟨rfl, rfl, rfl, rfl⟩
 
-@[req "REQ-24229-4.1-033" "REQ-24229-4.1-034" "REQ-24229-4.1-035" "REQ-24229-4.1-036"]
+@[req "REQ-24229-4.1-034" "REQ-24229-4.1-035"]
 theorem ecscf_roles :
     rolesOf false .ecscf = [.proxy] ∧ .ua ∈ rolesOf true .ecscf := by
   refine ⟨rfl, ?_⟩
   simp [rolesOf]
 
-@[req "REQ-24229-4.1-037" "REQ-24229-4.1-038" "REQ-24229-4.1-039" "REQ-24229-4.1-040"]
+@[req "REQ-24229-4.1-040"]
 theorem lrf_roles (g : Bool) : rolesOf g .lrf = [.ua] ∧ .proxy ∈ rolesOf g .ecscf := by
   cases g <;> simp [rolesOf]
 
-@[req "REQ-24229-4.1-041" "REQ-24229-4.1-042" "REQ-24229-4.1-043" "REQ-24229-4.1-044"]
+@[req "REQ-24229-4.1-041" "REQ-24229-4.1-043" "REQ-24229-4.1-044"]
 theorem isc_msc_roles (g : Bool) :
     .proxy ∈ rolesOf g .iscGateway ∧ rolesOf g .mscIcs = [.ua] ∧ rolesOf g .mscSrvcc = [.ua]
     := by
@@ -76,13 +76,12 @@ theorem atcf_roles (g : Bool) :
     rolesOf g .mscDrvcc = [.ua] ∧ rolesOf g .eatf = [.ua] ∧ rolesOf g .atcf = [.proxy, .ua] :=
   ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-24229-4.1-012" "REQ-24229-4.1-013" "REQ-24229-4.1-014" "REQ-24229-4.1-015"]
+@[req "REQ-24229-4.1-012" "REQ-24229-4.1-013"]
 theorem scscf_registrar (g : Bool) :
     .registrar ∈ rolesOf g .scscf ∧ .ua ∈ rolesOf true .scscf := by
   cases g <;> simp [rolesOf]
 
 /-- When sending MESSAGE or releasing a dialog the S-CSCF is a user agent. -/
-@[req "REQ-24229-4.1-016" "REQ-24229-4.1-017"]
 theorem scscf_ua_role : .ua ∈ rolesOf true .scscf := by simp [rolesOf]
 
 @[req "REQ-24229-4.1-049"]
@@ -97,7 +96,6 @@ def mediaControlClause : Entity → Option String
   | .mrfc => some "10.3"
   | _ => none
 
-@[req "REQ-24229-4.1-024" "REQ-24229-4.1-027"]
 theorem mediaControlClause_as_mrfc :
     mediaControlClause .asB2bua = some "10.2" ∧ mediaControlClause .mrfc = some "10.3" :=
   ⟨rfl, rfl⟩
@@ -112,21 +110,19 @@ inductive ReferencePoint where
   | w2
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-4.1-001" "REQ-24229-4.1-002" "REQ-24229-4.1-003"]
+@[req "REQ-24229-4.1-001" "REQ-24229-4.1-002"]
 def referenceProtocol (name : String) : ReferencePoint :=
   if name == "Rc" || name == "Ms" then .http name else if name == "W2" then .w2 else .sip name
 
 /-- The UE and the P-CSCF apply their access technology specific annex, the UE may be a set of
 SIP elements forming one logical entity, and the eP-CSCF acts as a P-CSCF for Mw. -/
-@[req "REQ-24229-4.1-005" "REQ-24229-4.1-006" "REQ-24229-4.1-009" "REQ-24229-4.1-050"]
+@[req "REQ-24229-4.1-050"]
 def actsAs (entity : Entity) (webrtcProxy : Bool) : Entity :=
   if webrtcProxy then .pcscf else entity
 
 /-- Entities with several roles give priority to the critical transactions. -/
-@[req "REQ-24229-4.1-051"]
 def transactionRank (emergency : Bool) : Nat := if emergency then 1 else 0
 
-@[req "REQ-24229-4.1-030"]
 def mrbMediaControlClause : String := "10.4"
 
 /-! ## Addresses (clause 4.2) -/
@@ -154,7 +150,7 @@ def needsInstanceId (gruu multipleRegistration : Bool) : Bool := gruu || multipl
 
 /-- A public user identity may be shared and registered from several UEs; a set of tel URI
 identities needs an alias SIP URI, and external networks use global numbers. -/
-@[req "REQ-24229-4.2-006" "REQ-24229-4.2-007" "REQ-24229-4.2-008"]
+@[req "REQ-24229-4.2-008"]
 def isGlobalNumber (tel : String) : Bool := tel.startsWith "tel:+"
 
 /-! ## Transport and routeing (clauses 4.2A and 4.3) -/
@@ -166,12 +162,12 @@ def needsReliableTransport (size : Nat) : Bool := decide (1300 < size)
 
 /-- Initial REGISTER requests follow their own port handling; other messages use the
 protected ports, except an emergency session without credentials. -/
-@[req "REQ-24229-4.2A-002" "REQ-24229-4.2A-003" "REQ-24229-4.2A-004"]
+@[req "REQ-24229-4.2A-003" "REQ-24229-4.2A-004"]
 def usesProtectedPorts (initialRegister emergencyNoCredentials : Bool) : Bool :=
   !initialRegister && !emergencyNoCredentials
 
 /-- Loose routeing, with strict router handling where an entity may meet one. -/
-@[req "REQ-24229-4.3-001" "REQ-24229-4.3-002"]
+@[req "REQ-24229-4.3-002"]
 def handlesStrictRouting : Entity → Bool
   | .icscf | .ibcf | .scscf | .ecscf => true
   | _ => false

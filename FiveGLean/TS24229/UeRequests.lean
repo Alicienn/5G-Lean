@@ -38,8 +38,7 @@ structure UePorts where
 /-- The port a non-REGISTER request is sent from and received on, per mechanism: the protected
 server port with IPsec or TLS, an unprotected port with SIP digest without TLS, and the
 registration port with the bundled mechanisms, which give the UE no other. -/
-@[req "REQ-24229-5.1.2A.1.1-002" "REQ-24229-5.1.2A.1.1-003" "REQ-24229-5.1.2A.1.1-004"
-  "REQ-24229-5.1.2A.1.1-005"]
+@[req "REQ-24229-5.1.2A.1.1-005"]
 def requestPort (s : SecurityScheme) (p : UePorts) : Nat :=
   match s with
   | .imsAka | .sipDigestTls => p.protectedServer
@@ -66,13 +65,13 @@ structure ProxyNonce where
 
 /-- On a 407 the nonce is stored if it belongs to the realm of the REGISTER authentication,
 replacing any previous one. -/
-@[req "REQ-24229-5.1.2A.1.1-009" "REQ-24229-5.1.2A.1.1-010" "REQ-24229-5.1.2A.1.1-011"]
+@[req "REQ-24229-5.1.2A.1.1-011"]
 def onProxyChallenge (n : ProxyNonce) (realm nonce : String) : ProxyNonce :=
   if realm = n.realm then { n with stored := some nonce } else n
 
 /-- The request resent after a 407 carries the digest response computed with the stored
 nonce. -/
-@[req "REQ-24229-5.1.2A.1.1-012" "REQ-24229-5.1.2A.1.1-013"]
+@[req "REQ-24229-5.1.2A.1.1-012"]
 def proxyAuthorization (n : ProxyNonce) (compute : String → String) : Option Header :=
   n.stored.map fun x =>
     { name := "Proxy-Authorization", value := "Digest",
@@ -86,7 +85,6 @@ def discardUnprotected (hasSecurity isProtected inRegistration : Bool) : Bool :=
 
 /-- A UE of an external attached network in static mode uses the TLS procedures of TS 33.310
 and sends every request over that session. -/
-@[req "REQ-24229-5.1.2A.1.1-015" "REQ-24229-5.1.2A.1.1-056"]
 def staticModeScheme : SecurityScheme := .sipDigestTls
 
 /-! ## Identity, privacy and Contact -/
@@ -100,8 +98,7 @@ structure ContactIdentities where
   deriving DecidableEq, Repr
 
 /-- The values the UE may put in P-Preferred-Identity. -/
-@[req "REQ-24229-5.1.2A.1.1-017" "REQ-24229-5.1.2A.1.1-018" "REQ-24229-5.1.2A.1.1-019"
-  "REQ-24229-5.1.2A.1.1-020"]
+@[req "REQ-24229-5.1.2A.1.1-017" "REQ-24229-5.1.2A.1.1-018" "REQ-24229-5.1.2A.1.1-020"]
 def mayPrefer (c : ContactIdentities) (id : String) : Bool :=
   c.registered.contains id || c.implicit.contains id || c.assumed.contains id
 
@@ -177,7 +174,7 @@ def serviceFeatureTags (s : ServiceInfo) : List Param :=
 def terminatingFeatureTags (s : ServiceInfo) : List Param := serviceFeatureTags s
 
 /-- Accept-Contact names the ICSI (possibly with subclasses removed) and the IARI. -/
-@[req "REQ-24229-5.1.2A.1.1-033" "REQ-24229-5.1.2A.1.1-034" "REQ-24229-5.1.2A.1.1-035"]
+@[req "REQ-24229-5.1.2A.1.1-033" "REQ-24229-5.1.2A.1.1-035"]
 def acceptContact (s : ServiceInfo) : List Header :=
   s.icsi.toList.map (fun i =>
     { name := "Accept-Contact", value := "*", params := [pv "+g.3gpp.icsi-ref" i] }) ++
@@ -185,8 +182,6 @@ def acceptContact (s : ServiceInfo) : List Header :=
     { name := "Accept-Contact", value := "*", params := [pv "+g.3gpp.iari-ref" i] })
 
 /-- Changing the capabilities of a dialog stays in it only if the service defines that. -/
-@[req "REQ-24229-5.1.2A.1.1-036" "REQ-24229-5.1.2A.1.1-037" "REQ-24229-5.1.2A.2-012"
-  "REQ-24229-5.1.2A.2-013"]
 def reuseDialog (serviceAllowsChange : Bool) : Bool := serviceAllowsChange
 
 /-- The application invoked for an incoming request: the best match of the ICSI or IARI of
@@ -242,24 +237,19 @@ def noFork (wanted : Bool) : List Header :=
 
 /-- Logging state of a dialog after one message: `start` and `stop` are the triggers of the
 trace management object. -/
-@[req "REQ-24229-5.1.2A.1.1-044" "REQ-24229-5.1.2A.1.1-045" "REQ-24229-5.1.2A.1.1-047"
-  "REQ-24229-5.1.2A.1.1-048"]
+@[req "REQ-24229-5.1.2A.1.1-045" "REQ-24229-5.1.2A.1.1-047" "REQ-24229-5.1.2A.1.1-048"]
 def nextLogging (logging newDialog start stop : Bool) : Bool :=
   if logging then !stop else newDialog && start
 
 /-- A logged message carries "logme" in Session-ID and is logged. -/
-@[req "REQ-24229-5.1.2A.1.1-046" "REQ-24229-5.1.2A.1.1-049" "REQ-24229-5.1.2A.1.1-050"
-  "REQ-24229-5.1.2A.1.1-051"]
 def markLogged (logging : Bool) (m : Msg) : Msg :=
   if logging then
     m.add [{ name := "Session-ID", params := [flag "logme"] }]
   else m
 
-@[req "REQ-24229-5.1.2A.2-019" "REQ-24229-5.1.2A.2-020" "REQ-24229-5.1.2A.2-021"
-  "REQ-24229-5.1.2A.2-022"]
+@[req "REQ-24229-5.1.2A.2-019" "REQ-24229-5.1.2A.2-020"]
 theorem stop_ends_logging (s : Bool) : nextLogging true false s true = false := rfl
 
-@[req "REQ-24229-5.1.2A.2-023"]
 theorem logging_continues (s : Bool) : nextLogging true false s false = true := rfl
 
 /-! ## 3xx, 422, 504 and P-CSCF failures -/
@@ -272,20 +262,18 @@ inductive Redirection where
   | askUser
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.1.2A.1.1-052" "REQ-24229-5.1.2A.1.1-053" "REQ-24229-5.1.2A.1.1-054"
-  "REQ-24229-5.1.2A.1.1-055"]
+@[req "REQ-24229-5.1.2A.1.1-054" "REQ-24229-5.1.2A.1.1-055"]
 def onRedirect (code : Nat) (assertedId lastPath : String) (emergencyBody : Bool) :
     Redirection :=
   if emergencyRedirect code assertedId lastPath emergencyBody then .emergencySelection
   else .askUser
 
 /-- A 422 with Min-SE: retry with a session interval of at least that value. -/
-@[req "REQ-24229-5.1.2A.1.1-057"]
 def retrySessionInterval (current minSe : Nat) : Nat := max current minSe
 
 /-- A 504 asking for S-CSCF restoration, from a trusted asserted identity, triggers an initial
 registration. -/
-@[req "REQ-24229-5.1.2A.1.6-001" "REQ-24229-5.1.2A.1.6-002"]
+@[req "REQ-24229-5.1.2A.1.6-001"]
 def restorationRequired (assertedId : String) (serviceRoute path : List String)
     (contentType : String) (restoration initialRegistration : Bool) : Bool :=
   (serviceRoute.contains assertedId || path.contains assertedId) &&
@@ -311,21 +299,17 @@ def onPcscfFailure (multiple : Bool) (l : PcscfList) (now : Nat) (current : Stri
 
 /-- Without multiple registration the contact is unbound and the P-CSCF marked unavailable,
 whichever of the failures occurred. -/
-@[req "REQ-24229-5.1.2A.1.6-003" "REQ-24229-5.1.2A.1.6-004" "REQ-24229-5.1.2A.1.6-006"
-  "REQ-24229-5.1.2A.1.6-007"]
+@[req "REQ-24229-5.1.2A.1.6-003"]
 theorem onPcscfFailure_single (l : PcscfList) (now : Nat) (cur : String) (r : Option Nat) :
     (onPcscfFailure false l now cur r).unbound = true ∧
       (onPcscfFailure false l now cur r).flowDead = false := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-5.1.2A.1.6-008" "REQ-24229-5.1.2A.1.6-010" "REQ-24229-5.1.2A.1.6-011"]
 theorem onPcscfFailure_multiple (l : PcscfList) (now : Nat) (cur : String) (r : Option Nat) :
     (onPcscfFailure true l now cur r).flowDead = true ∧
       (onPcscfFailure true l now cur r).unbound = false := ⟨rfl, rfl⟩
 
 /-- A 503 with Retry-After only counts when it is longer than timer F (non-INVITE) or timer B
 (INVITE). -/
-@[req "REQ-24229-5.1.2A.1.6-014" "REQ-24229-5.1.2A.1.6-015" "REQ-24229-5.1.2A.1.6-016"
-  "REQ-24229-5.1.2A.1.6-017"]
 def longRetryAfter (invite : Bool) (retryAfter timerB timerF : Nat) : Bool :=
   decide ((if invite then timerB else timerF) < retryAfter)
 
@@ -349,8 +333,7 @@ inductive NumberKind where
 /-- The "phone-context" parameter of a local number: the home domain for home-local numbers,
 the access information (or "geo-local." and the home domain) for geo-local ones, and a
 different value for other local numbers. -/
-@[req "REQ-24229-5.1.2A.1.5-001" "REQ-24229-5.1.2A.1.5-002" "REQ-24229-5.1.2A.1.5-003"
-  "REQ-24229-5.1.2A.1.5-004"]
+@[req "REQ-24229-5.1.2A.1.5-001" "REQ-24229-5.1.2A.1.5-002" "REQ-24229-5.1.2A.1.5-003"]
 def phoneContext (homeDomain privateDomain : String) (accessInfo : Option String) :
     NumberKind → Option String
   | .global => none
@@ -361,15 +344,14 @@ def phoneContext (homeDomain privateDomain : String) (accessInfo : Option String
 /-- The dial string processing of the UE: recognised service URNs take priority, identifiable
 global numbers are sent in E.164 form without their local prefix, the rest keep a
 "phone-context". -/
-@[req "REQ-24229-5.1.2A.1.2-002" "REQ-24229-5.1.2A.1.4-001" "REQ-24229-5.1.2A.1.4-004"
-  "REQ-24229-5.1.2A.1.4-005"]
+@[req "REQ-24229-5.1.2A.1.2-002" "REQ-24229-5.1.2A.1.4-004" "REQ-24229-5.1.2A.1.4-005"]
 def dialledUri (serviceUrn globalNumber : Option String) (dial context : String) : String :=
   match serviceUrn, globalNumber with
   | some u, _ => u
   | none, some g => "tel:" ++ g
   | none, none => "tel:" ++ dial ++ ";phone-context=" ++ context
 
-@[req "REQ-24229-5.1.2A.1.4-002" "REQ-24229-5.1.2A.1.4-003" "REQ-24229-5.1.2A.1.3-001"]
+@[req "REQ-24229-5.1.2A.1.4-002"]
 theorem dialledUri_local (dial context : String) :
     dialledUri none none dial context = "tel:" ++ dial ++ ";phone-context=" ++ context := rfl
 
@@ -380,7 +362,7 @@ structure LocalNumberPart where
   deriving DecidableEq, Repr
 
 /-- The kind the policy gives to a number without "phone-context". -/
-@[req "REQ-24229-5.1.2A.1.5A-001" "REQ-24229-5.1.2A.1.5A-002" "REQ-24229-5.1.2A.1.5A-003"]
+@[req "REQ-24229-5.1.2A.1.5A-001"]
 def localKind (policy : List LocalNumberPart) (icsi : String) : Option NumberKind :=
   (policy.find? (·.icsi == icsi)).map (·.kind)
 
@@ -398,7 +380,6 @@ theorem localNumberPolicy_precedence (p q : List LocalNumberPart) :
 
 /-- Without a GRUU the Contact of a response carries the registered address without
 registration parameters and the port of the mechanism. -/
-@[req "REQ-24229-5.1.2A.2-014" "REQ-24229-5.1.2A.2-015"]
 def responsePort (s : SecurityScheme) (p : UePorts) : Nat := requestPort s p
 
 /-- The terminating UE sends no P-Early-Media, unless it is an external attached network
@@ -417,7 +398,6 @@ def callingVerification (supported homeSupports : Bool) (verstat : Option String
 
 /-- A UE without MSD transfer for PSAP callback does not support RFC 7090 and treats Priority
 as RFC 3261 does. -/
-@[req "REQ-24229-5.1.2A.2-024"]
 def supportsPsapCallback (msdTransfer : Bool) : Bool := msdTransfer
 
 /-! ## Session modification and precondition policy (clauses 5.1.4A, 5.1.5A) -/
@@ -495,7 +475,7 @@ theorem preloadedRoute_serviceRoute (s : SecurityScheme) (a : String) (p u : Nat
   ⟨[hdr "Route" ("sip:" ++ a ++ ":" ++ toString (pcscfRoutePort s p u))], rfl⟩
 
 /-- A 380 without the "emergency" XML body is handled as any redirection. -/
-@[req "REQ-24229-5.1.2A.1.1-059" "REQ-24229-5.1.2A.1.1-060"]
+@[req "REQ-24229-5.1.2A.1.1-059"]
 theorem onRedirect_needs_emergency_body (code : Nat) (a l : String) :
     onRedirect code a l false = .askUser ∧
       ∀ b, onRedirect code a l b = .emergencySelection → b = true := by

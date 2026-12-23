@@ -25,7 +25,6 @@ def icscfResponseSource (policy : Bool) (feParam : String) (m : Msg) : Msg :=
 
 /-! ## Registration (clause 5.3.1) -/
 
-@[req "REQ-24229-5.3.1.1-001"]
 def icscfStatefulForRegister : Bool := true
 
 /-- The result of the user registration status query. -/
@@ -132,8 +131,7 @@ def onRegister (trusted slfOk : Bool) (status : RegistrationStatus)
       | none => .reject 600
 
 /-- Covers the SLF and HSS failures and a capability selection with no candidate. -/
-@[req "REQ-24229-5.3.1.3-001" "REQ-24229-5.3.1.3-002" "REQ-24229-5.3.1.3-003"
-  "REQ-24229-5.3.1.3-009"]
+@[req "REQ-24229-5.3.1.3-001"]
 theorem onRegister_untrusted (s f st cs t db) :
     onRegister false s st cs t db = .reject 403 ∧
     (f = false → s = f → onRegister true f st cs t db = .reject 403) := by
@@ -141,25 +139,20 @@ theorem onRegister_untrusted (s f st cs t db) :
   subst hf
   rfl
 
-@[req "REQ-24229-5.3.1.2-009" "REQ-24229-5.3.1.2-010" "REQ-24229-5.3.1.2-012"
-  "REQ-24229-5.3.1.2-015"]
+@[req "REQ-24229-5.3.1.2-009"]
 theorem onRegister_assigned (s : String) (cs t db) :
     onRegister true true (.assigned s) cs t db = .forward s db := rfl
 
-@[req "REQ-24229-5.3.1.2-004" "REQ-24229-5.3.2.1-006" "REQ-24229-5.3.2.1-007"
-  "REQ-24229-5.3.2.1A-004"]
 def priorityRank (supported : Bool) (resourcePriority : Option Nat) : Nat :=
   if supported then resourcePriority.getD 0 else 0
 
-@[req "REQ-24229-5.3.2.1A-005"]
+@[req "REQ-24229-5.3.2.1A-005" "REQ-24229-5.3.2.1-007"]
 def latestPriority (old new : Option Nat) : Option Nat := new.or old
 
-@[req "REQ-24229-5.3.1.2-016"]
 def forwardRegisterResponse (m : Msg) : Msg := m
 
 /-- Reselection after a silent, 3xx or 480 S-CSCF: only for REGISTER without
 "integrity-protected", with "no", or when restoration is supported. -/
-@[req "REQ-24229-5.3.1.3-004" "REQ-24229-5.3.1.3-006" "REQ-24229-5.3.1.3-008"]
 def reselectionAllowed (hasAuthorization : Bool) (integrity : Option String)
     (restoration : Bool) : Bool :=
   if !hasAuthorization then restoration
@@ -173,7 +166,6 @@ def reselectionUri (scscf : String) : String := scscf ++ ";scscf-reselection"
 
 /-! ## Initial requests (clause 5.3.2.1) -/
 
-@[req "REQ-24229-5.3.2.1-001"]
 def icscfMayBeStateful : Bool := true
 
 /-- Requests with "orig" in the topmost Route use clause 5.3.2.1A. -/
@@ -184,7 +176,7 @@ def isOriginating (m : Msg) : Bool :=
   | none => false
 
 /-- From a non trusted domain the charging header fields go. -/
-@[req "REQ-24229-5.3.2.1-004" "REQ-24229-5.3.2.1-005"]
+@[req "REQ-24229-5.3.2.1-005"]
 def stripUntrusted (trusted : Bool) (m : Msg) : Msg :=
   if trusted then m
   else (m.remove "P-Charging-Vector").remove "P-Charging-Function-Addresses"
@@ -208,8 +200,7 @@ inductive RequestTarget where
   deriving DecidableEq, Repr
 
 /-- The identity to look up, with the rewritten Request-URI. -/
-@[req "REQ-24229-5.3.2.1-009" "REQ-24229-5.3.2.1-010" "REQ-24229-5.3.2.1-011"
-  "REQ-24229-5.3.2.1-012"]
+@[req "REQ-24229-5.3.2.1-013"]
 def lookupTarget (ruri : String) : RequestTarget → String × String
   | .presOrIm p => (p, p)
   | .phoneSip u ps =>
@@ -219,12 +210,10 @@ def lookupTarget (ruri : String) : RequestTarget → String × String
   | .other u => (u, u)
 
 /-- A PSI subdomain match resolves the AS by DNS without HSS query. -/
-@[req "REQ-24229-5.3.2.1-013" "REQ-24229-5.3.2.1-017" "REQ-24229-5.3.2.1-023"]
 def psiResolution (domains : List String) (dns : String → String) (domain : String) :
     Option String := if domains.contains domain then some (dns domain) else none
 
 /-- The charging vector keeps its "icid-value"; one is created if missing. -/
-@[req "REQ-24229-5.3.2.1-018" "REQ-24229-5.3.2.1-026" "REQ-24229-5.3.2.1A-012"]
 def ensureIcid (fresh : String) (m : Msg) : Msg :=
   if m.has "P-Charging-Vector" then m
   else m.add [{ name := "P-Charging-Vector", value := "", params := [pv "icid-value" fresh] }]
@@ -249,8 +238,7 @@ def chargingToAs (network : String) (feAddr : Option String) (v : Header) : Head
       (feAddr.map fun a => [pv "fe-identifier" ("fe-addr=" ++ a)]).getD [])
 
 /-- The S-CSCF or AS URI is put on top of the Route set and the request follows it. -/
-@[req "REQ-24229-5.3.2.1-024" "REQ-24229-5.3.2.1-025" "REQ-24229-5.3.2.1-030"
-  "REQ-24229-5.3.2.1-058"]
+@[req "REQ-24229-5.3.2.1-025" "REQ-24229-5.3.2.1-029"]
 def routeTo (uri : String) (m : Msg) : Msg :=
   { m with headers := hdr "Route" uri :: m.headers }
 
@@ -265,15 +253,12 @@ def hssExtras (redirectHost groupId wildcard : Option String) (profileKeySupport
     (if profileKeySupported then (wildcard.map fun w => [hdr "P-Profile-Key" w]).getD [] else [])
 
 /-- Capabilities: an overlapping INVITE goes to the same hop, else an S-CSCF is selected. -/
-@[req "REQ-24229-5.3.2.1-027" "REQ-24229-5.3.2.1-028" "REQ-24229-5.3.2.1-029"
-  "REQ-24229-5.3.2.1A-009"]
+@[req "REQ-24229-5.3.2.1-028" "REQ-24229-5.3.2.1A-009"]
 def chooseNextHop (previous : Option String) (cs : List ScscfCandidate)
     (mandatory optional : List String) : Option String :=
   previous.or ((selectScscf cs mandatory optional []).map (·.uri))
 
 /-- The session may be refreshed, following RFC 4028 clause 8. -/
-@[req "REQ-24229-5.3.2.1-015" "REQ-24229-5.3.2.1-016" "REQ-24229-5.3.2.1A-007"
-  "REQ-24229-5.3.2.1A-008"]
 def icscfSessionRefresh (needed : Bool) : Option String :=
   if needed then some "RFC 4028 clause 8" else none
 
@@ -298,8 +283,7 @@ def onUnknownUser (telPublicNumber attempt viaTransit : Bool) (notFound : Nat) :
   if telPublicNumber && attempt then (if viaTransit then .transit else .translate)
   else .respond notFound
 
-@[req "REQ-24229-5.3.2.1-048" "REQ-24229-5.3.2.1-049" "REQ-24229-5.3.2.1-050"
-  "REQ-24229-5.3.2.1-051"]
+@[req "REQ-24229-5.3.2.1-049" "REQ-24229-5.3.2.1-050" "REQ-24229-5.3.2.1-051"]
 def unknownUserCode (inHome validButUnregistered : Bool) : Nat :=
   if validButUnregistered then 480 else if inHome then 404 else 604
 
@@ -314,8 +298,7 @@ def afterFailedTranslation (tel : String) (npData : Option String) (bgcf : Optio
 
 /-- The NP parameters "npdi" and, when ported, "rn" (RFC 4694), only when "npdi" is absent
 unless policy asks. -/
-@[req "REQ-24229-5.3.2.1-039" "REQ-24229-5.3.2.1-041" "REQ-24229-5.3.2.1-042"
-  "REQ-24229-5.3.2.1-043"]
+@[req "REQ-24229-5.3.2.1-041" "REQ-24229-5.3.2.1-042" "REQ-24229-5.3.2.1-043"]
 def npRewrite (params : List Param) (ported : Option String) (policy : Bool) : List Param :=
   if params.any (·.name == "npdi") && !policy then params
   else params.filter (fun p => p.name != "npdi" && p.name != "rn") ++
@@ -336,7 +319,6 @@ structure Interconnect where
 
 /-- Routing of a translated request, through an IBCF with "iotl=homeA-homeB" when
 interconnect functionalities are required. -/
-@[req "REQ-24229-5.3.2.1-044" "REQ-24229-5.3.2.1-045" "REQ-24229-5.3.2.1-046"]
 def routeTranslated (i : Interconnect) (uri : String) (m : Msg) : Msg × String :=
   if i.needed then
     let uri := if i.iotl then uri ++ ";iotl=homeA-homeB" else uri
@@ -344,14 +326,11 @@ def routeTranslated (i : Interconnect) (uri : String) (m : Msg) : Msg × String 
   else (m, uri)
 
 /-- Overlap INVITE requests of a call go to the same next hop. -/
-@[req "REQ-24229-5.3.2.1-038"]
 def icscfOverlapHop (seen : List (String × String)) (key : String) (fresh : String) : String :=
   ((seen.find? (·.1 == key)).map (·.2)).getD fresh
 
 /-- A request with a single Route pointing to the I-CSCF: route on the Request-URI; with more,
 remove the own URI and follow the next. -/
-@[req "REQ-24229-5.3.2.1-052" "REQ-24229-5.3.2.1-053" "REQ-24229-5.3.2.1-055"
-  "REQ-24229-5.3.2.1-056"]
 def icscfPopOwnRoute (own : String) (m : Msg) : Msg :=
   { m with headers := m.headers.eraseP fun h => h.name == "Route" && h.value == own }
 
@@ -376,8 +355,7 @@ def responseIoi (storedOrig : Option String) (network : String) (v : Header) : H
     ((storedOrig.map fun o => [pv "orig-ioi" o]).getD [] ++
       [pv "term-ioi" network])
 
-@[req "REQ-24229-5.3.2.1-065" "REQ-24229-5.3.5-007" "REQ-24229-5.3.5-008"
-  "REQ-24229-5.3.5-009"]
+@[req "REQ-24229-5.3.2.1-065"]
 theorem responseIoi_term (o : Option String) (n : String) (v : Header) :
     pv "term-ioi" n ∈ (responseIoi o n v).params := by
   simp [responseIoi, setParams]
@@ -390,7 +368,7 @@ def icscfOnUseProxy (code : Nat) (contact : String) : Option String :=
 /-! ## Originating procedures (clause 5.3.2.1A) -/
 
 /-- A non trusted source gets 403. -/
-@[req "REQ-24229-5.3.2.1A-001" "REQ-24229-5.3.2.1A-002" "REQ-24229-5.3.2.1A-003"]
+@[req "REQ-24229-5.3.2.1A-002" "REQ-24229-5.3.2.1A-003"]
 def originatingAdmission (trusted : Bool) : Option Nat := if trusted then none else some 403
 
 /-- The calling user is the P-Served-User identity, else the P-Asserted-Identity. -/
@@ -398,7 +376,7 @@ def callingUser (m : Msg) : Option String :=
   ((m.header? "P-Served-User").or (m.header? "P-Asserted-Identity")).map (·.value)
 
 /-- After a successful query the S-CSCF gets "orig" on the topmost Route, the AS does not. -/
-@[req "REQ-24229-5.3.2.1A-010" "REQ-24229-5.3.2.1A-011"]
+@[req "REQ-24229-5.3.2.1A-011"]
 def originatingRoute (isAs : Bool) (uri : String) (m : Msg) : Msg :=
   { m with headers :=
       { name := "Route", value := uri, params := if isAs then [] else [flag "orig"] } ::
@@ -408,7 +386,7 @@ def originatingRoute (isAs : Bool) (uri : String) (m : Msg) : Msg :=
 def originatingFailureCode (inHome : Bool) : Nat := if inHome then 404 else 604
 
 /-- Responses forwarded to an AS carry type 3 "orig-ioi" (if received) and "term-ioi". -/
-@[req "REQ-24229-5.3.2.1A-015" "REQ-24229-5.3.2.1A-018" "REQ-24229-5.3.2.1A-019"]
+@[req "REQ-24229-5.3.2.1A-018" "REQ-24229-5.3.2.1A-019"]
 def originatingResponseVector (receivedOrig : Option String) (network : String) : Header :=
   { name := "P-Charging-Vector", value := "",
     params := (receivedOrig.map fun o => [pv "orig-ioi" o]).getD [] ++
@@ -420,15 +398,13 @@ def originatingResponseVector (receivedOrig : Option String) (network : String) 
 def icscfNotFound (queryFailed : Bool) : Option Nat := if queryFailed then some 404 else none
 
 /-- Restoration: a new S-CSCF not yet tried, until the SIP transaction timer expires. -/
-@[req "REQ-24229-5.3.2.2-002" "REQ-24229-5.3.2.2-003" "REQ-24229-5.3.2.2-005"
-  "REQ-24229-5.3.2.2-006"]
+@[req "REQ-24229-5.3.2.2-003" "REQ-24229-5.3.2.2-006" "REQ-24229-5.3.2.2-004"]
 def reselectTerminating (timerRunning supported : Bool) (cs : List ScscfCandidate)
     (mandatory optional tried : List String) : Option String :=
   if timerRunning && supported then
     (selectScscf cs mandatory optional tried).map fun c => reselectionUri c.uri
   else none
 
-@[req "REQ-24229-5.3.2.2-004" "REQ-24229-5.3.2.2-007"]
 theorem reselect_stops (s : Bool) (cs m o t) : reselectTerminating false s cs m o t = none := rfl
 
 /-- CANCEL during a pending Cx query: 200 to the CANCEL, 487 to the request. -/
@@ -445,7 +421,7 @@ def icscfMayRecurse (code : Nat) (own : String) (localAddresses : List String) (
 
 /-- Subsequent requests from outside the trust domain lose their charging vector and get one
 with the initial "icid-value". -/
-@[req "REQ-24229-5.3.5-001" "REQ-24229-5.3.5-002"]
+@[req "REQ-24229-5.3.5-002"]
 def subsequentCharging (trusted : Bool) (icid : String) (m : Msg) : Msg :=
   if trusted then ensureIcid icid m else ensureIcid icid (m.remove "P-Charging-Vector")
 
@@ -453,7 +429,7 @@ def subsequentCharging (trusted : Bool) (icid : String) (m : Msg) : Msg :=
 @[req "REQ-24229-5.3.5-004" "REQ-24229-5.3.5-005" "REQ-24229-5.3.5-006"]
 def subsequentToAs (network : String) (v : Header) : Header := chargingToAs network none v
 
-@[req "REQ-24229-5.3.5-010" "REQ-24229-5.3.5-011"]
+@[req "REQ-24229-5.3.5-010" "REQ-24229-5.3.5-011" "REQ-24229-5.3.5-008" "REQ-24229-5.3.5-009"]
 def subsequentResponse (storedOrig : Option String) (network : String) (v : Header) : Header :=
   responseIoi storedOrig network v
 
@@ -490,7 +466,7 @@ def icscfLocate (slf : String → String) (hss : String → String → String)
   let h := slf identity
   [.selectHss h, .locationQuery h identity, .forwardTo (hss h identity)]
 
-@[req "REQ-24229-5.3.2.1-069" "REQ-24229-5.3.2.1-070"]
+@[req "REQ-24229-5.3.2.1-069"]
 theorem icscfLocate_order (slf : String → String) (hss : String → String → String)
     (i : String) :
     (icscfLocate slf hss i).head? = some (.selectHss (slf i)) ∧

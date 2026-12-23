@@ -20,8 +20,7 @@ inductive EcallKind where
   deriving DecidableEq, Repr
 
 /-- The service URN of each kind (RFC 8147). -/
-@[req "REQ-24229-5.1.6.11.1-001" "REQ-24229-5.1.6.11.1-002" "REQ-24229-5.1.6.11.2-001"
-  "REQ-24229-5.1.6.11.2-002"]
+@[req "REQ-24229-5.1.6.11.1-001" "REQ-24229-5.1.6.11.1-002" "REQ-24229-5.1.6.11.2-002"]
 def ecallUrn : EcallKind → String
   | .manual => "urn:service:sos.ecall.manual"
   | .automatic => "urn:service:sos.ecall.automatic"
@@ -90,7 +89,6 @@ theorem msd_ack_decides (l : Bool) :
     msdOutcome 200 (some ⟨true, some true⟩) l = .success ∧
       msdOutcome 200 (some ⟨true, some false⟩) l = .failure := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-5.1.6.11.2-013" "REQ-24229-5.1.6.11.2-014"]
 theorem busy_with_ack :
     msdOutcome 486 (some ⟨true, some true⟩) true = .successCallFailed true ∧
       msdOutcome 500 none true = .reselectDomain := ⟨rfl, rfl⟩
@@ -116,15 +114,12 @@ def updatedMsdInfo (target : String) (msd : Option String) (requestContentId : S
       | none => [("application/EmergencyCallData.Control+xml",
           "ack ref=" ++ requestContentId ++ " " ++ renderAttrs (refusalResult reason))] }
 
-@[req "REQ-24229-5.1.6.11.3-004" "REQ-24229-5.1.6.11.3-005" "REQ-24229-5.1.6.11.3-006"
-  "REQ-24229-5.1.6.11.3-009"]
 theorem updatedMsdInfo_body (t d r : String) :
     (updatedMsdInfo t (some d) r).bodies = [("application/EmergencyCallData.eCall.MSD", d)] ∧
       (updatedMsdInfo t none r).bodies.map (·.1) = ["application/EmergencyCallData.Control+xml"] :=
   ⟨rfl, rfl⟩
 
 /-- Without a new MSD the answer is a control body, not an MSD. -/
-@[req "REQ-24229-5.1.6.11.3-003"]
 theorem no_msd_answer (t r : String) :
     (updatedMsdInfo t none r).bodies.length = 1 := rfl
 
@@ -140,7 +135,7 @@ def msdParts (m : Msg) : List (String × String) := m.bodies.map fun b => (b.1, 
 
 /-- The control part is referenced by the Info-Package, and the multipart body is the
 Info-Package body. -/
-@[req "REQ-24229-5.1.6.11.3-013" "REQ-24229-5.1.6.11.3-014"]
+@[req "REQ-24229-5.1.6.11.3-014"]
 theorem updatedMsdInfo_disposition (t r why : String) :
     msdParts (updatedMsdInfo t none r why) =
         [("application/EmergencyCallData.Control+xml", "By-Reference")] ∧
@@ -151,21 +146,19 @@ theorem updatedMsdInfo_disposition (t r why : String) :
 /-! ## Current location (clause 5.1.6.12) -/
 
 /-- The UE answers the INFO request, and after a 200 (OK) provides the location. -/
-@[req "REQ-24229-5.1.6.12.2-001" "REQ-24229-5.1.6.12.2-002"]
+@[req "REQ-24229-5.1.6.12.2-002"]
 def onLocationRequest (announced confirmed : Bool) : Option (Nat × Bool) :=
   if announced && confirmed then some (200, true) else none
 
 /-- The PUBLISH request carrying the current location, or saying it is not available. -/
-@[req "REQ-24229-5.1.6.12.3-005" "REQ-24229-5.1.6.12.3-006" "REQ-24229-5.1.6.12.3-007"
-  "REQ-24229-5.1.6.12.3-008"]
+@[req "REQ-24229-5.1.6.12.3-007" "REQ-24229-5.1.6.12.3-008"]
 def locationPublish (target : String) (location : Option String) : Msg :=
   { start := .request "PUBLISH" target
     bodies := [("application/pidf+xml", location.getD "location not available")] }
 
 /-- The location is provided when available, at once or later; if the UE gives up obtaining
 it, it says so. -/
-@[req "REQ-24229-5.1.6.12.3-001" "REQ-24229-5.1.6.12.3-002" "REQ-24229-5.1.6.12.3-003"
-  "REQ-24229-5.1.6.12.3-004"]
+@[req "REQ-24229-5.1.6.12.3-001" "REQ-24229-5.1.6.12.3-003" "REQ-24229-5.1.6.12.3-004"]
 def locationReport (target : String) (location : Option String) (stillTrying : Bool) :
     Option Msg :=
   match location with
@@ -197,8 +190,7 @@ def testEcallInvite (urn impu msd : String) (length : Nat) : Option Msg :=
   addMsd true msd length
     { start := .request "INVITE" urn, headers := [hdr "From" impu, hdr "To" urn] }
 
-@[req "REQ-24229-5.1.6A-009" "REQ-24229-5.1.6A-010" "REQ-24229-5.1.6A-011"
-  "REQ-24229-5.1.6A-012"]
+@[req "REQ-24229-5.1.6A-009" "REQ-24229-5.1.6A-011" "REQ-24229-5.1.6A-012"]
 def testEcallHeaders (urn impu msd : String) (length : Nat) : List Header :=
   (testEcallInvite urn impu msd length).elim [] (·.headers)
 
@@ -209,8 +201,7 @@ normal redial. -/
 def testEcallOutcome (code : Nat) (ack : Option MsdAck) : MsdOutcome :=
   msdOutcome code ack false
 
-@[req "REQ-24229-5.1.6A-017" "REQ-24229-5.1.6A-018" "REQ-24229-5.1.6A-019"
-  "REQ-24229-5.1.6A-020"]
+@[req "REQ-24229-5.1.6A-020"]
 def redialAfterTest (o : MsdOutcome) : Bool := o == .reselectDomain
 
 /-! ## Updated MSD during a callback (clauses 5.1.6A and 5.1.6B) -/
@@ -235,8 +226,7 @@ def testCallbackConditions (window : Nat) (testUrns : List String) (i : Callback
     i.recvInfoMsd
 
 /-- The header fields of the 200 (OK) to such a call. -/
-@[req "REQ-24229-5.1.6A-027" "REQ-24229-5.1.6A-028" "REQ-24229-5.1.6A-029"
-  "REQ-24229-5.1.6A-026"]
+@[req "REQ-24229-5.1.6A-027" "REQ-24229-5.1.6A-028" "REQ-24229-5.1.6A-029"]
 def msdCapableOk (ok : Bool) : List Header :=
   if ok then
     [hdr "Recv-Info" "EmergencyCallData.eCall.MSD",
@@ -245,7 +235,7 @@ def msdCapableOk (ok : Bool) : List Header :=
 
 /-- A test eCall, and a later call meeting the conditions, support the updated MSD by SIP
 INFO; in-band transfer needs only the first two conditions. -/
-@[req "REQ-24229-5.1.6A-021" "REQ-24229-5.1.6A-030" "REQ-24229-5.1.6A-031"]
+@[req "REQ-24229-5.1.6A-031"]
 def inBandUpdateSupported (window : Nat) (testUrns : List String) (i : CallbackInvite) :
     Bool :=
   decide (i.elapsed ≤ window) && i.assertedUrn.any testUrns.contains
@@ -264,7 +254,7 @@ def psapCallbackOk (madeEcall : Bool) (window : Nat) (i : CallbackInvite) : List
   msdCapableOk (psapCallbackConditions madeEcall window i)
 
 /-- In-band transfer on PSAP request needs conditions 1 and 2, and optionally 3. -/
-@[req "REQ-24229-5.1.6B-009" "REQ-24229-5.1.6B-010" "REQ-24229-5.1.6B-011"]
+@[req "REQ-24229-5.1.6B-011"]
 def psapInBandSupported (madeEcall checkPriority : Bool) (window : Nat) (i : CallbackInvite) :
     Bool :=
   madeEcall && decide (i.elapsed ≤ max window 3600) && (!checkPriority || i.psapCallback)

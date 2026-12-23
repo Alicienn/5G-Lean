@@ -28,13 +28,12 @@ structure Attestation where
   deriving DecidableEq, Repr
 
 /-- The signed identity is the P-Asserted-Identity, else the From header field. -/
-@[req "REQ-24229-5.7.1.25.2-001" "REQ-24229-5.7.1.25.2-002"]
+@[req "REQ-24229-5.7.1.25.2-002"]
 def signedIdentity (m : Msg) : Option String :=
   ((m.header? "P-Asserted-Identity").or (m.header? "From")).map (·.value)
 
 /-- Identity, "verstat", Origination-Id and Attestation-Info are added only when missing. -/
-@[req "REQ-24229-5.7.1.25.2-003" "REQ-24229-5.7.1.25.2-004" "REQ-24229-5.7.1.25.2-005"
-  "REQ-24229-5.7.1.25.2-006"]
+@[req "REQ-24229-5.7.1.25.2-006"]
 def addAttestation (a : Attestation) (m : Msg) : Msg :=
   let add (name : String) (v : Option String) (m : Msg) : Msg :=
     match v with
@@ -46,7 +45,7 @@ def addAttestation (a : Attestation) (m : Msg) : Msg :=
 theorem addAttestation_empty (m : Msg) : addAttestation {} m = m := rfl
 
 /-- A diverting user may be asserted in History-Info, the resource priority may be signed. -/
-@[req "REQ-24229-5.7.1.25.2-007" "REQ-24229-5.7.1.25.2-008"]
+@[req "REQ-24229-5.7.1.25.2-007"]
 def divertingParams (a : Attestation) : List Param :=
   if a.diverting then (a.verstat.map fun v => [pv "verstat" v]).getD [] else []
 
@@ -68,7 +67,7 @@ inductive Verstat where
 /-- Verification runs when support was indicated and no "verstat" is present; without an
 Identity header field, attestation "B" or "C" with an Origination-Id gives
 "No-TN-Validation". -/
-@[req "REQ-24229-5.7.1.25.3-001" "REQ-24229-5.7.1.25.3-004"]
+@[req "REQ-24229-5.7.1.25.3-001"]
 def terminatingVerstat (supportedAtRegistration : Bool) (m : Msg)
     (verify : Msg → Option String) : Option Verstat :=
   if !supportedAtRegistration then none
@@ -84,7 +83,7 @@ theorem terminatingVerstat_unsupported (m : Msg) (f) : terminatingVerstat false 
 
 /-- The result is written as "verstat" on the asserted identities, and "verified" on Call-Info
 when RCD passed. -/
-@[req "REQ-24229-5.7.1.25.3-002" "REQ-24229-5.7.1.25.3-008"]
+@[req "REQ-24229-5.7.1.25.3-008"]
 def writeVerstat (value : String) (rcdPassed : Bool) (m : Msg) : Msg :=
   { m with headers := m.headers.map fun h =>
       if h.name == "P-Asserted-Identity" || h.name == "From" then
@@ -109,7 +108,7 @@ def priorityVerstat (claims values : List String) (m : Msg) : Msg :=
 def rcdAuthorised (claims values : List String) : Bool := values.all claims.contains
 
 /-- Failures may be reported in a STIR Reason header field, with "ppi". -/
-@[req "REQ-24229-5.7.1.25.3-010" "REQ-24229-5.7.1.25.3-011"]
+@[req "REQ-24229-5.7.1.25.3-011"]
 def stirReason (cause : Nat) (ppi : Option String) : Header :=
   { name := "Reason", value := "STIR",
     params := pv "cause" (toString cause) :: (ppi.map fun p => [pv "ppi" p]).getD [] }
@@ -135,7 +134,6 @@ def accessUpdateCaps (supported interested : Bool) (psi : String) : Option Heade
   if supported && interested then some caps else none
 
 /-- After "handover-completed" the same SDP is offered again with a Handover-Info role. -/
-@[req "REQ-24229-5.7.1.27.2-002" "REQ-24229-5.7.1.27.3-002"]
 def reofferAfterHandover (uri previousSdp : String) (originating : Bool) : Msg :=
   let info : Header :=
     { name := "Handover-Info",
@@ -149,7 +147,7 @@ theorem reofferAfterHandover_sdp (u s : String) (o : Bool) :
 /-! ## Rich call data (clause 5.7.1.28) -/
 
 /-- RCD data from the HSS, retrieved from the RCD server by URL if configured. -/
-@[req "REQ-24229-5.7.1.28.1-001" "REQ-24229-5.7.1.28.1-002"]
+@[req "REQ-24229-5.7.1.28.1-002"]
 def rcdData (fromHss url : Option String) (fetch : String → Option String) : Option String :=
   fromHss.or (url.bind fetch)
 
@@ -163,7 +161,7 @@ def insertRcd (required : Bool) (data : Option String) (m : Msg) : Msg :=
   | none => m
 
 /-- RCD info that the AS did not insert is signed, and by policy its name shown. -/
-@[req "REQ-24229-5.7.1.28.2-002" "REQ-24229-5.7.1.28.2-003"]
+@[req "REQ-24229-5.7.1.28.2-003"]
 def signRcd (required insertedByAs : Bool) (signature : String) (m : Msg) : Msg :=
   if required && !insertedByAs && m.has "Call-Info" then m.add [hdr "Identity" signature] else m
 

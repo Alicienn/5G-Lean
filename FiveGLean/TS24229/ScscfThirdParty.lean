@@ -27,15 +27,14 @@ structure ShortenedContact where
 
 /-- Every contact of every non-barred identity, active, with the event "shortened" and the
 operator defined lifetime. -/
-@[req "REQ-24229-5.4.1.6-001" "REQ-24229-5.4.1.6-002" "REQ-24229-5.4.1.6-003"
-  "REQ-24229-5.4.1.6-006"]
+@[req "REQ-24229-5.4.1.6-006" "REQ-24229-5.4.1.6-007" "REQ-24229-5.4.1.6-011"
+  "REQ-24229-5.4.1.6-015"]
 def shortened (identities : List HssIdentity) (contacts : List String) (expires : Nat) :
     List ShortenedContact :=
   (notifiable identities).flatMap fun i =>
     contacts.map fun c => { uri := c, aor := i.uri, expires := expires }
 
-@[req "REQ-24229-5.4.1.6-007" "REQ-24229-5.4.1.6-008" "REQ-24229-5.4.1.6-009"
-  "REQ-24229-5.4.1.6-010"]
+@[req "REQ-24229-5.4.1.6-009" "REQ-24229-5.4.1.6-010"]
 theorem shortened_events (i : List HssIdentity) (c : List String) (e : Nat) :
     ∀ x ∈ shortened i c e, x.state = "active" ∧ x.event = "shortened" ∧ x.expires = e := by
   intro x hx
@@ -45,13 +44,10 @@ theorem shortened_events (i : List HssIdentity) (c : List String) (e : Nat) :
 
 /-- The NOTIFY goes to the saved route with the icid of the subscription and no
 "term-ioi"; the registration lifetimes are shortened so that the user can re-authenticate. -/
-@[req "REQ-24229-5.4.1.6-004" "REQ-24229-5.4.1.6-005" "REQ-24229-5.4.1.6-012"
-  "REQ-24229-5.4.1.6-013"]
+@[req "REQ-24229-5.4.1.6-004" "REQ-24229-5.4.1.6-005" "REQ-24229-5.4.1.6-012"]
 def reauthNotify (uri : String) (route : List String) (icid network body : String) : Msg :=
   deregistrationNotify uri route icid network body false
 
-@[req "REQ-24229-5.4.1.6-011" "REQ-24229-5.4.1.6-014" "REQ-24229-5.4.1.6-015"
-  "REQ-24229-5.4.1.6-016"]
 def shortenLifetime (now value : Nat) (b : ScscfBinding) : ScscfBinding :=
   { b with expiresAt := min b.expiresAt (now + value) }
 
@@ -94,7 +90,7 @@ inductive RegisterEvent where
 
 /-- The header fields of a third-party REGISTER. -/
 @[req "REQ-24229-5.4.1.7-004" "REQ-24229-5.4.1.7-005" "REQ-24229-5.4.1.7-006"
-  "REQ-24229-5.4.1.7-007"]
+  "REQ-24229-5.4.1.7-009"]
 def thirdPartyRegister (e : RegisterEvent) (t : RegisterTrigger) (d : RegistrationData) :
     Msg :=
   let contact : Header :=
@@ -115,8 +111,7 @@ def thirdPartyRegister (e : RegisterEvent) (t : RegisterTrigger) (d : Registrati
 
 /-- The expiry of the third-party REGISTER is that of the 200 (OK), or zero when
 deregistering. -/
-@[req "REQ-24229-5.4.1.7-008" "REQ-24229-5.4.1.7-009" "REQ-24229-5.4.1.7-010"
-  "REQ-24229-5.4.1.7-011"]
+@[req "REQ-24229-5.4.1.7-010" "REQ-24229-5.4.1.7-011"]
 theorem thirdParty_expires (t : RegisterTrigger) (d : RegistrationData) :
     hdr "Expires" (toString d.granted) ∈ (thirdPartyRegister .registration t d).headers ∧
       hdr "Expires" "0" ∈ (thirdPartyRegister .deregistration t d).headers := by
@@ -130,14 +125,12 @@ theorem thirdParty_expires (t : RegisterTrigger) (d : RegistrationData) :
       List.mem_cons_self)))))
 
 /-- Access network information only to the trust domain, and never in a response. -/
-@[req "REQ-24229-5.4.1.7-001" "REQ-24229-5.4.1.7-002" "REQ-24229-5.4.1.7-003"
-  "REQ-24229-5.4.1.7-014"]
+@[req "REQ-24229-5.4.1.7-002"]
 def stripForUntrusted (trust : Bool) (m : Msg) : Msg :=
   if trust then m else (m.remove "P-Access-Network-Info").remove "P-Visited-Network-ID"
 
 /-- The body for HSS provided data, the incoming request and response. -/
-@[req "REQ-24229-5.4.1.7-012" "REQ-24229-5.4.1.7-013" "REQ-24229-5.4.1.7-015"
-  "REQ-24229-5.4.1.7-016"]
+@[req "REQ-24229-5.4.1.7-012" "REQ-24229-5.4.1.7-013"]
 def registerBodies (e : RegisterEvent) (t : RegisterTrigger) (request response : String) :
     List (String × String) :=
   if e = .deregistration then []
@@ -148,15 +141,14 @@ def registerBodies (e : RegisterEvent) (t : RegisterTrigger) (request response :
     (if t.includeResponse then [("message/sip", response)] else [])
 
 /-- The Content-Type: the single body's type, or "multipart/mixed" when there are several. -/
-@[req "REQ-24229-5.4.1.7A-010" "REQ-24229-5.4.1.7A-011" "REQ-24229-5.4.1.7A-012"]
+@[req "REQ-24229-5.4.1.7A-011"]
 def contentType (bodies : List (String × String)) : Option String :=
   match bodies with
   | [] => none
   | [b] => some b.1
   | _ => some "multipart/mixed"
 
-@[req "REQ-24229-5.4.1.7A-001" "REQ-24229-5.4.1.7A-002" "REQ-24229-5.4.1.7A-003"
-  "REQ-24229-5.4.1.7A-004"]
+@[req "REQ-24229-5.4.1.7A-003"]
 theorem registerBodies_service (t : RegisterTrigger) (q p s : String)
     (h : t.serviceInfo = some s) :
     (registerBodies .registration t q p).head?.map (·.1) = some "application/3gpp-ims+xml" := by
@@ -173,7 +165,7 @@ theorem registerBodies_sip (t : RegisterTrigger) (q p : String) (h : t.serviceIn
 theorem contentType_single (b : String × String) : contentType [b] = some b.1 := rfl
 
 /-- The token, the same until deregistration, names this registration. -/
-@[req "REQ-24229-5.4.1.7-017" "REQ-24229-5.4.1.7-018" "REQ-24229-5.4.1.7-019"]
+@[req "REQ-24229-5.4.1.7-019"]
 def registrationTokenFor (supported : Bool) (current new : Option String) : Option String :=
   if supported then current.or new else none
 
@@ -182,11 +174,10 @@ theorem registrationToken_stable (t : String) (n : Option String) :
 
 /-- Later third-party requests go to the stored AS address; the "term-ioi" of a response is
 kept. -/
-@[req "REQ-24229-5.4.1.7-020" "REQ-24229-5.4.1.7-021"]
+@[req "REQ-24229-5.4.1.7-020"]
 def asDestination (stored : Option String) (asUri : String) : String := stored.getD asUri
 
 /-- A missing response, 408 or 5xx deregisters only with "SESSION_TERMINATED". -/
-@[req "REQ-24229-5.4.1.7-022"]
 def deregisterOnFailure (t : RegisterTrigger) (code : Option Nat) : Bool :=
   t.terminateOnFailure &&
     (match code with
@@ -197,7 +188,6 @@ def deregisterOnFailure (t : RegisterTrigger) (code : Option Nat) : Bool :=
 
 /-- The list of registered non-barred identities after a profile change, with the sessions
 to release first. -/
-@[req "REQ-24229-5.4.1.8-001"]
 def updateIdentities (registered added removed : List String) : List String :=
   (registered.filter (!removed.contains ·)) ++ added
 
@@ -221,7 +211,7 @@ def profileSync (byNotify rejectConfigured : Bool) (shortened : Nat) : ProfileSy
   else if rejectConfigured then .rejectWithRestoration
   else .shortenRegistration shortened
 
-@[req "REQ-24229-5.4.1.8-002" "REQ-24229-5.4.1.8-003" "REQ-24229-5.4.1.8-004"]
+@[req "REQ-24229-5.4.1.8-003" "REQ-24229-5.4.1.8-004"]
 theorem profileSync_options (n : Nat) :
     profileSync true false n = .notifySubscribers ∧
       profileSync false true n = .rejectWithRestoration ∧

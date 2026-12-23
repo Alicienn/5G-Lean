@@ -17,7 +17,6 @@ open FiveGLean.Spec
 /-! ## SDP extensions (clause 7.5) -/
 
 /-- Unknown values of an SDP extension attribute are ignored. -/
-@[req "REQ-24229-7.5.2.2-001"]
 def knownValue (known : List String) (v : String) : Option String :=
   if known.contains v then some v else none
 
@@ -27,7 +26,7 @@ def extensionNameValid (name : String) : Bool :=
   !["previous-fmt", "rtcp-port", "rtcp-address"].contains name
 
 /-- A public address belongs to the realm "IN"; other realms are named by a domain. -/
-@[req "REQ-24229-7.5.3.3-002" "REQ-24229-7.5.3.3-003"]
+@[req "REQ-24229-7.5.3.3-002"]
 def realmFor (publicAddress : Bool) (domain : String) : String :=
   if publicAddress then "IN" else domain
 
@@ -40,8 +39,7 @@ theorem answer_has_no_previous (p : Option String) : visitedRealmAttribute false
 
 /-- The announcement value lets the UE play a video announcement without confirmation,
 according to its local policy. -/
-@[req "REQ-24229-7.5.6.2.1-001" "REQ-24229-7.5.6.2.1-002"
-  "REQ-24229-7.5.6.2.1-003"]
+@[req "REQ-24229-7.5.6.2.1-002"]
 def playsWithoutConfirmation (announcementValue uePolicy : Bool) : Bool :=
   announcementValue && uePolicy
 
@@ -58,14 +56,12 @@ structure AlternativeService where
   deriving DecidableEq, Repr
 
 /-- The type of the alternative service and the optional reason for the user. -/
-@[req "REQ-24229-7.6.3-001" "REQ-24229-7.6.3-002"
-  "REQ-24229-7.6.3-003"]
+@[req "REQ-24229-7.6.3-003"]
 def userIndication (s : AlternativeService) : Option String :=
   if s.emergency || s.restoration then s.reason else none
 
 /-- The XML body is never forwarded outside a 3GPP network; any node may add or remove it. -/
-@[req "REQ-24229-7.6.1-001" "REQ-24229-7.6.1-002"
-  "REQ-24229-7.6.1-003"]
+@[req "REQ-24229-7.6.1-003"]
 def forwardXml (within3gpp valid : Bool) (body : Option String) : Option String :=
   if within3gpp && valid then body else none
 
@@ -104,12 +100,10 @@ def awaitAuthMs : Nat := 240000
 
 /-- The clause states that the authentication may take twice Timer F (128 s), which is 256 s:
 longer than the 4 minutes it recommends (see docs/ambiguities.md). -/
-@[req "REQ-24229-7.8-002"]
 theorem awaitAuth_shorter_than_worst_case :
     awaitAuthMs < 2 * transactionTimeout true .ue := by decide
 
 /-- The retry timer is the configured one, or longer when there are few P-CSCFs. -/
-@[req "REQ-24229-7.8-001"]
 def emergRegRetry (configuredRetry configuredReg pcscfCount : Nat) : Nat :=
   max configuredRetry (configuredReg / pcscfCount)
 
@@ -148,8 +142,6 @@ structure IdentityPolicy where
   deriving DecidableEq, Repr
 
 /-- The policy is encoded as child elements of an action of an RFC 4745 rule. -/
-@[req "REQ-24229-7.10.3.2-001" "REQ-24229-7.10.3.2-002"
-  "REQ-24229-7.10.3.2-003" "REQ-24229-7.10.3.2-004"]
 def policyElements (p : IdentityPolicy) : List String :=
   p.resourcePriority.map (fun r => "rph ns=" ++ r.1 ++ " val=" ++ r.2) ++
   (if p.privilegedSender then ["privileged-sender"] else []) ++
@@ -160,7 +152,6 @@ def policyElements (p : IdentityPolicy) : List String :=
   (if p.privilegedForPrivateCalls then ["privileged-sender-pni"] else []) ++
   (if p.mpsForMessaging then ["mps-for-messaging"] else [])
 
-@[req "REQ-24229-7.10.3.2-005"]
 theorem policy_insert_has_domain (d : String) :
     policyElements { privateIndication := some (.insert d) } =
       ["private-network-indication insert=ins domain=" ++ d] := rfl
@@ -183,7 +174,6 @@ def countryUrn (alpha2 type : List Char) : Option (List Char) :=
 #guard countryUrn "xy".toList [] == none
 
 /-- The DTMF info package is not for data needing more security than SIP signalling. -/
-@[req "REQ-24229-7.12.1.1.10-001"]
 def infoPackageAllowed (needsExtraSecurity : Bool) : Bool := !needsExtraSecurity
 
 /-- The session-info body in an INFO request has its content type and disposition. -/
@@ -194,7 +184,6 @@ def sessionInfoHeaders : List (String × String) :=
 
 /-- The location discovery body can disclose private information: it requires privacy and
 integrity protection. -/
-@[req "REQ-24229-7.12.2.2.5-001"]
 def locationBodyAllowed (protectedChannel : Bool) : Bool := protectedChannel
 
 /-! ## Dialog event package extension (clause 7.14) -/

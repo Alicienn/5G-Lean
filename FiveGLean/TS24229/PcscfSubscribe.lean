@@ -43,6 +43,7 @@ structure SubscribeContext where
 
 /-- The identity asserted by the P-CSCF: the THIG path value in a visited network, else the
 Path URI. -/
+@[req "REQ-24229-5.2.3-007"]
 def assertedIdentity (c : SubscribeContext) : String :=
   match c.thigPath with
   | some t => if c.visited then t else c.pathUri
@@ -68,7 +69,7 @@ def buildPcscfSubscribe (c : SubscribeContext) : Msg :=
       (if c.useServiceRoute then c.serviceRoute.map (hdr "Route") else []) }
 
 /-- The requested expiry is longer than the registration. -/
-@[req "REQ-24229-5.2.3-006" "REQ-24229-5.2.3-007" "REQ-24229-5.2.3-008"]
+@[req "REQ-24229-5.2.3-006"]
 theorem subscribe_outlives_registration (c : SubscribeContext) :
     (buildPcscfSubscribe c).header? "Expires" =
         some (hdr "Expires" (toString (c.registrationExpires + 1))) ∧
@@ -100,8 +101,7 @@ structure PcscfRegSubscription where
 
 /-- A NOTIFY stores the dialog, its expiry (Subscription-State, else the 2xx Expires), the
 charging data and the MPS for Messaging mark. -/
-@[req "REQ-24229-5.2.3-013" "REQ-24229-5.2.3-014" "REQ-24229-5.2.3-015"
-  "REQ-24229-5.2.3-016"]
+@[req "REQ-24229-5.2.3-013" "REQ-24229-5.2.3-015" "REQ-24229-5.2.3-017" "REQ-24229-5.2.4-003"]
 def pcscfOnNotify (s : PcscfRegSubscription) (now : Nat) (stateExpires okExpires : Option Nat)
     (icid origIoi : Option String) (mps : Bool) : PcscfRegSubscription :=
   { established := true,
@@ -109,12 +109,11 @@ def pcscfOnNotify (s : PcscfRegSubscription) (now : Nat) (stateExpires okExpires
     icid := icid.or s.icid, origIoi := origIoi.or s.origIoi, mpsForMessaging := mps }
 
 /-- The MPS for Messaging indication of the latest NOTIFY replaces the earlier mark. -/
-@[req "REQ-24229-5.2.3-017" "REQ-24229-5.2.3-020" "REQ-24229-5.2.3-021"]
 theorem pcscfOnNotify_mps (s : PcscfRegSubscription) (n : Nat) (a b : Option Nat) (i o : Option String)
     (m : Bool) : (pcscfOnNotify s n a b i o m).mpsForMessaging = m := rfl
 
 /-- The charging vector of the response to a NOTIFY. -/
-@[req "REQ-24229-5.2.3-018" "REQ-24229-5.2.3-019"]
+@[req "REQ-24229-5.2.3-018" "REQ-24229-5.2.3-019" "REQ-24229-5.2.4-013" "REQ-24229-5.2.4-014"]
 def notifyResponseVector (origIoi : Option String) (network icid : String) : Header :=
   { name := "P-Charging-Vector", value := "",
     params := (origIoi.map (pv "orig-ioi")).toList ++
@@ -165,12 +164,12 @@ def endingEvents : List String :=
   ["deactivated", "expired", "probation", "unregistered", "rejected"]
 
 /-- A contact that registers. -/
-@[req "REQ-24229-5.2.4-005" "REQ-24229-5.2.4-006"]
+@[req "REQ-24229-5.2.4-005"]
 def activates (c : NotifyContact) : Bool :=
   !c.terminated && (c.event == "registered" || c.event == "created")
 
 /-- Binding one identity to one contact: it replaces the previous binding of the pair. -/
-@[req "REQ-24229-5.2.4-007" "REQ-24229-5.2.4-008" "REQ-24229-5.2.4-009"]
+@[req "REQ-24229-5.2.4-007" "REQ-24229-5.2.4-009"]
 def bindContact (bs : List UserBinding) (impu contact : String) (policy : Option String) :
     List UserBinding :=
   { impu := impu, contact := contact, policy := policy } ::
@@ -178,7 +177,7 @@ def bindContact (bs : List UserBinding) (impu contact : String) (policy : Option
 
 /-- Apply one registration element for the contact `ue`. An active identity binds its
 activated contacts and drops terminated ones; a terminated identity drops every binding. -/
-@[req "REQ-24229-5.2.4-010" "REQ-24229-5.2.4-011"]
+@[req "REQ-24229-5.2.4-010" "REQ-24229-5.2.4-006"]
 def applyRegistration (ue : String) (bs : List UserBinding) (r : NotifyRegistration) :
     List UserBinding :=
   if r.terminated then bs.filter (·.impu != r.identity)
@@ -191,8 +190,7 @@ def applyRegistration (ue : String) (bs : List UserBinding) (r : NotifyRegistrat
       else acc) bs
 
 /-- Apply a whole NOTIFY. -/
-@[req "REQ-24229-5.2.4-001" "REQ-24229-5.2.4-002" "REQ-24229-5.2.4-003"
-  "REQ-24229-5.2.5.2-001"]
+@[req "REQ-24229-5.2.5.2-001"]
 def applyNotify (ue : String) (bs : List UserBinding) (rs : List NotifyRegistration) :
     List UserBinding :=
   rs.foldl (applyRegistration ue) bs
@@ -206,8 +204,7 @@ theorem applyRegistration_terminated (ue : String) (bs : List UserBinding)
   exact bne_iff_ne.mp hb.2
 
 /-- The P-Charging-Vector "orig-ioi" of a NOTIFY is stored and echoed. -/
-@[req "REQ-24229-5.2.4-012" "REQ-24229-5.2.4-013" "REQ-24229-5.2.4-014"
-  "REQ-24229-5.2.5.2-003"]
+@[req "REQ-24229-5.2.4-012" "REQ-24229-5.2.5.2-003"]
 def storeNotifyCharging (s : PcscfRegSubscription) (origIoi : Option String) : PcscfRegSubscription :=
   { s with origIoi := origIoi.or s.origIoi }
 
@@ -225,7 +222,7 @@ inductive SubscriptionEnd where
   | release
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.2.4-015" "REQ-24229-5.2.4-016" "REQ-24229-5.2.4-017"]
+@[req "REQ-24229-5.2.4-015" "REQ-24229-5.2.4-017"]
 def subscriptionAfter (bs : List UserBinding) (stateTerminated : Bool) : SubscriptionEnd :=
   if stateTerminated then .closed else if bs.isEmpty then .release else .keep
 
@@ -240,7 +237,7 @@ structure OkContact where
 
 /-- A contact deregistered via this P-CSCF has expiry zero; without "reg-id" every binding of
 the identity (and the implicit ones) at the contact goes, with it only the flow's. -/
-@[req "REQ-24229-5.2.5.1-001" "REQ-24229-5.2.5.1-002"]
+@[req "REQ-24229-5.2.5.1-001"]
 def deregister (bs : List UserBinding) (implicitSet : List String) (c : OkContact) :
     List UserBinding :=
   if c.expires ≠ 0 then bs

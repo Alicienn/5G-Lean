@@ -67,7 +67,7 @@ def registerDestPort (discovered : Option Nat) : Nat := discovered.getD sipPort
 
 /-- The equipment identifier used in the instance ID. A dual mode 3GPP/3GPP2 UE only ever uses
 the IMEI. -/
-@[req "REQ-24229-5.1.1.2.1-021"]
+@[req "REQ-24229-5.1.1.2.1-021" "REQ-24229-5.1.1.6.1-008"]
 def instanceId (imei meid : Option String) (dualMode : Bool) : Option String :=
   match imei with
   | some i => some ("urn:gsma:imei:" ++ i)
@@ -86,7 +86,7 @@ def aorUri (c : UeConfig) (impu : String) : String :=
   if c.externalNetwork then c.mainUri else impu
 
 /-- The contact URI. A bulk number contact has no user part and carries the "bnc" parameter. -/
-@[req "REQ-24229-5.1.1.2.1-015" "REQ-24229-5.1.1.2.1-025" "REQ-24229-5.1.1.2.1-026"]
+@[req "REQ-24229-5.1.1.2.1-015" "REQ-24229-5.1.1.2.1-025"]
 def contactUri (c : UeConfig) : String :=
   if c.externalNetwork && c.bulkRegistration then "sip:" ++ c.address ++ ";bnc"
   else match c.userPart with
@@ -100,7 +100,7 @@ def featureParams (c : UeConfig) : List Param :=
   (if c.iari.isEmpty then [] else [pv "+g.3gpp.iari-ref" (",".intercalate c.iari)]) ++
   c.mediaTags.map flag
 
-@[req "REQ-24229-5.1.1.2.1-020" "REQ-24229-5.1.1.2.1-022"]
+@[req "REQ-24229-5.1.1.2.1-022"]
 def contactHeader (c : UeConfig) : Header :=
   { name := "Contact", value := contactUri c,
     params :=
@@ -138,7 +138,7 @@ def securityClientMedia (c : UeConfig) : List Header :=
 
 /-- The unprotected REGISTER request of clause 5.1.1.2.1. `protectedSession` says whether a
 security association or TLS session already exists. -/
-@[req "REQ-24229-5.1.1.2.1-012" "REQ-24229-5.1.1.2.1-010"]
+@[req "REQ-24229-5.1.1.2.1-012"]
 def buildRegister (c : UeConfig) (ids : Identities) (impu : String)
     (protectedSession : Bool) : Msg :=
   { start := .request "REGISTER" ("sip:" ++ ids.homeDomain)
@@ -153,7 +153,6 @@ def buildRegister (c : UeConfig) (ids : Identities) (impu : String)
 
 /-- The signalling plane security mechanisms never appear when SIP digest is used without TLS;
 media plane announcements stay (they are labelled "mediasec"). -/
-@[req "REQ-24229-5.1.1.1-003"]
 def omitsSignallingSecurity (m : Msg) : Bool :=
   m.headers.all fun h =>
     !(["Security-Client", "Security-Verify", "Security-Server"].contains h.name) ||
@@ -187,7 +186,6 @@ inductive BindingProcedure where
   deriving DecidableEq, Repr
 
 /-- A UE supporting multiple registrations binds an additional contact with RFC 5626. -/
-@[req "REQ-24229-5.1.1.1-002" "REQ-24229-5.1.1.2.1-003"]
 def bindingProcedure (multipleRegistrations : Bool) : BindingProcedure :=
   if multipleRegistrations then .rfc5626 else .replacing
 
@@ -213,7 +211,7 @@ def sessionsAfterNew (multiple : Bool) (old : List Nat) (fresh : Nat) : List Nat
 
 /-- The identities the UE considers deregistered once the security associations `s` of a
 contact are found inactive: those bound only through `s`. -/
-@[req "REQ-24229-5.1.1.2.1-005" "REQ-24229-5.1.1.2.1-006"]
+@[req "REQ-24229-5.1.1.2.1-006"]
 def deregisteredOnLoss (bs : List Binding) (s : Nat) : List String :=
   ((bs.filter (·.session == s)).map (·.impu)).filter fun u =>
     bs.all fun b => b.impu != u || b.session == s

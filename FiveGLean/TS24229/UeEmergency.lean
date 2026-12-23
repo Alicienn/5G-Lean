@@ -41,8 +41,8 @@ inductive EmergencyPlan where
   deriving DecidableEq, Repr
 
 /-- The plan of clause 5.1.6.1. -/
-@[req "REQ-24229-5.1.6.1-001" "REQ-24229-5.1.6.1-002" "REQ-24229-5.1.6.1-004"
-  "REQ-24229-5.1.6.1-005"]
+@[req "REQ-24229-5.1.6.1-002" "REQ-24229-5.1.6.1-004" "REQ-24229-5.1.6.1-006"
+  "REQ-24229-5.1.6.1-007"]
 def emergencyPlan (c : EmergencyContext) : EmergencyPlan :=
   if !c.imsSelected then .circuitSwitched
   else if !c.credentials then .unregistered
@@ -59,8 +59,6 @@ theorem registers_unless_usable (c : EmergencyContext) (hi : c.imsSelected = tru
 
 /-- Each case that registers then attempts the call within the emergency registration: at home
 with emergency bearers, at home unregistered, or away from home. -/
-@[req "REQ-24229-5.1.6.1-006" "REQ-24229-5.1.6.1-007" "REQ-24229-5.1.6.1-009"
-  "REQ-24229-5.1.6.1-010"]
 theorem emergency_cases :
     emergencyPlan ⟨true, true, true, true, true, true⟩ = .emergencyRegistration ∧
       emergencyPlan ⟨true, true, false, false, false, true⟩ = .emergencyRegistration ∧
@@ -74,7 +72,6 @@ theorem no_credentials_unregistered (c : EmergencyContext) (hi : c.imsSelected =
 
 /-- Whether the UE is at home is determined by access specific means; here it is a
 comparison of the serving network with the home network or subscribed SNPN. -/
-@[req "REQ-24229-5.1.6.1-003"]
 def atHome (serving home : String) : Bool := serving == home
 
 /-- The emerg-reg and emerg-reg-retry timers of an emergency registration attempt. -/
@@ -111,14 +108,12 @@ inductive AttemptOutcome where
 
 /-- A failed attempt at one P-CSCF (retry timer expiry or fatal transport error, before any
 2xx): try the next one, else give up. -/
-@[req "REQ-24229-5.1.6.1-018" "REQ-24229-5.1.6.1-019" "REQ-24229-5.1.6.1-020"
-  "REQ-24229-5.1.6.1-021"]
 def onAttemptFailed (remaining : List String) : AttemptOutcome :=
   match remaining with
   | a :: _ => .retry a
   | [] => .failed
 
-@[req "REQ-24229-5.1.6.1-022" "REQ-24229-5.1.6.1-023"]
+@[req "REQ-24229-5.1.6.1-023"]
 def onEmergRegExpiry (bearer : Bool) : AttemptOutcome :=
   if bearer then .failed else .failedSelectDomain
 
@@ -130,7 +125,7 @@ def configuredTimer (simFile managed : Option Nat) : Option Nat := simFile.or ma
   "REQ-24229-5.1.6.1-027"]
 def emergRegTimer (simFile managed : Option Nat) : Option Nat := configuredTimer simFile managed
 
-@[req "REQ-24229-5.1.6.1-028" "REQ-24229-5.1.6.1-029" "REQ-24229-5.1.6.1-030"]
+@[req "REQ-24229-5.1.6.1-029" "REQ-24229-5.1.6.1-030"]
 def emergRetryTimer (simFile managed : Option Nat) (emergReg : Nat) : Nat :=
   if simFile.isSome then simFile.getD 0 else managed.getD emergReg
 
@@ -142,7 +137,6 @@ structure EmergencyRegistration where
   deriving DecidableEq, Repr
 
 /-- A new emergency registration replaces any other one. -/
-@[req "REQ-24229-5.1.6.2-002" "REQ-24229-5.1.6.2-003"]
 def registerEmergency (_old : Option EmergencyRegistration) (new : EmergencyRegistration) :
     Option EmergencyRegistration := some new
 
@@ -176,8 +170,6 @@ def buildEmergencyRegister (c : UeConfig) (ids : Identities) (impu : String)
 
 /-- The emergency registration and its signalling and media are handled apart from the
 others: it owns its bindings and sessions. -/
-@[req "REQ-24229-5.1.6.2-010" "REQ-24229-5.1.6.2-011" "REQ-24229-5.1.6.2-012"
-  "REQ-24229-5.1.6.2-013"]
 def separateStores (normal emergency : RegStore) (impu contact : String) :
     RegStore × RegStore := (normal, onDeregisterOk emergency impu contact)
 
@@ -191,12 +183,10 @@ def fallbackUnregistered (code : Nat) (gprsBundled anonymousCall : Bool) : Bool 
   anonymousCall && (code == 403 || (code == 420 && !gprsBundled))
 
 /-- A 420 without GPRS-IMS-Bundled support and with the anonymous-emergencycall body. -/
-@[req "REQ-24229-5.1.6.2-014"]
 theorem fallback_on_420 : fallbackUnregistered 420 false true = true := rfl
 
 /-! ## Subscription, reregistration, authentication, deregistration (5.1.6.3 to 5.1.6.6) -/
 
-@[req "REQ-24229-5.1.6.3-001"]
 def subscribeAfterEmergency (_st : RegistrationState) : Option Msg := none
 
 /-- An emergency reregistration is user-initiated only with an emergency dialog, a standalone
@@ -209,11 +199,9 @@ def mayReregisterEmergency (emergencyDialog standalone newCall : Bool) : Bool :=
 @[req "REQ-24229-5.1.6.4-005"]
 theorem no_reregistration_otherwise : mayReregisterEmergency false false false = false := rfl
 
-@[req "REQ-24229-5.1.6.5-001"]
 def emergencyChallenge (s : SecurityScheme) : Option ChallengeClause := challengeClause s
 
 /-- There is no user-initiated deregistration of an emergency registration. -/
-@[req "REQ-24229-5.1.6.6-001"]
 def mayDeregisterEmergency : Bool := false
 
 /-! ## Request-URI of an emergency request (clause 5.1.6.8.1) -/
@@ -227,8 +215,6 @@ def sosUrns : List String :=
 
 /-- The Request-URI: the service URN of the 380 Contact if there is one, else the URN of the
 determined service type (as indicated with local emergency numbers), else the generic one. -/
-@[req "REQ-24229-5.1.6.8.1-002" "REQ-24229-5.1.6.8.1-004" "REQ-24229-5.1.6.8.1-005"
-  "REQ-24229-5.1.6.8.1-006"]
 def emergencyRequestUri (contactOf380 service : Option String) : String :=
   contactOf380.getD (service.getD "urn:service:sos")
 
@@ -247,13 +233,12 @@ theorem emergencyUrnOfNumber_sos (t : List (String × String)) (n : String)
 /-- A 380 to an emergency INVITE is acknowledged and the session ended; with the right
 P-Asserted-Identity the user may be shown the reason text and clause 5.1.6.8.3 or
 5.1.6.8.4 applies. -/
-@[req "REQ-24229-5.1.6.8.1-007" "REQ-24229-5.1.6.8.1-008"]
 def on380Emergency (assertedId lastPath : String) : List String × Bool :=
   (["ACK", "terminate"], assertedId == lastPath)
 
 /-- The emerg-request timer runs from the initial INVITE until a 18x; its expiry fails the
 request. -/
-@[req "REQ-24229-5.1.6.8.1-009" "REQ-24229-5.1.6.8.1-010" "REQ-24229-5.1.6.8.1-011"]
+@[req "REQ-24229-5.1.6.8.1-010" "REQ-24229-5.1.6.8.1-011"]
 def requestTimerFailed (deadline now : Nat) (provisional : Bool) : Bool :=
   !provisional && decide (deadline ≤ now)
 
@@ -269,7 +254,6 @@ theorem emergRequest_precedence (a b : Nat) : emergRequestTimer (some a) (some b
 
 /-- Responses and requests of the emergency session may come on unprotected ports; anything
 else there is rejected or discarded. -/
-@[req "REQ-24229-5.1.6.8.2-001" "REQ-24229-5.1.6.8.2-002"]
 def acceptUnprotected (belongsToEmergencySession : Bool) : Bool := belongsToEmergencySession
 
 /-- The steps before an unregistered emergency session. -/
@@ -319,7 +303,7 @@ structure EmergencyInvite where
   deriving DecidableEq, Repr
 
 /-- The port for the initial INVITE: the one learned at discovery, else the SIP default. -/
-@[req "REQ-24229-5.1.6.8.2-004" "REQ-24229-5.1.6.8.2-005" "REQ-24229-5.1.6.8.2-022"]
+@[req "REQ-24229-5.1.6.8.2-005" "REQ-24229-5.1.6.8.2-022"]
 def emergencyRoute (i : EmergencyInvite) : Header :=
   hdr "Route" ("sip:" ++ i.pcscf ++ ":" ++ toString (registerDestPort i.pcscfPort))
 
@@ -341,20 +325,18 @@ def buildUnregisteredInvite (i : EmergencyInvite) : Msg :=
            (if i.keep then [flag "keep"] else []) }] ++
       geolocationHeaders i.location ++ locationDiscoveryHeaders i.discovery }
 
-@[req "REQ-24229-5.1.6.8.2-006" "REQ-24229-5.1.6.8.2-010" "REQ-24229-5.1.6.8.2-011"
-  "REQ-24229-5.1.6.8.2-012"]
+@[req "REQ-24229-5.1.6.8.2-011" "REQ-24229-5.1.6.8.2-012"]
 def unregisteredAccessHeaders (i : EmergencyInvite) : List Header :=
   i.accessInfo.toList.map (hdr "P-Access-Network-Info") ++
     i.equipmentId.toList.map (hdr "P-Preferred-Identity")
 
-@[req "REQ-24229-5.1.6.8.2-013" "REQ-24229-5.1.6.8.2-014" "REQ-24229-5.1.6.8.2-015"
-  "REQ-24229-5.1.6.8.2-016"]
+@[req "REQ-24229-5.1.6.8.2-013" "REQ-24229-5.1.6.8.2-015"]
 def unregisteredContactVia (i : EmergencyInvite) : List Header :=
   (buildUnregisteredInvite i).all "Contact" ++ (buildUnregisteredInvite i).all "Via"
 
 /-- A timer B, F or H expiry may be treated like that of timer F; behind a NAT a TCP
 connection is kept for the whole session; a "keep" value starts keep-alives. -/
-@[req "REQ-24229-5.1.6.8.2-023" "REQ-24229-5.1.6.8.2-024" "REQ-24229-5.1.6.8.2-025"]
+@[req "REQ-24229-5.1.6.8.2-024" "REQ-24229-5.1.6.8.2-025"]
 def emergencyKeep (behindNat tcp keepValue : Bool) : Bool × Bool :=
   (behindNat && tcp, keepValue && behindNat)
 
@@ -375,8 +357,7 @@ def buildRegisteredInvite (urn impu : String) (telUri : Option String)
       [hdr "Contact" contact] ++
       geolocationHeaders location ++ locationDiscoveryHeaders discovery }
 
-@[req "REQ-24229-5.1.6.8.3-005" "REQ-24229-5.1.6.8.3-006" "REQ-24229-5.1.6.8.3-007"
-  "REQ-24229-5.1.6.8.3-008"]
+@[req "REQ-24229-5.1.6.8.3-006"]
 def emergencyIdentityHeaders (impu : String) (telUri : Option String) : List Header :=
   (impu :: telUri.toList).map (hdr "P-Preferred-Identity")
 
@@ -384,8 +365,8 @@ theorem one_or_two_identities (i : String) (t : Option String) :
     1 ≤ (emergencyIdentityHeaders i t).length ∧ (emergencyIdentityHeaders i t).length ≤ 2 := by
   cases t <;> simp [emergencyIdentityHeaders]
 
-@[req "REQ-24229-5.1.6.8.3-009" "REQ-24229-5.1.6.8.3-010" "REQ-24229-5.1.6.8.4-001"
-  "REQ-24229-5.1.6.8.4-002"]
+@[req "REQ-24229-5.1.6.8.3-009" "REQ-24229-5.1.6.8.3-010" "REQ-24229-5.1.6.8.3-007"
+  "REQ-24229-5.1.6.8.3-008"]
 def emergencyLocationHeaders (location : Location) (discovery : Bool) : List Header :=
   geolocationHeaders location ++ locationDiscoveryHeaders discovery
 
@@ -416,14 +397,13 @@ inductive After380 where
 
 /-- The CS domain is tried first when available and not yet tried; then an emergency
 registration if the network asks for it, else an implementation specific action. -/
-@[req "REQ-24229-5.1.6.8.3-011" "REQ-24229-5.1.6.8.3-012" "REQ-24229-5.1.6.8.3-013"]
+@[req "REQ-24229-5.1.6.8.3-011" "REQ-24229-5.1.6.8.3-012"]
 def after380InEmergencyRegistration (csAvailable csTried askRegistration : Bool) : After380 :=
   if csAvailable && !csTried then .circuitSwitched
   else if askRegistration then .emergencyRegistration
   else .implementationSpecific
 
-@[req "REQ-24229-5.1.6.8.4-013" "REQ-24229-5.1.6.8.4-014" "REQ-24229-5.1.6.8.4-015"
-  "REQ-24229-5.1.6.8.4-016"]
+@[req "REQ-24229-5.1.6.8.4-013" "REQ-24229-5.1.6.8.4-014" "REQ-24229-5.1.6.8.4-015"]
 def after380InNormalRegistration (csAvailable csTried askRegistration : Bool) : After380 :=
   if askRegistration then .emergencyRegistration
   else if csAvailable && !csTried then .circuitSwitched
@@ -431,7 +411,6 @@ def after380InNormalRegistration (csAvailable csTried askRegistration : Bool) : 
 
 /-! ## Release and late detection (clauses 5.1.6.9 and 5.1.6.10) -/
 
-@[req "REQ-24229-5.1.6.9-001"]
 def emergencyReleaseReason (cause : Nat) : Header := releaseReason cause none
 
 /-- What the initial request lacked for an emergency call. -/
@@ -464,7 +443,6 @@ def buildEmergencyUpdate (target : String) (accessInfo : Option String) (locatio
 def updateContact (pubGruu : Option String) (address : String) (s : SecurityScheme)
     (p : UePorts) : String := emergencyContact pubGruu address s p
 
-@[req "REQ-24229-5.1.6.10-007"]
 def indicateNature (assertedEmergency : Bool) : Bool := assertedEmergency
 
 #guard emergencyPlan ⟨true, true, true, false, false, true⟩ = .normalRegistration
@@ -491,7 +469,6 @@ theorem emergencyAck_accessInfo (t a : String) (i : EmergencyInvite)
   · simp [emergencyAck, h]
 
 /-- The equipment identifier is the one the access technology defines. -/
-@[req "REQ-24229-5.1.6.8.2-028"]
 theorem unregistered_equipment_id (i : EmergencyInvite) (e : String)
     (h : i.equipmentId = some e) :
     hdr "P-Preferred-Identity" e ∈ unregisteredAccessHeaders i := by
@@ -508,7 +485,7 @@ def unregisteredUdpVia (i : EmergencyInvite) : Header :=
     params := [flag "rport"] ++ (if i.keep then [flag "keep"] else []) }
 
 /-- Contact and Via carry the UE address and its unprotected port. -/
-@[req "REQ-24229-5.1.6.8.2-029" "REQ-24229-5.1.6.8.2-030"]
+@[req "REQ-24229-5.1.6.8.2-029"]
 theorem unregistered_contact_via (i : EmergencyInvite) (h : i.udp = true) :
     unregisteredContact i ∈ (buildUnregisteredInvite i).headers ∧
       unregisteredUdpVia i ∈ (buildUnregisteredInvite i).headers := by

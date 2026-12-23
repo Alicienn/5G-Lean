@@ -32,7 +32,7 @@ def setIntegrity (value : String) (h : Header) : Header :=
   else h
 
 /-- The request as the P-CSCF sends it on. -/
-@[req "REQ-24229-5.2.2.2-001" "REQ-24229-5.2.2.2-002"]
+@[req "REQ-24229-5.2.2.2-002"]
 def markIntegrity (r : Reception) (m : Msg) : Msg :=
   { m with headers := m.headers.map (setIntegrity (akaIntegrity r)) }
 
@@ -133,7 +133,7 @@ def errorResponse (code : Nat) : Msg := { start := .response code }
 
 /-- Challenge: a new vector, the pending authentication of this identity replaced, and a 401
 with the IMS AKA header field. -/
-@[req "REQ-24229-5.4.1.2.3-011" "REQ-24229-5.4.1.2.3-012" "REQ-24229-5.4.1.2.3-013"]
+@[req "REQ-24229-5.4.1.2.3-011" "REQ-24229-5.4.1.2.3-013"]
 def challenge (c : RegistrarConfig) (st : Registrar) (d : RegisterData) : Registrar × Msg :=
   let v := c.vector d.privateId
   ({ st with pending := ⟨d.impu, d.privateId, d.callId, c.xres v⟩ ::
@@ -142,7 +142,7 @@ def challenge (c : RegistrarConfig) (st : Registrar) (d : RegisterData) : Regist
       headers := [akaChallengeHeader c.realm c.algorithm true v, hdr "Call-ID" d.callId] })
 
 /-- The 200 (OK) listing the Path, the identity and the Service-Route. -/
-@[req "REQ-24229-5.4.1.2.2-029" "REQ-24229-5.4.1.2.2A-036"]
+@[req "REQ-24229-5.4.1.2.2-029"]
 def registrationOk (c : RegistrarConfig) (d : RegisterData) : Msg :=
   successResponse
     { path := d.path.map (hdr "Path"), identities := [{ uri := d.impu }],
@@ -203,8 +203,7 @@ def protectedRegister (c : RegistrarConfig) (now : Nat) (st : Registrar) (d : Re
 
 /-- One REGISTER request at the S-CSCF: unprotected ones are challenged, protected ones are
 checked. A REGISTER outside IMS AKA is refused. -/
-@[req "REQ-24229-5.4.1.2.1-016" "REQ-24229-5.4.1.2.2-001" "REQ-24229-5.4.1.2.2-004"
-  "REQ-24229-5.4.1.2.2-005"]
+@[req "REQ-24229-5.4.1.2.2-005"]
 def register (c : RegistrarConfig) (now : Nat) (st : Registrar) (m : Msg) : Registrar × Msg :=
   match readRegister m with
   | none => (st, errorResponse 403)

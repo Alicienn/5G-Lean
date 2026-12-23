@@ -25,21 +25,18 @@ def intervalTooBrief (minimum requested : Nat) : Option Msg :=
 
 /-- A failed third-party REGISTER aborts the others and deregisters only when the Filter
 Criteria say so. -/
-@[req "REQ-24229-5.4.1.2.3-003" "REQ-24229-5.4.1.2.3-004" "REQ-24229-5.4.1.2.3-005"
-  "REQ-24229-5.4.1.2.3-006"]
+@[req "REQ-24229-5.4.1.2.3-006"]
 def onThirdPartyFailure (instruction : Option Bool) : Bool := instruction.getD false
 
 /-- Among several Contact addresses the one with the highest "q" (else a local choice) is
 stored. -/
-@[req "REQ-24229-5.4.1.2.3-007" "REQ-24229-5.4.1.2.3-008" "REQ-24229-5.4.1.2.3-009"
-  "REQ-24229-5.4.1.2.3-010"]
+@[req "REQ-24229-5.4.1.2.3-007" "REQ-24229-5.4.1.2.3-008"]
 def bestContact (contacts : List (String × Nat)) : Option (String × Nat) :=
   contacts.foldl (fun best c => match best with
     | none => some c
     | some b => if b.2 < c.2 then some c else some b) none
 
 /-- A new initial REGISTER while waiting for an answer restarts the authentication. -/
-@[req "REQ-24229-5.4.1.2.3-011" "REQ-24229-5.4.1.2.3-012" "REQ-24229-5.4.1.2.3-013"]
 def onNewInitial (s : ChallengeState) (rand : String) : ChallengeState :=
   { s with rand := rand, regAwaitAuth := true }
 
@@ -66,8 +63,7 @@ inductive ScscfFailureAction where
   deriving DecidableEq, Repr
 
 /-- A wrong AKA answer: 403, the attempt fails and the registration state is unchanged. -/
-@[req "REQ-24229-5.4.1.2.3A-001" "REQ-24229-5.4.1.2.3A-002" "REQ-24229-5.4.1.2.3A-003"
-  "REQ-24229-5.4.1.2.3A-004"]
+@[req "REQ-24229-5.4.1.2.3A-001" "REQ-24229-5.4.1.2.3A-002"]
 def akaFailure (registered : Bool) : ScscfFailureAction × Bool := (.forbid, registered)
 
 theorem akaFailure_state (r : Bool) : (akaFailure r).2 = r := rfl
@@ -81,26 +77,24 @@ def resynchronise (auts rand : String) (abandon : Bool) : (String × String) × 
 
 /-- Unknown user with "integrity-protected" "yes" (or digest ones): 500, unless restoration is
 supported. -/
-@[req "REQ-24229-5.4.1.2.3A-009" "REQ-24229-5.4.1.2.3A-010" "REQ-24229-5.4.1.2.3A-011"
-  "REQ-24229-5.4.1.2.3B-008"]
+@[req "REQ-24229-5.4.1.2.3A-010" "REQ-24229-5.4.1.2.3A-011" "REQ-24229-5.4.1.2.3B-008"
+  "REQ-24229-5.4.1.2.3B-009"]
 def unknownUser (restoration : Bool) : ScscfFailureAction :=
   if restoration then .restore else .unknownUser500
 
 /-- SIP digest: a wrong answer is refused or challenged again; a stale nonce or nonce-count
 gets a fresh challenge with "stale". -/
-@[req "REQ-24229-5.4.1.2.3B-001" "REQ-24229-5.4.1.2.3B-002" "REQ-24229-5.4.1.2.3B-003"
-  "REQ-24229-5.4.1.2.3B-004"]
+@[req "REQ-24229-5.4.1.2.3B-001" "REQ-24229-5.4.1.2.3B-002" "REQ-24229-5.4.1.2.3B-005"]
 def digestFailure (rechallenge : Bool) : ScscfFailureAction :=
   if rechallenge then .rechallenge false else .forbid
 
-@[req "REQ-24229-5.4.1.2.3B-005" "REQ-24229-5.4.1.2.3B-006" "REQ-24229-5.4.1.2.3B-007"
-  "REQ-24229-5.4.1.2.3B-009"]
+@[req "REQ-24229-5.4.1.2.3B-006" "REQ-24229-5.4.1.2.3B-007"]
 def staleNonce (validResponse : Bool) : Option ScscfFailureAction :=
   if validResponse then some (.rechallenge true) else none
 
 /-- While the HSS reports overload with registration timer extension, Expires may be
 extended. -/
-@[req "REQ-24229-5.4.1.2.3F-001" "REQ-24229-5.4.1.2.3F-002"]
+@[req "REQ-24229-5.4.1.2.3F-001"]
 def extendedExpires (supported extensionActive : Bool) (requested extended : Nat) : Nat :=
   if supported && extensionActive then extended else requested
 
@@ -112,8 +106,7 @@ inductive DeregMechanism where
   deriving DecidableEq, Repr
 
 /-- Whether a deregistration may proceed with these protections. -/
-@[req "REQ-24229-5.4.1.4.1-004" "REQ-24229-5.4.1.4.1-006" "REQ-24229-5.4.1.4.1-007"
-  "REQ-24229-5.4.1.4.1-012"]
+@[req "REQ-24229-5.4.1.4.1-004" "REQ-24229-5.4.1.4.1-006" "REQ-24229-5.4.1.4.1-007"]
 def mayDeregister (mech : DeregMechanism) (integrity : Option String)
     (authenticated : Bool) (lineIdentifiers : List String) : Bool :=
   match mech with
@@ -123,13 +116,12 @@ def mayDeregister (mech : DeregMechanism) (integrity : Option String)
   | .authDone => integrity == some "auth-done"
 
 /-- No matching contact or flow: 481. -/
-@[req "REQ-24229-5.4.1.4.1-001" "REQ-24229-5.4.1.4.1-002" "REQ-24229-5.4.1.4.1-003"
-  "REQ-24229-5.4.1.4.1-005"]
+@[req "REQ-24229-5.4.1.4.1-003"]
 def deregistrationResponse (found : Bool) : Option Nat := if found then none else some 481
 
 /-- Remove the bindings of the identities (with the implicit set): a wildcard contact removes
 all of the UE's; "reg-id" removes one flow; else the listed contacts. -/
-@[req "REQ-24229-5.4.1.4.1-008" "REQ-24229-5.4.1.4.1-009"]
+@[req "REQ-24229-5.4.1.4.1-008"]
 def removeBindings (bs : List ScscfBinding) (privateId : String) (identities : List String)
     (contacts : List String) (star : Bool) (regId : Option Nat) : List ScscfBinding :=
   bs.filter fun b => !(b.privateId == privateId && identities.contains b.impu &&
@@ -146,7 +138,7 @@ theorem removeBindings_other (bs : List ScscfBinding) (p : String) (i c : List S
 
 /-- The 200 (OK) lists current and deregistered contacts, the latter with expiry zero and
 their "reg-id". -/
-@[req "REQ-24229-5.4.1.4.1-010" "REQ-24229-5.4.1.4.1-011"]
+@[req "REQ-24229-5.4.1.4.1-010"]
 def deregisterOk (current removed : List ScscfBinding) : List Header :=
   let entry (expires : String) (b : ScscfBinding) : Header :=
     { name := "Contact", value := b.contact
@@ -156,7 +148,6 @@ def deregisterOk (current removed : List ScscfBinding) : List Header :=
 /-- Data of the deregistered identities is updated, and the AS addresses dropped when nothing
 is left and no session is ongoing; the HSS keeps this S-CSCF while emergency contacts are
 registered. -/
-@[req "REQ-24229-5.4.1.4.1-013" "REQ-24229-5.4.1.4.1-014"]
 def cleanUp (contactsLeft : Nat) (sessions emergencyContacts keepByPolicy : Bool) :
     Bool × Bool :=
   (contactsLeft == 0 && !sessions, emergencyContacts || keepByPolicy)
@@ -194,8 +185,7 @@ structure NotifyBodyContact where
 
 /-- A registration element of the NOTIFY body, for the contacts kept and removed: terminated
 when nothing is left. -/
-@[req "REQ-24229-5.4.1.5-010" "REQ-24229-5.4.1.5-011" "REQ-24229-5.4.1.5-012"
-  "REQ-24229-5.4.1.5-013"]
+@[req "REQ-24229-5.4.1.5-010" "REQ-24229-5.4.1.5-011" "REQ-24229-5.4.1.5-012"]
 def registrationElement (kept removed : List String) (event : String) :
     String × List NotifyBodyContact :=
   (if kept.isEmpty then "terminated" else "active",
@@ -208,8 +198,7 @@ def notifiable (ids : List HssIdentity) : List HssIdentity := ids.filter (!·.ba
 
 /-- The NOTIFY: to the saved route, with event "reg", the charging vector without
 "term-ioi", and "terminated" when nothing is registered any more. -/
-@[req "REQ-24229-5.4.1.5-005" "REQ-24229-5.4.1.5-006" "REQ-24229-5.4.1.5-007"
-  "REQ-24229-5.4.1.5-008"]
+@[req "REQ-24229-5.4.1.5-007" "REQ-24229-5.4.1.5-008" "REQ-24229-5.4.1.5-014"]
 def deregistrationNotify (uri : String) (route : List String) (icid network body : String)
     (allTerminated : Bool) : Msg :=
   let vector : Header :=
@@ -219,20 +208,17 @@ def deregistrationNotify (uri : String) (route : List String) (icid network body
       (if allTerminated then [hdr "Subscription-State" "terminated"] else []),
     bodies := [("application/reginfo+xml", body)] }
 
-@[req "REQ-24229-5.4.1.5-009" "REQ-24229-5.4.1.5-014" "REQ-24229-5.4.1.5-015"
-  "REQ-24229-5.4.1.5-017"]
+@[req "REQ-24229-5.4.1.5-017"]
 theorem deregistrationNotify_terminated (u i n b : String) (r : List String) :
     hdr "Subscription-State" "terminated" ∈ (deregistrationNotify u r i n b true).headers := by
   simp [deregistrationNotify]
 
 /-- Third-party REGISTER for the deregistration, identities with no contact left are
 deregistered, and data is updated after the HSS notification. -/
-@[req "REQ-24229-5.4.1.5-018" "REQ-24229-5.4.1.5-019" "REQ-24229-5.4.1.5-020"
-  "REQ-24229-5.4.1.5-021"]
+@[req "REQ-24229-5.4.1.5-019"]
 def deregisteredIdentities (bs : List ScscfBinding) (identities : List String) : List String :=
   identities.filter fun i => bs.all (·.impu != i)
 
-@[req "REQ-24229-5.4.1.5-022" "REQ-24229-5.4.1.5-023"]
 def removeIdentities (bs : List ScscfBinding) (identities : List String) :
     List ScscfBinding := bs.filter fun b => !identities.contains b.impu
 
@@ -251,7 +237,7 @@ def registrationState (remaining : Nat) : String :=
 
 /-- The NOTIFY, sent on deregistration as on a shortened registration, has the "icid-value"
 of the subscription and a type 1 "orig-ioi". -/
-@[req "REQ-24229-5.4.1.5-025" "REQ-24229-5.4.1.6-017"]
+@[req "REQ-24229-5.4.1.5-025"]
 theorem deregistrationNotify_vector (u i n b : String) (r : List String) (t : Bool) :
     { name := "P-Charging-Vector",
       params := [pv "icid-value" i, pv "orig-ioi" ("Type 1" ++ n)] } ∈

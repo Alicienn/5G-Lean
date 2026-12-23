@@ -20,37 +20,30 @@ open FiveGLean.Spec
 
 /-- The femto access point attaches first unless it has a static address, supports IPv4 and
 IPv6 and may use DNS or DHCP to find a P-CSCF. -/
-@[req "REQ-24229-Q.2.2.1-001" "REQ-24229-Q.2.2.1-002"
-  "REQ-24229-Q.2.2.1-003"]
+@[req "REQ-24229-Q.2.2.1-001"]
 def femtoAttach (staticAddress : Bool) : List String :=
   if staticAddress then [] else ["network-attachment"]
 
-@[req "REQ-24229-Q.2.2.1-004" "REQ-24229-Q.2.2.1-005"
-  "REQ-24229-Q.2.2.1-006" "REQ-24229-Q.2.2.1-007"]
 def femtoPcscf (provided : List String) : Option String := provided.head?
 
 @[req "REQ-24229-Q.2.2.6.2-001"]
 def femtoMayInvite (uri : String) : Bool :=
   uri != "urn:service:sos.ecall.manual" && uri != "urn:service:sos.ecall.automatic"
 
-@[req "REQ-24229-Q.3.1.1-001"]
 def femtoIncludesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause51
 
 /-- An emergency request from a 3GPP2-1X-Femto access is taken as originated in the same
 country. -/
-@[req "REQ-24229-Q.3.2.1-001"]
 def femtoSameCountry (accessType : String) : Bool := accessType == "3GPP2-1X-Femto"
 
 /-! ## DVB-RCS2 access (annex S) -/
 
 /-- The terminal connects, gets an address it keeps while registered and takes a P-CSCF by
 a method of the network. -/
-@[req "REQ-24229-S.2.2.1-001" "REQ-24229-S.2.2.1-002"
-  "REQ-24229-S.2.2.1-003" "REQ-24229-S.2.2.1-004"]
+@[req "REQ-24229-S.2.2.1-002" "REQ-24229-S.2.2.1-003" "REQ-24229-S.2.2.1-004"]
 def dvbSetup (registered : Bool) : List String :=
   "connect-rcst" :: "obtain-address" :: (if registered then ["keep-address"] else [])
 
-@[req "REQ-24229-S.2.2.1-005" "REQ-24229-S.2.2.1C-001"]
 def dvbRestoration (current : String) (list : List String) (keepaliveFailed : Bool) :
     Option String := if keepaliveFailed then list.find? (· != current) else some current
 
@@ -82,13 +75,11 @@ structure CodecPolicyChange where
 
 /-- Codecs are removed only for the local access policy, codecs are added only when
 transcodable and never with end-to-end media security. -/
-@[req "REQ-24229-T.2-001" "REQ-24229-T.2-002"
-  "REQ-24229-T.2-003" "REQ-24229-T.2-004"]
+@[req "REQ-24229-T.2-002" "REQ-24229-T.2-003"]
 def removalsJustified (c : CodecPolicyChange) : Bool :=
   c.offered.all fun x => c.forwarded.contains x || c.accessForbids.contains x
 
-@[req "REQ-24229-T.2-005" "REQ-24229-T.2-006"
-  "REQ-24229-T.2-007"]
+@[req "REQ-24229-T.2-006" "REQ-24229-T.2-007"]
 def additionsAllowed (c : CodecPolicyChange) (transcodable : String → Bool) : Bool :=
   c.forwarded.all fun x =>
     c.offered.contains x || (!c.mediaSecurityRequired && transcodable x)
@@ -104,7 +95,7 @@ theorem no_addition_with_security (c : CodecPolicyChange) (t : String → Bool)
 
 /-- Mid session, the codec in use on the outgoing leg is kept in the forwarded offer; without
 transcoding nothing is added. -/
-@[req "REQ-24229-T.2-008" "REQ-24229-T.2-009"]
+@[req "REQ-24229-T.2-008"]
 def forwardedMidSession (current : String) (offer : List String) : List String :=
   if offer.contains current then offer else offer ++ [current]
 
@@ -112,7 +103,6 @@ theorem current_codec_kept (c : String) (o : List String) : c ∈ forwardedMidSe
   unfold forwardedMidSession
   split <;> simp_all
 
-@[req "REQ-24229-T.2-010"]
 def forwardedWithoutTranscoding (offer : List String) : List String := offer
 
 /-! ## Signing and verification API (annex V) -/
@@ -134,8 +124,7 @@ structure RcdClaim where
 
 /-- A diverting user carries a "hi" element, and "nam" is always present once, empty when
 there is no display name; "apn" is optional. -/
-@[req "REQ-24229-V.2.5.2-001" "REQ-24229-V.2.5.2-002"
-  "REQ-24229-V.2.5.2-003" "REQ-24229-V.2.5.2-004"]
+@[req "REQ-24229-V.2.5.2-004"]
 def rcdClaim (displayName apn : Option String) : RcdClaim :=
   { nam := displayName.getD "", apn }
 
@@ -150,12 +139,10 @@ def verificationProtectedHeaders (required : Bool) (headers : List String) : Lis
 /-! ## Remaining sentences of clause 5.1 -/
 
 /-- Emergency UE procedures of 5.1.6 take precedence over the general ones. -/
-@[req "REQ-24229-5.1.0-001"]
 def emergencyExceptionsApply (emergency : Bool) : String :=
   if emergency then "5.1.6" else "5.1"
 
 /-- Behind a NA(P)T the UE may modify the SIP contents as in annex F or K. -/
-@[req "REQ-24229-5.1.1.1-004"]
 def natContentProcedures (behindNat : Bool) : List String :=
   if behindNat then ["annex F", "annex K"] else []
 
@@ -166,7 +153,7 @@ def signingHeaders (withAccept : Bool) : List Header :=
   hdr "Content-Type" "application/json" ::
     (if withAccept then [hdr "Accept" "application/json"] else [])
 
-@[req "REQ-24229-V.2.3.2-001" "REQ-24229-V.2.3.2-002" "REQ-24229-V.2.4.2-001"]
+@[req "REQ-24229-V.2.3.2-001" "REQ-24229-V.2.3.2-002"]
 theorem signingHeaders_json (a : Bool) :
     hdr "Content-Type" "application/json" ∈ signingHeaders a ∧
       ∀ h ∈ signingHeaders a, h.value = "application/json" := by

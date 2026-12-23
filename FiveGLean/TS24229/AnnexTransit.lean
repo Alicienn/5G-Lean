@@ -17,16 +17,16 @@ open FiveGLean.Spec
 /-! ## General and transit routeing (annexes I.1A and I.2) -/
 
 /-- A priority transaction goes first, at the most recently authorised priority. -/
-@[req "REQ-24229-I.1A-001" "REQ-24229-I.1A-002"]
+@[req "REQ-24229-I.1A-002"]
 def transitPriority (supported : Bool) (current latest : Option Nat) : Option Nat :=
   if supported then latest.or current else none
 
 /-- 3xx other than 305 is not recursed on. -/
-@[req "REQ-24229-I.1A-003"]
+@[req "REQ-24229-I.1A-003" "REQ-24229-I.3.2.1-013"]
 def transitMayRecurse (status : Nat) : Bool := status == 305
 
 /-- A function inserting its Record-Route may refresh sessions with RFC 4028. -/
-@[req "REQ-24229-I.1A-004" "REQ-24229-I.1A-005"]
+@[req "REQ-24229-I.1A-004"]
 def refreshesSession (insertedRecordRoute requiresRefresh : Bool) : Bool :=
   insertedRecordRoute && requiresRefresh
 
@@ -37,21 +37,19 @@ def editTransitIoi (add void_ : Bool) (entry : String) (received : List String) 
 
 /-- The destination analysis chooses the next hop and puts it in the Route header field; the
 same call goes to the same next hop for a while. -/
-@[req "REQ-24229-I.2-001" "REQ-24229-I.2-002"
-  "REQ-24229-I.2-003" "REQ-24229-I.2-004"]
+@[req "REQ-24229-I.2-004"]
 def routeVia (decided : Option String) (route : List String) : List String :=
   match decided with
   | some e => e :: route
   | none => route
 
 /-- A stand alone node applies no privacy and keeps the next hop of a call it routed. -/
-@[req "REQ-24229-I.2-005" "REQ-24229-I.2-006"]
+@[req "REQ-24229-I.2-006"]
 def stickyHop (previous : Option String) (chosen : String) : String := previous.getD chosen
 
 /-- From circuit switched transit calls a "transit-ioi" is added; P-Served-User is removed
 and a tel URI may become a SIP URI with "iotl". -/
-@[req "REQ-24229-I.2-007" "REQ-24229-I.2-008"
-  "REQ-24229-I.2-009" "REQ-24229-I.2-010"]
+@[req "REQ-24229-I.2-008"]
 def transitForward (headers : List String) : List String :=
   headers.filter (· != "P-Served-User")
 
@@ -71,19 +69,16 @@ structure TransitState where
 
 /-- The criteria list is built once; an AS returning a request (original dialog identifier
 present) does not change it. -/
-@[req "REQ-24229-I.3.1-001" "REQ-24229-I.3.1-002"
-  "REQ-24229-I.3.1-003"]
+@[req "REQ-24229-I.3.2.1-002" "REQ-24229-I.3.2.1-003"]
 def startCriteria (hasDialogId : Bool) (existing : TransitState) (built : List Nat) :
     TransitState :=
   if hasDialogId then existing else { criteria := built }
 
-@[req "REQ-24229-I.3.2.1-001" "REQ-24229-I.3.2.1-002"
-  "REQ-24229-I.3.2.1-003" "REQ-24229-I.3.2.1-004"]
+@[req "REQ-24229-I.3.2.1-004"]
 theorem dialog_id_keeps_list (s : TransitState) (b : List Nat) : startCriteria true s b = s := rfl
 
 /-- The first matching criteria not executed yet gives the AS to contact. -/
-@[req "REQ-24229-I.3.2.1-005" "REQ-24229-I.3.2.1-006"
-  "REQ-24229-I.3.2.1-007"]
+@[req "REQ-24229-I.3.2.1-006"]
 def nextTransitCriterion (matching : Nat → Bool) (s : TransitState) : Option Nat :=
   s.criteria.find? fun c => matching c && !s.executed.contains c
 
@@ -100,8 +95,7 @@ def afterCriteria (additional interconnect : Bool) : String :=
 
 /-- Within a dialog the function removes its Route entry and forwards along the next one,
 recursing only on 305. -/
-@[req "REQ-24229-I.3.2.1-010" "REQ-24229-I.3.2.1-011"
-  "REQ-24229-I.3.2.1-012" "REQ-24229-I.3.2.1-013"]
+@[req "REQ-24229-I.3.2.1-011" "REQ-24229-I.3.2.1-005"]
 def transitInDialogRoute (self : String) (route : List String) : List String :=
   if route.head? == some self then route.tail else route
 
@@ -154,7 +148,7 @@ def transitResponseFromAs (st : TransitStore) (v : TransitVector) : TransitVecto
   { v with origIoi := st.origNonAs, termIoi := st.termNonAs, transitIoi := st.transit,
            relayedCharge := none }
 
-@[req "REQ-24229-I.3.2.1A-001" "REQ-24229-I.3.2.1A-002" "REQ-24229-I.3.2.1A-011"]
+@[req "REQ-24229-I.3.2.1A-002" "REQ-24229-I.3.2.1A-011"]
 theorem requestToAs_stores (n : String) (r : Bool) (st : TransitStore) (v : TransitVector) :
     (transitRequestToAs n r st v).1.origNonAs = v.origIoi ∧
       (transitRequestToAs n r st v).1.transit = v.transitIoi ∧
@@ -166,7 +160,7 @@ theorem requestToAs_type3 (n : String) (r : Bool) (st : TransitStore) (v : Trans
       (transitRequestToAs n r st v).2.relayedCharge = if r then v.transitIoi else none :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-24229-I.3.2.1A-003" "REQ-24229-I.3.2.1A-004" "REQ-24229-I.3.2.1A-016"]
+@[req "REQ-24229-I.3.2.1A-004" "REQ-24229-I.3.2.1A-016"]
 theorem requestFromAs_stores (st : TransitStore) (v : TransitVector) :
     (transitRequestFromAs st v).1.origAs = v.origIoi ∧
       (transitRequestFromAs st v).2.relayedCharge = none := ⟨rfl, rfl⟩
@@ -179,7 +173,6 @@ theorem request_round_trip (n : String) (r : Bool) (st : TransitStore)
       (transitRequestFromAs (transitRequestToAs n r st v).1 back).2.transitIoi =
         v.transitIoi := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-I.3.2.1A-005" "REQ-24229-I.3.2.1A-006" "REQ-24229-I.3.2.1A-017"]
 theorem responseToAs_stores (n : String) (r : Bool) (st : TransitStore) (v : TransitVector) :
     (transitResponseToAs n r st v).1.termNonAs = v.termIoi ∧
       (transitResponseToAs n r st v).1.origNonAs = v.origIoi ∧
@@ -206,8 +199,7 @@ theorem response_round_trip (n : String) (r : Bool) (st : TransitStore)
         v.transitIoi := ⟨rfl, rfl, rfl⟩
 
 /-- The original dialog identifier is unique and given to every AS of the sequence. -/
-@[req "REQ-24229-I.3.2.2-001" "REQ-24229-I.3.2.2-002"
-  "REQ-24229-I.3.2.2-003"]
+@[req "REQ-24229-I.3.2.2-002"]
 def freshDialogId (used : List Nat) : Nat := used.foldl max 0 + 1
 
 theorem freshDialogId_gt (used : List Nat) : ∀ x ∈ used, x < freshDialogId used := by
@@ -228,18 +220,15 @@ theorem freshDialogId_gt (used : List Nat) : ∀ x ∈ used, x < freshDialogId u
 /-! ## Transit and roaming function (annex I.4) -/
 
 /-- Loopback routeing is a home network policy. -/
-@[req "REQ-24229-I.4.1-001"]
 def loopbackApplies (homePolicy : Bool) : Bool := homePolicy
 
 /-- The outgoing initial request: the "icid-value" stays, "orig-ioi" becomes a type 2
 value of the TRF network, "term-ioi" and "transit-ioi" are removed and stored. -/
-@[req "REQ-24229-I.4.2-001" "REQ-24229-I.4.2-003"
-  "REQ-24229-I.4.2-004" "REQ-24229-I.4.2-005"]
+@[req "REQ-24229-I.4.2-003" "REQ-24229-I.4.2-004" "REQ-24229-I.4.2-005"]
 def trfInitial (network : String) (v : TransitVector) : TransitVector × TransitVector :=
   ({ v with origIoi := some network, termIoi := none, transitIoi := none }, v)
 
-@[req "REQ-24229-I.4.2-006" "REQ-24229-I.4.2-007"
-  "REQ-24229-I.4.2-008" "REQ-24229-I.4.2-009"]
+@[req "REQ-24229-I.4.2-006"]
 theorem trfInitial_no_term (n : String) (v : TransitVector) :
     (trfInitial n v).1.termIoi = none ∧ (trfInitial n v).1.transitIoi = none ∧
     (trfInitial n v).1.icid = v.icid := ⟨rfl, rfl, rfl⟩
@@ -250,16 +239,14 @@ theorem trfInitial_keeps_icid (n : String) (v : TransitVector) : (trfInitial n v
 
 /-- Towards the originating side a 1xx or 2xx has the stored "orig-ioi" and a type 1
 "term-ioi" of the TRF network. -/
-@[req "REQ-24229-I.4.2-010" "REQ-24229-I.4.2-011"
-  "REQ-24229-I.4.2-012" "REQ-24229-I.4.2-013"]
+@[req "REQ-24229-I.4.2-012" "REQ-24229-I.4.2-013"]
 def trfResponse (network : String) (stored v : TransitVector) : TransitVector :=
   { v with origIoi := stored.origIoi, termIoi := some ("Type 1" ++ network),
            transitIoi := none }
 
 /-- The loopback feature capability is removed, and "loopback" is added towards the
 originating side. -/
-@[req "REQ-24229-I.4.2-014" "REQ-24229-I.4.2-015"
-  "REQ-24229-I.4.2-016"]
+@[req "REQ-24229-I.4.2-015" "REQ-24229-I.4.2-016"]
 def addLoopback (fromTerminating : Bool) (v : TransitVector) : TransitVector :=
   if fromTerminating then { v with loopback := true } else v
 
@@ -271,30 +258,25 @@ inductive LoopbackDirection where
 
 /-- A subsequent request keeps the "icid-value" and gets a type 2 (towards the terminating
 network) or type 1 (towards the originating network) "orig-ioi". -/
-@[req "REQ-24229-I.4.2-017" "REQ-24229-I.4.2-018"
-  "REQ-24229-I.4.2-019" "REQ-24229-I.4.2-020"]
+@[req "REQ-24229-I.4.2-018" "REQ-24229-I.4.2-020" "REQ-24229-I.4.2-022"]
 def trfSubsequent (d : LoopbackDirection) (network : String) (v : TransitVector) :
     TransitVector :=
   let ioi := if d = .towardsTerminating then network else "Type 1" ++ network
   { v with origIoi := some ioi, termIoi := none, transitIoi := none }
 
-@[req "REQ-24229-I.4.2-021" "REQ-24229-I.4.2-022"
-  "REQ-24229-I.4.2-023" "REQ-24229-I.4.2-024"]
+@[req "REQ-24229-I.4.2-021" "REQ-24229-I.4.2-023"]
 theorem trfSubsequent_no_term (d : LoopbackDirection) (n : String) (v : TransitVector) :
     (trfSubsequent d n v).termIoi = none ∧ (trfSubsequent d n v).transitIoi = none ∧
     (trfSubsequent d n v).icid = v.icid := ⟨rfl, rfl, rfl⟩
 
 /-- The response to a subsequent request has the received "orig-ioi" and a "term-ioi" of the
 type matching the direction. -/
-@[req "REQ-24229-I.4.2-025" "REQ-24229-I.4.2-026"
-  "REQ-24229-I.4.2-027" "REQ-24229-I.4.2-028"]
+@[req "REQ-24229-I.4.2-027" "REQ-24229-I.4.2-028" "REQ-24229-I.4.2-029" "REQ-24229-I.4.2-030"]
 def trfSubsequentResponse (d : LoopbackDirection) (network : String)
     (request v : TransitVector) : TransitVector :=
   let ioi := if d = .towardsTerminating then "Type 1" ++ network else network
   { v with origIoi := request.origIoi, termIoi := some ioi, transitIoi := none }
 
-@[req "REQ-24229-I.4.2-029" "REQ-24229-I.4.2-030"
-  "REQ-24229-I.4.2-031"]
 theorem trfSubsequentResponse_origin (d : LoopbackDirection) (n : String)
     (r v : TransitVector) : (trfSubsequentResponse d n r v).origIoi = r.origIoi := rfl
 
@@ -302,13 +284,12 @@ theorem trfSubsequentResponse_origin (d : LoopbackDirection) (n : String)
 
 /-- The function may support overload control and subscribes to the load-control package of
 RFC 7200 with a network specific expiry. -/
-@[req "REQ-24229-I.5.1-001" "REQ-24229-I.5.2-001"
-  "REQ-24229-I.5.2-002" "REQ-24229-I.5.2-003"]
+@[req "REQ-24229-I.5.2-001"]
 def loadSubscriptionTargets (policy : Bool) (provisioned : List String) : List String :=
   if policy then provisioned else []
 
 /-- Refresh 600 s before expiry of a long subscription, else at half time. -/
-@[req "REQ-24229-I.5.2-004" "REQ-24229-I.5.2-005"]
+@[req "REQ-24229-I.5.2-005"]
 def transitRefreshAfter (expires : Nat) : Nat := if 1200 < expires then expires - 600 else expires / 2
 
 #guard transitRefreshAfter 3600 == 3000
@@ -324,7 +305,7 @@ theorem transitRefreshAfter_lt (e : Nat) (h : 0 < e) : transitRefreshAfter e < e
 and SIP routing applies. -/
 def transitDestination (ruri : String) (m : Msg) : String := destinationUri ruri m
 
-@[req "REQ-24229-I.3.2.1-014" "REQ-24229-I.3.2.1-015"]
+@[req "REQ-24229-I.3.2.1-014"]
 theorem transitDestination_spec (ruri r : String) (s : StartLine) (rest : List Header) :
     transitDestination ruri { start := s, headers := hdr "Route" r :: rest } = r ∧
       transitDestination ruri { start := s, headers := [] } = ruri :=
