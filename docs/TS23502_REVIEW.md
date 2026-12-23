@@ -19,7 +19,9 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.2.4 | UE configuration update | `DeregConfig` | Fixed: command sent to a CM-IDLE UE; sessions of a slice no longer allowed were kept; the AMF never accepted PDU sessions again after a required registration; the UE never started that registration on entering CM-IDLE. |
 | 4.2.6 | AN release | `DeregConfig` | Fixed: the optional deregistration only sent a message and kept the UE registered (also with an emergency session); secondary RAT usage data was dropped by the composed run. |
 | 4.3.3.2 | PDU session modification, non-roaming | `PduModification` | Fixed: a QoS flow whose modification the (R)AN rejected was removed; it keeps its previous configuration (TS 38.413 clause 8.2.3.2). |
+| 4.3.4.2, 4.3.4.3 | PDU session release, non-roaming and home routed | `PduRelease` | Fixed: the skip indicator depended on a free input, while the SMF always includes it except to change an SSC mode 2 anchor; the AMF could release the SM context alone only on a status mismatch. |
 | 4.9.1.2 | Xn based handover | `Handover` | No contradiction found. The module is a set of separate rules, not a state machine (see below). |
+| 4.9.1.3.1 to 4.9.1.3.3 | N2 based handover | `Handover` | No contradiction found. Same limit: separate rules; the composed run is in `FiveGLean/E2E`. |
 
 ## Partly read
 
@@ -27,12 +29,11 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 |---|---|---|
 | 4.3.2 | PDU session establishment | `PduEstablishment` |
 | 4.3.3.3 | PDU session modification, home routed | `PduModification` (only the steps on rejected QoS flows) |
-| 4.3.4 | PDU session release | `PduRelease` |
 
 ## Not read in this review
 
 Modules not named above, among them registration (4.2.2.2), UE triggered service request
-(4.2.3.2), N2 handover (4.9.1.3), N4 procedures (4.4), EPS interworking (4.11), non-3GPP
+(4.2.3.2), N4 procedures (4.4), EPS interworking (4.11), non-3GPP
 access (4.12), policy, exposure and service clauses (4.15, 4.16, 5). Some were covered by
 earlier audits; this document makes no claim about them.
 
@@ -49,3 +50,8 @@ as far as the review saw, but no theorem speaks about them.
 - 4.2.6 step 1: keeping the connection when the AMF expects mobile terminated traffic.
 - 4.9.1.2.2 step 2: release of a PDU session rejected for a "Required" user plane security
   policy; LADN presence handling.
+- 4.3.4.2 step 1c: the composed release run builds an N1 command also for a release the AMF
+  starts without SM signalling.
+- 4.3.4.2 step 5: the composed run never starts the UE slice deregistration inactivity timer.
+- 4.3.4.3 step 1d: in the home routed run a (R)AN indication always releases the session; the
+  choice to keep it with the user plane deactivated is not there.
