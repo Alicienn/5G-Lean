@@ -256,7 +256,7 @@ theorem vectorLimitSq_unrestricted (r : List Nat) (g : Nat) (b : Fin 4) (h : g �
 
 /-- Without `amplitudeSubsetRestriction = 'supported'` the bit pairs `01` and
 `10` are not configured. -/
-@[req "REQ-38214-5.2.2.2.3-078"]
+@[req "REQ-38214-5.2.2.2.3-078" "REQ-38214-5.2.2.2.5-283"]
 def amplitudeBitsOk (supported : Bool) (bits : Fin 4) : Bool :=
   supported || bits == 0 || bits == 3
 
@@ -271,7 +271,7 @@ example : restrictedGroups ⟨4, 2, 4, 4⟩ 0 = [12, 13, 14, 15] ∧
 
 /-- The elements of `n₁` and `n₂` found from `i₁,₂`, as pairs `(n₁⁽ⁱ⁾, n₂⁽ⁱ⁾)`: the indices
 `n⁽ⁱ⁾` of the combinatorial algorithm split into the two antenna dimensions. -/
-@[req "REQ-38214-5.2.2.2.3-018"]
+@[req "REQ-38214-5.2.2.2.3-018" "REQ-38214-5.2.2.2.5-218"]
 def typeIIBeamsOfI12 (p : Panel) (L i12 : Nat) : List (Nat × Nat) :=
   (combDecode (p.n1 * p.n2) L i12).map (splitBeam p.n1)
 
@@ -360,7 +360,7 @@ def typeIIB2 (blocks : Fin 4 → List Bool) : List Bool :=
   blocks 0 ++ blocks 1 ++ blocks 2 ++ blocks 3
 
 /-- The bitmap `n1-n2-codebookSubsetRestriction`: `B = B₁ B₂`. -/
-@[req "REQ-38214-5.2.2.2.3-063"]
+@[req "REQ-38214-5.2.2.2.3-063" "REQ-38214-5.2.2.2.5-279"]
 def typeIIRestrictionBitmap (p : Panel) (groups : List Nat) (blocks : Fin 4 → List Bool) :
     List Bool :=
   (restrictionGroupsAndB1 p groups).2 ++ typeIIB2 blocks
