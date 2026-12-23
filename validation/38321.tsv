@@ -3334,3 +3334,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.27.2-005	FiveGLean.TS38321.cgSdtTa
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.27.2-006	FiveGLean.TS38321.cgSdtTaValid	4a366d258b9b6adf	50a312e1d20f9e17	a2dc600dc16e05eb	tatRunning
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-002	FiveGLean.TS38321.slBwpActiveTxCore	3d981484c171636a	a66775035dc0912e	0dae915ec5864b93	(if c.slBch then [.transmit .slBch] else [])
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-003	FiveGLean.TS38321.slBwpActiveTxCore	5197a7baa0b9ddc9	a66775035dc0912e	0dae915ec5864b93	(if c.spssSsss then [.transmit .spssSsss] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-004	FiveGLean.TS38321.slBwpActiveTxCore	e18cea6469d5a743	a66775035dc0912e	0dae915ec5864b93	[.transmit .pscch, .transmit .slPrs]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-005	FiveGLean.TS38321.slBwpActiveTxCore	70efa91b7c50c3cc	a66775035dc0912e	0dae915ec5864b93	[.transmit .pscch, .transmit .slPrs]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-006	FiveGLean.TS38321.slBwpActiveTxSch	ffb6b35732fbf722	61c9cd48c9c90f03	85ee2aca1f99efb7	[.transmit .slSch]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-007	FiveGLean.TS38321.slBwpActiveRxCore	d07a25dcbe0adcd9	dc4a87d010958e31	535536cf9a37728f	(if c.psfch then [.receive .psfch] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-008	FiveGLean.TS38321.slBwpActiveRxCore	6c31e83d01b1cc26	dc4a87d010958e31	535536cf9a37728f	(if c.spssSsss then [.receive .spssSsss] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-009	FiveGLean.TS38321.slBwpActiveRxCore	3572fe32892e76ec	dc4a87d010958e31	535536cf9a37728f	(if c.slBch then [.receive .slBch] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-010	FiveGLean.TS38321.slBwpActiveRxCore	f6c318036b725fc1	dc4a87d010958e31	535536cf9a37728f	[.receive .pscch]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-011	FiveGLean.TS38321.slBwpActiveRxData	6683b1bfbea29fed	ab4338199c6cca47	b3745d243ba6c85b	[.receive .slPrs, .receive .slSch]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-012	FiveGLean.TS38321.slBwpActiveRxData	3f792c24793fddae	ab4338199c6cca47	b3745d243ba6c85b	[.receive .slPrs, .receive .slSch]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-013	FiveGLean.TS38321.slBwpActivePsfchTx	79642f2f67c529d1	fd2609f3aee370b1	e36fcc78b15c8d17	if c.psfch then [.transmit .psfch] else []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-014	FiveGLean.TS38321.slBwpActiveCgAndLbt	daa9b257f8f3d868	08fe58f490b5b95b	5e5c16bfb5c9e7ef	[.reinitSuspendedCg1]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-015	FiveGLean.TS38321.slBwpActiveCgAndLbt	c4e7d00e24960ee2	08fe58f490b5b95b	5e5c16bfb5c9e7ef	(if c.lbtRecovery then [.resetLbtCounters, .monitorLbt] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-016	FiveGLean.TS38321.slBwpActiveCgAndLbt	b5d6e0c448737d95	08fe58f490b5b95b	5e5c16bfb5c9e7ef	(if c.lbtRecovery then [.resetLbtCounters, .monitorLbt] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-017	FiveGLean.TS38321.slBwpDeactTxCore	b65d0cb437db6a78	e2766ea51723bdc5	e829d0819e6cb75b	(if c.slBch then [.notTransmit .slBch] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-018	FiveGLean.TS38321.slBwpDeactTxCore	51e33c9a24c8c993	e2766ea51723bdc5	e829d0819e6cb75b	(if c.spssSsss then [.notTransmit .spssSsss] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-019	FiveGLean.TS38321.slBwpDeactTxCore	ec3062d325ec2372	e2766ea51723bdc5	e829d0819e6cb75b	[.notTransmit .pscch, .notTransmit .slPrs]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-020	FiveGLean.TS38321.slBwpDeactTxCore	21345343ccfdb15a	e2766ea51723bdc5	e829d0819e6cb75b	[.notTransmit .pscch, .notTransmit .slPrs]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-021	FiveGLean.TS38321.slBwpDeactTxSch	1373840e09d98459	872958a85e7c59dc	3ecab6bf88772187	[.notTransmit .slSch]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-022	FiveGLean.TS38321.slBwpDeactRxCore	5bd05e90ad5ff59b	576d984d61932f42	7e60393636e0f5ab	(if c.psfch then [.notReceive .psfch] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-023	FiveGLean.TS38321.slBwpDeactRxCore	c7f18794f0dc6098	576d984d61932f42	7e60393636e0f5ab	(if c.slBch then [.notReceive .slBch] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-024	FiveGLean.TS38321.slBwpDeactRxCore	29a04df9956d42ad	576d984d61932f42	7e60393636e0f5ab	(if c.spssSsss then [.notReceive .spssSsss] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-025	FiveGLean.TS38321.slBwpDeactRxCore	a92d0061dc70de92	576d984d61932f42	7e60393636e0f5ab	[.notReceive .pscch]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-026	FiveGLean.TS38321.slBwpDeactRxData	8df1b59458540655	e7e7170a422365cd	01dcf8681775c88f	[.notReceive .slPrs, .notReceive .slSch]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-027	FiveGLean.TS38321.slBwpDeactRxData	727f08fa950bd050	e7e7170a422365cd	01dcf8681775c88f	[.notReceive .slPrs, .notReceive .slSch]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.15.2-028	FiveGLean.TS38321.slBwpDeactPsfchTx	03b83ec8ca0a5ff7	f867a69880925f47	e23605e33a0367a3	if c.psfch then [.notTransmit .psfch] else []
