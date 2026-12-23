@@ -51,26 +51,26 @@ open AttachAbnormal
 #guard attachStartedWhenBarred false true true
 #guard !attachStartedWhenBarred true false false
 #guard attachStartedAcdc true false true false
-#guard caseAaRetry 1 5 == (.retryAfterT3411, 2)
-#guard caseAaRetry 4 5 == (.waitT3402, 5)
+#guard caseAaRetry 1 2 5 30 60 == ⟨some (.t3411 30), 2, 2⟩
+#guard caseAaRetry 2 2 3 30 60 == ⟨some (.t3402 60), 3, 5⟩
 #guard mayCounterTo5ForCause19 false 30
 #guard !mayCounterTo5ForCause19 false 54
 #guard counterTo5ForCause 95 false
 #guard !counterTo5ForCause 95 true
-#guard detachDuringAttach true none == .detachProgressedThenReattach
+#guard detachDuringAttach true none == .detachProgressedReleaseLocallyThenReattach
 #guard detachDuringAttach false (some 2) == .detachIgnored
 #guard detachDuringAttach false none == .detachProgressedAttachAborted
-#guard restartsAttach false
-#guard extendedWaitUsed false true false
-#guard !extendedWaitUsed false true true
+#guard onCompleteTransmissionFailure false == .restartAttach
+#guard extendedWaitUsed false true false 9 3 == ⟨some 9, 0⟩
+#guard extendedWaitUsed false true true 9 3 == ⟨none, 3⟩
 #guard mayStartWhileT3346Basic false true
 #guard mayStartWhileT3346Other true true true false false
-#guard attachCounterIncrement 5 false true == 5
-#guard attachCounterIncrement 2 false true == 3
-#guard attachCounterIncrement 2 true true == 2
+#guard attachCounterIncrement 5 false false == 5
+#guard attachCounterIncrement 2 false false == 3 && attachCounterIncrement 2 false true == 2
+#guard attachCounterIncrement 2 true false == 2
 #guard (counter5Effect 0).expiryActions
 #guard (counter5Effect 7).startsT3402
-#guard selectsOtherRat true == (false, true)
+#guard selectsOtherRat true == .mayAttempt && selectsOtherRat false == .shallAttempt
 #guard mayDisableEutra false true true == false
 
 end FiveGLean.TS24301
