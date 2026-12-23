@@ -229,6 +229,7 @@ theorem ite_some_eq_none {α : Type} {c : Prop} [Decidable c] {x : α} {y : Opti
   · exact ⟨‹_›, h⟩
 
 /-- Every check an accepted request has passed. -/
+@[req "REQ-24554-6.2.3.3-007"]
 theorem accepted_checks (d : Ddnmf) (r : AnnounceRequest) (h : refusal d r = none) :
     d.applicationAuthorised r.proseId = true ∧ d.ueAuthorised = true ∧
     d.countryAllowed r.appId = true ∧
