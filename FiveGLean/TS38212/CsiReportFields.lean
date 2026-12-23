@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38212.CsiBits
+import FiveGLean.TS38212.RowOrder
 
 /-!
 # TS 38.212 clause 6.3.1.1.2: the fields of a CSI report on PUCCH and their order
@@ -82,35 +83,6 @@ theorem get_flatMap_range {α : Type} (f : Nat → List α) (K : Nat)
     · subst h
       rw [List.getElem?_append_right (by omega), hl, Nat.add_sub_cancel_left]
       simp
-
-/-! ## Rows of a mapping order table -/
-
-/-- Row `k` of the table with the fields `layout` lists the field `f`: whatever fields are
-reported, `f` is in the report when it is reported, right after the reported fields of the
-earlier rows, and is not in it otherwise. -/
-def InRow (layout : List CsiField) (k : Nat) (f : CsiField) : Prop :=
-  ∀ reported : CsiField → Bool,
-    (reported f = true →
-      (layout.filter reported)[((layout.take k).filter reported).length]? = some f) ∧
-    (reported f = false → f ∉ layout.filter reported)
-
-theorem inRow {layout : List CsiField} {k : Nat} {f : CsiField} (h : layout[k]? = some f) :
-    InRow layout k f := by
-  intro reported
-  constructor
-  · intro hf
-    obtain ⟨hk, hget⟩ := List.getElem?_eq_some_iff.mp h
-    have hs : layout = layout.take k ++ f :: layout.drop (k + 1) := by
-      rw [← hget, ← List.drop_eq_getElem_cons hk, List.take_append_drop]
-    generalize layout.take k = a at hs ⊢
-    generalize layout.drop (k + 1) = b at hs
-    subst hs
-    rw [List.filter_append, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
-      List.filter_cons_of_pos hf]
-    rfl
-  · intro hf hm
-    rw [List.mem_filter, hf] at hm
-    exact Bool.noConfusion hm.2
 
 /-! ## Reports with PMI (tables -7, -7A, -7B) -/
 

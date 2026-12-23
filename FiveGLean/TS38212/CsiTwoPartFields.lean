@@ -95,22 +95,29 @@ def Half.covers : Half → Nat → Bool
   | .even, s => s % 2 == 0
   | .odd, s => s % 2 == 1
 
-/-- The subbands whose values a subband field of the row `e` holds, in their order in the field:
-those of its half, from the lowest subband number. -/
-def Entry.subbandOrder (e : Entry) (configured : List Nat) : List Nat :=
-  (configured.insertionSort (· ≤ ·)).filter e.half.covers
+/-- The subbands whose values a subband field of the half `h` holds, in their order in the
+field, out of the `configured` subbands: from the lowest subband number. -/
+def Half.subbandOrder (h : Half) (configured : List Nat) : List Nat :=
+  (configured.insertionSort (· ≤ ·)).filter h.covers
 
-/-- The field of row `k` of `t` has the values of the subbands of its half, in increasing order of
-subband number. -/
-def BySubbandNumber (t : List Entry) (k : Nat) : Prop :=
-  ∀ e, t[k]? = some e → ∀ configured,
-    (e.subbandOrder configured).Pairwise (· ≤ ·) ∧
-      ∀ s, s ∈ e.subbandOrder configured ↔ s ∈ configured ∧ e.half.covers s = true
+/-- A subband field of the half `h` has the values of the configured subbands of that half, in
+increasing order of subband number. -/
+def InSubbandOrder (h : Half) : Prop :=
+  ∀ configured : List Nat,
+    (h.subbandOrder configured).Pairwise (· ≤ ·) ∧
+      ∀ s, s ∈ h.subbandOrder configured ↔ s ∈ configured ∧ h.covers s = true
 
-theorem bySubbandNumber (t : List Entry) (k : Nat) : BySubbandNumber t k := by
-  intro e _ configured
+theorem inSubbandOrder (h : Half) : InSubbandOrder h := by
+  intro configured
   refine ⟨(List.pairwise_insertionSort _ _).filter _, fun s => ?_⟩
-  simp [Entry.subbandOrder]
+  simp [Half.subbandOrder]
+
+/-- The field of row `k` of `t` has its subband values in increasing order of subband number. -/
+def BySubbandNumber (t : List Entry) (k : Nat) : Prop :=
+  ∀ e, t[k]? = some e → InSubbandOrder e.half
+
+theorem bySubbandNumber (t : List Entry) (k : Nat) : BySubbandNumber t k :=
+  fun e _ => inSubbandOrder e.half
 
 /-- The bits of the field of row `e` when the reported rank is `rank` and the reported value is
 `bits`: the number of non-zero coefficients of layer 1 is all zeros for rank 1. -/
