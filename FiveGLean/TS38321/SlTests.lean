@@ -51,6 +51,10 @@ def sciG : SlSciRx := { srcId := 9, dstId := slL1Dst 0x112233, cast := .groupcas
 def shG58 : SlschSubheader := { v := 3, src := 5, dst := slDstMsb 0xAABBCC }
 #guard slDeliver own { sciG with dstId := slL1Dst 0xAABBCC } shG58 false true == true
 #guard slDeliver own { sciG with dstId := slL1Dst 0xAABBCC } shG58 false false == false
+-- Delivery only at the first successful decoding of the TB.
+#guard slRxDelivers { occupied := true } true own sciU shU false false == true
+#guard slRxDelivers { occupied := true, decoded := true } true own sciU shU false false == false
+#guard slRxDelivers { occupied := true } false own sciU shU false false == false
 -- SL-PRS on the dedicated pool.
 #guard slPrsDedicatedRx .unicast .bits12 7 0x456 7 0x123456 == true
 #guard slPrsDedicatedRx .unicast .bits24 7 0x456 7 0x123456 == false

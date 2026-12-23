@@ -107,11 +107,11 @@ given least significant part. -/
 def slAnyId (ids : List Nat) (msb lsb : Nat → Nat) (m l : Nat) : Bool :=
   ids.any fun x => msb x == m && lsb x == l
 
-/-- Delivery of a successfully decoded MAC PDU of the SL-SCH to the
-disassembly and demultiplexing entity (clause 5.22.2.2.2). `firstTbLcid01`: the
-TB corresponds to the logical channel with LCID 0 or 1 and is determined to be
-the first TB of the pair; `lcid58`: the TB corresponds to the LCID 58. -/
-@[req "REQ-38321-5.22.2.2.2-006" "REQ-38321-5.22.2.2.2-007"]
+/-- Whether the DST and SRC fields of a decoded MAC PDU of the SL-SCH let it be delivered to
+the disassembly and demultiplexing entity (clause 5.22.2.2.2); `slRxDelivers` adds the
+condition on the first successful decoding. `firstTbLcid01`: the TB corresponds to the logical
+channel with LCID 0 or 1 and is determined to be the first TB of the pair; `lcid58`: the TB
+corresponds to the LCID 58. -/
 def slDeliver (own : SlOwnIds) (sci : SlSciRx) (sh : SlschSubheader)
     (firstTbLcid01 lcid58 : Bool) : Bool :=
   match sci.cast with
