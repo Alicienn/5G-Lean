@@ -663,6 +663,7 @@ import FiveGLean.TS38214.CsiReporting
 import FiveGLean.TS38214.CsiSubConfigRules
 import FiveGLean.TS38214.CsiUeInitiated
 import FiveGLean.TS38214.PdschDecodingRules
+import FiveGLean.TS38214.UplinkSidelinkRules
 import FiveGLean.TS38213.HarqAck
 import FiveGLean.TS38213.DaiReconstruction
 import FiveGLean.TS38213.OccasionOptimality
