@@ -310,7 +310,6 @@ def sgsnMayReceive (s : MmSpec) (v : MmValue) : Bool :=
   s.type != 107 && (s.type != 108 || v.vectors.all (·.isEmpty) || quadrupletCount v.head == 0)
 
 /-- Toward a Gn/Gp SGSN the spare bits of an indicator octet are set to ones. -/
-@[req "REQ-29274-8.38-001"]
 def gnGpSpareOnes (mask v : Nat) : Nat := v ||| (255 - mask)
 
 /-- The identity of an emergency or RLOS UE without authenticated IMSI is the

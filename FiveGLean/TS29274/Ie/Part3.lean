@@ -406,9 +406,10 @@ def praAction : IeDef :=
     valid := fun (v : Env) =>
       lengthBetween 1 3 (numAt v 0 % 8) && praElementsOk (bytesAt v 2) }
 
-/-- At most one of IPRA (bit 1), OPRA (bit 2) and INAPRA (bit 4) is set. -/
+/-- Exactly one of IPRA (bit 1), OPRA (bit 2) and INAPRA (bit 4) is set. -/
+@[req "REQ-29274-8.109-013"]
 def praStateOk (flagsNibble : Nat) : Bool :=
-  decide (([0, 1, 3].filter (flagsNibble.testBit ·)).length ≤ 1)
+  decide (([0, 1, 3].filter (flagsNibble.testBit ·)).length = 1)
 
 /-- Additional PRA entries of a PRA Set: three identifier octets and a flag
 octet; the APRA flag (bit 3) announces the next one. -/
