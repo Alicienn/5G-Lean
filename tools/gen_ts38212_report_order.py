@@ -57,11 +57,17 @@ def statement(kind, k):
         return (f"∀ (r : List Bool), r[{index}]? = some {flag} →\n"
                 f"      (firstSequence r)[{index}]? = some (.{segment} {number})",
                 f"fun r h => {lemma} r _ h")
-    segment, half, lemma = (
-        ("part2Wideband", "take", "wideband_in_first_half") if kind == "wideband"
-        else ("part2Subband", "drop", "subband_in_second_half"))
+    # The position of a part 2 segment: the number of lower-numbered reports that have a part 2,
+    # after the wideband segments of all reports for a subband segment.
+    k_index = {"1": "0", "2": "1", "n": "(r.length - 1)"}[k]
+    rank = f"(withPart2 (r.take {k_index})).length" if k != "1" else "0"
+    if kind == "wideband":
+        segment, at, lemma = "part2Wideband", rank, "wideband_position"
+    else:
+        segment, lemma = "part2Subband", "subband_position"
+        at = "(withPart2 r).length" + (f" + {rank}" if k != "1" else "")
     return (f"∀ (r : List Bool), r[{index}]? = some true →\n"
-            f"      Segment.{segment} {number} ∈ (secondSequence r).{half} (withPart2 r).length",
+            f"      (secondSequence r)[{at}]? =\n        some (.{segment} {number})",
             f"fun r h => {lemma} r _ h")
 
 
@@ -97,7 +103,9 @@ def main():
                     kind, report, sofar = rows[-1]
                     assert {kind, kind.rstrip("13")} & kinds or kind == "whole13", (tid, text)
                     assert group is None or m[group] == report, (tid, text)
-                    sofar += rid
+                    # A bare reference to a table is not a requirement.
+                    if not pattern.startswith("as in"):
+                        sofar += rid
                     break
             else:
                 assert OTHER.match(text), (tid, text)

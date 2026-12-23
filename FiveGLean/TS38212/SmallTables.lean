@@ -118,4 +118,12 @@ def triggeredSets {α : Type} (triggers : α → List Nat) (sets : List α) (v :
 theorem triggeredSets_zero {α : Type} (triggers : α → List Nat) (sets : List α) :
     triggeredSets triggers sets 0 = [] := rfl
 
+/-- DCI format 2_3 with `srs-TPC-PDCCH-Group` set to `typeA`: a field value triggers the
+aperiodic antenna switching resource sets of one set of serving cells. -/
+def triggeredCellSet {α : Type} (antennaSwitching aperiodic : α → Bool) (cellSet : α → Nat)
+    (sets : List α) (v : Fin 4) : List α :=
+  match srsTrigger v with
+  | none => []
+  | some t => sets.filter fun s => antennaSwitching s && aperiodic s && cellSet s == t
+
 end FiveGLean.TS38212.Small

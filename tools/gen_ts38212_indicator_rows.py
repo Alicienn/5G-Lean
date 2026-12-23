@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_ts38212_antenna_ports as g  # noqa: E402
 
 OUT = Path("FiveGLean/TS38212/IndicatorRows.lean")
-TABLES = {"7.3.1.1.4": ["1", "2", "3", "4", "5"],
+# Table 7.3.1.1.4-1 is the general theorem `cellSet_smallest` of IndicatorValues.lean.
+TABLES = {"7.3.1.1.4": ["2", "3", "4", "5"],
           "7.3.1.2.4": ["1", "2", "3", "4", "5", "6", "7"],
           "7.3.1.2.2": ["6", "6A", "11", "12"]}
 FIELDS = {"scheduledCellComboList": "scheduledCells", "tdra-FieldIndexList": "tdra",
@@ -24,8 +25,6 @@ FIELDS = {"scheduledCellComboList": "scheduledCells", "tdra-FieldIndexList": "td
           "srs-RequestList": "srsRequest", "srs-OffsetList": "srsOffset"}
 ENTRY = re.compile(r"(?:The cells configured by the|The) (\d+)(?:st|nd|rd|th) entry in "
                    r"([A-Za-z-]+?)(DCI-[01]-3)(?:,? if any)?$")
-CELL_SET = re.compile(r"The cell set with the (?:(\d+)(?:st|nd|rd|th) )?smallest set ID "
-                      r"configured by mc-DCI-SetofCellsToAddModList(?:, if any)?$")
 TCI = {"The first indicated joint/DL TCI state is applied to the scheduled PDSCH": "true, false",
        "The second indicated joint/DL TCI state is applied to the scheduled PDSCH": "false, true",
        "Both indicated joint/DL TCI states are applied to the scheduled PDSCH": "true, true"}
@@ -45,18 +44,13 @@ def row_checks(clause, name, cells):
         assert c[0] in ("\u2026", "...", "$$i$$") or c[0].startswith("Note:"), c
         return None
     v = int(c[0])
-    if clause in ("7.3.1.1.4", "7.3.1.2.4") and not (clause == "7.3.1.1.4" and name == "1"):
+    if clause in ("7.3.1.1.4", "7.3.1.2.4"):
         m = ENTRY.match(c[1])
         assert m, c
         uplink = "true" if clause == "7.3.1.1.4" else "false"
         field = FIELDS[m[2]]
         return [f'listName {uplink} .{field} == "{m[2]}{m[3]}"',
                 f"indicated (List.range' 1 16) {v} == some {m[1]}"]
-    if clause == "7.3.1.1.4":
-        m = CELL_SET.match(c[1])
-        assert m, c
-        rank = int(m[1] or 1)
-        return [f"cellSet [40, 10, 30, 20] {v} == some {10 * rank}"]
     if name == "6":
         kind = re.match(r"(Type1|Type2A|Type2B|Type2C)-ULChannelAccess ", c[1])
         assert kind, c
