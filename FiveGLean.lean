@@ -431,6 +431,15 @@ import FiveGLean.TS36331.InactiveEntry
 import FiveGLean.TS36331.WarningEtws
 import FiveGLean.TS36331.SibForward
 import FiveGLean.TS36331.EstablishmentStart
+import FiveGLean.TS36331.Procs.ErrorHandling
+import FiveGLean.TS36331.Procs.FailureReports
+import FiveGLean.TS36331.Procs.IdleAndAnr
+import FiveGLean.TS36331.Procs.InfoTransfer
+import FiveGLean.TS36331.Procs.Logging
+import FiveGLean.TS36331.Procs.MbmsControl
+import FiveGLean.TS36331.Procs.Segmentation
+import FiveGLean.TS36331.Procs.UeReports
+import FiveGLean.TS36331.Procs.WlanConfig
 import FiveGLean.TS36331.RadioConfig
 import FiveGLean.TS36331.SiWindow
 import FiveGLean.TS36331.WarningMessages
