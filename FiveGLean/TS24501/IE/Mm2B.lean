@@ -558,7 +558,7 @@ def encodeBody (e : PayloadEntry) : Bytes :=
     (e.optionals.flatMap OptionalIe.encode ++ e.contents)
 
 /-- Reserved payload container types are rejected. -/
-@[req "REQ-24501-5.4.5.2.3-060"]
+@[req "REQ-24501-5.4.5.2.3-060" "REQ-24501-5.4.5.3.3-061"]
 def decodeBody : Bytes → Option PayloadEntry
   | [] => none
   | o :: r =>

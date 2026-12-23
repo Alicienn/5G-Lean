@@ -714,7 +714,7 @@ def upuActs (p : UpuFacts) : List DlAct :=
 
 /-- The facts of the entries of "Multiple payloads": the DL NAS TRANSPORT that corresponds
 to an entry, with the optional IEs decoded by their IEIs. -/
-@[req "REQ-24501-5.4.5.3.3-061" "REQ-24501-5.4.5.3.3-062" "REQ-24501-5.4.5.3.3-063"]
+@[req "REQ-24501-5.4.5.3.3-062"]
 def ofEntry (e : PayloadEntry) : DlNasTransport :=
   let es := e.knownOptionals
   let opt := fun (i : UInt8) => (es.find? (·.iei == i)).map (·.value)
@@ -769,6 +769,7 @@ def single (cfg : UeCfg) (f : DlFacts) (u : UeMm) (m : DlNasTransport) : UeMm ×
 
 /-- Case n): each entry is handled as a single payload (an entry of the type "Multiple
 payloads" and an empty list are discarded). -/
+@[req "REQ-24501-5.4.5.3.3-063"]
 def entries (cfg : UeCfg) (f : DlFacts) (u : UeMm) : List PayloadEntry → UeMm × List DlAct
   | [] => (u, [])
   | e :: es =>
