@@ -351,7 +351,11 @@ def mbsHandle (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
   | .input .unicastOccasion =>
     if mbsMonitorsUnicast c then (s, [], [.monitorPdcchUnicast]) else (s, [], [])
   | .input (.unicastDl h) => (s, mbsUnicastDlCmds c h, [])
-  | .input (.mcDl h src x) => (s, mcDlCmds c src x h, [])
+  | .input (.mcDl h src x) =>
+    -- With multicast DRX, a PDCCH transmission is only monitored in Active Time.
+    if src != .configured && c.mode == .multicastConfigured && !mbsActiveTime c ctx.timers then
+      (s, [], [])
+    else (s, mcDlCmds c src x h, [])
   | .input .mcNew => (s, mbsNewTxCmds c ctx.timers, [])
   | .input (.dlResult h ok) =>
     ({ notDecoded := if ok then s.notDecoded.filter (· ≠ h)

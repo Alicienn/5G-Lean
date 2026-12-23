@@ -70,11 +70,12 @@ inductive DestinationInterfaceValue where
   | access | core | sgiLan | cpFunction | liFunction | vnInternal
   deriving DecidableEq, Repr
 
+/-- The values of Table 8.2.24-1. -/
+@[req "REQ-29244-8.2.24-002"]
 def DestinationInterfaceValue.code : DestinationInterfaceValue → Nat
   | .access => 0 | .core => 1 | .sgiLan => 2 | .cpFunction => 3 | .liFunction => 4
   | .vnInternal => 5
 
-@[req "REQ-29244-8.2.24-002"]
 theorem DestinationInterfaceValue.code_wf (i : DestinationInterfaceValue) :
     destinationInterface.wf [some (.num i.code)] = true := by cases i <;> decide
 
@@ -553,7 +554,6 @@ def FqCsidNodeType.code : FqCsidNodeType → Nat
   | .mme => 0 | .sgwC => 1 | .pgwCSmf => 2 | .epdg => 3 | .twan => 4 | .upf => 5
 
 /-- Bits 5 to 8 of the Node Type octet are cleared by the receiver. -/
-@[req "REQ-29244-8.2.43-004"]
 theorem fqCsid_nodeType_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x0F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x0F), tail) :=
   Field.decode_num_ignores_spare 1 0x0F r tail (by simpa using h)

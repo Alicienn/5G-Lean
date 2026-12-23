@@ -36,6 +36,8 @@ def bearer3gpp : Fin 32 := 1
 /-- The state of the replay for one UE. -/
 structure State where
   sub : Subscriber
+  /-- The data in the USIM, where it differs from that of the network. -/
+  ueSub : Option Subscriber := none
   /-- The last 5G AKA challenge. -/
   aka : Option Aka := none
   /-- The security context with which uplink messages are checked (the AMF's). -/
@@ -124,7 +126,9 @@ def onAuthFailure (s : State) (packet : Nat) (b : Body) : State :=
           "MAC-S of AUTS does not verify with the subscriber's key"
       | none => s.check "aka.auts-mac" packet false "synch failure without AUTS"
     else
-      s.check "aka.failure-cause" packet (cause == 20 && !aka.macOk) s!"cause {cause}"
+      -- the MAC is checked by the USIM, with its key
+      let macOk := (Aka.compute (s.ueSub.getD s.sub) aka.rand aka.autn [0, 0]).macOk
+      s.check "aka.failure-cause" packet (cause == 20 && !macOk) s!"cause {cause}"
   | _, _ => s.check "aka.failure-cause" packet false "no challenge or no cause"
 
 /-- SECURITY MODE COMMAND with a new security context: the context that follows from the last

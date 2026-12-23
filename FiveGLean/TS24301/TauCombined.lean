@@ -245,7 +245,7 @@ def eoCause2State : EpsOnlyOutcome :=
     state := some .normalService }
 
 /-- Cause #2: the USIM is invalid for non-EPS services and the counter is set to its maximum. -/
-@[req "REQ-24301-5.5.3.3.4.3-006" "REQ-24301-5.5.3.3.4.3-007"]
+@[req "REQ-24301-5.5.3.3.4.3-007"]
 def cause2Usim : EpsOnlyOutcome := { usimInvalidNonEps := true, counterNonGprsMax := true }
 
 /-- Cause #2: a pending CS fallback emergency call leads to GERAN or UTRAN; a mode 1 UE without

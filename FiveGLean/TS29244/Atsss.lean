@@ -130,7 +130,7 @@ def interfaceFor : Core → Interface
 
 /-- Uplink PDRs for the two tunnels: one per access, several towards EPC for
 dedicated bearers. -/
-@[req "REQ-29244-5.20.1-023" "REQ-29244-5.20.1-027"]
+@[req "REQ-29244-5.20.1-023"]
 def ulPdrs (non3GppBearers threeGppBearers : Nat) : List (Access × Nat) :=
   (List.range (max 1 threeGppBearers)).map (Access.threeGpp, ·) ++
   (List.range (max 1 non3GppBearers)).map (Access.non3Gpp, ·)
@@ -162,15 +162,13 @@ structure Control where
   deriving DecidableEq, Repr
 
 /-- The SMF activates each functionality that the session needs. -/
-@[req "REQ-29244-5.20.2.1-001" "REQ-29244-5.20.2.2-001" "REQ-29244-5.20.3.1-001"
-  "REQ-29244-5.20.2A.1-001"]
+@[req "REQ-29244-5.20.2.1-001" "REQ-29244-5.20.2A.1-001"]
 def activate (needed : List Steering) : Control :=
   { mptcp := needed.contains .mptcp
     mpquic := needed.filter Steering.isMpquic
     atsssLl := needed.contains .atsssLl }
 
 /-- MPQUIC control information is sent only for supported functionalities. -/
-@[req "REQ-29244-5.20.2A.2-001"]
 def mpquicControl (f : Features) (needed : List Steering) : List Steering :=
   needed.filter fun s => s.isMpquic && f.supported.contains s
 
@@ -209,7 +207,6 @@ structure MultipathApplicable where
   deriving DecidableEq, Repr
 
 /-- UL PDRs of multipath traffic carry the indication. -/
-@[req "REQ-29244-5.20.2.2-006" "REQ-29244-5.20.2A.2-016"]
 def ulIndication (s : Steering) : MultipathApplicable :=
   ⟨s == .mptcp, s.isMpquic⟩
 
@@ -223,8 +220,6 @@ structure Parameters where
   deriving DecidableEq, Repr
 
 /-- The UPF allocates what the control information asked for. -/
-@[req "REQ-29244-5.20.2.2-003" "REQ-29244-5.20.3.1-005" "REQ-29244-5.20.2A.2-003"
-  "REQ-29244-5.20.2A.1-004"]
 def allocate (c : Control) (address port : Nat) : Parameters :=
   { mptcpProxy := if c.mptcp then some (address, port) else none
     mptcpLinkAddresses :=
@@ -241,7 +236,6 @@ theorem allocate_quic (c : Control) (a p : Nat) :
 
 /-- Per access ports or MAC addresses: a default pair, plus a pair per QFI when
 per flow measurement is requested. -/
-@[req "REQ-29244-5.20.3.1-006" "REQ-29244-5.20.3.1-007"]
 def performancePorts (c : Control) (base : Nat) : List (Option Nat × Nat × Nat) :=
   if !c.pmfi then []
   else (none, base, base + 1) ::
@@ -249,7 +243,6 @@ def performancePorts (c : Control) (base : Nat) : List (Option Nat × Nat × Nat
 
 /-- RTT measurement without PMF is preferred for the smallest delay mode when the
 UE cannot measure and the UPF can without PMF. -/
-@[req "REQ-29244-5.20.3.1-008"]
 def usePmfRtt (smallestDelay ueRtt upfWithoutPmf : Bool) : Bool :=
   !(smallestDelay && !ueRtt && upfWithoutPmf)
 
@@ -299,11 +292,9 @@ def translateUplink (e : MptcpEntry) (p : Packet) : Packet :=
 
 /-- Uplink detection from the PDR indication, or by address when the
 implementation chooses. -/
-@[req "REQ-29244-5.20.2.4-003" "REQ-29244-5.20.2A.4-003"]
 def detectUplink (indication byAddress : Bool) : Bool := indication || byAddress
 
 /-- Downlink detection from the MAR steering functionality or the destination. -/
-@[req "REQ-29244-5.20.2.4-004" "REQ-29244-5.20.2A.4-004"]
 def detectDownlink (marSteering : Option Steering) (s : Steering) (destinationKnown : Bool) : Bool :=
   marSteering == some s || destinationKnown
 
@@ -319,8 +310,7 @@ structure MpquicEntry where
 /-- The source endpoint is the UE's routable address, or a routable N6 address
 paired with the non routable one; the remote endpoint comes from the HTTP Connect
 request for MPQUIC-UDP. -/
-@[req "REQ-29244-5.20.2A.3-005" "REQ-29244-5.20.2A.3-006" "REQ-29244-5.20.2A.3-003"
-  "REQ-29244-5.20.2A.3-004"]
+@[req "REQ-29244-5.20.2A.3-006" "REQ-29244-5.20.2A.3-003" "REQ-29244-5.20.2A.3-004"]
 def mpquicEntry (links : List (Access × Endpoint)) (proxy ue : Endpoint)
     (n6 : Option Endpoint) (connect : Option Endpoint) (s : Steering) (qfi : Nat) : MpquicEntry :=
   { linkAddresses := links, proxy := proxy, source := n6.getD ue
@@ -332,11 +322,10 @@ def forwardDownlink (e : MpquicEntry) (a : Access) : Option Endpoint :=
 
 /-- IP version of the header the UPF adds: that of the connection's link specific
 address. -/
-@[req "REQ-29244-5.20.2A.4-001"]
 def headerVersion (connectionIsV6 : Bool) : Nat := if connectionIsV6 then 6 else 4
 
 /-- Downlink traffic of a QoS flow goes on the connection of that flow. -/
-@[req "REQ-29244-5.20.2A.4-002" "REQ-29244-5.20.2A.3-007"]
+@[req "REQ-29244-5.20.2A.4-002"]
 def connectionFor (entries : List MpquicEntry) (qfi : Nat) : Option MpquicEntry :=
   entries.find? (·.qfi == qfi)
 
@@ -357,7 +346,6 @@ inductive ProxyType where
 def proxyInfos (common : Bool) : List ProxyType := if common then [.both] else [.ip, .udp]
 
 /-- The link specific addresses are shared by MPQUIC-IP and MPQUIC-UDP. -/
-@[req "REQ-29244-5.20.2A.2-008"]
 def linkAddressesFor (pair : Endpoint × Endpoint) (_t : ProxyType) : Endpoint × Endpoint := pair
 
 /-- IP address families of an address set. -/
@@ -371,7 +359,6 @@ structure Families where
 def proxyFamiliesIp (v4 v6 : Bool) : Families := ⟨v4, v6⟩
 
 /-- MPQUIC-E allocates both families. -/
-@[req "REQ-29244-5.20.2A.2-013" "REQ-29244-5.20.2A.2-014"]
 def proxyFamiliesEthernet (upfSupportsE : Bool) : Families := ⟨upfSupportsE, upfSupportsE⟩
 
 /-! ## Access availability (5.20.4.2, 5.20.5) -/
@@ -437,7 +424,6 @@ structure Pmf where
   deriving DecidableEq, Repr
 
 /-- An uplink PMFP message teaches the QoS flow and the UE's address. -/
-@[req "REQ-29244-5.20.6-005"]
 def learn (s : Pmf) (qfi : Nat) (from_ : Endpoint) : Pmf :=
   { s with qfi := some qfi, ueAddress := some from_ }
 
@@ -453,7 +439,6 @@ def Pmf.split (s : Pmf) : Nat × Nat := s.assisted.getD s.provisioned
 theorem assist_terminate (s : Pmf) : (assist true true s none).split = s.provisioned := rfl
 
 /-- Traffic duplication suspension and resumption requests. -/
-@[req "REQ-29244-5.20.6-008"]
 def duplicationRequest (redundant congested : Bool) : Option Bool :=
   if redundant then some congested else none
 

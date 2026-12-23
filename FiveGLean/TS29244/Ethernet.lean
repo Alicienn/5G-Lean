@@ -112,19 +112,19 @@ def responder (proxyBit : Bool) : Responder := if proxyBit then .upf else .smf
 
 /-- Provisioning for redirection to the SMF: an ARP filter and/or a Neighbour
 Solicitation application ID, each with a forwarding FAR. -/
-@[req "REQ-29244-5.13.2-002" "REQ-29244-5.13.2-003" "REQ-29244-5.13.1-019"]
+@[req "REQ-29244-5.13.1-019"]
 def redirectedToSmf (arpPdr ndPdr : Bool) (p : Frame) (nextHeader icmpType : Nat) : Bool :=
   (arpPdr && p.etherType == etherTypeArp) || (ndPdr && isNeighbourSolicitation p nextHeader icmpType)
 
 /-- Provisioning for local answering: the same PDRs with the ARP or INS bit. -/
-@[req "REQ-29244-5.13.3-002" "REQ-29244-5.13.3-003" "REQ-29244-5.13.3-004"]
+@[req "REQ-29244-5.13.3-004"]
 def answeredByUpf (arpBit insBit : Bool) (p : Frame) (nextHeader icmpType : Nat) : Bool :=
   (arpBit && p.etherType == etherTypeArp) || (insBit && isNeighbourSolicitation p nextHeader icmpType)
 
 /-! ## Filter direction (5.13.3A, 5.13.4) -/
 
 /-- Filter applied by the UP function: MAC addresses are swapped for uplink (Access). -/
-@[req "REQ-29244-5.13.3A-003" "REQ-29244-5.13.3A-002" "REQ-29244-5.13.4-004"]
+@[req "REQ-29244-5.13.3A-003"]
 def Filter.applied (access : Bool) (f : Filter) : Filter :=
   if access then { f with src := f.dst, dst := f.src } else f
 
@@ -134,7 +134,7 @@ theorem Filter.applied_involutive (f : Filter) : (f.applied true).applied true =
 abbrev Store := List (Nat × Filter)
 
 /-- The first provisioning carries the BIDE flag, the definition and a new identifier. -/
-@[req "REQ-29244-5.13.4-001" "REQ-29244-5.13.4-002"]
+@[req "REQ-29244-5.13.4-001"]
 def Store.define (s : Store) (bide : Bool) (id : Nat) (f : Filter) : Option Store :=
   if bide && !(s.map (·.1)).contains id then some ((id, f) :: s) else none
 
@@ -180,7 +180,6 @@ def observe (known : Macs) (src : Nat) : Macs × Option MacEvent :=
   if known.contains src then (known, none) else (src :: known, some (.detected [src]))
 
 /-- An address silent for the inactivity timer is removed and reported. -/
-@[req "REQ-29244-5.13.5-008"]
 def expire (known : Macs) (src : Nat) : Macs × Option MacEvent :=
   if known.contains src then (known.filter (· != src), some (.removed [src])) else (known, none)
 
@@ -193,7 +192,7 @@ theorem observe_once (known : Macs) (src : Nat) : (observe (observe known src).1
 
 /-- Relocation: a UPF supporting it sets ETHAR and takes over the addresses sent
 in the Ethernet context information. -/
-@[req "REQ-29244-5.13.6-003" "REQ-29244-5.13.6-004"]
+@[req "REQ-29244-5.13.6-004"]
 def relocate (ethar : Bool) (known context : Macs) : Macs :=
   if ethar then known ++ context.filter (!known.contains ·) else known
 

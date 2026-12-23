@@ -51,17 +51,6 @@ configured for it. -/
 @[req "REQ-38331-6.3.5-007" "REQ-38331-6.3.5-008"]
 def edThreshold (sharedOccupancy : Option Int) (own : Int) : Int := sharedOccupancy.getD own
 
-/-- The type 1 sidelink grants that a logical channel may use: with
-`sl-ConfiguredGrantType1Allowed` exactly those of the list, without it none. -/
-@[req "REQ-38331-6.3.5-009"]
-def usableType1Grants (type1Allowed : Bool) (listed type1 : List Nat) : List Nat :=
-  if type1Allowed then type1.filter listed.contains else []
-
-/-- Without `sl-ConfiguredGrantType1Allowed` the list names no type 1 grant. -/
-@[req "REQ-38331-6.3.5-009"]
-def allowedCgListValid (type1Allowed : Bool) (listed type1 : List Nat) : Bool :=
-  type1Allowed || listed.all fun g => !type1.contains g
-
 /-- HARQ feedback on a logical channel needs PSFCH in some pool. -/
 @[req "REQ-38331-6.3.5-010"]
 def PsfchValid (harqChannels : List Bool) (poolsWithPsfch : List Bool) : Prop :=

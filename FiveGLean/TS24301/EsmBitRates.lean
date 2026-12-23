@@ -143,37 +143,60 @@ theorem encodeRate_ext2_pos (r : Nat) (h : 256000 < r) : (encodeRate r).ext2 ≠
       · exact encodeExt2_pos r
       · exact Nat.succ_ne_zero _
 
-/-- Above 8640 kbps the base octet is 254 (8640 kbps) and the rate goes in the extended octet:
-uplink and downlink maximum and guaranteed bit rates. -/
+theorem encodeRate_ext_value (r : Nat) (h : 8640 < r) (h' : r ≤ 256000) :
+    (encodeRate r).ext = encodeExt r := by
+  unfold encodeRate
+  rw [ite_eq_right (by omega), ite_eq_left h']
+
+theorem encodeRate_ext2_value (r : Nat) (h : 256000 < r) (h' : r ≤ 10000000) :
+    (encodeRate r).ext2 = encodeExt2 r := by
+  unfold encodeRate
+  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left h']
+
+/-- Above 8640 kbps the base octet is 254 (8640 kbps) and the rate goes in the extended octet, up
+to its 256 Mbps: uplink and downlink maximum and guaranteed bit rates. -/
 @[req "REQ-24301-9.9.4.3-009", req "REQ-24301-9.9.4.3-012", req "REQ-24301-9.9.4.3-017",
   req "REQ-24301-9.9.4.3-020"]
 theorem above_8640 (q : Rates Nat) :
       (8640 < q.mbrUl → (encodeRates q).mbrUl.base = 254 ∧
-        (encodeRates q).mbrUl.ext ≠ 0) ∧
+        (encodeRates q).mbrUl.ext ≠ 0 ∧
+        (q.mbrUl ≤ 256000 → (encodeRates q).mbrUl.ext = encodeExt q.mbrUl)) ∧
       (8640 < q.mbrDl → (encodeRates q).mbrDl.base = 254 ∧
-        (encodeRates q).mbrDl.ext ≠ 0) ∧
+        (encodeRates q).mbrDl.ext ≠ 0 ∧
+        (q.mbrDl ≤ 256000 → (encodeRates q).mbrDl.ext = encodeExt q.mbrDl)) ∧
       (8640 < q.gbrUl → (encodeRates q).gbrUl.base = 254 ∧
-        (encodeRates q).gbrUl.ext ≠ 0) ∧
+        (encodeRates q).gbrUl.ext ≠ 0 ∧
+        (q.gbrUl ≤ 256000 → (encodeRates q).gbrUl.ext = encodeExt q.gbrUl)) ∧
       (8640 < q.gbrDl → (encodeRates q).gbrDl.base = 254 ∧
-        (encodeRates q).gbrDl.ext ≠ 0) := by
-  have h : ∀ r, 8640 < r → (encodeRate r).base = 254 ∧ (encodeRate r).ext ≠ 0 :=
-    fun r hr => ⟨encodeRate_above_base r hr, encodeRate_ext_pos r hr⟩
+        (encodeRates q).gbrDl.ext ≠ 0 ∧
+        (q.gbrDl ≤ 256000 → (encodeRates q).gbrDl.ext = encodeExt q.gbrDl)) := by
+  have h : ∀ r, 8640 < r → (encodeRate r).base = 254 ∧ (encodeRate r).ext ≠ 0 ∧
+      (r ≤ 256000 → (encodeRate r).ext = encodeExt r) :=
+    fun r hr => ⟨encodeRate_above_base r hr, encodeRate_ext_pos r hr,
+      encodeRate_ext_value r hr⟩
   exact ⟨h _, h _, h _, h _⟩
 
-/-- Above 256 Mbps the extended octet is 250 and the rate goes in the extended-2 octet. -/
+/-- Above 256 Mbps the extended octet is 250 (256 Mbps) and the rate goes in the extended-2 octet,
+up to its 10 Gbps. -/
 @[req "REQ-24301-9.9.4.3-023", req "REQ-24301-9.9.4.3-026", req "REQ-24301-9.9.4.3-029",
   req "REQ-24301-9.9.4.3-032"]
 theorem above_256M (q : Rates Nat) :
       (256000 < q.mbrUl → (encodeRates q).mbrUl.ext = 250 ∧
-        (encodeRates q).mbrUl.ext2 ≠ 0) ∧
+        (encodeRates q).mbrUl.ext2 ≠ 0 ∧
+        (q.mbrUl ≤ 10000000 → (encodeRates q).mbrUl.ext2 = encodeExt2 q.mbrUl)) ∧
       (256000 < q.mbrDl → (encodeRates q).mbrDl.ext = 250 ∧
-        (encodeRates q).mbrDl.ext2 ≠ 0) ∧
+        (encodeRates q).mbrDl.ext2 ≠ 0 ∧
+        (q.mbrDl ≤ 10000000 → (encodeRates q).mbrDl.ext2 = encodeExt2 q.mbrDl)) ∧
       (256000 < q.gbrUl → (encodeRates q).gbrUl.ext = 250 ∧
-        (encodeRates q).gbrUl.ext2 ≠ 0) ∧
+        (encodeRates q).gbrUl.ext2 ≠ 0 ∧
+        (q.gbrUl ≤ 10000000 → (encodeRates q).gbrUl.ext2 = encodeExt2 q.gbrUl)) ∧
       (256000 < q.gbrDl → (encodeRates q).gbrDl.ext = 250 ∧
-        (encodeRates q).gbrDl.ext2 ≠ 0) := by
-  have h : ∀ r, 256000 < r → (encodeRate r).ext = 250 ∧ (encodeRate r).ext2 ≠ 0 :=
-    fun r hr => ⟨encodeRate_above_ext r hr, encodeRate_ext2_pos r hr⟩
+        (encodeRates q).gbrDl.ext2 ≠ 0 ∧
+        (q.gbrDl ≤ 10000000 → (encodeRates q).gbrDl.ext2 = encodeExt2 q.gbrDl)) := by
+  have h : ∀ r, 256000 < r → (encodeRate r).ext = 250 ∧ (encodeRate r).ext2 ≠ 0 ∧
+      (r ≤ 10000000 → (encodeRate r).ext2 = encodeExt2 r) :=
+    fun r hr => ⟨encodeRate_above_ext r hr, encodeRate_ext2_pos r hr,
+      encodeRate_ext2_value r hr⟩
   exact ⟨h _, h _, h _, h _⟩
 
 /-- Above 10 Gbps the extended-2 octet is 246 and the extended QoS IE carries the rate. -/
@@ -374,14 +397,21 @@ theorem encodeAmbr_above_max (r : Nat) (h : 65280000 < r) :
       · omega
       · rfl
 
-/-- Downlink rates above 8640 kbps set octet 3 to 254; above 65280 Mbps octet 5 is 250, octet 7
+theorem encodeAmbr_ext_value (r : Nat) (h : 8640 < r) (h' : r ≤ 256000) :
+    (encodeAmbr r).ext = encodeExt r := by
+  unfold encodeAmbr
+  rw [ite_eq_right (by omega), ite_eq_left h']
+
+/-- Downlink rates above 8640 kbps set octet 3 to 254 and are coded in octet 5; above 65280 Mbps octet 5 is 250, octet 7
 is 254 and the extended APN-AMBR IE carries the rate. -/
 @[req "REQ-24301-9.9.4.2-003", req "REQ-24301-9.9.4.2-006"]
 theorem ambr_downlink (dl : Nat) :
-    (8640 < dl → (encodeAmbr dl).base = 254 ∧ (encodeAmbr dl).ext ≠ 0) ∧
+    (8640 < dl → (encodeAmbr dl).base = 254 ∧ (encodeAmbr dl).ext ≠ 0 ∧
+        (dl ≤ 256000 → (encodeAmbr dl).ext = encodeExt dl)) ∧
       (65280000 < dl → (encodeAmbr dl).ext = 250 ∧ (encodeAmbr dl).ext2 = 254 ∧
         (encodeAmbr dl).extendedIe = true) :=
-  ⟨fun h => ⟨encodeAmbr_above_base dl h, encodeAmbr_ext_pos dl h⟩, fun h => by rw [encodeAmbr_above_max dl h]; exact ⟨rfl, rfl, rfl⟩⟩
+  ⟨fun h => ⟨encodeAmbr_above_base dl h, encodeAmbr_ext_pos dl h, encodeAmbr_ext_value dl h⟩,
+    fun h => by rw [encodeAmbr_above_max dl h]; exact ⟨rfl, rfl, rfl⟩⟩
 
 /-- Uplink rates above 65280 Mbps set octet 8 to 254 and use the extended APN-AMBR IE. -/
 @[req "REQ-24301-9.9.4.2-007"]

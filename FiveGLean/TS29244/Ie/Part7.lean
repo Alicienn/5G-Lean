@@ -225,7 +225,6 @@ theorem qosMonitoringMeasurement_several_bits : qosMonitoringMeasurement.wf
 def measuredDelayMs (vs : Env) (field : Nat) : Nat := numAt vs field
 
 /-- Congestion levels are percentages with two decimals, from 0 to 10000. -/
-@[req "REQ-29244-8.2.171-014"]
 def congestionLevelValid (v : Nat) : Bool := decide (v ≤ 10000)
 
 /-- Data rates are in kilobits per second, rounded upwards from bits per second. -/

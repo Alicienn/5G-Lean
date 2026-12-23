@@ -33,7 +33,7 @@ def PfcpseReqFlags.spare : Flag := ⟨0, 5⟩
 /-- IP Multicast Address: flags V6, V4, R (range), A (any), then the start
 addresses and, for a range, the end addresses. Exactly one of V6, V4 and A is set,
 and R only comes with V6 or V4. -/
-@[req "REQ-29244-8.2.137-001" "REQ-29244-8.2.137-008" "REQ-29244-8.2.137-009"]
+@[req "REQ-29244-8.2.137-001" "REQ-29244-8.2.137-008" "REQ-29244-8.2.137-009" "REQ-29244-8.2.137-004"]
 def ipMulticastAddress : IeDef :=
   { type := 191,
     layout := [flags 0x0F, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1,
@@ -58,23 +58,53 @@ theorem ipMulticastAddress_startIpv4 {vs : Env} {v : Option Val} (h : ipMulticas
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The end IPv4 address is present iff R and V4 are set. -/
-@[req "REQ-29244-8.2.137-004" "REQ-29244-8.2.137-006"]
 theorem ipMulticastAddress_endIpv4 {vs : Env} {v : Option Val} (h : ipMulticastAddress.wf vs = true) (hv : vs[3]? = some v) :
     v.isSome = (bitAt vs 0 3 && bitAt vs 0 2) := by
   rw [IeDef.present _ h 3 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The end IPv6 address is present iff R and V6 are set. -/
-@[req "REQ-29244-8.2.137-005"]
 theorem ipMulticastAddress_endIpv6 {vs : Env} {v : Option Val} (h : ipMulticastAddress.wf vs = true) (hv : vs[4]? = some v) :
     v.isSome = (bitAt vs 0 3 && bitAt vs 0 1) := by
   rw [IeDef.present _ h 4 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
-/-- With the Any flag no address is carried. -/
+/-- With the R flag both IPv6 addresses are present iff V6 is set. -/
+@[req "REQ-29244-8.2.137-005"]
+theorem ipMulticastAddress_ipv6Range {vs : Env} {start stop : Option Val}
+    (h : ipMulticastAddress.wf vs = true) (hs : vs[2]? = some start) (he : vs[4]? = some stop)
+    (hr : bitAt vs 0 3 = true) : start.isSome = bitAt vs 0 1 ∧ stop.isSome = bitAt vs 0 1 := by
+  refine ⟨ipMulticastAddress_startIpv6 h hs, ?_⟩
+  rw [ipMulticastAddress_endIpv6 h he, hr, Bool.true_and]
+
+/-- Without the R flag no end address is present. -/
+@[req "REQ-29244-8.2.137-006"]
+theorem ipMulticastAddress_noEndAddress {vs : Env} {stop4 stop6 : Option Val}
+    (h : ipMulticastAddress.wf vs = true) (h4 : vs[3]? = some stop4) (h6 : vs[4]? = some stop6)
+    (hr : bitAt vs 0 3 = false) : stop4 = none ∧ stop6 = none := by
+  have e4 := ipMulticastAddress_endIpv4 h h4
+  have e6 := ipMulticastAddress_endIpv6 h h6
+  simp [hr] at e4 e6
+  exact ⟨e4, e6⟩
+
+/-- With the Any flag no address field is carried. -/
 @[req "REQ-29244-8.2.137-007"]
-theorem ipMulticastAddress_any_no_address :
-    ipMulticastAddress.wf [some (.num 0x08), none, none, none, none] = true := by decide
+theorem ipMulticastAddress_any_no_address {vs : Env} {a b c d : Option Val}
+    (h : ipMulticastAddress.wf vs = true) (ha : vs[1]? = some a) (hb : vs[2]? = some b)
+    (hc : vs[3]? = some c) (hd : vs[4]? = some d) (hany : bitAt vs 0 4 = true) :
+    a = none ∧ b = none ∧ c = none ∧ d = none := by
+  have hv : bitAt vs 0 1 = false ∧ bitAt vs 0 2 = false := by
+    have hval : ipMulticastAddress.valid vs = true := by
+      unfold IeDef.wf at h; simp only [Bool.and_eq_true] at h; exact h.1.2
+    simp only [ipMulticastAddress, Bool.and_eq_true] at hval
+    revert hval
+    cases h1 : bitAt vs 0 1 <;> cases h2 : bitAt vs 0 2 <;> simp [hany]
+  have e1 := ipMulticastAddress_startIpv4 h ha
+  have e2 := ipMulticastAddress_startIpv6 h hb
+  have e3 := ipMulticastAddress_endIpv4 h hc
+  have e4 := ipMulticastAddress_endIpv6 h hd
+  simp [hv.1, hv.2] at e1 e2 e3 e4
+  exact ⟨e1, e2, e3, e4⟩
 
 /-! ## 8.2.138 Source IP Address -/
 
@@ -404,7 +434,7 @@ theorem linkSpecificMultipathIpAddress_non3gppIpv6 {vs : Env} {v : Option Val} (
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- For an IPv4v6 session with MPQUIC-UDP or MPQUIC-IP all four addresses are included (recommended for MPQUIC-E). -/
-@[req "REQ-29244-8.2.158-009"]
+@[req "REQ-29244-8.2.158-009" "REQ-29244-5.20.2A.2-014"]
 def multipathAddressesComplete (ipv4v6 mpquicUdpOrIp : Bool) (vs : Env) : Bool :=
   !(ipv4v6 && mpquicUdpOrIp) || numAt vs 0 == 0x0F
 
@@ -421,14 +451,12 @@ def pmfAddressInformation : IeDef :=
       (octets 6).ifBit 0 3, (octets 6).ifBit 0 3] }
 
 /-- The IPv4 address is present iff V4 is set, along with both ports. -/
-@[req "REQ-29244-8.2.159-003"]
 theorem pmfAddressInformation_ipv4 {vs : Env} {v : Option Val} (h : pmfAddressInformation.wf vs = true) (hv : vs[1]? = some v) :
     v.isSome = bitAt vs 0 1 := by
   rw [IeDef.present _ h 1 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The IPv6 address is present iff V6 is set, along with both ports. -/
-@[req "REQ-29244-8.2.159-004"]
 theorem pmfAddressInformation_ipv6 {vs : Env} {v : Option Val} (h : pmfAddressInformation.wf vs = true) (hv : vs[2]? = some v) :
     v.isSome = bitAt vs 0 2 := by
   rw [IeDef.present _ h 2 rfl hv]
@@ -447,11 +475,42 @@ theorem pmfAddressInformation_portNon3gpp {vs : Env} {v : Option Val} (h : pmfAd
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The 3GPP PMF MAC address is present iff MAC is set. -/
-@[req "REQ-29244-8.2.159-005"]
 theorem pmfAddressInformation_mac3gpp {vs : Env} {v : Option Val} (h : pmfAddressInformation.wf vs = true) (hv : vs[5]? = some v) :
     v.isSome = bitAt vs 0 3 := by
   rw [IeDef.present _ h 5 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+
+/-- With V4 the IPv4 address and both PMF ports are present. -/
+@[req "REQ-29244-8.2.159-003"]
+theorem pmfAddressInformation_withIpv4 {vs : Env} {a p q : Option Val}
+    (h : pmfAddressInformation.wf vs = true) (ha : vs[1]? = some a) (hp : vs[3]? = some p)
+    (hq : vs[4]? = some q) (hv : bitAt vs 0 1 = true) :
+    a.isSome = true ∧ p.isSome = true ∧ q.isSome = true := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [pmfAddressInformation_ipv4 h ha, hv]
+  · rw [pmfAddressInformation_port3gpp h hp, hv, Bool.true_or]
+  · rw [pmfAddressInformation_portNon3gpp h hq, hv, Bool.true_or]
+
+/-- With V6 the IPv6 address and both PMF ports are present. -/
+@[req "REQ-29244-8.2.159-004"]
+theorem pmfAddressInformation_withIpv6 {vs : Env} {a p q : Option Val}
+    (h : pmfAddressInformation.wf vs = true) (ha : vs[2]? = some a) (hp : vs[3]? = some p)
+    (hq : vs[4]? = some q) (hv : bitAt vs 0 2 = true) :
+    a.isSome = true ∧ p.isSome = true ∧ q.isSome = true := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [pmfAddressInformation_ipv6 h ha, hv]
+  · rw [pmfAddressInformation_port3gpp h hp, hv, Bool.or_true]
+  · rw [pmfAddressInformation_portNon3gpp h hq, hv, Bool.or_true]
+
+/-- With MAC both PMF MAC addresses, 3GPP and non-3GPP, are present. -/
+@[req "REQ-29244-8.2.159-005"]
+theorem pmfAddressInformation_withMac {vs : Env} {a b : Option Val}
+    (h : pmfAddressInformation.wf vs = true) (ha : vs[5]? = some a) (hb : vs[6]? = some b)
+    (hm : bitAt vs 0 3 = true) : a.isSome = true ∧ b.isSome = true := by
+  refine ⟨?_, ?_⟩
+  · rw [pmfAddressInformation_mac3gpp h ha, hm]
+  · rw [IeDef.present _ h 6 rfl hb]
+    simp [Slot.when, Slot.ifBit, uint, octets, sized, flags, hm]
 
 /-- The non-3GPP PMF MAC address is present iff MAC is set. -/
 theorem pmfAddressInformation_macNon3gpp {vs : Env} {v : Option Val} (h : pmfAddressInformation.wf vs = true) (hv : vs[6]? = some v) :

@@ -82,7 +82,9 @@ def raM (cfg : RaConfig) := (raMachine cfg).toMachine .canonical
 
 def ev (i : RaInput) : TInput RaInput := .input i
 
-def facts1 : RaSelFacts := { ssbAbove := some 1, preamble := 17, ccchInitiated := true }
+def facts1 : RaSelFacts :=
+  { ssbAbove := some 1, preamble := 17, ccchInitiated := true, groupAPreambles := [17],
+    groupBPreambles := [17], bfrPreambles := [(.ssb 3, 17)] }
 
 def runRa (cfg : RaConfig) (is : List (TInput RaInput)) :=
   let m := raM cfg
@@ -208,7 +210,9 @@ def siRun : List (TInput RaInput) :=
 
 /-! ## 2-step type -/
 
-def facts2 : RaSelFacts := { ssbAbove := some 2, preamble := 40, ccchInitiated := true }
+def facts2 : RaSelFacts :=
+  { ssbAbove := some 2, preamble := 40, ccchInitiated := true, groupAPreambles := [40],
+    groupBPreambles := [40] }
 def init2 : RaInitFacts := { bwpOnly2Step := true }
 def cfg2 : RaConfig := { cfgRa with msgATransMax := some 1, preambleTransMaxTwoStep := 5, msgAPreambleReceivedTargetPower := -90, msgAPowerRampingStep := 2 }
 
@@ -434,6 +438,22 @@ def cfgBf2 : BfrConfig := { cfgBf with twoSets := true, beamFailureInstanceMaxCo
 #guard (select4 cfgRa {} .other { facts1 with dedicatedSsb := some 4 }).kind == .dedicatedSsb
 #guard (select4 cfgRa {} .other
   { facts1 with dedicatedSsb := some 4, ltmExcludesDedicated := true }).kind.isContentionBased
+-- The preamble is the `ra-PreambleIndex` of the selected resource; a CSI-RS candidate without one
+-- takes that of the quasi-colocated SSB; a contention-based one is drawn from the selected group.
+def factsIdx : RaSelFacts :=
+  { facts1 with
+    dedicatedPreambles := [(.ssb 4, 9), (.csiRs 4, 11)]
+    qclSsb := 6
+    bfrPreambles := [(.ssb 6, 21), (.csiRs 2, 22)]
+    groupAPreambles := [30, 31, 32]
+    groupBPreambles := [40, 41] }
+#guard (select4DedSsb 4 factsIdx).preamble == 9 && (select4DedCsi 4 factsIdx).preamble == 11
+#guard (select4Bfr (.csiRs 2) factsIdx).preamble == 22
+#guard (select4Bfr (.csiRs 5) factsIdx).preamble == 21
+#guard (select4Bfr (.csiRs 5) factsIdx).ssb == some 6
+#guard (List.range 6).map (fun d => drawCbPreamble .a { factsIdx with preambleDraw := d })
+  == [30, 31, 32, 30, 31, 32]
+#guard drawCbPreamble .b { factsIdx with preambleDraw := 3 } == 41
 -- RO_TYPE: contention-free 2-step resources count as provided resources.
 #guard initialRoType .reconfWithSync { sbfdConfigured := true, sbfdRoType := some true } == .second
 #guard initialRoType .reconfWithSync

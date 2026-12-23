@@ -68,7 +68,7 @@ def eventThreshold : IeDef := uintIe 149 4
 /-! ## 8.2.114 Time Stamp -/
 
 /-- Time Stamp: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.114-001" "REQ-29244-8.2.114-002" "REQ-29244-8.2.114-003"]
+@[req "REQ-29244-8.2.114-001"]
 def timeStamp : IeDef := uintIe 156 4
 
 /-! ## 8.2.115 Averaging Window -/
@@ -91,7 +91,7 @@ def apnDnn : IeDef := octetStringIe 159
 /-! ## 8.2.118 3GPP Interface Type -/
 
 /-- 3GPP Interface Type: a 6-bit value. -/
-@[req "REQ-29244-8.2.118-001" "REQ-29244-8.2.118-002"]
+@[req "REQ-29244-8.2.118-001"]
 def interfaceType3gpp : IeDef := { type := 160, layout := [flags 0x3F] }
 
 /-! ## 8.2.119 PFCPSRReq-Flags -/
@@ -117,13 +117,13 @@ def PfcpauReqFlags.spare : Flag := ⟨0, 2⟩
 /-! ## 8.2.121 Activation Time -/
 
 /-- Activation Time: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.121-002" "REQ-29244-8.2.121-004"]
+@[req "REQ-29244-8.2.121-002"]
 def activationTime : IeDef := uintIe 163 4
 
 /-! ## 8.2.122 Deactivation Time -/
 
 /-- Deactivation Time: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.122-002" "REQ-29244-8.2.122-004"]
+@[req "REQ-29244-8.2.122-002"]
 def deactivationTime : IeDef := uintIe 164 4
 
 /-- A PDR is active from its Activation Time until its Deactivation Time. -/
@@ -148,6 +148,8 @@ inductive SteeringFunctionalityValue where
   | atsssLl | mptcp | mpquicUdp | mpquicIp | mpquicE
   deriving DecidableEq, Repr
 
+/-- The values of Table 8.2.124-1. -/
+@[req "REQ-29244-8.2.124-002"]
 def SteeringFunctionalityValue.code : SteeringFunctionalityValue → Nat
   | .atsssLl => 0
   | .mptcp => 1
@@ -155,7 +157,6 @@ def SteeringFunctionalityValue.code : SteeringFunctionalityValue → Nat
   | .mpquicIp => 3
   | .mpquicE => 4
 
-@[req "REQ-29244-8.2.124-002"]
 theorem SteeringFunctionalityValue.code_wf (x : SteeringFunctionalityValue) : steeringFunctionality.wf [some (.num x.code)] = true := by
   cases x <;> decide
 
@@ -170,6 +171,8 @@ inductive SteeringModeValue where
   | activeStandby | smallestDelay | loadBalancing | priorityBased | redundant
   deriving DecidableEq, Repr
 
+/-- The values of Table 8.2.125-1. -/
+@[req "REQ-29244-8.2.125-002"]
 def SteeringModeValue.code : SteeringModeValue → Nat
   | .activeStandby => 0
   | .smallestDelay => 1
@@ -177,7 +180,6 @@ def SteeringModeValue.code : SteeringModeValue → Nat
   | .priorityBased => 3
   | .redundant => 4
 
-@[req "REQ-29244-8.2.125-002"]
 theorem SteeringModeValue.code_wf (x : SteeringModeValue) : steeringMode.wf [some (.num x.code)] = true := by
   cases x <;> decide
 
@@ -202,6 +204,8 @@ inductive PriorityValue where
   | active | standby | noStandby | high | low | primary | secondary
   deriving DecidableEq, Repr
 
+/-- The values of Table 8.2.127-1. -/
+@[req "REQ-29244-8.2.127-002"]
 def PriorityValue.code : PriorityValue → Nat
   | .active => 0
   | .standby => 1
@@ -211,7 +215,6 @@ def PriorityValue.code : PriorityValue → Nat
   | .primary => 5
   | .secondary => 6
 
-@[req "REQ-29244-8.2.127-002"]
 theorem PriorityValue.code_wf (x : PriorityValue) : priority.wf [some (.num x.code)] = true := by
   cases x <;> decide
 

@@ -8,21 +8,22 @@ import FiveGLean.TS24301.EpsBearerModify
 
 namespace FiveGLean.TS24301.Modify
 
-#guard isUpdateReason .updateApnAmbr
-#guard (initiate 5 (some 3)).1.pti = some 3
+#guard (initiate 5 (.bearerResourceModification 3)).1.pti = some 3
+#guard (initiate 5 .network).1.pti = none
+#guard !mayInitiateForUrsp none
 #guard stopsT3396 false true = .nothing
 #guard ratesAfter true ⟨1, 2, 3, 4⟩ none = ⟨1, 2, 3, 4⟩
-#guard (handleTft 0 true true).releasedAggregate = none
-#guard (handleTft 7 true true).releasedAggregate = some 7
-#guard (storeApnRates {} (some 1) none).apnRate = some 1
+#guard releasedAggregate 0 true = none
+#guard releasedAggregate 7 true = some 7
+#guard uplinkMapping [⟨1, .downlink⟩] = none
 #guard classify .deleteExisting true false false = some .deleteDedicated
 #guard classify .createNew true true false = some .createExisting
 #guard resolveFirst .deleteDedicated = some (.reject 41)
-#guard resolveSyntax .deleteMissing = .tftDeleted
+#guard resolveSyntax .deleteMissing false = some .filterDeleted
 #guard (resolveFilter .semantic true).cause = some 44
 #guard (resolvePrecedence .duplicatePrecedenceDefault true).releasesConnection
-#guard (onCollisionUe 0 true false).any (·.entersActive)
-#guard (onCollisionUe 1 true false).isNone
+#guard (onCollisionUe 0 true false false).any (·.entersActive)
+#guard (onCollisionUe 1 true false false).isNone
 
 end FiveGLean.TS24301.Modify
 
