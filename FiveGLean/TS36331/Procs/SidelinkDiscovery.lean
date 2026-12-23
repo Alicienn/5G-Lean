@@ -37,22 +37,27 @@ inductive GapUse
   | withoutAffecting
   deriving Repr, DecidableEq
 
+/-- Discovery gaps serve a concerned frequency only when they are configured and
+the UE requires them; monitoring (`discRxGapConfig`) and transmission
+(`discTxGapConfig`) follow the same rule. -/
 def gapUse (config : Option Nat) (needsGaps : Bool) : GapUse :=
   match config, needsGaps with
   | some c, true => .gaps c
   | _, _ => .withoutAffecting
 
-@[req "REQ-36331-5.10.5-004" "REQ-36331-5.10.5-005" "REQ-36331-5.10.5-010"
-  "REQ-36331-5.10.5-011"]
-theorem gaps_only_when_configured_and_needed (config : Option Nat) (needs : Bool) (c : Nat)
-    (h : gapUse config needs = .gaps c) : config = some c ∧ needs = true := by
-  unfold gapUse at h
-  split at h <;> simp_all
+@[req "REQ-36331-5.10.5-004" "REQ-36331-5.10.5-010" "REQ-36331-5.10.6-012"
+  "REQ-36331-5.10.6-030"]
+theorem gaps_iff_configured_and_needed (config : Option Nat) (needs : Bool) (c : Nat) :
+    gapUse config needs = .gaps c ↔ config = some c ∧ needs = true := by
+  cases config <;> cases needs <;> simp [gapUse]
 
-@[req "REQ-36331-5.10.6-012" "REQ-36331-5.10.6-013" "REQ-36331-5.10.6-030"
+@[req "REQ-36331-5.10.5-005" "REQ-36331-5.10.5-011" "REQ-36331-5.10.6-013"
   "REQ-36331-5.10.6-031"]
-def txGapUse (discTxGapConfig : Option Nat) (needsGaps : Bool) : GapUse :=
-  gapUse discTxGapConfig needsGaps
+theorem otherwise_without_affecting (config : Option Nat) (needs : Bool)
+    (h : config = none ∨ needs = false) : gapUse config needs = .withoutAffecting := by
+  rcases h with h | h
+  · subst h; rfl
+  · subst h; cases config <;> rfl
 
 /-! ## Transmission (clause 5.10.6) -/
 
@@ -140,7 +145,7 @@ def Ps.primaryRole (c : Ps) : Bool :=
 
 @[req "REQ-36331-5.10.6-002" "REQ-36331-5.10.6-006" "REQ-36331-5.10.6-007"]
 def psPrimary (c : Ps) : Option Resource :=
-  if !c.primaryRole then none
+  if c.outOfCoverage || !c.allowed || !c.primaryRole then none
   else match c.poolDedicated, c.connected, c.servingCommon with
     | some p, _, _ => some (.select p)
     | none, false, some p => some (.select p)
@@ -150,7 +155,7 @@ def psPrimary (c : Ps) : Option Resource :=
 @[req "REQ-36331-5.10.6-008" "REQ-36331-5.10.6-009" "REQ-36331-5.10.6-010"
   "REQ-36331-5.10.6-011"]
 def psOther (c : Ps) : Option Resource :=
-  if !c.nonRelay then none
+  if c.outOfCoverage || !c.allowed || !c.nonRelay then none
   else match c.dedicated, c.interFreqCommon with
     | some d, _ => some d.resource
     | none, some p => some (.select p)
@@ -179,6 +184,13 @@ theorem preconfigured_pool_listed (c : Ps) (l : List Nat) (d : Nat) (s : Option 
     cases he
     exact ⟨List.mem_of_getElem? hq, rfl⟩
   · cases h
+
+/-- Without the conditions of clause 5.10.1b nothing is announced, whichever
+branch would apply. -/
+theorem ps_needs_conditions (c : Ps) (h : c.allowed = false) (pre : List Nat) (draw : Nat)
+    (ref : Option Nat) (own : Nat) :
+    psPrimary c = none ∧ psOther c = none ∧ psPreconfigured c pre draw ref own = none := by
+  simp [psPrimary, psOther, psPreconfigured, h]
 
 /-! ## Pool selection (clause 5.10.6a) -/
 

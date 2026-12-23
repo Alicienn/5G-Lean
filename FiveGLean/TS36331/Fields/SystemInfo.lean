@@ -14,14 +14,6 @@ namespace FiveGLean.TS36331.Fields.SystemInfo
 
 open FiveGLean.TS36331.Fields
 
-/-- A `dummy` field has no effect: the UE state is the same whatever it
-carries. -/
-@[req "REQ-36331-6.3.1-001" "REQ-36331-6.3.1-025" "REQ-36331-6.3.1-039"]
-def receiveDummy {σ α : Type} (state : σ) (_dummy : Option α) : σ := state
-
-theorem dummy_has_no_effect {σ α : Type} (s : σ) (a b : Option α) :
-    receiveDummy s a = receiveDummy s b := rfl
-
 /-! ## SIB2 -/
 
 /-- Whether the UE performs idle and inactive measurements while camping, and
@@ -120,6 +112,59 @@ theorem every_listed_sai_counts (sais : List Nat) (f : Nat → List Nat) (s x : 
     (hs : s ∈ sais) (hx : x ∈ f s) : x ∈ frequenciesOfInterest sais f := by
   simp only [frequenciesOfInterest, List.mem_flatMap]
   exact ⟨s, hs, hx⟩
+
+/-- NB-IoT `mbms-SAI-IntraFreq`: the first repeated identity marks itself and all
+following ones as offered only by neighbour cells. The first component holds the
+identities this cell offers. -/
+def splitSais (seen : List Nat) : List Nat → List Nat × List Nat
+  | [] => ([], [])
+  | s :: rest =>
+    if seen.contains s then ([], s :: rest)
+    else
+      let r := splitSais (s :: seen) rest
+      (s :: r.1, r.2)
+
+@[req "REQ-36331-6.7.3.1-008"]
+def nbSaiOffers (listed : List Nat) : List Nat × List Nat := splitSais [] listed
+
+/-- Nothing is dropped from the list. -/
+theorem splitSais_append (seen l : List Nat) :
+    (splitSais seen l).1 ++ (splitSais seen l).2 = l := by
+  induction l generalizing seen with
+  | nil => rfl
+  | cons s rest ih =>
+    by_cases h : s ∈ seen
+    · simp [splitSais, h]
+    · simp [splitSais, h, ih]
+
+/-- The identities offered by this cell are distinct and none was already
+seen. -/
+theorem splitSais_offered (seen l : List Nat) :
+    (splitSais seen l).1.Nodup ∧ ∀ x ∈ (splitSais seen l).1, x ∉ seen := by
+  induction l generalizing seen with
+  | nil => simp [splitSais]
+  | cons s rest ih =>
+    by_cases h : s ∈ seen
+    · simp [splitSais, h]
+    · obtain ⟨hd, hn⟩ := ih (s :: seen)
+      simp only [splitSais, List.contains_eq_mem, h, decide_false, Bool.false_eq_true, ite_false,
+        List.nodup_cons, List.mem_cons]
+      refine ⟨⟨fun hm => hn s hm List.mem_cons_self, hd⟩, fun x hx => ?_⟩
+      rcases hx with rfl | hx
+      · exact h
+      · exact fun hc => hn x hx (List.mem_cons_of_mem _ hc)
+
+/-- `additionalNonMBSFNSubframes`: that many further non-MBSFN subframes follow
+each subframe with PBCH. -/
+@[req "REQ-36331-6.2.2-012"]
+def additionalNonMbsfn (pbchSubframe additional : Nat) : List Nat :=
+  (List.range additional).map (pbchSubframe + 1 + ·)
+
+theorem additionalNonMbsfn_after_pbch (p n s : Nat) (h : s ∈ additionalNonMbsfn p n) :
+    p < s ∧ s ≤ p + n := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
+  have := List.mem_range.mp hi
+  omega
 
 /-- In an NTN cell the indicated time holds at the uplink time synchronization
 reference point: the UE adds the propagation delay from that point

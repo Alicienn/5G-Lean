@@ -93,7 +93,18 @@ structure ChargingInformation where
   secondaryChfAddress : Option String := none
   primaryChfInstanceId : Option String := none
   primaryChfSetId : Option String := none
+  secondaryChfInstanceId : Option String := none
+  secondaryChfSetId : Option String := none
   deriving DecidableEq, Repr
+
+/-- The known identifiers of the secondary CHF are given when "CHFsetSupport" is not supported,
+and may be omitted otherwise. -/
+@[req "REQ-29512-5.6.2.17-005" "REQ-29512-5.6.2.17-006"
+  "REQ-29512-5.6.2.17-007" "REQ-29512-5.6.2.17-008"]
+def ChargingInformation.secondaryIdsOk (chfSetSupport : Bool) (instanceId setId : Option String)
+    (c : ChargingInformation) : Bool :=
+  chfSetSupport ||
+    (c.secondaryChfInstanceId == instanceId && c.secondaryChfSetId == setId)
 
 /-- Access network charging identifier of the default QoS flow. -/
 structure AccNetChId where
@@ -127,6 +138,8 @@ structure PvsInfo where
 
 /-- The "SmPolicyContextData" data structure (request of the Create operation). -/
 structure SmPolicyContextData where
+  /-- Features of the SMF; only when feature negotiation takes place. -/
+  suppFeat : Option Features := none
   supi : Option String := none
   invalidSupi : Bool := false
   gpsi : Option String := none
@@ -205,6 +218,20 @@ structure SmPolicyDecision where
   vplmnDlAmbr : Option Nat := none
   locOffloadInfos : List (String × Option String) := []
   suppFeat : Features := []
+  /-- QoS monitoring capability types to report. -/
+  qosMonCapRepoTypes : List String := []
+  tscNotifUri : Option String := none
+  tscNotifCorreId : Option String := none
   deriving DecidableEq, Repr
+
+/-- The capability types are given when "QOS_MON_CAP_REPO" is subscribed. -/
+@[req "REQ-29512-5.6.2.4-005"]
+def SmPolicyDecision.capRepoTypesOk (d : SmPolicyDecision) : Bool :=
+  !d.policyCtrlReqTriggers.contains "QOS_MON_CAP_REPO" || !d.qosMonCapRepoTypes.isEmpty
+
+/-- A notification URI for TSC management information comes with its correlation identifier. -/
+@[req "REQ-29512-5.6.2.4-007"]
+def SmPolicyDecision.tscCorrelationOk (d : SmPolicyDecision) : Bool :=
+  d.tscNotifUri.isNone || d.tscNotifCorreId.isSome
 
 end FiveGLean.TS29512

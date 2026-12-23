@@ -208,11 +208,6 @@ structure FromN1 where
   eksi : Fin 7
   deriving DecidableEq, Repr
 
-/-- Tracking area update from N1 idle mode. -/
-@[req "REQ-24301-4.4.2.3-003", req "REQ-24301-4.4.2.3-004", req "REQ-24301-4.4.2.3-005"]
-def tauFromN1 (fiveGUplink fiveGDownlink : Nat) (eksi : Fin 7) : FromN1 :=
-  ⟨fiveGUplink, fiveGDownlink, eksi⟩
-
 /-- The attach from N1 idle mode without N26 interworking, with a valid 5G context. -/
 @[req "REQ-24301-4.4.2.3-007", req "REQ-24301-4.4.2.3-008", req "REQ-24301-4.4.2.3-009"]
 def attachFromN1 (noN26Indicated valid5g : Bool) (up down : Nat) (eksi : Fin 7) : Option FromN1 :=

@@ -1815,6 +1815,29 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
 
+### AMB-3899: a frequency hop can get more UCI than it can hold
+
+- **TS / clause**: TS 38.212, clause 6.2.7, PUSCH without UL-SCH with frequency hopping
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: hop 2 gets the remainder of each kind of UCI, which can exceed its resource
+  elements when the UCI overloads the PUSCH (F38212-9).
+- **Interpretation chosen**: the split is modelled as written; the overflow is a theorem.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3900: reference set excluded from the frequency offsets of a `cjtc-Dd-F` report
+
+- **TS / clause**: TS 38.212, clause 6.3.2.1.2, Table 6.3.2.1.2-3G
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the report carries one reference resource set for the delay offset and one for the
+  frequency offset, but each of the three lists excludes "the" reference set.
+- **Interpretation chosen**: delay offsets and CP indicators omit the delay reference, frequency
+  offsets omit the frequency reference.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5

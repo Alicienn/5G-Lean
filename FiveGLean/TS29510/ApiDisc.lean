@@ -171,6 +171,10 @@ theorem searchError_none (c : Checks) (h1 : c.resourceFound = true) (h2 : c.miss
 def routingNotification (callbackUri : String) (updated : Bool) : Option (Method × String) :=
   notification callbackUri updated
 
+/-- The success status of a routing information notification (Table 6.2.5.2.2-3). -/
+@[req "REQ-29510-6.2.5.2.2-001"]
+def routingNotificationSuccess : Nat := 204
+
 @[req "REQ-29510-6.2.7.1-001" "REQ-29510-6.2.7.2-001"]
 def errorHandling : List String := NfmApi.errorHandling
 

@@ -11,7 +11,8 @@ import Mathlib.Data.Nat.Choose.Basic
 The field widths of format 0_2 that follow from the configuration. Theorems: the two hopping
 offset bits fit in the type 1 frequency field as soon as there are two resource block groups, the
 second SRS resource indicator is never wider than the first, the downlink assignment indices take
-one to six bits, and every precoding width stated for format 0_2 agrees with the table it names.
+one to six bits, and every precoding width stated for format 0_2 agrees with the table it names (not linked to
+requirements: the conditions that select a table are not modelled).
 
 The precoding and antenna port fields are taken as inputs of `Cfg`: their widths come from the
 tables of clause 7.3.1.1.2.
@@ -30,7 +31,6 @@ open FiveGLean.TS38214.Csi (ceilLog2_mono)
 
 /-- `N_UL_hop`: the number of MSBs that select the hopping offset, from the number of offsets in
 `frequencyHoppingOffsetListsDCI-0-2`. -/
-@[req "REQ-38212-7.3.1.1.3-020"]
 def hopOffsetBits (offsets : Nat) : Nat := if offsets ≤ 2 then 1 else 2
 
 /-- With at least two resource block groups the type 1 field has room for the offset bits. -/
@@ -51,7 +51,7 @@ def sriValues (lmax n : Nat) : Nat := ((List.range (min lmax n)).map fun k => n.
 
 /-- Width of the SRS resource indicator: the resource combinations for non-codebook based
 transmission, the resources for codebook based transmission. -/
-@[req "REQ-38212-7.3.1.1.3-071" "REQ-38212-7.3.1.1.3-079" "REQ-38212-7.3.1.1.3-080"]
+@[req "REQ-38212-7.3.1.1.3-071"]
 def sriBits (nonCodebook : Bool) (lmax n : Nat) : Nat :=
   if nonCodebook then clog (sriValues lmax n) else clog n
 
@@ -91,7 +91,6 @@ def daiWidths (configured dynamic twoSubCodebooks : Bool) (mc : Multicast) : Lis
     match mc with | .none => 0 | .fdmSemiStatic => 1 | .dynamic => 2]
 
 /-- A configured downlink assignment index takes one to six bits in total. -/
-@[req "REQ-38212-7.3.1.1.3-045" "REQ-38212-7.3.1.1.3-047"]
 theorem daiWidths_sum (configured dynamic two : Bool) (mc : Multicast) :
     (daiWidths configured dynamic two mc).sum = 0 ↔ configured = false := by
   revert configured dynamic two
@@ -115,10 +114,11 @@ def betaOffsetBits (offsets : Nat) : Nat :=
 def olpcBits (configured sriPresent : Bool) (param : Fin 2) : Nat :=
   if !configured then 0 else if sriPresent then 1 else param.val + 1
 
-/-- The DMRS sequence initialization bit exists only without transform precoding. -/
+/-- The DMRS sequence initialization bit: when configured, it is there without transform
+precoding and also whenever the transform precoder indicator field is present. -/
 @[req "REQ-38212-7.3.1.1.3-207" "REQ-38212-7.3.1.1.3-208" "REQ-38212-7.3.1.1.3-209"]
-def dmrsInitBits (configured transformPrecoding : Bool) : Nat :=
-  flag (configured && !transformPrecoding)
+def dmrsInitBits (configured transformPrecoding indicator : Bool) : Nat :=
+  flag (configured && (!transformPrecoding || indicator))
 
 /-- A grant without shared channel data must trigger a CSI report, or an SRS if the UE supports
 triggering SRS only. -/
@@ -196,8 +196,7 @@ def Cfg.harq (c : Cfg) : List Nat :=
     [2, if c.secondTpc then 2 else 0]
 
 /-- SRS resource set and resource indicators, precoding and antenna ports. -/
-@[req "REQ-38212-7.3.1.1.3-062" "REQ-38212-7.3.1.1.3-101" "REQ-38212-7.3.1.1.3-130"
-  "REQ-38212-7.3.1.1.3-150"]
+@[req "REQ-38212-7.3.1.1.3-062"]
 def Cfg.mimo (c : Cfg) : List Nat :=
   [if c.twoSrsSets then 2 else 0, c.sriBits, c.sri2Bits, c.precodingBits, c.precoding2Bits,
    c.antennaPortBits]
@@ -207,7 +206,7 @@ def Cfg.mimo (c : Cfg) : List Nat :=
   "REQ-38212-7.3.1.1.3-224"]
 def Cfg.tail (c : Cfg) : List Nat :=
   [srsRequestBits c.srsParam c.sul, clog c.srsOffsets, c.csiRequestBits.val, c.ptrsBits,
-   c.ptrs2Bits, betaOffsetBits c.betaOffsets, dmrsInitBits c.dmrsInit c.transformPrecoding, 1,
+   c.ptrs2Bits, betaOffsetBits c.betaOffsets, dmrsInitBits c.dmrsInit c.transformPrecoding c.transformIndicator, 1,
    clog c.nAccess, olpcBits c.olpcConfigured c.sriPresent c.olpcParam, flag c.priority,
    flag c.invalidSymbols, adaptationBits c.skippingDurations c.searchSpaceGroups,
    flag c.mgCancellation]
@@ -224,87 +223,60 @@ theorem size_ge (c : Cfg) : 10 ≤ c.size := by
 /-! ## Precoding widths stated for format 0_2 -/
 
 /-- Table 7.3.1.1.2-2 as named by format 0_2: 4, 5, 6 bits. -/
-@[req "REQ-38212-7.3.1.1.3-104"]
 theorem widths_2 : hasWidths pmi2 [4, 5, 6] = true := Dci01.widths_2
 
-@[req "REQ-38212-7.3.1.1.3-105"]
 theorem widths_2A : hasWidths pmi2A [4, 5] = true := Dci01.widths_2A
 
-@[req "REQ-38212-7.3.1.1.3-106"]
 theorem widths_2B : hasWidths pmi2B [4, 6] = true := Dci01.widths_2B
 
-@[req "REQ-38212-7.3.1.1.3-134"]
 theorem widths_2C : hasWidths pmi2C [3, 4, 5] = true := Dci01.widths_2C
 
-@[req "REQ-38212-7.3.1.1.3-135"]
 theorem widths_2D : hasWidths pmi2D [3, 4] = true := Dci01.widths_2D
 
-@[req "REQ-38212-7.3.1.1.3-136"]
 theorem widths_2E : hasWidths pmi2E [3, 4] = true := Dci01.widths_2E
 
-@[req "REQ-38212-7.3.1.1.3-107" "REQ-38212-7.3.1.1.3-137"]
 theorem widths_3 : hasWidths pmi3 [2, 4, 5] = true := Dci01.widths_3
 
-@[req "REQ-38212-7.3.1.1.3-108" "REQ-38212-7.3.1.1.3-138"]
 theorem widths_3A : hasWidths pmi3A [3, 4] = true := Dci01.widths_3A
 
-@[req "REQ-38212-7.3.1.1.3-109"]
 theorem widths_4 : hasWidths pmi4 [2, 4] = true := Dci01.widths_4
 
-@[req "REQ-38212-7.3.1.1.3-110"]
 theorem widths_4A : hasWidths pmi4A [2] = true := Dci01.widths_4A
 
-@[req "REQ-38212-7.3.1.1.3-139"]
 theorem widths_4B : hasWidths pmi4B [1, 3] = true := Dci01.widths_4B
 
-@[req "REQ-38212-7.3.1.1.3-140"]
 theorem widths_4C : hasWidths pmi4C [2] = true := Dci01.widths_4C
 
-@[req "REQ-38212-7.3.1.1.3-111" "REQ-38212-7.3.1.1.3-141"]
 theorem widths_5 : hasWidths pmi5 [1, 3] = true := Dci01.widths_5
 
-@[req "REQ-38212-7.3.1.1.3-112" "REQ-38212-7.3.1.1.3-142"]
 theorem widths_5A : hasWidths pmi5A [2] = true := Dci01.widths_5A
 
-@[req "REQ-38212-7.3.1.1.3-113"]
 theorem widths_5D : hasWidths pmi5D [7] = true := Dci01.widths_5D
 
-@[req "REQ-38212-7.3.1.1.3-114"]
 theorem widths_5E : hasWidths pmi5E [4, 6, 7] = true := Dci01.widths_5E
 
-@[req "REQ-38212-7.3.1.1.3-115"]
 theorem widths_5G : hasWidths pmi5G [6, 7, 8] = true := Dci01.widths_5G
 
-@[req "REQ-38212-7.3.1.1.3-116"]
 theorem widths_5H : hasWidths pmi5H [3] = true := Dci01.widths_5H
 
-@[req "REQ-38212-7.3.1.1.3-117"]
 theorem widths_5J : hasWidths pmi5J [5, 9, 10] = true := Dci01.widths_5J
 
 /-- Table 7.3.1.1.2-5L: stated 4, 7, 9 or 10 bits here too, but one column needs 11
 (F38212-3). -/
-@[req "REQ-38212-7.3.1.1.3-118"]
 theorem widths_5L : columnWidths pmi5L = [4, 7, 9, 11] := Dci01.widths_5L
 
-@[req "REQ-38212-7.3.1.1.3-119"]
 theorem widths_5M : hasWidths pmi5M [6, 7, 8] = true := Dci01.widths_5M
 
-@[req "REQ-38212-7.3.1.1.3-120"]
 theorem widths_5N : hasWidths pmi5N [4] = true := Dci01.widths_5N
 
-@[req "REQ-38212-7.3.1.1.3-121"]
 theorem widths_5O : hasWidths pmi5O [6, 9, 10] = true := Dci01.widths_5O
 
-@[req "REQ-38212-7.3.1.1.3-122"]
 theorem widths_5P : hasWidths pmi5P [5, 7, 9, 10] = true := Dci01.widths_5P
 
-@[req "REQ-38212-7.3.1.1.3-123"]
 theorem widths_5T : hasWidths pmi5T [3] = true := Dci01.widths_5T
 
-@[req "REQ-38212-7.3.1.1.3-124" "REQ-38212-7.3.1.1.3-144"]
 theorem widths_5U : hasWidths pmi5U [2] = true := Dci01.widths_5U
 
-@[req "REQ-38212-7.3.1.1.3-143"]
 theorem widths_5V : hasWidths pmi5V [2] = true := Dci01.widths_5V
 
 end FiveGLean.TS38212.Dci02

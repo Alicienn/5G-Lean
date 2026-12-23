@@ -110,7 +110,7 @@ structure Common where
   mgCancellation : Bool
 
 /-- Identifier, cell set, scheduled cells, bandwidth part, time and frequency hopping. -/
-@[req "REQ-38212-7.3.1.1.4-003" "REQ-38212-7.3.1.1.4-009" "REQ-38212-7.3.1.1.4-045"
+@[req "REQ-38212-7.3.1.1.4-003" "REQ-38212-7.3.1.1.4-007" "REQ-38212-7.3.1.1.4-009"
   "REQ-38212-7.3.1.1.4-047"]
 def Common.head (c : Common) : List Nat :=
   [1, clog c.nCellSets, clog c.nCombos, bwpBits c.nBwpMax, clog c.nTdra, flag c.hopping]
@@ -151,7 +151,6 @@ theorem dmrsInitBits_eq_zero (set : List CellBlock) :
   split <;> simp_all [List.any_eq_true]
 
 /-- The information bits for the cells `scheduled` out of the cell set `set`. -/
-@[req "REQ-38212-7.3.1.1.4-001" "REQ-38212-7.3.1.1.4-007"]
 def size (c : Common) (set scheduled : List CellBlock) : Nat :=
   c.head.sum + c.dai.sum + c.tail.sum + betaBits set + dmrsInitBits set +
     (scheduled.map CellBlock.bits).sum + sharedBits c.sriType (·.sriBits) set scheduled +

@@ -86,12 +86,6 @@ def combinedDisablesEutra (mode : CsPsMode) (smsOnlyOrNotPreferred : Bool) : Boo
 @[req "REQ-24301-5.5.1.3.4.2-020" "REQ-24301-5.5.1.3.4.2-021"]
 def combinedMmeOnComplete (needsIdentityOrSmc : Bool) : Bool × Bool × Bool := (false, true, needsIdentityOrSmc)
 
-/-- The accept with a cause follows the attach accept except for the counter; emergency services
-fallback may skip the cause handling. -/
-@[req "REQ-24301-5.5.1.3.4.3-001" "REQ-24301-5.5.1.3.4.3-002"]
-def combinedEpsOnlyFollowsAccept (emergencyFallbackNoS1Emergency : Bool) : Bool :=
-  emergencyFallbackNoS1Emergency
-
 /-- Cause #2: T3410 stops, the counter is reset, U3, identities deleted, NORMAL-SERVICE. -/
 @[req "REQ-24301-5.5.1.3.4.3-003" "REQ-24301-5.5.1.3.4.3-004" "REQ-24301-5.5.1.3.4.3-005"]
 def ca2State : EpsOnlyOutcome := eoCause2State
@@ -310,7 +304,7 @@ def cr22Delegated (c : RejectCtx) : CombinedAttachReject := { base := c22Delegat
 @[req "REQ-24301-5.5.1.3.5-083" "REQ-24301-5.5.1.3.5-084"]
 def cr25State (c : RejectCtx) : CombinedAttachReject := { base := c25State c }
 
-@[req "REQ-24301-5.5.1.3.5-085" "REQ-24301-5.5.1.3.5-086" "REQ-24301-5.5.1.3.5-087"]
+@[req "REQ-24301-5.5.1.3.5-085" "REQ-24301-5.5.1.3.5-087"]
 def cr25Csg (allowed : List (Nat × Nat)) (csgId plmn : Nat) : List (Nat × Nat) :=
   c25Csg allowed csgId plmn
 
@@ -334,7 +328,6 @@ PLMN-SEARCH. -/
 @[req "REQ-24301-5.5.1.3.5-100" "REQ-24301-5.5.1.3.5-101" "REQ-24301-5.5.1.3.5-102"]
 def cr42State (c : RejectCtx) : CombinedAttachReject := { base := c42State c }
 
-@[req "REQ-24301-5.5.1.3.5-103" "REQ-24301-5.5.1.3.5-104"]
 def cr42Delegated (c : RejectCtx) : CombinedAttachReject := { base := c42Delegated c }
 
 /-- The combined attach reject effect of a cause, composed from the pieces above. -/

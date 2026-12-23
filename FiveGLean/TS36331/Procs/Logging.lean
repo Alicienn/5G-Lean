@@ -301,16 +301,15 @@ structure HistoryEntry where
 
 /-- Add an entry, removing the oldest one when the report is full. -/
 @[req "REQ-36331-5.6.11.2-001"]
-def addEntry (capacity : Nat) (history : List HistoryEntry) (e : HistoryEntry) :
-    List HistoryEntry :=
+def addEntry {α : Type} (capacity : Nat) (history : List α) (e : α) : List α :=
   (history ++ [e]).drop (history.length + 1 - capacity)
 
-theorem addEntry_bounded (c : Nat) (h : List HistoryEntry) (e : HistoryEntry) :
+theorem addEntry_bounded {α : Type} (c : Nat) (h : List α) (e : α) :
     (addEntry c h e).length ≤ c := by
   simp only [addEntry, List.length_drop, List.length_append, List.length_singleton]
   omega
 
-theorem addEntry_keeps_new (c : Nat) (hc : 0 < c) (h : List HistoryEntry) (e : HistoryEntry) :
+theorem addEntry_keeps_new {α : Type} (c : Nat) (hc : 0 < c) (h : List α) (e : α) :
     (addEntry c h e).getLast? = some e := by
   unfold addEntry
   rw [List.getLast?_drop]

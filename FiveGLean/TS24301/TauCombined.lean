@@ -113,10 +113,6 @@ def combinedUrcida (cases : List TauCase) (wbS1 supportsRacs idNew idCurrent : B
   wbS1 && supportsRacs &&
     (if combinedRadioCapNeeded cases then idNew else idCurrent)
 
-/-- The MME may run EMM common procedures during the combined procedure. -/
-@[req "REQ-24301-5.5.3.3.3-001"]
-def combinedMayRunCommonProcedures : Bool := true
-
 /-- A TRACKING AREA UPDATE COMPLETE is returned when the accept contains a GUTI or a TMSI. -/
 @[req "REQ-24301-5.5.3.3.4.1-001"]
 def combinedCompleteReturned (gutiIncluded tmsiIncluded : Bool) : Bool := gutiIncluded || tmsiIncluded
@@ -163,10 +159,6 @@ services and "SMS only" only. -/
 @[req "REQ-24301-5.5.3.3.4.2-009"]
 def additionalUpdateResultSmsOnly (requestedSmsOnly acceptedAsSmsOnly : Bool) : Bool :=
   requestedSmsOnly || acceptedAsSmsOnly
-
-/-- With SMS in MME the accept carries a non-broadcast LAI and may activate ISR. -/
-@[req "REQ-24301-5.5.3.3.4.2-010"]
-def smsInMmeAccept (smsInMme : Bool) : Bool × Bool := (smsInMme, smsInMme)
 
 /-- A newly allocated TMSI is distinct from all assigned TMSI values. -/
 @[req "REQ-24301-5.5.3.3.4.2-011"]

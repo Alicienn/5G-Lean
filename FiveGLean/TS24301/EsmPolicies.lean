@@ -245,10 +245,6 @@ structure Revocation where
   released : Bool
   deriving DecidableEq, Repr
 
-/-- Revoking the pairing disables C2 communication and releases it. -/
-@[req "REQ-24301-6.3.13.3-002", req "REQ-24301-6.3.13.3-003"]
-def onRevoked (revoked : Bool) : Revocation := ⟨revoked, revoked⟩
-
 /-- A UAS UE may support no-transmit zones and passes the latest information down. -/
 @[req "REQ-24301-6.3.13.5-001", req "REQ-24301-6.3.13.5-002"]
 def ntzToLower (supports : Bool) (latest : Option Nat) : Option Nat :=

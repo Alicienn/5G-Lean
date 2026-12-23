@@ -5,6 +5,7 @@ import FiveGLean.TS29518.DataMbs
 import FiveGLean.TS29518.DataAiot
 import FiveGLean.TS29518.DataComm
 import FiveGLean.TS29518.DataCommValues
+import FiveGLean.TS29518.DataLoc
 
 /-! # Tests of the clause 6 data type rules -/
 
@@ -39,6 +40,14 @@ open FiveGLean.TS29518.Data.CommValues
 #guard (aggregate [("ran1", some [1, 2]), ("ran2", none)]).areas == [1, 2]
 #guard (aggregate [("ran1", some [1, 2]), ("ran2", none)]).bcEmptyAreaList == ["ran2"]
 #guard triggers.length == 11
+-- `additionalSuppGADShapes` needs `lcsSupportedGADShapes`, and is due with a second shape.
+#guard !Loc.T4_RequestPosInfo_additionalSuppGADShapes_0.ok
+  { values := [("additionalSuppGADShapes", "ELLIPSOID")] }
+#guard !Loc.T4_RequestPosInfo_additionalSuppGADShapes_1.ok
+  { atoms := ["multipleGadShapesSupported"] }
+-- The MM contexts are due unless case b) of the context transfer applies.
+#guard !Comm.T1_UeContext_mmContextList_0.ok { atoms := ["mmContextsAvailable"] }
+#guard Comm.T1_UeContext_mmContextList_0.ok { atoms := ["mmContextsAvailable", "caseB"] }
 #guard contentType .n2Information == "application/vnd.3gpp.ngap"
 
 end FiveGLean.TS29518.Data.Tests

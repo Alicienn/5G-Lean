@@ -9,6 +9,7 @@ on:
       - 'FiveGLeanHeavy.lean'
       - 'FiveGLean/E2E/**'
       - '.github/workflows/heavy.yml'
+      - 'Audit.lean'
   push:
     branches: [main]
     paths:
@@ -34,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check requirement links (at most 4 ids per @[req])
+        run: python3 -I tools/check_req_links.py FiveGLeanHeavy
       - name: Restore the Lean build of main
         uses: actions/cache/restore@v4
         with:
@@ -50,5 +53,7 @@ jobs:
       - name: Build the heavy proofs
         uses: leanprover/lean-action@v1
         with:
-          build-args: --wfail FiveGLeanHeavy
+          build-args: --wfail FiveGLeanHeavy audit
           use-github-cache: false
+      - name: Audit (no sorry, standard axioms only)
+        run: lake exe audit build/links-heavy.json FiveGLeanHeavy

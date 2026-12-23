@@ -9,8 +9,9 @@ counting, interest indication
 
 Which modification period the UE acquires control information in, the steps of
 the radio bearer establishment and release, the counting response and when the
-interest indication is sent. The bearer list and the frequencies of interest are
-in `FiveGLean/TS36331/Mbms.lean`.
+interest indication is sent, with state machines for the bearers and for the
+indication. The bearer list and the frequencies of interest are in
+`FiveGLean/TS36331/Mbms.lean`.
 -/
 
 namespace FiveGLean.TS36331.Procs.MbmsControl
@@ -123,6 +124,66 @@ def establishMrb (lcid tmgi session : Nat) : List BearerStep :=
 def releaseMrb (tmgi session : Nat) : List BearerStep :=
   [.releaseRlcMacAndPhysical, .indicateUpperLayers tmgi session]
 
+/-! ### The bearers as a state machine -/
+
+open FiveGLean.TS36331.Mbms (Mrb establish release)
+
+/-- The bearers of one session. -/
+def ofSession (b c : Mrb) : Bool := c.tmgi == b.tmgi && c.session == b.session
+
+/-- One trigger for the session of `b`: establish its bearer if absent, or
+release it if present. The flag says whether upper layers are told of an
+establishment (`true`) or a release (`false`). -/
+def bearerStep (v : List Mrb) (t : BearerTrigger) (b : Mrb) : List Mrb × Option Bool :=
+  if establishes t then
+    if v.any (ofSession b) then (v, none) else ((establish v b).1, some true)
+  else if v.any (ofSession b) then (release v b.tmgi b.session, some false)
+  else (v, none)
+
+/-- No two established bearers belong to the same session. -/
+def OnePerSession (v : List Mrb) : Prop :=
+  v.Pairwise fun a c => ofSession a c = false
+
+theorem bearerStep_one_per_session (v : List Mrb) (t : BearerTrigger) (b : Mrb)
+    (h : OnePerSession v) : OnePerSession (bearerStep v t b).1 := by
+  unfold bearerStep
+  by_cases he : establishes t = true
+  · by_cases ha : v.any (ofSession b) = true
+    · simpa [he, ha] using h
+    · simp only [he, ha, establish, ite_true, Bool.false_eq_true, ite_false]
+      refine List.pairwise_append.mpr ⟨h, List.pairwise_singleton _ _, fun a hm c hc => ?_⟩
+      rw [List.mem_singleton] at hc
+      rw [hc]
+      have hn : ofSession b a = false := by
+        simpa using fun hx => ha (List.any_eq_true.mpr ⟨a, hm, hx⟩)
+      simp only [ofSession, Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hn ⊢
+      exact hn.imp Ne.symm Ne.symm
+  · by_cases ha : v.any (ofSession b) = true
+    · simp only [he, ha, release, Bool.false_eq_true, ite_false, ite_true]
+      exact List.Pairwise.filter _ h
+    · simpa [he, ha] using h
+
+/-- After a release trigger no bearer of the session remains. -/
+theorem bearerStep_releases (v : List Mrb) (t : BearerTrigger) (b : Mrb)
+    (h : establishes t = false) : (bearerStep v t b).1.any (ofSession b) = false := by
+  unfold bearerStep
+  by_cases ha : v.any (ofSession b) = true
+  · simp only [h, ha, release, Bool.false_eq_true, ite_false, ite_true]
+    rw [List.any_eq_false]
+    intro c hc
+    have := (List.mem_filter.mp hc).2
+    unfold ofSession
+    revert this
+    cases c.tmgi == b.tmgi && c.session == b.session <;> simp
+  · simp [h, ha]
+
+/-- Upper layers are told nothing exactly when nothing changed. -/
+theorem bearerStep_silent (v : List Mrb) (t : BearerTrigger) (b : Mrb)
+    (h : (bearerStep v t b).2 = none) : (bearerStep v t b).1 = v := by
+  unfold bearerStep at h ⊢
+  by_cases he : establishes t = true <;> by_cases ha : v.any (ofSession b) = true <;>
+    simp [he, ha] at h ⊢
+
 /-! ## Counting (5.8.4) -/
 
 /-- `MBMSCountingResponse`: the area index when several areas exist, and the
@@ -170,9 +231,12 @@ structure Sent where
   frequencies : List Nat
   prioritised : Bool
   services : List Nat
-  /-- The PCell stopped broadcasting SIB15 and the ROM indication, or SIB20,
-  since it was sent. -/
-  pcellLost : Bool := false
+  /-- Since it was sent, the UE was connected to a PCell broadcasting neither
+  SIB15 nor the ROM indication. -/
+  lostSib15 : Bool := false
+  /-- Since it was sent, the UE was connected to a PCell not broadcasting
+  SIB20. -/
+  lostSib20 : Bool := false
   deriving Repr, DecidableEq
 
 /-- What the PCell broadcasts. -/
@@ -182,10 +246,12 @@ structure PCell where
   sib20 : Bool := false
   deriving Repr, DecidableEq
 
-/-- The UE needs a valid SIB15 when the PCell broadcasts it or the ROM
-indication. -/
-@[req "REQ-36331-5.8.5.2-002" "REQ-36331-5.8.5.2-003"]
-def needsSib15 (p : PCell) : Bool := p.sib15 || p.romIndication
+/-- The PCell lets the UE indicate its interest. -/
+def PCell.allowsIndication (p : PCell) : Bool := p.sib15 || p.romIndication
+
+/-- On initiation the UE ensures a valid SIB15, when the PCell has one. -/
+@[req "REQ-36331-5.8.5.2-003"]
+def needsSib15 (p : PCell) : Bool := p.sib15
 
 /-- Whether an indication is due because of the frequencies of interest. -/
 @[req "REQ-36331-5.8.5.2-004" "REQ-36331-5.8.5.2-005"]
@@ -194,19 +260,83 @@ def frequencyIndicationDue (last : Option Sent) (frequencies : List Nat) (priori
   match last with
   | none => !frequencies.isEmpty
   | some s =>
-    if s.pcellLost then !frequencies.isEmpty
+    if s.lostSib15 then !frequencies.isEmpty
     else s.frequencies != frequencies || s.prioritised != prioritised
 
-/-- Whether one is due because of the services of interest (SC-PTM). -/
+/-- Whether one is due because of the services of interest (SC-PTM): only after
+an earlier indication, and on a PCell with SIB20. -/
 @[req "REQ-36331-5.8.5.2-006"]
 def serviceIndicationDue (last : Option Sent) (p : PCell) (services : List Nat) : Bool :=
   p.sib20 && (match last with
-    | none => !services.isEmpty
-    | some s => s.pcellLost || s.services != services)
+    | none => false
+    | some s => s.lostSib20 || s.services != services)
 
 theorem unchanged_interest_is_not_repeated (f : List Nat) (b : Bool) (s : List Nat) :
-    frequencyIndicationDue (some ⟨f, b, s, false⟩) f b = false := by
+    frequencyIndicationDue (some ⟨f, b, s, false, false⟩) f b = false := by
   simp [frequencyIndicationDue]
+
+/-! ### The interest indication as a state machine -/
+
+/-- The PCell and the last indication of a UE in RRC_CONNECTED. -/
+structure Interest where
+  pcell : PCell := {}
+  sent : Option Sent := none
+  deriving Repr, DecidableEq
+
+/-- Moving to another PCell, or a change of what it broadcasts. -/
+def Interest.onPCell (i : Interest) (p : PCell) : Interest :=
+  { pcell := p
+    sent := i.sent.map fun s =>
+      { s with
+        lostSib15 := s.lostSib15 || !p.allowsIndication
+        lostSib20 := s.lostSib20 || !p.sib20 } }
+
+/-- The message for the current interest: the services only with SIB20 and a
+frequency of interest. -/
+def Interest.message (i : Interest) (frequencies : List Nat) (prioritised : Bool)
+    (services : List Nat) : Sent :=
+  ⟨frequencies, prioritised,
+    if i.pcell.sib20 && !frequencies.isEmpty then services else [], false, false⟩
+
+/-- The procedure on initiation: send and remember the message when one of the
+conditions holds. -/
+@[req "REQ-36331-5.8.5.2-002"]
+def Interest.evaluate (i : Interest) (frequencies : List Nat) (prioritised : Bool)
+    (services : List Nat) : Interest × Option Sent :=
+  let m := i.message frequencies prioritised services
+  if i.pcell.allowsIndication &&
+      (frequencyIndicationDue i.sent frequencies prioritised ||
+        serviceIndicationDue i.sent i.pcell m.services) then
+    ({ i with sent := some m }, some m)
+  else (i, none)
+
+/-- A PCell without SIB15 and ROM indication gets no indication. -/
+theorem no_indication_without_broadcast (i : Interest) (f : List Nat) (b : Bool)
+    (s : List Nat) (h : i.pcell.allowsIndication = false) : (i.evaluate f b s).2 = none := by
+  simp [Interest.evaluate, h]
+
+/-- The first indication since entering RRC_CONNECTED always names a
+frequency. -/
+theorem first_indication_has_frequency (p : PCell) (f : List Nat) (b : Bool) (s : List Nat)
+    (m : Sent) (h : (Interest.evaluate ⟨p, none⟩ f b s).2 = some m) : f ≠ [] := by
+  intro he
+  subst he
+  simp [Interest.evaluate, frequencyIndicationDue, serviceIndicationDue] at h
+
+/-- Evaluating again with the same interest sends nothing. -/
+theorem indication_not_repeated (i : Interest) (f : List Nat) (b : Bool) (s : List Nat) :
+    ((i.evaluate f b s).1.evaluate f b s).2 = none := by
+  by_cases h : (i.pcell.allowsIndication &&
+      (frequencyIndicationDue i.sent f b ||
+        serviceIndicationDue i.sent i.pcell (i.message f b s).services)) = true
+  · have h1 : (i.evaluate f b s).1 = { i with sent := some (i.message f b s) } := by
+      simp only [Interest.evaluate, h, ite_true]
+    rw [h1]
+    simp [Interest.evaluate, Interest.message, frequencyIndicationDue, serviceIndicationDue]
+  · have h1 : (i.evaluate f b s).1 = i := by
+      simp only [Interest.evaluate, h, Bool.false_eq_true, ite_false]
+    rw [h1]
+    simp only [Interest.evaluate, h, Bool.false_eq_true, ite_false]
 
 /-- A frequency is of interest when a session that is wanted is ongoing or about
 to start and is announced on it or received in receive only mode, and the UE

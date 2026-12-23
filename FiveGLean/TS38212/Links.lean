@@ -88,7 +88,7 @@ attribute [req "REQ-38212-5.3.1.1-009" "REQ-38212-5.3.1.1-010" "REQ-38212-5.3.1.
 theorem polarInterleave_off (c : Bits) : polarInterleave false c = c := by
   simp [polarInterleave]
 
-attribute [req "REQ-38212-5.3.1.2-003" "REQ-38212-5.3.1.2-005"] polarSeqN
+attribute [req "REQ-38212-5.3.1.2-003"] polarSeqN
 attribute [req "REQ-38212-5.3.1.2-009" "REQ-38212-5.3.1.2-010" "REQ-38212-5.3.1.2-011"] polarQPC
 attribute [req "REQ-38212-5.3.1.2-006" "REQ-38212-5.3.1.2-041"] polarTransform
 attribute [req "REQ-38212-5.3.1.2-012" "REQ-38212-5.3.1.2-017" "REQ-38212-5.3.1.2-020"
@@ -98,8 +98,7 @@ attribute [req "REQ-38212-5.3.1.2-040"] polarEncode
 attribute [req "REQ-38212-5.4.1.1-005" "REQ-38212-5.4.1.1-006"] subBlockJ
 attribute [req "REQ-38212-5.4.1.1-004" "REQ-38212-5.4.1.1-007" "REQ-38212-5.4.1.1-009"]
   subBlockInterleave
-attribute [req "REQ-38212-5.4.1.1-048" "REQ-38212-5.4.1.1-067" "REQ-38212-5.4.1.1-068"
-  "REQ-38212-5.4.1.1-069"] polarQI
+attribute [req "REQ-38212-5.4.1.1-048" "REQ-38212-5.4.1.1-067" "REQ-38212-5.4.1.1-068"] polarQI
 
 /-- Clause 5.4.1.2, repetition (`E ≥ N`). -/
 @[req "REQ-38212-5.4.1.2-003" "REQ-38212-5.4.1.2-004" "REQ-38212-5.4.1.2-005"]
@@ -137,9 +136,9 @@ attribute [req "REQ-38212-5.4.1-001"] polarRateMatch
 attribute [req "REQ-38212-5.3.2-005" "REQ-38212-5.3.2-006" "REQ-38212-5.3.2-007"
   "REQ-38212-5.3.2-010"] ldpcEncode
 attribute [req "REQ-38212-5.3.2-013" "REQ-38212-5.3.2-016" "REQ-38212-5.3.2-017"] ldpcSolve
-attribute [req "REQ-38212-5.3.2-020" "REQ-38212-5.3.2-021" "REQ-38212-5.3.2-024"
-  "REQ-38212-5.3.2-025"] bgEntries
-attribute [req "REQ-38212-5.3.2-023"] rotBlock
+attribute [req "REQ-38212-5.3.2-020" "REQ-38212-5.3.2-025"] bgEntries
+attribute [req "REQ-38212-5.3.2-023" "REQ-38212-5.3.2-024"] rotBlock
+attribute [req "REQ-38212-5.3.2-021"] ldpcChecks
 attribute [req "REQ-38212-5.3.2-004"] liftingSetIndex
 
 /-! ## 5.3.3 and 5.4.3 Small block lengths -/
@@ -173,7 +172,7 @@ theorem ldpcK0_bg2 (Zc Ncb : Nat) :
 
 attribute [req "REQ-38212-5.4.2.2-002" "REQ-38212-5.4.2.2-003" "REQ-38212-5.4.2.2-004"]
   ldpcBitInterleave
-attribute [req "REQ-38212-5.5-003" "REQ-38212-5.5-005" "REQ-38212-5.5-006" "REQ-38212-5.5-007"]
+attribute [req "REQ-38212-5.5-003"]
   concatBlocks
 
 /-! ## 6.2 and 7.2 Transport channels -/
@@ -182,8 +181,7 @@ attribute [req "REQ-38212-6.2.1-001" "REQ-38212-6.2.1-002" "REQ-38212-6.2.1-005"
   "REQ-38212-7.2.1-005"] tbCrcAttach
 attribute [req "REQ-38212-6.2.2-001" "REQ-38212-6.2.2-003" "REQ-38212-7.2.2-001"
   "REQ-38212-7.2.2-003"] selectBaseGraph
-attribute [req "REQ-38212-6.2.3-002" "REQ-38212-6.2.4-001" "REQ-38212-6.2.5-002"
-  "REQ-38212-6.2.6-002"] schEncode
+attribute [req "REQ-38212-6.2.3-002" "REQ-38212-6.2.4-001" "REQ-38212-6.2.6-002"] schEncode
 attribute [req "REQ-38212-7.2.3-002" "REQ-38212-7.2.4-001" "REQ-38212-7.2.5-002"
   "REQ-38212-7.2.6-002"] dlSchEncode
 
@@ -214,33 +212,20 @@ attribute [req "REQ-38212-6.3.1.4-007" "REQ-38212-6.3.1.4-010" "REQ-38212-6.3.1.
   "REQ-38212-6.3.1.4-014"] eTot
 
 /-- Table 6.3.1.4.1-1, UCI of a single part: `E_UCI = E_tot`. -/
-@[req "REQ-38212-6.3.1.4.1-008" "REQ-38212-6.3.1.4.1-011" "REQ-38212-6.3.1.4.1-015"
-  "REQ-38212-6.3.1.4.1-019"]
 theorem eUciSingle_eq (Etot : Nat) : eUciSingle Etot = Etot := rfl
 
 /-- Table 6.3.1.4.1-1, two parts: the two lengths share `E_tot`. -/
-@[req "REQ-38212-6.3.1.4.1-029" "REQ-38212-6.3.1.4.1-035" "REQ-38212-6.3.1.4.1-041"]
 theorem eUciPart1_add_part2 (Etot Qm rNum rDen O A : Nat) :
     eUciPart1 Etot Qm rNum rDen O A + eUciPart2 Etot Qm rNum rDen O A = Etot := by
   unfold eUciPart2 eUciPart1 ePart1Raw
   omega
 
-attribute [req "REQ-38212-6.3.1.4.1-027" "REQ-38212-6.3.1.4.1-033" "REQ-38212-6.3.1.4.1-047"
-  "REQ-38212-6.3.1.4.1-049"] eUciPart1
-attribute [req "REQ-38212-6.3.1.4.3-001" "REQ-38212-6.3.1.4.3-022"] eUciPrio1
-attribute [req "REQ-38212-6.3.1.6-026" "REQ-38212-6.3.1.6-028" "REQ-38212-6.3.1.6-031"
-  "REQ-38212-6.3.1.6-032"] pucchMuxF34
+attribute [req "REQ-38212-6.3.1.4.1-027" "REQ-38212-6.3.1.4.1-033"] eUciPart1
+attribute [req "REQ-38212-6.3.1.6-028" "REQ-38212-6.3.1.6-031" "REQ-38212-6.3.1.6-032"] pucchMuxF34
 
 /-! ## 6.3.2 Uplink control information on PUSCH -/
 
-attribute [req "REQ-38212-6.3.2.4.1.1-004" "REQ-38212-6.3.2.4.1.1-007"
-  "REQ-38212-6.3.2.4.1.1-011" "REQ-38212-6.3.2.4.1.1-017"] qAck
-attribute [req "REQ-38212-6.3.2.4.1.2-004" "REQ-38212-6.3.2.4.1.2-007"
-  "REQ-38212-6.3.2.4.1.2-011"] qCsi1
-attribute [req "REQ-38212-6.3.2.4.1.3-004" "REQ-38212-6.3.2.4.1.3-007"
-  "REQ-38212-6.3.2.4.1.3-016"] qCsi2
-attribute [req "REQ-38212-6.3.2.4.1.2-041" "REQ-38212-6.3.2.4.1.2-042"
-  "REQ-38212-6.3.2.4.1.2-056" "REQ-38212-6.3.2.4.1.2-057"] qCsi1NoUlsch
+attribute [req "REQ-38212-6.3.2.4.1.2-041" "REQ-38212-6.3.2.4.1.2-042"] qCsi1NoUlsch
 attribute [req "REQ-38212-6.3.2.4.1.1-005" "REQ-38212-6.3.2.4.1.2-005"
   "REQ-38212-6.3.2.4.1.3-005"] puschUciCrcLen
 attribute [req "REQ-38212-6.3.2.4.1.1-057" "REQ-38212-6.3.2.4.1.2-063"

@@ -148,7 +148,7 @@ def indications (r : UeRole) (k : Kind) : List Indication :=
 
 /-- A successful RRC connection (S1) or available tunnelling resources (S101) establish the NAS
 signalling connection. -/
-@[req "REQ-24301-5.3.1.1-014", req "REQ-24301-5.3.1.1-015"]
+@[req "REQ-24301-5.3.1.1-014"]
 def onEstablished (_s101 : Bool) : Mode × Bool := (.connected, true)
 
 /-! ## 5.3.1.2 Release and timer T3440 -/

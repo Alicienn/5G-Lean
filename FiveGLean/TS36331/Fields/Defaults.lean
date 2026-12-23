@@ -164,11 +164,11 @@ def inRange (start : Nat) (range : Option Nat) (p : Nat) : Bool :=
   decide (start ≤ p ∧ p < start + rangeSize range)
 
 /-- `PhysCellIdRange`: an absent `range` is one value. -/
-@[req "REQ-36331-6.3.4-021"]
+@[req "REQ-36331-6.3.4-020" "REQ-36331-6.3.4-021"]
 def pciInRange := inRange
 
 /-- `PhysCellIdRangeNR`. -/
-@[req "REQ-36331-6.3.4-023"]
+@[req "REQ-36331-6.3.4-022" "REQ-36331-6.3.4-023"]
 def nrPciInRange := inRange
 
 /-- `PhysCellIdRangeUTRA-FDDList`, over primary scrambling codes. -/

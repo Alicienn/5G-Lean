@@ -204,14 +204,11 @@ def chunks(rows):
     return out
 
 
-def emit_table(out, name, doc, title_ids, head_ids, params, layers, data, reserved):
-    """data: list of (row, ids). `head_ids` are the column headings, attached to the first
-    rows when those have no requirement of their own (a table that CI renders as HTML)."""
+def emit_table(out, name, doc, title_ids, params, layers, data, reserved):
+    """data: list of (row, ids). Column headings are not linked."""
     type_, ml, enh, tp = params
     parts = []
     for k, (rows, ids) in enumerate(chunks(data)):
-        if k == 0 and not ids:
-            ids = head_ids
         part = f"{name}_{k}"
         parts.append(part)
         # A row with more ids than a declaration may carry keeps its first ones.
@@ -300,8 +297,10 @@ def uplink():
         name = lean_name("ulAp", ident, seen)
         names.append(name)
         doc = f"Table {ident} (rank {rank})"
-        title_ids = [i for n in at for i in line_ids(ids, n)]
-        emit_table(out, name, doc, title_ids, row_ids(ids, rows[0]), (type_, ml, enh, tp), (rank, rank), data, reserved)
+        # A caption is linked only when the table carries every condition that it states.
+        unmodelled = "multipanel" in title or "BPSK" in title
+        title_ids = [] if unmodelled else [i for n in at for i in line_ids(ids, n)]
+        emit_table(out, name, doc, title_ids, (type_, ml, enh, tp), (rank, rank), data, reserved)
     out.append("/-- All uplink antenna port tables, in the order of clause 7.3.1.1.2. -/\n"
                "def ulApTables : List ApTable :=\n  [" + ",\n   ".join(names) + "]\n")
     out.append("end FiveGLean.TS38212\n")
@@ -345,8 +344,7 @@ def downlink():
             names.append(name)
             doc = f"Table {ident}, {'one codeword' if side == 0 else 'two codewords'}"
             layers = (1, 4) if side == 0 else (5, 8)
-            emit_table(out, name, doc, title_ids if side == 0 else [],
-                       cell_ids(ids, head[lo:hi] and rows[k][lo:hi]), (type_, ml, enh, False),
+            emit_table(out, name, doc, title_ids if side == 0 else [], (type_, ml, enh, False),
                        layers, data, reserved)
     out.append("/-- All downlink antenna port tables of clause 7.3.1.2.2. -/\n"
                "def dlApTables : List ApTable :=\n  [" + ",\n   ".join(names) + "]\n")
