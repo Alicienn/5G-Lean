@@ -7,6 +7,7 @@ import InteropHarness.Endpoints
 import InteropHarness.Lifecycle
 import InteropHarness.PduSessions
 import InteropHarness.Network
+import InteropHarness.Handover
 import FiveGLean.Interop.Nas
 import FiveGLean.Interop.N3
 import FiveGLean.Interop.N4
@@ -67,6 +68,8 @@ structure Replay where
   nasPayloadsUp : List (List UInt8) := []
   /-- The NG-RAN node machines, one per UE. -/
   ran : Ran := []
+  /-- The handover across the NG-RAN nodes. -/
+  handover : Handover.State := {}
 
 def Replay.check (r : Replay) (rule : String) (packet : Nat) (ok : Bool) (detail : String := "") :
     Replay :=
@@ -95,7 +98,7 @@ def onNasMessage (r : Replay) (packet : Nat) (msg : NasPdu) : Replay :=
         | none => r
       else if t == 0x4C then
         -- 5G-S-TMSI: identity type, set and pointer (2), 5G-TMSI (4)
-        match Nas.impOctets b 1, r.sTmsi with
+        match Nas.impOctets b 2, r.sTmsi with
         | some v, some s => r.check "nas.s-tmsi" packet (v.drop 1 == s) (toHex v)
         | _, _ => r
       else if t == 0x56 then
@@ -196,6 +199,35 @@ def onSetupItem (r : Replay) (packet : Nat) (transfer : List UInt8) (request : B
     | some t => { r with ranDlTeids := t :: r.ranDlTeids }
     | none => r.check "n3.gnb-teid" packet false "no DL tunnel"
 
+/-- The lists of PDU sessions whose transfers, component 1 of each item, go from the SMF to the
+NG-RAN node: IE id and type of the transfer. -/
+def transfersDown : List (Nat × String) :=
+  [(59, "HandoverCommandTransfer"), (77, "PathSwitchRequestAcknowledgeTransfer"),
+   (79, "PDUSessionResourceReleaseCommandTransfer")]
+
+/-- The same from the NG-RAN node to the SMF. -/
+def transfersUp : List (Nat × String) :=
+  [(61, "HandoverRequiredTransfer"), (53, "HandoverRequestAcknowledgeTransfer"),
+   (76, "PathSwitchRequestTransfer"), (70, "PDUSessionResourceReleaseResponseTransfer")]
+
+/-- A transfer of one of these lists: decoded and encoded again, compared with what the SMF gave
+or kept to compare with what it receives. -/
+def onTransfer (r : Replay) (packet : Nat) (down : Bool) (name : String) (transfer : List UInt8) :
+    Replay :=
+  let (v, cs) := decodeTransfer packet name transfer
+  let r := r.add cs
+  if down then
+    if r.sbiN2.isEmpty then r
+    else r.check "sbi.n2-delivered" packet (r.sbiN2.contains transfer)
+      "not the NGAP container of the SMF"
+  else
+    let r := { r with ngapTransfersUp := transfer :: r.ngapTransfersUp }
+    -- these two name the downlink tunnel of the node that takes the UE
+    if name != "HandoverRequestAcknowledgeTransfer" && name != "PathSwitchRequestTransfer" then r
+    else match v.bind (field · 0) >>= tunnelOf with
+      | some t => { r with ranDlTeids := t :: r.ranDlTeids }
+      | none => r.check "n3.gnb-teid" packet false "no DL tunnel"
+
 def onNgap (r : Replay) (packet : Nat) (m : Ngap) : Replay :=
   let ie (id : Nat) := (m.msg.ies.find? (·.id == id)).map (·.val)
   -- NAS first: the messages of this PDU
@@ -238,12 +270,23 @@ def onNgap (r : Replay) (packet : Nat) (m : Ngap) : Replay :=
   let response := if m.name == "InitialContextSetupRequest" ||
       m.name == "PDUSessionResourceSetupRequest" then []
     else (listItems [75, 72]).filterMap (transferAt 1)
+  -- the setup list of a handover: identifier, S-NSSAI, transfer
+  let request := request ++ (listItems [73]).filterMap (transferAt 2)
   let r := request.foldl (fun r t => onSetupItem r packet t true) r
-  response.foldl (fun r t => onSetupItem r packet t false) r
+  let r := response.foldl (fun r t => onSetupItem r packet t false) r
+  let others (down : Bool) (table : List (Nat × String)) (r : Replay) : Replay :=
+    table.foldl (fun r (id, name) =>
+      ((listItems [id]).filterMap (transferAt 1)).foldl (fun r t =>
+        onTransfer r packet down name t) r) r
+  others false transfersUp (others true transfersDown r)
 
 /-! ## PFCP and GTP-U -/
 
 def onN4 (r : Replay) (packet : Nat) (m : N4.Message) : Replay :=
+  -- the UPF tunnels: allocated by the SMF, in the PDI of the request (50, 52), or by the UPF,
+  -- in the Created PDR of the response (TS 29.244 clause 5.5)
+  let r := if m.msgType == 50 || m.msgType == 52 then
+    { r with upfTeids := (m.under 2 21).filterMap N4.fTeidOf ++ r.upfTeids } else r
   if m.msgType == 50 then
     { r with n4UeIps := (m.under 2 93).filterMap N4.ueIpOf ++ r.n4UeIps }
   else if m.msgType == 51 then
@@ -350,9 +393,18 @@ def Replay.line (r : Replay) (line : String) : Replay :=
       match m with
       | some m =>
         let before := r.nas.opened.size
-        let (ran, cs) := ranStep r.ran packet m
+        -- the NG-RAN node of the association
+        let node := if src == "amf" then dst else src
+        let (ran, cs) := ranStep r.ran node packet m
         let r := { r with ngapSeen := r.ngapSeen.push (packet, m) }
-        ({ onNgap r packet m with ran := ran }.payloads packet before).add cs
+        let r := ({ onNgap r packet m with ran := ran }.payloads packet before).add cs
+        let kgnb := match r.nas.aka, r.freshness with
+          | some aka, some count =>
+            some (Kdf.kgnb aka.kamf (UInt32.ofNat count.toNat) .threeGpp)
+          | _, _ => none
+        let (handover, cs) :=
+          Handover.step r.handover node packet m.name m.msg (r.nas.aka.map (·.kamf)) kgnb
+        { r with handover := handover }.add cs
       | none => r
     else if proto == "pfcp" then
       let (m, cs) := N4.decode packet (hex data)
