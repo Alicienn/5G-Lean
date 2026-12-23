@@ -2060,12 +2060,11 @@ def recvAssocSetupRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
     (state, stored, { baseResp with cause := some e.toCause })
   | .ok =>
     let peerId := req.nodeId.getD ""
-    let peerRt := req.recoveryTimestamp.getD 0
     let peerPapfd := match req.upFeatures, req.cpFeatures with
       | some uf, _ => uf.base.papfd
       | none, some cf => cf.base.papfd
       | none, none => false
-    let state' := assocSetup state peerId [] peerRt peerPapfd
+    let state' := assocSetup state peerId [] peerPapfd
     let stored' : AssocStoredInfo :=
       { stored with
         clockDrift := if req.clockDrift.isEmpty then stored.clockDrift else req.clockDrift

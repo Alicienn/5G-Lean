@@ -30,7 +30,10 @@ private def nodeHdr : Header :=
 #guard sampleUp.acceptsMessage "smf1.example" nodeHdr == true
 
 private def sampleUpAssoc : PfcpNodeState :=
-  assocSetup sampleUp "smf1.example" ["10.0.0.1", "10.0.0.2"] 2000 true
+  (handleHeartbeatResponse
+    (assocSetup sampleUp "smf1.example" ["10.0.0.1", "10.0.0.2"] true) "smf1.example"
+    { header := { messageType := msgTypeHeartbeatResp, seid := none, sequence := 0 },
+      recoveryTimestamp := 2000 }).1
 
 #guard sampleUpAssoc.acceptsMessage "smf1.example" sessHdr == true
 #guard (heartbeatTargets sampleUpAssoc).length == 2
@@ -50,6 +53,9 @@ private def hbRespRestart : HeartbeatResponse :=
     recoveryTimestamp := 2500 }
 
 #guard (handleHeartbeatResponse sampleUpAssoc "smf1.example" hbRespSame).2 == false
+-- An older timestamp is discarded
+#guard (handleHeartbeatResponse sampleUpAssoc "smf1.example"
+  { hbRespSame with recoveryTimestamp := 1500 }).2 == false
 #guard (handleHeartbeatResponse sampleUpAssoc "smf1.example" hbRespRestart).2 == true
 #guard (assocLookup (handleHeartbeatResponse sampleUpAssoc "smf1.example" hbRespRestart).1.associations
   "smf1.example").map (·.peerRestarted) == some true

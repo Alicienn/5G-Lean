@@ -85,7 +85,7 @@ structure CandParams where
 
 /-- CCE index `L · {(Y + ⌊m · N_CCE / (L · M_max)⌋ + n_CI) mod ⌊N_CCE / L⌋} + i`
 of candidate `m`, `i = 0 … L−1`. -/
-@[req "REQ-38213-10.1-180" "REQ-38213-10.1-181" "REQ-38213-10.1-184"]
+@[req "REQ-38213-10.1-180" "REQ-38213-10.1-184"]
 def candidateCce (c : CandParams) (y m i : Nat) : Nat :=
   c.l * ((y + m * c.nCce / (c.l * c.mMax) + c.nCI) % (c.nCce / c.l)) + i
 

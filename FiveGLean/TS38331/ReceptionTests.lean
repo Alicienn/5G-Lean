@@ -23,7 +23,10 @@ def rc (s : State) : Reception.Ctx :=
     rbc := ⟨s.ue.security, false, false, false, false, false, .master⟩
     mrdc := ⟨.nr, false, false, true, false, false, false, false, false⟩ }
 
-def m := (machine cfg₀ rc).toMachine .canonical
+def env (s : State) : Env :=
+  { reception := rc s, cell := { base := { reception := rc s } }, answer := { ncc := 1 } }
+
+def m := (machine cfg₀ env).toMachine .canonical
 
 def run (is : List (TInput In)) := (m.run m.init is).1.st
 
@@ -61,6 +64,17 @@ def rejected : List (TInput In) :=
 
 #guard (run rejected).cfg.meas.measIds == [⟨3, 1, 2⟩]
 #guard (run rejected).ue.proc == .reestSelecting .reconfigurationFailure
+
+-- The initiation released the MCG SCells and reset the MAC; a selected cell then
+-- answers, and SRB1 is re-established by the UE machine.
+def recovered : List (TInput In) :=
+  rejected ++ [inp (.lower (.cellSelected true)),
+    inp (.dl ⟨.rrcReestablishment 1, false⟩ true)]
+
+#guard (run rejected).cfg.suspended.drbs == [0]
+#guard (run recovered).ue.proc == .none
+#guard (run recovered).cfg.suspended.drbs == [0]
+#guard (run recovered).cfg.meas.measIds == [⟨3, 1, 2⟩]
 
 -- Release: RRC_IDLE and no dedicated configuration left.
 def released : List (TInput In) := configured ++ [inp (.dl ⟨.rrcRelease none none, true⟩ true)]

@@ -889,8 +889,9 @@ structure Association where
   peer : NodeId
   /-- Peer PFCP entities associated with this node. -/
   peerEntities : List EntityAddr := []
-  /-- Last observed recovery timestamp of the peer. -/
-  recoveryTimestamp : RecoveryTimestamp
+  /-- Recovery Time Stamp of the peer, from its heartbeats; none until one is received. The one
+  of the association setup messages is ignored (TS 23.007 clause 19A). -/
+  recoveryTimestamp : Option RecoveryTimestamp := none
   /-- Peer PAPFD support negotiated during association setup or update. -/
   peerPapfd : Bool := false
   /-- True if a heartbeat response indicated the peer restarted. -/
@@ -993,29 +994,34 @@ def handleHeartbeatRequest (s : PfcpNodeState) (req : HeartbeatRequest) :
     { messageType := msgTypeHeartbeatResp, seid := none, sequence := req.header.sequence }
   (s, { header := hdr, recoveryTimestamp := s.recoveryTimestamp })
 
-/-- Handle an incoming Heartbeat Response from `peer`. If the peer is
-associated and its recovery timestamp differs from the stored value, record
-the new timestamp and flag `peerRestarted := true`. -/
+/-- Handle an incoming Heartbeat Response from `peer` (TS 23.007 clause 19A). The first Recovery
+Time Stamp is stored; a larger one means the peer restarted (`peerRestarted := true`); a smaller
+one is an older message overtaken by a newer one and is discarded. -/
 def handleHeartbeatResponse (s : PfcpNodeState) (peer : NodeId)
     (resp : HeartbeatResponse) : PfcpNodeState × Bool :=
   match assocLookup s.associations peer with
   | none => (s, false)
   | some assoc =>
-    if resp.recoveryTimestamp != assoc.recoveryTimestamp then
-      let updated := { assoc with
-        recoveryTimestamp := resp.recoveryTimestamp,
-        peerRestarted := true }
-      ({ s with associations := assocSet s.associations peer updated }, true)
-    else
-      (s, false)
+    match assoc.recoveryTimestamp with
+    | none =>
+      let updated := { assoc with recoveryTimestamp := some resp.recoveryTimestamp }
+      ({ s with associations := assocSet s.associations peer updated }, false)
+    | some old =>
+      if old < resp.recoveryTimestamp then
+        let updated := { assoc with
+          recoveryTimestamp := some resp.recoveryTimestamp,
+          peerRestarted := true }
+        ({ s with associations := assocSet s.associations peer updated }, true)
+      else
+        (s, false)
 
 /-- Establish a PFCP association with `peer`. -/
 def assocSetup (s : PfcpNodeState) (peer : NodeId) (peerEntities : List EntityAddr)
-    (peerRecovery : RecoveryTimestamp) (peerPapfd : Bool := false) : PfcpNodeState :=
+    (peerPapfd : Bool := false) : PfcpNodeState :=
   let a : Association := {
     peer := peer,
     peerEntities := peerEntities,
-    recoveryTimestamp := peerRecovery,
+    recoveryTimestamp := (assocLookup s.associations peer).bind (·.recoveryTimestamp),
     peerPapfd := peerPapfd,
     peerRestarted := false
   }
@@ -1145,8 +1151,8 @@ theorem no_session_msg_without_assoc (s : PfcpNodeState) (peer : NodeId) (h : He
 
 /-- After `assocSetup`, the peer is associated. -/
 theorem assocSetup_establishes (s : PfcpNodeState) (peer : NodeId)
-    (ents : List EntityAddr) (rt : RecoveryTimestamp) (papfd : Bool) :
-    (assocSetup s peer ents rt papfd).isAssociated peer = true := by
+    (ents : List EntityAddr) (papfd : Bool) :
+    (assocSetup s peer ents papfd).isAssociated peer = true := by
   simp [assocSetup, PfcpNodeState.isAssociated, assocLookup_set_self]
 
 /-- After `assocRelease`, a peer with no duplicate table entries is no longer associated. -/
@@ -1176,23 +1182,34 @@ theorem heartbeat_always_replies (s : PfcpNodeState) (req : HeartbeatRequest) :
     resp.recoveryTimestamp = s.recoveryTimestamp := by
   simp [handleHeartbeatRequest]
 
-/-- Changing a peer's stored recovery timestamp via Heartbeat Response implies
-the peer restarted (and flags `peerRestarted = true`). -/
+/-- A change of a stored Recovery Time Stamp by a Heartbeat Response means that it grew and that
+the peer is flagged as restarted. -/
 theorem recovery_timestamp_change_implies_restart (s : PfcpNodeState) (peer : NodeId)
-    (resp : HeartbeatResponse) (oldAssoc newAssoc : Association)
+    (resp : HeartbeatResponse) (oldAssoc newAssoc : Association) (old : RecoveryTimestamp)
     (hold : assocLookup s.associations peer = some oldAssoc)
+    (hrt : oldAssoc.recoveryTimestamp = some old)
     (hnew : assocLookup (handleHeartbeatResponse s peer resp).1.associations peer = some newAssoc)
     (hchg : newAssoc.recoveryTimestamp ≠ oldAssoc.recoveryTimestamp) :
-    newAssoc.peerRestarted = true ∧ (handleHeartbeatResponse s peer resp).2 = true := by
+    old < resp.recoveryTimestamp ∧ newAssoc.peerRestarted = true ∧
+      (handleHeartbeatResponse s peer resp).2 = true := by
   unfold handleHeartbeatResponse at hnew ⊢
-  rw [hold] at hnew ⊢
-  by_cases hne : (resp.recoveryTimestamp != oldAssoc.recoveryTimestamp) = true
-  · simp only [hne, ↓reduceIte, assocLookup_set_self, Option.some.injEq] at hnew ⊢
+  simp only [hold, hrt] at hnew ⊢
+  by_cases hlt : old < resp.recoveryTimestamp
+  · simp only [hlt, ↓reduceIte, assocLookup_set_self, Option.some.injEq] at hnew ⊢
     subst hnew
-    exact ⟨rfl, trivial⟩
-  · simp only [hne, Bool.false_eq_true, ↓reduceIte, hold, Option.some.injEq] at hnew
+    exact ⟨trivial, rfl, trivial⟩
+  · simp only [hlt, ↓reduceIte, hold, Option.some.injEq] at hnew
     subst hnew
     exact absurd rfl hchg
+
+/-- A Recovery Time Stamp smaller than the stored one is discarded (TS 23.007 clause 19A). -/
+theorem older_recovery_timestamp_discarded (s : PfcpNodeState) (peer : NodeId)
+    (resp : HeartbeatResponse) (assoc : Association) (old : RecoveryTimestamp)
+    (hold : assocLookup s.associations peer = some assoc)
+    (hrt : assoc.recoveryTimestamp = some old) (hlt : resp.recoveryTimestamp < old) :
+    handleHeartbeatResponse s peer resp = (s, false) := by
+  have h : ¬ old < resp.recoveryTimestamp := Nat.lt_asymm hlt
+  simp [handleHeartbeatResponse, hold, hrt, h]
 
 /-- `publishLci` increments the LCSN iff the LCI payload changed (when already initialized). -/
 @[req "REQ-29244-6.2.3.3.1-003" "REQ-29244-6.2.3.3.2.1-003" "REQ-29244-6.2.3.3.2.1-004"]

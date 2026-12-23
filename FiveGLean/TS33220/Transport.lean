@@ -37,17 +37,33 @@ theorem zn_interoperator_tls (h : Bool) (m : ZnSecurity) (hm : znAllowed false h
 /-- A DNS name as labels. -/
 abbrev DnsName := List String
 
-/-- RFC 2818 clause 3.1: a `*` label matches exactly one label. -/
+/-- RFC 2818 clause 3.1: a `*` matches any single label or label fragment. -/
+def labelMatch : List Char → List Char → Bool
+  | [], s => s.isEmpty
+  | '*' :: p, s => (List.range (s.length + 1)).any fun k => labelMatch p (s.drop k)
+  | c :: p, d :: s => c == d && labelMatch p s
+  | _ :: _, [] => false
+
+theorem labelMatch_self : ∀ s : List Char, labelMatch s s = true
+  | [] => rfl
+  | c :: s => by
+    by_cases h : c = '*'
+    · subst h
+      simp only [labelMatch, List.any_eq_true, List.mem_range]
+      exact ⟨1, by simp, by simpa using labelMatch_self s⟩
+    · simp [labelMatch, labelMatch_self s]
+
+/-- The certificate name matches the server name label by label. -/
 @[req "REQ-33220-E-005" "REQ-33220-I.6.2-002"]
 def dnsMatch : DnsName → DnsName → Bool
   | [], [] => true
-  | p :: ps, n :: ns => (p == "*" || p == n) && dnsMatch ps ns
+  | p :: ps, n :: ns => labelMatch p.toList n.toList && dnsMatch ps ns
   | _, _ => false
 
 theorem dnsMatch_self (n : DnsName) : dnsMatch n n = true := by
   induction n with
   | nil => rfl
-  | cons a n ih => simp [dnsMatch, ih]
+  | cons a n ih => simp [dnsMatch, labelMatch_self, ih]
 
 theorem dnsMatch_length (p n : DnsName) (h : dnsMatch p n = true) : p.length = n.length := by
   induction p generalizing n with
@@ -327,5 +343,12 @@ theorem hssServes_authorised (a : List Nat) (c : Nat) (d : Option Guss) (g : Gus
   split at h
   · simpa using ‹a.contains c = true›
   · simp at h
+
+/-- The fragment example of RFC 2818 clause 3.1. -/
+theorem dnsMatch_fragment :
+    dnsMatch ["f*", "com"] ["foo", "com"] = true ∧ dnsMatch ["f*", "com"] ["bar", "com"] = false ∧
+      dnsMatch ["*", "a", "com"] ["bar", "foo", "a", "com"] = false := by
+  simp [dnsMatch, labelMatch]
+  exact ⟨2, by omega, by omega⟩
 
 end FiveGLean.TS33220

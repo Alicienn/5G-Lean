@@ -16,20 +16,17 @@ namespace FiveGLean.TS38212.Csi
 open FiveGLean.TS38214.Csi
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-023"]
+@[req "REQ-38212-6.3.2.1.2-023" "REQ-38212-6.3.2.1.2-024" "REQ-38212-6.3.2.1.2-025" "REQ-38212-6.3.2.1.2-026"]
 theorem t1_x1_r1off_0 (p : Panel) (L : Nat) :
-    (r15X1 p L 1)[0]? = some (ceilLog2 (p.o1 * p.o2)) := by
-  rfl
-
-/-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-024" "REQ-38212-6.3.2.1.2-025" "REQ-38212-6.3.2.1.2-026" "REQ-38212-6.3.2.1.2-027"]
-theorem t1_x1_r1off_1 (p : Panel) (L : Nat) :
-    (r15X1 p L 1)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r15X1 p L 1)[0]? = some (ceilLog2 (p.o1 * p.o2)) ∧
+      (r15X1 p L 1)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude off, X1. -/
 @[req "REQ-38212-6.3.2.1.2-028" "REQ-38212-6.3.2.1.2-029" "REQ-38212-6.3.2.1.2-030" "REQ-38212-6.3.2.1.2-031"]
-theorem t1_x1_r1off_2 (p : Panel) (L : Nat) :
+theorem t1_x1_r1off_1 (p : Panel) (L : Nat) :
     (r15X1 p L 1)[2]? = some (ceilLog2 (2 * L)) ∧
       (r15X1 p L 1)[3]? = some (3 * (2 * L - 1)) ∧
       (r15X1 p L 1)[4]? = some (0) ∧
@@ -59,20 +56,17 @@ theorem t1_x2_r1off_1 (nPsk K2 M1 M2 : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-038"]
+@[req "REQ-38212-6.3.2.1.2-038" "REQ-38212-6.3.2.1.2-039" "REQ-38212-6.3.2.1.2-040" "REQ-38212-6.3.2.1.2-041"]
 theorem t1_x1_r2off_0 (p : Panel) (L : Nat) :
-    (r15X1 p L 2)[0]? = some (ceilLog2 (p.o1 * p.o2)) := by
-  rfl
-
-/-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-039" "REQ-38212-6.3.2.1.2-040" "REQ-38212-6.3.2.1.2-041" "REQ-38212-6.3.2.1.2-042"]
-theorem t1_x1_r2off_1 (p : Panel) (L : Nat) :
-    (r15X1 p L 2)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r15X1 p L 2)[0]? = some (ceilLog2 (p.o1 * p.o2)) ∧
+      (r15X1 p L 2)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude off, X1. -/
 @[req "REQ-38212-6.3.2.1.2-043" "REQ-38212-6.3.2.1.2-044" "REQ-38212-6.3.2.1.2-045" "REQ-38212-6.3.2.1.2-046"]
-theorem t1_x1_r2off_2 (p : Panel) (L : Nat) :
+theorem t1_x1_r2off_1 (p : Panel) (L : Nat) :
     (r15X1 p L 2)[2]? = some (ceilLog2 (2 * L)) ∧
       (r15X1 p L 2)[3]? = some (3 * (2 * L - 1)) ∧
       (r15X1 p L 2)[4]? = some (ceilLog2 (2 * L)) ∧
@@ -102,20 +96,17 @@ theorem t1_x2_r2off_1 (nPsk K2 M1 M2 : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-053"]
+@[req "REQ-38212-6.3.2.1.2-053" "REQ-38212-6.3.2.1.2-054" "REQ-38212-6.3.2.1.2-055" "REQ-38212-6.3.2.1.2-056"]
 theorem t1_x1_r1on_0 (p : Panel) (L : Nat) :
-    (r15X1 p L 1)[0]? = some (ceilLog2 (p.o1 * p.o2)) := by
-  rfl
-
-/-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-054" "REQ-38212-6.3.2.1.2-055" "REQ-38212-6.3.2.1.2-056" "REQ-38212-6.3.2.1.2-057"]
-theorem t1_x1_r1on_1 (p : Panel) (L : Nat) :
-    (r15X1 p L 1)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r15X1 p L 1)[0]? = some (ceilLog2 (p.o1 * p.o2)) ∧
+      (r15X1 p L 1)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X1. -/
 @[req "REQ-38212-6.3.2.1.2-058" "REQ-38212-6.3.2.1.2-059" "REQ-38212-6.3.2.1.2-060" "REQ-38212-6.3.2.1.2-061"]
-theorem t1_x1_r1on_2 (p : Panel) (L : Nat) :
+theorem t1_x1_r1on_1 (p : Panel) (L : Nat) :
     (r15X1 p L 1)[2]? = some (ceilLog2 (2 * L)) ∧
       (r15X1 p L 1)[3]? = some (3 * (2 * L - 1)) ∧
       (r15X1 p L 1)[4]? = some (0) ∧
@@ -127,44 +118,36 @@ theorem t1_x1_r1on_2 (p : Panel) (L : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-051" "REQ-38212-6.3.2.1.2-052" "REQ-38212-6.3.2.1.2-062" "REQ-38212-6.3.2.1.2-063"]
+@[req "REQ-38212-6.3.2.1.2-051" "REQ-38212-6.3.2.1.2-052" "REQ-38212-6.3.2.1.2-063" "REQ-38212-6.3.2.1.2-064"]
 theorem t1_x2_r1on_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 1)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-064" "REQ-38212-6.3.2.1.2-065" "REQ-38212-6.3.2.1.2-066" "REQ-38212-6.3.2.1.2-067"]
+@[req "REQ-38212-6.3.2.1.2-065" "REQ-38212-6.3.2.1.2-067" "REQ-38212-6.3.2.1.2-068" "REQ-38212-6.3.2.1.2-069"]
 theorem t1_x2_r1on_1 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 1)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) ∧
-      (r15X2 true nPsk K2 M1 M2 1)[1]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
-
-/-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-068" "REQ-38212-6.3.2.1.2-069"]
-theorem t1_x2_r1on_2 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 true nPsk K2 M1 M2 1)[2]? = some (min M1 K2 - 1) ∧
+      (r15X2 true nPsk K2 M1 M2 1)[1]? = some (0) ∧
+      (r15X2 true nPsk K2 M1 M2 1)[2]? = some (min M1 K2 - 1) ∧
       (r15X2 true nPsk K2 M1 M2 1)[3]? = some (0) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X1. -/
+@[req "REQ-38212-6.3.2.1.2-072" "REQ-38212-6.3.2.1.2-073" "REQ-38212-6.3.2.1.2-074" "REQ-38212-6.3.2.1.2-075"]
+theorem t1_x1_r2on_0 (p : Panel) (L : Nat) :
+    (r15X1 p L 2)[0]? = some (ceilLog2 (p.o1 * p.o2)) ∧
+      (r15X1 p L 2)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
   refine ⟨?_, ?_⟩
   · rfl
   · rfl
-
-/-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-072"]
-theorem t1_x1_r2on_0 (p : Panel) (L : Nat) :
-    (r15X1 p L 2)[0]? = some (ceilLog2 (p.o1 * p.o2)) := by
-  rfl
-
-/-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-073" "REQ-38212-6.3.2.1.2-074" "REQ-38212-6.3.2.1.2-075" "REQ-38212-6.3.2.1.2-076"]
-theorem t1_x1_r2on_1 (p : Panel) (L : Nat) :
-    (r15X1 p L 2)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X1. -/
 @[req "REQ-38212-6.3.2.1.2-077" "REQ-38212-6.3.2.1.2-078" "REQ-38212-6.3.2.1.2-079" "REQ-38212-6.3.2.1.2-080"]
-theorem t1_x1_r2on_2 (p : Panel) (L : Nat) :
+theorem t1_x1_r2on_1 (p : Panel) (L : Nat) :
     (r15X1 p L 2)[2]? = some (ceilLog2 (2 * L)) ∧
       (r15X1 p L 2)[3]? = some (3 * (2 * L - 1)) ∧
       (r15X1 p L 2)[4]? = some (ceilLog2 (2 * L)) ∧
@@ -176,31 +159,26 @@ theorem t1_x1_r2on_2 (p : Panel) (L : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-070" "REQ-38212-6.3.2.1.2-071" "REQ-38212-6.3.2.1.2-081" "REQ-38212-6.3.2.1.2-082"]
+@[req "REQ-38212-6.3.2.1.2-070" "REQ-38212-6.3.2.1.2-071" "REQ-38212-6.3.2.1.2-082" "REQ-38212-6.3.2.1.2-083"]
 theorem t1_x2_r2on_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-083" "REQ-38212-6.3.2.1.2-084" "REQ-38212-6.3.2.1.2-085"]
+@[req "REQ-38212-6.3.2.1.2-084" "REQ-38212-6.3.2.1.2-087" "REQ-38212-6.3.2.1.2-088" "REQ-38212-6.3.2.1.2-089"]
 theorem t1_x2_r2on_1 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
-  rfl
-
-/-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-086" "REQ-38212-6.3.2.1.2-087" "REQ-38212-6.3.2.1.2-088" "REQ-38212-6.3.2.1.2-089"]
-theorem t1_x2_r2on_2 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 true nPsk K2 M1 M2 2)[1]? = some (min M2 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M2 - min M2 K2)) := by
-  rfl
-
-/-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-090" "REQ-38212-6.3.2.1.2-091" "REQ-38212-6.3.2.1.2-092"]
-theorem t1_x2_r2on_3 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 true nPsk K2 M1 M2 2)[1]? = some (min M2 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M2 - min M2 K2)) ∧
-      (r15X2 true nPsk K2 M1 M2 2)[2]? = some (min M1 K2 - 1) ∧
-      (r15X2 true nPsk K2 M1 M2 2)[3]? = some (min M2 K2 - 1) := by
-  refine ⟨?_, ?_, ?_⟩
+    (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) ∧
+      (r15X2 true nPsk K2 M1 M2 2)[1]? = some (min M2 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M2 - min M2 K2)) := by
+  refine ⟨?_, ?_⟩
   · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X2. -/
+@[req "REQ-38212-6.3.2.1.2-091" "REQ-38212-6.3.2.1.2-092"]
+theorem t1_x2_r2on_2 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 true nPsk K2 M1 M2 2)[2]? = some (min M1 K2 - 1) ∧
+      (r15X2 true nPsk K2 M1 M2 2)[3]? = some (min M2 K2 - 1) := by
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
@@ -211,20 +189,21 @@ theorem t1A_x1_r1short_0 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-105" "REQ-38212-6.3.2.1.2-106" "REQ-38212-6.3.2.1.2-107" "REQ-38212-6.3.2.1.2-108"]
+@[req "REQ-38212-6.3.2.1.2-105" "REQ-38212-6.3.2.1.2-106" "REQ-38212-6.3.2.1.2-107" "REQ-38212-6.3.2.1.2-109"]
 theorem t1A_x1_r1short_1 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (r16X1 p L 1 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r16X1 p L 1 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (r16X1 p L 1 Knz)[2]? = some (ceilLog2 Knz) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-109" "REQ-38212-6.3.2.1.2-110" "REQ-38212-6.3.2.1.2-111" "REQ-38212-6.3.2.1.2-112"]
+@[req "REQ-38212-6.3.2.1.2-110" "REQ-38212-6.3.2.1.2-111" "REQ-38212-6.3.2.1.2-112"]
 theorem t1A_x1_r1short_2 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (r16X1 p L 1 Knz)[2]? = some (ceilLog2 Knz) ∧
-      (r16X1 p L 1 Knz)[3]? = some (0) ∧
+    (r16X1 p L 1 Knz)[3]? = some (0) ∧
       (r16X1 p L 1 Knz)[4]? = some (0) ∧
       (r16X1 p L 1 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -236,20 +215,21 @@ theorem t1A_x1_r2short_0 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-116" "REQ-38212-6.3.2.1.2-117" "REQ-38212-6.3.2.1.2-118" "REQ-38212-6.3.2.1.2-119"]
+@[req "REQ-38212-6.3.2.1.2-116" "REQ-38212-6.3.2.1.2-117" "REQ-38212-6.3.2.1.2-118" "REQ-38212-6.3.2.1.2-120"]
 theorem t1A_x1_r2short_1 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (r16X1 p L 2 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r16X1 p L 2 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (r16X1 p L 2 Knz)[2]? = some (ceilLog2 (2 * L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-120" "REQ-38212-6.3.2.1.2-121" "REQ-38212-6.3.2.1.2-122" "REQ-38212-6.3.2.1.2-123"]
+@[req "REQ-38212-6.3.2.1.2-121" "REQ-38212-6.3.2.1.2-122" "REQ-38212-6.3.2.1.2-123"]
 theorem t1A_x1_r2short_2 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (r16X1 p L 2 Knz)[2]? = some (ceilLog2 (2 * L)) ∧
-      (r16X1 p L 2 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
+    (r16X1 p L 2 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 2 Knz)[4]? = some (0) ∧
       (r16X1 p L 2 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -261,20 +241,21 @@ theorem t1A_x1_r3short_0 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-127" "REQ-38212-6.3.2.1.2-128" "REQ-38212-6.3.2.1.2-129" "REQ-38212-6.3.2.1.2-130"]
+@[req "REQ-38212-6.3.2.1.2-127" "REQ-38212-6.3.2.1.2-128" "REQ-38212-6.3.2.1.2-129" "REQ-38212-6.3.2.1.2-131"]
 theorem t1A_x1_r3short_1 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (r16X1 p L 3 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r16X1 p L 3 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (r16X1 p L 3 Knz)[2]? = some (ceilLog2 (2 * L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-131" "REQ-38212-6.3.2.1.2-132" "REQ-38212-6.3.2.1.2-133" "REQ-38212-6.3.2.1.2-134"]
+@[req "REQ-38212-6.3.2.1.2-132" "REQ-38212-6.3.2.1.2-133" "REQ-38212-6.3.2.1.2-134"]
 theorem t1A_x1_r3short_2 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (r16X1 p L 3 Knz)[2]? = some (ceilLog2 (2 * L)) ∧
-      (r16X1 p L 3 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
+    (r16X1 p L 3 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 3 Knz)[4]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 3 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -286,20 +267,21 @@ theorem t1A_x1_r4short_0 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-138" "REQ-38212-6.3.2.1.2-139" "REQ-38212-6.3.2.1.2-140" "REQ-38212-6.3.2.1.2-141"]
+@[req "REQ-38212-6.3.2.1.2-138" "REQ-38212-6.3.2.1.2-139" "REQ-38212-6.3.2.1.2-140" "REQ-38212-6.3.2.1.2-142"]
 theorem t1A_x1_r4short_1 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (r16X1 p L 4 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r16X1 p L 4 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (r16X1 p L 4 Knz)[2]? = some (ceilLog2 (2 * L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-142" "REQ-38212-6.3.2.1.2-143" "REQ-38212-6.3.2.1.2-144" "REQ-38212-6.3.2.1.2-145"]
+@[req "REQ-38212-6.3.2.1.2-143" "REQ-38212-6.3.2.1.2-144" "REQ-38212-6.3.2.1.2-145"]
 theorem t1A_x1_r4short_2 (p : Panel) (L N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (r16X1 p L 4 Knz)[2]? = some (ceilLog2 (2 * L)) ∧
-      (r16X1 p L 4 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
+    (r16X1 p L 4 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 4 Knz)[4]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 4 Knz)[5]? = some (ceilLog2 (2 * L)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -311,20 +293,21 @@ theorem t1A_x1_r1long_0 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-149" "REQ-38212-6.3.2.1.2-150" "REQ-38212-6.3.2.1.2-151" "REQ-38212-6.3.2.1.2-152"]
+@[req "REQ-38212-6.3.2.1.2-149" "REQ-38212-6.3.2.1.2-150" "REQ-38212-6.3.2.1.2-151" "REQ-38212-6.3.2.1.2-153"]
 theorem t1A_x1_r1long_1 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
-    (r16X1 p L 1 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r16X1 p L 1 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (r16X1 p L 1 Knz)[2]? = some (ceilLog2 Knz) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-153" "REQ-38212-6.3.2.1.2-154" "REQ-38212-6.3.2.1.2-155" "REQ-38212-6.3.2.1.2-156"]
+@[req "REQ-38212-6.3.2.1.2-154" "REQ-38212-6.3.2.1.2-155" "REQ-38212-6.3.2.1.2-156"]
 theorem t1A_x1_r1long_2 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
-    (r16X1 p L 1 Knz)[2]? = some (ceilLog2 Knz) ∧
-      (r16X1 p L 1 Knz)[3]? = some (0) ∧
+    (r16X1 p L 1 Knz)[3]? = some (0) ∧
       (r16X1 p L 1 Knz)[4]? = some (0) ∧
       (r16X1 p L 1 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -336,20 +319,21 @@ theorem t1A_x1_r2long_0 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-160" "REQ-38212-6.3.2.1.2-161" "REQ-38212-6.3.2.1.2-162" "REQ-38212-6.3.2.1.2-163"]
+@[req "REQ-38212-6.3.2.1.2-160" "REQ-38212-6.3.2.1.2-161" "REQ-38212-6.3.2.1.2-162" "REQ-38212-6.3.2.1.2-164"]
 theorem t1A_x1_r2long_1 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
-    (r16X1 p L 2 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r16X1 p L 2 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (r16X1 p L 2 Knz)[2]? = some (ceilLog2 (2 * L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-164" "REQ-38212-6.3.2.1.2-165" "REQ-38212-6.3.2.1.2-166" "REQ-38212-6.3.2.1.2-167"]
+@[req "REQ-38212-6.3.2.1.2-165" "REQ-38212-6.3.2.1.2-166" "REQ-38212-6.3.2.1.2-167"]
 theorem t1A_x1_r2long_2 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
-    (r16X1 p L 2 Knz)[2]? = some (ceilLog2 (2 * L)) ∧
-      (r16X1 p L 2 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
+    (r16X1 p L 2 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 2 Knz)[4]? = some (0) ∧
       (r16X1 p L 2 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -361,20 +345,21 @@ theorem t1A_x1_r3long_0 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-171" "REQ-38212-6.3.2.1.2-172" "REQ-38212-6.3.2.1.2-173" "REQ-38212-6.3.2.1.2-174"]
+@[req "REQ-38212-6.3.2.1.2-171" "REQ-38212-6.3.2.1.2-172" "REQ-38212-6.3.2.1.2-173" "REQ-38212-6.3.2.1.2-175"]
 theorem t1A_x1_r3long_1 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
-    (r16X1 p L 3 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r16X1 p L 3 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (r16X1 p L 3 Knz)[2]? = some (ceilLog2 (2 * L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-175" "REQ-38212-6.3.2.1.2-176" "REQ-38212-6.3.2.1.2-177" "REQ-38212-6.3.2.1.2-178"]
+@[req "REQ-38212-6.3.2.1.2-176" "REQ-38212-6.3.2.1.2-177" "REQ-38212-6.3.2.1.2-178"]
 theorem t1A_x1_r3long_2 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
-    (r16X1 p L 3 Knz)[2]? = some (ceilLog2 (2 * L)) ∧
-      (r16X1 p L 3 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
+    (r16X1 p L 3 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 3 Knz)[4]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 3 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -386,20 +371,21 @@ theorem t1A_x1_r4long_0 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-182" "REQ-38212-6.3.2.1.2-183" "REQ-38212-6.3.2.1.2-184" "REQ-38212-6.3.2.1.2-185"]
+@[req "REQ-38212-6.3.2.1.2-182" "REQ-38212-6.3.2.1.2-183" "REQ-38212-6.3.2.1.2-184" "REQ-38212-6.3.2.1.2-186"]
 theorem t1A_x1_r4long_1 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
-    (r16X1 p L 4 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (r16X1 p L 4 Knz)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (r16X1 p L 4 Knz)[2]? = some (ceilLog2 (2 * L)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-186" "REQ-38212-6.3.2.1.2-187" "REQ-38212-6.3.2.1.2-188" "REQ-38212-6.3.2.1.2-189"]
+@[req "REQ-38212-6.3.2.1.2-187" "REQ-38212-6.3.2.1.2-188" "REQ-38212-6.3.2.1.2-189"]
 theorem t1A_x1_r4long_2 (p : Panel) (L N3 Knz : Nat) (_h : 19 < N3) :
-    (r16X1 p L 4 Knz)[2]? = some (ceilLog2 (2 * L)) ∧
-      (r16X1 p L 4 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
+    (r16X1 p L 4 Knz)[3]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 4 Knz)[4]? = some (ceilLog2 (2 * L)) ∧
       (r16X1 p L 4 Knz)[5]? = some (ceilLog2 (2 * L)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -429,20 +415,23 @@ theorem t1A_x2_r1short_1 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-209" "REQ-38212-6.3.2.1.2-210" "REQ-38212-6.3.2.1.2-211" "REQ-38212-6.3.2.1.2-212"]
+@[req "REQ-38212-6.3.2.1.2-209" "REQ-38212-6.3.2.1.2-210" "REQ-38212-6.3.2.1.2-211" "REQ-38212-6.3.2.1.2-213"]
 theorem t1A_x2_r1short_2 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 1 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+    (r16X2 L N3 M 1 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (r16X2 L N3 M 1 Knz)[6]? = some (0) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-213" "REQ-38212-6.3.2.1.2-214" "REQ-38212-6.3.2.1.2-215" "REQ-38212-6.3.2.1.2-216"]
+@[req "REQ-38212-6.3.2.1.2-214" "REQ-38212-6.3.2.1.2-215" "REQ-38212-6.3.2.1.2-216" "REQ-38212-6.3.2.1.2-217"]
 theorem t1A_x2_r1short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 1 Knz)[6]? = some (0) ∧
-      (r16X2 L N3 M 1 Knz)[7]? = some (0) ∧
+    (r16X2 L N3 M 1 Knz)[7]? = some (0) ∧
       (r16X2 L N3 M 1 Knz)[8]? = some (0) ∧
-      (r16X2 L N3 M 1 Knz)[9]? = some (3 * (Knz - 1)) := by
+      (r16X2 L N3 M 1 Knz)[9]? = some (3 * (Knz - 1)) ∧
+      (r16X2 L N3 M 1 Knz)[10]? = some (4 * (Knz - 1)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -452,15 +441,12 @@ theorem t1A_x2_r1short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-217" "REQ-38212-6.3.2.1.2-218"]
+@[req "REQ-38212-6.3.2.1.2-218"]
 theorem t1A_x2_r1short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 1 Knz)[10]? = some (4 * (Knz - 1)) ∧
-      (r16X2 L N3 M 1 Knz)[11]? = some (1 * (2 * L * M)) := by
+    (r16X2 L N3 M 1 Knz)[11]? = some (1 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+  rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-219" "REQ-38212-6.3.2.1.2-220" "REQ-38212-6.3.2.1.2-221" "REQ-38212-6.3.2.1.2-222"]
@@ -478,36 +464,34 @@ theorem t1A_x2_r2short_0 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-223"]
+@[req "REQ-38212-6.3.2.1.2-223" "REQ-38212-6.3.2.1.2-224" "REQ-38212-6.3.2.1.2-225" "REQ-38212-6.3.2.1.2-226"]
 theorem t1A_x2_r2short_1 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[4]? = some (0) := by
+    (r16X2 L N3 M 2 Knz)[4]? = some (0) ∧
+      (r16X2 L N3 M 2 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-224" "REQ-38212-6.3.2.1.2-225" "REQ-38212-6.3.2.1.2-226" "REQ-38212-6.3.2.1.2-227"]
+@[req "REQ-38212-6.3.2.1.2-228" "REQ-38212-6.3.2.1.2-229" "REQ-38212-6.3.2.1.2-230" "REQ-38212-6.3.2.1.2-232"]
 theorem t1A_x2_r2short_2 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+    (r16X2 L N3 M 2 Knz)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (r16X2 L N3 M 2 Knz)[7]? = some (0) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-228" "REQ-38212-6.3.2.1.2-229" "REQ-38212-6.3.2.1.2-230" "REQ-38212-6.3.2.1.2-231"]
+@[req "REQ-38212-6.3.2.1.2-233" "REQ-38212-6.3.2.1.2-234" "REQ-38212-6.3.2.1.2-235" "REQ-38212-6.3.2.1.2-236"]
 theorem t1A_x2_r2short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-232" "REQ-38212-6.3.2.1.2-233" "REQ-38212-6.3.2.1.2-234" "REQ-38212-6.3.2.1.2-235"]
-theorem t1A_x2_r2short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[7]? = some (0) ∧
-      (r16X2 L N3 M 2 Knz)[8]? = some (0) ∧
+    (r16X2 L N3 M 2 Knz)[8]? = some (0) ∧
       (r16X2 L N3 M 2 Knz)[9]? = some (3 * (Knz - 2)) ∧
-      (r16X2 L N3 M 2 Knz)[10]? = some (4 * (Knz - 2)) := by
+      (r16X2 L N3 M 2 Knz)[10]? = some (4 * (Knz - 2)) ∧
+      (r16X2 L N3 M 2 Knz)[11]? = some (2 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -515,14 +499,6 @@ theorem t1A_x2_r2short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
   · rfl
   · rfl
-
-/-- Table 6.3.2.1.2-1A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-236"]
-theorem t1A_x2_r2short_5 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[11]? = some (2 * (2 * L * M)) := by
-  unfold r16X2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-237" "REQ-38212-6.3.2.1.2-238" "REQ-38212-6.3.2.1.2-239"]
@@ -540,48 +516,44 @@ theorem t1A_x2_r3short_0 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-240"]
+@[req "REQ-38212-6.3.2.1.2-240" "REQ-38212-6.3.2.1.2-241" "REQ-38212-6.3.2.1.2-242" "REQ-38212-6.3.2.1.2-243"]
 theorem t1A_x2_r3short_1 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 3 Knz)[4]? = some (0) := by
+    (r16X2 L N3 M 3 Knz)[4]? = some (0) ∧
+      (r16X2 L N3 M 3 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-241" "REQ-38212-6.3.2.1.2-242" "REQ-38212-6.3.2.1.2-243" "REQ-38212-6.3.2.1.2-244"]
+@[req "REQ-38212-6.3.2.1.2-245" "REQ-38212-6.3.2.1.2-246" "REQ-38212-6.3.2.1.2-247"]
 theorem t1A_x2_r3short_2 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 3 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-245" "REQ-38212-6.3.2.1.2-246" "REQ-38212-6.3.2.1.2-247" "REQ-38212-6.3.2.1.2-248"]
-theorem t1A_x2_r3short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
     (r16X2 L N3 M 3 Knz)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-249" "REQ-38212-6.3.2.1.2-250" "REQ-38212-6.3.2.1.2-251" "REQ-38212-6.3.2.1.2-252"]
-theorem t1A_x2_r3short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 3 Knz)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-249" "REQ-38212-6.3.2.1.2-250" "REQ-38212-6.3.2.1.2-251" "REQ-38212-6.3.2.1.2-253"]
+theorem t1A_x2_r3short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+    (r16X2 L N3 M 3 Knz)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (r16X2 L N3 M 3 Knz)[8]? = some (0) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-253" "REQ-38212-6.3.2.1.2-254" "REQ-38212-6.3.2.1.2-255" "REQ-38212-6.3.2.1.2-256"]
-theorem t1A_x2_r3short_5 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 3 Knz)[8]? = some (0) ∧
-      (r16X2 L N3 M 3 Knz)[9]? = some (3 * (Knz - 3)) ∧
+@[req "REQ-38212-6.3.2.1.2-254" "REQ-38212-6.3.2.1.2-255" "REQ-38212-6.3.2.1.2-256"]
+theorem t1A_x2_r3short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+    (r16X2 L N3 M 3 Knz)[9]? = some (3 * (Knz - 3)) ∧
       (r16X2 L N3 M 3 Knz)[10]? = some (4 * (Knz - 3)) ∧
       (r16X2 L N3 M 3 Knz)[11]? = some (3 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -602,55 +574,51 @@ theorem t1A_x2_r4short_0 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-259"]
+@[req "REQ-38212-6.3.2.1.2-259" "REQ-38212-6.3.2.1.2-260" "REQ-38212-6.3.2.1.2-261" "REQ-38212-6.3.2.1.2-262"]
 theorem t1A_x2_r4short_1 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 4 Knz)[4]? = some (0) := by
+    (r16X2 L N3 M 4 Knz)[4]? = some (0) ∧
+      (r16X2 L N3 M 4 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-260" "REQ-38212-6.3.2.1.2-261" "REQ-38212-6.3.2.1.2-262" "REQ-38212-6.3.2.1.2-263"]
+@[req "REQ-38212-6.3.2.1.2-264" "REQ-38212-6.3.2.1.2-265" "REQ-38212-6.3.2.1.2-266"]
 theorem t1A_x2_r4short_2 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 4 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-264" "REQ-38212-6.3.2.1.2-265" "REQ-38212-6.3.2.1.2-266" "REQ-38212-6.3.2.1.2-267"]
-theorem t1A_x2_r4short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
     (r16X2 L N3 M 4 Knz)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-268" "REQ-38212-6.3.2.1.2-269" "REQ-38212-6.3.2.1.2-270" "REQ-38212-6.3.2.1.2-271"]
-theorem t1A_x2_r4short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+@[req "REQ-38212-6.3.2.1.2-268" "REQ-38212-6.3.2.1.2-269" "REQ-38212-6.3.2.1.2-270"]
+theorem t1A_x2_r4short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
     (r16X2 L N3 M 4 Knz)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-272" "REQ-38212-6.3.2.1.2-273" "REQ-38212-6.3.2.1.2-274" "REQ-38212-6.3.2.1.2-275"]
-theorem t1A_x2_r4short_5 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 4 Knz)[8]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-272" "REQ-38212-6.3.2.1.2-273" "REQ-38212-6.3.2.1.2-274" "REQ-38212-6.3.2.1.2-276"]
+theorem t1A_x2_r4short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+    (r16X2 L N3 M 4 Knz)[8]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (r16X2 L N3 M 4 Knz)[9]? = some (3 * (Knz - 4)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-276" "REQ-38212-6.3.2.1.2-277" "REQ-38212-6.3.2.1.2-278"]
-theorem t1A_x2_r4short_6 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 4 Knz)[9]? = some (3 * (Knz - 4)) ∧
-      (r16X2 L N3 M 4 Knz)[10]? = some (4 * (Knz - 4)) ∧
+@[req "REQ-38212-6.3.2.1.2-277" "REQ-38212-6.3.2.1.2-278"]
+theorem t1A_x2_r4short_5 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+    (r16X2 L N3 M 4 Knz)[10]? = some (4 * (Knz - 4)) ∧
       (r16X2 L N3 M 4 Knz)[11]? = some (4 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
@@ -679,20 +647,23 @@ theorem t1A_x2_r1long_1 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-285" "REQ-38212-6.3.2.1.2-286" "REQ-38212-6.3.2.1.2-287" "REQ-38212-6.3.2.1.2-288"]
+@[req "REQ-38212-6.3.2.1.2-285" "REQ-38212-6.3.2.1.2-286" "REQ-38212-6.3.2.1.2-287" "REQ-38212-6.3.2.1.2-289"]
 theorem t1A_x2_r1long_2 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 1 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+    (r16X2 L N3 M 1 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (r16X2 L N3 M 1 Knz)[6]? = some (0) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-289" "REQ-38212-6.3.2.1.2-290" "REQ-38212-6.3.2.1.2-291" "REQ-38212-6.3.2.1.2-292"]
+@[req "REQ-38212-6.3.2.1.2-290" "REQ-38212-6.3.2.1.2-291" "REQ-38212-6.3.2.1.2-292" "REQ-38212-6.3.2.1.2-293"]
 theorem t1A_x2_r1long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 1 Knz)[6]? = some (0) ∧
-      (r16X2 L N3 M 1 Knz)[7]? = some (0) ∧
+    (r16X2 L N3 M 1 Knz)[7]? = some (0) ∧
       (r16X2 L N3 M 1 Knz)[8]? = some (0) ∧
-      (r16X2 L N3 M 1 Knz)[9]? = some (3 * (Knz - 1)) := by
+      (r16X2 L N3 M 1 Knz)[9]? = some (3 * (Knz - 1)) ∧
+      (r16X2 L N3 M 1 Knz)[10]? = some (4 * (Knz - 1)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -702,15 +673,12 @@ theorem t1A_x2_r1long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-293" "REQ-38212-6.3.2.1.2-294"]
+@[req "REQ-38212-6.3.2.1.2-294"]
 theorem t1A_x2_r1long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 1 Knz)[10]? = some (4 * (Knz - 1)) ∧
-      (r16X2 L N3 M 1 Knz)[11]? = some (1 * (2 * L * M)) := by
+    (r16X2 L N3 M 1 Knz)[11]? = some (1 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+  rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-295" "REQ-38212-6.3.2.1.2-296" "REQ-38212-6.3.2.1.2-297" "REQ-38212-6.3.2.1.2-298"]
@@ -728,36 +696,34 @@ theorem t1A_x2_r2long_0 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-299"]
+@[req "REQ-38212-6.3.2.1.2-299" "REQ-38212-6.3.2.1.2-300" "REQ-38212-6.3.2.1.2-301" "REQ-38212-6.3.2.1.2-302"]
 theorem t1A_x2_r2long_1 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[4]? = some (ceilLog2 (2 * M)) := by
+    (r16X2 L N3 M 2 Knz)[4]? = some (ceilLog2 (2 * M)) ∧
+      (r16X2 L N3 M 2 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-300" "REQ-38212-6.3.2.1.2-301" "REQ-38212-6.3.2.1.2-302" "REQ-38212-6.3.2.1.2-303"]
+@[req "REQ-38212-6.3.2.1.2-304" "REQ-38212-6.3.2.1.2-305" "REQ-38212-6.3.2.1.2-306" "REQ-38212-6.3.2.1.2-308"]
 theorem t1A_x2_r2long_2 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+    (r16X2 L N3 M 2 Knz)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (r16X2 L N3 M 2 Knz)[7]? = some (0) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-304" "REQ-38212-6.3.2.1.2-305" "REQ-38212-6.3.2.1.2-306" "REQ-38212-6.3.2.1.2-307"]
+@[req "REQ-38212-6.3.2.1.2-309" "REQ-38212-6.3.2.1.2-310" "REQ-38212-6.3.2.1.2-311" "REQ-38212-6.3.2.1.2-312"]
 theorem t1A_x2_r2long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-308" "REQ-38212-6.3.2.1.2-309" "REQ-38212-6.3.2.1.2-310" "REQ-38212-6.3.2.1.2-311"]
-theorem t1A_x2_r2long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[7]? = some (0) ∧
-      (r16X2 L N3 M 2 Knz)[8]? = some (0) ∧
+    (r16X2 L N3 M 2 Knz)[8]? = some (0) ∧
       (r16X2 L N3 M 2 Knz)[9]? = some (3 * (Knz - 2)) ∧
-      (r16X2 L N3 M 2 Knz)[10]? = some (4 * (Knz - 2)) := by
+      (r16X2 L N3 M 2 Knz)[10]? = some (4 * (Knz - 2)) ∧
+      (r16X2 L N3 M 2 Knz)[11]? = some (2 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -765,14 +731,6 @@ theorem t1A_x2_r2long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
   · rfl
   · rfl
-
-/-- Table 6.3.2.1.2-1A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-312"]
-theorem t1A_x2_r2long_5 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[11]? = some (2 * (2 * L * M)) := by
-  unfold r16X2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-313" "REQ-38212-6.3.2.1.2-314" "REQ-38212-6.3.2.1.2-315"]
@@ -790,48 +748,44 @@ theorem t1A_x2_r3long_0 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-316"]
+@[req "REQ-38212-6.3.2.1.2-316" "REQ-38212-6.3.2.1.2-317" "REQ-38212-6.3.2.1.2-318" "REQ-38212-6.3.2.1.2-319"]
 theorem t1A_x2_r3long_1 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 3 Knz)[4]? = some (ceilLog2 (2 * M)) := by
+    (r16X2 L N3 M 3 Knz)[4]? = some (ceilLog2 (2 * M)) ∧
+      (r16X2 L N3 M 3 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-317" "REQ-38212-6.3.2.1.2-318" "REQ-38212-6.3.2.1.2-319" "REQ-38212-6.3.2.1.2-320"]
+@[req "REQ-38212-6.3.2.1.2-321" "REQ-38212-6.3.2.1.2-322" "REQ-38212-6.3.2.1.2-323"]
 theorem t1A_x2_r3long_2 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 3 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-321" "REQ-38212-6.3.2.1.2-322" "REQ-38212-6.3.2.1.2-323" "REQ-38212-6.3.2.1.2-324"]
-theorem t1A_x2_r3long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
     (r16X2 L N3 M 3 Knz)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-325" "REQ-38212-6.3.2.1.2-326" "REQ-38212-6.3.2.1.2-327" "REQ-38212-6.3.2.1.2-328"]
-theorem t1A_x2_r3long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 3 Knz)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-325" "REQ-38212-6.3.2.1.2-326" "REQ-38212-6.3.2.1.2-327" "REQ-38212-6.3.2.1.2-329"]
+theorem t1A_x2_r3long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
+    (r16X2 L N3 M 3 Knz)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (r16X2 L N3 M 3 Knz)[8]? = some (0) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-329" "REQ-38212-6.3.2.1.2-330" "REQ-38212-6.3.2.1.2-331" "REQ-38212-6.3.2.1.2-332"]
-theorem t1A_x2_r3long_5 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 3 Knz)[8]? = some (0) ∧
-      (r16X2 L N3 M 3 Knz)[9]? = some (3 * (Knz - 3)) ∧
+@[req "REQ-38212-6.3.2.1.2-330" "REQ-38212-6.3.2.1.2-331" "REQ-38212-6.3.2.1.2-332"]
+theorem t1A_x2_r3long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
+    (r16X2 L N3 M 3 Knz)[9]? = some (3 * (Knz - 3)) ∧
       (r16X2 L N3 M 3 Knz)[10]? = some (4 * (Knz - 3)) ∧
       (r16X2 L N3 M 3 Knz)[11]? = some (3 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -852,55 +806,51 @@ theorem t1A_x2_r4long_0 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-335"]
+@[req "REQ-38212-6.3.2.1.2-335" "REQ-38212-6.3.2.1.2-336" "REQ-38212-6.3.2.1.2-337" "REQ-38212-6.3.2.1.2-338"]
 theorem t1A_x2_r4long_1 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 4 Knz)[4]? = some (ceilLog2 (2 * M)) := by
+    (r16X2 L N3 M 4 Knz)[4]? = some (ceilLog2 (2 * M)) ∧
+      (r16X2 L N3 M 4 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-336" "REQ-38212-6.3.2.1.2-337" "REQ-38212-6.3.2.1.2-338" "REQ-38212-6.3.2.1.2-339"]
+@[req "REQ-38212-6.3.2.1.2-340" "REQ-38212-6.3.2.1.2-341" "REQ-38212-6.3.2.1.2-342"]
 theorem t1A_x2_r4long_2 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 4 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-340" "REQ-38212-6.3.2.1.2-341" "REQ-38212-6.3.2.1.2-342" "REQ-38212-6.3.2.1.2-343"]
-theorem t1A_x2_r4long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
     (r16X2 L N3 M 4 Knz)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-344" "REQ-38212-6.3.2.1.2-345" "REQ-38212-6.3.2.1.2-346" "REQ-38212-6.3.2.1.2-347"]
-theorem t1A_x2_r4long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
+@[req "REQ-38212-6.3.2.1.2-344" "REQ-38212-6.3.2.1.2-345" "REQ-38212-6.3.2.1.2-346"]
+theorem t1A_x2_r4long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
     (r16X2 L N3 M 4 Knz)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-348" "REQ-38212-6.3.2.1.2-349" "REQ-38212-6.3.2.1.2-350" "REQ-38212-6.3.2.1.2-351"]
-theorem t1A_x2_r4long_5 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 4 Knz)[8]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-348" "REQ-38212-6.3.2.1.2-349" "REQ-38212-6.3.2.1.2-350" "REQ-38212-6.3.2.1.2-352"]
+theorem t1A_x2_r4long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
+    (r16X2 L N3 M 4 Knz)[8]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (r16X2 L N3 M 4 Knz)[9]? = some (3 * (Knz - 4)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-352" "REQ-38212-6.3.2.1.2-353" "REQ-38212-6.3.2.1.2-354"]
-theorem t1A_x2_r4long_6 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 4 Knz)[9]? = some (3 * (Knz - 4)) ∧
-      (r16X2 L N3 M 4 Knz)[10]? = some (4 * (Knz - 4)) ∧
+@[req "REQ-38212-6.3.2.1.2-353" "REQ-38212-6.3.2.1.2-354"]
+theorem t1A_x2_r4long_5 (L N3 M Knz : Nat) (h : 19 < N3) :
+    (r16X2 L N3 M 4 Knz)[10]? = some (4 * (Knz - 4)) ∧
       (r16X2 L N3 M 4 Knz)[11]? = some (4 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
@@ -911,20 +861,21 @@ theorem t1B_x1_r1short_0 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-367" "REQ-38212-6.3.2.1.2-368" "REQ-38212-6.3.2.1.2-369" "REQ-38212-6.3.2.1.2-370"]
+@[req "REQ-38212-6.3.2.1.2-367" "REQ-38212-6.3.2.1.2-368" "REQ-38212-6.3.2.1.2-369" "REQ-38212-6.3.2.1.2-371"]
 theorem t1B_x1_r1short_1 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (cjtX1 p Ls 1 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) := by
-  rfl
+    (cjtX1 p Ls 1 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) ∧
+      (cjtX1 p Ls 1 Knz)[2]? = some (ceilLog2 Knz) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-371" "REQ-38212-6.3.2.1.2-372" "REQ-38212-6.3.2.1.2-373" "REQ-38212-6.3.2.1.2-374"]
+@[req "REQ-38212-6.3.2.1.2-372" "REQ-38212-6.3.2.1.2-373" "REQ-38212-6.3.2.1.2-374"]
 theorem t1B_x1_r1short_2 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (cjtX1 p Ls 1 Knz)[2]? = some (ceilLog2 Knz) ∧
-      (cjtX1 p Ls 1 Knz)[3]? = some (0) ∧
+    (cjtX1 p Ls 1 Knz)[3]? = some (0) ∧
       (cjtX1 p Ls 1 Knz)[4]? = some (0) ∧
       (cjtX1 p Ls 1 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -936,20 +887,21 @@ theorem t1B_x1_r2short_0 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-378" "REQ-38212-6.3.2.1.2-379" "REQ-38212-6.3.2.1.2-380" "REQ-38212-6.3.2.1.2-381"]
+@[req "REQ-38212-6.3.2.1.2-378" "REQ-38212-6.3.2.1.2-379" "REQ-38212-6.3.2.1.2-380" "REQ-38212-6.3.2.1.2-382"]
 theorem t1B_x1_r2short_1 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (cjtX1 p Ls 2 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) := by
-  rfl
+    (cjtX1 p Ls 2 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) ∧
+      (cjtX1 p Ls 2 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-382" "REQ-38212-6.3.2.1.2-383" "REQ-38212-6.3.2.1.2-384" "REQ-38212-6.3.2.1.2-385"]
+@[req "REQ-38212-6.3.2.1.2-383" "REQ-38212-6.3.2.1.2-384" "REQ-38212-6.3.2.1.2-385"]
 theorem t1B_x1_r2short_2 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (cjtX1 p Ls 2 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) ∧
-      (cjtX1 p Ls 2 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
+    (cjtX1 p Ls 2 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 2 Knz)[4]? = some (0) ∧
       (cjtX1 p Ls 2 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -961,20 +913,21 @@ theorem t1B_x1_r3short_0 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-389" "REQ-38212-6.3.2.1.2-390" "REQ-38212-6.3.2.1.2-391" "REQ-38212-6.3.2.1.2-392"]
+@[req "REQ-38212-6.3.2.1.2-389" "REQ-38212-6.3.2.1.2-390" "REQ-38212-6.3.2.1.2-391" "REQ-38212-6.3.2.1.2-393"]
 theorem t1B_x1_r3short_1 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (cjtX1 p Ls 3 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) := by
-  rfl
+    (cjtX1 p Ls 3 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) ∧
+      (cjtX1 p Ls 3 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-393" "REQ-38212-6.3.2.1.2-394" "REQ-38212-6.3.2.1.2-395" "REQ-38212-6.3.2.1.2-396"]
+@[req "REQ-38212-6.3.2.1.2-394" "REQ-38212-6.3.2.1.2-395" "REQ-38212-6.3.2.1.2-396"]
 theorem t1B_x1_r3short_2 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (cjtX1 p Ls 3 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) ∧
-      (cjtX1 p Ls 3 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
+    (cjtX1 p Ls 3 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 3 Knz)[4]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 3 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -986,20 +939,21 @@ theorem t1B_x1_r4short_0 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-400" "REQ-38212-6.3.2.1.2-401" "REQ-38212-6.3.2.1.2-402" "REQ-38212-6.3.2.1.2-403"]
+@[req "REQ-38212-6.3.2.1.2-400" "REQ-38212-6.3.2.1.2-401" "REQ-38212-6.3.2.1.2-402" "REQ-38212-6.3.2.1.2-404"]
 theorem t1B_x1_r4short_1 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (cjtX1 p Ls 4 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) := by
-  rfl
+    (cjtX1 p Ls 4 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) ∧
+      (cjtX1 p Ls 4 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-404" "REQ-38212-6.3.2.1.2-405" "REQ-38212-6.3.2.1.2-406" "REQ-38212-6.3.2.1.2-407"]
+@[req "REQ-38212-6.3.2.1.2-405" "REQ-38212-6.3.2.1.2-406" "REQ-38212-6.3.2.1.2-407"]
 theorem t1B_x1_r4short_2 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : N3 ≤ 19) :
-    (cjtX1 p Ls 4 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) ∧
-      (cjtX1 p Ls 4 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
+    (cjtX1 p Ls 4 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 4 Knz)[4]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 4 Knz)[5]? = some (ceilLog2 (2 * Ls.sum)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1011,20 +965,21 @@ theorem t1B_x1_r1long_0 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-411" "REQ-38212-6.3.2.1.2-412" "REQ-38212-6.3.2.1.2-413" "REQ-38212-6.3.2.1.2-414"]
+@[req "REQ-38212-6.3.2.1.2-411" "REQ-38212-6.3.2.1.2-412" "REQ-38212-6.3.2.1.2-413" "REQ-38212-6.3.2.1.2-415"]
 theorem t1B_x1_r1long_1 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3) :
-    (cjtX1 p Ls 1 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) := by
-  rfl
+    (cjtX1 p Ls 1 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) ∧
+      (cjtX1 p Ls 1 Knz)[2]? = some (ceilLog2 Knz) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-415" "REQ-38212-6.3.2.1.2-416" "REQ-38212-6.3.2.1.2-417" "REQ-38212-6.3.2.1.2-418"]
+@[req "REQ-38212-6.3.2.1.2-416" "REQ-38212-6.3.2.1.2-417" "REQ-38212-6.3.2.1.2-418"]
 theorem t1B_x1_r1long_2 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3) :
-    (cjtX1 p Ls 1 Knz)[2]? = some (ceilLog2 Knz) ∧
-      (cjtX1 p Ls 1 Knz)[3]? = some (0) ∧
+    (cjtX1 p Ls 1 Knz)[3]? = some (0) ∧
       (cjtX1 p Ls 1 Knz)[4]? = some (0) ∧
       (cjtX1 p Ls 1 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1036,20 +991,21 @@ theorem t1B_x1_r2long_0 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-422" "REQ-38212-6.3.2.1.2-423" "REQ-38212-6.3.2.1.2-424" "REQ-38212-6.3.2.1.2-425"]
+@[req "REQ-38212-6.3.2.1.2-422" "REQ-38212-6.3.2.1.2-423" "REQ-38212-6.3.2.1.2-424" "REQ-38212-6.3.2.1.2-426"]
 theorem t1B_x1_r2long_1 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3) :
-    (cjtX1 p Ls 2 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) := by
-  rfl
+    (cjtX1 p Ls 2 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) ∧
+      (cjtX1 p Ls 2 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-426" "REQ-38212-6.3.2.1.2-427" "REQ-38212-6.3.2.1.2-428" "REQ-38212-6.3.2.1.2-429"]
+@[req "REQ-38212-6.3.2.1.2-427" "REQ-38212-6.3.2.1.2-428" "REQ-38212-6.3.2.1.2-429"]
 theorem t1B_x1_r2long_2 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3) :
-    (cjtX1 p Ls 2 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) ∧
-      (cjtX1 p Ls 2 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
+    (cjtX1 p Ls 2 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 2 Knz)[4]? = some (0) ∧
       (cjtX1 p Ls 2 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1061,20 +1017,21 @@ theorem t1B_x1_r3long_0 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-433" "REQ-38212-6.3.2.1.2-434" "REQ-38212-6.3.2.1.2-435" "REQ-38212-6.3.2.1.2-436"]
+@[req "REQ-38212-6.3.2.1.2-433" "REQ-38212-6.3.2.1.2-434" "REQ-38212-6.3.2.1.2-435" "REQ-38212-6.3.2.1.2-437"]
 theorem t1B_x1_r3long_1 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3) :
-    (cjtX1 p Ls 3 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) := by
-  rfl
+    (cjtX1 p Ls 3 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) ∧
+      (cjtX1 p Ls 3 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-437" "REQ-38212-6.3.2.1.2-438" "REQ-38212-6.3.2.1.2-439" "REQ-38212-6.3.2.1.2-440"]
+@[req "REQ-38212-6.3.2.1.2-438" "REQ-38212-6.3.2.1.2-439" "REQ-38212-6.3.2.1.2-440"]
 theorem t1B_x1_r3long_2 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3) :
-    (cjtX1 p Ls 3 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) ∧
-      (cjtX1 p Ls 3 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
+    (cjtX1 p Ls 3 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 3 Knz)[4]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 3 Knz)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1086,20 +1043,21 @@ theorem t1B_x1_r4long_0 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-444" "REQ-38212-6.3.2.1.2-445" "REQ-38212-6.3.2.1.2-446" "REQ-38212-6.3.2.1.2-447"]
+@[req "REQ-38212-6.3.2.1.2-444" "REQ-38212-6.3.2.1.2-445" "REQ-38212-6.3.2.1.2-446" "REQ-38212-6.3.2.1.2-448"]
 theorem t1B_x1_r4long_1 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3) :
-    (cjtX1 p Ls 4 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) := by
-  rfl
+    (cjtX1 p Ls 4 Knz)[1]? = some ((Ls.map fun L => ceilLog2 (comb (p.n1 * p.n2) L)).sum) ∧
+      (cjtX1 p Ls 4 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-448" "REQ-38212-6.3.2.1.2-449" "REQ-38212-6.3.2.1.2-450" "REQ-38212-6.3.2.1.2-451"]
+@[req "REQ-38212-6.3.2.1.2-449" "REQ-38212-6.3.2.1.2-450" "REQ-38212-6.3.2.1.2-451"]
 theorem t1B_x1_r4long_2 (p : Panel) (Ls : List Nat) (N3 Knz : Nat) (_h : 19 < N3) :
-    (cjtX1 p Ls 4 Knz)[2]? = some (ceilLog2 (2 * Ls.sum)) ∧
-      (cjtX1 p Ls 4 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
+    (cjtX1 p Ls 4 Knz)[3]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 4 Knz)[4]? = some (ceilLog2 (2 * Ls.sum)) ∧
       (cjtX1 p Ls 4 Knz)[5]? = some (ceilLog2 (2 * Ls.sum)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1129,20 +1087,15 @@ theorem t1B_x2_r1short_1 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-466" "REQ-38212-6.3.2.1.2-467" "REQ-38212-6.3.2.1.2-468" "REQ-38212-6.3.2.1.2-469"]
+@[req "REQ-38212-6.3.2.1.2-466" "REQ-38212-6.3.2.1.2-467" "REQ-38212-6.3.2.1.2-468" "REQ-38212-6.3.2.1.2-470"]
 theorem t1B_x2_r1short_2 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 1 Knz O3 mode1)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+    (cjtX2 Ls N3 M 1 Knz O3 mode1)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (cjtX2 Ls N3 M 1 Knz O3 mode1)[6]? = some (0) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-470"]
-theorem t1B_x2_r1short_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 1 Knz O3 mode1)[6]? = some (0) := by
-  unfold cjtX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-471" "REQ-38212-6.3.2.1.2-472" "REQ-38212-6.3.2.1.2-473" "REQ-38212-6.3.2.1.2-474"]
@@ -1160,24 +1113,19 @@ theorem t1B_x2_r2short_0 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-475"]
+@[req "REQ-38212-6.3.2.1.2-475" "REQ-38212-6.3.2.1.2-476" "REQ-38212-6.3.2.1.2-477" "REQ-38212-6.3.2.1.2-478"]
 theorem t1B_x2_r2short_1 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 2 Knz O3 mode1)[4]? = some (0) := by
+    (cjtX2 Ls N3 M 2 Knz O3 mode1)[4]? = some (0) ∧
+      (cjtX2 Ls N3 M 2 Knz O3 mode1)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-476" "REQ-38212-6.3.2.1.2-477" "REQ-38212-6.3.2.1.2-478" "REQ-38212-6.3.2.1.2-479"]
+@[req "REQ-38212-6.3.2.1.2-480" "REQ-38212-6.3.2.1.2-481" "REQ-38212-6.3.2.1.2-482"]
 theorem t1B_x2_r2short_2 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 2 Knz O3 mode1)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-480" "REQ-38212-6.3.2.1.2-481" "REQ-38212-6.3.2.1.2-482" "REQ-38212-6.3.2.1.2-483"]
-theorem t1B_x2_r2short_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 2 Knz O3 mode1)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
@@ -1199,24 +1147,19 @@ theorem t1B_x2_r3short_0 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-487"]
+@[req "REQ-38212-6.3.2.1.2-487" "REQ-38212-6.3.2.1.2-488" "REQ-38212-6.3.2.1.2-489" "REQ-38212-6.3.2.1.2-490"]
 theorem t1B_x2_r3short_1 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 3 Knz O3 mode1)[4]? = some (0) := by
+    (cjtX2 Ls N3 M 3 Knz O3 mode1)[4]? = some (0) ∧
+      (cjtX2 Ls N3 M 3 Knz O3 mode1)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-488" "REQ-38212-6.3.2.1.2-489" "REQ-38212-6.3.2.1.2-490" "REQ-38212-6.3.2.1.2-491"]
+@[req "REQ-38212-6.3.2.1.2-492" "REQ-38212-6.3.2.1.2-493" "REQ-38212-6.3.2.1.2-494"]
 theorem t1B_x2_r3short_2 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 3 Knz O3 mode1)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-492" "REQ-38212-6.3.2.1.2-493" "REQ-38212-6.3.2.1.2-494" "REQ-38212-6.3.2.1.2-495"]
-theorem t1B_x2_r3short_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 3 Knz O3 mode1)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
@@ -1238,24 +1181,19 @@ theorem t1B_x2_r4short_0 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-498"]
+@[req "REQ-38212-6.3.2.1.2-498" "REQ-38212-6.3.2.1.2-499" "REQ-38212-6.3.2.1.2-500" "REQ-38212-6.3.2.1.2-501"]
 theorem t1B_x2_r4short_1 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[4]? = some (0) := by
+    (cjtX2 Ls N3 M 4 Knz O3 mode1)[4]? = some (0) ∧
+      (cjtX2 Ls N3 M 4 Knz O3 mode1)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-499" "REQ-38212-6.3.2.1.2-500" "REQ-38212-6.3.2.1.2-501" "REQ-38212-6.3.2.1.2-502"]
+@[req "REQ-38212-6.3.2.1.2-503" "REQ-38212-6.3.2.1.2-504" "REQ-38212-6.3.2.1.2-505"]
 theorem t1B_x2_r4short_2 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-503" "REQ-38212-6.3.2.1.2-504" "REQ-38212-6.3.2.1.2-505" "REQ-38212-6.3.2.1.2-506"]
-theorem t1B_x2_r4short_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 4 Knz O3 mode1)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
@@ -1286,20 +1224,15 @@ theorem t1B_x2_r1long_1 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-513" "REQ-38212-6.3.2.1.2-514" "REQ-38212-6.3.2.1.2-515" "REQ-38212-6.3.2.1.2-516"]
+@[req "REQ-38212-6.3.2.1.2-513" "REQ-38212-6.3.2.1.2-514" "REQ-38212-6.3.2.1.2-515" "REQ-38212-6.3.2.1.2-517"]
 theorem t1B_x2_r1long_2 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 1 Knz O3 mode1)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+    (cjtX2 Ls N3 M 1 Knz O3 mode1)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (cjtX2 Ls N3 M 1 Knz O3 mode1)[6]? = some (0) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-517"]
-theorem t1B_x2_r1long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 1 Knz O3 mode1)[6]? = some (0) := by
-  unfold cjtX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-518" "REQ-38212-6.3.2.1.2-519" "REQ-38212-6.3.2.1.2-520" "REQ-38212-6.3.2.1.2-521"]
@@ -1317,24 +1250,19 @@ theorem t1B_x2_r2long_0 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-522"]
+@[req "REQ-38212-6.3.2.1.2-522" "REQ-38212-6.3.2.1.2-523" "REQ-38212-6.3.2.1.2-524" "REQ-38212-6.3.2.1.2-525"]
 theorem t1B_x2_r2long_1 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 2 Knz O3 mode1)[4]? = some (ceilLog2 (2 * M)) := by
+    (cjtX2 Ls N3 M 2 Knz O3 mode1)[4]? = some (ceilLog2 (2 * M)) ∧
+      (cjtX2 Ls N3 M 2 Knz O3 mode1)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-523" "REQ-38212-6.3.2.1.2-524" "REQ-38212-6.3.2.1.2-525" "REQ-38212-6.3.2.1.2-526"]
+@[req "REQ-38212-6.3.2.1.2-527" "REQ-38212-6.3.2.1.2-528" "REQ-38212-6.3.2.1.2-529"]
 theorem t1B_x2_r2long_2 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 2 Knz O3 mode1)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-527" "REQ-38212-6.3.2.1.2-528" "REQ-38212-6.3.2.1.2-529" "REQ-38212-6.3.2.1.2-530"]
-theorem t1B_x2_r2long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 2 Knz O3 mode1)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
@@ -1356,24 +1284,19 @@ theorem t1B_x2_r3long_0 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-534"]
+@[req "REQ-38212-6.3.2.1.2-534" "REQ-38212-6.3.2.1.2-535" "REQ-38212-6.3.2.1.2-536" "REQ-38212-6.3.2.1.2-537"]
 theorem t1B_x2_r3long_1 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 3 Knz O3 mode1)[4]? = some (ceilLog2 (2 * M)) := by
+    (cjtX2 Ls N3 M 3 Knz O3 mode1)[4]? = some (ceilLog2 (2 * M)) ∧
+      (cjtX2 Ls N3 M 3 Knz O3 mode1)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-535" "REQ-38212-6.3.2.1.2-536" "REQ-38212-6.3.2.1.2-537" "REQ-38212-6.3.2.1.2-538"]
+@[req "REQ-38212-6.3.2.1.2-539" "REQ-38212-6.3.2.1.2-540" "REQ-38212-6.3.2.1.2-541"]
 theorem t1B_x2_r3long_2 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 3 Knz O3 mode1)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-539" "REQ-38212-6.3.2.1.2-540" "REQ-38212-6.3.2.1.2-541" "REQ-38212-6.3.2.1.2-542"]
-theorem t1B_x2_r3long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 3 Knz O3 mode1)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
@@ -1395,24 +1318,19 @@ theorem t1B_x2_r4long_0 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-545"]
+@[req "REQ-38212-6.3.2.1.2-545" "REQ-38212-6.3.2.1.2-546" "REQ-38212-6.3.2.1.2-547" "REQ-38212-6.3.2.1.2-548"]
 theorem t1B_x2_r4long_1 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[4]? = some (ceilLog2 (2 * M)) := by
+    (cjtX2 Ls N3 M 4 Knz O3 mode1)[4]? = some (ceilLog2 (2 * M)) ∧
+      (cjtX2 Ls N3 M 4 Knz O3 mode1)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-546" "REQ-38212-6.3.2.1.2-547" "REQ-38212-6.3.2.1.2-548" "REQ-38212-6.3.2.1.2-549"]
+@[req "REQ-38212-6.3.2.1.2-550" "REQ-38212-6.3.2.1.2-551" "REQ-38212-6.3.2.1.2-552"]
 theorem t1B_x2_r4long_2 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-550" "REQ-38212-6.3.2.1.2-551" "REQ-38212-6.3.2.1.2-552" "REQ-38212-6.3.2.1.2-553"]
-theorem t1B_x2_r4long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 4 Knz O3 mode1)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
@@ -1420,7 +1338,7 @@ theorem t1B_x2_r4long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-561" "REQ-38212-6.3.2.1.2-562" "REQ-38212-6.3.2.1.2-563" "REQ-38212-6.3.2.1.2-564"]
-theorem t1B_x2_r1short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+theorem t1B_x2_r1short_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 1 Knz O3 mode1)[7]? = some (0) ∧
       (cjtX2 Ls N3 M 1 Knz O3 mode1)[8]? = some (0) := by
   unfold cjtX2
@@ -1431,7 +1349,7 @@ theorem t1B_x2_r1short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-565" "REQ-38212-6.3.2.1.2-566" "REQ-38212-6.3.2.1.2-567" "REQ-38212-6.3.2.1.2-568"]
-theorem t1B_x2_r1short_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+theorem t1B_x2_r1short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 1 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) ∧
       (cjtX2 Ls N3 M 1 Knz O3 mode1)[10]? = some (3 * (Knz - 1)) ∧
       (cjtX2 Ls N3 M 1 Knz O3 mode1)[11]? = some (4 * (Knz - 1)) ∧
@@ -1446,7 +1364,7 @@ theorem t1B_x2_r1short_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-569" "REQ-38212-6.3.2.1.2-570" "REQ-38212-6.3.2.1.2-571" "REQ-38212-6.3.2.1.2-572"]
-theorem t1B_x2_r2short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+theorem t1B_x2_r2short_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 2 Knz O3 mode1)[7]? = some (0) ∧
       (cjtX2 Ls N3 M 2 Knz O3 mode1)[8]? = some (0) := by
   unfold cjtX2
@@ -1457,7 +1375,7 @@ theorem t1B_x2_r2short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-573" "REQ-38212-6.3.2.1.2-574" "REQ-38212-6.3.2.1.2-575" "REQ-38212-6.3.2.1.2-576"]
-theorem t1B_x2_r2short_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+theorem t1B_x2_r2short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 2 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) ∧
       (cjtX2 Ls N3 M 2 Knz O3 mode1)[10]? = some (3 * (Knz - 2)) ∧
       (cjtX2 Ls N3 M 2 Knz O3 mode1)[11]? = some (4 * (Knz - 2)) ∧
@@ -1472,65 +1390,60 @@ theorem t1B_x2_r2short_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-577" "REQ-38212-6.3.2.1.2-578" "REQ-38212-6.3.2.1.2-579" "REQ-38212-6.3.2.1.2-580"]
-theorem t1B_x2_r3short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+theorem t1B_x2_r3short_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 3 Knz O3 mode1)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-581" "REQ-38212-6.3.2.1.2-582" "REQ-38212-6.3.2.1.2-583" "REQ-38212-6.3.2.1.2-584"]
-theorem t1B_x2_r3short_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+@[req "REQ-38212-6.3.2.1.2-581" "REQ-38212-6.3.2.1.2-583" "REQ-38212-6.3.2.1.2-584" "REQ-38212-6.3.2.1.2-585"]
+theorem t1B_x2_r3short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 3 Knz O3 mode1)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
       (cjtX2 Ls N3 M 3 Knz O3 mode1)[8]? = some (0) ∧
-      (cjtX2 Ls N3 M 3 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) := by
+      (cjtX2 Ls N3 M 3 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) ∧
+      (cjtX2 Ls N3 M 3 Knz O3 mode1)[10]? = some (3 * (Knz - 3)) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rfl
   · rfl
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-585" "REQ-38212-6.3.2.1.2-586" "REQ-38212-6.3.2.1.2-587"]
-theorem t1B_x2_r3short_6 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 3 Knz O3 mode1)[10]? = some (3 * (Knz - 3)) ∧
-      (cjtX2 Ls N3 M 3 Knz O3 mode1)[11]? = some (4 * (Knz - 3)) ∧
+@[req "REQ-38212-6.3.2.1.2-586" "REQ-38212-6.3.2.1.2-587"]
+theorem t1B_x2_r3short_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+    (cjtX2 Ls N3 M 3 Knz O3 mode1)[11]? = some (4 * (Knz - 3)) ∧
       (cjtX2 Ls N3 M 3 Knz O3 mode1)[12]? = some (3 * (2 * Ls.sum * M)) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-588" "REQ-38212-6.3.2.1.2-589" "REQ-38212-6.3.2.1.2-590" "REQ-38212-6.3.2.1.2-591"]
+theorem t1B_x2_r4short_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+    (cjtX2 Ls N3 M 4 Knz O3 mode1)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+  unfold cjtX2
+  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
+  rfl
+
+/-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X2. -/
+@[req "REQ-38212-6.3.2.1.2-592" "REQ-38212-6.3.2.1.2-594" "REQ-38212-6.3.2.1.2-595" "REQ-38212-6.3.2.1.2-596"]
 theorem t1B_x2_r4short_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+    (cjtX2 Ls N3 M 4 Knz O3 mode1)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (cjtX2 Ls N3 M 4 Knz O3 mode1)[8]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-592" "REQ-38212-6.3.2.1.2-593"]
-theorem t1B_x2_r4short_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-594" "REQ-38212-6.3.2.1.2-595" "REQ-38212-6.3.2.1.2-596" "REQ-38212-6.3.2.1.2-597"]
-theorem t1B_x2_r4short_6 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[8]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-598" "REQ-38212-6.3.2.1.2-599" "REQ-38212-6.3.2.1.2-600" "REQ-38212-6.3.2.1.2-601"]
-theorem t1B_x2_r4short_7 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
+theorem t1B_x2_r4short_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : N3 ≤ 19) :
     (cjtX2 Ls N3 M 4 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) ∧
       (cjtX2 Ls N3 M 4 Knz O3 mode1)[10]? = some (3 * (Knz - 4)) ∧
       (cjtX2 Ls N3 M 4 Knz O3 mode1)[11]? = some (4 * (Knz - 4)) ∧
@@ -1545,7 +1458,7 @@ theorem t1B_x2_r4short_7 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h :
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-602" "REQ-38212-6.3.2.1.2-603" "REQ-38212-6.3.2.1.2-604" "REQ-38212-6.3.2.1.2-605"]
-theorem t1B_x2_r1long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+theorem t1B_x2_r1long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 1 Knz O3 mode1)[7]? = some (0) ∧
       (cjtX2 Ls N3 M 1 Knz O3 mode1)[8]? = some (0) := by
   unfold cjtX2
@@ -1556,7 +1469,7 @@ theorem t1B_x2_r1long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
 
 /-- Table 6.3.2.1.2-1B, rank 1, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-606" "REQ-38212-6.3.2.1.2-607" "REQ-38212-6.3.2.1.2-608" "REQ-38212-6.3.2.1.2-609"]
-theorem t1B_x2_r1long_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+theorem t1B_x2_r1long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 1 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) ∧
       (cjtX2 Ls N3 M 1 Knz O3 mode1)[10]? = some (3 * (Knz - 1)) ∧
       (cjtX2 Ls N3 M 1 Knz O3 mode1)[11]? = some (4 * (Knz - 1)) ∧
@@ -1571,7 +1484,7 @@ theorem t1B_x2_r1long_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-610" "REQ-38212-6.3.2.1.2-611" "REQ-38212-6.3.2.1.2-612" "REQ-38212-6.3.2.1.2-613"]
-theorem t1B_x2_r2long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+theorem t1B_x2_r2long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 2 Knz O3 mode1)[7]? = some (0) ∧
       (cjtX2 Ls N3 M 2 Knz O3 mode1)[8]? = some (0) := by
   unfold cjtX2
@@ -1582,7 +1495,7 @@ theorem t1B_x2_r2long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
 
 /-- Table 6.3.2.1.2-1B, rank 2, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-614" "REQ-38212-6.3.2.1.2-615" "REQ-38212-6.3.2.1.2-616" "REQ-38212-6.3.2.1.2-617"]
-theorem t1B_x2_r2long_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+theorem t1B_x2_r2long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 2 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) ∧
       (cjtX2 Ls N3 M 2 Knz O3 mode1)[10]? = some (3 * (Knz - 2)) ∧
       (cjtX2 Ls N3 M 2 Knz O3 mode1)[11]? = some (4 * (Knz - 2)) ∧
@@ -1597,65 +1510,60 @@ theorem t1B_x2_r2long_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-618" "REQ-38212-6.3.2.1.2-619" "REQ-38212-6.3.2.1.2-620" "REQ-38212-6.3.2.1.2-621"]
-theorem t1B_x2_r3long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+theorem t1B_x2_r3long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 3 Knz O3 mode1)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-622" "REQ-38212-6.3.2.1.2-623" "REQ-38212-6.3.2.1.2-624" "REQ-38212-6.3.2.1.2-625"]
-theorem t1B_x2_r3long_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+@[req "REQ-38212-6.3.2.1.2-622" "REQ-38212-6.3.2.1.2-624" "REQ-38212-6.3.2.1.2-625" "REQ-38212-6.3.2.1.2-626"]
+theorem t1B_x2_r3long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 3 Knz O3 mode1)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
       (cjtX2 Ls N3 M 3 Knz O3 mode1)[8]? = some (0) ∧
-      (cjtX2 Ls N3 M 3 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) := by
+      (cjtX2 Ls N3 M 3 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) ∧
+      (cjtX2 Ls N3 M 3 Knz O3 mode1)[10]? = some (3 * (Knz - 3)) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rfl
   · rfl
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-626" "REQ-38212-6.3.2.1.2-627" "REQ-38212-6.3.2.1.2-628"]
-theorem t1B_x2_r3long_6 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 3 Knz O3 mode1)[10]? = some (3 * (Knz - 3)) ∧
-      (cjtX2 Ls N3 M 3 Knz O3 mode1)[11]? = some (4 * (Knz - 3)) ∧
+@[req "REQ-38212-6.3.2.1.2-627" "REQ-38212-6.3.2.1.2-628"]
+theorem t1B_x2_r3long_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+    (cjtX2 Ls N3 M 3 Knz O3 mode1)[11]? = some (4 * (Knz - 3)) ∧
       (cjtX2 Ls N3 M 3 Knz O3 mode1)[12]? = some (3 * (2 * Ls.sum * M)) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-629" "REQ-38212-6.3.2.1.2-630" "REQ-38212-6.3.2.1.2-631" "REQ-38212-6.3.2.1.2-632"]
+theorem t1B_x2_r4long_3 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+    (cjtX2 Ls N3 M 4 Knz O3 mode1)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+  unfold cjtX2
+  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
+  rfl
+
+/-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X2. -/
+@[req "REQ-38212-6.3.2.1.2-633" "REQ-38212-6.3.2.1.2-635" "REQ-38212-6.3.2.1.2-636" "REQ-38212-6.3.2.1.2-637"]
 theorem t1B_x2_r4long_4 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+    (cjtX2 Ls N3 M 4 Knz O3 mode1)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (cjtX2 Ls N3 M 4 Knz O3 mode1)[8]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold cjtX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-633" "REQ-38212-6.3.2.1.2-634"]
-theorem t1B_x2_r4long_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-635" "REQ-38212-6.3.2.1.2-636" "REQ-38212-6.3.2.1.2-637" "REQ-38212-6.3.2.1.2-638"]
-theorem t1B_x2_r4long_6 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
-    (cjtX2 Ls N3 M 4 Knz O3 mode1)[8]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold cjtX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1B, rank 4, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-639" "REQ-38212-6.3.2.1.2-640" "REQ-38212-6.3.2.1.2-641" "REQ-38212-6.3.2.1.2-642"]
-theorem t1B_x2_r4long_7 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
+theorem t1B_x2_r4long_5 (Ls : List Nat) (N3 M Knz O3 : Nat) (mode1 : Bool) (h : 19 < N3) :
     (cjtX2 Ls N3 M 4 Knz O3 mode1)[9]? = some ((if mode1 then (Ls.length - 1) * ceilLog2 (O3 * N3) else 0)) ∧
       (cjtX2 Ls N3 M 4 Knz O3 mode1)[10]? = some (3 * (Knz - 4)) ∧
       (cjtX2 Ls N3 M 4 Knz O3 mode1)[11]? = some (4 * (Knz - 4)) ∧
@@ -1675,20 +1583,21 @@ theorem t1C_x1_r1short_0 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 1, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-655" "REQ-38212-6.3.2.1.2-656" "REQ-38212-6.3.2.1.2-657" "REQ-38212-6.3.2.1.2-658"]
+@[req "REQ-38212-6.3.2.1.2-655" "REQ-38212-6.3.2.1.2-656" "REQ-38212-6.3.2.1.2-657" "REQ-38212-6.3.2.1.2-659"]
 theorem t1C_x1_r1short_1 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
-    (dopX1 p L 1 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (dopX1 p L 1 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (dopX1 p L 1 Knz Q)[2]? = some (ceilLog2 Knz) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 1, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-659" "REQ-38212-6.3.2.1.2-660" "REQ-38212-6.3.2.1.2-661" "REQ-38212-6.3.2.1.2-662"]
+@[req "REQ-38212-6.3.2.1.2-660" "REQ-38212-6.3.2.1.2-661" "REQ-38212-6.3.2.1.2-662"]
 theorem t1C_x1_r1short_2 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
-    (dopX1 p L 1 Knz Q)[2]? = some (ceilLog2 Knz) ∧
-      (dopX1 p L 1 Knz Q)[3]? = some (0) ∧
+    (dopX1 p L 1 Knz Q)[3]? = some (0) ∧
       (dopX1 p L 1 Knz Q)[4]? = some (0) ∧
       (dopX1 p L 1 Knz Q)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1700,20 +1609,21 @@ theorem t1C_x1_r2short_0 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-666" "REQ-38212-6.3.2.1.2-667" "REQ-38212-6.3.2.1.2-668" "REQ-38212-6.3.2.1.2-669"]
+@[req "REQ-38212-6.3.2.1.2-666" "REQ-38212-6.3.2.1.2-667" "REQ-38212-6.3.2.1.2-668" "REQ-38212-6.3.2.1.2-670"]
 theorem t1C_x1_r2short_1 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
-    (dopX1 p L 2 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (dopX1 p L 2 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (dopX1 p L 2 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-670" "REQ-38212-6.3.2.1.2-671" "REQ-38212-6.3.2.1.2-672" "REQ-38212-6.3.2.1.2-673"]
+@[req "REQ-38212-6.3.2.1.2-671" "REQ-38212-6.3.2.1.2-672" "REQ-38212-6.3.2.1.2-673"]
 theorem t1C_x1_r2short_2 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
-    (dopX1 p L 2 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) ∧
-      (dopX1 p L 2 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
+    (dopX1 p L 2 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 2 Knz Q)[4]? = some (0) ∧
       (dopX1 p L 2 Knz Q)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1725,20 +1635,21 @@ theorem t1C_x1_r3short_0 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-677" "REQ-38212-6.3.2.1.2-678" "REQ-38212-6.3.2.1.2-679" "REQ-38212-6.3.2.1.2-680"]
+@[req "REQ-38212-6.3.2.1.2-677" "REQ-38212-6.3.2.1.2-678" "REQ-38212-6.3.2.1.2-679" "REQ-38212-6.3.2.1.2-681"]
 theorem t1C_x1_r3short_1 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
-    (dopX1 p L 3 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (dopX1 p L 3 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (dopX1 p L 3 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-681" "REQ-38212-6.3.2.1.2-682" "REQ-38212-6.3.2.1.2-683" "REQ-38212-6.3.2.1.2-684"]
+@[req "REQ-38212-6.3.2.1.2-682" "REQ-38212-6.3.2.1.2-683" "REQ-38212-6.3.2.1.2-684"]
 theorem t1C_x1_r3short_2 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
-    (dopX1 p L 3 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) ∧
-      (dopX1 p L 3 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
+    (dopX1 p L 3 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 3 Knz Q)[4]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 3 Knz Q)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1750,20 +1661,21 @@ theorem t1C_x1_r4short_0 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-688" "REQ-38212-6.3.2.1.2-689" "REQ-38212-6.3.2.1.2-690" "REQ-38212-6.3.2.1.2-691"]
+@[req "REQ-38212-6.3.2.1.2-688" "REQ-38212-6.3.2.1.2-689" "REQ-38212-6.3.2.1.2-690" "REQ-38212-6.3.2.1.2-692"]
 theorem t1C_x1_r4short_1 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
-    (dopX1 p L 4 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (dopX1 p L 4 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (dopX1 p L 4 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-692" "REQ-38212-6.3.2.1.2-693" "REQ-38212-6.3.2.1.2-694" "REQ-38212-6.3.2.1.2-695"]
+@[req "REQ-38212-6.3.2.1.2-693" "REQ-38212-6.3.2.1.2-694" "REQ-38212-6.3.2.1.2-695"]
 theorem t1C_x1_r4short_2 (p : Panel) (L N3 Knz Q : Nat) (_h : N3 ≤ 19) :
-    (dopX1 p L 4 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) ∧
-      (dopX1 p L 4 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
+    (dopX1 p L 4 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 4 Knz Q)[4]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 4 Knz Q)[5]? = some (ceilLog2 (2 * L * Q)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1775,20 +1687,21 @@ theorem t1C_x1_r1long_0 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 1, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-699" "REQ-38212-6.3.2.1.2-700" "REQ-38212-6.3.2.1.2-701" "REQ-38212-6.3.2.1.2-702"]
+@[req "REQ-38212-6.3.2.1.2-699" "REQ-38212-6.3.2.1.2-700" "REQ-38212-6.3.2.1.2-701" "REQ-38212-6.3.2.1.2-703"]
 theorem t1C_x1_r1long_1 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
-    (dopX1 p L 1 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (dopX1 p L 1 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (dopX1 p L 1 Knz Q)[2]? = some (ceilLog2 Knz) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 1, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-703" "REQ-38212-6.3.2.1.2-704" "REQ-38212-6.3.2.1.2-705" "REQ-38212-6.3.2.1.2-706"]
+@[req "REQ-38212-6.3.2.1.2-704" "REQ-38212-6.3.2.1.2-705" "REQ-38212-6.3.2.1.2-706"]
 theorem t1C_x1_r1long_2 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
-    (dopX1 p L 1 Knz Q)[2]? = some (ceilLog2 Knz) ∧
-      (dopX1 p L 1 Knz Q)[3]? = some (0) ∧
+    (dopX1 p L 1 Knz Q)[3]? = some (0) ∧
       (dopX1 p L 1 Knz Q)[4]? = some (0) ∧
       (dopX1 p L 1 Knz Q)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1800,20 +1713,21 @@ theorem t1C_x1_r2long_0 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-710" "REQ-38212-6.3.2.1.2-711" "REQ-38212-6.3.2.1.2-712" "REQ-38212-6.3.2.1.2-713"]
+@[req "REQ-38212-6.3.2.1.2-710" "REQ-38212-6.3.2.1.2-711" "REQ-38212-6.3.2.1.2-712" "REQ-38212-6.3.2.1.2-714"]
 theorem t1C_x1_r2long_1 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
-    (dopX1 p L 2 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (dopX1 p L 2 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (dopX1 p L 2 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-714" "REQ-38212-6.3.2.1.2-715" "REQ-38212-6.3.2.1.2-716" "REQ-38212-6.3.2.1.2-717"]
+@[req "REQ-38212-6.3.2.1.2-715" "REQ-38212-6.3.2.1.2-716" "REQ-38212-6.3.2.1.2-717"]
 theorem t1C_x1_r2long_2 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
-    (dopX1 p L 2 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) ∧
-      (dopX1 p L 2 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
+    (dopX1 p L 2 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 2 Knz Q)[4]? = some (0) ∧
       (dopX1 p L 2 Knz Q)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1825,20 +1739,21 @@ theorem t1C_x1_r3long_0 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-721" "REQ-38212-6.3.2.1.2-722" "REQ-38212-6.3.2.1.2-723" "REQ-38212-6.3.2.1.2-724"]
+@[req "REQ-38212-6.3.2.1.2-721" "REQ-38212-6.3.2.1.2-722" "REQ-38212-6.3.2.1.2-723" "REQ-38212-6.3.2.1.2-725"]
 theorem t1C_x1_r3long_1 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
-    (dopX1 p L 3 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (dopX1 p L 3 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (dopX1 p L 3 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-725" "REQ-38212-6.3.2.1.2-726" "REQ-38212-6.3.2.1.2-727" "REQ-38212-6.3.2.1.2-728"]
+@[req "REQ-38212-6.3.2.1.2-726" "REQ-38212-6.3.2.1.2-727" "REQ-38212-6.3.2.1.2-728"]
 theorem t1C_x1_r3long_2 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
-    (dopX1 p L 3 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) ∧
-      (dopX1 p L 3 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
+    (dopX1 p L 3 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 3 Knz Q)[4]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 3 Knz Q)[5]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1850,20 +1765,21 @@ theorem t1C_x1_r4long_0 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-732" "REQ-38212-6.3.2.1.2-733" "REQ-38212-6.3.2.1.2-734" "REQ-38212-6.3.2.1.2-735"]
+@[req "REQ-38212-6.3.2.1.2-732" "REQ-38212-6.3.2.1.2-733" "REQ-38212-6.3.2.1.2-734" "REQ-38212-6.3.2.1.2-736"]
 theorem t1C_x1_r4long_1 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
-    (dopX1 p L 4 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) := by
-  rfl
+    (dopX1 p L 4 Knz Q)[1]? = some (ceilLog2 (comb (p.n1 * p.n2) L)) ∧
+      (dopX1 p L 4 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X1. -/
-@[req "REQ-38212-6.3.2.1.2-736" "REQ-38212-6.3.2.1.2-737" "REQ-38212-6.3.2.1.2-738" "REQ-38212-6.3.2.1.2-739"]
+@[req "REQ-38212-6.3.2.1.2-737" "REQ-38212-6.3.2.1.2-738" "REQ-38212-6.3.2.1.2-739"]
 theorem t1C_x1_r4long_2 (p : Panel) (L N3 Knz Q : Nat) (_h : 19 < N3) :
-    (dopX1 p L 4 Knz Q)[2]? = some (ceilLog2 (2 * L * Q)) ∧
-      (dopX1 p L 4 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
+    (dopX1 p L 4 Knz Q)[3]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 4 Knz Q)[4]? = some (ceilLog2 (2 * L * Q)) ∧
       (dopX1 p L 4 Knz Q)[5]? = some (ceilLog2 (2 * L * Q)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -1893,23 +1809,24 @@ theorem t1C_x2_r1short_1 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-756" "REQ-38212-6.3.2.1.2-757" "REQ-38212-6.3.2.1.2-758" "REQ-38212-6.3.2.1.2-759"]
+@[req "REQ-38212-6.3.2.1.2-756" "REQ-38212-6.3.2.1.2-757" "REQ-38212-6.3.2.1.2-758" "REQ-38212-6.3.2.1.2-760"]
 theorem t1C_x2_r1short_2 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 1 Knz N4 Q)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+    (dopX2 L N3 M 1 Knz N4 Q)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (dopX2 L N3 M 1 Knz N4 Q)[6]? = some (0) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-760" "REQ-38212-6.3.2.1.2-761" "REQ-38212-6.3.2.1.2-762"]
+@[req "REQ-38212-6.3.2.1.2-761" "REQ-38212-6.3.2.1.2-762"]
 theorem t1C_x2_r1short_3 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 1 Knz N4 Q)[6]? = some (0) ∧
-      (dopX2 L N3 M 1 Knz N4 Q)[7]? = some (0) ∧
+    (dopX2 L N3 M 1 Knz N4 Q)[7]? = some (0) ∧
       (dopX2 L N3 M 1 Knz N4 Q)[8]? = some (0) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
@@ -1929,39 +1846,34 @@ theorem t1C_x2_r2short_0 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-767"]
+@[req "REQ-38212-6.3.2.1.2-767" "REQ-38212-6.3.2.1.2-768" "REQ-38212-6.3.2.1.2-769" "REQ-38212-6.3.2.1.2-770"]
 theorem t1C_x2_r2short_1 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 2 Knz N4 Q)[4]? = some (0) := by
-  unfold dopX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-768" "REQ-38212-6.3.2.1.2-769" "REQ-38212-6.3.2.1.2-770" "REQ-38212-6.3.2.1.2-771"]
-theorem t1C_x2_r2short_2 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 2 Knz N4 Q)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold dopX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-772" "REQ-38212-6.3.2.1.2-773" "REQ-38212-6.3.2.1.2-774" "REQ-38212-6.3.2.1.2-775"]
-theorem t1C_x2_r2short_3 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 2 Knz N4 Q)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold dopX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-776" "REQ-38212-6.3.2.1.2-777"]
-theorem t1C_x2_r2short_4 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 2 Knz N4 Q)[7]? = some (0) ∧
-      (dopX2 L N3 M 2 Knz N4 Q)[8]? = some (0) := by
+    (dopX2 L N3 M 2 Knz N4 Q)[4]? = some (0) ∧
+      (dopX2 L N3 M 2 Knz N4 Q)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   refine ⟨?_, ?_⟩
   · rfl
   · rfl
+
+/-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
+@[req "REQ-38212-6.3.2.1.2-772" "REQ-38212-6.3.2.1.2-773" "REQ-38212-6.3.2.1.2-774" "REQ-38212-6.3.2.1.2-776"]
+theorem t1C_x2_r2short_2 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+    (dopX2 L N3 M 2 Knz N4 Q)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (dopX2 L N3 M 2 Knz N4 Q)[7]? = some (0) := by
+  unfold dopX2
+  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
+@[req "REQ-38212-6.3.2.1.2-777"]
+theorem t1C_x2_r2short_3 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+    (dopX2 L N3 M 2 Knz N4 Q)[8]? = some (0) := by
+  unfold dopX2
+  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
+  rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-778" "REQ-38212-6.3.2.1.2-779" "REQ-38212-6.3.2.1.2-780"]
@@ -1979,44 +1891,34 @@ theorem t1C_x2_r3short_0 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-781"]
+@[req "REQ-38212-6.3.2.1.2-781" "REQ-38212-6.3.2.1.2-782" "REQ-38212-6.3.2.1.2-783" "REQ-38212-6.3.2.1.2-784"]
 theorem t1C_x2_r3short_1 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 3 Knz N4 Q)[4]? = some (0) := by
+    (dopX2 L N3 M 3 Knz N4 Q)[4]? = some (0) ∧
+      (dopX2 L N3 M 3 Knz N4 Q)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-782" "REQ-38212-6.3.2.1.2-783" "REQ-38212-6.3.2.1.2-784" "REQ-38212-6.3.2.1.2-785"]
+@[req "REQ-38212-6.3.2.1.2-786" "REQ-38212-6.3.2.1.2-787" "REQ-38212-6.3.2.1.2-788"]
 theorem t1C_x2_r3short_2 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 3 Knz N4 Q)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold dopX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-786" "REQ-38212-6.3.2.1.2-787" "REQ-38212-6.3.2.1.2-788" "REQ-38212-6.3.2.1.2-789"]
-theorem t1C_x2_r3short_3 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 3 Knz N4 Q)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-790" "REQ-38212-6.3.2.1.2-791" "REQ-38212-6.3.2.1.2-792" "REQ-38212-6.3.2.1.2-793"]
-theorem t1C_x2_r3short_4 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 3 Knz N4 Q)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-790" "REQ-38212-6.3.2.1.2-791" "REQ-38212-6.3.2.1.2-792" "REQ-38212-6.3.2.1.2-794"]
+theorem t1C_x2_r3short_3 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+    (dopX2 L N3 M 3 Knz N4 Q)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (dopX2 L N3 M 3 Knz N4 Q)[8]? = some (0) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-794"]
-theorem t1C_x2_r3short_5 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 3 Knz N4 Q)[8]? = some (0) := by
-  unfold dopX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-795" "REQ-38212-6.3.2.1.2-796"]
@@ -2034,40 +1936,35 @@ theorem t1C_x2_r4short_0 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-797"]
+@[req "REQ-38212-6.3.2.1.2-797" "REQ-38212-6.3.2.1.2-798" "REQ-38212-6.3.2.1.2-799" "REQ-38212-6.3.2.1.2-800"]
 theorem t1C_x2_r4short_1 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 4 Knz N4 Q)[4]? = some (0) := by
+    (dopX2 L N3 M 4 Knz N4 Q)[4]? = some (0) ∧
+      (dopX2 L N3 M 4 Knz N4 Q)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-798" "REQ-38212-6.3.2.1.2-799" "REQ-38212-6.3.2.1.2-800" "REQ-38212-6.3.2.1.2-801"]
+@[req "REQ-38212-6.3.2.1.2-802" "REQ-38212-6.3.2.1.2-803" "REQ-38212-6.3.2.1.2-804"]
 theorem t1C_x2_r4short_2 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
-    (dopX2 L N3 M 4 Knz N4 Q)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold dopX2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-802" "REQ-38212-6.3.2.1.2-803" "REQ-38212-6.3.2.1.2-804" "REQ-38212-6.3.2.1.2-805"]
-theorem t1C_x2_r4short_3 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 4 Knz N4 Q)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-806" "REQ-38212-6.3.2.1.2-807" "REQ-38212-6.3.2.1.2-808" "REQ-38212-6.3.2.1.2-809"]
-theorem t1C_x2_r4short_4 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+@[req "REQ-38212-6.3.2.1.2-806" "REQ-38212-6.3.2.1.2-807" "REQ-38212-6.3.2.1.2-808"]
+theorem t1C_x2_r4short_3 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 4 Knz N4 Q)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-810" "REQ-38212-6.3.2.1.2-811" "REQ-38212-6.3.2.1.2-812" "REQ-38212-6.3.2.1.2-813"]
-theorem t1C_x2_r4short_5 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+@[req "REQ-38212-6.3.2.1.2-810" "REQ-38212-6.3.2.1.2-811" "REQ-38212-6.3.2.1.2-812"]
+theorem t1C_x2_r4short_4 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 4 Knz N4 Q)[8]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
@@ -2098,23 +1995,24 @@ theorem t1C_x2_r1long_1 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-820" "REQ-38212-6.3.2.1.2-821" "REQ-38212-6.3.2.1.2-822" "REQ-38212-6.3.2.1.2-823"]
+@[req "REQ-38212-6.3.2.1.2-820" "REQ-38212-6.3.2.1.2-821" "REQ-38212-6.3.2.1.2-822" "REQ-38212-6.3.2.1.2-824"]
 theorem t1C_x2_r1long_2 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 1 Knz N4 Q)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+    (dopX2 L N3 M 1 Knz N4 Q)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (dopX2 L N3 M 1 Knz N4 Q)[6]? = some (0) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-824" "REQ-38212-6.3.2.1.2-825" "REQ-38212-6.3.2.1.2-826"]
+@[req "REQ-38212-6.3.2.1.2-825" "REQ-38212-6.3.2.1.2-826"]
 theorem t1C_x2_r1long_3 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 1 Knz N4 Q)[6]? = some (0) ∧
-      (dopX2 L N3 M 1 Knz N4 Q)[7]? = some (0) ∧
+    (dopX2 L N3 M 1 Knz N4 Q)[7]? = some (0) ∧
       (dopX2 L N3 M 1 Knz N4 Q)[8]? = some (0) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
@@ -2134,39 +2032,34 @@ theorem t1C_x2_r2long_0 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-831"]
+@[req "REQ-38212-6.3.2.1.2-831" "REQ-38212-6.3.2.1.2-832" "REQ-38212-6.3.2.1.2-833" "REQ-38212-6.3.2.1.2-834"]
 theorem t1C_x2_r2long_1 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 2 Knz N4 Q)[4]? = some (ceilLog2 (2 * M)) := by
-  unfold dopX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-832" "REQ-38212-6.3.2.1.2-833" "REQ-38212-6.3.2.1.2-834" "REQ-38212-6.3.2.1.2-835"]
-theorem t1C_x2_r2long_2 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 2 Knz N4 Q)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold dopX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-836" "REQ-38212-6.3.2.1.2-837" "REQ-38212-6.3.2.1.2-838" "REQ-38212-6.3.2.1.2-839"]
-theorem t1C_x2_r2long_3 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 2 Knz N4 Q)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold dopX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-840" "REQ-38212-6.3.2.1.2-841"]
-theorem t1C_x2_r2long_4 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 2 Knz N4 Q)[7]? = some (0) ∧
-      (dopX2 L N3 M 2 Knz N4 Q)[8]? = some (0) := by
+    (dopX2 L N3 M 2 Knz N4 Q)[4]? = some (ceilLog2 (2 * M)) ∧
+      (dopX2 L N3 M 2 Knz N4 Q)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   refine ⟨?_, ?_⟩
   · rfl
   · rfl
+
+/-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
+@[req "REQ-38212-6.3.2.1.2-836" "REQ-38212-6.3.2.1.2-837" "REQ-38212-6.3.2.1.2-838" "REQ-38212-6.3.2.1.2-840"]
+theorem t1C_x2_r2long_2 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+    (dopX2 L N3 M 2 Knz N4 Q)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (dopX2 L N3 M 2 Knz N4 Q)[7]? = some (0) := by
+  unfold dopX2
+  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
+@[req "REQ-38212-6.3.2.1.2-841"]
+theorem t1C_x2_r2long_3 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+    (dopX2 L N3 M 2 Knz N4 Q)[8]? = some (0) := by
+  unfold dopX2
+  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
+  rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-842" "REQ-38212-6.3.2.1.2-843" "REQ-38212-6.3.2.1.2-844"]
@@ -2184,44 +2077,34 @@ theorem t1C_x2_r3long_0 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-845"]
+@[req "REQ-38212-6.3.2.1.2-845" "REQ-38212-6.3.2.1.2-846" "REQ-38212-6.3.2.1.2-847" "REQ-38212-6.3.2.1.2-848"]
 theorem t1C_x2_r3long_1 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 3 Knz N4 Q)[4]? = some (ceilLog2 (2 * M)) := by
+    (dopX2 L N3 M 3 Knz N4 Q)[4]? = some (ceilLog2 (2 * M)) ∧
+      (dopX2 L N3 M 3 Knz N4 Q)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-846" "REQ-38212-6.3.2.1.2-847" "REQ-38212-6.3.2.1.2-848" "REQ-38212-6.3.2.1.2-849"]
+@[req "REQ-38212-6.3.2.1.2-850" "REQ-38212-6.3.2.1.2-851" "REQ-38212-6.3.2.1.2-852"]
 theorem t1C_x2_r3long_2 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 3 Knz N4 Q)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold dopX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-850" "REQ-38212-6.3.2.1.2-851" "REQ-38212-6.3.2.1.2-852" "REQ-38212-6.3.2.1.2-853"]
-theorem t1C_x2_r3long_3 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 3 Knz N4 Q)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-854" "REQ-38212-6.3.2.1.2-855" "REQ-38212-6.3.2.1.2-856" "REQ-38212-6.3.2.1.2-857"]
-theorem t1C_x2_r3long_4 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 3 Knz N4 Q)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-854" "REQ-38212-6.3.2.1.2-855" "REQ-38212-6.3.2.1.2-856" "REQ-38212-6.3.2.1.2-858"]
+theorem t1C_x2_r3long_3 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+    (dopX2 L N3 M 3 Knz N4 Q)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (dopX2 L N3 M 3 Knz N4 Q)[8]? = some (0) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-858"]
-theorem t1C_x2_r3long_5 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 3 Knz N4 Q)[8]? = some (0) := by
-  unfold dopX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-859" "REQ-38212-6.3.2.1.2-860"]
@@ -2239,40 +2122,35 @@ theorem t1C_x2_r4long_0 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-861"]
+@[req "REQ-38212-6.3.2.1.2-861" "REQ-38212-6.3.2.1.2-862" "REQ-38212-6.3.2.1.2-863" "REQ-38212-6.3.2.1.2-864"]
 theorem t1C_x2_r4long_1 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 4 Knz N4 Q)[4]? = some (ceilLog2 (2 * M)) := by
+    (dopX2 L N3 M 4 Knz N4 Q)[4]? = some (ceilLog2 (2 * M)) ∧
+      (dopX2 L N3 M 4 Knz N4 Q)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-862" "REQ-38212-6.3.2.1.2-863" "REQ-38212-6.3.2.1.2-864" "REQ-38212-6.3.2.1.2-865"]
+@[req "REQ-38212-6.3.2.1.2-866" "REQ-38212-6.3.2.1.2-867" "REQ-38212-6.3.2.1.2-868"]
 theorem t1C_x2_r4long_2 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
-    (dopX2 L N3 M 4 Knz N4 Q)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold dopX2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-866" "REQ-38212-6.3.2.1.2-867" "REQ-38212-6.3.2.1.2-868" "REQ-38212-6.3.2.1.2-869"]
-theorem t1C_x2_r4long_3 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 4 Knz N4 Q)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-870" "REQ-38212-6.3.2.1.2-871" "REQ-38212-6.3.2.1.2-872" "REQ-38212-6.3.2.1.2-873"]
-theorem t1C_x2_r4long_4 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+@[req "REQ-38212-6.3.2.1.2-870" "REQ-38212-6.3.2.1.2-871" "REQ-38212-6.3.2.1.2-872"]
+theorem t1C_x2_r4long_3 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 4 Knz N4 Q)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-874" "REQ-38212-6.3.2.1.2-875" "REQ-38212-6.3.2.1.2-876" "REQ-38212-6.3.2.1.2-877"]
-theorem t1C_x2_r4long_5 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+@[req "REQ-38212-6.3.2.1.2-874" "REQ-38212-6.3.2.1.2-875" "REQ-38212-6.3.2.1.2-876"]
+theorem t1C_x2_r4long_4 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 4 Knz N4 Q)[8]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
@@ -2314,7 +2192,7 @@ theorem t1C_x2_r1short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-895" "REQ-38212-6.3.2.1.2-896" "REQ-38212-6.3.2.1.2-897" "REQ-38212-6.3.2.1.2-898"]
-theorem t1C_x2_r2short_5 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r2short_4 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 2 Knz N4 Q)[9]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 2 Knz N4 Q)[10]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) := by
   unfold dopX2
@@ -2325,7 +2203,7 @@ theorem t1C_x2_r2short_5 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-899" "REQ-38212-6.3.2.1.2-900" "REQ-38212-6.3.2.1.2-901" "REQ-38212-6.3.2.1.2-902"]
-theorem t1C_x2_r2short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r2short_5 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 2 Knz N4 Q)[11]? = some (0) ∧
       (dopX2 L N3 M 2 Knz N4 Q)[12]? = some (0) ∧
       (dopX2 L N3 M 2 Knz N4 Q)[13]? = some (3 * (Knz - 2)) ∧
@@ -2340,7 +2218,7 @@ theorem t1C_x2_r2short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-903"]
-theorem t1C_x2_r2short_7 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r2short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 2 Knz N4 Q)[15]? = some (2 * (2 * L * M * Q)) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
@@ -2348,7 +2226,7 @@ theorem t1C_x2_r2short_7 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-904" "REQ-38212-6.3.2.1.2-905" "REQ-38212-6.3.2.1.2-906" "REQ-38212-6.3.2.1.2-907"]
-theorem t1C_x2_r3short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r3short_4 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 3 Knz N4 Q)[9]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 3 Knz N4 Q)[10]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) := by
   unfold dopX2
@@ -2359,7 +2237,7 @@ theorem t1C_x2_r3short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-908" "REQ-38212-6.3.2.1.2-909" "REQ-38212-6.3.2.1.2-910" "REQ-38212-6.3.2.1.2-911"]
-theorem t1C_x2_r3short_7 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r3short_5 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 3 Knz N4 Q)[11]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 3 Knz N4 Q)[12]? = some (0) ∧
       (dopX2 L N3 M 3 Knz N4 Q)[13]? = some (3 * (Knz - 3)) ∧
@@ -2374,7 +2252,7 @@ theorem t1C_x2_r3short_7 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-912"]
-theorem t1C_x2_r3short_8 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r3short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 3 Knz N4 Q)[15]? = some (3 * (2 * L * M * Q)) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
@@ -2382,7 +2260,7 @@ theorem t1C_x2_r3short_8 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-913" "REQ-38212-6.3.2.1.2-914" "REQ-38212-6.3.2.1.2-915" "REQ-38212-6.3.2.1.2-916"]
-theorem t1C_x2_r4short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r4short_5 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 4 Knz N4 Q)[9]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 4 Knz N4 Q)[10]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) := by
   unfold dopX2
@@ -2393,7 +2271,7 @@ theorem t1C_x2_r4short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-917" "REQ-38212-6.3.2.1.2-918" "REQ-38212-6.3.2.1.2-919" "REQ-38212-6.3.2.1.2-920"]
-theorem t1C_x2_r4short_7 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r4short_6 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 4 Knz N4 Q)[11]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 4 Knz N4 Q)[12]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 4 Knz N4 Q)[13]? = some (3 * (Knz - 4)) ∧
@@ -2408,7 +2286,7 @@ theorem t1C_x2_r4short_7 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-921"]
-theorem t1C_x2_r4short_8 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
+theorem t1C_x2_r4short_7 (L N3 M Knz N4 Q : Nat) (h : N3 ≤ 19) :
     (dopX2 L N3 M 4 Knz N4 Q)[15]? = some (4 * (2 * L * M * Q)) := by
   unfold dopX2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
@@ -2450,7 +2328,7 @@ theorem t1C_x2_r1long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-931" "REQ-38212-6.3.2.1.2-932" "REQ-38212-6.3.2.1.2-933" "REQ-38212-6.3.2.1.2-934"]
-theorem t1C_x2_r2long_5 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r2long_4 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 2 Knz N4 Q)[9]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 2 Knz N4 Q)[10]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) := by
   unfold dopX2
@@ -2461,7 +2339,7 @@ theorem t1C_x2_r2long_5 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-935" "REQ-38212-6.3.2.1.2-936" "REQ-38212-6.3.2.1.2-937" "REQ-38212-6.3.2.1.2-938"]
-theorem t1C_x2_r2long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r2long_5 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 2 Knz N4 Q)[11]? = some (0) ∧
       (dopX2 L N3 M 2 Knz N4 Q)[12]? = some (0) ∧
       (dopX2 L N3 M 2 Knz N4 Q)[13]? = some (3 * (Knz - 2)) ∧
@@ -2476,7 +2354,7 @@ theorem t1C_x2_r2long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 2, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-939"]
-theorem t1C_x2_r2long_7 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r2long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 2 Knz N4 Q)[15]? = some (2 * (2 * L * M * Q)) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
@@ -2484,7 +2362,7 @@ theorem t1C_x2_r2long_7 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-940" "REQ-38212-6.3.2.1.2-941" "REQ-38212-6.3.2.1.2-942" "REQ-38212-6.3.2.1.2-943"]
-theorem t1C_x2_r3long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r3long_4 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 3 Knz N4 Q)[9]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 3 Knz N4 Q)[10]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) := by
   unfold dopX2
@@ -2495,7 +2373,7 @@ theorem t1C_x2_r3long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-944" "REQ-38212-6.3.2.1.2-945" "REQ-38212-6.3.2.1.2-946" "REQ-38212-6.3.2.1.2-947"]
-theorem t1C_x2_r3long_7 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r3long_5 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 3 Knz N4 Q)[11]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 3 Knz N4 Q)[12]? = some (0) ∧
       (dopX2 L N3 M 3 Knz N4 Q)[13]? = some (3 * (Knz - 3)) ∧
@@ -2510,7 +2388,7 @@ theorem t1C_x2_r3long_7 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 3, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-948"]
-theorem t1C_x2_r3long_8 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r3long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 3 Knz N4 Q)[15]? = some (3 * (2 * L * M * Q)) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
@@ -2518,7 +2396,7 @@ theorem t1C_x2_r3long_8 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-949" "REQ-38212-6.3.2.1.2-950" "REQ-38212-6.3.2.1.2-951" "REQ-38212-6.3.2.1.2-952"]
-theorem t1C_x2_r4long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r4long_5 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 4 Knz N4 Q)[9]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 4 Knz N4 Q)[10]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) := by
   unfold dopX2
@@ -2529,7 +2407,7 @@ theorem t1C_x2_r4long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-953" "REQ-38212-6.3.2.1.2-954" "REQ-38212-6.3.2.1.2-955" "REQ-38212-6.3.2.1.2-956"]
-theorem t1C_x2_r4long_7 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r4long_6 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 4 Knz N4 Q)[11]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 4 Knz N4 Q)[12]? = some ((if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0)) ∧
       (dopX2 L N3 M 4 Knz N4 Q)[13]? = some (3 * (Knz - 4)) ∧
@@ -2544,7 +2422,7 @@ theorem t1C_x2_r4long_7 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
 
 /-- Table 6.3.2.1.2-1C, rank 4, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-957"]
-theorem t1C_x2_r4long_8 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
+theorem t1C_x2_r4long_7 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
     (dopX2 L N3 M 4 Knz N4 Q)[15]? = some (4 * (2 * L * M * Q)) := by
   unfold dopX2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
@@ -2644,26 +2522,21 @@ theorem t2_x1_r1on_1 (ports d L : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-993" "REQ-38212-6.3.2.1.2-994" "REQ-38212-6.3.2.1.2-1000" "REQ-38212-6.3.2.1.2-1001"]
+@[req "REQ-38212-6.3.2.1.2-993" "REQ-38212-6.3.2.1.2-994" "REQ-38212-6.3.2.1.2-1001" "REQ-38212-6.3.2.1.2-1002"]
 theorem t2_x2_r1on_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 1)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
 
 /-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1002" "REQ-38212-6.3.2.1.2-1003" "REQ-38212-6.3.2.1.2-1004" "REQ-38212-6.3.2.1.2-1005"]
+@[req "REQ-38212-6.3.2.1.2-1003" "REQ-38212-6.3.2.1.2-1005" "REQ-38212-6.3.2.1.2-1006" "REQ-38212-6.3.2.1.2-1007"]
 theorem t2_x2_r1on_1 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 1)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) ∧
-      (r15X2 true nPsk K2 M1 M2 1)[1]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
-
-/-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1006" "REQ-38212-6.3.2.1.2-1007"]
-theorem t2_x2_r1on_2 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 true nPsk K2 M1 M2 1)[2]? = some (min M1 K2 - 1) ∧
+      (r15X2 true nPsk K2 M1 M2 1)[1]? = some (0) ∧
+      (r15X2 true nPsk K2 M1 M2 1)[2]? = some (min M1 K2 - 1) ∧
       (r15X2 true nPsk K2 M1 M2 1)[3]? = some (0) := by
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rfl
+  · rfl
   · rfl
   · rfl
 
@@ -2687,31 +2560,26 @@ theorem t2_x1_r2on_1 (ports d L : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1008" "REQ-38212-6.3.2.1.2-1009" "REQ-38212-6.3.2.1.2-1015" "REQ-38212-6.3.2.1.2-1016"]
+@[req "REQ-38212-6.3.2.1.2-1008" "REQ-38212-6.3.2.1.2-1009" "REQ-38212-6.3.2.1.2-1016" "REQ-38212-6.3.2.1.2-1017"]
 theorem t2_x2_r2on_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
 
 /-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1017" "REQ-38212-6.3.2.1.2-1018" "REQ-38212-6.3.2.1.2-1019"]
+@[req "REQ-38212-6.3.2.1.2-1018" "REQ-38212-6.3.2.1.2-1021" "REQ-38212-6.3.2.1.2-1022" "REQ-38212-6.3.2.1.2-1023"]
 theorem t2_x2_r2on_1 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
-  rfl
-
-/-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1020" "REQ-38212-6.3.2.1.2-1021" "REQ-38212-6.3.2.1.2-1022" "REQ-38212-6.3.2.1.2-1023"]
-theorem t2_x2_r2on_2 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 true nPsk K2 M1 M2 2)[1]? = some (min M2 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M2 - min M2 K2)) := by
-  rfl
-
-/-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1024" "REQ-38212-6.3.2.1.2-1025" "REQ-38212-6.3.2.1.2-1026"]
-theorem t2_x2_r2on_3 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 true nPsk K2 M1 M2 2)[1]? = some (min M2 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M2 - min M2 K2)) ∧
-      (r15X2 true nPsk K2 M1 M2 2)[2]? = some (min M1 K2 - 1) ∧
-      (r15X2 true nPsk K2 M1 M2 2)[3]? = some (min M2 K2 - 1) := by
-  refine ⟨?_, ?_, ?_⟩
+    (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) ∧
+      (r15X2 true nPsk K2 M1 M2 2)[1]? = some (min M2 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M2 - min M2 K2)) := by
+  refine ⟨?_, ?_⟩
   · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X2. -/
+@[req "REQ-38212-6.3.2.1.2-1025" "REQ-38212-6.3.2.1.2-1026"]
+theorem t2_x2_r2on_2 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 true nPsk K2 M1 M2 2)[2]? = some (min M1 K2 - 1) ∧
+      (r15X2 true nPsk K2 M1 M2 2)[3]? = some (min M2 K2 - 1) := by
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
@@ -2900,20 +2768,23 @@ theorem t2A_x2_r1short_1 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1110" "REQ-38212-6.3.2.1.2-1111" "REQ-38212-6.3.2.1.2-1112" "REQ-38212-6.3.2.1.2-1113"]
+@[req "REQ-38212-6.3.2.1.2-1110" "REQ-38212-6.3.2.1.2-1111" "REQ-38212-6.3.2.1.2-1112" "REQ-38212-6.3.2.1.2-1114"]
 theorem t2A_x2_r1short_2 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 1 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+    (r16X2 L N3 M 1 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (r16X2 L N3 M 1 Knz)[6]? = some (0) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1114" "REQ-38212-6.3.2.1.2-1115" "REQ-38212-6.3.2.1.2-1116" "REQ-38212-6.3.2.1.2-1117"]
+@[req "REQ-38212-6.3.2.1.2-1115" "REQ-38212-6.3.2.1.2-1116" "REQ-38212-6.3.2.1.2-1117" "REQ-38212-6.3.2.1.2-1118"]
 theorem t2A_x2_r1short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 1 Knz)[6]? = some (0) ∧
-      (r16X2 L N3 M 1 Knz)[7]? = some (0) ∧
+    (r16X2 L N3 M 1 Knz)[7]? = some (0) ∧
       (r16X2 L N3 M 1 Knz)[8]? = some (0) ∧
-      (r16X2 L N3 M 1 Knz)[9]? = some (3 * (Knz - 1)) := by
+      (r16X2 L N3 M 1 Knz)[9]? = some (3 * (Knz - 1)) ∧
+      (r16X2 L N3 M 1 Knz)[10]? = some (4 * (Knz - 1)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -2923,15 +2794,12 @@ theorem t2A_x2_r1short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 1, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1118" "REQ-38212-6.3.2.1.2-1119"]
+@[req "REQ-38212-6.3.2.1.2-1119"]
 theorem t2A_x2_r1short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 1 Knz)[10]? = some (4 * (Knz - 1)) ∧
-      (r16X2 L N3 M 1 Knz)[11]? = some (1 * (2 * L * M)) := by
+    (r16X2 L N3 M 1 Knz)[11]? = some (1 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+  rfl
 
 /-- Table 6.3.2.1.2-2A, rank 2, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-1120" "REQ-38212-6.3.2.1.2-1121" "REQ-38212-6.3.2.1.2-1122" "REQ-38212-6.3.2.1.2-1123"]
@@ -2949,36 +2817,34 @@ theorem t2A_x2_r2short_0 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1124"]
+@[req "REQ-38212-6.3.2.1.2-1124" "REQ-38212-6.3.2.1.2-1125" "REQ-38212-6.3.2.1.2-1126" "REQ-38212-6.3.2.1.2-1127"]
 theorem t2A_x2_r2short_1 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[4]? = some (0) := by
+    (r16X2 L N3 M 2 Knz)[4]? = some (0) ∧
+      (r16X2 L N3 M 2 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1125" "REQ-38212-6.3.2.1.2-1126" "REQ-38212-6.3.2.1.2-1127" "REQ-38212-6.3.2.1.2-1128"]
+@[req "REQ-38212-6.3.2.1.2-1129" "REQ-38212-6.3.2.1.2-1130" "REQ-38212-6.3.2.1.2-1131" "REQ-38212-6.3.2.1.2-1133"]
 theorem t2A_x2_r2short_2 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+    (r16X2 L N3 M 2 Knz)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (r16X2 L N3 M 2 Knz)[7]? = some (0) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1129" "REQ-38212-6.3.2.1.2-1130" "REQ-38212-6.3.2.1.2-1131" "REQ-38212-6.3.2.1.2-1132"]
+@[req "REQ-38212-6.3.2.1.2-1134" "REQ-38212-6.3.2.1.2-1135" "REQ-38212-6.3.2.1.2-1136" "REQ-38212-6.3.2.1.2-1137"]
 theorem t2A_x2_r2short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-2A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1133" "REQ-38212-6.3.2.1.2-1134" "REQ-38212-6.3.2.1.2-1135" "REQ-38212-6.3.2.1.2-1136"]
-theorem t2A_x2_r2short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[7]? = some (0) ∧
-      (r16X2 L N3 M 2 Knz)[8]? = some (0) ∧
+    (r16X2 L N3 M 2 Knz)[8]? = some (0) ∧
       (r16X2 L N3 M 2 Knz)[9]? = some (3 * (Knz - 2)) ∧
-      (r16X2 L N3 M 2 Knz)[10]? = some (4 * (Knz - 2)) := by
+      (r16X2 L N3 M 2 Knz)[10]? = some (4 * (Knz - 2)) ∧
+      (r16X2 L N3 M 2 Knz)[11]? = some (2 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -2986,14 +2852,6 @@ theorem t2A_x2_r2short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
   · rfl
   · rfl
-
-/-- Table 6.3.2.1.2-2A, rank 2, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1137"]
-theorem t2A_x2_r2short_5 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 2 Knz)[11]? = some (2 * (2 * L * M)) := by
-  unfold r16X2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 <= 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-1138" "REQ-38212-6.3.2.1.2-1139" "REQ-38212-6.3.2.1.2-1140"]
@@ -3011,48 +2869,44 @@ theorem t2A_x2_r3short_0 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1141"]
+@[req "REQ-38212-6.3.2.1.2-1141" "REQ-38212-6.3.2.1.2-1142" "REQ-38212-6.3.2.1.2-1143" "REQ-38212-6.3.2.1.2-1144"]
 theorem t2A_x2_r3short_1 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 3 Knz)[4]? = some (0) := by
+    (r16X2 L N3 M 3 Knz)[4]? = some (0) ∧
+      (r16X2 L N3 M 3 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1142" "REQ-38212-6.3.2.1.2-1143" "REQ-38212-6.3.2.1.2-1144" "REQ-38212-6.3.2.1.2-1145"]
+@[req "REQ-38212-6.3.2.1.2-1146" "REQ-38212-6.3.2.1.2-1147" "REQ-38212-6.3.2.1.2-1148"]
 theorem t2A_x2_r3short_2 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 3 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-2A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1146" "REQ-38212-6.3.2.1.2-1147" "REQ-38212-6.3.2.1.2-1148" "REQ-38212-6.3.2.1.2-1149"]
-theorem t2A_x2_r3short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
     (r16X2 L N3 M 3 Knz)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1150" "REQ-38212-6.3.2.1.2-1151" "REQ-38212-6.3.2.1.2-1152" "REQ-38212-6.3.2.1.2-1153"]
-theorem t2A_x2_r3short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 3 Knz)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-1150" "REQ-38212-6.3.2.1.2-1151" "REQ-38212-6.3.2.1.2-1152" "REQ-38212-6.3.2.1.2-1154"]
+theorem t2A_x2_r3short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+    (r16X2 L N3 M 3 Knz)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (r16X2 L N3 M 3 Knz)[8]? = some (0) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1154" "REQ-38212-6.3.2.1.2-1155" "REQ-38212-6.3.2.1.2-1156" "REQ-38212-6.3.2.1.2-1157"]
-theorem t2A_x2_r3short_5 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 3 Knz)[8]? = some (0) ∧
-      (r16X2 L N3 M 3 Knz)[9]? = some (3 * (Knz - 3)) ∧
+@[req "REQ-38212-6.3.2.1.2-1155" "REQ-38212-6.3.2.1.2-1156" "REQ-38212-6.3.2.1.2-1157"]
+theorem t2A_x2_r3short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+    (r16X2 L N3 M 3 Knz)[9]? = some (3 * (Knz - 3)) ∧
       (r16X2 L N3 M 3 Knz)[10]? = some (4 * (Knz - 3)) ∧
       (r16X2 L N3 M 3 Knz)[11]? = some (3 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -3073,55 +2927,51 @@ theorem t2A_x2_r4short_0 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1160"]
+@[req "REQ-38212-6.3.2.1.2-1160" "REQ-38212-6.3.2.1.2-1161" "REQ-38212-6.3.2.1.2-1162" "REQ-38212-6.3.2.1.2-1163"]
 theorem t2A_x2_r4short_1 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 4 Knz)[4]? = some (0) := by
+    (r16X2 L N3 M 4 Knz)[4]? = some (0) ∧
+      (r16X2 L N3 M 4 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1161" "REQ-38212-6.3.2.1.2-1162" "REQ-38212-6.3.2.1.2-1163" "REQ-38212-6.3.2.1.2-1164"]
+@[req "REQ-38212-6.3.2.1.2-1165" "REQ-38212-6.3.2.1.2-1166" "REQ-38212-6.3.2.1.2-1167"]
 theorem t2A_x2_r4short_2 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 4 Knz)[5]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-2A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1165" "REQ-38212-6.3.2.1.2-1166" "REQ-38212-6.3.2.1.2-1167" "REQ-38212-6.3.2.1.2-1168"]
-theorem t2A_x2_r4short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
     (r16X2 L N3 M 4 Knz)[6]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1169" "REQ-38212-6.3.2.1.2-1170" "REQ-38212-6.3.2.1.2-1171" "REQ-38212-6.3.2.1.2-1172"]
-theorem t2A_x2_r4short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+@[req "REQ-38212-6.3.2.1.2-1169" "REQ-38212-6.3.2.1.2-1170" "REQ-38212-6.3.2.1.2-1171"]
+theorem t2A_x2_r4short_3 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
     (r16X2 L N3 M 4 Knz)[7]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1173" "REQ-38212-6.3.2.1.2-1174" "REQ-38212-6.3.2.1.2-1175" "REQ-38212-6.3.2.1.2-1176"]
-theorem t2A_x2_r4short_5 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 4 Knz)[8]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-1173" "REQ-38212-6.3.2.1.2-1174" "REQ-38212-6.3.2.1.2-1175" "REQ-38212-6.3.2.1.2-1177"]
+theorem t2A_x2_r4short_4 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+    (r16X2 L N3 M 4 Knz)[8]? = some (ceilLog2 (comb (N3 - 1) (M - 1))) ∧
+      (r16X2 L N3 M 4 Knz)[9]? = some (3 * (Knz - 4)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 <= 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1177" "REQ-38212-6.3.2.1.2-1178" "REQ-38212-6.3.2.1.2-1179"]
-theorem t2A_x2_r4short_6 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
-    (r16X2 L N3 M 4 Knz)[9]? = some (3 * (Knz - 4)) ∧
-      (r16X2 L N3 M 4 Knz)[10]? = some (4 * (Knz - 4)) ∧
+@[req "REQ-38212-6.3.2.1.2-1178" "REQ-38212-6.3.2.1.2-1179"]
+theorem t2A_x2_r4short_5 (L N3 M Knz : Nat) (h : N3 ≤ 19) :
+    (r16X2 L N3 M 4 Knz)[10]? = some (4 * (Knz - 4)) ∧
       (r16X2 L N3 M 4 Knz)[11]? = some (4 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_short _ _ h, t1ai16_short _ _ h]
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
@@ -3150,20 +3000,23 @@ theorem t2A_x2_r1long_1 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1186" "REQ-38212-6.3.2.1.2-1187" "REQ-38212-6.3.2.1.2-1188" "REQ-38212-6.3.2.1.2-1189"]
+@[req "REQ-38212-6.3.2.1.2-1186" "REQ-38212-6.3.2.1.2-1187" "REQ-38212-6.3.2.1.2-1188" "REQ-38212-6.3.2.1.2-1190"]
 theorem t2A_x2_r1long_2 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 1 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+    (r16X2 L N3 M 1 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (r16X2 L N3 M 1 Knz)[6]? = some (0) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1190" "REQ-38212-6.3.2.1.2-1191" "REQ-38212-6.3.2.1.2-1192" "REQ-38212-6.3.2.1.2-1193"]
+@[req "REQ-38212-6.3.2.1.2-1191" "REQ-38212-6.3.2.1.2-1192" "REQ-38212-6.3.2.1.2-1193" "REQ-38212-6.3.2.1.2-1194"]
 theorem t2A_x2_r1long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 1 Knz)[6]? = some (0) ∧
-      (r16X2 L N3 M 1 Knz)[7]? = some (0) ∧
+    (r16X2 L N3 M 1 Knz)[7]? = some (0) ∧
       (r16X2 L N3 M 1 Knz)[8]? = some (0) ∧
-      (r16X2 L N3 M 1 Knz)[9]? = some (3 * (Knz - 1)) := by
+      (r16X2 L N3 M 1 Knz)[9]? = some (3 * (Knz - 1)) ∧
+      (r16X2 L N3 M 1 Knz)[10]? = some (4 * (Knz - 1)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -3173,15 +3026,12 @@ theorem t2A_x2_r1long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 1, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1194" "REQ-38212-6.3.2.1.2-1195"]
+@[req "REQ-38212-6.3.2.1.2-1195"]
 theorem t2A_x2_r1long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 1 Knz)[10]? = some (4 * (Knz - 1)) ∧
-      (r16X2 L N3 M 1 Knz)[11]? = some (1 * (2 * L * M)) := by
+    (r16X2 L N3 M 1 Knz)[11]? = some (1 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+  rfl
 
 /-- Table 6.3.2.1.2-2A, rank 2, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-1196" "REQ-38212-6.3.2.1.2-1197" "REQ-38212-6.3.2.1.2-1198" "REQ-38212-6.3.2.1.2-1199"]
@@ -3199,36 +3049,34 @@ theorem t2A_x2_r2long_0 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1200"]
+@[req "REQ-38212-6.3.2.1.2-1200" "REQ-38212-6.3.2.1.2-1201" "REQ-38212-6.3.2.1.2-1202" "REQ-38212-6.3.2.1.2-1203"]
 theorem t2A_x2_r2long_1 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[4]? = some (ceilLog2 (2 * M)) := by
+    (r16X2 L N3 M 2 Knz)[4]? = some (ceilLog2 (2 * M)) ∧
+      (r16X2 L N3 M 2 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1201" "REQ-38212-6.3.2.1.2-1202" "REQ-38212-6.3.2.1.2-1203" "REQ-38212-6.3.2.1.2-1204"]
+@[req "REQ-38212-6.3.2.1.2-1205" "REQ-38212-6.3.2.1.2-1206" "REQ-38212-6.3.2.1.2-1207" "REQ-38212-6.3.2.1.2-1209"]
 theorem t2A_x2_r2long_2 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+    (r16X2 L N3 M 2 Knz)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (r16X2 L N3 M 2 Knz)[7]? = some (0) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1205" "REQ-38212-6.3.2.1.2-1206" "REQ-38212-6.3.2.1.2-1207" "REQ-38212-6.3.2.1.2-1208"]
+@[req "REQ-38212-6.3.2.1.2-1210" "REQ-38212-6.3.2.1.2-1211" "REQ-38212-6.3.2.1.2-1212" "REQ-38212-6.3.2.1.2-1213"]
 theorem t2A_x2_r2long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-2A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1209" "REQ-38212-6.3.2.1.2-1210" "REQ-38212-6.3.2.1.2-1211" "REQ-38212-6.3.2.1.2-1212"]
-theorem t2A_x2_r2long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[7]? = some (0) ∧
-      (r16X2 L N3 M 2 Knz)[8]? = some (0) ∧
+    (r16X2 L N3 M 2 Knz)[8]? = some (0) ∧
       (r16X2 L N3 M 2 Knz)[9]? = some (3 * (Knz - 2)) ∧
-      (r16X2 L N3 M 2 Knz)[10]? = some (4 * (Knz - 2)) := by
+      (r16X2 L N3 M 2 Knz)[10]? = some (4 * (Knz - 2)) ∧
+      (r16X2 L N3 M 2 Knz)[11]? = some (2 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -3236,14 +3084,6 @@ theorem t2A_x2_r2long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
   · rfl
   · rfl
-
-/-- Table 6.3.2.1.2-2A, rank 2, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1213"]
-theorem t2A_x2_r2long_5 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 2 Knz)[11]? = some (2 * (2 * L * M)) := by
-  unfold r16X2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 > 19, X2. -/
 @[req "REQ-38212-6.3.2.1.2-1214" "REQ-38212-6.3.2.1.2-1215" "REQ-38212-6.3.2.1.2-1216"]
@@ -3261,48 +3101,44 @@ theorem t2A_x2_r3long_0 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1217"]
+@[req "REQ-38212-6.3.2.1.2-1217" "REQ-38212-6.3.2.1.2-1218" "REQ-38212-6.3.2.1.2-1219" "REQ-38212-6.3.2.1.2-1220"]
 theorem t2A_x2_r3long_1 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 3 Knz)[4]? = some (ceilLog2 (2 * M)) := by
+    (r16X2 L N3 M 3 Knz)[4]? = some (ceilLog2 (2 * M)) ∧
+      (r16X2 L N3 M 3 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1218" "REQ-38212-6.3.2.1.2-1219" "REQ-38212-6.3.2.1.2-1220" "REQ-38212-6.3.2.1.2-1221"]
+@[req "REQ-38212-6.3.2.1.2-1222" "REQ-38212-6.3.2.1.2-1223" "REQ-38212-6.3.2.1.2-1224"]
 theorem t2A_x2_r3long_2 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 3 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-2A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1222" "REQ-38212-6.3.2.1.2-1223" "REQ-38212-6.3.2.1.2-1224" "REQ-38212-6.3.2.1.2-1225"]
-theorem t2A_x2_r3long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
     (r16X2 L N3 M 3 Knz)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1226" "REQ-38212-6.3.2.1.2-1227" "REQ-38212-6.3.2.1.2-1228" "REQ-38212-6.3.2.1.2-1229"]
-theorem t2A_x2_r3long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 3 Knz)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-1226" "REQ-38212-6.3.2.1.2-1227" "REQ-38212-6.3.2.1.2-1228" "REQ-38212-6.3.2.1.2-1230"]
+theorem t2A_x2_r3long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
+    (r16X2 L N3 M 3 Knz)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (r16X2 L N3 M 3 Knz)[8]? = some (0) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 3, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1230" "REQ-38212-6.3.2.1.2-1231" "REQ-38212-6.3.2.1.2-1232" "REQ-38212-6.3.2.1.2-1233"]
-theorem t2A_x2_r3long_5 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 3 Knz)[8]? = some (0) ∧
-      (r16X2 L N3 M 3 Knz)[9]? = some (3 * (Knz - 3)) ∧
+@[req "REQ-38212-6.3.2.1.2-1231" "REQ-38212-6.3.2.1.2-1232" "REQ-38212-6.3.2.1.2-1233"]
+theorem t2A_x2_r3long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
+    (r16X2 L N3 M 3 Knz)[9]? = some (3 * (Knz - 3)) ∧
       (r16X2 L N3 M 3 Knz)[10]? = some (4 * (Knz - 3)) ∧
       (r16X2 L N3 M 3 Knz)[11]? = some (3 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
@@ -3323,55 +3159,51 @@ theorem t2A_x2_r4long_0 (L N3 M Knz : Nat) (h : 19 < N3) :
   · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1236"]
+@[req "REQ-38212-6.3.2.1.2-1236" "REQ-38212-6.3.2.1.2-1237" "REQ-38212-6.3.2.1.2-1238" "REQ-38212-6.3.2.1.2-1239"]
 theorem t2A_x2_r4long_1 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 4 Knz)[4]? = some (ceilLog2 (2 * M)) := by
+    (r16X2 L N3 M 4 Knz)[4]? = some (ceilLog2 (2 * M)) ∧
+      (r16X2 L N3 M 4 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1237" "REQ-38212-6.3.2.1.2-1238" "REQ-38212-6.3.2.1.2-1239" "REQ-38212-6.3.2.1.2-1240"]
+@[req "REQ-38212-6.3.2.1.2-1241" "REQ-38212-6.3.2.1.2-1242" "REQ-38212-6.3.2.1.2-1243"]
 theorem t2A_x2_r4long_2 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 4 Knz)[5]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
-  unfold r16X2
-  rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
-
-/-- Table 6.3.2.1.2-2A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1241" "REQ-38212-6.3.2.1.2-1242" "REQ-38212-6.3.2.1.2-1243" "REQ-38212-6.3.2.1.2-1244"]
-theorem t2A_x2_r4long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
     (r16X2 L N3 M 4 Knz)[6]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1245" "REQ-38212-6.3.2.1.2-1246" "REQ-38212-6.3.2.1.2-1247" "REQ-38212-6.3.2.1.2-1248"]
-theorem t2A_x2_r4long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
+@[req "REQ-38212-6.3.2.1.2-1245" "REQ-38212-6.3.2.1.2-1246" "REQ-38212-6.3.2.1.2-1247"]
+theorem t2A_x2_r4long_3 (L N3 M Knz : Nat) (h : 19 < N3) :
     (r16X2 L N3 M 4 Knz)[7]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
   rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1249" "REQ-38212-6.3.2.1.2-1250" "REQ-38212-6.3.2.1.2-1251" "REQ-38212-6.3.2.1.2-1252"]
-theorem t2A_x2_r4long_5 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 4 Knz)[8]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) := by
+@[req "REQ-38212-6.3.2.1.2-1249" "REQ-38212-6.3.2.1.2-1250" "REQ-38212-6.3.2.1.2-1251" "REQ-38212-6.3.2.1.2-1253"]
+theorem t2A_x2_r4long_4 (L N3 M Knz : Nat) (h : 19 < N3) :
+    (r16X2 L N3 M 4 Knz)[8]? = some (ceilLog2 (comb (2 * M - 1) (M - 1))) ∧
+      (r16X2 L N3 M 4 Knz)[9]? = some (3 * (Knz - 4)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  rfl
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
 
 /-- Table 6.3.2.1.2-2A, rank 4, N3 > 19, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1253" "REQ-38212-6.3.2.1.2-1254" "REQ-38212-6.3.2.1.2-1255"]
-theorem t2A_x2_r4long_6 (L N3 M Knz : Nat) (h : 19 < N3) :
-    (r16X2 L N3 M 4 Knz)[9]? = some (3 * (Knz - 4)) ∧
-      (r16X2 L N3 M 4 Knz)[10]? = some (4 * (Knz - 4)) ∧
+@[req "REQ-38212-6.3.2.1.2-1254" "REQ-38212-6.3.2.1.2-1255"]
+theorem t2A_x2_r4long_5 (L N3 M Knz : Nat) (h : 19 < N3) :
+    (r16X2 L N3 M 4 Knz)[10]? = some (4 * (Knz - 4)) ∧
       (r16X2 L N3 M 4 Knz)[11]? = some (4 * (2 * L * M)) := by
   unfold r16X2
   rw [t1ai15_long _ _ h, t1ai16_long _ _ h]
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
@@ -3382,12 +3214,12 @@ theorem t2B_x1_r1_0 (ports K1 N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2B, rank 1, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1269" "REQ-38212-6.3.2.1.2-1270" "REQ-38212-6.3.2.1.2-1271" "REQ-38212-6.3.2.1.2-1272"]
+@[req "REQ-38212-6.3.2.1.2-1270" "REQ-38212-6.3.2.1.2-1271" "REQ-38212-6.3.2.1.2-1272" "REQ-38212-6.3.2.1.2-1273"]
 theorem t2B_x1_r1_1 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 1)[0]? = some (ceilLog2 (comb (ports / 2) (K1 / 2))) ∧
-      (psr17X1 ports K1 N M 1)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (psr17X1 ports K1 N M 1)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (psr17X1 ports K1 N M 1)[2]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 1)[3]? = some (0) := by
+      (psr17X1 ports K1 N M 1)[3]? = some (0) ∧
+      (psr17X1 ports K1 N M 1)[4]? = some (0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3395,13 +3227,10 @@ theorem t2B_x1_r1_1 (ports K1 N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2B, rank 1, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1273" "REQ-38212-6.3.2.1.2-1274"]
+@[req "REQ-38212-6.3.2.1.2-1274"]
 theorem t2B_x1_r1_2 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 1)[4]? = some (0) ∧
-      (psr17X1 ports K1 N M 1)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (psr17X1 ports K1 N M 1)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2B, rank 2, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1275" "REQ-38212-6.3.2.1.2-1276" "REQ-38212-6.3.2.1.2-1277" "REQ-38212-6.3.2.1.2-1278"]
@@ -3410,12 +3239,12 @@ theorem t2B_x1_r2_0 (ports K1 N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2B, rank 2, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1279" "REQ-38212-6.3.2.1.2-1280" "REQ-38212-6.3.2.1.2-1281" "REQ-38212-6.3.2.1.2-1282"]
+@[req "REQ-38212-6.3.2.1.2-1280" "REQ-38212-6.3.2.1.2-1281" "REQ-38212-6.3.2.1.2-1282" "REQ-38212-6.3.2.1.2-1283"]
 theorem t2B_x1_r2_1 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 2)[0]? = some (ceilLog2 (comb (ports / 2) (K1 / 2))) ∧
-      (psr17X1 ports K1 N M 2)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (psr17X1 ports K1 N M 2)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (psr17X1 ports K1 N M 2)[2]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 2)[3]? = some (ceilLog2 (K1 * M)) := by
+      (psr17X1 ports K1 N M 2)[3]? = some (ceilLog2 (K1 * M)) ∧
+      (psr17X1 ports K1 N M 2)[4]? = some (0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3423,13 +3252,10 @@ theorem t2B_x1_r2_1 (ports K1 N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2B, rank 2, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1283" "REQ-38212-6.3.2.1.2-1284"]
+@[req "REQ-38212-6.3.2.1.2-1284"]
 theorem t2B_x1_r2_2 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 2)[4]? = some (0) ∧
-      (psr17X1 ports K1 N M 2)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (psr17X1 ports K1 N M 2)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2B, rank 3, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1285" "REQ-38212-6.3.2.1.2-1286" "REQ-38212-6.3.2.1.2-1287" "REQ-38212-6.3.2.1.2-1288"]
@@ -3438,12 +3264,12 @@ theorem t2B_x1_r3_0 (ports K1 N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2B, rank 3, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1289" "REQ-38212-6.3.2.1.2-1290" "REQ-38212-6.3.2.1.2-1291" "REQ-38212-6.3.2.1.2-1292"]
+@[req "REQ-38212-6.3.2.1.2-1290" "REQ-38212-6.3.2.1.2-1291" "REQ-38212-6.3.2.1.2-1292" "REQ-38212-6.3.2.1.2-1293"]
 theorem t2B_x1_r3_1 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 3)[0]? = some (ceilLog2 (comb (ports / 2) (K1 / 2))) ∧
-      (psr17X1 ports K1 N M 3)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (psr17X1 ports K1 N M 3)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (psr17X1 ports K1 N M 3)[2]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 3)[3]? = some (ceilLog2 (K1 * M)) := by
+      (psr17X1 ports K1 N M 3)[3]? = some (ceilLog2 (K1 * M)) ∧
+      (psr17X1 ports K1 N M 3)[4]? = some (ceilLog2 (K1 * M)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3451,13 +3277,10 @@ theorem t2B_x1_r3_1 (ports K1 N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2B, rank 3, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1293" "REQ-38212-6.3.2.1.2-1294"]
+@[req "REQ-38212-6.3.2.1.2-1294"]
 theorem t2B_x1_r3_2 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 3)[4]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 3)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (psr17X1 ports K1 N M 3)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2B, rank 4, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1295" "REQ-38212-6.3.2.1.2-1296" "REQ-38212-6.3.2.1.2-1297" "REQ-38212-6.3.2.1.2-1298"]
@@ -3466,12 +3289,12 @@ theorem t2B_x1_r4_0 (ports K1 N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2B, rank 4, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1299" "REQ-38212-6.3.2.1.2-1300" "REQ-38212-6.3.2.1.2-1301" "REQ-38212-6.3.2.1.2-1302"]
+@[req "REQ-38212-6.3.2.1.2-1300" "REQ-38212-6.3.2.1.2-1301" "REQ-38212-6.3.2.1.2-1302" "REQ-38212-6.3.2.1.2-1303"]
 theorem t2B_x1_r4_1 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 4)[0]? = some (ceilLog2 (comb (ports / 2) (K1 / 2))) ∧
-      (psr17X1 ports K1 N M 4)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (psr17X1 ports K1 N M 4)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (psr17X1 ports K1 N M 4)[2]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 4)[3]? = some (ceilLog2 (K1 * M)) := by
+      (psr17X1 ports K1 N M 4)[3]? = some (ceilLog2 (K1 * M)) ∧
+      (psr17X1 ports K1 N M 4)[4]? = some (ceilLog2 (K1 * M)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3479,13 +3302,10 @@ theorem t2B_x1_r4_1 (ports K1 N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2B, rank 4, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1303" "REQ-38212-6.3.2.1.2-1304"]
+@[req "REQ-38212-6.3.2.1.2-1304"]
 theorem t2B_x1_r4_2 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 4)[4]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 4)[5]? = some (ceilLog2 (K1 * M)) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (psr17X1 ports K1 N M 4)[5]? = some (ceilLog2 (K1 * M)) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2B, rank 1, X2. -/
 @[req "REQ-38212-6.3.2.1.2-1313" "REQ-38212-6.3.2.1.2-1314" "REQ-38212-6.3.2.1.2-1315" "REQ-38212-6.3.2.1.2-1316"]
@@ -3594,12 +3414,12 @@ theorem t2C_x1_r1_0 (ports : Nat) (K1s : List Nat) (N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2C, rank 1, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1351" "REQ-38212-6.3.2.1.2-1352" "REQ-38212-6.3.2.1.2-1353" "REQ-38212-6.3.2.1.2-1354"]
+@[req "REQ-38212-6.3.2.1.2-1352" "REQ-38212-6.3.2.1.2-1353" "REQ-38212-6.3.2.1.2-1354" "REQ-38212-6.3.2.1.2-1355"]
 theorem t2C_x1_r1_1 (ports : Nat) (K1s : List Nat) (N M : Nat) :
-    (cjtPsX1 ports K1s N M 1)[0]? = some ((K1s.map fun K1 => ceilLog2 (comb (ports / 2) (K1 / 2))).sum) ∧
-      (cjtPsX1 ports K1s N M 1)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (cjtPsX1 ports K1s N M 1)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (cjtPsX1 ports K1s N M 1)[2]? = some (ceilLog2 (K1s.sum * M)) ∧
-      (cjtPsX1 ports K1s N M 1)[3]? = some (0) := by
+      (cjtPsX1 ports K1s N M 1)[3]? = some (0) ∧
+      (cjtPsX1 ports K1s N M 1)[4]? = some (0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3607,13 +3427,10 @@ theorem t2C_x1_r1_1 (ports : Nat) (K1s : List Nat) (N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2C, rank 1, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1355" "REQ-38212-6.3.2.1.2-1356"]
+@[req "REQ-38212-6.3.2.1.2-1356"]
 theorem t2C_x1_r1_2 (ports : Nat) (K1s : List Nat) (N M : Nat) :
-    (cjtPsX1 ports K1s N M 1)[4]? = some (0) ∧
-      (cjtPsX1 ports K1s N M 1)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (cjtPsX1 ports K1s N M 1)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2C, rank 2, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1357" "REQ-38212-6.3.2.1.2-1358" "REQ-38212-6.3.2.1.2-1359" "REQ-38212-6.3.2.1.2-1360"]
@@ -3622,12 +3439,12 @@ theorem t2C_x1_r2_0 (ports : Nat) (K1s : List Nat) (N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2C, rank 2, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1361" "REQ-38212-6.3.2.1.2-1362" "REQ-38212-6.3.2.1.2-1363" "REQ-38212-6.3.2.1.2-1364"]
+@[req "REQ-38212-6.3.2.1.2-1362" "REQ-38212-6.3.2.1.2-1363" "REQ-38212-6.3.2.1.2-1364" "REQ-38212-6.3.2.1.2-1365"]
 theorem t2C_x1_r2_1 (ports : Nat) (K1s : List Nat) (N M : Nat) :
-    (cjtPsX1 ports K1s N M 2)[0]? = some ((K1s.map fun K1 => ceilLog2 (comb (ports / 2) (K1 / 2))).sum) ∧
-      (cjtPsX1 ports K1s N M 2)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (cjtPsX1 ports K1s N M 2)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (cjtPsX1 ports K1s N M 2)[2]? = some (ceilLog2 (K1s.sum * M)) ∧
-      (cjtPsX1 ports K1s N M 2)[3]? = some (ceilLog2 (K1s.sum * M)) := by
+      (cjtPsX1 ports K1s N M 2)[3]? = some (ceilLog2 (K1s.sum * M)) ∧
+      (cjtPsX1 ports K1s N M 2)[4]? = some (0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3635,13 +3452,10 @@ theorem t2C_x1_r2_1 (ports : Nat) (K1s : List Nat) (N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2C, rank 2, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1365" "REQ-38212-6.3.2.1.2-1366"]
+@[req "REQ-38212-6.3.2.1.2-1366"]
 theorem t2C_x1_r2_2 (ports : Nat) (K1s : List Nat) (N M : Nat) :
-    (cjtPsX1 ports K1s N M 2)[4]? = some (0) ∧
-      (cjtPsX1 ports K1s N M 2)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (cjtPsX1 ports K1s N M 2)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2C, rank 3, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1367" "REQ-38212-6.3.2.1.2-1368" "REQ-38212-6.3.2.1.2-1369" "REQ-38212-6.3.2.1.2-1370"]
@@ -3650,12 +3464,12 @@ theorem t2C_x1_r3_0 (ports : Nat) (K1s : List Nat) (N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2C, rank 3, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1371" "REQ-38212-6.3.2.1.2-1372" "REQ-38212-6.3.2.1.2-1373" "REQ-38212-6.3.2.1.2-1374"]
+@[req "REQ-38212-6.3.2.1.2-1372" "REQ-38212-6.3.2.1.2-1373" "REQ-38212-6.3.2.1.2-1374" "REQ-38212-6.3.2.1.2-1375"]
 theorem t2C_x1_r3_1 (ports : Nat) (K1s : List Nat) (N M : Nat) :
-    (cjtPsX1 ports K1s N M 3)[0]? = some ((K1s.map fun K1 => ceilLog2 (comb (ports / 2) (K1 / 2))).sum) ∧
-      (cjtPsX1 ports K1s N M 3)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (cjtPsX1 ports K1s N M 3)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (cjtPsX1 ports K1s N M 3)[2]? = some (ceilLog2 (K1s.sum * M)) ∧
-      (cjtPsX1 ports K1s N M 3)[3]? = some (ceilLog2 (K1s.sum * M)) := by
+      (cjtPsX1 ports K1s N M 3)[3]? = some (ceilLog2 (K1s.sum * M)) ∧
+      (cjtPsX1 ports K1s N M 3)[4]? = some (ceilLog2 (K1s.sum * M)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3663,13 +3477,10 @@ theorem t2C_x1_r3_1 (ports : Nat) (K1s : List Nat) (N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2C, rank 3, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1375" "REQ-38212-6.3.2.1.2-1376"]
+@[req "REQ-38212-6.3.2.1.2-1376"]
 theorem t2C_x1_r3_2 (ports : Nat) (K1s : List Nat) (N M : Nat) :
-    (cjtPsX1 ports K1s N M 3)[4]? = some (ceilLog2 (K1s.sum * M)) ∧
-      (cjtPsX1 ports K1s N M 3)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (cjtPsX1 ports K1s N M 3)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2C, rank 4, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1377" "REQ-38212-6.3.2.1.2-1378" "REQ-38212-6.3.2.1.2-1379" "REQ-38212-6.3.2.1.2-1380"]
@@ -3678,12 +3489,12 @@ theorem t2C_x1_r4_0 (ports : Nat) (K1s : List Nat) (N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2C, rank 4, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1381" "REQ-38212-6.3.2.1.2-1382" "REQ-38212-6.3.2.1.2-1383" "REQ-38212-6.3.2.1.2-1384"]
+@[req "REQ-38212-6.3.2.1.2-1382" "REQ-38212-6.3.2.1.2-1383" "REQ-38212-6.3.2.1.2-1384" "REQ-38212-6.3.2.1.2-1385"]
 theorem t2C_x1_r4_1 (ports : Nat) (K1s : List Nat) (N M : Nat) :
-    (cjtPsX1 ports K1s N M 4)[0]? = some ((K1s.map fun K1 => ceilLog2 (comb (ports / 2) (K1 / 2))).sum) ∧
-      (cjtPsX1 ports K1s N M 4)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (cjtPsX1 ports K1s N M 4)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (cjtPsX1 ports K1s N M 4)[2]? = some (ceilLog2 (K1s.sum * M)) ∧
-      (cjtPsX1 ports K1s N M 4)[3]? = some (ceilLog2 (K1s.sum * M)) := by
+      (cjtPsX1 ports K1s N M 4)[3]? = some (ceilLog2 (K1s.sum * M)) ∧
+      (cjtPsX1 ports K1s N M 4)[4]? = some (ceilLog2 (K1s.sum * M)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3691,13 +3502,10 @@ theorem t2C_x1_r4_1 (ports : Nat) (K1s : List Nat) (N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2C, rank 4, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1385" "REQ-38212-6.3.2.1.2-1386"]
+@[req "REQ-38212-6.3.2.1.2-1386"]
 theorem t2C_x1_r4_2 (ports : Nat) (K1s : List Nat) (N M : Nat) :
-    (cjtPsX1 ports K1s N M 4)[4]? = some (ceilLog2 (K1s.sum * M)) ∧
-      (cjtPsX1 ports K1s N M 4)[5]? = some (ceilLog2 (K1s.sum * M)) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (cjtPsX1 ports K1s N M 4)[5]? = some (ceilLog2 (K1s.sum * M)) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2C, rank 1, X2. -/
 @[req "REQ-38212-6.3.2.1.2-1396" "REQ-38212-6.3.2.1.2-1397" "REQ-38212-6.3.2.1.2-1398" "REQ-38212-6.3.2.1.2-1399"]
@@ -3822,12 +3630,12 @@ theorem t2D_x1_r1_0 (ports K1 N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2D, rank 1, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1437" "REQ-38212-6.3.2.1.2-1438" "REQ-38212-6.3.2.1.2-1439" "REQ-38212-6.3.2.1.2-1440"]
+@[req "REQ-38212-6.3.2.1.2-1438" "REQ-38212-6.3.2.1.2-1439" "REQ-38212-6.3.2.1.2-1440" "REQ-38212-6.3.2.1.2-1441"]
 theorem t2D_x1_r1_1 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 1)[0]? = some (ceilLog2 (comb (ports / 2) (K1 / 2))) ∧
-      (psr17X1 ports K1 N M 1)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (psr17X1 ports K1 N M 1)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (psr17X1 ports K1 N M 1)[2]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 1)[3]? = some (0) := by
+      (psr17X1 ports K1 N M 1)[3]? = some (0) ∧
+      (psr17X1 ports K1 N M 1)[4]? = some (0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3835,13 +3643,10 @@ theorem t2D_x1_r1_1 (ports K1 N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2D, rank 1, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1441" "REQ-38212-6.3.2.1.2-1442"]
+@[req "REQ-38212-6.3.2.1.2-1442"]
 theorem t2D_x1_r1_2 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 1)[4]? = some (0) ∧
-      (psr17X1 ports K1 N M 1)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (psr17X1 ports K1 N M 1)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2D, rank 2, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1443" "REQ-38212-6.3.2.1.2-1444" "REQ-38212-6.3.2.1.2-1445" "REQ-38212-6.3.2.1.2-1446"]
@@ -3850,12 +3655,12 @@ theorem t2D_x1_r2_0 (ports K1 N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2D, rank 2, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1447" "REQ-38212-6.3.2.1.2-1448" "REQ-38212-6.3.2.1.2-1449" "REQ-38212-6.3.2.1.2-1450"]
+@[req "REQ-38212-6.3.2.1.2-1448" "REQ-38212-6.3.2.1.2-1449" "REQ-38212-6.3.2.1.2-1450" "REQ-38212-6.3.2.1.2-1451"]
 theorem t2D_x1_r2_1 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 2)[0]? = some (ceilLog2 (comb (ports / 2) (K1 / 2))) ∧
-      (psr17X1 ports K1 N M 2)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (psr17X1 ports K1 N M 2)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (psr17X1 ports K1 N M 2)[2]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 2)[3]? = some (ceilLog2 (K1 * M)) := by
+      (psr17X1 ports K1 N M 2)[3]? = some (ceilLog2 (K1 * M)) ∧
+      (psr17X1 ports K1 N M 2)[4]? = some (0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3863,13 +3668,10 @@ theorem t2D_x1_r2_1 (ports K1 N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2D, rank 2, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1451" "REQ-38212-6.3.2.1.2-1452"]
+@[req "REQ-38212-6.3.2.1.2-1452"]
 theorem t2D_x1_r2_2 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 2)[4]? = some (0) ∧
-      (psr17X1 ports K1 N M 2)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (psr17X1 ports K1 N M 2)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2D, rank 3, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1453" "REQ-38212-6.3.2.1.2-1454" "REQ-38212-6.3.2.1.2-1455" "REQ-38212-6.3.2.1.2-1456"]
@@ -3878,12 +3680,12 @@ theorem t2D_x1_r3_0 (ports K1 N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2D, rank 3, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1457" "REQ-38212-6.3.2.1.2-1458" "REQ-38212-6.3.2.1.2-1459" "REQ-38212-6.3.2.1.2-1460"]
+@[req "REQ-38212-6.3.2.1.2-1458" "REQ-38212-6.3.2.1.2-1459" "REQ-38212-6.3.2.1.2-1460" "REQ-38212-6.3.2.1.2-1461"]
 theorem t2D_x1_r3_1 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 3)[0]? = some (ceilLog2 (comb (ports / 2) (K1 / 2))) ∧
-      (psr17X1 ports K1 N M 3)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (psr17X1 ports K1 N M 3)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (psr17X1 ports K1 N M 3)[2]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 3)[3]? = some (ceilLog2 (K1 * M)) := by
+      (psr17X1 ports K1 N M 3)[3]? = some (ceilLog2 (K1 * M)) ∧
+      (psr17X1 ports K1 N M 3)[4]? = some (ceilLog2 (K1 * M)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3891,13 +3693,10 @@ theorem t2D_x1_r3_1 (ports K1 N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2D, rank 3, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1461" "REQ-38212-6.3.2.1.2-1462"]
+@[req "REQ-38212-6.3.2.1.2-1462"]
 theorem t2D_x1_r3_2 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 3)[4]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 3)[5]? = some (0) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (psr17X1 ports K1 N M 3)[5]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2D, rank 4, X1. -/
 @[req "REQ-38212-6.3.2.1.2-1463" "REQ-38212-6.3.2.1.2-1464" "REQ-38212-6.3.2.1.2-1465" "REQ-38212-6.3.2.1.2-1466"]
@@ -3906,12 +3705,12 @@ theorem t2D_x1_r4_0 (ports K1 N M : Nat) :
   rfl
 
 /-- Table 6.3.2.1.2-2D, rank 4, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1467" "REQ-38212-6.3.2.1.2-1468" "REQ-38212-6.3.2.1.2-1469" "REQ-38212-6.3.2.1.2-1470"]
+@[req "REQ-38212-6.3.2.1.2-1468" "REQ-38212-6.3.2.1.2-1469" "REQ-38212-6.3.2.1.2-1470" "REQ-38212-6.3.2.1.2-1471"]
 theorem t2D_x1_r4_1 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 4)[0]? = some (ceilLog2 (comb (ports / 2) (K1 / 2))) ∧
-      (psr17X1 ports K1 N M 4)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
+    (psr17X1 ports K1 N M 4)[1]? = some ((if M < N ∧ M = 2 then ceilLog2 (N - 1) else 0)) ∧
       (psr17X1 ports K1 N M 4)[2]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 4)[3]? = some (ceilLog2 (K1 * M)) := by
+      (psr17X1 ports K1 N M 4)[3]? = some (ceilLog2 (K1 * M)) ∧
+      (psr17X1 ports K1 N M 4)[4]? = some (ceilLog2 (K1 * M)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -3919,13 +3718,10 @@ theorem t2D_x1_r4_1 (ports K1 N M : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2D, rank 4, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1471" "REQ-38212-6.3.2.1.2-1472"]
+@[req "REQ-38212-6.3.2.1.2-1472"]
 theorem t2D_x1_r4_2 (ports K1 N M : Nat) :
-    (psr17X1 ports K1 N M 4)[4]? = some (ceilLog2 (K1 * M)) ∧
-      (psr17X1 ports K1 N M 4)[5]? = some (ceilLog2 (K1 * M)) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
+    (psr17X1 ports K1 N M 4)[5]? = some (ceilLog2 (K1 * M)) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2D, rank 1, X2. -/
 @[req "REQ-38212-6.3.2.1.2-1481" "REQ-38212-6.3.2.1.2-1482" "REQ-38212-6.3.2.1.2-1483" "REQ-38212-6.3.2.1.2-1484"]

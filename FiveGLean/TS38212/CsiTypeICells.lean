@@ -311,21 +311,21 @@ theorem t1B_10 (p : Panel) :
   ⟨rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 5. -/
-@[req "REQ-38212-6.3.1.1.2-123" "REQ-38212-6.3.1.1.2-124"]
+@[req "REQ-38212-6.3.1.1.2-123" "REQ-38212-6.3.1.1.2-124" "REQ-38212-6.3.1.1.2-125" "REQ-38212-6.3.1.1.2-126"]
 theorem t1B_11 (p : Panel) :
     (r19ModeB p 5)[3]? = some ([]) ∧
-      (r19ModeB p 5)[4]? = some ([]) :=
-  ⟨rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1B, rank 5. -/
-@[req "REQ-38212-6.3.1.1.2-125" "REQ-38212-6.3.1.1.2-126" "REQ-38212-6.3.1.1.2-127" "REQ-38212-6.3.1.1.2-128"]
-theorem t1B_12 (p : Panel) :
-    (r19ModeB p 5)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 3)]) ∧
+      (r19ModeB p 5)[4]? = some ([]) ∧
+      (r19ModeB p 5)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 3)]) ∧
       (r19ModeB p 5)[6]? = some ([1]) ∧
       (r19ModeB p 5)[7]? = some ([1]) ∧
-      (r19ModeB p 5)[8]? = some ([2]) ∧
-      (r19ModeB p 5)[9]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+      (r19ModeB p 5)[8]? = some ([2]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Table 6.3.1.1.2-1B, rank 5. -/
+@[req "REQ-38212-6.3.1.1.2-128"]
+theorem t1B_12 (p : Panel) :
+    (r19ModeB p 5)[9]? = some ([]) :=
+  rfl
 
 /-- Table 6.3.1.1.2-1B, rank 6. -/
 @[req "REQ-38212-6.3.1.1.2-129" "REQ-38212-6.3.1.1.2-130" "REQ-38212-6.3.1.1.2-131" "REQ-38212-6.3.1.1.2-132"]
@@ -336,21 +336,21 @@ theorem t1B_13 (p : Panel) :
   ⟨rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 6. -/
-@[req "REQ-38212-6.3.1.1.2-133" "REQ-38212-6.3.1.1.2-134"]
+@[req "REQ-38212-6.3.1.1.2-133" "REQ-38212-6.3.1.1.2-134" "REQ-38212-6.3.1.1.2-135" "REQ-38212-6.3.1.1.2-136"]
 theorem t1B_14 (p : Panel) :
     (r19ModeB p 6)[3]? = some ([]) ∧
-      (r19ModeB p 6)[4]? = some ([]) :=
-  ⟨rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1B, rank 6. -/
-@[req "REQ-38212-6.3.1.1.2-135" "REQ-38212-6.3.1.1.2-136" "REQ-38212-6.3.1.1.2-137" "REQ-38212-6.3.1.1.2-138"]
-theorem t1B_15 (p : Panel) :
-    (r19ModeB p 6)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 3)]) ∧
+      (r19ModeB p 6)[4]? = some ([]) ∧
+      (r19ModeB p 6)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 3)]) ∧
       (r19ModeB p 6)[6]? = some ([1]) ∧
       (r19ModeB p 6)[7]? = some ([1]) ∧
-      (r19ModeB p 6)[8]? = some ([1]) ∧
-      (r19ModeB p 6)[9]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+      (r19ModeB p 6)[8]? = some ([1]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Table 6.3.1.1.2-1B, rank 6. -/
+@[req "REQ-38212-6.3.1.1.2-138"]
+theorem t1B_15 (p : Panel) :
+    (r19ModeB p 6)[9]? = some ([]) :=
+  rfl
 
 /-- Table 6.3.1.1.2-1B, rank 7. -/
 @[req "REQ-38212-6.3.1.1.2-139" "REQ-38212-6.3.1.1.2-140" "REQ-38212-6.3.1.1.2-141" "REQ-38212-6.3.1.1.2-142"]
@@ -361,46 +361,36 @@ theorem t1B_16 (p : Panel) :
   ⟨rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 7. -/
-@[req "REQ-38212-6.3.1.1.2-143" "REQ-38212-6.3.1.1.2-144"]
+@[req "REQ-38212-6.3.1.1.2-143" "REQ-38212-6.3.1.1.2-144" "REQ-38212-6.3.1.1.2-145" "REQ-38212-6.3.1.1.2-146"]
 theorem t1B_17 (p : Panel) :
     (r19ModeB p 7)[3]? = some ([]) ∧
-      (r19ModeB p 7)[4]? = some ([]) :=
-  ⟨rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1B, rank 7. -/
-@[req "REQ-38212-6.3.1.1.2-145" "REQ-38212-6.3.1.1.2-146" "REQ-38212-6.3.1.1.2-147"]
-theorem t1B_18 (p : Panel) :
-    (r19ModeB p 7)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 4)]) ∧
+      (r19ModeB p 7)[4]? = some ([]) ∧
+      (r19ModeB p 7)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 4)]) ∧
       (r19ModeB p 7)[6]? = some ([1]) ∧
       (r19ModeB p 7)[7]? = some ([2]) ∧
       (r19ModeB p 7)[8]? = some ([1]) ∧
       (r19ModeB p 7)[9]? = some ([1]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 8. -/
 @[req "REQ-38212-6.3.1.1.2-148" "REQ-38212-6.3.1.1.2-149" "REQ-38212-6.3.1.1.2-150" "REQ-38212-6.3.1.1.2-151"]
-theorem t1B_19 (p : Panel) :
+theorem t1B_18 (p : Panel) :
     (r19ModeB p 8)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 8)[1]? = some ([]) ∧
       (r19ModeB p 8)[2]? = some ([]) :=
   ⟨rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 8. -/
-@[req "REQ-38212-6.3.1.1.2-152" "REQ-38212-6.3.1.1.2-153"]
-theorem t1B_20 (p : Panel) :
+@[req "REQ-38212-6.3.1.1.2-152" "REQ-38212-6.3.1.1.2-153" "REQ-38212-6.3.1.1.2-154" "REQ-38212-6.3.1.1.2-155"]
+theorem t1B_19 (p : Panel) :
     (r19ModeB p 8)[3]? = some ([]) ∧
-      (r19ModeB p 8)[4]? = some ([]) :=
-  ⟨rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1B, rank 8. -/
-@[req "REQ-38212-6.3.1.1.2-154" "REQ-38212-6.3.1.1.2-155" "REQ-38212-6.3.1.1.2-156"]
-theorem t1B_21 (p : Panel) :
-    (r19ModeB p 8)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 4)]) ∧
+      (r19ModeB p 8)[4]? = some ([]) ∧
+      (r19ModeB p 8)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 4)]) ∧
       (r19ModeB p 8)[6]? = some ([1]) ∧
       (r19ModeB p 8)[7]? = some ([1]) ∧
       (r19ModeB p 8)[8]? = some ([1]) ∧
       (r19ModeB p 8)[9]? = some ([1]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-170" "REQ-38212-6.3.1.1.2-171" "REQ-38212-6.3.1.1.2-172" "REQ-38212-6.3.1.1.2-173"]
