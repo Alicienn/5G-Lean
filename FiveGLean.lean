@@ -1026,6 +1026,7 @@ import FiveGLean.TS24229.Mgcf
 import FiveGLean.TS24229.Bgcf
 import FiveGLean.TS24229.BodiesTimers
 import FiveGLean.TS24229.AccessMedia
+import FiveGLean.TS24229.AnnexCdma
 import FiveGLean.TS24229.AnnexDigits
 import FiveGLean.TS24229.AnnexEps
 import FiveGLean.TS24229.AnnexHrpd
@@ -1033,6 +1034,7 @@ import FiveGLean.TS24229.AnnexFiveGs
 import FiveGLean.TS24229.AnnexFixed
 import FiveGLean.TS24229.AnnexGprs
 import FiveGLean.TS24229.AnnexNat
+import FiveGLean.TS24229.AnnexNwlan
 import FiveGLean.TS24229.AnnexOutbound
 import FiveGLean.TS24229.AnnexTransit
 import FiveGLean.TS24229.AnnexWlan
