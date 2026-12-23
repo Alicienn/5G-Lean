@@ -78,14 +78,24 @@ def startTimers (running : List Nat) : List Nat :=
 theorem t304_running (r : List Nat) : 304 ∈ startTimers r := by
   simp [startTimers]
 
+/-- What the completion of the handover acts on: the running timers and whether
+`rach-Skip` is configured. -/
+structure Completion where
+  running : List Nat
+  rachSkip : Bool
+  deriving Repr, DecidableEq
+
 /-- The successful random access (or the first PDCCH with `rach-Skip`): stop
 T304, with DAPS the source T310, and release `rach-Skip`. -/
 @[req "REQ-36331-5.3.5.4-098" "REQ-36331-5.3.5.4-099" "REQ-36331-5.3.5.4-100"]
-def complete (running : List Nat) (daps : Bool) : List Nat × Option Unit :=
-  (running.filter fun t => t != 304 && !(daps && t == 310), none)
+def complete (raCompleted rachSkipReception daps : Bool) (s : Completion) : Completion :=
+  if raCompleted || rachSkipReception then
+    { running := s.running.filter fun t => t != 304 && !(daps && t == 310), rachSkip := false }
+  else s
 
-theorem complete_stops (r : List Nat) :
-    304 ∉ (complete r true).1 ∧ 310 ∉ (complete r true).1 := by
+theorem complete_stops (r : List Nat) (k : Bool) :
+    304 ∉ (complete true false true ⟨r, k⟩).running ∧
+      310 ∉ (complete true false true ⟨r, k⟩).running := by
   constructor <;> simp [complete]
 
 /-- A CSI or SRS configuration that needs the SFN of the target PCell is only

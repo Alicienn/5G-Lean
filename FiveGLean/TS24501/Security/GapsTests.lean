@@ -111,8 +111,9 @@ def nullCmd : Smc.Command := ⟨⟨.native, 0⟩, Algs.null, [], false, false, n
 -- F20: only the downlink count is reset
 #guard (amfInitialSmc ⟨⟨.mapped, 1⟩, [1], none, ⟨⟨3, 3⟩⟩, ⟨some ⟨1, 1⟩, []⟩, none⟩ ⟨1, 1⟩ []).2.rx.largest == some ⟨1, 1⟩
 #guard (amfInitialSmc ⟨⟨.mapped, 1⟩, [1], none, ⟨⟨3, 3⟩⟩, Rx.fresh, none⟩ ⟨1, 1⟩ []).2.tx == Tx.fresh
-#guard needEpsAlgsSmc true true false false
-#guard !needEpsAlgsSmc true true true false
+#guard needEpsAlgsSmc true true true false false
+#guard !needEpsAlgsSmc false true true false false
+#guard !needEpsAlgsSmc true true true true false
 -- F24: the second procedure has no "provided" or disaster roaming condition
 #guard secondSmcNeeded true true true
 #guard !secondSmcNeeded true false true
@@ -132,7 +133,7 @@ def nullCmd : Smc.Command := ⟨⟨.native, 0⟩, Algs.null, [], false, false, n
 -- F41
 #guard progressBoth == ⟨true, true⟩
 #guard abortSmc (.serviceRequest false) == .registrationProcedure
-#guard (emergencyFallback 3517 true true).disableN1
+#guard (emergencyFallback true true true).disableN1
 -- F18: keys change only for an accepted command after 5G AKA with the partial context
 #guard (adoptNewKeys true true true ⟨none, none, 4, 5⟩ [1] [2]).sorCounter == 0
 #guard (adoptNewKeys true true false ⟨none, none, 4, 5⟩ [1] [2]).sorCounter == 4
