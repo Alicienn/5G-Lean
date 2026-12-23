@@ -1139,3 +1139,111 @@ link	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc
 link	23003-d1c83466-7c91ed.c	ok	REQ-23003-10.4.2-007	FiveGLean.TS23003.Apn.Ifpei	4c2d1db8580b9aa7	177dbd45ef320a63	ab6e74093b136a12	snr : Fin (10 ^ 6)
 link	23003-d1c83466-7c91ed.c	ok	REQ-23003-19.4.2.9.3-009	FiveGLean.TS23003.Epc.epdgTai5gFqdn	9e6697b5e7de47cc	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
 link	23003-d1c83466-7c91ed.c	ok	REQ-23003-19.4.2.9.3-010	FiveGLean.TS23003.Epc.epdgTai5gFqdn	59bff911dd382fa6	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
+batch	23003-ef4aad20-5915f0.f.c	aud-ef4aad20	2026-12-23
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-C.2-002	FiveGLean.TS23003.Annexes.IdName.text	0517dd4fb089d6c0	a9c3cb880b9c511e	1928a38884ca1ba3	kind.toList ++ (hexFixedUpper 4 n.id.val ++ ('.' :: printTail gprs n.plmn))
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-C.3-003	FiveGLean.TS23003.Annexes.IdName.text	e16204bdde3e1530	a9c3cb880b9c511e	1928a38884ca1ba3	kind.toList ++ (hexFixedUpper 4 n.id.val ++ ('.' :: printTail gprs n.plmn))
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-C.1-004	FiveGLean.TS23003.Annexes.HasDnsServer	6fccc3f979b046d4	77f0ee5fb22ce377	b25c21e42189138f	∀ p, servers p ≠ []
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-E-005	FiveGLean.TS23003.Annexes.wgDecision	512b98b5e8535e1b	289c3f633c8dd7a3	1d4b8cdace09940f	if check cr.subdomain then .endorse else .reject
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-9.1-002	FiveGLean.TS23003.Apn.wellFormed	5a16176c8cafc263	095a98be25774c90	8fbc84c9322f6feb	!ls.isEmpty && ls.all isDnsLabel
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-9.1-003	FiveGLean.TS23003.Apn.wellFormed	1f6ff93447fdb908	095a98be25774c90	8fbc84c9322f6feb	!ls.isEmpty && ls.all isDnsLabel
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-9.1-004	FiveGLean.TS23003.Apn.effectiveEncoding	c5f195d8490531e4	98204514fc12d127	713e1b305d769aaf	stage3Override.getD encode
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-10.3.2.2-001	FiveGLean.TS23003.Apn.classAKey	493c0e721f1133bf	da47cdc01820d8ed	54559e52778edcb7	⟨Fpbi.classA fpn, 19⟩
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-10.3.1-001	FiveGLean.TS23003.Apn.CtsMsEnrolment.enrol	853d34c29b2424cd	fa54ecb97df9453d	6e616f6c4f16f6c7	⟨assigned, relatedFpbi assigned⟩
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-10.5.3-002	FiveGLean.TS23003.Apn.Ifpsi.NationallyAdministered	8f4fb763e79c3ebf	4568a7572e6dce33	697803f32f193b5b	i.con ∈ (plan i.mcc).conPlan ∧ (plan i.mcc).nfpsiStructure i.nfpsi
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-11-004	FiveGLean.TS23003.Apn.LsaId.mk'	bd15907c2bfc7bcb	d4d0c6792289bc63	9b3a7d458f3181ef	⟨⟨code.val * 2 + (match k with | .plmnSignificant => 0 | .universal => 1),
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.10-003	FiveGLean.TS23003.Epc.PraId.toOctets	673c8168b8d4833d	a4c31d534a8abce5	5f955f545175d137	[⟨p.val / 65536, by have := p.isLt; omega⟩, ⟨p.val / 256 % 256, by omega⟩, ⟨p.val % 256, by omega⟩]
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.4.2.9.2-006	FiveGLean.TS23003.Epc.epdgOiFqdnRoaming	6fcafa0a260cd975	39185bee661b1523	2f185e8669c2d647	epdgOiFqdn.labels ⟨if visited then vplmn else hplmn, sos⟩
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.4.2.9.1-001	FiveGLean.TS23003.Epc.EpdgFqdn.ForService	8900e45c1ed4d76b	6dcf521265da1c15	61d9b6ef830415d3	| .operatorId x => x.data = emergency
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.4.2.9A.1-001	FiveGLean.TS23003.Epc.EpdgFqdn.ForService	de8e7bf161b92a04	6dcf521265da1c15	61d9b6ef830415d3	| .configured _ => True
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.4.2.11-001	FiveGLean.TS23003.Epc.lhnSubdomain	77ef91bfce6c3ead	1a005b16098ff245	7bf885d6abc754b7	L "lhn" :: homeRealm.labels n.visited
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.2-007	FiveGLean.TS23003.Epc.imsiHomeRealm	cdabfe094e8219eb	a63a7592d403dddf	746c84168bfe6087	(imsiPlmn? imsi twoDigitMnc).map homeRealm.toChars
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.3.4-005	FiveGLean.TS23003.Epc.tempUsername	e80e1aa72db8e1d9	7592ca3d91d96ca1	783fbb2a5c837553	k.digit m :: username
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.3.4-006	FiveGLean.TS23003.Epc.tempUsername	f9afdb225594d0ce	7592ca3d91d96ca1	783fbb2a5c837553	k.digit m :: username
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.3.5-005	FiveGLean.TS23003.Epc.tempUsername	2343209578cb5550	7592ca3d91d96ca1	783fbb2a5c837553	k.digit m :: username
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.3.5-006	FiveGLean.TS23003.Epc.tempUsername	49fc50d5993e4f36	7592ca3d91d96ca1	783fbb2a5c837553	k.digit m :: username
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.3.5-003	FiveGLean.TS23003.Epc.PseudonymUsernameUtf8	0d6d170fee58727b	ed7938a8b352451c	dee8bc9c369f3f53	ByteArray.validateUTF8
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-19.3.7-001	FiveGLean.TS23003.Epc.AlternativeNai.toNai	f7bd7bfe47f2972e	3728a957d7119728	c06e88eed07c6f87	⟨a.user, unreachableRealm⟩
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.3.2.3.1-003	FiveGLean.TS23003.Fqdn5Gc.vnrfSelfConstruct	878ed5ee2dab273c	2a7f7c088435c8dc	89312a40aab7a50f	| none => some (nrfFqdn target, nrfApiRoot target)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.3.2.3.3-001	FiveGLean.TS23003.Fqdn5Gc.hNrfApiRoot	cbd6fbe3b9cff572	d6b25929bbcf2875	bf9bb1353809484b	configured.getD (nrfApiRoot p)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.3.2.4.3-001	FiveGLean.TS23003.Fqdn5Gc.hNssfApiRoot	d7f6910f27f85de6	7880a0bd7438dc11	a9cd8de176055673	configured.getD (nssfApiRoot p)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-25.2-002	FiveGLean.TS23003.Fqdn5Gc.OcsDomainName	cdd4a909d905966d	e50d59384a79a971	c9106c1cfba0675b	isDomainName s = true
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-25.2-003	FiveGLean.TS23003.Fqdn5Gc.OcsDomainName	7b84641640bfda83	e50d59384a79a971	c9106c1cfba0675b	isDomainName s = true
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-25.2-008	FiveGLean.TS23003.Fqdn5Gc.ocsFromImsi	cdabfe094e8219eb	96c415706701d6a9	3110b3e27ed4b36f	(plmnOfImsi twoDigitMnc imsi).map fun p =>
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.3.2.2.5.1-003	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryNaptr	c529f5d792ad7627	2c3852d42971303f	0a49040a0c6dda13	provision (visitedCountryFqdn c) (plmns.map operatorIdFqdn)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.3.2.2.5.3-005	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryOnboardingNaptr	8cd427a9a37c290f	b6f2ac51ae8e3687	7d3512923cff758f	provision (visitedCountryOnboardingFqdn c) (plmns.map operatorIdOnboardingFqdn)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-2.5-001	FiveGLean.TS23003.Guti.vlrLmsiOctets	382402486dd0bb2c	268c00caded1d1d0	9861d6a1c4891fa3	allocated.map Lmsi.octets
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-2.7-001	FiveGLean.TS23003.Guti.sgsnSignatureOctets	5b3b53494f5c7e1c	8b8be73fdfc79142	84f2be74e466b45b	allocated.map PtmsiSignature.octets
+link	23003-ef4aad20-5915f0.f.c	noreq	REQ-23003-2.6-001	FiveGLean.TS23003.Guti.Tlli.type	617e9d04edf21fbe	dbf16aabe9e1ac42	d218d7d2c747c3ab	a remark that the specification may later define more TLLI types; no actor has a duty, and the decoder only classifies the types of table 1
+link	23003-ef4aad20-5915f0.f.c	hollow	REQ-23003-2.8.2.1.2-002	FiveGLean.TS23003.Guti.utranSignature	d27cbc976ee0a8ae	0b1b4c267695be79	7e5e877992b6e4af	the UE shall fill the two remaining octets according to TS 33.401 (truncated NAS-token); the code takes any 16 bit fill
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-13.4-002	FiveGLean.TS23003.Ims.PublicUserId.toChars	91de827055589418	cdd253acf18f2a92	c3e3ccc710800833	| .sipPhone t host => sipScheme ++ t.subscriber ++ '@' :: (host ++ ';' :: userPhoneParam)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-13.12.2-006	FiveGLean.TS23003.Ims.homeNetworkLabels	2a9615f39655fc41	e1fe8865743fa213	f212f3db7b90e50f	| some n => serviceDomainOfImpi (impiDomain n)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-13.12.2-010	FiveGLean.TS23003.Ims.homeNetworkLabels	847d891676d96a9d	e1fe8865743fa213	f212f3db7b90e50f	| none => usimOnlyDomain imsi.plmn
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-13.9.1.2-006	FiveGLean.TS23003.Ims.homeNetworkLabels	2a9615f39655fc41	e1fe8865743fa213	f212f3db7b90e50f	| some n => serviceDomainOfImpi (impiDomain n)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-13.9.1.2-010	FiveGLean.TS23003.Ims.homeNetworkLabels	89f9e423237b4ce2	e1fe8865743fa213	f212f3db7b90e50f	| none => usimOnlyDomain imsi.plmn
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-15.3-006	FiveGLean.TS23003.Legacy.SaiPlanValid	fc2d4452da2d5273	283b29bb4dca8f09	be38eadc3cb0d60f	∀ e ∈ plan, e.1 ≠ Sai.wholePlmn → ∀ c ∈ e.2, capable c
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-4.9-003	FiveGLean.TS23003.Location.CsgType.textOctets	7e45bef6b24d35c4	f65f8178d9f0d4c1	c0bcda3fac9190af	t.val.map String.toUTF8
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-20.3.2-004	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	e101985444a28393	d29ba54616191cc6	41d89496f90aa9d3	deriveFromImsi homeDomainShape i.plmn.mnc.length i.digits = some ("ics.mnc".toList ++
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-20.3.2-005	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	78f1bc2ebb0dce1e	d29ba54616191cc6	41d89496f90aa9d3	deriveFromImsi homeDomainShape i.plmn.mnc.length i.digits = some ("ics.mnc".toList ++
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-20.3.2-006	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	48c5af4529b001f7	d29ba54616191cc6	41d89496f90aa9d3	i.plmn.mnc.toChars3 ++ ".mcc".toList ++ i.plmn.mcc.toChars ++
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-20.3.2-007	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	23e4120ee4957513	d29ba54616191cc6	41d89496f90aa9d3	some ("ics.mnc".toList ++
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-21.2.2-006	FiveGLean.TS23003.Misc20to27.Dsmip.ReservedLabelsAgreed	b8139b59c12640ca	a4734d3b25ef026d	680b1acaea610583	∀ a b, roaming a b → ∀ label : List Char, (table a).lookup label = (table b).lookup label
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-23.2-006	FiveGLean.TS23003.Misc20to27.Oam.realm_steps	6c51e39f8b663eb9	890e266b1c040fca	560e3f7d3b52b35b	deriveFromImsi realmShape i.plmn.mnc.length i.digits = some ("oam.mnc".toList ++
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-23.2-007	FiveGLean.TS23003.Misc20to27.Oam.realm_steps	cdabfe094e8219eb	890e266b1c040fca	560e3f7d3b52b35b	deriveFromImsi realmShape i.plmn.mnc.length i.digits = some ("oam.mnc".toList ++
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-23.2-008	FiveGLean.TS23003.Misc20to27.Oam.realm_steps	383e2042b6a71ba0	890e266b1c040fca	560e3f7d3b52b35b	i.plmn.mnc.toChars3 ++ ".mcc".toList ++ i.plmn.mcc.toChars ++
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-23.2-009	FiveGLean.TS23003.Misc20to27.Oam.realm_steps	219baf9710441270	890e266b1c040fca	560e3f7d3b52b35b	some ("oam.mnc".toList ++
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-29.2-012	FiveGLean.TS23003.Misc5g.UeRadioCapId.toChars	4e616daad1a67f09	4cfeb4c221cc6d0e	62eecd65953cc60f	| network v r => hexFixed 1 1 ++ hexFixed 2 v.val ++ hexFixed 11 r.val
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-29.2-014	FiveGLean.TS23003.Misc5g.UeRadioCapId.toChars	3096bdcb9b9b54c2	4cfeb4c221cc6d0e	62eecd65953cc60f	| manufacturer v r => hexFixed 1 0 ++ hexFixed 8 v.val ++ hexFixed 11 r.val
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-024	FiveGLean.TS23003.Misc5g.Aiot.plmnNat	11d5b724f7623f8a	53125c34b94716dc	80a8ef498d303f5b	| .two a b => (15, a.val, b.val)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-023	FiveGLean.TS23003.Misc5g.Aiot.encodePlmn	55e13cae35b5c19a	f540a5fd12488f56	48a2abb1abe0f0ab	natBits 24 (plmnNat p)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-025	FiveGLean.TS23003.Misc5g.Aiot.encodeNid	734b09fa13cb3954	a7deebf9ec804b88	d0a977029d9cd5a3	natBits 44 (n.mode.val * 2 ^ 40 + n.value.val)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-027	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.length	6d5d59030b8fff41	e7e0c0d50ef6eb7c	e397a50cdf55e7d7	| .b496 => 496
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-017	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.upperLengthOfBits?	5d48d8499a4e4d4b	653b272d23e84ed7	ec5034fc912cfa47	| false, true, true => some 128
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-018	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.upperLengthOfBits?	cdb24747a53926b5	653b272d23e84ed7	ec5034fc912cfa47	| true, false, false => some 256
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-019	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.upperLengthOfBits?	b3ca3a9b766ba553	653b272d23e84ed7	ec5034fc912cfa47	| true, false, true => some 496
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-013	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.lengthOfBits?	8552a11cba390f2b	a4bd725766e35b2a	2b4276925d829ed7	| b2, b1, b0 => IdInfoLen.upperLengthOfBits? b2 b1 b0
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-014	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.lengthOfBits?	8b7e19404bf7fea3	a4bd725766e35b2a	2b4276925d829ed7	| false, false, false => some 32
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-015	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.lengthOfBits?	5d24722f5e6a3657	a4bd725766e35b2a	2b4276925d829ed7	| false, false, true => some 64
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-016	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.lengthOfBits?	e28858754fe58872	a4bd725766e35b2a	2b4276925d829ed7	| false, true, false => some 96
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-029	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.encode	5a3dc346408684dc	b240302866026917	7d6b27010be2fe0f	encodeOpt x.nid encodeNid
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.2-028	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.transmitOver	53a4f74581d06368	5f3caa64a1a08ecf	a38cbe634489acd7	binaryInterfaceBits override x.encode
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.3-011	FiveGLean.TS23003.Misc5g.Aiot.FilterInfo.transmitOver	7271be84fa83c657	529aacc1fbba836a	9b871704e693f94b	binaryInterfaceBits override f.encode
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.4-002	FiveGLean.TS23003.Misc5g.Aiot.AiotAreaId.transmitOver	c462c6333e41683e	708703c373ad2a9b	e441a5aadfbdb65b	binaryInterfaceBits override x.encode
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.6-012	FiveGLean.TS23003.Misc5g.Aiot.AiotTempIdInfo.transmitOver	3192f8415353ab3f	362e41dba6a8afce	e684cfc9a4f3e50f	binaryInterfaceBits override x.encode
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-31.7-003	FiveGLean.TS23003.Misc5g.Aiot.AiotIdentInfo.transmitOver	3192f8415353ab3f	876c0c3af038f5c0	418e747b9a9ba35b	binaryInterfaceBits override x.encode
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.7.3-003	FiveGLean.TS23003.Nai.SuciNai.ofNsiSnpn	b7ba9952af1c728e	b567962e02fd1bf7	68fad9d6111c924b	SuciNai.ofNsi (SupiNai.ofSnpn u s) rid schid output
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.7.6-004	FiveGLean.TS23003.Nai.TngfId	1ff4a26455f09228	47dc04432ad23965	44fedec9dc315707	{ l : List Char // isNaiLabel l = true }
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.7.6-006	FiveGLean.TS23003.Nai.TngfId	1ff4a26455f09228	47dc04432ad23965	44fedec9dc315707	{ l : List Char // isNaiLabel l = true }
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.7.12-002	FiveGLean.TS23003.Nai.NswoSuciNai.anonymousOrEmpty	723eeec56fd0150b	b3c0c5d8cea9036c	10acf611976b6a43	NswoSuciNai.anonymous rid (if empty then ⟨[], rfl⟩ else anonymousName) net
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.7.9.2-004	FiveGLean.TS23003.Nai.NswoAaaNai.anonymousChars	ab4c88eb4c2ac4b9	a5cdae667aa8a353	3904c3658f19c35b	toChars ⟨supiRealm, if empty then ⟨[], rfl⟩ else anonymousName, visited⟩
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-3.4-005	FiveGLean.TS23003.Numbering.Msrn.SubscriberNumberOk	ab96a7735bc03688	8965b115dc1c3caf	6c71002cb9619047	appropriate a r.sn
+link	23003-ef4aad20-5915f0.f.c	hollow	REQ-23003-3.7-001	FiveGLean.TS23003.Numbering.IpDomainPlan	7245ebccfe460ff9	5aeb39ee7286771f	bf35bed666bcbfb7	a type alias; it names the plan but states no allocation of a domain to a PLMN
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-2.3-003	FiveGLean.TS23003.UniqueMncPerCountry	73240f96a4f99bb5	060dc80369e72a61	754cecaa82f1290f	e.1 = f.1 → e.2.1 = f.2.1 → e.2.2 = f.2.2
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-2.10.1-008	FiveGLean.TS23003.PlmnId.fieldSizes	adc5cfbe99fe70a1	2c51fe6bc4499e86	3a215939dc262847	p.mcc.digits.length = 3 ∧ (p.mnc.digits.length = 2 ∨ p.mnc.digits.length = 3)
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-2.2-004	FiveGLean.TS23003.MsinAllocationOk	1a1baf16b91b6534	828dd757c2df5b98	1352e99048748e5b	∀ a b, net a = net b → (imsi a).msin = (imsi b).msin → a = b
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-28.4.3-001	FiveGLean.TS23003.Slicing.SnssaiSupport	867ad5c7deebaddf	830e502cc929e5c5	e621619e5d1d9c77	sds : SdSupport
+link	23003-ef4aad20-5915f0.f.c	hollow	REQ-23003-14.4A-001	FiveGLean.TS23003.Wlan.fastReauthNai	4b17168a0f1e2779	f6156d8c66949136	083f1b10df6b3a0f	the NAI syntax of RFC 4282 is not checked, username and realm are any characters
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-14.5-003	FiveGLean.TS23003.Wlan.TempBodyConformsUtf8	212a32eea6e5747c	7543b076915d32dc	5a3cfa5d1eae7e1b	TempBodyConforms IsUtf8Octets body
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-14.5-001	FiveGLean.TS23003.Wlan.TempIdentity.IsNaiUsername	81c295302ceb4715	f836fbdc219ce883	7e4949bc21ebcc8f	s.toList.all FiveGLean.TS23003.Nai.isAtext = true ∧
+link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-14.8-004	FiveGLean.TS23003.Wlan.emergencyIdNaiFor	a7a3318f4c1d0781	9773c18b620dad79	fb0da145b1fbb2b7	| none => emergencyIdNai (.mac mac) visited
+check	23003-d1c83466-6020c3	aud-ef4aad20	2026-12-23	234620319cee8d28
+probe	23003-d1c83466-6020c3	ok	REQ-23003-9.1.2-008	FiveGLean.TS23003.Apn.replacementOi	574ae3a9ce902ee7	539f984ed8cf7c25	2c4cb7233f1bd88f	pre ++ defaultOi p
+probe	23003-d1c83466-6020c3	ok	REQ-23003-14.5-006	FiveGLean.TS23003.Wlan.tempPrefix	c00759f97d871850	0169e400940506f7	542323998e4aebd7	| .sim, .pseudonym => '3'
+probe	23003-d1c83466-6020c3	hollow	REQ-23003-28.14-001	FiveGLean.TS23003.Slicing.DnaiAssociation	84074d0d0ec25ebc	18ef470cd8cbf426	0c2fb13694645e47	only a type alias; no statement that one DN has several DNAIs
+probe	23003-d1c83466-6020c3	ok	REQ-23003-28.5.2-002	FiveGLean.TS23003.Fqdn5Gc.telescopic	840f7a8dcb506103	aa014de10ee91550	97246da18100a087	label ++ '.' :: sepp
+probe	23003-d1c83466-6020c3	ok	REQ-23003-19.4.2.9.1-005	FiveGLean.TS23003.Epc.visitedCountryFqdn	ba4f95d22db764e4	a1139d8922a0bf47	02fac16c766a98af	twoDigit _ := false
+probe	23003-d1c83466-6020c3	ok	REQ-23003-13.9.1.2-005	FiveGLean.TS23003.Ims.serviceHostLabels	ae32b9098f9cb313	c75e1d1c75829337	522fb829d09a910f	first :: (match impi with
+probe	23003-d1c83466-6020c3	ok	REQ-23003-14.2-004	FiveGLean.TS23003.Wlan.derivStep2	a8e315d9855bbdff	dfed1397b5ff4332	1c05a7242c059243	mncMccDomain false p
+probe	23003-d1c83466-6020c3	ok	REQ-23003-4.3.2-003	FiveGLean.TS23003.Location.SharedCellNccPolicy	ffe5f287c3d12c1e	2e20c7637bb8fe11	a6f84c7b952cd8ab	∀ p ∈ sharing, nccShared ≠ nccNeighbour p
+probe	23003-d1c83466-6020c3	ok	REQ-23003-20.3.2-001	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_isFqdn	234609d0cd5be4c1	2ff87c05588a9200	32711b23c7f2915b	IsFqdn (homeDomain p)
+probe	23003-d1c83466-6020c3	hollow	REQ-23003-17.3.3-003	FiveGLean.TS23003.Legacy.pgancFqdn_bounds	7b84641640bfda83	431fbdb393015621	88ae578bec0ef433	only the FQDN derived from the IMSI; an identifier provisioned in the (U)SIM is not constrained
+check	23003-d1c83466-7c91ed.c	aud-ef4aad20	2026-12-23	28d88d1443d480f4
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-10.4.2-007	FiveGLean.TS23003.Apn.Ifpei	4c2d1db8580b9aa7	177dbd45ef320a63	ab6e74093b136a12	snr : Fin (10 ^ 6)
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.3-008	FiveGLean.TS23003.Fqdn5Gc.N3iwf.taiFqdn24	5a8c169fc3f617d7	863767bac75b7088	3c55f3c7b64f8823	def taiFqdn24 (t : PlmnTac 24) : List Char := tai24.print [] t
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.3-007	FiveGLean.TS23003.Fqdn5Gc.N3iwf.taiFqdn24	1e9d26cdcd4a02e0	863767bac75b7088	3c55f3c7b64f8823	def taiFqdn24 (t : PlmnTac 24) : List Char := tai24.print [] t
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-19.4.2.9.3-010	FiveGLean.TS23003.Epc.epdgTai5gFqdn	59bff911dd382fa6	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-19.4.2.9.3-009	FiveGLean.TS23003.Epc.epdgTai5gFqdn	9e6697b5e7de47cc	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-018	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	16491653d35cb5fd	c93706e9470b9eee	96a4b9e6e0bfb90f	x.country.toChars.length = 3
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-017	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	247d8d977e670790	c93706e9470b9eee	96a4b9e6e0bfb90f	x.country.toChars.length = 3
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-011	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	6e1c81c1b3d51699	c93706e9470b9eee	96a4b9e6e0bfb90f	lit "pub", lit "3gppnetwork", lit "org"
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	a9f88fa439bfab56	6ce763ab279a1ecc	9c4bbc88f1bde9c7	def amfSetFqdnSnpn (k : AmfSetKey SnpnId) : List Char := amfSetSnpn.print [] k
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnDomain	a9f88fa439bfab56	e246252b529cfa2f	34e15b44615d6787	joinDots ([hexLabel "set" 3 setId.val, hexLabel "region" 2 region.val, lit "amfset"] ++ dom.labels)
