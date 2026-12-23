@@ -81,13 +81,22 @@ def ueTransfers (ue net : Support) : List Transfer :=
 def netTransfers (ue net : Support) : List Transfer :=
   if ue.overheadReduction && net.overheadReduction then [.emmDataTransport] else []
 
-/-- A UE with control plane optimization may indicate MT-EDT; the network may then use it. -/
-@[req "REQ-24301-5.3.15-017", req "REQ-24301-5.3.15-018"]
+/-- A UE supporting control plane optimization may indicate support for control plane MT-EDT. -/
+@[req "REQ-24301-5.3.15-017"]
+def withCpMtEdt (ue : Support) (wanted : Bool) : Support := { ue with mtEdtCp := ue.cp && wanted }
+
+/-- A UE supporting user plane optimization may indicate support for user plane MT-EDT. -/
+@[req "REQ-24301-5.3.15-019"]
+def withUpMtEdt (ue : Support) (wanted : Bool) : Support := { ue with mtEdtUp := ue.up && wanted }
+
+/-- With control plane MT-EDT supported and control plane optimization accepted, the network may
+deliver downlink data with it. -/
+@[req "REQ-24301-5.3.15-018"]
 def cpMtEdt (ue : Support) (cpAccepted data : Bool) : Bool :=
   ue.cp && ue.mtEdtCp && cpAccepted && data
 
 /-- The user plane counterpart. -/
-@[req "REQ-24301-5.3.15-019", req "REQ-24301-5.3.15-020"]
+@[req "REQ-24301-5.3.15-020"]
 def upMtEdt (ue : Support) (upAccepted data : Bool) : Bool :=
   ue.up && ue.mtEdtUp && upAccepted && data
 
@@ -97,21 +106,32 @@ inductive PdnKind where
   | sgi
   deriving DecidableEq, Repr
 
-/-- The "Control plane only" indication: always for SCEF, for SGi following the existing SGi
-connections. -/
+/-- The "Control plane only" indication of the PDN connection kind the MME decided on, when the UE
+and the network support both control plane optimization and S1-U data transfer: always for SCEF;
+for SGi following the existing SGi connections, and by local choice when there is none. `none`
+when the UE and the network do not support both. -/
 @[req "REQ-24301-5.3.15-021", req "REQ-24301-5.3.15-022", req "REQ-24301-5.3.15-023",
   req "REQ-24301-5.3.15-024"]
-def controlPlaneOnly (k : PdnKind) (existingSgiWithIndication : Bool) : Bool :=
-  match k with
-  | .scefNonIp => true
-  | .sgi => existingSgiWithIndication
+def controlPlaneOnly (ue net : Support) (k : PdnKind) (existingSgiWithIndication : Option Bool)
+    (localChoice : Bool) : Option Bool :=
+  if ue.cp && ue.s1u && net.cp && net.s1u then
+    some (match k with
+      | .scefNonIp => true
+      | .sgi => existingSgiWithIndication.getD localChoice)
+  else none
 
-/-- Use only what the broadcast says is supported. -/
+/-- The optimizations the UE uses. -/
+structure InUse where
+  cp : Bool
+  up : Bool
+  deriving DecidableEq, Repr
+
+/-- The UE uses only what the broadcast information, when there is any, says is supported. -/
 @[req "REQ-24301-5.3.15-026", req "REQ-24301-5.3.15-027"]
-def mayUse (broadcast : Option Support) (cpWanted upWanted : Bool) : Bool × Bool :=
+def mayUse (broadcast : Option Support) (cpWanted upWanted : Bool) : InUse :=
   match broadcast with
-  | some b => (cpWanted && b.cp, upWanted && b.up)
-  | none => (cpWanted, upWanted)
+  | some b => ⟨cpWanted && b.cp, upWanted && b.up⟩
+  | none => ⟨cpWanted, upWanted⟩
 
 /-- What the UE passes to the lower layers when requesting an RRC connection. -/
 structure Lower where
@@ -141,18 +161,29 @@ def mayUseEnhanced (restricted : Bool) (registered : Nat) (equivalent : List Nat
     Bool :=
   !(restricted && (plmn = registered || plmn ∈ equivalent))
 
-/-- NAS timers are computed by the network per the coverage class of clause 4.8. -/
+/-- For a UE supporting CE mode B, unless both enhanced coverage and CE mode B are restricted for
+it, the network uses the NAS timer value calculated for coverage enhancement per clause 4.8. -/
 @[req "REQ-24301-5.3.16-005"]
-def timerValue (base extension : Nat) (coverageExtended : Bool) : Nat :=
-  if coverageExtended then base + extension else base
+def networkTimer (normalValue ceValue : Nat) (supportsModeB enhancedRestricted modeBRestricted : Bool) :
+    Nat :=
+  if supportsModeB && (!enhancedRestricted || !modeBRestricted) then ceValue else normalValue
 
 /-! ## Service gap control -/
 
-/-- The MME holds SGC active when it supports it and has a value; it gives T3447 to supporting
-UEs. -/
-@[req "REQ-24301-5.3.17-001", req "REQ-24301-5.3.17-002", req "REQ-24301-5.3.17-003"]
+/-- The MME considers service gap control active for the UE. -/
+@[req "REQ-24301-5.3.17-002"]
+def sgcActive (netSupports : Bool) (contextValue : Option Nat) : Bool :=
+  netSupports && contextValue.isSome
+
+/-- The T3447 value in the ATTACH ACCEPT or TRACKING AREA UPDATE ACCEPT message. -/
+@[req "REQ-24301-5.3.17-003"]
 def t3447InAccept (netSupports ueSupports : Bool) (contextValue : Option Nat) : Option Nat :=
-  if netSupports && ueSupports then contextValue else none
+  if ueSupports && sgcActive netSupports contextValue then contextValue else none
+
+/-- A supporting UE stores the received value. -/
+@[req "REQ-24301-5.3.17-004"]
+def ueStores (supports : Bool) (stored received : Option Nat) : Option Nat :=
+  if supports && received.isSome then received else stored
 
 /-- What established the connection. -/
 structure Origin where
@@ -165,18 +196,23 @@ structure Origin where
 @[req "REQ-24301-5.3.17-007", req "REQ-24301-5.3.17-008", req "REQ-24301-5.3.17-009"]
 def Origin.exempt (o : Origin) : Bool := o.paging || o.attachWithoutPdn || o.tauWithoutActive
 
-/-- The UE stores the value and starts T3447 at release. -/
-@[req "REQ-24301-5.3.17-004", req "REQ-24301-5.3.17-005", req "REQ-24301-5.3.17-006"]
-def ueStarts (supports : Bool) (stored : Option Nat) (o : Origin) : Option Nat :=
+/-- The UE starts T3447 when the NAS signalling connection is released, if it supports the
+feature, has a value other than zero and the connection was not established for an exempt reason. -/
+@[req "REQ-24301-5.3.17-005", req "REQ-24301-5.3.17-006"]
+def ueStarts (released supports : Bool) (stored : Option Nat) (o : Origin) : Option Nat :=
   match stored with
-  | some v => if supports && v ≠ 0 && !o.exempt then some v else none
+  | some v => if released && supports && v ≠ 0 && !o.exempt then some v else none
   | none => none
 
-/-- The network's value: four minutes less when a supporting UE received it. -/
+/-- With service gap control active, the network starts T3447 when the UE goes to EMM-IDLE mode
+after a connection that is not exempt: with the context value minus four minutes if a supporting UE
+was sent a non-zero value, with the context value if the UE does not support the feature. -/
 @[req "REQ-24301-5.3.17-010", req "REQ-24301-5.3.17-011", req "REQ-24301-5.3.17-012"]
-def netStarts (value : Nat) (ueSupports sentNonZero : Bool) (o : Origin) : Option Nat :=
-  if o.exempt then none
-  else if ueSupports && sentNonZero then some (value - 240) else some value
+def netStarts (active toIdle : Bool) (value : Nat) (ueSupports sentNonZero : Bool) (o : Origin) :
+    Option Nat :=
+  if !active || !toIdle || o.exempt then none
+  else if !ueSupports then some value
+  else if sentNonZero then some (value - 240) else none
 
 /-- A running timer and the value to use at the next start. -/
 structure Gap where
@@ -184,9 +220,18 @@ structure Gap where
   value : Nat
   deriving DecidableEq, Repr
 
-/-- After the move from N1 to S1 mode a running T3447 stays; the received value is used next. -/
-@[req "REQ-24301-5.3.17-013", req "REQ-24301-5.3.17-014", req "REQ-24301-5.3.17-015"]
-def onReceivedAfterInterworking (g : Gap) (received : Nat) : Gap := { g with value := received }
+/-- After the move from N1 to S1 mode, a supporting UE with T3447 running that receives a value in
+the accept message keeps the timer running and replaces the stored value. -/
+@[req "REQ-24301-5.3.17-013", req "REQ-24301-5.3.17-014"]
+def onReceivedAfterInterworking (supports : Bool) (g : Gap) (received : Option Nat) : Gap :=
+  match received with
+  | some v => if supports && g.running.isSome then { g with value := v } else g
+  | none => g
+
+/-- Once the running timer expired, T3447 is started again with the new value. -/
+@[req "REQ-24301-5.3.17-015"]
+def startAfterExpiry (g : Gap) : Gap :=
+  if g.running.isNone then { g with running := some g.value } else g
 
 /-- Going back to connected mode does not stop the timer. -/
 def onConnected (g : Gap) : Gap := g

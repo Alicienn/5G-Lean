@@ -231,3 +231,8 @@ Five sentences that only introduce the items after them lost their link:
 
 Five sentences that only point to other clauses lost their link: 6.5.3.3-005, 6.5.3.3-006,
 6.5.4.3-007, 6.5.4.3-008 and 6.5.4.3-009.
+
+## Link-by-link validation, fifth pass: optional features
+
+5.3.17-001 (the network may control the frequency of EMM-IDLE to EMM-CONNECTED transitions via
+service gap control) only introduces the feature and lost its link.

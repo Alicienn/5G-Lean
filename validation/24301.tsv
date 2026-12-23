@@ -2222,3 +2222,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.4.5-007	FiveGLean.TS24301.Bear
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.4.5-008	FiveGLean.TS24301.BearerMod.onUnspecifiedReject	d2b8e53ce6711005	deb6c8d92f47acbd	54f5c218249b0537	the TRACKING AREA UPDATE REQUEST is not expressed
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.4.6-001	FiveGLean.TS24301.BearerMod.networkRejectCause	84c0fb2806d0c9bb	2997301f307bd6ef	20dedfa0a2ea070f	the reject message is not expressed, only a cause
 link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.5.4.6-002	FiveGLean.TS24301.BearerMod.networkRejectCause	97125395213a16f3	2997301f307bd6ef	20dedfa0a2ea070f	the condition is an emergency connection, not a gateway rejection
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-007	FiveGLean.TS24301.Ciot.Support.consistent	18c0fa7c2442bde4	6e4aa17eb40eeeac	1d175d9b2a6a5e4b	(!s.overheadReduction || s.cp)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-010	FiveGLean.TS24301.Ciot.Support.consistent	072c61261fad4e9a	6e4aa17eb40eeeac	1d175d9b2a6a5e4b	(!s.overheadReduction || s.cp)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-016	FiveGLean.TS24301.Ciot.Support.consistent	3e634e4f806edbd8	6e4aa17eb40eeeac	1d175d9b2a6a5e4b	(!s.up || s.s1u)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-025	FiveGLean.TS24301.Ciot.Support.consistent	826fcbff3ddb6328	6e4aa17eb40eeeac	1d175d9b2a6a5e4b	(!s.up || s.s1u)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-015	FiveGLean.TS24301.Ciot.withEsmDummy	ba2c1319c68d6886	b5b6945e21071cfa	18133c8ff8f63613	esmDummy := wanted && i.support.noPdn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-011	FiveGLean.TS24301.Ciot.ueTransfers	b7890aa6cafc663f	0b77242e8c952bad	1e979c3b7509772f	ue.overheadReduction && net.overheadReduction
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-012	FiveGLean.TS24301.Ciot.ueTransfers	1b240b30cbb1cc3b	0b77242e8c952bad	1e979c3b7509772f	.serviceRequest, .emmDataTransport
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-013	FiveGLean.TS24301.Ciot.ueTransfers	c96e87c2aa4f075b	0b77242e8c952bad	1e979c3b7509772f	.serviceRequest, .emmDataTransport
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-014	FiveGLean.TS24301.Ciot.netTransfers	e892fc94fdf72e9e	fa221c68561c845e	e184f80a05550feb	then [.emmDataTransport] else []
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.15-017	FiveGLean.TS24301.Ciot.cpMtEdt	ffa5e55671a43171	11ab905ab6545585	e47e9752b527221b	the delivery rule, not the indication during attach or updating
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-018	FiveGLean.TS24301.Ciot.cpMtEdt	3e0f27774ffcf0a5	11ab905ab6545585	e47e9752b527221b	ue.cp && ue.mtEdtCp && cpAccepted && data
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.15-019	FiveGLean.TS24301.Ciot.upMtEdt	d99130500d5700b6	d44a97ded58033fb	3dd5dbf3c6904c23	the delivery rule, not the indication during attach or updating
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-020	FiveGLean.TS24301.Ciot.upMtEdt	9d17c90c89544e5c	d44a97ded58033fb	3dd5dbf3c6904c23	ue.up && ue.mtEdtUp && upAccepted && data
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.15-021	FiveGLean.TS24301.Ciot.controlPlaneOnly	3c3f9baff77b3b45	5ae59d5f9f013b8c	933e180fad44c693	the choice between SCEF and SGi is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-022	FiveGLean.TS24301.Ciot.controlPlaneOnly	b5e4f71e41ad9db2	5ae59d5f9f013b8c	933e180fad44c693	| .scefNonIp => true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-023	FiveGLean.TS24301.Ciot.controlPlaneOnly	7ef97261781c4fc1	5ae59d5f9f013b8c	933e180fad44c693	| .sgi => existingSgiWithIndication
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-024	FiveGLean.TS24301.Ciot.controlPlaneOnly	b569af80b67fc65a	5ae59d5f9f013b8c	933e180fad44c693	| .sgi => existingSgiWithIndication
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-026	FiveGLean.TS24301.Ciot.mayUse	a71a2a523a6155d1	96c2ce5300aa82e4	2b6878ff2ca3e00f	| some b => (cpWanted && b.cp, upWanted && b.up)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.15-027	FiveGLean.TS24301.Ciot.mayUse	c2b246fde7211041	96c2ce5300aa82e4	2b6878ff2ca3e00f	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-028	FiveGLean.TS24301.Ciot.passToLower	ea7ec9a6189f5571	ce60fb96af5fb4a9	c528bce95bf99987	⟨noPdn, m = .wbS1 && cp, up || s1u⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-029	FiveGLean.TS24301.Ciot.passToLower	92062af1f6b2288a	ce60fb96af5fb4a9	c528bce95bf99987	up || s1u⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-030	FiveGLean.TS24301.Ciot.passToLower	ecb7c1dfc4591176	ce60fb96af5fb4a9	c528bce95bf99987	m = .wbS1 && cp
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.16-002	FiveGLean.TS24301.Ciot.indicatesRestriction	46bf437fcec1b1e8	59d50412457982d1	6318cf611abb0447	| .nbS1 => true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.16-003	FiveGLean.TS24301.Ciot.indicatesRestriction	1eeb751895a78798	59d50412457982d1	6318cf611abb0447	| .wbS1 => ceModeA || ceModeB
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.16-001	FiveGLean.TS24301.Ciot.mayUseEnhanced	4250b9af5b37c2e2	7eeb7f2337cbbcba	f900729a843478d7	!(restricted && (plmn = registered || plmn ∈ equivalent))
