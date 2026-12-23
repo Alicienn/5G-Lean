@@ -319,6 +319,13 @@ import FiveGLean.TS36331.SCell
 import FiveGLean.TS36331.CondReconfig
 import FiveGLean.TS36331.Sidelink
 import FiveGLean.TS36331.Mbms
+import FiveGLean.TS36331.MeasContents
+import FiveGLean.TS36331.FieldRules
+import FiveGLean.TS36331.IdleMeas
+import FiveGLean.TS36331.WlanMobility
+import FiveGLean.TS36331.LoggedMeas
+import FiveGLean.TS36331.LinkFailure
+import FiveGLean.TS36331.UeAssistance
 import FiveGLean.TS36331.UeInformation
 import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS36413.AnnexB
