@@ -46,9 +46,19 @@ private def reg : List NfProfile :=
 
 #guard (discover reg { target := .udm, supi := some 5, preferredLocation := some 2 }).map (·.id)
   == [3, 1]
-#guard scpSelect [⟨1, true, false⟩, ⟨2, false, false⟩] matches .ok ⟨2, false, false⟩
+#guard scpSelect true [⟨1, 7, true⟩, ⟨2, 8, false⟩] == some ⟨2, 8, false⟩
+#guard scpSelect false [⟨1, 7, true⟩, ⟨2, 8, false⟩] == some ⟨1, 7, true⟩
+#guard (scpRejects true true ⟨1, 7, true⟩ [7, 8]).2 == [8]
+#guard chfDiscovery [⟨1, [5], [6], some 2, [3], none⟩] {} == [⟨1, [5], [6], some 2, [3], none⟩]
+#guard chfDiscovery [⟨1, [5], [6], some 2, [3], none⟩] { gpsi := some 7 } == []
+#guard upfSelectionSteps true true == [.nrfProvisioning, .n4NodeLevel, .selectUpf]
 #guard (applyPfd [⟨1, [1]⟩] .partialUpdate ⟨1, [1, 2]⟩) == [⟨1, [1, 2]⟩]
 #guard distributionDelay 30 (some 10) == 10
-#guard usageReportPath true true true == [.ranToAmf, .amfToSmf]
+#guard reportLegs true true == [.ranToAmf, .amfToSmf]
+#guard usageReport true true true 4 == some (.ranUsageDataReport, 4)
+#guard usageReport true false true 4 == none
+#guard managePfds [⟨1, [1]⟩, ⟨2, [2]⟩] (.applications [⟨1, [9]⟩]) == [⟨2, [2]⟩, ⟨1, [9]⟩]
+#guard managePfds [⟨1, [1]⟩] (.allApplications []) == []
+#guard provisioningDeadlines [3, 4] 10 (some 5) == [(3, 15), (4, 15)]
 
 end FiveGLean.TS23502.PolicyDiscoveryTests
