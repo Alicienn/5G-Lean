@@ -400,22 +400,35 @@ def slActive (s : TState SlDrxState SlDrxTimer) : Bool := slActiveTime s.timers 
 #guard slActive (drxM.run drxM.init ([.input (.subframe 2 0)] ++ List.replicate 4 .tick)).1 == false
 #guard slActive (drxM.run drxM.init ([.input (.subframe 2 0)] ++ List.replicate 3 .tick)).1 == true
 -- An SCI for a new transmission extends the Active time with the inactivity timer.
-#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx true)] ++ List.replicate 6 .tick)).1 == true
-#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx true)] ++ List.replicate 7 .tick)).1 == false
-#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx false)] ++ List.replicate 4 .tick)).1 == false
+-- The machine is the unicast pair of this UE (0x0A1234) and the peer (0x0B5678).
+def drxSci (srcId dstId : Nat) : TInput SlDrxInput :=
+  .input (.sciNewTx 0x0A1234 0x0B5678 { srcId, dstId, cast := .unicast } {})
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), drxSci 0x78 0x1234] ++ List.replicate 6 .tick)).1 == true
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), drxSci 0x78 0x1234] ++ List.replicate 7 .tick)).1 == false
+-- Another source or destination, or outside Active time: the inactivity timer does not start.
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), drxSci 0x79 0x1234] ++ List.replicate 4 .tick)).1 == false
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), drxSci 0x78 0x1235] ++ List.replicate 4 .tick)).1 == false
+#guard slActive (drxM.run drxM.init ([drxSci 0x78 0x1234] ++ List.replicate 2 .tick)).1 == false
+#guard slSciStartsInactivity 0x0A1234 0x0B5678 { srcId := 0, dstId := 0x5678, cast := .groupcast }
+#guard slGroupcastTxInactivity true .groupcast == [.start .inactivityDelay 1]
+#guard slGroupcastTxInactivity true .unicast == []
 -- An SL DRX Command MAC CE stops the on-duration and inactivity timers.
 #guard slActive (drxM.run drxM.init [.input (.subframe 2 0), .input .drxCommand]).1 == false
+-- Outside Active time an SCI starts no HARQ RTT timer.
+#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 1 2 {}), .input (.decoded 3 false)]
+  ++ List.replicate 3 .tick)).1 == false
 -- HARQ RTT then retransmission timer: RTT (2 slots + delay 1), data not decoded, retransmission timer 5 slots.
+def drxAwake : SlActiveFlags := { csiPending := true }
 def drxR : List (TInput SlDrxInput) :=
-  [.input (.sciTx 3 1 2), .input (.decoded 3 false)] ++ List.replicate 2 .tick
+  [.input (.sciTx 3 1 2 drxAwake), .input (.decoded 3 false)] ++ List.replicate 2 .tick
 #guard slActive (drxM.run drxM.init drxR).1 == false
 #guard slActive (drxM.run drxM.init (drxR ++ [.tick])).1 == true
 #guard slActive (drxM.run drxM.init (drxR ++ List.replicate 5 .tick)).1 == true
 #guard slActive (drxM.run drxM.init (drxR ++ List.replicate 6 .tick)).1 == false
 -- Decoded data: no retransmission timer.
-#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 1 2), .input (.decoded 3 true)] ++ List.replicate 4 .tick)).1 == false
+#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 1 2 drxAwake), .input (.decoded 3 true)] ++ List.replicate 4 .tick)).1 == false
 -- A NACK not transmitted due to UL/SL prioritization also starts it.
-#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 0 2), .input (.nackNotTransmitted 3)] ++ List.replicate 3 .tick)).1 == true
+#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 0 2 drxAwake), .input (.nackNotTransmitted 3)] ++ List.replicate 3 .tick)).1 == true
 -- Slot offset delays the on-duration timer.
 def drxO := (SlDrxMachine { onDurationTicks := 4, inactivityTicks := 6, retxTicks := 5, cycleMs := 160,
                             startOffset := 20, slotOffsetTicks := 2 }).toMachine .canonical

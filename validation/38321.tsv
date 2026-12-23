@@ -1535,3 +1535,68 @@ link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.23.1-002	FiveGLean.TS38321.slBchSend
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.23.1-003	FiveGLean.TS38321.slBchSend	3a99fd33ccb5fa47	eaefae96a6a7df36	3a2202db1c6a4ecb	[.obtainPduFromSbcch, .deliverToPhy]
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.23.2-002	FiveGLean.TS38321.slBchReceive	56935c6922f0c01a	c9d47eedca9bf4f0	b1cb8873a99ec9cb	.attemptDecode ::
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.23.2-003	FiveGLean.TS38321.slBchReceive	f39f2ce7276d159f	c9d47eedca9bf4f0	b1cb8873a99ec9cb	(if decoded then [.deliverToUpper] else [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.2.2.2-006	FiveGLean.TS38321.slDeliver	64b56d64d5f3642e	c7dd70c0ccb06c7f	7e7ac42711fbcbef	&& (slAnyId own.dst slSrcMsb slL1Src sh.src sci.srcId || firstTbLcid01)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.2.2.2-007	FiveGLean.TS38321.slDeliver	64b56d64d5f3642e	c7dd70c0ccb06c7f	7e7ac42711fbcbef	|| (lcid58 && slAnyId own.src slDstMsb slL1Dst sh.dst sci.dstId)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.2.2.2-004	FiveGLean.TS38321.slPrsSharedRx	46d7a5f5a514c631	0c69323b1c4df73f	b23ab10f9ae7d847	&& slAnyId own.dst slSrcMsb slL1Src sh.src sci.srcId
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.2.2.2-005	FiveGLean.TS38321.slPrsSharedRx	46d7a5f5a514c631	0c69323b1c4df73f	b23ab10f9ae7d847	| _ => slAnyId own.dst slDstMsb slL1Dst sh.dst sci.dstId
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.2.4-002	FiveGLean.TS38321.slPrsDedicatedRx	fce2ccf08820d646	97a80bc3ab165a8c	2d9f4a1bfb573933	| .bits12 => sciDst == ownSrc && sciSrc == slL2Lsb12 ownDst
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.2.4-003	FiveGLean.TS38321.slPrsDedicatedRx	fce2ccf08820d646	97a80bc3ab165a8c	2d9f4a1bfb573933	| .bits24 => sciDst == ownSrc && sciSrc == ownDst
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.2.4-004	FiveGLean.TS38321.slPrsDedicatedRx	fce2ccf08820d646	97a80bc3ab165a8c	2d9f4a1bfb573933	| _ => sciDst == ownDst
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-002	FiveGLean.TS38321.slSelectCycle	7258607e13cd645c	b12b160932a774c2	6e5058533b468693	(mapped ++ (if anyUnmapped then dflt.toList else [])).min?
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-003	FiveGLean.TS38321.slSelectCycle	38f1763a8b592279	b12b160932a774c2	6e5058533b468693	(mapped ++ (if anyUnmapped then dflt.toList else [])).min?
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-004	FiveGLean.TS38321.slSelectTimer	a4b287e946c74c2f	64b9b90dbd13095e	17494accbf1de61b	(mapped ++ (if anyUnmapped then dflt.toList else [])).max?
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-005	FiveGLean.TS38321.slSelectTimer	9fd8e62c83d088d2	64b9b90dbd13095e	17494accbf1de61b	(mapped ++ (if anyUnmapped then dflt.toList else [])).max?
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-006	FiveGLean.TS38321.slSelectTimer	7358d62f114acb15	64b9b90dbd13095e	17494accbf1de61b	(mapped ++ (if anyUnmapped then dflt.toList else [])).max?
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-007	FiveGLean.TS38321.slSelectTimer	f3264c5fe0562d63	64b9b90dbd13095e	17494accbf1de61b	(mapped ++ (if anyUnmapped then dflt.toList else [])).max?
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-019	FiveGLean.TS38321.slRttStart	ae6fe55fe00587ab	14f2d672384e4230	41873b81d574429b	| .unicastOccasionsSent => .afterPsfchTx
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-020	FiveGLean.TS38321.slRttStart	77161a6825d4d76a	14f2d672384e4230	41873b81d574429b	| .unicastOccasionsNotSent => .afterLastOccasion
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-021	FiveGLean.TS38321.slRttStart	efcc02a142902f06	14f2d672384e4230	41873b81d574429b	| .unicastSent => .afterPsfchTx
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-022	FiveGLean.TS38321.slRttStart	d3bab5f25ff20c2c	14f2d672384e4230	41873b81d574429b	| .unicastNotSent => .afterPsfchResource
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-023	FiveGLean.TS38321.slRttStart	69b45785c2ae48a9	14f2d672384e4230	41873b81d574429b	| .groupPosNegOccasions => .afterLastOccasion
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-024	FiveGLean.TS38321.slRttStart	efcc02a142902f06	14f2d672384e4230	41873b81d574429b	| .groupPosNegSent => .afterPsfchTx
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-025	FiveGLean.TS38321.slRttStart	68dd1e5953a58fab	14f2d672384e4230	41873b81d574429b	| .groupPosNegNotSent => .afterPsfchResource
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-026	FiveGLean.TS38321.slRttStart	efcc02a142902f06	14f2d672384e4230	41873b81d574429b	| .groupNegOnlySent => .afterPsfchTx
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-027	FiveGLean.TS38321.slRttStart	d280ca4e48cf70d2	14f2d672384e4230	41873b81d574429b	| .groupNegOnlyNotSent => .afterPsfchResource
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-028	FiveGLean.TS38321.slRttStart	50b98c80b280bb07	14f2d672384e4230	41873b81d574429b	| .groupNegOnlyPositive => .afterPsfchResource
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-029	FiveGLean.TS38321.slRttStart	eeb747b062b97113	14f2d672384e4230	41873b81d574429b	| .disabledNoRetxOccasions => .afterLastOccasion
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-030	FiveGLean.TS38321.slRttStart	5f9083b8cd8b7252	14f2d672384e4230	41873b81d574429b	| .disabledNoRetx => .afterPsfchResource
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-031	FiveGLean.TS38321.slRttStart	d83a3561e8ea6d5a	14f2d672384e4230	41873b81d574429b	| .disabledRetxScheduled => .afterPssch
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-017	FiveGLean.TS38321.slRttNoPsfch	4d2033b407b7c541	6aeaf930febb72d5	0c77d23307bd9fa3	(0, .afterPssch)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-018	FiveGLean.TS38321.slRttNoPsfch	d83a3561e8ea6d5a	6aeaf930febb72d5	0c77d23307bd9fa3	(0, .afterPssch)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-016	FiveGLean.TS38321.slRttValue	645dcb30932a48d0	655692a26e4790d9	612edfc7650c966b	if feedbackEnabled then t1 else t2
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-015	FiveGLean.TS38321.slRttFromSci	7349a1934242b913	42c7ae83ab920d6c	3ffb8a780be91907	retxSlot - nowSlot
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.1-002	FiveGLean.TS38321.slMonitorSci	6f22b776416f68fe	fa9e2c73b0ae31a2	f727f40ca207061b	slActiveTime ts f || otherClauses
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.2-012	FiveGLean.TS38321.slMonitorSci	4c093bf28d03d75f	fa9e2c73b0ae31a2	f727f40ca207061b	slActiveTime ts f || otherClauses
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.3-001	FiveGLean.TS38321.slTxActive	f32691002e0c5ff1	aba4f93f836c86e7	d34714c4af1fa907	slActiveTime ts f || future
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.28.3-002	FiveGLean.TS38321.slTxActive	0c37665a5ef82dfe	aba4f93f836c86e7	d34714c4af1fa907	slActiveTime ts f || future
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-005	FiveGLean.TS38321.slGrantOnPdcchShared	df721421b5f37899	8c8942dc83103a25	f7d168022aabbdd3	| .slRnti, .notToggled => [.useForRetransmissions]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-006	FiveGLean.TS38321.slGrantOnPdcchShared	15a60093e74ad256	8c8942dc83103a25	f7d168022aabbdd3	| .slRnti, _ => [.useForInitialAndRetx]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-008	FiveGLean.TS38321.slGrantOnPdcchDedicated	cc2b6351e965be88	ca249382ca883a47	c82f21c4dc0ebd53	| .slPrsRnti, _ => [.useForInitialAndRetx]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-009	FiveGLean.TS38321.slGrantOnPdcchDedicated	a0a1e5426422990f	ca249382ca883a47	c82f21c4dc0ebd53	| .slPrsCsRnti, .cgActivation => [.storeConfigured, .triggerConfirmation
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-010	FiveGLean.TS38321.slGrantOnPdcchDedicated	2563bb683c5ec9f1	ca249382ca883a47	c82f21c4dc0ebd53	.triggerConfirmation, .initialiseConfigured]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-011	FiveGLean.TS38321.slGrantOnPdcchDedicated	36d20adf7a2c0871	ca249382ca883a47	c82f21c4dc0ebd53	.triggerConfirmation, .initialiseConfigured]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-012	FiveGLean.TS38321.slGrantOnPdcchDedicated	35941149265450a3	ca249382ca883a47	c82f21c4dc0ebd53	| .slPrsCsRnti, .cgDeactivation => [.triggerConfirmation]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-144	FiveGLean.TS38321.slReservationInterval	8e920fc7aece8760	d0a404629421e25b	f23d8768c5a6e323	| .mode1 => 0
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-146	FiveGLean.TS38321.slReservationInterval	8e920fc7aece8760	d0a404629421e25b	f23d8768c5a6e323	if useNext then selected else 0
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-147	FiveGLean.TS38321.slReservationInterval	d1824975994608b4	d0a404629421e25b	f23d8768c5a6e323	if useNext then selected else 0
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-016	FiveGLean.TS38321.slSelectMcs	a3cce6646a33efe0	541d86c16b3e71c9	871802e269c9e223	(slPickList tables rt).map
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-018	FiveGLean.TS38321.slPrsReservationPeriod	35fc4dac45908abb	f4d1f223aee58cc1	4240ff687b3595a3	if scheme1 || !multiPrsScheme2 then 0 else selected
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-019	FiveGLean.TS38321.slPrsReservationPeriod	e6b1a17c1627249c	f4d1f223aee58cc1	4240ff687b3595a3	if scheme1 || !multiPrsScheme2 then 0 else selected
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-020	FiveGLean.TS38321.slCgPrsProcId	3884fba5d9f944df	ca7075b7160287a0	ce358145cd8ab707	(currentSlot / periodicity) % nProcs
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-021	FiveGLean.TS38321.slCgPrsOccasionActions	b6737c8e279409af	d892bca101c0b493	861a291e041e7b93	if slCgFirstOpportunity activated firstInPeriod then
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.1-022	FiveGLean.TS38321.slCgPrsOccasionActions	223401f33a714c48	d892bca101c0b493	861a291e041e7b93	++ [.processGrant]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.2-003	FiveGLean.TS38321.slRemoveResource	23726404c5eb3384	369129ddc01dd9c3	cb13820731f2d3a3	opps.erase removed
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.2-012	FiveGLean.TS38321.slRemoveResource	9925c3ff93dfdba4	369129ddc01dd9c3	cb13820731f2d3a3	opps.erase removed
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.2-006	FiveGLean.TS38321.slReplace	5bbe9d9c8b809d79	56b3f83284ea358c	d5e7f23742bc4933	slRemoveResource opps removed ++ (if repl
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-011	FiveGLean.TS38321.slPoolCandidates	ec4ef3c23abed282	bfd37caab2ef714a	b8350e904df98443	plain.filter (fun (p : SlPool) => p.psfch)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-012	FiveGLean.TS38321.slPoolCandidates	feed3da09d038462	bfd37caab2ef714a	b8350e904df98443	else plain
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-004	FiveGLean.TS38321.slCePoolCandidates	9a525775be385731	0f6b5e6cd18fd0a1	f67660161b0b6843	pools.filter fun (p : SlPool) => p.kind == SlPoolKind.normal
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-008	FiveGLean.TS38321.slCePoolCandidates	9afaa5ec75e36c4b	0f6b5e6cd18fd0a1	f67660161b0b6843	pools.filter fun (p : SlPool) => p.kind == SlPoolKind.normal
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-013	FiveGLean.TS38321.slCePoolCandidates	39acf64677665efe	0f6b5e6cd18fd0a1	f67660161b0b6843	pools.filter fun (p : SlPool) => p.kind == SlPoolKind.normal
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-001	FiveGLean.TS38321.slEffectiveCbr	a6deb34b9945b753	f5f4e283261d6464	6f6db143a69db96b	measured.getD dflt
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-003	FiveGLean.TS38321.slCeCarrier	0676809c2b43eaf2	d81bd42a00b52fc1	17b9c1a0bf439c8f	| .csiReport => c.csiRequestReceived
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-005	FiveGLean.TS38321.slCeCarrier	77bec8b01eaa485e	d81bd42a00b52fc1	17b9c1a0bf439c8f	| .iucInfoOnRequest => c.iucRequestReceived
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-006	FiveGLean.TS38321.slCeCarrier	7e844d43d1340bc5	d81bd42a00b52fc1	17b9c1a0bf439c8f	| .iucInfoByCondition => c.resourceSetLocated
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.11-007	FiveGLean.TS38321.slCeCarrier	d3ab5e69593ebe8f	d81bd42a00b52fc1	17b9c1a0bf439c8f	| .iucRequest => c.resourceSetRequired
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.3.1-004	FiveGLean.TS38321.slTxGrant	f17699c0b510404d	5772d9e06222ab58	c76b4fa459756c23	e.set g.proc { hasPdu := true
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.22.1.3.1-009	FiveGLean.TS38321.slTxGrant	0f3188e239b8877d	5772d9e06222ab58	c76b4fa459756c23	.retx g.proc)
