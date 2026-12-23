@@ -517,6 +517,8 @@ import FiveGLean.TS38212.CsiTypeIIBits
 import FiveGLean.TS38212.CsiTypeIIExtBits
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
+import FiveGLean.TS38212.IndicatorRows
+import FiveGLean.TS38212.IndicatorValues
 import FiveGLean.TS38212.Ldpc
 import FiveGLean.TS38212.Polar
 import FiveGLean.TS38212.SmallBlock
