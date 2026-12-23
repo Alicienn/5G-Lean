@@ -361,6 +361,7 @@ reporting band. -/
 @[req "REQ-38214-8.5.1-001" "REQ-38214-8.5.1-002" "REQ-38214-8.5.1.1-002" "REQ-38214-8.5.1.1-010"]
 def slCsiReportOf (ri : Fin 2) (cqiFor : Fin 2 → Fin 16) : SlCsiReport := ⟨cqiFor ri, ri⟩
 
+@[req "REQ-38214-8.5.1.1-001"]
 theorem slCsiReportOf_conditioned (ri : Fin 2) (f : Fin 2 → Fin 16) :
     (slCsiReportOf ri f).cqi = f (slCsiReportOf ri f).ri := rfl
 
