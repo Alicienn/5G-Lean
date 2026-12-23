@@ -91,13 +91,13 @@ def onexExtra (f : FallbackCtx) : CombinedExtra :=
 def nothingPending (f : FallbackCtx) : Bool := !f.csfb && !f.onex && !f.emergencyPdn
 
 /-- Network side: the MME rejects with cause #10 after locally deactivating all the bearers. -/
-@[req "REQ-24301-5.5.3.3.5-001" "REQ-24301-5.5.3.3.5-002"]
-def mmeCombinedRejectCause10 (rejectRequested noBearersRemain : Bool) : Option Nat :=
-  if rejectRequested && noBearersRemain then some 10 else none
+@[req "REQ-24301-5.5.3.3.5-002"]
+def mmeCombinedRejectCause10 (deactivatedLocally noActiveBearerRemains : Bool) : Option Nat :=
+  if deactivatedLocally && noActiveBearerRemains then some 10 else none
 
 /-- Network side: cause #22 with T3346 for congestion control or the service gap timer, cause
 #9 for N1 to S1 change without N26, cause #31 for CIoT redirection. -/
-@[req "REQ-24301-5.5.3.3.5-003" "REQ-24301-5.5.3.3.5-004" "REQ-24301-5.5.3.3.5-008" "REQ-24301-5.5.3.3.5-009"]
+@[req "REQ-24301-5.5.3.3.5-004" "REQ-24301-5.5.3.3.5-008" "REQ-24301-5.5.3.3.5-009"]
 def mmeCombinedRejectCause (congestion n1ToS1NoN26 serviceGap redirection : Bool) : Option Nat :=
   if n1ToS1NoN26 then some 9
   else if congestion || serviceGap then some 22
@@ -105,13 +105,12 @@ def mmeCombinedRejectCause (congestion n1ToS1NoN26 serviceGap redirection : Bool
 
 /-- The MME with a retrievable EPS security context proceeds as in the normal procedure; without
 one it may initiate the identification procedure for the IMSI, or reject with #9. -/
-@[req "REQ-24301-5.5.3.3.5-005" "REQ-24301-5.5.3.3.5-006" "REQ-24301-5.5.3.3.5-007"]
 def mmeCombinedContextAction (retrievable : Bool) : Bool × Bool × Bool :=
   (retrievable, !retrievable, !retrievable)
 
 /-- On receipt the UE stops T3430, stops user data and enters MM idle when the message is
 integrity protected or the cause is not #25; an unprotected #25 or #78 is discarded. -/
-@[req "REQ-24301-5.5.3.3.5-010" "REQ-24301-5.5.3.3.5-011" "REQ-24301-5.5.3.3.5-012"]
+@[req "REQ-24301-5.5.3.3.5-011"]
 def ueCombinedOnRejectReceived (integrityProtected : Bool) (cause : Nat) : Bool × Bool :=
   ueOnRejectReceived integrityProtected cause
 
@@ -123,10 +122,10 @@ def crC368Eps (c : RejCtx) : CombinedReject :=
 /-- #3, #6, #8: counters set to their maximum after an integrity check; legacy handling of the MM and GMM parameters. -/
 @[req "REQ-24301-5.5.3.3.5-016" "REQ-24301-5.5.3.3.5-017" "REQ-24301-5.5.3.3.5-018"]
 def crC368Counters (c : RejCtx) : CombinedReject :=
-  CombinedReject.mk' (cause368Delegated c)
+  CombinedReject.mk' (RejectEffect.merge (cause368Delegated c) { counterGprsMax := c.integrityOk })
 
 /-- #3, #6 and #8 in single registration mode: 5GMM parameters handled; #8 deregisters 5GMM with 5U3. -/
-@[req "REQ-24301-5.5.3.3.5-019" "REQ-24301-5.5.3.3.5-020"]
+@[req "REQ-24301-5.5.3.3.5-019"]
 def crC368FiveGs (cause : Nat) (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (if cause == 8 then cause8FiveGs c else { fiveGHandled := c.singleReg && cause == 3 || c.singleReg && cause == 6 })
 
@@ -138,7 +137,7 @@ def crC7State (c : RejCtx) : CombinedReject :=
 /-- #7: a CS/PS UE sets U2 and selects GERAN or UTRAN; E-UTRAN is not reselected until switch off. -/
 @[req "REQ-24301-5.5.3.3.5-025" "REQ-24301-5.5.3.3.5-026"]
 def crC7Fallback (c : RejCtx) : CombinedReject :=
-  CombinedReject.mk' { neverReselectEutra := true, selectGeranUtran := c.csPsMode }
+  CombinedReject.mk' { neverReselectEutra := c.csPsMode, selectGeranUtran := c.csPsMode }
     { mmUpdate := if c.csPsMode then some 2 else none }
 
 /-- #7: legacy and 5GMM parameters handled. -/
@@ -157,7 +156,7 @@ def crC9Csfb (f : FallbackCtx) : CombinedReject :=
   CombinedReject.mk' {} (csfbExtra f)
 
 /-- #9: a pending 1xCS fallback selects cdma2000 1x; with enhanced 1xCS fallback and dual Rx/Tx a new attach is performed. -/
-@[req "REQ-24301-5.5.3.3.5-033" "REQ-24301-5.5.3.3.5-034"]
+@[req "REQ-24301-5.5.3.3.5-033"]
 def crC9Onex (f : FallbackCtx) : CombinedReject :=
   CombinedReject.mk' {} (onexExtra f)
 
@@ -182,7 +181,7 @@ def crC10Csfb (f : FallbackCtx) : CombinedReject :=
   CombinedReject.mk' {} (csfbExtra f)
 
 /-- #10: a pending 1xCS fallback selects cdma2000 1x; with enhanced 1xCS fallback and dual Rx/Tx a new attach is performed. -/
-@[req "REQ-24301-5.5.3.3.5-043" "REQ-24301-5.5.3.3.5-044"]
+@[req "REQ-24301-5.5.3.3.5-043"]
 def crC10Onex (f : FallbackCtx) : CombinedReject :=
   CombinedReject.mk' {} (onexExtra f)
 
@@ -207,9 +206,8 @@ def crC1135Select (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause11_35Delegated c) { plmnSelection := true }
 
 /-- #35 in single registration mode deregisters 5GMM with 5U3; the registration attempt counter is reset. -/
-@[req "REQ-24301-5.5.3.3.5-056" "REQ-24301-5.5.3.3.5-057"]
 def crC1135FiveGs (c : RejCtx) : CombinedReject :=
-  CombinedReject.mk' { fiveGHandled := c.singleReg, resetsTauCounter := true }
+  CombinedReject.mk' { fiveGHandled := c.singleReg }
 
 /-- #12: EU3, identities deleted, counter reset, EMM-DEREGISTERED.LIMITED-SERVICE, the TAI is stored as forbidden for regional provision, and remembered when unprotected. -/
 @[req "REQ-24301-5.5.3.3.5-058" "REQ-24301-5.5.3.3.5-059" "REQ-24301-5.5.3.3.5-060" "REQ-24301-5.5.3.3.5-061"]
@@ -228,8 +226,9 @@ def crC13State (c : RejCtx) : CombinedReject :=
 
 /-- #13: PLMN selection, then the next procedure indicates "combined TA/LA updating with IMSI attach". -/
 @[req "REQ-24301-5.5.3.3.5-068" "REQ-24301-5.5.3.3.5-069"]
-def crC13Select (_c : RejCtx) : CombinedReject :=
-  CombinedReject.mk' { plmnSelection := true } { indicateImsiAttach := true, plmnSelection := true }
+def crC13Select (_c : RejCtx) (n1DualRegistration : Bool := false) : CombinedReject :=
+  CombinedReject.mk' { plmnSelection := !n1DualRegistration }
+    { indicateImsiAttach := true, plmnSelection := !n1DualRegistration }
 
 /-- #13: legacy and 5GMM handling. -/
 @[req "REQ-24301-5.5.3.3.5-070" "REQ-24301-5.5.3.3.5-071"]
@@ -248,17 +247,19 @@ def crC14Lists (c : RejCtx) : CombinedReject :=
 
 /-- #14: a CS/PS mode UE sets U2; a mode 1 UE supporting A/Gb or Iu may select GERAN or UTRAN and must then disable E-UTRA, or may select a PLMN. -/
 @[req "REQ-24301-5.5.3.3.5-077" "REQ-24301-5.5.3.3.5-078" "REQ-24301-5.5.3.3.5-079" "REQ-24301-5.5.3.3.5-080"]
-def crC14Fallback (c : RejCtx) (mode1 supportsAgbIu : Bool) : CombinedReject :=
+def crC14Fallback (c : RejCtx) (mode1 supportsAgbIu choosesGeranUtran : Bool) : CombinedReject :=
   CombinedReject.mk' {}
     { mmUpdate := if c.csPsMode then some 2 else none
-      selectGeranUtran := mode1 && supportsAgbIu
-      disableEutra := mode1 && supportsAgbIu
+      selectGeranUtran := mode1 && supportsAgbIu && choosesGeranUtran
+      disableEutra := mode1 && supportsAgbIu && choosesGeranUtran
       mayPlmnSelectionNonEps := mode1 && supportsAgbIu }
 
 /-- #14: a UE in mode 1 with S1 mode only, or in mode 2, deletes the equivalent PLMN list and selects a PLMN; legacy and 5GMM handling. -/
-@[req "REQ-24301-5.5.3.3.5-081" "REQ-24301-5.5.3.3.5-082" "REQ-24301-5.5.3.3.5-083" "REQ-24301-5.5.3.3.5-084"]
-def crC14Select (c : RejCtx) : CombinedReject :=
-  CombinedReject.mk' (cause14Delegated c) { deletesEplmn := c.csPsMode && c.s1Only, plmnSelection := c.s1Only }
+@[req "REQ-24301-5.5.3.3.5-081" "REQ-24301-5.5.3.3.5-082"]
+def crC14Select (c : RejCtx) (mode2 : Bool := false) : CombinedReject :=
+  CombinedReject.mk' (cause14Delegated c)
+    { deletesEplmn := c.csPsMode && (mode2 || c.s1Only),
+      plmnSelection := c.csPsMode && (mode2 || c.s1Only) }
 
 /-- #15: EU3, counter reset, EMM-REGISTERED.LIMITED-SERVICE, the TAI is stored as forbidden for roaming and remembered when unprotected. -/
 @[req "REQ-24301-5.5.3.3.5-085" "REQ-24301-5.5.3.3.5-086" "REQ-24301-5.5.3.3.5-087" "REQ-24301-5.5.3.3.5-088"]
@@ -266,9 +267,9 @@ def crC15State (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (RejectEffect.merge (cause15State c) (cause15Lists c))
 
 /-- #15: the TAI is removed from the TAI list, then E-UTRA is disabled, NB-IoT is disabled or a suitable cell is searched. -/
-@[req "REQ-24301-5.5.3.3.5-089" "REQ-24301-5.5.3.3.5-090" "REQ-24301-5.5.3.3.5-091" "REQ-24301-5.5.3.3.5-092"]
+@[req "REQ-24301-5.5.3.3.5-089" "REQ-24301-5.5.3.3.5-092"]
 def crC15Search (c : RejCtx) : CombinedReject :=
-  CombinedReject.mk' (cause15Search c)
+  CombinedReject.mk' (RejectEffect.merge (cause15Search c) { removeTaiFromList := true })
 
 /-- #15: the next procedure indicates "combined TA/LA updating with IMSI attach"; legacy and 5GMM handling. -/
 @[req "REQ-24301-5.5.3.3.5-093" "REQ-24301-5.5.3.3.5-094" "REQ-24301-5.5.3.3.5-095"]
@@ -276,7 +277,7 @@ def crC15Next (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (delegated c) { indicateImsiAttach := true }
 
 /-- #22: a usable T3346 value is required, else the case is abnormal; the procedure is aborted, the counter reset, EU2, ATTEMPTING-TO-UPDATE, T3346 stopped. -/
-@[req "REQ-24301-5.5.3.3.5-096" "REQ-24301-5.5.3.3.5-097" "REQ-24301-5.5.3.3.5-098" "REQ-24301-5.5.3.3.5-099"]
+@[req "REQ-24301-5.5.3.3.5-096" "REQ-24301-5.5.3.3.5-098"]
 def crC22State (c : RejCtx) (present : Bool) (value : Nat) (deactivated : Bool) : Option CombinedReject :=
   if t3346Usable present value deactivated then some (CombinedReject.mk' (cause22State c)) else none
 
@@ -298,7 +299,7 @@ def crC25State (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause25State c)
 
 /-- #25: the CSG leaves the Allowed CSG list and a suitable cell is searched. -/
-@[req "REQ-24301-5.5.3.3.5-107" "REQ-24301-5.5.3.3.5-108" "REQ-24301-5.5.3.3.5-109"]
+@[req "REQ-24301-5.5.3.3.5-107"]
 def crC25Csg (allowed : List (Nat × Nat)) (csgId plmn : Nat) : List (Nat × Nat) :=
   cause25Csg allowed csgId plmn
 
@@ -308,12 +309,12 @@ def crC25Next (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause25Delegated c) { indicateImsiAttach := true }
 
 /-- #31: legacy and 5GMM states, EU3, counter reset, EMM-REGISTERED.LIMITED-SERVICE. -/
-@[req "REQ-24301-5.5.3.3.5-112" "REQ-24301-5.5.3.3.5-113" "REQ-24301-5.5.3.3.5-114"]
+@[req "REQ-24301-5.5.3.3.5-113" "REQ-24301-5.5.3.3.5-114"]
 def crC31State (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (RejectEffect.merge (cause31State c) (delegated c))
 
 /-- #31: N1 mode is enabled and E-UTRA is disabled; 5GMM handling. -/
-@[req "REQ-24301-5.5.3.3.5-115" "REQ-24301-5.5.3.3.5-116"]
+@[req "REQ-24301-5.5.3.3.5-116"]
 def crC31Modes (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' { disableEutra := true, fiveGHandled := c.singleReg } { disableEutra := true }
 
@@ -328,7 +329,6 @@ def crC36Lists (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause36Lists c)
 
 /-- #40: all EPS bearer contexts are deactivated locally. -/
-@[req "REQ-24301-5.5.3.3.5-123"]
 def crC40Bearers : CombinedReject :=
   CombinedReject.mk' { deactivatesBearers := true }
 
@@ -338,7 +338,7 @@ def crC40Csfb (f : FallbackCtx) : CombinedReject :=
   CombinedReject.mk' {} (csfbExtra f)
 
 /-- #40: a pending 1xCS fallback selects cdma2000 1x; with enhanced 1xCS fallback and dual Rx/Tx a new attach is performed. -/
-@[req "REQ-24301-5.5.3.3.5-126" "REQ-24301-5.5.3.3.5-127"]
+@[req "REQ-24301-5.5.3.3.5-126"]
 def crC40Onex (f : FallbackCtx) : CombinedReject :=
   CombinedReject.mk' {} (onexExtra f)
 
@@ -348,18 +348,17 @@ def crC40Attach (f : FallbackCtx) : CombinedReject :=
   CombinedReject.mk' { startsAttach := nothingPending f } { newAttach := nothingPending f }
 
 /-- #40: legacy GMM state, U2 for a CS/PS mode UE, 5GMM deregistered. -/
-@[req "REQ-24301-5.5.3.3.5-129" "REQ-24301-5.5.3.3.5-130" "REQ-24301-5.5.3.3.5-131"]
+@[req "REQ-24301-5.5.3.3.5-129" "REQ-24301-5.5.3.3.5-130"]
 def crC40Rest (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' { state := .deregNormal, legacyHandled := c.supportsAgbIu, fiveGHandled := c.singleReg }
     { mmUpdate := if c.csPsMode then some 2 else none }
 
 /-- #42: EU2, identities and equivalent PLMNs deleted, counter set to 5, E-UTRA disabled for twice T, PLMN-SEARCH. -/
-@[req "REQ-24301-5.5.3.3.5-132" "REQ-24301-5.5.3.3.5-133" "REQ-24301-5.5.3.3.5-134"]
+@[req "REQ-24301-5.5.3.3.5-132" "REQ-24301-5.5.3.3.5-134"]
 def crC42State (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause42State c)
 
 /-- #42: legacy states GMM-DEREGISTERED with GU2 and U2 and identities deleted; 5GMM deregistered with 5U2. -/
-@[req "REQ-24301-5.5.3.3.5-135" "REQ-24301-5.5.3.3.5-136"]
 def crC42Rest (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause42Delegated c) { mmUpdate := some 2 }
 
