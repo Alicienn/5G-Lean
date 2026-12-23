@@ -3463,3 +3463,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-001	FiveGLean.TS24301.Message
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-002	FiveGLean.TS24301.Messages.Esm.responsePcoForData	7316e289c932b91b	e650f374c3d147f9	c973f9d7aee63fb7	o.duringAttach && o.wishesProtectedData && usesPco o
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-003	FiveGLean.TS24301.Messages.Esm.responsePcoForData	d9d6cddfbce90876	e650f374c3d147f9	c973f9d7aee63fb7	o.duringAttach && o.wishesProtectedData && usesPco o
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-004	FiveGLean.TS24301.Messages.Esm.responsePcoForData	fd687f667ce3f98f	e650f374c3d147f9	c973f9d7aee63fb7	o.duringAttach && o.wishesProtectedData && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-005	FiveGLean.TS24301.Messages.Esm.responsePcoForLocalIp	2ef04c2c950cade7	fd79168ee74d2d19	f6d787b41f0af84b	localIpRequested o && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-006	FiveGLean.TS24301.Messages.Esm.responsePcoForLocalIp	d06ca6eb9b475277	fd79168ee74d2d19	f6d787b41f0af84b	localIpRequested o && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-007	FiveGLean.TS24301.Messages.Esm.responsePcoForLocalIp	7316e289c932b91b	fd79168ee74d2d19	f6d787b41f0af84b	localIpRequested o && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-008	FiveGLean.TS24301.Messages.Esm.responsePcoForLocalIp	d9d6cddfbce90876	fd79168ee74d2d19	f6d787b41f0af84b	localIpRequested o && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.4-001	FiveGLean.TS24301.Messages.Esm.responseEpcoForData	38177224d4dcaa69	df737d310cf87561	4473ddb072856197	o.duringAttach && o.wishesProtectedData && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.4-002	FiveGLean.TS24301.Messages.Esm.responseEpcoForData	8031847aac9d2b15	df737d310cf87561	4473ddb072856197	o.duringAttach && o.wishesProtectedData && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.4-003	FiveGLean.TS24301.Messages.Esm.responseEpcoForData	063871a875e43b51	df737d310cf87561	4473ddb072856197	o.duringAttach && o.wishesProtectedData && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.4-004	FiveGLean.TS24301.Messages.Esm.responseEpcoForData	f579781338067800	df737d310cf87561	4473ddb072856197	o.duringAttach && o.wishesProtectedData && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.4-005	FiveGLean.TS24301.Messages.Esm.responseEpcoForLocalIp	2ef04c2c950cade7	d3ef5e31985b1d32	a828737274493c73	localIpRequested o && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.4-006	FiveGLean.TS24301.Messages.Esm.responseEpcoForLocalIp	7f06e92b3fecf9ec	d3ef5e31985b1d32	a828737274493c73	localIpRequested o && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.4-007	FiveGLean.TS24301.Messages.Esm.responseEpcoForLocalIp	86b7af3ce49df4f6	d3ef5e31985b1d32	a828737274493c73	localIpRequested o && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.14.3-009	FiveGLean.TS24301.Messages.Esm.responseElements	fd687f667ce3f98f	5f5f9c47d2bc7194	905cf4326dda754b	responsePcoForData o || responsePcoForLocalIp o
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.3.14.3-010	FiveGLean.TS24301.Messages.Esm.responseElements	446c9b7c7ba6ee49	5f5f9c47d2bc7194	905cf4326dda754b	the exclusion of the two elements is not stated
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.3.14.4-008	FiveGLean.TS24301.Messages.Esm.responseElements	82b290f3484d65e1	5f5f9c47d2bc7194	905cf4326dda754b	the exclusion of the two elements is not stated
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.4-001	FiveGLean.TS24301.Messages.Esm.requestPcoForData	d13154df33d6c340	f8ecd035da3ff80d	bac9bd24940f13f3	o.wishesProtectedData && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.4-002	FiveGLean.TS24301.Messages.Esm.requestPcoForData	7316e289c932b91b	f8ecd035da3ff80d	bac9bd24940f13f3	o.wishesProtectedData && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.4-003	FiveGLean.TS24301.Messages.Esm.requestPcoForData	d9d6cddfbce90876	f8ecd035da3ff80d	bac9bd24940f13f3	o.wishesProtectedData && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.4-004	FiveGLean.TS24301.Messages.Esm.requestPcoForData	fd687f667ce3f98f	f8ecd035da3ff80d	bac9bd24940f13f3	o.wishesProtectedData && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.4-005	FiveGLean.TS24301.Messages.Esm.requestPcoForLocalIp	2ef04c2c950cade7	b058c4c5f017a799	0e04119995f4d46f	localIpRequested o && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.4-006	FiveGLean.TS24301.Messages.Esm.requestPcoForLocalIp	d06ca6eb9b475277	b058c4c5f017a799	0e04119995f4d46f	localIpRequested o && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.4-007	FiveGLean.TS24301.Messages.Esm.requestPcoForLocalIp	7316e289c932b91b	b058c4c5f017a799	0e04119995f4d46f	localIpRequested o && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.4-008	FiveGLean.TS24301.Messages.Esm.requestPcoForLocalIp	d9d6cddfbce90876	b058c4c5f017a799	0e04119995f4d46f	localIpRequested o && usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.8-001	FiveGLean.TS24301.Messages.Esm.requestEpcoForData	d13154df33d6c340	ebdc412382f60fc5	13f31382c5e3ad83	o.wishesProtectedData && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.8-002	FiveGLean.TS24301.Messages.Esm.requestEpcoForData	8031847aac9d2b15	ebdc412382f60fc5	13f31382c5e3ad83	o.wishesProtectedData && !usesPco o
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.3.20.8-003	FiveGLean.TS24301.Messages.Esm.requestEpcoForData	063871a875e43b51	ebdc412382f60fc5	13f31382c5e3ad83	o.wishesProtectedData && !usesPco o
