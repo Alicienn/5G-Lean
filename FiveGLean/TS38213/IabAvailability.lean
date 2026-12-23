@@ -38,19 +38,20 @@ structure Indications where
 /-- Availability from DCI format 2_5: without an SCG one indication is enough; with an SCG
 both cell groups indicate it, or one does and the IAB-MT is undisturbed on the cells of the
 other. -/
-@[req "REQ-38213-14-636" "REQ-38213-14-637" "REQ-38213-14-638"]
+@[req "REQ-38213-14-636" "REQ-38213-14-637" "REQ-38213-14-638" "REQ-38213-14-653"]
 def indicatedAvailable (i : Indications) (otherGroup : List MtUse) : Bool :=
   if !i.scgConfigured then i.mcg
   else (i.mcg && i.scg) || ((i.mcg || i.scg) && mtUndisturbed otherGroup)
 
 /-- Whether the IAB-DU may use a symbol of the given type. -/
-@[req "REQ-38213-14-631" "REQ-38213-14-633" "REQ-38213-14-642"]
+@[req "REQ-38213-14-631" "REQ-38213-14-633" "REQ-38213-14-642" "REQ-38213-14-654"]
 def duMayUse (t : Avail) (cells : List MtUse) (i : Indications) (other : List MtUse) : Bool :=
   match t with
   | .hard => true
   | .unavailable => false
   | .soft => mtUndisturbed cells || indicatedAvailable i other
 
+@[req "REQ-38213-14-648"]
 theorem duMayUse_hard (c o : List MtUse) (i : Indications) : duMayUse .hard c i o = true := rfl
 
 theorem duMayUse_unavailable (c o : List MtUse) (i : Indications) :

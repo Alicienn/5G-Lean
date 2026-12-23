@@ -53,6 +53,28 @@ when all of them are ACK. -/
 def nackOnlyResource (bits : List Bool) : Option Nat :=
   if bits.all id then none else some (bitsValue bits + 1)
 
+/-- Table 18-1, resources 5 to 8. -/
+@[req "REQ-38213-18-045" "REQ-38213-18-046" "REQ-38213-18-047" "REQ-38213-18-048"]
+theorem nackOnlyResource_rows5to8 :
+    nackOnlyResource [false, false, true] = some 5 ∧ nackOnlyResource [true, false, true] = some 6 ∧
+      nackOnlyResource [false, true, true] = some 7 ∧
+      nackOnlyResource [true, true, true, false] = some 8 := by decide
+
+/-- Table 18-1, resources 9 to 12. -/
+@[req "REQ-38213-18-049" "REQ-38213-18-050" "REQ-38213-18-051" "REQ-38213-18-052"]
+theorem nackOnlyResource_rows9to12 :
+    nackOnlyResource [false, false, false, true] = some 9 ∧
+      nackOnlyResource [true, false, false, true] = some 10 ∧
+      nackOnlyResource [false, true, false, true] = some 11 ∧
+      nackOnlyResource [true, true, false, true] = some 12 := by decide
+
+/-- Table 18-1, resources 13 to 15. -/
+@[req "REQ-38213-18-053" "REQ-38213-18-054" "REQ-38213-18-055"]
+theorem nackOnlyResource_rows13to15 :
+    nackOnlyResource [false, false, true, true] = some 13 ∧
+      nackOnlyResource [true, false, true, true] = some 14 ∧
+      nackOnlyResource [false, true, true, true] = some 15 := by decide
+
 theorem bitsValue_lt (l : List Bool) : bitsValue l < 2 ^ l.length := by
   induction l with
   | nil => simp [bitsValue]

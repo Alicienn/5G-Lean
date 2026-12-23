@@ -143,7 +143,7 @@ theorem monitoredRbSets_all (n : Nat) : monitoredRbSets none n = List.range n :=
 
 /-- `N_cells^cap`: the cells with one CORESET pool plus `R` times those with two pools, or the
 value the UE reports. -/
-@[req "REQ-38213-10-063" "REQ-38213-10-066" "REQ-38213-10-067"]
+@[req "REQ-38213-10-063" "REQ-38213-10-066" "REQ-38213-10-067" "REQ-38213-10-129"]
 def capCells (n0 n1 r : Nat) (reported : Option Nat) : Nat := reported.getD (n0 + r * n1)
 
 theorem capCells_ge (n0 n1 r : Nat) (h : 1 ≤ r) : n0 + n1 ≤ capCells n0 n1 r none := by

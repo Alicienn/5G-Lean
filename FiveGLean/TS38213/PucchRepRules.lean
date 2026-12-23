@@ -135,8 +135,9 @@ def twoSettings (twoSpatialOrPower twoTciBoth sfn : Bool) : Bool :=
 def overlapExpected (answersDci otherMeets overlap : Bool) : Bool :=
   !(answersDci && overlap) || otherMeets
 
-/-- With DAPS, a slot dropped for the target MCG still counts among the repetitions. -/
-@[req "REQ-38213-9.2.6-050"]
-def countedSlots (transmitted droppedForTarget : Nat) : Nat := transmitted + droppedForTarget
+/-- A slot dropped for an overlap (with another PUCCH, or with DAPS for the target MCG) still
+counts among the repetitions. -/
+@[req "REQ-38213-9.2.6-050" "REQ-38213-9.2.6-049"]
+def countedSlots (transmitted dropped : Nat) : Nat := transmitted + dropped
 
 end FiveGLean.TS38213.PucchRepRules

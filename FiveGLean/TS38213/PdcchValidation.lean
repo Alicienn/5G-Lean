@@ -167,6 +167,11 @@ def dormancyOutside (bit : Bool) (current : Bwp) : Bwp :=
 def dormancyWithin (bit : Bool) (current : Bwp) : Bwp :=
   if !bit then .dormant else if current = .dormant then .firstWithin else current
 
+/-- A '1' bit leaves a BWP that is not the dormant one unchanged. -/
+@[req "REQ-38213-10.3-062"]
+theorem dormancyWithin_active (c : Bwp) (h : c ≠ .dormant) : dormancyWithin true c = c := by
+  simp [dormancyWithin, h]
+
 /-- A `1` never leaves the UE on the dormant BWP, and a `0` always puts it there. -/
 theorem dormancyWithin_spec (b : Bool) (c : Bwp) :
     dormancyWithin b c = .dormant ↔ b = false := by

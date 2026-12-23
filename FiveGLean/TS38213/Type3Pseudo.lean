@@ -49,13 +49,13 @@ theorem procBits_disabled (p : T3Params) (h : HarqProc) (hd : h.enabled = false)
 
 /-- With `NDI_HARQ = 0`, the NDI branch: each transport block gives its CBG bits and then the NDI
 value, and with no CBG configuration its single bit and the NDI. -/
-@[req "REQ-38213-9.1.4-025" "REQ-38213-9.1.4-029" "REQ-38213-9.1.4-036"]
+@[req "REQ-38213-9.1.4-025" "REQ-38213-9.1.4-029" "REQ-38213-9.1.4-036" "REQ-38213-9.1.4-038"]
 theorem ndi_branch (p : T3Params) (h : HarqProc) (he : h.enabled = true) (hn : p.ndi = true) :
     procBits p h = repeatBits p.nTb fun t => tbAck p h t ++ [ndiOf h t] := by
   simp [procBits, he, hn]
 
 /-- The CBG loop writes `N_CBG` bits per transport block, incrementing `j` and `g`. -/
-@[req "REQ-38213-9.1.4-024"]
+@[req "REQ-38213-9.1.4-024" "REQ-38213-9.1.4-054"]
 theorem cbg_loop_length (p : T3Params) (h : HarqProc) (t : Nat) :
     (tbAck p h t).length = p.nCbg := tbAck_length p h t
 

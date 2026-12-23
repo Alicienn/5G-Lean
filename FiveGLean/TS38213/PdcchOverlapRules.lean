@@ -50,7 +50,7 @@ theorem monitoredProperties_length (two : Bool) (l : List TypeD) :
     split <;> simp
 
 /-- The USS sets considered are those with a candidate in the overlapping occasions. -/
-@[req "REQ-38213-10.1-363" "REQ-38213-10.1-371"]
+@[req "REQ-38213-10.1-363" "REQ-38213-10.1-371" "REQ-38213-10.1-350"]
 def overlappingUss (sets : List (Nat × Bool)) : Option Nat :=
   ((sets.filter (·.2)).map (·.1)).min?
 

@@ -24,7 +24,8 @@ structure Pair where
 
 /-- The counter DAI counts pairs in increasing PDSCH start time (same occasion and cell),
 then cell index, then occasion index. -/
-@[req "REQ-38213-9.1.3.1-010" "REQ-38213-9.1.3.1-011" "REQ-38213-9.1.3.1-012"]
+@[req "REQ-38213-9.1.3.1-010" "REQ-38213-9.1.3.1-011" "REQ-38213-9.1.3.1-012"
+  "REQ-38213-9.1.3.1-016"]
 def before (a b : Pair) : Bool :=
   decide (a.occasion < b.occasion ∨ (a.occasion = b.occasion ∧ (a.cell < b.cell ∨
     (a.cell = b.cell ∧ a.pdschStart < b.pdschStart))))

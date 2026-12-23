@@ -20,7 +20,7 @@ inductive PrimaryCell | pcell | pscell | pucchSCell
   deriving Repr, DecidableEq
 
 /-- The clause applies to both cell groups, and the primary cell of the SCG is the PSCell. -/
-@[req "REQ-38213-9-004" "REQ-38213-9-008"]
+@[req "REQ-38213-9-004" "REQ-38213-9-008" "REQ-38213-10-004"]
 def primaryOfCellGroup : Group → PrimaryCell
   | .scg => .pscell
   | .secondaryPucch => .pucchSCell
@@ -99,7 +99,7 @@ structure Occasion where
   last : Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-9-026" "REQ-38213-9-027" "REQ-38213-9-028"]
+@[req "REQ-38213-9-026" "REQ-38213-9-027" "REQ-38213-9-028" "REQ-38213-10-007"]
 def linkedOccasion (a b : Occasion) : Occasion := ⟨min a.first b.first, max a.last b.last⟩
 
 theorem linkedOccasion_covers (a b : Occasion) :

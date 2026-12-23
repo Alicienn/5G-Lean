@@ -18,7 +18,7 @@ first CORESETs, and the total DAI counts the pairs of both. -/
 def poolVisits (twoPools : Bool) (cell : Nat) : List (Nat × Nat) :=
   if twoPools then [(cell, 0), (cell, 1)] else [(cell, 0)]
 
-@[req "REQ-38213-9.1.3.1-129"]
+@[req "REQ-38213-9.1.3.1-129" "REQ-38213-9.1.3.1-169"]
 theorem poolVisits_two (cell : Nat) : (poolVisits true cell).length = 2 := rfl
 
 /-- The pairs of a multi-cell DCI count the smallest cell index, by the start of the first

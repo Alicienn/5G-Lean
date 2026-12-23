@@ -186,6 +186,17 @@ indexes are mapped in that order (preamble order within an occasion comes first)
 @[req "REQ-38213-8.1-042" "REQ-38213-8.1-043" "REQ-38213-8.1-044"]
 def occasionOrder (nFreq nTime freq time slot : Nat) : Nat := (slot * nTime + time) * nFreq + freq
 
+/-- The frequency index varies first, then the time index. -/
+@[req "REQ-38213-8.1-074" "REQ-38213-8.1-075"]
+theorem occasionOrder_lex (nF nT f t s : Nat) :
+    (∀ f', f < f' → occasionOrder nF nT f t s < occasionOrder nF nT f' t s) ∧
+      (∀ f' t', f < nF → t < t' → occasionOrder nF nT f t s < occasionOrder nF nT f' t' s) := by
+  refine ⟨fun f' h => Nat.add_lt_add_left h _, fun f' t' hf ht => ?_⟩
+  have h1 : (s * nT + t + 1) * nF ≤ (s * nT + t') * nF := Nat.mul_le_mul_right _ (by omega)
+  rw [Nat.add_mul, Nat.one_mul] at h1
+  unfold occasionOrder
+  omega
+
 theorem occasionOrder_inj (nF nT f t s f' t' s' : Nat) (hf : f < nF) (hf' : f' < nF)
     (ht : t < nT) (ht' : t' < nT) (h : occasionOrder nF nT f t s = occasionOrder nF nT f' t' s') :
     f = f' ∧ t = t' ∧ s = s' := by
@@ -289,7 +300,7 @@ theorem repetitionPeriod_has (f : Nat → Nat) (b n : Nat) (h : repetitionPeriod
 def ntnOccasionOk (n mu kOffset slot : Nat) : Bool := n + 2 ^ mu * kOffset < slot
 
 /-- Two linked PDCCH candidates: the order ends with the later one. -/
-@[req "REQ-38213-8.1-058" "REQ-38213-8.1-059"]
+@[req "REQ-38213-8.1-058" "REQ-38213-8.1-059" "REQ-38213-6-047"]
 def orderEnd (last1 : Nat) (last2 : Option Nat) : Nat := max last1 (last2.getD 0)
 
 /-- Time in microseconds that separates the end of the PDCCH order from the PRACH:

@@ -103,7 +103,7 @@ inductive UlKind | prach | puschOrPucch | srs
 /-- A dynamic DL reception (PDSCH or CSI-RS) against a dynamic UL transmission on an NTN cell, when
 the UE is collision capable: `commonCss` means the first DCI came from a Type0/0A/1/2 CSS set. A
 PRACH leaves the choice to the UE whatever the DCI. -/
-@[req "REQ-38213-17.2-006" "REQ-38213-17.2-007" "REQ-38213-17.2-008"]
+@[req "REQ-38213-17.2-006" "REQ-38213-17.2-007" "REQ-38213-17.2-008" "REQ-38213-17.2-013"]
 def dynamicCollision (ul : UlKind) (commonCss prioritizeUl ulStartsBeforeTproc : Bool) : HdChoice :=
   if ul == .prach || commonCss then .either
   else if prioritizeUl || ulStartsBeforeTproc then .transmit
@@ -126,6 +126,16 @@ theorem dynamicCollision_srs (c p s : Bool) :
 theorem dynamicCollision_srs_transmit (c p s : Bool) :
     dynamicCollision .srs c p s = .transmit ↔ c = false ∧ (p || s) = true := by
   rw [dynamicCollision_srs, dynamicCollision_transmit]
+
+/-- Outside the common search spaces, without the priority parameter and not before `T_proc,2`,
+the dynamically scheduled reception wins. -/
+@[req "REQ-38213-17.2-014"]
+theorem dynamicCollision_receive_ntn (ul : UlKind) (h : ul ≠ .prach) :
+    dynamicCollision ul false false false = .receive := by
+  cases ul
+  · exact absurd rfl h
+  · rfl
+  · rfl
 
 /-- A semi-static DL reception against a semi-static UL transmission; `pdcch` tells a PDCCH from a
 PDSCH, CSI-RS or PRS. `none`: the clause states no rule, for a PDSCH, CSI-RS or PRS when

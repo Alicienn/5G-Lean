@@ -34,7 +34,7 @@ theorem actualByConfiguredGrant_mono (k p t t' : Nat) (h : t' ≤ t)
 
 /-- With `phr-ModeOtherCG = virtual`, or NR-DC in one frequency range, the headroom assumes the
 other cell group does not transmit. -/
-@[req "REQ-38213-7.7-012" "REQ-38213-7.7-013"]
+@[req "REQ-38213-7.7-012" "REQ-38213-7.7-013" "REQ-38213-9-043"]
 def otherCgPower (virtualMode nrdcSameFr : Bool) (other : Nat) : Nat :=
   if virtualMode || nrdcSameFr then 0 else other
 

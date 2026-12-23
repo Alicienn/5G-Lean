@@ -72,7 +72,7 @@ theorem occApplySlot_outside (s f l : Nat) :
   split <;> omega
 
 /-- The default `N_1` value assumed for `mu = 0`. -/
-@[req "REQ-38213-4.2-022"]
+@[req "REQ-38213-4.2-022" "REQ-38213-15-026"]
 def n10 : Nat := 14
 
 /-- Only the latter of two adjacent overlapping slots of one TAG is shortened, by the

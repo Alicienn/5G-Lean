@@ -135,6 +135,15 @@ theorem indication_rows_6_7 :
     resourceAvailability 6 .ul = true ∧ resourceAvailability 6 .dl = false ∧
     resourceAvailability 7 .flexible = true := by decide
 
+/-- The other halves of the rows of the values 2, 4, 6 and 7 of Table 14-3. -/
+@[req "REQ-38213-14-679" "REQ-38213-14-683" "REQ-38213-14-686" "REQ-38213-14-688"]
+theorem indication_rows_2_4_6_7 :
+    (resourceAvailability 2 .dl = false ∧ resourceAvailability 2 .flexible = false) ∧
+      (resourceAvailability 4 .dl = false ∧ resourceAvailability 4 .ul = false) ∧
+      (resourceAvailability 6 .ul = true ∧ resourceAvailability 6 .flexible = true) ∧
+      (resourceAvailability 7 .dl = true ∧ resourceAvailability 7 .ul = true ∧
+        resourceAvailability 7 .flexible = true) := by decide
+
 /-- DCI format 2_5 is monitored in a Type3 CSS set or a USS set. -/
 @[req "REQ-38213-14-690" "REQ-38213-14-691" "REQ-38213-14-692"]
 def aiSearchSpaceOk (commonType3 ueSpecific : Bool) : Bool := commonType3 || ueSpecific

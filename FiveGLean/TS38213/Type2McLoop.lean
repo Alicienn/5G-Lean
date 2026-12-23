@@ -72,7 +72,7 @@ theorem position_injective (w tD j v c j' v' c' : Nat) (hc : c < w) (hc' : c' < 
   exact ⟨hq1, by omega, hr⟩
 
 /-- With bundling or without, the inner loop visits `mc` and `cnt` once per bit of a cell. -/
-@[req "REQ-38213-9.1.3.1-248"]
+@[req "REQ-38213-9.1.3.1-248" "REQ-38213-9.1.3.1-291"]
 def innerBits (bundling : Bool) (cells : List McCell) : List Bool :=
   cells.flatMap (cellBits bundling)
 

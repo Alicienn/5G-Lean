@@ -42,7 +42,8 @@ theorem cellBits_length (b : Bool) (c : McCell) :
   cases b <;> cases h : c.twoCw <;> cases hb : c.bwpChanged <;> simp [List.length_take] <;> omega
 
 /-- A BWP change makes every bit of the cell NACK. -/
-@[req "REQ-38213-9.1.3.1-240" "REQ-38213-9.1.3.1-241" "REQ-38213-9.1.3.1-288"]
+@[req "REQ-38213-9.1.3.1-240" "REQ-38213-9.1.3.1-241" "REQ-38213-9.1.3.1-288"
+  "REQ-38213-9.1.3.1-289"]
 theorem cellBits_bwpChanged (b : Bool) (c : McCell) (h : c.bwpChanged = true) :
     ∀ x ∈ cellBits b c, x = false := by
   intro x hx

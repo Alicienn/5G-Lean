@@ -29,7 +29,7 @@ def bitsOk (codebookProvided : Bool) (bits : Nat) : Bool := codebookProvided || 
 
 /-- With linked search space sets the CCE index and the CORESET are those of the set with the
 smaller index. -/
-@[req "REQ-38213-9.2.1-009"]
+@[req "REQ-38213-9.2.1-009" "REQ-38213-9.2.3-039"]
 def linkedSet (i j : Nat) : Nat := min i j
 
 structure Cand where

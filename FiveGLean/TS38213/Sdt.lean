@@ -120,7 +120,7 @@ def repetitionsValid (valid : List Bool) : Bool := valid.all id
 SS/PBCH block of the slot and starts at least `N_gap` symbols after its last symbol; with it the
 occasion is in UL symbols, or starts at least `N_gap` symbols after the last DL and SS/PBCH
 symbols. Symbol indices `lastDl` and `s.2` are of the last symbol. -/
-@[req "REQ-38213-19.1-047" "REQ-38213-19.1-048" "REQ-38213-19.1-051"]
+@[req "REQ-38213-19.1-047" "REQ-38213-19.1-048" "REQ-38213-19.1-051" "REQ-38213-21.1-022"]
 def validNoTddOrTdd (tddConfigured withinUl : Bool) (start nGap : Nat)
     (ssbInSlot : List (Nat × Nat)) (lastDl : Option Nat) : Bool :=
   if tddConfigured then

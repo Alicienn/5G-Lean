@@ -126,7 +126,7 @@ def msgBWindowStart (coresets : List Nat) (last : Nat) : Option Nat :=
 
 /-- With a nonzero `N_TA,adj` (non-terrestrial or air to ground), the start moves by
 `T_TA + k_mac`. -/
-@[req "REQ-38213-8.2A-003"]
+@[req "REQ-38213-8.2A-003" "REQ-38213-8.2-003"]
 def ntnWindowStart (start tTa kMac : Nat) (adjusted : Bool) : Nat :=
   if adjusted then start + tTa + kMac else start
 

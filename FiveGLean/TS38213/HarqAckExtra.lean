@@ -177,6 +177,7 @@ def ndiOf (h : HarqProc) (t : Nat) : Bool := (h.ndis[t]?).getD false
 obtained and not yet reported, NACK otherwise; per transport block, or, when bundled, the AND bit
 once per `N_TB,max` (which is 1 unless CBG transmission is configured). Nothing for a process with
 HARQ feedback disabled. -/
+@[req "REQ-38213-9.1.4-065" "REQ-38213-9.1.4-075"]
 def procBits (p : T3Params) (h : HarqProc) : List Bool :=
   if !h.enabled then []
   else if p.ndi then
