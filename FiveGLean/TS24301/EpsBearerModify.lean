@@ -203,7 +203,6 @@ def acceptServiceAa (fromUpper : Option (Nat × Nat)) : Option AaContainer :=
   fromUpper.map fun p => ⟨p.1, p.2⟩
 
 /-- The payload type parameter is that of the payload. -/
-@[req "REQ-24301-6.4.3.3-026"]
 def payloadTypeOf (c : AaContainer) : Nat := c.payloadType
 
 /-- The SDNAEPC EAP message is forwarded up, and the answer goes into the ACCEPT when one was
@@ -375,7 +374,7 @@ inductive MmeOutcome where
   deriving DecidableEq, Repr
 
 /-- A REJECT other than #43 aborts the procedure; a misalignment should be repaired. -/
-@[req "REQ-24301-6.4.3.4-026", req "REQ-24301-6.4.3.4-027"]
+@[req "REQ-24301-6.4.3.4-026"]
 def onRejectMme (m : Mme) (cause : Nat) (misaligned : Bool) : MmeOutcome × Bool :=
   (if cause = 43 then .deactivateLocally
     else .aborted { m with state := .active, t3486 := false }, misaligned)

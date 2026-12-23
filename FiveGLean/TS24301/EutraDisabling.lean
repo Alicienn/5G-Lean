@@ -18,11 +18,9 @@ open FiveGLean.Spec
 /-! ## Disabling -/
 
 /-- The UE disables only in EMM-IDLE mode. -/
-@[req "REQ-24301-4.5-001"]
 def mayDisable (idle : Bool) : Bool := idle
 
 /-- With N1 and S1 modes the access to the 5GCN via E-UTRA is not affected. -/
-@[req "REQ-24301-4.5-002"]
 def fiveGcViaEutra (allowed _eutraDisabled : Bool) : Bool := allowed
 
 /-- Why the capability was disabled. -/
@@ -61,7 +59,6 @@ def planWithoutAlternative (reason : Reason) (supportsN1 n1Disabled : Bool) : Pl
   else .mayReenableEutra
 
 /-- After re-enabling and staying, the UE may periodically search for non-EPS services. -/
-@[req "REQ-24301-4.5-010"]
 def mayScanForNonEps (reenabledAndStayed : Bool) : Bool := reenabledAndStayed
 
 /-! ## Redirection to the 5GCN -/

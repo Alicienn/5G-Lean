@@ -16,18 +16,21 @@ namespace FiveGLean.TS24554.U2U.Server
 
 open Relay Discovery
 
-/-! ## PC3a, 5G DDNMF (8a.2.11) -/
+/-! ## PC3a, 5G DDNMF (8a.2.11)
+
+The end UE takes the role of the remote UE of `RelaySecurity`. The expiry timers are T5103
+and T5104 (PC3a), T5105 and T5016 (PC8). -/
 
 @[req "REQ-24554-8.2.15.3-272" "REQ-24554-8.2.15.3-273"]
 def acceptsOnSecureChannel (tls : Bool) : Bool := tls
 
-@[req "REQ-24554-8.2.15.3-274" "REQ-24554-8.2.15.3-275" "REQ-24554-8.2.15.3-276"
-  "REQ-24554-8.2.15.3-277"]
-def shouldRequestMaterial (timerExpired inCoverage : Bool) : Bool :=
-  shouldRequest timerExpired inCoverage
+@[req "REQ-24554-8.2.15.3-274" "REQ-24554-8.2.15.3-275"
+  "REQ-24554-8.2.15.3-276" "REQ-24554-8.2.15.3-277"]
+def shouldRequestMaterial (authorised hasMaterial timerExpired inCoverage : Bool) : Bool :=
+  shouldRequest authorised hasMaterial timerExpired inCoverage
 
-@[req "REQ-24554-8.2.15.3-278" "REQ-24554-8.2.15.3-279" "REQ-24554-8.2.15.3-280"
-  "REQ-24554-8.2.15.3-281"]
+@[req "REQ-24554-8.2.15.3-278" "REQ-24554-8.2.15.3-279"
+  "REQ-24554-8.2.15.3-280" "REQ-24554-8.2.15.3-281"]
 def materialRequest (next : Nat) (roles : Roles) (capabilities visited : List Nat)
     (model : Option RequestedModel) (rsc : Nat) : ParamRequest :=
   makeRequest next roles capabilities visited model rsc
@@ -38,46 +41,66 @@ theorem materialRequest_rsc (n : Nat) (r : Roles) (c v : List Nat)
     (materialRequest n r c v m rsc).rsc = rsc ∧ (materialRequest n r c v m rsc).model = m :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-24554-8.2.15.3-284" "REQ-24554-8.2.15.3-285" "REQ-24554-8.2.15.3-286"
-  "REQ-24554-8.2.15.3-287"]
+@[req "REQ-24554-8.2.15.3-284" "REQ-24554-8.2.15.3-285"
+  "REQ-24554-8.2.15.3-286" "REQ-24554-8.2.15.3-287"]
 def handleMaterial (s : KeyServer) (ue : Nat) (r : ParamRequest) : ParamAnswer :=
   handleRequest s ue r
 
-@[req "REQ-24554-8.2.15.3-288" "REQ-24554-8.2.15.3-289" "REQ-24554-8.2.15.3-290"
-  "REQ-24554-8.2.15.3-291"]
-theorem material_model (s : KeyServer) (p : Nat) :
-    (parametersFor s p (some .modelA)).modelB = none ∧
-    (parametersFor s p (some .modelB)).modelA = none ∧
-    (parametersFor s p none).plmn = p := ⟨rfl, rfl, rfl⟩
+@[req "REQ-24554-8.2.15.3-288" "REQ-24554-8.2.15.3-289"
+  "REQ-24554-8.2.15.3-296" "REQ-24554-8.2.15.3-297"]
+theorem material_model (s : KeyServer) (a : Bool) (p c : Nat) :
+    (parametersFor s a p c (some .modelA)).modelB = none ∧
+    (parametersFor s a p c (some .modelB)).modelA = none :=
+  requested_model_only s a p c
 
-@[req "REQ-24554-8.2.15.3-292" "REQ-24554-8.2.15.3-293" "REQ-24554-8.2.15.3-294"
-  "REQ-24554-8.2.15.3-295"]
+@[req "REQ-24554-8.2.15.3-290" "REQ-24554-8.2.15.3-291"
+  "REQ-24554-8.2.15.3-298"]
+theorem material_keys (s : KeyServer) (p c : Nat) :
+    (parametersFor s true p c none).modelA = s.keys p c .modelA ∧
+    (parametersFor s true p c none).modelB = s.keys p c .modelB ∧
+    (parametersFor s true p c none).plmn = p := by simp [parametersFor]
+
+@[req "REQ-24554-8.2.15.3-292" "REQ-24554-8.2.15.3-293"
+  "REQ-24554-8.2.15.3-299" "REQ-24554-8.2.15.3-300"]
+theorem material_policies (s : KeyServer) (a : Bool) (p c : Nat) (m : Option RequestedModel) :
+    (parametersFor s a p c m).policies = if a then s.policies c else none := rfl
+
+@[req "REQ-24554-8.2.15.3-294" "REQ-24554-8.2.15.3-295"]
+theorem material_relay (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
+    (h : handleMaterial s u r = .accept x) (role : r.roles.hasRelay = true) :
+    x.relay = some (parametersFor s (s.relayRsc u r.rsc) s.ownPlmn r.rsc r.model) :=
+  relay_gets_parameters s u r x h role
+
+@[req "REQ-24554-8.2.15.3-301"]
 theorem material_echoes (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
     (h : handleMaterial s u r = .accept x) :
     x.transaction = r.transaction ∧ x.currentTime = s.time ∧ x.maxOffset = s.maxOffset :=
   accepted_echoes s u r x h
 
-@[req "REQ-24554-8.2.15.3-296" "REQ-24554-8.2.15.3-297" "REQ-24554-8.2.15.3-298"
-  "REQ-24554-8.2.15.3-299"]
-theorem material_relay (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
-    (h : handleMaterial s u r = .accept x) (role : r.roles.hasRelay = true) :
-    x.relay = some (parametersFor s u r.model) := relay_gets_parameters s u r x h role
+@[req "REQ-24554-8.2.15.3-302"]
+theorem material_plmns (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
+    (h : handleMaterial s u r = .accept x) (role : r.roles.hasRemote = true)
+    (v : r.visitedPlmns.isEmpty = false) : x.remote.map (·.plmn) = r.visitedPlmns :=
+  (remote_parameters_cover_plmns s u r x h role v).1
 
-@[req "REQ-24554-8.2.15.3-300" "REQ-24554-8.2.15.3-301" "REQ-24554-8.2.15.3-302"]
+/-- Each requested role needs its own authorisation. -/
 theorem material_needs_authorisation (s : KeyServer) (u : Nat) (r : ParamRequest)
-    (x : ParamResponse) (h : handleMaterial s u r = .accept x) : s.authorised u = true :=
+    (x : ParamResponse) (h : handleMaterial s u r = .accept x) :
+    (r.roles.hasRemote = true → s.remoteUe u = true) ∧
+    (r.roles.hasRelay = true → s.relayUe u = true) :=
   accept_needs_authorisation s u r x h
 
-@[req "REQ-24554-8.2.15.3-303" "REQ-24554-8.2.15.3-304" "REQ-24554-8.2.15.3-305"
-  "REQ-24554-8.2.15.3-306"]
+@[req "REQ-24554-8.2.15.3-303" "REQ-24554-8.2.15.3-304"
+  "REQ-24554-8.2.15.3-305" "REQ-24554-8.2.15.3-306"]
 def onMaterial (u : UeKeys) (x : ParamResponse) : UeKeys := onParamAccept u x
 
 @[req "REQ-24554-8.2.15.3-307"]
-theorem material_sets_clock (u : UeKeys) (x : ParamResponse)
-    (h : u.pending = some x.transaction) : (onMaterial u x).clock = x.currentTime :=
-  (accept_stores u x h).1
+theorem onMaterial_clock (u : UeKeys) (x : ParamResponse)
+    (h : u.pending = some x.transaction) : (onMaterial u x).clock = x.currentTime := by
+  simp [onMaterial, onParamAccept, h]
 
-@[req "REQ-24554-8.2.15.3-308" "REQ-24554-8.2.15.3-309" "REQ-24554-8.2.15.3-310"]
+@[req "REQ-24554-8.2.15.3-308" "REQ-24554-8.2.15.3-309"
+  "REQ-24554-8.2.15.3-310"]
 def onMaterialReject (u : UeKeys) (transaction : Nat) : UeKeys := onParamReject u transaction
 
 @[req "REQ-24554-8.2.15.3-311" "REQ-24554-8.2.15.3-312"]
@@ -91,13 +114,13 @@ def ddnmfAborts (acknowledged : Bool) : Bool := !acknowledged
 @[req "REQ-24554-8.2.15.3-314"]
 def acceptsOnGbaOrAkma (secured : Bool) : Bool := secured
 
-@[req "REQ-24554-8.2.15.3-315" "REQ-24554-8.2.15.3-316" "REQ-24554-8.2.15.3-317"
-  "REQ-24554-8.2.15.3-318"]
-def shouldRequestParameters (timerExpired inCoverage : Bool) : Bool :=
-  shouldRequest timerExpired inCoverage
+@[req "REQ-24554-8.2.15.3-315" "REQ-24554-8.2.15.3-316"
+  "REQ-24554-8.2.15.3-317" "REQ-24554-8.2.15.3-318"]
+def shouldRequestParameters (authorised hasParameters timerExpired inCoverage : Bool) : Bool :=
+  shouldRequest authorised hasParameters timerExpired inCoverage
 
-@[req "REQ-24554-8.2.15.3-319" "REQ-24554-8.2.15.3-320" "REQ-24554-8.2.15.3-321"
-  "REQ-24554-8.2.15.3-322"]
+@[req "REQ-24554-8.2.15.3-319" "REQ-24554-8.2.15.3-320"
+  "REQ-24554-8.2.15.3-321" "REQ-24554-8.2.15.3-322"]
 def parameterRequest (next : Nat) (roles : Roles) (capabilities visited : List Nat)
     (model : Option RequestedModel) (rsc : Nat) : ParamRequest :=
   makeRequest next roles capabilities visited model rsc
@@ -105,49 +128,69 @@ def parameterRequest (next : Nat) (roles : Roles) (capabilities visited : List N
 @[req "REQ-24554-8.2.15.3-323" "REQ-24554-8.2.15.3-324"]
 theorem parameterRequest_rsc (n : Nat) (r : Roles) (c v : List Nat)
     (m : Option RequestedModel) (rsc : Nat) :
-    (parameterRequest n r c v m rsc).rsc = rsc ∧
-    (parameterRequest n r c v m rsc).model = m := ⟨rfl, rfl⟩
+    (parameterRequest n r c v m rsc).rsc = rsc ∧ (parameterRequest n r c v m rsc).model = m :=
+  ⟨rfl, rfl⟩
 
-@[req "REQ-24554-8.2.15.3-325" "REQ-24554-8.2.15.3-326" "REQ-24554-8.2.15.3-327"
-  "REQ-24554-8.2.15.3-328"]
+@[req "REQ-24554-8.2.15.3-325" "REQ-24554-8.2.15.3-326"
+  "REQ-24554-8.2.15.3-327" "REQ-24554-8.2.15.3-328"]
 def handleParameters (s : KeyServer) (ue : Nat) (r : ParamRequest) : ParamAnswer :=
   handleRequest s ue r
 
-@[req "REQ-24554-8.2.15.3-329" "REQ-24554-8.2.15.3-330" "REQ-24554-8.2.15.3-331"
-  "REQ-24554-8.2.15.3-332"]
-theorem parameters_model (s : KeyServer) (p : Nat) :
-    (parametersFor s p (some .modelA)).modelB = none ∧
-    (parametersFor s p (some .modelB)).modelA = none ∧
-    (parametersFor s p none).plmn = p := ⟨rfl, rfl, rfl⟩
+@[req "REQ-24554-8.2.15.3-329" "REQ-24554-8.2.15.3-330"
+  "REQ-24554-8.2.15.3-337" "REQ-24554-8.2.15.3-338"]
+theorem parameters_model (s : KeyServer) (a : Bool) (p c : Nat) :
+    (parametersFor s a p c (some .modelA)).modelB = none ∧
+    (parametersFor s a p c (some .modelB)).modelA = none :=
+  requested_model_only s a p c
 
-@[req "REQ-24554-8.2.15.3-333" "REQ-24554-8.2.15.3-334" "REQ-24554-8.2.15.3-335"
-  "REQ-24554-8.2.15.3-336"]
-theorem parameters_echo (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
+@[req "REQ-24554-8.2.15.3-331" "REQ-24554-8.2.15.3-332"
+  "REQ-24554-8.2.15.3-339"]
+theorem parameters_keys (s : KeyServer) (p c : Nat) :
+    (parametersFor s true p c none).modelA = s.keys p c .modelA ∧
+    (parametersFor s true p c none).modelB = s.keys p c .modelB ∧
+    (parametersFor s true p c none).plmn = p := by simp [parametersFor]
+
+@[req "REQ-24554-8.2.15.3-333" "REQ-24554-8.2.15.3-334"
+  "REQ-24554-8.2.15.3-340" "REQ-24554-8.2.15.3-341"]
+theorem parameters_policies (s : KeyServer) (a : Bool) (p c : Nat) (m : Option RequestedModel) :
+    (parametersFor s a p c m).policies = if a then s.policies c else none := rfl
+
+@[req "REQ-24554-8.2.15.3-335" "REQ-24554-8.2.15.3-336"]
+theorem parameters_relay (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
+    (h : handleParameters s u r = .accept x) (role : r.roles.hasRelay = true) :
+    x.relay = some (parametersFor s (s.relayRsc u r.rsc) s.ownPlmn r.rsc r.model) :=
+  relay_gets_parameters s u r x h role
+
+@[req "REQ-24554-8.2.15.3-342"]
+theorem parameters_echoes (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
     (h : handleParameters s u r = .accept x) :
     x.transaction = r.transaction ∧ x.currentTime = s.time ∧ x.maxOffset = s.maxOffset :=
   accepted_echoes s u r x h
 
-@[req "REQ-24554-8.2.15.3-337" "REQ-24554-8.2.15.3-338" "REQ-24554-8.2.15.3-339"
-  "REQ-24554-8.2.15.3-340"]
-theorem parameters_relay (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
-    (h : handleParameters s u r = .accept x) (role : r.roles.hasRelay = true) :
-    x.relay = some (parametersFor s u r.model) := relay_gets_parameters s u r x h role
+@[req "REQ-24554-8.2.15.3-343"]
+theorem parameters_plmns (s : KeyServer) (u : Nat) (r : ParamRequest) (x : ParamResponse)
+    (h : handleParameters s u r = .accept x) (role : r.roles.hasRemote = true)
+    (v : r.visitedPlmns.isEmpty = false) : x.remote.map (·.plmn) = r.visitedPlmns :=
+  (remote_parameters_cover_plmns s u r x h role v).1
 
-@[req "REQ-24554-8.2.15.3-341" "REQ-24554-8.2.15.3-342" "REQ-24554-8.2.15.3-343"]
-theorem parameters_need_authorisation (s : KeyServer) (u : Nat) (r : ParamRequest)
-    (x : ParamResponse) (h : handleParameters s u r = .accept x) : s.authorised u = true :=
+/-- Each requested role needs its own authorisation. -/
+theorem parameters_needs_authorisation (s : KeyServer) (u : Nat) (r : ParamRequest)
+    (x : ParamResponse) (h : handleParameters s u r = .accept x) :
+    (r.roles.hasRemote = true → s.remoteUe u = true) ∧
+    (r.roles.hasRelay = true → s.relayUe u = true) :=
   accept_needs_authorisation s u r x h
 
-@[req "REQ-24554-8.2.15.3-344" "REQ-24554-8.2.15.3-345" "REQ-24554-8.2.15.3-346"
-  "REQ-24554-8.2.15.3-347"]
+@[req "REQ-24554-8.2.15.3-344" "REQ-24554-8.2.15.3-345"
+  "REQ-24554-8.2.15.3-346" "REQ-24554-8.2.15.3-347"]
 def onParameters (u : UeKeys) (x : ParamResponse) : UeKeys := onParamAccept u x
 
 @[req "REQ-24554-8.2.15.3-348"]
-theorem parameters_set_clock (u : UeKeys) (x : ParamResponse)
-    (h : u.pending = some x.transaction) : (onParameters u x).clock = x.currentTime :=
-  (accept_stores u x h).1
+theorem onParameters_clock (u : UeKeys) (x : ParamResponse)
+    (h : u.pending = some x.transaction) : (onParameters u x).clock = x.currentTime := by
+  simp [onParameters, onParamAccept, h]
 
-@[req "REQ-24554-8.2.15.3-349" "REQ-24554-8.2.15.3-350" "REQ-24554-8.2.15.3-351"]
+@[req "REQ-24554-8.2.15.3-349" "REQ-24554-8.2.15.3-350"
+  "REQ-24554-8.2.15.3-351"]
 def onParametersReject (u : UeKeys) (transaction : Nat) : UeKeys := onParamReject u transaction
 
 @[req "REQ-24554-8.2.15.3-352" "REQ-24554-8.2.15.3-353"]

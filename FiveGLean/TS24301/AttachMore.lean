@@ -20,7 +20,6 @@ namespace FiveGLean.TS24301.AttachMore
 open FiveGLean.Spec
 
 /-- The accept for EPS and "SMS only" follows the accept for EPS services except for the counter. -/
-@[req "REQ-24301-5.5.1.2.4A-001"]
 def smsOnlyAcceptBase (followsNormalAccept : Bool) : Bool := followsNormalAccept
 
 /-- The MME sets "EPS only", never "SMS only" in the additional update result, and an SMS services
@@ -186,7 +185,6 @@ def gutiValid (guti oldGuti newGuti : Nat) (oldStillValid : Bool) : Bool :=
   guti == newGuti || (guti == oldGuti && oldStillValid)
 
 /-- An attach request with a protocol error is rejected. -/
-@[req "REQ-24301-5.5.1.2.7-004"]
 def rejectsProtocolError (hasProtocolError : Bool) : Bool := hasProtocolError
 
 /-- T3450 expiries: the first four retransmit the accept and restart T3450; the fifth aborts. -/
@@ -218,7 +216,6 @@ def duplicateAttachBeforeAccept (differs : Bool) : DuplicateAttach :=
 
 /-- An ATTACH REQUEST in EMM-REGISTERED: the network may run common procedures; a genuine attached
 UE has its context deleted and the new request progressed. -/
-@[req "REQ-24301-5.5.1.2.7-012"]
 def attachInRegistered (genuineAlreadyAttached : Bool) : Bool := genuineAlreadyAttached
 
 /-- A TAU request before ATTACH COMPLETE: T3450 stops, the GUTI is valid and the TAU is rejected
@@ -227,7 +224,6 @@ with cause #10. -/
 def tauBeforeAttachComplete : Bool × Bool × Nat := (true, true, 10)
 
 /-- A detach request before ATTACH COMPLETE aborts the attach and progresses the detach. -/
-@[req "REQ-24301-5.5.1.2.7-015"]
 def detachBeforeAttachComplete (detachRequested : Bool) : Bool := detachRequested
 
 /-- ESM message error with EMM-REGISTERED without PDN connection: proceed or reject; the ESM

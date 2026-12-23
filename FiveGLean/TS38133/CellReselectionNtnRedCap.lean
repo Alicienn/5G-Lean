@@ -21,17 +21,17 @@ open CellReselection CellReselectionNtn
 def mustMonitorRedCap (campedNormally campedOnAnyCell indicated : Bool) : Bool :=
   mustMonitorNtn campedNormally campedOnAnyCell indicated
 
-@[req "REQ-38133-4.2E.1-002"]
-def canIdentifyRedCap (carrierAndBandwidth neighbourList : Bool) : Bool :=
-  canIdentifyNtn carrierAndBandwidth neighbourList
-
-@[req "REQ-38133-4.2E.1-003"]
 def appliesRedCap (d : Deployment) : Bool := applies d
 
 /-- 1 intra-frequency and 6 NR inter-frequency carriers, at least 11 layers in total. -/
 @[req "REQ-38133-4.2E.2.1.1-001" "REQ-38133-4.2E.2.1.1-002" "REQ-38133-4.2E.2.1.1-003"
   "REQ-38133-4.2E.2.1.1-004"]
 def carriersOk (intra nrInter total : Nat) : Bool := 1 ≤ intra && 6 ≤ nrInter && 11 ≤ total
+
+/-- At most the required number of E-UTRA carriers: 6 FDD and 6 TDD, by capability. -/
+@[req "REQ-38133-4.2E.2.1.1-005" "REQ-38133-4.2E.2.1.1-006"]
+def eutraCarriersRequired (fddSupported tddSupported : Bool) : Nat × Nat :=
+  (if fddSupported then 6 else 0, if tddSupported then 6 else 0)
 
 /-- Without idle mode E-UTRA measurements the capability of clause 4.2C.2.1 applies. -/
 @[req "REQ-38133-4.2E.2.1.2-001"]
@@ -111,10 +111,6 @@ theorem enh_ge_ntn (d : Drx) :
   cases d <;> decide
 
 /-! ## Intra-frequency (clause 4.2E.2.3) -/
-
-@[req "REQ-38133-4.2E.2.3-001" "REQ-38133-4.2E.2.4-001" "REQ-38133-4.2E.2.10-002"]
-def canIdentifyNeighbourRedCap (carrierInfo hasPciList : Bool) : Bool :=
-  canIdentifyNeighbour carrierInfo hasPciList
 
 @[req "REQ-38133-4.2E.2.3-002"]
 def detectBudget (kMulti : Nat) (p : Periods) : Nat := detectBudgetMs kMulti p
@@ -249,7 +245,6 @@ def interruptionMaxMsRedCap (tSi tSmtc : Nat) (t : Target) : Nat := interruption
 def relaxedSearchS (highPriorityMeasRelax : Bool) (tSearchS : Nat) : Nat :=
   k2 highPriorityMeasRelax * tSearchS
 
-@[req "REQ-38133-4.2E.2.8.3-001"]
 def notRelaxedSearchS (_highPriorityMeasRelax : Bool) (tSearchS : Nat) : Nat := tSearchS
 
 @[req "REQ-38133-4.2E.2.8.4-001"]

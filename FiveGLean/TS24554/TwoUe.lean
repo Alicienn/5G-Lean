@@ -216,7 +216,7 @@ def recvB (cfg : Config) (s : B) (authentic : Bool) : Msg → B × List Msg
       ({ s with t5089 := .idle, ctx := some ⟨1, cfg.l2B, cfg.l2A⟩ }, [acceptMsg])
     else (s, [])
   | .smcReject r =>
-    if s.released then (s, [])
+    if s.released || !s.t5089.isRunning then (s, [])
     else ({ s with t5089 := (onSmcReject r false).timer }, [])
   | .keepaliveRequest r =>
     if s.ctx.isSome && passes cfg.algorithms authentic then
