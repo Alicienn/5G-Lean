@@ -69,8 +69,7 @@ inductive Treatment (α : Type) where
 
 /-- A field value the UE does not comprehend: the default if there is one,
 else the field is treated as absent. -/
-@[req "REQ-38331-10.3-001" "REQ-38331-10.3-002" "REQ-38331-10.3-003"
-  "REQ-38331-10.3-004"]
+@[req "REQ-38331-10.3-002" "REQ-38331-10.3-003" "REQ-38331-10.3-004"]
 def notComprehendedValue {α : Type} (default? : Option α) (optional : Bool) : Treatment α :=
   match default? with
   | some d => .useDefault d
@@ -78,7 +77,7 @@ def notComprehendedValue {α : Type} (default? : Option α) (optional : Bool) : 
 
 /-- A field that the UE does not comprehend is left out; the rest of the message
 is treated as usual, as if that field was absent. -/
-@[req "REQ-38331-10.5-001" "REQ-38331-10.5-002"]
+@[req "REQ-38331-10.5-002"]
 def withoutNotComprehended {α : Type} (comprehended : α → Bool) (fields : List α) : List α :=
   fields.filter comprehended
 
@@ -290,7 +289,7 @@ theorem mandatory_error_propagates (rest : List (Presence × Field)) :
 /-- Neither an extension addition group nor a traditional non-critical
 extension is a level of its own: their members are members of the enclosing
 sequence. -/
-@[req "REQ-38331-10.4-006" "REQ-38331-10.4-007" "REQ-38331-10.4-009"]
+@[req "REQ-38331-10.4-007" "REQ-38331-10.4-009"]
 def withExtension (base extension : List (Presence × Field)) : Field := .seq (base ++ extension)
 
 theorem membersMissMandatory_append (a b : List (Presence × Field)) :

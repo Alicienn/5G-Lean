@@ -101,3 +101,43 @@ repetition applied to every pair of linked search spaces), fixed. After
 it, 748 of the 796 links are right in the third review, still to be
 counter-checked, and 48 new or rewritten ones have to be read by another reader.
 
+
+## Fourth review
+
+On 2026-12-23 a fourth reader read the 48 links rewritten by the third review
+(45 right, 3 hollow), then drew a counter-check of each of the two batches of
+the third review. Each sample of 25 links held one defect (6.3.3-016 hollow,
+6.6.2-008 wrong), so both batches are void and the reader read all the links
+outside clause 5 again.
+
+| | Links |
+|---|---|
+| linked at the start | 796 |
+| right | 776 |
+| hollow | 15 |
+| wrong | 2 |
+| no requirement | 3 |
+
+One link in forty was not right. Six audited links of clause 4 had also been
+judged without one of the lines that govern them; they were read again with all
+of them and are right.
+
+The errors and what was done:
+
+- A condition or a case of the sentence missing: the synchronisation reference
+  lists could be left out (6.2.2-064, 066, 067), the CLI measurement resources
+  overrode one field where seven are listed (6.3.2-090), the extended cyclic
+  prefix at 60 kHz (6.3.2-416).
+- One split delay budget for all flows where each entry has its own
+  (6.6.2-008).
+- Theorems about `List.drop` that did not check the number of entries
+  (6.3.3-014 to 019).
+- The mapping of a PDU to an SDU modelled as the identity (8.2-002 to 005): the
+  SDU is now octets, most significant bit first.
+- Common parameters compared so that `controlResourceSetZero` and
+  `searchSpaceZero` never had to agree with the MIB (6.3.2-475).
+- Three lead-ins removed (UNLINKED.md).
+
+The 17 links on the new or rewritten declarations have to be read by another
+reader, and the batch of this review is still to be counter-checked. Clause 5 is
+not covered here.
