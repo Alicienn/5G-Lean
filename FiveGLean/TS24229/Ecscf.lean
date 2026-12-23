@@ -270,6 +270,25 @@ asked once for Expires 0, else continuously. -/
 def presenceOk (requested limit : Nat) (orig icid : Option String) (network : String) : Msg :=
   ecscfSubscribeOk requested limit orig icid network
 
+/-- "Expires" is the requested value or a smaller one, and the charging vector echoes the
+received "orig-ioi" and "icid-value" with a type 3 "term-ioi". -/
+@[req "REQ-24229-5.11.4.3-012" "REQ-24229-5.11.4.3-013" "REQ-24229-5.11.4.3-014"]
+theorem presenceOk_headers (r l : Nat) (o i n : String) :
+    ∃ e ≤ r, (presenceOk r l (some o) (some i) n).headers =
+      [hdr "Expires" (toString e),
+       { name := "P-Charging-Vector",
+         params := [pv "orig-ioi" o, pv "term-ioi" ("Type3" ++ n), pv "icid-value" i] }] :=
+  ⟨min r l, Nat.min_le_left _ _, rfl⟩
+
+/-- The dialog of the subscription is associated with that of the emergency call. -/
+def associateSubscription (links : List (String × String)) (subscription call : String) :
+    List (String × String) := (subscription, call) :: links
+
+@[req "REQ-24229-5.11.4.3-015"]
+theorem associateSubscription_lookup (l : List (String × String)) (s c : String) :
+    (associateSubscription l s c).lookup s = some c := by
+  simp [associateSubscription]
+
 /-- What the E-CSCF asks the UE to do about its location. -/
 inductive LocationRequest where
   | once
@@ -277,8 +296,6 @@ inductive LocationRequest where
   | stop
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.11.4.3-012" "REQ-24229-5.11.4.3-013" "REQ-24229-5.11.4.3-014"
-  "REQ-24229-5.11.4.3-015"]
 def locationRequestFor (expires : Nat) : LocationRequest :=
   if expires == 0 then .once else .start
 

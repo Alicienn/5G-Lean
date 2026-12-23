@@ -241,9 +241,31 @@ theorem checkAnswer_sound (c : AnswerCheck) (h : checkAnswer c = true) :
 def reauthentication (hasDigestResponse : Bool) : ProtectedStep :=
   .reauthenticate hasDigestResponse
 
-/-- The fields a digest answer must repeat for the SHA and MD5 algorithms. -/
+/-- With the reg-await-auth timer running (`stored` is the Call-ID of the 401 that carried
+the last challenge) only a request with that Call-ID goes on, and the timer stops. `none`
+means the request does not proceed; otherwise the new timer state. -/
+def awaitedAnswer (stored : Option String) (callId : String) : Option (Option String) :=
+  match stored with
+  | some c => if c = callId then some none else none
+  | none => some none
+
 @[req "REQ-24229-5.4.1.2.2A-007" "REQ-24229-5.4.1.2.2A-008" "REQ-24229-5.4.1.2.2A-009"
   "REQ-24229-5.4.1.2.2A-010"]
+theorem awaitedAnswer_running (c d : String) (t : Option String)
+    (h : awaitedAnswer (some c) d = some t) : c = d ∧ t = none := by
+  unfold awaitedAnswer at h
+  split at h
+  · rename_i x hx
+    cases hx
+    split at h
+    · rename_i hc
+      cases h
+      exact ⟨hc, rfl⟩
+    · cases h
+  · rename_i hx
+    cases hx
+
+/-- The fields a digest answer must repeat for the SHA and MD5 algorithms. -/
 def digestFieldsOk (challenge answer : Header) : Bool :=
   ["realm", "algorithm", "nonce"].all (fun p => answer.paramValue? p == challenge.paramValue? p)
     && answer.hasParam "cnonce" && answer.hasParam "nc"
