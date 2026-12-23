@@ -112,7 +112,7 @@ conversion leaves blank).
 | 29.519 | 5.4.1 | `FiveGLean.TS29519.isBitRateText` (Common.lean) | | the sentence says "formatted as follows", the list items are those of the TS 29.571 BitRate pattern | spec (TS 29.571 `BitRate` pattern) |
 | 29.519 | 6.4.2.15 etc. | `FiveGLean.TS29519.isHeaderValue` (Conditions.lean) | | header value rule of IETF RFC 9110 clause 6.3 (another document) | spec (RFC 9110) |
 | 33.501 | 6.16.2.3 | `FiveGLean.TS33501.shortResumeMacI` | none | the 16-bit token is taken as the 16 least significant bits of the MAC, by analogy with clause 6.11 (clause 6.16.2.3 only gives the length) | spec (TS 36.331) |
-| 33.501 | 13.1.0 | `FiveGLean.TS33501.forbiddenVersions`, `endpointConforms`, `negotiateVersion` | none | the TLS profile is in TS 33.210 clause 6.2 (read from the specification text there, not from the converted TS 33.501): TLS 1.2 and 1.3 shall be supported, SSL 2.0, SSL 3.0, TLS 1.0 and 1.1 shall not, `psk_ke` and `ffdhe2048` shall not be supported for TLS 1.3; "highest common version" selection is the TLS rule of RFC 8446 | unchecked |
+| 33.501 | 13.1.0 | `FiveGLean.TS33501.forbiddenVersions`, `endpointConforms`, `negotiateVersion` | none | the TLS profile is in TS 33.210 clause 6.2 (read from the specification text there, not from the converted TS 33.501): TLS 1.2 and 1.3 shall be supported, SSL 2.0, SSL 3.0, TLS 1.0 and 1.1 shall not, `psk_ke` and `ffdhe2048` shall not be supported for TLS 1.3; "highest common version" selection is the TLS rule of RFC 8446 | spec (TS 33.210 clause 6.2) |
 | 33.501 | 13.2.3.4, 13.2.4.7 | `FiveGLean.TS33501.segCovers`, `pathCovers` | none | clause 13.2.3.4 says "Wildcards may be used to specify paths" without giving a syntax; the model uses `/` separated segments where `*` matches exactly one segment | unchecked |
 | 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
 | 29.512 | 5.6.1 | `FiveGLean.TS29512.formatBitRate`, `BitRateUnit.text` | none | the "number unit" text form of a bit rate and its unit names come from TS 29.571; the sentence in 29.512 refers to a format that is not in the extracted text | spec (TS 29.571) |
@@ -133,9 +133,9 @@ conversion leaves blank).
 | 29.509 | B.2 | `FiveGLean.TS29509.tlsKausf` | none | K_AUSF is the first 256 bits of the EAP-TLS EMSK (TS 33.501 annex B, not checked against the converted text) | spec (TS 33.501) |
 | 29.509 | 5.3.2.2.1 | `FiveGLean.TS29509.sorExtra` | none | choice of the P2 input of TS 33.501 annex A.17 (transparent information, else the list or secured packet) | spec (TS 33.501 annex A.17) |
 | 23.228 | 4.3.3.1 | `FiveGLean.TS23228.privateIdFromImsi` | none | the realm form `ims.mnc<MNC>.mcc<MCC>.3gppnetwork.org` is defined by TS 23.003 clause 13 | spec (TS 23.003 clause 13.3; the caller pads the MNC to three digits) |
-| 23.228 | 4.13 | `FiveGLean.TS23228.mmtel` | none | the URN of the MMTel communication service identifier is defined in TS 24.173 | unchecked |
+| 23.228 | 4.13 | `FiveGLean.TS23228.mmtel` | none | the URN of the MMTel communication service identifier is defined in TS 24.173 | spec (TS 24.173) |
 | 23.228 | 5.1 | `FiveGLean.TS23228.ServiceData.port` (default 5060) | none | default SIP port of IETF RFC 3261 | spec (RFC 3261) |
-| 23.228 | Q.2.1 | `FiveGLean.TS23228.Omr.realmName` | none | the reserved realm names `IN:IP4` and `IN:IP6` are those of TS 29.079; TS 23.228 only asks for reserved names | unchecked |
+| 23.228 | Q.2.1 | `FiveGLean.TS23228.Omr.realmName` | none | the reserved realm names `IN:IP4` and `IN:IP6` are those of TS 29.079; TS 23.228 only asks for reserved names; the two strings were not found in the text of TS 29.079 V19.0.0 | unchecked |
 | 23.228 | Z.4 | `FiveGLean.TS23228.Dc.addEarlyMedia` | none | the P-Early-Media value `supported` is from IETF RFC 5009 | spec (RFC 5009) |
 | 23.401 | 5.4.5 | `TS23401.freshPti` (PTI values 1 to 254) | none | the PTI value range is defined in TS 24.007 / 24.301, not in the clause text | spec (TS 24.007 table 11.6) |
 | 23.401 | 5.3.1.2.6 | `TS23401.prefixExclude` (option code 67 for OPTION_PD_EXCLUDE) | none | the value is defined in IETF RFC 6603, not in the clause text | spec (RFC 6603) |
@@ -169,7 +169,7 @@ conversion leaves blank).
 | 23.502 | 4.2.2.2.2, 4.3.2.2.1, 4.9.1.3 (figures) | `FiveGLean.E2E.ueRecv`, `ranRecv`, `amfRecv`, `smfRecv`, `upfRecv` | none | the step order comes from the signalling figures, which the conversion drops; only the step text is extracted | spec (rendered figures, single AMF and UPF) |
 | 38.300 | 9.2.3.2 (figure) | `FiveGLean.E2E.ranRecv` (Xn handover: request, acknowledge, RRC reconfiguration, SN status transfer, path switch, context release) | none | XnAP message sequence written from knowledge of the figure | spec (rendered figure 9.2.3.2.1-1) |
 | 33.401 | 6.1.1, 6.1.2 | `FiveGLean.TS33401.separationBit`, `withSeparationBit` | none | the position of the separation bit (bit 0 of the AMF field of AUTN) is read as the most significant bit of the first AMF octet, from TS 33.102 Annex F (AMF = 0x8000 for EPS), not from TS 33.401 text | spec (TS 33.102 annex H: bit 0 is the most significant) |
-| 33.401 | 6.1.1 | `FiveGLean.TS33401.causeMacFailure`, `causeSynchFailure`, `causeNonEpsAuth` | none | EMM cause values 20, 21 and 26 of the authentication failure message come from TS 24.301 clause 9.9.3.9, not from TS 33.401 | unchecked |
+| 33.401 | 6.1.1 | `FiveGLean.TS33401.causeMacFailure`, `causeSynchFailure`, `causeNonEpsAuth` | none | EMM cause values 20, 21 and 26 of the authentication failure message come from TS 24.301 clause 9.9.3.9, not from TS 33.401 | spec (TS 24.301 clause 5.4.2) |
 | 33.401 | A.2 | `FiveGLean.Crypto.KdfEps.snId` | none | the digit coding (MNC digit 3 equal to 0xF for a two-digit MNC) is from TS 24.301, which clause A.2 points to; the nibble layout is read from Figure A.2-1 | unchecked |
 | 33.401 | A.5, A.10, A.11 | test vectors in `FiveGLean.Crypto.KdfEpsTests` | none | the vectors are computed by an independent Python implementation of the input strings of Annex A; TS 33.401 publishes none | diff |
 | 33.401 | E.2.2 | `FiveGLean.TS33401.drbIdSpace` (32) | none | the size of the DRB identity space of the SeNB (identities 1 to 32) is from TS 36.331, not from TS 33.401 | unchecked |
@@ -209,18 +209,18 @@ conversion leaves blank).
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | spec (TS 38.323: COUNT has 32 bits) |
 | 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
-| 36.331 | 6.7.3.1 | `FiveGLean.TS36331.Fields.NetworkNb.pagingWeightsOk` | | "W" in "nB W <= 16384" is read as the sum of the paging weights of the carriers, as in TS 36.304; this text does not define it | unchecked |
+| 36.331 | 6.7.3.1 | `FiveGLean.TS36331.Fields.NetworkNb.pagingWeightsOk` | | "W" in "nB W <= 16384" is read as the sum of the paging weights of the carriers, as in TS 36.304; this text does not define it | spec (TS 36.304 clause 7.1: W is the total weight) |
 | 36.331 | 6.3.1 | `FiveGLean.TS36331.Fields.SystemInfo.utcAtUe` | | the sentence says to take the propagation delay from the reference point into account; that the delay is added is an interpretation | unchecked |
 | 36.331 | 5.6.15.4 | `FiveGLean.TS36331.Wlan.onFailure` | | the step that removes the WLAN measurement entries is indented under the UE internal problem branch only, and is read that way although it may be meant for every failure | unchecked |
 | 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | spec (TS 29.002 TBCD-STRING) |
 | 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
 | 31.102 | 4 (access conditions) | `FiveGLean.TS31102.Card.step` (verify, reset, deactivate, activate) | 3110201 | the commands and the effect of deactivation are those of TS 102 221 and TS 31.101; retry counters and blocking are not modelled | unchecked |
-| 24.587 | 5.3.2.1, 5.3.2.2 | `FiveGLean.TS24587.allocatePti` | none | the PTI range 1 to 254 (0 unassigned, 255 reserved) comes from TS 24.501 clause D.1.2, not from TS 24.587 | unchecked |
+| 24.587 | 5.3.2.1, 5.3.2.2 | `FiveGLean.TS24587.allocatePti` | none | the PTI range 1 to 254 (0 unassigned, 255 reserved) comes from TS 24.501 clause D.1.2, not from TS 24.587 | spec (TS 24.007 clause 11.2.3.1a: up to 254 flows) |
 | 24.587 | 6.1.2.7.2 | `FiveGLean.TS24587.Link.nonNull`, `selectAlgorithms` | none | the specification only requires a non-null algorithm; 128-5G-IA2 and 128-5G-EA2 (value 2) are taken as the default choice | unchecked |
 | 24.587 | 6.1.4.2.1.2 | `FiveGLean.TS24587.Link.groupDstL2` | none | the SHA-256 function of ISO/IEC 10118-3 is a parameter of the model; the 24 low bits of its output are taken as the destination layer-2 ID | spec (clause text) |
 | 24.587 | 6.1.2.7 | `FiveGLean.TS24587.Link.SessionKey`, `deriveKeys` | none | keys are symbolic records of their inputs; the derivations of TS 33.536 are not modelled | unchecked |
 | 24.587 | 9.4.3 | `FiveGLean.TS24587.Sdp.dataTypeOf` | none | the spellings "IP" and "non-IP" of the type parameter come from the clause text; the message family number is read as a decimal | spec (clause 9.4.3) |
-| 31.102 | 4.2.106 | `FiveGLean.TS31102.usesFromHeader` | none | the coding of the management object value (bit 1 means "use the From header") belongs to TS 24.417 | unchecked |
+| 31.102 | 4.2.106 | `FiveGLean.TS31102.usesFromHeader` | none | the coding of the management object value (bit 1 means "use the From header") belongs to TS 24.417 | spec (TS 24.417) |
 | 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
@@ -231,27 +231,27 @@ conversion leaves blank).
 | 38.214 | 5.1.2.2.2 | `FiveGLean.TS38331.FieldPhy.decodeRiv`, `encodeRiv` | - | TS 38.331 gives only the reference to the resource indicator value; its formula (N = 275) is written from TS 38.214 | unchecked |
 | 38.214 | 5.2.2.2.1 | `w3HighSigns`, `w4HighSigns`, `highInner` (TypeIPrecoder.lean) | 3811 | the rendering shows the tilde of `v~_{l,m}` on the first column only; all columns are read as using it, since a column on `v_{l,m}` would exceed `P_CSI-RS` entries | spec (rendered page 141, with this inference) |
 | 29.548 | 6.2.6.3 | `FiveGLean.TS29548.isUuidV4` | none | the text asks for a UUID version 4; the textual form (8-4-4-4-12 hexadecimal digits, version digit 4, variant 8, 9, a or b) is that of RFC 4122 | spec (RFC 4122) |
-| 29.222 | 8.5.2.3.4 | `FiveGLean.TS29222.Ccf.obtainToken` | none | which failure gives which OAuth error, and the order of the checks, follow IETF RFC 6749 clause 5.2 | unchecked |
-| 29.222 | 5.4.2.2.2 | `FiveGLean.TS29222.ReportingInformation` | none | meaning of `notifMethod`, `maxReportNbr`, `monDur`, `repPeriod` and `immRep` from the reporting information type of TS 29.523 | unchecked |
-| 29.222 | 8.5.4.2.8 | `FiveGLean.TS29222.compact` | none | JWS Compact Serialization of IETF RFC 7515: base64url parts hold no `.` | unchecked |
+| 29.222 | 8.5.2.3.4 | `FiveGLean.TS29222.Ccf.obtainToken` | none | which failure gives which OAuth error, and the order of the checks, follow IETF RFC 6749 clause 5.2 | spec (RFC 6749 clause 5.2; `unauthorized_client` for a missing security context is a mapping choice) |
+| 29.222 | 5.4.2.2.2 | `FiveGLean.TS29222.ReportingInformation` | none | meaning of `notifMethod`, `maxReportNbr`, `monDur`, `repPeriod` and `immRep` from the reporting information type of TS 29.523 | spec (TS 29.523) |
+| 29.222 | 8.5.4.2.8 | `FiveGLean.TS29222.compact` | none | JWS Compact Serialization of IETF RFC 7515: base64url parts hold no `.` | spec (RFC 7515) |
 | 36.413 | 8.12.4.2 | `FiveGLean.TS36413.pwsFailure` | - | the MME behaviour is delegated to TS 23.041; only "record the failed cells" is modelled | unchecked |
 | 36.413 | 8.2.3, 8.3 | `FiveGLean.TS36413.mmeHandleReport` | - | delegated to TS 23.401: usage reports appended to charging data, location and paging information replaced | unchecked |
 | 36.413 | 8.10.2.2, 8.10.4.2 | `FiveGLean.TS36413.TraceControl.mmeOnFailure`, `anonymise` | - | delegated to TS 32.422: a failed trace reference is dropped, the privacy indicator removes the subscriber identity | unchecked |
 | 36.413 | 8.16.2.1 | `FiveGLean.TS36413.Son.sonReports` | - | delegated to TS 36.300 and TS 38.300: reports are handed to the SON function | unchecked |
 | 36.413 | 9.2.1.110 | `FiveGLean.TS36413.pagingAttemptCount` | - | the value is delegated to TS 36.300: previous attempts plus one, capped at the IE range | unchecked |
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
-| 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
-| 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
+| 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | spec (RFC 7200) |
+| 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | spec (RFC 4235) |
 | 29.214 | 5.1 | `FiveGLean.TS29214.rxApplicationId` | none | the Diameter application identifier 16777236 of Rx is the IANA registration; the specification only says that the identifier is registered | unchecked |
 | 36.213 | 4.2.3 | `FiveGLean.TS36213.Sync.ntaOffset` (frame structure type 3) | none | TS 36.211 clause 8.1 gives 0 for type 1 and 624 for type 2 (checked); 624 for type 3 is assumed | unchecked |
 | 29.273 | 5.1.2.1.1, 7.1.2.1.1 | `authorizeAuthenticate`, `authorizeOnly`, `ReauthType.value` (AUTHORIZE_AUTHENTICATE 3, AUTHORIZE_ONLY 2, Re-Auth-Request-Type 0/1) | none | enumerations of IETF RFC 6733 | spec (RFC 6733 text) |
 | 29.273 | 9.1.2.1.1 | `Result.successRelocateHa` code 2009, `noStateMaintained`, `stateMaintained` | none | IETF RFC 5778 and RFC 6733 values | spec (RFC 5778 and RFC 6733 text) |
 | 29.273 | 5.1.2.2.1 | `terminationAdministrative` (Termination-Cause 4) | none | DIAMETER_ADMINISTRATIVE value of RFC 6733, not quoted by the specification | spec (RFC 3588 section 8.15) |
-| 29.273 | 5.1.2.1.1 | `Sta.ratWlan` (RAT-Type WLAN 0), `Swm.ratVirtual` (1) | none | RAT-Type values of TS 29.212, not converted here | unchecked |
-| 29.273 | 5.1.2.1.1 | PDN type numbers 0, 1, 2 in `Sta.hasIpv4`, `Sta.hasIpv6` | none | PDN-Type values of TS 29.272 | unchecked |
-| 29.273 | 9.2.3.2.6 | `S6b.originationStamp` (offset 2208988800 s from 1900 to 1970) | none | arithmetic, not specification text | unchecked |
-| 29.273 | 11.2 | `Cmd.ecr` command code 324 | none | command code of TS 29.272 clause 7 | unchecked |
-| 31.102 | 4.2.2 | `FiveGLean.TS31102.imsiContent` | - | parity nibble and digit order of the IMSI identity are those of TS 24.008 | unchecked |
+| 29.273 | 5.1.2.1.1 | `Sta.ratWlan` (RAT-Type WLAN 0), `Swm.ratVirtual` (1) | none | RAT-Type values of TS 29.212, not converted here | spec (TS 29.212 RAT-Type) |
+| 29.273 | 5.1.2.1.1 | PDN type numbers 0, 1, 2 in `Sta.hasIpv4`, `Sta.hasIpv6` | none | PDN-Type values of TS 29.272 | spec (TS 29.272 PDN-Type) |
+| 29.273 | 9.2.3.2.6 | `S6b.originationStamp` (offset 2208988800 s from 1900 to 1970) | none | arithmetic, not specification text | spec (arithmetic checked: 25567 days of 86400 s) |
+| 29.273 | 11.2 | `Cmd.ecr` command code 324 | none | command code of TS 29.272 clause 7 | spec (TS 29.272 clause 7.2.19) |
+| 31.102 | 4.2.2 | `FiveGLean.TS31102.imsiContent` | - | parity nibble and digit order of the IMSI identity are those of TS 24.008 | spec (TS 24.008 mobile identity) |
 | 31.102 | 4.4.2.3 | `FiveGLean.TS31102.alphaBytes` | - | UCS2 option '80' and the 'FFFF' filler come from the TS 31.101 annex; options '81' and '82' are not modelled | unchecked |
 | 31.102 | 4.2.58 | `FiveGLean.TS31102.berLength` | - | length coding of ISO/IEC 8825-1 (short form, '81', '82') | unchecked |
 | 31.102 | 4.4.6 | `FiveGLean.TS31102.encodeCsgId` | - | the CSG identity has 27 bits (TS 23.003) | spec (TS 23.003: 27 bits) |
