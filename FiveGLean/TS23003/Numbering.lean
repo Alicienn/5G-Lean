@@ -104,7 +104,6 @@ the country code and national destination code are their leading digits,
 so that translation on this prefix gives the routeing information. Further
 routeing information, if required, is contained in the first digits of the
 subscriber number. -/
-@[req "REQ-23003-3.3-002" "REQ-23003-3.3-003"]
 def globalTitle (m : Msisdn) : List Digit := m.digits
 
 @[req "REQ-23003-3.3-002"]
@@ -113,12 +112,10 @@ theorem routeingPrefix_isPrefix (m : Msisdn) : m.routeingPrefix <+: m.globalTitl
 
 /-- Clause 3.3 and clause 3.2: the standard ISDN/PSTN charging analyses only
 the routeing prefix, which is a prefix of the number itself. -/
-@[req "REQ-23003-3.2-003"]
 theorem charging_prefix (m : Msisdn) : m.routeingPrefix <+: m.digits := routeingPrefix_isPrefix m
 
 /-- Dummy MSISDN: 15 digits set to 0, used when the MSISDN is not available in
 a message where the parameter is required for backward compatibility. -/
-@[req "REQ-23003-3.3-005"]
 def dummy : Msisdn where
   cc := [0, 0, 0]
   ndc := []
@@ -153,7 +150,6 @@ namespace SubAddress
 /-- Total length in octets, including the coding scheme octet. -/
 def octets (s : SubAddress) : Nat := 1 + s.address.length
 
-@[req "REQ-23003-3.3-004"]
 theorem octets_le (s : SubAddress) : s.octets ≤ 20 := by
   have := s.maxLen; simp [octets]; omega
 
@@ -199,7 +195,6 @@ def X121.CompliesWithHome (x : X121) (homeDcc : Digit × Digit × Digit) : Prop 
 interworking function (specified in TS 23.070). Its presence is an operator
 choice, modelled as a parameter: the function, if any, maps an X.121 number to
 an MSISDN. -/
-@[req "REQ-23003-3.5-002"]
 structure X121Interworking where
   /-- The optional interworking function provided by the PLMN. -/
   iwf : Option (X121 → Option Msisdn)
@@ -209,12 +204,14 @@ def X121Interworking.Needed (usesX121 : Bool) (_cfg : X121Interworking) : Prop :
   usesX121 = true
 
 /-- Numbers of a mobile station (clauses 3.1 and 3.2): at least one MSISDN is
-mandatory; an X.121 number is optional. The IMSI is not a field of this
+mandatory, except for GPRS/EPS operation without an MSISDN in the subscription
+data (`packetOnly`); an X.121 number is optional. The IMSI is not a field of this
 record: numbers and IMSI are independent. -/
 @[req "REQ-23003-3.1-001" "REQ-23003-3.2-008"]
 structure MsNumbers where
   msisdns : List Msisdn
-  atLeastOne : msisdns ≠ []
+  packetOnly : Bool
+  atLeastOne : packetOnly = false → msisdns ≠ []
   x121 : Option X121
 
 /-- A subscriber record linking an IMSI-like identity type `I` to the numbers. -/
@@ -247,17 +244,9 @@ home country of the MS (here: they all have the home country code). -/
 def MsNumbers.CompliesWithHome (n : MsNumbers) (homeCc : List Digit) : Prop :=
   ∀ m ∈ n.msisdns, m.cc = homeCc
 
-/-- Clause 3.2: any ISDN/PSTN subscriber can call the MS: the MS is reachable
-through at least one E.164 number. -/
-@[req "REQ-23003-3.2-001" "REQ-23003-3.2-007" "REQ-23003-3.2-009"]
-def MsNumbers.Reachable (n : MsNumbers) : Prop := n.msisdns ≠ []
-
-theorem MsNumbers.reachable (n : MsNumbers) : n.Reachable := n.atLeastOne
-
 /-- Clause 3.2: each national numbering plan administrator develops its own
 plan. A national plan is a set of MSISDNs under a country code; plans of
 different countries are disjoint, hence independent. -/
-@[req "REQ-23003-3.2-004"]
 structure NationalPlan where
   cc : List Digit
   allocated : Msisdn → Prop
@@ -267,15 +256,6 @@ structure NationalPlan where
 theorem NationalPlan.disjoint (p q : NationalPlan) (h : p.cc ≠ q.cc) (m : Msisdn)
     (hp : p.allocated m) : ¬ q.allocated m := fun hq =>
   h ((p.inCountry m hp).symm.trans (q.inCountry m hq))
-
-/-- Clause 3.2: the numbering plan does not limit roaming: the numbers of an MS
-do not depend on the visited PLMN. -/
-@[req "REQ-23003-3.2-005"]
-def numbersWhileRoaming {V : Type} (n : MsNumbers) (_visited : V) : MsNumbers := n
-
-@[req "REQ-23003-3.2-005"]
-theorem numbers_independent_of_visited {V : Type} (n : MsNumbers) (v w : V) :
-    numbersWhileRoaming n v = numbersWhileRoaming n w := rfl
 
 /-! ## MSRN and handover number (clauses 3.4 and 3.6) -/
 
@@ -323,17 +303,7 @@ def classifyAccess (reroutingIndicator : Bool) : NumberUse :=
 theorem classify_permitted (i : Bool) : Msrn.usePermitted (classifyAccess i) = i := by
   cases i <;> rfl
 
-/-- Clause 3.4: the MSRN can be identical to the MSISDN. -/
-@[req "REQ-23003-3.4-007"]
-def Msrn.ofMsisdn (m : Msisdn) : Msrn := m
-
-@[req "REQ-23003-3.4-007"]
-theorem msrn_ofMsisdn_valid (m : Msisdn) (a : VlrNumberingArea) (h1 : m.cc = a.cc)
-    (h2 : m.ndc ∈ a.ndcs) : (Msrn.ofMsisdn m).ValidFor a :=
-  ⟨h1, h2, m.nonEmpty⟩
-
 /-- The handover number is reused in the same way as the MSRN. -/
-@[req "REQ-23003-3.6-001"]
 abbrev HandoverNumber := Msrn
 
 /-! ## IP addresses (clauses 3.7 and 3.8) -/
@@ -376,7 +346,6 @@ structure Ipv6Allocation where
 
 /-- Clause 3.2: a fixed or mobile terminal communicates with an MS through an
 IP address. -/
-@[req "REQ-23003-3.2-009"]
 def ipReachable (a : Option Ipv4Allocation) (b : Option Ipv6Allocation) : Prop :=
   a.isSome ∨ b.isSome
 

@@ -183,7 +183,6 @@ def Sd.noSd : Sd := ⟨0xFFFFFF, by decide⟩
 
 /-- Single Network Slice Selection Assistance Information: an SST and an
 optional SD. -/
-@[req "REQ-23003-28.4.2-001"]
 structure Snssai where
   sst : Sst
   sd : Option Sd
@@ -192,6 +191,7 @@ structure Snssai where
 namespace Snssai
 
 /-- Length in bits: 8 with the SST only, 32 with the SST and the SD. -/
+@[req "REQ-23003-28.4.2-001"]
 def bitLength (s : Snssai) : Nat := if s.sd.isSome then 32 else 8
 
 theorem bitLength_cases (s : Snssai) : s.bitLength = 8 ∨ s.bitLength = 32 := by
@@ -449,11 +449,9 @@ example : ¬ Tai.Assignable ⟨⟨⟨2, 0, 8⟩, .two 9 3⟩, ⟨0xFFFFFE, by de
 /-- NR Cell Identity: 36 bits, coded in full hexadecimal representation (9
 digits). The clause leaves the exact coding of the NCI to each PLMN operator
 (it does not define a gNB ID split), so the NCI is kept opaque here. -/
-@[req "REQ-23003-19.6A-002"]
 abbrev Nci := Fin (2 ^ 36)
 
 /-- NR Cell Global Identity: the concatenation of PLMN-Id and NCI. -/
-@[req "REQ-23003-19.6A-001"]
 structure Ncgi where
   plmn : PlmnId
   nci : Nci
@@ -462,6 +460,7 @@ structure Ncgi where
 namespace Ncgi
 
 /-- The NCI as 9 hexadecimal digits (36 bits). -/
+@[req "REQ-23003-19.6A-002"]
 def nciToChars (n : Nci) : List Char := hexFixed 9 n.val
 
 /-- PLMN-Id digits followed by the 9 NCI digits. -/
@@ -493,6 +492,12 @@ theorem toChars_injective : Function.Injective toChars := by
 
 /-- The NCI has a fixed length of 36 bits, i.e. 9 hexadecimal digits. -/
 theorem nciToChars_length (n : Nci) : (nciToChars n).length = 9 := by simp [nciToChars]
+
+/-- The NCGI is globally unique: `ncgi` gives the NCGI of each NR cell of all
+networks, and two cells with the same NCGI are the same cell. -/
+@[req "REQ-23003-19.6A-001"]
+def GloballyUnique {Cell : Type} (cells : List Cell) (ncgi : Cell → Ncgi) : Prop :=
+  ∀ c ∈ cells, ∀ d ∈ cells, ncgi c = ncgi d → c = d
 
 end Ncgi
 
@@ -705,7 +710,6 @@ namespace NfType
 
 /-- Builds the NF type from the NF type value of TS 29.510 (e.g. `SMF`): the
 characters are put in lower case. -/
-@[req "REQ-23003-28.12-008"]
 def ofValue? (s : List Char) : Option NfType :=
   if h : isNfTypeChars (s.map Char.toLower) then some ⟨s.map Char.toLower, h⟩ else none
 
@@ -885,7 +889,8 @@ namespace NfSetId
 
 /-- `set<SetId>.<nftype>set.5gc.mnc<MNC>.mcc<MCC>` for a PLMN, or
 `set<SetId>.<nftype>set.5gc.nid<NID>.mnc<MNC>.mcc<MCC>` for an SNPN. -/
-@[req "REQ-23003-28.12-002" "REQ-23003-28.12-003" "REQ-23003-28.12-007"]
+@[req "REQ-23003-28.12-002" "REQ-23003-28.12-003" "REQ-23003-28.12-007" "REQ-23003-28.12-004"
+  "REQ-23003-28.12-005" "REQ-23003-28.12-006"]
 def toChars (x : NfSetId) : List Char :=
   "set".toList ++ x.setId.val ++ '.' :: (x.nfType.val ++ "set".toList) ++
     '.' :: ("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
@@ -947,8 +952,6 @@ def Equiv (a b : NfSetId) : Prop :=
 end NfSetId
 
 /-- The MCC and the MNC of the PLMN part are coded with three digits each. -/
-@[req "REQ-23003-28.12-004" "REQ-23003-28.12-005" "REQ-23003-28.13-004"
-  "REQ-23003-28.13-005"]
 theorem plmn_label_digits (p : PlmnId) :
     p.mcc.toChars.length = 3 ∧ p.mnc.toChars3.length = 3 := by
   refine ⟨?_, ?_⟩
@@ -957,13 +960,11 @@ theorem plmn_label_digits (p : PlmnId) :
 
 /-- With only two significant digits in the MNC, one `0` digit is inserted at
 the left side. -/
-@[req "REQ-23003-28.12-006" "REQ-23003-28.13-006"]
 theorem mnc_two_digit_padded (a b : Digit) :
     (Mnc.two a b).toChars3 = Digit.toChar 0 :: digitsToChars [a, b] := by
   simp [Mnc.toChars3, Mnc.padded, digitsToChars]
 
 /-- The NID of an SNPN name is 11 hexadecimal digits (clause 12.7). -/
-@[req "REQ-23003-28.13-007"]
 theorem nid_chars_hex (n : Nid) :
     n.toChars.length = 11 ∧ ∀ c ∈ n.toChars, c.isAlphanum = true := by
   refine ⟨Nid.toChars_length' n, ?_⟩
@@ -1075,7 +1076,8 @@ namespace NfServiceSetId
 
 /-- `set<SetId>.sn<ServiceName>.nfi<NFInstanceID>.5gc.mnc<MNC>.mcc<MCC>` for a
 PLMN, with `nid<NID>.` before the MNC for an SNPN. -/
-@[req "REQ-23003-28.13-002" "REQ-23003-28.13-003"]
+@[req "REQ-23003-28.13-002" "REQ-23003-28.13-003" "REQ-23003-28.13-004" "REQ-23003-28.13-005"
+  "REQ-23003-28.13-006" "REQ-23003-28.13-007"]
 def toChars (x : NfServiceSetId) : List Char :=
   "set".toList ++ x.setId.val ++ '.' :: ("sn".toList ++ x.serviceName.val) ++
     '.' :: ("nfi".toList ++ x.nfInstance.toChars) ++

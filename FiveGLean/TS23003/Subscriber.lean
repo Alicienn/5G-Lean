@@ -383,14 +383,12 @@ abbrev RoutingIndicator := DigitString 1 4
 
 /-- Clause 2.2B: if no routing indicator is configured, the field is the single
 digit `0`. -/
-@[req "REQ-23003-2.2B-003"]
 def defaultRi : RoutingIndicator := ⟨[0], by decide⟩
 
 /-- The routing indicator sent for an optional configured value. -/
 @[req "REQ-23003-2.2B-003"]
 def riOfConfig (cfg : Option RoutingIndicator) : RoutingIndicator := cfg.getD defaultRi
 
-@[req "REQ-23003-2.2B-003"]
 theorem riOfConfig_none : riOfConfig none = defaultRi := rfl
 
 /-- Clause 2.2B: every digit of the routing indicator is meaningful, `012` is
@@ -484,7 +482,6 @@ theorem keyId_zero_iff {s : Suci} (h : s.Valid) : s.keyId.val = 0 ↔ s.scheme.v
   exact (of_decide_eq_true h3).symm
 
 /-- The null scheme: scheme identifier 0, key identifier 0. -/
-@[req "REQ-23003-2.2B-004" "REQ-23003-2.2B-005"]
 def nullScheme : Fin 16 × Fin 256 := (0, 0)
 
 /-- The null-scheme SUCI of a SUPI: the SUPI is carried in clear in the scheme

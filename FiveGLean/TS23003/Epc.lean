@@ -139,7 +139,6 @@ example : String.ofList (Ecgi.globalEnb ⟨⟨⟨3, 4, 5⟩, .two 1 2⟩, ⟨0x0
 /-- The encoding of the Access Network Identity is specified within 3GPP, while the
 definition of the identity of each non-3GPP access network is the responsibility of the
 corresponding standardisation organisation (`A` is the type of those definitions). -/
-@[req "REQ-23003-19.5-001"]
 structure AccessNetworkIdentityEncoding (A : Type) where
   /-- The 3GPP encoding as octets. -/
   encode : A → List (Fin 256)
@@ -328,11 +327,12 @@ theorem parse?_toChars (g : ImsiGroupId) :
   simp [v.isLt, hl]
 
 /-- Two IMSI-Group Identifiers with the same Group Service Identifier and with MCC/MNC values
-that point to the same PLMN have different Local Group Ids. -/
+that point to the same PLMN have different Local Group Ids. The values point to the same PLMN
+when they agree on the MCC and on the MNC padded to three digits (as in FQDNs). -/
 @[req "REQ-23003-19.9-003"]
 def LocalGroupIdsDistinct (ids : List ImsiGroupId) : Prop :=
-  ∀ a ∈ ids, ∀ b ∈ ids, a ≠ b → a.service = b.service → a.plmn = b.plmn →
-    a.localGroup ≠ b.localGroup
+  ∀ a ∈ ids, ∀ b ∈ ids, a ≠ b → a.service = b.service → a.plmn.mcc = b.plmn.mcc →
+    a.plmn.mnc.toChars3 = b.plmn.mnc.toChars3 → a.localGroup ≠ b.localGroup
 
 /-- Under that rule, distinct identifiers of the same service and PLMN are distinguished by
 the Local Group Id alone. -/
@@ -341,7 +341,7 @@ theorem localGroup_determines (ids : List ImsiGroupId) (h : LocalGroupIdsDistinc
     (hp : a.plmn = b.plmn) (hl : a.localGroup = b.localGroup) : a = b := by
   by_cases hne : a = b
   · exact hne
-  · exact absurd hl (h a ha b hb hne hs hp)
+  · exact absurd hl (h a ha b hb hne hs (by rw [hp]) (by rw [hp]))
 
 end ImsiGroupId
 
@@ -405,19 +405,18 @@ theorem predefinedNotReused_of_kinds (cn ue : List PraId) (hcn : ∀ p ∈ cn, p
   rw [h1] at h2
   cases h2
 
-/-- The UE-dedicated PRAs of every UE (the type `U` of UEs is abstract). The same PRA ID may
-be used for different UEs to identify different UE-dedicated PRAs: nothing requires the
-lists of two UEs to be disjoint. -/
-@[req "REQ-23003-19.10-002"]
-def UePraAssignment (U : Type) := U → List PraId
+/-- The UE-dedicated PRAs of every UE (the types `U` of UEs and `Area` of Presence Reporting
+Areas are abstract): the area that a PRA ID identifies is given per UE. -/
+def UePraAssignment (U Area : Type) := U → PraId → Option Area
 
-theorem uePraAssignment_overlap_allowed :
-    ∃ f : UePraAssignment Bool, f true = f false ∧ ∀ u, ∀ p ∈ f u, p.kind = .ueDedicated :=
-  ⟨fun _ => [PraId.make .ueDedicated ⟨5, by decide⟩], rfl, by
-    intro u p hp
-    simp only [List.mem_singleton] at hp
-    subst hp
-    exact PraId.kind_make _ _⟩
+/-- The same PRA ID may be used for different UEs to identify different UE-dedicated PRAs. -/
+@[req "REQ-23003-19.10-002"]
+theorem uePraAssignment_overlap_allowed {U Area : Type} [DecidableEq U] {u₁ u₂ : U}
+    {a₁ a₂ : Area} (hu : u₁ ≠ u₂) (ha : a₁ ≠ a₂) :
+    ∃ (f : UePraAssignment U Area) (p : PraId), p.kind = .ueDedicated ∧ f u₁ p = some a₁ ∧
+      f u₂ p = some a₂ ∧ f u₁ p ≠ f u₂ p := by
+  refine ⟨fun u _ => if u = u₁ then some a₁ else some a₂, PraId.make .ueDedicated ⟨5, by decide⟩,
+    PraId.kind_make _ _, by simp, by simp [Ne.symm hu], by simp [Ne.symm hu, ha]⟩
 
 /-! ## 19.11 DCN-ID -/
 
@@ -484,7 +483,6 @@ def ParamKind.pre : ParamKind → List Char
 /-- A suffix `+ue-<ue usage type>` or `+nc-<network capability>` of an `app-protocol` name;
 several values are separated by the symbol `.` (for instance `+ue-1.3.4.20` or
 `+nc-nr.smf`). At least one value, no value contains `.` or `+`. -/
-@[req "REQ-23003-19.4.3-001" "REQ-23003-19.4.3-002" "REQ-23003-19.4.3-003"]
 structure ServiceParam where
   kind : ParamKind
   values : List (List Char)
@@ -494,6 +492,7 @@ structure ServiceParam where
 namespace ServiceParam
 
 /-- The suffix body (without the `+`). -/
+@[req "REQ-23003-19.4.3-001" "REQ-23003-19.4.3-003"]
 def body (p : ServiceParam) : List Char := p.kind.pre ++ joinSep '.' p.values
 
 /-- Reads a suffix body. -/
@@ -526,7 +525,7 @@ end ServiceParam
 /-- An `app-protocol` name with suffixes: the base name followed by the `+ue-` suffix, the
 `+nc-` suffix or both, in either order (clause 19.4.3, `x-s5-gtp+nc-<cap>+ue-<type>` or
 `x-s5-gtp+ue-<type>+nc-<cap>`). -/
-@[req "REQ-23003-19.4.3-004"]
+@[req "REQ-23003-19.4.3-004" "REQ-23003-19.4.3-002"]
 def appProtocolName (base : List Char) (params : List ServiceParam) : List Char :=
   joinSep '+' (base :: params.map ServiceParam.body)
 
