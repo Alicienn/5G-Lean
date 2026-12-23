@@ -21,3 +21,13 @@ open FiveGLean.TS23502
 #guard EpsN26Idle.syncBearers (some [5]) [5, 6] == ([5], [6])
 #guard (EpsN26Idle.revoke [] [⟨5, 1, false, 1⟩, ⟨6, 9, false, 2⟩]).map (·.ebi) == some 6
 #guard !EpsWithoutN26.mayRequestHandover 2
+
+#guard (EpsGeneral.mapPolicyToEps id ⟨[(1, 9)], none⟩).rules == [(1, ⟨9, 9⟩)]
+#guard EpsGeneral.discoverPcfsAtRegistration false [(1, true)] == []
+#guard (EpsGeneral.provideTriggers ⟨true, false, true, []⟩ [1]).isNone
+#guard EpsGeneral.subscriptionRestrictions ⟨true, false⟩ == [.nrIn5gs]
+#guard (EpsGeneral.preferCombined false true true).isNone
+#guard (EpsGeneral.queryRegisteredIds true false fun _ => [1]).isNone
+#guard EpsGeneral.repeatUrspIndication true true
+#guard !EpsGeneral.releaseAfterReauthInEps (some .keep)
+#guard EpsGeneral.pdnReleaseSteps false == [.bearers]
