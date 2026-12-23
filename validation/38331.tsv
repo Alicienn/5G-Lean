@@ -3325,3 +3325,33 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-015	FiveGLean.TS38331.ConnDe
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-016	FiveGLean.TS38331.ConnDetail.releasedOnFallback	fc6c5e2ad6c50d48	5b3a07d869b4788f	7bb71c589888ffaf	(configs.filter fun c => !c.keptInIdle).flatMap releaseApp
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-041	FiveGLean.TS38331.ConnDetail.releasedOutsidePlmn	ad6103cdfe0e6caf	15fddacae0928330	6d3a25e9dc2789b7	(configs.filter fun c => c.keptInIdle && !c.plmns.contains rplmn).flatMap releaseApp
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-042	FiveGLean.TS38331.ConnDetail.releasedOutsidePlmn	229c7ef78f0d6adf	15fddacae0928330	6d3a25e9dc2789b7	(configs.filter fun c => c.keptInIdle && !c.plmns.contains rplmn).flatMap releaseApp
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-043	FiveGLean.TS38331.ConnDetail.releasedOutsidePlmn	79e9358d8a8df587	15fddacae0928330	6d3a25e9dc2789b7	(configs.filter fun c => c.keptInIdle && !c.plmns.contains rplmn).flatMap releaseApp
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-044	FiveGLean.TS38331.ConnDetail.releasedOutsidePlmn	fc6c5e2ad6c50d48	15fddacae0928330	6d3a25e9dc2789b7	(configs.filter fun c => c.keptInIdle && !c.plmns.contains rplmn).flatMap releaseApp
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-045	FiveGLean.TS38331.ConnDetail.sTmsiValue	62e8f414e6393d68	73a2d3a5fbad5e68	0d727e185462ddeb	if c.answersSetupRequest then .part2 (t / 2 ^ 39)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-046	FiveGLean.TS38331.ConnDetail.sTmsiValue	9a7fbdbe7d869d29	73a2d3a5fbad5e68	0d727e185462ddeb	else .whole t
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-049	FiveGLean.TS38331.ConnDetail.registeredAmf	f5237d228d20d245	ec4edfed36e343a2	8d87e9a2e43621ab	if a.1 != c.selectedPlmn then some a.1 else none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-050	FiveGLean.TS38331.ConnDetail.registeredAmf	26163ca13057f474	ec4edfed36e343a2	8d87e9a2e43621ab	a.2, c.guamiType
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-051	FiveGLean.TS38331.ConnDetail.registeredAmf	74178d7d7a6bff6a	ec4edfed36e343a2	8d87e9a2e43621ab	c.guamiType⟩
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-052	FiveGLean.TS38331.ConnDetail.upperLists	87e668ef14ebe940	57c9031f74c46069	a4df450fa6cff7a3	if c.sNssais.isEmpty then none else some c.sNssais
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-053	FiveGLean.TS38331.ConnDetail.upperLists	99ddbc3bb1554816	57c9031f74c46069	a4df450fa6cff7a3	c.onboarding)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-055	FiveGLean.TS38331.ConnDetail.nodeIndications	4805d8fe85b4ead4	be0705b1e1874ced	7c745b7a1ea3f38f	c.iabNode && !c.mobileIabNode
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-056	FiveGLean.TS38331.ConnDetail.nodeIndications	d1a92fa237f799fe	be0705b1e1874ced	7c745b7a1ea3f38f	c.mobileIabNode, c.ncrNode
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-057	FiveGLean.TS38331.ConnDetail.nodeIndications	17ad541de5118da7	be0705b1e1874ced	7c745b7a1ea3f38f	c.ncrNode⟩
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-058	FiveGLean.TS38331.ConnDetail.measAvailability	8e2304d403cde4f0	55918d813b97c7cf	3f0bca98cf856c33	(c.sib1IdleNr && c.idleNrResults) || (c.sib1IdleEutra && c.idleEutraResults)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-059	FiveGLean.TS38331.ConnDetail.measAvailability	dfd0b5261ed620ec	55918d813b97c7cf	3f0bca98cf856c33	c.sib1Reselection && match c.reselectionCarriers with
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-060	FiveGLean.TS38331.ConnDetail.logFlags	1aed143c6c1d044e	94dd5326bc047255	f689531018bf9fc3	| some l => ⟨true, l.bluetooth, l.wlan⟩
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-061	FiveGLean.TS38331.ConnDetail.logFlags	6f777f2f369db1d4	94dd5326bc047255	f689531018bf9fc3	l.bluetooth
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-062	FiveGLean.TS38331.ConnDetail.logFlags	82afbbade14d3ad6	94dd5326bc047255	f689531018bf9fc3	l.wlan⟩
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-063	FiveGLean.TS38331.ConnDetail.sigLogAvailability	a3d63a86d40757c8	ab688f9785a4e5f9	a0c0f170f6b77fd3	if c.t330Running then some true
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-064	FiveGLean.TS38331.ConnDetail.sigLogAvailability	a38ac4d67fc1db6c	ab688f9785a4e5f9	a0c0f170f6b77fd3	else if c.anyLoggedResults then some false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-073	FiveGLean.TS38331.ConnDetail.closingFields	de9c773fea88beea	3d3b2363dc088f70	7bbf02071bf80eb7	if c.answersResumeOrSetup && c.speedStatePars then some c.mobilityState
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.4-074	FiveGLean.TS38331.ConnDetail.closingFields	60e80a878bcdd8e2	3d3b2363dc088f70	7bbf02071bf80eb7	c.flightPath)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.7-005	FiveGLean.TS38331.ConnEstFailReport.archive	3db9af78d52a3c2a	1e664a123b801850	dc3e670cbd1fcc4b	if f.multipleReports && r.network == f.network && r.cell != f.cell && s.history.length < f.maxReports then s.history ++ [r]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.7-006	FiveGLean.TS38331.ConnEstFailReport.counter	f5fb97cb441e7584	c807493c9a6ce616	464e0a6ecf2da25b	then (if r.fails < 8 then r.fails + 1 else r.fails) else 1
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.7-013	FiveGLean.TS38331.ConnEstFailReport.counter	857da261b0afd1b4	c807493c9a6ce616	464e0a6ecf2da25b	if r.fails < 8 then r.fails + 1
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-026	FiveGLean.TS38331.McgRlf.action	5ddb949b0fd260e1	a781e5e6ab86f8c1	3caa2282123919ef	if !s.securityActivated then .idle "other"
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-028	FiveGLean.TS38331.McgRlf.action	9661ab5dbd678b1a	a781e5e6ab86f8c1	3caa2282123919ef	else if !s.bearersSetUp then .idle "RRC connection failure"
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-030	FiveGLean.TS38331.McgRlf.multipath_recovery	4a2b4a54f72cf00c	98641f24e6eed0d2	ec2a9b6a7469608f	action s = if mpRecovery s p then .mcgFailureInformation else .reestablish
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-031	FiveGLean.TS38331.McgRlf.multipath_recovery	9744e6238309a89f	98641f24e6eed0d2	ec2a9b6a7469608f	action s = if mpRecovery s p then .mcgFailureInformation else .reestablish
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-037	FiveGLean.TS38331.McgRlf.scg_recovery	4a2b4a54f72cf00c	0b72908e69ea5b55	9c42463e29143923	action s = if mcgRecovery s then .mcgFailureInformation else .reestablish
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-038	FiveGLean.TS38331.McgRlf.scg_recovery	9744e6238309a89f	0b72908e69ea5b55	9c42463e29143923	action s = if mcgRecovery s then .mcgFailureInformation else .reestablish

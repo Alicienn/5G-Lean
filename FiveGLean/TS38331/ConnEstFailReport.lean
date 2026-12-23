@@ -80,9 +80,14 @@ def fresh (s : Store) (f : Failure) : Report :=
   { network := f.network, cell := f.cell, results := f.results, fails := counter s f,
     neighbours := f.neighbours, perRa := f.perRa }
 
-@[req "REQ-38331-5.3.3.7-012"]
 def onFailure (s : Store) (f : Failure) : Store :=
   { current := some (fresh s f), history := pruneHistory f (archive s f) }
+
+/-- The report kept after a failure describes the random access of that
+failure. -/
+@[req "REQ-38331-5.3.3.7-012"]
+theorem per_ra_recorded (s : Store) (f : Failure) :
+    (onFailure s f).current.map (·.perRa) = some f.perRa := rfl
 
 theorem counter_bounded (s : Store) (f : Failure) (h : ∀ r ∈ s.current, r.fails ≤ 8) :
     counter s f ≤ 8 := by
