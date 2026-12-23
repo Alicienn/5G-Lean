@@ -71,7 +71,6 @@ structure RmPattern where
   deriving DecidableEq, Repr
 
 /-- The symbol level bitmap spans one or two slots (14 or 28 bits). -/
-@[req "REQ-38214-5.1.4.1-011"]
 def RmPattern.wellFormed (p : RmPattern) : Bool :=
   p.symBitmap.length == 14 || p.symBitmap.length == 28
 
@@ -84,6 +83,7 @@ def RmPattern.unitSlots (p : RmPattern) : Nat := p.symBitmap.length / 14
 def rmPeriodicityLengthOk (n : Nat) : Bool := [1, 2, 4, 5, 8, 10, 20, 40].contains n
 
 /-- Unit count allowed and total duration (`n` units of `unitUs` microseconds each) at most 40 ms. -/
+@[req "REQ-38214-5.1.4.1-014"]
 def rmPeriodicityDurationOk (n unitUs : Nat) : Bool :=
   rmPeriodicityLengthOk n && n * unitUs ≤ 40000
 
@@ -107,7 +107,7 @@ def RmPattern.slotInBitmap (p : RmPattern) (sfn slotsPerFrame slotInFrame : Nat)
 
 /-- A resource (RB `rb`, symbol `sym` of the slot) is reserved by the pair: a bit value equal to 1
 in both bitmaps, in a slot where the pair is present. -/
-@[req "REQ-38214-5.1.4.1-012"]
+@[req "REQ-38214-5.1.4.1-012" "REQ-38214-5.1.4.1-011"]
 def RmPattern.reserved (p : RmPattern) (sfn slotsPerFrame slotInFrame rb sym : Nat) : Bool :=
   match p.slotInBitmap sfn slotsPerFrame slotInFrame with
   | none => false
@@ -187,7 +187,6 @@ def rmAnyBlocked (g : RmGroups) (s : RmSched) (sfn spf slot rb sym : Nat) :
 
 /-- The resource is not available for the PDSCH because of the configured `RateMatchPattern`s:
 the union of the reserved resources of all the blocked patterns. -/
-@[req "REQ-38214-5.1.4.1-020"]
 def rmPatternsUnavailable (ps : List RmPattern) (g : RmGroups) (s : RmSched)
     (sfn spf slot rb sym : Nat) : Bool :=
   rmAnyBlocked g s sfn spf slot rb sym ps 0
@@ -241,12 +240,10 @@ structure RmLteCrsPattern where
   deriving DecidableEq, Repr
 
 /-- The number of CRS ports is 1, 2 or 4 and the v-shift is one of the 6 values. -/
-@[req "REQ-38214-5.1.4.2-009"]
 def RmLteCrsPattern.valid (p : RmLteCrsPattern) : Bool :=
   [1, 2, 4].contains p.nrofCrsPorts && p.vShift < 6
 
 /-- The LTE CRS rate matching applies only to a PDSCH of 15 kHz subcarrier spacing. -/
-@[req "REQ-38214-5.1.4.2-005"]
 def rmLteCrsApplies (scsKHz : Nat) : Bool := scsKHz == 15
 
 /-- The RRC lists of LTE CRS patterns of a serving cell (pattern identifiers). `legacy` is
@@ -350,7 +347,6 @@ theorem zpTriggeredSet_spec (c : Nat) (h : c ≤ 3) :
 
 /-- The triggered aperiodic ZP CSI-RS is applied to all the slots of the PDSCHs scheduled (or
 activated for SPS) by the PDCCH that contains the trigger. -/
-@[req "REQ-38214-5.1.4.2-044"]
 def zpAppliedSlots (pdschSlots : List Nat) : List Nat := pdschSlots
 
 /-- First slot from which the activation (or the cessation after a deactivation) of a
@@ -358,10 +354,13 @@ semi-persistent ZP CSI-RS applies, `n` being the slot of the PUCCH with the HARQ
 command: the first slot after `n + 3 · N_slot^{subframe,μ}` (plus `K-Mac` slots if provided).
 `nSlotSubframe` is the number of slots per subframe of the PUCCH numerology. -/
 @[req "REQ-38214-5.1.4.2-046" "REQ-38214-5.1.4.2-047"]
-def zpSpApplyFromSlot (n nSlotSubframe : Nat) (kMac : Nat := 0) : Nat :=
-  n + 3 * nSlotSubframe + kMac + 1
+def zpSpApplyFromSlot (n nSlotSubframe : Nat) (mu : Nat := 0) (muKMac : Nat := 0)
+    (kMac : Nat := 0) : Nat :=
+  n + 3 * nSlotSubframe + 2 ^ mu * kMac / 2 ^ muKMac + 1
 
-theorem zpSpApplyFromSlot_gt (n s k : Nat) : n < zpSpApplyFromSlot n s k := by
-  unfold zpSpApplyFromSlot; omega
+theorem zpSpApplyFromSlot_gt (n s m mk k : Nat) : n < zpSpApplyFromSlot n s m mk k := by
+  unfold zpSpApplyFromSlot
+  generalize 2 ^ m * k / 2 ^ mk = q
+  omega
 
 end FiveGLean.TS38214

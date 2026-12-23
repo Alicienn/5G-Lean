@@ -18,7 +18,8 @@ namespace FiveGLean.TS38214.MbsTb
 /-- With two codewords configured, `I_MCS = 26` with `rv_id = 1` disables a block; with several
 PDSCHs per DCI it takes `rv_id = 2`, for that block in all of them. -/
 @[req "REQ-38214-5.1.3.2-001" "REQ-38214-5.1.3.2-002"]
-def tbDisabled (mcs rvid : Nat) : Bool := mcs == 26 && rvid == 1
+def tbDisabled (twoCodewords : Bool) (mcs rvid : Nat) : Bool :=
+  twoCodewords && mcs == 26 && rvid == 1
 
 @[req "REQ-38214-5.1.3.2-003"]
 def tbDisabledMultiPdsch (perPdsch : List (Nat × Nat)) : Bool :=
@@ -103,5 +104,6 @@ theorem zpApplies_exclusive (source : ZpSource) :
 example : nOh ⟨none, some 6, some none, none, none⟩ .broadcast = 0 := by decide
 example : nOh ⟨none, some 6, none, none, none⟩ .broadcast = 6 := by decide
 example : tbDisabledMultiPdsch [(26, 2), (26, 1)] = false := by decide
+example : tbDisabled false 26 1 = false := by decide
 
 end FiveGLean.TS38214.MbsTb

@@ -475,7 +475,6 @@ theorem DmrsType.full_symbol (t : DmrsType) : t.maxCdmGroups * t.resPerGroup = 1
 /-- `N_DMRS^PRB`: DM-RS resource elements per PRB in the scheduled duration, including the overhead
 of the DM-RS CDM groups without data: `nSym` DM-RS symbols times the groups without data times the
 resource elements of a group. -/
-@[req "REQ-38214-5.1.3.2-008"]
 def dmrsRePerPrb (t : DmrsType) (cdmGroupsWithoutData nSym : Nat) : Nat :=
   nSym * cdmGroupsWithoutData * t.resPerGroup
 
@@ -532,7 +531,7 @@ def dlFallbackDmrs (durationSyms : Nat) (mappingTypeB : Bool) : DlFallbackDmrs :
 /-- Number of DM-RS CDM groups without data of a fallback PDSCH: all REs of the DM-RS symbols are
 unavailable (2 groups of type 1), except for a 2-symbol type B allocation where only the CDM group 0
 of the single DM-RS port 1000 is without data. -/
-@[req "REQ-38214-5.1.3.2-008" "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-006"]
+@[req "REQ-38214-5.1.6.2-004" "REQ-38214-5.1.6.2-006"]
 def dlFallbackCdmGroupsWithoutData (durationSyms : Nat) (mappingTypeB : Bool) : Nat :=
   if (dlFallbackDmrs durationSyms mappingTypeB).pdschInDmrsSymbol then 1 else 2
 

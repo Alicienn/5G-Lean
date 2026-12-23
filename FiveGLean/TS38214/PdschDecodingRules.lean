@@ -19,7 +19,6 @@ namespace FiveGLean.TS38214.PdschDecodingRules
 
 /-- With `wideband` precoding granularity the allocated PRBs (in increasing order) are
 contiguous. -/
-@[req "REQ-38214-5.1.2.3-005"]
 def widebandAllocationOk (prbs : List Nat) : Bool :=
   prbs == List.range' (prbs.headD 0) prbs.length
 
