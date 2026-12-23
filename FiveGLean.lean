@@ -286,6 +286,7 @@ import FiveGLean.TS23003.Plmn
 import FiveGLean.TS23003.Slicing
 import FiveGLean.TS23003.Subscriber
 import FiveGLean.TS23003.Wlan
+import FiveGLean.TS23040
 import FiveGLean.TS37324.Pdu
 import FiveGLean.TS37324.Config
 import FiveGLean.TS37324.Entity
