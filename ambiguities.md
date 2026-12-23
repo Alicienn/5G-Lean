@@ -7935,3 +7935,23 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-22.
+
+### AMB-2927301: Mobile-Node-Identifier has two different types
+
+- **TS / clause**: TS 29.273, tables 5.2.3.1/1 and 7.2.3.1/1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the same AVP (code 506, both rows referring to clause 5.2.3.2) has type UTF8String in the STa table and OctetString in the SWm table.
+- **Interpretation chosen**: the identifier is a NAI carried as text, as in the STa table (and, from knowledge, in IETF RFC 5779 which defines the AVP).
+- **Alternatives**: an opaque octet string on SWm.
+- **CR reference**: none
+
+### AMB-2927302: when the 3GPP AAA Server de-registers after a session termination
+
+- **TS / clause**: TS 29.273, clauses 5.1.2.4.2, 7.1.2.3.2 and 8.1.2.2.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: clause 8.1.2.2.2.1 invokes the de-registration "when the 3GPP AAA Server removes the access information for a non-3GPP user after all sessions for the user (i.e. the STa, SWm, S6b sessions) have been terminated". Clause 5.1.2.4.2 (STa) makes the server deregister itself on any termination of an active session of the user (REQ-29273-5.1.2.4.2-002), without that condition. Clause 7.1.2.3.2 (SWm) does not mention de-registration.
+- **Interpretation chosen**: the server de-registers only when the last session of the user is terminated. `Swx.inv_step` shows that this keeps the HSS and the servers consistent, and `Swx.onEveryTermination_breaks` and `Swx.never_breaks` give traces on which the two other readings do not.
+- **Alternatives**: de-register on every STa termination, never de-register on SWm.
+- **CR reference**: none
