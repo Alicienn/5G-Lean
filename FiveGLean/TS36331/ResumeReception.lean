@@ -195,12 +195,13 @@ structure TimerActions where
   deriving Repr, DecidableEq
 
 /-- T331 stops and, if it ran, so does the idle mode measurement. -/
-@[req "REQ-36331-5.3.3.4-176" "REQ-36331-5.3.3.4-177"]
+@[req "REQ-36331-5.3.3.4-176"]
 def stopIdleMeasTimer (running : List Nat) : List Nat × Bool :=
   (running.filter (· != 331), running.contains 331)
 
 /-- Stop the timers and report the follow-ups. -/
-@[req "REQ-36331-5.3.3.4-087" "REQ-36331-5.3.3.4-163" "REQ-36331-5.3.3.4-164"]
+@[req "REQ-36331-5.3.3.4-087" "REQ-36331-5.3.3.4-163" "REQ-36331-5.3.3.4-164"
+  "REQ-36331-5.3.3.4-177"]
 def stopTimers (fiveGc : Bool) (running : List Nat) : TimerActions :=
   let r := stopIdleMeasTimer (stopResumeTimers running)
   ⟨r.1.filter fun t => !([302, 309] : List Nat).contains t,
