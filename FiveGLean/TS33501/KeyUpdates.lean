@@ -263,12 +263,33 @@ theorem new_nas_keys_from_new_kamf (active : Octets × ChosenAlgs) (kamf : Octet
       keys.kNasEnc = algKey kamf .nasEnc (UInt8.ofNat a.ciphering.val) 128 := by
   refine ⟨_, nas_rekey_on_new_context active (kamf, a) h, rfl, rfl⟩
 
-/-- Re-keying of the whole hierarchy from a new K_AMF: the NAS keys come from it, and K_gNB
-from it with the uplink NAS COUNT of the NAS SMC that took the NAS keys into use. -/
+/-- The keys below a new K_AMF while the hierarchy is re-keyed one step after another. -/
+structure HierarchyRekey where
+  kamf : Octets
+  nas : Option NewNasKeys := none
+  kgnb : Option InitialContextSetupKey := none
+  deriving DecidableEq, Repr
+
+/-- The first step re-keys K_AMF. -/
+def rekeyKamf (newKamf : Octets) : HierarchyRekey := { kamf := newKamf }
+
+/-- The second step takes new NAS keys from it into use, with a NAS SMC. -/
+def rekeyNas (a : ChosenAlgs) (h : HierarchyRekey) : HierarchyRekey :=
+  { h with nas := some (targetNewNasKeys h.kamf a) }
+
+/-- The last step re-keys K_gNB, with the uplink NAS COUNT of that NAS SMC; it is not open
+before the NAS keys are in use. -/
+def rekeyAccess (smcCount : UInt32) (h : HierarchyRekey) : Option HierarchyRekey :=
+  h.nas.map fun _ => { h with kgnb := some (amfSendKgnb h.kamf smcCount) }
+
+/-- The whole hierarchy is re-keyed in the order K_AMF, NAS keys, K_gNB. -/
 @[req "REQ-33501-6.9.4.1-007"]
-def rekeyHierarchy (newKamf : Octets) (a : ChosenAlgs) (smcCount : UInt32) :
-    NewNasKeys × InitialContextSetupKey :=
-  (targetNewNasKeys newKamf a, amfSendKgnb newKamf smcCount)
+theorem hierarchy_rekey_order (newKamf : Octets) (a : ChosenAlgs) (smcCount : UInt32) :
+    rekeyAccess smcCount (rekeyKamf newKamf) = none ∧
+      rekeyAccess smcCount (rekeyNas a (rekeyKamf newKamf)) =
+        some { kamf := newKamf, nas := some (targetNewNasKeys newKamf a),
+               kgnb := some (amfSendKgnb newKamf smcCount) } :=
+  ⟨rfl, rfl⟩
 
 /-- NAS keys must change before the COUNT wraps; the AMF can authenticate, take a
 native context with low counts, or derive horizontally. -/
@@ -279,19 +300,20 @@ inductive NasRekeyAction where
   | useNativeContext
   deriving DecidableEq, Repr
 
-/-- `initialMessage` is the uplink NAS COUNT of a received initial NAS message on which the
-local policy chooses a horizontal derivation. -/
+/-- The ways to fresh NAS keys that are open to the AMF when the COUNTs are about to wrap or
+its local policy asks a refresh: a primary authentication, a horizontal derivation with the
+uplink NAS COUNT of a received initial NAS message (`initialMessage`), or a native context with
+low COUNTs when it holds one. The local policy picks one of them. -/
 @[req "REQ-33501-6.9.4.2-002" "REQ-33501-6.9.4.3-001"]
-def amfNasRekey (aboutToWrap policyRefresh nativeLowCount : Bool)
-    (initialMessage : Option UInt32) : Option NasRekeyAction :=
-  if !(aboutToWrap || policyRefresh) then none
-  else match initialMessage with
-    | some c => some (.horizontalKamf c)
-    | none => if nativeLowCount then some .useNativeContext else some .authenticate
+def amfNasRekeyOptions (aboutToWrap policyRefresh nativeLowCount : Bool)
+    (initialMessage : Option UInt32) : List NasRekeyAction :=
+  if !(aboutToWrap || policyRefresh) then []
+  else .authenticate :: (initialMessage.map .horizontalKamf).toList ++
+    (if nativeLowCount then [.useNativeContext] else [])
 
 theorem rekey_before_wrap (p n : Bool) (m : Option UInt32) :
-    (amfNasRekey true p n m).isSome = true := by
-  cases m <;> cases n <;> simp [amfNasRekey]
+    NasRekeyAction.authenticate ∈ amfNasRekeyOptions true p n m := by
+  simp [amfNasRekeyOptions]
 
 /-- After a horizontal refresh both sides derive K_AMF' with the uplink NAS COUNT of the
 initial NAS message and new NAS keys for the algorithms in use with zero COUNTs, and with AS
@@ -307,9 +329,16 @@ def refreshKamf (kamf : Octets) (ulCount : UInt32) (a : ChosenAlgs) (asActive : 
 /-- On a key change on the fly the UE derives a temporary K_gNB from K_AMF and the uplink
 NAS COUNT of the last Security Mode Complete, then K_NG-RAN* from it; the gNB uses the same
 K_gNB received from the AMF. -/
-@[req "REQ-33501-6.9.4.4-010" "REQ-33501-6.9.4.4-011" "REQ-33501-6.9.4.4-012"]
+@[req "REQ-33501-6.9.4.4-010" "REQ-33501-6.9.4.4-011"]
 def onTheFlyKey (kamf : Octets) (smcCount : UInt32) (t : TargetCell) : Octets :=
   kngStar (kgnb kamf smcCount .threeGpp) t
+
+/-- The K_gNB that the gNB received from the AMF is the basis of its K_NG-RAN* derivations,
+and it gives the key that the UE derives from its temporary K_gNB. -/
+@[req "REQ-33501-6.9.4.4-012"]
+theorem gnb_basis_is_received_kgnb (kamf : Octets) (smcCount : UInt32) (t : TargetCell) :
+    kngStar (amfSendKgnb kamf smcCount).kgnb t = onTheFlyKey kamf smcCount t :=
+  rfl
 
 /-- A new K_gNB from the current K_AMF needs a fresh uplink NAS COUNT, from a NAS SMC run
 first (`freshSmcCount`). -/
@@ -321,9 +350,10 @@ def amfKgnbFromCurrentKamf (kamf : Octets) (freshSmcCount : Option UInt32) :
 /-- The temporary K_gNB of the UE after a handover with a NASC is processed as in a key
 change on the fly. -/
 @[req "REQ-33501-6.9.2.3.4-015"]
-theorem temporary_kgnb_processed (s old : UeNas) (c : UInt32) (t : TargetCell) :
-    (ueTemporaryKgnb (some s) old true true c).2.map (kngStar · t) =
-      some (onTheFlyKey s.kamf reservedCount t) :=
+theorem temporary_kgnb_processed (s old : UeNas) (kamfChangeFlag : Bool) (c : UInt32)
+    (t : TargetCell) :
+    (ueTemporaryKgnb (some s) old true kamfChangeFlag c).2.map (kngStar · t) =
+      some (onTheFlyKey s.kamf (if kamfChangeFlag then reservedCount else c) t) :=
   rfl
 
 /-- The command of the intra-cell handover that changes the current K_gNB. -/

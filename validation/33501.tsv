@@ -961,3 +961,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-002	FiveGLean.TS33501.amfAsR
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-003	FiveGLean.TS33501.amfAsRekey	947c326e25399282	e74bb8d58be961d0	f4aab4c82824d4c7	if newKamf = activeKamf then none
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-005	FiveGLean.TS33501.nas_rekey_on_new_context	7405b59714c0eee8	c92e5d06c3b388be	a4a367c358ee158f	amfNasKeyChange active new = some (targetNewNasKeys new.1 new.2)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-006	FiveGLean.TS33501.nas_rekey_on_new_context	6b5957fcf22cdbc2	c92e5d06c3b388be	a4a367c358ee158f	amfNasKeyChange active new = some (targetNewNasKeys new.1 new.2)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-024	FiveGLean.TS33501.ue_rekey_resets	dba1dd970b143617	5b95a8fc4a56fbd3	cb7a51a8504af70f	(ueOnSmcWithChange kamf ksi u a).as.ncc = 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.2-001	FiveGLean.TS33501.new_nas_keys_from_new_kamf	7ae34f475348d0d6	8400668990fdcbfe	6f73ebdcab063087	keys.kNasInt = algKey kamf .nasInt (UInt8.ofNat a.integrity.val) 128
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.4.1-007	FiveGLean.TS33501.rekeyHierarchy	11dc9a49d18d5575	d436f037e18ba224	bb13d0d90600e087	a pair has no order, nothing states that the NAS keys come before K_gNB
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.4.2-002	FiveGLean.TS33501.amfNasRekey	61a5d7ee5c2c22a2	037d8e9d40f65ffd	4466cff1cae21647	horizontal derivation is forced whenever an initial message is there, so the two ways of the sentence are not open
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-6.9.4.3-001	FiveGLean.TS33501.amfNasRekey	7bb91a84c7905a56	037d8e9d40f65ffd	4466cff1cae21647	the sentence leaves authentication or horizontal derivation to the AMF, the function forces the horizontal one
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-010	FiveGLean.TS33501.onTheFlyKey	7269193d08007097	6c87d64aefa954c7	939be4ad3ac6e123	kgnb kamf smcCount .threeGpp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-011	FiveGLean.TS33501.onTheFlyKey	34644b94430f9de8	6c87d64aefa954c7	939be4ad3ac6e123	kngStar (kgnb kamf smcCount .threeGpp) t
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.4.4-012	FiveGLean.TS33501.onTheFlyKey	a00c7c6f08d6591a	6c87d64aefa954c7	939be4ad3ac6e123	only the UE computation is stated, nothing about the key that the gNB received
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-005	FiveGLean.TS33501.amfKgnbFromCurrentKamf	e0785264d87512da	d2fbd03b87d23fdf	3e574b86b1924223	freshSmcCount.map (amfSendKgnb kamf)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-006	FiveGLean.TS33501.amfKgnbFromCurrentKamf	efa49c8afdfee468	d2fbd03b87d23fdf	3e574b86b1924223	freshSmcCount.map (amfSendKgnb kamf)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.4-015	FiveGLean.TS33501.temporary_kgnb_processed	8b986346c2c4c199	ac378b3096749f04	6f588d2aa73ba78f	states only the branch with the K_AMF change flag
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-007	FiveGLean.TS33501.onTheFlyHandover	5c0e96d0d5a36978	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-009	FiveGLean.TS33501.onTheFlyHandover	4a7731277676d9af	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.5-001	FiveGLean.TS33501.onTheFlyHandover	4a7731277676d9af	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-008	FiveGLean.TS33501.on_the_fly_is_normal_derivation	9dd50a95f82d6d9a	d1aa2cb759faad78	562562ddde074517	(sourceDerive (initialChain kgnbTemp) none current).key
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-013	FiveGLean.TS33501.rekey_after_failure_needs_smc	5ad91cd5788f65dd	9d013fc9b01842b4	d5c3d24adda59c6f	amfMayStartAsRekey (afterAsRekey false) = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-015	FiveGLean.TS33501.old_nh_deleted	e546e6ca5855afe3	96f3555fc2f0c2f0	f3406206526b33f3	afterContextModification kamfCurrent newKgnb old'
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-016	FiveGLean.TS33501.fresh_nh_from_current_kamf	5c3701c6dca7c4e6	b98654c91574392f	7a5c9af8ca2debd7	nextHop kamfCurrent newKgnb
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-003	FiveGLean.TS33501.mayStart	a9d42543be2276b9	3a48938664f7b246	1c8fe6553193390f	| .n2NewKeyProcedure => !o.nasSmc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-004	FiveGLean.TS33501.mayStart	9a951d1ce7d83b0f	3a48938664f7b246	1c8fe6553193390f	| .nasSecurityModeCommand => !o.n2NewKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-005	FiveGLean.TS33501.mayStart	7fd9b3ac7a8742c7	3a48938664f7b246	1c8fe6553193390f	| .interAmfHandover kamfChange => !o.nasSmc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-006	FiveGLean.TS33501.mayStart	c43e80718e1d72d0	3a48938664f7b246	1c8fe6553193390f	(kamfChange || !o.n2NewKey)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-007	FiveGLean.TS33501.no_downlink_during_handover	b53a86c724df5776	2bd28c08fec37464	e54546744db524b7	mayStart o .downlinkNas = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.2-004	FiveGLean.TS33501.no_transfer_during_smc	ece01d57b1d0aa9e	77b227982f96a447	0f3361919cc51cd3	mayStart o .contextTransfer = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.2-002	FiveGLean.TS33501.mayStartOnSecondConnection	0bb015605cfdfbd1	a33e28cc5fae47d0	df442116214ce707	!first.authentication && !first.nasSmc
