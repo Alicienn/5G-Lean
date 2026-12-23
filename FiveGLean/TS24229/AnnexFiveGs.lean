@@ -415,19 +415,67 @@ def fiveGsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
   "REQ-24229-U.3.1.4-007" "REQ-24229-U.3.1.4-008"]
 theorem fiveGs_progress_183 (r : Bool) : (fiveGsProgressWithoutResources r).1 = 183 := rfl
 
-@[req "REQ-24229-U.3.1.5-001" "REQ-24229-U.3.1.5-002"
-  "REQ-24229-U.3.1.5-003" "REQ-24229-U.3.1.5-004"]
-def fiveGsMaySendRequest (dataOff enforcing emergency exempt : Bool) : Bool :=
-  maySendRequest dataOff enforcing emergency exempt
+@[req "REQ-24229-U.3.1.5-001" "REQ-24229-U.3.1.5-002"]
+theorem fiveGs_dataOff_only_allowed (enforcing emergency : Bool) (ex : List String) (s : String)
+    (h : maySendRequest true enforcing emergency ex s = true) :
+    enforcing = true ∨ emergency = true ∨ s ∈ ex :=
+  dataOff_only_allowed enforcing emergency ex s h
+
+@[req "REQ-24229-U.3.1.5-008"]
+theorem fiveGs_dataOff_emergency_allowed (d e : Bool) (ex : List String) (s : String) :
+    maySendRequest d e true ex s = true :=
+  dataOff_emergency_allowed d e ex s
+
+@[req "REQ-24229-U.3.1.5-009"]
+theorem fiveGs_mo_exempt_applies (c : ExemptConfig) (l : List String) (h : c.moExempt = some l)
+    (hf : c.fileExempt = none) :
+    exemptServices c .home = l ∧ (c.moRoaming = none → l <+: exemptServices c .visited) :=
+  mo_exempt_applies c l h hf
+
+@[req "REQ-24229-U.3.1.5-010"]
+theorem fiveGs_mo_roaming_applies (c : ExemptConfig) (l : List String) (h : c.moRoaming = some l)
+    (hf : c.fileRoaming = none) : l <:+ exemptServices c .visited :=
+  mo_roaming_applies c l h hf
+
+@[req "REQ-24229-U.3.1.5-011"]
+theorem fiveGs_file_exempt_applies (c : ExemptConfig) (l : List String)
+    (h : c.fileExempt = some l) :
+    exemptServices c .home = l ∧
+      (c.fileRoaming = none → l <+: exemptServices c .visited) :=
+  file_exempt_applies c l h
+
+@[req "REQ-24229-U.3.1.5-012"]
+theorem fiveGs_file_roaming_applies (c : ExemptConfig) (l : List String)
+    (h : c.fileRoaming = some l) : l <:+ exemptServices c .visited :=
+  file_roaming_applies c l h
+
+@[req "REQ-24229-U.3.1.5-003" "REQ-24229-U.3.1.5-006"]
+theorem fiveGs_file_exempt_precedence (c : ExemptConfig) (l m : List String)
+    (h : c.fileExempt = some l) (loc : DataOffLocation) :
+    exemptServices { c with moExempt := some m } loc = exemptServices c loc :=
+  file_exempt_precedence c l m h loc
+
+@[req "REQ-24229-U.3.1.5-004" "REQ-24229-U.3.1.5-007"]
+theorem fiveGs_file_roaming_precedence (c : ExemptConfig) (l m : List String)
+    (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
+    exemptServices { c with moRoaming := some m } loc = exemptServices c loc :=
+  file_roaming_precedence c l m h hf loc
 
 @[req "REQ-24229-U.3.1.5-005"]
 def fiveGsReleasedOnDataOff (allowed : Nat → Bool) (dialogs : List Nat) : List Nat :=
   releasedOnDataOff allowed dialogs
 
-@[req "REQ-24229-U.3.1.5-006" "REQ-24229-U.3.1.5-007"]
-def fiveGsExemptList (visited : Bool)
-    (fileHome fileRoaming moHome moRoaming : Option (List String)) : List String :=
-  exemptList visited fileHome fileRoaming moHome moRoaming
+@[req "REQ-24229-U.3.1.5-013"]
+theorem fiveGs_snpn_exempt (c : ExemptConfig) (l : List String) (h : c.snpnExempt = some l) :
+    exemptServices c .subscribedSnpn = l ∧
+      (c.snpnNonSubscribedExempt = none → exemptServices c .nonSubscribedSnpn = l) := by
+  refine ⟨by simp [exemptServices, h], fun hn => ?_⟩
+  simp [exemptServices, h, hn]
+
+@[req "REQ-24229-U.3.1.5-014"]
+theorem fiveGs_snpn_non_subscribed_exempt (c : ExemptConfig) (l : List String)
+    (h : c.snpnNonSubscribedExempt = some l) : exemptServices c .nonSubscribedSnpn = l := by
+  simp [exemptServices, h]
 
 /-- A failed redirection from NG-RAN to E-UTRAN cancels the INVITE request with a Reason. -/
 @[req "REQ-24229-U.3.1.7-001"]

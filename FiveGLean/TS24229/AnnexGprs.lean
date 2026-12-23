@@ -441,20 +441,94 @@ def progressWithoutResources (reliableSupported : Bool) : Nat × Bool := (183, r
   "REQ-24229-B.3.1.4-007" "REQ-24229-B.3.1.4-008"]
 theorem progress_is_183 (r : Bool) : (progressWithoutResources r).1 = 183 := rfl
 
-/-- With data off active an initial request is sent only for an enforcing IMS service, an
-emergency service or a configured exempt service. -/
-@[req "REQ-24229-B.3.1.5-001" "REQ-24229-B.3.1.5-002"
-  "REQ-24229-B.3.1.5-003" "REQ-24229-B.3.1.5-004"]
-def maySendRequest (dataOff enforcing emergency exempt : Bool) : Bool :=
-  !dataOff || enforcing || emergency || exempt
+/-! ### 3GPP PS data off (annex B.3.1.5, shared with annexes L and U) -/
 
-/-- The exempt list of the home or visited network, the EF file of the USIM winning over the
-management object. -/
-@[req "REQ-24229-B.3.1.5-006" "REQ-24229-B.3.1.5-007"]
-def exemptList (visited : Bool) (fileHome fileRoaming moHome moRoaming : Option (List String)) :
-    List String :=
-  let home := (fileHome.or moHome).getD []
-  if visited then (fileRoaming.or moRoaming).getD home else home
+/-- The exempt service lists a UE may be configured with: the management object nodes of
+TS 24.167 and the nodes of the USIM file of TS 31.102. -/
+structure ExemptConfig where
+  moExempt : Option (List String) := none
+  moRoaming : Option (List String) := none
+  fileExempt : Option (List String) := none
+  fileRoaming : Option (List String) := none
+  snpnExempt : Option (List String) := none
+  snpnNonSubscribedExempt : Option (List String) := none
+  deriving DecidableEq, Repr
+
+/-- Where the UE is registered. -/
+inductive DataOffLocation where
+  /-- HPLMN or EHPLMN. -/
+  | home
+  | visited
+  | subscribedSnpn
+  | nonSubscribedSnpn
+  deriving DecidableEq, Repr
+
+/-- The services exempt at a location. A node of the USIM file takes precedence over the node
+of the same name in the management object; the non-roaming node also serves a visited network
+for which no roaming node of the same source is configured. -/
+def exemptServices (c : ExemptConfig) : DataOffLocation → List String
+  | .home => (c.fileExempt.or c.moExempt).getD []
+  | .visited =>
+    (match c.fileExempt with
+      | some l => if c.fileRoaming.isNone then l else []
+      | none => if c.moRoaming.isNone then c.moExempt.getD [] else []) ++
+    (c.fileRoaming.or c.moRoaming).getD []
+  | .subscribedSnpn => c.snpnExempt.getD []
+  | .nonSubscribedSnpn => (c.snpnNonSubscribedExempt.or c.snpnExempt).getD []
+
+/-- Whether an initial request of a service may be sent. -/
+def maySendRequest (dataOff enforcing emergency : Bool) (exempt : List String)
+    (service : String) : Bool :=
+  !dataOff || enforcing || emergency || exempt.contains service
+
+@[req "REQ-24229-B.3.1.5-001" "REQ-24229-B.3.1.5-002"]
+theorem dataOff_only_allowed (enforcing emergency : Bool) (ex : List String) (s : String)
+    (h : maySendRequest true enforcing emergency ex s = true) :
+    enforcing = true ∨ emergency = true ∨ s ∈ ex := by
+  simpa [maySendRequest, or_assoc] using h
+
+@[req "REQ-24229-B.3.1.5-008"]
+theorem dataOff_emergency_allowed (d e : Bool) (ex : List String) (s : String) :
+    maySendRequest d e true ex s = true := by
+  simp [maySendRequest]
+
+@[req "REQ-24229-B.3.1.5-009"]
+theorem mo_exempt_applies (c : ExemptConfig) (l : List String) (h : c.moExempt = some l)
+    (hf : c.fileExempt = none) :
+    exemptServices c .home = l ∧ (c.moRoaming = none → l <+: exemptServices c .visited) := by
+  refine ⟨by simp [exemptServices, h, hf], fun hr => ?_⟩
+  simp [exemptServices, h, hf, hr]
+
+@[req "REQ-24229-B.3.1.5-010"]
+theorem mo_roaming_applies (c : ExemptConfig) (l : List String) (h : c.moRoaming = some l)
+    (hf : c.fileRoaming = none) : l <:+ exemptServices c .visited := by
+  simp [exemptServices, h, hf]
+
+@[req "REQ-24229-B.3.1.5-011"]
+theorem file_exempt_applies (c : ExemptConfig) (l : List String) (h : c.fileExempt = some l) :
+    exemptServices c .home = l ∧
+      (c.fileRoaming = none → l <+: exemptServices c .visited) := by
+  refine ⟨by simp [exemptServices, h], fun hr => ?_⟩
+  simp [exemptServices, h, hr]
+
+@[req "REQ-24229-B.3.1.5-012"]
+theorem file_roaming_applies (c : ExemptConfig) (l : List String)
+    (h : c.fileRoaming = some l) : l <:+ exemptServices c .visited := by
+  simp [exemptServices, h]
+
+/-- With both sources configured the management object node does not matter. -/
+@[req "REQ-24229-B.3.1.5-003" "REQ-24229-B.3.1.5-006"]
+theorem file_exempt_precedence (c : ExemptConfig) (l m : List String)
+    (h : c.fileExempt = some l) (loc : DataOffLocation) :
+    exemptServices { c with moExempt := some m } loc = exemptServices c loc := by
+  cases loc <;> simp [exemptServices, h]
+
+@[req "REQ-24229-B.3.1.5-004" "REQ-24229-B.3.1.5-007"]
+theorem file_roaming_precedence (c : ExemptConfig) (l m : List String)
+    (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
+    exemptServices { c with moRoaming := some m } loc = exemptServices c loc := by
+  obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp hf
+  cases loc <;> simp [exemptServices, h, he]
 
 /-- Going active releases the dialogs that are not allowed. -/
 @[req "REQ-24229-B.3.1.5-005"]
