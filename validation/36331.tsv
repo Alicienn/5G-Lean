@@ -4431,3 +4431,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-032	FiveGLean.TS36331.Fields.Sys
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-036	FiveGLean.TS36331.Fields.SystemInfo.relayDiscoveryResource	219df817353cc7cf	ed2dc2667bc6d808	e8934655b2e33b5b	if poolBroadcast then .broadcastPool else .dedicatedRequest
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-046	FiveGLean.TS36331.Fields.SystemInfo.thresSlTxPrioritization	b259800154dca998	290bcab2e690af88	9719bdd1b111e487	dedicated <|> sib21 <|> preconfigured
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.8-033	FiveGLean.TS36331.Fields.SystemInfo.thresSlTxPrioritization	4e28e9fcc743285e	290bcab2e690af88	9719bdd1b111e487	dedicated <|> sib21 <|> preconfigured
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-040	FiveGLean.TS36331.Fields.SystemInfo.inScMcchWindow	416e31af7a58619b	a1e40bc5e8991419	7a135115efee5e43	first ≤ subframe && subframe < first + duration
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-041	FiveGLean.TS36331.Fields.SystemInfo.inScMcchWindow	8a85e562ad75b926	a1e40bc5e8991419	7a135115efee5e43	first ≤ subframe && subframe < first + duration
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-047	FiveGLean.TS36331.Fields.SystemInfo.mayUseTimingOf	dde234b57710af34	ecea3e2657b92eac	dd49f11042326fa3	deriveFromCell && detected.frequency == target.frequency
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.3.1-048	FiveGLean.TS36331.Fields.SystemInfo.usesHighSpeedRequirements	4f15092e98877309	39ffac2b535980a6	6d27af91217f0fa3	only returns whether the field is present; the enhanced requirements up to 500 km/h are not carried
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-050	FiveGLean.TS36331.Fields.SystemInfo.selectBand	c3d6df96360fc359	1463c225916dc46c	cf4bdd0a4311a9ab	listed.find? supported
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.3.1-051	FiveGLean.TS36331.Fields.SystemInfo.selectBand	f00ace526cd4b68e	1463c225916dc46c	cf4bdd0a4311a9ab	that the aerial UE selects from multiBandInfoListAerial instead of multiBandInfoList is not expressed
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-052	FiveGLean.TS36331.Fields.SystemInfo.selectBand	4556ece12dd3b205	1463c225916dc46c	cf4bdd0a4311a9ab	listed.find? supported
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-054	FiveGLean.TS36331.Fields.SystemInfo.nrBandListValid	4955042a16fb4bd8	8c1d58c6b79357c3	b297cfc9304f29c7	(bits.drop bands).all (!·)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-057	FiveGLean.TS36331.Fields.SystemInfo.sibSegmentFits	43e5d82f915b7cbb	0d4a3cf25592226b	295a01650198c09b	sibBits ≤ 2216
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-002	FiveGLean.TS36331.FullConfig.keptConnection	abe0128ab2365a2c	ad5cc3da9e8e8c44	ff9e800efa14a30f	| .mcgCRnti | .mcgSecurity | .bearerConfigs => true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-003	FiveGLean.TS36331.FullConfig.keptConnection	1612bac8899fe3cd	ad5cc3da9e8e8c44	ff9e800efa14a30f	| .mcgCRnti | .mcgSecurity | .bearerConfigs => true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-004	FiveGLean.TS36331.FullConfig.keptConnection	097ed162327ece9e	ad5cc3da9e8e8c44	ff9e800efa14a30f	| .mcgCRnti | .mcgSecurity | .bearerConfigs => true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-005	FiveGLean.TS36331.FullConfig.keptExtraEpc	474e77405642b25b	36950da80f503075	215a5456ef1d325b	| .loggedMeasConfig | .serviceType => true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-006	FiveGLean.TS36331.FullConfig.keptExtraEpc	55f97895f4f20be9	36950da80f503075	215a5456ef1d325b	| .loggedMeasConfig | .serviceType => true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-007	FiveGLean.TS36331.FullConfig.release5gc	abe0128ab2365a2c	351c5b1223fd6240	ce012b90a681c9cb	configured.filter kept5gc.contains
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-008	FiveGLean.TS36331.FullConfig.release5gc	1612bac8899fe3cd	351c5b1223fd6240	ce012b90a681c9cb	configured.filter kept5gc.contains
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-009	FiveGLean.TS36331.FullConfig.release5gc	326a1f3c4e636ffa	351c5b1223fd6240	ce012b90a681c9cb	configured.filter kept5gc.contains
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-010	FiveGLean.TS36331.FullConfig.release5gc	474e77405642b25b	351c5b1223fd6240	ce012b90a681c9cb	configured.filter kept5gc.contains
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-017	FiveGLean.TS36331.FullConfig.commonRadio	a0a244886a5dab36	1a63aedd74944287	5e5986dc0cf56423	if mobility then .released else .kept
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-5.3.5.8-018	FiveGLean.TS36331.FullConfig.timers	ceb249280bceceaa	83b6582214c3b79e	83f66bf306d5dc33	which timers and constants take the default values (T310, T311, N310, N311 and not T301) is left out
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-5.3.5.8-019	FiveGLean.TS36331.FullConfig.timers	ff90ab20511f10c2	83b6582214c3b79e	83f66bf306d5dc33	which timers and constants come from SIB2 (T301, T310, T311, N310, N311) is left out
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-036	FiveGLean.TS36331.FullConfig.bearers	459e6ea08252612e	9c5279f16f65f500	2221da37b1d5fc87	drbRelease := if on5gc then [] else gone
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-042	FiveGLean.TS36331.FullConfig.bearers	99da4f271c892f18	9c5279f16f65f500	2221da37b1d5fc87	indicateAfterHandover := on5gc && !nbIot && handover
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-043	FiveGLean.TS36331.FullConfig.bearers	554b76d6719451da	9c5279f16f65f500	2221da37b1d5fc87	indicateAfterHandover := on5gc && !nbIot && handover
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.5.8-048	FiveGLean.TS36331.FullConfig.bearers	b968a20d5c194f89	9c5279f16f65f500	2221da37b1d5fc87	indicate := if on5gc then gone else []
