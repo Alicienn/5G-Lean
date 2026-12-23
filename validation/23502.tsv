@@ -2948,3 +2948,31 @@ link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.28.2.1-005	FiveGLean.TS23502.Conte
 link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.28.2.1-003	FiveGLean.TS23502.ContextTransfer.activateInArea	b156c7502a9a4ae2	48dc494a5afd6bfd	17b8efc860705613	p.enabled && (p.coverage.isEmpty || p.coverage.contains tai)
 link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.28.2.1-004	FiveGLean.TS23502.ContextTransfer.activateInArea	598e4e208e669c75	48dc494a5afd6bfd	17b8efc860705613	an activation check does not send the UE reconnection indication
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.29.2-001	FiveGLean.TS23502.ContextTransfer.reportNow	ca35a706320e52ab	6225e8be3578cd62	b4650bc7bf2326cb	the may is forced; no usage reporting rule or immediate reporting request
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.2-001	FiveGLean.TS23502.Nsac.ucuTiming	f7c5964f98042149	6b9c91a0e93b16cf	c47750a2152a5c0f	timing function only; that the procedure is triggered at UE Configuration Update is not stated
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.2-002	FiveGLean.TS23502.Nsac.ucuTiming	b291d1b26cb7c7c1	6b9c91a0e93b16cf	c47750a2152a5c0f	| true, .increase => .beforeUcu
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.2-003	FiveGLean.TS23502.Nsac.ucuTiming	5345b512c9c77bd3	6b9c91a0e93b16cf	c47750a2152a5c0f	| true, .decrease => .afterUcu
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.2-004	FiveGLean.TS23502.Nsac.ucuTiming	2e43862c9b663b5a	6b9c91a0e93b16cf	c47750a2152a5c0f	| false, _ => .afterUcu
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.2-005	FiveGLean.TS23502.Nsac.addEntry	39c1705f40cbd94d	549a2c7486172e53	f9638266f0c50bd7	e :: table
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.2-006	FiveGLean.TS23502.Nsac.amfRequest	551efa936184e14d	f438f9ad5a3391e2	72ec37160e02a55b	registeredElsewhere && provide
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.2-007	FiveGLean.TS23502.Nsac.forwardRequest	f919875ce629be46	35922daf63dad109	6afbf335d5c44247	the may include is forced whenever the two conditions hold
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.2-008	FiveGLean.TS23502.Nsac.response	0f452c167d7152ce	e4b7d984ac2d7897	c6ae0897ed8b466b	if incl then some
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.3-001	FiveGLean.TS23502.Nsac.eacStep	94afd469375bf31b	04eef94c5fb3b673	ed55deff1e78fb0f	if !st.active && activateAbove < count then
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.2.11.4-001	FiveGLean.TS23502.Nsac.sessionFlag	afb2aaddeb29d252	9c40307ef33c5d60	5fbe5e08a54a5e1b	lead-in of the list of update flag values
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.4-002	FiveGLean.TS23502.Nsac.sessionFlag	74105bd58601f21b	9c40307ef33c5d60	5fbe5e08a54a5e1b	| .establishmentStart | .maLegAdded => .increase
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.4-003	FiveGLean.TS23502.Nsac.sessionFlag	050dc586a87396ff	9c40307ef33c5d60	5fbe5e08a54a5e1b	| .releaseEnd | .maLegReleased | .establishmentFailed => .decrease
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.4-005	FiveGLean.TS23502.Nsac.sessionFlag	45000e93cfc021a2	9c40307ef33c5d60	5fbe5e08a54a5e1b	| .interAccessMobility => .update
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.4-004	FiveGLean.TS23502.Nsac.afterFailedEstablishment	6d91bdd5b8cc004a	bcd9036620585aef	0bb6c3f56924c553	applyFlag (applyFlag count (sessionFlag .establishmentStart))
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.4-006	FiveGLean.TS23502.Nsac.maResult	a67ef09ef14d1fc4	2b4d4d5274c647d0	9a89641b9d0ace1b	the result is always provided: the may is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.1-001	FiveGLean.TS23502.Nsac.nsacfActsAsCtf	2f07f1e6dcda55a8	0509dc9100c7f0e6	a9008a7074ce8587	returns its argument; no CTF role towards the CHF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.5.1-001	FiveGLean.TS23502.Nsac.quotaUpdate	5531487219102ac2	deba10a131eb8bfc	73ac64e9e3655dc7	returns the quota it was given; no QuotaUpdate Request to the HPLMN
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.5.2.2-001	FiveGLean.TS23502.Nsac.updateMaxUes	7a8d103716f92aaf	d67d08359b52e854	8e39fddf7bf9f833	sets a field; the HPLMN NSACF triggering a LocalNumberUpdate Request is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.5.2.2-003	FiveGLean.TS23502.Nsac.updateMaxLbo	08588041ace5c8f1	b0c23b3de7836a7e	c1e9931e7b1707ab	sets a field; the HPLMN NSACF triggering a LocalNumberUpdate Request is not stated
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.5.2.2-002	FiveGLean.TS23502.Nsac.distributeUes	f934e1acf9e8089d	ad1e7a161b07b615	7478eaa279cf0407	shares q.maxUes nsacfs
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.5.2.2-004	FiveGLean.TS23502.Nsac.distributeLbo	7572b5cc745325ed	fafa85d92374fd51	9c03346668a3ceab	shares q.maxLboSessions nsacfs
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.6-001	FiveGLean.TS23502.Nsac.updateLocalMaxima	35a06da381579364	96692ea91ef3467f	66373317a8fbb78f	nodes.map fun n => { n with maximum := policy n }
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.11.6-002	FiveGLean.TS23502.Nsac.updateLocalMaxima	726d7a42ceeb6a18	96692ea91ef3467f	66373317a8fbb78f	nodes.map fun n => { n with maximum := policy n }
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.6-003	FiveGLean.TS23502.Nsac.updateLocalMaxima	0aac2ec4e104f064	96692ea91ef3467f	66373317a8fbb78f	no LocalNumberUpdate Request invocation
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.2.11.6-004	FiveGLean.TS23502.Nsac.updateLocalMaxima	58a92a17c2dc7046	96692ea91ef3467f	66373317a8fbb78f	no message carrying the new configured values
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.16.4-004	FiveGLean.TS23502.PolicyAssociation.establishSm	edf2f914072eb03d	3b04c6ec3120e878	2dd19a48ec71dfc3	if p.registersBsf then [.bsfRegister] else []
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.2.2.2-010	FiveGLean.TS23502.selectSnpnInitialUeId	cf1afcfcdf9a6424	17679d2b45c66f02	7d5c2e35d2d9c707	| none => .suci (ids.suci.getD 0)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.2.2.2.2-092	FiveGLean.TS23502.udmRegisterAmf	4ee7fd674deed419	eb6f57dfbdafbdb7	144413fe8c050cd3	udrStoredAmf := if storeInUdr then some amfId
