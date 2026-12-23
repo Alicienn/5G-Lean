@@ -249,7 +249,6 @@ def ueLevelMeasurementsConfiguration : Row :=
   { ieType := 353, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
 /-- Alternative SMF IP Address IE. -/
-@[req "REQ-29244-7.5.4.1-107"]
 def alternativeSMFIPAddress : Row :=
   { ieType := 178, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
@@ -631,13 +630,17 @@ namespace updateForwardingParametersInUpdateFARIE
 def destinationInterface : Row :=
   { ieType := 42, presence := .conditional, appl := ⟨true, true, true, true, false⟩ }
 
-@[req "REQ-29244-7.5.4.3-013" "REQ-29244-7.5.4.3-015"]
+@[req "REQ-29244-7.5.4.3-013"]
 def destinationInterface_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
   onlyIfChanged old new
 
 /-- Network instance IE. -/
 def networkInstance : Row :=
   { ieType := 22, presence := .conditional, appl := ⟨true, true, true, true, false⟩ }
+
+@[req "REQ-29244-7.5.4.3-015"]
+def networkInstance_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
+  onlyIfChanged old new
 
 /-- Redirect Information IE. -/
 def redirectInformation : Row :=
@@ -647,7 +650,7 @@ def redirectInformation : Row :=
 def outerHeaderCreation : Row :=
   { ieType := 84, presence := .conditional, appl := ⟨true, true, false, true, false⟩ }
 
-@[req "REQ-29244-7.5.4.3-017" "REQ-29244-7.5.4.3-018" "REQ-29244-7.5.4.3-019"]
+@[req "REQ-29244-7.5.4.3-017"]
 def outerHeaderCreation_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
   onlyIfChanged old new
 
@@ -655,9 +658,17 @@ def outerHeaderCreation_update {α : Type} [DecidableEq α] (old new : α) : Opt
 def transportLevelMarking : Row :=
   { ieType := 30, presence := .conditional, appl := ⟨true, true, false, true, false⟩ }
 
+@[req "REQ-29244-7.5.4.3-018"]
+def transportLevelMarking_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
+  onlyIfChanged old new
+
 /-- Extended Transport Level Marking IE. -/
 def extendedTransportLevelMarking : Row :=
   { ieType := 383, presence := .conditional, appl := ⟨false, false, false, true, false⟩ }
+
+@[req "REQ-29244-7.5.4.3-019"]
+def extendedTransportLevelMarking_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
+  onlyIfChanged old new
 
 @[req "REQ-29244-7.5.4.3-020"]
 def extendedTransportLevelMarking_provisioned {α : Type} (old : List α) (new : Option (List α)) : List α :=
@@ -671,7 +682,7 @@ def transportLevelMarkingIndications : Row :=
 def forwardingPolicy : Row :=
   { ieType := 41, presence := .conditional, appl := ⟨false, true, true, true, false⟩ }
 
-@[req "REQ-29244-7.5.4.3-023" "REQ-29244-7.5.4.3-024"]
+@[req "REQ-29244-7.5.4.3-023"]
 def forwardingPolicy_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
   onlyIfChanged old new
 
@@ -679,7 +690,7 @@ def forwardingPolicy_update {α : Type} [DecidableEq α] (old new : α) : Option
 def metadata : Row :=
   { ieType := 322, presence := .conditional, appl := ⟨false, false, false, true, false⟩ }
 
-@[req "REQ-29244-7.5.4.3-026"]
+@[req "REQ-29244-7.5.4.3-024"]
 def metadata_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
   onlyIfChanged old new
 
@@ -690,6 +701,10 @@ def metadata_provisioned {α : Type} (old : List α) (new : Option (List α)) : 
 /-- Header Enrichment IE. -/
 def headerEnrichment : Row :=
   { ieType := 98, presence := .conditional, appl := ⟨false, true, true, true, false⟩ }
+
+@[req "REQ-29244-7.5.4.3-026"]
+def headerEnrichment_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
+  onlyIfChanged old new
 
 /-- PFCPSMReq-Flags IE. -/
 def pfcpsmreqFlags : Row :=
@@ -750,7 +765,7 @@ namespace updateDuplicatingParametersInUpdateFARIE
 def destinationInterface : Row :=
   { ieType := 42, presence := .conditional, appl := ⟨true, true, false, false, false⟩ }
 
-@[req "REQ-29244-7.5.4.3-036" "REQ-29244-7.5.4.3-038" "REQ-29244-7.5.4.3-039" "REQ-29244-7.5.4.3-040"]
+@[req "REQ-29244-7.5.4.3-036"]
 def destinationInterface_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
   onlyIfChanged old new
 
@@ -758,13 +773,25 @@ def destinationInterface_update {α : Type} [DecidableEq α] (old new : α) : Op
 def outerHeaderCreation : Row :=
   { ieType := 84, presence := .conditional, appl := ⟨true, true, false, false, false⟩ }
 
+@[req "REQ-29244-7.5.4.3-038"]
+def outerHeaderCreation_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
+  onlyIfChanged old new
+
 /-- Transport Level Marking IE. -/
 def transportLevelMarking : Row :=
   { ieType := 30, presence := .conditional, appl := ⟨true, true, false, false, false⟩ }
 
+@[req "REQ-29244-7.5.4.3-039"]
+def transportLevelMarking_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
+  onlyIfChanged old new
+
 /-- Forwarding Policy IE. -/
 def forwardingPolicy : Row :=
   { ieType := 41, presence := .conditional, appl := ⟨false, true, false, false, false⟩ }
+
+@[req "REQ-29244-7.5.4.3-040"]
+def forwardingPolicy_update {α : Type} [DecidableEq α] (old new : α) : Option α :=
+  onlyIfChanged old new
 
 /-- Update Duplicating Parameters in Update FAR IE. -/
 def table : Table :=
@@ -1484,12 +1511,10 @@ end update3GPPAccessForwardingActionInformationInUpdateMARIE
 namespace tscManagementInformationInSessionModificationRequest
 
 /-- Port Management Information Container IE. -/
-@[req "REQ-29244-7.5.4.18-002"]
 def portManagementInformationContainer : Row :=
   { ieType := 202, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
 /-- User Plane Node Management Information Container IE. -/
-@[req "REQ-29244-7.5.4.18-003"]
 def userPlaneNodeManagementInformationContainer : Row :=
   { ieType := 266, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 

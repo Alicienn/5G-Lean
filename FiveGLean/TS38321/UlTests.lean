@@ -656,4 +656,13 @@ def gAct : UlGrantIn := { addr := .csRnti, harq := 1, ndi := false }
 -- `lpwus-PDCCH-MonitoringTimer` running is Active Time.
 #guard activeTime drx.init.timers { lpwusMonitoringRunning := true }
 
+-- The BSR SR is cancelled by a covering PDU (not when a BSR was triggered since the assembly) or
+-- by a grant that fits all data, and only then is the prohibit timer stopped.
+def srBsrPend : SrState := { pendingSrs := [some .bsr] }
+#guard (srCancelBsrStep srBsrPend true false false).1.pendingSrs == []
+#guard (srCancelBsrStep srBsrPend true false false).2.1 == [.stop .prohibit]
+#guard (srCancelBsrStep srBsrPend true true false).1.pendingSrs == [some .bsr]
+#guard (srCancelBsrStep srBsrPend false false true).1.pendingSrs == []
+#guard (srCancelBsrStep srBsrPend false false false).2.1 == []
+
 end FiveGLean.TS38321.Tests

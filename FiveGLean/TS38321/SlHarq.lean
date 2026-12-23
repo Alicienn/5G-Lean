@@ -343,13 +343,17 @@ inductive SlPhyOut where
   | determinePucchAck
   deriving Repr, DecidableEq
 
-/-- Generation of a transmission: SCI and data, PSFCH monitoring when HARQ feedback is
-enabled, and the PUCCH acknowledgement when `sl-PUCCH-Config` is configured. Without
-permission to transmit nothing is instructed. -/
+/-- Generation of a transmission: SCI and data when there is no uplink transmission, or this MAC
+entity (`simultaneous`), or both MAC entities (`bothSimultaneous`), can transmit on uplink and
+sidelink at once, or the uplink has a MAC PDU for this duration that is not from the Msg3 or MSGA
+buffer nor prioritized (clause 5.4.2.2) and the sidelink is prioritized over it
+(`slOverUlPdu`). Then PSFCH monitoring when HARQ feedback is enabled, and the PUCCH
+acknowledgement when `sl-PUCCH-Config` is configured. -/
 @[req "REQ-38321-5.22.1.3.1-006" "REQ-38321-5.22.1.3.1-011" "REQ-38321-5.22.1.3.1-012" "REQ-38321-5.22.1.3.1-013"
   "REQ-38321-5.22.1.3.1-014"]
-def slGenerateTx (may harqFeedback pucchConfigured : Bool) : List SlPhyOut :=
-  if may then
+def slGenerateTx (noUl simultaneous bothSimultaneous slOverUlPdu harqFeedback
+    pucchConfigured : Bool) : List SlPhyOut :=
+  if noUl || simultaneous || bothSimultaneous || slOverUlPdu then
     [.transmitSci, .generateTransmission] ++ (if harqFeedback then [.monitorPsfch] else [])
       ++ (if pucchConfigured then [.determinePucchAck] else [])
   else []

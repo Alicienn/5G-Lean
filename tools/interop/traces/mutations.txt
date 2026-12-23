@@ -92,3 +92,17 @@ replace ho_refused 461 model.amf-handover 005540020001 005540020009
 replace ho_refused 460 ngap.release-target 007200024002 007200024007
 drop ho_refused 461 ngap.ho-answered
 replace ho_cancelled 455 machine.handover 000f40020140 000f40020280
+
+# Paging: a connected UE that is paged, the wrong tracking area, a paging without outcome, a
+# failure notification that is lost or repeated
+drop paging_silent 446 ngap.paging-idle
+replace paging_silent 473 ngap.paging-tai 99f907000001 99f907000002
+drop paging_lost 513 ngap.paging-answered
+drop paging_silent 527 nas.service-type
+duplicate paging_silent 527 sbi.paging-failed
+
+# Authentication failures and reject: a wrong MAC-S in AUTS, the wrong failure cause, and a
+# cause (#76) that the UE must not accept without integrity protection
+replace auth_resync 99 aka.auts-mac e6429d6a e6429d6b
+replace auth_mac_failure 122 model.ue-aka 7e005914 7e005915
+replace plmn_rejected 26 model.ue-accepts 7e00440b 7e00444c

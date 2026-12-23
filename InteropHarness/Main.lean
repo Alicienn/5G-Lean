@@ -30,10 +30,13 @@ def labSubscriber : Subscriber :=
     servingNetwork := "5G:mnc070.mcc999.3gppnetwork.org" }
 
 /-- The subscriber data in the USIM of the UE of a capture: the lab gives the UE of
-`wrong_key` a key that differs in the last bit from the one of the network. -/
+`wrong_key` and `auth_mac_failure` a key that differs in the last bit from the one of the
+network, and the one of `auth_resync` a sequence number ahead of the network. -/
 def ueSubscriber (capture : String) : Subscriber :=
-  if capture == "wrong_key" then
+  if capture == "wrong_key" || capture == "auth_mac_failure" then
     { labSubscriber with k := hex "465b5ce8b199b49faa5f0a2ee238a6bd" }
+  else if capture == "auth_resync" then
+    { labSubscriber with sqnMs := some (hex "000000100000") }
   else labSubscriber
 
 def words (l : String) : List String := (l.splitOn " ").filter (· != "")

@@ -37,7 +37,7 @@ theorem mpquicAddressInformation_ipv6 {vs : Env} {v : Option Val} (h : mpquicAdd
 
 /-- For an IPv4v6 PDU session requiring MPQUIC-UDP or MPQUIC-IP steering both proxy
 addresses are included. -/
-@[req "REQ-29244-8.2.226-008"]
+@[req "REQ-29244-8.2.226-008" "REQ-29244-5.20.2A.2-013"]
 def mpquicAddressesComplete (ipv4v6 udpOrIpSteering : Bool) (vs : Env) : Bool :=
   !(ipv4v6 && udpOrIpSteering) || (bitAt vs 0 1 && bitAt vs 0 2)
 
@@ -310,11 +310,11 @@ theorem n6RoutingInformation_destinationPort {vs : Env} {v : Option Val} (h : n6
 /-- Address and port fields present replace those of the outgoing packet. -/
 @[req "REQ-29244-8.2.243-008" "REQ-29244-8.2.243-009"]
 def applyN6Routing (vs : Env) (p : OutgoingEndpoints) : OutgoingEndpoints :=
-  { srcAddress := if bitAt vs 0 1 then bytesAt vs 1
-      else if bitAt vs 0 2 then bytesAt vs 2 else p.srcAddress,
+  { srcAddress := replaceByVersion (if bitAt vs 0 1 then some (bytesAt vs 1) else none)
+      (if bitAt vs 0 2 then some (bytesAt vs 2) else none) p.srcAddress,
     srcPort := if bitAt vs 0 3 then numAt vs 3 else p.srcPort,
-    dstAddress := if bitAt vs 0 4 then bytesAt vs 4
-      else if bitAt vs 0 5 then bytesAt vs 5 else p.dstAddress,
+    dstAddress := replaceByVersion (if bitAt vs 0 4 then some (bytesAt vs 4) else none)
+      (if bitAt vs 0 5 then some (bytesAt vs 5) else none) p.dstAddress,
     dstPort := if bitAt vs 0 6 then numAt vs 6 else p.dstPort }
 
 /-! ## 8.2.244 URI (IETF RFC 3986) -/
@@ -331,11 +331,9 @@ def ueLevelMeasurementsConfiguration : IeDef :=
   { type := 353, layout := [uint 1, counted 1 1, uint 3] }
 
 /-- Job type values. -/
-@[req "REQ-29244-8.2.245-002"]
 def jobTypeAssigned (v : Nat) : Bool := v == 1 || v == 2
 
 /-- Assigned measurement type values (TS 28.558). -/
-@[req "REQ-29244-8.2.245-005"]
 def measurementTypeAssigned (v : Nat) : Bool := decide (1 ≤ v ∧ v ≤ 9)
 
 /-- Trace Recording Session period in seconds. -/

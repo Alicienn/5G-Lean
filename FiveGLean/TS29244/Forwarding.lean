@@ -312,7 +312,7 @@ def MatchPdi.overlaps (a b : MatchPdi) : Bool :=
   optNatOverlap a.mbsSessionId b.mbsSessionId
 
 /-- Check whether a packet matches all outer and inner match fields of a PDI. -/
-@[req "REQ-29244-5.2.1-041" "REQ-29244-7.5.2.2-032" "REQ-29244-7.5.2.2-034" "REQ-29244-7.5.2.2-044"]
+@[req "REQ-29244-5.2.1-041" "REQ-29244-7.5.2.2-032" "REQ-29244-7.5.2.2-034"]
 def MatchPdi.matchesPacket (pdi : MatchPdi) (pkt : UserPacket) : Bool :=
   matchField pdi.sourceInterface pkt.hdr.sourceInterface &&
   (match pdi.trafficEndpointId, pkt.hdr.trafficEndpointId with
@@ -532,7 +532,9 @@ def applyUlHeaderEnrichment (caps : UpForwardingFeatures) (f : Far) (pkt : UserP
   if pkt.dir == .uplink && caps.heeu then
     match f.headerEnrichment with
     | [] => pkt
-    | he :: _ => { pkt with headerTag := some (he.fieldName ++ "=" ++ he.fieldValue) }
+    | hes =>
+      let tags := hes.map fun he => he.fieldName ++ "=" ++ he.fieldValue
+      { pkt with headerTag := some (";".intercalate tags) }
   else pkt
 
 /-- DL packets are never modified by UL header enrichment. -/
@@ -609,20 +611,19 @@ def FarActionOutput.forwardedCount (o : FarActionOutput) : Nat :=
     o.mbsUnicast.length + o.redundantForwarded.length
 
 /-- Apply `DDPN` notification rule when a DL packet is discarded (buffer full or direct drop). -/
-@[req "REQ-29244-5.2.3.1-009" "REQ-29244-8.2.26-013"]
 def ddpnTriggered (caps : UpForwardingFeatures) (a : ApplyAction) (dir : Direction)
     (alreadyNotifiedSdf : Bool) (discarded : Bool) : Bool :=
   caps.ddds && a.ddpn && (dir == .downlink) && discarded && !alreadyNotifiedSdf
 
 /-- Apply `BDPN` notification rule when the first DL packet for an SDF is buffered. -/
-@[req "REQ-29244-5.2.3.1-010" "REQ-29244-8.2.26-012"]
+@[req "REQ-29244-5.2.3.1-010"]
 def bdpnTriggered (caps : UpForwardingFeatures) (a : ApplyAction) (dir : Direction)
     (alreadyNotifiedSdf : Bool) (bufferedNow : Bool) : Bool :=
   caps.ddds && a.bdpn && (dir == .downlink) && bufferedNow && !alreadyNotifiedSdf
 
 /-- Apply `NOCP` notification rule for first DL packet buffered per FAR (EPC)
 or per QoS flow for a given FAR (5GC). -/
-@[req "REQ-29244-5.2.3.1-008" "REQ-29244-5.2.3.1-020" "REQ-29244-8.2.26-005"]
+@[req "REQ-29244-5.2.3.1-008"]
 def nocpTriggered (rat : RatKind) (a : ApplyAction) (dir : Direction)
     (notifiedFar : Bool) (notifiedQfis : List Nat) (qfi : Nat) : Bool :=
   a.buff && a.nocp && (dir == .downlink) &&
@@ -631,7 +632,7 @@ def nocpTriggered (rat : RatKind) (a : ApplyAction) (dir : Direction)
     | .fiveGc => !(notifiedQfis.contains qfi)
 
 /-- Check if the `FORW` branch forwards a packet. -/
-@[req "REQ-29244-5.2.3.1-004" "REQ-29244-5.2.1-008" "REQ-29244-8.2.26-003"]
+@[req "REQ-29244-5.2.3.1-004"]
 def evalForwardBranch (f : Far) (pkt : UserPacket) : List (ForwardingParams × UserPacket) :=
   if f.applyAction.forw then
     match f.forwardingParams with
@@ -640,7 +641,7 @@ def evalForwardBranch (f : Far) (pkt : UserPacket) : List (ForwardingParams × U
   else []
 
 /-- Check if the `DUPL` branch duplicates a packet. -/
-@[req "REQ-29244-5.2.3.1-011" "REQ-29244-8.2.26-006"]
+@[req "REQ-29244-5.2.3.1-011"]
 def evalDuplicateBranch (f : Far) (pkt : UserPacket) : List (DuplicatingParams × UserPacket) :=
   if f.applyAction.dupl then
     match f.duplicatingParams with
@@ -649,7 +650,7 @@ def evalDuplicateBranch (f : Far) (pkt : UserPacket) : List (DuplicatingParams �
   else []
 
 /-- Check if the `FSSM` or `MBSU` branches forward MBS session data. -/
-@[req "REQ-29244-5.2.1-007" "REQ-29244-5.2.3.1-005" "REQ-29244-5.2.3.1-006" "REQ-29244-8.2.26-015"]
+@[req "REQ-29244-5.2.1-007" "REQ-29244-5.2.3.1-005" "REQ-29244-5.2.3.1-006"]
 def evalMbsBranches (f : Far) (pkt : UserPacket) :
     List (MbsMulticastParams × UserPacket) × List (MbsUnicastParams × UserPacket) :=
   let mc :=
@@ -665,7 +666,7 @@ def evalMbsBranches (f : Far) (pkt : UserPacket) :
   (mc, uc)
 
 /-- Check if the `DFRT` branch emits a redundant transmission copy. -/
-@[req "REQ-29244-5.2.3.1-013" "REQ-29244-8.2.26-009"]
+@[req "REQ-29244-5.2.3.1-013"]
 def evalRedundantTxBranch (f : Far) (pkt : UserPacket) :
     List (RedundantTxForwardingParams × UserPacket) :=
   if f.applyAction.dfrt then
@@ -675,12 +676,12 @@ def evalRedundantTxBranch (f : Far) (pkt : UserPacket) :
   else []
 
 /-- Check if `EDRT` eliminates a duplicate redundant packet. -/
-@[req "REQ-29244-5.2.3.1-014" "REQ-29244-8.2.26-011"]
+@[req "REQ-29244-5.2.3.1-014"]
 def evalRedundantEliminate (f : Far) (seenIds : List Nat) (pkt : UserPacket) : Bool :=
   f.applyAction.edrt && f.redundantTxDetectionParams.isSome && seenIds.contains pkt.packetId
 
 /-- Evaluate IP multicast join accept (`IPMA`) or deny (`IPMD`) flags. -/
-@[req "REQ-29244-5.2.1-005" "REQ-29244-5.2.3.1-012" "REQ-29244-8.2.26-007" "REQ-29244-8.2.26-008"]
+@[req "REQ-29244-5.2.1-005" "REQ-29244-5.2.3.1-012"]
 def evalIpMulticastJoin (a : ApplyAction) (pkt : UserPacket) : Option Bool :=
   if pkt.hdr.isIpMulticastJoin then
     if a.ipma then some true
@@ -749,7 +750,7 @@ theorem evalMbsBranches_mbsu_replicates (f : Far) (pkt : UserPacket)
 
 /-- A pure drop FAR (`DROP` set and all forwarding/duplicating/MBS/DFRT flags clear)
 forwards nothing. -/
-@[req "REQ-29244-5.2.3.1-003" "REQ-29244-8.2.26-002"]
+@[req "REQ-29244-5.2.3.1-003"]
 theorem applyFarAction_drop_forwards_nothing (caps : UpForwardingFeatures) (rat : RatKind)
     (f : Far) (pkt : UserPacket) (seen : List Nat) (bufEx nf : Bool) (nq : List Nat)
     (nd nb : Bool)
@@ -1441,7 +1442,6 @@ structure MultiCpUpState where
   deriving DecidableEq, Repr
 
 /-- Look up a FAR by `(cpNodeId, seid, farId)` independently across CP functions. -/
-@[req "REQ-29244-5.2.1-044"]
 def lookupFarByCp (st : MultiCpUpState) (cp : NodeId) (seid : Seid) (farId : RuleId) :
     Option Far :=
   match assocLookup st.byCp cp with
@@ -1634,6 +1634,7 @@ structure PacketHandlingResult where
 
 /-- Handle a user-plane packet inside an identified session by running PDR lookup,
 QER enforcement, optional MPTCP translation (before FAR), and FAR + BAR execution. -/
+@[req "REQ-29244-5.2.1-045"]
 def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
     (pkt : UserPacket) (currentRateKbps : Nat := 0) (currentPktRate : Nat := 0) :
     PacketHandlingResult :=
@@ -1699,7 +1700,6 @@ def handlePacket (st : UpForwardingState) (pkt : UserPacket)
 
 /-- For an MA-PDU session, explicitly run MPTCP IP translation independently of
 QER/BAR evaluation and strictly before applying the FAR. -/
-@[req "REQ-29244-5.2.1-045"]
 def processMaPduPacket (caps : UpForwardingFeatures) (s : ForwardingSession)
     (tr : MptcpTranslation) (pkt : UserPacket) : PacketHandlingResult :=
   let sMa := { s with isMaPdu := true, mptcpTranslation := some tr }
@@ -1892,7 +1892,6 @@ theorem catchAll_beaten_by_specific_pdr {pdrs : List Pdr} {pkt : UserPacket}
 
 /-- In `processMaPduPacket`, MPTCP translation leaves QER/BAR fields untouched
 and applies the translated destination IP before the FAR runs. -/
-@[req "REQ-29244-5.2.1-045"]
 theorem applyMptcpTranslation_preserves_qos_and_packet_id (tr : MptcpTranslation)
     (pkt : UserPacket) :
     (applyMptcpTranslation tr pkt).packetId = pkt.packetId ∧

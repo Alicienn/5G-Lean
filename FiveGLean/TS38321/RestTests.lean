@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38321.DrxMbs
 import FiveGLean.TS38321.CeProcedures
 import FiveGLean.TS38321.CeQueries
 import FiveGLean.TS38321.Ltm
@@ -484,5 +485,17 @@ def l1Run (c : L1ReportConfig) (is : List (TInput L1Input)) := (l1M c).run (l1M 
 #guard l1TruncatedReport { entering := [1], pending := [.entry] } true false true [4, 1] 2
   == some [1, 4]
 #guard l1TruncatedReport { entering := [1], pending := [.entry] } true true true [4, 1] 2 == none
+
+/-! ## MBS DRX: a multicast PDCCH transmission outside Active Time -/
+
+def mbsCfgDrx : MbsDrxConfig := { mode := .multicastConfigured, rttPtmTicks := some 4 }
+def mbsOnDuration : TCtx MbsTimer :=
+  { timers := { remaining := fun t => if t == .onDurationPtm then some 3 else none }, now := 0 }
+def mbsIdle : TCtx MbsTimer := { timers := { remaining := fun _ => none }, now := 0 }
+def mbsDl (src : McSrc) : TEvent MbsInput MbsTimer := .input (.mcDl 0 src {})
+
+#guard (mbsHandle mbsCfgDrx mbsIdle {} (mbsDl .pdcchGRnti)).2.1 == []
+#guard (mbsHandle mbsCfgDrx mbsOnDuration {} (mbsDl .pdcchGRnti)).2.1 != []
+#guard (mbsHandle mbsCfgDrx mbsIdle {} (mbsDl .configured)).2.1 != []
 
 end FiveGLean.TS38321.Tests

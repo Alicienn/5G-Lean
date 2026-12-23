@@ -183,14 +183,19 @@ structure OutgoingEndpoints where
   dstPort : Nat
   deriving DecidableEq, Repr
 
+/-- Replace an address of the outgoing packet by the provisioned address of the same
+IP version (4 octets for IPv4, 16 for IPv6). -/
+def replaceByVersion (v4 v6 : Option (List UInt8)) (address : List UInt8) : List UInt8 :=
+  if address.length == 4 then v4.getD address else v6.getD address
+
 /-- Present fields replace the corresponding IP or UDP header values of the outgoing packet. -/
 @[req "REQ-29244-8.2.200-010" "REQ-29244-8.2.200-011" "REQ-29244-8.2.200-012"]
 def applyReplacement (vs : Env) (p : OutgoingEndpoints) : OutgoingEndpoints :=
-  { srcAddress := if bitAt vs 0 4 then bytesAt vs 5
-      else if bitAt vs 0 5 then bytesAt vs 6 else p.srcAddress,
+  { srcAddress := replaceByVersion (if bitAt vs 0 4 then some (bytesAt vs 5) else none)
+      (if bitAt vs 0 5 then some (bytesAt vs 6) else none) p.srcAddress,
     srcPort := if bitAt vs 0 6 then numAt vs 7 else p.srcPort,
-    dstAddress := if bitAt vs 0 1 then bytesAt vs 2
-      else if bitAt vs 0 2 then bytesAt vs 3 else p.dstAddress,
+    dstAddress := replaceByVersion (if bitAt vs 0 1 then some (bytesAt vs 2) else none)
+      (if bitAt vs 0 2 then some (bytesAt vs 3) else none) p.dstAddress,
     dstPort := if bitAt vs 0 3 then numAt vs 4 else p.dstPort }
 
 /-! ## 8.2.201 DNS Query/Response Filter -/
@@ -231,15 +236,21 @@ def predefinedRulesNameValue (name : List UInt8) : Env := [some (.bytes name)]
 /-! ## 8.2.206 MBS Session Identifier -/
 
 /-- MBS Session Identifier: flags TMGI, SSMI, NIDI, then the TMGI (6 octets), the
-source specific multicast address (type and length octet, then the address) and
-the NID (11 hexadecimal digits). -/
+Source Specific IP Multicast Address (the distribution address and the source
+address, each preceded by its Address Type and Address Length octet, coded as in
+the Multicast Transport Information IE) and the NID (11 hexadecimal digits). -/
 @[req "REQ-29244-8.2.206-006" "REQ-29244-8.2.206-007"]
 def mbsSessionIdentifier : IeDef :=
   { type := 305,
     layout := [flags 0x07, (octets 6).ifBit 0 1, (uint 1).ifBit 0 2,
-      (octets 4).when (fun e => bitAt e 0 2 && numAt e 2 / 64 == 0),
-      (octets 16).when (fun e => bitAt e 0 2 && numAt e 2 / 64 == 1),
-      (octets 6).ifBit 0 3] }
+      (octets 4).when (fun e => bitAt e 0 2 && numAt e 2 == 4),
+      (octets 16).when (fun e => bitAt e 0 2 && numAt e 2 == 80),
+      (uint 1).ifBit 0 2,
+      (octets 4).when (fun e => bitAt e 0 2 && numAt e 5 == 4),
+      (octets 16).when (fun e => bitAt e 0 2 && numAt e 5 == 80),
+      (octets 6).ifBit 0 3],
+    valid := fun vs => !bitAt vs 0 2 ||
+      ((numAt vs 2 == 4 || numAt vs 2 == 80) && (numAt vs 5 == 4 || numAt vs 5 == 80)) }
 
 /-- The TMGI is present iff TMGI is set. -/
 @[req "REQ-29244-8.2.206-002"]
@@ -248,22 +259,23 @@ theorem mbsSessionIdentifier_tmgi {vs : Env} {v : Option Val} (h : mbsSessionIde
   rw [IeDef.present _ h 1 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
-/-- The multicast address is present iff SSMI is set. -/
+/-- Both halves of the Source Specific IP Multicast Address, the distribution
+address and the source address, are present iff SSMI is set. -/
 @[req "REQ-29244-8.2.206-003"]
-theorem mbsSessionIdentifier_ssm {vs : Env} {v : Option Val} (h : mbsSessionIdentifier.wf vs = true) (hv : vs[2]? = some v) :
-    v.isSome = bitAt vs 0 2 := by
-  rw [IeDef.present _ h 2 rfl hv]
+theorem mbsSessionIdentifier_ssm {vs : Env} {dst src : Option Val}
+    (h : mbsSessionIdentifier.wf vs = true) (hd : vs[2]? = some dst) (hs : vs[5]? = some src) :
+    dst.isSome = bitAt vs 0 2 ∧ src.isSome = bitAt vs 0 2 := by
+  rw [IeDef.present _ h 2 rfl hd, IeDef.present _ h 5 rfl hs]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The NID is present iff NIDI is set. -/
 @[req "REQ-29244-8.2.206-004"]
-theorem mbsSessionIdentifier_nid {vs : Env} {v : Option Val} (h : mbsSessionIdentifier.wf vs = true) (hv : vs[5]? = some v) :
+theorem mbsSessionIdentifier_nid {vs : Env} {v : Option Val} (h : mbsSessionIdentifier.wf vs = true) (hv : vs[8]? = some v) :
     v.isSome = bitAt vs 0 3 := by
-  rw [IeDef.present _ h 5 rfl hv]
+  rw [IeDef.present _ h 8 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- Spare bits of octet 5 are discarded by the receiver. -/
-@[req "REQ-29244-8.2.206-005"]
 theorem mbsSessionIdentifier_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x07).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x07), tail) :=
   Field.decode_num_ignores_spare 1 0x07 r tail (by simpa using h)
@@ -385,7 +397,7 @@ def areaSessionId : IeDef := uintIe 314 2
 /-! ## 8.2.214 DSCP to PPI Mapping Information -/
 
 /-- DSCP to PPI Mapping Information: a PPI value and at most 63 DSCP values. -/
-@[req "REQ-29244-8.2.214-001" "REQ-29244-8.2.214-002" "REQ-29244-8.2.214-003"]
+@[req "REQ-29244-8.2.214-001" "REQ-29244-8.2.214-002"]
 def dscpToPpiMapping : IeDef :=
   { type := 317, layout := [flags 0x07, tailOctets],
     valid := fun vs => decide ((bytesAt vs 1).length ≤ 63) }

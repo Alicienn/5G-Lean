@@ -18,28 +18,34 @@ open FiveGLean.Spec
 
 /-! ## Band combination lists -/
 
-/-- The later releases of a band combination list, and of its band pair
-lists, are parallel to the list they extend. -/
+/-- The later releases of a band combination list have one entry per entry of
+the list they extend, in the same order. -/
 @[req "REQ-38331-6.3.3-001" "REQ-38331-6.3.3-002" "REQ-38331-6.3.3-003"
   "REQ-38331-6.3.3-004"]
-def combinationExtensionsValid {α β : Type} (base : List α)
-    (extensions : List (Option (List β))) : Bool :=
-  extensions.all (FieldMsg.parallelList base)
+def combinationExtensions {α β : Type} (base : List α) (extensions : List (Option (List β))) :
+    Option (List (List (α × Option β))) :=
+  extensions.mapM (ListRules.paired base)
 
 /-- `supportedBandPairListNR-v1700` and `-v1900` follow the entries of
-`supportedBandPairListNR-r16`. -/
+`supportedBandPairListNR-r16`, in the same order. -/
 @[req "REQ-38331-6.3.3-006" "REQ-38331-6.3.3-008"]
-def pairListsR16Valid {α β γ : Type} (r16 : List α) (v1700 : Option (List β))
-    (v1900 : Option (List γ)) : Bool :=
-  FieldMsg.parallelList r16 v1700 && FieldMsg.parallelList r16 v1900
+def pairListsR16 {α β γ : Type} (r16 : List α) (v1700 : Option (List β))
+    (v1900 : Option (List γ)) : Option (List (α × Option β) × List (α × Option γ)) :=
+  (ListRules.paired r16 v1700).bind fun a => (ListRules.paired r16 v1900).map (a, ·)
 
+/-- `supportedBandPairListNR-v1840` follows the entries of
+`supportedBandPairListNR-r18`, in the same order. -/
 @[req "REQ-38331-6.3.3-010"]
-def pairListR18Valid {α β : Type} (r18 : List α) (v1840 : Option (List β)) : Bool :=
-  FieldMsg.parallelList r18 v1840
+def pairListR18 {α β : Type} (r18 : List α) (v1840 : Option (List β)) :
+    Option (List (α × Option β)) :=
+  ListRules.paired r18 v1840
 
+/-- `supportedBandListNR-v16c0` follows the entries of `supportedBandListNR`, in
+the same order. -/
 @[req "REQ-38331-6.3.3-032"]
-def bandListValid {α β : Type} (supportedBandListNR : List α) (v16c0 : Option (List β)) : Bool :=
-  FieldMsg.parallelList supportedBandListNR v16c0
+def bandList {α β : Type} (supportedBandListNR : List α) (v16c0 : Option (List β)) :
+    Option (List (α × Option β)) :=
+  ListRules.paired supportedBandListNR v16c0
 
 /-- The releases of the switching pair lists a UE reports: the Release 16 list
 always, with the Release 17 one for 2Tx-2Tx switching and the Release 19 one for
@@ -258,20 +264,13 @@ def reportedFr2 (f : Filter) (covered : Bool) (c : Combination) : Bool :=
   if c.fr2Group == some 5 then f.fallbackGroup5
   else !(f.fallbackGroup5 && covered && (c.fr2Group == some 2 || c.fr2Group == some 3))
 
-/-- The kinds of support of a UE that depend on the request. -/
-structure Support where
-  neDc : Bool
-  nrDc : Bool
-  lowerMsd : Bool
-  ulTxSwitch : Bool
-  deriving Repr, DecidableEq
-
-/-- A kind of support is indicated exactly when the UE has it and the filter
-asks for it. -/
+/-- Only on request does a UE that supports NE-DC, or NR-DC, indicate it in band
+combinations, and then it includes the feature set combinations applicable to
+it. -/
 @[req "REQ-38331-6.3.3-035" "REQ-38331-6.3.3-037"]
-def indications (f : Filter) (ue : Support) : Support :=
-  { neDc := f.neDc && ue.neDc, nrDc := f.nrDc && ue.nrDc,
-    lowerMsd := f.lowerMsd && ue.lowerMsd, ulTxSwitch := f.ulTxSwitch && ue.ulTxSwitch }
+def dualConnectivityReport (requested supported : Bool) (applicableFeatureSets : List Nat) :
+    Bool × List Nat :=
+  if requested && supported then (true, applicableFeatureSets) else (false, [])
 
 /-- Whether support for UL Tx switching is indicated in a band combination:
 asked for, supported, and the combination applies to inter-band UL carrier
@@ -291,7 +290,7 @@ structure Applicability where
 /-- A combination is included when one of its uses is reported: carrier
 aggregation always, (NG)EN-DC unless omitted, NE-DC and NR-DC only on
 request. -/
-@[req "REQ-38331-6.3.3-035" "REQ-38331-6.3.3-037" "REQ-38331-6.3.3-040"]
+@[req "REQ-38331-6.3.3-040"]
 def includesCombination (f : Filter) (a : Applicability) : Bool :=
   a.ca || (a.enDc && !f.omitEnDc) || (a.neDc && f.neDc) || (a.nrDc && f.nrDc)
 

@@ -60,3 +60,44 @@ The links now point to a theorem that states it.
 The declarations rewritten after this second review have again one reader, their
 author. `tools/validation.py status --ts 38.331 --list` shows them as `stale` or
 `coded`.
+
+## Third review
+
+On 2026-12-23 a third reader first drew a counter-check of the second review.
+One of the first 15 links was hollow (6.3.2-313), so that batch is void, and the
+reader read all the links outside clause 5 again.
+
+| | Links |
+|---|---|
+| linked at the start | 804 |
+| right | 750 |
+| hollow | 49 |
+| wrong | 2 |
+| not judged, because the declaration was changed (8.4-001 to 003) | 3 |
+
+So about one link in sixteen that had passed two reviews was still not right.
+The main errors found:
+
+- One sentence split over two declarations, each with half of it: the type 1
+  configured grant lists, `bfd-and-RLM`, the capability indications for NE-DC
+  and NR-DC.
+- "Listed in the same order" checked as equal lengths only.
+- A condition of the sentence missing: the expiry of T348, `subsequentCondReconfig`,
+  the RRC state of an (e)RedCap UE, the support of PUCCH cell switching.
+- A permission modelled as an obligation (7.1.1-002).
+- Paging occasions only for adaptation counted for UEs that support it, against
+  6.5-002.
+
+Outside the links, `Framework.Compliant` required zero spare bits from later
+versions too (8.4).
+
+Two links were removed (UNLINKED.md) and several sentences now share one
+declaration, so 796 links remain outside clause 5.
+
+The validation tool then turned out to have shown the wrong context for sentences
+that occur several times in a clause. The 69 links concerned were read again with
+the right context: 68 right, 1 hollow (6.3.2-428, a rule for intra-slot PDCCH
+repetition applied to every pair of linked search spaces), fixed. After
+it, 748 of the 796 links are right in the third review, still to be
+counter-checked, and 48 new or rewritten ones have to be read by another reader.
+

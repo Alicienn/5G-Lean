@@ -20,7 +20,7 @@ namespace FiveGLean.TS24301
 #guard Periodic.mayReject true false .detach = false
 #guard Saving.mayRequestPsm .rlosAttach = false
 #guard Saving.mayIncludeWus true .ordinary
-#guard Ciot.netStarts 600 true true ⟨false, false, false⟩ = some 360
+#guard Ciot.netStarts true true 600 true true ⟨false, false, false⟩ = some 360
 #guard (Ciot.store [] 1 2 3).length = 1
 #guard Ciot.lookup (Ciot.store [] 1 2 3) 4 2 = none
 

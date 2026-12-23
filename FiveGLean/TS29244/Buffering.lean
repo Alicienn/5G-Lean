@@ -101,12 +101,10 @@ theorem onPacket_once (a : ApplyAction) (e : Bool) (r : List (Nat × Status)) (p
 
 /-- RDS is used between the UE and the UP function for unstructured or non IP
 sessions; the UE and UP function must support it. -/
-@[req "REQ-29244-5.29-002"]
 def rdsRequest (nonIp ueRds upRds : Bool) : Bool := nonIp && ueRds && upRds
 
 /-- The response flag, and then the PCO indication to the UE when enabled in the
 configuration. -/
-@[req "REQ-29244-5.29-004"]
 def rdsIndication (upAccepts configured : Bool) : Bool × Bool :=
   (upAccepts, upAccepts && configured)
 
@@ -138,7 +136,7 @@ structure SessionFlags where
 
 /-- Stop or resume all URRs with ASPOC, whatever their Inactive Measurement
 flag. -/
-@[req "REQ-29244-5.30-006" "REQ-29244-5.30-008" "REQ-29244-8.2.31-005" "REQ-29244-8.2.31-006"]
+@[req "REQ-29244-5.30-008"]
 def applySessionFlags (f : SessionFlags) (u : Urr) : Urr :=
   if !u.aspoc then u
   else if f.sumpc then { u with measuring := false }

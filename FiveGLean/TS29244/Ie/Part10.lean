@@ -202,54 +202,81 @@ theorem psiOctets_flag (present : Fin 16 → Bool) (i : Fin 16) :
     have := key 1 ⟨i.val - 8, by omega⟩
     simpa [psiFlag, Flag.inBytes, psiOctets, h0, h1, h3] using this
 
-@[req "REQ-29244-8.2.268-003"]
 theorem psiFlag_0 : psiFlag 0 = ⟨0, 1⟩ := rfl
 
-@[req "REQ-29244-8.2.268-004"]
 theorem psiFlag_1 : psiFlag 1 = ⟨0, 2⟩ := rfl
 
-@[req "REQ-29244-8.2.268-005"]
 theorem psiFlag_2 : psiFlag 2 = ⟨0, 3⟩ := rfl
 
-@[req "REQ-29244-8.2.268-006"]
 theorem psiFlag_3 : psiFlag 3 = ⟨0, 4⟩ := rfl
 
-@[req "REQ-29244-8.2.268-007"]
 theorem psiFlag_4 : psiFlag 4 = ⟨0, 5⟩ := rfl
 
-@[req "REQ-29244-8.2.268-008"]
 theorem psiFlag_5 : psiFlag 5 = ⟨0, 6⟩ := rfl
 
-@[req "REQ-29244-8.2.268-009"]
 theorem psiFlag_6 : psiFlag 6 = ⟨0, 7⟩ := rfl
 
-@[req "REQ-29244-8.2.268-010"]
 theorem psiFlag_7 : psiFlag 7 = ⟨0, 8⟩ := rfl
 
-@[req "REQ-29244-8.2.268-012"]
 theorem psiFlag_8 : psiFlag 8 = ⟨1, 1⟩ := rfl
 
-@[req "REQ-29244-8.2.268-013"]
 theorem psiFlag_9 : psiFlag 9 = ⟨1, 2⟩ := rfl
 
-@[req "REQ-29244-8.2.268-014"]
 theorem psiFlag_10 : psiFlag 10 = ⟨1, 3⟩ := rfl
 
-@[req "REQ-29244-8.2.268-015"]
 theorem psiFlag_11 : psiFlag 11 = ⟨1, 4⟩ := rfl
 
-@[req "REQ-29244-8.2.268-016"]
 theorem psiFlag_12 : psiFlag 12 = ⟨1, 5⟩ := rfl
 
-@[req "REQ-29244-8.2.268-017"]
 theorem psiFlag_13 : psiFlag 13 = ⟨1, 6⟩ := rfl
 
-@[req "REQ-29244-8.2.268-018"]
 theorem psiFlag_14 : psiFlag 14 = ⟨1, 7⟩ := rfl
 
-@[req "REQ-29244-8.2.268-019"]
 theorem psiFlag_15 : psiFlag 15 = ⟨1, 8⟩ := rfl
 
+
+/-- Bits 2 to 5 of octet 5: each bit is set exactly when its PSI value
+(1 to 4) is present. -/
+@[req "REQ-29244-8.2.268-004" "REQ-29244-8.2.268-005"
+  "REQ-29244-8.2.268-006" "REQ-29244-8.2.268-007"]
+theorem psiOctets_octet5_low (present : Fin 16 → Bool) :
+    (⟨0, 2⟩ : Flag).inBytes (psiOctets present) = present 1 ∧
+    (⟨0, 3⟩ : Flag).inBytes (psiOctets present) = present 2 ∧
+    (⟨0, 4⟩ : Flag).inBytes (psiOctets present) = present 3 ∧
+    (⟨0, 5⟩ : Flag).inBytes (psiOctets present) = present 4 :=
+  ⟨psiOctets_flag present 1, psiOctets_flag present 2, psiOctets_flag present 3, psiOctets_flag present 4⟩
+
+/-- Bits 6 to 8 of octet 5: each bit is set exactly when its PSI value
+(5 to 7) is present. -/
+@[req "REQ-29244-8.2.268-008" "REQ-29244-8.2.268-009"
+  "REQ-29244-8.2.268-010"]
+theorem psiOctets_octet5_high (present : Fin 16 → Bool) :
+    (⟨0, 6⟩ : Flag).inBytes (psiOctets present) = present 5 ∧
+    (⟨0, 7⟩ : Flag).inBytes (psiOctets present) = present 6 ∧
+    (⟨0, 8⟩ : Flag).inBytes (psiOctets present) = present 7 :=
+  ⟨psiOctets_flag present 5, psiOctets_flag present 6, psiOctets_flag present 7⟩
+
+/-- Bits 1 to 4 of octet 6: each bit is set exactly when its PSI value
+(8 to 11) is present. -/
+@[req "REQ-29244-8.2.268-012" "REQ-29244-8.2.268-013"
+  "REQ-29244-8.2.268-014" "REQ-29244-8.2.268-015"]
+theorem psiOctets_octet6_low (present : Fin 16 → Bool) :
+    (⟨1, 1⟩ : Flag).inBytes (psiOctets present) = present 8 ∧
+    (⟨1, 2⟩ : Flag).inBytes (psiOctets present) = present 9 ∧
+    (⟨1, 3⟩ : Flag).inBytes (psiOctets present) = present 10 ∧
+    (⟨1, 4⟩ : Flag).inBytes (psiOctets present) = present 11 :=
+  ⟨psiOctets_flag present 8, psiOctets_flag present 9, psiOctets_flag present 10, psiOctets_flag present 11⟩
+
+/-- Bits 5 to 8 of octet 6: each bit is set exactly when its PSI value
+(12 to 15) is present. -/
+@[req "REQ-29244-8.2.268-016" "REQ-29244-8.2.268-017"
+  "REQ-29244-8.2.268-018" "REQ-29244-8.2.268-019"]
+theorem psiOctets_octet6_high (present : Fin 16 → Bool) :
+    (⟨1, 5⟩ : Flag).inBytes (psiOctets present) = present 12 ∧
+    (⟨1, 6⟩ : Flag).inBytes (psiOctets present) = present 13 ∧
+    (⟨1, 7⟩ : Flag).inBytes (psiOctets present) = present 14 ∧
+    (⟨1, 8⟩ : Flag).inBytes (psiOctets present) = present 15 :=
+  ⟨psiOctets_flag present 12, psiOctets_flag present 13, psiOctets_flag present 14, psiOctets_flag present 15⟩
 /-! ## 8.2.269 MoQ Control Information -/
 
 /-- MoQ Control Information: a flag bitmap of the required MoQ functionality. -/
@@ -318,7 +345,7 @@ def hmacKeyStamp : IeDef := octetStringIe 391
 /-! ## 8.2.275 Security Mode (OWAMP or TWAMP) -/
 
 /-- Security Mode (OWAMP or TWAMP): the Mode field of RFC 4656 on 4 octets. -/
-@[req "REQ-29244-8.2.275-001" "REQ-29244-8.2.275-002"]
+@[req "REQ-29244-8.2.275-001"]
 def securityModeTwamp : IeDef := uintIe 392 4
 
 /-! ## 8.2.276 Key ID and Shared Secret (OWAMP or TWAMP) -/
