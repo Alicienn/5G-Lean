@@ -2,7 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Privacy
-import FiveGLean.TS33501.AnnexCtoL
+import FiveGLean.TS33501.SchemeData
 import FiveGLean.Crypto.Ecies
 
 /-!
