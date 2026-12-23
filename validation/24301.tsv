@@ -3370,3 +3370,21 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.14-001	FiveGLean.TS24301.Message
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.14-002	FiveGLean.TS24301.Messages.attachEdrx	d36329591046dfd3	217fcfcae1149f12	33fcf544c81af7d3	ieIf (edrxGranted c) .eDrx
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.14-003	FiveGLean.TS24301.Messages.attachEdrx	9358f3a8ca3d88b7	217fcfcae1149f12	33fcf544c81af7d3	ieIf (edrxGranted c) .eDrx
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.24-001	FiveGLean.TS24301.Messages.attachWus	406ed77aeae0eba3	98572158baf1d5cd	8b34e794ad2d51cb	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.18-001	FiveGLean.TS24301.Messages.attachBackoff	a40925ecc225f6bf	fffebfe2357f027e	be0e8e9038488a5b	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.20-001	FiveGLean.TS24301.Messages.attachBackoff	3353aab9c4be76ff	fffebfe2357f027e	be0e8e9038488a5b	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.20-002	FiveGLean.TS24301.Messages.attachBackoff	7fdcb0c5ffe014ca	fffebfe2357f027e	be0e8e9038488a5b	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.20-003	FiveGLean.TS24301.Messages.attachBackoff	8363e6d858508f66	fffebfe2357f027e	be0e8e9038488a5b	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.22-001	FiveGLean.TS24301.Messages.attachRacs	94397e83dd8636a3	4d3eaa43a2aec718	93ef86e0894afe13	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.23-001	FiveGLean.TS24301.Messages.attachRacs	934238da48429491	4d3eaa43a2aec718	93ef86e0894afe13	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.11-001	FiveGLean.TS24301.Messages.attachUpdateResult	27bf12610c00e230	7c34c947284f7113	bc412663ff6bbc2f	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.11-002	FiveGLean.TS24301.Messages.attachUpdateResult	ab1e45c0e9100e81	7c34c947284f7113	bc412663ff6bbc2f	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.11-003	FiveGLean.TS24301.Messages.attachUpdateResult	3aafd9a3019390a9	7c34c947284f7113	bc412663ff6bbc2f	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.34-001	FiveGLean.TS24301.Messages.attachOther	a007fad9b10635f5	5f8087bc92921b89	4a906c29af713573	a permission turned into an unconditional inclusion by the builder
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-8.2.1.16-001	FiveGLean.TS24301.Messages.attachOther	9f1179be4be8cc38	5f8087bc92921b89	4a906c29af713573	the request for SMS only is missing from the condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.10-002	FiveGLean.TS24301.Messages.featureSupport	a84321613117d82d	dfca2bcfbd9a72af	13e9a1b48ef7018f	ie.getD ⟨0, none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.13-002	FiveGLean.TS24301.Messages.featureSupport	a84321613117d82d	dfca2bcfbd9a72af	13e9a1b48ef7018f	ie.getD ⟨0, none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.17-001	FiveGLean.TS24301.Messages.networkPolicies	a2749abca5cfef6c	6bdcd3290ef4b742	b16a3fe9bf11395b	ie.getD 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.20-001	FiveGLean.TS24301.Messages.networkPolicies	a2749abca5cfef6c	6bdcd3290ef4b742	b16a3fe9bf11395b	ie.getD 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.7-002	FiveGLean.TS24301.Messages.t3423Value	5616fe4ea8b769fc	708fcaba9ba8fb25	3945f513aa63426f	ie.getD defaultValue
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.10-002	FiveGLean.TS24301.Messages.t3423Value	5616fe4ea8b769fc	708fcaba9ba8fb25	3945f513aa63426f	ie.getD defaultValue
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.1-001	FiveGLean.TS24301.Coding.headerOctets	ae607494fa983fd4	d1a89e94cf433e02	f9b288060bd51dc3	if esm then [.ptiOctet] else []
