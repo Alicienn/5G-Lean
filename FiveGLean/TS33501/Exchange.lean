@@ -47,6 +47,12 @@ structure AkaAuthRequest where
 def seafAkaRequest (av : SeAv) (ngKsi : Nat) : AkaAuthRequest :=
   { rand := av.rand, autn := av.autn, ngKsi, abba := seafAbba }
 
+/-- The SEAF sets ABBA to 0x0000, in 5G AKA and in EAP-AKA'. -/
+@[req "REQ-33501-A.7.1-002"]
+theorem seaf_sets_abba (av : SeAv) (ngKsi : Nat) :
+    (seafAkaRequest av ngKsi).abba = [0x00, 0x00] ∧
+      (seafEapSession ngKsi).abba = [0x00, 0x00] := ⟨rfl, rfl⟩
+
 /-- The UE derives K_AMF with the ABBA of the Authentication Request it received. -/
 @[req "REQ-33501-A.7.1-003"]
 def ueKamfFromRequest (kseafUe supi : Octets) (request : AkaAuthRequest) : Octets :=

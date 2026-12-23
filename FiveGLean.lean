@@ -1696,6 +1696,7 @@ import FiveGLean.TS38211.CsiRsTable
 import FiveGLean.TS38211.CsiRsWeights
 import FiveGLean.TS38211.PucchData
 import FiveGLean.TS38211.DmrsPositions
+import FiveGLean.TS33501.KamfSupi
 import FiveGLean.TS33501.ServingNetwork
 import FiveGLean.TS33501.Aka
 import FiveGLean.TS33501.Initiation

@@ -335,31 +335,7 @@ def kseaf (kausf snn : List UInt8) : List UInt8 :=
 def kamf (kseaf supi abba : List UInt8) : List UInt8 :=
   kdf kseaf [fcKamf] [supi, abba]
 
-/-- The SUPI types that can enter the K_AMF derivation, each written as the character string
-of TS 23.003 (IMSI digits, or the NAI form of an NSI, GLI or GCI). -/
-inductive SupiId where
-  | imsi (digits : String)
-  | nai (nai : String)
-  | gli (nai : String)
-  | gci (nai : String)
-  deriving DecidableEq, Repr
-
-/-- P0 of the K_AMF derivation: the SUPI as a character string, encoded as TS 33.220
-clause B.2.1.2 says (UTF-8 octets). -/
-@[req "REQ-33501-A.7.0-003" "REQ-33501-A.7.0-004" "REQ-33501-A.7.0-005" "REQ-33501-A.7.0-006"]
-def SupiId.p0 : SupiId → List UInt8
-  | .imsi s => utf8 s
-  | .nai s => utf8 s
-  | .gli s => utf8 s
-  | .gci s => utf8 s
-
-/-- K_AMF of a SUPI of any type (A.7.0). -/
-@[req "REQ-33501-A.7.0-007"]
-def kamfOfSupi (kseaf : List UInt8) (supi : SupiId) (abba : List UInt8) : List UInt8 :=
-  kamf kseaf supi.p0 abba
-
 /-- The only ABBA value defined so far, set by the SEAF (A.7.1). -/
-@[req "REQ-33501-A.7.1-002"]
 def abbaInitial : List UInt8 := [0x00, 0x00]
 
 /-- Algorithm type distinguishers (Table A.8-1). -/
