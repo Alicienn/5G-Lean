@@ -228,7 +228,6 @@ theorem reject_ends (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (h : StInv s)
 
 /-- AS security is activated exactly when lower layers verify the integrity of
 `SecurityModeCommand`. -/
-@[req "REQ-38331-5.3.4.3-004"]
 theorem smc_security_iff (s : UE) (ok : Bool) (h : s.security = false) :
     (onSecurityModeCommand s ok).1.security = true ↔ ok = true := by
   cases ok <;> simp [onSecurityModeCommand, h]

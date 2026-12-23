@@ -3388,3 +3388,29 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.12-009	FiveGLean.TS38331.ResRele
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.12-011	FiveGLean.TS38331.ResRelease.releasePosInactive	f65716be0cf400f7	09dc22c8020aef76	f0ad70452b30d31b	posSrsInactive := false
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.12-012	FiveGLean.TS38331.ResRelease.releasePosInactive	d80a0f1a18adddcf	09dc22c8020aef76	f0ad70452b30d31b	posTxHopping := false
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.12-013	FiveGLean.TS38331.ResRelease.releasePosInactive	3dd8be5bd63f6090	09dc22c8020aef76	f0ad70452b30d31b	posLinkedInactive := false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-004	FiveGLean.TS38331.goIdle_releases_all	76466270e689451c	664ec97e01c180ee	054606532a208033	(goIdle ctx c w).1 = ({} : UE)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-016	FiveGLean.TS38331.goIdle_releases_all	26d11b0f48463e84	664ec97e01c180ee	054606532a208033	(goIdle ctx c w).1 = ({} : UE)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-017	FiveGLean.TS38331.goIdle_releases_all	e0c5b6bf0af8301b	664ec97e01c180ee	054606532a208033	(goIdle ctx c w).1 = ({} : UE)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-025	FiveGLean.TS38331.goIdle_releases_all	eec4de28751bd8f6	664ec97e01c180ee	054606532a208033	(goIdle ctx c w).1 = ({} : UE)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-013	FiveGLean.TS38331.goIdle_stops_timers	2cd8dc5950c32846	317c40edc54c0997	881198d12ae5e513	runsAfter V (goIdle ctx c w).2.1 t = false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-014	FiveGLean.TS38331.goIdle_stops_timers	0a12bfb526978234	317c40edc54c0997	881198d12ae5e513	runsAfter V (goIdle ctx c w).2.1 t = false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-015	FiveGLean.TS38331.goIdle_stops_timers	6c7053f1720fdc92	317c40edc54c0997	881198d12ae5e513	(h : t ≠ .t302)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-008	FiveGLean.TS38331.goIdle_alleviates	2c8ce42fc4796930	e77e8137b7ef4cf5	296f3555dd646c07	runsAfter V (goIdle ctx c none).2.1 .t302 = false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-009	FiveGLean.TS38331.goIdle_alleviates	7821c72a532c0f2f	e77e8137b7ef4cf5	296f3555dd646c07	.upper .barringAlleviated ∈ (goIdle ctx c none).2.2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-033	FiveGLean.TS38331.goIdle_indicates_cause	fe1668e6d4724648	d133280496a32aba	ee63308d2efd1c5b	.upper (.released c) ∈ (goIdle ctx c w).2.2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.8.3-013	FiveGLean.TS38331.ReleaseContent.unprotected_ignores_content	09bafe6e2643fd79	49672b5ff742f2c7	5e1baee1bb3bb137	actions m = timerActions m.timers ++ [.goIdle "other"]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.7-004	FiveGLean.TS38331.ConnDetail.mayDiscardRecord	465133acd92f2312	4646b33141716b7c	36864fea7a47f70f	48 ≤ hours
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-038	FiveGLean.TS38331.IdleCleanup.app_layer_told	e1b5905435b27959	fa4e114e4a198541	d27f3030b9cdd787	.upperRanVisibleReleased x.id ∈ instructions c d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-039	FiveGLean.TS38331.IdleCleanup.app_layer_told	a801f8e3686586f4	fa4e114e4a198541	d27f3030b9cdd787	.discardRanVisibleReports x.id ∈ instructions c d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-040	FiveGLean.TS38331.IdleCleanup.app_layer_told	57e012299e08bfd2	fa4e114e4a198541	d27f3030b9cdd787	.startIdleAppLayer x.id ∈ instructions c d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-042	FiveGLean.TS38331.IdleCleanup.selection	997bb817c641bf4e	10653bfb455bf2ff	cd5b10dd7d10174b	(if c.remoteCapable then .selectCellOrRelay else .selectCell) ∈ instructions c d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.11-043	FiveGLean.TS38331.IdleCleanup.selection	2fde47e8210b902b	10653bfb455bf2ff	cd5b10dd7d10174b	(if c.remoteCapable then .selectCellOrRelay else .selectCell) ∈ instructions c d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-021	FiveGLean.TS38331.PagingRest.allStoppedActs	1811321d85313038	49f81257a380d056	17cf2d66e564828f	.applyReleasePtm ::
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-022	FiveGLean.TS38331.PagingRest.allStoppedActs	fd0e679fa4a1e29f	49f81257a380d056	17cf2d66e564828f	if mcch then [.monitorMcch
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-023	FiveGLean.TS38331.PagingRest.allStoppedActs	d795da4f3a00facf	49f81257a380d056	17cf2d66e564828f	.acquireConfiguration]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-024	FiveGLean.TS38331.PagingRest.someStoppedActs	1811321d85313038	db1aa32af3cd0946	881a2c8313ee2caf	[.applyReleasePtm,
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-025	FiveGLean.TS38331.PagingRest.someStoppedActs	d795da4f3a00facf	db1aa32af3cd0946	881a2c8313ee2caf	.acquireConfiguration]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-013	FiveGLean.TS38331.PagingRest.groupPaging	8c50ad885c67ed41	9574590a5f3713e9	b0150a8427b3ebef	else if !c.inactive then ss.map (.forwardTmgi ·.tmgi)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-014	FiveGLean.TS38331.PagingRest.groupPaging	53a45ee637fad578	9574590a5f3713e9	b0150a8427b3ebef	[.resume (groupResumeCause c.accessIdentities)]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-019	FiveGLean.TS38331.PagingRest.groupPaging	86b4089e25bac7f5	9574590a5f3713e9	b0150a8427b3ebef	else if ss.any (!·.inactiveAllowed) then [.resumeForMulticast]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.2.3-026	FiveGLean.TS38331.PagingRest.groupPaging	0d2a791daffac58a	9574590a5f3713e9	b0150a8427b3ebef	| some (.upperLayer _) => ss.map (.forwardTmgi ·.tmgi)

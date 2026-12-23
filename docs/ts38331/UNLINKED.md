@@ -176,3 +176,4 @@ each other's declarations). They are now on the right ones.
 | 5.3.6.3-006 | the counter check model builds the content of the response and does not submit a message |
 | 5.3.7.5-033 | "the procedure ends"; nothing to model |
 | 5.3.9.2-001 | forbids a release for power saving; power saving is not modelled |
+| 5.3.4.3-004 | asks the lower layers to verify the command with a given algorithm and key; the UE machine only takes the result of the check |
