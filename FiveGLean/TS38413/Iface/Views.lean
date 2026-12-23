@@ -450,6 +450,15 @@ def servedGuamiListVal (l : List ServedGuami) : Val := .seqOf (l.map servedGuami
 def servedGuamiListOf (dec : OpenDec) : Val → Option (List ServedGuami) :=
   listOf (servedGuamiOf dec)
 
+/-- The GUAMI Types of a Served GUAMI List. The *GUAMI Type* IE of the NG SETUP RESPONSE is the
+extension `id-GUAMIType` of a `ServedGUAMIItem`: the result is the list of the pairs (GUAMI,
+GUAMI Type) of the items that carry it, or `none` when no item does. -/
+def servedGuamiTypesOf (dec : OpenDec) (v : Val) : Option Val :=
+  match ((elems? v).getD []).filterMap fun it =>
+      (extValue? dec "GUAMIType" it 2 idGUAMIType).map fun t => mkSeq [comp? it 0, some t] with
+  | [] => none
+  | l => some (.seqOf l)
+
 /-- The served GUAMI items of `gs` with the (extended) backup AMF names configured for them. -/
 def withBackupNames (bs ebs : List (Guami × List Nat)) (gs : List Guami) : List ServedGuami :=
   gs.map fun g => ⟨g, (bs.find? (·.1 == g)).map (·.2), (ebs.find? (·.1 == g)).map (·.2)⟩

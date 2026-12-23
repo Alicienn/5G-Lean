@@ -157,6 +157,7 @@ structure GnbState where
   snpnSupport : List PlmnItem := []
   /-- The PLMN Support List as received (slice lists and other information per PLMN/SNPN). -/
   plmnSupportList : Option Val := none
+  /-- The GUAMI Types of the served GUAMIs that have one (pairs of GUAMI and GUAMI Type). -/
   guamiType : Option Val := none
   iabSupported : Bool := false
   mobileIabSupported : Bool := false
