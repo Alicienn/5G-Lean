@@ -444,7 +444,7 @@ def selectSdu (g : LcpGrant) (s : SduSlot) : SduSlot :=
 
 /-- Logical channel prioritization at RLC SDU granularity: the two rounds of `lcp`,
 with the segmentation rules of 5.4.3.1.3 (`sduServe`). -/
-@[req "REQ-38321-5.4.3.1.3-013" "REQ-38321-5.4.3.1.3-014" "REQ-38321-5.4.3.1.3-015"]
+@[req "REQ-38321-5.4.3.1.3-015"]
 def lcpSdu (hdr rem : Nat) (g : LcpGrant) (l : List SduSlot) : Nat × List SduSlot :=
   let r1 := passSdu hdr .first rem (sortSduSlots (l.map (selectSdu g)))
   passSdu hdr .second r1.1 (sortSduSlots r1.2)

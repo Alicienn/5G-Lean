@@ -4042,9 +4042,9 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **TS / clause**: TS 38.321, clause 5.13
 - **Version**: 19.5.0
 - **Kind**: omission
-- **Issue**: for sidelink unicast only a reserved LCID is specified (discard the subPDU and the remaining ones); the case of an LCID that is not configured is not specified.
-- **Interpretation chosen**: such a subPDU is kept (not discarded by the MAC rule).
-- **Alternatives**: expose the choice as an oracle per procedure.
+- **Issue**: the sentence written for sidelink unicast only covers a reserved LCID (discard the subPDU and the remaining ones); whether the sentence on an LCID that is not configured also covers unicast depends on the reading of AMB-9621.
+- **Interpretation chosen**: a unicast subPDU with an LCID that is not configured is discarded alone (see AMB-9621).
+- **Alternatives**: keep such a subPDU, as no MAC rule would then cover it.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.slDisassembleKeep`
 - **Status**: open
@@ -4106,10 +4106,10 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Version**: 19.5.0
 - **Kind**: ambiguity
 - **Issue**: "When a MAC entity receives a MAC PDU on SL-SCH containing a Reserved LCID value for broadcast or groupcast, or an LCID value which is not configured, ..." does not say whether "for broadcast or groupcast" qualifies only the reserved LCID or also the LCID that is not configured.
-- **Interpretation chosen**: the qualifier applies to both, so a unicast subPDU with an LCID that is not configured is not covered by the rule and is kept (see also AMB-9614).
-- **Alternatives**: the qualifier applies to the reserved LCID only: an LCID that is not configured is discarded alone for every cast type. Both readings are available through `slDisassembleKeepWith` (second argument `notConfiguredAnyCast`).
+- **Interpretation chosen**: the qualifier applies to the reserved LCID only, so an LCID that is not configured is discarded alone for every cast type. The following sentence separates unicast from broadcast and groupcast for reserved LCID values only, and a subPDU for a logical channel that is not configured cannot be delivered (see also AMB-9614).
+- **Alternatives**: the qualifier applies to both, so a unicast subPDU with an LCID that is not configured is not covered by the rule.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38321.slDisassembleKeepWith`, `FiveGLean.TS38321.slDisassembleKeep`
+- **Affected Lean declarations**: `FiveGLean.TS38321.slDisassembleKeep`
 
 ### AMB-0160: Case m: service type signalling or high priority access
 
