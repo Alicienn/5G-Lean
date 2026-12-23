@@ -82,9 +82,9 @@ def notifyOrStore (muted retrieval : Bool) (stored : List Nat) (event : Nat) :
     List Nat × List Nat :=
   if muted && !retrieval then ([], stored ++ [event]) else (stored ++ [event], [])
 
-/-- The group reporting guard should be shorter than the maximum duration; when
-less time is left, it expires with the duration. -/
-@[req "REQ-23502-4.15.1-009" "REQ-23502-4.15.1-010"]
+/-- When less time than the group reporting guard is left, the guard expires with
+the maximum duration. -/
+@[req "REQ-23502-4.15.1-010"]
 def guardDeadline (now guard : Nat) (maxEnd : Option Nat) : Nat :=
   match maxEnd with
   | some m => min (now + guard) m
