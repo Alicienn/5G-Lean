@@ -150,3 +150,8 @@ conversion leaves blank).
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
+| 23.228 | 4.3.3.1 | `FiveGLean.TS23228.privateIdFromImsi` | none | the realm form `ims.mnc<MNC>.mcc<MCC>.3gppnetwork.org` is defined by TS 23.003 clause 13 | unchecked |
+| 23.228 | 4.13 | `FiveGLean.TS23228.mmtel` | none | the URN of the MMTel communication service identifier is defined in TS 24.173 | unchecked |
+| 23.228 | 5.1 | `FiveGLean.TS23228.ServiceData.port` (default 5060) | none | default SIP port of IETF RFC 3261 | unchecked |
+| 23.228 | Q.2.1 | `FiveGLean.TS23228.Omr.realmName` | none | the reserved realm names `IN:IP4` and `IN:IP6` are those of TS 29.079; TS 23.228 only asks for reserved names | unchecked |
+| 23.228 | Z.4 | `FiveGLean.TS23228.Dc.addEarlyMedia` | none | the P-Early-Media value `supported` is from IETF RFC 5009 | unchecked |
