@@ -41,6 +41,9 @@ private def sampleSession : RelSessionState :=
 #guard (relExecuteNonRoaming sampleSession .normal true false true true).1.tsn.anTlConfirmed == true
 #guard (relExecuteNonRoaming sampleSession .sliceInactivity true true true true).1.amfSnssaiRemoved == true
 #guard (relExecuteNonRoaming sampleSession .sliceInactivity true false true true).1.amfSliceTimerRunning == true
+-- An idle UE whose N1 command is skipped keeps its context
+#guard (relExecuteNonRoaming { sampleSession with cmState := .idle } .normal true false true
+  true).1.ueContextPresent == true
 
 -- N19 release only when last session in the 5G VN group.
 #guard (relReleaseN19IfLast sampleUpf1 1).n19Group == some 7
