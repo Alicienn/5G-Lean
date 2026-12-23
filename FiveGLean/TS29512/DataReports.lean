@@ -145,7 +145,7 @@ def errorReportOk (cause : Option String) (sessRuleFailure : Bool) (reports : Li
 
 /-- A steering mode with its parameters. -/
 structure SteeringModeData where
-  value : String
+  steerModeValue : String
   active : Option String := none
   standby : Option String := none
   threeGLoad : Option Nat := none
@@ -158,9 +158,9 @@ structure SteeringModeData where
 @[req "REQ-29512-5.6.2.39-001" "REQ-29512-5.6.2.39-002" "REQ-29512-5.6.2.39-003"
   "REQ-29512-5.6.2.39-004"]
 def SteeringModeData.valid (m : SteeringModeData) : Bool :=
-  requiredWhen (m.value == "ACTIVE_STANDBY") m.active.isSome &&
-    absentWhen (m.value != "ACTIVE_STANDBY") (m.active.isSome || m.standby.isSome) &&
-    requiredWhen (m.value == "LOAD_BALANCING") m.threeGLoad.isSome &&
+  requiredWhen (m.steerModeValue == "ACTIVE_STANDBY") m.active.isSome &&
+    absentWhen (m.steerModeValue != "ACTIVE_STANDBY") (m.active.isSome || m.standby.isSome) &&
+    requiredWhen (m.steerModeValue == "LOAD_BALANCING") m.threeGLoad.isSome &&
     m.threeGLoad.all fun v => decide (v ≤ 100) && v % 10 == 0
 
 /-- Priority needs "prioAcc"; thresholds and indicators need the ATSSS features
@@ -168,13 +168,13 @@ and the matching modes. -/
 @[req "REQ-29512-5.6.2.39-005" "REQ-29512-5.6.2.39-006" "REQ-29512-5.6.2.39-007"
   "REQ-29512-5.6.2.39-008"]
 def SteeringModeData.extrasOk (f : Features) (m : SteeringModeData) : Bool :=
-  requiredWhen (m.value == "PRIORITY_BASED") m.prioAcc.isSome &&
+  requiredWhen (m.steerModeValue == "PRIORITY_BASED") m.prioAcc.isSome &&
     requiredWhen m.thresValue.isSome
       (f.has "EnATSSS" &&
-        (m.value == "LOAD_BALANCING" || m.value == "PRIORITY_BASED" ||
-          (f.has "EnATSSS_v2" && m.value == "REDUNDANT"))) &&
+        (m.steerModeValue == "LOAD_BALANCING" || m.steerModeValue == "PRIORITY_BASED" ||
+          (f.has "EnATSSS_v2" && m.steerModeValue == "REDUNDANT"))) &&
     requiredWhen m.steerModeInd.isSome
-      ((f.has "EnATSSS" && m.value == "LOAD_BALANCING") || m.value == "REDUNDANT")
+      ((f.has "EnATSSS" && m.steerModeValue == "LOAD_BALANCING") || m.steerModeValue == "REDUNDANT")
 
 /-! ## "QosMonitoringData", "TsnBridgeInfo" and "TrafficParaData" -/
 

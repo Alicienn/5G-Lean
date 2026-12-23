@@ -136,7 +136,7 @@ def cachedAmf : CachedResult :=
       unsupportedParams := ["foo"]
       keyParams := ["foo"] }).body with
   | .searchResult r =>
-    r.nfInstanceInfos.length == 1 && !r.keyParamsSupported { keyParams := ["foo"] }
+    r.nfInstanceList.length == 1 && !r.keyParamsSupported { keyParams := ["foo"] }
   | _ => false
 
 -- inter-PLMN discovery: missing target-plmn-list, OAuth2 check, IP stripping, query capping

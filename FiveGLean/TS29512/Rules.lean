@@ -158,7 +158,7 @@ def SessionRule.references (r : SessionRule) : List String :=
 /-- Flow status, ECN marking, redirection and muting. -/
 structure TcGating where
   flowStatus : Option String := none
-  l4sEcnMarking : Bool := false
+  l4sInd : Bool := false
   redirectInfo : Option String := none
   muteNotif : Bool := false
   deriving DecidableEq, Repr
@@ -176,7 +176,7 @@ structure TcUserPlane where
   upPathChgEvent : Option String := none
   maxAllowedUpLat : Option Nat := none
   easIpReplaceInfos : List String := []
-  trafficCorrelation : Bool := false
+  traffCorreInd : Bool := false
   deriving DecidableEq, Repr
 
 /-- Correlation and continuity across edge relocation. -/
@@ -196,7 +196,7 @@ structure TcSteerMode where
 
 /-- Access traffic steering of a MA PDU session. -/
 structure TcAtsss where
-  transportMode : Option String := none
+  transMode : Option String := none
   steerModeDl : Option TcSteerMode := none
   steerModeUl : Option TcSteerMode := none
   mulAccCtrl : Option String := none
@@ -244,7 +244,7 @@ def TrafficControlData.continuityItems (d : TrafficControlData) : TcContinuity :
 /-- A transport mode only comes with an MPQUIC functionality. -/
 @[req "REQ-29512-4.1.4.4.2-020"]
 def TrafficControlData.transportModeValid (d : TrafficControlData) : Bool :=
-  d.atsss.transportMode.isNone ||
+  d.atsss.transMode.isNone ||
     d.continuity.atsssCapa.any (["MPQUIC-UDP", "MPQUIC-IP", "MPQUIC-E"].contains ·)
 
 /-- Downlink and uplink steering modes, each with an indicator or thresholds. -/
@@ -338,12 +338,12 @@ structure ChargingOptions where
   meteringMethod : Option MeteringMeasure := none
   offline : Bool := false
   online : Bool := false
-  sdfHandling : Option String := none
+  sdfHandl : Option Bool := none
   reportingLevel : Option String := none
   serviceId : Option Nat := none
   sponsorId : Option String := none
   appSvcProvId : Option String := none
-  afChargingIdentifier : Option String := none
+  afChargId : Option String := none
   deriving DecidableEq, Repr
 
 /-- "ChargingData". -/
@@ -360,14 +360,14 @@ def ChargingData.ofKey (id : String) (ratingGroup : Nat) : ChargingData :=
 
 @[req "REQ-29512-4.1.4.4.4-005" "REQ-29512-4.1.4.4.4-006" "REQ-29512-4.1.4.4.4-007"
   "REQ-29512-4.1.4.4.4-008"]
-def ChargingData.handlingItems (d : ChargingData) : Option MeteringMeasure × Option String :=
-  (d.options.meteringMethod, d.options.sdfHandling)
+def ChargingData.handlingItems (d : ChargingData) : Option MeteringMeasure × Option Bool :=
+  (d.options.meteringMethod, d.options.sdfHandl)
 
 @[req "REQ-29512-4.1.4.4.4-009" "REQ-29512-4.1.4.4.4-010" "REQ-29512-4.1.4.4.4-011"
   "REQ-29512-4.1.4.4.4-012"]
 def ChargingData.identifiers (d : ChargingData) : List String :=
   d.options.sponsorId.toList ++ d.options.appSvcProvId.toList ++
-    d.options.afChargingIdentifier.toList
+    d.options.afChargId.toList
 
 /-! ## Usage monitoring data (4.1.4.4.5) -/
 
@@ -414,9 +414,9 @@ structure QosMonData where
   repThresholds : List (String × Nat) := []
   waitTime : Option Nat := none
   repPeriod : Option Nat := none
-  notifUri : Option String := none
+  notifyUri : Option String := none
   directNotifInd : Bool := false
-  dataCollectionAppId : Option String := none
+  dataCollAppId : Option String := none
   deriving DecidableEq, Repr
 
 @[req "REQ-29512-4.1.4.4.6-001" "REQ-29512-4.1.4.4.6-002" "REQ-29512-4.1.4.4.6-003"
@@ -431,7 +431,7 @@ def QosMonData.reporting (d : QosMonData) : List (String × Nat) × Option Nat �
 
 @[req "REQ-29512-4.1.4.4.6-009" "REQ-29512-4.1.4.4.6-010" "REQ-29512-4.1.4.4.6-011"]
 def QosMonData.target (d : QosMonData) : Option String × Bool × Option String :=
-  (d.notifUri, d.directNotifInd, d.dataCollectionAppId)
+  (d.notifyUri, d.directNotifInd, d.dataCollAppId)
 
 /-! ## Triggers, requested data and condition data (4.1.5 to 4.1.8) -/
 

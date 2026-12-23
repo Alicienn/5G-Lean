@@ -136,6 +136,8 @@ jobs:
         run: |
           python3 -m pip install -r tools/requirements-api.txt
           python3 -I tools/check_api_names.py
+      - name: Check the data types of the API modules
+        run: python3 -I tools/check_api_types.py
 
   asn1:
     name: ASN.1 schemas and differential tests

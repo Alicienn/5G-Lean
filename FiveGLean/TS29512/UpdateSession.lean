@@ -194,7 +194,7 @@ structure TscNodeInfo where
 
 /-- What the SMF sends; the containers are forwarded unchanged. -/
 structure TscReport where
-  triggers : List String := ["TSN_BRIDGE_INFO"]
+  repPolicyCtrlReqTriggers : List String := ["TSN_BRIDGE_INFO"]
   tsnBridgeInfo : TscNodeInfo := {}
   tsnBridgeManCont : Option String := none
   tsnPortManContDstt : Option String := none
@@ -240,7 +240,7 @@ structure QosMeasurement where
 
 /-- The reports of one Update request. -/
 structure QosMonReports where
-  triggers : List String
+  repPolicyCtrlReqTriggers : List String
   qosMonReports : List QosMeasurement := []
   qosMonDatRateReps : List QosMeasurement := []
   qosMonCongReps : List QosMeasurement := []
@@ -304,7 +304,7 @@ def reportableRate (f : Features) (m : QosMeasurement) : Bool :=
 def qosMonUpdate (f : Features) (provisioned : List String) (l : List QosMeasurement) :
     Option QosMonReports :=
   if provisioned.contains "QOS_MONITORING" && !l.isEmpty then
-    some { triggers := ["QOS_MONITORING"], qosMonReports := delayReports f l,
+    some { repPolicyCtrlReqTriggers := ["QOS_MONITORING"], qosMonReports := delayReports f l,
            qosMonDatRateReps := rateReports f l, qosMonCongReps := congestionReports f l }
   else none
 
@@ -326,7 +326,7 @@ def forwardToAf (subscribed : Bool) (reports : QosMonReports) : Option QosMonRep
 /-- Adding or releasing an access is reported with "AC_TY_CH" and the access and
 RAT type in "addAccessInfo" or "relAccessInfo". -/
 structure AccessChange where
-  triggers : List String := ["AC_TY_CH"]
+  repPolicyCtrlReqTriggers : List String := ["AC_TY_CH"]
   addAccessInfo : Option (AccessType × Option String) := none
   relAccessInfo : Option (AccessType × Option String) := none
   deriving DecidableEq, Repr

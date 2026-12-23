@@ -92,7 +92,7 @@ structure NfProfile where
   /-- Load of the NF (attribute `load`). -/
   load : Option Nat := none
   /-- Identifiers of the Shared Data referenced by the profile. -/
-  sharedDataIds : List String := []
+  sharedProfileDataId : Option String := none
   /-- Information of an NRF profile (attribute `nrfInfo`), opaque. -/
   nrfInfo : Option String := none
   /-- All other attributes, unknown ones included. -/
@@ -310,7 +310,7 @@ def doPutNf (s : NrfState) (rawId : String) (body : Option NfProfile) : NrfState
     if normId p.nfInstanceId != id then (s, problem 400 (some "MANDATORY_IE_INCORRECT"))
     else if p.nfType == "NRF" && !nrfServicesOk p then
       (s, problem 400 (some "MANDATORY_IE_INCORRECT"))
-    else match unknownShared s p.sharedDataIds with
+    else match unknownShared s p.sharedProfileDataId.toList with
     | u :: us =>
       (s, problem 400 (some (if s.cfg.oamSharedConfigured then "SHARED_DATA_NOT_CONFIGURED"
                        else "SHARED_DATA_ID_UNKNOWN")) (u :: us))
@@ -629,7 +629,7 @@ the heart-beat interval of the NRF and a `Location` header. -/
 theorem register_created (s : NrfState) (p : NfProfile) (h1 : isUuid4 p.nfInstanceId = true)
     (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = [])
+    (hs : unknownShared s p.sharedProfileDataId.toList = [])
     (hf : s.findNf p.nfInstanceId = none) :
     (doPutNf s p.nfInstanceId (some p)).2 =
       { code := 201, body := .profile { p with heartBeatTimer := some s.cfg.hbInterval },
@@ -671,7 +671,7 @@ vendor-specific attributes is accepted, and those attributes are stored unchange
 @[req "REQ-29510-5.2.2.2.2-017" "REQ-29510-5.2.2.2.2-018" "REQ-29510-5.2.2.2.2-019"]
 theorem register_keeps_attributes (s : NrfState) (p : NfProfile)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
-    (hn : p.nfType ≠ "NRF") (hs : unknownShared s p.sharedDataIds = [])
+    (hn : p.nfType ≠ "NRF") (hs : unknownShared s p.sharedProfileDataId.toList = [])
     (hf : s.findNf p.nfInstanceId = none) :
     ∃ q, (doPutNf s p.nfInstanceId (some p)).2.code = 201 ∧
       (doPutNf s p.nfInstanceId (some p)).2.body = .profile q ∧
@@ -687,7 +687,7 @@ application error that depends on whether shared data is configured locally. -/
 theorem register_unknown_shared (s : NrfState) (p : NfProfile) (u : String) (us : List String)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = u :: us) :
+    (hs : unknownShared s p.sharedProfileDataId.toList = u :: us) :
     doPutNf s p.nfInstanceId (some p) =
       (s, problem 400 (some (if s.cfg.oamSharedConfigured then "SHARED_DATA_NOT_CONFIGURED"
                        else "SHARED_DATA_ID_UNKNOWN")) (u :: us)) := by
@@ -806,7 +806,7 @@ theorem doPutNf_bad_body (s : NrfState) (rawId : String) (h : isUuid4 (normId ra
 theorem register_unique_id (s : NrfState) (p : NfProfile)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = []) :
+    (hs : unknownShared s p.sharedProfileDataId.toList = []) :
     ∃ e, ((doPutNf s p.nfInstanceId (some p)).1).findNf p.nfInstanceId = some e ∧
       e.profile.nfInstanceId = p.nfInstanceId := by
   cases hf : s.findNf p.nfInstanceId with
@@ -824,7 +824,7 @@ theorem register_unique_id (s : NrfState) (p : NfProfile)
 theorem register_unknown_shared_dynamic (s : NrfState) (p : NfProfile) (u : String) (us : List String)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = u :: us)
+    (hs : unknownShared s p.sharedProfileDataId.toList = u :: us)
     (ho : s.cfg.oamSharedConfigured = false) :
     doPutNf s p.nfInstanceId (some p) = (s, problem 400 (some "SHARED_DATA_ID_UNKNOWN") (u :: us)) := by
   simp [register_unknown_shared s p u us h1 hl hn hs, ho]
@@ -834,7 +834,7 @@ theorem register_unknown_shared_dynamic (s : NrfState) (p : NfProfile) (u : Stri
 theorem register_unknown_shared_oam (s : NrfState) (p : NfProfile) (u : String) (us : List String)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = u :: us)
+    (hs : unknownShared s p.sharedProfileDataId.toList = u :: us)
     (ho : s.cfg.oamSharedConfigured = true) :
     doPutNf s p.nfInstanceId (some p) = (s, problem 400 (some "SHARED_DATA_NOT_CONFIGURED") (u :: us)) := by
   simp [register_unknown_shared s p u us h1 hl hn hs, ho]
@@ -845,7 +845,7 @@ service check and preserves `nrfInfo`. -/
 theorem register_nrf_keeps_info (s : NrfState) (p : NfProfile)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (ht : p.nfType = "NRF") (hsvc : nrfServicesOk p = true)
-    (hs : unknownShared s p.sharedDataIds = []) (hf : s.findNf p.nfInstanceId = none) :
+    (hs : unknownShared s p.sharedProfileDataId.toList = []) (hf : s.findNf p.nfInstanceId = none) :
     ∃ q, (doPutNf s p.nfInstanceId (some p)).2.code = 201 ∧
       (doPutNf s p.nfInstanceId (some p)).2.body = .profile q ∧
       q.nrfInfo = p.nrfInfo := by
@@ -856,7 +856,7 @@ theorem register_nrf_keeps_info (s : NrfState) (p : NfProfile)
 theorem replaceNf_ok (s : NrfState) (p : NfProfile) (e : Entry)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = [])
+    (hs : unknownShared s p.sharedProfileDataId.toList = [])
     (hf : s.findNf p.nfInstanceId = some e) :
     (doPutNf s p.nfInstanceId (some p)).2 =
       { code := 200, body := .profile { p with heartBeatTimer := e.profile.heartBeatTimer } } := by

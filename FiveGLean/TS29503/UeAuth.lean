@@ -60,7 +60,7 @@ structure Resync where
 /-- `AuthenticationInfoRequest`. The indicators default to false. -/
 structure AuthInfoRequest where
   servingNetworkName : String
-  resync : Option Resync := Option.none
+  resynchronizationInfo : Option Resync := Option.none
   ausfInstanceId : String
   /-- The CAG identifiers of the cell; absent when not sent. -/
   cellCagInfo : Option (List String) := Option.none
@@ -79,7 +79,7 @@ inductive Vector where
 /-- `AuthenticationInfoResult`. -/
 structure AuthInfoResult where
   authType : Method
-  vector : Option Vector := Option.none
+  authenticationVector : Option Vector := Option.none
   supi : Option String := Option.none
   akmaInd : Bool := false
   authAaa : Bool := false
@@ -125,7 +125,7 @@ structure AuthSub where
 structure Quintet where
   rand : Octets
   autn : Octets
-  res : Octets
+  xres : Octets
   ck : Octets
   ik : Octets
 
@@ -243,7 +243,7 @@ indicator of the SUCI, else the stored one. -/
 @[req "REQ-29503-6.3.6.2.3-003" "REQ-29503-6.3.6.2.3-004" "REQ-29503-6.3.6.2.3-005" "REQ-29503-6.3.6.2.3-007"]
 def resultFor (s : AuthSub) (m : Method) (v : Option Vector) (id : UeIdentity) (routing : String) :
     AuthInfoResult :=
-  { authType := m, vector := v, supi := if id.isSuci then some s.supi else Option.none,
+  { authType := m, authenticationVector := v, supi := if id.isSuci then some s.supi else Option.none,
     akmaInd := s.akmaNeeded, authAaa := s.aaaAuth,
     routingId := if s.akmaNeeded then some routing else Option.none,
     pvsInfo := s.pvsInfo, mskInd := s.aun3NoHierarchy }
@@ -266,17 +266,17 @@ def authorizedResult (e : Env) (snnBytes : String → Octets) (s : AuthSub) (id 
     match selectMethod s q with
     | .none => .error rejected
     | .method .fiveGAka =>
-      match e.arpf s.supi q.resync 0 with
+      match e.arpf s.supi q.resynchronizationInfo 0 with
       | Option.none => .error rejected
       | some x =>
         .ok (resultFor s (.method .fiveGAka)
-          (some (.heAka (udmHeAv x.rand x.autn x.res x.ck x.ik (snnBytes q.servingNetworkName))))
+          (some (.heAka (udmHeAv x.rand x.autn x.xres x.ck x.ik (snnBytes q.servingNetworkName))))
           id (routingOf s id))
     | .method .eapAkaPrime =>
-      match e.arpf s.supi q.resync 0 with
+      match e.arpf s.supi q.resynchronizationInfo 0 with
       | Option.none => .error rejected
       | some x =>
-        match udmAvPrime e.eapKeys x.rand x.autn x.res x.ck x.ik (snnBytes q.servingNetworkName) with
+        match udmAvPrime e.eapKeys x.rand x.autn x.xres x.ck x.ik (snnBytes q.servingNetworkName) with
         | Option.none => .error rejected
         | some av => .ok (resultFor s (.method .eapAkaPrime) (some (.eapAkaPrime av)) id (routingOf s id))
     | .method m => .ok (resultFor s (.method m) Option.none id (routingOf s id))
@@ -339,11 +339,11 @@ is present exactly for 5G AKA and EAP-AKA', it is of that kind, an EAP-AKA' one 
 the AMF separation bit set, and AAA authentication signals no method. -/
 theorem authorizedResult_shape (e : Env) (f : String → Octets) (s : AuthSub) (id : UeIdentity)
     (q : AuthInfoRequest) (r : AuthInfoResult) (h : authorizedResult e f s id q = .ok r) :
-    (r.authAaa = true → r.authType = .none ∧ r.vector = Option.none) ∧
+    (r.authAaa = true → r.authType = .none ∧ r.authenticationVector = Option.none) ∧
       (r.authAaa = false → r.authType ≠ .none) ∧
-      (r.vector.isSome = true ↔
+      (r.authenticationVector.isSome = true ↔
         r.authType = .method .fiveGAka ∨ r.authType = .method .eapAkaPrime) ∧
-      (r.vector.isSome = true → r.authAaa = false) := by
+      (r.authenticationVector.isSome = true → r.authAaa = false) := by
   unfold authorizedResult at h
   split at h
   · rename_i ha
@@ -373,7 +373,7 @@ theorem authorizedResult_shape (e : Env) (f : String → Octets) (s : AuthSub) (
 request and is not authenticated by an AAA server, whatever the identity used. -/
 theorem vector_only_for_authorized (e : Env) (f : String → Octets) (id : UeIdentity)
     (q : AuthInfoRequest) (r : AuthInfoResult) (h : generateAuthData e f id q = .ok r)
-    (hv : r.vector.isSome = true) :
+    (hv : r.authenticationVector.isSome = true) :
     ∃ supi s, resolve e id = .ok supi ∧ e.find supi = some s ∧ authorized s q = true ∧
       s.aaaAuth = false := by
   unfold generateAuthData at h
@@ -403,8 +403,8 @@ theorem vector_only_for_authorized (e : Env) (f : String → Octets) (id : UeIde
 theorem barred_never_vector (e : Env) (f : String → Octets) (id : UeIdentity)
     (q : AuthInfoRequest) (r : AuthInfoResult) (h : generateAuthData e f id q = .ok r)
     (supi : String) (u : AuthSub) (hr : resolve e id = .ok supi) (hf : e.find supi = some u)
-    (hb : u.barred = true) : r.vector.isSome = false := by
-  cases hv : r.vector.isSome with
+    (hb : u.barred = true) : r.authenticationVector.isSome = false := by
+  cases hv : r.authenticationVector.isSome with
   | false => rfl
   | true =>
     obtain ⟨supi', s, hr', hs, hz, _⟩ := vector_only_for_authorized e f id q r h hv
@@ -418,7 +418,7 @@ theorem barred_never_vector (e : Env) (f : String → Octets) (id : UeIdentity)
 theorem eap_vector_separation (e : Env) (f : String → Octets) (s : AuthSub) (id : UeIdentity)
     (q : AuthInfoRequest) (r : AuthInfoResult) (h : authorizedResult e f s id q = .ok r)
     (hm : r.authType = .method .eapAkaPrime) :
-    ∃ x, e.arpf s.supi q.resync 0 = some x ∧ FiveGLean.TS33501.separationBit x.autn = true := by
+    ∃ x, e.arpf s.supi q.resynchronizationInfo 0 = some x ∧ FiveGLean.TS33501.separationBit x.autn = true := by
   unfold authorizedResult at h
   split at h
   · cases h
@@ -763,7 +763,7 @@ def generateProSeAv (e : Env) (snn : Octets) (id : UeIdentity) (resync : Option 
         match e.arpf supi resync 0 with
         | Option.none => .error rejected
         | some x =>
-          match udmAvPrime e.eapKeys x.rand x.autn x.res x.ck x.ik snn with
+          match udmAvPrime e.eapKeys x.rand x.autn x.xres x.ck x.ik snn with
           | Option.none => .error rejected
           | some av => .ok { authType := .method .eapAkaPrime, vectors := [av],
                              supi := if id.isSuci then some s.supi else Option.none }

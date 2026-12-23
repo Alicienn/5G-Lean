@@ -7488,6 +7488,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2951801: TS 29.518 N2 information class of ranging and sidelink positioning
+
+- **TS / clause**: TS 29.518, clause 6.1.6.3.4 and the OpenAPI file
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: table 6.1.6.3.4-1 writes `RANGING_SL`, the OpenAPI enumeration writes `RSPP`.
+- **Interpretation chosen**: `RANGING_SL`, the value of the clause table.
+- **Alternatives**: `RSPP` of the OpenAPI file.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29518.N2InformationClass.toString`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
 ### AMB-2956501: TS 29.565 meaning of "within" for coverage areas and periods
 
 - **TS / clause**: TS 29.565, clauses 5.2.2.5.2 and 5.4.2.2.2
@@ -7570,6 +7583,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Kind**: spec error
 - **Issue**: the procedure uses "altSerReqNotSuppInd", the table defines "altQosNotSuppInd".
 - **Interpretation chosen**: both name the same attribute, the one of the table.
+
+### AMB-2957101: TS 29.571 spelling of the out of coverage MDT event
+
+- **TS / clause**: TS 29.571, clause 5.6.3.11 and clause A.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: table 5.6.3.11-1 writes `OUT_OF_COVERAGE`, the OpenAPI enumeration writes `OUT_OF_COVERAG`.
+- **Interpretation chosen**: `OUT_OF_COVERAGE`, the value of the clause table.
+- **Alternatives**: the truncated OpenAPI spelling.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.EventForMdt.toString`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-2957102: TS 29.571 values of the NR MDT logging interval
+
+- **TS / clause**: TS 29.571, clause 5.6.3.18 and clause A.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: table 5.6.3.18-1 lists the values in milliseconds from `1280` to `61440`, the OpenAPI enumeration lists `128` to `6144` for the same intervals.
+- **Interpretation chosen**: the values of the clause table.
+- **Alternatives**: the values of the OpenAPI file.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.LoggingIntervalNrMdt.toString`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
 
 ### AMB-2950001: TS 29.500 target SCP routing to the target NF instance
 

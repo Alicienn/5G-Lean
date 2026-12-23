@@ -816,7 +816,7 @@ structure PosReportingAndSlParams where
   /-- Integrity requirements. -/
   integrityRequirements : Option String := none
   /-- Requested ranging/SL location result kinds. -/
-  rangingSlResults : List RangingSlResultType := []
+  requestedRangingSlResult : List RangingSlResultType := []
   /-- Related UEs for ranging/SL positioning. -/
   relatedUes : List RelatedUeInfo := []
   deriving DecidableEq, Repr

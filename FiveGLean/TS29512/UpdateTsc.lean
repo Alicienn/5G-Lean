@@ -106,7 +106,7 @@ def tscQosData (cfg : TscConfig) (ieeeTsn : Bool) (id : String) (q : TscQos) : Q
   { qosId := id, fiveQi := some (cfg.fiveQi q),
     maxDataBurstVol := some (cfg.mapBurst q.maxBurst),
     packetDelayBudget := some q.packetDelayBudget,
-    gbrUl := some gbr, gbrDl := some gbr, mbrUl := mbr, mbrDl := mbr,
+    gbrUl := some gbr, gbrDl := some gbr, maxbrUl := mbr, maxbrDl := mbr,
     arp := some cfg.arp }
 
 /-- QoS references of the TSCTSF, and its alternatives, are resolved against

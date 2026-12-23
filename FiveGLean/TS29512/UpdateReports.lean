@@ -199,7 +199,7 @@ def reportLaterAccessInfo (newRequest released : Bool) : Bool := newRequest || r
 /-- A change of the UE PS Data Off status is reported with "PS_DA_OFF". -/
 @[req "REQ-29512-4.2.4.8-001"]
 def psDataOffChange (status : Bool) : SmPolicyUpdateContextData :=
-  { repPolicyCtrlReqTriggers := ["PS_DA_OFF"], psDataOffStatus := some status }
+  { repPolicyCtrlReqTriggers := ["PS_DA_OFF"], threeGppPsDataOffStatus := some status }
 
 /-- On "PS_DA_OFF" or "AC_TY_CH" the PCF evaluates whether the functionality is
 active: status set and 3GPP access in use. -/

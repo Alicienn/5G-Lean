@@ -83,11 +83,11 @@ def addAccessCharging (id : Option AccNetChId) (entity : Option String)
 @[req "REQ-29512-4.2.2.8-001"]
 def addPsDataOff (f : Features) (active : Bool) (c : SmPolicyContextData) :
     SmPolicyContextData :=
-  { c with psDataOffStatus := f.has "3GPP-PS-Data-Off" && active }
+  { c with threeGppPsDataOffStatus := f.has "3GPP-PS-Data-Off" && active }
 
 /-- Whether PS Data Off applies to this request: status active over 3GPP access. -/
 def psDataOffApplies (c : SmPolicyContextData) : Bool :=
-  c.psDataOffStatus &&
+  c.threeGppPsDataOffStatus &&
   (c.accessType == some .access3gpp || c.addAccessInfo.map (·.1) == some .access3gpp)
 
 /-- PCC rules when PS Data Off applies. A single access PDU session keeps the
