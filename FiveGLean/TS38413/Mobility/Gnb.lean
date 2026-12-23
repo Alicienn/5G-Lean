@@ -423,8 +423,7 @@ def accessRestrictionsOf (cfg : Cfg) (m : NgMsg) : Bool × Bool :=
 /-- HANDOVER REQUEST received: reject with HANDOVER FAILURE if one of the conditions of the
 abnormal-conditions clause holds, otherwise apply the IE handling rules and run the admission
 control. -/
-@[req "REQ-38413-8.4.2.2-002" "REQ-38413-8.4.2.2-035"
-  "REQ-38413-8.4.2.2-068"]
+@[req "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-068"]
 def tgtRequest (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt, m.amfUeId with
   | .idle, some a =>
