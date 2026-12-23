@@ -117,7 +117,7 @@ structure WusAtAttach where
 
 /-- The MME may take the requested paging probability into account in determining the negotiated
 one. -/
-@[req "REQ-24301-5.5.1.2.4-022"]
+@[req "REQ-24301-5.5.1.2.4-022" "REQ-24301-5.5.3.2.4-017"]
 def negotiatedPagingProbability (usesRequested : Bool) (requested : Option Nat)
     (localChoice : Nat) : Nat :=
   if usesRequested then requested.getD localChoice else localChoice
@@ -154,7 +154,7 @@ def includesT3324 (t3324Requested psmSupportedAndAccepted : Bool) : Bool :=
 
 /-- The MME selects T3412. The selection is given the value the UE requested when PSM is
 accepted and the UE sent one, and may weigh it against local configuration and subscription data. -/
-@[req "REQ-24301-5.5.1.2.4-028"]
+@[req "REQ-24301-5.5.1.2.4-028" "REQ-24301-5.5.3.2.4-059"]
 def t3412Provided (psmAccepted : Bool) (requested : Option Nat) (select : Option Nat → Nat) : Nat :=
   select (if psmAccepted then requested else none)
 
@@ -182,7 +182,7 @@ def setEmmRegWithoutPdn (f : EpsNetFeatures) (ue mme : Bool) : EpsNetFeatures :=
   { f with emmRegWithoutPdn := ue && mme }
 
 /-- Control plane CIoT EPS optimization and its overhead reduction. -/
-@[req "REQ-24301-5.5.1.2.4-031" "REQ-24301-5.5.1.2.4-032"]
+@[req "REQ-24301-5.5.1.2.4-031" "REQ-24301-5.5.1.2.4-032" "REQ-24301-5.5.3.2.4-012" "REQ-24301-5.5.3.2.4-013"]
 def setCpCiot (f : EpsNetFeatures) (ueRequestsCp ueSupportsCp mmeAccepts ueOverhead
     mmeOverhead : Bool) : EpsNetFeatures :=
   let accepted := ueRequestsCp && ueSupportsCp && mmeAccepts
@@ -196,7 +196,7 @@ def setEdc (f : EpsNetFeatures) (ue mme : Bool) : EpsNetFeatures :=
 
 /-- The features that oblige the MME to support the Extended protocol configuration options
 IE. -/
-@[req "REQ-24301-5.5.1.2.4-034"]
+@[req "REQ-24301-5.5.1.2.4-034" "REQ-24301-5.5.3.2.4-077"]
 def mmeShallSupportEpco (nbS1 nonIpOrEthernet interworkingWith5gs uasServices
     enforcesDnsOverTls : Bool) : Bool :=
   nbS1 || nonIpOrEthernet || interworkingWith5gs || uasServices || enforcesDnsOverTls
@@ -251,7 +251,7 @@ def negotiatedImsiOffset (requested : Option Nat) (mmeValue : Option Nat) (mmeSu
 
 /-- The alternative IMSI value in the UE context: erased without a Requested IMSI offset IE, else
 calculated from the negotiated offset. -/
-@[req "REQ-24301-5.5.1.2.4-051" "REQ-24301-5.5.1.2.4-052"]
+@[req "REQ-24301-5.5.1.2.4-051" "REQ-24301-5.5.1.2.4-052" "REQ-24301-5.5.3.2.4-101"]
 def alternativeImsiAfter (requested negotiated stored : Option Nat) (alternative : Nat → Nat) :
     Option Nat :=
   if requested.isNone then none
@@ -323,7 +323,7 @@ def ueT3412 (extended normal : Option Nat) : Option Nat := extended.orElse (fun 
 def ueT3324 (stored received : Option Nat) : Option Nat := received.orElse (fun _ => stored)
 
 /-- A received DCN-ID is stored with the PLMN code of the registered PLMN. -/
-@[req "REQ-24301-5.5.1.2.4-075"]
+@[req "REQ-24301-5.5.1.2.4-075" "REQ-24301-5.5.3.2.4-063"]
 def dcnIdList (stored : List (Nat × Nat)) (received : Option Nat) (plmn : Nat) : List (Nat × Nat) :=
   match received with
   | some d => if stored.contains (d, plmn) then stored else stored ++ [(d, plmn)]

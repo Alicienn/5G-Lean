@@ -160,12 +160,15 @@ and are linked nowhere any more, so they count as not formalised.
 
 Every link of these procedures was read against its whole sentence (registry
 `validation/24301.tsv`). Declarations that did not encode their sentence were rewritten or
-lost their link. That pass left 226 requirements linked nowhere. A control of 60 of them drawn at random
-(seed `pr537-removals`) found more than two whose behaviour an existing declaration already
-stated, so the affected categories (5GMM and GMM handling, timers, T3447, abnormal cases) were
-reread over all 226. 30 links were moved to the declaration that states the behaviour; these new
-pairs have not been reviewed yet. The following 196 requirements are still linked nowhere,
-so they count as not formalised.
+lost their link. That pass left 226 requirements linked nowhere.
+
+That was too many. Controls on random samples of those removals showed that about a third of
+them stated behaviour that a declaration for another procedure (attach, service request,
+detach) already had. Every removal was then compared with the linked sentences, and
+82 requirements were linked again, either to that declaration or to a declaration of
+`FiveGLean/TS24301/TauShared.lean` that delegates to it. These new links have not been
+reviewed yet. The following 144 requirements are still linked nowhere, so they count as
+not formalised.
 
 | Clause | Requirement numbers |
 | --- | --- |
@@ -177,34 +180,35 @@ so they count as not formalised.
 | 5.5.2.2.4 | 001, 002, 003, 004, 009, 016, 021 |
 | 5.5.2.2.5 | 001, 005 |
 | 5.5.2.3.1 | 008, 009, 010, 011 |
-| 5.5.2.3.2 | 017, 022, 098 |
+| 5.5.2.3.2 | 022, 098 |
 | 5.5.2.3.4 | 005, 006 |
 | 5.5.3.1 | 001, 016, 017, 018, 022, 027 |
-| 5.5.3.2.4A | 002, 003, 004, 005, 007, 011, 012, 015, 016 |
-| 5.5.3.2.5A | 006 |
 | 5.5.3.2.5B | 001, 002, 006, 007 |
-| 5.5.3.2.6A | 001, 002, 005, 006 |
+| 5.5.3.2.4A | 003, 005, 007 |
+| 5.5.3.2.6A | 001, 002 |
+| 5.5.3.2.5A | 006 |
 | 5.5.3.2.2 | 004, 024, 035, 041, 055, 070 |
-| 5.5.3.2.4 | 004, 012, 013, 014, 017, 020, 023, 024, 025, 026, 031, 034, 035, 038, 040, 042, 043, 044, 045, 048, 051, 052, 053, 059, 063, 066, 075, 076, 077, 080, 086, 098, 101, 106, 108, 109, 110, 124, 128, 133, 143, 144, 145, 146, 147, 155, 156, 157, 159, 173, 174, 181, 198, 204, 205, 207, 209, 210, 214, 230 |
-| 5.5.3.2.5 | 002, 003, 008, 009, 011, 012, 013, 014, 015, 019, 021, 022, 023, 026, 027, 028, 031, 094, 107, 114, 120, 125, 128, 131, 132, 142, 151, 153, 161, 164, 165 |
+| 5.5.3.2.4 | 004, 014, 020, 031, 034, 035, 038, 040, 042, 043, 044, 045, 048, 053, 066, 075, 076, 080, 086, 098, 106, 124, 143, 144, 145, 146, 147, 159, 173, 174, 181, 198, 204, 205, 207, 209, 210, 214, 230 |
+| 5.5.3.2.5 | 008, 009, 021, 022, 023, 031, 094, 114, 120, 125, 128, 151, 153, 161, 164, 165 |
 | 5.5.3.2.6 | 005, 017, 019, 025, 043, 056, 057, 058, 066, 073, 080, 081, 087 |
-| 5.5.3.2.7 | 002, 004, 008, 011 |
-| 5.5.3.3.2 | 001, 008, 009, 014, 019 |
+| 5.5.3.2.7 | 002, 004, 011 |
+| 5.5.3.3.2 | 001, 014, 019 |
 | 5.5.3.3.4.2 | 001 |
 | 5.5.3.3.4.3 | 002 |
-| 5.5.3.3.5 | 001, 003, 005, 006, 010, 012, 034, 044, 091, 097, 108, 112, 115, 123, 127, 131, 135 |
+| 5.5.3.3.5 | 001, 005, 006, 010, 012, 034, 044, 097, 108, 112, 127, 131, 135 |
 | 5.5.3.3.6 | 001, 003, 009 |
 
-Some of them are stated by a declaration that already cites four requirements (the limit), for
-example 5.5.3.3.2-014 (`combinedUpdateType`), 5.5.3.2.5-107 (`c15Extended`) and
-5.5.3.2.5-131 (`c31State`).
+A few of them are stated by a declaration that already cites four requirements (the limit), for
+example 5.5.3.3.2-014 (`combinedUpdateType`), 5.5.3.2.5-094 (`crC14Fallback`) and
+5.5.3.3.5-131 (`e40Delegation`).
 
 ## Link-by-link validation, second pass: attach accept, attach reject, combined attach
 
 Every link of these procedures was read against its whole sentence (registry
 `validation/24301.tsv`). Declarations that did not encode their sentence were rewritten or
-lost their link. The following 21 requirements were linked before and are linked nowhere
-any more, so they count as not formalised.
+lost their link. The same comparison was run on these removals. The following 20
+requirements were linked before and are linked nowhere any more, so they count as not
+formalised.
 
 | Clause | Requirement numbers |
 | --- | --- |
@@ -216,4 +220,4 @@ any more, so they count as not formalised.
 | 5.5.1.3.5 | 002, 012, 068 |
 | 5.5.1.3.6 | 001 |
 | 5.6.1.4.2 | 082 |
-| 5.6.1.4.3 | 018, 051 |
+| 5.6.1.4.3 | 051 |

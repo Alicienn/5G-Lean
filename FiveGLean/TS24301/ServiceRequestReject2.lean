@@ -124,7 +124,7 @@ def effect25 (c : SrCtx) : SrEffect := e25State.merge (e25Delegation c)
 @[req "REQ-24301-5.6.1.5-150" "REQ-24301-5.6.1.5-151"]
 def e31State : SrEffect := { eu := some .eu3, resetsCounter := true, state := .regLimited }
 
-@[req "REQ-24301-5.6.1.5-152" "REQ-24301-5.6.1.5-153"]
+@[req "REQ-24301-5.5.3.2.5-131" "REQ-24301-5.5.3.3.5-115" "REQ-24301-5.6.1.5-152" "REQ-24301-5.6.1.5-153"]
 def e31Delegation (c : SrCtx) : SrEffect :=
   (fiveGFlag c .perTs24501).merge { enablesN1 := true, disablesEutra := true }
 
@@ -174,7 +174,7 @@ def e40Csfb (c : SrCtx) : CsfbPlan := csfbRatPlan c
 @[req "REQ-24301-5.6.1.5-168" "REQ-24301-5.6.1.5-169" "REQ-24301-5.6.1.5-170"]
 def e40Onex (c : SrCtx) : CsfbPlan := onexAndAttachPlan c
 
-@[req "REQ-24301-5.6.1.5-171" "REQ-24301-5.6.1.5-172" "REQ-24301-5.6.1.5-173"]
+@[req "REQ-24301-5.5.3.2.5-142" "REQ-24301-5.6.1.5-171" "REQ-24301-5.6.1.5-172" "REQ-24301-5.6.1.5-173"]
 def e40Delegation (c : SrCtx) : SrEffect :=
   [csPsFlag c, fiveGFlag c .deregistered].foldl SrEffect.merge (legacyFlag c)
 

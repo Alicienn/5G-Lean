@@ -191,7 +191,7 @@ def mmeLocationReject (satelliteCell plmnHasSatelliteFeatures ueNonSatLsp locati
 
 /-- ATUC: an integrity protected #15 with the utilization control IE of type "current PLMN" that
 restricts the access technology of the cell of the request (and possibly others). -/
-@[req "REQ-24301-5.5.1.2.5-020" "REQ-24301-5.5.1.2.5-021"]
+@[req "REQ-24301-5.5.1.2.5-020" "REQ-24301-5.5.1.2.5-021" "REQ-24301-5.5.3.2.5-019"]
 def mmeAtucReject (ueSupportsAtuc disasterAttach operatorPolicyApplies secureExchange : Bool)
     (cellAccessTechnology : Nat) (otherRestricted : List Nat) : Option AttachRejectMsg :=
   if ueSupportsAtuc && !disasterAttach && operatorPolicyApplies && secureExchange then

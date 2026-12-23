@@ -247,7 +247,7 @@ def deactivatesPdnConnection (lastPdn emmRegWithoutPdn : Bool) : Bool := !lastPd
 
 /-- An MA PDU session without non-3GPP user plane resources is released locally when its default
 bearer is deactivated. -/
-@[req "REQ-24301-5.6.1.4.1-008"]
+@[req "REQ-24301-5.5.3.2.4-051" "REQ-24301-5.5.3.2.4-128" "REQ-24301-5.6.1.4.1-008"]
 def releasesMaPduSession (defaultDeactivated noNon3gppResources : Bool) : Bool :=
   defaultDeactivated && noNon3gppResources
 
@@ -385,7 +385,7 @@ def cpBearerStatusDeactivation (activeInNetwork activeInUe : List Nat) : List Na
 
 /-- The SERVICE ACCEPT includes the MME's EPS bearer context status when the request had one,
 except when no EPS bearer context exists; the MME may also include it to synchronise. -/
-@[req "REQ-24301-5.6.1.4.2-030" "REQ-24301-5.6.1.4.2-031"]
+@[req "REQ-24301-5.5.3.2.4-052" "REQ-24301-5.6.1.4.2-030" "REQ-24301-5.6.1.4.2-031"]
 def acceptIncludesBearerStatus (requestHadStatus noContextExists needsSync : Bool) : Bool :=
   (requestHadStatus && !noContextExists) || needsSync
 

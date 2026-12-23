@@ -104,7 +104,7 @@ def ueOnRejectReceived (integrityProtected : Bool) (cause : Nat) : Bool × Bool 
 
 /-- Forbidden TAIs in the reject are stored for the serving or equivalent PLMNs (roaming list
 only when no ATUC IE is present). -/
-@[req "REQ-24301-5.5.3.2.5-029" "REQ-24301-5.5.3.2.5-030"]
+@[req "REQ-24301-5.5.2.3.2-017" "REQ-24301-5.5.3.2.5-029" "REQ-24301-5.5.3.2.5-030"]
 def rejectForbiddenTais (stored received : List (Nat × Nat)) (plmns : List Nat) (atucPresent : Bool)
     (roaming : Bool) : List (Nat × Nat) :=
   if roaming && atucPresent then stored
@@ -422,6 +422,10 @@ def cause25Delegated (c : RejCtx) : RejectEffect := RejectEffect.merge (delegate
 def cause31State (_c : RejCtx) : RejectEffect :=
   { eu := some .eu3, resetsTauCounter := true, state := .regLimited, disableEutra := true }
 
+/-- #31: single-registration mode handles the 5GMM parameters as specified in TS 24.501. -/
+@[req "REQ-24301-5.5.3.2.5-132"]
+def cause31Delegated (c : RejCtx) : RejectEffect := delegated c
+
 /-- #36: EU3, identities deleted, counter reset, equivalent PLMNs deleted, PLMN-SEARCH. -/
 @[req "REQ-24301-5.5.3.2.5-133" "REQ-24301-5.5.3.2.5-134"]
 def cause36State (_c : RejCtx) : RejectEffect :=
@@ -437,7 +441,7 @@ def cause36Lists (c : RejCtx) : RejectEffect :=
 
 /-- #40: EPS bearers deactivated locally, EMM-DEREGISTERED.NORMAL-SERVICE, new attach unless
 emergency; delegated handling of the GMM and 5GMM states. -/
-@[req "REQ-24301-5.5.3.2.5-139" "REQ-24301-5.5.3.2.5-140" "REQ-24301-5.5.3.2.5-141"]
+@[req "REQ-24301-5.5.3.2.5-139" "REQ-24301-5.5.3.2.5-140" "REQ-24301-5.5.3.2.5-141" "REQ-24301-5.5.3.3.5-123"]
 def cause40State (c : RejCtx) : RejectEffect :=
   RejectEffect.merge (delegated c)
     { deactivatesBearers := true, state := .deregNormal, startsAttach := !c.emergencyPdn }
@@ -524,7 +528,7 @@ def rejectEffectFor (cause : Nat) (c : RejCtx) : RejectEffect :=
     | 15 => [cause15State c, cause15Lists c, cause15Search c]
     | 22 => [cause22State c]
     | 25 => [cause25State c, cause25Delegated c]
-    | 31 => [cause31State c]
+    | 31 => [cause31State c, cause31Delegated c]
     | 36 => [cause36State c, cause36Lists c]
     | 40 => [cause40State c]
     | 42 => [cause42State c, cause42Delegated c]
