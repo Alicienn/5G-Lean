@@ -1657,3 +1657,46 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-265	FiveGLean.TS38214.Csi.cjtR
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-293	FiveGLean.TS38214.Csi.cjtRestrictionBitsOk	495cbc9ebaf1ec1d	bd34225b42a7b13e	704469002359e9af	bits == 0 || bits == 3
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-294	FiveGLean.TS38214.Csi.cjtLimit	d19bbb5361cf3da4	fd0154a7548b396d	6bd5f0da20b4b4c7	if noCbsr then (1, 1) else (element.map maxAmplitudeSq).getD (1, 1)
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-295	FiveGLean.TS38214.Csi.cjtLimit	eaa366a0ad01fd83	fd0154a7548b396d	6bd5f0da20b4b4c7	if noCbsr then (1, 1) else (element.map maxAmplitudeSq).getD (1, 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-001	FiveGLean.TS38214.Csi.cjtPsPortsValid	dfd63e9b860b29e8	c76745bf26a44830	ab0226ac636fee43	decide (1 ≤ ntrp ∧ ntrp ≤ 4) && ePsPortsValid ports
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-002	FiveGLean.TS38214.Csi.cjtPsPortsValid	8088b16bd2d5e63b	c76745bf26a44830	ab0226ac636fee43	ePsPortsValid ports
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-004	FiveGLean.TS38214.Csi.cjtPsMBeta	3756f27ceda519b8	83904d77ba307e83	32d4ee1f5cd11723	if k = 5 then some (2, (3, 4)) else cjtPsMBetaLow k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-026	FiveGLean.TS38214.Csi.cjtPsMBeta	76625fb4f9cd4ef8	83904d77ba307e83	32d4ee1f5cd11723	if k = 5 then some (2, (3, 4))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-005	FiveGLean.TS38214.Csi.cjtPsMarked	b304b7ce15e28106	8872b1c97fbc212e	3fe9ef72f1a8ea4b	| 3, 8 => [2, 5]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-006	FiveGLean.TS38214.Csi.cjtPsAllowed	58aa57ebcd8db08a	0af52fce8ceb6c75	64031e49be0e562f	(ports = 4 || ports = 12)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-010	FiveGLean.TS38214.CodebookReportDetails.reportedCombination	718a7a1690811557	4a3d77678153a4d1	287fedef30d5ea5b	if 1 < configured.length then some selected else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-011	FiveGLean.TS38214.CodebookReportDetails.reportedCombination	5d5dfee60b2341ed	4a3d77678153a4d1	287fedef30d5ea5b	if 1 < configured.length then configured[selected]? else configured.head?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-022	FiveGLean.TS38214.Csi.cjtPsMBetaLow	a899b4a202be1f6a	ebb07b273c1240f1	c70079855e1b676f	| 1 => some (1, (1, 2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-023	FiveGLean.TS38214.Csi.cjtPsMBetaLow	a7f0856ccafc4ac6	ebb07b273c1240f1	c70079855e1b676f	| 2 => some (1, (3, 4))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-024	FiveGLean.TS38214.Csi.cjtPsMBetaLow	ed6a9933bd68f84d	ebb07b273c1240f1	c70079855e1b676f	| 3 => some (1, (1, 1))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-025	FiveGLean.TS38214.Csi.cjtPsMBetaLow	9bc8c21f36caf6c9	ebb07b273c1240f1	c70079855e1b676f	| 4 => some (2, (1, 2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-022	FiveGLean.TS38214.CsiParamTables.paramCjtPsFirst	a899b4a202be1f6a	ee47de63b5bac8b2	ec7f00cd9e2a05eb	| 1 => some (1, 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-023	FiveGLean.TS38214.CsiParamTables.paramCjtPsFirst	a7f0856ccafc4ac6	ee47de63b5bac8b2	ec7f00cd9e2a05eb	| 2 => some (1, 3)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-024	FiveGLean.TS38214.CsiParamTables.paramCjtPsFirst	ed6a9933bd68f84d	ee47de63b5bac8b2	ec7f00cd9e2a05eb	| 3 => some (1, 4)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-025	FiveGLean.TS38214.CsiParamTables.paramCjtPsFirst	9bc8c21f36caf6c9	ee47de63b5bac8b2	ec7f00cd9e2a05eb	| 4 => some (2, 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-026	FiveGLean.TS38214.CsiParamTables.paramCjtPs	76625fb4f9cd4ef8	b6185b43e7d7fab3	89a87ee11e643b5b	if k = 5 then some (2, 3) else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-067	FiveGLean.TS38214.Csi.cjtPsRankAllowed	08f64ff3be132880	6bcceea5a56b46fa	e6f3c61924a0e623	eRankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-068	FiveGLean.TS38214.Csi.cjtPsRankAllowed	c251364671a1a9f5	6bcceea5a56b46fa	e6f3c61924a0e623	eRankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-069	FiveGLean.TS38214.Csi.cjtPsRankAllowed	22124e4eac4d4c26	6bcceea5a56b46fa	e6f3c61924a0e623	eRankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-070	FiveGLean.TS38214.Csi.cjtPsRankAllowed	95ee461e4207eb02	6bcceea5a56b46fa	e6f3c61924a0e623	eRankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-067	FiveGLean.TS38214.CsiCodebookReport.portSelectionRankAllowed	08f64ff3be132880	addf23a618af1854	402947aab44e6083	rankAllowed
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-069	FiveGLean.TS38214.CsiCodebookReport.portSelectionRankAllowed	22124e4eac4d4c26	addf23a618af1854	402947aab44e6083	rankAllowed
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-070	FiveGLean.TS38214.CsiCodebookReport.portSelectionRankAllowed	95ee461e4207eb02	addf23a618af1854	402947aab44e6083	rankAllowed
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-072	FiveGLean.TS38214.Csi.cjtPsSelected	8295372cd11544ab	f5103be104b339c5	a0c6211e359b0a9b	cjtSelected restricted ntrp bitmap
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-073	FiveGLean.TS38214.CsiCodebookReport.selectedResources	25e3524cd60c5b8d	053198b3d2f2ecae	d24014db55cd625b	if s.isEmpty then none else some s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-146	FiveGLean.TS38214.CodebookReportDetails.selectedPorts	d03b6b1315607498	f4b500162f8ed405	70d597ec9cff37ef	if alphaIsOne then (List.range half, false) else (reported, true)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-160	FiveGLean.TS38214.Csi.r17I16	413cee5adc999d69	9bb48dd16f90e637	79f1a3137d9bfa8f	offset - 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-160	FiveGLean.TS38214.CsiCodebookReport.offsetIndex	413cee5adc999d69	9c6be9c8bed09ef8	61e60b4469b90c0f	if d = 0 then none else some (d - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-165	FiveGLean.TS38214.CodebookReportDetails.offsetResources	cb6889d30526a049	bbd1ceb652e23a2e	0efc647ad753662f	if mode1 then List.range' 2 (n0 - 1) else []
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-171	FiveGLean.TS38214.Csi.cjtValidO3	381cf5000d77b615	3888c5efc5574efb	9e9540d3acd8250f	o3 = 1 || o3 = 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-235	FiveGLean.TS38214.Csi.bitmapCountsValid	51fdc4afd0ab1e60	5525b35ab3a87562	16b8aa1979186c13	knzValid K0 (layers.map layerNonzero)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-236	FiveGLean.TS38214.Csi.bitmapReported	b8929920381ab135	1623a351ffb4703e	e85b4c3d35e85b8f	!decide (v ≤ 2 ∧ knz = ports * m * v)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-249	FiveGLean.TS38214.Csi.cjtPsReported	6ecd5008bc7526f4	f22e33cef8ac7793	301bed5d98b3e553	cjtReported positions k3 s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-250	FiveGLean.TS38214.Csi.cjtPsReported	4cf2ca0fae9467b6	f22e33cef8ac7793	301bed5d98b3e553	cjtReported positions k3 s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-278	FiveGLean.TS38214.Csi.r19PsPorts	78f831a4eca444a1	4e63e5104b9449a3	624a31d98a5de6b7	if k * p = 48 ∨ k * p = 64 then some (k * p) else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-279	FiveGLean.TS38214.Csi.r19PsPorts	e6e18d0482a45812	4e63e5104b9449a3	624a31d98a5de6b7	if k * p = 48 ∨ k * p = 64 then some (k * p) else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-281	FiveGLean.TS38214.Csi.r19PsParamComb	0d20d9e93cba4a8c	9579633a1412a0f8	3791b40da3c3b52f	if k = 8 then none else r17ParamComb k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-282	FiveGLean.TS38214.Csi.r19PsParamComb	89377d233014c4be	9579633a1412a0f8	3791b40da3c3b52f	if k = 8 then none else r17ParamComb k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-283	FiveGLean.TS38214.Csi.r19PsValid	324cc402ef7cb08c	15a5224a580d94ef	4462c2128a11790f	r17ValidN M N && r17ValidR M R
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-284	FiveGLean.TS38214.Csi.r19PsValid	994f9a9cb79e80e4	15a5224a580d94ef	4462c2128a11790f	r17ValidN M N && r17ValidR M R
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-285	FiveGLean.TS38214.Csi.r19PsRankAllowed	a855dafdcf7fe780	fad54e67245f74de	dd0506c0a20daa9b	r17RankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.9-286	FiveGLean.TS38214.Csi.r19PsRankAllowed	c251364671a1a9f5	fad54e67245f74de	dd0506c0a20daa9b	r17RankAllowed r v
