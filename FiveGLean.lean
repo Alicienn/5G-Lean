@@ -1826,6 +1826,11 @@ import FiveGLean.E2E.Dereg
 import FiveGLean.E2E.DeregNetwork
 import FiveGLean.E2E.Policy
 import FiveGLean.E2E.Loss
+import FiveGLean.E2E.LteCommon
+import FiveGLean.E2E.LteX2Handover
+import FiveGLean.E2E.LteS1Handover
+import FiveGLean.E2E.LteEnDc
+import FiveGLean.E2E.LteForwarding
 import FiveGLean.TS23122.Basic
 import FiveGLean.TS23122.Lists
 import FiveGLean.TS23122.Selection

@@ -45,6 +45,11 @@ inductive SourceEvent where
   | contextRelease
   | handoverSuccess (cell : Nat) (lateForwarding : Bool)
   | condCancel (cells : Option (List Nat))
+  /-- The source gives up the pending and prepared handovers, for example because the UE came
+  back. -/
+  | cancel
+  /-- The MME releases the UE context, as the source asked it to. -/
+  | mmeRelease
   deriving DecidableEq, Repr
 
 /-- An action of the source eNB. -/
@@ -165,6 +170,25 @@ def SourceUe.onCondCancel (s : SourceUe) (cells : Option (List Nat)) :
           | none => []
         condCancelReceived := true }, [])
 
+/-- The source cancels an ongoing or an already prepared handover (clause 8.2.4.1) and serves
+the UE on: `TRELOCprep` and `TX2RELOCoverall` stop and the target is told the cells. -/
+@[req "REQ-36423-8.2.4.2-001"]
+def SourceUe.onCancel (s : SourceUe) : SourceUe × List SourceAction :=
+  if s.context && !(s.preparing.isEmpty && s.prepared.isEmpty) then
+    ({ s with preparing := [], prepared := [], overall := false },
+      s.preparing.map .stopTrelocPrep ++ (if s.overall then [.stopOverall] else []) ++
+        [.sendCancel (s.preparing ++ s.prepared), .keepServing])
+  else (s, [])
+
+/-- The MME releases the UE context at the source (the answer to the request of clause 8.2.3.4):
+every timer stops and the resources are released. -/
+def SourceUe.onMmeRelease (s : SourceUe) : SourceUe × List SourceAction :=
+  if s.context then
+    ({ s with context := false, prepared := [], preparing := [], overall := false },
+      (if s.overall then [.stopOverall] else []) ++ s.preparing.map .stopTrelocPrep ++
+        [.releaseResources])
+  else (s, [])
+
 /-- One step of the source eNB. -/
 def SourceUe.step (s : SourceUe) : SourceEvent → SourceUe × List SourceAction
   | .prepare c cho => s.onPrepare c cho
@@ -176,6 +200,8 @@ def SourceUe.step (s : SourceUe) : SourceEvent → SourceUe × List SourceAction
   | .contextRelease => s.onContextRelease
   | .handoverSuccess c l => s.onSuccess c l
   | .condCancel l => s.onCondCancel l
+  | .cancel => s.onCancel
+  | .mmeRelease => s.onMmeRelease
 
 /-- The state after a sequence of events. -/
 def SourceUe.run (s : SourceUe) (l : List SourceEvent) : SourceUe :=
@@ -335,6 +361,16 @@ theorem SourceUe.step_inv (s : SourceUe) (e : SourceEvent) (h : s.Inv) : (s.step
       · change s.conditional = false at hcond
         simp [hcond] at hc
       · simp [(ho hov).2.2] at hc
+  | cancel =>
+    simp only [step, onCancel]
+    split
+    · exact ⟨by simp, List.nodup_nil, List.nodup_nil, by simp, by simp⟩
+    · exact ⟨hr, hpg, hpd, h1, ho⟩
+  | mmeRelease =>
+    simp only [step, onMmeRelease]
+    split
+    · exact ⟨by simp, List.nodup_nil, List.nodup_nil, by simp, by simp⟩
+    · exact ⟨hr, hpg, hpd, h1, ho⟩
 
 /-- The invariant holds after any sequence of events. -/
 theorem SourceUe.run_inv (l : List SourceEvent) (s : SourceUe) (h : s.Inv) : (s.run l).Inv := by
@@ -353,7 +389,8 @@ theorem SourceUe.released_forever (l : List SourceEvent) (s : SourceUe) (h : s.I
     intro e t ht htc
     have ⟨h1, h2, h3⟩ := ht.released htc
     cases e <;> simp [step, onPrepare, mayPrepare, onAck, onFailure, onPrepExpiry,
-      onOverallExpiry, onUeReturns, onContextRelease, onSuccess, onCondCancel, htc, h1, h3]
+      onOverallExpiry, onUeReturns, onContextRelease, onSuccess, onCondCancel, onCancel,
+      onMmeRelease, htc, h1, h3]
   have run : (s.run l).context = false := by
     unfold SourceUe.run
     induction l generalizing s with
