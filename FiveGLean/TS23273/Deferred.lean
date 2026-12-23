@@ -119,16 +119,22 @@ structure GmlcSetup where
   expectedArea : Option (List Nat) := none
   outsideReporting : Bool := false
   allowedArea : Option (List Nat) := none
+  /-- The area of an area event does not overlap the area where the UE expects to report. -/
+  noOverlap : Bool := false
   deriving Repr
 
-/-- The setup of the GMLC. A privacy refusal stops the procedure. -/
+/-- The setup of the GMLC. A privacy refusal stops the procedure, and so does an area event
+whose area (`requested`, empty for other events) misses the expected area. -/
 def gmlcSetup (profile : Profile) (r : Privacy.Requester) (now : Nat)
-    (expected : Option (List Nat)) (outside : Bool) (requested : List Nat) : GmlcSetup :=
-  { privacy := authorize profile r now
-    subscribeUpdates := authorize profile r now != .refused
+    (expected : Option (List Nat)) (outside : Bool) (requested : List Nat)
+    (inHplmn : Bool := true) : GmlcSetup :=
+  let missed := expected.any (fun e => !requested.isEmpty && !overlaps e requested)
+  { privacy := authorize profile r now inHplmn
+    subscribeUpdates := authorize profile r now inHplmn != .refused && !missed
     expectedArea := expected
     outsideReporting := outside
-    allowedArea := expected.bind (fun e => allowedArea e requested) }
+    allowedArea := expected.bind (fun e => allowedArea e requested)
+    noOverlap := missed }
 
 /-- A refused request is never subscribed for updates. -/
 theorem setup_refused_not_subscribed (p : Profile) (r : Privacy.Requester) (t : Nat)
@@ -137,6 +143,30 @@ theorem setup_refused_not_subscribed (p : Profile) (r : Privacy.Requester) (t : 
     (gmlcSetup p r t e o a).subscribeUpdates = false := by
   simp only [gmlcSetup] at h ⊢
   simp [h]
+
+/-- A deferred request that passes the check, and is not rejected for its area, subscribes to
+changes of the privacy profile at its start. -/
+@[req "REQ-23273-5.4.6-001"]
+theorem setup_allowed_subscribed (p : Profile) (r : Privacy.Requester) (t : Nat)
+    (e : Option (List Nat)) (o : Bool) (a : List Nat)
+    (hp : (gmlcSetup p r t e o a).privacy ≠ .refused)
+    (hn : (gmlcSetup p r t e o a).noOverlap = false) :
+    (gmlcSetup p r t e o a).subscribeUpdates = true := by
+  simp only [gmlcSetup] at hp hn ⊢
+  rw [hn]
+  simpa using hp
+
+/-- An area event in an area that misses the expected one gets no subscription. -/
+theorem setup_no_overlap (p : Profile) (r : Privacy.Requester) (t : Nat) (e a : List Nat)
+    (o : Bool) (ha : a ≠ []) (h : overlaps e a = false) :
+    (gmlcSetup p r t (some e) o a).noOverlap = true ∧
+      (gmlcSetup p r t (some e) o a).subscribeUpdates = false := by
+  have hm : (some e).any (fun x => !a.isEmpty && !overlaps x a) = true := by
+    simp [h, ha]
+  refine ⟨hm, ?_⟩
+  simp only [gmlcSetup]
+  rw [hm]
+  simp
 
 /-- The LMF identity given by the GMLC: from the LCS client data, or a configured one. -/
 @[req "REQ-23273-6.3.1-009" "REQ-23273-6.3.1-010"]
@@ -377,16 +407,36 @@ structure EventNotify where
   deriving Repr
 
 /-- The GMLC may check privacy again before reporting the event, and always checks it for
-each location result it returns. -/
+each location result it returns, against the most recent profile. A result outside a
+permitted area is discarded without telling the client; `inArea` says whether the estimate
+of a report lies in an area, and by default no estimate is known to. -/
 @[req "REQ-23273-6.3.1-038" "REQ-23273-5.4.6-001"]
 def reportToClient (profile : Profile) (r : Privacy.Requester) (now : Nat)
-    (n : EventNotify) : Option EventNotify :=
-  if authorize profile r now = .refused then none else some n
+    (n : EventNotify) (inArea : Area → EventNotify → Bool := fun _ _ => false)
+    (inHplmn : Bool := true) : Option EventNotify :=
+  match authorize profile r now inHplmn with
+  | .refused => none
+  | .forward _ area =>
+    if area.all (fun a => n.estimate.isNone || inArea a n) then some n else none
 
 /-- A profile that disallows the client stops the report. -/
 theorem refused_report_stopped (p : Profile) (r : Privacy.Requester) (t : Nat)
-    (n : EventNotify) (h : authorize p r t = .refused) : reportToClient p r t n = none := by
+    (n : EventNotify) (f : Area → EventNotify → Bool) (b : Bool)
+    (h : authorize p r t b = .refused) : reportToClient p r t n f b = none := by
   simp [reportToClient, h]
+
+/-- A reported location estimate lies in the permitted area of the current profile. -/
+@[req "REQ-23273-5.4.6-001"]
+theorem report_in_area (p : Profile) (r : Privacy.Requester) (t : Nat) (n m : EventNotify)
+    (f : Area → EventNotify → Bool) (b : Bool) (ind : Indication) (a : Area)
+    (ha : authorize p r t b = .forward ind (some a)) (he : n.estimate.isSome = true)
+    (h : reportToClient p r t n f b = some m) : f a n = true := by
+  have hn : n.estimate.isNone = false := by
+    cases hx : n.estimate <;> simp [hx] at he ⊢
+  simp only [reportToClient, ha, Option.all_some, hn, Bool.false_or] at h
+  split at h
+  · assumption
+  · cases h
 
 /-! ## Cancellation and privacy changes (6.3.3, 6.5.1) -/
 
@@ -408,25 +458,26 @@ def cancel (c : CancelRequest) (l : List Outstanding) : List Outstanding :=
   l.filter (fun o => o.ldrReference != c.ldrReference)
 
 /-- The request still passes the privacy check of the new profile. -/
-def stillAllowed (profile : Profile) (now : Nat) (o : Outstanding) : Bool :=
-  authorize profile o.requester now != .refused
+def stillAllowed (profile : Profile) (now : Nat) (o : Outstanding)
+    (inHplmn : Bool := true) : Bool :=
+  authorize profile o.requester now inHplmn != .refused
 
 /-- On notification of a changed profile, every outstanding request against the UE is
 checked again: those still allowed continue, the others are cancelled. The HGMLC (or the
 NEF) initiates that cancellation itself. -/
 @[req "REQ-23273-6.3.3-002" "REQ-23273-6.3.3-003" "REQ-23273-6.3.3-004"
   "REQ-23273-6.3.3-005"]
-def recheck (profile : Profile) (now : Nat) (ue : String) (l : List Outstanding) :
-    List Outstanding × List CancelRequest :=
-  (l.filter (fun o => o.target != ue || stillAllowed profile now o),
-   (l.filter (fun o => o.target == ue && !stillAllowed profile now o)).map
+def recheck (profile : Profile) (now : Nat) (ue : String) (l : List Outstanding)
+    (inHplmn : Bool := true) : List Outstanding × List CancelRequest :=
+  (l.filter (fun o => o.target != ue || stillAllowed profile now o inHplmn),
+   (l.filter (fun o => o.target == ue && !stillAllowed profile now o inHplmn)).map
      (fun o => ⟨o.ldrReference⟩))
 
 /-- Every surviving request on the UE is allowed by the new profile. -/
 @[req "REQ-23273-6.3.3-004"]
 theorem recheck_authorised (p : Profile) (t : Nat) (ue : String) (l : List Outstanding)
-    (o : Outstanding) (ho : o ∈ (recheck p t ue l).1) (hu : o.target = ue) :
-    authorize p o.requester t ≠ .refused := by
+    (b : Bool) (o : Outstanding) (ho : o ∈ (recheck p t ue l b).1) (hu : o.target = ue) :
+    authorize p o.requester t b ≠ .refused := by
   simp only [recheck, List.mem_filter] at ho
   have h := ho.2
   simp [hu, stillAllowed] at h
@@ -435,38 +486,40 @@ theorem recheck_authorised (p : Profile) (t : Nat) (ue : String) (l : List Outst
 /-- Every request on the UE that the new profile refuses is cancelled. -/
 @[req "REQ-23273-6.3.3-005"]
 theorem recheck_cancels (p : Profile) (t : Nat) (ue : String) (l : List Outstanding)
-    (o : Outstanding) (ho : o ∈ l) (hu : o.target = ue)
-    (hr : authorize p o.requester t = .refused) :
-    (⟨o.ldrReference⟩ : CancelRequest) ∈ (recheck p t ue l).2 := by
+    (b : Bool) (o : Outstanding) (ho : o ∈ l) (hu : o.target = ue)
+    (hr : authorize p o.requester t b = .refused) :
+    (⟨o.ldrReference⟩ : CancelRequest) ∈ (recheck p t ue l b).2 := by
   simp only [recheck, List.mem_map, List.mem_filter]
   refine ⟨o, ⟨ho, ?_⟩, rfl⟩
   simp [hu, stillAllowed, hr]
 
 /-- Requests on other UEs are left alone. -/
 theorem recheck_others (p : Profile) (t : Nat) (ue : String) (l : List Outstanding)
-    (o : Outstanding) (ho : o ∈ l) (hu : o.target ≠ ue) : o ∈ (recheck p t ue l).1 := by
+    (b : Bool) (o : Outstanding) (ho : o ∈ l) (hu : o.target ≠ ue) :
+    o ∈ (recheck p t ue l b).1 := by
   simp [recheck, ho, hu]
 
 /-- The NEF performs the same check: it releases what is refused and notifies the consumer
 of the cancellation. -/
 @[req "REQ-23273-6.5.1-006" "REQ-23273-6.5.1-007" "REQ-23273-6.5.1-008"
   "REQ-23273-6.5.1-009"]
-def nefRecheck (profile : Profile) (now : Nat) (ue : String) (l : List Outstanding) :
-    List Outstanding × List CancelRequest :=
-  recheck profile now ue l
+def nefRecheck (profile : Profile) (now : Nat) (ue : String) (l : List Outstanding)
+    (inHplmn : Bool := true) : List Outstanding × List CancelRequest :=
+  recheck profile now ue l inHplmn
 
 /-- The consumers told that their deferred request was cancelled by the NEF, after the AMF
 released its resources. -/
 @[req "REQ-23273-6.5.1-010" "REQ-23273-6.5.1-011"]
 def cancellationNotices (profile : Profile) (now : Nat) (ue : String)
-    (l : List Outstanding) : List (String × Nat) :=
-  (l.filter (fun o => o.target == ue && !stillAllowed profile now o)).map
+    (l : List Outstanding) (inHplmn : Bool := true) : List (String × Nat) :=
+  (l.filter (fun o => o.target == ue && !stillAllowed profile now o inHplmn)).map
     (fun o => (o.requester.clientId, o.ldrReference))
 
 /-- One notice per cancellation. -/
-theorem notices_match (p : Profile) (t : Nat) (ue : String) (l : List Outstanding) :
-    (cancellationNotices p t ue l).map Prod.snd =
-      (nefRecheck p t ue l).2.map CancelRequest.ldrReference := by
+theorem notices_match (p : Profile) (t : Nat) (ue : String) (l : List Outstanding)
+    (b : Bool) :
+    (cancellationNotices p t ue l b).map Prod.snd =
+      (nefRecheck p t ue l b).2.map CancelRequest.ldrReference := by
   simp [cancellationNotices, nefRecheck, recheck, List.map_map, Function.comp_def]
 
 /-! ## NRPPa periodic measurements and change of serving LMF (6.3.5.1, 6.4) -/
