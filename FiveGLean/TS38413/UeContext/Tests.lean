@@ -283,6 +283,18 @@ def mod7 (old : Bool) := run (ctxUp ++ [aEnv (.sendMod [ie idNewAMFUENGAPID .rej
 #guard (gs (mod7 true)).mod.isNone
 #guard ((mod7 true).1.ab.head?.bind (·.amfUeId)) == some 7
 #guard ((mod7 false).1.ab.head?.bind (·.amfUeId)) == some 70
+-- a later modification without a New AMF UE NGAP ID never answers with a stale old one
+def mod7b := run (ctxUp ++ [aEnv (.sendMod [ie idNewAMFUENGAPID .reject (.int 70)]), toGnb,
+  gEnv (.modResult { ok := true }), toAmf,
+  aEnv (.sendMod []), toGnb, gEnv (.modResult { ok := false })])
+  { cfg with failureUsesOldAmfId := true }
+#guard ((mod7b).1.ab.head?.bind (·.amfUeId)) == some 70
+
+-- a "not authorized" value in an extension IE (iE-Extensions) is seen; the criticality is not
+#guard (Val.seq [none, some (.seqOf [.seq [some (.int 379), some (.enum 0), some (.enum 1)] []])]
+  []).anyEnum1
+#guard !(Val.seq [none, some (.seqOf [.seq [some (.int 379), some (.enum 1), some (.enum 0)] []])]
+  []).anyEnum1
 
 /-- QMC deactivation and Management Based MDT PLMN modification list. -/
 def qoeRef (n : UInt8) : Val := .octets [0, 0, 0, 0, 0, n]
