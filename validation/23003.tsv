@@ -1236,3 +1236,14 @@ probe	23003-d1c83466-6020c3	ok	REQ-23003-14.2-004	FiveGLean.TS23003.Wlan.derivSt
 probe	23003-d1c83466-6020c3	ok	REQ-23003-4.3.2-003	FiveGLean.TS23003.Location.SharedCellNccPolicy	ffe5f287c3d12c1e	2e20c7637bb8fe11	a6f84c7b952cd8ab	∀ p ∈ sharing, nccShared ≠ nccNeighbour p
 probe	23003-d1c83466-6020c3	ok	REQ-23003-20.3.2-001	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_isFqdn	234609d0cd5be4c1	2ff87c05588a9200	32711b23c7f2915b	IsFqdn (homeDomain p)
 probe	23003-d1c83466-6020c3	hollow	REQ-23003-17.3.3-003	FiveGLean.TS23003.Legacy.pgancFqdn_bounds	7b84641640bfda83	431fbdb393015621	88ae578bec0ef433	only the FQDN derived from the IMSI; an identifier provisioned in the (U)SIM is not constrained
+check	23003-d1c83466-7c91ed.c	aud-ef4aad20	2026-12-23	28d88d1443d480f4
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-10.4.2-007	FiveGLean.TS23003.Apn.Ifpei	4c2d1db8580b9aa7	177dbd45ef320a63	ab6e74093b136a12	snr : Fin (10 ^ 6)
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.3-008	FiveGLean.TS23003.Fqdn5Gc.N3iwf.taiFqdn24	5a8c169fc3f617d7	863767bac75b7088	3c55f3c7b64f8823	def taiFqdn24 (t : PlmnTac 24) : List Char := tai24.print [] t
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.3-007	FiveGLean.TS23003.Fqdn5Gc.N3iwf.taiFqdn24	1e9d26cdcd4a02e0	863767bac75b7088	3c55f3c7b64f8823	def taiFqdn24 (t : PlmnTac 24) : List Char := tai24.print [] t
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-19.4.2.9.3-010	FiveGLean.TS23003.Epc.epdgTai5gFqdn	59bff911dd382fa6	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-19.4.2.9.3-009	FiveGLean.TS23003.Epc.epdgTai5gFqdn	9e6697b5e7de47cc	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-018	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	16491653d35cb5fd	c93706e9470b9eee	96a4b9e6e0bfb90f	x.country.toChars.length = 3
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-017	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	247d8d977e670790	c93706e9470b9eee	96a4b9e6e0bfb90f	x.country.toChars.length = 3
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-011	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	6e1c81c1b3d51699	c93706e9470b9eee	96a4b9e6e0bfb90f	lit "pub", lit "3gppnetwork", lit "org"
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	a9f88fa439bfab56	6ce763ab279a1ecc	9c4bbc88f1bde9c7	def amfSetFqdnSnpn (k : AmfSetKey SnpnId) : List Char := amfSetSnpn.print [] k
+probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnDomain	a9f88fa439bfab56	e246252b529cfa2f	34e15b44615d6787	joinDots ([hexLabel "set" 3 setId.val, hexLabel "region" 2 region.val, lit "amfset"] ++ dom.labels)
