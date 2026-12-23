@@ -161,12 +161,16 @@ theorem toAs_no_term (t : Bool) (n : String) (v : Header) :
     simp at h
   · simp [pv] at he
 
-/-- A received "transit-ioi" moves to Relayed-Charge by operator policy; an "fe-addr" is added
-by local policy. -/
-@[req "REQ-24229-5.4.3.2-033" "REQ-24229-5.4.3.2-034" "REQ-24229-5.4.3.2-035"
-  "REQ-24229-5.4.3.2-037"]
+/-- A received "transit-ioi" moves to Relayed-Charge by operator policy. -/
+@[req "REQ-24229-5.4.3.2-033" "REQ-24229-5.4.3.2-034" "REQ-24229-5.4.3.2-035"]
 def relayedCharge (policy : Bool) (v : Header) : Option Header :=
   if policy then (v.paramValue? "transit-ioi").map (hdr "Relayed-Charge") else none
+
+/-- By local policy the own "fe-addr" is added, unless an "fe-identifier" is already there. -/
+@[req "REQ-24229-5.4.3.2-037"]
+def addFeIdentifier (own : Option String) (v : Header) : Header :=
+  if v.hasParam "fe-identifier" then v
+  else { v with params := v.params ++ (own.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
 
 /-- A new ICID may be generated; the S-CSCF then keeps both. -/
 @[req "REQ-24229-5.4.3.2-036"]

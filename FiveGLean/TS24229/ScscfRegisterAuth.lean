@@ -287,15 +287,20 @@ theorem digestFieldsOk_counter (c a : Header) (h : digestFieldsOk c a = true) :
   simp only [digestFieldsOk, Bool.and_eq_true] at h
   exact ⟨h.1.2, h.2⟩
 
+/-- Without a challenge response in the request the authentication steps are not run. -/
+@[req "REQ-24229-5.4.1.2.2A-011"]
+theorem checkAnswer_needs_response (c : AnswerCheck) (h : c.response = none) :
+    checkAnswer c = false := by
+  simp [checkAnswer, h]
+
 /-- With TLS the registration is marked "tls-protected". -/
-@[req "REQ-24229-5.4.1.2.2A-011" "REQ-24229-5.4.1.2.2A-012"]
+@[req "REQ-24229-5.4.1.2.2A-012"]
 def tlsState (integrity : String) : Option String :=
   if integrity = "tls-pending" ∨ integrity = "tls-yes" then some "tls-protected" else none
 
 /-- The used nonce stays valid for a configured time; Authentication-Info carries
 "nextnonce" when a new one is required, "qop", "rspauth", "cnonce" and "nc". -/
-@[req "REQ-24229-5.4.1.2.2A-017" "REQ-24229-5.4.1.2.2A-020" "REQ-24229-5.4.1.2.2A-021"
-  "REQ-24229-5.4.1.2.2A-022"]
+@[req "REQ-24229-5.4.1.2.2A-020" "REQ-24229-5.4.1.2.2A-021"]
 def authenticationInfo (nextnonce : Option String) (qop rspauth cnonce nc : String) : Header :=
   { name := "Authentication-Info", value := "",
     params := (nextnonce.map (pv "nextnonce")).toList ++
@@ -304,8 +309,15 @@ def authenticationInfo (nextnonce : Option String) (qop rspauth cnonce nc : Stri
 @[req "REQ-24229-5.4.1.2.2A-023" "REQ-24229-5.4.1.2.2A-024" "REQ-24229-5.4.1.2.2A-025"
   "REQ-24229-5.4.1.2.2A-026"]
 theorem authenticationInfo_echo (q r c n : String) :
-    (authenticationInfo none q r c n).paramValue? "cnonce" = some c ∧
-      (authenticationInfo none q r c n).paramValue? "nc" = some n := ⟨rfl, rfl⟩
+    (authenticationInfo none q r c n).paramValue? "qop" = some q ∧
+      (authenticationInfo none q r c n).paramValue? "rspauth" = some r ∧
+      (authenticationInfo none q r c n).paramValue? "cnonce" = some c ∧
+      (authenticationInfo none q r c n).paramValue? "nc" = some n := ⟨rfl, rfl, rfl, rfl⟩
+
+/-- A used or newly given nonce is valid for this registration until a configured time. -/
+@[req "REQ-24229-5.4.1.2.2A-017" "REQ-24229-5.4.1.2.2A-022"]
+def storeNonce (now duration : Nat) (nonce : String) (valid : List (String × Nat)) :
+    List (String × Nat) := (nonce, now + duration) :: valid
 
 /-! ## Authentication already performed (clause 5.4.1.2.2E) -/
 
