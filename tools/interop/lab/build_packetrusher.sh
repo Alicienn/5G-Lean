@@ -4,9 +4,9 @@
 #
 #   tools/interop/lab/build_packetrusher.sh <binary>
 #
-# packetrusher_faults.patch adds the handover failures that PacketRusher cannot
-# produce (refusing or silent target, cancelling source). Nothing changes unless
-# PR_HO_FAULT is set.
+# packetrusher_faults.patch adds the failures that PacketRusher cannot produce
+# (refusing or silent handover target, cancelling source, lost paging). Nothing
+# changes unless PR_FAULT is set.
 #
 # With SCTP_SHIM set (a kernel without SCTP, see run_lab.sh), its SCTP library is
 # replaced by sctp_over_tcp/: a Go program cannot be reached through LD_PRELOAD.

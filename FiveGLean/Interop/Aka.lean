@@ -24,6 +24,9 @@ structure Subscriber where
   op : List UInt8
   /-- Serving network name (TS 24.501 9.12.1). -/
   servingNetwork : String
+  /-- In a USIM, the highest sequence number accepted so far, SQN_MS (TS 33.102 6.3.3); `none`
+  when the capture does not fix it. -/
+  sqnMs : Option (List UInt8) := none
 
 /-- The values of one 5G AKA challenge. -/
 structure Aka where
@@ -70,5 +73,11 @@ def autsValid (s : Subscriber) (rand auts : List UInt8) : Bool :=
   let opc := Milenage.opc s.k s.op
   let sqnMs := xorBytes (auts.take 6) (Milenage.f5star s.k opc rand)
   Milenage.f1star s.k opc rand sqnMs [0, 0] == auts.drop 6
+
+/-- The AUTS that a USIM with the sequence number `sqnMs` returns to the challenge `rand`
+(TS 33.102 6.3.3): `SQN_MS xor AK*` followed by MAC-S, with `AMF* = 0`. -/
+def autsOf (s : Subscriber) (rand sqnMs : List UInt8) : List UInt8 :=
+  let opc := Milenage.opc s.k s.op
+  xorBytes sqnMs (Milenage.f5star s.k opc rand) ++ Milenage.f1star s.k opc rand sqnMs [0, 0]
 
 end FiveGLean.Interop

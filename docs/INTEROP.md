@@ -3,15 +3,19 @@
 `lake exe interop` replays the captures of `tools/interop/traces/`, produced by the lab of
 `tools/interop/`, through the codecs, the security functions, the NG-RAN node machines and the NAS
 authentication and security machines of this repository. The core is Open5GS 2.7.5, unless said
-otherwise. The gNB and UE
-are UERANSIM 3.2.6 (`session`, `wrong_key`, `wrong_dnn`, `wrong_slice`) or PacketRusher at revision
-`7836091`, with two gNBs (`n2_handover`, `xn_handover`: two handovers each, there and back;
-`service_request`: one service request of the UE, one after paging). The three PacketRusher
-scenarios are also captured against free5GC v4.3.0 (`free5gc_n2_handover`, `free5gc_xn_handover`,
-`free5gc_service_request`; the last one without paging). N2 handovers that fail and are then tried
-again are captured with both cores (`ho_refused`: the target answers HANDOVER FAILURE;
-`ho_cancelled`: the source cancels after HANDOVER COMMAND; `ho_expired`: the target is silent and
-TNGRELOCprep expires). PacketRusher produces none of these three, so the lab patches it
+otherwise. The gNB and UE are UERANSIM 3.2.6 or PacketRusher at revision `7836091`, with two gNBs.
+
+| Captures | gNB and UE | What happens |
+|---|---|---|
+| `session`, `wrong_key`, `wrong_dnn`, `wrong_slice` | UERANSIM | A full session; a wrong key, an unknown DNN, a slice that is not allowed |
+| `n2_handover`, `xn_handover` | PacketRusher | Two handovers, there and back |
+| `service_request` | PacketRusher | One service request of the UE, one after paging |
+| `free5gc_n2_handover`, `free5gc_xn_handover`, `free5gc_service_request` | PacketRusher | The same against free5GC v4.3.0, without paging |
+| `ho_refused`, `ho_cancelled`, `ho_expired` and their `free5gc_` forms | PacketRusher | An N2 handover fails, then is tried again: the target answers HANDOVER FAILURE, the source cancels after HANDOVER COMMAND, or the target is silent and TNGRELOCprep expires |
+| `paging_lost`, `paging_silent` | PacketRusher | The first paging does not reach the UE and the AMF pages again; none does, the AMF gives up with UE_NOT_RESPONDING to the SMF and the UE comes back on its own |
+| `auth_mac_failure`, `auth_resync`, `plmn_rejected` | PacketRusher | A wrong key (#20, AUTHENTICATION REJECT); a sequence number ahead of the network (#21, AUTS, a second challenge); REGISTRATION REJECT #11 |
+
+PacketRusher cannot fail a handover nor lose a paging, so the lab patches it
 (`lab/packetrusher_faults.patch`): the failing node is ours, the answers of the core are not. See
 [E2E_PLAN.md](E2E_PLAN.md).
 
@@ -57,6 +61,9 @@ TNGRELOCprep expires). PacketRusher produces none of these three, so the lab pat
   REQUEST ACKNOWLEDGE, HANDOVER NOTIFY and PATH SWITCH REQUEST as PacketRusher, and accepts what
   Open5GS sends it. Its decisions (cause, target, admission result, location) are taken from the
   capture.
+* In `auth_resync` and `auth_mac_failure` the model UE, with the SQN_MS or the key of the captured
+  USIM, sends the same AUTHENTICATION FAILURE, AUTS included, octet for octet; its MAC-S verifies
+  with the network's key and the next challenge is accepted.
 * In the failed handovers, the AMF of the model (TS 38.413 8.4, on the source connection) sends the
   same HANDOVER PREPARATION FAILURE and HANDOVER CANCEL ACKNOWLEDGE as the captured AMF; the target
   and source nodes of the model send the same HANDOVER FAILURE and HANDOVER CANCEL, the latter when
@@ -87,6 +94,14 @@ Seen in a lab run but in no committed capture: PacketRusher ignores the new 5G-G
 CONFIGURATION UPDATE COMMAND (TS 24.501 5.4.4.3). Its service request after a paging one then uses
 the old 5G-S-TMSI and Open5GS rejects it (cause #9), so `service_request` asks for the paging one
 last.
+
+## Paging
+
+| ID | Implementation | Capture, packet | Behaviour | Clause | Consequence in the capture |
+|---|---|---|---|---|---|
+| F12 | PacketRusher UE | service_request 552, paging_lost 513 | The SERVICE REQUEST that answers a paging has the service type "data" | TS 24.501 5.6.1.2.1 ("mobile terminated services") | None here: Open5GS serves it |
+
+The UERANSIM UE of `session` uses the required service type.
 
 ## free5GC as a second core
 
