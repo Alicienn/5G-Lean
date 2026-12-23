@@ -20,6 +20,9 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.2.4 | UE configuration update | `DeregConfig` | Fixed: command sent to a CM-IDLE UE; sessions of a slice no longer allowed were kept; the AMF never accepted PDU sessions again after a required registration; the UE never started that registration on entering CM-IDLE. |
 | 4.2.6 | AN release | `DeregConfig` | Fixed: the optional deregistration only sent a message and kept the UE registered (also with an emergency session); secondary RAT usage data was dropped by the composed run. |
 | 4.2.2.2.2 | General registration | `Registration` | Fixed: the AMF ignored a Release Request indication; it released the signalling connection although the UE asked for PDU Sessions to be activated or the registration started in CM-CONNECTED. |
+| 4.2.2.2.3 | Registration with AMF re-allocation | `RegistrationMisc` | Fixed: a CM-CONNECTED UE could be re-allocated via the (R)AN. |
+| 4.3.2.2.2 | PDU session establishment, home routed | `PduEstablishment` | Fixed: an always-on session required by the H-SMF without a UE request was never granted by the V-SMF. |
+| 4.3.2.3 | Secondary authentication by a DN-AAA server | `SecondaryAuth` | No contradiction found. |
 | 4.3.2.2.1 | PDU session establishment, non-roaming and local breakout | `PduEstablishment` | Fixed: the (R)AN set up no resources when a "Preferred" user plane security policy could not be fulfilled; a failed establishment unsubscribed the session management data even with another session on the same DNN and S-NSSAI. |
 | 4.3.3.2 | PDU session modification, non-roaming | `PduModification` | Fixed: a QoS flow whose modification the (R)AN rejected was removed; it keeps its previous configuration (TS 38.413 clause 8.2.3.2). |
 | 4.3.4.2, 4.3.4.3 | PDU session release, non-roaming and home routed | `PduRelease` | Fixed: the skip indicator depended on a free input, while the SMF always includes it except to change an SSC mode 2 anchor; the AMF could release the SM context alone only on a status mismatch. |
@@ -30,7 +33,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 | Clause | Procedure | Module |
 |---|---|---|
-| 4.3.2.2.2 to 4.3.2.4 | PDU session establishment, home routed, secondary authentication | `PduEstablishment` |
+| 4.3.2.2.3, 4.3.2.4 | SMF selection, L2TP | `PduEstablishment` |
 | 4.3.3.3 | PDU session modification, home routed | `PduModification` (only the steps on rejected QoS flows) |
 
 ## Not read in this review
