@@ -2644,3 +2644,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.1-008	FiveGLean.TS38321.L1Appli
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-006	FiveGLean.TS38321.L1Applicability.deriveApplicable	e54c2884e51947d1	eead185af9c0caff	4a94acee5a2e4e37	sv.filterMap fun r => (lookupServing r).map fun s => (r, s.used)
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-007	FiveGLean.TS38321.L1Applicability.measuresCurrentBeam	aef36f9ea2cf0855	a5571ed30a941a4e	8892cc96e3187d5b	if a.eventLtm3 || a.eventLtm5 || (a.eventLtm4 && a.reportCurrentBeam) then some a.servingRs else none
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-008	FiveGLean.TS38321.L1Applicability.measuresCurrentBeam	c215366776bd6bfe	a5571ed30a941a4e	8892cc96e3187d5b	if a.eventLtm3 || a.eventLtm5 || (a.eventLtm4 && a.reportCurrentBeam) then some a.servingRs else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-010	FiveGLean.TS38321.l1ApplyEntryRs	2fc43bef89958552	3ea4a644f311d816	9a443b6a26e735b7	else { a with entering := addNew a.entering r }
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-011	FiveGLean.TS38321.l1ApplyEntryRs	28dfd74436c804fa	3ea4a644f311d816	9a443b6a26e735b7	leaving := a.leaving.erase r
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-012	FiveGLean.TS38321.l1ApplyEntryRs	4bf3d049720c6d0d	3ea4a644f311d816	9a443b6a26e735b7	reported := addNew a.reported r
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-014	FiveGLean.TS38321.l1ApplyLeaveRs	52ddde6a1a595501	9f53ad5019def0be	41c8dcd093bd3ba3	entering := s.entering.filter (· ∉ inEnt)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-015	FiveGLean.TS38321.l1ApplyLeaveRs	84450e78d0e91095	9f53ad5019def0be	41c8dcd093bd3ba3	reported := s.reported.filter (· ∉ inRep)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-016	FiveGLean.TS38321.l1ApplyLeaveRs	c90865db6d2f9815	9f53ad5019def0be	41c8dcd093bd3ba3	leaving := inRep.foldl addNew s.leaving
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.1-009	FiveGLean.TS38321.l1ApplyLeaveTrigger	1d45c1a167d79a61	7269d8b91ff6b67c	b70ebd73632bc7b7	if cfg.reportOnLeave then s.addTrig .leave else s
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.1-011	FiveGLean.TS38321.l1Remove	d9604a00e8a17a8c	a459a25aadd2938e	1d56e667a218ea4b	({}, [.stop .periodicReportingTimer], [.resetTtt])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.1-012	FiveGLean.TS38321.l1Remove	99cd87bcc3cff0b4	a459a25aadd2938e	1d56e667a218ea4b	({}, [.stop .periodicReportingTimer], [.resetTtt])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.1-013	FiveGLean.TS38321.l1Remove	277e481dfbf3c2e0	a459a25aadd2938e	1d56e667a218ea4b	({}, [.stop .periodicReportingTimer], [.resetTtt])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-003	FiveGLean.TS38321.l1PeriodicCmds	f8aecde1a3e20086	5c534799d82668e2	dc0d9f5ea7c34d53	let base := if s.pending.any (· == .entry) then 0 else s.mrSent
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-004	FiveGLean.TS38321.l1PeriodicCmds	00944f50f3ef66f0	5c534799d82668e2	dc0d9f5ea7c34d53	let n := base + 1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-005	FiveGLean.TS38321.l1PeriodicCmds	cc407d31e5619fb1	5c534799d82668e2	dc0d9f5ea7c34d53	[.stop .periodicReportingTimer] ++
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-006	FiveGLean.TS38321.l1PeriodicCmds	3308f1bc150618d0	5c534799d82668e2	dc0d9f5ea7c34d53	if n < amount then [.start .periodicReportingTimer cfg.reportInterval]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-007	FiveGLean.TS38321.l1FullReportState	ea3bfa6b067e271a	532a0ef3c153ffe4	fb1e562b7dbcb587	let reported := s.entering.foldl addNew s.reported
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-008	FiveGLean.TS38321.l1FullReportState	ed1f55042905799a	532a0ef3c153ffe4	fb1e562b7dbcb587	entering := [], leaving := []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-009	FiveGLean.TS38321.l1FullReportState	73a9b56790124b30	532a0ef3c153ffe4	fb1e562b7dbcb587	leaving := [], reported := reported
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-012	FiveGLean.TS38321.l1FullReportState	18f20f1b71583a36	532a0ef3c153ffe4	fb1e562b7dbcb587	pending := [] }
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-010	FiveGLean.TS38321.l1EmptyReportedCleanup	a71485096bc4bbbb	bb433a9c1f449c21	75a967ae6d87bc07	({ s1 with mrEntry := false }
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-011	FiveGLean.TS38321.l1EmptyReportedCleanup	f9704c8e6e0d9879	bb433a9c1f449c21	75a967ae6d87bc07	cmds ++ [.stop .periodicReportingTimer]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.4-002	FiveGLean.TS38321.l1Serve	5e3faf2d7989f945	1a7584c3561f43d5	fe58293a73d098c3	(s2, cmds2, [.generateReport])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-010	FiveGLean.TS38321.lbtHandle	62cf0edd4f448e16	d3fe8b35e15e279d	a30e69ecca4ba7a3	.expiry .lbtFailureDetectionTimer => ({ s with counter := 0 }, [], [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-015	FiveGLean.TS38321.lbtHandle	51f1239e11957a6b	d3fe8b35e15e279d	a30e69ecca4ba7a3	if !cfg.spCell && !ind && this then (s.cancelAll, [], []) else (s, [], [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-016	FiveGLean.TS38321.lbtHandle	4b153736cf634bd3	d3fe8b35e15e279d	a30e69ecca4ba7a3	.input .raSuccess => if cfg.spCell then (s.cancelAll, [], []) else (s, [], [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-017	FiveGLean.TS38321.lbtHandle	8879401b9d19f9ec	d3fe8b35e15e279d	a30e69ecca4ba7a3	.input .recoveryConfigReconfigured => (s.cancelAll, [], [])
