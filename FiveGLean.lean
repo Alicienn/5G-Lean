@@ -1664,6 +1664,7 @@ import FiveGLean.E2E.Handlers
 import FiveGLean.E2E.Scenarios
 import FiveGLean.E2E.Theorems
 import FiveGLean.E2E.HandoverLoss
+import FiveGLean.E2E.PfcpLoss
 import FiveGLean.E2E.Loss
 import FiveGLean.TS23122.Basic
 import FiveGLean.TS23122.Lists
