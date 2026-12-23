@@ -305,22 +305,42 @@ def setSizeValid : CliKind → Nat → Bool
   | .cliRssi, k => decide (1 ≤ k ∧ k ≤ 64)
 
 /-- The SRS-RSRP triggering offset is at least one slot. -/
-@[req "REQ-38214-5.2.2.6-006" "REQ-38214-5.2.2.6-007"]
+@[req "REQ-38214-5.2.2.6-007"]
 def srsRsrpOffsetValid (offset : Nat) : Bool := decide (1 ≤ offset)
 
-/-- The SRS resource of an SRS-RSRP measurement has one antenna port. -/
-@[req "REQ-38214-5.2.2.6-013"]
-def srsRsrpPorts : Nat := 1
+/-- The slot in which an aperiodic SRS-RSRP set is measured: `aperiodicTriggeringOffset` slots
+after the slot of the triggering DCI, for a valid offset. -/
+@[req "REQ-38214-5.2.2.6-006"]
+def srsRsrpMeasurementSlot (dciSlot offset : Nat) : Option Nat :=
+  if srsRsrpOffsetValid offset then some (dciSlot + offset) else none
 
-/-- With SBFD symbols, SRS-RSRP (in an UL subband) and CLI-RSSI resources do not share a
-symbol. -/
-@[req "REQ-38214-5.2.2.6-008" "REQ-38214-5.2.2.7-014"]
+/-- The SRS resource of an SRS-RSRP measurement is configured with one antenna port. -/
+@[req "REQ-38214-5.2.2.6-013"]
+def srsRsrpPortsValid (ports : Nat) : Bool := ports == 1
+
+/-- Whether two sets of symbols have none in common. -/
 def cliSymbolsDisjoint (srsSymbols rssiSymbols : List Nat) : Bool :=
   srsSymbols.all fun s => !rssiSymbols.contains s
 
+/-- With SBFD symbols, a configuration with SRS-RSRP resources and CLI-RSSI resources within an
+UL subband on the same symbol is not expected. -/
+@[req "REQ-38214-5.2.2.6-008"]
+def srsAndUlRssiAllowed (sbfdSymbols rssiWithinUlSubband : Bool)
+    (srsSymbols rssiSymbols : List Nat) : Bool :=
+  !(sbfdSymbols && rssiWithinUlSubband) || cliSymbolsDisjoint srsSymbols rssiSymbols
+
+/-- With SBFD symbols, CLI-RSSI and SRS-RSRP resources are not expected on the same symbol. -/
+@[req "REQ-38214-5.2.2.7-014"]
+def rssiAndSrsAllowed (sbfdSymbols : Bool) (rssiSymbols srsSymbols : List Nat) : Bool :=
+  !sbfdSymbols || cliSymbolsDisjoint srsSymbols rssiSymbols
+
 /-- CLI-RSSI bandwidths are multiples of 4 PRBs. -/
-@[req "REQ-38214-5.2.2.7-008" "REQ-38214-5.2.2.7-012"]
 def cliBandwidthValid (nrofPrbs : Nat) : Bool := nrofPrbs % 4 == 0
+
+/-- The PRBs of a CLI-RSSI resource: `nrofPRBs`, a multiple of 4, from `startingRB`. -/
+@[req "REQ-38214-5.2.2.7-008" "REQ-38214-5.2.2.7-012"]
+def cliRssiPrbs (startingRb nrofPrbs : Nat) : Option (List Nat) :=
+  if cliBandwidthValid nrofPrbs then some (List.range' startingRb nrofPrbs) else none
 
 /-- With SBFD symbols a CLI-RSSI allocation lies within a DL subband, within an UL subband or
 across two DL subbands. -/
@@ -357,14 +377,20 @@ def periodicCliQcl (qclConfigured unifiedTci : Bool) : CliQcl :=
   | false, false => .latestReception
   | false, true => .indicated
 
+/-- The QCL assumption of a periodic CLI-RSSI resource without
+`qcl-InfoPeriodicCLI-RSSI-MeasurementResource` is that of the latest reception, or the indicated
+TCI state with the unified TCI framework. -/
+@[req "REQ-38214-5.2.2.7-017" "REQ-38214-5.2.2.7-018"]
+def cliRssiQcl (qclConfigured unifiedTci : Bool) : CliQcl :=
+  periodicCliQcl qclConfigured unifiedTci
+
 /-- A configured `qcl-Info` requires the unified TCI framework. -/
-@[req "REQ-38214-5.2.2.7-016" "REQ-38214-5.2.2.7-017" "REQ-38214-5.2.2.7-018"]
 theorem periodicCliQcl_valid (u : Bool) : periodicCliQcl false u ≠ .invalid ∧
     (periodicCliQcl true u ≠ .invalid ↔ u = true) := by
   cases u <;> simp [periodicCliQcl]
 
 /-- All periodic resources of a set have `qcl-Info` configured, or none. -/
-@[req "REQ-38214-5.2.2.6-009" "REQ-38214-5.2.2.7-015"]
+@[req "REQ-38214-5.2.2.7-015"]
 def uniformQcl (configured : List Bool) : Bool :=
   configured.all id || configured.all (!·)
 
@@ -398,5 +424,9 @@ example : cqiCombination 100 [⟨50, 90⟩, ⟨40, 110⟩, ⟨60, 100⟩] = some
 example : cqiCombination 100 [⟨50, 90⟩, ⟨40, 110⟩] = some ⟨40, 110⟩ := by decide
 example : usedOccasions true [1, 5, 9, 13] 10 = [9] := by decide
 example : firstReportAllowed (.doppler false 2) 10 [[1, 5], [3, 20]] = false := by decide
+example : srsRsrpMeasurementSlot 10 2 = some 12 ∧ srsRsrpMeasurementSlot 10 0 = none := by decide
+example : cliRssiPrbs 8 4 = some [8, 9, 10, 11] ∧ cliRssiPrbs 8 6 = none := by decide
+example : srsAndUlRssiAllowed true true [1, 2] [2, 3] = false := by decide
+example : rssiAndSrsAllowed false [1, 2] [2, 3] = true := by decide
 
 end FiveGLean.TS38214.CsiMeasurement
