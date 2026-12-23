@@ -175,4 +175,18 @@ theorem adaptiveTddResource_latest {α : Type} (bits k k' : Nat) (h : k < k') (a
   rw [this]
   split <;> rfl
 
+/-- With the adaptive codebook the fallback to format 1a/1b uses the PDCCH resource of the
+association set, or with eIMTA the resource of the two sets, as for format 3. -/
+@[req "REQ-36213-10.1.3.2.3.2-002" "REQ-36213-10.1.3.2.3.2-003" "REQ-36213-10.1.3.2.3.2-004"]
+def adaptiveFallbackPdcch (eimta : Bool) (nRbDl c : Nat) (kSet kPrime kA : List Nat)
+    (k nCce n1 nA p : Nat) : Option Nat :=
+  if eimta then eimtaPdcchResource nRbDl c kPrime kA k nCce n1 nA p
+  else some (pdcchTddResource nRbDl c kSet.length (kSet.idxOf k) nCce n1 p)
+
+/-- The EPDCCH fallback resource with the adaptive codebook. -/
+@[req "REQ-36213-10.1.3.2.3.2-005"]
+def adaptiveFallbackEpdcch (localized : Bool) (nEcce nRbEcce nPrime p : Nat) (prev : List Nat)
+    (aro : Int) (start : Nat) : Int :=
+  format3EpdcchResource localized nEcce nRbEcce nPrime p prev aro start
+
 end FiveGLean.TS36213.Pucch
