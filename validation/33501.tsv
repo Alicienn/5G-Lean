@@ -470,3 +470,5 @@ link	33501-91ff6a19-f07990	ok	REQ-33501-6.8.2.1.3-012	FiveGLean.TS33501.sourceRe
 link	33501-91ff6a19-f07990	ok	REQ-33501-6.8.2.2.2-002	FiveGLean.TS33501.ranuAtTarget	b302ab9eb670a512	da2a0990c168069a	1838996daabd512f	some (targetResume c r)
 link	33501-91ff6a19-f07990	ok	REQ-33501-6.8.2.2.2-003	FiveGLean.TS33501.ranuAtTarget	dc295d95dbca729f	da2a0990c168069a	1838996daabd512f	some (targetResume c r)
 link	33501-91ff6a19-f07990	ok	REQ-33501-6.8.2.2.2-006	FiveGLean.TS33501.ranuAtTarget	b3f8454fb03481f7	da2a0990c168069a	1838996daabd512f	if sourceRelocates then some (targetResume c r) else none
+batch	33501-91ff6a19-241c22.c	aud-91ff6a19	2026-12-23
+link	33501-91ff6a19-241c22.c	ok	REQ-33501-13.4.1.1.2-026	FiveGLean.TS33501.token_only_if_authorized	5175c6572c4c4e54	c3ac5a9d1c87a537	552a9dfafb7a336f	nrfAuthorize n.producers n.policy q = true
