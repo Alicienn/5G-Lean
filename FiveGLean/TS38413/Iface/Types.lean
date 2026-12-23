@@ -72,7 +72,8 @@ structure Unavail where
   guami : Guami
   timer : Bool
   backup : Option Val
-  extBackup : Bool
+  /-- The Extended Backup AMF Name. -/
+  extBackup : Option (List Nat)
   deriving Repr, Inhabited, BEq
 
 /-- Information that the NG-RAN node stores in the UE context upon DOWNLINK NAS
@@ -154,6 +155,8 @@ structure GnbState where
   /-- SNPNs supported by the AMF (PLMN Support Items with an NPN Support IE); the
   Onboarding Support is kept only if the node supports it. -/
   snpnSupport : List PlmnItem := []
+  /-- The PLMN Support List as received (slice lists and other information per PLMN/SNPN). -/
+  plmnSupportList : Option Val := none
   guamiType : Option Val := none
   iabSupported : Bool := false
   mobileIabSupported : Bool := false
@@ -314,6 +317,8 @@ structure RanInfo where
   extName : Option (List Nat) := none
   tacs : List Nat := []
   plmns : List Nat := []
+  /-- The Supported TA List as received (the slices supported for each TA). -/
+  supportedTAs : Option Val := none
   configuredTacs : List Nat := []
   pagingDrx : Option Nat := none
   nbIotDrx : Option Nat := none
@@ -394,6 +399,9 @@ inductive AmfOut where
   | removalAccepted
   | removalRefused (cause : Cause)
   | forwardSon (target : SonTarget) (msg : NgMsg)
+  /-- An EN-DC or Inter-system SON Configuration Transfer IE (identifier `ieId`) handed
+  unchanged towards an MME serving its target eNB; that leg is outside NGAP. -/
+  | forwardSonToMme (ieId : Nat) (v : Val)
   | localError (ep : EP)
   deriving Repr, Inhabited, BEq
 
