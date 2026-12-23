@@ -98,6 +98,12 @@ conversion leaves blank).
 | 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
 | 29.512 | 5.6.1 | `FiveGLean.TS29512.formatBitRate`, `BitRateUnit.text` | none | the "number unit" text form of a bit rate and its unit names come from TS 29.571; the sentence in 29.512 refers to a format that is not in the extracted text | spec (TS 29.571) |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | spec (RFC 9562) |
+| 29.573 | 5.3.3.2.1 | `FiveGLean.TS29573.arrivalFqdns` narrows by `Via` only when the certificate names several FQDNs | none | the NOTE speaks of a certificate "for different SEPPs"; counting more than one FQDN as different SEPPs is the model's reading | unchecked |
+| 29.573 | 5.3.2.3 | `FiveGLean.TS29573.base64url` | none | the base64url alphabet is from IETF RFC 4648 clause 5, not reproduced in the TS | unchecked |
+| 29.573 | 6.2.5.2.8 | `FiveGLean.TS29573.escapeToken`, `unescapeToken` | none | the escaping `~0` and `~1` of JSON pointers is from IETF RFC 6901 | unchecked |
+| 29.573 | 5.3.2.4 | header names `authorization`, `content-encoding`, `3gpp-sbi-message-priority` | none | lower case spelling of HTTP/2 field names (IETF RFC 9113) | unchecked |
+| 29.573 | 4.3.2.2 | `FiveGLean.TS29573.responseHeaders` value `gzip` | none | content coding token of IETF RFC 9110 | unchecked |
+| 29.573 | 5.3.3.4 | `FiveGLean.TS29573.pingDue` | none | sending the PING one time unit before the peer timer ends is a choice of the model; the TS only asks to keep the connection alive | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | spec (TS 33.402 clause A.2) |
 | 33.501 | 6.7.3.6, 10 | `AlgorithmLists.withoutNullUnless`, `amfSmcCommand_no_nia0` | none | the clause only says that the rules for selecting NIA0 are in clause 10; removing NIA0 from the operator list unless that clause allows it is the model's reading | unchecked |
 | 33.501 | 6.7.2 | `ueVerifiesCommand` | none | "the UE security capabilities sent by the AMF match the ones stored in the UE" is read as equality of the 5G capability lists; the replay of EPS capabilities (TS 24.501) is not modelled | unchecked |
