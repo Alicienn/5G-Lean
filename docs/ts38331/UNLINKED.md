@@ -110,3 +110,10 @@ it. Many were rewritten; these sentences were left without a link.
 Sentences 5.7.10.7-022 to -027 were linked one declaration off (the
 `choCandidate` flag, the fulfilment order and the candidate identities pointed at
 each other's declarations). They are now on the right ones.
+
+## Removed by the re-read of clauses 5.9 and 5.10
+
+| Sentences | Why |
+|-----------|-----|
+| 5.9.1.1-002 and -003 | describe what the network may put in the MCCH message and system information; no UE rule |
+| 5.9.3.3-001, 5.9.3.4-001, 5.10.3.2-001, 5.10.3.3-001 | lead-ins |

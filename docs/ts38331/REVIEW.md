@@ -131,3 +131,20 @@ A random sample of 120 links taken between the two passes, judged on full
 sentences, found 89 right (74 %), 23 weak (19 %) and 8 wrong (7 %). The wrong
 ones were corrected. This pass was done by one reader: the rewritten models
 need a second one.
+
+## Re-read of clauses 5.9 and 5.10
+
+Every link of `Mbs.lean` was read against the whole sentence and the condition
+lines of its clause. Defects found and rewritten:
+
+* aliases for the multicast MRB and multicast acquisition procedures (they are
+  different: other default configuration, other triggers);
+* string lists for the lower layer configuration and the message contents;
+* an SDAP entity per MRB, released even with another MRB of the session;
+* broadcast reception that could be stopped like multicast reception;
+* missing conditions: paging, release and new-cell triggers of the multicast
+  acquisition, the `SIB21` mapping of a frequency of interest, the second case
+  of a service of interest, the non-serving cell fields of the indication and
+  the `SIB20` cases that send it again.
+
+The rewritten model has one reader, its author.
