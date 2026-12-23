@@ -46,3 +46,11 @@ open FiveGLean.TS23502
 #guard N4.onSmfMessage ⟨true, false⟩ .other == ⟨true, false⟩
 #guard SubscriberData.serviceGapDelivery true false 11 5 20 10 == .pending
 #guard SubscriberData.serviceGapDelivery true false 30 5 20 10 == .byConfigurationUpdate
+
+#guard SecondaryAuth.onDnAaaSuccess ⟨none, none, true, some 4⟩ ==
+  [.subscribeDnAaaNotification, .assignAddress 4]
+#guard (SecondaryAuth.vlanHandling .ip true [1]).isNone
+#guard SecondaryAuth.dnAaaChange ⟨true, 1⟩ .revoke == ⟨false, 1⟩
+#guard SecondaryAuth.onUeUnreachable false == .requestRelease
+#guard SecondaryAuth.l2tpRequired ["corp"] "corp"
+#guard (SecondaryAuth.pcoAuthentication true none none).isNone
