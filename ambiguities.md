@@ -3295,6 +3295,58 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-3621101: sequence index of the 1.25 kHz MBSFN reference signal
+
+- **TS / clause**: TS 36.211, clause 6.10.2.2.2
+- **Version**: 19.3.0
+- **Kind**: suspected error
+- **Issue**: the index offset is `3 (N_max - N_RB)` although anchoring the sequence to the carrier centre needs `12 (N_max - N_RB)` (finding F36211-1).
+- **Interpretation chosen**: the text is followed literally.
+- **Alternatives**: use 12, as the pattern of the other numerologies suggests.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36211.Crs.subcarrier1p25`, `mbsfnIndex`, `index_not_anchored_1p25`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3621102: number of sidelink reference symbols for PSCCH in modes 3 and 4
+
+- **TS / clause**: TS 36.211, clause 9.8
+- **Version**: 19.3.0
+- **Kind**: omission
+- **Issue**: clause 9.8 gives the values of `m` of clause 5.5.2.1.1 for PSSCH, PSBCH and PSDCH in sidelink transmission modes 3 and 4 but none for PSCCH.
+- **Interpretation chosen**: `m` = 4, the length of the orthogonal sequence given for PSCCH.
+- **Alternatives**: m = 2 as in modes 1 and 2.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36211.Dmrs.sidelinkMValues`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3621103: direction of the row shift of the PMCH interleaver
+
+- **TS / clause**: TS 36.211, clause 6.5.2
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: the columns of row `r` are "cyclically shifted" by `s_r` without saying in which direction.
+- **Interpretation chosen**: the element of column `c` moves to column `(c + s_r) mod K`.
+- **Alternatives**: move it to column `(c - s_r) mod K`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36211.Pmch.interleave`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3621104: resynchronization signal with the extended cyclic prefix
+
+- **TS / clause**: TS 36.211, clause 6.11.3.2
+- **Version**: 19.3.0
+- **Kind**: omission
+- **Issue**: the RSS sequence has 264 symbols; symbols 3 to the end of a subframe of two resource blocks hold 264 elements with the normal cyclic prefix but 216 with the extended one.
+- **Interpretation chosen**: the symbols that do not fit are not mapped.
+- **Alternatives**: RSS is meant for the normal cyclic prefix only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36211.Discovery.rssElements`, `rssSymbols`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3830001: TS 38.300 repeated sentences in clause 16.12.6
 
 - **TS / clause**: TS 38.300, clauses 16.12.6.1 to 16.12.6.3

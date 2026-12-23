@@ -178,6 +178,23 @@ conversion leaves blank).
 | 23.122 | 3.3 | `FiveGLean.TS23122.reselects` | none | the clause only asks for "a mechanism"; the hysteresis on the cell ranking is the one of TS 38.304, written from knowledge | unchecked |
 | 36.133 | 7.6.1 | `FiveGLean.TS36133.pdcchHypothesis` | 3613308 | bandwidth comparison signs of the tables lost in the conversion | spec |
 | 36.133 | 8.1.2.2.1.1, 8.1.2.3.1.1 | `FiveGLean.TS36133.intraIdentifyMs`, `intraCells`, `interIdentifyMs` | | identification time and gap cell count expressions blank in the conversion, verified on the rendered document | spec |
+| 36.211 | 4.2, 9 | `FiveGLean.TS36211.Frame` | - | Tables 4.2-1 and 4.2-2 and the sidelink timing lost or unreadable in the conversion | spec |
+| 36.211 | 5.3.2A, 5.3.3A, 6.3.3, 6.3.4 | `FiveGLean.TS36211.Mapping`, `FiveGLean.TS36211.Precoding` | - | layer mapping tables and codebooks | spec |
+| 36.211 | 5.3, 5.4, 5.4A, 9.3 to 9.6 | `FiveGLean.TS36211.Pucch`, `FiveGLean.TS36211.Pusch` | - | resource index equations and tables | spec |
+| 36.211 | 5.5, 9.8 | `FiveGLean.TS36211.Dmrs` | 3621102 | hopping equations and cyclic shift and cover tables | spec |
+| 36.211 | 5.5.3 | `FiveGLean.TS36211.Srs` | - | bandwidth tables and equations; the comparison sign of m_SRS,0^max is garbled in the rendering and was read from the equation preview | spec |
+| 36.211 | 5.6, 6.12, 10.1.5 | `FiveGLean.TS36211.Ofdm` | - | cyclic prefix tables | spec |
+| 36.211 | 5.7 | `FiveGLean.TS36211.Prach` | - | preamble format and configuration tables, resource equations | spec |
+| 36.211 | 6.2.4A, 6.8, 6.8A to 6.8C | `FiveGLean.TS36211.Epdcch`, `FiveGLean.TS36211.Mpdcch`, `FiveGLean.TS36211.Spdcch`, `FiveGLean.TS36211.Pdcch` | - | resource element group and control channel element equations and tables | spec |
+| 36.211 | 6.5 | `FiveGLean.TS36211.Pmch` | 3621103 | bit shift and interleaver equations | spec |
+| 36.211 | 6.6, 6.7, 6.9 | `FiveGLean.TS36211.Pbch`, `FiveGLean.TS36211.Regs`, `FiveGLean.TS36211.Phich` | - | resource element equations and tables | spec |
+| 36.211 | 6.10 | `FiveGLean.TS36211.Crs`, `FiveGLean.TS36211.UeRs`, `FiveGLean.TS36211.Prs`, `FiveGLean.TS36211.CsiRs`, `FiveGLean.TS36211.ControlRs` | 3621101 | position equations and configuration tables | spec |
+| 36.211 | 6.11 to 6.11B | `FiveGLean.TS36211.Sync`, `FiveGLean.TS36211.Discovery` | 3621104 | sequence equations and tables | spec |
+| 36.211 | 5 to 10, 7.2 | `FiveGLean.TS36211.Scrambling` | - | c_init equations | spec |
+| 36.211 | 9.7 | `FiveGLean.TS36211.Sidelink` | - | synchronization sequence equations | spec |
+| 36.211 | 10.1 | `FiveGLean.TS36211.NbUplink` | - | hopping equations and the preamble and DM-RS tables | spec |
+| 36.211 | 10.2.3 to 10.2.6B | `FiveGLean.TS36211.NbDownlink`, `FiveGLean.TS36211.NbSignals` | - | mapping and position equations | spec |
+| 36.211 | 10.2.7.2.1 | `FiveGLean.TS36211.NbSignals.b` | - | Table 10.2.7.2.1-1, written as Hadamard rows and compared entry by entry with the document table by a script | raw |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
 | 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
