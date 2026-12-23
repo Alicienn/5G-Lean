@@ -232,10 +232,16 @@ def amfHandoverRequestCaps (stored : UeSecurityCapabilities) : CapsFromAmf :=
 def n2TargetSelect (c : NodeConfig) (request : CapsFromAmf) : Option ChosenAlgs :=
   nodeChooseAs c request.caps
 
-/-- Xn handover: the target sends the AMF the capabilities it received from the source, in
-the Path Switch message. -/
+/-- The capabilities part of the NGAP Path Switch Request. -/
+structure PathSwitchRequestCaps where
+  caps : UeSecurityCapabilities
+  deriving DecidableEq, Repr
+
+/-- Xn handover: in the Path Switch message the target sends the AMF the capabilities it
+received from the source, whatever it selected from them. -/
 @[req "REQ-33501-6.7.3.1-005"]
-def pathSwitchCaps (request : HandoverRequest) : UeSecurityCapabilities := request.caps
+def targetPathSwitchRequest (request : HandoverRequest) : PathSwitchRequestCaps :=
+  { caps := request.caps }
 
 /-- What the AMF answers to a Path Switch: its stored capabilities when they
 differ from those of the target node, and it can log the event. -/

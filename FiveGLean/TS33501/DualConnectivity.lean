@@ -31,7 +31,6 @@ def SnCounter.take (c : SnCounter) : Option (Nat × SnCounter) :=
   if c.next < 2 ^ 16 then some (c.next, { next := c.next + 1 }) else none
 
 /-- Each value taken is the next one, and the counter moves up by one. -/
-@[req "REQ-33501-6.10.3.1-003"]
 theorem SnCounter.take_spec {c c' : SnCounter} {v : Nat} (h : c.take = some (v, c')) :
     v = c.next ∧ c'.next = c.next + 1 ∧ v < 2 ^ 16 := by
   unfold SnCounter.take at h
@@ -39,6 +38,14 @@ theorem SnCounter.take_spec {c c' : SnCounter} {v : Nat} (h : c.take = some (v, 
   · cases h
     exact ⟨rfl, rfl, by assumption⟩
   · cases h
+
+/-- After the first K_SN of a new K_NG-RAN the counter is 1, and each further K_SN moves it up
+by one. -/
+@[req "REQ-33501-6.10.3.1-003"]
+theorem SnCounter.one_after_first_then_up :
+    SnCounter.fresh.take = some (0, { next := 1 }) ∧
+      ∀ (c c' : SnCounter) (v : Nat), c.take = some (v, c') → c'.next = c.next + 1 :=
+  ⟨rfl, fun _ _ _ h => (SnCounter.take_spec h).2.1⟩
 
 /-- The value taken is below every later one, whatever was offloaded or released in
 between. -/
@@ -111,7 +118,6 @@ theorem deriveKsn_input (masterKey : Octets) (counter : Nat) :
   ⟨rfl, by simp [natBE]⟩
 
 /-- The K_NG-RAN of the MN's AS security context and the SN Counter maintained with it. -/
-@[req "REQ-33501-6.10.3.1-001"]
 structure MnKeys where
   kng : Octets
   counter : SnCounter := SnCounter.fresh
@@ -119,6 +125,12 @@ structure MnKeys where
 
 /-- The context of a newly established K_NG-RAN. -/
 def MnKeys.established (kng : Octets) : MnKeys := { kng }
+
+/-- The SN Counter that the MN keeps with its AS keys only gives 16-bit values. -/
+@[req "REQ-33501-6.10.3.1-001"]
+theorem MnKeys.counter_is_16_bit (m : MnKeys) (v : Nat) (c : SnCounter)
+    (h : m.counter.take = some (v, c)) : v < 2 ^ 16 :=
+  (SnCounter.take_spec h).2.2
 
 @[req "REQ-33501-6.10.3.1-002"]
 theorem MnKeys.established_counter (kng : Octets) : (established kng).counter.next = 0 :=
