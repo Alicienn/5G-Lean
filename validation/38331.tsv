@@ -3285,3 +3285,20 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-012	FiveGLean.TS38331.Reest.
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-013	FiveGLean.TS38331.Reest.srb1_remote	4e778667705f31eb	b7843acf9f562b0b	ec9c05636f9115c7	.defaultSlRlc1 ∈ o
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-014	FiveGLean.TS38331.Reest.srb1_remote	dd7832fc1ac998cf	b7843acf9f562b0b	ec9c05636f9115c7	.defaultSrb1Pdcp ∈ o
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-015	FiveGLean.TS38331.Reest.srb1_defaults	376359e803e427f4	05681be0edf569e4	2cb78befe34b3a5b	.defaultSrap ∈ (resumeSrb1 true a b d).2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-016	FiveGLean.TS38331.Reest.srb1_defaults	282e51ea6143a34d	05681be0edf569e4	2cb78befe34b3a5b	.reestablishSrb1Rlc ∈ (resumeSrb1 false a b d).2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-017	FiveGLean.TS38331.Reest.srb1_defaults	cefc254811f458ef	05681be0edf569e4	2cb78befe34b3a5b	.defaultSrb1 ∈ (resumeSrb1 false a b d).2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-018	FiveGLean.TS38331.Reest.srb1_resumed_and_submitted	bbc29550d400920c	889e0066c4e79d2b	9cac36af6b1657ef	.suspendSrb1Security ∈ o.2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-019	FiveGLean.TS38331.Reest.srb1_resumed_and_submitted	a16a2fbb3e76bdcc	889e0066c4e79d2b	9cac36af6b1657ef	(1 : Fin 7) ∉ o.1.suspended.srbs
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-020	FiveGLean.TS38331.Reest.srb1_resumed_and_submitted	538d44475907ab91	889e0066c4e79d2b	9cac36af6b1657ef	.taReport ∈ o.2 ↔ a = true ∧ b = true
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.4-021	FiveGLean.TS38331.Reest.srb1_resumed_and_submitted	4a97027ff18559b4	889e0066c4e79d2b	9cac36af6b1657ef	o.2.getLast? = some .submitRequest
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-008	FiveGLean.TS38331.Reest.answer_resumes_security	38fcee6874c720a7	7453dd159ab3235e	c5493b2bb5eb5c93	[.verifyIntegrity, .resumeSrb1Integrity, .resumeSrb1Ciphering]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-010	FiveGLean.TS38331.Reest.answer_resumes_security	06aee64371d17b77	7453dd159ab3235e	c5493b2bb5eb5c93	.resumeSrb1Integrity,
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-011	FiveGLean.TS38331.Reest.answer_resumes_security	a779929a07742232	7453dd159ab3235e	c5493b2bb5eb5c93	.resumeSrb1Ciphering]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-012	FiveGLean.TS38331.Reest.answer_releases_gaps	bb439d2f3de73657	7585086192fe39c9	935a50b587f8b1cb	(onAnswer c d).1.measSettings.gaps = none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-013	FiveGLean.TS38331.Reest.answer_releases_gaps	b351ae6f4e1e033f	7585086192fe39c9	935a50b587f8b1cb	(onAnswer c d).1.musimGap = none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-014	FiveGLean.TS38331.Reest.answer_releases_gaps	0f2c7227d06f86a2	7585086192fe39c9	935a50b587f8b1cb	(onAnswer c d).1.ulGapFr2 = none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-020	FiveGLean.TS38331.Reest.completion_log	690a65369fc44daf	064c4c66dcfd84f8	39dd09870ffba907	(completion p n s).logMeas = true ↔ s.log.entries = true ∧ s.log.toReport.matches p n = true
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-021	FiveGLean.TS38331.Reest.completion_log	3b4c29356722c20e	064c4c66dcfd84f8	39dd09870ffba907	(completion p n s).logMeasBt = true ↔ (completion p n s).logMeas = true ∧ s.log.bluetooth = true
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-022	FiveGLean.TS38331.Reest.completion_log	365108324124d379	064c4c66dcfd84f8	39dd09870ffba907	(completion p n s).logMeasWlan = true ↔ (completion p n s).logMeas = true ∧ s.log.wlan = true
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-031	FiveGLean.TS38331.Reest.submit	0423069c82b7b24c	5a835a38e3e1c83a	750a29827ca8f88f	.complete c ::
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-032	FiveGLean.TS38331.Reest.submit	c8daf2432d4d8934	5a835a38e3e1c83a	750a29827ca8f88f	if (sib21 || nonServingMii) && indicationBeforeFailureMs.any (· ≤ 1000) then [.mbsInterestIndication] else []

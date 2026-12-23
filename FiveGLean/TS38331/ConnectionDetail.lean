@@ -39,10 +39,10 @@ theorem identity_fits_39_bits (t : Option Nat) (r : Nat) :
   cases t <;> exact Nat.mod_lt _ (by decide)
 
 /-- While the answer is pending the UE keeps measuring for cell re-selection
-and reselects when the conditions hold; a RedCap UE without CD-SSB in its
-initial BWP may. -/
+and reselects when the conditions hold. An (e)RedCap UE whose RedCap-specific
+initial downlink BWP has no CD-SSB is free to stop. -/
 @[req "REQ-38331-5.3.3.3-005" "REQ-38331-5.3.13.3-016"]
-def mustKeepMeasuring (redCapWithoutCdSsb : Bool) : Bool := !redCapWithoutCdSsb
+def mustKeepMeasuring (redCap initialBwpHasCdSsb : Bool) : Bool := !redCap || initialBwpHasCdSsb
 
 /-- The slice group of highest priority among those that `SIB1` includes (as
 pairs of identity and priority) and that are associated with the slices that
