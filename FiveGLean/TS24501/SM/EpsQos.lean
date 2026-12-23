@@ -315,16 +315,19 @@ def causesOf (c : Ctx) (s : Store) (it : Item) : List Cause5GSM :=
     | v => v.cause
 
 /-- Effect of a verdict on the store (simplified: creation, deletion and replacement of rules
-and flow descriptions; modification of an existing rule updates its fields). -/
+and flow descriptions; modification of an existing rule updates its fields). Replacing the old
+rules never removes the rule that a modify operation changes, and of two packet filters with
+the same identifier only the new one is kept. -/
 def Store.apply (s : Store) (c : Ctx) (it : Item) (v : Verdict) : Store :=
   match v.act, it with
   | .reject, _ => s
   | .deleteRuleCause, .rule r => { s with rules := s.rules.filter (·.qri != r.qri) }
   | .deleteRule, .rule r => { s with rules := s.rules.filter (·.qri != r.qri) }
   | _, .rule r =>
-    let s' := if v.act == .proceedReplaceOld
-      then { s with rules := s.rules.filter fun e => e.qri != r.qri && e.precedence != r.precedence }
-      else s
+    let kept (e : RuleRec) : Bool :=
+      if isModifyOp r.op then e.qri == r.qri || e.precedence != r.precedence
+      else e.qri != r.qri && e.precedence != r.precedence
+    let s' := if v.act == .proceedReplaceOld then { s with rules := s.rules.filter kept } else s
     match r.op with
     | .delete => { s' with rules := s'.rules.filter (·.qri != r.qri) }
     | .create =>
@@ -333,7 +336,7 @@ def Store.apply (s : Store) (c : Ctx) (it : Item) (v : Verdict) : Store :=
     | _ =>
       { s' with rules := s'.rules.map fun e =>
         if e.qri == r.qri then
-          { e with pfIds := resultantPfIds (some e) r, precedence := r.precedence }
+          { e with pfIds := (resultantPfIds (some e) r).eraseDups, precedence := r.precedence }
         else e }
   | _, .flow f =>
     match f.op with

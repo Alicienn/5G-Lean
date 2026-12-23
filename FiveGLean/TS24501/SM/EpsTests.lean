@@ -194,4 +194,21 @@ private def cause (r : Result) : Option Nat := r.cause.map (·.value.toNat)
 #guard ueTimer .pduSessionActivePending = some .t3580
 #guard netTimer .pduSessionInactivePending = some .t3592
 
+/- Replacing old rules or packet filters keeps the rule being modified. -/
+
+def qosCtx : Ctx := ⟨.modify, 5, true, .ipv4, none, fun _ => false⟩
+def qosStore : Store :=
+  ⟨[⟨1, 9, 10, false, some 5, [1, 2], false⟩, ⟨2, 9, 20, false, some 5, [3], false⟩], []⟩
+/-- Adds packet filter 2 again to rule 1. -/
+def addDup : Item := .rule ⟨.modifyAdd, 1, false, 10, 9, [2], 0, false, false, false⟩
+/-- Changes rule 1 to the precedence of rule 2. -/
+def takePrecedence : Item := .rule ⟨.modifyAdd, 1, false, 20, 9, [4], 0, false, false, false⟩
+
+#guard (verdict qosCtx qosStore addDup).act = .proceedReplaceOld
+#guard (qosStore.apply qosCtx addDup (verdict qosCtx qosStore addDup)).rules.map
+    (fun e => (e.qri, e.pfIds)) = [(1, [2, 1]), (2, [3])]
+#guard (verdict qosCtx qosStore takePrecedence).act = .proceedReplaceOld
+#guard (qosStore.apply qosCtx takePrecedence (verdict qosCtx qosStore takePrecedence)).rules.map
+    (fun e => (e.qri, e.precedence, e.pfIds)) = [(1, 20, [4, 1, 2])]
+
 end FiveGLean.TS24501.SM.Eps
