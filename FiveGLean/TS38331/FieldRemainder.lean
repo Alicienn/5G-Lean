@@ -32,10 +32,10 @@ theorem either_list_releases (c r e : List Nat) (t : Nat) (h : t ∈ r ∨ t ∈
   | inr h => exact hn.2 h
 
 /-- During the SRS of a PUSCH-less SCell the UE may suspend the uplink of the
-indicated PUSCH cell of the same cell group. -/
+indicated serving cell, one with PUSCH of the same cell group. -/
 @[req "REQ-38331-6.3.2-499" "REQ-38331-6.3.2-500"]
-def mayInterrupt (indicated cell : Nat) (sameCellGroup srsOngoing : Bool) : Bool :=
-  indicated == cell && sameCellGroup && srsOngoing
+def mayInterrupt (indicated cell : Nat) (hasPusch sameCellGroup srsOngoing : Bool) : Bool :=
+  indicated == cell && hasPusch && sameCellGroup && srsOngoing
 
 /-- The SSB indices a bitmap says may be sent: bit `k` (from 1) stands for
 index `k - 1`. -/
@@ -140,10 +140,21 @@ def usedBits (bits used : List Nat) : List Nat := bits.filter used.contains
 
 /-! ## Sidelink RRC fields (6.6.2) -/
 
-/-- A relay ignores the values `sibNotReq11` to `sibNotReq1`, here `none`: they
-request no SIB. -/
+/-- A requested SIB type: a SIB, or one of `sibNotReq11` to `sibNotReq1`. -/
+inductive RequestedSib where
+  | sib (number : Nat)
+  | notRequested (number : Nat)
+  deriving Repr, DecidableEq
+
+/-- A relay ignores the values `sibNotReq11` to `sibNotReq1`: they request no
+SIB. -/
 @[req "REQ-38331-6.6.2-001"]
-def requestedSibs (values : List (Option Nat)) : List Nat := values.filterMap id
+def requestedSibs (values : List RequestedSib) : List Nat :=
+  values.filterMap fun
+    | .sib n => some n
+    | .notRequested _ => none
+
+#guard requestedSibs [.sib 14, .notRequested 3, .sib 2] = [14, 2]
 
 /-- The later logical channel identity replaces the earlier one. -/
 @[req "REQ-38331-6.6.2-002"]

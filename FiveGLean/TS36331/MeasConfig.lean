@@ -69,7 +69,9 @@ that uses it. -/
 def VarMeas.removeObject (v : VarMeas) (o : Nat) : VarMeas :=
   { v.dropIds (·.obj == o) with objects := v.objects.filter (·.1 != o) }
 
-/-- Measurement object addition or modification (clause 5.5.2.5). -/
+/-- Measurement object addition or modification (clause 5.5.2.5). The content
+stands for the fields other than the lists, which are updated entry by entry
+(`MeasObjects.lean`). -/
 @[req "REQ-36331-5.5.2.5-002"]
 def VarMeas.addModObject (v : VarMeas) (o c : Nat) : VarMeas :=
   { v with objects := (o, c) :: v.objects.filter (·.1 != o) }

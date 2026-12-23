@@ -99,13 +99,15 @@ structure SiContent where
   rest : List Nat := []
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.1-019" "REQ-38331-6.3.1-024" "REQ-38331-6.3.1-034"]
+@[req "REQ-38331-6.3.1-034"]
 def notifiable (old new : SiContent) : Bool := old.rest != new.rest
 
 /-- Whether a change of content modifies `valueTag`. -/
-@[req "REQ-38331-6.3.1-019" "REQ-38331-6.3.1-024"]
 def valueTagModified (old new : SiContent) : Bool := old.rest != new.rest
 
+/-- Changes of `timeInfoUTC` and of `movingReferenceLocation`, among the parts
+excluded, lead neither to a change notification nor to a new `valueTag`. -/
+@[req "REQ-38331-6.3.1-019" "REQ-38331-6.3.1-024"]
 theorem excluded_fields_do_not_notify (c : SiContent) (t m p : Nat) :
     notifiable c ⟨t, m, p, c.rest⟩ = false ∧ valueTagModified c ⟨t, m, p, c.rest⟩ = false := by
   simp [notifiable, valueTagModified]
@@ -152,7 +154,6 @@ theorem of_interest_iff (a b : List Nat) :
 /-! ## Small carriers and SIB1 request (SIB26) -/
 
 /-- The carrier configured for a reduced transmission bandwidth. -/
-@[req "REQ-38331-6.3.1-029"]
 def configuredBandwidth (transmissionPrb : Nat) : Nat :=
   if transmissionPrb = 12 then 15 else if transmissionPrb = 20 then 25 else transmissionPrb
 

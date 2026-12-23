@@ -26,8 +26,7 @@ namespace Tai
 
 /-- Coding with full hexadecimal representation of the stored values is allowed
 (any half octet), the ME accepts a two-digit MNC coded with `1111`. -/
-@[req "REQ-24501-9.11.3.8-002" "REQ-24501-9.11.3.8-009" "REQ-24501-9.11.3.8-010"
-  "REQ-24501-9.11.3.8-013"]
+@[req "REQ-24501-9.11.3.8-002" "REQ-24501-9.11.3.8-010" "REQ-24501-9.11.3.8-013"]
 def encode (t : Tai) : Bytes := t.plmn.encode ++ t.tac.encode
 
 def decode : Bytes → Option Tai

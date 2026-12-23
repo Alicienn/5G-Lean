@@ -79,18 +79,18 @@ inductive NextHop where
 /-- Charging fields towards each next hop: a PSAP gets none, an IBCF or BGCF a type 2
 "orig-ioi", the EATF and the LRF a type 3 one; no "term-ioi". -/
 def ecscfVector (hop : NextHop) (network icid : String) : Option Header :=
-  let v (t : String) : Header :=
+  let v (ioi : String) : Header :=
     { name := "P-Charging-Vector",
-      params := [pv "icid-value" icid, pv "orig-ioi" (t ++ network)] }
+      params := [pv "icid-value" icid, pv "orig-ioi" ioi] }
   match hop with
   | .psap => none
-  | .ibcf | .bgcf => some (v "Type2")
-  | .eatf | .lrf => some (v "Type3")
+  | .ibcf | .bgcf => some (v network)
+  | .eatf | .lrf => some (v ("Type 3" ++ network))
 
 @[req "REQ-24229-5.11.2-005" "REQ-24229-5.11.2-007"]
 theorem ecscfVector_type (n i : String) :
-    (ecscfVector .eatf n i).map (fun v => v.paramValue? "orig-ioi") = some (some ("Type3" ++ n)) ∧
-    (ecscfVector .bgcf n i).map (fun v => v.paramValue? "orig-ioi") = some (some ("Type2" ++ n))
+    (ecscfVector .eatf n i).map (fun v => v.paramValue? "orig-ioi") = some (some ("Type 3" ++ n)) ∧
+    (ecscfVector .bgcf n i).map (fun v => v.paramValue? "orig-ioi") = some (some n)
     := ⟨rfl, rfl⟩
 
 @[req "REQ-24229-5.11.2-006" "REQ-24229-5.11.2-008"]
@@ -126,7 +126,7 @@ def ecscfResponseVector (accessInfo storedOrig : Option String) (network : Strin
   { name := "P-Charging-Vector",
     params := (accessInfo.map fun a => [pv "access-network-charging-info" a]).getD [] ++
       (storedOrig.map fun o => [pv "orig-ioi" o]).getD [] ++
-      [pv "term-ioi" ("Type2" ++ network)] }
+      [pv "term-ioi" network] }
 
 /-- "fe-addr" by policy; the asserted identity of responses is the emergency number as a tel
 URI; "term-ioi" of responses is stored. -/
@@ -212,7 +212,7 @@ def ecscfSubscribeOk (requested limit : Nat) (orig icid : Option String) (networ
   let v : Header :=
     { name := "P-Charging-Vector",
       params := (orig.map fun o => [pv "orig-ioi" o]).getD [] ++
-        [pv "term-ioi" ("Type3" ++ network)] ++
+        [pv "term-ioi" ("Type 3" ++ network)] ++
         (icid.map fun i => [pv "icid-value" i]).getD [] }
   { start := .response 200, headers := [hdr "Expires" (toString (min requested limit)), v] }
 
@@ -224,7 +224,7 @@ def ecscfNotify (target event icid network : String) (body : List (String × Str
     (final : Bool) : Msg :=
   let v : Header :=
     { name := "P-Charging-Vector",
-      params := [pv "icid-value" icid, pv "orig-ioi" ("Type3" ++ network)] }
+      params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ network)] }
   { start := .request "NOTIFY" target,
     headers := [hdr "Event" event, hdr "Subscription-State"
       (if final then "terminated" else "active"), v],
@@ -277,7 +277,7 @@ theorem presenceOk_headers (r l : Nat) (o i n : String) :
     ∃ e ≤ r, (presenceOk r l (some o) (some i) n).headers =
       [hdr "Expires" (toString e),
        { name := "P-Charging-Vector",
-         params := [pv "orig-ioi" o, pv "term-ioi" ("Type3" ++ n), pv "icid-value" i] }] :=
+         params := [pv "orig-ioi" o, pv "term-ioi" ("Type 3" ++ n), pv "icid-value" i] }] :=
   ⟨min r l, Nat.min_le_left _ _, rfl⟩
 
 /-- The dialog of the subscription is associated with that of the emergency call. -/

@@ -67,7 +67,7 @@ inductive CellChangeOutcome where
 
 /-- The order succeeds when the RRC connection is set up, and fails when its
 establishment fails (clause 5.4.6.3). -/
-@[req "REQ-36331-5.4.6.3-001" "REQ-36331-5.4.6.3-003"]
+@[req "REQ-36331-5.4.6.3-003"]
 def cellChangeOutcome (connectionSetUp : Bool) : CellChangeOutcome :=
   if connectionSetUp then .succeeded else .failed
 

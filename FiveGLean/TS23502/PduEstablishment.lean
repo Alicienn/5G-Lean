@@ -1462,7 +1462,8 @@ def pduEstRanHandleN2 (n2 : Option PduEstN2SmInfo) (_cnAssistedTuning : Option S
   | some info =>
     let allQfis := info.qosProfiles.map (·.qfi)
     let accepted := allQfis.filter (fun q => !rejectedQfis.contains q)
-    let fwd := resourcesOk && !upEnforcementNotFulfilled
+    -- an unfulfilled "Preferred" policy is only notified: the resources are still set up
+    let fwd := resourcesOk && !(upEnforcementNotFulfilled && info.upSecurityPolicy == .required)
     { nasForwardedToUe := fwd
       resourceAdditionsIncluded := fwd
       anTunnelInfo := if fwd then anTunnel else none
@@ -1498,6 +1499,8 @@ structure PduEstSmContext where
   released : Bool := false
   mobilityEventSubscribed : Bool := false
   cnAssistedTuningSent : Bool := false
+  /-- The SMF handles another PDU session of the UE for the same DNN and S-NSSAI. -/
+  otherSessionSameDnn : Bool := false
   deriving DecidableEq, Repr
 
 /-- SMF configuration and local policies. -/
@@ -1628,19 +1631,26 @@ def pduEstSmfOutOfLadn (cfg : PduEstSmfConfig) (n11 : PduEstN11Request) : Bool :
 /-- SMF creates and validates a PDU session (steps 3-11 of clause 4.3.2.2.1). Reuses
 `selectSscMode` and `alwaysOnDecision` from `FiveGLean.TS23501.Session`. An Emergency
 Request is served from the Emergency Configuration Data: it is not checked against, nor
-subscribes to, subscription data, and it uses SSC mode 1. -/
+subscribes to, subscription data, and it uses SSC mode 1. For an existing PDU session
+(`existing` is the stored SM context, identified by the PDU session ID) no new context is made
+up: the SSC mode, the PDU session type, the anchor UPF, the address, the prefix and the PCF are
+those of the stored context, and a request naming no stored context is rejected. -/
 def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuthRequired : Bool)
     (defaultRules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
     (allocatedIp : Option String) (pcscfAddrs : List String)
     (tsnDnn : Bool) (sliceUsageControl : Bool) (onDemand : Bool)
-    (inactivityTimer : Option Nat) : PduEstSmfResult :=
+    (inactivityTimer : Option Nat) (existing : Option PduEstSmContext := none) :
+    PduEstSmfResult :=
+  let kept := if n11.requestType.isExisting then
+    existing.filter (fun k => k.pduId == n11.pduId && !k.released) else none
   let hplmnS := n11.slices.hplmn.getD n11.slices.serving
   let req := n11.ueReq
   let rej := fun (c : PduEstCause) =>
     PduEstSmfResult.rejected c (pduEstBuildRejectTransfer n11.pduId c) none
   let em := n11.requestType.isEmergency
-  if !em && !sub.snssaiAllowed hplmnS then rej .sliceNotAllowed
+  if n11.requestType.isExisting && kept.isNone then rej .existingSessionNotFound
+  else if !em && !sub.snssaiAllowed hplmnS then rej .sliceNotAllowed
   else if !em && !sub.dnnAllowed n11.selectedDnn then rej .dnnNotSupported
   else if pduEstSmfOutOfLadn cfg n11 then rej .ladnOutOfArea
   else if !cfg.localPolicyAccepts then rej .localPolicyReject
@@ -1659,11 +1669,15 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
       sub := sub.sscSub
       localMode := cfg.localSscMode
     }
-    match (if em then .accepted .m1 else selectSscMode sscReq) with
+    match (match kept with
+      | some k => SscResult.accepted k.selectedSscMode
+      | none => if em then .accepted .m1 else selectSscMode sscReq) with
     | .rejected _ => rej .sscModeNotAllowed
     | .accepted ssc =>
       let secAuth := pduEstSmfShouldSecondaryAuth n11.requestType dnAuthRequired
-      let pcfOpt := pduEstSmfSelectPcf cfg n11
+      let pcfOpt := match kept with
+        | some k => k.pcfId
+        | none => pduEstSmfSelectPcf cfg n11
       let pcfResp := pcfOpt.map fun pid =>
         let (sl, altSl) := pduEstPcfReqSlices n11.slices.serving n11.slices.alternative
         pduEstPcfEstablish
@@ -1677,7 +1691,10 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
             urspReport := req.urspReport }
           roamMode tsnDnn sliceUsageControl onDemand inactivityTimer defaultRules
       let rules := (pcfResp.map (·.pccRules)).getD defaultRules
-      let upfOpt := pduEstSmfSelectUpf cfg rules
+      let upfOpt := match kept with
+        | some k => k.selectedUpf
+        | none => (pduEstSmfSelectUpf cfg rules).map (·.upfId)
+      let pduType := (kept.map (·.selectedPduType)).getD req.pduType
       let alwaysOnReq : AlwaysOnRequest := {
         ueRequested := req.alwaysOnRequested
         smfPolicyOk := cfg.localAlwaysOnPolicy
@@ -1691,13 +1708,17 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
       let (hcOut, hcAck) :=
         pduEstN1HeaderComp n11.cpCiotIndication cfg.headerCompSupported req.hcCfg
       let (cpOnlyN1, cpOnlyCdr) := pduEstSmfCpOnly n11.cpOnlyIndicator
-      let ipOut :=
-        if req.pduType.isIp then
-          match sub.staticIp with
-          | some s => some s
-          | none => allocatedIp
-        else none
-      let ipv6Pfx := pduEstSmfAllocateIpv6Prefix req.pduType cfg.allocateIpv6ForUnstructured
+      let ipOut := match kept with
+        | some k => k.allocatedIp
+        | none =>
+          if req.pduType.isIp then
+            match sub.staticIp with
+            | some s => some s
+            | none => allocatedIp
+          else none
+      let ipv6Pfx := match kept with
+        | some k => k.ipv6Prefix
+        | none => pduEstSmfAllocateIpv6Prefix req.pduType cfg.allocateIpv6ForUnstructured
       let qosProfiles : List PduEstQosProfile := rules.map fun r =>
         { qfi := r.qfi
           redundantTransmission := req.redundancy.rsn.isSome && sub.redundancyAllowed
@@ -1720,7 +1741,7 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
       let ulDescs := pduEstN1UlProtocolDescs rules
       let n1Accept : PduEstN1Accept := {
         pduId := n11.pduId
-        selectedPduType := req.pduType
+        selectedPduType := pduType
         selectedSscMode := ssc
         servingSNssai := n2Serving
         hplmnSNssai := n11.slices.hplmn
@@ -1755,11 +1776,11 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
         servingSNssai := n11.slices.serving
         hplmnSNssai := hplmnS
         dnn := n11.selectedDnn
-        selectedPduType := req.pduType
+        selectedPduType := pduType
         selectedSscMode := ssc
         alwaysOn := alwaysOnFinal
         pcfId := pcfOpt
-        selectedUpf := upfOpt.map (·.upfId)
+        selectedUpf := upfOpt
         n4SessionActive := n4.isSome
         allocatedIp := ipOut
         ipv6Prefix := ipv6Pfx
@@ -1781,7 +1802,10 @@ def pduEstSmfCleanupOnFailure (ctx : PduEstSmContext) (upf : PduEstUpfState)
     (udm : PduEstUdmState) : PduEstSmContext × PduEstUpfState × PduEstUdmState :=
   let upf' := pduEstUpfRelease upf ctx.pduId
   let udm' := match ctx.supi with
-    | some supi => pduEstUdmUnsubscribe udm supi ctx.dnn ctx.hplmnSNssai
+    | some supi =>
+      -- unsubscribe only when no other session needs the subscription data
+      if ctx.otherSessionSameDnn then udm
+      else pduEstUdmUnsubscribe udm supi ctx.dnn ctx.hplmnSNssai
     | none => udm
   let ctx' : PduEstSmContext := {
     ctx with
@@ -1921,23 +1945,17 @@ structure PduEstHrVsmfResult where
   bufferedDlDelivered : Bool
   deriving DecidableEq, Repr
 
-/-- V-SMF checks H-SMF's QoS flows against VPLMN SLA and checks H-SMF's always-on decision
-against V-SMF local policy (reusing `TS23501.alwaysOnDecision`). -/
+/-- V-SMF checks H-SMF's QoS flows against VPLMN SLA and checks H-SMF's always-on indication
+against V-SMF local policy. The H-SMF may give that indication for a PDU Session the UE did
+not request to be always-on. -/
 @[req "REQ-23502-4.3.2.2.2-017" "REQ-23502-4.3.2.2.2-019"]
 def pduEstHrVsmfApply (hResp : PduEstHrHsmfResp) (vplmnAllowedQfis : List PduEstQfi)
-    (ueRequestedAlwaysOn vsmfAlwaysOnOk : Bool) : PduEstHrVsmfResult :=
-  let hAo := hResp.alwaysOnGranted.getD false
-  let aoReq : AlwaysOnRequest := {
-    ueRequested := ueRequestedAlwaysOn
-    smfPolicyOk := hAo
-    homeRouted := true
-    vsmfOk := vsmfAlwaysOnOk
-  }
+    (vsmfAlwaysOnOk : Bool) : PduEstHrVsmfResult :=
   let accQ := hResp.qosRuleQfis.filter (fun q => vplmnAllowedQfis.contains q)
   let rejQ := hResp.qosRuleQfis.filter (fun q => !vplmnAllowedQfis.contains q)
   let ok := hResp.accepted && !accQ.isEmpty
   { accepted := ok
-    alwaysOnGranted := ok && alwaysOnDecision aoReq
+    alwaysOnGranted := ok && hResp.alwaysOnGranted.getD false && vsmfAlwaysOnOk
     acceptedQfis := if ok then accQ else []
     rejectedQfis := rejQ
     vupfUlRuleInstalled := ok
@@ -2004,6 +2022,9 @@ private theorem pduEstSmfCreateSession_inv (cfg : PduEstSmfConfig) (roamMode : P
     } = .accepted ctx.selectedSscMode := by
   dsimp only [pduEstSmfCreateSession] at h
   simp only [hne, Bool.not_false, Bool.true_and, Bool.false_eq_true, ↓reduceIte] at h
+  cases hex : n11.requestType.isExisting
+  case true => simp [hex] at h
+  simp only [hex, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at h
   cases hsn : sub.snssaiAllowed (n11.slices.hplmn.getD n11.slices.serving)
   · simp only [hsn, Bool.not_false, ↓reduceIte] at h; cases h
   simp only [hsn, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
@@ -2040,6 +2061,34 @@ private theorem pduEstSmfCreateSession_inv (cfg : PduEstSmfConfig) (roamMode : P
       · simp only [hint, ↓reduceIte] at h; cases h
     · simp only [hred, ↓reduceIte] at h; cases h
   · simp only [hladn, ↓reduceIte] at h; cases h
+
+/-- **An existing PDU session keeps what it had.** A request with an existing request type is
+accepted only for a stored context of the same PDU session, whose SSC mode, anchor UPF, address
+and prefix are unchanged, and no secondary authentication is run. -/
+theorem pduEst_existing_session_kept (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
+    (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuth : Bool)
+    (rules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
+    (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
+    (existing : Option PduEstSmContext) (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer)
+    (n4 : Option PduEstN4Req) (pcf : Option PduEstPcfResp)
+    (hex : n11.requestType.isExisting = true)
+    (h : pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
+         existing = .accepted ctx tr n4 pcf) :
+    ∃ k, existing = some k ∧ k.pduId = ctx.pduId ∧ ctx.selectedSscMode = k.selectedSscMode ∧
+      ctx.selectedUpf = k.selectedUpf ∧ ctx.allocatedIp = k.allocatedIp ∧
+      ctx.ipv6Prefix = k.ipv6Prefix ∧ ctx.secondaryAuthPerformed = false := by
+  dsimp only [pduEstSmfCreateSession] at h
+  simp only [hex, Bool.true_and, ↓reduceIte] at h
+  cases hk : existing.filter (fun k => k.pduId == n11.pduId && !k.released) with
+  | none => simp [hk] at h
+  | some k =>
+    obtain ⟨he, hp⟩ := Option.filter_eq_some_iff.mp hk
+    simp only [hk, Option.isNone_some, Bool.false_eq_true, ↓reduceIte] at h
+    refine ⟨k, he, ?_⟩
+    iterate 7 (split at h; · cases h)
+    cases h
+    simp only [Bool.and_eq_true, beq_iff_eq] at hp
+    simp [hp.1, pduEstSmfShouldSecondaryAuth, hex]
 
 /-- A non-emergency session accepted by the SMF always uses an S-NSSAI allowed by the subscription. -/
 theorem pduEst_established_snssai_allowed (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
@@ -2129,6 +2178,9 @@ theorem pduEst_emergency_uses_no_subscription (cfg : PduEstSmfConfig)
     ctx.selectedSscMode = .m1 ∧ ctx.udmSubscribed = false := by
   dsimp only [pduEstSmfCreateSession] at h
   simp only [hem, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at h
+  cases hex : n11.requestType.isExisting
+  case true => simp [hex] at h
+  simp only [hex, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at h
   split at h
   · cases h
   · split at h
@@ -2154,9 +2206,8 @@ theorem pduEst_ladn_out_of_area_rejected (cfg : PduEstSmfConfig) (roamMode : Pdu
   intro h
   dsimp only [pduEstSmfCreateSession] at h
   simp only [hl, ↓reduceIte] at h
-  split at h
-  · cases h
-  · split at h <;> cases h
+  repeat' split at h
+  all_goals cases h
 
 /-- A session that the AMF forwards for a non-emergency request and that the SMF accepts is
 on an S-NSSAI of the UE Allowed (or Partially Allowed) NSSAI. -/
@@ -2231,16 +2282,17 @@ theorem pduEst_emergency_registered_rejects_non_emergency (amf : PduEstAmfContex
     intro h; rw [h] at hn; simp [PduEstRequestType.isEmergency] at hn
   simp [he, hn, hne]
 
-/-- Home-routed always-on requires both H-SMF acceptance and V-SMF local policy approval. -/
+/-- Home-routed always-on requires both the H-SMF indication and V-SMF local policy
+approval. -/
 @[req "REQ-23502-4.3.2.2.2-019"]
 theorem pduEst_hr_always_on_needs_vsmf (hResp : PduEstHrHsmfResp) (qfis : List PduEstQfi)
-    (ueReq vsmfOk : Bool)
-    (h : (pduEstHrVsmfApply hResp qfis ueReq vsmfOk).alwaysOnGranted = true) :
-    ueReq = true ∧ vsmfOk = true := by
+    (vsmfOk : Bool)
+    (h : (pduEstHrVsmfApply hResp qfis vsmfOk).alwaysOnGranted = true) :
+    hResp.alwaysOnGranted = some true ∧ vsmfOk = true := by
   unfold pduEstHrVsmfApply at h
   simp only [Bool.and_eq_true] at h
-  have hao := alwaysOn_needs_vsmf _ h.2
-  exact ⟨hao.1, hao.2 rfl⟩
+  refine ⟨?_, h.2⟩
+  cases ha : hResp.alwaysOnGranted <;> simp_all
 
 /-- Unauthenticated UEs and roaming emergency UEs are never registered in UDM. -/
 @[req "REQ-23502-4.3.2.2.1-121"]

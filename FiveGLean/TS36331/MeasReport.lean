@@ -52,7 +52,6 @@ def more (c : ReportCfg) (sent : Nat) : Bool :=
 `maxReportCells` cells, count the report, and restart the periodical timer
 while fewer than `reportAmount` reports were sent. A periodical identity that
 is done is removed. -/
-@[req "REQ-36331-5.5.5.1-002" "REQ-36331-5.5.5.1-003"]
 def send (c : ReportCfg) (e : Entry) : State × List (List Nat) :=
   let report := e.cells.take c.maxReportCells
   let sent := e.sent + 1

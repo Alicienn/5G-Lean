@@ -43,8 +43,8 @@ inductive Identity
 /-- From suspension: the long form for NB-IoT, early data, PUR or
 `useFullResumeID`; BL and CE UEs on 5GC use I-RNTIs. -/
 @[req "REQ-36331-5.3.3.3-009" "REQ-36331-5.3.3.3-010" "REQ-36331-5.3.3.3-011"]
-def suspendedIdentity (long bl5gc : Bool) (s : Stored) : Identity :=
-  match long, bl5gc with
+def suspendedIdentity (nbIot upEdt pur useFullResumeId bl5gc : Bool) (s : Stored) : Identity :=
+  match nbIot || upEdt || pur || useFullResumeId, bl5gc with
   | true, true => .fullIRnti s.fullIRnti
   | true, false => .resumeId s.resumeId
   | false, true => .shortIRnti s.shortIRnti
@@ -57,22 +57,20 @@ def inactiveIdentity (useFull : Bool) (s : Stored) : Identity :=
 
 /-- What the UE does with the bearers for user plane early data. -/
 structure Bearers where
+  /-- The PDCP state is restored and PDCP re-established for all SRBs and DRBs. -/
+  pdcpReestablished : Bool
   allResumed : Bool
-  /-- The header compression context continues. -/
+  /-- The header compression context continues, else it is reset. -/
   rohcContinued : Bool
-  srb1Only : Bool
   deriving Repr, DecidableEq
 
-/-- Early data or PUR resumes all bearers; the header compression context
-continues only with `drb-ContinueROHC` in the same cell. -/
+/-- UP-EDT or PUR after early security reactivation restores and resumes all
+bearers; the header compression context continues only with `drb-ContinueROHC`
+in the same cell. -/
 @[req "REQ-36331-5.3.3.3-080" "REQ-36331-5.3.3.3-082" "REQ-36331-5.3.3.3-084"
   "REQ-36331-5.3.3.3-085"]
-def restore (edtOrPur continueRohc sameCell : Bool) : Bearers :=
-  if edtOrPur then ⟨true, continueRohc && sameCell, false⟩ else ⟨false, false, true⟩
-
-/-- Otherwise only SRB1 is resumed. -/
-@[req "REQ-36331-5.3.3.3-088"]
-theorem otherwise_srb1 (c s : Bool) : (restore false c s).srb1Only = true := rfl
+def restore (upEdt pur continueRohc sameCell : Bool) : Bearers :=
+  if upEdt || pur then ⟨true, true, continueRohc && sameCell⟩ else ⟨false, false, false⟩
 
 /-- `RRCEarlyDataRequest`. -/
 structure EarlyData where
@@ -109,14 +107,17 @@ inductive Next
 structure Fallback where
   /-- T300 is started or restarted. -/
   startT300 : Bool
+  /-- The actions of clause 5.3.3.9a are performed. -/
+  resumeFallback : Bool
   next : Next
   deriving Repr, DecidableEq
 
 /-- The fallback after lower layers cancel early data. -/
-@[req "REQ-36331-5.3.3.3-053" "REQ-36331-5.3.3.3-054" "REQ-36331-5.3.3.3-056"]
+@[req "REQ-36331-5.3.3.3-053" "REQ-36331-5.3.3.3-054" "REQ-36331-5.3.3.3-055"
+  "REQ-36331-5.3.3.3-056"]
 def onEdtCancelled : Cancelled → Fallback
-  | .earlyDataRequest => ⟨true, .connectionRequest⟩
-  | .resumeEpc => ⟨true, .resumeRequest⟩
+  | .earlyDataRequest => ⟨true, false, .connectionRequest⟩
+  | .resumeEpc => ⟨true, true, .resumeRequest⟩
 
 /-- The stored `pur-Config` updates on indications from lower layers. -/
 structure Pur where

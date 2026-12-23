@@ -2,6 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import Mathlib.Data.List.Sort
+import Mathlib.Data.Nat.Log
 
 /-!
 # TS 38.212 clauses 6.3.1.1.2 and 6.3.2.1.2: the field order of two-part CSI reports
@@ -26,7 +28,7 @@ namespace FiveGLean.TS38212.Csi.TwoPart
 second transport block, `nonZero0` and `nonZero1` the numbers of non-zero wideband amplitude
 coefficients `M0` and `M1`, `totalNonZero` the number `K^NZ`. -/
 inductive Field where
-  | cri | reportedCri | rank | rankCombination | layer | twoLayers | zeroPadding
+  | cri | reportedCri | rank | rankCombination | layer | zeroPadding
   | x1 | x2 | x2Subband | cqi1 | cqi1Subband | cqi2 | cqi2Subband
   | nonZero0 | nonZero1 | resourceBitmap | combination | totalNonZero
   deriving DecidableEq, Repr
@@ -60,6 +62,8 @@ inductive Widths where
   | none | t3 | t34 | t346 | t3to5 | t33C4 | t33C | t3A | t3B | t5
   | pmi1 | pmi12 | pmi1to2A | pmiAll
   | pusch3 | t8to9A | t8C | t8D | t8C8D
+  /-- Widths that the row gives itself: `N_TRP` bits, or `⌈log2 N_L⌉` bits. -/
+  | bitmapTrp | logNL
   deriving DecidableEq, Repr
 
 /-- The conditions of a row, listed in the order of this declaration. -/
@@ -77,6 +81,59 @@ structure Entry where
   cri : CriRef := .none
   half : Half := .all
   deriving DecidableEq, Repr
+
+/-- The width that a row gives itself, for `nTrp` CSI-RS resources and `nL` value
+combinations. -/
+def Widths.ownBits (nTrp nL : Nat) : Widths → Option Nat
+  | .bitmapTrp => Option.some nTrp
+  | .logNL => Option.some (Nat.clog 2 nL)
+  | _ => Option.none
+
+/-- The subbands of one half. -/
+def Half.covers : Half → Nat → Bool
+  | .all, _ => true
+  | .even, s => s % 2 == 0
+  | .odd, s => s % 2 == 1
+
+/-- The subbands whose values a subband field of the half `h` holds, in their order in the
+field, out of the `configured` subbands: from the lowest subband number. -/
+def Half.subbandOrder (h : Half) (configured : List Nat) : List Nat :=
+  (configured.insertionSort (· ≤ ·)).filter h.covers
+
+/-- A subband field of the half `h` has the values of the configured subbands of that half, in
+increasing order of subband number. -/
+def InSubbandOrder (h : Half) : Prop :=
+  ∀ configured : List Nat,
+    (h.subbandOrder configured).Pairwise (· ≤ ·) ∧
+      ∀ s, s ∈ h.subbandOrder configured ↔ s ∈ configured ∧ h.covers s = true
+
+theorem inSubbandOrder (h : Half) : InSubbandOrder h := by
+  intro configured
+  refine ⟨(List.pairwise_insertionSort _ _).filter _, fun s => ?_⟩
+  simp [Half.subbandOrder]
+
+/-- The field of row `k` of `t` has its subband values in increasing order of subband number. -/
+def BySubbandNumber (t : List Entry) (k : Nat) : Prop :=
+  ∀ e, t[k]? = some e → InSubbandOrder e.half
+
+theorem bySubbandNumber (t : List Entry) (k : Nat) : BySubbandNumber t k :=
+  fun e _ => inSubbandOrder e.half
+
+/-- The bits of the field of row `e` when the reported rank is `rank` and the reported value is
+`bits`: the number of non-zero coefficients of layer 1 is all zeros for rank 1. -/
+def Entry.fieldBits (e : Entry) (rank : Nat) (bits : List Bool) : List Bool :=
+  if e.field = .nonZero1 ∧ rank = 1 then List.replicate bits.length false else bits
+
+/-- For rank one the field of row `k` of `t` keeps its size and is all zeros. -/
+def ZeroForRankOne (t : List Entry) (k : Nat) : Prop :=
+  ∀ e, t[k]? = some e → ∀ bits, e.fieldBits 1 bits = List.replicate bits.length false
+
+theorem zeroForRankOne (t : List Entry) (k : Nat)
+    (h : t[k]?.map Entry.field = some .nonZero1) : ZeroForRankOne t k := by
+  intro e he bits
+  rw [he] at h
+  simp only [Option.map_some, Option.some.injEq] at h
+  simp [Entry.fieldBits, h]
 
 /-- The fields that are in the bit sequence, in order, when `holds` says which conditions hold. -/
 def present (holds : Cond → Bool) (t : List Entry) : List Entry :=
@@ -101,8 +158,8 @@ def part1Pusch : List Entry :=
     ⟨.cqi1Subband, .pusch3, [.reported], .any, .none, .all⟩,
     ⟨.nonZero0, .t5, [.reported], .any, .none, .all⟩,
     ⟨.nonZero1, .t5, [.twoLayersAllowed, .reported], .any, .none, .all⟩,
-    ⟨.resourceBitmap, .none, [.severalTrps], .any, .none, .all⟩,
-    ⟨.combination, .none, [.severalCombinations], .any, .none, .all⟩,
+    ⟨.resourceBitmap, .bitmapTrp, [.severalTrps], .any, .none, .all⟩,
+    ⟨.combination, .logNL, [.severalCombinations], .any, .none, .all⟩,
     ⟨.totalNonZero, .t8to9A, [.reported], .any, .none, .all⟩]
 
 /-- Tables -9A and -3A, `csi-ReportMode = Mode 1`: the resource pair, then the single-TRP
@@ -128,15 +185,15 @@ def part1ModeOne : List Entry :=
 /-- Tables -9B and -3B, `csi-ReportMode = Mode 2`: one hypothesis, a pair or a single
 resource. -/
 def part1ModeTwo : List Entry :=
-  [⟨.cri, .t3A, [.reported], .pair, .none, .all⟩,
-    ⟨.cri, .t3B, [.reported], .single, .none, .all⟩,
-    ⟨.rankCombination, .t3A, [.reported], .pair, .none, .all⟩,
-    ⟨.rank, .t3B, [.reported], .single, .none, .all⟩,
+  [⟨.cri, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩,
+    ⟨.cri, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩,
+    ⟨.rankCombination, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩,
+    ⟨.rank, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩,
     ⟨.zeroPadding, .none, [.needed], .any, .none, .all⟩,
-    ⟨.cqi1, .t3A, [.reported], .pair, .none, .all⟩,
-    ⟨.cqi1, .t3B, [.reported], .single, .none, .all⟩,
-    ⟨.cqi1Subband, .t3A, [.reported], .pair, .none, .all⟩,
-    ⟨.cqi1Subband, .t3B, [.reported], .single, .none, .all⟩]
+    ⟨.cqi1, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩,
+    ⟨.cqi1, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩,
+    ⟨.cqi1Subband, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩,
+    ⟨.cqi1Subband, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩]
 
 /-- Table -9C: the block of one reported CRI of a report configured with `valueOfM`. -/
 def part1CriBlock (k : Which) : List Entry :=
@@ -181,7 +238,8 @@ def wideband (pmi : Widths) : List Entry :=
 
 /-- Tables -10A and -4A: the two precoders of the pair. -/
 def widebandPair : List Entry :=
-  [⟨.twoLayers, .t3A, [.reported], .any, .none, .all⟩,
+  [⟨.layer, .t3A, [.reported], .pairFirst, .none, .all⟩,
+    ⟨.layer, .t3A, [.reported], .pairSecond, .none, .all⟩,
     ⟨.x1, .pmi1, [.reported], .pairFirst, .none, .all⟩,
     ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairFirst, .none, .all⟩,
     ⟨.x1, .pmi1, [.reported], .pairSecond, .none, .all⟩,
@@ -212,7 +270,8 @@ def widebandModeOne : List Entry := widebandPair ++ widebandFirstCri ++ wideband
 /-- Tables -10B and -4B. -/
 def widebandModeTwo : List Entry :=
   [⟨.cqi2, .t3B, [.singleInPart1, .reported], .any, .none, .all⟩,
-    ⟨.twoLayers, .t3A, [.pairInPart1, .reported], .any, .none, .all⟩,
+    ⟨.layer, .t3A, [.pairInPart1, .reported], .pairFirst, .none, .all⟩,
+    ⟨.layer, .t3A, [.pairInPart1, .reported], .pairSecond, .none, .all⟩,
     ⟨.layer, .t3B, [.singleInPart1, .reported], .any, .none, .all⟩,
     ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairFirst, .none, .all⟩,
     ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairFirst, .none, .all⟩,

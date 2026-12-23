@@ -14,7 +14,7 @@ are Annex A (`FiveGLean.Crypto.Kdf`).
 
 namespace FiveGLean.TS33501
 
-open FiveGLean.TS24501.Security
+open FiveGLean.TS24501.Security FiveGLean.Crypto.Kdf
 
 /-- The keys of Figure 6.2.1-1. -/
 inductive KeyName where
@@ -43,19 +43,16 @@ inductive Purpose where
   | nasIntegrity | nasCiphering | rrcIntegrity | rrcCiphering | upIntegrity | upCiphering
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.2.1-001" "REQ-33501-6.2.1-002"]
 def KeyName.nasPurpose : KeyName → Option Purpose
   | .knasInt => some .nasIntegrity
   | .knasEnc => some .nasCiphering
   | _ => none
 
-@[req "REQ-33501-6.2.1-003" "REQ-33501-6.2.1-004"]
 def KeyName.upPurpose : KeyName → Option Purpose
   | .kupInt => some .upIntegrity
   | .kupEnc => some .upCiphering
   | _ => none
 
-@[req "REQ-33501-6.2.1-005" "REQ-33501-6.2.1-006"]
 def KeyName.rrcPurpose : KeyName → Option Purpose
   | .krrcInt => some .rrcIntegrity
   | .krrcEnc => some .rrcCiphering
@@ -76,21 +73,8 @@ inductive Entity where
   | usim | me | arpf | ausf | seaf | amf | gnb | n3iwf
   deriving DecidableEq, Repr
 
-/-- The keys each network entity derives or receives. -/
-@[req "REQ-33501-6.2.2.1-004" "REQ-33501-6.2.2.1-016" "REQ-33501-6.2.2.1-022"]
-def Entity.derives : Entity → List KeyName
-  | .arpf => [.ck, .ik, .ckPrime, .ikPrime, .kausf]
-  | .ausf => [.kausf, .kseaf]
-  | .seaf => [.kamf]
-  | .amf => [.knasInt, .knasEnc, .kgnb, .nh, .kn3iwf, .kamf]
-  | .gnb => [.kngranStar, .krrcInt, .krrcEnc, .kupInt, .kupEnc]
-  | .usim => [.ck, .ik]
-  | .me => [.kausf, .kseaf, .kamf, .knasInt, .knasEnc, .kgnb, .kn3iwf, .nh, .kngranStar,
-      .krrcInt, .krrcEnc, .kupInt, .kupEnc]
-  | .n3iwf => []
-
 /-- Long-term key length: 128 or 256 bits. -/
-@[req "REQ-33501-6.2.2.1-002" "REQ-33501-6.2.2.2-001"]
+@[req "REQ-33501-6.2.2.1-002"]
 def validLongTermKey (k : Octets) : Bool := k.length == 16 || k.length == 32
 
 /-- The keys that cross from one entity to another. -/
@@ -103,7 +87,6 @@ structure Transfer where
 /-- Which key transfers the hierarchy performs: the ARPF forwards derived keys
 (never K) to the AUSF, the AUSF gives K_SEAF to the SEAF, the SEAF gives K_AMF
 to the AMF, the AMF gives K_gNB, NH and K_N3IWF to the access network. -/
-@[req "REQ-33501-6.2.2.1-011" "REQ-33501-6.2.2.1-013" "REQ-33501-6.2.2.1-018" "REQ-33501-6.2.2.1-019"]
 def transferAllowed (t : Transfer) : Bool :=
   match t.source, t.target, t.key with
   | .arpf, .ausf, .kausf | .arpf, .ausf, .ckPrime | .arpf, .ausf, .ikPrime => true
@@ -114,12 +97,13 @@ def transferAllowed (t : Transfer) : Bool :=
   | .amf, .amf, .kamf | .amf, .amf, .nh => true
   | _, _, _ => false
 
-/-- K never leaves the ARPF and the SEAF never gives K_SEAF to anyone. -/
-@[req "REQ-33501-6.2.2.1-001"]
+/-- K never leaves the ARPF. -/
 theorem long_term_key_stays (t : Transfer) (h : t.key = .k) : transferAllowed t = false := by
   obtain ⟨s, d, key⟩ := t; subst h
   cases s <;> cases d <;> rfl
 
+/-- The SEAF never gives K_SEAF to another entity. -/
+@[req "REQ-33501-6.2.2.1-011"]
 theorem kseaf_stays_in_seaf (t : Transfer) (hs : t.source = .seaf) (hk : t.key = .kseaf) :
     transferAllowed t = false := by
   obtain ⟨s, d, key⟩ := t; subst hs; subst hk
@@ -139,7 +123,7 @@ def seafDeriveKamf (kseaf supi abba : Octets) : SeafKeys :=
 theorem kseaf_deleted (a b c : Octets) : (seafDeriveKamf a b c).kseaf = none := rfl
 
 /-- The AUSF keeps at most the latest K_AUSF of a successful authentication. -/
-@[req "REQ-33501-6.2.2.1-007" "REQ-33501-6.2.2.1-008" "REQ-33501-6.2.2.1-009" "REQ-33501-6.3.2.1-006"]
+@[req "REQ-33501-6.2.2.1-007" "REQ-33501-6.2.2.1-008" "REQ-33501-6.2.2.1-009"]
 def ausfStoreKausf (success : Bool) (new : Octets) (stored : Option Octets) : Option Octets :=
   if success then some new else stored
 
@@ -222,6 +206,49 @@ def createdKeys : KamfCause → List KeyName
 theorem kausf_only_from_primary (c : KamfCause) :
     KeyName.kausf ∈ createdKeys c ↔ c = .primaryAuthentication := by
   cases c <;> simp [createdKeys]
+
+/-- A NAS key refresh and an interworking procedure with EPS each create a new K_AMF. -/
+@[req "REQ-33501-6.2.3.3-005" "REQ-33501-6.2.3.3-006"]
+theorem refresh_and_interworking_create_kamf :
+    KeyName.kamf ∈ createdKeys .nasKeyRefresh ∧ KeyName.kamf ∈ createdKeys .epsInterworking := by
+  simp [createdKeys]
+
+/-- The access stratum keys below K_gNB. -/
+structure AsKeys where
+  rrcEnc : Octets
+  rrcInt : Octets
+  upEnc : Octets
+  upInt : Octets
+  deriving DecidableEq, Repr
+
+/-- The gNB derives all access stratum keys from the K_gNB it holds, for the chosen
+ciphering and integrity algorithms (Annex A.8). -/
+@[req "REQ-33501-6.2.2.1-022"]
+def gnbAsKeys (kgnbKey : Octets) (ciphering integrity : UInt8) : AsKeys :=
+  { rrcEnc := algKey kgnbKey .rrcEnc ciphering 128
+    rrcInt := algKey kgnbKey .rrcInt integrity 128
+    upEnc := algKey kgnbKey .upEnc ciphering 128
+    upInt := algKey kgnbKey .upInt integrity 128 }
+
+/-- K_UPenc and K_UPint are derived from K_gNB and each serves one kind of user plane
+protection. -/
+@[req "REQ-33501-6.2.1-003" "REQ-33501-6.2.1-004"]
+theorem up_keys_from_kgnb (k : Octets) (c i : UInt8) :
+    (gnbAsKeys k c i).upEnc = algKey k .upEnc c 128 ∧
+      (gnbAsKeys k c i).upInt = algKey k .upInt i 128 ∧
+      KeyName.parents .kupEnc = [.kgnb] ∧ KeyName.parents .kupInt = [.kgnb] ∧
+      KeyName.kupEnc.purpose = some .upCiphering ∧ KeyName.kupInt.purpose = some .upIntegrity :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- K_RRCint and K_RRCenc are derived from K_gNB and each serves one kind of RRC
+protection. -/
+@[req "REQ-33501-6.2.1-005" "REQ-33501-6.2.1-006"]
+theorem rrc_keys_from_kgnb (k : Octets) (c i : UInt8) :
+    (gnbAsKeys k c i).rrcInt = algKey k .rrcInt i 128 ∧
+      (gnbAsKeys k c i).rrcEnc = algKey k .rrcEnc c 128 ∧
+      KeyName.parents .krrcInt = [.kgnb] ∧ KeyName.parents .krrcEnc = [.kgnb] ∧
+      KeyName.krrcInt.purpose = some .rrcIntegrity ∧ KeyName.krrcEnc.purpose = some .rrcCiphering :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A network may run authentication and key setting whenever it wishes, as long
 as a NAS connection is active. -/

@@ -120,17 +120,9 @@ structure ModSessionContext where
 def modRemoveFlowByQfi (flows : List ModQosFlow) (qfi : Nat) : List ModQosFlow :=
   flows.filter (fun f => f.qfi != qfi)
 
-/-- Helper: remove a list of QFIs from a list of QoS flows. -/
-def modRemoveFlows (flows : List ModQosFlow) (qfis : List Nat) : List ModQosFlow :=
-  flows.filter (fun f => !qfis.contains f.qfi)
-
 /-- Helper: remove a QoS rule by QRI. -/
 def modRemoveRuleByQri (rules : List ModQosRule) (qri : Nat) : List ModQosRule :=
   rules.filter (fun r => r.qri != qri)
-
-/-- Helper: remove QoS rules associated with any QFI in `qfis`. -/
-def modRemoveRulesByQfis (rules : List ModQosRule) (qfis : List Nat) : List ModQosRule :=
-  rules.filter (fun r => !qfis.contains r.qfi)
 
 /-- Helper: apply a single QoS flow change to the context's flow list. -/
 def modApplyFlowChange (flows : List ModQosFlow) (chg : ModQosFlowChange) : List ModQosFlow :=
@@ -171,8 +163,7 @@ def modApplyRuleChanges (rules : List ModQosRule) (chgs : List ModQosRuleChange)
 /-! ## Common signalling information elements -/
 
 /-- Protocol Configuration Options (PCO) subset relevant to PDU Session Modification. -/
-@[req "REQ-23502-4.3.3.2-004" "REQ-23502-4.3.3.2-007" "REQ-23502-4.3.3.2-008"
-  "REQ-23502-4.3.3.3-002"]
+@[req "REQ-23502-4.3.3.2-007"]
 structure ModPco where
   psDataOffStatus : Option Bool := none
   easRediscoveryCap : Bool := false
@@ -235,7 +226,6 @@ structure ModDcTunnelChange where
   deriving DecidableEq, Repr
 
 /-- User Location Information included by (R)AN in step 6. -/
-@[req "REQ-23502-4.3.3.2-081"]
 structure ModUserLocationInfo where
   servingCellId : Nat
   psCellId : Option Nat := none
@@ -255,7 +245,6 @@ structure ModNon3gppDevInfo where
   deriving DecidableEq, Repr
 
 /-- Action taken by the SMF for network slice replacement (step 1h / 3a). -/
-@[req "REQ-23502-4.3.3.2-053"]
 inductive ModSliceReplaceAction where
   | retain (altSNssai : Nat)
   | reestablishSsc3 (altSNssai : Nat)
@@ -565,16 +554,14 @@ def modSmfBindSegregation (honorSegregation : Bool) (newQfi existingQfi : Nat) :
 
 /-- SMF decision on redundant transmission using NWDAF experience analytics (step 2a). -/
 @[req "REQ-23502-4.3.3.2-042"]
-def modSmfDecideRedundantTx (nwdafRecommends : Bool) (currentlyActive : Bool)
+def modSmfDecideRedundantTx (analytics : Option Bool) (currentlyActive : Bool)
     (policyAllows : Bool) : Bool :=
-  policyAllows && (nwdafRecommends || currentlyActive)
+  policyAllows && analytics.getD currentlyActive
 
 /-- SMF adjustment of dynamic CN PDB using Requested Non-3GPP Delay Budget (step 3a). -/
 @[req "REQ-23502-4.3.3.2-049"]
 def modSmfAdjustCnPdb (basePdb : Nat) (reqNon3gppDelayBudget : Option Nat) : Nat :=
-  match reqNon3gppDelayBudget with
-  | some budget => if budget < basePdb then basePdb - budget else 0
-  | none => basePdb
+  basePdb + reqNon3gppDelayBudget.getD 0
 
 /-- SMF decision on network slice replacement for a PDU session (step 3a). -/
 @[req "REQ-23502-4.3.3.2-053"]
@@ -671,7 +658,7 @@ def modSmfBuildN4Rule (pcc : ModPccRule) (op : FlowOp)
     distinctN3Tunnel := modSmfN4DistinctN3 pcc tsnDistinctN3 }
 
 /-- SMF builds the step-2a N4 Session Modification Request. -/
-@[req "REQ-23502-4.3.3.2-033" "REQ-23502-4.3.3.2-035"]
+@[req "REQ-23502-4.3.3.2-033"]
 def modSmfBuildN4Update (pduSessionId : Nat) (rules : List ModN4Rule) : ModN4Request :=
   { pduSessionId := pduSessionId, rules := rules }
 
@@ -779,7 +766,6 @@ def modSmfN1EdcDecision (ueEdcCap : Bool) (edcDecision : ModEdcDecision) : ModEd
   if ueEdcCap then edcDecision else .none
 
 /-- Forward per-QoS-flow Non-3GPP QoS Assistance Information for PIN PDU sessions. -/
-@[req "REQ-23502-4.3.3.2-056"]
 def modSmfN1Non3gppQosAssist (info : List (Nat × Nat)) : List (Nat × Nat) :=
   info
 
@@ -862,8 +848,8 @@ def modAmfForwardToRan (ctx : ModSessionContext) (n2 : Option ModN2SmInfo)
     (some { pduSessionId := ctx.pduSessionId, n2Info := n2, n1Command := n1 }, none)
 
 /-- N2 PDU Session Ack returned by (R)AN to AMF in step 6. -/
-@[req "REQ-23502-4.3.3.2-074" "REQ-23502-4.3.3.2-078" "REQ-23502-4.3.3.2-080"
-  "REQ-23502-4.3.3.2-081"]
+@[req "REQ-23502-4.3.3.2-074" "REQ-23502-4.3.3.2-078"
+  "REQ-23502-4.3.3.2-080"]
 structure ModN2Ack where
   pduSessionId : Nat
   wholeN2Failed : Bool := false
@@ -897,14 +883,17 @@ def modRanN1OnlyAck (pduSessionId : Nat) (uli : ModUserLocationInfo)
     n1Transported := true
     asReconfigured := hasCnTuning }
 
-/-- Partition requested QoS flows into accepted and rejected QFIs based on (R)AN checks. -/
+/-- Partition requested QoS flows into accepted and rejected QFIs based on (R)AN checks. A
+release cannot fail: TS 38.413 clause 8.2.3.2 reports failures only for flows to add or modify. -/
 @[req "REQ-23502-4.3.3.2-077" "REQ-23502-4.3.3.2-079"]
 def modRanPartitionFlows (flows : List ModN2FlowRequest)
     (rejectFn : Nat → Option ModQfiRejectReason) : List Nat × List (Nat × ModQfiRejectReason) :=
+  let verdict := fun (f : ModN2FlowRequest) =>
+    if f.op == .delete then none else rejectFn f.qfi
   let accepted := flows.filterMap fun f =>
-    if (rejectFn f.qfi).isNone then some f.qfi else none
+    if (verdict f).isNone then some f.qfi else none
   let rejected := flows.filterMap fun f =>
-    match rejectFn f.qfi with
+    match verdict f with
     | some r => some (f.qfi, r)
     | none => none
   (accepted, rejected)
@@ -972,11 +961,13 @@ structure ModStep7Result where
   rejectUeWithCause : Option ModRejectCause
   skipStep8 : Bool
   scheduleUeSyncMod : Bool
-  removedRejectedQfis : List Nat
+  rejectedQfis : List Nat
   deriving DecidableEq, Repr
 
-/-- SMF step 7: handles whole-N2 failure, removes rejected QoS flows and their QoS rules,
-and schedules a separate NAS PDU Session Modification if (R)AN rejected any QFI. -/
+/-- SMF step 7: handles whole-N2 failure; for a partial failure applies only the changes the
+(R)AN accepted and schedules a separate NAS PDU Session Modification. A rejected QFI keeps the
+configuration it had before the request, because the NG-RAN node falls back to it
+(TS 38.413 clause 8.2.3.2): a rejected new flow is not added, an existing flow is not removed. -/
 @[req "REQ-23502-4.3.3.2-083" "REQ-23502-4.3.3.2-084"]
 def modSmfHandleN2Ack (ctx : ModSessionContext) (ueTriggered : Bool)
     (requestedFlows : List ModQosFlowChange) (requestedRules : List ModQosRuleChange)
@@ -986,25 +977,23 @@ def modSmfHandleN2Ack (ctx : ModSessionContext) (ueTriggered : Bool)
       rejectUeWithCause := if ueTriggered then some .n2SmFailure else none
       skipStep8 := true
       scheduleUeSyncMod := false
-      removedRejectedQfis := ack.rejectedQfis.map (·.1) }
+      rejectedQfis := ack.rejectedQfis.map (·.1) }
   else
     let rejQfis := ack.rejectedQfis.map (·.1)
     let acceptedFlowChgs := requestedFlows.filter (fun c => !rejQfis.contains c.qfi)
     let acceptedRuleChgs := requestedRules.filter (fun r => !rejQfis.contains r.rule.qfi)
-    let flows1 := modApplyFlowChanges ctx.flows acceptedFlowChgs
-    let flows2 := modRemoveFlows flows1 rejQfis
-    let rules1 := modApplyRuleChanges ctx.rules acceptedRuleChgs
-    let rules2 := modRemoveRulesByQfis rules1 rejQfis
+    let flows := modApplyFlowChanges ctx.flows acceptedFlowChgs
+    let rules := modApplyRuleChanges ctx.rules acceptedRuleChgs
     let newCtx : ModSessionContext :=
       { ctx with
-        flows := flows2
-        rules := rules2
+        flows := flows
+        rules := rules
         redundantTxActive := ctx.redundantTxActive || ack.additionalAnTunnelInfo.isSome }
     { updatedContext := newCtx
       rejectUeWithCause := none
       skipStep8 := false
       scheduleUeSyncMod := !rejQfis.isEmpty
-      removedRejectedQfis := rejQfis }
+      rejectedQfis := rejQfis }
 
 /-- SMF step 8: update UPF N4 session unless already performed in step 2a; always sends the
 flow-level ECN marking for L4S indicator when enabled at the PSA UPF. -/
@@ -1136,21 +1125,19 @@ def modVsmfFilterFlows (vsmfAllows : ModQosFlowChange → Bool)
   let rej := (requested.filter (fun c => !vsmfAllows c)).map (·.qfi)
   { accepted := acc, rejectedQfis := rej }
 
-/-- H-SMF step 15: applies the V-SMF response, modifying the PDU Session context with accepted
-flows and removing any QoS flows rejected by V-SMF or (R)AN. -/
+/-- H-SMF step 15: applies the V-SMF response, modifying the PDU Session context with the
+changes accepted by both V-SMF and (R)AN. A rejected QFI keeps its previous configuration. -/
 @[req "REQ-23502-4.3.3.3-007"]
 def modHsmfApplyUpdateResp (ctx : ModSessionContext) (vsmfRes : ModVsmfFilterResult)
     (ranRejectedQfis : List Nat) (ueUnreachable : Bool) : ModSessionContext × Bool :=
   let allRej := vsmfRes.rejectedQfis ++ ranRejectedQfis
-  let flows1 := modApplyFlowChanges ctx.flows vsmfRes.accepted
-  let flows2 := modRemoveFlows flows1 allRej
-  let rules1 := modRemoveRulesByQfis ctx.rules allRej
+  let flows := modApplyFlowChanges ctx.flows
+    (vsmfRes.accepted.filter (fun c => !allRej.contains c.qfi))
   let pending := if ueUnreachable then ctx.pendingSyncDeletedQfis ++ allRej
                  else ctx.pendingSyncDeletedQfis
   let updated : ModSessionContext :=
     { ctx with
-      flows := flows2
-      rules := rules1
+      flows := flows
       pendingSyncDeletedQfis := pending }
   let needLaterUeUpdate := !allRej.isEmpty
   (updated, needLaterUeUpdate)
@@ -1225,60 +1212,86 @@ theorem mod_run_preserves_id_and_type (ctx : ModSessionContext) (ueTriggered : B
   dsimp [modRunNonRoaming]
   exact ⟨mod_preserves_session_id _ _ _ _ _, mod_preserves_session_type _ _ _ _ _⟩
 
-/-- Helper lemma: `modRemoveFlows` removes every QFI listed in `qfis`. -/
-private theorem mem_modRemoveFlows_not_rejected (flows : List ModQosFlow) (qfis : List Nat)
-    (f : ModQosFlow) (h : f ∈ modRemoveFlows flows qfis) : f.qfi ∉ qfis := by
-  unfold modRemoveFlows at h
-  simp only [List.mem_filter, Bool.not_eq_true'] at h
-  intro hm
-  have := h.2
-  simp [List.contains_eq_mem, hm] at this
+/-- Helper lemma: a change to another QFI leaves the flows of QFI `q` as they were. -/
+private theorem filter_modApplyFlowChange (flows : List ModQosFlow) (chg : ModQosFlowChange)
+    (q : Nat) (h : chg.qfi ≠ q) :
+    (modApplyFlowChange flows chg).filter (·.qfi == q) = flows.filter (·.qfi == q) := by
+  have hrm : (modRemoveFlowByQfi flows chg.qfi).filter (·.qfi == q) =
+      flows.filter (·.qfi == q) := by
+    unfold modRemoveFlowByQfi
+    rw [List.filter_filter]
+    apply List.filter_congr
+    intro f _
+    by_cases hf : f.qfi = q
+    · simp [hf, Ne.symm h]
+    · simp [hf]
+  unfold modApplyFlowChange
+  split
+  · split
+    · rw [List.filter_cons_of_neg (by simpa using h)]
+      exact hrm
+    · rfl
+  · induction flows with
+    | nil => rfl
+    | cons f fs ih =>
+      have hfs : (modRemoveFlowByQfi fs chg.qfi).filter (·.qfi == q) =
+          fs.filter (·.qfi == q) := by
+        unfold modRemoveFlowByQfi
+        rw [List.filter_filter]
+        apply List.filter_congr
+        intro g _
+        by_cases hg : g.qfi = q
+        · simp [hg, Ne.symm h]
+        · simp [hg]
+      rw [List.map_cons, List.filter_cons, List.filter_cons, ih hfs]
+      by_cases hc : f.qfi = chg.qfi
+      · simp [hc, h]
+      · simp [hc]
+  · exact hrm
 
-/-- Helper lemma: `modRemoveRulesByQfis` removes every rule referencing a QFI in `qfis`. -/
-private theorem mem_modRemoveRulesByQfis_not_rejected (rules : List ModQosRule) (qfis : List Nat)
-    (r : ModQosRule) (h : r ∈ modRemoveRulesByQfis rules qfis) : r.qfi ∉ qfis := by
-  unfold modRemoveRulesByQfis at h
-  simp only [List.mem_filter, Bool.not_eq_true'] at h
-  intro hm
-  have := h.2
-  simp [List.contains_eq_mem, hm] at this
+/-- Helper lemma: changes to other QFIs leave the flows of QFI `q` as they were. -/
+private theorem filter_modApplyFlowChanges (chgs : List ModQosFlowChange)
+    (flows : List ModQosFlow) (q : Nat) (h : ∀ c ∈ chgs, c.qfi ≠ q) :
+    (modApplyFlowChanges flows chgs).filter (·.qfi == q) = flows.filter (·.qfi == q) := by
+  induction chgs generalizing flows with
+  | nil => rfl
+  | cons c cs ih =>
+    have hcs := ih (modApplyFlowChange flows c) (fun x hx => h x (List.mem_cons_of_mem c hx))
+    exact hcs.trans (filter_modApplyFlowChange flows c q (h c List.mem_cons_self))
 
-/-- Any QoS flow rejected by (R)AN is absent from the updated session context after step 7. -/
+/-- A QoS flow rejected by (R)AN keeps, after step 7, the configuration it had before. -/
 @[req "REQ-23502-4.3.3.2-084"]
-theorem mod_rejected_flows_removed (ctx : ModSessionContext) (ueTriggered : Bool)
+theorem mod_rejected_flows_keep_previous (ctx : ModSessionContext) (ueTriggered : Bool)
     (flowChanges : List ModQosFlowChange) (ruleChanges : List ModQosRuleChange)
     (ack : ModN2Ack) (hNotWhole : ack.wholeN2Failed = false)
-    (f : ModQosFlow)
-    (hf : f ∈ (modSmfHandleN2Ack ctx ueTriggered flowChanges ruleChanges ack).updatedContext.flows) :
-    f.qfi ∉ ack.rejectedQfis.map (·.1) := by
-  simp only [modSmfHandleN2Ack, hNotWhole, Bool.false_eq_true, ↓reduceIte] at hf
-  exact mem_modRemoveFlows_not_rejected _ _ f hf
+    (q : Nat) (hq : q ∈ ack.rejectedQfis.map (·.1)) :
+    (modSmfHandleN2Ack ctx ueTriggered flowChanges ruleChanges ack).updatedContext.flows.filter
+      (·.qfi == q) = ctx.flows.filter (·.qfi == q) := by
+  simp only [modSmfHandleN2Ack, hNotWhole, Bool.false_eq_true, ↓reduceIte]
+  apply filter_modApplyFlowChanges
+  intro c hc heq
+  have := (List.mem_filter.mp hc).2
+  rw [heq, List.contains_iff_mem.mpr hq] at this
+  simp at this
 
-/-- Any QoS rule associated with a (R)AN-rejected QFI is removed after step 7. -/
-theorem mod_rejected_rules_removed (ctx : ModSessionContext) (ueTriggered : Bool)
-    (flowChanges : List ModQosFlowChange) (ruleChanges : List ModQosRuleChange)
-    (ack : ModN2Ack) (hNotWhole : ack.wholeN2Failed = false)
-    (r : ModQosRule)
-    (hr : r ∈ (modSmfHandleN2Ack ctx ueTriggered flowChanges ruleChanges ack).updatedContext.rules) :
-    r.qfi ∉ ack.rejectedQfis.map (·.1) := by
-  simp only [modSmfHandleN2Ack, hNotWhole, Bool.false_eq_true, ↓reduceIte] at hr
-  exact mem_modRemoveRulesByQfis_not_rejected _ _ r hr
-
-/-- In home-routed roaming, QoS flows rejected by either V-SMF or (R)AN are absent from the
-updated H-SMF context. -/
+/-- In home-routed roaming, a QoS flow rejected by either V-SMF or (R)AN keeps the
+configuration it had before in the updated H-SMF context. -/
 @[req "REQ-23502-4.3.3.3-007"]
-theorem mod_hr_rejected_flows_removed (ctx : ModSessionContext) (vsmfRes : ModVsmfFilterResult)
-    (ranRej : List Nat) (unreach : Bool) (f : ModQosFlow)
-    (hf : f ∈ (modHsmfApplyUpdateResp ctx vsmfRes ranRej unreach).1.flows) :
-    f.qfi ∉ vsmfRes.rejectedQfis ∧ f.qfi ∉ ranRej := by
-  have h := mem_modRemoveFlows_not_rejected _ _ f hf
-  constructor
-  · intro hv; exact h (List.mem_append_left ranRej hv)
-  · intro hr; exact h (List.mem_append_right vsmfRes.rejectedQfis hr)
+theorem mod_hr_rejected_flows_keep_previous (ctx : ModSessionContext)
+    (vsmfRes : ModVsmfFilterResult) (ranRej : List Nat) (unreach : Bool) (q : Nat)
+    (hq : q ∈ vsmfRes.rejectedQfis ++ ranRej) :
+    (modHsmfApplyUpdateResp ctx vsmfRes ranRej unreach).1.flows.filter (·.qfi == q) =
+      ctx.flows.filter (·.qfi == q) := by
+  unfold modHsmfApplyUpdateResp
+  apply filter_modApplyFlowChanges
+  intro c hc heq
+  have := (List.mem_filter.mp hc).2
+  rw [heq, List.contains_iff_mem.mpr hq] at this
+  simp at this
 
 /-- Every QoS rule change passed to `modSmfBuildN1Command` appears in the N1 SM command sent
 to the UE (preserving rule identity and operation). -/
-@[req "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-051"]
+@[req "REQ-23502-4.3.3.2-051"]
 theorem mod_ue_informed_of_every_rule_change (ctx : ModSessionContext)
     (ruleChanges : List ModQosRuleChange)
     (ueAo aoOk hr vsmfOk ulDesc ueEdc : Bool) (edcDec : ModEdcDecision)
@@ -1500,7 +1513,6 @@ theorem mod_hr_vsmf_partial_accept (vsmfAllows : ModQosFlowChange → Bool)
 
 /-- Rules unrelated to the updated Non-3GPP device ID remain unchanged after
 `modUpdateNon3gppRules`. -/
-@[req "REQ-23502-4.3.3.2-015"]
 theorem mod_pcf_updates_only_matching_non3gpp_rules (rules : List ModPccRule) (devId : Nat)
     (r : ModPccRule) (hr : r ∈ rules) (hOther : r.non3gppDeviceId ≠ some devId) :
     r ∈ modUpdateNon3gppRules rules devId := by

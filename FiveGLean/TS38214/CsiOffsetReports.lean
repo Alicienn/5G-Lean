@@ -53,8 +53,13 @@ noncomputable def tdcpA (k : Fin 16) : ℝ :=
   1 / ((tdcpTable.getD k.val (1, 0)).1 * Real.sqrt 2 ^ (tdcpTable.getD k.val (1, 0)).2)
 
 /-- The reported TDCP amplitude of the index `k_i ∈ {0, …, 15}` is `1 - a_i`. -/
-@[req "REQ-38214-5.2.1.4.5-001" "REQ-38214-5.2.1.4.5-005" "REQ-38214-5.2.1.4.5-006"]
+@[req "REQ-38214-5.2.1.4.5-005" "REQ-38214-5.2.1.4.5-006"]
 noncomputable def tdcpAmplitude (k : Fin 16) : ℝ := 1 - tdcpA k
+
+/-- The amplitudes of the `Y ≥ 1` configured delays, indicated by `k_TDCP = [k_1 … k_Y]`, one
+index per delay. -/
+@[req "REQ-38214-5.2.1.4.5-001"]
+noncomputable def tdcpAmplitudes (kTdcp : List (Fin 16)) : List ℝ := kTdcp.map tdcpAmplitude
 
 /-- The square of `a_i` is `2^-(16 - k_i)`. -/
 theorem tdcpA_sq (k : Fin 16) : tdcpA k ^ 2 = 1 / 2 ^ (16 - k.val) := by
@@ -83,15 +88,20 @@ theorem norm_tdcpPhase (c : Fin 16) : ‖tdcpPhase c‖ = 1 :=
 /-! ### Delay offset (clause 5.2.1.4.9) -/
 
 /-- `A_D` is half the cyclic prefix or the whole of it, and `M_D` is 32, 64, 128 or 256. -/
-@[req "REQ-38214-5.2.1.4.9-011"]
 def delayConfigValid (cp a : ℚ) (m : Nat) : Bool :=
   (a == cp / 2 || a == cp) && [32, 64, 128, 256].contains m
 
 /-- The lower end `δ_i = i A_D / (M_D - 1)` of interval `i`, `none` standing for
 `δ_{M_D} = ∞`. -/
-@[req "REQ-38214-5.2.1.4.9-008" "REQ-38214-5.2.1.4.9-010"]
+@[req "REQ-38214-5.2.1.4.9-010"]
 def delayBound (a : ℚ) (m i : Nat) : Option ℚ :=
   if i < m then some (i * a / (m - 1 : Nat)) else none
+
+/-- The mapping of a configured delay offset report: with `A_D ∈ {CP/2, CP}` and
+`M_D ∈ {32, 64, 128, 256}`, the bound `δ_i` (`none` is infinity, so `δ_M = ∞`). -/
+@[req "REQ-38214-5.2.1.4.9-011"]
+def delayMapping (cp a : ℚ) (m i : Nat) : Option (Option ℚ) :=
+  if delayConfigValid cp a m then some (delayBound a m i) else none
 
 /-- The reported index of a delay offset `d ≥ 0`: the interval `[δ_i, δ_{i+1})` holding
 it. -/
@@ -126,6 +136,10 @@ theorem delayIndex_outOfRange (a : ℚ) (m : Nat) (d : ℚ) (ha : 0 < a) (hm : 1
 
 /-! ### Frequency offset (clause 5.2.1.4.10) -/
 
+/-- The index `k_n` of a set is one of `0, …, M_FO - 1`. -/
+@[req "REQ-38214-5.2.1.4.10-007"]
+def frequencyIndexValid (m k : Nat) : Bool := decide (k < m)
+
 /-- `A_FO` is 0.1 or 0.2 ppm and `M_FO` is 16, 32 or 256. -/
 @[req "REQ-38214-5.2.1.4.10-014"]
 def frequencyConfigValid (aPpm : ℚ) (m : Nat) : Bool :=
@@ -133,8 +147,7 @@ def frequencyConfigValid (aPpm : ℚ) (m : Nat) : Bool :=
 
 /-- The frequency offset of index `k`: `k A_FO / (M_FO - 1)` up to `M_FO - 2`, and
 `invalid` (`none`) for `M_FO - 1`. -/
-@[req "REQ-38214-5.2.1.4.10-001" "REQ-38214-5.2.1.4.10-007" "REQ-38214-5.2.1.4.10-011"
-  "REQ-38214-5.2.1.4.10-012"]
+@[req "REQ-38214-5.2.1.4.10-001" "REQ-38214-5.2.1.4.10-011" "REQ-38214-5.2.1.4.10-012"]
 def frequencyOffset (a : ℚ) (m k : Nat) : Option ℚ :=
   if k < m - 1 then some (k * a / (m - 1 : Nat)) else none
 

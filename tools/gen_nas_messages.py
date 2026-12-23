@@ -4,7 +4,7 @@
 Reads raw/24/24501/8.{2,3}.<n>.1.md (message content tables) and 9.7.md
 (message type values), and emits one `MsgSpec` per message with its IEs
 (IEI, name, reference clause, presence, format, length) and the requirement
-IDs of the message clause and of the IE reference clauses.
+IDs of the sentences of the message clause listed in `PERMISSIONS`.
 Deterministic. Usage: python3 -I tools/gen_nas_messages.py
 """
 import json, re, glob, os, sys
@@ -15,6 +15,28 @@ OUT = 'FiveGLean/TS24501/Msg/Tables.lean'
 DIRS = {'ue to network': 'ueToNetwork', 'network to ue': 'networkToUE', 'both': 'both',
         'amf to ue': 'networkToUE', 'ue to amf': 'ueToNetwork'}
 
+# A table row states the IE, its direction and that it is optional, nothing else.
+# Only the sentences that say no more than that are linked; a sentence with a presence
+# condition or with a statement about the content of the IE is not.
+PERMISSIONS = {
+    "REQ-24501-8.2.6.10-001", "REQ-24501-8.2.7.15-001", "REQ-24501-8.2.7.18-001",
+    "REQ-24501-8.2.7.19-001", "REQ-24501-8.2.7.2-001", "REQ-24501-8.2.7.20-001",
+    "REQ-24501-8.2.7.21-001", "REQ-24501-8.2.7.3-001", "REQ-24501-8.2.7.4-001",
+    "REQ-24501-8.2.7.43-001", "REQ-24501-8.2.7.44-001", "REQ-24501-8.2.7.45-001",
+    "REQ-24501-8.2.7.46-001", "REQ-24501-8.2.7.56-001", "REQ-24501-8.2.7.57-001",
+    "REQ-24501-8.2.7.60-001", "REQ-24501-8.2.7.61-001", "REQ-24501-8.2.7.64-001",
+    "REQ-24501-8.2.7.8-001", "REQ-24501-8.2.8.2-001", "REQ-24501-8.2.9.8-001",
+    "REQ-24501-8.2.14.4-001", "REQ-24501-8.2.14.7-001", "REQ-24501-8.2.17.7-001",
+    "REQ-24501-8.2.18.7-001", "REQ-24501-8.2.19.10-001", "REQ-24501-8.2.19.11-001",
+    "REQ-24501-8.2.19.19-001", "REQ-24501-8.2.19.28-001", "REQ-24501-8.2.19.29-001",
+    "REQ-24501-8.2.19.3-001", "REQ-24501-8.2.19.30-001", "REQ-24501-8.2.19.39-001",
+    "REQ-24501-8.2.19.4-001", "REQ-24501-8.2.19.40-001", "REQ-24501-8.2.19.41-001",
+    "REQ-24501-8.2.19.42-001", "REQ-24501-8.2.19.43-001", "REQ-24501-8.2.19.44-001",
+    "REQ-24501-8.2.19.45-001", "REQ-24501-8.2.19.48-001", "REQ-24501-8.2.19.6-001",
+    "REQ-24501-8.2.19.7-001", "REQ-24501-8.2.19.8-001", "REQ-24501-8.2.19.9-001",
+    "REQ-24501-8.3.14.2-001",
+}
+
 def clause_key(c):
     return [(0, int(p)) if p.isdigit() else (1, p) for p in re.split(r'[.]', c)]
 
@@ -22,6 +44,8 @@ def reqs_by_clause():
     d = json.load(open('build/requirements.json'))
     m = {}
     for r in d:
+        if not r['id'].startswith('REQ-24501-'):
+            continue
         m.setdefault(r['clause'], []).append(r['id'])
     return m
 
@@ -32,10 +56,10 @@ def msg_types():
     f = open(f'{RAW}/9.7.md').read()
     mm, sm = {}, {}
     cur = mm
-    for line in f.splitlines():
-        if '5GS session management messages' in line:
+    for row in re.findall(r'<tr[^>]*>(.*?)</tr>', f, re.S):
+        cells = [text(c).replace('\\', '') for c in re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)]
+        if any('5GS session management messages' in c for c in cells):
             cur = sm
-        cells = [x.strip() for x in line.replace('\xa0', ' ').strip().strip('|').split('|')]
         if len(cells) >= 10 and all(c in ('0', '1') for c in cells[:8]):
             v = int(''.join(cells[:8]), 2)
             name = cells[9]
@@ -158,8 +182,7 @@ def main():
         ids = list(reqs.get(mclause, []))
         for sub in sorted(c for c in reqs if c.startswith(mclause + '.')):
             ids += reqs[sub]
-        ids = sorted(set(ids))
-        refs = sorted({r[2] for r in imp + non if r[2]})
+        ids = sorted(set(ids) & PERMISSIONS)
         L.append(f'/-- {name} (clause {mclause}). -/')
         if ids:
             L.append('@[req ' + ' '.join(f'"{i}"' for i in ids) + ']')

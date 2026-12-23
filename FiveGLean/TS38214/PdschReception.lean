@@ -73,13 +73,14 @@ theorem inactiveExcluded_comm (a b : Kind) : inactiveExcluded a b = inactiveExcl
 /-- A reduced capability (eRedCap) UE must decode both frequency multiplexed PDSCHs only up to 25
 PRBs at 15 kHz or 12 PRBs at 30 kHz. -/
 @[req "REQ-38214-5.1-042" "REQ-38214-5.1-043" "REQ-38214-5.1-044"]
-def mayDropOne (mu totalPrbs : Nat) : Bool :=
-  decide ((mu = 0 ∧ 25 < totalPrbs) ∨ (mu = 1 ∧ 12 < totalPrbs))
+def mayDropOne (narrowERedCap fdmCapability : Bool) (mu totalPrbs : Nat) : Bool :=
+  narrowERedCap && fdmCapability &&
+    decide ((mu = 0 ∧ 25 < totalPrbs) ∨ (mu = 1 ∧ 12 < totalPrbs))
 
-/-- During P-RNTI triggered SI acquisition a second PDSCH with SI-RNTI is decoded in FR1, and not
-expected in FR2. -/
+/-- During P-RNTI triggered SI acquisition the UE has to decode the C-RNTI PDSCH and the
+overlapping SI-RNTI PDSCH only in FR1, and not when the former needs processing capability 2. -/
 @[req "REQ-38214-5.1-034" "REQ-38214-5.1-035"]
-def bothDuringSiAcquisition (fr1 : Bool) : Bool := fr1
+def bothDuringSiAcquisition (fr1 capability2 : Bool) : Bool := fr1 && !capability2
 
 /-! ### Two `coresetPoolIndex` values -/
 
@@ -89,7 +90,7 @@ def poolOf (configured : Option Nat) : Nat := configured.getD 0
 
 /-- Two PDSCHs overlapping in time are expected only when their PDCCHs are in CORESETs of
 different pool indices. -/
-@[req "REQ-38214-5.1-059" "REQ-38214-5.1-060"]
+@[req "REQ-38214-5.1-060"]
 def overlapExpected (pool1 pool2 : Option Nat) : Bool := poolOf pool1 != poolOf pool2
 
 theorem overlapExpected_irrefl (p : Option Nat) : overlapExpected p p = false := by
@@ -106,7 +107,7 @@ inductive Scheme where
   deriving DecidableEq, Repr
 
 /-- The number of transmission occasions of the transport block. -/
-@[req "REQ-38214-5.1-007" "REQ-38214-5.1-071" "REQ-38214-5.1-072" "REQ-38214-5.1-073"]
+@[req "REQ-38214-5.1-007"]
 def Scheme.occasions : Scheme → Nat
   | .fdmA => 1
   | .fdmB | .tdmA => 2
@@ -116,11 +117,13 @@ def Scheme.occasions : Scheme → Nat
 def repetitionConfigValid (scheme : Option Scheme) (repetitionNumber : Option Nat) : Bool :=
   !(scheme.isSome && repetitionNumber.isSome)
 
-/-- The TCI state of each of the `n` slot level occasions is one of the indicated ones. -/
+/-- The TCI state of each of the `n` slot level occasions is one of the indicated ones, and with
+at least as many occasions as indicated states every indicated state is used. -/
 @[req "REQ-38214-5.1-075" "REQ-38214-5.1-076"]
 def statesValid (indicated perOccasion : List Nat) (n : Nat) : Bool :=
   decide (perOccasion.length = n ∧ 1 ≤ indicated.length ∧ indicated.length ≤ 2) &&
-    perOccasion.all indicated.contains
+    perOccasion.all indicated.contains &&
+    (decide (n < indicated.length) || indicated.all perOccasion.contains)
 
 /-- SFN schemes of PDSCH and PDCCH. -/
 inductive Sfn where
@@ -128,21 +131,24 @@ inductive Sfn where
   deriving DecidableEq, Repr
 
 /-- When both channels are SFN, it is the same scheme. -/
-@[req "REQ-38214-5.1-084" "REQ-38214-5.1-089"]
+@[req "REQ-38214-5.1-084"]
 def sfnSame (pdsch pdcch : Option Sfn) : Bool :=
   match pdsch, pdcch with
   | some x, some y => x == y
   | _, _ => true
 
 /-- With `sfnSchemeB` on PDCCH, PDSCH uses `sfnSchemeB` as well. -/
-@[req "REQ-38214-5.1-087" "REQ-38214-5.1-088"]
 def sfnBRequiresPdsch (pdsch pdcch : Option Sfn) : Bool := pdcch != some .b || pdsch == some .b
 
 /-! ### Tests -/
 
 example : connectedExcluded .multicast .sib = true := by decide
 example : inactiveExcluded .multicastMtch .broadcastMcch = true := by decide
-example : mayDropOne 1 13 = true := by decide
+example : mayDropOne true true 1 13 = true := by decide
+example : mayDropOne false true 1 13 = false := by decide
+example : bothDuringSiAcquisition true true = false := by decide
+example : statesValid [1, 2] [1, 1] 2 = false := by decide
+example : statesValid [1, 2] [1, 2] 2 = true := by decide
 example : overlapExpected none (some 1) = true := by decide
 
 end FiveGLean.TS38214.PdschReception

@@ -302,11 +302,11 @@ inductive RelTrigger where
 @[req "REQ-23502-4.3.4.2-001"]
 def relPcfMayRequestRelease (pcfPolicyTerm : Bool) : Bool := pcfPolicyTerm
 
-/-- Whether the AMF may use `Nsmf_PDUSession_ReleaseSMContext` (step 1c): only when
-neither N1 nor N2 SM signalling is needed (e.g. status mismatch or slice removed). -/
+/-- Whether the AMF may use `Nsmf_PDUSession_ReleaseSMContext` (step 1c): in any case where
+neither N1 nor N2 SM signalling is needed, a PDU Session status mismatch being one of them. -/
 @[req "REQ-23502-4.3.4.2-002"]
-def relAmfReleaseSmContextAllowed (statusMismatch needsN1 needsN2 : Bool) : Bool :=
-  statusMismatch && !needsN1 && !needsN2
+def relAmfReleaseSmContextAllowed (needsN1 needsN2 : Bool) : Bool :=
+  !needsN1 && !needsN2
 
 /-- (R)AN indication (step 1d) leads to release only if the SMF decides to release rather
 than keep the session with deactivated user plane. -/
@@ -517,22 +517,20 @@ structure RelSmfAmfMsg where
   deriving DecidableEq, Repr
 
 /-- Whether the SMF sets the skip indicator in `Namf_Communication_N1N2MessageTransfer`:
-allowed when releasing for non-SSC-mode-2 reasons (omitted when triggering SSC mode 2
-anchor change). -/
+it always does, except when the release serves to change the anchor of an SSC mode 2
+session. -/
 @[req "REQ-23502-4.3.4.2-029"]
-def relComputeSkipIndicator (cause : RelCause) (allowSkip : Bool) : Bool :=
-  match cause with
-  | .sscMode2Reestablish => false
-  | _ => allowSkip
+def relComputeSkipIndicator (cause : RelCause) : Bool :=
+  cause != .sscMode2Reestablish
 
 /-- Build the SMF-to-AMF message (`Namf_Communication_N1N2MessageTransfer`) for step 3b
 (SMF/PCF initiated) or 3a (UE/(R)AN), including N2 Resource Release request when the UP
 connection is active. -/
 @[req "REQ-23502-4.3.4.2-028"]
-def relSmfToAmf (s : RelSessionState) (cause : RelCause) (allowSkip : Bool) : RelSmfAmfMsg :=
+def relSmfToAmf (s : RelSessionState) (cause : RelCause) : RelSmfAmfMsg :=
   { n1Command := some (relBuildCommand s.sessionId cause)
     n2ResourceRelease := if relIncludeN2Release s.upActive s.cpCiotEnabled then some s.sessionId else none
-    skipIndicator := relComputeSkipIndicator cause allowSkip
+    skipIndicator := relComputeSkipIndicator cause
     smallDataRateStatus := s.upfs.findSome? (·.smallDataRateStatus)
     apnRateStatus := s.upfs.findSome? (·.apnRateStatus) }
 
@@ -650,15 +648,17 @@ def relUdmUpdateUdr (s : RelSessionState) (updateUdr : Bool) : RelSessionState :
     udrContextPresent := if updateUdr then false else s.udrContextPresent }
 
 /-- Execute the full non-roaming / LBO PDU Session Release procedure (clauses 4.3.4.1 and
-4.3.4.2) and return the resulting state together with the SMF-to-AMF message. -/
-def relExecuteNonRoaming (s : RelSessionState) (cause : RelCause) (allowSkip : Bool)
+4.3.4.2) and return the resulting state together with the SMF-to-AMF message. When the AMF
+skips the N1 message (step 3b, UE in CM-IDLE), the UE keeps its context until the next Service
+Request or Registration (NOTE 7). -/
+def relExecuteNonRoaming (s : RelSessionState) (cause : RelCause)
     (removeSlice unsubUdr updateUdr : Bool) : RelSessionState × RelSmfAmfMsg :=
   let (tsn1, _) := relTsnInitUni s.tsn
   let (tsn2, cnDel) := relTsnCnTlDelete tsn1
   let tsn3 := relTsnCnTlConfirm tsn2 cnDel
   let (tsn4, anDel) := relTsnAnTlDelete tsn3
   let tsn5 := relTsnAnTlConfirm tsn4 anDel
-  let msg := relSmfToAmf s cause allowSkip
+  let msg := relSmfToAmf s cause
   let s1 := relReleasePrefixes s
   let s2 : RelSessionState :=
     { s1 with
@@ -667,7 +667,8 @@ def relExecuteNonRoaming (s : RelSessionState) (cause : RelCause) (allowSkip : B
       upActive := false
       amfContextPresent := false
       smfContextPresent := false
-      ueContextPresent := false
+      ueContextPresent := s.ueContextPresent &&
+        relAmfDispatch s msg == .skippedNotTransferred
       pcfPolicyActive := false
       nefConnectionActive := false
       amfSmallDataRateStatus := msg.smallDataRateStatus.orElse (fun _ => s1.amfSmallDataRateStatus)
@@ -679,12 +680,14 @@ def relExecuteNonRoaming (s : RelSessionState) (cause : RelCause) (allowSkip : B
   let s6 := relUdmUpdateUdr s5 updateUdr
   (s6, msg)
 
-/-- After executing the non-roaming / LBO PDU Session Release procedure, the PDU Session
+/-- After executing the non-roaming / LBO PDU Session Release procedure with the N1 command
+not skipped, the PDU Session
 holds no resources whatsoever (no IPs, no UPF tunnels/packets/contexts, no access
 resources, no AMF/SMF/UE contexts, no event subscriptions, no PCF/UDM/NEF bindings). -/
 theorem rel_after_release_no_resources (s : RelSessionState) (cause : RelCause)
-    (allowSkip removeSlice unsubUdr updateUdr : Bool) :
-    (relExecuteNonRoaming s cause allowSkip removeSlice unsubUdr updateUdr).1.holdsNoResources =
+    (removeSlice unsubUdr updateUdr : Bool)
+    (hd : relAmfDispatch s (relSmfToAmf s cause) ≠ .skippedNotTransferred) :
+    (relExecuteNonRoaming s cause removeSlice unsubUdr updateUdr).1.holdsNoResources =
       true := by
   unfold relExecuteNonRoaming RelSessionState.holdsNoResources
     relUdmUpdateUdr relUdmUnsubscribeUdr relApplySliceUsage relStep11RemoveEventSubs
@@ -693,7 +696,21 @@ theorem rel_after_release_no_resources (s : RelSessionState) (cause : RelCause)
   dsimp only
   cases h : relAmfSliceUsageControl _ cause removeSlice <;>
     by_cases hlast : s.lastForDnnSnssai = true <;>
-    simp [hlast, hupfs]
+    simp [hlast, hupfs, hd]
+
+/-- **A UE that was not reached still holds the session.** When the AMF skips the N1 command,
+the network releases the session but the UE context is as it was. -/
+theorem rel_skipped_ue_keeps_context (s : RelSessionState) (cause : RelCause)
+    (removeSlice unsubUdr updateUdr : Bool)
+    (hd : relAmfDispatch s (relSmfToAmf s cause) = .skippedNotTransferred) :
+    (relExecuteNonRoaming s cause removeSlice unsubUdr updateUdr).1.ueContextPresent =
+      s.ueContextPresent := by
+  unfold relExecuteNonRoaming relUdmUpdateUdr relUdmUnsubscribeUdr relApplySliceUsage
+    relStep11RemoveEventSubs relReleasePrefixes
+  dsimp only
+  cases relAmfSliceUsageControl _ cause removeSlice <;>
+    by_cases hlast : s.lastForDnnSnssai = true <;>
+    simp [hlast, hd]
 
 /-! ## Clause 4.3.4.3: UE or network requested PDU Session Release (home-routed roaming) -/
 

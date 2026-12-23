@@ -56,12 +56,12 @@ inductive DualProc where
 
 /-- An EPS attach takes an EPS security context into use and leaves the 5G
 NAS security contexts alone (TS 24.301 handles the former). -/
-@[req "REQ-24501-4.4.2.1.1-005" "REQ-24501-4.4.2.1.1-006"]
+@[req "REQ-24501-4.4.2.1.1-006"]
 def Dual.attach {E : Type} (d : Dual E) (e : E) : Dual E := { d with eps := some e }
 
 /-- An initial registration takes a 5G NAS security context into use and
 leaves the EPS security context alone. -/
-@[req "REQ-24501-4.4.2.1.1-005" "REQ-24501-4.4.2.1.1-007"]
+@[req "REQ-24501-4.4.2.1.1-007"]
 def Dual.initialReg {E : Type} (d : Dual E) (s : Store) : Dual E := { d with five := s }
 
 /-- The records of 5G NAS security contexts of one access on the USIM, for a UE
@@ -87,15 +87,18 @@ def Records.replaceFirst (r : Records) (samePlmnAndAccess previousAssociatedWith
   else r
 
 /-- The two accesses of a UE capable of both: both contexts are marked invalid
-together, when the UE is deregistered over both accesses and was last
-registered on the same PLMN over both and `trigger` holds (initial
-registration, or leaving 5GMM-DEREGISTERED for a state other than 5GMM-NULL);
+together, when the UE is deregistered over both accesses, was last registered on
+the same PLMN over both and initiates an initial registration or leaves
+5GMM-DEREGISTERED for a state other than 5GMM-NULL;
 `deregisteredBoth` is the precondition that the UE is in 5GMM-DEREGISTERED over
 both accesses. -/
 @[req "REQ-24501-4.4.2.1.2-002"]
-def markBothInvalid (capableBoth lastSamePlmn deregisteredBoth trigger : Bool) (a b : Stored) :
-    Stored × Stored :=
-  if capableBoth && lastSamePlmn && deregisteredBoth && trigger then (a.markInvalid, b.markInvalid) else (a, b)
+def markBothInvalid (capableBoth lastSamePlmn deregisteredBoth initiatesInitialRegistration
+    leavesDeregisteredNotToNull : Bool) (a b : Stored) : Stored × Stored :=
+  if capableBoth && lastSamePlmn && deregisteredBoth &&
+      (initiatesInitialRegistration || leavesDeregisteredNotToNull) then
+    (a.markInvalid, b.markInvalid)
+  else (a, b)
 
 /-- The same for storing: both current native contexts are stored and marked
 valid when the UE enters 5GMM-DEREGISTERED from a state other than 5GMM-NULL
@@ -112,7 +115,7 @@ def storeBoth (capableBoth samePlmn enteredDereg abortedInitial : Bool) (a b : S
 
 /-- The AMF selects the algorithm it prefers first among those the UE supports
 (operator configured preference order). -/
-@[req "REQ-24501-4.4.2.2-002" "REQ-24501-4.4.2.4-003" "REQ-24501-5.4.2.2-035"]
+@[req "REQ-24501-5.4.2.2-035"]
 def selectAlg (prefs : List (Fin 8)) (supported : Fin 8 → Bool) : Option (Fin 8) :=
   prefs.find? supported
 
@@ -127,7 +130,7 @@ structure S1N1Container where
 /-- The mapped context of the AMF: K'_AMF derived from the K_ASME of the EPS
 context (`kdf`), the ngKSI value of the associated security context and the
 NAS COUNTs zero; the downlink NAS COUNT then counts the container. -/
-@[req "REQ-24501-4.4.2.2-001" "REQ-24501-4.4.2.2-010"]
+@[req "REQ-24501-4.4.2.2-001"]
 def amfMapped (kdf : Bytes → Bytes) (kasme : Bytes) (v : Fin 7) (algs : Algs) : SecCtx :=
   ⟨⟨.mapped, v⟩, kdf kasme, some algs, Tx.fresh, Rx.fresh, none⟩
 
@@ -141,8 +144,11 @@ def amfContainer (mac : Bytes) (ncc : Fin 8) (c : SecCtx) : S1N1Container :=
 context: the AMF selects 5G-IA0 and 5G-EA0, creates a local K'_AMF and sets
 the ngKSI value "000" and the type "mapped security context". -/
 @[req "REQ-24501-4.4.2.2-009" "REQ-24501-4.4.2.2-010" "REQ-24501-4.4.2.2-011"]
-def amfEmergencyMapped (localKamf : Bytes) : SecCtx :=
-  ⟨⟨.mapped, 0⟩, localKamf, some Algs.null, Tx.fresh, Rx.fresh, none⟩
+def amfEmergencyMapped (singleReg n26 emergencyPdn hasCurrentEpsContext : Bool) (localKamf : Bytes) :
+    Option SecCtx :=
+  if singleReg && n26 && emergencyPdn && !hasCurrentEpsContext then
+    some ⟨⟨.mapped, 0⟩, localKamf, some Algs.null, Tx.fresh, Rx.fresh, none⟩
+  else none
 
 /-- Result of the UE's processing of a container. -/
 inductive ContainerResult where
@@ -188,20 +194,28 @@ inductive OtherAction where
   | sendSmc (over : Acc) (ksi : Ksi)
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-4.4.2.2-014" "REQ-24501-4.4.2.2-017" "REQ-24501-4.4.2.2-018"
-  "REQ-24501-4.4.2.2-019" "REQ-24501-4.4.2.2-020" "REQ-24501-4.4.2.2-021"
-  "REQ-24501-4.4.2.3-009" "REQ-24501-4.4.2.3-011" "REQ-24501-5.4.2.3-015"
+@[req "REQ-24501-5.4.2.3-015"
   "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018" "REQ-24501-5.4.2.3-019"
   "REQ-24501-5.4.2.3-021" "REQ-24501-5.4.2.3-022"]
 def otherAccess (target : Acc) (c : SecCtx) : OtherMode → OtherAction
   | .idle => .activateAfterRegistrationAccept
   | .connected => .sendSmc target c.ksi
 
+/-- After a context change over the 3GPP access (or a handover), the other access is
+treated as in `otherAccess` when the UE is registered with the same PLMN over both
+accesses. -/
+@[req "REQ-24501-4.4.2.2-014" "REQ-24501-4.4.2.2-017" "REQ-24501-4.4.2.2-018"
+  "REQ-24501-4.4.2.2-019" "REQ-24501-4.4.2.2-020" "REQ-24501-4.4.2.2-021"
+  "REQ-24501-4.4.2.3-009" "REQ-24501-4.4.2.3-011"]
+def otherAccessIfSamePlmn (registeredSamePlmnBoth : Bool) (target : Acc) (c : SecCtx)
+    (m : OtherMode) : Option OtherAction :=
+  if registeredSamePlmnBoth then some (otherAccess target c m) else none
+
 /-- The native context used over the other access is kept as the non-current
 native context when the mapped one is taken into use over the 3GPP access; the
 non-current context can be re-activated later by a security mode control
 procedure. -/
-@[req "REQ-24501-4.4.2.2-015" "REQ-24501-4.4.2.2-016"]
+@[req "REQ-24501-4.4.2.2-015"]
 def keepNativeAsNonCurrent (s : Store) (m : SecCtx) (algs : Algs) : Store :=
   s.takeMappedIntoUse m algs
 
@@ -210,13 +224,15 @@ deletes the new mapped context (UE and AMF in single-registration mode, network
 supporting N26): the native context taken as non-current when the mapped one was
 taken into use is restored. -/
 @[req "REQ-24501-4.4.2.2-022"]
-def s1ToN1Failed (singleReg n26 : Bool) (s : Store) : Store :=
-  if singleReg && n26 then s.deleteMapped else s
+def s1ToN1Failed (singleReg n26 completedSuccessfully : Bool) (s : Store) : Store :=
+  if singleReg && n26 && !completedSuccessfully then s.deleteMapped else s
 
-/-- A failed inter-system change from N1 mode to S1 mode deletes the new mapped
-EPS context (an `Option`: none remains). -/
+/-- An inter-system change from N1 mode to S1 mode that is not completed
+successfully deletes the new mapped EPS context. -/
 @[req "REQ-24501-4.4.2.4-009"]
-def n1ToS1Failed {E : Type} (_ : Option E) : Option E := none
+def mappedEpsAfterN1ToS1 {E : Type} (completedSuccessfully : Bool) (newMapped : Option E) :
+    Option E :=
+  if completedSuccessfully then newMapped else none
 
 /-- The AMF selects the NAS algorithms (integrity, ciphering) of the target MME
 after an inter-system change from N1 mode to S1 mode, each as its first
@@ -242,8 +258,7 @@ COUNT (in this order in the result) to those of the current 5G context (uplink:
 the next sending count, downlink: the largest received count), and keeps the EPS
 algorithms of the 5G context; a container without a valid NAS COUNT (`none`) is
 invalid. -/
-@[req "REQ-24501-4.4.2.4-005" "REQ-24501-4.4.2.4-006" "REQ-24501-4.4.2.4-007"
-  "REQ-24501-4.4.2.4-008"]
+@[req "REQ-24501-4.4.2.4-005" "REQ-24501-4.4.2.4-006" "REQ-24501-4.4.2.4-008"]
 def ueMappedEps (kdf : Bytes → NasCount → Bytes) (c : SecCtx) (dl : Option NasCount) :
     Option (Bytes × NasCount × NasCount × Option Algs) :=
   match dl with
@@ -269,9 +284,15 @@ def ueIntraN1Checked (countValid macOk : Bool) (c : SecCtx) (newKamf : Option By
 /-- NAS COUNTs of the other access after a handover or a security mode control
 procedure that created the context over the first access: zero if a new K_AMF
 was created (`fresh`), unchanged otherwise. -/
-@[req "REQ-24501-4.4.2.3-010" "REQ-24501-4.4.2.3-013" "REQ-24501-5.4.2.3-016"
-  "REQ-24501-5.4.2.3-020"]
+@[req "REQ-24501-5.4.2.3-016" "REQ-24501-5.4.2.3-020"]
 def otherAccessCounts (fresh : Bool) (c : SecCtx) : SecCtx := if fresh then c.resetCounts else c
+
+/-- After an N1 mode to N1 mode handover, with the UE registered with the same PLMN
+over both accesses, a new K_AMF sets the NAS COUNTs of the non-3GPP access to zero
+too, otherwise they are not changed. -/
+@[req "REQ-24501-4.4.2.3-010" "REQ-24501-4.4.2.3-013"]
+def otherAccessCountsAfterHandover (registeredSamePlmnBoth newKamf : Bool) (c : SecCtx) : SecCtx :=
+  if registeredSamePlmnBoth then otherAccessCounts newKamf c else c
 
 /-- Horizontal derivation parameter of the SECURITY MODE COMMAND. -/
 inductive Horizontal where
@@ -335,13 +356,24 @@ protected with it and carrying its ngKSI; with a mapped context after an
 inter-system change, integrity protected with it; with no valid context plain.
 For a UE in 5GMM-IDLE mode establishing a connection the current context is
 used. -/
-@[req "REQ-24501-4.4.2.5-001" "REQ-24501-4.4.2.5-002" "REQ-24501-4.4.2.5-003"
-  "REQ-24501-4.4.2.5-005" "REQ-24501-4.4.2.5-010" "REQ-24501-4.4.2.5-011"
-  "REQ-24501-4.4.5-003"]
+@[req "REQ-24501-4.4.2.5-001" "REQ-24501-4.4.2.5-010" "REQ-24501-4.4.2.5-011"]
 def initialMessage (st : Store) : InitialProtection :=
   match st.current with
   | some c => if c.isFull then .integrity (some c.ksi) else .plain
   | none => .plain
+
+/-- After an inter-system change from S1 mode to N1 mode in 5GMM-IDLE mode, a UE in
+single-registration mode with a valid native context protects the REGISTRATION
+REQUEST with it and carries its ngKSI, and without one sends it without integrity
+protection and encryption. -/
+@[req "REQ-24501-4.4.2.5-002" "REQ-24501-4.4.2.5-003" "REQ-24501-4.4.2.5-005"]
+def initialMessageIdleS1ToN1 (singleReg : Bool) (st : Store) : Option InitialProtection :=
+  if singleReg then
+    some (match (st.current.filter (fun c => c.isNative && c.isFull)).orElse
+        (fun _ => st.nonCurrent.filter (fun c => c.isNative && c.isFull)) with
+      | some c => .integrity (some c.ksi)
+      | none => .plain)
+  else none
 
 /-- Result of the AMF's check of an initial message. -/
 inductive InitialCheck where
@@ -400,7 +432,6 @@ def reestablish (check : InitialCheck) (choice : Reestablish) (takeNonCurrent ne
 
 /-- Continuation after the N1 mode to N1 mode handover: the secure exchange of
 NAS messages continues with the same store. -/
-@[req "REQ-24501-4.4.2.5-009"]
 def afterHandover (s : Store) : Store := s
 
 /-- Decisions of the AMF after a REGISTRATION REQUEST following an inter-system
@@ -412,8 +443,7 @@ inductive AfterIsc where
   | primaryAuthentication
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-4.4.2.5-006" "REQ-24501-4.4.2.5-007" "REQ-24501-4.4.2.5-008"
-  "REQ-24501-4.4.2.5-018"]
+@[req "REQ-24501-4.4.2.5-006" "REQ-24501-4.4.2.5-007" "REQ-24501-4.4.2.5-008"]
 def amfAfterIsc (n26 epsNull preferMapped : Bool) : AfterIsc :=
   if !n26 || epsNull then .primaryAuthentication
   else if preferMapped then .freshMapped else .primaryAuthentication
@@ -471,7 +501,7 @@ def splitInitial (cipher : Bytes → Bytes) (validCtx : Bool) (kind : InitialKin
 /-- The AMF deciphers the container and takes the message in it as the initial
 NAS message that triggered the procedure; a CIoT small data container is
 deciphered and handled as in clause 5.6.1.4.2. -/
-@[req "REQ-24501-4.4.6-010" "REQ-24501-4.4.6-011" "REQ-24501-4.4.6-012"]
+@[req "REQ-24501-4.4.6-010" "REQ-24501-4.4.6-012"]
 def amfOpenInitial (decipher : Bytes → Bytes) (s : InitialSplit) : Option Bytes × Option Bytes :=
   (s.container.map decipher, s.ciot.map decipher)
 
@@ -493,7 +523,6 @@ def onPlmnSelection (ea0 otherPlmn registeredOverOtherAccess : Bool) (s : Store)
   ⟨if ea0 && otherPlmn && !registeredOverOtherAccess then s.deleteKsi else s, ea0 && otherPlmn⟩
 
 /-- The AMF starts ciphering and deciphering as described in clause 4.4.2.5. -/
-@[req "REQ-24501-4.4.5-006"]
 def startCiphering (established : Bool) : Bool := established
 
 /-- Operation without ciphering: the AMF indicates 5G-EA0 for all UEs. -/
@@ -504,7 +533,6 @@ def amfCipheringAlg (unciphered : Bool) (selected : Fin 8) : Fin 8 := if unciphe
 
 /-- The NAS COUNT is "close" to wrap around, within `margin` values of 2^24
 (`margin` is an implementation value). -/
-@[req "REQ-24501-4.4.3.5-001"]
 def closeToWrap (margin : Nat) (c : NasCount) : Bool := 2 ^ 24 ≤ c.toNat + margin
 
 /-- What the AMF does when a count is close to wrap around. -/
@@ -521,8 +549,8 @@ inductive WrapAction where
 
 /-- The AMF's action when either its downlink NAS COUNT (`dl`) or the UE's uplink
 NAS COUNT (`ul`) is close to wrap around. -/
-@[req "REQ-24501-4.4.3.5-002"
-  "REQ-24501-4.4.3.5-007" "REQ-24501-4.4.3.5-008"]
+@[req "REQ-24501-4.4.3.5-002" "REQ-24501-4.4.3.5-007" "REQ-24501-4.4.3.5-008"
+  "REQ-24501-4.4.3.5-001"]
 def amfWrapAction (margin : Nat) (nullIntegrity : Bool) (st : Store) (dl ul : NasCount) :
     WrapAction :=
   if !(closeToWrap margin dl || closeToWrap margin ul) then .continueCurrent
@@ -550,7 +578,6 @@ def amfReleaseOnWrap (nullIntegrity newKamfEstablished wrapsAround : Bool) : Boo
 
 /-- Prior to sending the next uplink NAS message after the release decision of
 `ueReleaseOnWrap`, the UE deletes the ngKSI of the current context. -/
-@[req "REQ-24501-4.4.3.5-004"]
 def ueBeforeNextUplinkAfterWrap (s : Store) : Store := s.deleteKsi
 
 /-! ## Integrity check failure at the AMF (clause 4.4.4.3) -/
@@ -587,10 +614,8 @@ inductive Failure where
 a verified EPS container (`useMapped`), authenticating a deregistration
 (`canAuthenticate`), ignoring a deregistration request that is not
 authenticated (`ignoreDereg`, a "may"). -/
-@[req "REQ-24501-4.4.4.3-019" "REQ-24501-4.4.4.3-020" "REQ-24501-4.4.4.3-022"
-  "REQ-24501-4.4.4.3-023" "REQ-24501-4.4.4.3-025" "REQ-24501-4.4.4.3-026"
-  "REQ-24501-4.4.4.3-027" "REQ-24501-4.4.4.3-028" "REQ-24501-4.4.4.3-029"
-  "REQ-24501-4.4.4.3-030"]
+@[req "REQ-24501-4.4.4.3-019" "REQ-24501-4.4.4.3-022" "REQ-24501-4.4.4.3-025"
+  "REQ-24501-4.4.4.3-026" "REQ-24501-4.4.4.3-027" "REQ-24501-4.4.4.3-028" "REQ-24501-4.4.4.3-029"]
 def onIntegrityFailure (useMapped canAuthenticate skipAuthEmergency ignoreDereg : Bool) :
     Initial → Failure
   | .initialRegistration emergency => if emergency then .emergencyProcedure else .authenticateThenSmc
@@ -620,15 +645,15 @@ def rinmrSet : Failure → Bool
 
 /-- When the authentication is not successful the 5GMM context and the 5G NAS
 security context stay unchanged. -/
-@[req "REQ-24501-4.4.4.3-021" "REQ-24501-4.4.4.3-024"]
 def afterFailedAuthentication (st : Store) : Store := st
 
 /-- After a successful service request procedure the network releases all
 non-emergency PDU sessions locally; the emergency PDU session is not released.
 -/
 @[req "REQ-24501-4.4.4.3-031" "REQ-24501-4.4.4.3-032"]
-def releaseAfterService {P : Type} (isEmergency : P → Bool) (sessions : List P) : List P :=
-  sessions.filter isEmergency
+def releaseAfterService {P : Type} (serviceProcedureCompleted : Bool) (isEmergency : P → Bool)
+    (sessions : List P) : List P :=
+  if serviceProcedureCompleted then sessions.filter isEmergency else sessions
 
 /-! ## Security mode control (clause 5.4.2) -/
 

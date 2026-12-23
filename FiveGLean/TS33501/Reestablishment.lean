@@ -51,7 +51,7 @@ structure Prepared where
   deriving DecidableEq, Repr
 
 /-- The source gNB prepares one entry per cell (of the target gNB or its own). -/
-@[req "REQ-33501-6.11-002" "REQ-33501-6.11-003" "REQ-33501-6.11-004" "REQ-33501-6.11-001"]
+@[req "REQ-33501-6.11-002" "REQ-33501-6.11-003" "REQ-33501-6.11-004"]
 def prepare (mac : TokenInput → BitVec 32) (krrcInt cRnti sourcePci base : Octets)
     (cells : List CandidateCell) : List Prepared :=
   cells.map fun c =>
@@ -82,7 +82,7 @@ inductive ReestablishmentReply where
 /-- A target that holds an entry for the cell validates the token; it
 re-establishes only when the token matches and the source algorithms are
 supported, else it falls back to RRCSetup. -/
-@[req "REQ-33501-6.11-012" "REQ-33501-6.11-014" "REQ-33501-6.11-016" "REQ-33501-6.11-018"]
+@[req "REQ-33501-6.11-014" "REQ-33501-6.11-018"]
 def targetReestablish (prepared : List Prepared) (cellId : Octets) (tok : BitVec 16)
     (supportsSourceAlgs : Bool) (ncc : Nat) : ReestablishmentReply :=
   match prepared.find? (·.cellId == cellId) with
@@ -103,13 +103,13 @@ theorem wrong_token_setup (p : List Prepared) (c : Octets) (t : BitVec 16) (a : 
 
 /-- The retrieved context and the NCC of the preparation or context fetch go into
 the RRCReestablishment. -/
-@[req "REQ-33501-6.11-015" "REQ-33501-6.11-017"]
+@[req "REQ-33501-6.11-017"]
 def targetAfterFetch (ctx : RetrievedAsContext) : ReestablishmentReply :=
   .reestablishment ctx.kngranStar ctx.ncc
 
 /-- UE side: synchronize NH when the NCC differs, derive K_NG-RAN* for the chosen
 cell and use it as K_gNB with the source algorithms. -/
-@[req "REQ-33501-6.11-019" "REQ-33501-6.11-020" "REQ-33501-6.11-021" "REQ-33501-6.11-022"]
+@[req "REQ-33501-6.11-019" "REQ-33501-6.11-020" "REQ-33501-6.11-021"]
 def ueReestablishmentKey (kamf : Octets) (current nh : Chain) (ncc : Fin 8) (t : TargetCell) :
     Chain := ueHandover kamf current nh ncc t
 
@@ -128,7 +128,7 @@ inductive UeReaction where
   | setupAsIdle
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.11-023" "REQ-33501-6.11-024" "REQ-33501-6.11-025" "REQ-33501-6.11-026"]
+@[req "REQ-33501-6.11-024" "REQ-33501-6.11-026"]
 def ueOnReply (macOk : Bool) : ReestablishmentReply → UeReaction
   | .reestablishment _ _ => if macOk then .completeProtected else .rejectUnverified
   | .rrcSetup => .setupAsIdle
@@ -143,7 +143,6 @@ inductive TargetDecision where
   | retrieveFromSource
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.11-012" "REQ-33501-6.11-014" "REQ-33501-6.11-015"]
 def targetOnRequest (prepared : List Prepared) (cellId : Octets) : TargetDecision :=
   match prepared.find? (·.cellId == cellId) with
   | some p => .validateLocally p
@@ -152,13 +151,86 @@ def targetOnRequest (prepared : List Prepared) (cellId : Octets) : TargetDecisio
 /-- The source gNB verifies the token with its own K_RRCint; on success it derives
 K_NG-RAN* for the target cell (vertical with an unused pair, else horizontal) and
 returns the context. -/
-@[req "REQ-33501-6.11-016" "REQ-33501-6.11-017" "REQ-33501-6.11-018"]
 def sourceOnRetrieve (mac : TokenInput → BitVec 32) (krrcInt cRnti sourcePci : Octets)
     (current : Chain) (unused : Option Chain) (targetCellId : Octets) (t : TargetCell)
     (tok : BitVec 16) : Option Chain :=
   if tok == token mac (tokenInput krrcInt cRnti sourcePci targetCellId) then
     some (sourceDerive current unused t)
   else none
+
+/-- The context the source returns for a verified token: the UE 5G AS security context, with
+the new K_NG-RAN*, its NCC, the algorithms used in the source cell and the capabilities. -/
+structure FetchedSecurityContext where
+  pair : Chain
+  algs : ChosenAlgs
+  caps : UeSecurityCapabilities
+  deriving Repr
+
+@[req "REQ-33501-6.11-015"]
+def sourceRetrieveReply (verified : Option Chain) (algs : ChosenAlgs)
+    (caps : UeSecurityCapabilities) : Option FetchedSecurityContext :=
+  verified.map fun pair => { pair, algs, caps }
+
+/-- A token that the source does not verify makes the target answer with RRCSetup. -/
+def targetAfterRetrieve (r : Option FetchedSecurityContext) : ReestablishmentReply :=
+  match r with
+  | some c => .reestablishment c.pair.key c.pair.ncc.val
+  | none => .rrcSetup
+
+@[req "REQ-33501-6.11-018"]
+theorem source_refusal_gives_setup (algs : ChosenAlgs) (caps : UeSecurityCapabilities) :
+    targetAfterRetrieve (sourceRetrieveReply none algs caps) = .rrcSetup :=
+  rfl
+
+/-- The new RRC keys (K_RRCint, K_RRCenc) from K_gNB and the AS algorithms of the source
+cell. -/
+def reestablishmentRrcKeys (kgnb : Octets) (algs : ChosenAlgs) : Octets × Octets :=
+  (algKey kgnb .rrcInt (UInt8.ofNat algs.integrity.val) 128,
+    algKey kgnb .rrcEnc (UInt8.ofNat algs.ciphering.val) 128)
+
+/-- The K_gNB and RRC keys the target uses after a successful token verification. -/
+def targetSecurityAfterToken (prepared : List Prepared) (cellId : Octets) (tok : BitVec 16)
+    (supportsSourceAlgs : Bool) (ncc : Nat) (algs : ChosenAlgs) :
+    Option (Octets × Octets × Octets) :=
+  match targetReestablish prepared cellId tok supportsSourceAlgs ncc with
+  | .reestablishment kgnb _ => some (kgnb, reestablishmentRrcKeys kgnb algs)
+  | .rrcSetup => none
+
+/-- With the token verified and the source algorithms supported, the target uses the
+K_NG-RAN* of the selected cell as K_gNB and derives new RRC keys from it with the source
+algorithms. -/
+@[req "REQ-33501-6.11-016"]
+theorem verified_token_new_rrc_keys (prepared : List Prepared) (cellId : Octets) (n : Nat)
+    (algs : ChosenAlgs) (p : Prepared) (h : prepared.find? (·.cellId == cellId) = some p) :
+    targetSecurityAfterToken prepared cellId p.token true n algs =
+      some (p.kngranStar, reestablishmentRrcKeys p.kngranStar algs) := by
+  simp [targetSecurityAfterToken, targetReestablish, h]
+
+/-- The UE derives the new RRC keys from its new K_gNB and the source algorithms. -/
+@[req "REQ-33501-6.11-022"]
+def ueReestablishmentRrcKeys (kamf : Octets) (current nh : Chain) (ncc : Fin 8)
+    (t : TargetCell) (algs : ChosenAlgs) : Octets × Octets :=
+  reestablishmentRrcKeys (ueReestablishmentKey kamf current nh ncc t).key algs
+
+/-- The UE checks the PDCP MAC-I of RRCReestablishment with the newly derived K_RRCint. -/
+@[req "REQ-33501-6.11-023"]
+def ueVerifiesReestablishment (nia : Octets → Octets → BitVec 32) (kRrcInt message : Octets)
+    (macI : BitVec 32) : Bool :=
+  macI == nia kRrcInt message
+
+/-- The security of SRB1 from RRCReestablishmentComplete on: integrity protection and
+ciphering are both on, with the new keys, for every message including the reconfiguration
+that brings back the other bearers. -/
+structure Srb1Security where
+  kRrcInt : Octets
+  kRrcEnc : Octets
+  integrityProtected : Bool
+  ciphered : Bool
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.11-025"]
+def srb1AfterReestablishment (keys : Octets × Octets) : Srb1Security :=
+  { kRrcInt := keys.1, kRrcEnc := keys.2, integrityProtected := true, ciphered := true }
 
 /-- The UE's token is accepted by the source. -/
 theorem source_accepts_ue_token (mac : TokenInput → BitVec 32) (krrcInt cRnti sourcePci : Octets)
@@ -176,16 +248,24 @@ theorem source_refuses_wrong_token (mac : TokenInput → BitVec 32)
     sourceOnRetrieve mac krrcInt cRnti sourcePci current unused cellId t tok = none := by
   simp [sourceOnRetrieve, h]
 
-/-- At N2 handover the target gNB discards the keys prepared by the source and
-derives them from the fresh {NH, NCC} of the AMF; at Xn handover it uses them. -/
-@[req "REQ-33501-6.11-004"]
-def targetPrepared (n2 : Bool) (fromSource : List Prepared) : List Prepared :=
-  if n2 then [] else fromSource
+/-- At Xn handover the target uses the K_NG-RAN* keys received from the source; at N2
+handover it replaces them by keys derived from the fresh NH of the AMF, cell by cell. -/
+@[req "REQ-33501-6.11-012"]
+def targetPrepared (n2 : Bool) (fromSource : List Prepared) (nh : Octets)
+    (targetOf : Octets → TargetCell) : List Prepared :=
+  if n2 then fromSource.map fun p => { p with kngranStar := kngStar nh (targetOf p.cellId) }
+  else fromSource
 
-theorem n2_discards_prepared (l : List Prepared) : targetPrepared true l = [] := rfl
+theorem n2_keys_from_fresh_nh (l : List Prepared) (nh : Octets) (targetOf : Octets → TargetCell)
+    (p : Prepared) (h : p ∈ targetPrepared true l nh targetOf) :
+    p.kngranStar = kngStar nh (targetOf p.cellId) := by
+  obtain ⟨q, _, rfl⟩ := List.mem_map.mp h
+  rfl
 
-/-- Completeness: a UE that picks a prepared cell and shows its token is
-re-established with the prepared key when the source algorithms are supported. -/
+/-- Completeness: a UE that picks a prepared cell, possibly not the handover target, and
+shows its token is re-established with the prepared key when the source algorithms are
+supported. -/
+@[req "REQ-33501-6.11-001"]
 theorem prepared_cell_accepted (mac : TokenInput → BitVec 32) (krrcInt cRnti sourcePci base : Octets)
     (cells : List CandidateCell) (c : CandidateCell) (hc : c ∈ cells)
     (hu : (cells.map (·.cellId)).Nodup) (ncc : Nat) :

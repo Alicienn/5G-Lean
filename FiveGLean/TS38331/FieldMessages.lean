@@ -204,18 +204,30 @@ inductive CompleteMessage where
   deriving Repr, DecidableEq
 
 inductive Duty where
-  | deriveNewKgNb
   | reportInterruptionRequirements (message : CompleteMessage)
   deriving Repr, DecidableEq
 
-/-- What `keySetChangeIndicator` and `needForInterruptionConfigNR` of an
-`RRCReconfiguration` ask of the UE. -/
-@[req "REQ-38331-6.2.2-025" "REQ-38331-6.2.2-026"]
-def reconfigurationDuties (keySetChange needForInterruption : Bool) : List Duty :=
-  (if keySetChange then [.deriveNewKgNb] else [])
-    ++ (if needForInterruption then
-      [.reportInterruptionRequirements .reconfigurationComplete,
-        .reportInterruptionRequirements .resumeComplete] else [])
+/-- What `needForInterruptionConfigNR` of an `RRCReconfiguration` asks of the
+UE. -/
+@[req "REQ-38331-6.2.2-026"]
+def reconfigurationDuties (needForInterruption : Bool) : List Duty :=
+  if needForInterruption then
+    [.reportInterruptionRequirements .reconfigurationComplete,
+      .reportInterruptionRequirements .resumeComplete]
+  else []
+
+/-- The key that the new `KgNB` is derived from. -/
+inductive KgnbSource where
+  | kamf
+  | currentKgnbOrNh
+  deriving Repr, DecidableEq
+
+/-- With a `masterKeyUpdate` the UE derives a new `KgNB` in both cases:
+`keySetChangeIndicator` chooses between `KAMF` and the current `KgNB` or NH.
+`none` means no `masterKeyUpdate` is received. -/
+@[req "REQ-38331-6.2.2-025"]
+def masterKeySource (keySetChangeIndicator : Option Bool) : Option KgnbSource :=
+  keySetChangeIndicator.map fun change => if change then .kamf else .currentKgnbOrNh
 
 @[req "REQ-38331-6.2.2-038"]
 def resumeDuties (needForInterruption : Bool) : List Duty :=
@@ -303,12 +315,16 @@ bands that mandate four receive antennas. -/
 @[req "REQ-38331-6.2.2-044" "REQ-38331-6.2.2-057"]
 def xrFieldValid (present bandMandates4Rx : Bool) : Bool := !present || bandMandates4Rx
 
-/-- Without `cellBarred2RxXR` on a band that mandates four antennas, a two
-antenna XR UE treats the cell as not barred. -/
+/-- Whether a two antenna XR UE treats the cell as barred. Without
+`cellBarred2RxXR` on a band that mandates four antennas it is not barred; on
+another band this rule says nothing (`none`). -/
 @[req "REQ-38331-6.2.2-045"]
-def xrTwoRxBarred (field : Option Bool) : Bool := field.getD false
+def xrTwoRxBarred (bandMandates4Rx : Bool) (field : Option Bool) : Option Bool :=
+  match field with
+  | some barred => some barred
+  | none => if bandMandates4Rx then some false else none
 
-theorem xr_not_barred_without_field : xrTwoRxBarred none = false := rfl
+theorem xr_not_barred_without_field : xrTwoRxBarred true none = some false := rfl
 
 structure Edrx where
   idle : Bool := false
@@ -321,11 +337,18 @@ structure Edrx where
 def edrxAfter (allowedIdle allowedShort allowedLong : Bool) (e : Edrx) : Edrx :=
   ⟨e.idle && allowedIdle, e.inactiveShort && allowedShort, e.inactiveLong && allowedLong⟩
 
+/-- The system information of a cell, the hyper SFN apart from the rest. -/
+structure SiContent where
+  hyperSfn : Nat
+  rest : List Nat
+  deriving Repr, DecidableEq
+
 /-- A change of hyper SFN is not a change of system information. -/
 @[req "REQ-38331-6.2.2-054"]
-def siChanged (old new : Nat × Nat) : Bool := old.2 != new.2
+def siChanged (old new : SiContent) : Bool := old.rest != new.rest
 
-theorem hsfn_alone_no_change (a b c : Nat) : siChanged (a, c) (b, c) = false := by
+theorem hsfn_alone_no_change (a b : Nat) (rest : List Nat) :
+    siChanged ⟨a, rest⟩ ⟨b, rest⟩ = false := by
   simp [siChanged]
 
 /-- Among the preamble partitions that a feature maps to, the one of highest
@@ -344,17 +367,29 @@ inductive IdleMeasurement where
   | reselection
   deriving Repr, DecidableEq
 
-/-- A UE configured for E-UTRA or NR idle measurements performs them while
-camping in a cell that indicates them. -/
-@[req "REQ-38331-6.2.2-055" "REQ-38331-6.2.2-056"]
-def performsInCell (kind : IdleMeasurement) (indicated configured camping : Bool) : Bool :=
-  kind != .reselection && indicated && configured && camping
 
 /-- The UE reports that the measurements are available when it establishes or
 resumes a connection in such a cell. -/
-@[req "REQ-38331-6.2.2-055" "REQ-38331-6.2.2-056" "REQ-38331-6.2.2-058"]
+@[req "REQ-38331-6.2.2-058"]
 def reportsAvailability (indicated configured connecting available : Bool) : Bool :=
   indicated && configured && connecting && available
+
+inductive IdleDuty where
+  | perform
+  | reportAvailability
+  deriving Repr, DecidableEq
+
+/-- What a cell that indicates E-UTRA or NR idle/inactive measurements asks of a
+UE configured for them: perform them while camping there, and report their
+availability when establishing or resuming a connection there. -/
+@[req "REQ-38331-6.2.2-055" "REQ-38331-6.2.2-056"]
+def idleDuties (kind : IdleMeasurement)
+    (indicated configured camping connecting available : Bool) : List IdleDuty :=
+  if kind != .reselection && indicated && configured then
+    (if camping then [.perform] else [])
+      ++ (if reportsAvailability indicated configured connecting available then
+        [.reportAvailability] else [])
+  else []
 
 @[req "REQ-38331-6.2.2-059"]
 def accessCategory1Info {α : Type} (r16 legacy : Option α) : Option α := r16.or legacy
@@ -470,8 +505,7 @@ def allAsks : List Ask :=
 
 /-- The reports in `UEInformationResponse`: those that the request asks for and
 that the UE has. -/
-@[req "REQ-38331-6.2.2-076" "REQ-38331-6.2.2-077" "REQ-38331-6.2.2-078"
-  "REQ-38331-6.2.2-079"]
+@[req "REQ-38331-6.2.2-076" "REQ-38331-6.2.2-077" "REQ-38331-6.2.2-079"]
 def reportsIn (requested available : Ask → Bool) : List Ask :=
   allAsks.filter fun a => requested a && available a
 
@@ -489,6 +523,32 @@ theorem failure_reports_follow_request (requested available : Ask → Bool) :
     ∀ a ∈ [Ask.radioLinkFailure, .successHo, .successPsCell],
       (a ∈ reportsIn requested available ↔ requested a = true ∧ available a = true) :=
   fun a _ => reported_iff_requested_and_available requested available a
+
+/-- `flightPathInfoReq`. -/
+structure FlightPathRequest where
+  maxWayPointNumber : Nat
+  includeTimeStamp : Bool
+  deriving Repr, DecidableEq
+
+structure WayPoint where
+  location : Nat
+  timeStamp : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- The `flightPathInfoReport`: present when it is requested and the UE has
+flight path information, with up to `maxWayPointNumber` way points, and their
+time stamps only if the request includes them. -/
+@[req "REQ-38331-6.2.2-078"]
+def flightPathReport (request : Option FlightPathRequest) (available : List WayPoint) :
+    Option (List WayPoint) :=
+  match request with
+  | none => none
+  | some r =>
+    if available.isEmpty then none
+    else some ((available.take r.maxWayPointNumber).map fun w =>
+      if r.includeTimeStamp then w else { w with timeStamp := none })
+
+#guard flightPathReport (some ⟨1, false⟩) [⟨7, some 3⟩, ⟨8, none⟩] = some [⟨7, none⟩]
 
 /-- With no SSB above the consolidation threshold, or no threshold, the number
 of good SSBs is one. -/

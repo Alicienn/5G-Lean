@@ -34,13 +34,16 @@ private def sampleSession : RelSessionState :=
     sliceUsageControl := true, otherSessionsOnSnssai := 0 }
 
 -- Clause 4.3.4.1 and 4.3.4.2: release clears all resources and reports rate statuses.
-#guard (relExecuteNonRoaming sampleSession .normal true false true true).1.holdsNoResources == true
-#guard (relExecuteNonRoaming sampleSession .normal true false true true).1.amfSmallDataRateStatus == some 3
-#guard (relExecuteNonRoaming sampleSession .normal true false true true).1.amfApnRateStatus == some 9
-#guard (relExecuteNonRoaming sampleSession .normal true false true true).1.tsn.cnTlConfirmed == true
-#guard (relExecuteNonRoaming sampleSession .normal true false true true).1.tsn.anTlConfirmed == true
-#guard (relExecuteNonRoaming sampleSession .sliceInactivity true true true true).1.amfSnssaiRemoved == true
-#guard (relExecuteNonRoaming sampleSession .sliceInactivity true false true true).1.amfSliceTimerRunning == true
+#guard (relExecuteNonRoaming sampleSession .normal false true true).1.holdsNoResources == true
+#guard (relExecuteNonRoaming sampleSession .normal false true true).1.amfSmallDataRateStatus == some 3
+#guard (relExecuteNonRoaming sampleSession .normal false true true).1.amfApnRateStatus == some 9
+#guard (relExecuteNonRoaming sampleSession .normal false true true).1.tsn.cnTlConfirmed == true
+#guard (relExecuteNonRoaming sampleSession .normal false true true).1.tsn.anTlConfirmed == true
+#guard (relExecuteNonRoaming sampleSession .sliceInactivity true true true).1.amfSnssaiRemoved == true
+#guard (relExecuteNonRoaming sampleSession .sliceInactivity false true true).1.amfSliceTimerRunning == true
+-- An idle UE whose N1 command is skipped keeps its context
+#guard (relExecuteNonRoaming { sampleSession with cmState := .idle } .normal false true
+  true).1.ueContextPresent == true
 
 -- N19 release only when last session in the 5G VN group.
 #guard (relReleaseN19IfLast sampleUpf1 1).n19Group == some 7
@@ -52,8 +55,12 @@ private def sampleSession : RelSessionState :=
 #guard relIncludeN2Release true true == false
 
 -- Skip indicator omitted for SSC mode 2 re-establishment.
-#guard relComputeSkipIndicator .sscMode2Reestablish true == false
-#guard relComputeSkipIndicator .normal true == true
+#guard relComputeSkipIndicator .sscMode2Reestablish == false
+#guard relComputeSkipIndicator .normal == true
+
+-- The AMF releases the SM context alone only when no SM signalling is needed.
+#guard relAmfReleaseSmContextAllowed false false == true
+#guard relAmfReleaseSmContextAllowed true false == false
 
 -- Alternative S-NSSAI populated for slice replacement.
 #guard (relBuildCommand 5 (.sliceReplacement ⟨some 11, some 12⟩)).alternativeSnssai ==
@@ -61,12 +68,12 @@ private def sampleSession : RelSessionState :=
 
 -- AMF dispatch rules.
 #guard relAmfDispatch { sampleSession with cmState := .idle }
-  (relSmfToAmf { sampleSession with cmState := .idle } .normal true) == .skippedNotTransferred
+  (relSmfToAmf { sampleSession with cmState := .idle } .normal) == .skippedNotTransferred
 #guard relAmfDispatch { sampleSession with cmState := .idle }
-  (relSmfToAmf { sampleSession with cmState := .idle } .sscMode2Reestablish true) == .initiateServiceRequest
+  (relSmfToAmf { sampleSession with cmState := .idle } .sscMode2Reestablish) == .initiateServiceRequest
 #guard relAmfDispatch { sampleSession with cpCiotEnabled := true }
-  (relSmfToAmf { sampleSession with cpCiotEnabled := true } .normal false) == .transmitNasOnly
-#guard relAmfDispatch sampleSession (relSmfToAmf sampleSession .normal false) == .sendN2AndN1ToRan
+  (relSmfToAmf { sampleSession with cpCiotEnabled := true } .normal) == .transmitNasOnly
+#guard relAmfDispatch sampleSession (relSmfToAmf sampleSession .normal) == .sendN2AndN1ToRan
 
 -- RAN step 5/6 and acknowledgement orderings.
 #guard relRanReleaseStep true true 1234 == ⟨true, true, some 1234⟩
@@ -165,7 +172,7 @@ private def ethDone : SscEthRelocState := sscEthRelocExecute ethState sampleUpf2
 #guard ethDone.sourceUpf.isCleared == true
 
 -- Type-checked proof invocations.
-example : (relExecuteNonRoaming sampleSession .normal true false true true).1.holdsNoResources = true := by
+example : (relExecuteNonRoaming sampleSession .normal false true true).1.holdsNoResources = true := by
   decide
 
 example : ssc2Step s2Decided (.ueReestablish 2 20) = s2Decided := by

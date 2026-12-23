@@ -86,15 +86,16 @@ inductive InitDecision where
 
 /-- Whether the UE starts the procedure (clauses 6.4.2.1 and 6.4.2.2). The checks, in order:
 the control plane only restriction (NOTE 1); emergency PDU sessions (only item e) and the error
-cases); LADN service area (only the PS data off indication); the revocation of reflective QoS
-(release instead when a timer blocks); the items that the timers block. -/
+cases); the revocation of reflective QoS while a timer blocks (release instead, also outside the
+LADN service area); LADN service area (only the PS data off indication); the items that the timers
+block. -/
 @[req "REQ-24501-6.4.2.1-001" "REQ-24501-6.4.2.1-002" "REQ-24501-6.4.2.1-003"
   "REQ-24501-6.4.2.1-004" "REQ-24501-6.4.2.2-003" "REQ-24501-6.4.2.2-004"]
 def initDecision (f : InitFacts) : InitDecision :=
   if f.cpOnly && !f.purpose.appliesToCpOnly then .refused
   else if f.emergency && !(f.purpose == .s1Capabilities || f.errorCase) then .refused
-  else if f.ladn && f.outsideLadnArea && f.purpose != .psDataOff then .refused
   else if f.purpose == .revokeRqos && f.blocked then .initiateRelease
+  else if f.ladn && f.outsideLadnArea && f.purpose != .psDataOff then .refused
   else if f.purpose == .s1Capabilities && f.blocked then .deferUntilTimersExpire
   else if f.purpose == .s1Capabilities && f.nonAllowedService then .deferUntilNormalService
   else if f.blocked && !f.purpose.exemptFromBackoff then .refused

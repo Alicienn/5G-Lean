@@ -124,7 +124,6 @@ def smfReleases (s : St) (uePti : Option Nat) : St × List Msg :=
   | none => smfStep s (NetRel.Smf.startRel smfCfg s.smf { psi := Ngap.psId, uePti := uePti })
 
 /-- 5GSM STATUS at the SMF: with cause #43 the session is released locally. -/
-@[req "REQ-24501-6.5.3-002"]
 def smfStatus (s : St) (cause : Nat) : St × List Msg :=
   match s.smf.pend with
   | some p =>
@@ -248,7 +247,6 @@ theorem ue_release_check : Explore.check succ safeL released 80 (byUe 2) = true 
 
 /-- UE-requested release with up to two lost radio messages: every run is safe, no message is
 unexpected, and a run with nothing left to do has released the session everywhere. -/
-@[req "REQ-24501-6.4.3.2-001" "REQ-24501-6.4.3.5-001" "REQ-24501-6.3.3.3-157"]
 theorem ue_release_sound {k : Nat} {t : Lossy} (h : Explore.Steps succ (byUe 2) k t) :
     safeL t = true ∧ none ∉ succ t ∧ (succ t = [] → released t = true) ∧ k < 80 :=
   Explore.check_sound ue_release_check h
@@ -257,7 +255,6 @@ theorem network_release_check : Explore.check succ safeL released 80 (byNetwork 
   decide
 
 /-- Network-requested release with up to two lost radio messages. -/
-@[req "REQ-24501-6.3.3.2-001" "REQ-24501-6.3.3.5-001" "REQ-24501-6.5.3-002"]
 theorem network_release_sound {k : Nat} {t : Lossy}
     (h : Explore.Steps succ (byNetwork 2) k t) :
     safeL t = true ∧ none ∉ succ t ∧ (succ t = [] → released t = true) ∧ k < 80 :=
@@ -270,7 +267,6 @@ theorem mute_ue_check :
 /-- The network decides on a release and the UE never answers: after `T3592` has expired five times
 nothing of the session is left in the network. The UE still believes the session active: it can only
 learn of the release when it is reachable again. -/
-@[req "REQ-24501-6.3.3.5-001" "REQ-24501-6.3.3.5-002"]
 theorem mute_ue_sound {k : Nat} {t : Lossy} (h : Explore.Steps muteSucc (byNetwork 0) k t) :
     safeL t = true ∧ none ∉ muteSucc t ∧ (muteSucc t = [] → networkClean t.c.1 = true) ∧ k < 80 :=
   Explore.check_sound mute_ue_check h

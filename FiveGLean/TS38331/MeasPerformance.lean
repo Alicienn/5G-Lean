@@ -11,9 +11,15 @@ namespace FiveGLean.TS38331.MeasPerformance
 
 open FiveGLean.Spec
 
+inductive Cell where
+  | eutraPsCell
+  | nrPsCell
+  | nrNeighbours
+  deriving Repr, DecidableEq
+
 inductive Task where
-  | sftd (withCell : String) (idlePeriods : Bool)
-  | rsrp (ofCell : String) (ssbBased : Bool)
+  | sftd (withCell : Cell) (idlePeriods : Bool)
+  | rsrp (ofCell : Cell) (ssbBased : Bool)
   | cliResources
   | evaluateReporting
   deriving Repr, DecidableEq
@@ -31,12 +37,12 @@ structure Sftd where
   "REQ-38331-5.5.3.1-057"]
 def pscellTasks (s : Sftd) : List Task :=
   if s.eutra then
-    .sftd "E-UTRA PSCell" false :: (if s.rsrp then [.rsrp "E-UTRA PSCell" false] else [])
-  else .sftd "NR PSCell" false :: (if s.rsrp then [.rsrp "NR PSCell" true] else [])
+    .sftd .eutraPsCell false :: (if s.rsrp then [.rsrp .eutraPsCell false] else [])
+  else .sftd .nrPsCell false :: (if s.rsrp then [.rsrp .nrPsCell true] else [])
 
 @[req "REQ-38331-5.5.3.1-058" "REQ-38331-5.5.3.1-059" "REQ-38331-5.5.3.1-060"]
 def neighbourTasks (s : Sftd) : List Task :=
-  .sftd "NR neighbour" s.idlePeriods :: (if s.rsrp then [.rsrp "NR neighbour" true] else [])
+  .sftd .nrNeighbours s.idlePeriods :: (if s.rsrp then [.rsrp .nrNeighbours true] else [])
 
 @[req "REQ-38331-5.5.3.1-061"]
 def cliTasks (cli : Bool) : List Task := if cli then [.cliResources] else []

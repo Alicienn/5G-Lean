@@ -164,9 +164,19 @@ structure Params where
   gapSharing : Option Nat := none
   deriving Repr, DecidableEq
 
+/-- What is handed to the CDMA2000 upper layers. -/
+inductive ToCdma2000
+  | preRegistrationInfoHrpd (info : Nat)
+  deriving Repr, DecidableEq
+
+/-- A received `preRegistrationInfoHRPD` is forwarded to CDMA2000. -/
+@[req "REQ-36331-5.5.2.1-013"]
+def preRegistrationForward (info : Option Nat) : Option ToCdma2000 :=
+  info.map .preRegistrationInfoHrpd
+
 /-- `s-Measure` is stored as the lowest value of the received RSRP range;
 `preRegistrationInfoHRPD` goes to the CDMA2000 upper layers. -/
-@[req "REQ-36331-5.5.2.1-012" "REQ-36331-5.5.2.1-013" "REQ-36331-5.5.2.1-014"
+@[req "REQ-36331-5.5.2.1-012" "REQ-36331-5.5.2.1-014"
   "REQ-36331-5.5.2.1-015"]
 def setParams (p : Params) (sMeasureRange : Option (Int × Int)) (hrpd : Option Nat)
     (speed : Option Nat) (interruptions : Option Bool) : Params × Option Nat :=

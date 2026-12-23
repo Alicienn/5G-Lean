@@ -23,7 +23,10 @@ structure Ue where
   deriving Repr, DecidableEq
 
 structure Cfg where
+  /-- `ab-Enabled` of the MIB, used with EPC. -/
   enabled : Bool
+  /-- `ab-Enabled-5GC` of the MIB, used with 5GC. -/
+  enabled5gc : Bool := false
   sib14 : Bool
   /-- `ab-PerNRSRP`: 1 or 2. -/
   perNrsrp : Option Nat
@@ -87,11 +90,11 @@ def parameters (u : Ue) : Param → Bool
 /-- Barring applies only when enabled and SIB14 is broadcast. -/
 @[req "REQ-36331-5.3.3.14-016"]
 def barred (u : Ue) (c : Cfg) (p : Param) : Bool :=
-  if !(c.enabled && c.sib14) then false
+  if !((if u.fiveGc then c.enabled5gc else c.enabled) && c.sib14) then false
   else
     decide (perNrsrp u c = .barred) || (!u.fiveGc && parameters u p)
 
-theorem disabled_free (u : Ue) (c : Cfg) (p : Param) (h : c.enabled = false) :
+theorem disabled_free (u : Ue) (c : Cfg) (p : Param) (h : c.sib14 = false) :
     barred u c p = false := by
   simp [barred, h]
 

@@ -206,14 +206,14 @@ def mayRestartTunnel (releasedForWlanProblem wlanBack : Bool) : Bool :=
 
 /-! ## SeNB: remaining rules of annex E.2 -/
 
-/-- Number of radio bearer identities in the SeNB. -/
+/-- Number of radio bearer identities in the SeNB: `DRB-Identity` is 1 to 32 in TS 36.331. -/
 def drbIdSpace : Nat := 32
 
 /-- The MeNB assigns a radio bearer identity not previously used with the same S-K_eNB; when none is
 left it increments the SCG Counter, which gives a fresh S-K_eNB, and the identities can be reused. -/
 @[req "REQ-33401-E.2.2-007" "REQ-33401-E.2.2-008" "REQ-33401-E.2.2-009"]
 def assignDrbId (used : List Nat) : Option Nat × Bool :=
-  match (List.range drbIdSpace).find? (fun i => !decide (i ∈ used)) with
+  match (List.range' 1 drbIdSpace).find? (fun i => !decide (i ∈ used)) with
   | some i => (some i, false)
   | none => (none, true)
 
@@ -230,7 +230,7 @@ theorem assigned_id_unused (used : List Nat) (i : Nat) (h : (assignDrbId used).1
 
 theorem exhausted_ids_force_new_key (used : List Nat) (h : (assignDrbId used).1 = none) :
     (assignDrbId used).2 = true := by
-  rcases hf : (List.range drbIdSpace).find? (fun i => !decide (i ∈ used)) with _ | i
+  rcases hf : (List.range' 1 drbIdSpace).find? (fun i => !decide (i ∈ used)) with _ | i
   · simp [assignDrbId, hf]
   · simp [assignDrbId, hf] at h
 

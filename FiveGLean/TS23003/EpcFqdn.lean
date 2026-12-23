@@ -682,7 +682,8 @@ theorem epdgLaiParsePre_pre (x : Bool × Lac) (r : List Label) :
 /-- The 'Location Area Identity based ePDG FQDN' (clause 19.4.2.9.3) and its
 emergency variant (clause 19.4.2.9A.3):
 `lac<LAC>.[sos.]epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.9.3-006" "REQ-23003-19.4.2.9.3-007"]
+@[req "REQ-23003-19.4.2.9.3-006" "REQ-23003-19.4.2.9.3-007" "REQ-23003-19.4.2.9.3-001"
+  "REQ-23003-19.4.2.9A.3-001" "REQ-23003-19.4.2.9A.3-002"]
 def epdgLaiFqdn : Codec (At (Bool × Lac)) :=
   plmnCodec epdgLaiPre epdgLaiParsePre epdgLaiParsePre_pre
     (by intro x
@@ -871,8 +872,8 @@ based Emergency Numbers FQDN (clause 19.4.2.9A.7):
 `<emergency-type>.<emergency-number>.sos.en.epc.mcc<MCC>.visited-country.pub.3gppnetwork.org`.
 The number is one label (at least one digit) and the type has at least one
 label (`sos` and optional sub-labels). -/
-@[req "REQ-23003-19.4.2.9A.7-001" "REQ-23003-19.4.2.9A.7-002" "REQ-23003-19.4.2.9A.7-003"
-  "REQ-23003-19.4.2.9A.7-004" "REQ-23003-19.4.2.9A.7-005"]
+@[req "REQ-23003-19.4.2.9A.7-002" "REQ-23003-19.4.2.9A.7-003" "REQ-23003-19.4.2.9A.7-004"
+  "REQ-23003-19.4.2.9A.7-005"]
 def emergencyNumberFqdn : Codec EmergencyNumberReplacement where
   labels := EmergencyNumberReplacement.labels
   twoDigit _ := false
@@ -895,11 +896,21 @@ fields, the PLMNs of the visited country that may be used for ePDG selection:
 each replacement field is an Operator Identifier based ePDG FQDN (emergency
 variant when `sos`). The PLMN may have a different MCC than the one of the
 Visited Country FQDN (countries with several MCCs). -/
-@[req "REQ-23003-19.4.2.9.5-001" "REQ-23003-19.4.2.9.5-002" "REQ-23003-19.4.2.9.5-003"
-  "REQ-23003-19.4.2.9A.5-001" "REQ-23003-19.4.2.9A.5-002"]
+@[req "REQ-23003-19.4.2.9.5-002" "REQ-23003-19.4.2.9.5-003" "REQ-23003-19.4.2.9A.5-001"
+  "REQ-23003-19.4.2.9A.5-002" "REQ-23003-19.4.2.9A.1-006" "REQ-23003-19.4.2.9.1-006"]
 def NaptrReplacementsOk (sos : Bool) (plmns : List PlmnId) (replacements : List (List Label)) :
     Prop :=
   ∀ r ∈ replacements, ∃ p ∈ plmns, r = epdgOiFqdn.labels ⟨p, sos⟩
+
+/-- If the visited country mandates the selection of an ePDG in the country
+(`mandates`), the NAPTR records of the Visited Country FQDN are provisioned with
+replacement fields identifying the PLMNs usable for ePDG selection (all of them,
+and at least one). -/
+@[req "REQ-23003-19.4.2.9.5-001"]
+def NaptrProvisioned (mandates sos : Bool) (plmns : List PlmnId)
+    (replacements : List (List Label)) : Prop :=
+  mandates = true → replacements ≠ [] ∧ NaptrReplacementsOk sos plmns replacements ∧
+    ∀ p ∈ plmns, epdgOiFqdn.labels ⟨p, sos⟩ ∈ replacements
 
 /-- Builds the replacement fields of the NAPTR records for a set of PLMNs. -/
 def naptrReplacements (sos : Bool) (plmns : List PlmnId) : List (List Label) :=
@@ -911,6 +922,12 @@ theorem naptrReplacements_ok (sos : Bool) (plmns : List PlmnId) :
   simp only [naptrReplacements, List.mem_map] at hr
   obtain ⟨p, hp, rfl⟩ := hr
   exact ⟨p, hp, rfl⟩
+
+theorem naptrReplacements_provisioned (sos : Bool) (plmns : List PlmnId) (h : plmns ≠ []) :
+    NaptrProvisioned true sos plmns (naptrReplacements sos plmns) := by
+  intro _
+  refine ⟨by simp [naptrReplacements, h], naptrReplacements_ok _ _, fun p hp => ?_⟩
+  exact List.mem_map.2 ⟨p, hp, rfl⟩
 
 /-- A replacement field may carry an MCC different from the MCC of the Visited
 Country FQDN. -/
@@ -926,8 +943,7 @@ emergency, clause 19.4.2.9A.1, selected by the `sos` flag inside each payload),
 including a name configured in the UE by the HPLMN, which may have any format. -/
 @[req "REQ-23003-19.4.2.9.1-001" "REQ-23003-19.4.2.9.1-002" "REQ-23003-19.4.2.9.1-003"
   "REQ-23003-19.4.2.9.1-004" "REQ-23003-19.4.2.9A.1-001" "REQ-23003-19.4.2.9A.1-002"
-  "REQ-23003-19.4.2.9A.1-003" "REQ-23003-19.4.2.9A.1-004" "REQ-23003-19.4.2.9A.1-006"
-  "REQ-23003-19.4.2.9.1-006"]
+  "REQ-23003-19.4.2.9A.1-003" "REQ-23003-19.4.2.9A.1-004"]
 inductive EpdgFqdn where
   | operatorId (x : At Bool)
   | tai (x : At (Bool × Tac))
@@ -1113,6 +1129,7 @@ def pgwSetFqdn : Codec (At (PrefixedName "set")) :=
   prefixedCodec "set" "pgwset" "epc" (by decide) (by decide) (by decide)
 
 /-- Two PGW Set IDs identify the same PGW Set when they differ only in case. -/
+@[req "REQ-23003-19.4.2.13-004"]
 def PgwSetId.Equiv (a b : PrefixedName "set") : Prop :=
   a.val.map Char.toLower = b.val.map Char.toLower
 
@@ -1216,7 +1233,7 @@ example : apnToFqdn ["internet", "province1", "mnc015", "mcc234", "gprs"] =
 
 /-- Step 1 to 3 of clause 19.2: split the first 5 or 6 digits of the IMSI into MCC and
 MNC (the number of MNC digits is given by the caller, see the NOTE of the clause). -/
-@[req "REQ-23003-19.2-006" "REQ-23003-19.2-007" "REQ-23003-19.2-008" "REQ-23003-19.2-009"]
+@[req "REQ-23003-19.2-006" "REQ-23003-19.2-007"]
 def imsiPlmn? (imsi : List Digit) (twoDigitMnc : Bool) : Option PlmnId :=
   match imsi with
   | a :: b :: c :: d :: e :: rest =>
@@ -1227,6 +1244,7 @@ def imsiPlmn? (imsi : List Digit) (twoDigitMnc : Bool) : Option PlmnId :=
   | _ => none
 
 /-- The Home Network Realm/Domain of an IMSI. -/
+@[req "REQ-23003-19.2-008" "REQ-23003-19.2-009" "REQ-23003-19.2-006"]
 def imsiHomeRealm (imsi : List Digit) (twoDigitMnc : Bool) : Option (List Char) :=
   (imsiPlmn? imsi twoDigitMnc).map homeRealm.toChars
 
@@ -1398,8 +1416,7 @@ theorem ucmfFqdn_valid (p : PlmnId) : VL (ucmfFqdn.labels p) := by
 
 /-- The FQDN syntax of clause 19.4.2.1 (and the realm syntax of clauses 19.2 and
 19.8): a domain name whose labels are valid DNS labels. -/
-@[req "REQ-23003-19.2-001" "REQ-23003-19.2-002" "REQ-23003-19.2-003"
-  "REQ-23003-19.4.2.1-001" "REQ-23003-19.4.2.1-002" "REQ-23003-19.4.2.1-003"]
+@[req "REQ-23003-19.2-002" "REQ-23003-19.2-003" "REQ-23003-19.4.2.1-002" "REQ-23003-19.4.2.1-003"]
 def ValidFqdn (ls : List Label) : Prop := ls ≠ [] ∧ VL ls
 
 /-- The Home Network Realm/Domain of any PLMN is a valid FQDN. -/
@@ -1409,7 +1426,6 @@ theorem homeRealm_validFqdn (p : PlmnId) : ValidFqdn (homeRealm.labels p) :=
 /-- Different stage 3 protocol specifications may specify their own encoding of the
 W-APN, taking precedence over the definitions of this clause: modelled as an
 override of the APN-FQDN function. -/
-@[req "REQ-23003-19.4.2.1-004"]
 def ApnEncoding := List String → Option (List String)
 
 /-- The encoding of this specification, used unless a stage 3 specification overrides it. -/
@@ -1418,7 +1434,6 @@ def defaultApnEncoding : ApnEncoding := apnToFqdn
 /-- The APN Network Identifier may be used alone to access a service of a PDN-GW
 or GGSN; for GPRS/PS roaming over Gn/Gp the full APN (ending in `.gprs`) may
 also be used for the DNS procedures of TS 23.060. -/
-@[req "REQ-23003-19.4.1-001" "REQ-23003-19.4.1-002"]
 def Apn.legacyDnsName (a : Apn) : List String := a.labels
 
 theorem Apn.legacyDnsName_gprs (a : Apn) : a.legacyDnsName.getLast? = some "gprs" := by
@@ -1450,7 +1465,6 @@ def UnderNodeZone (p : PlmnId) (ls : List Label) : Prop := ∃ pre, ls = pre ++ 
 /-- The EPC nodes zone is operator controlled: 3GPP shall never define a name below it.
 Every FQDN of the shape `... <k>.epc.mnc.mcc.3gppnetwork.org` with `k` different from
 `node` (all the formats of this clause) lies outside every node zone. -/
-@[req "REQ-23003-19.4.2.8-002"]
 theorem not_underNodeZone (pre : List Label) (k : Label) (hk : k ≠ L "node") (p q : PlmnId) :
     ¬ UnderNodeZone q (pre ++ [k, L "epc"] ++ plmnLabels p ++ s3gpp) := by
   rintro ⟨pre', h⟩

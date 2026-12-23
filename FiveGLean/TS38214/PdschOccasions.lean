@@ -20,8 +20,7 @@ namespace FiveGLean.TS38214.PdschRepetition
 the configuration that applies to the scheduling (`aggregation`), else 1. For a
 semi-persistent allocation the factor of the SPS configuration comes first, then
 the `repetitionNumber` of the indicated row. -/
-@[req "REQ-38214-5.1.2.1-043" "REQ-38214-5.1.2.1-044" "REQ-38214-5.1.2.1-046"
-  "REQ-38214-5.1.2.1-047"]
+@[req "REQ-38214-5.1.2.1-043" "REQ-38214-5.1.2.1-044"]
 def multicastSlots (spsFactor repetitionNumber aggregation : Option Nat) : Nat :=
   (spsFactor <|> repetitionNumber <|> aggregation).getD 1
 
@@ -46,13 +45,13 @@ theorem sameSlivOccasions_sliv (first count s l : Nat) :
 
 /-- With `tdmSchemeA` and DM-RS ports in one CDM group there is one occasion per
 indicated TCI state, hence a single occasion unless two states are indicated. -/
-@[req "REQ-38214-5.1.2.1-075" "REQ-38214-5.1.2.1-076" "REQ-38214-5.1.2.1-083"]
+@[req "REQ-38214-5.1.2.1-075" "REQ-38214-5.1.2.1-083"]
 def tdmSchemeAOccasions (tciStates : Nat) : Nat := if tciStates = 2 then 2 else 1
 
 /-- The second occasion starts `K̄` symbols after the last symbol of the first one
 (`K̄ = 0` when `StartingSymbolOffsetK` is absent) and has the same number of
 symbols. Each occasion is a `(start, length)` pair. -/
-@[req "REQ-38214-5.1.2.1-077" "REQ-38214-5.1.2.1-078" "REQ-38214-5.1.2.1-079"]
+@[req "REQ-38214-5.1.2.1-078" "REQ-38214-5.1.2.1-079"]
 def tdmSchemeASecond (s l : Nat) (offsetK : Option Nat) : Nat × Nat :=
   (s + l + offsetK.getD 0, l)
 
@@ -63,12 +62,11 @@ theorem tdmSchemeA_disjoint (s l : Nat) (k : Option Nat) :
 
 /-- Both occasions of `tdmSchemeA` use mapping type B, which the UE expects the
 time domain field to indicate. -/
-@[req "REQ-38214-5.1.2.1-082"]
 def tdmSchemeAMappingOk (typeB : Bool) : Bool := typeB
 
 /-- With one indicated TCI state and a `repetitionNumber`, the same state is used
 in every occasion, and each occasion has at most two layers. -/
-@[req "REQ-38214-5.1.2.1-116" "REQ-38214-5.1.2.1-117"]
+@[req "REQ-38214-5.1.2.1-117"]
 def singleStateOk (states : List Nat) (layers : Nat) : Bool :=
   (states.eraseDups.length ≤ 1) && decide (layers ≤ 2)
 
@@ -93,11 +91,13 @@ theorem typeBAllowedTwoCandidates_iff (a b s : Nat) :
 
 /-- The span of the PDSCHs scheduled by one DCI: from the first symbol of the first
 to the last symbol of the last, as `(first, last)`. Two DCIs that end in the same
-symbol must schedule disjoint spans. -/
+symbol, one of which schedules several PDSCHs, must schedule disjoint spans. -/
 @[req "REQ-38214-5.1.2.1-055"]
-def spansDisjoint (x y : Nat × Nat) : Bool := decide (x.2 < y.1 ∨ y.2 < x.1)
+def spansDisjoint (dcisEndTogether anyMultiPdsch : Bool) (x y : Nat × Nat) : Bool :=
+  !(dcisEndTogether && anyMultiPdsch) || decide (x.2 < y.1 ∨ y.2 < x.1)
 
-theorem spansDisjoint_comm (x y : Nat × Nat) : spansDisjoint x y = spansDisjoint y x := by
+theorem spansDisjoint_comm (s m : Bool) (x y : Nat × Nat) :
+    spansDisjoint s m x y = spansDisjoint s m y x := by
   simp only [spansDisjoint, Or.comm]
 
 /-- Rows with several SLIVs exclude `ScheduledCell-ListDCI-1-3` in the PUCCH

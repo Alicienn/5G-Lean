@@ -53,7 +53,8 @@ def build_rows(cov, val):
                      "req": req, "cov": c, "pct": round(100 * c / req, 1) if req else 0.0,
                      "status": status(req, c),
                      "aud": vt.get("requirements_audited", 0), "val": vt.get("requirements_validated", 0),
-                     "vstate": vt.get("state", "none").replace("none", "-")})
+                     "vstate": vt.get("state", "none").replace("none", "-"),
+                     "script": vt.get("links_scripted", 0)})
     rows.sort(key=lambda r: (r["order"], r["ts"]))
     return rows
 
@@ -252,8 +253,9 @@ const tot=D.rows.reduce((a,r)=>[a[0]+r.req,a[1]+r.cov,a[2]+r.aud,a[3]+r.val],[0,
 const o=document.getElementById("overall");
 const figure=(n,what)=>o.append(E("div","",f(n)+" of "+f(tot[0])+" requirements "+what+" ("+(100*n/tot[0]).toFixed(2)+" %)"),bar(100*n/tot[0]));
 figure(tot[1],"linked to Lean declarations");
-figure(tot[3],"validated: every link read and counter-checked");
-o.append(E("div","mut",f(tot[2])+" requirements audited so far (first reading done). A link is not a proof of correctness until it is validated."));
+figure(tot[3],"validated: every link reviewed and counter-checked");
+const byScript=D.rows.reduce((a,r)=>a+r.script,0);
+o.append(E("div","mut",f(tot[2])+" requirements audited so far (first pass done). "+f(byScript)+" links were compared by a script instead of being read. A link is not a proof of correctness until it is validated."));
 const cnt={};D.rows.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
 o.append(E("div","mut",D.rows.length+" specifications: "+["Linked","In progress","Not started"].map(s=>(cnt[s]||0)+" "+s.toLowerCase()).join(", ")));
 const L={};D.rows.forEach(r=>{const l=L[r.layer]||(L[r.layer]={o:r.order,req:0,cov:0,val:0,n:0});l.req+=r.req;l.cov+=r.cov;l.val+=r.val;l.n++});

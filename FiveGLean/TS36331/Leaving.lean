@@ -46,7 +46,6 @@ def removeCondMeas (m : Meas) : Meas :=
 
 /-- After the clean up of clause 5.3.5.9.6 no identity uses a conditional
 trigger. -/
-@[req "REQ-36331-5.3.5.9.6-003" "REQ-36331-5.3.5.9.6-004" "REQ-36331-5.3.5.9.6-005"]
 theorem no_cond_identity (m : Meas) :
     ∀ i ∈ (removeCondMeas m).ids, i.report ∉ m.condReports := by
   intro i hi h
@@ -61,33 +60,16 @@ structure Context where
   continueRohc : Bool := false
   deriving Repr, DecidableEq
 
-/-- On suspension the received resume identity, `nextHopChainingCount` and
-`drb-ContinueROHC` are stored; an absent `drb-ContinueROHC` discards the old
-one. -/
+/-- On suspension the received resume identity (not for a BL UE or UE in CE
+connected to 5GC, which stores the I-RNTIs), `nextHopChainingCount` and
+`drb-ContinueROHC` are stored. Without `nextHopChainingCount` the stored one
+is kept only if it corresponds to the stored KRRCint (`nccMatchesKey`); an
+absent `drb-ContinueROHC` discards the old one. -/
 @[req "REQ-36331-5.3.12-020" "REQ-36331-5.3.12-021" "REQ-36331-5.3.12-022"]
-def store (old : Context) (resumeIdentity : Nat) (ncc : Option Nat) (rohc : Bool) : Context :=
-  { resumeIdentity := some resumeIdentity,
-    ncc := ncc.orElse fun _ => old.ncc,
+def store (old : Context) (bl5gc nccMatchesKey : Bool) (resumeIdentity : Nat)
+    (ncc : Option Nat) (rohc : Bool) : Context :=
+  { resumeIdentity := if bl5gc then none else some resumeIdentity,
+    ncc := ncc.orElse fun _ => if nccMatchesKey then old.ncc else none,
     continueRohc := rohc }
-
-/-- What the UE holds in RRC_INACTIVE. -/
-structure Inactive where
-  asContext : Option Nat := none
-  keys : Option Nat := none
-  inactiveConfig : Option Nat := none
-  serviceType : Option Nat := none
-  appLayerConfig : Bool := false
-  deriving Repr, DecidableEq
-
-/-- Release: discard the inactive context and keys, release
-`rrc-InactiveConfig`, the service type and the application layer measurement
-configuration. -/
-@[req "REQ-36331-5.3.12-027" "REQ-36331-5.3.12-028" "REQ-36331-5.3.12-029"
-  "REQ-36331-5.3.12-036"]
-def discard (_s : Inactive) : Inactive := {}
-
-/-- Nothing sensitive stays after a release. -/
-theorem discard_clears (s : Inactive) :
-    (discard s).keys = none ∧ (discard s).asContext = none := ⟨rfl, rfl⟩
 
 end FiveGLean.TS36331.Leaving

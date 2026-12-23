@@ -105,7 +105,9 @@ AUSF. -/
 @[req "REQ-29509-5.3.2.2.1-006" "REQ-29509-5.3.2.2.1-007"]
 def sorHeaderOf (env : SorEnv) (i : SorInfo) : Octets := i.sorHeader.getD (env.buildHeader i)
 
-/-- The optional P2 input of Annex A.17. -/
+/-- The optional P2 input of Annex A.17: the same parameters as the input of the
+`Nausf_SoRProtection` request. -/
+@[req "REQ-33501-A.17-003"]
 def sorExtra (env : SorEnv) (i : SorInfo) : Octets :=
   match i.sorTransparentInfo, i.steeringContainer with
   | some t, _ => t

@@ -206,6 +206,95 @@ jobs:
           name: asn1-ir
           path: build/asn1/
 
+  # Replays the captures of tools/interop/traces against the codecs, security functions and
+  # procedure machines (docs/E2E_PLAN.md). It needs the generated TS 38.413 schema.
+  interop:
+    name: Interoperability replay
+    needs: asn1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: asn1-ir
+          path: build/asn1
+      - name: Generate the Lean schemas
+        run: python3 -I tools/asn1_to_lean.py
+      - name: Restore the Lean build of main
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: lean-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: lean-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Build the replay (any warning fails)
+        run: |
+          lake build --wfail interop || {
+            echo "::error title=Lean build failed::Warnings fail this build. See docs/LEAN_STYLE.md for the rule behind each warning."
+            exit 1
+          }
+      - name: Replay the captures
+        run: lake exe interop
+
+  # Verdicts recorded by a comparison script (docs/VALIDATION.md) are only worth
+  # something if the script still confirms them.
+  verdicts:
+    name: Script verdicts
+    needs: [lean, specs]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: List the comparison scripts of the registry
+        id: scripts
+        run: echo "count=$(python3 -I tools/validation.py check-scripts --list | grep -c . || true)" >> "$GITHUB_OUTPUT"
+      - name: Cache spec archives
+        if: steps.scripts.outputs.count != '0'
+        uses: actions/cache@v4
+        with:
+          path: .cache/specs/zip
+          key: spec-zips-${{ hashFiles('specs/specs.lock') }}
+          restore-keys: spec-zips-
+      - name: Restore converted specs
+        if: steps.scripts.outputs.count != '0'
+        id: raw
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            raw
+            asn1
+          key: spec-raw-${{ hashFiles('tools/convert_specs.py', 'tools/common.py') }}-${{ hashFiles('specs/specs.lock') }}
+          restore-keys: |
+            spec-raw-${{ hashFiles('tools/convert_specs.py', 'tools/common.py') }}-
+      - name: Install pandoc and LibreOffice (equation conversion)
+        if: steps.scripts.outputs.count != '0' && steps.raw.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui libreoffice-math-nogui && python3 -m pip install -r tools/requirements-convert.txt
+      - name: Fetch and convert the specs (no-op on a cache hit)
+        if: steps.scripts.outputs.count != '0'
+        run: |
+          python3 -I tools/fetch_specs.py
+          python3 -I tools/convert_specs.py
+      - uses: actions/download-artifact@v4
+        if: steps.scripts.outputs.count != '0'
+        with:
+          path: build
+          merge-multiple: true
+      - name: Run the comparison scripts again
+        if: steps.scripts.outputs.count != '0'
+        run: python3 -I tools/validation.py check-scripts
+
   coverage:
     name: Coverage
     needs: [lean, specs]
