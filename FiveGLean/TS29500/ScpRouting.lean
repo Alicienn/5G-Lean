@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS23003.Fqdn
 import FiveGLean.TS29500.IndirectAuth
 import FiveGLean.TS29500.IndirectErrors
+import FiveGLean.TS29500.Security
 
 /-!
 # TS 29.500: what each hop puts on the wire (clauses 6.1.4 and 6.10)
@@ -37,13 +38,15 @@ def intraPlmnAuthority (a : ServiceAddress) (preferIp : Bool) (port : Option Nat
   (if preferIp then byIp.orElse (fun _ => byName) else byName.orElse (fun _ => byIp)).map
     (⟨·, port⟩)
 
-/-- The uri-host of that authority is the FQDN or the IP address of the target service, and
-there is an authority as soon as the service has one of the two. -/
+/-- The uri-host of that authority is the FQDN or the IP address of the target service, the
+port follows it when there is one, and there is an authority as soon as the service has one of
+the two names. -/
 @[req "REQ-29500-6.1.4.2-001" "REQ-29500-6.1.4.2-002" "REQ-29500-6.1.4.2-003"
   "REQ-29500-6.1.4.2-004"]
 theorem intraPlmnAuthority_host (a : ServiceAddress) (preferIp : Bool) (port : Option Nat) :
     (∀ x, intraPlmnAuthority a preferIp port = some x →
-      (∃ n, a.fqdn = some n ∧ x.host = .fqdn n none) ∨ (∃ i, a.ip = some i ∧ x.host = .ip i)) ∧
+      ((∃ n, a.fqdn = some n ∧ x.host = .fqdn n none) ∨
+        (∃ i, a.ip = some i ∧ x.host = .ip i)) ∧ x.port = port) ∧
     ((intraPlmnAuthority a preferIp port).isSome ↔ a.fqdn.isSome ∨ a.ip.isSome) := by
   cases hf : a.fqdn <;> cases hi : a.ip <;> cases preferIp <;>
     simp [intraPlmnAuthority, hf, hi]
@@ -150,21 +153,27 @@ def configureScp (r : RawScpSetting) : Option ScpConfig :=
   | _, _ => none
 
 /-- A setting is usable exactly when it has a scheme `http` or `https` and an authority; the
-prefix and the port of the authority are optional. -/
+prefix and the port of the authority are optional, and a configured port is the one used. -/
 @[req "REQ-29500-6.10.1-003" "REQ-29500-6.10.1-004" "REQ-29500-6.10.1-007"]
 theorem configureScp_isSome (r : RawScpSetting) :
-    (configureScp r).isSome ↔
-      (r.scheme = some "http" ∨ r.scheme = some "https") ∧ r.host.isSome := by
+    ((configureScp r).isSome ↔
+      (r.scheme = some "http" ∨ r.scheme = some "https") ∧ r.host.isSome) ∧
+    (∀ c, configureScp r = some c → c.port = r.port) := by
   have hp : ∀ t : String, (SbiScheme.parse t).isSome ↔ t = "http" ∨ t = "https" := by
     intro t
     unfold SbiScheme.parse
     split <;> simp_all
-  unfold configureScp
-  cases hs : r.scheme with
-  | none => simp
-  | some t =>
-    have := hp t
-    cases ht : SbiScheme.parse t <;> cases hh : r.host <;> simp_all
+  refine ⟨?_, fun c hc => ?_⟩
+  · unfold configureScp
+    cases hs : r.scheme with
+    | none => simp
+    | some t =>
+      have := hp t
+      cases ht : SbiScheme.parse t <;> cases hh : r.host <;> simp_all
+  · unfold configureScp at hc
+    split at hc
+    · cases hc; rfl
+    · cases hc
 
 /-- Without a configured prefix the SCP's prefix is empty. -/
 @[req "REQ-29500-6.10.1-008"]
@@ -317,37 +326,100 @@ theorem interceptedFor_path (m a pre res : String) (q : Option String) :
 private def disc (name value : String) : String × String :=
   ("3gpp-Sbi-Discovery-" ++ name, value)
 
-/-- The headers that convey the discovery factors. -/
-def discoveryHeaders (f : DiscoveryFactors) : HeaderList :=
-  (f.targetNfType.map (disc "target-nf-type")).toList ++
-  (if f.serviceNames.isEmpty then []
-   else [disc "service-names" (",".intercalate f.serviceNames)]) ++
-  (f.targetNfSet.map (disc "target-nf-set-id")).toList ++
-  (f.notificationType.map (disc "notification-type")).toList
+/-- How the values of the structured factors are written. TS 29.510 defines the text; only the
+header that carries each factor is fixed here. -/
+structure FactorEncoding where
+  apiMajor : Nat → String
+  features : List Nat → String
+  plmns : List PlmnId → String
 
-/-- Every factor travels in a `3gpp-Sbi-Discovery-` header. -/
+private def nonEmpty {α : Type} (l : List α) (enc : List α → String) : Option String :=
+  if l.isEmpty then none else some (enc l)
+
+private def discoveryParams (enc : FactorEncoding) (f : DiscoveryFactors) :
+    List (String × Option String) :=
+  [("target-nf-type", f.targetNfType),
+   ("service-names", nonEmpty f.serviceNames (",".intercalate ·)),
+   ("preferred-api-versions", f.preferredApiMajor.map enc.apiMajor),
+   ("target-nf-set-id", f.targetNfSet),
+   ("required-features", nonEmpty f.requiredFeatures enc.features),
+   ("notification-type", f.notificationType),
+   ("n1-msg-class", f.n1MsgClass),
+   ("n2-info-class", f.n2InfoClass),
+   ("requester-plmn-list", nonEmpty f.requesterPlmns enc.plmns),
+   ("target-plmn-list", nonEmpty f.targetPlmns enc.plmns)]
+
+/-- The headers that convey the discovery factors: one per factor that has a value, and one per
+factor known only by its parameter name. -/
+def discoveryHeaders (enc : FactorEncoding) (f : DiscoveryFactors) : HeaderList :=
+  (discoveryParams enc f).filterMap (fun p => p.2.map (disc p.1)) ++
+  f.others.map (fun o => disc o.1 o.2)
+
+private theorem mem_discoveryHeaders {enc : FactorEncoding} {f : DiscoveryFactors}
+    {name value : String} (h : (name, some value) ∈ discoveryParams enc f) :
+    ("3gpp-Sbi-Discovery-" ++ name, value) ∈ discoveryHeaders enc f :=
+  List.mem_append_left _ (List.mem_filterMap.mpr ⟨_, h, rfl⟩)
+
+/-- Every factor travels in its `3gpp-Sbi-Discovery-` header, and no other header is made. -/
 @[req "REQ-29500-6.10.3.2-002"]
-theorem discoveryHeaders_convey (f : DiscoveryFactors) :
-    (∀ h ∈ discoveryHeaders f, ∃ n, h.1 = "3gpp-Sbi-Discovery-" ++ n) ∧
+theorem discoveryHeaders_convey (enc : FactorEncoding) (f : DiscoveryFactors) :
+    (∀ h ∈ discoveryHeaders enc f, ∃ n, h.1 = "3gpp-Sbi-Discovery-" ++ n) ∧
     (∀ t, f.targetNfType = some t →
-      ("3gpp-Sbi-Discovery-target-nf-type", t) ∈ discoveryHeaders f) ∧
+      ("3gpp-Sbi-Discovery-target-nf-type", t) ∈ discoveryHeaders enc f) ∧
     (f.serviceNames ≠ [] →
       ("3gpp-Sbi-Discovery-service-names", ",".intercalate f.serviceNames) ∈
-        discoveryHeaders f) := by
-  refine ⟨fun h hm => ?_, fun t ht => ?_, fun hs => ?_⟩
-  · simp only [discoveryHeaders, List.mem_append, Option.mem_toList,
-      Option.map_eq_some_iff] at hm
-    rcases hm with ((⟨_, _, rfl⟩ | hm) | ⟨_, _, rfl⟩) | ⟨_, _, rfl⟩
-    · exact ⟨_, rfl⟩
-    · split at hm
-      · simp at hm
-      · simp only [List.mem_singleton] at hm
-        exact ⟨_, congrArg Prod.fst hm⟩
-    · exact ⟨_, rfl⟩
-    · exact ⟨_, rfl⟩
-  · simp [discoveryHeaders, ht, disc]
-  · have : f.serviceNames.isEmpty = false := by simpa [List.isEmpty_iff] using hs
-    simp [discoveryHeaders, this, disc]
+        discoveryHeaders enc f) ∧
+    (∀ v, f.preferredApiMajor = some v →
+      ("3gpp-Sbi-Discovery-preferred-api-versions", enc.apiMajor v) ∈
+        discoveryHeaders enc f) ∧
+    (∀ s, f.targetNfSet = some s →
+      ("3gpp-Sbi-Discovery-target-nf-set-id", s) ∈ discoveryHeaders enc f) ∧
+    (f.requiredFeatures ≠ [] →
+      ("3gpp-Sbi-Discovery-required-features", enc.features f.requiredFeatures) ∈
+        discoveryHeaders enc f) ∧
+    (∀ t, f.notificationType = some t →
+      ("3gpp-Sbi-Discovery-notification-type", t) ∈ discoveryHeaders enc f) ∧
+    (∀ c, f.n1MsgClass = some c →
+      ("3gpp-Sbi-Discovery-n1-msg-class", c) ∈ discoveryHeaders enc f) ∧
+    (∀ c, f.n2InfoClass = some c →
+      ("3gpp-Sbi-Discovery-n2-info-class", c) ∈ discoveryHeaders enc f) ∧
+    (f.requesterPlmns ≠ [] →
+      ("3gpp-Sbi-Discovery-requester-plmn-list", enc.plmns f.requesterPlmns) ∈
+        discoveryHeaders enc f) ∧
+    (f.targetPlmns ≠ [] →
+      ("3gpp-Sbi-Discovery-target-plmn-list", enc.plmns f.targetPlmns) ∈
+        discoveryHeaders enc f) ∧
+    (∀ o ∈ f.others, ("3gpp-Sbi-Discovery-" ++ o.1, o.2) ∈ discoveryHeaders enc f) := by
+  refine ⟨fun h hm => ?_, fun t ht => ?_, fun hs => ?_, fun v hv => ?_, fun s hs => ?_,
+    fun hr => ?_, fun t ht => ?_, fun c hc => ?_, fun c hc => ?_, fun hp => ?_,
+    fun hp => ?_, fun o ho => ?_⟩
+  · rcases List.mem_append.mp hm with hm | hm
+    · obtain ⟨p, _, hp⟩ := List.mem_filterMap.mp hm
+      obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp hp
+      exact ⟨p.1, rfl⟩
+    · obtain ⟨o, _, rfl⟩ := List.mem_map.mp hm
+      exact ⟨o.1, rfl⟩
+  · exact mem_discoveryHeaders (name := "target-nf-type")
+      (by simp [discoveryParams, ht])
+  · exact mem_discoveryHeaders (name := "service-names")
+      (by simp [discoveryParams, nonEmpty, hs])
+  · exact mem_discoveryHeaders (name := "preferred-api-versions")
+      (by simp [discoveryParams, hv])
+  · exact mem_discoveryHeaders (name := "target-nf-set-id")
+      (by simp [discoveryParams, hs])
+  · exact mem_discoveryHeaders (name := "required-features")
+      (by simp [discoveryParams, nonEmpty, hr])
+  · exact mem_discoveryHeaders (name := "notification-type")
+      (by simp [discoveryParams, ht])
+  · exact mem_discoveryHeaders (name := "n1-msg-class")
+      (by simp [discoveryParams, hc])
+  · exact mem_discoveryHeaders (name := "n2-info-class")
+      (by simp [discoveryParams, hc])
+  · exact mem_discoveryHeaders (name := "requester-plmn-list")
+      (by simp [discoveryParams, nonEmpty, hp])
+  · exact mem_discoveryHeaders (name := "target-plmn-list")
+      (by simp [discoveryParams, nonEmpty, hp])
+  · exact List.mem_append_right _ (List.mem_map.mpr ⟨o, ho, rfl⟩)
 
 /-- The NRF to use, named in `3gpp-Sbi-Nrf-Uri` with its API URIs. -/
 def nrfIndication (uris : List NrfUriParam) : HeaderList :=
@@ -364,19 +436,25 @@ theorem nrfIndication_optional (uris : List NrfUriParam) :
 
 /-- A consumer that leaves the instance to the SCP names the set and gives type, service and
 S-NSSAI. -/
-def setOnlyHeaders (nfType service snssai setId : String) : HeaderList :=
-  discoveryHeaders { targetNfType := some nfType, serviceNames := [service],
-                     targetNfSet := some setId } ++ [disc "snssais" snssai]
+def setOnlyHeaders (enc : FactorEncoding) (nfType service snssai setId : String) : HeaderList :=
+  discoveryHeaders enc { targetNfType := some nfType, serviceNames := [service],
+                         targetNfSet := some setId } ++ [disc "snssais" snssai]
 
 @[req "REQ-29500-6.10.5.1-005" "REQ-29500-6.10.5.1-006"]
-theorem setOnlyHeaders_content (nfType service snssai setId : String) :
+theorem setOnlyHeaders_content (enc : FactorEncoding) (nfType service snssai setId : String) :
     ("3gpp-Sbi-Discovery-target-nf-type", nfType) ∈
-      setOnlyHeaders nfType service snssai setId ∧
+      setOnlyHeaders enc nfType service snssai setId ∧
     ("3gpp-Sbi-Discovery-service-names", service) ∈
-      setOnlyHeaders nfType service snssai setId ∧
-    ("3gpp-Sbi-Discovery-snssais", snssai) ∈ setOnlyHeaders nfType service snssai setId := by
+      setOnlyHeaders enc nfType service snssai setId ∧
+    ("3gpp-Sbi-Discovery-snssais", snssai) ∈
+      setOnlyHeaders enc nfType service snssai setId := by
+  have h := discoveryHeaders_convey enc { targetNfType := some nfType, serviceNames := [service],
+                                          targetNfSet := some setId }
   have hs : ",".intercalate [service] = service := by simp
-  simp [setOnlyHeaders, discoveryHeaders, disc, hs]
+  refine ⟨List.mem_append_left _ (h.2.1 _ rfl), List.mem_append_left _ ?_,
+    List.mem_append_right _ (by simp [disc])⟩
+  have := h.2.2.1 (by simp)
+  rwa [hs] at this
 
 /-- The feature header of a request that creates a resource. -/
 def requiredFeatureHeaders (method : String) (required : Option String) : HeaderList :=
@@ -669,14 +747,18 @@ def tokenForRequest (cache : List CachedToken) (accessScope producerRequires : L
     Option CachedToken :=
   cache.find? (reuseToken · accessScope producerRequires)
 
-/-- A consumer holding a token that is valid for the new request sends one. -/
+/-- A consumer holding a token that is valid for the new request puts one in the
+`Authorization` header of the request. -/
 @[req "REQ-29500-6.10.11.2.1-002"]
 theorem tokenForRequest_reuses (cache : List CachedToken) (a r : List String)
     (t : CachedToken) (hm : t ∈ cache) (h : reuseToken t a r = true) :
-    ∃ u, tokenForRequest cache a r = some u ∧ reuseToken u a r = true := by
+    ∃ u, tokenForRequest cache a r = some u ∧ reuseToken u a r = true ∧
+      ∀ encode : CachedToken → String,
+        authorizationHeader true ((tokenForRequest cache a r).map encode) =
+          some ("Authorization", "Bearer " ++ encode u) := by
   have hs : (tokenForRequest cache a r).isSome := List.find?_isSome.mpr ⟨t, hm, h⟩
   obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hs
-  refine ⟨u, hu, ?_⟩
+  refine ⟨u, hu, ?_, fun encode => by rw [hu]; rfl⟩
   unfold tokenForRequest at hu
   exact List.find?_some (p := fun k => reuseToken k a r) hu
 

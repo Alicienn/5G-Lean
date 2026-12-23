@@ -15,5 +15,8 @@ self	23502-bb3699bc-1659c4.c	REQ-23502-4.2.3.2-008	FiveGLean.TS23502.amfDecide
 self	23502-bb3699bc-1659c4.c	REQ-23502-4.2.3.2-012	FiveGLean.TS23502.activateSet
 self	23502-bb3699bc-1659c4.c	REQ-23502-4.2.3.2-033	FiveGLean.TS23502.amfDecide
 self	23502-bb3699bc-1659c4.c	REQ-23502-4.2.3.2-034	FiveGLean.TS23502.amfDecide
+self	23502-bb3699bc-1659c4.c	REQ-23502-4.3.2.2.1-100	FiveGLean.TS23502.pduEstSmfDeriveEcsInfo
+self	23502-bb3699bc-1659c4.c	REQ-23502-4.3.5.4-002	FiveGLean.TS23502.sscAddPsaInstallFilters
+self	23502-bb3699bc-1659c4.c	REQ-23502-4.3.5.7-004	FiveGLean.TS23502.sscSimInstallTargetFilters
 self	23502-bb3699bc-815685	REQ-23502-4.2.2.2.2-093	FiveGLean.TS23502.amfRejectReason
 self	23502-bb3699bc-815685	REQ-23502-4.2.2.2.2-113	FiveGLean.TS23502.amfSelectLadnInfo

@@ -34,9 +34,13 @@ def closest : List AltEntry → Option AltEntry
     | some b => if a.distance ≤ b.distance then some a else some b
 
 /-- With `simulMultiTriggerSingleMeasReport`, only the closest entry of the
-group is kept (H1 and H2, and the combined A3, A4 and A5 events). -/
-@[req "REQ-38331-5.5.5.1-002" "REQ-38331-5.5.5.1-003" "REQ-38331-5.5.5.1-004"]
-def keepClosest (group : List AltEntry) : List AltEntry := (closest group).toList
+group is kept (H1 and H2, and the combined A3, A4 and A5 events): the result
+gives the entry and the `measId`s whose periodical timer stops. -/
+@[req "REQ-38331-5.5.5.1-003" "REQ-38331-5.5.5.1-004"]
+def keepClosest (group : List AltEntry) : List AltEntry × List Nat :=
+  match closest group with
+  | some a => ([a], (group.filter (·.measId != a.measId)).map (·.measId))
+  | none => ([], [])
 
 theorem closest_minimal (l : List AltEntry) (a : AltEntry) (h : closest l = some a) :
     a ∈ l ∧ ∀ b ∈ l, a.distance ≤ b.distance := by
@@ -73,9 +77,9 @@ theorem closest_minimal (l : List AltEntry) (a : AltEntry) (h : closest l = some
         · exact hmin b hb
 
 /-- At most one entry of a group is reported. -/
-theorem keepClosest_at_most_one (group : List AltEntry) : (keepClosest group).length ≤ 1 := by
+theorem keepClosest_at_most_one (group : List AltEntry) : (keepClosest group).1.length ≤ 1 := by
   unfold keepClosest
-  cases closest group <;> simp
+  split <;> simp
 
 /-! ## Serving cell results (5.5.5.1) -/
 
@@ -149,6 +153,24 @@ structure ServingConfig where
   scgEvent : Bool := false
   deriving Repr
 
+/-- The measured quantities of a non-serving cell. -/
+structure NeighbourMeas where
+  pci : Nat
+  rsrp : Option Int := none
+  rsrq : Option Int := none
+  sinr : Option Int := none
+  deriving Repr, DecidableEq
+
+private def strongestBy (q : NeighbourMeas → Option Int) (cells : List NeighbourMeas) :
+    Option Nat :=
+  ((cells.filterMap fun c => (q c).map fun v => (c.pci, v)).mergeSort
+    fun a b => b.2 ≤ a.2).head?.map (·.1)
+
+/-- The cell with the highest RSRP when there are RSRP results, else the
+highest RSRQ, else the highest SINR. -/
+def strongest (cells : List NeighbourMeas) : Option Nat :=
+  (strongestBy (·.rsrp) cells).or ((strongestBy (·.rsrq) cells).or (strongestBy (·.sinr) cells))
+
 /-- A serving cell with `servingCellMO`: what is measured on it and on its
 frequency. -/
 structure ServingFreq where
@@ -159,8 +181,8 @@ structure ServingFreq where
   moHas : Rs → Bool := fun _ => true
   ssbFrequency : Nat := 0
   refFreqCsiRs : Nat := 0
-  /-- The best non-serving cell on the frequency, by reference signal. -/
-  bestNeighbour : Rs → Option Nat := fun _ => none
+  /-- The non-serving cells on the frequency, by reference signal. -/
+  neighbours : Rs → List NeighbourMeas := fun _ => []
   /-- The measurement object is the one of the triggering `measId`. -/
   triggering : Bool := false
 
@@ -178,7 +200,8 @@ structure ServingEntry where
 /-- The best non-serving cell of a frequency, when `reportAddNeighMeas` asks for
 it and the object has the resources of the `rsType`. -/
 def bestNeighbourOf (c : ServingConfig) (f : ServingFreq) : Option Nat :=
-  c.rsType.bind fun r => if c.addNeighMeas && f.moHas r then f.bestNeighbour r else none
+  c.rsType.bind fun r =>
+    if c.addNeighMeas && f.moHas r then strongest (f.neighbours r) else none
 
 /-- The entry of an MCG serving frequency: the best neighbour is not repeated
 for the frequency of the triggering object. -/
@@ -188,34 +211,28 @@ def mcgEntry (c : ServingConfig) (f : ServingFreq) : ServingEntry :=
   { servCellId := f.servCellId, serving := servingResult c.rsType f.available,
     bestNeighbour := n, servingBeams := c.beams, neighbourBeams := c.beams && n.isSome }
 
+/-- `ssbFrequency` with SSB based results and `refFreqCSI-RS` with CSI-RS
+based ones. -/
+@[req "REQ-38331-5.5.5.1-019" "REQ-38331-5.5.5.1-020"]
+def resultFrequencies (serving : Option Rs) (f : ServingFreq) : Option Nat × Option Nat :=
+  (if serving = some .ssb then some f.ssbFrequency else none,
+    if serving = some .csiRs then some f.refFreqCsiRs else none)
+
+/-- The best neighbour of an SCG frequency, with its beams when configured. -/
+@[req "REQ-38331-5.5.5.1-021" "REQ-38331-5.5.5.1-022"]
+def scgNeighbour (c : ServingConfig) (f : ServingFreq) : Option Nat × Bool :=
+  (bestNeighbourOf c f, c.beams && (bestNeighbourOf c f).isSome)
+
 /-- The NR SCG serving frequencies, reported by an NR-DC UE for an MCG
 configuration: the same choice of reference signal, with the frequencies of the
 results. -/
 @[req "REQ-38331-5.5.5.1-016" "REQ-38331-5.5.5.1-017" "REQ-38331-5.5.5.1-018"]
 def nrScgEntry (c : ServingConfig) (f : ServingFreq) : ServingEntry :=
   let r := servingResult c.rsType f.available
-  let n := bestNeighbourOf c f
   { servCellId := f.servCellId, serving := r,
-    ssbFrequency := if r = some .ssb then some f.ssbFrequency else none,
-    refFreqCsiRs := if r = some .csiRs then some f.refFreqCsiRs else none,
-    bestNeighbour := n, servingBeams := c.beams, neighbourBeams := c.beams && n.isSome }
-
-@[req "REQ-38331-5.5.5.1-019" "REQ-38331-5.5.5.1-020" "REQ-38331-5.5.5.1-021"
-  "REQ-38331-5.5.5.1-022"]
-theorem nrScgEntry_fields (c : ServingConfig) (f : ServingFreq) :
-    ((nrScgEntry c f).serving = some .ssb →
-      (nrScgEntry c f).ssbFrequency = some f.ssbFrequency) ∧
-    ((nrScgEntry c f).serving = some .csiRs →
-      (nrScgEntry c f).refFreqCsiRs = some f.refFreqCsiRs) ∧
-    (nrScgEntry c f).bestNeighbour = bestNeighbourOf c f ∧
-    ((nrScgEntry c f).neighbourBeams = true →
-      c.beams = true ∧ (nrScgEntry c f).bestNeighbour.isSome = true) := by
-  refine ⟨fun h => ?_, fun h => ?_, rfl, fun h => ?_⟩
-  · replace h : servingResult c.rsType f.available = some .ssb := h
-    simp [nrScgEntry, h]
-  · replace h : servingResult c.rsType f.available = some .csiRs := h
-    simp [nrScgEntry, h]
-  · exact Bool.and_eq_true_iff.mp h
+    ssbFrequency := (resultFrequencies r f).1, refFreqCsiRs := (resultFrequencies r f).2,
+    bestNeighbour := (scgNeighbour c f).1, servingBeams := c.beams,
+    neighbourBeams := (scgNeighbour c f).2 }
 
 /-- An E-UTRA SCG serving frequency of an NE-DC UE. -/
 structure EutraServingFreq where
@@ -341,7 +358,7 @@ inductive Quantity where
 
 /-- The sorting quantity of beams for an event triggered report: the trigger
 quantity, else the first available of RSRP, RSRQ and SINR. -/
-@[req "REQ-38331-5.5.5.2-001" "REQ-38331-5.5.5.2-002"]
+@[req "REQ-38331-5.5.5.2-002"]
 def beamSortingEvent (trigger : Option Quantity) (available : List Quantity) : Option Quantity :=
   match trigger.filter available.contains with
   | some q => some q
@@ -349,18 +366,15 @@ def beamSortingEvent (trigger : Option Quantity) (available : List Quantity) : O
 
 /-- For periodical reporting: the single configured quantity, else RSRP if
 configured, else RSRQ. -/
+@[req "REQ-38331-5.5.5.2-003" "REQ-38331-5.5.5.2-004" "REQ-38331-5.5.5.2-005"]
 def periodicalSorting (configured : List Quantity) : Quantity :=
   match configured with
   | [q] => q
   | _ => if configured.contains .rsrp then .rsrp else .rsrq
 
-@[req "REQ-38331-5.5.5.2-003" "REQ-38331-5.5.5.2-004" "REQ-38331-5.5.5.2-005"]
-def beamSortingPeriodical := periodicalSorting
-
 /-- The sorting quantity of cells: the event quantity, or as for beams among
 the report quantities. -/
-@[req "REQ-38331-5.5.5.3-001" "REQ-38331-5.5.5.3-002" "REQ-38331-5.5.5.3-003"
-  "REQ-38331-5.5.5.3-004"]
+@[req "REQ-38331-5.5.5.3-002" "REQ-38331-5.5.5.3-003" "REQ-38331-5.5.5.3-004"]
 def cellSorting (event : Option Quantity) (reportQuantity : List Quantity) : Quantity :=
   match event with
   | some q => q
@@ -410,6 +424,7 @@ inductive LocationRequest where
 
 /-- The gap situation. -/
 structure GapCtx where
+  securityActivated : Bool := true
   gapsSufficient : Bool := false
   /-- A preconfigured positioning gap is configured with `posMG-Request` and
   would be sufficient when activated. -/
@@ -435,7 +450,8 @@ inductive LocationAction where
   deriving Repr, DecidableEq
 
 /-- The contents of `LocationMeasurementIndication`. -/
-@[req "REQ-38331-5.5.6.3-002" "REQ-38331-5.5.6.3-003" "REQ-38331-5.5.6.3-004"]
+@[req "REQ-38331-5.5.6.3-002" "REQ-38331-5.5.6.3-003"
+  "REQ-38331-5.5.6.3-004" "REQ-38331-5.5.6.3-005"]
 def indicationFor : LocationRequest → Indication
   | .startEutraRstd => .eutraRstd
   | .startNrPrs => .nrPrsMeasurement
@@ -443,14 +459,14 @@ def indicationFor : LocationRequest → Indication
   | .startFineTiming => .eutraFineTimingDetection
   | .stopFineTiming => .release
 
-@[req "REQ-38331-5.5.6.3-005" "REQ-38331-5.5.6.3-006" "REQ-38331-5.5.6.3-007"]
+@[req "REQ-38331-5.5.6.3-006" "REQ-38331-5.5.6.3-007"]
 def submitIndication (r : LocationRequest) : LocationAction := .send (indicationFor r)
 
 /-- Starting measurements that need gaps: activate a preconfigured gap, or ask
 the network. -/
 @[req "REQ-38331-5.5.6.1-001" "REQ-38331-5.5.6.2-002" "REQ-38331-5.5.6.2-003"]
 def startLocation (c : GapCtx) (r : LocationRequest) : List LocationAction :=
-  if c.gapsSufficient then []
+  if !c.securityActivated || c.gapsSufficient then []
   else if c.preconfiguredSuffices then [.activateGapByMacCe]
   else [submitIndication r]
 
@@ -468,7 +484,7 @@ theorem no_request_with_gaps (c : GapCtx) (r : LocationRequest) (h : c.gapsSuffi
 
 /-! ## Examples -/
 
-#guard keepClosest [⟨1, 30⟩, ⟨2, 10⟩, ⟨3, 20⟩] = [⟨2, 10⟩]
+#guard keepClosest [⟨1, 30⟩, ⟨2, 10⟩, ⟨3, 20⟩] = ([⟨2, 10⟩], [1, 3])
 #guard channelOccupancy 10 [5, 11, 12] = 67
 #guard reportedBeams 2 (some 0) [(1, 9), (2, -1), (3, 1)] = [(1, 9), (3, 1)]
 #guard cellSorting none [.rsrq, .sinr] = .rsrq

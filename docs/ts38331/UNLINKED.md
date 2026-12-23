@@ -146,3 +146,10 @@ each other's declarations). They are now on the right ones.
 | 5.2.2.2.2-001 | says when repetitions may occur; no UE rule |
 | 5.3.5.5.4-001, 5.3.5.5.11-001, 5.3.5.5.12-001, 5.3.5.5.13-001, 5.3.5.13.3-001 | lead-ins |
 | 5.3.5.13.1-002, 5.5.1-031, 5.5.1-032 | what a configuration may contain; no UE rule |
+
+## Removed by the fourth batch
+
+| Sentences | Why |
+|-----------|-----|
+| 5.5.2.9-001, 5.5.3.2-001, 5.5.5.1-002, 5.5.5.2-001, 5.5.5.3-001, 5.5.7.1-002, 5.5.7.1-009, 5.5.7.1-024, 5.5.7.1-042, 5.5.7.1-045 | lead-ins |
+| 5.5.1-033, 5.5.3.1-002, 5.5.3.4-001 | what the network may configure; no UE rule |
