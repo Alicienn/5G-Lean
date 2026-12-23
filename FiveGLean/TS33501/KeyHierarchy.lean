@@ -123,11 +123,28 @@ def seafDeriveKamf (kseaf supi abba : Octets) : SeafKeys :=
 theorem kseaf_deleted (a b c : Octets) : (seafDeriveKamf a b c).kseaf = none := rfl
 
 /-- The AUSF keeps at most the latest K_AUSF of a successful authentication. -/
-@[req "REQ-33501-6.2.2.1-007" "REQ-33501-6.2.2.1-008" "REQ-33501-6.2.2.1-009"]
+@[req "REQ-33501-6.2.2.1-007" "REQ-33501-6.2.2.1-008"]
 def ausfStoreKausf (success : Bool) (new : Octets) (stored : Option Octets) : Option Octets :=
   if success then some new else stored
 
 theorem ausfStore_failure (n : Octets) (s : Option Octets) : ausfStoreKausf false n s = s := rfl
+
+/-- What tells the AUSF how a run ended: with 5G AKA the RES* and the XRES* it compares, with
+EAP-AKA' whether it sent an EAP-Success to the SEAF. -/
+inductive AusfRun where
+  | fiveGAka (resStar xresStar : Octets)
+  | eapAkaPrime (eapSuccessSent : Bool)
+  deriving DecidableEq, Repr
+
+def AusfRun.succeeded : AusfRun → Bool
+  | .fiveGAka resStar xresStar => resStar == xresStar
+  | .eapAkaPrime sent => sent
+
+/-- The AUSF replaces its K_AUSF with the new one when RES* equals XRES* with 5G AKA, or when
+it sends EAP-Success with EAP-AKA'. -/
+@[req "REQ-33501-6.2.2.1-009"]
+def ausfKausfAfterRun (run : AusfRun) (new : Octets) (stored : Option Octets) : Option Octets :=
+  ausfStoreKausf run.succeeded new stored
 
 /-- What the UE does with the keys of a successful primary authentication: with
 5G AKA it waits for the NAS Security Mode Command, with a key generating EAP
@@ -249,25 +266,36 @@ def gnbAsKeys (kgnbKey : Octets) (ciphering integrity : UInt8) : AsKeys :=
     upEnc := algKey kgnbKey .upEnc ciphering 128
     upInt := algKey kgnbKey .upInt integrity 128 }
 
-/-- K_UPenc and K_UPint are derived from K_gNB and each serves one kind of user plane
+/-- The ME derives the same keys from its own K_gNB (Annex A.8). -/
+def meAsKeys (kgnbKey : Octets) (ciphering integrity : UInt8) : AsKeys :=
+  { rrcEnc := algKey kgnbKey .rrcEnc ciphering 128
+    rrcInt := algKey kgnbKey .rrcInt integrity 128
+    upEnc := algKey kgnbKey .upEnc ciphering 128
+    upInt := algKey kgnbKey .upInt integrity 128 }
+
+/-- ME and gNB derive K_UPenc and K_UPint from K_gNB, and each serves one kind of user plane
 protection. -/
 @[req "REQ-33501-6.2.1-003" "REQ-33501-6.2.1-004"]
 theorem up_keys_from_kgnb (k : Octets) (c i : UInt8) :
     (gnbAsKeys k c i).upEnc = algKey k .upEnc c 128 ∧
       (gnbAsKeys k c i).upInt = algKey k .upInt i 128 ∧
+      (meAsKeys k c i).upEnc = algKey k .upEnc c 128 ∧
+      (meAsKeys k c i).upInt = algKey k .upInt i 128 ∧
       KeyName.parents .kupEnc = [.kgnb] ∧ KeyName.parents .kupInt = [.kgnb] ∧
       KeyName.kupEnc.purpose = some .upCiphering ∧ KeyName.kupInt.purpose = some .upIntegrity :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- K_RRCint and K_RRCenc are derived from K_gNB and each serves one kind of RRC
+/-- ME and gNB derive K_RRCint and K_RRCenc from K_gNB, and each serves one kind of RRC
 protection. -/
 @[req "REQ-33501-6.2.1-005" "REQ-33501-6.2.1-006"]
 theorem rrc_keys_from_kgnb (k : Octets) (c i : UInt8) :
     (gnbAsKeys k c i).rrcInt = algKey k .rrcInt i 128 ∧
       (gnbAsKeys k c i).rrcEnc = algKey k .rrcEnc c 128 ∧
+      (meAsKeys k c i).rrcInt = algKey k .rrcInt i 128 ∧
+      (meAsKeys k c i).rrcEnc = algKey k .rrcEnc c 128 ∧
       KeyName.parents .krrcInt = [.kgnb] ∧ KeyName.parents .krrcEnc = [.kgnb] ∧
       KeyName.krrcInt.purpose = some .rrcIntegrity ∧ KeyName.krrcEnc.purpose = some .rrcCiphering :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A network may run authentication and key setting whenever it wishes, as long
 as a NAS connection is active. -/

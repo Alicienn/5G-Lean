@@ -46,10 +46,15 @@ def sourceContextRequest (found : Option HeldContext) (integrityOk horizontal : 
       | none => .current h.supi none h.nonCurrent
     else .current h.supi h.current h.nonCurrent
 
+/-- A UE that the source AMF cannot identify, or whose request fails the integrity check,
+gets the answer that its 5G-GUTI cannot be retrieved. -/
 @[req "REQ-33501-6.9.3-008"]
-theorem unidentified_or_tampered (h : Option HeldContext) (hz : Bool) (u : UInt32) (k : Ksi)
-    (c : UeSecurityCapabilities) : sourceContextRequest h false hz u k c = .notRetrievable := by
-  cases h <;> rfl
+theorem unidentified_or_tampered (h : Option HeldContext) (integrityOk hz : Bool) (u : UInt32)
+    (k : Ksi) (c : UeSecurityCapabilities) (hf : h = none ∨ integrityOk = false) :
+    sourceContextRequest h integrityOk hz u k c = .notRetrievable := by
+  rcases hf with rfl | rfl
+  · rfl
+  · cases h <;> rfl
 
 /-- With a horizontal derivation nothing of the old context travels. -/
 @[req "REQ-33501-6.9.3-005" "REQ-33501-6.9.3-006" "REQ-33501-6.9.3-007" "REQ-33501-6.9.3-013"]

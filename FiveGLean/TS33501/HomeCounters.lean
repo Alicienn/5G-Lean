@@ -721,11 +721,27 @@ def ueAckAtRegistration (macOf ackOf : Nat → Octets → Octets) (u : UeCounter
   (ueOnSor macOf ackOf u m).2.map .registrationComplete
 
 /-- After the registration the acknowledgement goes in a UL NAS Transport. -/
-@[req "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009" "REQ-33501-6.15.2.1-018"
-  "REQ-33501-6.15.2.1-019"]
+@[req "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009"]
 def ueAckOverNasTransport (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
     (m : HomeMessage) : Option UeAckMessage :=
   (ueOnSor macOf ackOf u m).2.map .ulNasTransport
+
+/-- The UL NAS Transport with which the UE acknowledges UE Parameters Update Data, with its
+transparent container. -/
+structure UpuUlNasTransport where
+  container : UpuAcknowledgement
+  deriving DecidableEq, Repr
+
+/-- After the UE verified an update for which the UDM asked an acknowledgement, it sends a UL
+NAS Transport with the UPU-MAC-I_UE of Annex A.20, computed from K_AUSF and the two octets of
+Counter_UPU, in the transparent container. -/
+@[req "REQ-33501-6.15.2.1-018" "REQ-33501-6.15.2.1-019"]
+def ueUpuUplink (supportsHeaderProtection : Bool) (kausf : Octets)
+    (macOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
+    Option UpuUlNasTransport :=
+  (ueOnUpu macOf (fun counter _ => FiveGLean.Crypto.Kdf.upuMacIUe kausf
+      [UInt8.ofNat (counter / 256), UInt8.ofNat (counter % 256)]) u m).2.map
+    fun mac => ⟨ueUpuAcknowledgement supportsHeaderProtection mac⟩
 
 /-- The UPU procedure uses the same two delivery forms. -/
 @[req "REQ-33501-6.15.2.1-006" "REQ-33501-6.15.2.1-009"]
