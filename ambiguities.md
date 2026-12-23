@@ -1710,6 +1710,39 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-22.
 
+### AMB-3896: hop index of the tests in step 2A of clause 6.2.7
+
+- **TS / clause**: TS 38.212, clause 6.2.7, step 2A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: both tests of the loop use `m_count^CG-UCI(1)` in the loop over the hops `i`.
+- **Interpretation chosen**: `m_count^CG-UCI(i)`, as in the other steps.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3897: size of a PDCCH order in FR2-2
+
+- **TS / clause**: TS 38.212, clause 7.3.1.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: in a UE-specific search space of FR2-2 with `ChannelAccessMode2-r17`, the reserved
+  bits of a PDCCH order make it two bits shorter than DCI format 1_0 with C-RNTI.
+- **Interpretation chosen**: the two layouts are modelled as written; the difference is a theorem.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3898: order of the fields of a DCI format 2_2 block
+
+- **TS / clause**: TS 38.212, clause 7.3.1.3.3; TS 38.213, clause 11.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: TS 38.212 lists the closed loop indicator before the TPC command; TS 38.213 says the
+  closed loop index field is appended to the TPC command field.
+- **Interpretation chosen**: the TS 38.212 model encodes the TS 38.212 order; the TS 38.213 model
+  keeps the "appended" reading; `dci22_layout_conflict` states the difference.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
