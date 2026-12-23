@@ -1580,6 +1580,21 @@ import FiveGLean.TS23122.Sor
 import FiveGLean.TS23122.SorCmci
 import FiveGLean.TS23122.SorNetwork
 import FiveGLean.TS23122.Recovered
+import FiveGLean.TS31102.ServiceTable
+import FiveGLean.TS31102.Presence
+import FiveGLean.TS31102.Coding
+import FiveGLean.TS31102.Files
+import FiveGLean.TS31102.Services
+import FiveGLean.TS31102.Subscription
+import FiveGLean.TS31102.Network
+import FiveGLean.TS31102.Security
+import FiveGLean.TS31102.Phonebook
+import FiveGLean.TS31102.Commands
+import FiveGLean.TS31102.Parameters
+import FiveGLean.TS31102.Procedures
+import FiveGLean.TS31102.Applications
+import FiveGLean.TS31102.Annexes
+import FiveGLean.TS31102.Tests
 import FiveGLean.E2E.Timed
 
 /-!

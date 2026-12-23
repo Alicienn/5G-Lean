@@ -204,3 +204,10 @@ conversion leaves blank).
 | 29.273 | 5.1.2.1.1 | PDN type numbers 0, 1, 2 in `Sta.hasIpv4`, `Sta.hasIpv6` | none | PDN-Type values of TS 29.272 | unchecked |
 | 29.273 | 9.2.3.2.6 | `S6b.originationStamp` (offset 2208988800 s from 1900 to 1970) | none | arithmetic, not specification text | unchecked |
 | 29.273 | 11.2 | `Cmd.ecr` command code 324 | none | command code of TS 29.272 clause 7 | unchecked |
+| 31.102 | 4.2.2 | `FiveGLean.TS31102.imsiContent` | - | parity nibble and digit order of the IMSI identity are those of TS 24.008 | unchecked |
+| 31.102 | 4.4.2.3 | `FiveGLean.TS31102.alphaBytes` | - | UCS2 option '80' and the 'FFFF' filler come from the TS 31.101 annex; options '81' and '82' are not modelled | unchecked |
+| 31.102 | 4.2.58 | `FiveGLean.TS31102.berLength` | - | length coding of ISO/IEC 8825-1 (short form, '81', '82') | unchecked |
+| 31.102 | 4.4.6 | `FiveGLean.TS31102.encodeCsgId` | - | the CSG identity has 27 bits (TS 23.003) | unchecked |
+| 31.102 | 4.4.11.11 | `FiveGLean.TS31102.encodeRoutingIndicator` | - | BCD digit order of the routing indicator is that of TS 24.501 | unchecked |
+| 31.102 | 7.1.1.1 | `FiveGLean.TS31102.c3` | - | GSM cipher key conversion function c3 of TS 33.102 | unchecked |
+| 31.102 | B.1 | `FiveGLean.TS31102.pack8` | - | the first raster point is bit 8; the drawing that fixes the order is lost in conversion | unchecked |
