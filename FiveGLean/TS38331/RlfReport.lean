@@ -17,24 +17,6 @@ open FiveGLean.Spec
 
 /-! ## Cell identities -/
 
-structure CellId where
-  global : Option Nat := none
-  tac : Option Nat := none
-  pci : Nat
-  frequency : Nat
-  deriving Repr, DecidableEq
-
-inductive Identity where
-  | cgi (global : Nat) (tac : Option Nat)
-  | physical (pci frequency : Nat)
-  deriving Repr, DecidableEq
-
-/-- The global identity where known, else the physical one. -/
-def identify (c : CellId) : Identity :=
-  match c.global with
-  | some g => .cgi g c.tac
-  | none => .physical c.pci c.frequency
-
 /-! ## Measurements -/
 
 structure Neighbour where
