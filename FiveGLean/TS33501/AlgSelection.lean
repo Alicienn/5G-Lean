@@ -300,7 +300,7 @@ theorem resume_only_configured (c : NodeConfig) (r : RetrieveContextResponse) (a
   · simp at h
 
 /-- What the target sends to a UE that asks to resume. -/
-inductive ResumeReply where
+inductive RrcResumeAnswer where
   /-- RRCResume on SRB1, protected with these RRC keys. -/
   | rrcResume (kRrcInt kRrcEnc : List UInt8)
   /-- RRCSetup on SRB0: the UE proceeds as from RRC_IDLE. -/
@@ -308,7 +308,7 @@ inductive ResumeReply where
   deriving DecidableEq, Repr
 
 def resumeReply (c : NodeConfig) (r : RetrieveContextResponse) (kgnb : List UInt8) :
-    ResumeReply :=
+    RrcResumeAnswer :=
   match targetResume c r with
   | .resume a =>
     .rrcResume (FiveGLean.Crypto.Kdf.algKey kgnb .rrcInt (UInt8.ofNat a.integrity.val) 128)
