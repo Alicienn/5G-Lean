@@ -24,6 +24,7 @@ namespace FiveGLean.TS33501
 open FiveGLean.TS23003 FiveGLean.TS23003.Subscriber FiveGLean.Crypto
 
 /-- Protection scheme identifier 1 is ECIES profile A, 2 is profile B (Annex C.3.4). -/
+@[req "REQ-33501-C.3.4.1-001" "REQ-33501-C.3.4.2-001"]
 def schemeProfile (s : SchemeId) : Option Ecies.Profile :=
   match s.val with
   | 1 => some .A
@@ -73,6 +74,7 @@ theorem sidf_null (hnPriv out : Octets) : sidfDeconceal 0 hnPriv out = some out 
 /-- Under a non-null scheme the output is an ECIES scheme output: it starts with the
 ephemeral public key (which depends on the ephemeral private key only), its length is the
 key length, the input length and 8 octets, and the null scheme is not in use. -/
+@[req "REQ-33501-C.3.2-003"]
 theorem nonnull_output_structure (s : SchemeId) (hnPub ephPriv input out : Octets)
     (hs : s.val ≠ 0) (h : schemeOutput s hnPub ephPriv input = some out) :
     ∃ p, schemeProfile s = some p ∧ Ecies.ephPublic p ephPriv = some (out.take p.pubLen) ∧
@@ -319,7 +321,7 @@ theorem sidf_refuses_outsiders (h : HomeSidf) (f : SuciFields) : udmDeconceal h 
 
 /-- A SUCI under a non-null scheme is decrypted with the stored home network private key
 that matches its key identifier, when the Diffie-Hellman computations of the pair agree. -/
-@[req "REQ-33501-6.12.5-001"]
+@[req "REQ-33501-6.12.5-001" "REQ-33501-C.3.3-001"]
 theorem sidf_decrypts_with_private_key (h : HomeSidf) (f : SuciFields)
     (hnPub hnPriv eph input : Octets) (hk : h.privateKeys.lookup f.keyId = some hnPriv)
     (hs : f.scheme.val ≠ 0)

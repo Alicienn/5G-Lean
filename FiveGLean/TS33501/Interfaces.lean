@@ -92,7 +92,7 @@ theorem interconnect_uses_ipsec :
       Mechanism.ipsecEspIkev2.gives = .full :=
   ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-33501-12.3-001" "REQ-33501-5.9.2.3-002"]
+@[req "REQ-33501-12.3-001" "REQ-33501-5.9.2.3-002" "REQ-33501-L.4-001"]
 theorem nef_af_uses_tls : mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives = .full :=
   ⟨rfl, rfl⟩
 

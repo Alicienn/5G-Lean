@@ -439,7 +439,7 @@ theorem replay_rejected (alg : AlgId) (h : alg ≠ 0) (seen : List Nat) (m : Pdc
   simp [h]
 
 /-- Replay protection is on with integrity, except with NIA0. -/
-@[req "REQ-33501-6.5.1-002"]
+@[req "REQ-33501-6.5.1-002" "REQ-33501-D.1-005"]
 def rrcReplayProtection (alg : AlgId) : Bool := alg != 0
 
 /-- A bearer with integrity on discards a message with a bad MAC-I and, with a

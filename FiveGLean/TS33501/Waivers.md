@@ -173,6 +173,19 @@ The list is produced by comparing the links with the extracted requirements.
 | 5.9.4.1-001 to 5.9.4.2-002, 5.9.4.2-004 | Signalling traffic monitoring is not modelled. |
 | 5.10.1-001 to 5.13-003 | Information shown to applications, configurability of the USIM, 5G-RG and NSSAAF translation: not modelled. |
 
+## TS 33.501 annexes C to L: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| C.1-001 | Guidance on privacy schemes used by small groups. |
+| C.3.1-001, C.3.2-002, C.3.3-002 | Pointers to the SECG documents; the operations are those of `FiveGLean.Crypto.Ecies`, checked with the test data of clause C.4. |
+| C.3.1-004 | Encoding of TS 33.220 B.2.1.2 with Unicode normalization: not modelled. |
+| C.3.2-001 | Freshness of the ephemeral key pair cannot be expressed; the model takes the private key as input. |
+| C.3.4.0-008, C.3.4.1-016, C.3.4.2-016 | The model has no backwards compatibility mode. |
+| C.3.4.1-002, C.3.4.2-002, F.2-001, F.2-002 | Introductions to a list or a table. |
+| J.1.1-001, J.1.2-003, J.1.2-007, J.1.2-009 | No SRVCC from UTRAN procedure, and the derivations and context handling of the MSC server are not modelled. |
+| K.2-001 | Pointer to the secondary authentication of clause 11. |
+
 ## TS 33.501 clause 13: requirements without a Lean link
 
 | Requirement | Reason |

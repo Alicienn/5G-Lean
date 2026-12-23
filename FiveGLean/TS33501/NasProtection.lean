@@ -312,7 +312,7 @@ theorem unciphered_refused_once_established (A : Algorithms) (classify : Bytes �
 /-- With a non-null integrity algorithm the receiver records each accepted NAS COUNT; with
 the null algorithm it records nothing: replay protection comes with integrity protection,
 except with NIA0. -/
-@[req "REQ-33501-6.4.3.2-002"]
+@[req "REQ-33501-6.4.3.2-002" "REQ-33501-D.1-005"]
 theorem replay_protection_with_integrity (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
     (d : Direction) (g : Bool) (ch : Estimate) (s : Sealed) (m : Bytes) (c : NasCount)
     (algs : Algs) (ha : ctx.algs = some algs)
@@ -337,6 +337,14 @@ theorem replay_protection_with_integrity (A : Algorithms) (ctx ctx' : SecCtx) (b
         split at hv
         · cases hv
         · simp [hz, (Rx.accept_fresh hv).2]
+
+/-- With NIA0 the receiver does not check the received NAS-MAC. -/
+@[req "REQ-33501-D.1-006"]
+theorem nia0_mac_not_checked (A : Algorithms) (ctx : SecCtx) (b : Fin 32) (d : Direction)
+    (g : Bool) (ch : Estimate) (s : Sealed) (mac : BitVec 32) (algs : Algs)
+    (ha : ctx.algs = some algs) (h : algs.integrity = 0) :
+    check A ctx b d g ch { s with mac := mac } = check A ctx b d g ch s := by
+  simp [check, ha, check.verifyRx, h]
 
 /-- The receiver accepts each NAS COUNT value only once with the same security context. -/
 @[req "REQ-33501-6.4.3.2-003" "REQ-33501-5.5.2-001"]
