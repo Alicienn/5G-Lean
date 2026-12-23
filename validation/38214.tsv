@@ -1745,3 +1745,19 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-020	FiveGLean.TS38214.Csi.par
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-021	FiveGLean.TS38214.Csi.dopplerR19Valid	8c9a399febeb81b4	94a8c1a8f6e6e287	2cf6f55063f35dab	validR R && eRankAllowed r v && dopplerN4Valid n4
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-022	FiveGLean.TS38214.Csi.dopplerR19Valid	997bdfa4f0ac574e	94a8c1a8f6e6e287	2cf6f55063f35dab	validR R && eRankAllowed r v && dopplerN4Valid n4
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-023	FiveGLean.TS38214.Csi.dopplerR19Valid	c251364671a1a9f5	94a8c1a8f6e6e287	2cf6f55063f35dab	validR R && eRankAllowed r v && dopplerN4Valid n4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-002	FiveGLean.TS38214.nzpSetSizeOk	7893a6f8cb2627ce	c9dfc63db3d71090	cd319ed56bc0350f	def nzpSetSizeOk (k : Nat) : Bool := 1 ≤ k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-006	FiveGLean.TS38214.nzpSetPeriodicityOk	c23ad47802df0de8	4a9c5c0ba3bba3c2	9150c9f897782dc7	rest.all fun x => x.periodicity == r.periodicity
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-008	FiveGLean.TS38214.csiRsPortsAllowed	7440e166eec155d4	ce2fd5c3628f4ebc	c2fec104a65eba47	[1, 2, 4, 8, 12, 16, 24, 32].contains n
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-009	FiveGLean.TS38214.csiRsComboAllowed	6c62b2e19248a052	0fccc4ef655bc37c	8624bdf72522432f	| 24 => c != .noCdm && (d == .one || half)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-011	FiveGLean.TS38214.csiRsComboAllowed	cfe09499ceba252c	0fccc4ef655bc37c	8624bdf72522432f	| 24 => c != .noCdm && (d == .one || half)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-010	FiveGLean.TS38214.csiRsPrbPresent	32d537596a75e70a	99516b6aa9ba3e0a	13388370e37ab3d7	| .halfEven => crb % 2 == 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-012	FiveGLean.TS38214.powerControlOffsetOk	11379a946fff5711	14f38ccc3f3f8458	312d1d370838d933	-8 ≤ db && db ≤ 15
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-015	FiveGLean.TS38214.csiRsScramblingIdOk	d551167b4fe3349c	e53cb23aedff49a4	d7184c01559bf847	id < 1024
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-021	FiveGLean.TS38214.CsiRsNzp.trsInfoAllowed	9f53f54c59a0d75c	edac2b48b93eb54c	f34b1551f80f3087	linked.all (· != .other)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-023	FiveGLean.TS38214.nzpSetFreqCdmOk	0c9acb4459851ac0	84cf5cdbeda66cd5	5edcf41de3a84913	x.startingRB == r.startingRB && x.nrofRBs == r.nrofRBs && x.cdm == r.cdm
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-024	FiveGLean.TS38214.CsiRsNzp.aggregatedParameters	c53511dbaea465d6	c3aca7c492ee2ca8	34e103212ebd5c8f	resources.all fun a => resources.all (a == ·)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-032	FiveGLean.TS38214.CsiRsNzp.resourceBlocks	8d778895eafd83a5	f3593439e2f5910a	f58479bdefee09c7	(List.range nrofRbs).map (startingRb + ·)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.3.1-033	FiveGLean.TS38214.csiRsFreqOccupationOk	f2252d182b91eeca	385fefee7096c113	9b90c9f23f2b1123	startingRB % 4 == 0 && nrofRBs % 4 == 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.4-002	FiveGLean.TS38214.csiImSetSizeOk	31a00b202f079afa	2225304d45717f19	1a62f805e62e972f	def csiImSetSizeOk (k : Nat) : Bool := 1 ≤ k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.4-010	FiveGLean.TS38214.csiImRes	47f5c84ed71a4948	401acbd9c8a35a36	895573986a057d0f	[(k0, l0), (k0 + 1, l0), (k0, l0 + 1), (k0 + 1, l0 + 1)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.4-011	FiveGLean.TS38214.csiImRes	3bd3783ab227a167	401acbd9c8a35a36	895573986a057d0f	[(k0, l0), (k0 + 1, l0), (k0 + 2, l0), (k0 + 3, l0)]
