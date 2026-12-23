@@ -132,7 +132,6 @@ def ninfoQuant (x d : Nat) : Nat :=
 
 /-- Number of code blocks `C` used in step 4: `⌈(N' + 24)/3816⌉` if `R ≤ 1/4`,
 `⌈(N' + 24)/8424⌉` if `R > 1/4` and `N' > 8424`, and `1` otherwise. -/
-@[req "REQ-38214-5.1.3.2-069"]
 def tbsBlocks (r2048 np : Nat) : Nat :=
   if r2048 ≤ 512 then cdiv (np + 24) 3816
   else if np > 8424 then cdiv (np + 24) 8424
@@ -151,6 +150,17 @@ theorem tbsBlocks_pos (r np : Nat) : 0 < tbsBlocks r np := by
 def tbsLarge (r2048 np : Nat) : Nat :=
   let c := tbsBlocks r2048 np
   8 * c * cdiv (np + 24) (8 * c) - 24
+
+/-- With `R > 1/4` and `N' > 8424`: `TBS = 8 C ⌈(N' + 24)/(8 C)⌉ − 24` with
+`C = ⌈(N' + 24)/8424⌉`. -/
+@[req "REQ-38214-5.1.3.2-069"]
+theorem tbsLarge_8424 {r2048 np : Nat} (hr : 512 < r2048) (hn : 8424 < np) :
+    tbsLarge r2048 np =
+      8 * cdiv (np + 24) 8424 * cdiv (np + 24) (8 * cdiv (np + 24) 8424) - 24 := by
+  have h : tbsBlocks r2048 np = cdiv (np + 24) 8424 := by
+    unfold tbsBlocks
+    rw [ite_eq_right (Nat.not_le.2 hr), ite_eq_left hn]
+  simp only [tbsLarge, h]
 
 /-- Parameters of the TBS determination of clauses 5.1.3.2 and 6.1.4.2. -/
 structure TbsParams where
