@@ -18,10 +18,22 @@ inductive Request
   | resumeInactive (upperRequest upperTriggered rnaUpdate : Bool)
   deriving Repr, DecidableEq
 
+/-- The access that upper layers are told is barred. -/
+inductive Barred
+  | mobileOriginatingCalls
+  | mobileOriginatingSignalling
+  | mobileTerminating
+  | mobileOriginatingCsfb
+
+/-- All of them, without CS fallback for NB-IoT. -/
+def barred (nbIot : Bool) : List Barred :=
+  [.mobileOriginatingCalls, .mobileOriginatingSignalling, .mobileTerminating] ++
+  if nbIot then [] else [.mobileOriginatingCsfb]
+
 inductive Step
   | stopT302
   | forwardExtendedWait
-  | startT325
+  | startT325 (minutes : Nat)
   | storeDeprioritisation
   | releaseAll
   | discardContext
@@ -30,36 +42,40 @@ inductive Step
   | releaseMac
   | discardKeys
   | setPendingRnaUpdate
-  | failedNoSuspend
-  | failedSuspend
+  /-- Resume failed, with or without suspend indication, and what is barred. -/
+  | resumeFailedSuspended (suspendIndication : Bool) (barred : List Barred)
   | accessBarringCategories
   | resumeFailed
   | establishFailed
-  deriving Repr, DecidableEq
 
 private def when_ (b : Bool) (s : List Step) : List Step := if b then s else []
 
+/-- `deprioritisation` is the timer of `deprioritisationReq` when it is included. -/
 @[req "REQ-36331-5.3.3.8-003" "REQ-36331-5.3.3.8-006" "REQ-36331-5.3.3.8-007"
   "REQ-36331-5.3.3.8-008"]
-def common (t302Running extendedWait nbIot delayTolerant deprioritisation : Bool) :
-    List Step :=
+def common (t302Running extendedWait nbIot delayTolerant supportsDeprioritisation : Bool)
+    (deprioritisation : Option Nat) : List Step :=
   when_ t302Running [.stopT302] ++
   when_ (nbIot || extendedWait && delayTolerant) [.forwardExtendedWait] ++
-  when_ deprioritisation [.startT325, .storeDeprioritisation]
+  match deprioritisation with
+  | some t => when_ supportsDeprioritisation [.startT325 t, .storeDeprioritisation]
+  | none => []
 
 @[req "REQ-36331-5.3.3.8-010" "REQ-36331-5.3.3.8-011" "REQ-36331-5.3.3.8-012"
   "REQ-36331-5.3.3.8-013"]
-def request : Request → List Step
+def request (nbIot : Bool) : Request → List Step
   | .setup => [.releaseMac, .establishFailed]
-  | .resumeSuspended false _ => [.releaseAll, .discardContext, .failedNoSuspend]
+  | .resumeSuspended false _ =>
+    [.releaseAll, .discardContext, .resumeFailedSuspended false (barred nbIot)]
   | .resumeSuspended true early =>
-    (if early then [.earlyFallback] else [.suspendSrb1]) ++ [.failedSuspend]
+    (if early then [.earlyFallback] else [.suspendSrb1]) ++
+    [.resumeFailedSuspended true (barred nbIot)]
   | .resumeInactive upper triggered rna =>
     [.releaseMac] ++ when_ upper [.accessBarringCategories] ++ when_ triggered [.resumeFailed] ++
     when_ rna [.setPendingRnaUpdate] ++ [.discardKeys, .suspendSrb1]
 
-theorem suspended_without_indication (e : Bool) :
-    .discardContext ∈ request (.resumeSuspended false e) := by
+theorem suspended_without_indication (n e : Bool) :
+    .discardContext ∈ request n (.resumeSuspended false e) := by
   simp [request]
 
 end FiveGLean.TS36331.RejectReception
