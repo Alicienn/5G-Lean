@@ -542,13 +542,24 @@ def onReusedIdentity (contexts : List Context) (requested : Context) : List Cont
   (contexts.filter fun c => c.ebi ≠ requested.ebi && c.linked ≠ some requested.ebi) ++
     [requested]
 
-/-- The linked identity must be that of an active default bearer, else cause #43. -/
+/-- A dedicated activation whose linked identity is not that of an activated default bearer is
+answered with a reject with cause #43. -/
 @[req "REQ-24301-6.4.2.5-003"]
-def checkLinked (contexts : List Context) (linked : Nat) : Option Nat :=
-  if contexts.any (fun c => c.ebi = linked && c.linked = none) then none else some 43
+def checkLinked (contexts : List Context) (ebi linked : Nat) : Option RejectMessage :=
+  if contexts.any (fun c => c.ebi = linked && c.linked = none) then none
+  else some (reject ebi 43)
 
-/-- At the maximum number of bearers, a new request clears the determination and proceeds. -/
+/-- Whether the maximum number of bearers of the PLMN is determined, and the contexts. -/
+structure AtMaximum where
+  maximumDetermined : Bool
+  contexts : List Context
+  deriving DecidableEq, Repr
+
+/-- A dedicated activation request at the maximum clears the determination and the activation
+goes on. -/
 @[req "REQ-24301-6.4.2.5-004"]
-def onRequestAtMaximum (_determined : Bool) : Bool × Bool := (false, true)
+def onRequestAtMaximum (maximumReached : Bool) (contexts : List Context) (requested : Context) :
+    Option AtMaximum :=
+  if maximumReached then some ⟨false, contexts ++ [requested]⟩ else none
 
 end FiveGLean.TS24301.Activation

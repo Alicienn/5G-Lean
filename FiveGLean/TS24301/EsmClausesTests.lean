@@ -20,7 +20,7 @@ namespace FiveGLean.TS24301
 #guard (Activation.onExpiryDedicated ⟨.activePending, true, 4, true, none⟩).1.state = .inactive
 #guard Activation.onReusedIdentity [⟨5, none⟩, ⟨6, some 5⟩, ⟨7, none⟩] ⟨5, none⟩ =
   [⟨7, none⟩, ⟨5, none⟩]
-#guard Activation.checkLinked [⟨5, none⟩] 6 = some 43
+#guard Activation.checkLinked [⟨5, none⟩] 7 6 = some ⟨7, 43⟩
 #guard Activation.tftCause ⟨true, false, false, true, false, false, false⟩ = some 44
 #guard Activation.tftCause ⟨false, false, false, false, false, false, false⟩ = some 41
 

@@ -2047,3 +2047,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.2.4-008	FiveGLean.TS24301.Acti
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.2.4-009	FiveGLean.TS24301.Activation.onConflict	975b2bfc144fcf84	c8a44008ab8d5fe4	83f1bba3fb5ad2cb	.releaseConnection ::
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.2.4-010	FiveGLean.TS24301.Activation.onConflict	559b9c3416d546e4	c8a44008ab8d5fe4	83f1bba3fb5ad2cb	if lastConnection && !withoutPdn then [.detachAndReattach] else []
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.1.5-001	FiveGLean.TS24301.Activation.onReusedIdentity	26679c630c3b4ec3	e899f6b1315c96af	c7595610f133406f	proceeding with the requested activation is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.2.5-003	FiveGLean.TS24301.Activation.checkLinked	207f3b2c6443e4ab	2429823c1e077d98	829f120f2a3fc707	the reject message is not expressed, only a cause
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.2.5-004	FiveGLean.TS24301.Activation.onRequestAtMaximum	cff5232dd7a14f27	c3e7d6288046dd41	3e169e692b1203a3	a constant pair that ignores its input
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.1-001	FiveGLean.TS24301.BearerAlloc.mayRequest	fb72a18f473a0689	6c02d2f4e35d2184	79f2209cf7b6344b	def mayRequest (emergencyConnection : Bool) : Bool := !emergencyConnection
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.2-001	FiveGLean.TS24301.BearerAlloc.initiate	ec6beec63e445811	fa5150ba1b6e7f8f	3ba8d63cbe1b206b	⟨.pending, true, some pti, 0⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.2-002	FiveGLean.TS24301.BearerAlloc.initiate	174b30ffa95f1874	fa5150ba1b6e7f8f	3ba8d63cbe1b206b	some (⟨defaultEbi, ⟨filters, .createNew
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.2-003	FiveGLean.TS24301.BearerAlloc.initiate	b65b70d4af9b741b	fa5150ba1b6e7f8f	3ba8d63cbe1b206b	⟨filters, .createNew, false
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.2-004	FiveGLean.TS24301.BearerAlloc.initiate	efb798eb1f5394f6	fa5150ba1b6e7f8f	3ba8d63cbe1b206b	if 1 ≤ uplink ∧ uplink ≤ filters then
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.3.2-007	FiveGLean.TS24301.BearerAlloc.emptyAggregate	7c41c823f872051b	3fd0cdf9b9917d89	f9b37c5061231f87	the condition that the aggregate is not needed is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.3.2-008	FiveGLean.TS24301.BearerAlloc.emptyAggregate	0d2a009bc66c5f69	3fd0cdf9b9917d89	f9b37c5061231f87	the condition that the aggregate is not needed is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.3.2-009	FiveGLean.TS24301.BearerAlloc.emptyAggregate	16934f958fa5d135	3fd0cdf9b9917d89	f9b37c5061231f87	the condition that the aggregate is not needed is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.3.2-010	FiveGLean.TS24301.BearerAlloc.emptyAggregate	d8d638f3bb057ab0	3fd0cdf9b9917d89	f9b37c5061231f87	the condition that the aggregate is not needed is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.3.2-011	FiveGLean.TS24301.BearerAlloc.emptyFilterCount	5a1cddf2223f8ac5	117c5028d8a36ad7	937a18cb8a6d2fd7	the condition that the aggregate is not needed is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.3-001	FiveGLean.TS24301.BearerAlloc.acceptedProcedure	3718d12faeb7f2b2	9428716ee3706384	5331f9c8c89bbbcb	if needsNewBearer then .activateDedicated else .modify
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.3-002	FiveGLean.TS24301.BearerAlloc.onNetworkRequest	031bf4f84dbce7aa	e0955a9f6ef58900	e76533fcc442d107	some { u with state := .inactive, t3480 := false }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.3-003	FiveGLean.TS24301.BearerAlloc.onNetworkRequest	9309844e291c0e12	e0955a9f6ef58900	e76533fcc442d107	some { u with state := .inactive, t3480 := false }
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.3.3-004	FiveGLean.TS24301.BearerAlloc.followingClause	b4cd5b37b4f386fd	d8309cee919ea435	6f9aefdb8f55f2d7	the verification is an input boolean
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.3.3-005	FiveGLean.TS24301.BearerAlloc.followingClause	8d0cafd9cfa075c0	d8309cee919ea435	6f9aefdb8f55f2d7	returns a clause number string
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.3.3-006	FiveGLean.TS24301.BearerAlloc.followingClause	4916f3e8d29805ca	d8309cee919ea435	6f9aefdb8f55f2d7	returns a clause number string
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.4.1-001	FiveGLean.TS24301.BearerAlloc.reject	27410438121234f5	84718fb479d3d4ff	5e6d5d29cf5e77d7	else if !tftAvailable || !accept then some ⟨pti, cause, none, none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.4.1-002	FiveGLean.TS24301.BearerAlloc.reject	18f43fee68f0eecb	84718fb479d3d4ff	5e6d5d29cf5e77d7	some ⟨pti, cause, none, none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.4.1-003	FiveGLean.TS24301.BearerAlloc.reject	83edfe3e11bf4184	84718fb479d3d4ff	5e6d5d29cf5e77d7	if lipaOrSipto then some ⟨pti, 60, none, none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.4.1-004	FiveGLean.TS24301.BearerAlloc.reject	2fb8fc95204e147b	84718fb479d3d4ff	5e6d5d29cf5e77d7	else if !tftAvailable || !accept then some ⟨pti, cause, none, none⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.4.1-005	FiveGLean.TS24301.BearerAlloc.causeFor	6201e510dc476f1c	5a7d59909881cee7	329789ab8e17eb23	| .otherOperation => 41
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.4.1-006	FiveGLean.TS24301.BearerAlloc.causeFor	efee18b9e0e8f32e	5a7d59909881cee7	329789ab8e17eb23	| .emptyFilterList | .otherOpCoding => 42
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.3.4.1-007	FiveGLean.TS24301.BearerAlloc.causeFor	4ec65306728c9899	5a7d59909881cee7	329789ab8e17eb23	| .semanticFilter | .noUplinkFilter => 44

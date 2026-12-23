@@ -73,14 +73,17 @@ def initiate (defaultEbi pti filters uplink : Nat) (qos : RequiredQos) :
 /-- The request may be used for NBIFOM. -/
 def mayUseForNbifom (nbifom : Bool) : Bool := nbifom
 
-/-- The aggregate of a procedure that needs no traffic flow aggregate. -/
+/-- In a procedure that needs no traffic flow aggregate, the IE has length 1, TFT operation code
+"000", E bit zero and no packet filter; otherwise it is left as built. -/
 @[req "REQ-24301-6.5.3.2-007", req "REQ-24301-6.5.3.2-008", req "REQ-24301-6.5.3.2-009",
   req "REQ-24301-6.5.3.2-010"]
-def emptyAggregate : Aggregate := ⟨1, .noOp, false, 0, 0⟩
+def nbifomAggregate (needed : Bool) (built : Aggregate) : Aggregate :=
+  if needed then built else ⟨1, .noOp, false, 0, 0⟩
 
-/-- Its packet filter count is zero. -/
+/-- The number of packet filters of that aggregate. -/
 @[req "REQ-24301-6.5.3.2-011"]
-def emptyFilterCount : Nat := emptyAggregate.filterCount
+def nbifomFilterCount (needed : Bool) (built : Aggregate) : Nat :=
+  (nbifomAggregate needed built).filterCount
 
 /-! ## 6.5.3.3 Acceptance -/
 
@@ -100,13 +103,10 @@ def acceptedProcedure (needsNewBearer : Bool) : Accepted :=
 def onNetworkRequest (u : Ue) (pti : Nat) : Option Ue :=
   if u.pti = some pti then some { u with state := .inactive, t3480 := false } else none
 
-/-- A dedicated activation needs an unused identity and then follows 6.4.2; a modification
-follows 6.4.3. -/
-@[req "REQ-24301-6.5.3.3-004", req "REQ-24301-6.5.3.3-005", req "REQ-24301-6.5.3.3-006"]
-def followingClause (p : Accepted) (ebiInUse : Bool) : Option String :=
-  match p with
-  | .activateDedicated => if ebiInUse then none else some "6.4.2"
-  | .modify => some "6.4.3"
+/-- The UE checks that the identity of a dedicated activation request is not used by any bearer
+context. -/
+@[req "REQ-24301-6.5.3.3-004"]
+def ebiUnused (usedEbis : List Nat) (ebi : Nat) : Bool := !usedEbis.contains ebi
 
 /-! ## 6.5.3.4.1 Rejection by the network -/
 
@@ -149,14 +149,16 @@ structure Handling where
   detachReattach : Bool := false
   deriving DecidableEq, Repr
 
-/-- Operation errors give #41 or #42 and packet filter errors #44. -/
+/-- Operation errors give #41 or #42, packet filter errors #44 and the other filter syntax errors
+#45; identical precedence with old filters is not by itself an error. -/
 @[req "REQ-24301-6.5.3.4.1-005", req "REQ-24301-6.5.3.4.1-006",
   req "REQ-24301-6.5.3.4.1-007", req "REQ-24301-6.5.3.4.1-012"]
-def causeFor : TftError → Nat
-  | .otherOperation => 41
-  | .emptyFilterList | .otherOpCoding => 42
-  | .semanticFilter | .noUplinkFilter => 44
-  | _ => 45
+def causeFor : TftError → Option Nat
+  | .otherOperation => some 41
+  | .emptyFilterList | .otherOpCoding => some 42
+  | .semanticFilter | .noUplinkFilter => some 44
+  | .duplicateId | .filterCoding => some 45
+  | .duplicatePrecedenceDedicated | .duplicatePrecedenceDefault => none
 
 /-- Old filters of dedicated bearers with the same precedence are deleted and those bearers
 deactivated. -/

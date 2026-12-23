@@ -33,7 +33,8 @@ namespace FiveGLean.TS24301.BearerAlloc
 #guard (initiate 5 1 2 1 ⟨9, none⟩).any (·.2.t3480)
 #guard (reject true true true 1 26).any (·.cause = 60)
 #guard (reject true false true 1 26).isNone
-#guard causeFor .noUplinkFilter = 44
+#guard causeFor .noUplinkFilter = some 44
+#guard causeFor .duplicatePrecedenceDedicated = none
 #guard (addBackoff ⟨1, 26, none, none⟩ (some 5) (some 1)).reattempt = none
 #guard (onCause26 (.running 60) ⟨false, false⟩).noApnTimer = some (.started 60)
 #guard (onCause26 .deactivated ⟨true, false⟩).noApnTimer = none

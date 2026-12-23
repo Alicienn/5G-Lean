@@ -226,3 +226,7 @@ formalised.
 
 Five sentences that only introduce the items after them lost their link:
 5.4.2.3-003, 5.4.2.3-005, 5.4.2.5-014, 5.4.2.7-044 and 5.5.1.2.6A-001.
+
+## Link-by-link validation, fourth pass: bearer contexts and UE requested ESM procedures
+
+Two sentences that only point to other clauses lost their link: 6.5.3.3-005 and 6.5.3.3-006.
