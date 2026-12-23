@@ -2895,3 +2895,15 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.26.2-006	FiveGLean.TS38321.posSrsT
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.26.2-007	FiveGLean.TS38321.posSrsTaValid	2cfee4f994a81a51	93a372a73637b2d4	8b464c8cfa66ef5b	(tatRunning || (cfg.validityAreaConfigured && vatRunning))
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-012	FiveGLean.TS38321.ctrIncrement	3b9a389b11ea76a3	f973334eb192e045	786b968683e31eaf	preambleTransmissionCounter := v.preambleTransmissionCounter + 1
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-013	FiveGLean.TS38321.ctrIncrement	e8c75229167a12c0	f973334eb192e045	786b968683e31eaf	onSpCell && decide (v'.preambleTransmissionCounter = v.transMax + 1)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.5-007	FiveGLean.TS38321.crDecideCRnti	50a0b32755cbaac2	c9f064af05cbdde8	ffa294ebd6ce8647	| _ => p.addressedToCRnti && p.ulGrantNewTx
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.5-021	FiveGLean.TS38321.crDecideCcchTooWide	3655b4d2675d080a	9dc8a240205a7172	3bb4d6eeb3c3c21b	if pdschTooWide then .failure else .pending
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.6-005	FiveGLean.TS38321.completeSuccessIndications	f728fbdcc5efbd36	649d35fc3d3773b7	2d6553662e25c2cb	if ok && trig == .dapsHandover then [RaOutput.dapsHandoverSuccess]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.6-007	FiveGLean.TS38321.completeSuccessIndications	b49f9f898a26e5a9	649d35fc3d3773b7	2d6553662e25c2cb	else if ok && trig == .ltmCellSwitch then [.ltmCellSwitchSuccess]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-055	FiveGLean.TS38321.msgAGrantDelivery	ded74e65bf4cda20	fbabb962e15cad52	5be26fc7ac99d487	(msgAGrant f contentionBased group preamble prachSlot).toList.map RaOutput.deliverMsgAGrant
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-035	FiveGLean.TS38321.fallbackMoveAndFlush	c86a793a02fafbb7	6a3da0f4d739c062	1ea284dab4a56073	(if msg3Empty then [.moveMsgAToMsg3Buffer] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-036	FiveGLean.TS38321.fallbackMoveAndFlush	1012a277ed3b279a	6a3da0f4d739c062	1ea284dab4a56073	++ [.flushHarqMsgA]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.5-049	FiveGLean.TS38321.fallbackMoveAndFlush	1012a277ed3b279a	6a3da0f4d739c062	1ea284dab4a56073	++ [.flushHarqMsgA]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-037	FiveGLean.TS38321.fallbackDiscardCfra	6d55fe155dbef370	b7df43a228e9cd75	731755de6b6d200f	[.discardCfra2Step]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.5-050	FiveGLean.TS38321.fallbackDiscardCfra	6d55fe155dbef370	b7df43a228e9cd75	731755de6b6d200f	[.discardCfra2Step]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.4-032	FiveGLean.TS38321.onRarCbStoreAndWindow	62d7e8b6f7fb3d7e	4b792724dc272d70	923663a8109d97ab	if first then [.storeMsg3Buffer] else []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.4-033	FiveGLean.TS38321.onRarCbStoreAndWindow	110936157494beb5	4b792724dc272d70	923663a8109d97ab	([.stop .raResponseWindow]
