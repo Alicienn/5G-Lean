@@ -185,3 +185,25 @@ Modules not re-read since they were written. Defects found and rewritten:
   restarted link monitoring even when no monitored signal changed (5.3.5.5.7).
 
 The rewritten models have one reader, their author.
+
+## Second batch of the oldest modules of clause 5.3
+
+Modules not re-read since they were written. Defects found and rewritten:
+
+* links of setup parameters sat on the BAP release function (5.3.5.12-005 and
+  -006), and an idle measurement sentence sat on a PLMN list function
+  (5.3.5.13.8-092);
+* the context stored after a release did not end up with the chaining count of
+  the current `KgNB` (5.3.8.3-065);
+* LTM events were evaluated for any event type, and a candidate without
+  measurement identity was switched to at once (5.3.5.18.8);
+* the SRB defaults of a full configuration applied to a remote UE too
+  (5.3.5.11);
+* a resume after a redirection with priority indication lost the priority
+  access cause when it asked for positioning signals (5.3.13.2);
+* conditions were missing on indications of radio link failure (5.3.10.3),
+  timers stopped on release, relay channel releases, SCG activation,
+  measurement gap stop, fallback to default configurations and resume content;
+* the per PLMN barring entry was not selected by identity index (5.3.14.2).
+
+The rewritten models have one reader, their author.

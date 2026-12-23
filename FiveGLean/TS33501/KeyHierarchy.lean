@@ -137,12 +137,20 @@ inductive AuthEvent where
   | securityModeCommand (valid : Bool)
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.2.2.2-006" "REQ-33501-6.2.2.2-010"]
+@[req "REQ-33501-6.2.2.2-006"]
 def ueCommitKausf (method : AuthMethod) (ev : AuthEvent) (s : UeKausf) : UeKausf :=
   match method, ev with
   | .eapAkaPrime, .eapSuccess => s.onSecurityModeCommand true
   | .fiveGAka, .securityModeCommand v => s.onSecurityModeCommand v
   | _, _ => s
+
+/-- With any key generating EAP method, EAP-Success makes the newly generated K_AUSF the
+latest one. -/
+@[req "REQ-33501-6.2.2.2-010"]
+def ueOnEapSuccess (s : UeKausf) : UeKausf :=
+  match s.pending with
+  | some k => { latest := some k, pending := none }
+  | none => s
 
 /-- Where the ME keeps K_AUSF, K_SEAF and K_AMF. -/
 inductive Storage where
@@ -162,15 +170,26 @@ inductive UsimState where
   | unchanged
   deriving DecidableEq, Repr
 
-/-- The stored 5G contexts, K_AUSF and K_SEAF are deleted from the ME when the
-USIM is removed, replaced or missing. -/
-@[req "REQ-33501-6.2.2.2-018" "REQ-33501-6.2.2.2-019" "REQ-33501-6.2.2.2-020" "REQ-33501-6.2.2.2-021"]
-def mustDeleteStoredKeys : UsimState → Bool
-  | .unchanged => false
-  | _ => true
+/-- The 5G security data stored at the ME. -/
+structure MeStoredSecurity where
+  context : Option Octets
+  kausf : Option Octets
+  kseaf : Option Octets
+  deriving DecidableEq, Repr
+
+/-- The stored 5G security context, K_AUSF and K_SEAF are deleted from the ME when the USIM
+is removed while powered on, or is different or absent at power up. -/
+@[req "REQ-33501-6.2.2.2-018" "REQ-33501-6.2.2.2-019" "REQ-33501-6.2.2.2-020"
+  "REQ-33501-6.2.2.2-021"]
+def meOnUsimState (u : UsimState) (s : MeStoredSecurity) : MeStoredSecurity :=
+  match u with
+  | .unchanged => s
+  | .removedWhilePoweredOn | .differentAtPowerUp | .absentAtPowerUp =>
+    { context := none, kausf := none, kseaf := none }
 
 /-- The ngKSI: a type field (native or mapped) and a value field of three bits
 whose value `111` means that no K_AMF is available. -/
+@[req "REQ-33501-6.2.3.3-007"]
 def encodeNgKsi : Option Ksi → Bool × Fin 8
   | none => (false, 7)
   | some x => (x.tsc == .mapped, ⟨x.value.val, by omega⟩)
@@ -181,7 +200,7 @@ def decodeNgKsi : Bool × Fin 8 → Option Ksi
       some { tsc := if mapped then .mapped else .native, value := ⟨v.val, h⟩ }
     else none
 
-@[req "REQ-33501-6.2.3.2-001" "REQ-33501-6.2.3.2-003" "REQ-33501-6.2.3.2-004" "REQ-33501-6.2.3.3-007"]
+@[req "REQ-33501-6.2.3.2-003" "REQ-33501-6.2.3.2-004"]
 theorem decode_encode_ngKsi (ks : Option Ksi) : decodeNgKsi (encodeNgKsi ks) = ks := by
   cases ks with
   | none => rfl

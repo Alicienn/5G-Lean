@@ -29,7 +29,6 @@ def maxFilters (s1n1 typeOk : Bool) (ie known : Option Nat) : Nat :=
   if s1n1 then (if typeOk then ie.getD 16 else 16) else known.getD 16
 
 /-- The authorized QoS rules respect the maximum number of packet filters. -/
-@[req "REQ-24501-6.3.2.2-003"]
 def filtersWithinMax (used max : Nat) : Bool := used ≤ max
 
 /-- The packet filters of a QoS rule are listed by identifier. -/
@@ -253,8 +252,8 @@ structure CmdFacts where
 first (network-requested) modification upon the change to N1 mode, "required" if the session needs
 to be always-on, "not allowed" if it must not be and the UE asked for it, absent if it must not be
 and the UE did not ask; a QoS flow for URLLC forces "required" unless it was already provided. -/
-@[req "REQ-24501-6.3.2.2-027" "REQ-24501-6.3.2.2-028" "REQ-24501-6.3.2.2-029"
-  "REQ-24501-6.3.2.2-030" "REQ-24501-6.3.2.2-033"]
+@[req "REQ-24501-6.3.2.2-027" "REQ-24501-6.3.2.2-029" "REQ-24501-6.3.2.2-030"
+  "REQ-24501-6.3.2.2-033"]
 def alwaysOnInd (f : CmdFacts) : Option AlwaysOn :=
   if f.urllcFlow && !f.alwaysOnRequiredBefore then some .required
   else if f.s1n1 then
@@ -264,13 +263,11 @@ def alwaysOnInd (f : CmdFacts) : Option AlwaysOn :=
 
 /-- The user-plane integrity protection maximum data rates the UE supports are valid for the
 lifetime of the PDU session (in the S1 mode to N1 mode situation). -/
-@[req "REQ-24501-6.3.2.2-026"]
 def integrityRatesForLifetime (f : CmdFacts) : Bool := f.s1n1
 
 /-- The 5GSM cause and the Alternative S-NSSAI IE (SSC mode 3 reactivation, and retention of the
 PDU session with replaced S-NSSAI). -/
-@[req "REQ-24501-6.3.2.2-049" "REQ-24501-6.3.2.2-050" "REQ-24501-6.3.2.2-051"
-  "REQ-24501-6.3.2.2-073"]
+@[req "REQ-24501-6.3.2.2-050" "REQ-24501-6.3.2.2-073" "REQ-24501-8.3.9.18-001"]
 def reactivation (f : CmdFacts) : Option Nat × Option AltSnssai :=
   let alt := if f.snssaiReplace then some (if f.replacedAvailable then AltSnssai.replaced
                 else AltSnssai.alternative) else none
@@ -282,7 +279,7 @@ def reactivation (f : CmdFacts) : Option Nat × Option AltSnssai :=
 for a re-authentication with a successful UUAA-SM result, the SLAR field. The payload, payload type
 and device ID are included when the UAS-NF provided them. -/
 @[req "REQ-24501-6.3.2.2-055" "REQ-24501-6.3.2.2-056" "REQ-24501-6.3.2.2-057"
-  "REQ-24501-6.3.2.2-058"]
+  "REQ-24501-6.3.2.2-058" "REQ-24501-8.3.9.17-001"]
 def slaaContainer (f : CmdFacts) : Option Slaa :=
   if f.c2Auth || f.uuaaReauth then
     some { c2ar := f.c2Auth, slar := !f.c2Auth && f.uuaaReauth, payload := f.slaaPayload,
@@ -291,9 +288,7 @@ def slaaContainer (f : CmdFacts) : Option Slaa :=
 
 /-- The Extended protocol configuration options of the command. -/
 @[req "REQ-24501-6.3.2.2-031" "REQ-24501-6.3.2.2-032" "REQ-24501-6.3.2.2-059"
-  "REQ-24501-6.3.2.2-060" "REQ-24501-6.3.2.2-061" "REQ-24501-6.3.2.2-062"
-  "REQ-24501-6.3.2.2-063" "REQ-24501-6.3.2.2-064" "REQ-24501-6.3.2.2-065"
-  "REQ-24501-6.3.2.2-072"]
+  "REQ-24501-6.3.2.2-065"]
 def epcoOf (f : CmdFacts) (cause : Option Nat) : Epco where
   edcAllowed := f.s1n1 && f.ueEdc && f.edcAllowed && !f.edcRequired
   edcRequired := f.s1n1 && f.ueEdc && f.edcRequired
@@ -304,12 +299,9 @@ def epcoOf (f : CmdFacts) (cause : Option Nat) : Epco where
   addressLifetime := cause == some Cause.reactivationRequested && f.addressLifetime
 
 /-- Create the PDU SESSION MODIFICATION COMMAND (clause 6.3.2.2). -/
-@[req "REQ-24501-6.3.2.2-001" "REQ-24501-6.3.2.2-002" "REQ-24501-6.3.2.2-009"
-  "REQ-24501-6.3.2.2-015" "REQ-24501-6.3.2.2-016" "REQ-24501-6.3.2.2-017"
-  "REQ-24501-6.3.2.2-023" "REQ-24501-6.3.2.2-024" "REQ-24501-6.3.2.2-034"
-  "REQ-24501-6.3.2.2-035" "REQ-24501-6.3.2.2-047" "REQ-24501-6.3.2.2-048"
-  "REQ-24501-6.3.2.2-053" "REQ-24501-6.3.2.2-054" "REQ-24501-6.3.2.2-074"
-  "REQ-24501-6.3.2.2-075" "REQ-24501-6.3.2.2-076" "REQ-24501-6.3.2.2-077"]
+@[req "REQ-24501-6.3.2.2-001" "REQ-24501-6.3.2.2-023" "REQ-24501-6.3.2.2-024"
+  "REQ-24501-6.3.2.2-035" "REQ-24501-6.3.2.2-048" "REQ-24501-6.3.2.2-053" "REQ-24501-6.3.2.2-054"
+  "REQ-24501-6.3.2.2-074" "REQ-24501-6.3.2.2-075" "REQ-24501-6.3.2.2-076" "REQ-24501-6.3.2.2-077"]
 def buildCommand (f : CmdFacts) : Command :=
   let r := reactivation f
   let caps := considerCaps f.trigger f.sessCaps f.ueCaps

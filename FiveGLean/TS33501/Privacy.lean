@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Reestablishment
 import FiveGLean.TS23003.Subscriber
+import FiveGLean.TS23003.Nai
 
 /-!
 # TS 33.501 clause 6.12: subscription identifier privacy
@@ -21,6 +22,7 @@ open FiveGLean.TS23003 FiveGLean.TS23003.Subscriber
 abbrev SchemeId := Fin 16
 
 /-- What the USIM gives the ME for the SUCI calculation. -/
+@[req "REQ-33501-6.12.2-023" "REQ-33501-5.2.5-013"]
 structure SuciInfo where
   homeNetworkPublicKey : Option (Fin 256 × Octets)
   /-- Scheme identifiers the operator allows, highest priority first. -/
@@ -28,15 +30,21 @@ structure SuciInfo where
   routingIndicator : RoutingIndicator
 
 /-- The operator's decision, indicated by the USIM, on who computes the SUCI. -/
+@[req "REQ-33501-5.2.5-006" "REQ-33501-5.2.5-009"]
 inductive SuciCalculator where
   | me (info : SuciInfo)
   | usim
 
 /-- With USIM calculation the USIM gives the ME no parameter at all. -/
-@[req "REQ-33501-6.12.2-020" "REQ-33501-6.12.2-022"]
+@[req "REQ-33501-6.12.2-020"]
 def parametersToMe : SuciCalculator → Option SuciInfo
   | .me i => some i
   | .usim => none
+
+/-- The scheme identifiers 0xC to 0xF are those of proprietary schemes of the home
+operator (Annex C.1), recommended when the USIM computes the SUCI. -/
+@[req "REQ-33501-6.12.2-022"]
+def usimSchemeRecommended (s : SchemeId) : Bool := 12 ≤ s.val
 
 /-- When the ME learns the USIM computes the SUCI, it deletes what it had
 cached. -/
@@ -48,15 +56,15 @@ theorem usim_calculation_clears_cache (c : Option SuciInfo) : meCache .usim c = 
 
 /-- The scheme the ME picks: the first of the operator's list that it supports;
 the null scheme when the public key or the list is missing. -/
-@[req "REQ-33501-6.12.2-023" "REQ-33501-6.12.2-025" "REQ-33501-6.12.2-026" "REQ-33501-6.12.2-027"]
+@[req "REQ-33501-6.12.2-026"]
 def meScheme (supported : List SchemeId) (i : SuciInfo) : Option SchemeId :=
   if i.homeNetworkPublicKey.isNone || i.priority.isEmpty then some 0
   else i.priority.find? (supported.contains ·)
 
-/-- Without a provisioned public key the SUCI is not concealed. -/
-theorem no_key_null (s : List SchemeId) (i : SuciInfo) (h : i.homeNetworkPublicKey = none) :
-    meScheme s i = some 0 := by
-  simp [meScheme, h]
+@[req "REQ-33501-6.12.2-027" "REQ-33501-5.2.5-007" "REQ-33501-5.2.5-008"]
+theorem missing_key_or_list_null (s : List SchemeId) (i : SuciInfo)
+    (h : i.homeNetworkPublicKey = none ∨ i.priority = []) : meScheme s i = some 0 := by
+  rcases h with h | h <;> simp [meScheme, h]
 
 /-- A scheme other than the forced null scheme is allowed by the operator and
 supported by the ME. -/
@@ -71,7 +79,6 @@ theorem meScheme_allowed (s : List SchemeId) (i : SuciInfo) (k : SchemeId)
   exact ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
 
 /-- The only cases where the null scheme is used. -/
-@[req "REQ-33501-6.12.2-019"]
 def nullSchemeCase (unauthenticatedEmergencyWithoutGuti configuredNull keyProvisioned : Bool) :
     Bool :=
   unauthenticatedEmergencyWithoutGuti || configuredNull || !keyProvisioned
@@ -86,7 +93,6 @@ structure SuciFields where
   keyId : Fin 256
   schemeOutput : Octets
 
-@[req "REQ-33501-6.12.2-001" "REQ-33501-6.12.2-003" "REQ-33501-6.12.2-004" "REQ-33501-6.12.2-005"]
 def buildSuci (conceal : Octets → Octets) (st : SupiType) (hn : HomeNetworkId)
     (ri : RoutingIndicator) (scheme : SchemeId) (keyId : Fin 256) (input : Octets) : SuciFields :=
   { supiType := st, homeNetwork := hn, routingIndicator := ri, scheme, keyId,
@@ -94,6 +100,7 @@ def buildSuci (conceal : Octets → Octets) (st : SupiType) (hn : HomeNetworkId)
 
 /-- Home network identifier and routing indicator do not depend on the
 concealment. -/
+@[req "REQ-33501-6.12.2-005"]
 theorem routing_not_concealed (c c' : Octets → Octets) (st : SupiType) (hn : HomeNetworkId)
     (ri : RoutingIndicator) (s : SchemeId) (k : Fin 256) (i : Octets) :
     (buildSuci c st hn ri s k i).homeNetwork = (buildSuci c' st hn ri s k i).homeNetwork ∧
@@ -107,14 +114,39 @@ inductive SuciMessage where
   | other
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.12.2-016" "REQ-33501-6.12.2-017" "REQ-33501-6.12.2-018"]
+@[req "REQ-33501-6.12.2-016"]
 def maySendSuci : SuciMessage → Bool
   | .other => false
   | _ => true
 
-/-- The De-registration Request repeats the SUCI of the pending initial
-registration. -/
-def deregistrationSuci (usedInRegistration : SuciFields) : SuciFields := usedInRegistration
+/-- The identity of an initial registration: the 5G-GUTI for this PLMN if the UE has one,
+else a SUCI. -/
+@[req "REQ-33501-5.2.5-001"]
+def initialRegistrationIdentity (guti : Option Octets) (suci : SuciFields) :
+    Sum Octets SuciFields :=
+  match guti with
+  | some g => .inl g
+  | none => .inr suci
+
+@[req "REQ-33501-6.12.2-017"]
+theorem initial_registration_without_guti (suci : SuciFields) :
+    initialRegistrationIdentity none suci = .inr suci :=
+  rfl
+
+/-- The state of an initial registration: the SUCI it carried and the 5G-GUTI of the
+Registration Accept, once received. -/
+structure InitialRegistration where
+  sentSuci : SuciFields
+  acceptedGuti : Option Octets := none
+
+/-- The identity of a De-registration Request during that registration. -/
+def deregistrationIdentity (r : InitialRegistration) : Sum Octets SuciFields :=
+  initialRegistrationIdentity r.acceptedGuti r.sentSuci
+
+@[req "REQ-33501-6.12.2-018"]
+theorem deregistration_repeats_suci (suci : SuciFields) :
+    deregistrationIdentity { sentSuci := suci } = .inr suci :=
+  rfl
 
 /-! ## Temporary identifiers (clause 6.12.3) -/
 
@@ -135,9 +167,14 @@ def newGutiMandatory : GutiTrigger → Bool
 
 /-- A new 5G-GUTI only goes out with NAS security active, and before the N1
 connection is released or suspended. -/
-@[req "REQ-33501-6.12.3-001" "REQ-33501-6.12.3-005" "REQ-33501-6.12.3-007"]
+@[req "REQ-33501-6.12.3-001"]
 def maySendGuti (nasSecurityActive connectionStillUp : Bool) : Bool :=
   nasSecurityActive && connectionStillUp
+
+/-- A NAS signalling connection for which a new 5G-GUTI is due is released or suspended
+only after the 5G-GUTI has been sent. -/
+@[req "REQ-33501-6.12.3-005" "REQ-33501-6.12.3-007"]
+def mayReleaseNas (newGutiDue newGutiSent : Bool) : Bool := !newGutiDue || newGutiSent
 
 /-- A new I-RNTI only with AS security active; the gNB assigns one when it sends
 the UE back to RRC_INACTIVE. -/
@@ -145,9 +182,12 @@ the UE back to RRC_INACTIVE. -/
 def assignIRnti (asSecurityActive : Bool) (old fresh spare : Nat) : Option Nat :=
   if asSecurityActive then some (nextIRnti old fresh spare) else none
 
-/-- The 5G-TMSI is taken from a source of unpredictable values (a parameter). -/
-@[req "REQ-33501-6.12.3-008"]
-def newTmsi (entropy : Nat → UInt32) (n : Nat) : UInt32 := entropy n
+/-- On the move to RRC_INACTIVE the gNB, whose AS security is then active, assigns an
+I-RNTI different from the previous one. -/
+@[req "REQ-33501-6.12.3-010"]
+theorem inactive_gets_new_irnti (old fresh spare : Nat) :
+    ∃ v, assignIRnti true old fresh spare = some v ∧ v ≠ old :=
+  ⟨_, rfl, iRnti_changes old fresh spare⟩
 
 /-! ## Identification and de-concealment (clauses 6.12.4 and 6.12.5) -/
 
@@ -161,7 +201,6 @@ structure IdentityLimiter where
   lastSent : Option Nat := none
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.12.4-003" "REQ-33501-6.12.4-004" "REQ-33501-6.12.4-006"]
 def ueIdentityResponse (minInterval now : Nat) (emergency : Bool) (chosen : SchemeId)
     (s : IdentityLimiter) : Option SchemeId × IdentityLimiter :=
   let allowed : Bool := match s.lastSent with
@@ -169,6 +208,7 @@ def ueIdentityResponse (minInterval now : Nat) (emergency : Bool) (chosen : Sche
     | none => true
   if allowed then (some (if emergency then 0 else chosen), ⟨some now⟩) else (none, s)
 
+@[req "REQ-33501-6.12.4-006"]
 theorem emergency_uses_null (m n : Nat) (c k : SchemeId) (s : IdentityLimiter)
     (h : (ueIdentityResponse m n true c s).1 = some k) : k = 0 := by
   unfold ueIdentityResponse at h
@@ -179,6 +219,7 @@ theorem emergency_uses_null (m n : Nat) (c k : SchemeId) (s : IdentityLimiter)
   exact h.symm
 
 /-- Two responses for the same 5G-GUTI are at least the minimum interval apart. -/
+@[req "REQ-33501-6.12.4-004"]
 theorem responses_spaced (m n n' : Nat) (e e' : Bool) (c c' : SchemeId)
     (_h : (ueIdentityResponse m n e c {}).1.isSome = true)
     (h' : (ueIdentityResponse m n' e' c' (ueIdentityResponse m n e c {}).2).1.isSome = true) :
@@ -186,20 +227,6 @@ theorem responses_spaced (m n n' : Nat) (e e' : Bool) (c c' : SchemeId)
   by_cases hn : n + m ≤ n'
   · exact hn
   · simp [ueIdentityResponse, hn] at h'
-
-/-- The SIDF runs at the UDM, with the private key kept in the home network, and
-only a home network element may call it. -/
-structure SidfRequest where
-  fromHomeNetworkElement : Bool
-  suciOutput : Octets
-  deriving DecidableEq, Repr
-
-@[req "REQ-33501-6.12.5-001" "REQ-33501-6.12.5-002" "REQ-33501-6.12.5-003"]
-def sidf (decrypt : Octets → Option Octets) (r : SidfRequest) : Option Octets :=
-  if r.fromHomeNetworkElement then decrypt r.suciOutput else none
-
-theorem sidf_refuses_outsiders (d : Octets → Option Octets) (o : Octets) :
-    sidf d ⟨false, o⟩ = none := rfl
 
 /-! ## SUCI contents and SUPI handling -/
 
@@ -210,27 +237,42 @@ def imsiSuci (conceal : Octets → Octets) (plmn : HomeNetworkId) (ri : RoutingI
     (scheme : SchemeId) (keyId : Fin 256) (msin : Octets) : SuciFields :=
   buildSuci conceal .imsi plmn ri scheme keyId msin
 
-@[req "REQ-33501-6.12.2-010" "REQ-33501-6.12.2-011" "REQ-33501-6.12.2-012"]
+@[req "REQ-33501-6.12.2-010" "REQ-33501-6.12.2-011" "REQ-33501-6.12.2-012" "REQ-33501-6.12.2-003"]
 theorem imsiSuci_fields (c : Octets → Octets) (p : HomeNetworkId) (ri : RoutingIndicator)
     (s : SchemeId) (k : Fin 256) (m : Octets) :
     (imsiSuci c p ri s k m).scheme = s ∧ (imsiSuci c p ri s k m).keyId = k ∧
       (imsiSuci c p ri s k m).schemeOutput = c m := ⟨rfl, rfl, rfl⟩
 
-/-- A network specific identifier keeps its realm; the username carries SUPI
-type, routing indicator, scheme, key identifier and output. -/
+/-- The SUCI of a network specific identifier in NAI format: the realm of the SUPI, and a
+username formatted as TS 23.003 does from the SUPI type (1), the routing indicator, the
+scheme identifier and the scheme output with its key identifier. -/
+def nsiSuci (supi : FiveGLean.TS23003.Subscriber.Nai) (rid : RoutingIndicator)
+    (schid : FiveGLean.TS23003.DigitString 1 2)
+    (output : FiveGLean.TS23003.Nai.SchemeOutput) :
+    FiveGLean.TS23003.Nai.UserRealm FiveGLean.TS23003.Nai.SuciUsername :=
+  ⟨⟨1, rid, schid, output⟩, supi.realm⟩
+
 @[req "REQ-33501-6.12.2-013" "REQ-33501-6.12.2-014" "REQ-33501-6.12.2-015"]
-def nsiSuci (conceal : Octets → Octets) (realm : HomeNetworkId) (ri : RoutingIndicator)
-    (scheme : SchemeId) (keyId : Fin 256) (username : Octets) : SuciFields :=
-  buildSuci conceal .nsi realm ri scheme keyId username
+theorem nsiSuci_nai (supi : FiveGLean.TS23003.Subscriber.Nai) (rid : RoutingIndicator)
+    (schid : FiveGLean.TS23003.DigitString 1 2)
+    (output : FiveGLean.TS23003.Nai.SchemeOutput) :
+    (nsiSuci supi rid schid output).toChars =
+      (FiveGLean.TS23003.Nai.SuciUsername.mk 1 rid schid output).toChars ++ '@' :: supi.realm :=
+  rfl
 
 /-- The operator's priority list only holds schemes of Annex C: null, profile A
 and profile B. -/
-@[req "REQ-33501-6.12.2-024" "REQ-33501-6.12.2-002"]
+@[req "REQ-33501-6.12.2-024"]
 def validPriorityList (l : List SchemeId) : Bool := !l.isEmpty && l.all (fun x => x.val ≤ 2)
 
-/-- The AMF may authenticate to obtain the SUPI. -/
-@[req "REQ-33501-6.12.4-005" "REQ-33501-6.12.1-001"]
-def amfObtainsSupi (authenticates : Bool) (fromAusf : Option Octets) : Option Octets :=
-  if authenticates then fromAusf else none
+/-- A protection scheme is one of Annex C (null, profile A, profile B) or one specified by
+the HPLMN (0xC to 0xF); the other identifiers are reserved. -/
+@[req "REQ-33501-6.12.2-002"]
+def specifiedScheme (s : SchemeId) : Bool := s.val ≤ 2 || 12 ≤ s.val
+
+/-- A USIM without Routing Indicator gives the default value of TS 23.003. -/
+@[req "REQ-33501-5.2.5-014"]
+theorem routing_indicator_default :
+    FiveGLean.TS23003.Subscriber.riOfConfig none = FiveGLean.TS23003.Subscriber.defaultRi := rfl
 
 end FiveGLean.TS33501

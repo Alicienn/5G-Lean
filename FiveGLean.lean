@@ -1286,6 +1286,7 @@ import FiveGLean.TS24301.Authentication
 import FiveGLean.TS24301.AuthenticationTests
 import FiveGLean.TS24301.BearerAllocation
 import FiveGLean.TS24301.BearerModification
+import FiveGLean.TS24301.BearerModificationBackoff
 import FiveGLean.TS24301.DataTransport
 import FiveGLean.TS24301.EutraDisabling
 import FiveGLean.TS24301.EutraTransportTests
@@ -1738,6 +1739,7 @@ import FiveGLean.TS33501.FeatureEvidence
 import FiveGLean.TS33501.FeatureAlgorithms
 import FiveGLean.TS33501.Services
 import FiveGLean.TS33501.AnnexCtoL
+import FiveGLean.TS33501.SchemeData
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.AnnexMtoS
 import FiveGLean.TS33501.AnnexTtoZ

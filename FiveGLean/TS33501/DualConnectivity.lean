@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.KeyUpdates
+import FiveGLean.Crypto.KdfEps
 
 /-!
 # TS 33.501 clause 6.10: security for dual connectivity
@@ -17,30 +18,36 @@ open FiveGLean.Crypto.Kdf
 
 /-! ## The SN Counter (clause 6.10.3.1) -/
 
-/-- The MN's counter: the next unused value. It starts at 0 with a new K_NG-RAN. -/
+/-- The MN's counter: the next unused value. -/
 structure SnCounter where
   next : Nat := 0
   deriving DecidableEq, Repr
 
-/-- A new K_NG-RAN resets the counter. -/
-@[req "REQ-33501-6.10.3.1-001" "REQ-33501-6.10.3.1-002"]
+/-- The counter of a new K_NG-RAN. -/
 def SnCounter.fresh : SnCounter := {}
 
-/-- Take the next value, `none` when the 16 bits are exhausted: then the K_NG-RAN
-must be refreshed first. -/
-@[req "REQ-33501-6.10.3.1-003" "REQ-33501-6.10.3.1-004" "REQ-33501-6.10.3.1-005" "REQ-33501-6.10.2.4.2-008"]
+/-- Take the next value, `none` when the 16 bits are exhausted. -/
 def SnCounter.take (c : SnCounter) : Option (Nat × SnCounter) :=
   if c.next < 2 ^ 16 then some (c.next, { next := c.next + 1 }) else none
 
-/-- The value taken is below every later one. -/
+/-- Each value taken is the next one, and the counter moves up by one. -/
+@[req "REQ-33501-6.10.3.1-003"]
+theorem SnCounter.take_spec {c c' : SnCounter} {v : Nat} (h : c.take = some (v, c')) :
+    v = c.next ∧ c'.next = c.next + 1 ∧ v < 2 ^ 16 := by
+  unfold SnCounter.take at h
+  split at h
+  · cases h
+    exact ⟨rfl, rfl, by assumption⟩
+  · cases h
+
+/-- The value taken is below every later one, whatever was offloaded or released in
+between. -/
+@[req "REQ-33501-6.10.3.1-004"]
 theorem SnCounter.take_increases {c c' c'' : SnCounter} {a b : Nat}
     (h : c.take = some (a, c')) (h' : c'.take = some (b, c'')) : a < b := by
-  unfold SnCounter.take at h h'
-  split at h <;> simp at h
-  split at h' <;> simp at h'
-  obtain ⟨rfl, rfl⟩ := h
-  obtain ⟨rfl, _⟩ := h'
-  simp
+  have x := take_spec h
+  have y := take_spec h'
+  omega
 
 /-- `k` consecutive values. -/
 def SnCounter.takeMany (c : SnCounter) (k : Nat) : Option (List Nat × SnCounter) :=
@@ -48,8 +55,8 @@ def SnCounter.takeMany (c : SnCounter) (k : Nat) : Option (List Nat × SnCounter
     some ((List.range k).map (c.next + ·), { next := c.next + k })
   else none
 
-/-- The lists handed out to candidate SNs contain distinct values. -/
-@[req "REQ-33501-6.10.2.4.2-001" "REQ-33501-6.10.2.4.2-002"]
+/-- The list handed out to a candidate SN contains distinct values. -/
+@[req "REQ-33501-6.10.2.4.2-001"]
 theorem SnCounter.takeMany_nodup {c c' : SnCounter} {k : Nat} {l : List Nat}
     (h : c.takeMany k = some (l, c')) : l.Nodup := by
   unfold SnCounter.takeMany at h
@@ -58,6 +65,7 @@ theorem SnCounter.takeMany_nodup {c c' : SnCounter} {k : Nat} {l : List Nat}
   exact List.Pairwise.map _ (fun a b h => by omega) List.nodup_range
 
 /-- Values from successive allocations never overlap. -/
+@[req "REQ-33501-6.10.2.4.2-002"]
 theorem SnCounter.takeMany_disjoint {c c' c'' : SnCounter} {k j : Nat} {l m : List Nat}
     (h : c.takeMany k = some (l, c')) (h' : c'.takeMany j = some (m, c'')) :
     ∀ x ∈ l, x ∉ m := by
@@ -72,6 +80,21 @@ theorem SnCounter.takeMany_disjoint {c c' c'' : SnCounter} {k j : Nat} {l m : Li
   rintro ⟨b, _, e⟩
   omega
 
+/-- A value for ordinary dual connectivity lies above every value already handed out for
+selective activation. -/
+@[req "REQ-33501-6.10.2.4.2-008"]
+theorem SnCounter.take_after_many {c c' c'' : SnCounter} {k v : Nat} {l : List Nat}
+    (h : c.takeMany k = some (l, c')) (h' : c'.take = some (v, c'')) : ∀ x ∈ l, x < v := by
+  unfold SnCounter.takeMany at h
+  split at h <;> simp at h
+  obtain ⟨rfl, rfl⟩ := h
+  have hv := (take_spec h').1
+  intro x hx
+  simp only [List.mem_map, List.mem_range] at hx
+  obtain ⟨a, ha, rfl⟩ := hx
+  simp only [] at hv
+  omega
+
 /-! ## Keys (clauses 6.10.3.2 and 6.10.3.3) -/
 
 /-- K_SN from K_gNB and the counter (Annex A.16). -/
@@ -80,123 +103,507 @@ def deriveKsn (kgnbKey : Octets) (counter : Nat) : Octets := ksn kgnbKey (natBE 
 
 /-- The KDF of K_SN takes the key of the master node (K_gNB, or K_eNB for an ng-eNB) and as
 P0 the SN Counter as a non-negative integer on two octets (L0 = `00 02`). -/
-@[req "REQ-33501-A.16-003" "REQ-33501-A.16-004" "REQ-33501-A.16-005"]
+@[req "REQ-33501-A.16-003" "REQ-33501-A.16-004"]
 theorem deriveKsn_input (masterKey : Octets) (counter : Nat) :
     deriveKsn masterKey counter =
         FiveGLean.Crypto.Kdf.kdf masterKey [FiveGLean.Crypto.Kdf.fcKsn] [natBE 2 counter] ∧
       (natBE 2 counter).length = 2 :=
   ⟨rfl, by simp [natBE]⟩
 
-/-- RRC and UP keys from K_SN for a gNB secondary node (Annex A.8); an ng-eNB
-uses TS 33.401 A.7. -/
-@[req "REQ-33501-6.10.3.2-002"]
-def snKeys (k : Octets) (enc int : UInt8) : Octets × Octets × Octets × Octets :=
-  (algKey k .rrcEnc enc 128, algKey k .rrcInt int 128, algKey k .upEnc enc 128,
-   algKey k .upInt int 128)
+/-- The K_NG-RAN of the MN's AS security context and the SN Counter maintained with it. -/
+@[req "REQ-33501-6.10.3.1-001"]
+structure MnKeys where
+  kng : Octets
+  counter : SnCounter := SnCounter.fresh
+  deriving DecidableEq, Repr
 
-/-- The SN picks its algorithms, from the capabilities the MN got from the AMF. -/
-@[req "REQ-33501-6.10.3.3-001" "REQ-33501-6.10.3.3-002" "REQ-33501-6.10.3.3-003" "REQ-33501-6.10.3.3-004"]
-def snSelect (snConfig : NodeConfig) (capsFromMn : UeSecurityCapabilities) : Option ChosenAlgs :=
-  nodeChooseAs snConfig capsFromMn
+/-- The context of a newly established K_NG-RAN. -/
+def MnKeys.established (kng : Octets) : MnKeys := { kng }
 
-/-- UE and SN keys may be dropped once derived, and K_SN with them. -/
-structure SnContext where
-  ksn : Option Octets
-  keys : Option (Octets × Octets × Octets × Octets)
-  usedBearerIds : List Nat
-  deriving Repr
+@[req "REQ-33501-6.10.3.1-002"]
+theorem MnKeys.established_counter (kng : Octets) : (established kng).counter.next = 0 :=
+  rfl
 
-@[req "REQ-33501-6.10.3.2-003" "REQ-33501-6.10.3.3-005" "REQ-33501-6.10.4-001"]
-def activateSnKeys (s : SnContext) (enc int : UInt8) (dropKsn : Bool) : SnContext :=
-  { s with keys := s.ksn.map (snKeys · enc int), ksn := if dropKsn then none else s.ksn }
+/-- The next counter value; when the 16 bits are used up the MN first refreshes
+K_NG-RAN and takes the value from the new context. -/
+def MnKeys.allocate (m : MnKeys) (refreshed : Octets) : Nat × MnKeys :=
+  match m.counter.take with
+  | some (v, c) => (v, { m with counter := c })
+  | none => (0, { kng := refreshed, counter := ⟨1⟩ })
 
-/-! ## Addition, update and release (clause 6.10.2) -/
+@[req "REQ-33501-6.10.3.1-005"]
+theorem MnKeys.allocate_refreshes_before_wrap (m : MnKeys) (refreshed : Octets)
+    (h : 2 ^ 16 ≤ m.counter.next) :
+    (m.allocate refreshed).1 = 0 ∧ (m.allocate refreshed).2.kng = refreshed := by
+  have : ¬ m.counter.next < 65536 := by omega
+  simp [allocate, SnCounter.take, this]
 
-/-- The content the MN gives the SN in the SN Addition or Modification Request. -/
+/-- The kind of secondary node. -/
+inductive SnNode where
+  | gnb
+  | ngEnb
+  deriving DecidableEq, Repr
+
+/-- The RRC and UP keys below K_SN. -/
+structure SnKeys where
+  rrcEnc : Octets
+  rrcInt : Octets
+  upEnc : Octets
+  upInt : Octets
+  deriving DecidableEq, Repr
+
+/-- RRC and UP keys from K_SN: Annex A.8 for a gNB, TS 33.401 A.7 for an ng-eNB. -/
+def snKeys (node : SnNode) (k : Octets) (enc int : UInt8) : SnKeys :=
+  match node with
+  | .gnb =>
+    ⟨algKey k .rrcEnc enc 128, algKey k .rrcInt int 128, algKey k .upEnc enc 128,
+      algKey k .upInt int 128⟩
+  | .ngEnb =>
+    ⟨FiveGLean.Crypto.KdfEps.epsAlgKey k .rrcEnc enc 128,
+      FiveGLean.Crypto.KdfEps.epsAlgKey k .rrcInt int 128,
+      FiveGLean.Crypto.KdfEps.epsAlgKey k .upEnc enc 128,
+      FiveGLean.Crypto.KdfEps.epsAlgKey k .upInt int 128⟩
+
+/-- The input key of K_SN is K_gNB when the master node is a gNB and K_eNB when it is an
+ng-eNB. -/
+@[req "REQ-33501-A.16-005"]
+def mnDeriveKsn (master : SnNode) (kgnbKey kenbKey : Octets) (counter : Nat) : Octets :=
+  deriveKsn (match master with | .gnb => kgnbKey | .ngEnb => kenbKey) counter
+
+/-! ## The request to the SN and its answer (clauses 6.10.2.1 and 6.10.3.3) -/
+
+/-- The SN Addition or Modification Request: the fresh K_SN, the UE security capabilities,
+the UP security policy of the SMF, the MN's activation decision in case of a split PDU
+session, and the DRBs to terminate at the SN. -/
 structure SnRequest where
   ksn : Octets
   snCounter : Nat
   caps : UeSecurityCapabilities
   upPolicy : UpPolicy
   upDecision : Option UpActivation := none
+  drbs : List Nat := []
   deriving Repr
 
-/-- The MN derives K_SN with a fresh counter value and sends it with the UE
-capabilities and the UP security policy. -/
-@[req "REQ-33501-6.10.2.1-001" "REQ-33501-6.10.2.1-002" "REQ-33501-6.10.2.1-006" "REQ-33501-6.10.2.1-007"]
-def mnSnRequest (c : SnCounter) (kgnbKey : Octets) (caps : UeSecurityCapabilities)
-    (p : UpPolicy) (decision : Option UpActivation) : Option (SnRequest × SnCounter) :=
-  c.take.map fun (v, c') =>
-    ({ ksn := deriveKsn kgnbKey v, snCounter := v, caps, upPolicy := p, upDecision := decision }, c')
+/-- The MN derives K_SN with a fresh counter value and sends it to the SN. -/
+def mnSnRequest (m : MnKeys) (refreshed : Octets) (caps : UeSecurityCapabilities)
+    (p : UpPolicy) (decision : Option UpActivation) (drbs : List Nat) : SnRequest × MnKeys :=
+  let (v, m') := m.allocate refreshed
+  ({ ksn := deriveKsn m'.kng v, snCounter := v, caps, upPolicy := p, upDecision := decision
+     drbs }, m')
 
-/-- Candidate SNs get different counter values, hence different K_SN inputs. -/
+/-- The request carries the K_SN of the counter value that the MN just consumed, the UE
+capabilities, the UP security policy and, when the MN made one, its activation decision. -/
+@[req "REQ-33501-6.10.2.1-001" "REQ-33501-6.10.2.1-002" "REQ-33501-6.10.2.1-006"
+  "REQ-33501-6.10.2.1-007"]
+theorem mnSnRequest_content (m : MnKeys) (r : Octets) (caps : UeSecurityCapabilities)
+    (p : UpPolicy) (d : Option UpActivation) (drbs : List Nat) :
+    let out := mnSnRequest m r caps p d drbs
+    out.1.ksn = deriveKsn out.2.kng out.1.snCounter ∧ out.1.snCounter = (m.allocate r).1 ∧
+      out.2 = (m.allocate r).2 ∧ out.1.caps = caps ∧ out.1.upPolicy = p ∧ out.1.upDecision = d :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The same request contents, for selective activation and for the capabilities. -/
+@[req "REQ-33501-6.10.2.4.4-001" "REQ-33501-6.10.2.4.4-002" "REQ-33501-6.10.3.3-002"]
+theorem mnSnRequest_security_info (m : MnKeys) (r : Octets) (caps : UeSecurityCapabilities)
+    (p : UpPolicy) (d : Option UpActivation) (drbs : List Nat) :
+    (mnSnRequest m r caps p d drbs).1.caps = caps ∧
+      (mnSnRequest m r caps p d drbs).1.upPolicy = p ∧
+      (mnSnRequest m r caps p d drbs).1.upDecision = d :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- Candidate SNs get different counter values, hence different inputs to K_SN. -/
 @[req "REQ-33501-6.10.2.1-003" "REQ-33501-6.10.2.1-008"]
-theorem candidate_requests_differ (c c' c'' : SnCounter) (k : Octets)
-    (caps : UeSecurityCapabilities) (p : UpPolicy) (d : Option UpActivation) (r r' : SnRequest)
-    (h : mnSnRequest c k caps p d = some (r, c')) (h' : mnSnRequest c' k caps p d = some (r', c'')) :
-    r.snCounter ≠ r'.snCounter := by
-  unfold mnSnRequest at h h'
-  cases hc : c.take with
-  | none => simp [hc] at h
-  | some x =>
-    cases hc' : c'.take with
-    | none => simp [hc'] at h'
-    | some y =>
-      simp [hc] at h; simp [hc'] at h'
-      obtain ⟨rfl, rfl⟩ := h
-      obtain ⟨rfl, _⟩ := h'
-      exact Nat.ne_of_lt (SnCounter.take_increases hc hc')
+theorem candidate_requests_differ (m : MnKeys) (r r' : Octets) (caps : UeSecurityCapabilities)
+    (p : UpPolicy) (d : Option UpActivation) (drbs : List Nat)
+    (h : m.counter.next + 1 < 2 ^ 16) :
+    (mnSnRequest m r caps p d drbs).1.snCounter ≠
+      (mnSnRequest (mnSnRequest m r caps p d drbs).2 r' caps p d drbs).1.snCounter := by
+  have h1 : m.counter.next < 65536 := by omega
+  have h2 : m.counter.next + 1 < 65536 := by omega
+  simp [mnSnRequest, MnKeys.allocate, SnCounter.take, h1, h2]
 
-/-- The radio bearer identity of a new bearer must not have been used since the
-last K_SN change; with none left the MN moves to a new K_SN. -/
-@[req "REQ-33501-6.10.2.1-004" "REQ-33501-6.10.2.1-005"]
+/-! ## UP protection in MR-DC (clause 6.10.4) -/
+
+/-- The MR-DC variants. -/
+inductive MrDc where
+  | ngenDc
+  | neDc
+  | nrDc
+  deriving DecidableEq, Repr
+
+/-- UP integrity in NGEN-DC, at the MN (an ng-eNB) and at the SN; `none` is a rejected PDU
+session. A UE that indicates support of integrity protection with ng-eNB gets the choice of
+the policy. -/
+def ngenDcIntegrity (ueSupportsNgEnbUpIp : Bool) (policy : UpRequirement) (prefer : Bool) :
+    Option Bool :=
+  if ueSupportsNgEnbUpIp then activate policy true prefer
+  else if policy = .required then none else some false
+
+@[req "REQ-33501-6.10.4-005"]
+theorem ngenDc_required_rejected (prefer : Bool) :
+    ngenDcIntegrity false .required prefer = none :=
+  rfl
+
+@[req "REQ-33501-6.10.4-007" "REQ-33501-6.10.4-008"]
+theorem ngenDc_preferred_off (prefer : Bool) :
+    ngenDcIntegrity false .preferred prefer = some false :=
+  rfl
+
+/-- Whether the MN may offload DRBs of a PDU session, given the integrity of the DRBs of
+that session at the MN. Only NE-DC with a UE that does not support integrity protection
+with ng-eNB restricts it. -/
+def mayOffload (v : MrDc) (ueSupportsNgEnbUpIp : Bool) (mnIntegrity : List Bool) : Bool :=
+  !(v == .neDc && !ueSupportsNgEnbUpIp && mnIntegrity.any id)
+
+@[req "REQ-33501-6.10.4-006" "REQ-33501-6.10.4-009"]
+theorem neDc_no_offload_with_integrity (mnIntegrity : List Bool) (h : true ∈ mnIntegrity) :
+    mayOffload .neDc false mnIntegrity = false := by
+  simpa [mayOffload] using h
+
+@[req "REQ-33501-6.10.4-010"]
+theorem neDc_offload_all_off (mnIntegrity : List Bool) (h : ∀ b ∈ mnIntegrity, b = false) :
+    mayOffload .neDc false mnIntegrity = true := by
+  have : true ∉ mnIntegrity := fun m => by simpa using h _ m
+  simpa [mayOffload] using this
+
+/-- The activation a node decides for a session that terminates at the SN. The MN's
+decision, when sent, is followed; otherwise the node applies the UP security policy, and
+without support for integrity with ng-eNB an NGEN-DC or NE-DC SN keeps integrity off.
+`none` when required integrity cannot be given. -/
+def snActivation (v : MrDc) (ueSupportsNgEnbUpIp : Bool) (policy : UpPolicy)
+    (mnDecision : Option UpActivation) (prefer : Bool) : Option UpActivation :=
+  match mnDecision with
+  | some d => some d
+  | none => do
+    let i ←
+      if ueSupportsNgEnbUpIp || v == .nrDc then activate policy.integrity true prefer
+      else if policy.integrity = .required then none else some false
+    let c ← activate policy.confidentiality true prefer
+    pure ⟨i, c⟩
+
+@[req "REQ-33501-6.10.4-004"]
+theorem sn_follows_mn_decision (v : MrDc) (s : Bool) (p : UpPolicy) (d : UpActivation)
+    (prefer : Bool) : snActivation v s p (some d) prefer = some d :=
+  rfl
+
+@[req "REQ-33501-6.10.4-011"]
+theorem neDc_sn_integrity_off (p : UpPolicy) (prefer : Bool) (a : UpActivation)
+    (h : snActivation .neDc false p none prefer = some a) : a.integrity = false := by
+  cases hi : p.integrity <;> cases hc : p.confidentiality <;>
+    simp [snActivation, hi, hc, activate] at h <;> simp [← h]
+
+/-- In every MR-DC variant integrity stays off when the policy says "not needed". -/
+@[req "REQ-33501-6.10.4-012"]
+theorem notNeeded_integrity_off (v : MrDc) (s prefer : Bool) (c : UpRequirement)
+    (a : UpActivation) (h : snActivation v s ⟨.notNeeded, c⟩ none prefer = some a) :
+    a.integrity = false := by
+  cases v <;> cases s <;> cases c <;> simp [snActivation, activate] at h <;> simp [← h]
+
+/-- A UE that supports integrity protection with ng-eNB gets the policy's decision in every
+variant. -/
+@[req "REQ-33501-6.10.4-013"]
+theorem supported_integrity_by_policy (v : MrDc) (p : UpPolicy) (prefer : Bool)
+    (a : UpActivation) (h : snActivation v true p none prefer = some a) :
+    activate p.integrity true prefer = some a.integrity := by
+  cases hi : p.integrity <;> cases hc : p.confidentiality <;>
+    simp [snActivation, hi, hc, activate] at h ⊢ <;> simp [← h]
+
+/-- Ciphering follows the UP security policy. -/
+@[req "REQ-33501-6.10.4-014"]
+theorem ciphering_by_policy (v : MrDc) (s : Bool) (p : UpPolicy) (prefer : Bool)
+    (a : UpActivation) (h : snActivation v s p none prefer = some a) :
+    activate p.confidentiality true prefer = some a.confidentiality := by
+  cases v <;> cases s <;> cases hi : p.integrity <;> cases hc : p.confidentiality <;>
+    simp [snActivation, hi, hc, activate] at h ⊢ <;> simp [← h]
+
+/-- The SN Addition or Modification Request Acknowledge: the algorithms the SN selected and
+the activation of each DRB it terminates. -/
+structure SnAck where
+  algs : ChosenAlgs
+  indications : List (Nat × UpActivation)
+  deriving Repr
+
+/-- The SN selects its algorithms from the capabilities in the request and decides the
+activation once for all the DRBs of the session. -/
+def snHandleRequest (cfg : NodeConfig) (v : MrDc) (ueSupportsNgEnbUpIp prefer : Bool)
+    (r : SnRequest) : Option SnAck := do
+  let algs ← nodeChooseAs cfg r.caps
+  let a ← snActivation v ueSupportsNgEnbUpIp r.upPolicy r.upDecision prefer
+  pure { algs, indications := r.drbs.map (·, a) }
+
+/-- The algorithms in the acknowledge are the SN's highest priority choice among those the
+UE supports. -/
+@[req "REQ-33501-6.10.3.3-003"]
+theorem snAck_algorithms (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : SnRequest)
+    (ack : SnAck) (h : snHandleRequest cfg v s prefer r = some ack) :
+    nodeChooseAs cfg r.caps = some ack.algs := by
+  obtain ⟨algs, ha, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨a, _, h⟩ := Option.bind_eq_some_iff.mp h
+  cases h
+  exact ha
+
+/-- The SN applies the UP security policy and reports the activation of every DRB. -/
+@[req "REQ-33501-6.10.2.1-010" "REQ-33501-6.10.2.1-011" "REQ-33501-6.10.4-015"
+  "REQ-33501-6.10.2.4.4-003"]
+theorem snAck_indications (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : SnRequest)
+    (ack : SnAck) (h : snHandleRequest cfg v s prefer r = some ack) :
+    ∃ a, snActivation v s r.upPolicy r.upDecision prefer = some a ∧
+      ack.indications = r.drbs.map (·, a) := by
+  obtain ⟨algs, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+  cases h
+  exact ⟨a, ha, rfl⟩
+
+/-- For a split PDU session the MN sends its decision, and the DRBs at the SN get the same
+activation as those at the MN. -/
+@[req "REQ-33501-6.10.4-002" "REQ-33501-6.10.4-003"]
+theorem split_session_uniform (m : MnKeys) (refreshed : Octets) (cfg : NodeConfig) (v : MrDc)
+    (s prefer : Bool) (caps : UeSecurityCapabilities) (p : UpPolicy) (mn : UpActivation)
+    (drbs : List Nat) (ack : SnAck)
+    (h : snHandleRequest cfg v s prefer (mnSnRequest m refreshed caps p (some mn) drbs).1 =
+      some ack) :
+    ∀ x ∈ ack.indications, x.2 = mn := by
+  obtain ⟨a, ha, hi⟩ := snAck_indications _ _ _ _ _ _ h
+  have : a = mn := by
+    simpa [mnSnRequest, snActivation] using ha.symm
+  intro x hx
+  rw [hi] at hx
+  obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
+  exact this
+
+/-! ## The reconfiguration of the UE -/
+
+/-- The RRC Connection Reconfiguration of the MN: the SN Counter when the UE needs a new
+K_SN, the algorithms of the SN and the activation indications. -/
+structure MrDcReconfiguration where
+  snCounter : Option Nat
+  algs : ChosenAlgs
+  indications : List (Nat × UpActivation)
+  integrityProtected : Bool
+  deriving Repr
+
+/-- The MN forwards what the SN chose, in an integrity protected message. -/
+def mnReconfiguration (counter : Option Nat) (ack : SnAck) : MrDcReconfiguration :=
+  { snCounter := counter, algs := ack.algs, indications := ack.indications
+    integrityProtected := true }
+
+@[req "REQ-33501-6.10.3.3-004" "REQ-33501-6.10.4-016" "REQ-33501-6.10.2.2.2-003"]
+theorem mnReconfiguration_content (counter : Option Nat) (ack : SnAck) :
+    (mnReconfiguration counter ack).algs = ack.algs ∧
+      (mnReconfiguration counter ack).indications = ack.indications ∧
+      (mnReconfiguration counter ack).snCounter = counter ∧
+      (mnReconfiguration counter ack).integrityProtected = true :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- The steps of the MN before the UE can be reconfigured. -/
+inductive MnStep where
+  | asSecurityModeCommand
+  | reconfiguration
+  deriving DecidableEq, Repr
+
+def mnSteps (rrcSecurityActive : Bool) : List MnStep :=
+  if rrcSecurityActive then [.reconfiguration]
+  else [.asSecurityModeCommand, .reconfiguration]
+
+@[req "REQ-33501-6.10.4-017"]
+theorem as_smc_before_reconfiguration : (mnSteps false).head? = some .asSecurityModeCommand :=
+  rfl
+
+/-- What the UE holds for the SN. -/
+structure UeSn where
+  ksn : Option Octets := none
+  keys : Option SnKeys := none
+  indications : List (Nat × UpActivation) := []
+  deriving Repr
+
+/-- The UE takes a reconfiguration with a good MAC. With an SN Counter it computes a new
+K_SN; it derives the RRC and UP keys with the indicated algorithms and activates the
+protection as indicated. -/
+def ueApplyReconfiguration (node : SnNode) (kgnbKey : Octets) (s : UeSn) (macOk : Bool)
+    (r : MrDcReconfiguration) : UeSn :=
+  if macOk && r.integrityProtected then
+    let k := (r.snCounter.map (deriveKsn kgnbKey)).or s.ksn
+    { ksn := k
+      keys := k.map (snKeys node · (UInt8.ofNat r.algs.ciphering.val)
+        (UInt8.ofNat r.algs.integrity.val))
+      indications := r.indications }
+  else s
+
+/-- An included SN Counter makes the UE compute K_SN, the keys below it with the indicated
+algorithms, and activate the protection as indicated. -/
+@[req "REQ-33501-6.10.2.1-012" "REQ-33501-6.10.2.1-013" "REQ-33501-6.10.2.1-014"
+  "REQ-33501-6.10.3.3-005"]
+theorem ue_computes_on_counter (node : SnNode) (k : Octets) (s : UeSn) (v : Nat) (ack : SnAck) :
+    let u := ueApplyReconfiguration node k s true (mnReconfiguration (some v) ack)
+    u.ksn = some (deriveKsn k v) ∧
+      u.keys = some (snKeys node (deriveKsn k v) (UInt8.ofNat ack.algs.ciphering.val)
+        (UInt8.ofNat ack.algs.integrity.val)) ∧
+      u.indications = ack.indications :=
+  ⟨rfl, rfl, rfl⟩
+
+theorem ue_ignores_bad_mac (node : SnNode) (k : Octets) (s : UeSn) (r : MrDcReconfiguration) :
+    ueApplyReconfiguration node k s false r = s :=
+  rfl
+
+/-- What the SN holds for the UE. -/
+structure SnContext where
+  ksn : Option Octets
+  keys : Option SnKeys
+  usedBearerIds : List Nat
+  bearers : List Nat := []
+  deriving Repr
+
+/-- The SN and the UE derive the RRC and UP keys from a fresh K_SN, and they are equal. -/
+def snStartUsing (node : SnNode) (s : SnContext) (k : Octets) (algs : ChosenAlgs) : SnContext :=
+  { s with
+    ksn := some k
+    keys := some (snKeys node k (UInt8.ofNat algs.ciphering.val)
+      (UInt8.ofNat algs.integrity.val))
+    usedBearerIds := s.bearers }
+
+@[req "REQ-33501-6.10.2.2.1-003" "REQ-33501-6.10.3.2-002"]
+theorem ue_sn_keys_agree (node : SnNode) (kgnbKey : Octets) (s : SnContext) (u : UeSn) (v : Nat)
+    (ack : SnAck) :
+    (snStartUsing node s (deriveKsn kgnbKey v) ack.algs).keys =
+      (ueApplyReconfiguration node kgnbKey u true (mnReconfiguration (some v) ack)).keys :=
+  rfl
+
+/-- The SN may delete K_SN once all keys below it are derived; all of them are derived at
+once. -/
+def activateSnKeys (node : SnNode) (s : SnContext) (enc int : UInt8) (dropKsn : Bool) :
+    SnContext :=
+  { s with keys := s.ksn.map (snKeys node · enc int), ksn := if dropKsn then none else s.ksn }
+
+/-- Once all the keys below it are derived, the SN and the UE may delete K_SN. -/
+@[req "REQ-33501-6.10.3.2-003"]
+def deleteKsnOnceDerived (keys : Option SnKeys) (ksn : Option Octets) (delete : Bool) :
+    Option Octets :=
+  if delete && keys.isSome then none else ksn
+
+/-! ## Bearer identities and renewal of K_SN (clauses 6.10.2.1 and 6.10.2.2) -/
+
+/-- The lowest radio bearer identity not used since the last change of K_SN. -/
 def allocateBearer (maxId : Nat) (used : List Nat) : Option Nat :=
   ((List.range maxId).map (· + 1)).find? fun i => !used.contains i
 
+@[req "REQ-33501-6.10.2.1-004"]
 theorem allocated_bearer_unused (m : Nat) (u : List Nat) (i : Nat)
     (h : allocateBearer m u = some i) : i ∉ u := by
   simpa [allocateBearer] using List.find?_some h
 
-/-- The UE computes K_SN and the RRC and UP keys when it gets an SN Counter. -/
-@[req "REQ-33501-6.10.2.1-012" "REQ-33501-6.10.2.1-013" "REQ-33501-6.10.2.1-014" "REQ-33501-6.10.2.2.2-003"]
-def ueOnSnCounter (kgnbKey : Octets) (counter : Option Nat) (macOk : Bool) (enc int : UInt8) :
-    Option (Octets × Octets × Octets × Octets) :=
-  if macOk then counter.map fun v => snKeys (deriveKsn kgnbKey v) enc int else none
-
-/-- Reasons for the MN to renew K_SN. -/
-inductive KsnRenewal where
-  | pdcpCountWrap
-  | masterKeyRekeyed
-  | mnChoice
-  | bearerIdsExhausted
+/-- How the MN adds a bearer: under the current K_SN, or by an SN Modification with a new
+counter value and K_SN when the identities are exhausted. -/
+inductive BearerAddition where
+  | sameKsn (id : Nat)
+  | modification (snCounter : Nat) (ksnKey : Octets)
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.10.2.2.1-001" "REQ-33501-6.10.2.2.1-002" "REQ-33501-6.10.2.2.2-001" "REQ-33501-6.10.2.2.2-002"]
-def mnMustRenew : KsnRenewal → Bool
-  | .mnChoice => false
-  | _ => true
+def mnAddBearer (maxId : Nat) (used : List Nat) (m : MnKeys) (refreshed : Octets) :
+    BearerAddition × MnKeys :=
+  match allocateBearer maxId used with
+  | some i => (.sameKsn i, m)
+  | none =>
+    let (v, m') := m.allocate refreshed
+    (.modification v (deriveKsn m'.kng v), m')
 
-/-- The SN asks for the update over Xn-C; the MN answers with a fresh K_SN. -/
-@[req "REQ-33501-6.10.2.2.3-001" "REQ-33501-6.10.2.2.3-002" "REQ-33501-6.10.2.2.3-003" "REQ-33501-6.10.2.2.1-003"]
-def mnOnKsnUpdateRequired (c : SnCounter) (kgnbKey : Octets) : Option (Octets × SnCounter) :=
-  c.take.map fun (v, c') => (deriveKsn kgnbKey v, c')
+@[req "REQ-33501-6.10.2.1-005"]
+theorem exhausted_identities_renew_ksn (maxId : Nat) (used : List Nat) (m : MnKeys)
+    (r : Octets) (h : allocateBearer maxId used = none) :
+    (mnAddBearer maxId used m r).1 =
+      .modification (m.allocate r).1 (deriveKsn (m.allocate r).2.kng (m.allocate r).1) := by
+  simp [mnAddBearer, h]
 
-/-- On release, SN change or handover the SN keys and K_SN are deleted. -/
-@[req "REQ-33501-6.10.2.3-001" "REQ-33501-6.10.2.3-002" "REQ-33501-6.10.5-001"]
-def releaseSn (s : SnContext) : SnContext := { s with ksn := none, keys := none }
+/-- The SN Modification Required message with its K_SN update indication. -/
+structure SnModificationRequired where
+  ksnUpdate : Bool
+  deriving DecidableEq, Repr
 
-theorem released_has_no_keys (s : SnContext) :
-    (releaseSn s).ksn = none ∧ (releaseSn s).keys = none := ⟨rfl, rfl⟩
+/-- The SN asks for a new K_SN when the uplink or downlink PDCP COUNT of an SCG DRB or SRB
+reaches the threshold before the wrap. -/
+def snOnCounts (counts : List (Nat × Nat)) (threshold : Nat) : Option SnModificationRequired :=
+  if counts.any fun c => decide (threshold ≤ c.1) || decide (threshold ≤ c.2) then
+    some ⟨true⟩
+  else none
+
+@[req "REQ-33501-6.10.2.2.1-001" "REQ-33501-6.10.2.2.3-001" "REQ-33501-6.10.2.2.3-002"]
+theorem sn_requests_update_before_wrap (counts : List (Nat × Nat)) (t : Nat) (c : Nat × Nat)
+    (hc : c ∈ counts) (h : t ≤ c.1 ∨ t ≤ c.2) : snOnCounts counts t = some ⟨true⟩ := by
+  unfold snOnCounts
+  rw [ite_eq_left]
+  exact List.any_eq_true.mpr ⟨c, hc, by simpa using h⟩
+
+/-- The MN answers the indication with an SN Modification Request carrying a fresh K_SN. -/
+def mnOnModificationRequired (m : MnKeys) (refreshed : Octets) (caps : UeSecurityCapabilities)
+    (p : UpPolicy) (d : Option UpActivation) (drbs : List Nat) (msg : SnModificationRequired) :
+    Option (SnRequest × MnKeys) :=
+  if msg.ksnUpdate then some (mnSnRequest m refreshed caps p d drbs) else none
+
+@[req "REQ-33501-6.10.2.2.3-003"]
+theorem mn_answers_with_fresh_ksn (m : MnKeys) (r : Octets) (caps : UeSecurityCapabilities)
+    (p : UpPolicy) (d : Option UpActivation) (drbs : List Nat) :
+    mnOnModificationRequired m r caps p d drbs ⟨true⟩ = some (mnSnRequest m r caps p d drbs) :=
+  rfl
+
+/-- The MN re-keys its AS key: for an active SN it derives a K_SN from the new key and sends
+it by the SN Modification procedure. It may do the same at any other time with
+`mnSnRequest`. -/
+def mnOnRekey (newKng : Octets) (caps : UeSecurityCapabilities) (p : UpPolicy)
+    (d : Option UpActivation) (drbs : List Nat) : SnRequest × MnKeys :=
+  mnSnRequest (MnKeys.established newKng) newKng caps p d drbs
+
+@[req "REQ-33501-6.10.2.2.1-002" "REQ-33501-6.10.2.2.2-002"]
+theorem rekey_renews_ksn (k : Octets) (caps : UeSecurityCapabilities) (p : UpPolicy)
+    (d : Option UpActivation) (drbs : List Nat) :
+    (mnOnRekey k caps p d drbs).1.ksn = deriveKsn k 0 ∧
+      (mnOnRekey k caps p d drbs).1.snCounter = 0 :=
+  ⟨rfl, rfl⟩
+
+/-! ## Release (clauses 6.10.2.3, 6.10.5 and 6.10.7) -/
+
+/-- The SN releases its bearers and deletes K_SN and the keys below it. -/
+def releaseSn (s : SnContext) : SnContext := { s with ksn := none, keys := none, bearers := [] }
+
+/-- The events that concern the SN's keys. -/
+inductive SnEvent where
+  | bearerReleased (id : Nat)
+  | snChanged
+  | masterHandover
+  | masterReestablishment
+  deriving DecidableEq, Repr
+
+def SnContext.onEvent (s : SnContext) : SnEvent → SnContext
+  | .bearerReleased id =>
+    let left := s.bearers.filter (· != id)
+    if left.isEmpty then releaseSn s else { s with bearers := left }
+  | _ => releaseSn s
+
+/-- Releasing the last bearer, or moving the bearers to another SN, deletes K_SN and the SN
+RRC and UP keys. -/
+@[req "REQ-33501-6.10.2.3-001" "REQ-33501-6.10.2.3-002"]
+theorem sn_keys_deleted (s : SnContext) (id : Nat) (h : s.bearers = [id]) :
+    (s.onEvent (.bearerReleased id)).ksn = none ∧ (s.onEvent (.bearerReleased id)).keys = none ∧
+      (s.onEvent .snChanged).ksn = none ∧ (s.onEvent .snChanged).keys = none := by
+  simp [SnContext.onEvent, h, releaseSn]
+
+@[req "REQ-33501-6.10.5-001"]
+theorem handover_releases_sn (s : SnContext) :
+    (s.onEvent .masterHandover).bearers = [] ∧ (s.onEvent .masterHandover).keys = none :=
+  ⟨rfl, rfl⟩
+
+@[req "REQ-33501-6.10.7-001"]
+theorem reestablishment_releases_sn (s : SnContext) :
+    (s.onEvent .masterReestablishment).bearers = [] :=
+  rfl
 
 /-! ## Selective conditional PSCell change (clause 6.10.2.4) -/
 
-/-- Counter values configured for a candidate SN, with those already used. -/
+/-- Counter values configured for a candidate SN that the UE has not used. -/
 structure ScpacList where
   unused : List Nat
   deriving DecidableEq, Repr
 
 /-- The UE takes the first unused value; it is never offered again. -/
-@[req "REQ-33501-6.10.2.4.3-001" "REQ-33501-6.10.2.4.3-002" "REQ-33501-6.10.2.4.4-004"]
+@[req "REQ-33501-6.10.2.4.3-001"]
 def ScpacList.select (l : ScpacList) : Option (Nat × ScpacList) :=
   match l.unused with
   | [] => none
@@ -213,126 +620,135 @@ theorem ScpacList.select_not_again (l l' : ScpacList) (v : Nat) (hn : l.unused.N
     rw [e] at hn
     exact (List.nodup_cons.mp hn).1
 
-/-- What each side stores for a candidate: K_SN keys with their counter values,
-replaced as a whole by a new configuration. -/
-@[req "REQ-33501-6.10.2.4.2-006" "REQ-33501-6.10.2.4.2-007" "REQ-33501-6.10.2.4.2-009" "REQ-33501-6.10.2.4.2-010"]
+/-- The UE replaces the stored sequences, one per candidate SN, by those the MN sends. -/
+def ueStoreSequences (_old : List (Nat × ScpacList)) (received : List (Nat × List Nat)) :
+    List (Nat × ScpacList) :=
+  received.map fun (sn, values) => (sn, ⟨values⟩)
+
+@[req "REQ-33501-6.10.2.4.2-003" "REQ-33501-6.10.2.4.2-004" "REQ-33501-6.10.2.4.2-009"]
+theorem ue_stores_new_sequences (old : List (Nat × ScpacList))
+    (received : List (Nat × List Nat)) (sn : Nat) (values : List Nat)
+    (h : (sn, values) ∈ received) :
+    (sn, ⟨values⟩) ∈ ueStoreSequences old received ∧
+      ueStoreSequences old received = ueStoreSequences [] received :=
+  ⟨List.mem_map.mpr ⟨(sn, values), h, rfl⟩, rfl⟩
+
+/-- The pairs of counter value and K_SN that the MN sends to a candidate SN, which replace
+those it held. -/
+@[req "REQ-33501-6.10.2.4.2-006" "REQ-33501-6.10.2.4.2-007" "REQ-33501-6.10.2.4.2-010"]
 def configureCandidate (kgnbKey : Octets) (values : List Nat) (_old : List (Nat × Octets)) :
     List (Nat × Octets) := values.map fun v => (v, deriveKsn kgnbKey v)
 
-/-- The SN compares the counter value the UE reports with that of the K_SN it
-used, and deletes the pair only when they match. -/
-@[req "REQ-33501-6.10.2.4.3-007" "REQ-33501-6.10.2.4.4-009" "REQ-33501-6.10.2.4.4-010" "REQ-33501-6.10.2.4.4-008"]
-def snCheckCounter (stored : List (Nat × Octets)) (reported : Nat) :
+/-- The RRC Reconfiguration Complete of the UE names the counter value it used. -/
+structure ScpacComplete where
+  snCounter : Nat
+  deriving DecidableEq, Repr
+
+/-- The SN Reconfiguration Complete of the MN. -/
+structure SnReconfigurationComplete where
+  snCounter : Nat
+  deriving DecidableEq, Repr
+
+def mnRelayComplete (m : ScpacComplete) : SnReconfigurationComplete := ⟨m.snCounter⟩
+
+@[req "REQ-33501-6.10.2.4.3-004" "REQ-33501-6.10.2.4.4-006"]
+theorem mn_relays_counter (m : ScpacComplete) : (mnRelayComplete m).snCounter = m.snCounter :=
+  rfl
+
+/-- The UE accesses a candidate SN: it takes the first unused counter value, derives K_SN
+and the keys below it, and reports the value to the MN. -/
+def ueAccessTarget (node : SnNode) (kgnbKey : Octets) (l : ScpacList) (enc int : UInt8) :
+    Option (ScpacComplete × SnKeys × ScpacList) :=
+  l.select.map fun (v, l') => (⟨v⟩, snKeys node (deriveKsn kgnbKey v) enc int, l')
+
+@[req "REQ-33501-6.10.2.4.3-002" "REQ-33501-6.10.2.4.4-004" "REQ-33501-6.10.2.4.3-003"]
+theorem ue_access_uses_first_value (node : SnNode) (k : Octets) (v : Nat) (rest : List Nat)
+    (e i : UInt8) :
+    ueAccessTarget node k ⟨v :: rest⟩ e i =
+      some (⟨v⟩, snKeys node (deriveKsn k v) e i, ⟨rest⟩) :=
+  rfl
+
+/-- The SN compares the counter value the UE reports with that of the K_SN it used, and
+deletes the pair only when they match. -/
+def snCheckCounter (stored : List (Nat × Octets)) (reported : SnReconfigurationComplete) :
     Option (Octets × List (Nat × Octets)) :=
   match stored with
-  | (v, k) :: rest => if v = reported then some (k, rest) else none
+  | (v, k) :: rest => if v = reported.snCounter then some (k, rest) else none
   | [] => none
 
-theorem mismatch_keeps_nothing_used (s : List (Nat × Octets)) (r : Nat) (k : Octets)
-    (rest : List (Nat × Octets)) (h : snCheckCounter s r = some (k, rest)) :
-    ∃ pre, s = (r, k) :: pre ∧ rest = pre := by
+@[req "REQ-33501-6.10.2.4.3-007" "REQ-33501-6.10.2.4.4-009" "REQ-33501-6.10.2.4.4-010"]
+theorem sn_deletes_only_matching (s : List (Nat × Octets)) (m : SnReconfigurationComplete)
+    (k : Octets) (rest : List (Nat × Octets)) (h : snCheckCounter s m = some (k, rest)) :
+    s = (m.snCounter, k) :: rest := by
   unfold snCheckCounter at h
   split at h
   · split at h
-    · rename_i e; simp at h; obtain ⟨rfl, rfl⟩ := h; exact ⟨_, by rw [e], rfl⟩
-    · simp at h
-  · simp at h
+    · rename_i e
+      cases h
+      rw [e]
+    · cases h
+  · cases h
 
-/-- Without the SN Reconfiguration Complete the SN drops the UE. -/
-@[req "REQ-33501-6.10.2.4.4-011" "REQ-33501-6.10.2.4.4-007" "REQ-33501-6.10.2.4.3-004" "REQ-33501-6.10.2.4.4-006"]
-def snKeepsUe (reconfigurationComplete : Bool) : Bool := reconfigurationComplete
+/-- An SN that protects already at the Random Access request takes the first unused K_SN it
+stored and derives the UP keys. -/
+def snOnRandomAccess (node : SnNode) (stored : List (Nat × Octets)) (enc int : UInt8) :
+    Option (Octets × Octets) :=
+  stored.head?.map fun x => ((snKeys node x.2 enc int).upEnc, (snKeys node x.2 enc int).upInt)
 
-/-- A single value of a later ordinary CPAC must be unused under this K_gNB. -/
-@[req "REQ-33501-6.10.2.4.4-012" "REQ-33501-6.10.2.4.4-013"]
-def singleCounterAllowed (v : Nat) (c : SnCounter) : Bool := c.next ≤ v
+/-- The UP keys that the SN derives at Random Access are those of the UE, which used the
+first value of the same list. -/
+@[req "REQ-33501-6.10.2.4.4-008" "REQ-33501-6.10.2.4.3-006" "REQ-33501-6.10.2.4.4-005"]
+theorem random_access_keys_agree (node : SnNode) (k : Octets) (v : Nat) (rest : List Nat)
+    (old : List (Nat × Octets)) (e i : UInt8) :
+    snOnRandomAccess node (configureCandidate k (v :: rest) old) e i =
+      (ueAccessTarget node k ⟨v :: rest⟩ e i).map fun x => (x.2.1.upEnc, x.2.1.upInt) :=
+  rfl
 
-/-! ## UP protection at the SN (clause 6.10.4) -/
+/-- Without the SN Reconfiguration Complete the SN terminates the connection. -/
+def snOnSupervisionExpiry (received : Option SnReconfigurationComplete) (s : SnContext) :
+    SnContext :=
+  if received.isNone then releaseSn s else s
 
-/-- The MR-DC variants. -/
-inductive MrDc where
-  | ngenDc
-  | neDc
-  | nrDc
-  deriving DecidableEq, Repr
+@[req "REQ-33501-6.10.2.4.4-011"]
+theorem no_complete_terminates (s : SnContext) :
+    (snOnSupervisionExpiry none s).bearers = [] ∧ (snOnSupervisionExpiry none s).keys = none :=
+  ⟨rfl, rfl⟩
 
-/-- All DRBs of one PDU session get the same activation; the SN follows the MN's
-decision for bearers it takes over. -/
-@[req "REQ-33501-6.10.4-002" "REQ-33501-6.10.4-003" "REQ-33501-6.10.4-004" "REQ-33501-6.10.4-015"]
-def snActivation (mnDecision : UpActivation) : UpActivation := mnDecision
-
-/-- Whether a DRB of a session may move to the SN: in NGEN-DC the integrity of the
-ng-eNB MN is off; in NE-DC a session with integrity on stays at the MN. -/
-@[req "REQ-33501-6.10.4-006" "REQ-33501-6.10.4-009" "REQ-33501-6.10.4-010" "REQ-33501-6.10.4-011"]
-def mayOffload (v : MrDc) (mnIntegrityOn : Bool) : Bool :=
-  match v with
-  | .neDc => !mnIntegrityOn
-  | _ => true
-
-theorem neDc_integrity_stays : mayOffload .neDc true = false := rfl
-
-/-- UP integrity in NGEN-DC (`none` is a rejected PDU session). A UE that does not
-indicate support of integrity protection with ng-eNB never gets it; one that does
-gets the policy's choice. -/
-@[req "REQ-33501-6.10.4-005" "REQ-33501-6.10.4-007" "REQ-33501-6.10.4-008" "REQ-33501-6.10.4-013"]
-def ngenDcIntegrity (ueSupportsNgEnbUpIp : Bool) (policy : UpRequirement) (prefer : Bool) :
-    Option Bool :=
-  if ueSupportsNgEnbUpIp then activate policy true prefer
-  else if policy = .required then none else some false
-
-/-- "Not needed" means off, whatever the UE supports. -/
-@[req "REQ-33501-6.10.4-012"]
-theorem notNeeded_integrity_off (u p : Bool) : ngenDcIntegrity u .notNeeded p = some false := by
-  cases u <;> rfl
-
-/-- Ciphering follows the UP security policy at each node. -/
-@[req "REQ-33501-6.10.4-014" "REQ-33501-6.10.4-016" "REQ-33501-6.10.4-017"]
-def mrDcCiphering (policy : UpRequirement) (prefer rrcSecurityActive : Bool) : Option Bool :=
-  if rrcSecurityActive then activate policy true prefer else none
-
-/-! ## Counter check and radio link failure (clauses 6.10.6 and 6.10.7) -/
-
-@[req "REQ-33501-6.10.6-001" "REQ-33501-6.10.6-002" "REQ-33501-6.10.6-003" "REQ-33501-6.10.7-001"]
-def mnCounterCheckAction (expected reported : List Nat) : Bool := expected != reported
-
-/-! ## Activation and access at the SN (clauses 6.10.2.1 and 6.10.2.4) -/
-
-/-- The SN activates the policy and reports its indications; it starts protecting
-at once or at the latest on the Random Access request or the Reconfiguration
-Complete. -/
-@[req "REQ-33501-6.10.2.1-010" "REQ-33501-6.10.2.1-011" "REQ-33501-6.10.2.1-015" "REQ-33501-6.10.2.1-016"]
+/-- Whether the SN protects the traffic: at once if it chose to, and in any case from the
+Random Access request or the SN Reconfiguration Complete. -/
 def snProtectionActive (atConfiguration randomAccess reconfigurationComplete : Bool) : Bool :=
   atConfiguration || randomAccess || reconfigurationComplete
 
-/-- In subsequent CPAC the UE picks exactly one of the offered configurations. -/
-@[req "REQ-33501-6.10.2.4.1-001" "REQ-33501-6.10.2.4.1-002"]
+@[req "REQ-33501-6.10.2.1-015" "REQ-33501-6.10.2.1-016" "REQ-33501-6.10.2.4.4-007"]
+theorem sn_protects_from_access (a r c : Bool) (h : a = true ∨ r = true ∨ c = true) :
+    snProtectionActive a r c = true := by
+  rcases h with h | h | h <;> simp [snProtectionActive, h]
+
+/-- A single counter value for an ordinary conditional PSCell change: above every value
+handed out under this K_gNB, and passed over by every later list. -/
+def MnKeys.single (m : MnKeys) (v : Nat) : Option MnKeys :=
+  if m.counter.next ≤ v ∧ v < 2 ^ 16 then some { m with counter := ⟨v + 1⟩ } else none
+
+@[req "REQ-33501-6.10.2.4.4-012" "REQ-33501-6.10.2.4.4-013"]
+theorem single_value_unique (m m' : MnKeys) (v k : Nat) (c : SnCounter) (l : List Nat)
+    (h : m.single v = some m') (h' : m'.counter.takeMany k = some (l, c)) :
+    m.counter.next ≤ v ∧ v ∉ l := by
+  unfold MnKeys.single at h
+  split at h
+  · rename_i hv
+    cases h
+    refine ⟨hv.1, fun hm => ?_⟩
+    unfold SnCounter.takeMany at h'
+    split at h' <;> simp at h'
+    obtain ⟨rfl, _⟩ := h'
+    obtain ⟨a, _, ha⟩ := List.mem_map.mp hm
+    omega
+  · cases h
+
+/-- The UE executes at most one of the candidate configurations, chosen by its
+measurements. -/
+@[req "REQ-33501-6.10.2.4.1-002"]
 def ueSelectsCandidate {α : Type} (candidates : List α) (better : α → Bool) : Option α :=
   candidates.find? better
-
-/-- The UE stores the counter sequences the MN gives it, derives the UP keys from
-the chosen K_SN and reports the value used to the MN, which relays it. -/
-@[req "REQ-33501-6.10.2.4.2-003" "REQ-33501-6.10.2.4.2-004" "REQ-33501-6.10.2.4.3-003" "REQ-33501-6.10.2.4.3-006"]
-def ueAccessTarget (kgnbKey : Octets) (l : ScpacList) (enc int : UInt8) :
-    Option (Nat × (Octets × Octets × Octets × Octets) × ScpacList) :=
-  l.select.map fun (v, l') => (v, snKeys (deriveKsn kgnbKey v) enc int, l')
-
-/-- The UP keys the UE uses at the target are those of the counter value it
-reports. -/
-@[req "REQ-33501-6.10.2.4.4-005"]
-theorem access_keys_match (k : Octets) (l l' : ScpacList) (e i : UInt8) (v : Nat)
-    (keys : Octets × Octets × Octets × Octets) (h : ueAccessTarget k l e i = some (v, keys, l')) :
-    keys = snKeys (deriveKsn k v) e i := by
-  unfold ueAccessTarget at h
-  cases hl : l.select with
-  | none => simp [hl] at h
-  | some x =>
-    simp [hl] at h
-    obtain ⟨rfl, rfl, _⟩ := h
-    rfl
-
-/-- The SN also gets the capabilities and UP policy, possibly the MN's
-decision. -/
-@[req "REQ-33501-6.10.2.4.4-001" "REQ-33501-6.10.2.4.4-002" "REQ-33501-6.10.2.4.4-003"]
-def scpacSnInfo (caps : UeSecurityCapabilities) (p : UpPolicy) (d : Option UpActivation) :
-    UeSecurityCapabilities × UpPolicy × Option UpActivation := (caps, p, d)
 
 end FiveGLean.TS33501

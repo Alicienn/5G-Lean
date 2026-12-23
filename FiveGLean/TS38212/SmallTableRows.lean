@@ -154,9 +154,11 @@ theorem srs_2 :
 @[req "REQ-38212-7.3.1.1.2-1251"]
 theorem srs_3 :
     ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
-      triggeredSets triggers sets 1 =
-      sets.filter fun s => (triggers s).contains 1 :=
-  fun _ _ _ => rfl
+      (∀ format, format ≠ SrsDciFormat.f2_3 →
+        triggeredPosSets format triggers sets 1 =
+          sets.filter fun s => (triggers s).contains 1) ∧
+      triggeredPosSets .f2_3 triggers sets 1 = [] :=
+  fun _ _ _ => ⟨fun _ h => by unfold triggeredPosSets; rw [ite_eq_right h]; rfl, rfl⟩
 
 /-- Table 7.3.1.1.2-24, value 01, column 3. -/
 @[req "REQ-38212-7.3.1.1.2-1252"]
@@ -178,9 +180,11 @@ theorem srs_5 :
 @[req "REQ-38212-7.3.1.1.2-1254"]
 theorem srs_6 :
     ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
-      triggeredSets triggers sets 2 =
-      sets.filter fun s => (triggers s).contains 2 :=
-  fun _ _ _ => rfl
+      (∀ format, format ≠ SrsDciFormat.f2_3 →
+        triggeredPosSets format triggers sets 2 =
+          sets.filter fun s => (triggers s).contains 2) ∧
+      triggeredPosSets .f2_3 triggers sets 2 = [] :=
+  fun _ _ _ => ⟨fun _ h => by unfold triggeredPosSets; rw [ite_eq_right h]; rfl, rfl⟩
 
 /-- Table 7.3.1.1.2-24, value 10, column 3. -/
 @[req "REQ-38212-7.3.1.1.2-1255"]
@@ -202,9 +206,11 @@ theorem srs_8 :
 @[req "REQ-38212-7.3.1.1.2-1257"]
 theorem srs_9 :
     ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
-      triggeredSets triggers sets 3 =
-      sets.filter fun s => (triggers s).contains 3 :=
-  fun _ _ _ => rfl
+      (∀ format, format ≠ SrsDciFormat.f2_3 →
+        triggeredPosSets format triggers sets 3 =
+          sets.filter fun s => (triggers s).contains 3) ∧
+      triggeredPosSets .f2_3 triggers sets 3 = [] :=
+  fun _ _ _ => ⟨fun _ h => by unfold triggeredPosSets; rw [ite_eq_right h]; rfl, rfl⟩
 
 /-- Table 7.3.1.1.2-24, value 11, column 3. -/
 @[req "REQ-38212-7.3.1.1.2-1258"]
@@ -232,7 +238,7 @@ theorem set_1 :
 @[req "REQ-38212-7.3.1.1.2-2497"]
 theorem set_2 :
     ∀ multipanel : Bool,
-      (setIndication multipanel 0).map (·.tci) = some [1] :=
+      appliedTci true multipanel 0 = some [1] :=
   fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 1. -/
@@ -253,7 +259,7 @@ theorem set_4 :
 @[req "REQ-38212-7.3.1.1.2-2500"]
 theorem set_5 :
     ∀ multipanel : Bool,
-      (setIndication multipanel 1).map (·.tci) = some [2] :=
+      appliedTci true multipanel 1 = some [2] :=
   fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 2. -/
@@ -274,7 +280,7 @@ theorem set_7 :
 @[req "REQ-38212-7.3.1.1.2-2503"]
 theorem set_8 :
     ∀ multipanel : Bool,
-      (setIndication multipanel 2).map (·.tci) = some [1, 2] :=
+      appliedTci true multipanel 2 = some [1, 2] :=
   fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 3. -/
@@ -292,7 +298,7 @@ theorem set_10 :
 /-- Table 7.3.1.1.2-36, value 3. -/
 @[req "REQ-38212-7.3.1.1.2-2506"]
 theorem set_11 :
-    (setIndication false 3).map (·.tci) = some [1, 2] :=
+    appliedTci true false 3 = some [1, 2] :=
   rfl
 
 /-- Table 7.3.1.1.2-36, value 3. -/

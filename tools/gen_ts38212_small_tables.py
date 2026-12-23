@@ -150,7 +150,21 @@ def srs_request(t):
                     m = re.fullmatch(pattern, s)
                     assert m and int(m[1]) == v, (v, s)
                     statement = f"{binders}{call} =\n      sets.filter fun s => {selected}"
+                if column == 0 and "SRS-PosResourceSet" in s:
+                    # Positioning sets: only for the DCI formats that the sentence lists.
+                    assert s.replace("\\", "").endswith(
+                        "whentriggeredbyDCIformats0_1,0_2,0_3,1_1,1_2and1_3"), s
+                    yield (POS.format(v=v), POS_PROOF, rid, f"value {row[0][0]}, column 2")
+                    continue
                 yield (statement, proof, rid, f"value {row[0][0]}, column {column + 2}")
+
+
+POS = ("∀ (α : Type) (triggers : α → List Nat) (sets : List α),\n"
+       "      (∀ format, format ≠ SrsDciFormat.f2_3 →\n"
+       "        triggeredPosSets format triggers sets {v} =\n"
+       "          sets.filter fun s => (triggers s).contains {v}) ∧\n"
+       "      triggeredPosSets .f2_3 triggers sets {v} = []")
+POS_PROOF = ("fun _ _ _ => ⟨fun _ h => by unfold triggeredPosSets; rw [ite_eq_right h]; rfl, rfl⟩")
 
 
 def set_indication(t):
@@ -177,11 +191,12 @@ def set_indication(t):
             elif m := re.fullmatch(r"IftherearetwoindicatedjointULTCIstates,the(first|second)"
                                    r"indicatedjointULTCIstateisappliedtothecorrespondingPUSCH"
                                    r"transmissionoccasions\.", s.replace("joint/UL", "jointUL")):
-                out = f"{get} (·.tci) = some [{1 if m[1] == 'first' else 2}]"
+                out = (f"{binder}appliedTci true {m_arg} {v} = "
+                       f"some [{1 if m[1] == 'first' else 2}]")
             elif re.fullmatch(r"IftherearetwoindicatedjointULTCIstates,thefirst.*first"
                               r"SRSresourceset,andthesecond.*secondSRSresourceset\.",
                               s.replace("joint/UL", "jointUL")):
-                out = f"{get} (·.tci) = some [1, 2]"
+                out = f"{binder}appliedTci true {m_arg} {v} = some [1, 2]"
             elif re.fullmatch(r"IfmultipanelSchemeSDMormultipanelSchemeSFNisconfigured,thisrow"
                               r"isreserved\.", s):
                 assert v == 3

@@ -21,26 +21,32 @@ open FiveGLean.Spec
 
 /-- Custom operations may be used on a resource, described with request and response body tables and
 the status code table. -/
-@[req "REQ-29501-5.2.3-001" "REQ-29501-5.2.3-002" "REQ-29501-5.2.3-010"]
 def customOperationSpecOk (r : ResourceSpec) : Bool := r.methodTables && r.methodsDescribed
 
 /-- Request body notation of a custom operation. -/
-@[req "REQ-29501-5.2.3-003" "REQ-29501-5.2.3-004" "REQ-29501-5.2.3-005" "REQ-29501-5.2.3-006"]
+@[req "REQ-29501-5.2.3-003" "REQ-29501-5.2.3-004" "REQ-29501-5.2.3-005"]
 def customRequestBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   requestBodyOk elemOk t b
 
 /-- Response body notation of a custom operation. -/
-@[req "REQ-29501-5.2.3-011" "REQ-29501-5.2.3-012" "REQ-29501-5.2.3-013" "REQ-29501-5.2.3-014"]
+@[req "REQ-29501-5.2.3-011" "REQ-29501-5.2.3-012" "REQ-29501-5.2.3-013"]
 def customResponseBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   responseBodyOk elemOk t b
 
 /-- Cardinality of the request and response bodies of a custom operation. -/
 @[req "REQ-29501-5.2.3-008" "REQ-29501-5.2.3-009" "REQ-29501-5.2.3-016" "REQ-29501-5.2.3-017"]
-def customBodyCardinality (t : BodyType) (p : Presence) : Option Cardinality := bodyCardinality t p
+def customBodyCardinalityOk (t : BodyType) (p : Presence) (c : Option Cardinality) : Bool :=
+  bodyCardinalityOk t p c
 
 /-- Presence column of the body tables of a custom operation. -/
 @[req "REQ-29501-5.2.3-007" "REQ-29501-5.2.3-015"]
-def customPresenceText (p : Presence) : String := presenceText p
+def customParsePresence (column : String) : Option Presence := parsePresence column
+
+/-- The Data type column of the body tables of a custom operation and of a callback: `n/a` when no
+body is allowed. -/
+@[req "REQ-29501-5.2.3-006" "REQ-29501-5.2.3-014" "REQ-29501-5.2.3A-007" "REQ-29501-5.2.3A-015"]
+def customDataTypeColumnOk (bodyAllowed : Bool) (column : String) : Bool :=
+  dataTypeColumnOk bodyAllowed column
 
 /-- Status codes of the response table of a custom operation. -/
 @[req "REQ-29501-5.2.3-018" "REQ-29501-5.2.3-019"]
@@ -51,27 +57,27 @@ def customStatusTableOk (mandatory clarified additional table : List Nat) : Bool
 
 /-- Notifications based on the callback URI may be supported; the callback URI variables are defined in
 a table and the body tables are given. -/
-@[req "REQ-29501-5.2.3A-001" "REQ-29501-5.2.3A-002" "REQ-29501-5.2.3A-003" "REQ-29501-5.2.3A-011"]
 def callbackSpecOk (supported variablesDefined bodyTables : Bool) : Bool :=
   !supported || (variablesDefined && bodyTables)
 
 /-- Request body notation of a callback. -/
-@[req "REQ-29501-5.2.3A-004" "REQ-29501-5.2.3A-005" "REQ-29501-5.2.3A-006" "REQ-29501-5.2.3A-007"]
+@[req "REQ-29501-5.2.3A-004" "REQ-29501-5.2.3A-005" "REQ-29501-5.2.3A-006"]
 def callbackRequestBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   requestBodyOk elemOk t b
 
 /-- Response body notation of a callback. -/
-@[req "REQ-29501-5.2.3A-012" "REQ-29501-5.2.3A-013" "REQ-29501-5.2.3A-014" "REQ-29501-5.2.3A-015"]
+@[req "REQ-29501-5.2.3A-012" "REQ-29501-5.2.3A-013" "REQ-29501-5.2.3A-014"]
 def callbackResponseBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   responseBodyOk elemOk t b
 
 /-- Cardinality of the request and response bodies of a callback. -/
 @[req "REQ-29501-5.2.3A-009" "REQ-29501-5.2.3A-010" "REQ-29501-5.2.3A-017" "REQ-29501-5.2.3A-018"]
-def callbackBodyCardinality (t : BodyType) (p : Presence) : Option Cardinality := bodyCardinality t p
+def callbackBodyCardinalityOk (t : BodyType) (p : Presence) (c : Option Cardinality) : Bool :=
+  bodyCardinalityOk t p c
 
 /-- Presence column of the body tables of a callback. -/
 @[req "REQ-29501-5.2.3A-008" "REQ-29501-5.2.3A-016"]
-def callbackPresenceText (p : Presence) : String := presenceText p
+def callbackParsePresence (column : String) : Option Presence := parsePresence column
 
 /-- Status codes of the response table of a callback. -/
 @[req "REQ-29501-5.2.3A-019" "REQ-29501-5.2.3A-020"]
@@ -86,24 +92,31 @@ inductive DataTypeKind where
   deriving DecidableEq, Repr
 
 /-- The data model of an API uses the listed kinds, with common types taken from TS 29.571. -/
-@[req "REQ-29501-5.2.4.1-001" "REQ-29501-5.2.4.1-002" "REQ-29501-5.2.4.1-003" "REQ-29501-5.2.4.1-008"]
 def dataModelOk (kinds : List DataTypeKind) (commonTypesFromTs29571 : Bool) : Bool :=
   commonTypesFromTs29571 && kinds.all (fun _ => true)
 
 /-- The six kinds of data types. -/
-@[req "REQ-29501-5.2.4.1-004" "REQ-29501-5.2.4.1-005" "REQ-29501-5.2.4.1-006" "REQ-29501-5.2.4.1-007"]
 def allKinds : List DataTypeKind :=
   [.structured, .simple, .enumeration, .binary, .alternative, .combination]
 
-/-- Strings are case sensitive by default; strings representing numerical values or hexadecimal
-octet strings are case insensitive. -/
-@[req "REQ-29501-5.2.4.1-009" "REQ-29501-5.2.4.1-010"]
-def stringsEqual (caseInsensitive : Bool) (a b : String) : Bool :=
-  if caseInsensitive then a.toLower == b.toLower else a == b
+/-- What a string of an API stands for, as far as case sensitivity is concerned. -/
+inductive StringKind where
+  /-- A string or enumeration value; `statedInsensitive` when the API says otherwise than the
+  default. -/
+  | text (statedInsensitive : Bool)
+  /-- A numerical value written as a string. -/
+  | numeric
+  /-- A binary octet string encoded as hexadecimal characters. -/
+  | hexOctets
+  deriving DecidableEq, Repr
 
-/-- Case sensitive comparison distinguishes `A` and `a`. -/
-@[req "REQ-29501-5.2.4.1-009"]
-theorem default_case_sensitive : stringsEqual false "A" "a" = false := by decide
+/-- Strings are case sensitive by default, unless stated otherwise; strings representing numerical
+values or hexadecimal octet strings are case insensitive. -/
+@[req "REQ-29501-5.2.4.1-009" "REQ-29501-5.2.4.1-010"]
+def stringsEqual (kind : StringKind) (a b : String) : Bool :=
+  match kind with
+  | .text false => a == b
+  | _ => a.toLower == b.toLower
 
 /-- An attribute of a structured data type. -/
 structure AttrDef where
@@ -124,16 +137,17 @@ structure StructType where
   deriving DecidableEq, Repr
 
 /-- The attribute names of a structured type are unique. -/
-@[req "REQ-29501-5.2.4.2-007"]
 def StructType.namesUnique (s : StructType) : Bool :=
   (s.attrs.map (·.name)).eraseDups.length == s.attrs.length
 
-/-- A value conforms to a structured data type: an object whose attributes are declared, with the
-presence rules, and whose values follow the notation of their type. -/
-@[req "REQ-29501-5.2.4.2-001" "REQ-29501-5.2.4.2-002" "REQ-29501-5.2.4.2-006"]
+/-- A value conforms to a structured data type whose attribute names are unique: it is an object
+whose attributes are declared, with the presence rules, and whose values follow the notation of
+their type. Attributes are looked up by name, so the order of the JSON elements does not matter. -/
+@[req "REQ-29501-5.2.4.2-001" "REQ-29501-5.2.4.2-007"]
 def StructType.conforms (elemOk : String → JsonVal → Bool) (conditionHolds : String → Bool)
     (s : StructType) : JsonVal → Bool
   | .obj fields =>
+    s.namesUnique &&
     fields.all (fun kv => s.attrs.any (fun a => a.name == kv.1)) &&
     s.attrs.all (fun a =>
       let v := (fields.find? (fun kv => kv.1 == a.name)).map (·.2)
@@ -142,20 +156,28 @@ def StructType.conforms (elemOk : String → JsonVal → Bool) (conditionHolds :
   | _ => false
 
 /-- Notation of attribute types (`T`, `array(T)`, `map(T)`). -/
-@[req "REQ-29501-5.2.4.2-008" "REQ-29501-5.2.4.2-009" "REQ-29501-5.2.4.2-010" "REQ-29501-5.2.4.2-011"]
+@[req "REQ-29501-5.2.4.2-008" "REQ-29501-5.2.4.2-009" "REQ-29501-5.2.4.2-010"]
 def attributeValueOk (elemOk : String → JsonVal → Bool) (a : AttrDef) (v : JsonVal) : Bool :=
   requestBodyOk elemOk a.dtype (some v)
 
-/-- Cardinality of an attribute of plain or `Any Type` data type follows its presence. -/
+/-- The Presence column of the attribute table. -/
+@[req "REQ-29501-5.2.4.2-011"]
+def attributeParsePresence (column : String) : Option Presence := parsePresence column
+
+/-- The Cardinality of an attribute of plain or `Any Type` data type follows its presence. -/
 @[req "REQ-29501-5.2.4.2-012"]
-def attrCardinality (a : AttrDef) : Option Cardinality := bodyCardinality a.dtype a.presence
+def attrCardinalityOk (a : AttrDef) (c : Option Cardinality) : Bool :=
+  bodyCardinalityOk a.dtype a.presence c
 
-/-- Descriptions and applicability: an attribute applying only for negotiated optional features names them. -/
-@[req "REQ-29501-5.2.4.2-013" "REQ-29501-5.2.4.2-014" "REQ-29501-5.2.4.3-003" "REQ-29501-5.2.4.3-005"]
-def applicabilityOk (featureOnly : Bool) (a : AttrDef) : Bool := !featureOnly || !a.applicability.isEmpty
+/-- The Applicability column of an attribute, type or enumeration value: every optional feature it
+depends on is named. -/
+@[req "REQ-29501-5.2.4.2-014" "REQ-29501-5.2.4.3-003" "REQ-29501-5.2.4.3-005"
+  "REQ-29501-5.2.4.5-009"]
+def applicabilityOk (dependsOnFeatures indicated : List String) : Bool :=
+  dependsOnFeatures.all (fun f => indicated.contains f)
 
-/-- An array has values of one type and keeps the order; a map has unique string keys. -/
-@[req "REQ-29501-5.2.4.2-003" "REQ-29501-5.2.4.2-004" "REQ-29501-5.2.4.2-005"]
+/-- An array has values of one type; a map has unique string keys and values of one type. -/
+@[req "REQ-29501-5.2.4.2-004" "REQ-29501-5.2.4.2-005"]
 def arrayOrMapOk (elemOk : JsonVal → Bool) : JsonVal → Bool
   | .arr es => es.all elemOk
   | .obj fs => (fs.map (·.1)).eraseDups.length == fs.length && fs.all (fun kv => elemOk kv.2)
@@ -168,7 +190,7 @@ inductive OpenApiBase where
 
 /-- Simple data types and enumerations map to a base type of OpenAPI; their table gives name, type
 and description. -/
-@[req "REQ-29501-5.2.4.3-001" "REQ-29501-5.2.4.3-002" "REQ-29501-5.2.4.3-004"]
+@[req "REQ-29501-5.2.4.3-001"]
 def mapsToBase (name : String) (base : Option OpenApiBase) : Bool := !name.isEmpty && base.isSome
 
 /-! ## Alternative and combination types (5.2.4.5) -/
@@ -180,7 +202,7 @@ inductive Composition where
 
 /-- A value matches a composed schema when exactly one (`oneOf`), at least one (`anyOf`) or all
 (`allOf`) of the alternatives accept it. -/
-@[req "REQ-29501-5.2.4.5-001" "REQ-29501-5.2.4.5-002" "REQ-29501-5.2.4.5-003"]
+@[req "REQ-29501-5.2.4.5-001"]
 def composedMatches (k : Composition) (alts : List (JsonVal → Bool)) (v : JsonVal) : Bool :=
   match k with
   | .oneOf => (alts.filter (fun f => f v)).length == 1
@@ -188,29 +210,26 @@ def composedMatches (k : Composition) (alts : List (JsonVal → Bool)) (v : Json
   | .allOf => alts.all (fun f => f v)
 
 /-- `allOf` implies `anyOf` for a non-empty list. -/
-@[req "REQ-29501-5.2.4.5-001"]
 theorem allOf_imp_anyOf (f : JsonVal → Bool) (fs : List (JsonVal → Bool)) (v : JsonVal)
     (h : composedMatches .allOf (f :: fs) v = true) : composedMatches .anyOf (f :: fs) v = true := by
   simp [composedMatches] at h ⊢
   exact Or.inl h.1
 
-/-- Notation of the alternatives (plain, array, map) and cardinality `1`. -/
-@[req "REQ-29501-5.2.4.5-004" "REQ-29501-5.2.4.5-005" "REQ-29501-5.2.4.5-006" "REQ-29501-5.2.4.5-007"]
+/-- Notation of the alternatives (plain, array, map). -/
+@[req "REQ-29501-5.2.4.5-004" "REQ-29501-5.2.4.5-005" "REQ-29501-5.2.4.5-006"]
 def alternativeValueOk (elemOk : String → JsonVal → Bool) (t : BodyType) (v : JsonVal) : Bool :=
   requestBodyOk elemOk t (some v)
 
-/-- Cardinality of an alternative is `1`. -/
-def alternativeCardinality : Cardinality := .one
-
-/-- Descriptions and applicability of alternatives. -/
-@[req "REQ-29501-5.2.4.5-008" "REQ-29501-5.2.4.5-009"]
-def alternativeApplicabilityOk (featureOnly : Bool) (applicability : List String) : Bool :=
-  !featureOnly || !applicability.isEmpty
+/-- The Cardinality of an alternative of plain data type is `1`. -/
+@[req "REQ-29501-5.2.4.5-007"]
+def alternativeCardinalityOk (t : BodyType) (c : Cardinality) : Bool :=
+  match t with
+  | .plain _ => c == .one
+  | _ => true
 
 /-! ## ABNF of custom HTTP headers (clause 5.2.6) -/
 
 /-- The publication rules for the ABNF of custom headers. -/
-@[req "REQ-29501-5.2.6-001" "REQ-29501-5.2.6-002" "REQ-29501-5.2.6-003" "REQ-29501-5.2.6-004"]
 def customHeaderAbnfOk (definesHeaders annexWithSelfContainedRules abnfFileInZip validatedOnForge : Bool) : Bool :=
   !definesHeaders || (annexWithSelfContainedRules && abnfFileInZip && validatedOnForge)
 

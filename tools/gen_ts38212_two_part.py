@@ -206,7 +206,7 @@ def lean_entry(tid, e, text, odd):
 
 
 def main():
-    out, total, linked, odd, padding = [], 0, set(), [], []
+    out, total, linked, odd, padding, by_hand = [], 0, set(), [], [], set()
     cache = {}
     for clause, suffix, prefix, model in TABLES:
         tid = f"{clause}-{suffix}"
@@ -227,11 +227,16 @@ def main():
             entry = ids.get(no, [])
             found = next((i for i, (t, _) in enumerate(entry) if t == text), None)
             rid = [entry.pop(found)[1]] if found is not None else []
-            if text.startswith("The number of zero padding bits") or text.startswith("$N{max}"):
+            if text.startswith("The number of zero padding bits"):
                 padding.extend(rid)
                 continue
-            if text.startswith("$N{reported"):
+            # The definitions of the maximum and reported payload sizes: not linked.
+            if text.startswith(("$N{max}", "$N{reported")):
                 continue
+            if "restrictedCMR-Selection" in text:
+                # The entry only says `severalTrps`: the whole condition is stated by the
+                # hand-written `resourceBitmap_row`, which carries the requirement.
+                by_hand.update(rid)
             parsed = parse(text)
             if parsed is None:
                 # Captions state conditions that the models do not carry: not linked.
@@ -287,7 +292,8 @@ def main():
                 else:
                     body = "⟨" + ", ".join(t if t.startswith("fun") else f"{t}" for t in terms) + "⟩"
                 names = ", ".join(dict.fromkeys(d for _, _, d in group))
-                out.append(f"\n/-- Table {tid}, {names}. -/\n{g.req_attr(gids)}"
+                attr = g.req_attr([r for r in gids if r not in by_hand])
+                out.append(f"\n/-- Table {tid}, {names}. -/\n{attr}"
                            f"theorem {prefix}{suffix}_{number} :\n    {statement} :=\n  {body}\n")
                 number += 1
                 linked.update(gids)
@@ -310,7 +316,8 @@ def main():
               "namespace FiveGLean.TS38212.Csi.TwoPart\n")
     OUT.write_text(header + "".join(out) + "\nend FiveGLean.TS38212.Csi.TwoPart\n",
                    encoding="utf-8")
-    print(f"{total} checks, {len(linked)} requirements")
+    assert len(by_hand) == 1, by_hand
+    print(f"{total} checks, {len(linked - by_hand)} requirements, {len(by_hand)} linked by hand")
     for o in odd:
         print("irregular:", o)
 

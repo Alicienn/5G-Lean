@@ -36,7 +36,8 @@ p, case m when the release of the NAS signalling connection is requested, and
 elevated signalling in a non-allowed area; otherwise present when it indicates a
 PDU session. -/
 @[req "REQ-24501-5.6.1.2.1-008" "REQ-24501-5.6.1.2.1-012" "REQ-24501-5.6.1.2.1-018"
-  "REQ-24501-5.6.1.2.1-027" "REQ-24501-5.6.1.2.1-039" "REQ-24501-5.6.1.2.1-040"]
+  "REQ-24501-5.6.1.2.1-027" "REQ-24501-5.6.1.2.1-039" "REQ-24501-5.6.1.2.1-040"
+  "REQ-24501-8.2.16.2-001"]
 def uplinkDataStatus (q : Req) : Option (List Nat) :=
   if q.kind == .h || q.kind == .o || q.kind == .p || (q.kind == .m && q.releaseRequest)
       || (q.kind == .c && q.restrictedArea && q.elevatedSignalling) then none
@@ -57,7 +58,7 @@ def allowedSessions (q : Req) : List Nat :=
 /-- The Allowed PDU session status IE of a SERVICE REQUEST: case a when the paging
 request includes an indication for non-3GPP access, case b always; not for cases o
 and p. -/
-@[req "REQ-24501-5.6.1.2.1-005" "REQ-24501-5.6.1.2.1-009"]
+@[req "REQ-24501-5.6.1.2.1-005" "REQ-24501-5.6.1.2.1-009" "REQ-24501-8.2.16.4-001"]
 def allowedStatus (q : Req) : Option (List Nat) :=
   match q.kind with
   | .a => if q.pagingNonThreeGpp then some (allowedSessions q) else none
@@ -68,7 +69,7 @@ def allowedStatus (q : Req) : Option (List Nat) :=
 5GSM state PDU SESSION INACTIVE and the MA PDU sessions with user-plane resources on
 this access. -/
 @[req "REQ-24501-5.6.1.2.1-051" "REQ-24501-5.6.1.2.1-052" "REQ-24501-5.6.1.2.1-053"
-  "REQ-24501-5.6.1.2.2-038"]
+  "REQ-24501-5.6.1.2.2-038" "REQ-24501-8.2.16.3-001" "REQ-24501-8.2.30.6-001"]
 def pduSessionStatus (q : Req) : Option (List Nat) :=
   if q.includePduSessionStatus then
     some ((q.sessions.filter fun p => p.sameAccess && p.active && (!p.ma || p.maUpOnThisAccess)).map (·.id))
@@ -77,7 +78,8 @@ def pduSessionStatus (q : Req) : Option (List Nat) :=
 /-- The UE request type IE: case o (release), case p (rejection of paging), case m
 when the UE requests the release at the same time. -/
 @[req "REQ-24501-5.6.1.2.1-038" "REQ-24501-5.6.1.2.1-041" "REQ-24501-5.6.1.2.1-042"
-  "REQ-24501-5.6.1.2.2-029" "REQ-24501-5.6.1.2.2-030" "REQ-24501-5.6.1.2.2-034"]
+  "REQ-24501-5.6.1.2.2-029" "REQ-24501-5.6.1.2.2-030" "REQ-24501-5.6.1.2.2-034"
+  "REQ-24501-8.2.16.6-001" "REQ-24501-8.2.30.12-001"]
 def ueRequestType (q : Req) : Option UeRequestType :=
   match q.kind with
   | .o => some .nasSignallingConnectionRelease
@@ -124,7 +126,7 @@ def serviceTypeOf (q : Req) : ServiceType :=
       | _ => if emergencyIndicated q then .emergencyServices else .signalling
 
 /-- The SERVICE REQUEST message (clause 5.6.1.2.1). -/
-@[req "REQ-24501-5.6.1.2.1-002" "REQ-24501-5.6.1.2.1-044"]
+@[req "REQ-24501-5.6.1.2.1-002" "REQ-24501-5.6.1.2.1-044" "REQ-24501-8.2.16.5-001"]
 def serviceRequest (q : Req) : Content :=
   { cp := false
     serviceType := some (serviceTypeOf q)
@@ -151,7 +153,7 @@ def cpUlSessions (q : Req) : List Pdu :=
 pending user data via the user plane, cases d, k and j; never for cases h, o, p and
 case m with the release request. -/
 @[req "REQ-24501-5.6.1.2.2-014" "REQ-24501-5.6.1.2.2-020" "REQ-24501-5.6.1.2.2-028"
-  "REQ-24501-5.6.1.2.2-035"]
+  "REQ-24501-5.6.1.2.2-035" "REQ-24501-8.2.30.8-001"]
 def cpUplinkDataStatus (q : Req) : Option (List Nat) :=
   let l := (cpUlSessions q).map (·.id)
   match q.kind with
@@ -205,7 +207,7 @@ def containerOf (d : CpData) (other : Bool) : Container :=
 
 /-- The CONTROL PLANE SERVICE REQUEST message (clause 5.6.1.2.2). -/
 @[req "REQ-24501-5.6.1.2.2-023" "REQ-24501-5.6.1.2.2-024" "REQ-24501-5.6.1.2.2-025"
-  "REQ-24501-5.6.1.2.2-022"]
+  "REQ-24501-5.6.1.2.2-022" "REQ-24501-8.2.30.9-001"]
 def cpServiceRequest (q : Req) : Content :=
   let base : Content :=
     { cp := true

@@ -26,7 +26,7 @@ The UE may set the 5GSM cause; when releasing due to errors in the QoS operation
 filters, or because a maximum number was reached, the cause is `mandatory`. No back-off timer
 and no LADN service area condition applies. -/
 @[req "REQ-24501-6.4.3.2-001" "REQ-24501-6.4.3.2-002" "REQ-24501-6.4.3.2-003"
-  "REQ-24501-6.4.3.2-004" "REQ-24501-6.4.3.2-005"]
+  "REQ-24501-6.4.3.2-004"]
 def startRel (cfg : Config) (st : UeSt) (cause : Option Nat) (mandatory overN1 : Bool) : Step :=
   if st.rel.isSome || st.sess == .pduSessionInactive || st.sess == .pduSessionInactivePending
       || (mandatory && cause.isNone) then (st, [], [.refused])
@@ -44,13 +44,15 @@ def abortRel (st : UeSt) (r : RelCtx) (rel : Bool) : UeSt :=
 
 /-- The outputs of a local release: local release and, when there are associated multicast MBS
 sessions, local leave of them. -/
+@[req "REQ-24501-6.4.3.4-005" "REQ-24501-6.4.3.5-003" "REQ-24501-6.4.3.5-008"
+  "REQ-24501-6.4.3.5-010"]
 def localReleaseOuts (st : UeSt) : List Out :=
   Out.localRelease :: (if st.info.hasMbs then [Out.leaveMbs] else [])
 
 /-- Receipt of a PDU SESSION RELEASE REJECT for the PTI `pti` (clause 6.4.3.4): the UE stops
 T3582, releases the PTI, locally releases the PDU session, and leaves the associated multicast
 MBS sessions locally. -/
-@[req "REQ-24501-6.4.3.4-004" "REQ-24501-6.4.3.4-005"]
+@[req "REQ-24501-6.4.3.4-004"]
 def rxRelReject (_cfg : Config) (st : UeSt) (pti : Pti) : Step :=
   match st.rel with
   | none => (st, [], [.ignoreMsg])
@@ -64,7 +66,7 @@ def rxRelReject (_cfg : Config) (st : UeSt) (pti : Pti) : Step :=
 UE aborts the procedure, releases the PTI, locally releases the PDU session, performs the
 registration procedure with the PDU session status IE over the accesses of the PDU session and
 locally leaves the multicast MBS sessions. -/
-@[req "REQ-24501-6.4.3.5-001" "REQ-24501-6.4.3.5-002" "REQ-24501-6.4.3.5-003"]
+@[req "REQ-24501-6.4.3.5-001" "REQ-24501-6.4.3.5-002"]
 def relExpiry (cfg : Config) (st : UeSt) : Step :=
   match st.rel with
   | none => (st, [], [])
@@ -117,9 +119,7 @@ session status IE, leave the MBS sessions. PLMN not allowed or unexpected cause:
 abort, local release. Service area restrictions: delay the release, or release the PTI, locally
 release the PDU session, leave the MBS sessions and indicate the PDU session status in the next
 registration (`Config.delayReleaseOnServiceArea`). -/
-@[req "REQ-24501-6.4.3.5-007" "REQ-24501-6.4.3.5-008" "REQ-24501-6.4.3.5-009"
-  "REQ-24501-6.4.3.5-010" "REQ-24501-6.4.3.5-014" "REQ-24501-6.4.3.5-015"
-  "REQ-24501-6.4.3.5-016"]
+@[req "REQ-24501-6.4.3.5-007" "REQ-24501-6.4.3.5-015" "REQ-24501-6.4.3.5-016"]
 def relNotFwd (cfg : Config) (st : UeSt) (why : NotFwd) : Step :=
   match st.rel with
   | none => (st, [], [])

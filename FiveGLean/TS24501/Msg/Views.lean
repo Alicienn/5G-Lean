@@ -10,7 +10,7 @@ import FiveGLean.TS24501.Msg.Tables
 imperative values and, for each IE of the non-imperative part in table order,
 `none` (absent) or its value. `View.toBody` and `View.ofBody` convert to and from
 the generic `Body`; `ofBody_toBody` is proved once for every message whose IEs have
-pairwise distinct IEIs (`Disjoint`, checked by `decide` for the 56 messages).
+pairwise distinct IEIs (`Disjoint`, checked by `decide` for the 57 messages).
 Typed IE codecs of `IE/*.lean` are applied on top of these values.
 -/
 
@@ -249,7 +249,7 @@ theorem MsgSpec.disjointB_sound (s : MsgSpec) (h : s.disjointB = true) :
     exact List.pairwise_cons.mpr ⟨fun b hb => shapesDisjointB_sound (h.1 b hb), ih h.2⟩
 
 -- The IEs of the non-imperative part of every message of clause 8 have pairwise disjoint
--- IEIs (computed), so `View.ofBody_toBody` and `View.toBody_wellFormed` apply to all 56.
+-- IEIs (computed), so `View.ofBody_toBody` and `View.toBody_wellFormed` apply to all 57.
 #guard allMessages.all MsgSpec.disjointB
 
 /-- The value of the IE called `name` (as in the message table) in a view. -/

@@ -27,6 +27,18 @@ theorem ptrsSplit_join (w v : Nat) : (ptrsSplit w v).1 * 2 ^ w + (ptrsSplit w v)
   rw [Nat.mul_comm]
   exact Nat.div_add_mod v (2 ^ w)
 
+/-- The MSBs of a two port field are the value for PTRS port 0. -/
+theorem ptrsSplit_fst (w msb lsb : Nat) (h : lsb < 2 ^ w) :
+    (ptrsSplit w (msb * 2 ^ w + lsb)).1 = msb := by
+  unfold ptrsSplit
+  rw [Nat.mul_comm, Nat.mul_add_div (Nat.two_pow_pos w), Nat.div_eq_of_lt h, Nat.add_zero]
+
+/-- The LSBs of a two port field are the value for PTRS port 1. -/
+theorem ptrsSplit_snd (w msb lsb : Nat) (h : lsb < 2 ^ w) :
+    (ptrsSplit w (msb * 2 ^ w + lsb)).2 = lsb := by
+  unfold ptrsSplit
+  rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt h]
+
 /-- Minimum applicable scheduling offset: the configured value of the given index, 0 if there
 is none. -/
 def minSchedulingOffset (configured : List Nat) (bit : Nat) : Nat := configured.getD bit 0

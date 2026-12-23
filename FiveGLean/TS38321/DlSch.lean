@@ -468,38 +468,25 @@ theorem disassembleKeep_reserved (pre post : List SubPduClass) (hpre : ∀ c ∈
     subst hc
     simpa [disassembleKeep] using ih (fun x hx => hpre x (by simp [hx]))
 
-/-- Disassembly of a MAC PDU received on SL-SCH (clause 5.13). For broadcast and
-groupcast a subPDU with a reserved LCID or an LCID that is not configured is
-discarded alone; for unicast a subPDU with a reserved LCID is discarded together
-with all the remaining subPDUs. The text does not say whether "for broadcast or
-groupcast" also qualifies "an LCID which is not configured" (AMB-9621):
-`slDisassembleKeepWith … notConfiguredAnyCast` chooses the reading in which such a subPDU is discarded alone for
-every cast type; by default (`false`) a unicast subPDU with an LCID not configured is
-kept (AMB-9614). Returns, for each subPDU, whether it is kept. -/
+/-- Disassembly of a MAC PDU received on SL-SCH (clause 5.13). A subPDU with an
+LCID that is not configured is discarded alone, for every cast type. A subPDU
+with a reserved LCID is discarded alone for broadcast and groupcast, and
+together with all the remaining subPDUs for unicast. The qualifier "for
+broadcast or groupcast" is read as covering the reserved LCID only (AMB-9621).
+Returns, for each subPDU, whether it is kept. -/
 @[req "REQ-38321-5.13-006" "REQ-38321-5.13-008"]
-def slDisassembleKeepWith (unicast notConfiguredAnyCast : Bool) :
-    List SubPduClass → List Bool
+def slDisassembleKeep (unicast : Bool) : List SubPduClass → List Bool
   | [] => []
   | .reserved :: r =>
-    false :: (if unicast then r.map (fun _ => false)
-              else slDisassembleKeepWith unicast notConfiguredAnyCast r)
-  | .notConfigured :: r =>
-    (if unicast && !notConfiguredAnyCast then true else false) ::
-      slDisassembleKeepWith unicast notConfiguredAnyCast r
-  | _ :: r => true :: slDisassembleKeepWith unicast notConfiguredAnyCast r
-
-/-- The default reading: a unicast subPDU with an LCID not configured is kept (AMB-9614). -/
-def slDisassembleKeep (unicast : Bool) : List SubPduClass → List Bool :=
-  slDisassembleKeepWith unicast false
-
-theorem slDisassembleKeepWith_length (u a : Bool) (l : List SubPduClass) :
-    (slDisassembleKeepWith u a l).length = l.length := by
-  induction l with
-  | nil => rfl
-  | cons c r ih => cases c <;> cases u <;> cases a <;> simp [slDisassembleKeepWith, ih]
+    false :: (if unicast then r.map (fun _ => false) else slDisassembleKeep unicast r)
+  | .notConfigured :: r => false :: slDisassembleKeep unicast r
+  | _ :: r => true :: slDisassembleKeep unicast r
 
 theorem slDisassembleKeep_length (u : Bool) (l : List SubPduClass) :
-    (slDisassembleKeep u l).length = l.length := slDisassembleKeepWith_length u false l
+    (slDisassembleKeep u l).length = l.length := by
+  induction l with
+  | nil => rfl
+  | cons c r ih => cases c <;> cases u <;> simp [slDisassembleKeep, ih]
 
 /-! ## Disassembly and demultiplexing of a DL MAC PDU (clauses 5.3.3, 6.1.2, 6.1.5a) -/
 

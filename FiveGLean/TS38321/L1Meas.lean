@@ -181,8 +181,10 @@ structure L1Applicability where
   qclSsb : Nat := 0
   /-- `ltm-CandidateReportConfigList`, if configured: the candidate cells listed. -/
   candidateList : Option (List Nat) := none
+  /-- The LTM candidate identifier of the current SpCell, if the SpCell is also an LTM candidate. -/
+  spCellCandidate : Option Nat := none
   /-- The `LTM-CSI-ResourceConfig`s of the UE: for each resource configuration identifier, the RSs
-  per LTM candidate cell (the SpCell is not in this list). -/
+  per LTM candidate cell. -/
   resourceConfigs : List (Nat × List (Nat × List Nat)) := []
   /-- `ltm-ResourcesForChannelMeasurement` of the `LTM-CSI-ReportConfig`: the identifier of the LTM
   resource configuration containing the RSs of the LTM candidate cells that may be measured for the
@@ -200,21 +202,24 @@ def L1Applicability.candidateRs (a : L1Applicability) : List (Nat × List Nat) :
 `ltm-NZP-CSI-RS-ResourceSet` is included, otherwise the SSB QCLed with it. -/
 def L1Applicability.servingRs (a : L1Applicability) : Nat := if a.nzpCsiRs then a.tciRs else a.qclSsb
 
-/-- The applicable RSs of the LTM candidate cells: restricted to `ltm-CandidateReportConfigList`
-when configured, otherwise all candidate cells in the associated resource configuration. -/
+/-- The applicable RSs of the LTM candidate cells other than the SpCell: restricted to
+`ltm-CandidateReportConfigList` when configured, otherwise all of them in the associated resource
+configuration. -/
 def L1Applicability.applicableCandidates (a : L1Applicability) : List (Nat × Nat) :=
-  (a.candidateRs.filter fun c => match a.candidateList with | some l => c.1 ∈ l | none => true).flatMap
+  (a.candidateRs.filter fun c => (a.spCellCandidate != some c.1) &&
+      match a.candidateList with | some l => c.1 ∈ l | none => true).flatMap
     fun c => c.2.map fun r => (c.1, r)
 
 /-- The applicable RSs: for eventLTM2 the RS of the current beam of the SpCell; for eventLTM3,
-4 or 5 the RSs of the LTM candidate cells (listed in `ltm-CandidateReportConfigList` when
-configured). -/
+4 or 5 the RSs of the LTM candidate cells other than the SpCell (listed in
+`ltm-CandidateReportConfigList` when configured). -/
 @[req "REQ-38321-5.35.3.1-002" "REQ-38321-5.35.3.1-003" "REQ-38321-5.35.3.1-004"
   "REQ-38321-5.35.3.1-005"]
 def L1Applicability.applicable (a : L1Applicability) : List Nat × List (Nat × Nat) :=
   ((if a.eventLtm2 then [a.servingRs] else []),
    if a.eventLtm3 || a.eventLtm4 || a.eventLtm5 then
-     (a.candidateRs.filter fun c => match a.candidateList with | some l => c.1 ∈ l | none => true).flatMap
+     (a.candidateRs.filter fun c => (a.spCellCandidate != some c.1) &&
+         match a.candidateList with | some l => c.1 ∈ l | none => true).flatMap
        fun c => c.2.map fun r => (c.1, r)
    else [])
 
@@ -249,7 +254,22 @@ theorem applicable_candidate_listed (a : L1Applicability) (l : List Nat) (hl : a
     obtain ⟨cc, ⟨_, hc⟩, rr, _, he⟩ := h
     have : cc.1 = c := (Prod.mk.inj he).1
     subst this
-    simpa using hc
+    simp only [Bool.and_eq_true] at hc
+    simpa using hc.2
+  · simp at h
+
+/-- The SpCell has no applicable candidate RS. -/
+theorem applicable_candidate_not_spCell (a : L1Applicability) (c r : Nat)
+    (h : (c, r) ∈ a.applicable.2) : a.spCellCandidate ≠ some c := by
+  unfold L1Applicability.applicable at h
+  simp only at h
+  split at h
+  · simp only [List.mem_flatMap, List.mem_filter, List.mem_map] at h
+    obtain ⟨cc, ⟨_, hc⟩, rr, _, he⟩ := h
+    have : cc.1 = c := (Prod.mk.inj he).1
+    subst this
+    simp only [Bool.and_eq_true] at hc
+    simpa using hc.1
   · simp at h
 
 /-! ## 5.35.3.1 and 5.35.4: the reporting entity of one `ltm-CSI-ReportConfigId` -/
@@ -346,12 +366,14 @@ def l1ApplyLeaveRs (s : L1ReportState) (inEnt inRep : List Nat) : L1ReportState 
 def l1ApplyLeaveTrigger (cfg : L1ReportConfig) (s : L1ReportState) : L1ReportState :=
   if cfg.reportOnLeave then s.addTrig .leave else s
 
-/-- Clause 5.35.3.1: evaluation of the entry and leaving conditions. -/
+/-- Clause 5.35.3.1: evaluation of the entry and leaving conditions. A report is triggered by an
+RS that is neither entering nor reported; every RS whose entering condition holds then updates the
+beam lists, including those already reported. -/
 @[req "REQ-38321-5.35.3.1-009" "REQ-38321-5.35.3.1-013"]
 def l1Evaluate (cfg : L1ReportConfig) (s : L1ReportState) (entryRs leaveRs : List Nat) : L1ReportState :=
   let newEntry := entryRs.filter fun r => r ∉ s.entering && r ∉ s.reported
   if !newEntry.isEmpty then
-    let s1 := newEntry.foldl l1ApplyEntryRs { s with mrEntry := true }
+    let s1 := entryRs.foldl l1ApplyEntryRs { s with mrEntry := true }
     s1.addTrig .entry
   else
     let inEnt := leaveRs.filter (· ∈ s.entering)
@@ -440,7 +462,7 @@ def l1EmptyReportedCleanup (s1 : L1ReportState) (cmds : List (TimerCmd L1Timer))
   else (s1, cmds)
 
 /-- Clause 5.35.4 for a grant: the report (full, truncated, or scheduling request). -/
-@[req "REQ-38321-5.35.4-002"]
+@[req "REQ-38321-5.35.4-002" "REQ-38321-5.35.4-014" "REQ-38321-5.35.4-015"]
 def l1Serve (cfg : L1ReportConfig) (s : L1ReportState) (newTx fitsFull fitsTruncated : Bool) :
     L1ReportState × List (TimerCmd L1Timer) × List L1Output :=
   if s.pending.isEmpty then (s, [], [])
@@ -504,7 +526,6 @@ theorem l1Serve_truncated_generates (cfg : L1ReportConfig) (s : L1ReportState)
   simp [l1Serve, hp']
 
 /-- Without room for a new transmission the SR is triggered and the periodical timer stopped. -/
-@[req "REQ-38321-5.35.4-014" "REQ-38321-5.35.4-015"]
 theorem l1Serve_sr (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending ≠ []) (f g : Bool) :
     l1Serve cfg s false f g = (s, [.stop .periodicReportingTimer], [.triggerSr]) := by
   have hp' : s.pending.isEmpty = false := by
@@ -536,10 +557,10 @@ theorem l1Remove_resets_all (cfg : L1ReportConfig) (ctx : TCtx L1Timer) (s : L1R
 
 /-- An entering beam not yet entering or reported triggers a report and creates the `MR_LIST`
 entry. -/
-theorem l1Evaluate_fold (newEntry : List Nat) (a : L1ReportState) :
-    (newEntry.foldl l1ApplyEntryRs a).mrEntry = a.mrEntry ∧
-    (newEntry.foldl l1ApplyEntryRs a).pending = a.pending := by
-  induction newEntry generalizing a with
+theorem l1Evaluate_fold (entryRs : List Nat) (a : L1ReportState) :
+    (entryRs.foldl l1ApplyEntryRs a).mrEntry = a.mrEntry ∧
+    (entryRs.foldl l1ApplyEntryRs a).pending = a.pending := by
+  induction entryRs generalizing a with
   | nil => exact ⟨rfl, rfl⟩
   | cons x xs ih =>
     simp only [List.foldl_cons, l1ApplyEntryRs]
@@ -560,9 +581,8 @@ theorem l1Evaluate_entry_triggers (cfg : L1ReportConfig) (s : L1ReportState) (en
     | cons _ _ => rfl
   unfold l1Evaluate
   simp only [hne, Bool.not_false, ite_true]
-  obtain ⟨hm, hpend⟩ := l1Evaluate_fold (entryRs.filter fun r => r ∉ s.entering && r ∉ s.reported)
-    { s with mrEntry := true }
-  generalize (entryRs.filter fun r => r ∉ s.entering && r ∉ s.reported).foldl _ _ = s1 at hm hpend
+  obtain ⟨hm, hpend⟩ := l1Evaluate_fold entryRs { s with mrEntry := true }
+  generalize entryRs.foldl _ _ = s1 at hm hpend
   unfold L1ReportState.addTrig
   by_cases hq : L1Trig.entry ∈ s1.pending
   · simp [hq]; exact hm
@@ -579,9 +599,9 @@ theorem l1ApplyLeaveTrigger_iff (cfg : L1ReportConfig) (s : L1ReportState)
 
 /-- Beams of the truncated report in decreasing order of priority: `BEAM_ENTERING_LIST`,
 `BEAM_LEAVING_LIST`, `BEAM_REPORTED_LIST`, then the other RSs (`all`: the RSs of the `MR_LIST`
-entry), at most `n` of them. -/
+entry), at most `n` of them. An RS in both the entering and the reported list is counted once. -/
 def truncatedBeams (s : L1ReportState) (all : List Nat) (n : Nat) : List Nat :=
-  let ordered := ((s.entering ++ s.leaving ++ s.reported) ++
+  let ordered := ((s.entering ++ (s.leaving ++ s.reported).filter (· ∉ s.entering)) ++
     all.filter fun r => r ∉ s.entering && r ∉ s.leaving && r ∉ s.reported)
   (ordered.take n)
 
@@ -611,7 +631,7 @@ theorem l1TruncatedReport_iff (cfg : L1ReportConfig) (s : L1ReportState) (a b c 
 theorem truncatedBeams_entering (s : L1ReportState) (all : List Nat) (n : Nat) (h : s.entering.length ≤ n)
     (r : Nat) (hr : r ∈ s.entering) : r ∈ truncatedBeams s all n := by
   unfold truncatedBeams
-  rw [List.append_assoc, List.append_assoc, List.take_append, List.take_of_length_le h]
+  rw [List.append_assoc, List.take_append, List.take_of_length_le h]
   exact List.mem_append_left _ hr
 
 end FiveGLean.TS38321

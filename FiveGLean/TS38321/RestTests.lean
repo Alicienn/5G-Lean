@@ -421,6 +421,9 @@ def app : L1Applicability :=
 #guard app.applicable == ([12], [(1, 10), (1, 11), (2, 20), (3, 30)])
 #guard { app with nzpCsiRs := false }.applicable.1 == [3]
 #guard { app with candidateList := some [2] }.applicable.2 == [(2, 20)]
+-- the SpCell is not a candidate of its own, listed or not
+#guard { app with spCellCandidate := some 1 }.applicable.2 == [(2, 20), (3, 30)]
+#guard { app with spCellCandidate := some 2, candidateList := some [2, 3] }.applicable.2 == [(3, 30)]
 #guard { app with eventLtm3 := false }.applicable.2 == []
 #guard { app with eventLtm2 := false }.applicable.1 == []
 #guard { app with resourcesForChannelMeasurement := 1 }.applicable.2 == [(9, 90)]
@@ -439,6 +442,10 @@ def l1Run (c : L1ReportConfig) (is : List (TInput L1Input)) := (l1M c).run (l1M 
 #guard (l1Run l1c [.input (.evaluate [5, 6] []), .input (.ulResources true true true)]).2 == [.generateReport]
 #guard (l1Run l1c [.input (.evaluate [5, 6] []), .input (.ulResources true true true)]).1.st ==
   { mrEntry := true, reported := [5, 6], mrSent := 1 }
+-- a new beam triggers: a reported beam that still meets the condition is entering again
+#guard (l1Run l1c [.input (.evaluate [5] []), .input (.ulResources true true true),
+    .input (.evaluate [5, 6] [])]).1.st.entering == [5, 6]
+#guard truncatedBeams { entering := [5, 6], reported := [5] } [5, 6, 7] 8 == [5, 6, 7]
 -- the periodical timer runs until reportAmount reports were sent
 #guard (l1Run l1c [.input (.evaluate [5] []), .input (.ulResources true true true)]).1.timers.isRunning .periodicReportingTimer
 #guard (l1Run l1c ([.input (.evaluate [5] []), .input (.ulResources true true true)] ++ TimedMachine.ticks 40)).1.st.pending

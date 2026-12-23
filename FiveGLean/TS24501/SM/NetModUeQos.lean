@@ -163,17 +163,16 @@ def flowErrs (c : QCtx) (defQfi : Option Nat) (cur : List QosFlowDescription)
 QoS rule or flow description. The "otherwise" of each item is the rejection with the cause of the
 group (#83 semantic, #84 syntactical, #44, #45). -/
 @[req "REQ-24501-6.3.2.4-010" "REQ-24501-6.3.2.4-011" "REQ-24501-6.3.2.4-012"
-  "REQ-24501-6.3.2.4-013" "REQ-24501-6.3.2.4-014" "REQ-24501-6.3.2.4-015"
-  "REQ-24501-6.3.2.4-016" "REQ-24501-6.3.2.4-017" "REQ-24501-6.3.2.4-018"
-  "REQ-24501-6.3.2.4-019" "REQ-24501-6.3.2.4-023" "REQ-24501-6.3.2.4-024"
-  "REQ-24501-6.3.2.4-025" "REQ-24501-6.3.2.4-026" "REQ-24501-6.3.2.4-027"
-  "REQ-24501-6.3.2.4-028" "REQ-24501-6.3.2.4-032" "REQ-24501-6.3.2.4-033"
-  "REQ-24501-6.3.2.4-034" "REQ-24501-6.3.2.4-035" "REQ-24501-6.3.2.4-036"]
+  "REQ-24501-6.3.2.4-013" "REQ-24501-6.3.2.4-014" "REQ-24501-6.3.2.4-015" "REQ-24501-6.3.2.4-017"
+  "REQ-24501-6.3.2.4-018" "REQ-24501-6.3.2.4-023" "REQ-24501-6.3.2.4-025" "REQ-24501-6.3.2.4-026"
+  "REQ-24501-6.3.2.4-027" "REQ-24501-6.3.2.4-028" "REQ-24501-6.3.2.4-032" "REQ-24501-6.3.2.4-033"
+  "REQ-24501-6.3.2.4-034" "REQ-24501-6.3.2.4-036"]
 def ruleReaction (cur : List QosRule) (otherValid : Bool) (r : QosRule) : QErr → Option Reac
   | .a4 => some (.release 83)
   | .a5 =>
-    let oldDefault := cur.any fun o => o.qri != r.qri && o.precedence? == r.precedence? && o.dqr
-    if oldDefault then some (.release 83) else some (.deleteRule r.qri.toNat 83)
+    let clash := cur.filter fun o => o.qri != r.qri && o.precedence? == r.precedence?
+    if clash.any (·.dqr) then some (.release 83)
+    else clash.head?.map fun o => .deleteRule o.qri.toNat 83
   | .a6 => if r.dqr || (Q.oldRule cur r).any (·.dqr) then some (.release 83)
            else some (.deleteRule r.qri.toNat 83)
   | .a7 =>
@@ -193,8 +192,8 @@ def ruleReaction (cur : List QosRule) (otherValid : Bool) (r : QosRule) : QErr �
   | _ => some (.reject 83)
 
 /-- The reaction to an error of a flow description. -/
-@[req "REQ-24501-6.3.2.4-020" "REQ-24501-6.3.2.4-021" "REQ-24501-6.3.2.4-022"
-  "REQ-24501-6.3.2.4-029" "REQ-24501-6.3.2.4-030" "REQ-24501-6.3.2.4-031"]
+@[req "REQ-24501-6.3.2.4-022" "REQ-24501-6.3.2.4-029" "REQ-24501-6.3.2.4-030"
+  "REQ-24501-6.3.2.4-031"]
 def flowReaction (defQfi : Option Nat) (otherValid : Bool) (d : QosFlowDescription) :
     QErr → Option Reac
   | .a12 | .a14 => none
@@ -215,7 +214,7 @@ def stepRules (cur : List QosRule) (r : QosRule) : List QosRule :=
 
 /-- All the reactions to the rules of the command, then to its flow descriptions, in the order of
 processing. -/
-@[req "REQ-24501-6.3.2.4-008" "REQ-24501-6.3.2.4-009"]
+@[req "REQ-24501-6.3.2.4-008"]
 def reactions (c : QCtx) (rules : List QosRule) (flows : List QosFlowDescription) : List Reac :=
   let allFlows := c.existingFlows ++ flows
   let rec goRules : List QosRule → List QosRule → List Reac
@@ -253,7 +252,6 @@ def qosVerdict (c : QCtx) (rules : List QosRule) (flows : List QosFlowDescriptio
 /-- The single PDU SESSION MODIFICATION REQUEST sent after the COMPLETE to delete the erroneous
 QoS rules (and optionally mapped EPS bearer contexts): its 5GSM cause is always included and is one
 of the causes the clause allows (the UE's choice, the first is taken). -/
-@[req "REQ-24501-6.3.2.4-037" "REQ-24501-6.3.2.4-038"]
 def deletionRequestCause (rs : List Reac) (epsCauses : List Nat) : Option Nat :=
   combinedCause (((rs.filter fun r => !r.isTerminal).map Reac.cause) ++ epsCauses)
 

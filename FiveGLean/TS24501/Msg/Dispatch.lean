@@ -26,9 +26,9 @@ def isSecuredSht (sht : Fin 16) : Bool := 1 ≤ sht.val && sht.val ≤ 4
 def findSpec (p : L3Protocol) (mt : UInt8) : Option MsgSpec :=
   allMessages.find? fun s => s.proto == p && s.messageType == mt
 
-/-- Clause 8 defines 56 messages (security protected 5GS NAS message excluded: it is the
+/-- Clause 8 defines 57 messages (security protected 5GS NAS message excluded: it is the
 envelope `NasPdu.secured`). -/
-theorem allMessages_length : allMessages.length = 56 := by decide +kernel
+theorem allMessages_length : allMessages.length = 57 := by decide +kernel
 
 /-- A message type identifies a message uniquely within its protocol. -/
 theorem findSpec_allMessages : allMessages.all (fun s =>
