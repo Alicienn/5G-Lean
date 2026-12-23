@@ -576,6 +576,7 @@ import FiveGLean.TS38214.TdraSelect
 import FiveGLean.TS38214.Tests
 import FiveGLean.TS38214.CsiTables
 import FiveGLean.TS38214.Csi
+import FiveGLean.TS38214.CsiActivation
 import FiveGLean.TS38214.CsiTiming
 import FiveGLean.TS38214.CsiPriority
 import FiveGLean.TS38214.McsSelect
@@ -629,11 +630,14 @@ import FiveGLean.TS38214.CsiPrediction
 import FiveGLean.TS38214.CsiPucch
 import FiveGLean.TS38214.CsiRefResource
 import FiveGLean.TS38214.CsiAperiodic
+import FiveGLean.TS38214.CsiCqiSignal
 import FiveGLean.TS38214.CsiMeasurement
 import FiveGLean.TS38214.CsiResources
 import FiveGLean.TS38214.CsiRsNzp
 import FiveGLean.TS38214.CsiReporting
+import FiveGLean.TS38214.CsiSubConfigRules
 import FiveGLean.TS38214.CsiUeInitiated
+import FiveGLean.TS38214.PdschDecodingRules
 import FiveGLean.TS38213.HarqAck
 import FiveGLean.TS38213.DaiReconstruction
 import FiveGLean.TS38213.OccasionOptimality
