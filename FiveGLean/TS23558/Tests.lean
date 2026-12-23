@@ -79,12 +79,21 @@ def start : Relocation :=
 
 def moved : List Msg :=
   [.detect .eec .leftServiceArea acr none, .launch acr true, .transfer acr,
-    .status acr true, .moveEecContext true "ctx2"]
+    .pushEecContext acr true "ctx2", .status acr true false]
+
+def failed : List Msg :=
+  [.detect .eec .leftServiceArea acr none, .launch acr true, .transfer acr,
+    .pushEecContext acr true "ctx2", .status acr false true]
 
 #guard (start.run moved).acr.holders == ["t1"]
 #guard (start.run moved).acr.ongoing == []
 #guard (start.run moved).contexts.source.endpoint == "e2"
 #guard ((start.run moved).contexts.source.live "ctx1").map (·.sourceEes) == some "e2"
-#guard (start.run [.launch acr true, .transfer acr, .status acr true]).acr.holders == ["s1"]
+#guard (start.run failed).acr.holders == ["s1"]
+#guard (start.run failed).contexts.source.endpoint == "e1"
+#guard ((start.run failed).contexts.target.live "ctx1").isNone
+#guard ((start.run failed).contexts.source.live "ctx1").isSome
+#guard (start.run [.launch acr true, .transfer acr, .status acr true false]).acr.holders ==
+  ["s1"]
 
 end FiveGLean.TS23558.Tests
