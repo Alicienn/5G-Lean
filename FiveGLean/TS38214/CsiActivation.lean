@@ -88,8 +88,15 @@ structure SpState where
 
 /-- The trigger state of codepoint `c` of the CSI request field:
 `CSI-SemiPersistentOnPUSCH-TriggerStateList` in order, codepoint 0 first. -/
-@[req "REQ-38214-5.2.1.5.2-001" "REQ-38214-5.2.1.5.2-014"]
+@[req "REQ-38214-5.2.1.5.2-014"]
 def spTriggerState (states : List (List Nat)) (c : Nat) : Option (List Nat) := states[c]?
+
+/-- The CSI request field of a DCI scrambled with `SP-CSI-RNTI` activates one trigger state of
+`CSI-SemiPersistentOnPUSCH-TriggerStateList`. -/
+@[req "REQ-38214-5.2.1.5.2-001"]
+def spActivatedState (crcSpCsiRnti : Bool) (states : List (List Nat)) (codepoint : Nat) :
+    Option (List Nat) :=
+  if crcSpCsiRnti then spTriggerState states codepoint else none
 
 theorem spTriggerState_zero (s : List Nat) (rest : List (List Nat)) :
     spTriggerState (s :: rest) 0 = some s := rfl
@@ -114,7 +121,7 @@ def activationExpected (s : SpState) (reports : List Nat) : Bool :=
 /-- One step; `none` when the UE does not expect the event. Carrier deactivation
 drops every semi-persistent configuration, which then needs a new activation; a BWP
 switch drops none. -/
-@[req "REQ-38214-5.2.1.5.2-005" "REQ-38214-5.2.1.5.2-044"]
+@[req "REQ-38214-5.2.1.5.2-005"]
 def spStep (s : SpState) : SpEvent → Option SpState
   | .activatePusch rs =>
     if activationExpected s rs ∧ rs.Nodup then some { s with pusch := s.pusch ++ rs } else none
@@ -125,6 +132,13 @@ def spStep (s : SpState) : SpEvent → Option SpState
     some { s with resources := s.resources.filter fun r => r.set != n }
   | .switchBwp b => some { s with activeBwp := b }
   | .deactivateCarrier => some { s with pusch := [], pucch := [], resources := [] }
+
+/-- Carrier deactivation deactivates the semi-persistent CSI-RS, CSI-IM and ZP CSI-RS resource
+sets, the semi-persistent reporting on PUCCH and the semi-persistent SRS; each needs a new
+activation. -/
+@[req "REQ-38214-5.2.1.5.2-044"]
+def deactivatedWithCarrier (s : SpState) (_activeSrs : List Nat) : SpState × List Nat :=
+  ({ s with pucch := [], resources := [] }, [])
 
 /-- An activated resource is active when its DL BWP is active, else suspended. -/
 @[req "REQ-38214-5.2.1.5.2-043"]

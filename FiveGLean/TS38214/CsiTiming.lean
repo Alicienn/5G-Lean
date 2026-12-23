@@ -180,10 +180,16 @@ def slotsPerSubframe (mu : Nat) : Nat := 2 ^ mu
 /-- A semi-persistent report setting or CSI-RS resource set is applied from the first slot after
 `n + 3 · N_slot^{subframe,μ} (+ K-Mac slots)`, where `n` is the slot of the PUCCH with the
 HARQ-ACK of the PDSCH carrying the activation or deactivation command. -/
-@[req "REQ-38214-5.2.1.5.2-007" "REQ-38214-5.2.1.5.2-009" "REQ-38214-5.2.1.5.2-013"
-  "REQ-38214-5.2.4-005"]
+@[req "REQ-38214-5.2.1.5.2-007" "REQ-38214-5.2.4-005"]
 def spApplyFromSlot (n mu : Nat) (kMac : Nat := 0) : Nat :=
   n + 3 * slotsPerSubframe mu + kMac + 1
+
+/-- The activation or deactivation of semi-persistent resource sets applies from the first slot
+after `n + 3 · N_slot^{subframe,μ} + (2^μ / 2^{μ_Kmac}) · k_mac`, with `k_mac` zero without
+`K-Mac`. -/
+@[req "REQ-38214-5.2.1.5.2-009" "REQ-38214-5.2.1.5.2-013"]
+def spResourceApplyFromSlot (n mu muKmac : Nat) (kMac : Option Nat) : Nat :=
+  n + 3 * slotsPerSubframe mu + 2 ^ mu * kMac.getD 0 / 2 ^ muKmac + 1
 
 /-- Activation never takes effect before the slot after the HARQ-ACK slot. -/
 theorem spApplyFromSlot_gt (n mu kMac : Nat) : n < spApplyFromSlot n mu kMac := by
@@ -343,9 +349,27 @@ def spCsiReleaseValid (ra : RaConfig) (mu : Nat) (d : SpCsiDci) : Bool :=
     spCsiReleaseRaValid ra mu d &&
     allBits false d.redundancyVersion
 
+/-- What the UE does with a DCI format 0_1 or 0_2 checked for semi-persistent CSI. -/
+inductive SpCsiOutcome where
+  /-- Valid activation of the reports of the indicated trigger state. -/
+  | activate (reports : List Nat)
+  /-- Valid release of the reports of the indicated trigger state. -/
+  | release (reports : List Nat)
+  /-- Validation not achieved: treated as detected with a non-matching CRC. -/
+  | nonMatchingCrc
+  deriving DecidableEq, Repr
+
+/-- A validated DCI activates or deactivates the reporting settings indicated by its CSI request
+field (the release conditions include the activation ones and are checked first); otherwise it
+is treated as detected with a non-matching CRC. -/
+@[req "REQ-38214-5.2.1.5.2-018" "REQ-38214-5.2.1.5.2-019"]
+def spCsiOutcome (ra : RaConfig) (mu : Nat) (indicated : List Nat) (d : SpCsiDci) : SpCsiOutcome :=
+  if spCsiReleaseValid ra mu d then .release indicated
+  else if spCsiActivationValid d then .activate indicated
+  else .nonMatchingCrc
+
 /-- A DCI without the `sp-CSI-RNTI` is never a valid activation or release (it is considered to
 have a non-matching CRC). -/
-@[req "REQ-38214-5.2.1.5.2-018" "REQ-38214-5.2.1.5.2-019"]
 theorem spCsi_requires_rnti (ra : RaConfig) (mu : Nat) (d : SpCsiDci) (h : d.crcSpCsiRnti = false) :
     spCsiActivationValid d = false ∧ spCsiReleaseValid ra mu d = false := by
   simp [spCsiActivationValid, spCsiReleaseValid, h]
