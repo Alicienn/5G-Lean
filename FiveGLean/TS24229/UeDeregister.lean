@@ -136,7 +136,7 @@ theorem akaDeregister_nonce (ids : Identities) (m : ChallengeMemory) :
 @[req "REQ-24229-5.1.1.6.3-002" "REQ-24229-5.1.1.6.3-003" "REQ-24229-5.1.1.6.3-004"]
 def digestDeregisterAuth (ids : Identities) : Header := emptyAuthorization ids
 
-@[req "REQ-24229-5.1.1.6.3-007" "REQ-24229-5.1.1.6.6-006"]
+@[req "REQ-24229-5.1.1.6.3-007"]
 def digestDeregisterPorts (unprotected : Nat) : Ports := ⟨unprotected, unprotected⟩
 
 @[req "REQ-24229-5.1.1.6.3-005" "REQ-24229-5.1.1.6.3-006"]
@@ -284,5 +284,10 @@ main URI for an external attached network. -/
 theorem buildDeregister_from (c : UeConfig) (ids : Identities) (impu : String) (s : DeregScope)
     (p : Bool) : hdr "From" (aorUri c impu) ∈ (buildDeregister c ids impu s p).headers := by
   simp [buildDeregister]
+
+/-- With GPRS-IMS-Bundled authentication the Contact and Via ports of a deregistration are the
+unprotected port too. -/
+@[req "REQ-24229-5.1.1.6.6-006"]
+def bundledDeregisterPorts (unprotected : Nat) : Ports := digestDeregisterPorts unprotected
 
 end FiveGLean.TS24229
