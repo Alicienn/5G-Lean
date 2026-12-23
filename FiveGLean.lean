@@ -344,6 +344,10 @@ import FiveGLean.TS36331.Sidelink
 import FiveGLean.TS36331.Mbms
 import FiveGLean.TS36331.MeasContents
 import FiveGLean.TS36331.FieldRules
+import FiveGLean.TS36331.Inactive
+import FiveGLean.TS36331.SiWindow
+import FiveGLean.TS36331.WarningMessages
+import FiveGLean.TS36331.RequestContents
 import FiveGLean.TS36331.IdleMeas
 import FiveGLean.TS36331.WlanMobility
 import FiveGLean.TS36331.LoggedMeas
