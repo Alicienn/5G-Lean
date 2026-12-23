@@ -58,6 +58,7 @@ inductive Feature where
   | assistedSsbMtcMg
   | successHo
   | successPsCell
+  | n3cRelayInfo
   deriving Repr, DecidableEq
 
 /-- The prohibit timers of the functions. -/
@@ -112,7 +113,7 @@ def Feature.timers : Feature → List Timer
   | .obtainCommonLocation | .musimGapPriority | .ulGapFr2Preference | .propDelayDiffReport
   | .rrmMeasRelaxation | .flightPathAvailability | .loggedDataCollection
   | .applicabilityReport | .dataCollectionPreference | .assistedSsbMtcMg | .successHo
-  | .successPsCell => []
+  | .successPsCell | .n3cRelayInfo => []
 
 /-- The functions the UE is configured to report. -/
 structure State where

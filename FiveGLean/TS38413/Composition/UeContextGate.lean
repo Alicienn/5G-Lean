@@ -159,7 +159,6 @@ end Gate
 
 /-- Gated machines never process a request before the interface is up: along every run, every
 input processed by the wrapped machine saw the phase `.up`. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gated_processed_up {σ E O : Type} (m : Machine σ (NgMsg ⊕ E) (NgMsg ⊕ O)) (free : E → Bool)
     (is : List (NgMsg ⊕ GEnv E)) :
     ∀ p ∈ ((Gated m free).run (Gated m free).init is).1.processed, p = .up :=
@@ -176,13 +175,11 @@ theorem gated_never_before_setup {σ E O : Type} (m : Machine σ (NgMsg ⊕ E) (
     (by simp [Gated]) (gated_never_up_stable m free) is h).2
 
 /-- The gated node machines of the group. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gated_gnb_processed_up (cfg : GnbCfg) (ord : ExpiryOrder Tm)
     (is : List (NgMsg ⊕ GEnv GnbEnv)) :
     ∀ p ∈ ((gatedGnb cfg ord).run (gatedGnb cfg ord).init is).1.processed, p = .up :=
   gated_processed_up _ _ is
 
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gated_amf_processed_up (ca : Params) (is : List (NgMsg ⊕ GEnv AmfEnv)) :
     ∀ p ∈ ((gatedAmf ca).run (gatedAmf ca).init is).1.processed, p = .up :=
   gated_processed_up _ _ is
@@ -194,7 +191,6 @@ def gatedLink (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Param
 /-- Over every schedule of the connected gated machines (environment inputs including phase
 changes, deliveries, losses), every request or other input processed by either UE context machine
 was processed with the interface phase `.up`. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gated_link_processed_up (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm)
     (ca : Params) (is : List (NetInput (GEnv GnbEnv) (GEnv AmfEnv))) :
     let n := ((gatedLink kind cg ord ca).run (gatedLink kind cg ord ca).init is).1
@@ -228,7 +224,6 @@ theorem gated_link_processed_up (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrd
 /-- The phase fed to a gate is the phase of an interface node: when the gate of the NG-RAN node
 tracks the phase of the NG-RAN node of the Iface composition, a gate that is `.up` has seen an
 NG SETUP RESPONSE delivered to the node, accepted by an AMF that received the NG SETUP REQUEST. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gate_up_needs_ng_setup (kind : LinkKind) (cg : Iface.GnbCfg) (ca : Iface.AmfCfg)
     {n : NgNet} (hn : (Iface.link kind cg ca).toLTS.Reachable n) {σ : Type} (g : GState σ)
     (hsync : g.phase = n.a.phase) (hup : g.phase = .up) :

@@ -197,6 +197,15 @@ def pduIds : Val → List Nat
       | _ => none
   | _ => []
 
+/-- The PDU session identifiers of a list of PDU session items with their
+transfer octets. -/
+def pduTransfers : Val → List (Nat × List UInt8)
+  | .seqOf items => items.filterMap fun it =>
+      match it with
+      | .seq (some (.int i) :: some (.octets t) :: _) _ => if 0 ≤ i then some (i.toNat, t) else none
+      | _ => none
+  | _ => []
+
 /-- A PDU session item: identifier and an opaque transfer (an open type that the
 procedure only relays). -/
 def pduItem (id : Nat) (transfer : List UInt8) : Val :=

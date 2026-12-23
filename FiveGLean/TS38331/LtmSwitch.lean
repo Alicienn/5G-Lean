@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.ConnectionMisc
 
 /-!
 # TS 38.331 clause 5.3.5.18.6: LTM cell switch execution
@@ -13,7 +13,7 @@ configuration is applied.
 
 namespace FiveGLean.TS38331.LtmSwitch
 
-open FiveGLean.Spec
+open FiveGLean.Spec FiveGLean.TS38331
 
 inductive Group where
   | mcg
@@ -36,70 +36,112 @@ def reportL3Event (triggeredByL3 : Bool) (selected : Nat) : Option Nat :=
 
 /-! ## Clearing the current configuration -/
 
-inductive Kept where
+inductive Kind where
   | radioBearerConfig
-  | rlcChannels
-  | bapChannels
-  | noResetAndTaIds
-  | noSecurityChange
+  | rlcBearer
+  | bhRlcChannel
+  /-- `VarLTM-ServingCellNoResetID` or `VarLTM-ServingCellUE-MeasuredTA-ID`
+  for LTM on the given group. -/
+  | noResetOrTaId (group : Group)
+  /-- `VarLTM-ServingCellNoSecurityChange` for LTM on the given group. -/
+  | noSecurityChange (group : Group)
   | ltmConfig
-  | cRnti
-  | asSecurity
+  | ltmConfigNrdc
+  | mcgCRnti
+  | masterSecurity
+  | secondarySecurity
   | loggedMeasurement
   | successHo
   | pcellCommon
+  | other
   deriving Repr, DecidableEq
 
-/-- Kept when the switch clears the whole dedicated configuration (on the MCG,
-or on an SCG candidate of `ltm-ConfigNRDC`). -/
+structure Item where
+  id : Nat
+  kind : Kind
+  /-- Received through `mrdc-SecondaryCellGroup` on SRB1, or through SRB3. -/
+  viaSecondary : Bool := false
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-5.3.5.18.6-008" "REQ-38331-5.3.5.18.6-009" "REQ-38331-5.3.5.18.6-010"
   "REQ-38331-5.3.5.18.6-011"]
-def keptRadio : List Kept :=
-  [.radioBearerConfig, .rlcChannels, .bapChannels, .noResetAndTaIds]
+def keptRadio : Kind → Bool
+  | .radioBearerConfig | .rlcBearer | .bhRlcChannel | .noResetOrTaId .mcg => true
+  | _ => false
 
 @[req "REQ-38331-5.3.5.18.6-012" "REQ-38331-5.3.5.18.6-013" "REQ-38331-5.3.5.18.6-014"
   "REQ-38331-5.3.5.18.6-015"]
-def keptIdentityAndSecurity : List Kept :=
-  [.noSecurityChange, .ltmConfig, .cRnti, .asSecurity]
+def keptIdentityAndSecurity : Kind → Bool
+  | .noSecurityChange .mcg | .ltmConfig | .ltmConfigNrdc | .mcgCRnti | .masterSecurity => true
+  | _ => false
 
 @[req "REQ-38331-5.3.5.18.6-016" "REQ-38331-5.3.5.18.6-017" "REQ-38331-5.3.5.18.6-018"]
-def keptReporting (scgViaNrdc : Bool) : List Kept :=
-  [.loggedMeasurement, .successHo] ++ if scgViaNrdc then [.pcellCommon] else []
+def keptReporting (scgViaNrdc : Bool) : Kind → Bool
+  | .loggedMeasurement | .successHo => true
+  | .pcellCommon => scgViaNrdc
+  | _ => false
 
-/-- Kept by an SCG switch that only clears the SCG configuration. -/
 @[req "REQ-38331-5.3.5.18.6-019" "REQ-38331-5.3.5.18.6-020" "REQ-38331-5.3.5.18.6-021"
   "REQ-38331-5.3.5.18.6-022"]
-def keptScgRadio : List Kept :=
-  [.radioBearerConfig, .rlcChannels, .bapChannels, .noResetAndTaIds]
+def keptScgRadio : Kind → Bool
+  | .radioBearerConfig | .rlcBearer | .bhRlcChannel | .noResetOrTaId .scg => true
+  | _ => false
 
 @[req "REQ-38331-5.3.5.18.6-023" "REQ-38331-5.3.5.18.6-024" "REQ-38331-5.3.5.18.6-025"]
-def keptScgSecurity : List Kept := [.noSecurityChange, .ltmConfig, .asSecurity]
+def keptScgSecurity : Kind → Bool
+  | .noSecurityChange .scg | .ltmConfig | .secondarySecurity => true
+  | _ => false
 
-def kept (g : Group) (viaNrdc : Bool) : List Kept :=
-  if g = .mcg ∨ viaNrdc = true then
-    keptRadio ++ keptIdentityAndSecurity ++ keptReporting (g = .scg && viaNrdc)
-  else keptScgRadio ++ keptScgSecurity
+/-- A switch on the MCG, or on an SCG candidate of `ltm-ConfigNRDC`, clears what
+did not come through the secondary node; a switch on the SCG clears what did. -/
+def survives (g : Group) (viaNrdc : Bool) (i : Item) : Bool :=
+  let scgViaNrdc := g == .scg && viaNrdc
+  (if (g == .mcg || scgViaNrdc) && !i.viaSecondary then
+      keptRadio i.kind || keptIdentityAndSecurity i.kind || keptReporting scgViaNrdc i.kind
+    else true)
+  && (if g == .scg && i.viaSecondary then keptScgRadio i.kind || keptScgSecurity i.kind
+    else true)
 
-/-- The bearer and channel configuration always survives a switch. -/
-theorem bearers_always_kept (g : Group) (v : Bool) : .radioBearerConfig ∈ kept g v := by
-  cases g <;> cases v <;> decide
+def clear (g : Group) (viaNrdc : Bool) (items : List Item) : List Item :=
+  items.filter (survives g viaNrdc)
 
-theorem pcell_common_kept_only_for_nrdc_scg (g : Group) (v : Bool) :
-    .pcellCommon ∈ kept g v ↔ g = .scg ∧ v = true := by
-  cases g <;> cases v <;> decide
+/-- The kept RLC entities only reset `RETX_COUNT`. -/
+@[req "REQ-38331-5.3.5.18.6-009" "REQ-38331-5.3.5.18.6-010" "REQ-38331-5.3.5.18.6-020"
+  "REQ-38331-5.3.5.18.6-021"]
+def retxCountResets (kept : List Item) : List Nat :=
+  (kept.filter fun i => i.kind == .rlcBearer || i.kind == .bhRlcChannel).map (·.id)
+
+/-- Radio bearer configurations survive every switch. -/
+theorem bearers_always_kept (g : Group) (v : Bool) (i : Item)
+    (h : i.kind = .radioBearerConfig) : survives g v i = true := by
+  unfold survives
+  cases g <;> cases v <;> cases hs : i.viaSecondary <;> simp [h, keptRadio, keptScgRadio]
 
 /-! ## Bearers of the switched key -/
+
+inductive Continue where
+  | rohc
+  | ehcDownlink
+  | ehcUplink
+  | udc
+  deriving Repr, DecidableEq
 
 structure Bearer where
   id : Nat
   secondaryKey : Bool := false
+  /-- `keyToUse` of the candidate differs from the current one. -/
   keyChanged : Bool := false
   srb : Bool := false
   am : Bool := false
-  rlcReset : Bool := false
+  /-- An RLC bearer of this DRB is re-established or released by the switch. -/
+  rlcReestablished : Bool := false
   ciphering : Bool := true
   integrity : Bool := false
-  continued : List String := []
+  continued : List Continue := []
+  /-- PDCP and SDAP entities with their state. -/
+  pdcpState : Nat := 0
+  otherFields : List Nat := []
+  defaultSrbConfig : Bool := false
   deriving Repr, DecidableEq
 
 /-- The bearers using the key of the group being switched. -/
@@ -108,22 +150,46 @@ def usesKey (g : Group) (b : Bearer) : Bool :=
   | .mcg => !b.secondaryKey
   | .scg => b.secondaryKey
 
-/-- Before the candidate is applied, those bearers keep PDCP and SDAP but lose
-every other field than the identity, and SRBs take their default
+/-- Before the candidate is applied, those bearers keep their PDCP and SDAP
+entities, lose every other field than the identity, and SRBs take their default
 configuration. -/
 @[req "REQ-38331-5.3.5.18.6-026" "REQ-38331-5.3.5.18.6-027" "REQ-38331-5.3.5.18.6-028"]
-def strip (g : Group) (b : Bearer) : Bearer × Bool :=
-  if usesKey g b then ({ id := b.id, secondaryKey := b.secondaryKey, srb := b.srb }, b.srb)
-  else (b, false)
+def strip (g : Group) (b : Bearer) : Bearer :=
+  if usesKey g b then
+    { id := b.id, secondaryKey := b.secondaryKey, srb := b.srb, pdcpState := b.pdcpState,
+      defaultSrbConfig := b.srb }
+  else b
 
-theorem stripping_keeps_identity (g : Group) (b : Bearer) : (strip g b).1.id = b.id := by
+theorem stripping_keeps_identity_and_state (g : Group) (b : Bearer) :
+    (strip g b).id = b.id ∧ (strip g b).pdcpState = b.pdcpState := by
   unfold strip
-  split <;> rfl
+  split <;> exact ⟨rfl, rfl⟩
 
-@[req "REQ-38331-5.3.5.18.6-029" "REQ-38331-5.3.5.18.6-030" "REQ-38331-5.3.5.18.6-031"]
-def defaults : List String :=
-  ["default L1 parameters not given by SIB1", "default T310, T311, N310 and N311",
-    "default MAC cell group configuration"]
+/-! ## The defaults before the candidate -/
+
+/-- Timers and constants of clause 9.2.3, in milliseconds. -/
+structure TimerDefaults where
+  t310 : Nat
+  n310 : Nat
+  n311 : Nat
+  /-- Only for the MCG. -/
+  t311 : Option Nat
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.5.18.6-030"]
+def timerDefaults (g : Group) : TimerDefaults :=
+  { t310 := 1000, n310 := 1, n311 := 1, t311 := if g = .mcg then some 30000 else none }
+
+structure Defaults where
+  layerOne : List (Nat × Nat)
+  timers : TimerDefaults
+  mac : ConnMisc.DefaultMac
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.5.18.6-029" "REQ-38331-5.3.5.18.6-031"]
+def defaults (g : Group) (sib1Values l1Defaults : List (Nat × Nat)) : Defaults :=
+  { layerOne := ConnMisc.layerOneValues sib1Values l1Defaults, timers := timerDefaults g,
+    mac := {} }
 
 /-! ## Security change -/
 
@@ -143,7 +209,7 @@ inductive Step where
   deriving Repr, DecidableEq
 
 /-- A change of security identity releases the RLC bearers and updates the key
-of the group; the SCG takes the next `sk-Counter`, which is then used up. -/
+of the group; the SCG takes the first `sk-Counter`, which is then used up. -/
 @[req "REQ-38331-5.3.5.18.6-032" "REQ-38331-5.3.5.18.6-033" "REQ-38331-5.3.5.18.6-034"
   "REQ-38331-5.3.5.18.6-035"]
 def securityChange (g : Group) (s : Security) : List Step × Security :=
@@ -163,17 +229,19 @@ theorem sk_counter_used_once (s : Security) (c : Nat) (rest : List Nat) (k : key
 
 theorem same_identity_keeps_keys (g : Group) (s : Security) (h : s.candidate = s.stored) :
     (securityChange g s).1 = [] := by
-  simp [securityChange, keysChange, h]
+  have : keysChange s = false := by simp [keysChange, h]
+  simp [securityChange, this]
 
 inductive BearerStep where
   | cipheringKey
   | integrityKey
-  | indicate (what : String)
+  | indicate (what : Continue)
   | reestablishPdcp
   | dataRecovery
   deriving Repr, DecidableEq
 
-/-- A DRB of the switched key is re-keyed and its PDCP re-established. -/
+/-- A re-keyed DRB: new keys, the continuation indications, and PDCP
+re-established. -/
 @[req "REQ-38331-5.3.5.18.6-036" "REQ-38331-5.3.5.18.6-037" "REQ-38331-5.3.5.18.6-038"
   "REQ-38331-5.3.5.18.6-039"]
 def rekeyDrb (b : Bearer) : List BearerStep :=
@@ -181,20 +249,23 @@ def rekeyDrb (b : Bearer) : List BearerStep :=
     ++ (if b.integrity then [.integrityKey] else [])
     ++ b.continued.map .indicate ++ [.reestablishPdcp]
 
+/-- After a change of security identity: every DRB on the MCG, and on the SCG
+those of the secondary key or whose key changes, are re-keyed; an SCG switch
+recovers an AM DRB of the master key whose RLC is re-established. -/
 @[req "REQ-38331-5.3.5.18.6-040" "REQ-38331-5.3.5.18.6-041" "REQ-38331-5.3.5.18.6-042"]
 def drbAtEnd (g : Group) (b : Bearer) : List BearerStep :=
-  if usesKey g b || (g == .scg && b.keyChanged) then rekeyDrb b
-  else if g == .scg && b.am && b.rlcReset then [.dataRecovery] else []
+  if g == .mcg || b.secondaryKey || b.keyChanged then rekeyDrb b
+  else if b.rlcReestablished && b.am then [.dataRecovery] else []
 
-/-- An SRB of the switched key is protected with the new keys before the
-completion message is sent. -/
+/-- Every SRB on the MCG, and on the SCG those of the secondary key, take the
+new keys before the completion message is sent. -/
 @[req "REQ-38331-5.3.5.18.6-043"]
 def srbAtEnd (g : Group) (b : Bearer) : List BearerStep :=
-  if usesKey g b then [.integrityKey, .cipheringKey, .reestablishPdcp] else []
+  if g == .mcg || b.secondaryKey then [.integrityKey, .cipheringKey, .reestablishPdcp] else []
 
-theorem mcg_switch_leaves_secondary_bearers (b : Bearer) (h : b.secondaryKey = true) :
-    drbAtEnd .mcg b = [] := by
-  simp [drbAtEnd, usesKey, h]
+theorem mcg_switch_rekeys_every_bearer (b : Bearer) :
+    .reestablishPdcp ∈ drbAtEnd .mcg b ∧ .reestablishPdcp ∈ srbAtEnd .mcg b := by
+  simp [drbAtEnd, srbAtEnd, rekeyDrb]
 
 @[req "REQ-38331-5.3.5.18.6-044"]
 def storeSecurityId (s : Security) : Security := { s with stored := s.candidate }
@@ -204,80 +275,110 @@ theorem no_change_after_store (s : Security) : keysChange (storeSecurityId s) = 
 
 /-! ## Reset of RLC without a key change -/
 
-/-- RLC is re-established unless the candidate has the same no-reset identity as
-the current one. -/
+/-- RLC is re-established when neither a candidate nor a stored no-reset
+identity exists, or the candidate has another one than stored. -/
 def needsReset (candidate stored : Option Nat) : Bool :=
-  (candidate.isNone && stored.isNone) || candidate != stored
+  (candidate.isNone && stored.isNone) || (candidate.isSome && candidate != stored)
 
+structure RlcChannel where
+  lcid : Nat
+  /-- The served DRB and whether it is an AM one, when it serves a DRB. -/
+  drb : Option (Nat × Bool) := none
+  deriving Repr, DecidableEq
+
+inductive AtEnd where
+  | reestablishRlc (lcid : Nat)
+  | reestablishBhRlc (channel : Nat)
+  | dataRecovery (drb : Nat)
+  deriving Repr, DecidableEq
+
+/-- Without a security change and with a reset needed: the RLC of the DRB and BH
+channels is re-established and the AM DRBs concerned recover their data. -/
 @[req "REQ-38331-5.3.5.18.6-045" "REQ-38331-5.3.5.18.6-046" "REQ-38331-5.3.5.18.6-047"]
-def resetAtEnd (candidate stored : Option Nat) (drbChannels bapChannels : List Nat)
-    (amDrbs : List Nat) : List (String × Nat) :=
-  if needsReset candidate stored then
-    drbChannels.map (("re-establish RLC", ·)) ++ bapChannels.map (("re-establish BH RLC", ·))
-      ++ amDrbs.map (("PDCP data recovery", ·))
+def resetAtEnd (s : Security) (candidate stored : Option Nat) (channels : List RlcChannel)
+    (bhChannels : List Nat) : List AtEnd :=
+  if !keysChange s && needsReset candidate stored then
+    (channels.filter (·.drb.isSome)).map (fun c => .reestablishRlc c.lcid)
+      ++ bhChannels.map .reestablishBhRlc
+      ++ ((channels.filterMap (·.drb)).filter (·.2)).map (fun d => .dataRecovery d.1)
   else []
 
-theorem same_no_reset_id_keeps_rlc (i : Nat) (d b a : List Nat) :
-    resetAtEnd (some i) (some i) d b a = [] := by
+theorem same_no_reset_id_keeps_rlc (s : Security) (i : Nat) (c : List RlcChannel)
+    (b : List Nat) : resetAtEnd s (some i) (some i) c b = [] := by
   simp [resetAtEnd, needsReset]
 
+/-- A candidate identity replaces the stored one. -/
 @[req "REQ-38331-5.3.5.18.6-048"]
 def storeNoResetId (candidate stored : Option Nat) : Option Nat :=
-  if candidate != stored then candidate else stored
+  candidate.or stored
 
-theorem stored_no_reset_id (c s : Option Nat) : storeNoResetId c s = c := by
-  unfold storeNoResetId
-  split
-  · rfl
-  · rename_i h
-    simp at h
-    exact h.symm
+theorem no_reset_needed_after_store (c : Nat) (s : Option Nat) :
+    needsReset (some c) (storeNoResetId (some c) s) = false := by
+  simp [needsReset, storeNoResetId]
 
 /-! ## UE-measured timing advance and applying the candidate -/
 
+/-- A new `ltm-UE-MeasuredTA-ID` is stored, and the lower layers learn for every
+candidate whether it has UE-based TA measurements. -/
 @[req "REQ-38331-5.3.5.18.6-049" "REQ-38331-5.3.5.18.6-050" "REQ-38331-5.3.5.18.6-051"]
-def taConfigured (target : Nat) (candidates : List (Nat × Option Nat)) : List (Nat × Bool) :=
-  candidates.map fun (c, id) => (c, id == some target)
+def updateTaId (received stored : Option Nat) (candidates : List (Nat × Option Nat)) :
+    Option Nat × List (Nat × Bool) :=
+  match received with
+  | some v =>
+    if some v == stored then (stored, [])
+    else (some v, candidates.map fun (c, id) => (c, id == some v))
+  | none => (stored, [])
+
+/-- Without `ltm-ConfigComplete` the reference configuration counts as the
+current one. -/
+@[req "REQ-38331-5.3.5.18.6-052"]
+def currentConfig {α : Type} (complete : Bool) (current reference : α) : α :=
+  if complete then current else reference
+
+/-- The candidate applied by clause 5.3.5.3: the one lower layers indicate, or
+the one of the selected cell. -/
+@[req "REQ-38331-5.3.5.18.6-053" "REQ-38331-5.3.5.18.6-054"]
+def applyCandidate (byLowerLayers : Bool) (indicated selected : Nat)
+    (messages : Nat → Option Reception.Message) (c : Reception.Ctx) (d : Reception.Config) :
+    Option (Reception.Config × List Reception.Out) :=
+  (messages (if byLowerLayers then indicated else selected)).map fun m => Reception.receive c m d
 
 structure Candidate where
-  id : Nat
   complete : Bool := false
-  referenceMeasConfig : Bool := false
   drbs : List Nat := []
+  logicalChannels : List Nat := []
+  /-- What the reference configuration has. -/
+  referenceDrbs : List Nat := []
+  referenceChannels : List Nat := []
   deriving Repr, DecidableEq
 
-/-- Without a complete candidate the reference configuration is the current one,
-including its measurement configuration. -/
-@[req "REQ-38331-5.3.5.18.6-052"]
-def useReference (c : Candidate) : List String :=
-  if c.complete then []
-  else "reference configuration as current"
-    :: (if c.referenceMeasConfig then ["measurement configuration (5.5.2)"] else [])
-
-@[req "REQ-38331-5.3.5.18.6-053" "REQ-38331-5.3.5.18.6-054"]
-def apply_ (byLowerLayers : Bool) (indicated selected : Nat) : Nat :=
-  if byLowerLayers then indicated else selected
-
-/-- Bearers of the switched key that the candidate does not have are
-released. -/
+/-- The bearers of the switched key and the logical channels of the group that
+neither the candidate nor, when it is incomplete, the reference has. -/
 @[req "REQ-38331-5.3.5.18.6-055" "REQ-38331-5.3.5.18.6-056"]
-def released (g : Group) (current : List Bearer) (c : Candidate) : List Nat :=
-  ((current.filter (usesKey g)).filter fun b => !c.drbs.contains b.id).map (·.id)
+def released (g : Group) (current : List Bearer) (channels : List Nat) (c : Candidate) :
+    List Nat × List Nat :=
+  let drbs := c.drbs ++ (if c.complete then [] else c.referenceDrbs)
+  let lcs := c.logicalChannels ++ (if c.complete then [] else c.referenceChannels)
+  (((current.filter fun b => !b.srb && usesKey g b).filter fun b => !drbs.contains b.id).map
+      (·.id),
+    channels.filter fun l => !lcs.contains l)
 
-theorem released_not_in_candidate (g : Group) (cur : List Bearer) (c : Candidate) :
-    ∀ i ∈ released g cur c, i ∉ c.drbs := by
-  intro i h
-  simp only [released, List.mem_map, List.mem_filter, Bool.not_eq_true',
-    List.contains_eq_mem, decide_eq_false_iff_not] at h
-  obtain ⟨b, ⟨_, k⟩, rfl⟩ := h
-  exact k
+theorem released_not_in_candidate (g : Group) (cur : List Bearer) (l : List Nat)
+    (c : Candidate) : ∀ i ∈ (released g cur l c).1, i ∉ c.drbs := by
+  intro i hi
+  simp only [released, List.mem_map, List.mem_filter] at hi
+  obtain ⟨b, ⟨_, hb⟩, rfl⟩ := hi
+  simp only [Bool.not_eq_eq_eq_not, Bool.not_true, List.contains_eq_mem, List.mem_append,
+    decide_eq_false_iff_not, not_or] at hb
+  exact hb.1
 
 /-! ## Examples -/
 
 #guard (securityChange .scg { stored := some 1, candidate := some 2, skCounters := [7, 8] }).1 =
   [.releaseRlcBearers, .updateSecondaryKey 7]
 #guard needsReset none none = true
-#guard taConfigured 3 [(1, some 3), (2, none)] = [(1, true), (2, false)]
-#guard released .mcg [{ id := 1 }, { id := 2, secondaryKey := true }] { id := 4 } = [1]
+#guard needsReset none (some 3) = false
+#guard (updateTaId (some 3) none [(1, some 3), (2, none)]).2 = [(1, true), (2, false)]
+#guard (released .mcg [{ id := 1 }, { id := 2, secondaryKey := true }] [] {}).1 = [1]
 
 end FiveGLean.TS38331.LtmSwitch
