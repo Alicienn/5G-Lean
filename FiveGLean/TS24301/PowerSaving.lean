@@ -154,7 +154,6 @@ structure Wus where
 
 /-- Negotiation outcome: the network stores what it accepted and drops it otherwise, the UE
 deletes its information when none was received. -/
-@[req "REQ-24301-5.3.21-008", req "REQ-24301-5.3.21-010", req "REQ-24301-5.3.21-011"]
 def negotiated (accepted : Option Nat) : Wus := ⟨accepted, accepted⟩
 
 /-- Use only after a received IE; an emergency PDN connection suspends it. -/

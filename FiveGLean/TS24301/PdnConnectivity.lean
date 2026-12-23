@@ -64,11 +64,6 @@ def mayRequestOtherPdn (attachedForEmergency : Bool) : Bool := !attachedForEmerg
 @[req "REQ-24301-6.5.1.1-004"]
 def mayRequestAdditionalPdn (attachedForRlos : Bool) : Bool := !attachedForRlos
 
-/-- The procedure may also add 3GPP access to a PDN connection over WLAN, or transfer a PDU
-session of the 5GS to EPS. -/
-@[req "REQ-24301-6.5.1.1-005" "REQ-24301-6.5.1.1-006"]
-def mayInitiateForTransfer (overWlan n1Pdu : Bool) : Bool × Bool := (overWlan, n1Pdu)
-
 /-- Device triggering: a non-IP PDN connection with the default APN. -/
 @[req "REQ-24301-6.5.1.1-007"]
 def deviceTriggeredRequest (supportsDeviceTriggering supportsNonIp indicationReceived : Bool) :
@@ -135,11 +130,6 @@ def requestTypeEmergencyRlos : RequestScenario → Option RequestType
 def requestTypeOf (s : RequestScenario) : RequestType :=
   (requestTypeBasic s).getD ((requestTypeEmergencyRlos s).getD .initialRequest)
 
-/-- DSMIPv6: the UE may request the home agent addresses and the home network prefix, the latter
-only together with the home agent IPv6 address. -/
-@[req "REQ-24301-6.5.1.2-017" "REQ-24301-6.5.1.2-018"]
-def dsmipRequestMayInclude (supportsDsmip : Bool) : Bool × Bool := (supportsDsmip, supportsDsmip)
-
 def mayRequestHomeNetworkPrefix (haAddressRequested : Bool) : Bool := haAddressRequested
 
 /-- ESM information transfer flag: set when the UE has ESM information to send after security. -/
@@ -175,10 +165,6 @@ def pduSessionIdForHandover (n1OrMaPdu nonThreeGppWithPduId : Bool) : PduSession
 @[req "REQ-24301-6.5.1.2-027"]
 def associatesSnssai (nonEmergency hasSnssaiAndPlmn : Bool) : Bool := nonEmergency && hasSnssaiAndPlmn
 
-/-- Service continuity for a later inter-system change to N1 mode. -/
-@[req "REQ-24301-6.5.1.2-028" "REQ-24301-6.5.1.2-029"]
-def mayApplyForContinuity (n1Disabled disasterRoaming : Bool) : Bool × Bool := (n1Disabled, disasterRoaming)
-
 /-- Support indicators for QoS rules or flow descriptions of two octets. -/
 @[req "REQ-24301-6.5.1.2-030" "REQ-24301-6.5.1.2-031"]
 def includesTwoOctetQosIndicators (supportsN1 supportsReceiving pduIdWithN1Disabled : Bool) : Bool :=
@@ -186,11 +172,6 @@ def includesTwoOctetQosIndicators (supportsN1 supportsReceiving pduIdWithN1Disab
 
 /-- Adding 3GPP access: the same APN as the PDN connection over WLAN. -/
 def apnForAddedAccess (wlanApn : String) : String := wlanApn
-
-/-- Support indicators included on request: APN rate control, DNS over (D)TLS. -/
-@[req "REQ-24301-6.5.1.2-033" "REQ-24301-6.5.1.2-034"]
-def includesSupportIndicators (supportsApnRateControl supportsDnsOverTls : Bool) : Bool × Bool :=
-  (supportsApnRateControl, supportsDnsOverTls)
 
 /-- Content of the service-level-AA container with the length of two octets for UAS services. -/
 structure UasContainer where
@@ -257,18 +238,10 @@ def acceptedActions (accepted lipa operatorPolicy : Bool) : Bool × Bool :=
 def restrictedIpVersionCause (onlyV4 onlyV6 singleAddress : Bool) : Option Nat :=
   if onlyV4 then some 50 else if onlyV6 then some 51 else if singleAddress then some 52 else none
 
-/-- Header compression configuration echoed on request, and the control plane only indication. -/
-@[req "REQ-24301-6.5.1.3-010" "REQ-24301-6.5.1.3-011"]
-def acceptContent (ueProvidedHc controlPlaneOnly : Bool) : Bool × Bool := (ueProvidedHc, controlPlaneOnly)
-
 /-- On receipt the UE stops T3482 and enters PROCEDURE TRANSACTION INACTIVE, and should not
 release the PTI at once. -/
 @[req "REQ-24301-6.5.1.3-012" "REQ-24301-6.5.1.3-013"]
 def onActivateRequest : Bool × PtiState × Bool := (true, .inactive, true)
-
-/-- A provided S-NSSAI replaces the stored one and is removed from the rejected NSSAI. -/
-@[req "REQ-24301-6.5.1.3-014" "REQ-24301-6.5.1.3-015"]
-def storesProvidedSnssai (provided : Bool) : Bool × Bool := (provided, provided)
 
 /-- A restricted PDN type blocks automatic re-requests until a new PLMN, switch off or USIM
 removal. -/

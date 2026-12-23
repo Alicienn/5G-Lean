@@ -210,30 +210,6 @@ def Level.maxDefined : Level → Nat
 /-- Mapping of an octet value onto a defined one (here the largest defined value). -/
 def toDefined (l : Level) (v : Nat) : Nat := min v l.maxDefined
 
-/-- The network maps the maximum and guaranteed rate base octets (octets 4 to 7). -/
-@[req "REQ-24301-9.9.4.3-010", req "REQ-24301-9.9.4.3-013", req "REQ-24301-9.9.4.3-018",
-  req "REQ-24301-9.9.4.3-021"]
-theorem base_mapped (q : Rates Nat) :
-    toDefined .base q.mbrUl ≤ 255 ∧ toDefined .base q.mbrDl ≤ 255 ∧
-      toDefined .base q.gbrUl ≤ 255 ∧ toDefined .base q.gbrDl ≤ 255 := by
-  simp only [toDefined, Level.maxDefined]; omega
-
-/-- The network maps the extended octets (octets 8 to 11). -/
-@[req "REQ-24301-9.9.4.3-024", req "REQ-24301-9.9.4.3-027", req "REQ-24301-9.9.4.3-030",
-  req "REQ-24301-9.9.4.3-033"]
-theorem ext_mapped (q : Rates Nat) :
-    toDefined .ext q.mbrUl ≤ 250 ∧ toDefined .ext q.mbrDl ≤ 250 ∧
-      toDefined .ext q.gbrUl ≤ 250 ∧ toDefined .ext q.gbrDl ≤ 250 := by
-  simp only [toDefined, Level.maxDefined]; omega
-
-/-- The network maps the extended-2 octets (octets 12 to 15). -/
-@[req "REQ-24301-9.9.4.3-036", req "REQ-24301-9.9.4.3-040", req "REQ-24301-9.9.4.3-044",
-  req "REQ-24301-9.9.4.3-048"]
-theorem ext2_mapped (q : Rates Nat) :
-    toDefined .ext2 q.mbrUl ≤ 246 ∧ toDefined .ext2 q.mbrDl ≤ 246 ∧
-      toDefined .ext2 q.gbrUl ≤ 246 ∧ toDefined .ext2 q.gbrDl ≤ 246 := by
-  simp only [toDefined, Level.maxDefined]; omega
-
 /-- The UE maps an undefined extended-2 value onto the maximum defined value. -/
 def ueExt2 (v : Nat) : Nat := if v ≤ 246 then v else 246
 

@@ -260,8 +260,6 @@ structure Generic where
 def genericAllowed (epsAttached connected : Bool) : Bool := epsAttached && connected
 
 /-- The application's container type and optional additional information, in either direction. -/
-@[req "REQ-24301-5.6.4.2-001", req "REQ-24301-5.6.4.2-002", req "REQ-24301-5.6.4.3-001",
-  req "REQ-24301-5.6.4.3-002"]
 def generic (type : Nat) (container : List Nat) (additional : Option (List Nat)) : Generic :=
   ⟨type, container, additional⟩
 

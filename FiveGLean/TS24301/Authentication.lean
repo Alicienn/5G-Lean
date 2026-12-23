@@ -41,10 +41,6 @@ def mayRenegotiateWithHss (emmCause : Nat) : Bool := emmCause == 21
 
 /-! ## 5.4.2.3 Authentication response by the UE -/
 
-/-- The UE responds to an AUTHENTICATION REQUEST, except in the cases of 5.4.2.6 and 5.4.2.7 k. -/
-@[req "REQ-24301-5.4.2.3-001" "REQ-24301-5.4.2.3-002"]
-def respondsWithAuthenticationResponse (challengeAccepted : Bool) : Bool := challengeAccepted
-
 /-- PLMN identity used for the new KASME. -/
 inductive PlmnSource where
   | selectedPlmn
@@ -214,10 +210,6 @@ inductive AutnCheck where
   | ok | macInvalid | separationBitZero | sqnOutOfRange
   deriving DecidableEq, Repr
 
-/-- The UE checks the authenticity of the network by means of AUTN. -/
-@[req "REQ-24301-5.4.2.6-001" "REQ-24301-5.4.2.6-002"]
-def checksNetworkAuthenticity (autnReceived : Bool) : Bool := autnReceived
-
 /-- Failure cause and branch of clause 5.4.2.7 (items c, d, e). -/
 @[req "REQ-24301-5.4.2.6-003" "REQ-24301-5.4.2.6-004" "REQ-24301-5.4.2.6-005" "REQ-24301-5.4.2.6-006"]
 def failureForMacOrSeparation : AutnCheck → Option (Nat × Char)
@@ -242,9 +234,6 @@ inductive T3460Action where
   | retransmit | abortAndRelease
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.4.2.7-001"]
-def networkAbortsOnLowerLayerFailure (responseReceived : Bool) : Bool := !responseReceived
-
 @[req "REQ-24301-5.4.2.7-002" "REQ-24301-5.4.2.7-003"]
 def onT3460Expiry (expiryCount : Nat) : T3460Action :=
   if expiryCount ≥ 5 then .abortAndRelease else .retransmit
@@ -259,12 +248,6 @@ structure FailureResponse where
 /-- Item c: MAC failure, timer T3418. -/
 @[req "REQ-24301-5.4.2.7-004" "REQ-24301-5.4.2.7-005"]
 def macFailureResponse : FailureResponse := { cause := 20, startsTimer := 3418, stopsRetransmissionTimers := true }
-
-/-- The network may run the identification procedure after the first MAC failure and check the
-GUTI to IMSI mapping; the UE answers the IDENTITY REQUEST. -/
-@[req "REQ-24301-5.4.2.7-006" "REQ-24301-5.4.2.7-007" "REQ-24301-5.4.2.7-008"]
-def identificationAfterFailure (firstFailure : Bool) (identityRequestReceived : Bool) : Bool × Bool :=
-  (firstFailure, identityRequestReceived)
 
 /-- Incorrect mapping: a new AUTHENTICATION REQUEST, which stops T3418; correct mapping: the
 network ends with an AUTHENTICATION REJECT. -/
@@ -287,10 +270,6 @@ def secondRequestDuringT3418 (macUnresolved umts sqnInvalid : Bool) : Option Cha
 @[req "REQ-24301-5.4.2.7-015" "REQ-24301-5.4.2.7-016"]
 def nonEpsFailureResponse : FailureResponse :=
   { cause := 26, startsTimer := 3418, stopsRetransmissionTimers := true }
-
-@[req "REQ-24301-5.4.2.7-017" "REQ-24301-5.4.2.7-018" "REQ-24301-5.4.2.7-019"]
-def identificationAfterNonEpsFailure (firstFailure identityRequestReceived : Bool) : Bool × Bool :=
-  (firstFailure, identityRequestReceived)
 
 @[req "REQ-24301-5.4.2.7-020" "REQ-24301-5.4.2.7-021" "REQ-24301-5.4.2.7-022"]
 def mappingOutcomeNonEps (mappingCorrect : Bool) : NetworkReaction × Bool := mappingOutcome mappingCorrect
@@ -315,11 +294,6 @@ def requestDuringT3420 (validSqnAndMac macUnresolved umts sqnInvalid : Bool) : O
 
 /-- An AUTHENTICATION REJECT triggers the actions of clause 5.4.2.5. -/
 def rejectTriggersClause5425 (rejectReceived : Bool) : Bool := rejectReceived
-
-/-- Item f: the network failed the check: the UE releases the RRC connection locally, treats the
-active cell as barred, and restarts the retransmission timers it stopped. -/
-@[req "REQ-24301-5.4.2.7-031" "REQ-24301-5.4.2.7-032"]
-def networkFailedCheck (failed : Bool) : Bool × Bool := (failed, failed)
 
 /-- The UE stops T3418 and T3420 and re-initiates the procedure that triggered the authentication. -/
 inductive Reinitiation where
@@ -348,11 +322,6 @@ connection locally and treat the cell as barred. -/
 def discardsRejectWithoutTimers (t3416 t3418 t3420 : Bool) : Bool × Bool :=
   let d := !(t3416 || t3418 || t3420)
   (d, d)
-
-/-- The UE stops T3418 and T3420 and enters EMM-IDLE on a lower layer failure, release of the
-connection or inter-system handover. -/
-@[req "REQ-24301-5.4.2.7-043" "REQ-24301-5.4.2.7-048"]
-def entersIdleStopsTimers (lowerLayerFailureOrRelease : Bool) : Bool := lowerLayerFailureOrRelease
 
 /-- The network failed the check on expiry of T3418 or T3420, or on three consecutive failures
 (causes #20, #21, #26); challenges are consecutive only while the timer of the previous failure

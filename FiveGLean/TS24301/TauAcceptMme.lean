@@ -131,10 +131,6 @@ any combination of the items. -/
 def sfParamsMayBeSent (ueSupportsSf mmeSfMode normalOrPeriodic : Bool) (p : SfParams) : Bool :=
   ueSupportsSf && mmeSfMode && normalOrPeriodic && p.items > 0
 
-/-- MINT-EPS IEs the MME may include for a UE that supports MINT-EPS. -/
-@[req "REQ-24301-5.5.3.2.4-028" "REQ-24301-5.5.3.2.4-029" "REQ-24301-5.5.3.2.4-030"]
-def mintIesAllowed (ueMint : Bool) : Bool × Bool × Bool := (ueMint, ueMint, ueMint)
-
 /-- Unavailability period duration: the UE value or the one determined from satellite coverage;
 stored and sent in the Unavailability configuration IE. -/
 @[req "REQ-24301-5.5.3.2.4-031" "REQ-24301-5.5.3.2.4-032" "REQ-24301-5.5.3.2.4-033" "REQ-24301-5.5.3.2.4-034"]
@@ -305,7 +301,6 @@ def mayDeactivateForInterworking (n1CapabilityNowSupported enableTransfer : Bool
   n1CapabilityNowSupported && enableTransfer
 
 /-- The redirection policy bit. -/
-@[req "REQ-24301-5.5.3.2.4-087" "REQ-24301-5.5.3.2.4-088"]
 def unsecuredRedirectionAllowed (allowedInPlmn : Bool) : Bool := allowedInPlmn
 
 /-- Service gap time value as T3447. -/
@@ -382,7 +377,6 @@ def forbiddenTaisReported (forbiddenForRoaming forbiddenRegional total : Nat) : 
 
 /-- The GUTI and the negotiated IMSI offset become valid once TRACKING AREA UPDATE COMPLETE is
 received: T3450 stops. -/
-@[req "REQ-24301-5.5.3.2.4-188" "REQ-24301-5.5.3.2.4-189"]
 def completeReceived (gutiSent offsetSent : Bool) : Bool × Bool := (gutiSent, offsetSent)
 
 /-- Handling of an eKSI for an A/Gb or Iu to S1 change in EMM-IDLE mode. -/
@@ -408,11 +402,6 @@ def securityActionNoEksi (validEksi validCksn : Bool) : SecurityAction :=
 /-- N1 to S1 in EMM-IDLE with a 5G NAS context: the actions of clause 4.4.2.3. -/
 @[req "REQ-24301-5.5.3.2.4-195"]
 def followsClause4423 (n1ToS1Idle ekSi5gNas : Bool) : Bool := n1ToS1Idle && ekSi5gNas
-
-/-- Connected mode change from A/Gb or Iu or N1: integrity check with K'ASME and UE security
-capability verification. -/
-@[req "REQ-24301-5.5.3.2.4-196" "REQ-24301-5.5.3.2.4-197" "REQ-24301-5.5.3.2.4-202" "REQ-24301-5.5.3.2.4-203"]
-def connectedChangeChecks (fromGeranIuOrN1 : Bool) : Bool × Bool := (fromGeranIuOrN1, fromGeranIuOrN1)
 
 /-- Non-current native context: removed without a valid KSIASME, else the MME may run a security
 mode control. -/

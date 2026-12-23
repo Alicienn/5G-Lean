@@ -101,7 +101,6 @@ IE "E-UTRAN not allowed" may be included. -/
 @[req "REQ-24301-5.5.1.2.5-001" "REQ-24301-5.5.1.2.5-002" "REQ-24301-5.5.1.2.5-003" "REQ-24301-5.5.1.2.5-004"]
 def mmeCauseForPdnReject (esmCause29 : Bool) : Nat := if esmCause29 then 15 else 19
 
-@[req "REQ-24301-5.5.1.2.5-005" "REQ-24301-5.5.1.2.5-006"]
 def mmeMayAddExtendedCause (esmCause29 : Bool) : Bool := esmCause29
 
 /-- Network side: congestion control, NB-S1 operator determined barring and the service gap

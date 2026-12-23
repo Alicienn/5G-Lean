@@ -20,7 +20,10 @@ open FiveGLean.TS24301.Attach
 
 /-- Pending circuit switched fallback context of a reject. -/
 structure FallbackCtx where
+  /-- A CS fallback call, emergency call or paging for CS fallback is pending. -/
   csfb : Bool := false
+  /-- Only a paging is pending, no CS fallback call or emergency call. -/
+  pagingOnly : Bool := false
   onex : Bool := false
   enhanced1x : Bool := false
   cellFound : Bool := true
@@ -75,9 +78,10 @@ def CombinedReject.merge (a b : CombinedReject) : CombinedReject :=
   { base := RejectEffect.merge a.base b.base, extra := CombinedExtra.merge a.extra b.extra }
 
 /-- Select GERAN or UTRAN for a pending CS fallback call, emergency call or paging and continue
-with MM and CC when a cell is found, else abort the EMM procedure at the MM sublayer. -/
+with MM and CC when a cell is found; else abort the EMM procedure at the MM sublayer when a call (not
+only a paging) is pending. -/
 def csfbExtra (f : FallbackCtx) : CombinedExtra :=
-  { selectGeranUtran := f.csfb, proceedMmCc := f.csfb && f.cellFound, abortToMm := f.csfb && !f.cellFound }
+  { selectGeranUtran := f.csfb, proceedMmCc := f.csfb && f.cellFound, abortToMm := f.csfb && !f.pagingOnly && !f.cellFound }
 
 /-- Select cdma2000 1x for a pending 1xCS fallback, with a new attach for enhanced 1xCS fallback. -/
 def onexExtra (f : FallbackCtx) : CombinedExtra :=

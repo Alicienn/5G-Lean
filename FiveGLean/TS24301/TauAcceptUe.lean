@@ -93,7 +93,6 @@ def mayIgnoreBearers (mmeActive ueActive : List Nat) : List Nat :=
 
 /-- Attached for emergency bearer services only when only the emergency PDN remains (should after
 an N1 to S1 change). -/
-@[req "REQ-24301-5.5.3.2.4-126" "REQ-24301-5.5.3.2.4-130"]
 def attachedForEmergencyOnly (onlyEmergencyRemains : Bool) : Bool := onlyEmergencyRemains
 
 /-- The negotiated IMSI offset goes to lower layers; without it (non-periodic) the offset is erased. -/
@@ -146,10 +145,6 @@ def tinWithIsr (tin : Tin) (t3312Expired : Bool) : Tin :=
   match tin with
   | .ptmsi => if t3312Expired then .guti else .ratRelatedTmsi
   | t => t
-
-/-- Indicators provided to upper layers by a UE with IMS voice over PS or LCS capability. -/
-@[req "REQ-24301-5.5.3.2.4-150" "REQ-24301-5.5.3.2.4-153"]
-def indicatorsToUpperLayers (imsVoPs lcs : Bool) : Bool × Bool := (imsVoPs, lcs)
 
 /-- Persistent EPS bearers are kept when IMS voice over PS is not supported in S1 mode. -/
 def mayReleasePersistentBearer (imsVopsSupported : Bool) : Bool := imsVopsSupported
@@ -214,11 +209,6 @@ means no TMSI is allocated, a TMSI replaces the old one, else the old TMSI is ke
 @[req "REQ-24301-5.5.3.2.4-174" "REQ-24301-5.5.3.2.4-175" "REQ-24301-5.5.3.2.4-176" "REQ-24301-5.5.3.2.4-177"]
 def tmsiAfterAccept (imsiIncluded : Bool) (newTmsi old : Option Nat) : Option Nat :=
   if imsiIncluded then none else newTmsi.orElse (fun _ => old)
-
-/-- A TMSI is confirmed by TRACKING AREA UPDATE COMPLETE; with neither TMSI nor IMSI the old TMSI is
-kept. -/
-@[req "REQ-24301-5.5.3.2.4-178" "REQ-24301-5.5.3.2.4-179"]
-def completeForTmsi (tmsiIncluded : Bool) : Bool := tmsiIncluded
 
 /-- Header compression stops for the bearers the MME marks as not using it. -/
 @[req "REQ-24301-5.5.3.2.4-180"]
@@ -329,10 +319,6 @@ USIM is then invalid for SMS until power off, UICC removal or T3245 expiry. -/
 @[req "REQ-24301-5.5.3.2.4A-003" "REQ-24301-5.5.3.2.4A-004" "REQ-24301-5.5.3.2.4A-005"]
 def smsAcceptHandling (s : UeAfterAccept) : UeAfterAccept × Bool :=
   ({ s with t3430Running := false, tauCounter := 0, updated := true, registered := true }, true)
-
-/-- The UE may notify the user that SMS is unavailable and may select another PLMN. -/
-@[req "REQ-24301-5.5.3.2.4A-006" "REQ-24301-5.5.3.2.4A-008"]
-def mayNotifySmsUnavailable (smsUnavailable : Bool) : Bool := smsUnavailable
 
 /-- No "SMS only" attach or update with the current PLMN until power off or UICC removal. -/
 @[req "REQ-24301-5.5.3.2.4A-007"]

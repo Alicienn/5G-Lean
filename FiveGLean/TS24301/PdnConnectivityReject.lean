@@ -228,11 +228,11 @@ def attachUnprotected (integrity : Bool) : Decision :=
 
 def attachProtectedCase (integrity : Bool) : Bool := integrity
 
-@[req "REQ-24301-6.5.1.4.3-015" "REQ-24301-6.5.1.4.3-016" "REQ-24301-6.5.1.4.3-017"]
+@[req "REQ-24301-6.5.1.4.3-015" "REQ-24301-6.5.1.4.3-016"]
 def attachProtectedNonzero (ie : BackoffIe) : Decision :=
   if ie == .value then { startsTimer := true, blockEnd := .timerExpiryOrSwitchOffOrUsim } else {}
 
-@[req "REQ-24301-6.5.1.4.3-018" "REQ-24301-6.5.1.4.3-019"]
+@[req "REQ-24301-6.5.1.4.3-018"]
 def attachProtectedDeactivated (ie : BackoffIe) : Decision :=
   if ie == .deactivated then { blockEnd := .switchOffOrUsim } else {}
 
@@ -264,11 +264,6 @@ proceeds as in clause 5.5.1.2.6 item d. -/
 @[req "REQ-24301-6.5.1.4.3-026"]
 def attachNoBackoff (ie : BackoffIe) (withAttach : Bool) : Decision :=
   if ie == .absent && withAttach then { proceedsAsAttachAbnormalD := true } else {}
-
-/-- After a PLMN change the UE may send the request for the same APN if no back-off timer runs or
-is deactivated for the new PLMN and APN combination. -/
-@[req "REQ-24301-6.5.1.4.3-027"]
-def mayResendInNewPlmn (timerRunningOrDeactivated : Bool) : Bool := !timerRunningOrDeactivated
 
 /-- Optionally no automatic request for the same APN and PDN type in a new equivalent PLMN when
 no Re-attempt indicator was included. -/

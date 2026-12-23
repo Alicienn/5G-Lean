@@ -112,11 +112,6 @@ def selectIdentity (validGuti validImsi : Bool) : EpsIdentity :=
 theorem selectIdentity_guti_first (i : Bool) : selectIdentity true i = .guti := rfl
 theorem selectIdentity_imei : selectIdentity false false = .imei := rfl
 
-/-- The type of security context flag of the request: mapped if the current context is mapped,
-native otherwise. -/
-@[req "REQ-24301-5.5.2.2.1-001" "REQ-24301-5.5.2.2.1-002"]
-def mappedContextFlag (currentContextMapped : Bool) : Bool := currentContextMapped
-
 /-- The state entered after sending the request, the MM state, and whether T3421 is started.
 `state` is the current EMM state of the UE. -/
 @[req "REQ-24301-5.5.2.2.1-006" "REQ-24301-5.5.2.2.1-007" "REQ-24301-5.5.2.2.1-008"]
@@ -315,10 +310,6 @@ def csServiceNotificationDuringDetach (t : UeDetachType) : CollisionAction :=
   | .epsDetach => .continueDetach
   | _ => .ignoreMessage
 
-/-- After abnormal cases b, f and g T3421 is stopped (no timer remains). -/
-@[req "REQ-24301-5.5.2.2.4-033"]
-def t3421AfterAbort (_ : T3421) : Option T3421 := none
-
 /-! ## Network side of the UE initiated detach -/
 
 /-- What the MME does on a DETACH REQUEST of the UE: it sends a DETACH ACCEPT unless the type
@@ -383,10 +374,6 @@ the end of the procedure after the DETACH ACCEPT and after the fifth T3422 expir
 def mmeStateUnchanged (t : NetDetachType) (cause : Option Nat) : Bool :=
   t == .imsiDetach || (t == .reattachNotRequired && cause == some 2)
 
-/-- The network stops T3422 on the DETACH ACCEPT. -/
-@[req "REQ-24301-5.5.2.3.3-001"]
-def mmeOnAccept (_ : T3422) : Option T3422 := none
-
 /-- Lower layer failure: the procedure is aborted and the state is as in `mmeStateUnchanged`. -/
 @[req "REQ-24301-5.5.2.3.5-004"]
 def mmeOnLowerLayerFailure (t : NetDetachType) (cause : Option Nat) : Bool :=
@@ -403,14 +390,6 @@ structure NetRequest where
   mintEpsDisasterEnded : Bool := false
   mintEpsDisasterNotApplicableAtLocation : Bool := false
   deriving DecidableEq, Repr
-
-/-- The network may include an EMM cause IE. -/
-@[req "REQ-24301-5.5.2.3.1-001"]
-def mayIncludeCause (_ : NetRequest) : Bool := true
-
-/-- The network starts T3422 when it sends the request. -/
-@[req "REQ-24301-5.5.2.3.1-002"]
-def mmeStartsT3422 : Bool := true
 
 /-- After sending, for "re-attach required" or "re-attach not required" with a cause other
 than #2: the MME stores a native or deletes a mapped security context (also on a local
@@ -473,7 +452,7 @@ structure ReattachFollowUp where
   reestablishPdn : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.2.3.2-005" "REQ-24301-5.5.2.3.2-006" "REQ-24301-5.5.2.3.2-007" "REQ-24301-5.5.2.3.2-008"]
+@[req "REQ-24301-5.5.2.3.2-005" "REQ-24301-5.5.2.3.2-006" "REQ-24301-5.5.2.3.2-007"]
 def onReattachRequiredFollowUp (n1Disabled reenableConfigured : Bool) : ReattachFollowUp :=
   { sendAccept := true, endState := .deregistered, attachAfterRelease := true,
     enableN1 := n1Disabled && reenableConfigured, reestablishPdn := true }
@@ -780,10 +759,6 @@ theorem cause15_atuc (c : UeCtx) (h : c.atucPresent = true) :
 theorem cause15_no_atuc (c : UeCtx) (h : c.atucPresent = false) :
     CauseAction.storeCurrentTaiForbiddenRoaming ∈ causeActions c 15 := by
   simp [causeActions, cause15Core, h]
-
-/-- Transmission failure of DETACH ACCEPT: the procedure progresses and the UE sends the accept. -/
-@[req "REQ-24301-5.5.2.3.4-001"]
-def acceptTxFailureAction : Bool := true
 
 /-- Other causes or no cause, "re-attach not required" (abnormal case b): identities deleted,
 update status EU2, T3402 started, CS/PS mode update status U2. -/

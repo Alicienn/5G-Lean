@@ -126,10 +126,6 @@ def caseEAction (idle acceptsPaging : Bool) : SrTimer × Option CsfbResponse :=
   if idle then (.t3417extMt, none)
   else if acceptsPaging then (.t3417extMt, some .accepted) else (.none, some .rejected)
 
-/-- Without CS fallback support the network does not initiate CS fallback procedures. -/
-@[req "REQ-24301-5.6.1.2.1-008"]
-def networkInitiatesCsfb (_supported : Bool) : Bool := false
-
 /-- Cases f, g, i and j send EXTENDED SERVICE REQUEST and start T3417. -/
 @[req "REQ-24301-5.6.1.2.1-009"]
 def timerForOnexCases (sc : SrCase) : SrTimer :=
@@ -162,10 +158,6 @@ inductive CpServiceType where
 @[req "REQ-24301-5.6.1.2.2-001" "REQ-24301-5.6.1.2.2-002"]
 def cpRequestForCaseA : SrMessage × SrTimer × CpServiceType :=
   (.controlPlaneServiceRequest, .t3417, .mobileTerminating)
-
-/-- Case a: only an ESM DATA TRANSPORT message may be included. -/
-@[req "REQ-24301-5.6.1.2.2-003" "REQ-24301-5.6.1.2.2-004"]
-def cpCaseAMayInclude (isEsmDataTransport : Bool) : Bool := isEsmDataTransport
 
 /-- Case b with data on control plane radio bearers: mobile originating request carrying the ESM
 DATA TRANSPORT in the ESM message container; with CP-EDT it goes into the NAS request. -/
@@ -273,20 +265,28 @@ def csfbCompletion (sc : SrCase) (accepted interSystemChangeDone : Bool) : Optio
   if interSystemChangeDone && (sc == .d || (sc == .e && accepted))
   then some { completed with noCellAvailable := true, registered := false } else none
 
-/-- 1xCS fallback: redirection or change to cdma2000 completes the procedure, dual Rx/Tx selects
-cdma2000 1x and completes, a rejection from cdma2000 aborts it; T3417 stops. -/
+/-- Events from cdma2000 1x during 1xCS fallback. -/
 inductive OnexEvent where
   | redirectionOrChange
   | dualRxTxRedirection
   | rejection
   deriving DecidableEq, Repr
 
+/-- How the service request ends. -/
+structure OnexResult where
+  successful : Bool
+  t3417Running : Bool
+  noCellAvailable : Bool
+  deriving DecidableEq, Repr
+
+/-- 1xCS fallback: a redirection or change to cdma2000 1x completes the procedure in
+EMM-REGISTERED.NO-CELL-AVAILABLE, a dual Rx/Tx redirection completes it in NORMAL-SERVICE and a
+rejection by cdma2000 1x aborts it in NORMAL-SERVICE; T3417 stops in every case. -/
 @[req "REQ-24301-5.6.1.4.1-014" "REQ-24301-5.6.1.4.1-015" "REQ-24301-5.6.1.4.1-016"]
-def onexOutcome (e : OnexEvent) : Bool × Bool :=
-  match e with
-  | .redirectionOrChange => (true, true)
-  | .dualRxTxRedirection => (true, true)
-  | .rejection => (false, true)
+def onexOutcome : OnexEvent → OnexResult
+  | .redirectionOrChange => ⟨true, false, true⟩
+  | .dualRxTxRedirection => ⟨true, false, false⟩
+  | .rejection => ⟨false, false, false⟩
 
 /-- Cases i and j: a release of the signalling connection completes the procedure with
 EMM-REGISTERED.NO-CELL-AVAILABLE. -/
@@ -339,7 +339,6 @@ def pagingRestrictionDecision (requested : Option Nat) (acceptable : Bool) :
 
 /-- With a release request the MME deletes the stored restriction and releases the NAS signalling
 connection after the procedure. -/
-@[req "REQ-24301-5.6.1.4.1-030" "REQ-24301-5.6.1.4.1-031"]
 def mmeOnReleaseRequest (releaseRequested : Bool) : Bool × Bool := (releaseRequested, releaseRequested)
 
 /-- Radio bearers that E-UTRAN fails to establish lead to local deactivation of the bearer contexts. -/
@@ -349,11 +348,6 @@ def failedRadioBearerDeactivation (failedBearers : List Nat) : List Nat := faile
 def networkCompletes (notUsingCpCiot : Bool) : Bool := notUsingCpCiot
 
 /-! ### Completion for a UE using control plane CIoT optimization (5.6.1.4.2) -/
-
-/-- MME actions after a CONTROL PLANE SERVICE REQUEST: SERVICE ACCEPT, with optional transport of
-user data or downlink signalling. -/
-@[req "REQ-24301-5.6.1.4.2-001" "REQ-24301-5.6.1.4.2-002" "REQ-24301-5.6.1.4.2-003" "REQ-24301-5.6.1.4.2-004"]
-def mmeAcceptsCpRequest (accepts : Bool) : Bool := accepts
 
 @[req "REQ-24301-5.6.1.4.2-005" "REQ-24301-5.6.1.4.2-006" "REQ-24301-5.6.1.4.2-007" "REQ-24301-5.6.1.4.2-008"]
 def mmeCpOptionalActionsA (releaseIndicationFromEsm additionalPending : Bool) : Bool :=
@@ -368,12 +362,6 @@ without control plane only indication, else it sends SERVICE ACCEPT. -/
 @[req "REQ-24301-5.6.1.4.2-012" "REQ-24301-5.6.1.4.2-013"]
 def setsUpUserPlane (accepts : Bool) (bearers : List (Nat × Bool)) : List Nat :=
   if accepts then (bearers.filter (fun b => !b.2)).map (·.1) else []
-
-@[req "REQ-24301-5.6.1.4.2-014" "REQ-24301-5.6.1.4.2-015" "REQ-24301-5.6.1.4.2-016" "REQ-24301-5.6.1.4.2-017"]
-def mmeCpAcceptActions (acceptsAndSends : Bool) : Bool := acceptsAndSends
-
-@[req "REQ-24301-5.6.1.4.2-018" "REQ-24301-5.6.1.4.2-019"]
-def mmeCpDownlinkSignalling (signallingPending : Bool) : Bool := signallingPending
 
 /-- Without a Paging restriction IE the stored restriction is deleted; otherwise accepted or
 rejected with the decision in EPS additional request result. -/
@@ -504,9 +492,6 @@ def cpSfWaitTime (wait : Option Nat) : Option Nat := ueSfWaitTime wait
 
 /-! ### Completion for a UE with overhead reduction (5.6.1.4.3) -/
 
-@[req "REQ-24301-5.6.1.4.3-001" "REQ-24301-5.6.1.4.3-002" "REQ-24301-5.6.1.4.3-003" "REQ-24301-5.6.1.4.3-004"]
-def mmeAcceptsTransport (accepts : Bool) : Bool := accepts
-
 @[req "REQ-24301-5.6.1.4.3-005" "REQ-24301-5.6.1.4.3-006" "REQ-24301-5.6.1.4.3-007"]
 def mmeTransportActions (signallingPending releaseByDdx noOtherAction : Bool) : Bool :=
   signallingPending || releaseByDdx || noOtherAction
@@ -547,9 +532,6 @@ def transportT3449 (running securityModeOrBearer protectedMessage : Bool) : Bool
 @[req "REQ-24301-5.6.1.4.3-035" "REQ-24301-5.6.1.4.3-036" "REQ-24301-5.6.1.4.3-037"]
 def transportUeDeactivation (activeInUe activeInMme : List Nat) : List Nat :=
   ueDeactivationFromAccept activeInUe activeInMme
-
-@[req "REQ-24301-5.6.1.4.3-038" "REQ-24301-5.6.1.4.3-039" "REQ-24301-5.6.1.4.3-040" "REQ-24301-5.6.1.4.3-041"]
-def transportT3448FromAccept (received : Option Nat) : Option Nat := received
 
 @[req "REQ-24301-5.6.1.4.3-042" "REQ-24301-5.6.1.4.3-043"]
 def transportT3448Abnormal (received : Option Nat) (deactivated : Bool) (idleTransportRequest running : Bool) :
