@@ -59,9 +59,9 @@ theorem terminating_access_by_default (u : Ue) (g : GroupList)
   simp [resumeCause, h]
 
 inductive Outcome where
-  | forward (accessType pagingCause : Bool)
+  | forward (ueIdentity : Nat) (accessType pagingCause : Bool)
   | resume (cause : String)
-  | goIdle
+  | goIdle (releaseCause : String)
   | ignore
   deriving Repr, DecidableEq
 
@@ -73,7 +73,7 @@ def record (u : Ue) (causeSupported accessType mtSdt : Bool) (g : GroupList) (id
   match id with
   | .upperLayer i =>
     if i == u.upperId then
-      .forward accessType causeSupported :: if u.inactive then [.goIdle] else []
+      .forward i accessType causeSupported :: if u.inactive then [.goIdle "other"] else []
     else [.ignore]
   | .fullIRnti i =>
     if u.inactive && i == u.iRnti then [.resume (resumeCause u mtSdt g)] else [.ignore]
@@ -90,6 +90,7 @@ structure Session where
   receivedInactive : Bool := false
   inactiveAllowed : Bool := false
   stoppedMonitoring : Bool := false
+  gRntiConfigured : Bool := true
   ptmInRelease : Bool := false
   deriving Repr, DecidableEq
 
@@ -105,7 +106,7 @@ inductive GroupAct where
   | forwardTmgi (tmgi : Nat)
   | resume (cause : String)
   | resumeForMulticast
-  | monitorGRnti
+  | monitorGRnti (tmgi : Nat)
   | applyReleasePtm
   | monitorMcch
   | acquireConfiguration
@@ -125,7 +126,7 @@ def someStoppedActs : List GroupAct := [.applyReleasePtm, .acquireConfiguration]
 /-- Sessions that can be monitored without leaving inactive. -/
 @[req "REQ-38331-5.3.2.3-020"]
 def stayInactive (c : GroupCtx) (ss : List Session) : List GroupAct :=
-  .monitorGRnti ::
+  (ss.filter (·.gRntiConfigured)).map (.monitorGRnti ·.tmgi) ++
     if ss.all (·.stoppedMonitoring) then allStoppedActs c.mcch
     else if ss.any fun s => s.stoppedMonitoring && !s.ptmInRelease then someStoppedActs
     else []
