@@ -1710,6 +1710,39 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-22.
 
+### AMB-3896: hop index of the tests in step 2A of clause 6.2.7
+
+- **TS / clause**: TS 38.212, clause 6.2.7, step 2A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: both tests of the loop use `m_count^CG-UCI(1)` in the loop over the hops `i`.
+- **Interpretation chosen**: `m_count^CG-UCI(i)`, as in the other steps.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3897: size of a PDCCH order in FR2-2
+
+- **TS / clause**: TS 38.212, clause 7.3.1.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: in a UE-specific search space of FR2-2 with `ChannelAccessMode2-r17`, the reserved
+  bits of a PDCCH order make it two bits shorter than DCI format 1_0 with C-RNTI.
+- **Interpretation chosen**: the two layouts are modelled as written; the difference is a theorem.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3898: order of the fields of a DCI format 2_2 block
+
+- **TS / clause**: TS 38.212, clause 7.3.1.3.3; TS 38.213, clause 11.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: TS 38.212 lists the closed loop indicator before the TPC command; TS 38.213 says the
+  closed loop index field is appended to the TPC command field.
+- **Interpretation chosen**: the TS 38.212 model encodes the TS 38.212 order; the TS 38.213 model
+  keeps the "appended" reading; `dci22_layout_conflict` states the difference.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
@@ -6849,7 +6882,6 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24502.N3an.resolveChoice`
 
-
 ## AMB-2455401
 
 - **TS / clause**: TS 24.554 clause 10.3.7.15
@@ -7457,6 +7489,125 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: read the figure as the IE Type Extension of clause 8.2.1A.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29274.Ie.uri`
+
+## AMB 38104 (TS 38.104 base station radio)
+
+### AMB-3810401: First measurement centre of a 1 MHz mask segment
+
+- **TS / clause**: TS 38.104, clause 6.6.4.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: table 6.6.4.2.1-2a starts its last segment at f_offset = 6.05 MHz (Δf ≥ 6 MHz) although its measurement bandwidth is 1 MHz, which puts the first filter centre at 6.5 MHz, as tables 6.6.4.2.1-2 and 6.6.4.2.2.1-2 do with 10.5 MHz. Its note 1 also gives the sub-block gap limit per 100 kHz although the segment is measured in 1 MHz.
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: f_offset = 6.5 MHz.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.waAAbove3`, `FiveGLean.TS38104.segment_start`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810403: Strictness of the CACLR lower bounds
+
+- **TS / clause**: TS 38.104, clause 6.6.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: table 6.6.3.2-3 writes the lower bound of the gap as strict (10 < Wgap) for one carrier width and non-strict (10 ≤ Wgap) for the other, and the reverse at 40 MHz (40 ≤ Wgap, 40 < Wgap).
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: both bounds non-strict, as in the other rows.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.caclrWindowKHz`, `FiveGLean.TS38104.caclr_bounds_asymmetry`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810404: Step in the 10 MHz mask of band n46
+
+- **TS / clause**: TS 38.104, clause 6.6.4.2.4A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: in table 6.6.4.2.4A-1 the sloped segment ends at P - 49.5 dB at 10.05 MHz while the next one is P - 59.5 dB. All the other sloped segments of clause 6.6.4 are continuous, so the slope or the level may be wrong.
+- **Interpretation chosen**: the table is encoded as written.
+- **Alternatives**: a slope of 22/5 dB/MHz, which would be continuous.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.sharedA1`, `FiveGLean.TS38104.sharedA1_step`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810405: Strict or non-strict ACLR limit
+
+- **TS / clause**: TS 38.104, clause 6.6.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: clause 6.6.3.2 requires the ACLR to be higher than the tabulated value, clause 6.6.3.4 greater than or equal to it.
+- **Interpretation chosen**: each sentence is encoded as written.
+- **Alternatives**: non-strict everywhere.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.AclrHigherThan`, `FiveGLean.TS38104.GroupRatioOk`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810406: Declared limits of bands n50 and n75 above 1518 MHz
+
+- **TS / clause**: TS 38.104, clause 6.6.5.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the sentence says that the maximum level of emissions shall be defined according to PEM,n50/n75,a nor PEM,n50/n75,b (REQ-38104-6.6.5.2.3-007).
+- **Interpretation chosen**: "nor" is read as "and": each limit applies in its own frequency range, as table 6.6.5.2.3-5 says.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.N50DeclaredOk`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810407: Radiated dynamic range of the Local Area BS at 30 kHz SCS
+
+- **TS / clause**: TS 38.104, clause 10.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: for the Local Area BS with 30 kHz SCS and 5, 10 or 15 MHz channels, the radiated wanted signal level of the dynamic range table is 1 dB below the conducted one of clause 7.3, although every other row of the radiated table equals the conducted one plus the same antenna gain term.
+- **Interpretation chosen**: the radiated table is encoded as written.
+- **Alternatives**: -63.4 dBm, as in the conducted table.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.otaDyn_localArea_deviation`, `FiveGLean.TS38104.otaDyn_is_conducted`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810408: Ratio column of the EVM window length tables
+
+- **TS / clause**: TS 38.104, clauses B.5.2 and C.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: in the extended CP table of FR1, 30 and 35 MHz (W = 164 of 192 samples, 85.4 %) are printed as 85.9 %, and the identical rows 60 and 70 MHz (340 of 384) are printed as 88.6 % and 88.7 %. The normal CP tables print nominal percentages (40 % for 8 of 18 samples in one table, 44.4 % in another).
+- **Interpretation chosen**: the column is informative; the window lengths in samples are used.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.evmWindows`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810409: Numbering and typing errors in the performance tables
+
+- **TS / clause**: TS 38.104, clauses 8 and 11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: clause 8.2.8.2 refers to tables 8.2.4.8-1 to 8.2.4.8-4 instead of 8.2.8.2-1 to 8.2.8.2-4; one table of clause 11.4.2.2.2 is captioned 11.4.2.2.22-4; two tables are captioned 11.3.2.7.2.2-1; table 8.3.13.2-2 contains a stray backquote; table 8.2.9.2-2 has an unmatched bracket; a channel model is written TDLC-300-100.
+- **Interpretation chosen**: the obvious reading is used; the second table 11.3.2.7.2.2-1 is numbered 2.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.Perf.tables11_4_2_2_2`, `FiveGLean.TS38104.Perf.tables11_3_2_7_2_2`, `FiveGLean.TS38104.Perf.tables8_2_8_2`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810410: Values in square brackets
+
+- **TS / clause**: TS 38.104, clauses 10.8.3 and C.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the interfering signal offsets of table 10.8.3-2 and the FR2-2 window lengths of tables C.5.2-2a and C.5.2-2b are still in square brackets, which marks them as not final.
+- **Interpretation chosen**: the bracketed values are used; the EVM window rows carry a `bracketed` flag.
+- **Alternatives**: leave them undefined.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.otaImdOffsetsFr22`, `FiveGLean.TS38104.evmWindows`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
 
 ## AMB 38101 (TS 38.101-1 UE radio, FR1)
 
