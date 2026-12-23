@@ -20,6 +20,11 @@ inductive Direction where
   | sidelink
   deriving Repr, DecidableEq
 
+inductive Duplex where
+  | fdd
+  | tdd
+  deriving Repr, DecidableEq
+
 inductive LogicalChannel where
   | bcch | brBcch | pcch | ccch | dcch | mcch | scMcch | sbcch
   deriving Repr, DecidableEq
@@ -35,6 +40,10 @@ structure MessageClass where
   mbmsDedicated : Bool := false
   /-- NB-IoT class. -/
   nbIot : Bool := false
+  /-- The duplex mode, when the class is specific to one. -/
+  duplex : Option Duplex := none
+  /-- Only for V2X sidelink communication. -/
+  v2x : Bool := false
   deriving Repr, DecidableEq
 
 @[req "REQ-36331-6.2.1-001"]
@@ -83,14 +92,14 @@ def sbcchSlBch : MessageClass :=
 
 /-- The V2X sidelink master information block uses the same channels. -/
 @[req "REQ-36331-6.5.1-002"]
-def sbcchSlBchV2x : MessageClass := sbcchSlBch
+def sbcchSlBchV2x : MessageClass := { sbcchSlBch with v2x := true }
 
 @[req "REQ-36331-6.7.1-001"]
-def bcchBchNb : MessageClass := { bcchBch with nbIot := true }
+def bcchBchNb : MessageClass := { bcchBch with nbIot := true, duplex := some .fdd }
 
 /-- The TDD variant of the NB-IoT BCH class. -/
 @[req "REQ-36331-6.7.1-002"]
-def bcchBchTddNb : MessageClass := bcchBchNb
+def bcchBchTddNb : MessageClass := { bcchBchNb with duplex := some .tdd }
 
 @[req "REQ-36331-6.7.1-003"]
 def bcchDlSchNb : MessageClass := { bcchDlSch with nbIot := true }
@@ -149,25 +158,38 @@ def decode (table : List (Nat × Indication)) (info : Nat) : List Indication :=
   (table.filter fun e => bit e.1 info).map Prod.snd
 
 /-- On MPDCCH with P-RNTI: bits 1 to 6. -/
-@[req "REQ-36331-6.6-001" "REQ-36331-6.6-002"]
 def pRntiTable : List (Nat × Indication) :=
   [(1, .systemInfoModification), (2, .etwsIndication), (3, .cmasIndication),
     (4, .eabParamModification), (5, .systemInfoModificationEDrx), (6, .uacParamModification)]
 
 /-- On MPDCCH with SI-RNTI in RRC_CONNECTED: only bits 1 and 2. -/
-@[req "REQ-36331-6.6-003"]
 def siRntiTable : List (Nat × Indication) := [(1, .etwsIndication), (2, .cmasIndication)]
 
 /-- The FeMBMS direct indication: bit 2 stands for ETWS and CMAS together. -/
-@[req "REQ-36331-6.6-004"]
 def femBmsTable : List (Nat × Indication) :=
   [(1, .systemInfoModification), (2, .etwsIndication), (2, .cmasIndication)]
 
 /-- NB-IoT, on NPDCCH. -/
-@[req "REQ-36331-6.7.5-001" "REQ-36331-6.7.5-002"]
 def nbTable : List (Nat × Indication) :=
   [(1, .systemInfoModification), (2, .systemInfoModificationEDrx), (3, .etwsIndication),
     (4, .cmasIndication)]
+
+/-- The paging fields that the UE takes as set on receiving a direct indication
+on MPDCCH with P-RNTI: bits 7 and 8 are ignored. -/
+@[req "REQ-36331-6.6-001" "REQ-36331-6.6-002"]
+def pRntiIndications (info : Nat) : List Indication := decode pRntiTable info
+
+/-- The same with SI-RNTI: bits 3 to 8 are ignored. -/
+@[req "REQ-36331-6.6-003"]
+def siRntiIndications (info : Nat) : List Indication := decode siRntiTable info
+
+/-- The same for the FeMBMS direct indication. -/
+@[req "REQ-36331-6.6-004"]
+def femBmsIndications (info : Nat) : List Indication := decode femBmsTable info
+
+/-- The same for NB-IoT: bits 5 to 8 are ignored. -/
+@[req "REQ-36331-6.7.5-001" "REQ-36331-6.7.5-002"]
+def nbIndications (info : Nat) : List Indication := decode nbTable info
 
 /-- Bits that are not used have no effect: only the bits of the table count. -/
 theorem decode_ignores_other_bits (table : List (Nat × Indication)) (a b : Nat)

@@ -82,11 +82,20 @@ def cellSortingQuantity (reportsRsrqOnly : Bool) : Quantity :=
 def beamSortingQuantity (reportsRsrqOnly : Bool) : Quantity :=
   cellSortingQuantity reportsRsrqOnly
 
-/-- The carriers measured: those for which the UE supports carrier aggregation
-or (NG)EN-DC with the serving carrier. -/
-@[req "REQ-36331-5.6.20.2-002" "REQ-36331-5.6.20.2-003" "REQ-36331-5.6.20.2-011"]
-def measuredCarriers {α : Type} (supports : α → Bool) (configured : List α) : List α :=
-  configured.filter supports
+/-- The E-UTRA carriers measured while T331 runs: with `idleModeMeasurements`
+in SIB2, those the UE can aggregate with the serving carrier. -/
+@[req "REQ-36331-5.6.20.2-002" "REQ-36331-5.6.20.2-003"]
+def measuredCarriers {α : Type} (t331Running sib2Allows : Bool) (supports : α → Bool)
+    (configured : List α) : List α :=
+  if t331Running && sib2Allows then configured.filter supports else []
+
+/-- The NR carriers: with `idleModeMeasurementsNR` in SIB2, those with an SSB
+configuration that the UE supports for (NG)EN-DC with the serving carrier. -/
+@[req "REQ-36331-5.6.20.2-011"]
+def measuredCarriersNr (t331Running sib2Allows : Bool) (supports : NrCarrier → Bool)
+    (configured : List NrCarrier) : List NrCarrier :=
+  measuredCarriers t331Running sib2Allows (fun c => c.ssbConfig.isSome && supports c)
+    configured
 
 /-- A measured cell. -/
 structure Cell where
@@ -117,21 +126,21 @@ theorem aboveThreshold_values (t : Int) (l : List Cell) :
   simp only [aboveThreshold, List.mem_filter, decide_eq_true_iff] at hc
   exact hc.2
 
-/-- With E-UTRA carriers, the serving cell result holds the quantities of
-`reportQuantities`. -/
+/-- With E-UTRA carriers measured, the serving cell result holds the
+quantities of `reportQuantities`. -/
 @[req "REQ-36331-5.6.20.2-008"]
-def servingResultEutra (reportQuantities : List Quantity) (measured : Quantity → Int) :
-    List (Quantity × Int) :=
-  reportQuantities.map fun q => (q, measured q)
+def servingResultEutra (measuresEutra : Bool) (reportQuantities : List Quantity)
+    (measured : Quantity → Int) : List (Quantity × Int) :=
+  if measuresEutra then reportQuantities.map fun q => (q, measured q) else []
 
-/-- With NR carriers, the serving cell result holds both RSRP and RSRQ, whatever
-the report quantities are. -/
+/-- With NR carriers measured, the serving cell result holds both RSRP and
+RSRQ, whatever the report quantities are. -/
 @[req "REQ-36331-5.6.20.2-023"]
-def servingResultNr (measured : Quantity → Int) : List (Quantity × Int) :=
-  [(.rsrp, measured .rsrp), (.rsrq, measured .rsrq)]
+def servingResultNr (measuresNr : Bool) (measured : Quantity → Int) : List (Quantity × Int) :=
+  if measuresNr then [(.rsrp, measured .rsrp), (.rsrq, measured .rsrq)] else []
 
 theorem servingResultNr_covers (q : Quantity) (measured : Quantity → Int) :
-    (q, measured q) ∈ servingResultNr measured := by
+    (q, measured q) ∈ servingResultNr true measured := by
   cases q <;> simp [servingResultNr]
 
 /-- A beam and the value of the sorting quantity, the best first. -/
@@ -142,7 +151,7 @@ structure Beam where
 
 /-- The reported beam indexes: the best one, then those above
 `threshRS-Index`, at most `maxReportRS-Index`. -/
-@[req "REQ-36331-5.6.20.2-018" "REQ-36331-5.6.20.2-021"]
+@[req "REQ-36331-5.6.20.2-021"]
 def beamIndexes (maximum : Nat) (threshold : Option Int) : List Beam → List Nat
   | [] => []
   | best :: rest =>
@@ -182,7 +191,7 @@ abbrev ValidityArea := List (Nat × Option (List Nat))
 def inValidityArea (area : ValidityArea) (frequency pci : Nat) : Bool :=
   area.any fun e => e.1 == frequency && (e.2.map (·.contains pci)).getD true
 
-/-- A cell (re)selection while T331 runs: leaving the validity area, or any
+/-- A cell (re)selection while T331 runs: leaving the validity area list, or any
 inter-RAT one, stops T331 and releases the configuration. -/
 @[req "REQ-36331-5.6.20.4-001" "REQ-36331-5.6.20.4-002" "REQ-36331-5.6.20.4-003"]
 def onReselection (s : IdleState) (interRat : Bool) (area : Option ValidityArea)
@@ -195,11 +204,19 @@ theorem inter_rat_releases (s : IdleState) (a : Option ValidityArea) (f p : Nat)
     (h : s.t331 = true) : onReselection s true a f p = ⟨false, false⟩ := by
   simp [onReselection, release, h]
 
-@[req "REQ-36331-5.6.20.4-004" "REQ-36331-5.6.20.4-005"]
 theorem outside_area_releases (s : IdleState) (a : ValidityArea) (f p : Nat)
     (ht : s.t331 = true) (h : inValidityArea a f p = false) :
     onReselection s false (some a) f p = ⟨false, false⟩ := by
   simp [onReselection, release, ht, h]
+
+/-- With `validityArea` configured instead, reselecting to a cell that the area
+of its carrier frequency does not list stops T331 and releases; a frequency
+without area does not. -/
+@[req "REQ-36331-5.6.20.4-004" "REQ-36331-5.6.20.4-005"]
+def onReselectionValidityArea (s : IdleState) (cellsOfFrequency : Option (List Nat))
+    (pci : Nat) : IdleState :=
+  if s.t331 && (cellsOfFrequency.map fun cells => !cells.contains pci).getD false
+  then release s else s
 
 theorem inside_area_keeps (s : IdleState) (a : ValidityArea) (f p : Nat)
     (h : inValidityArea a f p = true) : onReselection s false (some a) f p = s := by
@@ -239,7 +256,6 @@ def anrEntry (threshold lastServing : Int) (c : AnrCarrier) : AnrEntry :=
     ⟨c.frequency, some f.pci, some f.nrsrp, some lastServing,
       if threshold < f.nrsrp then some f.cgiInfo else none⟩
 
-@[req "REQ-36331-5.6.24.1-008" "REQ-36331-5.6.24.1-009" "REQ-36331-5.6.24.1-010"]
 theorem cgi_only_above_threshold (t l : Int) (c : AnrCarrier) (g : Nat)
     (h : (anrEntry t l c).cgiInfo = some g) :
     ∃ f, c.strongest = some f ∧ t < f.nrsrp ∧ f.cgiInfo = g := by
@@ -251,6 +267,16 @@ theorem cgi_only_above_threshold (t l : Int) (c : AnrCarrier) (g : Nat)
     · next ht =>
       exact ⟨f, (Option.filter_eq_some_iff.mp hf).1, ht, Option.some.inj h⟩
     · cases h
+
+/-- For a strongest cell that is not excluded, the entry holds the last results
+of the serving cell and those of the cell, with its global identity exactly when
+above the quality threshold. -/
+@[req "REQ-36331-5.6.24.1-008" "REQ-36331-5.6.24.1-009" "REQ-36331-5.6.24.1-010"]
+theorem anrEntry_fields (t l : Int) (c : AnrCarrier) (f : Found)
+    (hf : c.strongest = some f) (hx : f.pci ∉ c.excluded) :
+    (anrEntry t l c).lastServing = some l ∧ (anrEntry t l c).measResult = some f.nrsrp ∧
+      (anrEntry t l c).cgiInfo = if t < f.nrsrp then some f.cgiInfo else none := by
+  simp [anrEntry, hf, Option.filter, hx]
 
 theorem excluded_cell_is_not_reported (t l : Int) (c : AnrCarrier) (f : Found)
     (hf : c.strongest = some f) (hx : f.pci ∈ c.excluded) :

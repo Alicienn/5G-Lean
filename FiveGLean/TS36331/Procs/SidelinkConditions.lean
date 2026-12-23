@@ -110,17 +110,25 @@ theorem exceptional_while_establishing (c : Ctx) (p : Nat) (hc : c.inCoverage = 
     (hx : c.exceptional = some p) : txResources c = .pools [p] := by
   simp [txResources, hc, hp, hl, he, hx]
 
+/-- What the UE transmits with and the timing it follows: that of the selected
+SyncRef UE, or its own without one. -/
+def timedTx {α : Type} (c : Ctx) (syncRefTiming : Option α) (ownTiming : α) : Choice × α :=
+  (txResources c, syncRefTiming.getD ownTiming)
+
 @[req "REQ-36331-5.10.4-010"]
-theorem preconfigured_all_entries (c : Ctx) (p : Nat) (rest : List Nat)
+theorem preconfigured_all_entries {α : Type} (c : Ctx) (p : Nat) (rest : List Nat)
+    (syncRefTiming : Option α) (ownTiming : α)
     (hc : c.inCoverage = false) (hl : c.preconfigured = p :: rest) (hr : c.priority = true) :
-    txResources c = .pools (p :: rest) := by
-  simp [txResources, pick, hc, hl, hr]
+    timedTx c syncRefTiming ownTiming =
+      (.pools (p :: rest), syncRefTiming.getD ownTiming) := by
+  simp [timedTx, txResources, pick, hc, hl, hr]
 
 @[req "REQ-36331-5.10.4-011"]
-theorem preconfigured_first_entry (c : Ctx) (p : Nat) (rest : List Nat)
+theorem preconfigured_first_entry {α : Type} (c : Ctx) (p : Nat) (rest : List Nat)
+    (syncRefTiming : Option α) (ownTiming : α)
     (hc : c.inCoverage = false) (hl : c.preconfigured = p :: rest) (hr : c.priority = false) :
-    txResources c = .pools [p] := by
-  simp [txResources, pick, hc, hl, hr]
+    timedTx c syncRefTiming ownTiming = (.pools [p], syncRefTiming.getD ownTiming) := by
+  simp [timedTx, txResources, pick, hc, hl, hr]
 
 /-! ## Monitoring for V2X sidelink communication (clause 5.10.12) -/
 

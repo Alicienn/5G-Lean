@@ -30,7 +30,7 @@ inductive ListId where
   | supportedBandListEnDcR15 | sharedSpectrumMeasNrEnDc
   | supportedBandListNrSaR15 | sharedSpectrumMeasNrSa | supportedBand3MhzCbwListNrSa
   | mbmsSupportedBandInfoListR16 | mbmsSupportedBandInfoListV1700 | mbmsSupportedBandInfoListV1900
-  | sttiSptBandParameters | supportedCsiProc
+  | sttiSptBandParameters | supportedCsiProc | sttiSupportedCsiProc
   | naicsCapabilityList | supportedNaics2CrsAp
   | supportedBandListNbR13 | supportedBandListNbV1710
   | measResultListEutraR9 | measResultListEutraV9e0
@@ -106,8 +106,11 @@ def sharedSpectrumSa : Parallel := ⟨.sharedSpectrumMeasNrSa, .supportedBandLis
 @[req "REQ-36331-6.3.6-092"]
 def cbw3MhzSa : Parallel := ⟨.supportedBand3MhzCbwListNrSa, .supportedBandListNrSaR15⟩
 
+/-- `supportedCSI-Proc` follows `BandParameters`, and `sTTI-SupportedCSI-Proc`
+follows `STTI-SPT-BandParameters`. -/
 @[req "REQ-36331-6.3.6-104"]
-def csiProcPerStti : Parallel := ⟨.supportedCsiProc, .sttiSptBandParameters⟩
+def csiProcLists : List Parallel :=
+  [⟨.supportedCsiProc, .bandParameterList⟩, ⟨.sttiSupportedCsiProc, .sttiSptBandParameters⟩]
 
 @[req "REQ-36331-6.3.6-107"]
 def naics2CrsAp : Parallel := ⟨.supportedNaics2CrsAp, .naicsCapabilityList⟩
@@ -144,9 +147,9 @@ def allPairs : List Parallel :=
   [bandCombinationV1090, bandCombinationV1130, bandParametersV1380, combinationAddV11d0,
     combinationAddV1610, combinationExt, combinationV1610, reducedV1320, reducedV1610,
     bandListEutraV9e0, mbmsBandsV1700, mbmsBandsV1900, sharedSpectrumEnDc, sharedSpectrumSa,
-    cbw3MhzSa, csiProcPerStti, naics2CrsAp, nbBandsV1710, rlfMeasResultV1250,
+    cbw3MhzSa, naics2CrsAp, nbBandsV1710, rlfMeasResultV1250,
     logMeasResultV1250, connFailMeasResultV1250, slCarrierFreqV1310, slCbrTxConfigV1530] ++
-  measResultExtensions
+  measResultExtensions ++ csiProcLists
 
 /-- Whether all the included extension lists are parallel to their base
 lists. -/
@@ -204,9 +207,18 @@ theorem featureSet_order_irrelevant {l l' : List Nat} (h : l.Perm l') (id : Nat)
   simp only [configurableFeatureSet, List.contains_eq_mem, h.mem_iff]
 
 /-- The UE supports the setting of each entry of a list, whatever the order. -/
-@[req "REQ-36331-6.3.6-046" "REQ-36331-6.3.6-115"]
+@[req "REQ-36331-6.3.6-115"]
 def supportedSetting {α : Type} [BEq α] (list : List α) (setting : α) : Bool :=
   list.contains setting
+
+/-- `intraBandContiguousCC-InfoList`: the UE supports the setting of every entry,
+and includes the field only with 4 layers in TM3/4 for a subset of the carriers,
+or more layers than `supportedMIMO-CapabilityDL-r10`, or more CSI processes than
+`supportedCSI-Proc-r11` for at least one carrier. -/
+@[req "REQ-36331-6.3.6-046"]
+def intraBandContiguousInfoOk {α : Type} (list : List α) (supports : α → Bool)
+    (fourLayerSubset moreLayers moreCsiProcesses : Bool) : Bool :=
+  list.all supports && (list.isEmpty || fourLayerSubset || moreLayers || moreCsiProcesses)
 
 /-- NAICS: every combination of carriers and resource blocks the UE supports is
 indicated. -/
