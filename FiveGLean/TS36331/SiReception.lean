@@ -48,9 +48,13 @@ structure Subframe where
   deriving Repr, DecidableEq
 
 /-- Excluded from reception. -/
-@[req "REQ-36331-5.2.3-020" "REQ-36331-5.2.3-021" "REQ-36331-5.2.3-022" "REQ-36331-5.2.3-023"]
+@[req "REQ-36331-5.2.3-021" "REQ-36331-5.2.3-022" "REQ-36331-5.2.3-023"]
 def excluded (s : Subframe) : Bool :=
   s.mbsfn || (s.index == 5 && s.sfn % 2 == 0) || s.uplinkTdd
+
+/-- On an MBMS-dedicated cell only MBSFN subframes are excluded. -/
+@[req "REQ-36331-5.2.3-020"]
+def excludedMbms (s : Subframe) : Bool := s.mbsfn
 
 /-- The subframes used in a window. -/
 def usable (window : List Subframe) : List Subframe := window.filter fun s => !excluded s
