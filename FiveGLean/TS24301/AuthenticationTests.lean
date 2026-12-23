@@ -11,45 +11,61 @@ namespace FiveGLean.TS24301.Auth
 #guard eksiDiffersFromInitial (some 3) 4 && !eksiDiffersFromInitial (some 3) 3
 #guard mayRenegotiateWithHss 21 && !mayRenegotiateWithHss 20
 #guard plmnBeforeHandover true == .selectedPlmn
-#guard plmnAfterHandover false false == .broadcast && plmnAfterHandover true true == .gutiPlmn
-#guard plmnAfterInterSystemHandover true false == .raiPlmn && plmnAfterInterSystemHandover false true == .fiveGGutiPlmn
+#guard plmnAfterHandover false false false false == .broadcast
+#guard plmnAfterHandover true true false false == .gutiPlmn
+#guard plmnAfterHandover true false true false == .raiPlmn
+#guard plmnAfterHandover true false false true == .fiveGGutiPlmn
 #guard onAuthenticationRequest { rand := some 5, res := some 9 } 5 == .answerWithStoredRes 9
 #guard onAuthenticationRequest { rand := some 5, res := some 9 } 6 == .passToUsim
 #guard onAuthenticationRequest {} 5 == .passToUsim
-#guard (storeAfterUsim 1 2).t3416Running
-#guard afterMessage (storeAfterUsim 1 2) .securityModeCommand == {}
-#guard afterMessage (storeAfterUsim 1 2) .authenticationReject == {}
-#guard afterMessage (storeAfterUsim 1 2) .other == storeAfterUsim 1 2
+#guard (storeAfterUsim {} 1 2).map (·.t3416Running) == some true
+#guard storeAfterUsim { rand := some 1, res := some 2 } 1 3 == none
+#guard afterMessage { rand := some 1, res := some 2, t3416Running := true } .securityModeCommand == {}
+#guard afterMessage { rand := some 1 } .other == { rand := some 1 }
 #guard reactionToFailure true false false == .identificationProcedure
 #guard reactionToFailure true true true == .restartAuthentication
 #guard reactionToFailure true true false == .authenticationReject
 #guard reactionToFailure false false false == .authenticationReject
-#guard (rejectIdentity true false).eu3 && !(rejectIdentity false false).eu3 && (rejectIdentity false true).deletesKsi
-#guard startsT3247 false true false false false false && !startsT3247 true true false false false false
-#guard !startsT3247 false true false false true false
-#guard rejectActions.deregistered && rejectActions.stopsTimers
+#guard (rejectIdentity true false).eu3 && !(rejectIdentity false false).eu3
+#guard rejectResetsCounter true false (some .serviceRequest) == some .serviceRequestAttempts
+#guard rejectUsimInvalid true false false false false && !rejectUsimInvalid true false true false false
+#guard rejectCounters true false ⟨some 1, none⟩ 8 9 == ⟨some 8, none⟩
+#guard (rejectDelegation true false).length == 10 && (rejectDelegation false true).length == 6
+#guard startsT3247 false true false false false false == some (30, 60)
+#guard startsT3247 true true false false false false == none
+#guard (rejectActions true [3410, 3411]).map (·.stoppedTimers) == some [3410]
+#guard (mmeAfterReject true true false).map (·.deactivatesNonEmergencyAt) == some .authenticationCompletion
 #guard failureForMacOrSeparation .macInvalid == some (20, 'c')
 #guard failureForMacOrSeparation .separationBitZero == some (26, 'd')
 #guard failureForSqn .sqnOutOfRange == some (21, 'e', true) && failureForSqn .ok == none
-#guard afterAuthenticationFailure (storeAfterUsim 1 2) == {}
-#guard onT3460Expiry 1 == .retransmit && onT3460Expiry 5 == .abortAndRelease
-#guard macFailureResponse.startsTimer == 3418 && synchFailureResponse.startsTimer == 3420
-#guard nonEpsFailureResponse.cause == 26
-#guard mappingOutcome false == (.restartAuthentication, true) && mappingOutcome true == (.authenticationReject, false)
-#guard successRestartsTimers true [3410, 3430] == [3410, 3430] && successRestartsTimers false [3410] == []
+#guard afterAuthenticationFailure { rand := some 1, res := some 2 } == {}
+#guard onT3460Expiry 1 == .retransmitAndRestartT3460 && onT3460Expiry 5 == .abortAndRelease
+#guard (macFailureResponse .macInvalid).map (·.startsTimer) == some 3418
+#guard (synchFailureResponse .sqnOutOfRange).map (·.startsTimer) == some 3420
+#guard (nonEpsFailureResponse .separationBitZero).map (·.cause) == some 26
+#guard nonEpsFailureResponse .macInvalid == none
+#guard mappingOutcome false == .restartAuthentication && mappingOutcome true == .authenticationReject
+#guard (onNewRequestAfterFailure (some 3420)).stopsTimer == some 3420
+#guard (onValidatedRequest true [3410]).map (·.startedTimers) == some [3410]
+#guard onValidatedDuringT3420 false true [] == none
 #guard secondRequestDuringT3418 true true false == some 'd' && secondRequestDuringT3418 true false false == some 'c'
 #guard secondRequestDuringT3418 false false true == some 'e'
 #guard requestDuringT3420 true false false false == none
-#guard reinitiate true false == .tau && reinitiate false true == .attach && reinitiate false false == .none
-#guard taiNotInList false true == (true, true)
+#guard (resynchronisation true).isSome
+#guard (reinitiate [3418, 3410] true false).stoppedTimers == [3418]
+#guard (serviceRequestTransmissionFailure [] true false).initiatesTau
+#guard (taiNotInList false false).map (·.mayDiscardResponse) == some true
 #guard mmeRetransmitsAfterHandover true true false false && mmeRetransmitsAfterHandover false false true true
-#guard discardsRejectWithoutTimers false false false == (true, true)
-#guard networkFailsCheck true false 0 && networkFailsCheck false false 3 && !networkFailsCheck false false 2
+#guard (discardsRejectWithoutTimers false false false false).isSome
+#guard discardsRejectWithoutTimers true false false false == none
+#guard networkFailsCheck true false [] && networkFailsCheck false false [(20, true), (21, true), (26, false)]
+#guard !networkFailsCheck false false [(20, true), (21, false), (26, true)]
 #guard mmeMayRespond true == .nullAlgorithms && mmeMayRespond false == .abortKeepContext
-#guard mmeDeactivatesNonEmergency true == (false, true, true)
-#guard emergencyPassedCheck true true && !emergencyPassedCheck false true
-#guard emergencyOnExpiry true false == (false, true, false)
-#guard rlosOnExpiry true == (false, true) && rlosPassedCheck true true
+#guard (mmeDeactivatesNonEmergency true true true).map (·.deactivatesOnCompletion) == some true
+#guard (smcDuringFailureTimer true false true (some 3418)).isSome
+#guard smcDuringFailureTimer false false true (some 3418) == none
+#guard (emergencyOnExpiry true false).map (·.disconnectsNow) == some true
+#guard (rlosOnExpiry true).map (·.keepsSecurityContext) == some true
 #guard restartsRetransmissionTimers true false && !restartsRetransmissionTimers true true
 
 end FiveGLean.TS24301.Auth
