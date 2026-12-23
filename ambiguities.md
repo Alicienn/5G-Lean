@@ -544,7 +544,7 @@ None yet.
 - **Version**: 19.9.0
 - **Kind**: ambiguity
 - **Issue**: PLMN forms and the examples use the label `5gc-nswo`, the SNPN decorated forms of 28.7.9.2 use `5g-nswo`, while 28.7.12 and the SNPN examples use `5gc-nswo.nid...`.
-- **Interpretation chosen**: The label is a parameter of the generic NAI types. Non-decorated 28.7.12 NAIs and the PLMN decorated NAI use `5gc-nswo.`; the SNPN decorated forms of 28.7.9.2 (including the AAA forms) use `5g-nswo.` as printed in the normative text.
+- **Interpretation chosen**: The label is a parameter of the generic NAI types. Non-decorated 28.7.12 NAIs and the PLMN decorated NAI use `5gc-nswo.`; the SNPN decorated forms of 28.7.9.2 (including the AAA forms) use `5g-nswo.` as printed in the normative text. The sentence of 28.7.9.2 introducing the SNPN examples (REQ-23003-28.7.9.2-005) is not linked, because its only forms are the examples with `5gc-nswo`, which contradict the forms above.
 - **Alternatives**: see issue
 - **CR reference**: none
 - **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
