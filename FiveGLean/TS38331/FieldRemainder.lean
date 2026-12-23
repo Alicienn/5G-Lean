@@ -37,11 +37,6 @@ indicated PUSCH cell of the same cell group. -/
 def mayInterrupt (indicated cell : Nat) (sameCellGroup srsOngoing : Bool) : Bool :=
   indicated == cell && sameCellGroup && srsOngoing
 
-/-- An SRS-RSRP measurement resource is one of the SRS resources. -/
-@[req "REQ-38331-6.3.2-510"]
-def srsRsrpResource (resources : List Nat) (id : Nat) : Option Nat :=
-  resources.find? (· == id)
-
 /-- The SSB indices a bitmap says may be sent: bit `k` (from 1) stands for
 index `k - 1`. -/
 @[req "REQ-38331-6.3.2-511" "REQ-38331-6.3.2-512"]
@@ -80,21 +75,26 @@ structure Carrier where
   scs : Nat
   deriving Repr, DecidableEq
 
-/-- The mathematical centre of the UE bandwidth, between the lowest and the
-highest frequency components. -/
+/-- The mathematical centre of the UE bandwidth, between the lowest edge of the
+component indicated as lowest and the highest edge of the one indicated as
+highest; both may be the same component. -/
 @[req "REQ-38331-6.3.2-517"]
-def centre (carriers : List Carrier) : Nat :=
-  ((carriers.map (·.low)).min?.getD 0 + (carriers.map (·.high)).max?.getD 0) / 2
+def centre (lowest highest : Carrier) : Nat := (lowest.low + highest.high) / 2
 
-/-- The centre rounded down to the grid of the given spacing, which is that of
-the nearest lower carrier if the centre falls between carriers. -/
+/-- The carrier that ends below `frequency` and is nearest to it. -/
+def nearestLower (carriers : List Carrier) (frequency : Nat) : Option Carrier :=
+  (carriers.filter (·.high < frequency)).foldl (fun best c =>
+    match best with
+    | none => some c
+    | some b => if b.high < c.high then some c else some b) none
+
+/-- When the centre falls where no carrier defines a subcarrier grid, the
+spacing of the grid that is extended to it: the lowest one of the nearest lower
+carrier. -/
 @[req "REQ-38331-6.3.2-518"]
-def onGrid (carriers : List Carrier) (frequency : Nat) : Nat :=
-  let below := carriers.filter (·.low ≤ frequency)
-  let scs := (below.getLast?.map (·.scs)).getD 1
-  frequency / scs * scs
-
-theorem grid_not_above (cs : List Carrier) (f : Nat) : onGrid cs f ≤ f := Nat.div_mul_le_self _ _
+def extendedGridScs (carriers : List Carrier) (frequency : Nat) : Option Nat :=
+  if carriers.any fun c => decide (c.low ≤ frequency ∧ frequency ≤ c.high) then none
+  else (nearestLower carriers frequency).map (·.scs)
 
 /-- With one active uplink carrier and the default location set to it, one DC
 location is reported for the intra-band combination. -/
@@ -107,25 +107,32 @@ def dcLocations (activeUplinks : Nat) (defaultFromActive : Bool) (locations : Li
 def perGroupValid {α β : Type} (combinations : List α) (entries : List β) : Bool :=
   entries.length == combinations.length
 
-/-- A deactivated cell is not reported as such twice, the PCell is never
-deactivated, and the two carrier entry is absent if either carrier is
-deactivated. -/
-@[req "REQ-38331-6.3.2-520" "REQ-38331-6.3.2-521"]
-def mayReportDeactivated (isPCell reportedDeactivated : Bool) : Bool :=
-  !isPCell && !reportedDeactivated
+/-- `bwp-Id` is not reported for a serving cell reported as deactivated. -/
+@[req "REQ-38331-6.3.2-520"]
+def reportedBwpId (reportedDeactivated : Bool) (bwpId : Nat) : Option Nat :=
+  if reportedDeactivated then none else some bwpId
 
+/-- The PCell is never reported as deactivated. -/
+@[req "REQ-38331-6.3.2-521"]
+def mayReportDeactivated (isPCell : Bool) : Bool := !isPCell
+
+/-- `secondPA-TxDirectCurrent` is absent when either carrier is deactivated. -/
 @[req "REQ-38331-6.3.2-522"]
-def twoCarrierPresent (firstDeactivated secondDeactivated : Bool) : Bool :=
+def secondPaAllowed (firstDeactivated secondDeactivated : Bool) : Bool :=
   !firstDeactivated && !secondDeactivated
 
 /-! ## The short message (6.5) -/
 
-/-- A connected UE that supports paging adaptation or not watches for the
-indication at least once per modification period, in the occasions it may
-monitor. -/
+/-- What a connected UE with a paging search space on the active BWP does in a
+modification period: it looks for `adaptiveRAResources` in at least one paging
+occasion, an occasion only for UEs that support paging adaptation counting only
+if it supports it. `monitored` says for each monitored occasion whether it is of
+that kind. -/
 @[req "REQ-38331-6.5-002"]
-def watchesAdaptiveRa (connected adaptationOnlyOccasion supportsAdaptation : Bool) : Bool :=
-  connected && (!adaptationOnlyOccasion || supportsAdaptation)
+def adaptiveRaMonitoringValid (connected pagingSearchSpace supportsAdaptation : Bool)
+    (monitored : List Bool) : Bool :=
+  !(connected && pagingSearchSpace)
+    || monitored.any fun adaptationOnly => !adaptationOnly || supportsAdaptation
 
 /-- Bits not used in this release are ignored. -/
 @[req "REQ-38331-6.5-003"]
@@ -133,7 +140,8 @@ def usedBits (bits used : List Nat) : List Nat := bits.filter used.contains
 
 /-! ## Sidelink RRC fields (6.6.2) -/
 
-/-- A relay ignores the spare SIB request values: no SIB is requested. -/
+/-- A relay ignores the values `sibNotReq11` to `sibNotReq1`, here `none`: they
+request no SIB. -/
 @[req "REQ-38331-6.6.2-001"]
 def requestedSibs (values : List (Option Nat)) : List Nat := values.filterMap id
 
@@ -152,13 +160,6 @@ def applySidelink (full : Bool) (stored new : List (Nat × Nat)) : List (Nat × 
   if full then new else new ++ stored.filter fun s => !new.any (·.1 == s.1)
 
 theorem full_config_forgets (s n : List (Nat × Nat)) : applySidelink true s n = n := rfl
-
-/-- A field the UE does not send, and ignores when it receives it. -/
-@[req "REQ-38331-6.6.2-005" "REQ-38331-6.6.2-006"]
-def withoutReserved {α : Type} (_received : Option α) : Option α := none
-
-@[req "REQ-38331-6.6.2-007"]
-def drxAssistance (preference : Option (List Nat)) : List Nat := preference.getD []
 
 /-- The split delay budget of the first hop bounds the delay of the listed
 flows, in units of 0.5 ms. -/

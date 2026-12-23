@@ -1,0 +1,781 @@
+#!/usr/bin/env python3
+"""Review registry of the `@[req]` links. The rule and the procedure are in docs/VALIDATION.md.
+
+The registry is validation/<ts number without dot>.tsv. A verdict is bound to the
+hash of the requirement sentence and to the two fingerprints of the Lean
+declaration (`lake exe audit`), so it lapses when one of them changes.
+
+Auditor:
+  fetch                                  CI artifacts (links, requirements) of this commit
+  new-auditor                            print a fresh neutral auditor id
+  next --ts 24.501 --auditor aud-1a2b3c  show unreviewed links (sentence and declaration)
+  record --ts 24.501 --answers FILE      record one verdict per shown link
+Counter-checker:
+  sample --ts 24.501 --batch B --auditor aud-9f8e7d
+  record --ts 24.501 --answers FILE
+Specification level:
+  behaviour | scenario | waiver
+Everyone:
+  status [--ts 24.501] [--list]
+  report                                 CI: check the registry, write build/validation.json
+
+Needs build/links.json and build/requirements.json. `next` and `sample` also need
+the converted specification in raw/ (copyrighted: sentences are only printed).
+"""
+import argparse
+import datetime
+import hashlib
+import io
+import json
+import re
+import secrets
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as c  # noqa: E402
+import extract_reqs as ex  # noqa: E402
+
+REGISTRY = c.ROOT / "validation"
+E2E_PLAN = c.ROOT / "docs" / "E2E_PLAN.md"
+SAMPLE = 120
+REJECTS = ("wrong", "hollow", "noreq")
+VERDICTS = ("ok",) + REJECTS
+FIELDS = {"batch": 4, "link": 9, "check": 5, "probe": 9, "skip": 4,
+          "behaviour": 5, "scenario": 5, "waiver": 4}
+AUDITOR = re.compile(r"aud-[0-9a-f]{6,16}")
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+E2E_ROW = re.compile(r"^\|\s*`(E2E-[A-Z0-9-]+)`(.*)$", re.M)
+
+
+def ts_of(req):
+    """TS number without its dot: 'REQ-38101-1-5.2-003' -> '38101-1'."""
+    return req[len("REQ-"):].rsplit("-", 2)[0]
+
+
+def dotted(tsn):
+    return f"{tsn[:2]}.{tsn[2:]}"
+
+
+def digest(lines):
+    return hashlib.sha256("\n".join(sorted(set(lines))).encode("utf-8")).hexdigest()[:16]
+
+
+def today():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+
+
+def clean(text):
+    return " ".join(str(text).split())
+
+
+# ---------------------------------------------------------------- inputs
+
+def load_requirements(path=None):
+    path = path or c.BUILD / "requirements.json"
+    if not path.exists():
+        sys.exit(f"missing {path}: run `python3 -I tools/validation.py fetch`")
+    return {r["id"]: r for r in json.loads(path.read_text(encoding="utf-8"))}
+
+
+def load_links(path=None):
+    """{(req, decl): record} and {theorem: [ts]} from links.json."""
+    path = path or c.BUILD / "links.json"
+    if not path.exists():
+        sys.exit(f"missing {path}: run `python3 -I tools/validation.py fetch`")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    links = {}
+    for ln in data["links"]:
+        if "own" not in ln:
+            sys.exit(f"{path} has no fingerprints: it was written by an older `lake exe audit`")
+        decl = re.sub(r"^_private\..*?\.0\.", "", ln["decl"])
+        for req in ln["reqs"]:
+            rec = {k: ln.get(k) for k in ("own", "deps", "file", "line", "end", "uses")}
+            old = links.get((req, decl))
+            if old and (old["own"], old["deps"]) != (rec["own"], rec["deps"]):
+                # Two private declarations with one name: review them together.
+                for k in ("own", "deps"):
+                    rec[k] = digest([old[k], rec[k]])
+            links[(req, decl)] = rec
+    return links, {e["theorem"]: e["ts"] for e in data.get("e2e", [])}
+
+
+def current(links, reqs, key):
+    """(requirement hash, own fingerprint, deps fingerprint) of a link now."""
+    req = reqs.get(key[0])
+    return (req["sha256"][:16] if req else "?", links[key]["own"], links[key]["deps"])
+
+
+def load_registry(root=None):
+    """{tsn: [(line number, fields)]} and the malformed-row errors."""
+    rows, errors = {}, []
+    root = root or REGISTRY
+    for path in sorted(root.glob("*.tsv")) if root.exists() else []:
+        mine = rows.setdefault(path.stem, [])
+        for n, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+            if not line or line.startswith("#"):
+                continue
+            f = line.split("\t")
+            if FIELDS.get(f[0]) != len(f):
+                errors.append(f"{path.name}:{n}: malformed row (kind {f[0]!r}, {len(f)} fields)")
+                continue
+            mine.append((n, f))
+    return rows, errors
+
+
+# ---------------------------------------------------------------- evaluation
+
+class Batch:
+    def __init__(self, auditor):
+        self.auditor = auditor
+        self.rows = []     # link rows: (key, hashes, verdict)
+        self.checks = {}   # checker -> population digest
+        self.probes = []   # (checker, key, hashes, verdict)
+        self.skips = []    # key
+
+    def digest(self):
+        return digest("\t".join((*k, *h, v)) for k, h, v in self.rows)
+
+    def order(self):
+        """The pairs judged ok, in the order the counter-check must read them."""
+        seed = self.digest()
+        pairs = {k for k, _, v in self.rows if v == "ok"}
+        return sorted(pairs, key=lambda k: hashlib.sha256("\t".join((seed, *k)).encode()).hexdigest())
+
+    def void(self):
+        return any(v != "ok" for _, _, _, v in self.probes)
+
+    def passed(self, links, reqs):
+        """True when the seeded sample of the batch was read without a defect."""
+        if self.void() or not self.checks:
+            return False
+        skipped = set(self.skips)
+        if any(k in links and current(links, reqs, k) == h
+               for k, h, v in self.rows if k in skipped and v == "ok"):
+            return False  # a skipped pair is current: it must be probed
+        order = self.order()
+        need = min(SAMPLE, len(order) - len(skipped))
+        probed = {k for _, k, _, _ in self.probes}
+        done = probed | skipped
+        return len(probed) >= need and done == set(order[:len(done)])
+
+
+def parse(tsn, rows, reqs):
+    """Structure of one registry file, and its coherence errors."""
+    errors, batches, extra = [], {}, {"behaviour": [], "scenario": [], "waiver": []}
+
+    def bad(n, msg):
+        errors.append(f"{tsn}.tsv:{n}: {msg}")
+
+    def who(n, auditor, date):
+        if not AUDITOR.fullmatch(auditor):
+            bad(n, f"auditor id {auditor!r} is not of the form aud-<hex>")
+        if not DATE.fullmatch(date):
+            bad(n, f"date {date!r} is not YYYY-MM-DD")
+
+    for n, f in rows:
+        if f[0] == "batch":
+            who(n, f[2], f[3])
+            old = batches.setdefault(f[1], Batch(f[2]))
+            if old.auditor != f[2]:
+                bad(n, f"batch {f[1]} is declared by two auditors")
+    for n, f in rows:
+        kind = f[0]
+        if kind in ("link", "probe", "skip"):
+            batch = batches.get(f[1])
+            req, decl = (f[2], f[3]) if kind == "skip" else (f[3], f[4])
+            if batch is None:
+                bad(n, f"batch {f[1]} has no `batch` row")
+                continue
+            if ts_of(req) != tsn:
+                bad(n, f"{req} belongs in {ts_of(req)}.tsv")
+            if req not in reqs:
+                bad(n, f"unknown requirement id {req}")
+            if kind == "skip":
+                batch.skips.append((req, decl))
+                continue
+            verdict, hashes = f[2], (f[5], f[6], f[7])
+            if verdict not in VERDICTS:
+                bad(n, f"unknown verdict {verdict!r}")
+                continue
+            if kind == "link":
+                batch.rows.append(((req, decl), hashes, verdict))
+        elif kind == "check":
+            who(n, f[2], f[3])
+            batch = batches.get(f[1])
+            if batch is None:
+                bad(n, f"batch {f[1]} has no `batch` row")
+                continue
+            if f[2] == batch.auditor:
+                bad(n, f"batch {f[1]} is counter-checked by its own auditor")
+            batch.checks[f[2]] = f[4]
+        elif kind == "behaviour":
+            who(n, f[1], f[2])
+            extra[kind].append(f[1:])
+        elif kind == "scenario":
+            who(n, f[3], f[4])
+            extra[kind].append(f[1:])
+        elif kind == "waiver":
+            who(n, f[1], f[2])
+            if not f[3].strip():
+                bad(n, "a waiver needs a reason")
+            extra[kind].append(f[1:])
+    # Probes last: they are compared with the sealed content of their batch.
+    for n, f in rows:
+        if f[0] != "probe" or f[1] not in batches or f[2] not in VERDICTS:
+            continue
+        batch, key, hashes = batches[f[1]], (f[3], f[4]), (f[5], f[6], f[7])
+        if not batch.checks:
+            bad(n, f"probe of batch {f[1]} without a `check` row")
+        if (key, hashes, "ok") not in batch.rows:
+            bad(n, f"probe of {key[0]} {key[1]}: the batch holds no ok verdict with these hashes")
+        batch.probes.append((None, key, hashes, f[2]))  # the checker is in the `check` row
+    for name, batch in batches.items():
+        for checker, sealed in batch.checks.items():
+            if sealed != batch.digest():
+                errors.append(f"{tsn}.tsv: batch {name} changed after {checker} started to counter-check it "
+                              "(add new verdicts to a new batch)")
+        if batch.checks:
+            done = {k for _, k, _, _ in batch.probes} | set(batch.skips)
+            if done != set(batch.order()[:len(done)]):
+                errors.append(f"{tsn}.tsv: the probes of batch {name} are not its seeded sample")
+    return batches, extra, errors
+
+
+def link_states(batches, links, reqs, mine):
+    """{key: rejected | validated | audited | stale | coded} for the current links of a TS."""
+    ok, rejected, seen = {}, set(), set()
+    for batch in batches.values():
+        passed, void = batch.passed(links, reqs), batch.void()
+        for key, hashes, verdict in batch.rows + [(k, h, v) for _, k, h, v in batch.probes]:
+            if key not in links:
+                continue
+            seen.add(key)
+            if current(links, reqs, key) != hashes:
+                continue
+            if verdict != "ok":
+                rejected.add(key)
+            elif not void:
+                ok[key] = "validated" if passed or ok.get(key) == "validated" else "audited"
+    return {k: "rejected" if k in rejected else ok.get(k) or ("stale" if k in seen else "coded") for k in mine}
+
+
+def behaviour_digest(links, reqs, mine):
+    return digest("\t".join((*k, *current(links, reqs, k))) for k in mine)
+
+
+def scenario_ok(row, tsn, e2e, plan):
+    """A scenario counts when it is realized: by a theorem whose statement uses
+    the TS, or by a test that the row of the scenario names."""
+    ident, realized = row[0], row[1]
+    if ident not in plan:
+        return False
+    if realized.startswith("test:"):
+        return realized in plan[ident]
+    return tsn in e2e.get(realized, [])
+
+
+def evaluate(links, e2e, reqs, registry, plan):
+    """Per TS counts and states, and the coherence errors of the registry."""
+    by_ts = {}
+    for key in links:
+        by_ts.setdefault(ts_of(key[0]), []).append(key)
+    out, errors = {}, []
+    for tsn in sorted(set(by_ts) | set(registry)):
+        batches, extra, errs = parse(tsn, registry.get(tsn, []), reqs)
+        errors += errs
+        mine = sorted(by_ts.get(tsn, []))
+        states = link_states(batches, links, reqs, mine)
+        for key in mine:
+            if states[key] == "rejected":
+                errors.append(f"{key[0]} -> {key[1]}: rejected by a review and still linked "
+                              "(fix the declaration or remove the link)")
+        for row in extra["scenario"]:
+            if row[0] not in plan:
+                errors.append(f"{tsn}.tsv: scenario {row[0]} is not in {E2E_PLAN.relative_to(c.ROOT)}")
+        per_req = {}
+        for key in mine:
+            per_req.setdefault(key[0], set()).add(states[key])
+        fresh_behaviour = any(r[2] == behaviour_digest(links, reqs, mine) for r in extra["behaviour"])
+        scenarios = sorted({r[0] for r in extra["scenario"] if scenario_ok(r, tsn, e2e, plan)})
+        waivers = [r[2] for r in extra["waiver"]]
+        counts = {s: sum(v == s for v in states.values())
+                  for s in ("validated", "audited", "stale", "coded", "rejected")}
+        if not mine:
+            state = "none"
+        elif counts["validated"] == len(mine) and fresh_behaviour and (scenarios or waivers):
+            state = "validated"
+        elif counts["validated"] + counts["audited"] == len(mine):
+            state = "audited"
+        else:
+            state = "coded"
+        out[tsn] = {
+            "state": state, "links": len(mine),
+            "links_audited": counts["audited"] + counts["validated"], "links_validated": counts["validated"],
+            "links_stale": counts["stale"], "links_rejected": counts["rejected"],
+            "requirements_linked": len(per_req),
+            "requirements_audited": sum(s <= {"audited", "validated"} for s in per_req.values()),
+            "requirements_validated": sum(s == {"validated"} for s in per_req.values()),
+            "behaviour": fresh_behaviour, "scenarios": scenarios, "waivers": waivers,
+        }
+    return out, errors
+
+
+def parse_plan(text):
+    """{scenario id: the code spans of its table row} of docs/E2E_PLAN.md."""
+    return {ident: set(re.findall(r"`([^`]+)`", rest)) for ident, rest in E2E_ROW.findall(text)}
+
+
+def e2e_plan():
+    return parse_plan(E2E_PLAN.read_text(encoding="utf-8")) if E2E_PLAN.exists() else {}
+
+
+def load_all():
+    links, e2e = load_links()
+    reqs = load_requirements()
+    registry, errors = load_registry()
+    return links, e2e, reqs, registry, errors
+
+
+# ---------------------------------------------------------------- report
+
+SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rejected",
+          "requirements_linked", "requirements_audited", "requirements_validated")
+
+
+def report(_args):
+    links, e2e, reqs, registry, errors = load_all()
+    per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
+    errors += more
+    total = {k: sum(v[k] for v in per.values()) for k in SUMMED}
+    total["requirements"] = len(reqs)
+    out = {"total": total, "per_ts": {dotted(t): v for t, v in per.items()}, "errors": errors}
+    c.BUILD.mkdir(parents=True, exist_ok=True)
+    (c.BUILD / "validation.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    line = (f"validation: {total['requirements_linked']} requirements linked, "
+            f"{total['requirements_audited']} audited, {total['requirements_validated']} validated "
+            f"(of {total['requirements']}); {total['links_stale']} verdict(s) lapsed, {len(errors)} error(s)")
+    print(line)
+    md = c.BUILD / "coverage.md"
+    if md.exists():
+        md.write_text(md.read_text(encoding="utf-8") + "\n## Validation\n\n" + line + "\n", encoding="utf-8")
+    for e in errors[:50]:
+        print("error:", e, file=sys.stderr)
+    sys.exit(1 if errors else 0)
+
+
+def status(args):
+    links, e2e, reqs, registry, errors = load_all()
+    per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
+    wanted = c.nodot(args.ts) if args.ts else None
+    print(f"{'TS':9} {'state':10} {'links':>7} {'audited':>8} {'validated':>10} {'lapsed':>7}")
+    for tsn, v in per.items():
+        if wanted in (None, tsn):
+            print(f"{dotted(tsn):9} {v['state']:10} {v['links']:7} {v['links_audited']:8} "
+                  f"{v['links_validated']:10} {v['links_stale']:7}")
+    if wanted and args.list:
+        batches, _, _ = parse(wanted, registry.get(wanted, []), reqs)
+        mine = sorted(k for k in links if ts_of(k[0]) == wanted)
+        states = link_states(batches, links, reqs, mine)
+        for name, b in sorted(batches.items()):
+            state = "void" if b.void() else "passed" if b.passed(links, reqs) else "to counter-check"
+            print(f"batch {name} by {b.auditor}: {len(b.order())} ok, {len(b.probes)} probed, {state}")
+        for key in mine:
+            if states[key] != "validated":
+                print(f"{states[key]:9} {key[0]} {key[1]}")
+    for e in errors + more:
+        print("error:", e, file=sys.stderr)
+
+
+# ---------------------------------------------------------------- showing texts
+
+def sentences_of(tsn):
+    """{sha256: sentence}, and what is needed to show the context of a sentence."""
+    for index in c.RAW.glob("*/*/index.json"):
+        meta = json.loads(index.read_text(encoding="utf-8"))
+        if c.nodot(meta["ts"]) == tsn:
+            texts = {}
+            ex.process_ts(index.parent, texts=texts)
+            by_hash = {hashlib.sha256(s.encode("utf-8")).hexdigest(): s for s in texts.values()}
+            clauses = {cl["clause"]: cl for cl in meta["clauses"]}
+            return by_hash, (index.parent, clauses, meta["ts"] in ex.DESCRIPTIVE)
+    sys.exit(f"no converted text of TS {dotted(tsn)} in raw/: run tools/fetch_specs.py and "
+             f"tools/convert_specs.py with --ts {dotted(tsn)}")
+
+
+def context_of(where, clause, sentence):
+    """(clause title, units that precede the sentence, the whole unit holding it)."""
+    tsdir, clauses, descriptive = where
+    parts = clause.split(".")
+    title = " / ".join(ex.normalise(clauses[p]["title"]) for p in
+                       (".".join(parts[:i]) for i in range(1, len(parts) + 1)) if p in clauses)
+    if clause not in clauses:
+        return title, [], sentence
+    text = (tsdir / clauses[clause]["file"]).read_text(encoding="utf-8")
+    seen = []
+    for unit in ex.units(text, rows=descriptive):
+        line = ex.normalise(unit)
+        if not line:
+            continue
+        if sentence in ex.sentences(unit, True):
+            before = []
+            for prev in reversed(seen):
+                before.append(prev)
+                introduces = prev.endswith(":") and not ex.ITEM_MARK.match(ex.QUOTE.sub("", prev))
+                if len(before) >= 12 or (introduces and len(before) >= 2):
+                    break
+            return title, before[::-1], line
+        seen.append(line)
+    return title, [], sentence
+
+
+def strip_comments(code):
+    """A Lean excerpt without comments and `@[...]` attributes, whitespace collapsed."""
+    out, i, depth, n = [], 0, 0, len(code)
+    while i < n:
+        two = code[i:i + 2]
+        if two == "/-":
+            depth, i = depth + 1, i + 2
+        elif depth:
+            if two == "-/":
+                depth, i = depth - 1, i + 2
+            else:
+                i += 1
+        elif two == "--":
+            j = code.find("\n", i)
+            i = n if j < 0 else j
+        elif code[i] == '"':
+            j = i + 1
+            while j < n and code[j] != '"':
+                j += 2 if code[j] == "\\" else 1
+            out.append(code[i:j + 1])
+            i = j + 1
+        else:
+            out.append(code[i])
+            i += 1
+    text = re.sub(r'@\[\s*req(?:\s+"[^"]*")+\s*\]', " ", "".join(out))
+    return clean(text)
+
+
+def check_sources(links, keys):
+    """Refuse to show declarations that changed since links.json was written."""
+    links_json = c.BUILD / "links.json"
+    stamp = c.BUILD / "links_commit.txt"
+    if stamp.exists() and stamp.stat().st_mtime >= links_json.stat().st_mtime:
+        commit = stamp.read_text(encoding="utf-8").strip()
+        if subprocess.run(["git", "diff", "--quiet", commit, "--", "FiveGLean"], cwd=c.ROOT).returncode:
+            sys.exit(f"FiveGLean/ differs from commit {commit[:7]} of links.json: "
+                     "run `lake build && lake exe audit build/links.json`")
+        return
+    for key in keys:
+        path = c.ROOT / links[key]["file"]
+        if not path.exists() or path.stat().st_mtime > links_json.stat().st_mtime:
+            sys.exit(f"{links[key]['file']} is newer than build/links.json: "
+                     "run `lake build && lake exe audit build/links.json`")
+
+
+def show(tsn, keys, links, reqs):
+    """Print each declaration with the whole sentences linked to it. Returns the packet items."""
+    check_sources(links, keys)
+    by_hash, where = sentences_of(tsn)
+    groups = {}
+    for key in keys:
+        groups.setdefault((links[key]["file"], links[key]["line"], key[1]), []).append(key)
+    items, lost = [], []
+    for (file, line, decl), mine in groups.items():
+        rec = links[mine[0]]
+        if not line:
+            lost += [(k, "no source position") for k in mine]
+            continue
+        code = "\n".join((c.ROOT / file).read_text(encoding="utf-8").split("\n")[line - 1:rec["end"]])
+        shown = []
+        for key in mine:
+            req = reqs[key[0]]
+            sentence = by_hash.get(req["sha256"])
+            if sentence is None:
+                lost.append((key, "sentence not found: the local conversion differs from CI"))
+                continue
+            shown.append((key, req, sentence))
+        if not shown:
+            continue
+        print("=" * 100)
+        for key, req, sentence in shown:
+            title, before, unit = context_of(where, req["clause"], sentence)
+            items.append({"no": len(items) + 1, "req": key[0], "decl": key[1],
+                          "hashes": list(current(links, reqs, key)), "code": strip_comments(code)})
+            print(f"--- [{len(items)}] {key[0]}  ({req['clause']}: {title})")
+            for b in before:
+                print(f"    | {b}")
+            if unit != sentence:
+                print(f"    | {unit}")
+            print(f"    REQUIREMENT: {sentence}")
+        print(f"--- {decl}  ({file}:{line}-{rec['end']})")
+        print(code)
+        if rec.get("uses"):
+            print("uses: " + "; ".join(rec["uses"]))
+    for key, why in lost:
+        print(f"not shown: {key[0]} {key[1]}: {why}", file=sys.stderr)
+    return items
+
+
+def packet_path(tsn):
+    return c.BUILD / "validation" / f"{tsn}.packet.json"
+
+
+def save_packet(tsn, packet):
+    packet_path(tsn).parent.mkdir(parents=True, exist_ok=True)
+    packet_path(tsn).write_text(json.dumps(packet, indent=1) + "\n", encoding="utf-8")
+
+
+def how_to_answer(tsn, probe):
+    print("=" * 100)
+    print(f"""Write one line per item, then run `python3 -I tools/validation.py record --ts {dotted(tsn)} --answers FILE`:
+  <no> ok      <the piece of code, copied from the declaration, that carries the content of the sentence>
+  <no> hollow  <what the sentence says that the code does not>
+  <no> wrong   <what the declaration is about instead, or how it contradicts the sentence>
+  <no> noreq   <why the sentence is not a requirement>""")
+    if probe:
+        print("Any verdict other than ok voids the whole batch. Judge the code, not the docstring.")
+    else:
+        print("Anything but ok must be fixed or unlinked in the same pull request. Judge the code, not the docstring.")
+
+
+def next_packet(args):
+    links, _, reqs, registry, _ = load_all()
+    tsn = c.nodot(args.ts)
+    if not AUDITOR.fullmatch(args.auditor):
+        sys.exit("--auditor must be an id printed by `new-auditor`")
+    batches, _, errors = parse(tsn, registry.get(tsn, []), reqs)
+    mine = [k for k in links if ts_of(k[0]) == tsn]
+    states = link_states(batches, links, reqs, mine)
+    todo = sorted((k for k in mine if states[k] in ("coded", "stale") and k[0] in reqs),
+                  key=lambda k: (links[k]["file"], links[k]["line"], k[0]))
+    if args.decl:
+        todo = [k for k in todo if args.decl in k[1]]
+    bad = [k for k in mine if states[k] == "rejected"]
+    for k in bad:
+        print(f"already rejected, fix or unlink: {k[0]} {k[1]}")
+    if not todo:
+        print(f"TS {args.ts}: nothing left to review")
+        return
+    size = max(1, min(args.n, 25))
+    items = show(tsn, todo[:size], links, reqs)
+    own = sorted(n for n, b in batches.items() if b.auditor == args.auditor and not b.checks)
+    batch = own[-1] if own else f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}"
+    save_packet(tsn, {"kind": "link", "auditor": args.auditor, "batch": batch, "items": items})
+    print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch}")
+    how_to_answer(tsn, probe=False)
+
+
+def sample(args):
+    links, _, reqs, registry, _ = load_all()
+    tsn = c.nodot(args.ts)
+    batches, _, errors = parse(tsn, registry.get(tsn, []), reqs)
+    batch = batches.get(args.batch)
+    if batch is None:
+        sys.exit(f"no batch {args.batch} for TS {args.ts} (see `status --ts {args.ts} --list`)")
+    if not AUDITOR.fullmatch(args.auditor) or args.auditor == batch.auditor:
+        sys.exit("--auditor must be a new-auditor id other than the one of the batch")
+    if batch.void():
+        sys.exit("this batch failed a counter-check: its links are due for a new review")
+    if batch.passed(links, reqs):
+        sys.exit("this batch already passed its counter-check")
+    order = batch.order()
+    probed = {k for _, k, _, _ in batch.probes}
+    skips, chosen = [], []
+    need = SAMPLE - len(probed)
+    size = max(1, min(args.n, 25, need))
+    for key in order:
+        if len(chosen) >= size:
+            break
+        if key in probed or key in batch.skips:
+            continue
+        if key in links and (key, current(links, reqs, key), "ok") in batch.rows:
+            chosen.append(key)
+        else:
+            skips.append(key)
+    items = show(tsn, chosen, links, reqs) if chosen else []
+    if len(items) != len(chosen):
+        sys.exit("a sampled link could not be shown: convert the specification as CI does")
+    save_packet(tsn, {"kind": "probe", "auditor": args.auditor, "batch": args.batch, "items": items,
+                      "digest": batch.digest(), "skips": skips})
+    total = min(SAMPLE, len(order) - len(batch.skips) - len(skips))
+    print(f"\ncounter-check of batch {args.batch}: {len(probed)} of {total} read, {len(items)} shown now")
+    if items:
+        how_to_answer(tsn, probe=True)
+    else:
+        print("Nothing left to read; run `record` with an empty answers file to write the result.")
+
+
+def evidence_ok(evidence, code):
+    e = clean(evidence)
+    return len(e.replace(" ", "")) >= 4 and e in code
+
+
+def record(args):
+    links, _, reqs, registry, _ = load_all()
+    tsn = c.nodot(args.ts)
+    if not packet_path(tsn).exists():
+        sys.exit("no packet: run `next` or `sample` first")
+    packet = json.loads(packet_path(tsn).read_text(encoding="utf-8"))
+    items = {i["no"]: i for i in packet["items"]}
+    rows, problems, done = [], [], set()
+    for line in Path(args.answers).read_text(encoding="utf-8").split("\n"):
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split(None, 2)
+        if len(parts) != 3 or not parts[0].isdigit() or parts[1] not in VERDICTS:
+            problems.append(f"not `<no> <verdict> <text>`: {line[:80]}")
+            continue
+        no, verdict, text = int(parts[0]), parts[1], clean(parts[2])
+        item = items.get(no)
+        if item is None or no in done:
+            problems.append(f"item {no} was not shown, or is answered twice")
+            continue
+        key = (item["req"], item["decl"])
+        if key not in links or list(current(links, reqs, key)) != item["hashes"]:
+            problems.append(f"item {no}: the declaration changed since it was shown")
+            continue
+        if verdict == "ok" and not evidence_ok(text, item["code"]):
+            problems.append(f"item {no}: quote at least 4 characters of the code of the declaration "
+                            "(comments and attributes do not count)")
+            continue
+        done.add(no)
+        rows.append([packet["kind"], packet["batch"], verdict, *key, *item["hashes"], text[:200]])
+    if packet["kind"] == "probe" and len(done) != len(items):
+        problems.append("a counter-check needs one verdict for every item shown: the sample is not chosen")
+    if problems:
+        sys.exit("nothing recorded:\n  " + "\n  ".join(problems))
+    batches, _, _ = parse(tsn, registry.get(tsn, []), reqs)
+    batch = batches.get(packet["batch"])
+    head = []
+    if packet["kind"] == "link":
+        if batch is None:
+            head.append(["batch", packet["batch"], packet["auditor"], today()])
+        elif batch.checks:
+            sys.exit("this batch is being counter-checked: run `next` again for a new batch")
+    else:
+        if batch is None or batch.digest() != packet["digest"]:
+            sys.exit("the batch changed since the sample was drawn: run `sample` again")
+        if packet["auditor"] not in batch.checks:
+            head.append(["check", packet["batch"], packet["auditor"], today(), packet["digest"]])
+        head += [["skip", packet["batch"], *k] for k in packet["skips"]]
+    REGISTRY.mkdir(exist_ok=True)
+    with open(REGISTRY / f"{tsn}.tsv", "a", encoding="utf-8") as f:
+        for row in head + rows:
+            f.write("\t".join(row) + "\n")
+    packet["items"] = [i for i in packet["items"] if i["no"] not in done]
+    packet["skips"] = []
+    save_packet(tsn, packet)
+    refused = [r for r in rows if r[2] != "ok"]
+    print(f"{len(rows)} verdict(s) recorded in validation/{tsn}.tsv, {len(packet['items'])} item(s) left")
+    if refused and packet["kind"] == "probe":
+        print(f"DEFECT: batch {packet['batch']} is void, all its links are due for a new review")
+    for r in refused:
+        print(f"fix or unlink: {r[3]} -> {r[4]} ({r[2]}: {r[8]})")
+
+
+# ---------------------------------------------------------------- specification level
+
+def append(tsn, row):
+    REGISTRY.mkdir(exist_ok=True)
+    with open(REGISTRY / f"{tsn}.tsv", "a", encoding="utf-8") as f:
+        f.write("\t".join(row) + "\n")
+    print("\t".join(row))
+
+
+def behaviour(args):
+    links, _, reqs, registry, _ = load_all()
+    tsn = c.nodot(args.ts)
+    batches, _, _ = parse(tsn, registry.get(tsn, []), reqs)
+    mine = sorted(k for k in links if ts_of(k[0]) == tsn)
+    states = link_states(batches, links, reqs, mine)
+    if any(s not in ("audited", "validated") for s in states.values()) or not mine:
+        sys.exit("the behaviour review comes after the link review: some links are not audited")
+    if not (c.ROOT / args.doc).is_file():
+        sys.exit(f"--doc must be a file of the repository that reports the review: {args.doc}")
+    append(tsn, ["behaviour", args.auditor, today(), behaviour_digest(links, reqs, mine), args.doc])
+
+
+def scenario(args):
+    _, e2e = load_links()
+    tsn = c.nodot(args.ts)
+    if args.id not in e2e_plan():
+        sys.exit(f"{args.id} is not in the first column of a table of docs/E2E_PLAN.md")
+    if args.by.startswith("test:"):
+        if args.by not in e2e_plan()[args.id]:
+            sys.exit(f"the row of {args.id} in docs/E2E_PLAN.md does not name `{args.by}`")
+    elif args.by not in e2e:
+        sys.exit(f"{args.by} is not a theorem of FiveGLean/E2E")
+    elif tsn not in e2e[args.by]:
+        sys.exit(f"the statement of {args.by} uses no declaration linked to TS {args.ts} "
+                 f"(it uses: {', '.join(map(dotted, e2e[args.by])) or 'none'})")
+    append(tsn, ["scenario", args.id, args.by, args.auditor, today()])
+
+
+def waiver(args):
+    append(c.nodot(args.ts), ["waiver", args.auditor, today(), clean(args.reason)])
+
+
+def fetch(args):
+    """Download the `links` and `requirements` artifacts of the CI run of a commit."""
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=c.ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+    def gh(path, binary=False):
+        out = subprocess.run(["gh", "api", path], cwd=c.ROOT, capture_output=True, check=True).stdout
+        return out if binary else json.loads(out)
+
+    commit = args.commit or git("merge-base", "HEAD", "origin/main")
+    commit = git("rev-parse", commit)
+    repo = re.search(r"([\w.-]+/[\w.-]+?)(?:\.git)?$", git("remote", "get-url", "origin"))[1]
+    runs = gh(f"repos/{repo}/actions/workflows/ci.yml/runs?head_sha={commit}")["workflow_runs"]
+    got = set()
+    for run in runs:
+        for art in gh(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]:
+            if art["name"] in ("links", "requirements") and art["name"] not in got and not art["expired"]:
+                data = gh(f"repos/{repo}/actions/artifacts/{art['id']}/zip", binary=True)
+                c.BUILD.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(io.BytesIO(data)) as z:
+                    name = f"{art['name']}.json"
+                    (c.BUILD / name).write_bytes(z.read(name))
+                got.add(art["name"])
+    if got != {"links", "requirements"}:
+        sys.exit(f"CI artifacts of {commit[:7]} are not available (got {sorted(got) or 'none'}): wait for "
+                 "the run, or pass --commit")
+    (c.BUILD / "links_commit.txt").write_text(commit + "\n", encoding="utf-8")
+    print(f"build/links.json and build/requirements.json of {commit[:7]}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def cmd(name, fn, *opts):
+        p = sub.add_parser(name)
+        p.set_defaults(fn=fn)
+        for flag, kw in opts:
+            p.add_argument(flag, **kw)
+
+    ts = ("--ts", {"required": True})
+    auditor = ("--auditor", {"required": True})
+    size = ("--n", {"type": int, "default": 10, "help": "links to show (at most 25)"})
+    cmd("fetch", fetch, ("--commit", {}))
+    cmd("new-auditor", lambda _: print("aud-" + secrets.token_hex(4)))
+    cmd("next", next_packet, ts, auditor, size, ("--decl", {"help": "only declarations containing this"}))
+    cmd("sample", sample, ts, auditor, size, ("--batch", {"required": True}))
+    cmd("record", record, ts, ("--answers", {"required": True}))
+    cmd("behaviour", behaviour, ts, auditor, ("--doc", {"required": True}))
+    cmd("scenario", scenario, ts, auditor, ("--id", {"required": True}),
+        ("--by", {"required": True, "help": "theorem of FiveGLean/E2E, or test:<name>"}))
+    cmd("waiver", waiver, ts, auditor, ("--reason", {"required": True}))
+    cmd("status", status, ("--ts", {}), ("--list", {"action": "store_true"}))
+    cmd("report", report)
+    args = ap.parse_args()
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

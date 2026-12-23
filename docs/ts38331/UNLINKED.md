@@ -26,7 +26,7 @@ formalized nothing.
 | 6.3.2-009, 6.3.2-403, 6.3.2-515, 6.3.2-259, 6.3.2-410, 6.3.2-034 | flags whose action is in PDCP, RLC or MAC |
 | 5.3.5.13.8-073, 5.3.5.18.6-001, 5.8.9.3-001, 5.8.9.3-002, 5.8.9.4.1-002, C-001 | lead-ins of a list |
 | 5.7.3.5-026, 5.7.4.3-158, 5.7.4.3-164 | a name or a submission, with no condition or content modelled |
-| 6.3.2-201, 6.3.2-268, 8.1-001, 9.2-001, 5.3.10.5-002, 5.7.10.3-050, 5.7.10.5-020, 5.7.10.5-023, 6.3.2-007 | the declaration did not state the sentence |
+| 6.3.2-201, 6.3.2-268, 8.1-001, 9.2-001, 5.3.10.5-002, 5.7.10.3-050, 5.7.10.5-020, 5.7.10.5-023 | the declaration did not state the sentence |
 
 ## Removed by the sentence-by-sentence re-read
 
@@ -42,3 +42,17 @@ The declaration carrying each of these did not state it.
 | 5.8.9.8.2-019 | a submission, with no content modelled |
 | 6.3.2-046, 6.3.2-047, 6.3.2-049 | the use of the indicated beam and timing advance is not modelled |
 
+## Removed by the review outside clause 5
+
+Every link outside clause 5 was compared, full sentence against full
+declaration, on 2026-12-23 (REVIEW_OUTSIDE_CLAUSE5.md). These sentences lost
+their link; the other links that did not state their sentence were rewritten or
+moved.
+
+| Sentences | Why |
+|---|---|
+| 6.1.2-001, 6.1.2-004, 6.1.2-007, 6.1.2-012, 6.2.2-001, 6.2.2-002, 6.2.2-019, 6.2.2-021, 6.2.2-073, 6.3.1-010, 6.3.1-011, 6.3.2-010, 6.3.2-014, 6.3.2-015, 6.3.2-025, 6.3.2-026, 6.3.2-059, 6.3.2-060, 6.3.2-065, 6.3.2-096, 6.3.2-114, 6.3.2-138, 6.3.2-199, 6.3.2-200, 6.3.2-241, 6.3.2-243, 6.3.2-247, 6.3.2-424, 6.3.2-510, 6.3.4-008, 6.3.4-009, 6.3.6-001, 6.3.6-003 | the declaration was a list, a name or a pass-through, and no behaviour can be stated |
+| 6.1.2-006, 6.3.2-017, 6.3.2-197, 6.3.2-317, 6.3.2-326, 6.3.3-041, D-008 | the behaviour is not modelled |
+| 6.2.2-069, 6.3.1-017, 6.3.2-208, 6.3.2-209, 6.6.2-007 | permissions, with no condition that the model could state |
+| 6.3.1-015, 6.3.2-312, 6.3.2-436, 6.3.5-017, 6.6.2-005, 6.6.2-006 | dummy fields and constants |
+| 6.3.2-123, 6.3.2-124, 11.2.2-001, 11.2.2-002, 11.2.2-008 | descriptions of a field and cross references, with no behaviour |

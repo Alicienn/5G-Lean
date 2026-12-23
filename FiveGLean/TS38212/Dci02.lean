@@ -11,8 +11,8 @@ import Mathlib.Data.Nat.Choose.Basic
 The field widths of format 0_2 that follow from the configuration. Theorems: the two hopping
 offset bits fit in the type 1 frequency field as soon as there are two resource block groups, the
 second SRS resource indicator is never wider than the first, the downlink assignment indices take
-one to six bits, and every precoding width stated for format 0_2 agrees with the table it names (not linked to
-requirements: the conditions that select a table are not modelled).
+one to six bits, and every precoding width stated for format 0_2 agrees with the table it names
+(the sentences are linked in `PmiChoiceSentences.lean`, with their conditions).
 
 The precoding and antenna port fields are taken as inputs of `Cfg`: their widths come from the
 tables of clause 7.3.1.1.2.

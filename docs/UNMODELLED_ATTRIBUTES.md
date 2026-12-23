@@ -8,10 +8,24 @@ modelled: no theorem says anything about them. Mandatory and conditional attribu
 omitted, CI reports them (docs/API_NAMES.md). Data types that no structure models at all are not
 listed.
 
-268 attributes of 31 data types.
+304 attributes of 45 data types.
 
 | TS | Data type | Omitted optional attributes |
 |---|---|---|
+| 29.222 | APIInvokerEnrolmentDetails | `requestTestNotification`, `websockNotifConfig` |
+| 29.222 | AefProfile | `dataFormat`, `protocol`, `serviceKpis`, `ueIpRange` |
+| 29.222 | ApiInvokerPolicy | `allowedInvocationTimeRangeList`, `netSliceInfo` |
+| 29.222 | EventSubscription | `eventReq`, `requestTestNotification`, `websockNotifConfig` |
+| 29.222 | Log | `fwdInterface`, `inputParameters`, `invocationLatency`, `outputParameters`, `uri` |
+| 29.222 | OnboardingInformation | `onboardingCriteria` |
+| 29.222 | OpenAPIDetails | `aefProfiles`, `apiStatus`, `apiSuppFeats`, `description` |
+| 29.222 | RoutingRule | `ipv6AddrRanges` |
+| 29.222 | SecurityInformation | `authenticationInfo`, `authorizationInfo` |
+| 29.222 | SecurityNotification | `accessToken` |
+| 29.222 | ServiceAPIDescription | `apiStatus`, `apiSuppFeats`, `description`, `supportedFeatures` |
+| 29.222 | ServiceAPIDescriptionPatch | `apiStatus`, `apiSuppFeats`, `description` |
+| 29.222 | ServiceSecurity | `requestTestNotification`, `websockNotifConfig` |
+| 29.222 | Version | `custOperations`, `resources` |
 | 29.504 | DataRestorationNotification | `anyUeInd`, `dnnList`, `gpsiRanges`, `lastReplicationTime`, `resetIds`, `sNssaiList`, `udmDataToResync`, `udrGroupId` |
 | 29.505 | AuthenticationSubscription | `n5gcDeviceAuthMethod` |
 | 29.505 | EeProfileData | `supportedFeatures` |

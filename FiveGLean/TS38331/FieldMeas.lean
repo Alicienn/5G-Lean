@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38211.CsiRsTable
 
 /-!
 # TS 38.331 clause 6.3.2: measurement related fields
@@ -22,75 +23,156 @@ def cliBandwidth (configured activeBwp : Nat) : Nat := min configured activeBwp
 
 theorem cli_within_bwp (c b : Nat) : cliBandwidth c b ≤ b := Nat.min_le_right ..
 
-@[req "REQ-38331-6.3.2-196" "REQ-38331-6.3.2-197"]
-def rsrqAssumptions (twoPorts wideband : Bool) : Nat × Bool := (if twoPorts then 2 else 1, wideband)
+/-- The number of cell specific antenna ports that the UE may assume at least
+in the neighbouring cells. -/
+@[req "REQ-38331-6.3.2-196"]
+def assumedEutraPorts (presenceAntennaPort1 : Bool) : Nat :=
+  if presenceAntennaPort1 then 2 else 1
 
 /-- A wider RSRQ bandwidth may be used only from 50 resource blocks. -/
 @[req "REQ-38331-6.3.2-198"]
 def widebandAllowed (flag : Bool) (allowedBandwidthRb : Nat) : Bool :=
   !flag || decide (50 ≤ allowedBandwidthRb)
 
-@[req "REQ-38331-6.3.2-199" "REQ-38331-6.3.2-200"]
-def measuredBand (objectBand : Nat) (_pscellThere : Bool) : Nat := objectBand
-
-/-- Without `rmtc-SubframeOffset` the UE draws one uniformly from the period. -/
+/-- Without `rmtc-SubframeOffset` the UE takes a random offset below the
+periodicity; `draw` is the uniformly random choice. -/
 @[req "REQ-38331-6.3.2-202"]
-def rmtcOffset (configured : Option Nat) (draw period : Nat) : Nat :=
-  configured.getD (draw % period)
+def rmtcOffset (configured : Option Nat) {period : Nat} (draw : Fin period) : Nat :=
+  configured.getD draw.val
 
-theorem drawn_offset_in_period (draw period : Nat) (h : 0 < period) :
-    rmtcOffset none draw period < period := Nat.mod_lt _ h
+theorem drawn_offset_in_period {period : Nat} (draw : Fin period) :
+    rmtcOffset none draw < period := draw.isLt
 
-/-- SSB index derivation from the timing of any detected cell; CSI-RS
-resources then need it. -/
-@[req "REQ-38331-6.3.2-203" "REQ-38331-6.3.2-204"]
-def deriveSsbValid (csiRsWithSsb deriveSsbIndexFromCell : Bool) : Bool :=
-  !csiRsWithSsb || deriveSsbIndexFromCell
+/-- The cells whose timing the UE may use to derive the SSB index of all
+neighbour cells on a frequency (`deriveSSB-IndexFromCell`). -/
+@[req "REQ-38331-6.3.2-203" "REQ-38331-6.3.2-191" "REQ-38331-6.3.1-006"]
+def ssbIndexTimingCells (deriveSsbIndexFromCell : Bool) (own : Nat) (detected : List Nat) :
+    List Nat :=
+  if deriveSsbIndexFromCell then detected else [own]
+
+/-- With `deriveSSB-IndexFromCellInter` included, `deriveSSB-IndexFromCell` is
+true. -/
+@[req "REQ-38331-6.3.2-204"]
+def interDerivationValid (interIncluded deriveSsbIndexFromCell : Bool) : Bool :=
+  !interIncluded || deriveSsbIndexFromCell
 
 /-! ## Reporting configurations -/
 
-structure ReportFlags where
-  bestPerFrequency : Bool := false
-  onlyWhenBestChanged : Option Nat := none
-  reportOnLeave : Bool := false
-  useT312 : Bool := false
-  deriving Repr, DecidableEq
+/-- The best neighbour cell of each serving frequency is included with
+`reportAddNeighMeas`. -/
+@[req "REQ-38331-6.3.2-388" "REQ-38331-6.3.2-395"]
+def addedNeighbours (reportAddNeighMeas : Bool) (servingFrequencies : List Nat)
+    (bestNeighbour : Nat → Option Nat) : List (Nat × Nat) :=
+  if reportAddNeighMeas then
+    servingFrequencies.filterMap fun f => (bestNeighbour f).map (f, ·)
+  else []
 
-/-- Report only when the best cell, or the two best cells, changed. -/
-@[req "REQ-38331-6.3.2-388" "REQ-38331-6.3.2-389" "REQ-38331-6.3.2-395"]
-def shouldReport (f : ReportFlags) (previousBest best : List Nat) : Bool :=
-  match f.onlyWhenBestChanged with
+/-- With `reportOnBestCellChange` set to `n`, report only when the `n` best
+cells changed. -/
+@[req "REQ-38331-6.3.2-389"]
+def shouldReport (onBestCellChange : Option Nat) (previousBest best : List Nat) : Bool :=
+  match onBestCellChange with
   | some n => previousBest.take n != best.take n
   | none => true
 
-theorem unchanged_best_not_reported (f : ReportFlags) (n : Nat) (l : List Nat)
-    (h : f.onlyWhenBestChanged = some n) : shouldReport f l l = false := by
-  simp [shouldReport, h]
+theorem unchanged_best_not_reported (n : Nat) (l : List Nat) :
+    shouldReport (some n) l l = false := by
+  simp [shouldReport]
 
-@[req "REQ-38331-6.3.2-390" "REQ-38331-6.3.2-391" "REQ-38331-6.3.2-394" "REQ-38331-6.3.2-384"]
-def reportsOnLeave (flag leftCondition : Bool) : Bool := flag && leftCondition
+/-- The leaving condition of an entry of the triggered list (cell, relay or CLI
+resource) starts reporting when `reportOnLeave` is set. -/
+@[req "REQ-38331-6.3.2-390" "REQ-38331-6.3.2-384" "REQ-38331-6.3.2-394"]
+def reportsOnLeave (reportOnLeave : Bool) (triggered : List Nat) (leaving : Nat) : Bool :=
+  reportOnLeave && triggered.contains leaving
 
-@[req "REQ-38331-6.3.2-392" "REQ-38331-6.3.2-396" "REQ-38331-6.3.2-393"]
-def rsIndexContents (withMeasurements : Bool) (indices : List (Nat × Int)) :
-    List (Nat × Option Int) :=
-  indices.map fun i => (i.1, if withMeasurements then some i.2 else none)
+/-- The same for the location and altitude events D1, D2, H1 and H2. -/
+@[req "REQ-38331-6.3.2-391"]
+def reportsOnLeaveOfEvent (reportOnLeave leavingConditionMet : Bool) : Bool :=
+  reportOnLeave && leavingConditionMet
 
-/-- The delay measurements ignore the cell quantities and cell count. -/
+/-- `MeasReportQuantity`. -/
+structure Quantities where
+  rsrp : Bool
+  rsrq : Bool
+  sinr : Bool
+  deriving Repr, DecidableEq
+
+structure Measured where
+  rsrp : Int
+  rsrq : Int
+  sinr : Int
+  deriving Repr, DecidableEq
+
+structure IndexResult where
+  index : Nat
+  rsrp : Option Int
+  rsrq : Option Int
+  sinr : Option Int
+  deriving Repr, DecidableEq
+
+/-- Per reference signal or beam index, exactly the configured quantities are
+included. -/
+@[req "REQ-38331-6.3.2-392" "REQ-38331-6.3.2-396" "REQ-38331-6.3.2-194"]
+def indexResults (q : Quantities) (measured : List (Nat × Measured)) : List IndexResult :=
+  measured.map fun (i, m) =>
+    { index := i,
+      rsrp := if q.rsrp then some m.rsrp else none,
+      rsrq := if q.rsrq then some m.rsrq else none,
+      sinr := if q.sinr then some m.sinr else none }
+
+/-- With `useT312` the UE uses T312 with the value of the measurement object. -/
+@[req "REQ-38331-6.3.2-393"]
+def t312For (useT312 : Bool) (t312OfObject : Option Nat) : Option Nat :=
+  if useT312 then t312OfObject else none
+
+inductive DelayMeasurement where
+  /-- `ul-DelayValueConfig`: actual UL PDCP packet average delay per DRB. -/
+  | averageDelay
+  /-- `ul-ExcessDelayConfig`: actual UL PDCP excess packet delay per DRB. -/
+  | excessDelay
+  deriving Repr, DecidableEq
+
+structure PeriodicalContent where
+  delay : Option DelayMeasurement
+  reportQuantityCell : Option Quantities
+  maxReportCells : Option Nat
+  deriving Repr, DecidableEq
+
+/-- A delay configuration makes the UE perform that measurement and ignore
+`reportQuantityCell` and `maxReportCells`. -/
 @[req "REQ-38331-6.3.2-397" "REQ-38331-6.3.2-398"]
-def cellQuantities {α : Type} (delayMeasurement : Bool) (quantities : α) (none' : α) : α :=
-  if delayMeasurement then none' else quantities
+def periodicalContent (delay : Option DelayMeasurement) (quantity : Quantities)
+    (maxCells : Nat) : PeriodicalContent :=
+  match delay with
+  | some d => ⟨some d, none, none⟩
+  | none => ⟨none, some quantity, some maxCells⟩
 
-@[req "REQ-38331-6.3.2-399" "REQ-38331-6.3.2-400"]
-def sftdInGaps (useIdlePeriods ssbConfigured : Bool) : Bool := useIdlePeriods && ssbConfigured
+/-- With `drx-SFTD-NeighMeas` the SFTD measurement uses the DRX off periods. -/
+@[req "REQ-38331-6.3.2-399"]
+def sftdOccasions (drxSftdNeighMeas : Bool) (drxOffPeriods other : List Nat) : List Nat :=
+  if drxSftdNeighMeas then drxOffPeriods else other
+
+/-- With `reportRSRP` set, `ssb-ConfigMobility` is in the measurement object of
+the NR PSCell or neighbour cells. -/
+@[req "REQ-38331-6.3.2-400"]
+def sftdRsrpValid (reportRsrp ssbConfigMobilityIncluded : Bool) : Bool :=
+  !reportRsrp || ssbConfigMobilityIncluded
 
 /-- Cell individual offsets of the reporting configuration replace those of the
 measurement object. -/
 @[req "REQ-38331-6.3.2-401" "REQ-38331-6.3.2-387"]
 def cellOffset (fromObject : Int) (fromReport : Option Int) : Int := fromReport.getD fromObject
 
-/-- UTRA-FDD quantities replace `reportQuantity`. -/
-@[req "REQ-38331-6.3.2-385" "REQ-38331-6.3.2-386"]
-def interRatQuantity {α : Type} (base : α) (utra : Option α) : α := utra.getD base
+/-- With event B1 or B2 for UTRA-FDD `reportQuantity` is ignored. -/
+@[req "REQ-38331-6.3.2-385"]
+def eventReportQuantity {α : Type} (utraEvent : Bool) (reportQuantity : α) : Option α :=
+  if utraEvent then none else some reportQuantity
+
+/-- `reportQuantityUTRA-FDD` of a periodical report replaces
+`reportQuantity`. -/
+@[req "REQ-38331-6.3.2-386"]
+def periodicalReportQuantity {α : Type} (reportQuantity : α) (utra : Option α) : α :=
+  utra.getD reportQuantity
 
 /-! ## CSI reporting -/
 
@@ -101,15 +183,36 @@ def newest {α : Type} (base : α) (extensions : List (Option α)) : α :=
 
 theorem newest_without_extension {α : Type} (b : α) : newest b [none, none] = b := rfl
 
-@[req "REQ-38331-6.3.2-094" "REQ-38331-6.3.2-095" "REQ-38331-6.3.2-097"]
-def csiSubbands (subbandCqi subbandPmi : Bool) (bands : List Nat) : List Nat × List Nat :=
-  (if subbandCqi then bands else [], if subbandPmi then bands else [])
+inductive Granularity where
+  | wideband
+  | subband
+  deriving Repr, DecidableEq
 
-/-- Without a reporting band the subband fields are ignored; some fields are
-only configured with others. -/
-@[req "REQ-38331-6.3.2-096" "REQ-38331-6.3.2-103" "REQ-38331-6.3.2-104"]
-def usedWith {α : Type} (requirement : Bool) (value : Option α) : Option α :=
-  if requirement then value else none
+/-- The CQI or PMI values reported: one for the whole band (`none`), or one per
+reported subband. -/
+@[req "REQ-38331-6.3.2-094" "REQ-38331-6.3.2-097"]
+def reportUnits (format : Granularity) (subbands : List Nat) : List (Option Nat) :=
+  match format with
+  | .wideband => [none]
+  | .subband => subbands.map some
+
+/-- The subbands to report, from `csi-ReportingBand`; bit `k` stands for the
+`k`-th lowest subband of the bandwidth part. -/
+@[req "REQ-38331-6.3.2-095"]
+def reportedSubbands (lowestFirst : List Bool) : List Nat :=
+  (lowestFirst.zipIdx.filter (·.1)).map (·.2)
+
+#guard reportedSubbands [true, false, true] = [0, 2]
+
+/-- Without `csi-ReportingBand` the UE ignores `subbandSize`. -/
+@[req "REQ-38331-6.3.2-103"]
+def usedSubbandSize {β : Type} (csiReportingBand : Option β) (subbandSize : Nat) : Option Nat :=
+  csiReportingBand.map fun _ => subbandSize
+
+/-- `non-PMI-PortIndication` comes only with `portSubsetIndicator`. -/
+@[req "REQ-38331-6.3.2-104"]
+def nonPmiValid (nonPmiPortIndication portSubsetIndicator : Bool) : Bool :=
+  !nonPmiPortIndication || portSubsetIndicator
 
 /-- The report slot offset is the one the DCI selects from the configured
 list; for 480 and 960 kHz the extended lists replace the others. -/
@@ -121,50 +224,124 @@ def reportSlotOffset (scsIs480Or960 : Bool) (base extended : List Nat) (dci : Na
 
 structure MobilityResource where
   associatedSsb : Option Nat := none
-  cellTiming : Option Nat := none
-  refServCell : Nat := 0
+  /-- `cellId` of the `CSI-RS-CellMobility` of the resource. -/
+  cellId : Nat
+  refServCellIndex : Option Nat := none
   deriving Repr, DecidableEq
 
 inductive TimingSource where
-  | ssb (index : Nat)
-  | cell (id : Nat)
+  | cell (cellId : Nat)
   | servingCell (index : Nat)
   deriving Repr, DecidableEq
 
+/-- With `associatedSSB` the timing is that of the cell of the resource; else
+that of the serving cell of `refServCellIndex`, the PCell (index 0) when that is
+absent too. -/
 @[req "REQ-38331-6.3.2-112" "REQ-38331-6.3.2-113" "REQ-38331-6.3.2-110"]
 def timing (r : MobilityResource) : TimingSource :=
-  match r.associatedSsb, r.cellTiming with
-  | some s, _ => .ssb s
-  | none, some c => .cell c
-  | none, none => .servingCell r.refServCell
+  match r.associatedSsb with
+  | some _ => .cell r.cellId
+  | none => .servingCell (r.refServCellIndex.getD 0)
 
-/-- The timing serving cell is only needed when some resource has no SSB and
-is in the band of the resources. -/
-@[req "REQ-38331-6.3.2-109" "REQ-38331-6.3.2-111" "REQ-38331-6.3.2-114"]
+/-- `refServCellIndex` is present only with a resource without `associatedSSB`,
+and the serving cell it names is in the band of the resources. -/
+@[req "REQ-38331-6.3.2-109" "REQ-38331-6.3.2-111"]
 def refServCellValid (present sameBand : Bool) (resources : List MobilityResource) : Bool :=
   !present || (sameBand && resources.any fun r => r.associatedSsb.isNone)
 
-/-- The number of ports set in the bitmap depends on the row of the table. -/
-@[req "REQ-38331-6.3.2-115" "REQ-38331-6.3.2-116"]
-def bitmapValid (bitmap : List Bool) (allowed : Nat) : Bool := (bitmap.filter id).length ≤ allowed
+/-- The number of values `k_i` that a row of the CSI-RS location table of
+TS 38.211 takes: the number of bits of `frequencyDomainAllocation` to set. -/
+def bitsOfRow (row : Nat) : Option Nat :=
+  (TS38211.CsiRsTable.table.find? (·.row == row)).map fun r =>
+    (r.locs.map (·.ki)).eraseDups.length
+
+/-- The bits set in the bitmap match the chosen row of the table. -/
+@[req "REQ-38331-6.3.2-115"]
+def bitmapValid (row : Nat) (bitmap : List Bool) : Bool :=
+  bitsOfRow row == some (bitmap.filter id).length
+
+#guard bitmapValid 1 [false, true, false, false]
+#guard !bitmapValid 2 [true, true]
+
+@[req "REQ-38331-6.3.2-116"]
+def usedSlotConfig {α : Type} (slotConfig : α) (r17 : Option α) : α := r17.getD slotConfig
 
 /-! ## High speed operation -/
 
-structure HighSpeed where
-  signalled : Bool
-  supported : Bool
+/-- The high speed fields of `HighSpeedConfig`, as present or absent. -/
+structure HighSpeedFields where
+  demodCaScell : Bool := false
+  demodFlag : Bool := false
+  measCaScell : Bool := false
+  measFlag : Bool := false
+  measFlagFr2SpCell : Bool := false
+  measFlagFr2SCell : Bool := false
+  measInterFreq : Bool := false
   deriving Repr, DecidableEq
 
-/-- Each enhancement applies when signalled and supported. -/
-@[req "REQ-38331-6.3.2-153" "REQ-38331-6.3.2-154" "REQ-38331-6.3.2-156" "REQ-38331-6.3.2-157"]
-def enhanced (h : HighSpeed) : Bool := h.signalled && h.supported
+/-- The UE capabilities that the fields depend on. -/
+structure HighSpeedCapability where
+  demodulationEnhancementCa : Bool := false
+  demodulationEnhancement : Bool := false
+  measurementEnhancementCa : Bool := false
+  measurementEnhancement : Bool := false
+  intraNrMeasurementEnhancement : Bool := false
+  interRatMeasurementEnhancement : Bool := false
+  powerClass6 : Bool := false
+  interFrequencyIdleFr2 : Bool := false
+  measEnhCaInterFreqFr2 : Bool := false
+  measurementEnhancementInterFreq : Bool := false
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-158" "REQ-38331-6.3.2-159" "REQ-38331-6.3.2-160" "REQ-38331-6.3.2-161"]
-def enhancedRrm (signals : List HighSpeed) : List Bool := signals.map enhanced
+inductive Enhancement where
+  | hstSfnDemodulationSCell
+  | hstSfnDemodulation
+  | rrmSCellFrequency
+  | rrmIntraNrAndEutra
+  | rrmIntraNr
+  | rrmInterRatEutra
+  | fr2IntraFrequencySpCell
+  | fr2InterFrequencyIdle
+  | fr2InterFrequencyConnected
+  | fr2IntraFrequencySCell
+  | interFrequencyConnected
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-162" "REQ-38331-6.3.2-163" "REQ-38331-6.3.2-164"]
-theorem unsupported_never_enhanced (h : HighSpeed) (hs : h.supported = false) :
-    enhanced h = false := by simp [enhanced, hs]
+private def when_ (c : Bool) (e : Enhancement) : List Enhancement := if c then [e] else []
+
+@[req "REQ-38331-6.3.2-153" "REQ-38331-6.3.2-154"]
+def demodulationEnhancements (f : HighSpeedFields) (c : HighSpeedCapability) :
+    List Enhancement :=
+  when_ (f.demodCaScell && c.demodulationEnhancementCa) .hstSfnDemodulationSCell
+    ++ when_ (f.demodFlag && c.demodulationEnhancement) .hstSfnDemodulation
+
+@[req "REQ-38331-6.3.2-156" "REQ-38331-6.3.2-157" "REQ-38331-6.3.2-158"
+  "REQ-38331-6.3.2-159"]
+def rrmEnhancements (f : HighSpeedFields) (c : HighSpeedCapability) : List Enhancement :=
+  when_ (f.measCaScell && c.measurementEnhancementCa) .rrmSCellFrequency
+    ++ when_ (f.measFlag && c.measurementEnhancement) .rrmIntraNrAndEutra
+    ++ when_ (f.measFlag && c.intraNrMeasurementEnhancement) .rrmIntraNr
+    ++ when_ (f.measFlag && c.interRatMeasurementEnhancement) .rrmInterRatEutra
+
+@[req "REQ-38331-6.3.2-160" "REQ-38331-6.3.2-161" "REQ-38331-6.3.2-162"
+  "REQ-38331-6.3.2-163"]
+def fr2Enhancements (f : HighSpeedFields) (c : HighSpeedCapability) (connected : Bool) :
+    List Enhancement :=
+  if connected then
+    when_ (f.measFlagFr2SpCell && c.powerClass6) .fr2IntraFrequencySpCell
+      ++ when_ (f.measFlagFr2SpCell && c.measEnhCaInterFreqFr2) .fr2InterFrequencyConnected
+      ++ when_ (f.measFlagFr2SCell && c.measEnhCaInterFreqFr2) .fr2IntraFrequencySCell
+  else
+    when_ (f.measFlagFr2SpCell && c.powerClass6) .fr2IntraFrequencySpCell
+      ++ when_ (f.measFlagFr2SpCell && c.interFrequencyIdleFr2) .fr2InterFrequencyIdle
+
+@[req "REQ-38331-6.3.2-164"]
+def interFrequencyEnhancements (f : HighSpeedFields) (c : HighSpeedCapability)
+    (connected : Bool) : List Enhancement :=
+  when_ (connected && f.measInterFreq && c.measurementEnhancementInterFreq)
+    .interFrequencyConnected
+
+#guard rrmEnhancements { measFlag := true } {} = []
 
 inductive Deployment where
   | unidirectional
@@ -183,19 +360,50 @@ inductive LtmReportType where
   | executionCondition
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-170" "REQ-38331-6.3.2-171"]
+@[req "REQ-38331-6.3.2-170"]
 def measuredCandidates (configured : Option (List Nat)) (associated : List Nat) : List Nat :=
   configured.getD associated
 
-/-- `ltm-ReportContent-r18` is ignored in a candidate, with event triggering
-and with an early CSI report configuration. -/
-@[req "REQ-38331-6.3.2-172" "REQ-38331-6.3.2-173"]
-def reportContentUsed (inCandidate earlyCsi : Bool) (t : LtmReportType) : Bool :=
-  !inCandidate && t != .eventTriggered && !earlyCsi
+inductive LtmDelivery where
+  | scheduledReport
+  | macControlElement
+  | executionConditions
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-174" "REQ-38331-6.3.2-175" "REQ-38331-6.3.2-176"]
-def ltmOffset (semiPersistentOnPusch includeSpCell : Bool) (offset : Int) : Int × Bool :=
-  (if semiPersistentOnPusch then 0 else offset, includeSpCell)
+/-- What `ltm-ReportConfigType` asks for. -/
+@[req "REQ-38331-6.3.2-171"]
+def ltmDelivery : LtmReportType → LtmDelivery
+  | .gnbScheduled => .scheduledReport
+  | .eventTriggered => .macControlElement
+  | .executionCondition => .executionConditions
+
+/-- In an `LTM-Candidate` the report configuration type is ignored. -/
+@[req "REQ-38331-6.3.2-172"]
+def usedReportType (inCandidate : Bool) (t : LtmReportType) : Option LtmReportType :=
+  if inCandidate then none else some t
+
+/-- `ltm-ReportContent-r18` is ignored with event triggering and with an early
+CSI report configuration. -/
+@[req "REQ-38331-6.3.2-173"]
+def reportContentUsed (earlyCsiReportConfig : Bool) (t : LtmReportType) : Bool :=
+  t != .eventTriggered && !earlyCsiReportConfig
+
+@[req "REQ-38331-6.3.2-174"]
+def ltmReportsOnLeave (reportOnLeave leavingConditionMet : Bool) : Bool :=
+  reportOnLeave && leavingConditionMet
+
+/-- With `semiPersistentOnPUSCH` the offset of `reportSlotConfig` is
+ignored. -/
+@[req "REQ-38331-6.3.2-175"]
+def ltmSlotOffset (semiPersistentOnPusch : Bool) (offset : Nat) : Option Nat :=
+  if semiPersistentOnPusch then none else some offset
+
+/-- With `spCellInclusion` the report has a measurement of the current SpCell
+too. -/
+@[req "REQ-38331-6.3.2-176"]
+def ltmReportedCells (spCellInclusion : Bool) (spCell : Nat) (candidates : List Nat) :
+    List Nat :=
+  (if spCellInclusion then [spCell] else []) ++ candidates
 
 /-! ## Gaps, idle measurements and results -/
 
@@ -203,7 +411,7 @@ def ltmOffset (semiPersistentOnPusch includeSpCell : Bool) (offset : Int) : Int 
 def gapLength (mgl : Nat) (mglR16 : Option Nat) : Nat := mglR16.getD mgl
 
 /-- The first listed band that the UE supports represents the frequency. -/
-@[req "REQ-38331-6.3.2-191" "REQ-38331-6.3.2-192"]
+@[req "REQ-38331-6.3.2-192"]
 def bandFor (listed : List Nat) (supported : List Nat) : Option Nat :=
   listed.find? supported.contains
 
@@ -212,10 +420,12 @@ theorem band_is_supported (l s : List Nat) (b : Nat) (h : bandFor l s = some b) 
   refine ⟨?_, List.mem_of_find?_eq_some h⟩
   simpa using List.find?_some h
 
-@[req "REQ-38331-6.3.2-193" "REQ-38331-6.3.2-194"]
-def idleBeams (includeBeams withMeasurements : Bool) (beams : List (Nat × Int)) :
-    List (Nat × Option Int) :=
-  if includeBeams then rsIndexContents withMeasurements beams else []
+/-- Beam results are in the idle and inactive mode results exactly with
+`includeBeamMeasurements`. -/
+@[req "REQ-38331-6.3.2-193"]
+def idleBeams (includeBeamMeasurements : Bool) (q : Quantities)
+    (beams : List (Nat × Measured)) : List IndexResult :=
+  if includeBeamMeasurements then indexResults q beams else []
 
 inductive Report where
   | successHandover
@@ -224,15 +434,17 @@ inductive Report where
   | scgFailure
   deriving Repr, DecidableEq
 
-/-- Which reports may carry each kind of result field. -/
-@[req "REQ-38331-6.3.2-205" "REQ-38331-6.3.2-206"]
-def successFieldAllowed (onlyRlf : Bool) (r : Report) : Bool :=
-  if onlyRlf then r = .radioLinkFailure else r = .successHandover || r = .successPsCell
+inductive SuccessField where
+  | choCandidate
+  | choConfig
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-6.3.2-208" "REQ-38331-6.3.2-209"]
-def failureFieldAllowed : Report → Bool
-  | .radioLinkFailure | .scgFailure => true
-  | _ => false
+/-- `choCandidate` is only in the successful handover and PSCell reports,
+`choConfig` only in the radio link failure report. -/
+@[req "REQ-38331-6.3.2-205" "REQ-38331-6.3.2-206"]
+def successFieldAllowed : SuccessField → Report → Bool
+  | .choCandidate, r => r = .successHandover || r = .successPsCell
+  | .choConfig, r => r = .radioLinkFailure
 
 /-- Distances are rounded down to steps of 50 m. -/
 @[req "REQ-38331-6.3.2-207"]
