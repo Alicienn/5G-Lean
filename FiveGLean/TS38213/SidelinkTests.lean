@@ -3,6 +3,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38213.SidelinkSync
 import FiveGLean.TS38213.SidelinkPower
+import FiveGLean.TS38213.SidelinkPriority
+import FiveGLean.TS38213.SidelinkPsfch
 
 /-!
 # Tests for the sidelink procedures of clauses 16 to 16.2
@@ -37,5 +39,34 @@ open FiveGLean.TS38213
 #guard bestK 10000 23000 [4, 4] = 2
 #guard bestK 20000 23000 [4, 4] = 0
 #guard psfchPower 20000 23000 false 4 = 23000 - tenLog10 4
+
+end FiveGLean.TS38213.Sidelink
+
+namespace FiveGLean.TS38213.Sidelink
+
+#guard slHigher (.other false) 3 5 none
+#guard slHigher (.other true) 3 5 none = false
+#guard slHigher (.other true) 3 5 (some 4)
+#guard slHigher (.slHarqPucch 2) 3 9 none = false
+#guard slPerformed (fun (s u : Nat) => decide (s < u)) [1, 5] [2, 3]
+#guard ulPerformed (fun (s u : Nat) => decide (s < u)) [5] [2, 9]
+#guard reducePair 100 80 60 true = (40, 60)
+#guard reducePair 100 80 60 false = (80, 20)
+#guard reduceCarriers 100 [60, 60, 60] = [60, 40, 0]
+#guard transmitPsfch [⟨true, 2⟩] [⟨true, 3⟩]
+#guard transmitPsfch [⟨false, 1⟩] [⟨true, 3⟩] = false
+#guard psfchOrder [⟨false, 1⟩, ⟨true, 3⟩, ⟨true, 2⟩] = [⟨true, 2⟩, ⟨true, 3⟩, ⟨false, 1⟩]
+#guard psfchPriority [4, 2, 7] = some 2
+
+#guard psfchSlot 4 2 3 = some 8
+#guard psfchSlot 0 2 3 = none
+#guard firstPrb 1 2 4 5 = 45
+#guard resourceIndex 250 7 60 = 17
+#guard prbAndPair 17 10 = (7, 1)
+#guard m0 3 2 = some 4
+#guard m0 2 2 = none
+#guard mCsNackOnly true = none
+#guard conflictTargets 3 1 = [2]
+#guard conflictByDelta (-70) (-80) 3
 
 end FiveGLean.TS38213.Sidelink
