@@ -5,6 +5,7 @@ import FiveGLean.TS38213.SidelinkSync
 import FiveGLean.TS38213.SidelinkPower
 import FiveGLean.TS38213.SidelinkPriority
 import FiveGLean.TS38213.SidelinkPsfch
+import FiveGLean.TS38213.SidelinkReport
 
 /-!
 # Tests for the sidelink procedures of clauses 16 to 16.2
@@ -68,5 +69,23 @@ namespace FiveGLean.TS38213.Sidelink
 #guard mCsNackOnly true = none
 #guard conflictTargets 3 1 = [2]
 #guard conflictByDelta (-70) (-80) 3
+
+end FiveGLean.TS38213.Sidelink
+
+namespace FiveGLean.TS38213.Sidelink
+
+#guard unicastReport [some false, some true] = true
+#guard unicastReport [some true, none] = true
+#guard unicastReport [some false, none] = false
+#guard groupReport [[some true], [none, some true]] = true
+#guard groupReport [[some true], [some false]] = false
+#guard nackOnlyReport [none] = true
+#guard nackOnlyReport [some false] = false
+#guard reportPriority true 3 [2, 6, 4] = 6
+#guard prepN 1 3 = some 18
+#guard tPrep 0 0 = some (15 * 2192 * 64)
+#guard pscchStart (some 3) (some 7) 0 true false = 8
+#guard pscchStart (some 3) (some 7) 0 true true = 4
+#guard indicatedSlots [4, 10, 36, 40] 3 = [4, 10]
 
 end FiveGLean.TS38213.Sidelink

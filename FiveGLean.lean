@@ -333,6 +333,7 @@ import FiveGLean.TS38213.SidelinkSync
 import FiveGLean.TS38213.SidelinkPower
 import FiveGLean.TS38213.SidelinkPriority
 import FiveGLean.TS38213.SidelinkPsfch
+import FiveGLean.TS38213.SidelinkReport
 import FiveGLean.TS38213.SidelinkTests
 import FiveGLean.TS38212.Properties
 import FiveGLean.TS38212.UciMux
