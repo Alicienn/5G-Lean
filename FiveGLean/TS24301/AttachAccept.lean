@@ -30,7 +30,8 @@ def mmeChecksRestrictions (emergency rlos restrictedByRegulation : Bool) : Bool 
 
 /-- Subscribed APN based congestion control is not applied to an emergency attach. -/
 @[req "REQ-24301-5.5.1.2.4-002"]
-def appliesApnCongestionControl (emergencyAttach : Bool) : Bool := !emergencyAttach
+def appliesApnCongestionControl (emergencyAttach congested : Bool) : Bool :=
+  congested && !emergencyAttach
 
 /-- State after an accepted attach: ATTACH ACCEPT sent and T3450 started. -/
 structure MmeAcceptStart where
@@ -76,45 +77,86 @@ def storedCapabilityOctets (received : List UInt8) (maxLength : Nat) : List UInt
 @[req "REQ-24301-5.5.1.2.4-016"]
 def mmeStoredDrx (stored received : Option Nat) : Option Nat := received.orElse (fun _ => stored)
 
+/-- The Negotiated DRX parameter in NB-S1 mode IE sent to the UE, and the parameter the MME
+stores afterwards. -/
+structure NbDrxOutcome where
+  provided : Option Nat
+  stored : Option Nat
+  deriving DecidableEq, Repr
+
 /-- NB-S1 DRX: the negotiated DRX parameter is returned and replaces the stored one. -/
 @[req "REQ-24301-5.5.1.2.4-017" "REQ-24301-5.5.1.2.4-018"]
-def mmeNegotiatedNbDrx (stored requested : Option Nat) (nbS1 : Bool) :
-    Option Nat × Option Nat :=
-  if nbS1 && requested.isSome then (requested, requested) else (none, stored)
+def mmeNegotiatedNbDrx (stored requested : Option Nat) (negotiated : Nat) (nbS1 : Bool) :
+    NbDrxOutcome :=
+  if nbS1 && requested.isSome then ⟨some negotiated, some negotiated⟩ else ⟨none, stored⟩
+
+/-- What the ATTACH ACCEPT message says when "SMS only" is accepted. -/
+structure SmsOnlyAccept where
+  smsOnlyIndicated : Bool
+  attachResultEpsOnly : Bool
+  deriving DecidableEq, Repr
 
 /-- NB-S1 only UE requesting "SMS only" that the MME accepts: "SMS only" and "EPS only". -/
 @[req "REQ-24301-5.5.1.2.4-019"]
-def smsOnlyAccepted (nbS1Only requestedSmsOnly acceptsSmsOnly : Bool) : Bool :=
-  nbS1Only && requestedSmsOnly && acceptsSmsOnly
+def smsOnlyAccepted (nbS1Only requestedSmsOnly acceptsSmsOnly : Bool) : Option SmsOnlyAccept :=
+  if nbS1Only && requestedSmsOnly && acceptsSmsOnly then
+    some { smsOnlyIndicated := true, attachResultEpsOnly := true }
+  else none
 
 /-- eDRX parameters are included only if requested and accepted. -/
 @[req "REQ-24301-5.5.1.2.4-020"]
 def includesExtendedDrx (requested supportedAndAccepted : Bool) : Bool :=
   requested && supportedAndAccepted
 
-/-- Negotiated WUS assistance information is stored and returned unless the attach is for
-emergency bearer services. -/
-@[req "REQ-24301-5.5.1.2.4-021" "REQ-24301-5.5.1.2.4-022"]
-def includesNegotiatedWus (requested emergency : Bool) : Bool := requested && !emergency
+/-- The UE paging probability information the MME stores, and the value it sends in the
+Negotiated WUS assistance information IE. -/
+structure WusAtAttach where
+  stored : Nat
+  negotiatedIe : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The MME may take the requested paging probability into account in determining the negotiated
+one. -/
+@[req "REQ-24301-5.5.1.2.4-022" "REQ-24301-5.5.3.2.4-017"]
+def negotiatedPagingProbability (usesRequested : Bool) (requested : Option Nat)
+    (localChoice : Nat) : Nat :=
+  if usesRequested then requested.getD localChoice else localChoice
+
+/-- When the UE supports WUS assistance and the MME supports and accepts it, the determined value
+is stored and, outside an emergency attach, sent to the UE. -/
+@[req "REQ-24301-5.5.1.2.4-021"]
+def wusAssistanceAtAttach (ueSupports mmeAccepts emergencyAttach : Bool) (determined : Nat) :
+    Option WusAtAttach :=
+  if ueSupports && mmeAccepts then
+    some { stored := determined,
+           negotiatedIe := if emergencyAttach then none else some determined }
+  else none
 
 /-- A TAI list of tracking areas of one mode only is assigned (`true` for NB-S1 areas). -/
-@[req "REQ-24301-5.5.1.2.4-023" "REQ-24301-5.5.1.2.4-024"]
+@[req "REQ-24301-5.5.1.2.4-024"]
 def taiListAssignable (areas : List Bool) : Bool :=
   !areas.isEmpty && !(areas.any id && areas.any not)
 
 /-- The UE replaces its TAI list with the received one. -/
 def ueTaiListAfterAccept (_old received : List Nat) : List Nat := received
 
-/-- T3412 extended value only when the UE indicated support; T3324 only when requested and PSM is
-accepted. -/
-@[req "REQ-24301-5.5.1.2.4-026" "REQ-24301-5.5.1.2.4-027"]
-def includesPsmTimers (ueExtendedT3412 t3324Requested psmAccepted : Bool) : Bool × Bool :=
-  (ueExtendedT3412 && psmAccepted, t3324Requested && psmAccepted)
+/-- The T3412 extended value IE may be included only when the UE indicated support of the
+extended periodic timer. -/
+@[req "REQ-24301-5.5.1.2.4-026"]
+def mayIncludeT3412Extended (ueSupportsExtended mmeChooses : Bool) : Bool :=
+  ueSupportsExtended && mmeChooses
 
-/-- The MME takes the requested T3412 extended value into account when PSM is accepted. -/
-@[req "REQ-24301-5.5.1.2.4-028"]
-def t3412Provided (psmAccepted : Bool) (requested default : Nat) : Nat :=
-  if psmAccepted then requested else default
+/-- The T3324 value IE is included only when the UE sent it and the MME supports and accepts
+PSM. -/
+@[req "REQ-24301-5.5.1.2.4-027"]
+def includesT3324 (t3324Requested psmSupportedAndAccepted : Bool) : Bool :=
+  t3324Requested && psmSupportedAndAccepted
+
+/-- The MME selects T3412. The selection is given the value the UE requested when PSM is
+accepted and the UE sent one, and may weigh it against local configuration and subscription data. -/
+@[req "REQ-24301-5.5.1.2.4-028" "REQ-24301-5.5.3.2.4-059"]
+def t3412Provided (psmAccepted : Bool) (requested : Option Nat) (select : Option Nat → Nat) : Nat :=
+  select (if psmAccepted then requested else none)
 
 /-- Bits of the EPS network feature support IE decided by this clause. -/
 structure EpsNetFeatures where
@@ -135,23 +177,32 @@ structure EpsNetFeatures where
   deriving DecidableEq, Repr
 
 /-- EMM-REGISTERED without PDN connection is indicated when both sides support it. -/
-@[req "REQ-24301-5.5.1.2.4-029" "REQ-24301-5.5.1.2.4-030"]
+@[req "REQ-24301-5.5.1.2.4-029"]
 def setEmmRegWithoutPdn (f : EpsNetFeatures) (ue mme : Bool) : EpsNetFeatures :=
   { f with emmRegWithoutPdn := ue && mme }
 
 /-- Control plane CIoT EPS optimization and its overhead reduction. -/
-@[req "REQ-24301-5.5.1.2.4-031" "REQ-24301-5.5.1.2.4-032"]
-def setCpCiot (f : EpsNetFeatures) (ueCp mmeCp ueOverhead mmeOverhead : Bool) : EpsNetFeatures :=
-  { f with cpCiot := ueCp && mmeCp, cpCiotOverheadReduction := ueOverhead && mmeOverhead }
+@[req "REQ-24301-5.5.1.2.4-031" "REQ-24301-5.5.1.2.4-032" "REQ-24301-5.5.3.2.4-012" "REQ-24301-5.5.3.2.4-013"]
+def setCpCiot (f : EpsNetFeatures) (ueRequestsCp ueSupportsCp mmeAccepts ueOverhead
+    mmeOverhead : Bool) : EpsNetFeatures :=
+  let accepted := ueRequestsCp && ueSupportsCp && mmeAccepts
+  { f with cpCiot := accepted,
+           cpCiotOverheadReduction := accepted && ueOverhead && mmeOverhead }
 
 /-- Enhanced discontinuous coverage. -/
 @[req "REQ-24301-5.5.1.2.4-033"]
 def setEdc (f : EpsNetFeatures) (ue mme : Bool) : EpsNetFeatures :=
   { f with enhancedDiscontinuousCoverage := ue && mme }
 
-/-- The MME must support the ePCO IE for several features and sets the ePCO bit when both sides
-support it. -/
-@[req "REQ-24301-5.5.1.2.4-034" "REQ-24301-5.5.1.2.4-035"]
+/-- The features that oblige the MME to support the Extended protocol configuration options
+IE. -/
+@[req "REQ-24301-5.5.1.2.4-034" "REQ-24301-5.5.3.2.4-077"]
+def mmeShallSupportEpco (nbS1 nonIpOrEthernet interworkingWith5gs uasServices
+    enforcesDnsOverTls : Bool) : Bool :=
+  nbS1 || nonIpOrEthernet || interworkingWith5gs || uasServices || enforcesDnsOverTls
+
+/-- The ePCO bit is set when both sides support the IE. -/
+@[req "REQ-24301-5.5.1.2.4-035"]
 def setEpco (f : EpsNetFeatures) (ue mme : Bool) : EpsNetFeatures := { f with epco := ue && mme }
 
 /-- Restriction of enhanced coverage and of dual connectivity with NR. -/
@@ -165,10 +216,12 @@ applies congestion control to user data over the control plane. -/
 @[req "REQ-24301-5.5.1.2.4-037"]
 def includesT3448 (ueSupports congestionControl : Bool) : Bool := ueSupports && congestionControl
 
-/-- The IWK N26 bit, set only when the UE supports N1 mode and the MME supports interworking. -/
+/-- The IWK N26 bit, which the MME may set only when the UE supports N1 mode and the MME supports interworking. -/
 @[req "REQ-24301-5.5.1.2.4-039" "REQ-24301-5.5.1.2.4-040" "REQ-24301-5.5.1.2.4-041"]
-def setIwkN26 (f : EpsNetFeatures) (ueN1 mmeInterworking mmeN26 : Bool) : EpsNetFeatures :=
-  if ueN1 && mmeInterworking then { f with iwkN26WithoutN26 := some (!mmeN26) } else f
+def setIwkN26 (f : EpsNetFeatures) (ueN1 mmeInterworking mmeSetsBit mmeN26 : Bool) :
+    EpsNetFeatures :=
+  if ueN1 && mmeInterworking && mmeSetsBit then { f with iwkN26WithoutN26 := some (!mmeN26) }
+  else f
 
 /-- Ciphering key data is returned when requested and valid keys exist. -/
 @[req "REQ-24301-5.5.1.2.4-042"]
@@ -180,15 +233,15 @@ request, paging restriction and paging timing collision control bits. -/
 def setPagingBitsA (f : EpsNetFeatures) (ueRel accRel uePiv accPiv ueRej accRej uePr accPr : Bool) :
     EpsNetFeatures :=
   { f with nasConnectionRelease := ueRel && accRel, pagingIndicationVoice := uePiv && accPiv,
-           rejectPagingRequest := ueRej && accRej, pagingRestriction := uePr && accPr }
+           rejectPagingRequest := ueRej && accRej,
+           pagingRestriction := uePr && accPr && (ueRej && accRej || ueRel && accRel) }
 
 @[req "REQ-24301-5.5.1.2.4-047"]
 def setPagingTimingCollision (f : EpsNetFeatures) (ue acc : Bool) : EpsNetFeatures :=
   { f with pagingTimingCollision := ue && acc }
 
-/-- IMSI offset: the MME returns a different value if it has one, else the UE's value, and stores
-an alternative IMSI. Without a requested offset the stored alternative IMSI is erased. -/
-@[req "REQ-24301-5.5.1.2.4-048" "REQ-24301-5.5.1.2.4-049" "REQ-24301-5.5.1.2.4-050" "REQ-24301-5.5.1.2.4-051"]
+/-- IMSI offset: the MME returns a different value if it has one, else the UE's value. -/
+@[req "REQ-24301-5.5.1.2.4-048" "REQ-24301-5.5.1.2.4-049" "REQ-24301-5.5.1.2.4-050"]
 def negotiatedImsiOffset (requested : Option Nat) (mmeValue : Option Nat) (mmeSupportsCollision : Bool) :
     Option Nat :=
   match requested with
@@ -196,41 +249,61 @@ def negotiatedImsiOffset (requested : Option Nat) (mmeValue : Option Nat) (mmeSu
   | some r => if mmeSupportsCollision then (match mmeValue with | some v => some v | none => some r)
               else none
 
-@[req "REQ-24301-5.5.1.2.4-052"]
-def alternativeImsiAfter (requested : Option Nat) (stored : Option Nat) : Option Nat :=
-  if requested.isNone then none else stored
+/-- The alternative IMSI value in the UE context: erased without a Requested IMSI offset IE, else
+calculated from the negotiated offset. -/
+@[req "REQ-24301-5.5.1.2.4-051" "REQ-24301-5.5.1.2.4-052" "REQ-24301-5.5.3.2.4-101"]
+def alternativeImsiAfter (requested negotiated stored : Option Nat) (alternative : Nat → Nat) :
+    Option Nat :=
+  if requested.isNone then none
+  else match negotiated with
+    | some v => some (alternative v)
+    | none => stored
 
-/-- The redirection policy bit. -/
+/-- The two values of the policy on unsecured redirection to GERAN or UTRAN. -/
+inductive RedirPolicy where
+  | notAllowed
+  | allowed
+  deriving DecidableEq, Repr
+
+/-- The redir-policy bit the MME sends, according to what the current PLMN allows. -/
 @[req "REQ-24301-5.5.1.2.4-053" "REQ-24301-5.5.1.2.4-054"]
-def redirPolicyNotAllowed (unsecuredRedirectionAllowed : Bool) : Bool := !unsecuredRedirectionAllowed
+def redirPolicy (unsecuredRedirectionAllowed : Bool) : RedirPolicy :=
+  if unsecuredRedirectionAllowed then .allowed else .notAllowed
 
-/-- T3447 (service gap time) may be included when the UE supports service gap control and a value
-is available. -/
+/-- The T3447 value IE, set to the service gap time value, may be included when the UE supports
+service gap control and a value is available. -/
 @[req "REQ-24301-5.5.1.2.4-055" "REQ-24301-5.5.1.2.4-056" "REQ-24301-5.5.1.2.4-057"]
-def mayIncludeT3447 (ueSupports valueAvailable : Bool) : Bool := ueSupports && valueAvailable
+def mayIncludeT3447 (ueSupports mmeIncludes : Bool) (serviceGapTime : Option Nat) : Option Nat :=
+  if ueSupports && mmeIncludes then serviceGapTime else none
 
 /-- 15 EPS bearer contexts signalling. -/
 @[req "REQ-24301-5.5.1.2.4-058"]
 def setFifteenBearers (f : EpsNetFeatures) (ue network : Bool) : EpsNetFeatures :=
   { f with fifteenBearers := ue && network }
 
-/-- Access technology utilization control is included when requested and decided; it never
-restricts the access technology of the serving cell. -/
-@[req "REQ-24301-5.5.1.2.4-059" "REQ-24301-5.5.1.2.4-060"]
-def atucIncluded (ueSupports networkApplies : Bool) (restrictedRats : List Nat) (servingRat : Nat) :
-    Bool :=
-  ueSupports && networkApplies && !restrictedRats.contains servingRat
+/-- The Access technology utilization control IE is included when the UE supports it and the
+network decides to apply it. -/
+@[req "REQ-24301-5.5.1.2.4-059"]
+def atucIncluded (ueSupports networkApplies : Bool) : Bool := ueSupports && networkApplies
 
-/-- The UE stores the received ATUC with the PLMN, or deletes the stored information when it
-supports ATUC and none was received. -/
+/-- The restricted access technologies indicated never include the one of the cell on which the
+ATTACH REQUEST message was received. -/
+@[req "REQ-24301-5.5.1.2.4-060"]
+def atucRestrictedRats (restrictedRats : List Nat) (servingRat : Nat) : List Nat :=
+  restrictedRats.filter (· != servingRat)
+
+/-- The list of PLMNs with associated access technology restrictions: the received information is
+stored with the current PLMN, or the entry of that PLMN is deleted when the UE supports the
+feature and none was received. -/
 @[req "REQ-24301-5.5.1.2.4-061" "REQ-24301-5.5.1.2.4-062"]
-def ueAtucStore (stored : Option Nat) (received : Option Nat) (ueSupports : Bool) : Option Nat :=
+def ueAtucStore (list : List (Nat × Nat)) (plmn : Nat) (received : Option Nat)
+    (ueSupports : Bool) : List (Nat × Nat) :=
   match received with
-  | some r => some r
-  | none => if ueSupports then none else stored
+  | some r => (plmn, r) :: list.filter (·.1 != plmn)
+  | none => if ueSupports then list.filter (·.1 != plmn) else list
 
 /-- GUTI reallocation: a new GUTI is allocated for an IMSI or IMEI, an invalid or foreign GUTI. -/
-@[req "REQ-24301-5.5.1.2.4-064" "REQ-24301-5.5.1.2.4-065"]
+@[req "REQ-24301-5.5.1.2.4-065"]
 def mmeAllocatesNewGuti (imsiOrImei invalid foreign : Bool) : Bool := imsiOrImei || invalid || foreign
 
 /-- The UE uses a received GUTI, otherwise keeps the old one; TIN becomes GUTI with A/Gb or Iu. -/
@@ -250,7 +323,7 @@ def ueT3412 (extended normal : Option Nat) : Option Nat := extended.orElse (fun 
 def ueT3324 (stored received : Option Nat) : Option Nat := received.orElse (fun _ => stored)
 
 /-- A received DCN-ID is stored with the PLMN code of the registered PLMN. -/
-@[req "REQ-24301-5.5.1.2.4-075"]
+@[req "REQ-24301-5.5.1.2.4-075" "REQ-24301-5.5.3.2.4-063"]
 def dcnIdList (stored : List (Nat × Nat)) (received : Option Nat) (plmn : Nat) : List (Nat × Nat) :=
   match received with
   | some d => if stored.contains (d, plmn) then stored else stored ++ [(d, plmn)]
@@ -279,24 +352,56 @@ structure ForbiddenTais where
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.5.1.2.4-084" "REQ-24301-5.5.1.2.4-085" "REQ-24301-5.5.1.2.4-086" "REQ-24301-5.5.1.2.4-087"]
-def mmeForbiddenTaiReport (tais : List Nat) (forRoaming forRegional : Nat → Bool) : Option ForbiddenTais :=
+def mmeForbiddenTaiReport (fromSatellite : Bool) (tais : List Nat)
+    (forRoaming forRegional : Nat → Bool) : Option ForbiddenTais :=
   let bad := tais.filter (fun t => forRoaming t || forRegional t)
-  if bad.isEmpty || bad.length == tais.length then none
+  if !fromSatellite || bad.isEmpty || bad.length == tais.length then none
   else some { roaming := tais.filter forRoaming, regional := tais.filter forRegional }
 
-/-- Unavailability configuration is provided over satellite E-UTRAN when the UE and the MME
-support enhanced discontinuous coverage and a period can be determined. -/
+/-- An unavailability period: its duration and, optionally, its start. -/
+structure Unavailability where
+  duration : Nat
+  start : Option Nat
+  deriving DecidableEq, Repr
+
+/-- What the MME stores, and what it puts in the Unavailability configuration IE. -/
+structure UnavailabilityPlan where
+  stored : Option Unavailability
+  ie : Option Unavailability
+  deriving DecidableEq, Repr
+
+/-- When the UE and the MME support enhanced discontinuous coverage, a determined unavailability
+period is stored and, over satellite E-UTRAN access, provided to the UE. -/
 @[req "REQ-24301-5.5.1.2.4-088"]
-def includesUnavailabilityConfig (ueEdc mmeEdc periodKnown satelliteAccess : Bool) : Bool :=
-  ueEdc && mmeEdc && periodKnown && satelliteAccess
+def unavailabilityAtAttach (ueEdc mmeEdc satelliteAccess : Bool)
+    (determined : Option Unavailability) : UnavailabilityPlan :=
+  if ueEdc && mmeEdc then ⟨determined, if satelliteAccess then determined else none⟩
+  else ⟨none, none⟩
 
-/-- Optional S&F satellite operation parameters. -/
-@[req "REQ-24301-5.5.1.2.4-089" "REQ-24301-5.5.1.2.4-090" "REQ-24301-5.5.1.2.4-091" "REQ-24301-5.5.1.2.4-092"]
-def mayIncludeSfParams (ueSupports mmeInSfMode : Bool) : Bool := ueSupports && mmeInSfMode
+/-- The S&F monitoring list, or the indication to delete a previously received one. -/
+@[req "REQ-24301-5.5.1.2.4-092" "REQ-24301-5.5.1.2.4-093" "REQ-24301-5.6.1.4.2-038"
+  "REQ-24301-5.6.1.4.3-017"]
+inductive SfMonitoring where
+  | list (entries : List Nat)
+  | deletePrevious
+  deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.2.4-093" "REQ-24301-5.5.1.2.4-094"]
-def sfParamsCombination (waitTime uplinkDelay monitoringList deleteList : Bool) : Bool :=
-  waitTime || uplinkDelay || monitoringList || deleteList
+/-- The content of the S&F satellite operation parameters IE: any combination of a wait time, an
+estimated uplink delivery time and the monitoring list item. -/
+@[req "REQ-24301-5.5.1.2.4-090" "REQ-24301-5.5.1.2.4-091" "REQ-24301-5.5.1.2.4-094"
+  "REQ-24301-5.6.1.4.2-039"]
+structure SfParams where
+  waitTime : Option Nat := none
+  uplinkDeliveryTime : Option Nat := none
+  monitoring : Option SfMonitoring := none
+  deriving DecidableEq, Repr
+
+/-- The MME may include the parameters when the UE supports S&F operation and the MME is in S&F
+mode. -/
+@[req "REQ-24301-5.5.1.2.4-089"]
+def mayIncludeSfParams (ueSupports mmeInSfMode mmeIncludes : Bool) (p : SfParams) :
+    Option SfParams :=
+  if ueSupports && mmeInSfMode && mmeIncludes then some p else none
 
 /-- The registered PLMN is removed from the forbidden PLMN lists (not for emergency or RLOS). -/
 @[req "REQ-24301-5.5.1.2.4-098"]
@@ -310,36 +415,66 @@ inductive InterworkingMode where
   | dual
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.2.4-102" "REQ-24301-5.5.1.2.4-103" "REQ-24301-5.5.1.2.4-104" "REQ-24301-5.5.1.2.4-105"]
+/-- The registration modes a UE supporting N1 mode is allowed to operate in. -/
+@[req "REQ-24301-5.5.1.2.4-103" "REQ-24301-5.5.1.2.4-104" "REQ-24301-5.5.1.2.4-105"]
 def ueInterworkingMode (n1 : Bool) (iwkWithoutN26 : Option Bool) (supportsDual : Bool) :
-    Option InterworkingMode :=
-  if !n1 then none
+    List InterworkingMode :=
+  if !n1 then []
   else match iwkWithoutN26 with
-       | some true => some (if supportsDual then .dual else .single)
-       | _ => some .single
+       | some true => if supportsDual then [.dual, .single] else [.single]
+       | _ => [.single]
 
-/-- The N26 indicator is valid in the PLMN and its equivalent PLMNs. -/
+/-- The stored interworking without N26 indicator, as seen in a PLMN: valid in the registered
+PLMN and its equivalent PLMNs, unknown elsewhere. -/
 @[req "REQ-24301-5.5.1.2.4-106"]
-def n26IndicatorValid (registered : Nat) (eplmn : List Nat) (plmn : Nat) : Bool :=
-  plmn == registered || eplmn.contains plmn
+def storedN26Indicator (received : Bool) (registered : Nat) (eplmn : List Nat) (plmn : Nat) :
+    Option Bool :=
+  if plmn == registered || eplmn.contains plmn then some received else none
 
-/-- Network policy on unsecured redirection: allowed only when the bit says so. -/
+/-- The network policy the UE sets for the current PLMN and what it indicates to the lower
+layers. -/
+structure RedirUpdate where
+  networkPolicy : RedirPolicy
+  indicatedToLowerLayers : RedirPolicy
+  deriving DecidableEq, Repr
+
+/-- The policy follows the redir-policy bit; without a Network policy IE redirection is not
+allowed. -/
 @[req "REQ-24301-5.5.1.2.4-107" "REQ-24301-5.5.1.2.4-108"]
-def ueRedirectionAllowed (policyIe : Option Bool) : Bool :=
-  match policyIe with
-  | some allowed => allowed
-  | none => false
+def ueRedirection (redirPolicyBit : Option RedirPolicy) : RedirUpdate :=
+  let p := redirPolicyBit.getD .notAllowed
+  ⟨p, p⟩
 
 /-- The policy is reset to "not allowed" on a PLMN change, switch on or USIM removal. -/
-@[req "REQ-24301-5.5.1.2.4-109" "REQ-24301-5.5.1.2.4-110" "REQ-24301-5.5.1.2.4-111" "REQ-24301-5.5.1.2.4-112"]
+@[req "REQ-24301-5.5.1.2.4-110" "REQ-24301-5.5.1.2.4-111" "REQ-24301-5.5.1.2.4-112"]
 def redirectionResetEvent (plmnChanged switchedOn uiccRemoved : Bool) : Bool :=
   plmnChanged || switchedOn || uiccRemoved
 
+/-- On any of these events the UE sets the policy to "not allowed" and indicates it to the lower
+layers. -/
+@[req "REQ-24301-5.5.1.2.4-109"]
+def ueRedirectionOnEvent (plmnChanged switchedOn uiccRemoved : Bool) : Option RedirUpdate :=
+  if redirectionResetEvent plmnChanged switchedOn uiccRemoved then some ⟨.notAllowed, .notAllowed⟩
+  else none
+
+/-- An entry of the Allowed CSG list. `namesInLists` below stands for the HNB names present in
+the Operator CSG list or the Allowed CSG list. -/
+structure CsgEntry where
+  csg : Nat
+  plmn : Nat
+  hnbName : Option Nat
+  deriving DecidableEq, Repr
+
 /-- After a manual CSG selection the CSG is added to the Allowed CSG list when missing. -/
 @[req "REQ-24301-5.5.1.2.4-113" "REQ-24301-5.5.1.2.4-114"]
-def allowedCsgAfterAccept (allowed : List (Nat × Nat)) (csg plmn : Nat) (manual inCsgCell : Bool) :
-    List (Nat × Nat) :=
-  if manual && inCsgCell && !allowed.contains (csg, plmn) then allowed ++ [(csg, plmn)] else allowed
+def allowedCsgAfterAccept (allowed : List CsgEntry) (csg plmn : Nat) (manual inCsgCell : Bool)
+    (hnbName : Option Nat) (namesInLists : List Nat) (ueAddsName : Bool) : List CsgEntry :=
+  if manual && inCsgCell && !allowed.any (fun e => e.csg == csg && e.plmn == plmn) then
+    allowed ++
+      [{ csg, plmn,
+         hnbName := if ueAddsName then hnbName.filter (fun n => !namesInLists.contains n)
+                    else none }]
+  else allowed
 
 /-- The UE forwards the default bearer request to ESM and answers with ATTACH COMPLETE. -/
 structure UeAfterAttachAccept where
@@ -347,45 +482,89 @@ structure UeAfterAttachAccept where
   registered : Bool
   updated : Bool
   completeSent : Bool
+  forwardedToEsm : Bool
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.5.1.2.4-115" "REQ-24301-5.5.1.2.4-116" "REQ-24301-5.5.1.2.4-117"]
 def ueOnAttachAccept (requestedPdn defaultBearerActivated : Bool) : UeAfterAttachAccept :=
   { attachCounter := 0, registered := true, updated := true,
-    completeSent := requestedPdn && defaultBearerActivated }
+    completeSent := requestedPdn && defaultBearerActivated, forwardedToEsm := requestedPdn }
 
-/-- PLMN specific counters are reset (unless the attach is for disaster roaming), the GPRS
-invalid counter is reset, and disaster roaming resets the counter of the determined PLMN. -/
+/-- Which counters the UE resets on ATTACH ACCEPT. -/
+structure CounterResets where
+  plmnSpecific : Bool
+  simUsimInvalidForGprs : Bool
+  disasterPlmnSpecific : Bool
+  deriving DecidableEq, Repr
+
+/-- PLMN specific counters are reset (unless the attach is for disaster roaming), a maintained
+GPRS invalid counter is reset, and disaster roaming resets the counter of the determined PLMN. -/
 @[req "REQ-24301-5.5.1.2.4-119" "REQ-24301-5.5.1.2.4-120" "REQ-24301-5.5.1.2.4-121"]
-def countersReset (plmnSpecific disasterRoaming : Bool) : Bool × Bool × Bool :=
-  (plmnSpecific && !disasterRoaming, true, disasterRoaming)
+def countersReset (maintainsPlmnCounters maintainsSimCounter disasterRoaming : Bool) :
+    CounterResets :=
+  ⟨maintainsPlmnCounters && !disasterRoaming, maintainsSimCounter, disasterRoaming⟩
+
+/-- The MME state after ATTACH COMPLETE. -/
+structure MmeAfterComplete where
+  t3450Running : Bool
+  registered : Bool
+  gutiValid : Bool
+  deriving DecidableEq, Repr
 
 /-- On ATTACH COMPLETE the MME stops T3450, enters EMM-REGISTERED and the GUTI becomes valid. -/
 @[req "REQ-24301-5.5.1.2.4-124"]
-def mmeOnAttachComplete (_t3450 : Bool) : Bool × Bool × Bool := (false, true, true)
+def mmeOnAttachComplete (_t3450Running : Bool) : MmeAfterComplete :=
+  { t3450Running := false, registered := true, gutiValid := true }
 
 /-- T3448: stopped and restarted with the received value; a zero or deactivated value under CP
 CIoT is treated as absent. -/
 @[req "REQ-24301-5.5.1.2.4-125" "REQ-24301-5.5.1.2.4-126" "REQ-24301-5.5.1.2.4-127" "REQ-24301-5.5.1.2.4-128"]
-def ueT3448After (received : Option Nat) (deactivated cpCiot : Bool) : Option Nat :=
+def ueT3448After (running received : Option Nat) (deactivated cpCiot : Bool) : Option Nat :=
   match received with
-  | some v => if cpCiot && (v == 0 || deactivated) then none else some v
-  | none => none
+  | some v => if cpCiot && (v == 0 || deactivated) then running else some v
+  | none => running
+
+/-- The stored T3447 value and the value the running T3447 timer was started with. -/
+structure T3447State where
+  stored : Option Nat
+  running : Option Nat
+  deriving DecidableEq, Repr
 
 /-- T3447: the new value replaces the stored one; without it the stored value is erased and the
 timer stopped. -/
-@[req "REQ-24301-5.5.1.2.4-129" "REQ-24301-5.5.1.2.4-130"]
-def ueT3447After (received : Option Nat) : Option Nat × Bool :=
-  (received, received.isNone)
+@[req "REQ-24301-5.5.1.2.4-129" "REQ-24301-5.5.1.2.4-130" "REQ-24301-5.5.3.2.4-186" "REQ-24301-5.5.3.2.4-187"]
+def ueT3447After (sgcIndicated : Bool) (s : T3447State) (received : Option Nat) : T3447State :=
+  if !sgcIndicated then s
+  else match received with
+    | some v => { s with stored := some v }
+    | none => ⟨none, none⟩
 
 /-- RACS: the radio capability ID IE or the deletion indication may be included. -/
 @[req "REQ-24301-5.5.1.2.4-131"]
 def mayIncludeRadioCapabilityId (wbS1 racsSupported : Bool) : Bool := wbS1 && racsSupported
 
-/-- On a deletion indication the UE deletes the network assigned IDs and runs a TAU afterwards. -/
+/-- A UE radio capability ID stored for a PLMN, network assigned or not. -/
+structure RadioCapId where
+  plmn : Nat
+  networkAssigned : Bool
+  value : Nat
+  deriving DecidableEq, Repr
+
+/-- The stored IDs after a deletion indication, and whether a tracking area updating procedure
+follows the attach. -/
+structure RadioCapDeletion where
+  ids : List RadioCapId
+  tauAfterAttach : Bool
+  deriving DecidableEq, Repr
+
+/-- In WB-S1 mode with the RACS bit set, a deletion indication deletes the network assigned IDs of
+the registered PLMN and a tracking area updating procedure follows. -/
 @[req "REQ-24301-5.5.1.2.4-132"]
-def ueOnRadioCapIdDeletion (ids : List Nat) (deletionRequested : Bool) : List Nat × Bool :=
-  if deletionRequested then ([], true) else (ids, false)
+def ueOnRadioCapIdDeletion (ids : List RadioCapId) (registeredPlmn : Nat)
+    (wbS1 racsSet deletionRequested : Bool) : RadioCapDeletion :=
+  if wbS1 && racsSet && deletionRequested then
+    ⟨ids.filter (fun i => !(i.networkAssigned && i.plmn == registeredPlmn)), true⟩
+  else ⟨ids, false⟩
 
 /-- A received radio capability ID is stored. -/
 @[req "REQ-24301-5.5.1.2.4-133"]
@@ -409,14 +588,22 @@ def unavailabilityValue (received : Option Nat) (ueDetermined : Nat) (useReceive
 def unavailabilityStart (received : Option Nat) (ueDetermined : Nat) (useReceived : Bool) : Nat :=
   unavailabilityValue received ueDetermined useReceived
 
-/-- With a non-zero S&F wait time the UE stops T3451 and T3452 and starts T3451 with it. -/
-@[req "REQ-24301-5.5.1.2.4-142" "REQ-24301-5.5.1.2.4-143"]
-def ueSfWaitTime (wait : Option Nat) : Option Nat :=
-  match wait with
-  | some w => if w == 0 then none else some w
-  | none => none
+/-- The values T3451 and T3452 are running with, if they run. -/
+structure SfUeTimers where
+  t3451 : Option Nat
+  t3452 : Option Nat
+  deriving DecidableEq, Repr
 
-/-- How the MME determines the PLMN with disaster condition. -/
+/-- With a non-zero S&F wait time the UE stops T3451 and T3452 and starts T3451 with it. -/
+@[req "REQ-24301-5.5.1.2.4-142" "REQ-24301-5.5.3.2.4-229"]
+def ueSfWaitTime (s : SfUeTimers) (wait : Option Nat) : SfUeTimers :=
+  match wait with
+  | some w => if w == 0 then s else ⟨some w, none⟩
+  | none => s
+
+/-- How the MME determines the PLMN with disaster condition. In `disasterPlmnSource`, a GUTI
+mapped from a 5G-GUTI is `some true` for a PLMN of the country of the PLMN providing disaster
+roaming, `some false` for another country, and `none` when the IE carries no such GUTI. -/
 inductive DisasterPlmnSource where
   | ueDetermined
   | additionalGuti
@@ -425,20 +612,40 @@ inductive DisasterPlmnSource where
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.5.1.2.4-146" "REQ-24301-5.5.1.2.4-147" "REQ-24301-5.5.1.2.4-148" "REQ-24301-5.5.1.2.4-149"]
-def disasterPlmnSource (ueIe additionalGutiMapped identityGutiMapped : Bool) : DisasterPlmnSource :=
+def disasterPlmnSource (ueIe : Bool) (additionalGuti identityGuti : Option Bool) :
+    DisasterPlmnSource :=
   if ueIe then .ueDetermined
-  else if additionalGutiMapped then .additionalGuti
-  else if identityGutiMapped then .epsMobileIdentity
-  else .agreement
+  else match additionalGuti with
+    | some sameCountry => if sameCountry then .additionalGuti else .agreement
+    | none => match identityGuti with
+      | some sameCountry => if sameCountry then .epsMobileIdentity else .agreement
+      | none => .agreement
 
-/-- Disaster roaming attach: no EPS attach result IE, and the UE then considers itself attached for
-disaster roaming. -/
-@[req "REQ-24301-5.5.1.2.4-150" "REQ-24301-5.5.1.2.4-151"]
+/-- Disaster roaming attach: no EPS attach result IE. -/
+@[req "REQ-24301-5.5.1.2.4-150"]
 def includesEpsAttachResult (disasterRoamingAttach canAttach : Bool) : Bool :=
   !(disasterRoamingAttach && canAttach)
 
-/-- MINT-EPS: the lists and ranges received replace the stored ones. -/
-@[req "REQ-24301-5.5.1.2.4-152" "REQ-24301-5.5.1.2.4-153" "REQ-24301-5.5.1.2.4-154"]
+/-- A UE that asked for a disaster roaming attach and receives no EPS attach result IE considers
+itself attached for disaster roaming services. -/
+@[req "REQ-24301-5.5.1.2.4-151"]
+def ueConsidersDisasterAttached (indicatedDisasterRoaming resultIncluded : Bool) : Bool :=
+  indicatedDisasterRoaming && !resultIncluded
+
+/-- The lists of PLMNs to be used in disaster condition, each stored with a PLMN ID: the entry of
+the registered PLMN is deleted and the received list may be stored. -/
+@[req "REQ-24301-5.5.1.2.4-152"]
+def ueMintPlmnList (stored : List (Nat × List Nat)) (rplmn : Nat) (received : Option (List Nat))
+    (ueMint stores : Bool) : List (Nat × List Nat) :=
+  match received with
+  | some l =>
+      if !ueMint then stored
+      else if stores then (rplmn, l) :: stored.filter (·.1 != rplmn)
+      else stored.filter (·.1 != rplmn)
+  | none => stored
+
+/-- MINT-EPS: the wait ranges received replace the stored ones. -/
+@[req "REQ-24301-5.5.1.2.4-153" "REQ-24301-5.5.1.2.4-154"]
 def ueMintStore {α : Type} (stored : Option α) (received : Option α) (ueMint : Bool) : Option α :=
   if ueMint then received.orElse (fun _ => stored) else stored
 

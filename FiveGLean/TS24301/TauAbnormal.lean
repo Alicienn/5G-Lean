@@ -352,11 +352,13 @@ def proceduresAfterRatSelection (psMode csPsMode ngRan : Bool) : String :=
 
 /-- 5.5.3.2.6A: SMS services status values not treated in 5.5.3.2.4A: T3430 stops, counter
 incremented unless it is 5, T3411 below 5 else T3402. -/
+@[req "REQ-24301-5.5.3.2.6A-005" "REQ-24301-5.5.3.2.6A-006"]
 def smsStatusAbnormal (counter : Nat) : SmsFailureResult := smsFailureCounterUpdate counter
 
-def smsStatusTimers (counter : Nat) : Bool × Bool :=
-  let r := smsFailureCounterUpdate counter
-  (r.startsT3411, r.startsT3402)
+/-- Temporary failure for SMS services: T3411 below 5, else T3402; EU1 UPDATED and
+EMM-REGISTERED.NORMAL-SERVICE. -/
+@[req "REQ-24301-5.5.3.2.4A-011" "REQ-24301-5.5.3.2.4A-012"]
+def smsTemporaryFailure (counter : Nat) : SmsFailureResult := smsFailureCounterUpdate counter
 
 /-- 5.5.3.2.7 (network): a lower layer failure before COMPLETE with an assigned GUTI aborts the
 procedure; old and new GUTI remain valid; the network may identify the UE, page with IMSI, and use

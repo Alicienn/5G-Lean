@@ -90,7 +90,7 @@ def tauRadioCapabilityCases (u : TauIn) (q : TauReq) : TauReq :=
 
 /-- A UE in EMM-CONNECTED mode that changes its radio capability may release the NAS
 connection locally, and then initiates the procedure with the update needed IE. -/
-@[req "REQ-24301-5.5.3.2.2-005"]
+@[req "REQ-24301-5.5.3.2.2-005" "REQ-24301-5.5.3.3.2-008" "REQ-24301-5.5.3.3.2-009"]
 def radioCapabilityChangeInConnected (connected changed : Bool) (q : TauReq) : Bool × TauReq :=
   if connected && changed then (true, { q with radioCapabilityUpdateNeeded := true }) else (false, q)
 
