@@ -57,6 +57,14 @@ import FiveGLean.TS26114.Itt4rt
 import FiveGLean.TS26114.Itt4rtOverlay
 import FiveGLean.TS26114.Itt4rtScene
 import FiveGLean.TS26114.Overview
+import FiveGLean.TS26501.Architecture
+import FiveGLean.TS26501.ServiceAccess
+import FiveGLean.TS26501.Extensions
+import FiveGLean.TS26501.DataCollection
+import FiveGLean.TS26501.Provisioning
+import FiveGLean.TS26501.Downlink
+import FiveGLean.TS26501.Broadcast
+import FiveGLean.TS26501.Uplink
 import FiveGLean.TS26512.M3Resources
 import FiveGLean.TS26512.Provisioning
 import FiveGLean.TS26512.Caching
@@ -336,6 +344,7 @@ import FiveGLean.TS38331.SetupAndReestablishSend
 import FiveGLean.TS38331.PciRangeLists
 import FiveGLean.TS38331.RelaySelectionRest
 import FiveGLean.TS38331.MbsAndSiRest
+import FiveGLean.TS38331.MobilityRuns
 import FiveGLean.TS36300
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
@@ -361,6 +370,17 @@ import FiveGLean.TS36331.FieldRules
 import FiveGLean.TS36331.Inactive
 import FiveGLean.TS36331.ConnectionSetup
 import FiveGLean.TS36331.ReleaseActions
+import FiveGLean.TS36331.Leaving
+import FiveGLean.TS36331.Handover
+import FiveGLean.TS36331.DrbType
+import FiveGLean.TS36331.MeasEventsExt
+import FiveGLean.TS36331.MeasObjects
+import FiveGLean.TS36331.SetupComplete
+import FiveGLean.TS36331.AccessCe
+import FiveGLean.TS36331.DrbDc
+import FiveGLean.TS36331.WlanDrb
+import FiveGLean.TS36331.HandoverIn
+import FiveGLean.TS36331.Sib1
 import FiveGLean.TS36331.EstablishmentStart
 import FiveGLean.TS36331.RadioConfig
 import FiveGLean.TS36331.SiWindow
@@ -454,6 +474,7 @@ import FiveGLean.TS24501.Tests
 import FiveGLean.TS24501.MM.BehaviourConsistency
 import FiveGLean.TS24501.MM.SecurityProperties
 import FiveGLean.TS38101
+import FiveGLean.TS38101FR2
 import FiveGLean.TS38201.General
 import FiveGLean.TS38201.Documents
 import FiveGLean.TS38201.Links
@@ -464,6 +485,7 @@ import FiveGLean.TS38212.Crc
 import FiveGLean.TS38212.CsiBits
 import FiveGLean.TS38212.CsiMapping
 import FiveGLean.TS38212.CsiTypeIIBits
+import FiveGLean.TS38212.CsiTypeIIExtBits
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
 import FiveGLean.TS38212.Ldpc
@@ -472,6 +494,7 @@ import FiveGLean.TS38212.SmallBlock
 import FiveGLean.TS38212.RateMatching
 import FiveGLean.TS38212.Dci
 import FiveGLean.TS38212.Dci01
+import FiveGLean.TS38212.Dci01Fields
 import FiveGLean.TS38212.Dci02
 import FiveGLean.TS38212.Dci03
 import FiveGLean.TS38212.Dci11
@@ -524,6 +547,7 @@ import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38214.DmrsPtrs
 import FiveGLean.TS38214.CsiTests
 import FiveGLean.TS38214.RateMatch
+import FiveGLean.TS38214.TypeIIPrecoder
 import FiveGLean.TS38214.TypeIMultiPanel
 import FiveGLean.TS38214.TypeIPrecoder
 import FiveGLean.TS38214.VrbPrb
@@ -852,6 +876,7 @@ import FiveGLean.TS23503.Af
 import FiveGLean.TS23503.PccRule
 import FiveGLean.TS23503.SessionPolicy
 import FiveGLean.TS23503.Recovered
+import FiveGLean.TS23558
 import FiveGLean.TS38322.Reception
 import FiveGLean.TS38322.Tm
 import FiveGLean.TS38322.Um
@@ -1116,6 +1141,11 @@ import FiveGLean.TS24301.TauCombinedReject
 import FiveGLean.TS24301.TauCombinedTests
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests
+import FiveGLean.TS24301.AreaLists
+import FiveGLean.TS24301.CiotFeatures
+import FiveGLean.TS24301.CommonFeaturesTests
+import FiveGLean.TS24301.PeriodicTimers
+import FiveGLean.TS24301.PowerSaving
 import FiveGLean.TS24501.Security.Count
 import FiveGLean.TS24501.Security.Context
 import FiveGLean.TS24501.Security.Protect
@@ -1712,6 +1742,8 @@ import FiveGLean.E2E.Scenarios
 import FiveGLean.E2E.Theorems
 import FiveGLean.E2E.HandoverLoss
 import FiveGLean.E2E.PfcpLoss
+import FiveGLean.E2E.Release
+import FiveGLean.E2E.Dereg
 import FiveGLean.E2E.Loss
 import FiveGLean.TS23122.Basic
 import FiveGLean.TS23122.Lists
@@ -1734,6 +1766,8 @@ import FiveGLean.TS23122.Sor
 import FiveGLean.TS23122.SorCmci
 import FiveGLean.TS23122.SorNetwork
 import FiveGLean.TS23122.Recovered
+import FiveGLean.TS31102.AccessTable
+import FiveGLean.TS31102.Access
 import FiveGLean.TS31102.ServiceTable
 import FiveGLean.TS31102.Presence
 import FiveGLean.TS31102.Coding

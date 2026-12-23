@@ -14,7 +14,9 @@ coding, its round trip, the selection rule and the coherence constraints between
 
 namespace FiveGLean.TS31102
 
-/-- Contents of a service table file: one byte per eight services. -/
+/-- Contents of a service table file: one byte per eight services. Being a list, it holds with
+byte `i` every byte before it. -/
+@[req "REQ-31102-4.2.8-005" "REQ-31102-4.2.47-004"]
 abbrev ServiceTable := List UInt8
 
 /-- Is service `n` (numbered from 1) marked in the table? Services beyond the last byte are
@@ -102,7 +104,7 @@ theorem userMayUse_false_of_not_avail (capable : Nat → Bool) (ust : ServiceTab
 
 /-- A procedure tied to a service runs only when the service is available, and does not start
 otherwise. -/
-@[req "REQ-31102-5-001" "REQ-31102-5-002" "REQ-31102-5-003"]
+@[req "REQ-31102-5-002" "REQ-31102-5-003"]
 def runProcedure {α : Type} (ust : ServiceTable) (service : Nat) (proc : Unit → α) : Option α :=
   if avail ust service then some (proc ()) else none
 
@@ -115,12 +117,6 @@ theorem runProcedure_none {α : Type} (ust : ServiceTable) (n : Nat) (p : Unit �
 /-- A service table contains at least one byte. -/
 @[req "REQ-31102-4.2.8-004"]
 def HasByte (t : ServiceTable) : Prop := 1 ≤ t.length
-
-/-- A later byte is only present together with all the bytes before it: byte `i` exists
-whenever byte `j > i` does. -/
-@[req "REQ-31102-4.2.8-005"]
-theorem bytes_contiguous (t : ServiceTable) (i j : Nat) (hij : i < j) (hj : j < t.length) :
-    i < t.length := Nat.lt_trans hij hj
 
 /-- Service n°33 shall be set to '1'. -/
 @[req "REQ-31102-4.2.8-002"]
@@ -167,11 +163,6 @@ def Extended5gSecurity (ust : ServiceTable) : Prop :=
 /-- The EST contains at least one byte. -/
 @[req "REQ-31102-4.2.47-003"]
 def EstHasByte (est : ServiceTable) : Prop := HasByte est
-
-/-- A later EST byte implies all the bytes before it. -/
-@[req "REQ-31102-4.2.47-004"]
-theorem est_bytes_contiguous (est : ServiceTable) (i j : Nat) (hij : i < j) (hj : j < est.length) :
-    i < est.length := bytes_contiguous est i j hij hj
 
 /-- Unused bits of the EST are '0': no service beyond the last defined one (`last`) is marked. -/
 @[req "REQ-31102-4.2.47-005"]

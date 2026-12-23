@@ -15,13 +15,14 @@ open Link (FlowTable QosParams PacketFilter Packet Payload)
 /-! ## Broadcast (7.3) -/
 
 /-- The services of interest, per destination layer-2 ID. -/
+@[req "REQ-24554-7.3.2.1.1-001"]
 abbrev Interest := List (Nat × List Nat)
 
 def servicesFor (i : Interest) (dest : Nat) : List Nat :=
   i.flatMap fun e => if e.1 = dest then e.2 else []
 
 /-- Transmission happens only when upper layers ask and the UE is authorised. -/
-@[req "REQ-24554-7.3.2.1.1-001" "REQ-24554-7.3.2.1.1-002"]
+@[req "REQ-24554-7.3.2.1.1-002"]
 def mayBroadcast (requested authorised : Bool) : Bool := requested && authorised
 
 structure Context where
@@ -32,22 +33,42 @@ structure Context where
 
 /-- The destination ID comes from the ProSe identifier mapping and the source ID is
 self-assigned. -/
-@[req "REQ-24554-7.3.2.1.2-001" "REQ-24554-7.3.2.1.2-002" "REQ-24554-7.3.2.1.2-003"
-  "REQ-24554-7.3.2.1.2-004"]
+@[req "REQ-24554-7.3.2.1.2-003" "REQ-24554-7.3.2.1.2-004" "REQ-24554-7.3.2.1.2-005"]
 def newContext (destinationMap : Nat → Nat) (proseId ownL2 : Nat) : Context :=
   { destinationL2 := destinationMap proseId, sourceL2 := ownL2 }
 
-@[req "REQ-24554-7.3.2.1.2-005" "REQ-24554-7.3.2.1.2-006" "REQ-24554-7.3.2.1.2-007"
-  "REQ-24554-7.3.2.1.2-008"]
+@[req "REQ-24554-7.3.2.1.2-001" "REQ-24554-7.3.2.1.2-002" "REQ-24554-7.3.2.1.2-006"
+  "REQ-24554-7.3.2.1.2-007"]
 def selectFlow (c : Context) (p : Packet) (params : QosParams) (f : PacketFilter)
     (precedence : Nat) : Context × Nat :=
   let r := Link.selectFlow c.table 0 p params f precedence
   ({ c with table := r.1 }, r.2)
 
-@[req "REQ-24554-7.3.2.1.2-009" "REQ-24554-7.3.2.1.2-010" "REQ-24554-7.3.2.1.2-011"]
-theorem selectFlow_keeps_ids (c : Context) (p : Packet) (q : QosParams) (f : PacketFilter)
-    (n : Nat) : (selectFlow c p q f n).1.sourceL2 = c.sourceL2 ∧
-    (selectFlow c p q f n).1.destinationL2 = c.destinationL2 := ⟨rfl, rfl⟩
+/-- A matching rule's flow is used as it is. -/
+@[req "REQ-24554-7.3.2.1.2-011"]
+theorem selectFlow_matching_rule (c : Context) (p : Packet) (q : QosParams) (f : PacketFilter)
+    (n : Nat) (r : Link.QosRule) (h : Link.matchingRule c.table p = some r) :
+    selectFlow c p q f n = (c, r.pqfi) := by simp [selectFlow, Link.selectFlow, h]
+
+/-- Without a matching rule, a flow that fulfils the parameters is updated and used. -/
+@[req "REQ-24554-7.3.2.1.2-009" "REQ-24554-7.3.2.1.2-010"]
+theorem selectFlow_reuses (c : Context) (p : Packet) (q : QosParams) (f : PacketFilter)
+    (n : Nat) (g : Link.QosFlow) (h : Link.matchingRule c.table p = none)
+    (hg : c.table.flows.find? (fun f => f.params == q && f.linkId == 0) = some g) :
+    (selectFlow c p q f n).2 = g.pqfi ∧
+    (selectFlow c p q f n).1.table.flows = c.table.flows := by
+  simp [selectFlow, Link.selectFlow, h, hg]
+
+/-- Otherwise a new flow gets a PQFI that no other flow of the context has. -/
+@[req "REQ-24554-7.3.2.1.2-008"]
+theorem selectFlow_new_pqfi (c : Context) (p : Packet) (q : QosParams) (f : PacketFilter)
+    (n : Nat) (h : Link.matchingRule c.table p = none)
+    (hg : c.table.flows.find? (fun f => f.params == q && f.linkId == 0) = none) :
+    ∀ g ∈ c.table.flows, g.pqfi ≠ (selectFlow c p q f n).2 := by
+  have e : (selectFlow c p q f n).2 = Link.freePqfi c.table := by
+    simp [selectFlow, Link.selectFlow, h, hg]
+  rw [e]
+  exact Link.freePqfi_fresh c.table
 
 inductive BroadcastPayload where
   | ip | ethernet | arp | unstructured
@@ -100,13 +121,23 @@ def mayUseProvisioned (c : RadioCtx) : Bool :=
   c.authorised && c.geoKnown && c.provisionedForArea &&
   (!c.operatorManaged || c.noInterference || c.registered)
 
-@[req "REQ-24554-7.3.2.3-005" "REQ-24554-7.3.2.3-006" "REQ-24554-7.3.2.3-007"
-  "REQ-24554-7.3.2.3-008"]
+@[req "REQ-24554-7.3.2.3-005"]
 theorem non_operator_needs_no_check (c : RadioCtx) (h : c.operatorManaged = false)
     (a : c.authorised = true) (g : c.geoKnown = true) (p : c.provisionedForArea = true) :
     mayUseProvisioned c = true := by simp [mayUseProvisioned, h, a, g, p]
 
-@[req "REQ-24554-7.3.2.3-009" "REQ-24554-7.3.2.3-010"]
+/-- Operator managed parameters are used when the lower layers report no interference. -/
+@[req "REQ-24554-7.3.2.3-006" "REQ-24554-7.3.2.3-007"]
+theorem operator_without_interference (c : RadioCtx) (i : c.noInterference = true)
+    (a : c.authorised = true) (g : c.geoKnown = true) (p : c.provisionedForArea = true) :
+    mayUseProvisioned c = true := by simp [mayUseProvisioned, i, a, g, p]
+
+@[req "REQ-24554-7.3.2.3-010"]
+theorem registered_proceeds (c : RadioCtx) (r : c.registered = true) (a : c.authorised = true)
+    (g : c.geoKnown = true) (p : c.provisionedForArea = true) :
+    mayUseProvisioned c = true := by simp [mayUseProvisioned, r, a, g, p]
+
+@[req "REQ-24554-7.3.2.3-009"]
 theorem interference_blocks (c : RadioCtx) (h : c.operatorManaged = true)
     (i : c.noInterference = false) (r : c.registered = false) : mayUseProvisioned c = false := by
   simp [mayUseProvisioned, h, i, r]
@@ -121,10 +152,12 @@ inductive AfterMove where
 def onLeaveArea (served useServingResources : Bool) : AfterMove :=
   if served && useServingResources then .useServingCell else .selectForNewArea
 
-/-- The source ID changes on a new application layer ID or on expiry of T5100. -/
+/-- Where privacy is required, the source ID changes on a new application layer ID or on
+expiry of T5100. -/
 @[req "REQ-24554-7.3.2.4-001" "REQ-24554-7.3.2.4-002" "REQ-24554-7.3.2.4-003"]
-def onPrivacyEvent (c : Context) (fresh : Nat) (appIdChanged t5100Expired : Bool) : Context :=
-  if appIdChanged || t5100Expired then { c with sourceL2 := fresh } else c
+def onPrivacyEvent (c : Context) (fresh : Nat)
+    (privacyRequired appIdChanged t5100Expired : Bool) : Context :=
+  if privacyRequired && (appIdChanged || t5100Expired) then { c with sourceL2 := fresh } else c
 
 /-! ## Reception (7.3.3) -/
 
@@ -176,7 +209,7 @@ def formGroup (memberDiscoveryDone : Bool) (size member : Nat) : Option GroupFor
 def groupL2Id (groupId : List UInt8) : Nat :=
   ((Crypto.sha256 groupId).drop 29).foldl (fun a b => a * 256 + b.toNat) 0
 
-@[req "REQ-24554-7.4.2.1.3-005" "REQ-24554-7.4.2.1.3-006"]
+@[req "REQ-24554-7.4.2.1.3-004" "REQ-24554-7.4.2.1.3-005" "REQ-24554-7.4.2.1.3-006"]
 def destinationL2 (byService : Nat) (groupId : Option (List UInt8))
     (context : List UInt8 → Option Nat) : Nat :=
   match groupId with
@@ -187,7 +220,7 @@ def destinationL2 (byService : Nat) (groupId : Option (List UInt8))
 theorem destination_without_group (s : Nat) (c : List UInt8 → Option Nat) :
     destinationL2 s none c = s := rfl
 
-@[req "REQ-24554-7.4.2.1.3-003" "REQ-24554-7.4.2.1.3-004" "REQ-24554-7.4.2.2-001"]
+@[req "REQ-24554-7.4.2.1.3-003" "REQ-24554-7.4.2.2-001"]
 theorem destination_with_context (s d : Nat) (g : List UInt8) (c : List UInt8 → Option Nat)
     (h : c g = some d) : destinationL2 s (some g) c = d := by simp [destinationL2, h]
 

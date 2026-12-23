@@ -70,9 +70,6 @@ def pinKeyReference (second : Bool) : UInt8 := if second then 0x81 else 0x01
 
 theorem pin2_local : pinKeyReference true ≥ 0x80 ∧ pinKeyReference false < 0x80 := by decide
 
-@[req "REQ-31102-6.4-002"]
-def telecomAccess (pinVerified : Bool) : Bool := pinVerified
-
 /-! ## Command data of the authentication (clause 7.1.2.1) -/
 
 /-- Command data: length and RAND, then length and AUTN. -/
@@ -216,6 +213,9 @@ structure UsimAuth where
   opc : Octets
   ust : ServiceTable
   sqn : SqnState
+  /-- The function f5** of TS 33.102 Annex J, from RAND and MAC-S, when EF_eAKA configures the
+  enhanced SQN calculation. -/
+  enhanced : Option (Octets → Octets → Octets) := none
 
 def UsimAuth.milenage (u : UsimAuth) : MilenageUsim := ⟨u.k, u.opc, u.sqn.sqnMs⟩
 
@@ -223,6 +223,19 @@ def UsimAuth.milenage (u : UsimAuth) : MilenageUsim := ⟨u.k, u.opc, u.sqn.sqnM
 `docs/FROM_MEMORY.md`): the xor of their two halves. -/
 def c3 (ck ik : Bytes) : Bytes :=
   xorBytes (xorBytes (ck.take 8) (ck.drop 8)) (xorBytes (ik.take 8) (ik.drop 8))
+
+/-- Bit 1 of EF_eAKA: the enhanced SQN calculation is supported. -/
+def enhancedSqnSupported (efEaka : UInt8) : Bool := efEaka.toNat % 2 == 1
+
+/-- The resynchronisation token: with the enhanced calculation SQN_MS is concealed by
+f5**(RAND, MAC-S) instead of f5*(RAND). -/
+def UsimAuth.auts (u : UsimAuth) (rand : Octets) : Octets :=
+  match u.enhanced with
+  | none => autsOf u.milenage rand
+  | some f5ss =>
+    let sqnMs := Kdf.natBE 6 u.sqn.sqnMs
+    let macS := f1star u.k u.opc rand sqnMs [0, 0]
+    xorBytes sqnMs (f5ss rand macS) ++ macS
 
 /-- MAC is checked, then the sequence number; a success returns RES, CK, IK (and Kc with service
 n°27), a stale number returns AUTS with SQN_MS and MAC-S, and neither failure changes the
@@ -237,7 +250,7 @@ def authenticate3g (u : UsimAuth) (rand autn : Octets) : (Option AuthResponse ×
       ((some (.success (f2 u.k u.opc rand) ck ik
           (if avail u.ust 27 then some (c3 ck ik) else none)), .ok),
         { u with sqn := u.sqn.accept n })
-    else ((some (.syncFailure (autsOf u.milenage rand)), .ok), u)
+    else ((some (.syncFailure (u.auts rand)), .ok), u)
 
 theorem authenticate_bad_mac (u : UsimAuth) (rand autn : Octets)
     (h : macOk u.milenage rand autn = false) :
@@ -297,6 +310,140 @@ theorem authenticate_replay (u : UsimAuth) (rand autn res ck ik : Octets) (kc : 
   rw [this] at hf
   exact Bool.noConfusion hf
 
+/-- A verified MAC with a number that is not fresh gives AUTS and leaves the USIM unchanged. -/
+theorem authenticate_stale (u : UsimAuth) (rand autn : Octets)
+    (m : macOk u.milenage rand autn = true)
+    (f : u.sqn.fresh (octetsToNat (autnSqn u.milenage rand autn)) = false) :
+    authenticate3g u rand autn = ((some (.syncFailure (u.auts rand)), .ok), u) := by
+  simp [authenticate3g, m, f]
+
+/-! ## Resynchronisation with the home network (clause 7.1.1.1, TS 33.102 clause 6.3.5) -/
+
+theorem octetsToNat_natBE6 (n : Nat) (h : n < 2 ^ 48) : octetsToNat (Kdf.natBE 6 n) = n := by
+  have e : Kdf.natBE 6 n =
+      [UInt8.ofNat (n / 1099511627776 % 256), UInt8.ofNat (n / 4294967296 % 256),
+        UInt8.ofNat (n / 16777216 % 256), UInt8.ofNat (n / 65536 % 256),
+        UInt8.ofNat (n / 256 % 256), UInt8.ofNat (n % 256)] := by
+    simp [Kdf.natBE, List.range_succ]
+  have t : ∀ m : Nat, (UInt8.ofNat (m % 256)).toNat = m % 256 := fun m =>
+    UInt8.toNat_ofNat_of_lt' (by change _ < 256; omega)
+  rw [e]
+  simp only [octetsToNat, List.foldl_cons, List.foldl_nil, t]
+  omega
+
+/-- The challenge the home network builds for sequence number `sqn`. -/
+def autnFor (k opc rand : Octets) (sqn : Nat) (amf : Octets) : Octets :=
+  xorBytes (Kdf.natBE 6 sqn) (f5 k opc rand) ++ amf ++ f1 k opc rand (Kdf.natBE 6 sqn) amf
+
+/-- A genuine challenge with an unused sequence number above SQN_MS succeeds. The length
+hypothesis is the output size of f5 (the whole exchange is run on a test set in `Tests`). -/
+theorem authenticate_genuine (u : UsimAuth) (rand amf : Octets) (sqn : Nat) (a : amf.length = 2)
+    (l5 : (f5 u.k u.opc rand).length = 6) (above : u.sqn.sqnMs < sqn) (unused : sqn ∉ u.sqn.used)
+    (small : sqn < 2 ^ 48) :
+    ∃ res ck ik kc, (authenticate3g u rand (autnFor u.k u.opc rand sqn amf)).1.1
+      = some (.success res ck ik kc) := by
+  have hs : (Kdf.natBE 6 sqn).length = 6 := by simp [Kdf.natBE]
+  have hx : (xorBytes (Kdf.natBE 6 sqn) (f5 u.k u.opc rand)).length = 6 := by
+    have := Snow3G.xorBytes_length (Kdf.natBE 6 sqn) (f5 u.k u.opc rand)
+    omega
+  have t6 : (autnFor u.k u.opc rand sqn amf).take 6 =
+      xorBytes (Kdf.natBE 6 sqn) (f5 u.k u.opc rand) := by
+    rw [autnFor, List.append_assoc]
+    exact List.take_left' hx
+  have q : autnSqn u.milenage rand (autnFor u.k u.opc rand sqn amf) = Kdf.natBE 6 sqn := by
+    unfold autnSqn
+    rw [t6]
+    exact Snow3G.xorBytes_xorBytes (Kdf.natBE 6 sqn) (f5 u.k u.opc rand) (by omega)
+  have m : macOk u.milenage rand (autnFor u.k u.opc rand sqn amf) = true := by
+    have d6 : (autnFor u.k u.opc rand sqn amf).drop 6 =
+        amf ++ f1 u.k u.opc rand (Kdf.natBE 6 sqn) amf := by
+      rw [autnFor, List.append_assoc]
+      exact List.drop_left' hx
+    have am : autnAmf (autnFor u.k u.opc rand sqn amf) = amf := by
+      rw [autnAmf, d6]
+      exact List.take_left' a
+    have mc : autnMac (autnFor u.k u.opc rand sqn amf)
+        = f1 u.k u.opc rand (Kdf.natBE 6 sqn) amf := by
+      have d8 : (autnFor u.k u.opc rand sqn amf).drop 8 =
+          ((autnFor u.k u.opc rand sqn amf).drop 6).drop 2 := by rw [List.drop_drop]
+      rw [autnMac, d8, d6]
+      exact List.drop_left' a
+    unfold macOk
+    rw [q, am, mc]
+    simp [UsimAuth.milenage]
+  have f : u.sqn.fresh (octetsToNat (autnSqn u.milenage rand
+      (autnFor u.k u.opc rand sqn amf))) = true := by
+    rw [q, octetsToNat_natBE6 sqn small]
+    simp [SqnState.fresh, unused, show u.sqn.sqnMs < sqn + 32 by omega]
+  exact ⟨f2 u.k u.opc rand, f3 u.k u.opc rand, f4 u.k u.opc rand,
+    if avail u.ust 27 then some (c3 (f3 u.k u.opc rand) (f4 u.k u.opc rand)) else none,
+    by simp [authenticate3g, m, f]⟩
+
+/-- Resynchronisation recovers: from the AUTS of a refused challenge the home network learns
+SQN_MS, and its next challenge, with the number that follows, is accepted by the same USIM. -/
+theorem resynchronisation_recovers (u : UsimAuth) (rand rand' amf : Octets)
+    (plain : u.enhanced = none) (a : amf.length = 2)
+    (l5s : (f5star u.k u.opc rand).length = 6)
+    (l1s : (f1star u.k u.opc rand (Kdf.natBE 6 u.sqn.sqnMs) [0, 0]).length = 8)
+    (l5 : (f5 u.k u.opc rand').length = 6) (small : u.sqn.sqnMs + 1 < 2 ^ 48)
+    (unused : u.sqn.sqnMs + 1 ∉ u.sqn.used) :
+    ∃ s, udmResync u.k u.opc rand (u.auts rand) = some s ∧
+      ∃ res ck ik kc,
+        (authenticate3g u rand' (autnFor u.k u.opc rand' (octetsToNat s + 1) amf)).1.1
+          = some (.success res ck ik kc) := by
+  refine ⟨Kdf.natBE 6 u.sqn.sqnMs, ?_, ?_⟩
+  · simp only [UsimAuth.auts, plain]
+    exact udmResync_autsOf u.milenage rand l5s l1s
+  · rw [octetsToNat_natBE6 _ (by omega)]
+    exact authenticate_genuine u rand' amf _ a l5 (Nat.lt_succ_self _) unused small
+
+/-- The home network side of the enhanced calculation: MAC-S travels in clear, so it gives the
+concealment key. -/
+def resyncEnhanced (f5ss : Octets → Octets → Octets) (k opc rand auts : Octets) :
+    Option Octets :=
+  let macS := auts.drop 6
+  let sqnMs := xorBytes (auts.take 6) (f5ss rand macS)
+  if auts.length = 14 ∧ f1star k opc rand sqnMs [0, 0] = macS then some sqnMs else none
+
+/-- With the enhanced calculation the home network recovers SQN_MS as well. -/
+theorem resyncEnhanced_auts (u : UsimAuth) (f5ss : Octets → Octets → Octets) (rand : Octets)
+    (e : u.enhanced = some f5ss)
+    (l5 : (f5ss rand (f1star u.k u.opc rand (Kdf.natBE 6 u.sqn.sqnMs) [0, 0])).length = 6)
+    (l1 : (f1star u.k u.opc rand (Kdf.natBE 6 u.sqn.sqnMs) [0, 0]).length = 8) :
+    resyncEnhanced f5ss u.k u.opc rand (u.auts rand) = some (Kdf.natBE 6 u.sqn.sqnMs) := by
+  have hs : (Kdf.natBE 6 u.sqn.sqnMs).length = 6 := by simp [Kdf.natBE]
+  have au : u.auts rand =
+      xorBytes (Kdf.natBE 6 u.sqn.sqnMs)
+          (f5ss rand (f1star u.k u.opc rand (Kdf.natBE 6 u.sqn.sqnMs) [0, 0])) ++
+        f1star u.k u.opc rand (Kdf.natBE 6 u.sqn.sqnMs) [0, 0] := by
+    simp [UsimAuth.auts, e]
+  have hx : (xorBytes (Kdf.natBE 6 u.sqn.sqnMs)
+      (f5ss rand (f1star u.k u.opc rand (Kdf.natBE 6 u.sqn.sqnMs) [0, 0]))).length = 6 := by
+    have := Snow3G.xorBytes_length (Kdf.natBE 6 u.sqn.sqnMs)
+      (f5ss rand (f1star u.k u.opc rand (Kdf.natBE 6 u.sqn.sqnMs) [0, 0]))
+    omega
+  have back := Snow3G.xorBytes_xorBytes (Kdf.natBE 6 u.sqn.sqnMs)
+    (f5ss rand (f1star u.k u.opc rand (Kdf.natBE 6 u.sqn.sqnMs) [0, 0])) (by omega)
+  unfold resyncEnhanced
+  rw [au]
+  simp only [List.take_left' hx, List.drop_left' hx, back, List.length_append, hx, l1,
+    and_self, ite_true]
+
+/-! ## The command (clauses 7.1.1, 6.4) -/
+
+/-- AUTHENTICATE as received by the card: nothing happens unless the USIM is selected, active,
+and the PIN verified. -/
+def authenticateCommand (s : Session) (u : UsimAuth) (rand autn : Octets) :
+    Option (Option AuthResponse × Sw) × UsimAuth :=
+  if commandAllowed s then
+    (some (authenticate3g u rand autn).1, (authenticate3g u rand autn).2)
+  else (none, u)
+
+/-- Without the PIN no challenge moves the sequence number or yields keys. -/
+theorem authenticateCommand_without_pin (s : Session) (u : UsimAuth) (rand autn : Octets)
+    (h : s.pinVerified = false) : authenticateCommand s u rand autn = (none, u) := by
+  simp [authenticateCommand, no_command_without_pin s h]
+
 /-! ## GBA security context (clauses 7.1.1.4, 7.1.1.5) -/
 
 /-- RES is returned with its least significant bit flipped. -/
@@ -321,11 +468,12 @@ structure GbaBootstrap where
   rand : Bytes
   ksUsim : Bytes
   btid : Option Bytes
+  lifetime : Option Bytes := none
 
 /-- A new bootstrapping replaces the previous key material and stores RAND. -/
 @[req "REQ-31102-7.1.1.4-001" "REQ-31102-7.1.1.4-002" "REQ-31102-7.1.1.4-003"]
 def bootstrap (_previous : Option GbaBootstrap) (rand ks : Bytes) : Option GbaBootstrap :=
-  some ⟨rand, ks, none⟩
+  some { rand := rand, ksUsim := ks, btid := none }
 
 theorem bootstrap_replaces (a b : Option GbaBootstrap) (rand ks : Bytes) :
     bootstrap a rand ks = bootstrap b rand ks := rfl
@@ -372,6 +520,20 @@ theorem upsert_other {α : Type} (capacity : Nat) (s : Recent α) (key other : B
   have o : (other == key) = false := by simp [h]
   rw [List.lookup_cons, o]
   exact lookup_filter_ne s key other h
+
+/-- Using a key (an Authentication command) moves its record to the front. -/
+def touch {α : Type} (capacity : Nat) (s : Recent α) (key : Bytes) : Recent α :=
+  match s.lookup key with
+  | some v => upsert capacity s key v
+  | none => s
+
+/-- The key used last is not the one overwritten by the next derivation. -/
+theorem used_not_evicted {α : Type} (capacity : Nat) (s : Recent α) (key other : Bytes) (v w : α)
+    (two : 2 ≤ capacity) (h : s.lookup key = some v) (ne : other ≠ key) :
+    (upsert capacity (touch capacity s key) other w).lookup key = some v := by
+  obtain ⟨n, rfl⟩ : ∃ n, capacity = n + 2 := ⟨capacity - 2, by omega⟩
+  have k1 : (key == other) = false := by simp [Ne.symm ne]
+  simp [touch, h, upsert, List.lookup_cons, k1, List.take_succ_cons]
 
 /-- NAF derivation: without key material the status is '6985', otherwise the record of this NAF is
 written and Ks_ext_NAF returned. -/
@@ -461,11 +623,65 @@ def MbmsMode.byte : MbmsMode → UInt8
   | .mskDeletion => 0x03
   | .mukDeletion => 0x04
 
-/-- The command object: tag '53', length, mode and then only the MIKEY message (modes '01' and
-'02'), the Key Domain ID and Key Group ('03') or the MUK ID ('04'). -/
+/-- What each mode carries: the MIKEY message ('01', '02'), the Key Domain ID (3 bytes) and Key
+Group part (2 bytes) ('03'), or the MUK ID data object ('04'). -/
+inductive MbmsCommand where
+  | mskUpdate (mikey : Bytes)
+  | mtkGeneration (mikey : Bytes)
+  | mskDeletion (keyDomain keyGroup : Bytes)
+  | mukDeletion (mukIdTlv : Bytes)
+  deriving DecidableEq
+
+def MbmsCommand.mode : MbmsCommand → MbmsMode
+  | .mskUpdate _ => .mskUpdate
+  | .mtkGeneration _ => .mtkGeneration
+  | .mskDeletion _ _ => .mskDeletion
+  | .mukDeletion _ => .mukDeletion
+
+def MbmsCommand.payload : MbmsCommand → Bytes
+  | .mskUpdate m => m
+  | .mtkGeneration m => m
+  | .mskDeletion d g => d ++ g
+  | .mukDeletion t => t
+
+/-- The command object: tag '53', length, mode and then only what the mode carries. -/
 @[req "REQ-31102-7.1.2.5-001" "REQ-31102-7.1.2.5-002" "REQ-31102-7.1.2.5-003"
   "REQ-31102-7.1.2.5-004"]
-def mbmsCommand (mode : MbmsMode) (payload : Bytes) : Tlv := ⟨0x53, mode.byte :: payload⟩
+def MbmsCommand.tlv (c : MbmsCommand) : Tlv := ⟨0x53, c.mode.byte :: c.payload⟩
+
+def MbmsCommand.ofTlv (t : Tlv) : Option MbmsCommand :=
+  if t.tag = 0x53 then
+    match t.value with
+    | m :: r =>
+      if m = 0x01 then some (.mskUpdate r)
+      else if m = 0x02 then some (.mtkGeneration r)
+      else if m = 0x03 then
+        if r.length = 5 then some (.mskDeletion (r.take 3) (r.drop 3)) else none
+      else if m = 0x04 then some (.mukDeletion r)
+      else none
+    | [] => none
+  else none
+
+/-- A deletion command has a Key Domain ID of 3 bytes and a Key Group part of 2. -/
+def MbmsCommand.Wf : MbmsCommand → Prop
+  | .mskDeletion d g => d.length = 3 ∧ g.length = 2
+  | _ => True
+
+theorem MbmsCommand.ofTlv_tlv (c : MbmsCommand) (h : c.Wf) :
+    MbmsCommand.ofTlv c.tlv = some c := by
+  cases c with
+  | mskUpdate m => rfl
+  | mtkGeneration m => rfl
+  | mukDeletion t => rfl
+  | mskDeletion d g =>
+    obtain ⟨hd, hg⟩ := h
+    have l : (d ++ g).length = 5 := by simp [hd, hg]
+    have e : MbmsCommand.ofTlv (MbmsCommand.tlv (.mskDeletion d g))
+        = some (.mskDeletion ((d ++ g).take 3) ((d ++ g).drop 3)) := by
+      show (if (d ++ g).length = 5 then
+        some (MbmsCommand.mskDeletion ((d ++ g).take 3) ((d ++ g).drop 3)) else none) = _
+      rw [ite_eq_left l]
+    rw [e, List.take_left' hd, List.drop_left' hd]
 
 /-- The success response: tag '53', 'DB' and the returned data if any, "53 01 DB" otherwise. -/
 def mbmsSuccess (data : Bytes) : Tlv := ⟨0x53, 0xDB :: data⟩
@@ -660,6 +876,43 @@ theorem usimSuci_no_key (s : SuciSource) (e : Octets) (h : s.key = none) :
         schemeOutput := s.supiInput } := by
   simp [usimSuci, h, computeSuci, schemeOutput, nullScheme]
 
+theorem computeSuci_fields (st : SupiType) (hn : HomeNetworkId) (ri : RoutingIndicator)
+    (s : SchemeId) (keyId : Fin 256) (hnPub eph input : Octets) (f : SuciFields)
+    (h : computeSuci st hn ri s keyId hnPub eph input = some f) :
+    f.scheme = s ∧ schemeOutput s hnPub eph input = some f.schemeOutput := by
+  unfold computeSuci at h
+  split at h
+  · cases o : schemeOutput s hnPub eph input with
+    | none => simp [o] at h
+    | some v =>
+      simp only [o, Option.some.injEq] at h
+      subst h
+      exact ⟨rfl, rfl⟩
+  · cases h
+
+/-- The home network recovers the SUPI from a SUCI computed by the USIM, whether or not a key
+is provisioned, when the two sides of the ECIES exchange agree on the shared secret. -/
+theorem usimSuci_deconceals (s : SuciSource) (ephPriv hnPriv : Octets) (f : SuciFields)
+    (agree : ∀ i k, s.key = some (i, k) → ∀ p, schemeProfile s.scheme = some p → ∀ eph,
+      Ecies.ephPublic p ephPriv = some eph →
+      Ecies.sharedSecret p ephPriv k = Ecies.sharedSecret p hnPriv eph)
+    (h : usimSuci s ephPriv = some f) :
+    sidfDeconceal f.scheme hnPriv f.schemeOutput = some s.supiInput := by
+  unfold usimSuci at h
+  cases hk : s.key with
+  | none =>
+    rw [hk] at h
+    obtain ⟨e, o⟩ := computeSuci_fields _ _ _ _ _ _ _ _ _ h
+    rw [e]
+    exact sidf_inverts 0 [] hnPriv ephPriv _ _ (fun p hp => by
+      exact absurd hp (by simp [schemeProfile])) o
+  | some ik =>
+    obtain ⟨i, k⟩ := ik
+    rw [hk] at h
+    obtain ⟨e, o⟩ := computeSuci_fields _ _ _ _ _ _ _ _ _ h
+    rw [e]
+    exact sidf_inverts s.scheme k hnPriv ephPriv _ _ (agree i k hk) o
+
 /-! ## SUCI value of GET IDENTITY (clause 7.5.2) -/
 
 /-- The first byte: '01' IMSI, '11' network specific identifier, '31' GLI, '21' GCI. -/
@@ -682,6 +935,42 @@ structure ImsiSuci where
 def encodeImsiSuci (s : ImsiSuci) : Bytes :=
   0x01 :: (s.plmn.encode ++ encodeDigits 2 s.routing.val ++
     [UInt8.ofNat s.scheme.val, UInt8.ofNat s.keyId.val] ++ s.output)
+
+def decodeImsiSuci : Bytes → Option ImsiSuci
+  | 0x01 :: a :: b :: c :: d :: e :: s :: i :: out =>
+    match FiveGLean.TS24501.IE.Mm2.PlmnId.decode [a, b, c],
+        decodeRoutingIndicator [d, e] with
+    | some p, some r =>
+      if h : s.toNat < 16 then
+        some ⟨p, r, ⟨s.toNat, h⟩, ⟨i.toNat, i.toNat_lt⟩, out⟩
+      else none
+    | _, _ => none
+  | _ => none
+
+/-- The network reads the SUCI value of an IMSI back field by field. -/
+theorem decodeImsiSuci_encode (s : ImsiSuci) : decodeImsiSuci (encodeImsiSuci s) = some s := by
+  obtain ⟨p, ⟨ds, hd⟩, sch, kid, out⟩ := s
+  obtain ⟨a, b, c, pe, pd⟩ := FiveGLean.TS24501.IE.Mm2.PlmnId.encode_eq p
+  have l : (encodeDigits 2 ds).length = 2 := encodeDigits_length_le4 ds hd.2
+  obtain ⟨d, e, de⟩ : ∃ d e, encodeDigits 2 ds = [d, e] := by
+    match h : encodeDigits 2 ds, l with
+    | [d, e], _ => exact ⟨d, e, rfl⟩
+  have r : decodeRoutingIndicator [d, e] = some ⟨ds, hd⟩ := by
+    have q := decodeRoutingIndicator_encode ⟨ds, hd⟩
+    unfold encodeRoutingIndicator at q
+    unfold decodeRoutingIndicator at q ⊢
+    simpa [de] using q
+  have s1 : (UInt8.ofNat sch.val).toNat = sch.val :=
+    UInt8.toNat_ofNat_of_lt' (by have := sch.isLt; change _ < 256; omega)
+  have s2 : (UInt8.ofNat kid.val).toNat = kid.val :=
+    UInt8.toNat_ofNat_of_lt' (by have := kid.isLt; change _ < 256; omega)
+  have w : encodeImsiSuci ⟨p, ⟨ds, hd⟩, sch, kid, out⟩ =
+      0x01 :: a :: b :: c :: d :: e :: UInt8.ofNat sch.val :: UInt8.ofNat kid.val :: out := by
+    simp [encodeImsiSuci, pe, de]
+  rw [w]
+  simp only [decodeImsiSuci, pd, r]
+  rw [dite_eq_left (show (UInt8.ofNat sch.val).toNat < 16 by rw [s1]; exact sch.isLt)]
+  simp [s1]
 
 /-- The object 'A1' of the response holds the SUCI value. -/
 def suciObject (value : Bytes) : Tlv := ⟨0xA1, value⟩

@@ -266,15 +266,4 @@ theorem firstAccepted_priority {α : Type} (a : α) (r : List α) (u : α → Bo
     firstAccepted (a :: r) u = some a := by
   simp [firstAccepted, h]
 
-/-! ## Time and space: miscellaneous files -/
-
-/-- The content of EF_eAKA may be updated over the air. -/
-@[req "REQ-31102-4.2.114-001"]
-def otaUpdate (_current next : UInt8) : UInt8 := next
-
-/-- Child directories may be present under the USIM ADF and under DF_TELECOM. -/
-@[req "REQ-31102-4.3-001" "REQ-31102-4.6.0-001"]
-def childDirectories (optionalDfs : List String) (selected : String → Bool) : List String :=
-  optionalDfs.filter selected
-
 end FiveGLean.TS31102

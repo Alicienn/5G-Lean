@@ -58,7 +58,10 @@ inductive Recovery where
   | reestablish
   deriving Repr, DecidableEq
 
+/-- Stored segments of segmented RRC messages are discarded at an MCG failure. -/
 @[req "REQ-38331-5.3.10.3-009"]
+def segmentsAfterMcgRlf (_stored : List Nat) : List Nat := []
+
 def afterMcgRlf (c : McgCtx) : Recovery :=
   if !c.securityActivated then .idle "other"
   else if !c.bearersSetUp then .idle "RRC connection failure"

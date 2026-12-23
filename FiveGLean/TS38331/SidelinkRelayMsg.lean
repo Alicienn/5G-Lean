@@ -392,13 +392,13 @@ theorem forwarded_unchanged (i : Indication) :
 
 /-- A U2U relay reports only the loss of a hop. -/
 @[req "REQ-38331-5.8.9.10.3-013" "REQ-38331-5.8.9.10.3-014" "REQ-38331-5.8.9.10.3-015"
-  "REQ-38331-5.8.9.10.3-016"]
+  "REQ-38331-5.8.9.10.3-017"]
 theorem u2u_only_pc5_rlf (c : NotifyCause) (i j : Indication)
     (h : notification .u2uRelay c i = some j) : j = .pc5Rlf := by
   cases c <;> simp_all [notification, mayNotify, indication]
 
 /-- The destination of the Remote UE goes with a U2U notification. -/
-@[req "REQ-38331-5.8.9.10.3-017"]
+@[req "REQ-38331-5.8.9.10.3-016"]
 def u2uDestination (remote : Nat) : Indication × Nat := (.pc5Rlf, remote)
 
 structure RemoteCtx where
@@ -439,8 +439,18 @@ def onNotification (c : RemoteCtx) (i : Indication) : List Reaction :=
     | .pc5Rlf => [.parentPc5Rlf]
     | _ => []
 
+/-- Out of connected mode a notification counts as the matching mobility
+event. -/
 @[req "REQ-38331-5.8.9.10.4-005" "REQ-38331-5.8.9.10.4-006" "REQ-38331-5.8.9.10.4-007"
   "REQ-38331-5.8.9.10.4-008"]
+theorem idle_considers_events (c : RemoteCtx) (h : c.state ≠ .connected)
+    (u : c.u2uRemote = false) (r : c.pc5Released = false) :
+    onNotification c .handover = [.cellReselection] ∧
+    onNotification c .relayReselection = [.parentRelayReselection] ∧
+    onNotification c .cellSelection = [.parentCellSelection] ∧
+    onNotification c .pc5Rlf = [.parentPc5Rlf] := by
+  simp [onNotification, h, u, r]
+
 theorem idle_never_reestablishes (c : RemoteCtx) (i : Indication) (h : c.state ≠ .connected) :
     .reestablishment ∉ onNotification c i ∧ .indirectPathFailure ∉ onNotification c i := by
   obtain ⟨s, u, mp, sus, t, rel⟩ := c
@@ -501,8 +511,10 @@ def onResponse (connected : Bool) : List String :=
   if connected then ["report split QoS"]
   else ["merge per SLRB", "derive relay channel", "configure SRAP"]
 
-@[req "REQ-38331-5.8.9.11.4-005"]
 theorem connected_leaves_it_to_network : onResponse true = ["report split QoS"] := rfl
+
+@[req "REQ-38331-5.8.9.11.4-005"]
+theorem idle_maps_srap : "configure SRAP" ∈ onResponse false := by decide
 
 /-! ## Examples -/
 
