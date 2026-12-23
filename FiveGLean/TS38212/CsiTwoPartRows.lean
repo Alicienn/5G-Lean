@@ -14,16 +14,18 @@ theorem t9_0 :
     part1Pucch[0]? = some ⟨.cri, .t34, [.reported], .any, .none, .all⟩ ∧
       part1Pucch[1]? = some ⟨.rank, .t3to5, [.reported], .any, .none, .all⟩ ∧
       part1Pucch[2]? = some ⟨.cqi1, .t3to5, [.reported], .any, .none, .all⟩ ∧
-      part1Pucch[3]? = some ⟨.cqi1Subband, .t3to5, [.reported], .any, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (part1Pucch[3]? = some ⟨.cqi1Subband, .t3to5, [.reported], .any, .none, .all⟩ ∧
+      BySubbandNumber part1Pucch 3) :=
+  ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-9, row 5, row 6, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-741" "REQ-38212-6.3.1.1.2-742"]
 theorem t9_1 :
     part1Pucch[4]? = some ⟨.nonZero0, .t5, [.reported], .any, .none, .all⟩ ∧
-      part1Pucch[5]? = some ⟨.nonZero1, .t5, [.twoLayersAllowed, .reported], .any, .none, .all⟩ ∧
+      (part1Pucch[5]? = some ⟨.nonZero1, .t5, [.twoLayersAllowed, .reported], .any, .none, .all⟩ ∧
+      ZeroForRankOne part1Pucch 5) ∧
       part1Pucch.length = 6 :=
-  ⟨by decide, by decide, by decide⟩
+  ⟨by decide, ⟨by decide, zeroForRankOne _ _ (by decide)⟩, by decide⟩
 
 /-- Table 6.3.1.1.2-9A, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.1.1.2-748" "REQ-38212-6.3.1.1.2-749" "REQ-38212-6.3.1.1.2-750" "REQ-38212-6.3.1.1.2-751"]
@@ -31,8 +33,9 @@ theorem t9A_0 :
     part1ModeOne[0]? = some ⟨.cri, .t3A, [.reported], .pair, .none, .all⟩ ∧
       part1ModeOne[1]? = some ⟨.rankCombination, .t3A, [.reported], .any, .none, .all⟩ ∧
       part1ModeOne[2]? = some ⟨.cqi1, .t3A, [.reported], .any, .none, .all⟩ ∧
-      part1ModeOne[3]? = some ⟨.cqi1Subband, .t3A, [.reported], .any, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (part1ModeOne[3]? = some ⟨.cqi1Subband, .t3A, [.reported], .any, .none, .all⟩ ∧
+      BySubbandNumber part1ModeOne 3) :=
+  ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-9A, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.1.1.2-752" "REQ-38212-6.3.1.1.2-753" "REQ-38212-6.3.1.1.2-754" "REQ-38212-6.3.1.1.2-755"]
@@ -48,9 +51,11 @@ theorem t9A_1 :
 theorem t9A_2 :
     part1ModeOne[8]? = some ⟨.cqi1, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
       part1ModeOne[9]? = some ⟨.cqi1, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
-      part1ModeOne[10]? = some ⟨.cqi1Subband, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
-      part1ModeOne[11]? = some ⟨.cqi1Subband, .t3B, [.mode2, .reported], .any, .first, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (part1ModeOne[10]? = some ⟨.cqi1Subband, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
+      BySubbandNumber part1ModeOne 10) ∧
+      (part1ModeOne[11]? = some ⟨.cqi1Subband, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
+      BySubbandNumber part1ModeOne 11) :=
+  ⟨by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-9A, row 13, row 14, row 15, row 16, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-760" "REQ-38212-6.3.1.1.2-761" "REQ-38212-6.3.1.1.2-762" "REQ-38212-6.3.1.1.2-763"]
@@ -58,40 +63,37 @@ theorem t9A_3 :
     part1ModeOne[12]? = some ⟨.cri, .t3B, [.mode2, .reported], .single, .second, .all⟩ ∧
       part1ModeOne[13]? = some ⟨.rank, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
       part1ModeOne[14]? = some ⟨.cqi1, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
-      part1ModeOne[15]? = some ⟨.cqi1Subband, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
+      (part1ModeOne[15]? = some ⟨.cqi1Subband, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
+      BySubbandNumber part1ModeOne 15) ∧
       part1ModeOne.length = 16 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.1.1.2-9B, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.1.1.2-769" "REQ-38212-6.3.1.1.2-770" "REQ-38212-6.3.1.1.2-771" "REQ-38212-6.3.1.1.2-772"]
 theorem t9B_0 :
-    part1ModeTwo[0]? = some ⟨.cri, .t3A, [.reported], .pair, .none, .all⟩ ∧
-      part1ModeTwo[1]? = some ⟨.cri, .t3B, [.reported], .single, .none, .all⟩ ∧
-      part1ModeTwo[2]? = some ⟨.rankCombination, .t3A, [.reported], .pair, .none, .all⟩ ∧
-      part1ModeTwo[3]? = some ⟨.rank, .t3B, [.reported], .single, .none, .all⟩ :=
+    part1ModeTwo[0]? = some ⟨.cri, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩ ∧
+      part1ModeTwo[1]? = some ⟨.cri, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩ ∧
+      part1ModeTwo[2]? = some ⟨.rankCombination, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩ ∧
+      part1ModeTwo[3]? = some ⟨.rank, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
 /-- Table 6.3.1.1.2-9B, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.1.1.2-773" "REQ-38212-6.3.1.1.2-774" "REQ-38212-6.3.1.1.2-775" "REQ-38212-6.3.1.1.2-776"]
 theorem t9B_1 :
     part1ModeTwo[4]? = some ⟨.zeroPadding, .none, [.needed], .any, .none, .all⟩ ∧
-      part1ModeTwo[5]? = some ⟨.cqi1, .t3A, [.reported], .pair, .none, .all⟩ ∧
-      part1ModeTwo[6]? = some ⟨.cqi1, .t3B, [.reported], .single, .none, .all⟩ ∧
-      part1ModeTwo[7]? = some ⟨.cqi1Subband, .t3A, [.reported], .pair, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      part1ModeTwo[5]? = some ⟨.cqi1, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩ ∧
+      part1ModeTwo[6]? = some ⟨.cqi1, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩ ∧
+      (part1ModeTwo[7]? = some ⟨.cqi1Subband, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩ ∧
+      BySubbandNumber part1ModeTwo 7) :=
+  ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩⟩
 
-/-- Table 6.3.1.1.2-9B, row 9, zero padding, number of rows. -/
-@[req "REQ-38212-6.3.1.1.2-777" "REQ-38212-6.3.1.1.2-778" "REQ-38212-6.3.1.1.2-779"]
+/-- Table 6.3.1.1.2-9B, row 9, number of rows. -/
+@[req "REQ-38212-6.3.1.1.2-777"]
 theorem t9B_2 :
-    part1ModeTwo[8]? = some ⟨.cqi1Subband, .t3B, [.reported], .single, .none, .all⟩ ∧
-      (∀ (ports : Nat) (allowed : List Nat) (n : Nat),
-      zeroPaddingBits ports allowed n =
-        (if ports = 1 then 0 else allowed.foldr max 0 - n)) ∧
-      (∀ (ports : Nat) (allowed : List Nat) (n : Nat),
-      zeroPaddingBits ports allowed n =
-        (if ports = 1 then 0 else allowed.foldr max 0 - n)) ∧
+    (part1ModeTwo[8]? = some ⟨.cqi1Subband, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩ ∧
+      BySubbandNumber part1ModeTwo 8) ∧
       part1ModeTwo.length = 9 :=
-  ⟨by decide, fun _ _ _ => rfl, fun _ _ _ => rfl, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.1.1.2-9C, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.1.1.2-787" "REQ-38212-6.3.1.1.2-788" "REQ-38212-6.3.1.1.2-789" "REQ-38212-6.3.1.1.2-790"]
@@ -105,25 +107,21 @@ theorem t9C_0 :
 /-- Table 6.3.1.1.2-9C, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.1.1.2-791" "REQ-38212-6.3.1.1.2-792" "REQ-38212-6.3.1.1.2-793" "REQ-38212-6.3.1.1.2-794"]
 theorem t9C_1 :
-    part1Multi[4]? = some ⟨.cqi1Subband, .t3, [.reported], (.reported .first), .none, .all⟩ ∧
+    (part1Multi[4]? = some ⟨.cqi1Subband, .t3, [.reported], (.reported .first), .none, .all⟩ ∧
+      BySubbandNumber part1Multi 4) ∧
       part1Multi[5]? = some ⟨.cri, .t3, [], (.reported .last), .none, .all⟩ ∧
       part1Multi[6]? = some ⟨.rank, .t3, [.reported], (.reported .last), .none, .all⟩ ∧
       part1Multi[7]? = some ⟨.zeroPadding, .none, [.needed], (.reported .last), .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, by decide, by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-9C, row 9, row 10, zero padding, number of rows. -/
-@[req "REQ-38212-6.3.1.1.2-795" "REQ-38212-6.3.1.1.2-796" "REQ-38212-6.3.1.1.2-797" "REQ-38212-6.3.1.1.2-798"]
+/-- Table 6.3.1.1.2-9C, row 9, row 10, number of rows. -/
+@[req "REQ-38212-6.3.1.1.2-795" "REQ-38212-6.3.1.1.2-796"]
 theorem t9C_2 :
     part1Multi[8]? = some ⟨.cqi1, .t3, [.reported], (.reported .last), .none, .all⟩ ∧
-      part1Multi[9]? = some ⟨.cqi1Subband, .t3, [.reported], (.reported .last), .none, .all⟩ ∧
-      (∀ (ports : Nat) (allowed : List Nat) (n : Nat),
-      zeroPaddingBits ports allowed n =
-        (if ports = 1 then 0 else allowed.foldr max 0 - n)) ∧
-      (∀ (ports : Nat) (allowed : List Nat) (n : Nat),
-      zeroPaddingBits ports allowed n =
-        (if ports = 1 then 0 else allowed.foldr max 0 - n)) ∧
+      (part1Multi[9]? = some ⟨.cqi1Subband, .t3, [.reported], (.reported .last), .none, .all⟩ ∧
+      BySubbandNumber part1Multi 9) ∧
       part1Multi.length = 10 :=
-  ⟨by decide, by decide, fun _ _ _ => rfl, fun _ _ _ => rfl, by decide⟩
+  ⟨by decide, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.1.1.2-10, row 1, row 2, row 3, row 4, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-805" "REQ-38212-6.3.1.1.2-806" "REQ-38212-6.3.1.1.2-807" "REQ-38212-6.3.1.1.2-808"]
@@ -135,72 +133,74 @@ theorem t10_0 :
       (wideband .pmi1to2A).length = 4 :=
   ⟨by decide, by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-10A, row 1, row 2, row 3, row 4. -/
+/-- Table 6.3.1.1.2-10A, row 2, row 3, row 4, row 5. -/
 @[req "REQ-38212-6.3.1.1.2-815" "REQ-38212-6.3.1.1.2-816" "REQ-38212-6.3.1.1.2-817" "REQ-38212-6.3.1.1.2-818"]
 theorem t10A_0 :
-    widebandModeOne[0]? = some ⟨.twoLayers, .t3A, [.reported], .any, .none, .all⟩ ∧
-      widebandModeOne[1]? = some ⟨.x1, .pmi1, [.reported], .pairFirst, .none, .all⟩ ∧
-      widebandModeOne[2]? = some ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairFirst, .none, .all⟩ ∧
-      widebandModeOne[3]? = some ⟨.x1, .pmi1, [.reported], .pairSecond, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (widebandModeOne[0]? = some ⟨.layer, .t3A, [.reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeOne[1]? = some ⟨.layer, .t3A, [.reported], .pairSecond, .none, .all⟩) ∧
+      widebandModeOne[2]? = some ⟨.x1, .pmi1, [.reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeOne[3]? = some ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeOne[4]? = some ⟨.x1, .pmi1, [.reported], .pairSecond, .none, .all⟩ :=
+  ⟨⟨by decide, by decide⟩, by decide, by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-10A, row 5, row 6, row 7, row 8. -/
+/-- Table 6.3.1.1.2-10A, row 6, row 7, row 8, row 9. -/
 @[req "REQ-38212-6.3.1.1.2-819" "REQ-38212-6.3.1.1.2-820" "REQ-38212-6.3.1.1.2-821" "REQ-38212-6.3.1.1.2-822"]
 theorem t10A_1 :
-    widebandModeOne[4]? = some ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairSecond, .none, .all⟩ ∧
-      widebandModeOne[5]? = some ⟨.cqi2, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
-      widebandModeOne[6]? = some ⟨.cqi2, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
-      widebandModeOne[7]? = some ⟨.layer, .t3B, [.mode1, .reported], .any, .sole, .all⟩ :=
+    widebandModeOne[5]? = some ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairSecond, .none, .all⟩ ∧
+      widebandModeOne[6]? = some ⟨.cqi2, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
+      widebandModeOne[7]? = some ⟨.cqi2, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
+      widebandModeOne[8]? = some ⟨.layer, .t3B, [.mode1, .reported], .any, .sole, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-10A, row 9, row 10, row 11, row 12. -/
+/-- Table 6.3.1.1.2-10A, row 10, row 11, row 12, row 13. -/
 @[req "REQ-38212-6.3.1.1.2-823" "REQ-38212-6.3.1.1.2-824" "REQ-38212-6.3.1.1.2-825" "REQ-38212-6.3.1.1.2-826"]
 theorem t10A_2 :
-    widebandModeOne[8]? = some ⟨.layer, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
-      widebandModeOne[9]? = some ⟨.x1, .pmi1, [.mode1, .reported], .any, .sole, .all⟩ ∧
-      widebandModeOne[10]? = some ⟨.x1, .pmi1, [.mode2, .reported], .any, .first, .all⟩ ∧
-      widebandModeOne[11]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode1, .reported], .any, .sole, .all⟩ :=
+    widebandModeOne[9]? = some ⟨.layer, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
+      widebandModeOne[10]? = some ⟨.x1, .pmi1, [.mode1, .reported], .any, .sole, .all⟩ ∧
+      widebandModeOne[11]? = some ⟨.x1, .pmi1, [.mode2, .reported], .any, .first, .all⟩ ∧
+      widebandModeOne[12]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode1, .reported], .any, .sole, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-10A, row 13, row 14, row 15, row 16. -/
+/-- Table 6.3.1.1.2-10A, row 14, row 15, row 16, row 17. -/
 @[req "REQ-38212-6.3.1.1.2-827" "REQ-38212-6.3.1.1.2-828" "REQ-38212-6.3.1.1.2-829" "REQ-38212-6.3.1.1.2-830"]
 theorem t10A_3 :
-    widebandModeOne[12]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode2, .reported], .any, .first, .all⟩ ∧
-      widebandModeOne[13]? = some ⟨.cqi2, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
-      widebandModeOne[14]? = some ⟨.layer, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
-      widebandModeOne[15]? = some ⟨.x1, .pmi1, [.mode2, .reported], .any, .second, .all⟩ :=
+    widebandModeOne[13]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode2, .reported], .any, .first, .all⟩ ∧
+      widebandModeOne[14]? = some ⟨.cqi2, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
+      widebandModeOne[15]? = some ⟨.layer, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
+      widebandModeOne[16]? = some ⟨.x1, .pmi1, [.mode2, .reported], .any, .second, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-10A, row 17, number of rows. -/
+/-- Table 6.3.1.1.2-10A, row 18, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-831"]
 theorem t10A_4 :
-    widebandModeOne[16]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode2, .reported], .any, .second, .all⟩ ∧
-      widebandModeOne.length = 17 :=
+    widebandModeOne[17]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode2, .reported], .any, .second, .all⟩ ∧
+      widebandModeOne.length = 18 :=
   ⟨by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-10B, row 1, row 2, row 3, row 4. -/
+/-- Table 6.3.1.1.2-10B, row 1, row 3, row 4, row 5. -/
 @[req "REQ-38212-6.3.1.1.2-838" "REQ-38212-6.3.1.1.2-839" "REQ-38212-6.3.1.1.2-840" "REQ-38212-6.3.1.1.2-841"]
 theorem t10B_0 :
     widebandModeTwo[0]? = some ⟨.cqi2, .t3B, [.singleInPart1, .reported], .any, .none, .all⟩ ∧
-      widebandModeTwo[1]? = some ⟨.twoLayers, .t3A, [.pairInPart1, .reported], .any, .none, .all⟩ ∧
-      widebandModeTwo[2]? = some ⟨.layer, .t3B, [.singleInPart1, .reported], .any, .none, .all⟩ ∧
-      widebandModeTwo[3]? = some ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairFirst, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (widebandModeTwo[1]? = some ⟨.layer, .t3A, [.pairInPart1, .reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeTwo[2]? = some ⟨.layer, .t3A, [.pairInPart1, .reported], .pairSecond, .none, .all⟩) ∧
+      widebandModeTwo[3]? = some ⟨.layer, .t3B, [.singleInPart1, .reported], .any, .none, .all⟩ ∧
+      widebandModeTwo[4]? = some ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairFirst, .none, .all⟩ :=
+  ⟨by decide, ⟨by decide, by decide⟩, by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-10B, row 5, row 6, row 7, row 8. -/
+/-- Table 6.3.1.1.2-10B, row 6, row 7, row 8, row 9. -/
 @[req "REQ-38212-6.3.1.1.2-842" "REQ-38212-6.3.1.1.2-843" "REQ-38212-6.3.1.1.2-844" "REQ-38212-6.3.1.1.2-845"]
 theorem t10B_1 :
-    widebandModeTwo[4]? = some ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairFirst, .none, .all⟩ ∧
-      widebandModeTwo[5]? = some ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairSecond, .none, .all⟩ ∧
-      widebandModeTwo[6]? = some ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairSecond, .none, .all⟩ ∧
-      widebandModeTwo[7]? = some ⟨.x1, .pmi1, [.singleInPart1, .reported], .any, .none, .all⟩ :=
+    widebandModeTwo[5]? = some ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeTwo[6]? = some ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairSecond, .none, .all⟩ ∧
+      widebandModeTwo[7]? = some ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairSecond, .none, .all⟩ ∧
+      widebandModeTwo[8]? = some ⟨.x1, .pmi1, [.singleInPart1, .reported], .any, .none, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.1.1.2-10B, row 9, number of rows. -/
+/-- Table 6.3.1.1.2-10B, row 10, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-846"]
 theorem t10B_2 :
-    widebandModeTwo[8]? = some ⟨.x2, .pmi1, [.singleInPart1, .widebandPmi, .reported], .any, .none, .all⟩ ∧
-      widebandModeTwo.length = 9 :=
+    widebandModeTwo[9]? = some ⟨.x2, .pmi1, [.singleInPart1, .widebandPmi, .reported], .any, .none, .all⟩ ∧
+      widebandModeTwo.length = 10 :=
   ⟨by decide, by decide⟩
 
 /-- Table 6.3.1.1.2-10C, row 1, row 2, row 3, row 4. -/
@@ -225,115 +225,163 @@ theorem t10C_1 :
 /-- Table 6.3.1.1.2-11, row 1, row 2, row 3, row 4, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-864" "REQ-38212-6.3.1.1.2-865" "REQ-38212-6.3.1.1.2-866" "REQ-38212-6.3.1.1.2-867"]
 theorem t11_0 :
-    (subband .pmi1to2A)[0]? = some ⟨.cqi2Subband, .t3to5, [.subbandCqi, .reported], .any, .none, .even⟩ ∧
-      (subband .pmi1to2A)[1]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], .any, .none, .even⟩ ∧
-      (subband .pmi1to2A)[2]? = some ⟨.cqi2Subband, .t3to5, [.subbandCqi, .reported], .any, .none, .odd⟩ ∧
-      (subband .pmi1to2A)[3]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], .any, .none, .odd⟩ ∧
+    ((subband .pmi1to2A)[0]? = some ⟨.cqi2Subband, .t3to5, [.subbandCqi, .reported], .any, .none, .even⟩ ∧
+      BySubbandNumber (subband .pmi1to2A) 0) ∧
+      ((subband .pmi1to2A)[1]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], .any, .none, .even⟩ ∧
+      BySubbandNumber (subband .pmi1to2A) 1) ∧
+      ((subband .pmi1to2A)[2]? = some ⟨.cqi2Subband, .t3to5, [.subbandCqi, .reported], .any, .none, .odd⟩ ∧
+      BySubbandNumber (subband .pmi1to2A) 2) ∧
+      ((subband .pmi1to2A)[3]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], .any, .none, .odd⟩ ∧
+      BySubbandNumber (subband .pmi1to2A) 3) ∧
       (subband .pmi1to2A).length = 4 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.1.1.2-11A, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.1.1.2-872" "REQ-38212-6.3.1.1.2-873" "REQ-38212-6.3.1.1.2-874" "REQ-38212-6.3.1.1.2-875"]
 theorem t11A_0 :
-    subbandModeOne[0]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairFirst, .none, .even⟩ ∧
-      subbandModeOne[1]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairSecond, .none, .even⟩ ∧
-      subbandModeOne[2]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode1, .reported], .any, .sole, .even⟩ ∧
-      subbandModeOne[3]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .first, .even⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandModeOne[0]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairFirst, .none, .even⟩ ∧
+      BySubbandNumber subbandModeOne 0) ∧
+      (subbandModeOne[1]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairSecond, .none, .even⟩ ∧
+      BySubbandNumber subbandModeOne 1) ∧
+      (subbandModeOne[2]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode1, .reported], .any, .sole, .even⟩ ∧
+      BySubbandNumber subbandModeOne 2) ∧
+      (subbandModeOne[3]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .first, .even⟩ ∧
+      BySubbandNumber subbandModeOne 3) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-11A, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.1.1.2-876" "REQ-38212-6.3.1.1.2-877" "REQ-38212-6.3.1.1.2-878" "REQ-38212-6.3.1.1.2-879"]
 theorem t11A_1 :
-    subbandModeOne[4]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode1, .reported], .any, .sole, .even⟩ ∧
-      subbandModeOne[5]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .first, .even⟩ ∧
-      subbandModeOne[6]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .second, .even⟩ ∧
-      subbandModeOne[7]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .second, .even⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandModeOne[4]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode1, .reported], .any, .sole, .even⟩ ∧
+      BySubbandNumber subbandModeOne 4) ∧
+      (subbandModeOne[5]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .first, .even⟩ ∧
+      BySubbandNumber subbandModeOne 5) ∧
+      (subbandModeOne[6]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .second, .even⟩ ∧
+      BySubbandNumber subbandModeOne 6) ∧
+      (subbandModeOne[7]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .second, .even⟩ ∧
+      BySubbandNumber subbandModeOne 7) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-11A, row 9, row 10, row 11, row 12. -/
 @[req "REQ-38212-6.3.1.1.2-880" "REQ-38212-6.3.1.1.2-881" "REQ-38212-6.3.1.1.2-882" "REQ-38212-6.3.1.1.2-883"]
 theorem t11A_2 :
-    subbandModeOne[8]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairFirst, .none, .odd⟩ ∧
-      subbandModeOne[9]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairSecond, .none, .odd⟩ ∧
-      subbandModeOne[10]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode1, .reported], .any, .sole, .odd⟩ ∧
-      subbandModeOne[11]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .first, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandModeOne[8]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairFirst, .none, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 8) ∧
+      (subbandModeOne[9]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairSecond, .none, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 9) ∧
+      (subbandModeOne[10]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode1, .reported], .any, .sole, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 10) ∧
+      (subbandModeOne[11]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .first, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 11) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-11A, row 13, row 14, row 15, row 16, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-884" "REQ-38212-6.3.1.1.2-885" "REQ-38212-6.3.1.1.2-886" "REQ-38212-6.3.1.1.2-887"]
 theorem t11A_3 :
-    subbandModeOne[12]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode1, .reported], .any, .sole, .odd⟩ ∧
-      subbandModeOne[13]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .first, .odd⟩ ∧
-      subbandModeOne[14]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .second, .odd⟩ ∧
-      subbandModeOne[15]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .second, .odd⟩ ∧
+    (subbandModeOne[12]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode1, .reported], .any, .sole, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 12) ∧
+      (subbandModeOne[13]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .first, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 13) ∧
+      (subbandModeOne[14]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .second, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 14) ∧
+      (subbandModeOne[15]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .second, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 15) ∧
       subbandModeOne.length = 16 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.1.1.2-11B, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.1.1.2-892" "REQ-38212-6.3.1.1.2-893" "REQ-38212-6.3.1.1.2-894" "REQ-38212-6.3.1.1.2-895"]
 theorem t11B_0 :
-    (subbandModeTwo .pmi1)[0]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairFirst, .none, .even⟩ ∧
-      (subbandModeTwo .pmi1)[1]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairSecond, .none, .even⟩ ∧
-      (subbandModeTwo .pmi1)[2]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairFirst, .none, .odd⟩ ∧
-      (subbandModeTwo .pmi1)[3]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairSecond, .none, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    ((subbandModeTwo .pmi1)[0]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairFirst, .none, .even⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi1) 0) ∧
+      ((subbandModeTwo .pmi1)[1]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairSecond, .none, .even⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi1) 1) ∧
+      ((subbandModeTwo .pmi1)[2]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairFirst, .none, .odd⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi1) 2) ∧
+      ((subbandModeTwo .pmi1)[3]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairSecond, .none, .odd⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi1) 3) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-11B, row 5, row 6, row 7, row 8, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-896" "REQ-38212-6.3.1.1.2-897" "REQ-38212-6.3.1.1.2-898" "REQ-38212-6.3.1.1.2-899"]
 theorem t11B_1 :
-    (subbandModeTwo .pmi1)[4]? = some ⟨.cqi2Subband, .t3B, [.singleInPart1, .subbandCqi, .reported], .single, .none, .even⟩ ∧
-      (subbandModeTwo .pmi1)[5]? = some ⟨.x2Subband, .pmi1, [.singleInPart1, .subbandPmi, .reported], .single, .none, .even⟩ ∧
-      (subbandModeTwo .pmi1)[6]? = some ⟨.cqi2Subband, .t3B, [.singleInPart1, .subbandCqi, .reported], .single, .none, .odd⟩ ∧
-      (subbandModeTwo .pmi1)[7]? = some ⟨.x2Subband, .pmi1, [.singleInPart1, .subbandPmi, .reported], .single, .none, .odd⟩ ∧
+    ((subbandModeTwo .pmi1)[4]? = some ⟨.cqi2Subband, .t3B, [.singleInPart1, .subbandCqi, .reported], .single, .none, .even⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi1) 4) ∧
+      ((subbandModeTwo .pmi1)[5]? = some ⟨.x2Subband, .pmi1, [.singleInPart1, .subbandPmi, .reported], .single, .none, .even⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi1) 5) ∧
+      ((subbandModeTwo .pmi1)[6]? = some ⟨.cqi2Subband, .t3B, [.singleInPart1, .subbandCqi, .reported], .single, .none, .odd⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi1) 6) ∧
+      ((subbandModeTwo .pmi1)[7]? = some ⟨.x2Subband, .pmi1, [.singleInPart1, .subbandPmi, .reported], .single, .none, .odd⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi1) 7) ∧
       (subbandModeTwo .pmi1).length = 8 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.1.1.2-11C, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.1.1.2-903" "REQ-38212-6.3.1.1.2-904" "REQ-38212-6.3.1.1.2-905" "REQ-38212-6.3.1.1.2-906"]
 theorem t11C_0 :
-    subbandSubReports[0]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .first), .none, .even⟩ ∧
-      subbandSubReports[1]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .first), .none, .even⟩ ∧
-      subbandSubReports[2]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .second), .none, .even⟩ ∧
-      subbandSubReports[3]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .second), .none, .even⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandSubReports[0]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .first), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 0) ∧
+      (subbandSubReports[1]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .first), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 1) ∧
+      (subbandSubReports[2]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .second), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 2) ∧
+      (subbandSubReports[3]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .second), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 3) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-11C, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.1.1.2-907" "REQ-38212-6.3.1.1.2-908" "REQ-38212-6.3.1.1.2-909" "REQ-38212-6.3.1.1.2-910"]
 theorem t11C_1 :
-    subbandSubReports[4]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .last), .none, .even⟩ ∧
-      subbandSubReports[5]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .last), .none, .even⟩ ∧
-      subbandSubReports[6]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .first), .none, .odd⟩ ∧
-      subbandSubReports[7]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .first), .none, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandSubReports[4]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .last), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 4) ∧
+      (subbandSubReports[5]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .last), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 5) ∧
+      (subbandSubReports[6]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 6) ∧
+      (subbandSubReports[7]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 7) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-11C, row 9, row 10, row 11, row 12, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-911" "REQ-38212-6.3.1.1.2-912" "REQ-38212-6.3.1.1.2-913" "REQ-38212-6.3.1.1.2-914"]
 theorem t11C_2 :
-    subbandSubReports[8]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .second), .none, .odd⟩ ∧
-      subbandSubReports[9]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .second), .none, .odd⟩ ∧
-      subbandSubReports[10]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .last), .none, .odd⟩ ∧
-      subbandSubReports[11]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .last), .none, .odd⟩ ∧
+    (subbandSubReports[8]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .second), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 8) ∧
+      (subbandSubReports[9]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .second), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 9) ∧
+      (subbandSubReports[10]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 10) ∧
+      (subbandSubReports[11]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 11) ∧
       subbandSubReports.length = 12 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.1.1.2-11D, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.1.1.2-918" "REQ-38212-6.3.1.1.2-919" "REQ-38212-6.3.1.1.2-920" "REQ-38212-6.3.1.1.2-921"]
 theorem t11D_0 :
-    subbandMulti[0]? = some ⟨.cqi2Subband, .t3, [.subbandCqi, .reported], (.reported .first), .none, .even⟩ ∧
-      subbandMulti[1]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .first), .none, .even⟩ ∧
-      subbandMulti[2]? = some ⟨.cqi2Subband, .t3, [.subbandCqi, .reported], (.reported .first), .none, .odd⟩ ∧
-      subbandMulti[3]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .first), .none, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandMulti[0]? = some ⟨.cqi2Subband, .t3, [.subbandCqi, .reported], (.reported .first), .none, .even⟩ ∧
+      BySubbandNumber subbandMulti 0) ∧
+      (subbandMulti[1]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .first), .none, .even⟩ ∧
+      BySubbandNumber subbandMulti 1) ∧
+      (subbandMulti[2]? = some ⟨.cqi2Subband, .t3, [.subbandCqi, .reported], (.reported .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandMulti 2) ∧
+      (subbandMulti[3]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandMulti 3) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.1.1.2-11D, row 5, row 6, row 7, row 8, number of rows. -/
 @[req "REQ-38212-6.3.1.1.2-922" "REQ-38212-6.3.1.1.2-923" "REQ-38212-6.3.1.1.2-924" "REQ-38212-6.3.1.1.2-925"]
 theorem t11D_1 :
-    subbandMulti[4]? = some ⟨.cqi2Subband, .t3, [.subbandCqi, .reported], (.reported .last), .none, .even⟩ ∧
-      subbandMulti[5]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .last), .none, .even⟩ ∧
-      subbandMulti[6]? = some ⟨.cqi2Subband, .t3, [.subbandCqi, .reported], (.reported .last), .none, .odd⟩ ∧
-      subbandMulti[7]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .last), .none, .odd⟩ ∧
+    (subbandMulti[4]? = some ⟨.cqi2Subband, .t3, [.subbandCqi, .reported], (.reported .last), .none, .even⟩ ∧
+      BySubbandNumber subbandMulti 4) ∧
+      (subbandMulti[5]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .last), .none, .even⟩ ∧
+      BySubbandNumber subbandMulti 5) ∧
+      (subbandMulti[6]? = some ⟨.cqi2Subband, .t3, [.subbandCqi, .reported], (.reported .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandMulti 6) ∧
+      (subbandMulti[7]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandMulti 7) ∧
       subbandMulti.length = 8 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-3, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.2.1.2-1533" "REQ-38212-6.3.2.1.2-1534" "REQ-38212-6.3.2.1.2-1535" "REQ-38212-6.3.2.1.2-1536"]
@@ -341,17 +389,21 @@ theorem u3_0 :
     part1Pusch[0]? = some ⟨.cri, .t346, [.reported], .any, .none, .all⟩ ∧
       part1Pusch[1]? = some ⟨.rank, .pusch3, [.reported], .any, .none, .all⟩ ∧
       part1Pusch[2]? = some ⟨.cqi1, .pusch3, [.reported], .any, .none, .all⟩ ∧
-      part1Pusch[3]? = some ⟨.cqi1Subband, .pusch3, [.reported], .any, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (part1Pusch[3]? = some ⟨.cqi1Subband, .pusch3, [.reported], .any, .none, .all⟩ ∧
+      BySubbandNumber part1Pusch 3) :=
+  ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-3, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.2.1.2-1537" "REQ-38212-6.3.2.1.2-1538" "REQ-38212-6.3.2.1.2-1539" "REQ-38212-6.3.2.1.2-1540"]
 theorem u3_1 :
     part1Pusch[4]? = some ⟨.nonZero0, .t5, [.reported], .any, .none, .all⟩ ∧
-      part1Pusch[5]? = some ⟨.nonZero1, .t5, [.twoLayersAllowed, .reported], .any, .none, .all⟩ ∧
-      part1Pusch[6]? = some ⟨.resourceBitmap, .none, [.severalTrps], .any, .none, .all⟩ ∧
-      part1Pusch[7]? = some ⟨.combination, .none, [.severalCombinations], .any, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (part1Pusch[5]? = some ⟨.nonZero1, .t5, [.twoLayersAllowed, .reported], .any, .none, .all⟩ ∧
+      ZeroForRankOne part1Pusch 5) ∧
+      (part1Pusch[6]? = some ⟨.resourceBitmap, .bitmapTrp, [.severalTrps], .any, .none, .all⟩ ∧
+      (∀ nTrp nL, Widths.ownBits nTrp nL .bitmapTrp = some (nTrp))) ∧
+      (part1Pusch[7]? = some ⟨.combination, .logNL, [.severalCombinations], .any, .none, .all⟩ ∧
+      (∀ nTrp nL, Widths.ownBits nTrp nL .logNL = some (Nat.clog 2 nL))) :=
+  ⟨by decide, ⟨by decide, zeroForRankOne _ _ (by decide)⟩, ⟨by decide, fun _ _ => rfl⟩, ⟨by decide, fun _ _ => rfl⟩⟩
 
 /-- Table 6.3.2.1.2-3, row 9, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1541"]
@@ -366,8 +418,9 @@ theorem u3A_0 :
     part1ModeOne[0]? = some ⟨.cri, .t3A, [.reported], .pair, .none, .all⟩ ∧
       part1ModeOne[1]? = some ⟨.rankCombination, .t3A, [.reported], .any, .none, .all⟩ ∧
       part1ModeOne[2]? = some ⟨.cqi1, .t3A, [.reported], .any, .none, .all⟩ ∧
-      part1ModeOne[3]? = some ⟨.cqi1Subband, .t3A, [.reported], .any, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (part1ModeOne[3]? = some ⟨.cqi1Subband, .t3A, [.reported], .any, .none, .all⟩ ∧
+      BySubbandNumber part1ModeOne 3) :=
+  ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-3A, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.2.1.2-1551" "REQ-38212-6.3.2.1.2-1552" "REQ-38212-6.3.2.1.2-1553" "REQ-38212-6.3.2.1.2-1554"]
@@ -383,9 +436,11 @@ theorem u3A_1 :
 theorem u3A_2 :
     part1ModeOne[8]? = some ⟨.cqi1, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
       part1ModeOne[9]? = some ⟨.cqi1, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
-      part1ModeOne[10]? = some ⟨.cqi1Subband, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
-      part1ModeOne[11]? = some ⟨.cqi1Subband, .t3B, [.mode2, .reported], .any, .first, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (part1ModeOne[10]? = some ⟨.cqi1Subband, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
+      BySubbandNumber part1ModeOne 10) ∧
+      (part1ModeOne[11]? = some ⟨.cqi1Subband, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
+      BySubbandNumber part1ModeOne 11) :=
+  ⟨by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-3A, row 13, row 14, row 15, row 16, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1559" "REQ-38212-6.3.2.1.2-1560" "REQ-38212-6.3.2.1.2-1561" "REQ-38212-6.3.2.1.2-1562"]
@@ -393,58 +448,57 @@ theorem u3A_3 :
     part1ModeOne[12]? = some ⟨.cri, .t3B, [.mode2, .reported], .single, .second, .all⟩ ∧
       part1ModeOne[13]? = some ⟨.rank, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
       part1ModeOne[14]? = some ⟨.cqi1, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
-      part1ModeOne[15]? = some ⟨.cqi1Subband, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
+      (part1ModeOne[15]? = some ⟨.cqi1Subband, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
+      BySubbandNumber part1ModeOne 15) ∧
       part1ModeOne.length = 16 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-3B, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.2.1.2-1568" "REQ-38212-6.3.2.1.2-1569" "REQ-38212-6.3.2.1.2-1570" "REQ-38212-6.3.2.1.2-1571"]
 theorem u3B_0 :
-    part1ModeTwo[0]? = some ⟨.cri, .t3A, [.reported], .pair, .none, .all⟩ ∧
-      part1ModeTwo[1]? = some ⟨.cri, .t3B, [.reported], .single, .none, .all⟩ ∧
-      part1ModeTwo[2]? = some ⟨.rankCombination, .t3A, [.reported], .pair, .none, .all⟩ ∧
-      part1ModeTwo[3]? = some ⟨.rank, .t3B, [.reported], .single, .none, .all⟩ :=
+    part1ModeTwo[0]? = some ⟨.cri, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩ ∧
+      part1ModeTwo[1]? = some ⟨.cri, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩ ∧
+      part1ModeTwo[2]? = some ⟨.rankCombination, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩ ∧
+      part1ModeTwo[3]? = some ⟨.rank, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
 /-- Table 6.3.2.1.2-3B, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.2.1.2-1572" "REQ-38212-6.3.2.1.2-1573" "REQ-38212-6.3.2.1.2-1574" "REQ-38212-6.3.2.1.2-1575"]
 theorem u3B_1 :
     part1ModeTwo[4]? = some ⟨.zeroPadding, .none, [.needed], .any, .none, .all⟩ ∧
-      part1ModeTwo[5]? = some ⟨.cqi1, .t3A, [.reported], .pair, .none, .all⟩ ∧
-      part1ModeTwo[6]? = some ⟨.cqi1, .t3B, [.reported], .single, .none, .all⟩ ∧
-      part1ModeTwo[7]? = some ⟨.cqi1Subband, .t3A, [.reported], .pair, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      part1ModeTwo[5]? = some ⟨.cqi1, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩ ∧
+      part1ModeTwo[6]? = some ⟨.cqi1, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩ ∧
+      (part1ModeTwo[7]? = some ⟨.cqi1Subband, .t3A, [.pairInPart1, .reported], .pair, .none, .all⟩ ∧
+      BySubbandNumber part1ModeTwo 7) :=
+  ⟨by decide, by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩⟩
 
-/-- Table 6.3.2.1.2-3B, row 9, zero padding, number of rows. -/
-@[req "REQ-38212-6.3.2.1.2-1576" "REQ-38212-6.3.2.1.2-1577" "REQ-38212-6.3.2.1.2-1578"]
+/-- Table 6.3.2.1.2-3B, row 9, number of rows. -/
+@[req "REQ-38212-6.3.2.1.2-1576"]
 theorem u3B_2 :
-    part1ModeTwo[8]? = some ⟨.cqi1Subband, .t3B, [.reported], .single, .none, .all⟩ ∧
-      (∀ (ports : Nat) (allowed : List Nat) (n : Nat),
-      zeroPaddingBits ports allowed n =
-        (if ports = 1 then 0 else allowed.foldr max 0 - n)) ∧
-      (∀ (ports : Nat) (allowed : List Nat) (n : Nat),
-      zeroPaddingBits ports allowed n =
-        (if ports = 1 then 0 else allowed.foldr max 0 - n)) ∧
+    (part1ModeTwo[8]? = some ⟨.cqi1Subband, .t3B, [.singleInPart1, .reported], .single, .none, .all⟩ ∧
+      BySubbandNumber part1ModeTwo 8) ∧
       part1ModeTwo.length = 9 :=
-  ⟨by decide, fun _ _ _ => rfl, fun _ _ _ => rfl, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-3D, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.2.1.2-1592" "REQ-38212-6.3.2.1.2-1593" "REQ-38212-6.3.2.1.2-1594" "REQ-38212-6.3.2.1.2-1595"]
 theorem u3D_0 :
     part1MultiPusch[0]? = some ⟨.rank, .t8C8D, [.reported], (.nonReported .first), .none, .all⟩ ∧
       part1MultiPusch[1]? = some ⟨.cqi1, .t8C8D, [.reported], (.nonReported .first), .none, .all⟩ ∧
-      part1MultiPusch[2]? = some ⟨.cqi1Subband, .t8C8D, [.reported], (.nonReported .first), .none, .all⟩ ∧
+      (part1MultiPusch[2]? = some ⟨.cqi1Subband, .t8C8D, [.reported], (.nonReported .first), .none, .all⟩ ∧
+      BySubbandNumber part1MultiPusch 2) ∧
       part1MultiPusch[3]? = some ⟨.totalNonZero, .t8D, [.reported], (.nonReported .first), .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+  ⟨by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-3D, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.2.1.2-1596" "REQ-38212-6.3.2.1.2-1597" "REQ-38212-6.3.2.1.2-1598" "REQ-38212-6.3.2.1.2-1599"]
 theorem u3D_1 :
     part1MultiPusch[4]? = some ⟨.rank, .t8C8D, [.reported], (.nonReported .last), .none, .all⟩ ∧
       part1MultiPusch[5]? = some ⟨.cqi1, .t8C8D, [.reported], (.nonReported .last), .none, .all⟩ ∧
-      part1MultiPusch[6]? = some ⟨.cqi1Subband, .t8C8D, [.reported], (.nonReported .last), .none, .all⟩ ∧
+      (part1MultiPusch[6]? = some ⟨.cqi1Subband, .t8C8D, [.reported], (.nonReported .last), .none, .all⟩ ∧
+      BySubbandNumber part1MultiPusch 6) ∧
       part1MultiPusch[7]? = some ⟨.totalNonZero, .t8D, [.reported], (.nonReported .last), .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+  ⟨by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-3D, row 9, row 10, row 11, row 12. -/
 @[req "REQ-38212-6.3.2.1.2-1600" "REQ-38212-6.3.2.1.2-1601" "REQ-38212-6.3.2.1.2-1602" "REQ-38212-6.3.2.1.2-1603"]
@@ -458,32 +512,23 @@ theorem u3D_2 :
 /-- Table 6.3.2.1.2-3D, row 13, row 14, row 15, row 16. -/
 @[req "REQ-38212-6.3.2.1.2-1604" "REQ-38212-6.3.2.1.2-1605" "REQ-38212-6.3.2.1.2-1606" "REQ-38212-6.3.2.1.2-1607"]
 theorem u3D_3 :
-    part1MultiPusch[12]? = some ⟨.cqi1Subband, .t8C8D, [.reported], (.reported .first), .none, .all⟩ ∧
+    (part1MultiPusch[12]? = some ⟨.cqi1Subband, .t8C8D, [.reported], (.reported .first), .none, .all⟩ ∧
+      BySubbandNumber part1MultiPusch 12) ∧
       part1MultiPusch[13]? = some ⟨.totalNonZero, .t8D, [.reported], (.reported .first), .none, .all⟩ ∧
       part1MultiPusch[14]? = some ⟨.reportedCri, .t8C8D, [.reported], (.reported .last), .none, .all⟩ ∧
       part1MultiPusch[15]? = some ⟨.rank, .t8C8D, [.reported], (.reported .last), .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, by decide, by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-3D, row 17, row 18, row 19, row 20. -/
+/-- Table 6.3.2.1.2-3D, row 17, row 18, row 19, row 20, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1608" "REQ-38212-6.3.2.1.2-1609" "REQ-38212-6.3.2.1.2-1610" "REQ-38212-6.3.2.1.2-1611"]
 theorem u3D_4 :
     part1MultiPusch[16]? = some ⟨.zeroPadding, .none, [.needed], (.reported .last), .none, .all⟩ ∧
       part1MultiPusch[17]? = some ⟨.cqi1, .t8C8D, [.reported], (.reported .last), .none, .all⟩ ∧
-      part1MultiPusch[18]? = some ⟨.cqi1Subband, .t8C8D, [.reported], (.reported .last), .none, .all⟩ ∧
-      part1MultiPusch[19]? = some ⟨.totalNonZero, .t8D, [.reported], (.reported .last), .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
-
-/-- Table 6.3.2.1.2-3D, zero padding, number of rows. -/
-@[req "REQ-38212-6.3.2.1.2-1614" "REQ-38212-6.3.2.1.2-1615"]
-theorem u3D_5 :
-    (∀ (ports : Nat) (allowed : List Nat) (n : Nat),
-      zeroPaddingBits ports allowed n =
-        (if ports = 1 then 0 else allowed.foldr max 0 - n)) ∧
-      (∀ (ports : Nat) (allowed : List Nat) (n : Nat),
-      zeroPaddingBits ports allowed n =
-        (if ports = 1 then 0 else allowed.foldr max 0 - n)) ∧
+      (part1MultiPusch[18]? = some ⟨.cqi1Subband, .t8C8D, [.reported], (.reported .last), .none, .all⟩ ∧
+      BySubbandNumber part1MultiPusch 18) ∧
+      part1MultiPusch[19]? = some ⟨.totalNonZero, .t8D, [.reported], (.reported .last), .none, .all⟩ ∧
       part1MultiPusch.length = 20 :=
-  ⟨fun _ _ _ => rfl, fun _ _ _ => rfl, by decide⟩
+  ⟨by decide, by decide, ⟨by decide, bySubbandNumber _ _⟩, by decide, by decide⟩
 
 /-- Table 6.3.2.1.2-4, row 1, row 2, row 3, row 4, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1701" "REQ-38212-6.3.2.1.2-1702" "REQ-38212-6.3.2.1.2-1703" "REQ-38212-6.3.2.1.2-1704"]
@@ -495,72 +540,74 @@ theorem u4_0 :
       (wideband .pmiAll).length = 4 :=
   ⟨by decide, by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-4A, row 1, row 2, row 3, row 4. -/
+/-- Table 6.3.2.1.2-4A, row 2, row 3, row 4, row 5. -/
 @[req "REQ-38212-6.3.2.1.2-1711" "REQ-38212-6.3.2.1.2-1712" "REQ-38212-6.3.2.1.2-1713" "REQ-38212-6.3.2.1.2-1714"]
 theorem u4A_0 :
-    widebandModeOne[0]? = some ⟨.twoLayers, .t3A, [.reported], .any, .none, .all⟩ ∧
-      widebandModeOne[1]? = some ⟨.x1, .pmi1, [.reported], .pairFirst, .none, .all⟩ ∧
-      widebandModeOne[2]? = some ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairFirst, .none, .all⟩ ∧
-      widebandModeOne[3]? = some ⟨.x1, .pmi1, [.reported], .pairSecond, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (widebandModeOne[0]? = some ⟨.layer, .t3A, [.reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeOne[1]? = some ⟨.layer, .t3A, [.reported], .pairSecond, .none, .all⟩) ∧
+      widebandModeOne[2]? = some ⟨.x1, .pmi1, [.reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeOne[3]? = some ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeOne[4]? = some ⟨.x1, .pmi1, [.reported], .pairSecond, .none, .all⟩ :=
+  ⟨⟨by decide, by decide⟩, by decide, by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-4A, row 5, row 6, row 7, row 8. -/
+/-- Table 6.3.2.1.2-4A, row 6, row 7, row 8, row 9. -/
 @[req "REQ-38212-6.3.2.1.2-1715" "REQ-38212-6.3.2.1.2-1716" "REQ-38212-6.3.2.1.2-1717" "REQ-38212-6.3.2.1.2-1718"]
 theorem u4A_1 :
-    widebandModeOne[4]? = some ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairSecond, .none, .all⟩ ∧
-      widebandModeOne[5]? = some ⟨.cqi2, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
-      widebandModeOne[6]? = some ⟨.cqi2, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
-      widebandModeOne[7]? = some ⟨.layer, .t3B, [.mode1, .reported], .any, .sole, .all⟩ :=
+    widebandModeOne[5]? = some ⟨.x2, .pmi1, [.widebandPmi, .reported], .pairSecond, .none, .all⟩ ∧
+      widebandModeOne[6]? = some ⟨.cqi2, .t3B, [.mode1, .reported], .any, .sole, .all⟩ ∧
+      widebandModeOne[7]? = some ⟨.cqi2, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
+      widebandModeOne[8]? = some ⟨.layer, .t3B, [.mode1, .reported], .any, .sole, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-4A, row 9, row 10, row 11, row 12. -/
+/-- Table 6.3.2.1.2-4A, row 10, row 11, row 12, row 13. -/
 @[req "REQ-38212-6.3.2.1.2-1719" "REQ-38212-6.3.2.1.2-1720" "REQ-38212-6.3.2.1.2-1721" "REQ-38212-6.3.2.1.2-1722"]
 theorem u4A_2 :
-    widebandModeOne[8]? = some ⟨.layer, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
-      widebandModeOne[9]? = some ⟨.x1, .pmi1, [.mode1, .reported], .any, .sole, .all⟩ ∧
-      widebandModeOne[10]? = some ⟨.x1, .pmi1, [.mode2, .reported], .any, .first, .all⟩ ∧
-      widebandModeOne[11]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode1, .reported], .any, .sole, .all⟩ :=
+    widebandModeOne[9]? = some ⟨.layer, .t3B, [.mode2, .reported], .any, .first, .all⟩ ∧
+      widebandModeOne[10]? = some ⟨.x1, .pmi1, [.mode1, .reported], .any, .sole, .all⟩ ∧
+      widebandModeOne[11]? = some ⟨.x1, .pmi1, [.mode2, .reported], .any, .first, .all⟩ ∧
+      widebandModeOne[12]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode1, .reported], .any, .sole, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-4A, row 13, row 14, row 15, row 16. -/
+/-- Table 6.3.2.1.2-4A, row 14, row 15, row 16, row 17. -/
 @[req "REQ-38212-6.3.2.1.2-1723" "REQ-38212-6.3.2.1.2-1724" "REQ-38212-6.3.2.1.2-1725" "REQ-38212-6.3.2.1.2-1726"]
 theorem u4A_3 :
-    widebandModeOne[12]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode2, .reported], .any, .first, .all⟩ ∧
-      widebandModeOne[13]? = some ⟨.cqi2, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
-      widebandModeOne[14]? = some ⟨.layer, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
-      widebandModeOne[15]? = some ⟨.x1, .pmi1, [.mode2, .reported], .any, .second, .all⟩ :=
+    widebandModeOne[13]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode2, .reported], .any, .first, .all⟩ ∧
+      widebandModeOne[14]? = some ⟨.cqi2, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
+      widebandModeOne[15]? = some ⟨.layer, .t3B, [.mode2, .reported], .any, .second, .all⟩ ∧
+      widebandModeOne[16]? = some ⟨.x1, .pmi1, [.mode2, .reported], .any, .second, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-4A, row 17, number of rows. -/
+/-- Table 6.3.2.1.2-4A, row 18, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1727"]
 theorem u4A_4 :
-    widebandModeOne[16]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode2, .reported], .any, .second, .all⟩ ∧
-      widebandModeOne.length = 17 :=
+    widebandModeOne[17]? = some ⟨.x2, .pmi1, [.widebandPmi, .mode2, .reported], .any, .second, .all⟩ ∧
+      widebandModeOne.length = 18 :=
   ⟨by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-4B, row 1, row 2, row 3, row 4. -/
+/-- Table 6.3.2.1.2-4B, row 1, row 3, row 4, row 5. -/
 @[req "REQ-38212-6.3.2.1.2-1734" "REQ-38212-6.3.2.1.2-1735" "REQ-38212-6.3.2.1.2-1736" "REQ-38212-6.3.2.1.2-1737"]
 theorem u4B_0 :
     widebandModeTwo[0]? = some ⟨.cqi2, .t3B, [.singleInPart1, .reported], .any, .none, .all⟩ ∧
-      widebandModeTwo[1]? = some ⟨.twoLayers, .t3A, [.pairInPart1, .reported], .any, .none, .all⟩ ∧
-      widebandModeTwo[2]? = some ⟨.layer, .t3B, [.singleInPart1, .reported], .any, .none, .all⟩ ∧
-      widebandModeTwo[3]? = some ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairFirst, .none, .all⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+      (widebandModeTwo[1]? = some ⟨.layer, .t3A, [.pairInPart1, .reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeTwo[2]? = some ⟨.layer, .t3A, [.pairInPart1, .reported], .pairSecond, .none, .all⟩) ∧
+      widebandModeTwo[3]? = some ⟨.layer, .t3B, [.singleInPart1, .reported], .any, .none, .all⟩ ∧
+      widebandModeTwo[4]? = some ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairFirst, .none, .all⟩ :=
+  ⟨by decide, ⟨by decide, by decide⟩, by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-4B, row 5, row 6, row 7, row 8. -/
+/-- Table 6.3.2.1.2-4B, row 6, row 7, row 8, row 9. -/
 @[req "REQ-38212-6.3.2.1.2-1738" "REQ-38212-6.3.2.1.2-1739" "REQ-38212-6.3.2.1.2-1740" "REQ-38212-6.3.2.1.2-1741"]
 theorem u4B_1 :
-    widebandModeTwo[4]? = some ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairFirst, .none, .all⟩ ∧
-      widebandModeTwo[5]? = some ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairSecond, .none, .all⟩ ∧
-      widebandModeTwo[6]? = some ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairSecond, .none, .all⟩ ∧
-      widebandModeTwo[7]? = some ⟨.x1, .pmi1, [.singleInPart1, .reported], .any, .none, .all⟩ :=
+    widebandModeTwo[5]? = some ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairFirst, .none, .all⟩ ∧
+      widebandModeTwo[6]? = some ⟨.x1, .pmi1, [.pairInPart1, .reported], .pairSecond, .none, .all⟩ ∧
+      widebandModeTwo[7]? = some ⟨.x2, .pmi1, [.pairInPart1, .widebandPmi, .reported], .pairSecond, .none, .all⟩ ∧
+      widebandModeTwo[8]? = some ⟨.x1, .pmi1, [.singleInPart1, .reported], .any, .none, .all⟩ :=
   ⟨by decide, by decide, by decide, by decide⟩
 
-/-- Table 6.3.2.1.2-4B, row 9, number of rows. -/
+/-- Table 6.3.2.1.2-4B, row 10, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1742"]
 theorem u4B_2 :
-    widebandModeTwo[8]? = some ⟨.x2, .pmi1, [.singleInPart1, .widebandPmi, .reported], .any, .none, .all⟩ ∧
-      widebandModeTwo.length = 9 :=
+    widebandModeTwo[9]? = some ⟨.x2, .pmi1, [.singleInPart1, .widebandPmi, .reported], .any, .none, .all⟩ ∧
+      widebandModeTwo.length = 10 :=
   ⟨by decide, by decide⟩
 
 /-- Table 6.3.2.1.2-4C, row 1, row 2, row 3, row 4. -/
@@ -603,132 +650,192 @@ theorem u4C_3 :
 /-- Table 6.3.2.1.2-5, row 1, row 2, row 3, row 4, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1767" "REQ-38212-6.3.2.1.2-1768" "REQ-38212-6.3.2.1.2-1769" "REQ-38212-6.3.2.1.2-1770"]
 theorem u5_0 :
-    (subband .pmiAll)[0]? = some ⟨.cqi2Subband, .t3to5, [.subbandCqi, .reported], .any, .none, .even⟩ ∧
-      (subband .pmiAll)[1]? = some ⟨.x2Subband, .pmiAll, [.subbandPmi, .reported], .any, .none, .even⟩ ∧
-      (subband .pmiAll)[2]? = some ⟨.cqi2Subband, .t3to5, [.subbandCqi, .reported], .any, .none, .odd⟩ ∧
-      (subband .pmiAll)[3]? = some ⟨.x2Subband, .pmiAll, [.subbandPmi, .reported], .any, .none, .odd⟩ ∧
+    ((subband .pmiAll)[0]? = some ⟨.cqi2Subband, .t3to5, [.subbandCqi, .reported], .any, .none, .even⟩ ∧
+      BySubbandNumber (subband .pmiAll) 0) ∧
+      ((subband .pmiAll)[1]? = some ⟨.x2Subband, .pmiAll, [.subbandPmi, .reported], .any, .none, .even⟩ ∧
+      BySubbandNumber (subband .pmiAll) 1) ∧
+      ((subband .pmiAll)[2]? = some ⟨.cqi2Subband, .t3to5, [.subbandCqi, .reported], .any, .none, .odd⟩ ∧
+      BySubbandNumber (subband .pmiAll) 2) ∧
+      ((subband .pmiAll)[3]? = some ⟨.x2Subband, .pmiAll, [.subbandPmi, .reported], .any, .none, .odd⟩ ∧
+      BySubbandNumber (subband .pmiAll) 3) ∧
       (subband .pmiAll).length = 4 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-5C, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.2.1.2-1803" "REQ-38212-6.3.2.1.2-1804" "REQ-38212-6.3.2.1.2-1805" "REQ-38212-6.3.2.1.2-1806"]
 theorem u5C_0 :
-    subbandModeOne[0]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairFirst, .none, .even⟩ ∧
-      subbandModeOne[1]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairSecond, .none, .even⟩ ∧
-      subbandModeOne[2]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode1, .reported], .any, .sole, .even⟩ ∧
-      subbandModeOne[3]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .first, .even⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandModeOne[0]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairFirst, .none, .even⟩ ∧
+      BySubbandNumber subbandModeOne 0) ∧
+      (subbandModeOne[1]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairSecond, .none, .even⟩ ∧
+      BySubbandNumber subbandModeOne 1) ∧
+      (subbandModeOne[2]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode1, .reported], .any, .sole, .even⟩ ∧
+      BySubbandNumber subbandModeOne 2) ∧
+      (subbandModeOne[3]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .first, .even⟩ ∧
+      BySubbandNumber subbandModeOne 3) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5C, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.2.1.2-1807" "REQ-38212-6.3.2.1.2-1808" "REQ-38212-6.3.2.1.2-1809" "REQ-38212-6.3.2.1.2-1810"]
 theorem u5C_1 :
-    subbandModeOne[4]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode1, .reported], .any, .sole, .even⟩ ∧
-      subbandModeOne[5]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .first, .even⟩ ∧
-      subbandModeOne[6]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .second, .even⟩ ∧
-      subbandModeOne[7]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .second, .even⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandModeOne[4]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode1, .reported], .any, .sole, .even⟩ ∧
+      BySubbandNumber subbandModeOne 4) ∧
+      (subbandModeOne[5]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .first, .even⟩ ∧
+      BySubbandNumber subbandModeOne 5) ∧
+      (subbandModeOne[6]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .second, .even⟩ ∧
+      BySubbandNumber subbandModeOne 6) ∧
+      (subbandModeOne[7]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .second, .even⟩ ∧
+      BySubbandNumber subbandModeOne 7) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5C, row 9, row 10, row 11, row 12. -/
 @[req "REQ-38212-6.3.2.1.2-1811" "REQ-38212-6.3.2.1.2-1812" "REQ-38212-6.3.2.1.2-1813" "REQ-38212-6.3.2.1.2-1814"]
 theorem u5C_2 :
-    subbandModeOne[8]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairFirst, .none, .odd⟩ ∧
-      subbandModeOne[9]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairSecond, .none, .odd⟩ ∧
-      subbandModeOne[10]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode1, .reported], .any, .sole, .odd⟩ ∧
-      subbandModeOne[11]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .first, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandModeOne[8]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairFirst, .none, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 8) ∧
+      (subbandModeOne[9]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], .pairSecond, .none, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 9) ∧
+      (subbandModeOne[10]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode1, .reported], .any, .sole, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 10) ∧
+      (subbandModeOne[11]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .first, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 11) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5C, row 13, row 14, row 15, row 16, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1815" "REQ-38212-6.3.2.1.2-1816" "REQ-38212-6.3.2.1.2-1817" "REQ-38212-6.3.2.1.2-1818"]
 theorem u5C_3 :
-    subbandModeOne[12]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode1, .reported], .any, .sole, .odd⟩ ∧
-      subbandModeOne[13]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .first, .odd⟩ ∧
-      subbandModeOne[14]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .second, .odd⟩ ∧
-      subbandModeOne[15]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .second, .odd⟩ ∧
+    (subbandModeOne[12]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode1, .reported], .any, .sole, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 12) ∧
+      (subbandModeOne[13]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .first, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 13) ∧
+      (subbandModeOne[14]? = some ⟨.cqi2Subband, .t3B, [.subbandCqi, .mode2, .reported], .any, .second, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 14) ∧
+      (subbandModeOne[15]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .mode2, .reported], .any, .second, .odd⟩ ∧
+      BySubbandNumber subbandModeOne 15) ∧
       subbandModeOne.length = 16 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-5D, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.2.1.2-1823" "REQ-38212-6.3.2.1.2-1824" "REQ-38212-6.3.2.1.2-1825" "REQ-38212-6.3.2.1.2-1826"]
 theorem u5D_0 :
-    (subbandModeTwo .pmi12)[0]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairFirst, .none, .even⟩ ∧
-      (subbandModeTwo .pmi12)[1]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairSecond, .none, .even⟩ ∧
-      (subbandModeTwo .pmi12)[2]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairFirst, .none, .odd⟩ ∧
-      (subbandModeTwo .pmi12)[3]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairSecond, .none, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    ((subbandModeTwo .pmi12)[0]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairFirst, .none, .even⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi12) 0) ∧
+      ((subbandModeTwo .pmi12)[1]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairSecond, .none, .even⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi12) 1) ∧
+      ((subbandModeTwo .pmi12)[2]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairFirst, .none, .odd⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi12) 2) ∧
+      ((subbandModeTwo .pmi12)[3]? = some ⟨.x2Subband, .pmi1, [.pairInPart1, .subbandPmi, .reported], .pairSecond, .none, .odd⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi12) 3) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5D, row 5, row 6, row 7, row 8, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1827" "REQ-38212-6.3.2.1.2-1828" "REQ-38212-6.3.2.1.2-1829" "REQ-38212-6.3.2.1.2-1830"]
 theorem u5D_1 :
-    (subbandModeTwo .pmi12)[4]? = some ⟨.cqi2Subband, .t3B, [.singleInPart1, .subbandCqi, .reported], .single, .none, .even⟩ ∧
-      (subbandModeTwo .pmi12)[5]? = some ⟨.x2Subband, .pmi1, [.singleInPart1, .subbandPmi, .reported], .single, .none, .even⟩ ∧
-      (subbandModeTwo .pmi12)[6]? = some ⟨.cqi2Subband, .t3B, [.singleInPart1, .subbandCqi, .reported], .single, .none, .odd⟩ ∧
-      (subbandModeTwo .pmi12)[7]? = some ⟨.x2Subband, .pmi12, [.singleInPart1, .subbandPmi, .reported], .single, .none, .odd⟩ ∧
+    ((subbandModeTwo .pmi12)[4]? = some ⟨.cqi2Subband, .t3B, [.singleInPart1, .subbandCqi, .reported], .single, .none, .even⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi12) 4) ∧
+      ((subbandModeTwo .pmi12)[5]? = some ⟨.x2Subband, .pmi1, [.singleInPart1, .subbandPmi, .reported], .single, .none, .even⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi12) 5) ∧
+      ((subbandModeTwo .pmi12)[6]? = some ⟨.cqi2Subband, .t3B, [.singleInPart1, .subbandCqi, .reported], .single, .none, .odd⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi12) 6) ∧
+      ((subbandModeTwo .pmi12)[7]? = some ⟨.x2Subband, .pmi12, [.singleInPart1, .subbandPmi, .reported], .single, .none, .odd⟩ ∧
+      BySubbandNumber (subbandModeTwo .pmi12) 7) ∧
       (subbandModeTwo .pmi12).length = 8 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-5H, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.2.1.2-1878" "REQ-38212-6.3.2.1.2-1879" "REQ-38212-6.3.2.1.2-1880" "REQ-38212-6.3.2.1.2-1881"]
 theorem u5H_0 :
-    subbandSubReports[0]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .first), .none, .even⟩ ∧
-      subbandSubReports[1]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .first), .none, .even⟩ ∧
-      subbandSubReports[2]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .second), .none, .even⟩ ∧
-      subbandSubReports[3]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .second), .none, .even⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandSubReports[0]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .first), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 0) ∧
+      (subbandSubReports[1]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .first), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 1) ∧
+      (subbandSubReports[2]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .second), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 2) ∧
+      (subbandSubReports[3]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .second), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 3) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5H, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.2.1.2-1882" "REQ-38212-6.3.2.1.2-1883" "REQ-38212-6.3.2.1.2-1884" "REQ-38212-6.3.2.1.2-1885"]
 theorem u5H_1 :
-    subbandSubReports[4]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .last), .none, .even⟩ ∧
-      subbandSubReports[5]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .last), .none, .even⟩ ∧
-      subbandSubReports[6]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .first), .none, .odd⟩ ∧
-      subbandSubReports[7]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .first), .none, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandSubReports[4]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .last), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 4) ∧
+      (subbandSubReports[5]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .last), .none, .even⟩ ∧
+      BySubbandNumber subbandSubReports 5) ∧
+      (subbandSubReports[6]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 6) ∧
+      (subbandSubReports[7]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 7) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5H, row 9, row 10, row 11, row 12, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1886" "REQ-38212-6.3.2.1.2-1887" "REQ-38212-6.3.2.1.2-1888" "REQ-38212-6.3.2.1.2-1889"]
 theorem u5H_2 :
-    subbandSubReports[8]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .second), .none, .odd⟩ ∧
-      subbandSubReports[9]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .second), .none, .odd⟩ ∧
-      subbandSubReports[10]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .last), .none, .odd⟩ ∧
-      subbandSubReports[11]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .last), .none, .odd⟩ ∧
+    (subbandSubReports[8]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .second), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 8) ∧
+      (subbandSubReports[9]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .second), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 9) ∧
+      (subbandSubReports[10]? = some ⟨.cqi2Subband, .t33C4, [.subbandCqi, .reported], (.subReport .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 10) ∧
+      (subbandSubReports[11]? = some ⟨.x2Subband, .pmi1to2A, [.subbandPmi, .reported], (.subReport .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandSubReports 11) ∧
       subbandSubReports.length = 12 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
 /-- Table 6.3.2.1.2-5I, row 1, row 2, row 3, row 4. -/
 @[req "REQ-38212-6.3.2.1.2-1895" "REQ-38212-6.3.2.1.2-1896" "REQ-38212-6.3.2.1.2-1897" "REQ-38212-6.3.2.1.2-1898"]
 theorem u5I_0 :
-    subbandMultiPusch[0]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.nonReported .first), .none, .even⟩ ∧
-      subbandMultiPusch[1]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.nonReported .first), .none, .even⟩ ∧
-      subbandMultiPusch[2]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.nonReported .first), .none, .odd⟩ ∧
-      subbandMultiPusch[3]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.nonReported .first), .none, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandMultiPusch[0]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.nonReported .first), .none, .even⟩ ∧
+      BySubbandNumber subbandMultiPusch 0) ∧
+      (subbandMultiPusch[1]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.nonReported .first), .none, .even⟩ ∧
+      BySubbandNumber subbandMultiPusch 1) ∧
+      (subbandMultiPusch[2]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.nonReported .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandMultiPusch 2) ∧
+      (subbandMultiPusch[3]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.nonReported .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandMultiPusch 3) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5I, row 5, row 6, row 7, row 8. -/
 @[req "REQ-38212-6.3.2.1.2-1899" "REQ-38212-6.3.2.1.2-1900" "REQ-38212-6.3.2.1.2-1901" "REQ-38212-6.3.2.1.2-1902"]
 theorem u5I_1 :
-    subbandMultiPusch[4]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.nonReported .last), .none, .even⟩ ∧
-      subbandMultiPusch[5]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.nonReported .last), .none, .even⟩ ∧
-      subbandMultiPusch[6]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.nonReported .last), .none, .odd⟩ ∧
-      subbandMultiPusch[7]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.nonReported .last), .none, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandMultiPusch[4]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.nonReported .last), .none, .even⟩ ∧
+      BySubbandNumber subbandMultiPusch 4) ∧
+      (subbandMultiPusch[5]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.nonReported .last), .none, .even⟩ ∧
+      BySubbandNumber subbandMultiPusch 5) ∧
+      (subbandMultiPusch[6]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.nonReported .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandMultiPusch 6) ∧
+      (subbandMultiPusch[7]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.nonReported .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandMultiPusch 7) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5I, row 9, row 10, row 11, row 12. -/
 @[req "REQ-38212-6.3.2.1.2-1903" "REQ-38212-6.3.2.1.2-1904" "REQ-38212-6.3.2.1.2-1905" "REQ-38212-6.3.2.1.2-1906"]
 theorem u5I_2 :
-    subbandMultiPusch[8]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.reported .first), .none, .even⟩ ∧
-      subbandMultiPusch[9]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .first), .none, .even⟩ ∧
-      subbandMultiPusch[10]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.reported .first), .none, .odd⟩ ∧
-      subbandMultiPusch[11]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .first), .none, .odd⟩ :=
-  ⟨by decide, by decide, by decide, by decide⟩
+    (subbandMultiPusch[8]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.reported .first), .none, .even⟩ ∧
+      BySubbandNumber subbandMultiPusch 8) ∧
+      (subbandMultiPusch[9]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .first), .none, .even⟩ ∧
+      BySubbandNumber subbandMultiPusch 9) ∧
+      (subbandMultiPusch[10]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.reported .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandMultiPusch 10) ∧
+      (subbandMultiPusch[11]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .first), .none, .odd⟩ ∧
+      BySubbandNumber subbandMultiPusch 11) :=
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩⟩
 
 /-- Table 6.3.2.1.2-5I, row 13, row 14, row 15, row 16, number of rows. -/
 @[req "REQ-38212-6.3.2.1.2-1907" "REQ-38212-6.3.2.1.2-1908" "REQ-38212-6.3.2.1.2-1909" "REQ-38212-6.3.2.1.2-1910"]
 theorem u5I_3 :
-    subbandMultiPusch[12]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.reported .last), .none, .even⟩ ∧
-      subbandMultiPusch[13]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .last), .none, .even⟩ ∧
-      subbandMultiPusch[14]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.reported .last), .none, .odd⟩ ∧
-      subbandMultiPusch[15]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .last), .none, .odd⟩ ∧
+    (subbandMultiPusch[12]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.reported .last), .none, .even⟩ ∧
+      BySubbandNumber subbandMultiPusch 12) ∧
+      (subbandMultiPusch[13]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .last), .none, .even⟩ ∧
+      BySubbandNumber subbandMultiPusch 13) ∧
+      (subbandMultiPusch[14]? = some ⟨.cqi2Subband, .t8C, [.subbandCqi, .reported], (.reported .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandMultiPusch 14) ∧
+      (subbandMultiPusch[15]? = some ⟨.x2Subband, .pmi1, [.subbandPmi, .reported], (.reported .last), .none, .odd⟩ ∧
+      BySubbandNumber subbandMultiPusch 15) ∧
       subbandMultiPusch.length = 16 :=
-  ⟨by decide, by decide, by decide, by decide, by decide⟩
+  ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
+
+attribute [req "REQ-38212-6.3.1.1.2-778" "REQ-38212-6.3.1.1.2-779" "REQ-38212-6.3.1.1.2-797" "REQ-38212-6.3.1.1.2-798"] zeroPaddingBits
+
+attribute [req "REQ-38212-6.3.2.1.2-1577" "REQ-38212-6.3.2.1.2-1578" "REQ-38212-6.3.2.1.2-1614" "REQ-38212-6.3.2.1.2-1615"] zeroPaddingBits
 
 end FiveGLean.TS38212.Csi.TwoPart

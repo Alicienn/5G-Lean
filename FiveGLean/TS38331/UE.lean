@@ -285,7 +285,6 @@ and alleviate barring), stop all other timers, discard the UE Inactive AS
 context and the AS keys, release all radio resources, enter `RRC_IDLE` and
 inform upper layers with the release cause. The resulting state is the default
 `UE`. -/
-@[req "REQ-38331-5.3.11-001"]
 def goIdle (ctx : TCtx T) (cause : ReleaseCause) (waitTime : Option (Fin 16)) : Reaction :=
   match waitTime with
   | some w =>

@@ -107,6 +107,7 @@ def bitmapBarred (p : Option Param) (plmn accessClass : Nat) : Bool :=
   | none => false
 
 /-- Without SIB14 nothing is barred due to EAB. -/
+@[req "REQ-36331-5.3.3.12-015"]
 def check (sib : Option Sib14) (a : Attempt) : Coverage × Bool :=
   match sib with
   | none => (.unrestricted, false)
@@ -116,7 +117,6 @@ def check (sib : Option Sib14) (a : Attempt) : Coverage × Bool :=
       | none => .unrestricted
     (cov, cov == .barred || bitmapBarred s.param a.plmn a.accessClass)
 
-@[req "REQ-36331-5.3.3.12-015"]
 theorem no_sib14 (a : Attempt) : (check none a).2 = false := rfl
 
 end FiveGLean.TS36331.Eab

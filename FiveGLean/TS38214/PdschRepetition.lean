@@ -31,9 +31,13 @@ def rvCycle (i : Nat) : Fin 4 :=
 
 /-- Table 5.1.2.1-2: the redundancy version of the `n`-th occasion, for the `rv_id` in the
 DCI. -/
-@[req "REQ-38214-5.1.2.1-039" "REQ-38214-5.1.2.1-042" "REQ-38214-5.1.2.1-045"
-  "REQ-38214-5.1.2.1-050"]
+@[req "REQ-38214-5.1.2.1-042"]
 def rvOf (rvid : Fin 4) (n : Nat) : Fin 4 := rvCycle (rvPosition rvid + n)
+
+/-- A PDSCH without a corresponding PDCCH transmission (semi-persistent) has no `rv_id` in a
+DCI: it is assumed to be 0. -/
+@[req "REQ-38214-5.1.2.1-039" "REQ-38214-5.1.2.1-045" "REQ-38214-5.1.2.1-050"]
+def rvOfTransmission (dciRvid : Option (Fin 4)) (n : Nat) : Fin 4 := rvOf (dciRvid.getD 0) n
 
 /-- The first occasion uses the signalled version. -/
 theorem rvOf_zero (r : Fin 4) : rvOf r 0 = r := by
@@ -49,7 +53,7 @@ theorem rvOf_all : ∀ r : Fin 4, [rvOf r 0, rvOf r 1, rvOf r 2, rvOf r 3].Nodup
   decide
 
 /-- Table 5.1.2.1-3: the second TCI state adds `sequenceOffsetforRV`. -/
-@[req "REQ-38214-5.1.2.1-092" "REQ-38214-5.1.2.1-093"]
+@[req "REQ-38214-5.1.2.1-092"]
 def rvSecond (rvid : Fin 4) (rvs : Nat) (n : Nat) : Fin 4 :=
   ⟨((rvOf rvid n).val + rvs) % 4, Nat.mod_lt _ (by decide)⟩
 
@@ -74,7 +78,6 @@ def tciOfOccasion (m : TciMapping) (i : Nat) : Fin 2 :=
   | .sequential => ⟨i / 2 % 2, Nat.mod_lt _ (by decide)⟩
 
 /-- With two occasions the second state is applied to the second one. -/
-@[req "REQ-38214-5.1.2.1-086"]
 def tciOfTwo (i : Fin 2) : Fin 2 := i
 
 theorem cyclic_two_eq (i : Fin 2) : tciOfOccasion .cyclic i.val = tciOfTwo i := by
@@ -83,7 +86,7 @@ theorem cyclic_two_eq (i : Fin 2) : tciOfOccasion .cyclic i.val = tciOfTwo i := 
 
 /-- The number of occasions before `i` that use the same state: the index `n` of the redundancy
 version tables, counted per state. -/
-@[req "REQ-38214-5.1.2.1-081" "REQ-38214-5.1.2.1-091" "REQ-38214-5.1.2.1-118"]
+@[req "REQ-38214-5.1.2.1-091"]
 def indexWithinState (m : TciMapping) (i : Nat) : Nat :=
   (List.range i).countP fun j => tciOfOccasion m j == tciOfOccasion m i
 
@@ -96,14 +99,13 @@ theorem indexWithinState_le (m : TciMapping) (i : Nat) : indexWithinState m i �
 
 /-- `pdsch-AggregationFactor` goes neither with `repetitionNumber` nor with a repetition scheme,
 and rows with several SLIVs do not repeat. -/
-@[req "REQ-38214-5.1.2.1-051" "REQ-38214-5.1.2.1-052" "REQ-38214-5.1.2.1-053"
-  "REQ-38214-5.1.2.1-054"]
+@[req "REQ-38214-5.1.2.1-053" "REQ-38214-5.1.2.1-054"]
 def aggregationApplies (configured : Option Nat) (repetitionNumber scheme multiSliv : Bool) :
     Option Nat :=
   if repetitionNumber || scheme || multiSliv then none else configured
 
 /-- With semi-persistent scheduling the repetitions fit in one period. -/
-@[req "REQ-38214-5.1.2.1-036" "REQ-38214-5.1.2.1-038"]
+@[req "REQ-38214-5.1.2.1-038"]
 def spsRepetitionFits (spsFactor configFactor : Option Nat) (slotDuration period : Nat) : Bool :=
   match spsFactor <|> configFactor with
   | some k => decide (k * slotDuration ≤ period)
@@ -111,8 +113,7 @@ def spsRepetitionFits (spsFactor configFactor : Option Nat) (slotDuration period
 
 /-- With repetition (aggregation) the PDSCH has one layer; each occasion of a two-TCI repetition
 has at most two. -/
-@[req "REQ-38214-5.1.2.1-037" "REQ-38214-5.1.2.1-041" "REQ-38214-5.1.2.1-080"
-  "REQ-38214-5.1.2.1-090"]
+@[req "REQ-38214-5.1.2.1-080" "REQ-38214-5.1.2.1-090"]
 def layersValid (aggregated : Bool) (layers : Nat) : Bool :=
   decide (1 ≤ layers ∧ layers ≤ if aggregated then 1 else 2)
 
@@ -125,7 +126,7 @@ def msg4Repeats (configured capability msbMcs : Bool) (mcs : Nat) : Bool :=
 
 /-- The reference symbol `S0` of `S`: the start of the PDCCH monitoring occasion for DCI 1_2 with
 `referenceOfSLIVDCI-1-2`, `K0 = 0` and mapping type B; otherwise the start of the slot. -/
-@[req "REQ-38214-5.1.2.1-007" "REQ-38214-5.1.2.1-008" "REQ-38214-5.1.2.1-009"]
+@[req "REQ-38214-5.1.2.1-007" "REQ-38214-5.1.2.1-009"]
 def referenceSymbol (referenceConfigured dci12 typeB : Bool) (k0 occasionStart : Nat) : Nat :=
   if referenceConfigured && dci12 && typeB && k0 == 0 then occasionStart else 0
 
@@ -143,7 +144,6 @@ def typeBAllowed (pdcchFirstSymbol pdschFirstSymbol : Nat) : Bool :=
 
 /-- The smallest `K0` allowed under the restriction: `⌈K0min · 2^μ' / 2^μ⌉`, where `μ'` is the
 numerology of the new active BWP on a BWP change and `μ` otherwise. -/
-@[req "REQ-38214-5.1.2.1-071"]
 def minK0 (k0min mu muNew : Nat) : Nat := (k0min * 2 ^ muNew + 2 ^ mu - 1) / 2 ^ mu
 
 /-- Without a BWP change the bound is `K0min` itself. -/
@@ -154,11 +154,14 @@ theorem minK0_same (k mu : Nat) : minK0 k mu mu = k := by
     Nat.add_mul_div_right _ _ h, Nat.div_eq_of_lt (by omega)]
   omega
 
-/-- The restriction does not apply to scheduling in the common search space of CORESET 0 with a
-default table or `pdsch-ConfigCommon`. -/
-@[req "REQ-38214-5.1.2.1-072"]
-def k0Allowed (restriction : Option Nat) (exempt : Bool) (k0 : Nat) : Bool :=
-  exempt || restriction.all fun m => decide (m ≤ k0)
+/-- A `K0` below the scaled restriction is not expected, except with C-RNTI, CS-RNTI or
+MCS-C-RNTI in the common search space of CORESET 0 with a default table or in the recovery search
+space, and except with SI-RNTI, MSGB-RNTI or RA-RNTI. -/
+@[req "REQ-38214-5.1.2.1-072" "REQ-38214-5.1.2.1-071"]
+def k0Allowed (k0min : Option Nat) (mu muNew : Nat)
+    (css0DefaultTable recoverySearchSpace siMsgbRaRnti : Bool) (k0 : Nat) : Bool :=
+  css0DefaultTable || recoverySearchSpace || siMsgbRaRnti ||
+    k0min.all fun m => decide (minK0 m mu muNew ≤ k0)
 
 /-! ### Tests -/
 
@@ -167,5 +170,8 @@ example : rvSecond 0 2 1 = 0 := by decide
 example : tciOfOccasion .sequential 5 = 0 := by decide
 example : indexWithinState .sequential 5 = 3 := by decide
 example : minK0 3 1 0 = 2 := by decide
+example : k0Allowed (some 3) 1 0 false false false 1 = false := by decide
+example : k0Allowed (some 3) 1 0 false false false 2 = true := by decide
+example : rvOfTransmission none 1 = 2 := by decide
 
 end FiveGLean.TS38214.PdschRepetition

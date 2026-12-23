@@ -51,7 +51,8 @@ def vrbIsPerm (L nStart nSize : Nat) : Bool :=
 #guard prgLastSize 3 10 4 == 1
 #guard prgLastSize 0 8 4 == 4
 #guard prgIndex 3 4 3 == 0 && prgIndex 3 4 4 == 1
-#guard prgN4Allowed false none && !prgN4Allowed true none && !prgN4Allowed false (some 2)
+#guard prgN4Allowed 4 none && !prgN4Allowed 2 none && !prgN4Allowed 4 (some 2)
+#guard prgEdgeSizes 3 10 4 == (1, 1)
 #guard prgTciIndex false 10 0 == 0 && prgTciIndex false 10 1 == 1
 #guard prgTciIndex true 10 4 == 0 && prgTciIndex true 10 5 == 1
 
@@ -98,7 +99,8 @@ def crs : RmLteCrsCfg := { l1 := [1], l2 := [2], l3 := [3], l4 := [4], twoPools 
 #guard (List.range 4).map zpTriggerBits == [0, 1, 2, 2]
 #guard zpUnavailable .periodic false .dci10 && !zpUnavailable .aperiodic true .dci10
 #guard zpUnavailable .aperiodic true (.dci11 false false) && !zpUnavailable .semiPersistent false .dci10
-#guard zpSpApplyFromSlot 10 2 == 17 && zpSpApplyFromSlot 10 2 3 == 20
+#guard zpSpApplyFromSlot 10 2 == 17 && zpSpApplyFromSlot 10 2 0 0 3 == 20
+#guard zpSpApplyFromSlot 10 2 1 0 3 == 23
 
 /-! ### CSI-RS and CSI-IM configuration -/
 

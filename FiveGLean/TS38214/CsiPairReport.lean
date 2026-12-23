@@ -13,7 +13,7 @@ reported CRI stands for, and what is reported for them.
 namespace FiveGLean.TS38214.CsiPairReport
 
 /-- The largest number of ports of each resource, by the larger group size. -/
-@[req "REQ-38214-5.2.1.4.2-119" "REQ-38214-5.2.1.4.2-120" "REQ-38214-5.2.1.4.2-121"]
+@[req "REQ-38214-5.2.1.4.2-120" "REQ-38214-5.2.1.4.2-121"]
 def maxPorts (k1 k2 : Nat) : Option Nat :=
   let k := max k1 k2
   if k = 1 then some 32 else if k = 2 then some 16 else if 2 < k ∧ k < 8 then some 8 else none
@@ -36,6 +36,11 @@ structure Layout where
 /-- The number of CRI values: `M + N` with `M = M1 + M2`. -/
 @[req "REQ-38214-5.2.1.4.2-122" "REQ-38214-5.2.1.4.2-123"]
 def Layout.criValues (l : Layout) : Nat := l.m1 + l.m2 + l.n
+
+/-- With CSI-IM, `M + N` resources are configured in the CSI-IM resource set. -/
+@[req "REQ-38214-5.2.1.4.2-128"]
+def csiImSetSizeValid (l : Layout) (csiImResources : Nat) : Bool :=
+  csiImResources == l.criValues
 
 /-- What one reported CRI of mode 1 stands for: a pair, or a single resource of a group. -/
 inductive Cri where
@@ -91,17 +96,30 @@ structure Fields where
   cqi : Nat
   deriving DecidableEq, Repr
 
-@[req "REQ-38214-5.2.1.4.2-134" "REQ-38214-5.2.1.4.2-137" "REQ-38214-5.2.1.4.2-139"
-  "REQ-38214-5.2.1.4.2-141"]
+@[req "REQ-38214-5.2.1.4.2-137" "REQ-38214-5.2.1.4.2-139" "REQ-38214-5.2.1.4.2-141"]
 def fields (liConfigured : Bool) (codewords : Nat) : Cri → Fields
   | .pair _ => ⟨2, 2, if liConfigured then 2 else 0, 1⟩
   | _ => ⟨1, 1, if liConfigured then 1 else 0, codewords⟩
 
 /-- A UE is not configured with other NZP CSI-RS for interference measurement than the channel
-measurement resources of the pairs, and uses `typeI-SinglePanel`. -/
-@[req "REQ-38214-5.2.1.4.2-132" "REQ-38214-5.2.1.4.2-133"]
-def pairConfigValid (typeISinglePanel : Bool) (channel interference : List Nat) : Bool :=
-  typeISinglePanel && interference.all channel.contains
+measurement resources configured in the `N` resource pairs, and uses `typeI-SinglePanel`. -/
+@[req "REQ-38214-5.2.1.4.2-133"]
+def pairConfigValid (typeISinglePanel : Bool) (pairResources interference : List Nat) : Bool :=
+  typeISinglePanel && interference.all pairResources.contains
+
+/-- The mode 2 report of CRI `k`: for `k < M` one resource with one RI, PMI, LI and one or two
+CQIs; otherwise resource pair `k - M` (second component) with two RIs, PMIs, LIs and one CQI. -/
+@[req "REQ-38214-5.2.1.4.2-145"]
+def mode2Report (liConfigured : Bool) (codewords m n k : Nat) : Option (Fields × Option Nat) :=
+  if k < m then some (fields liConfigured codewords (.single k), none)
+  else if k < m + n then some (fields liConfigured codewords (.pair (k - m)), some (k - m))
+  else none
+
+/-- The NZP CSI-RS resources for interference measurement are among the channel measurement
+resources configured in the `N` resource pairs. -/
+@[req "REQ-38214-5.2.1.4.2-132"]
+def pairInterferenceValid (pairResources interference : List Nat) : Bool :=
+  interference.all pairResources.contains
 
 /-! ### Tests -/
 

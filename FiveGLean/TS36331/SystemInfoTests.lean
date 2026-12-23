@@ -17,7 +17,8 @@ def store : List StoredSi :=
 
 /-- With a valid MIB, SIB1 and SIB2 the UE may connect; three hours later it
 may not. -/
-example : mayInitiate 1000 3 store = true ∧ mayInitiate siValidityMs 3 store = false := by decide
+example : mayInitiate 1000 3 store = true ∧ mayInitiate (siValidityMs {}) 3 store = false := by
+  decide
 
 /-- A new value tag invalidates SIB2 but not SIB25. -/
 example : (purge 1000 4 store).map (·.block) = [.sib 25] := by decide
@@ -29,7 +30,9 @@ example : acquisitionStart 64 100 false = 128 := by decide
 /-- The LTE anchor of an NSA network advertises 5G to the selected PLMN. -/
 example : upperLayerIndication { upperLayerIndication := [20801] } 20801 = some true := by decide
 
-example : onSib1 { accessEpc := [⟨20801, 7, 42⟩], bands := [3, 7] } .epc 20801 [7] =
+example : onSib1
+    { accessEpc := [⟨20801, 7, 42⟩], freqBandIndicator := 3, multiBandInfoList := [7] }
+    .epc 20801 (· == 7) (fun _ => false) true =
     .camp ⟨20801, 7, 42⟩ := by decide
 
 example : (ulPreparationTransfer .hrpd [] 5).meid = none := by decide

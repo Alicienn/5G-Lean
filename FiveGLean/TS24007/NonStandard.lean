@@ -66,7 +66,7 @@ inductive ShortHeaderOutcome where
 receiver diagnoses bit 8 = `1` as an unknown PD and ignores the message. The
 PD field length and the message type field are fixed by the protocol (TS
 44.018). -/
-@[req "REQ-24007-11.3.2.1-001" "REQ-24007-11.3.2.1-002" "REQ-24007-11.3.2.1-003"]
+@[req "REQ-24007-11.3.2.1-003"]
 def analyseShortHeader (msg : Bytes) : Option ShortHeaderOutcome :=
   match msg with
   | [] => none

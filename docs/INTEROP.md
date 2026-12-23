@@ -1,0 +1,60 @@
+# Interoperability replay: results
+
+`lake exe interop` replays the captures of `tools/interop/traces/` (Open5GS 2.7.5 core, UERANSIM
+3.2.6 gNB and UE, produced by the lab of `tools/interop/`) through the codecs, the security functions,
+the NG-RAN node UE context machine and the NAS authentication and security machines of this
+repository. See [E2E_PLAN.md](E2E_PLAN.md).
+
+## What agrees
+
+* Every NGAP, NAS, PFCP and GTP-U message of the captures decodes and encodes back to the same octets.
+* Every NAS MAC verifies; the 5G AKA values computed here equal those of Open5GS (XRES*, HXRES*,
+  KAUSF, KSEAF) and of the UE (RES*); KgNB and the security capabilities match.
+* Tunnel endpoints, QoS flow identifiers, UE addresses and SMF containers agree across NGAP, PFCP,
+  GTP-U, NAS and SBI.
+* The NG-RAN node machine of TS 38.413 8.3, fed with the AMF's messages, answers as UERANSIM does.
+* A model UE and a model AMF (the 5G AKA and security mode control machines and the acceptance rules
+  of TS 24.501 4.4.4, `InteropHarness/Endpoints.lean`) receive the captured NAS octets. The model UE
+  sends the same RES* and the same SECURITY MODE COMPLETE as UERANSIM, octet for octet; the model
+  AMF's SECURITY MODE COMMAND has the header type, MAC and sequence number of Open5GS's. The content
+  of the command and of the NAS message container are choices of the captured nodes and are taken
+  from the capture.
+* On the captured REGISTRATION ACCEPT the model UE needs a REGISTRATION COMPLETE, as UERANSIM
+  sends one; on the PDU SESSION ESTABLISHMENT ACCEPT the model UE machine accepts Open5GS's QoS
+  rules and flow descriptions without error handling (`InteropHarness/Sessions.lean`).
+* One model UE is carried from the REGISTRATION ACCEPT to the end of the capture
+  (`InteropHarness/Lifecycle.lean`): it sends a CONFIGURATION UPDATE COMPLETE when UERANSIM does,
+  answers the PDU SESSION RELEASE COMMAND of the UE-requested release with the captured PSI and PTI,
+  and builds the DEREGISTRATION REQUEST that UERANSIM meant to send (finding F4), with the 5G-GUTI
+  of the last configuration update.
+
+## Deviations of the captured implementations
+
+Each one is pinned in `tools/interop/traces/expected.txt`.
+
+| ID | Implementation | Capture, packet | Behaviour | Clause | Consequence in the capture |
+|---|---|---|---|---|---|
+| F1 | UERANSIM UE | session, 513 | The NAS message container of SERVICE REQUEST is not ciphered | TS 24.501 4.4.6 | Open5GS deciphers it, reads message type 0xDC and rejects with cause #95; this replay obtains the same octets |
+| F2 | UERANSIM gNB | session, 513 | The 5G-S-TMSI in INITIAL UE MESSAGE has TMSI `00000655` instead of `c0000655` | TS 38.413 9.3.3.20, TS 23.003 2.11 | None here; an AMF that selects the UE context by 5G-S-TMSI would not find it (pycrate decodes the same value) |
+| F3 | Open5GS AMF | session, 678 | KgNB is derived from NAS COUNT 0 although a SERVICE REQUEST started the connection | TS 33.501 6.8.1.2.2 | The UE and the node would hold different keys. Only reached after F1 |
+| F4 | UERANSIM UE | session, 736 | DEREGISTRATION REQUEST is sent in clear under an "integrity protected and ciphered" header | TS 24.501 4.4.5 | Open5GS deciphers it, reads protocol discriminator 0xE3 and drops it: the deregistration never happens |
+| F5 | UERANSIM UE | wrong_key, 98 | With a wrong key the UE reports a synchronisation failure (#21) instead of a MAC failure (#20) | TS 33.102 6.3.3, TS 33.501 6.1.3.3 | The network attempts a resynchronisation that cannot verify, then rejects |
+| F6 | Open5GS AMF | wrong_dnn, 247 | An unsupported DNN is answered with 5GMM STATUS #91 instead of returning the 5GSM message in DL NAS TRANSPORT | TS 24.501 5.4.5.2.5, 5.4.5.3.2 | The UE cannot tie the failure to its request |
+| F7 | Open5GS AMF, UERANSIM UE | wrong_slice, 125 and 268 | REGISTRATION REJECT (#62) is sent without protection after security mode control, and the UE processes it (it then registers again without its security context) | TS 24.501 4.4.4.1, 4.4.4.2 | A UE must discard it; a forged reject of this kind would be accepted |
+
+## Gaps found in this repository
+
+| Gap | Fix |
+|---|---|
+| `releaseRequest` and `mtRequest` put a transfer in list items that hold only a PDU session ID; the messages could not be encoded | `pduIdList` |
+| `HoRequestContent.sessions` had no S-NSSAI, which is mandatory in HANDOVER REQUEST | S-NSSAI added |
+| UE CONTEXT RESUME RESPONSE listed failed sessions with octets instead of a cause | `ResumeDecision.failed` carries causes |
+| Nothing turned NGAP octets into the messages of the machines; NAS security had no real algorithms | `InteropHarness/`, `FiveGLean/Interop/` |
+
+## Limits
+
+The network side of the procedures and the service request machines are not driven by the
+captures. One core and one radio simulator, one UE, IPv4, the null SUCI scheme, NEA2 and NIA2. There is no
+handover, no roaming and no IMS in these captures. Field values are compared across interfaces, not
+against a second ASN.1 decoder (`tools/asn1_diff.py` compares the codec with pycrate on generated
+values).

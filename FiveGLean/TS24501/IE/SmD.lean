@@ -173,7 +173,6 @@ and delete packet filters" (figure 9.11.4.13.3), packet filters otherwise (figur
 "The QoS rules may contain a set of packet filters consisting of zero or more packet filters for
 UL direction, zero or more packet filters for DL direction, zero or more packet filters for both
 UL and DL directions or any combinations of these." -/
-@[req "REQ-24501-9.11.4.13-001"]
 inductive PfList where
   | ids (l : List (Fin 16))
   | filters (l : List PacketFilter)
@@ -188,8 +187,6 @@ def length : PfList → Nat
 /-- "For the 'modify existing QoS rule and delete packet filters' operation, the packet filter
 list shall contain a variable number of packet filter identifiers. This number shall be derived
 from the coding of the number of packet filters field in octet 7." (The count is the length.) -/
-@[req "REQ-24501-9.11.4.13-012" "REQ-24501-9.11.4.13-013" "REQ-24501-9.11.4.13-014"
-  "REQ-24501-9.11.4.13-015" "REQ-24501-9.11.4.13-016" "REQ-24501-9.11.4.13-017"]
 def enc : PfList → Bytes
   | ids l => l.map (fun i => octet i.val)
   | filters l => encodeItems PacketFilter.enc l
@@ -304,7 +301,8 @@ def dec : Bytes → Option (QosRule × Bytes)
 "delete packet filters". The precedence and QFI are absent for "delete" and present for "create". -/
 @[req "REQ-24501-9.11.4.13-003" "REQ-24501-9.11.4.13-004" "REQ-24501-9.11.4.13-006"
   "REQ-24501-9.11.4.13-007" "REQ-24501-9.11.4.13-008" "REQ-24501-9.11.4.13-009"
-  "REQ-24501-9.11.4.13-010" "REQ-24501-9.11.4.13-011"]
+  "REQ-24501-9.11.4.13-010" "REQ-24501-9.11.4.13-011" "REQ-24501-9.11.4.13-012"
+  "REQ-24501-9.11.4.13-014" "REQ-24501-9.11.4.13-016"]
 def opConsistent (r : QosRule) : Prop :=
   (match r.op, r.pfs with
    | .delete, .filters l | .modifyKeep, .filters l => l = []

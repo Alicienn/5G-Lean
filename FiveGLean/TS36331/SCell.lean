@@ -9,7 +9,8 @@ modification
 
 The secondary cells of LTE carrier aggregation. A cell is identified by its
 `sCellIndex`; its radio configuration is abstract. SCell groups and the PSCell
-are not modelled.
+are in
+`SCellGroup.lean`.
 -/
 
 namespace FiveGLean.TS36331.SCell
@@ -28,6 +29,7 @@ structure SCell where
   deriving Repr, DecidableEq
 
 /-- `sCellToReleaseList` (clause 5.3.10.3a). -/
+@[req "REQ-36331-5.3.10.3-090"]
 def release (cells : List SCell) (indices : List Nat) : List SCell :=
   cells.filter fun c => !indices.contains c.index
 

@@ -60,28 +60,49 @@ def plmnSupiRealm (p : PlmnId) : List Char := homeNetworkDomain p
 
 /-! ## GCI (clause 28.15) -/
 
+/-- The RFC 7542 `dot-string` condition: no leading, trailing or consecutive dots. -/
+def isDotString (s : List Char) : Bool :=
+  s.head? != some '.' && s.getLast? != some '.' &&
+    (s.zip s.tail).all (fun p => !(p.1 == '.' && p.2 == '.'))
+
 /-- The Global Cable Identifier: a variable length opaque identifier that
-complies with the syntax of the username part of a NAI (RFC 7542 clause 2.2).
-It is not empty. -/
+complies with the syntax of the username part of a NAI (RFC 7542 clause 2.2,
+a non-empty `dot-string`). -/
 @[req "REQ-23003-28.15.4-001"]
-def Gci := { u : Username // u.val ≠ [] }
+def Gci := { u : Username // u.val ≠ [] ∧ isDotString u.val = true }
 
 instance : DecidableEq Gci := inferInstanceAs (DecidableEq (Subtype _))
 
 /-- A GCI from a string literal, checked by `decide`. -/
 def Gci.ofString (s : String)
-    (h : s.toList.all isAtext = true ∧ s.toList ≠ [] := by decide) : Gci :=
+    (h : s.toList.all isAtext = true ∧ s.toList ≠ [] ∧ isDotString s.toList = true := by
+      decide) : Gci :=
   ⟨⟨s.toList, h.1⟩, h.2⟩
 
 /-- The SUPI containing a GCI in NAI format: `<GCI>@<realm>`, where the realm
 identifies the operator owning the subscription. -/
-@[req "REQ-23003-28.15.2-001" "REQ-23003-28.15.2-002" "REQ-23003-28.15.2-003"
-  "REQ-23003-28.15.2-004"]
+@[req "REQ-23003-28.15.2-001" "REQ-23003-28.15.2-002" "REQ-23003-28.15.2-003"]
 def Gci.supi (g : Gci) (realm : List Char) : SupiNai := ⟨g.val, realm⟩
 
 /-- If the operator owns a PLMN-Id, the realm of the GCI SUPI should be
 `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
 def Gci.supiOfPlmn (g : Gci) (p : PlmnId) : SupiNai := g.supi (plmnSupiRealm p)
+
+/-- The operator owning a subscription: one with a PLMN ID, or one identified by
+its own domain name. -/
+inductive SubscriptionOwner where
+  | plmn (p : PlmnId)
+  | domain (realm : List Char)
+
+/-- The realm identifying the owner of the subscription. -/
+def SubscriptionOwner.realm : SubscriptionOwner → List Char
+  | .plmn p => plmnSupiRealm p
+  | .domain r => r
+
+/-- The GCI SUPI of a subscription: its realm identifies the owning operator, in
+the form `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` when the owner has a PLMN ID. -/
+@[req "REQ-23003-28.15.2-004"]
+def Gci.supiFor (g : Gci) (owner : SubscriptionOwner) : SupiNai := g.supi owner.realm
 
 /-- The SUCI containing a GCI (SUPI type 3): `type3.rid0.schid0.userid<GCI>@<realm>`. -/
 @[req "REQ-23003-28.15.5-001" "REQ-23003-28.15.5-002" "REQ-23003-28.15.5-003"
@@ -181,13 +202,17 @@ theorem toUsername_injective : Function.Injective toUsername := by
 end Gli
 
 /-- The SUPI containing a GLI in NAI format: `<GLI>@<realm>`. -/
-@[req "REQ-23003-28.16.2-001" "REQ-23003-28.16.2-002" "REQ-23003-28.16.2-003"
-  "REQ-23003-28.16.2-004"]
+@[req "REQ-23003-28.16.2-001" "REQ-23003-28.16.2-002" "REQ-23003-28.16.2-003"]
 def Gli.supi (g : Gli) (realm : List Char) : SupiNai := ⟨g.toUsername, realm⟩
 
 /-- If the operator owns a PLMN-Id, the realm of the GLI SUPI should be
 `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
 def Gli.supiOfPlmn (g : Gli) (p : PlmnId) : SupiNai := g.supi (plmnSupiRealm p)
+
+/-- The GLI SUPI of a subscription: its realm identifies the owning operator, in
+the form `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` when the owner has a PLMN ID. -/
+@[req "REQ-23003-28.16.2-004"]
+def Gli.supiFor (g : Gli) (owner : SubscriptionOwner) : SupiNai := g.supi owner.realm
 
 /-- The SUCI containing a GLI (SUPI type 2): `type2.rid0.schid0.userid<GLI>@<realm>`. -/
 @[req "REQ-23003-28.16.5-001" "REQ-23003-28.16.5-002" "REQ-23003-28.16.5-003"

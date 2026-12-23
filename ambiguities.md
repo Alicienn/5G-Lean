@@ -544,7 +544,7 @@ None yet.
 - **Version**: 19.9.0
 - **Kind**: ambiguity
 - **Issue**: PLMN forms and the examples use the label `5gc-nswo`, the SNPN decorated forms of 28.7.9.2 use `5g-nswo`, while 28.7.12 and the SNPN examples use `5gc-nswo.nid...`.
-- **Interpretation chosen**: The label is a parameter of the generic NAI types. Non-decorated 28.7.12 NAIs and the PLMN decorated NAI use `5gc-nswo.`; the SNPN decorated forms of 28.7.9.2 (including the AAA forms) use `5g-nswo.` as printed in the normative text.
+- **Interpretation chosen**: The label is a parameter of the generic NAI types. Non-decorated 28.7.12 NAIs and the PLMN decorated NAI use `5gc-nswo.`; the SNPN decorated forms of 28.7.9.2 (including the AAA forms) use `5g-nswo.` as printed in the normative text. The sentence of 28.7.9.2 introducing the SNPN examples (REQ-23003-28.7.9.2-005) is not linked, because its only forms are the examples with `5gc-nswo`, which contradict the forms above.
 - **Alternatives**: see issue
 - **CR reference**: none
 - **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
@@ -1835,6 +1835,19 @@ None yet.
   frequency offset, but each of the three lists excludes "the" reference set.
 - **Interpretation chosen**: delay offsets and CP indicators omit the delay reference, frequency
   offsets omit the frequency reference.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3901: numbering of the phase offsets of a `cjtc-P` report
+
+- **TS / clause**: TS 38.212, clause 6.3.2.1.2, Table 6.3.2.1.2-3H
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the rows name CSI-RS resources `#0` to `#(N_TRP-1)`, where `N_TRP` is the number of
+  configured resources, while the NOTE orders the resources "except that indicated by reference
+  CSI-RS resource index". There are `N_TRP - 1` such resources, one fewer than the labels.
+- **Interpretation chosen**: the reference resource has no phase offset; the other resources come
+  in increasing ID and the row `#(N_TRP-1)` is the last of them.
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
 
@@ -6172,7 +6185,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission (tooling) and ambiguity
 - **Issue**: (a) The `ca-SlotOffset` terms of the CSI timing equations and the mapping from the numerology to the aperiodic triggering offset sets (clause 5.2.1.5.1) are not in the converted text. (b) The `k` value of L1-RSRP type reports and the exact `Pri_iCSI` bounds depend on lost equations. (c) Clause 6.2.3.2 says PT-RS with transform precoding is absent for the TC-RNTI; the surrounding sentence is cut. (d) The number of REs per CDM group (6 for type 1, 4 for type 2 per PRB and symbol) is defined in TS 38.211, not in TS 38.214. (e) For DCI format 1_0 the number of DM-RS CDM groups without data is not stated; it follows from the fallback DM-RS assumption (single port 1000).
-- **Interpretation chosen**: (a) `ca-SlotOffset` is taken as zero; the offset sets are a parameter (`OffsetSet`). (b) `k = 0` for beam quantities, `1` otherwise; `N_cells` and `M_s` are parameters (`PriParams`). (c) TC-RNTI implies PT-RS absent (`ptrsTp`, `ptrsUl`). (d) 6 and 4 as in TS 38.211 (`DmrsType.resPerGroup`). (e) 2 groups, or 1 for a 2-symbol type B allocation (`dlFallbackCdmGroupsWithoutData`).
+- **Interpretation chosen**: (a) `ca-SlotOffset` is taken as zero, except in `aperiodicCsiRsSlot`, whose equation was read from the rendered specification; the offset sets are a parameter (`OffsetSet`). (b) `k = 0` for beam quantities, `1` otherwise; `N_cells` and `M_s` are parameters (`PriParams`). (c) TC-RNTI implies PT-RS absent (`ptrsTp`, `ptrsUl`). (d) 6 and 4 as in TS 38.211 (`DmrsType.resPerGroup`). (e) 2 groups, or 1 for a 2-symbol type B allocation (`dlFallbackCdmGroupsWithoutData`).
 - **Alternatives**: (a) include the `ca-SlotOffset` terms; (c) apply the TC-RNTI rule only to the density table; (e) always 2 groups.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.OffsetSet`, `FiveGLean.TS38214.CsiReport.pri`, `FiveGLean.TS38214.ptrsTp`, `FiveGLean.TS38214.ptrsUl`, `FiveGLean.TS38214.DmrsType.resPerGroup`, `FiveGLean.TS38214.dlFallbackCdmGroupsWithoutData`
@@ -6401,7 +6414,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
-Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirms that the `ca-SlotOffset` case is not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`; it is left as a follow-up.
+Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirmed that the `ca-SlotOffset` case was not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`. It is now modelled in `aperiodicCsiRsSlot`; `alignDlSlot` is left as a follow-up.
 
 ### AMB-3820: TS 38.213 clause 12: lost conditions in the BWP indicator rules
 
@@ -8137,7 +8150,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: underspecification
 - **Issue**: The RSRP, RSRQ and SINR thresholds are each said to be present whenever A2 event reporting is configured for immediate MDT. Read literally, a configuration must carry all of them, although an A2 event is triggered on one measured quantity.
-- **Interpretation chosen**: At least one threshold of the configured RAT is present.
+- **Interpretation chosen**: At least one threshold of the configured RAT is present. Since this is not what the sentences say, the five requirements are not linked.
 - **Alternatives**: require all of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`

@@ -101,12 +101,12 @@ structure Type1 where
 @[req "REQ-38331-6.3.2-077" "REQ-38331-6.3.2-080"]
 def Type1.Valid (g : Type1) : Bool := g.allocation != .dynamicSwitch && g.uci == .semiStatic
 
-/-- With two SRS resource sets, the set of the `k`-th repetition of a
-configured grant: cyclical mapping alternates, sequential mapping takes them in
-pairs. -/
+/-- With two SRS resource sets, the set of repetition `k` out of `repetitions`
+of a configured grant: two repetitions use one set each, more are mapped
+cyclically or in pairs. -/
 @[req "REQ-38331-6.3.2-069"]
-def srsSetOfRepetition (twoSets cyclicMapping : Bool) (k : Nat) : Nat :=
-  if twoSets then FieldPhy.spatialIndex cyclicMapping k else 0
+def srsSetOfRepetition (twoSets cyclicMapping : Bool) (repetitions k : Nat) : Nat :=
+  if twoSets then FieldPhy.puschSrsSetIndex cyclicMapping repetitions k else 0
 
 /-- The MCS table of a configured grant, with or without transform
 precoding. -/
@@ -183,14 +183,21 @@ def mcsTableFor (dciFormat12 : Bool) (table table12 : Nat) : Nat :=
 /-- A rate match pattern configured with the same identity in an MBS CFR and its
 BWP has the same configuration. Patterns are pairs of identity and
 configuration. -/
-@[req "REQ-38331-6.3.2-275"]
 def samePatterns (cfr bwp : List (Nat × Nat)) : Bool :=
   cfr.all fun p => bwp.all fun q => p.1 != q.1 || p.2 == q.2
 
 /-- The number of configured rate match patterns: a shared one counts once. -/
-@[req "REQ-38331-6.3.2-275"]
 def patternCount (cfr bwp : List (Nat × Nat)) : Nat :=
   ((cfr ++ bwp).map (·.1)).eraseDups.length
+
+/-- The total number of rate match patterns of an MBS CFR and its BWP, `none` if
+a shared identity has two different configurations, which is not allowed. -/
+@[req "REQ-38331-6.3.2-275"]
+def totalPatternCount (cfr bwp : List (Nat × Nat)) : Option Nat :=
+  if samePatterns cfr bwp then some (patternCount cfr bwp) else none
+
+#guard totalPatternCount [(1, 7), (2, 8)] [(1, 7)] = some 2
+#guard totalPatternCount [(1, 7)] [(1, 9)] = none
 
 /-- A ZP CSI-RS resource is referred to from only one type of resource set. -/
 @[req "REQ-38331-6.3.2-276"]

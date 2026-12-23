@@ -8,6 +8,8 @@ Each line says why the sentence is not encoded.
 | 6.1.1.1-003 to -005 | Physical placement of the USIM on a UICC; no protocol behaviour. |
 | 6.1.1.3-002, -003 | Properties across access technologies and core generations; the model has a single anchor key derivation, separate from K_ASME by its FC value (Annex A), with no statement about collisions. |
 | 6.1.3.1-017, -021 | EAP-AKA' packet exchange (RFC 4187, RFC 5448); packets are opaque, the relay is modelled by 6.1.3.1-005, -018, -022. |
+| 6.2.2.1-001 | Processing of K in the secure environment of the ARPF is a property of the hardware, not of the protocol. |
+| 6.3.2.2-001 | Establishment of the NAS connections is TS 24.501; their per-connection security parameters are linked at 6.4.2.2. |
 | 6.1.3.2.2-001, -004 | Introduction of the clause and ordering of figure steps; the checks are linked at -002, -003, -005, -006. |
 | 6.1.3.3.1-003 | Defers to RFC 4187 and RFC 5448. |
 | 6.1.4.1-001, -005, -006, -010 | Purpose and overview sentences, and the empty response of the confirmation service operation. |
@@ -19,6 +21,9 @@ The list is produced by comparing the links with the extracted requirements.
 
 | Requirement(s) | Reason |
 |---|---|
+| 6.4.3.3-003 | The actions of the AMF on a failed or missing NAS-MAC are those of TS 24.501 clause 4.4.4.3, modelled in `FiveGLean.TS24501.Security`. |
+| 6.4.4.2-003 | The cases in which confidentiality cannot be applied are those of TS 24.501 clause 4.4, modelled in `FiveGLean.TS24501.Security`; this sentence adds no list of its own. |
+| 6.5.1-001 | Layering statement: PDCP provides RRC integrity (TS 38.323 model) and RLC and MAC define no integrity function. |
 | 6.5.1-006 | Optional UE recovery, specified in TS 38.331. |
 | 6.6.1-025 | Correction of EPS capabilities after interworking handover, clause 8. |
 | 6.6.4.3-003 | UP integrity key derivation of TS 33.401 Annex A.7 (EPS). |
@@ -38,6 +43,8 @@ The list is produced by comparing the links with the extracted requirements.
 |---|---|
 | 6.9.3-001 | Trigger of the procedure by the Registration Request (TS 23.502). |
 | 6.9.4.4-014 | Introduction of the NH rules. |
+| 6.9.2.3.4-016 | Pointer to clause 6.9.4.4. |
+| 6.9.4.4-017 | Pointer to clauses 6.9.2.3.2 and 6.9.2.3.3. |
 | 6.9.5.1-001, -002, 6.9.5.2-001 | Introductions of the synchronization rules. |
 
 ## TS 33.501 clauses 6.10 to 6.12: requirements without a Lean link

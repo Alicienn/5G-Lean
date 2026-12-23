@@ -99,28 +99,49 @@ def mapping_table(t, name, rows):
     items = []
 
     def add(statement, proof, row):
-        ids = [i for c in row for i in t.cell_ids(c)]
+        # The label `CSI report #n` of the first column is a heading, not a requirement.
+        ids = [i for c in row if norm(c[1]) != "CSIreport#n" for i in t.cell_ids(c)]
         items.append((statement, proof, ids))
+
+    def in_row(model, pos, f, row, proof="rfl"):
+        add(f"InRow {model} {pos} {f}", f"inRow ({proof})" if proof != "rfl" else "inRow rfl",
+            row)
 
     binders = ""
     if name in ("7", "7A"):
         model = "widebandReport" if name == "7" else "pairReport"
-        for k, (row, text) in enumerate(data):
-            add(f"{model}[{k}]? = some {report_field(text)}", "rfl", row)
-        assert len(data) == (8 if name == "7" else 9), len(data)
+        k = 0
+        for row, text in data:
+            if text.startswith("TwoLayerIndicators"):
+                assert "firstLayerIndicator" in text and "secondresource" in text, text
+                ids = [i for c in row if norm(c[1]) != "CSIreport#n" for i in t.cell_ids(c)]
+                items.append((f"(InRow {model} {k} {field('li', '1')} ∧\n      "
+                              f"InRow {model} {k + 1} {field('li', '2')})",
+                              "⟨inRow rfl, inRow rfl⟩", ids))
+                k += 2
+                continue
+            in_row(model, k, report_field(text), row)
+            k += 1
+        assert k == (8 if name == "7" else 10), k
     elif name == "7B":
         binders = "(M : Nat)"
+        model = "(multiCriReport (M + 1))"
         assert len(data) == 16, len(data)
         for k, (row, text) in enumerate(data):
-            m = "1" if k < 8 else "M"
-            add(f"(criBlock {m})[{k % 8}]? = some {report_field(text)}", "rfl", row)
+            block, i = ("0", k) if k < 8 else ("M", k - 8)
+            f = report_field(text)
+            if block == "M":
+                f = f.replace(", M, 0,", ", (M + 1), 0,")
+            pos = str(i) if block == "0" else f"(M * 8 + {i})"
+            proof = (f"(multiCri_get (M + 1) {block} {i} (by omega) (by omega)).trans rfl")
+            in_row(model, pos, f, row, proof)
     elif name in ("8", "8A"):
         value = "rsrp" if name == "8" else "sinr"
         assert len(data) == 12, len(data)
         for k, (row, text) in enumerate(data):
             # Table -8A names Table -6 for the capability indices.
             diff, q, n = numbered(text, "6" if name == "8" else "6A?")
-            add(f"(beamReport .{value} 4 true)[{k}]? = some {field(q, n, diff=diff)}", "rfl", row)
+            in_row(f"(beamReport .{value} 4 true)", k, field(q, n, diff=diff), row)
     elif name == "8B":
         assert len(data) == 17, len(data)
         for k, (row, text) in enumerate(data):
@@ -131,52 +152,71 @@ def mapping_table(t, name, rows):
                                  r"resourcegroupasinTable6\.3\.1\.1\.2-6(?:,ifreported)?", text)
                 assert m, text
                 f = field("rsrp" if m[2] else "criOrSsbri", m[3], m[4], bool(m[1]))
-            add(f"(groupReport 4)[{k}]? = some {f}", "rfl", row)
+            in_row("(groupReport 4)", k, f, row)
     elif name == "8D":
         assert len(data) == 8, len(data)
         for k, (row, text) in enumerate(data):
             diff, q, n = numbered(text, "6B")
-            add(f"(pairedReport .mri .cliRssi 4)[{k}]? = some {field(q, n, diff=diff)}", "rfl", row)
+            in_row("(pairedReport .mri .cliRssi 4)", k, field(q, n, diff=diff), row)
     elif name in ("8C", "8E", "8G"):
         indicator, value, table, last = {
             "8C": ("criOrSsbri", "rsrp", "6", "L×M"), "8E": ("predictedCri", "predictedRsrp", "6C", "K"),
             "8G": ("criOrSsbri", "rsrp", "6", "M")}[name]
         binders = "(n : Nat)"
-        model = f"(pairedReport .{indicator} .{value} (n + 2))"
         assert len(data) == 6, len(data)
         for row, text in data:
             diff, q, x = numbered(text, table)
             assert x in ("1", "2", last), (text, last)
-            k, number = {"1": ("0", "1"), "2": ("1", "2"), last: ("(n + 1)", "(n + 2)")}[x]
+            # The smallest size that has the field: a differential value needs a second one.
+            size, k, number = {"1": ("(n + 1)", "0", "1"), "2": ("(n + 2)", "1", "2"),
+                               last: ("(n + 1)", "n", "(n + 1)")}[x]
+            if x == last and diff:
+                size, k, number = "(n + 2)", "(n + 1)", "(n + 2)"
+            model = f"(pairedReport .{indicator} .{value} {size})"
             inner = f"(get_map_range _ (k := {k}) (by omega))"
             if q == indicator:
                 pos, proof = k, f"get_append_left {inner}"
             else:
                 assert q == value, text
-                pos = f"(n + 2 + {k})"
+                pos = f"({size[1:-1]} + {k})"
                 proof = f"get_append_right (by simp [indicators]) {inner}"
-            add(f"{model}[{pos}]? = some {field(q, number, diff=diff)}", proof, row)
+            in_row(model, pos, field(q, number, diff=diff), row, proof)
     elif name == "8F":
         binders = "(N K : Nat)"
         for row, text in data:
             if text == "Timeinstanceindicator,ifreported":
-                add(f"(predictionReport N K)[0]? = some {field('timeInstance')}", "rfl", row)
+                in_row("(predictionReport N K)", 0, field("timeInstance"), row)
                 continue
             m = re.fullmatch(r"(Differential)?(PredictedCRIorSSBRI|[Pp]redictedRSRP)#(1|2|K)asinTable"
                              r"6\.3\.1\.1\.2-6Coftimeinstance#(1|2|N)(?:,ifreported)?", text)
             assert m, text
             diff, q = bool(m[1]), QUANTITY[m[2]]
-            k, number = {"1": ("0", "1"), "2": ("1", "2"), "K": ("(K + 1)", "(K + 2)")}[m[3]]
-            group = {"1": "1", "2": "2", "N": "(N + 2)"}[m[4]]
-            block = "predictedIndicators" if q == "predictedCri" else "predictedValues"
-            add(f"({block} (K + 2) {group})[{k}]? = some {field(q, number, group, diff)}",
-                f"get_map_range _ (k := {k}) (by omega)", row)
+            r, tt = m[3], m[4]
+            ksize, k, number = {"1": ("(K + 1)", "0", "1"), "2": ("(K + 2)", "1", "2"),
+                                "K": ("(K + 1)", "K", "(K + 1)")}[r]
+            nsize, inst, group = {"1": ("(N + 1)", "0", "1"), "2": ("(N + 2)", "1", "2"),
+                                  "N": ("(N + 1)", "N", "(N + 1)")}[tt]
+            if diff and tt in ("1", "N") and r == "K":
+                ksize, k, number = "(K + 2)", "(K + 1)", "(K + 2)"
+            if diff and tt == "N" and r == "1":
+                nsize, inst, group = "(N + 2)", "(N + 1)", "(N + 2)"
+            kk = ksize
+            offset = f"{inst} * {kk} + {k}"
+            if q == "predictedCri":
+                pos, lemma = f"(1 + ({offset}))", "prediction_indicator"
+            else:
+                pos, lemma = f"(1 + {nsize} * {kk} + ({offset}))", "prediction_value"
+            proof = f"{lemma} {nsize} {kk} {inst} {k} (by omega) (by omega)"
+            if diff:
+                proof = f"({proof}).trans (by simp)"
+            in_row(f"(predictionReport {nsize} {ksize})", pos, field(q, number, group, diff), row,
+                   proof)
         assert len(items) == 19, len(items)
     else:
         assert name == "8H" and len(data) == 1, (name, data)
         row, text = data[0]
         assert text == "RS-PAIasinTable6.3.1.1.2-6D", text
-        add(f"paiReport[0]? = some {field('rsPai')}", "rfl", row)
+        in_row("paiReport", 0, field("rsPai"), row)
     t.emit(items, "field rows", binders)
 
 
@@ -188,7 +228,7 @@ def main():
            "/-!\n# TS 38.212 CSI report fields, row by row (generated)\n\n"
            "Generated by `tools/gen_ts38212_report_rows.py` from Tables 6.3.1.1.2-6 to -8H. Each\n"
            "theorem states that printed rows are the entries of the lists of `CsiReportFields.lean`\n"
-           "at their position. Do not edit.\n-/\n\n"
+           "at their position, for every choice of reported fields (`InRow`). Do not edit.\n-/\n\n"
            "namespace FiveGLean.TS38212.Csi\n\nopen FiveGLean.TS38214.Csi\n"]
     totals, seen = [0, 0], []
     for ident, _title, _at, rows in g.tables(lines):

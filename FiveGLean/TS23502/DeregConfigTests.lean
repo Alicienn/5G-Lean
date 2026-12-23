@@ -143,6 +143,25 @@ def netDeregEmergencyRes :=
 #guard netDeregEmergencyRes.2.1.sessions == [sess3gppEmergency]
 #guard netDeregEmergencyRes.2.2.2 == [.nsmfReleaseSmContextRequest 10]
 
+-- A UDM request is acknowledged even when an emergency session blocks deregistration.
+#guard (amfStep amfWithEmergency (.recvNetworkDeregTrigger .subscriptionWithdrawn
+  .noReRegistration .threeGpp true)).2.contains (.nudmUecmDeregNotificationAck 42)
+
+-- A CM-IDLE UE is paged first; it receives the request after it answers.
+def amfIdle : AmfState :=
+  { testAmf with cm := { threeGpp := .idle, nonThreeGpp := .idle } }
+
+def pagedDereg :=
+  amfStep amfIdle (.recvNetworkDeregTrigger .plmnNotAllowedInLocation .noReRegistration
+    .threeGpp false)
+
+#guard pagedDereg.2 == [.pagingRequest 42]
+#guard pagedDereg.1.rm == amfIdle.rm && pagedDereg.1.sessions == amfIdle.sessions
+
+#guard (amfStep pagedDereg.1 .recvPagingResponse).2.contains
+  (.networkDeregRequest .noReRegistration .threeGpp [] (some .plmnNotAllowedInLocation) none)
+#guard (amfStep pagedDereg.1 .recvPagingResponse).1.rm.threeGpp == .deregistered
+
 -- PLMN not allowed in location cause.
 example : networkDeregCauseForTrigger .plmnNotAllowedInLocation =
     (some .plmnNotAllowedInLocation, none) := by decide
@@ -192,6 +211,30 @@ def cfgRacsDelRes :=
 #guard (amfStep { testAmf with pendingRequiredReg := true }
   (.recvPduSessionEstReq 20 true 11)).2 == []
 
+-- Once the registration has completed, PDU Session Establishment is accepted again.
+#guard (amfStep (amfStep { testAmf with pendingRequiredReg := true } .recvRegistrationComplete).1
+  (.recvPduSessionEstReq 20 false 11)).2 == []
+
+-- The required registration starts when the UE enters CM-IDLE.
+#guard (ueStep { testUe with pendingRequiredReg := true }
+  (.recvRrcRelease .threeGpp { sgcApplied := false, timerRunning := false } true [1])).2 ==
+  [.rrcConnectionReleaseComplete, .nasRegistrationRequest .mobilityRegistrationUpdate
+    { includeFiveGSTmsi := false, includeGuami := false, requestedNssai := some [1] }]
+
+-- A CM-IDLE UE is paged before a configuration update.
+#guard (amfStep amfIdle (.initiateConfigUpdate .networkPolicy .threeGpp false {} {}
+  { guti := some 9 } false false false true false none none)).2 == [.pagingRequest 42]
+
+-- A new Allowed NSSAI releases, after the acknowledgement, the sessions of removed slices.
+def amfSliceUpdate :=
+  amfStep { testAmf with sessions := [{ sess3gppNormal with snssai := 7 }] }
+    (.initiateConfigUpdate .networkPolicy .threeGpp false {} {}
+      { allowedNssai := some [1] } false false false true false none none)
+
+#guard (amfStep amfSliceUpdate.1 (.recvConfigUpdateComplete .threeGpp none)).2.contains
+  (.nsmfReleaseSmContextRequest sess3gppNormal.id)
+#guard (amfStep amfSliceUpdate.1 (.recvConfigUpdateComplete .threeGpp none)).1.sessions == []
+
 -- Emergency session delays required Mobility Registration Update until released.
 def ueWithEmergency : UeState := { testUe with sessions := [sess3gppEmergency], pendingRequiredReg := true }
 #guard (ueStep ueWithEmergency (.emergencySessionReleased true [1])).2 ==
@@ -215,7 +258,7 @@ example : mayIncludeSliceUsagePolicy true { supportsSliceUsagePolicy := true } =
 
 -- Step 3a / 3b / 3c+4 selection.
 example : selectConfigFollowUp true true false = .step3aImmediateReg := by decide
-example : selectConfigFollowUp true false false = .step3bNoRelease := by decide
+example : selectConfigFollowUp true false false = .step3cAnd4ReleaseThenReg := by decide
 example : selectConfigFollowUp true false true = .step3cAnd4ReleaseThenReg := by decide
 
 /-! ## Clause 4.2.4.3: Transparent UE Policy delivery paths -/
@@ -293,8 +336,25 @@ def ranRaiWait := ranStep testRan (.asRaiReceived true)
 -- Satellite out of PLMN area allows optional deregistration before AN Release.
 #guard canDeregisterBeforeAnRelease .satelliteOutOfPlmnArea
 #guard canDeregisterBeforeAnRelease .mbsrNotAuthorized
-#guard (amfStep testAmf (.recvAnReleaseRequest .satelliteOutOfPlmnArea true [10])).2.contains
-  (.networkDeregRequest .noReRegistration .threeGpp [] (some .other) none)
+def satelliteRelease :=
+  amfStep testAmf (.recvAnReleaseRequest .satelliteOutOfPlmnArea true [10])
+
+#guard satelliteRelease.2.contains
+  (.networkDeregRequest .noReRegistration .threeGpp [] (some .plmnNotAllowedInLocation) none)
+#guard satelliteRelease.1.rm.threeGpp == .deregistered
+#guard satelliteRelease.2.getLast? == some (.n2UeContextReleaseCommand .satelliteOutOfPlmnArea)
+
+-- An emergency session blocks that deregistration; the release still goes on.
+#guard (amfStep amfWithEmergency
+  (.recvAnReleaseRequest .satelliteOutOfPlmnArea true [10])).1.rm.threeGpp == .registered
+
+-- Secondary RAT usage data reported by NG-RAN reaches the SMF.
+#guard (runAnReleaseFlow
+  { secondaryRatReportingConfigured := true, secondaryRatReport := some 9,
+    activePduSessionIds := [10] }
+  testAmf testUe {} {} .threeGpp (.ranInitiated .userInactivity)
+  { sgcApplied := false, timerRunning := false }).2.2.2.2.2.contains
+    (.nsmfUpdateSmContextRequest 10 .userInactivity true false (some 9))
 
 /-! ## Checks on tightened helper functions -/
 

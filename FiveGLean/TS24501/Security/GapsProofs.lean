@@ -69,7 +69,7 @@ theorem otherAccessCounts_fresh (c : SecCtx) : otherAccessCounts true c = c.rese
 theorem otherAccessCounts_same (c : SecCtx) : otherAccessCounts false c = c := rfl
 
 theorem releaseAfterService_emergency {P : Type} (e : P → Bool) (l : List P) :
-    ∀ p ∈ releaseAfterService e l, e p = true := by
+    ∀ p ∈ releaseAfterService true e l, e p = true := by
   intro p hp
   simpa [releaseAfterService] using (List.mem_filter.mp hp).2
 

@@ -182,7 +182,7 @@ def icidFor (new : Option String) (old : String) : String × String := (new.getD
 def interOperator (network : String) (v : Header) : Header :=
   { v with params := (v.params.filter fun p =>
       p.name != "transit-ioi" && p.name != "term-ioi" && p.name != "orig-ioi") ++
-    [pv "orig-ioi" ("Type 2" ++ network)] }
+    [pv "orig-ioi" network] }
 
 /-! ## Identities and translation -/
 
@@ -453,7 +453,7 @@ theorem servedUser_asserted (u : String) (rest : List String) (barred : String �
 @[req "REQ-24229-5.4.3.2-114" "REQ-24229-5.4.3.2-115"]
 theorem interOperator_charging (n : String) (v : Header) :
     (interOperator n v).hasParam "transit-ioi" = false ∧
-      pv "orig-ioi" ("Type 2" ++ n) ∈ (interOperator n v).params := by
+      pv "orig-ioi" n ∈ (interOperator n v).params := by
   constructor
   · have h : (interOperator n v).param? "transit-ioi" = none := by
       simp only [interOperator, Header.param?, List.find?_eq_none, List.mem_append,

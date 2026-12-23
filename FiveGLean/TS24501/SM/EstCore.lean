@@ -168,10 +168,10 @@ def Intent.toThreeGpp (i : Intent) : Bool :=
 
 /-- Every case of "the UE shall not request a PDU session establishment" with its truth value in an
 environment, in the order of the clauses. -/
-@[req "REQ-24501-6.4.1.1-001" "REQ-24501-6.4.1.2-006" "REQ-24501-6.4.1.2-007"
-  "REQ-24501-6.4.1.2-008" "REQ-24501-6.4.1.2-041" "REQ-24501-6.4.1.2-046" "REQ-24501-6.4.1.2-047"
-  "REQ-24501-6.4.1.2-051" "REQ-24501-6.4.1.2-054" "REQ-24501-6.4.1.2-055" "REQ-24501-6.4.1.2-076"
-  "REQ-24501-6.4.1.2-132"]
+@[req "REQ-24501-6.4.1.1-001" "REQ-24501-6.4.1.2-007" "REQ-24501-6.4.1.2-008"
+  "REQ-24501-6.4.1.2-041" "REQ-24501-6.4.1.2-046" "REQ-24501-6.4.1.2-047" "REQ-24501-6.4.1.2-051"
+  "REQ-24501-6.4.1.2-054" "REQ-24501-6.4.1.2-055" "REQ-24501-6.4.1.2-076" "REQ-24501-6.4.1.2-132"
+  "REQ-24501-6.4.1.2-006"]
 def conds (e : Env) (i : Intent) : List (Refusal × Bool) :=
   let c := i.access == i.access  -- the access of the request
   let _ := c
@@ -190,7 +190,8 @@ def conds (e : Env) (i : Intent) : List (Refusal × Bool) :=
       i.kind == .handover && i.access == .nonThreeGpp && e.cpCiot && e.cpOnlyReceived),
     (.outsideNsAoS, e.outsideNsAoS),
     (.partialTaNotAllowed, e.partialTaNotAllowed),
-    (.nonEmergencyWhileEmergencyReg, !i.emergency && e.regEmergency e.currentAccess),
+    (.nonEmergencyWhileEmergencyReg,
+      !i.emergency && e.regEmergency e.currentAccess && i.access == e.currentAccess),
     (.emergencyOnOtherAccess,
       i.emergency && e.regEmergency e.currentAccess && i.access != e.currentAccess
         && !i.kind.isExisting),
@@ -234,7 +235,6 @@ theorem refusal_none_iff {e : Env} {i : Intent} : refusal e i = none ↔ mayRequ
 
 /-- Soundness of the start conditions: a request is never made while an LADN, NS-AoS or
 partially-allowed-NSSAI restriction (a to g of clause 6.4.1.1) applies. -/
-@[req "REQ-24501-6.4.1.1-001"]
 theorem mayRequest_restrictions {e : Env} {i : Intent} (h : mayRequest e i = true) :
     e.ladnOutside = false ∧ e.exLadnNoSnssai = false ∧ e.exLadnSnssaiNotAssoc = false ∧
     e.exLadnOutside = false ∧ e.outsideNsAoS = false ∧ e.partialTaNotAllowed = false := by
@@ -257,32 +257,28 @@ theorem mayRequest_restrictions {e : Env} {i : Intent} (h : mayRequest e i = tru
 
 /-- b): no transfer of a PDU session from non-3GPP to 3GPP access with PS data off activated unless
 an exempt service is used. -/
-@[req "REQ-24501-6.4.1.1-001"]
 theorem psDataOff_refused {e : Env} {i : Intent} (hk : i.kind = .handover) (ha : i.access = .threeGpp)
     (h1 : e.psDataOffActivated = true) (h2 : e.usesExemptService = false) :
     .psDataOffTransfer ∈ refusals e i := by
   rw [mem_refusals]; simp [conds, hk, ha, h1, h2]
 
 /-- A second emergency PDU session is refused (clause 6.4.1.2). -/
-@[req "REQ-24501-6.4.1.2-041"]
 theorem secondEmergency_refused {e : Env} {i : Intent} (hk : i.kind = .new) (he : i.emergency = true)
     (h : e.hasEmergencyPdu = true) : .secondEmergency ∈ refusals e i := by
   rw [mem_refusals]; simp [conds, hk, he, h, Kind.isExisting]
 
 /-- A non-emergency PDU session is not requested when registered for emergency services. -/
-@[req "REQ-24501-6.4.1.2-006"]
 theorem nonEmergency_refused {e : Env} {i : Intent} (he : i.emergency = false)
-    (h : e.regEmergency e.currentAccess = true) : .nonEmergencyWhileEmergencyReg ∈ refusals e i := by
-  rw [mem_refusals]; simp [conds, he, h]
+    (h : e.regEmergency e.currentAccess = true) (ha : i.access = e.currentAccess) :
+    .nonEmergencyWhileEmergencyReg ∈ refusals e i := by
+  rw [mem_refusals]; simp [conds, he, h, ha]
 
 /-- An MA PDU session is not requested in a network that does not support ATSSS. -/
-@[req "REQ-24501-6.4.1.2-051" "REQ-24501-6.4.1.2-054" "REQ-24501-6.4.1.2-076"]
 theorem ma_refused {e : Env} {i : Intent} (hk : i.kind.isMa = true) (h : e.atsssSupported = false) :
     .maWithoutAtsss ∈ refusals e i := by
   rw [mem_refusals]; simp [conds, hk, h]
 
 /-- The UE may transfer an existing emergency PDU session even if it already has one. -/
-@[req "REQ-24501-6.4.1.2-042"]
 theorem emergency_transfer_not_second {e : Env} {i : Intent} (hk : i.kind.isExisting = true) :
     .secondEmergency ∉ refusals e i := by
   rw [mem_refusals]; simp [conds, hk]
@@ -322,7 +318,6 @@ theorem allocId_range {e : Env} {n : Nat} (h : allocId e = some n) : 1 ≤ n ∧
     omega
 
 /-- The N5CW device supporting 3GPP access never allocates the value 15. -/
-@[req "REQ-24501-6.4.1.2-003"]
 theorem n5cw_not15 {e : Env} {n : Nat} (hd : e.device = .n5cw) (h : allocId e = some n) : n ≠ 15 := by
   simp only [allocId, hd] at h
   have := List.mem_of_find?_eq_some h
@@ -330,14 +325,12 @@ theorem n5cw_not15 {e : Env} {n : Nat} (hd : e.device = .n5cw) (h : allocId e = 
   omega
 
 /-- The TWIF allocates the value 15 (when it is free). -/
-@[req "REQ-24501-6.4.1.2-004"]
 theorem twif_is15 {e : Env} {n : Nat} (hd : e.device = .twif) (h : allocId e = some n) : n = 15 := by
   simp only [allocId, hd] at h
   split at h <;> simp_all [pdu15]
 
 /-- The PTI: a value 1 to 254 currently not used (0 means "no procedure transaction identity"
 and 255 is reserved). -/
-@[req "REQ-24501-6.4.1.2-005"]
 def allocPti (e : Env) : Option Nat :=
   ((List.range 254).map (· + 1)).find? (fun n => n ∉ e.usedPtis)
 
@@ -354,7 +347,6 @@ theorem allocPti_range {e : Env} {n : Nat} (h : allocPti e = some n) : 1 ≤ n �
 /-- The UE's maximum number of supported user-plane resources: two when the Multiple user-plane
 resources support bit was set to "Multiple user-plane resources supported" at registration, one
 otherwise. -/
-@[req "REQ-24501-6.4.1.5A-001"]
 def maxUpResources (multipleSupported : Bool) : Nat := if multipleSupported then 2 else 1
 
 /-- A PDU session with active user-plane resources. -/
@@ -373,13 +365,11 @@ def releaseCandidates (active : List UpSession) : List UpSession := active.filte
 /-- The PDU session released to cater for the request of user-plane resources for exception data
 reporting (the choice among the active PDU sessions is implementation specific): when the maximum
 is reached, a PDU session that has user-plane resources is released. -/
-@[req "REQ-24501-6.4.1.5A-002"]
 def releaseForExceptionData (pick : List UpSession → Option UpSession) (max : Nat)
     (active : List UpSession) : Option UpSession :=
   if max ≤ active.length then pick active else none
 
 /-- The release is requested via explicit 5GSM signalling (a PDU SESSION RELEASE REQUEST). -/
-@[req "REQ-24501-6.4.1.5A-003"]
 def releaseViaSignalling (s : UpSession) : Nat := s.id
 
 theorem releaseCandidates_no_exception (active : List UpSession) :

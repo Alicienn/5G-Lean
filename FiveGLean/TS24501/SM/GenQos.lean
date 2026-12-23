@@ -73,8 +73,6 @@ def SRule.wfIp (r : SRule) : Bool :=
 
 /-- A signalled QoS rule of a PDU session of the given type: IP and Ethernet types follow
 `wfIp`; for the Unstructured type the only rule has an empty set of packet filters. -/
-@[req "REQ-24501-6.2.5.1.1.2-001" "REQ-24501-6.2.5.1.1.2-002" "REQ-24501-6.2.5.1.1.2-004"
-  "REQ-24501-6.2.5.1.1.2-005"]
 def SRule.wf (t : PduSessionType) (r : SRule) : Bool :=
   match t with
   | .unstructured => r.dqr && r.filters.isEmpty
@@ -83,7 +81,6 @@ def SRule.wf (t : PduSessionType) (r : SRule) : Bool :=
 /-- The signalled rules of a PDU session. Each has a unique QRI, there is at least one, exactly
 one is the default QoS rule (a rule per QFI is not limited), and for the Unstructured type
 there is only one. -/
-@[req "REQ-24501-6.2.5.1.1.2-001" "REQ-24501-6.2.5.1.1.2-004"]
 def setWf (t : PduSessionType) (rs : List SRule) : Bool :=
   !rs.isEmpty && (rs.map SRule.qri).Nodup &&
     (rs.filter SRule.dqr).length == 1 && rs.all (SRule.wf t) &&
@@ -115,12 +112,10 @@ def nbN1Remaining (rs : List SRule) : List SRule := rs.filter SRule.dqr
 
 /-- After the modification only default rules remain, and a well-formed set keeps exactly its
 default rule. -/
-@[req "REQ-24501-6.2.5.1.1.2-007"]
 theorem nbN1Remaining_default (rs : List SRule) :
     ∀ r ∈ nbN1Remaining rs, r.dqr = true := by
   intro r hr; simpa [nbN1Remaining] using (List.mem_filter.mp hr).2
 
-@[req "REQ-24501-6.2.5.1.1.2-007"]
 theorem nbN1Remaining_len (t : PduSessionType) (rs : List SRule) (h : setWf t rs = true) :
     (nbN1Remaining rs).length = 1 := by
   simp only [setWf, Bool.and_eq_true, beq_iff_eq] at h
@@ -149,7 +144,6 @@ theorem wfIp_default_matchAll (r : SRule) (h : r.wfIp = true) (hd : r.dqr = true
   · exact h2
 
 /-- A default rule must not be empty, and neither must another rule. -/
-@[req "REQ-24501-6.2.5.1.1.2-002" "REQ-24501-6.2.5.1.1.2-005"]
 theorem wfIp_nonempty (r : SRule) (h : r.wfIp = true) : r.filters ≠ [] := by
   intro e
   cases hd : r.dqr <;> simp [SRule.wfIp, hd, e] at h
@@ -310,7 +304,6 @@ theorem bestRule_some {Pkt : Type} (m : Matcher Pkt) (pkt : Pkt) (rs : List QRul
         · exact hy3 r' e hm
 
 /-- A packet that no rule matches is discarded (IP and Ethernet types). -/
-@[req "REQ-24501-6.2.5.1.3-006"]
 theorem ulClassify_discard {Pkt : Type} (t : PduSessionType) (ht : t ≠ .unstructured)
     (m : Matcher Pkt) (sg : List SRule) (dv : List QRule) (pkt : Pkt)
     (h : ∀ r ∈ sg.map SRule.toQRule ++ dv, r.matches m pkt = false) :
@@ -320,8 +313,6 @@ theorem ulClassify_discard {Pkt : Type} (t : PduSessionType) (ht : t ≠ .unstru
 
 /-- A packet is sent with the QFI of a rule that matches it and has the lowest precedence value
 among the matching rules. -/
-@[req "REQ-24501-6.2.5.1.3-001" "REQ-24501-6.2.5.1.3-002" "REQ-24501-6.2.5.1.3-003"
-  "REQ-24501-6.2.5.1.3-005"]
 theorem ulClassify_send {Pkt : Type} (t : PduSessionType) (ht : t ≠ .unstructured)
     (m : Matcher Pkt) (sg : List SRule) (dv : List QRule) (pkt : Pkt) (q : Nat)
     (h : ulClassify t m sg dv pkt = .send q) :
@@ -338,7 +329,6 @@ theorem ulClassify_send {Pkt : Type} (t : PduSessionType) (ht : t ≠ .unstructu
       exact ⟨r, a, h, b, c⟩
 
 /-- Unstructured sessions: the packet goes with the QFI of the default QoS rule. -/
-@[req "REQ-24501-6.2.5.1.3-004"]
 theorem ulClassify_unstructured {Pkt : Type} (m : Matcher Pkt) (sg : List SRule)
     (dv : List QRule) (pkt : Pkt) (r : SRule) (h : sg.find? SRule.dqr = some r) :
     ulClassify .unstructured m sg dv pkt = .send r.qfi := by
@@ -357,7 +347,7 @@ inductive Channel where
 /-- The number of sets of QoS rules, QoS flow descriptions and session-AMBR values of the UE
 for an MA PDU session: two if the session is established over non-3GPP access and has a PDN
 connection as a user-plane resource, one otherwise. -/
-@[req "REQ-24501-6.2.5.2-001" "REQ-24501-6.2.5.2-003"]
+@[req "REQ-24501-6.2.5.2-001"]
 def qosSetCount (establishedOverNon3gpp hasPdnConnection : Bool) : Nat :=
   if establishedOverNon3gpp && hasPdnConnection then 2 else 1
 
@@ -366,12 +356,11 @@ carries the message, the same set is modified or deleted (the UE supports modifi
 deletion via an access of what was created via the same or the other access). With two sets,
 the one maintained via non-3GPP access, and the one of the EPS bearer contexts, maintained via
 the Extended protocol configuration options of the PDN connection. -/
-@[req "REQ-24501-6.2.5.2-001" "REQ-24501-6.2.5.2-002" "REQ-24501-6.2.5.2-003"]
+@[req "REQ-24501-6.2.5.2-001" "REQ-24501-6.2.5.2-003"]
 def setIndexFor (twoSets : Bool) : Channel → Nat
   | .epcoViaPdn => if twoSets then 1 else 0
   | _ => 0
 
-@[req "REQ-24501-6.2.5.2-002"]
 theorem setIndexFor_single_set (c₁ c₂ : Channel) (h₁ : c₁ ≠ .epcoViaPdn) (h₂ : c₂ ≠ .epcoViaPdn) :
     setIndexFor false c₁ = setIndexFor false c₂ := by
   cases c₁ <;> cases c₂ <;> simp_all [setIndexFor]

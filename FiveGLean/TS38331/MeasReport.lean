@@ -130,45 +130,131 @@ structure ReportHead where
   servingCells : List Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.5.1-001" "REQ-38331-5.5.5.1-005" "REQ-38331-5.5.5.1-006"
-  "REQ-38331-5.5.5.1-010"]
+@[req "REQ-38331-5.5.5.1-001" "REQ-38331-5.5.5.1-006" "REQ-38331-5.5.5.1-010"]
 def reportHead (securityActivated : Bool) (measId : Nat) (servingWithMo : List Nat) :
     Option ReportHead :=
   if securityActivated then some ⟨measId, servingWithMo⟩ else none
 
-/-- What the report adds for the neighbours of a serving frequency. -/
-inductive NeighbourPart where
-  | bestNeighbourPerServingMo
-  | beamInfo
-  | eutraCarrierFreq
-  | scgServingResults
-  | scgBestNonServingEutra
+/-! ## Neighbours of the serving frequencies and SCG results (5.5.5.1) -/
+
+/-- What the triggering reporting configuration asks for on the serving
+frequencies. -/
+structure ServingConfig where
+  rsType : Option Rs := none
+  addNeighMeas : Bool := false
+  /-- `reportQuantityRS-Indexes` and `maxNrofRS-IndexesToReport` are included. -/
+  beams : Bool := false
+  /-- The report type and event are among those for which the SCG frequencies
+  are reported. -/
+  scgEvent : Bool := false
+  deriving Repr
+
+/-- A serving cell with `servingCellMO`: what is measured on it and on its
+frequency. -/
+structure ServingFreq where
+  servCellId : Nat
+  available : Available := {}
+  /-- The measurement object has the resource configuration of this reference
+  signal. -/
+  moHas : Rs → Bool := fun _ => true
+  ssbFrequency : Nat := 0
+  refFreqCsiRs : Nat := 0
+  /-- The best non-serving cell on the frequency, by reference signal. -/
+  bestNeighbour : Rs → Option Nat := fun _ => none
+  /-- The measurement object is the one of the triggering `measId`. -/
+  triggering : Bool := false
+
+structure ServingEntry where
+  servCellId : Nat
+  /-- The reference signal of the serving cell result, when there is one. -/
+  serving : Option Rs
+  ssbFrequency : Option Nat := none
+  refFreqCsiRs : Option Nat := none
+  bestNeighbour : Option Nat := none
+  servingBeams : Bool := false
+  neighbourBeams : Bool := false
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.5.1-011" "REQ-38331-5.5.5.1-012" "REQ-38331-5.5.5.1-013"
-  "REQ-38331-5.5.5.1-014"]
-def neighbourParts (addNeighMeas beams eutraServing scg : Bool) : List NeighbourPart :=
-  (if addNeighMeas then
-    .bestNeighbourPerServingMo :: if beams then [.beamInfo] else []
-   else [])
-    ++ (if eutraServing then [.eutraCarrierFreq] else [])
-    ++ (if scg then [.scgServingResults] else [])
+/-- The best non-serving cell of a frequency, when `reportAddNeighMeas` asks for
+it and the object has the resources of the `rsType`. -/
+def bestNeighbourOf (c : ServingConfig) (f : ServingFreq) : Option Nat :=
+  c.rsType.bind fun r => if c.addNeighMeas && f.moHas r then f.bestNeighbour r else none
 
-@[req "REQ-38331-5.5.5.1-015"]
-def eutraScgPart (scgEutra bestNonServing : Bool) : List NeighbourPart :=
-  if scgEutra && bestNonServing then [.scgBestNonServingEutra] else []
+/-- The entry of an MCG serving frequency: the best neighbour is not repeated
+for the frequency of the triggering object. -/
+@[req "REQ-38331-5.5.5.1-011" "REQ-38331-5.5.5.1-012"]
+def mcgEntry (c : ServingConfig) (f : ServingFreq) : ServingEntry :=
+  let n := if f.triggering then none else bestNeighbourOf c f
+  { servCellId := f.servCellId, serving := servingResult c.rsType f.available,
+    bestNeighbour := n, servingBeams := c.beams, neighbourBeams := c.beams && n.isSome }
 
-/-- The NR SCG serving frequencies: the same choice of reference signal as for
-the MCG. -/
+/-- The NR SCG serving frequencies, reported by an NR-DC UE for an MCG
+configuration: the same choice of reference signal, with the frequencies of the
+results. -/
 @[req "REQ-38331-5.5.5.1-016" "REQ-38331-5.5.5.1-017" "REQ-38331-5.5.5.1-018"]
-def scgServingResult := servingResult
+def nrScgEntry (c : ServingConfig) (f : ServingFreq) : ServingEntry :=
+  let r := servingResult c.rsType f.available
+  let n := bestNeighbourOf c f
+  { servCellId := f.servCellId, serving := r,
+    ssbFrequency := if r = some .ssb then some f.ssbFrequency else none,
+    refFreqCsiRs := if r = some .csiRs then some f.refFreqCsiRs else none,
+    bestNeighbour := n, servingBeams := c.beams, neighbourBeams := c.beams && n.isSome }
 
-/-- The frequency fields of an SCG serving frequency entry. -/
 @[req "REQ-38331-5.5.5.1-019" "REQ-38331-5.5.5.1-020" "REQ-38331-5.5.5.1-021"
   "REQ-38331-5.5.5.1-022"]
-def scgFrequencyEntry (ssbFrequency refFreqCsiRs : Option Nat) (bestNeighbour : Option Nat) :
-    Option Nat × Option Nat × Option Nat :=
-  (ssbFrequency, refFreqCsiRs, bestNeighbour)
+theorem nrScgEntry_fields (c : ServingConfig) (f : ServingFreq) :
+    ((nrScgEntry c f).serving = some .ssb →
+      (nrScgEntry c f).ssbFrequency = some f.ssbFrequency) ∧
+    ((nrScgEntry c f).serving = some .csiRs →
+      (nrScgEntry c f).refFreqCsiRs = some f.refFreqCsiRs) ∧
+    (nrScgEntry c f).bestNeighbour = bestNeighbourOf c f ∧
+    ((nrScgEntry c f).neighbourBeams = true →
+      c.beams = true ∧ (nrScgEntry c f).bestNeighbour.isSome = true) := by
+  refine ⟨fun h => ?_, fun h => ?_, rfl, fun h => ?_⟩
+  · replace h : servingResult c.rsType f.available = some .ssb := h
+    simp [nrScgEntry, h]
+  · replace h : servingResult c.rsType f.available = some .csiRs := h
+    simp [nrScgEntry, h]
+  · exact Bool.and_eq_true_iff.mp h
+
+/-- An E-UTRA SCG serving frequency of an NE-DC UE. -/
+structure EutraServingFreq where
+  carrierFreq : Nat
+  /-- The quantities that the SCG configuration has the UE measure. -/
+  measured : List Nat := []
+  bestByRsrp : Option Nat := none
+  deriving Repr, DecidableEq
+
+structure EutraEntry where
+  carrierFreq : Nat
+  serving : List Nat
+  bestNeighbour : Option Nat
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.5.5.1-013" "REQ-38331-5.5.5.1-014" "REQ-38331-5.5.5.1-015"]
+def eutraScgEntry (c : ServingConfig) (f : EutraServingFreq) : EutraEntry :=
+  ⟨f.carrierFreq, f.measured, if c.addNeighMeas then f.bestByRsrp else none⟩
+
+inductive Dc where
+  | none
+  | neDc
+  | nrDc
+  deriving Repr, DecidableEq
+
+/-- The serving frequency results: the MCG ones, and the SCG ones only in a
+report of an MCG configuration, for the events that ask for them. -/
+def servingLists (c : ServingConfig) (dc : Dc) (mcgConfig : Bool) (mcg nrScg : List ServingFreq)
+    (eutraScg : List EutraServingFreq) :
+    List ServingEntry × List ServingEntry × List EutraEntry :=
+  (mcg.map (mcgEntry c),
+    if dc = .nrDc ∧ mcgConfig = true ∧ c.scgEvent = true then nrScg.map (nrScgEntry c) else [],
+    if dc = .neDc ∧ mcgConfig = true ∧ c.scgEvent = true then
+      eutraScg.map (eutraScgEntry c)
+    else [])
+
+theorem scg_lists_only_for_mcg (c : ServingConfig) (dc : Dc) (mcg nr : List ServingFreq)
+    (e : List EutraServingFreq) : (servingLists c dc false mcg nr e).2 = ([], []) := by
+  simp [servingLists]
 
 /-! ## RSSI, channel occupancy and the serving relay (5.5.5.1) -/
 
@@ -194,21 +280,33 @@ theorem channelOccupancy_le_100 (threshold : Nat) (samples : List Nat) :
     apply Nat.div_lt_of_lt_mul
     omega
 
+inductive SlQuantity where
+  | slRsrp
+  | sdRsrp
+  deriving Repr, DecidableEq
+
 /-- The serving L2 U2N Relay UE results. -/
 structure RelayResult where
   cellIdentity : Nat
   relayL2Id : Nat
   rsrp : Nat
-  /-- `sd-rsrp` rather than `sl-rsrp`. -/
-  fromDiscovery : Bool
+  quantity : Option SlQuantity
   deriving Repr, DecidableEq
 
+/-- SL-RSRP when the serving relay is measured on it, SD-RSRP otherwise; the
+quantity is named by a UE that supports it. -/
 @[req "REQ-38331-5.5.5.1-025" "REQ-38331-5.5.5.1-026" "REQ-38331-5.5.5.1-027"
-  "REQ-38331-5.5.5.1-028"]
-def slRsrpResult (cell relay slRsrp : Nat) : RelayResult := ⟨cell, relay, slRsrp, false⟩
+  "REQ-38331-5.5.5.1-029"]
+def servingRelay (cell relay slRsrp sdRsrp : Nat) (onSlRsrp namesQuantity : Bool) : RelayResult :=
+  { cellIdentity := cell, relayL2Id := relay,
+    rsrp := if onSlRsrp then slRsrp else sdRsrp,
+    quantity := if namesQuantity then some (if onSlRsrp then .slRsrp else .sdRsrp) else none }
 
-@[req "REQ-38331-5.5.5.1-029" "REQ-38331-5.5.5.1-030"]
-def sdRsrpResult (cell relay sdRsrp : Nat) : RelayResult := ⟨cell, relay, sdRsrp, true⟩
+@[req "REQ-38331-5.5.5.1-028" "REQ-38331-5.5.5.1-030"]
+theorem relay_quantity_matches (cell relay a b : Nat) (s n : Bool) (q : SlQuantity)
+    (h : (servingRelay cell relay a b s n).quantity = some q) :
+    n = true ∧ (q = .slRsrp ↔ s = true) := by
+  cases n <;> cases s <;> simp_all [servingRelay, eq_comm]
 
 /-! ## Number of reports -/
 

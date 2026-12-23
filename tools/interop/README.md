@@ -1,0 +1,28 @@
+# Interoperability lab and captures
+
+## Replaying (no Docker needed)
+
+`traces/<name>.tsv` holds one message per line: packet number, protocol (`ngap`, `pfcp`, `gtpu`,
+`sbi`), source, destination and the octets in hexadecimal (for SBI, a JSON object). They come from our
+own lab runs; the subscriber keys are the public test values of TS 35.207 test set 1.
+
+`lake exe interop` (after generating the ASN.1 schemas, see `tools/README.md`) replays them.
+`traces/expected.txt` pins the known deviations and the rules each capture must exercise;
+`traces/mutations.txt` lists corruptions that must be detected.
+
+## Producing new captures
+
+Needs Docker, the images `gradiant/open5gs:2.7.5`, `gradiant/ueransim:3.2.6` and `mongo:7`, and
+`dumpcap`.
+
+```
+tools/interop/lab/run_lab.sh            # see the script for the scenarios and variables
+python3 -I tools/interop/extract_trace.py capture.pcapng > tools/interop/traces/name.tsv
+```
+
+On a kernel without SCTP (some cloud containers) build `sctp_shim.c` and pass it in `SCTP_SHIM`:
+it carries NGAP over TCP for Open5GS and UERANSIM.
+
+```
+gcc -O2 -Wall -shared -fPIC -fno-stack-protector tools/interop/sctp_shim.c -o sctp_shim.so
+```

@@ -1,0 +1,147 @@
+# End-to-end test plan
+
+This plan says which end-to-end scenarios the repository must cover, what each one must show, and
+what exists today. Scenario identifiers (`E2E-<NAME>`) are stable: other documents may cite them.
+
+## Two kinds of evidence
+
+| Kind | Where | What it shows | What it cannot show |
+|---|---|---|---|
+| Proof over all schedules | `FiveGLean/E2E/`, see [E2E.md](E2E.md) | The procedure machines, composed, keep their invariants under every interleaving and the listed losses | That the machines read real messages: they exchange abstract values |
+| Replay of real captures | `InteropHarness/`, `FiveGLean/Interop/`, `tools/interop/` | The codecs, the security functions and some procedure machines agree with another implementation, octet for octet | Anything the captured run did not do; one schedule only |
+
+A scenario is complete when it has both.
+
+### Where the bricks did not talk to each other
+
+Found while preparing this plan:
+
+| Seam | State |
+|---|---|
+| No path from NGAP octets to the `NgMsg` of the procedure machines | Closed: `InteropHarness/Ngap.lean` |
+| The NAS security procedures took abstract algorithms; no run used NEA2 and NIA2 | Closed: `FiveGLean/Interop/Crypto.lean` |
+| No NGAP message built by a machine was ever encoded | Closed for the PDU session lists (`InteropHarness/Builders.lean`); it found four builders that could not be encoded, now fixed |
+| The PDU Session Resource machines take an abstract transfer codec; only toy codecs exist | Open |
+| The NAS authentication and security mode control machines were never driven by decoded NAS messages | Closed: `InteropHarness/Endpoints.lean` |
+| REGISTRATION ACCEPT and PDU SESSION ESTABLISHMENT ACCEPT never reached the UE machines as octets | Closed: `InteropHarness/Sessions.lean` |
+| The AMF and SMF sides of registration and session establishment, service request, release and deregistration machines are never driven by decoded NAS messages | Open |
+| SBI messages are read as JSON by the harness; no model of the SBI services is run | Open |
+| RRC is absent from every composition | Open |
+
+## Rules for the tests
+
+1. **The oracle is the specification or another implementation**, never the model under test. In a
+   capture the expected values are those of Open5GS and UERANSIM, checked against each other across
+   interfaces (RES* computed by the UE against XRES* computed by the UDM, KgNB against KAMF and the
+   NAS COUNT, TEIDs of NGAP against PFCP and GTP-U).
+2. **Bytes cross every brick.** A message is decoded from the captured octets and encoded back to the
+   same octets before its content is used.
+3. **A known deviation of a peer is pinned** in `tools/interop/traces/expected.txt` and described in
+   [INTEROP.md](INTEROP.md); a finding about the standard itself goes to `docs/findings/`. The run
+   fails if a pinned deviation disappears.
+4. **A check must be able to fail.** `mutations.txt` corrupts the captures (forged MAC, replay,
+   loss, reordering, wrong tunnel, wrong key) and requires each corruption to be caught.
+5. A gap found in a brick is fixed in the brick.
+
+## Scenarios
+
+Risk ranks the damage of an undetected error times its likelihood: security and user plane first.
+"Realized by" lists Lean theorems (proofs) and `test:<capture>` (a replay of
+`tools/interop/traces/<capture>.tsv`); empty means planned.
+
+| Scenario | Risk | State | Realized by |
+|---|---|---|---|
+| `E2E-REG-AKA` initial registration, 5G AKA, NAS security | 1 | proof and capture | `FiveGLean.E2E.registration_sound`, `FiveGLean.E2E.registration_loss_sound`, `test:session` |
+| `E2E-AUTH-FAILURE` wrong subscriber key | 1 | capture | `test:wrong_key` |
+| `E2E-PDU-SESSION` PDU session establishment and user plane | 1 | proof and capture | `FiveGLean.E2E.session_sound`, `FiveGLean.E2E.session_loss_sound`, `test:session` |
+| `E2E-SERVICE-REQUEST` paging and service request | 1 | proof, capture stops at the service request | `FiveGLean.E2E.Paging.paging_sound`, `test:session` |
+| `E2E-REJECT-SLICE` slice not allowed | 3 | capture | `test:wrong_slice` |
+| `E2E-REJECT-DNN` DNN not supported | 3 | capture | `test:wrong_dnn` |
+| `E2E-AN-RELEASE` release of the access network connection | 2 | capture | `test:session` |
+| `E2E-PDU-RELEASE` release of a PDU session | 2 | proof and capture | `FiveGLean.E2E.Release.ue_release_sound`, `test:session` |
+| `E2E-DEREGISTRATION` UE and network deregistration | 3 | proof; the capture loses the request (finding F4) | `FiveGLean.E2E.Dereg.dereg_sound`, `FiveGLean.E2E.DeregNetwork.dereg_sound` |
+| `E2E-XN-HANDOVER` Xn handover and path switch | 1 | proof only | `FiveGLean.E2E.xnHandover_sound`, `FiveGLean.E2E.xn_loss_sound` |
+| `E2E-N2-HANDOVER` N2 handover | 1 | proof only | `FiveGLean.E2E.n2Handover_sound`, `FiveGLean.E2E.n2_loss_sound` |
+| `E2E-QOS-POLICY` QoS flow setup from a policy change | 2 | policy association proof only | `FiveGLean.E2E.Policy.establish_policies` |
+| `E2E-ROAMING` home routed registration and session through the SEPP | 2 | planned | |
+| `E2E-EPS-INTERWORKING` handover and idle mobility between 5GS and EPS | 2 | planned | |
+| `E2E-IMS-VOICE` IMS registration and a voice call | 3 | planned | |
+| `E2E-EMERGENCY` emergency registration and emergency session | 2 | planned | |
+| `E2E-LTE-HANDOVER` X2 and S1 handover, EN-DC | 3 | proof only | `FiveGLean.E2E.Lte.X2.x2_completes`, `FiveGLean.E2E.Lte.S1.s1_completes`, `FiveGLean.E2E.Lte.EnDc.endc_loss_sound` |
+
+## Scenario sheets
+
+### `E2E-REG-AKA`
+
+* **Procedure:** TS 23.502 4.2.2.2.2; TS 24.501 5.4.1, 5.4.2, 5.5.1.2; TS 33.501 6.1.3.2, 6.7.2.
+* **Bricks:** NAS codec, NAS security, the 5G AKA and security mode control machines, MILENAGE and
+  KDFs, NGAP codec, UE context machine of the NG-RAN node, SBI (N12, N13, N35) values.
+* **Messages:** REGISTRATION REQUEST, AUTHENTICATION REQUEST and RESPONSE, SECURITY MODE COMMAND and
+  COMPLETE, INITIAL CONTEXT SETUP, REGISTRATION ACCEPT and COMPLETE.
+* **Observable:** every MAC verifies with a NAS COUNT used once; RES*, XRES*, HXRES*, KAUSF and KSEAF
+  agree; KgNB is that of A.9; the model node accepts the context setup and answers as the capture.
+* **Failures tested:** forged MAC and ciphertext, replayed message, lost SECURITY MODE COMMAND,
+  reordered response, wrong AUTN. **Not yet:** timer expiry on real messages (only in the proofs).
+* **Does not prove:** SUCI concealment (the lab uses the null scheme), EAP-AKA', the RRC and AS
+  security that use KgNB.
+
+### `E2E-AUTH-FAILURE`
+
+* **Procedure:** TS 33.501 6.1.3.3; TS 33.102 6.3.3; TS 24.501 5.4.1.3.7.
+* **Bricks:** NAS codec, MILENAGE (f1*, f5*), SBI.
+* **Observable:** the UE reports a MAC failure (#20), or a synchronisation failure with an AUTS whose
+  MAC-S verifies; the network rejects.
+* **Does not prove:** resynchronisation that succeeds (needs a subscriber whose SQN is behind).
+
+### `E2E-PDU-SESSION`
+
+* **Procedure:** TS 23.502 4.3.2.2.1; TS 24.501 6.4.1; TS 38.413 8.2.1, 8.3.1; TS 29.244 7.5;
+  TS 29.281; TS 38.415.
+* **Bricks:** NAS, NGAP and its transfer IEs, PFCP, GTP-U, PDU Session Container, SBI containers
+  (TS 29.502, TS 29.518).
+* **Observable:** the UPF's F-TEID reaches the node in NGAP; the node's TEID reaches the UPF in PFCP;
+  G-PDUs use those TEIDs with the QFI of the setup; the UE address is the same in NAS, PFCP and the
+  user packets; the SMF's NAS and NGAP containers are delivered unchanged.
+* **Failures tested:** wrong TEID, QFI, address and truncated messages. **Not yet:** setup failure of
+  one QoS flow, lost PFCP message on real messages (proofs only).
+* **Does not prove:** the choice of QoS parameters by the policy, charging, IPv6.
+
+### `E2E-SERVICE-REQUEST`
+
+* **Procedure:** TS 23.502 4.2.3.2 to 4.2.3.3; TS 24.501 5.6.1, 5.6.2; TS 38.413 8.6.
+* **Bricks:** PFCP session report, paging, NAS initial message protection (TS 24.501 4.4.6), 5G-S-TMSI.
+* **Observable:** downlink data raises a PFCP report, the AMF pages with the 5G-S-TMSI of the GUTI, the
+  UE answers with a protected SERVICE REQUEST, the user plane comes back.
+* **State:** the captured UE sends the NAS message container in clear (finding F1), so the capture stops
+  at SERVICE REJECT. The user plane reactivation is covered by the proofs only.
+
+### Releases and rejections
+
+`E2E-AN-RELEASE` (TS 23.502 4.2.6) checks the release request, command and complete of the node
+machine. `E2E-PDU-RELEASE` (4.3.4) checks the 5GSM messages and their delivery.
+`E2E-REJECT-SLICE` (cause #62) and `E2E-REJECT-DNN` (cause #91, TS 24.501 5.4.5) check the cause and,
+for the DNN, how the refused 5GSM message returns to the UE. `E2E-DEREGISTRATION` (4.2.2.3): the
+captured request is lost (finding F4); the model UE builds the request that was meant, and the
+failure cases are in the proofs.
+
+## Next steps, in order
+
+1. **PDU session transfer codec** for the `PduSession` machines (PER of the setup request and response
+   transfers), so that they replay the captured setups like the UE context machine does.
+2. **The remaining 5GMM and 5GSM state machines** on the decoded NAS messages of the captures: the
+   AMF and SMF sides, and the service request. The UE side of the registration, the configuration
+   update, the session establishment and release and the de-registration is done.
+3. **A second UE and node implementation** (for example srsRAN or OpenAirInterface), which also gives
+   Xn and N2 handover captures: UERANSIM does not provide them here.
+4. **Service request that succeeds**, and a QoS flow added by a policy change.
+5. **Roaming** with two PLMNs and SEPP (TS 33.501 13, TS 29.573 N32), then EPS interworking (N26),
+   then IMS and emergency sessions.
+
+## Running the replay
+
+`tools/interop/README.md` explains the lab that produces the captures. To replay the committed ones:
+
+```
+python3 -I tools/asn1_export.py && python3 -I tools/asn1_to_lean.py
+lake exe cache get && lake exe interop
+```

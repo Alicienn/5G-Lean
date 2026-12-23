@@ -46,7 +46,7 @@ theorem decode_encode_short (s l : Nat) (hl : 1 ≤ l) (hs : l - 1 ≤ 137) (h :
 /-- With a 12 or 20 resource block transmission bandwidth: the
 `carrierBandwidth` that the network configures, and the bandwidth that the UE
 uses. -/
-@[req "REQ-38331-6.3.2-418"]
+@[req "REQ-38331-6.3.2-418" "REQ-38331-6.3.1-029"]
 def reducedBandwidth (twelve : Bool) : Nat × Nat := if twelve then (15, 12) else (25, 20)
 
 /-! ## Downlink dedicated and common -/
@@ -70,8 +70,11 @@ def prioritisation {α : Type} (slicingOverrides : Bool) (slicing accessIdentity
 /-- The MCS indices and repetition numbers for Msg3 repetition, with the values
 that apply when the fields are absent. -/
 @[req "REQ-38331-6.3.2-021" "REQ-38331-6.3.2-022"]
-def msg3Repetition (mcs repetitions : Option (List Nat)) : List Nat × List Nat :=
-  (mcs.getD [0, 1, 2, 3, 4, 5, 6, 7], repetitions.getD [1, 2, 3, 4])
+def msg3Repetition (repetitionSetsConfigured : Bool) (mcs repetitions : Option (List Nat)) :
+    Option (List Nat × List Nat) :=
+  if repetitionSetsConfigured then
+    some (mcs.getD [0, 1, 2, 3, 4, 5, 6, 7], repetitions.getD [1, 2, 3, 4])
+  else none
 
 /-- A UE indicated to use SBFD random access for CFRA derives the second PRACH
 occasions from `sbfd-RACH-Config`. -/
@@ -101,8 +104,10 @@ def overlaidSequencePresent (fr1 : Bool) (overlaid m : Nat) (present : Bool) : B
 @[req "REQ-38331-6.3.2-143"]
 def ssbParametersValid (ssbFrequency ssbParameters : Bool) : Bool := ssbFrequency || !ssbParameters
 
+/-- A reference cell that is an SCell or the PSCell should be activated. -/
 @[req "REQ-38331-6.3.2-144"]
-def referenceCellValid (isSCell activated : Bool) : Bool := !isSCell || activated
+def referenceCellValid (isSCell isPSCell activated : Bool) : Bool :=
+  !(isSCell || isPSCell) || activated
 
 /-- The extended band list has one entry per entry of the original, in the
 same order. -/
@@ -123,8 +128,19 @@ def nsValid (carriers : List UlCarrierNs) : Bool :=
     || carriers.all fun c => if c.applicable then [55, 57, 1].contains c.ns else c.ns == 1
 
 /-- The first listed band that the UE supports. -/
-@[req "REQ-38331-6.3.2-149" "REQ-38331-6.3.2-151"]
+@[req "REQ-38331-6.3.2-149"]
 def bandFor (listed supported : List Nat) : Option Nat := listed.find? supported.contains
+
+/-- An aerial UE takes the band from `frequencyBandListAerial` when that field
+is present. -/
+@[req "REQ-38331-6.3.2-151"]
+def aerialAwareBandFor (aerialUe : Bool) (listed : List Nat) (aerial : Option (List Nat))
+    (supported : List Nat) : Option Nat :=
+  match aerialUe, aerial with
+  | true, some bands => bandFor bands supported
+  | _, _ => bandFor listed supported
+
+#guard aerialAwareBandFor true [1, 2] (some [3]) [1, 3] = some 3
 
 /-- The maximum power on a serving cell: in FR2 that of the RF requirements,
 `p-Max` being ignored; in FR1 also limited by `p-Max` and by `p-NR-FR1` and
@@ -150,8 +166,23 @@ inductive NtnField where
   deriving Repr, DecidableEq
 
 /-- Changes to these fields are neither notified nor change the value tag. -/
-@[req "REQ-38331-6.3.2-227" "REQ-38331-6.3.2-228" "REQ-38331-6.3.2-229" "REQ-38331-6.3.2-231"]
+@[req "REQ-38331-6.3.2-227" "REQ-38331-6.3.2-228" "REQ-38331-6.3.2-231"]
 def countsForSiChange (f : NtnField) : Bool := f == .other
+
+/-- Whether an update of the NTN assistance information is consistent:
+`ntn-UlSyncValidityDuration` changes only together with `epochTime`, `ta-Info`
+or `ephemerisInfo`. -/
+def validityUpdateValid (duration epochTime taInfo ephemeris : Bool) : Bool :=
+  !duration || epochTime || taInfo || ephemeris
+
+/-- A change of `ntn-UlSyncValidityDuration` is not a change of system
+information, and it comes only with a change of `epochTime`, `ta-Info` or
+`ephemerisInfo`. -/
+@[req "REQ-38331-6.3.2-229"]
+theorem validity_duration_rule (epochTime taInfo ephemeris : Bool) :
+    countsForSiChange .ulSyncValidity = false ∧
+      validityUpdateValid true epochTime taInfo ephemeris = (epochTime || taInfo || ephemeris) :=
+  ⟨rfl, by simp [validityUpdateValid]⟩
 
 @[req "REQ-38331-6.3.2-232" "REQ-38331-6.3.2-233"]
 theorem ta_changes_not_notified :
@@ -241,22 +272,36 @@ def format3Prbs (nrofPrbs : Nat) (formatV1610Configured : Bool) : Option Nat :=
 
 /-- The two spatial settings of a repeated resource alternate cyclically or in
 two halves. -/
-@[req "REQ-38331-6.3.2-291" "REQ-38331-6.3.2-305"]
+@[req "REQ-38331-6.3.2-291"]
 def spatialIndex (cyclical : Bool) (repetition : Nat) : Nat :=
   if cyclical then repetition % 2 else repetition / 2 % 2
+
+/-- The SRS resource set, as a position in the pattern, of PUSCH transmission
+occasion `occasion` out of `occasions`: with two occasions they use one set
+each whatever the mapping, with more the mapping is cyclical or sequential
+(TS 38.214 clause 6.1.2.1). -/
+@[req "REQ-38331-6.3.2-305"]
+def puschSrsSetIndex (cyclical : Bool) (occasions occasion : Nat) : Nat :=
+  if occasions ≤ 2 then occasion % 2 else spatialIndex cyclical occasion
+
+#guard puschSrsSetIndex false 2 1 = 1
+#guard puschSrsSetIndex false 4 1 = 0
 
 theorem spatial_two (c : Bool) (r : Nat) : spatialIndex c r < 2 := by
   unfold spatialIndex
   split <;> omega
 
+/-- For 15 kHz the second interlace is the first one plus 1, -1 or 5,
+modulo 10. -/
 @[req "REQ-38331-6.3.2-295"]
-def interlaceValid (interlace0 interlace1 : Nat) : Bool :=
-  [1, 9, 5].any fun x => interlace1 == (interlace0 + x) % 10
+def interlaceValid (scs15kHz : Bool) (interlace0 interlace1 : Nat) : Bool :=
+  !scs15kHz || [1, 9, 5].any fun x => interlace1 == (interlace0 + x) % 10
 
-/-- A PUCCH resource set holds 1 to 32 resources, each up to a payload. -/
+/-- The first PUCCH resource set (`pucch-ResourceSetId` 0) holds 1 to 32
+resources and every other set 1 to 8, each set up to a payload. -/
 @[req "REQ-38331-6.3.2-296" "REQ-38331-6.3.2-297"]
-def resourceSetValid (resources payload maxPayload : Nat) : Bool :=
-  decide (1 ≤ resources ∧ resources ≤ 32 ∧ payload ≤ maxPayload)
+def resourceSetValid (setId resources payload maxPayload : Nat) : Bool :=
+  decide (1 ≤ resources ∧ resources ≤ (if setId = 0 then 32 else 8) ∧ payload ≤ maxPayload)
 
 /-! ## PUSCH -/
 
@@ -298,15 +343,25 @@ inductive SrsMapping where
 
 /-- The resource mapping that applies: a release suffixed field replaces the one
 without suffix. -/
-@[req "REQ-38331-6.3.2-503" "REQ-38331-6.3.2-504"]
+@[req "REQ-38331-6.3.2-503"]
 def srsResourceMapping (r16 r17 : Bool) : SrsMapping :=
   if r17 && !r16 then .r17 else if r16 then .r16 else .base
 
 /-- With `resourceMapping-r17`, `resourceMapping-r16` is absent and the number of
 symbols is a multiple of the repetition factor. -/
-@[req "REQ-38331-6.3.2-504"]
 def srsR17Valid (r16 r17 : Bool) (nrofSymbols repetitionFactor : Nat) : Bool :=
   !r17 || (!r16 && nrofSymbols % repetitionFactor == 0)
+
+/-- A valid configuration with `resourceMapping-r17` has no
+`resourceMapping-r16`, ignores the mapping without suffix and has a number of
+symbols that is a multiple of the repetition factor. -/
+@[req "REQ-38331-6.3.2-504"]
+theorem srs_r17_rules (r16 : Bool) (nrofSymbols repetitionFactor : Nat)
+    (h : srsR17Valid r16 true nrofSymbols repetitionFactor = true) :
+    r16 = false ∧ srsResourceMapping r16 true = .r17 ∧ nrofSymbols % repetitionFactor = 0 := by
+  cases r16
+  · exact ⟨rfl, rfl, by simpa [srsR17Valid] using h⟩
+  · simp [srsR17Valid] at h
 
 @[req "REQ-38331-6.3.2-506" "REQ-38331-6.3.2-507"]
 def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : Bool :=

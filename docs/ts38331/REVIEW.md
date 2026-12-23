@@ -53,16 +53,27 @@ the declarations were compared with them.
 
 | Sub-clause | Result |
 |---|---|
-| 5.3.5.3 | the reception procedure returned clause names; it is now executed on the dedicated configuration (`Reception.lean`) |
+| 5.3.5.3 | the reception procedure returned clause names; it is now executed on the dedicated configuration (`Reception.lean`), followed by the completion (`Completion.lean`), whose conditions were compared with the text and several of them were missing |
 | 5.3.5.5.1 | executed by `Reception.cellGroup` |
 | 5.5.2.1 | executed by `Reception.measLists` and `Reception.measSettings` |
 | 5.3.7 | the three modules of constant lists and strings are replaced by `Reestablishment.lean`, which acts on the dedicated configuration |
+| 5.3.10 | lists of strings are replaced by typed decisions and report fields; some report conditions that were missing were added; the failure cause is stored by `Dedicated` |
+| 5.5.1 | the clause describes what the network may configure; the links on constant lists of measurement types are removed |
+| 5.5.5.1 | lists of field names and constant records are replaced by typed report entries under the conditions of the text; the bookkeeping after sending acts on `VarMeasReportList` (`MeasReport.lean`, `MeasReportContent.lean`); these functions are not run by `Dedicated` |
+| 5.2.2.4.2 | SIB1 use is one procedure with a barred or used outcome: conditions on bands, bandwidths, duplex, tracking area and node role, aerial band selection, inactive actions nested as in the text, SI and posSI requests, uplink power and supplementary uplink (`Sib1Use.lean`); barring fields stay in `SibReception.lean`, where "evaluate the cell barring criteria in accordance with TS 38.304" is taken as barring. Where several bandwidths fit, the model takes the widest; an absent emission list counts as supported |
+| 5.2.2.4 (other than .2) | re-read with the conditions of the text: supplementary uplink values only under a supported normal uplink value, L2 U2N Remote UE timers (the previous model applied SIB1 timers to other UEs and none to a Remote UE without SIB12 timers), per-SIB segment stores with assembly, assembled warning message content, SIB8 expiry after three hours, SIB19 only in an NTN cell, SIB9 only when upper layers requested it (`SibReception.lean`) |
+| 5.2.1, 5.2.2.1 to 5.2.2.3, 5.2.2.5, 5.2.2.6 | re-read against the conditions of the text: SI change sentences moved to the declaration that states them, connected-mode triggers of the SIB1 step, PSCell and SCell blocks, 80 ms messages counted for offset windows, submission of the SI requests (`SystemInfo.lean`, `SiRequest.lean`) |
+| 5.3.11 | the releases are stated on the dedicated configuration (`IdleCleanup.lean`) and run by `Dedicated` |
+| 5.3.13.1, 5.3.13.2, 5.3.13.3, 5.3.13.4 up to the message content, 5.3.13.5, 5.3.13.6 | the lists of strings are replaced by `Resume.lean`, which releases, restores and configures the dedicated configuration and is run by `Dedicated`; links on lead-in sentences and duplicated records were removed |
 
 ### Simplifications that remain in these sub-clauses
 
-- The completion message content (`ReconfigContent.lean`) takes several of the
-  conditions of the text as Boolean inputs, for example the availability of the
-  logged reports.
+- The completion (`Completion.lean`) takes the variables of other
+  specifications and of measurements as inputs (`Completion.Ctx`), for example
+  the networks of the stored reports, the flight path changes and the CSI
+  applicability status.
+- The actions on successful random access (5.3.5.3-159 to 177) are a separate
+  function that the combined machine does not run.
 - Dedicated paging, E-UTRA sidelink configuration, FR2 UL gap, MUSIM gaps and
   positioning assistance are handed over as instructions; their procedures are
   not run on this state.
@@ -78,3 +89,17 @@ the declarations were compared with them.
   reconfiguration, T1 leaving condition) are one input, `CellCtx.condCandidate`.
 - Lower-layer instructions (MAC, PDCP, RLC defaults, key derivations) are
   outputs; their effect is not modelled here.
+- The UE machine has no LBT failure or BH RLF indication, so `Dedicated` stores
+  only the causes of T310 and T312 expiry, random access problems and RLC
+  retransmissions; it does not build the other fields of `VarRLF-Report`, which
+  `RlfReport.lean` computes from explicit inputs.
+- Going to `RRC_IDLE` keeps the measurement identities that are not
+  conditional: clause 5.3.11 only asks to remove the conditional ones. This is a
+  literal reading.
+- The completion content of `RRCResumeComplete` (from 5.3.13.4-059) is still in
+  `ResumeContent.lean` with string field names; it was not re-read in this pass.
+- The bearers restored for small data transmission (5.3.13.3) are indications to
+  lower layers from a list of bearers given as input; the RLC and PDCP
+  configurations themselves are not modelled.
+- `Dedicated` suspends SRB2 and the DRBs when the connection is suspended and
+  resumes all of them on `RRCResume`.

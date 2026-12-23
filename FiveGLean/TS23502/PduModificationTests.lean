@@ -77,7 +77,7 @@ private def modTestRuleAdd : ModQosRuleChange :=
     == [(2, none)]
 
 -- End-to-end non-roaming run with (R)AN rejecting QFI 2:
--- QFI 2 removed, UE sync scheduled, session ID and type preserved, redundant AN tunnel allocated.
+-- QFI 2 not added, UE sync scheduled, session ID and type preserved, redundant AN tunnel allocated.
 #guard
   let (res, n1, ack) := modRunNonRoaming modTestBaseCtx true
     [modTestFlowAdd] [modTestRuleAdd] true true true
@@ -86,12 +86,24 @@ private def modTestRuleAdd : ModQosRuleChange :=
   res.updatedContext.pduSessionId == 5 &&
   res.updatedContext.pduType == .ipv4v6 &&
   res.scheduleUeSyncMod &&
-  res.removedRejectedQfis == [2] &&
+  res.rejectedQfis == [2] &&
   res.updatedContext.flows.all (fun f => f.qfi != 2) &&
   n1.alwaysOnGranted == some true &&
   n1.ruleChanges.length == 1 &&
   ack.additionalAnTunnelInfo.isSome &&
   ack.uli == { servingCellId := 101, psCellId := some 202 }
+
+-- A rejected modification of an existing flow keeps the flow; a release is never rejected.
+#guard
+  let ctx := (modSmfHandleN2Ack modTestBaseCtx false [modTestFlowAdd] []
+    { pduSessionId := 5, uli := { servingCellId := 1, psCellId := none } }).updatedContext
+  let (res, _, _) := modRunNonRoaming ctx false
+    [{ op := .modify, qfi := 2, profile := some modTestQosProf }] []
+    false false false false (fun _ => some .radioResources) false 101 202
+  let (rel, _, _) := modRunNonRoaming ctx false [{ op := .delete, qfi := 2 }] []
+    false false false false (fun _ => some .radioResources) false 101 202
+  res.updatedContext.flows == ctx.flows && res.scheduleUeSyncMod &&
+  rel.rejectedQfis == [] && rel.updatedContext.flows.all (fun f => f.qfi != 2)
 
 -- Whole N2 SM failure on UE-triggered request rejects UE and skips step 8.
 #guard
@@ -141,5 +153,16 @@ example (ctx : ModSessionContext) (flowChanges : List ModQosFlowChange)
 #guard modSmfN2RedundantTx .modify true == true
 #guard modSmfN1EdcDecision false .required == .none
 #guard modSmfN1EdcDecision true .required == .required
+
+/-! Redundant transmission follows the analytics, including a recommendation to stop. -/
+
+#guard modSmfDecideRedundantTx (some false) true true == false
+#guard modSmfDecideRedundantTx (some true) false true == true
+#guard modSmfDecideRedundantTx none true true == true
+
+/-! The non-3GPP delay budget is added to the dynamic CN PDB (TS 23.501 clause 5.44.3.4). -/
+
+#guard modSmfAdjustCnPdb 20 (some 5) == 25
+#guard modSmfAdjustCnPdb 20 none == 20
 
 end FiveGLean.TS23502

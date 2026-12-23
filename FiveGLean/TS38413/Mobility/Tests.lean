@@ -351,9 +351,12 @@ def okCaps : Val := caps (List.replicate 16 false |>.set 0 true) (List.replicate
 is mandated for all UEs, so allowed {0,1} still matches; with allowed {1} it does not. -/
 def noMatchCaps : Val := caps (List.replicate 16 false |>.set 1 true) (List.replicate 16 false |>.set 1 true)
 
+/-- S-NSSAI with SST 1 and no SD. -/
+def sst1 : Val := .seq [some (.octets [1]), none, none] []
+
 def reqC : HoRequestContent :=
   { handoverType := 0, cause := .radioNetwork causeNgIntraSystemHandoverTriggered, ambr := .null,
-    ueSecCap := okCaps, secContext := .null, sessions := [(1, [10]), (2, [11]), (3, [12])],
+    ueSecCap := okCaps, secContext := .null, sessions := [(1, sst1, [10]), (2, sst1, [11]), (3, sst1, [12])],
     allowedNssai := nssai1, container := [7], guami := .null,
     extra := [ie idMaskedIMEISV .ignore (.bits [true])] }
 
@@ -467,7 +470,7 @@ def trunC (c : Cfg) (is : List Inp) :=
 
 /-- A request with one session whose request transfer is the tag `t`. -/
 def reqOne (t : UInt8) (extra : List NgIE := []) : HoRequestContent :=
-  { reqC with sessions := [(1, [t])], extra := extra }
+  { reqC with sessions := [(1, sst1, [t])], extra := extra }
 
 /-- Is the handover prepared (the acknowledge was sent), when the admission control returns
 this result for the session? -/
@@ -530,12 +533,12 @@ def noPduReq : HoRequestContent :=
   matches .allocating 40 [1, 2, 3] false _
 
 -- F7: one DAPS Response Information for each DRB requested with DAPS (DRB 7 in the request)
-#guard prepared cfg { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [30]
-#guard !prepared cfg { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [31]
-#guard !prepared cfg { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [4]
+#guard prepared cfg { reqC with container := [1], sessions := [(1, sst1, [40])] } [(1, .admitted [50])] [30]
+#guard !prepared cfg { reqC with container := [1], sessions := [(1, sst1, [40])] } [(1, .admitted [50])] [31]
+#guard !prepared cfg { reqC with container := [1], sessions := [(1, sst1, [40])] } [(1, .admitted [50])] [4]
 -- no "if supported" gate: the check also applies when the feature is not marked supported
 def cfgNoDaps : Cfg := { cfg with supports := fun k => k != "hoDAPS" }
-#guard !prepared cfgNoDaps { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [4]
+#guard !prepared cfgNoDaps { reqC with container := [1], sessions := [(1, sst1, [40])] } [(1, .admitted [50])] [4]
 
 -- F9: restrictions of the target
 #guard anyG (trun [A (.requestHandover 40 reqC), .deliverBA]).2 fun | .accessRestrictions false false => true | _ => false
@@ -713,8 +716,8 @@ def fdrb : FwdChoice := { drbFwd := [1] }
 
 -- F7 failure behaviour: the content required of the Target to Source Transparent Container
 def cfgF7 (r : Reading) : Cfg := cfgS { failure := r }
-#guard !prepared (cfgF7 .strict) { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [4]
-#guard prepared (cfgF7 .relaxed) { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [4]
+#guard !prepared (cfgF7 .strict) { reqC with container := [1], sessions := [(1, sst1, [40])] } [(1, .admitted [50])] [4]
+#guard prepared (cfgF7 .relaxed) { reqC with container := [1], sessions := [(1, sst1, [40])] } [(1, .admitted [50])] [4]
 #guard !prepared (cfgF7 .strict) (reqOne 40 |> fun r => { r with container := [3] }) [(1, .admitted [50])] [34]
   (a := fun r => { r with directPathAvailable := true })
 #guard prepared (cfgF7 .relaxed) (reqOne 40 |> fun r => { r with container := [3] }) [(1, .admitted [50])] [34]

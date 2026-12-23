@@ -22,27 +22,39 @@ inductive Item
   | other (n : Nat)
   deriving Repr, DecidableEq
 
-/-- Kept when connected to EPC. -/
-@[req "REQ-36331-5.3.5.8-002" "REQ-36331-5.3.5.8-003" "REQ-36331-5.3.5.8-004"
-  "REQ-36331-5.3.5.8-005"]
-def keptEpc : List Item :=
-  [.mcgCRnti, .mcgSecurity, .bearerConfigs, .loggedMeasConfig, .serviceType]
-
-/-- Kept when connected to 5GC, without the service type. -/
-@[req "REQ-36331-5.3.5.8-007" "REQ-36331-5.3.5.8-008" "REQ-36331-5.3.5.8-009"
-  "REQ-36331-5.3.5.8-010"]
+/-- What it keeps with 5GC. -/
 def kept5gc : List Item := [.mcgCRnti, .mcgSecurity, .bearerConfigs, .loggedMeasConfig]
 
+/-- The MCG C-RNTI, security and bearer configurations are kept. -/
+@[req "REQ-36331-5.3.5.8-002" "REQ-36331-5.3.5.8-003" "REQ-36331-5.3.5.8-004"]
+def keptConnection : Item → Bool
+  | .mcgCRnti | .mcgSecurity | .bearerConfigs => true
+  | _ => false
+
+/-- With EPC the logged measurement configuration and the service type are kept
+as well. -/
+@[req "REQ-36331-5.3.5.8-005" "REQ-36331-5.3.5.8-006"]
+def keptExtraEpc : Item → Bool
+  | .loggedMeasConfig | .serviceType => true
+  | _ => false
+
+/-- With EPC everything but the listed items is released. -/
+def releaseEpc (configured : List Item) : List Item :=
+  configured.filter fun i => keptConnection i || keptExtraEpc i
+
+/-- With 5GC the service type is released too. -/
+@[req "REQ-36331-5.3.5.8-007" "REQ-36331-5.3.5.8-008" "REQ-36331-5.3.5.8-009"
+  "REQ-36331-5.3.5.8-010"]
+def release5gc (configured : List Item) : List Item := configured.filter kept5gc.contains
+
 /-- The configuration after the release. -/
-@[req "REQ-36331-5.3.5.8-006"]
 def release (on5gc : Bool) (configured : List Item) : List Item :=
-  configured.filter fun i => (if on5gc then kept5gc else keptEpc).contains i
+  if on5gc then release5gc configured else releaseEpc configured
 
 /-- Nothing else than the listed items survives. -/
 theorem release_other (on5gc : Bool) (c : List Item) (n : Nat) : .other n ∉ release on5gc c := by
   intro h
-  have := (List.mem_filter.mp h).2
-  cases on5gc <;> simp [keptEpc, kept5gc] at this
+  cases on5gc <;> simp [release, releaseEpc, release5gc, keptConnection, keptExtraEpc, kept5gc] at h
 
 /-- The application layer measurement configuration after a full
 configuration. -/
@@ -50,28 +62,32 @@ structure AppLayer where
   serviceType : Option Nat
   /-- A received `measConfigAppLayer` is treated as not received. -/
   ignored : Bool := false
-  /-- Upper layers are told to clear the configuration and their reports are
-  discarded. -/
+  /-- Upper layers are told to clear the configuration. -/
   cleared : Bool := false
-  deriving Repr, DecidableEq
+  /-- Reports received from upper layers are discarded. -/
+  discardReports : Bool := false
+  /-- The UE considers itself configured to send reports. -/
+  reporting : Bool := false
+
+/-- A setup for the stored service type is discarded and treated as not
+received. -/
+@[req "REQ-36331-5.3.5.8-011" "REQ-36331-5.3.5.8-012"]
+def ignoreSetup (a : AppLayer) : AppLayer := { a with ignored := true }
+
+/-- The stored service type is released: upper layers clear the configuration,
+reports are discarded and reporting stops. -/
+@[req "REQ-36331-5.3.5.8-013" "REQ-36331-5.3.5.8-014" "REQ-36331-5.3.5.8-015"
+  "REQ-36331-5.3.5.8-016"]
+def dropServiceType (a : AppLayer) : AppLayer :=
+  { a with serviceType := none, cleared := true, discardReports := true, reporting := false }
 
 /-- A setup for the stored service type is ignored; otherwise a stored service
 type is released. -/
-@[req "REQ-36331-5.3.5.8-011" "REQ-36331-5.3.5.8-012" "REQ-36331-5.3.5.8-013"
-  "REQ-36331-5.3.5.8-014"]
-def appLayer (stored setup : Option Nat) : AppLayer :=
-  if stored.isSome && setup == stored then ⟨stored, true, false⟩
-  else if stored.isSome then ⟨none, false, true⟩
-  else ⟨none, false, false⟩
-
-/-- A cleared configuration leaves no service type. -/
-@[req "REQ-36331-5.3.5.8-015" "REQ-36331-5.3.5.8-016"]
-theorem cleared_no_service (s n : Option Nat) (h : (appLayer s n).cleared = true) :
-    (appLayer s n).serviceType = none := by
-  unfold appLayer at h ⊢
-  split
-  · next h1 => rw [ite_eq_left h1] at h; cases h
-  · split <;> rfl
+def appLayer (stored setup : Option Nat) (reporting : Bool) : AppLayer :=
+  let current : AppLayer := { serviceType := stored, reporting }
+  if stored.isSome && setup == stored then ignoreSetup current
+  else if stored.isSome then dropServiceType current
+  else current
 
 /-- Where the values of T301, T310, T311, N310 and N311 come from. -/
 inductive TimerSource
@@ -79,32 +95,47 @@ inductive TimerSource
   | sib2
   deriving Repr, DecidableEq
 
+/-- What becomes of the common radio configurations. -/
+inductive CommonConfig
+  | released
+  | kept
+  deriving Repr, DecidableEq
+
+/-- With `mobilityControlInfo` the common radio configurations are released. -/
+@[req "REQ-36331-5.3.5.8-017"]
+def commonRadio (mobility : Bool) : CommonConfig := if mobility then .released else .kept
+
 /-- With mobility the common configuration is released and the defaults are
 used, else the broadcast values. -/
-@[req "REQ-36331-5.3.5.8-017" "REQ-36331-5.3.5.8-018" "REQ-36331-5.3.5.8-019"]
+@[req "REQ-36331-5.3.5.8-018" "REQ-36331-5.3.5.8-019"]
 def timers (mobility : Bool) : Bool × TimerSource :=
   if mobility then (true, .default925) else (false, .sib2)
 
-/-- The default bearers released for a PDU session or EPS bearer. -/
+/-- What happens to the bearers or PDU sessions of the current configuration. -/
 structure Release where
+  /-- Released and set up anew. -/
   pdcp : List Nat
+  /-- EPC: DRB release of clause 5.3.10.2. -/
+  drbRelease : List Nat
+  /-- 5GC: release of the user plane resources indicated to upper layers. -/
   indicate : List Nat
   indicateAfterHandover : Bool
-  deriving Repr, DecidableEq
 
-/-- Bearers named again are released and set up anew; those not named again are
-indicated to upper layers as released. On 5GC after a handover the indication
-waits for its success. -/
-@[req "REQ-36331-5.3.5.8-042" "REQ-36331-5.3.5.8-043" "REQ-36331-5.3.5.8-048"
-  "REQ-36331-5.3.5.8-036"]
-def bearers (on5gc handover : Bool) (current added : List Nat) : Release :=
-  ⟨current, current.filter fun b => !added.contains b, on5gc && handover⟩
+/-- Bearers named again are set up anew; the others are released with EPC and
+indicated to upper layers with 5GC, after a successful handover if the message
+is one. NB-IoT indicates at once. -/
+@[req "REQ-36331-5.3.5.8-036" "REQ-36331-5.3.5.8-042" "REQ-36331-5.3.5.8-043"
+  "REQ-36331-5.3.5.8-048"]
+def bearers (on5gc nbIot handover : Bool) (current added : List Nat) : Release :=
+  let gone := current.filter fun b => !added.contains b
+  { pdcp := current
+    drbRelease := if on5gc then [] else gone
+    indicate := if on5gc then gone else []
+    indicateAfterHandover := on5gc && !nbIot && handover }
 
 /-- A bearer that is added again is not reported released. -/
-theorem kept_not_indicated (g h : Bool) (c a : List Nat) (b : Nat) (hb : b ∈ a) :
-    b ∉ (bearers g h c a).indicate := by
-  intro hm
-  have := (List.mem_filter.mp hm).2
-  simp [hb] at this
+theorem kept_not_indicated (g n h : Bool) (c a : List Nat) (b : Nat) (hb : b ∈ a) :
+    b ∉ (bearers g n h c a).indicate := by
+  cases g <;> simp [bearers, hb]
 
 end FiveGLean.TS36331.FullConfig

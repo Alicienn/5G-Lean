@@ -28,11 +28,6 @@ inductive Feature
   | other (n : Nat)
   deriving Repr, DecidableEq
 
-/-- Whether the clause releases a feature. -/
-def released : Feature → Bool
-  | .other _ => false
-  | _ => true
-
 /-- The prohibit timer that goes with a released feature. -/
 def timerOf : Feature → Option Nat
   | .powerPrefIndication => some 340
@@ -48,59 +43,80 @@ structure State where
   timers : List Nat := []
   deriving Repr, DecidableEq
 
-/-- Release of p-Max values, the TDM pattern and the SCG `otherConfig`. -/
+/-- The connection the UE resumes, if it resumes one. -/
+structure Resume where
+  /-- Resumption from a suspended connection or from RRC_INACTIVE. -/
+  resuming : Bool := false
+  wasEnDc : Bool := false
+  /-- The UE supports maintaining the SCG configuration upon resumption. -/
+  keepsScg : Bool := false
+  wasDc : Bool := false
+
+/-- Resuming after (NG)EN-DC: the p-Max values and the TDM pattern go unless
+the UE keeps the SCG configuration, the `otherConfig` of the SCG goes always. -/
 @[req "REQ-36331-5.3.3.2-034" "REQ-36331-5.3.3.2-035" "REQ-36331-5.3.3.2-036"
   "REQ-36331-5.3.3.2-037"]
-def releasesPower : List Feature := [.pMaxEutra, .pMaxUeFr1, .tdmPattern, .otherConfigScg]
+def releasesPower (r : Resume) : List Feature :=
+  if r.resuming && r.wasEnDc then
+    (if r.keepsScg then [] else [.pMaxEutra, .pMaxUeFr1, .tdmPattern]) ++ [.otherConfigScg]
+  else []
 
 /-- Power preference, proximity, location and Bluetooth reporting. -/
 @[req "REQ-36331-5.3.3.2-040" "REQ-36331-5.3.3.2-041" "REQ-36331-5.3.3.2-042"
   "REQ-36331-5.3.3.2-043"]
-def releasesReporting : List Feature :=
-  [.powerPrefIndication, .reportProximity, .obtainLocation, .btNameList]
+def releasesReporting (r : Resume) : List Feature :=
+  if r.resuming then [.powerPrefIndication, .reportProximity, .obtainLocation, .btNameList]
+  else []
 
 /-- WLAN names, barring measurements, IDC and SPS assistance. -/
 @[req "REQ-36331-5.3.3.2-044" "REQ-36331-5.3.3.2-045" "REQ-36331-5.3.3.2-046"
   "REQ-36331-5.3.3.2-047"]
-def releasesAssistance : List Feature :=
-  [.wlanNameList, .measUncomBarPre, .idcConfig, .spsAssistanceInfoReport]
+def releasesAssistance (r : Resume) : List Feature :=
+  if r.resuming then [.wlanNameList, .measUncomBarPre, .idcConfig, .spsAssistanceInfoReport]
+  else []
 
-/-- SCG deactivation preference, the PCell subframe pattern, the SCG and NAICS. -/
+/-- SCG deactivation preference, the PCell subframe pattern, the SCG of a UE
+that was in DC, and NAICS. -/
 @[req "REQ-36331-5.3.3.2-048" "REQ-36331-5.3.3.2-049" "REQ-36331-5.3.3.2-050"
   "REQ-36331-5.3.3.2-051"]
-def releasesScg : List Feature :=
-  [.scgDeactivationPreference, .measSubframePatternPCell, .scgConfiguration, .naicsPCell]
+def releasesScg (r : Resume) : List Feature :=
+  if r.resuming then
+    [.scgDeactivationPreference, .measSubframePatternPCell] ++
+      (if r.wasDc then [.scgConfiguration] else []) ++ [.naicsPCell]
+  else []
 
 /-- Bandwidth preference, delay budget, AILC and UDC. -/
 @[req "REQ-36331-5.3.3.2-054" "REQ-36331-5.3.3.2-055" "REQ-36331-5.3.3.2-056"
   "REQ-36331-5.3.3.2-057"]
-def releasesOthers : List Feature :=
-  [.bwPreference, .delayBudgetReporting, .ailcBit, .uplinkDataCompression]
+def releasesOthers (r : Resume) : List Feature :=
+  if r.resuming then [.bwPreference, .delayBudgetReporting, .ailcBit, .uplinkDataCompression]
+  else []
 
-/-- The whole clean up, including the overheating assistance. -/
+/-- Everything released on initiation, including the overheating assistance. -/
+def releases (r : Resume) : List Feature :=
+  releasesPower r ++ releasesReporting r ++ releasesAssistance r ++ releasesScg r ++
+    releasesOthers r ++ (if r.resuming then [.overheatingAssistance] else [])
+
+/-- The whole clean up, with the timers of the released, configured features
+stopped. -/
 @[req "REQ-36331-5.3.3.2-058"]
-def cleanUp (s : State) : State :=
-  let gone := s.configured.filter released
-  { configured := s.configured.filter fun f => !released f,
+def cleanUp (r : Resume) (s : State) : State :=
+  let gone := s.configured.filter (releases r).contains
+  { configured := s.configured.filter fun f => !(releases r).contains f,
     timers := s.timers.filter fun t => !(gone.filterMap timerOf).contains t }
 
-/-- Every listed feature is one that the clean up releases. -/
-theorem listed_released :
-    ∀ f ∈ releasesPower ++ releasesReporting ++ releasesAssistance ++ releasesScg ++
-      releasesOthers, released f = true := by decide
-
-/-- After the clean up only features outside the list remain. -/
-theorem only_others (s : State) : ∀ f ∈ (cleanUp s).configured, released f = false := by
-  intro f hf
-  simpa [cleanUp] using (List.mem_filter.mp hf).2
+/-- A new connection, which is no resumption, releases none of these. -/
+theorem establishment_keeps (s : State) : (cleanUp {} s).configured = s.configured := by
+  have h : releases {} = [] := rfl
+  simp [cleanUp, h]
 
 /-- The timer of a released, configured feature is stopped. -/
-theorem timer_stopped (s : State) (f : Feature) (t : Nat) (hf : f ∈ s.configured)
-    (hr : released f = true) (ht : timerOf f = some t) : t ∉ (cleanUp s).timers := by
+theorem timer_stopped (r : Resume) (s : State) (f : Feature) (t : Nat) (hf : f ∈ s.configured)
+    (hr : f ∈ releases r) (ht : timerOf f = some t) : t ∉ (cleanUp r s).timers := by
   intro h
   have h2 := (List.mem_filter.mp h).2
-  have : t ∈ (s.configured.filter released).filterMap timerOf :=
-    List.mem_filterMap.mpr ⟨f, List.mem_filter.mpr ⟨hf, hr⟩, ht⟩
+  have : t ∈ (s.configured.filter (releases r).contains).filterMap timerOf :=
+    List.mem_filterMap.mpr ⟨f, List.mem_filter.mpr ⟨hf, by simpa using hr⟩, ht⟩
   simp [this] at h2
 
 /-- The defaults applied before the request is sent, and T300. -/
@@ -109,9 +125,6 @@ structure Setup where
   sps : Bool := false
   mac : Bool := false
   ccch : Bool := false
-  taCommon : Bool := false
-  taReporting : Bool := false
-  t300 : Bool := false
   deriving Repr, DecidableEq
 
 /-- Default physical, SPS, MAC and CCCH configurations. -/
@@ -119,10 +132,5 @@ structure Setup where
   "REQ-36331-5.3.3.2-102"]
 def applyDefaults (s : Setup) : Setup :=
   { s with physical := true, sps := true, mac := true, ccch := true }
-
-/-- Time alignment and T300. -/
-@[req "REQ-36331-5.3.3.2-103" "REQ-36331-5.3.3.2-104" "REQ-36331-5.3.3.2-105"]
-def startRequest (s : Setup) : Setup :=
-  { applyDefaults s with taCommon := true, taReporting := true, t300 := true }
 
 end FiveGLean.TS36331.Establishment

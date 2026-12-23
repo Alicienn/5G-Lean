@@ -41,6 +41,18 @@ name = "LppWireCheck"
 name = "asn1check"
 root = "Asn1Check"
 
+# Replays the captures of tools/interop/traces (docs/E2E_PLAN.md). Needs the generated
+# TS 38.413 schema, so it is not a default target.
+[[lean_lib]]
+name = "InteropHarness"
+roots = ["InteropHarness.Ngap", "InteropHarness.Builders", "InteropHarness.Machines",
+  "InteropHarness.Endpoints", "InteropHarness.Sessions", "InteropHarness.Lifecycle",
+  "InteropHarness.Replay"]
+
+[[lean_exe]]
+name = "interop"
+root = "InteropHarness.Main"
+
 [[lean_exe]]
 name = "audit"
 root = "Audit"
