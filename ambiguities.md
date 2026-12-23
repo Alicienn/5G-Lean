@@ -7332,6 +7332,42 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Relay.handlePruk`
 
+## AMB-2455414
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.2.3 (requirement REQ-24554-8.2.15.3-560)
+- **Issue**: An intermediate relay forwarding a model B solicitation appends its own user info ID to the path, but no rule makes it discard a solicitation whose path already holds that ID. Only the hop limit bounds a loop, and a looping path would send the establishment request around it. The UE-to-UE procedure of clause 8c has such a rule.
+- **Interpretation chosen**: No check is added; the freedom from loops is proved for paths with distinct relays.
+- **Alternatives**: Discard a solicitation whose path already holds the relay's user info ID.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.forwardSolicitation`, `FiveGLean.TS24554.MultiHop.Chain.nextHop_follows_path`, `FiveGLean.TS24554.MultiHop.Chain.repeated_relay_loops`
+
+## AMB-2455415
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.3.2
+- **Issue**: The path of the discovery response starts with the user info ID and layer-2 ID of the multi-hop remote UE, but the forwarded solicitations only add the intermediate relays, so the multi-hop relay is not given the layer-2 ID of the remote UE.
+- **Interpretation chosen**: The layer-2 ID is a parameter of the response procedure.
+- **Alternatives**: The first intermediate relay adds the source layer-2 ID of the remote UE to the path.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.respond`
+
+## AMB-2455416
+
+- **TS / clause**: TS 24.554 clause 8c.2.1.3.3.3 (requirement REQ-24554-8.2.15.3-913)
+- **Issue**: A relay forwarding a discovery response sets the discoveree info to its own user info ID, so the source end UE does not receive the user info ID of the target end UE that answered.
+- **Interpretation chosen**: The text is followed.
+- **Alternatives**: The relay keeps the discoveree info it received and only rewrites the security and addressing fields.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.EndToEnd.forwardResponse`
+
+## AMB-2455417
+
+- **TS / clause**: TS 24.554 clause 8c.2.8, item e
+- **Issue**: The MAC address of the source end UE is said to be carried in a "PROSE DIRECT LINK SECURITY ESTABLISHMENT ACCEPT" message, which does not exist.
+- **Interpretation chosen**: PROSE DIRECT LINK SECURITY MODE COMPLETE, as on the two other legs (items a and c).
+- **Alternatives**: PROSE DIRECT LINK ESTABLISHMENT ACCEPT, which would carry both addresses.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.Routing.sourceMacIn`
+
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
