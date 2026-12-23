@@ -405,14 +405,10 @@ def order : List Part :=
     .measIdAddMod, .gaps, .gapSharing, .sMeasure, .effectiveWindow, .speedState]
 
 /-- The procedures run for the parts that the message includes, in order. -/
-@[req "REQ-38331-5.5.2.1-001" "REQ-38331-5.5.2.1-002" "REQ-38331-5.5.2.1-003"
-  "REQ-38331-5.5.2.1-004"]
 def steps (included : Part → Bool) : List Part := order.filter included
 
 /-- Removals come before additions, and identities are added after the objects
 and reporting configurations they name. -/
-@[req "REQ-38331-5.5.2.1-005" "REQ-38331-5.5.2.1-006" "REQ-38331-5.5.2.1-007"
-  "REQ-38331-5.5.2.1-008"]
 theorem references_before_identities (included : Part → Bool)
     (ho : included .objectAddMod = true) (hr : included .reportAddMod = true)
     (hm : included .measIdAddMod = true) :
@@ -423,8 +419,6 @@ theorem references_before_identities (included : Part → Bool)
 
 /-- Gaps, gap sharing, the effective window and the speed state parameters are
 applied after the identities. -/
-@[req "REQ-38331-5.5.2.1-009" "REQ-38331-5.5.2.1-010" "REQ-38331-5.5.2.1-011"
-  "REQ-38331-5.5.2.1-012"]
 theorem gaps_after_identities :
     order.idxOf .measIdAddMod < order.idxOf .gaps ∧
       order.idxOf .gaps < order.idxOf .gapSharing ∧
