@@ -381,6 +381,9 @@ import FiveGLean.TS36331.DrbDc
 import FiveGLean.TS36331.WlanDrb
 import FiveGLean.TS36331.HandoverIn
 import FiveGLean.TS36331.Sib1
+import FiveGLean.TS36331.AssistanceContents
+import FiveGLean.TS36331.UeInfoContents
+import FiveGLean.TS36331.SyncPriority
 import FiveGLean.TS36331.EstablishmentStart
 import FiveGLean.TS36331.RadioConfig
 import FiveGLean.TS36331.SiWindow
