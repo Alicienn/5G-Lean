@@ -35,6 +35,8 @@ structure Reconfig where
   srb2Add : Bool := false
   drbToAdd : List DrbId := []
   drbToRelease : List DrbId := []
+  /-- `daps-HO` is configured for some DRB. -/
+  daps : Bool := false
   /-- `t304` when the message includes `mobilityControlInfo`. -/
   mobility : Option (Fin 8) := none
   nrConfig : Option NrConfigCmd := none

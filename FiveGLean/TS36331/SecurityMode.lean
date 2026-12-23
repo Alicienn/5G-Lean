@@ -12,63 +12,75 @@ of the integrity check.
 
 namespace FiveGLean.TS36331.SecurityMode
 
-/-- An access stratum key. -/
+/-- The algorithms of `SecurityModeCommand`. -/
+structure Command where
+  integrityAlgorithm : Nat
+  cipheringAlgorithm : Nat
+
+/-- An access stratum key, with the algorithm it is associated with. -/
 inductive AsKey
   | kenb
-  | rrcInt
-  | rrcEnc
-  | upEnc
-  | upInt
-  deriving Repr, DecidableEq
+  | rrcInt (algorithm : Nat)
+  | rrcEnc (algorithm : Nat)
+  | upEnc (algorithm : Nat)
+  | upInt (algorithm : Nat)
 
 /-- The answer of the UE. -/
 inductive Answer
   | complete
   | failure
-  deriving Repr, DecidableEq
 
 /-- The outcome of the procedure. -/
 structure Outcome where
   derived : List AsKey
-  integrity : Bool
-  /-- Ciphering starts after the procedure, not on the answer. -/
-  cipheringAfter : Bool
-  drbIntegrity : Bool
+  /-- Algorithm of the integrity protection applied at once, to the answer too. -/
+  integrity : Option Nat
+  /-- Algorithm of the ciphering applied after the procedure. -/
+  ciphering : Option Nat
+  answerCiphered : Bool
+  /-- Algorithm of the integrity protection of DRBs that are configured with it
+  later (RN). -/
+  drbIntegrity : Option Nat
   activated : Bool
   stopUlGaps : Bool
   answer : Answer
-  deriving Repr, DecidableEq
 
-/-- The keys needed to verify the command. -/
+/-- The keys needed to verify the command and the algorithm to verify it with. -/
 @[req "REQ-36331-5.3.4.3-002" "REQ-36331-5.3.4.3-003" "REQ-36331-5.3.4.3-004"]
-def beforeCheck : List AsKey := [.kenb, .rrcInt]
+def verification (c : Command) : List AsKey × Nat :=
+  ([.kenb, .rrcInt c.integrityAlgorithm], c.integrityAlgorithm)
 
 /-- Ciphering keys, and `KUPint` for an RN or a UE with user plane integrity. -/
 @[req "REQ-36331-5.3.4.3-005" "REQ-36331-5.3.4.3-006"]
-def afterCheck (rn upIntegrity : Bool) : List AsKey :=
-  [.rrcEnc, .upEnc] ++ (if rn || upIntegrity then [.upInt] else [])
+def afterCheck (c : Command) (rn upIntegrity : Bool) : List AsKey :=
+  [.rrcEnc c.cipheringAlgorithm, .upEnc c.cipheringAlgorithm] ++
+  (if rn || upIntegrity then [.upInt c.integrityAlgorithm] else [])
 
 /-- The whole procedure. On a failed check nothing changes and
 `SecurityModeFailure` is sent. -/
 @[req "REQ-36331-5.3.4.3-007" "REQ-36331-5.3.4.3-008" "REQ-36331-5.3.4.3-009"
   "REQ-36331-5.3.4.3-011"]
-def onCommand (verified rn upIntegrity atSetup needsUlGaps : Bool) : Outcome :=
+def onCommand (c : Command) (verified rn upIntegrity atSetup needsUlGaps : Bool) : Outcome :=
   if verified then
-    { derived := beforeCheck ++ afterCheck rn upIntegrity, integrity := true
-      cipheringAfter := true, drbIntegrity := rn, activated := true
-      stopUlGaps := atSetup && !needsUlGaps, answer := .complete }
+    { derived := (verification c).1 ++ afterCheck c rn upIntegrity
+      integrity := some c.integrityAlgorithm, ciphering := some c.cipheringAlgorithm
+      answerCiphered := false
+      drbIntegrity := if rn then some c.integrityAlgorithm else none
+      activated := true, stopUlGaps := atSetup && !needsUlGaps, answer := .complete }
   else
-    { derived := beforeCheck, integrity := false, cipheringAfter := false,
-      drbIntegrity := false, activated := false, stopUlGaps := false, answer := .failure }
+    { derived := (verification c).1, integrity := none, ciphering := none,
+      answerCiphered := false, drbIntegrity := none, activated := false, stopUlGaps := false,
+      answer := .failure }
 
 /-- Security is activated exactly when `SecurityModeComplete` is sent. -/
-theorem activated_iff_complete (v rn up s g : Bool) :
-    (onCommand v rn up s g).activated = true ↔ (onCommand v rn up s g).answer = .complete := by
+theorem activated_iff_complete (c : Command) (v rn up s g : Bool) :
+    (onCommand c v rn up s g).activated = true ↔
+      (onCommand c v rn up s g).answer = .complete := by
   cases v <;> simp [onCommand]
 
 /-- No ciphering key is derived before the message is verified. -/
-theorem no_enc_on_failure (rn up s g : Bool) :
-    AsKey.rrcEnc ∉ (onCommand false rn up s g).derived := by
-  simp [onCommand, beforeCheck]
+theorem no_enc_on_failure (c : Command) (rn up s g : Bool) (a : Nat) :
+    AsKey.rrcEnc a ∉ (onCommand c false rn up s g).derived := by
+  simp [onCommand, verification]
 
 end FiveGLean.TS36331.SecurityMode

@@ -28,6 +28,9 @@ structure Ue where
   storedIRnti : Nat
   priorityAccessIdentity : Bool
   causeSupported : Bool
+  /-- The UE is an NB-IoT UE, to which no paging cause is forwarded in
+  RRC_IDLE. -/
+  nbIot : Bool := false
   deriving Repr, DecidableEq
 
 inductive Effect
@@ -46,7 +49,8 @@ private def matchesUpper (u : Ue) (r : Record) : Bool :=
 @[req "REQ-36331-5.3.2.3-002" "REQ-36331-5.3.2.3-003" "REQ-36331-5.3.2.3-005"]
 def record (u : Ue) (r : Record) : List Effect :=
   match u.state with
-  | .idle => if matchesUpper u r then [.forward u.causeSupported, .storeMtEdt] else []
+  | .idle =>
+    if matchesUpper u r then [.forward (u.causeSupported && !u.nbIot), .storeMtEdt] else []
   | .inactive =>
     if r.fullIRnti = some u.storedIRnti then
       [if u.priorityAccessIdentity then .resumeHighPriority else .resumeMtAccess]

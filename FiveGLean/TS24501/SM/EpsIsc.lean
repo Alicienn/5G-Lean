@@ -58,7 +58,6 @@ def noDefaultBearerOutcome (s : Session) : NoDefaultOutcome :=
 /-- The UE locally deletes the QoS rules and flow descriptions of a flow of a non-default QoS
 rule that has no EPS bearer identity or no corresponding mapped context, unless the session is an
 MA PDU session established over both accesses. -/
-@[req "REQ-24501-6.1.4.1-008"]
 def deleteRulesOfUnmappedFlow (s : Session) (hasBearer : Bool) : Bool :=
   !hasBearer && !(s.ma && s.on3gpp && s.onNon3gpp)
 
@@ -77,25 +76,23 @@ def SessionRec.maBoth (r : SessionRec) : Bool := r.ma && r.on3gpp && r.onNon3gpp
 
 /-- Sessions locally released by the UE and the SMF: associated with 3GPP access and not
 transferred (unless an MA PDU session over both accesses, when `exceptMaBoth`). -/
-@[req "REQ-24501-6.1.4.1-071" "REQ-24501-6.1.4.2-020"]
+@[req "REQ-24501-6.1.4.1-071"]
 def sessionsToRelease (exceptMaBoth : Bool) (rs : List SessionRec) : List Nat :=
   (rs.filter fun r => r.on3gpp && !r.transferred && !(exceptMaBoth && r.maBoth)).map (·.psi)
 
 /-- Sessions whose UE derived QoS rules are deleted: the transferred ones, unless an MA PDU
 session over both accesses. -/
-@[req "REQ-24501-6.1.4.1-070" "REQ-24501-6.1.4.2-019"]
+@[req "REQ-24501-6.1.4.1-070"]
 def sessionsWithDerivedRulesDeleted (rs : List SessionRec) : List Nat :=
   (rs.filter fun r => r.transferred && !r.maBoth).map (·.psi)
 
 /-- Local release of the PDN connections and EPS bearer contexts of 3GPP access that were not
 transferred (`(id, transferred)` pairs). -/
-@[req "REQ-24501-6.1.4.1-134" "REQ-24501-6.1.4.2-039"]
 def connectionsToRelease (cs : List (Nat × Bool)) : List Nat :=
   (cs.filter fun c => !c.2).map (·.1)
 
 /-- A session of non-3GPP access that is transferred to EPS is associated with its PDU session
 identity at the default EPS bearer context and its UE derived QoS rules are deleted. -/
-@[req "REQ-24501-6.1.4.1-089"]
 def transferNon3gppDeletesDerivedRules : Bool := true
 
 /-- What happens to a QoS flow description with no QoS rule. -/
@@ -173,9 +170,8 @@ structure N1Facts where
 PLMN ID (non-emergency sessions only) and the session-AMBR are associated with the default EPS
 bearer context; control plane only indication (if the session supports interworking), PDU
 session pair ID, RSN and URSP provisioning support indicators are carried over. -/
-@[req "REQ-24501-6.1.4.1-029" "REQ-24501-6.1.4.1-030" "REQ-24501-6.1.4.1-031"
-  "REQ-24501-6.1.4.1-032" "REQ-24501-6.1.4.1-033" "REQ-24501-6.1.4.2-017"
-  "REQ-24501-6.1.4.2-018"]
+@[req "REQ-24501-6.1.4.1-030" "REQ-24501-6.1.4.1-031" "REQ-24501-6.1.4.1-032"
+  "REQ-24501-6.1.4.2-017" "REQ-24501-6.1.4.2-018"]
 def associateN1ToS1 (f : N1Facts) : DefaultAssoc :=
   { psi := f.session.psi
     snssai := if f.session.emergency then none else f.session.snssai
@@ -207,8 +203,6 @@ structure KeptAttrs where
   deriving DecidableEq, Repr
 
 /-- The attributes of the PDU session that stay associated: the identity function. -/
-@[req "REQ-24501-6.1.4.1-035" "REQ-24501-6.1.4.1-036" "REQ-24501-6.1.4.1-037"
-  "REQ-24501-6.1.4.1-038" "REQ-24501-6.1.4.1-039" "REQ-24501-6.1.4.1-040"]
 def keptAttrs (a : KeptAttrs) : KeptAttrs := a
 
 /-- The PDU session type is maintained until the PDN connection is released if the UE supports
@@ -246,7 +240,6 @@ def psiAllowed (n5cw : Bool) (p : Nat) : Bool := 1 ≤ p && p ≤ 15 && !(n5cw &
 
 /-- A PDU session identity not in use; the smallest allowed one (an implementation choice, any
 allowed free value would do). -/
-@[req "REQ-24501-6.1.4.1-090" "REQ-24501-6.1.4.2-026"]
 def allocatePsi (n5cw : Bool) (used : List Nat) : Option Nat :=
   (List.range 16).find? fun p => psiAllowed n5cw p && !used.contains p
 
@@ -292,9 +285,8 @@ and DNN, state from the default bearer context state, PDU session identity, S-NS
 non-emergency connection, session-AMBR, SSC mode 1 and the always-on indication maintained in
 the UE. A user-plane resource of an MA PDU session creates no new session. -/
 @[req "REQ-24501-6.1.4.1-110" "REQ-24501-6.1.4.1-112" "REQ-24501-6.1.4.1-113"
-  "REQ-24501-6.1.4.1-114" "REQ-24501-6.1.4.1-115" "REQ-24501-6.1.4.1-116"
-  "REQ-24501-6.1.4.1-117" "REQ-24501-6.1.4.1-118" "REQ-24501-6.1.4.1-119"
-  "REQ-24501-6.1.4.1-120" "REQ-24501-6.1.4.1-121"]
+  "REQ-24501-6.1.4.1-114" "REQ-24501-6.1.4.1-115" "REQ-24501-6.1.4.1-117" "REQ-24501-6.1.4.1-118"
+  "REQ-24501-6.1.4.1-119" "REQ-24501-6.1.4.1-120" "REQ-24501-6.1.4.1-121"]
 def newSessionOfDefault (d : S1Default) : Option NewSession :=
   if d.maUserPlane then none else
   some
@@ -321,15 +313,13 @@ def ethernetPdnSupportImplied (d : S1Default) : Bool := d.pdnType == .ethernet
 /-- QoS flows and QoS rules received in S1 mode are created at the change to N1 mode unless the
 session is an MA PDU session over non-3GPP access with a PDN connection as user-plane resource
 and the flow or rule already exists over non-3GPP access. -/
-@[req "REQ-24501-6.1.4.1-125" "REQ-24501-6.1.4.1-126" "REQ-24501-6.1.4.1-127"
-  "REQ-24501-6.1.4.1-128" "REQ-24501-6.1.4.1-129" "REQ-24501-6.1.4.1-130"
-  "REQ-24501-6.1.4.1-131" "REQ-24501-6.1.4.1-132"]
+@[req "REQ-24501-6.1.4.1-126" "REQ-24501-6.1.4.1-127" "REQ-24501-6.1.4.1-128"
+  "REQ-24501-6.1.4.1-130" "REQ-24501-6.1.4.1-131" "REQ-24501-6.1.4.1-132"]
 def createFlowOrRule (maNon3gppWithPdn existsOverNon3gpp : Bool) : Bool :=
   !(maNon3gppWithPdn && existsOverNon3gpp)
 
 /-- Control plane only indication, PDU session pair ID and RSN are carried to the PDU session
 when the PDN connection supports interworking to 5GS. -/
-@[req "REQ-24501-6.1.4.1-137" "REQ-24501-6.1.4.1-138" "REQ-24501-6.1.4.1-139"]
 def carryToSession {α : Type} (interworking : Bool) (v : Option α) : Option α :=
   if interworking then v else none
 
@@ -340,7 +330,6 @@ def urspIndicatorsToSession (sentAndReceived assoc : Bool) : Bool := sentAndRece
 
 /-- The UE includes the URSP rule enforcement reports IE in the PDU SESSION ESTABLISHMENT REQUEST
 if it supports reporting and is indicated to send the report. -/
-@[req "REQ-24501-6.1.4.2-041" "REQ-24501-6.1.5-016"]
 def includeUrspReport (supportsReporting indicated : Bool) : Bool := supportsReporting && indicated
 
 /-- MBS: with PDU sessions associated with multicast MBS sessions the UE locally leaves them
@@ -349,8 +338,6 @@ inductive MbsAction where
   | leave | nothing
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-6.1.4.1-147" "REQ-24501-6.1.4.2-040" "REQ-24501-6.1.4A-001"
-  "REQ-24501-6.1.5-015"]
 def mbsAction (hasMulticast : Bool) : MbsAction := if hasMulticast then .leave else .nothing
 
 /-! ## Association between QoS flows and EPS bearers -/
@@ -359,12 +346,10 @@ def mbsAction (hasMulticast : Bool) : MbsAction := if hasMulticast then .leave e
 abbrev FlowMap := List (Nat × Nat)
 
 /-- A new EBI (or EPS QoS parameters, APN-AMBR...) for a flow replaces the old association. -/
-@[req "REQ-24501-6.1.4.1-142"]
 def replaceAssoc (m : FlowMap) (qfi ebi : Nat) : FlowMap :=
   (qfi, ebi) :: m.filter (·.1 != qfi)
 
 /-- A QoS flow is deleted, or its EPS bearer identity is deleted: the association goes. -/
-@[req "REQ-24501-6.1.4.1-144" "REQ-24501-6.1.4.1-145"]
 def removeFlow (m : FlowMap) (qfi : Nat) : FlowMap := m.filter (·.1 != qfi)
 
 /-- The EPS bearers that no QoS flow is mapped to any more: their context information is
@@ -374,18 +359,15 @@ def orphanedBearers (before after : FlowMap) : List Nat :=
   (before.map (·.2)).eraseDups.filter fun e => !(after.any (·.2 == e))
 
 /-- When an EPS bearer is released all QoS flows (descriptions and rules) mapped from it go. -/
-@[req "REQ-24501-6.1.4.1-146"]
 def releaseBearer (m : FlowMap) (ebi : Nat) : FlowMap := m.filter (·.2 != ebi)
 
 /-- After a successful handover the network locally deletes the EPS bearer identities of the
 PDU session. -/
-@[req "REQ-24501-6.1.4.1-148"]
 def deleteEbisAfterHandover (_ : FlowMap) : FlowMap := []
 
 
 /-- QoS flows of a transferred session that have not been transferred to EPS (`(QFI, transferred)`
 pairs) are locally released by the UE and the SMF. -/
-@[req "REQ-24501-6.1.4.1-072"]
 def flowsToRelease (fs : List (Nat × Bool)) : List Nat := (fs.filter fun f => !f.2).map (·.1)
 
 /-- In idle mode a flow description not associated with any QoS rule is released. -/
@@ -395,7 +377,6 @@ def flowDescReleasedIdle (hasRule : Bool) : Bool := !hasRule
 /-- The session-AMBR of an MA PDU session whose PDN connection is a user-plane resource is set
 from the network's value (or the stored association) unless the MA PDU session is established
 over non-3GPP access too. -/
-@[req "REQ-24501-6.1.4.1-123"]
 def maSessionAmbrAtS1N1 (old : Option SessionAmbr) (onNon3gpp : Bool)
     (provided assoc : Option SessionAmbr) : Option SessionAmbr :=
   if onNon3gpp then old else provided <|> assoc
@@ -410,7 +391,7 @@ structure FlowAssoc where
 
 /-- The EPS bearer identity, EPS QoS parameters, extended EPS QoS parameters and traffic flow
 template (if available) of the EPS bearer context are associated with the QoS flow. -/
-@[req "REQ-24501-6.1.4.1-135" "REQ-24501-6.1.4.1-136"]
+@[req "REQ-24501-6.1.4.1-135"]
 def flowAssocOfBearer (b : BearerCtx) : FlowAssoc :=
   { ebi := b.ebi, qos := b.qos, extQos := b.extQos, tft := b.tft }
 

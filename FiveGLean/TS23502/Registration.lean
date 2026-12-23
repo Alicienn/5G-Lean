@@ -1020,6 +1020,8 @@ structure RegAmfConfig where
   nssaaAlreadyInitiatedOtherAccess : List RegSnssai := []
   eventExposureAvailable : Bool := true
   signallingPending : Bool := false
+  /-- The Registration procedure was initiated in CM-CONNECTED state. -/
+  initiatedInCmConnected : Bool := false
   smsOrImsEvaluated : Bool := false
   imsVoiceOverPsValue : Bool := false
   allocatedGuti : RegGuti
@@ -1053,6 +1055,8 @@ structure RegAmfState where
   signallingReleased : Bool := false
   releaseBeforeUnavailability : Bool := false
   eventExposureSyncNeeded : Bool := false
+  /-- PDU Sessions whose user plane the accepted registration activates. -/
+  activatedSessionIds : List Nat := []
   deriving DecidableEq, Repr
 
 /-- Determine whether steps 4, 5, and 10 must be skipped due to handover. -/
@@ -1204,18 +1208,31 @@ def amfEvaluateNssai (cfg : RegAmfConfig) (req : RegRequest) (sub : RegSubscript
 def amfNssaaTriggers (cfg : RegAmfConfig) (pending : List RegSnssai) : List RegSnssai :=
   pending.filter fun s => !cfg.nssaaAlreadyInitiatedOtherAccess.contains s
 
-/-- Evaluate signalling connection release rules after Registration Complete (step 22). -/
+/-- PDU Sessions whose user plane is activated (step 17): none when the Registration Request
+received over 3GPP access carries a Release Request indication, or while the Service Gap timer
+runs. -/
+def amfSessionsToActivate (cfg : RegAmfConfig) (s : RegAmfState) (req : RegRequest) :
+    List Nat :=
+  if (cfg.access == .threeGpp && req.releaseRequest) || s.serviceGapTimerRunning then []
+  else req.pduSessionsToBeActivated
+
+/-- Signalling connection release after the registration (steps 21 and 22). The first result
+is a release right after the procedure, the second a release before the unavailability period.
+A Release Request releases at once. Otherwise the connection is kept for a follow-on request,
+pending signalling, PDU Sessions to activate or a registration started in CM-CONNECTED. -/
 @[req "REQ-23502-4.2.2.2.2-154" "REQ-23502-4.2.2.2.2-155" "REQ-23502-4.2.2.2.2-156"
   "REQ-23502-4.2.2.2.2-157"]
 def amfEvaluateSignallingRelease (effectiveFollowOn : Bool) (signallingPending : Bool)
-    (unavail : Option RegUnavailabilityInfo) : Bool × Bool :=
+    (unavail : Option RegUnavailabilityInfo) (releaseRequested : Bool := false)
+    (activatesSessions : Bool := false) (cmConnected : Bool := false) : Bool × Bool :=
+  let keep := effectiveFollowOn || signallingPending || activatesSessions || cmConnected
   match unavail with
   | some u =>
     match u.duration, u.start with
     | some _, none => (true, false)
-    | _, some _ => (false, true)
-    | none, none => (!(effectiveFollowOn || signallingPending), false)
-  | none => (!(effectiveFollowOn || signallingPending), false)
+    | _, some _ => (releaseRequested, true)
+    | none, none => (releaseRequested || !keep, false)
+  | none => (releaseRequested || !keep, false)
 
 /-- Check whether the new AMF may proceed to send Registration Accept (step 17/18). -/
 @[req "REQ-23502-4.2.2.2.2-091"]
@@ -1505,6 +1522,8 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
   let (newPagingRestr, pagingRestrAcc) := amfUpdatePagingRestriction cfg s req
   let (relNow, relBeforeUnavail) :=
     amfEvaluateSignallingRelease effectiveFollowOn cfg.signallingPending req.unavailability
+      (cfg.access == .threeGpp && req.releaseRequest)
+      (!(amfSessionsToActivate cfg s req).isEmpty) cfg.initiatedInCmConnected
   let newArea :=
     match cfg.allocatedArea with
     | some a => some a
@@ -1595,6 +1614,7 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     signallingReleased := relNow
     releaseBeforeUnavailability := relBeforeUnavail
     eventExposureSyncNeeded := amfShouldSyncEventExposure cfg
+    activatedSessionIds := amfSessionsToActivate cfg s req
   }
   (s', acc)
 
@@ -1834,6 +1854,14 @@ theorem signalling_release_before_unavailability (fo pend : Bool) (t d : Option 
     (s : Nat) :
     (amfEvaluateSignallingRelease fo pend (some ⟨t, d, some s⟩)).2 = true := by
   cases d <;> rfl
+
+/-- With a Release Request received over 3GPP access, an accepted registration activates no
+user plane and releases the signalling connection, unless the UE announced a later start of
+unavailability. -/
+theorem release_request_activates_nothing (cfg : RegAmfConfig) (s : RegAmfState)
+    (req : RegRequest) (h3 : cfg.access = .threeGpp) (hr : req.releaseRequest = true) :
+    amfSessionsToActivate cfg s req = [] := by
+  simp [amfSessionsToActivate, h3, hr]
 
 /-- After receiving an empty Allowed NSSAI and a non-empty Pending NSSAI, the
 UE becomes RM-REGISTERED on the access while waiting for NSSAA. -/

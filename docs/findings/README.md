@@ -81,6 +81,12 @@ Audits of the models, which report no defect of a specification:
 | [F29573-01](F29573-01-handshake-id-correlation.md) | 5.3.3.2.1 vs 5.2.2 and 6.1.5.2.3 | contradiction | low to medium |
 | [F29573-02](F29573-02-indirect-network-sharing-purpose.md) | 6.1.5.3.9 vs TS 29.500 5.2.3.3.11 | inconsistency | low to medium |
 
+### TS 24.301 (prefix F24301)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F24301-01](F24301-01-wus-erase-vs-store.md) | TS 24.301 5.5.3.2.4 (WUS assistance) | contradiction | low |
+
 ## Ruled out
 
 * **Contradictory obligations inside one state.** For every substate of
@@ -139,6 +145,7 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38212-10](F38212-10-dai-width-format-02.md) | TS 38.212 7.3.1.1.3, downlink assignment index | contradiction | low |
 | [F38214-1](F38214-1-restriction-vector-group.md) | TS 38.214 5.2.2.2.1a, `G_a(x1, x2)` | spec error | low |
 | [F38214-2](F38214-2-activated-tci-state-count.md) | TS 38.214 5.1.5, activation of TCI states | inconsistency | low |
+| [F38214-3](F38214-3-predicted-quantity-typo.md) | TS 38.214 5.2.1.4.2, predicted report with time instances | spec error | low |
 
 ### TS 29.222 (prefix F29222)
 

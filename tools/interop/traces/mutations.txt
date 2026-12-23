@@ -48,3 +48,5 @@ replace session 123 model.amf-smc c1fb78fe c1fb78ff
 replace session 126 model.ue-smc c0ffa346 c0ffa347
 drop session 123 model.ue-accepts
 drop session 126 model.amf-accepts
+drop session 238 model.reg-complete
+drop session 238 model.sm-accept

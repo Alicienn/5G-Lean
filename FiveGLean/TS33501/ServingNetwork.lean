@@ -70,6 +70,21 @@ theorem utf8_inj {a b : String} (h : utf8 a = utf8 b) : a = b := by
     exact ByteArray.ext (Array.ext' e)
   exact String.toByteArray_inj.mp (ht _ _ h)
 
+/-- K_AUSF with the serving network name of clause 6.1.1.4 built from the SN Id (A.2). -/
+@[req "REQ-33501-A.2-008"]
+def kausfForSnId (ck ik : List UInt8) (snId : String) (sqnXorAk : List UInt8) : List UInt8 :=
+  kausf ck ik (utf8 (ueServingNetworkName snId)) sqnXorAk
+
+/-- RES* with the serving network name of clause 6.1.1.4 (A.4). -/
+@[req "REQ-33501-A.4-003"]
+def resStarForSnId (ck ik : List UInt8) (snId : String) (rand res : List UInt8) : List UInt8 :=
+  resStar ck ik (utf8 (seafServingNetworkName snId)) rand res
+
+/-- K_SEAF with the serving network name of clause 6.1.1.4 (A.6). -/
+@[req "REQ-33501-A.6-006"]
+def kseafForSnId (kAusf : List UInt8) (snId : String) : List UInt8 :=
+  kseaf kAusf (utf8 (seafServingNetworkName snId))
+
 /-- Anchor key binding: two different serving network names give different KDF
 input strings for K_SEAF, so K_SEAF is specific to the serving network (up to
 collisions of HMAC-SHA-256). -/

@@ -19,8 +19,8 @@ namespace FiveGLean.TS24301.Attach
 #guard resetsAttachCounter false (.combinedAttachEpsOnlyCause 22)
 #guard (AttemptCounters.resetAttach ⟨3, 2, 1, 5⟩) == ⟨0, 0, 0, 5⟩
 #guard (AttemptCounters.increment {}).attach == 1
-#guard resetsImplCounterOther (.attachFailedAbnormal ["la"])
+#guard resetsImplCounterAbnormal "la" false true && !resetsImplCounterAbnormal "l" false true
 #guard gutiKind false true .native == .native
-#guard maySkipAuthentication .epsRlosAttach true
+#guard maySkipAuthentication .epsRlosAttach
 
 end FiveGLean.TS24301.Attach

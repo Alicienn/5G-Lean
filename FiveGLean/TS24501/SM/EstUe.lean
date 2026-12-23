@@ -100,7 +100,7 @@ structure Config where
 
 /-- Starting a request: the request is sent with the NAS transport procedure and T3580 is
 started. -/
-@[req "REQ-24501-6.4.1.2-104" "REQ-24501-6.4.1.2-107"]
+@[req "REQ-24501-6.4.1.2-107"]
 def onStart (cfg : Config) (s : UeSt) (e : Env) (i : Intent) (p : Params) : HookResult :=
   match s.txn with
   | some _ => (s, [], [])

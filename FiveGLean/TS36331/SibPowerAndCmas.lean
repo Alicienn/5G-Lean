@@ -19,14 +19,20 @@ structure Band where
   aerialEmissions : List (Nat × Option Int) := []
   deriving Repr, DecidableEq
 
-/-- The first emission value the UE supports, and the limit that goes with
-it. -/
+/-- The power limit of SIB3 in `RRC_IDLE` or with T311 running (`applies`): with
+the band information present and a UE capable of `multiNS-Pmax`, the first
+supported emission value and its own limit, else `p-Max`. -/
 @[req "REQ-36331-5.2.2.10-003" "REQ-36331-5.2.2.10-004" "REQ-36331-5.2.2.10-005"
   "REQ-36331-5.2.2.10-006"]
-def limit (aerial : Bool) (supported : Nat → Bool) (b : Band) : Option Nat × Int :=
-  match (if aerial then b.aerialEmissions else b.emissions).find? (fun e => supported e.1) with
-  | some (v, extra) => (some v, extra.getD b.pmax)
-  | none => (none, b.pmax)
+def limit (applies aerial multiNsPmax : Bool) (supported : Nat → Bool) (b : Band) :
+    Option (Option Nat × Int) :=
+  if !applies then none
+  else
+    match (if multiNsPmax then
+        (if aerial then b.aerialEmissions else b.emissions).find? (fun e => supported e.1)
+      else none) with
+    | some (v, extra) => some (some v, extra.getD b.pmax)
+    | none => some (none, b.pmax)
 
 /-- The SIB applies the band information, and redistribution in idle. -/
 @[req "REQ-36331-5.2.2.10-002"]
@@ -57,7 +63,6 @@ def receive (l : List Assembly) (k : Key) (seg : Nat × List UInt8) (area : List
   else l ++ [⟨k, [seg], [(seg.1, area)]⟩]
 
 /-- A complete message is assembled in segment order. -/
-@[req "REQ-36331-5.2.2.19-006" "REQ-36331-5.2.2.19-007"]
 def assemble (segments : List (Nat × List UInt8)) : List UInt8 :=
   (segments.mergeSort fun a b => a.1 ≤ b.1).flatMap (·.2)
 

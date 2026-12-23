@@ -175,7 +175,6 @@ theorem session_loss_check :
 
 /-- Up to four lost requests: every run is safe, no message is unexpected, and a run with nothing
 left to do ends with the session established on every node. -/
-@[req "REQ-24501-6.4.1.2-104" "REQ-24501-6.4.1.3-063"]
 theorem session_loss_sound {k : Nat} {t : LossySession}
     (h : Explore.Steps LossySession.succ (LossySession.start 4) k t) :
     safe t.c.1 = true ∧ none ∉ LossySession.succ t ∧
@@ -324,7 +323,6 @@ theorem accept_loss_check :
 
 /-- A lost accept: every run is safe, no message is unexpected, and a run with nothing left to do
 either has the session on every node or has released it on every node. -/
-@[req "REQ-24501-6.4.1.7-005"]
 theorem accept_loss_sound {k : Nat} {t : LossyAccept}
     (h : Explore.Steps LossyAccept.succ LossyAccept.start k t) :
     safe t.c.1 = true ∧ none ∉ LossyAccept.succ t ∧

@@ -67,7 +67,7 @@ structure AcceptSupport where
 /-- For a MUSIM UE attaching with "EPS emergency attach" the network does not indicate the
 support of the NAS signalling connection release and of the paging indication for voice
 services. -/
-@[req "REQ-24301-5.5.1.1-002" "REQ-24301-5.5.1.1-003" "REQ-24301-5.5.1.1-004"]
+@[req "REQ-24301-5.5.1.1-003" "REQ-24301-5.5.1.1-004"]
 def musimEmergencyRestrictionA (musim : Bool) (t : AttachType) (offered : AcceptSupport) :
     AcceptSupport :=
   if musim && t == .epsEmergencyAttach then
@@ -94,7 +94,6 @@ theorem musim_emergency_none (offered : AcceptSupport) :
       pagingTimingCollisionControl := false } := rfl
 
 /-- The lower layers may indicate whether the network supports access to RLOS. -/
-@[req "REQ-24301-5.5.1.1-008"]
 def rlosSupportIndication (indicated : Option Bool) : Bool := indicated.getD false
 
 /-- Dedicated bearers during the attach: the network may initiate them in WB-S1 mode and
@@ -120,7 +119,7 @@ structure Tai where
   tac : Nat
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.1-013" "REQ-24301-5.5.1.1-014" "REQ-24301-5.5.1.1-015"]
+@[req "REQ-24301-5.5.1.1-013" "REQ-24301-5.5.1.1-014"]
 def sharedNetworkChoice (choose : List Nat → Option Nat) (broadcast : List (Nat × Nat)) :
     Option (Tai × Nat) :=
   match choose (broadcast.map Prod.fst) with
@@ -174,7 +173,6 @@ structure AttemptCounters where
   deriving DecidableEq, Repr
 
 /-- The attach attempt counter is incremented (clause 5.5.1.2.6). -/
-@[req "REQ-24301-5.5.1.1-019" "REQ-24301-5.5.1.1-020"]
 def AttemptCounters.increment (c : AttemptCounters) : AttemptCounters :=
   { c with attach := c.attach + 1 }
 
@@ -196,7 +194,7 @@ inductive ResetEvent where
 
 /-- Whether the event resets the attach attempt counter. The last three events only apply in
 the substate EMM-DEREGISTERED.ATTEMPTING-TO-ATTACH. -/
-@[req "REQ-24301-5.5.1.1-021" "REQ-24301-5.5.1.1-022" "REQ-24301-5.5.1.1-023" "REQ-24301-5.5.1.1-024"]
+@[req "REQ-24301-5.5.1.1-022" "REQ-24301-5.5.1.1-023" "REQ-24301-5.5.1.1-024"]
 def resetsAttachCounter (attempting : Bool) : ResetEvent → Bool
   | .poweredOn | .usimInserted | .attachCompleted | .gprsAttachCompleted
   | .n1InitialRegistrationCompleted | .newPlmnSelected => true
@@ -206,21 +204,39 @@ def resetsAttachCounter (attempting : Bool) : ResetEvent → Bool
   | .newTrackingAreaEntered | .t3402Expired | .t3346Started => attempting
 
 /-- The additional resets only apply in the substate ATTEMPTING-TO-ATTACH. -/
-@[req "REQ-24301-5.5.1.1-025" "REQ-24301-5.5.1.1-026" "REQ-24301-5.5.1.1-027" "REQ-24301-5.5.1.1-028"]
 theorem additional_resets_need_substate (e : ResetEvent)
     (h : e = .newTrackingAreaEntered ∨ e = .t3402Expired ∨ e = .t3346Started) :
     resetsAttachCounter false e = false := by
   rcases h with h | h | h <;> simp [h, resetsAttachCounter]
 
+/-- The three additional events reset the attach attempt counter only in the substate
+EMM-DEREGISTERED.ATTEMPTING-TO-ATTACH. -/
+@[req "REQ-24301-5.5.1.1-026" "REQ-24301-5.5.1.1-027" "REQ-24301-5.5.1.1-028"]
+def additionallyResetsAttachCounter (attempting : Bool) : ResetEvent → Bool
+  | .newTrackingAreaEntered | .t3402Expired | .t3346Started => attempting
+  | _ => false
+
+theorem additionally_resets_agree (a : Bool) (e : ResetEvent)
+    (h : additionallyResetsAttachCounter a e = true) : resetsAttachCounter a e = true := by
+  cases e <;> simp_all [additionallyResetsAttachCounter, resetsAttachCounter]
+
 /-- Reset of the attach attempt counter, and with it the counters of attempts to stop T3411 and
 to attach while T3402 runs. -/
-@[req "REQ-24301-5.5.1.1-029"]
 def AttemptCounters.resetAttach (c : AttemptCounters) : AttemptCounters :=
   { c with attach := 0, stopT3411Attempts := 0, attachWhileT3402 := 0 }
 
 /-- The same two counters are reset when T3402 is started. -/
 def AttemptCounters.onT3402Started (c : AttemptCounters) : AttemptCounters :=
   { c with stopT3411Attempts := 0, attachWhileT3402 := 0 }
+
+/-- The two companion counters are reset when T3402 is started or when the attach attempt counter
+is reset. -/
+@[req "REQ-24301-5.5.1.1-029"]
+def AttemptCounters.resetCompanions (t3402Started attachCounterReset : Bool)
+    (c : AttemptCounters) : AttemptCounters :=
+  if t3402Started || attachCounterReset then
+    { c with stopT3411Attempts := 0, attachWhileT3402 := 0 }
+  else c
 
 theorem resetAttach_zero (c : AttemptCounters) : c.resetAttach.attach = 0 := rfl
 
@@ -237,16 +253,29 @@ inductive ImplResetEvent where
 
 /-- Whether the event resets the counter. The abnormal cases are b, c, d, l (when the "Extended
 wait time" is ignored) and la (when "Extended wait time CP data" is ignored). -/
-@[req "REQ-24301-5.5.1.1-030" "REQ-24301-5.5.1.1-031" "REQ-24301-5.5.1.1-032" "REQ-24301-5.5.1.1-033"]
+@[req "REQ-24301-5.5.1.1-031" "REQ-24301-5.5.1.1-032" "REQ-24301-5.5.1.1-033"]
 def resetsImplCounter : ImplResetEvent → Bool
   | .poweredOn | .usimInserted | .enteredEmmConnected => true
   | _ => false
 
-/-- The remaining reset events of the implementation specific counter. -/
-@[req "REQ-24301-5.5.1.1-034" "REQ-24301-5.5.1.1-035" "REQ-24301-5.5.1.1-036" "REQ-24301-5.5.1.1-037"]
+/-- Abnormal cases that reset the implementation specific counter: b, c, d, l when the "Extended
+wait time" is ignored and la when the "Extended wait time CP data" is ignored. -/
+@[req "REQ-24301-5.5.1.1-034"]
+def resetsImplCounterAbnormal (abnormalCase : String)
+    (extendedWaitIgnored cpWaitIgnored : Bool) : Bool :=
+  ["b", "c", "d"].contains abnormalCase || (abnormalCase == "l" && extendedWaitIgnored)
+    || (abnormalCase == "la" && cpWaitIgnored)
+
+/-- Successful initial registration in N1 mode resets the counter in single-registration mode. -/
+@[req "REQ-24301-5.5.1.1-036"]
+def resetsImplCounterOnN1Registration (completed singleRegistration : Bool) : Bool :=
+  completed && singleRegistration
+
+/-- The remaining reset events of the implementation specific counter; the abnormal cases and the
+N1 registration have their own conditions above. -/
+@[req "REQ-24301-5.5.1.1-035" "REQ-24301-5.5.1.1-037"]
 def resetsImplCounterOther : ImplResetEvent → Bool
-  | .gprsAttachCompleted | .n1InitialRegistrationCompleted | .newSuitableCellOrPlmn => true
-  | .attachFailedAbnormal cs => cs.any fun c => ["b", "c", "d", "l", "la"].contains c
+  | .gprsAttachCompleted | .newSuitableCellOrPlmn => true
   | _ => false
 
 /-- Type of an old GUTI. -/
@@ -264,9 +293,9 @@ def gutiKind (followsMsbRule : Bool) (msbMapped : Bool) (oldGutiType : GutiType)
 theorem gutiKind_uses_ie (m : Bool) (t : GutiType) : gutiKind false m t = t := rfl
 
 /-- For an emergency attach or an attach for RLOS the MME may skip authentication and go to the
-security mode control procedure. -/
+security mode control procedure, whether or not an EPS security context is available. -/
 @[req "REQ-24301-5.5.1.2.3-003"]
-def maySkipAuthentication (t : AttachType) (noSecurityContext : Bool) : Bool :=
-  (t == .epsEmergencyAttach || t == .epsRlosAttach) && noSecurityContext
+def maySkipAuthentication (t : AttachType) : Bool :=
+  t == .epsEmergencyAttach || t == .epsRlosAttach
 
 end FiveGLean.TS24301.Attach

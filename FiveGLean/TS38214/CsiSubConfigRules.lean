@@ -67,8 +67,9 @@ theorem subsetParams_exclusive (c : Codebook) (ports : Nat) :
 /-- A single panel sub-configuration reporting `cri-RI-i1-CQI` needs the `i2`
 restriction. -/
 @[req "REQ-38214-5.2.1.4.2-171"]
-def i2RestrictionNeeded (c : Codebook) (q : CsiReportRules.ReportQuantity) : Bool :=
-  c == .singlePanel && q == .criRiI1Cqi
+def i2RestrictionNeeded (hasPortSubset : Bool) (c : Codebook)
+    (q : CsiReportRules.ReportQuantity) : Bool :=
+  hasPortSubset && c == .singlePanel && q == .criRiI1Cqi
 
 /-- In a mix of single panel and multi panel sub-configurations, those with a port
 subset configure `codebookMode`. -/
@@ -95,7 +96,6 @@ def restrictionFor {α : Type} (first second : α) (group : Fin 2) : α :=
 
 /-- The phase offsets of `cjtc` reports: the reference resource has value zero and is not
 reported. -/
-@[req "REQ-38214-5.2.1.4.2-076"]
 def reportedOffsets (values : List Nat) (ref : Nat) : List Nat := values.eraseIdx ref
 
 /-- With `N` resources, `N - 1` values are reported. -/

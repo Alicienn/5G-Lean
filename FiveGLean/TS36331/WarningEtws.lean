@@ -26,9 +26,8 @@ def Etws.switch (e : Etws) (s : Segment) : Etws :=
 
 /-- Reception of one segment: a complete message is forwarded and the current
 identity discarded, else the segment is stored and reception continues. -/
-@[req "REQ-36331-5.2.2.18-005" "REQ-36331-5.2.2.18-007" "REQ-36331-5.2.2.18-008"
-  "REQ-36331-5.2.2.18-009"]
-def Etws.receive (e : Etws) (s : Segment) : Etws × Option (List Nat) :=
+@[req "REQ-36331-5.2.2.18-005" "REQ-36331-5.2.2.18-007" "REQ-36331-5.2.2.18-008"]
+def Etws.receive (e : Etws) (s : Segment) : Etws × Option Delivered :=
   let e' := e.switch s
   let store := e'.buffer ++ [s]
   match assemble store s with
@@ -37,7 +36,7 @@ def Etws.receive (e : Etws) (s : Segment) : Etws × Option (List Nat) :=
 
 /-- After forwarding, nothing is current and nothing is buffered. -/
 @[req "REQ-36331-5.2.2.18-013"]
-theorem Etws.forwarded_reset (e : Etws) (s : Segment) (m : List Nat)
+theorem Etws.forwarded_reset (e : Etws) (s : Segment) (m : Delivered)
     (h : (e.receive s).2 = some m) : (e.receive s).1 = {} := by
   unfold Etws.receive at h ⊢
   cases hc : assemble ((e.switch s).buffer ++ [s]) s with
@@ -45,7 +44,7 @@ theorem Etws.forwarded_reset (e : Etws) (s : Segment) (m : List Nat)
   | some a => simp [hc]
 
 -- A new identity drops the first segment of the old message.
-example : ((({} : Etws).receive ⟨1, 1, 0, false, [1]⟩).1.receive ⟨1, 2, 1, true, [2]⟩).2 =
+example : ((({} : Etws).receive ⟨1, 1, 0, false, [1], none, []⟩).1.receive ⟨1, 2, 1, true, [2], none, []⟩).2 =
     none := by decide
 
 end FiveGLean.TS36331.Warning

@@ -60,119 +60,182 @@ def at(report, pos, e):
     return f"({report})[{pos}]? = some {e}"
 
 
-CJTC = "cjtcDdF [0, 1, 2] 0 0"
+VARS = "∀ (sets : List Nat) (refD refF : Nat),\n      "
+CJTC_DDF = "cjtcDdF sets refD refF"
 DD = [
     (r"TheindexofreferenceCSI-RSresourcesetfortrackingfordelayoffsetasinTable.*-11\.",
-     at(CJTC, 0, entry("delayRefSet"))),
+     VARS + at(CJTC_DDF, 0, entry("delayRefSet")),
+     "fun _ _ _ => rfl", "delayRefSet"),
     (r"TheindexofreferenceCSI-RSresourcesetfortrackingforfrequencyoffsetasinTable.*-12\.",
-     at(CJTC, 1, entry("freqRefSet"))),
+     VARS + at(CJTC_DDF, 1, entry("freqRefSet")),
+     "fun _ _ _ => rfl", "freqRefSet"),
     (r"ThedelayoffsetforeachCSI-RSresourceset.*orderedfromthelowesttohighest.*ID\.",
-     at(CJTC, 2, entry("delayOffset", 1))),
+     VARS + f"(({CJTC_DDF}).drop 2).take (others sets refD).length =\n"
+     "        (others sets refD).map fun s => ⟨.delayOffset, s, 0⟩",
+     "cjtcDdF_delay", "delayOffset"),
     (r"Theinside/outsideCPindicatorforeachCSI-RSresourceset.*orderedfromthelowest.*ID\.",
-     at(CJTC, 4, entry("cpIndicator", 1))),
+     VARS + f"(({CJTC_DDF}).drop (2 + (others sets refD).length)).take\n"
+     "        (others sets refD).length = (others sets refD).map fun s => ⟨.cpIndicator, s, 0⟩",
+     "cjtcDdF_cp", "cpIndicator"),
     (r"ThefrequencyoffsetforeachCSI-RSresourceset.*orderedfromthelowesttohighest.*ID\.",
-     at(CJTC, 6, entry("freqOffset", 1))),
+     VARS + f"({CJTC_DDF}).drop (2 + 2 * (others sets refD).length) =\n"
+     "        (others sets refF).map fun s => ⟨.freqOffset, s, 0⟩",
+     "cjtcDdF_freq", "freqOffset"),
 ]
 
 
+def block(j):
+    """The block of phase offsets of the `j`-th resource other than the reference."""
+    return ("((cjtcP resources ref subbands).drop\n"
+            f"        (1 + {j} * subbands.getD 1)).take (subbands.getD 1) = phaseBlock subbands r")
+
+
 def cjtc_p(row):
+    head = "∀ (resources : List Nat) (ref : Nat) (subbands : Option Nat)"
     if re.fullmatch(r"ThereferenceCSI-RSresourceindexasinTable.*-13\.", row):
-        return at("cjtcP [0, 1, 2] 2 none", 0, entry("refResource"))
+        return (f"{head},\n      " + at("cjtcP resources ref subbands", 0, entry("refResource")),
+                "fun _ _ _ => rfl")
     m = re.fullmatch(r"SubbandphaseoffsetsforCSI-RSresource#(\d|\(NTRP-1\))asinTable.*-13if"
                      r"subbandreportingisconfigured,withincreasingorderofsubbandnumber;"
                      r"otherwise,widebandphaseoffsetforCSI-RSresource#(\d|\(NTRP-1\))asin.*", row)
     assert m and m[1] == m[2], row
     if m[1].isdigit():
-        r = int(m[1])
-        return (at("cjtcP [0, 1, 2] 2 none", 1 + r, entry("phaseOffset", r))
-                + " ∧\n      " + at("cjtcP [0, 1, 2] 2 (some 2)", 1 + 2 * r,
-                                     entry("phaseOffset", r)) +
-                " ∧\n      " + at("cjtcP [0, 1, 2] 2 (some 2)", 2 + 2 * r,
-                                  entry("phaseOffset", r, 1)))
-    return at("cjtcP [0, 1, 2] 0 none", 2, entry("phaseOffset", 2))
+        return (f"{head}\n      (r : Nat), (others resources ref)[{m[1]}]? = some r →\n      "
+                + block(int(m[1])),
+                f"fun a b c r h => cjtcP_block a b c {m[1]} r h")
+    # `#(N_TRP-1)`: the last block (AMB-3901).
+    return (f"{head}\n      (r : Nat), (others resources ref)[(others resources ref).length - 1]?"
+            f" = some r →\n      " + block("((others resources ref).length - 1)"),
+            "fun a b c r h => cjtcP_block a b c _ r h")
 
 
-FULL = "ueiReport ⟨true, 4, true, true, .event{}⟩"
-LEAST = "ueiReport ⟨false, 1, false, false, .event1⟩"
+def absent(e, report):
+    return f"{e} ∉ {report}"
+
+
+W = "(if c.withConfig then 1 else 0)"
+EVENTS = {"1": "event1", "2": "event2", "7": "event7"}
 
 
 def uei(rows):
-    """Table -3I: positions follow the order of the rows; the three values for the indicated
-    TCI state are alternatives at one position."""
-    pos = 0
+    """Table -3I: the positions follow the order of the rows, for every report content; the
+    three values for the indicated TCI state are alternatives at the last position."""
     for row, rid in rows:
-        full = FULL.format(1)
         if m := re.fullmatch(r"CSIreportconfigurationindicatorasinTable.*-14,ifreported", row):
-            e, optional = entry("configIndicator"), True
+            e = entry("configIndicator")
+            statement = (f"∀ c : UeiCfg,\n      (c.withConfig = true → {at('ueiReport c', 0, e)}) ∧\n"
+                         f"      (c.withConfig = false → {absent(e, 'ueiReport c')})")
+            proof = "fun c => ⟨uei_config c, uei_no_config c⟩"
         elif m := re.fullmatch(r"CRIorSSBRI#(\d)asinTable.*-14(,ifreported)?", row):
-            e, optional = entry("indicator", m[1]), bool(m[2])
-        elif m := re.fullmatch(r"RSRP#1asinTable.*-14", row):
-            e, optional = entry("rsrp", 1), False
+            j = int(m[1])
+            e = entry("indicator", j)
+            pos = f"{W} + {j - 1}" if j > 1 else W
+            statement = f"∀ c : UeiCfg,\n      ({j} ≤ c.count → {at('ueiReport c', pos, e)})"
+            proof = f"fun c => uei_indicator c {j} (by omega)"
+            if m[2]:
+                statement += f" ∧\n      (c.count < {j} → {absent(e, 'ueiReport c')})"
+                proof = f"fun c => ⟨uei_indicator c {j} (by omega), uei_no_indicator c {j}⟩"
+        elif re.fullmatch(r"RSRP#1asinTable.*-14", row):
+            statement = ("∀ c : UeiCfg,\n      "
+                         + at("ueiReport c", f"{W} + c.count", entry("rsrp", 1)))
+            proof = "uei_rsrp"
         elif m := re.fullmatch(r"DifferentialRSRP#(\d)asinTable.*-14,ifreported", row):
-            e, optional = entry("diffRsrp", m[1]), True
+            j = int(m[1])
+            e = entry("diffRsrp", j)
+            statement = (f"∀ c : UeiCfg,\n      ({j} ≤ c.count → "
+                         f"{at('ueiReport c', f'{W} + c.count + {j - 1}', e)}) ∧\n"
+                         f"      (c.count < {j} → {absent(e, 'ueiReport c')})")
+            proof = f"fun c => ⟨uei_diffRsrp c {j} (by omega), uei_no_diffRsrp c {j}⟩"
         elif m := re.fullmatch(r"Conditionmetindicator#(\d)inTable.*-14,ifreported", row):
-            e, optional = entry("conditionMet", m[1]), True
+            j = int(m[1])
+            e = entry("conditionMet", j)
+            pos = f"{W} + 2 * c.count" + (f" + {j - 1}" if j > 1 else "")
+            statement = (f"∀ c : UeiCfg,\n      (c.conditionIndicator = true → {j} ≤ c.count →\n"
+                         f"        {at('ueiReport c', pos, e)}) ∧\n"
+                         f"      (c.conditionIndicator = false ∨ c.count < {j} → "
+                         f"{absent(e, 'ueiReport c')})")
+            proof = (f"fun c => ⟨fun h => uei_conditionMet c {j} h (by omega), "
+                     f"uei_no_conditionMet c {j}⟩")
         elif m := re.fullmatch(r"(RSRP|Differentatial\??RSRP)asinTable.*-14forthereferencesignal"
                                r"(intheindicatedTCIstate|withthevalueOfQhighestL1-RSRP).*"
                                r"issetto.event([127]).andi?f?currentBeamReportisconfigured;", row):
             diff, best, event = m[1] != "RSRP", m[2].startswith("with"), m[3]
             assert (diff, best) == (event != "1", event == "7"), row
             e = entry("diffRsrp" if diff else "rsrp", 0, 2 if best else 1)
-            statement = at(FULL.format(event), pos, e)
-            yield statement, "rfl", rid, f"the value for the indicated TCI state, event {event}"
+            ev = EVENTS[event]
+            statement = (f"∀ c : UeiCfg, c.event = .{ev} →\n"
+                         f"      (c.currentBeamReport = true → (ueiReport c).getLast? = some {e}) ∧\n"
+                         f"      (c.currentBeamReport = false → {absent(e, 'ueiReport c')})")
+            proof = (f"fun c he => ⟨fun h => by rw [uei_current c h, he]; rfl,\n"
+                     f"    uei_no_current c .{ev}⟩")
+            yield statement, proof, rid, f"the value for the indicated TCI state, event {event}"
             continue
         elif row == "ZeropaddingbitsOP,ifneeded":
             continue
         else:
             break
-        statement, proof = at(full, pos, e), "rfl"
-        if optional:
-            statement += f" ∧\n      {e} ∉ {LEAST}"
-            proof = "⟨rfl, by decide⟩"
         yield statement, proof, rid, row.split("asin")[0].split("inTable")[0]
-        pos += 1
 
 
 def cli(rows):
-    for pos, (row, rid) in enumerate(rows):
+    for row, rid in rows:
         m = re.fullmatch(r"(MRI|SRS-RSRP|DifferentialSRS-RSRP)#(\d)asinTable.*-2E(,ifreported)?",
                          row)
         assert m, row
-        kind = {"MRI": "mri", "SRS-RSRP": "srsRsrp", "DifferentialSRS-RSRP": "diffSrsRsrp"}[m[1]]
-        e = entry(kind, m[2])
-        statement, proof = at("cliReport 4", pos, e), "rfl"
+        j = int(m[2])
+        kind, lemma = {"MRI": ("mri", "cli_mri"), "SRS-RSRP": ("srsRsrp", "cli_srsRsrp"),
+                       "DifferentialSRS-RSRP": ("diffSrsRsrp", "cli_diffSrsRsrp")}[m[1]]
+        e = entry(kind, j)
+        if kind == "srsRsrp":
+            assert j == 1 and not m[3], row
+            yield ("∀ n : Nat, " + at("cliReport n", "n", e)), lemma, rid, f"{m[1]} #{j}"
+            continue
+        pos = str(j - 1) if kind == "mri" else f"n + {j - 1}"
+        statement = f"∀ n : Nat,\n      ({j} ≤ n → {at('cliReport n', pos, e)})"
+        proof = f"fun n => {lemma} n {j} (by omega)"
         if m[3]:
-            statement += f" ∧\n      {e} ∉ cliReport 1"
-            proof = "⟨rfl, by decide⟩"
-        yield statement, proof, rid, f"{m[1]} #{m[2]}"
+            statement += f" ∧\n      (n < {j} → {absent(e, 'cliReport n')})"
+            proof = f"fun n => ⟨{lemma} n {j} (by omega), cli_no_{kind} n {j}⟩"
+        yield statement, proof, rid, f"{m[1]} #{j}"
 
 
 def pai(rows):
-    for pos, (row, rid) in enumerate(rows):
+    for row, rid in rows:
         m = re.fullmatch(r"SGCS(?:_\{)?(1|2|υMax)\}?(?:_\{)?([12])\}?asinTable.*-15"
                          r"(,ifreported)?", row)
         assert m, row
-        layer = 3 if m[1] == "υMax" else int(m[1])
-        e = entry("sgcs", layer, m[2])
-        statement, proof = at("paiFields 3", pos, e), "rfl"
-        if m[3]:
-            statement += f" ∧\n      {e} ∉ paiFields 1"
-            proof = "⟨rfl, by decide⟩"
+        n = int(m[2])
+        offset = "" if n == 1 else "vMax + "
+        if m[1] == "υMax":
+            e = f"⟨.sgcs, vMax, {n}⟩"
+            statement = (f"∀ vMax : Nat, 0 < vMax →\n      "
+                         + at("paiFields vMax", offset + "(vMax - 1)", e))
+            proof = f"fun v h => by simpa using pai_get v v {n} (by omega) h (Nat.le_refl v)"
+        else:
+            j = int(m[1])
+            e = entry("sgcs", j, n)
+            statement = (f"∀ vMax : Nat,\n      ({j} ≤ vMax → "
+                         f"{at('paiFields vMax', offset + str(j - 1), e)})")
+            proof = f"fun v h => by simpa using pai_get v {j} {n} (by omega) (by omega) h"
+            if m[3]:
+                statement += f" ∧\n      (vMax < {j} → {absent(e, 'paiFields vMax')})"
+                proof = (f"fun v => ⟨fun h => by simpa using pai_get v {j} {n} (by omega) "
+                         f"(by omega) h,\n    pai_no_layer v {j} {n}⟩")
         yield statement, proof, rid, f"SGCS {m[1]} {m[2]}"
 
 
 def mapping(tid, rows):
     if tid == "3G":
         assert len(rows) == len(DD), rows
-        for (row, rid), (pattern, statement) in zip(rows, DD):
+        for (row, rid), (pattern, statement, proof, name) in zip(rows, DD):
             assert re.fullmatch(pattern, row), row
-            yield statement, "rfl", rid, f"row {statement.split('⟨.')[1].split(',')[0]}"
+            yield statement, proof, rid, f"row {name}"
     elif tid == "3H":
         for row, rid in rows:
             if row.startswith("NOTE:"):
                 continue
-            yield cjtc_p(row), ("rfl" if "∧" not in cjtc_p(row) else "⟨rfl, rfl, rfl⟩"), rid, \
-                "row " + row.split("asin")[0]
+            statement, proof = cjtc_p(row)
+            yield statement, proof, rid, "row " + row.split("asin")[0]
     elif tid == "3I":
         yield from uei(rows)
     elif tid == "3J":
