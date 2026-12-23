@@ -86,6 +86,16 @@ The list is produced by comparing the links with the extracted requirements.
 | 11.1.2-012, -015, -016 | Optional authorization data, list update in the UDM and transport between H-SMF and V-SMF. |
 | 11.1.3-003, -005 | Relay of the DN-AAA request by the UPF and content of the EAP identity response. |
 
+## TS 33.501 clause 10: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 10.2.1.1-001, 10.2.2.2-003 | Permissions for the AMF to (re-)authenticate; the outcomes are the `AuthState` of the decision. |
+| 10.2.1.2-005 | Integrity or ciphering failures during an emergency session get no special handling. |
+| 10.2.1.3-005 | Cross-reference to clause 10.2.2. |
+| 10.2.2.1-001 | Description of the scenarios of unauthenticated sessions. |
+| 10.2.2.1-008 | An unauthenticated session stays unauthenticated after a handover to another RAT, where TS 33.401 applies. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
