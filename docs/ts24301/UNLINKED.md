@@ -190,3 +190,22 @@ any more, so they count as not formalised.
 | 5.5.3.3.4.3 | 002, 008 |
 | 5.5.3.3.5 | 001, 003, 005, 006, 007, 010, 012, 020, 034, 044, 056, 057, 083, 084, 090, 091, 097, 099, 108, 109, 112, 115, 123, 127, 131, 133, 135, 136 |
 | 5.5.3.3.6 | 001, 003, 008, 009 |
+
+## Link-by-link validation, second pass: attach accept, attach reject, combined attach
+
+Every link of these procedures was read against its whole sentence (registry
+`validation/24301.tsv`). Declarations that did not encode their sentence were rewritten or
+lost their link. The following 21 requirements were linked before and are linked nowhere
+any more, so they count as not formalised.
+
+| Clause | Requirement numbers |
+| --- | --- |
+| 5.3.18 | 002, 003 |
+| 5.5.1.2.4 | 023, 030, 064, 102, 143 |
+| 5.5.1.2.5 | 002, 030, 106, 142 |
+| 5.5.1.2.6 | 019, 049 |
+| 5.5.1.3.4.2 | 002 |
+| 5.5.1.3.5 | 002, 012, 068 |
+| 5.5.1.3.6 | 001 |
+| 5.6.1.4.2 | 082 |
+| 5.6.1.4.3 | 018, 051 |
