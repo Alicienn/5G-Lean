@@ -1086,3 +1086,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.2.2-015	FiveGLean.TS33501.keptNa
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.2.2-014	FiveGLean.TS33501.kept_context_taken_by_smc	74686a9b8d461024	dcff02923c3778b0	a8cd31597285dc0f	(smcOver s .threeGpp kept).ctx .threeGpp = kept
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.1.1-001	FiveGLean.TS33501.initialAsKeys	98c70204e02241c5	18aafb07eb3d6e26	76f505a15e68a983	(kgnb kamf ulCount .threeGpp, nextHop kamf (kgnb kamf ulCount .threeGpp))
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.1.1-003	FiveGLean.TS33501.gnbOnInitialContextSetup	96a399047890d42c	b4b7c41ef8c9db68	7beff09b5d203843	initialChain msg.kgnb
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.2-003	FiveGLean.TS33501.sourceXnRequest	acd137bf9766b020	3f044640687898b4	05dbc38e84d5f787	⟨sourceDerive current unused t⟩
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-6.9.2.3.1-005	FiveGLean.TS33501.targetPrepare	422691cfe1978f61	ef7ad8186da2a70b	9e0ffc35dff1156b	the sentence is about an intra-gNB-CU handover, the declaration is the target gNB of an Xn handover
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.2-004	FiveGLean.TS33501.targetPrepare	d740a750b904812b	ef7ad8186da2a70b	9e0ffc35dff1156b	(r.pair, ⟨r.pair.ncc, .change⟩)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.2-005	FiveGLean.TS33501.targetPrepare	62700bf99749d859	ef7ad8186da2a70b	9e0ffc35dff1156b	(r.pair, ⟨r.pair.ncc, .change⟩)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.2-006	FiveGLean.TS33501.targetPrepare	4348ceda04b33189	ef7ad8186da2a70b	9e0ffc35dff1156b	(r.pair, ⟨r.pair.ncc, .change⟩)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-017	FiveGLean.TS33501.ueHandover	954fb5dda907e111	e7e2aa4760c5459c	d5ef8db79b294dc3	if received = current.ncc then { key := kngStar current.key t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-019	FiveGLean.TS33501.ueHandover	862639c7c50f330d	e7e2aa4760c5459c	d5ef8db79b294dc3	{ key := kngStar (ueSync kamf nh received).key t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-020	FiveGLean.TS33501.ueHandover	70467bf622d75687	e7e2aa4760c5459c	d5ef8db79b294dc3	{ key := kngStar (ueSync kamf nh received).key t
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.1-006	FiveGLean.TS33501.target_and_ue_use_kng_ran	d260ddc20ebe61c0	b8d120349844ad02	8f94db8d1ca89987	states only the horizontal derivation of an Xn handover
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.1-001	FiveGLean.TS33501.mayRetainKgnb	ba3ca6f586b988ce	3e04c26a12e39c8d	f7b2e7d3620d6c8f	k == .intraGnbCu && policyRetain
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.1-003	FiveGLean.TS33501.mayRetainKgnb	8dbae640169d8281	3e04c26a12e39c8d	f7b2e7d3620d6c8f	k == .intraGnbCu && policyRetain
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.1-002	FiveGLean.TS33501.ueOnHoCommand	8d4bd751593c3551	920252dc24ea987a	a5965b5c3f3ad40f	the sentence is about what the gNB indicates, the declaration is the UE side
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.1-007	FiveGLean.TS33501.retained_key_continues	485fd47e77eaf5ef	02b2704113cba432	515e481aa1cf2d6b	gnbKeyAfter (gnbHoCommand .intraGnbCu true derived) current derived = current
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.4-001	FiveGLean.TS33501.ue_same_for_all_handovers	21866e4423e90100	382735bf2df58552	fbe3c4a2ebccccc3	the intra-gNB-CU handover that changes the key is not covered
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.2-007	FiveGLean.TS33501.targetOnHandoverComplete	c0856f0be599a1f4	d497862943d5284c	833f90fcb33926c7	⟨ueId⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.2-011	FiveGLean.TS33501.targetStorePair	f3a4af1fbf5a266b	afdf7680cf4bdd68	3e2fefdda13ce5ef	unused := some r.pair
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.2-016	FiveGLean.TS33501.key_set_change_after_nsci	fa4738aaaa391f19	96e41aa7ded31378	48aac3843c9915d3	only a flag of the store is stated, no Handover Command of a further handover
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.2-017	FiveGLean.TS33501.intra_cell_after_nsci	c9191eadbf7005d1	4420bdb9562613a2	c085daf75f65498f	intraCellNow (targetStorePair old r) = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-019	FiveGLean.TS33501.amf_sends_nh_with_ncc	fa3564697bd91221	a15fe61b20441525	142f9f3db2527647	{ key := nextHop kamf c.key, ncc := c.ncc + 1 }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.2-015	FiveGLean.TS33501.nsci_pair_is_initial	ba8672849264f982	047efba235c6aead	e0995746b1dc01ef	(amfPathSwitchKeys kamf c (some (k, n))).pair = initialChain (kgnb k n .threeGpp)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-021	FiveGLean.TS33501.n3iwf_uses_kn3iwf_as_msk	b2c5996bd61be8e7	b4c1dff201fe4c62	ee84d1d9c74b4fa3	n3iwfOnKey (amfKn3iwfOnKamf f kamfKey n) = .ipsecEstablished (kn3iwf kamfKey n)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-023	FiveGLean.TS33501.n3iwf_uses_kn3iwf_as_msk	b6b5bf0f97dac075	b4c1dff201fe4c62	ee84d1d9c74b4fa3	.ipsecEstablished (kn3iwf kamfKey n)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.12.2-023	FiveGLean.TS33501.SuciInfo	412e641e265c6bf5	7fdb7209076267de	098abc8d2d23eecf	a structure has no behaviour, nothing states that the operator list is provisioned
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-020	FiveGLean.TS33501.parametersToMe	43e289a368c627c9	1a0a1e6a370bc1da	b33f1110f566b1c7	| .usim => none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-022	FiveGLean.TS33501.usimSchemeRecommended	1b3c6644bd382d18	52278b0a357532d0	80ddf00fe5464bab	12 ≤ s.val

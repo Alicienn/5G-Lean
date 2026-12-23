@@ -22,7 +22,7 @@ open FiveGLean.TS23003 FiveGLean.TS23003.Subscriber
 abbrev SchemeId := Fin 16
 
 /-- What the USIM gives the ME for the SUCI calculation. -/
-@[req "REQ-33501-6.12.2-023" "REQ-33501-5.2.5-013"]
+@[req "REQ-33501-5.2.5-013"]
 structure SuciInfo where
   homeNetworkPublicKey : Option (Fin 256 × Octets)
   /-- Scheme identifiers the operator allows, highest priority first. -/
@@ -40,6 +40,19 @@ inductive SuciCalculator where
 def parametersToMe : SuciCalculator → Option SuciInfo
   | .me i => some i
   | .usim => none
+
+/-- The operator that lets the ME compute the SUCI provisions the USIM with its ordered
+priority list of allowed protection schemes. -/
+def provisionSuciForMe (key : Option (Fin 256 × Octets)) (ordered : List SchemeId)
+    (routing : RoutingIndicator) : SuciCalculator :=
+  .me { homeNetworkPublicKey := key, priority := ordered, routingIndicator := routing }
+
+/-- The ME then gets from the USIM that list, in the operator's order. -/
+@[req "REQ-33501-6.12.2-023"]
+theorem me_reads_provisioned_list (key : Option (Fin 256 × Octets)) (ordered : List SchemeId)
+    (routing : RoutingIndicator) :
+    (parametersToMe (provisionSuciForMe key ordered routing)).map (·.priority) = some ordered :=
+  rfl
 
 /-- The scheme identifiers 0xC to 0xF are those of proprietary schemes of the home
 operator (Annex C.1), recommended when the USIM computes the SUCI. -/
