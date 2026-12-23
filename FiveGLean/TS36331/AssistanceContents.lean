@@ -23,11 +23,17 @@ inductive PowerPref
 def powerPref (configured prefersSaving : Bool) : Option PowerPref :=
   if configured then some (if prefersSaving then .lowPowerConsumption else .normal) else none
 
-/-- The traffic pattern lists included for SPS assistance:
-sidelink and uplink. -/
+/-- Which traffic pattern lists the message includes for SPS assistance. -/
+structure SpsLists where
+  trafficPatternInfoListSL : Bool
+  trafficPatternInfoListUL : Bool
+  deriving Repr, DecidableEq
+
+/-- One list per direction that has traffic to report. -/
 @[req "REQ-36331-5.6.10.3-005" "REQ-36331-5.6.10.3-006"]
-def spsLists (configured slTraffic ulTraffic : Bool) : Bool × Bool :=
-  (configured && slTraffic, configured && ulTraffic)
+def spsLists (configured slTraffic ulTraffic : Bool) : SpsLists :=
+  { trafficPatternInfoListSL := configured && slTraffic
+    trafficPatternInfoListUL := configured && ulTraffic }
 
 /-- `delayBudgetReport`. -/
 inductive DelayBudget
@@ -48,25 +54,37 @@ structure Rlm where
   excessRep : Option Nat
   deriving Repr, DecidableEq
 
-/-- T314 expiry reports early out of sync, T315 early in sync. -/
+/-- T314 expiry reports early out of sync, T315 early in sync, with the number
+of excess repetitions when that report is configured. -/
 @[req "REQ-36331-5.6.10.3-013" "REQ-36331-5.6.10.3-014" "REQ-36331-5.6.10.3-015"]
 def rlm (configured t314 t315 repConfigured : Bool) (lowerRep : Nat) : Option Rlm :=
   if configured && (t314 || t315) then
-    some ⟨!t314, if repConfigured then some lowerRep else none⟩
+    some ⟨!t314, if t315 && repConfigured then some lowerRep else none⟩
   else none
 
-/-- A preference for fewer categories (DL, UL) or component carriers (DL,
-UL), each included only when the UE has it. -/
-@[req "REQ-36331-5.6.10.3-017" "REQ-36331-5.6.10.3-018" "REQ-36331-5.6.10.3-019"
-  "REQ-36331-5.6.10.3-020"]
+/-- The fields of `OverheatingAssistance` that restrict the UE's own
+categories and secondary carriers. -/
 structure Reduced where
-  category : Option (Nat × Nat) := none
-  maxCCs : Option (Nat × Nat) := none
+  categoryDL : Option Nat := none
+  categoryUL : Option Nat := none
+  ccsDL : Option Nat := none
+  ccsUL : Option Nat := none
   deriving Repr, DecidableEq
+
+/-- `reducedUE-Category`, from the DL and UL categories the UE prefers, if it
+prefers to reduce them. -/
+@[req "REQ-36331-5.6.10.3-017" "REQ-36331-5.6.10.3-018" "REQ-36331-5.6.10.3-019"]
+def withCategory (preferred : Option (Nat × Nat)) (r : Reduced) : Reduced :=
+  { r with categoryDL := preferred.map Prod.fst, categoryUL := preferred.map Prod.snd }
+
+/-- `reducedMaxCCs`, from the numbers of SCells the UE prefers in downlink and
+uplink, if it prefers to reduce them. -/
+@[req "REQ-36331-5.6.10.3-020" "REQ-36331-5.6.10.3-021" "REQ-36331-5.6.10.3-022"]
+def withMaxCcs (preferred : Option (Nat × Nat)) (r : Reduced) : Reduced :=
+  { r with ccsDL := preferred.map Prod.fst, ccsUL := preferred.map Prod.snd }
 
 /-- What the UE prefers when overheating; the NR SCG part is an opaque
 value of TS 38.331. -/
-@[req "REQ-36331-5.6.10.3-021" "REQ-36331-5.6.10.3-022"]
 structure Overheating where
   reduced : Reduced := {}
   scg : Option Nat := none

@@ -52,7 +52,8 @@ inductive Action where
   | associateEutraRlc (rb : Rb)
   | establishPdcp (rb : Rb)
   | establishTargetPdcp (rb : Rb)
-  | targetKeys (rb : Rb) (newMasterKey : Bool)
+  | targetNewMasterKeys (rb : Rb)
+  | targetContinueState (rb : Rb)
   | configurePdcp (rb : Rb)
   | configureDefaultPdcp (rb : Rb)
   | reconfigurePdcp (rb : Rb)
@@ -181,6 +182,12 @@ structure Ctx where
   master or secondary key. -/
   ltmKeyUpdate : Bool
   keyToUse : KeyToUse
+  /-- `eps-BearerIdentity` values of the bearers that E-UTRA RRC had configured
+  before this reconfiguration. -/
+  eutraEpsBefore : List (Fin 16) := []
+  /-- `eps-BearerIdentity` values of the bearers that E-UTRA RRC adds with this
+  reconfiguration. -/
+  eutraEpsAdded : List (Fin 16) := []
   deriving Repr, DecidableEq
 
 /-- The key derivation alternative of clause 5.3.5.6. -/
@@ -213,7 +220,8 @@ cell group, with the new security keys after a master key update. -/
 @[req "REQ-38331-5.3.5.6.3-002" "REQ-38331-5.3.5.6.3-003" "REQ-38331-5.3.5.6.3-004"]
 def dapsSrbs (c : Ctx) (s : State) : List Action :=
   if c.dapsConfigured then
-    s.srbs.flatMap (fun i => [.establishTargetPdcp (.srb i), .targetKeys (.srb i) c.masterKeyUpdate])
+    s.srbs.flatMap (fun i => [.establishTargetPdcp (.srb i),
+      if c.masterKeyUpdate then .targetNewMasterKeys (.srb i) else .targetContinueState (.srb i)])
   else []
 
 /-- The security configuration of a newly established SRB PDCP entity: with AS
@@ -267,23 +275,28 @@ def addModSrb (c : Ctx) (eutra : List (Fin 7)) (s : State) (m : SrbMod) : Step :
 
 /-! ## DRB release (5.3.5.6.4) -/
 
-/-- The actions that release one DRB of the current configuration. `kept` says
-that a bearer is added with the same `eps-BearerIdentity` in this message. -/
+/-- The actions that release one DRB of the current configuration. Upper layers
+are not told when a bearer with the same `eps-BearerIdentity` is added, by NR
+(`adds`) or by E-UTRA (`eutraAdded`). -/
 @[req "REQ-38331-5.3.5.6.4-003" "REQ-38331-5.3.5.6.4-004"]
-def releaseDrbActions (adds : List DrbMod) (d : Drb) : List Action :=
+def releaseDrbActions (adds : List DrbMod) (d : Drb) (eutraAdded : List (Fin 16) := []) :
+    List Action :=
   [.releasePdcp (.drb d.id)] ++
   (if d.pduSession.isSome then [.sdapReleaseIndication d.id] else []) ++
   (match d.epsBearer with
    | none => []
    | some e =>
-     if adds.any (fun m => m.epsBearer = some e) then [] else [.epsBearerReleased d.id e])
+     if adds.any (fun m => m.epsBearer = some e) || e ∈ eutraAdded then []
+     else [.epsBearerReleased d.id e])
 
 /-- Release the DRBs of `drb-ToReleaseList` that are part of the current
 configuration (also used for the DRBs released by full configuration). -/
 @[req "REQ-38331-5.3.5.6.4-002" "REQ-38331-5.3.5.6.1-004"]
-def releaseDrbs (ids : List (Fin 32)) (adds : List DrbMod) (s : State) : Step :=
+def releaseDrbs (ids : List (Fin 32)) (adds : List DrbMod) (s : State)
+    (eutraAdded : List (Fin 16) := []) : Step :=
   ({ s with drbs := s.drbs.filter (fun d => d.id ∉ ids) },
-    (s.drbs.filter (fun d => d.id ∈ ids)).flatMap (releaseDrbActions adds))
+    (s.drbs.filter (fun d => d.id ∈ ids)).flatMap
+      (fun d => releaseDrbActions adds d eutraAdded))
 
 /-! ## DRB addition and reconfiguration (5.3.5.6.5) -/
 
@@ -317,15 +330,17 @@ def applySdap (i : Fin 32) (cfg : SdapCfg) (s : State) : Step :=
   ({ s with sdap := sdap, drbs := remapFlows (some cfg.pduSession) i cfg.addFlows s.drbs },
     ind ++ [.configureSdap i])
 
-/-- The `eps-BearerIdentity` of a new DRB: associate it when a DRB already had
-it before this reconfiguration (`prior`), otherwise indicate the establishment
-to upper layers. -/
+/-- The `eps-BearerIdentity` of a new DRB: associate it when a DRB of NR
+(`prior`) or of E-UTRA (`eutraBefore`) already had it before this
+reconfiguration, otherwise indicate the establishment to upper layers. -/
 @[req "REQ-38331-5.3.5.6.5-010" "REQ-38331-5.3.5.6.5-011"]
-def epsActions (prior : List Drb) (m : DrbMod) : List Action :=
+def epsActions (prior : List Drb) (m : DrbMod) (eutraBefore : List (Fin 16) := []) :
+    List Action :=
   match m.epsBearer with
   | none => []
   | some e =>
-    if prior.any (fun d => d.epsBearer = some e) then [.associateEpsBearer m.id e]
+    if prior.any (fun d => d.epsBearer = some e) || e ∈ eutraBefore then
+      [.associateEpsBearer m.id e]
     else [.epsBearerEstablished m.id e]
 
 /-- DRB establishment (including by full configuration). -/
@@ -341,7 +356,7 @@ def establishDrb (c : Ctx) (prior : List Drb) (s : State) (m : DrbMod) : Step :=
     | none => (s1, [])
   (sd.1,
     [.establishPdcp (.drb m.id)] ++ drbSecurity c m.id p.cipheringDisabled p.integrity ++ sd.2 ++
-      epsActions prior m ++ (if m.n3c then [.associateN3c (.drb m.id)] else []))
+      epsActions prior m c.eutraEpsBefore ++ (if m.n3c then [.associateN3c (.drb m.id)] else []))
 
 /-- The PDCP re-keying of a DAPS DRB: the target cell group entity gets the new
 master key after a `masterKeyUpdate`, otherwise the security configuration of
@@ -475,7 +490,7 @@ release of the orphaned SDAP entities. -/
 def apply (c : Ctx) (eutra : List (Fin 7)) (cfg : Config) (s : State) : Step :=
   let r1 := releaseSrbs s cfg.srbRelease
   let r2 := foldSteps (addModSrb c eutra) cfg.srbAddMod (r1.1, r1.2 ++ dapsSrbs c r1.1)
-  let d := releaseDrbs cfg.drbRelease cfg.drbAddMod r2.1
+  let d := releaseDrbs cfg.drbRelease cfg.drbAddMod r2.1 c.eutraEpsAdded
   let r3 : Step := (d.1, r2.2 ++ d.2)
   let r4 := foldSteps (addModDrb c s.drbs) cfg.drbAddMod r3
   let m := releaseMrbs cfg.mrbRelease r4.1
@@ -646,7 +661,7 @@ theorem apply_flows_unique (c : Ctx) (eutra : List (Fin 7)) (cfg : Config) (s : 
 /-! ## Executed examples -/
 
 /-- NR context after security activation, master keys. -/
-def exCtx : Ctx := ⟨true, false, false, false, false, false, .master⟩
+def exCtx : Ctx := ⟨true, false, false, false, false, false, .master, [], []⟩
 
 /-- Establishing DRB 1 of PDU session 5 with flow 9 after SRB2. -/
 def exCfg : Config :=

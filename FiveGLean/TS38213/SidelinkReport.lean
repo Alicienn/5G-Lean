@@ -16,7 +16,7 @@ namespace FiveGLean.TS38213.Sidelink
 
 /-- Unicast and SCI format 2-C: the value of the reception, NACK without one; the report uses
 the last reception occasion, ACK if any earlier one gave ACK. -/
-@[req "REQ-38213-16.3.1-007" "REQ-38213-16.3.1-008" "REQ-38213-16.5-007" "REQ-38213-16.5-008"]
+@[req "REQ-38213-16.3.1-008" "REQ-38213-16.5-008"]
 def unicastReport (occasions : List (Option Bool)) : Bool :=
   match occasions.getLast? with
   | some (some v) => v
@@ -24,7 +24,7 @@ def unicastReport (occasions : List (Option Bool)) : Bool :=
 
 /-- Cast type `01`: ACK only when an ACK is determined from every expected UE, each given by
 its occasions. -/
-@[req "REQ-38213-16.3.1-009" "REQ-38213-16.3.1-010" "REQ-38213-16.5-009" "REQ-38213-16.5-010"]
+@[req "REQ-38213-16.3.1-010" "REQ-38213-16.5-010"]
 def groupReport (perUe : List (List (Option Bool))) : Bool :=
   perUe.all fun occasions => occasions.any (· == some true)
 
@@ -37,14 +37,13 @@ theorem groupReport_missing (perUe : List (List (Option Bool))) (o : List (Optio
 
 /-- NACK only feedback (SCI format 2-B or cast type `11`): ACK when the last occasion has no
 PSFCH. -/
-@[req "REQ-38213-16.3.1-011" "REQ-38213-16.3.1-012" "REQ-38213-16.5-011" "REQ-38213-16.5-012"]
+@[req "REQ-38213-16.3.1-012" "REQ-38213-16.5-012"]
 def nackOnlyReport (occasions : List (Option Bool)) : Bool :=
   match occasions.getLast? with
   | some (some _) => false
   | _ => true
 
 /-- One bit per configured grant period. -/
-@[req "REQ-38213-16.5-003"]
 def cgReportBits : Nat := 1
 
 /-- The PUCCH occasion of a report comes after the last time resource that the DCI format 3_0
@@ -59,10 +58,11 @@ theorem reportOccasionOk_subset (all some : List Nat) (p : Nat) (h : reportOccas
   simp only [reportOccasionOk, List.all_eq_true] at h ⊢
   exact fun t ht => h t (hs t ht)
 
-/-- The bit generated when no PSFCH is expected back: ACK when no PSCCH was transmitted in any
-resource of the grant, else NACK (PSFCH not received for prioritisation, or PSSCH not sent). -/
+/-- The bit generated when no PSFCH is received: ACK when no PSCCH was transmitted in any resource
+of the grant and nothing blocked it; NACK when a transmitted PSSCH got no PSFCH for
+prioritisation, or prioritisation or channel access failure blocked the PSSCH. -/
 @[req "REQ-38213-16.5-014" "REQ-38213-16.5-016" "REQ-38213-16.5-018" "REQ-38213-16.5-020"]
-def reportWithoutPsfch (pscchTransmitted : Bool) : Bool := !pscchTransmitted
+def reportWithoutPsfch (pscchTransmitted blocked : Bool) : Bool := !pscchTransmitted && !blocked
 
 /-- The priority of those reports: the PSSCH priority for a NACK, the largest possible value of
 the grant for an ACK. -/
@@ -71,13 +71,15 @@ def reportPriority (ack : Bool) (psschPriority : Nat) (grantPriorities : List Na
   if ack then grantPriorities.max?.getD psschPriority else psschPriority
 
 /-- The priority value of a PUCCH with sidelink HARQ-ACK bits: the smallest of its bits. -/
-@[req "REQ-38213-16.5-013" "REQ-38213-16.5-023" "REQ-38213-16.5-064"]
+@[req "REQ-38213-16.5-064"]
 def pucchPriority (bitPriorities : List Nat) : Option Nat := bitPriorities.min?
 
-/-- A PUCCH resource indicator of zero, or no resource, means nothing is transmitted. -/
+/-- A PUCCH resource is not provided when the resource indicator and the PSFCH-to-HARQ timing
+indicator (if present) are both zero; without a resource nothing is transmitted. -/
 @[req "REQ-38213-16.5-054" "REQ-38213-16.5-055" "REQ-38213-16.5-058"]
-def pucchTransmitted (resourceIndicator : Nat) (resourceProvided : Bool) : Bool :=
-  resourceIndicator != 0 && resourceProvided
+def pucchTransmitted (resourceIndicator : Nat) (timing : Option Nat) (resourceProvided : Bool) :
+    Bool :=
+  resourceProvided && !(resourceIndicator == 0 && timing.getD 0 == 0)
 
 /-! ### Processing time (Table 16.5-1) -/
 
@@ -92,19 +94,19 @@ def prepN (muSl muUl : Nat) : Option Nat :=
   | _ => none
 
 /-- `T_prep = (N + 1)(2048 + 144) κ 2^−μ` in units of `T_c`, with `κ = 64`. -/
-@[req "REQ-38213-16.5-024" "REQ-38213-16.5-025" "REQ-38213-16.5-026" "REQ-38213-16.5-027"]
+@[req "REQ-38213-16.5-024" "REQ-38213-16.5-026"]
 def tPrep (muSl muUl : Nat) : Option Nat :=
   (prepN muSl muUl).map fun n => (n + 1) * (2048 + 144) * 64 / 2 ^ min muSl muUl
 
 /-- Table 16.5-2: the indicator value `v` selects the `v`-th configured slot count. -/
-@[req "REQ-38213-16.5-038" "REQ-38213-16.5-039"]
+@[req "REQ-38213-16.5-038"]
 def psfchToPucch (configured : List Nat) (v : Nat) : Option Nat := configured[v]?
 
 /-! ### PSCCH and SCI contents (clauses 16.4 and 16.4A) -/
 
 /-- The first symbol of PSCCH: the second symbol after the start, `sl-StartingSymbolSecond` only
 in a slot without PSFCH. -/
-@[req "REQ-38213-16.4-001" "REQ-38213-16.4-002" "REQ-38213-16.4-003" "REQ-38213-16.4A-001"]
+@[req "REQ-38213-16.4-002" "REQ-38213-16.4-003"]
 def pscchStart (first second : Option Nat) (start : Nat) (usesSecond hasPsfch : Bool) : Nat :=
   match first, second with
   | some f, some s => (if usesSecond && !hasPsfch then s else f) + 1
@@ -115,7 +117,7 @@ def pscchStart (first second : Option Nat) (start : Nat) (usesSecond hasPsfch : 
 def nIndicated (nSelected maxPerReserve : Nat) : Nat := min nSelected maxPerReserve
 
 /-- The indicated resources are the `N` earliest selected ones within 32 slots of the first. -/
-@[req "REQ-38213-16.4-010" "REQ-38213-16.4-014" "REQ-38213-16.4A-007" "REQ-38213-16.4A-011"]
+@[req "REQ-38213-16.4-010" "REQ-38213-16.4A-007"]
 def indicatedSlots (selected : List Nat) (n : Nat) : List Nat :=
   match selected with
   | [] => []

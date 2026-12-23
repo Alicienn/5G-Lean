@@ -25,8 +25,7 @@ inductive UlKind
 
 /-- Whether an SL transmission or reception with priority `sl` has higher priority than an UL
 transmission. `thr` is `sl-PriorityThreshold`, `urllc` the threshold for priority index 1. -/
-@[req "REQ-38213-16.2.4.3.1-005" "REQ-38213-16.2.4.3.1-008" "REQ-38213-16.2.4.3.1-012"
-  "REQ-38213-16.2.4.3.1-013"]
+@[req "REQ-38213-16.2.4.3.1-008" "REQ-38213-16.2.4.3.1-012" "REQ-38213-16.2.4.3.1-013"]
 def slHigher (ul : UlKind) (sl thr : Nat) (urllc : Option Nat) : Bool :=
   match ul with
   | .randomAccess => false
@@ -37,7 +36,7 @@ def slHigher (ul : UlKind) (sl thr : Nat) (urllc : Option Nat) : Bool :=
   | .other false => decide (sl < thr)
 
 /-- Without the URLLC threshold the UL transmission of priority index 1 wins. -/
-@[req "REQ-38213-16.2.4.3.1-009" "REQ-38213-16.2.4.3.1-010"]
+@[req "REQ-38213-16.2.4.3.1-010"]
 theorem slHigher_high_unconfigured (sl thr : Nat) : slHigher (.other true) sl thr none = false :=
   rfl
 
@@ -111,12 +110,11 @@ def psfchPriority (sciPriorities : List Nat) : Option Nat := sciPriorities.min?
 
 /-- The smallest priority value of the HARQ-ACK PSFCHs, or of the conflict ones when none
 carries HARQ-ACK information. -/
-@[req "REQ-38213-16.2.4.2-007" "REQ-38213-16.2.4.2-008"]
 def setPriority (anyHarq : Bool) (s : List Psfch) : Option Nat :=
   ((s.filter (·.harq == anyHarq)).map (·.priority)).min?
 
 /-- Whether the UE transmits (rather than receives) when both sets overlap. -/
-@[req "REQ-38213-16.2.4.2-004" "REQ-38213-16.2.4.2-005" "REQ-38213-16.2.4.2-006"]
+@[req "REQ-38213-16.2.4.2-007" "REQ-38213-16.2.4.2-008"]
 def transmitPsfch (tx rx : List Psfch) : Bool :=
   let h := (tx ++ rx).any (·.harq)
   match setPriority h tx, setPriority h rx with

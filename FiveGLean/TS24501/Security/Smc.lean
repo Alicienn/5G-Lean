@@ -329,7 +329,6 @@ def completeMsg (u : UeState) (c : Command) : SmcMsg :=
 /-- The SECURITY MODE REJECT, protected with the context in use before the
 procedure, if any (ciphered once the secure exchange is established), plain
 otherwise. -/
-@[req "REQ-24501-5.4.2.5-005"]
 def rejectPdu (cfg : Config) (u : UeState) (cause : Nat) : Pdu × Store :=
   let b := cfg.codec.enc (.reject cause)
   match u.store.current with
@@ -348,10 +347,9 @@ downlink NAS COUNT set to the value used for the check, and its uplink NAS
 COUNT reset if the context is new) and sends SECURITY MODE COMPLETE; otherwise
 it sends SECURITY MODE REJECT with cause #23 if the capabilities were altered,
 #24 otherwise. -/
-@[req "REQ-24501-5.4.2.3-001" "REQ-24501-5.4.2.3-004" "REQ-24501-5.4.2.3-011"
-  "REQ-24501-5.4.2.3-012" "REQ-24501-5.4.2.3-013" "REQ-24501-5.4.2.3-002" "REQ-24501-5.4.2.3-003"
-  "REQ-24501-5.4.2.3-005" "REQ-24501-5.4.2.3-007" "REQ-24501-5.4.2.3-023" "REQ-24501-5.4.2.3-025"
-  "REQ-24501-5.4.2.3-026" "REQ-24501-5.4.2.5-001" "REQ-24501-5.4.2.5-002"]
+@[req "REQ-24501-5.4.2.3-001" "REQ-24501-5.4.2.3-004" "REQ-24501-5.4.2.3-012"
+  "REQ-24501-5.4.2.3-013" "REQ-24501-5.4.2.3-002" "REQ-24501-5.4.2.3-007" "REQ-24501-5.4.2.3-023"
+  "REQ-24501-5.4.2.3-025" "REQ-24501-5.4.2.3-026" "REQ-24501-5.4.2.5-001" "REQ-24501-5.4.2.5-002"]
 def ueOnCommand (cfg : Config) (u : UeState) (s : Sealed) (c : Command) :
     UeState × List (Pdu ⊕ UeOut) :=
   let reject := fun (cause : Nat) =>

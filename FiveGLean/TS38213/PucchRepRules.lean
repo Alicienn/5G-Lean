@@ -13,11 +13,10 @@ namespace FiveGLean.TS38213.PucchRepRules
 
 /-- Before dedicated configuration the UE repeats the PUCCH over `N_repeat` slots, with hopping
 as for the common resources, and takes its parameters from Table 9.2.1-1. -/
-@[req "REQ-38213-9.2.6-003" "REQ-38213-9.2.6-004" "REQ-38213-9.2.6-005"]
 def commonRepetition (nRepeat : Nat) (hopping : Bool) : Nat × Bool := (nRepeat, hopping)
 
 /-- With `N_repeat > 1` the UCI is repeated over that many slots. -/
-@[req "REQ-38213-9.2.6-010" "REQ-38213-9.2.6-011"]
+@[req "REQ-38213-9.2.6-011"]
 def repeats {α : Type} (nRepeat : Nat) (uci : α) : List α := List.replicate nRepeat uci
 
 theorem repeats_length {α : Type} (n : Nat) (u : α) : (repeats n u).length = n := by
@@ -33,7 +32,6 @@ bundling. -/
 def intraSlotAllowed (interSlot intraSlot : Bool) : Bool := !(interSlot && intraSlot)
 
 /-- With hopping within a slot only, every slot uses the same pattern. -/
-@[req "REQ-38213-9.2.6-026"]
 def slotPattern (first second : Nat) (_slot : Nat) : Nat × Nat := (first, second)
 
 theorem slotPattern_const (a b i j : Nat) : slotPattern a b i = slotPattern a b j := rfl
@@ -45,12 +43,11 @@ inductive Sym | uplink | flexible | sbfd | downlink
   deriving Repr, DecidableEq
 
 /-- A symbol of a candidate block: not an SS/PBCH block symbol. -/
-@[req "REQ-38213-9.2.6-028"]
 def usable (s : Sym) (ssb : Bool) : Bool := !ssb && s != .downlink
 
 /-- A slot is used when from the first symbol there are at least `nrofSymbols` consecutive
 symbols that are all SBFD, or all UL or flexible, and not SS/PBCH block symbols. -/
-@[req "REQ-38213-9.2.6-029" "REQ-38213-9.2.6-030" "REQ-38213-9.2.6-031"]
+@[req "REQ-38213-9.2.6-030" "REQ-38213-9.2.6-031"]
 def slotFits (sym : Nat → Sym) (ssb : Nat → Bool) (first nrofSymbols : Nat) : Bool :=
   let run (p : Sym → Bool) :=
     (List.range nrofSymbols).all fun i => p (sym (first + i)) && !ssb (first + i)
@@ -110,7 +107,6 @@ def Pucch.wins (a b : Pucch) : Bool :=
     (a.uci.rank == b.uci.rank && decide (a.startSlot ≤ b.startSlot))
 
 /-- The transmitted PUCCH of an overlapping group. -/
-@[req "REQ-38213-9.2.6-037"]
 def choose (first : Pucch) (others : List Pucch) : Pucch :=
   others.foldl (fun best c => if best.wins c then best else c) first
 
@@ -130,7 +126,7 @@ def done (overlapWithRepeated : List Bool) : Bool := overlapWithRepeated.all (!�
 
 /-- Two spatial settings or power control sets, or two TCI states used together without
 multipanel SFN, alternate over the repetitions. -/
-@[req "REQ-38213-9.2.6-042" "REQ-38213-9.2.6-043" "REQ-38213-9.2.6-044"]
+@[req "REQ-38213-9.2.6-043" "REQ-38213-9.2.6-044"]
 def twoSettings (twoSpatialOrPower twoTciBoth sfn : Bool) : Bool :=
   twoSpatialOrPower || (twoTciBoth && !sfn)
 
@@ -139,8 +135,9 @@ def twoSettings (twoSpatialOrPower twoTciBoth sfn : Bool) : Bool :=
 def overlapExpected (answersDci otherMeets overlap : Bool) : Bool :=
   !(answersDci && overlap) || otherMeets
 
-/-- With DAPS, a slot dropped for the target MCG still counts among the repetitions. -/
-@[req "REQ-38213-9.2.6-050"]
-def countedSlots (transmitted droppedForTarget : Nat) : Nat := transmitted + droppedForTarget
+/-- A slot dropped for an overlap (with another PUCCH, or with DAPS for the target MCG) still
+counts among the repetitions. -/
+@[req "REQ-38213-9.2.6-050" "REQ-38213-9.2.6-049"]
+def countedSlots (transmitted dropped : Nat) : Nat := transmitted + dropped
 
 end FiveGLean.TS38213.PucchRepRules

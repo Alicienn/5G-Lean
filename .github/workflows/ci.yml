@@ -250,6 +250,21 @@ jobs:
 
   # Verdicts recorded by a comparison script (docs/VALIDATION.md) are only worth
   # something if the script still confirms them.
+  independence:
+    name: No verdict on own code
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compare each new verdict with who wrote the declaration and the link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/validation.py authors --check
+
   verdicts:
     name: Script verdicts
     needs: [lean, specs]
@@ -301,8 +316,13 @@ jobs:
     name: Coverage
     needs: [lean, specs]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the report reads who wrote what
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -313,6 +333,8 @@ jobs:
       - name: Coverage report (fails on links to unknown requirements)
         run: python3 -I tools/coverage.py
       - name: Validation states (fails on an incoherent review registry, not on lapsed verdicts)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/validation.py report
       - name: Publish summary
         if: always()

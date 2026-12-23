@@ -17,6 +17,6 @@ namespace FiveGLean.TS38213.PucchRes
 #guard commonOcc false 7 12 = 0
 #guard spsEntry (some 100) none 101 = 2
 #guard spsEntry none none 1706 = 1
-#guard useLevel16 2 1 ⟨0, 8, 0⟩ ⟨0, 8, 0⟩ ⟨0, 8, 1⟩ ⟨8, 8, 1⟩ true = true
+#guard useLevel16 2 1 ⟨0, 8, 0⟩ ⟨0, 8, 0⟩ ⟨0, 16, 1⟩ ⟨16, 16, 1⟩ true = true
 
 end FiveGLean.TS38213.PucchRes

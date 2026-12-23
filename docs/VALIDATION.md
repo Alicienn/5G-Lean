@@ -80,7 +80,7 @@ valid, on a branch up to date with `main`:
 
     python3 -I tools/validation.py fetch          # requirements.json; links.json is rebuilt next
     lake build && lake exe audit build/links.json
-    python3 -I tools/validation.py migrate
+    python3 -I tools/validation.py migrate --ts 24.501    # your specification only
 
 A verdict is carried over only when the code is the one reviewed and the source of the declaration,
 and of the library declarations it mentions, reads the same as when the verdict was committed. The
@@ -98,7 +98,7 @@ Limits:
 * Renaming a declaration makes a new link. Moving it to another file changes nothing.
 * The hashes are 64-bit change detectors, not a protection against a forger.
 * The registry is a file of the repository: CI checks that it is coherent, not that a reviewer
-  really read. Who did not write the code is not checked either.
+  really read.
 
 ## Auditor procedure
 
@@ -142,6 +142,35 @@ Limits:
 
 5. **Repeat** until `next` has nothing left, then open a pull request with the registry file.
 
+## No verdict on own code
+
+A thread is its git branch. A verdict does not count when the branch that recorded it created the
+declaration, was the last to change its code (comments and attributes aside) or was the last to put
+the requirement on it, at the time of the verdict. This is read from the history of `main`, where each
+squash commit names its pull request and so its branch.
+
+* `next` leaves these links out, `sample` and `record` refuse them.
+* `python3 -I tools/validation.py authors` writes `validation/self/<ts>.tsv`; the listed verdicts stay
+  in the registry, do not count and are shown again by `next`.
+* CI runs `authors --check` and fails when a pull request adds such a verdict without listing it.
+  Cases that reached `main` anyway only raise a warning; `authors` lists them. `report`, `status`,
+  `next`, `sample` and `record` read the history themselves, so an unlisted case never counts.
+
+It needs `gh` and the full history of `main`. It does not see a thread that used another branch name,
+or a helper declaration that the reviewer wrote and the judged one calls. Script verdicts are exempt.
+
+## Taking a verdict back
+
+Never delete or edit a row: a deleted row comes back with a merge that keeps both sides, or with a
+copy in `validation/carried/`. Add an explicit withdrawal instead:
+
+    python3 -I tools/validation.py withdraw --ts 38.214 --batch B --reason "judged my own code"
+
+(`--decl` and `--req` select single links.) The row in `validation/withdrawn/<ts>.tsv` voids the `ok`
+verdicts of these links in these batches, carried copies included, and `migrate` skips them. A later
+reading, in a new batch, counts. CI fails when a pull request deletes an `ok` or `withdrawn` row;
+`authors` turns deletions into withdrawals.
+
 ## Repeated sentences
 
 A sentence can occur several times in a clause under different conditions. Until 2026-12-23 `next`
@@ -151,6 +180,13 @@ and `sample` showed the lines before its **first** occurrence. A verdict read th
     python3 -I tools/validation.py recheck --ts 36.331     # writes validation/recheck/36331.tsv
 
 Batches read with the right context have an id ending in `.c`. The verdicts stay in the registry.
+
+## Counter-checks and branches
+
+A batch that failed its counter-check counts for nothing, including rows carried over or added on
+another branch before the two were merged: the tool accepts them, keep every row, and the links are
+read again. When rows were only carried over after a passing counter-check, its links stay `audited`,
+not `validated`, until `migrate --ts N` restarts the counter-check.
 
 ## Comparison scripts
 

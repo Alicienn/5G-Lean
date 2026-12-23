@@ -41,12 +41,19 @@ def rachReport (ce nbIot : Bool) (r : Rach) : RachReport :=
     initialNrsrp := if nbIot then some r.nrsrpLevel else none
     edtFallback := if ce || nbIot then some (r.edtPrach && r.edtFallback) else none }
 
-/-- The NB-IoT level and the EDT fallback indication. -/
-@[req "REQ-36331-5.6.5.3-006" "REQ-36331-5.6.5.3-007" "REQ-36331-5.6.5.3-008"]
-theorem rach_edt (ce nbIot : Bool) (r : Rach) :
-    (rachReport ce nbIot r).edtFallback = some true →
-      r.edtPrach = true ∧ r.edtFallback = true := by
-  cases ce <;> cases nbIot <;> simp [rachReport]
+/-- An NB-IoT UE reports the NRSRP level of the NPRACH resource of the first
+preamble. -/
+@[req "REQ-36331-5.6.5.3-006"]
+theorem rach_initialNrsrp (ce : Bool) (r : Rach) :
+    (rachReport ce true r).initialNrsrp = some r.nrsrpLevel := rfl
+
+/-- A BL, CE or NB-IoT UE always reports `edt-Fallback`: true exactly when the
+access used an EDT PRACH resource and succeeded after an EDT fallback
+indication. -/
+@[req "REQ-36331-5.6.5.3-007" "REQ-36331-5.6.5.3-008"]
+theorem rach_edt (ce nbIot : Bool) (r : Rach) (h : (ce || nbIot) = true) :
+    (rachReport ce nbIot r).edtFallback = some (r.edtPrach && r.edtFallback) := by
+  simp [rachReport, h]
 
 /-- An NB-IoT report forgets the re-establishment cell when it is the selected
 one, and records the time since the failure. -/
@@ -71,16 +78,22 @@ structure LogReport where
   moreWlan : Bool
   deriving Repr, DecidableEq
 
-/-- Send the oldest `room` entries. -/
+/-- Send the oldest entries that fit in `room`, and at least one. -/
 @[req "REQ-36331-5.6.5.3-020" "REQ-36331-5.6.5.3-021" "REQ-36331-5.6.5.3-022"
   "REQ-36331-5.6.5.3-023"]
 def logReport (log : List LogEntry) (room : Nat) : LogReport :=
-  let rest := log.drop room
-  ⟨log.take room, !rest.isEmpty, rest.any (·.bt), rest.any (·.wlan)⟩
+  let rest := log.drop (max 1 room)
+  ⟨log.take (max 1 room), !rest.isEmpty, rest.any (·.bt), rest.any (·.wlan)⟩
+
+/-- After confirmed delivery only the entries that were in `logMeasInfoList`
+leave `VarLogMeasReport`. -/
+@[req "REQ-36331-5.6.5.3-041"]
+def logAfterDelivery (log : List LogEntry) (room : Nat) : List LogEntry :=
+  log.drop (max 1 room)
 
 /-- Nothing is lost between the sent and the remaining entries. -/
 theorem logReport_partition (log : List LogEntry) (room : Nat) :
-    (logReport log room).entries ++ log.drop room = log := by
+    (logReport log room).entries ++ log.drop (max 1 room) = log := by
   simp [logReport]
 
 /-- The stored log configuration copied into the report. -/

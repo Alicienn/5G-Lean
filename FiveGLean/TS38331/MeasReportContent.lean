@@ -24,8 +24,7 @@ inductive ReportType where
   deriving Repr, DecidableEq
 
 /-- Event reports list what triggered, others what has new results. -/
-@[req "REQ-38331-5.5.5.1-031" "REQ-38331-5.5.5.1-032" "REQ-38331-5.5.5.1-039"
-  "REQ-38331-5.5.5.1-040"]
+@[req "REQ-38331-5.5.5.1-031" "REQ-38331-5.5.5.1-032"]
 def included (triggered : Bool) (triggeredList newResults : List Nat) : List Nat :=
   if triggered then triggeredList else newResults
 
@@ -33,6 +32,12 @@ def included (triggered : Bool) (triggeredList newResults : List Nat) : List Nat
 with new results. -/
 def cellsFollowTrigger (t : ReportType) (locationEvent : Bool) : Bool :=
   t == .eventTriggered && !locationEvent
+
+/-- The neighbouring cells of an event or periodical report. -/
+@[req "REQ-38331-5.5.5.1-039" "REQ-38331-5.5.5.1-040"]
+def includedCells (t : ReportType) (locationEvent : Bool) (triggeredList newResults : List Nat) :
+    List Nat :=
+  included (cellsFollowTrigger t locationEvent) triggeredList newResults
 
 /-- Entries in decreasing order of the sorting quantity, at most `max`. -/
 @[req "REQ-38331-5.5.5.1-037" "REQ-38331-5.5.5.1-041" "REQ-38331-5.5.5.1-042"
@@ -80,10 +85,12 @@ def relayEntry (supportsHops supportsMp : Bool) (r : Relay) : RelayEntry :=
     multiHop := if supportsHops then some r.multiHop else none,
     multipath := supportsMp && r.indicatesMp }
 
+/-- The relay is marked for multipath exactly when the UE supports it and the
+discovery message carries the relay indication. -/
 @[req "REQ-38331-5.5.5.1-038"]
-theorem multipath_needs_indication (h m : Bool) (r : Relay)
-    (k : (relayEntry h m r).multipath = true) : m = true ∧ r.indicatesMp = true := by
-  simpa [relayEntry] using k
+theorem multipath_needs_indication (h m : Bool) (r : Relay) :
+    (relayEntry h m r).multipath = true ↔ m = true ∧ r.indicatesMp = true := by
+  simp [relayEntry]
 
 /-- The best cells remembered for `reportOnBestCellChange`. -/
 @[req "REQ-38331-5.5.5.1-045" "REQ-38331-5.5.5.1-046"]
@@ -127,30 +134,41 @@ structure NrCgiReport where
   noSib1 : Option (Nat × Nat) := none
   deriving Repr, DecidableEq
 
-/-- The report copies what was acquired; the NPN list and the HSDN indication
-only from a UE that supports reporting them, and `noSIB1` only when the HSDN
-indication is not reported. -/
-@[req "REQ-38331-5.5.5.1-047" "REQ-38331-5.5.5.1-048" "REQ-38331-5.5.5.1-049"
-  "REQ-38331-5.5.5.1-050"]
-def nrCgi (s : CgiSupport) (c : NrAcquired) : NrCgiReport :=
-  { plmnInfo := c.plmnInfo
-    frequencyBands := c.frequencyBands
-    npnInfo := if s.npn then c.npnInfo else none
-    reservedOtherUse := s.npn && c.npnInfo.isSome && c.reservedOtherUse
-    hsdnCell := s.hsdn && c.hsdnCell
-    noSib1 := if s.hsdn && c.hsdnCell then none else c.noSib1 }
+/-- The public network identities, with their `gNB-ID-Length` when broadcast,
+and the frequency bands, which go with them. -/
+@[req "REQ-38331-5.5.5.1-047" "REQ-38331-5.5.5.1-048" "REQ-38331-5.5.5.1-049"]
+def plmnPart (c : NrAcquired) : Option (List IdentityInfo) × Option (List Nat) :=
+  (c.plmnInfo, c.plmnInfo.bind fun _ => c.frequencyBands)
 
-@[req "REQ-38331-5.5.5.1-051" "REQ-38331-5.5.5.1-052" "REQ-38331-5.5.5.1-053"
-  "REQ-38331-5.5.5.1-054"]
+/-- The non-public network identities, only from a UE that supports reporting
+them, with the cell reservation for other use. -/
+@[req "REQ-38331-5.5.5.1-050" "REQ-38331-5.5.5.1-051" "REQ-38331-5.5.5.1-052"]
+def npnPart (s : CgiSupport) (c : NrAcquired) : Option (List IdentityInfo) × Bool :=
+  if s.npn then (c.npnInfo, c.npnInfo.isSome && c.reservedOtherUse) else (none, false)
+
+/-- The HSDN indication when the UE supports it and obtained it; otherwise
+`noSIB1` when the `MIB` says `SIB1` is not broadcast. -/
+@[req "REQ-38331-5.5.5.1-053" "REQ-38331-5.5.5.1-054"]
+def hsdnPart (s : CgiSupport) (c : NrAcquired) : Bool × Option (Nat × Nat) :=
+  if s.hsdn && c.hsdnCell then (true, none) else (false, c.noSib1)
+
+def nrCgi (s : CgiSupport) (c : NrAcquired) : NrCgiReport :=
+  { plmnInfo := (plmnPart c).1
+    frequencyBands := (plmnPart c).2
+    npnInfo := (npnPart s c).1
+    reservedOtherUse := (npnPart s c).2
+    hsdnCell := (hsdnPart s c).1
+    noSib1 := (hsdnPart s c).2 }
+
 theorem nrCgi_support (s : CgiSupport) (c : NrAcquired) :
     (s.npn = false → (nrCgi s c).npnInfo = none ∧ (nrCgi s c).reservedOtherUse = false) ∧
     (s.hsdn = true → c.hsdnCell = true →
       (nrCgi s c).hsdnCell = true ∧ (nrCgi s c).noSib1 = none) ∧
     ((s.hsdn && c.hsdnCell) = false → (nrCgi s c).noSib1 = c.noSib1) := by
   refine ⟨fun h => ?_, fun a b => ?_, fun h => ?_⟩
-  · simp [nrCgi, h]
-  · simp [nrCgi, a, b]
-  · simp [nrCgi, h]
+  · simp [nrCgi, npnPart, h]
+  · simp [nrCgi, hsdnPart, a, b]
+  · simp [nrCgi, hsdnPart, h]
 
 /-- What has been acquired of an E-UTRA cell; `epc` and `fiveGc` are present
 when all their mandatory fields were obtained. -/
@@ -195,9 +213,10 @@ theorem no_5gc_info_without_capability (s : EutraSupport) (c : EutraAcquired)
 /-! ## Entering and leaving, SFTD -/
 
 @[req "REQ-38331-5.5.5.1-059" "REQ-38331-5.5.5.1-060"]
-def enteringLeaving (configured : Bool) (cells justEntered leaving : List Nat) :
+def enteringLeaving (configured nrObject : Bool) (cells justEntered leaving : List Nat) :
     List Nat × List Nat :=
-  if configured then (cells.filter justEntered.contains, leaving) else ([], [])
+  if configured then (if nrObject then cells.filter justEntered.contains else [], leaving)
+  else ([], [])
 
 /-- The SFTD measurement of one cell, as lower layers and the SSB give it. -/
 structure SftdMeasured where

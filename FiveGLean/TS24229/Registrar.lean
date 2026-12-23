@@ -32,7 +32,7 @@ def setIntegrity (value : String) (h : Header) : Header :=
   else h
 
 /-- The request as the P-CSCF sends it on. -/
-@[req "REQ-24229-5.2.2.2-001" "REQ-24229-5.2.2.2-002"]
+@[req "REQ-24229-5.2.2.2-002"]
 def markIntegrity (r : Reception) (m : Msg) : Msg :=
   { m with headers := m.headers.map (setIntegrity (akaIntegrity r)) }
 
@@ -133,7 +133,7 @@ def errorResponse (code : Nat) : Msg := { start := .response code }
 
 /-- Challenge: a new vector, the pending authentication of this identity replaced, and a 401
 with the IMS AKA header field. -/
-@[req "REQ-24229-5.4.1.2.3-011" "REQ-24229-5.4.1.2.3-012" "REQ-24229-5.4.1.2.3-013"]
+@[req "REQ-24229-5.4.1.2.3-011" "REQ-24229-5.4.1.2.3-013"]
 def challenge (c : RegistrarConfig) (st : Registrar) (d : RegisterData) : Registrar × Msg :=
   let v := c.vector d.privateId
   ({ st with pending := ⟨d.impu, d.privateId, d.callId, c.xres v⟩ ::
@@ -142,7 +142,7 @@ def challenge (c : RegistrarConfig) (st : Registrar) (d : RegisterData) : Regist
       headers := [akaChallengeHeader c.realm c.algorithm true v, hdr "Call-ID" d.callId] })
 
 /-- The 200 (OK) listing the Path, the identity and the Service-Route. -/
-@[req "REQ-24229-5.4.1.2.2-029" "REQ-24229-5.4.1.2.2A-036"]
+@[req "REQ-24229-5.4.1.2.2-029"]
 def registrationOk (c : RegistrarConfig) (d : RegisterData) : Msg :=
   successResponse
     { path := d.path.map (hdr "Path"), identities := [{ uri := d.impu }],
@@ -170,7 +170,7 @@ def accept (c : RegistrarConfig) (now : Nat) (st : Registrar) (d : RegisterData)
 
 /-- The granted duration comes from the requested expiration interval, capped by the local
 maximum, and is bound to the contact address of the request. -/
-@[req "REQ-24229-5.4.1.2.2-026" "REQ-24229-5.4.1.2.2A-033"]
+@[req "REQ-24229-5.4.1.2.2-026" "REQ-24229-5.4.1.2.2A-033" "REQ-24229-L.3.3.2.2-028"]
 theorem accept_binds_lifetime (c : RegistrarConfig) (now : Nat) (st : Registrar)
     (d : RegisterData) (h0 : d.expires ≠ 0) (hmin : c.minExpires ≤ d.expires) :
     (accept c now st d).1.bindings.head? =
@@ -203,8 +203,7 @@ def protectedRegister (c : RegistrarConfig) (now : Nat) (st : Registrar) (d : Re
 
 /-- One REGISTER request at the S-CSCF: unprotected ones are challenged, protected ones are
 checked. A REGISTER outside IMS AKA is refused. -/
-@[req "REQ-24229-5.4.1.2.1-016" "REQ-24229-5.4.1.2.2-001" "REQ-24229-5.4.1.2.2-004"
-  "REQ-24229-5.4.1.2.2-005"]
+@[req "REQ-24229-5.4.1.2.2-005"]
 def register (c : RegistrarConfig) (now : Nat) (st : Registrar) (m : Msg) : Registrar × Msg :=
   match readRegister m with
   | none => (st, errorResponse 403)
@@ -393,5 +392,36 @@ theorem binding_needs_security_association (c : RegistrarConfig)
       exact absurd ha (unprotected_never_authenticates c _ _ _ (by rw [hr]; rfl))
     | unprotected =>
       exact absurd ha (unprotected_never_authenticates c _ _ _ (by rw [hr]; rfl))
+
+/-- The preloaded Route entries of the Path header field are kept in order and bound to the
+registered contact. -/
+@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-027" "REQ-24229-5.4.1.2.2E-012"]
+theorem accept_binds_path (c : RegistrarConfig) (now : Nat) (st : Registrar)
+    (d : RegisterData) (h0 : d.expires ≠ 0) (hmin : c.minExpires ≤ d.expires) :
+    (accept c now st d).1.bindings.head?.map (fun b => (b.contact, b.path)) =
+      some (d.contact, d.path) := by
+  rw [accept_binds_lifetime c now st d h0 hmin]
+  rfl
+
+/-- The preloaded routes built from Path are kept in order and bound to the contact address. -/
+@[req "REQ-24229-5.4.1.2.1E-012" "REQ-24229-5.4.1.2.2-023" "REQ-24229-5.4.1.2.2A-018"]
+theorem accept_preserves_path (c : RegistrarConfig) (now : Nat) (st : Registrar)
+    (d : RegisterData) (h0 : d.expires ≠ 0) (hmin : c.minExpires ≤ d.expires) :
+    (accept c now st d).1.bindings.head?.map (fun b => (b.contact, b.path)) =
+      some (d.contact, d.path) :=
+  accept_binds_path c now st d h0 hmin
+
+/-- By local policy the S-CSCF reduces the registration duration, or answers 423 with the
+minimum allowed time when the requested one is too short. -/
+@[req "REQ-24229-5.4.1.2.1E-013" "REQ-24229-5.4.1.2.2-024" "REQ-24229-5.4.1.2.2A-019"
+  "REQ-24229-5.4.1.2.2E-013"]
+def registrationPeriodAnswer (minimum maximum requested : Nat) : Nat ⊕ Option Msg :=
+  if requested < minimum ∧ requested ≠ 0 then .inr (intervalTooBrief minimum requested)
+  else .inl (min requested maximum)
+
+/-- The same choice for an RLOS registration. -/
+@[req "REQ-24229-L.3.3.2.2-029"]
+def rlosRegistrationPeriod (minimum maximum requested : Nat) : Nat ⊕ Option Msg :=
+  registrationPeriodAnswer minimum maximum requested
 
 end FiveGLean.TS24229

@@ -27,16 +27,14 @@ def mustHide (required : Bool) (name : String) : Bool :=
 
 /-- The IBCF URI goes on top of Path for REGISTER, with a direction indicator and the "iotl"
 of the bottommost hidden entry. -/
-@[req "REQ-24229-5.10.4.1-003" "REQ-24229-5.10.4.1-004" "REQ-24229-5.10.4.1-005"
-  "REQ-24229-5.10.4.1-006"]
+@[req "REQ-24229-5.10.4.1-004" "REQ-24229-5.10.4.1-005" "REQ-24229-5.10.4.1-006"]
 def hidingUri (own : String) (indicator : Bool) (iotl : Option String) : String :=
   own ++ (if indicator then ";ue-terminating" else "") ++
     (iotl.map fun v => ";iotl=" ++ v).getD ""
 
 /-- On the 200 (OK) a visited IBCF that hid the Path decrypts it and adds "+g.3gpp.thig-path";
 a home IBCF replaces the P-Asserted-Identity of a 504 for a roaming UE. -/
-@[req "REQ-24229-5.10.4.1-007" "REQ-24229-5.10.4.1-008" "REQ-24229-5.10.4.1-009"
-  "REQ-24229-5.10.4.1-010"]
+@[req "REQ-24229-5.10.4.1-010"]
 def thigPathCaps (visited pathHidden : Bool) (uri : String) : Option Header :=
   let caps : Header :=
     { name := "Feature-Caps", value := "*", params := [pv "+g.3gpp.thig-path" uri] }
@@ -46,7 +44,6 @@ def thigPathCaps (visited pathHidden : Bool) (uri : String) : Option Header :=
 def hidingRecordRoute (own : String) (m : Msg) : Msg :=
   { m with headers := hdr "Record-Route" own :: m.headers }
 
-@[req "REQ-24229-5.10.4.1-012"]
 def ownAsserted (hidingNetwork roaming : Bool) (own : String) (m : Msg) : Msg :=
   if hidingNetwork && roaming && m.code? == some 504 && m.has "P-Asserted-Identity" then
     (m.remove "P-Asserted-Identity").add [hdr "P-Asserted-Identity" own]
@@ -55,6 +52,7 @@ def ownAsserted (hidingNetwork roaming : Bool) (own : String) (m : Msg) : Msg :=
 /-- Encryption of the header entries of the hiding network. An entry is its value and whether
 it is subject to encryption (added by the hiding network and not the UE entry). `acc` is the
 current run of consecutive entries, encrypted as one string. -/
+@[req "REQ-24229-5.10.4.2-002"]
 def hideRuns (encrypt : List String → String) (network : String) (acc : List String) :
     List (String × Bool) → List (String × Option String)
   | [] => if acc.isEmpty then [] else [(encrypt acc, some network)]
@@ -64,7 +62,7 @@ def hideRuns (encrypt : List String → String) (network : String) (acc : List S
       (v, none) :: hideRuns encrypt network [] r
 
 /-- All consecutive entries subject to encryption give a single encrypted string. -/
-@[req "REQ-24229-5.10.4.2-001" "REQ-24229-5.10.4.2-002" "REQ-24229-5.10.4.2-004"]
+@[req "REQ-24229-5.10.4.2-004"]
 theorem hideRuns_one_token (enc : List String → String) (n : String) (acc l : List String)
     (h : acc ++ l ≠ []) :
     hideRuns enc n acc (l.map fun v => (v, true)) = [(enc (acc ++ l), some n)] := by
@@ -93,8 +91,7 @@ def decryptEntry (decrypt : String → List String) (network : String)
     (e : String × Option String) : List String :=
   if e.2 == some network then decrypt e.1 else [e.1]
 
-@[req "REQ-24229-5.10.4.3-001" "REQ-24229-5.10.4.3-002" "REQ-24229-5.10.4.3-003"
-  "REQ-24229-5.10.4.3-004"]
+@[req "REQ-24229-5.10.4.3-001" "REQ-24229-5.10.4.3-002" "REQ-24229-5.10.4.3-003"]
 def decryptEntries (decrypt : String → List String) (network : String)
     (es : List (String × Option String)) : List String :=
   es.flatMap (decryptEntry decrypt network)
@@ -134,8 +131,7 @@ theorem decrypt_hideRuns (enc : List String → String) (dec : String → List S
 
 /-- A contact may be replaced by an own URI if it is not a GRUU; a GRUU or a capability tag
 is forwarded unchanged. -/
-@[req "REQ-24229-5.10.5-001" "REQ-24229-5.10.5-002" "REQ-24229-5.10.5-003"
-  "REQ-24229-5.10.5-004"]
+@[req "REQ-24229-5.10.5-001" "REQ-24229-5.10.5-002" "REQ-24229-5.10.5-004"]
 def algContact (required isGruu capabilityTag : Bool) (own contact : String) : String :=
   if !required || isGruu || capabilityTag then contact else own
 
@@ -148,7 +144,6 @@ forwarded unchanged. -/
 def forwardBodyUnchanged (xmlMandatory notUnderstood : Bool) : Bool :=
   xmlMandatory || notUnderstood
 
-@[req "REQ-24229-5.10.6.1-001" "REQ-24229-5.10.6.1-002"]
 def screeningIsB2bua (screening : Bool) : Bool := screening
 
 /-- Header fields screening must not modify. -/
@@ -170,7 +165,7 @@ theorem ibcfScreen_keeps_protected (o : String → Bool) (m : Msg) (h : Header)
 
 /-- P-Early-Media and P-Asserted-Identity may change; the ICSI of a trusted request may be
 policed. -/
-@[req "REQ-24229-5.10.6.2-008" "REQ-24229-5.10.6.2-009" "REQ-24229-5.10.6.2-010"]
+@[req "REQ-24229-5.10.6.2-010"]
 def policeIcsi (home trusted : Bool) (allowed : String → Bool) (icsi : String) : Bool :=
   !(home && trusted) || allowed icsi
 
@@ -182,15 +177,14 @@ inductive BodyAction where
   | reject (code : Nat)
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.10.6.3-002" "REQ-24229-5.10.6.3-003" "REQ-24229-5.10.6.3-004"
-  "REQ-24229-5.10.6.3-005"]
+@[req "REQ-24229-5.10.6.3-003" "REQ-24229-5.10.6.3-004" "REQ-24229-5.10.6.3-007"
+  "REQ-24229-5.10.6.3-006"]
 def bodyPolicy (length limit : Nat) (mandatory : Bool) (wish : BodyAction) : BodyAction :=
   if limit < length then
     if mandatory then .reject 415 else .remove
   else if wish == .remove && mandatory then .reject 415
   else wish
 
-@[req "REQ-24229-5.10.6.3-006" "REQ-24229-5.10.6.3-007"]
 theorem required_not_removed (l k : Nat) (w : BodyAction) :
     bodyPolicy l k true w ≠ .remove := by
   unfold bodyPolicy
@@ -205,7 +199,6 @@ theorem required_not_removed (l k : Nat) (w : BodyAction) :
 /-! ## Transcoding, privacy and local breakout (clauses 5.10.7 to 5.10.9) -/
 
 /-- The IBCF may control transcoding of the media of an SDP offer. -/
-@[req "REQ-24229-5.10.7-001" "REQ-24229-5.10.7-002"]
 def transcodingNeeded (offered supported : List String) : List String :=
   offered.filter fun c => !supported.contains c
 
@@ -220,8 +213,7 @@ structure PrivacyActions where
 
 /-- The values: "header" and "user" requested; "none" disables; absent may be treated as
 "id", "user", "header" and "history" by policy. -/
-@[req "REQ-24229-5.10.8-001" "REQ-24229-5.10.8-002" "REQ-24229-5.10.8-003"
-  "REQ-24229-5.10.8-004"]
+@[req "REQ-24229-5.10.8-002" "REQ-24229-5.10.8-007"]
 def privacyActions (privacy : Option (List String)) (absentAsFull contactHideable : Bool) :
     PrivacyActions :=
   let values := match privacy with
@@ -235,8 +227,7 @@ def privacyActions (privacy : Option (List String)) (absentAsFull contactHideabl
     anonymizeFrom := user
     b2bua := header || user }
 
-@[req "REQ-24229-5.10.8-005" "REQ-24229-5.10.8-006" "REQ-24229-5.10.8-007"
-  "REQ-24229-5.10.8-008"]
+@[req "REQ-24229-5.10.8-008"]
 theorem privacy_none_and_absent (a c : Bool) :
     privacyActions (some ["none"]) a c = {} ∧ privacyActions none false c = {} ∧
     (privacyActions none true c).anonymizeFrom = true := by
@@ -244,7 +235,6 @@ theorem privacy_none_and_absent (a c : Bool) :
 
 /-- A local breakout session is recognised by the loopback indications or the "iotl" values,
 and OMR applies. -/
-@[req "REQ-24229-5.10.9-001"]
 def isLocalBreakout (featureCaps : Header) (bottomIotl : Option String) : Bool :=
   featureCaps.hasParam "+g.3gpp.trf" || featureCaps.hasParam "+g.3gpp.loopback" ||
     bottomIotl == some "visitedA-homeA" || bottomIotl == some "homeA-visitedA"
@@ -263,8 +253,7 @@ structure VerificationResult where
 
 /-- The forwarded request carries "verstat" on the originating identity, "verified" in
 Call-Info when RCD passed and Priority-Verstat. -/
-@[req "REQ-24229-5.10.10.2-001" "REQ-24229-5.10.10.2-002" "REQ-24229-5.10.10.2-003"
-  "REQ-24229-5.10.10.2-004"]
+@[req "REQ-24229-5.10.10.2-003" "REQ-24229-5.10.10.2-005" "REQ-24229-5.10.10.2-006"]
 def applyVerification (r : VerificationResult) (m : Msg) : Msg :=
   let identity := m.headers.map fun h =>
     if h.name == "P-Asserted-Identity" || h.name == "From" then
@@ -278,8 +267,7 @@ def applyVerification (r : VerificationResult) (m : Msg) : Msg :=
 
 /-- A failed RCD verification may reject the request; verification errors may be reported in a
 STIR Reason header field with the failing PASSporT in "ppi". -/
-@[req "REQ-24229-5.10.10.2-005" "REQ-24229-5.10.10.2-006" "REQ-24229-5.10.10.2-007"
-  "REQ-24229-5.10.10.2-008"]
+@[req "REQ-24229-5.10.10.2-008" "REQ-24229-5.10.10.2-009" "REQ-24229-5.10.10.2-010"]
 def onVerificationFailure (reject : Bool) (code : Nat) (r : VerificationResult) :
     Option Nat × Option Header :=
   let reason := r.failureReason.map fun c =>
@@ -288,7 +276,7 @@ def onVerificationFailure (reject : Bool) (code : Nat) (r : VerificationResult) 
          (r.failingPassport.map fun p => [pv "ppi" p]).getD [] } : Header)
   (if reject then some code else none, reason)
 
-@[req "REQ-24229-5.10.10.2-009" "REQ-24229-5.10.10.2-010" "REQ-24229-5.10.10.2-011"]
+@[req "REQ-24229-5.10.10.2-011"]
 def authorisedByClaims (checkClaims : Bool) (claims : List String) (value : String) : Bool :=
   !checkClaims || claims.contains value
 
@@ -301,11 +289,16 @@ def dropRcdNp (h : Header) : Header := { h with params := h.params.filter (·.na
   "REQ-24229-5.10.10.3-005"]
 def addIdentities (claims : List String) (m : Msg) : Msg := m.add (claims.map (hdr "Identity"))
 
-@[req "REQ-24229-5.10.10.3-007"]
 theorem addIdentities_has (c : String) (m : Msg) : (addIdentities [c] m).has "Identity" = true := by
   simp [addIdentities, Msg.add, Msg.has, hdr]
 
 #guard algContact true false false "own" "c" = "own"
 #guard bodyPolicy 10 100 true .remove = .reject 415
+
+/-- The value of the "identity" claim is carried in an Identity header field. -/
+@[req "REQ-24229-5.10.10.3-007"]
+theorem addIdentities_value (c : String) (m : Msg) :
+    hdr "Identity" c ∈ (addIdentities [c] m).headers := by
+  simp [addIdentities, Msg.add]
 
 end FiveGLean.TS24229

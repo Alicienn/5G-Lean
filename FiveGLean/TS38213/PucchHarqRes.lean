@@ -52,14 +52,12 @@ def ruleCell (pattern : Bool) (pcell pucchCell : Nat) : Nat := if pattern then p
 
 /-- The UL slot of the feedback is `n + k`, `n` being the last UL slot overlapping the
 reception. -/
-@[req "REQ-38213-9.2.3-013"]
 def ackSlot (n k : Nat) : Nat := n + k
 
 theorem ackSlot_ge (n k : Nat) : n ≤ ackSlot n k := by unfold ackSlot; omega
 
 /-- `k` comes from the DCI timing field when present, else from the configuration; it is the
 value of the activating DCI for an SPS PDSCH. -/
-@[req "REQ-38213-9.2.3-015" "REQ-38213-9.2.3-016"]
 def timingK (field : Option Nat) (configured : Nat) : Nat := field.getD configured
 
 /-! ### Table 9.2.3-1: PDSCH-to-HARQ_feedback timing indicator -/
@@ -74,7 +72,6 @@ def timingRowLow (configured : List Nat) (field : Fin 4) : Option Nat := configu
 def timingRowHigh (configured : List Nat) (field : Fin 4) : Option Nat := configured[4 + field.val]?
 
 /-- The table columns: one, two and three bits, with a header over the slot numbers. -/
-@[req "REQ-38213-9.2.3-019" "REQ-38213-9.2.3-021" "REQ-38213-9.2.3-022" "REQ-38213-9.2.3-023"]
 def fieldRows (bits : Nat) : Nat := 2 ^ bits
 
 /-! ### PUCCH resource indicator -/
@@ -99,7 +96,7 @@ def harqResource (cfg : Nat → Option (Option Nat)) (o : Nat) (resourceLists : 
   (PucchUci.selectSet cfg o).bind fun set => (resourceLists set)[priIndex pri]?
 
 /-- The linked candidate case of clause 9.2.3 uses levels 8 and 16. -/
-@[req "REQ-38213-9.2.3-039" "REQ-38213-9.2.3-041" "REQ-38213-9.2.3-042" "REQ-38213-9.2.3-044"]
+@[req "REQ-38213-9.2.3-044"]
 def linkedLevel16 (set1 set2 : Nat) (l1 l3 cce2 cce4 : Nat) : Bool :=
   decide (set2 < set1) && ((l1 == 8 && l3 == 16) || (l1 == 16 && l3 == 8)) && cce2 != cce4
 
@@ -138,11 +135,11 @@ def spsFirstResource (n1PucchAn : Nat) (spsList : Option (List Nat)) : Option Na
 /-! ### PUCCH format 0 cyclic shifts and format 1 initial shift -/
 
 /-- Table 9.2.3-3: the shifts for one bit. -/
-@[req "REQ-38213-9.2.3-067" "REQ-38213-9.2.3-069"]
+@[req "REQ-38213-9.2.3-069"]
 theorem mcs1_table : PucchMux.mcs1 false = 0 ∧ PucchMux.mcs1 true = 6 := ⟨rfl, rfl⟩
 
 /-- Table 9.2.3-4: the shifts for the pairs `(0,0)`, `(0,1)`, `(1,1)` and `(1,0)`. -/
-@[req "REQ-38213-9.2.3-074" "REQ-38213-9.2.3-076"]
+@[req "REQ-38213-9.2.3-076"]
 theorem mcs2_table : PucchMux.mcs2 false false = 0 ∧ PucchMux.mcs2 false true = 3 ∧
     PucchMux.mcs2 true true = 6 ∧ PucchMux.mcs2 true false = 9 := ⟨rfl, rfl, rfl, rfl⟩
 
@@ -164,7 +161,6 @@ def srConfigOk (twoLrr : Bool) (config : SrConfig) (format : Nat) : Bool :=
   decide (format ≤ 1) && (config != .bfr true || twoLrr)
 
 /-- Periodicity (in symbols or slots) and offset (in slots) of the SR. -/
-@[req "REQ-38213-9.2.4-007"]
 structure SrTiming where
   periodicity : Nat
   offset : Nat

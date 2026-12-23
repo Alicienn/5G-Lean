@@ -158,7 +158,8 @@ The UE variant with multiple records of NAS security context storage
 (rule b 1 to 2) keeps the previously current context in the USIM records; this
 does not change the contexts used for protection and is modelled in the UE
 storage. -/
-@[req "REQ-24501-4.4.2.1.1-009" "REQ-24501-4.4.2.1.1-019" "REQ-24501-4.4.2.2-016"]
+@[req "REQ-24501-4.4.2.1.1-009" "REQ-24501-4.4.2.1.1-019" "REQ-24501-4.4.2.2-016"
+  "REQ-24501-5.4.2.3-005"]
 def takeIntoUse (s : Store) (t : SmcTarget) (algs : Algs) (f : SecCtx → SecCtx) : Store :=
   match t with
   | .nonCurrent =>
@@ -173,7 +174,7 @@ def takeIntoUse (s : Store) (t : SmcTarget) (algs : Algs) (f : SecCtx → SecCtx
 /-- Rule c: a context created with the null algorithms (emergency services
 without a valid context) replaces the previous current one, which is deleted.
 The new context is mapped or native according to its ngKSI. -/
-@[req "REQ-24501-4.4.2.1.1-013"]
+@[req "REQ-24501-4.4.2.1.1-013" "REQ-24501-5.4.2.3-003"]
 def takeNullContextIntoUse (s : Store) (c : SecCtx) : Store :=
   { s with current := some { c with algs := some Algs.null } }
 

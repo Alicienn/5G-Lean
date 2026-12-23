@@ -109,16 +109,39 @@ theorem dedicated_pool_method (c : Ctx) (ha : c.allowed = true) (hr : c.inRange 
     method c = if c.p2x then .p2xDedicated else .sensingDedicated := by
   simp [method, pcellMethod, ha, hr, hp, hs, hd, hl]
 
+/-- Elsewhere, sensing on a common pool needs a sensing result; P2X on a common
+pool needs one only with partial sensing. -/
 @[req "REQ-36331-5.10.13.1-008" "REQ-36331-5.10.13.1-009" "REQ-36331-5.10.13.1-010"]
 theorem common_pool_method (c : Ctx) (ha : c.allowed = true) (hr : c.inRange = true)
-    (hp : c.onPCell = false) (hb : c.broadcasts = true) (hc : c.commonPools = true)
-    (hpc : c.p2xCommonPools = true) (hs : c.sensingResult = true) :
+    (hp : c.onPCell = false) (hb : c.broadcasts = true)
+    (h : (c.p2x = false ∧ c.commonPools = true ∧ c.sensingResult = true) ∨
+      (c.p2x = true ∧ c.p2xCommonPools = true ∧
+        (c.partialSensing = false ∨ c.sensingResult = true))) :
     method c = if c.p2x then .p2xCommon else .sensingCommon := by
-  cases h : c.p2x <;> simp [method, cellMethod, ha, hr, hp, hb, hc, hpc, hs, h]
+  rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3 | h3⟩ <;>
+    simp [method, cellMethod, ha, hr, hp, hb, h1, h2, h3]
+
+/-- Without a usable normal pool, the exceptional pool is used while the
+connection is being established, and in idle for lack of a sensing result. -/
+@[req "REQ-36331-5.10.13.1-011" "REQ-36331-5.10.13.1-012"]
+theorem common_exceptional_method (c : Ctx) (ha : c.allowed = true) (hr : c.inRange = true)
+    (hp : c.onPCell = false) (hb : c.broadcasts = true)
+    (hn : (c.p2x = false ∧ (c.commonPools && c.sensingResult) = false) ∨
+      (c.p2x = true ∧ (c.p2xCommonPools && (!c.partialSensing || c.sensingResult)) = false))
+    (he : c.exceptional = true)
+    (h : c.establishing = true ∨ (c.idle = true ∧ c.lacksSensing = true)) :
+    method c = .randomExceptional := by
+  have hc : (c.establishing || (c.idle && c.lacksSensing)) = true := by
+    rcases h with h | ⟨h1, h2⟩
+    · simp [h]
+    · simp [h1, h2]
+  rcases hn with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · rw [Bool.and_eq_false_iff] at h2
+    rcases h2 with h2 | h2 <;> simp [method, cellMethod, ha, hr, hp, hb, h1, h2, he, hc]
+  · simp [method, cellMethod, ha, hr, hp, hb, h1, h2, he, hc]
 
 /-- The exceptional pool of another cell is used only while connecting or, in
 idle, for lack of a sensing result. -/
-@[req "REQ-36331-5.10.13.1-011" "REQ-36331-5.10.13.1-012"]
 theorem exceptional_bounded (c : Ctx) (hp : c.onPCell = false)
     (h : method c = .randomExceptional) :
     c.establishing = true ∨ (c.idle = true ∧ c.lacksSensing = true) := by
@@ -127,10 +150,18 @@ theorem exceptional_bounded (c : Ctx) (hp : c.onPCell = false)
   repeat' split at h
   all_goals simp_all
 
+/-- Out of range: the method, the preconfigured pool list of the kind of
+transmission, and the timing of the selected synchronisation reference. -/
+def preconfiguredTx {α : Type} (c : Ctx) (v2xPools p2xPools : List Nat) (referenceTiming : α) :
+    Method × List Nat × α :=
+  (method c, if c.p2x then p2xPools else v2xPools, referenceTiming)
+
 @[req "REQ-36331-5.10.13.1-013"]
-theorem out_of_range_uses_preconfiguration (c : Ctx) (ha : c.allowed = true)
-    (hr : c.inRange = false) : method c = .sensingPreconfigured := by
-  simp [method, ha, hr]
+theorem out_of_range_uses_preconfiguration {α : Type} (c : Ctx) (ha : c.allowed = true)
+    (hr : c.inRange = false) (v2xPools p2xPools : List Nat) (referenceTiming : α) :
+    preconfiguredTx c v2xPools p2xPools referenceTiming =
+      (.sensingPreconfigured, if c.p2x then p2xPools else v2xPools, referenceTiming) := by
+  simp [preconfiguredTx, method, ha, hr]
 
 /-- A non P2X UE senses every pool it might transmit on. -/
 @[req "REQ-36331-5.10.13.1-014"]

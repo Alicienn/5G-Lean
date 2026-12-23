@@ -239,4 +239,39 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
 #guard (pduEstRanHandleN2 (some { tN2Sample with upSecurityPolicy := .required })
   none true none [] true).nasForwardedToUe == false
 
+/-! Checks for the builders of clause 4.3.2.2. -/
+
+#guard pduEstDeviceTriggerSent .networkTriggered { targetAppId := "a" } != none
+#guard pduEstDeviceTriggerSent .ueInitiated { targetAppId := "a" } == none
+#guard (pduEstUeStoreAndLimit tUe (some 3) 3).2 == false
+#guard (pduEstUeStoreAndLimit tUe (some 3) 2).2 == true
+#guard pduEstAmfNssfRequest [tSlice] tSlice "00101" 1 .homeRouted == none
+#guard (pduEstNssfSelect [(tSlice, "nrf-1", none)]
+  { servingSNssai := tSlice, supiPlmn := "00101", tai := 1, roamMode := .nonRoaming }) ==
+  some { nrfId := "nrf-1" }
+#guard (pduEstAmfNfDiscoveryReq "amf" tSlice "00101" "00101" tDnn [(tSlice, "nsi-1")]).nsiId ==
+  some "nsi-1"
+#guard pduEstAmfCheckMovedSession [tSlice] tSlice "v" "v" "h" == none
+#guard pduEstAmfCheckMovedSession [tSlice] tSlice "x" "v" "h" == some .smfSelectionFailed
+#guard pduEstAmfCheckMovedSession [] tSlice "v" "v" "h" == some .smfSelectionFailed
+#guard pduEstSmfRanQosRequest .threeGpp true true true == .l4sEcnInRan
+#guard pduEstSmfRanQosRequest .nonThreeGpp true true true == .none
+#guard pduEstSmfNon3gppQosRequest .nonThreeGpp true == .l4sEcnInNon3gpp
+#guard pduEstSmfDeriveEcsInfo true .nonRoaming none none (some "loc") == some "loc"
+#guard pduEstSmfDeriveEcsInfo true .localBreakout none none (some "loc") == none
+#guard pduEstSmfNasSmTimer true 1 2 == 2
+#guard pduEstSmfRedundancyRejected { rsn := some 1 } true false false == true
+#guard pduEstHrDisasterPolicyApplies false true == false
+#guard pduEstHrAmfAfterLboRefusal true "v1" ["v1", "v2"] == some (.homeRouted, "v2")
+
+-- Redundancy that is accepted without redundancy handling is not passed to the (R)AN
+#guard match pduEstSmfCreateSession tSmfCfg .nonRoaming { tSub with redundancyAllowed := false }
+  { tN11 with ueReq := { tN11.ueReq with redundancy := { pairId := some 1, rsn := some 1 } } }
+  false [{ qfi := 1 }] 777 none [] false false false none with
+  | .accepted _ tr _ _ =>
+    match tr.n2 with
+    | some info => info.redundancy == {} && info.qosProfiles.all (!·.redundantTransmission)
+    | none => false
+  | _ => false
+
 end FiveGLean.TS23502

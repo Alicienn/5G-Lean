@@ -125,7 +125,7 @@ def UeState.mayInitiate (s : UeState) (a : Access) (micoActive : Bool := false) 
 
 /-- No data is sent or received in 5GMM-REGISTERED.ATTEMPTING-REGISTRATION-UPDATE
 (clause 5.1.3.2.1.4.4). -/
-@[req "REQ-24501-5.1.3.2.1.4.4-002"]
+@[req "REQ-24501-5.1.3.2.1.4.4-002" "REQ-24501-5.2.3.2.3-001" "REQ-24501-5.2.3.2.3-026"]
 def UeState.dataAllowed : UeState → Bool
   | .registered .attemptingRegistrationUpdate => false
   | _ => true

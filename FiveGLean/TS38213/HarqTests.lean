@@ -41,10 +41,11 @@ private def two : CellCfg := { twoTb := true }
 
 #guard grouped false true [true] [false] [] == [true, false]
 #guard grouped true true [false] [true] [] == [true, false]
-#guard secondGroup (some true) false [true] == []
-#guard betaSource { dci00 := true } == .firstDynamic
+#guard secondGroup (some true) false 1 (some 2) [true] == [false, false]
+#guard betaSource { dci00 := true, dynamic := true } == .firstDynamic
 #guard betaEntry 2 3 == some 4
 #guard betaEntry 1 2 == none
-#guard utoUpdate [true, false] [false, false, true] == [true, false, true]
+#guard utoUpdate 0 [true, false] [false, false, true] == [true, false, true]
+#guard utoUpdate 1 [false, true] [false, false] == [true, false]
 
 end FiveGLean.TS38213

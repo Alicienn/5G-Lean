@@ -38,7 +38,19 @@ def tAmf : AmfCtx := { cm := .idle, sessions := [tS1, tS2] }
 #guard (serviceRequest tUe tAmf { tMsg with rejectPaging := true }).activated == []
 #guard n2Messages .separate [1, 2, 3] == [[1], [2], [3]]
 #guard n2Messages .single [1, 2, 3] == [[1, 2, 3]]
-#guard oldConnAction (some 1) 2 == .releaseOld
+#guard oldConnAction (some 1) == .releaseOld
+#guard oldConnAction none == .keep
+#guard multiUsimRejectPaging { tUe with cm := .idle, multiUsim := true } true true (some 3) ==
+  some (some 3)
+#guard multiUsimRejectPaging { tUe with cm := .idle } true true none == none
+#guard ueReleaseRequest { tUe with cm := .connected, multiUsim := true } .threeGpp true false
+  (some 2) == some (some 2)
+#guard ueReleaseRequest { tUe with cm := .idle, multiUsim := true } .threeGpp false true
+  (some 2) == some none
+#guard n2SingleRequest 1 [1, 2] == none
+#guard smfSmResponse none (some 1) == some (none, some 1)
+#guard smfRanFeature false true true == .congestionMonitoring
+#guard informMoException true .moExceptionData [4] == [(4, true)]
 #guard forwardN2 [(1, 7), (2, 8)] [2, 1, 3] == [(8, 2), (7, 1)]
 #guard timeZoneIe (some 1) (some 1) == none
 example : acceptCmUe .connectedInactive = .connected := by decide

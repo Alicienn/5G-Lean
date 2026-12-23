@@ -16,7 +16,8 @@ compares the result with `expected.txt`:
 * `require <capture> <rule>`: a rule that the capture exercises. At least one check of that
   rule must pass, so that a rule cannot silently stop being checked.
 
-Any other failed check, a missing expected failure or an unexercised rule fails the run.
+Any other failed check, a missing expected failure, an unexercised rule or a rule that passes
+without being required (so that it could later stop running unnoticed) fails the run.
 -/
 
 open InteropCheck FiveGLean.Interop FiveGLean.Crypto
@@ -29,10 +30,13 @@ def labSubscriber : Subscriber :=
     servingNetwork := "5G:mnc070.mcc999.3gppnetwork.org" }
 
 /-- The subscriber data in the USIM of the UE of a capture: the lab gives the UE of
-`wrong_key` a key that differs in the last bit from the one of the network. -/
+`wrong_key` and `auth_mac_failure` a key that differs in the last bit from the one of the
+network, and the one of `auth_resync` a sequence number ahead of the network. -/
 def ueSubscriber (capture : String) : Subscriber :=
-  if capture == "wrong_key" then
+  if capture == "wrong_key" || capture == "auth_mac_failure" then
     { labSubscriber with k := hex "465b5ce8b199b49faa5f0a2ee238a6bd" }
+  else if capture == "auth_resync" then
+    { labSubscriber with sqnMs := some (hex "000000100000") }
   else labSubscriber
 
 def words (l : String) : List String := (l.splitOn " ").filter (· != "")
@@ -119,6 +123,10 @@ def main (args : List String) : IO UInt32 := do
           IO.println s!"{name}: rule {rule} was never checked"
           problems := problems + 1
       | _ => pure ()
+    for rule in ((checks.filter (·.ok)).map (·.rule)).toList.eraseDups do
+      if !expected.contains ["require", name, rule] then
+        IO.println s!"{name}: rule {rule} passes but expected.txt does not require it"
+        problems := problems + 1
     let passed := (checks.filter (·.ok)).size
     IO.println s!"{name}: {passed}/{checks.size} checks passed, {known.length} known deviations"
     if args.contains "--stats" then

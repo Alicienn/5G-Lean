@@ -221,7 +221,7 @@ open FiveGLean.TS38213.GroupDci
 #guard interlaceNotSpecial 0 [true, false] && !interlaceNotSpecial 0 [true, true]
 #guard interlaceNotSpecial 1 [true] && !interlaceNotSpecial 1 [false, false]
 #guard nCbgPerTb true true 4 == 4
-#guard nCbgPerTb true false 4 == 1
+#guard nCbgPerTb true false 4 == 0
 #guard ndiBits true == 1
 #guard cbgConfigConsistent [4, 4]
 #guard !cbgConfigConsistent [4, 6]

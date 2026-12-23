@@ -120,7 +120,8 @@ def releaseLwa {K : Type} (s : State) (lwaDrbs : List Nat) : State × List (Outp
 @[req "REQ-36331-5.6.14.3-004" "REQ-36331-5.6.14.3-005" "REQ-36331-5.6.14.3-006"]
 theorem releaseLwa_cleans {K : Type} (s : State) (d : List Nat) :
     let r := (releaseLwa (K := K) s d).1
-    r.mobilitySet = [] ∧ r.status = none ∧ r.t351 = none ∧ r.monitoring = false := by
+    r.mobilitySet = [] ∧ r.successReportRequested = false ∧ r.suspendConfig = none ∧
+      r.status = none ∧ r.t351 = none ∧ r.monitoring = false := by
   simp [releaseLwa]
 
 /-- Release of the LWIP configuration. -/
@@ -135,32 +136,35 @@ def releaseLwip {K : Type} (s : State) : State × List (Output K) :=
 @[req "REQ-36331-5.6.17.3-002" "REQ-36331-5.6.17.3-003" "REQ-36331-5.6.17.3-007"]
 theorem releaseLwip_cleans {K : Type} (s : State) :
     let r := (releaseLwip (K := K) s).1
-    r.mobilitySet = [] ∧ r.status = none ∧ r.t351 = none ∧ r.monitoring = false := by
+    r.mobilitySet = [] ∧ r.successReportRequested = false ∧ r.suspendConfig = none ∧
+      r.status = none ∧ r.t351 = none ∧ r.monitoring = false := by
   simp [releaseLwip]
 
 /-! ## Reception of the configurations -/
 
 /-- `lwa-Configuration`: release, or setup which applies the mobility set and
-starts the monitoring. -/
+starts the monitoring. The outputs are those of the release. -/
 @[req "REQ-36331-5.6.14.2-001" "REQ-36331-5.6.14.2-002" "REQ-36331-5.6.14.2-010"]
-def receiveLwa (s : State) (lwaDrbs : List Nat) (setup : Option (Option Mobility)) : State :=
+def receiveLwa {K : Type} (s : State) (lwaDrbs : List Nat) (setup : Option (Option Mobility)) :
+    State × List (Output K) :=
   match setup with
-  | none => (releaseLwa (K := Unit) s lwaDrbs).1
-  | some m => { (m.map (applyMobility s)).getD s with lwa := true, monitoring := true }
+  | none => releaseLwa s lwaDrbs
+  | some m => ({ (m.map (applyMobility s)).getD s with lwa := true, monitoring := true }, [])
 
-/-- `lwip-Configuration`: the same for LWIP. -/
-@[req "REQ-36331-5.6.17.1-001" "REQ-36331-5.6.17.2-001" "REQ-36331-5.6.17.2-002"
-  "REQ-36331-5.6.17.2-010"]
-def receiveLwip (s : State) (setup : Option (Option Mobility)) : State :=
+/-- `lwip-Configuration`: the same for LWIP, whose release applies only when it
+is configured. -/
+@[req "REQ-36331-5.6.17.2-001" "REQ-36331-5.6.17.2-002" "REQ-36331-5.6.17.2-010"]
+def receiveLwip {K : Type} (s : State) (setup : Option (Option Mobility)) :
+    State × List (Output K) :=
   match setup with
-  | none => if s.lwip then (releaseLwip (K := Unit) s).1 else s
-  | some m => { (m.map (applyMobility s)).getD s with lwip := true, monitoring := true }
+  | none => if s.lwip then releaseLwip s else (s, [])
+  | some m => ({ (m.map (applyMobility s)).getD s with lwip := true, monitoring := true }, [])
 
 @[req "REQ-36331-5.6.17.2-005" "REQ-36331-5.6.17.2-006"]
 theorem lwip_applies_timer_and_report (s : State) (m : Mobility) (t : Nat) (b : Bool)
     (ht : m.associationTimer = some t) (hb : m.successReportRequested = some b) :
-    (receiveLwip s (some (some m))).t351 = some t ∧
-      (receiveLwip s (some (some m))).successReportRequested = b := by
+    (receiveLwip (K := Unit) s (some (some m))).1.t351 = some t ∧
+      (receiveLwip (K := Unit) s (some (some m))).1.successReportRequested = b := by
   simp [receiveLwip, applyMobility, ht, hb]
 
 /-! ## RCLWI (5.6.16) -/
@@ -211,11 +215,11 @@ theorem release_clears (s : State) :
 /-! ## Status reports (5.6.15) -/
 
 /-- The connection status report carries the status of `VarWLAN-Status`. -/
-@[req "REQ-36331-5.6.15.2.3-001" "REQ-36331-5.6.15.2.3-002" "REQ-36331-5.6.15.2.3-003"]
+@[req "REQ-36331-5.6.15.2.3-001" "REQ-36331-5.6.15.2.3-002"]
 def statusReport (s : State) : Option Nat := s.status
 
-/-- Initiating the reporting procedure sends the report. -/
-@[req "REQ-36331-5.6.15.2.2-001" "REQ-36331-5.6.15.2.2-002"]
+/-- Initiating the reporting procedure submits one report to lower layers. -/
+@[req "REQ-36331-5.6.15.2.2-001" "REQ-36331-5.6.15.2.2-002" "REQ-36331-5.6.15.2.3-003"]
 def initiateStatusReport (s : State) : List (Option Nat) := [statusReport s]
 
 /-! ## RAN assisted steering (5.6.12) -/
@@ -240,11 +244,17 @@ def evaluatesRules (configured idle rclwiLwaOrLwip : Bool) : Bool :=
 
 /-- T350 expiry or stop: the dedicated configuration and RCLWI are released and
 the common one of the RPLMN applies. -/
-@[req "REQ-36331-5.6.12.4-001" "REQ-36331-5.6.12.4-002" "REQ-36331-5.6.12.4-003"
-  "REQ-36331-5.6.12.4-004"]
+@[req "REQ-36331-5.6.12.4-001" "REQ-36331-5.6.12.4-002" "REQ-36331-5.6.12.4-003"]
 def onT350End (s : State) (commonOfRplmn : Option Nat) : State :=
   { s with offloadDedicated := none, t350 := false, rclwi := false,
            offloadApplied := commonOfRplmn }
+
+/-- The common configuration that then applies comes with the `wlan-Id-List` of
+the RPLMN. -/
+@[req "REQ-36331-5.6.12.4-004"]
+def onT350EndWithIds (s : State) (commonOfRplmn : Option (Nat × List Nat)) :
+    State × List Nat :=
+  (onT350End s (commonOfRplmn.map Prod.fst), (commonOfRplmn.map Prod.snd).getD [])
 
 /-- Selecting another cell than the PCell of the dedicated configuration stops
 T350 and performs the same actions. -/

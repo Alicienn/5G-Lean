@@ -19,8 +19,8 @@ open FiveGLean.Spec
 /-! ## Carrier selection (clause 5.7.1.10) -/
 
 /-- A "cic" from the UE that is invalid is removed; policy may insert one. -/
-@[req "REQ-24229-5.7.1.10-001" "REQ-24229-5.7.1.10-002" "REQ-24229-5.7.1.10-003"
-  "REQ-24229-5.7.1.10-004"]
+@[req "REQ-24229-5.7.1.10-002" "REQ-24229-5.7.1.10-003" "REQ-24229-5.7.1.10-004"
+  "REQ-24229-5.7.1.10-005"]
 def carrierSelect (valid : String → Bool) (inserted : Option String) (params : List Param) :
     List Param :=
   match params.find? (·.name == "cic") with
@@ -28,12 +28,11 @@ def carrierSelect (valid : String → Bool) (inserted : Option String) (params :
     if valid (p.value.getD "") then params else params.filter (·.name != "cic")
   | none => params ++ (inserted.map fun c => [pv "cic" c]).getD []
 
-@[req "REQ-24229-5.7.1.10-005"]
 theorem carrierSelect_insert (v : String → Bool) (c : String) :
     carrierSelect v (some c) [] = [pv "cic" c] := rfl
 
 /-- A dial string SIP URI is converted and replaces the Request-URI. -/
-@[req "REQ-24229-5.7.1.10-006" "REQ-24229-5.7.1.10-007" "REQ-24229-5.7.1.10-008"]
+@[req "REQ-24229-5.7.1.10-007"]
 def convertDialString (converted : Option String) (ruri : String) : String :=
   converted.getD ruri
 
@@ -66,8 +65,7 @@ structure AsEmergency where
 /-- The request: an "sos" service URN, a Route to the E-CSCF, the identity asserted by a
 trusted AS and preferred otherwise, GRUU, location, charging, attestation and an "esnet"
 Resource-Priority when required. -/
-@[req "REQ-24229-5.7.1.14-001" "REQ-24229-5.7.1.14-003" "REQ-24229-5.7.1.14-005"
-  "REQ-24229-5.7.1.14-006"]
+@[req "REQ-24229-5.7.1.14-005" "REQ-24229-5.7.1.14-006"]
 def asEmergencyRequest (e : AsEmergency) : Msg :=
   let identity := hdr (if e.trusted then "P-Asserted-Identity" else "P-Preferred-Identity")
     e.served
@@ -83,7 +81,6 @@ def asEmergencyRequest (e : AsEmergency) : Msg :=
     headers := hdr "Route" e.ecscf :: identity :: contact ++ geo ++ [charging] ++ attestation ++
       priority }
 
-@[req "REQ-24229-5.7.1.14-002" "REQ-24229-5.7.1.14-004"]
 theorem asEmergencyRequest_route (e : AsEmergency) :
     (asEmergencyRequest e).header? "Route" = some (hdr "Route" e.ecscf) := rfl
 
@@ -97,7 +94,6 @@ def asNextEcscf (response : Option Nat) (others : List String) : Option String :
 /-! ## Miscellaneous (clauses 5.7.1.15 to 5.7.1.18) -/
 
 /-- A 3xx towards the served UE may lose its Contact or be turned into a 5xx. -/
-@[req "REQ-24229-5.7.1.15-001"]
 def sanitizeRedirect (drop : Bool) (replace : Option Nat) (m : Msg) : Msg :=
   match m.code? with
   | some c =>
@@ -109,13 +105,11 @@ def sanitizeRedirect (drop : Bool) (replace : Option Nat) (m : Msg) : Msg :=
   | none => m
 
 /-- With local breakout the "icid-value" of the INVITE is kept. -/
-@[req "REQ-24229-5.7.1.16.1-001"]
 def preservedIcid (received : String) (_computed : String) : String := received
 
 /-- Network provided location is inserted only when none is there yet, with a Geographical
 Identifier if deducible. -/
-@[req "REQ-24229-5.7.1.17-001" "REQ-24229-5.7.1.17-002" "REQ-24229-5.7.1.17-003"
-  "REQ-24229-5.7.1.17-004"]
+@[req "REQ-24229-5.7.1.17-002" "REQ-24229-5.7.1.17-003"]
 def addNetworkLocation (cell : String) (gi : Option String) (m : Msg) : Msg :=
   if m.headers.any (fun h => h.name == "P-Access-Network-Info" && h.hasParam "network-provided")
   then m
@@ -127,14 +121,14 @@ def addNetworkLocation (cell : String) (gi : Option String) (m : Msg) : Msg :=
     m.add [info]
 
 /-- The visited MRB URI is stored and forwarded. -/
-@[req "REQ-24229-5.7.1.18-001" "REQ-24229-5.7.1.18-002"]
+@[req "REQ-24229-5.7.1.18-001"]
 def mrbUri (m : Msg) : Option String :=
   (m.header? "Feature-Caps").bind (·.paramValue? "+g.3gpp.mrb")
 
 /-! ## Load control subscriptions (clause 5.7.1.19) -/
 
-@[req "REQ-24229-5.7.1.19.1-001" "REQ-24229-5.7.1.19.1-002" "REQ-24229-5.7.1.19.1-003"
-  "REQ-24229-5.7.1.19.1-004"]
+@[req "REQ-24229-5.7.1.19.1-001" "REQ-24229-5.7.1.19.1-004" "REQ-24229-I.5.2-002"
+  "REQ-24229-I.5.2-004"]
 def asLoadControlSubscribe (target : String) (expires : Nat) : Msg :=
   { start := .request "SUBSCRIBE" target,
     headers := [hdr "Event" "load-control", hdr "Expires" (toString expires)] }
@@ -149,8 +143,7 @@ def loadControlRefreshAfter (initial remaining : Nat) : Nat :=
 
 /-- Answer to an incoming subscription: 403 for an unauthorised source, else 200 with an
 Expires not above the requested one, then NOTIFY with the filters. -/
-@[req "REQ-24229-5.7.1.19.2-001" "REQ-24229-5.7.1.19.2-002" "REQ-24229-5.7.1.19.2-003"
-  "REQ-24229-5.7.1.19.2-004"]
+@[req "REQ-24229-5.7.1.19.2-002" "REQ-24229-5.7.1.19.2-003" "REQ-24229-5.7.1.19.2-004"]
 def onLoadControlSubscribe (authorised : Bool) (requested limit : Nat) (contact : String)
     (filters : String) : List Msg :=
   if authorised then
@@ -159,7 +152,6 @@ def onLoadControlSubscribe (authorised : Bool) (requested limit : Nat) (contact 
      { start := .request "NOTIFY" contact, bodies := [("application/load-control+xml", filters)] }]
   else [{ start := .response 403 }]
 
-@[req "REQ-24229-5.7.1.19.2-005" "REQ-24229-5.7.1.19.2-006"]
 theorem loadControl_unauthorised (r l : Nat) (c f : String) :
     onLoadControlSubscribe false r l c f = [{ start := .response 403 }] := rfl
 
@@ -167,7 +159,7 @@ theorem loadControl_unauthorised (r l : Nat) (c f : String) :
 
 /-- The UE is identified by its registration token; Resource-Share goes only to the served
 user. -/
-@[req "REQ-24229-5.7.1.20.1-001" "REQ-24229-5.7.1.20.1-002" "REQ-24229-5.7.1.20.2-001"]
+@[req "REQ-24229-5.7.1.20.1-002"]
 def resourceShareFilter (toServedUser : Bool) (m : Msg) : Msg :=
   if toServedUser then m else m.remove "Resource-Share"
 
@@ -182,8 +174,7 @@ inductive Sharing where
 
 /-- The sharing key: reuse the key of a compatible session of the targeted UE, else a new
 unique one; with forking to several UEs the keys of existing sessions are listed. -/
-@[req "REQ-24229-5.7.1.20.2-003" "REQ-24229-5.7.1.20.2-004" "REQ-24229-5.7.1.20.2-005"
-  "REQ-24229-5.7.1.20.2-006"]
+@[req "REQ-24229-5.7.1.20.2-005" "REQ-24229-5.7.1.20.2-006" "REQ-24229-5.7.1.20.3.1-004"]
 def chooseSharing (shareable : Bool) (existing : Option String) (fresh : String)
     (forkKeys : List String) : Sharing :=
   if !shareable then .noMediaSharing
@@ -191,13 +182,11 @@ def chooseSharing (shareable : Bool) (existing : Option String) (fresh : String)
     | some k => .share k []
     | none => .share fresh forkKeys
 
-@[req "REQ-24229-5.7.1.20.2-002" "REQ-24229-5.7.1.20.2-007" "REQ-24229-5.7.1.20.3.1-001"
-  "REQ-24229-5.7.1.20.3.1-002"]
 theorem chooseSharing_none (e : Option String) (f : String) (k : List String) :
     chooseSharing false e f k = .noMediaSharing := rfl
 
 /-- The Resource-Share header field: origin "session-initiator" or "session-receiver". -/
-@[req "REQ-24229-5.7.1.20.3.1-003" "REQ-24229-5.7.1.20.3.2-003"]
+@[req "REQ-24229-5.7.1.20.3.1-003" "REQ-24229-5.7.1.20.3.2-003" "REQ-24229-5.7.1.20.2-004"]
 def resourceShareHeader (initiator : Bool) : Sharing → Header
   | .noMediaSharing => hdr "Resource-Share" "no-media-sharing"
   | .share k l =>
@@ -205,33 +194,30 @@ def resourceShareHeader (initiator : Bool) : Sharing → Header
       params := pv "origin" (if initiator then "session-initiator" else "session-receiver") ::
         pv "sharing-key" k :: l.map (pv "existing-sharing-key") }
 
-@[req "REQ-24229-5.7.1.20.3.1-004" "REQ-24229-5.7.1.20.3.1-005" "REQ-24229-5.7.1.20.3.1-006"
-  "REQ-24229-5.7.1.20.3.1-010"]
+@[req "REQ-24229-5.7.1.20.3.1-005" "REQ-24229-5.7.1.20.3.1-008"]
 theorem chooseSharing_reuse (k f : String) (l : List String) :
     chooseSharing true (some k) f l = .share k [] := rfl
 
-@[req "REQ-24229-5.7.1.20.3.1-007"]
 theorem chooseSharing_reuse_no_list (k f : String) (l : List String) :
     chooseSharing true (some k) f l ≠ .noMediaSharing := by
   simp [chooseSharing]
 
-@[req "REQ-24229-5.7.1.20.3.1-008" "REQ-24229-5.7.1.20.3.1-009" "REQ-24229-5.7.1.20.3.1-011"
-  "REQ-24229-5.7.1.20.3.1-012"]
+@[req "REQ-24229-5.7.1.20.3.1-009" "REQ-24229-5.7.1.20.3.1-007"]
 theorem chooseSharing_new (f : String) (l : List String) :
     chooseSharing true none f l = .share f l := rfl
 
-@[req "REQ-24229-5.7.1.20.3.2-001" "REQ-24229-5.7.1.20.3.2-002" "REQ-24229-5.7.1.20.3.2-004"
-  "REQ-24229-5.7.1.20.3.2-005"]
+@[req "REQ-24229-5.7.1.20.3.2-002" "REQ-24229-5.7.1.20.3.2-004" "REQ-24229-5.7.1.20.3.2-005"
+  "REQ-24229-5.7.1.20.3.2-006"]
 def sharingForAnswer (shareable : Bool) (existing : Option String) (fresh : String) : Header :=
   resourceShareHeader false (chooseSharing shareable existing fresh [])
 
-@[req "REQ-24229-5.7.1.20.3.2-006" "REQ-24229-5.7.1.20.4-001"]
+@[req "REQ-24229-5.7.1.20.4-001"]
 def updateSharing (initiator : Bool) (s : Sharing) (m : Msg) : Msg :=
   (m.remove "Resource-Share").add [resourceShareHeader initiator s]
 
 /-- "no-media-sharing" from the served user, or a conflicting offer, stops sharing for that
 UE. -/
-@[req "REQ-24229-5.7.1.20.5-001" "REQ-24229-5.7.1.20.5-002"]
+@[req "REQ-24229-5.7.1.20.5-001"]
 def stopSharing (sharing : List String) (ue : String) (conflict refused : Bool) : List String :=
   if conflict || refused then sharing.filter (· != ue) else sharing
 
@@ -252,16 +238,14 @@ def accessNumberRequest (target : String) : Msg :=
   { start := .request "INVITE" uri, headers := [hdr "History-Info" uri] }
 
 /-- Priority sharing: "allowed" or "not-allowed" only towards the served user. -/
-@[req "REQ-24229-5.7.1.23.1-001" "REQ-24229-5.7.1.23.1-002" "REQ-24229-5.7.1.23.2-001"
-  "REQ-24229-5.7.1.23.2-004"]
+@[req "REQ-24229-5.7.1.23.1-002" "REQ-24229-5.7.1.23.2-004" "REQ-24229-5.7.1.23.2-002"
+  "REQ-24229-5.7.1.23.2-003"]
 def priorityShare (supported allowed toServedUser : Bool) (m : Msg) : Msg :=
   let m := m.remove "Priority-Share"
   if supported && toServedUser then
     m.add [hdr "Priority-Share" (if allowed then "allowed" else "not-allowed")]
   else m
 
-@[req "REQ-24229-5.7.1.23.2-002" "REQ-24229-5.7.1.23.2-003" "REQ-24229-5.7.1.23.3-001"
-  "REQ-24229-5.7.1.23.3-002"]
 theorem priorityShare_outside (s a : Bool) (m : Msg) :
     (priorityShare s a false m).has "Priority-Share" = false := by
   unfold priorityShare
@@ -273,8 +257,7 @@ theorem priorityShare_outside (s a : Bool) (m : Msg) :
 /-- After a 491 the delay range in units of 10 ms: the owner of the Call-ID waits 2.1 to 4 s,
 the other side 0 to 2 s; towards the remote user the originating side owns it, towards the
 served user the terminating side. -/
-@[req "REQ-24229-5.7.1.24-001" "REQ-24229-5.7.1.24-002" "REQ-24229-5.7.1.24-003"
-  "REQ-24229-5.7.1.24-004"]
+@[req "REQ-24229-5.7.1.24-002" "REQ-24229-5.7.1.24-003" "REQ-24229-5.7.1.24-004"]
 def retryRange (originatingSide towardsServed : Bool) : Nat × Nat :=
   if originatingSide != towardsServed then (210, 400) else (0, 200)
 
@@ -283,5 +266,43 @@ theorem retryRange_served :
     retryRange true true = (0, 200) ∧ retryRange false true = (210, 400) := ⟨rfl, rfl⟩
 
 #guard retryRange true false = (210, 400)
+
+/-- When resource sharing cannot be applied the header field says "no-media-sharing". -/
+@[req "REQ-24229-5.7.1.20.2-007" "REQ-24229-5.7.1.20.3.1-012"]
+theorem resourceShareHeader_none (initiator : Bool) :
+    resourceShareHeader initiator .noMediaSharing =
+      hdr "Resource-Share" "no-media-sharing" := rfl
+
+/-- With sharing, Resource-Share names the origin and the sharing key. -/
+@[req "REQ-24229-5.7.1.20.2-003" "REQ-24229-5.7.1.20.3.1-002"]
+theorem resourceShareHeader_share (initiator : Bool) (k : String) (l : List String) :
+    (resourceShareHeader initiator (.share k l)).value = "media-sharing" ∧
+    pv "sharing-key" k ∈ (resourceShareHeader initiator (.share k l)).params := by
+  simp [resourceShareHeader]
+
+/-- When priority sharing stops being allowed the served user is told "not-allowed". -/
+@[req "REQ-24229-5.7.1.23.3-002"]
+theorem priorityShare_not_allowed (m : Msg) :
+    hdr "Priority-Share" "not-allowed" ∈ (priorityShare true false true m).headers := by
+  simp [priorityShare, Msg.add]
+
+/-- A load control subscription is a SUBSCRIBE request for the load-control event package. -/
+@[req "REQ-24229-5.7.1.19.1-002"]
+theorem load_control_event (target : String) (expires : Nat) :
+    (asLoadControlSubscribe target expires).start = .request "SUBSCRIBE" target ∧
+      hdr "Event" "load-control" ∈ (asLoadControlSubscribe target expires).headers :=
+  ⟨rfl, by simp [asLoadControlSubscribe]⟩
+
+/-- The S-CSCF subscribes to the load-control event package in the same way. -/
+@[req "REQ-24229-5.4.2.1A-002"]
+def scscfLoadControlSubscription (target : String) (expires : Nat) : Msg :=
+  asLoadControlSubscribe target expires
+
+/-- A new sharing key is carried in the Resource-Share header field. -/
+@[req "REQ-24229-5.7.1.20.3.1-010"]
+theorem chooseSharing_new_in_header (initiator : Bool) (f : String) (l : List String) :
+    pv "sharing-key" f ∈
+      (resourceShareHeader initiator (chooseSharing true none f l)).params := by
+  simp [chooseSharing, resourceShareHeader]
 
 end FiveGLean.TS24229

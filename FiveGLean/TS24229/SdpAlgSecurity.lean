@@ -53,8 +53,7 @@ def accessEdge (ueIndicated pcscfIndicated : Bool) : Bool := ueIndicated && pcsc
 
 /-- An offer of the served UE with "a=3ge2ae:requested" and the security attributes is
 stripped towards the remote party. -/
-@[req "REQ-24229-6.7.2.2-001" "REQ-24229-6.7.2.2-004" "REQ-24229-6.7.2.2-011"
-  "REQ-24229-6.7.2.2-024"]
+@[req "REQ-24229-6.7.2.2-004" "REQ-24229-6.7.2.2-011" "REQ-24229-6.7.2.2-024"]
 def e2aeFromUe (f : E2aeFamily) (feedback : Bool) (m : AlgMedia) : AlgMedia :=
   { (m.strip ("3ge2ae" :: f.attrs)) with transport := f.plain feedback }
 
@@ -76,42 +75,43 @@ def e2aeAnswerToUe (f : E2aeFamily) (feedback : Bool) (key : String → String)
     (m : AlgMedia) : AlgMedia :=
   if m.port == 0 then m else { (addKeys f key m) with transport := f.secured feedback }
 
-@[req "REQ-24229-6.7.2.2-013" "REQ-24229-6.7.2.2-025"
-  "REQ-24229-6.7.2.2-026" "REQ-24229-6.7.2.2-036"]
+@[req "REQ-24229-6.7.2.2-013" "REQ-24229-6.7.2.2-026" "REQ-24229-6.7.2.2-036"
+  "REQ-24229-6.7.2.2-046"]
 theorem e2aeAnswerToUe_secured (f : E2aeFamily) (fb : Bool) (k : String → String)
     (m : AlgMedia) (h : m.port ≠ 0) : (e2aeAnswerToUe f fb k m).transport = f.secured fb := by
   simp [e2aeAnswerToUe, h]
 
-@[req "REQ-24229-6.7.2.2-014" "REQ-24229-6.7.2.2-027"
-  "REQ-24229-6.7.2.2-035" "REQ-24229-6.7.2.2-037"]
+@[req "REQ-24229-6.7.2.2-014"]
 theorem e2aeAnswerToUe_dtls (fb : Bool) (k : String → String) (t : String) :
     (e2aeAnswerToUe .dtlsSrtp fb k { transport := t }).has "fingerprint" = true := by
   simp [e2aeAnswerToUe, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.has]
 
-@[req "REQ-24229-6.7.2.2-015" "REQ-24229-6.7.2.2-045"
-  "REQ-24229-6.7.2.2-046" "REQ-24229-6.7.2.2-047"]
 theorem e2aeAnswerToUe_udptl (fb : Bool) (k : String → String) (t : String) :
     (e2aeAnswerToUe .udptl fb k { transport := t }).has "tls-id" = true := by
   simp [e2aeAnswerToUe, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.has]
 
-@[req "REQ-24229-6.7.2.2-048"]
 theorem e2aeAnswerToUe_rejected (f : E2aeFamily) (fb : Bool) (k : String → String)
     (m : AlgMedia) (h : m.port = 0) : e2aeAnswerToUe f fb k m = m := by
   simp [e2aeAnswerToUe, h]
 
+/-- Drop the potential "a=acap:x crypto" attributes of RFC 5939. -/
+def stripAcapCrypto (m : AlgMedia) : AlgMedia :=
+  { m with attrs := m.attrs.filter fun a =>
+      !(a.1 == "acap" && ((a.2.splitOn " ")[1]?.getD "").startsWith "crypto") }
+
 /-- An offer of the remote party is protected towards the UE unless the exchange ends in
 end-to-end security: the received keys are removed and "a=3ge2ae:applied" is added. -/
-@[req "REQ-24229-6.7.2.2-008" "REQ-24229-6.7.2.2-009" "REQ-24229-6.7.2.2-016"
-  "REQ-24229-6.7.2.2-017"]
+@[req "REQ-24229-6.7.2.2-017" "REQ-24229-6.7.2.2-018" "REQ-24229-6.7.2.2-022"
+  "REQ-24229-6.7.2.2-029"]
 def e2aeFromRemote (f : E2aeFamily) (endToEnd feedback : Bool) (key : String → String)
     (m : AlgMedia) : AlgMedia :=
   if endToEnd then m
   else
-    let m' := addKeys f key (m.strip ("3ge2ae" :: f.attrs))
+    let received := if f = .sdes then stripAcapCrypto m else m
+    let m' := addKeys f key (received.strip ("3ge2ae" :: f.attrs))
     { (m'.add "3ge2ae" "applied") with transport := f.secured feedback }
 
-@[req "REQ-24229-6.7.2.2-018" "REQ-24229-6.7.2.2-019" "REQ-24229-6.7.2.2-020"
-  "REQ-24229-6.7.2.2-021"]
+@[req "REQ-24229-6.7.2.2-019" "REQ-24229-6.7.2.2-021"]
 theorem e2aeFromRemote_applied (f : E2aeFamily) (fb : Bool) (k : String → String)
     (m : AlgMedia) : (e2aeFromRemote f false fb k m).has "3ge2ae" = true ∧
     (e2aeFromRemote f false fb k m).transport = f.secured fb := by
@@ -121,36 +121,33 @@ theorem e2aeFromRemote_endToEnd (f : E2aeFamily) (fb : Bool) (k : String → Str
     (m : AlgMedia) : e2aeFromRemote f true fb k m = m := by
   simp [e2aeFromRemote]
 
-@[req "REQ-24229-6.7.2.2-022" "REQ-24229-6.7.2.2-028"
-  "REQ-24229-6.7.2.2-029" "REQ-24229-6.7.2.2-030"]
+@[req "REQ-24229-6.7.2.2-030"]
 theorem e2aeFromRemote_msrp (k : String → String) (m : AlgMedia) :
     (e2aeFromRemote .msrp false false k m).transport = "TCP/TLS/MSRP" := by
   simp [e2aeFromRemote, E2aeFamily.secured]
 
-@[req "REQ-24229-6.7.2.2-031" "REQ-24229-6.7.2.2-032"
-  "REQ-24229-6.7.2.2-053" "REQ-24229-6.7.2.2-055"]
+@[req "REQ-24229-6.7.2.2-031" "REQ-24229-6.7.2.2-053" "REQ-24229-6.7.2.2-020"
+  "REQ-24229-6.7.2.2-041"]
 theorem e2aeFromRemote_fingerprint (f : E2aeFamily) (h : f ≠ .sdes) (fb : Bool)
     (k : String → String) (t : String) :
     (e2aeFromRemote f false fb k { transport := t }).has "fingerprint" = true := by
   cases f <;> simp_all [e2aeFromRemote, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.has,
     AlgMedia.strip]
 
-@[req "REQ-24229-6.7.2.2-038" "REQ-24229-6.7.2.2-039"
-  "REQ-24229-6.7.2.2-040" "REQ-24229-6.7.2.2-041"]
+@[req "REQ-24229-6.7.2.2-040"]
 theorem e2aeFromRemote_bfcp (k : String → String) (m : AlgMedia) :
     (e2aeFromRemote .bfcp false false k m).transport = "TCP/TLS/BFCP" := by
   simp [e2aeFromRemote, E2aeFamily.secured]
 
-@[req "REQ-24229-6.7.2.2-042" "REQ-24229-6.7.2.2-049"
-  "REQ-24229-6.7.2.2-050" "REQ-24229-6.7.2.2-051"]
+@[req "REQ-24229-6.7.2.2-052"]
 theorem e2aeFromRemote_udptl (k : String → String) (m : AlgMedia) :
     (e2aeFromRemote .udptl false false k m).transport = "UDP/TLS/UDPTL" := by
   simp [e2aeFromRemote, E2aeFamily.secured]
 
-@[req "REQ-24229-6.7.2.2-052" "REQ-24229-6.7.2.2-054"]
+@[req "REQ-24229-6.7.2.2-054"]
 theorem e2aeFromRemote_udptl_applied (k : String → String) (m : AlgMedia) :
-    (e2aeFromRemote .udptl false false k m).has "3ge2ae" = true := by
-  simp [e2aeFromRemote, AlgMedia.add, AlgMedia.has]
+    ("3ge2ae", "applied") ∈ (e2aeFromRemote .udptl false false k m).attrs := by
+  simp [e2aeFromRemote, AlgMedia.add]
 
 /-- The UE answer to a protected offer loses the security attributes towards the remote
 party. -/
@@ -220,5 +217,44 @@ theorem e2aeFromRemote_sdes (fb : Bool) (k : String → String) (m : AlgMedia) :
       r.has "3ge2ae" = true := by
   simp [e2aeFromRemote, addKeys, E2aeFamily.attrs, E2aeFamily.secured, AlgMedia.add,
     AlgMedia.has, AlgMedia.strip]
+
+/-- The answer towards the served UE has each attribute of the mechanism. -/
+@[req "REQ-24229-6.7.2.2-015" "REQ-24229-6.7.2.2-027" "REQ-24229-6.7.2.2-037"
+  "REQ-24229-6.7.2.2-048"]
+theorem e2aeAnswerToUe_keys (f : E2aeFamily) (fb : Bool) (k : String → String)
+    (m : AlgMedia) (h : m.port ≠ 0) :
+    ∀ n ∈ f.attrs, (n, k n) ∈ (e2aeAnswerToUe f fb k m).attrs := by
+  cases f <;> simp [e2aeAnswerToUe, h, addKeys, E2aeFamily.attrs, AlgMedia.add]
+
+/-- An accepted MSRP, BFCP or UDPTL media is answered with the protected transport and the keys. -/
+@[req "REQ-24229-6.7.2.2-025" "REQ-24229-6.7.2.2-035" "REQ-24229-6.7.2.2-045"
+  "REQ-24229-6.7.2.2-055"]
+theorem e2aeAnswerToUe_protects (f : E2aeFamily) (fb : Bool) (k : String → String)
+    (m : AlgMedia) (h : m.port ≠ 0) :
+    (e2aeAnswerToUe f fb k m).transport = f.secured fb ∧
+    ∀ n ∈ f.attrs, (n, k n) ∈ (e2aeAnswerToUe f fb k m).attrs :=
+  ⟨e2aeAnswerToUe_secured f fb k m h, e2aeAnswerToUe_keys f fb k m h⟩
+
+/-- Received fingerprint and tls-id attributes are replaced by those of the P-CSCF. -/
+@[req "REQ-24229-6.7.2.2-039" "REQ-24229-6.7.2.2-050" "REQ-24229-6.7.2.2-051"]
+theorem e2aeFromRemote_replaces_keys (f : E2aeFamily) (fb : Bool) (k : String → String)
+    (m : AlgMedia) :
+    ∀ n v, n ∈ f.attrs → (n, v) ∈ (e2aeFromRemote f false fb k m).attrs → v = k n := by
+  intro n v hn hv
+  cases f <;> simp [E2aeFamily.attrs] at hn <;>
+    simp [e2aeFromRemote, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.strip] at hv <;>
+    grind
+
+/-- Towards the served UE the "3ge2ae" attribute has the value "applied". -/
+@[req "REQ-24229-6.7.2.2-032" "REQ-24229-6.7.2.2-042"]
+theorem e2aeFromRemote_applied_value (f : E2aeFamily) (fb : Bool) (k : String → String)
+    (m : AlgMedia) : ("3ge2ae", "applied") ∈ (e2aeFromRemote f false fb k m).attrs := by
+  simp [e2aeFromRemote, AlgMedia.add]
+
+/-- The answer towards the served UE has a fingerprint for UDPTL media too. -/
+@[req "REQ-24229-6.7.2.2-047"]
+theorem e2aeAnswerToUe_udptl_fingerprint (fb : Bool) (k : String → String) (t : String) :
+    (e2aeAnswerToUe .udptl fb k { transport := t }).has "fingerprint" = true := by
+  simp [e2aeAnswerToUe, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.has]
 
 end FiveGLean.TS24229

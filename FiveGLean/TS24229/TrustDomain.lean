@@ -70,7 +70,7 @@ theorem leave_reason (m : Msg) (c : Nat) (h : m.start = .response c) :
   simp only [removedOnLeave, h]
   decide
 
-@[req "REQ-24229-4.4.17-002" "REQ-24229-4.4.18-001" "REQ-24229-4.4.19-002"]
+@[req "REQ-24229-4.4.19-002"]
 theorem leave_clean (m : Msg) :
     (leaveTrustDomain m).has "Relayed-Charge" = false ∧
     (leaveTrustDomain m).has "Service-Interact-Info" = false ∧
@@ -94,7 +94,6 @@ theorem enter_no_featureCaps (m : Msg) : (enterTrustDomain m).has "Feature-Caps"
   removeAll_has _ _ _ (by decide)
 
 /-- Privacy "id" is never removed at the boundary. -/
-@[req "REQ-24229-4.4.2-001"]
 def boundaryPrivacy (values : List String) : List String := values
 
 /-- Trusted domains decide where the "cpc", "oli" and "iotl" parameters and Relayed-Charge may
@@ -104,7 +103,7 @@ go: they are removed at the boundary. -/
 def boundaryParams (params : List Param) : List Param :=
   params.filter fun p => !["cpc", "oli", "iotl"].contains p.name
 
-@[req "REQ-24229-4.4.17-001" "REQ-24229-4.4.1-001"]
+@[req "REQ-24229-4.4.1-001"]
 def trusted (interconnectAgreement ownDomain : Bool) : Bool := ownDomain || interconnectAgreement
 
 /-- By policy, "psap-callback" Priority header fields go. -/

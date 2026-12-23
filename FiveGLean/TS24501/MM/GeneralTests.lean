@@ -148,6 +148,8 @@ def req1 : MicoRequest := { mico := true, activeTime := some 5, requestedT3512 :
 #guard ((T3502St.onRejectOrNewNetwork {} (.reject (some 30) true)).onRejectOrNewNetwork .newNetwork).value == none
 #guard (T3502St.onRejectOrNewNetwork {} (.reject (some 30) false)).value == none
 #guard (T3502St.onRejectOrNewNetwork { value := some 50 } (.reject (some 30) false)).value == none
+#guard (T3502St.onRejectOrNewNetwork { value := some 50, fromReject := true }
+  (.reject (some 30) false)).value == some 50
 #guard (T3502St.onRejectOrNewNetwork { value := some 50 } (.reject none false)).value == some 50
 #guard (T3502St.current {} 720) == 720
 

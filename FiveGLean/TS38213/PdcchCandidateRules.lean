@@ -14,7 +14,7 @@ namespace FiveGLean.TS38213.PdcchCandidateRules
 
 /-- A PDCCH reception may be two candidates of linked search space sets; it includes both even
 when the UE need not monitor one of them. -/
-@[req "REQ-38213-10-006" "REQ-38213-10-010"]
+@[req "REQ-38213-10-010"]
 def receptionCandidates (first : Nat) (linked : Option Nat) : List Nat :=
   first :: linked.toList
 
@@ -32,7 +32,7 @@ def monitorsMu (mu : Nat) (dedicated : Bool) : Bool := mu != 6 || dedicated
 
 /-- With several combinations that a configuration satisfies, the one of the largest maxima is
 used. `combos` are `(X, Y, maxima)`; `gap` is the smallest separation of the configuration. -/
-@[req "REQ-38213-10-025" "REQ-38213-10-026" "REQ-38213-10-033"]
+@[req "REQ-38213-10-025" "REQ-38213-10-033"]
 def pickCombination (gap : Nat) (combos : List (Nat × Nat × Nat)) : Option (Nat × Nat × Nat) :=
   (combos.filter fun c => c.1 ≤ gap).foldl
     (fun best c => match best with
@@ -73,7 +73,6 @@ def slotAllowed (dedicatedKind : Bool) (ys xs slot : Nat) : Bool :=
 
 /-- Candidates and CCEs of a combination count all search space sets within the `X_s` slots;
 a capability is the pair of maxima. -/
-@[req "REQ-38213-10-032" "REQ-38213-10-034"]
 structure Capability where
   candidates : Nat
   cces : Nat
@@ -86,36 +85,34 @@ def Capability.covers (c : Capability) (candidates cces : Nat) : Bool :=
 
 /-- A candidate is not monitored when it overlaps an SS/PBCH block announced in SIB1 or
 OD-SIB1 (without the dedicated list) and the UE does not monitor Type0. -/
-@[req "REQ-38213-10-035" "REQ-38213-10-036" "REQ-38213-10-037" "REQ-38213-10-038"]
+@[req "REQ-38213-10-036" "REQ-38213-10-037" "REQ-38213-10-038"]
 def blockedBySib1Ssb (sib1Only type0 overlaps : Bool) : Bool := sib1Only && !type0 && overlaps
 
 /-- The same with the list of `ServingCellConfigCommon`. -/
-@[req "REQ-38213-10-040" "REQ-38213-10-041" "REQ-38213-10-042" "REQ-38213-10-043"]
+@[req "REQ-38213-10-041" "REQ-38213-10-042" "REQ-38213-10-043"]
 def blockedByDedicatedSsb (received type0 overlaps : Bool) : Bool := received && !type0 && overlaps
 
 /-- On-demand (second) SS/PBCH blocks also block candidates. -/
-@[req "REQ-38213-10-045" "REQ-38213-10-046" "REQ-38213-10-047"]
+@[req "REQ-38213-10-046" "REQ-38213-10-047"]
 def blockedBySecondSsb (indicated overlaps : Bool) : Bool := indicated && overlaps
 
 /-- SS/PBCH blocks of an additional PCI block candidates whose CORESET is quasi co-located with
 a reference signal of that PCI. -/
-@[req "REQ-38213-10-049" "REQ-38213-10-050" "REQ-38213-10-051"]
+@[req "REQ-38213-10-051"]
 def blockedByAdditionalPci (samePci overlaps : Bool) : Bool := samePci && overlaps
 
 /-- A CSS candidate (Type0 to Type2A) need not be monitored when the TCI state is not of the
 serving cell's PCI. -/
-@[req "REQ-38213-10-053"]
 def cssRequired (tciOfServingPci : Bool) : Bool := tciOfServingPci
 
 /-- With Type0 occasions of clause 13 the UE may assume no SS/PBCH block in the REs used. -/
-@[req "REQ-38213-10-054"]
 def assumesNoSsbInCandidate (type0Clause13 : Bool) : Bool := type0Clause13
 
 /-! ### Cell sets for the capability -/
 
 /-- The serving cells of the first set have no or one `coresetPoolIndex` value, those of the
 second set two. -/
-@[req "REQ-38213-10-060" "REQ-38213-10-061" "REQ-38213-10-062"]
+@[req "REQ-38213-10-061" "REQ-38213-10-062"]
 def cellSets (poolValues : List Nat) : Nat × Nat :=
   ((poolValues.filter (· < 2)).length, (poolValues.filter (· == 2)).length)
 
