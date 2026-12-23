@@ -208,18 +208,6 @@ def rxDiscardValid (rxDiscard reassembly : Nat) (reassemblyExt : Option Nat) : B
 @[req "REQ-38331-6.3.2-166"]
 def secondaryPriorityValid (secondary priority : Nat) : Bool := decide (secondary < priority)
 
-/-- A type 1 configured grant serves the logical channel only if type 1 grants
-are allowed for it and, when `allowedCG-List` is present, the list names it. -/
-@[req "REQ-38331-6.3.2-167"]
-def type1GrantAllowed (type1Allowed : Bool) (allowed : Option (List Nat)) (grant : Nat) : Bool :=
-  type1Allowed && allowed.all (·.contains grant)
-
-/-- Without `configuredGrantType1Allowed` the list names no type 1 grant.
-`type1` are the identities of the type 1 configurations. -/
-@[req "REQ-38331-6.3.2-167"]
-def allowedCgListValid (type1Allowed : Bool) (listed type1 : List Nat) : Bool :=
-  type1Allowed || listed.all fun g => !type1.contains g
-
 @[req "REQ-38331-6.3.2-168"]
 def logicalChannelGroup (base : Nat) (iab : Option Nat) : Nat := iab.getD base
 
@@ -428,10 +416,16 @@ support it. -/
 def pucchSCellsValid (supported : Bool) (pucchSCells : List Nat) : Bool :=
   decide (pucchSCells.length ≤ if supported then 1 else 0)
 
+/-- Only with a UE that supports PUCCH cell switching may the network configure
+two TDD serving cells with `PUCCH-Config` within a PUCCH group. -/
+@[req "REQ-38331-6.3.2-028"]
+def twoTddPucchCellsAllowed (supported : Bool) (tddPucchCellsInGroup : Nat) : Bool :=
+  decide (tddPucchCellsInGroup ≤ if supported then 2 else 1)
+
 /-- With PUCCH cell switching the group has two TDD cells with `PUCCH-Config`
 on their normal uplink: the SpCell and one SCell in the group of the SpCell, two
 SCells in the other group. -/
-@[req "REQ-38331-6.3.2-028" "REQ-38331-6.3.2-029" "REQ-38331-6.3.2-030"]
+@[req "REQ-38331-6.3.2-029" "REQ-38331-6.3.2-030"]
 def switchingGroupValid (groupOfSpCell : Bool) (cells : List PucchCell) : Bool :=
   decide (cells.length = 2) && cells.all (fun c => c.tdd && c.onNormalUl)
     && decide ((cells.filter (·.isSpCell)).length = if groupOfSpCell then 1 else 0)

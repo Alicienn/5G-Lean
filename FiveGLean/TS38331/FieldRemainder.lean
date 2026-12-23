@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.ListRules
 
 /-!
 # TS 38.331 clauses 6.3.2, 6.5 and 6.6.2: remaining field descriptions
@@ -103,9 +104,12 @@ def dcLocations (activeUplinks : Nat) (defaultFromActive : Bool) (locations : Li
     List Nat :=
   if activeUplinks = 1 && defaultFromActive then locations.take 1 else locations
 
+/-- For each CC group there is one entry per entry of `CC-CombinationList`, in
+the same order. -/
 @[req "REQ-38331-6.3.2-519"]
-def perGroupValid {α β : Type} (combinations : List α) (entries : List β) : Bool :=
-  entries.length == combinations.length
+def perGroupEntries {α β : Type} (combinations : List α) (entries : List β) :
+    Option (List (α × Option β)) :=
+  ListRules.paired combinations (some entries)
 
 /-- `bwp-Id` is not reported for a serving cell reported as deactivated. -/
 @[req "REQ-38331-6.3.2-520"]
@@ -123,20 +127,19 @@ def secondPaAllowed (firstDeactivated secondDeactivated : Bool) : Bool :=
 
 /-! ## The short message (6.5) -/
 
-/-- What a connected UE with a paging search space on the active BWP does in a
-modification period: it looks for `adaptiveRAResources` in at least one paging
-occasion, an occasion only for UEs that support paging adaptation counting only
-if it supports it. `monitored` says for each monitored occasion whether it is of
-that kind. -/
+/-- A connected UE with a paging search space on the active BWP looks for
+`adaptiveRAResources` in at least one paging occasion per modification period,
+occasions only for UEs that support paging adaptation not counting. `monitored`
+says for each monitored occasion whether it is of that kind. -/
 @[req "REQ-38331-6.5-002"]
-def adaptiveRaMonitoringValid (connected pagingSearchSpace supportsAdaptation : Bool)
-    (monitored : List Bool) : Bool :=
-  !(connected && pagingSearchSpace)
-    || monitored.any fun adaptationOnly => !adaptationOnly || supportsAdaptation
+def adaptiveRaMonitoringValid (connected pagingSearchSpace : Bool) (monitored : List Bool) :
+    Bool :=
+  !(connected && pagingSearchSpace) || monitored.any fun adaptationOnly => !adaptationOnly
 
-/-- Bits not used in this release are ignored. -/
+/-- Bits 6 to 8 of the short message are not used in this release: the UE
+ignores them. Bits are numbered from 1. -/
 @[req "REQ-38331-6.5-003"]
-def usedBits (bits used : List Nat) : List Nat := bits.filter used.contains
+def usedBits (received : List Nat) : List Nat := received.filter fun b => decide (b ≤ 5)
 
 /-! ## Sidelink RRC fields (6.6.2) -/
 

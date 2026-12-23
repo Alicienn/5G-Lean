@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.ListRules
 
 /-!
 # TS 38.331 clause 6.3.2: physical layer configuration fields
@@ -112,7 +113,9 @@ def referenceCellValid (isSCell isPSCell activated : Bool) : Bool :=
 /-- The extended band list has one entry per entry of the original, in the
 same order. -/
 @[req "REQ-38331-6.3.2-145" "REQ-38331-6.3.2-150"]
-def bandListsValid (base extended : List Nat) : Bool := base.length == extended.length
+def bandEntries {α : Type} (frequencyBandList : List Nat) (v1760 : Option (List α)) :
+    Option (List (Nat × Option α)) :=
+  ListRules.paired frequencyBandList v1760
 
 structure UlCarrierNs where
   /-- NS_55 or NS_57 is applicable for this carrier. -/
@@ -220,13 +223,30 @@ inductive DlBwp where
   | initial
   deriving Repr, DecidableEq
 
-/-- The BWP where an (e)RedCap UE that is not connected receives MCCH, MTCH,
-other system information and SIB1: the initial BWP when the RedCap one lacks the
-CD-SSB or CORESET#0. -/
+/-- What an (e)RedCap UE that is not connected receives by broadcast. -/
+inductive Broadcast where
+  | mcch
+  | mtch
+  | otherSystemInformation
+  | sib1
+  deriving Repr, DecidableEq
+
+def Broadcast.searchSpace : Broadcast → String
+  | .mcch => "searchSpaceMCCH"
+  | .mtch => "searchSpaceMTCH"
+  | .otherSystemInformation => "searchSpaceOtherSystemInformation"
+  | .sib1 => "searchSpaceSIB1"
+
+/-- The search space and the BWP where an (e)RedCap UE in RRC_IDLE or
+RRC_INACTIVE receives MCCH, MTCH, other system information and SIB1: the initial
+BWP when the RedCap one lacks the CD-SSB or CORESET#0. -/
 @[req "REQ-38331-6.3.2-250" "REQ-38331-6.3.2-251" "REQ-38331-6.3.2-252"
   "REQ-38331-6.3.2-253"]
-def broadcastBwp (redCapBwpHasCdSsbAndCoreset0 : Bool) : DlBwp :=
-  if redCapBwpHasCdSsbAndCoreset0 then .redCapInitial else .initial
+def broadcastReception (idleOrInactive redCapBwpHasCdSsbAndCoreset0 : Bool) (what : Broadcast) :
+    Option (String × DlBwp) :=
+  if idleOrInactive then
+    some (what.searchSpace, if redCapBwpHasCdSsbAndCoreset0 then .redCapInitial else .initial)
+  else none
 
 @[req "REQ-38331-6.3.2-423"]
 def coresetId (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
@@ -241,8 +261,7 @@ def symbolBitmap (extendedCp : Bool) (bits : List Bool) : List Bool :=
 @[req "REQ-38331-6.3.2-426"]
 def searchSpaceIdValid (id : Nat) : Bool := id != 0
 
-/-- The two search spaces of intra-slot repetition have the same monitoring
-pattern. -/
+/-- The monitoring pattern of a search space set. -/
 structure SearchSpaceSet where
   periodicity : Nat
   offset : Nat
@@ -250,13 +269,15 @@ structure SearchSpaceSet where
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-6.3.2-427" "REQ-38331-6.3.2-428"]
-def repetitionValid (a b : SearchSpaceSet) : Bool :=
-  a.periodicity == b.periodicity && a.offset == b.offset && a.duration == b.duration
+def repetitionValid (intraSlot : Bool) (a b : SearchSpaceSet) : Bool :=
+  !intraSlot
+    || (a.periodicity == b.periodicity && a.offset == b.offset && a.duration == b.duration)
 
-theorem repetition_same_set (a b : SearchSpaceSet) (h : repetitionValid a b = true) : a = b := by
+theorem repetition_same_set (a b : SearchSpaceSet) (h : repetitionValid true a b = true) :
+    a = b := by
   obtain ⟨p, o, d⟩ := a
   obtain ⟨q, r, e⟩ := b
-  simp only [repetitionValid, Bool.and_eq_true, beq_iff_eq] at h
+  simp only [repetitionValid, Bool.not_true, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   simp [h1, h2, h3]
 
