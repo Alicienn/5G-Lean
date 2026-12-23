@@ -755,3 +755,148 @@ link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.4-001	FiveGLean.TS38214.srsRsrp
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.4-002	FiveGLean.TS38214.srsRsrpResourceOk	1257f47111b487fc	ef5e15d624f805aa	c415e099c6004e47	scs == bwpScs
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.4-003	FiveGLean.TS38214.srsRsrpResourceOk	e4acc4ed1de8881e	ef5e15d624f805aa	c415e099c6004e47	prbs.all bwpPrbs.contains
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.4-004	FiveGLean.TS38214.srsRsrpLimitsOk	8b15ac57c87a775a	986204a15377265a	44305c5fef30ef5b	decide (perSlot.sum ≤ 32) && perSlot.all (· ≤ 8)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-002	FiveGLean.TS38214.prsLayerShapeOk	0a8285dba9514591	ad637633288bfea2	218035e5dce9d98f	l.sets.all fun s => !s.resources.isEmpty
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-004	FiveGLean.TS38214.prsLayerShapeOk	6e765a6f562bb7df	ad637633288bfea2	218035e5dce9d98f	common parameters of the sets are not checked
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-006	FiveGLean.TS38214.prsLayerShapeOk	2e3f70ba279c8fba	ad637633288bfea2	218035e5dce9d98f	!l.sets.isEmpty
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-025	FiveGLean.TS38214.prsLayerShapeOk	d0829293d6a2126b	ad637633288bfea2	218035e5dce9d98f	l.sets.all fun s => !s.resources.isEmpty
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.5-007	FiveGLean.TS38214.prsScsOk	81215874cd95dcf9	708ecd18cbb23854	d53862945745b85b	definition of a parameter by reference
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-009	FiveGLean.TS38214.prsScsOk	99fc7238c9a7cae8	708ecd18cbb23854	d53862945745b85b	[15, 30, 60, 120].contains scsKhz
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.5-010	FiveGLean.TS38214.prsScsOk	106c03e940fed12c	708ecd18cbb23854	d53862945745b85b	definition of a parameter by reference
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-012	FiveGLean.TS38214.prsScsOk	b18b602ed6c4c346	708ecd18cbb23854	d53862945745b85b	(!extendedCp || scsKhz == 60)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-008	FiveGLean.TS38214.prsLayerCommonOk	b5b874e945a7841b	ccf3dfaded961979	3dd7cd8ebf8f8b07	prsScsOk l.scsKhz l.extendedCp
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-011	FiveGLean.TS38214.prsLayerCommonOk	25b39c695a247de2	ccf3dfaded961979	3dd7cd8ebf8f8b07	prsScsOk l.scsKhz l.extendedCp
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-015	FiveGLean.TS38214.prsLayerCommonOk	8e10f088912fc0fc	ccf3dfaded961979	3dd7cd8ebf8f8b07	l.sets.all (fun s => s.pointA == l.pointA)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-044	FiveGLean.TS38214.prsLayerCommonOk	631bc7c22bff3a37	ccf3dfaded961979	3dd7cd8ebf8f8b07	s.combSize == t.combSize
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-017	FiveGLean.TS38214.prsResourceIdsOk	0b7d70fa86974989	794e1057c8e7b674	b61a510bea02a033	identification across resource sets not covered
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.5-042	FiveGLean.TS38214.prsResourceIdsOk	75010937f6b536a1	794e1057c8e7b674	b61a510bea02a033	definition of a parameter by reference
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.5-053	FiveGLean.TS38214.prsResourceIdsOk	d375fd8504618912	794e1057c8e7b674	b61a510bea02a033	definition of a parameter by reference
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-054	FiveGLean.TS38214.prsResourceIdsOk	d14ab9c5a2d0564a	794e1057c8e7b674	b61a510bea02a033	decide (s.resources.map (·.id)).Nodup
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-018	FiveGLean.TS38214.prsFromServingCell	19b449df1db445fa	5342c11f1c8b1db1	c439aa9ed51c0deb	configuration permission, nothing about it in the code
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-019	FiveGLean.TS38214.prsFromServingCell	34de51fd0f3787b2	5342c11f1c8b1db1	c439aa9ed51c0deb	(p.physCellId.isSome || p.cellGlobalId.isSome)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-020	FiveGLean.TS38214.prsFromServingCell	99cfa8ede8f6988d	5342c11f1c8b1db1	c439aa9ed51c0deb	(p.physCellId.isSome || p.cellGlobalId.isSome)
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-021	FiveGLean.TS38214.prsSameCellAsSsb	61b561a67c761928	9756c3af1668140e	474a2d4808477487	condition that the PRS is from a serving cell omitted
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-022	FiveGLean.TS38214.prsSameCellAsSsb	2d14c34461f99e19	9756c3af1668140e	474a2d4808477487	condition that the PRS is not from a serving cell omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-027	FiveGLean.TS38214.prsPeriodOk	35b7e00b0efb4181	5dd99b74ad701bf1	813bd28d0d8dbfa3	fun b => period == b * 2 ^ mu
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-028	FiveGLean.TS38214.prsPeriodOk	db10f8e7dd930b73	5dd99b74ad701bf1	813bd28d0d8dbfa3	declaration does not concern the resources of a set
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-029	FiveGLean.TS38214.prsMutingPeriodOk	29e5f5fb6d15da3b	cb40dafb9cde37dc	8dc064b9641960d3	decide (period * bitRepetition * bitmapSize ≤ 2 ^ mu * 10240)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-030	FiveGLean.TS38214.prsRepetitionOk	d719c9f6a61297ec	ed982745e4b50336	44cfa7e988b61fc3	[1, 2, 4, 6, 8, 16, 32].contains s.repetition
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-031	FiveGLean.TS38214.prsRepetitionOk	f4341e0f35582e49	ed982745e4b50336	44cfa7e988b61fc3	[1, 2, 4, 6, 8, 16, 32].contains s.repetition
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-033	FiveGLean.TS38214.prsRepetitionOk	9774e3dae60cdab4	ed982745e4b50336	44cfa7e988b61fc3	(s.timeGap.isNone || decide (1 < s.repetition))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-035	FiveGLean.TS38214.prsRepetitionOk	b88adc1eb2a99025	ed982745e4b50336	44cfa7e988b61fc3	(s.timeGap.isNone || decide (1 < s.repetition))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-032	FiveGLean.TS38214.prsResourceSlot	8b7a97cf153af071	6f90dca9212c7f8c	ade642fb01b56783	rep * (s.timeGap.getD 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-058	FiveGLean.TS38214.prsResourceSlot	636930ab99f245c8	6f90dca9212c7f8c	ade642fb01b56783	s.periodOffset + r.slotOffset
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-034	FiveGLean.TS38214.prsDurationOk	a9c598ed1ba1124b	b9d8e790206e7e16	5476303d7e5d4c87	decide (instanceSlots ≤ periodSlots)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-036	FiveGLean.TS38214.prsTransmitted	76fc270db8a1ff17	d225501b95191e04	c91ab9eabd448d83	(match m.option2 with | none => true | some b => b.getD rep false)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-037	FiveGLean.TS38214.prsTransmitted	2c7c96631a1c5405	d225501b95191e04	c91ab9eabd448d83	b.getD (n / m.bitRepetition % b.length) false
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-039	FiveGLean.TS38214.prsTransmitted	33480f243a012539	d225501b95191e04	c91ab9eabd448d83	length of the bitmap omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-040	FiveGLean.TS38214.prsTransmitted	203817c54335a34e	d225501b95191e04	c91ab9eabd448d83	| some b => b.getD (n / m.bitRepetition % b.length) false) &&
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-038	FiveGLean.TS38214.prsMutingOk	36c2807e79e1b220	4f5b8229427b00ee	309396535d451a83	| some b => [2, 4, 6, 8, 16, 32].contains b.length
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-046	FiveGLean.TS38214.prsBandwidthOk	6210e3a2607552f2	ebc531e157e0bed8	7af45d7537aa2deb	decide (24 ≤ s.bandwidthPrbs ∧ s.bandwidthPrbs ≤ 272) && s.bandwidthPrbs % 4 == 0
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-047	FiveGLean.TS38214.prsBandwidthOk	15b8769ded0c386d	ebc531e157e0bed8	7af45d7537aa2deb	single set, nothing about the other sets of the layer
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-049	FiveGLean.TS38214.prsBandwidthOk	9d2744ec10727f5a	ebc531e157e0bed8	7af45d7537aa2deb	decide (s.startPrb ≤ 2176)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-050	FiveGLean.TS38214.prsBandwidthOk	4d06cef85195d2e7	ebc531e157e0bed8	7af45d7537aa2deb	single set, nothing about the other sets of the layer
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-051	FiveGLean.TS38214.prsSymbols	894024c3f499a523	f6645f3a71e31291	6e51c1dc5691e65b	List.range' r.symbolOffset r.numSymbols
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-059	FiveGLean.TS38214.prsSymbols	acfcc555ae87e955	f6645f3a71e31291	6e51c1dc5691e65b	List.range' r.symbolOffset
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-056	FiveGLean.TS38214.prsReOffset	641e2ed25345f53e	4443b4cbfb39ba6e	da5d8ea1f8542f97	(r.reOffset + relative symbol) % r.combSize
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-057	FiveGLean.TS38214.prsReOffset	205115e8a5ac85e6	4443b4cbfb39ba6e	da5d8ea1f8542f97	(r.reOffset + relative symbol) % r.combSize
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.5-060	FiveGLean.TS38214.prsQclOk	1ad398b8d06683a7	7be45cf4c085b984	0dadf4463275fa5b	definition of a parameter by reference
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-061	FiveGLean.TS38214.prsQclOk	222e103c5f7294be	7be45cf4c085b984	0dadf4463275fa5b	| .ssb c d _ => c || d
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-117	FiveGLean.TS38214.prsQclOk	38bcb5a605243a2a	7be45cf4c085b984	0dadf4463275fa5b	| .prsTypeD i _ _ => i == dlPrsId
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-118	FiveGLean.TS38214.prsQclOk	6ff52d0382d0bb80	7be45cf4c085b984	0dadf4463275fa5b	set and resource IDs ignored by the check
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-063	FiveGLean.TS38214.constantEpreAssumed	3416e9f37fec577c	98cdcdda45389a0f	8a0a863572bff487	epre.all fun a => epre.all (· == a)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-064	FiveGLean.TS38214.prsUsedReference	bad5c7647dafe7bf	88894bb940a546fc	b1b01e09eeb1395b	a choice of reference, not the content of the indication
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-067	FiveGLean.TS38214.prsUsedReference	cb6fec503c7f1496	88894bb940a546fc	b1b01e09eeb1395b	a choice of reference, not the content of the indication
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-068	FiveGLean.TS38214.prsUsedReference	6cfd91049e411b6c	88894bb940a546fc	b1b01e09eeb1395b	forces the indicated reference for another dl-PRS-ID, which the clause allows
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-066	FiveGLean.TS38214.prsReferenceConfigOk	c44705ad4551e28d	12b65754219474b9	d018d525e5ea47eb	!receptionExpected || reference.isSome
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-069	FiveGLean.TS38214.prsReportsReference	e5cc8e7d3894763b	b7c6ec00a3be012b	8d78e7736e5b1daf	indicated != used
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-075	FiveGLean.TS38214.PrsMeasurement	14081f5baaa0c7d9	162bb586fbd8da5b	247f822faca8699c	bare structure
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-076	FiveGLean.TS38214.PrsMeasurement	c5538f65591c0b78	162bb586fbd8da5b	247f822faca8699c	bare structure
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-077	FiveGLean.TS38214.PrsMeasurement	6e5e6e2dd37371d2	162bb586fbd8da5b	247f822faca8699c	bare structure
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-151	FiveGLean.TS38214.PrsMeasurement	d863ef33c2101b4c	162bb586fbd8da5b	247f822faca8699c	bare structure
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-078	FiveGLean.TS38214.prsNeedsGap	67cd1b6afdddbcd6	72311f06319881a1	2a85fbfb179366c7	!(inBwp && sameNumerology)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-079	FiveGLean.TS38214.prsNeedsGap	019b53105f9c2be7	72311f06319881a1	2a85fbfb179366c7	nothing about requesting a gap
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-083	FiveGLean.TS38214.prsMappedSymbols	0ddab2db251ec6ad	24508ec7908dccd5	0896ac076ce2b76f	prs.filter fun s => !ssb.contains s
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-084	FiveGLean.TS38214.prsMappedSymbols	4c5bdc71bf172a99	24508ec7908dccd5	0896ac076ce2b76f	prs.filter fun s => !ssb.contains s
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-085	FiveGLean.TS38214.PrsQuantity.maxPerId	1759f1d9a569d7d3	ac8aff9f80581c27	402bca0a6b513fc3	measurements between different resource pairs omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-088	FiveGLean.TS38214.PrsQuantity.maxPerId	8a039f1ab2495488	ac8aff9f80581c27	402bca0a6b513fc3	| .rsrp => 24
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-091	FiveGLean.TS38214.PrsQuantity.maxPerId	a6caf6459592a3ce	ac8aff9f80581c27	402bca0a6b513fc3	| .rsrpp => 24
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-105	FiveGLean.TS38214.PrsQuantity.maxPerId	2863ceef9e0bcb73	ac8aff9f80581c27	402bca0a6b513fc3	limit is per SRS resource, not per dl-PRS-ID
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-086	FiveGLean.TS38214.prsSingleReferenceTiming	259d7801a7226011	da91397dba37f6e9	14411a0b6c84736f	(multiMeas && a.1 != b.1) || a.2 == b.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-087	FiveGLean.TS38214.prsSingleReferenceTiming	f213f52d72cbafaf	da91397dba37f6e9	14411a0b6c84736f	(multiMeas && a.1 != b.1) || a.2 == b.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-089	FiveGLean.TS38214.prsRxBeamIndexOk	752ece94516a64ac	fe4e1613bccee7ac	06534574ec204237	indices.all fun i => decide (2 ≤ indices.count i)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-093	FiveGLean.TS38214.prsRxBeamIndexOk	6a4d11d47acd4651	fe4e1613bccee7ac	06534574ec204237	indices.all fun i => decide (2 ≤ indices.count i)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-094	FiveGLean.TS38214.DlPrsProcessing.differential	0994cbe6cbc6896c	3c084aa264249f5d	b1ca35363886c28f	value - main
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-095	FiveGLean.TS38214.DlPrsProcessing.additionalMeasurementsValid	996bb57e52618282	3bef1a4b8d3a37cf	67f6c17d72b251ef	configuration permission, nothing about sets
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-096	FiveGLean.TS38214.DlPrsProcessing.additionalMeasurementsValid	f184dac875df25a3	3bef1a4b8d3a37cf	67f6c17d72b251ef	(additional.isEmpty || reported.contains main) && additional.all subset.contains
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-097	FiveGLean.TS38214.DlPrsProcessing.additionalMeasurementsValid	aa42daae50b979ee	3bef1a4b8d3a37cf	67f6c17d72b251ef	(additional.isEmpty || reported.contains main) && additional.all subset.contains
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-103	FiveGLean.TS38214.prsAngleUncertaintyOk	959e3563348f084a	0118b1f443ac0055	b901438b5aa76a9b	decide (range ≤ if zenith then 30 else 60)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-104	FiveGLean.TS38214.prsAngleUncertaintyOk	60e6b16a553cde15	0118b1f443ac0055	b901438b5aa76a9b	decide (range ≤ if zenith then 30 else 60)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-107	FiveGLean.TS38214.prsPathTimings	a0756f63c03d81b6	e3346d51f95ab597	6871cc47e73ca21b	quality metric omitted
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-109	FiveGLean.TS38214.prsPathTimings	c6f46bcafc8ae647	e3346d51f95ab597	6871cc47e73ca21b	sentence is about path power, declaration about path timing
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-110	FiveGLean.TS38214.DlPrsProcessing.samples	521140ede2771911	b54c0ad50410bb99	90e2880c1a2f3f0f	if n = 1 ∨ n = 2 then some n else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-116	FiveGLean.TS38214.losIndicatorOk	7b1dbefaad6bc629	0a974123934bdda8	735f4d676616258f	if hard then tenths == 0 || tenths == 10 else decide (tenths ≤ 10)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-119	FiveGLean.TS38214.prsMeasuredWithoutGap	3cb3f14f517fc801	6b89d83bb445b181	ae3d8ef312f18cb7	inBwp && sameNumerology && inWindow
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-120	FiveGLean.TS38214.prsMeasuredWithoutGap	36b4caefc0372c1e	6b89d83bb445b181	ae3d8ef312f18cb7	decide (rxDiff ≤ maxRxDiff)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-122	FiveGLean.TS38214.prsOutranks	6198452601b3af92	c5e72cd44500b1fb	272eb8b03925886f	| .st1, _ => true
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-123	FiveGLean.TS38214.prsOutranks	2512cb109d6b091a	c5e72cd44500b1fb	272eb8b03925886f	| .st2, .highPriority => false
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-124	FiveGLean.TS38214.prsOutranks	6f76fabe759daeda	c5e72cd44500b1fb	272eb8b03925886f	| .st3, _ => false
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-125	FiveGLean.TS38214.prsWindowsOk	c375bec909678f44	55bab46bbf5f242b	7ccd59a44b25ea2f	nothing about a single frequency layer per window
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-179	FiveGLean.TS38214.prsWindowsOk	09910b154ada6dcd	55bab46bbf5f242b	7ccd59a44b25ea2f	decide (windows.length ≤ 4)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-126	FiveGLean.TS38214.prsSuppresses	f45003afc91c2542	46c9eddb6762ed14	f6c231b4157b989b	| .type1a => true
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-127	FiveGLean.TS38214.prsSuppresses	377fd58029f3e24f	46c9eddb6762ed14	f6c231b4157b989b	| .type1b => sameBand
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-128	FiveGLean.TS38214.prsSuppresses	ee57a3af048b600a	46c9eddb6762ed14	f6c231b4157b989b	| .type2 => impactedCell && overlapSymbols
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-130	FiveGLean.TS38214.prsDropDecision	54e2c05ef807a612	16845e3544e3d11c	996180469f2c689b	else if n2 ≤ lead then if w == .type2 then .dropSymbol else .dropWindow
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-131	FiveGLean.TS38214.prsDropDecision	c0393448f9e9af39	16845e3544e3d11c	996180469f2c689b	else if n2 ≤ lead then if w == .type2 then .dropSymbol else .dropWindow
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-132	FiveGLean.TS38214.prsDropDecision	166fec781f9a4c13	16845e3544e3d11c	996180469f2c689b	else .mayKeepPrs
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-133	FiveGLean.TS38214.prsDropDecision	ccda73e64ec8ccc8	16845e3544e3d11c	996180469f2c689b	else .mayKeepPrs
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-134	FiveGLean.TS38214.prsBefore	32c9865e79d51955	2f225f44007be5b9	97bdfb0c17b3185b	decide (a.key.1 < b.key.1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-136	FiveGLean.TS38214.prsBefore	a44dc1f6badb43bb	2f225f44007be5b9	97bdfb0c17b3185b	decide (a.key.2.1 < b.key.2.1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-139	FiveGLean.TS38214.prsBefore	9d7fcceddea4bacc	2f225f44007be5b9	97bdfb0c17b3185b	decide (a.key.2.1 < b.key.2.1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-135	FiveGLean.TS38214.prsPriorityOrder	c86810f657d5d388	cdc73a1c4fe56884	c6e13a885bcdc52f	(l.mergeSort prsBefore).take 64
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-137	FiveGLean.TS38214.prsPriorityOrder	d0270636d1933de0	cdc73a1c4fe56884	c6e13a885bcdc52f	l.mergeSort prsBefore
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-138	FiveGLean.TS38214.prsPriorityOrder	ca984acb9c9ed63f	cdc73a1c4fe56884	c6e13a885bcdc52f	the limit is 2 resource sets per dl-PRS-ID, not 64
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-140	FiveGLean.TS38214.prsPriorityOrder	e8c41d99af597eb0	cdc73a1c4fe56884	c6e13a885bcdc52f	l.mergeSort prsBefore
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.5-142	FiveGLean.TS38214.DlPrsProcessing.durationType1	a40d77a597d28749	e8d73b848672b471	a3bffcc55d76d617	heading of the duration calculation
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.5-143	FiveGLean.TS38214.prsDurationType1	93115a1a3508f84b	266e479f9a865a1d	e153f78fbc05bbef	heading of the duration calculation
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-144	FiveGLean.TS38214.prsDurationType1	b9fabd8cc96394b0	266e479f9a865a1d	e153f78fbc05bbef	moved to the declaration that sums the intervals
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-149	FiveGLean.TS38214.prsDurationType1	8802fdd4be2cabcb	266e479f9a865a1d	e153f78fbc05bbef	| some a, some b => b + 1 - a
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.5-145	FiveGLean.TS38214.prsDurationType2	050ce209c0e09017	e7e064e53346219b	c779574760334deb	heading of the duration calculation
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-148	FiveGLean.TS38214.prsDurationType2	c4090c3ac952d5c1	e7e064e53346219b	c779574760334deb	slotsWithPrs.eraseDups.length
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-150	FiveGLean.TS38214.prsDurationType2	ed36770e3fa46ed4	e7e064e53346219b	c779574760334deb	(slotsWithPrs.eraseDups.length, 2 ^ mu)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-153	FiveGLean.TS38214.tegOk	c7ba86901cf7e557	3e53d861b63c2396	d51a241f6e78ce93	errors.all fun a => errors.all fun b => decide (a - b ≤ margin)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-154	FiveGLean.TS38214.tegOk	ee1d8ce0c7912e28	3e53d861b63c2396	d51a241f6e78ce93	errors.all fun a => errors.all fun b => decide (a - b ≤ margin)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-155	FiveGLean.TS38214.DlPrsProcessing.associationsComplete	bf8696bd8c9c9aa9	70d927048f0b27df	dcd16c08b4d38583	!requested || measurements.all fun m => m.2.isSome
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-157	FiveGLean.TS38214.DlPrsProcessing.associationsComplete	b9358d78be6e961d	70d927048f0b27df	dcd16c08b4d38583	TEG of the reference time omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-162	FiveGLean.TS38214.DlPrsProcessing.associationsComplete	f313bb9e2a556b3a	70d927048f0b27df	dcd16c08b4d38583	!requested || measurements.all fun m => m.2.isSome
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-165	FiveGLean.TS38214.DlPrsProcessing.associationsComplete	c0ae45ff0fe454f1	70d927048f0b27df	dcd16c08b4d38583	only one TEG identity, sentence requires Rx and Tx
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-156	FiveGLean.TS38214.tegMeasurementsOk	e872fe975fc8bb80	658a313456e053e4	d363debd08a6ca9b	perTegPerId.all (· ≤ 4)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-163	FiveGLean.TS38214.tegMeasurementsOk	12583e51eb8012a9	658a313456e053e4	d363debd08a6ca9b	perTegPerId.all (· ≤ 4)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-166	FiveGLean.TS38214.tegMeasurementsOk	2f59bed628b22e62	658a313456e053e4	d363debd08a6ca9b	perTegPerId.all (· ≤ 4)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-159	FiveGLean.TS38214.tegPerResourceOk	8188f75b92c4904c	950da69b460e42e7	6d3d2a271909fa23	same reference info omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-168	FiveGLean.TS38214.tegPerResourceOk	d65c6778c5c7f95d	950da69b460e42e7	6d3d2a271909fa23	decide (tegIds.eraseDups.length ≤ 8)
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-170	FiveGLean.TS38214.tegPerResourceOk	946920fd615cbdf7	950da69b460e42e7	6d3d2a271909fa23	limit is on RxTx TEGs for one Tx TEG, declaration is per resource
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-173	FiveGLean.TS38214.prsIdleConfigOk	0cb993598854a1cb	f4f69c3991765b46	f6612223afc15197	nothing about priority of other signals
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-176	FiveGLean.TS38214.prsIdleConfigOk	56b23515cf4cb89b	f4f69c3991765b46	f6612223afc15197	!insideInitialBwp || (scs == bwpScs && ecp == bwpEcp)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5-174	FiveGLean.TS38214.DlPrsProcessing.numerologyAllowed	1e6d21cd78467113	0675ad053b75aadd	7d46adce5ac3056b	nothing about processing inside or outside the initial BWP
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-175	FiveGLean.TS38214.DlPrsProcessing.numerologyAllowed	667cc1fd12721aa7	0675ad053b75aadd	7d46adce5ac3056b	outsideInitialBwp || sameNumerology
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-177	FiveGLean.TS38214.prsActivationSlot	95d2a919cacf6fa7	5d8bbbc63adcf35d	72c2d20afc1eb54b	n + 3 * 2 ^ mu + 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-178	FiveGLean.TS38214.prsActivationSlot	4227726ce4ee25f9	5d8bbbc63adcf35d	72c2d20afc1eb54b	n + 3 * 2 ^ mu + 1
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-181	FiveGLean.TS38214.prsTimeWindowOk	dc04dcadd9971104	8c33d8096de72c2f	417994162ee2461b	nothing about measuring inside or outside the windows
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5-182	FiveGLean.TS38214.prsTimeWindowOk	a3648a2a35d7eb82	8c33d8096de72c2f	417994162ee2461b	nothing about measuring inside or outside the windows
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-183	FiveGLean.TS38214.prsTimeWindowOk	e2a6609c2eb69717	8c33d8096de72c2f	417994162ee2461b	decide (layersOfSets.eraseDups.length ≤ 1) && setsPerId.all fun n => setsPerId.all (· == n)
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5.1-001	FiveGLean.TS38214.redCapHoppingGaps	c4f57ea0771f459e	190810101a485de2	d8757a1f0374ddf3	nothing about the bandwidth of the hops
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.1-002	FiveGLean.TS38214.redCapMeasurementIsMultiHop	f16020019aecf05e	00c1fedc33619d53	a14df56a70c30b33	decide (1 < hopsUsed)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.1-003	FiveGLean.TS38214.redCapMeasurementIsMultiHop	842cc1aa4ad3a649	00c1fedc33619d53	a14df56a70c30b33	decide (1 < hopsUsed)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.2-002	FiveGLean.TS38214.phaseMeasurementOk	4e9bb61f6ed24669	bd08ffd58d8cf436	55bfe6e968fafdc3	refRstd == refRscpd
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.2-004	FiveGLean.TS38214.phaseMeasurementOk	9f7e46180365eeaf	bd08ffd58d8cf436	55bfe6e968fafdc3	decide (layers.eraseDups.length ≤ 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.2-005	FiveGLean.TS38214.phaseMeasurementOk	871d0011d73f9f53	bd08ffd58d8cf436	55bfe6e968fafdc3	&& inGap &&
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.2-006	FiveGLean.TS38214.phaseMeasurementOk	9e72765e4182f739	bd08ffd58d8cf436	55bfe6e968fafdc3	samples == 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.2-007	FiveGLean.TS38214.phaseCountOk	ec4c5cd917bae0f5	f024eab1bcab23b8	98f0cfc9bb26294b	decide (phases ≤ if nSample == 2 || nSample == 4 then nSample else 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.2-008	FiveGLean.TS38214.phaseCountOk	8510ace38ff17d95	f024eab1bcab23b8	98f0cfc9bb26294b	decide (phases ≤ if nSample == 2 || nSample == 4 then nSample else 1)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5.3-001	FiveGLean.TS38214.prsAggregationLinked	fe5e23bf01ccca43	4936f84b2a664898	ea0415575a0a419b	nothing about the linkage configuration
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5.3-002	FiveGLean.TS38214.prsAggregationLinked	d3bea78d84b8cf03	4936f84b2a664898	ea0415575a0a419b	uniform RE pattern condition omitted
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.5.3-003	FiveGLean.TS38214.prsAggregationLinked	d76007179fb8df3a	4936f84b2a664898	ea0415575a0a419b	uniform RE pattern condition omitted
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5.3-005	FiveGLean.TS38214.prsAggregatedReportOk	15f0a253aace7eff	3283041b834fe327	bce172610248a89b	different resource pairs or TEG grouping not encoded
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5.3-006	FiveGLean.TS38214.prsAggregatedReportOk	972bf21779b302e3	3283041b834fe327	bce172610248a89b	different resource pairs or TEG grouping not encoded
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.3-007	FiveGLean.TS38214.prsAggregatedReportOk	3ae6609a5dbea63f	3283041b834fe327	bce172610248a89b	decide (measurements ≤ 4) && decide (2 ≤ layers ∧ layers ≤ 3)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.5.3-008	FiveGLean.TS38214.prsAggregatedReportOk	1fa08f8ec0a0cb54	3283041b834fe327	bce172610248a89b	different resource pairs or TEG grouping not encoded
