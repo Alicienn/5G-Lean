@@ -261,12 +261,14 @@ def sib2Normal (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : Ul
   ⟨(bandEntry supported aerialUe b).map (·.emission),
     appliedPmax (bandEntry supported aerialUe b) b.pMax⟩
 
-/-- The supplementary uplink band of SIB2; without a supported value only
-`p-Max` applies. -/
+/-- The supplementary uplink band of SIB2. Its `p-Max` is that of the
+intra-frequency cell reselection information, shared with the normal uplink;
+without a supported value only `p-Max` applies. -/
 @[req "REQ-38331-5.2.2.4.3-006" "REQ-38331-5.2.2.4.3-007" "REQ-38331-5.2.2.4.3-008"
   "REQ-38331-5.2.2.4.3-009"]
-def sib2Supplementary (supported : List Nat) (sul : BandEmissions) : UlPower :=
-  uplinkPower supported sul.list sul.pMax
+def sib2Supplementary (supported : List Nat) (sul : BandEmissions) (pMax : Option Int) :
+    UlPower :=
+  uplinkPower supported sul.list pMax
 
 /-- SIB2 while camping: the normal uplink, and the supplementary one if the UE
 selected a band there and supports an emission value on the normal uplink.
@@ -277,7 +279,7 @@ def sib2Uplink (mode : Mode) (supported : List Nat) (aerialUe : Bool) (b : BandE
   if mode.camping then
     some (sib2Normal supported aerialUe b,
       if (bandEntry supported aerialUe b).isSome then
-        sul.map (sib2Supplementary supported)
+        sul.map fun u => sib2Supplementary supported u b.pMax
       else none)
   else none
 
@@ -285,15 +287,15 @@ def sib2Uplink (mode : Mode) (supported : List Nat) (aerialUe : Bool) (b : BandE
 theorem non_aerial_uses_list (supported : List Nat) (b : BandEmissions) :
     bandList supported false b = b.list := rfl
 
-/-- The supplementary uplink of an inter-frequency carrier of SIB4: without a
-`frequencyBandListSUL`, or without a supported value in it, only `p-Max`
-applies. -/
+/-- The supplementary uplink of an inter-frequency carrier of SIB4, with the
+`p-Max` of the carrier: without a `frequencyBandListSUL`, or without a supported
+value in it, only `p-Max` applies. -/
 @[req "REQ-38331-5.2.2.4.5-006" "REQ-38331-5.2.2.4.5-007" "REQ-38331-5.2.2.4.5-008"
   "REQ-38331-5.2.2.4.5-009"]
 def sib4Supplementary (supported : List Nat) (sul : Option BandEmissions) (pMax : Option Int) :
     UlPower :=
   match sul with
-  | some u => uplinkPower supported u.list u.pMax
+  | some u => uplinkPower supported u.list pMax
   | none => ⟨none, pMax⟩
 
 /-- The kind of UE that the inter-frequency list extensions distinguish. -/
@@ -877,6 +879,8 @@ private def seg (number : Nat) (last : Bool) (message : List Nat := []) : Segmen
 #guard (receiveSib7 (receiveSib7 {} (seg 1 true [2]) 0).1 (seg 0 false [1]) 1).2 =
   some ⟨⟨1, 2⟩, [1, 2], [], none⟩
 #guard (receiveSib8 (receiveSib8 [] (seg 0 false)).1 (seg 1 true)).1.length = 0
+#guard sib2Uplink .idle [1] false { list := [⟨1, none⟩], pMax := some 23 } (some { list := [] })
+  = some (⟨some 1, some 23⟩, some ⟨none, some 23⟩)
 #guard timerSource { remoteUe := true } {} = some .sib1
 #guard timerSource {} {} = none
 
