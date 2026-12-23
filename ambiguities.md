@@ -1658,6 +1658,58 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-22.
 
+### AMB-3892: values of Table 7.3.1.1.2-5I
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-5I
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the `maxRank = 5` column defines 5 layer precoders up to value 667 and then reserves "698-1023": values 668 to 697 are neither defined nor reserved.
+- **Interpretation chosen**: values 668 to 1023 are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pmi5I` (kept as printed; `pmi_defects` proves the defect).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
+### AMB-3893: values of Table 7.3.1.1.2-5J
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-5J
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the `maxRank = 2` column defines value 303 (2 layers, TPMI 271) and reserves "303-511".
+- **Interpretation chosen**: values 304 to 511 are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pmi5J` (kept as printed; `pmi_defects` proves the defect).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
+### AMB-3894: values of Table 7.3.1.1.2-5L
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-5L
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the `maxRank = 2` column defines value 119 and reserves "119-127"; the `maxRank = 4` column reserves "704-1024", beyond the 10 bit range 0 to 1023.
+- **Interpretation chosen**: values 120 to 127, respectively 704 to 1023, are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pmi5L` (kept as printed; `pmi_defects` proves the defect).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
+### AMB-3895: values of Table 7.3.1.1.2-5S
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-5S
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the `maxRank = 6` column defines the values 944, 945 and 946 and reserves "944-1023".
+- **Interpretation chosen**: values 947 to 1023 are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pmi5S` (kept as printed; `pmi_defects` proves the defect).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
@@ -6496,6 +6548,97 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
 
+### AMB-2950501: TS 29.505 wire value of the EAP-TLS method
+
+- **TS / clause**: TS 29.505, clauses 5.4.2.2 and 5.4.3.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Table 5.4.3.3-1 writes "EAP-TLS" while the text of table 5.4.2.2-1 and the OpenAPI file write "EAP_TLS".
+- **Interpretation chosen**: The OpenAPI spelling "EAP_TLS".
+- **Alternatives**: The table spelling.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.AuthMethod.wire`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950502: TS 29.505 spelling of the SDM subscriptions data set name
+
+- **TS / clause**: TS 29.505, clause 5.4.3.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Table 5.4.3.6-1 writes "SDM SUBSCRIPTIONS" with a space and the OpenAPI file writes "SDM_SUBSCRIPTIONS". The description of "AMF_NON_3GPP" also says SMF instead of AMF.
+- **Interpretation chosen**: The OpenAPI spelling.
+- **Alternatives**: The table spelling, which is not a legal enumeration value of the OpenAPI file.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.contextSetNames`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950503: TS 29.505 which attribute holds the AF specific UE identifier
+
+- **TS / clause**: TS 29.505, clauses 5.2.23.3.2 and 5.4.2.7 (REQ-29505-5.2.23.3.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Only the UDM-generated AF specific UE identifier may be stored, modified or deleted by PATCH, but IdentityData has no attribute of that name.
+- **Interpretation chosen**: It is the map `afIdGpsis` (AF identifier to GPSI): PATCH is accepted under `/afIdGpsis` only.
+- **Alternatives**: Also allow `applicationPortIds` or `mtcProviderGpsis`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.afUeIdPointer`, `FiveGLean.TS29505.patchIdentityData`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950504: TS 29.505 resource URIs that differ between clause 5.2, its overview and the OpenAPI file
+
+- **TS / clause**: TS 29.505, clauses 5.2.1, 5.2.15.2, 5.2.23 and 5.2.59.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Clause 5.2.59.2 gives `lcs-susbscription-data` where table 5.2.1-1 and the OpenAPI file give `lcs-subscription-data`; clause 5.2.15.2 writes the variable `{serving-plmn-id}` where the other resources write `{servingPlmnId}`; table 5.2.1-1 lists only GET for identity-data while clause 5.2.23.3.2 and the OpenAPI file define PATCH.
+- **Interpretation chosen**: The URIs of the overview and the OpenAPI file; the PATCH of identity-data exists.
+- **Alternatives**: The URI of clause 5.2.59.2 as written.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.lcsSubscriptionData`, `FiveGLean.TS29505.operations_missing_from_overview`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950505: TS 29.505 misspelt application error SNNSAI_NOT_ALLOWED
+
+- **TS / clause**: TS 29.505, clause 5.2.38.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Table 5.2.38.3.1-3 lists SNNSAI_NOT_ALLOWED; clause 5.2.48.3.1 and TS 29.504 table 6.1.6-1 have SNSSAI_NOT_ALLOWED.
+- **Interpretation chosen**: The model keeps the table as written; `causes_outside_29504` records that the name is not one of TS 29.504.
+- **Alternatives**: Correct it silently to SNSSAI_NOT_ALLOWED.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.niddAuthorizationDataGetCauses`, `FiveGLean.TS29505.causes_outside_29504`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950506: TS 29.505 missing heading of the PATCH of the AMF group subscription info
+
+- **TS / clause**: TS 29.505, clauses 5.2.19C.3.4 and 5.2.31.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: There is no heading 5.2.19C.3.4: its text and tables (numbered 5.2.19C.3.4-x) stand under 5.2.31.3.4, before the PATCH of the individual AMF subscription info, so the extractor numbers the requirements of both under 5.2.31.3.4.
+- **Interpretation chosen**: The first table set is the PATCH of AmfGroupSubscriptionInfo (requirements -001 to -003), the second that of AmfSubscriptionInfo (-004 to -006).
+- **Alternatives**: Read both as the individual resource.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.amfGroupSubscriptionInfoPatch`, `FiveGLean.TS29505.amfSubscriptionInfoPatch`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950507: TS 29.505 which uniqueSubscription flag limits a UE based SDM subscription
+
+- **TS / clause**: TS 29.505, clause 5.2.20.3.1 (REQ-29505-5.2.20.3.1-004)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence says that "the sdmSubscription object is present with the uniqueSubscription attribute is set to true"; both the SubscriptionDataSubscriptions type and SdmSubscription have an attribute of that name.
+- **Interpretation chosen**: With an sdmSubscription, its flag decides (clause 5.4.2.5 forbids the outer one there); without it, the outer flag limits per UE.
+- **Alternatives**: The outer flag also with an sdmSubscription.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.DataSubscription.criterion`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
 
 - **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
@@ -6735,6 +6878,89 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29514.CreateNew.rateLimitLater`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-2956501: TS 29.565 meaning of "within" for coverage areas and periods
+
+- **TS / clause**: TS 29.565, clauses 5.2.2.5.2 and 5.4.2.2.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: underspecified
+- **Issue**: the requested coverage area and time period have to be "within" the authorized ones, without saying
+  whether a partial overlap is accepted.
+- **Interpretation chosen**: the authorized part is used: the area is intersected with the authorized one, and a period has to lie
+  inside an authorized period.
+
+### AMB-2956502: TS 29.565 coverage area of ASTI creation
+
+- **TS / clause**: TS 29.565, clauses 5.2.2.5.2 and 5.4.2.2.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: clause 5.4.2.2.2 lets the requested coverage area replace a wider or narrower authorized one, which
+  would widen the area; clause 5.2.2.5.2 states the inclusion the other way round.
+- **Interpretation chosen**: the area is restricted to the authorized one (`effectiveArea`); `literalAstiArea_widens` shows the
+  widening of the literal reading.
+
+### AMB-2956503: TS 29.565 "and/or" in the UE_SERVICE_NOT_AUTHORIZED condition
+
+- **TS / clause**: TS 29.565, clause 5.2.2.2.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: underspecified
+- **Issue**: the rejection applies if the request "is not authorized and/or" the SupportReport feature is supported
+  and the UE data forbid the service.
+- **Interpretation chosen**: the request is refused when a UE may not use the service; the cause is added only with SupportReport.
+
+### AMB-2956504: TS 29.565 deletion of a shared AF session
+
+- **TS / clause**: TS 29.565, clause 5.2.2.3.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: on unsubscription the TSCTSF deletes the AF sessions of the subscription, even those that another
+  subscription still uses. Clause 5.3.2.4.4 excludes that case for QoS.
+- **Interpretation chosen**: only AF sessions that no other subscription uses are deleted; `literalDeletion_breaks` shows the
+  failure of the literal reading.
+
+### AMB-2956505: TS 29.565 DetNet reason for PDU session release
+
+- **TS / clause**: TS 29.565, clauses B.1.2.3, B.2.2.2.3.3 and C.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: clause B.1.2.3 names "3gpp-5gs-node-pdu-session-release", but the enumeration and the YANG module
+  have "3gpp-5gs-node-port-release".
+- **Interpretation chosen**: the value of the enumeration is sent. The deactivation of a flow has no 5GS specific value, so the
+  RFC 9633 reason is sent for it.
+
+### AMB-2956506: TS 29.565 RFC cited for the YANG layout
+
+- **TS / clause**: TS 29.565, clause B.2.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: IETF RFC 7590 is cited for the YANG model layout and version, but it is about TLS in XMPP.
+- **Interpretation chosen**: YANG 1.1 (RFC 7950) and the usual module layout are meant.
+
+### AMB-2956507: TS 29.565 empty table of simple data types
+
+- **TS / clause**: TS 29.565, clause B.2.2.2.3.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the clause asks to support the types of table B.2.2.2.3.2-1, which only holds the template
+  placeholder.
+- **Interpretation chosen**: there is no simple data type to support.
+
+### AMB-2956508: TS 29.565 subscription names copied between procedures
+
+- **TS / clause**: TS 29.565, clauses 5.3.2.3.4 and 5.3.2.3.9
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the deactivation procedure ends with "QoS notification control" and the BAT offset procedure with
+  "resources allocation outcome".
+- **Interpretation chosen**: each procedure sets the subscription named by its title and by its "events" values.
+
+### AMB-2956509: TS 29.565 name of the alternative QoS indication
+
+- **TS / clause**: TS 29.565, clause 5.3.2.5.4 and table 6.2.6.2.7-1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the procedure uses "altSerReqNotSuppInd", the table defines "altQosNotSuppInd".
+- **Interpretation chosen**: both name the same attribute, the one of the table.
 
 ### AMB-2950001: TS 29.500 target SCP routing to the target NF instance
 
@@ -7089,6 +7315,99 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29274.Ie.uri`
 
+## AMB 38101 (TS 38.101-1 UE radio, FR1)
+
+### AMB-3810101: Power class 1 edge and inner allocations overlap
+
+- **TS / clause**: TS 38.101-1, clause 6.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: For power class 1 on bands other than n14, `RB_start,edge` is 1 for wide DFT-s-OFDM channels, so an allocation can satisfy both the edge and the inner definition (273 RBs, one RB at RB 1, 100 MHz, QPSK). The text gives no precedence.
+- **Interpretation chosen**: `pc1Regions` returns every region whose definition holds.
+- **Alternatives**: edge takes precedence, as for the other power classes; inner takes precedence.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.RbAlloc.pc1Regions`, `FiveGLean.TS38101.pc1_edge_inner_overlap`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810102: Delta T_RxSRS does not cover some power class 1.5 UEs
+
+- **TS / clause**: TS 38.101-1, clause 6.2.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The first bullet of several capability cases (`t3r6` and others with `t3r6`) lists power class 3 and 5 but not power class 1.5, and the second bullet only covers power class 2 with one SRS port. A power class 1.5 UE without Tx diversity is covered by neither.
+- **Interpretation chosen**: `deltaTrxSrs` returns `none` there.
+- **Alternatives**: apply the first bullet value to power class 1.5 as in the other cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.deltaTrxSrs`, `FiveGLean.TS38101.deltaTrxSrs_pc15_gap`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810103: UL MIMO MPR table choice is incomplete
+
+- **TS / clause**: TS 38.101-1, clause 6.2D.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: (a) For 2Tx power class 2 the first paragraph gives Table 6.2D.2-1 unless `ul-FullPwrMode-r16` or mode 2 is indicated, while the ULFPTx paragraph gives Table 6.2.2-2 when TxD is not indicated (mode 1). (b) A 3Tx UE indicating mode 1 or mode 2 only is excluded from Table 6.2D.2-1 and not given Table 6.2.2-2. (c) The choice between Tables 6.2D.2-4 and 6.2D.2-5 (4Tx) is stated only in informative notes.
+- **Interpretation chosen**: (a) the ULFPTx paragraph applies to mode 1; (b) no table; (c) the antenna isolation is an input.
+- **Alternatives**: (a) Table 6.2D.2-1 for mode 1; (b) Table 6.2D.2-1 for mode 1 and mode 2.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.mimoMprRef`, `FiveGLean.TS38101.mimoMprRef_threeTx_gap`, `FiveGLean.TS38101.MimoUe`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810104: Two tolerance tables contain empty ranges
+
+- **TS / clause**: TS 38.101-1, Tables 6.2E.4.3-2 and 6.2J.2D-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Table 6.2E.4.3-2 prints `26 <= P_CMAX < 23` and Table 6.2J.2D-1 prints `18 <= P_CMAX < 13`. No value satisfies them, so P_CMAX in (23, 26] dBm, respectively [8, 13) dBm, has no tolerance.
+- **Interpretation chosen**: the tables are kept as printed; the measurement windows are never satisfied in the gaps.
+- **Alternatives**: read `23 < P_CMAX <= 26` and `8 <= P_CMAX < 13`, the obvious intent.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.slConcurrentTolerance_gap`, `FiveGLean.TS38101.slConcurrentPumaxWithin_gap`, `FiveGLean.TS38101.atgMimoTolerance_gap`, `FiveGLean.TS38101.atgMimoPumaxWithin_gap`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810105: Table 6.2.4-1 is used twice
+
+- **TS / clause**: TS 38.101-1, clauses 6.2.4 and 6.2B.4.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Clause 6.2.4 numbers both the evaluation period table and the P_CMAX tolerance table 6.2.4-1, and clause 6.2B.4.1 refers to a Table 6.2.4-2 that does not exist.
+- **Interpretation chosen**: the P_CMAX tolerance table is meant.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.dcGroupBounds`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810106: Public safety S-SSB refers to the power class 2 PSSCH table
+
+- **TS / clause**: TS 38.101-1, clause 6.2E.2.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-38101-1-6.2E.2.4-003 gives the S-SSB MPR of a power class 1 public safety UE as Table 6.2E.2.2-2, the PSCCH and PSSCH table of power class 2. The S-SSB table is 6.2E.2.2-4; the two differ by 0.5 dB for outer allocations.
+- **Interpretation chosen**: modelled as written, with the QPSK row of Table 6.2E.2.2-2.
+- **Alternatives**: Table 6.2E.2.2-4.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.psPc1SsbMpr`, `FiveGLean.TS38101.psPc1SsbMpr_differs`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810107: Doubling of maxDuty for P-Max between 23 and 26 dBm
+
+- **TS / clause**: TS 38.101-1, clauses 6.2H.3.1 and 6.2L.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The bullet that multiplies `maxDuty` by 2 follows the power class 1.5 sub-list and is followed by an `else if` for power class 2, so its scope is unclear.
+- **Interpretation chosen**: it applies to a band of power class 1.5.
+- **Alternatives**: it applies to every band.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.BandDuty.maxDutyPc15`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ## AMB 38133 (TS 38.133 RRM)
 
 ### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
@@ -7431,6 +7750,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: the node decides freely.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38423.Mgmt.removalAnswer`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2927201: the SGSN annex speaks of the MME
+
+- **TS / clause**: TS 29.272, annex B, note under table B.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: annex B maps errors to the causes sent by the SGSN, but the note on HSS overload says "the MME may ask the UE not to retry before a backoff timer expires" (REQ-29272-B-004), a copy of the note of annex A.
+- **Interpretation chosen**: the sentence applies to the SGSN.
+- **Alternatives**: it only applies to a combined MME/SGSN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29272.backoffTimer`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
