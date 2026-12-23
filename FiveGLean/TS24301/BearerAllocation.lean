@@ -263,27 +263,40 @@ def afterEvent : T3396 → BackoffEvent → T3396
   | .deactivated, .deactivationCause39 => .stopped
   | s, _ => s
 
-/-- T3396 of an APN and whether the UE may send another request for it. -/
+/-- The requests that T3396 concerns. -/
+inductive SmRequest where
+  | pdnConnectivity
+  | resourceAllocation
+  | resourceModification (psDataOffChange : Bool)
+  deriving DecidableEq, Repr
+
+/-- A modification that reports a PS data off change is sent despite a timer (6.5.4.1). -/
+def exemptFromBackoff : SmRequest → Bool
+  | .resourceModification true => true
+  | _ => false
+
+/-- T3396 of an APN and whether the UE may send the request for it. -/
 structure ApnBackoff where
   timer : T3396
   mayRequest : Bool
   deriving DecidableEq, Repr
 
 /-- The timer of the APN after the received value and the later events: a running or deactivated
-timer blocks further requests for the APN, zero allows them. -/
+timer blocks further requests for the APN, except the exempt ones, and zero allows them. -/
 @[req "REQ-24301-6.5.3.4.2-002", req "REQ-24301-6.5.3.4.2-003",
   req "REQ-24301-6.5.3.4.2-007", req "REQ-24301-6.5.3.4.2-010"]
-def apnBackoff (b : Option Backoff) (events : List BackoffEvent) : ApnBackoff :=
+def apnBackoff (b : Option Backoff) (events : List BackoffEvent) (request : SmRequest) :
+    ApnBackoff :=
   let timer := events.foldl afterEvent (b.elim .stopped timerFor)
-  ⟨timer, !blocked timer⟩
+  ⟨timer, !blocked timer || exemptFromBackoff request⟩
 
 /-- The same for the timer without APN, for a connection established without APN and not for
 emergency bearer services. -/
 @[req "REQ-24301-6.5.3.4.2-004", req "REQ-24301-6.5.3.4.2-005",
   req "REQ-24301-6.5.3.4.2-008", req "REQ-24301-6.5.3.4.2-011"]
-def noApnBackoff (t : Target) (b : Option Backoff) (events : List BackoffEvent) :
-    Option ApnBackoff :=
-  if touchesNoApn t then some (apnBackoff b events) else none
+def noApnBackoff (t : Target) (b : Option Backoff) (events : List BackoffEvent)
+    (request : SmRequest) : Option ApnBackoff :=
+  if touchesNoApn t then some (apnBackoff b events request) else none
 
 /-- The effect of cause #26 on the timers. -/
 structure Outcome26 where
@@ -295,11 +308,8 @@ structure Outcome26 where
 the value nothing is started and the UE may ask again. -/
 @[req "REQ-24301-6.5.3.4.2-001", req "REQ-24301-6.5.3.4.2-012"]
 def onCause26 (b : Option Backoff) (t : Target) (events : List BackoffEvent)
-    (_reattempt : Option Reattempt) : Outcome26 :=
-  ⟨apnBackoff b events, noApnBackoff t b events⟩
-
-/-- A PLMN change or an inter-system change does not stop or reactivate T3396. -/
-def afterChange (s : T3396) : T3396 := s
+    (request : SmRequest) (_reattempt : Option Reattempt) : Outcome26 :=
+  ⟨apnBackoff b events request, noApnBackoff t b events request⟩
 
 /-- Time left after a switch off, when T3396 had `t1` left and `t` elapsed (`none` when the UE
 cannot tell). -/

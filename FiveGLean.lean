@@ -1287,6 +1287,7 @@ import FiveGLean.TS24301.Authentication
 import FiveGLean.TS24301.AuthenticationTests
 import FiveGLean.TS24301.BearerAllocation
 import FiveGLean.TS24301.BearerModification
+import FiveGLean.TS24301.BearerModificationBackoff
 import FiveGLean.TS24301.DataTransport
 import FiveGLean.TS24301.EutraDisabling
 import FiveGLean.TS24301.EutraTransportTests
