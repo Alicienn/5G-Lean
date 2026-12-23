@@ -105,8 +105,8 @@ inductive Mobility where
 (clause 5.4.1.3.3 rules a and b). When the target cell is a shared network
 cell and the UE has neither a valid 5G-GUTI nor a valid 4G-GUTI, a case the
 clause does not cover, the broadcast identity is used. See AMB-0126. -/
-@[req "REQ-24501-5.4.1.3.3-003" "REQ-24501-5.4.1.3.3-004" "REQ-24501-5.4.1.3.3-005"
-  "REQ-24501-5.4.1.3.3-006" "REQ-24501-5.4.1.3.3-007" "REQ-24501-5.4.1.3.3-008"]
+@[req "REQ-24501-5.4.1.3.3-003" "REQ-24501-5.4.1.3.3-004" "REQ-24501-5.4.1.3.3-006"
+  "REQ-24501-5.4.1.3.3-007" "REQ-24501-5.4.1.3.3-008"]
 def servingNetworkId : Mobility → Bytes
   | .sinceConnected sel => sel
   | .afterHandover b false _ _ => b
@@ -275,8 +275,8 @@ session exists. -/
   "REQ-24501-5.4.1.3.7-016" "REQ-24501-5.4.1.3.7-021" "REQ-24501-5.4.1.3.7-023"
   "REQ-24501-5.4.1.3.7-024" "REQ-24501-5.4.1.3.7-025" "REQ-24501-5.4.1.3.7-026"
   "REQ-24501-5.4.1.3.7-027" "REQ-24501-5.4.1.3.7-028" "REQ-24501-5.4.1.3.7-029"
-  "REQ-24501-5.4.1.3.7-032" "REQ-24501-5.4.1.3.7-033" "REQ-24501-5.4.1.3.7-047"
-  "REQ-24501-5.4.1.3.7-049" "REQ-24501-5.4.1.3.7-050"]
+  "REQ-24501-5.4.1.3.7-032" "REQ-24501-5.4.1.3.7-033" "REQ-24501-5.4.1.3.7-049"
+  "REQ-24501-5.4.1.3.7-050"]
 def onRequest (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeAka) (c : Challenge) :
     (UeMm × UeAka) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let st := (u.acc cfg.access).store
@@ -309,7 +309,7 @@ where
 T3516, T3517, T3519, T3520 and T3521, enter 5GMM-DEREGISTERED and delete any
 stored SUCI. The substate is PLMN-SEARCH when an SNPN selection follows, and
 NO-SUPI when the subscriber data of the access are no longer valid. See AMB-0127. -/
-@[req "REQ-24501-5.4.1.3.5-038" "REQ-24501-5.4.1.3.3-018"]
+@[req "REQ-24501-5.4.1.3.5-038"]
 def rejectTail (cfg : UeConfig) (u : UeMm) (search : Bool) :
     UeMm × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let valid := match cfg.access with
@@ -328,9 +328,8 @@ def notAllowed (d : AccessData) : AccessData :=
 configured (clause 5.4.1.3.5 item 1). -/
 @[req "REQ-24501-5.4.1.3.5-004" "REQ-24501-5.4.1.3.5-005" "REQ-24501-5.4.1.3.5-006"
   "REQ-24501-5.4.1.3.5-007" "REQ-24501-5.4.1.3.5-008" "REQ-24501-5.4.1.3.5-009"
-  "REQ-24501-5.4.1.3.5-010" "REQ-24501-5.4.1.3.5-011" "REQ-24501-5.4.1.3.5-012"
-  "REQ-24501-5.4.1.3.5-013" "REQ-24501-5.4.1.3.5-014" "REQ-24501-5.4.1.3.5-015"
-  "REQ-24501-5.4.1.3.5-016" "REQ-24501-5.4.1.3.5-017"]
+  "REQ-24501-5.4.1.3.5-011" "REQ-24501-5.4.1.3.5-013" "REQ-24501-5.4.1.3.5-014"
+  "REQ-24501-5.4.1.3.5-015" "REQ-24501-5.4.1.3.5-016" "REQ-24501-5.4.1.3.5-017"]
 def rejectAccepted (cfg : UeConfig) (u : UeMm) :
     UeMm × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let ra := if cfg.trigger = .registration then 0 else u.registrationAttempts
@@ -363,13 +362,11 @@ cause #3 while the "considered invalid" counter of the access is below its
 maximum, and otherwise the access is barred from 5GS services; for onboarding
 services, the SNPN-specific attempt counter is incremented while below its
 maximum, and otherwise the SNPN is forbidden for onboarding services. -/
-@[req "REQ-24501-5.4.1.3.5-019" "REQ-24501-5.4.1.3.5-020" "REQ-24501-5.4.1.3.5-021"
-  "REQ-24501-5.4.1.3.5-022" "REQ-24501-5.4.1.3.5-023" "REQ-24501-5.4.1.3.5-024"
-  "REQ-24501-5.4.1.3.5-025" "REQ-24501-5.4.1.3.5-026" "REQ-24501-5.4.1.3.5-027"
-  "REQ-24501-5.4.1.3.5-028" "REQ-24501-5.4.1.3.5-029" "REQ-24501-5.4.1.3.5-030"
-  "REQ-24501-5.4.1.3.5-031" "REQ-24501-5.4.1.3.5-032" "REQ-24501-5.4.1.3.5-033"
-  "REQ-24501-5.4.1.3.5-034" "REQ-24501-5.4.1.3.5-035" "REQ-24501-5.4.1.3.5-036"
-  "REQ-24501-5.4.1.3.5-037"]
+@[req "REQ-24501-5.4.1.3.5-020" "REQ-24501-5.4.1.3.5-021" "REQ-24501-5.4.1.3.5-022"
+  "REQ-24501-5.4.1.3.5-023" "REQ-24501-5.4.1.3.5-025" "REQ-24501-5.4.1.3.5-026"
+  "REQ-24501-5.4.1.3.5-027" "REQ-24501-5.4.1.3.5-028" "REQ-24501-5.4.1.3.5-029"
+  "REQ-24501-5.4.1.3.5-030" "REQ-24501-5.4.1.3.5-031" "REQ-24501-5.4.1.3.5-032"
+  "REQ-24501-5.4.1.3.5-034" "REQ-24501-5.4.1.3.5-035" "REQ-24501-5.4.1.3.5-037"]
 def rejectUnprotected (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) :
     UeMm × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let _ := tc

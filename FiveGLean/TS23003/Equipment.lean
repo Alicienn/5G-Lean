@@ -361,11 +361,9 @@ def SvSnrUniqueWithinTac {E : Type} (equipment : List E) (imeisv : E → Imeisv)
 @[req "REQ-23003-6.3-002"]
 def Imei.withSvn (i : Imei) (n : Fin (10 ^ 2)) : Imeisv := ⟨i.tac, i.snr, n⟩
 
-@[req "REQ-23003-6.3-002"]
 theorem Imei.withSvn_sameEquipment (i : Imei) (n : Fin (10 ^ 2)) :
     Imeisv.SameEquipment i (i.withSvn n) := ⟨rfl, rfl⟩
 
-@[req "REQ-23003-6.3-002"]
 theorem Imeisv.toImei_sameEquipment (v : Imeisv) : Imeisv.SameEquipment v.toImei v := ⟨rfl, rfl⟩
 
 /-! ## Allocation principles (clause 6.3) -/

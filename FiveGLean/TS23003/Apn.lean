@@ -114,7 +114,6 @@ def IsHlrId (mncLen : Nat) (imsi hlr : List Digit) : Prop :=
   hlr <+: imsi ∧ 3 + mncLen < hlr.length
 
 /-- HSS-ID (clause 5.3): MCC, MNC and an index of one to several digits. -/
-@[req "REQ-23003-5.3-001"]
 structure HssId where
   mcc : Mcc
   mnc : Mnc
@@ -402,7 +401,6 @@ theorem isDnsLabel_noDot (l : List Char) (h : isDnsLabel l = true) : '.' ∉ l :
   · simp at h
 
 /-- RFC 1035 character rule (clause 9.1): letters, digits and hyphen only. -/
-@[req "REQ-23003-9.1-002"]
 theorem label_chars (l : Label) (h : isDnsLabel l = true) :
     ∀ c ∈ l, c.isAlphanum = true ∨ c = '-' := by
   unfold isDnsLabel at h
@@ -413,7 +411,6 @@ theorem label_chars (l : Label) (h : isDnsLabel l = true) :
   · simp at h
 
 /-- RFC 1123 rule (clause 9.1): a label begins and ends with a letter or digit. -/
-@[req "REQ-23003-9.1-003"]
 theorem label_ends (l : Label) (h : isDnsLabel l = true) :
     (∃ a, l.head? = some a ∧ a.isAlphanum = true) ∧
     (∃ z, l.getLast? = some z ∧ z.isAlphanum = true) := by
@@ -438,6 +435,7 @@ theorem isDnsLabel_intro (l : List Char) (hne : l ≠ []) (hlen : l.length ≤ 6
 
 /-- The structure of the APN follows the name syntax of RFC 2181, 1035 and
 1123: one or more labels, each a valid DNS label. -/
+@[req "REQ-23003-9.1-002" "REQ-23003-9.1-003"]
 def wellFormed (ls : Labels) : Bool := !ls.isEmpty && ls.all isDnsLabel
 
 /-- Text form: labels separated by dots (for presentation). -/
@@ -943,10 +941,10 @@ def SgsnApnChoice (received : ApnField) (fromMs : Labels) (default : Labels) (ch
 /-- Stage 3 protocol specifications may specify different encodings of the APN
 taking precedence over the definitions of clause 9.1. -/
 @[req "REQ-23003-9.1-004"]
-def effectiveEncoding {E : Type} (stage3Override : Option E) (clause9 : E) : E :=
-  stage3Override.getD clause9
+def effectiveEncoding (stage3Override : Option (Labels → List Nat)) : Labels → List Nat :=
+  stage3Override.getD encode
 
-theorem effectiveEncoding_override {E : Type} (e d : E) : effectiveEncoding (some e) d = e := rfl
+theorem effectiveEncoding_override (e : Labels → List Nat) : effectiveEncoding (some e) = e := rfl
 
 /-! ### Clause 9A: DNN -/
 
@@ -955,7 +953,6 @@ abbrev Dnn := Labels
 
 /-- The DNN is a reference to a data network and may be used to select a SMF
 or UPF: a selection table indexed by the DNN. -/
-@[req "REQ-23003-9-001"]
 def selectByDnn {NF : Type} (table : Dnn → Option NF) (d : Dnn) : Option NF := table d
 
 /-- In SNPNs the DNN Operator Identifier is `nid<NID>.mnc<MNC>.mcc<MCC>.gprs`. -/
@@ -1168,7 +1165,6 @@ def classA (fpn : Fin (2 ^ 17)) : Fpbi :=
   ⟨⟨fpn.val, by have := fpn.isLt; omega⟩⟩
 
 /-- The FPBI Length Indicator of a class A FPBI is 19. -/
-@[req "REQ-23003-10.3.2.2-001"]
 def classAFli : Nat := 19
 
 theorem classA_cls (fpn : Fin (2 ^ 17)) : (classA fpn).cls = .A := by
@@ -1256,6 +1252,10 @@ structure AccessRightsKey where
   fpbi : Fpbi
   fli : Fin 20
 
+/-- The Access Rights Key of a class A FPBI: its FPBI Length Indicator is set to 19. -/
+@[req "REQ-23003-10.3.2.2-001"]
+def classAKey (fpn : Fin (2 ^ 17)) : AccessRightsKey := ⟨Fpbi.classA fpn, 19⟩
+
 /-- A broadcast FPBI is identified by a key when the leading `fli` bits agree. -/
 def AccessRightsKey.Identifies (k : AccessRightsKey) (broadcast : Fpbi) : Prop :=
   broadcast.val.val / 2 ^ (19 - k.fli.val) = k.fpbi.val.val / 2 ^ (19 - k.fli.val)
@@ -1277,10 +1277,14 @@ theorem identifies_full (k : AccessRightsKey) (b : Fpbi) (h : k.fli.val = 19) :
 
 /-- An enrolled CTS-MS stores the FPBI to which its assigned CTSMSI is related
 (clause 10.3.1). -/
-@[req "REQ-23003-10.3.1-001"]
 structure CtsMsEnrolment where
   assigned : Ctsmsi
   fpbi : Fpbi
+
+/-- Enrolment of a CTS-MS: it stores the FPBI to which its assigned CTSMSI is related. -/
+@[req "REQ-23003-10.3.1-001"]
+def CtsMsEnrolment.enrol (relatedFpbi : Ctsmsi → Fpbi) (assigned : Ctsmsi) : CtsMsEnrolment :=
+  ⟨assigned, relatedFpbi assigned⟩
 
 /-- State of a CTS-FP: its FPBI is allocated during the initialisation
 procedure. -/
@@ -1396,8 +1400,8 @@ end Ifpei
 /-- International Fixed Part Subscription Identity (figure 18): MCC (3 digits),
 CTS Operator Number (3 digits) and Fixed Part Identification Number, at most
 15 digits in total, so the FPIN has 1 to 9 digits. -/
-@[req "REQ-23003-10.5.2-001" "REQ-23003-10.5.2-002" "REQ-23003-10.5.2-003"
-  "REQ-23003-10.5.2-004" "REQ-23003-10.5.2-005" "REQ-23003-10.5.2-006"]
+@[req "REQ-23003-10.5.2-001" "REQ-23003-10.5.2-002" "REQ-23003-10.5.2-004" "REQ-23003-10.5.2-005"
+  "REQ-23003-10.5.2-006"]
 structure Ifpsi where
   mcc : Mcc
   con : DigitString 3 3
@@ -1450,9 +1454,20 @@ theorem toChars_decimal (i : Ifpsi) : ∀ c ∈ i.toChars, ∃ d : Digit, d.toCh
 /-- The allocation of the CTS Operator Number is the responsibility of the
 national numbering plan administrator: the CON of an IFPSI must be one of the
 numbers the national plan of its MCC assigned. -/
-@[req "REQ-23003-10.5.3-002"]
 def NationallyAllocated (plan : Mcc → List (DigitString 3 3)) (i : Ifpsi) : Prop :=
   i.con ∈ plan i.mcc
+
+/-- What a national numbering plan administrator of CTS decides: the CTS Operator
+Numbers it allocates and the structure of the National Fixed Part Subscriber Identity. -/
+structure NationalNfpsiPlan where
+  conPlan : List (DigitString 3 3)
+  nfpsiStructure : List Digit → Prop
+
+/-- An IFPSI is nationally administered when both its CON and the structure of its NFPSI
+are those of the national plan of its MCC. -/
+@[req "REQ-23003-10.5.3-002"]
+def NationallyAdministered (plan : Mcc → NationalNfpsiPlan) (i : Ifpsi) : Prop :=
+  i.con ∈ (plan i.mcc).conPlan ∧ (plan i.mcc).nfpsiStructure i.nfpsi
 
 /-- CTS Operators allocate unique Fixed Part Identification Numbers: no two
 subscribers share an identification. -/
@@ -1477,7 +1492,6 @@ end Ifpsi
 /-- LSA ID: 24 bits, numbered 0 to 23 with bit 0 the LSB. Bit 0 tells whether
 the LSA is a PLMN significant number (0) or a universal LSA (1); the other 23
 bits are the LSA code. -/
-@[req "REQ-23003-11-004"]
 structure LsaId where
   val : Fin (2 ^ 24)
   deriving DecidableEq, Repr
@@ -1497,6 +1511,7 @@ def kind (l : LsaId) : Kind := if l.val.val % 2 = 0 then .plmnSignificant else .
 def code (l : LsaId) : Nat := l.val.val / 2
 
 /-- Builds an LSA ID from kind and 23-bit code. -/
+@[req "REQ-23003-11-004"]
 def mk' (k : Kind) (code : Fin (2 ^ 23)) : LsaId :=
   ⟨⟨code.val * 2 + (match k with | .plmnSignificant => 0 | .universal => 1),
     by have := code.isLt; cases k <;> simp <;> omega⟩⟩

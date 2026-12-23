@@ -62,6 +62,7 @@ open FiveGLean.TS24301.Attach
 #guard sfWaitHandling (some 0) == (false, none) && sfWaitHandling (some 4) == (true, some 4)
 #guard atucAfterAccept [(1, 5)] 1 none true == []
 #guard (smsFailureCounterUpdate 4).startsT3402 && (smsFailureCounterUpdate 2).startsT3411
-#guard smsPermanentFailure.counter == 5 && smsPermanentFailure.startsT3402
+#guard (smsPermanentFailure .congestion).map (fun r => (r.counter, r.startsT3402)) == some (5, true)
+#guard smsUntreatedStatus .other
 
 end FiveGLean.TS24301.Tau

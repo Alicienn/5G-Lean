@@ -949,3 +949,13 @@ link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-098	FiveGLean.TS24301.AttachCo
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-099	FiveGLean.TS24301.AttachCombined.cr36Rest	2412b40490ca9e5a	0c10635af09cbebe	3cb4ca333b7a9d5b	c36Rest c
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-100	FiveGLean.TS24301.AttachCombined.cr42State	6a45618ce33bf05e	3f3102079a5a9473	05a2c0dc63abe033	c42State c
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-102	FiveGLean.TS24301.AttachCombined.cr42State	72e3176c827aa09a	3f3102079a5a9473	05a2c0dc63abe033	c42State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5A-002	FiveGLean.TS24301.AttachMore.emergencyRejectAction	7e12e183e3c57cc6	f1c43432297357c0	53d09d768e04ebf3	if cause == 5 then .noImsi
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5A-003	FiveGLean.TS24301.AttachMore.emergencyRejectAction	f9c2d4d27431aa83	f1c43432297357c0	53d09d768e04ebf3	else .normalRejectAndInform
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5A-004	FiveGLean.TS24301.AttachMore.emergencyAbnormalInform	b3285c0969925cc2	c8074553dc7ef1c0	237e37539f78414b	if caseName == "a" then .failureToAccessNetwork
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5A-005	FiveGLean.TS24301.AttachMore.emergencyAbnormalInform	069dd8a38769be7c	c8074553dc7ef1c0	237e37539f78414b	caseName == "b" || caseName == "c" || caseName == "d" then .failureOfProcedure
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-005	FiveGLean.TS24301.AttachMore.t3450OnExpiry	ebebb1d09c4c869d	5efdec7d311c52e0	899c86bc525eb8ab	if expiryCount ≤ 4 then .retransmitAndRestart
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-006	FiveGLean.TS24301.AttachMore.t3450OnExpiry	423bb21a8b63cfb6	5efdec7d311c52e0	899c86bc525eb8ab	else .abortAndDeregister
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-008	FiveGLean.TS24301.AttachMore.duplicateAttachBeforeComplete	ca9c1533ec113368	68c04025d3a82c6c	43dd86b7d39ae6b7	if differs then some .abortOldProgressNew
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-009	FiveGLean.TS24301.AttachMore.duplicateAttachBeforeComplete	2cbf2d81a6fc7ca8	68c04025d3a82c6c	43dd86b7d39ae6b7	else if completeExpected then some .resendAcceptRestartT3450
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-010	FiveGLean.TS24301.AttachMore.duplicateAttachBeforeAccept	94ed6e49292d231b	103dbb6bdfdcbcec	536bff1904f3f0d7	if differs then .abortOldProgressNew
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-011	FiveGLean.TS24301.AttachMore.duplicateAttachBeforeAccept	15db077cd58a4f8a	103dbb6bdfdcbcec	536bff1904f3f0d7	else .continueIgnoreSecond
