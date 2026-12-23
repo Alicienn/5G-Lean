@@ -106,7 +106,9 @@ def occ : TInput SrInput := .input (.occasion {})
       .clearSpCsiResources, .initiateRandomAccess, .cancelAllSrs]
 #guard ((sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ]).1.st.counter == 2)
 -- No valid PUCCH resource: Random Access right away.
-#guard (sr.run sr.init [.input .trigger, .input (.check false false)]).2 == [.initiateRandomAccess]
+#guard (sr.run sr.init [.input .trigger, .input (.check false false false)]).2 == [.initiateRandomAccess]
+#guard (sr.run sr.init [.input .trigger, .input (.check false true false)]).2 == []
+#guard (sr.run sr.init [.input .trigger, .input (.check false false true)]).2 == []
 #guard !mayStopRaForBsr { ulGrantsFitAllData := true }
 #guard mayStopRaForBsr { ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true }
 #guard mayStopRandomAccessFor .slCsi { slGrantFitsCsiCe := true }
@@ -695,6 +697,15 @@ def srBsrPend : SrState := { pendingSrs := [some .bsr] }
 #guard (srCancelBsrStep srBsrPend true false false).1.pendingSrs == []
 #guard (srCancelBsrStep srBsrPend true false false).2.1 == [.stop .prohibit]
 #guard (srCancelBsrStep srBsrPend true true false).1.pendingSrs == [some .bsr]
+#guard (srCancelBsrStep srBsrPend true true false).2.1 == [.stop .prohibit]
+-- Per-subject cancellation: only the SR triggered for that SCell goes, and a Pre-emptive BSR SR
+-- only if it was triggered before the assembly.
+#guard (srCancelItems [⟨.bfrScell, 1, true⟩, ⟨.bfrScell, 2, true⟩] .bfrPduTransmitted 1).1
+  == [⟨.bfrScell, 2, true⟩]
+#guard (srCancelItems [⟨.preemptiveBsr, 0, false⟩] .preemptiveBsrPduTransmitted 0).1.length == 1
+#guard (srCancelItems [⟨.preemptiveBsr, 0, true⟩] .preemptiveBsrPduTransmitted 0).2
+  == [.stop .prohibit]
+#guard (srCancelItems [⟨.bsr, 0, true⟩] .grantsFitAllData 0).1.length == 1
 #guard (srCancelBsrStep srBsrPend false false true).1.pendingSrs == []
 #guard (srCancelBsrStep srBsrPend false false false).2.1 == []
 
