@@ -1225,3 +1225,14 @@ link	23003-ef4aad20-5915f0.f.c	hollow	REQ-23003-14.4A-001	FiveGLean.TS23003.Wlan
 link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-14.5-003	FiveGLean.TS23003.Wlan.TempBodyConformsUtf8	212a32eea6e5747c	7543b076915d32dc	5a3cfa5d1eae7e1b	TempBodyConforms IsUtf8Octets body
 link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-14.5-001	FiveGLean.TS23003.Wlan.TempIdentity.IsNaiUsername	81c295302ceb4715	f836fbdc219ce883	7e4949bc21ebcc8f	s.toList.all FiveGLean.TS23003.Nai.isAtext = true ∧
 link	23003-ef4aad20-5915f0.f.c	ok	REQ-23003-14.8-004	FiveGLean.TS23003.Wlan.emergencyIdNaiFor	a7a3318f4c1d0781	9773c18b620dad79	fb0da145b1fbb2b7	| none => emergencyIdNai (.mac mac) visited
+check	23003-d1c83466-6020c3	aud-ef4aad20	2026-12-23	234620319cee8d28
+probe	23003-d1c83466-6020c3	ok	REQ-23003-9.1.2-008	FiveGLean.TS23003.Apn.replacementOi	574ae3a9ce902ee7	539f984ed8cf7c25	2c4cb7233f1bd88f	pre ++ defaultOi p
+probe	23003-d1c83466-6020c3	ok	REQ-23003-14.5-006	FiveGLean.TS23003.Wlan.tempPrefix	c00759f97d871850	0169e400940506f7	542323998e4aebd7	| .sim, .pseudonym => '3'
+probe	23003-d1c83466-6020c3	hollow	REQ-23003-28.14-001	FiveGLean.TS23003.Slicing.DnaiAssociation	84074d0d0ec25ebc	18ef470cd8cbf426	0c2fb13694645e47	only a type alias; no statement that one DN has several DNAIs
+probe	23003-d1c83466-6020c3	ok	REQ-23003-28.5.2-002	FiveGLean.TS23003.Fqdn5Gc.telescopic	840f7a8dcb506103	aa014de10ee91550	97246da18100a087	label ++ '.' :: sepp
+probe	23003-d1c83466-6020c3	ok	REQ-23003-19.4.2.9.1-005	FiveGLean.TS23003.Epc.visitedCountryFqdn	ba4f95d22db764e4	a1139d8922a0bf47	02fac16c766a98af	twoDigit _ := false
+probe	23003-d1c83466-6020c3	ok	REQ-23003-13.9.1.2-005	FiveGLean.TS23003.Ims.serviceHostLabels	ae32b9098f9cb313	c75e1d1c75829337	522fb829d09a910f	first :: (match impi with
+probe	23003-d1c83466-6020c3	ok	REQ-23003-14.2-004	FiveGLean.TS23003.Wlan.derivStep2	a8e315d9855bbdff	dfed1397b5ff4332	1c05a7242c059243	mncMccDomain false p
+probe	23003-d1c83466-6020c3	ok	REQ-23003-4.3.2-003	FiveGLean.TS23003.Location.SharedCellNccPolicy	ffe5f287c3d12c1e	2e20c7637bb8fe11	a6f84c7b952cd8ab	∀ p ∈ sharing, nccShared ≠ nccNeighbour p
+probe	23003-d1c83466-6020c3	ok	REQ-23003-20.3.2-001	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_isFqdn	234609d0cd5be4c1	2ff87c05588a9200	32711b23c7f2915b	IsFqdn (homeDomain p)
+probe	23003-d1c83466-6020c3	hollow	REQ-23003-17.3.3-003	FiveGLean.TS23003.Legacy.pgancFqdn_bounds	7b84641640bfda83	431fbdb393015621	88ae578bec0ef433	only the FQDN derived from the IMSI; an identifier provisioned in the (U)SIM is not constrained
