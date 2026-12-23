@@ -261,10 +261,12 @@ structure CsiConfig where
 abbrev CsiConfigs := List CsiConfig
 
 /-- Modify the configuration with this identity, or add it; an event triggered
-one starts its `timeToTrigger` again. -/
-@[req "REQ-38331-5.5.7.1-043" "REQ-38331-5.5.7.1-044"]
-def addModCsiConfig (l : CsiConfigs) (received : CsiConfig) : CsiConfigs :=
-  { received with timeToTrigger := 0 } :: l.filter (·.id != received.id)
+one starts its `timeToTrigger` again. The second result is the identity for
+which logging is performed. -/
+@[req "REQ-38331-5.5.7.1-043" "REQ-38331-5.5.7.1-044" "REQ-38331-5.5.7.1-084"
+  "REQ-38331-5.5.7.1-085"]
+def addModCsiConfig (l : CsiConfigs) (received : CsiConfig) : CsiConfigs × Nat :=
+  ({ received with timeToTrigger := 0 } :: l.filter (·.id != received.id), received.id)
 
 @[req "REQ-38331-5.5.7.1-046"]
 def releaseCsiConfigs (l : CsiConfigs) (ids : List Nat) : CsiConfigs :=
