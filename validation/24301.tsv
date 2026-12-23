@@ -1762,3 +1762,100 @@ link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.7-014	FiveGLean.TS24301.Atta
 link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.7-016	FiveGLean.TS24301.AttachMore.esmErrorMayProceed	88b1cb3081022f78	9b40c4645ffab762	c5560363a82e1247	a conjunction of its two arguments, the two choices are absent
 link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.7-017	FiveGLean.TS24301.AttachMore.esmErrorMayProceed	61852d76d7c6a31d	9b40c4645ffab762	c5560363a82e1247	nothing about the ESM message container
 link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.7-018	FiveGLean.TS24301.AttachMore.securityCapabilitiesAcceptable	f371b17de0932080	282f9d9a89718d82	d2381670c8b35faf	the ATTACH REJECT is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.2-001	FiveGLean.TS24301.Auth.eksiDiffersFromInitial	1610f4cf917c0a55	0a3bd500857020f1	0c465673f98ff797	initialEksi != some chosen
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.4-001	FiveGLean.TS24301.Auth.eksiDiffersFromStored	b7df8db5146d7ebb	6d7e06f8c7357e6f	8eb549998ea8db33	!completedSuccessfully || storedEksi != some chosen
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.4-002	FiveGLean.TS24301.Auth.mayRenegotiateWithHss	c7781279931ecd64	c8b37ffe8463e7f6	47ff1b5887840c0f	emmCause == 21
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.4.2.3-003	FiveGLean.TS24301.Auth.plmnBeforeHandover	26734922f1c844aa	9b850d84ed5559b2	678d7ca01111bab7	only introduces the rules that follow
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-004	FiveGLean.TS24301.Auth.plmnBeforeHandover	283d52497a968fc5	9b850d84ed5559b2	678d7ca01111bab7	if idleToConnectedUntilFirstHandover then .selectedPlmn
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.4.2.3-005	FiveGLean.TS24301.Auth.plmnAfterHandover	5b46fc931e4b5b76	c20034cf7374d55a	3681165f53a05b5b	only the condition of the items that follow
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-006	FiveGLean.TS24301.Auth.plmnAfterHandover	e933de3beedf93dd	c20034cf7374d55a	3681165f53a05b5b	if !sharedCell then .broadcast
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-007	FiveGLean.TS24301.Auth.plmnAfterHandover	b9a3006ff6c10a9a	c20034cf7374d55a	3681165f53a05b5b	else if validGuti then .gutiPlmn
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.3-008	FiveGLean.TS24301.Auth.plmnAfterInterSystemHandover	5f88a73b08ef083e	89303b2dd3c78ce9	425ce32f3dc59037	the shared cell and missing GUTI conditions are absent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.3-009	FiveGLean.TS24301.Auth.plmnAfterInterSystemHandover	006b534c2ff169b5	89303b2dd3c78ce9	425ce32f3dc59037	the shared cell and missing GUTI conditions are absent
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.4.2.3-011	FiveGLean.TS24301.Auth.onAuthenticationRequest	a331e67cb43bb5fa	34552d10c8f387c2	de1a82b343d4ee43	the declaration looks a RAND up and stores nothing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-012	FiveGLean.TS24301.Auth.onAuthenticationRequest	61af2449fc57ef5c	34552d10c8f387c2	de1a82b343d4ee43	if r == rand then .answerWithStoredRes s
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.3-013	FiveGLean.TS24301.Auth.storeAfterUsim	8d580dd48f85ffec	3034c8e36049c585	5e9258d0957460ab	neither the passing to the USIM nor the condition on the stored RAND
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.3-014	FiveGLean.TS24301.Auth.deletesStoredRandA	0fd6e857d12ee942	8d38c5765aca8dfd	81e2efe4a3ecbb53	neither the deletion nor the timer stop is expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-015	FiveGLean.TS24301.Auth.deletesStoredRandA	60eac0bfa63dc30b	8d38c5765aca8dfd	81e2efe4a3ecbb53	| .securityModeCommand => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-016	FiveGLean.TS24301.Auth.deletesStoredRandA	759fc9f06d56ff64	8d38c5765aca8dfd	81e2efe4a3ecbb53	| .serviceReject => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-017	FiveGLean.TS24301.Auth.deletesStoredRandA	7b031364cf957eda	8d38c5765aca8dfd	81e2efe4a3ecbb53	| .serviceAccept => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-018	FiveGLean.TS24301.Auth.deletesStoredRandB	5fe5251328128d35	5b78a9dd92c2a55f	1d46ba59a38a339b	| .tauReject => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-019	FiveGLean.TS24301.Auth.deletesStoredRandB	5926b981737cc596	5b78a9dd92c2a55f	1d46ba59a38a339b	| .tauAccept => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-020	FiveGLean.TS24301.Auth.deletesStoredRandB	fb0070c4bd74a6dd	5b78a9dd92c2a55f	1d46ba59a38a339b	| .authenticationReject => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-001	FiveGLean.TS24301.Auth.reactionToFailure	4fa7bc247d710505	d915d0f447794f45	5102d8f2135ee35b	if gutiUsed && !identificationDone then .identificationProcedure
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-002	FiveGLean.TS24301.Auth.reactionToFailure	dc9d107d7e944a2f	d915d0f447794f45	5102d8f2135ee35b	else if gutiUsed && imsiDiffers then .restartAuthentication
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-003	FiveGLean.TS24301.Auth.reactionToFailure	18195e121a8c09a6	d915d0f447794f45	5102d8f2135ee35b	else .authenticationReject
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-004	FiveGLean.TS24301.Auth.rejectWithoutIdentification	f749eed8f01abdd6	f540464cd4a93f1b	fafdd48d620db533	imsiUsed || decidesNoIdentification
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-006	FiveGLean.TS24301.Auth.rejectIdentity	61ea58426599aaeb	d59cc15af63ec946	dc4b71ec3074a237	if integrity || t3245Configured then { eu3 := true, deletesIdentity := true, deletesKsi := true }
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-007	FiveGLean.TS24301.Auth.rejectResetsCounter	7ec47a68e014df6a	43f8fca74d704ef2	727b99de8b849083	which counter is reset for which procedure is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-008	FiveGLean.TS24301.Auth.rejectUsimInvalid	acc11f56520bda5d	e7095a7984a533fc	eecf537f5cd5a55b	the conditions on the message and the events that end the invalidity are absent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-009	FiveGLean.TS24301.Auth.rejectCounters	bb74985b9d9e2fdf	8492066211a3182b	d42cf8fabc3e0a83	the value set on the counter and the reject condition are absent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-010	FiveGLean.TS24301.Auth.rejectCounters	c025b308b4830f66	8492066211a3182b	d42cf8fabc3e0a83	the value set on the counter and the reject condition are absent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-011	FiveGLean.TS24301.Auth.rejectDelegation	b095ffbaa0bc5476	49233f53034ca800	5b7b56801f0ce61b	a flag without the parameters or the reject condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-012	FiveGLean.TS24301.Auth.rejectDelegation	254484f0c42a0b60	49233f53034ca800	5b7b56801f0ce61b	a flag without the parameters or the access condition
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-013	FiveGLean.TS24301.Auth.startsT3247	e287f4aa81b74520	440942d95a4004bc	703b33aaa40d6c9b	!integrity && (t3416 || t3418 || t3420) && !t3245Configured && !t3247Running
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.4.2.5-014	FiveGLean.TS24301.Auth.rejectActions	5cf472e48c7fff3d	7446952645fdeb86	31e5f446766298c3	only introduces the items that follow
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-015	FiveGLean.TS24301.Auth.rejectActions	b6498b2a84ea2442	7446952645fdeb86	31e5f446766298c3	the receipt of the message is not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-016	FiveGLean.TS24301.Auth.mmeAfterReject	aaf68b433ce46542	028ec8d60f410240	b0f2427a811cbc5b	a tuple of booleans, neither the emergency condition nor the permission
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-017	FiveGLean.TS24301.Auth.mmeAfterReject	5db64a2754816d5a	028ec8d60f410240	b0f2427a811cbc5b	a tuple of booleans, deactivation by the MME is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-018	FiveGLean.TS24301.Auth.mmeAfterReject	3e297f1e9d3852f1	028ec8d60f410240	b0f2427a811cbc5b	a constant in a tuple
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-003	FiveGLean.TS24301.Auth.failureForMacOrSeparation	e6d889d200396f6a	e0ae43f9e58ca731	a3f39e3df0c36007	.macInvalid => some (20, 'c')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-004	FiveGLean.TS24301.Auth.failureForMacOrSeparation	98318125946bcb4e	e0ae43f9e58ca731	a3f39e3df0c36007	.macInvalid => some (20, 'c')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-005	FiveGLean.TS24301.Auth.failureForMacOrSeparation	fd1bae2c7da9a0a8	e0ae43f9e58ca731	a3f39e3df0c36007	.separationBitZero => some (26, 'd')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-006	FiveGLean.TS24301.Auth.failureForMacOrSeparation	3492cfd753c2e301	e0ae43f9e58ca731	a3f39e3df0c36007	.separationBitZero => some (26, 'd')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-007	FiveGLean.TS24301.Auth.failureForSqn	665ceb8fb8ce5d66	af80a13975579c17	080f3d5800f936af	.sqnOutOfRange => some (21, 'e', true)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-008	FiveGLean.TS24301.Auth.failureForSqn	793caf623f9ea243	af80a13975579c17	080f3d5800f936af	.sqnOutOfRange => some (21, 'e', true)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-009	FiveGLean.TS24301.Auth.afterAuthenticationFailure	0415cb02d18bd1ff	a99ea02f2f6a2566	4ca57a82a792306f	def afterAuthenticationFailure (_st : RandStore) : RandStore := {}
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-002	FiveGLean.TS24301.Auth.onT3460Expiry	a900ad8aed3d59cd	1193a60910668aef	1287f8d8d31a8483	resetting and starting T3460 is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-003	FiveGLean.TS24301.Auth.onT3460Expiry	07ae229dca364135	1193a60910668aef	1287f8d8d31a8483	if expiryCount ≥ 5 then .abortAndRelease else .retransmit
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-004	FiveGLean.TS24301.Auth.macFailureResponse	4cb6f992dd87483e	4d49e05b462eef43	79953fabc6669b07	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-005	FiveGLean.TS24301.Auth.macFailureResponse	24063199aa794a18	4d49e05b462eef43	79953fabc6669b07	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-009	FiveGLean.TS24301.Auth.mappingOutcome	be885df5622bedac	009237caa69c2721	b3b47da6def50e6b	else (.restartAuthentication, true)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-010	FiveGLean.TS24301.Auth.mappingOutcome	f39f302a227b4aae	009237caa69c2721	b3b47da6def50e6b	an unnamed boolean stands for the stop of T3418 and the processing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-011	FiveGLean.TS24301.Auth.mappingOutcome	769892b8380420b1	009237caa69c2721	b3b47da6def50e6b	if mappingCorrect then (.authenticationReject, false)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-012	FiveGLean.TS24301.Auth.successRestartsTimers	01771f49e8d48160	116425fbce8f6c10	51ced59dddce81c7	sending the AUTHENTICATION RESPONSE is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-013	FiveGLean.TS24301.Auth.secondRequestDuringT3418	1e5ce413ff6cb2f0	2eea9823ed6663e0	16f773635ba8978f	if macUnresolved then some (if umts then 'd' else 'c')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-014	FiveGLean.TS24301.Auth.secondRequestDuringT3418	eec4347157aa05b7	2eea9823ed6663e0	16f773635ba8978f	else if sqnInvalid then some 'e'
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-015	FiveGLean.TS24301.Auth.nonEpsFailureResponse	e73e8e5ffc3df1b2	603ba7f281b39190	9a6f9b057b345c23	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-016	FiveGLean.TS24301.Auth.nonEpsFailureResponse	24063199aa794a18	603ba7f281b39190	9a6f9b057b345c23	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-020	FiveGLean.TS24301.Auth.mappingOutcomeNonEps	be885df5622bedac	da11f96131c293c6	0ff6021e5a22b9b7	def mappingOutcomeNonEps (mappingCorrect : Bool) : NetworkReaction × Bool := mappingOutcome mappingCorrect
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-021	FiveGLean.TS24301.Auth.mappingOutcomeNonEps	f39f302a227b4aae	da11f96131c293c6	0ff6021e5a22b9b7	an unnamed boolean stands for the stop of T3418 and the processing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-022	FiveGLean.TS24301.Auth.mappingOutcomeNonEps	769892b8380420b1	da11f96131c293c6	0ff6021e5a22b9b7	def mappingOutcomeNonEps (mappingCorrect : Bool) : NetworkReaction × Bool := mappingOutcome mappingCorrect
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-023	FiveGLean.TS24301.Auth.synchFailureResponse	17b895e306c615af	3248b9699933c44f	fe22b7b9d1b69283	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-024	FiveGLean.TS24301.Auth.synchFailureResponse	24063199aa794a18	3248b9699933c44f	fe22b7b9d1b69283	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-025	FiveGLean.TS24301.Auth.resynchronisation	7de94eae2d71829b	b1d9dec54658b832	5846798925b38fd3	a conjunction of two booleans, AUTS and the resynchronisation are not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-026	FiveGLean.TS24301.Auth.resynchronisation	22bd81fe52006cb5	b1d9dec54658b832	5846798925b38fd3	a constant true
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.4.2.7-027	FiveGLean.TS24301.Auth.resynchronisation	680ede177e7eecdc	b1d9dec54658b832	5846798925b38fd3	the stop of T3420 by the UE is nowhere in the declaration
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.4.2.7-028	FiveGLean.TS24301.Auth.requestDuringT3420	e77399b241fdc859	89794bdf70c53527	539b78bfff07a1c7	the validated case returns nothing, neither the response nor the timers
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-029	FiveGLean.TS24301.Auth.requestDuringT3420	67b24ead8dfaf26e	89794bdf70c53527	539b78bfff07a1c7	else secondRequestDuringT3418 macUnresolved umts sqnInvalid
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-033	FiveGLean.TS24301.Auth.reinitiate	fcd9aed7a3dcb8ca	e6de2d093e608a34	63d54823aa0bc9cb	the stop of T3418 and T3420 is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-034	FiveGLean.TS24301.Auth.reinitiate	cfa305526daa3817	e6de2d093e608a34	63d54823aa0bc9cb	the stop of T3418 and T3420 is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-035	FiveGLean.TS24301.Auth.reinitiate	638fe37446655d47	e6de2d093e608a34	63d54823aa0bc9cb	the stop of T3418 and T3420 is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-036	FiveGLean.TS24301.Auth.taiNotInList	c299abd4f82f8a69	62290225641da4da	4ee1c5bf0b885e1b	a pair of booleans without the abort and the updating procedure by name
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.4.2.7-037	FiveGLean.TS24301.Auth.taiNotInList	638fe37446655d47	62290225641da4da	4ee1c5bf0b885e1b	nothing about T3418 or T3420
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-040	FiveGLean.TS24301.Auth.taiNotInList	30cbf8d1f172a32b	62290225641da4da	4ee1c5bf0b885e1b	the discard is a boolean of an unnamed pair
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-038	FiveGLean.TS24301.Auth.mmeRetransmitsAfterHandover	c5521537cd33aa16	4d3e95c67c9943e8	c978ce76994fa6ab	(intraMmeHandoverCompleted && taiInList)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-039	FiveGLean.TS24301.Auth.mmeRetransmitsAfterHandover	f556852e58cfbd12	4d3e95c67c9943e8	c978ce76994fa6ab	(handoverFailed && s1Exists)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-041	FiveGLean.TS24301.Auth.discardsRejectWithoutTimers	1889bbaeb6ebb0d0	fabd1cc52653b11e	941c1e39e1f029a3	the discard is a boolean of an unnamed pair
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-042	FiveGLean.TS24301.Auth.discardsRejectWithoutTimers	cb0ccabb5e2edd1a	fabd1cc52653b11e	941c1e39e1f029a3	the local release and barring are not expressed
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.4.2.7-044	FiveGLean.TS24301.Auth.networkFailsCheck	fe991f9d9796a338	f2d08d2cadf0ba75	6403143cf033aa5b	only introduces the two conditions that follow
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-045	FiveGLean.TS24301.Auth.networkFailsCheck	983c88e643131633	f2d08d2cadf0ba75	6403143cf033aa5b	t3418Expired || t3420Expired || consecutiveFailures ≥ 3
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-046	FiveGLean.TS24301.Auth.networkFailsCheck	07769d942fc90669	f2d08d2cadf0ba75	6403143cf033aa5b	the consecutiveness under the running timer is left to the caller
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-049	FiveGLean.TS24301.Auth.mmeMayRespond	e41010d5ca9588c7	11fcd02ca4ef8166	987ae2c068fd49c7	if nullAlgorithms then .nullAlgorithms else .abortKeepContext
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-061	FiveGLean.TS24301.Auth.mmeMayRespond	e41010d5ca9588c7	11fcd02ca4ef8166	987ae2c068fd49c7	if nullAlgorithms then .nullAlgorithms else .abortKeepContext
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-050	FiveGLean.TS24301.Auth.mmeDeactivatesNonEmergency	c392402d87c95ed0	866a7991f36f7647	dcb5a9752f0e5fa3	a tuple of booleans without the emergency condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-051	FiveGLean.TS24301.Auth.mmeDeactivatesNonEmergency	9701f3c1350442d1	866a7991f36f7647	dcb5a9752f0e5fa3	a tuple of booleans without the emergency condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-052	FiveGLean.TS24301.Auth.mmeDeactivatesNonEmergency	3e297f1e9d3852f1	866a7991f36f7647	dcb5a9752f0e5fa3	a constant true in a tuple
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-053	FiveGLean.TS24301.Auth.emergencyPassedCheck	ed54b5a340a52615	f162a5346d26e959	9d0deb0c9477e7ab	a conjunction of two booleans, neither the stop of the timer nor the security mode control
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-054	FiveGLean.TS24301.Auth.emergencyOnExpiry	b7bfade8949927a4	98a9fdf32b079574	c20fdf75bbe93faf	a tuple of booleans, the two consequences are not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-055	FiveGLean.TS24301.Auth.emergencyOnExpiry	e980a65fbe2cbc8e	98a9fdf32b079574	c20fdf75bbe93faf	a tuple of booleans, neither the context nor the disconnect procedure
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-056	FiveGLean.TS24301.Auth.emergencyOnExpiry	3391d68ab9d311f3	98a9fdf32b079574	c20fdf75bbe93faf	a tuple of booleans
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-057	FiveGLean.TS24301.Auth.restartsRetransmissionTimers	490b136b0b75bf0f	c2a8d9e2e5b18d48	19fd58963a63d937	wasRunningAndStopped && !procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-058	FiveGLean.TS24301.Auth.restartsRetransmissionTimers	373cdb824a5344fd	c2a8d9e2e5b18d48	19fd58963a63d937	wasRunningAndStopped && !procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-059	FiveGLean.TS24301.Auth.restartsRetransmissionTimers	5b72297af3c1aecd	c2a8d9e2e5b18d48	19fd58963a63d937	wasRunningAndStopped && !procedureCompleted
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-063	FiveGLean.TS24301.Auth.rlosPassedCheck	89c3eaebcdd91d6c	c1a280ff204d8729	6cfec5e82bffe423	a conjunction of two booleans, neither the stop of the timer nor the security mode control
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-064	FiveGLean.TS24301.Auth.rlosOnExpiry	bc0efc802cc9e020	b1b18895cf7cdd59	29643d2142755f1b	a pair of booleans, neither the RLOS expiry nor item f is expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-065	FiveGLean.TS24301.Auth.rlosOnExpiry	d121a0454e6fbd28	b1b18895cf7cdd59	29643d2142755f1b	a pair of booleans, the security context is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-066	FiveGLean.TS24301.Auth.rlosRestartsTimers	490b136b0b75bf0f	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-067	FiveGLean.TS24301.Auth.rlosRestartsTimers	373cdb824a5344fd	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-068	FiveGLean.TS24301.Auth.rlosRestartsTimers	5b72297af3c1aecd	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
