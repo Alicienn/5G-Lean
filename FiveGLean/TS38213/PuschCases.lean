@@ -51,9 +51,6 @@ the SDT, `rrc-`, LTM candidate variants). -/
 @[req "REQ-38213-7.1.1-032" "REQ-38213-7.1.1-087"]
 def cgDefaultSource {α : Type} (special cg : Option α) : Option α := special.or cg
 
-@[req "REQ-38213-7.1.1-169"]
-def cgLoopDefault (powerControlLoopToUse : Nat) : Nat := powerControlLoopToUse
-
 /-! ### `j ≥ 2`: several `p0-PUSCH-AlphaSetId` values -/
 
 /-- A mapping from the SRI field applies when `SRI-PUSCH-PowerControl` has more than one set
@@ -115,10 +112,6 @@ def tpcRow (absolute : Bool) (accumulated abs : Int) : Int := if absolute then a
 @[req "REQ-38213-7.1.1-100"]
 def mRb (sbfd : Bool) (scheduled bwpSubband : Nat) : Nat := if sbfd then bwpSubband else scheduled
 
-/-- The path loss is estimated with the RS `q_d` of the active DL BWP. -/
-@[req "REQ-38213-7.1.1-101"]
-def pathlossRs {α : Type} (activeBwpRs : α) : α := activeBwpRs
-
 inductive Dci00Rs | pucchSpatial | primaryCellDefault | other
   deriving Repr, DecidableEq
 
@@ -129,13 +122,5 @@ def dci00NoPucch (byDci00 hasPucch : Bool) : Bool := byDci00 && !hasPucch
 
 @[req "REQ-38213-7.1.1-126" "REQ-38213-7.1.1-127" "REQ-38213-7.1.1-128"]
 def dci00NoSpatial (byDci00 hasSpatial : Bool) : Bool := byDci00 && !hasSpatial
-
-/-- A configured grant with `rrc-ConfiguredUplinkGrant`. -/
-@[req "REQ-38213-7.1.1-132"]
-def isType1 (rrcGrant : Bool) : Bool := rrcGrant
-
-/-- Without `enablePL-RS-UpdateForPUSCH-SRS` the path loss RS is not updated by MAC CE. -/
-@[req "REQ-38213-7.1.1-145"]
-def plRsUpdatable (enabled : Bool) : Bool := enabled
 
 end FiveGLean.TS38213.PuschCase

@@ -75,8 +75,4 @@ def groupCap (mcg scg : Nat) (g : CellGroup) : Nat := capR16Dc mcg scg (g == .sc
 def groupCapMixed (values : List (Nat × Nat)) (g : CellGroup) : List Nat :=
   values.map fun v => if g = .scg then v.2 else v.1
 
-@[req "REQ-38213-10-248"]
-theorem groupCapMixed_length (v : List (Nat × Nat)) (g : CellGroup) :
-    (groupCapMixed v g).length = v.length := by simp [groupCapMixed]
-
 end FiveGLean.TS38213.MonitoringSplit
