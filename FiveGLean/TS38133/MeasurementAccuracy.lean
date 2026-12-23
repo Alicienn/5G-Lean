@@ -39,12 +39,8 @@ def signalledRangeOk4 (signalLo signalHi accLo accHi : Int) : Bool :=
   decide (signalLo ≤ accLo ∧ accHi ≤ signalHi)
 
 @[req "REQ-38133-10.1.47.1.2-002" "REQ-38133-10.1.47.2.2-001"
-  "REQ-38133-10.1.47.2.2-003" "REQ-38133-10.4A.3.1.1-001"]
+  "REQ-38133-10.1.47.2.2-003"]
 def signalledRangeOk5 (signalLo signalHi accLo accHi : Int) : Bool :=
-  decide (signalLo ≤ accLo ∧ accHi ≤ signalHi)
-
-@[req "REQ-38133-10.4A.5.1.1-001"]
-def signalledRangeOk6 (signalLo signalHi accLo accHi : Int) : Bool :=
   decide (signalLo ≤ accLo ∧ accHi ≤ signalHi)
 
 @[req "REQ-38133-10.1.24.3.2-002"]
