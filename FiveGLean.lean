@@ -1764,6 +1764,7 @@ import FiveGLean.E2E.HandoverLoss
 import FiveGLean.E2E.PfcpLoss
 import FiveGLean.E2E.Release
 import FiveGLean.E2E.Dereg
+import FiveGLean.E2E.DeregNetwork
 import FiveGLean.E2E.Loss
 import FiveGLean.TS23122.Basic
 import FiveGLean.TS23122.Lists

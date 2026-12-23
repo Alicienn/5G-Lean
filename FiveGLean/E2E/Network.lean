@@ -50,6 +50,9 @@ inductive Nas where
   | releaseRequest (pti : Nat)
   | deregistrationRequest (switchOff : Bool)
   | deregistrationAccept
+  /-- The network-initiated deregistration request and the answer of the UE. -/
+  | netDeregistrationRequest
+  | netDeregistrationAccept
   | releaseCommand (psi pti cause : Nat)
   | releaseComplete (pti : Nat)
   /-- 5GSM STATUS. -/
