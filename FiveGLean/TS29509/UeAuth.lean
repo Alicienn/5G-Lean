@@ -293,7 +293,7 @@ def authenticate (env : Env) (i : AuthenticationInfo) (fromSuci : Bool)
         mskInd := d.mskInd, onboarding := i.onboardingInd, n5gc := i.n5gcInd, pending := p }
     match d.vector with
     | .aka he =>
-      let (se, p) := ausfChallenge he (utf8 snn) d.supi fromSuci
+      let (se, p) := ausfChallenge he (utf8 snn) d.supi fromSuci (utf8 i.supiOrSuci)
       let (s', c) := s.add (base .fiveGAka (.aka p))
       (s', .ok 201 (some (env.ctxUri c.id))
         { authType := .fiveGAka, fiveGAuthData := .aka se, link := env.link c.id .akaConfirmation,

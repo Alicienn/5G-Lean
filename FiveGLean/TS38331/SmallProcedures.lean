@@ -211,15 +211,6 @@ theorem process_in_order {σ μ : Type} (h : σ → μ → σ) (s : σ) (a b : L
     process h s (a ++ b) = process h (process h s a) b :=
   List.foldl_append ..
 
-/-- An SI message may be repeated in its window. -/
-@[req "REQ-38331-5.2.1-001"]
-def siRepetitions (times : Nat) (content : Nat) : List Nat := List.replicate times content
-
-/-- While ETWS or CMAS starts or stops, the positioning SI may change, and the
-UE cannot count on combining across the change. -/
-@[req "REQ-38331-5.2.2.2.2-006"]
-def positioningSiStable (warningChanging : Bool) : Bool := !warningChanging
-
 /-- The reference SS-RSRP is the current one of the SpCell. -/
 @[req "REQ-38331-5.7.13.1-001"]
 def rsrpReference (current : Int) : Int := current

@@ -13,261 +13,314 @@ open FiveGLean.TS38214.Csi FiveGLean.TS38212.Csi
 /-- Table 6.3.2.1.2-3G, row delayRefSet. -/
 @[req "REQ-38212-6.3.2.1.2-1634"]
 theorem t3g_0 :
-    (cjtcDdF [0, 1, 2] 0 0)[0]? = some ⟨.delayRefSet, 0, 0⟩ :=
-  rfl
+    ∀ (sets : List Nat) (refD refF : Nat),
+      (cjtcDdF sets refD refF)[0]? = some ⟨.delayRefSet, 0, 0⟩ :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-3G, row freqRefSet. -/
 @[req "REQ-38212-6.3.2.1.2-1635"]
 theorem t3g_1 :
-    (cjtcDdF [0, 1, 2] 0 0)[1]? = some ⟨.freqRefSet, 0, 0⟩ :=
-  rfl
+    ∀ (sets : List Nat) (refD refF : Nat),
+      (cjtcDdF sets refD refF)[1]? = some ⟨.freqRefSet, 0, 0⟩ :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-3G, row delayOffset. -/
 @[req "REQ-38212-6.3.2.1.2-1636"]
 theorem t3g_2 :
-    (cjtcDdF [0, 1, 2] 0 0)[2]? = some ⟨.delayOffset, 1, 0⟩ :=
-  rfl
+    ∀ (sets : List Nat) (refD refF : Nat),
+      ((cjtcDdF sets refD refF).drop 2).take (others sets refD).length =
+        (others sets refD).map fun s => ⟨.delayOffset, s, 0⟩ :=
+  cjtcDdF_delay
 
 /-- Table 6.3.2.1.2-3G, row cpIndicator. -/
 @[req "REQ-38212-6.3.2.1.2-1637"]
 theorem t3g_3 :
-    (cjtcDdF [0, 1, 2] 0 0)[4]? = some ⟨.cpIndicator, 1, 0⟩ :=
-  rfl
+    ∀ (sets : List Nat) (refD refF : Nat),
+      ((cjtcDdF sets refD refF).drop (2 + (others sets refD).length)).take
+        (others sets refD).length = (others sets refD).map fun s => ⟨.cpIndicator, s, 0⟩ :=
+  cjtcDdF_cp
 
 /-- Table 6.3.2.1.2-3G, row freqOffset. -/
 @[req "REQ-38212-6.3.2.1.2-1638"]
 theorem t3g_4 :
-    (cjtcDdF [0, 1, 2] 0 0)[6]? = some ⟨.freqOffset, 1, 0⟩ :=
-  rfl
+    ∀ (sets : List Nat) (refD refF : Nat),
+      (cjtcDdF sets refD refF).drop (2 + 2 * (others sets refD).length) =
+        (others sets refF).map fun s => ⟨.freqOffset, s, 0⟩ :=
+  cjtcDdF_freq
 
 /-- Table 6.3.2.1.2-3H, row ThereferenceCSI-RSresourceindex. -/
 @[req "REQ-38212-6.3.2.1.2-1643"]
 theorem t3h_0 :
-    (cjtcP [0, 1, 2] 2 none)[0]? = some ⟨.refResource, 0, 0⟩ :=
-  rfl
+    ∀ (resources : List Nat) (ref : Nat) (subbands : Option Nat),
+      (cjtcP resources ref subbands)[0]? = some ⟨.refResource, 0, 0⟩ :=
+  fun _ _ _ => rfl
 
 /-- Table 6.3.2.1.2-3H, row SubbandphaseoffsetsforCSI-RSresource#0. -/
 @[req "REQ-38212-6.3.2.1.2-1644"]
 theorem t3h_1 :
-    (cjtcP [0, 1, 2] 2 none)[1]? = some ⟨.phaseOffset, 0, 0⟩ ∧
-      (cjtcP [0, 1, 2] 2 (some 2))[1]? = some ⟨.phaseOffset, 0, 0⟩ ∧
-      (cjtcP [0, 1, 2] 2 (some 2))[2]? = some ⟨.phaseOffset, 0, 1⟩ :=
-  ⟨rfl, rfl, rfl⟩
+    ∀ (resources : List Nat) (ref : Nat) (subbands : Option Nat)
+      (r : Nat), (others resources ref)[0]? = some r →
+      ((cjtcP resources ref subbands).drop
+        (1 + 0 * subbands.getD 1)).take (subbands.getD 1) = phaseBlock subbands r :=
+  fun a b c r h => cjtcP_block a b c 0 r h
 
 /-- Table 6.3.2.1.2-3H, row SubbandphaseoffsetsforCSI-RSresource#1. -/
 @[req "REQ-38212-6.3.2.1.2-1645"]
 theorem t3h_2 :
-    (cjtcP [0, 1, 2] 2 none)[2]? = some ⟨.phaseOffset, 1, 0⟩ ∧
-      (cjtcP [0, 1, 2] 2 (some 2))[3]? = some ⟨.phaseOffset, 1, 0⟩ ∧
-      (cjtcP [0, 1, 2] 2 (some 2))[4]? = some ⟨.phaseOffset, 1, 1⟩ :=
-  ⟨rfl, rfl, rfl⟩
+    ∀ (resources : List Nat) (ref : Nat) (subbands : Option Nat)
+      (r : Nat), (others resources ref)[1]? = some r →
+      ((cjtcP resources ref subbands).drop
+        (1 + 1 * subbands.getD 1)).take (subbands.getD 1) = phaseBlock subbands r :=
+  fun a b c r h => cjtcP_block a b c 1 r h
 
 /-- Table 6.3.2.1.2-3H, row SubbandphaseoffsetsforCSI-RSresource#(NTRP-1). -/
 @[req "REQ-38212-6.3.2.1.2-1646"]
 theorem t3h_3 :
-    (cjtcP [0, 1, 2] 0 none)[2]? = some ⟨.phaseOffset, 2, 0⟩ :=
-  rfl
+    ∀ (resources : List Nat) (ref : Nat) (subbands : Option Nat)
+      (r : Nat), (others resources ref)[(others resources ref).length - 1]? = some r →
+      ((cjtcP resources ref subbands).drop
+        (1 + ((others resources ref).length - 1) * subbands.getD 1)).take (subbands.getD 1) = phaseBlock subbands r :=
+  fun a b c r h => cjtcP_block a b c _ r h
 
 /-- Table 6.3.2.1.2-3I, CSIreportconfigurationindicator. -/
 @[req "REQ-38212-6.3.2.1.2-1651"]
 theorem t3i_0 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[0]? = some ⟨.configIndicator, 0, 0⟩ ∧
-      ⟨.configIndicator, 0, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (c.withConfig = true → (ueiReport c)[0]? = some ⟨.configIndicator, 0, 0⟩) ∧
+      (c.withConfig = false → ⟨.configIndicator, 0, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨uei_config c, uei_no_config c⟩
 
 /-- Table 6.3.2.1.2-3I, CRIorSSBRI#1. -/
 @[req "REQ-38212-6.3.2.1.2-1652"]
 theorem t3i_1 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[1]? = some ⟨.indicator, 1, 0⟩ :=
-  rfl
+    ∀ c : UeiCfg,
+      (1 ≤ c.count → (ueiReport c)[(if c.withConfig then 1 else 0)]? = some ⟨.indicator, 1, 0⟩) :=
+  fun c => uei_indicator c 1 (by omega)
 
 /-- Table 6.3.2.1.2-3I, CRIorSSBRI#2. -/
 @[req "REQ-38212-6.3.2.1.2-1653"]
 theorem t3i_2 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[2]? = some ⟨.indicator, 2, 0⟩ ∧
-      ⟨.indicator, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (2 ≤ c.count → (ueiReport c)[(if c.withConfig then 1 else 0) + 1]? = some ⟨.indicator, 2, 0⟩) ∧
+      (c.count < 2 → ⟨.indicator, 2, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨uei_indicator c 2 (by omega), uei_no_indicator c 2⟩
 
 /-- Table 6.3.2.1.2-3I, CRIorSSBRI#3. -/
 @[req "REQ-38212-6.3.2.1.2-1654"]
 theorem t3i_3 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[3]? = some ⟨.indicator, 3, 0⟩ ∧
-      ⟨.indicator, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (3 ≤ c.count → (ueiReport c)[(if c.withConfig then 1 else 0) + 2]? = some ⟨.indicator, 3, 0⟩) ∧
+      (c.count < 3 → ⟨.indicator, 3, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨uei_indicator c 3 (by omega), uei_no_indicator c 3⟩
 
 /-- Table 6.3.2.1.2-3I, CRIorSSBRI#4. -/
 @[req "REQ-38212-6.3.2.1.2-1655"]
 theorem t3i_4 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[4]? = some ⟨.indicator, 4, 0⟩ ∧
-      ⟨.indicator, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (4 ≤ c.count → (ueiReport c)[(if c.withConfig then 1 else 0) + 3]? = some ⟨.indicator, 4, 0⟩) ∧
+      (c.count < 4 → ⟨.indicator, 4, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨uei_indicator c 4 (by omega), uei_no_indicator c 4⟩
 
 /-- Table 6.3.2.1.2-3I, RSRP#1. -/
 @[req "REQ-38212-6.3.2.1.2-1656"]
 theorem t3i_5 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[5]? = some ⟨.rsrp, 1, 0⟩ :=
-  rfl
+    ∀ c : UeiCfg,
+      (ueiReport c)[(if c.withConfig then 1 else 0) + c.count]? = some ⟨.rsrp, 1, 0⟩ :=
+  uei_rsrp
 
 /-- Table 6.3.2.1.2-3I, DifferentialRSRP#2. -/
 @[req "REQ-38212-6.3.2.1.2-1657"]
 theorem t3i_6 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[6]? = some ⟨.diffRsrp, 2, 0⟩ ∧
-      ⟨.diffRsrp, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (2 ≤ c.count → (ueiReport c)[(if c.withConfig then 1 else 0) + c.count + 1]? = some ⟨.diffRsrp, 2, 0⟩) ∧
+      (c.count < 2 → ⟨.diffRsrp, 2, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨uei_diffRsrp c 2 (by omega), uei_no_diffRsrp c 2⟩
 
 /-- Table 6.3.2.1.2-3I, DifferentialRSRP#3. -/
 @[req "REQ-38212-6.3.2.1.2-1658"]
 theorem t3i_7 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[7]? = some ⟨.diffRsrp, 3, 0⟩ ∧
-      ⟨.diffRsrp, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (3 ≤ c.count → (ueiReport c)[(if c.withConfig then 1 else 0) + c.count + 2]? = some ⟨.diffRsrp, 3, 0⟩) ∧
+      (c.count < 3 → ⟨.diffRsrp, 3, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨uei_diffRsrp c 3 (by omega), uei_no_diffRsrp c 3⟩
 
 /-- Table 6.3.2.1.2-3I, DifferentialRSRP#4. -/
 @[req "REQ-38212-6.3.2.1.2-1659"]
 theorem t3i_8 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[8]? = some ⟨.diffRsrp, 4, 0⟩ ∧
-      ⟨.diffRsrp, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (4 ≤ c.count → (ueiReport c)[(if c.withConfig then 1 else 0) + c.count + 3]? = some ⟨.diffRsrp, 4, 0⟩) ∧
+      (c.count < 4 → ⟨.diffRsrp, 4, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨uei_diffRsrp c 4 (by omega), uei_no_diffRsrp c 4⟩
 
 /-- Table 6.3.2.1.2-3I, Conditionmetindicator#1. -/
 @[req "REQ-38212-6.3.2.1.2-1660"]
 theorem t3i_9 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[9]? = some ⟨.conditionMet, 1, 0⟩ ∧
-      ⟨.conditionMet, 1, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (c.conditionIndicator = true → 1 ≤ c.count →
+        (ueiReport c)[(if c.withConfig then 1 else 0) + 2 * c.count]? = some ⟨.conditionMet, 1, 0⟩) ∧
+      (c.conditionIndicator = false ∨ c.count < 1 → ⟨.conditionMet, 1, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨fun h => uei_conditionMet c 1 h (by omega), uei_no_conditionMet c 1⟩
 
 /-- Table 6.3.2.1.2-3I, Conditionmetindicator#2. -/
 @[req "REQ-38212-6.3.2.1.2-1661"]
 theorem t3i_10 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[10]? = some ⟨.conditionMet, 2, 0⟩ ∧
-      ⟨.conditionMet, 2, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (c.conditionIndicator = true → 2 ≤ c.count →
+        (ueiReport c)[(if c.withConfig then 1 else 0) + 2 * c.count + 1]? = some ⟨.conditionMet, 2, 0⟩) ∧
+      (c.conditionIndicator = false ∨ c.count < 2 → ⟨.conditionMet, 2, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨fun h => uei_conditionMet c 2 h (by omega), uei_no_conditionMet c 2⟩
 
 /-- Table 6.3.2.1.2-3I, Conditionmetindicator#3. -/
 @[req "REQ-38212-6.3.2.1.2-1662"]
 theorem t3i_11 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[11]? = some ⟨.conditionMet, 3, 0⟩ ∧
-      ⟨.conditionMet, 3, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (c.conditionIndicator = true → 3 ≤ c.count →
+        (ueiReport c)[(if c.withConfig then 1 else 0) + 2 * c.count + 2]? = some ⟨.conditionMet, 3, 0⟩) ∧
+      (c.conditionIndicator = false ∨ c.count < 3 → ⟨.conditionMet, 3, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨fun h => uei_conditionMet c 3 h (by omega), uei_no_conditionMet c 3⟩
 
 /-- Table 6.3.2.1.2-3I, Conditionmetindicator#4. -/
 @[req "REQ-38212-6.3.2.1.2-1663"]
 theorem t3i_12 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[12]? = some ⟨.conditionMet, 4, 0⟩ ∧
-      ⟨.conditionMet, 4, 0⟩ ∉ ueiReport ⟨false, 1, false, false, .event1⟩ :=
-  ⟨rfl, by decide⟩
+    ∀ c : UeiCfg,
+      (c.conditionIndicator = true → 4 ≤ c.count →
+        (ueiReport c)[(if c.withConfig then 1 else 0) + 2 * c.count + 3]? = some ⟨.conditionMet, 4, 0⟩) ∧
+      (c.conditionIndicator = false ∨ c.count < 4 → ⟨.conditionMet, 4, 0⟩ ∉ ueiReport c) :=
+  fun c => ⟨fun h => uei_conditionMet c 4 h (by omega), uei_no_conditionMet c 4⟩
 
 /-- Table 6.3.2.1.2-3I, the value for the indicated TCI state, event 1. -/
 @[req "REQ-38212-6.3.2.1.2-1664"]
 theorem t3i_13 :
-    (ueiReport ⟨true, 4, true, true, .event1⟩)[13]? = some ⟨.rsrp, 0, 1⟩ :=
-  rfl
+    ∀ c : UeiCfg, c.event = .event1 →
+      (c.currentBeamReport = true → (ueiReport c).getLast? = some ⟨.rsrp, 0, 1⟩) ∧
+      (c.currentBeamReport = false → ⟨.rsrp, 0, 1⟩ ∉ ueiReport c) :=
+  fun c he => ⟨fun h => by rw [uei_current c h, he]; rfl,
+    uei_no_current c .event1⟩
 
 /-- Table 6.3.2.1.2-3I, the value for the indicated TCI state, event 2. -/
 @[req "REQ-38212-6.3.2.1.2-1665"]
 theorem t3i_14 :
-    (ueiReport ⟨true, 4, true, true, .event2⟩)[13]? = some ⟨.diffRsrp, 0, 1⟩ :=
-  rfl
+    ∀ c : UeiCfg, c.event = .event2 →
+      (c.currentBeamReport = true → (ueiReport c).getLast? = some ⟨.diffRsrp, 0, 1⟩) ∧
+      (c.currentBeamReport = false → ⟨.diffRsrp, 0, 1⟩ ∉ ueiReport c) :=
+  fun c he => ⟨fun h => by rw [uei_current c h, he]; rfl,
+    uei_no_current c .event2⟩
 
 /-- Table 6.3.2.1.2-3I, the value for the indicated TCI state, event 7. -/
 @[req "REQ-38212-6.3.2.1.2-1666"]
 theorem t3i_15 :
-    (ueiReport ⟨true, 4, true, true, .event7⟩)[13]? = some ⟨.diffRsrp, 0, 2⟩ :=
-  rfl
+    ∀ c : UeiCfg, c.event = .event7 →
+      (c.currentBeamReport = true → (ueiReport c).getLast? = some ⟨.diffRsrp, 0, 2⟩) ∧
+      (c.currentBeamReport = false → ⟨.diffRsrp, 0, 2⟩ ∉ ueiReport c) :=
+  fun c he => ⟨fun h => by rw [uei_current c h, he]; rfl,
+    uei_no_current c .event7⟩
 
 /-- Table 6.3.2.1.2-3J, MRI #1. -/
 @[req "REQ-38212-6.3.2.1.2-1678"]
 theorem t3j_0 :
-    (cliReport 4)[0]? = some ⟨.mri, 1, 0⟩ :=
-  rfl
+    ∀ n : Nat,
+      (1 ≤ n → (cliReport n)[0]? = some ⟨.mri, 1, 0⟩) :=
+  fun n => cli_mri n 1 (by omega)
 
 /-- Table 6.3.2.1.2-3J, MRI #2. -/
 @[req "REQ-38212-6.3.2.1.2-1679"]
 theorem t3j_1 :
-    (cliReport 4)[1]? = some ⟨.mri, 2, 0⟩ ∧
-      ⟨.mri, 2, 0⟩ ∉ cliReport 1 :=
-  ⟨rfl, by decide⟩
+    ∀ n : Nat,
+      (2 ≤ n → (cliReport n)[1]? = some ⟨.mri, 2, 0⟩) ∧
+      (n < 2 → ⟨.mri, 2, 0⟩ ∉ cliReport n) :=
+  fun n => ⟨cli_mri n 2 (by omega), cli_no_mri n 2⟩
 
 /-- Table 6.3.2.1.2-3J, MRI #3. -/
 @[req "REQ-38212-6.3.2.1.2-1680"]
 theorem t3j_2 :
-    (cliReport 4)[2]? = some ⟨.mri, 3, 0⟩ ∧
-      ⟨.mri, 3, 0⟩ ∉ cliReport 1 :=
-  ⟨rfl, by decide⟩
+    ∀ n : Nat,
+      (3 ≤ n → (cliReport n)[2]? = some ⟨.mri, 3, 0⟩) ∧
+      (n < 3 → ⟨.mri, 3, 0⟩ ∉ cliReport n) :=
+  fun n => ⟨cli_mri n 3 (by omega), cli_no_mri n 3⟩
 
 /-- Table 6.3.2.1.2-3J, MRI #4. -/
 @[req "REQ-38212-6.3.2.1.2-1681"]
 theorem t3j_3 :
-    (cliReport 4)[3]? = some ⟨.mri, 4, 0⟩ ∧
-      ⟨.mri, 4, 0⟩ ∉ cliReport 1 :=
-  ⟨rfl, by decide⟩
+    ∀ n : Nat,
+      (4 ≤ n → (cliReport n)[3]? = some ⟨.mri, 4, 0⟩) ∧
+      (n < 4 → ⟨.mri, 4, 0⟩ ∉ cliReport n) :=
+  fun n => ⟨cli_mri n 4 (by omega), cli_no_mri n 4⟩
 
 /-- Table 6.3.2.1.2-3J, SRS-RSRP #1. -/
 @[req "REQ-38212-6.3.2.1.2-1682"]
 theorem t3j_4 :
-    (cliReport 4)[4]? = some ⟨.srsRsrp, 1, 0⟩ :=
-  rfl
+    ∀ n : Nat, (cliReport n)[n]? = some ⟨.srsRsrp, 1, 0⟩ :=
+  cli_srsRsrp
 
 /-- Table 6.3.2.1.2-3J, DifferentialSRS-RSRP #2. -/
 @[req "REQ-38212-6.3.2.1.2-1683"]
 theorem t3j_5 :
-    (cliReport 4)[5]? = some ⟨.diffSrsRsrp, 2, 0⟩ ∧
-      ⟨.diffSrsRsrp, 2, 0⟩ ∉ cliReport 1 :=
-  ⟨rfl, by decide⟩
+    ∀ n : Nat,
+      (2 ≤ n → (cliReport n)[n + 1]? = some ⟨.diffSrsRsrp, 2, 0⟩) ∧
+      (n < 2 → ⟨.diffSrsRsrp, 2, 0⟩ ∉ cliReport n) :=
+  fun n => ⟨cli_diffSrsRsrp n 2 (by omega), cli_no_diffSrsRsrp n 2⟩
 
 /-- Table 6.3.2.1.2-3J, DifferentialSRS-RSRP #3. -/
 @[req "REQ-38212-6.3.2.1.2-1684"]
 theorem t3j_6 :
-    (cliReport 4)[6]? = some ⟨.diffSrsRsrp, 3, 0⟩ ∧
-      ⟨.diffSrsRsrp, 3, 0⟩ ∉ cliReport 1 :=
-  ⟨rfl, by decide⟩
+    ∀ n : Nat,
+      (3 ≤ n → (cliReport n)[n + 2]? = some ⟨.diffSrsRsrp, 3, 0⟩) ∧
+      (n < 3 → ⟨.diffSrsRsrp, 3, 0⟩ ∉ cliReport n) :=
+  fun n => ⟨cli_diffSrsRsrp n 3 (by omega), cli_no_diffSrsRsrp n 3⟩
 
 /-- Table 6.3.2.1.2-3J, DifferentialSRS-RSRP #4. -/
 @[req "REQ-38212-6.3.2.1.2-1685"]
 theorem t3j_7 :
-    (cliReport 4)[7]? = some ⟨.diffSrsRsrp, 4, 0⟩ ∧
-      ⟨.diffSrsRsrp, 4, 0⟩ ∉ cliReport 1 :=
-  ⟨rfl, by decide⟩
+    ∀ n : Nat,
+      (4 ≤ n → (cliReport n)[n + 3]? = some ⟨.diffSrsRsrp, 4, 0⟩) ∧
+      (n < 4 → ⟨.diffSrsRsrp, 4, 0⟩ ∉ cliReport n) :=
+  fun n => ⟨cli_diffSrsRsrp n 4 (by omega), cli_no_diffSrsRsrp n 4⟩
 
 /-- Table 6.3.2.1.2-3K, SGCS 1 1. -/
 @[req "REQ-38212-6.3.2.1.2-1690"]
 theorem t3k_0 :
-    (paiFields 3)[0]? = some ⟨.sgcs, 1, 1⟩ :=
-  rfl
+    ∀ vMax : Nat,
+      (1 ≤ vMax → (paiFields vMax)[0]? = some ⟨.sgcs, 1, 1⟩) :=
+  fun v h => by simpa using pai_get v 1 1 (by omega) (by omega) h
 
 /-- Table 6.3.2.1.2-3K, SGCS 2 1. -/
 @[req "REQ-38212-6.3.2.1.2-1691"]
 theorem t3k_1 :
-    (paiFields 3)[1]? = some ⟨.sgcs, 2, 1⟩ ∧
-      ⟨.sgcs, 2, 1⟩ ∉ paiFields 1 :=
-  ⟨rfl, by decide⟩
+    ∀ vMax : Nat,
+      (2 ≤ vMax → (paiFields vMax)[1]? = some ⟨.sgcs, 2, 1⟩) ∧
+      (vMax < 2 → ⟨.sgcs, 2, 1⟩ ∉ paiFields vMax) :=
+  fun v => ⟨fun h => by simpa using pai_get v 2 1 (by omega) (by omega) h,
+    pai_no_layer v 2 1⟩
 
 /-- Table 6.3.2.1.2-3K, SGCS υMax 1. -/
 @[req "REQ-38212-6.3.2.1.2-1692"]
 theorem t3k_2 :
-    (paiFields 3)[2]? = some ⟨.sgcs, 3, 1⟩ ∧
-      ⟨.sgcs, 3, 1⟩ ∉ paiFields 1 :=
-  ⟨rfl, by decide⟩
+    ∀ vMax : Nat, 0 < vMax →
+      (paiFields vMax)[(vMax - 1)]? = some ⟨.sgcs, vMax, 1⟩ :=
+  fun v h => by simpa using pai_get v v 1 (by omega) h (Nat.le_refl v)
 
 /-- Table 6.3.2.1.2-3K, SGCS 1 2. -/
 @[req "REQ-38212-6.3.2.1.2-1693"]
 theorem t3k_3 :
-    (paiFields 3)[3]? = some ⟨.sgcs, 1, 2⟩ :=
-  rfl
+    ∀ vMax : Nat,
+      (1 ≤ vMax → (paiFields vMax)[vMax + 0]? = some ⟨.sgcs, 1, 2⟩) :=
+  fun v h => by simpa using pai_get v 1 2 (by omega) (by omega) h
 
 /-- Table 6.3.2.1.2-3K, SGCS 2 2. -/
 @[req "REQ-38212-6.3.2.1.2-1694"]
 theorem t3k_4 :
-    (paiFields 3)[4]? = some ⟨.sgcs, 2, 2⟩ ∧
-      ⟨.sgcs, 2, 2⟩ ∉ paiFields 1 :=
-  ⟨rfl, by decide⟩
+    ∀ vMax : Nat,
+      (2 ≤ vMax → (paiFields vMax)[vMax + 1]? = some ⟨.sgcs, 2, 2⟩) ∧
+      (vMax < 2 → ⟨.sgcs, 2, 2⟩ ∉ paiFields vMax) :=
+  fun v => ⟨fun h => by simpa using pai_get v 2 2 (by omega) (by omega) h,
+    pai_no_layer v 2 2⟩
 
 /-- Table 6.3.2.1.2-3K, SGCS υMax 2. -/
 @[req "REQ-38212-6.3.2.1.2-1695"]
 theorem t3k_5 :
-    (paiFields 3)[5]? = some ⟨.sgcs, 3, 2⟩ ∧
-      ⟨.sgcs, 3, 2⟩ ∉ paiFields 1 :=
-  ⟨rfl, by decide⟩
+    ∀ vMax : Nat, 0 < vMax →
+      (paiFields vMax)[vMax + (vMax - 1)]? = some ⟨.sgcs, vMax, 2⟩ :=
+  fun v h => by simpa using pai_get v v 2 (by omega) h (Nat.le_refl v)
 
 /-- Table 6.3.2.1.2-11, row IndexofreferenceCSI-RSresourcesetfortracking. -/
 @[req "REQ-38212-6.3.2.1.2-2105"]

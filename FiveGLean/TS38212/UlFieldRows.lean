@@ -24,10 +24,10 @@ theorem table25_rows_0 :
 /-- Table 7.3.1.1.2-25A, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1267" "REQ-38212-7.3.1.1.2-1268"]
 theorem table25A_rows_0 :
-    ([ptrsPort [1, 2, 3, 4] 0 == some 1,
-     ptrsPort [1, 2, 3, 4] 0 == some 1,
-     ptrsPort [1, 2, 3, 4] 1 == some 2,
-     ptrsPort [1, 2, 3, 4] 1 == some 2] : List Bool).all id = true := by
+    ([ptrsPort [1, 2, 3, 4] (ptrsSplit 1 0).1 == some 1,
+     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 0).2 == some 1,
+     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 3).1 == some 2,
+     ptrsPort [1, 2, 3, 4] (ptrsSplit 1 3).2 == some 2] : List Bool).all id = true := by
   decide +kernel
 
 /-- Table 7.3.1.1.2-25B, row group 0. -/

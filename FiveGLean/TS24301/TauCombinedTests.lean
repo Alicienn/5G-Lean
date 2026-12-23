@@ -24,7 +24,7 @@ open FiveGLean.TS24301.Attach
 #guard combinedActiveForCaseR [TauCase.r]
 #guard sendsExtendedServiceRequest true true false
 #guard !sendsExtendedServiceRequest true false false
-#guard sendsExtendedServiceRequest false false true
+#guard sendsExtendedServiceRequest true true true && !sendsExtendedServiceRequest false false true
 #guard combinedIes false true == { tmsiStatus := true, oldLai := true, tmsiNriContainer := false }
 #guard combinedMustIncludeBearerStatus false true false true
 #guard !combinedMustIncludeBearerStatus false true false false
@@ -52,7 +52,8 @@ open FiveGLean.TS24301.Attach
 #guard cause1617Counter 2 == ({ stopsT3430 := true, mmIdle := true, incrementsCounter := true }, 3)
 #guard (cause1617Counter 5).2 == 5
 #guard (cause1617At5 { mode := .mode2 }).startsT3402
-#guard (cause1617At5 { mode := .mode1ImsVoiceNotAvailable }).selectGeranUtran
+#guard (cause1617AfterRelease { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true }
+  true).selectGeranUtran
 #guard (epsOnlyCause 22 {} 0).isSome
 #guard (epsOnlyCause 99 {} 0).isNone
 #guard (eoCause22State).setsCounter5 && eoCause22State.failedForNonEps
@@ -63,7 +64,8 @@ open FiveGLean.TS24301.Attach
 #guard (csfbOnAbnormal true true true).proceedMmCc
 
 -- Combined reject
-#guard mmeCombinedRejectCause10 true true == some 10
+#guard mmeCombinedRejectCause10 2 0 == some 10
+#guard mmeCombinedRejectCause10 1 1 == none && mmeCombinedRejectCause10 0 0 == none
 #guard mmeCombinedRejectCause true false false false == some 22
 #guard mmeCombinedRejectCause false true false false == some 9
 #guard (combinedRejectEffect 8 { integrityOk := true } {}).extra.usimInvalidNonEps

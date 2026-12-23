@@ -118,132 +118,164 @@ theorem cg_4 :
 /-- Table 6.3.2.1.3-1, row COT sharing information. -/
 @[req "REQ-38212-6.3.2.1.3-014"]
 theorem cg_5 :
-    ∀ c : CgUciConfig, c.edThreshold = false → c.semiStatic = false → c.fr22 = false →
-      c.sharingOffset = false → cotBits c = 0 :=
+    ∀ c : CgUciConfig,
+      (c.sharingList = none ∨ (c.edThreshold || c.semiStatic || c.fr22) = false) →
+      ¬(c.edThreshold = false ∧ c.semiStatic = false ∧ c.sharingOffset = true) →
+      cotBits c = 0 :=
   by
-    intro c h1 h2 h3 h4
-    unfold cotBits
-    split <;> simp [h1, h2, h3, h4]
+    intro c h1 h2
+    cases hl : c.sharingList <;> cases he : c.edThreshold <;>
+      cases hs : c.semiStatic <;> cases hf : c.fr22 <;> cases ho : c.sharingOffset <;>
+      simp_all [cotBits]
 
 /-- Table 7.3.1.1.2-24, value 00, column 2. -/
 @[req "REQ-38212-7.3.1.1.2-1248"]
 theorem srs_0 :
-    srsTrigger 0 = none :=
-  rfl
+    ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
+      triggeredSets triggers sets 0 = [] :=
+  fun _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 00, column 3. -/
 @[req "REQ-38212-7.3.1.1.2-1249"]
 theorem srs_1 :
-    srsTrigger 0 = none :=
-  rfl
+    ∀ (α : Type) (antennaSwitching aperiodic : α → Bool) (cellSet : α → Nat)
+      (sets : List α), triggeredCellSet antennaSwitching aperiodic cellSet sets 0 = [] :=
+  fun _ _ _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 01, column 2. -/
 @[req "REQ-38212-7.3.1.1.2-1250"]
 theorem srs_2 :
-    srsTrigger 1 = some 1 :=
-  rfl
+    ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
+      triggeredSets triggers sets 1 =
+      sets.filter fun s => (triggers s).contains 1 :=
+  fun _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 01, column 2. -/
 @[req "REQ-38212-7.3.1.1.2-1251"]
 theorem srs_3 :
-    srsTrigger 1 = some 1 :=
-  rfl
+    ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
+      triggeredSets triggers sets 1 =
+      sets.filter fun s => (triggers s).contains 1 :=
+  fun _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 01, column 3. -/
 @[req "REQ-38212-7.3.1.1.2-1252"]
 theorem srs_4 :
-    srsTrigger 1 = some 1 :=
-  rfl
+    ∀ (α : Type) (antennaSwitching aperiodic : α → Bool) (cellSet : α → Nat)
+      (sets : List α), triggeredCellSet antennaSwitching aperiodic cellSet sets 1 =
+      sets.filter fun s => antennaSwitching s && aperiodic s && cellSet s == 1 :=
+  fun _ _ _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 10, column 2. -/
 @[req "REQ-38212-7.3.1.1.2-1253"]
 theorem srs_5 :
-    srsTrigger 2 = some 2 :=
-  rfl
+    ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
+      triggeredSets triggers sets 2 =
+      sets.filter fun s => (triggers s).contains 2 :=
+  fun _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 10, column 2. -/
 @[req "REQ-38212-7.3.1.1.2-1254"]
 theorem srs_6 :
-    srsTrigger 2 = some 2 :=
-  rfl
+    ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
+      triggeredSets triggers sets 2 =
+      sets.filter fun s => (triggers s).contains 2 :=
+  fun _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 10, column 3. -/
 @[req "REQ-38212-7.3.1.1.2-1255"]
 theorem srs_7 :
-    srsTrigger 2 = some 2 :=
-  rfl
+    ∀ (α : Type) (antennaSwitching aperiodic : α → Bool) (cellSet : α → Nat)
+      (sets : List α), triggeredCellSet antennaSwitching aperiodic cellSet sets 2 =
+      sets.filter fun s => antennaSwitching s && aperiodic s && cellSet s == 2 :=
+  fun _ _ _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 11, column 2. -/
 @[req "REQ-38212-7.3.1.1.2-1256"]
 theorem srs_8 :
-    srsTrigger 3 = some 3 :=
-  rfl
+    ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
+      triggeredSets triggers sets 3 =
+      sets.filter fun s => (triggers s).contains 3 :=
+  fun _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 11, column 2. -/
 @[req "REQ-38212-7.3.1.1.2-1257"]
 theorem srs_9 :
-    srsTrigger 3 = some 3 :=
-  rfl
+    ∀ (α : Type) (triggers : α → List Nat) (sets : List α),
+      triggeredSets triggers sets 3 =
+      sets.filter fun s => (triggers s).contains 3 :=
+  fun _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-24, value 11, column 3. -/
 @[req "REQ-38212-7.3.1.1.2-1258"]
 theorem srs_10 :
-    srsTrigger 3 = some 3 :=
-  rfl
+    ∀ (α : Type) (antennaSwitching aperiodic : α → Bool) (cellSet : α → Nat)
+      (sets : List α), triggeredCellSet antennaSwitching aperiodic cellSet sets 3 =
+      sets.filter fun s => antennaSwitching s && aperiodic s && cellSet s == 3 :=
+  fun _ _ _ _ _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2495"]
 theorem set_0 :
-    (setIndication false 0).map (·.first) = some 1 :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 0).map (·.first) = some 1 :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2496"]
 theorem set_1 :
-    (setIndication false 0).map (·.second) = some none :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 0).map (·.second) = some none :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2497"]
 theorem set_2 :
-    (setIndication false 0).map (·.tci) = some [1] :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 0).map (·.tci) = some [1] :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2498"]
 theorem set_3 :
-    (setIndication false 1).map (·.first) = some 2 :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 1).map (·.first) = some 2 :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2499"]
 theorem set_4 :
-    (setIndication false 1).map (·.second) = some none :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 1).map (·.second) = some none :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2500"]
 theorem set_5 :
-    (setIndication false 1).map (·.tci) = some [2] :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 1).map (·.tci) = some [2] :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 2. -/
 @[req "REQ-38212-7.3.1.1.2-2501"]
 theorem set_6 :
-    (setIndication false 2).map (·.first) = some 1 :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 2).map (·.first) = some 1 :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 2. -/
 @[req "REQ-38212-7.3.1.1.2-2502"]
 theorem set_7 :
-    (setIndication false 2).map (·.second) = some (some 2) :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 2).map (·.second) = some (some 2) :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 2. -/
 @[req "REQ-38212-7.3.1.1.2-2503"]
 theorem set_8 :
-    (setIndication false 2).map (·.tci) = some [1, 2] :=
-  rfl
+    ∀ multipanel : Bool,
+      (setIndication multipanel 2).map (·.tci) = some [1, 2] :=
+  fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 3. -/
 @[req "REQ-38212-7.3.1.1.2-2504"]
@@ -272,8 +304,11 @@ theorem set_12 :
 /-- Table 7.3.1.1.2-37, K=2, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2515"]
 theorem off_0 :
-    slotOffsetEntry 2 0 = some 0 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[0]? = some x →
+      slotOffset (some entries) 2 0 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=2, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2516"]
@@ -284,8 +319,11 @@ theorem off_1 :
 /-- Table 7.3.1.1.2-37, K=3, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2517"]
 theorem off_2 :
-    slotOffsetEntry 3 0 = some 0 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[0]? = some x →
+      slotOffset (some entries) 3 0 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=3, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2518"]
@@ -296,8 +334,11 @@ theorem off_3 :
 /-- Table 7.3.1.1.2-37, K=4, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2519"]
 theorem off_4 :
-    slotOffsetEntry 4 0 = some 0 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[0]? = some x →
+      slotOffset (some entries) 4 0 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=4, value 0. -/
 @[req "REQ-38212-7.3.1.1.2-2520"]
@@ -308,8 +349,11 @@ theorem off_5 :
 /-- Table 7.3.1.1.2-37, K=2, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2521"]
 theorem off_6 :
-    slotOffsetEntry 2 1 = some 1 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[1]? = some x →
+      slotOffset (some entries) 2 1 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=2, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2522"]
@@ -320,8 +364,11 @@ theorem off_7 :
 /-- Table 7.3.1.1.2-37, K=3, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2523"]
 theorem off_8 :
-    slotOffsetEntry 3 1 = some 1 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[1]? = some x →
+      slotOffset (some entries) 3 1 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=3, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2524"]
@@ -332,8 +379,11 @@ theorem off_9 :
 /-- Table 7.3.1.1.2-37, K=4, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2525"]
 theorem off_10 :
-    slotOffsetEntry 4 1 = some 1 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[1]? = some x →
+      slotOffset (some entries) 4 1 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=4, value 1. -/
 @[req "REQ-38212-7.3.1.1.2-2526"]
@@ -344,8 +394,11 @@ theorem off_11 :
 /-- Table 7.3.1.1.2-37, K=3, value 2. -/
 @[req "REQ-38212-7.3.1.1.2-2527"]
 theorem off_12 :
-    slotOffsetEntry 3 2 = some 2 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[2]? = some x →
+      slotOffset (some entries) 3 2 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=3, value 2. -/
 @[req "REQ-38212-7.3.1.1.2-2528"]
@@ -356,8 +409,11 @@ theorem off_13 :
 /-- Table 7.3.1.1.2-37, K=4, value 2. -/
 @[req "REQ-38212-7.3.1.1.2-2529"]
 theorem off_14 :
-    slotOffsetEntry 4 2 = some 2 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[2]? = some x →
+      slotOffset (some entries) 4 2 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=4, value 2. -/
 @[req "REQ-38212-7.3.1.1.2-2530"]
@@ -374,8 +430,11 @@ theorem off_16 :
 /-- Table 7.3.1.1.2-37, K=4, value 3. -/
 @[req "REQ-38212-7.3.1.1.2-2532"]
 theorem off_17 :
-    slotOffsetEntry 4 3 = some 3 :=
-  rfl
+    ∀ (entries : List Nat) (x : Nat), entries[3]? = some x →
+      slotOffset (some entries) 4 3 = some x :=
+  by
+    intro entries x h
+    simp [slotOffset, slotOffsetEntry, h]
 
 /-- Table 7.3.1.1.2-37, K=4, value 3. -/
 @[req "REQ-38212-7.3.1.1.2-2533"]

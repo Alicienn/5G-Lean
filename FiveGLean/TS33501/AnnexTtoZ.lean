@@ -275,12 +275,4 @@ def crossDomainRiskAccepted (mitigated : Bool) : Bool := mitigated
 @[req "REQ-33501-A.1.1-001"]
 def fiveGcKdf : Octets → Octets → List Octets → Octets := FiveGLean.Crypto.Kdf.kdf
 
-/-- CK' and IK' (A.3): the KDF of TS 33.402 with the serving network name as
-access network identity. The first half of the output is CK', the second IK'. -/
-@[req "REQ-33501-A.3-001"]
-def ckIkPrime (ck ik : Octets) (servingNetworkName : String) (sqnXorAk : Octets) :
-    Octets × Octets :=
-  let out := fiveGcKdf (ck ++ ik) [FiveGLean.Crypto.Kdf.fcCkIkPrime] [FiveGLean.Crypto.Kdf.utf8 servingNetworkName, sqnXorAk]
-  (out.take 16, out.drop 16)
-
 end FiveGLean.TS33501

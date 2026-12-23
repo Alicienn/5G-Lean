@@ -14,7 +14,7 @@ private def ctx : AmfUeContext :=
 private def req3 : N1N2Request := { pduAccess := .threeGpp }
 
 #guard amfHandleN1N2 ctx req3 == ⟨.attemptingToReach, .page .threeGpp, false⟩
-#guard amfHandleN1N2 { ctx with mico := true } req3 == ⟨.ueNotReachable, .none, false⟩
+#guard amfHandleN1N2 { ctx with mico := true } req3 == ⟨.ueNotReachable false, .none, false⟩
 #guard amfHandleN1N2 { ctx with mico := true, asyncComm := true } req3 ==
   ⟨.asyncInvoked, .none, false⟩
 #guard amfHandleN1N2 { ctx with cm := ⟨.connected, .idle⟩ } req3 == ⟨.transferred, .deliver, false⟩
@@ -26,7 +26,7 @@ private def req3 : N1N2Request := { pduAccess := .threeGpp }
 #guard amfHandleN1N2 { ctx with regWithAmfChange := true } req3 ==
   ⟨.temporarilyRejected, .none, false⟩
 #guard amfHandleN1N2 { ctx with pagingBlocked := true, smfSubscribedReachability := false } req3 ==
-  ⟨.pagingBlocked true, .none, false⟩
+  ⟨.pagingBlocked, .none, false⟩
 #guard amfHandleN1N2
   { ctx with rm := ⟨.registered, .registered⟩, cm := ⟨.idle, .connected⟩,
              preferNotifyViaOther := true } req3 == ⟨.attemptingToReach, .nasNotify .nonThreeGpp, true⟩
@@ -51,9 +51,9 @@ example (c : AmfUeContext) (r : N1N2Request) (x : Access) (h : c.mico = true) :
     (amfHandleN1N2 c r).action ≠ .page x := mico_not_paged c r x h
 
 -- Split SMF and UE helper checks.
-#guard smfUnreachableUpfAction .ueNotReachable false .stopNotificationsAndDiscard == true
-#guard smfUnreachableUpfAction .ueNotReachable true .discardBufferedDl == false
-#guard smfMayRefrainFromN1N2 .ueNotReachable false == true
+#guard smfUnreachableUpfAction (.ueNotReachable false) false .stopNotificationsAndDiscard == true
+#guard smfUnreachableUpfAction (.ueNotReachable false) true .discardBufferedDl == false
+#guard smfMayRefrainFromN1N2 (.ueNotReachable false) false == true
 #guard ueOnPaging ⟨.idle, .idle⟩ false false true .threeGpp == .serviceRequest .threeGpp false
 #guard ueOnNasNotification ⟨.idle, .connected⟩ true .nonThreeGpp .threeGpp ==
   .serviceRequest .threeGpp false

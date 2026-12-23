@@ -81,6 +81,10 @@ def RankParams.firstRank (p : RankParams) : Nat :=
   | none, some r => max p.maxRank r
   | none, none => p.maxRank
 
+theorem RankParams.maxRank_le_firstRank (p : RankParams) : p.maxRank ≤ p.firstRank := by
+  unfold RankParams.firstRank
+  split <;> omega
+
 /-- The tables for one layer apply: transform precoding, or a maximum rank of 1. -/
 def oneLayer (tp : Bool) (rank : Nat) : Bool := tp || rank == 1
 

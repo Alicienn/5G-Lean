@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38214.CsiReportRules
 
 /-!
 # TS 38.214 clauses 5.2.1.4 and 5.2.1.4.1: rules on CSI reporting settings
@@ -57,10 +58,15 @@ theorem reportingBandValid_sublist (d : Nat) (im : Bool) (a b : List Subband) (h
 
 /-! ### Codebooks without a PMI format indicator -/
 
-/-- The Type II family has no `pmi-FormatIndicator`. -/
+/-- No `pmi-FormatIndicator` is configured with the Release 16 and later Type II, eType II, port
+selection, CJT and predicted PMI codebooks; Type I and Release 15 Type II allow it. -/
 @[req "REQ-38214-5.2.1.4-055"]
-def pmiFormatAllowed (typeIIFamily hasPmiFormat : Bool) : Bool :=
-  !(typeIIFamily && hasPmiFormat)
+def pmiFormatAllowed (codebookType : CsiReportRules.Codebook) (hasPmiFormat : Bool) : Bool :=
+  match codebookType with
+  | .typeIIr16 | .typeIIPortSelectionR16 | .typeIIPortSelectionR17 | .typeIICjtR18
+  | .typeIICjtPortSelectionR18 | .typeIIDopplerR18 | .typeIIDopplerPortSelectionR18
+  | .eTypeIIr19 | .valueOfNr19 | .typeIIDopplerR19 => !hasPmiFormat
+  | .typeI | .typeII => true
 
 /-! ### On demand SS/PBCH blocks -/
 
@@ -82,7 +88,7 @@ inductive SecondSetting where
 
 /-- With two resource settings, the second one is for prediction with predicted report
 quantities, else for interference on CSI-IM; L1-SINR may use NZP CSI-RS instead. -/
-@[req "REQ-38214-5.2.1.4.1-014" "REQ-38214-5.2.1.4.1-015" "REQ-38214-5.2.1.4.1-016"]
+@[req "REQ-38214-5.2.1.4.1-016"]
 def secondSettingAllowed (predictedQuantity l1Sinr : Bool) : List SecondSetting :=
   if predictedQuantity then [.prediction]
   else if l1Sinr then [.csiIm, .nzpInterference]
@@ -91,7 +97,6 @@ def secondSettingAllowed (predictedQuantity l1Sinr : Bool) : List SecondSetting 
 /-! ### Doppler resource groups -/
 
 /-- Aperiodic CSI-RS for predicted PMI comes in 4, 8 or 12 groups of `K` resources. -/
-@[req "REQ-38214-5.2.1.4.1-069"]
 def kDoppValid (kDopp : Nat) : Bool := [4, 8, 12].contains kDopp
 
 /-! ### Tests -/

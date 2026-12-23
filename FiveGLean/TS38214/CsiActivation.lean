@@ -21,7 +21,6 @@ open FiveGLean.TS38214
 
 /-- An aperiodic report may be linked to periodic, semi-persistent or aperiodic
 resource settings. -/
-@[req "REQ-38214-5.2.1.4.1-001"]
 theorem aperiodicReport_any_resource (r : CsiRsResType) :
     (csiTriggering r .aperiodic).isSome = true := by
   cases r <;> rfl
@@ -34,12 +33,13 @@ theorem persistentReport_resource (r : CsiRsResType) (t : ReportConfigType)
 
 /-- TDCP, CJTC-Dd, CJTC-F and CJTC-Dd-F use one periodic resource setting on CSI-RS
 for tracking. Each entry is the resource type and whether it is for tracking. -/
-@[req "REQ-38214-5.2.1.2-019"]
+@[req "REQ-38214-5.2.1.2-019" "REQ-38214-5.2.1.4.1-029"]
 def trackingSettingsValid (settings : List (CsiRsResType × Bool)) : Bool :=
   settings.length == 1 && settings.all fun s => s.1 == .periodic && s.2
 
-/-- CJTC-P uses one resource setting of any time domain behaviour. -/
-@[req "REQ-38214-5.2.1.2-020"]
+/-- The CJT calibration reports use one resource setting; for CJTC-P it has any time domain
+behaviour. -/
+@[req "REQ-38214-5.2.1.2-020" "REQ-38214-5.2.1.4.1-035"]
 def cjtcPhaseSettingsValid (settings : List CsiRsResType) : Bool := settings.length == 1
 
 theorem trackingSettings_one (settings : List (CsiRsResType × Bool))
@@ -53,17 +53,19 @@ theorem trackingSettings_one (settings : List (CsiRsResType × Bool))
 def dormantBwpReportOk (dormant : Bool) (t : ReportConfigType) : Bool :=
   !(dormant && t == .aperiodic)
 
-/-- Sub-configurations with a resource list and with a port subset are not mixed.
-Each entry is `true` for a resource list and `false` for a port subset. -/
+/-- A report setting does not mix sub-configurations with a resource list and sub-configurations
+with a port subset. Each entry is (has a resource list, has a port subset); a sub-configuration
+may have neither and only carry a power offset. -/
 @[req "REQ-38214-5.2.1.1-011"]
-def subConfigKindsValid (hasResourceList : List Bool) : Bool :=
-  hasResourceList.all (·) || hasResourceList.all (!·)
+def subConfigKindsValid (subs : List (Bool × Bool)) : Bool :=
+  !(subs.any (·.1) && subs.any (·.2))
 
-/-- Predicted quantities with `nrofTimeInstance`, and `rs-pai-r19`, do not use
+/-- Predicted RS quantities with `nrofTimeInstance` configured, and `rs-pai-r19`, do not use
 aperiodic resource settings. -/
 @[req "REQ-38214-5.2.1.4.1-046"]
-def predictionResourceValid (needsPeriodicity : Bool) (r : CsiRsResType) : Bool :=
-  !(needsPeriodicity && r == .aperiodic)
+def predictionResourceValid (predictedQuantity nrofTimeInstance rsPai : Bool)
+    (r : CsiRsResType) : Bool :=
+  !(((predictedQuantity && nrofTimeInstance) || rsPai) && r == .aperiodic)
 
 /-! ### Semi-persistent reports and resources -/
 

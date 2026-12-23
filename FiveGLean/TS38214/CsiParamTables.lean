@@ -86,7 +86,7 @@ def paramCjtPs (k : Nat) : Option (Nat × Nat) :=
 
 /-- The 4-bit code point of an SGCS value `num / den`: code 0 up to 0.3, then steps of 0.05;
 code 15 is reserved. -/
-@[req "REQ-38214-5.2.1.4.6-016" "REQ-38214-5.2.1.4.6-017"]
+@[req "REQ-38214-5.2.1.4.6-016"]
 def sgcsCode (num den : Nat) : Nat := (20 * num + den - 1) / den - 6
 
 /-- A value of at most 1 never gives the reserved code point. -/

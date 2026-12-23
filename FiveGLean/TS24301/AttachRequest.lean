@@ -134,7 +134,6 @@ def identityWithLegacyRat (t : Tin) (h : IdHold) : IdChoice :=
   | .deleted => identityTinDeleted h
 
 /-- The identity choice in all cases other than the forced IMSI. -/
-@[req "REQ-24301-5.5.1.2.2-006"]
 def identityForOtherCases (c : IdCtx) (h : IdHold) : IdChoice :=
   if c.interSystemFromN1OrWasN1 then
     (if c.n26Supported then identityN26Supported h else identityN26NotSupported h)
@@ -143,9 +142,20 @@ def identityForOtherCases (c : IdCtx) (h : IdHold) : IdChoice :=
 
 /-- Dual-registration UE in 5GMM-REGISTERED: the UE status IE reports it. The field then
 tells that the UE is registered, so the "not registered" marker is cleared. -/
-@[req "REQ-24301-5.5.1.2.2-024"]
 def applyDualRegStatus (dualReg registered5gmm : Bool) (c : IdChoice) : IdChoice :=
   if dualReg && registered5gmm then { c with ueStatusNotRegistered := false } else c
+
+/-- 5GMM registration status of the UE status IE. -/
+inductive UeStatus5gmm where
+  | registered
+  | notRegistered
+  deriving DecidableEq, Repr
+
+/-- A UE in dual-registration mode and in 5GMM-REGISTERED includes the UE status IE with "UE is in
+5GMM-REGISTERED state". -/
+@[req "REQ-24301-5.5.1.2.2-024"]
+def dualRegUeStatus (dualReg registered5gmm : Bool) : Option UeStatus5gmm :=
+  if dualReg && registered5gmm then some .registered else none
 
 /-- Emergency bearer services without GUTI, P-TMSI or IMSI: the IMEI is used. -/
 @[req "REQ-24301-5.5.1.2.2-025"]
@@ -374,12 +384,14 @@ def rule15Bearers (r : AttachReq) (f : UeFeatures) : AttachReq :=
 def ruleMusimRelease (r : AttachReq) (f : UeFeatures) : AttachReq :=
   { r with nasReleaseBit := f.musim && f.nasRelease, pagingVoiceBit := f.musim && f.pagingVoice }
 
-/-- MUSIM reject paging request, paging restriction (only with reject paging) and paging
+/-- MUSIM reject paging request, paging restriction (with reject paging or with NAS signalling
+connection release) and paging
 timing collision control bits. -/
 @[req "REQ-24301-5.5.1.2.2-064" "REQ-24301-5.5.1.2.2-065" "REQ-24301-5.5.1.2.2-066"]
 def ruleMusimPaging (r : AttachReq) (f : UeFeatures) : AttachReq :=
   { r with rejectPagingBit := f.musim && f.rejectPaging,
-           pagingRestrictionBit := f.musim && f.rejectPaging && f.pagingRestriction,
+           pagingRestrictionBit :=
+             f.musim && (f.rejectPaging || f.nasRelease) && f.pagingRestriction,
            pagingTimingBit := f.musim && f.pagingTimingCollision }
 
 /-- Ciphered broadcast assistance data keys, and the MUSIM IMSI offset. -/
@@ -394,7 +406,7 @@ def ruleAtuc (r : AttachReq) (f : UeFeatures) : AttachReq :=
   { r with atucBit := f.atuc }
 
 /-- RACS bit in WB-S1 mode. -/
-@[req "REQ-24301-5.5.1.2.2-072" "REQ-24301-5.5.1.2.2-073"]
+@[req "REQ-24301-5.5.1.2.2-073"]
 def ruleRacs (r : AttachReq) (f : UeFeatures) : AttachReq :=
   { r with racsBit := f.wbS1 && f.racs }
 
@@ -408,10 +420,26 @@ def ruleRclin (r : AttachReq) (f : UeFeatures) : AttachReq :=
 def ruleNonSatLsp (r : AttachReq) (f : UeFeatures) : AttachReq :=
   { r with nonSatLspBit := f.lowerPrioritySelector && f.satFeatures }
 
-/-- The UE determined PLMN with disaster condition IE accompanies a disaster roaming attach. -/
+/-- What the UE knows about the PLMN with disaster condition and the GUTIs of the request. -/
+structure DisasterIdCtx where
+  determinedPlmnKnown : Bool := false
+  additionalGutiIncluded : Bool := false
+  additionalGutiFromDeterminedPlmn : Bool := false
+  identityGutiFromDeterminedPlmn : Bool := false
+  deriving DecidableEq, Repr
+
+/-- The UE determined PLMN with disaster condition IE is included when the UE has determined that
+PLMN and the GUTI that would identify it (the Additional GUTI if included, the EPS mobile identity
+otherwise) was not mapped from a 5G-GUTI assigned by it. -/
 @[req "REQ-24301-5.5.1.2.2-027"]
-def ruleDisasterPlmn (r : AttachReq) (purpose : AttachPurpose) : AttachReq :=
-  { r with disasterPlmnIe := purpose == .disasterRoaming }
+def includesDisasterPlmnIe (d : DisasterIdCtx) : Bool :=
+  d.determinedPlmnKnown &&
+    !(if d.additionalGutiIncluded then d.additionalGutiFromDeterminedPlmn
+      else d.identityGutiFromDeterminedPlmn)
+
+/-- The IE only accompanies a disaster roaming attach. -/
+def ruleDisasterPlmn (r : AttachReq) (purpose : AttachPurpose) (d : DisasterIdCtx) : AttachReq :=
+  { r with disasterPlmnIe := purpose == .disasterRoaming && includesDisasterPlmnIe d }
 
 /-- Message carried in the ESM message container IE. -/
 inductive EsmContainer where
@@ -451,13 +479,14 @@ def protectionContext (n26NotSupportedIndicated valid5gNas validEps : Bool) : Pr
   else if validEps then .eps else .none
 
 /-- Composition of all the capability rules (no requirement cited here). -/
-def buildRequest (f : UeFeatures) (purpose : AttachPurpose) : AttachReq :=
+def buildRequest (f : UeFeatures) (purpose : AttachPurpose) (d : DisasterIdCtx := {}) :
+    AttachReq :=
   let r : AttachReq := {}
   let rules : List (AttachReq → UeFeatures → AttachReq) :=
     [ruleDrx, ruleDrxNbS1, ruleEdrx, ruleWus, ruleSrvcc, rulePsm, ruleProse, ruleEpco,
      ruleCoverageBackoffUpip, ruleCpCiot, ruleSmsOnly, ruleRegNoPdn, ruleCiotCoverageSatMint,
      ruleDrbEdt, ruleV2xSgc, ruleDcnrN1, rule15Bearers, ruleMusimRelease, ruleMusimPaging,
      ruleCipherKeyImsiOffset, ruleAtuc, ruleRacs, ruleRclin, ruleNonSatLsp]
-  ruleDisasterPlmn (rules.foldl (fun acc g => g acc f) r) purpose
+  ruleDisasterPlmn (rules.foldl (fun acc g => g acc f) r) purpose d
 
 end FiveGLean.TS24301.Attach

@@ -70,7 +70,8 @@ open FiveGLean.Core FiveGLean.Core.Bytes FiveGLean.TS24007
 #guard Header5GS.decode (· != 0) [0x7E, 0x02, 1, 2, 3, 4, 0x07, 0x7E, 0x00, 0x41] =
   .ok (.secured 2 [1, 2, 3, 4] 0x07, [0x7E, 0x00, 0x41])
 #guard (Header5GS.secured 2 [1, 2, 3, 4] 7).encode = [0x7E, 0x02, 1, 2, 3, 4, 7]
-#guard tooShortToProcess [0x7E]
+#guard acceptStandardMessage [0x7E] = none
+#guard acceptStandardMessage [0x7E, 0x00] = some [0x7E, 0x00]
 
 #guard PTI.ofOctet 0 = .unassigned ∧ PTI.ofOctet 0xFE = .value 254 ∧ PTI.ofOctet 0xFF = .reserved
 #guard PSI.ofOctet 5 = .value 5 ∧ PSI.ofOctet 16 = .reserved 16
@@ -144,6 +145,10 @@ open FiveGLean.TS24007 FiveGLean.TS24007.Sequenced FiveGLean.TS24007.NonStandard
     .send .mmCcSs]).2.map (·.2) = [0, 1, 0]
 #guard cnAccepts .mmCcSs .rel99OrLater (some 3) 0 && !cnAccepts .mmCcSs .rel99OrLater (some 3) 2
 #guard !cnAccepts .gcc .rel99OrLater (some 1) 1
+-- MOCN redirection: compare with the N(SD) received during the redirection.
+#guard cnFirstAfterRedirection .rel98OrEarlier 1 1 = (some 1, false)
+#guard cnFirstAfterRedirection .rel99OrLater 3 0 = (some 0, true)
+#guard cnFirstAfterRedirection .rel99OrLater 3 2 = (some 3, false)
 
 #guard diagnoseMessageTypeRel98 .mm false (fun _ => true) (fun _ => true) 0x80 = .notDefinedForPD
 #guard diagnoseMessageTypeRel98 .mm true (fun _ => true) (fun _ => true) 0x41 = .ok

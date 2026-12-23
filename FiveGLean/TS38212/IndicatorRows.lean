@@ -12,15 +12,6 @@ rows of a table of clauses 7.3.1.1.4, 7.3.1.2.2 and 7.3.1.2.4. Do not edit.
 
 namespace FiveGLean.TS38212.Indicator
 
-/-- Table 7.3.1.1.4-1, row group 0. -/
-@[req "REQ-38212-7.3.1.1.4-213" "REQ-38212-7.3.1.1.4-214" "REQ-38212-7.3.1.1.4-215" "REQ-38212-7.3.1.1.4-216"]
-theorem t73114_1_rows_0 :
-    ([cellSet [40, 10, 30, 20] 0 == some 10,
-     cellSet [40, 10, 30, 20] 1 == some 20,
-     cellSet [40, 10, 30, 20] 2 == some 30,
-     cellSet [40, 10, 30, 20] 3 == some 40] : List Bool).all id = true := by
-  decide +kernel
-
 /-- Table 7.3.1.1.4-2, row group 0. -/
 @[req "REQ-38212-7.3.1.1.4-219" "REQ-38212-7.3.1.1.4-220" "REQ-38212-7.3.1.1.4-221" "REQ-38212-7.3.1.1.4-222"]
 theorem t73114_2_rows_0 :
