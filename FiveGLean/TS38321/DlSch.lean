@@ -135,24 +135,39 @@ def onDlAssignment (a : DlAssignIn) : List DlAssignAction :=
     else []
   | _ => []
 
+/-- Actions of the MAC entity on a configured downlink assignment. -/
+inductive ConfiguredDlAction where
+  /-- Instruct the physical layer to receive, in this PDSCH duration, the
+  transport block on the DL-SCH according to the configured downlink
+  assignment and to deliver it to the HARQ entity. -/
+  | receiveTransportBlock
+  /-- Indicate the presence of a configured downlink assignment and deliver the
+  stored HARQ information to the HARQ entity. -/
+  | deliver (harqId : Nat) (mode : NdiMode)
+  deriving Repr, DecidableEq
+
 /-- A configured downlink assignment whose PDSCH duration does not overlap a
-dynamic assignment is delivered with the NDI considered toggled (clause
-5.3.1). -/
+dynamic assignment is received on the DL-SCH and delivered with the NDI
+considered toggled (clause 5.3.1). -/
 @[req "REQ-38321-5.3.1-010" "REQ-38321-5.3.1-012" "REQ-38321-5.3.1-013"]
-def onConfiguredAssignment (overlapsDynamic : Bool) (harqId : Nat) : List DlAssignAction :=
-  if overlapsDynamic then [] else [.deliver harqId .forcedToggled]
+def onConfiguredAssignment (overlapsDynamic : Bool) (harqId : Nat) : List ConfiguredDlAction :=
+  if overlapsDynamic then [] else [.receiveTransportBlock, .deliver harqId .forcedToggled]
 
 /-- HARQ Process ID of a configured downlink assignment (clause 5.3.1):
 `floor(CURRENT_slot * 10 / (numberOfSlotsPerFrame * periodicity))
- mod nrofHARQ-Processes`, plus `harq-ProcID-Offset` when configured. -/
+ mod nrofHARQ-Processes`, plus `harq-ProcID-Offset` when configured. `periodicity` is in ms;
+it is a rational number because `periodicityExt` configures periodicities that are fractions
+of a millisecond (TS 38.331). -/
 @[req "REQ-38321-5.3.1-011"]
-def configuredHarqId (currentSlot slotsPerFrame periodicity nrofHarq offset : Nat) : Nat :=
-  (currentSlot * 10 / (slotsPerFrame * periodicity)) % nrofHarq + offset
+def configuredHarqId (currentSlot slotsPerFrame : Nat) (periodicity : Rat)
+    (nrofHarq offset : Nat) : Nat :=
+  ((currentSlot : Rat) * 10 / ((slotsPerFrame : Rat) * periodicity)).floor.toNat % nrofHarq
+    + offset
 
-theorem configuredHarqId_lt (cs spf per n off : Nat) (hn : 0 < n) :
+theorem configuredHarqId_lt (cs spf : Nat) (per : Rat) (n off : Nat) (hn : 0 < n) :
     configuredHarqId cs spf per n off < n + off := by
   unfold configuredHarqId
-  have := Nat.mod_lt (cs * 10 / (spf * per)) hn
+  have := Nat.mod_lt ((cs : Rat) * 10 / ((spf : Rat) * per)).floor.toNat hn
   omega
 
 /-- CURRENT_slot = SFN * numberOfSlotsPerFrame + slot number in the frame. -/
@@ -281,24 +296,44 @@ structure FeedbackCtx where
   /-- Transmission indicated with the MSGB-RNTI and the Random Access
   procedure is not yet completed. -/
   msgbPendingRa : Bool := false
-  /-- Broadcast process, MCCH-RNTI / Multicast MCCH-RNTI / G-RNTI for MBS
-  broadcast. -/
-  broadcastLike : Bool := false
-  /-- MBS multicast with HARQ feedback disabled. -/
+  /-- The HARQ process is the broadcast process. -/
+  broadcastProcess : Bool := false
+  /-- Transmission indicated with a MCCH-RNTI or a G-RNTI for MBS broadcast. -/
+  mbsBroadcast : Bool := false
+  /-- Transmission indicated with a Multicast MCCH-RNTI for MBS multicast. -/
+  multicastMcch : Bool := false
+  /-- Transmission indicated with a G-RNTI or a G-CS-RNTI or a configured
+  downlink assignment for MBS multicast. -/
+  mbsMulticast : Bool := false
+  /-- HARQ feedback is disabled for this G-RNTI or G-CS-RNTI or the
+  corresponding G-CS-RNTI. -/
   multicastFeedbackDisabled : Bool := false
-  /-- MBS multicast with NACK-only feedback, data decoded, not the first
-  transmission after (re-)initialisation. -/
-  multicastNackOnlyDecoded : Bool := false
-  /-- The `timeAlignmentTimer` of the TAG carrying the feedback is stopped or
-  expired (and `cg-SDT-TimeAlignmentTimer`, if configured, not running), or
-  the TAG associated with the TCI state(s) used is stopped or expired. -/
-  tatNotRunning : Bool := false
-  /-- The process is configured with disabled HARQ feedback and is not an MBS
-  multicast transmission. -/
+  /-- NACK only HARQ feedback is used for this G-RNTI or G-CS-RNTI or the
+  corresponding G-CS-RNTI. -/
+  nackOnly : Bool := false
+  /-- The data for this TB is successfully decoded. -/
+  dataDecoded : Bool := false
+  /-- The first transmission of PDSCH where the configured downlink assignment
+  was (re-)initialised. -/
+  firstAfterInitialisation : Bool := false
+  /-- The Serving Cell on which the HARQ feedback is to be transmitted is
+  configured with two TAGs. -/
+  twoTags : Bool := false
+  /-- The `timeAlignmentTimer` of the TAG containing that Serving Cell is
+  stopped or expired. -/
+  tatStopped : Bool := false
+  /-- The `cg-SDT-TimeAlignmentTimer` is configured and running. -/
+  cgSdtTatRunning : Bool := false
+  /-- The `timeAlignmentTimer` of the TAG associated with the TCI state(s) used
+  for transmitting the HARQ feedback is stopped or expired. -/
+  tciTagTatStopped : Bool := false
+  /-- The HARQ process is configured with disabled HARQ feedback. -/
   feedbackDisabled : Bool := false
-  /-- `harq-FeedbackEnablingforSPSactive` is true and this is the first
-  transmission on the configured downlink assignment after activation. -/
-  spsFirstAfterActivation : Bool := false
+  /-- `harq-FeedbackEnablingforSPSactive` is configured with value true. -/
+  spsActiveEnabling : Bool := false
+  /-- The transmission is the first one on the configured downlink assignment
+  after its activation. -/
+  firstAfterActivation : Bool := false
   deriving Repr, Inhabited
 
 /-- Whether the MAC entity instructs the physical layer to generate
@@ -306,9 +341,14 @@ acknowledgement(s) of the data in the TB (clause 5.3.2.2). -/
 @[req "REQ-38321-5.3.2.2-010" "REQ-38321-5.3.2.2-011" "REQ-38321-5.3.2.2-012"
   "REQ-38321-5.3.2.2-013"]
 def generateFeedback (c : FeedbackCtx) : Bool :=
-  if c.tempCRntiPendingCr || c.msgbPendingRa || c.broadcastLike || c.multicastFeedbackDisabled ||
-     c.multicastNackOnlyDecoded || c.tatNotRunning then false
-  else if c.feedbackDisabled then c.spsFirstAfterActivation
+  if c.tempCRntiPendingCr || c.msgbPendingRa || c.broadcastProcess || c.mbsBroadcast ||
+     c.multicastMcch then false
+  else if c.mbsMulticast && c.multicastFeedbackDisabled then false
+  else if c.mbsMulticast && c.nackOnly && c.dataDecoded && !c.firstAfterInitialisation then false
+  else if c.tatStopped && !c.twoTags && !c.cgSdtTatRunning then false
+  else if c.twoTags && c.tciTagTatStopped then false
+  else if c.feedbackDisabled && !c.mbsMulticast then
+    c.spsActiveEnabling && c.firstAfterActivation
   else true
 
 /-- No acknowledgement is generated while contention resolution is pending for

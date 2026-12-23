@@ -33,6 +33,7 @@ The list is produced by comparing the links with the extracted requirements.
 | 6.7.3.6-001, -006 to -008, -010 | Introduction, names of NGAP messages and a remark on when NIA0 applies. |
 | 6.7.4-009 | Pointer to clause 6.6.2. |
 | 6.8.1.1.1-001, -011, -015 | NAS messages protected with the current context; other actions are those of TS 24.501. |
+| 6.8.1.2.1-006 | Informative: how K_AMF may have reached the AMF; the key derivations do not depend on it. |
 | 6.8.1.2.3-001, -002 | Examples of the N3IWF child SA choice. |
 | 6.8.1.3-005, -006 | Same as 6.8.1.1.2 (counts restart, algorithm identity of the SMC). |
 | 6.8.2.1.1-001 to -003, 6.8.2.1.2-001, 6.8.2.1.4-001, 6.8.2.2.1-001, 6.8.2.2.2-001, 6.8.2.2.3-001 | Scope sentences, ng-eNB applicability and the protection of the RRCRelease (PDCP). |

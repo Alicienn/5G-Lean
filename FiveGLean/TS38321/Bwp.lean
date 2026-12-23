@@ -458,9 +458,16 @@ def bwpDlSch (c : BwpCond) : Bool := c.isActive
 
 /-- CSI reporting: everything when active; on a dormant BWP everything except aperiodic
 CSI and mode-A UE-initiated CSI; nothing when inactive. -/
-@[req "REQ-38321-5.15.1-008" "REQ-38321-5.15.1-020" "REQ-38321-5.15.1-033"]
+@[req "REQ-38321-5.15.1-008" "REQ-38321-5.15.1-033"]
 def bwpCsiReport (c : BwpCond) (aperiodicOrModeAUeInitiated : Bool) : Bool :=
   c.isActive || (c.isDormant && !aperiodicOrModeAUeInitiated)
+
+/-- CSI reporting on the BWP and CSI reporting for the BWP. A CSI report is carried on the
+BWP only when the BWP is active, so a dormant BWP carries none, while CSI other than
+aperiodic and mode-A UE-initiated CSI is still reported for it. -/
+@[req "REQ-38321-5.15.1-020"]
+def bwpCsiReporting (c : BwpCond) (aperiodicOrModeAUeInitiated : Bool) : Bool × Bool :=
+  (c.isActive, bwpCsiReport c aperiodicOrModeAUeInitiated)
 
 /-- The MAC entity logs CSI for the BWP: when active and configured. -/
 @[req "REQ-38321-5.15.1-009" "REQ-38321-5.15.1-021" "REQ-38321-5.15.1-034"]

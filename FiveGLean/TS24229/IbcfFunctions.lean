@@ -251,14 +251,26 @@ structure VerificationResult where
   failingPassport : Option String := none
   deriving DecidableEq, Repr
 
-/-- The forwarded request carries "verstat" on the originating identity, "verified" in
-Call-Info when RCD passed and Priority-Verstat. -/
+/-- A MESSAGE request, or an INVITE request outside a dialog. -/
+def initialInviteOrMessage (m : Msg) : Bool :=
+  match m.start with
+  | .request "MESSAGE" _ => true
+  | .request "INVITE" _ => !(m.header? "To").any (·.hasParam "tag")
+  | _ => false
+
+/-- A Call-Info header field with rich call data. -/
+def carriesRcd (h : Header) : Bool :=
+  h.name == "Call-Info" && h.paramValue? "purpose" == some "jcard"
+
+/-- The forwarded request carries "verstat" on the originating identity, Priority-Verstat,
+and, for an initial INVITE or MESSAGE request whose RCD verification passed, "verified" in the
+Call-Info header field with the RCD. -/
 @[req "REQ-24229-5.10.10.2-003" "REQ-24229-5.10.10.2-005" "REQ-24229-5.10.10.2-006"]
 def applyVerification (r : VerificationResult) (m : Msg) : Msg :=
   let identity := m.headers.map fun h =>
     if h.name == "P-Asserted-Identity" || h.name == "From" then
       { h with params := h.params ++ (r.verstat.map fun v => [pv "verstat" v]).getD [] }
-    else if h.name == "Call-Info" && r.rcdPassed then
+    else if initialInviteOrMessage m && carriesRcd h && r.rcdPassed then
       { h with params := h.params ++ [pv "verified" "true"] }
     else h
   let extra : List Header :=

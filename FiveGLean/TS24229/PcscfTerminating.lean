@@ -218,8 +218,16 @@ def rewriteEntry (host : String) (port : Nat) (flow : Option String) (e : RouteE
   { host := host, port := port, token := flow.or e.token,
     params := e.params.filter (·.name != "comp") }
 
-@[req "REQ-24229-5.2.6.4.4-015" "REQ-24229-5.2.6.4.4-016" "REQ-24229-5.2.6.4.4-017"
-  "REQ-24229-5.2.6.4.4-018"]
+/-- The host of the rewritten entry: the FQDN of the P-CSCF only if it resolves to its IP
+address, else that IP address. -/
+@[req "REQ-24229-5.2.6.4.4-015" "REQ-24229-5.2.6.4.4-016" "REQ-24229-5.2.6.4.4-017"]
+def recordRouteHost (resolve : String → Option String) (fqdn : Option String)
+    (ip : String) : String :=
+  match fqdn with
+  | some f => if resolve f == some ip then f else ip
+  | none => ip
+
+@[req "REQ-24229-5.2.6.4.4-018"]
 theorem rewriteEntry_no_comp (h : String) (p : Nat) (f : Option String) (e : RouteEntry) :
     (rewriteEntry h p f e).params.all (·.name != "comp") = true ∧
       (rewriteEntry h p f e).host = h ∧ (rewriteEntry h p f e).port = p := by

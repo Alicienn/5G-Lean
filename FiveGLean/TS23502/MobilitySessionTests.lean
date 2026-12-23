@@ -16,11 +16,22 @@ open Atsss ISmf CIoT ContextTransfer
 #guard !amfAcceptsMa ⟨false, true, true⟩
 #guard !mayEstablish .threeGpp true false
 #guard mayEstablish .nonThreeGpp true false
-#guard downlinkAccess (some 10) (some 5) == some .nonThreeGpp
+#guard downlinkByReport (· == .nonThreeGpp) .threeGpp == some .nonThreeGpp
+#guard releaseAfterMoveToEps false (some .threeGpp) ⟨some .epc, some .epc⟩ == ⟨none, some .epc⟩
+#guard releaseAfterMoveToEps true (some .threeGpp) ⟨some .epc, some .epc⟩ == ⟨some .epc, some .epc⟩
+#guard allowedUeProcedures false == []
+#guard homeRoutedAtsss .ethernet .rejectSession ⟨true, false, false, true⟩ == none
+#guard pathSwitchSteps false true true true [4] ==
+  [.releaseUserPlane 4, .releaseOldContext, .registerOnNew]
+#guard pathSwitchSteps true true true true [4] == [.registerOnNew]
+#guard (resourceTransfers .threeGpp false [] []).length == 1
+#guard mayProvideAtsss false ⟨some .epc, some .fiveGc⟩ == false
 #guard smfUpgrade ⟨true, true, false, true, true, true⟩
-#guard onHrMove .changeVplmn { hSupportsVsmfChange := false } == .release
-#guard targetDnai [1, 2, 3] (· == 2) == some 2
-#guard endMarkers [7, 8] 1 == [7, 8]
+#guard onVsmfChange true { hSupportsVsmfChange := false } == .release
+#guard targetDnais [1, 2, 3] (· != 2) (some 3) == [3]
+#guard decideDnai (some 2) [1, 3] == none
+#guard (endMarkers true [7, 8] 0).map (·.tunnel) == [7, 8]
+#guard endMarkers false [7] 0 == []
 #guard segment 2 [1, 2, 3, 4, 5] == [[1, 2], [3, 4], [5]]
 #guard afterUplink .noFurtherData false == .endIndication
 #guard wakeUpCells none 3 == []

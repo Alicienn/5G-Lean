@@ -666,7 +666,7 @@ structure CuFacts where
 
 /-- Case e): registration requested with new NSSAI information, a network slicing
 subscription change or no other IE, and no user-plane resources. -/
-@[req "REQ-24501-5.3.1.3-021" "REQ-24501-5.3.1.3-022" "REQ-24501-5.3.1.3-023"]
+@[req "REQ-24501-5.3.1.3-022" "REQ-24501-5.3.1.3-023"]
 def caseE (f : CuFacts) : Bool :=
   f.registrationRequested && (f.newNssai || f.slicingSubscriptionChange || f.noOtherIes)
   && !f.upSetUp
@@ -704,13 +704,13 @@ def caseI (f : CaseIFacts) : Bool :=
   f.reqTypeRelease || (f.reqTypeRejectPaging && f.cuCommandReceived)
 
 /-- Cause #22 with a T3346 value that is neither zero nor deactivated. -/
-@[req "REQ-24501-5.3.1.3-043" "REQ-24501-5.3.1.3-044" "REQ-24501-5.3.1.3-045"]
+@[req "REQ-24501-5.3.1.3-044" "REQ-24501-5.3.1.3-045"]
 def caseJ (cause : Nat) (t3346Running : Bool) (inServiceReject : Bool) (idleInitiated : Bool) :
     Bool :=
   cause == 22 && t3346Running && (!inServiceReject || idleInitiated)
 
 /-- Case m): a T3448 value IE with the UE starting T3448. -/
-@[req "REQ-24501-5.3.1.3-048" "REQ-24501-5.3.1.3-049" "REQ-24501-5.3.1.3-050"]
+@[req "REQ-24501-5.3.1.3-049" "REQ-24501-5.3.1.3-050"]
 def caseM (isServiceMsg : Bool) (idleInitiated : Bool) (t3448Started : Bool) : Bool :=
   t3448Started && (!isServiceMsg || idleInitiated)
 
@@ -833,6 +833,9 @@ inductive RunEv where
   | commonProcedure (exempt : Bool)
   | dlNasTransport
   | notification
+  /-- Initiation of a registration procedure for mobility and periodic registration
+  update in the cases of clause 5.5.1.2.7 h) to j), 5.5.1.3.7 j) and k) or
+  5.5.1.3.2 a). -/
   | mobilityRegistrationInitiated
   | asReleased
   | ciotNasSignalling

@@ -53,7 +53,6 @@ open FiveGLean.TS24501.IE.Mm3 (PagingRestriction)
 
 /-- The cases a) to q) of clause 5.6.1.1 in which the UE invokes the service
 request procedure (`la` is case la)). -/
-@[req "REQ-24501-5.6.1.1-008" "REQ-24501-5.6.1.1-009"]
 inductive Case where
   /-- Paging request in 5GMM-IDLE mode over 3GPP access. -/
   | a
@@ -571,20 +570,16 @@ the reason why not. Clause 5.6.1.1 (invocation conditions), clause 5.6.1.2
 (non-allowed area, emergency PDU session over the other access) and the cases c,
 k, m and a of clause 5.6.1.7 (T3346, T3447, T3448, T3525). -/
 @[req "REQ-24501-5.6.1.1-010" "REQ-24501-5.6.1.1-011" "REQ-24501-5.6.1.1-012"
-  "REQ-24501-5.6.1.1-013" "REQ-24501-5.6.1.1-014" "REQ-24501-5.6.1.1-015"
-  "REQ-24501-5.6.1.1-016" "REQ-24501-5.6.1.2.1-019" "REQ-24501-5.6.1.2.1-055"
-  "REQ-24501-5.6.1.2.1-044" "REQ-24501-5.6.1.2.2-009"
-  "REQ-24501-5.6.1.7-012" "REQ-24501-5.6.1.7-013" "REQ-24501-5.6.1.7-014"
-  "REQ-24501-5.6.1.7-015" "REQ-24501-5.6.1.7-016" "REQ-24501-5.6.1.7-017"
-  "REQ-24501-5.6.1.7-018" "REQ-24501-5.6.1.7-026" "REQ-24501-5.6.1.7-027"
-  "REQ-24501-5.6.1.7-028" "REQ-24501-5.6.1.7-029" "REQ-24501-5.6.1.7-030"
-  "REQ-24501-5.6.1.7-031" "REQ-24501-5.6.1.7-032" "REQ-24501-5.6.1.7-033"
-  "REQ-24501-5.6.1.7-034" "REQ-24501-5.6.1.7-035" "REQ-24501-5.6.1.7-036"
-  "REQ-24501-5.6.1.7-051" "REQ-24501-5.6.1.7-052" "REQ-24501-5.6.1.7-053"
-  "REQ-24501-5.6.1.7-054" "REQ-24501-5.6.1.7-055" "REQ-24501-5.6.1.7-056"
-  "REQ-24501-5.6.1.7-057" "REQ-24501-5.6.1.7-058" "REQ-24501-5.6.1.7-059"
-  "REQ-24501-5.6.1.7-062" "REQ-24501-5.6.1.7-063" "REQ-24501-5.6.1.7-064"
-  "REQ-24501-5.6.1.7-065" "REQ-24501-5.6.1.7-066"]
+  "REQ-24501-5.6.1.1-013" "REQ-24501-5.6.1.1-014" "REQ-24501-5.6.1.1-015" "REQ-24501-5.6.1.1-016"
+  "REQ-24501-5.6.1.2.1-019" "REQ-24501-5.6.1.2.1-055" "REQ-24501-5.6.1.2.2-009"
+  "REQ-24501-5.6.1.7-012" "REQ-24501-5.6.1.7-013" "REQ-24501-5.6.1.7-014" "REQ-24501-5.6.1.7-015"
+  "REQ-24501-5.6.1.7-016" "REQ-24501-5.6.1.7-017" "REQ-24501-5.6.1.7-018" "REQ-24501-5.6.1.7-026"
+  "REQ-24501-5.6.1.7-027" "REQ-24501-5.6.1.7-028" "REQ-24501-5.6.1.7-029" "REQ-24501-5.6.1.7-030"
+  "REQ-24501-5.6.1.7-031" "REQ-24501-5.6.1.7-032" "REQ-24501-5.6.1.7-033" "REQ-24501-5.6.1.7-034"
+  "REQ-24501-5.6.1.7-035" "REQ-24501-5.6.1.7-036" "REQ-24501-5.6.1.7-051" "REQ-24501-5.6.1.7-052"
+  "REQ-24501-5.6.1.7-053" "REQ-24501-5.6.1.7-054" "REQ-24501-5.6.1.7-055" "REQ-24501-5.6.1.7-056"
+  "REQ-24501-5.6.1.7-057" "REQ-24501-5.6.1.7-058" "REQ-24501-5.6.1.7-059" "REQ-24501-5.6.1.7-062"
+  "REQ-24501-5.6.1.7-063" "REQ-24501-5.6.1.7-064" "REQ-24501-5.6.1.7-065" "REQ-24501-5.6.1.7-066"]
 def refusal (access : Access) (u : UeMm) (ongoing : Bool) (t3525Running : Bool) (c : StartCtx)
     (q : Req) : Option Refusal :=
   ((refusalConds access u ongoing t3525Running c q).find? (·.1)).map (·.2)
@@ -839,7 +834,6 @@ def setState (cfg : Config) (u : UeMm) (s : UeState) : UeMm :=
   u.modAcc cfg.access fun d => { d with state := s }
 
 /-- The events that reset the service request attempt counter (clause 5.6.1.1). -/
-@[req "REQ-24501-5.6.1.1-018" "REQ-24501-5.6.1.1-019" "REQ-24501-5.6.1.1-022"]
 inductive CounterReset where
   | registrationCompleted
   | serviceCompleted
@@ -866,7 +860,7 @@ abbrev Step := (UeMm × SvcUe) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut)
 
 /-- Send the request: build it with the `request` hook, start T3517 and enter
 5GMM-SERVICE-REQUEST-INITIATED (clauses 5.6.1.2.1 and 5.6.1.2.2). -/
-@[req "REQ-24501-5.6.1.2.1-001" "REQ-24501-5.6.1.2.2-001"]
+@[req "REQ-24501-5.6.1.2.1-001" "REQ-24501-5.6.1.2.2-001" "REQ-24501-5.6.1.7-038"]
 def send (cfg : Config) (u : UeMm) (s : SvcUe) (q : Req) : Step :=
   let x := cfg.hooks.request u q
   let bf := if s.ongoing.isSome then s.before else state cfg u
@@ -890,9 +884,8 @@ inductive Abn where
 /-- The outputs after the failure of a request for an emergency PDU session
 (clause 5.6.1.6: abnormal cases a, f, l, AUTHENTICATION REJECT, abnormal case b)
 or for an emergency services fallback (clause 5.6.1.6A). -/
-@[req "REQ-24501-5.6.1.6-002" "REQ-24501-5.6.1.6-003" "REQ-24501-5.6.1.6-004"
-  "REQ-24501-5.6.1.6-005" "REQ-24501-5.6.1.6-006" "REQ-24501-5.6.1.6-007"
-  "REQ-24501-5.6.1.6-008" "REQ-24501-5.6.1.6A-003" "REQ-24501-5.6.1.6A-004"]
+@[req "REQ-24501-5.6.1.6-006" "REQ-24501-5.6.1.6-007" "REQ-24501-5.6.1.6-008"
+  "REQ-24501-5.6.1.6A-003" "REQ-24501-5.6.1.6A-004"]
 def emergencyTail (cfg : Config) (c : StartCtx) (q : Req) (ab : Abn) : List UeOut :=
   if q.emergencyPdu then
     match ab with
@@ -913,7 +906,8 @@ def emergencyTail (cfg : Config) (c : StartCtx) (q : Req) (ab : Abn) : List UeOu
 
 /-- The AUTHENTICATION REJECT while a request is pending (clauses 5.6.1.6 and
 5.6.1.6A): the procedures of the authentication clauses, then the tail. -/
-@[req "REQ-24501-5.6.1.6A-002"]
+@[req "REQ-24501-5.6.1.6-002" "REQ-24501-5.6.1.6-003" "REQ-24501-5.6.1.6-004"
+  "REQ-24501-5.6.1.6A-002"]
 def authRejectOuts (cfg : Config) (c : StartCtx) (q : Req) : List UeOut :=
   UeOut.actionsOfAuthenticationReject ::
     (if q.emergencyPdu then
@@ -930,7 +924,7 @@ def authRejectOuts (cfg : Config) (c : StartCtx) (q : Req) : List UeOut :=
 
 /-- Start a request if the conditions allow, otherwise remember it for later when a
 timer is the reason, and notify the upper layers (clause 5.6.1.7 c and a). -/
-@[req "REQ-24501-5.6.1.7-037" "REQ-24501-5.6.1.7-038"]
+@[req "REQ-24501-5.6.1.7-037"]
 def onTrigger (cfg : Config) (tc : TCtx UeTimer) (u : UeMm) (s : SvcUe) (q : Req) (c : StartCtx) :
     Step :=
   let s1 := { s with startCtx := c }
@@ -957,7 +951,6 @@ def onStartConditions (cfg : Config) (tc : TCtx UeTimer) (u : UeMm) (s : SvcUe) 
 /-- The timer `t` expired or was stopped, `c` being the start conditions now: the flag of
 the timer is cleared in `c` and a blocked request starts if still necessary (clause 5.6.1.7
 c, k, m, a: "started, if still necessary, when timer T3346 expires or is stopped"). -/
-@[req "REQ-24501-5.6.1.7-026" "REQ-24501-5.6.1.7-051"]
 def onTimerEnded (cfg : Config) (tc : TCtx UeTimer) (u : UeMm) (s : SvcUe) (t : WaitTimer) (c : StartCtx) :
     Step :=
   let c1 : StartCtx :=
@@ -1108,15 +1101,15 @@ def onAuthenticationReject (cfg : Config) (u : UeMm) (s : SvcUe) : Step :=
 /-- The attempt counter after an abnormal case a: incremented (at most to 5) when the
 procedure was triggered in 5GMM-IDLE mode, the message was not for emergency services
 fallback and none of the exceptions holds. -/
-@[req "REQ-24501-5.6.1.1-017" "REQ-24501-5.6.1.7-002"]
+@[req "REQ-24501-5.6.1.1-017"]
 def bumpAttempts (u : UeMm) (q : Req) (sentEsFallback : Bool) : UeMm :=
   if q.idle && !sentEsFallback && q.counted && u.serviceRequestAttempts < 5 then
     { u with serviceRequestAttempts := u.serviceRequestAttempts + 1 }
   else u
 
 /-- Abnormal case a: T3517 expired. -/
-@[req "REQ-24501-5.6.1.7-001" "REQ-24501-5.6.1.7-009" "REQ-24501-5.6.1.7-010"
-  "REQ-24501-5.6.1.7-011" "REQ-24501-5.6.1.7-019" "REQ-24501-5.6.1.7-020"
+@[req "REQ-24501-5.6.1.7-001" "REQ-24501-5.6.1.7-002" "REQ-24501-5.6.1.7-009"
+  "REQ-24501-5.6.1.7-010" "REQ-24501-5.6.1.7-011" "REQ-24501-5.6.1.7-019" "REQ-24501-5.6.1.7-020"
   "REQ-24501-5.6.1.7-021"]
 def onT3517 (cfg : Config) (u : UeMm) (s : SvcUe) : Step :=
   match s.ongoing with
@@ -1138,7 +1131,8 @@ def onT3517 (cfg : Config) (u : UeMm) (s : SvcUe) : Step :=
 
 /-- The SERVICE ACCEPT (clause 5.6.1.4 through the `accept` hook): the procedure
 completes, T3517 stops and the counter is reset. -/
-@[req "REQ-24501-5.6.1.1-020"]
+@[req "REQ-24501-5.6.1.1-020" "REQ-24501-5.6.1.4.1-001" "REQ-24501-5.6.1.4.1-002"
+  "REQ-24501-5.6.1.4.2-031"]
 def onAccept (cfg : Config) (u : UeMm) (s : SvcUe) (ies : Bytes) : Step :=
   match s.ongoing with
   | some _ =>
@@ -1151,8 +1145,8 @@ def onAccept (cfg : Config) (u : UeMm) (s : SvcUe) (ies : Bytes) : Step :=
 
 /-- The SERVICE REJECT (clause 5.6.1.5 through the `reject` hook). A handled cause
 completes the procedure; the abnormal case i aborts it. -/
-@[req "REQ-24501-5.6.1.1-021" "REQ-24501-5.6.1.7-048" "REQ-24501-5.6.1.7-049"
-  "REQ-24501-5.6.1.6-001" "REQ-24501-5.6.1.6A-001"]
+@[req "REQ-24501-5.6.1.1-021" "REQ-24501-5.6.1.5-023" "REQ-24501-5.6.1.5-200"
+  "REQ-24501-5.6.1.6-001" "REQ-24501-5.6.1.6A-001" "REQ-24501-5.6.1.7-048" "REQ-24501-5.6.1.7-049"]
 def onReject (cfg : Config) (u : UeMm) (s : SvcUe) (cause : Nat) (ies : Bytes) : Step :=
   match s.ongoing with
   | some q =>
@@ -1165,7 +1159,7 @@ def onReject (cfg : Config) (u : UeMm) (s : SvcUe) (cause : Nat) (ies : Bytes) :
       ((u2, { s with ongoing := none, sent := none, mRetries := 0 }), .stop .t3517 :: r.cmds,
         .inr (.rejected cause) :: r.outs.map .inr)
     | .abnormal =>
-      let u1 := setState cfg r.ue (registeredAgain s.before)
+      let u1 := setState cfg (CounterReset.apply .serviceRejected r.ue) (registeredAgain s.before)
       let esf := (s.sent.map Content.isEsFallback).getD false
       let tail : List UeOut := if esf then emergencyTail cfg s.startCtx q .other else []
       ((u1, { s with ongoing := none, sent := none }), .stop .t3517 :: r.cmds,
@@ -1174,6 +1168,7 @@ def onReject (cfg : Config) (u : UeMm) (s : SvcUe) (cause : Nat) (ies : Bytes) :
 
 /-- The registration procedure for mobility and periodic registration update has
 completed: the attempt counter is reset (clause 5.6.1.1). -/
+@[req "REQ-24501-5.6.1.1-019"]
 def onRegistrationCompleted (u : UeMm) (s : SvcUe) : Step :=
   ((CounterReset.apply .registrationCompleted u, s), [], [])
 
@@ -1213,7 +1208,7 @@ def onChangedToS1Success (cfg : Config) (u : UeMm) (s : SvcUe) : Step :=
 
 /-- For case d the indication from the lower layers that the RRC connection has been
 released is successful completion of the procedure (clause 5.6.1.4.2). -/
-@[req "REQ-24501-5.6.1.4.2-047"]
+@[req "REQ-24501-5.6.1.4.2-047" "REQ-24501-5.6.1.4.2-048"]
 def onRrcReleasedCaseD (cfg : Config) (u : UeMm) (s : SvcUe) : Step :=
   match s.ongoing with
   | some q => if q.kind == .d then completeLocally cfg u s else ((u, s), [], [])

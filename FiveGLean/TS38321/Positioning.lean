@@ -116,12 +116,15 @@ DL channels and signals: the PDCCH is monitored for Random Access while one of i
 timers runs, and nothing is received otherwise. Outside those symbols (no activated PPW, or PRS
 without priority) the clause imposes nothing: `none`. -/
 @[req "REQ-38321-5.24-002" "REQ-38321-5.24-003" "REQ-38321-5.24-004"]
-def ppwRxIn (ppwActive prsHigherPriority raTimerRunning : Bool) : Option PpwRx :=
+def ppwRxIn (ppwActive prsHigherPriority raResponseWindowRunning raContentionResolutionTimerRunning
+    msgBResponseWindowRunning : Bool) : Option PpwRx :=
   if ppwActive && prsHigherPriority then
-    some (if raTimerRunning then .monitorPdcchForRa else .receiveNothing)
+    some (if raResponseWindowRunning || raContentionResolutionTimerRunning ||
+        msgBResponseWindowRunning then .monitorPdcchForRa else .receiveNothing)
   else none
 
-theorem ppwRx_outside_window (a p r : Bool) (h : (a && p) = false) : ppwRxIn a p r = none := by
+theorem ppwRx_outside_window (a p r c m : Bool) (h : (a && p) = false) :
+    ppwRxIn a p r c m = none := by
   simp [ppwRxIn, h]
 
 /-- DL-SCH is never received in the window. -/

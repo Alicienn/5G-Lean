@@ -198,10 +198,11 @@ def phrMultiFields (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   else []
 
 /-- The Type 2 headroom and `P_CMAX` of the SpCell of the other (E-UTRA) MAC
-entity, requested when `phr-Type2OtherCell` is true (REQ 030, 031). -/
+entity, requested with the Multiple Entry PHR (`multiplePHR` true) when
+`phr-Type2OtherCell` is true (REQ 030, 031). -/
 @[req "REQ-38321-5.4.6-030" "REQ-38321-5.4.6-031"]
 def phrOtherCellQueries (c : PhrConfig) : List PhrQuery :=
-  if c.type2OtherCell && c.otherMacEutra then
+  if c.multiplePhr && c.type2OtherCell && c.otherMacEutra then
     [.type2Other] ++ (if c.modeOtherCgReal then [.pcmaxOther] else [])
   else []
 
@@ -274,9 +275,12 @@ theorem phrSingleQueries_fr1_no_mpe (c : PhrConfig) (x : PhrCellCtx) (h : x.fr2 
 #guard phrMultiQueries {} {} == [.type1OrType3, .pcmax]
 #guard phrMultiQueries {} { fr2 := true } == [.type1OrType3, .pcmax]
 #guard phrMultiQueries { mpeReportingFr2 := true } { fr2 := true } == [.type1OrType3, .pcmax, .mpe]
-#guard phrOtherCellQueries { type2OtherCell := true, otherMacEutra := true } == [.type2Other]
-#guard phrOtherCellQueries { type2OtherCell := true, otherMacEutra := true, modeOtherCgReal := true }
-  == [.type2Other, .pcmaxOther]
+#guard phrOtherCellQueries { multiplePhr := true, type2OtherCell := true, otherMacEutra := true }
+  == [.type2Other]
+#guard phrOtherCellQueries
+  { multiplePhr := true, type2OtherCell := true, otherMacEutra := true, modeOtherCgReal := true }
+    == [.type2Other, .pcmaxOther]
+#guard phrOtherCellQueries { type2OtherCell := true, otherMacEutra := true } == []
 #guard phrSingleQueries {} {} == [.type1, .pcmax]
 
 end FiveGLean.TS38321

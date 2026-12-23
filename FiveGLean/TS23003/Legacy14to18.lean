@@ -595,27 +595,35 @@ theorem parseProvisioningFqdn?_pganc (i : Imsi) :
   simp only [Option.bind_eq_bind, Option.bind_some]
   exact parseRealm?_realmChars _ _ _
 
-@[req "REQ-23003-17.3.2-001"]
+/-- A Provisioning GANC-SEGW or GANC identifier, provisioned in the (U)SIM or derived, is an
+FQDN in the sense of RFC 1035 and RFC 1123. -/
+@[req "REQ-23003-17.3.2-001" "REQ-23003-17.3.3-001"]
+def GancIdentifierIsFqdn (s : List Char) : Prop := IsDomain s
+
+/-- Its labels consist of letters, digits and hyphens. -/
+@[req "REQ-23003-17.3.2-002" "REQ-23003-17.3.3-002"]
+def GancIdentifierAlphabet (s : List Char) : Prop := ∀ l ∈ splitDots s, LabelAlphabet l
+
+/-- Each of its labels begins and ends with a letter or a digit. -/
+@[req "REQ-23003-17.3.2-003" "REQ-23003-17.3.3-003"]
+def GancIdentifierBounds (s : List Char) : Prop := ∀ l ∈ splitDots s, LabelBounds l
+
+/-- The derived identifiers below satisfy the three predicates above. -/
 theorem psegwFqdn_isDomain (i : Imsi) : IsDomain (psegwFqdn i) :=
   IsDomain.addLabel_ganDomain (by decide) (by decide) i
 
-@[req "REQ-23003-17.3.2-002"]
 theorem psegwFqdn_alphabet (i : Imsi) : ∀ l ∈ splitDots (psegwFqdn i), LabelAlphabet l :=
   (psegwFqdn_isDomain i).alphabet
 
-@[req "REQ-23003-17.3.2-003"]
 theorem psegwFqdn_bounds (i : Imsi) : ∀ l ∈ splitDots (psegwFqdn i), LabelBounds l :=
   (psegwFqdn_isDomain i).bounds
 
-@[req "REQ-23003-17.3.3-001"]
 theorem pgancFqdn_isDomain (i : Imsi) : IsDomain (pgancFqdn i) :=
   IsDomain.addLabel_ganDomain (by decide) (by decide) i
 
-@[req "REQ-23003-17.3.3-002"]
 theorem pgancFqdn_alphabet (i : Imsi) : ∀ l ∈ splitDots (pgancFqdn i), LabelAlphabet l :=
   (pgancFqdn_isDomain i).alphabet
 
-@[req "REQ-23003-17.3.3-003"]
 theorem pgancFqdn_bounds (i : Imsi) : ∀ l ∈ splitDots (pgancFqdn i), LabelBounds l :=
   (pgancFqdn_isDomain i).bounds
 

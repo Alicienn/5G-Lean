@@ -343,17 +343,19 @@ inductive SlPhyOut where
   | determinePucchAck
   deriving Repr, DecidableEq
 
-/-- Generation of a transmission: SCI and data when there is no uplink transmission, or this MAC
-entity (`simultaneous`), or both MAC entities (`bothSimultaneous`), can transmit on uplink and
-sidelink at once, or the uplink has a MAC PDU for this duration that is not from the Msg3 or MSGA
-buffer nor prioritized (clause 5.4.2.2) and the sidelink is prioritized over it
-(`slOverUlPdu`). Then PSFCH monitoring when HARQ feedback is enabled, and the PUCCH
+/-- Generation of a transmission: SCI and data when there is no uplink transmission (`noUl`),
+or this MAC entity (`simultaneous`), or both MAC entities (`bothSimultaneous`), can transmit on
+uplink and sidelink at once, or the uplink has a MAC PDU for this duration (`ulMacPdu`) that is
+neither obtained from the Msg3 or MSGA buffer (`ulFromMsg3OrMsgA`) nor prioritized as of clause
+5.4.2.2 (`ulPrioritized`), and the sidelink transmission is prioritized over the uplink one
+(`slPrioritized`). Then PSFCH monitoring when HARQ feedback is enabled, and the PUCCH
 acknowledgement when `sl-PUCCH-Config` is configured. -/
 @[req "REQ-38321-5.22.1.3.1-006" "REQ-38321-5.22.1.3.1-011" "REQ-38321-5.22.1.3.1-012" "REQ-38321-5.22.1.3.1-013"
   "REQ-38321-5.22.1.3.1-014"]
-def slGenerateTx (noUl simultaneous bothSimultaneous slOverUlPdu harqFeedback
-    pucchConfigured : Bool) : List SlPhyOut :=
-  if noUl || simultaneous || bothSimultaneous || slOverUlPdu then
+def slGenerateTx (noUl simultaneous bothSimultaneous ulMacPdu ulFromMsg3OrMsgA ulPrioritized
+    slPrioritized harqFeedback pucchConfigured : Bool) : List SlPhyOut :=
+  if noUl || simultaneous || bothSimultaneous ||
+      (ulMacPdu && !ulFromMsg3OrMsgA && !ulPrioritized && slPrioritized) then
     [.transmitSci, .generateTransmission] ++ (if harqFeedback then [.monitorPsfch] else [])
       ++ (if pucchConfigured then [.determinePucchAck] else [])
   else []
@@ -658,7 +660,7 @@ structure SlRxResult where
 /-- The receiving Sidelink process: the received data is decoded for a new transmission; for a
 retransmission, if the data was not yet decoded, it is combined with the soft buffer and
 decoding is attempted. On success (or if decoded before), the decoded PDU is delivered at the
-first success if the IDs match (`idsMatch`, see `slDeliver`), and the process becomes
+first success if the IDs match (`idsMatch`, see `slDeliver` and `slRxDelivers`), and the process becomes
 unoccupied; otherwise the soft buffer is replaced. -/
 @[req "REQ-38321-5.22.2.2.2-002" "REQ-38321-5.22.2.2.2-003"]
 def slRxTb (p : SlRxProc) (isNew : Bool) (decodedOk idsMatch harqEnabled negOnly inRange : Bool) :
@@ -672,6 +674,23 @@ def slRxTb (p : SlRxProc) (isNew : Bool) (decodedOk idsMatch harqEnabled negOnly
     { proc := { p with occupied := false, decoded := true }, deliver := !p.decoded && idsMatch,
       feedback := fb, combine }
   else { proc := { p with decoded := false }, deliver := false, feedback := fb, combine }
+
+/-- The decoded MAC PDU is delivered to the disassembly and demultiplexing entity when the TB
+of the Sidelink process `p` is decoded for the first time (`decodedOk` and not decoded before)
+and its DST and SRC fields match (`slDeliver`). -/
+@[req "REQ-38321-5.22.2.2.2-006" "REQ-38321-5.22.2.2.2-007"]
+def slRxDelivers (p : SlRxProc) (decodedOk : Bool) (own : SlOwnIds) (sci : SlSciRx)
+    (sh : SlschSubheader) (firstTbLcid01 lcid58 : Bool) : Bool :=
+  decodedOk && !p.decoded && slDeliver own sci sh firstTbLcid01 lcid58
+
+/-- The receiving Sidelink process, fed with the field check of `slDeliver`, delivers exactly
+when `slRxDelivers` says so. -/
+theorem slRxTb_deliver_eq (p : SlRxProc) (isNew ok : Bool) (own : SlOwnIds) (sci : SlSciRx)
+    (sh : SlschSubheader) (firstTbLcid01 lcid58 harqEnabled negOnly inRange : Bool) :
+    (slRxTb p isNew ok (slDeliver own sci sh firstTbLcid01 lcid58) harqEnabled negOnly
+      inRange).deliver = slRxDelivers p ok own sci sh firstTbLcid01 lcid58 := by
+  unfold slRxTb slRxDelivers
+  cases isNew <;> cases hd : p.decoded <;> cases ok <;> simp
 
 /-- A TB is delivered at most once: only at its first successful decoding. -/
 theorem slRxTb_deliver_once (p : SlRxProc) (isNew : Bool) (ok m h n r : Bool)
