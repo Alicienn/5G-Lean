@@ -33,8 +33,11 @@ open Atsss ISmf CIoT ContextTransfer
 #guard (endMarkers true [7, 8] 0).map (·.tunnel) == [7, 8]
 #guard endMarkers false [7] 0 == []
 #guard segment 2 [1, 2, 3, 4, 5] == [[1, 2], [3, 4], [5]]
-#guard afterUplink .noFurtherData false == .endIndication
-#guard wakeUpCells none 3 == []
+#guard (endReply true .noFurtherData false true).map (·.endIndication) == some true
+#guard endReply false .noFurtherData false true == none
+#guard wakeUpCells true true true none 3 == []
+#guard wakeUpCells true false true (some []) 3 == []
+#guard extendedBufferingTime (some 9) true 4 == some 9
 #guard activeAt { enabled := true, activeTimes := [(1, 5)] } 6 == false
 
 end FiveGLean.TS23502.MobilitySessionTests
