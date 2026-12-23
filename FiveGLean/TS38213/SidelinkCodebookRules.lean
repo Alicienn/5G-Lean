@@ -13,10 +13,6 @@ namespace FiveGLean.TS38213.SlCbRules
 
 /-! ### Semi-static codebook cases (clauses 16.5.1, 16.5.1.1) -/
 
-/-- The clause applies with the semi-static codebook. -/
-@[req "REQ-38213-16.5.1-001"]
-def applies (semiStatic : Bool) : Bool := semiStatic
-
 /-- A Type 1 configured grant together with a Type 2 one, or DCI format 3_0 monitoring. -/
 @[req "REQ-38213-16.5.1-002"]
 def bothSources (type1 type2 monitors : Bool) : Bool := type1 && (type2 || monitors)
@@ -30,9 +26,6 @@ the codebooks of clauses 16.5.1.1 and 16.5.1.2. -/
   "REQ-38213-16.5.1-008"]
 def codebookKind (firstSaiOnly grantOnly : Bool) : Codebook :=
   if firstSaiOnly || grantOnly then .onlyOccasion else .full
-
-@[req "REQ-38213-16.5.1-009"]
-theorem codebookKind_full : codebookKind false false = .full := rfl
 
 /-- `M_A` is built for a slot `n_U` from the slot timing values `K_1` (of `sl-PSFCH-ToPUCCH`
 or of the Type 1 grant), the resource pool bitmap and the PSFCH period. -/

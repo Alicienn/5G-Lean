@@ -484,6 +484,7 @@ import FiveGLean.TS38214.CsiRsNzp
 import FiveGLean.TS38214.CsiReporting
 import FiveGLean.TS38214.CsiUeInitiated
 import FiveGLean.TS38213.HarqAck
+import FiveGLean.TS38213.LpWus
 import FiveGLean.TS38213.PucchUci
 import FiveGLean.TS38213.RandomAccess
 import FiveGLean.TS38213.SlotFormat

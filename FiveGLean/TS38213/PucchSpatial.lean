@@ -93,10 +93,6 @@ theorem stateOfPool_none {State : Type} (a b : State) : stateOfPool a b none = a
 def settingPerSlot {State : Type} (s : State) (slots : Nat) : List State :=
   List.replicate slots s
 
-/-- The number of DMRS symbols of formats 3 and 4 follows `additionalDMRS`. -/
-@[req "REQ-38213-9.2.2-042"]
-def additionalDmrs (configured : Bool) : Bool := configured
-
 /-- Formats 3 and 4 use π/2-BPSK instead of QPSK when `pi2BPSK` indicates it. -/
 @[req "REQ-38213-9.2.2-043"]
 def modulationOrder (format : Nat) (pi2bpsk : Bool) : Nat :=

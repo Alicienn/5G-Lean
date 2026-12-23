@@ -24,40 +24,26 @@ def kindOf : Rnti → Kind
   | .mcchMulticast | .gMulticast | .gCsRnti => .multicast
   | .mcchBroadcast | .gBroadcast => .broadcast
 
-/-- Several G-RNTIs and G-CS-RNTIs per serving cell scramble the CRC of the formats. -/
-@[req "REQ-38213-18-005" "REQ-38213-18-006"]
-def rntisOfCell (g gcs : List Nat) : List Nat := g ++ gcs
-
-/-- A MBS frequency resource for broadcast is configured by `cfr-ConfigMCCH-MTCH`, with the SCS
-and CP of the initial DL BWP; monitoring follows clause 10.1. -/
-@[req "REQ-38213-18-007" "REQ-38213-18-008" "REQ-38213-18-009" "REQ-38213-18-010"]
-def broadcastScs (initialBwpScs : Nat) : Nat := initialBwpScs
-
 /-- For multicast in RRC_INACTIVE the resource is `cfr-ConfigMCCH-MTCH-r18`, else that of
 CORESET 0 of the Type0 CSS set. -/
 @[req "REQ-38213-18-011" "REQ-38213-18-012"]
 def inactiveResource (configured : Option (Nat × Nat)) (coreset0 : Nat × Nat) : Nat × Nat :=
   configured.getD coreset0
 
-/-- The resource of `CFR-ConfigMulticast` has the SCS and CP of its DL BWP. -/
-@[req "REQ-38213-18-016"]
-def multicastScs (dlBwpScs : Nat) : Nat := dlBwpScs
-
 /-- A clause that names a unicast parameter means the matching multicast one when applicable. -/
 @[req "REQ-38213-18-013" "REQ-38213-18-017" "REQ-38213-18-018" "REQ-38213-18-019"]
 def parameter {α : Type} (multicast unicast : Option α) : Option α := multicast.or unicast
-
-@[req "REQ-38213-18-020" "REQ-38213-18-021"]
-def codebookParameter (multicast unicast : Option Nat) : Option Nat := parameter multicast unicast
 
 /-! ### HARQ-ACK reporting modes -/
 
 open Mbs
 
-/-- The priority of a multicast HARQ-ACK PUCCH is found as for unicast; the PUCCH or PUSCH is
-that of clause 9.2, and with mode 2 and one bit a PUCCH is sent only for a NACK. -/
+inductive AckValue | ack | nack
+  deriving Repr, DecidableEq
+
+/-- Mode 1 reports ACK for a correctly decoded transport block, else NACK. -/
 @[req "REQ-38213-18-023" "REQ-38213-18-024" "REQ-38213-18-025"]
-def ackValue (correct : Bool) : Bool := correct
+def ackValue (correct : Bool) : AckValue := if correct then .ack else .nack
 
 /-- Without `moreThanOneNackOnlyMode` the mode 2 PUCCH is that of clause 9.2.1 or 9.2.3, else the
 first one of Table 18-1. -/
@@ -101,11 +87,6 @@ def spsControlFormat (kind : Kind) : Bool := kind == .multicast
 @[req "REQ-38213-18-067"]
 def enablerAllowed (semiStatic dciEnabler : Bool) : Bool := !(semiStatic && dciEnabler)
 
-/-- To resolve overlaps with mode 2, the UE assumes it would send the PUCCH as if all values
-were ACK, with any of the mode 2 resources when `moreThanOneNackOnlyMode` is provided. -/
-@[req "REQ-38213-18-069" "REQ-38213-18-070"]
-def assumeSentForOverlap (_allAck : Bool) : Bool := true
-
 inductive Choice | srPucch | modeTwoPucch
   deriving Repr, DecidableEq
 
@@ -121,10 +102,6 @@ def codebookType (dynamic : Bool) : Nat := if dynamic then 2 else 1
 /-- Unicast dynamic and multicast semi-static, or the reverse, with one priority. -/
 @[req "REQ-38213-18-076" "REQ-38213-18-077" "REQ-38213-18-078" "REQ-38213-18-079"]
 def mixedTypes (unicastDynamic multicastDynamic : Bool) : Bool := unicastDynamic != multicastDynamic
-
-/-- The PUCCH resource follows clauses 9.2 to 9.2.5. -/
-@[req "REQ-38213-18-084"]
-def resourceRule {α : Type} (clause92 : α) : α := clause92
 
 /-! ### PUCCH resource for multiplexed HARQ-ACK -/
 
@@ -145,11 +122,6 @@ def spsAndDciResource (secondModeOne : Bool) (spsMulticastList : Bool) : Resourc
 @[req "REQ-38213-18-091" "REQ-38213-18-095" "REQ-38213-18-096"]
 def unicastSpsResource (multicastDciBits : Bool) : ResourceFrom :=
   if multicastDciBits then .lastMulticastDci else .spsUnicastList
-
-/-- Only mode 2 multicast bits with CSI use the CSI rules of clause 9.2.5.2, and with sub-slots
-the unicast UCI is not required to be multiplexed. -/
-@[req "REQ-38213-18-097"]
-def onlyModeTwoWithCsi : ResourceFrom := .csiClause
 
 @[req "REQ-38213-18-098"]
 def muxRequired (subslot : Bool) : Bool := !subslot
