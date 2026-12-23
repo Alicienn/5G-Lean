@@ -886,3 +886,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-012	FiveGLean.TS33501.amfOn
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-013	FiveGLean.TS33501.amfOnSdmNotification	2e762860f5e291da	7eea2dcc931def3a	7f4dea0aab5b74c3	n.container.getD (construct ())
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-013	FiveGLean.TS33501.amf_forwards_ack	2c25c3b30ff958a2	0a97c761aa32c795	8cedb50b4857acaf	amfSdmInfo false (some c) = some (.mac c.mac)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-010	FiveGLean.TS33501.amf_forwards_ack	85c40609c0aa81e4	0a97c761aa32c795	8cedb50b4857acaf	amfSdmInfo true (some c) = some (.container c.raw)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-011	FiveGLean.TS33501.amf_forwards_ack	e396c548c79690b8	0a97c761aa32c795	8cedb50b4857acaf	amfSdmInfo false (some c) = some (.mac c.mac)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-021	FiveGLean.TS33501.amf_forwards_ack	42326c890f2946fc	0a97c761aa32c795	8cedb50b4857acaf	states the SoR choice between container and MAC: nothing states that the UPU container is always sent
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-015	FiveGLean.TS33501.meApplyUpu	1220222425f9e64e	b8515dac484a0277	25d9450c7f55c61b	toUsim := d.securedForUsim
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-016	FiveGLean.TS33501.meApplyUpu	c6be7cd8ae50dfb0	b8515dac484a0277	25d9450c7f55c61b	meStores := d.forMe
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-017	FiveGLean.TS33501.protected_header_used	ff4dbcf2646dfeea	bb96e2b38eb5b928	2f1e4d7605d1d137	(meApplyUpu true true clear d).header = some h
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-004	FiveGLean.TS33501.udmHeaderProtection	e3e49f675edd1902	d27f52143bc163a0	9b1515f0002ee137	returns an unnamed pair of Booleans: the code does not say what is included or required
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-005	FiveGLean.TS33501.udmHeaderProtection	d005052d2716e01d	d27f52143bc163a0	9b1515f0002ee137	returns an unnamed pair of Booleans: the code does not say what is included or required
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-020	FiveGLean.TS33501.header_capability_learned	a8f0ecddc9b84980	fad97c677b12ee69	0b7b29a4fd53a09b	nothing states that the capability is inside the acknowledgement message
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-023	FiveGLean.TS33501.header_capability_learned	62be30fbdc08d459	fad97c677b12ee69	0b7b29a4fd53a09b	udmStoreCapability stored (ueAckCapability true) = some true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-005	FiveGLean.TS33501.udmDeliverSor	56c78b6ab3314250	78c9922c962e5d73	0121538c43d6dc87	if amfSupportsContainer then .container (encode d) else d
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-001	FiveGLean.TS33501.udmDeliverSor	e1149bb626a5fdf2	78c9922c962e5d73	0121538c43d6dc87	let r := protect ackRequested listOrPacket
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-004	FiveGLean.TS33501.udmDeliverSor	78d6749378013f55	78c9922c962e5d73	0121538c43d6dc87	if amfSupportsContainer then .container (encode d) else d
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-005	FiveGLean.TS33501.udmDeliverSor	0c8e939868a79b6e	78c9922c962e5d73	0121538c43d6dc87	r.xmac.bind (udmStoreExpected ackRequested)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-002	FiveGLean.TS33501.udm_gets_mac_from_ausf	3031a1b580a8b719	c4e551f7b32e3765	0bc0b3569e6c0023	(protect ackRequested l).mac (protect ackRequested l).counter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-004	FiveGLean.TS33501.udm_requests_and_stores_xmac	85c3aaad712c6b99	f06d29fb6dde32fd	b9fb052a725c175b	(udmDeliverSor supports true l protect encode).2 = some x
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-006	FiveGLean.TS33501.udm_requests_and_stores_xmac	0c8e939868a79b6e	f06d29fb6dde32fd	b9fb052a725c175b	(udmDeliverSor supports true l protect encode).2 = some x
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-003	FiveGLean.TS33501.udm_requests_and_stores_xmac	eeb845a4373380b5	f06d29fb6dde32fd	b9fb052a725c175b	(udmDeliverSor supports true l protect encode).2 = some x
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-008	FiveGLean.TS33501.udm_requests_and_stores_xmac	b90d032fdf858a24	f06d29fb6dde32fd	b9fb052a725c175b	states the SoR delivery only, not the UE parameters update
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.1-007	FiveGLean.TS33501.amfSorToUe	2109827fa2f33750	a1a2e203e587748f	b68dd64793c1db2f	returns bare octets: no Registration Accept message carries them
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-008	FiveGLean.TS33501.amfSorToUe	c84c08f1d8243eb2	a1a2e203e587748f	b68dd64793c1db2f	| d => encode d
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.1-009	FiveGLean.TS33501.amfSorToUe	27a5f5a8e7700f40	a1a2e203e587748f	b68dd64793c1db2f	returns bare octets: no Registration Accept message carries them
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-011	FiveGLean.TS33501.ueAckAtRegistration	1957e6130fbc1e17	d9aef697d3638075	88eb4c24ef62a1f3	(ueOnSor macOf ackOf u m).2.map .registrationComplete
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-012	FiveGLean.TS33501.ueAckAtRegistration	2ddab22281536e04	d9aef697d3638075	88eb4c24ef62a1f3	(ueOnSor macOf ackOf u m).2.map .registrationComplete
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-008	FiveGLean.TS33501.ueAckOverNasTransport	25a4cc86b11842bd	815e4547e3bba8fb	4ad4f30d59872bef	(ueOnSor macOf ackOf u m).2.map .ulNasTransport
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-009	FiveGLean.TS33501.ueAckOverNasTransport	a39392d08e448d9c	815e4547e3bba8fb	4ad4f30d59872bef	(ueOnSor macOf ackOf u m).2.map .ulNasTransport
