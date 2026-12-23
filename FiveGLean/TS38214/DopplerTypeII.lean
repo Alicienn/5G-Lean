@@ -281,7 +281,7 @@ def dopplerN4Valid (n4 : Nat) : Bool := [1, 2, 4, 8].contains n4
 /-- What the PMI indicates for a configured `N₄`: for each of the `N₄` consecutive intervals of
 `d` slots, its first slot, the slot after its last one and the number `N₃` of precoding
 matrices. -/
-@[req "REQ-38214-5.2.2.2.10-020"]
+@[req "REQ-38214-5.2.2.2.10-020" "REQ-38214-5.2.2.2.11-024"]
 def dopplerPmiIntervals (N3 N4 d : Nat) : Option (List (Nat × Nat × Nat)) :=
   if dopplerN4Valid N4 then some ((List.range N4).map fun ι => (ι * d, (ι + 1) * d, N3))
   else none
@@ -417,9 +417,22 @@ end Doppler
 
 /-- The port selection codebook for predicted PMI takes its ports from clause
 5.2.2.2.4 and `(α, M, β)` with their restrictions from clause 5.2.2.2.7. -/
-@[req "REQ-38214-5.2.2.2.11-001" "REQ-38214-5.2.2.2.11-002" "REQ-38214-5.2.2.2.11-003"]
+@[req "REQ-38214-5.2.2.2.11-002"]
 def dopplerPsAllowed (ports k : Nat) (r : Fin 16) : Bool :=
   ePsPortsValid ports && r17Allowed ports k r
+
+/-- The CSI-RS resources of the port selection codebook for predicted PMI: `K ∈ {4,8,12}`
+aperiodic ones or a single periodic or semi-persistent one, each with the ports of clause
+5.2.2.2.4. -/
+@[req "REQ-38214-5.2.2.2.11-001"]
+def dopplerPsResourcesValid (aperiodic : Bool) (k ports : Nat) : Bool :=
+  (if aperiodic then [4, 8, 12].contains k else k == 1) && ePsPortsValid ports
+
+/-- `(α, M, β)` of `paramCombinationDoppler-PS-r18`: the mapping of Table 5.2.2.2.7-1 with the
+restrictions of clause 5.2.2.2.7. -/
+@[req "REQ-38214-5.2.2.2.11-003"]
+def dopplerPsParamComb (ports k : Nat) (r : Fin 16) : Option R17Params :=
+  if dopplerPsAllowed ports k r then r17ParamComb k else none
 
 /-- `valueOfN-Doppler-r18` and `R`, as in clause 5.2.2.2.7. -/
 @[req "REQ-38214-5.2.2.2.11-004" "REQ-38214-5.2.2.2.11-005"]
@@ -431,13 +444,17 @@ def dopplerPsValid (M N R : Nat) : Bool := r17ValidN M N && r17ValidR M R
 def dopplerPsRankAllowed (r : Fin 16) (v : Nat) : Bool := r17RankAllowed r v
 
 /-- Only `N₄ = 1`: the PMI and the codebook are those of clause 5.2.2.2.7. -/
-@[req "REQ-38214-5.2.2.2.11-010" "REQ-38214-5.2.2.2.11-011"]
 def dopplerPsN4Valid (n4 : Nat) : Bool := n4 = 1
+
+/-- The port selection codebook indicates `N₃` precoding matrices for one slot interval of `d`
+slots, `vectorLengthDD` giving `N₄ = 1`. -/
+@[req "REQ-38214-5.2.2.2.11-010"]
+def dopplerPsIntervals (N3 N4 d : Nat) : Option (List (Nat × Nat × Nat)) :=
+  if dopplerPsN4Valid N4 then dopplerPmiIntervals N3 N4 d else none
 
 /-- The refined codebook for 48, 64 and 128 ports uses the panels of Table
 5.2.2.2.1a-1. -/
-@[req "REQ-38214-5.2.2.2.11-012" "REQ-38214-5.2.2.2.11-013" "REQ-38214-5.2.2.2.11-014"
-  "REQ-38214-5.2.2.2.11-015"]
+@[req "REQ-38214-5.2.2.2.11-012" "REQ-38214-5.2.2.2.11-014" "REQ-38214-5.2.2.2.11-015"]
 def dopplerR19Panel (ports n1 n2 : Nat) : Option Panel :=
   (r19Configs.find? fun c => c.1 == ports && c.2.n1 == n1 && c.2.n2 == n2).map (·.2)
 
@@ -449,8 +466,7 @@ def paramCombDopplerR19 (k R : Nat) (r : Fin 16) : Option EParams :=
   if (k = 8 || k = 9) && (rankAbove2 r || R = 2) then none else paramCombDoppler k
 
 /-- `R`, the rank restriction and `N₄` of the refined codebook. -/
-@[req "REQ-38214-5.2.2.2.11-021" "REQ-38214-5.2.2.2.11-022" "REQ-38214-5.2.2.2.11-023"
-  "REQ-38214-5.2.2.2.11-024"]
+@[req "REQ-38214-5.2.2.2.11-021" "REQ-38214-5.2.2.2.11-022" "REQ-38214-5.2.2.2.11-023"]
 def dopplerR19Valid (r : Fin 16) (R v n4 : Nat) : Bool :=
   validR R && eRankAllowed r v && dopplerN4Valid n4
 
