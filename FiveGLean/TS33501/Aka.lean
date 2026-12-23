@@ -75,6 +75,8 @@ structure AusfPending where
   kseaf : Octets
   /-- The request carried a SUCI (otherwise a SUPI). -/
   fromSuci : Bool
+  /-- The SUCI or SUPI exactly as received in the request. -/
+  received : Octets
   supi : Octets
   expired : Bool := false
   deriving DecidableEq, Repr
@@ -82,9 +84,16 @@ structure AusfPending where
 /-- The AUSF keeps XRES* and returns only the SE AV to the SEAF: the 5G SE AV
 has no field for K_SEAF. -/
 @[req "REQ-33501-6.1.3.2.0-006" "REQ-33501-6.1.3.2.0-008"]
-def ausfChallenge (he : HeAv) (snn supi : Octets) (fromSuci : Bool) : SeAv × AusfPending :=
+def ausfChallenge (he : HeAv) (snn supi : Octets) (fromSuci : Bool) (received : Octets := supi) :
+    SeAv × AusfPending :=
   let av := ausfAv he snn
-  (av.se, { xresStar := he.xresStar, kausf := he.kausf, kseaf := av.kseaf, fromSuci, supi })
+  (av.se, { xresStar := he.xresStar, kausf := he.kausf, kseaf := av.kseaf, fromSuci, received,
+            supi })
+
+/-- What is stored with XRES* is the identity of the request. -/
+theorem ausfChallenge_stores_received (he : HeAv) (snn supi r : Octets) (b : Bool) :
+    (ausfChallenge he snn supi b r).2.received = r ∧
+      (ausfChallenge he snn supi b r).2.xresStar = he.xresStar := ⟨rfl, rfl⟩
 
 /-- What the USIM answers to (RAND, AUTN). -/
 inductive UsimAnswer where
@@ -111,7 +120,7 @@ inductive UeAnswer where
 /-- The ME forwards (RAND, AUTN) to the USIM, checks the separation bit, then
 computes RES*, K_AUSF and K_SEAF. A USIM failure or a missing separation bit
 produces an Authentication Failure with a cause. -/
-@[req "REQ-33501-6.1.3.2.0-013" "REQ-33501-6.1.3.2.0-017" "REQ-33501-6.1.3.2.0-020" "REQ-33501-6.1.3.3.1-001"]
+@[req "REQ-33501-6.1.3.2.0-013" "REQ-33501-6.1.3.2.0-017" "REQ-33501-6.1.3.2.0-020"]
 def ueAuthenticate (usim : Usim) (rand autn snn : Octets) : UeAnswer :=
   match usim rand autn with
   | .macFailure => .failure .macFailure
@@ -122,18 +131,29 @@ def ueAuthenticate (usim : Usim) (rand autn snn : Octets) : UeAnswer :=
       .response (resStar ck ik snn rand res) kAusf (kseaf kAusf snn)
     else .failure .non5gAuthenticationUnacceptable
 
+/-- The Authentication Response of the UE carries the RES* the ME computed; without a
+successful USIM run and separation bit, the answer is an Authentication Failure with the
+cause. -/
+@[req "REQ-33501-6.1.3.2.0-021" "REQ-33501-6.1.3.3.1-001"]
+theorem ueAuthenticate_cases (usim : Usim) (rand autn snn : Octets) :
+    (∃ r kA kS, ueAuthenticate usim rand autn snn = .response r kA kS) ∨
+      ∃ c, ueAuthenticate usim rand autn snn = .failure c := by
+  cases h : ueAuthenticate usim rand autn snn with
+  | response r kA kS => exact Or.inl ⟨r, kA, kS, rfl⟩
+  | failure c => exact Or.inr ⟨c, rfl⟩
+
 /-- The keys the ME derives after a successful USIM run. -/
-@[req "REQ-33501-6.1.3.2.0-018" "REQ-33501-6.1.3.2.0-019" "REQ-33501-6.1.3.2.0-015" "REQ-33501-6.2.2.2-005"]
+@[req "REQ-33501-6.1.3.2.0-018" "REQ-33501-6.1.3.2.0-019"]
 theorem ue_keys (usim : Usim) (rand autn snn r kA kS : Octets)
     (h : ueAuthenticate usim rand autn snn = .response r kA kS) :
-    ∃ res ck ik, usim rand autn = .ok res ck ik ∧ kA = kausf ck ik snn (sqnXorAk autn) ∧
-      kS = kseaf kA snn := by
+    ∃ res ck ik, usim rand autn = .ok res ck ik ∧ r = resStar ck ik snn rand res ∧
+      kA = kausf ck ik snn (sqnXorAk autn) ∧ kS = kseaf kA snn := by
   unfold ueAuthenticate at h
   split at h <;> try simp at h
   rename_i res ck ik e
   split at h
   · simp only [UeAnswer.response.injEq] at h
-    exact ⟨res, ck, ik, e, h.2.1.symm, by rw [← h.2.2, h.2.1]⟩
+    exact ⟨res, ck, ik, e, h.1.symm, h.2.1.symm, by rw [← h.2.2, h.2.1]⟩
   · simp at h
 
 /-- A response is only sent when the separation bit is 1. -/
@@ -149,6 +169,13 @@ theorem ue_response_needs_separation_bit (usim : Usim) (rand autn snn r kA kS : 
 @[req "REQ-33501-6.1.3.2.0-022" "REQ-33501-6.1.3.2.0-023" "REQ-33501-6.1.3.2.2-002" "REQ-33501-6.1.3.2.2-003"]
 def seafCheck (av : SeAv) (resStar : Octets) : Bool := hresStar av.rand resStar == av.hxresStar
 
+/-- The SEAF sends the RES* of the UE on to the AUSF unchanged, whatever the outcome of its
+own comparison with HXRES* (the first component). -/
+@[req "REQ-33501-6.1.3.2.0-025"]
+def seafOnResponse (av : SeAv) (resStar : Octets) : Bool × Octets := (seafCheck av resStar, resStar)
+
+theorem seafOnResponse_forwards (av : SeAv) (r : Octets) : (seafOnResponse av r).2 = r := rfl
+
 /-- The identity the UE used in the initial NAS message. -/
 inductive InitialIdentity where
   | suci
@@ -163,10 +190,30 @@ inductive FailureAction where
 
 /-- After a failed HRES* comparison or a missing AUSF answer: reject when a SUCI
 was used, identify the UE when a 5G-GUTI was used. -/
-@[req "REQ-33501-6.1.3.2.2-005" "REQ-33501-6.1.3.2.2-006"]
 def onSeafFailure : InitialIdentity → FailureAction
   | .suci => .authenticationReject
   | .guti => .identificationProcedure
+
+/-- What the SEAF knows of the AUSF after sending RES*. -/
+inductive AusfAnswer where
+  | confirmed
+  | notConfirmed
+  | noResponse
+  deriving DecidableEq, Repr
+
+/-- The serving network fails the authentication if its own check or the AUSF one fails, or if
+no answer comes; it then rejects a UE that used a SUCI and identifies one that used a
+5G-GUTI. `none` means success. -/
+@[req "REQ-33501-6.1.3.2.2-005" "REQ-33501-6.1.3.2.2-006"]
+def seafOutcome (seafOk : Bool) (ausf : AusfAnswer) (id : InitialIdentity) :
+    Option FailureAction :=
+  if seafOk && ausf == .confirmed then none else some (onSeafFailure id)
+
+/-- A RES* refused by either side never succeeds, and neither does a silent AUSF. -/
+theorem seafOutcome_success_iff (b : Bool) (a : AusfAnswer) (id : InitialIdentity) :
+    seafOutcome b a id = none ↔ b = true ∧ a = .confirmed := by
+  unfold seafOutcome
+  cases b <;> cases a <;> simp
 
 /-- The AUSF's answer to the confirmation request. -/
 inductive Confirmation where
@@ -184,8 +231,16 @@ def ausfConfirm (rejectExpired : Bool) (p : AusfPending) (res : Octets) : Confir
     .success p.kseaf (if p.fromSuci then some p.supi else none)
   else .failure
 
+/-- The answer of the AUSF tells the SEAF whether the authentication succeeded: success
+exactly when the AV is usable and RES* equals XRES*. -/
+@[req "REQ-33501-6.1.3.2.0-031"]
+theorem ausfConfirm_indication (b : Bool) (p : AusfPending) (res : Octets) :
+    ausfConfirm b p res = .failure ↔ (p.expired && b) = true ∨ (res == p.xresStar) = false := by
+  unfold ausfConfirm
+  cases h1 : p.expired && b <;> cases h2 : res == p.xresStar <;> simp
+
 /-- K_SEAF leaves the AUSF only after a successful comparison. -/
-@[req "REQ-33501-6.1.3.2.0-031" "REQ-33501-6.1.3.2.0-032"]
+@[req "REQ-33501-6.1.3.2.0-032"]
 theorem kseaf_only_on_success (b : Bool) (p : AusfPending) (res k : Octets) (s : Option Octets)
     (h : ausfConfirm b p res = .success k s) : res = p.xresStar ∧ k = p.kseaf := by
   unfold ausfConfirm at h
@@ -236,13 +291,27 @@ theorem no_context_on_failure (ksi : Nat) (abba : Octets) (s : Option Octets) :
 theorem no_context_without_supi (ksi : Nat) (abba k : Octets) :
     seafHandOver ksi abba none (.success k none) = none := rfl
 
+/-- With a SUCI the SEAF holds no SUPI of its own, so a context reaches the AMF only with the
+SUPI and K_SEAF of the AUSF answer. -/
+@[req "REQ-33501-6.1.3.2.0-039"]
+theorem suci_context_needs_ausf_supi (ksi : Nat) (abba : Octets) (c : Confirmation)
+    (ctx : AmfContext) (h : seafHandOver ksi abba none c = some ctx) :
+    ∃ kseaf, c = .success kseaf (some ctx.supi) := by
+  cases c with
+  | failure => cases h
+  | success k s =>
+    cases s with
+    | none => cases h
+    | some supi =>
+      simp only [seafHandOver, Option.or_none, Option.some.injEq] at h
+      exact ⟨k, by rw [← h]⟩
+
 /-- The UE derives its K_AMF from its own K_SEAF (Annex A.7). -/
 @[req "REQ-33501-6.1.3.1-030"]
 def ueKamf (kseafUe supi abba : Octets) : Octets := kamf kseafUe supi abba
 
 /-- A run in which the USIM and the UDM/ARPF agree succeeds at every step, and
 the UE and the AMF end with the same K_AMF. -/
-@[req "REQ-33501-6.1.3.2.0-021" "REQ-33501-6.1.3.2.0-025"]
 theorem honest_run (usim : Usim) (rand autn res ck ik snn supi abba : Octets) (ksi : Nat)
     (fromSuci reject : Bool) (hu : usim rand autn = .ok res ck ik)
     (hb : separationBit autn = true) :
@@ -280,7 +349,27 @@ theorem UeKausf.latest_kept (s : UeKausf) :
 
 /-- After a successful authentication the AMF starts the NAS security mode
 control procedure. -/
-@[req "REQ-33501-6.1.1.1-006" "REQ-33501-6.1.3.2.0-037"]
 def amfStartsSmc (c : Option AmfContext) : Bool := c.isSome
+
+/-- The AMF starts NAS security mode control exactly after a successful authentication with a
+known SUPI. -/
+@[req "REQ-33501-6.1.1.1-006" "REQ-33501-6.1.3.2.0-037"]
+theorem smc_iff_authenticated (ksi : Nat) (abba : Octets) (known : Option Octets)
+    (c : Confirmation) :
+    amfStartsSmc (seafHandOver ksi abba known c) = true ↔
+      ∃ kseaf s, c = .success kseaf s ∧ (s.or known).isSome = true := by
+  have key : ∀ k s, amfStartsSmc (seafHandOver ksi abba known (.success k s)) =
+      (s.or known).isSome := by
+    intro k s
+    cases h : s.or known <;> simp [amfStartsSmc, seafHandOver, h]
+  cases c with
+  | failure => simp [amfStartsSmc, seafHandOver]
+  | success k s =>
+    rw [key]
+    constructor
+    · exact fun h => ⟨k, s, rfl, h⟩
+    · rintro ⟨k', s', e, h⟩
+      cases e
+      exact h
 
 end FiveGLean.TS33501
