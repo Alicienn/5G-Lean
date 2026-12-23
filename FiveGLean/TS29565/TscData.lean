@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29565.Authorization
+import FiveGLean.TS29514.Update
 
 /-!
 # TS 29.565 clause 6.2.6: data model of Ntsctsf_QoSandTSCAssistance
@@ -15,6 +16,7 @@ namespace FiveGLean.TS29565
 open FiveGLean.Spec
 open FiveGLean.TS29500 (FeatureSet)
 open FiveGLean.TS29571 (Gpsi Dnn Snssai)
+open FiveGLean.TS29514.Update (Change)
 
 /-- `TscEvent` (clause 6.2.6.3.3). -/
 inductive TscEvent where
@@ -291,22 +293,23 @@ def TscReq.valid (r : TscReq) (gmec : Bool) : Bool :=
   r.afOk && r.notifOk && r.targetOk gmec && r.alternativesOk && r.ipDomainOk && r.sponsorOk &&
     r.evSubsc.all (·.valid)
 
-/-- `EventsSubscReqData` of a modification: absent attributes are kept. -/
+/-- `EventsSubscReqData` of a modification, inside a JSON Merge Patch: absent attributes are kept.
+`qosMon` and `usgThres` are nullable, and `null` differs from absent. -/
 structure EventsSubscRm where
   events : List TscEvent
   notifUri : Option String := none
-  qosMon : Option QosMonInfo := none
+  qosMon : Change QosMonInfo := .keep
   capTypes : Option (List String) := none
-  usgThres : Option UsageThreshold := none
+  usgThres : Change UsageThreshold := .keep
   notifCorreId : Option String := none
   deriving DecidableEq, Repr
 
 /-- The information accompanying a modified subscription may be present for its event. -/
 @[req "REQ-29565-6.2.6.2.5-001" "REQ-29565-6.2.6.2.5-002" "REQ-29565-6.2.6.2.5-003"]
 def EventsSubscRm.presenceOk (s : EventsSubscRm) : Bool :=
-  (s.qosMon.isNone || s.events.contains .qosMonitoring) &&
+  (s.qosMon.value.isNone || s.events.contains .qosMonitoring) &&
   (s.capTypes.isNone || s.events.contains .qosMonCapRepo) &&
-  (s.usgThres.isNone || s.events.contains .usageReport)
+  (s.usgThres.value.isNone || s.events.contains .usageReport)
 
 /-- The simple data types of the API. -/
 @[req "REQ-29565-6.2.6.3.2-001"]

@@ -340,7 +340,7 @@ theorem zpTriggerBits_le (n : Nat) (h : n ≤ zpMaxAperiodicSets) : zpTriggerBit
 /-- Codepoint of the `ZP CSI-RS trigger` field of DCI format 1_1: codepoint `00` triggers
 nothing; codepoints `01`, `10`, `11` trigger the aperiodic resource set with `ZP-CSI-RS-ResourceSetId`
 1, 2, 3. -/
-@[req "REQ-38214-5.1.4.2-041" "REQ-38214-5.1.4.2-042"]
+@[req "REQ-38214-5.1.4.2-040" "REQ-38214-5.1.4.2-041" "REQ-38214-5.1.4.2-042"]
 def zpTriggeredSet (codepoint : Nat) : Option Nat :=
   if codepoint = 0 then none else if codepoint ≤ 3 then some codepoint else none
 

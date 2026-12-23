@@ -336,12 +336,14 @@ def cbgtiLength (n : Nat) (maxRankAbove4 : Bool) : Nat := if maxRankAbove4 then 
 
 /-- The first `N` bits are TB 1's, the next `N` TB 2's; in each the first `M` bits map
 in order to the CBGs, MSB to CBG 0. -/
-@[req "REQ-38214-6.1.5.2-003" "REQ-38214-6.1.5.2-004"]
+@[req "REQ-38214-6.1.5.2-003" "REQ-38214-6.1.5.2-004" "REQ-38214-5.1.7.2-003"
+  "REQ-38214-5.1.7.2-004"]
 def cbgtiBits (field : List Bool) (n mCbg : Nat) (second : Bool) : List Bool :=
   (field.drop (if second then n else 0)).take mCbg
 
 /-- On an initial transmission every CBG of the TB is included. -/
-@[req "REQ-38214-6.1.5.2-005"]
+@[req "REQ-38214-6.1.5.2-005" "REQ-38214-5.1.7.2-005" "REQ-38214-5.1.7.2-007"
+  "REQ-38214-5.1.7.2-008"]
 def cbgTransmitted (newData : Bool) (bits : List Bool) (mCbg : Nat) : List Nat :=
   if newData then List.range mCbg else (List.range mCbg).filter fun i => bits.getD i false
 

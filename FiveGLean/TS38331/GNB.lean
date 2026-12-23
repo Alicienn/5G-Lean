@@ -135,6 +135,9 @@ def gnbStep (g : GNB) : UlMsg ⊕ GEnv → GNB × List (DlPdu ⊕ GOut)
     else (g, [])
   | .inl (.rrcReestablishmentRequest _) => GNB.setup
   | .inl .rrcReestablishmentComplete => (g, [])
+  -- The MCG failure information is answered by a decision of the environment
+  -- (a reconfiguration or a release).
+  | .inl .mcgFailureInformation => (g, [])
   -- Initial AS security activation (clause 5.3.4.2). The command is integrity
   -- protected (not ciphered) with the new keys; the UE checks it with the keys
   -- it derives from it (clause 5.3.4.3) and does not read the flag.

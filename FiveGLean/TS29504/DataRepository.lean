@@ -148,6 +148,23 @@ def matchesFilters (filters : List (String × String)) (d : Record) : Bool :=
 def project (fields : List String) (d : Record) : Record :=
   if fields.isEmpty then d else d.filter fun a => fields.contains a.1
 
+/-- Omitting every filter matches every record, and one more filter only restricts. -/
+theorem matchesFilters_nil (d : Record) : matchesFilters [] d = true := rfl
+
+theorem matchesFilters_narrows (f : String × String) (fs : List (String × String)) (d : Record)
+    (h : matchesFilters (f :: fs) d = true) : matchesFilters fs d = true := by
+  simp only [matchesFilters, List.all_cons, Bool.and_eq_true] at h ⊢
+  exact h.2
+
+/-- Without `fields` the representation is whole, and `fields` only restricts it. -/
+theorem project_nil (d : Record) : project [] d = d := rfl
+
+theorem project_sublist (fields : List String) (d : Record) : (project fields d).Sublist d := by
+  unfold project
+  split
+  · exact List.Sublist.refl _
+  · exact List.filter_sublist
+
 /-- One data record that a query asks for: a data set, a data subset, a group of data in a subset
 or one specific datum. -/
 @[req "REQ-29504-5.2.2.2.1-002"]

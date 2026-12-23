@@ -27,6 +27,11 @@ def merge {α : Type} (old : Option α) : Change α → Option α
   | .remove => none
   | .set v => some v
 
+/-- The value that a patch gives to an attribute, if it gives one. -/
+def Change.value {α : Type} : Change α → Option α
+  | .set v => some v
+  | _ => none
+
 /-- The event subscriptions of a session: event names and their additional information. -/
 abbrev Subscriptions := List (String × Option Nat)
 

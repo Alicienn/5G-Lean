@@ -352,15 +352,67 @@ inductive CacheDecision where
   | queryNrf
   deriving DecidableEq, Repr
 
-/-- Whether `newQ` retains every filter set in `oldQ` (possibly adding more). -/
+/-- A later query keeps a parameter of an earlier one: the same value, if there was one. -/
+def keeps {α : Type} [BEq α] (old new : Option α) : Bool := old.all fun v => new == some v
+
+theorem keeps_some {α : Type} [BEq α] [LawfulBEq α] {old new : Option α} {v : α}
+    (h : keeps old new = true) (ho : old = some v) : new = some v := by
+  subst ho
+  simpa [keeps] using h
+
+/-- Whether `newQ` retains every query attribute of `oldQ` (possibly adding more). Every attribute
+that can change the answer counts: one that `newQ` omits may have narrowed the cached result. -/
 @[req "REQ-29510-5.3.2.2.1-003"]
 def DiscoveryQuery.extends (newQ oldQ : DiscoveryQuery) : Bool :=
-  (oldQ.targetNfType.isNone || newQ.targetNfType == oldQ.targetNfType) &&
-    (oldQ.targetNfInstanceId.isNone || newQ.targetNfInstanceId == oldQ.targetNfInstanceId) &&
-    (oldQ.targetNfInstanceIdList.isNone ||
-      newQ.targetNfInstanceIdList == oldQ.targetNfInstanceIdList) &&
-    (oldQ.targetNfSetId.isNone || newQ.targetNfSetId == oldQ.targetNfSetId) &&
-    (oldQ.serviceName.isNone || newQ.serviceName == oldQ.serviceName)
+  keeps oldQ.targetNfType newQ.targetNfType &&
+    keeps oldQ.targetNfInstanceId newQ.targetNfInstanceId &&
+    keeps oldQ.targetNfInstanceIdList newQ.targetNfInstanceIdList &&
+    keeps oldQ.targetNfSetId newQ.targetNfSetId &&
+    keeps oldQ.serviceName newQ.serviceName &&
+    (oldQ.targetPlmnList.isEmpty || newQ.targetPlmnList == oldQ.targetPlmnList) &&
+    keeps oldQ.requesterNfType newQ.requesterNfType &&
+    (oldQ.requesterFeatures.isEmpty || newQ.requesterFeatures == oldQ.requesterFeatures) &&
+    keeps oldQ.nrfDiscUri newQ.nrfDiscUri &&
+    keeps oldQ.gpsi newQ.gpsi &&
+    (!oldQ.targetNwResolution || newQ.targetNwResolution) &&
+    keeps oldQ.supi newQ.supi &&
+    keeps oldQ.routingIndicator newQ.routingIndicator &&
+    keeps oldQ.dnn newQ.dnn &&
+    (!oldQ.requestCompleteProfile || newQ.requestCompleteProfile) &&
+    (!oldQ.indComWithDelDisc || newQ.indComWithDelDisc) &&
+    (!oldQ.indComWoDelDisc || newQ.indComWoDelDisc) &&
+    keeps oldQ.limit newQ.limit &&
+    keeps oldQ.maxPayloadSize newQ.maxPayloadSize &&
+    keeps oldQ.maxPayloadSizeExt newQ.maxPayloadSizeExt
+
+/-- A query that omits the DNN of the cached one does not extend it. -/
+theorem extends_dnn (newQ oldQ : DiscoveryQuery) (d : String) (h : newQ.extends oldQ = true)
+    (hd : oldQ.dnn = some d) : newQ.dnn = some d := by
+  simp only [DiscoveryQuery.extends, Bool.and_eq_true] at h
+  exact keeps_some h.1.1.1.1.1.1.2 hd
+
+/-- Every profile that an extending query matches was matched by the query it extends, so filtering
+the cached result loses no profile. -/
+theorem matches_of_extends (newQ oldQ : DiscoveryQuery) (p : NfProfile)
+    (h : newQ.extends oldQ = true) (hm : newQ.matches p = true) : oldQ.matches p = true := by
+  simp only [DiscoveryQuery.extends, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩,
+    _⟩, _⟩, _⟩, _⟩, _⟩ := h
+  simp only [DiscoveryQuery.matches, Bool.and_eq_true] at hm ⊢
+  obtain ⟨⟨⟨⟨m1, m2⟩, m3⟩, m4⟩, m5⟩ := hm
+  have carry : ∀ {α : Type} [BEq α] [LawfulBEq α] (old new : Option α) (f : α → Bool),
+      keeps old new = true → new.all f = true → old.all f = true := by
+    intro α _ _ old new f hk hn
+    cases old with
+    | none => rfl
+    | some v =>
+      rw [keeps_some hk rfl] at hn
+      simpa using hn
+  exact ⟨⟨⟨⟨carry _ _ _ h1 m1, carry _ _ _ h2 m2⟩, carry _ _ _ h3 m3⟩, carry _ _ _ h4 m4⟩,
+    carry _ _ _ h5 m5⟩
+
+/-- Without parameters every profile matches. -/
+theorem matches_omitted (p : NfProfile) : ({} : DiscoveryQuery).matches p = true := rfl
 
 /-- Decide whether a cached result may be reused before invoking `NFDiscover`. -/
 @[req "REQ-29510-5.3.2.2.1-001" "REQ-29510-5.3.2.2.1-002"
