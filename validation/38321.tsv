@@ -1841,3 +1841,63 @@ link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-067	FiveGLean.TS38321.twoTagResour
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-068	FiveGLean.TS38321.twoTagResourcesToClear	6438df206c0d80c5	9ec252f0fcdaba74	8a9c801a4fab77ef	(spCsiPusch.filter associated).map (·.id)
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-069	FiveGLean.TS38321.twoTagResourcesToClear	471ca417c207e0ec	9ec252f0fcdaba74	8a9c801a4fab77ef	.maintainNta false g
 link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-070	FiveGLean.TS38321.onPosSrsExpiry	ffb80142a44681e8	7e1f335eebafca36	0a67b340b3006533	(s, [], [.notifyRrcReleasePosSrs])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-075	FiveGLean.TS38321.cgSdtExpiryMaintainNta	471ca417c207e0ec	825975e48bd41195	f6d5ff9cf9e49beb	.maintainNta false ptag
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-071	FiveGLean.TS38321.onCgSdtExpiry	eb08822bfb30c669	b98c41481367a249	a289d1e3318eb1ab	[.clearConfiguredUplinkGrants]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-072	FiveGLean.TS38321.onCgSdtExpiry	21cfa18bc50447a1	b98c41481367a249	a289d1e3318eb1ab	(if c_rntiPdcchAfterInitialTx then [] else [.cgSdtTerminated, .indicateCgSdtTatExpiry])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-073	FiveGLean.TS38321.onCgSdtExpiry	a688024efabd958f	b98c41481367a249	a289d1e3318eb1ab	(if c_rntiPdcchAfterInitialTx then [] else [.cgSdtTerminated, .indicateCgSdtTatExpiry])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-074	FiveGLean.TS38321.onCgSdtExpiry	c578955860b8e8e5	b98c41481367a249	a289d1e3318eb1ab	[.flushAllHarq, cgSdtExpiryMaintainNta ptag]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-035	FiveGLean.TS38321.onCgSdtTimerInstruction	8ec78083d760d98a	6ad087199ae14766	31993c98f39a7973	(s, [.start .cgSdtTimeAlignmentTimer cfg.cgSdtValue], [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-002	FiveGLean.TS38321.tacMacCeApply	6b329929d0b2acae	009c81521743c115	132156f76e31470f	if s.ntaMaintained g then
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-024	FiveGLean.TS38321.absTacTwoTagsStep	2aa3948a2ab8227a	0bbfa874a5ad62e8	0c503e787193035b	[.applyTimingAdvance g cmd])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-025	FiveGLean.TS38321.absTacTwoTagsStep	fba64d17720b78f6	0bbfa874a5ad62e8	0c503e787193035b	[tatStart cfg g]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-026	FiveGLean.TS38321.absTacOneTagPosSrs	36346a7461f228b6	0643867ddd429068	87a134a536be89c7	[.applyTimingAdvance g cmd])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-027	FiveGLean.TS38321.absTacOneTagPosSrs	8c97205245898de5	0643867ddd429068	87a134a536be89c7	tacPosSrsTimer cfg s
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-028	FiveGLean.TS38321.absTacOneTagPosSrs	3c83987996e75b12	0643867ddd429068	87a134a536be89c7	tacPosSrsTimer cfg s
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-007	FiveGLean.TS38321.rarTwoTagCfraStep	ca4c977663f62191	251e27d5d845a4d3	7f1edb5a0444de5b	[.applyTimingAdvance g cmd])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-008	FiveGLean.TS38321.rarTwoTagCfraStep	b2afbcb86c7aa72a	251e27d5d845a4d3	7f1edb5a0444de5b	[tatStart cfg g]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-009	FiveGLean.TS38321.rarTwoTagCbStep	c20a9c1923b44ff9	d64cb5f83f0ea931	d072f04828e7ec0f	[.applyTimingAdvance g cmd])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-010	FiveGLean.TS38321.rarTwoTagCbStep	534085517ed52362	d64cb5f83f0ea931	d072f04828e7ec0f	[tatStart cfg g]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-012	FiveGLean.TS38321.rarTwoTagCbStep	0737416a6bfb9641	d64cb5f83f0ea931	d072f04828e7ec0f	if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-013	FiveGLean.TS38321.rarOneTagCfraStep	c20a9c1923b44ff9	b1af45e648f06e83	3b6b988a97470caf	[.applyTimingAdvance g cmd])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-014	FiveGLean.TS38321.rarOneTagCfraStep	5958191c219e241b	b1af45e648f06e83	3b6b988a97470caf	[tatStart cfg g]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-015	FiveGLean.TS38321.rarOneTagCbStep	c20a9c1923b44ff9	7565b56ad2301819	ec42040041063b1b	[.applyTimingAdvance g cmd])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-016	FiveGLean.TS38321.rarOneTagCbStep	534085517ed52362	7565b56ad2301819	ec42040041063b1b	[tatStart cfg g]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-023	FiveGLean.TS38321.rarOneTagCbStep	0737416a6bfb9641	7565b56ad2301819	ec42040041063b1b	if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-018	FiveGLean.TS38321.onCrFailedRestoreNta	82e6885b57285b8a	43ad4010564996d3	e3014ef26fb037c3	(s.cgSdtOngoing || s.posSrsOngoing) then [.restoreNtaBeforeCommand g]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-031	FiveGLean.TS38321.onRachLessHandover	183d57ff53e915bf	72f286a4261cab69	7ce277b4bec9a89b	[.setNta ptag targetNta]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-032	FiveGLean.TS38321.onRachLessHandover	b3d657d45dda5647	72f286a4261cab69	7ce277b4bec9a89b	[tatStart cfg ptag]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-033	FiveGLean.TS38321.onPosSrsTimerInstruction	6151f3cc85fdbc76	ea0cad420039fe47	773630a937c8345b	(s, [.stop .inactivePosSrsTimeAlignmentTimer], [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-034	FiveGLean.TS38321.onPosSrsTimerInstruction	1dc9ed5e621a2537	ea0cad420039fe47	773630a937c8345b	(s, [.start .inactivePosSrsTimeAlignmentTimer cfg.posSrsValue], [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-037	FiveGLean.TS38321.onPosValidityTimerInstruction	16a9ed83cb138d91	4acb76a74543f0ef	b45fe6d170cd3a43	(s, [.start .inactivePosSrsValidityAreaTat cfg.posValidityValue], [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-038	FiveGLean.TS38321.onPosValidityTimerInstruction	7291e39043d4a863	4acb76a74543f0ef	b45fe6d170cd3a43	(s, [.stop .inactivePosSrsValidityAreaTat], [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-039	FiveGLean.TS38321.onStartPtagTimerInstruction	ff3ae4b3444c1cf9	cff325a8b62c69a4	2e5bcad09dd0ec33	(s, [tatStart cfg g], [])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-040	FiveGLean.TS38321.onLtmCellSwitchTaNotFff	c20fa8aa97035569	5c2b1e610ef1ef9b	de6e8053d2b80f23	[.applyTimingAdvance ptag cmd])
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-041	FiveGLean.TS38321.onLtmCellSwitchTaNotFff	f83da62043183b26	5c2b1e610ef1ef9b	de6e8053d2b80f23	[tatStart cfg ptag]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-042	FiveGLean.TS38321.onLtmCellSwitchTaFffMeasured	7e9bd76ae35d0fd1	b3ff7b1f8451093e	40f239f91df41c47	[.applyMeasuredTimingAdvance ptag]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-043	FiveGLean.TS38321.onLtmCellSwitchTaFffMeasured	24f1802825e7ec64	b3ff7b1f8451093e	40f239f91df41c47	[tatStart cfg ptag]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-044	FiveGLean.TS38321.onCltmOneTagStored	e8bf4c0f9011cd94	43a1c5c8db87a8d0	b1af41d07d1bf8c7	[.applyStoredTimingAdvance ptag ((s.cltmStored c false).getD 0)]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-045	FiveGLean.TS38321.onCltmOneTagStored	958d748447cf5f5b	43a1c5c8db87a8d0	b1af41d07d1bf8c7	[.start (.timeAlignmentTimer ptag) rem]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-046	FiveGLean.TS38321.onCltmTwoTagStored	52f321f479477f11	56a010f74a08ec93	f1e15bf3c795486b	[.applyStoredTimingAdvance ptag ((s.cltmStored c tag2).getD 0)]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-047	FiveGLean.TS38321.onCltmTwoTagStored	acee2cbe3e6b7791	56a010f74a08ec93	f1e15bf3c795486b	[.start (.timeAlignmentTimer ptag) rem]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-048	FiveGLean.TS38321.onCltmMeasuredFallback	7e9bd76ae35d0fd1	02ca7f40cdeb3537	3b8ca283c12bd60f	[.applyMeasuredTimingAdvance ptag]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-049	FiveGLean.TS38321.onCltmMeasuredFallback	24f1802825e7ec64	02ca7f40cdeb3537	3b8ca283c12bd60f	[tatStart cfg ptag]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-050	FiveGLean.TS38321.tatExpiryRachLessCltm	aa1999f6506688ca	bc715262bb2f7637	163b23761729756b	[.initiateRandomAccessOnSpCell, .considerRachBasedCltmOngoing]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-051	FiveGLean.TS38321.tatExpiryRachLessCltm	5cc8159dd85e577b	bc715262bb2f7637	163b23761729756b	[.initiateRandomAccessOnSpCell, .considerRachBasedCltmOngoing]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-052	FiveGLean.TS38321.tatExpiryPtagFlushAndNotify	e453ac119e7d852b	376d274be72aad22	581072b0ad1bdb5b	.flushAllHarq,
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-053	FiveGLean.TS38321.tatExpiryPtagFlushAndNotify	eea42f625dc89702	376d274be72aad22	581072b0ad1bdb5b	.notifyRrcReleasePucch true,
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-054	FiveGLean.TS38321.tatExpiryPtagFlushAndNotify	53ea1c89a4ef292f	376d274be72aad22	581072b0ad1bdb5b	.notifyRrcReleaseSrs true]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-055	FiveGLean.TS38321.tatExpiryPtagClearAndExpire	8f80e24acce17ff4	8e8866fbbaa80c8e	8eba10ba88ccea2f	.clearConfiguredAssignmentsAndGrants true,
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-056	FiveGLean.TS38321.tatExpiryPtagClearAndExpire	d1442fda8000e889	8e8866fbbaa80c8e	8eba10ba88ccea2f	.clearSpCsiPusch true,
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-057	FiveGLean.TS38321.tatExpiryPtagClearAndExpire	86b3055d8a001b14	8e8866fbbaa80c8e	8eba10ba88ccea2f	.considerAllTatExpired,
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-058	FiveGLean.TS38321.tatExpiryPtagClearAndExpire	14245060279be411	8e8866fbbaa80c8e	8eba10ba88ccea2f	.maintainNta true g]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-059	FiveGLean.TS38321.tatExpiryStagFlushAndNotify	b89c15d45b59238f	c964f761cb1f22e1	71333c663101ac17	.flushHarqOfScells g,
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-060	FiveGLean.TS38321.tatExpiryStagFlushAndNotify	4529fc15beff6893	c964f761cb1f22e1	71333c663101ac17	.notifyRrcReleasePucch false]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-062	FiveGLean.TS38321.tatExpiryStagFlushAndNotify	a4ade585311e0e09	c964f761cb1f22e1	71333c663101ac17	[.notifyRrcReleaseSrs false]
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-063	FiveGLean.TS38321.tatExpiryStagClearAndMaintain	987c544b683f5861	4f9a0540c2bd8ae6	6decbcc58011fd8f	.clearConfiguredAssignmentsAndGrants false,
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-064	FiveGLean.TS38321.tatExpiryStagClearAndMaintain	073cf9c307aee532	4f9a0540c2bd8ae6	6decbcc58011fd8f	.clearSpCsiPusch false,
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-065	FiveGLean.TS38321.tatExpiryStagClearAndMaintain	471ca417c207e0ec	4f9a0540c2bd8ae6	6decbcc58011fd8f	.maintainNta false g
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-066	FiveGLean.TS38321.twoTagResourcesToClear	ba2f7f90149be18d	9ec252f0fcdaba74	d0e8c09f81787907	(dlAssignments.filter associated).map (·.id)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-067	FiveGLean.TS38321.twoTagResourcesToClear	134cd90671c5e8a8	9ec252f0fcdaba74	d0e8c09f81787907	(ulGrants.filter associated).map (·.id)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-068	FiveGLean.TS38321.twoTagResourcesToClear	6438df206c0d80c5	9ec252f0fcdaba74	d0e8c09f81787907	(spCsiPusch.filter associated).map (·.id)
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-069	FiveGLean.TS38321.twoTagResourcesToClear	471ca417c207e0ec	9ec252f0fcdaba74	d0e8c09f81787907	.maintainNta false g
+link	38321-b5e451fe-db2bdf.c	ok	REQ-38321-5.2-070	FiveGLean.TS38321.onPosSrsExpiry	ffb80142a44681e8	7e1f335eebafca36	2e5232a0e93f7613	(s, [], [.notifyRrcReleasePosSrs])

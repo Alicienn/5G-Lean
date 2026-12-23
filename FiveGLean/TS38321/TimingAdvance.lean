@@ -185,7 +185,6 @@ inductive TaOutput where
   | clearConfiguredUplinkGrants
   | cgSdtTerminated
   | indicateCgSdtTatExpiry
-  | setNtaZero
   | zeroDifferentialKoffset
   | allowUplink
   | disallowUplink
@@ -524,9 +523,11 @@ def onCgSdtTimerInstruction (cfg : TaConfig) (s : TaState) (start : Bool)
 
 /-- Clause 5.2a: indication of uplink synchronization from upper layers. -/
 @[req "REQ-38321-5.2-083" "REQ-38321-5.2-084" "REQ-38321-5.2-085"]
-def onUlSyncIndication (s : TaState) (afterSatelliteSwitchLoss : Bool) : TaStep :=
+def onUlSyncIndication (cfg : TaConfig) (s : TaState) (afterSatelliteSwitchLoss : Bool) :
+    TaStep :=
+  let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
   ({ s with ulSyncAllowed := true }, [],
-   (if afterSatelliteSwitchLoss then [.setNtaZero, .zeroDifferentialKoffset] else []) ++
+   (if afterSatelliteSwitchLoss then [.setNta ptag 0, .zeroDifferentialKoffset] else []) ++
      [.allowUplink])
 
 /-- Clause 5.2a: indication of uplink synchronization loss from upper layers. -/
@@ -599,7 +600,7 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
   | .input (.maxTimingDifferenceExceeded g) =>
     let e := onTatExpiry cfg ctx s g
     (e.1, [.stop (.timeAlignmentTimer g)] ++ e.2.1, e.2.2)
-  | .input (.ulSyncIndication afterSwitch) => onUlSyncIndication s afterSwitch
+  | .input (.ulSyncIndication afterSwitch) => onUlSyncIndication cfg s afterSwitch
   | .input (.ulSyncLoss satSwitch) => onUlSyncLoss s satSwitch
   | .input (.ltmCellSwitchCe cmd isFff measured) =>
     let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
@@ -633,13 +634,13 @@ def taMachine (cfg : TaConfig) : TimedMachine TaState TaInput TaOutput TaTimer w
 
 /-! ## Uplink transmission rule -/
 
-/-- Uplink transmission other than the Random Access Preamble and MSGA is
-allowed on a Serving Cell only if a `timeAlignmentTimer` of a TAG of the cell
-runs, or a CG-SDT procedure or positioning SRS transmission in RRC_INACTIVE
-is ongoing (clause 5.2). -/
+/-- Uplink transmission is allowed on a Serving Cell if it is a Random Access Preamble or MSGA
+transmission (`raPreambleOrMsgA`), if a `timeAlignmentTimer` of a TAG of the cell runs, or if a
+CG-SDT procedure or positioning SRS transmission in RRC_INACTIVE is ongoing (clause 5.2). -/
 @[req "REQ-38321-5.2-076"]
-def ulAllowed (running : TagId → Bool) (cellTags : List TagId) (cgSdt posSrs : Bool) : Bool :=
-  cellTags.any running || cgSdt || posSrs
+def ulAllowed (running : TagId → Bool) (cellTags : List TagId)
+    (cgSdt posSrs raPreambleOrMsgA : Bool) : Bool :=
+  raPreambleOrMsgA || cellTags.any running || cgSdt || posSrs
 
 /-- Uplink transmission on any Serving Cell, other than the Random Access Preamble and
 MSGA transmission on the SpCell, requires that a `timeAlignmentTimer` of a PTAG runs or
@@ -688,7 +689,7 @@ theorem ulAllowedByTci_not_running (l : List Bool) (h : ulAllowedByTci l false =
   simpa using h
 
 theorem ulAllowed_implies_running (running : TagId → Bool) (cellTags : List TagId)
-    (cgSdt posSrs : Bool) (h : ulAllowed running cellTags cgSdt posSrs = true) :
+    (cgSdt posSrs : Bool) (h : ulAllowed running cellTags cgSdt posSrs false = true) :
     (∃ g ∈ cellTags, running g = true) ∨ cgSdt = true ∨ posSrs = true := by
   simp [ulAllowed, List.any_eq_true] at h
   rcases h with (⟨g, hg, hr⟩ | h) | h
@@ -738,10 +739,11 @@ theorem ulSyncLoss_disallows_ul (s : TaState) (satSwitch : Bool) :
 
 /-- Clause 5.2a: uplink synchronization indication after satellite switch loss zeros `NTA` and
 Differential Koffset and allows uplink transmission. -/
-theorem ulSyncIndication_after_switch (s : TaState) :
-    (onUlSyncIndication s true).1.ulSyncAllowed = true ∧
-      (onUlSyncIndication s true).2.2 =
-        [.setNtaZero, .zeroDifferentialKoffset, .allowUplink] := by
+theorem ulSyncIndication_after_switch (cfg : TaConfig) (s : TaState) :
+    (onUlSyncIndication cfg s true).1.ulSyncAllowed = true ∧
+      (onUlSyncIndication cfg s true).2.2 =
+        [.setNta (((List.finRange 4).find? cfg.isPtag).getD 0) 0, .zeroDifferentialKoffset,
+          .allowUplink] := by
   simp [onUlSyncIndication]
 
 /-- Clause 5.2b: receiving an LTM Candidate Timing Advance Command MAC CE stores the TA value
@@ -765,8 +767,8 @@ example :
       ([10], [20], [], .maintainNta false 1) := by decide
 
 example :
-    (onUlSyncIndication {} true).2.2 =
-      [.setNtaZero, .zeroDifferentialKoffset, .allowUplink] := by decide
+    (onUlSyncIndication {} {} true).2.2 =
+      [.setNta 0 0, .zeroDifferentialKoffset, .allowUplink] := by decide
 
 example :
     (onCltmCandidateTacTwoTags {} {} 2 true 42).1.cltmStored 2 true = some 42 := by decide
