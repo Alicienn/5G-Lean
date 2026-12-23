@@ -8,21 +8,20 @@ import FiveGLean.TS33501.N32f
 
 Integrity protection applies to all attributes; confidentiality applies to the data types of
 the SEPP's Data-type Encryption Policy and, irrespective of that policy, to authentication
-vectors, cryptographic material, location data and authorization tokens. The fifth item
-of the clause, the content of SMS over SBI, has no constructor in `DataType` (the data types
-of clause 13.2.3.2) and is not modelled. SUPI is only "should" and is left to the policy.
+vectors, cryptographic material, location data, the content of SMS over SBI and
+authorization tokens. SUPI is only "should" and is left to the policy.
 -/
 
 namespace FiveGLean.TS33501
 
 /-- Data types protected whatever the policy says. -/
-@[req "REQ-33501-5.9.3.3-003" "REQ-33501-5.9.3.3-004" "REQ-33501-5.9.3.3-005"
-  "REQ-33501-5.9.3.3-006"]
+@[req "REQ-33501-5.9.3.3-004" "REQ-33501-5.9.3.3-005" "REQ-33501-5.9.3.3-006"
+  "REQ-33501-5.9.3.3-007"]
 def alwaysConfidential : List DataType :=
-  [.authenticationVector, .cryptographicMaterial, .location, .authorizationToken]
+  [.authenticationVector, .cryptographicMaterial, .location, .smsContent, .authorizationToken]
 
 /-- The policy as enforced: the configured types plus the fixed list. -/
-@[req "REQ-33501-5.9.3.3-008"]
+@[req "REQ-33501-5.9.3.3-003" "REQ-33501-5.9.3.3-008"]
 def effectiveEncrypt (p : EncryptionPolicy) : List DataType := alwaysConfidential ++ p.encrypt
 
 /-- IEs of one API that must be encrypted under the enforced policy. -/

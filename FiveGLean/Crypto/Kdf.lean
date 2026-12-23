@@ -18,9 +18,9 @@ Requirement links are at clause granularity: each clause of Annex A describes
 exactly one derivation, which the corresponding function formalizes as a whole.
 
 Test vectors: neither TS 33.220 nor TS 33.501 publishes numeric examples for
-these functions, so `KdfTests` checks them against values computed by an
-independent implementation (Python `hmac`/`hashlib`) of the same input
-strings.
+these functions. `KdfTests` checks CK' and IK' against the published data of
+RFC 5448 and the others against values computed by an independent
+implementation (Python `hmac`/`hashlib`) of the same input strings.
 -/
 
 namespace FiveGLean.Crypto.Kdf
@@ -335,31 +335,7 @@ def kseaf (kausf snn : List UInt8) : List UInt8 :=
 def kamf (kseaf supi abba : List UInt8) : List UInt8 :=
   kdf kseaf [fcKamf] [supi, abba]
 
-/-- The SUPI types that can enter the K_AMF derivation, each written as the character string
-of TS 23.003 (IMSI digits, or the NAI form of an NSI, GLI or GCI). -/
-inductive SupiId where
-  | imsi (digits : String)
-  | nai (nai : String)
-  | gli (nai : String)
-  | gci (nai : String)
-  deriving DecidableEq, Repr
-
-/-- P0 of the K_AMF derivation: the SUPI as a character string, encoded as TS 33.220
-clause B.2.1.2 says (UTF-8 octets). -/
-@[req "REQ-33501-A.7.0-003" "REQ-33501-A.7.0-004" "REQ-33501-A.7.0-005" "REQ-33501-A.7.0-006"]
-def SupiId.p0 : SupiId → List UInt8
-  | .imsi s => utf8 s
-  | .nai s => utf8 s
-  | .gli s => utf8 s
-  | .gci s => utf8 s
-
-/-- K_AMF of a SUPI of any type (A.7.0). -/
-@[req "REQ-33501-A.7.0-007"]
-def kamfOfSupi (kseaf : List UInt8) (supi : SupiId) (abba : List UInt8) : List UInt8 :=
-  kamf kseaf supi.p0 abba
-
 /-- The only ABBA value defined so far, set by the SEAF (A.7.1). -/
-@[req "REQ-33501-A.7.1-002"]
 def abbaInitial : List UInt8 := [0x00, 0x00]
 
 /-- Algorithm type distinguishers (Table A.8-1). -/
@@ -574,6 +550,15 @@ open FiveGLean.Crypto FiveGLean.Crypto.Kdf
 #guard toHex (hmacSha256 (hex "0102030405060708090a0b0c0d0e0f10111213141516171819") (hex "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd")) == "82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b"
 #guard toHex ((hmacSha256 (hex "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c") (hex "546573742057697468205472756e636174696f6e")).take 16) == "a3b6167473100ee06e0c796c2955552b"
 #guard toHex (hmacSha256 (List.replicate 131 0xaa) (utf8 "This is a test using a larger than block-size key and a larger than block-size data. The key needs to be hashed before being used by the HMAC algorithm.")) == "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2"
+
+-- CK' and IK' (A.3), published data: RFC 5448 Appendix C, cases 1 and 2 (network names
+-- "WLAN" and "HRPD"; the first six octets of AUTN are SQN xor AK)
+#guard ckIkPrime (hex "5349fbe098649f948f5d2e973a81c00f") (hex "9744871ad32bf9bbd1dd5ce54e3e2e5a")
+    (utf8 "WLAN") (hex "bb52e91c747a") ==
+  (hex "0093962d0dd84aa5684b045c9edffa04", hex "ccfc230ca74fcc96c0a5d61164f5a76c")
+#guard ckIkPrime (hex "5349fbe098649f948f5d2e973a81c00f") (hex "9744871ad32bf9bbd1dd5ce54e3e2e5a")
+    (utf8 "HRPD") (hex "bb52e91c747a") ==
+  (hex "3820f0277fa5f77732b1fb1d90c1a0da", hex "db94a0ab557ef6c9ab48619ca05b9a9f")
 
 -- the remaining Annex A derivations, values from an independent Python implementation
 -- of the same input strings (hmac and hashlib)
