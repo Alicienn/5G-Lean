@@ -44,8 +44,9 @@ namespace FiveGLean.TS24301.BearerAlloc
 #guard afterSwitchOn 10 (some 4) = some 6
 #guard afterSwitchOn 10 (some 12) = none
 #guard (withoutBackoffIe 32 ⟨false, some 5, none⟩ none).1 = .running 12
-#guard blockedInS1 [⟨false, true, false⟩] = false
-#guard blockedInS1 [⟨true, true, false⟩]
-#guard checkLinked false false = some 43
+#guard blockedInS1 [⟨false, true, false⟩] false = false
+#guard blockedInS1 [⟨true, true, false⟩] false
+#guard blockedInS1 [⟨true, true, false⟩] true = false
+#guard checkLinked 5 false false = some ⟨5, 43, none, none⟩
 
 end FiveGLean.TS24301.BearerAlloc
