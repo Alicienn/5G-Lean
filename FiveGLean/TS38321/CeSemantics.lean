@@ -87,10 +87,12 @@ def EnhancedSCellActivationDeactivationOneOctet.trsIdOf
     (x : EnhancedSCellActivationDeactivationOneOctet) (i : Nat) : Option Nat :=
   if x.activated i then (x.items[popcount x.c (i - 1)]?).map (·.trsId) else none
 
-/-- `C_i` of the Sidelink Configured Grant Confirmation CE (`1 ≤ i ≤ 8`). -/
+/-- `C_i` of the Sidelink Configured Grant Confirmation CE, for the configured grant with index
+`i` (`0 ≤ i ≤ 7`, the range of `sl-ConfigIndexCG`): bit `i` of the octet. The figure labels the
+bits `C8` to `C1` (finding F38321-1); the field name follows the figure. -/
 @[req "REQ-38321-6.1.3.34-002" "REQ-38321-6.1.3.34-003"]
 def SidelinkConfiguredGrantConfirmation.confirmed (x : SidelinkConfiguredGrantConfirmation) (i : Nat) : Bool :=
-  1 ≤ i && i ≤ 8 && bitAt x.c8to1 (i - 1)
+  i ≤ 7 && bitAt x.c8to1 i
 
 /-- Whether the Long BSR format reports the Buffer Size of LCG `i`
 (`LCG_i = 1`). -/

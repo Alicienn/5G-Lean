@@ -911,6 +911,7 @@ and its HARQ information from it); otherwise in the occasion mapped to the
 preamble and PRACH occasion, using the PUSCH configuration of the selected
 group; the grant is delivered only when the pair is mapped to a valid PUSCH
 occasion (clause 5.1.2a). -/
+@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057"]
 def msgAGrant (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaGroup)
     (preamble prachSlot : Nat) : Option MsgAGrant :=
   if contentionBased then

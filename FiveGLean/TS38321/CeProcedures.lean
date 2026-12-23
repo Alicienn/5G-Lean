@@ -231,7 +231,7 @@ def onSpZpCsiRsActivation (x : SpZpCsiRsActivationDeactivation) : List CeEffect 
   [.lower (.spZpCsiRsActivationDeactivation x)]
 
 /-- Clause 5.18.10: Recommended bit rate MAC CE. -/
-@[req "REQ-38321-5.18.10-003"]
+@[req "REQ-38321-5.18.10-003" "REQ-38321-5.18.10-001"]
 def onRecommendedBitRate (x : RecommendedBitRate) : List CeEffect :=
   [.recommendedBitRate x.lcid (x.ulDl == 1) x.bitRate]
 

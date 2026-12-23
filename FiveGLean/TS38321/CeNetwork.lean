@@ -360,7 +360,7 @@ structure SetActivation where
 /-- Clause 6.1.3.12: the SP CSI-RS resource set ID designates the Semi Persistent NZP CSI-RS resource
 set to activate or deactivate, and, if present (IM = 1), the SP CSI-IM resource set ID designates the
 Semi Persistent CSI-IM resource set. -/
-@[req "REQ-38321-6.1.3.12-001" "REQ-38321-6.1.3.12-002"]
+@[req "REQ-38321-6.1.3.12-001" "REQ-38321-6.1.3.12-002" "REQ-38321-5.18.2-001"]
 def spCsiRsTargets (x : SpCsiRsCsiImActivationDeactivation) : List SetActivation :=
   { kind := .nzpCsiRs, id := x.spCsiRsResourceSetId, activate := x.activate == 1 } ::
     (match x.spCsiImResourceSetId with
@@ -377,14 +377,14 @@ theorem spCsiRsTargets_im (x : SpCsiRsCsiImActivationDeactivation) (i : Nat)
 
 /-- Clause 6.1.3.19: the SP ZP CSI-RS resource set ID designates the Semi Persistent ZP CSI-RS
 resource set to activate or deactivate. -/
-@[req "REQ-38321-6.1.3.19-001"]
+@[req "REQ-38321-6.1.3.19-001" "REQ-38321-5.18.9-001"]
 def spZpCsiRsTarget (x : SpZpCsiRsActivationDeactivation) : SetActivation :=
   { kind := .spZpCsiRs, id := x.spZpCsiRsResourceSetId, activate := x.activate == 1 }
 
 /-- Clause 6.1.3.87: the SP CLI measurement resource set ID designates either an
 `SRS-RSRP-MeasResourceSet` or a `CLI-RSSI-MeasResourceSet` (which of the two is known from the RRC
 configuration, `isRssi`). -/
-@[req "REQ-38321-6.1.3.87-001"]
+@[req "REQ-38321-6.1.3.87-001" "REQ-38321-5.18.41-001"]
 def spCliTarget (isRssi : Nat → Bool) (x : SpCliMeasurementResourceSetActivationDeactivation) :
     SetActivation :=
   { kind := if isRssi x.spCliResourceSetId then .cliRssiMeas else .srsRsrpMeas,
@@ -414,6 +414,7 @@ structure CellChannels where
 /-- One DL-SCH, one UL-SCH and one RACH on the SpCell; one DL-SCH, zero or one UL-SCH and zero or
 one RACH on a SCell (`ul`, `rach` tell whether it has them); zero or one RACH and no DL-SCH or
 UL-SCH of its own for an LTM candidate cell. -/
+@[req "REQ-38321-4.2.2-001" "REQ-38321-4.2.2-002"]
 def cellChannels (role : CellRole) (ul rach : Bool) : CellChannels :=
   match role with
   | .spCell => { dlSch := 1, ulSch := 1, rach := 1 }

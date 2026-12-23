@@ -106,6 +106,7 @@ def scgDeactivateResetActions : List ScgAction :=
   [.suspendCgType1, .resetMac, .flushHarq]
 
 /-- The reaction to the indication of the upper layers (clause 5.29). -/
+@[req "REQ-38321-5.29-001"]
 def scgStep (_ : ScgState) : ScgInput → ScgState × List ScgAction
   | .activated bfi tat =>
     ({ active := true },

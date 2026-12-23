@@ -251,6 +251,7 @@ def slHighest : List SlLchState → Option SlLchState
 allocation: the conditions of the grant (without the `SBj` condition) and the
 HARQ feedback mode of the highest priority channel (disabled if PSFCH is not
 configured for the grant or the UE cannot receive PSFCH). -/
+@[req "REQ-38321-5.22.1.4.0-001"]
 def slSelectChannels (g : SlGrantCtx) (d : SlDest) : List SlLchState :=
   let ok := d.chans.filter (slChanOk g)
   let fb := if g.psfchConfigured && g.psfchCapable then

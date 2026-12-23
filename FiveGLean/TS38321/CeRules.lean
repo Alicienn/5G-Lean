@@ -99,7 +99,7 @@ def TciStatesActivationDeactivationPdsch.coresetPool (coresetPoolIndexConfigured
 
 /-- `S_i` of the SP CSI reporting on PUCCH Activation/Deactivation CE (`0 ≤ i ≤ 3`): 1 activates
 the Semi-Persistent CSI report configuration `i`, 0 deactivates it. -/
-@[req "REQ-38321-6.1.3.16-002" "REQ-38321-6.1.3.16-003"]
+@[req "REQ-38321-6.1.3.16-002" "REQ-38321-6.1.3.16-003" "REQ-38321-5.18.6-001"]
 def SpCsiReportingPucchActivationDeactivation.activated
     (x : SpCsiReportingPucchActivationDeactivation) (i : Nat) : Bool :=
   i ≤ 3 && bitAt x.s i
@@ -138,7 +138,7 @@ def PucchSpatialRelationActivationDeactivation.activatedIf (configured : Nat →
   unlessIgnored (configured (i + 1)) (x.activated i)
 
 /-- `S_i` of the Enhanced SP CSI reporting on PUCCH Activation/Deactivation CE. -/
-@[req "REQ-38321-6.1.3.80-002" "REQ-38321-6.1.3.80-003"]
+@[req "REQ-38321-6.1.3.80-002" "REQ-38321-6.1.3.80-003" "REQ-38321-5.18.6-001"]
 def EnhancedSpCsiReportingPucchActivationDeactivation.activated
     (x : EnhancedSpCsiReportingPucchActivationDeactivation) (i : Nat) : Bool :=
   i ≤ 3 && bitAt x.s i
@@ -181,7 +181,7 @@ def EnhancedSpCsiReportingPucchActivationDeactivation.subActivatedIf (nSub : Nat
 
 /-- `C_i` of the Aggregated SP Positioning SRS Activation/Deactivation CE (`1 ≤ i ≤ 3`): 1
 activates the Positioning SRS Resource Set that corresponds to `C_i`, 0 deactivates it. -/
-@[req "REQ-38321-6.1.3.83-001" "REQ-38321-6.1.3.83-002"]
+@[req "REQ-38321-6.1.3.83-001" "REQ-38321-6.1.3.83-002" "REQ-38321-5.18.37-001"]
 def AggregatedSpPositioningSrsActivationDeactivation.activated
     (x : AggregatedSpPositioningSrsActivationDeactivation) (i : Nat) : Bool :=
   match i with
@@ -192,7 +192,7 @@ def AggregatedSpPositioningSrsActivationDeactivation.activated
 
 /-- `C_i` of the one-octet On-demand SSB Activation/Deactivation CE (`1 ≤ i ≤ 7`): 1 activates
 the on-demand SSB transmission on the SCell with `SCellIndex i`, 0 deactivates it. -/
-@[req "REQ-38321-6.1.3.88-003"]
+@[req "REQ-38321-6.1.3.88-003" "REQ-38321-5.18.42-001"]
 def OnDemandSsbActivationDeactivationOneOctet.activated
     (x : OnDemandSsbActivationDeactivationOneOctet) (i : Nat) : Bool :=
   1 ≤ i && i ≤ 7 && bitAt x.c (i - 1)
@@ -211,7 +211,7 @@ def OnDemandSsbActivationDeactivationOneOctet.configIndex
   if x.activated i then (x.items[popcount x.c (i - 1)]?).map (·.configIndex) else none
 
 /-- `C_i` of the four-octet On-demand SSB Activation/Deactivation CE (`1 ≤ i ≤ 31`). -/
-@[req "REQ-38321-6.1.3.88-003"]
+@[req "REQ-38321-6.1.3.88-003" "REQ-38321-5.18.42-001"]
 def OnDemandSsbActivationDeactivationFourOctets.activated
     (x : OnDemandSsbActivationDeactivationFourOctets) (i : Nat) : Bool :=
   if 1 ≤ i ∧ i ≤ 7 then bitAt x.c7to1 (i - 1)
@@ -241,7 +241,7 @@ abbrev CellBwp := Nat × Nat
 
 /-- Enhanced SP/AP SRS Spatial Relation Indication: A/D is ignored when the indicated SRS
 resource set is an AP SRS resource set. -/
-@[req "REQ-38321-6.1.3.26-001"]
+@[req "REQ-38321-6.1.3.26-001" "REQ-38321-5.18.7-002"]
 def EnhancedSpApSrsSpatialRelationIndication.activationIf (isAp : Bool)
     (x : EnhancedSpApSrsSpatialRelationIndication) : Option Bool :=
   unlessIgnored (!isAp) (x.activate == 1)
@@ -277,7 +277,7 @@ def ServingCellSetSrsSpatialRelationIndication.resourceCellBwp?
   if x.cFlag = 1 then some (it.resourceServingCellId, it.resourceBwpId) else none
 
 /-- SP/AP SRS TCI State Indication: A/D is ignored for an AP SRS resource set. -/
-@[req "REQ-38321-6.1.3.59-001"]
+@[req "REQ-38321-6.1.3.59-001" "REQ-38321-5.18.7-003"]
 def SpApSrsTciStateIndication.activationIf (isAp : Bool) (x : SpApSrsTciStateIndication) :
     Option Bool :=
   unlessIgnored (!isAp) (x.activate == 1)

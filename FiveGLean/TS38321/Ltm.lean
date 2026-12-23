@@ -92,6 +92,7 @@ def onLtmCellSwitch (ctx : LtmCtx) (c : LtmCmd) : List LtmEffect :=
     (if ctx.macReset then ta ++ sr ++ [.lowerTci c.tciStateId c.ulTciStateId] else [])
 
 /-- The command always makes the MAC entity trigger the procedure towards the upper layers. -/
+@[req "REQ-38321-5.18.35-001"]
 theorem onLtmCellSwitch_triggers (ctx : LtmCtx) (c : LtmCmd) :
     LtmEffect.indicateTriggered c.targetConfigId c.ncc ∈ onLtmCellSwitch ctx c := by
   simp [onLtmCellSwitch]
@@ -138,6 +139,7 @@ def LtmActivation.applyTci (s : LtmActivation) (x : CandidateCellTciStatesActiva
 /-- Activation or deactivation of one semi-persistent CSI-RS/CSI-IM resource set of a candidate
 cell by the CE of clause 5.18.38; the candidate cell is the one that the CSI resource
 configuration belongs to (resolved by the caller). -/
+@[req "REQ-38321-5.18.38-001"]
 def LtmActivation.applySpCsi (s : LtmActivation) (cell : Nat)
     (x : SpCsiRsCsiImActivationDeactivationCandidateCell) : LtmActivation :=
   { s with spCsi :=
