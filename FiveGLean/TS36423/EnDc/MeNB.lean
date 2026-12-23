@@ -455,7 +455,8 @@ def MnUe.onChangeRequired (p : MnPolicy) (s : MnUe) (q : ChangeRequired) : MnRea
       (if q.cancelsPrepared && p.supports .cpac then [.releaseTargets] else []) ++
       [.send (.changeConfirm (changeConfirmContent p q))])
 
-/-- The answer to `SGNB RELEASE REQUIRED`: confirm, use the container for a delta
+/-- The answer to `SGNB RELEASE REQUIRED`: confirm, have the UE release the SCG
+(TS 37.340 clause 10.4.1), use the container for a delta
 configuration, start counting the time since the release and keep the PSCell history. -/
 @[req "REQ-36423-8.7.10.2-001" "REQ-36423-8.7.10.2-002" "REQ-36423-8.7.10.2-004"
   "REQ-36423-8.7.10.2-005"]
@@ -465,6 +466,7 @@ def MnUe.onReleaseRequired (p : MnPolicy) (s : MnUe) (r : ReleaseRequired) : MnR
               sgnbUeId := none, releaseClock := true },
     t.2 ++ (if r.container then [.deltaConfiguration] else []) ++
     (if r.scgHistory && p.supports .ueHistoryFromUe then [.updatePscellHistory 0] else []) ++
+    (if s.added then [.reconfigureUe] else []) ++
     [.startReleaseClock, .send (.releaseConfirm (s.erabs.map (·.1))), .send .ueContextRelease])
 
 /-- A release request: the `SgNB UE X2AP ID` is included when it has been obtained; without it
@@ -478,13 +480,15 @@ def MnUe.onReleaseSn (s : MnUe) (r : ReleaseRequest) : MnReaction :=
       (if s.sgnbUeId.isNone then [.resourcesReleased] else []))
 
 /-- A release acknowledgement: without an `SgNB UE X2AP ID` in the request the received one is
-ignored; the MeNB starts counting the time since the release. -/
+ignored; the MeNB starts counting the time since the release and, if the SgNB had been added,
+has the UE release the SCG (TS 37.340 clause 10.4.1). -/
 @[req "REQ-36423-8.7.9.2-006" "REQ-36423-8.7.9.2-007" "REQ-36423-8.7.9.2-008"]
 def MnUe.onReleaseAck (p : MnPolicy) (s : MnUe) (a : ReleaseRequestAck) : MnReaction :=
   if s.releasing then
     ({ s with releasing := false, added := false, erabs := [], sgnbUeId := none,
               releaseClock := true },
       (if a.scgHistory && p.supports .ueHistoryFromUe then [.updatePscellHistory 0] else []) ++
+      (if s.added then [.reconfigureUe] else []) ++
       [.startReleaseClock, .resourcesReleased, .send .ueContextRelease])
   else (s, [])
 
@@ -496,7 +500,8 @@ def MnUe.onReleaseReject (p : MnPolicy) (s : MnUe) : MnReaction :=
   else if p.releasesContextOnReject then
     ({ s with releasing := false, added := false, erabs := [], prepared := false,
               sgnbUeId := none },
-      [.ueContextRelease, .send .ueContextRelease])
+      (if s.added then [.reconfigureUe] else []) ++
+        [.ueContextRelease, .send .ueContextRelease])
   else ({ s with releasing := false }, [])
 
 /-- The MeNB releases the UE context at the en-gNB after a failed preparation. -/
@@ -754,8 +759,8 @@ theorem MnUe.idle_step (p : MnPolicy) (s : MnUe) (e : MnEvent) (h : s.Idle)
       simp only [step, onReleaseAck]
       split
       · refine ⟨⟨rfl, ht⟩, ?_⟩
-        simp only [List.mem_append, List.mem_cons, reduceCtorEq, List.not_mem_nil, or_self,
-          or_false]
+        simp only [ha, Bool.false_eq_true, ite_false, List.append_nil, List.mem_append,
+          List.mem_cons, reduceCtorEq, List.not_mem_nil, or_self, or_false]
         split <;> simp
       · exact ⟨⟨ha, ht⟩, by simp⟩
     | releaseRequestReject c i =>
@@ -763,13 +768,13 @@ theorem MnUe.idle_step (p : MnPolicy) (s : MnUe) (e : MnEvent) (h : s.Idle)
       split
       · exact ⟨⟨ha, ht⟩, by simp⟩
       · split
-        · exact ⟨⟨rfl, ht⟩, by simp⟩
+        · exact ⟨⟨rfl, ht⟩, by simp [ha]⟩
         · exact ⟨⟨ha, ht⟩, by simp⟩
     | releaseRequired r =>
       simp only [step, onReleaseRequired, hab, List.nil_append]
       refine ⟨⟨by simp, ht⟩, ?_⟩
-      simp only [List.mem_append, List.mem_cons, reduceCtorEq, List.not_mem_nil, or_self,
-        or_false, not_or]
+      simp only [ha, Bool.false_eq_true, ite_false, List.append_nil, List.mem_append, List.mem_cons,
+        reduceCtorEq, List.not_mem_nil, or_self, or_false, not_or]
       constructor <;> split <;> simp
     | counterCheckRequest => simp [step, onCounterCheck, ha, ht]
     | activityNotification ue erabs => simp [step, ha, ht]

@@ -88,7 +88,7 @@ def main():
                 iei, ie, ref, pres, fmt, ln = c[:6]
                 if not ie:
                     continue
-                rc = re.findall(r'\b(1[01]\.[0-9]+(?:\.[0-9]+)*[a-z]?)\b', ref)
+                rc = re.findall(r'\b(1[01]\.[0-9]+(?:\.[0-9]+)*[A-Za-z]?)\b', ref)
                 rec = (iei, re.sub(r'\s*\((NOTE[^)]*)\)', '', ie), rc[-1] if rc else '', pres, fmt, ln)
                 (non if iei else imp).append(rec)
             if not imp and not non:

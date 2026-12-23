@@ -404,7 +404,9 @@ theorem applyPatch_replaces (r : TscReq) (q : TscQosReq) (u : String) (l : List 
   simp [applyPatch, mergeList, merge]
 
 /-- The new events subscription of a patch: `null` removes it; otherwise the "events" attribute is
-the new complete list and the other attributes are merged. -/
+the new complete list and the other attributes are merged. The information of an event is removed
+with the event, even when the patch does not null it (NOTE 4), and `null` removes it while the
+event stays subscribed (NOTE 3). -/
 @[req "REQ-29565-5.3.2.3.2-010" "REQ-29565-5.3.2.3.2-011" "REQ-29565-5.3.2.3.2-012"
   "REQ-29565-5.3.2.3.2-026"]
 def patchEvents (old : Option EventsSubsc) : Change EventsSubscRm → Option EventsSubsc
@@ -413,12 +415,33 @@ def patchEvents (old : Option EventsSubsc) : Change EventsSubscRm → Option Eve
   | .set s => some
       { events := s.events
         notifUri := s.notifUri.getD ((old.map (·.notifUri)).getD "")
-        qosMon := s.qosMon.or (old.bind (·.qosMon))
-        capTypes := s.capTypes.getD ((old.map (·.capTypes)).getD [])
-        usgThres := s.usgThres.or (old.bind (·.usgThres))
+        qosMon := if s.events.contains .qosMonitoring then
+            merge (old.bind (·.qosMon)) s.qosMon else none
+        capTypes := if s.events.contains .qosMonCapRepo then
+            s.capTypes.getD ((old.map (·.capTypes)).getD []) else []
+        usgThres := if s.events.contains .usageReport then
+            merge (old.bind (·.usgThres)) s.usgThres else none
         notifCorreId := s.notifCorreId.getD ((old.map (·.notifCorreId)).getD "") }
 
 theorem patchEvents_remove (old : Option EventsSubsc) : patchEvents old .remove = none := rfl
+
+/-- An event left out of the new list takes its additional information with it. -/
+theorem patchEvents_dropped (old : Option EventsSubsc) (s : EventsSubscRm) :
+    (.qosMonitoring ∉ s.events → (patchEvents old (.set s)).bind (·.qosMon) = none) ∧
+      (.usageReport ∉ s.events → (patchEvents old (.set s)).bind (·.usgThres) = none) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩ <;> simp [patchEvents, h]
+
+/-- `null` removes the information of an event that stays subscribed. -/
+theorem patchEvents_null (old : Option EventsSubsc) (s : EventsSubscRm) :
+    (s.qosMon = .remove → (patchEvents old (.set s)).bind (·.qosMon) = none) ∧
+      (s.usgThres = .remove → (patchEvents old (.set s)).bind (·.usgThres) = none) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩ <;> simp [patchEvents, merge, h]
+
+/-- Absent information of a subscribed event is kept. -/
+theorem patchEvents_absent (old : EventsSubsc) (s : EventsSubscRm)
+    (hq : s.qosMon = .keep) (he : .qosMonitoring ∈ s.events) :
+    (patchEvents (some old) (.set s)).bind (·.qosMon) = old.qosMon := by
+  simp [patchEvents, merge, hq, he]
 
 /-- After a modification the subscribed events are exactly those of the new list: including an
 event subscribes to it, omitting it ends the subscription. -/

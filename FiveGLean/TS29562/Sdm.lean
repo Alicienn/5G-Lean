@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.Optional
 import FiveGLean.TS29562.Common
 import FiveGLean.TS29562.Types
 import FiveGLean.TS29562.OpsSdm
@@ -303,6 +304,11 @@ theorem privateIdentities_imsi (ids : List PrivateId) (i : Impi) (x : PrivateId)
     (hx : x ∈ privateIdentities ids (some i)) : x.type = .imsi ∧ x.impiOf = some i := by
   simp only [privateIdentities, List.mem_filter, Bool.and_eq_true, beq_iff_eq] at hx
   exact hx.2
+
+/-- `impi` only restricts. -/
+theorem privateIdentities_isFilter (ids : List PrivateId) :
+    FiveGLean.Optional.IsFilter ids (privateIdentities ids) :=
+  ⟨rfl, fun _ => List.filter_sublist⟩
 
 /-- The IMS user profile with the additional information that may go with it. -/
 structure UserProfile where

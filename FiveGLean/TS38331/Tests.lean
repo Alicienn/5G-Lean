@@ -205,4 +205,63 @@ def resumeReleased := inactiveRun ++ [inp (.upper (.resume 3 4 true)),
 #guard (run [establish, dl (.rrcSetup {}), dl .securityModeCommand, inp (.lower .integrityFailure)]).2.getLast?
   == some (.upper (.released .rrcConnectionFailure))
 
+-- Release with suspendConfig while T310 runs: T310 is stopped, so it cannot
+-- declare a radio link failure after the resume (AMB-3833101).
+def staleRun := connectedRun ++ [oos, oos, dls (.rrcRelease (some suspendCfg) none),
+  inp (.upper (.resume 3 4 true)), dls (.rrcResume {})] ++ ticks 1000
+#guard (run (connectedRun ++ [oos, oos, dls (.rrcRelease (some suspendCfg) none)])).1.timers.remaining
+  .t310 == none
+#guard (run staleRun).1.st.proc == .none
+#guard (run staleRun).1.st.rrc == .connected
+
+-- T304 expiry: the UE reverts to the radio bearers of the source cell.
+def hoFail := connectedRun ++ [dls (.rrcReconfiguration { drbToAdd := [1] } (some 0))]
+#guard (run hoFail).1.st.bearers.drbs == [0, 1]
+#guard (run (hoFail ++ ticks 50)).1.st.bearers.drbs == [0]
+-- Without SRB2 and a DRB in the source cell, handover failure leads to
+-- RRC_IDLE, not to re-establishment.
+#guard (run ([establish, dl (.rrcSetup {}), dl .securityModeCommand,
+    dls (.rrcReconfiguration {} (some 0))] ++ ticks 50)).1.st == {}
+
+-- Cell reselection while T300 runs, or while T302 runs in RRC_IDLE: RRC_IDLE.
+#guard (run [establish, inp (.lower .cellReselected)]).2.getLast? ==
+  some (.upper (.released .rrcConnectionFailure))
+#guard (run (rejected ++ [inp (.lower .cellReselected)])).1.timers.remaining .t302 == none
+
+-- Paging: a matching I-RNTI resumes with cause mt-Access, a matching upper
+-- layer identity releases an inactive UE.
+#guard (run (inactiveRun ++ [inp (.lower (.paging true false))])).2.getLast? ==
+  some (.ul (.rrcResumeRequest resumeCauseMtAccess))
+#guard (run (inactiveRun ++ [inp (.lower (.paging false true))])).2.drop 6 ==
+  [.upper .paged, .upper (.released .other)]
+#guard (run [inp (.lower (.paging false true))]).2 == [.upper .paged]
+
+-- T312 (ms50, index 1) starts only while T310 runs; its expiry is a radio link
+-- failure and stops T310.
+def t312Run := connectedRun ++ [oos, oos, inp (.lower (.t312Report 1))]
+#guard (run (connectedRun ++ [inp (.lower (.t312Report 1))])).1.timers.remaining .t312 == none
+#guard (run t312Run).1.timers.remaining .t312 == some 50
+#guard (run (t312Run ++ ticks 50)).1.st.proc == .reestSelecting .otherFailure
+#guard (run (t312Run ++ ticks 50)).1.timers.remaining .t310 == none
+
+-- Fast MCG link recovery: T316 (ms50, index 0) and MCGFailureInformation; at
+-- its expiry the UE re-establishes.
+def mcgRun := connectedRun ++ [inp (.lower (.mcgRecovery (some 0))),
+  inp (.lower .randomAccessProblem)]
+#guard (run mcgRun).2.getLast? == some (.ul .mcgFailureInformation)
+#guard (run mcgRun).1.st.proc == .none
+#guard (run mcgRun).1.timers.remaining .t316 == some 50
+#guard (run (mcgRun ++ ticks 50)).1.st.proc == .reestSelecting .otherFailure
+
+-- Small data transmission: T319a (ms100, index 0) guards the resume; its expiry
+-- and an RLC failure make the resume fail.
+def sdtRun := inactiveRun ++ [inp (.upper (.resumeSdt 3 4 true 0))]
+#guard (run sdtRun).1.timers.remaining .t319a == some 100
+#guard (run (sdtRun ++ ticks 100)).2.getLast? == some (.upper (.released .rrcResumeFailure))
+#guard (run (sdtRun ++ [inp (.lower .rlcMaxRetx)])).2.getLast? ==
+  some (.upper (.released .rrcResumeFailure))
+
+-- Release requested by upper layers.
+#guard (run (connectedRun ++ [inp (.upper .release)])).1.st == {}
+
 end FiveGLean.TS38331.Tests

@@ -1063,7 +1063,7 @@ def directLinkIdentityRequest : PMsg where
   imperative := [
     { name := "PROSE DIRECT LINK IDENTITY REQUEST message identity", refClause := "11.3.1", presence := .M, shape := .v3 1, lenMin := some 1, lenMax := some 1 },
     { name := "Sequence number", refClause := "11.3.2", presence := .M, shape := .v3 1, lenMin := some 1, lenMax := some 1 },
-    { name := "UE identity type", refClause := "11.3", presence := .M, shape := .v1, lenMin := none, lenMax := none },
+    { name := "UE identity type", refClause := "11.3.50A", presence := .M, shape := .v1, lenMin := none, lenMax := none },
     { name := "Spare half octet", refClause := "11.3.51", presence := .M, shape := .v1, lenMin := none, lenMax := none },
   ]
   nonImperative := []

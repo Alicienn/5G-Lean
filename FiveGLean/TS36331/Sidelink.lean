@@ -10,8 +10,8 @@ Which resource pool the UE uses to transmit sidelink communication (clause
 5.10.4, non relay case), which synchronisation reference it takes for V2X
 sidelink (clause 5.10.8.2) and how it ranks candidate SyncRef UEs.
 
-Not modelled: relay operation, sidelink discovery, sensing and the contents of
-the pools (a pool is a number).
+Relay operation, discovery and the rest of clause 5.10 are in `Procs/`. Not
+modelled: sensing and the contents of the pools (a pool is a number).
 -/
 
 namespace FiveGLean.TS36331.Sidelink

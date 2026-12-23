@@ -33,11 +33,12 @@ def replaceRegistration (new : Registration) (expiry : Option Nat) (old : Timed 
     Option (Timed Registration) :=
   if new.ident = old.value.ident then some { value := new, expiry } else none
 
-/-- A `PATCH` overwrites the attributes that it carries and keeps the identifier. -/
-def patchRegistration (patch : Doc) (expiry : Option Nat) (old : Timed Registration) :
-    Option (Timed Registration) :=
+/-- A `PATCH` overwrites the attributes that it carries, removes those it sets to `null` and keeps
+the identifier. `expTime` is nullable: an absent one is kept, `null` removes the expiration. -/
+def patchRegistration (patch : FiveGLean.Optional.MergePatch String String)
+    (expiry : Option (Option Nat)) (old : Timed Registration) : Option (Timed Registration) :=
   some { value := { old.value with profile := applyPatch old.value.profile patch },
-         expiry := expiry.orElse fun _ => old.expiry }
+         expiry := expiry.getD old.expiry }
 
 /-- Neither update changes the identifier of the registered entity. -/
 theorem replaceRegistration_ident (n : Registration) (e : Option Nat) (o r : Timed Registration)
@@ -50,11 +51,18 @@ theorem replaceRegistration_ident (n : Registration) (e : Option Nat) (o r : Tim
     exact hn
   · simp at h
 
-theorem patchRegistration_ident (p : Doc) (e : Option Nat) (o r : Timed Registration)
+theorem patchRegistration_ident (p : FiveGLean.Optional.MergePatch String String)
+    (e : Option (Option Nat)) (o r : Timed Registration)
     (h : patchRegistration p e o = some r) : r.value.ident = o.value.ident := by
   simp only [patchRegistration, Option.some.injEq] at h
   subst h
   rfl
+
+theorem patchRegistration_expiry (p : FiveGLean.Optional.MergePatch String String)
+    (o : Timed Registration) :
+    (∀ r ∈ patchRegistration p none o, r.expiry = o.expiry) ∧
+      (∀ r ∈ patchRegistration p (some none) o, r.expiry = none) := by
+  constructor <;> simp [patchRegistration]
 
 /-! ## EAS registration at the EES (clause 5.2) -/
 
