@@ -17,8 +17,8 @@ import FiveGLean.TS38214.Csi
   (Tables 5.2.1.5.2-1 and 5.2.1.5.2-2).
 
 The equations of `n_CQI_ref` and of the slots are missing from the converted text (AMB-3801).
-They are written as in the published specification, without the `ca-SlotOffset` correction
-terms (AMB-3810).
+They are written as in the published specification; the `ca-SlotOffset` correction terms are
+modelled for the aperiodic CSI-RS slot only (AMB-3810).
 -/
 
 namespace FiveGLean.TS38214
@@ -210,7 +210,6 @@ inductive OffsetSet where
   deriving DecidableEq, Repr
 
 /-- Membership of an offset in a value set. -/
-@[req "REQ-38214-5.2.1.5.1-057"]
 def OffsetSet.allows : OffsetSet → Nat → Bool
   | .short, x => x ≤ 16 || x == 24
   | .shortScaled, x => (x ≤ 64 && x % 4 == 0) || x == 96
@@ -220,10 +219,15 @@ def OffsetSet.allows : OffsetSet → Nat → Bool
 /-- The value set of the triggering offset: the extended sets only when the PDCCH numerology is
 smaller than the CSI-RS one; the sets in steps of four
 slots for `μ_CSIRS` 5 and 6. -/
-@[req "REQ-38214-5.2.1.5.1-113"]
 def OffsetSet.of (muPdcch muCsirs : Nat) : OffsetSet :=
   if muPdcch < muCsirs then (if muCsirs = 5 ∨ muCsirs = 6 then .longScaled else .long)
   else if muCsirs = 5 ∨ muCsirs = 6 then .shortScaled else .short
+
+/-- The CSI-RS triggering offset `x` has one of the values for the numerologies of the PDCCH and
+the CSI-RS. -/
+@[req "REQ-38214-5.2.1.5.1-057" "REQ-38214-5.2.1.5.1-113"]
+def triggeringOffsetValid (muPdcch muCsirs x : Nat) : Bool :=
+  (OffsetSet.of muPdcch muCsirs).allows x
 
 #guard (OffsetSet.of 1 3).allows 31
 #guard !(OffsetSet.of 3 1).allows 31
@@ -240,33 +244,40 @@ theorem OffsetSet.scaled_sub (x : Nat) :
   simp only [OffsetSet.allows, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
   omega
 
-/-- The slot in which the aperiodic CSI-RS is transmitted: `⌊n · 2^{μ_CSIRS} / 2^{μ_PDCCH}⌋ + X`
-with `n` the slot of the triggering DCI and `X` the triggering offset (without `ca-SlotOffset`
-terms). -/
-@[req "REQ-38214-5.2.1.5.1-062" "REQ-38214-5.2.1.5.1-063" "REQ-38214-5.2.1.5.1-115"]
-def aperiodicCsiRsSlot (n muCsirs muPdcch x : Nat) : Nat := n * 2 ^ muCsirs / 2 ^ muPdcch + x
+/-- `N_slot,offset^CA` and `μ_offset` of the `ca-SlotOffset` configured for a cell. -/
+structure CaSlotOffset where
+  nSlot : Int
+  mu : Nat
+  deriving DecidableEq, Repr
 
-/-- With equal numerologies the CSI-RS slot is the DCI slot plus the offset. -/
-theorem aperiodicCsiRsSlot_same (n mu x : Nat) : aperiodicCsiRsSlot n mu mu x = n + x := by
+/-- `⌊(N_PDCCH / 2^μ_PDCCH − N_CSIRS / 2^μ_CSIRS offset) · 2^μ_CSIRS⌋`, zero when neither the
+triggering nor the triggered cell has `ca-SlotOffset`. -/
+def caSlotTerm (muCsirs : Nat) : Option CaSlotOffset → Option CaSlotOffset → Int
+  | none, none => 0
+  | pdcch, csiRs =>
+    let p := pdcch.getD ⟨0, 0⟩
+    let c := csiRs.getD ⟨0, 0⟩
+    (p.nSlot * 2 ^ c.mu - c.nSlot * 2 ^ p.mu) * 2 ^ muCsirs / 2 ^ (p.mu + c.mu)
+
+/-- The slot `K_s` in which the aperiodic CSI-RS is transmitted:
+`⌊n · 2^{μ_CSIRS} / 2^{μ_PDCCH}⌋ + X` plus the `ca-SlotOffset` term, with `n` the slot of the
+triggering DCI and `X` the triggering offset. -/
+@[req "REQ-38214-5.2.1.5.1-062" "REQ-38214-5.2.1.5.1-114"]
+def aperiodicCsiRsSlot (n muCsirs muPdcch x : Nat)
+    (pdcchCell csiRsCell : Option CaSlotOffset) : Int :=
+  ((n * 2 ^ muCsirs / 2 ^ muPdcch + x : Nat) : Int) + caSlotTerm muCsirs pdcchCell csiRsCell
+
+/-- With equal numerologies and no `ca-SlotOffset` the slot is the DCI slot plus the offset. -/
+theorem aperiodicCsiRsSlot_same (n mu x : Nat) :
+    aperiodicCsiRsSlot n mu mu x none none = ((n + x : Nat) : Int) := by
   have : 0 < 2 ^ mu := Nat.two_pow_pos _
-  simp [aperiodicCsiRsSlot, Nat.mul_div_cancel _ this]
+  simp [aperiodicCsiRsSlot, caSlotTerm, Nat.mul_div_cancel _ this]
 
-/-- The CSI-RS is never transmitted before the triggering DCI slot (when the CSI-RS numerology is
-not finer than... i.e. for `μ_CSIRS ≥ μ_PDCCH`). -/
-theorem aperiodicCsiRsSlot_ge (n muCsirs muPdcch x : Nat) (h : muPdcch ≤ muCsirs) :
-    n ≤ aperiodicCsiRsSlot n muCsirs muPdcch x := by
-  unfold aperiodicCsiRsSlot
-  have h1 : 2 ^ muPdcch ≤ 2 ^ muCsirs := Nat.pow_le_pow_right (by decide) h
-  have h2 : 0 < 2 ^ muPdcch := Nat.two_pow_pos _
-  have h3 : n * 2 ^ muPdcch ≤ n * 2 ^ muCsirs := Nat.mul_le_mul_left n h1
-  have h4 : n ≤ n * 2 ^ muCsirs / 2 ^ muPdcch := by
-    rw [Nat.le_div_iff_mul_le h2]; exact h3
-  omega
-
-/-- The aperiodic triggering offset of a CSI-IM is that of the associated NZP CSI-RS for channel
-measurement. -/
+/-- The aperiodic triggering offset of every configured CSI-IM is that of the associated NZP
+CSI-RS for channel measurement: `(NZP offset, CSI-IM offset)` pairs. -/
 @[req "REQ-38214-5.2.1.5.1-059"]
-def csiImOffset (nzpChannelOffset : Nat) : Nat := nzpChannelOffset
+def csiImOffsetsFollow (pairs : List (Nat × Nat)) : Bool :=
+  pairs.all fun p => p.2 == p.1
 
 /-! ### Validation of the DCI for semi-persistent CSI on PUSCH -/
 

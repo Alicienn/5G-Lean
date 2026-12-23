@@ -6172,7 +6172,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission (tooling) and ambiguity
 - **Issue**: (a) The `ca-SlotOffset` terms of the CSI timing equations and the mapping from the numerology to the aperiodic triggering offset sets (clause 5.2.1.5.1) are not in the converted text. (b) The `k` value of L1-RSRP type reports and the exact `Pri_iCSI` bounds depend on lost equations. (c) Clause 6.2.3.2 says PT-RS with transform precoding is absent for the TC-RNTI; the surrounding sentence is cut. (d) The number of REs per CDM group (6 for type 1, 4 for type 2 per PRB and symbol) is defined in TS 38.211, not in TS 38.214. (e) For DCI format 1_0 the number of DM-RS CDM groups without data is not stated; it follows from the fallback DM-RS assumption (single port 1000).
-- **Interpretation chosen**: (a) `ca-SlotOffset` is taken as zero; the offset sets are a parameter (`OffsetSet`). (b) `k = 0` for beam quantities, `1` otherwise; `N_cells` and `M_s` are parameters (`PriParams`). (c) TC-RNTI implies PT-RS absent (`ptrsTp`, `ptrsUl`). (d) 6 and 4 as in TS 38.211 (`DmrsType.resPerGroup`). (e) 2 groups, or 1 for a 2-symbol type B allocation (`dlFallbackCdmGroupsWithoutData`).
+- **Interpretation chosen**: (a) `ca-SlotOffset` is taken as zero, except in `aperiodicCsiRsSlot`, whose equation was read from the rendered specification; the offset sets are a parameter (`OffsetSet`). (b) `k = 0` for beam quantities, `1` otherwise; `N_cells` and `M_s` are parameters (`PriParams`). (c) TC-RNTI implies PT-RS absent (`ptrsTp`, `ptrsUl`). (d) 6 and 4 as in TS 38.211 (`DmrsType.resPerGroup`). (e) 2 groups, or 1 for a 2-symbol type B allocation (`dlFallbackCdmGroupsWithoutData`).
 - **Alternatives**: (a) include the `ca-SlotOffset` terms; (c) apply the TC-RNTI rule only to the density table; (e) always 2 groups.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.OffsetSet`, `FiveGLean.TS38214.CsiReport.pri`, `FiveGLean.TS38214.ptrsTp`, `FiveGLean.TS38214.ptrsUl`, `FiveGLean.TS38214.DmrsType.resPerGroup`, `FiveGLean.TS38214.dlFallbackCdmGroupsWithoutData`
@@ -6401,7 +6401,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
-Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirms that the `ca-SlotOffset` case is not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`; it is left as a follow-up.
+Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirmed that the `ca-SlotOffset` case was not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`. It is now modelled in `aperiodicCsiRsSlot`; `alignDlSlot` is left as a follow-up.
 
 ### AMB-3820: TS 38.213 clause 12: lost conditions in the BWP indicator rules
 
