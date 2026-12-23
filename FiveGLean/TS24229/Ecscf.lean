@@ -270,6 +270,25 @@ asked once for Expires 0, else continuously. -/
 def presenceOk (requested limit : Nat) (orig icid : Option String) (network : String) : Msg :=
   ecscfSubscribeOk requested limit orig icid network
 
+/-- "Expires" is the requested value or a smaller one, and the charging vector echoes the
+received "orig-ioi" and "icid-value" with a type 3 "term-ioi". -/
+@[req "REQ-24229-5.11.4.3-012" "REQ-24229-5.11.4.3-013" "REQ-24229-5.11.4.3-014"]
+theorem presenceOk_headers (r l : Nat) (o i n : String) :
+    ∃ e ≤ r, (presenceOk r l (some o) (some i) n).headers =
+      [hdr "Expires" (toString e),
+       { name := "P-Charging-Vector",
+         params := [pv "orig-ioi" o, pv "term-ioi" ("Type3" ++ n), pv "icid-value" i] }] :=
+  ⟨min r l, Nat.min_le_left _ _, rfl⟩
+
+/-- The dialog of the subscription is associated with that of the emergency call. -/
+def associateSubscription (links : List (String × String)) (subscription call : String) :
+    List (String × String) := (subscription, call) :: links
+
+@[req "REQ-24229-5.11.4.3-015"]
+theorem associateSubscription_lookup (l : List (String × String)) (s c : String) :
+    (associateSubscription l s c).lookup s = some c := by
+  simp [associateSubscription]
+
 /-- What the E-CSCF asks the UE to do about its location. -/
 inductive LocationRequest where
   | once
@@ -277,8 +296,6 @@ inductive LocationRequest where
   | stop
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.11.4.3-012" "REQ-24229-5.11.4.3-013" "REQ-24229-5.11.4.3-014"
-  "REQ-24229-5.11.4.3-015"]
 def locationRequestFor (expires : Nat) : LocationRequest :=
   if expires == 0 then .once else .start
 
@@ -325,5 +342,66 @@ def locationInfo (uri : String) (r : LocationRequest) : Msg :=
 
 #guard ecscfAdmit false false = some 403
 #guard locationRequestFor 0 = .once
+
+/-! ## Location in the Contact of the 300 (Multiple Choices) response (clause 5.12.2) -/
+
+/-- The location the LRF hands to the PSAP: by reference, or by value as a content identifier,
+the body of the received request and the PIDF location object. -/
+inductive LrfLocation where
+  | byReference (uri : String)
+  | byValue (contentId requestBody pidf : String)
+  deriving DecidableEq, Repr
+
+/-- The header fields encoded in the URI of a Contact. `multipart` builds and escapes the
+multipart/mixed body from its parts. -/
+def lrfUriHeaders (multipart : List String → String) : LrfLocation → List Header
+  | .byReference u => [hdr "Geolocation-Routing" "yes", hdr "Geolocation" u]
+  | .byValue cid body pidf =>
+    [hdr "Geolocation-Routing" "yes", hdr "Geolocation" ("<cid:" ++ cid ++ ">"),
+     hdr "body" (multipart [body, pidf]), hdr "Content-Type" "multipart/mixed"]
+
+@[req "REQ-24229-5.12.2-014" "REQ-24229-5.12.2-015"]
+theorem lrfUriHeaders_reference (mp : List String → String) (u : String) :
+    lrfUriHeaders mp (.byReference u) =
+      [hdr "Geolocation-Routing" "yes", hdr "Geolocation" u] := rfl
+
+@[req "REQ-24229-5.12.2-016" "REQ-24229-5.12.2-017"]
+theorem lrfUriHeaders_value (mp : List String → String) (c b p : String) :
+    [hdr "Geolocation-Routing" "yes", hdr "Geolocation" ("<cid:" ++ c ++ ">")] <+:
+      lrfUriHeaders mp (.byValue c b p) := ⟨_, rfl⟩
+
+@[req "REQ-24229-5.12.2-018" "REQ-24229-5.12.2-019" "REQ-24229-5.12.2-020"]
+theorem lrfUriHeaders_body (mp : List String → String) (c b p : String) :
+    hdr "body" (mp [b, p]) ∈ lrfUriHeaders mp (.byValue c b p) ∧
+      hdr "Content-Type" "multipart/mixed" ∈ lrfUriHeaders mp (.byValue c b p) := by
+  simp [lrfUriHeaders]
+
+/-! ## When the EATF is put in the path -/
+
+/-- The E-CSCF URI on top of the route, an equipment identifier in Contact and an operator
+policy. -/
+def eatfApplies (ecscfRoute equipmentInstance policy : Bool) : Bool :=
+  ecscfRoute && equipmentInstance && policy
+
+@[req "REQ-24229-5.11.2-021" "REQ-24229-5.11.2-022"]
+theorem eatfApplies_iff (r e p : Bool) :
+    eatfApplies r e p = true ↔ r = true ∧ e = true ∧ p = true := by
+  simp [eatfApplies, and_assoc]
+
+/-- Header fields of the URI in the selected Contact replace or add to those of the request
+only for the names the operator allows. -/
+def applyUriHeaders (allowed : List String) (uriHeaders : List Header) (m : Msg) : Msg :=
+  let taken := uriHeaders.filter fun h => allowed.contains h.name
+  { m with headers :=
+      taken ++ m.headers.filter fun h => !taken.any (·.name == h.name) }
+
+@[req "REQ-24229-5.11.3-015"]
+theorem applyUriHeaders_policy (allowed : List String) (us : List Header) (m : Msg) :
+    ∀ h ∈ (applyUriHeaders allowed us m).headers, h ∈ m.headers ∨ h.name ∈ allowed := by
+  intro h hh
+  simp only [applyUriHeaders, List.mem_append, List.mem_filter] at hh
+  rcases hh with ⟨_, ha⟩ | ⟨hm, _⟩
+  · exact .inr (by simpa using ha)
+  · exact .inl hm
 
 end FiveGLean.TS24229

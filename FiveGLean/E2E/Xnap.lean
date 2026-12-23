@@ -5,8 +5,8 @@ import FiveGLean.TS38423.Handover
 
 The Xn handover runs the source and target NG-RAN node models of TS 38.423
 (`Ho.sourceStep`, `Ho.targetRequest`, `Ho.acceptsSnStatus`): an immediate handover of one PDU
-session in one slice. The timers `TXnRELOCprep` and `TXnRELOCoverall` are started by the machine
-but their expiry is not run.
+session in one slice. The timers `TXnRELOCprep` and `TXnRELOCoverall` are started by the machine;
+their expiry is run in `FiveGLean.E2E.HandoverLoss`.
 -/
 
 namespace FiveGLean.TS38423.Ho

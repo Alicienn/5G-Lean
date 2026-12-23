@@ -6785,6 +6785,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2950508: TS 29.505 success status of the GET of an individual EE group subscription
+
+- **TS / clause**: TS 29.505, clause 5.2.19A.3.4 (table 5.2.19A.3.4-3)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: error
+- **Issue**: The table lists "204 OK" with a mandatory response body; 204 is "No Content" and cannot carry one.
+- **Interpretation chosen**: The table is copied as written; the server theorem excludes this one operation (`unanswerable`).
+- **Alternatives**: Read it as 200 OK, which is what the other GET methods list and very likely the intent.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29505.individualEeGroupSubscriptionGet`, `FiveGLean.TS29505.unanswerable`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
 
 - **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
@@ -6876,6 +6889,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29519.Criterion.alternatives`, `FiveGLean.TS29519.matchesAll_iff_combination`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-2951903: TS 29.519 meaning of `any-ue` set to false in the AM influence data query
+
+- **TS / clause**: TS 29.519, clause 6.2.17.3.1 (REQ-29519-6.2.17.3.1-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The parameter defaults to "false" ("the request is not for any non-roaming UE"), yet the same cell says that the UDR returns only data that contain the Any UE indication. Read literally, a query by SUPI would only return any-UE data.
+- **Interpretation chosen**: The filter applies when `any-ue` is true; false or omitted does not filter, as clause 6.4.2.12 says for the `anyUeInd` of a data filter.
+- **Alternatives**: With false, return only data without the indication (as clause 6.2.15.3.1 does for service parameter data).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29519.amInfluenceByTarget`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
 
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
@@ -8042,6 +8068,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36413.Son.capacityClass`
 
+### AMB-3641304: a warning message that the request never puts on air
+
+- **TS / clause**: TS 36.413, clause 8.12.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: A request with no Warning Type whose Number of Broadcasts Requested and Repetition Period suppress the secondary broadcast is still a different message from the ongoing one. The text does not say whether it replaces the ongoing message, or whether it counts as "being broadcast" afterwards.
+- **Interpretation chosen**: It is never counted as being broadcast. Without the Concurrent Warning Message Indicator it still removes the ongoing messages of the cell, as the replacement sentence says.
+- **Alternatives**: record it as broadcast, so that a later KILL reports it; or leave the ongoing messages untouched.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36413.writeCell`, `FiveGLean.TS36413.WriteReplace.onAir`
+
 ### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
 
 - **TS / clause**: TS 36.423, clause 8.7.7.2
@@ -8407,6 +8444,58 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-22.
+
+### AMB-3810114: Shared spectrum reference sensitivity refers to a table that does not exist
+
+- **TS / clause**: TS 38.101-1, clause 7.3F.1 (REQ-38101-1-7.3F.1-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: Later clauses are to use "the REFSENS value in Table 7.3G.2-1", but clause 7.3G (Tx diversity) has no such table. The shared spectrum table is Table 7.3F.2-1.
+- **Interpretation chosen**: The reference is to Table 7.3F.2-1.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.sharedSpectrumReference`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810115: Intra-band contiguous CA ACS case 2 of bandwidth class C omits the per carrier term
+
+- **TS / clause**: TS 38.101-1, clause 7.5A.1, Table 7.5A.1-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The wanted power of class B and class D is per carrier with `+ 10log(NRB,c/NRB_agg)` added, but class C prints only `-56.5` dBm. With two equal carriers, -56.5 dBm per carrier is -53.5 dBm in total and the interferer is then only 28.5 dB above the wanted signal, not ACS - 1.5 = 31.5 dB as in every other case.
+- **Interpretation chosen**: -56.5 dBm is the aggregated wanted power, split per carrier as in classes B and D.
+- **Alternatives**: -56.5 dBm per carrier.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.caAcsCase`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810116: Negative interferer offset of class C CA selectivity has the wrong sign on Foffset
+
+- **TS / clause**: TS 38.101-1, clause 7.5A.1, Tables 7.5A.1-2 and 7.5A.1-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The lower offset of class C is printed `-BWchannel CA/2 + Foffset`, which lies closer to the wanted signal than the upper offset; the other classes print `-10 - Foffset` and `-25 - Foffset`.
+- **Interpretation chosen**: The lower offset is `-(BWchannel CA/2 + Foffset)`, symmetric with the upper one.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.caInterfererOffsetKHz`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810117: Higher extreme voltage of mercury and nickel cadmium batteries is blank
+
+- **TS / clause**: TS 38.101-1, clause E.2.2, Table E.2.2-1 (REQ-38101-1-E.2.2-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The non regulated batteries rows give a higher extreme voltage for Leclanché (nominal) and lithium (1.1 x nominal) and none for mercury and nickel cadmium, whose cell is empty.
+- **Interpretation chosen**: The nominal voltage, as for Leclanché.
+- **Alternatives**: 1.1 x nominal, or no higher extreme.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.voltageConditions`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
 
 ### AMB-2927301: Mobile-Node-Identifier has two different types
 

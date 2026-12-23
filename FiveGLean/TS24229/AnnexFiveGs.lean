@@ -296,6 +296,26 @@ theorem no_support_disables_n1 (f : EmergencyFacts) (h : f.emc.on f.cell = false
 def onEpcCellFound (emcBearerSupported : Bool) : String :=
   if emcBearerSupported then "activate-eps-bearer-L.2.2.6" else "other-access"
 
+/-- With fallback supported only on the other radio, the UE either selects a cell of that
+radio connected to 5GCN and falls back there, or selects an E-UTRA cell connected to EPC. -/
+def otherRatChoices (cell : Rat) : List EmergencyPath := [.fallback cell.other, .selectEpc]
+
+@[req "REQ-24229-U.2.2.6.4-041" "REQ-24229-U.2.2.6.4-042"]
+theorem nr_cell_choices (f : EmergencyFacts) (hc : f.cell = .nr) (h : f.emc.on .nr = false)
+    (ha : f.esfbAvailable = false) (hs : f.esfbSupported = true)
+    (he : f.emf.on .eutra = true) (hr : f.capableOfRat = true) :
+    singleRegistrationPath f ∈ otherRatChoices .nr ∧
+      otherRatChoices .nr = [.fallback .eutra, .selectEpc] := by
+  simp [singleRegistrationPath, otherRatChoices, Rat.other, hc, h, ha, hs, he, hr]
+
+@[req "REQ-24229-U.2.2.6.4-043" "REQ-24229-U.2.2.6.4-044"]
+theorem eutra_cell_choices (f : EmergencyFacts) (hc : f.cell = .eutra)
+    (h : f.emc.on .eutra = false) (ha : f.esfbAvailable = false) (hs : f.esfbSupported = true)
+    (he : f.emf.on .nr = true) (hr : f.capableOfRat = true) :
+    singleRegistrationPath f ∈ otherRatChoices .eutra ∧
+      otherRatChoices .eutra = [.fallback .nr, .selectEpc] := by
+  simp [singleRegistrationPath, otherRatChoices, Rat.other, hc, h, ha, hs, he, hr]
+
 @[req "REQ-24229-U.2.2.6.4-026" "REQ-24229-U.2.2.6.4-027"
   "REQ-24229-U.2.2.6.4-016" "REQ-24229-U.2.2.6.4-036"]
 def onNoCellFound : List EmergencyPath := [.selectEpc]
@@ -400,11 +420,27 @@ def fiveGsOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
 @[req "REQ-24229-U.3.1.1-001"]
 def fiveGsIncludesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause51
 
-/-- Registration over the signalling flow via NR or E-UTRA with speech available. -/
-@[req "REQ-24229-U.3.1.2-001" "REQ-24229-U.3.1.2-002"
-  "REQ-24229-U.3.1.2-003"]
-def fiveGsAvailableForCalls (viaNr viaEutra speech : Bool) : Bool :=
-  (viaNr || viaEutra) && speech
+/-- A media type of the CS domain usable through some IP-CAN: via NR, E-UTRA or, after an EPS
+fallback, the EPS; an "audio" type also needs speech codecs and no media type restriction. -/
+def fiveGsVoiceMediaUsable (viaNr viaEutra viaEps audio codecs restricted : Bool) : Bool :=
+  (viaNr || viaEutra || viaEps) && (!audio || (codecs && !restricted))
+
+@[req "REQ-24229-U.3.1.2-001" "REQ-24229-U.3.1.2-002" "REQ-24229-U.3.1.2-003"
+  "REQ-24229-U.3.1.2-004"]
+theorem voiceMedia_any_ipcan (nr eutra eps : Bool)
+    (h : fiveGsVoiceMediaUsable nr eutra eps false false false = true) :
+    nr = true ∨ eutra = true ∨ eps = true := by
+  simp only [fiveGsVoiceMediaUsable, Bool.not_false, Bool.true_or, Bool.and_true,
+    Bool.or_eq_true] at h
+  exact h.elim (fun h => h.elim .inl fun h => .inr (.inl h)) fun h => .inr (.inr h)
+
+@[req "REQ-24229-U.3.1.2-005" "REQ-24229-U.3.1.2-006" "REQ-24229-U.3.1.2-007"]
+theorem voiceMedia_audio (nr eutra eps codecs restricted : Bool)
+    (h : fiveGsVoiceMediaUsable nr eutra eps true codecs restricted = true) :
+    codecs = true ∧ restricted = false := by
+  simp only [fiveGsVoiceMediaUsable, Bool.not_true, Bool.false_or, Bool.and_eq_true,
+    Bool.not_eq_eq_eq_not, Bool.not_true] at h
+  exact h.2
 
 @[req "REQ-24229-U.3.1.4-001" "REQ-24229-U.3.1.4-002"
   "REQ-24229-U.3.1.4-003" "REQ-24229-U.3.1.4-004"]
@@ -415,19 +451,67 @@ def fiveGsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
   "REQ-24229-U.3.1.4-007" "REQ-24229-U.3.1.4-008"]
 theorem fiveGs_progress_183 (r : Bool) : (fiveGsProgressWithoutResources r).1 = 183 := rfl
 
-@[req "REQ-24229-U.3.1.5-001" "REQ-24229-U.3.1.5-002"
-  "REQ-24229-U.3.1.5-003" "REQ-24229-U.3.1.5-004"]
-def fiveGsMaySendRequest (dataOff enforcing emergency exempt : Bool) : Bool :=
-  maySendRequest dataOff enforcing emergency exempt
+@[req "REQ-24229-U.3.1.5-001" "REQ-24229-U.3.1.5-002"]
+theorem fiveGs_dataOff_only_allowed (enforcing emergency : Bool) (ex : List String) (s : String)
+    (h : maySendRequest true enforcing emergency ex s = true) :
+    enforcing = true ∨ emergency = true ∨ s ∈ ex :=
+  dataOff_only_allowed enforcing emergency ex s h
+
+@[req "REQ-24229-U.3.1.5-008"]
+theorem fiveGs_dataOff_emergency_allowed (d e : Bool) (ex : List String) (s : String) :
+    maySendRequest d e true ex s = true :=
+  dataOff_emergency_allowed d e ex s
+
+@[req "REQ-24229-U.3.1.5-009"]
+theorem fiveGs_mo_exempt_applies (c : ExemptConfig) (l : List String) (h : c.moExempt = some l)
+    (hf : c.fileExempt = none) :
+    exemptServices c .home = l ∧ (c.moRoaming = none → l <+: exemptServices c .visited) :=
+  mo_exempt_applies c l h hf
+
+@[req "REQ-24229-U.3.1.5-010"]
+theorem fiveGs_mo_roaming_applies (c : ExemptConfig) (l : List String) (h : c.moRoaming = some l)
+    (hf : c.fileRoaming = none) : l <:+ exemptServices c .visited :=
+  mo_roaming_applies c l h hf
+
+@[req "REQ-24229-U.3.1.5-011"]
+theorem fiveGs_file_exempt_applies (c : ExemptConfig) (l : List String)
+    (h : c.fileExempt = some l) :
+    exemptServices c .home = l ∧
+      (c.fileRoaming = none → l <+: exemptServices c .visited) :=
+  file_exempt_applies c l h
+
+@[req "REQ-24229-U.3.1.5-012"]
+theorem fiveGs_file_roaming_applies (c : ExemptConfig) (l : List String)
+    (h : c.fileRoaming = some l) : l <:+ exemptServices c .visited :=
+  file_roaming_applies c l h
+
+@[req "REQ-24229-U.3.1.5-003" "REQ-24229-U.3.1.5-006"]
+theorem fiveGs_file_exempt_precedence (c : ExemptConfig) (l m : List String)
+    (h : c.fileExempt = some l) (loc : DataOffLocation) :
+    exemptServices { c with moExempt := some m } loc = exemptServices c loc :=
+  file_exempt_precedence c l m h loc
+
+@[req "REQ-24229-U.3.1.5-004" "REQ-24229-U.3.1.5-007"]
+theorem fiveGs_file_roaming_precedence (c : ExemptConfig) (l m : List String)
+    (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
+    exemptServices { c with moRoaming := some m } loc = exemptServices c loc :=
+  file_roaming_precedence c l m h hf loc
 
 @[req "REQ-24229-U.3.1.5-005"]
 def fiveGsReleasedOnDataOff (allowed : Nat → Bool) (dialogs : List Nat) : List Nat :=
   releasedOnDataOff allowed dialogs
 
-@[req "REQ-24229-U.3.1.5-006" "REQ-24229-U.3.1.5-007"]
-def fiveGsExemptList (visited : Bool)
-    (fileHome fileRoaming moHome moRoaming : Option (List String)) : List String :=
-  exemptList visited fileHome fileRoaming moHome moRoaming
+@[req "REQ-24229-U.3.1.5-013"]
+theorem fiveGs_snpn_exempt (c : ExemptConfig) (l : List String) (h : c.snpnExempt = some l) :
+    exemptServices c .subscribedSnpn = l ∧
+      (c.snpnNonSubscribedExempt = none → exemptServices c .nonSubscribedSnpn = l) := by
+  refine ⟨by simp [exemptServices, h], fun hn => ?_⟩
+  simp [exemptServices, h, hn]
+
+@[req "REQ-24229-U.3.1.5-014"]
+theorem fiveGs_snpn_non_subscribed_exempt (c : ExemptConfig) (l : List String)
+    (h : c.snpnNonSubscribedExempt = some l) : exemptServices c .nonSubscribedSnpn = l := by
+  simp [exemptServices, h]
 
 /-- A failed redirection from NG-RAN to E-UTRAN cancels the INVITE request with a Reason. -/
 @[req "REQ-24229-U.3.1.7-001"]
@@ -466,5 +550,10 @@ def fiveGsMarkingStarts (unreliable newConnection : Bool) : Bool :=
 
 @[req "REQ-24229-U.3.2.9-001"]
 def fiveGsAnbrCapability (configured : Bool) : Option String := anbrCapability configured
+
+@[req "REQ-24229-U.2.2.1B-006"]
+theorem fiveGs_registers_after_loss (avail : Bool) :
+    fiveGsRegistersAfterLoss true avail = avail := by
+  cases avail <;> rfl
 
 end FiveGLean.TS24229

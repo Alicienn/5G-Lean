@@ -46,13 +46,19 @@ inductive Retarget where
 
 /-- A match is an equal canonical form, GRUUs of the same or alias identity, or an alias; else
 the operator decides. -/
-@[req "REQ-24229-5.4.3.3-009" "REQ-24229-5.4.3.3-010" "REQ-24229-5.4.3.3-011"
-  "REQ-24229-5.4.3.3-012"]
+@[req "REQ-24229-5.4.3.3-009" "REQ-24229-5.4.3.3-010" "REQ-24229-5.4.3.3-011"]
 def retarget (equal sameGruuUser alias_ runOriginating : Bool) : Retarget :=
   if equal || sameGruuUser || alias_ then .continue_
   else if runOriginating then .originatingAfterRetarget else .forward
 
-@[req "REQ-24229-5.4.3.3-013" "REQ-24229-5.4.3.3-014"]
+/-- Originating services after retargeting stop the evaluation of the current criteria. -/
+@[req "REQ-24229-5.4.3.3-012" "REQ-24229-5.4.3.3-014"]
+theorem retarget_originating : retarget false false false true = .originatingAfterRetarget := rfl
+
+/-- Otherwise the request is forwarded on its Request-URI. -/
+@[req "REQ-24229-5.4.3.3-013"]
+theorem retarget_forward : retarget false false false false = .forward := rfl
+
 theorem retarget_same (a b : Bool) : retarget true a b false = .continue_ := by
   simp [retarget]
 
@@ -78,13 +84,16 @@ def toTerminatingAs (c : FilterCriterion) (own served : String) (publicGruu : Op
 
 /-- The charging vector towards the AS: a type 3 "orig-ioi", no "term-ioi" and no
 "transit-ioi". -/
-@[req "REQ-24229-5.4.3.3-020" "REQ-24229-5.4.3.3-021" "REQ-24229-5.4.3.3-022"
-  "REQ-24229-5.4.3.3-023"]
+@[req "REQ-24229-5.4.3.3-020" "REQ-24229-5.4.3.3-021" "REQ-24229-5.4.3.3-022"]
 def terminatingToAs (network : String) (v : Header) : Header :=
   toApplicationServer true network v
 
-@[req "REQ-24229-5.4.3.3-024" "REQ-24229-5.4.3.3-025" "REQ-24229-5.4.3.3-026"]
+@[req "REQ-24229-5.4.3.3-024" "REQ-24229-5.4.3.3-025"]
 def terminatingRelayed (policy : Bool) (v : Header) : Option Header := relayedCharge policy v
+
+/-- By local policy the own "fe-addr" is added towards the AS and in the forwarded request. -/
+@[req "REQ-24229-5.4.3.3-023" "REQ-24229-5.4.3.3-026"]
+def terminatingFeIdentifier (own : Option String) (v : Header) : Header := addFeIdentifier own v
 
 /-! ## Targets -/
 
@@ -171,15 +180,23 @@ def otherScscf (uri : String) : Msg :=
 
 /-- A 1xx or 2xx to the initial request: Relayed-Charge removed unless to an AS, a type 2
 "term-ioi", and no received identifiers. -/
-@[req "REQ-24229-5.4.3.3-050" "REQ-24229-5.4.3.3-051" "REQ-24229-5.4.3.3-052"
-  "REQ-24229-5.4.3.3-053"]
+@[req "REQ-24229-5.4.3.3-052" "REQ-24229-5.4.3.3-053" "REQ-24229-5.4.3.3-054"]
 def finalCharging (network : String) (origIoi : Option String) (v : Header) : Header :=
   { v with params := (v.params.filter fun p =>
       p.name != "orig-ioi" && p.name != "term-ioi" && p.name != "transit-ioi") ++
     (origIoi.map (pv "orig-ioi")).toList ++ [pv "term-ioi" ("Type 2" ++ network)] }
 
-@[req "REQ-24229-5.4.3.3-054" "REQ-24229-5.4.3.3-060" "REQ-24229-5.4.3.3-061"
-  "REQ-24229-5.4.3.3-062"]
+/-- A response to an initial request loses Relayed-Charge when the next hop is not an AS. -/
+@[req "REQ-24229-5.4.3.3-050" "REQ-24229-5.4.3.3-051"]
+def finalRelayed (nextIsAs : Bool) (m : Msg) : Msg :=
+  if nextIsAs then m else m.remove "Relayed-Charge"
+
+/-- Towards the originating user the access network information may stay, by local policy. -/
+@[req "REQ-24229-5.4.3.3-060"]
+def originatingUserAccessInfo (retain : Bool) (m : Msg) : Msg :=
+  if retain then m else m.remove "P-Access-Network-Info"
+
+@[req "REQ-24229-5.4.3.3-061" "REQ-24229-5.4.3.3-062"]
 def gruuRoutingNeeded (recordRouteSaved validGruu : Bool) : Bool := recordRouteSaved && validGruu
 
 /-- The alias of a tel URI is added for a non privileged sender. -/
@@ -194,12 +211,16 @@ def responseAlias (privileged : Bool) (displayName : Option String) (number home
 theorem responseAlias_named (d n h : String) :
     responseAlias false (some d) n h = some (sipAlias (some d) n h) := rfl
 
-@[req "REQ-24229-5.4.3.3-059"]
+/-- The added alias carries "user=phone". -/
+@[req "REQ-24229-5.4.3.3-059" "REQ-24229-5.4.3.3-067"]
+theorem responseAlias_userPhone (n h : String) :
+    responseAlias false none n h = some ("sip:" ++ n ++ "@" ++ h ++ ";user=phone") := rfl
+
 theorem responseAlias_privileged (d : Option String) (n h : String) :
     responseAlias true d n h = none := rfl
 
 /-- "access-network-charging-info" is kept only towards a trusted AS. -/
-@[req "REQ-24229-5.4.3.3-067" "REQ-24229-5.4.3.3-068" "REQ-24229-5.4.3.3-076"
+@[req "REQ-24229-5.4.3.3-068" "REQ-24229-5.4.3.3-076"
   "REQ-24229-5.4.3.3-079"]
 def accessChargingFor (trustedAs : Bool) (v : Header) : Header :=
   if trustedAs then v else forwardedCharging v
@@ -232,5 +253,45 @@ theorem dialogTarget_wrong_gruu (g u : String) (c : Option String) (h : u ≠ g)
 
 #guard terminatingServedUser none "a" (fun _ => false) = .inr "a"
 #guard retarget false false false false = .forward
+
+/-! ## Own Route entry and charging of the incoming side -/
+
+/-- Before forwarding, the S-CSCF takes its own URI off the top of Route. -/
+@[req "REQ-24229-5.4.3.3-081" "REQ-24229-5.4.3.3-085" "REQ-24229-5.4.3.3-087"]
+theorem terminating_pops_own_route (own : String) (rest : List String) :
+    popOwnRoute own (own :: rest) = rest := by
+  simp [popOwnRoute]
+
+/-- The stored and the forwarded charging vector of an incoming request: identifiers of the
+other side are kept back from an entity that is not an AS, which gets a type 1 "orig-ioi". -/
+def terminatingInbound (nextIsAs : Bool) (network : String) (v : Header) :
+    Option String × Header :=
+  (v.paramValue? "orig-ioi",
+    if nextIsAs then v
+    else { v with params := (v.params.filter fun p =>
+        p.name != "orig-ioi" && p.name != "term-ioi" && p.name != "transit-ioi") ++
+      [pv "orig-ioi" ("Type 1" ++ network)] })
+
+@[req "REQ-24229-5.4.3.3-082"]
+theorem terminatingInbound_stores (a : Bool) (n : String) (v : Header) :
+    (terminatingInbound a n v).1 = v.paramValue? "orig-ioi" := rfl
+
+@[req "REQ-24229-5.4.3.3-083" "REQ-24229-5.4.3.3-084"]
+theorem terminatingInbound_to_ue (n : String) (v : Header) :
+    (∀ p ∈ (terminatingInbound false n v).2.params,
+        p.name ≠ "term-ioi" ∧ p.name ≠ "transit-ioi") ∧
+      pv "orig-ioi" ("Type 1" ++ n) ∈ (terminatingInbound false n v).2.params := by
+  refine ⟨fun p hp => ?_, by simp [terminatingInbound]⟩
+  simp only [terminatingInbound, Bool.false_eq_true, ite_false, List.mem_append,
+    List.mem_filter, List.mem_singleton] at hp
+  rcases hp with ⟨_, h⟩ | rfl
+  · simp only [Bool.and_eq_true, bne_iff_ne] at h
+    exact ⟨h.1.2, h.2⟩
+  · simp [pv]
+
+/-- The S-CSCF puts itself in Record-Route of a dialog. -/
+@[req "REQ-24229-5.4.3.3-086"]
+def addOwnRecordRoute (own : String) (m : Msg) : Msg :=
+  { m with headers := hdr "Record-Route" own :: m.headers }
 
 end FiveGLean.TS24229

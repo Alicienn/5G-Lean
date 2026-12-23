@@ -229,6 +229,32 @@ theorem applyRules_absent (env : Env) (rules : List Rule) (m : Received) (s : St
     (h : ∀ r ∈ rules, r.target = k → m.get r.ie = none) : applyRules env rules m s k = s k :=
   foldl_keep env m s k rules s h
 
+/-- Information that only storing rules write is never lost by receiving a message. -/
+theorem applyRules_keeps_some (env : Env) (rules : List Rule) (m : Received) (s : Store)
+    (k : Info) (hr : ∀ r ∈ rules, r.target = k → r.action = .store) (h : (s k).isSome) :
+    (applyRules env rules m s k).isSome := by
+  unfold applyRules
+  suffices ∀ (l : List Rule) (acc : Store), (∀ r ∈ l, r.target = k → r.action = .store) →
+      (acc k).isSome → (l.foldl (Rule.apply env m s) acc k).isSome from this rules s hr h
+  intro l
+  induction l with
+  | nil => intro _ _ h; exact h
+  | cons x t ih =>
+    intro acc hl ha
+    rw [List.foldl_cons]
+    refine ih _ (fun r hm => hl r (List.mem_cons_of_mem _ hm)) ?_
+    by_cases hk : k = x.target
+    · have hx := hl x (List.mem_cons_self ..) hk.symm
+      unfold Rule.apply
+      cases m.get x.ie with
+      | none => exact ha
+      | some v =>
+        cases x.cond.holds env m s x.ie with
+        | false => exact ha
+        | true => simp [hx, hk, Store.set_same]
+    · rw [Rule.apply_other _ _ _ _ _ hk]
+      exact ha
+
 /-- A present IE whose condition holds is stored, provided no other rule writes the same slot. -/
 theorem applyRules_stored (env : Env) (rules : List Rule) (m : Received) (s : Store) (r : Rule)
     (v : Nat) (hnd : (rules.map (·.target)).Nodup) (hr : r ∈ rules) (hv : m.get r.ie = some v)

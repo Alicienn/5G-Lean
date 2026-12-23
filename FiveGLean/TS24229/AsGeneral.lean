@@ -329,4 +329,17 @@ def asFeatureCaps (icsi : String) : Header :=
 
 #guard verifyUser none none none false false = .challenge
 
+/-! ## The SUBSCRIBE of an AS for the registration state -/
+
+/-- Its charging vector: an "icid-value" and a type 3 "orig-ioi" naming the service
+provider. -/
+def asSubscribeVector (icid provider : String) : Header :=
+  { name := "P-Charging-Vector",
+    params := [pv "icid-value" icid, pv "orig-ioi" ("Type3" ++ provider)] }
+
+@[req "REQ-24229-5.7.1.1-031" "REQ-24229-5.7.1.1-032"]
+theorem asSubscribeVector_params (i p : String) :
+    (asSubscribeVector i p).paramValue? "icid-value" = some i ∧
+      (asSubscribeVector i p).paramValue? "orig-ioi" = some ("Type3" ++ p) := ⟨rfl, rfl⟩
+
 end FiveGLean.TS24229

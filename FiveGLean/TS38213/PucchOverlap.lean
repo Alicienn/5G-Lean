@@ -306,6 +306,144 @@ theorem sortRes_sorted (rs : List Res) :
 theorem sortRes_perm (rs : List Res) : (sortRes rs).Perm rs :=
   List.mergeSort_perm rs Res.before
 
+/-! ### What the merge loop guarantees -/
+
+theorem groupOf_prefix (m : Bool) (r : Res) (l : List Res) : (groupOf m r l).IsPrefix l := by
+  cases l with
+  | nil => simp [groupOf]
+  | cons s t =>
+    simp only [groupOf]
+    split
+    · exact List.takeWhile_prefix _
+    · split <;> simp
+
+/-- The first group splits the list: nothing is lost or invented. -/
+theorem firstGroup_append (m : Bool) (acc l pre g post : List Res)
+    (h : firstGroup m acc l = some (pre, g, post)) : pre ++ g ++ post = acc ++ l := by
+  induction l generalizing acc with
+  | nil => simp [firstGroup] at h
+  | cons r rest ih =>
+    unfold firstGroup at h
+    simp only at h
+    split at h
+    · have := ih (acc ++ [r]) h
+      simpa using this
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl, rfl⟩ := h
+      have hp := List.prefix_iff_eq_append.1 (groupOf_prefix m r rest)
+      simp [hp]
+
+/-- When no group is left in a sorted list of one priority, no two resources overlap. -/
+theorem pairwise_of_firstGroup_none (m : Bool) (p : Nat) (acc l : List Res)
+    (hs : l.Pairwise fun a b => a.before b = true) (hp : ∀ x ∈ l, x.prio = p ∧ 0 < x.dur)
+    (h : firstGroup m acc l = none) : l.Pairwise fun a b => a.overlaps b = false := by
+  induction l generalizing acc with
+  | nil => exact List.Pairwise.nil
+  | cons r rest ih =>
+    unfold firstGroup at h
+    simp only at h
+    split at h
+    · rename_i hov
+      rw [List.pairwise_cons] at hs ⊢
+      refine ⟨?_, ih _ hs.2 (fun x hx => hp x (List.mem_cons_of_mem _ hx)) h⟩
+      intro b hb
+      cases rest with
+      | nil => simp at hb
+      | cons s t =>
+        have hr := hp r (by simp)
+        have hsp := hp s (by simp)
+        have hrs : r.overlaps s = false := by
+          have hprio : (s.prio == r.prio) = true := by simp [hr.1, hsp.1]
+          simp only [groupOf, hprio, ite_true, List.isEmpty_iff, List.takeWhile_cons,
+            Bool.and_true] at hov
+          cases ho : r.overlaps s with
+          | false => rfl
+          | true => simp [ho] at hov
+        have h1 : r.before s = true := hs.1 s (by simp)
+        have h2 : r.first + r.dur ≤ s.first := by
+          simp only [Res.overlaps, Bool.and_eq_false_iff, decide_eq_false_iff_not] at hrs
+          simp only [Res.before, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true,
+            beq_iff_eq] at h1
+          have := hsp.2
+          omega
+        have h3 : s.first ≤ b.first := by
+          rcases List.mem_cons.1 hb with rfl | hbt
+          · exact Nat.le_refl _
+          · have := (List.pairwise_cons.1 hs.2).1 b hbt
+            simp only [Res.before, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true,
+              beq_iff_eq] at this
+            omega
+        simp only [Res.overlaps, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+        omega
+    · simp at h
+
+/-- With enough rounds the loop ends with no group left to merge. -/
+theorem mergeLoop_done (m : Bool) (merge : List Res → Res) (fuel : Nat) (rs : List Res)
+    (hf : rs.length ≤ fuel) : firstGroup m [] (mergeLoop m merge fuel rs) = none := by
+  induction fuel generalizing rs with
+  | zero =>
+    have : rs = [] := List.length_eq_zero_iff.1 (by omega)
+    subst this
+    simp [mergeLoop, sortRes, firstGroup]
+  | succ f ih =>
+    simp only [mergeLoop]
+    split
+    · assumption
+    · rename_i pre g post hg
+      have h := firstGroup_length m [] _ pre g post hg
+      simp only [sortRes_length, List.length_nil] at h
+      apply ih
+      simp only [List.length_append, List.length_cons]
+      omega
+
+theorem mergeLoop_sorted (m : Bool) (merge : List Res → Res) (fuel : Nat) (rs : List Res) :
+    (mergeLoop m merge fuel rs).Pairwise fun a b => a.before b = true := by
+  induction fuel generalizing rs with
+  | zero => simpa only [mergeLoop] using sortRes_sorted rs
+  | succ f ih =>
+    simp only [mergeLoop]
+    split
+    · exact sortRes_sorted rs
+    · exact ih _
+
+/-- What `merge` preserves on non-empty groups is preserved by the loop. -/
+theorem mergeLoop_forall (m : Bool) (merge : List Res → Res) (P : Res → Prop)
+    (hm : ∀ g, g ≠ [] → (∀ x ∈ g, P x) → P (merge g)) (fuel : Nat) (rs : List Res)
+    (h : ∀ x ∈ rs, P x) : ∀ x ∈ mergeLoop m merge fuel rs, P x := by
+  have hsort : ∀ l : List Res, (∀ x ∈ l, P x) → ∀ x ∈ sortRes l, P x :=
+    fun l hl x hx => hl x ((List.mergeSort_perm l _).mem_iff.1 hx)
+  induction fuel generalizing rs with
+  | zero => simpa only [mergeLoop] using hsort rs h
+  | succ f ih =>
+    simp only [mergeLoop]
+    split
+    · exact hsort rs h
+    · rename_i pre g post hg
+      have happ := firstGroup_append m [] _ pre g post hg
+      have hlen := (firstGroup_length m [] _ pre g post hg).2
+      have hall : ∀ x ∈ pre ++ g ++ post, P x := by
+        rw [happ, List.nil_append]; exact hsort rs h
+      apply ih
+      intro x hx
+      rcases List.mem_append.1 hx with hx | hx
+      · exact hall x (by simp [hx])
+      rcases List.mem_cons.1 hx with rfl | hx
+      · apply hm g
+        · intro hg0; simp [hg0] at hlen
+        · exact fun y hy => hall y (by simp [hy])
+      · exact hall x (by simp [hx])
+
+/-- The point of the pseudo-code: for one priority index, the PUCCH resources that the loop
+leaves in a slot never overlap, whatever the multiplexing does inside a group. -/
+theorem mergeLoop_no_overlap (m : Bool) (merge : List Res → Res) (p fuel : Nat) (rs : List Res)
+    (hm : ∀ g, g ≠ [] → (∀ x ∈ g, x.prio = p ∧ 0 < x.dur) →
+      (merge g).prio = p ∧ 0 < (merge g).dur)
+    (hrs : ∀ x ∈ rs, x.prio = p ∧ 0 < x.dur) (hf : rs.length ≤ fuel) :
+    (mergeLoop m merge fuel rs).Pairwise fun a b => a.overlaps b = false :=
+  pairwise_of_firstGroup_none m p [] _ (mergeLoop_sorted m merge fuel rs)
+    (mergeLoop_forall m merge (fun x => x.prio = p ∧ 0 < x.dur) hm fuel rs hrs)
+    (mergeLoop_done m merge fuel rs hf)
+
 /-! ### CSI report resources (several CSI PUCCH resources in a slot) -/
 
 /-- A CSI report with its PUCCH resource; a smaller `pri` is a higher priority. -/

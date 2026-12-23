@@ -121,8 +121,7 @@ theorem confirm_partition {context core verify m c}
     simp only [hf, List.mem_filter, hi, true_and, beq_iff_eq]
     cases core i <;> simp
 
-/-- A confirmation repeats no E-RAB ID. -/
-@[req "REQ-36413-9.1.3.9-002"]
+/-- The modified and the to be released lists repeat no E-RAB ID. -/
 theorem confirm_modified_nodup {context core verify m c}
     (h : confirmModification context core verify m = some c) :
     c.modified.Nodup ∧ c.toBeReleased.Nodup := by
@@ -137,6 +136,53 @@ theorem confirm_modified_nodup {context core verify m c}
       exact hn.1.2
     have : (m.toModify.map (·.1)).Nodup := (List.nodup_append.mp hid).1
     exact ⟨this.filter _, this.filter _⟩
+
+/-- The three lists of a confirmation together repeat no E-RAB ID. -/
+@[req "REQ-36413-9.1.3.9-002"]
+theorem confirm_lists_nodup {context core verify m c}
+    (h : confirmModification context core verify m = some c) :
+    (c.modified ++ c.failed.map (·.1) ++ c.toBeReleased).Nodup := by
+  have hp := confirm_partition h
+  have hm := confirm_modified_nodup h
+  unfold confirmModification at h
+  split at h
+  · simp at h
+  · rename_i hn
+    have hid : m.ids.Nodup := by
+      simp only [modificationAbnormal, Bool.or_eq_true, not_or, Bool.not_eq_true,
+        Bool.not_eq_false', decide_eq_true_eq] at hn
+      exact hn.1.2
+    have hids : (m.toModify.map (·.1)).Nodup := (List.nodup_append.mp hid).1
+    cases h
+    have hf : ((m.toModify.map (·.1)).filterMap fun i =>
+          match core i with
+          | .failed c => some (i, c)
+          | _ => none).map (·.1) =
+        (m.toModify.map (·.1)).filter fun i =>
+          match core i with
+          | .failed _ => true
+          | _ => false := by
+      induction m.toModify.map (·.1) with
+      | nil => rfl
+      | cons a t ih =>
+        rw [List.filterMap_cons, List.filter_cons]
+        cases core a <;> simp [ih]
+    dsimp only at hp hm ⊢
+    rw [hf] at hp ⊢
+    rw [List.nodup_append, List.nodup_append]
+    refine ⟨⟨hm.1, hids.filter _, fun a ha b hb hab => ?_⟩, hm.2, fun a ha b hb hab => ?_⟩
+    · subst hab
+      rcases hp a (List.mem_filter.mp ha).1 with ⟨_, h2, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩
+      · exact h2 hb
+      · exact h1 ha
+      · exact h1 ha
+    · subst hab
+      rcases hp a (List.mem_filter.mp hb).1 with ⟨_, _, h3⟩ | ⟨_, _, h3⟩ | ⟨h1, h2, _⟩
+      · exact h3 hb
+      · exact h3 hb
+      · rcases List.mem_append.mp ha with ha | ha
+        · exact h1 ha
+        · exact h2 ha
 
 /-- The MME proceeds with the indication even while a set-up or modification is ongoing. -/
 @[req "REQ-36413-8.2.4.2-015"]

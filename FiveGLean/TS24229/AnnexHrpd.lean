@@ -120,4 +120,9 @@ def hrpdResourceShare (pcc supports : Bool) : Option String := epsResourceShareR
 def hrpdPriorityShare (pcc supports policy : Bool) : Option String :=
   if pcc then priorityShareCapability supports policy else none
 
+/-- With the bearer up, at least one P-CSCF address is taken from those provided. -/
+@[req "REQ-24229-O.2.2.1-020"]
+theorem hrpd_acquires (a : String) (rest : List String) :
+    hrpdSelects (a :: rest) = some a := rfl
+
 end FiveGLean.TS24229

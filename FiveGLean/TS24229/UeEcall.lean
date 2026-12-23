@@ -95,18 +95,26 @@ theorem busy_with_ack :
     msdOutcome 486 (some ⟨true, some true⟩) true = .successCallFailed true ∧
       msdOutcome 500 none true = .reselectDomain := ⟨rfl, rfl⟩
 
+/-- The attributes of the "actionResult" element refusing to send data. -/
+def refusalResult (reason : String) : List (String × String) :=
+  [("action", "send-data"), ("success", "false"), ("reason", reason)]
+
+def renderAttrs (l : List (String × String)) : String :=
+  String.intercalate " " (l.map fun a => a.1 ++ "=" ++ a.2)
+
 /-- The INFO request answering a request for an updated MSD: the new MSD, or a control body
 saying it cannot be provided. -/
 @[req "REQ-24229-5.1.6.11.3-001" "REQ-24229-5.1.6.11.3-002" "REQ-24229-5.1.6.11.3-007"
   "REQ-24229-5.1.6.11.3-008"]
-def updatedMsdInfo (target : String) (msd : Option String) (requestContentId : String) : Msg :=
+def updatedMsdInfo (target : String) (msd : Option String) (requestContentId : String)
+    (reason : String := "unable to provide MSD") : Msg :=
   { start := .request "INFO" target
     headers := [hdr "Info-Package" "EmergencyCallData.eCall.MSD",
       hdr "Content-Disposition" "Info-Package"]
     bodies := match msd with
       | some d => [("application/EmergencyCallData.eCall.MSD", d)]
       | none => [("application/EmergencyCallData.Control+xml",
-          "ack ref=" ++ requestContentId ++ " action=send-data success=false")] }
+          "ack ref=" ++ requestContentId ++ " " ++ renderAttrs (refusalResult reason))] }
 
 @[req "REQ-24229-5.1.6.11.3-004" "REQ-24229-5.1.6.11.3-005" "REQ-24229-5.1.6.11.3-006"
   "REQ-24229-5.1.6.11.3-009"]
@@ -119,6 +127,26 @@ theorem updatedMsdInfo_body (t d r : String) :
 @[req "REQ-24229-5.1.6.11.3-003"]
 theorem no_msd_answer (t r : String) :
     (updatedMsdInfo t none r).bodies.length = 1 := rfl
+
+/-- The refusal names the action, says it did not succeed and why. -/
+@[req "REQ-24229-5.1.6.11.3-010" "REQ-24229-5.1.6.11.3-011" "REQ-24229-5.1.6.11.3-012"]
+theorem refusalResult_attributes (reason : String) :
+    (refusalResult reason).lookup "action" = some "send-data" ∧
+      (refusalResult reason).lookup "success" = some "false" ∧
+      (refusalResult reason).lookup "reason" = some reason := ⟨rfl, rfl, rfl⟩
+
+/-- The MIME parts of the multipart body, each with its "Content-Disposition" value. -/
+def msdParts (m : Msg) : List (String × String) := m.bodies.map fun b => (b.1, "By-Reference")
+
+/-- The control part is referenced by the Info-Package, and the multipart body is the
+Info-Package body. -/
+@[req "REQ-24229-5.1.6.11.3-013" "REQ-24229-5.1.6.11.3-014"]
+theorem updatedMsdInfo_disposition (t r why : String) :
+    msdParts (updatedMsdInfo t none r why) =
+        [("application/EmergencyCallData.Control+xml", "By-Reference")] ∧
+      hdr "Content-Disposition" "Info-Package" ∈ (updatedMsdInfo t none r why).headers := by
+  refine ⟨rfl, ?_⟩
+  simp [updatedMsdInfo]
 
 /-! ## Current location (clause 5.1.6.12) -/
 

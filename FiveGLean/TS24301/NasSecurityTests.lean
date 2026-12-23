@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS24301.NasProtection
+import FiveGLean.TS24301.SecurityContext
+
+/-! # Tests for TS 24.301 clause 4.4 -/
+
+namespace FiveGLean.TS24301.SecCtx
+
+private def nat : Context := ⟨.native, some 1, true, false⟩
+private def map : Context := ⟨.mapped, some 2, true, false⟩
+
+#guard (deleteKsi nat).ksi = none
+#guard (takeAtHandover ⟨some nat, none, some nat⟩ map).nonCurrent = some nat
+#guard (takeAtHandover ⟨some map, none, some nat⟩ map).partialNative = some nat
+#guard (onDeregistered ⟨some map, some nat, some nat⟩).current = some nat
+#guard (onDeregistered ⟨some map, some nat, some nat⟩).partialNative = none
+#guard storedValid true .attachInitiated = false
+#guard storedValid false (.transition .other .deregistered)
+#guard (ueEmergencyHandover true ⟨0, 0, 4, 0, .mapped⟩).key = .local
+#guard initialProtection .native (.controlPlaneServiceRequest true) = .partiallyCiphered
+#guard initialProtection .native .tauWithoutContextFromOtherRat = .none
+#guard reestablishment true true = some .securityModeControl
+#guard (srvccSucceeded ⟨none, ⟨some nat, none, none⟩⟩ (mmeSrvcc ⟨1, 2, 3⟩)).store.nonCurrent
+  = some nat
+#guard (srvccFailed ⟨some map, none, none⟩ 2 true).current = none
+#guard (srvccFailed ⟨some map, none, none⟩ 2 false).current = some map
+
+end FiveGLean.TS24301.SecCtx
+
+namespace FiveGLean.TS24301.NasProt
+
+#guard (Count.input ⟨1, 2⟩) = 258
+#guard increment ⟨0, 255⟩ = ⟨1, 0⟩
+#guard estimate 8 510 1 = 513
+#guard estimateShort 40 9 = 41
+#guard afterSending 4 true true = 4
+#guard (accept ⟨5⟩ 4 true).isNone
+#guard accept ⟨5⟩ 7 true = some ⟨8⟩
+#guard onCloseToWrap 10 ⟨12, 0⟩ false false = .newAuthentication
+#guard onCloseToWrap 10 ⟨12, 0⟩ true false = .continueContext
+#guard ueProcesses false false (.identityRequest true)
+#guard ueProcesses true false (.identityRequest true) = false
+#guard mmeProcesses false false false .serviceRequest = false
+#guard mmeProcesses false true false .serviceRequest
+#guard bearersKept false [.ordinary, .emergency, .rlos] = [.emergency, .rlos]
+#guard initialCiphering .attachRequest = .none
+#guard mmeDiscardsInitial (.emmTransport true) .none
+#guard cipheredPart [0, 1, 2, 3, 4, 5, 6, 7] = [6, 7]
+
+end FiveGLean.TS24301.NasProt

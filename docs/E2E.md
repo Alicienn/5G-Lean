@@ -74,6 +74,25 @@ on every node or on none (`accept_loss_sound`). The node's supervision is an ass
 taken to be shorter than T3580. No other message is lost in this model and no other retransmission
 timer is run.
 
+### Lost handover messages
+
+`FiveGLean/E2E/HandoverLoss.lean` runs both handovers with one message lost. The source NG-RAN node's
+supervision timers expire only once the links are quiet, so they are taken to be longer than any
+delivery.
+
+- Xn: a lost HANDOVER REQUEST or REQUEST ACKNOWLEDGE is repaired by `TXnRELOCprep` and HANDOVER
+  CANCEL; a lost UE CONTEXT RELEASE by `TXnRELOCoverall` and a release request to the AMF
+  (`xn_loss_sound`).
+- N2: a lost message of the preparation (REQUIRED, REQUEST, REQUEST ACKNOWLEDGE, COMMAND) is
+  repaired by `TNGRELOCprep` and HANDOVER CANCEL; the AMF releases the target and the SMF drops the
+  prepared path (`n2_loss_sound`).
+
+Every run ends with the handover completed, or abandoned with the source still serving the UE and
+nothing left at the target. What the AMF does toward the target and the SMF after a cancellation is
+modelled as a release and an SM context update; the AMF machine of TS 38.413 runs only the
+connection with the source there. Losses of the RRC messages, the status transfers, the path switch
+and the N2 release are not covered.
+
 ## What is reused and what is abstracted
 
 Reused: the 5GMM registration handlers of TS 24.501 (`Reg.ueHandle`, `Reg.Amf.handle`), the 5GSM
