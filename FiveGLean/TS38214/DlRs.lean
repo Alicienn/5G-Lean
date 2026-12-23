@@ -667,16 +667,19 @@ def ptrsRbThresholdsOk (nRb0 nRb1 : Nat) : Bool :=
 
 /-- The PT-RS port is associated with the lowest indexed DM-RS port of a single
 codeword; the two are `typeA` and `typeD` quasi co-located. -/
-@[req "REQ-38214-5.1.6.3-036" "REQ-38214-5.1.6.3-037"]
+@[req "REQ-38214-5.1.6.3-037"]
 def ptrsAssociatedPort (dmrsPorts : List Nat) : Option Nat := dmrsPorts.min?
 
 /-- With two ports in two CDM groups and two TCI states, one PT-RS port for each state,
 on its lowest DM-RS port. -/
 @[req "REQ-38214-5.1.6.3-040"]
-def twoPtrsPorts (group1 group2 : List Nat) : Option (Nat × Nat) :=
-  match group1.min?, group2.min? with
-  | some a, some b => some (a, b)
-  | _, _ => none
+def twoPtrsPorts (maxNrofPortsN2 twoStatesForPdsch sfnPdsch repetitionNumberIndicated : Bool)
+    (group1 group2 : List Nat) : Option (Nat × Nat) :=
+  if maxNrofPortsN2 && twoStatesForPdsch && !sfnPdsch && !repetitionNumberIndicated then
+    match group1.min?, group2.min? with
+    | some a, some b => some (a, b)
+    | _, _ => none
+  else none
 
 /-- With FDM repetition and ports in one CDM group a single PT-RS port, with the
 frequency density of the PRBs of each TCI state. -/
@@ -689,7 +692,7 @@ def fdmPtrs (nRb0 nRb1 : Nat) (dmrsPorts : List Nat) (prbsState1 prbsState2 : Na
 
 /-- The SRS resource to measure has the SCS of the active BWP that confines it
 entirely. -/
-@[req "REQ-38214-5.1.6.4-001" "REQ-38214-5.1.6.4-002" "REQ-38214-5.1.6.4-003"]
+@[req "REQ-38214-5.1.6.4-002" "REQ-38214-5.1.6.4-003"]
 def srsRsrpResourceOk (scs bwpScs : Nat) (prbs bwpPrbs : List Nat) : Bool :=
   scs == bwpScs && prbs.all bwpPrbs.contains
 

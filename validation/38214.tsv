@@ -715,3 +715,43 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-069	FiveGLean.TS38214.tciStateOf
 link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.2-070	FiveGLean.TS38214.fdOccDisabledOk	dd8efff1bf09d9ca	487ac57a8eb4595f	195122170a031693	sentence is an assumption about other UEs, declaration an incompatibility check
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-071	FiveGLean.TS38214.fdOccDisabledOk	290233e2b3eee4d8	487ac57a8eb4595f	195122170a031693	!(disabled && enh)
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-072	FiveGLean.TS38214.sbfdDmrsPrbs	1996146219421cac	1a146980f4ade516	39500244b5cc662f	assigned.filter fun p => bwp.contains p && dlSubbands.contains p
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-001	FiveGLean.TS38214.ptrsProceduresApply	d28098201eb6a833	6fe60e4938cee7b1	4ce71480ef841413	phaseTrackingConfigured && f != .f40
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-002	FiveGLean.TS38214.ptrsProceduresApply	6f98028146743135	6fe60e4938cee7b1	4ce71480ef841413	phaseTrackingConfigured && f != .f40
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.3-004	FiveGLean.TS38214.ptrsDl	aca2e8e16210a6e0	1c0bd3def757485b	879e198be2d6e137	lead-in of a list, no rule of its own
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-005	FiveGLean.TS38214.ptrsDl	0fbfb2895fd6662b	1c0bd3def757485b	879e198be2d6e137	ptrsDlDensities cfg tbl imcsEff dur nRb
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-015	FiveGLean.TS38214.ptrsDl	48229c11885fb2af	1c0bd3def757485b	879e198be2d6e137	| .raRnti | .msgbRnti | .siRnti | .pRnti => some .absent
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-027	FiveGLean.TS38214.ptrsDl	0ad01a6dd940ad7a	1c0bd3def757485b	879e198be2d6e137	if !cfg.configured then some .absent
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-006	FiveGLean.TS38214.ptrsDlDensities	316d8e0ddd125fb7	54f0458a211c3ec3	d24c4e6d72ee5023	if cfg.timeDensity.isSome || cfg.frequencyDensity.isSome then
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-007	FiveGLean.TS38214.ptrsDlDensities	12e185d85a759aee	54f0458a211c3ec3	d24c4e6d72ee5023	| none => .value 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-008	FiveGLean.TS38214.ptrsDlDensities	470149dfca7b7689	54f0458a211c3ec3	d24c4e6d72ee5023	| none => .value 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-009	FiveGLean.TS38214.ptrsDlDensities	72f914bc7142e24c	54f0458a211c3ec3	d24c4e6d72ee5023	else some (.present 1 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-010	FiveGLean.TS38214.ptrsDefaultMcsThreshold	75def66f77c275d9	ef76c7bff65aa2aa	0479a89a60adcfaf	| .qam64 => 10
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-011	FiveGLean.TS38214.ptrsDefaultMcsThreshold	0deb90e90be1cd88	ef76c7bff65aa2aa	0479a89a60adcfaf	| .qam256 => 5
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-012	FiveGLean.TS38214.ptrsDefaultMcsThreshold	6f9283ce3b279782	ef76c7bff65aa2aa	0479a89a60adcfaf	| .qam64LowSE => 15
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-013	FiveGLean.TS38214.ptrsDefaultMcsThreshold	901431d01ad0f256	ef76c7bff65aa2aa	0479a89a60adcfaf	| .qam1024 => 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-018	FiveGLean.TS38214.timeDensity	2b1e549421f10a1d	3b98f4b2b1434096	f66530332d2f1793	if imcs < t.mcs1 then .notPresent
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-019	FiveGLean.TS38214.timeDensity	3735f0991022175d	3b98f4b2b1434096	f66530332d2f1793	else if imcs < t.mcs2 then .value 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-020	FiveGLean.TS38214.timeDensity	2d73efa21324c4ec	3b98f4b2b1434096	f66530332d2f1793	else if imcs < t.mcs3 then .value 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-021	FiveGLean.TS38214.timeDensity	6bf948929a014870	3b98f4b2b1434096	f66530332d2f1793	else if imcs < t.mcs4 then .value 1
+link	38214-71032915-1d003c	noreq	REQ-38214-5.1.6.3-022	FiveGLean.TS38214.freqDensity	f61ff007c4d6fd93	29dd9f525f81e210	a2da08178790285b	table title
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-024	FiveGLean.TS38214.freqDensity	e778820311cd474a	29dd9f525f81e210	a2da08178790285b	if nRb < nRb0 then .notPresent
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-025	FiveGLean.TS38214.freqDensity	b61a95f58ab679d0	29dd9f525f81e210	a2da08178790285b	else if nRb < nRb1 then .value 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-026	FiveGLean.TS38214.freqDensity	0e70cb2b572aa03f	29dd9f525f81e210	a2da08178790285b	else .value 4
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.3-028	FiveGLean.TS38214.ptrsMcs4Dl	b3a7eb52a06f9bbd	cd349d6f61f740d3	305f5a67a22cfd17	range of the configured thresholds omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-029	FiveGLean.TS38214.ptrsRbThresholdsOk	3a1aaaa0da3d3fbf	644d97c0ed4086e3	4a176229d66f87c3	decide (1 ≤ nRb0 ∧ nRb0 ≤ 276 ∧ 1 ≤ nRb1 ∧ nRb1 ≤ 276)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.3-030	FiveGLean.TS38214.timeDensity_row_disabled	416e4d3516af85fa	6dccba2c9099afea	10f28fd93c8d7ecb	only the second pair of thresholds is covered
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.3-031	FiveGLean.TS38214.timeDensity_row_disabled	98f156f5e6bb3519	6dccba2c9099afea	10f28fd93c8d7ecb	sentence is about frequency density, theorem about time density
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-032	FiveGLean.TS38214.combineDensities	fae1c9747449eb06	f2644755da99fb6b	53c4cfaface31087	| .notPresent, _ | _, .notPresent => some .absent
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-033	FiveGLean.TS38214.ptrsShortAllocation	229325d60912b0bc	d834cbebcf77a4cf	47386aace58a3fc3	(durationSyms == 2 && (l == 2 || l == 4))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-034	FiveGLean.TS38214.ptrsShortAllocation	3812a8569aa525d8	d834cbebcf77a4cf	47386aace58a3fc3	(durationSyms == 4 && l == 4)
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.3-035	FiveGLean.TS38214.retxMcsLimitDl	b9990169079b5a44	a7bc7d42030728e9	058adf84ccdcd1f3	substitution by the initial transmission MCS omitted
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.3-036	FiveGLean.TS38214.ptrsAssociatedPort	a1a79df6ad76a9e7	823b961fd5fafbb9	81409b917526b3a3	nothing about quasi co-location
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-037	FiveGLean.TS38214.ptrsAssociatedPort	1e2dbc536abbfeb2	823b961fd5fafbb9	81409b917526b3a3	dmrsPorts.min?
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.3-038	FiveGLean.TS38214.ptrsCodeword	1fd8d0014d72de69	a3ca8db594a2ca9a	081702b0737e6907	only the codeword is chosen, not the port
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.3-039	FiveGLean.TS38214.ptrsCodeword	2dd5882fc607f928	a3ca8db594a2ca9a	081702b0737e6907	only the codeword is chosen, not the port
+link	38214-71032915-1d003c	hollow	REQ-38214-5.1.6.3-040	FiveGLean.TS38214.twoPtrsPorts	a64e6555fecd2ba0	d54ebb9f55d42233	44b71715b943128f	applicability conditions omitted
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-041	FiveGLean.TS38214.fdmPtrs	89f5ab7dd48a87bc	e416dc0345a80931	f933a067a1c657ef	(dmrsPorts.min?, freqDensity nRb0 nRb1 prbsState1, freqDensity nRb0 nRb1 prbsState2)
+link	38214-71032915-1d003c	wrong	REQ-38214-5.1.6.4-001	FiveGLean.TS38214.srsRsrpResourceOk	de2f629ef88c0fb8	ef5e15d624f805aa	c415e099c6004e47	nothing about the measurement purpose
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.4-002	FiveGLean.TS38214.srsRsrpResourceOk	1257f47111b487fc	ef5e15d624f805aa	c415e099c6004e47	scs == bwpScs
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.4-003	FiveGLean.TS38214.srsRsrpResourceOk	e4acc4ed1de8881e	ef5e15d624f805aa	c415e099c6004e47	prbs.all bwpPrbs.contains
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.4-004	FiveGLean.TS38214.srsRsrpLimitsOk	8b15ac57c87a775a	986204a15377265a	44305c5fef30ef5b	decide (perSlot.sum ≤ 32) && perSlot.all (· ≤ 8)
