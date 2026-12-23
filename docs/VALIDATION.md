@@ -194,8 +194,11 @@ not `validated`, until `migrate --ts N` restarts the counter-check.
 a procedure, the earlier branches of an `else`, conditions joined by "or"/"and", the sentences that
 open it; for lists written `a)`, `1)`, `-` (their indentation is lost in conversion), the whole list
 back to its opening sentence. `[...]` marks skipped lines. Batches read this way have an id ending in
-`.f.c`. Older ones saw at most 12 lines; `validation.py unseen [--ts N] [--list]` lists the counted
-verdicts for which a condition was beyond them. Table headings are not followed.
+`.f.c`. Older ones saw at most 12 lines. A link whose `ok` verdicts were all given that way, on a
+requirement with a condition beyond them, stays `audited` and is **not validated** until it is read
+again (`validation.py next --unseen`). `unseen [--ts N] [--list]` lists these links.
+`validation/chain/<ts>.tsv` names the requirements concerned (`unseen --write --ts N`, needs the
+converted text); without it no older verdict of the TS can validate. Table headings are not followed.
 
 ## Comparison scripts
 

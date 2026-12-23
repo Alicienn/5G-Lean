@@ -26,7 +26,8 @@ Everyone:
                                          take verdicts back (never delete a row)
   recheck [--ts 24.501]                  list the sentences whose context older versions showed wrong
   authors [--check]                      list the verdicts given by the branch that wrote the code
-  unseen [--ts 24.501] [--list]          verdicts read without a condition that governs the sentence
+  unseen [--ts 24.501] [--list]          audited links read without a condition that governs the sentence
+  next --unseen --ts ... --auditor ...   show those again
 
 Needs build/links.json and build/requirements.json. `next` and `sample` also need
 the converted specification in raw/ (copyrighted: sentences are only printed).
@@ -57,7 +58,7 @@ REJECTS = ("wrong", "hollow", "noreq")
 VERDICTS = ("ok",) + REJECTS
 FIELDS = {"batch": 4, "link": 9, "check": 5, "probe": 9, "skip": 4,
           "behaviour": 5, "scenario": 5, "waiver": 4, "script": 3, "rechecked": 2, "context": 2, "self": 4,
-          "withdrawn": 6}
+          "withdrawn": 6, "chained": 2, "hidden": 2}
 AUDITOR = re.compile(r"aud-[0-9a-f]{6,16}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 REQ_ID = re.compile(r"REQ-\d{5}(?:-\d+)*-[A-Za-z0-9.]+-\d{3,}")
@@ -130,8 +131,9 @@ def load_registry(root=None):
     # carried/ holds the verdicts that `migrate` bound to newer fingerprints,
     # recheck/ the requirements whose context older versions of `next` showed wrong,
     # self/ the verdicts that a thread gave on its own code (`authors`),
-    # withdrawn/ the verdicts taken back (`withdraw`).
-    paths = [p for sub in ("", "carried/", "recheck/", "self/", "withdrawn/")
+    # withdrawn/ the verdicts taken back (`withdraw`), chain/ the requirements governed by a
+    # condition that older versions of `next` did not show (`unseen --write`).
+    paths = [p for sub in ("", "carried/", "recheck/", "self/", "withdrawn/", "chain/")
              for p in sorted(root.glob(sub + "*.tsv"))]
     for path in paths:
         mine = rows.setdefault(path.stem, [])
@@ -161,6 +163,7 @@ class Batch:
         self.script = None  # the comparison script that judged the batch, if not read
         self.misread = set()  # keys to read again: wrong context, own code or withdrawn
         self.withdrawn = set()
+        self.partial = set()  # keys perhaps read without a governing condition: no validation
         self.rows = []     # link rows: (key, hashes, verdict)
         self.checks = {}   # checker -> population digest
         self.probes = []   # (checker, key, hashes, verdict)
@@ -273,6 +276,11 @@ def parse(tsn, rows, reqs):
             if not f[3].strip():
                 bad(n, "a waiver needs a reason")
             extra[kind].append(f[1:])
+    chained = any(f[0] == "chained" for _, f in rows)
+    hidden = {f[1] for _, f in rows if f[0] == "hidden"}
+    for name, batch in batches.items():
+        if not batch.script and not name.endswith(FULL_MARK):
+            batch.partial = {k for k, _, _ in batch.rows if not chained or k[0] in hidden}
     checked = any(f[0] == "rechecked" for _, f in rows)
     wrong = {f[1] for _, f in rows if f[0] == "context"}
     for n, f in rows:
@@ -317,6 +325,18 @@ def parse(tsn, rows, reqs):
     return batches, extra, errors
 
 
+def unread(batches, links, reqs):
+    """Current links with an `ok` verdict, none of which was read with every governing line."""
+    partial, full = set(), set()
+    for batch in batches.values():
+        if batch.void():
+            continue
+        for key, hashes, verdict in batch.rows:
+            if verdict == "ok" and key in links and key not in batch.misread and current(links, reqs, key) == hashes:
+                (partial if key in batch.partial else full).add(key)
+    return partial - full
+
+
 def link_states(batches, links, reqs, mine):
     """{key: rejected | validated | audited | recheck | stale | coded} for the current links of a TS."""
     ok, rejected, seen, misread = {}, set(), set(), set()
@@ -334,6 +354,9 @@ def link_states(batches, links, reqs, mine):
                 misread.add(key)
             elif not void:
                 ok[key] = "validated" if passed or ok.get(key) == "validated" else "audited"
+    for key in unread(batches, links, reqs):
+        if ok.get(key) == "validated":
+            ok[key] = "audited"
     return {k: "rejected" if k in rejected else ok.get(k)
             or ("recheck" if k in misread else "stale" if k in seen else "coded") for k in mine}
 
@@ -404,6 +427,7 @@ def evaluate(links, e2e, reqs, registry, plan):
             "links_audited": counts["audited"] + counts["validated"], "links_validated": counts["validated"],
             "links_stale": counts["stale"], "links_rejected": counts["rejected"],
             "links_recheck": counts["recheck"],
+            "links_unread": sum(states[k] == "audited" for k in unread(batches, links, reqs) if k in states),
             "links_scripted": len(scripted_links(batches, links, reqs)),
             "requirements_linked": len(per_req),
             "requirements_audited": sum(s <= {"audited", "validated"} for s in per_req.values()),
@@ -432,7 +456,7 @@ def load_all():
 # ---------------------------------------------------------------- report
 
 SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rejected", "links_scripted",
-          "links_recheck",
+          "links_recheck", "links_unread",
           "requirements_linked", "requirements_audited", "requirements_validated")
 
 
@@ -450,6 +474,8 @@ def report(_args):
             f"{total['requirements_audited']} audited, {total['requirements_validated']} validated "
             f"(of {total['requirements']}); {total['links_scripted']} link(s) compared by script, not read; "
             f"{total['links_stale']} verdict(s) lapsed, {total['links_recheck']} to read again (wrong context, own code or withdrawn), "
+            f"{total['links_unread']} audited link(s) read without a governing condition (not validated until "
+            "read again), "
             f"{len(errors)} error(s)")
     print(line)
     md = c.BUILD / "coverage.md"
@@ -802,7 +828,10 @@ def next_packet(args):
     batches, _, errors = parse(tsn, registry.get(tsn, []), reqs)
     mine = [k for k in links if ts_of(k[0]) == tsn]
     states = link_states(batches, links, reqs, mine)
-    todo = sorted((k for k in mine if states[k] in ("coded", "stale", "recheck") and k[0] in reqs),
+    again = unread(batches, links, reqs) if args.unseen else set()
+    wanted = (lambda k: k in again and states[k] == "audited") if args.unseen else \
+        (lambda k: states[k] in ("coded", "stale", "recheck"))
+    todo = sorted((k for k in mine if wanted(k) and k[0] in reqs),
                   key=lambda k: (links[k]["file"], links[k]["line"], k[0]))
     if args.decl:
         todo = [k for k in todo if args.decl in k[1]]
@@ -1340,40 +1369,46 @@ def recheck(args):
 CONDITION = re.compile(r"(?i)\b(if|else|when|unless|while|upon|except|in case|only|for each)\b")
 
 
+def write_chain(tsn, reqs):
+    """Write validation/chain/<ts>.tsv: the requirements a condition governs from further
+    than the few lines older versions of `next` showed. Needs the converted text."""
+    spec = spec_of(tsn)
+    mine = [r for r in reqs.values() if c.nodot(r["ts"]) == tsn]
+    published = spec.group(mine)
+    hidden = []
+    for req in mine:
+        local = spec.locate(req, published)  # not found: cannot be cleared
+        if local is None or any(CONDITION.search(x) for x in
+                                spec.unseen(req["clause"], spec.place(req["clause"], local))):
+            hidden.append(req["id"])
+    path = REGISTRY / "chain" / f"{tsn}.tsv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(f"{x}\n" for x in [f"chained\t{today()}"] + [f"hidden\t{r}" for r in sorted(hidden)]),
+                    encoding="utf-8")
+    print(f"TS {dotted(tsn)}: {len(hidden)} requirement(s) with a condition out of the old window")
+
+
 def unseen(args):
-    """Counted `ok` verdicts read without a condition that governs the sentence: the
-    batch is older than FULL_MARK and the old window did not reach the line."""
+    """Audited links whose `ok` verdicts were all given without a condition that governs
+    the sentence: not validated until `next --unseen` has shown them again."""
     links, _, reqs, registry, _ = load_all()
-    live(registry)
     wanted = [c.nodot(args.ts)] if args.ts else [t for t, rows in sorted(registry.items())
                                                   if any(f[0] == "link" for _, f in rows)]
+    if args.write:
+        for tsn in wanted:
+            write_chain(tsn, reqs)
+        links, _, reqs, registry, _ = load_all()
+    live(registry)
     for tsn in wanted:
         batches = parse(tsn, registry.get(tsn, []), reqs)[0]
         mine = [k for k in links if ts_of(k[0]) == tsn]
         states = link_states(batches, links, reqs, mine)
-        full = {k for n, b in batches.items() if n.endswith(FULL_MARK) or b.script
-                for k, h, v in b.rows if v == "ok" and k in links and current(links, reqs, k) == h}
-        read = sorted(k for k in mine if states[k] in ("audited", "validated") and k not in full)
-        if not read:
-            continue
-        spec = spec_of(tsn)
-        published = spec.group(r for r in reqs.values() if c.nodot(r["ts"]) == tsn)
-        hit, unknown = [], 0
-        for key in read:
-            req = reqs[key[0]]
-            local = spec.locate(req, published)
-            if local is None:
-                unknown += 1
-                continue
-            missed = [x for x in spec.unseen(req["clause"], spec.place(req["clause"], local))
-                      if CONDITION.search(x)]
-            if missed:
-                hit.append((key, missed))
-        print(f"TS {dotted(tsn)}: {len(hit)} of {len(read)} counted verdict(s) read without a governing condition"
-              + (f", {unknown} sentence(s) not found in the local conversion" if unknown else ""))
+        todo = sorted(k for k in unread(batches, links, reqs)
+                      if ts_of(k[0]) == tsn and states.get(k) == "audited")
+        print(f"TS {dotted(tsn)}: {len(todo)} audited link(s) to read again with every governing line")
         if args.list:
-            for key, missed in hit:
-                print(f"  {key[0]} {key[1]}: {missed[-1][:120]}")
+            for key in todo:
+                print(f"  {key[0]} {key[1]}")
 
 
 # ---------------------------------------------------------------- specification level
@@ -1463,7 +1498,8 @@ def main():
     size = ("--n", {"type": int, "default": 10, "help": "links to show (at most 25)"})
     cmd("fetch", fetch, ("--commit", {}))
     cmd("new-auditor", lambda _: print("aud-" + secrets.token_hex(4)))
-    cmd("next", next_packet, ts, auditor, size, ("--decl", {"help": "only declarations containing this"}))
+    cmd("next", next_packet, ts, auditor, size, ("--decl", {"help": "only declarations containing this"}),
+        ("--unseen", {"action": "store_true", "help": "audited links read without a governing condition"}))
     cmd("sample", sample, ts, auditor, size, ("--batch", {"required": True}))
     cmd("record", record, ts, ("--answers", {"required": True}))
     cmd("record-script", record_script, ts, auditor, ("--script", {"required": True}))
@@ -1472,7 +1508,8 @@ def main():
                              "help": "look for the commit of each verdict in every ref"}))
     cmd("recheck", recheck, ("--ts", {}))
     cmd("authors", authors, ("--check", {"action": "store_true"}))
-    cmd("unseen", unseen, ("--ts", {}), ("--list", {"action": "store_true"}))
+    cmd("unseen", unseen, ("--ts", {}), ("--list", {"action": "store_true"}),
+        ("--write", {"action": "store_true"}))
     cmd("withdraw", withdraw, ("--ts", {"required": True}), ("--reason", {"required": True}),
         ("--batch", {}), ("--decl", {}), ("--req", {}))
     cmd("behaviour", behaviour, ts, auditor, ("--doc", {"required": True}))
