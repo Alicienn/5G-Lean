@@ -172,13 +172,30 @@ def additionRejection (p : SenbPolicy) (r : AdditionRequest) : Option Reason :=
   else if (cipherChoice p r.ciphering).isNone then some .noCommonCiphering
   else none
 
-/-- The SeNB's handling of an addition request. -/
+/-- The SeNB's handling of an addition request: a request of which no bearer can be accepted is
+rejected, with the cause of the first one (clause 8.6.1.3). -/
 def handleAddition (p : SenbPolicy) (r : AdditionRequest) : Except Reason AdditionAck :=
   match additionRejection p r, cipherChoice p r.ciphering with
   | some x, _ => .error x
   | none, none => .error .noCommonCiphering
   | none, some a =>
-    .ok { admitted := (split p r.erabs).1, notAdmitted := (split p r.erabs).2, algorithm := a }
+    if (split p r.erabs).1.isEmpty then
+      .error (((split p r.erabs).2.head?.map (·.2)).getD .noRadioResources)
+    else
+      .ok { admitted := (split p r.erabs).1, notAdmitted := (split p r.erabs).2, algorithm := a }
+
+/-- An acknowledgement admits at least one E-RAB. -/
+theorem handleAddition_admits (p : SenbPolicy) (r : AdditionRequest) (a : AdditionAck)
+    (h : handleAddition p r = .ok a) : a.admitted ≠ [] := by
+  unfold handleAddition at h
+  split at h
+  · cases h
+  · cases h
+  · split at h
+    · cases h
+    · rename_i hn
+      cases h
+      simpa using hn
 
 /-- A hybrid cell without CSG membership rejects, as does an unknown SeNB UE ID. -/
 theorem handleAddition_hybrid (p : SenbPolicy) (r : AdditionRequest) (h : p.hybridCell = true)
@@ -226,7 +243,7 @@ structure ModificationRequest where
 
 /-- The action on an E-RAB is refused when its ID occurs twice among the additions and
 modifications, or when a GBR bearer has no GBR information. -/
-@[req "REQ-36423-8.6.3.4-001" "REQ-36423-8.6.3.4-003" "REQ-36423-8.6.3.4-006"]
+@[req "REQ-36423-8.6.3.4-001" "REQ-36423-8.6.3.4-003"]
 def modificationRefusal (r : ModificationRequest) (m : ModifiedErab) : Option Reason :=
   if 1 < (r.toAdd.map (·.id) ++ r.toModify.map (·.id)).count m.id then
     some .multipleErabIdInstances
@@ -237,25 +254,66 @@ def modificationRefusal (r : ModificationRequest) (m : ModifiedErab) : Option Re
 @[req "REQ-36423-8.6.3.4-002"]
 def releaseList (l : List ErabId) : List ErabId := l.eraseDups
 
-/-- The new addresses of a modified E-RAB: S1 uplink for an SCG bearer, X2 uplink for a split
-bearer; the AMBR replaces the previous one. -/
+/-- All E-RAB IDs of the lists to be added and to be modified. -/
+def ModificationRequest.changedIds (r : ModificationRequest) : List ErabId :=
+  r.toAdd.map (·.id) ++ r.toModify.map (·.id)
+
+/-- The E-RABs that a modification adds: an ID that occurs twice among the additions and
+modifications is not admitted. The other refusals and the allocation by ARP are those of an
+addition. -/
+@[req "REQ-36423-8.6.3.4-006" "REQ-36423-8.6.3.2-007"]
+def ModificationRequest.added (p : SenbPolicy) (r : ModificationRequest) : List Admitted :=
+  r.toAdd.filterMap (fun e => (admitErab p r.changedIds e).toOption)
+
+/-- The modifications that are admitted. -/
+def ModificationRequest.modified (r : ModificationRequest) : List ModifiedErab :=
+  r.toModify.filter (fun m => (modificationRefusal r m).isNone)
+
+/-- The context after a modification. Only admitted actions change it: the E-RAB list, the
+new addresses of a modified E-RAB (S1 uplink for an SCG bearer, X2 uplink for a split bearer),
+and the AMBR, which replaces the previous one. -/
 @[req "REQ-36423-8.6.3.2-004" "REQ-36423-8.6.3.2-005" "REQ-36423-8.6.3.2-023"
   "REQ-36423-8.6.3.2-024"]
-def applyModification (s : SenbContext) (r : ModificationRequest) : SenbContext :=
+def applyModification (p : SenbPolicy) (s : SenbContext) (r : ModificationRequest) :
+    SenbContext :=
   { s with
+    erabs := s.erabs.filter (fun i => !r.toRelease.contains i) ++ (r.added p).map (·.id)
     ambr := newer r.ambr s.ambr
     s1UlAddress := fun i =>
-      match r.toModify.find? (fun m => m.id == i && !m.splitBearer) with
+      match r.modified.find? (fun m => m.id == i && !m.splitBearer) with
       | some m => newer m.s1Ul (s.s1UlAddress i)
       | none => s.s1UlAddress i
     x2UlAddress := fun i =>
-      match r.toModify.find? (fun m => m.id == i && m.splitBearer) with
+      match r.modified.find? (fun m => m.id == i && m.splitBearer) with
       | some m => newer m.menbX2Ul (s.x2UlAddress i)
       | none => s.x2UlAddress i }
 
-theorem applyModification_ambr (s : SenbContext) (r : ModificationRequest) (v : Nat)
-    (h : r.ambr = some v) : (applyModification s r).ambr = some v := by
+/-- A received AMBR replaces the previous one: it is the limit the SeNB then uses for the
+non-GBR bearers of the UE. -/
+@[req "REQ-36423-8.6.3.2-006"]
+theorem applyModification_ambr (p : SenbPolicy) (s : SenbContext) (r : ModificationRequest)
+    (v : Nat) (h : r.ambr = some v) : (applyModification p s r).ambr = some v := by
   simp [applyModification, newer, h]
+
+/-- An E-RAB that the request only modifies, and that is not admitted, keeps its addresses. -/
+theorem applyModification_refused (p : SenbPolicy) (s : SenbContext) (r : ModificationRequest)
+    (i : ErabId) (h : ∀ m ∈ r.toModify, m.id = i → (modificationRefusal r m).isSome = true) :
+    (applyModification p s r).s1UlAddress i = s.s1UlAddress i ∧
+      (applyModification p s r).x2UlAddress i = s.x2UlAddress i := by
+  have key : ∀ q : ModifiedErab → Bool, (∀ m, q m = true → m.id = i) →
+      r.modified.find? q = none := by
+    intro q hq
+    refine List.find?_eq_none.mpr fun m hm hqm => ?_
+    obtain ⟨hmem, hok⟩ := List.mem_filter.mp hm
+    have := h m hmem (hq m hqm)
+    cases hr : modificationRefusal r m <;> simp [hr] at this hok
+  have h1 := key (fun m => m.id == i && !m.splitBearer) fun m hm => by
+    simp only [Bool.and_eq_true, beq_iff_eq] at hm
+    exact hm.1
+  have h2 := key (fun m => m.id == i && m.splitBearer) fun m hm => by
+    simp only [Bool.and_eq_true, beq_iff_eq] at hm
+    exact hm.1
+  simp only [applyModification, h1, h2, and_self]
 
 /-- The downlink tunnel the SeNB may give for a modified E-RAB: S1 for SCG, X2 for split. -/
 @[req "REQ-36423-8.6.3.2-025" "REQ-36423-8.6.3.2-026" "REQ-36423-8.6.3.2-022"]
@@ -263,14 +321,14 @@ def modifiedDlTunnel (p : SenbPolicy) (m : ModifiedErab) : Bool × Tunnel :=
   (m.splitBearer, p.tunnel m.id)
 
 /-- A modification is rejected when the container lacks information, there is no common
-algorithm, or nothing is admitted. -/
+algorithm, or E-RAB actions are requested and nothing at all is admitted. -/
 @[req "REQ-36423-8.6.3.3-001" "REQ-36423-8.6.3.3-002" "REQ-36423-8.6.3.3-003"
   "REQ-36423-8.6.3.2-008"]
 def modificationRejection (p : SenbPolicy) (r : ModificationRequest) : Option Reason :=
   if !r.containerComplete then some .rrcContextIncomplete
   else if r.ciphering.any (fun c => (cipherChoice p c).isNone) then some .noCommonCiphering
-  else if (split p r.toAdd).1.isEmpty && r.toRelease.isEmpty &&
-      r.toModify.all (fun m => (modificationRefusal r m).isSome) && r.ambr.isNone then
+  else if !(r.toAdd.isEmpty && r.toModify.isEmpty) && (r.added p).isEmpty &&
+      r.modified.isEmpty && r.toRelease.isEmpty && r.ambr.isNone then
     some .noRadioResources
   else none
 
@@ -285,10 +343,8 @@ theorem modificationRejection_container (p : SenbPolicy) (r : ModificationReques
 def releaseLipaPdn (lipaLgw : Bool) (released : List ErabId) (lipa : ErabId → Bool) : Bool :=
   lipaLgw && released.any lipa
 
-/-- Forwarding tunnels given for released E-RABs, and whether the SCG Change Indication asks
-for respective behaviour. -/
-@[req "REQ-36423-8.6.3.2-012" "REQ-36423-8.6.3.2-014" "REQ-36423-8.6.3.2-021"
-  "REQ-36423-8.6.3.2-027"]
+/-- Forwarding tunnels given for released E-RABs: uplink forwarding only for an SCG bearer. -/
+@[req "REQ-36423-8.6.3.2-014" "REQ-36423-8.6.3.2-021"]
 def releaseForwarding (dl ul : Option Tunnel) (scgBearer : Bool) :
     Option Tunnel × Option Tunnel :=
   (dl, if scgBearer then ul else none)

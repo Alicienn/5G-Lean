@@ -88,10 +88,17 @@ theorem receive_keeps (s : LoadState) (m : LoadInfo) (h₁ : m.abs = none)
   simp [LoadState.receive, newer, h₁, h₂, h₃]
 
 /-- NAICS information that is inactive is invalid. -/
-@[req "REQ-36423-8.3.1.2-016" "REQ-36423-8.3.1.2-014"]
+@[req "REQ-36423-8.3.1.2-016"]
 theorem receive_naics_inactive (s : LoadState) (m : LoadInfo) (h : m.naics = some .inactive) :
     (s.receive m).info.naics = none := by
   simp [LoadState.receive, h]
+
+/-- Any other NAICS information is kept, for the receiver to configure interference
+mitigation assistance with. -/
+@[req "REQ-36423-8.3.1.2-014"]
+theorem receive_naics_kept (s : LoadState) (m : LoadInfo) (n) (h : m.naics = some n)
+    (ha : n ≠ .inactive) : (s.receive m).info.naics = some n := by
+  cases n <;> simp_all [LoadState.receive]
 
 /-- The timed information valid at subframe `t`: the new one from its start on, else the one it
 replaces. -/

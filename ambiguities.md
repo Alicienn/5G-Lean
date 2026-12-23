@@ -8321,6 +8321,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.stopMeasurement`, `FiveGLean.TS36423.EnDc.addCells`
 
+### AMB-36423207: UE CONTEXT RELEASE without a prepared or executed handover
+
+- **TS / clause**: TS 36.423, clause 8.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The procedure says that the source eNB may release the UE context on reception, without saying what it does when it holds no prepared or executed handover, in particular after the UE has returned to it.
+- **Interpretation chosen**: The message is ignored and the source goes on serving the UE.
+- **Alternatives**: release the context whenever the message arrives
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.Mobility.SourceUe.onContextRelease`
+
+### AMB-36423208: SgNB modification request received while the SgNB is being released
+
+- **TS / clause**: TS 36.423, clause 8.7.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The text does not say how the en-gNB answers a modification request for a UE context that it is releasing.
+- **Interpretation chosen**: It rejects the request with the cause "message not compatible with receiver state".
+- **Alternatives**: ignore the request
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.onModification`
+
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
 - **TS / clause**: TS 38.401, clause 9.1
