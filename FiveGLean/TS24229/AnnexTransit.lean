@@ -107,34 +107,103 @@ def transitInDialogRoute (self : String) (route : List String) : List String :=
 
 /-! ## Charging on the transit function (annex I.3.2.1A) -/
 
-/-- The charging vector parameters handled by the annex. -/
+/-- The charging vector parameters handled by the annex, with the Relayed-Charge header
+field. -/
 structure TransitVector where
   icid : String := ""
   origIoi : Option String := none
   termIoi : Option String := none
   transitIoi : Option String := none
+  relayedCharge : Option String := none
   loopback : Bool := false
   deriving DecidableEq, Repr
 
-/-- Towards an AS the vector carries a type 3 "orig-ioi" of the sending network, and the
-received values are stored. -/
-@[req "REQ-24229-I.3.2.1A-001" "REQ-24229-I.3.2.1A-002"
-  "REQ-24229-I.3.2.1A-003" "REQ-24229-I.3.2.1A-004"]
-def toAs (sender : String) (v : TransitVector) : TransitVector × TransitVector :=
-  ({ v with origIoi := some ("Type 3" ++ sender), transitIoi := none }, v)
+/-- What the transit function remembers for a dialog or standalone transaction. -/
+structure TransitStore where
+  /-- Type 2 "orig-ioi" received from an entity that is not an AS. -/
+  origNonAs : Option String := none
+  /-- Type 3 "orig-ioi" received from the AS. -/
+  origAs : Option String := none
+  /-- Type 2 "term-ioi" of the response from an entity that is not an AS. -/
+  termNonAs : Option String := none
+  transit : Option String := none
+  deriving DecidableEq, Repr
 
-/-- Back to a non AS the stored type 2 "orig-ioi" and "transit-ioi" return. -/
-@[req "REQ-24229-I.3.2.1A-005" "REQ-24229-I.3.2.1A-006"
-  "REQ-24229-I.3.2.1A-007" "REQ-24229-I.3.2.1A-008"]
-def fromAs (stored v : TransitVector) : TransitVector :=
-  { v with origIoi := stored.origIoi, transitIoi := stored.transitIoi }
+/-- A request from an entity that is not an AS, forwarded to an AS. -/
+def transitRequestToAs (network : String) (relay : Bool) (st : TransitStore)
+    (v : TransitVector) : TransitStore × TransitVector :=
+  ({ st with origNonAs := v.origIoi, transit := v.transitIoi },
+    { v with origIoi := some ("Type 3" ++ network), transitIoi := none,
+             relayedCharge := if relay then v.transitIoi else none })
 
-@[req "REQ-24229-I.3.2.1A-009"]
-def responseFromAs (stored v : TransitVector) : TransitVector :=
-  { v with origIoi := stored.origIoi, termIoi := stored.termIoi,
-           transitIoi := stored.transitIoi }
+/-- A request from an AS, forwarded to an entity that is not an AS. -/
+def transitRequestFromAs (st : TransitStore) (v : TransitVector) :
+    TransitStore × TransitVector :=
+  ({ st with origAs := v.origIoi },
+    { v with origIoi := st.origNonAs, transitIoi := st.transit, relayedCharge := none })
 
-theorem toAs_stores (s : String) (v : TransitVector) : (toAs s v).2 = v := rfl
+/-- A 1xx or 2xx response from an entity that is not an AS, forwarded to an AS. -/
+def transitResponseToAs (network : String) (relay : Bool) (st : TransitStore)
+    (v : TransitVector) : TransitStore × TransitVector :=
+  ({ st with origNonAs := v.origIoi, termNonAs := v.termIoi, transit := v.transitIoi },
+    { v with origIoi := st.origAs, termIoi := some ("Type 3" ++ network), transitIoi := none,
+             relayedCharge := if relay then v.transitIoi else none })
+
+/-- A 1xx or 2xx response from an AS, forwarded to an entity that is not an AS. -/
+def transitResponseFromAs (st : TransitStore) (v : TransitVector) : TransitVector :=
+  { v with origIoi := st.origNonAs, termIoi := st.termNonAs, transitIoi := st.transit,
+           relayedCharge := none }
+
+@[req "REQ-24229-I.3.2.1A-001" "REQ-24229-I.3.2.1A-002" "REQ-24229-I.3.2.1A-011"]
+theorem requestToAs_stores (n : String) (r : Bool) (st : TransitStore) (v : TransitVector) :
+    (transitRequestToAs n r st v).1.origNonAs = v.origIoi ∧
+      (transitRequestToAs n r st v).1.transit = v.transitIoi ∧
+      (transitRequestToAs n r st v).2.transitIoi = none := ⟨rfl, rfl, rfl⟩
+
+@[req "REQ-24229-I.3.2.1A-010" "REQ-24229-I.3.2.1A-012"]
+theorem requestToAs_type3 (n : String) (r : Bool) (st : TransitStore) (v : TransitVector) :
+    (transitRequestToAs n r st v).2.origIoi = some ("Type 3" ++ n) ∧
+      (transitRequestToAs n r st v).2.relayedCharge = if r then v.transitIoi else none :=
+  ⟨rfl, rfl⟩
+
+@[req "REQ-24229-I.3.2.1A-003" "REQ-24229-I.3.2.1A-004" "REQ-24229-I.3.2.1A-016"]
+theorem requestFromAs_stores (st : TransitStore) (v : TransitVector) :
+    (transitRequestFromAs st v).1.origAs = v.origIoi ∧
+      (transitRequestFromAs st v).2.relayedCharge = none := ⟨rfl, rfl⟩
+
+/-- The IOIs received before the AS come back after it, through any vector the AS returns. -/
+@[req "REQ-24229-I.3.2.1A-013" "REQ-24229-I.3.2.1A-014" "REQ-24229-I.3.2.1A-015"]
+theorem request_round_trip (n : String) (r : Bool) (st : TransitStore)
+    (v back : TransitVector) :
+    (transitRequestFromAs (transitRequestToAs n r st v).1 back).2.origIoi = v.origIoi ∧
+      (transitRequestFromAs (transitRequestToAs n r st v).1 back).2.transitIoi =
+        v.transitIoi := ⟨rfl, rfl⟩
+
+@[req "REQ-24229-I.3.2.1A-005" "REQ-24229-I.3.2.1A-006" "REQ-24229-I.3.2.1A-017"]
+theorem responseToAs_stores (n : String) (r : Bool) (st : TransitStore) (v : TransitVector) :
+    (transitResponseToAs n r st v).1.termNonAs = v.termIoi ∧
+      (transitResponseToAs n r st v).1.origNonAs = v.origIoi ∧
+      (transitResponseToAs n r st v).2.transitIoi = none := ⟨rfl, rfl, rfl⟩
+
+@[req "REQ-24229-I.3.2.1A-018"]
+theorem responseToAs_type3 (n : String) (r : Bool) (st : TransitStore) (v : TransitVector) :
+    (transitResponseToAs n r st v).2.termIoi = some ("Type 3" ++ n) ∧
+      (transitResponseToAs n r st v).2.origIoi = st.origAs ∧
+      (transitResponseToAs n r st v).2.relayedCharge = if r then v.transitIoi else none :=
+  ⟨rfl, rfl, rfl⟩
+
+@[req "REQ-24229-I.3.2.1A-007"]
+theorem responseFromAs_no_relayed (st : TransitStore) (v : TransitVector) :
+    (transitResponseFromAs st v).relayedCharge = none := rfl
+
+/-- The response of the far end keeps its IOIs across the AS. -/
+@[req "REQ-24229-I.3.2.1A-008" "REQ-24229-I.3.2.1A-009" "REQ-24229-I.3.2.1A-019"]
+theorem response_round_trip (n : String) (r : Bool) (st : TransitStore)
+    (v back : TransitVector) :
+    (transitResponseFromAs (transitResponseToAs n r st v).1 back).origIoi = v.origIoi ∧
+      (transitResponseFromAs (transitResponseToAs n r st v).1 back).termIoi = v.termIoi ∧
+      (transitResponseFromAs (transitResponseToAs n r st v).1 back).transitIoi =
+        v.transitIoi := ⟨rfl, rfl, rfl⟩
 
 /-- The original dialog identifier is unique and given to every AS of the sequence. -/
 @[req "REQ-24229-I.3.2.2-001" "REQ-24229-I.3.2.2-002"
