@@ -325,6 +325,7 @@ import FiveGLean.TS38331.Reestablishment
 import FiveGLean.TS38331.UeAssistance
 import FiveGLean.TS38331.FailureInfo
 import FiveGLean.TS38331.UeInformation
+import FiveGLean.TS38331.Completion
 import FiveGLean.TS38331.ConnectionDetail
 import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.LinkFailure
@@ -352,7 +353,6 @@ import FiveGLean.TS38331.UaiPreferences
 import FiveGLean.TS38331.ReleaseContent
 import FiveGLean.TS38331.ResumeInit
 import FiveGLean.TS38331.ResumeContent
-import FiveGLean.TS38331.ReestablishContent
 import FiveGLean.TS38331.MeasReportContent
 import FiveGLean.TS38331.Sib1Use
 import FiveGLean.TS38331.LtmSwitch
@@ -374,6 +374,7 @@ import FiveGLean.TS38331.ConnEstFailReport
 import FiveGLean.TS38331.McgRlfActions
 import FiveGLean.TS38331.AppLayerReportContent
 import FiveGLean.TS38331.IdleCleanup
+import FiveGLean.TS38331.Resume
 import FiveGLean.TS38331.ResumeBearers
 import FiveGLean.TS38331.SidelinkResourceMode
 import FiveGLean.TS38331.SetupInitiation
@@ -2004,6 +2005,13 @@ import FiveGLean.TS31102.Applications
 import FiveGLean.TS31102.Annexes
 import FiveGLean.TS31102.Tests
 import FiveGLean.E2E.Timed
+import FiveGLean.Interop.Aka
+import FiveGLean.Interop.Check
+import FiveGLean.Interop.Crypto
+import FiveGLean.Interop.N3
+import FiveGLean.Interop.N4
+import FiveGLean.Interop.Nas
+import FiveGLean.Interop.Sbi
 import FiveGLean.TS36213.Common
 import FiveGLean.TS36213.Sync
 import FiveGLean.TS36213.CellGroups
@@ -2057,6 +2065,7 @@ import FiveGLean.TS36213.NbUplink
 import FiveGLean.TS36213.NbControl
 import FiveGLean.TS38331.Reception
 import FiveGLean.TS38331.ReceptionInvariants
+import FiveGLean.TS38331.ReestablishmentInvariants
 import FiveGLean.TS38331.Dedicated
 import FiveGLean.TS38331.ReceptionTests
 

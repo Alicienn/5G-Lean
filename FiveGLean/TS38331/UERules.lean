@@ -24,7 +24,8 @@ open FiveGLean.Core
 
 /-- The UE Inactive AS context, the AS keys and all radio resources are gone: the
 state is the one after power-on. -/
-@[req "REQ-38331-5.3.11-016" "REQ-38331-5.3.11-025" "REQ-38331-5.3.11-032"]
+@[req "REQ-38331-5.3.11-004" "REQ-38331-5.3.11-016" "REQ-38331-5.3.11-017"
+  "REQ-38331-5.3.11-025"]
 theorem goIdle_releases_all (ctx : TCtx T) (c : ReleaseCause) (w : Option (Fin 16)) :
     (goIdle ctx c w).1 = ({} : UE) := by
   unfold goIdle
@@ -32,8 +33,9 @@ theorem goIdle_releases_all (ctx : TCtx T) (c : ReleaseCause) (w : Option (Fin 1
   · rfl
   · split <;> rfl
 
-/-- Every timer except T302 is stopped. -/
-@[req "REQ-38331-5.3.11-015"]
+/-- Every timer except T302 is stopped, T319a of small data transmission
+included. -/
+@[req "REQ-38331-5.3.11-013" "REQ-38331-5.3.11-014" "REQ-38331-5.3.11-015"]
 theorem goIdle_stops_timers (ctx : TCtx T) (c : ReleaseCause) (w : Option (Fin 16))
     (V : T → Bool) (t : T) (h : t ≠ .t302) : runsAfter V (goIdle ctx c w).2.1 t = false := by
   unfold goIdle
@@ -58,6 +60,15 @@ theorem goIdle_alleviates (ctx : TCtx T) (c : ReleaseCause) (V : T → Bool)
     runsAfter V (goIdle ctx c none).2.1 .t302 = false ∧
       .upper .barringAlleviated ∈ (goIdle ctx c none).2.2 := by
   simp [goIdle, h, stopAllExceptT302, TimerCmd.starts, TimerCmd.timer]
+
+/-- Upper layers are told that the connection was released, with its cause. -/
+@[req "REQ-38331-5.3.11-033"]
+theorem goIdle_indicates_cause (ctx : TCtx T) (c : ReleaseCause) (w : Option (Fin 16)) :
+    .upper (.released c) ∈ (goIdle ctx c w).2.2 := by
+  unfold goIdle
+  split
+  · simp
+  · split <;> simp
 
 /-! ## Establishment (5.3.3) -/
 
@@ -138,7 +149,7 @@ theorem resume_answered_by_setup (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- `RRCSetup` as the answer to `RRCReestablishmentRequest` is handled by
 5.3.3.4. -/
-@[req "REQ-38331-5.3.7.8-001" "REQ-38331-5.3.7.8-002"]
+@[req "REQ-38331-5.3.7.8-002"]
 theorem reestablishment_answered_by_setup (cfg : Config) (ctx : TCtx T) (s : UE)
     (rb : RadioBearerConfig) (prot ok : Bool) (h : s.proc = .reestWaiting) :
     onInput cfg ctx s (.dl ⟨.rrcSetup rb, prot⟩ ok) = onRrcSetup ctx s rb := by
@@ -260,7 +271,7 @@ theorem t304_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (b : Bearers)
 /-! ## Radio link monitoring (5.3.10, 5.5.4.1, 5.7.3b) -/
 
 /-- The `N310`-th consecutive out-of-sync indication starts T310. -/
-@[req "REQ-38331-5.3.10.1-001" "REQ-38331-5.3.10.1-003"]
+@[req "REQ-38331-5.3.10.1-003"]
 theorem n310_starts_t310 (cfg : Config) (ctx : TCtx T) (s : UE) (hc : s.rrc = .connected)
     (hp : s.proc = .none) (h4 : ctx.timers.isRunning .t304 = false)
     (h0 : ctx.timers.isRunning .t310 = false) (h6 : ctx.timers.isRunning .t316 = false)
@@ -311,10 +322,37 @@ theorem t316_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (hc : s.rrc = .connec
 /-! ## Re-establishment (5.3.7.2, 5.3.7.5) -/
 
 /-- Initiating the re-establishment suspends the radio bearers. -/
-@[req "REQ-38331-5.3.7.2-010"]
 theorem reestablishment_suspends (cfg : Config) (s : UE) (c : ReestablishmentCause) :
     (initiateReestablishment cfg s c).1.bearers.suspended = true :=
   rfl
+
+/-- The initiation stops T316. -/
+@[req "REQ-38331-5.3.7.2-006"]
+theorem reestablishment_stops_t316 (cfg : Config) (s : UE) (c : ReestablishmentCause)
+    (V : T → Bool) :
+    runsAfter V (initiateReestablishment cfg s c).2.1 .t316 = false := by
+  simp [initiateReestablishment, TimerCmd.starts, TimerCmd.timer]
+
+/-- On a suitable cell T311 stops and T301 starts. -/
+@[req "REQ-38331-5.3.7.3-003" "REQ-38331-5.3.7.3-078"]
+theorem reestablishment_cell_selected (cfg : Config) (ctx : TCtx T) (s : UE)
+    (c : ReestablishmentCause) (h : s.proc = .reestSelecting c) (V : T → Bool) :
+    runsAfter V (onInput cfg ctx s (.lower (.cellSelected true))).2.1 .t311 = false ∧
+      runsAfter V (onInput cfg ctx s (.lower (.cellSelected true))).2.1 .t301 = true := by
+  simp [onInput, h, TimerCmd.starts, TimerCmd.timer]
+
+/-- On T311 expiry the UE goes to `RRC_IDLE` with 'RRC connection failure'. -/
+@[req "REQ-38331-5.3.7.6-001" "REQ-38331-5.3.7.6-003"]
+theorem t311_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentCause)
+    (h : s.proc = .reestSelecting c) :
+    onExpiry cfg ctx s .t311 = goIdle ctx .rrcConnectionFailure none := by
+  simp [onExpiry, h]
+
+/-- So on T301 expiry. -/
+@[req "REQ-38331-5.3.7.7-001" "REQ-38331-5.3.7.7-002"]
+theorem t301_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .reestWaiting) :
+    onExpiry cfg ctx s .t301 = goIdle ctx .rrcConnectionFailure none := by
+  simp [onExpiry, h]
 
 /-- `RRCReestablishment` stops T301 and stores `nextHopChainingCount`. -/
 @[req "REQ-38331-5.3.7.5-002" "REQ-38331-5.3.7.5-005"]
@@ -325,13 +363,12 @@ theorem reestablishment_accepted (ctx : TCtx T) (s : UE) (ncc : Fin 8) (V : T �
 
 /-- A failed integrity check of `RRCReestablishment` sends the UE to
 `RRC_IDLE` with 'RRC connection failure'. -/
-@[req "REQ-38331-5.3.7.5-008" "REQ-38331-5.3.7.5-009"]
+@[req "REQ-38331-5.3.7.5-009"]
 theorem reestablishment_integrity_failure (ctx : TCtx T) (s : UE) (ncc : Fin 8) :
     onRrcReestablishment ctx s ncc false = goIdle ctx .rrcConnectionFailure none :=
   rfl
 
 /-- AS security stays active on SRB1 after the re-establishment. -/
-@[req "REQ-38331-5.3.7.5-010" "REQ-38331-5.3.7.5-011"]
 theorem reestablishment_keeps_security (ctx : TCtx T) (s : UE) (ncc : Fin 8) :
     (onRrcReestablishment ctx s ncc true).1.security = s.security :=
   rfl
@@ -481,6 +518,33 @@ theorem resume_discards_context (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBear
 theorem resume_unsuspends (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
     (onRrcResume ctx c rb).1.bearers.suspended = false :=
   rfl
+
+/-- An allowed resume starts T319, or T319a for small data transmission. -/
+@[req "REQ-38331-5.3.13.2-084" "REQ-38331-5.3.13.2-086"]
+theorem resume_starts_timer (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64)
+    (cause : Fin 16) (allowed : Bool) (tr : ResumeTrigger) (sdt : Option (Fin 9))
+    (h : accessBarred ctx cat allowed = false) :
+    (initiateResume cfg ctx s cat cause allowed tr sdt).2.1 =
+      [match sdt with
+        | none => .start .t319 (msOfT300 cfg.tc.t319)
+        | some v => .start .t319a (msOfT319a v)] := by
+  cases sdt <;> simp [initiateResume, h]
+
+/-- The resume ends in `RRC_CONNECTED`, announced to upper layers, with a
+running T302 stopped. -/
+@[req "REQ-38331-5.3.13.4-054" "REQ-38331-5.3.13.4-055"]
+theorem resume_connects (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
+    (onRrcResume ctx c rb).1.rrc = .connected ∧
+      .upper .resumed ∈ (onRrcResume ctx c rb).2.2 := by
+  simp [onRrcResume]
+
+@[req "REQ-38331-5.3.13.4-052" "REQ-38331-5.3.13.4-053"]
+theorem resume_stops_t302 (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig)
+    (h : ctx.timers.isRunning .t302 = true) :
+    .stop .t302 ∈ (onRrcResume ctx c rb).2.1 ∧
+      (stopT302 ctx).2 ⊆ (onRrcResume ctx c rb).2.2 := by
+  refine ⟨by simp [onRrcResume, stopT302, h], fun x hx => ?_⟩
+  simp [onRrcResume, hx]
 
 /-- A UE that cannot comply with `RRCResume`, or fails its integrity check, ends
 the resume with 'RRC Resume failure'. -/

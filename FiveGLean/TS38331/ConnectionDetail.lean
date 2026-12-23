@@ -2,13 +2,15 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS33501.StateTransitions
 
 /-!
 # TS 38.331 clauses 5.3.3 and 5.3.13: detail of establishment and resume
 
 `UE.lean` models the state changes. This module covers what goes in the
-messages, what is restored or released on the answer, cell changes while a
-request is pending, and the record kept when a request fails.
+messages, what a fallback releases, and cell changes while a request is pending.
+What a resume releases, restores and configures is in `Resume`; the record of a
+failed request is in `ConnEstFailReport`.
 -/
 
 namespace FiveGLean.TS38331.ConnDetail
@@ -255,13 +257,13 @@ inductive PosStep where
   | stopTat
   | stopValidityTat
   | releaseConfig
+  | releaseHopping
+  | releaseAggregatedBandwidth
+  | releaseAdditionalCarriers
   | resume
   | updateTa
   | continueSrs
   deriving Repr, DecidableEq
-
-@[req "REQ-38331-5.3.13.6-005" "REQ-38331-5.3.13.6-006"]
-def reselectWithPosSrs : List PosStep := [.stopTat, .releaseConfig]
 
 /-- With a validity area for positioning SRS: leaving it stops and resumes,
 moving inside one area keeps transmitting, changing area resumes. -/
@@ -270,22 +272,29 @@ moving inside one area keeps transmitting, changing area resumes. -/
 def validityArea (inside sameArea autonomousTa : Bool) : List PosStep :=
   if !inside then [.stopValidityTat, .resume]
   else if sameArea then (if autonomousTa then [.updateTa] else []) ++ [.continueSrs]
-  else otherArea
-where
-  otherArea : List PosStep := [.resume, .stopValidityTat]
+  else [.resume, .stopValidityTat]
 
 @[req "REQ-38331-5.3.13.6-011" "REQ-38331-5.3.13.6-012"]
 theorem resume_when_area_changes (inside same ta : Bool) (h : inside = false ∨ same = false) :
-    .resume ∈ validityArea inside same ta := by
-  cases inside <;> cases same <;> simp_all [validityArea, validityArea.otherArea]
+    .resume ∈ validityArea inside same ta ∧ .stopValidityTat ∈ validityArea inside same ta := by
+  cases inside <;> cases same <;> simp_all [validityArea]
+
+/-- The `srs-PosRRC-InactiveEnhanced` configuration. -/
+structure EnhancedPosSrs where
+  hopping : Bool := false
+  aggregatedBandwidth : Bool := false
+  additionalCarriers : Bool := false
+  tatRunning : Bool := false
+  deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.3.13.6-013" "REQ-38331-5.3.13.6-014" "REQ-38331-5.3.13.6-015"
   "REQ-38331-5.3.13.6-016"]
-def enhancedPosReselection (hopping aggregated additional : Bool) : List String :=
-  if hopping || aggregated || additional then
-    ["inactivePosSRS-TimeAlignmentTimer"] ++ (if hopping then ["srs-PosTx-Hopping"] else [])
-      ++ (if aggregated then ["srs-PosRRC-InactiveAggBW-ConfigList"] else [])
-      ++ (if additional then ["srs-PosRRC-InactiveAggBW-AdditionalCarriers"] else [])
+def enhancedPosReselection (c : EnhancedPosSrs) : List PosStep :=
+  if c.hopping || c.aggregatedBandwidth || c.additionalCarriers then
+    (if c.tatRunning then [.stopTat] else [])
+    ++ (if c.hopping then [.releaseHopping] else [])
+    ++ (if c.aggregatedBandwidth then [.releaseAggregatedBandwidth] else [])
+    ++ (if c.additionalCarriers then [.releaseAdditionalCarriers] else [])
   else []
 
 /-- What the cell change rules of the resume procedure look at. -/
@@ -299,75 +308,34 @@ structure ResumeCellChange where
   inside : Bool := true
   sameArea : Bool := true
   autonomousTa : Bool := false
+  enhanced : EnhancedPosSrs := {}
   deriving Repr, DecidableEq
 
-/-- The `if` / `else if` chain of clause 5.3.13.6: the positioning rules only
-apply when no request is pending and T390 does not run. -/
+/-- The `if` / `else if` chain of clause 5.3.13.6, then the separate rule for the
+enhanced positioning configuration. -/
 def onCellChange (c : ResumeCellChange) : CellChangeOutcome × List PosStep :=
-  if c.pending then (cellChangeInResume true c.t390, [])
-  else if c.t390 then (cellChangeInResume false true, [])
-  else if c.srsInactive then (.nothing, reselectWithPosSrs)
-  else if c.validityArea && c.srsOngoing then
-    (.nothing, validityArea c.inside c.sameArea c.autonomousTa)
-  else (.nothing, [])
+  let chain : CellChangeOutcome × List PosStep :=
+    if c.pending then (cellChangeInResume true c.t390, [])
+    else if c.t390 then (cellChangeInResume false true, [])
+    else if c.srsInactive then (.nothing, [.stopTat, .releaseConfig])
+    else if c.validityArea && c.srsOngoing then
+      (.nothing, validityArea c.inside c.sameArea c.autonomousTa)
+    else (.nothing, [])
+  (chain.1, chain.2 ++ enhancedPosReselection c.enhanced)
 
 theorem pending_takes_precedence (c : ResumeCellChange) (h : c.pending = true) :
-    onCellChange c = (.goIdle "RRC Resume failure", []) := by
+    (onCellChange c).1 = .goIdle "RRC Resume failure" := by
   simp [onCellChange, cellChangeInResume, h]
 
+/-- With `srs-PosRRC-Inactive` and no pending request or barring, a reselection
+stops the alignment timer and releases the configuration. -/
+@[req "REQ-38331-5.3.13.6-005" "REQ-38331-5.3.13.6-006"]
+theorem reselection_releases_pos_srs (c : ResumeCellChange) (p : c.pending = false)
+    (b : c.t390 = false) (h : c.srsInactive = true) :
+    .stopTat ∈ (onCellChange c).2 ∧ .releaseConfig ∈ (onCellChange c).2 := by
+  simp [onCellChange, p, b, h]
+
 /-! ## The record of a failed request (5.3.3.7, 5.3.13.5) -/
-
-structure FailRecord where
-  plmn : Nat
-  cell : Nat
-  count : Nat
-  earlier : List (Nat × Nat) := []
-  deriving Repr, DecidableEq
-
-/-- Note a failure: the counter restarts on another PLMN or cell, saturates at
-8, and an earlier record for another cell of the same PLMN is kept in the
-list. -/
-@[req "REQ-38331-5.3.13.5-002" "REQ-38331-5.3.13.5-003" "REQ-38331-5.3.13.5-004"
-  "REQ-38331-5.3.13.5-005"]
-def noteFailure (maxList plmn cell : Nat) (old : Option FailRecord) : FailRecord :=
-  match old with
-  | none => ⟨plmn, cell, 1, []⟩
-  | some r =>
-    if r.plmn = plmn then
-      { plmn, cell, count := if r.cell = cell then min (r.count + 1) 8 else 1,
-        earlier := if r.cell ≠ cell ∧ r.earlier.length < maxList then (r.cell, r.count) :: r.earlier
-          else r.earlier }
-    else ⟨plmn, cell, 1, []⟩
-
-theorem failure_count_bounded (m p c : Nat) (o : Option FailRecord) :
-    (noteFailure m p c o).count ≤ 8 := by
-  unfold noteFailure
-  split
-  · simp
-  · split
-    · simp
-      split <;> omega
-    · simp
-
-theorem failure_list_bounded (m p c : Nat) (r : FailRecord) (h : r.earlier.length ≤ m) :
-    (noteFailure m p c (some r)).earlier.length ≤ m := by
-  unfold noteFailure
-  split
-  · contradiction
-  · rename_i r' heq
-    cases heq
-    split
-    · simp
-      split
-      · rename_i hh
-        simp
-        omega
-      · exact h
-    · simp
-
-@[req "REQ-38331-5.3.13.5-006" "REQ-38331-5.3.13.5-007" "REQ-38331-5.3.13.5-008"]
-def failureIdentity (snpnAccess : Bool) : String :=
-  if snpnAccess then "snpn-Identity" else "plmn-Identity"
 
 /-- After `connEstFailCount` consecutive T300 expiries on a cell, an offset
 applies to it in cell re-selection. -/
@@ -378,7 +346,7 @@ def offsetApplies (supported : Bool) (consecutive connEstFailCount : Nat) : Bool
 @[req "REQ-38331-5.3.3.7-004" "REQ-38331-5.3.13.5-009"]
 def mayDiscardRecord (hours : Nat) : Bool := 48 ≤ hours
 
-/-! ## Initiating a resume (5.3.13.1d, 5.3.13.2) -/
+/-! ## Initiating a resume (5.3.13.1d) -/
 
 @[req "REQ-38331-5.3.13.1-002" "REQ-38331-5.3.13.1-003" "REQ-38331-5.3.13.1-004"
   "REQ-38331-5.3.13.1-005"]
@@ -388,10 +356,6 @@ def multicastCause (accessIdentities : List Nat) : String :=
   else if accessIdentities.any (fun i => 11 ≤ i && i ≤ 15) then "highPriorityAccess"
   else "mt-Access"
 
-@[req "REQ-38331-5.3.13.1-001" "REQ-38331-5.3.13.2-003" "REQ-38331-5.3.13.2-005"]
-def accessCategory (answeringNetwork : Bool) (upperLayers : Option Nat) : Option Nat :=
-  if answeringNetwork then some 0 else upperLayers
-
 /-! ## `RRCResumeRequest` (5.3.13.3) -/
 
 structure ResumeRequest where
@@ -399,181 +363,24 @@ structure ResumeRequest where
   identity : Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.13.3-001" "REQ-38331-5.3.13.3-002" "REQ-38331-5.3.13.3-003"]
+@[req "REQ-38331-5.3.13.3-002" "REQ-38331-5.3.13.3-003" "REQ-38331-5.3.13.3-004"
+  "REQ-38331-5.3.13.3-005"]
 def resumeRequest (useFullResumeId : Bool) (fullIRnti shortIRnti : Nat) : ResumeRequest :=
-  if useFullResumeId then ⟨"RRCResumeRequest1", fullIRnti⟩ else shortForm shortIRnti
-where
-  shortForm (s : Nat) : ResumeRequest := ⟨"RRCResumeRequest", s⟩
+  if useFullResumeId then ⟨"RRCResumeRequest1", fullIRnti⟩
+  else ⟨"RRCResumeRequest", shortIRnti⟩
 
-@[req "REQ-38331-5.3.13.3-004" "REQ-38331-5.3.13.3-005"]
-theorem short_id_by_default (f s : Nat) :
-    resumeRequest false f s = ⟨"RRCResumeRequest", s⟩ := rfl
-
-/-- These parts of the inactive context are not restored before sending. -/
-def notYetRestored : List String := ["masterCellGroup", "mrdc-SecondaryCellGroup", "pdcp-Config"]
-
-/-- What of the stored context comes back before the request is sent. -/
-def restoredAtRequest (stored : List String) : List String :=
-  stored.filter (!notYetRestored.contains ·)
-
-@[req "REQ-38331-5.3.13.3-006" "REQ-38331-5.3.13.3-007" "REQ-38331-5.3.13.3-008"]
-theorem excluded_not_restored (stored : List String) (p : String) (h : p ∈ notYetRestored) :
-    p ∉ restoredAtRequest stored := by
-  simp [restoredAtRequest, h]
-
+/-- `resumeMAC-I`: the 16 least significant bits of the MAC-I over
+`VarResumeMAC-Input` with `K_RRCint`, COUNT, BEARER and DIRECTION all ones. -/
 @[req "REQ-38331-5.3.13.3-009" "REQ-38331-5.3.13.3-010" "REQ-38331-5.3.13.3-011"]
-def resumeMacI (mac : Nat) : Nat := mac % 2 ^ 16
-
-inductive SecurityStep where
-  | deriveKgnb
-  | deriveAsKeys
-  | applyIntegrity
-  | applyCiphering
-  deriving Repr, DecidableEq
-
-/-- Keys are derived before protection is switched on. -/
-@[req "REQ-38331-5.3.13.3-012" "REQ-38331-5.3.13.3-013" "REQ-38331-5.3.13.3-014"
-  "REQ-38331-5.3.13.3-015"]
-def resumeSecurity : List SecurityStep :=
-  [.deriveKgnb, .deriveAsKeys, .applyIntegrity, .applyCiphering]
-
-/-! ### The request as a whole -/
-
-inductive RequestStep where
-  | select (request : ResumeRequest)
-  | restoreContext (parts : List String)
-  | setMacI (mac : Nat)
-  | security (step : SecurityStep)
-  | reestablishPdcpSrb1
-  | resumeSrb1
-  | restoreSdtBearers (bearers : List Nat)
-  | submit
-  deriving Repr, DecidableEq
-
-/-- Clause 5.3.13.3 in order; `sdt` lists the bearers configured for SDT when
-the resume is for small data. -/
-def requestSteps (useFull : Bool) (fullIRnti shortIRnti mac : Nat) (stored : List String)
-    (sdt : Option (List Nat)) : List RequestStep :=
-  [.select (resumeRequest useFull fullIRnti shortIRnti),
-    .restoreContext (restoredAtRequest stored), .setMacI (resumeMacI mac)]
-    ++ resumeSecurity.map .security ++ [.reestablishPdcpSrb1, .resumeSrb1]
-    ++ (match sdt with
-      | some l => [.restoreSdtBearers l]
-      | none => [])
-    ++ [.submit]
-
-/-- Integrity protection and ciphering are configured before SRB1 is resumed
-and before the request is submitted. -/
-theorem protection_before_submit (u : Bool) (f s m : Nat) (c : List String)
-    (sdt : Option (List Nat)) :
-    (requestSteps u f s m c sdt).idxOf (.security .applyCiphering)
-      < (requestSteps u f s m c sdt).idxOf .resumeSrb1 ∧
-    (requestSteps u f s m c sdt).getLast? = some .submit := by
-  cases sdt <;> simp [requestSteps, resumeSecurity, List.idxOf_cons]
-
-/-! ## Receiving `RRCResume` (5.3.13.4) -/
-
-structure ResumeMsg where
-  fullConfig : Bool := false
-  restoreScells : Bool := false
-  restoreScg : Bool := false
-  deriving Repr, DecidableEq
-
-inductive Part where
-  | mcgSCells
-  | mrdc
-  | masterCellGroup
-  | pdcpConfig
-  deriving Repr, DecidableEq
-
-/-- What comes back from the inactive context. With `fullConfig` nothing
-does. -/
-@[req "REQ-38331-5.3.13.4-007" "REQ-38331-5.3.13.4-008" "REQ-38331-5.3.13.4-009"]
-def restored (m : ResumeMsg) : List Part :=
-  if m.fullConfig then []
-  else (if m.restoreScells then [.mcgSCells] else []) ++ (if m.restoreScg then [.mrdc] else [])
-    ++ [.masterCellGroup, .pdcpConfig]
-
-/-- SCells and the SCG come back only when the network says so. -/
-theorem restore_only_on_request (m : ResumeMsg) :
-    (.mcgSCells ∈ restored m → m.restoreScells = true) ∧
-      (.mrdc ∈ restored m → m.restoreScg = true) := by
-  obtain ⟨f, a, b⟩ := m
-  cases f <;> cases a <;> cases b <;> decide
-
-/-- The restored SCells, with whether each is activated: none is. -/
-def restoredSCells (m : ResumeMsg) (scells : List Nat) : List (Nat × Bool) :=
-  if m.fullConfig then [] else scells.map (·, false)
-
-@[req "REQ-38331-5.3.13.4-011"]
-theorem restored_scells_deactivated (m : ResumeMsg) (scells : List Nat) :
-    ∀ c ∈ restoredSCells m scells, c.2 = false := by
-  intro c hc
-  unfold restoredSCells at hc
-  split at hc
-  · simp at hc
-  · obtain ⟨_, -, rfl⟩ := List.mem_map.mp hc
-    rfl
-
-@[req "REQ-38331-5.3.13.4-003" "REQ-38331-5.3.13.4-005" "REQ-38331-5.3.13.4-006"]
-def resumeTimerSteps (t319a t331 : Bool) : List Step :=
-  (if t319a then [.stopT319a, .sdtNotOngoing] else [])
-    ++ (if t331 then [.stopT331, .measurementsStopped] else [])
-
-@[req "REQ-38331-5.3.13.4-014" "REQ-38331-5.3.13.4-015" "REQ-38331-5.3.13.4-016"
-  "REQ-38331-5.3.13.4-017"]
-def resumeLowerSteps (multicast cgSdt posSrs : Bool) : List Step :=
-  (if multicast then [.resetMac] else []) ++ (if cgSdt then [.stopCgSdtTat, .startPtagTat] else [])
-    ++ (if posSrs then [.stopPosSrsTat] else [])
-
-@[req "REQ-38331-5.3.13.4-018"]
-def stopsValidityTat (nonPreConfigured preConfigured cellListed : Bool) : Bool :=
-  nonPreConfigured || (preConfigured && !cellListed)
-
-/-- The configuration parts of the message, each handled by its own
-procedure. -/
-@[req "REQ-38331-5.3.13.4-020" "REQ-38331-5.3.13.4-021" "REQ-38331-5.3.13.4-022"
-  "REQ-38331-5.3.13.4-023"]
-def procedureOf (field : String) : Option String :=
-  if field = "masterCellGroup" then some "5.3.5.5"
-  else if field = "nr-SCG" then some "5.3.5.3"
-  else if field = "eutra-SCG" then some "36.331 5.3.5.3"
-  else if field = "radioBearerConfig" then some "5.3.5.6"
-  else none
-
-/-- A `setup` turns a reporting on, a `release` turns it off. -/
-@[req "REQ-38331-5.3.13.4-026" "REQ-38331-5.3.13.4-027" "REQ-38331-5.3.13.4-028"
-  "REQ-38331-5.3.13.4-029"]
-def setupRelease (configured : Bool) : Option Bool → Bool
-  | none => configured
-  | some isSetup => isSetup
-
-@[req "REQ-38331-5.3.13.4-030" "REQ-38331-5.3.13.4-031"]
-def eutraGapReporting := setupRelease
-
-@[req "REQ-38331-5.3.13.4-032" "REQ-38331-5.3.13.4-033" "REQ-38331-5.3.13.4-034"
-  "REQ-38331-5.3.13.4-035"]
-def releasedOnResume := releasedOutsidePlmn
-
-/-- Stored reports of idle and inactive states are sent after the answer if
-allowed, else their configurations are released. -/
-@[req "REQ-38331-5.3.13.4-036" "REQ-38331-5.3.13.4-037" "REQ-38331-5.3.13.4-038"
-  "REQ-38331-5.3.13.4-039"]
-def idleAppLayer (reportAllowed : Bool) (configs : List Nat) : List Nat × List Nat :=
-  if reportAllowed then (configs, []) else ([], configs)
-
-@[req "REQ-38331-5.3.13.4-040" "REQ-38331-5.3.13.4-041" "REQ-38331-5.3.13.4-042"
-  "REQ-38331-5.3.13.4-043"]
-def resumeExtras (appLayer remoteUe sidelink : Bool) : List String :=
-  (if appLayer then ["appLayerMeasConfig"] else [])
-    ++ (if remoteUe then ["sl-L2RemoteUE-Config"] else [])
-    ++ (if sidelink then ["sl-ConfigDedicatedNR"] else [])
+def resumeMacI (mac : TS33501.ResumeMacInput → BitVec 32)
+    (krrcInt varResumeMacInput : List UInt8) : BitVec 16 :=
+  (mac (TS33501.resumeMacInput krrcInt varResumeMacInput)).truncate 16
 
 /-! ## Examples -/
 
 #guard ueIdentity none (2 ^ 39 + 5) = .randomValue 5
-#guard (noteFailure 4 1 2 (some ⟨1, 2, 8, []⟩)).count = 8
 #guard multicastCause [12] = "highPriorityAccess"
-#guard restored { restoreScg := true } = [.mrdc, .masterCellGroup, .pdcpConfig]
+#guard (onCellChange { validityArea := true, srsOngoing := true, inside := false }).2
+  = [.stopValidityTat, .resume]
 
 end FiveGLean.TS38331.ConnDetail

@@ -286,7 +286,7 @@ def resumeDecisionStep (s : AmfState) (d : ResumeDecision) : ARes :=
             ((if d.resumed.isEmpty then [] else
                [ie idPDUSessionResourceResumeListRESRes .reject (pduList d.resumed)]) ++
              (if d.failed.isEmpty then [] else
-               [ie idPDUSessionResourceFailedToResumeListRESRes .reject (pduList d.failed)]) ++
+               [ie idPDUSessionResourceFailedToResumeListRESRes .reject (pduCauseList d.failed)]) ++
              optIe idSecurityContext .reject d.sec ++
              (if d.suspendResponse then [ie idSuspendResponseIndication .ignore (.enum 0)] else []) ++
              optIe idExtendedConnectedTime .ignore d.extConnectedTime))])

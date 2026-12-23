@@ -85,7 +85,7 @@ def mgcfRequestUri (c : CsCall) : String :=
 
 def mgcfInviteVector (c : CsCall) : Header :=
   { name := "P-Charging-Vector",
-    params := [pv "icid-value" c.icid, pv "orig-ioi" ("Type2" ++ c.network)] ++
+    params := [pv "icid-value" c.icid, pv "orig-ioi" c.network] ++
       (c.feAddr.map fun a => [pv "fe-identifier" ("fe-addr=" ++ a)]).getD [] }
 
 /-- The INVITE: "100rel" and (if supported) "precondition" offered but never required, a new
@@ -149,7 +149,7 @@ this network and, by policy, the stored "fe-identifier" plus an own "fe-addr". -
 def mgcfResponseVector (d : MgcfDialog) (network : String) (ownFe : Option String) : Header :=
   { name := "P-Charging-Vector",
     params := (d.origIoi.map fun o => [pv "orig-ioi" o]).getD [] ++
-      [pv "term-ioi" ("Type2" ++ network)] ++
+      [pv "term-ioi" network] ++
       (d.icid.map fun i => [pv "icid-value" i]).getD [] ++
       (d.feIdentifier.map fun f => [pv "fe-identifier" f]).getD [] ++
       (ownFe.map fun a => [pv "fe-identifier" ("fe-addr=" ++ a)]).getD [] }
@@ -159,7 +159,7 @@ def mgcfResponseVector (d : MgcfDialog) (network : String) (ownFe : Option Strin
 theorem mgcfResponseVector_values (d : MgcfDialog) (n o i : String) (a : Option String)
     (ho : d.origIoi = some o) (hi : d.icid = some i) :
     pv "orig-ioi" o ∈ (mgcfResponseVector d n a).params ∧
-    pv "term-ioi" ("Type2" ++ n) ∈ (mgcfResponseVector d n a).params ∧
+    pv "term-ioi" n ∈ (mgcfResponseVector d n a).params ∧
     pv "icid-value" i ∈ (mgcfResponseVector d n a).params := by
   simp [mgcfResponseVector, ho, hi]
 
@@ -192,7 +192,7 @@ def csPriority (cs : List (String × Nat)) (namespace_ : String) (level : Nat) :
 def mgcfSubsequent (method uri icid network : String) : Msg :=
   let v : Header :=
     { name := "P-Charging-Vector",
-      params := [pv "icid-value" icid, pv "orig-ioi" ("Type2" ++ network)] }
+      params := [pv "icid-value" icid, pv "orig-ioi" network] }
   { start := .request method uri, headers := [v] }
 
 @[req "REQ-24229-5.5.3.2.1-005" "REQ-24229-5.5.3.2.1-006"]
@@ -289,7 +289,7 @@ theorem mgcfInvite_options (c : CsCall) :
 theorem mgcfInvite_vector (c : CsCall) :
     mgcfInviteVector c ∈ (mgcfInvite c).headers ∧
       pv "icid-value" c.icid ∈ (mgcfInviteVector c).params ∧
-      pv "orig-ioi" ("Type2" ++ c.network) ∈ (mgcfInviteVector c).params ∧
+      pv "orig-ioi" c.network ∈ (mgcfInviteVector c).params ∧
       ∀ a, c.feAddr = some a →
         pv "fe-identifier" ("fe-addr=" ++ a) ∈ (mgcfInviteVector c).params := by
   refine ⟨?_, ?_, ?_, fun a h => ?_⟩
