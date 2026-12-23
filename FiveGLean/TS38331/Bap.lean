@@ -64,8 +64,7 @@ def merge (old new : BapConfig) : BapConfig :=
 
 /-- `bap-Config` set to `setup`: establish the BAP entity if there is none and
 apply the included parameters. -/
-@[req "REQ-38331-5.3.5.12-001" "REQ-38331-5.3.5.12-002" "REQ-38331-5.3.5.12-003"
-  "REQ-38331-5.3.5.12-004"]
+@[req "REQ-38331-5.3.5.12-002" "REQ-38331-5.3.5.12-003" "REQ-38331-5.3.5.12-004"]
 def setup (mcg : Bool) (c : BapConfig) (s : State) : State :=
   { s with entity := some (merge (s.entity.getD {}) c),
            mcgConfig := s.mcgConfig || mcg, scgConfig := s.scgConfig || !mcg }
@@ -92,7 +91,7 @@ theorem release_consistent (mcg : Bool) (s : State) (h : Consistent s) :
     simp_all [Consistent, release]
 
 /-- Release the IP address configurations of the listed indices. -/
-@[req "REQ-38331-5.3.5.12-009" "REQ-38331-5.3.5.12-010"]
+@[req "REQ-38331-5.3.5.12-010"]
 def releaseAddresses (ids : List Nat) (s : State) : State :=
   { s with addresses := s.addresses.filter (fun a => a.index ∉ ids) }
 
@@ -120,7 +119,7 @@ def store (index donorDu : Nat) (k : AddressKind) (u : Usage) : Address :=
 
 /-- Addition of a new index, or modification of the configuration of a known
 one. -/
-@[req "REQ-38331-5.3.5.12-011" "REQ-38331-5.3.5.12-012" "REQ-38331-5.3.5.12-025"]
+@[req "REQ-38331-5.3.5.12-012" "REQ-38331-5.3.5.12-025"]
 def addModAddress (s : State) (a : Address) : State :=
   if s.addresses.any (fun b => b.index = a.index) then
     { s with addresses := s.addresses.map (fun b => if b.index = a.index then a else b) }

@@ -211,6 +211,7 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard fallbackStatus none .client == 400
 #guard fallbackStatus none .server == 500
 #guard fallbackStatus (some 429) .client == 429
+#guard fallbackStatus (some 499) .client == 400
 
 #guard canScpSeppForward 400 .get == true
 #guard canScpSeppForward 204 .get == false

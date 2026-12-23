@@ -12,11 +12,13 @@ namespace FiveGLean.TS29500
 private def smf : ReqHeaders.ControlScope := .nfInstance "smf-1"
 private def store : List OverloadRecord :=
   storeOci 0 (storeOci 0 [] { scope := smf, time := 1, metric := 20, validity := 60 })
-    { scope := smf, dnns := ["ims"], time := 1, metric := 50, validity := 60 }
+    { scope := smf, snssais := ["s1"], dnns := ["ims"], time := 1, metric := 50, validity := 60 }
 
-#guard smfSelectionReduction 10 store smf "ims" = 50
-#guard smfSelectionReduction 10 store smf "internet" = 20
-#guard smfSelectionReduction 60 store smf "ims" = 0
+#guard smfSelectionReduction 10 store smf "s1" "ims" = 50
+#guard smfSelectionReduction 10 store smf "s1" "internet" = 20
+-- information for another slice with the same DNN does not apply
+#guard smfSelectionReduction 10 store smf "s2" "ims" = 20
+#guard smfSelectionReduction 60 store smf "s1" "ims" = 0
 #guard lossCount 20 100 = 20
 #guard !worthAdvertisingOci 20 25
 #guard worthAdvertisingOci 20 26
