@@ -68,3 +68,10 @@ moved.
 | 6.2.2-069, 6.3.1-017, 6.3.2-208, 6.3.2-209, 6.6.2-007 | permissions, with no condition that the model could state |
 | 6.3.1-015, 6.3.2-312, 6.3.2-436, 6.3.5-017, 6.6.2-005, 6.6.2-006 | dummy fields and constants |
 | 6.3.2-123, 6.3.2-124, 11.2.2-001, 11.2.2-002, 11.2.2-008 | descriptions of a field and cross references, with no behaviour |
+
+## Removed by the second review outside clause 5
+
+| Sentences | Why |
+|---|---|
+| 10.2-001, 10.4-001 | lead-ins of a list |
+| 6.3.5-006 | the unit of the sidelink DRX timers is not modelled: the declaration was an addition |

@@ -75,7 +75,7 @@ inductive Switching where
   deriving Repr, DecidableEq
 
 /-- Which switching periods (1T, 2T) are reported for a band pair. -/
-@[req "REQ-38331-6.3.3-011" "REQ-38331-6.3.3-012" "REQ-38331-6.3.3-013"]
+@[req "REQ-38331-6.3.3-011"]
 def switchingPeriods : Switching → Bool × Bool
   | .oneTxOneTx => (true, false)
   | .oneTxTwoTx => (true, false)
@@ -84,20 +84,46 @@ def switchingPeriods : Switching → Bool × Bool
 theorem one_tx_period_always (s : Switching) : (switchingPeriods s).1 = true := by
   cases s <;> rfl
 
-/-- The entries listed for the `k`-th band (from 0) of `bandList`: one for that
-band and each band after it. -/
+/-- The switching cases a band pair supports, given the largest of them. -/
+def supportedSwitching : Switching → List Switching
+  | .oneTxOneTx => [.oneTxOneTx]
+  | .oneTxTwoTx => [.oneTxOneTx, .oneTxTwoTx]
+  | .twoTxTwoTx => [.oneTxOneTx, .oneTxTwoTx, .twoTxTwoTx]
+
+/-- A pair with 1Tx-2Tx switching also has 1Tx-1Tx switching and reports the
+1T period. -/
+@[req "REQ-38331-6.3.3-012"]
+theorem one_tx_two_tx_pair :
+    Switching.oneTxOneTx ∈ supportedSwitching .oneTxTwoTx ∧
+      (switchingPeriods .oneTxTwoTx).1 = true := by decide
+
+/-- A pair with 2Tx-2Tx switching also has 1Tx-2Tx and 1Tx-1Tx switching and
+reports both periods. -/
+@[req "REQ-38331-6.3.3-013"]
+theorem two_tx_two_tx_pair :
+    Switching.oneTxTwoTx ∈ supportedSwitching .twoTxTwoTx ∧
+      Switching.oneTxOneTx ∈ supportedSwitching .twoTxTwoTx ∧
+      switchingPeriods .twoTxTwoTx = (true, true) := by decide
+
+/-- The bands that the entries listed for the `k`-th band (from 0) of `bandList`
+are about, in order: that band and each band after it. -/
 def entriesFrom {α : Type} (bandList : List α) (k : Nat) : List α := bandList.drop k
 
 /-- For the first band the entries are those of `bandList`. This is the rule
 for `srs-SwitchingSimultaneousList` and both switching time lists. -/
 @[req "REQ-38331-6.3.3-014" "REQ-38331-6.3.3-016" "REQ-38331-6.3.3-018"]
-theorem first_band_entries {α : Type} (bandList : List α) : entriesFrom bandList 0 = bandList := rfl
+theorem first_band_entries {α : Type} (bandList : List α) :
+    (entriesFrom bandList 0).length = bandList.length ∧
+      ∀ i : Nat, (entriesFrom bandList 0)[i]? = bandList[i]? :=
+  ⟨rfl, fun _ => rfl⟩
 
 /-- For the second band there is one entry less, the first of them for the
 second band. -/
 @[req "REQ-38331-6.3.3-015" "REQ-38331-6.3.3-017" "REQ-38331-6.3.3-019"]
-theorem second_band_entries {α : Type} (first second : α) (rest : List α) :
-    entriesFrom (first :: second :: rest) 1 = second :: rest := rfl
+theorem second_band_entries {α : Type} (bandList : List α) :
+    (entriesFrom bandList 1).length = bandList.length - 1 ∧
+      ∀ i : Nat, (entriesFrom bandList 1)[i]? = bandList[1 + i]? :=
+  ⟨List.length_drop, fun _ => List.getElem?_drop⟩
 
 /-- The entries follow the order of the NR bands of the inter-band
 combination. -/
@@ -242,11 +268,17 @@ structure Support where
 
 /-- A kind of support is indicated exactly when the UE has it and the filter
 asks for it. -/
-@[req "REQ-38331-6.3.3-035" "REQ-38331-6.3.3-037" "REQ-38331-6.3.3-038"
-  "REQ-38331-6.3.3-045"]
+@[req "REQ-38331-6.3.3-035" "REQ-38331-6.3.3-037"]
 def indications (f : Filter) (ue : Support) : Support :=
   { neDc := f.neDc && ue.neDc, nrDc := f.nrDc && ue.nrDc,
     lowerMsd := f.lowerMsd && ue.lowerMsd, ulTxSwitch := f.ulTxSwitch && ue.ulTxSwitch }
+
+/-- Whether support for UL Tx switching is indicated in a band combination:
+asked for, supported, and the combination applies to inter-band UL carrier
+aggregation, SUL or (NG)EN-DC. -/
+@[req "REQ-38331-6.3.3-045"]
+def indicatesUlTxSwitch (asked supported interBandUlCa sul enDc : Bool) : Bool :=
+  asked && supported && (interBandUlCa || sul || enDc)
 
 /-- What a band or feature set combination applies to. -/
 structure Applicability where
@@ -281,6 +313,19 @@ theorem both_go_to_main_list (c : Combination) (h : c.enDc = true) :
 def msdPowerClass (requested : Option Nat) (highestSupported : Nat) : Nat :=
   requested.getD highestSupported
 
+/-- The power class for which the lower MSD capability is indicated, `none` if
+none is. `filter` is `none` when the request does not ask for lower MSD, and
+holds the requested power class if there is one; `supportsLowerMsd` says for
+which power classes the UE supports it. -/
+@[req "REQ-38331-6.3.3-038"]
+def msdReport (filter : Option (Option Nat)) (highestSupported : Nat)
+    (supportsLowerMsd : Nat → Bool) : Option Nat :=
+  match filter with
+  | none => none
+  | some requested =>
+    let powerClass := msdPowerClass requested highestSupported
+    if supportsLowerMsd powerClass then some powerClass else none
+
 /-- A combination is reported for NR-DC with a requested cell grouping when the
 UE supports the listed bands in the MCG and the others in the SCG. `supports`
 takes the MCG bands and the SCG bands. -/
@@ -309,9 +354,11 @@ theorem indicated_keeps_together (s : List (Nat × Nat)) (gs : List (List Nat)) 
 
 /-! ## Application layer measurements (6.3.4) -/
 
+/-- An application layer session that starts in the configured area, or in any
+cell without one, starts the measurement. -/
 @[req "REQ-38331-6.3.4-001"]
-def startsInArea (area : Option (List Nat)) (cell : Nat) : Bool :=
-  area.all (·.contains cell)
+def startsInArea (sessionStarts : Bool) (area : Option (List Nat)) (cell : Nat) : Bool :=
+  sessionStarts && area.all (·.contains cell)
 
 structure RanVisible where
   playoutDelayForMediaStartup : Bool := false
