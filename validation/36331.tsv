@@ -4706,3 +4706,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.11-002	FiveGLean.TS36331.MeasEve
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.11-003	FiveGLean.TS36331.MeasEventsExt.w1Leave	eb98e5b95497a7ee	ac417cdb44eb6e12	5ce6d937df69ec13	decide (mn + hys < th)
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.12-002	FiveGLean.TS36331.MeasEventsExt.w2Enter	b639248e45a4cfc7	3473535fffdbcd3d	19cad2216ff3912f	decide (ms + hys < th1) && decide (th2 < mn - hys)
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.12-003	FiveGLean.TS36331.MeasEventsExt.w2Leave	e7e6299e2a4fd6ba	aae42bb90aabd583	aeb8a6da02417ba3	decide (th1 < ms - hys) || decide (mn + hys < th2)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.13-002	FiveGLean.TS36331.MeasEventsExt.w3Enter	463ea91d3e9ea11c	bc048a02dd3b4a16	4ba0d23950b1c3b7	decide (ms + hys < th)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.13-003	FiveGLean.TS36331.MeasEventsExt.w3Leave	1a0604faeed37a6a	dd0224dc51484625	094facfff5403553	decide (th < ms - hys)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.14-002	FiveGLean.TS36331.MeasEventsExt.v1Enter	d7fc186f581c467e	5fac32777009e872	e43e6a542d49f78f	decide (th < ms - hys)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.14-003	FiveGLean.TS36331.MeasEventsExt.v1Leave	87ebd5c7f5444e7a	3b69a68ad9a79695	f9c2baf1f88ae793	decide (ms + hys < th)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.15-002	FiveGLean.TS36331.MeasEventsExt.v2Enter	69c2617604fd8593	585499d5295dd4f9	0ae671478b64b35b	decide (ms + hys < th)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.15-003	FiveGLean.TS36331.MeasEventsExt.v2Leave	9ae91cc6d8e051e0	762c6e23bccab75d	248ddb086af51d5b	decide (th < ms - hys)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.16-002	FiveGLean.TS36331.MeasEventsExt.h1Enter	6956f275f2c8ff03	77d08dffa4c95f9e	6bc44a0e417a140f	decide (ref + off < height - hys)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.16-003	FiveGLean.TS36331.MeasEventsExt.h1Leave	a145a302e3376be5	5ee914f17a3164d9	3dfb00c50169e14b	decide (height + hys < ref + off)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.17-002	FiveGLean.TS36331.MeasEventsExt.h2Enter	06409099ad90de5b	de666e6a024c2b12	de8b5d31b38be05b	decide (height + hys < ref + off)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.17-003	FiveGLean.TS36331.MeasEventsExt.h2Leave	bae805e688d7db96	d6feb8cc29d7f8bb	7559418a9d33f5ef	decide (ref + off < height - hys)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.20-002	FiveGLean.TS36331.MeasEventsExt.d1Enter	fcd5f1a63b92d7ef	740a43d4d92681d8	f77be3436e85fd0f	decide (th1 < ml1 - hys) && decide (ml2 + hys < th2)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.20-003	FiveGLean.TS36331.MeasEventsExt.d1Leave	e72c84979a897f38	0c990194bb5bc0ad	07fe7ecd6c77a8c3	decide (ml1 + hys < th1) || decide (th2 < ml2 - hys)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.21-002	FiveGLean.TS36331.MeasEventsExt.t1Enter	f3e4eb40d861f043	ae2b8c58846578b4	245f6975d92c90b7	decide (start < mt)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.21-003	FiveGLean.TS36331.MeasEventsExt.t1Leave	b68b4c8e91128158	b9d1efe32ce920cc	32a68da5f422a85b	decide (start + duration < mt)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.22-002	FiveGLean.TS36331.MeasEventsExt.d2Enter	f941579c15411c03	ce589f0a595d5562	49ea2d2682210a9b	d1Enter ml1 ml2 hys th1 th2
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.22-003	FiveGLean.TS36331.MeasEventsExt.d2Leave	a20d3f3a7437b637	723ed25c209ba123	700e8d025160bc47	d1Leave ml1 ml2 hys th1 th2
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-003	FiveGLean.TS36331.MeasObjects.Object.cellsUpdate	b152822cc37b9fc5	8c12923ffadec7b4	1d04366a9c93220f	cells := update o.cells rem add
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-004	FiveGLean.TS36331.MeasObjects.Object.cellsUpdate	eb3290861879a1ea	8c12923ffadec7b4	1d04366a9c93220f	cells := update o.cells rem add
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-005	FiveGLean.TS36331.MeasObjects.Object.cellsUpdate	bc2f7414d94eee00	8c12923ffadec7b4	1d04366a9c93220f	cells := update o.cells rem add
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-006	FiveGLean.TS36331.MeasObjects.Object.excludedUpdate	31ddd5149dca46fa	072ff913e9ac1c18	a13f1e0dfa8fdb53	excluded := update o.excluded rem add
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-007	FiveGLean.TS36331.MeasObjects.Object.excludedUpdate	eb3290861879a1ea	072ff913e9ac1c18	a13f1e0dfa8fdb53	excluded := update o.excluded rem add
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-008	FiveGLean.TS36331.MeasObjects.Object.excludedUpdate	0578cf6d7a21240b	072ff913e9ac1c18	a13f1e0dfa8fdb53	excluded := update o.excluded rem add
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-009	FiveGLean.TS36331.MeasObjects.Object.allowedUpdate	db82872bf2c9bcb7	8a2d1d8e1b11d5af	b2f8027a2b282e2f	allowed := update o.allowed rem add
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-010	FiveGLean.TS36331.MeasObjects.Object.allowedUpdate	eb3290861879a1ea	8a2d1d8e1b11d5af	b2f8027a2b282e2f	allowed := update o.allowed rem add
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.5-011	FiveGLean.TS36331.MeasObjects.Object.allowedUpdate	c935ed8434dde022	8a2d1d8e1b11d5af	b2f8027a2b282e2f	allowed := update o.allowed rem add
