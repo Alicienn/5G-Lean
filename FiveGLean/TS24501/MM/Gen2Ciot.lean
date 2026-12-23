@@ -39,7 +39,6 @@ inductive Pref where
 
 /-- What the UE indicates: its support, its preference (separately from the support)
 and its preference for CIoT EPS optimization. -/
-@[req "REQ-24501-5.3.21-001" "REQ-24501-5.3.21-002" "REQ-24501-5.3.21-003"]
 structure UeIndication where
   caps : Caps := {}
   pref : Option Pref := none
@@ -92,7 +91,6 @@ inductive Opt where
 
 /-- The CIoT 5GS optimizations that the broadcast system information of the cell (per
 PLMN) indicates as supported. -/
-@[req "REQ-24501-5.3.21-008"]
 structure Broadcast where
   supported : List Opt := []
   deriving DecidableEq, Repr
@@ -195,7 +193,6 @@ structure Bar where
   deriving DecidableEq, Repr
 
 /-- Receipt of cause #77 over wireline access. -/
-@[req "REQ-24501-5.3.23-002" "REQ-24501-5.3.23-003" "REQ-24501-5.3.23-004"]
 def onReject77 (_ : Bar) : Bar := ⟨true⟩
 
 /-- An event happens. -/

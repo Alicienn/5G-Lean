@@ -38,7 +38,7 @@ inductive PosGapEffect where
   deriving Repr, DecidableEq
 
 /-- Reception of the command. -/
-@[req "REQ-38321-5.18.20-002" "REQ-38321-5.18.20-003" "REQ-38321-5.18.20-004" "REQ-38321-5.18.20-005"]
+@[req "REQ-38321-5.18.20-002" "REQ-38321-5.18.20-004" "REQ-38321-5.18.20-005"]
 def PosGapState.onCommand (s : PosGapState) (x : PositioningMeasurementGapActivationDeactivationCommand) :
     PosGapState × List PosGapEffect :=
   if x.activate == 1 then
@@ -72,7 +72,7 @@ inductive PpwEffect where
   deriving Repr, DecidableEq
 
 /-- Reception of the command: one effect per entry, in order. -/
-@[req "REQ-38321-5.18.21-002" "REQ-38321-5.18.21-003" "REQ-38321-5.18.21-004" "REQ-38321-5.18.21-005"]
+@[req "REQ-38321-5.18.21-002" "REQ-38321-5.18.21-004" "REQ-38321-5.18.21-005"]
 def PpwState.onCommand (s : PpwState) (x : PpwActivationDeactivationCommand) :
     PpwState × List PpwEffect :=
   x.items.foldl
@@ -109,7 +109,7 @@ inductive PpwRx where
 /-- Reception during the affected symbols of an activated PPW where PRS has higher priority than
 DL channels and signals; `raTimerRunning`: `ra-ResponseWindow`, `ra-ContentionResolutionTimer`
 or `msgB-ResponseWindow` is running. -/
-@[req "REQ-38321-5.24-001" "REQ-38321-5.24-002" "REQ-38321-5.24-003" "REQ-38321-5.24-004"]
+@[req "REQ-38321-5.24-002" "REQ-38321-5.24-003" "REQ-38321-5.24-004"]
 def ppwRx (raTimerRunning : Bool) : PpwRx :=
   if raTimerRunning then .monitorPdcchForRa else .receiveNothing
 
@@ -139,8 +139,15 @@ inductive PosGapRequestOutput where
   | triggerSr
   deriving Repr, DecidableEq
 
+/-- The UE may request activation or deactivation of the positioning measurement gap with the
+UL MAC CE: it is configured with a pre-configured positioning measurement gap and with the request
+by UL MAC CE. -/
+@[req "REQ-38321-5.25-001"]
+def posGapMayRequest (preConfiguredGap requestByUlMacCe : Bool) : Bool :=
+  preConfiguredGap && requestByUlMacCe
+
 /-- Triggered by the upper layer: cancel the triggered request, if any, and trigger the new one. -/
-@[req "REQ-38321-5.25-001" "REQ-38321-5.25-002"]
+@[req "REQ-38321-5.25-002"]
 def PosGapRequest.onUpperRequest (_ : PosGapRequest) (activate : Bool) (id : Nat) : PosGapRequest :=
   { triggered := some (activate, id) }
 
@@ -149,7 +156,7 @@ should be cancelled; `activated`: the pre-configured gaps currently activated by
 (a request whose gap is already in the requested state is cancelled); `ulFits`: UL-SCH resources
 are available for a new transmission and can accommodate the CE plus its subheader as a result of
 LCP. A request cancelled by the first two rules is not served (AMB-9902). -/
-@[req "REQ-38321-5.25-003" "REQ-38321-5.25-004"]
+@[req "REQ-38321-5.25-004"]
 def PosGapRequest.evaluate (s : PosGapRequest) (upperCancel : Bool) (activated : List Nat)
     (ulFits : Bool) : PosGapRequest × List PosGapRequestOutput :=
   match s.triggered with
@@ -209,7 +216,7 @@ inductive PosSrsEvent where
   deriving Repr, DecidableEq
 
 /-- The reference RSRP after an event, given the current RSRP value `rsrp`. -/
-@[req "REQ-38321-5.26.2-001" "REQ-38321-5.26.2-002" "REQ-38321-5.26.2-003" "REQ-38321-5.26.2-004"]
+@[req "REQ-38321-5.26.2-002" "REQ-38321-5.26.2-003" "REQ-38321-5.26.2-004"]
 def PosSrsState.onEvent (cfg : PosSrsConfig) (s : PosSrsState) (e : PosSrsEvent) (rsrp : Int) :
     PosSrsState :=
   match e with
@@ -235,7 +242,6 @@ def posSrsTaValid (cfg : PosSrsConfig) (s : PosSrsState) (rsrp : Int) (tatRunnin
 /-- Clause 5.26.1: the MAC entity instructs the lower layer to transmit the periodic or
 semi-persistent positioning SRS activated by clause 5.18.17 or 5.18.37 when the Timing Advance is
 valid and the physical-layer conditions of TS 38.213 / TS 38.214 hold. -/
-@[req "REQ-38321-5.26.1-001"]
 def posSrsTxAllowed (taValid physConditions : Bool) : Bool := taValid && physConditions
 
 theorem posSrsTaValid_needs_timer (cfg : PosSrsConfig) (s : PosSrsState) (r : Int)

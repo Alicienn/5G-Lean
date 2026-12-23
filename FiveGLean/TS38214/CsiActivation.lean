@@ -88,8 +88,15 @@ structure SpState where
 
 /-- The trigger state of codepoint `c` of the CSI request field:
 `CSI-SemiPersistentOnPUSCH-TriggerStateList` in order, codepoint 0 first. -/
-@[req "REQ-38214-5.2.1.5.2-001" "REQ-38214-5.2.1.5.2-014"]
+@[req "REQ-38214-5.2.1.5.2-014"]
 def spTriggerState (states : List (List Nat)) (c : Nat) : Option (List Nat) := states[c]?
+
+/-- The CSI request field of a DCI scrambled with `SP-CSI-RNTI` activates one trigger state of
+`CSI-SemiPersistentOnPUSCH-TriggerStateList`. -/
+@[req "REQ-38214-5.2.1.5.2-001"]
+def spActivatedState (crcSpCsiRnti : Bool) (states : List (List Nat)) (codepoint : Nat) :
+    Option (List Nat) :=
+  if crcSpCsiRnti then spTriggerState states codepoint else none
 
 theorem spTriggerState_zero (s : List Nat) (rest : List (List Nat)) :
     spTriggerState (s :: rest) 0 = some s := rfl
@@ -114,7 +121,7 @@ def activationExpected (s : SpState) (reports : List Nat) : Bool :=
 /-- One step; `none` when the UE does not expect the event. Carrier deactivation
 drops every semi-persistent configuration, which then needs a new activation; a BWP
 switch drops none. -/
-@[req "REQ-38214-5.2.1.5.2-005" "REQ-38214-5.2.1.5.2-044"]
+@[req "REQ-38214-5.2.1.5.2-005"]
 def spStep (s : SpState) : SpEvent → Option SpState
   | .activatePusch rs =>
     if activationExpected s rs ∧ rs.Nodup then some { s with pusch := s.pusch ++ rs } else none
@@ -125,6 +132,13 @@ def spStep (s : SpState) : SpEvent → Option SpState
     some { s with resources := s.resources.filter fun r => r.set != n }
   | .switchBwp b => some { s with activeBwp := b }
   | .deactivateCarrier => some { s with pusch := [], pucch := [], resources := [] }
+
+/-- Carrier deactivation deactivates the semi-persistent CSI-RS, CSI-IM and ZP CSI-RS resource
+sets, the semi-persistent reporting on PUCCH and the semi-persistent SRS; each needs a new
+activation. -/
+@[req "REQ-38214-5.2.1.5.2-044"]
+def deactivatedWithCarrier (s : SpState) (_activeSrs : List Nat) : SpState × List Nat :=
+  ({ s with pucch := [], resources := [] }, [])
 
 /-- An activated resource is active when its DL BWP is active, else suspended. -/
 @[req "REQ-38214-5.2.1.5.2-043"]
@@ -222,15 +236,22 @@ theorem lowestCoreset_le (l : List (Nat × Nat)) (c : Nat × Nat)
       · have := hm d hd'
         split at h <;> subst h <;> omega
 
-/-- QCL of an aperiodic CSI-RS below the threshold: that of another DL signal in the
-same symbols; else that of the monitored CORESET with the lowest identifier in the
-latest slot (`(id, qcl)` pairs); else, with `enableDefaultBeamForCCS`, the lowest-ID
-activated TCI state. -/
-@[req "REQ-38214-5.2.1.5.1-076" "REQ-38214-5.2.1.5.1-085" "REQ-38214-5.2.1.5.1-094"
-  "REQ-38214-5.2.1.5.1-095"]
+/-- QCL of an aperiodic CSI-RS with different numerologies and no `typeD` trigger state: that of
+another DL signal in the same symbols; else that of the monitored CORESET with the lowest
+identifier in the latest slot (`(id, qcl)` pairs); else, with `enableDefaultBeamForCCS` or
+`enabledDefaultBeamForMultiCellScheduling`, the lowest-ID activated TCI state of the PDSCH. -/
+@[req "REQ-38214-5.2.1.5.1-094" "REQ-38214-5.2.1.5.1-095"]
 def fallbackQcl (otherSignal : Option Nat) (latestCoresets : List (Nat × Nat))
-    (defaultBeam : Option Nat) : Option Nat :=
-  otherSignal.or (((lowestCoreset latestCoresets).map (·.2)).or defaultBeam)
+    (defaultBeamForCcs : Bool) (activatedPdschStates : List Nat) : Option Nat :=
+  otherSignal.or (((lowestCoreset latestCoresets).map (·.2)).or
+    (if defaultBeamForCcs then activatedPdschStates.min? else none))
+
+/-- An aperiodic NZP CSI-RS in a DL BWP that is not active when it is to be received is not
+measured: the `(resource, BWP)` pairs that remain. -/
+@[req "REQ-38214-5.2.1.5.1-011"]
+def measuredApCsiRs (triggered : List (Nat × Nat)) (activeAtReception : List Nat) :
+    List (Nat × Nat) :=
+  triggered.filter fun r => activeAtReception.contains r.2
 
 /-- A report for a BWP that was not active at the most recent CSI-RS occasion is
 omitted: only the reports of `activeThen` BWPs remain. -/
@@ -238,23 +259,21 @@ omitted: only the reports of `activeThen` BWPs remain. -/
 def keptReports (reports : List (Nat × Nat)) (activeThen : List Nat) : List (Nat × Nat) :=
   reports.filter fun r => activeThen.contains r.2
 
-/-- With one uplink carrier, aperiodic reports of different DCIs do not overlap. Each
+/-- With a single uplink carrier, aperiodic reports of different DCIs do not overlap. Each
 entry is `(dci, firstSymbol, endSymbol)`. -/
 @[req "REQ-38214-5.2.1.5.1-068"]
-def apReportsValid (reports : List (Nat × Nat × Nat)) : Bool :=
-  reports.all fun a => reports.all fun b =>
+def apReportsValid (singleUplinkCarrier : Bool) (reports : List (Nat × Nat × Nat)) : Bool :=
+  !singleUplinkCarrier || reports.all fun a => reports.all fun b =>
     a.1 == b.1 || decide (a.2.2 ≤ b.2.1 ∨ b.2.2 ≤ a.2.1)
 
-/-- Another DL signal with an indicated TCI state in the same symbols decides the QCL
-assumption of the aperiodic CSI-RS. -/
-@[req "REQ-38214-5.2.1.5.1-091"]
+/-- Another DL signal in the same symbols decides over the CORESET and the default beam. -/
 theorem fallbackQcl_other (s : Nat) (latestCoresets : List (Nat × Nat))
-    (defaultBeam : Option Nat) : fallbackQcl (some s) latestCoresets defaultBeam = some s :=
+    (ccs : Bool) (states : List Nat) :
+    fallbackQcl (some s) latestCoresets ccs states = some s :=
   rfl
 
 /-- A periodic CSI-RS always counts as another DL signal, and an aperiodic CSI-RS with
 `repetition = 'on'` under `enableBeamSwitchTiming` counts from `beamSwitchTiming-r16`. -/
-@[req "REQ-38214-5.2.1.5.1-086"]
 theorem qualifies_repetitionOn (timing r16 scale t offset pool : Nat) :
     CsiQclSignals.qualifies ⟨timing, some r16, true⟩ scale t .periodicCsiRs = true ∧
       (CsiQclSignals.qualifies ⟨timing, some r16, true⟩ scale t
@@ -283,11 +302,11 @@ theorem mem_reportingSubbands (band : List Bool) (i : Nat) :
 /-! ### Test vectors -/
 
 #guard reportingSubbands [false, true, true, false, true] == [1, 2, 4]
-#guard fallbackQcl none [(3, 30), (1, 10), (2, 20)] none == some 10
-#guard fallbackQcl (some 7) [(1, 10)] none == some 7
-#guard fallbackQcl none [] (some 5) == some 5
+#guard fallbackQcl none [(3, 30), (1, 10), (2, 20)] false [] == some 10
+#guard fallbackQcl (some 7) [(1, 10)] false [] == some 7
+#guard fallbackQcl none [] true [6, 5] == some 5
 #guard (spStep ⟨[1], [], [], 0⟩ (.activatePusch [1])).isNone
 #guard spStep ⟨[1], [], [], 0⟩ (.activatePusch [2, 3]) == some ⟨[1, 2, 3], [], [], 0⟩
-#guard apReportsValid [(1, 0, 2), (2, 2, 4)] && !apReportsValid [(1, 0, 3), (2, 2, 4)]
+#guard apReportsValid true [(1, 0, 2), (2, 2, 4)] && !apReportsValid true [(1, 0, 3), (2, 2, 4)]
 
 end FiveGLean.TS38214.CsiActivation

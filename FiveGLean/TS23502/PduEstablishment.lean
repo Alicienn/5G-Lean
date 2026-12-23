@@ -1945,23 +1945,17 @@ structure PduEstHrVsmfResult where
   bufferedDlDelivered : Bool
   deriving DecidableEq, Repr
 
-/-- V-SMF checks H-SMF's QoS flows against VPLMN SLA and checks H-SMF's always-on decision
-against V-SMF local policy (reusing `TS23501.alwaysOnDecision`). -/
+/-- V-SMF checks H-SMF's QoS flows against VPLMN SLA and checks H-SMF's always-on indication
+against V-SMF local policy. The H-SMF may give that indication for a PDU Session the UE did
+not request to be always-on. -/
 @[req "REQ-23502-4.3.2.2.2-017" "REQ-23502-4.3.2.2.2-019"]
 def pduEstHrVsmfApply (hResp : PduEstHrHsmfResp) (vplmnAllowedQfis : List PduEstQfi)
-    (ueRequestedAlwaysOn vsmfAlwaysOnOk : Bool) : PduEstHrVsmfResult :=
-  let hAo := hResp.alwaysOnGranted.getD false
-  let aoReq : AlwaysOnRequest := {
-    ueRequested := ueRequestedAlwaysOn
-    smfPolicyOk := hAo
-    homeRouted := true
-    vsmfOk := vsmfAlwaysOnOk
-  }
+    (vsmfAlwaysOnOk : Bool) : PduEstHrVsmfResult :=
   let accQ := hResp.qosRuleQfis.filter (fun q => vplmnAllowedQfis.contains q)
   let rejQ := hResp.qosRuleQfis.filter (fun q => !vplmnAllowedQfis.contains q)
   let ok := hResp.accepted && !accQ.isEmpty
   { accepted := ok
-    alwaysOnGranted := ok && alwaysOnDecision aoReq
+    alwaysOnGranted := ok && hResp.alwaysOnGranted.getD false && vsmfAlwaysOnOk
     acceptedQfis := if ok then accQ else []
     rejectedQfis := rejQ
     vupfUlRuleInstalled := ok
@@ -2288,16 +2282,17 @@ theorem pduEst_emergency_registered_rejects_non_emergency (amf : PduEstAmfContex
     intro h; rw [h] at hn; simp [PduEstRequestType.isEmergency] at hn
   simp [he, hn, hne]
 
-/-- Home-routed always-on requires both H-SMF acceptance and V-SMF local policy approval. -/
+/-- Home-routed always-on requires both the H-SMF indication and V-SMF local policy
+approval. -/
 @[req "REQ-23502-4.3.2.2.2-019"]
 theorem pduEst_hr_always_on_needs_vsmf (hResp : PduEstHrHsmfResp) (qfis : List PduEstQfi)
-    (ueReq vsmfOk : Bool)
-    (h : (pduEstHrVsmfApply hResp qfis ueReq vsmfOk).alwaysOnGranted = true) :
-    ueReq = true ∧ vsmfOk = true := by
+    (vsmfOk : Bool)
+    (h : (pduEstHrVsmfApply hResp qfis vsmfOk).alwaysOnGranted = true) :
+    hResp.alwaysOnGranted = some true ∧ vsmfOk = true := by
   unfold pduEstHrVsmfApply at h
   simp only [Bool.and_eq_true] at h
-  have hao := alwaysOn_needs_vsmf _ h.2
-  exact ⟨hao.1, hao.2 rfl⟩
+  refine ⟨?_, h.2⟩
+  cases ha : hResp.alwaysOnGranted <;> simp_all
 
 /-- Unauthenticated UEs and roaming emergency UEs are never registered in UDM. -/
 @[req "REQ-23502-4.3.2.2.1-121"]

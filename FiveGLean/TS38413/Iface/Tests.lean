@@ -380,7 +380,7 @@ def sn (n : Nat) : SNssai := ⟨n, none⟩
 
 /-! ### AMF Status Indication, Overload -/
 
-def unav : List Unavail := [⟨guami1, true, some (.chars [66]), false⟩, ⟨guami2, false, none, false⟩]
+def unav : List Unavail := [⟨guami1, true, some (.chars [66]), none⟩, ⟨guami2, false, none, none⟩]
 
 #guard
   let n := runNet gcfg acfg (setupSched ++ [.envB (.statusIndication unav)] ++ settle 1)
@@ -449,7 +449,9 @@ def ovl (a : Nat) (gs : List Guami) : List NgIE :=
 
 -- Inter-system SON information with "No Reporting": the message is ignored.
 #guard
-  let v := mkSeq [some (.enum 0), some (.choice 1 (.choice 1 (mkSeq [some (.choice 2 .null)])))]
+  let request := Val.choice 1 (mkSeq [some (.choice 2 .null), none, none, none])
+  let v := mkSeq [some (.enum 0), some (.choice 1 (mkSeq
+    [some (.int idIntersystemSONInformationRequest), some (.enum 1), some request]))]
   let r := runNetOut gcfg acfg (setupSched ++ [.envB (.downlinkSon [ie idIntersystemSONConfigurationTransferDL .ignore v]),
     .deliverBA])
   ((gOuts r.2).filter (fun | .sonTransfer .. => true | _ => false)) == []
@@ -471,10 +473,12 @@ def acfgB : AmfCfg :=
   { acfg with servedGuamis := [guami1, gB], backupNames := [(guami1, [66])],
               extBackupNames := [(guami1, [67, 68])] }
 
+-- guami1 has both names: the Backup AMF Name is ignored.
 #guard
   let n := runNet gcfg acfgB setupSched
-  n.a.servedGuamis == [guami1, gB] && n.a.backupAmfs == [.chars [66]] &&
-    n.a.extBackupAmfs == [[67, 68]]
+  n.a.servedGuamis == [guami1, gB] && n.a.backupAmfs == [] && n.a.extBackupAmfs == [[67, 68]]
+
+-- An extended name that the node does not comprehend does not hide the basic one.
 
 #guard
   let cg := { gcfg with supports := fun i => i != idExtendedBackupAMFName }

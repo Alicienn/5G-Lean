@@ -21,7 +21,6 @@ open FiveGLean.ASN1 FiveGLean.Spec
 /-- Handling of a TIMING SYNCHRONISATION STATUS REQUEST by the NG-RAN node: the
 decision (able to report or not) is the environment's; the effect of a
 successful outcome is applied by `tssCommit`. -/
-@[req "REQ-38413-8.19.1.2-001" "REQ-38413-8.19.1.2-002" "REQ-38413-8.19.1.3-001"]
 def tssRx (st : NodeState) (m : NgMsg) : R :=
   match (m.find? idRoutingID), (m.find? idRANTSSRequestType) >>= tssRequest? with
   | some _, some _ => awaitDecision st m []
@@ -68,7 +67,7 @@ def startRelease (cfg : Cfg) (st : NodeState) (id : AiotId) : R :=
 /-- Handling of an INVENTORY REQUEST by the NG-RAN node: the Inventory Assistance
 Information may be taken into account; the node answers with the response (same
 AIOTF Identifier and A-IoT Correlation Identifier) or the failure. -/
-@[req "REQ-38413-8.20.1.2-001" "REQ-38413-8.20.1.2-002" "REQ-38413-8.20.1.3-001"]
+@[req "REQ-38413-8.20.1.2-002"]
 def inventoryRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match aiotId? m with
   | none => (st, effs [.ignored m .logicalError])
@@ -86,7 +85,6 @@ def followOnOf (cfg : Cfg) (m : NgMsg) : Bool :=
 /-- Handling of a COMMAND REQUEST by the NG-RAN node: the response (same AIOTF
 Identifier, A-IoT Correlation Identifier and RAN A-IoT Device NGAP ID) or the
 failure when the A-IoT NAS PDU cannot be transmitted or no response comes. -/
-@[req "REQ-38413-8.20.3.2-001" "REQ-38413-8.20.3.3-001"]
 def commandRx (st : NodeState) (m : NgMsg) : R :=
   match aiotId? m with
   | none => (st, effs [.ignored m .logicalError])

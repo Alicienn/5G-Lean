@@ -39,13 +39,12 @@ structure FrameParams where
 /-- Slot index of the N-th downlink SPS assignment (5.8.1):
 `(slotsPerFrame x SFN_start + slot_start) + N x periodicity x slotsPerFrame / 10`
 modulo `1024 x slotsPerFrame`. -/
-@[req "REQ-38321-5.8.1-002"]
+@[req "REQ-38321-5.8.1-002" "REQ-38321-5.8.1-004"]
 def dlSpsSlot (p : FrameParams) (sfnStart slotStart periodicity N : Nat) : Nat :=
   ((p.slotsPerFrame * sfnStart + slotStart) + N * periodicity * p.slotsPerFrame / 10)
     % (1024 * p.slotsPerFrame)
 
 /-- Same formula for MBS SPS (5.8.1a). -/
-@[req "REQ-38321-5.8.1-004"]
 def mbsSpsSlot (p : FrameParams) (sfnStart slotStart periodicity N : Nat) : Nat :=
   dlSpsSlot p sfnStart slotStart periodicity N
 
@@ -76,12 +75,10 @@ def type2Symbol (p : FrameParams) (sfnStart slotStart symbolStart periodicity N 
 /-- The M-th (1 < M ≤ nrofSlotsInCG-Period) configured uplink grant of a
 multi-PUSCH configured grant occurs `(M-1) x symbolsPerSlot` symbols after the
 first one in the same periodicity (Type 1 and Type 2). -/
-@[req "REQ-38321-5.8.2-012" "REQ-38321-5.8.2-041"]
 def multiPuschSymbol (p : FrameParams) (firstSymbol M : Nat) : Nat :=
   firstSymbol + (M - 1) * p.symbolsPerSlot
 
 /-- `PeriodicitySL = ceil(T'max / 10240 ms x period)` in logical slots (5.8.3). -/
-@[req "REQ-38321-5.8.3-005"]
 def periodicitySL (tmax period : Nat) : Nat := (tmax * period + 10239) / 10240
 
 /-- Logical slot of the S-th sidelink grant of a configured grant Type 1. -/
@@ -95,7 +92,6 @@ def slType2Slot (tmax startSlot period S : Nat) : Nat :=
   (startSlot + S * periodicitySL tmax period) % tmax
 
 /-- Every formula advances by exactly one period, modulo its cycle. -/
-@[req "REQ-38321-5.8.1-002" "REQ-38321-5.8.2-012" "REQ-38321-5.8.2-041"]
 theorem occurrence_succ (base per M N : Nat) :
     (base + (N + 1) * per) % M = ((base + N * per) % M + per) % M := by
   rw [Nat.mod_add_mod]; congr 1; rw [Nat.add_mul, Nat.one_mul]; omega
@@ -114,7 +110,6 @@ theorem type2_succ (p : FrameParams) (a b c per N : Nat) :
 
 /-- The first occurrence of a Type 1 grant is at `timeReferenceSFN` plus the
 offset, when the cycle is not wrapped. -/
-@[req "REQ-38321-5.8.2-012"]
 theorem type1_first_symbol (p : FrameParams) (r o S per : Nat)
     (h : r * p.slotsPerFrame * p.symbolsPerSlot + o * p.symbolsPerSlot + S
       < 1024 * p.slotsPerFrame * p.symbolsPerSlot) :
@@ -126,7 +121,6 @@ theorem type1_first_symbol (p : FrameParams) (r o S per : Nat)
 
 /-- The M-th grant of a multi-PUSCH configured grant follows the first by
 `(M-1)` slots. -/
-@[req "REQ-38321-5.8.2-012" "REQ-38321-5.8.2-041"]
 theorem multiPusch_symbol (p : FrameParams) (first M : Nat) :
     multiPuschSymbol p first (M + 1) = first + M * p.symbolsPerSlot := by
   simp [multiPuschSymbol]
@@ -136,7 +130,7 @@ theorem multiPusch_symbol (p : FrameParams) (first M : Nat) :
 /-- A configured uplink grant is available for use (5.8.2): with UTO-UCI it has
 not been indicated to lower layers as unused; a grant of a multi-PUSCH
 configured grant also meets the validity conditions of TS 38.214. -/
-@[req "REQ-38321-5.8.2-005" "REQ-38321-5.8.2-006" "REQ-38321-5.8.2-007"]
+@[req "REQ-38321-5.8.2-006"]
 def cgAvailable (utoUci indicatedUnused multiPusch validMultiPusch : Bool) : Bool :=
   (!utoUci || !indicatedUnused) && (!multiPusch || validMultiPusch)
 
@@ -172,9 +166,8 @@ def firstAbove (thr : Nat) (cands : List SsbCand) : Option Nat :=
   (cands.find? fun c => thr < c.rsrp).map (·.idx)
 
 /-- SSB selected for a Type 1 grant for CG-SDT (`none`: the grant is not valid). -/
-@[req "REQ-38321-5.8.2-014" "REQ-38321-5.8.2-015" "REQ-38321-5.8.2-016" "REQ-38321-5.8.2-017"
-  "REQ-38321-5.8.2-018" "REQ-38321-5.8.2-019" "REQ-38321-5.8.2-020" "REQ-38321-5.8.2-021"
-  "REQ-38321-5.8.2-022"]
+@[req "REQ-38321-5.8.2-015" "REQ-38321-5.8.2-016" "REQ-38321-5.8.2-017" "REQ-38321-5.8.2-018"
+  "REQ-38321-5.8.2-019" "REQ-38321-5.8.2-020" "REQ-38321-5.8.2-021" "REQ-38321-5.8.2-022"]
 def sdtSelect (thr : Nat) (cands : List SsbCand) : SdtPhase → Option Nat
   | .initial => firstAbove thr cands
   | .retx sel => if cands.any (·.idx = sel) then some sel else none
@@ -185,30 +178,38 @@ def sdtSelect (thr : Nat) (cands : List SsbCand) : SdtPhase → Option Nat
 /-- No SSB above `cg-SDT-RSRP-ThresholdSSB`, a C-RNTI PDCCH received after the
 initial transmission and data available for an SDT bearer: initiate Random
 Access. -/
-@[req "REQ-38321-5.8.2-023" "REQ-38321-5.8.2-024"]
+@[req "REQ-38321-5.8.2-024"]
 def sdtFallbackRa (thr : Nat) (cands : List SsbCand) (pdcchCRntiAfterInitial dataForSdt : Bool) : Bool :=
   (firstAbove thr cands).isNone && pdcchCRntiAfterInitial && dataForSdt
 
 /-- SSB selected for the first PUSCH transmission of RACH-less handover (`prev`
 is the SSB used for it, once performed). -/
-@[req "REQ-38321-5.8.2-032" "REQ-38321-5.8.2-033" "REQ-38321-5.8.2-034" "REQ-38321-5.8.2-035"
-  "REQ-38321-5.8.2-036" "REQ-38321-5.8.2-037" "REQ-38321-5.8.2-038"]
+@[req "REQ-38321-5.8.2-033" "REQ-38321-5.8.2-034" "REQ-38321-5.8.2-035" "REQ-38321-5.8.2-036"
+  "REQ-38321-5.8.2-037" "REQ-38321-5.8.2-038"]
 def rachlessHoSelect (thr : Nat) (cands : List SsbCand) : Option Nat → Option Nat
   | some sel => if cands.any (·.idx = sel) then some sel else none
   | none => firstAbove thr cands
 
 /-- RACH-less handover with no SSB above `cg-RRC-RSRP-ThresholdSSB`: initiate
 Random Access. -/
-@[req "REQ-38321-5.8.2-039" "REQ-38321-5.8.2-040"]
+@[req "REQ-38321-5.8.2-040"]
 def rachlessHoFallbackRa (thr : Nat) (cands : List SsbCand) : Bool := (firstAbove thr cands).isNone
 
-/-- Validity of a Type 1 grant during RACH-less LTM cell switch: its SSB is the
-one of the TCI state of the (Enhanced) LTM Cell Switch Command, or the selected
-SSB (or the SSB of the selected CSI-RS); otherwise it is not valid. -/
-@[req "REQ-38321-5.8.2-025" "REQ-38321-5.8.2-026" "REQ-38321-5.8.2-027" "REQ-38321-5.8.2-028"
-  "REQ-38321-5.8.2-029" "REQ-38321-5.8.2-030" "REQ-38321-5.8.2-031"]
-def ltmValid (grantSsb tciSsb selectedSsb : Nat) : Bool :=
-  decide (grantSsb = tciSsb) || decide (grantSsb = selectedSsb)
+/-- RACH-less LTM cell switch, grant with the SSB of the TCI state of the (Enhanced) LTM Cell
+Switch Command: that SSB is selected, its index is indicated to the lower layer and the grant is
+valid (`some` index). -/
+@[req "REQ-38321-5.8.2-026" "REQ-38321-5.8.2-027" "REQ-38321-5.8.2-028"]
+def ltmTciValid (grantSsb tciSsb : Nat) : Option Nat :=
+  if grantSsb = tciSsb then some tciSsb else none
+
+/-- Validity of a Type 1 grant during RACH-less LTM cell switch: its SSB is the one of the TCI
+state of the command (`ltmTciValid`), or the selected SSB (or the SSB of the selected CSI-RS),
+whose index is then indicated to the lower layer; otherwise it is not valid (`none`). -/
+@[req "REQ-38321-5.8.2-029" "REQ-38321-5.8.2-030" "REQ-38321-5.8.2-031"]
+def ltmValid (grantSsb tciSsb selectedSsb : Nat) : Option Nat :=
+  match ltmTciValid grantSsb tciSsb with
+  | some i => some i
+  | none => if grantSsb = selectedSsb then some selectedSsb else none
 
 /-! ## Life cycle of a configured uplink grant -/
 
@@ -247,7 +248,28 @@ inductive CgOutput where
   | grantCleared
   deriving Repr, DecidableEq
 
-/-- Step function of the configured grant life cycle. -/
+/-- UL resources are allocated for a new transmission: a triggered confirmation generates the
+Multiple Entry Configured Grant Confirmation MAC CE when a configured grant is configured by
+`configuredGrantConfigToAddModList` (`listConfigured`), else the Configured Grant Confirmation MAC
+CE, and is cancelled. -/
+@[req "REQ-38321-5.8.2-045" "REQ-38321-5.8.2-046" "REQ-38321-5.8.2-047"]
+def cgOnUlResources (s : CgState) (listConfigured : Bool) : CgState × List CgOutput :=
+  if s.confirmationPending then
+    ({ s with confirmationPending := false }, [.generateConfirmation listConfigured])
+  else (s, [])
+
+/-- First transmission of the confirmation MAC CE: a Type 2 grant whose deactivation it confirms
+is cleared. -/
+@[req "REQ-38321-5.8.2-048"]
+def cgOnConfirmationTransmitted (s : CgState) : CgState × List CgOutput :=
+  if s.confirmsDeactivation then
+    ({ stored := false, active := false, confirmationPending := false,
+       confirmsDeactivation := false }, [.grantCleared])
+  else (s, [])
+
+/-- Step function of the configured grant life cycle: a configured Type 1 grant is stored; release
+by upper layers clears the grant and its configuration. -/
+@[req "REQ-38321-5.8.2-009" "REQ-38321-5.8.2-043"]
 def cgStep (s : CgState) : CgInput → CgState × List CgOutput
   | .configureType1 => ({ s with stored := true, active := true }, [])
   | .activateType2 =>
@@ -256,56 +278,42 @@ def cgStep (s : CgState) : CgInput → CgState × List CgOutput
   | .deactivateType2 =>
     ({ s with confirmationPending := true, confirmsDeactivation := true }, [])
   | .release => ({}, [.grantCleared])
-  | .ulResources multi =>
-    if s.confirmationPending then
-      ({ s with confirmationPending := false }, [.generateConfirmation multi])
-    else (s, [])
-  | .confirmationTransmitted =>
-    if s.confirmsDeactivation then
-      ({ stored := false, active := false, confirmationPending := false,
-         confirmsDeactivation := false }, [.grantCleared])
-    else (s, [])
+  | .ulResources multi => cgOnUlResources s multi
+  | .confirmationTransmitted => cgOnConfirmationTransmitted s
 
 /-- The life cycle of one configured uplink grant. -/
-@[req "REQ-38321-5.8.2-008" "REQ-38321-5.8.2-009" "REQ-38321-5.8.2-043" "REQ-38321-5.8.2-044"
-  "REQ-38321-5.8.2-045" "REQ-38321-5.8.2-046" "REQ-38321-5.8.2-047" "REQ-38321-5.8.2-048"]
 def CgMachine : Machine CgState CgInput CgOutput where
   init := {}
   step := cgStep
 
 /-- Releasing the grant clears every configuration and grant. -/
-@[req "REQ-38321-5.8.2-043"]
 theorem release_clears (s : CgState) : (cgStep s .release).1 = {} := rfl
 
 /-- Generating the confirmation cancels the triggered confirmation. -/
-@[req "REQ-38321-5.8.2-047" "REQ-38321-5.8.2-044"]
 theorem confirmation_cancelled (s : CgState) (m : Bool) :
     (cgStep s (.ulResources m)).1.confirmationPending = false := by
-  simp only [cgStep]
+  simp only [cgStep, cgOnUlResources]
   by_cases h : s.confirmationPending = true <;> simp [h]
 
 /-- The confirmation of a deactivation, once transmitted, clears the grant. -/
-@[req "REQ-38321-5.8.2-048"]
 theorem deactivation_clears_after_confirmation (s : CgState) (h : s.confirmsDeactivation = true) :
     (cgStep s .confirmationTransmitted).1.stored = false := by
-  simp [cgStep, h]
+  simp [cgStep, cgOnConfirmationTransmitted, h]
 
 /-- A confirmation CE is generated only while a confirmation is pending. -/
-@[req "REQ-38321-5.8.2-044"]
 theorem confirmation_requires_trigger (s : CgState) (m : Bool)
     (h : CgOutput.generateConfirmation m ∈ (cgStep s (.ulResources m)).2) :
     s.confirmationPending = true := by
-  simp only [cgStep] at h
+  simp only [cgStep, cgOnUlResources] at h
   by_cases h' : s.confirmationPending = true
   · exact h'
   · simp [h'] at h
 
 /-- The Multiple Entry format is used exactly when a grant is configured by
 `configuredGrantConfigToAddModList`. -/
-@[req "REQ-38321-5.8.2-045" "REQ-38321-5.8.2-046"]
 theorem confirmation_format (s : CgState) (m : Bool) (h : s.confirmationPending = true) :
     (cgStep s (.ulResources m)).2 = [.generateConfirmation m] := by
-  simp [cgStep, h]
+  simp [cgStep, cgOnUlResources, h]
 
 /-! ## Release of SPS, initialisation of Type 1 grants, additional PUSCH allocations -/
 
@@ -342,12 +350,10 @@ def spsStep (s : SpsState) : SpsEvent → SpsState
 
 /-- Release of the SPS (unicast, 5.8.1) or of the MBS SPS (5.8.1a) leaves no
 configuration and no stored assignment. -/
-@[req "REQ-38321-5.8.1-001" "REQ-38321-5.8.1-003"]
 theorem sps_release_clears (s : SpsState) : spsStep s .release = {} := rfl
 
 /-- An assignment is stored only while the SPS is configured, over every run
 from the initial state. -/
-@[req "REQ-38321-5.8.1-001"]
 theorem sps_release_then_inactive (s : SpsState) (slot : Nat) :
     (spsStep (spsStep s .release) (.activate slot)).assignment = none := rfl
 
@@ -380,7 +386,6 @@ def type1Init (p : FrameParams) (c : Type1Cfg) : Nat × Nat :=
 
 /-- The recurrence of a re-initialised Type 1 grant is the extended periodicity
 when it is configured, `periodicity` otherwise. -/
-@[req "REQ-38321-5.8.2-010" "REQ-38321-5.8.2-011"]
 theorem type1Init_period (p : FrameParams) (c : Type1Cfg) :
     (type1Init p c).2 = c.sdtPeriodicityExt.getD c.periodicity := by
   unfold type1Init; cases c.sdtPeriodicityExt <;> rfl
@@ -406,14 +411,12 @@ def cgGrantSymbols (a : AddPusch) (first : Nat) : List Nat :=
               a.offsets.map (first + ·) else [])
 
 /-- Without `cg-nrofPUSCH-InSlot` and `cg-nrofSlots` there is a single grant. -/
-@[req "REQ-38321-5.8.2-042"]
 theorem cgGrantSymbols_plain (a : AddPusch) (first : Nat)
     (h1 : a.nrofPuschInSlotConfigured = false) (h2 : a.nrofSlotsConfigured = false) :
     cgGrantSymbols a first = [first] := by
   simp [cgGrantSymbols, h1, h2]
 
 /-- With one of them configured, every additional allocation is a grant. -/
-@[req "REQ-38321-5.8.2-042"]
 theorem cgGrantSymbols_additional (a : AddPusch) (first o : Nat)
     (h : a.nrofPuschInSlotConfigured = true ∨ a.nrofSlotsConfigured = true) (ho : o ∈ a.offsets) :
     first + o ∈ cgGrantSymbols a first := by

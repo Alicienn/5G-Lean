@@ -67,7 +67,6 @@ inductive Scheme | piHalfBpsk | bpsk | qpsk | qam16 | qam64 | qam256 | qam1024
   deriving DecidableEq, Repr
 
 /-- Bits per symbol. -/
-@[req "REQ-38211-5.1-001"]
 def Scheme.bits : Scheme → Nat
   | .piHalfBpsk | .bpsk => 1
   | .qpsk => 2
@@ -84,10 +83,12 @@ def Scheme.norm : Scheme → Nat
   | .qam256 => 170
   | .qam1024 => 682
 
-/-- Maps a bit list of length `Q_m` (and symbol index for π/2-BPSK). -/
+/-- Maps binary digits (0 or 1), `Q_m` of them (and the symbol index for π/2-BPSK), to a
+complex-valued modulation symbol; other inputs are rejected. -/
 @[req "REQ-38211-5.1-001"]
 def map (s : Scheme) (i : Nat) : List Nat → Option Pt
   | bs =>
+    if bs.any (2 ≤ ·) then none else
     match s, bs with
     | .piHalfBpsk, [a] => some (piHalfBpsk i a)
     | .bpsk, [a] => some (bpsk a)
@@ -140,6 +141,12 @@ theorem axis1024_injective : ((allBits 5).map fun l =>
 
 /-- A wrong number of bits is rejected. -/
 theorem map_wrong_len : map .qpsk 0 [1] = none := by decide
+
+/-- Inputs other than the binary digits 0 and 1 are rejected. -/
+theorem map_not_binary (s : Scheme) (i : Nat) (bs : List Nat) (h : ∃ b ∈ bs, 2 ≤ b) :
+    map s i bs = none := by
+  have : bs.any (2 ≤ ·) = true := by simpa using h
+  simp [map, this]
 
 /-- π/2-BPSK alternates between two rotated constellations. -/
 theorem piHalf_rotation (b : Nat) : piHalfBpsk 1 b = ⟨-(piHalfBpsk 0 b).re, (piHalfBpsk 0 b).im⟩ := by

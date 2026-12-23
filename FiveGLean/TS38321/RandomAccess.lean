@@ -83,8 +83,10 @@ inductive RaTrigger where
   | dapsHandover
   /-- PDCCH order for an LTM candidate cell; `retransmission`: the PDCCH order
   indicates preamble re-transmission rather than initial transmission
-  (clauses 5.1.1 and 5.1.3). -/
-  | ltmCandidatePdcchOrder (retransmission : Bool)
+  (clauses 5.1.1 and 5.1.3); `preambleIndex`: its `ra-PreambleIndex`. -/
+  | ltmCandidatePdcchOrder (retransmission : Bool) (preambleIndex : Nat)
+  /-- SDT beam failure recovery (clause 5.27.1). -/
+  | sdtBfr
   | other
   deriving Repr, DecidableEq, Inhabited
 
@@ -162,7 +164,6 @@ structure RaSetParams where
 
 /-- RA-RNTI (clause 5.1.3). `sId < 14`, `tId < 80`, `fId < 8`; `ulCarrier` is
 0 for NUL and 1 for SUL. -/
-@[req "REQ-38321-5.1.3-008"]
 def raRnti (sId tId fId ulCarrier : Nat) : Nat :=
   1 + sId + 14 * tId + 14 * 80 * fId + 14 * 80 * 8 * ulCarrier
 
@@ -204,18 +205,16 @@ def backoffFromBi (bi scalingPercent : Nat) : Option Nat :=
   (backoffTableMs bi).map (· * scalingPercent)
 
 /-- A random backoff time "according to a uniform distribution between 0 and
-PREAMBLE_BACKOFF" (clauses 5.1.4, 5.1.4a, 5.1.5): the draw `u` is an oracle
-and is clamped so that the result is always in `[0, backoff]`. -/
+PREAMBLE_BACKOFF" (clauses 5.1.4, 5.1.4a, 5.1.5): for a draw `u` uniform on a range that is a
+multiple of `backoff + 1`, `u % (backoff + 1)` is uniform on `[0, backoff]`. -/
 @[req "REQ-38321-5.1.5-044" "REQ-38321-5.1.5-052"]
-def randomBackoff (backoff u : Nat) : Nat := min u backoff
+def randomBackoff (backoff u : Nat) : Nat := u % (backoff + 1)
 
 /-- The random backoff time is always bounded by `PREAMBLE_BACKOFF`. -/
-@[req "REQ-38321-5.1.5-044" "REQ-38321-5.1.5-052"]
 theorem randomBackoff_le (backoff u : Nat) : randomBackoff backoff u ≤ backoff :=
-  Nat.min_le_right _ _
+  Nat.le_of_lt_succ (Nat.mod_lt _ (Nat.succ_pos _))
 
 /-- Reserved Backoff Indicator indices (14, 15) yield no backoff value. -/
-@[req "REQ-38321-5.1.4-013" "REQ-38321-5.1.4-048"]
 theorem backoffFromBi_reserved (s : Nat) : backoffFromBi 14 s = none ∧ backoffFromBi 15 s = none :=
   ⟨rfl, rfl⟩
 
@@ -237,7 +236,6 @@ def msgAReceivedTargetPower (target delta : Int) (rampCounter : Nat) (step : Int
 
 /-- The amount of power ramping applied to the latest preamble, as indicated
 to lower layers (clauses 5.1.4, 5.1.4a). -/
-@[req "REQ-38321-5.1.4-022" "REQ-38321-5.1.4-023" "REQ-38321-5.1.4-052"]
 def rampingApplied (rampCounter : Nat) (step offset2 offsetRo : Int) : Int :=
   ((rampCounter : Int) - 1) * step + offset2 + offsetRo
 
@@ -268,6 +266,19 @@ def deltaPreambleShort (fmt : String) (mu : Nat) : Option Int :=
   | "B4" => some (3 * m)
   | "C0" => some (11 + 3 * m)
   | _ => none
+
+/-- A preamble format, as far as `DELTA_PREAMBLE` depends on it (clause 7.3): a long one (0 to
+3), or a short one with its sub-carrier spacing configuration. -/
+inductive PreambleFormat where
+  | long (n : Nat)
+  | short (fmt : String) (mu : Nat)
+  deriving Repr, DecidableEq, Inhabited
+
+/-- `DELTA_PREAMBLE` selected according to clause 7.3 (Tables 7.3-1 and 7.3-2). -/
+@[req "REQ-38321-5.1.3-004" "REQ-38321-5.1.3-019"]
+def selectDeltaPreamble : PreambleFormat → Option Int
+  | .long n => deltaPreambleLong n
+  | .short fmt mu => deltaPreambleShort fmt mu
 
 /-- RSRP thresholds of the Msg1 repetition numbers 2, 4 and 8
 (`rsrp-ThresholdMsg1-RepetitionNumX` or `sbfd-RSRP-ThresholdMsg1-RepetitionNumX`),
@@ -472,6 +483,9 @@ structure RaConfig where
   spCellBfrCbra : Bool := false
   /-- DELTA_PREAMBLE of the selected preamble format (clause 7.3), in dB. -/
   deltaPreamble : Int := 0
+  /-- The preamble format in use; when given, `DELTA_PREAMBLE` is the value of clause 7.3 for it,
+  else `deltaPreamble`. -/
+  preambleFormat : Option PreambleFormat := none
   /-- NOTE 1 of clause 5.1: when a new procedure is triggered while another is
   ongoing, it is up to the implementation to continue the ongoing one (false)
   or to start the new one (true). -/
@@ -500,6 +514,8 @@ structure RaVars where
   roType : RoType := .first
   powerOffsetRoType : Int := 0
   previousRoTypePowerRampingStep : Int := 0
+  /-- `preambleReceivedTargetPower` of `beamFailureRecoveryConfig`, when it is applied. -/
+  bfrTargetPower : Option Int := none
   /-- `preambleTransMax` in force. -/
   transMax : Nat := 7
   /-- `msgA-TransMax` in force (clause 5.1.1a). -/
@@ -550,6 +566,8 @@ structure RaInitFacts where
   recovery), 4-step and 2-step, in `rach-ConfigDedicated`. -/
   reconfCfra4 : Bool := false
   reconfCfra2 : Bool := false
+  /-- The LTM candidate cell of the PDCCH order is the one of the last preamble transmission. -/
+  sameLtmCell : Bool := false
   /-- `ra-OccasionType` is `sbfd` for the procedure. -/
   occasionTypeSbfd : Bool := false
   /-- Random Access Resources for SI request / SIB1 request provided by RRC. -/
@@ -722,7 +740,7 @@ def applyPrio2 (src : RaPrioSources) (v : RaVars) (bfrInitiated dedicatedInitiat
       | none, none => applyRaPrio v {}
 
 /-- Store the resolved 2-step power ramping step in `MSGA_PREAMBLE_POWER_RAMPING_STEP`. -/
-@[req "REQ-38321-5.1.1-021" "REQ-38321-5.1.1-039"]
+@[req "REQ-38321-5.1.1-039"]
 def finalizeTwoStepVars (cfg : RaConfig) (v : RaVars) (dedInit : Bool) : RaVars :=
   { v with
     msgATransMaxApplied := initTwoStepMsgATransMax cfg dedInit
@@ -734,13 +752,17 @@ def initFourStepBase (cfg : RaConfig) (v : RaVars) : RaVars :=
   { v with
     powerRampingStep := cfg.powerRampingStep
     scalingFactorBi := 100
+    bfrTargetPower := none
     transMax := cfg.preambleTransMax }
 
-/-- Apply `beamFailureRecoveryConfig` parameters for SpCell BFR (clause 5.1.1a). -/
+/-- Apply `powerRampingStep`, `preambleReceivedTargetPower` and `preambleTransMax` of
+`beamFailureRecoveryConfig` for SpCell beam failure recovery when it is configured for the active
+UL BWP (clause 5.1.1a). -/
 @[req "REQ-38321-5.1.1-044"]
 def initFourStepBfr (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (bfrCfgOnBwp : Bool) : RaVars :=
   match trig, bfrCfgOnBwp, cfg.bfrParams with
-  | .spCellBfr, true, some (st, _, tm) => { v with powerRampingStep := st, transMax := tm }
+  | .spCellBfr, true, some (st, p, tm) =>
+    { v with powerRampingStep := st, transMax := tm, bfrTargetPower := some p }
   | _, _, _ => v
 
 /-- 4-step prioritization from `beamFailureRecoveryConfig` (clause 5.1.1a). -/
@@ -814,7 +836,7 @@ def initTypeVars (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (switched : Bo
     else base
 
 /-- Initialize preamble transmission counter, power ramping counter and backoff (5.1.1). -/
-@[req "REQ-38321-5.1.1-010" "REQ-38321-5.1.1-011" "REQ-38321-5.1.1-012"]
+@[req "REQ-38321-5.1.1-010" "REQ-38321-5.1.1-012"]
 def initRaCounters (v : RaVars) : RaVars :=
   { v with preambleTransmissionCounter := 1, powerRampingCounter := 1, backoff := 0 }
 
@@ -822,6 +844,15 @@ def initRaCounters (v : RaVars) : RaVars :=
 @[req "REQ-38321-5.1.1-013" "REQ-38321-5.1.1-014"]
 def initRaOffsets (v : RaVars) : RaVars :=
   { v with powerOffset2Step := 0, powerOffsetRoType := 0 }
+
+/-- `PREAMBLE_POWER_RAMPING_COUNTER` at initiation: 1, except for a PDCCH order for an LTM
+candidate cell that indicates a re-transmission to the cell of the last preamble transmission,
+which keeps the previous counter (clause 5.1.1). -/
+@[req "REQ-38321-5.1.1-011"]
+def initRampingCounter (trig : RaTrigger) (sameLtmCell : Bool) (previous : Nat) : Nat :=
+  match trig with
+  | .ltmCandidatePdcchOrder true _ => if sameLtmCell then previous else 1
+  | _ => 1
 
 /-- Variables set when the procedure is initiated (clause 5.1.1): transmission
 counter 1, ramping counter 1, backoff 0, offsets 0, carrier and PCMAX, RO_TYPE,
@@ -834,16 +865,16 @@ def initVars (cfg : RaConfig) (trig : RaTrigger) (f : RaInitFacts) : RaVars :=
   initTypeVars cfg v trig false cfg.bfrParams.isSome
     (trig == .reconfWithSync || trig == .scgActivation)
 
-/-- A Random Access procedure on an SCell is initiated only by a PDCCH order
-with a `ra-PreambleIndex` different from `0b000000` (clause 5.1). -/
+/-- A Random Access procedure on an SCell or an LTM candidate cell is initiated only by a PDCCH
+order with a `ra-PreambleIndex` different from `0b000000` (clause 5.1). -/
 @[req "REQ-38321-5.1.1-001"]
 def scellInitiationAllowed (trig : RaTrigger) : Bool :=
   match trig with
   | .pdcchOrder i => i != 0
+  | .ltmCandidatePdcchOrder _ i => i != 0
   | _ => false
 
 /-- On an SCell, a PDCCH order with zero preamble index is rejected. -/
-@[req "REQ-38321-5.1.1-001"]
 theorem scellInitiationAllowed_zero_false : scellInitiationAllowed (.pdcchOrder 0) = false := rfl
 
 private theorem prio_opt_counters (v v' : RaVars) (b : Bool) (p : Option RaPrio)
@@ -920,6 +951,10 @@ structure RaSelFacts where
   /-- The CSI-RS candidate has no `ra-PreambleIndex`: use the quasi-colocated
   SSB's preamble. -/
   csiHasNoPreamble : Bool := false
+  /-- The SSB of `candidateBeamRSList` quasi-colocated with the selected CSI-RS, and its
+  `ra-PreambleIndex`. -/
+  qclSsb : Nat := 0
+  qclSsbPreamble : Nat := 0
   /-- The SSB signalled by the PDCCH order. -/
   pdcchSsb : Nat := 0
   /-- Contention-free resources signalled by an LTM Cell Switch Command MAC CE:
@@ -965,7 +1000,7 @@ structure RaSelFacts where
   sib1Resources : Bool := false
   /-- The selected PRACH occasion. -/
   occasion : RaOccasion := {}
-  /-- Random draw for the backoff, in 0.01 ms (clamped by `randomBackoff`). -/
+  /-- Random draw for the backoff (reduced by `randomBackoff`). -/
   backoffDraw : Nat := 0
   /-- The preamble or Msg3 is transmitted on a non-terrestrial network. -/
   ntn : Bool := false
@@ -1032,7 +1067,7 @@ def group4FirstMsg3 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
     match v.roType, cfg.sbfdSingle, cfg.sbfdDual with
     | .second, some (some p), _ => p
     | .second, none, some p => p
-    | _, _, _ => cfg.preambleReceivedTargetPower
+    | _, _, _ => v.bfrTargetPower.getD cfg.preambleReceivedTargetPower
   if cfg.groupB4Configured then
     if (decide (f.potentialSize > cfg.raMsg3SizeGroupA) &&
         decide (f.pathloss < v.pcmax - target - cfg.msg3DeltaPreamble -
@@ -1042,7 +1077,6 @@ def group4FirstMsg3 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
   else .a
 
 /-- Group selection for Msg3 retransmission keeps the first Msg3 group (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-029"]
 def group4RetxMsg3 (f : RaSelFacts) : RaGroup := f.firstMsg3Group
 
 /-- The Random Access Preambles group of a contention-based 4-step preamble
@@ -1053,6 +1087,7 @@ Msg3 size exceeds `ra-Msg3SizeGroupA` with enough power headroom or the
 procedure is for the CCCH and the CCCH SDU plus subheader exceeds
 `ra-Msg3SizeGroupA`; group A otherwise; for a Msg3 retransmission the group of
 the first Msg3. -/
+@[req "REQ-38321-5.1.2-029"]
 def group4 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
   if f.switchedFrom2Step then group4AfterSwitch cfg f
   else if f.msg3BufferEmpty then group4FirstMsg3 cfg v f
@@ -1075,13 +1110,13 @@ def group2WithCfra (cfg : RaConfig) (f : RaSelFacts) : RaGroup :=
   if cfg.groupB2Configured && f.dedicatedMsgAIsGroupB then .b else .a
 
 /-- Keep the group already selected for an earlier MSGA transmission (5.1.2a). -/
-@[req "REQ-38321-5.1.2-049"]
 def group2Earlier (f : RaSelFacts) : Option RaGroup := f.groupSelectedBefore
 
 /-- The group of a contention-based 2-step preamble (clause 5.1.2a): a group
 selected earlier in the procedure is kept; with contention-free 2-step
 resources the dedicated MSGA TBS decides; otherwise as for 4-step with the
 MSGA parameters. -/
+@[req "REQ-38321-5.1.2-049"]
 def group2 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
   match group2Earlier f with
   | some g => g
@@ -1111,13 +1146,17 @@ def siPre (f : RaSelFacts) : Nat :=
   | some (s, p, r) => siPreamble s p r f.preamble
   | none => f.preamble
 
-/-- 4-step beam failure recovery contention-free resource selection (5.1.2). -/
+/-- 4-step beam failure recovery contention-free resource selection (5.1.2): the preamble of the
+selected SSB or CSI-RS, or, for a CSI-RS without `ra-PreambleIndex`, the preamble of the SSB of
+`candidateBeamRSList` quasi-colocated with it. -/
 @[req "REQ-38321-5.1.2-002" "REQ-38321-5.1.2-003" "REQ-38321-5.1.2-004"]
 def select4Bfr (rs : BeamRs) (f : RaSelFacts) : RaSelection :=
   match rs with
   | .ssb i => { kind := .bfrCfra, preamble := f.preamble, ssb := some i }
-  | .csiRs j => { kind := .bfrCfra, preamble := f.preamble,
-                  ssb := if f.csiHasNoPreamble then some f.anySsb else none, csiRs := some j }
+  | .csiRs j =>
+    if f.csiHasNoPreamble then
+      { kind := .bfrCfra, preamble := f.qclSsbPreamble, ssb := some f.qclSsb, csiRs := some j }
+    else { kind := .bfrCfra, preamble := f.preamble, ssb := none, csiRs := some j }
 
 /-- 4-step PDCCH-order resource selection (5.1.2). -/
 @[req "REQ-38321-5.1.2-005" "REQ-38321-5.1.2-006"]
@@ -1170,6 +1209,9 @@ where
     | .pdcchOrder i =>
       if i ≠ 0 then select4Pdcch i f
       else rest cfg v trig f
+    | .ltmCandidatePdcchOrder _ i =>
+      if i ≠ 0 then select4Pdcch i f
+      else rest cfg v trig f
     | _ => rest cfg v trig f
   rest (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts) : RaSelection :=
     match f.ltmCfra with
@@ -1194,7 +1236,6 @@ where
         | _ => select4Cb cfg v f
 
 /-- 2-step dedicated SSB resource selection (5.1.2a). -/
-@[req "REQ-38321-5.1.2-040" "REQ-38321-5.1.2-041"]
 def select2DedSsb (s : Nat) (f : RaSelFacts) : RaSelection :=
   { kind := .dedicatedSsb, preamble := f.preamble, ssb := some s }
 
@@ -1205,46 +1246,41 @@ def select2Cb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
     ssb := some (f.ssbAbove.getD f.anySsb) }
 
 /-- Random Access Resource selection for 2-step RA type (clause 5.1.2a):
-contention-free 2-step resources of `rach-ConfigDedicated` when an SSB above
-`msgA-RSRP-ThresholdSSB` is associated with them, else a contention-based
-preamble of the selected group. -/
+contention-free 2-step resources of `rach-ConfigDedicated` when the procedure is not a recovery
+with an LTM candidate configuration and an SSB above `msgA-RSRP-ThresholdSSB` is associated with
+them, else a contention-based preamble of the selected group. -/
+@[req "REQ-38321-5.1.2-040" "REQ-38321-5.1.2-041"]
 def select2 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
-  match f.dedicatedSsb with
+  match if f.ltmExcludesDedicated then none else f.dedicatedSsb with
   | some s => select2DedSsb s f
   | none => select2Cb cfg v f
 
 /-- The preamble is chosen among the contention-based preambles exactly when
 no contention-free resource applies. -/
 theorem select2_contentionBased_iff (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) :
-    (select2 cfg v f).kind.isContentionBased = true ↔ f.dedicatedSsb = none := by
+    (select2 cfg v f).kind.isContentionBased = true ↔
+      f.ltmExcludesDedicated = true ∨ f.dedicatedSsb = none := by
   unfold select2
-  cases h : f.dedicatedSsb <;> simp [select2DedSsb, select2Cb, PreambleKind.isContentionBased]
+  cases f.ltmExcludesDedicated <;> cases h : f.dedicatedSsb <;>
+    simp [select2DedSsb, select2Cb, PreambleKind.isContentionBased]
 
 /-- The target power in force (clause 5.1.3): the second-RO SBFD ones come
 first; otherwise `preambleReceivedTargetPower`, which for a procedure initiated
 for SpCell beam failure recovery with `beamFailureRecoveryConfig` is the one
 of that configuration (clause 5.1.1a). -/
-def targetPower4 (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) : Int :=
+def targetPower4 (cfg : RaConfig) (v : RaVars) : Int :=
   match v.roType, cfg.sbfdSingle, cfg.sbfdDual with
   | .second, some (some p), _ => p
   | .second, none, some p => p
-  | _, _, _ =>
-    match trig, cfg.bfrParams with
-    | .spCellBfr, some (_, p, _) => p
-    | _, _ => cfg.preambleReceivedTargetPower
+  | _, _, _ => v.bfrTargetPower.getD cfg.preambleReceivedTargetPower
 
 /-- The `preambleReceivedTargetPower` indicated to lower layers when a RAR is
 received (4-step, clause 5.1.4): for an UL grant in SBFD symbols the SBFD
 single or dual configuration value (single: its own value if configured, else
 `preambleReceivedTargetPower`), else the value configured for the first PRACH
 occasions. -/
-@[req "REQ-38321-5.1.4-020" "REQ-38321-5.1.4-021" "REQ-38321-5.1.4-022"
-  "REQ-38321-5.1.4-023"]
-def indicatedTargetPower4 (cfg : RaConfig) (trig : RaTrigger) (ulInSbfd : Bool) : Int :=
-  let base : Int :=
-    match trig, cfg.bfrParams with
-    | .spCellBfr, some (_, p, _) => p
-    | _, _ => cfg.preambleReceivedTargetPower
+def indicatedTargetPower4 (cfg : RaConfig) (v : RaVars) (ulInSbfd : Bool) : Int :=
+  let base : Int := v.bfrTargetPower.getD cfg.preambleReceivedTargetPower
   if ulInSbfd then
     match cfg.sbfdSingle, cfg.sbfdDual with
     | some (some p), _ => p
@@ -1255,7 +1291,6 @@ def indicatedTargetPower4 (cfg : RaConfig) (trig : RaTrigger) (ulInSbfd : Bool) 
 
 /-- The `msgA-PreambleReceivedTargetPower` indicated to lower layers when a
 fallbackRAR or successRAR is received (clause 5.1.4a). -/
-@[req "REQ-38321-5.1.4-052"]
 def indicatedTargetPower2 (cfg : RaConfig) : Int := cfg.msgAPreambleReceivedTargetPower
 
 end FiveGLean.TS38321

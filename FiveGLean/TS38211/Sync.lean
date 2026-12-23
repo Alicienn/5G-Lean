@@ -13,8 +13,7 @@ import FiveGLean.TS38211.Sequences
   PBCH DM-RS positions and the resource element counts.
 * 7.4.3.1.3: PBCH DM-RS sequence initialisation.
 
-The equations are not in the converted text (AMB-3850); they are those of the
-specification.
+The equations were checked against the rendered specification (AMB-3850).
 -/
 
 namespace FiveGLean.TS38211.Sync
@@ -24,7 +23,6 @@ open Sequences Modulation
 /-! ## Cell identity (7.4.2.1) -/
 
 /-- `N_ID^cell = 3 N_ID^(1) + N_ID^(2)` with `N_ID^(1) ∈ 0..335`, `N_ID^(2) ∈ 0..2`. -/
-@[req "REQ-38211-7.4.2.1-001"]
 def cellId (n1 n2 : Nat) : Nat := 3 * n1 + n2
 
 /-- The cell identity group and the identity within the group. -/
@@ -39,6 +37,13 @@ theorem cellId_bijective (n1 n2 : Nat) (h2 : n2 < 3) :
 theorem cellId_lt (n1 n2 : Nat) (h1 : n1 < 336) (h2 : n2 < 3) : cellId n1 n2 < 1008 := by
   unfold cellId; omega
 
+/-- There are 1008 unique physical-layer cell identities: `3 N_ID^(1) + N_ID^(2)` for
+`N_ID^(1) ∈ 0..335` and `N_ID^(2) ∈ 0..2` runs through `0 .. 1007`, each once. -/
+@[req "REQ-38211-7.4.2.1-001"]
+theorem cellIds_all :
+    (List.range 336).flatMap (fun n1 => (List.range 3).map (cellId n1)) = List.range 1008 := by
+  decide +kernel
+
 /-! ## PSS and SSS (7.4.2.2, 7.4.2.3) -/
 
 /-- m-sequence of length 127 from `x(i + 7) = (Σ_{t ∈ taps} x(i + t)) mod 2`. -/
@@ -46,23 +51,24 @@ def mseq127 (init : List Nat) (taps : List Nat) : Array Nat :=
   lfsr init.toArray taps 120
 
 /-- PSS m-sequence: `x(i + 7) = (x(i + 4) + x(i)) mod 2`, `[x6 .. x0] = [1 1 1 0 1 1 0]`. -/
-@[req "REQ-38211-7.4.2.2.1-007" "REQ-38211-7.4.2.2.1-009"]
+@[req "REQ-38211-7.4.2.2.1-008"]
 def xPss : Array Nat := mseq127 [0, 1, 1, 0, 1, 1, 1] [4, 0]
 
 /-- `d_PSS(n) = 1 - 2 x((n + 43 N_ID^(2)) mod 127)`. -/
+@[req "REQ-38211-7.4.2.2.1-003" "REQ-38211-7.4.2.2.1-004"]
 def pss (n2 n : Nat) : Int := 1 - 2 * (xPss[(n + 43 * n2) % 127]! : Int)
 
 /-- First SSS m-sequence `x₀(i + 7) = (x₀(i + 4) + x₀(i)) mod 2`. -/
-@[req "REQ-38211-7.4.2.3.1-009" "REQ-38211-7.4.2.3.1-014"]
+@[req "REQ-38211-7.4.2.3.1-011"]
 def xSss0 : Array Nat := mseq127 [1, 0, 0, 0, 0, 0, 0] [4, 0]
 
 /-- Second SSS m-sequence `x₁(i + 7) = (x₁(i + 1) + x₁(i)) mod 2`. -/
-@[req "REQ-38211-7.4.2.3.1-009" "REQ-38211-7.4.2.3.1-014"]
+@[req "REQ-38211-7.4.2.3.1-012"]
 def xSss1 : Array Nat := mseq127 [1, 0, 0, 0, 0, 0, 0] [1, 0]
 
 /-- `d_SSS(n) = [1 - 2 x₀((n + m₀) mod 127)] [1 - 2 x₁((n + m₁) mod 127)]` with
 `m₀ = 15 ⌊N1/112⌋ + 5 N2` and `m₁ = N1 mod 112`. -/
-@[req "REQ-38211-7.4.2.3.1-009"]
+@[req "REQ-38211-7.4.2.3.1-004" "REQ-38211-7.4.2.3.1-005" "REQ-38211-7.4.2.3.1-006"]
 def sss (n1 n2 n : Nat) : Int :=
   let m0 := 15 * (n1 / 112) + 5 * n2
   let m1 := n1 % 112
@@ -91,8 +97,7 @@ theorem pss_shift (n2 n : Nat) : pss n2 n = pss 0 (n + 43 * n2) := by
 
 /-! ## SS/PBCH block structure (7.4.3.1) -/
 
-/-- An SS/PBCH block has 4 OFDM symbols and 240 subcarriers. -/
-@[req "REQ-38211-7.4.3.1-001" "REQ-38211-7.4.3.1-002"]
+/-- Number of OFDM symbols and of subcarriers of an SS/PBCH block. -/
 def ssbSymbols : Nat := 4
 def ssbSubcarriers : Nat := 240
 
@@ -112,6 +117,19 @@ def reKind (ν l k : Nat) : Option ReKind :=
           else if k % 4 = ν then .dmrs else .pbch)
   else some (if k % 4 = ν then .dmrs else .pbch)
 
+/-- The SS/PBCH block for the DM-RS shift `ν`: 4 OFDM symbols numbered 0 to 3, each of 240
+contiguous subcarriers numbered 0 to 239, with the channel or signal of every element. -/
+@[req "REQ-38211-7.4.3.1-001" "REQ-38211-7.4.3.1-002"]
+def ssbBlock (ν : Nat) : List (List (Option ReKind)) :=
+  (List.range ssbSymbols).map fun l => (List.range ssbSubcarriers).map (reKind ν l)
+
+theorem ssbBlock_shape (ν : Nat) :
+    (ssbBlock ν).length = 4 ∧ ∀ row ∈ ssbBlock ν, row.length = 240 := by
+  refine ⟨by simp [ssbBlock, ssbSymbols], fun row h => ?_⟩
+  simp only [ssbBlock, List.mem_map] at h
+  obtain ⟨l, _, rfl⟩ := h
+  simp [ssbSubcarriers]
+
 /-- Number of resource elements of a given kind in the block. -/
 def countKind (ν : Nat) (kd : ReKind) : Nat :=
   ((List.range 4).map fun l =>
@@ -122,7 +140,6 @@ theorem sync_re_counts : ∀ ν ∈ [0, 1, 2, 3], countKind ν .pss = 127 ∧ co
   decide +kernel
 
 /-- PBCH DM-RS: 144 resource elements; PBCH data: 432 resource elements (864 QPSK bits). -/
-@[req "REQ-38211-7.4.3.1.3-002"]
 theorem pbch_re_counts : ∀ ν ∈ [0, 1, 2, 3], countKind ν .dmrs = 144 ∧ countKind ν .pbch = 432 := by
   decide +kernel
 

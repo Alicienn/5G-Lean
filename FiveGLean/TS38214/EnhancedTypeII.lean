@@ -278,14 +278,13 @@ def eAmplitudeBitsOk (supported : Bool) (bits : Fin 4) : Bool :=
 /-! ### Refined codebooks for 48, 64 and 128 ports -/
 
 /-- Table 5.2.2.2.1a-1: the supported `(N₁, N₂)`, with `O₁ = O₂ = 4`. -/
-@[req "REQ-38214-5.2.2.2.5-292" "REQ-38214-5.2.2.2.5-293" "REQ-38214-5.2.2.2.1-151"
-  "REQ-38214-5.2.2.2.1-152"]
+@[req "REQ-38214-5.2.2.2.5-292" "REQ-38214-5.2.2.2.5-293" "REQ-38214-5.2.2.2.1-152"]
 def r19Configs : List (Nat × Panel) :=
   [(48, ⟨8, 3, 4, 4⟩), (48, ⟨6, 4, 4, 4⟩), (64, ⟨16, 2, 4, 4⟩), (64, ⟨8, 4, 4, 4⟩),
    (128, ⟨16, 4, 4, 4⟩), (128, ⟨8, 8, 4, 4⟩)]
 
 /-- The number of CSI-RS ports is `2 N₁ N₂`. -/
-@[req "REQ-38214-5.2.2.2.5-294" "REQ-38214-5.2.2.2.1-153" "REQ-38214-5.2.2.2.1-154"]
+@[req "REQ-38214-5.2.2.2.5-294" "REQ-38214-5.2.2.2.1-153"]
 theorem r19Configs_ports : r19Configs.all (fun c => c.1 == c.2.ports) = true := by decide
 
 /-- The refined codebooks apply to 48, 64 and 128 ports. -/

@@ -151,7 +151,6 @@ def isValidSamplingRatio (n : SamplingRatio) : Bool := 1 ≤ n && n ≤ 100
 /-- Table 5.5.2-1: `RgWirelineCharacteristics`: base64 `Bytes` (BBF TR-470 clause 7.5). -/
 abbrev RgWirelineCharacteristics := Bytes
 
-@[req "REQ-29571-5.5.2-006"]
 def isValidRgWirelineCharacteristics (b : RgWirelineCharacteristics) : Bool := isValidBytes b
 
 /-- Table 5.5.2-1: `Metadata`, passed transparently to the N6-LAN service functions. -/
@@ -163,7 +162,6 @@ def isValidMetadata (b : Metadata) : Bool := isValidBytes b
 /-! ## Enumerations (clause 5.5.3) -/
 
 /-- Table 5.5.3.1-1. -/
-@[req "REQ-29571-5.5.3.1-001"]
 inductive PreemptionCapability where
   | notPreempt
   | mayPreempt
@@ -175,6 +173,7 @@ def PreemptionCapability.toString : PreemptionCapability → String
   | .mayPreempt => "MAY_PREEMPT"
 
 /-- Parses the wire string of `PreemptionCapability`. -/
+@[req "REQ-29571-5.5.3.1-001"]
 def PreemptionCapability.ofString? : String → Option PreemptionCapability
   | "NOT_PREEMPT" => some .notPreempt
   | "MAY_PREEMPT" => some .mayPreempt
@@ -184,7 +183,6 @@ theorem PreemptionCapability.ofString?_toString (e : PreemptionCapability) : Pre
   cases e <;> rfl
 
 /-- Table 5.5.3.2-1. -/
-@[req "REQ-29571-5.5.3.2-001"]
 inductive PreemptionVulnerability where
   | notPreemptable
   | preemptable
@@ -196,6 +194,7 @@ def PreemptionVulnerability.toString : PreemptionVulnerability → String
   | .preemptable => "PREEMPTABLE"
 
 /-- Parses the wire string of `PreemptionVulnerability`. -/
+@[req "REQ-29571-5.5.3.2-001"]
 def PreemptionVulnerability.ofString? : String → Option PreemptionVulnerability
   | "NOT_PREEMPTABLE" => some .notPreemptable
   | "PREEMPTABLE" => some .preemptable
@@ -205,7 +204,6 @@ theorem PreemptionVulnerability.ofString?_toString (e : PreemptionVulnerability)
   cases e <;> rfl
 
 /-- Table 5.5.3.3-1. -/
-@[req "REQ-29571-5.5.3.3-001" "REQ-29571-5.5.3.3-002" "REQ-29571-5.5.3.3-003"]
 inductive ReflectiveQosAttribute where
   | rqos
   | noRqos
@@ -217,6 +215,7 @@ def ReflectiveQosAttribute.toString : ReflectiveQosAttribute → String
   | .noRqos => "NO_RQOS"
 
 /-- Parses the wire string of `ReflectiveQosAttribute`. -/
+@[req "REQ-29571-5.5.3.3-002"]
 def ReflectiveQosAttribute.ofString? : String → Option ReflectiveQosAttribute
   | "RQOS" => some .rqos
   | "NO_RQOS" => some .noRqos
@@ -226,7 +225,6 @@ theorem ReflectiveQosAttribute.ofString?_toString (e : ReflectiveQosAttribute) :
   cases e <;> rfl
 
 /-- Table 5.5.3.5-1. -/
-@[req "REQ-29571-5.5.3.5-001"]
 inductive NotificationControl where
   | requested
   | notRequested
@@ -238,6 +236,7 @@ def NotificationControl.toString : NotificationControl → String
   | .notRequested => "NOT_REQUESTED"
 
 /-- Parses the wire string of `NotificationControl`. -/
+@[req "REQ-29571-5.5.3.5-001"]
 def NotificationControl.ofString? : String → Option NotificationControl
   | "REQUESTED" => some .requested
   | "NOT_REQUESTED" => some .notRequested
@@ -247,7 +246,6 @@ theorem NotificationControl.ofString?_toString (e : NotificationControl) : Notif
   cases e <;> rfl
 
 /-- Table 5.5.3.6-1. -/
-@[req "REQ-29571-5.5.3.6-001"]
 inductive QosResourceType where
   | nonGbr
   | nonCriticalGbr
@@ -261,6 +259,7 @@ def QosResourceType.toString : QosResourceType → String
   | .criticalGbr => "CRITICAL_GBR"
 
 /-- Parses the wire string of `QosResourceType`. -/
+@[req "REQ-29571-5.5.3.6-001"]
 def QosResourceType.ofString? : String → Option QosResourceType
   | "NON_GBR" => some .nonGbr
   | "NON_CRITICAL_GBR" => some .nonCriticalGbr
@@ -271,7 +270,6 @@ theorem QosResourceType.ofString?_toString (e : QosResourceType) : QosResourceTy
   cases e <;> rfl
 
 /-- Table 5.5.3.12-1. -/
-@[req "REQ-29571-5.5.3.12-001"]
 inductive AdditionalQosFlowInfo where
   | moreLikely
   deriving DecidableEq, Repr
@@ -281,6 +279,7 @@ def AdditionalQosFlowInfo.toString : AdditionalQosFlowInfo → String
   | .moreLikely => "MORE_LIKELY"
 
 /-- Parses the wire string of `AdditionalQosFlowInfo`. -/
+@[req "REQ-29571-5.5.3.12-001"]
 def AdditionalQosFlowInfo.ofString? : String → Option AdditionalQosFlowInfo
   | "MORE_LIKELY" => some .moreLikely
   | _ => none
@@ -289,7 +288,6 @@ theorem AdditionalQosFlowInfo.ofString?_toString (e : AdditionalQosFlowInfo) : A
   cases e <;> rfl
 
 /-- Table 5.5.3.13-1. -/
-@[req "REQ-29571-5.5.3.13-001"]
 inductive PartitioningCriteria where
   | tac
   | subPlmn
@@ -307,6 +305,7 @@ def PartitioningCriteria.toString : PartitioningCriteria → String
   | .dnn => "DNN"
 
 /-- Parses the wire string of `PartitioningCriteria`. -/
+@[req "REQ-29571-5.5.3.13-001"]
 def PartitioningCriteria.ofString? : String → Option PartitioningCriteria
   | "TAC" => some .tac
   | "SUBPLMN" => some .subPlmn
@@ -319,7 +318,6 @@ theorem PartitioningCriteria.ofString?_toString (e : PartitioningCriteria) : Par
   cases e <;> rfl
 
 /-- Table 5.5.3.15-1. -/
-@[req "REQ-29571-5.5.3.15-001"]
 inductive PduSetHandlingInfo where
   | allPdusNeeded
   | allPdusNotNeeded
@@ -331,6 +329,7 @@ def PduSetHandlingInfo.toString : PduSetHandlingInfo → String
   | .allPdusNotNeeded => "ALL_PDUS_NOT_NEEDED"
 
 /-- Parses the wire string of `PduSetHandlingInfo`. -/
+@[req "REQ-29571-5.5.3.15-001"]
 def PduSetHandlingInfo.ofString? : String → Option PduSetHandlingInfo
   | "ALL_PDUS_NEEDED" => some .allPdusNeeded
   | "ALL_PDUS_NOT_NEEDED" => some .allPdusNotNeeded
@@ -585,23 +584,23 @@ structure RtpHeaderExtInfo where
   deriving DecidableEq, Repr
 
 /-- The extension identifier (RFC 8285, 1 to 255) accompanies the extension type. -/
-@[req "REQ-29571-5.5.4.14-002" "REQ-29571-5.5.4.14-003" "REQ-29571-5.5.4.14-004"]
+@[req "REQ-29571-5.5.4.14-003"]
 def RtpHeaderExtInfo.idValid (i : RtpHeaderExtInfo) : Bool :=
   (i.rtpHeaderExtType.isNone || i.rtpHeaderExtId.isSome) &&
   i.rtpHeaderExtId.all (fun n => 1 ≤ n && n ≤ 255)
 
 /-- `longFormat` is allowed with any of the three extension types. -/
-@[req "REQ-29571-5.5.4.14-005" "REQ-29571-5.5.4.14-006"]
+@[req "REQ-29571-5.5.4.14-005"]
 def RtpHeaderExtInfo.longFormatValid (i : RtpHeaderExtInfo) : Bool :=
   i.longFormat.isNone || i.rtpHeaderExtType.isSome
 
 /-- The PDU Set size flag is only allowed for `PDU_SET_MARKING`. -/
-@[req "REQ-29571-5.5.4.14-007" "REQ-29571-5.5.4.14-008"]
+@[req "REQ-29571-5.5.4.14-007"]
 def RtpHeaderExtInfo.sizeFlagValid (i : RtpHeaderExtInfo) : Bool :=
   i.pduSetSizeActive.isNone || i.rtpHeaderExtType == some .pduSetMarking
 
 /-- The PDU count flag is only allowed for `PDU_SET_MARKING`. -/
-@[req "REQ-29571-5.5.4.14-009" "REQ-29571-5.5.4.14-010"]
+@[req "REQ-29571-5.5.4.14-009"]
 def RtpHeaderExtInfo.countFlagValid (i : RtpHeaderExtInfo) : Bool :=
   i.pduSetPduCountActive.isNone || i.rtpHeaderExtType == some .pduSetMarking
 
@@ -623,7 +622,6 @@ structure RtpHeaderExtInfoRm where
   deriving DecidableEq, Repr
 
 /-- Applies an `RtpHeaderExtInfoRm` modification. -/
-@[req "REQ-29571-5.5.4.14A-001"]
 def RtpHeaderExtInfo.modify (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : RtpHeaderExtInfo :=
   { rtpHeaderExtType := m.rtpHeaderExtType.getD i.rtpHeaderExtType
     rtpHeaderExtId := m.rtpHeaderExtId.getD i.rtpHeaderExtId
@@ -632,20 +630,20 @@ def RtpHeaderExtInfo.modify (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Rt
     pduSetPduCountActive := m.pduSetPduCountActive.getD i.pduSetPduCountActive }
 
 /-- The resulting information after a modification obeys the identifier rules. -/
-@[req "REQ-29571-5.5.4.14A-002" "REQ-29571-5.5.4.14A-003"]
+@[req "REQ-29571-5.5.4.14A-002"]
 def RtpHeaderExtInfoRm.validFor (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
   (i.modify m).idValid
 
 /-- The conditional attributes of the modified information. -/
-@[req "REQ-29571-5.5.4.14A-004" "REQ-29571-5.5.4.14A-005"]
+@[req "REQ-29571-5.5.4.14A-004"]
 def RtpHeaderExtInfoRm.longFormatOk (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
   (i.modify m).longFormatValid
 
-@[req "REQ-29571-5.5.4.14A-006" "REQ-29571-5.5.4.14A-007"]
+@[req "REQ-29571-5.5.4.14A-006"]
 def RtpHeaderExtInfoRm.sizeFlagOk (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
   (i.modify m).sizeFlagValid
 
-@[req "REQ-29571-5.5.4.14A-008" "REQ-29571-5.5.4.14A-009"]
+@[req "REQ-29571-5.5.4.14A-008"]
 def RtpHeaderExtInfoRm.countFlagOk (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
   (i.modify m).countFlagValid
 
@@ -656,7 +654,7 @@ structure RtpPayloadInfo where
   deriving DecidableEq, Repr
 
 /-- Payload types are 0 to 127 and are mandatory with a payload format. -/
-@[req "REQ-29571-5.5.4.15-001" "REQ-29571-5.5.4.15-002" "REQ-29571-5.5.4.15-003"]
+@[req "REQ-29571-5.5.4.15-001"]
 def RtpPayloadInfo.valid (i : RtpPayloadInfo) : Bool :=
   (i.rtpPayloadFormat.isNone || !i.rtpPayloadTypeList.isEmpty) &&
   i.rtpPayloadTypeList.all (· ≤ 127)
@@ -668,7 +666,6 @@ structure RtpPayloadInfoRm where
   deriving DecidableEq, Repr
 
 /-- Applies an `RtpPayloadInfoRm` modification; the types in it stay in range. -/
-@[req "REQ-29571-5.5.4.16-001" "REQ-29571-5.5.4.16-002"]
 def RtpPayloadInfo.modify (i : RtpPayloadInfo) (m : RtpPayloadInfoRm) : RtpPayloadInfo :=
   { rtpPayloadTypeList := (m.rtpPayloadTypeList.map (·.getD [])).getD i.rtpPayloadTypeList
     rtpPayloadFormat := m.rtpPayloadFormat.getD i.rtpPayloadFormat }
@@ -683,19 +680,18 @@ structure ProtocolDescription where
   deriving DecidableEq, Repr
 
 /-- Additional header extensions require the first one. -/
-@[req "REQ-29571-5.5.4.13-004" "REQ-29571-5.5.4.13-005"]
+@[req "REQ-29571-5.5.4.13-004"]
 def ProtocolDescription.additionalValid (p : ProtocolDescription) : Bool :=
   (p.addRtpHeaderExtInfo.isEmpty || p.rtpHeaderExtInfo.isSome) &&
   p.addRtpHeaderExtInfo.all RtpHeaderExtInfo.valid
 
 /-- RTP or SRTP with a usable header extension requires `rtpHeaderExtInfo`. -/
-@[req "REQ-29571-5.5.4.13-002" "REQ-29571-5.5.4.13-003"]
+@[req "REQ-29571-5.5.4.13-002"]
 def ProtocolDescription.headerExtOk (usableExtension : Bool) (p : ProtocolDescription) : Bool :=
   (!(usableExtension && (p.transportProto == some .rtp || p.transportProto == some .srtp))
     || p.rtpHeaderExtInfo.isSome) && p.rtpHeaderExtInfo.all RtpHeaderExtInfo.valid
 
 /-- Transport protocol, payload information and media related information transfer. -/
-@[req "REQ-29571-5.5.4.13-001" "REQ-29571-5.5.4.13-006" "REQ-29571-5.5.4.13-007"]
 def ProtocolDescription.valid (p : ProtocolDescription) : Bool :=
   p.additionalValid && p.rtpHeaderExtInfo.all RtpHeaderExtInfo.valid &&
   p.rtpPayloadInfoList.all RtpPayloadInfo.valid
@@ -715,8 +711,6 @@ structure ProtocolDescriptionRm where
   deriving DecidableEq, Repr
 
 /-- Applies a `ProtocolDescriptionRm` modification. -/
-@[req "REQ-29571-5.5.4.13A-001" "REQ-29571-5.5.4.13A-002" "REQ-29571-5.5.4.13A-005"
-  "REQ-29571-5.5.4.13A-006"]
 def ProtocolDescription.modify (p : ProtocolDescription) (m : ProtocolDescriptionRm) :
     ProtocolDescription :=
   { transportProto := m.transportProto.getD p.transportProto
@@ -729,7 +723,7 @@ def ProtocolDescription.modify (p : ProtocolDescription) (m : ProtocolDescriptio
     mriTransferInfo := m.mriTransferInfo.getD p.mriTransferInfo }
 
 /-- The modified description keeps additional extensions only with a first one. -/
-@[req "REQ-29571-5.5.4.13A-003" "REQ-29571-5.5.4.13A-004"]
+@[req "REQ-29571-5.5.4.13A-003"]
 def ProtocolDescriptionRm.validFor (p : ProtocolDescription) (m : ProtocolDescriptionRm) : Bool :=
   (p.modify m).additionalValid
 

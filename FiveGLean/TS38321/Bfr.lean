@@ -231,7 +231,6 @@ def bfrOnConfigReconfigured (s : BfrState) (ongoing : Bool) : BfrStep :=
   if ongoing then (s, [], [.stopRandomAccess, .initiateRandomAccess false]) else (s, [], [])
 
 /-- The handler for each Serving Cell configured for beam failure detection (clause 5.17). -/
-@[req "REQ-38321-5.17-003"]
 def bfrHandle (cfg : BfrConfig) (_ctx : TCtx BfrTimer) (s : BfrState) :
     TEvent BfrInput BfrTimer → BfrStep
   | .input (.beamFailureInstance i) => onBfi cfg s i
@@ -316,54 +315,6 @@ theorem timer_expiry_resets (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrStat
 
 /-! ## MAC CE or SR for the recovery (clause 5.17) -/
 
-/-- What the MAC entity asks of Multiplexing and Assembly. -/
-inductive BfrCeAction where
-  | bfrCe
-  | truncatedBfrCe
-  | enhancedBfrCe
-  | truncatedEnhancedBfrCe
-  | triggerSrScell
-  | triggerSrBfdSets
-  deriving Repr, DecidableEq
-
-/-- MAC CE or SR decision when no Serving Cell has two BFD-RS sets: BFR MAC CE if full fits,
-Truncated BFR MAC CE if truncated fits, else trigger SR for SCell BFR (clause 5.17). -/
-@[req "REQ-38321-5.17-020" "REQ-38321-5.17-021" "REQ-38321-5.17-022"]
-def bfrCeDecisionOneSet (ulNew fitsFull fitsTruncated : Bool) : List BfrCeAction :=
-  if ulNew && fitsFull then [.bfrCe]
-  else if ulNew && fitsTruncated then [.truncatedBfrCe]
-  else [.triggerSrScell]
-
-/-- MAC CE or SR decision when at least one Serving Cell has two BFD-RS sets: Enhanced BFR MAC
-CE if full fits, Truncated Enhanced BFR MAC CE if truncated fits, else trigger SR for BFD-RS
-sets and SCell BFR (clause 5.17). -/
-@[req "REQ-38321-5.17-023" "REQ-38321-5.17-024" "REQ-38321-5.17-025" "REQ-38321-5.17-026"]
-def bfrCeDecisionTwoSets (ulNew fitsFull fitsTruncated : Bool) : List BfrCeAction :=
-  if ulNew && fitsFull then [.enhancedBfrCe]
-  else if ulNew && fitsTruncated then [.truncatedEnhancedBfrCe]
-  else [.triggerSrBfdSets, .triggerSrScell]
-
-/-- The MAC CE (or scheduling request) generated when a BFR is triggered and
-not cancelled for an SCell with completed candidate beam evaluation, or for a
-single set of an SpCell (clause 5.17). `anyCellTwoSets`: some Serving Cell of
-the MAC entity has two BFD-RS sets; `ulNew`: UL-SCH resources for a new
-transmission; `fitsFull`, `fitsTruncated`: they accommodate the CE (plus
-subheader) as a result of LCP. -/
-def bfrCeDecision (anyCellTwoSets ulNew fitsFull fitsTruncated : Bool) : List BfrCeAction :=
-  if !anyCellTwoSets then bfrCeDecisionOneSet ulNew fitsFull fitsTruncated
-  else bfrCeDecisionTwoSets ulNew fitsFull fitsTruncated
-
-/-- All BFRs triggered for an SCell (or for a BFD-RS set) are cancelled when a
-MAC PDU is transmitted including the BFR MAC CE (Enhanced BFR MAC CE) with its
-beam failure information (clause 5.17). -/
-@[req "REQ-38321-5.17-027" "REQ-38321-5.17-028"]
-def cancelOnCeTransmitted (s : BfrState) (i : Fin 2) : BfrState := s.set i { s.get i with triggered := false }
-
-theorem cancelOnCeTransmitted_not_triggered (s : BfrState) (i : Fin 2) :
-    ((cancelOnCeTransmitted s i).get i).triggered = false := by
-  unfold cancelOnCeTransmitted BfrState.get BfrState.set
-  by_cases h : i = 0 <;> simp [h]
-
 /-- Trigger status of the beam failure recovery of one Serving Cell, as seen by the MAC
 entity when it decides to generate a BFR MAC CE (clause 5.17). -/
 structure BfrTriggerCell where
@@ -373,7 +324,90 @@ structure BfrTriggerCell where
   triggered1 : Bool := false
   /-- Evaluation of the candidate beams according to TS 38.133 has been completed. -/
   evalCompleted : Bool := false
+  /-- Identifier of the Serving Cell. -/
+  id : Nat := 0
+  /-- The Serving Cell is configured with two BFD-RS sets. -/
+  twoSets : Bool := false
   deriving Repr, DecidableEq, Inhabited
+
+/-- What the MAC entity asks of Multiplexing and Assembly, or of the SR procedure. -/
+inductive BfrCeAction where
+  | bfrCe
+  | truncatedBfrCe
+  | enhancedBfrCe
+  | truncatedEnhancedBfrCe
+  /-- Trigger the SR for SCell beam failure recovery for each of these SCells. -/
+  | triggerSrScell (cells : List Nat)
+  /-- Trigger the SR for beam failure recovery of each of these BFD-RS sets, given
+  as (Serving Cell, set). -/
+  | triggerSrBfdSets (sets : List (Nat × Fin 2))
+  deriving Repr, DecidableEq
+
+/-- The SCells for which BFR has been triggered, not cancelled, and the evaluation of
+the candidate beams has been completed. -/
+def bfrSrScells (cells : List BfrTriggerCell) : List Nat :=
+  (cells.filter fun c => c.kind == .scell && !c.twoSets && c.triggered0 && c.evalCompleted).map
+    (·.id)
+
+/-- The BFD-RS sets for which BFR has been triggered, not cancelled, and the evaluation
+of the candidate beams has been completed. -/
+def bfrSrBfdSets (cells : List BfrTriggerCell) : List (Nat × Fin 2) :=
+  (cells.filter fun c => c.twoSets && c.evalCompleted).flatMap fun c =>
+    (if c.triggered0 then [(c.id, 0)] else []) ++ (if c.triggered1 then [(c.id, 1)] else [])
+
+/-- MAC CE or SR decision when no Serving Cell has two BFD-RS sets: BFR MAC CE if full fits,
+Truncated BFR MAC CE if truncated fits, else trigger the SR for SCell beam failure recovery
+for each SCell with a triggered and evaluated BFR (clause 5.17). -/
+@[req "REQ-38321-5.17-020" "REQ-38321-5.17-021" "REQ-38321-5.17-022"]
+def bfrCeDecisionOneSet (ulNew fitsFull fitsTruncated : Bool) (cells : List BfrTriggerCell) :
+    List BfrCeAction :=
+  if ulNew && fitsFull then [.bfrCe]
+  else if ulNew && fitsTruncated then [.truncatedBfrCe]
+  else [.triggerSrScell (bfrSrScells cells)]
+
+/-- MAC CE or SR decision when at least one Serving Cell has two BFD-RS sets: Enhanced BFR MAC
+CE if full fits, Truncated Enhanced BFR MAC CE if truncated fits, else trigger the SR for each
+BFD-RS set and for each SCell with a triggered and evaluated BFR (clause 5.17). -/
+@[req "REQ-38321-5.17-023" "REQ-38321-5.17-024" "REQ-38321-5.17-025" "REQ-38321-5.17-026"]
+def bfrCeDecisionTwoSets (ulNew fitsFull fitsTruncated : Bool) (cells : List BfrTriggerCell) :
+    List BfrCeAction :=
+  if ulNew && fitsFull then [.enhancedBfrCe]
+  else if ulNew && fitsTruncated then [.truncatedEnhancedBfrCe]
+  else [.triggerSrBfdSets (bfrSrBfdSets cells), .triggerSrScell (bfrSrScells cells)]
+
+/-- The MAC CE (or scheduling request) generated when a BFR is triggered and
+not cancelled for an SCell with completed candidate beam evaluation, or for a
+single set of an SpCell (clause 5.17). `anyCellTwoSets`: some Serving Cell of
+the MAC entity has two BFD-RS sets; `ulNew`: UL-SCH resources for a new
+transmission; `fitsFull`, `fitsTruncated`: they accommodate the CE (plus
+subheader) as a result of LCP. -/
+def bfrCeDecision (anyCellTwoSets ulNew fitsFull fitsTruncated : Bool)
+    (cells : List BfrTriggerCell) : List BfrCeAction :=
+  if !anyCellTwoSets then bfrCeDecisionOneSet ulNew fitsFull fitsTruncated cells
+  else bfrCeDecisionTwoSets ulNew fitsFull fitsTruncated cells
+
+/-- All BFRs triggered for an SCell are cancelled when a MAC PDU is transmitted that
+includes a MAC CE for BFR with the beam failure information of that SCell
+(clause 5.17). The state is the one of that Serving Cell. -/
+@[req "REQ-38321-5.17-027"]
+def cancelOnBfrCeTransmitted (kind : BfrCellKind) (s : BfrState) (ceHasCellInfo : Bool) :
+    BfrState :=
+  if kind == .scell && ceHasCellInfo then
+    { s with u0 := { s.u0 with triggered := false }, u1 := { s.u1 with triggered := false } }
+  else s
+
+/-- All BFRs triggered for a BFD-RS set are cancelled when a MAC PDU is transmitted that
+includes an Enhanced BFR MAC CE or Truncated Enhanced BFR MAC CE with the beam failure
+recovery information of that set (clause 5.17). -/
+@[req "REQ-38321-5.17-028"]
+def cancelOnEnhancedBfrCeTransmitted (s : BfrState) (i : Fin 2) (ceHasSetInfo : Bool) :
+    BfrState :=
+  if ceHasSetInfo then s.set i { s.get i with triggered := false } else s
+
+theorem cancelOnEnhancedBfrCe_not_triggered (s : BfrState) (i : Fin 2) :
+    ((cancelOnEnhancedBfrCeTransmitted s i true).get i).triggered = false := by
+  unfold cancelOnEnhancedBfrCeTransmitted BfrState.get BfrState.set
+  by_cases h : i = 0 <;> simp [h]
 
 /-- Guard of the MAC CE generation: when no Serving Cell has two BFD-RS sets, a BFR
 triggered and not cancelled for an SCell with completed candidate beam evaluation; when
@@ -387,11 +421,10 @@ def bfrCeTriggered (anyCellTwoSets : Bool) (cells : List BfrTriggerCell) : Bool 
        | _ => anyCellTwoSets && (c.triggered0 != c.triggered1))
 
 /-- The MAC CE (or scheduling request) actions including the trigger guard (clause 5.17). -/
-@[req "REQ-38321-5.17-019"]
 def bfrCeActions (anyCellTwoSets : Bool) (cells : List BfrTriggerCell)
     (ulNew fitsFull fitsTruncated : Bool) : List BfrCeAction :=
   if bfrCeTriggered anyCellTwoSets cells then
-    bfrCeDecision anyCellTwoSets ulNew fitsFull fitsTruncated
+    bfrCeDecision anyCellTwoSets ulNew fitsFull fitsTruncated cells
   else []
 
 /-- Nothing is generated while no BFR is triggered with a completed evaluation. -/
