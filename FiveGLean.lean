@@ -462,6 +462,7 @@ import FiveGLean.TS38202.Combinations
 import FiveGLean.TS38202.Tests
 import FiveGLean.TS38212.Crc
 import FiveGLean.TS38212.CsiBits
+import FiveGLean.TS38212.CsiMapping
 import FiveGLean.TS38212.CsiTypeIIBits
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
