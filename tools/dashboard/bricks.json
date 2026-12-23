@@ -412,5 +412,14 @@
   "status": "In progress",
   "prs": "",
   "detail": "Clauses 4 to 12 linked: discovery, data collection, ML models, federated learning, the analytics of clause 6 and the services; checked against TS 29.520"
+ },
+ {
+  "id": "c29562",
+  "layer": "5G core",
+  "component": "HSS services for IMS and GBA (Nhss)",
+  "specs": "29.562",
+  "status": "In progress",
+  "prs": "",
+  "detail": "Protocol tables, data rules and models of UE context management, subscriber data, authentication, GBA and event exposure; limits in docs/TS29562.md"
  }
 ]
