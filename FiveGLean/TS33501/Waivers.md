@@ -144,6 +144,8 @@ The list is produced by comparing the links with the extracted requirements.
 | Requirement | Reason |
 |---|---|
 | 13.2.4.9-001 | The JWE profile is defined in TS 33.210 and is not modelled. |
+| 13.4.1.0-003, 13.5-003 | The JWS and certificate profiles are defined in TS 33.210 and are not modelled. |
+| 13.4.1.3.2-004 | Optional discovery by the SCP; no behaviour of it is modelled. |
 | 13.1.0-004 | The SBA certificate profile is defined in TS 33.310 and is not modelled. |
 | 13.2.2.4.1-004 | Randomness of the context ID cannot be expressed; the model takes the chosen value as input. |
 
