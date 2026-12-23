@@ -127,7 +127,6 @@ def hcTransferValid (cd : Codec) (transfer : List UInt8) : Bool :=
 
 /-- In an inter-system handover, a PDU session of the PDU Session Resource Handover List
 has no valid GTP tunnel address pair. -/
-@[req "REQ-38413-8.4.1.4-001"]
 def invalidTunnel (cd : Codec) (m : NgMsg) : Bool :=
   match m.handoverType? with
   | some t => t != hoIntra5gs &&
@@ -136,8 +135,7 @@ def invalidTunnel (cd : Codec) (m : NgMsg) : Bool :=
 
 /-- Start the Handover Preparation: send HANDOVER REQUIRED with the cause and start
 `TNGRELOCprep`. -/
-@[req "REQ-38413-8.4.1.2-001" "REQ-38413-8.4.1.2-002" "REQ-38413-8.4.1.2-005"
-  "REQ-38413-8.4.1.2-011"]
+@[req "REQ-38413-8.4.1.2-001" "REQ-38413-8.4.1.2-002"]
 def srcStart (cfg : Cfg) (s : GnbState) (h : HoStart) : Res :=
   match s.src with
   | .idle =>
@@ -149,8 +147,7 @@ def srcStart (cfg : Cfg) (s : GnbState) (h : HoStart) : Res :=
 /-- HANDOVER COMMAND received: stop `TNGRELOCprep`, start `TNGRELOCoverall`, apply the
 forwarding information, release the sessions that could not be admitted. A command received
 after the initiation of the Handover Cancel procedure is ignored. -/
-@[req "REQ-38413-8.4.1.2-014" "REQ-38413-8.4.1.2-015" "REQ-38413-8.4.1.2-016"
-  "REQ-38413-8.4.1.2-021" "REQ-38413-8.4.1.2-023" "REQ-38413-8.4.1.3-004"]
+@[req "REQ-38413-8.4.1.2-015" "REQ-38413-8.4.1.3-004"]
 def srcCommand (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   if !s.srcIds m then ign s .idMismatch
   else
@@ -171,7 +168,7 @@ def srcCommand (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
     | _ => ign s .noContext
 
 /-- HANDOVER PREPARATION FAILURE received: the preparation ends, `TNGRELOCprep` stops. -/
-@[req "REQ-38413-8.4.1.3-001" "REQ-38413-8.4.1.3-002" "REQ-38413-8.4.1.3-004"]
+@[req "REQ-38413-8.4.1.3-002" "REQ-38413-8.4.1.3-004"]
 def srcPrepFailure (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   if !s.srcIds m then ign s .idMismatch
   else
@@ -186,7 +183,6 @@ def srcPrepFailure (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
 
 /-- Cancel the handover (preparation or prepared handover): send HANDOVER CANCEL and stop
 the timers. -/
-@[req "REQ-38413-8.4.5.4-001"]
 def srcCancel (s : GnbState) (cause : Cause) (resume : Bool) : Res :=
   match s.src with
   | .preparing _ | .prepared _ =>
@@ -196,7 +192,7 @@ def srcCancel (s : GnbState) (cause : Cause) (resume : Bool) : Res :=
 
 /-- The cancellation terminates: on HANDOVER CANCEL ACKNOWLEDGE, or when the expected
 acknowledge is missing (the procedure is then considered successfully terminated). -/
-@[req "REQ-38413-8.4.5.4-001" "REQ-38413-8.4.1.2-027"]
+@[req "REQ-38413-8.4.5.4-001"]
 def srcCancelDone (s : GnbState) : Res :=
   match s.src with
   | .cancelling resume =>
@@ -207,8 +203,7 @@ def srcCancelDone (s : GnbState) : Res :=
 /-- An AMF initiated PDU session management procedure arrives while the preparation is
 ongoing: either cancel the preparation and continue afterwards, or terminate the procedure
 with a cause (for example "NG intra-system handover triggered") and continue the handover. -/
-@[req "REQ-38413-8.4.1.2-025" "REQ-38413-8.4.1.2-026" "REQ-38413-8.4.1.2-027"
-  "REQ-38413-8.4.1.2-028"]
+@[req "REQ-38413-8.4.1.2-025" "REQ-38413-8.4.1.2-026" "REQ-38413-8.4.1.2-028"]
 def srcPduMgmt (_cfg : Cfg) (s : GnbState) : PduMgmtChoice → Res
   | .cancelFirst cause =>
       match s.src with
@@ -242,7 +237,7 @@ def srcOverallExpiry (_cfg : Cfg) (s : GnbState) : Res :=
 /-- Uplink RAN status transfer: for each DRB for which status preservation applies the DRB
 ID, the UL COUNT and the DL COUNT are included (an item of `DrbStatus` carries all three; the
 Receive Status of UL PDCP SDUs is optional, inside the UL value). -/
-@[req "REQ-38413-8.4.6.2-001" "REQ-38413-8.4.6.2-002"]
+@[req "REQ-38413-8.4.6.2-001"]
 def srcUlStatus (cfg : Cfg) (s : GnbState) (drbs : List DrbStatus) : Res :=
   match s.src with
   | .prepared _ =>
@@ -368,15 +363,13 @@ def accessRestrictionsOf (cfg : Cfg) (m : NgMsg) : Bool × Bool :=
 /-- The target considers the mobile IAB-MT as without PDU session and ignores the PDU Session
 Resource Setup List (8.4.2.2-068 and 8.4.2.2-004): the Mobile IAB Authorized IE and the No PDU
 Session Indication IE are contained in the HANDOVER REQUEST and the feature is supported. -/
-@[req "REQ-38413-8.4.2.2-004" "REQ-38413-8.4.2.2-068"]
 def hoNoPdu (cfg : Cfg) (m : NgMsg) : Bool :=
   m.has idNoPDUSessionIndication && m.has idMobileIABAuthorized && cfg.supports "hoNoPduSession"
 
 /-- HANDOVER REQUEST received: reject with HANDOVER FAILURE if one of the conditions of the
 abnormal-conditions clause holds, otherwise apply the IE handling rules and run the admission
 control. -/
-@[req "REQ-38413-8.4.2.2-002" "REQ-38413-8.4.2.2-004" "REQ-38413-8.4.2.2-035"
-  "REQ-38413-8.4.2.3-001"]
+@[req "REQ-38413-8.4.2.2-002" "REQ-38413-8.4.2.2-035"]
 def tgtRequest (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt, m.amfUeId with
   | .idle, some a =>
@@ -458,7 +451,6 @@ the conditions being the decisions `fwd` of the node:
 * 8.4.2.2-027: a DRB of the Data Forwarding Response DRB List has the DL Forwarding UP TNL
   Information when the forwarding of a DRB is accepted (intra-system). -/
 @[req "REQ-38413-8.4.2.2-008" "REQ-38413-8.4.2.2-011" "REQ-38413-8.4.2.2-020"
-  "REQ-38413-8.4.2.2-023" "REQ-38413-8.4.2.2-024" "REQ-38413-8.4.2.2-027"
   "REQ-38413-8.4.2.2-030"]
 def fwdOk (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice) (i : Nat) (v : Val) : Bool :=
   let cd := cfg.codec
@@ -555,7 +547,7 @@ def dapsResponseOk (cfg : Cfg) (req : NgMsg) (container : List UInt8) : Bool :=
 target decides whether the direct forwarding path is available (`AllocResult.directPathAvailable`,
 a decision of the node); if it is, the container carries the `Direct Forwarding Path
 Availability` IE. -/
-@[req "REQ-38413-8.4.2.2-095" "REQ-38413-8.4.2.2-096"]
+@[req "REQ-38413-8.4.2.2-096"]
 def directPathOk (cfg : Cfg) (req : NgMsg) (available : Bool) (container : List UInt8) : Bool :=
   let srcNode := match findRule? "hoSourceNodeID" with
     | some r => cfg.supports r.key && !(r.values cfg.codec req).isEmpty
@@ -567,7 +559,6 @@ def directPathOk (cfg : Cfg) (req : NgMsg) (available : Bool) (container : List 
 
 /-- Inter-system handover from E-UTRAN to a CAG cell (8.4.2.2-032): the acknowledge includes the
 `NPN Access Information` IE. -/
-@[req "REQ-38413-8.4.2.2-032"]
 def npnAccessOk (req : NgMsg) (cag : Bool) (extra : List NgIE) : Bool :=
   !(cag && req.handoverType? == some hoEpsTo5gs) || extra.any (·.id == idNPNAccessInformation)
 
@@ -587,7 +578,7 @@ def checkAdmitted (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice) (results : List (N
 /-- The admission control finished: HANDOVER REQUEST ACKNOWLEDGE with the result for each
 requested PDU session, or HANDOVER FAILURE when no session is admitted or a failure occurred. -/
 @[req "REQ-38413-8.4.2.2-005" "REQ-38413-8.4.2.2-006" "REQ-38413-8.4.2.2-015"
-  "REQ-38413-8.4.2.2-074" "REQ-38413-8.4.2.3-001" "REQ-38413-8.4.2.2-069"]
+  "REQ-38413-8.4.2.2-074" "REQ-38413-8.4.2.3-001"]
 def tgtAllocation (cfg : Cfg) (s : GnbState) (r : AllocResult) : Res :=
   match s.tgt with
   | .allocating a ids noPdu req =>
@@ -676,7 +667,6 @@ def psTransferOk (cfg : Cfg) (transfer : List UInt8) : Bool :=
 
 /-- The Path Switch Request Setup Failed Transfer IE of a PDU session that failed to be set up
 carries the cause (8.4.4.2-012). -/
-@[req "REQ-38413-8.4.4.2-012"]
 def psFailedTransferOk (cfg : Cfg) (transfer : List UInt8) : Bool :=
   match cfg.codec.dec "PathSwitchRequestSetupFailedTransfer" transfer with
   | some v => !(Step.follow cfg.codec (.root 0) v).isEmpty
@@ -761,7 +751,7 @@ def psFailure (s : GnbState) (m : NgMsg) : Res :=
 
 /-- The QoS related parameters of the acknowledge cannot be applied: notify the AMF with a
 PDU SESSION RESOURCE NOTIFY message. -/
-@[req "REQ-38413-8.4.4.2-108" "REQ-38413-8.4.4.2-109"]
+@[req "REQ-38413-8.4.4.2-109"]
 def psQosFailure (cfg : Cfg) (s : GnbState) (ids : List Nat) : Res :=
   match s.ps with
   | .done _ _ => (s, [], if cfg.supports "psQosNotify" then [.inr (.pduSessionNotify ids)] else [])

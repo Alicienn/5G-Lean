@@ -265,9 +265,6 @@ node ID of the secondary node, secondary RAT usage information).
 The SMF accepts or refuses the new DL transport layer addresses and, if
 accepted, answers with the UL transport layer information of the Modify
 Confirm Transfer. -/
-@[req "REQ-38413-8.2.5.2-002" "REQ-38413-8.2.5.2-003" "REQ-38413-8.2.5.2-005"
-  "REQ-38413-8.2.5.2-006" "REQ-38413-8.2.5.2-007" "REQ-38413-8.2.5.2-008"
-  "REQ-38413-8.2.5.2-009" "REQ-38413-8.2.5.2-010" "REQ-38413-8.2.5.2-022"]
 structure ModIndTr where
   bearers : List Bearer
   ies : List RespIe := []

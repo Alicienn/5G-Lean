@@ -230,7 +230,6 @@ theorem msgs_shape_run (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (c
 procedure: the messages of the NG-RAN node (except the RAN CP RELOCATION INDICATION, which carries only
 the RAN UE NGAP ID, and the non-UE-associated RETRIEVE UE INFORMATION) carry both identifiers, those
 of the AMF (except the non-UE-associated UE INFORMATION TRANSFER) carry both, over every schedule. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003"]
 theorem messages_carry_ids (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Params)
     (is : List UIn) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1
@@ -328,7 +327,6 @@ theorem le_sum_map_of_mem {α : Type} {l : List α} {x : α} (h : x ∈ l) (f : 
 
 /-- A UE CONTEXT RELEASE COMPLETE in flight to the AMF implies that the AMF is waiting for it: the
 AMF has a release pending. Over every schedule. -/
-@[req "REQ-38413-8.3.3.2-002" "REQ-38413-8.3.3.2-003"]
 theorem release_complete_in_flight_pending (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm)
     (ca : Params) (is : List UIn) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1
@@ -360,7 +358,6 @@ theorem release_complete_in_flight_pending (kind : LinkKind) (cg : GnbCfg) (ord 
 /-- UE CONTEXT RELEASE COMPLETE, NG-RAN node side: a step of the node that sends one leaves the node
 with no state at all (no identifiers, no UE context, no pending procedure), and the complete carries the
 identifiers the node held. -/
-@[req "REQ-38413-8.3.3.2-002"]
 theorem gnb_release_complete_clean (cfg : GnbCfg) (ord : ExpiryOrder Tm) (s : TState GnbState Tm)
     (i : NgMsg ⊕ GnbEnv) (y : NgMsg) (hy : Sum.inl y ∈ ((gnb cfg ord).step s i).2)
     (hep : y.ep = .ueContextRelease) :
@@ -373,7 +370,6 @@ theorem gnb_release_complete_clean (cfg : GnbCfg) (ord : ExpiryOrder Tm) (s : TS
 /-- UE CONTEXT RELEASE COMPLETE, end to end, over every coherent schedule: when the AMF is given a
 UE CONTEXT RELEASE COMPLETE, it keeps no association (no identifiers), and, when it held an
 association, it also has no release, initial context setup or modification pending. -/
-@[req "REQ-38413-8.3.3.2-003" "REQ-38413-8.3.3.2-002"]
 theorem release_complete_delivered_clean (A R : Nat) (kind : LinkKind) (cg : GnbCfg)
     (ord : ExpiryOrder Tm) (ca : Params) (is : List UIn) (hc : ∀ i ∈ is, Coh A R i) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1

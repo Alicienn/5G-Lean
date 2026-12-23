@@ -188,7 +188,6 @@ theorem hdrOf_of_apIds {m : NgMsg} {a r : Nat} (h : m.apIds = some (a, r)) :
 
 /-- (1a) The UE NGAP ID pair of each end never changes: the NG-RAN node machine keeps `ig`, the AMF
 machine `ia`. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003"]
 theorem pdu_ids_stable (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia : Hdr) {n : PNet}
     (hn : (plink kind cg ca ig ia).toLTS.Reachable n) : n.a.ids = ig ∧ n.b.ids = ia :=
   let h := pInv_reachable kind cg ca ig ia hn
@@ -200,7 +199,6 @@ every message of the AMF machine carries the pair of the AMF machine. The two pa
 only if the two machines were created for the same connection (`pdu_ids_agree`); the naive form
 "every message in flight carries the pair of the receiver" is false for `ig ≠ ia`, see
 `Witness.mismatch`. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003"]
 theorem pdu_msgs_carry (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia : Hdr) {n : PNet}
     (hn : (plink kind cg ca ig ia).toLTS.Reachable n) :
     (∀ m ∈ n.ab ++ n.sentAB ++ n.recvAB, m.apIds = some (ig.amf, ig.ran)) ∧
@@ -222,7 +220,6 @@ theorem pdu_msgs_carry (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia : Hd
 
 /-- (1c) When both machines are created for the same connection, the pair is stable and agreed at
 both ends, and every message in flight or delivered, in both directions, carries it. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003"]
 theorem pdu_ids_agree (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig : Hdr) {n : PNet}
     (hn : (plink kind cg ca ig ig).toLTS.Reachable n) :
     n.a.ids = n.b.ids ∧ n.a.ids = ig ∧
@@ -239,7 +236,6 @@ theorem pdu_ids_agree (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig : Hdr) {
 
 /-- (1d) If the machines were created for different connections, no request is ever accepted: no
 response is ever sent and no request is in progress. -/
-@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003"]
 theorem pdu_mismatch_no_response (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {ig ia : Hdr}
     (hne : ig ≠ ia) {n : PNet} (hn : (plink kind cg ca ig ia).toLTS.Reachable n) (p : Proc) :
     n.sentAB.filter (isResp p) = [] ∧ p.pend n.a = [] := by
@@ -280,7 +276,6 @@ theorem GLedger.get {ids : Hdr} {s : GnbState} {R S : List NgMsg} (h : GLedger i
 SETUP / MODIFY / RELEASE RESPONSE, `p`) are `rs`, and the responses together with the requests still
 in progress at the NG-RAN node are a permutation of the requests it accepted (those received with
 its UE NGAP ID pair), each described by the set of its PDU session IDs. -/
-@[req "REQ-38413-8.2.1.2-005" "REQ-38413-8.2.2.2-003" "REQ-38413-8.2.3.2-026"]
 theorem pdu_responses (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia : Hdr) {n : PNet}
     (hn : (plink kind cg ca ig ia).toLTS.Reachable n) (p : Proc) :
     ∃ rs : List Resp, n.sentAB.filter (isResp p) = rs.map p.respMsg ∧
@@ -292,7 +287,6 @@ the log of the messages sent by the NG-RAN node (in flight, delivered or not), t
 message of a response view `r`, and the AMF sent, and the NG-RAN node received and accepted, a
 request of `p` with the UE NGAP ID pair of the connection whose set of PDU session IDs is exactly the
 one of `r` (the response reports each PDU session of the request, successful or failed, and no other). -/
-@[req "REQ-38413-8.2.1.2-005" "REQ-38413-8.2.2.2-003" "REQ-38413-8.2.3.2-026"]
 theorem pdu_response_has_request (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia : Hdr)
     {n : PNet} (hn : (plink kind cg ca ig ia).toLTS.Reachable n) (p : Proc) {m : NgMsg}
     (hm : m ∈ n.sentAB) (hr : isResp p m = true) :
@@ -314,7 +308,6 @@ theorem pdu_response_has_request (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (
 responses sent with this set plus the number of requests in progress with this set is the number of
 accepted requests with this set. A request is thus answered at most once, a request in progress has
 no response yet, and a response exists only for a request. -/
-@[req "REQ-38413-8.2.1.2-005" "REQ-38413-8.2.2.2-003" "REQ-38413-8.2.3.2-026"]
 theorem pdu_response_count (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia : Hdr)
     {n : PNet} (hn : (plink kind cg ca ig ia).toLTS.Reachable n) (p : Proc) :
     ∃ rs : List Resp, n.sentAB.filter (isResp p) = rs.map p.respMsg ∧

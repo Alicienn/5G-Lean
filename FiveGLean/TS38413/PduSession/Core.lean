@@ -63,8 +63,6 @@ the session as such is not refused (the contested reading of clauses 8.2.1.4 and
   `REQ-38413-8.2.1.2-065`, `REQ-38413-8.2.3.4-003`). The Setup Response Transfer then has no QoS flow
   per TNL information, which the ASN.1 module does not allow (`SIZE(1..maxnoofQosFlows)`); the
   `Codec` is responsible for the encoding of that content. -/
-@[req "REQ-38413-8.2.1.4-004" "REQ-38413-8.2.1.2-063" "REQ-38413-8.2.1.2-065"
-  "REQ-38413-8.2.3.2-049" "REQ-38413-8.2.3.4-003" "REQ-38413-8.2.3.4-004"]
 inductive NoFlowReport where
   | sessionFailure
   | responseTransfer
@@ -162,9 +160,7 @@ def keptIes (cfg : GnbCfg) (l : List ReqIe) : List ReqIe := l.filter cfg.support
 
 /-- The fault, if any, that makes the NG-RAN node report a flow as failed on
 arrival (clauses 8.2.1.4, 8.2.3.4 and the IMS voice fallback). -/
-@[req "REQ-38413-8.2.1.4-004" "REQ-38413-8.2.3.4-003" "REQ-38413-8.2.3.4-004"
-  "REQ-38413-8.2.1.2-065" "REQ-38413-8.2.3.2-060" "REQ-38413-8.2.1.2-032"
-  "REQ-38413-8.2.3.2-014"]
+@[req "REQ-38413-8.2.1.4-004" "REQ-38413-8.2.3.4-003" "REQ-38413-8.2.3.4-004"]
 def flowFault (cfg : GnbCfg) (f : QosFlow) : Option Cause :=
   if f.gbr && !f.gbrInfo then some cfg.causes.invalidQos
   else if f.delayCritical && !f.mdbvDyn then some cfg.causes.invalidQos
@@ -193,9 +189,7 @@ inductive SetupPre where
 /-- Checks on arrival of a Setup Request item. `dups` are the PDU session IDs
 that occur several times in the request, `active` the established sessions. -/
 @[req "REQ-38413-8.2.1.4-001" "REQ-38413-8.2.1.4-002" "REQ-38413-8.2.1.4-003"
-  "REQ-38413-8.2.1.4-004" "REQ-38413-8.2.1.2-022" "REQ-38413-8.2.1.2-021" "REQ-38413-8.2.1.2-023"
-  "REQ-38413-8.2.1.2-065" "REQ-38413-8.2.1.2-062" "REQ-38413-8.2.1.2-063"
-  "REQ-38413-8.2.1.2-026" "REQ-38413-8.2.1.2-027" "REQ-38413-8.2.1.2-028"]
+  "REQ-38413-8.2.1.4-004" "REQ-38413-8.2.1.2-022" "REQ-38413-8.2.1.2-062"]
 def precheckSetup (cfg : GnbCfg) (active dups : List PsId) (it : Item) : SetupPre :=
   if dups.contains it.id then .rejected cfg.causes.duplicateId
   else if active.contains it.id then .rejected cfg.causes.activeId
@@ -222,7 +216,6 @@ where
 /-- The environment's answer for one PDU session of a Setup Request. Whether to
 accept a flow under notification control with one of the alternative QoS
 parameter sets is the implementation's choice (`ies` carries the index). -/
-@[req "REQ-38413-8.2.1.2-030"]
 structure SetupOk where
   /-- NG-U transport bearers; the first one is the *QoS Flow per TNL
   Information*, the others the *Additional DL QoS Flow per TNL Information*. -/
@@ -301,11 +294,8 @@ def respIes (allowed forced : List RespIe) (wanted : List RespIe) : List RespIe 
 def nodup (l : List RespIe) : List RespIe := l.eraseDups
 
 /-- Response IEs of a Setup Response transfer. -/
-@[req "REQ-38413-8.2.1.2-013" "REQ-38413-8.2.1.2-018" "REQ-38413-8.2.1.2-019"
-  "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.2-031" "REQ-38413-8.2.1.2-038"
-  "REQ-38413-8.2.1.2-039" "REQ-38413-8.2.1.2-056" "REQ-38413-8.2.1.2-066"
-  "REQ-38413-8.2.1.2-071" "REQ-38413-8.2.1.2-072" "REQ-38413-8.2.1.2-073"
-  "REQ-38413-8.2.1.2-078"]
+@[req "REQ-38413-8.2.1.2-018" "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.2-071"
+  "REQ-38413-8.2.1.2-072"]
 def setupRespIes (cfg : GnbCfg) (t : SetupTransfer) (wanted : List RespIe) : List RespIe :=
   let fl := ReqIe.ofFlows t.flows
   let sec := t.security
@@ -337,23 +327,13 @@ inductive SetupSettled where
 
 /-- Settle the environment's answer for an admitted session into the response
 transfer content and the new session context. -/
-@[req "REQ-38413-8.2.1.2-002" "REQ-38413-8.2.1.2-004" "REQ-38413-8.2.1.2-008"
-  "REQ-38413-8.2.1.2-009" "REQ-38413-8.2.1.2-010" "REQ-38413-8.2.1.2-014"
-  "REQ-38413-8.2.1.2-015" "REQ-38413-8.2.1.2-025" "REQ-38413-8.2.1.2-028"
-  "REQ-38413-8.2.1.2-029" "REQ-38413-8.2.1.2-033" "REQ-38413-8.2.1.2-034"
-  "REQ-38413-8.2.1.2-035" "REQ-38413-8.2.1.2-036" "REQ-38413-8.2.1.2-037"
-  "REQ-38413-8.2.1.2-040" "REQ-38413-8.2.1.2-041" "REQ-38413-8.2.1.2-042"
-  "REQ-38413-8.2.1.2-043" "REQ-38413-8.2.1.2-044" "REQ-38413-8.2.1.2-045"
-  "REQ-38413-8.2.1.2-046" "REQ-38413-8.2.1.2-047" "REQ-38413-8.2.1.2-048"
-  "REQ-38413-8.2.1.2-049" "REQ-38413-8.2.1.2-050" "REQ-38413-8.2.1.2-051"
-  "REQ-38413-8.2.1.2-052" "REQ-38413-8.2.1.2-053" "REQ-38413-8.2.1.2-054"
-  "REQ-38413-8.2.1.2-055" "REQ-38413-8.2.1.2-057" "REQ-38413-8.2.1.2-058"
-  "REQ-38413-8.2.1.2-059" "REQ-38413-8.2.1.2-060" "REQ-38413-8.2.1.2-061"
-  "REQ-38413-8.2.1.2-062" "REQ-38413-8.2.1.2-063" "REQ-38413-8.2.1.2-011"
-  "REQ-38413-8.2.1.2-012" "REQ-38413-8.2.1.2-016" "REQ-38413-8.2.1.2-017"
-  "REQ-38413-8.2.1.2-020" "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.2-074"
-  "REQ-38413-8.2.1.2-075" "REQ-38413-8.2.1.2-069" "REQ-38413-8.2.1.4-004"
-  "REQ-38413-8.2.1.2-065" "REQ-38413-8.2.1.2-061"]
+@[req "REQ-38413-8.2.1.2-004" "REQ-38413-8.2.1.2-008" "REQ-38413-8.2.1.2-009"
+  "REQ-38413-8.2.1.2-014" "REQ-38413-8.2.1.2-033" "REQ-38413-8.2.1.2-037"
+  "REQ-38413-8.2.1.2-040" "REQ-38413-8.2.1.2-044" "REQ-38413-8.2.1.2-047"
+  "REQ-38413-8.2.1.2-048" "REQ-38413-8.2.1.2-050" "REQ-38413-8.2.1.2-052"
+  "REQ-38413-8.2.1.2-060" "REQ-38413-8.2.1.2-061" "REQ-38413-8.2.1.2-062"
+  "REQ-38413-8.2.1.2-017" "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.4-004"
+  "REQ-38413-8.2.1.2-061"]
 def settleSetup (cfg : GnbCfg) (id : PsId) (snssai : Option Val) (t : SetupTransfer)
     (preFailed : List (Qfi × Cause)) (a : SetupAns) : SetupSettled :=
   match a with
@@ -405,7 +385,6 @@ inductive UpAct where
   | newTunnel  -- establish a new NG-U tunnel
   deriving DecidableEq, Repr, Inhabited
 
-@[req "REQ-38413-8.2.3.2-012"]
 structure ModOk where
   bearers : List Bearer := []
   /-- Redundant NG-U transport bearers allocated (clause 8.2.3.2). -/
@@ -437,8 +416,7 @@ inductive ModPre where
 or modify list and the release list is reported as failed and is not released
 (clause 8.2.3.4). -/
 @[req "REQ-38413-8.2.3.4-001" "REQ-38413-8.2.3.4-002" "REQ-38413-8.2.3.4-003"
-  "REQ-38413-8.2.3.4-004" "REQ-38413-8.2.3.4-005" "REQ-38413-8.2.3.4-006"
-  "REQ-38413-8.2.3.2-060" "REQ-38413-8.2.3.2-014" "REQ-38413-8.2.3.2-037"]
+  "REQ-38413-8.2.3.4-004" "REQ-38413-8.2.3.4-005" "REQ-38413-8.2.3.4-006"]
 def precheckModify (cfg : GnbCfg) (known dups : List PsId) (it : Item) : ModPre :=
   if dups.contains it.id then .rejected cfg.causes.duplicateId
   else if !known.contains it.id then .rejected cfg.causes.unknownId
@@ -454,12 +432,8 @@ def precheckModify (cfg : GnbCfg) (known dups : List PsId) (it : Item) : ModPre 
     .admitted { t with add := ok, release := t.release.filter fun q => !both.any (·.qfi == q) } bad
 
 /-- Response IEs of a Modify Response transfer. -/
-@[req "REQ-38413-8.2.3.2-009" "REQ-38413-8.2.3.2-011" "REQ-38413-8.2.3.2-013"
-  "REQ-38413-8.2.3.2-019" "REQ-38413-8.2.3.2-020" "REQ-38413-8.2.3.2-025"
-  "REQ-38413-8.2.3.2-056" "REQ-38413-8.2.3.2-062" "REQ-38413-8.2.3.2-063"
-  "REQ-38413-8.2.3.2-072" "REQ-38413-8.2.3.2-073" "REQ-38413-8.2.3.2-041"
-  "REQ-38413-8.2.3.2-036" "REQ-38413-8.2.3.2-034" "REQ-38413-8.2.3.2-068"
-  "REQ-38413-8.2.3.2-067"]
+@[req "REQ-38413-8.2.3.2-011" "REQ-38413-8.2.3.2-025" "REQ-38413-8.2.3.2-062"
+  "REQ-38413-8.2.3.2-072" "REQ-38413-8.2.3.2-073"]
 def modRespIes (cfg : GnbCfg) (t : ModTransfer) (up : Option UpAct) (o : ModOk) : List RespIe :=
   let fl := ReqIe.ofFlows t.add
   let forced :=
@@ -483,7 +457,7 @@ def modRespIes (cfg : GnbCfg) (t : ModTransfer) (up : Option UpAct) (o : ModOk) 
 *User Plane Failure Indication* IE is included and supported, the node performs
 one of the three alternatives; `newTunnel` needs a new DL NG-U UP TNL
 Information (`hasNew`) and `move` another existing tunnel (`hasOther`). -/
-@[req "REQ-38413-8.2.3.2-038" "REQ-38413-8.2.3.2-040" "REQ-38413-8.2.3.2-041"]
+@[req "REQ-38413-8.2.3.2-038"]
 def upActOf (cfg : GnbCfg) (t : ModTransfer) (hasNew hasOther : Bool) (o : ModOk) :
     Option UpAct :=
   match t.upFail with
@@ -518,23 +492,12 @@ def updUl (m mods : List (Tnl × Tnl)) : List (Tnl × Tnl) :=
 
 /-- Settle the environment's answer for a Modify Request item. On failure the
 session keeps the configuration it had (the caller keeps the old context). -/
-@[req "REQ-38413-8.2.3.2-002" "REQ-38413-8.2.3.2-004" "REQ-38413-8.2.3.2-005"
-  "REQ-38413-8.2.3.2-006" "REQ-38413-8.2.3.2-007" "REQ-38413-8.2.3.2-008"
-  "REQ-38413-8.2.3.2-010" "REQ-38413-8.2.3.2-012" "REQ-38413-8.2.3.2-015"
-  "REQ-38413-8.2.3.2-016" "REQ-38413-8.2.3.2-017" "REQ-38413-8.2.3.2-018"
-  "REQ-38413-8.2.3.2-021" "REQ-38413-8.2.3.2-022" "REQ-38413-8.2.3.2-023"
-  "REQ-38413-8.2.3.2-024" "REQ-38413-8.2.3.2-027" "REQ-38413-8.2.3.2-028"
-  "REQ-38413-8.2.3.2-029" "REQ-38413-8.2.3.2-030" "REQ-38413-8.2.3.2-031"
-  "REQ-38413-8.2.3.2-032" "REQ-38413-8.2.3.2-033" "REQ-38413-8.2.3.2-035"
-  "REQ-38413-8.2.3.2-037" "REQ-38413-8.2.3.2-038" "REQ-38413-8.2.3.2-039"
-  "REQ-38413-8.2.3.2-040" "REQ-38413-8.2.3.2-042" "REQ-38413-8.2.3.2-043"
-  "REQ-38413-8.2.3.2-044" "REQ-38413-8.2.3.2-045" "REQ-38413-8.2.3.2-046"
-  "REQ-38413-8.2.3.2-047" "REQ-38413-8.2.3.2-048" "REQ-38413-8.2.3.2-049"
-  "REQ-38413-8.2.3.2-050" "REQ-38413-8.2.3.2-051" "REQ-38413-8.2.3.2-052"
-  "REQ-38413-8.2.3.2-053" "REQ-38413-8.2.3.2-054" "REQ-38413-8.2.3.2-055"
-  "REQ-38413-8.2.3.2-059" "REQ-38413-8.2.3.2-061" "REQ-38413-8.2.3.2-064"
-  "REQ-38413-8.2.3.2-065" "REQ-38413-8.2.3.2-001" "REQ-38413-8.2.3.4-003"
-  "REQ-38413-8.2.3.4-004" "REQ-38413-8.2.3.2-049" "REQ-38413-8.2.3.2-060"]
+@[req "REQ-38413-8.2.3.2-004" "REQ-38413-8.2.3.2-008" "REQ-38413-8.2.3.2-016"
+  "REQ-38413-8.2.3.2-018" "REQ-38413-8.2.3.2-021" "REQ-38413-8.2.3.2-022"
+  "REQ-38413-8.2.3.2-023" "REQ-38413-8.2.3.2-024" "REQ-38413-8.2.3.2-029"
+  "REQ-38413-8.2.3.2-030" "REQ-38413-8.2.3.2-033" "REQ-38413-8.2.3.2-037"
+  "REQ-38413-8.2.3.2-038" "REQ-38413-8.2.3.2-047" "REQ-38413-8.2.3.2-048"
+  "REQ-38413-8.2.3.2-059" "REQ-38413-8.2.3.4-003" "REQ-38413-8.2.3.4-004"]
 def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTransfer)
     (preFailed : List (Qfi × Cause)) (a : ModAns) : ModSettled :=
   match a with
@@ -632,7 +595,7 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
 
 /-- Remove released QoS flows from a session; bearers left without flows
 disappear (clause 8.2.4.2: the NG-U UP TNL information is available again). -/
-@[req "REQ-38413-8.2.4.2-004" "REQ-38413-8.2.3.2-023" "REQ-38413-8.2.3.2-032"]
+@[req "REQ-38413-8.2.3.2-023"]
 def Sess.dropFlows (s : Sess) (qs : List Qfi) : Sess :=
   { s with flows := s.flows.filter (fun c => !qs.contains c.qfi),
            bearers := restrictBearers s.bearers fun q => !qs.contains q }
@@ -640,7 +603,6 @@ def Sess.dropFlows (s : Sess) (qs : List Qfi) : Sess :=
 /-- Clause 8.2.5.2: the NG-RAN node de-associates the DRB of the QoS flows whose
 modification failed. The QoS flows stay in the UE context, without DRB and
 without NG-U transport bearer. -/
-@[req "REQ-38413-8.2.5.2-016"]
 def Sess.deassociateDrb (s : Sess) (qs : List Qfi) : Sess :=
   { s with flows := s.flows.map fun c => if qs.contains c.qfi then { c with drb := none } else c,
            bearers := restrictBearers s.bearers fun q => !qs.contains q }
@@ -649,8 +611,8 @@ def Sess.deassociateDrb (s : Sess) (qs : List Qfi) : Sess :=
 notification list only for GBR flows of the session; the alternative parameter
 set index and the TSC feedback only for flows that are not fulfilled
 anymore. -/
-@[req "REQ-38413-8.2.4.2-002" "REQ-38413-8.2.4.2-003" "REQ-38413-8.2.4.2-005"
-  "REQ-38413-8.2.4.2-006" "REQ-38413-8.2.4.2-007" "REQ-38413-8.2.4.2-008"]
+@[req "REQ-38413-8.2.4.2-003" "REQ-38413-8.2.4.2-005" "REQ-38413-8.2.4.2-006"
+  "REQ-38413-8.2.4.2-007"]
 def cleanNotify (s : Sess) (n : NotifyTr) : NotifyTr :=
   let nl := n.notify.filter fun f => s.flows.any fun c => c.qfi == f.qfi && c.gbr
   { released := n.released.filter fun p => s.flows.any (·.qfi == p.1),
@@ -665,7 +627,6 @@ def NotifyTr.isEmpty (n : NotifyTr) : Bool :=
 
 /-- The Modify Indication transfer: only bearers with at least one flow are
 included (clause 8.2.5.2). -/
-@[req "REQ-38413-8.2.5.2-004"]
 def cleanModInd (t : ModIndTr) : ModIndTr :=
   { t with bearers := t.bearers.filter fun b => !b.flows.isEmpty }
 
