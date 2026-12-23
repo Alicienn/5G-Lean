@@ -32,6 +32,7 @@ import FiveGLean.TS38133.L1Rsrp
 import FiveGLean.TS38133.L1RsrpVariants
 import FiveGLean.TS38133.SftdCli
 import FiveGLean.TS38133.L1Sinr
+import FiveGLean.TS38133.PositioningMeasurements
 import FiveGLean.TS38133.TxTiming
 import FiveGLean.TS38133.TxAdjust
 import FiveGLean.TS38133.TimerTa
