@@ -16,6 +16,9 @@ import FiveGLean.TS38133.BeamFailure
 import FiveGLean.TS38133.BeamFailureVariants
 import FiveGLean.TS38133.BwpSwitching
 import FiveGLean.TS38133.TciSwitching
+import FiveGLean.TS38133.PSCellChange
+import FiveGLean.TS38133.UplinkTci
+import FiveGLean.TS38133.MultiTrpAndPreMg
 import FiveGLean.TS38133.TxTiming
 import FiveGLean.TS38133.TxAdjust
 import FiveGLean.TS38133.TimerTa

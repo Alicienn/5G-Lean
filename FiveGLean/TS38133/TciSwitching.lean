@@ -55,7 +55,7 @@ def completedInTime (elapsedSlots delaySlots : Nat) : Bool := decide (elapsedSlo
   "REQ-38133-8.10C.1-001"]
 def tciSwitchInTime (elapsed delay : Nat) : Bool := completedInTime elapsed delay
 
-@[req "REQ-38133-8.10E.1-001" "REQ-38133-8.10F.1-001"]
+@[req "REQ-38133-8.10D-001" "REQ-38133-8.10E.1-001" "REQ-38133-8.10F.1-001"]
 def tciSwitchInTimeLater (elapsed delay : Nat) : Bool := completedInTime elapsed delay
 
 @[req "REQ-38133-8.10.2A-001" "REQ-38133-8.10.3A-001" "REQ-38133-8.10B.3-001"
