@@ -1631,3 +1631,32 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-090	FiveGLean.TS38214.Csi.r17I
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-121	FiveGLean.TS38214.Csi.r17I16	413cee5adc999d69	1caaecbc59918920	85328b6cf0d8118f	offset - 1
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-151	FiveGLean.TS38214.Csi.bitmapReported	0db5804b98ccc7dc	5ec03f4277b6f636	9e7a309ab1548fa3	!decide (v ≤ 2 ∧ knz = ports * m * v)
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-153	FiveGLean.TS38214.Csi.r17Amplitudes	5cd6aa21b2bd46d8	87016409977262e2	2d4af6a689fcb6af	(eAmp1Pow4 k1, eAmp2Sq k2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-001	FiveGLean.TS38214.Csi.cjtPanel	8bd34c1cb9d78504	519ac30e43d8254c	2845e9c5bd76999b	if 1 ≤ ntrp ∧ ntrp ≤ 4 then typeIPanel? ports n1 n2 else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-002	FiveGLean.TS38214.Csi.cjtPanel	c5caed360fb97ed7	519ac30e43d8254c	2845e9c5bd76999b	if 1 ≤ ntrp ∧ ntrp ≤ 4 then typeIPanel? ports n1 n2 else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-003	FiveGLean.TS38214.Csi.cjtPanel	9a4deac434664f2f	519ac30e43d8254c	2845e9c5bd76999b	if 1 ≤ ntrp ∧ ntrp ≤ 4 then typeIPanel? ports n1 n2 else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-004	FiveGLean.TS38214.CsiCodebookReport.portsPerResource	ceb783351d69e6fd	8f8c6d3e0f242762	6a38bb255e9ad40f	2 * n1 * n2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-006	FiveGLean.TS38214.Csi.cjtParamComb	6b11035154e21c93	3619029bed7e57b2	c3975a7b61d5f587	| 7 => some ((1, 2), (1, 2), (1, 2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-007	FiveGLean.TS38214.Csi.cjtMarked	549d43cda38c527b	d3a3c95c035c9798	713e52f26ece27c3	| 3, 5 => [1, 2, 3, 4, 5, 7]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-008	FiveGLean.TS38214.Csi.cjtLAllowed	6e62204ae6ca44ce	5f9f0f38041265e1	dcdfdf07928c2c5b	!(ntrp = 1 && kL = 3 && (ports < 32 || rankAbove2 r || R = 2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-013	FiveGLean.TS38214.CodebookReportDetails.reportedCombination	365c66f8bebd536b	08a5e402a03fab85	4789692006ddc087	if 1 < configured.length then configured[selected]? else configured.head?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-014	FiveGLean.TS38214.CodebookReportDetails.reportedCombination	baabab245943e763	08a5e402a03fab85	4789692006ddc087	if 1 < configured.length then configured[selected]? else configured.head?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-062	FiveGLean.TS38214.CsiCodebookReport.rankAllowed	032131e4b4b01823	93c33a66b8d59b07	f6f9d9ded4a0f25b	decide (1 ≤ v ∧ v ≤ 4) && bitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-063	FiveGLean.TS38214.CsiCodebookReport.rankAllowed	c251364671a1a9f5	93c33a66b8d59b07	f6f9d9ded4a0f25b	decide (1 ≤ v ∧ v ≤ 4) && bitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-064	FiveGLean.TS38214.CsiCodebookReport.rankAllowed	cc388716ce7da61d	93c33a66b8d59b07	f6f9d9ded4a0f25b	decide (1 ≤ v ∧ v ≤ 4) && bitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-065	FiveGLean.TS38214.CsiCodebookReport.rankAllowed	4603f0d9dfad2451	93c33a66b8d59b07	f6f9d9ded4a0f25b	decide (1 ≤ v ∧ v ≤ 4) && bitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-067	FiveGLean.TS38214.Csi.cjtSelected	8295372cd11544ab	36b4038d65fc8a3d	6009c7fa7b221613	if restricted then List.range' 1 ntrp
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-067	FiveGLean.TS38214.CsiCodebookReport.selectedResources	8295372cd11544ab	f4ed56f3779e24a6	252c7b20752e19a3	if restricted then some all
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-068	FiveGLean.TS38214.CsiCodebookReport.selectedResources	25e3524cd60c5b8d	f4ed56f3779e24a6	252c7b20752e19a3	if s.isEmpty then none else some s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-174	FiveGLean.TS38214.CodebookReportDetails.beamVector	c6f98b5596bb7640	f92bf6636104ec2c	0946366e6d4fed9b	(o1 * (n % n1Ports) + q1, o2 * (n / n1Ports) + q2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-180	FiveGLean.TS38214.CodebookReportDetails.offsetResources	cb6889d30526a049	9b06e95fc905622c	a1e2768a4b37ad33	if mode1 then List.range' 2 (n0 - 1) else []
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-184	FiveGLean.TS38214.Csi.cjtValidO3	381cf5000d77b615	06f851f7406d4a4b	de76a9b6c71f72ab	o3 = 1 || o3 = 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-252	FiveGLean.TS38214.CsiCodebookReport.remapPosition	9cfa390328b1deae	816cb20f4d827b0a	84b83382136a919b	subMod f strongestF m
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-251	FiveGLean.TS38214.CsiCodebookReport.remapBasis	3a77ac0e94f37a62	90a77abc40e19748	c4ab2f7a308dae6f	indices.map fun x => subMod x strongest n3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-254	FiveGLean.TS38214.CsiCodebookReport.strongestIndicator	2abc75ba75018761	c276914f034a3df9	aa18a567765dd68f	if rank = 1 then (bitmapF0.take (iStar + 1)).count true - 1 else iStar
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-256	FiveGLean.TS38214.CsiCodebookReport.strongestIndicator	f122d802bce845d5	c276914f034a3df9	aa18a567765dd68f	if rank = 1 then (bitmapF0.take (iStar + 1)).count true - 1 else iStar
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-263	FiveGLean.TS38214.CsiCodebookReport.reportedPolarisation	c421812a2a0c726e	d6e5e8890d61fe68	68999a8649be0807	(iStar / l + 1) % 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-264	FiveGLean.TS38214.Csi.cjtReported	26e12c316d852804	c309bd4ba0e802cc	791e2b0b66d52c5b	(positions.filter k3).erase s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-265	FiveGLean.TS38214.Csi.cjtReported	334a7919f4850a87	c309bd4ba0e802cc	791e2b0b66d52c5b	(positions.filter k3).erase s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-293	FiveGLean.TS38214.Csi.cjtRestrictionBitsOk	495cbc9ebaf1ec1d	bd34225b42a7b13e	704469002359e9af	bits == 0 || bits == 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-294	FiveGLean.TS38214.Csi.cjtLimit	d19bbb5361cf3da4	fd0154a7548b396d	6bd5f0da20b4b4c7	if noCbsr then (1, 1) else (element.map maxAmplitudeSq).getD (1, 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-295	FiveGLean.TS38214.Csi.cjtLimit	eaa366a0ad01fd83	fd0154a7548b396d	6bd5f0da20b4b4c7	if noCbsr then (1, 1) else (element.map maxAmplitudeSq).getD (1, 1)
