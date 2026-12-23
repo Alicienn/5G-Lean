@@ -49,13 +49,28 @@ def semiPersistentSupports (f : Format) (type2Capability : Bool) : CsiContent �
   | .typeIIFull => false
 
 /-- A semi-persistent report on format 3 or 4 never carries Part 2 of a Type II report. -/
-@[req "REQ-38214-5.2.4-021" "REQ-38214-5.2.4-023"]
 theorem semiPersistent_no_full_type2 (f : Format) (c : Bool) :
     semiPersistentSupports f c .typeIIFull = false := rfl
 
+/-- On formats 3 and 4 a semi-persistent Type II report consists of Part 1 alone: the parts
+that are sent. -/
+@[req "REQ-38214-5.2.4-021"]
+def semiPersistentTypeIIParts (f : Format) (type2Capability : Bool) : List Nat :=
+  if semiPersistentSupports f type2Capability .typeIIPart1 then [1] else []
+
+/-- The wideband Type I payload is zero padded to one size, so that it is the same on format 2
+and on formats 3 and 4 whatever RI and CRI are reported. -/
+@[req "REQ-38214-5.2.4-010"]
+def widebandPayload (_format : Format) (size : Nat) (bits : List Bool) : List Bool :=
+  CsiPart2.padPart1 size bits
+
+theorem length_widebandPayload (f : Format) (size : Nat) (bits : List Bool)
+    (h : bits.length ≤ size) : (widebandPayload f size bits).length = size :=
+  CsiPart2.length_padPart1 size bits h
+
 /-- Sub-band Type I reporting on formats 3 and 4 splits the payload into two parts; wideband
 reports have one, with the same payload in every format. -/
-@[req "REQ-38214-5.2.4-010" "REQ-38214-5.2.4-012"]
+@[req "REQ-38214-5.2.4-012"]
 def pucchParts : CsiContent → Nat
   | .typeISubband => 2
   | _ => 1
@@ -65,31 +80,15 @@ def pucchParts : CsiContent → Nat
 @[req "REQ-38214-5.2.4-011"]
 def pairsWidebandAllowed (mode1 : Bool) (x : Nat) : Bool := mode1 && x == 0
 
-/-- Fields of the two parts of a sub-band report on PUCCH. -/
-inductive Field where
-  | ri | cri | cqi | cqiSecondCodeword | li | pmi
-  deriving DecidableEq, Repr
+/-- Part 1 for each sub-configuration: its RI, CRI and first codeword CQI, each if reported. -/
+@[req "REQ-38214-5.2.4-017"]
+def subConfigPart1 (subs : List (Bool × Bool × Bool)) : List (List CsiField) :=
+  subs.map fun s => (typeIParts s.1 s.2.1 s.2.2 false false 0).1
 
-/-- The contents of Part 1 and Part 2 of a sub-band report: Part 1 has the first codeword's CQI
-with RI and CRI, Part 2 the second codeword's CQI (rank above 4), LI and PMI. -/
-@[req "REQ-38214-5.2.4-015" "REQ-38214-5.2.4-016" "REQ-38214-5.2.4-017"
-  "REQ-38214-5.2.4-018"]
-def subbandParts (rank : Nat) : List Field × List Field :=
-  ([.ri, .cri, .cqi], (if 4 < rank then [.cqiSecondCodeword] else []) ++ [.li, .pmi])
-
-/-- With `valueOfM`, `M` CRIs (or `M - M_R` with `mr-SelectedResources`) are in Part 1. -/
-@[req "REQ-38214-5.2.4-019" "REQ-38214-5.2.4-020"]
-def multiCriCounts (m : Nat) (mr : Option Nat) : Nat × Nat × Nat :=
-  (m - mr.getD 0, m, m)
-
-/-- The UE omits Part 2 as in Table 5.2.3-1 when the reports do not fit. -/
-@[req "REQ-38214-5.2.4-030" "REQ-38214-5.2.4-031" "REQ-38214-5.2.4-032"]
-def part2LevelsKept (capacity : Nat) (sizes : List Nat) : Nat :=
-  CsiPart2.levelsKept capacity sizes
-
-theorem part2_fits (capacity : Nat) (sizes : List Nat) :
-    (sizes.take (part2LevelsKept capacity sizes)).sum ≤ capacity :=
-  CsiPart2.levelsKept_fits capacity sizes
+/-- Part 2 of a sub-band report with sub-configurations or with `M` CRIs: one set for each. -/
+@[req "REQ-38214-5.2.4-018" "REQ-38214-5.2.4-020"]
+def perSetPart2 (sets : List CsiPart2.ReportedSet) : List (List CsiField) :=
+  CsiPart2.part2Sets sets
 
 /-- Semi-persistent reporting on PUCCH takes place while active and the configured BWP is the
 active one; otherwise it is suspended. -/
@@ -98,6 +97,25 @@ def semiPersistentReports (activated deactivated : Bool) (configuredBwp activeBw
   activated && !deactivated && configuredBwp == activeBwp
 
 /-! ### CSI acquisition for a candidate or target cell -/
+
+/-- The resource set of `ltm-ResourcesForChannelMeasurement`: `Z ≥ 1` NZP CSI-RS resource
+indices and as many candidate ids, each id being that of the resource at its place. -/
+@[req "REQ-38214-5.2.4-041"]
+def ltmResourceList (resources candidates : List Nat) : Option (List (Nat × Nat)) :=
+  if 1 ≤ resources.length && resources.length == candidates.length then
+    some (resources.zip candidates)
+  else none
+
+/-- The resources for channel and for interference measurement: with two Resource Settings the
+NZP CSI-RS of the first and the CSI-IM of the second, with one the same for both. -/
+@[req "REQ-38214-5.2.4-039"]
+def measurementResources (first : List Nat) (second : Option (List Nat)) : List Nat × List Nat :=
+  (first, second.getD first)
+
+/-- With two Resource Settings too, at most 128 NZP CSI-RS ports are expected. -/
+@[req "REQ-38214-5.2.4-040"]
+def twoSettingPortsAllowed (settings nzpPorts : Nat) : Bool :=
+  settings != 2 || decide (nzpPorts ≤ 128)
 
 /-- The configuration of `ltm-CSI-ReportConfig` or `earlyCSI-Acquisition`. -/
 structure AcquisitionConfig where
@@ -123,8 +141,6 @@ def AcquisitionConfig.valid (c : AcquisitionConfig) : Bool :=
     (c.settings == 1 || c.nzpResources == c.imResources) &&
     c.widebandCqi && c.widebandPmi && c.typeISinglePanel && c.criRiPmiCqi
 
-@[req "REQ-38214-5.2.4-040" "REQ-38214-5.2.4-046" "REQ-38214-5.2.4-047"
-  "REQ-38214-5.2.4-048"]
 theorem valid_fields (c : AcquisitionConfig) (h : c.valid = true) :
     c.nzpPorts ≤ 128 ∧ c.widebandCqi = true ∧ c.widebandPmi = true ∧
       c.typeISinglePanel = true := by
@@ -133,7 +149,6 @@ theorem valid_fields (c : AcquisitionConfig) (h : c.valid = true) :
   obtain ⟨⟨⟨⟨⟨⟨_, hp⟩, _⟩, hcqi⟩, hpmi⟩, hcb⟩, _⟩ := h
   exact ⟨hp, hcqi, hpmi, hcb⟩
 
-@[req "REQ-38214-5.2.4-039" "REQ-38214-5.2.4-049"]
 theorem valid_im (c : AcquisitionConfig) (h : c.valid = true) (h2 : c.settings = 2) :
     c.nzpResources = c.imResources ∧ c.criRiPmiCqi = true := by
   unfold AcquisitionConfig.valid at h
@@ -143,9 +158,15 @@ theorem valid_im (c : AcquisitionConfig) (h : c.valid = true) (h2 : c.settings =
   · omega
   · exact ⟨h1, hq⟩
 
+/-- The report fields a UE expects: wideband CQI and PMI, the Type I single panel codebook and
+`cri-RI-PMI-CQI`. -/
+@[req "REQ-38214-5.2.4-046" "REQ-38214-5.2.4-047" "REQ-38214-5.2.4-048" "REQ-38214-5.2.4-049"]
+def reportFieldsExpected (c : AcquisitionConfig) : Bool :=
+  c.widebandCqi && c.widebandPmi && c.typeISinglePanel && c.criRiPmiCqi
+
 /-- The NZP CSI-RS resources of the candidate under which the report setting is configured: those
 whose candidate id equals it. -/
-@[req "REQ-38214-5.2.4-041" "REQ-38214-5.2.4-042"]
+@[req "REQ-38214-5.2.4-042"]
 def candidateResources (resources : List (Nat × Nat)) (candidate : Nat) : List Nat :=
   (resources.filter (fun r => r.2 == candidate)).map Prod.fst
 
@@ -174,7 +195,7 @@ inductive PuschKind where
   | afterContentionResolution
   deriving DecidableEq, Repr
 
-@[req "REQ-38214-5.2.4-052" "REQ-38214-5.2.4-053" "REQ-38214-5.2.4-054"]
+@[req "REQ-38214-5.2.4-052" "REQ-38214-5.2.4-053"]
 def reportPusch : Access → PuschKind
   | .rachLess => .dynamicOrConfigured
   | .contentionFree => .rarOrMsgA
@@ -182,8 +203,28 @@ def reportPusch : Access → PuschKind
 
 /-- After a switch command or a reconfiguration with sync the UE measures and reports to the new
 cell; before it only with the capability. -/
-@[req "REQ-38214-5.2.4-050" "REQ-38214-5.2.4-051" "REQ-38214-5.2.4-057"]
+@[req "REQ-38214-5.2.4-057"]
 def mayMeasure (switched capabilityBefore : Bool) : Bool := switched || capabilityBefore
+
+/-- What the response of a contention-based random access gives: a downlink assignment whose
+PDSCH is acknowledged in some slot, or an uplink grant for a PUSCH. -/
+inductive ContentionResponse where
+  | dlAssignment (ackSlot : Nat)
+  | ulGrant (puschSlot : Nat)
+  deriving DecidableEq, Repr
+
+/-- The slot of the PUSCH with the report after a contention-based access: the first dynamic or
+configured grant PUSCH after the HARQ-ACK, or the first PUSCH the response itself schedules. -/
+@[req "REQ-38214-5.2.4-054"]
+def contentionBasedPusch (grantPuschs : List Nat) : ContentionResponse → Option Nat
+  | .dlAssignment ack => (grantPuschs.filter fun s => ack < s).min?
+  | .ulGrant s => some s
+
+/-- After an LTM cell switch command or a reconfiguration with sync, with the acquisition
+configured, the report goes to the candidate or target cell. -/
+@[req "REQ-38214-5.2.4-050" "REQ-38214-5.2.4-051"]
+def reportDestination (switchReceived acquisitionConfigured : Bool) (cell : Nat) : Option Nat :=
+  if switchReceived && acquisitionConfigured then some cell else none
 
 /-- With repetition, only the first (type A) or first actual (type B) repetition carries the
 report. -/
