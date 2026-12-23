@@ -1720,6 +1720,17 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
 
+### AMB-3897: size of a PDCCH order in FR2-2
+
+- **TS / clause**: TS 38.212, clause 7.3.1.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: in a UE-specific search space of FR2-2 with `ChannelAccessMode2-r17`, the reserved
+  bits of a PDCCH order make it two bits shorter than DCI format 1_0 with C-RNTI.
+- **Interpretation chosen**: the two layouts are modelled as written; the difference is a theorem.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
