@@ -77,27 +77,51 @@ structure Stored where
   deriving DecidableEq, Repr
 
 /-- Up to ten local and twenty extended entries are stored. -/
-@[req "REQ-24301-5.3.7-015"]
 def capacity : Nat × Nat := (10, 20)
 
-/-- A received list replaces the stored one, is stored and is given to the upper layers. -/
-@[req "REQ-24301-5.3.7-006", req "REQ-24301-5.3.7-007", req "REQ-24301-5.3.7-008",
-  req "REQ-24301-5.3.7-009"]
+/-- A received list replaces the stored one and is stored; both received lists are also passed
+on. -/
+@[req "REQ-24301-5.3.7-006", req "REQ-24301-5.3.7-007", req "REQ-24301-5.3.7-008"]
 def receive (s : Stored) (o : Offer) : Stored × (Option (List Nat) × Option (List Nat)) :=
   ({ localList := (o.localList.map (·.take capacity.1)).getD s.localList,
      extended := (o.extended.map (·.take capacity.2)).getD s.extended,
      validity := if o.extended.isSome then o.validity else s.validity },
    (o.localList, o.extended))
 
-/-- Without a new list the local list is kept unless the country changed, and the extended list
-follows its validity: deleted on a PLMN change for "PLMN only", on a country change else. -/
-@[req "REQ-24301-5.3.7-010", req "REQ-24301-5.3.7-011", req "REQ-24301-5.3.7-012",
-  req "REQ-24301-5.3.7-013"]
-def onRegistration (s : Stored) (plmnChanged countryChanged : Bool) : Stored :=
-  { s with
-    localList := if countryChanged then [] else s.localList
-    extended :=
-      if plmnChanged && (s.validity == .plmnOnly || countryChanged) then [] else s.extended }
+/-- What the upper layers are given. -/
+structure ToUpperLayers where
+  localList : Option (List Nat)
+  extended : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- The upper layers get the received local list, the received extended list, or both. -/
+@[req "REQ-24301-5.3.7-009"]
+def toUpperLayers (o : Offer) : ToUpperLayers :=
+  { localList := o.localList, extended := o.extended }
+
+/-- A list of up to ten local and twenty extended entries from the network is stored whole. -/
+@[req "REQ-24301-5.3.7-015"]
+theorem receive_stores (s : Stored) (l e : List Nat) (v : Validity) (hl : l.length ≤ 10)
+    (he : e.length ≤ 20) :
+    (receive s ⟨some l, some e, v⟩).1.localList = l ∧
+      (receive s ⟨some l, some e, v⟩).1.extended = e := by
+  simp [receive, capacity, List.take_of_length_le hl, List.take_of_length_le he]
+
+/-- The stored local list after an accept message without one: kept, except after a registration
+in another country than that of the PLMN that sent it. -/
+@[req "REQ-24301-5.3.7-010"]
+def localAfterAccept (s : Stored) (o : Offer) (otherCountry : Bool) : Option (List Nat) :=
+  if o.localList.isNone then some (if otherCountry then [] else s.localList) else none
+
+/-- The stored extended list after an accept message without one: kept while the registered PLMN
+is the same; after a PLMN change, deleted when valid in that PLMN only, and otherwise kept except
+in another country. -/
+@[req "REQ-24301-5.3.7-011", req "REQ-24301-5.3.7-012", req "REQ-24301-5.3.7-013"]
+def extendedAfterAccept (s : Stored) (o : Offer) (plmnChanged otherCountry : Bool) :
+    Option (List Nat) :=
+  if o.extended.isNone then
+    some (if plmnChanged && (s.validity == .plmnOnly || otherCountry) then [] else s.extended)
+  else none
 
 /-- Both lists are deleted at switch off and USIM removal. -/
 @[req "REQ-24301-5.3.7-014"]
@@ -130,8 +154,7 @@ def onT3245Expiry (f : Forbidden) (disasterRoaming : Bool) : Forbidden :=
     invalidEps := false, invalidNonEps := false, t3245 := none }
 
 /-- Time left after a switch off with `t1` left and `t` elapsed. -/
-@[req "REQ-24301-5.3.7-018", req "REQ-24301-5.3.7-019", req "REQ-24301-5.3.7-020",
-  req "REQ-24301-5.3.7-021"]
+@[req "REQ-24301-5.3.7-020", req "REQ-24301-5.3.7-021"]
 def afterSwitchOn (t1 : Nat) : Option Nat → Option Nat
   | some t => if t < t1 then some (t1 - t) else none
   | none => some t1

@@ -278,3 +278,5 @@ procedure of TS 24.008.
 6.6.4.3-001, 6.6.5.3-002, 6.7-001 and 6.7-006 only introduce a list of actions.
 4.5-003 and 4.5-011 only introduce a list of steps.
 4.5-019 and 4.5-038 only permit an optional behaviour.
+4.5-047 only permits a configuration; 5.3.7-018 and 5.3.7-019 only introduce the behaviour after
+switch on and define t1 and t.

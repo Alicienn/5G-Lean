@@ -34,8 +34,8 @@ namespace FiveGLean.TS24301.General
 #guard isEmergency ⟨[112], [911], []⟩ 911
 #guard setupFor .cs ⟨[112], [], [999]⟩ 999 = .setup
 #guard (receive {} ⟨some (List.range 12), none, .country⟩).1.localList.length = 10
-#guard (onRegistration ⟨[1], [2], .plmnOnly⟩ true false).extended = []
-#guard (onRegistration ⟨[1], [2], .country⟩ true false).extended = [2]
+#guard extendedAfterAccept ⟨[1], [2], .plmnOnly⟩ ⟨none, none, .country⟩ true false = some []
+#guard extendedAfterAccept ⟨[1], [2], .country⟩ ⟨none, none, .country⟩ true false = some [2]
 #guard (onBarring { t3245 := some 3 } 9).t3245 = some 3
 #guard (onT3245Expiry { plmns := [1], invalidEps := true } false).plmns = []
 #guard startT3247 false false false 3 100 = some 37

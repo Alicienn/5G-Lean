@@ -3020,3 +3020,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-041	FiveGLean.TS24301.Eutra.onTime
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-042	FiveGLean.TS24301.Eutra.onTimerExpiry	0441d673cd83bf41	941cfc8ab9630f73	2c8040b10bcdd99b	.iuPsOnly => .mayAbortThenEnable
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-043	FiveGLean.TS24301.Eutra.onTimerExpiry	43e482a7a5125fb1	941cfc8ab9630f73	2c8040b10bcdd99b	.gsmIdle | .n1Idle => .enable
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.5-044	FiveGLean.TS24301.Eutra.delaysInN1Connected	9203934d6192935f	3048d0a5101ec2a8	257055592576a1a3	a constant
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-045	FiveGLean.TS24301.Eutra.enable	0e3a36492610f192	175a54f3c5656c7f	0263c27b4a55b117	plmns := m.plmns.filter (· != plmn)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-046	FiveGLean.TS24301.Eutra.mayEnableForEmergency	85486a8745ebfbff	d927825fde931302	fb0b5e65039e7693	reason = .attemptCounter && emergencyOrRlos
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-4.5-047	FiveGLean.TS24301.Eutra.enablesOnNr	cc04151b62cdfb6b	3beae82ce7c971f5	c842ab88dbe2420f	a permission to support a configuration
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.5-048	FiveGLean.TS24301.Eutra.enablesOnNr	c97a3e0f7d518c36	3beae82ce7c971f5	c842ab88dbe2420f	supported && configured && reason = .attemptCounter && selectsNgRan
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-001	FiveGLean.TS24301.General.isEmergency	3d215c0e4a125da8	8cb93db20ecdffda	cf986aea201f2fa3	n.usimAndMe.contains dialled || n.localList.contains dialled
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-002	FiveGLean.TS24301.General.setupFor	8367d9fb74c7db3d	b107e8257d6e51e1	4b6d0ad278627a4b	.ps => .ims
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-003	FiveGLean.TS24301.General.setupFor	4a54e816c18336b0	b107e8257d6e51e1	4b6d0ad278627a4b	n.usimAndMe.contains dialled || n.localList.contains dialled
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-004	FiveGLean.TS24301.General.setupFor	b1feb9f73ee913f4	b107e8257d6e51e1	4b6d0ad278627a4b	then .emergencySetup
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-015	FiveGLean.TS24301.General.capacity	8046f18a80ba94b6	4538175dc71cce21	c8197385dde6ced7	an unnamed constant pair
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-006	FiveGLean.TS24301.General.receive	a232e5356aa61bae	6f484fa2c6bd0b30	f94e30c932c9f70f	(o.localList.map (·.take capacity.1)).getD s.localList
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-007	FiveGLean.TS24301.General.receive	eae2380659905dc9	6f484fa2c6bd0b30	f94e30c932c9f70f	(o.localList.map (·.take capacity.1)).getD s.localList
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-008	FiveGLean.TS24301.General.receive	abf59a43678e4ba3	6f484fa2c6bd0b30	f94e30c932c9f70f	(o.extended.map (·.take capacity.2)).getD s.extended
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-009	FiveGLean.TS24301.General.receive	00f3bb3177d17b1e	6f484fa2c6bd0b30	f94e30c932c9f70f	an unnamed pair, the upper layers are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-010	FiveGLean.TS24301.General.onRegistration	ff342715c9013d07	18dd8a711b4e10d8	14d8ae353acdeb93	the absence of the list in the accept message is not an input
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-011	FiveGLean.TS24301.General.onRegistration	8d025470f2c83758	18dd8a711b4e10d8	14d8ae353acdeb93	the absence of the list in the accept message is not an input
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-012	FiveGLean.TS24301.General.onRegistration	040bf0d40d213c17	18dd8a711b4e10d8	14d8ae353acdeb93	the absence of the list in the accept message is not an input
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.7-013	FiveGLean.TS24301.General.onRegistration	a545dd6856db8843	18dd8a711b4e10d8	14d8ae353acdeb93	the absence of the list in the accept message is not an input
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-014	FiveGLean.TS24301.General.onSwitchOffOrRemoval	ff1615cf832841b2	f881105d596d91c0	07cafdf7c1c25033	Stored := {}
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-016	FiveGLean.TS24301.General.onBarring	1656432099ce550c	31c1c745d15c1a8e	82bb2fbc24d2ebef	f.t3245.or (some duration)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-017	FiveGLean.TS24301.General.onT3245Expiry	e0ec688b2272c99e	885acb4ff2892f9f	743e0cea691f550f	plmns := if disasterRoaming then f.plmns else []
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-5.3.7-018	FiveGLean.TS24301.General.afterSwitchOn	501d7bae841efc52	ffcaf052e7e7c933	90301a1403d9729b	only introduces the behaviour after switch on
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-5.3.7-019	FiveGLean.TS24301.General.afterSwitchOn	23d49ea2fd01fa89	ffcaf052e7e7c933	90301a1403d9729b	only defines t1 and t
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-020	FiveGLean.TS24301.General.afterSwitchOn	a6ffd1e3040d18b2	ffcaf052e7e7c933	90301a1403d9729b	if t < t1 then some (t1 - t)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-021	FiveGLean.TS24301.General.afterSwitchOn	aa72da65c8e3a5b3	ffcaf052e7e7c933	90301a1403d9729b	none => some t1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.7-024	FiveGLean.TS24301.General.persist	62c3002011f59912	9d72b520e287b576	27a7f78a63d99e5b	inNonVolatile := n1

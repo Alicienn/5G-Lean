@@ -301,7 +301,7 @@ def mayEnableForEmergency (reason : Reason) (emergencyOrRlos : Bool) : Bool :=
   reason = .attemptCounter && emergencyOrRlos
 
 /-- With "No E-UTRA Disabling In 5GS" enabled, selecting an NG-RAN cell of such a PLMN enables. -/
-@[req "REQ-24301-4.5-047", req "REQ-24301-4.5-048"]
+@[req "REQ-24301-4.5-048"]
 def enablesOnNr (supported configured : Bool) (reason : Reason) (selectsNgRan : Bool) : Bool :=
   supported && configured && reason = .attemptCounter && selectsNgRan
 
