@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38213.PdcchMonitoring
+import FiveGLean.TS38213.Pdcch
 import FiveGLean.TS38213.PdcchLimits
 
 /-!
