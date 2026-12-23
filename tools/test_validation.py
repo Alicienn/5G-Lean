@@ -101,6 +101,21 @@ def authorship_rules():
     check("another link of the same declaration", h.authors("REQ-24501-1.1-001", "N.f") == {"a", "b"})
 
 
+def governing_chain():
+    """Every parent of a sentence is shown, however far above it is."""
+    filler = [f"3> do thing {i};" for i in range(20)]
+    steps = ["The UE shall:", "1> if A; or", "1> if B:", "2> if C:", *filler, "2> else:", "3> if D:",
+             *[f"4> do other thing {i};" for i in range(20)], "4> stop timer T310;"]
+    shown = [steps[i] for i in sorted(v.governing(steps, len(steps) - 1))]
+    check("parents, else branch, joined conditions and opening",
+          shown == ["The UE shall:", "1> if A; or", "1> if B:", "2> if C:", "2> else:", "3> if D:"])
+    items = ["Before.", "If the UE has no key:", "a) the AMF sends X; and", "b) if:",
+             *[f"{i}) case {i};" for i in range(1, 20)], "20) the last case."]
+    chain = v.governing(items, len(items) - 1)
+    check("a flattened list is kept back to its opening", chain == set(range(1, len(items) - 1)))
+    check("a free sentence has no chain", not v.governing(["If X:", "a) y.", "The UE shall stop."], 2))
+
+
 def deletion_rules():
     """Removing an ok row is seen; moving it to another file or rewording it is not."""
     row = "link\tB1.c\tok\tREQ-24501-1.1-001\tN.f\ta\tb\tc\tevidence"
@@ -116,6 +131,7 @@ def deletion_rules():
 
 
 def main():
+    governing_chain()
     deletion_rules()
     authorship_rules()
     repeated_sentence()

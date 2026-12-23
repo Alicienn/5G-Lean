@@ -188,6 +188,15 @@ another branch before the two were merged: the tool accepts them, keep every row
 read again. When rows were only carried over after a passing counter-check, its links stay `audited`,
 not `validated`, until `migrate --ts N` restarts the counter-check.
 
+## What a reader is shown
+
+`next` and `sample` print every line that governs the sentence, however far back: the parent steps of
+a procedure, the earlier branches of an `else`, conditions joined by "or"/"and", the sentences that
+open it; for lists written `a)`, `1)`, `-` (their indentation is lost in conversion), the whole list
+back to its opening sentence. `[...]` marks skipped lines. Batches read this way have an id ending in
+`.f.c`. Older ones saw at most 12 lines; `validation.py unseen [--ts N] [--list]` lists the counted
+verdicts for which a condition was beyond them. Table headings are not followed.
+
 ## Comparison scripts
 
 Some links can be checked mechanically and exhaustively: the cells of a generated table against the

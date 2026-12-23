@@ -26,6 +26,7 @@ Everyone:
                                          take verdicts back (never delete a row)
   recheck [--ts 24.501]                  list the sentences whose context older versions showed wrong
   authors [--check]                      list the verdicts given by the branch that wrote the code
+  unseen [--ts 24.501] [--list]          verdicts read without a condition that governs the sentence
 
 Needs build/links.json and build/requirements.json. `next` and `sample` also need
 the converted specification in raw/ (copyrighted: sentences are only printed).
@@ -150,6 +151,8 @@ def load_registry(root=None):
 # Ends the id of a batch read with the context of the right occurrence. Older
 # versions showed the lines before the first occurrence of a repeated sentence.
 CONTEXT_MARK = ".c"
+# Ends the id of a batch read with every governing line, not only the few before.
+FULL_MARK = ".f" + CONTEXT_MARK
 
 
 class Batch:
@@ -484,6 +487,98 @@ def status(args):
 
 # ---------------------------------------------------------------- showing texts
 
+LEVEL = re.compile(r"^(\d+)> ")  # "2> if ...": the nesting of a procedure is written out
+
+
+def step_level(line):
+    m = LEVEL.match(ex.QUOTE.sub("", line))
+    return int(m.group(1)) if m else None
+
+
+def listed(line):
+    line = ex.QUOTE.sub("", line)
+    return line.startswith("- ") or bool(ex.ITEM_MARK.match(line))
+
+
+def continues(line):
+    """The line leaves its sentence open: the next one still depends on it."""
+    return line.rstrip().endswith((":", ";", ",", " and", " or"))
+
+
+def governing(lines, at):
+    """Indices of the lines that govern line `at`, however far back they are."""
+    if step_level(lines[at]) is not None:
+        return step_chain(lines, at)
+    return list_block(lines, at)
+
+
+def step_chain(lines, at):
+    """Parents of a numbered procedure step, the earlier branches of every `else` and
+    the conditions joined by "or"/"and", then the sentence that opens the procedure."""
+    chain = set()
+
+    def branches(i, level):
+        head = i
+        for j in range(i - 1, -1, -1):
+            other = step_level(lines[j])
+            if other is None:
+                if lines[j].startswith("NOTE"):
+                    continue
+                return
+            if other > level:
+                continue
+            joined = (lines[head].split("> ", 1)[1].startswith("else")
+                      or lines[j].rstrip(" ,;:").endswith((" or", " and")))
+            if other < level or not joined:
+                return
+            chain.add(j)
+            head = j
+
+    need = step_level(lines[at])
+    branches(at, need)
+    for j in range(at - 1, -1, -1):
+        level = step_level(lines[j])
+        if need == 1:
+            break
+        if level is not None and level < need:
+            chain.add(j)
+            branches(j, level)
+            need = level
+    j = min(chain | {at}) - 1
+    while j >= 0 and (step_level(lines[j]) is not None or lines[j].startswith("NOTE")):
+        j -= 1
+    while j >= 0:  # the opening sentence, and the lead-ins above it
+        chain.add(j)
+        j -= 1
+        if j < 0 or not lines[j].endswith(":"):
+            break
+    return chain
+
+
+def list_block(lines, at):
+    """Lists written a), 1), i), - have lost their indentation: keep the whole list back
+    to the sentence that opens it, which contains every parent."""
+    line = lines[at]
+    if not (listed(line) or line[:1].islower() or (at and continues(lines[at - 1]))):
+        return set()
+    chain, opened = set(), False
+    for j in range(at - 1, -1, -1):
+        prev = lines[j]
+        if step_level(prev) is not None:
+            break
+        if prev.startswith("NOTE"):
+            continue
+        if listed(prev):
+            if opened and prev.rstrip().endswith("."):
+                break  # the last item of an earlier list
+        elif prev.endswith(":"):
+            opened = True
+        elif not (continues(prev) or prev[:1].islower()):
+            break
+        chain.add(j)
+    return chain
+
+
 class Spec:
     """The converted text of one TS: the sentence and the place of every requirement."""
 
@@ -530,16 +625,35 @@ class Spec:
             self.files[clause] = lines, index, units
         return self.files[clause]
 
-    def context(self, clause, at):
-        """(lines that introduce line `at`, the line itself)."""
+    def window(self, clause, at):
+        """The indices of the few lines just before line `at` (all `next` used to show)."""
         lines = self.lines(clause)[0]
-        before = []
-        for prev in reversed(lines[:at]):
-            before.append(prev)
-            introduces = prev.endswith(":") and not ex.ITEM_MARK.match(ex.QUOTE.sub("", prev))
-            if len(before) >= 12 or (introduces and len(before) >= 2):
+        near = []
+        for i in range(at - 1, -1, -1):
+            near.append(i)
+            introduces = lines[i].endswith(":") and not ex.ITEM_MARK.match(ex.QUOTE.sub("", lines[i]))
+            if len(near) >= 12 or (introduces and len(near) >= 2):
                 break
-        return before[::-1], lines[at]
+        return near[::-1]
+
+    def unseen(self, clause, at):
+        """The governing lines of line `at` that lie outside its window."""
+        lines = self.lines(clause)[0]
+        return [lines[i] for i in sorted(governing(lines, at) - set(self.window(clause, at)))]
+
+    def context(self, clause, at):
+        """(every line that governs line `at` and the few before it, the line itself);
+        "[...]" stands for lines left out."""
+        lines = self.lines(clause)[0]
+        before, last = [], None
+        for i in sorted(governing(lines, at) | set(self.window(clause, at))):
+            if last is not None and i != last + 1:
+                before.append("[...]")
+            before.append(lines[i])
+            last = i
+        if last is not None and at != last + 1:
+            before.append("[...]")
+        return before, lines[at]
 
     def place(self, clause, rid):
         return self.lines(clause)[1][self.positions[rid]]
@@ -550,7 +664,11 @@ class Spec:
         sentence = self.texts[rid]
         first = next(i for i, unit in enumerate(self.lines(clause)[2])
                      if sentence in ex.sentences(unit, True))
-        return self.context(clause, first) != self.context(clause, self.place(clause, rid))
+        lines = self.lines(clause)[0]
+
+        def shown(at):
+            return [lines[i] for i in self.window(clause, at)], lines[at]
+        return shown(first) != shown(self.place(clause, rid))
 
 
 def spec_of(tsn):
@@ -702,8 +820,8 @@ def next_packet(args):
     items = show(tsn, todo[:size], links, reqs)
     own = sorted(n for n, b in batches.items()
                  if b.auditor == args.auditor and not b.checks and not b.script
-                 and n.endswith(CONTEXT_MARK) and not b.withdrawn)
-    batch = own[-1] if own else f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{CONTEXT_MARK}"
+                 and n.endswith(FULL_MARK) and not b.withdrawn)
+    batch = own[-1] if own else f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{FULL_MARK}"
     save_packet(tsn, {"kind": "link", "auditor": args.auditor, "batch": batch, "items": items})
     print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch}")
     how_to_answer(tsn, probe=False)
@@ -1219,6 +1337,45 @@ def recheck(args):
               f"{len(misread - reread)} ok verdict(s) to read again")
 
 
+CONDITION = re.compile(r"(?i)\b(if|else|when|unless|while|upon|except|in case|only|for each)\b")
+
+
+def unseen(args):
+    """Counted `ok` verdicts read without a condition that governs the sentence: the
+    batch is older than FULL_MARK and the old window did not reach the line."""
+    links, _, reqs, registry, _ = load_all()
+    live(registry)
+    wanted = [c.nodot(args.ts)] if args.ts else [t for t, rows in sorted(registry.items())
+                                                  if any(f[0] == "link" for _, f in rows)]
+    for tsn in wanted:
+        batches = parse(tsn, registry.get(tsn, []), reqs)[0]
+        mine = [k for k in links if ts_of(k[0]) == tsn]
+        states = link_states(batches, links, reqs, mine)
+        full = {k for n, b in batches.items() if n.endswith(FULL_MARK) or b.script
+                for k, h, v in b.rows if v == "ok" and k in links and current(links, reqs, k) == h}
+        read = sorted(k for k in mine if states[k] in ("audited", "validated") and k not in full)
+        if not read:
+            continue
+        spec = spec_of(tsn)
+        published = spec.group(r for r in reqs.values() if c.nodot(r["ts"]) == tsn)
+        hit, unknown = [], 0
+        for key in read:
+            req = reqs[key[0]]
+            local = spec.locate(req, published)
+            if local is None:
+                unknown += 1
+                continue
+            missed = [x for x in spec.unseen(req["clause"], spec.place(req["clause"], local))
+                      if CONDITION.search(x)]
+            if missed:
+                hit.append((key, missed))
+        print(f"TS {dotted(tsn)}: {len(hit)} of {len(read)} counted verdict(s) read without a governing condition"
+              + (f", {unknown} sentence(s) not found in the local conversion" if unknown else ""))
+        if args.list:
+            for key, missed in hit:
+                print(f"  {key[0]} {key[1]}: {missed[-1][:120]}")
+
+
 # ---------------------------------------------------------------- specification level
 
 def append(tsn, row):
@@ -1315,6 +1472,7 @@ def main():
                              "help": "look for the commit of each verdict in every ref"}))
     cmd("recheck", recheck, ("--ts", {}))
     cmd("authors", authors, ("--check", {"action": "store_true"}))
+    cmd("unseen", unseen, ("--ts", {}), ("--list", {"action": "store_true"}))
     cmd("withdraw", withdraw, ("--ts", {"required": True}), ("--reason", {"required": True}),
         ("--batch", {}), ("--decl", {}), ("--req", {}))
     cmd("behaviour", behaviour, ts, auditor, ("--doc", {"required": True}))
