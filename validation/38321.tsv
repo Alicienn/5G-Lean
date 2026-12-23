@@ -2669,3 +2669,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-010	FiveGLean.TS38321.lbtHand
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-015	FiveGLean.TS38321.lbtHandle	51f1239e11957a6b	d3fe8b35e15e279d	a30e69ecca4ba7a3	if !cfg.spCell && !ind && this then (s.cancelAll, [], []) else (s, [], [])
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-016	FiveGLean.TS38321.lbtHandle	4b153736cf634bd3	d3fe8b35e15e279d	a30e69ecca4ba7a3	.input .raSuccess => if cfg.spCell then (s.cancelAll, [], []) else (s, [], [])
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-017	FiveGLean.TS38321.lbtHandle	8879401b9d19f9ec	d3fe8b35e15e279d	a30e69ecca4ba7a3	.input .recoveryConfigReconfigured => (s.cancelAll, [], [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-012	FiveGLean.TS38321.lbtCeDecision	f29c8dd63626b7ef	51924604d46c7c2a	363f76c68c551e47	if spTriggered && spFits then some .generateCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-014	FiveGLean.TS38321.lbtCeDecision	b23a0c738ed09725	51924604d46c7c2a	363f76c68c551e47	else if scellTriggered then (if healthyFits then some .generateCe else some .triggerSr)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.1-003	FiveGLean.TS38321.refill	0e7029b82438effe	f07c1d8dfdd7952f	7fd5679615b52dc3	bj + ((r * elapsed : Nat) : Int)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.1-004	FiveGLean.TS38321.refill	abbc35f1da19eabb	f07c1d8dfdd7952f	7fd5679615b52dc3	((r * c.bsd : Nat) : Int)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.2-002	FiveGLean.TS38321.LcpChannel.allowedRadio	1d5513839d056ac4	2d3a9aa3f58cb683	89343e1b1fb6366f	inclOpt c.allowedScsList (some g.scs)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.2-003	FiveGLean.TS38321.LcpChannel.allowedRadio	d2690f236420228a	2d3a9aa3f58cb683	89343e1b1fb6366f	some d => decide (g.puschDuration ≤ d)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.2-004	FiveGLean.TS38321.LcpChannel.allowedCellAndCgType1	b7971a34f6d306fd	109e6165d4fa95a3	e04124c562995087	some b => !g.isCgType1 || b
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.2-005	FiveGLean.TS38321.LcpChannel.allowedCellAndCgType1	3280005bdb5568ff	109e6165d4fa95a3	e04124c562995087	inclOpt c.allowedServingCells (some g.cell)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.2-006	FiveGLean.TS38321.LcpChannel.allowedCellAndCgType1	20c0708e79b2e857	109e6165d4fa95a3	e04124c562995087	c.caDuplicationDeactivated || inclOpt c.allowedServingCells (some g.cell)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.2-007	FiveGLean.TS38321.LcpChannel.allowedGrantMeta	0c9be2e38dd9c700	e9f5e1387d8a08a3	3ab5d2321e819a47	inclOpt c.allowedCgList g.cgIndex
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.2-008	FiveGLean.TS38321.LcpChannel.allowedGrantMeta	698efe4dc7c9ca8a	e9f5e1387d8a08a3	3ab5d2321e819a47	inclOpt c.allowedPhyPriorityIndex g.phyPriorityIndex
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.2-009	FiveGLean.TS38321.LcpChannel.allowedGrantMeta	8b725e1aeca3dabc	e9f5e1387d8a08a3	3ab5d2321e819a47	inclOpt c.allowedHarqMode g.harqMode
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-004	FiveGLean.TS38321.isPriorityAdjustable	df916af8ca551276	9deb4f532aa38f32	4fef367f387425c7	decide ((if c.pduSetDiscard then pduSetRemaining else discardRemaining) < t)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-005	FiveGLean.TS38321.Slot.applied	6afa0a2846ba3aa6	5c0086e931994e25	076328bfeab4112f	some p => if s.served < s.adjustable then p else s.cfg.priority
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-009	FiveGLean.TS38321.Slot.applied	be37bb591dfd39aa	5c0086e931994e25	076328bfeab4112f	if s.served < s.adjustable then p else s.cfg.priority
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-008	FiveGLean.TS38321.serve	624777be756741e0	0f715691ca601db1	0831a91200d9bcc3	bj := if r = .first then s.bj - (s.take hdr r rem : Nat) else s.bj
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.lcp	172a66e7f64afd99	97503a73d759cae1	824a6f908b574587	pass hdr .first rem (sortSlots (l.map (select g)))
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-007	FiveGLean.TS38321.lcp	89e2a5691495098d	97503a73d759cae1	824a6f908b574587	pass hdr .first rem (sortSlots (l.map (select g)))
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-010	FiveGLean.TS38321.lcp	0d96885cf12a9a51	97503a73d759cae1	824a6f908b574587	pass hdr .second r1.1 (sortSlots r1.2)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.round1_priority	172a66e7f64afd99	0a57f21460b6c426	bc6a96d3e2c249a3	.served = (sorted[i]'(Nat.lt_trans hij hj)).cap .first
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-007	FiveGLean.TS38321.round1_priority	89e2a5691495098d	0a57f21460b6c426	bc6a96d3e2c249a3	.served = (sorted[i]'(Nat.lt_trans hij hj)).cap .first
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.strict_priority_first	172a66e7f64afd99	6d15e047083460b8	d647f0bf9d0acf9b	.served = x.cap .first
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-021	FiveGLean.TS38321.UlItem.rankTierControl	19b803f9fb7c850a	96da001b615d6bf1	56d3132383434017	.cRntiCeOrUlCcchData => some 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-022	FiveGLean.TS38321.UlItem.rankTierControl	81ab4a2b5175cd09	96da001b615d6bf1	56d3132383434017	.bfrOrCgConfirmationOrEventL1Ce => some 1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-023	FiveGLean.TS38321.UlItem.rankTierControl	c455bdc579cb7222	96da001b615d6bf1	56d3132383434017	.slCgConfirmationCe => some 2
