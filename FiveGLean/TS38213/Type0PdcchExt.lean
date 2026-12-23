@@ -158,8 +158,9 @@ theorem pat23_15A_reserved3 :
     (List.range' 13 3).all (fun i => !pat23Defined .t15A i) = true := by decide
 
 @[req "REQ-38213-13-335" "REQ-38213-13-336" "REQ-38213-13-359" "REQ-38213-13-360"]
-theorem pat23Slot_pattern3 :
-    pat23Slot .t15 3 7 12 = (7, 12) ∧ pat23Slot .t15A 1 2 4 = (2, 4) := by decide
+theorem pat23Slot_pattern3 (i sfn n : Nat) :
+    pat23Slot .t15 i sfn n = (sfn, n) ∧ pat23Slot .t15A i sfn n = (sfn, n) := by
+  constructor <;> rfl
 
 /-! ### Rules around the tables -/
 
