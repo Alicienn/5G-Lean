@@ -52,3 +52,15 @@ open FiveGLean.TS23502
   [⟨1, 7, 5, 3, 1, 6⟩, ⟨2, 8, 5, 3, 1, 6⟩, ⟨3, 7, 5, 3, 2, 60⟩] == [1]
 #guard MemberSelection.transferCandidates [⟨100, true, some 20, none⟩] [1, 2]
   [⟨1, true, 100, 10, 50⟩, ⟨2, true, 100, 30, 0⟩] == [1]
+#guard AfRequests.dnAaaAddressing false true (some 4) == some 4
+#guard AfRequests.validGroupData none false
+#guard !AfRequests.validGroupData none true
+#guard AfRequests.chargeableUpdate [1] ⟨9, 2, true, 3⟩ == none
+#guard AfRequests.validAlternatives [.reference 1, .reference 2]
+#guard !AfRequests.validAlternatives [.reference 1, .individual ⟨none, none, none, none, none, none, none⟩]
+#guard AfRequests.pcfSubscription .nef [] true == [.resourceAllocationStatus]
+#guard AfRequests.interimReport true true false == some .temporarilyUnreachable
+#guard AfRequests.completeParameters [(1, 2)] [(1, 3), (4, 5)] == [(1, 2), (4, 5)]
+#guard (AfRequests.amRequestToPcf (.supi 1) none none .delete [7]).unsubscribes == [7]
+#guard AfRequests.serviceParameterPlmns (.ue 1) [] == none
+#guard AfRequests.storeAfterAuthorisation true (fun _ _ => false) (.ue 1) (2, 3) [] == []
