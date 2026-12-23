@@ -73,6 +73,40 @@ def groupsWf : List (Layout × Nat) → List (List Env) → Bool
     noRest l && decide (rs.length = n) && decide (n ≤ 5) && rs.all (wfFrom [] l) && groupsWf gs rss
   | _, _ => false
 
+/-- A well-formed context carries at most five vectors of each kind. -/
+@[req "REQ-29274-8.38-027" "REQ-29274-8.38-070" "REQ-29274-8.38-072"]
+theorem groupsWf_atMostFive (gs : List (Layout × Nat)) (rss : List (List Env))
+    (h : groupsWf gs rss = true) : ∀ rs ∈ rss, rs.length ≤ 5 := by
+  induction gs generalizing rss with
+  | nil => cases rss <;> simp [groupsWf] at h; simp
+  | cons g gs ih =>
+    obtain ⟨l, n⟩ := g
+    cases rss with
+    | nil => simp [groupsWf] at h
+    | cons rs rss =>
+      simp only [groupsWf, Bool.and_eq_true, decide_eq_true_eq] at h
+      obtain ⟨⟨⟨⟨_, hn⟩, h5⟩, _⟩, ht⟩ := h
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · omega
+      · exact ih rss ht x hx
+
+/-- The announced counts are the numbers of vectors carried: a count is zero
+when no vector of its kind is included. -/
+@[req "REQ-29274-8.38-028" "REQ-29274-8.38-032"]
+theorem groupsWf_counts (gs : List (Layout × Nat)) (rss : List (List Env))
+    (h : groupsWf gs rss = true) : rss.map List.length = gs.map Prod.snd := by
+  induction gs generalizing rss with
+  | nil => cases rss <;> simp [groupsWf] at h; rfl
+  | cons g gs ih =>
+    obtain ⟨l, n⟩ := g
+    cases rss with
+    | nil => simp [groupsWf] at h
+    | cons rs rss =>
+      simp only [groupsWf, Bool.and_eq_true, decide_eq_true_eq] at h
+      obtain ⟨⟨⟨⟨_, hn⟩, _⟩, _⟩, ht⟩ := h
+      simp [hn, ih rss ht]
+
 /-- Concatenation of the vector groups. -/
 def encodeGroups : List (Layout × Nat) → List (List Env) → List UInt8
   | (l, _) :: gs, rs :: rss => encodeRows l rs ++ encodeGroups gs rss
@@ -223,6 +257,7 @@ def mmUmtsQuintuplets : MmSpec :=
 /-- Old EPS security context of Figure 8.38-5, present with OSCI (bit 1 of
 octet 6): NHI_old, RLOS, old KSI and NCC, old K_ASME, and old NH with
 NHI_old. -/
+@[req "REQ-29274-8.38-050"]
 def oldContextSlots : Layout :=
   [flags.when (fun v => bitAt v 1 1), (octets 32).when (fun v => bitAt v 1 1),
    (octets 32).when (fun v => bitAt v 1 1 && bitAt v 17 8)]
@@ -256,10 +291,13 @@ def mmSpecs : List MmSpec :=
 
 /-! ## Rules between peers -/
 
-/-- A context sent by an AMF to an MME carries no unused authentication vector
-and no 5G DRX parameter, and no used AMBR. -/
+/-- A context sent by an AMF to an MME announces no quadruplet and no
+quintuplet, carries no unused authentication vector, no 5G DRX parameter and no
+used AMBR. -/
+@[req "REQ-29274-8.38-045"]
 def fromAmfOk (v : MmValue) : Bool :=
-  v.vectors.all (·.isEmpty) && !bitAt v.head 0 4 && !bitAt v.head 1 2
+  quadrupletCount v.head == 0 && vectorCount v.head == 0 &&
+    v.vectors.all (·.isEmpty) && !bitAt v.head 0 4 && !bitAt v.head 1 2
 
 /-- Without the same serving network domain only the current context is sent. -/
 @[req "REQ-29274-8.38-039" "REQ-29274-8.38-042" "REQ-29274-8.38-043"]
@@ -272,6 +310,7 @@ def sgsnMayReceive (s : MmSpec) (v : MmValue) : Bool :=
   s.type != 107 && (s.type != 108 || v.vectors.all (·.isEmpty) || quadrupletCount v.head == 0)
 
 /-- Toward a Gn/Gp SGSN the spare bits of an indicator octet are set to ones. -/
+@[req "REQ-29274-8.38-001"]
 def gnGpSpareOnes (mask v : Nat) : Nat := v ||| (255 - mask)
 
 /-- The identity of an emergency or RLOS UE without authenticated IMSI is the

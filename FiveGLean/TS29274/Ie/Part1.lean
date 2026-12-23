@@ -59,6 +59,12 @@ theorem kbpsOfBps_ceil (bps : Nat) : bps ≤ kbpsOfBps bps * 1000 ∧
     kbpsOfBps bps * 1000 < bps + 1000 := by
   unfold kbpsOfBps; omega
 
+/-- A conversion that leaves a fraction is rounded upwards. -/
+@[req "REQ-29274-8.38-003"]
+theorem kbpsOfBps_fraction (bps : Nat) (h : bps % 1000 ≠ 0) :
+    kbpsOfBps bps = bps / 1000 + 1 := by
+  unfold kbpsOfBps; omega
+
 /-- EPS Bearer ID (clause 8.8): 4 bits, the other bits spare. -/
 @[req "REQ-29274-8.8-002" "REQ-29274-8.8-003" "REQ-29274-8.8-004"]
 def ebi : IeDef := { type := 73, layout := [flags 0x0F] }

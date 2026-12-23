@@ -30,6 +30,12 @@ unknown PDN connection with "Context Not Found". -/
 def handoverUnknownConnection (handover exists_ : Bool) : Option Nat :=
   if handover && !exists_ then some CauseValue.contextNotFound else none
 
+/-- "Context Not Found" at message level with a known TEID-C means that some
+bearer contexts are not known by the peer. -/
+@[req "REQ-29274-8.4-014"]
+def someBearersUnknown (cause : Nat) (teidKnown : Bool) : Bool :=
+  cause == CauseValue.contextNotFound && teidKnown
+
 /-- LIPA and SIPTO connections do not accept Bearer Resource Commands. -/
 def lgwAcceptsBearerResourceCommand (lipaOrSipto : Bool) : Bool := !lipaOrSipto
 

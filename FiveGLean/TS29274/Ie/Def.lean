@@ -35,6 +35,7 @@ def IeDef.encode (d : IeDef) (vs : Env) (inst : Nat := 0) : Ie :=
   { type := d.type, inst, content := encodeVals d.layout vs }
 
 /-- The value of a received IE; unknown trailing octets are ignored. -/
+@[req "REQ-29274-8.1-004"]
 def IeDef.decode (d : IeDef) (ie : Ie) : Option Env :=
   if ie.type ≠ d.type then none
   else

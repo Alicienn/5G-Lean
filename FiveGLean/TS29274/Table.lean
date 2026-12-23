@@ -34,7 +34,9 @@ structure Row where
 /-- A message or grouped IE table. -/
 abbrev Table := List Row
 
-/-- Whether an IE is the one described by a row. -/
+/-- Whether an IE is the one described by a row: the instance separates the
+parameters of one message that share an IE type. -/
+@[req "REQ-29274-8.2.1-001"]
 def Row.matches (r : Row) (ie : Ie) : Bool := ie.type == r.ieType && ie.inst == r.inst
 
 /-- Presence rules for members of a grouped IE whose own row has a given

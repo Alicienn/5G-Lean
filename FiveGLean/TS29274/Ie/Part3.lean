@@ -649,12 +649,26 @@ flow sends both rates as zero. -/
 def pc5Rates (gbr : Bool) (guaranteedBps maximumBps : Nat) : Nat × Nat :=
   if gbr then (kbpsOfBps guaranteedBps, kbpsOfBps maximumBps) else (0, 0)
 
+/-- IPv4 address field of the SGi PtP tunnel address: four octets, present with
+the V4 bit. -/
+@[req "REQ-29274-8.144-006"]
+def sgiPtpIpv4 : Slot := (octets 4).ifBit 0 1
+
+/-- IPv6 prefix and interface identifier: sixteen octets, present with the V6
+bit. -/
+@[req "REQ-29274-8.144-007"]
+def sgiPtpIpv6 : Slot := (octets 16).ifBit 0 2
+
+/-- UDP port number: two octets, present with the Port bit. -/
+@[req "REQ-29274-8.144-008"]
+def sgiPtpPort : Slot := (uint 2).ifBit 0 3
+
 /-- SGi PtP Tunnel Address (clause 8.144): V4 (bit 1), V6 (bit 2) and Port
 (bit 3); at most one address family. -/
 @[req "REQ-29274-8.144-001" "REQ-29274-8.144-002" "REQ-29274-8.144-003" "REQ-29274-8.144-004"]
 def sgiPtpTunnelAddress : IeDef :=
   { type := 213,
-    layout := [flags 0x07, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2, (uint 2).ifBit 0 3],
+    layout := [flags 0x07, sgiPtpIpv4, sgiPtpIpv6, sgiPtpPort],
     valid := fun (v : Env) => !(bitAt v 0 1 && bitAt v 0 2) }
 
 /-- The Port Number field is present exactly when the Port bit is set. -/

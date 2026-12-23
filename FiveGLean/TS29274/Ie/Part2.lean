@@ -54,8 +54,13 @@ inductive ContainerType where
   deriving DecidableEq, Repr
 
 /-- Wire value of a container type. -/
+@[req "REQ-29274-7.3.1-044" "REQ-29274-7.3.1-046" "REQ-29274-7.3.1-042" "REQ-29274-7.3.2-025"]
 def ContainerType.code : ContainerType → Nat
   | .utran => 1 | .bss => 2 | .eUtran => 3 | .nbifom => 4 | .enDc => 5 | .interSystemSon => 6
+
+/-- Container Type of the NBIFOM Container IE. -/
+@[req "REQ-29274-7.2.2-080" "REQ-29274-7.2.15-058" "REQ-29274-7.2.1-253" "REQ-29274-7.2.3-037"]
+def nbifomContainerType : Nat := ContainerType.nbifom.code
 
 /-- BSS Container of Figure 8.48-3: PFI, RP, SAPI and PHX flags, then the
 parameters they announce. -/

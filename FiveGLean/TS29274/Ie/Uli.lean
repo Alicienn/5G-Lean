@@ -42,13 +42,18 @@ def locations : List Location :=
 /-- One optional identity of the layout. -/
 def Location.slot (l : Location) : Slot := (octets l.octetCount).ifBit 0 l.bit
 
+/-- At most one of the Macro eNodeB ID (flag 7) and the Extended Macro eNodeB ID
+(flag 8). -/
+@[req "REQ-29274-8.21.8-001"]
+def oneMacroEnb (v : Env) : Bool := !(bitAt v 0 7 && bitAt v 0 8)
+
 /-- User Location Information: the flags of octet 5 and the announced
 identities; a flag at 0 means no field, and Macro and Extended Macro eNodeB ID
 exclude each other. -/
 @[req "REQ-29274-8.21-001" "REQ-29274-8.21-003" "REQ-29274-8.21-005" "REQ-29274-8.21.7-001"]
 def userLocationInformation : IeDef :=
   { type := 86, layout := flags :: locations.map Location.slot,
-    valid := fun (v : Env) => !(bitAt v 0 7 && bitAt v 0 8) }
+    valid := oneMacroEnb }
 
 /-- Each identity of a well-formed ULI is carried exactly when its flag is set,
 so no type occurs twice. -/

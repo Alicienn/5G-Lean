@@ -214,9 +214,25 @@ def avpPayload (avp : List UInt8) (headerLength : Nat) : List UInt8 := avp.drop 
 
 /-- MBMS IP Multicast Distribution addresses: type 0 with length 4 for IPv4,
 type 1 with length 16 for IPv6. -/
-@[req "REQ-29274-8.73-001" "REQ-29274-8.73-004" "REQ-29274-8.73-006"]
+@[req "REQ-29274-8.73-001" "REQ-29274-8.73-002" "REQ-29274-8.73-004" "REQ-29274-8.73-006"]
 def multicastAddress (a : List UInt8) : Option (Nat × List UInt8) :=
   if a.length = 4 then some (4, a) else if a.length = 16 then some (64 + 16, a) else none
+
+/-- The first octet holds the address type above the six bits of the address
+length. -/
+@[req "REQ-29274-8.73-003"]
+theorem multicastAddress_header (a : List UInt8) (h : Nat) (b : List UInt8)
+    (e : multicastAddress a = some (h, b)) : h % 64 = a.length ∧ b = a := by
+  unfold multicastAddress at e
+  split at e
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+    rename_i h4
+    exact ⟨by rw [h4], rfl⟩
+  · split at e
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+      rename_i h16
+      exact ⟨by rw [h16], rfl⟩
+    · cases e
 
 @[req "REQ-29274-8.73-005"]
 theorem multicastAddress_ipv4 (a : List UInt8) (h : a.length = 4) :
