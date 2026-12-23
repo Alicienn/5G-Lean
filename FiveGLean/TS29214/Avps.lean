@@ -55,6 +55,7 @@ private def o (name : String) (code : Nat) (ty : AvpType) (feature : String := "
   ⟨name, code, ty, false, feature⟩
 
 /-- The AVPs defined for the Rx reference point (table 5.3.0.1). -/
+-- see AMB-2921404
 @[req "REQ-29214-5.3.0-001"]
 def rxAvps : List AvpDef :=
   [o "5GMM-Cause" 573 .unsigned32 "RAN-NAS-Cause",

@@ -474,7 +474,4 @@ theorem handleRestoration_stateless (s : List (Nat × ServiceStore)) (r : AaRequ
 @[req "REQ-29214-5.6.5-001"]
 def strCommandCode : Nat := 275
 
-/-- AAR and AAA use command code 265, RAR and RAA 258. -/
-theorem commandCodes : strCommandCode = 275 := rfl
-
 end FiveGLean.TS29214

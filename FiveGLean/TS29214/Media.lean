@@ -561,6 +561,7 @@ structure BandwidthAvps where
   kbps : Option Nat
   deriving DecidableEq, Repr
 
+-- see AMB-2921405
 @[req "REQ-29214-4.4.10-001" "REQ-29214-4.4.10-006" "REQ-29214-4.4.10-007"]
 def encodeBandwidth (extendedSupported : Bool) (value : Nat) : BandwidthAvps :=
   if value ≤ maxBps then ⟨value, none⟩
@@ -673,5 +674,56 @@ def serviceUrn (urn : String) : Option String :=
 @[req "REQ-29214-5.3.63-001"]
 def flusIdentifierOf (line : String) : Option String :=
   if line.startsWith "a=label:flus" then some (line.drop 8).toString else none
+
+/-! ## Identifiers and what the receiver does with them (clauses 5.3.2 to 5.3.62) -/
+
+/-- The charging address is not passed on over an inter-operator interface. -/
+@[req "REQ-29214-5.3.2-001"]
+def forwardedAvps (interOperator : Bool) (avps : List String) : List String :=
+  if interOperator then avps.filter (· != "Access-Network-Charging-Address") else avps
+
+theorem forwardedAvps_no_address (l : List String) :
+    "Access-Network-Charging-Address" ∉ forwardedAvps true l := by
+  simp [forwardedAvps]
+
+/-- Charging correlation: the identifier from the bearer layer (`Access-Network-Charging-
+Identifier`) or from the session layer (`AF-Charging-Identifier`) joins the two records. -/
+@[req "REQ-29214-5.3.3-001" "REQ-29214-5.3.6-001"]
+def correlate (session bearer : List (String × String)) : List (String × String × String) :=
+  session.filterMap (fun s => (bearer.lookup s.1).map (fun b => (s.1, s.2, b)))
+
+theorem correlate_keyed (s b : List (String × String)) (x : String × String × String)
+    (h : x ∈ correlate s b) : (x.1, x.2.1) ∈ s ∧ b.lookup x.1 = some x.2.2 := by
+  simp only [correlate, List.mem_filterMap, Option.map_eq_some_iff] at h
+  obtain ⟨a, ha, c, hc, rfl⟩ := h
+  exact ⟨ha, hc⟩
+
+/-- The QoS class of a service: the value for the application and media type, else the default
+of the application (when the AF gave no full service information), else the policy default. -/
+@[req "REQ-29214-5.3.5-001" "REQ-29214-5.3.5-002" "REQ-29214-5.3.5-003"]
+def qosClassFor (byType : List ((String × MediaType) × Nat)) (byApplication : List (String × Nat))
+    (policyDefault : Nat) (application : Option String) (media : Option MediaType) : Nat :=
+  match application with
+  | none => policyDefault
+  | some a =>
+    match media.bind (fun m => byType.lookup (a, m)) with
+    | some q => q
+    | none => (byApplication.lookup a).getD policyDefault
+
+theorem qosClassFor_no_application (t : List ((String × MediaType) × Nat))
+    (b : List (String × Nat)) (d : Nat) (m : Option MediaType) :
+    qosClassFor t b d none m = d := rfl
+
+/-- The identifier may also make the PCRF ask the PCEF or TDF to detect the application. -/
+@[req "REQ-29214-5.3.5-004"]
+def detectionTrigger (detected : List String) (application : Option String) : Option String :=
+  application.filter (fun a => detected.contains a)
+
+/-- Charging of the dialogues of one IMS session by their content identifier, and the callee
+information for volume based charging. -/
+@[req "REQ-29214-5.3.60-001" "REQ-29214-5.3.62-001"]
+def chargingKeyFor (keys : List (String × Nat)) (callee : Option String)
+    (contentIdentifier : String) : Nat × Option String :=
+  ((keys.lookup contentIdentifier).getD 0, callee)
 
 end FiveGLean.TS29214

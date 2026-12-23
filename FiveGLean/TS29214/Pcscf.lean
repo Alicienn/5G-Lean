@@ -114,6 +114,16 @@ theorem describe_admissible (d : String) (s : Option String) (pr : Nat) (sp dp :
     (describe d s pr sp dp).admissible = true := by
   cases s <;> cases sp <;> cases dp <;> rfl
 
+/-- A flow of the service information with both addresses and ports, where the AF knows them,
+and the optional `ToS-Traffic-Class`. -/
+@[req "REQ-29214-4.4.1-058" "REQ-29214-4.4.1-059"]
+def describedSubComponent (flowNumber : Nat) (uplink downlink : FilterRule)
+    (tos : Option Nat) : SubComponent :=
+  { flowNumber, descriptions := [uplink, downlink], tosTrafficClass := tos }
+
+theorem describedSubComponent_wellFormed (n : Nat) (u d : FilterRule) (t : Option Nat) :
+    (describedSubComponent n u d t).wellFormed = true := rfl
+
 /-! ## Bandwidth (clause A.1) -/
 
 /-- Maximum bandwidth of one direction from `b=AS` (or `b=TIAS`), by the rules of the SDP
@@ -190,6 +200,7 @@ theorem withIcsi_missing (o : Bool) (r : AaRequest) : (withIcsi o none none r).a
 
 /-- The P-CSCF may mark components for resource sharing and, with the feature, for priority
 sharing (the text refers to a clause 4.4.47 which does not exist; clause 4.4.8 is meant). -/
+-- see AMB-2921402
 @[req "REQ-29214-A.1-026" "REQ-29214-A.1-027"]
 def withComponentSharing (features : FeatureSet) (ul dl : Option Nat) (priority : Bool)
     (c : MediaComponent) : MediaComponent :=
