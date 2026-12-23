@@ -325,6 +325,8 @@ def sm0 : SmfModIn := { state := .pduSessionActive }
 #guard smfMod pol { sm0 with emergencySession := true, itemE := true } == .startNetMod false
 #guard smfMod pol { sm0 with emergencySession := true, cause := some 26 } == .sendModReject 31 true
 #guard smfMod pol { sm0 with notForwardedCause := some 31 } == .sendModReject 31 true
+-- A mandated cause excludes the causes of the SMF's own choice.
+#guard modCandidates { sm0 with outsideLadn := true, otherCauses := [26] } == [46]
 #guard assignedQfis 9 [⟨.create, 0, true⟩, ⟨.modify, 3, false⟩, ⟨.create, 0, false⟩] == [9, 9]
 
 def sr0 : SmfRelIn := { state := .pduSessionActive }

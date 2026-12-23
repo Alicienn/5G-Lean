@@ -2755,3 +2755,153 @@ link	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-058	FiveGLean.TS24501.SM.NetMod.
 link	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-059	FiveGLean.TS24501.SM.NetMod.reestablish	a6d13cf26987d8c6	b6a0cc222e18a989	e078c56ce1c4c517	| some a => if a.kind == .alternative then o.acceptedSnssai else a.value
 link	24501-7b32ff5b-e76dd4	wrong	REQ-24501-6.3.2.3-060	FiveGLean.TS24501.SM.NetMod.reestablish	ae7828daa4f60b6a	b6a0cc222e18a989	e078c56ce1c4c517	sets the alternative S-NSSAI to the mapped value instead of the received S-NSSAI
 link	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-065	FiveGLean.TS24501.SM.NetMod.reestablish	b8be2801c4035c2a	b6a0cc222e18a989	e078c56ce1c4c517	oldPsi := o.psi }
+batch	24501-7b32ff5b-db4a71	aud-7b32ff5b	2026-12-23
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.2-001	FiveGLean.TS24501.SM.ModRel.startRel	e9ed285a27ca7877	f06ec06774b24d17	0c9d2cd4f53e13f3	[.sendRel st.info.psi pti cause false])
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.2-002	FiveGLean.TS24501.SM.ModRel.startRel	c3631c62038f180e	f06ec06774b24d17	0c9d2cd4f53e13f3	rel := some { pti := pti, cause := cause, overN1 := overN1 }
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.2-003	FiveGLean.TS24501.SM.ModRel.startRel	67e2639672ef1bcc	f06ec06774b24d17	0c9d2cd4f53e13f3	match allocPti st.used with
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.2-004	FiveGLean.TS24501.SM.ModRel.startRel	993dd8daf5be5acb	f06ec06774b24d17	0c9d2cd4f53e13f3	[.start .t3582 (cfg.timers .t3582)], [.sendRel st.info.psi pti cause false])
+link	24501-7b32ff5b-db4a71	hollow	REQ-24501-6.4.3.2-005	FiveGLean.TS24501.SM.ModRel.startRel	6005a9520e95bdf4	f06ec06774b24d17	0c9d2cd4f53e13f3	the two release reasons are an input flag, the conditions are not stated
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.4-004	FiveGLean.TS24501.SM.ModRel.rxRelReject	f8f12d43704e1a58	d7d70b646816fd9e	eac7b2c7b6dad3a3	.releasePti pti :: localReleaseOuts st
+link	24501-7b32ff5b-db4a71	hollow	REQ-24501-6.4.3.4-005	FiveGLean.TS24501.SM.ModRel.rxRelReject	f08791ac1f777346	d7d70b646816fd9e	eac7b2c7b6dad3a3	the content is in localReleaseOuts, this declaration only calls it
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-001	FiveGLean.TS24501.SM.ModRel.relExpiry	3d4501eebc5660da	58add148a05bbbca	510d978987ab525b	[.start .t3582 (cfg.timers .t3582)], [.sendRel st.info.psi r.pti r.cause true])
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-002	FiveGLean.TS24501.SM.ModRel.relExpiry	ee8b8e9994054dd9	58add148a05bbbca	510d978987ab525b	[.releasePti r.pti, .relAborted] ++ localReleaseOuts st ++ [.register (regAccesses st.info)])
+link	24501-7b32ff5b-db4a71	hollow	REQ-24501-6.4.3.5-003	FiveGLean.TS24501.SM.ModRel.relExpiry	f08791ac1f777346	58add148a05bbbca	510d978987ab525b	the content is in localReleaseOuts, this declaration only calls it
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-004	FiveGLean.TS24501.SM.ModRel.modCommandDuringRel	75ec56d0682296b9	a020e55dc9588766	eae8094c3ffe9fcb	if st.rel.isSome && psi == st.info.psi then (st, [], [.ignoreMsg])
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-005	FiveGLean.TS24501.SM.ModRel.relCommand	4b974e5d012ee13d	039f470458bcf9ef	8ab8d305c76b4fa3	if bothProcedures st acc then (st, [], [.proceedNetRelease])
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-006	FiveGLean.TS24501.SM.ModRel.relCommand	f764a9c48327cd58	039f470458bcf9ef	8ab8d305c76b4fa3	[.relAborted, .proceedNetRelease])
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-007	FiveGLean.TS24501.SM.ModRel.relNotFwd	74a314ca97d1de9b	38817c013fb02ba5	84568ed48264542f	[.releasePti r.pti, .relAborted] ++ localReleaseOuts st ++ [.register (regAccesses st.info)])
+link	24501-7b32ff5b-db4a71	hollow	REQ-24501-6.4.3.5-008	FiveGLean.TS24501.SM.ModRel.relNotFwd	52761fcedfdc65f6	38817c013fb02ba5	84568ed48264542f	the content is in localReleaseOuts, this declaration only calls it
+link	24501-7b32ff5b-db4a71	hollow	REQ-24501-6.4.3.5-009	FiveGLean.TS24501.SM.ModRel.relNotFwd	3f28c774f5583059	38817c013fb02ba5	84568ed48264542f	a delayed release is dropped, nothing resumes it when the restriction lifts
+link	24501-7b32ff5b-db4a71	hollow	REQ-24501-6.4.3.5-010	FiveGLean.TS24501.SM.ModRel.relNotFwd	ee35d83407eabc61	38817c013fb02ba5	84568ed48264542f	the content is in localReleaseOuts, this declaration only calls it
+link	24501-7b32ff5b-db4a71	noreq	REQ-24501-6.4.3.5-014	FiveGLean.TS24501.SM.ModRel.relNotFwd	c52082263e7e7ba9	38817c013fb02ba5	84568ed48264542f	a heading
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-015	FiveGLean.TS24501.SM.ModRel.relNotFwd	c44a81eda61e0523	38817c013fb02ba5	84568ed48264542f	[.relAborted, .localRelease])
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-016	FiveGLean.TS24501.SM.ModRel.relNotFwd	fb8594478b0f0e40	38817c013fb02ba5	84568ed48264542f	[.relAborted, .localRelease])
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-011	FiveGLean.TS24501.SM.ModRel.relN1Release	e7d129fba8a5a096	534b783b969cd586	aeeb5f9ee8887b5b	[.stop .t3582, .start .t3582 (cfg.timers .t3582)], [.sendRel st.info.psi r.pti r.cause true])
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-012	FiveGLean.TS24501.SM.ModRel.relN1Release	7fe5f9f7c1abdf81	534b783b969cd586	aeeb5f9ee8887b5b	r.overN1 && !r.lastByExpiry
+link	24501-7b32ff5b-db4a71	ok	REQ-24501-6.4.3.5-013	FiveGLean.TS24501.SM.ModRel.relN1Release	8fd44f76e2cb5f1f	534b783b969cd586	aeeb5f9ee8887b5b	!r.lastByExpiry
+batch	24501-7b32ff5b-ee11f7	aud-7b32ff5b	2026-12-23
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-018	FiveGLean.TS24501.SM.ModRel.rqosBit	bc7c428c2f982bcd	b3a78325675946d2	50ce72ee4e6380d3	else if f.s1Ctx && f.pduType.rqosCapable then f.indicateRqos
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-019	FiveGLean.TS24501.SM.ModRel.rqosBit	c4e9d1d7d4171f05	b3a78325675946d2	50ce72ee4e6380d3	else if f.s1Ctx && f.pduType.rqosCapable then f.indicateRqos
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-020	FiveGLean.TS24501.SM.ModRel.rqosBit	0e1842c92777e8ed	b3a78325675946d2	50ce72ee4e6380d3	else if f.init.purpose == .revokeRqos then some false
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-021	FiveGLean.TS24501.SM.ModRel.rqosAllowed	f54ccb34abbd4ec9	fb237f067e7df5bc	fb01477b624d4d8f	if revoked && b == some true then some false else b
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-022	FiveGLean.TS24501.SM.ModRel.mh6Bit	dcb8feab59cba14f	64c8a14dac107f06	9103279d8d7e9d17	if f.s1Ctx && !f.init.cpOnly && f.pduType.hasIpv6 then f.indicateMh6 else none
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-023	FiveGLean.TS24501.SM.ModRel.mh6Bit	7176eec2b200f4b3	64c8a14dac107f06	9103279d8d7e9d17	if f.s1Ctx && !f.init.cpOnly && f.pduType.hasIpv6 then f.indicateMh6 else none
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-005	FiveGLean.TS24501.SM.ModRel.buildRules	6b37796067912f18	359ec16a3ec3c709	6bcb95d7627db3d7	the inclusion conditions of the Requested QoS rules and flow description IEs are not stated
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-006	FiveGLean.TS24501.SM.ModRel.buildRules	5c3cedded3c31cf8	359ec16a3ec3c709	6bcb95d7627db3d7	(is.filter fun i => i.op == .create || i.ueCreated)
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-007	FiveGLean.TS24501.SM.ModRel.buildRules	575975af85607f26	359ec16a3ec3c709	6bcb95d7627db3d7	a binding request does not force the create operation
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-008	FiveGLean.TS24501.SM.ModRel.buildRules	247a79b417b26b0d	359ec16a3ec3c709	6bcb95d7627db3d7	| op => ⟨op, i.existingQri, false⟩
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-005	FiveGLean.TS24501.SM.ModRel.buildFlows	6b37796067912f18	1aaaac8470a8dcbb	eeab9bceae0e0423	the inclusion conditions of the Requested QoS rules and flow description IEs are not stated
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-009	FiveGLean.TS24501.SM.ModRel.buildFlows	8f6cc994bcecaf6c	1aaaac8470a8dcbb	eeab9bceae0e0423	old.map (fun q => ⟨q⟩) ++ new.map (fun _ => ⟨0⟩)
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-010	FiveGLean.TS24501.SM.ModRel.buildFlows	7c696ca1fac87649	1aaaac8470a8dcbb	eeab9bceae0e0423	let new := (is.filter fun i => i.existingQfi.isNone).take 1
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-013	FiveGLean.TS24501.SM.ModRel.mbsInfo	d74519a31d555fd8	c0ca431cda8953ef	6ad5c32b0097b6ab	the inclusion of the information is not stated here
+link	24501-7b32ff5b-ee11f7	noreq	REQ-24501-6.4.2.2-014	FiveGLean.TS24501.SM.ModRel.mbsInfo	64302d70067054ea	c0ca431cda8953ef	6ad5c32b0097b6ab	lead-in
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-015	FiveGLean.TS24501.SM.ModRel.mbsInfo	61317fb4f30519cb	c0ca431cda8953ef	6ad5c32b0097b6ab	| .tmgi v => ⟨.tmgi, some v, none, none⟩
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-016	FiveGLean.TS24501.SM.ModRel.mbsInfo	5c774c207829d485	c0ca431cda8953ef	6ad5c32b0097b6ab	| .ssmIpv4 s d => ⟨.ssmIpv4, none, some s, some d⟩
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-012	FiveGLean.TS24501.SM.ModRel.buildMbs	3fd8692a24886b0b	a4ddf12d519c847d	54787b3ab615deb7	the inclusion of the Requested MBS container is not stated here
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-013	FiveGLean.TS24501.SM.ModRel.buildMbs	d74519a31d555fd8	a4ddf12d519c847d	54787b3ab615deb7	⟨op, es'.map (fun e => mbsInfo e.id)⟩
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-017	FiveGLean.TS24501.SM.ModRel.buildMbs	cce89f7c0180e86f	a4ddf12d519c847d	54787b3ab615deb7	if op == .join then es.filter (fun e => !e.outsideKnownArea) else es
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-027	FiveGLean.TS24501.SM.ModRel.buildEpco	a0d0e45897dbf9a1	8235aac254c0a8f4	3afd0da4849c4d0f	psDataOff := f.psDataOffStatus
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-039	FiveGLean.TS24501.SM.ModRel.buildEpco	4b626c3965e8d9a6	8235aac254c0a8f4	3afd0da4849c4d0f	the condition that the UE has not previously performed the modification is missing
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-040	FiveGLean.TS24501.SM.ModRel.buildEpco	d48f1e86ba7b07e7	8235aac254c0a8f4	3afd0da4849c4d0f	dnsV4 := f.s1Ctx && f.dnsSupport && f.pduType.hasIpv4
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-041	FiveGLean.TS24501.SM.ModRel.buildEpco	b9c93adc36e65a98	8235aac254c0a8f4	3afd0da4849c4d0f	dnsV6 := f.s1Ctx && f.dnsSupport && f.pduType.hasIpv6
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-042	FiveGLean.TS24501.SM.ModRel.buildEpco	3f4f947e5f309ecc	8235aac254c0a8f4	3afd0da4849c4d0f	the condition that the UE has not previously performed the modification is missing
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-043	FiveGLean.TS24501.SM.ModRel.buildEpco	82333db9837b9d14	8235aac254c0a8f4	3afd0da4849c4d0f	the condition that the UE has not previously performed the modification is missing
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-034	FiveGLean.TS24501.SM.ModRel.buildSlaa	a02281d2d1c3491a	74008b5437a8555b	5bbaae37b05dcf97	c2.map fun avail => ⟨true, avail⟩
+link	24501-7b32ff5b-ee11f7	noreq	REQ-24501-6.4.2.2-035	FiveGLean.TS24501.SM.ModRel.buildSlaa	a77d7296376cf972	74008b5437a8555b	5bbaae37b05dcf97	lead-in
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-036	FiveGLean.TS24501.SM.ModRel.buildSlaa	e0860b13d10f3e08	74008b5437a8555b	5bbaae37b05dcf97	a presence flag, the CAA-level UAV ID value is not set
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-001	FiveGLean.TS24501.SM.ModRel.buildContent	6f8f7d5b4fe24eaf	b118422e54ece64b	a3804df7a3c832cb	{ pti := pti
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-002	FiveGLean.TS24501.SM.ModRel.buildContent	6b8b1c384e1afc8a	b118422e54ece64b	a3804df7a3c832cb	the allocation of an unused PTI value is not stated here
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-005	FiveGLean.TS24501.SM.ModRel.buildContent	6b37796067912f18	b118422e54ece64b	a3804df7a3c832cb	let qosOn := nonCp && f.init.purpose == .qosHandling
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-012	FiveGLean.TS24501.SM.ModRel.buildContent	3fd8692a24886b0b	b118422e54ece64b	a3804df7a3c832cb	mbs := f.mbsOp.map fun op => buildMbs op f.mbsEntries
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-024	FiveGLean.TS24501.SM.ModRel.buildContent	e1dbc00f0c52511a	b118422e54ece64b	a3804df7a3c832cb	maxFilters := f.s1Ctx && nonCp && f.pduType.rqosCapable && f.indicateMoreFilters
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-025	FiveGLean.TS24501.SM.ModRel.buildContent	9bd1cffafbdaddbd	b118422e54ece64b	a3804df7a3c832cb	integrityRate := f.s1Ctx && nonCp && f.indicateIntegrityRate
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-026	FiveGLean.TS24501.SM.ModRel.buildContent	df13aac702e33aad	b118422e54ece64b	a3804df7a3c832cb	the cause is copied from an input, the error cases are not stated
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-027	FiveGLean.TS24501.SM.ModRel.buildContent	a0d0e45897dbf9a1	b118422e54ece64b	a3804df7a3c832cb	the content is in buildEpco, this declaration only calls it
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-028	FiveGLean.TS24501.SM.ModRel.buildContent	d7fe2bbc8f7821bc	b118422e54ece64b	a3804df7a3c832cb	alwaysOn := f.s1Ctx && nonCp && f.indicateAlwaysOn
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-029	FiveGLean.TS24501.SM.ModRel.buildContent	bf16b720d399676f	b118422e54ece64b	a3804df7a3c832cb	tpmic := f.tpmicSupported
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-030	FiveGLean.TS24501.SM.ModRel.buildContent	054b13b71a7e41a7	b118422e54ece64b	a3804df7a3c832cb	portMgmt := f.portContainerPending
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-031	FiveGLean.TS24501.SM.ModRel.buildContent	3575bfdfdaecc914	b118422e54ece64b	a3804df7a3c832cb	the condition that the network indicated support is missing
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-032	FiveGLean.TS24501.SM.ModRel.buildContent	5abaf4cc6f39c46a	b118422e54ece64b	a3804df7a3c832cb	the condition that the network indicated support is missing
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-037	FiveGLean.TS24501.SM.ModRel.buildContent	5fd0ecffd9e79af9	b118422e54ece64b	a3804df7a3c832cb	a copied input flag, the PIN condition is not stated
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-044	FiveGLean.TS24501.SM.ModRel.buildContent	f14c3346255b1c08	b118422e54ece64b	a3804df7a3c832cb	ursp := f.urspSupported && f.urspReportRequired
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-045	FiveGLean.TS24501.SM.ModRel.buildContent	210cbc0e06f09f17	b118422e54ece64b	a3804df7a3c832cb	rtpmmii := f.rtpmmiiSupported
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-053	FiveGLean.TS24501.SM.ModRel.buildContent	47393c985ab60598	b118422e54ece64b	a3804df7a3c832cb	the control plane only restriction is not applied here
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-054	FiveGLean.TS24501.SM.ModRel.buildContent	9a8292da356a3877	b118422e54ece64b	a3804df7a3c832cb	the request type is not set here
+link	24501-7b32ff5b-ee11f7	noreq	REQ-24501-6.4.2.2-055	FiveGLean.TS24501.SM.ModRel.buildContent	654afd6fafe46a26	b118422e54ece64b	a3804df7a3c832cb	lead-in
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-056	FiveGLean.TS24501.SM.ModRel.buildContent	953840801cbc2972	b118422e54ece64b	a3804df7a3c832cb	one presence flag, the functionality bits are not set
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-057	FiveGLean.TS24501.SM.ModRel.buildContent	f0a95f9bf776deef	b118422e54ece64b	a3804df7a3c832cb	one presence flag, the functionality bits are not set
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-058	FiveGLean.TS24501.SM.ModRel.buildContent	28ea552a6f4816fe	b118422e54ece64b	a3804df7a3c832cb	apmqf := f.apmqfSupported
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-059	FiveGLean.TS24501.SM.ModRel.buildContent	a2253525d1d4afdb	b118422e54ece64b	a3804df7a3c832cb	if f.init.purpose == .non3gppDevice then { pti := pti, non3gppDev := f.devices }
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-060	FiveGLean.TS24501.SM.ModRel.buildContent	6a525805e25288da	b118422e54ece64b	a3804df7a3c832cb	the omission of the connection information is not enforced
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-033	FiveGLean.TS24501.SM.ModRel.headerCompressionMustStart	3acdd2a1156f483c	b0ea906214aeb79a	c02a8f502212e14b	a predicate that nothing consumes, the inclusion of the IE is not stated
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-038	FiveGLean.TS24501.SM.ModRel.headerCompressionMustStart	d24ea0a25cbaafad	b0ea906214aeb79a	c02a8f502212e14b	a predicate that nothing consumes, the inclusion of the IE is not stated
+link	24501-7b32ff5b-ee11f7	noreq	REQ-24501-6.4.2.2-046	FiveGLean.TS24501.SM.ModRel.transportOf	5bc8105a00611e29	2dd7de57ca82f890	9082ba3bb43c88c3	lead-in
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-047	FiveGLean.TS24501.SM.ModRel.transportOf	4f2ce9a4d5c2827a	2dd7de57ca82f890	9082ba3bb43c88c3	{ psi := f.psi, msg := c
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-048	FiveGLean.TS24501.SM.ModRel.transportOf	2bae4c1eee95546f	2dd7de57ca82f890	9082ba3bb43c88c3	{ psi := f.psi, msg := c
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-049	FiveGLean.TS24501.SM.ModRel.transportOf	3339ec10bd3d1abc	2dd7de57ca82f890	9082ba3bb43c88c3	if f.init.purpose == .psDataOff then none else some .modificationRequest
+link	24501-7b32ff5b-ee11f7	ok	REQ-24501-6.4.2.2-050	FiveGLean.TS24501.SM.ModRel.transportOf	ec09f835faabdaea	2dd7de57ca82f890	9082ba3bb43c88c3	if f.init.purpose == .psDataOff then none else some .modificationRequest
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-051	FiveGLean.TS24501.SM.ModRel.transportOf	a679ad0c619fd5ba	2dd7de57ca82f890	9082ba3bb43c88c3	T3581 is not started here
+link	24501-7b32ff5b-ee11f7	wrong	REQ-24501-6.4.2.2-052	FiveGLean.TS24501.SM.ModRel.maUpgradeAllowedIn	fd930caef3545f6a	55ea298987e8d156	1eca200a2d77335b	checks the network upgrade permission, not the request for a multi-access PDU session
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-053	FiveGLean.TS24501.SM.ModRel.maUpgradeAllowedIn	47393c985ab60598	55ea298987e8d156	1eca200a2d77335b	a predicate that nothing consumes
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-054	FiveGLean.TS24501.SM.ModRel.maUpgradeAllowedIn	9a8292da356a3877	55ea298987e8d156	1eca200a2d77335b	a predicate that nothing consumes
+batch	24501-7b32ff5b-3d2ae9	aud-7b32ff5b	2026-12-23
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-003	FiveGLean.TS24501.SM.ModRel.modMandated	fdb268882b5d3d22	9085ebc9b246b383	8781cce163a89037	(if i.outsideLadn then [Cause.outOfLadnArea] else [])
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-004	FiveGLean.TS24501.SM.ModRel.modMandated	81df883af75e48c3	9085ebc9b246b383	8781cce163a89037	(if i.filtersOfNetwork then [Cause.semanticPacketFilter] else [])
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-006	FiveGLean.TS24501.SM.ModRel.modMandated	b825c0f6a952f45c	9085ebc9b246b383	8781cce163a89037	(if i.maRequestRejected then [Cause.serviceOptionNotSubscribed] else [])
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-007	FiveGLean.TS24501.SM.ModRel.modMandated	839c6de0b0d16a8c	9085ebc9b246b383	8781cce163a89037	(if i.deviceUnavailable then [Cause.non3gppDeviceNotAvailable] else [])
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.6-001	FiveGLean.TS24501.SM.ModRel.modMandated	8a3f5bd063a2d860	9085ebc9b246b383	8781cce163a89037	(if i.emergencySession && !i.itemE &&
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.6-002	FiveGLean.TS24501.SM.ModRel.modMandated	b02655fea23300e7	9085ebc9b246b383	8781cce163a89037	(if i.state == .pduSessionInactive then [Cause.invalidPsi] else [])
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.6-003	FiveGLean.TS24501.SM.ModRel.modMandated	5d761243ed7ef0e8	9085ebc9b246b383	8781cce163a89037	| some .dnnBased => [Cause.insufficientResources]
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.6-004	FiveGLean.TS24501.SM.ModRel.modMandated	ae52a03e69f7231b	9085ebc9b246b383	8781cce163a89037	| some .snssaiAndDnn => [Cause.insufficientResourcesSliceDnn]
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.6-005	FiveGLean.TS24501.SM.ModRel.modMandated	7cb4d230557d52a6	9085ebc9b246b383	8781cce163a89037	| some .snssaiOnly => [Cause.insufficientResourcesSlice]
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.6-007	FiveGLean.TS24501.SM.ModRel.modMandated	c587ff87a999d193	9085ebc9b246b383	8781cce163a89037	(if i.maUnspecified then [Cause.semanticallyIncorrect] else [])
+link	24501-7b32ff5b-3d2ae9	hollow	REQ-24501-6.4.2.4.1-005	FiveGLean.TS24501.SM.ModRel.forbiddenForPsDataOff	bd65e77045762ad2	a9df1cbc8bc488a6	9dc17f06d942c8d3	a constant list, the condition and the omission are not stated
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-008	FiveGLean.TS24501.SM.ModRel.backoffMayBeIncluded	47c49dfa9c984cd1	9dc5461c122dbbb9	97c4ff902eca300f	def backoffMayBeIncluded (cause : Nat)
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-009	FiveGLean.TS24501.SM.ModRel.backoffMayBeIncluded	58f835fcb6fa832f	9dc5461c122dbbb9	97c4ff902eca300f	cause == Cause.insufficientResourcesSlice) && (highPriority || emergencyRequestType))
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.3-001	FiveGLean.TS24501.SM.ModRel.smfMod	a72548d6c81a9af5	fdccb49012a4dad5	69c676d34f1d27ab	| none => .startNetMod i.portContainer
+link	24501-7b32ff5b-3d2ae9	hollow	REQ-24501-6.4.2.3-002	FiveGLean.TS24501.SM.ModRel.smfMod	dcdd04ec618879c3	fdccb49012a4dad5	69c676d34f1d27ab	a flag passed on, the handling is not stated
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-001	FiveGLean.TS24501.SM.ModRel.smfMod	e2d0c626c4658421	fdccb49012a4dad5	69c676d34f1d27ab	| some c => .sendModReject c
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-002	FiveGLean.TS24501.SM.ModRel.smfMod	eb742a49dc537720	fdccb49012a4dad5	69c676d34f1d27ab	| some c => .sendModReject c
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.4.1-010	FiveGLean.TS24501.SM.ModRel.smfMod	b95c460de3ab0744	fdccb49012a4dad5	69c676d34f1d27ab	| some c => .sendModReject c
+link	24501-7b32ff5b-3d2ae9	hollow	REQ-24501-6.4.2.6-006	FiveGLean.TS24501.SM.ModRel.smfMod	1821cc19d84994d1	fdccb49012a4dad5	69c676d34f1d27ab	the not forwarded condition is not stated here
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.2-011	FiveGLean.TS24501.SM.ModRel.assignedQfis	c40255796565039b	f4cb7dd0f01fc7e2	4ebcc9d3a44d79b7	(rules.filter fun r => r.op == .create).map fun _ => qfi
+link	24501-7b32ff5b-3d2ae9	noreq	REQ-24501-6.4.2.2-061	FiveGLean.TS24501.SM.ModRel.smfAtsss	585f1d5199e9ad4a	e3512abc33ddbf98	0cebe5a88af07e0f	lead-in
+link	24501-7b32ff5b-3d2ae9	noreq	REQ-24501-6.4.2.2-062	FiveGLean.TS24501.SM.ModRel.smfAtsss	f323cd6b1c4d7099	e3512abc33ddbf98	0cebe5a88af07e0f	fragment
+link	24501-7b32ff5b-3d2ae9	noreq	REQ-24501-6.4.2.2-063	FiveGLean.TS24501.SM.ModRel.smfAtsss	3cdc6f2167e6f75c	e3512abc33ddbf98	0cebe5a88af07e0f	fragment
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.2-064	FiveGLean.TS24501.SM.ModRel.smfAtsss	f4bb51c66335b25f	e3512abc33ddbf98	0cebe5a88af07e0f	some (⟨st.noE, .restricted⟩, ⟨st.noE, .activeStandby⟩)
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.2-065	FiveGLean.TS24501.SM.ModRel.smfAtsss	b5b972171ffc0c14	e3512abc33ddbf98	0cebe5a88af07e0f	some (⟨st.noE, .any⟩, ⟨st.noE, .activeStandby⟩)
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.2-066	FiveGLean.TS24501.SM.ModRel.smfAtsss	f970ae4e9900e154	e3512abc33ddbf98	0cebe5a88af07e0f	some (⟨st.noE, .activeStandby⟩, ⟨st.noE, .activeStandby⟩)
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.2-067	FiveGLean.TS24501.SM.ModRel.smfAtsss	7f1888f52dd7c731	e3512abc33ddbf98	0cebe5a88af07e0f	else if !st.any && ue.ll == .any && d.ll == .any then some (⟨{}, .any⟩, ⟨{}, .any⟩)
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.2-068	FiveGLean.TS24501.SM.ModRel.smfAtsss	0144ce44819d3517	e3512abc33ddbf98	0cebe5a88af07e0f	else if st.any && ue.ll == .any && !allowed && d.ll == .any then
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.2-069	FiveGLean.TS24501.SM.ModRel.smfAtsss	83508fdae768a0c4	e3512abc33ddbf98	0cebe5a88af07e0f	else if st.any && ue.ll != .none && !allowed && d.ll != .none then
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.2.2-070	FiveGLean.TS24501.SM.ModRel.smfAtsss	d603bc6ac5746737	e3512abc33ddbf98	0cebe5a88af07e0f	some (⟨{ mpquicIp := true }, .none⟩, ⟨{ mpquicIp := true }, .none⟩)
+link	24501-7b32ff5b-3d2ae9	hollow	REQ-24501-6.4.3.4-002	FiveGLean.TS24501.SM.ModRel.relMandated	e13c1e46e3dc132a	0a500c8441cb1b63	e3af4b6c6b904443	a list of causes, the message is not built
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.3.6-001	FiveGLean.TS24501.SM.ModRel.relMandated	2ca55d5797118a2d	0a500c8441cb1b63	e3af4b6c6b904443	if i.state == .pduSessionInactive then [Cause.invalidPsi]
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.3.3-001	FiveGLean.TS24501.SM.ModRel.smfRel	c6fe63497255da75	81876a217b328173	947a3422774edc9b	| none => .startNetRel
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.3.4-001	FiveGLean.TS24501.SM.ModRel.smfRel	e592dc3a632b2728	81876a217b328173	947a3422774edc9b	| some c => .sendRelReject c
+link	24501-7b32ff5b-3d2ae9	ok	REQ-24501-6.4.3.4-003	FiveGLean.TS24501.SM.ModRel.smfRel	9f4fd8293448d7cb	81876a217b328173	947a3422774edc9b	| some c => .sendRelReject c
+batch	24501-7b32ff5b-1a2b5c	aud-7b32ff5b	2026-12-23
+link	24501-7b32ff5b-1a2b5c	wrong	REQ-24501-6.4.2.2-001	FiveGLean.TS24501.SM.ModRel.modInitFacts	6f8f7d5b4fe24eaf	509aeb1efe210436	92e8790e0c6a41a3	computes the blocked flag only, moved to startMod
+link	24501-7b32ff5b-1a2b5c	wrong	REQ-24501-6.4.2.2-002	FiveGLean.TS24501.SM.ModRel.modInitFacts	6b8b1c384e1afc8a	509aeb1efe210436	92e8790e0c6a41a3	computes the blocked flag only, moved to startMod
+link	24501-7b32ff5b-1a2b5c	wrong	REQ-24501-6.4.2.2-021	FiveGLean.TS24501.SM.ModRel.modInitFacts	f54ccb34abbd4ec9	509aeb1efe210436	92e8790e0c6a41a3	computes the blocked flag only, moved to startMod
+link	24501-7b32ff5b-1a2b5c	wrong	REQ-24501-6.4.2.2-051	FiveGLean.TS24501.SM.ModRel.modInitFacts	a679ad0c619fd5ba	509aeb1efe210436	92e8790e0c6a41a3	computes the blocked flag only, moved to startMod
+link	24501-7b32ff5b-1a2b5c	hollow	REQ-24501-6.4.2.1-003	FiveGLean.TS24501.SM.ModRel.startDeferred	a9d56fac82c8cea1	b003f4ebf7b8ddfe	d5cadf40a5fcd5eb	nothing ties the start to the expiry of the timers
+link	24501-7b32ff5b-1a2b5c	hollow	REQ-24501-6.4.2.1-004	FiveGLean.TS24501.SM.ModRel.startDeferred	d1c0a96dff6e7ba5	b003f4ebf7b8ddfe	d5cadf40a5fcd5eb	nothing ties the start to entering normal service
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-001	FiveGLean.TS24501.SM.ModRel.modExpiry	c9c0635ed3c6d63d	49294e98170a14bd	9bf1573187ec89c7	[.start .t3581 (cfg.timers .t3581)], [.sendMod m.tx true])
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-002	FiveGLean.TS24501.SM.ModRel.modExpiry	e87016a3db16ad9d	49294e98170a14bd	9bf1573187ec89c7	let r := abortMod st m true
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.4.1-011	FiveGLean.TS24501.SM.ModRel.rxModReject	9448fbb647cd8c0f	13b29e26e21b1e24	240f8466cef389c7	[.stop .t3581],
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.4.1-012	FiveGLean.TS24501.SM.ModRel.rxModReject	a604ca6ce5c591c9	13b29e26e21b1e24	240f8466cef389c7	| .join => [.mbsJoinRejected]
+link	24501-7b32ff5b-1a2b5c	hollow	REQ-24501-6.4.2.4.1-013	FiveGLean.TS24501.SM.ModRel.rxModReject	6e16947f94c4663c	13b29e26e21b1e24	240f8466cef389c7	the multicast sessions to leave are not identified
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-003	FiveGLean.TS24501.SM.ModRel.rxModReject	a63c325435aae5e9	13b29e26e21b1e24	240f8466cef389c7	if r.cause == Cause.invalidPsi then [.localRelease]
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-013	FiveGLean.TS24501.SM.ModRel.rxModReject	1fbafd312872a98f	13b29e26e21b1e24	240f8466cef389c7	(if cfg.releaseOnUnspecified then [.localRelease, .register (regAccesses st.info)]
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-014	FiveGLean.TS24501.SM.ModRel.rxModReject	0be222c08bd4017f	13b29e26e21b1e24	240f8466cef389c7	(if cfg.releaseOnUnspecified then [.localRelease, .register (regAccesses st.info)]
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-015	FiveGLean.TS24501.SM.ModRel.rxModReject	22a386bf44439f40	13b29e26e21b1e24	240f8466cef389c7	else [.initiateRelease])
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-006	FiveGLean.TS24501.SM.ModRel.modNotFwd	6a02b2d3c57f0d32	981890e391ad84d7	0c6ae60ad465196b	(r.1, [.stop .t3581], r.2)
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-007	FiveGLean.TS24501.SM.ModRel.modNotFwd	211a8b978f1f9479	981890e391ad84d7	0c6ae60ad465196b	(r.1, [.stop .t3581], r.2)
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-008	FiveGLean.TS24501.SM.ModRel.modNotFwd	2a8e24640bd3ab76	981890e391ad84d7	0c6ae60ad465196b	(r.1, [.stop .t3581], r.2)
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-009	FiveGLean.TS24501.SM.ModRel.modNotFwd	dde22ab1e11b2c6e	981890e391ad84d7	0c6ae60ad465196b	(r.1, [.stop .t3581], r.2)
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-010	FiveGLean.TS24501.SM.ModRel.modN1Release	2f10ee788d83f401	941dc1f95288cdad	5275052bbd6bc05b	[.stop .t3581, .start .t3581 (cfg.timers .t3581)], [.sendMod m.tx true])
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-011	FiveGLean.TS24501.SM.ModRel.modN1Release	c360771bed746b73	941dc1f95288cdad	5275052bbd6bc05b	cfg.retxOnN1Release && m.overN1 && !m.lastByExpiry
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-012	FiveGLean.TS24501.SM.ModRel.modN1Release	ee1164edb0051a80	941dc1f95288cdad	5275052bbd6bc05b	!m.lastByExpiry
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-004	FiveGLean.TS24501.SM.ModRel.modRelCommand	c13e4a13e90ae18d	9392cd16177053b7	9ba89b2c0f31c397	(r.1, [.stop .t3581], r.2 ++ [.proceedNetRelease])
+link	24501-7b32ff5b-1a2b5c	ok	REQ-24501-6.4.2.5-005	FiveGLean.TS24501.SM.ModRel.rqiAction	de4fe27f4e39dd99	8b4d9ce6e8e71909	471f7af9073d74c7	if st.rqosRevoked && st.info.pduType.rqosCapable then some .rqiIgnored else none
