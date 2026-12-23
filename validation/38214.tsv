@@ -1660,3 +1660,16 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-265	FiveGLean.TS38214.Csi.cjtR
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-293	FiveGLean.TS38214.Csi.cjtRestrictionBitsOk	495cbc9ebaf1ec1d	bd34225b42a7b13e	704469002359e9af	bits == 0 || bits == 3
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-294	FiveGLean.TS38214.Csi.cjtLimit	d19bbb5361cf3da4	fd0154a7548b396d	6bd5f0da20b4b4c7	if noCbsr then (1, 1) else (element.map maxAmplitudeSq).getD (1, 1)
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-295	FiveGLean.TS38214.Csi.cjtLimit	eaa366a0ad01fd83	fd0154a7548b396d	6bd5f0da20b4b4c7	if noCbsr then (1, 1) else (element.map maxAmplitudeSq).getD (1, 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.2.1-039	FiveGLean.TS38214.PdschRepetition.rvOfTransmission	3d4de30b362f3f81	cd4aa4978cbb4c1b	eb6cd978181e7197	rvOf (dciRvid.getD 0) n
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.2.1-045	FiveGLean.TS38214.PdschRepetition.rvOfTransmission	ca48e160db792e7c	cd4aa4978cbb4c1b	eb6cd978181e7197	rvOf (dciRvid.getD 0) n
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.2.1-050	FiveGLean.TS38214.PdschRepetition.rvOfTransmission	184e3fe7b077ceea	cd4aa4978cbb4c1b	eb6cd978181e7197	rvOf (dciRvid.getD 0) n
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.2.2.2-007	FiveGLean.TS38214.riv	76367cc788e6212f	1e22b69f4fad791d	80946bf68d07ae47	slEncode n rbStart lRBs
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.2.2.2-015	FiveGLean.TS38214.rivFallback	2139158f40f062b1	691f551a50c81dbb	338bad03ee26635b	slEncode nInit (rbStart / rivK nBwp nInit) (lRBs / rivK nBwp nInit)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.2.3-008	FiveGLean.TS38214.prgEdgeSizes	93982b638620f90e	7a1ea2dec3c0bcee	e719a8ab598eee9b	(prgFirstSize nStart p, prgLastSize nStart nSize p)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.2.3-013	FiveGLean.TS38214.prgSizeForDci	b7bed569d27d5a44	3829eecd98a4943f	be3f9271d2b33c43	if dci10Or40Or41 then .n2 else configured
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.3-053	FiveGLean.TS38214.PdschLimits.scheduledBits	93764813ac33fdf4	5ca6d173634c170b	b5442456bf8beb97	cScheduled * (a / c)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.3.2-009	FiveGLean.TS38214.unicastOverhead	d7c38a8cf8423d79	d4b7aaad0869818b	80b27675daa4be13	if siRaMsgBOrPagingRnti then 0 else xOverhead.getD 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.3.2-010	FiveGLean.TS38214.unicastOverhead	bd5965939e44dde6	d4b7aaad0869818b	80b27675daa4be13	if siRaMsgBOrPagingRnti then 0 else xOverhead.getD 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.3.2-011	FiveGLean.TS38214.unicastOverhead	34b3bcffd40c3cee	d4b7aaad0869818b	80b27675daa4be13	if siRaMsgBOrPagingRnti then 0 else xOverhead.getD 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.4.1-011	FiveGLean.TS38214.RmPattern.reserved	bde779fe015dcd8e	e537932c16cd925e	01fcd6a20b35a21b	p.rbBitmap.getD rb false && p.symBitmap.getD (14 * s + sym) false
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.4.1-014	FiveGLean.TS38214.rmPeriodicityDurationOk	b9bd5d9c15eaea2c	5777ea8c85d00f01	7435ffb7798ddcc7	rmPeriodicityLengthOk n && n * unitUs ≤ 40000
