@@ -231,4 +231,9 @@ def started := (send regCfg ue0 RegUe.init .initial).1
 #guard (ueHandle regCfg tc started (.input (.inl (.reject 111 [])))).1.2.attempts == 5
 #guard (ueHandle regCfg tc started (.input (.inl (.reject 111 [])))).2.1.contains (.start .t3502 720) == false
 
+-- #62 with neither an allowed nor a configured NSSAI: the TAI is stored as forbidden
+-- without memorizing the slice reason
+def f62d : RejectFacts := { facts with nssai := { allRejectedSomeRegArea := true } }
+#guard (handle cfg ue0 62 f62d).2.2.contains (.storeForbidden .tai5gsRoaming [2] { accesses := [.threeGpp] })
+
 end FiveGLean.TS24501.MM.Reg.RejectTests

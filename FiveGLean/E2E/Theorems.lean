@@ -41,7 +41,6 @@ def handoverGoal (s : Nodes) : Bool :=
 theorem registration_check : net.check safe registrationGoal 24 registrationStart = true := by
   decide
 
-@[req "REQ-24501-5.5.1.2.4-054" "REQ-24501-5.5.1.2.4-099" "REQ-24501-5.5.1.2.4-111"]
 theorem registration_sound {k : Nat} {t : Config} (h : net.Steps registrationStart k t) :
     safe t.1 = true ∧ none ∉ net.succ t ∧ (t.2 = [] → registrationGoal t.1 = true) ∧ k < 24 :=
   Choreo.check_sound registration_check h
@@ -57,7 +56,7 @@ theorem registration_confluent {k : Nat} {t : Config} (h : net.Steps registratio
   simp only [registrationGoal, Bool.and_eq_true, decide_eq_true_eq] at this
   exact this.1
 
-@[req "REQ-23501-5.3.2.2.3-004" "REQ-24501-5.5.1.2.4-099"]
+@[req "REQ-23501-5.3.2.2.3-004"]
 theorem registration_agreement {k : Nat} {t : Config} (h : net.Steps registrationStart k t)
     (hq : t.2 = []) :
     t.1.ue.rm = .registered ∧ t.1.amf.rm.state = .registered ∧ t.1.amf.reg.st = .registered ∧

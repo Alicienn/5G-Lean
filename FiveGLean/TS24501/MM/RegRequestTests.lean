@@ -284,7 +284,7 @@ def registered := run [req [1], .input (.decideAccept ⟨none, false⟩ [0xAC] f
 #guard (run [req [1], .input (.startCommon .authentication)]).2 = [.common .authentication]
 #guard (run [.input (.ul (.request (.initial .initial) [9] (some [1]) (.ok false)))]).1.st.phase = .processing .initial [1] false
 #guard maySkipAuthentication cfg .emergency false
-#guard !maySkipAuthentication cfg .emergency true
+#guard maySkipAuthentication cfg .emergency true
 #guard !maySkipAuthentication cfg .initial false
 
 end FiveGLean.TS24501.MM.Reg.AmfTests

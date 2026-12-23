@@ -204,6 +204,21 @@ def cfgN (n : Reg.Request.NssaiInput) (s : Situation) : Request.Config := { base
 /- The pending NSSAI is not included. -/
 #guard (requestOf (cfgN { nssaiEmpty with configured := [[1], [2]], intended := [[1], [2]], pending := [[2]] } { taiNotInList := true }) ueReg).requestedNssai = some [([1], none)]
 #guard (requestOf (cfgN { nssaiEmpty with configured := [[1]], pending := [[1]] } { taiNotInList := true, pduSessions := [{ id := 1, snssai := some [5] }] }) ueReg).requestedNssai = none
+/- Session S-NSSAIs pass the same NSSRG and time validity filters; those added in S1
+mode pass the NSSRG filter. -/
+def nssaiNssrg : Reg.Request.NssaiInput :=
+  { nssaiEmpty with configured := [[1]], nssrgAvailable := true, nssrgOf := fun s => if s == [1] then [0] else [1] }
+def twoSessions : List PduSession := [{ id := 1, snssai := some [5] }]
+#guard (requestOf (cfgN nssaiNssrg { taiNotInList := true, pduSessions := twoSessions }) ueReg).requestedNssai = some [([1], none)]
+#guard (requestOf (cfgN { nssaiNssrg with s1ModeAdded := [[5]] } { taiNotInList := true, pduSessions := twoSessions }) ueReg).requestedNssai = some [([1], none), ([5], none)]
+#guard (requestOf (cfgN { nssaiEmpty with configured := [[1]], timeUnavailable := fun s => s == [5] } { taiNotInList := true, pduSessions := twoSessions }) ueReg).requestedNssai = some [([1], none)]
+
+/- The CipherKey bit for case b, also when b is not the only trigger. -/
+def cfgKeys (s : Situation) : Request.Config := { base := { cfg0 with supportsCipheredBroadcast := true }, sit := s }
+#guard (requestOf (cfgKeys { t3512Expired := true, keysExpireBeforeT3512 := true, requestKeysCaseB := true }) ueReg).cipherKeyRequested = some true
+#guard (requestOf (cfgKeys { taiNotInList := true, t3512Expired := true, keysExpireBeforeT3512 := true, requestKeysCaseB := true }) ueReg).cipherKeyRequested = some true
+#guard (requestOf (cfgKeys { taiNotInList := true, keysExpireBeforeT3512 := true, requestKeysCaseB := true }) ueReg).cipherKeyRequested = none
+
 /- The Requested mapped NSSAI IE. -/
 #guard (requestOf (cfgN nssaiEmpty { taiNotInList := true, enteringPlmnWithHplmnOnly := true, hplmnOnlySnssais := [[4]] }) ueReg).requestedMappedNssai = some [[4]]
 #guard (requestOf (cfgN nssaiEmpty { taiNotInList := true }) ueReg).requestedMappedNssai = none
@@ -330,7 +345,8 @@ def s7 : AmfUpd := (amfRun init (.input (.ul (.request .mobility [1] none (.ok t
 #guard (amfRun s7 (.input (.startCommon .identification))).2.2 = [.common .identification]
 #guard (amfRun s1 (.input (.startCommon .authentication))).2.2 = [.common .authentication]
 #guard maySkipAuthentication true true false = true
-#guard maySkipAuthentication true true true = false
+#guard maySkipAuthentication true true true = true
+#guard maySkipAuthentication true false false = false
 #guard indicatedSupport true ⟨true, true, true, true⟩ = ⟨false, false, false, false⟩
 #guard indicatedSupport false ⟨true, true, false, true⟩ = ⟨true, true, false, true⟩
 

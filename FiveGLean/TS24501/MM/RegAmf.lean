@@ -182,11 +182,11 @@ def maxRetx : Nat := 4
 def init : AmfReg := ⟨.deregistered, .idle, false⟩
 
 /-- The AMF may skip the authentication procedure and go to the security mode
-control procedure: registration for emergency services, configured for
-unauthenticated SUCIs, no 5G NAS security context. -/
+control procedure: registration for emergency services and configured for
+unauthenticated SUCIs, even if no 5G NAS security context is available. -/
 @[req "REQ-24501-5.5.1.2.3-003"]
-def maySkipAuthentication (cfg : Config) (k : Kind) (securityContextAvailable : Bool) : Bool :=
-  cfg.emergencyWithoutAuth && k == .emergency && !securityContextAvailable
+def maySkipAuthentication (cfg : Config) (k : Kind) (_securityContextAvailable : Bool) : Bool :=
+  cfg.emergencyWithoutAuth && k == .emergency
 
 /-- The state after a rejection: 5GMM-REGISTERED stays (the 5GMM context is not
 changed), otherwise 5GMM-DEREGISTERED. -/
@@ -205,8 +205,7 @@ def startProcessing (s : AmfReg) (k : Kind) (ies : Bytes) (cag : Bool) : AmfReg 
 message obtained from the NAS message container is processed, clause 5.5.1.2.2). -/
 @[req "REQ-24501-5.5.1.2.2-103" "REQ-24501-5.5.1.2.8-004" "REQ-24501-5.5.1.2.8-008"
   "REQ-24501-5.5.1.2.8-009" "REQ-24501-5.5.1.2.8-010" "REQ-24501-5.5.1.2.8-011"
-  "REQ-24501-5.5.1.2.8-012" "REQ-24501-5.5.1.2.8-013" "REQ-24501-5.5.1.2.8-014"
-  "REQ-24501-5.5.1.2.8-016"]
+  "REQ-24501-5.5.1.2.8-013" "REQ-24501-5.5.1.2.8-014" "REQ-24501-5.5.1.2.8-016"]
 def onRequest (cfg : Config) (s : AmfReg) (t : RegType) (ies : Bytes) (container : Option Bytes) (v : Verdict) :
     AmfReg × List (TimerCmd AmfTimer) × List Out :=
   let eff := container.getD ies
@@ -302,7 +301,7 @@ def onDeregistration (s : AmfReg) : AmfReg × List (TimerCmd AmfTimer) × List O
 mode control procedures (an unciphered REGISTRATION REQUEST followed by the
 selected EPS NAS security algorithms) are both initiated as part of the common
 procedures of the ongoing procedure. -/
-@[req "REQ-24501-5.5.1.2.3-001" "REQ-24501-5.5.1.2.3-002"]
+@[req "REQ-24501-5.5.1.2.3-001"]
 def onStartCommon (s : AmfReg) (p : Common) : AmfReg × List (TimerCmd AmfTimer) × List Out :=
   match s.phase with
   | .processing _ _ _ => ({ s with st := .commonProcedureInitiated }, [], [.common p])

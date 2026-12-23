@@ -420,8 +420,7 @@ def snpnStoreLimited (c : Ctx) (f : Facts) : Ctx :=
   setUe c1 (c1.ue.modAcc .threeGpp limited)
 
 /-- Causes #3, #6, #7 (not onboarding) over 3GPP access in an SNPN. -/
-@[req "REQ-24501-5.3.20.3-013" "REQ-24501-5.3.20.3-014" "REQ-24501-5.3.20.3-015"
-  "REQ-24501-5.3.20.3-016" "REQ-24501-5.3.20.3-017"]
+@[req "REQ-24501-5.3.20.3-015" "REQ-24501-5.3.20.3-016" "REQ-24501-5.3.20.3-017"]
 def snpn367Tg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if f.registeredOther then ⟨snpnStoreLimited c f, [.searchSuitableCell]⟩
   else if c.ue.counters.snpnThreeGpp < c.ue.counterMax then
@@ -433,8 +432,8 @@ def snpn367Tg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   else ⟨c, [.proceed]⟩
 
 /-- Causes #3, #6, #7 (not onboarding) over non-3GPP access in an SNPN. -/
-@[req "REQ-24501-5.3.20.3-018" "REQ-24501-5.3.20.3-019" "REQ-24501-5.3.20.3-020"
-  "REQ-24501-5.3.20.3-021" "REQ-24501-5.3.20.3-022"]
+@[req "REQ-24501-5.3.20.3-018" "REQ-24501-5.3.20.3-020" "REQ-24501-5.3.20.3-021"
+  "REQ-24501-5.3.20.3-022"]
 def snpn367Ntg (cfg : Config) (f : Facts) (c : Ctx) : Out :=
   if f.registeredOther then ⟨setUe c (c.ue.modAcc .nonThreeGpp limited), []⟩
   else if c.ue.counters.snpnNonThreeGpp < c.ue.counterMax then
