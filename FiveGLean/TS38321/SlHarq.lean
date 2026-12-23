@@ -226,9 +226,7 @@ structure SlTxChoices where
   counterInit : SlCounter := none
 
 /-- Handling of one sidelink grant by the Sidelink HARQ entity. -/
-@[req "REQ-38321-5.22.1.3.1-002" "REQ-38321-5.22.1.3.1-003" "REQ-38321-5.22.1.3.1-004"
-  "REQ-38321-5.22.1.3.1-005" "REQ-38321-5.22.1.3.1-007" "REQ-38321-5.22.1.3.1-008"
-  "REQ-38321-5.22.1.3.1-009"]
+@[req "REQ-38321-5.22.1.3.1-004" "REQ-38321-5.22.1.3.1-009"]
 def slTxGrant (e : SlTxEntity) (g : SlTxGrant) (c : SlTxChoices) : SlTxEntity × SlTxOut :=
   if g.initialTx || g.cgNoPdu || g.prevNoPdu then
     if g.initialNotActive then (e, .ignored)
@@ -257,7 +255,6 @@ theorem slTxGrant_ignored_no_delivery (e : SlTxEntity) (g : SlTxGrant) (c : SlTx
 
 /-- A retransmission is only triggered for a Sidelink process whose HARQ buffer holds a
 MAC PDU. -/
-@[req "REQ-38321-5.22.1.3.1-007"]
 theorem slRetx_needs_pdu (e : SlTxEntity) (g : SlTxGrant) (c : SlTxChoices) (i : Nat)
     (h : (slTxGrant e g c).2 = .retx i) : (e.get g.proc).hasPdu = true := by
   unfold slTxGrant at h
@@ -274,7 +271,6 @@ theorem slRetx_needs_pdu (e : SlTxEntity) (g : SlTxGrant) (c : SlTxChoices) (i :
 
 /-- A new transmission is only triggered when a MAC PDU was obtained from the multiplexing
 and assembly entity, and the grant was not ignored. -/
-@[req "REQ-38321-5.22.1.3.1-003"]
 theorem slTxGrant_newTx_has_pdu (e : SlTxEntity) (g : SlTxGrant) (c : SlTxChoices) (i : Nat)
     (info : SlTxInfo) (h : (slTxGrant e g c).2 = .newTx i info) :
     (∃ p, c.pdu = some p) ∧ g.initialNotActive = false := by
@@ -292,7 +288,6 @@ theorem slTxGrant_newTx_has_pdu (e : SlTxEntity) (g : SlTxGrant) (c : SlTxChoice
 /-- Whether the transmission is the last one of the MAC PDU: the number of selected HARQ
 retransmissions is reached, a positive acknowledgement was received, or negative-only
 feedback was enabled and no negative acknowledgement was received. -/
-@[req "REQ-38321-5.22.1.3.1-015"]
 def slLastTx (nRetxSelected txCount : Nat) (posAck negOnlyNoNack : Bool) : Bool :=
   decide (nRetxSelected + 1 ≤ txCount) || posAck || negOnlyNoNack
 
@@ -329,7 +324,6 @@ structure SlPrioCtx where
   deriving Repr
 
 /-- The transmission of the MAC PDU is prioritized over uplink transmission. -/
-@[req "REQ-38321-5.22.1.3.1-010"]
 def slPrioritizedOverUl (c : SlPrioCtx) : Bool :=
   c.cannotSimultaneous && c.noUlPrioritizedByUpper && c.noPrioritizedCe
     && (match c.ulThres with | some t => decide (t ≤ c.ulHighestPriority) | none => false)
@@ -338,7 +332,6 @@ def slPrioritizedOverUl (c : SlPrioCtx) : Bool :=
 /-- The Sidelink process generates the transmission: when there is no uplink transmission,
 or both can be performed simultaneously, or the SL transmission is prioritized over the UL
 PDU that is not from the Msg3 / MSGA buffer or prioritized per 5.4.2.2. -/
-@[req "REQ-38321-5.22.1.3.1-010"]
 def slMayTransmit (c : SlPrioCtx) : Bool :=
   c.noUlConflict || (!c.ulMsg3OrPrioritized && slPrioritizedOverUl c)
 
@@ -363,6 +356,7 @@ def slGenerateTx (may harqFeedback pucchConfigured : Bool) : List SlPhyOut :=
 
 /-- Counter update after a transmission: decremented at the last transmission of the MAC PDU
 (and of the SL-PRS, if any). -/
+@[req "REQ-38321-5.22.1.3.1-015"]
 def slAfterTx (c : SlCounter) (lastTx : Bool) : SlCounter := if lastTx then slDecrement c else c
 
 /-! ## Acknowledgement on the PUCCH (5.22.1.3.2) -/
@@ -398,9 +392,9 @@ structure SlPucchCtx where
   deriving Repr
 
 /-- Acknowledgement signalled on the PUCCH for a transmission occasion. -/
-@[req "REQ-38321-5.22.1.3.2-005" "REQ-38321-5.22.1.3.2-006" "REQ-38321-5.22.1.3.2-007"
-  "REQ-38321-5.22.1.3.2-008" "REQ-38321-5.22.1.3.2-009" "REQ-38321-5.22.1.3.2-010"
-  "REQ-38321-5.22.1.3.2-011" "REQ-38321-5.22.1.3.2-012" "REQ-38321-5.22.1.3.2-013"]
+@[req "REQ-38321-5.22.1.3.2-006" "REQ-38321-5.22.1.3.2-007" "REQ-38321-5.22.1.3.2-009"
+  "REQ-38321-5.22.1.3.2-010" "REQ-38321-5.22.1.3.2-011" "REQ-38321-5.22.1.3.2-012"
+  "REQ-38321-5.22.1.3.2-013"]
 def slPucchAck (c : SlPucchCtx) : SlPucchAck :=
   if c.taStopped then .none
   else if c.ignoredNotActive then .positive
@@ -413,12 +407,10 @@ def slPucchAck (c : SlPucchCtx) : SlPucchAck :=
 
 /-- The PSFCH result of a PSSCH transmission (an acknowledgement obtained from the physical
 layer or not) is delivered to the HARQ entity. -/
-@[req "REQ-38321-5.22.1.3.2-001" "REQ-38321-5.22.1.3.2-002" "REQ-38321-5.22.1.3.2-003"]
 def slDeliverAck (ackObtained : Bool) : Bool := ackObtained
 
 /-- The HARQ-based RLF detection is performed for a PSSCH transmission of a pair of source and
 destination Layer-2 IDs of an established PC5-RRC connection. -/
-@[req "REQ-38321-5.22.1.3.2-004"]
 def slPerformRlfDetection (pc5Established : Bool) : Bool := pc5Established
 
 /-! ## HARQ-based sidelink RLF detection (5.22.1.3.3) -/
@@ -441,7 +433,7 @@ absent, `numConsecutiveDTX` of the carrier is incremented; when `sl-maxNumConsec
 reached: with several carriers considered, the RLF is indicated if it is reached on all of them,
 otherwise a carrier failure is indicated and the TX carrier (re-)selection is triggered; with one
 carrier the RLF is indicated. A received PSFCH re-initialises the count of the carrier. -/
-@[req "REQ-38321-5.22.1.3.3-002" "REQ-38321-5.22.1.3.3-003"]
+@[req "REQ-38321-5.22.1.3.3-003"]
 def slDtxOccasion (maxDtx : Nat) (counts : List (Nat × Nat)) (carrier : Nat) (absent : Bool) :
     List (Nat × Nat) × List SlRlfOut :=
   let old := (counts.lookup carrier).getD 0
@@ -449,7 +441,7 @@ def slDtxOccasion (maxDtx : Nat) (counts : List (Nat × Nat)) (carrier : Nat) (a
   let counts' := counts.map fun e => if e.1 = carrier then (e.1, new) else e
   if absent && decide (new = maxDtx) then
     if decide (1 < counts.length) then
-      if counts'.all (fun e => decide (e.2 = maxDtx)) then (counts', [.rlf])
+      if counts'.all (fun e => decide (maxDtx ≤ e.2)) then (counts', [.rlf])
       else (counts', [.triggerCarrierReselection, .carrierFailure carrier])
     else (counts', [.rlf])
   else (counts', [])
@@ -480,9 +472,8 @@ structure SlPrsTxInfo where
 /-- For a sidelink grant of the Dedicated SL-PRS resource pool: Destination ID is the
 Destination Layer-2 ID, the Source ID is the 12 LSB or the full Source Layer-2 ID according to
 `sl-SRC-ID-LenDedicatedSL-PRS-RP`, the cast type and the priority come from the upper layers. -/
-@[req "REQ-38321-5.22.1.3.4-001" "REQ-38321-5.22.1.3.4-002" "REQ-38321-5.22.1.3.4-003"
-  "REQ-38321-5.22.1.3.4-004" "REQ-38321-5.22.1.3.4-005" "REQ-38321-5.22.1.3.4-006"
-  "REQ-38321-5.22.1.3.4-007" "REQ-38321-5.22.1.3.4-008" "REQ-38321-5.22.1.1-022"]
+@[req "REQ-38321-5.22.1.3.4-003" "REQ-38321-5.22.1.3.4-004" "REQ-38321-5.22.1.3.4-005"
+  "REQ-38321-5.22.1.3.4-006" "REQ-38321-5.22.1.3.4-007" "REQ-38321-5.22.1.3.4-008"]
 def slPrsTxInfo (len : SlPrsSrcIdLen) (srcL2 dstL2 : Nat) (cast : SlCast) (prio rid : Nat) :
     SlPrsTxInfo :=
   { dstId := dstL2,
@@ -505,8 +496,7 @@ when there is no uplink transmission, or there is one and the SL-PRS is prioriti
 (`prioritized`, see `slPrsPrioritizedOverUl`), the SCI and the SL-PRS are generated; the
 counter is decremented, if available, only when this is the last transmission of the SL-PRS
 (`lastTx`). -/
-@[req "REQ-38321-5.22.1.3.5-001" "REQ-38321-5.22.1.3.5-002" "REQ-38321-5.22.1.3.5-003"
-  "REQ-38321-5.22.1.3.5-004"]
+@[req "REQ-38321-5.22.1.3.5-002" "REQ-38321-5.22.1.3.5-003" "REQ-38321-5.22.1.3.5-004"]
 def slPrsTx (noUl prioritized lastTx : Bool) (c : SlCounter) : List SlPhyOut × SlCounter :=
   ((if noUl || prioritized then [.transmitSci, .generateTransmission] else []),
     slAfterTx c lastTx)
@@ -532,8 +522,8 @@ inductive SlSciAction where
 determination of the PSSCH durations, and the SCI is stored as valid once the 2nd stage SCI is
 received on the PSSCH; an SCI received on the Dedicated SL-PRS resource pool is stored with its
 SL-PRS occasion. -/
-@[req "REQ-38321-5.22.2.1-001" "REQ-38321-5.22.2.1-002" "REQ-38321-5.22.2.1-003"
-  "REQ-38321-5.22.2.1-004" "REQ-38321-5.22.2.1-005"]
+@[req "REQ-38321-5.22.2.1-002" "REQ-38321-5.22.2.1-003" "REQ-38321-5.22.2.1-004"
+  "REQ-38321-5.22.2.1-005"]
 def slSciReception (firstStage secondStageRx dedicatedPrsSci : Bool) : List SlSciAction :=
   if firstStage then
     .determinePsschDurations :: (if secondStageRx then [.storeValidSci] else [])
@@ -543,7 +533,6 @@ def slSciReception (firstStage secondStageRx dedicatedPrsSci : Bool) : List SlSc
 /-- For each PSSCH duration with a valid SCI, the SCI and the sidelink transmission information are
 delivered to the Sidelink HARQ entity; for each SL-PRS occasion with a valid SCI the SL-PRS reception is
 performed (shared pool: 5.22.2.2.2, dedicated pool: 5.22.2.4). -/
-@[req "REQ-38321-5.22.2.1-006" "REQ-38321-5.22.2.1-007"]
 def slSciDeliver (validSci : Bool) : Bool := validSci
 
 /-- A stored valid SCI needs the 2nd stage SCI: without it nothing is stored. -/
@@ -598,8 +587,8 @@ with the identification (if any) is considered unoccupied (soft buffer flushed),
 is allocated to an unoccupied process and associated with the identification: a new
 transmission; with an NDI not toggled the TB goes to the associated process as a
 retransmission. -/
-@[req "REQ-38321-5.22.2.2.1-001" "REQ-38321-5.22.2.2.1-002" "REQ-38321-5.22.2.2.1-003"
-  "REQ-38321-5.22.2.2.1-004" "REQ-38321-5.22.2.2.1-005"]
+@[req "REQ-38321-5.22.2.2.1-002" "REQ-38321-5.22.2.2.1-003" "REQ-38321-5.22.2.2.1-004"
+  "REQ-38321-5.22.2.2.1-005"]
 def slRxSci (e : SlRxEntity) (k : SlNdiKey) (ndi : Bool) : SlRxEntity × SlRxDecision :=
   let lastNdi := (k, ndi) :: e.lastNdi.filter (fun x => x.1 != k)
   if slNdiToggled e k ndi then
@@ -617,7 +606,6 @@ def slRxSci (e : SlRxEntity) (k : SlNdiKey) (ndi : Bool) : SlRxEntity × SlRxDec
     | none => ({ e with lastNdi }, .unmanaged)
 
 /-- A toggled NDI never results in a retransmission. -/
-@[req "REQ-38321-5.22.2.2.1-004"]
 theorem slRxNewTx_toggled (e : SlRxEntity) (k : SlNdiKey) (ndi : Bool) (i : Nat)
     (h : (slRxSci e k ndi).2 = .retx i) : slNdiToggled e k ndi = false := by
   refine Classical.byContradiction fun hc => ?_
@@ -658,6 +646,9 @@ structure SlRxResult where
   /-- Deliver the decoded MAC PDU to the disassembly and demultiplexing entity. -/
   deliver : Bool
   feedback : SlFeedback
+  /-- Instruct the physical layer to combine the received data with the data in the soft buffer
+  and to decode the combined data. -/
+  combine : Bool
   deriving Repr
 
 /-- The receiving Sidelink process: the received data is decoded for a new transmission; for a
@@ -665,17 +656,18 @@ retransmission, if the data was not yet decoded, it is combined with the soft bu
 decoding is attempted. On success (or if decoded before), the decoded PDU is delivered at the
 first success if the IDs match (`idsMatch`, see `slDeliver`), and the process becomes
 unoccupied; otherwise the soft buffer is replaced. -/
-@[req "REQ-38321-5.22.2.2.2-001" "REQ-38321-5.22.2.2.2-002" "REQ-38321-5.22.2.2.2-003"]
+@[req "REQ-38321-5.22.2.2.2-002" "REQ-38321-5.22.2.2.2-003"]
 def slRxTb (p : SlRxProc) (isNew : Bool) (decodedOk idsMatch harqEnabled negOnly inRange : Bool) :
     SlRxResult :=
   let attempted := isNew || !p.decoded
   let nowOk := attempted && decodedOk
   let success := nowOk || p.decoded
   let fb := slRxFeedback harqEnabled negOnly inRange nowOk p.decoded
+  let combine := !isNew && !p.decoded
   if success then
     { proc := { p with occupied := false, decoded := true }, deliver := !p.decoded && idsMatch,
-      feedback := fb }
-  else { proc := { p with decoded := false }, deliver := false, feedback := fb }
+      feedback := fb, combine }
+  else { proc := { p with decoded := false }, deliver := false, feedback := fb, combine }
 
 /-- A TB is delivered at most once: only at its first successful decoding. -/
 theorem slRxTb_deliver_once (p : SlRxProc) (isNew : Bool) (ok m h n r : Bool)

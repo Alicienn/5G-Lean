@@ -44,7 +44,7 @@ structure L1Sample where
 /-- The result used for the evaluation of the reporting criteria, the measurement reporting and
 the execution condition is the one after layer 1 filtering. Every event condition below reads its
 measurement through this function, never the raw sample. -/
-@[req "REQ-38321-5.35.2-001" "REQ-38321-5.35.2-002"]
+@[req "REQ-38321-5.35.2-002"]
 def L1Sample.used (s : L1Sample) : Int := s.filtered
 
 /-! ## 5.35.3.2 to 5.35.3.5: the events -/
@@ -66,7 +66,7 @@ structure LtmEventParams where
   deriving Repr
 
 /-- Event LTM2 (serving beam becomes worse than a threshold): condition LTM2-1, `Ms + Hys < Thresh`. -/
-@[req "REQ-38321-5.35.3.2-001" "REQ-38321-5.35.3.2-002"]
+@[req "REQ-38321-5.35.3.2-002"]
 def ltm2Enter (p : LtmEventParams) (ms : L1Sample) : Bool := decide (ms.used + p.hys < p.thresh1)
 
 /-- Condition LTM2-2, `Ms - Hys > Thresh`. -/
@@ -75,7 +75,7 @@ def ltm2Leave (p : LtmEventParams) (ms : L1Sample) : Bool := decide (ms.used - p
 
 /-- Event LTM3 (candidate beam becomes offset better than the serving beam): condition LTM3-1,
 `Mn + Obn - Hys > Ms + Obs + Off`. -/
-@[req "REQ-38321-5.35.3.3-001" "REQ-38321-5.35.3.3-002"]
+@[req "REQ-38321-5.35.3.3-002"]
 def ltm3Enter (p : LtmEventParams) (mn ms : L1Sample) : Bool :=
   decide (mn.used + p.obn - p.hys > ms.used + p.obs + p.off)
 
@@ -86,7 +86,7 @@ def ltm3Leave (p : LtmEventParams) (mn ms : L1Sample) : Bool :=
 
 /-- Event LTM4 (candidate beam becomes better than a threshold): condition LTM4-1,
 `Mn + Obn - Hys > Thresh`. -/
-@[req "REQ-38321-5.35.3.4-001" "REQ-38321-5.35.3.4-002"]
+@[req "REQ-38321-5.35.3.4-002"]
 def ltm4Enter (p : LtmEventParams) (mn : L1Sample) : Bool := decide (mn.used + p.obn - p.hys > p.thresh1)
 
 /-- Condition LTM4-2, `Mn + Obn + Hys < Thresh`. -/
@@ -95,7 +95,7 @@ def ltm4Leave (p : LtmEventParams) (mn : L1Sample) : Bool := decide (mn.used + p
 
 /-- Event LTM5 (serving beam worse than Thresh1 and candidate better than Thresh2): entering
 requires both LTM5-1 `Ms + Hys < Thresh1` and LTM5-2 `Mn + Obn - Hys > Thresh2`. -/
-@[req "REQ-38321-5.35.3.5-001" "REQ-38321-5.35.3.5-002"]
+@[req "REQ-38321-5.35.3.5-002"]
 def ltm5Enter (p : LtmEventParams) (mn ms : L1Sample) : Bool :=
   decide (ms.used + p.hys < p.thresh1) && decide (mn.used + p.obn - p.hys > p.thresh2)
 
@@ -198,12 +198,10 @@ def L1Applicability.candidateRs (a : L1Applicability) : List (Nat × List Nat) :
 
 /-- The RS of the current beam of the serving cell: the RS in the indicated TCI state when
 `ltm-NZP-CSI-RS-ResourceSet` is included, otherwise the SSB QCLed with it. -/
-@[req "REQ-38321-5.35.3.1-002" "REQ-38321-5.35.3.1-003"]
 def L1Applicability.servingRs (a : L1Applicability) : Nat := if a.nzpCsiRs then a.tciRs else a.qclSsb
 
 /-- The applicable RSs of the LTM candidate cells: restricted to `ltm-CandidateReportConfigList`
 when configured, otherwise all candidate cells in the associated resource configuration. -/
-@[req "REQ-38321-5.35.3.1-004" "REQ-38321-5.35.3.1-005"]
 def L1Applicability.applicableCandidates (a : L1Applicability) : List (Nat × Nat) :=
   (a.candidateRs.filter fun c => match a.candidateList with | some l => c.1 ∈ l | none => true).flatMap
     fun c => c.2.map fun r => (c.1, r)
@@ -211,7 +209,8 @@ def L1Applicability.applicableCandidates (a : L1Applicability) : List (Nat × Na
 /-- The applicable RSs: for eventLTM2 the RS of the current beam of the SpCell; for eventLTM3,
 4 or 5 the RSs of the LTM candidate cells (listed in `ltm-CandidateReportConfigList` when
 configured). -/
-@[req "REQ-38321-5.35.3.1-001"]
+@[req "REQ-38321-5.35.3.1-002" "REQ-38321-5.35.3.1-003" "REQ-38321-5.35.3.1-004"
+  "REQ-38321-5.35.3.1-005"]
 def L1Applicability.applicable (a : L1Applicability) : List Nat × List (Nat × Nat) :=
   ((if a.eventLtm2 then [a.servingRs] else []),
    if a.eventLtm3 || a.eventLtm4 || a.eventLtm5 then
@@ -405,8 +404,10 @@ def l1OnTimerExpiry (s : L1ReportState) : L1ReportState := s.addTrig .periodic
 /-- Reconfiguration or removal (clause 5.35.1): remove the entry from the `MR_LIST`, stop the
 periodical reporting timer, reset the associated information (TTT and the variables) and cancel
 the triggered reports. -/
-@[req "REQ-38321-5.35.1-010" "REQ-38321-5.35.1-011" "REQ-38321-5.35.1-012" "REQ-38321-5.35.1-013"]
-def l1Remove (_ : L1ReportState) : L1ReportState := {}
+@[req "REQ-38321-5.35.1-011" "REQ-38321-5.35.1-012" "REQ-38321-5.35.1-013"]
+def l1Remove (_ : L1ReportState) :
+    L1ReportState × List (TimerCmd L1Timer) × List L1Output :=
+  ({}, [.stop .periodicReportingTimer], [.resetTtt])
 
 /-- Update `MR_SENT_COUNTER` and the periodical reporting timer commands when generating a full
 event triggered L1 measurement report (clause 5.35.4). -/
@@ -439,7 +440,7 @@ def l1EmptyReportedCleanup (s1 : L1ReportState) (cmds : List (TimerCmd L1Timer))
   else (s1, cmds)
 
 /-- Clause 5.35.4 for a grant: the report (full, truncated, or scheduling request). -/
-@[req "REQ-38321-5.35.4-001" "REQ-38321-5.35.4-002"]
+@[req "REQ-38321-5.35.4-002"]
 def l1Serve (cfg : L1ReportConfig) (s : L1ReportState) (newTx fitsFull fitsTruncated : Bool) :
     L1ReportState × List (TimerCmd L1Timer) × List L1Output :=
   if s.pending.isEmpty then (s, [], [])
@@ -455,7 +456,7 @@ def l1Handle (cfg : L1ReportConfig) (_ : TCtx L1Timer) (s : L1ReportState) :
     TEvent L1Input L1Timer → L1ReportState × List (TimerCmd L1Timer) × List L1Output
   | .input (.evaluate e l) => (l1Evaluate cfg s e l, [], [])
   | .input (.ulResources a b c) => l1Serve cfg s a b c
-  | .input .removedOrModified => (l1Remove s, [.stop .periodicReportingTimer], [.resetTtt])
+  | .input .removedOrModified => l1Remove s
   | .expiry .periodicReportingTimer => (l1OnTimerExpiry s, [], [])
 
 def l1Machine (cfg : L1ReportConfig) : TimedMachine L1ReportState L1Input L1Output L1Timer where
@@ -579,7 +580,6 @@ theorem l1ApplyLeaveTrigger_iff (cfg : L1ReportConfig) (s : L1ReportState)
 /-- Beams of the truncated report in decreasing order of priority: `BEAM_ENTERING_LIST`,
 `BEAM_LEAVING_LIST`, `BEAM_REPORTED_LIST`, then the other RSs (`all`: the RSs of the `MR_LIST`
 entry), at most `n` of them. -/
-@[req "REQ-38321-5.35.4-013"]
 def truncatedBeams (s : L1ReportState) (all : List Nat) (n : Nat) : List Nat :=
   let ordered := ((s.entering ++ s.leaving ++ s.reported) ++
     all.filter fun r => r ∉ s.entering && r ∉ s.leaving && r ∉ s.reported)
@@ -589,6 +589,23 @@ theorem truncatedBeams_length (s : L1ReportState) (all : List Nat) (n : Nat) :
     (truncatedBeams s all n).length ≤ n := by
   unfold truncatedBeams
   exact List.length_take_le _ _
+
+/-- The beams of the Truncated report when it is the one to generate: a report is triggered, the
+resources of a new transmission cannot accommodate the full MAC CE but can accommodate the
+Truncated one; `all` are the RSs of the `MR_LIST` entry and `n` the number of beams that fit. -/
+@[req "REQ-38321-5.35.4-013"]
+def l1TruncatedReport (s : L1ReportState) (newTx fitsFull fitsTruncated : Bool)
+    (all : List Nat) (n : Nat) : Option (List Nat) :=
+  if !s.pending.isEmpty && newTx && !fitsFull && fitsTruncated then some (truncatedBeams s all n)
+  else none
+
+/-- The Truncated report has beams exactly when the procedure generates it. -/
+theorem l1TruncatedReport_iff (cfg : L1ReportConfig) (s : L1ReportState) (a b c : Bool)
+    (all : List Nat) (n : Nat) :
+    (l1TruncatedReport s a b c all n).isSome = true ↔
+      L1Output.generateTruncatedReport ∈ (l1Serve cfg s a b c).2.2 := by
+  unfold l1TruncatedReport l1Serve
+  cases s.pending.isEmpty <;> cases a <;> cases b <;> cases c <;> simp
 
 /-- When the truncated report has room for all entering beams, they are all included. -/
 theorem truncatedBeams_entering (s : L1ReportState) (all : List Nat) (n : Nat) (h : s.entering.length ≤ n)

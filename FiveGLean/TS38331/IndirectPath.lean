@@ -47,8 +47,7 @@ structure Change where
 /-- Addition or change of the indirect path: with `sl-IndirectPathMaintain` the
 source relay stays; otherwise a new relay is contacted, T421 starts and, without
 a reconfiguration with sync, the old PC5 link is released. -/
-@[req "REQ-38331-5.3.5.17.2.2-001" "REQ-38331-5.3.5.17.2.2-002" "REQ-38331-5.3.5.17.2.2-003"
-  "REQ-38331-5.3.5.17.2.2-004"]
+@[req "REQ-38331-5.3.5.17.2.2-002" "REQ-38331-5.3.5.17.2.2-003" "REQ-38331-5.3.5.17.2.2-004"]
 def setupIndirect (source : Option Nat) (c : Change) : List Action :=
   if c.maintain then [.keepSourceRelayAsIndirect]
   else
@@ -63,7 +62,7 @@ def releaseIndirect (relay : Nat) : List Action := [.releaseIndirectConfig, .rel
 
 /-- T421 expiry, or the target relay moving to another cell: report the failure
 when the MCG transmits, otherwise re-establish. -/
-@[req "REQ-38331-5.3.5.17.2.3-001" "REQ-38331-5.3.5.17.2.3-002" "REQ-38331-5.3.5.17.2.3-003"]
+@[req "REQ-38331-5.3.5.17.2.3-002" "REQ-38331-5.3.5.17.2.3-003"]
 def indirectFailure (mcgSuspended : Bool) : Action :=
   if mcgSuspended then .reestablish else .indirectPathFailureInfo
 
@@ -75,7 +74,7 @@ theorem failure_reestablishes_iff_suspended (b : Bool) :
 
 /-- The remote UE uses the relay of `n3c-RelayIdentification`; a change drops
 the source connection. -/
-@[req "REQ-38331-5.3.5.17.3.2-001" "REQ-38331-5.3.5.17.3.2-002" "REQ-38331-5.3.5.17.3.2-003"]
+@[req "REQ-38331-5.3.5.17.3.2-002" "REQ-38331-5.3.5.17.3.2-003"]
 def n3cSetup (source : Option Nat) (relay : Nat) : List Action :=
   [.useN3cRelay relay] ++
   (match source with
@@ -90,15 +89,14 @@ def n3cExtended : Option (List Nat) → List Action
   | none => [.releaseIndirectConfig]
 
 /-- N3C indirect path addition or change failure. -/
-@[req "REQ-38331-5.3.5.17.3.2-007" "REQ-38331-5.3.5.17.3.2-008" "REQ-38331-5.3.5.17.3.2-009"]
+@[req "REQ-38331-5.3.5.17.3.2-008" "REQ-38331-5.3.5.17.3.2-009"]
 def n3cFailure (mcgSuspended : Bool) : Action := indirectFailure mcgSuspended
 
 /-- A relayed radio bearer mapped to a Uu Relay RLC channel. -/
 abbrev Mapping := List (Nat × Nat)
 
 /-- Release the mappings of the listed bearers, or all of them. -/
-@[req "REQ-38331-5.3.5.17.3.4.1-001" "REQ-38331-5.3.5.17.3.4.1-002"
-  "REQ-38331-5.3.5.17.3.4.1-003"]
+@[req "REQ-38331-5.3.5.17.3.4.1-002" "REQ-38331-5.3.5.17.3.4.1-003"]
 def releaseMappings (which : Option (List Nat)) (m : Mapping) : Mapping × List Action :=
   match which with
   | none => ([], m.map (fun e => .releaseN3cMapping e.1))
@@ -107,8 +105,7 @@ def releaseMappings (which : Option (List Nat)) (m : Mapping) : Mapping × List 
       (fun e => .releaseN3cMapping e.1))
 
 /-- Associate a new bearer with its Uu Relay RLC channel, or update it. -/
-@[req "REQ-38331-5.3.5.17.3.4.2-001" "REQ-38331-5.3.5.17.3.4.2-002"
-  "REQ-38331-5.3.5.17.3.4.2-003"]
+@[req "REQ-38331-5.3.5.17.3.4.2-002" "REQ-38331-5.3.5.17.3.4.2-003"]
 def addModMapping (m : Mapping) (rb rlc : Nat) : Mapping × Action :=
   if m.any (fun e => e.1 = rb) then
     (m.map (fun e => if e.1 = rb then (rb, rlc) else e), .updateRbRlc rb rlc)
@@ -125,8 +122,7 @@ theorem addModMapping_mem (m : Mapping) (rb rlc : Nat) : (rb, rlc) ∈ (addModMa
 
 /-- The relay UE applies `n3c-IndirectPathConfigRelay`: releases, then additions,
 or releases the whole path. -/
-@[req "REQ-38331-5.3.5.17.3.3-001" "REQ-38331-5.3.5.17.3.3-002" "REQ-38331-5.3.5.17.3.3-003"
-  "REQ-38331-5.3.5.17.3.3-004"]
+@[req "REQ-38331-5.3.5.17.3.3-002" "REQ-38331-5.3.5.17.3.3-003" "REQ-38331-5.3.5.17.3.3-004"]
 def relaySide : Option (List Nat × List (Nat × Nat)) → Mapping → Mapping × List Action
   | some (rel, add), m =>
     let r := releaseMappings (some rel) m

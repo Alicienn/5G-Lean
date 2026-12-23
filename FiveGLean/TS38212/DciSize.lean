@@ -36,7 +36,7 @@ theorem length_dciPadTo (n : Nat) (a : Bits) : (dciPadTo n a).length = max n a.l
 /-- Clause 7.3.1: the information bits `a_0 .. a_{A-1}` of a DCI format. `fields` are the
 fields in the order of the format description (padding fields included), each written most
 significant bit first. Fewer than 12 bits are padded with zeros to 12. -/
-@[req "REQ-38212-7.3.1-028" "REQ-38212-7.3.1-029" "REQ-38212-7.3.1-030" "REQ-38212-7.3.1-031"]
+@[req "REQ-38212-7.3.1-028" "REQ-38212-7.3.1-029" "REQ-38212-7.3.1-031"]
 def dciPayload (fields : List Bits) : Bits := dciPadTo 12 fields.flatten
 
 theorem length_dciPayload (fields : List Bits) :
@@ -74,7 +74,6 @@ theorem length_dci00Fit (pre fdra post : Bits) (target : Nat)
 
 /-- Clause 7.3.1: the size of DCI format 0_3 or 1_3 is that of the entry of the scheduled
 cell combination list which gives the largest size. -/
-@[req "REQ-38212-7.3.1-033" "REQ-38212-7.3.1-034" "REQ-38212-7.3.1-035"]
 def dciLargestEntry {α : Type} (sizeOf : α → Nat) (entries : List α) : Nat :=
   entries.foldr (fun e m => max (sizeOf e) m) 0
 
@@ -87,6 +86,16 @@ theorem le_dciLargestEntry {α : Type} (sizeOf : α → Nat) {entries : List α}
     rcases List.mem_cons.mp h with rfl | h
     · exact Nat.le_max_left _ _
     · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
+
+/-- Size of DCI format 0_3 or 1_3: with `scheduledCellComboListDCI-0-3` (or `-1-3`) configured,
+that of its entry giving the largest size; otherwise that given by the cells of
+`scheduledCellListDCI-0-3` (or `-1-3`). -/
+@[req "REQ-38212-7.3.1-034" "REQ-38212-7.3.1-035"]
+def dciMultiCellSize {α : Type} (sizeOf : α → Nat) (comboList : Option (List α))
+    (cellList : α) : Nat :=
+  match comboList with
+  | some entries => dciLargestEntry sizeOf entries
+  | none => sizeOf cellList
 
 /-! ## Size alignment -/
 
@@ -182,13 +191,20 @@ def DciSizes.cRnti (s : DciSizes) (c : DciSizeConfig) : List Nat :=
     c.others.filterMap fun o => if o.2 then some o.1 else none
 
 /-- Step 3: at most 4 different sizes, and at most 3 with C-RNTI. -/
-@[req "REQ-38212-7.3.1.0-030" "REQ-38212-7.3.1.0-031" "REQ-38212-7.3.1.0-032"]
+@[req "REQ-38212-7.3.1.0-031" "REQ-38212-7.3.1.0-032"]
 def DciSizes.withinBudget (s : DciSizes) (c : DciSizeConfig) : Bool :=
   decide ((s.all c).dedup.length ≤ 4) && decide ((s.cRnti c).dedup.length ≤ 3)
 
+/-- Step 4A: the number of resource blocks of the format 1_0 whose size the fallback formats of
+the UE-specific search space take: the size of CORESET 0 if it is configured for the cell, else
+that of the initial DL bandwidth part. -/
+@[req "REQ-38212-7.3.1.0-037" "REQ-38212-7.3.1.0-038" "REQ-38212-7.3.1.0-039"]
+def dciStep4ARbs (coreset0 : Option Nat) (initialDlBwp : Nat) : Nat :=
+  coreset0.getD initialDlBwp
+
 /-- Step 4A: the padding bit of step 2 is removed, and the fallback formats of the UE-specific
 search space take the size of format 1_0 determined with the initial bandwidth parts. -/
-@[req "REQ-38212-7.3.1.0-036" "REQ-38212-7.3.1.0-037" "REQ-38212-7.3.1.0-040"]
+@[req "REQ-38212-7.3.1.0-036"]
 def dciStep4A (c : DciSizeConfig) (s : DciSizes) : DciSizes :=
   let fb := c.fallback.map fun _ => dciMin12 c.initial10
   { s with
@@ -204,18 +220,18 @@ def dciEqualise (a b : Option Nat) : Option Nat × Option Nat :=
   | _, _ => (a, b)
 
 /-- Step 4B: formats 0_2 and 1_2 take the same size. -/
-@[req "REQ-38212-7.3.1.0-044" "REQ-38212-7.3.1.0-045" "REQ-38212-7.3.1.0-046"]
+@[req "REQ-38212-7.3.1.0-045" "REQ-38212-7.3.1.0-046"]
 def dciStep4B (s : DciSizes) : DciSizes :=
   { s with f02 := (dciEqualise s.f02 s.f12).1, f12 := (dciEqualise s.f02 s.f12).2 }
 
 /-- Step 4C: formats 0_1 and 1_1 take the same size. -/
-@[req "REQ-38212-7.3.1.0-048" "REQ-38212-7.3.1.0-049" "REQ-38212-7.3.1.0-050"]
+@[req "REQ-38212-7.3.1.0-049" "REQ-38212-7.3.1.0-050"]
 def dciStep4C (s : DciSizes) : DciSizes :=
   { s with f01 := (dciEqualise s.f01 s.f11).1, f11 := (dciEqualise s.f01 s.f11).2 }
 
 /-- Step 4D: formats 0_3 and 1_3 take the same size (they are present only on the cell that
 counts them). -/
-@[req "REQ-38212-7.3.1.0-052" "REQ-38212-7.3.1.0-053" "REQ-38212-7.3.1.0-054"]
+@[req "REQ-38212-7.3.1.0-053" "REQ-38212-7.3.1.0-054"]
 def dciStep4D (s : DciSizes) : DciSizes :=
   { s with f03 := (dciEqualise s.f03 s.f13).1, f13 := (dciEqualise s.f03 s.f13).2 }
 
@@ -225,12 +241,15 @@ def dciUnlessDone (c : DciSizeConfig) (step : DciSizes → DciSizes) (s : DciSiz
   if s.withinBudget c then s else step s
 
 /-- Clause 7.3.1.0: the whole size alignment procedure. -/
-@[req "REQ-38212-7.3.1.0-001"]
+@[req "REQ-38212-7.3.1.0-001" "REQ-38212-7.3.1.0-030" "REQ-38212-7.3.1.0-044"
+  "REQ-38212-7.3.1.0-048"]
 def dciAlign (c : DciSizeConfig) : DciSizes :=
   let s := dciFirstPass c
   if s.withinBudget c then s
   else dciUnlessDone c dciStep4D (dciUnlessDone c dciStep4C
     (dciUnlessDone c dciStep4B (dciStep4A c s)))
+
+attribute [req "REQ-38212-7.3.1.0-052"] dciAlign
 
 /-! ## Configurations the UE is not expected to handle -/
 

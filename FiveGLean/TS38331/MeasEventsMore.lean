@@ -39,19 +39,19 @@ theorem not_above_of_below (x hys thresh : Int) (h : 0 ≤ hys) (hb : below x hy
 
 /-! ## I1, C1 and C2 -/
 
-@[req "REQ-38331-5.5.4.10-001" "REQ-38331-5.5.4.10-002"]
+@[req "REQ-38331-5.5.4.10-002"]
 def i1Enter (mi hys thresh : Int) : Bool := above mi hys thresh
 
 @[req "REQ-38331-5.5.4.10-003"]
 def i1Leave (mi hys thresh : Int) : Bool := below mi hys thresh
 
-@[req "REQ-38331-5.5.4.11-001" "REQ-38331-5.5.4.11-002"]
+@[req "REQ-38331-5.5.4.11-002"]
 def c1Enter (cbr hys thresh : Int) : Bool := above cbr hys thresh
 
 @[req "REQ-38331-5.5.4.11-003"]
 def c1Leave (cbr hys thresh : Int) : Bool := below cbr hys thresh
 
-@[req "REQ-38331-5.5.4.12-001" "REQ-38331-5.5.4.12-002"]
+@[req "REQ-38331-5.5.4.12-002"]
 def c2Enter (cbr hys thresh : Int) : Bool := below cbr hys thresh
 
 @[req "REQ-38331-5.5.4.12-003"]
@@ -62,7 +62,7 @@ theorem i1_exclusive (x hys t : Int) (h : 0 ≤ hys) (he : i1Enter x hys t = tru
 
 /-! ## D1 and D2: distances to two reference locations -/
 
-@[req "REQ-38331-5.5.4.15-001" "REQ-38331-5.5.4.15-002"]
+@[req "REQ-38331-5.5.4.15-002"]
 def d1Enter (ml1 ml2 hys thresh1 thresh2 : Int) : Bool :=
   above ml1 hys thresh1 && below ml2 hys thresh2
 
@@ -71,7 +71,7 @@ def d1Leave (ml1 ml2 hys thresh1 thresh2 : Int) : Bool :=
   below ml1 hys thresh1 || above ml2 hys thresh2
 
 /-- D2 has the conditions of D1 with moving reference locations. -/
-@[req "REQ-38331-5.5.4.15-004" "REQ-38331-5.5.4.15-005"]
+@[req "REQ-38331-5.5.4.15-005"]
 def d2Enter (ml1 ml2 hys thresh1 thresh2 : Int) : Bool := d1Enter ml1 ml2 hys thresh1 thresh2
 
 @[req "REQ-38331-5.5.4.15-006"]
@@ -84,7 +84,7 @@ theorem d1_exclusive (a b hys t1 t2 : Int) (h : 0 ≤ hys) (he : d1Enter a b hys
 
 /-! ## T1: a time window -/
 
-@[req "REQ-38331-5.5.4.16-001" "REQ-38331-5.5.4.16-002"]
+@[req "REQ-38331-5.5.4.16-002"]
 def t1Enter (mt thresh : Int) : Bool := decide (mt > thresh)
 
 @[req "REQ-38331-5.5.4.16-003"]
@@ -100,7 +100,7 @@ theorem t1_leave_enter (mt thresh duration : Int) (hd : 0 ≤ duration)
 /-! ## Relay events X1, X2, Y1, Y2, Z1 -/
 
 /-- X1: the serving relay is weak and an NR cell is strong. -/
-@[req "REQ-38331-5.5.4.17-001" "REQ-38331-5.5.4.17-002"]
+@[req "REQ-38331-5.5.4.17-002"]
 def x1Enter (mr mn ofn ocn hys thresh1 thresh2 : Int) : Bool :=
   below mr hys thresh1 && above (mn + ofn + ocn) hys thresh2
 
@@ -108,14 +108,14 @@ def x1Enter (mr mn ofn ocn hys thresh1 thresh2 : Int) : Bool :=
 def x1Leave (mr mn ofn ocn hys thresh1 thresh2 : Int) : Bool :=
   above mr hys thresh1 || below (mn + ofn + ocn) hys thresh2
 
-@[req "REQ-38331-5.5.4.18-001" "REQ-38331-5.5.4.18-002"]
+@[req "REQ-38331-5.5.4.18-002"]
 def x2Enter (mr hys thresh : Int) : Bool := below mr hys thresh
 
 @[req "REQ-38331-5.5.4.18-003"]
 def x2Leave (mr hys thresh : Int) : Bool := above mr hys thresh
 
 /-- Y1: the PCell is weak and a candidate relay is strong. -/
-@[req "REQ-38331-5.5.4.19-001" "REQ-38331-5.5.4.19-002"]
+@[req "REQ-38331-5.5.4.19-002"]
 def y1Enter (mp mr hys thresh1 thresh2 : Int) : Bool :=
   below mp hys thresh1 && above mr hys thresh2
 
@@ -123,14 +123,14 @@ def y1Enter (mp mr hys thresh1 thresh2 : Int) : Bool :=
 def y1Leave (mp mr hys thresh1 thresh2 : Int) : Bool :=
   above mp hys thresh1 || below mr hys thresh2
 
-@[req "REQ-38331-5.5.4.20-001" "REQ-38331-5.5.4.20-002"]
+@[req "REQ-38331-5.5.4.20-002"]
 def y2Enter (mr hys thresh : Int) : Bool := above mr hys thresh
 
 @[req "REQ-38331-5.5.4.20-003"]
 def y2Leave (mr hys thresh : Int) : Bool := below mr hys thresh
 
 /-- Z1: the serving relay is weak and a candidate relay is strong. -/
-@[req "REQ-38331-5.5.4.20-004" "REQ-38331-5.5.4.20-005"]
+@[req "REQ-38331-5.5.4.20-005"]
 def z1Enter (mr mn hys thresh1 thresh2 : Int) : Bool :=
   below mr hys thresh1 && above mn hys thresh2
 
@@ -153,13 +153,13 @@ theorem z1_exclusive (mr mn hys t1 t2 : Int) (h : 0 ≤ hys) (he : z1Enter mr mn
 
 /-! ## Altitude events H1, H2 and their combinations -/
 
-@[req "REQ-38331-5.5.4.21-001" "REQ-38331-5.5.4.21-002"]
+@[req "REQ-38331-5.5.4.21-002"]
 def h1Enter (ms hys thresh : Int) : Bool := above ms hys thresh
 
 @[req "REQ-38331-5.5.4.21-003"]
 def h1Leave (ms hys thresh : Int) : Bool := below ms hys thresh
 
-@[req "REQ-38331-5.5.4.22-001" "REQ-38331-5.5.4.22-002"]
+@[req "REQ-38331-5.5.4.22-002"]
 def h2Enter (ms hys thresh : Int) : Bool := below ms hys thresh
 
 @[req "REQ-38331-5.5.4.22-003"]
@@ -183,20 +183,20 @@ theorem A3Quantities.exclusive (q : A3Quantities) (h : 0 ≤ q.hys) (he : q.ente
 
 /-- A3H1: A3 while the UE is above an altitude. `Mp` is taken from the
 SpCell. -/
-@[req "REQ-38331-5.5.4.23-001" "REQ-38331-5.5.4.23-002" "REQ-38331-5.5.4.23-004"]
+@[req "REQ-38331-5.5.4.23-002" "REQ-38331-5.5.4.23-004"]
 def a3h1Enter (q : A3Quantities) (ms hys2 thresh : Int) : Bool := q.enter && h1Enter ms hys2 thresh
 
 @[req "REQ-38331-5.5.4.23-003"]
 def a3h1Leave (q : A3Quantities) (ms hys2 thresh : Int) : Bool := q.leave || h1Leave ms hys2 thresh
 
-@[req "REQ-38331-5.5.4.24-001" "REQ-38331-5.5.4.24-002" "REQ-38331-5.5.4.24-004"]
+@[req "REQ-38331-5.5.4.24-002" "REQ-38331-5.5.4.24-004"]
 def a3h2Enter (q : A3Quantities) (ms hys2 thresh : Int) : Bool := q.enter && h2Enter ms hys2 thresh
 
 @[req "REQ-38331-5.5.4.24-003"]
 def a3h2Leave (q : A3Quantities) (ms hys2 thresh : Int) : Bool := q.leave || h2Leave ms hys2 thresh
 
 /-- A4H1: a neighbour above a threshold while the UE is above an altitude. -/
-@[req "REQ-38331-5.5.4.25-001" "REQ-38331-5.5.4.25-002"]
+@[req "REQ-38331-5.5.4.25-002"]
 def a4h1Enter (mn hys1 thresh1 ms hys2 thresh2 : Int) : Bool :=
   above mn hys1 thresh1 && h1Enter ms hys2 thresh2
 
@@ -204,7 +204,7 @@ def a4h1Enter (mn hys1 thresh1 ms hys2 thresh2 : Int) : Bool :=
 def a4h1Leave (mn hys1 thresh1 ms hys2 thresh2 : Int) : Bool :=
   below mn hys1 thresh1 || h1Leave ms hys2 thresh2
 
-@[req "REQ-38331-5.5.4.26-001" "REQ-38331-5.5.4.26-002"]
+@[req "REQ-38331-5.5.4.26-002"]
 def a4h2Enter (mn hys1 thresh1 ms hys2 thresh2 : Int) : Bool :=
   above mn hys1 thresh1 && h2Enter ms hys2 thresh2
 
@@ -214,7 +214,7 @@ def a4h2Leave (mn hys1 thresh1 ms hys2 thresh2 : Int) : Bool :=
 
 /-- A5H1: A5 (SpCell weak, neighbour strong) while the UE is above an
 altitude. -/
-@[req "REQ-38331-5.5.4.27-001" "REQ-38331-5.5.4.27-002" "REQ-38331-5.5.4.27-004"]
+@[req "REQ-38331-5.5.4.27-002" "REQ-38331-5.5.4.27-004"]
 def a5h1Enter (mp mn hys1 thresh1 thresh2 ms hys2 thresh3 : Int) : Bool :=
   below mp hys1 thresh1 && above mn hys1 thresh2 && h1Enter ms hys2 thresh3
 
@@ -222,7 +222,7 @@ def a5h1Enter (mp mn hys1 thresh1 thresh2 ms hys2 thresh3 : Int) : Bool :=
 def a5h1Leave (mp mn hys1 thresh1 thresh2 ms hys2 thresh3 : Int) : Bool :=
   above mp hys1 thresh1 || below mn hys1 thresh2 || h1Leave ms hys2 thresh3
 
-@[req "REQ-38331-5.5.4.28-001" "REQ-38331-5.5.4.28-002" "REQ-38331-5.5.4.28-004"]
+@[req "REQ-38331-5.5.4.28-002" "REQ-38331-5.5.4.28-004"]
 def a5h2Enter (mp mn hys1 thresh1 thresh2 ms hys2 thresh3 : Int) : Bool :=
   below mp hys1 thresh1 && above mn hys1 thresh2 && h2Enter ms hys2 thresh3
 

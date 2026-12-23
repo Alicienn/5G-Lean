@@ -24,11 +24,11 @@ abbrev SmpValue := Fin 32
 def defaultPriority : SmpValue := 24
 
 /-- Effective priority of a request. -/
-@[req "REQ-29500-6.8.2-001" "REQ-29500-6.8.2-002"]
+@[req "REQ-29500-6.8.2-001"]
 def requestPriority (header : Option SmpValue) : SmpValue := header.getD defaultPriority
 
 /-- Clauses 6.8.2, 6.8.5: a response without the header has the request's priority. -/
-@[req "REQ-29500-6.8.2-003" "REQ-29500-6.8.2-004" "REQ-29500-6.8.5-004"]
+@[req "REQ-29500-6.8.2-003" "REQ-29500-6.8.5-004"]
 def responsePriority (request response : Option SmpValue) : SmpValue :=
   response.getD (requestPriority request)
 
@@ -36,7 +36,7 @@ theorem responsePriority_inherits (r : Option SmpValue) :
     responsePriority r none = requestPriority r := rfl
 
 /-- Clause 6.8.6: the server adds the header only to change the priority. -/
-@[req "REQ-29500-6.8.6-004"]
+@[req "REQ-29500-6.8.6-004" "REQ-29500-6.8.2-004"]
 def responseHeader (request : Option SmpValue) (wanted : SmpValue) : Option SmpValue :=
   if wanted = requestPriority request then none else some wanted
 
@@ -48,7 +48,7 @@ theorem responsePriority_responseHeader (r : Option SmpValue) (w : SmpValue) :
   · simp
 
 /-- Clauses 6.8.1, 6.8.6: servers and proxies order work by message priority. -/
-@[req "REQ-29500-6.8.1-001" "REQ-29500-6.8.1-002" "REQ-29500-6.8.6-001" "REQ-29500-6.8.6-002"]
+@[req "REQ-29500-6.8.1-002" "REQ-29500-6.8.6-001"]
 def serveFirst (a b : Option SmpValue) : Bool :=
   decide ((requestPriority a).val ≤ (requestPriority b).val)
 
@@ -61,12 +61,11 @@ theorem processPriority_ignores_stream (a b : Option Nat) (h : Option SmpValue) 
     processPriority a h = processPriority b h := rfl
 
 /-- Clause 6.8.6: a server should not set stream priority information. -/
-@[req "REQ-29500-6.8.6-005"]
 def serverStreamPriority : Option Nat := none
 
 /-- Clause 6.8.5: the client chooses the priority, sends the header and, if it also uses
 stream priority, maps the value to a weight (higher priority, larger weight). -/
-@[req "REQ-29500-6.8.5-001" "REQ-29500-6.8.5-002" "REQ-29500-6.8.5-003"]
+@[req "REQ-29500-6.8.5-003"]
 def clientWeight (useStreamPriority : Bool) (p : SmpValue) : Option Nat :=
   if useStreamPriority then some (256 - 8 * p.val) else none
 
@@ -80,7 +79,7 @@ def proxyForward (override : SmpValue → Option SmpValue) (header : Option SmpV
 theorem proxyForward_id (h : Option SmpValue) : proxyForward (fun _ => none) h = h := by
   cases h <;> rfl
 
-@[req "REQ-29500-6.8.7-004" "REQ-29500-6.8.7-005"]
+@[req "REQ-29500-6.8.7-004" "REQ-29500-6.8.6-002"]
 def proxyShedsFirst (a b : Option SmpValue) : Bool := !serveFirst a b
 
 /-- Clause 6.8.8: traffic may be classed by DSCP; the priority value takes part in the
@@ -119,14 +118,14 @@ theorem recommended_order :
   decide
 
 /-- Clause 6.8.4: a UE with a priority RRC cause or subscription gets a priority value. -/
-@[req "REQ-29500-6.8.4-002" "REQ-29500-6.8.4-004" "REQ-29500-6.8.4-009"]
+@[req "REQ-29500-6.8.4-002" "REQ-29500-6.8.4-009"]
 def priorityForUe (rrcPriorityCause prioritySubscription : Bool) (c : PriorityContext) :
     SmpValue :=
   recommendedPriority { c with priorityService := rrcPriorityCause || prioritySubscription }
 
 /-- Clause 6.8.4: the same service keeps the same ordered values on all interfaces; using the
 mechanism may add traffic. -/
-@[req "REQ-29500-6.8.4-001" "REQ-29500-6.8.4-003"]
+@[req "REQ-29500-6.8.4-003"]
 def consistentAcrossInterfaces (assignments : List (String × List SmpValue)) : Bool :=
   assignments.all (fun a => assignments.all (fun b => a.2 == b.2))
 
@@ -136,7 +135,6 @@ def consistentAcrossInterfaces (assignments : List (String × List SmpValue)) : 
 abbrev Encoding := String
 
 /-- Clause 6.9.2.1: the two ways for a consumer to learn request encodings. -/
-@[req "REQ-29500-6.9.2.1-003"]
 inductive EncodingSource where
   | options
   | responseHeader
@@ -144,17 +142,17 @@ inductive EncodingSource where
 
 /-- Clauses 6.9.1, 6.9.2.1: how a consumer learns the producer's request encodings:
 OPTIONS or `Accept-Encoding` in responses. -/
-@[req "REQ-29500-6.9.1-001" "REQ-29500-6.9.1-002" "REQ-29500-6.9.1-003" "REQ-29500-6.9.1-004"]
+@[req "REQ-29500-6.9.1-001"]
 def learnedEncodings (options response : Option (List Encoding)) : List Encoding :=
   (options.orElse fun _ => response).getD []
 
 /-- Clause 6.9.2.1: large requests (e.g. NF registration) may be gzip coded. -/
-@[req "REQ-29500-6.9.2.1-001" "REQ-29500-6.9.2.1-002"]
+@[req "REQ-29500-6.9.2.1-002"]
 def requestEncoding (size threshold : Nat) (supported : List Encoding) : Option Encoding :=
   if threshold < size ∧ supported.contains "gzip" then some "gzip" else none
 
 /-- Clause 6.9.2.1: answer to OPTIONS lists the supported request encodings. -/
-@[req "REQ-29500-6.9.2.1-004" "REQ-29500-6.9.2.1-005" "REQ-29500-6.9.2.1-006"]
+@[req "REQ-29500-6.9.2.1-006"]
 def optionsResponse (supported : List Encoding) : Nat × Option (List Encoding) :=
   (200, if supported.isEmpty then none else some supported)
 
@@ -172,11 +170,10 @@ theorem receiveEncoded_415 (s : List Encoding) (e : Encoding) (h : e ∉ s) :
 
 /-- Clause 6.9.2.1: for notifications, the encodings come from
 `3gpp-Sbi-Notif-Accepted-Encoding` of the subscription request. -/
-@[req "REQ-29500-6.9.2.1-009"]
 def notificationEncodings (header : Option (List Encoding)) : List Encoding := header.getD []
 
 /-- Clauses 6.9.2.2: a response is coded only with an encoding the request accepted. -/
-@[req "REQ-29500-6.9.2.2-001" "REQ-29500-6.9.2.2-002" "REQ-29500-6.9.2.2-003" "REQ-29500-6.9.2.2-004"]
+@[req "REQ-29500-6.9.2.2-004"]
 def responseEncoding (accept : Option (List Encoding)) (supported : List Encoding) :
     Option Encoding :=
   (accept.getD []).find? supported.contains

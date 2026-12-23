@@ -919,6 +919,7 @@ import FiveGLean.TS38212.UciEncodingLengthRows
 import FiveGLean.TS38212.UciEncodingLengths
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
+import FiveGLean.TS38212.MuxVectors
 import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.UlFieldRows
 import FiveGLean.TS38212.UlFieldValues

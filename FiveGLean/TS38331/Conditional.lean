@@ -56,7 +56,7 @@ structure Var where
 def IdsUnique (v : Var) : Prop := (v.entries.map (·.id)).Nodup
 
 /-- Removal of the listed `condReconfigId`s (5.3.5.13.2). -/
-@[req "REQ-38331-5.3.5.13.2-001" "REQ-38331-5.3.5.13.2-002"]
+@[req "REQ-38331-5.3.5.13.2-002"]
 def remove (ids : List Nat) (v : Var) : Var :=
   { v with entries := v.entries.filter (fun e => e.id ∉ ids) }
 
@@ -139,15 +139,13 @@ theorem addMod_present (v : Var) (u : Update) : ∃ e ∈ (addMod v u).entries, 
   · exact ⟨newEntry u, by simp, rfl⟩
 
 /-- Store or release the subsequent CPAC reference configuration. -/
-@[req "REQ-38331-5.3.5.13.6-001" "REQ-38331-5.3.5.13.6-002" "REQ-38331-5.3.5.13.6-003"
-  "REQ-38331-5.3.5.13.6-004"]
+@[req "REQ-38331-5.3.5.13.6-002" "REQ-38331-5.3.5.13.6-003" "REQ-38331-5.3.5.13.6-004"]
 def referenceConfig (setup : Option Nat) (v : Var) : Var :=
   { v with referenceConfig := setup }
 
 /-- Add or replace the `sk-CounterList` of each received set, then release the
 listed sets. -/
-@[req "REQ-38331-5.3.5.13.7-001" "REQ-38331-5.3.5.13.7-002" "REQ-38331-5.3.5.13.7-003"
-  "REQ-38331-5.3.5.13.7-004"]
+@[req "REQ-38331-5.3.5.13.7-002" "REQ-38331-5.3.5.13.7-003" "REQ-38331-5.3.5.13.7-004"]
 def skCounterLists (addMod : List (Nat × List Nat)) (release : List Nat) (v : Var) : Var :=
   let kept := v.skLists.filter (fun c => c.1 ∉ addMod.map (·.1))
   { v with skLists := (kept ++ addMod).filter (fun c => c.1 ∉ release) }
@@ -209,7 +207,6 @@ def applicable (pscell : Option Nat) (subsequentOnPscell : Bool) (e : Entry) : B
   | .pscell p => pscell ≠ some p && (!e.subsequent || !subsequentOnPscell)
 
 /-- The entries whose cell is triggered. -/
-@[req "REQ-38331-5.3.5.13.4-001" "REQ-38331-5.3.5.13.4-006"]
 def evaluate (fulfilled : List Nat) (pscell : Option Nat) (subsequentOnPscell : Bool) (v : Var) :
     List Entry :=
   v.entries.filter (fun e => applicable pscell subsequentOnPscell e && triggered fulfilled false e)
@@ -232,8 +229,7 @@ def isPair (e : Entry) : Bool :=
 
 /-- Select the entry to execute: a PCell/PSCell pair when one is triggered,
 otherwise any triggered cell. `pick` is the implementation's choice. -/
-@[req "REQ-38331-5.3.5.13.5-001" "REQ-38331-5.3.5.13.5-002" "REQ-38331-5.3.5.13.5-003"
-  "REQ-38331-5.3.5.13.5-004"]
+@[req "REQ-38331-5.3.5.13.5-002" "REQ-38331-5.3.5.13.5-003" "REQ-38331-5.3.5.13.5-004"]
 def select (pick : List Entry → Option Entry) (l : List Entry) : Option Entry :=
   if (l.filter isPair).isEmpty then pick l else pick (l.filter isPair)
 

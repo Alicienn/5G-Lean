@@ -30,10 +30,11 @@ policy. -/
 def flowsNeedingEbi (policy : Flow → Bool) (flows : List Flow) : List Nat :=
   (flows.filter policy).map (·.qfi)
 
-/-- A downlink only bearer gets a TFT filter that disallows useful uplink. -/
+/-- A downlink only bearer always gets, besides its downlink filters, a TFT filter
+that disallows useful uplink. -/
 @[req "REQ-23502-4.11.1.1-001"]
 def tftForBearer (downlinkOnly : Bool) (filters : List Nat) (dropAll : Nat) : List Nat :=
-  if downlinkOnly && filters.isEmpty then [dropAll] else filters
+  if downlinkOnly then filters ++ [dropAll] else filters
 
 /-- With PCC, the Precedence for TFT packet filter allocation orders the PCC
 rules; 5G QoS parameters may come from the PCF. -/
@@ -41,9 +42,11 @@ rules; 5G QoS parameters may come from the PCF. -/
 def allocationOrder (rules : List Flow) : List Flow :=
   rules.mergeSort fun a b => decide (a.precedence ≤ b.precedence)
 
-/-- With UP integrity Required, the SMF may run the EBI allocation procedure. -/
+/-- With UP integrity Required, the SMF may run the EBI allocation procedure only if
+the UE and the AMF support user plane integrity protection with EPS. -/
 @[req "REQ-23502-4.11.1.1-004"]
-def ebiAllocationForIntegrity (required run : Bool) : Bool := required && run
+def ebiAllocationForIntegrity (required ueAndAmfSupport run : Bool) : Bool :=
+  run && (!required || ueAndAmfSupport)
 
 /-- In roaming with a VPLMN supporting N26 the UE uses single registration. -/
 @[req "REQ-23502-4.11.1.1-006"]
