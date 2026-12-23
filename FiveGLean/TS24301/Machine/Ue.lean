@@ -379,15 +379,15 @@ def detachWhileUpdating (s : UeState) (kind : NetDetach) : UeRes :=
 
 /-- Network detach when registered: "IMSI detach" keeps the EPS bearers; re-attach required
 leads to a new attach. -/
-@[req "REQ-24301-5.5.2.3.2-005" "REQ-24301-5.5.2.3.2-006" "REQ-24301-5.5.2.3.2-009"
-  "REQ-24301-5.5.2.3.2-016"]
+@[req "REQ-24301-5.5.2.3.2-005" "REQ-24301-5.5.2.3.2-009" "REQ-24301-5.5.2.3.2-016"]
 def detachWhileRegistered (s : UeState) (kind : NetDetach) : UeRes :=
   if kind.keepsEps then (s, [], [send .detachAccept])
-  else if kind = .reattachRequired then startAttach cfg s [send .detachAccept]
+  else if kind = .reattachRequired then
+    startAttach cfg (deregister s).1 [send .detachAccept]
   else deregister s [send .detachAccept]
 
 /-- Network detach while the UE's own detach (not for switch off) is running. -/
-@[req "REQ-24301-5.5.2.2.4-018" "REQ-24301-5.5.2.2.4-019"]
+@[req "REQ-24301-5.5.2.2.4-019"]
 def detachWhileDetaching (s : UeState) (kind : NetDetach) : UeRes :=
   if kind.keepsEps then (s, [], [send .detachAccept])
   else deregister s [send .detachAccept]
@@ -452,7 +452,7 @@ def onDl (s : UeState) : Dl → UeRes
 /-! ## Timer expiries -/
 
 /-- T3410 expiry: the attach is aborted (abnormal case c). -/
-@[req "REQ-24301-5.5.1.2.6-012" "REQ-24301-5.5.1.2.6-013"]
+@[req "REQ-24301-5.5.1.2.6-012"]
 def onT3410 (s : UeState) : UeRes :=
   if s.emm = .attaching then attachFailed cfg s else noChange s
 
