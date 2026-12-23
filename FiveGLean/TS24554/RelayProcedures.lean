@@ -38,7 +38,7 @@ criteria hold. -/
   "REQ-24554-8.2.2.2-004"]
 def eligible (x : SelectionContext) (c : RelayCandidate) : Bool :=
   (if c.layer2 then
-      c.plmns.any x.authorisedPlmns.contains && x.authorisedPlmns.contains x.selectedPlmn
+      c.plmns.contains x.selectedPlmn && x.authorisedPlmns.contains x.selectedPlmn
     else x.authorisedLayer3) && c.meetsProseCriteria && c.meetsRadioCriteria
 
 @[req "REQ-24554-8.2.2.2-005" "REQ-24554-8.2.2.2-006"]
@@ -90,7 +90,9 @@ theorem selected_eligible (x : SelectionContext) (cs : List RelayCandidate)
 /-! ## Reselection (8.2.3) -/
 
 inductive ReselectionTrigger where
-  | radioCriteriaLost | parametersUpdated
+  | radioCriteriaLost
+  /-- The relay parameters changed; the serving relay may or may not still qualify. -/
+  | parametersUpdated (stillEligible : Bool)
   | establishmentRejected (cause : Nat)
   | releaseRequested (cause : Nat)
   | noResponseToSignalling | noResponseToDiscovery
@@ -102,6 +104,7 @@ inductive ReselectionTrigger where
 def triggersReselection : ReselectionTrigger → Bool
   | .establishmentRejected c => c == 1 || c == 13 || c == 15
   | .releaseRequested c => c == 1 || c == 4 || c == 13
+  | .parametersUpdated stillEligible => !stillEligible
   | _ => true
 
 @[req "REQ-24554-8.2.3.2-005" "REQ-24554-8.2.3.2-006" "REQ-24554-8.2.3.2-007"
@@ -119,19 +122,25 @@ theorem congestion_triggers : triggersReselection (.establishmentRejected 13) = 
 theorem security_failure_triggers :
     triggersReselection (.establishmentRejected 15) = true := rfl
 
-/-- After a rejection or release, or a failed SUCI based attempt, the relay concerned is
-left out of the reselection. -/
-@[req "REQ-24554-8.2.3.2-009" "REQ-24554-8.2.3.2-010"]
-def candidatesAfter (t : ReselectionTrigger) (serving : Nat) (cs : List RelayCandidate) :
-    List RelayCandidate :=
+/-- The relay that sent a rejection or release with cause #1 or #13 is left out of the
+reselection, and so is one that rejected with cause #15 an establishment whose request
+identified the UE by SUCI. -/
+def excludesRelay (t : ReselectionTrigger) (sentSuci : Bool) : Bool :=
   match t with
-  | .establishmentRejected _ | .releaseRequested _ => cs.filter (·.id != serving)
-  | _ => cs
+  | .establishmentRejected c => c == 1 || c == 13 || (c == 15 && sentSuci)
+  | .releaseRequested c => c == 1 || c == 13
+  | _ => false
 
-theorem rejected_relay_excluded (c serving : Nat) (cs : List RelayCandidate) :
-    ∀ r ∈ candidatesAfter (.establishmentRejected c) serving cs, r.id ≠ serving := by
+@[req "REQ-24554-8.2.3.2-009" "REQ-24554-8.2.3.2-010"]
+def candidatesAfter (t : ReselectionTrigger) (sentSuci : Bool) (serving : Nat)
+    (cs : List RelayCandidate) : List RelayCandidate :=
+  if excludesRelay t sentSuci then cs.filter (·.id != serving) else cs
+
+theorem excluded_relay_gone (t : ReselectionTrigger) (u : Bool) (serving : Nat)
+    (cs : List RelayCandidate) (h : excludesRelay t u = true) :
+    ∀ r ∈ candidatesAfter t u serving cs, r.id ≠ serving := by
   intro r hr
-  simp [candidatesAfter] at hr
+  simp [candidatesAfter, h] at hr
   exact hr.2
 
 /-- Which discovery procedures the reselection starts with. -/

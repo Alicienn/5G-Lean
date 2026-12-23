@@ -42,22 +42,23 @@ structure Choice where
 
 /-- The choice for SRS positioning: emergency takes category 2, otherwise the
 dedicated cause. -/
-@[req "REQ-38331-5.3.13.2-009" "REQ-38331-5.3.13.2-010" "REQ-38331-5.3.13.2-012"]
+@[req "REQ-38331-5.3.13.2-008" "REQ-38331-5.3.13.2-009" "REQ-38331-5.3.13.2-010"]
 def srsChoice (emergency : Bool) : Choice :=
   if emergency then { category := some 2, cause := some "emergency" }
   else { cause := some "srs-PosConfigOrActivationReq" }
 
-@[req "REQ-38331-5.3.13.2-007" "REQ-38331-5.3.13.2-008" "REQ-38331-5.3.13.2-011"]
+@[req "REQ-38331-5.3.13.2-007" "REQ-38331-5.3.13.2-011"]
 def upperChoice (r : Request) : Choice :=
   if r.afterMpsRedirect then
     { category := r.upperCategory, cause := some "mps-PriorityAccess" }
   else { category := r.upperCategory, cause := some r.upperCause }
 
-@[req "REQ-38331-5.3.13.2-013" "REQ-38331-5.3.13.2-014" "REQ-38331-5.3.13.2-018"]
+@[req "REQ-38331-5.3.13.2-012" "REQ-38331-5.3.13.2-013" "REQ-38331-5.3.13.2-014"]
 def rnaChoice (emergency : Bool) : Choice :=
   if emergency then { category := some 2, cause := some "emergency" } else { category := some 8 }
 
-@[req "REQ-38331-5.3.13.2-019" "REQ-38331-5.3.13.2-020" "REQ-38331-5.3.13.2-021"]
+@[req "REQ-38331-5.3.13.2-018" "REQ-38331-5.3.13.2-019" "REQ-38331-5.3.13.2-020"
+  "REQ-38331-5.3.13.2-021"]
 def reselectionChoice (emergency : Bool) : Choice :=
   if emergency then { category := some 2, cause := some "emergency" }
   else { category := some 8, cause := some "srs-PosConfigOrActivationReq" }
@@ -109,95 +110,141 @@ def releasedCellGroups (c : Capabilities) : List String :=
   (if c.dualConnectivity && !c.keepsScg then ["MR-DC configurations"] else [])
     ++ (if !c.keepsMcgSCells then ["MCG SCells"] else [])
 
-/-- A stored configuration released at resume, with the timer it runs. -/
-structure Release where
-  config : String
-  timer : Option String := none
+/-- One sentence of the clean-up: a stored configuration is released, a timer
+is stopped, or both. -/
+inductive Step where
+  | release (config : String)
+  | stop (timer : String)
+  | releaseAndStop (config timer : String)
   deriving Repr, DecidableEq
+
+def Step.config? : Step → Option String
+  | .release c => some c
+  | .stop _ => none
+  | .releaseAndStop c _ => some c
+
+def Step.timer? : Step → Option String
+  | .release _ => none
+  | .stop t => some t
+  | .releaseAndStop _ t => some t
 
 @[req "REQ-38331-5.3.13.2-031" "REQ-38331-5.3.13.2-032" "REQ-38331-5.3.13.2-033"
   "REQ-38331-5.3.13.2-034"]
-def delayAndOverheating : List Release :=
-  [⟨"delayBudgetReportingConfig", some "T342"⟩, ⟨"overheatingAssistanceConfig", some "T345"⟩]
+def delayAndOverheating : List Step :=
+  [.release "delayBudgetReportingConfig",
+    .stop "T342",
+    .release "overheatingAssistanceConfig",
+    .stop "T345"]
 
 @[req "REQ-38331-5.3.13.2-035" "REQ-38331-5.3.13.2-036" "REQ-38331-5.3.13.2-037"
   "REQ-38331-5.3.13.2-038"]
-def idcAndDrx : List Release :=
-  [⟨"idc-AssistanceConfig", none⟩, ⟨"drx-PreferenceConfig", some "T346a"⟩,
-    ⟨"maxBW-PreferenceConfig and FR2-2", some "T346b"⟩]
+def idcAndDrx : List Step :=
+  [.release "idc-AssistanceConfig",
+    .release "drx-PreferenceConfig",
+    .stop "T346a",
+    .release "maxBW-PreferenceConfig and FR2-2"]
 
 @[req "REQ-38331-5.3.13.2-039" "REQ-38331-5.3.13.2-040" "REQ-38331-5.3.13.2-041"
   "REQ-38331-5.3.13.2-042"]
-def carriersAndLayers : List Release :=
-  [⟨"maxCC-PreferenceConfig", some "T346c"⟩,
-    ⟨"maxMIMO-LayerPreferenceConfig and FR2-2", some "T346d"⟩]
+def carriersAndLayers : List Step :=
+  [.stop "T346b",
+    .release "maxCC-PreferenceConfig",
+    .stop "T346c",
+    .release "maxMIMO-LayerPreferenceConfig and FR2-2"]
 
 @[req "REQ-38331-5.3.13.2-043" "REQ-38331-5.3.13.2-044" "REQ-38331-5.3.13.2-045"
   "REQ-38331-5.3.13.2-046"]
-def offsetsAndRlm : List Release :=
-  [⟨"minSchedulingOffsetPreferenceConfig and Ext", some "T346e"⟩,
-    ⟨"rlm-RelaxationReportingConfig", some "T346j"⟩]
+def offsetsAndRlm : List Step :=
+  [.stop "T346d",
+    .release "minSchedulingOffsetPreferenceConfig and Ext",
+    .stop "T346e",
+    .release "rlm-RelaxationReportingConfig"]
 
 @[req "REQ-38331-5.3.13.2-047" "REQ-38331-5.3.13.2-048" "REQ-38331-5.3.13.2-049"
   "REQ-38331-5.3.13.2-050"]
-def bfdAndRelease : List Release :=
-  [⟨"bfd-RelaxationReportingConfig", some "T346k"⟩, ⟨"releasePreferenceConfig", some "T346f"⟩]
+def bfdAndRelease : List Step :=
+  [.stop "T346j",
+    .release "bfd-RelaxationReportingConfig",
+    .stop "T346k",
+    .release "releasePreferenceConfig"]
 
 @[req "REQ-38331-5.3.13.2-051" "REQ-38331-5.3.13.2-052" "REQ-38331-5.3.13.2-053"
   "REQ-38331-5.3.13.2-054"]
-def locationLists : List Release :=
-  [⟨"wlanNameList", none⟩, ⟨"btNameList", none⟩, ⟨"sensorNameList", none⟩,
-    ⟨"obtainCommonLocation", none⟩]
+def locationLists : List Step :=
+  [.release "wlanNameList",
+    .release "btNameList",
+    .release "sensorNameList",
+    .release "obtainCommonLocation"]
 
 @[req "REQ-38331-5.3.13.2-055" "REQ-38331-5.3.13.2-056" "REQ-38331-5.3.13.2-057"
   "REQ-38331-5.3.13.2-058"]
-def scgAndSidelink : List Release :=
-  [⟨"SCG deactivation", some "T346i"⟩, ⟨"referenceTimePreferenceReporting", none⟩,
-    ⟨"sl-AssistanceConfigNR", none⟩]
+def scgAndSidelink : List Step :=
+  [.stop "T346f",
+    .stop "T346i",
+    .release "referenceTimePreferenceReporting",
+    .release "sl-AssistanceConfigNR"]
 
 @[req "REQ-38331-5.3.13.2-059" "REQ-38331-5.3.13.2-060" "REQ-38331-5.3.13.2-061"
   "REQ-38331-5.3.13.2-062"]
-def musim : List Release :=
-  [⟨"musim-GapAssistanceConfig", some "T346h"⟩, ⟨"musim-GapConfig", none⟩,
-    ⟨"musim-GapPriorityAssistanceConfig", none⟩, ⟨"musim-LeaveAssistanceConfig", none⟩]
+def musim : List Step :=
+  [.releaseAndStop "musim-GapAssistanceConfig" "T346h",
+    .release "musim-GapConfig",
+    .release "musim-GapPriorityAssistanceConfig",
+    .release "musim-LeaveAssistanceConfig"]
 
 @[req "REQ-38331-5.3.13.2-063" "REQ-38331-5.3.13.2-064" "REQ-38331-5.3.13.2-065"
   "REQ-38331-5.3.13.2-066"]
-def capabilityAndRelaxation : List Release :=
-  [⟨"musim-CapabilityRestrictionConfig", some "T346n"⟩, ⟨"propDelayDiffReportConfig", none⟩,
-    ⟨"ul-GapFR2-PreferenceConfig", none⟩, ⟨"rrm-MeasRelaxationReportingConfig", none⟩]
+def capabilityAndRelaxation : List Step :=
+  [.releaseAndStop "musim-CapabilityRestrictionConfig" "T346n",
+    .release "propDelayDiffReportConfig",
+    .release "ul-GapFR2-PreferenceConfig",
+    .release "rrm-MeasRelaxationReportingConfig"]
 
 @[req "REQ-38331-5.3.13.2-067" "REQ-38331-5.3.13.2-068" "REQ-38331-5.3.13.2-069"
   "REQ-38331-5.3.13.2-070"]
-def multiRxAndTraffic : List Release :=
-  [⟨"multiRx-PreferenceReportingConfigFR2", some "T346m"⟩,
-    ⟨"aerial-FlightPathAvailabilityConfig", none⟩,
-    ⟨"ul-TrafficInfoReportingConfig", some "T346l"⟩, ⟨"applicabilityReportConfig", none⟩]
+def multiRxAndTraffic : List Step :=
+  [.releaseAndStop "multiRx-PreferenceReportingConfigFR2" "T346m",
+    .release "aerial-FlightPathAvailabilityConfig",
+    .release "ul-TrafficInfoReportingConfig",
+    .release "applicabilityReportConfig"]
 
 @[req "REQ-38331-5.3.13.2-071" "REQ-38331-5.3.13.2-072" "REQ-38331-5.3.13.2-073"
   "REQ-38331-5.3.13.2-074"]
-def dataCollectionAndGaps : List Release :=
-  [⟨"dataCollectionPreferenceConfig", none⟩, ⟨"assisted-SSB-MTC-MG-Config", none⟩,
-    ⟨"gapOccasionCancelRatioReportConfig", some "T346o"⟩]
+def dataCollectionAndGaps : List Step :=
+  [.release "dataCollectionPreferenceConfig",
+    .release "assisted-SSB-MTC-MG-Config",
+    .stop "T346l",
+    .releaseAndStop "gapOccasionCancelRatioReportConfig" "T346o"]
 
 @[req "REQ-38331-5.3.13.2-075" "REQ-38331-5.3.13.2-090" "REQ-38331-5.3.13.2-091"
   "REQ-38331-5.3.13.2-092"]
-def sweepingAndSuccess : List Release :=
-  [⟨"fbs-PreferenceReportingConfig", some "T346q"⟩, ⟨"successHO-Config", none⟩,
-    ⟨"successPSCell-Config of the PCell", none⟩, ⟨"successPSCell-Config of the PSCell", none⟩]
+def sweepingAndSuccess : List Step :=
+  [.releaseAndStop "fbs-PreferenceReportingConfig" "T346q",
+    .release "successHO-Config",
+    .release "successPSCell-Config of the PCell",
+    .release "successPSCell-Config of the PSCell"]
 
 @[req "REQ-38331-5.3.13.2-093" "REQ-38331-5.3.13.2-094"]
-def lpwus : List Release := [⟨"lpwus-OffsetPreferenceConfig", some "T346p"⟩]
+def lpwus : List Step :=
+  [.release "lpwus-OffsetPreferenceConfig",
+    .stop "T346p"]
 
-/-- Every release of assistance configurations the clause lists. -/
-def released : List Release :=
+/-- Every release and timer stop of assistance configurations, in clause order. -/
+def released : List Step :=
   delayAndOverheating ++ idcAndDrx ++ carriersAndLayers ++ offsetsAndRlm ++ bfdAndRelease
     ++ locationLists ++ scgAndSidelink ++ musim ++ capabilityAndRelaxation ++ multiRxAndTraffic
     ++ dataCollectionAndGaps ++ sweepingAndSuccess ++ lpwus
 
-theorem each_config_released_once : (released.map (·.config)).Nodup := by decide
+theorem each_config_released_once : (released.filterMap Step.config?).Nodup := by decide
 
-theorem each_timer_stopped_once : (released.filterMap (·.timer)).Nodup := by decide
+theorem each_timer_stopped_once : (released.filterMap Step.timer?).Nodup := by decide
+
+/-- The prohibit timers T346a to T346q of the assistance configurations are all
+stopped. -/
+theorem prohibit_timers_stopped :
+    ∀ t ∈ ["T346a", "T346b", "T346c", "T346d", "T346e", "T346f", "T346h", "T346i", "T346j",
+      "T346k", "T346l", "T346m", "T346n", "T346o", "T346p", "T346q"],
+      t ∈ released.filterMap Step.timer? := by decide
 
 /-! ## Default configurations -/
 
@@ -243,11 +290,11 @@ def staleResources (s : Start) : List String :=
     ++ (if s.ncdSsbStored && s.ncdSsbOtherCell then ["release ncd-SSB for SDT"] else [])
 
 /-- SDT runs T319a instead of T319. -/
-@[req "REQ-38331-5.3.13.2-083" "REQ-38331-5.3.13.2-084" "REQ-38331-5.3.13.2-085"
-  "REQ-38331-5.3.13.2-086"]
+@[req "REQ-38331-5.3.13.2-083" "REQ-38331-5.3.13.2-084" "REQ-38331-5.3.13.2-086"]
 def timer (s : Start) : String := if s.sdtAllowed then "T319a" else "T319"
 
-@[req "REQ-38331-5.3.13.2-087" "REQ-38331-5.3.13.2-088" "REQ-38331-5.3.13.2-095"]
+@[req "REQ-38331-5.3.13.2-085" "REQ-38331-5.3.13.2-087" "REQ-38331-5.3.13.2-088"
+  "REQ-38331-5.3.13.2-095"]
 def finalSteps (s : Start) : List String :=
   (if s.sdtAllowed then ["SDT ongoing"] else ["stop cg-SDT-TimeAlignmentTimer"])
     ++ (if s.taReportEnabled && s.supportsTaReport then ["initiate TA report"] else [])

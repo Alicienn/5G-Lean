@@ -283,4 +283,16 @@ theorem restorationFailure_body (u r : String) :
 #guard ibcfRecurses 302 = false
 #guard (noResponseAnswer true 1).map (·.code?) = some (some 408)
 
+/-- A REGISTER entering the home network is sent to a selected entry point. -/
+@[req "REQ-24229-5.10.2.1-006"]
+theorem forwardRegister_entry (targets : List String) (t : String) (rest : List String)
+    (h : targets = t :: rest) : forwardRegisterResult [] targets = (some t, none) := by
+  subst h
+  simp [forwardRegisterResult, nextTarget]
+
+@[req "REQ-24229-5.10.3.5-007"]
+theorem restorationFailure_action (u r : String) :
+    ∃ before : String, (restorationFailure u r).bodies.map (·.2) =
+      [before ++ ";action=initial-registration"] := ⟨_, rfl⟩
+
 end FiveGLean.TS24229

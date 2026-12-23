@@ -17,7 +17,6 @@ open CellReselection
 def mustMonitorAtg (campedNormally campedOnAnyCell indicated : Bool) : Bool :=
   mustMonitor campedNormally campedOnAnyCell indicated
 
-@[req "REQ-38133-4.2D.1-002"]
 def canIdentifyAtg (carrierAndBandwidth neighbourList : Bool) : Bool :=
   canIdentify carrierAndBandwidth neighbourList
 
@@ -66,7 +65,6 @@ def interDetectEnhMs (n1v m2x2 : Nat) : Drx → Nat
   | .ms1280 => 10240 * n1v
   | .ms2560 => 58880 * n1v
 
-@[req "REQ-38133-4.2D.2.3-001" "REQ-38133-4.2D.2.4-001"]
 def canIdentifyNeighbour (carrierInfo hasPciList : Bool) : Bool :=
   canIdentify carrierInfo hasPciList
 

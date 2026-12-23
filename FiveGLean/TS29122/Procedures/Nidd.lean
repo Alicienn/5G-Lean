@@ -491,7 +491,7 @@ theorem revokedRefusal_after (id : String) (c : Config) (u s : String) :
 
 /-- A UE that turns out to lack RDS support, after it was announced, is notified with the
 status active and the RDS capability. -/
-@[req "REQ-29122-4.4.5.5-006", req "REQ-29122-4.4.5.5-007"]
+@[req "REQ-29122-4.4.5.5-006"]
 def rdsChange (announced ueSupports : Bool) (destination ue id : String) :
     Option StatusNotification :=
   if announced && !ueSupports then some ⟨destination, ue, id, "ACTIVE", some false, []⟩
@@ -499,7 +499,7 @@ def rdsChange (announced ueSupports : Bool) (destination ue id : String) :
 
 /-- With `Rds_port_verification`, uplink data with unknown RDS ports are not forwarded; the
 SCS/AS is told the status `RDS_PORT_UNKNOWN` and the ports. -/
-@[req "REQ-29122-4.4.5.5-008", req "REQ-29122-4.4.5.5-009", req "REQ-29122-4.4.5.5-010"]
+@[req "REQ-29122-4.4.5.5-008", req "REQ-29122-4.4.5.5-009"]
 def portCheck (features : List String) (configured received : List Nat)
     (destination ue id : String) : Option StatusNotification :=
   let unknown := received.filter fun p => !configured.contains p

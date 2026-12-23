@@ -117,8 +117,8 @@ theorem der_qos_coa (c : DsmipContext) : (buildDsmipDer c).qosCapability = c.qos
     (buildDsmipDer c).careOfAddress = c.careOfAddress := ⟨rfl, rfl⟩
 
 /-- The AAA failure indication, and the UE local IP address by local policy. -/
-@[req "REQ-29273-9.1.2.1.1-023" "REQ-29273-9.1.2.1.1-025"
-  "REQ-29273-9.1.2.1.1-026" "REQ-29273-9.1.2.1.1-027"]
+@[req "REQ-29273-9.1.2.1.1-025" "REQ-29273-9.1.2.1.1-026"
+  "REQ-29273-9.1.2.1.1-027"]
 theorem der_failure_ip (c : DsmipContext) : (buildDsmipDer c).aaaFailure = c.aaaUnavailable ∧
     (c.fixedBroadbandPolicy = true → (buildDsmipDer c).localIp = c.localIp) := by
   refine ⟨rfl, fun h => ?_⟩
@@ -226,7 +226,7 @@ the profile template is 0. -/
 def qosTemplate : Nat := 0
 
 @[req "REQ-29273-9.1.2.1.1-051" "REQ-29273-9.1.2.1.1-052"
-  "REQ-29273-9.1.2.1.1-053" "REQ-29273-9.1.2.1.1-054"]
+  "REQ-29273-9.1.2.1.1-053"]
 theorem dea_qos (d : DsmipData) (h : (buildDsmipDea d).qos ≠ none) :
     d.qosRequested = true ∧ authorised d.result = true ∧ qosTemplate = 0 := by
   unfold buildDsmipDea at h
@@ -494,8 +494,7 @@ theorem aaa_apn_entry (p : SubscribedApn) : (ApnEntry.ofSubscribed p).pgw = p.pg
     (ApnEntry.ofSubscribed p).qos = p.qos ∧ (ApnEntry.ofSubscribed p).ambr = p.ambr :=
   ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-29273-9.1.2.2.1-060" "REQ-29273-9.1.2.2.1-061"
-  "REQ-29273-9.1.2.2.1-062" "REQ-29273-9.1.2.2.1-063"]
+@[req "REQ-29273-9.1.2.2.1-060"]
 theorem aaa_gtp_apns (d : AuthData) (h1 : d.protocol = .gtp) (h2 : d.includeForGtp = false) :
     (buildAaa d).apns = none := by
   simp [buildAaa, h1, h2]
@@ -565,7 +564,7 @@ theorem mip4_features (c : Mip4Context) : (buildMip4Request c).features.mip4 = t
     (buildMip4Request c).apn = c.apnFromRrq := ⟨rfl, rfl⟩
 
 /-- A static QoS profile is requested at the initial attach. -/
-@[req "REQ-29273-9.1.2.6.1-015" "REQ-29273-9.1.2.6.1-016" "REQ-29273-9.1.2.6.1-017"]
+@[req "REQ-29273-9.1.2.6.1-015" "REQ-29273-9.1.2.6.1-016"]
 theorem mip4_qos (c : Mip4Context) (h : (buildMip4Request c).qosCapability ≠ none) :
     c.initial = true := by
   cases hi : c.initial <;> simp [buildMip4Request, hi] at h ⊢

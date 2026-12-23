@@ -44,7 +44,7 @@ def loopIndex (closedLoopOfSet : Option Nat) : Nat := closedLoopOfSet.getD 0
 
 /-- Table 7.2.1-1 maps the TPC field to accumulated values like Table 7.1.2-1; otherwise the
 value is that of the table. -/
-@[req "REQ-38213-7.2.1-084" "REQ-38213-7.2.1-096" "REQ-38213-7.2.1-105" "REQ-38213-7.2.1-106"]
+@[req "REQ-38213-7.2.1-084" "REQ-38213-7.2.1-105" "REQ-38213-7.2.1-106"]
 def tpcRow (field : Nat) : Option Int := tpcAccumulatedPucch field
 
 /-! ### SRS (clause 7.3.1) -/
@@ -70,9 +70,8 @@ def usesDefaultBeam (rsProvided spatialProvided enabled : Bool) : Bool :=
 def defaultAllowed (poolOneOnSome twoTciCodepoint : Bool) : Bool :=
   !(poolOneOnSome || twoTciCodepoint)
 
-/-- The TPC command comes from Table 7.1.1-1, and can be jointly coded in DCI format 2_3 or
-indicated by DCI format 1_1; positioning SRS uses its own path loss RS `pathlossReferenceRS-Pos`. -/
-@[req "REQ-38213-7.3.1-025" "REQ-38213-7.3.1-028" "REQ-38213-7.3.1-030" "REQ-38213-7.3.1-059"]
+/-- Positioning SRS uses its own path loss RS `pathlossReferenceRS-Pos` when configured. -/
+@[req "REQ-38213-7.3.1-059"]
 def positioningRs (configured : Option Nat) (fallback : Nat) : Nat := configured.getD fallback
 
 /-- The UE can maintain more path loss estimates for positioning SRS, on top of four. -/

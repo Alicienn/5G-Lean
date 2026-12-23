@@ -106,6 +106,7 @@ def PccRuleCharging.reportsSeparately (c : PccRuleCharging) : Bool :=
   c.measurement.isSome && c.separateServiceReport
 
 /-- Traffic routing elements of a PCC rule. -/
+@[req "REQ-29512-4.1.4.2.1-009"]
 structure PccRuleRouting where
   preserveUeIp : Bool := false
   correlateDnai : Bool := false
@@ -119,8 +120,7 @@ structure PccRuleRouting where
 def mpquicFunctionalities : List String := ["MPQUIC-UDP", "MPQUIC-IP", "MPQUIC-E"]
 
 /-- The transport mode only comes with an MPQUIC steering functionality. -/
-@[req "REQ-29512-4.1.4.2.1-009" "REQ-29512-4.1.4.2.1-010" "REQ-29512-4.1.4.2.1-011"
-  "REQ-29512-4.1.4.2.1-012"]
+@[req "REQ-29512-4.1.4.2.1-010" "REQ-29512-4.1.4.2.1-011" "REQ-29512-4.1.4.2.1-012"]
 def PccRuleRouting.valid (r : PccRuleRouting) : Bool :=
   r.transportMode.isNone || r.steeringFunctionality.any (mpquicFunctionalities.contains ·)
 
@@ -279,6 +279,7 @@ structure QosClass where
   deriving DecidableEq, Repr
 
 /-- Bit rates. -/
+@[req "REQ-29512-4.1.4.4.3-012"]
 structure QosRates where
   maxbrUl : Option Nat := none
   maxbrDl : Option Nat := none
@@ -317,8 +318,7 @@ def QosDecision.classItems (d : QosDecision) : QosClass := d.cls
   "REQ-29512-4.1.4.4.3-011"]
 def QosDecision.rateItems (d : QosDecision) : QosRates := d.rates
 
-@[req "REQ-29512-4.1.4.4.3-012" "REQ-29512-4.1.4.4.3-013" "REQ-29512-4.1.4.4.3-014"
-  "REQ-29512-4.1.4.4.3-015"]
+@[req "REQ-29512-4.1.4.4.3-013" "REQ-29512-4.1.4.4.3-014" "REQ-29512-4.1.4.4.3-015"]
 def QosDecision.windowItems (d : QosDecision) : Option Nat × Option Nat × Option Nat :=
   (d.cls.priorityLevel, d.cls.averWindow, d.cls.maxDataBurstVol)
 

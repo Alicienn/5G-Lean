@@ -181,6 +181,7 @@ def ueOnSuspendRelease (integrityOk : Bool) (stored received : Nat) : Nat :=
 
 /-- The inputs of the ShortResumeMAC-I: current K_RRCint, BEARER, DIRECTION and
 COUNT all ones, over VarShortResumeMAC-Input. -/
+@[req "REQ-33501-6.16.2.3-005" "REQ-33501-6.16.2.3-007"]
 structure ShortMacInputs where
   key : Octets
   bearer : Nat := 31
@@ -189,7 +190,7 @@ structure ShortMacInputs where
   message : Octets
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.16.2.3-004" "REQ-33501-6.16.2.3-005" "REQ-33501-6.16.2.3-006" "REQ-33501-6.16.2.3-007"]
+@[req "REQ-33501-6.16.2.3-004" "REQ-33501-6.16.2.3-006"]
 def shortResumeInputs (krrcInt varInput : Octets) : ShortMacInputs :=
   { key := krrcInt, message := varInput }
 

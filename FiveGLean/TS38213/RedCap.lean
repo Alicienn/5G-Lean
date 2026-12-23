@@ -99,27 +99,46 @@ theorem pucchGap_lt_msg3Gap (mu nT1 nT2 : Nat) (h : 0 < nT2) :
 inductive HdChoice | receive | transmit | either
   deriving DecidableEq, Repr
 
-/-- A dynamic DL reception against a dynamic UL transmission on an NTN cell, when the UE is
-collision capable: `commonCss` means the first DCI came from a Type0/0A/1/2 CSS set. -/
-@[req "REQ-38213-17.2-005" "REQ-38213-17.2-006" "REQ-38213-17.2-008" "REQ-38213-17.2-009"]
-def dynamicCollision (commonCss prioritizeUl ulStartsBeforeTproc : Bool) : HdChoice :=
-  if commonCss then .either
+/-- What the dynamically scheduled UL transmission of a collision is. -/
+inductive UlKind | prach | puschOrPucch | srs
+  deriving DecidableEq, Repr
+
+/-- A dynamic DL reception (PDSCH or CSI-RS) against a dynamic UL transmission on an NTN cell, when
+the UE is collision capable: `commonCss` means the first DCI came from a Type0/0A/1/2 CSS set. A
+PRACH leaves the choice to the UE whatever the DCI. -/
+@[req "REQ-38213-17.2-005" "REQ-38213-17.2-006" "REQ-38213-17.2-007" "REQ-38213-17.2-008"]
+def dynamicCollision (ul : UlKind) (commonCss prioritizeUl ulStartsBeforeTproc : Bool) : HdChoice :=
+  if ul == .prach || commonCss then .either
   else if prioritizeUl || ulStartsBeforeTproc then .transmit
   else .receive
 
-/-- The UL transmission wins exactly with the priority parameter or when it starts before
-`T_proc,2` after the DCI. -/
-@[req "REQ-38213-17.2-010" "REQ-38213-17.2-011"]
+/-- A PUSCH or PUCCH wins exactly when the DCI is not from a common search space and either the
+priority parameter is provided or it starts before `T_proc,2` after the DCI. -/
+@[req "REQ-38213-17.2-009" "REQ-38213-17.2-010" "REQ-38213-17.2-011"]
 theorem dynamicCollision_transmit (c p s : Bool) :
-    dynamicCollision c p s = .transmit ↔ c = false ∧ (p || s) = true := by
+    dynamicCollision .puschOrPucch c p s = .transmit ↔ c = false ∧ (p || s) = true := by
   cases c <;> cases p <;> cases s <;> decide
 
-/-- A semi-static DL reception against a semi-static UL transmission. -/
+/-- An SRS is resolved against a DL reception like a PUSCH or PUCCH. -/
+@[req "REQ-38213-17.2-012" "REQ-38213-17.2-013" "REQ-38213-17.2-014"]
+theorem dynamicCollision_srs (c p s : Bool) :
+    dynamicCollision .srs c p s = dynamicCollision .puschOrPucch c p s := by
+  cases c <;> cases p <;> cases s <;> decide
+
+/-- The SRS is transmitted exactly in the cases of the clause. -/
+@[req "REQ-38213-17.2-015" "REQ-38213-17.2-016" "REQ-38213-17.2-017"]
+theorem dynamicCollision_srs_transmit (c p s : Bool) :
+    dynamicCollision .srs c p s = .transmit ↔ c = false ∧ (p || s) = true := by
+  rw [dynamicCollision_srs, dynamicCollision_transmit]
+
+/-- A semi-static DL reception against a semi-static UL transmission; `pdcch` tells a PDCCH from a
+PDSCH, CSI-RS or PRS. `none`: the clause states no rule, for a PDSCH, CSI-RS or PRS when
+`ntn-RedcapPrioritizeUL-Semistatic` is provided (AMB-3862). -/
 @[req "REQ-38213-17.2-028" "REQ-38213-17.2-029" "REQ-38213-17.2-030" "REQ-38213-17.2-031"]
-def semiStaticCollision (pdcch commonCss prioritizeUl : Bool) : HdChoice :=
-  if pdcch && commonCss then .either
-  else if prioritizeUl then (if pdcch then .transmit else .receive)
-  else .receive
+def semiStaticCollision (pdcch commonCss prioritizeUl : Bool) : Option HdChoice :=
+  if pdcch && commonCss then some .either
+  else if prioritizeUl then (if pdcch then some .transmit else none)
+  else some .receive
 
 /-- A configured reception is received unless a DCI indicates a transmission in it. -/
 @[req "REQ-38213-17.2-019"]

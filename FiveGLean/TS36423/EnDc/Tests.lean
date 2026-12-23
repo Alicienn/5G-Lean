@@ -122,4 +122,17 @@ def unansweredNet : Net :=
 
 #guard unansweredNet.sn.erabs.isEmpty && unansweredNet.snLog.contains (.releaseErab 3)
 
+/-! ## Sequences that the audit found mishandled -/
+
+-- After a confirmed SgNB initiated modification both nodes hold the same configuration.
+#guard snModifiedNet.sn.erabs == snModifiedNet.mn.erabs
+
+/-- The MeNB releases the SgNB before the addition is acknowledged. -/
+def releasedEarlyNet : Net :=
+  Net.settle {} 10 (Net.run {} {} [.mn (.addSn request), .mn (.releaseSn {})])
+
+-- The late acknowledgement does not bring the SgNB back.
+#guard !releasedEarlyNet.mn.added && releasedEarlyNet.mn.tdcPrep.isNone
+#guard releasedEarlyNet.sn.context.isNone
+
 end FiveGLean.TS36423.EnDc.Tests

@@ -277,11 +277,14 @@ theorem wake_from_deactivation : wakeSteps .deactivated = [.reactivate, .reiniti
   "REQ-31102-5.1.12-007"]
 theorem wake_from_suspension : wakeSteps .suspended = [.resume] := rfl
 
+/-- A card whose checked files differ anywhere is not taken for the former one. -/
 @[req "REQ-31102-5.1.10-009" "REQ-31102-5.1.12-008"]
-theorem wake_verifies_identity (ust : ServiceTable) (b : CheckedFile → Bytes) :
-    .verify ∈ wakeSteps .deactivated ∧ sameUsim ust b b = true := by
-  refine ⟨by simp [wakeSteps], ?_⟩
-  simp [sameUsim]
+theorem changed_card_detected (ust : ServiceTable) (before after : CheckedFile → Bytes)
+    (f : CheckedFile) (m : f ∈ checkedFiles ust) (h : before f ≠ after f) :
+    sameUsim ust before after = false := by
+  unfold sameUsim
+  refine Bool.eq_false_iff.2 fun a => h ?_
+  exact beq_iff_eq.1 (List.all_eq_true.1 a f m)
 
 /-! ## Procedures of clause 5.2 -/
 
@@ -297,14 +300,23 @@ def lociWriteOutcome (containsTmsi : Bool) (sw : UInt8 × UInt8) : Bool :=
 
 /-- After a GBA_U bootstrapping the ME writes the B-TID and key lifetime into EF_GBABP. -/
 @[req "REQ-31102-5.2.20-001"]
-def recordBtid (m : GbaBootstrap) (btid : Bytes) : GbaBootstrap := { m with btid := some btid }
+def recordBtid (m : GbaBootstrap) (btid lifetime : Bytes) : GbaBootstrap :=
+  { m with btid := some btid, lifetime := some lifetime }
 
-theorem recordBtid_keeps_rand (m : GbaBootstrap) (b : Bytes) : (recordBtid m b).rand = m.rand :=
+theorem recordBtid_keeps_rand (m : GbaBootstrap) (b l : Bytes) : (recordBtid m b l).rand = m.rand :=
   rfl
+
+/-- The steps of the ME for a GBA_U NAF derivation. -/
+inductive NafStep where
+  | readGbabp
+  | authenticate
+  deriving DecidableEq
 
 /-- The NAF derivation starts by reading EF_GBABP. -/
 @[req "REQ-31102-5.2.21-001"]
-def nafKeysRequested (efGbabp : Option GbaBootstrap) : Bool := efGbabp.isSome
+def nafSteps : List NafStep := [.readGbabp, .authenticate]
+
+theorem nafSteps_read_first : nafSteps.head? = some .readGbabp := rfl
 
 /-- The NAS security context file is written according to the update rules and only when its
 content changes, to spare the memory. -/
@@ -358,6 +370,48 @@ def contextOfPlmn {α : Type} (records : NscPair α) (plmn : Plmn) : Option α :
   if NscPair.holds records.1 plmn then records.1.map (·.2)
   else if NscPair.holds records.2 plmn then records.2.map (·.2)
   else none
+
+/-- The context just stored for a PLMN is the one found for it. -/
+theorem context_of_stored {α : Type} (s : NscPair α) (p : Plmn) (c : α) :
+    contextOfPlmn (s.store p c) p = some c := by
+  obtain ⟨x, y⟩ := s
+  have own : NscPair.holds (some (p, c)) p = true := by simp [NscPair.holds]
+  by_cases hx : NscPair.holds x p = true
+  · simp [NscPair.store, contextOfPlmn, hx, own]
+  · by_cases hy : NscPair.holds y p = true
+    · simp [NscPair.store, contextOfPlmn, hx, hy, own]
+    · cases x <;> cases y <;> simp [NscPair.store, contextOfPlmn, hx, hy, own]
+
+/-- Storing the context of one PLMN keeps that of another, as long as the PLMN already has its
+record or a record is empty. -/
+theorem other_context_kept {α : Type} (s : NscPair α) (p q : Plmn) (c : α)
+    (ne : p.encode ≠ q.encode)
+    (room : NscPair.holds s.1 p = true ∨ NscPair.holds s.2 p = true ∨ s.1 = none ∨ s.2 = none) :
+    contextOfPlmn (s.store p c) q = contextOfPlmn s q := by
+  have new : NscPair.holds (some (p, c)) q = false := by simp [NscPair.holds, ne]
+  have not_q : ∀ x : Option (Plmn × α), NscPair.holds x p = true → NscPair.holds x q = false := by
+    intro x hx
+    cases x with
+    | none => rfl
+    | some e =>
+      have e1 : e.1.encode = p.encode := by simpa [NscPair.holds] using hx
+      simp [NscPair.holds, e1, ne]
+  have empty : NscPair.holds (none : Option (Plmn × α)) q = false := rfl
+  obtain ⟨x, y⟩ := s
+  by_cases hx : NscPair.holds x p = true
+  · simp [NscPair.store, contextOfPlmn, hx, new, not_q _ hx]
+  · by_cases hy : NscPair.holds y p = true
+    · simp [NscPair.store, contextOfPlmn, hx, hy, new, not_q _ hy]
+    · have ep : NscPair.holds (none : Option (Plmn × α)) p = false := rfl
+      rcases room with r | r | r | r
+      · exact absurd r hx
+      · exact absurd r hy
+      · obtain rfl : x = none := r
+        simp [NscPair.store, contextOfPlmn, hy, ep, empty, new]
+      · obtain rfl : y = none := r
+        cases x with
+        | none => simp [NscPair.store, contextOfPlmn, ep, empty, new]
+        | some v => simp [NscPair.store, contextOfPlmn, hx, ep, empty, new]
 
 /-! ## Short messages (clauses 5.3.3, 5.3.13) -/
 

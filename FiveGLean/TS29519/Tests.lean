@@ -47,8 +47,14 @@ private def d2 : Datum := ⟨"b", [("dnn", "ims"), ("snssai", "1-000001"), ("sup
 #guard select (smPolicyCriteria none (some "1-000001")) [d1, d2] == [d1, d2]
 #guard select [.oneOf "dnn" ["ims", "internet"], .oneOf "supi" ["imsi-1"]] [d1, d2] == [d1]
 #guard select [.oneOf "dnn" ["x"]] [d1, d2] == []
-#guard (select (appliedBdtCriteria ["p"] [] ["imsi-1"])
+#guard (select (appliedBdtCriteria (some ["p"]) none (some ["imsi-1"]))
   [⟨"c", [("bdtPolicyId", "p"), ("supi", "imsi-1")]⟩, d1]).length == 1
+-- A query by DNN alone is not filtered by the omitted parameters.
+#guard select (influenceSlice (some ["ims"]) none) [d1, d2] == [d2]
+#guard select (amInfluenceByTarget none (some ["imsi-2"]) false none) [d1, d2] == [d2]
+#guard select (amInfluenceByTarget none none true none) [d1, d2] == []
+#guard filterByPlmn "AM" (some ["00101"]) none == [.oneOf "plmn" ["00101"]]
+#guard filterByPlmn "PFD" (some ["00101"]) (some ["00101"]) == []
 #guard sameElements ["g1", "g2"] ["g2", "g1"]
 #guard policySubsCriteria none none == none
 #guard fieldsParam ["a", "b"] ["a"] == some ["a"]

@@ -357,8 +357,10 @@ theorem plmns_overwritten (d : MmeData) (n : Option Nat) (p : List Nat) (c : Opt
 that cannot accept answers with a failure and both keep their data. -/
 @[req "REQ-36413-8.7.5.2-005" "REQ-36413-8.7.5.4-001"
   "REQ-36413-8.7.5.3-001" "REQ-36413-8.7.5.3-003"]
-def enbOnMmeUpdate (accept : Bool) (d : MmeData) (p : Option (List Nat)) : MmeData :=
-  if accept then applyMmeUpdate d none p none none else d
+def enbOnMmeUpdate (accept : Bool) (d : MmeData) (p : Option (List Nat))
+    (name : Option Nat := none) (dcns : Option (List Nat) := none)
+    (gummeiType : Option Nat := none) : MmeData :=
+  if accept then applyMmeUpdate d name p dcns gummeiType else d
 
 @[req "REQ-36413-8.7.5.2-006" "REQ-36413-8.7.5.2-007"]
 theorem mme_update_dcns (d : MmeData) (c : List Nat) (g : Nat) :

@@ -21,6 +21,12 @@ inductive Scg where
   | suspended (cause : Nat) (elapsed : Nat)
   deriving Repr, DecidableEq
 
+structure IndirectPath where
+  suspended : Bool := false
+  /-- Indirect path change or addition ongoing. -/
+  changing : Bool := false
+  deriving Repr, DecidableEq
+
 structure Situation where
   securityActivated : Bool := true
   /-- SRB2 and a DRB or MRB (for IAB and NCR, SRB2) are set up. -/
@@ -31,6 +37,8 @@ structure Situation where
   /-- PSCell change or addition ongoing. -/
   pscellChange : Bool := false
   fastRecoveryReport : Bool := false
+  /-- Multi-path, when configured. -/
+  mp : Option IndirectPath := none
   deriving Repr, DecidableEq
 
 inductive Action where
@@ -52,31 +60,44 @@ def mcgRecovery (s : Situation) : Bool :=
       | some .active => true
       | _ => false)
 
-@[req "REQ-38331-5.3.10.3-026" "REQ-38331-5.3.10.3-028" "REQ-38331-5.3.10.3-030"
-  "REQ-38331-5.3.10.3-031"]
+/-- With multi-path the indirect path carries the recovery. -/
+def mpRecovery (s : Situation) (p : IndirectPath) : Bool :=
+  s.t316 && !p.suspended && !p.changing
+
+@[req "REQ-38331-5.3.10.3-026" "REQ-38331-5.3.10.3-028"]
 def action (s : Situation) : Action :=
   if !s.securityActivated then .idle "other"
   else if !s.bearersSetUp then .idle "RRC connection failure"
-  else if mcgRecovery s then .mcgFailureInformation
+  else if s.mp.elim (mcgRecovery s) (mpRecovery s) then .mcgFailureInformation
   else .reestablish
 
+@[req "REQ-38331-5.3.10.3-030" "REQ-38331-5.3.10.3-031"]
+theorem multipath_recovery (s : Situation) (p : IndirectPath) (a : s.securityActivated = true)
+    (b : s.bearersSetUp = true) (k : s.mp = some p) :
+    action s = if mpRecovery s p then .mcgFailureInformation else .reestablish := by
+  simp [action, a, b, k]
+
+/-- Without multi-path the SCG carries the recovery, else the UE
+re-establishes. -/
 @[req "REQ-38331-5.3.10.3-037" "REQ-38331-5.3.10.3-038"]
-theorem fast_recovery_needs_usable_scg (s : Situation)
-    (h : action s = .mcgFailureInformation) : s.scg = some .active ∧ s.t316 = true := by
-  unfold action at h
+theorem scg_recovery (s : Situation) (a : s.securityActivated = true) (b : s.bearersSetUp = true)
+    (k : s.mp = none) :
+    action s = if mcgRecovery s then .mcgFailureInformation else .reestablish := by
+  simp [action, a, b, k]
+
+theorem fast_recovery_needs_usable_scg (s : Situation) (a : s.securityActivated = true)
+    (b : s.bearersSetUp = true) (k : s.mp = none) (h : action s = .mcgFailureInformation) :
+    s.scg = some .active ∧ s.t316 = true := by
+  rw [scg_recovery s a b k] at h
   split at h
+  · next m =>
+    unfold mcgRecovery at m
+    simp only [Bool.and_eq_true] at m
+    refine ⟨?_, m.1.1⟩
+    cases g : s.scg with
+    | none => simp [g] at m
+    | some x => cases x <;> simp [g] at m ⊢
   · simp at h
-  · split at h
-    · simp at h
-    · split at h
-      · next m =>
-        unfold mcgRecovery at m
-        simp only [Bool.and_eq_true] at m
-        refine ⟨?_, m.1.1⟩
-        cases k : s.scg with
-        | none => simp [k] at m
-        | some g => cases g <;> simp [k] at m ⊢
-      · simp at h
 
 /-- The report is stored once security is activated. -/
 @[req "REQ-38331-5.3.10.3-027" "REQ-38331-5.3.10.3-029"]
@@ -86,7 +107,7 @@ def storesReport (s : Situation) : Bool := s.securityActivated
 @[req "REQ-38331-5.3.10.3-032" "REQ-38331-5.3.10.3-033" "REQ-38331-5.3.10.3-034"
   "REQ-38331-5.3.10.3-035"]
 def report (s : Situation) : Report :=
-  if !(s.fastRecoveryReport && s.t316) then {}
+  if s.mp.isSome || !(s.fastRecoveryReport && s.t316) then {}
   else
     match s.scg with
     | some .deactivated => { recoveryFailure := some "scg-Deactivated", pscell := s.scgId }
@@ -111,5 +132,6 @@ theorem elapsed_only_after_scg_failure (s : Situation) (n : Nat)
 
 #guard action { scg := some .active, t316 := true } = .mcgFailureInformation
 #guard action { scg := some .deactivated, t316 := true } = .reestablish
+#guard action { t316 := true, mp := some {} } = .mcgFailureInformation
 
 end FiveGLean.TS38331.McgRlf

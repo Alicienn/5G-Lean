@@ -21,7 +21,6 @@ open CellReselection
 def mustMonitorNtn (campedNormally campedOnAnyCell indicated : Bool) : Bool :=
   mustMonitor campedNormally campedOnAnyCell indicated
 
-@[req "REQ-38133-4.2C.1-002"]
 def canIdentifyNtn (carrierAndBandwidth neighbourList : Bool) : Bool :=
   canIdentify carrierAndBandwidth neighbourList
 
@@ -29,7 +28,6 @@ inductive Deployment | earthFixed | quasiEarthFixed | earthMoving
   deriving DecidableEq, Repr
 
 /-- The requirements apply to every deployment: GSO and NGSO. -/
-@[req "REQ-38133-4.2C.1-003"]
 def applies (_d : Deployment) : Bool := true
 
 @[req "REQ-38133-4.2C.2.1-001" "REQ-38133-4.2C.2.1-002" "REQ-38133-4.2C.2.1-003"
@@ -131,7 +129,6 @@ def usesEnhanced (capability enabled : Bool) : Bool := capability && enabled
 
 /-! ## Intra-frequency (clause 4.2C.2.3) -/
 
-@[req "REQ-38133-4.2C.2.3-001" "REQ-38133-4.2C.2.4-001" "REQ-38133-4.2C.2.10-002"]
 def canIdentifyNeighbour (carrierInfo hasPciList : Bool) : Bool :=
   canIdentify carrierInfo hasPciList
 

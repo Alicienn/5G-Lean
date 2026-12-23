@@ -89,8 +89,8 @@ def gnssIndirect (slssid : Nat) (inCoverage onAllocation3 : Bool) : Bool :=
   (slssid == 0 && !inCoverage && !onAllocation3) || (slssid == 337 && !inCoverage)
 
 /-- Group under gNB or eNB priority. -/
-@[req "REQ-38331-5.8.6.2-010" "REQ-38331-5.8.6.2-011" "REQ-38331-5.8.6.2-012"
-  "REQ-38331-5.8.6.2-013"]
+@[req "REQ-38331-5.8.6.2-011" "REQ-38331-5.8.6.2-012" "REQ-38331-5.8.6.2-013"
+  "REQ-38331-5.8.6.2-014"]
 def networkGroup : Source → Nat
   | .ue s cov alloc =>
     if inCoverageSet s then (if cov then 1 else 2)
@@ -99,9 +99,19 @@ def networkGroup : Source → Nat
   | .gnss => 3
   | .cell => 6
 
+/-- Under gNB or eNB priority, UEs timed indirectly by GNSS come after those
+timed by it, and all other UEs last. -/
+@[req "REQ-38331-5.8.6.2-015" "REQ-38331-5.8.6.2-016" "REQ-38331-5.8.6.2-017"]
+theorem network_lower_groups (alloc : Bool) :
+    networkGroup (.ue 0 false false) = 5 ∧ networkGroup (.ue 337 false alloc) = 5 ∧
+      ∀ s cov, inCoverageSet s = false → s ≠ 0 → s ≠ 337 →
+        networkGroup (.ue s cov alloc) = 6 := by
+  refine ⟨rfl, rfl, fun s cov h a b => ?_⟩
+  simp [networkGroup, gnssDirect, gnssIndirect, h, a, b]
+
 /-- Group under GNSS priority with cells usable as sources. -/
-@[req "REQ-38331-5.8.6.2-014" "REQ-38331-5.8.6.2-015" "REQ-38331-5.8.6.2-016"
-  "REQ-38331-5.8.6.2-017"]
+@[req "REQ-38331-5.8.6.2-018" "REQ-38331-5.8.6.2-019" "REQ-38331-5.8.6.2-020"
+  "REQ-38331-5.8.6.2-021"]
 def gnssGroup : Source → Nat
   | .ue s cov alloc =>
     if gnssDirect s cov alloc then 1
@@ -110,17 +120,31 @@ def gnssGroup : Source → Nat
   | .gnss => 0
   | .cell => 3
 
+/-- Under GNSS priority, in-coverage reference UEs come after the cells. -/
+@[req "REQ-38331-5.8.6.2-022" "REQ-38331-5.8.6.2-023" "REQ-38331-5.8.6.2-024"]
+theorem gnss_lower_groups (alloc : Bool) :
+    (∀ s, inCoverageSet s = true →
+      gnssGroup (.ue s true alloc) = 4 ∧ gnssGroup (.ue s false alloc) = 5) ∧
+    ∀ s cov, inCoverageSet s = false → s ≠ 0 → s ≠ 337 → gnssGroup (.ue s cov alloc) = 6 := by
+  refine ⟨fun s h => ?_, fun s cov h a b => ?_⟩
+  · have a : s ≠ 0 := by
+      intro e
+      simp [e, inCoverageSet] at h
+    have b : s ≠ 337 := by
+      intro e
+      simp [e, inCoverageSet] at h
+    simp [gnssGroup, gnssDirect, gnssIndirect, h, a, b]
+  · simp [gnssGroup, gnssDirect, gnssIndirect, h, a, b]
+
 /-- Group under GNSS priority without cells. -/
-@[req "REQ-38331-5.8.6.2-018" "REQ-38331-5.8.6.2-019" "REQ-38331-5.8.6.2-020"
-  "REQ-38331-5.8.6.2-021"]
+@[req "REQ-38331-5.8.6.2-025" "REQ-38331-5.8.6.2-026" "REQ-38331-5.8.6.2-027"
+  "REQ-38331-5.8.6.2-028"]
 def gnssOnlyGroup : Source → Nat
   | .ue s cov alloc =>
     if gnssDirect s cov alloc then 1 else if gnssIndirect s cov alloc then 2 else 3
   | .gnss => 0
   | .cell => 7
 
-@[req "REQ-38331-5.8.6.2-022" "REQ-38331-5.8.6.2-023" "REQ-38331-5.8.6.2-024"
-  "REQ-38331-5.8.6.2-025"]
 def group : Mode → Source → Nat
   | .gnbEnb, s => networkGroup s
   | .gnss true, s => gnssGroup s
@@ -137,7 +161,8 @@ def better (m : Mode) (a b : Candidate) : Bool :=
   group m a.source < group m b.source ||
     (group m a.source == group m b.source && b.level ≤ a.level)
 
-@[req "REQ-38331-5.8.6.2-026" "REQ-38331-5.8.6.2-027" "REQ-38331-5.8.6.2-028"]
+/-- The source of the best priority group, then the strongest. -/
+@[req "REQ-38331-5.8.6.2-010"]
 def select (m : Mode) (candidates : List Candidate) : Option Candidate :=
   candidates.foldl (fun best c =>
     match best with

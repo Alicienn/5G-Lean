@@ -621,8 +621,8 @@ inductive EpdgAction where
 def epdgOnAaa (nbm : Bool) (r : Result) : EpdgAction :=
   if r = .success then .updateParameters else if nbm then .releasePdnAndSa else .releaseSa
 
-@[req "REQ-29273-7.1.2.2.4-004" "REQ-29273-7.1.2.2.4-005"
-  "REQ-29273-7.1.2.2.4-006" "REQ-29273-7.1.2.2.4-007"]
+@[req "REQ-29273-7.1.2.2.4-004" "REQ-29273-7.1.2.2.4-006"
+  "REQ-29273-7.1.2.2.4-007"]
 theorem epdg_release (r : Result) (h : r ≠ .success) : epdgOnAaa true r = .releasePdnAndSa ∧
     epdgOnAaa false r = .releaseSa := by
   simp [epdgOnAaa, h]

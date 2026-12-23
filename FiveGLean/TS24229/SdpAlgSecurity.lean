@@ -203,4 +203,22 @@ theorem e2ae_roundTrip (f : E2aeFamily) (fb : Bool) (m : AlgMedia) :
 #guard rewriteTcap true "RTP/AVP" == "RTP/SAVP"
 #guard (e2aeFromUe .sdes false { transport := "RTP/SAVP" }).transport == "RTP/AVP"
 
+/-! ## SDES offered towards the served UE -/
+
+/-- Capability attributes offering plain RTP profiles are turned into the secured ones. -/
+@[req "REQ-24229-6.7.2.2-057" "REQ-24229-6.7.2.2-058"]
+theorem rewriteTcap_secures :
+    rewriteTcap true "RTP/AVPF" = "RTP/SAVPF" ∧ rewriteTcap true "RTP/AVP" = "RTP/SAVP" := by
+  decide
+
+/-- The offer towards the UE has the SRTP profile, a crypto attribute and
+"a=3ge2ae:applied". -/
+@[req "REQ-24229-6.7.2.2-059" "REQ-24229-6.7.2.2-060" "REQ-24229-6.7.2.2-061"]
+theorem e2aeFromRemote_sdes (fb : Bool) (k : String → String) (m : AlgMedia) :
+    let r := e2aeFromRemote .sdes false fb k m
+    r.transport = (if fb then "RTP/SAVPF" else "RTP/SAVP") ∧ r.has "crypto" = true ∧
+      r.has "3ge2ae" = true := by
+  simp [e2aeFromRemote, addKeys, E2aeFamily.attrs, E2aeFamily.secured, AlgMedia.add,
+    AlgMedia.has, AlgMedia.strip]
+
 end FiveGLean.TS24229

@@ -48,9 +48,6 @@ def ookCapabilities (c : Criteria) : Mode × Bool := (mode c, c.monitoring)
   "REQ-38133-4.8.1-008"]
 def ofdmCapabilities (c : Criteria) : Mode × Bool := (mode c, c.monitoring)
 
-@[req "REQ-38133-4.8.2.1.1-001"]
-def monitorsServingCell (servingMonitored : Bool) : Bool := servingMonitored
-
 /-! ## Serving cell measurements by the low power receiver (clause 4.8.2.2) -/
 
 /-- The LP-SS requirements apply only to an LP-SS on the serving cell carrier. -/
@@ -110,10 +107,6 @@ def lpSsFilterOk (samples : Nat) : Bool := 2 ≤ samples
 
 @[req "REQ-38133-4.8.2.2.3-004"]
 theorem lpSsMargin_value : lpSsMargin = ⟨60, 35⟩ := rfl
-
-/-- On a fulfilled entry or exit condition the actions of TS 38.304 are performed. -/
-@[req "REQ-38133-4.8.2.2.3-005"]
-def performsActions (conditionFulfilled : Bool) : Bool := conditionFulfilled
 
 /-! ## Serving cell measurements by the main radio (clause 4.8.2.3) -/
 

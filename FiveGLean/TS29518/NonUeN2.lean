@@ -156,8 +156,7 @@ def opHttpMethod : NamfOp → HttpMethod
   | .amfStatusChangeNotify => .post
 
 /-- HTTP method required for each AMF status change operation (clause 5.2.2.5). -/
-@[req "REQ-29518-5.2.2.5.1.2-001" "REQ-29518-5.2.2.5.1.3-002"
-  "REQ-29518-5.2.2.5.2.1-001" "REQ-29518-5.2.2.5.3.1-001"]
+@[req "REQ-29518-5.2.2.5.1.2-001" "REQ-29518-5.2.2.5.1.3-002" "REQ-29518-5.2.2.5.2.1-001"]
 def statusOpHttpMethod (op : NamfOp) : HttpMethod :=
   opHttpMethod op
 
@@ -1091,8 +1090,8 @@ def isValidTssNotification (n : N2InformationNotification) : Bool :=
 /-- Dispatch `NonUeN2InfoNotify` requests to all matching subscriptions, falling back to
 the NRF default `NRPPa` subscription (`"implicit"`) when no direct subscription matches
 (clauses 5.2.2.4.4.1 and 5.2.2.4.4.2). -/
-@[req "REQ-29518-5.2.2.4.4.1-002" "REQ-29518-5.2.2.4.4.2-002"
-  "REQ-29518-5.2.2.4.4.3-002"]
+@[req "REQ-29518-5.2.2.4.4.1-002" "REQ-29518-5.2.2.4.4.2-002" "REQ-29518-5.2.2.4.4.3-002"
+  "REQ-29518-5.2.2.5.3.1-001"]
 def dispatchNonUeN2Notify (st : AmfState) (ev : NonUeN2Event) : List NonUeN2NotifyDispatch :=
   let matched := st.nonUeSubs.filter (fun s => nonUeSubMatches s ev)
   if !matched.isEmpty then

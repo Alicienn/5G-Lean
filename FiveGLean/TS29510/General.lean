@@ -179,7 +179,7 @@ def Condition.holds (c : Condition) (r : Request) : Bool :=
   c.consumerTypes.all (·.contains r.consumerType) && c.feature.all r.features.contains &&
   c.supis.all (·.contains r.supi) && c.tais.all (·.contains r.tai) && c.dnns.all (·.contains r.dnn)
 
-@[req "REQ-29510-D-005" "REQ-29510-D-006"]
+@[req "REQ-29510-D-006"]
 theorem Condition.unrestricted (r : Request) : Condition.holds {} r = true := rfl
 
 /-- The SMF example: selected by an AMF (needing ATSSS, feature 2, for given UEs and TAIs), by a

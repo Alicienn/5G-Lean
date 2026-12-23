@@ -93,6 +93,10 @@ def towardsSecondary (p : Pair) (capabilityId : Bool) (c : Container) : Presence
   | _, _ => .notIncluded
 
 @[req "REQ-38331-11.2.2-030"]
+theorem nr_dc_nr_capabilities_need_id :
+    towardsSecondary .nrNr true .nr = .optional ∧
+    towardsSecondary .nrNr false .nr = .included := ⟨rfl, rfl⟩
+
 theorem nr_dc_sends_only_nr (i : Bool) (c : Container) (h : c ≠ .nr) :
     towardsSecondary .nrNr i c = .notIncluded := by
   cases c <;> first | rfl | exact absurd rfl h

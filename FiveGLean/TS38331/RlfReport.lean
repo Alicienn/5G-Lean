@@ -301,6 +301,13 @@ def radioLinkFailure (r : Rlf) : RlfFields :=
   | none => { cause := r.cause, failedPCell := identify r.cell }
 
 @[req "REQ-38331-5.3.10.5-056" "REQ-38331-5.3.10.5-057" "REQ-38331-5.3.10.5-058"]
+theorem previous_cell_reached_directly (r : Rlf) (prev : CellId) (t : Nat)
+    (h : r.lastSync = some (prev, t)) (k : r.recoveredInto = false) :
+    (radioLinkFailure r).previous = some (identify prev) ∧
+      (radioLinkFailure r).timeConnFailure = some (r.failedAt - t) ∧
+      (radioLinkFailure r).eutraPrevious = r.fromEutra := by
+  simp [radioLinkFailure, h, k]
+
 theorem recovered_cell_has_no_previous (r : Rlf) (h : r.recoveredInto = true) :
     (radioLinkFailure r).previous = none := by
   unfold radioLinkFailure

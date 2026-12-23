@@ -47,6 +47,11 @@ inductive Nas where
   | establishmentRequest (r : Est.Request)
   | establishmentAccept (pti : Nat) (m : Est.AcceptMsg)
   | establishmentReject (pti cause : Nat)
+  | releaseRequest (pti : Nat)
+  | releaseCommand (psi pti cause : Nat)
+  | releaseComplete (pti : Nat)
+  /-- 5GSM STATUS. -/
+  | smStatus (cause pti : Nat)
 
 /-- Why the AMF updates the SM context (`Nsmf_PDUSession_UpdateSMContext`). -/
 inductive SmUpdate where
@@ -55,8 +60,13 @@ inductive SmUpdate where
   | handoverRequired
   | handoverRequestAck (dl : Nat)
   | handoverNotify
+  | handoverCancelled
   /-- The NG-RAN node did not set up the session, so the accept did not reach the UE. -/
   | setupFailed
+  | ueRelease (pti : Nat)
+  | resourcesReleased
+  | releaseComplete
+  | smStatus (cause : Nat)
 
 /-- Message contents. A tunnel identifier stands for the tunnel information of N3. -/
 inductive Body where
@@ -77,6 +87,9 @@ inductive Body where
   | xnHandoverRequestAck (a : TS38423.Ho.TgtOutput)
   | xnSnStatusTransfer
   | xnUeContextRelease
+  | xnHandoverCancel
+  /-- The NG-RAN node asks the AMF to release the UE context. -/
+  | ueContextReleaseRequest
   | createSmContext (r : Est.Request)
   | createSmContextResponse
   | n1n2MessageTransfer (pti : Nat) (m : Est.AcceptMsg) (ul : Nat)
@@ -92,6 +105,9 @@ inductive Body where
   | n1n2RejectTransfer (pti cause : Nat)
   | n4SessionReleaseRequest
   | n4SessionReleaseResponse
+  /-- The SMF sends the release command; `n2` asks to release the NG-RAN resources too. -/
+  | n1n2ReleaseTransfer (psi pti cause : Nat) (n2 : Bool)
+  | smContextReleased
 
 /-- A message in flight. -/
 structure Msg where

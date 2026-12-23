@@ -18,7 +18,8 @@ structure Preparation where
   daps : Bool := false
   deriving DecidableEq, Repr
 
-/-- The prepared handovers of a target eNB. -/
+/-- The prepared handovers of a target eNB on one X2 interface (the Old eNB UE X2AP IDs are those
+of the one source eNB). -/
 abbrev Prepared := List Preparation
 
 /-- Whether a conditional handover with this New eNB UE X2AP ID and target cell is prepared. -/
@@ -41,6 +42,11 @@ def acceptPreparation (l : Prepared) (replaces : Option Nat) (cell : Nat) (p : P
     | some i => removeCell l i cell
     | none => l) ++ [p]
 
+/-- Whether a `HANDOVER CANCEL` concerns a preparation: by the Old eNB UE X2AP ID and, when it
+is included, also by the New eNB UE X2AP ID. -/
+def HandoverCancel.concerns (m : HandoverCancel) (p : Preparation) : Bool :=
+  p.oldUeId == m.oldUeId && m.newUeId.all (· == p.newUeId)
+
 /-- `HANDOVER CANCEL` at the target: a conditional handover can lose only the listed candidate
 cells; otherwise every resource of the context is released. A cancel for an unknown context is
 ignored, and so is the list for a handover that is not conditional. -/
@@ -48,7 +54,7 @@ ignored, and so is the list for a handover that is not conditional. -/
   "REQ-36423-8.2.4.4-002"]
 def cancelPreparation (l : Prepared) (m : HandoverCancel) : Prepared :=
   (l.map (fun p =>
-    if p.oldUeId == m.oldUeId then
+    if m.concerns p then
       { p with cells := match m.candidateCells with
           | some cells => if p.conditional then p.cells.filter (fun c => !cells.contains c)
               else []
@@ -57,7 +63,7 @@ def cancelPreparation (l : Prepared) (m : HandoverCancel) : Prepared :=
 
 /-- A cancel without candidate list leaves nothing of the context. -/
 theorem cancel_releases (l : Prepared) (m : HandoverCancel) (h : m.candidateCells = none)
-    (p : Preparation) (hp : p ∈ cancelPreparation l m) : p.oldUeId ≠ m.oldUeId := by
+    (p : Preparation) (hp : p ∈ cancelPreparation l m) : m.concerns p = false := by
   unfold cancelPreparation at hp
   obtain ⟨hmap, hne⟩ := List.mem_filter.mp hp
   obtain ⟨q, _, rfl⟩ := List.mem_map.mp hmap
@@ -73,7 +79,15 @@ theorem cancel_keeps_others (l : Prepared) (m : HandoverCancel) (p : Preparation
     p ∈ cancelPreparation l m := by
   unfold cancelPreparation
   refine List.mem_filter.mpr ⟨List.mem_map.mpr ⟨p, hp, ?_⟩, by simpa using hc⟩
-  simp [ho]
+  simp [HandoverCancel.concerns, ho]
+
+/-- A preparation that another New eNB UE X2AP ID designates survives the cancel. -/
+theorem cancel_keeps_other_new_id (l : Prepared) (m : HandoverCancel) (p : Preparation) (i : Nat)
+    (hp : p ∈ l) (hm : m.newUeId = some i) (hn : i ≠ p.newUeId) (hc : p.cells ≠ []) :
+    p ∈ cancelPreparation l m := by
+  unfold cancelPreparation
+  refine List.mem_filter.mpr ⟨List.mem_map.mpr ⟨p, hp, ?_⟩, by simpa using hc⟩
+  simp [HandoverCancel.concerns, hm, hn]
 
 /-- Candidate cells that were not prepared on this connection are ignored. -/
 @[req "REQ-36423-8.2.4.4-003"]

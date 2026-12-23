@@ -78,7 +78,7 @@ theorem idle_no_name_outside (e : LsaEntry) : (idleModeBehaviour e false).2 = no
 
 /-- LSA descriptor files have distinct identifiers, also distinct from EF_SAI and EF_SLL; their
 records may hold different kinds of lists. -/
-@[req "REQ-31102-4.4.1.3-001" "REQ-31102-4.4.1.3-002" "REQ-31102-4.4.1.3-003"]
+@[req "REQ-31102-4.4.1.3-003"]
 def lsaDescriptorIds (saiId sllId : Nat) (descriptors : List Nat) : Prop :=
   DistinctIds (saiId :: sllId :: descriptors)
 
@@ -147,10 +147,6 @@ theorem adnAlpha_roundtrip (size : Nat) (t : AlphaText) : decodeAlpha (adnAlpha 
 def storedIe (ie : Bytes) : Bytes := ie.drop 1
 
 theorem storedIe_drops_iei (i : UInt8) (r : Bytes) : storedIe (i :: r) = r := rfl
-
-/-- The synchronisation files are the PSC, the UID and the change counter. -/
-@[req "REQ-31102-4.4.2.12-001"]
-def syncFiles : List String := ["EF_PSC", "EF_UID", "EF_CC"]
 
 /-- A deleted entry's linked information is set to 'FF'. -/
 @[req "REQ-31102-4.4.2.12.1-002"]
@@ -239,8 +235,7 @@ theorem thirdParty_several_keys (a b : Bytes) :
 
 /-- Key and certificate data files: several, with distinct identifiers and possibly different
 lengths. -/
-@[req "REQ-31102-4.4.4.5-001" "REQ-31102-4.4.4.5-002" "REQ-31102-4.4.4.5-003"
-  "REQ-31102-4.4.4.5-004"]
+@[req "REQ-31102-4.4.4.5-003"]
 def certificateDataFiles (files : List (Nat × Bytes)) : Prop := DistinctIds (files.map (·.1))
 
 /-! ## WLAN (clause 4.4.5) -/
@@ -495,14 +490,19 @@ structure ImageInstance where
 def instancesFor (widthAtMost : UInt8) (instances : List ImageInstance) : List ImageInstance :=
   instances.filter fun i => i.width ≤ widthAtMost
 
-@[req "REQ-31102-4.6.1.2-001" "REQ-31102-4.6.1.2-002" "REQ-31102-4.6.1.2-003"
-  "REQ-31102-4.6.1.2-004"]
+@[req "REQ-31102-4.6.1.2-003"]
 def imageFiles (files : List (Nat × Bytes)) : Prop := DistinctIds (files.map (·.1))
 
 /-- The ICE picture file declares its total file size, so that the ME can fit the picture to
 its memory. -/
 @[req "REQ-31102-4.6.1.3-002"]
-def pictureFits (totalFileSize : Nat) (memory : Nat) : Bool := decide (totalFileSize ≤ memory)
+def pictureFits (totalFileSize : Option Nat) (memory : Nat) : Bool :=
+  match totalFileSize with
+  | some n => decide (n ≤ memory)
+  | none => false
+
+/-- Without the Total File Size data object the ME cannot fit the picture. -/
+theorem pictureFits_needs_size (memory : Nat) : pictureFits none memory = false := rfl
 
 /-- The alpha identifier of the multimedia phone book: SMS 7 bit or UCS2, left justified,
 unused bytes 'FF'. -/

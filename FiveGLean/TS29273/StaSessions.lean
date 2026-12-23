@@ -451,13 +451,13 @@ theorem reauthentication_trace (d : Decision) (a : AnswerData) :
 theorem reauthentication_streaming (u : String) (c : Option String) :
     traceSink (some u) c true = some u := rfl
 
-@[req "REQ-29273-5.1.2.3.1-118" "REQ-29273-5.1.2.3.1-119" "REQ-29273-5.1.2.3.1-120"]
+@[req "REQ-29273-5.1.2.3.1-119" "REQ-29273-5.1.2.3.1-120"]
 theorem reauthentication_wlcp (d : Decision) (a : AnswerData) :
     (buildDea d a).wlcpKey = some a.wlcpKey ↔ d.result = .success ∧ d.mode = .mc :=
   dea_wlcp d a
 
-@[req "REQ-29273-5.1.2.3.1-121" "REQ-29273-5.1.2.3.1-122"
-  "REQ-29273-5.1.2.3.1-123" "REQ-29273-5.1.2.3.1-124"]
+@[req "REQ-29273-5.1.2.3.1-122" "REQ-29273-5.1.2.3.1-123"
+  "REQ-29273-5.1.2.3.1-124"]
 theorem reauthentication_emergency (d : Decision) (a : AnswerData) :
     (buildDea d a).usageType = a.usageType ∧
       ((buildDea d a).emergencyIndication = true ↔
@@ -675,7 +675,7 @@ theorem pgw_change_and_release (a : List String) (c : PdnConnection) (he : c.eme
 
 /-- An emergency connection survives an unsuccessful procedure when limited service emergency
 is supported, and the other resources are released. -/
-@[req "REQ-29273-5.1.2.3.4-009" "REQ-29273-5.1.2.3.4-010" "REQ-29273-5.1.2.3.4-011"]
+@[req "REQ-29273-5.1.2.3.4-009" "REQ-29273-5.1.2.3.4-010"]
 theorem emergency_survives (a b : String) :
     releasedOnReject true [⟨a, true⟩, ⟨b, false⟩] = [⟨b, false⟩] := by
   simp [releasedOnReject]

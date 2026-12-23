@@ -89,7 +89,7 @@ def fbaCcr (mode : RgMode) (apn identity : Option String) : FbaCcr :=
   ⟨"INITIAL_REQUEST", "FBA", apn, true, if mode = .bridge then identity else none⟩
 
 /-- The PCRF answers with default QoS, PCC rules and event triggers. -/
-@[req "REQ-29212-G.5.2-004" "REQ-29212-G.5.2-005"]
+@[req "REQ-29212-G.5.2-004" "REQ-29212-G.5.2-005" "REQ-29212-G.5.4.2-002"]
 def fbaCcaAvps : List String :=
   ["Default-QoS-Information", "Charging-Rule-Install", "Event-Trigger"]
 
@@ -108,7 +108,7 @@ def fbaDecisionAvps (tdfSolicited : Bool) : List String :=
   fbaCcaAvps ++ if tdfSolicited then ["ADC-Rule-Install"] else []
 
 /-- The same in a RAR, and the IP Edge returns the result in the RAA. -/
-@[req "REQ-29212-G.5.4.2-002" "REQ-29212-G.5.4.2-003" "REQ-29212-G.5.4.2-004"]
+@[req "REQ-29212-G.5.4.2-003" "REQ-29212-G.5.4.2-004"]
 def fbaRaa (failed : List String) : String :=
   if failed.isEmpty then "DIAMETER_SUCCESS" else "DIAMETER_PCC_RULE_EVENT"
 

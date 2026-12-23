@@ -36,19 +36,22 @@ structure Initiating where
   notifiedUnreachable : Bool := false
   /-- Peers that must not be contacted for the moment. -/
   barred : List Nat := []
+  /-- The target of the request that runs under T5080. -/
+  pending : Option Nat := none
   deriving Repr, DecidableEq
 
 /-- No new request for the same target while T5080 runs. -/
 @[req "REQ-24554-7.2.2.2-072" "REQ-24554-7.2.2.2-074"]
-def mayStart (s : Initiating) (target : Nat) : Bool := !s.t5080 && !s.barred.contains target
+def mayStart (s : Initiating) (target : Nat) : Bool :=
+  !(s.t5080 && s.pending == some target) && !s.barred.contains target
 
 def start (s : Initiating) (target : Nat) (addressed : Bool) : Option Initiating :=
   if mayStart s target then
-    some { s with phase := .waiting 0, t5080 := true, addressed }
+    some { s with phase := .waiting 0, t5080 := true, addressed, pending := some target }
   else none
 
-theorem start_blocked (s : Initiating) (t : Nat) (a : Bool) (h : s.t5080 = true) :
-    start s t a = none := by simp [start, mayStart, h]
+theorem start_blocked (s : Initiating) (t : Nat) (a : Bool) (h : s.t5080 = true)
+    (p : s.pending = some t) : start s t a = none := by simp [start, mayStart, h, p]
 
 /-- Each accept creates a new context with a fresh PC5 link identifier and stores the
 layer-2 IDs. -/
@@ -63,8 +66,13 @@ keeps running so that further answers can be handled. -/
   "REQ-24554-7.2.2.4-004"]
 def onAccept (s : Initiating) (ownL2 peerL2 : Nat) (keepListening : Bool) : Initiating :=
   match s.phase with
-  | .waiting _ | .established =>
+  | .waiting _ =>
     if s.addressed || !keepListening then { addLink s ownL2 peerL2 with t5080 := false }
+    else addLink s ownL2 peerL2
+  | .established =>
+    -- Further answers are only handled while T5080 still runs.
+    if !s.t5080 then s
+    else if !keepListening then { addLink s ownL2 peerL2 with t5080 := false }
     else addLink s ownL2 peerL2
   | _ => s
 
@@ -224,22 +232,21 @@ def targetEndReject (cause : Cause) : Reject :=
 
 /-- The relay reports a rejection by the target end UE to the source end UE as cause #20,
 with the received cause and back-off value. -/
-@[req "REQ-24554-7.2.2.5-019" "REQ-24554-7.2.2.5-022" "REQ-24554-7.2.2.5-039"
-  "REQ-24554-7.2.2.5-040"]
+@[req "REQ-24554-7.2.2.5-019" "REQ-24554-7.2.2.5-039" "REQ-24554-7.2.2.5-040"]
 def relayedReject (received : Reject) : Reject :=
   { cause := .endUeFailure, backOff := received.backOff,
     endUeFailureCause := some received.cause }
 
-@[req "REQ-24554-7.2.2.5-023" "REQ-24554-7.2.2.5-041" "REQ-24554-7.2.2.5-042"
-  "REQ-24554-7.2.2.5-043"]
+@[req "REQ-24554-7.2.2.5-041" "REQ-24554-7.2.2.5-042" "REQ-24554-7.2.2.5-043"
+  "REQ-24554-7.2.2.5-044"]
 def relayedRejectWithInfo (received : Reject) : Reject :=
   { relayedReject received with sourceEndInfo := true, targetEndInfo := true, relayInfo := true }
 
-/-- With retransmissions exhausted the relay may pick a suitable cause of its own. -/
-@[req "REQ-24554-7.2.2.5-021" "REQ-24554-7.2.2.5-044"]
-def relayedRejectAfterRetries (received : Reject) (attempts maxAttempts : Nat)
-    (chosen : Cause) : Reject :=
-  if attempts < maxAttempts then relayedReject received else { cause := chosen }
+/-- With retransmissions exhausted the relay may still report the failure: cause #20 with the
+failure cause of the target end UE, and possibly its user info. -/
+@[req "REQ-24554-7.2.2.5-021" "REQ-24554-7.2.2.5-022" "REQ-24554-7.2.2.5-023"]
+def relayedRejectAfterRetries (received : Reject) : Reject :=
+  { cause := .endUeFailure, endUeFailureCause := some received.cause, targetEndInfo := true }
 
 theorem relayedReject_keeps_cause (r : Reject) :
     (relayedReject r).endUeFailureCause = some r.cause := rfl

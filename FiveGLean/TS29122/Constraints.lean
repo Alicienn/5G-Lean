@@ -95,13 +95,11 @@ def identifiersOk (r : MonitoringRequest) : Bool :=
 
 /-- Note 2: a subscription is continuous when it expects more than one report or has an
 expiry time. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def isContinuous (r : MonitoringRequest) : Bool :=
   r.maximumNumberOfReports.any (1 < ·) || r.monitorExpireTime.isSome
 
 /-- Note 2: it is a one-time request when one report is expected, and one of the two limits is
 given. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def durationOk (r : MonitoringRequest) : Bool :=
   r.maximumNumberOfReports.isSome || r.monitorExpireTime.isSome
 
@@ -114,7 +112,6 @@ def countsUes (r : MonitoringRequest) : Bool :=
     r.supports "Number_of_UEs_in_an_area_notification_5G"
 
 /-- Notes 4, 5 and 6: constraints of the number of UEs features. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def ueCountOk (r : MonitoringRequest) : Bool :=
   !countsUes r ||
     (r.externalId.isNone && r.msisdn.isNone &&
@@ -133,7 +130,6 @@ inductive ProviderPolicy where
   deriving DecidableEq, Repr
 
 /-- Note 7: the identifier sent to the HSS. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def providerToHss (p : ProviderPolicy) (mtcProviderId : String) : Option String :=
   match p with
   | .override v => some v
@@ -141,12 +137,10 @@ def providerToHss (p : ProviderPolicy) (mtcProviderId : String) : Option String 
   | .reject => none
 
 /-- Note 8: the attributes that only the NEF applies. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def nefOnly (r : MonitoringRequest) : Bool :=
   r.is5G || (r.dnn.isNone && r.repPeriod.isNone && r.snssai.isNone)
 
 /-- Notes 9, 10, 11 and 12: mutually exclusive or restricted values. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def exclusionsOk (r : MonitoringRequest) : Bool :=
   !(isOneTime r && r.repPeriod.isSome) &&
     (!r.supports "eLCS" ||
@@ -155,7 +149,6 @@ def exclusionsOk (r : MonitoringRequest) : Bool :=
     (r.accuracy != some "TWAN_ID" || r.viaPcrf)
 
 /-- Note 13: the NSAC feature. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def nsacOk (r : MonitoringRequest) : Bool :=
   !(r.supports "NSAC" && r.asks nsacTypes) ||
     (if isOneTime r then
@@ -163,25 +156,21 @@ def nsacOk (r : MonitoringRequest) : Bool :=
     else r.repPeriod.isSome || r.tgtNsThreshold.isSome)
 
 /-- Notes 14 and 15: the UAV event filters, and `snssai` excluding `afServiceId`. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def uavAndSliceOk (r : MonitoringRequest) : Bool :=
   (!r.supports "UAV" || r.asks ["NUMBER_OF_UES_IN_AN_AREA", "AREA_OF_INTEREST"] ||
       (r.subType.isNone && r.sesEstInd.isNone)) &&
     !(r.supports "NSAC" && r.snssai.isSome && r.afServiceId.isSome)
 
 /-- Note 17: the additional monitoring types differ from the main one. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def addnTypesOk (r : MonitoringRequest) : Bool :=
   !r.supports "enNB" || !r.addnMonTypes.contains r.monitoringType
 
 /-- Note 18: the additional reports do not repeat the type of the main report. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def addnReportsOk (features : List String) (main : Option String) (additional : List String) :
     Bool :=
   !features.contains "enNB" || main.all fun t => !additional.contains t
 
 /-- Notes 19, 20 and 21: the identification of the energy consumption to report. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def energyTargetOk (r : MonitoringRequest) : Bool :=
   !r.supports "Energy" ||
     ((!r.asks ["PDU_SESSION_ENERGY", "SERVICE_FLOW_ENERGY"] || r.dnn.isSome || r.snssai.isSome) &&
@@ -193,7 +182,6 @@ def periodicEnergy (r : MonitoringRequest) : Bool :=
   r.repPeriod.isSome || !r.enrgRepThres.isEmpty || r.repPeriodThres.isSome
 
 /-- Notes 22, 23 and 24: time window, periodic and threshold based energy reporting. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def energyReportingOk (r : MonitoringRequest) : Bool :=
   (r.repTimeWin.all fun w => r.now < w.1 && r.now < w.2) &&
     (!(r.supports "Energy" && r.asks energyTypes) ||
@@ -202,7 +190,6 @@ def energyReportingOk (r : MonitoringRequest) : Bool :=
           (!periodicEnergy r && r.repTimeWin.isNone))))
 
 /-- `externalGroupId` is included to subscribe to changes of the group members. -/
-@[req "REQ-29122-5.3.2.1.2-074"]
 def gmecGroupOk (r : MonitoringRequest) : Bool :=
   !(r.supports "GMEC" && r.asks ["GROUP_MEMBER_LIST_CHANGE"]) || r.externalGroupId.isSome
 

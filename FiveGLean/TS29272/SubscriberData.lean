@@ -92,7 +92,7 @@ def reportElements (timeZoneAsked : Bool) (zone : String) (monitoringInIdr : Boo
   (if timeZoneAsked then some zone else none, if monitoringInIdr then reports else [])
 
 /-- Monitoring configuration status for every requested event. -/
-@[req "REQ-29272-5.2.2.1.1-043" "REQ-29272-5.2.2.1.1-044" "REQ-29272-5.2.2.1.1-045"]
+@[req "REQ-29272-5.2.2.1.1-043" "REQ-29272-5.2.2.1.1-044"]
 def monitoringStatus (requested : List Nat) (ok : Nat → Bool) : List (Nat × Bool) :=
   requested.map fun e => (e, ok e)
 
@@ -629,14 +629,15 @@ theorem dsaError_vendor : (ResultCode.unableToComply).avps.resultCode = some 501
 
 /-! ### The effect in the node -/
 
-/-- The result of a DSR: refused when it names the default APN context, or asks the complete
+/-- The result of a DSR: refused when it names a default APN context (`ApnProfile.defaults`,
+see AMB-2927202), or asks the complete
 APN profile of an MME, or the default External-Identifier by name; otherwise success. -/
 @[req "REQ-29272-5.2.2.2.2-001" "REQ-29272-5.2.2.2.2-002" "REQ-29272-5.2.2.2.2-003"
   "REQ-29272-5.2.2.2.2-005"]
-def deleteResult (known : Bool) (node : NodeKind) (d : Dsr) (defaultContext : Nat)
+def deleteResult (known : Bool) (node : NodeKind) (d : Dsr) (defaults : List Nat)
     (defaultExternal : Option String) : ResultCode :=
   if !known then .userUnknown
-  else if node != .sgsn && d.flag .pdnContexts && d.contextIds.contains defaultContext then
+  else if node != .sgsn && d.flag .pdnContexts && d.contextIds.any (· ∈ defaults) then
     .unableToComply
   else if node == .mme && d.flag .completeApnProfile then .unableToComply
   else if d.flag .externalIdentifier && !d.externalIds.isEmpty &&
@@ -652,12 +653,12 @@ def apnsAfterDelete (node : NodeKind) (d : Dsr) (result : ResultCode) (l : List 
   else if d.flag .pdnContexts then l.filter (fun a => !(a.contextId ∈ d.contextIds))
   else l
 
-/-- A successful DSR never removes the default APN configuration from an MME. -/
-theorem delete_keeps_default (d : Dsr) (dc : Nat) (de : Option String) (l : List ApnConfig)
-    (a : ApnConfig) (ha : a ∈ l) (hd : a.contextId = dc) :
-    a ∈ apnsAfterDelete .mme d (deleteResult true .mme d dc de) l := by
+/-- A DSR never removes a default APN configuration from an MME. -/
+theorem delete_keeps_default (d : Dsr) (defaults : List Nat) (de : Option String)
+    (l : List ApnConfig) (a : ApnConfig) (ha : a ∈ l) (hd : a.contextId ∈ defaults) :
+    a ∈ apnsAfterDelete .mme d (deleteResult true .mme d defaults de) l := by
   unfold apnsAfterDelete
-  by_cases hr : (deleteResult true .mme d dc de != .success) = true
+  by_cases hr : (deleteResult true .mme d defaults de != .success) = true
   · rw [ite_eq_left hr]; exact ha
   · rw [ite_eq_right hr]
     have h1 : ((NodeKind.mme != NodeKind.mme && d.flag .completeApnProfile) = false) := by
@@ -666,12 +667,14 @@ theorem delete_keeps_default (d : Dsr) (dc : Nat) (de : Option String) (l : List
     split
     · rename_i hp
       refine List.mem_filter.mpr ⟨ha, ?_⟩
-      have : dc ∉ d.contextIds := by
+      have : a.contextId ∉ d.contextIds := by
         intro hm
         apply hr
+        have : d.contextIds.any (· ∈ defaults) = true :=
+          List.any_eq_true.mpr ⟨_, hm, by simpa using hd⟩
         unfold deleteResult
-        simp [hp, hm]
-      simpa [hd] using this
+        simp [hp, this]
+      simpa using this
     · exact ha
 
 /-- Regional subscription deleted: the SGSN rechecks its routing areas and reports an entirely
@@ -713,7 +716,7 @@ def sessionsAfterDelete (active : List String) (deleted : Option String) : List 
 /-- Deleting external identifiers that include the default one, unless all are deleted, is
 refused. -/
 @[req "REQ-29272-5.2.2.2.2-017"]
-theorem delete_default_external_refused (d : Dsr) (x : String) (dc : Nat)
+theorem delete_default_external_refused (d : Dsr) (x : String) (dc : List Nat)
     (hf : d.flag .externalIdentifier = true) (hm : x ∈ d.externalIds)
     (hp : d.flag .pdnContexts = false) :
     deleteResult true .sgsn d dc (some x) = .unableToComply := by
@@ -736,7 +739,7 @@ theorem hss_never_complete_to_mme : dsrFlagAllowedByHss .mme .completeApnProfile
 
 /-- A DSR built by the HSS for an MME is never refused for asking the complete profile. -/
 theorem hss_dsr_not_refused_complete (d : Dsr) (h : d.flag .completeApnProfile = false)
-    (dc : Nat) (hp : d.flag .pdnContexts = false) (he : d.flag .externalIdentifier = false) :
+    (dc : List Nat) (hp : d.flag .pdnContexts = false) (he : d.flag .externalIdentifier = false) :
     deleteResult true .mme d dc none = .success := by
   simp [deleteResult, h, hp, he]
 

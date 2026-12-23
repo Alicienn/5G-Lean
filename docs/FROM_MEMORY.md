@@ -22,6 +22,8 @@ conversion leaves blank).
 | 38.300 | 4.7.4.5 | `FiveGLean.TS38300.iabDuDlTiming` | none | the combination TA/2 + T_delta is not in TS 38.300 (it is in TS 38.213 clause 14, whose equations are lost in conversion) | spec (TS 38.213 clause 14, `T_delta` standing for the whole correction term) |
 | 38.300 | 16.14.2.2 | `FiveGLean.TS38300.preCompensatedTa` | none | the RTT up to the reference point is taken as service link RTT plus common TA; the exact TA formula is in TS 38.211 clause 4.3, equations lost in conversion | spec (TS 38.211 clause 4.3.1) |
 | 38.300 | 16.16 | `FiveGLean.TS38300.markEcn` | none | ECN codepoint values (01 is ECT(1), 11 is CE, only L4S traffic marked) come from IETF RFC 3168 and RFC 9331 | spec (RFC 3168, RFC 9331) |
+| 38.305 | 8.10.1, 8.10.4 | `FiveGLean.TS38305.NrppaProcedures.roundTripTimes` | none | the text says the LMF determines the RTT from the UE and gNB Rx-Tx time differences without giving the combination; their sum is used (TS 38.215 definitions) | unchecked |
+| 38.305 | 8.4.1 | `FiveGLean.TS38305.RatIndependent.verticalFromPressure` | none | no conversion from pressure to height is given; a linear gradient is assumed | unchecked |
 | 29.565 | 5.2.2.8 | `FiveGLean.TS29565.PtpPortState` | none | the PTP port states other than Leader, Follower and Passive are those of IEEE 1588; TS 29.565 names only the three active ones | unchecked |
 | 38.104 | 6.6.3.2, 6.6.4.2.1 to 6.6.4.2.4, 6.6.5.2 | emission limit tables of `FiveGLean.TS38104` (`aclr*`, `waA*`, `waB*`, `mr*`, `la*`, `*Rows`, `colocationDdBm`) | 3810401 | transcribed by hand from the converted tables; ramp equations of the Wide Area tables are blank in the conversion | spec (rendered pages and the converted tables) |
 | 38.104 | 6.6.4.2.4A | `FiveGLean.TS38104.sharedA1`, `sharedA2`, `sharedGap1` to `sharedGap3` | 3810404 | the equations are cut in the rendering | spec (equation text of the locked docx) |
@@ -178,19 +180,46 @@ conversion leaves blank).
 | 23.122 | 3.3 | `FiveGLean.TS23122.reselects` | none | the clause only asks for "a mechanism"; the hysteresis on the cell ranking is the one of TS 38.304, written from knowledge | unchecked |
 | 36.133 | 7.6.1 | `FiveGLean.TS36133.pdcchHypothesis` | 3613308 | bandwidth comparison signs of the tables lost in the conversion | spec |
 | 36.133 | 8.1.2.2.1.1, 8.1.2.3.1.1 | `FiveGLean.TS36133.intraIdentifyMs`, `intraCells`, `interIdentifyMs` | | identification time and gap cell count expressions blank in the conversion, verified on the rendered document | spec |
+| 36.211 | 4.2, 9 | `FiveGLean.TS36211.Frame` | - | Tables 4.2-1 and 4.2-2 and the sidelink timing lost or unreadable in the conversion | spec |
+| 36.211 | 5.3.2A, 5.3.3A, 6.3.3, 6.3.4 | `FiveGLean.TS36211.Mapping`, `FiveGLean.TS36211.Precoding` | - | layer mapping tables and codebooks | spec |
+| 36.211 | 5.3, 5.4, 5.4A, 9.3 to 9.6 | `FiveGLean.TS36211.Pucch`, `FiveGLean.TS36211.Pusch` | - | resource index equations and tables | spec |
+| 36.211 | 5.5, 9.8 | `FiveGLean.TS36211.Dmrs` | 3621102 | hopping equations and cyclic shift and cover tables | spec |
+| 36.211 | 5.5.3 | `FiveGLean.TS36211.Srs` | - | bandwidth tables and equations; the comparison sign of m_SRS,0^max is garbled in the rendering and was read from the equation preview | spec |
+| 36.211 | 5.6, 6.12, 10.1.5 | `FiveGLean.TS36211.Ofdm` | - | cyclic prefix tables | spec |
+| 36.211 | 5.7 | `FiveGLean.TS36211.Prach` | - | preamble format and configuration tables, resource equations | spec |
+| 36.211 | 6.2.4A, 6.8, 6.8A to 6.8C | `FiveGLean.TS36211.Epdcch`, `FiveGLean.TS36211.Mpdcch`, `FiveGLean.TS36211.Spdcch`, `FiveGLean.TS36211.Pdcch` | - | resource element group and control channel element equations and tables | spec |
+| 36.211 | 6.5 | `FiveGLean.TS36211.Pmch` | 3621103 | bit shift and interleaver equations | spec |
+| 36.211 | 6.6, 6.7, 6.9 | `FiveGLean.TS36211.Pbch`, `FiveGLean.TS36211.Regs`, `FiveGLean.TS36211.Phich` | - | resource element equations and tables | spec |
+| 36.211 | 6.10 | `FiveGLean.TS36211.Crs`, `FiveGLean.TS36211.UeRs`, `FiveGLean.TS36211.Prs`, `FiveGLean.TS36211.CsiRs`, `FiveGLean.TS36211.ControlRs` | 3621101 | position equations and configuration tables | spec |
+| 36.211 | 6.11 to 6.11B | `FiveGLean.TS36211.Sync`, `FiveGLean.TS36211.Discovery` | 3621104 | sequence equations and tables | spec |
+| 36.211 | 5 to 10, 7.2 | `FiveGLean.TS36211.Scrambling` | - | c_init equations | spec |
+| 36.211 | 9.7 | `FiveGLean.TS36211.Sidelink` | - | synchronization sequence equations | spec |
+| 36.211 | 10.1 | `FiveGLean.TS36211.NbUplink` | - | hopping equations and the preamble and DM-RS tables | spec |
+| 36.211 | 10.2.3 to 10.2.6B | `FiveGLean.TS36211.NbDownlink`, `FiveGLean.TS36211.NbSignals` | - | mapping and position equations | spec |
+| 36.211 | 10.2.7.2.1 | `FiveGLean.TS36211.NbSignals.b` | - | Table 10.2.7.2.1-1, written as Hadamard rows and compared entry by entry with the document table by a script | raw |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
+| 26.512 | E.2.5 | `FiveGLean.TS26512.CmcdClass.keys` | - | the reserved CMCD keys of each class are in CTA-5004 section 3, not in TS 26.512 | unchecked |
+| 26.512 | 7.6.4.5 | `FiveGLean.TS26512.base64urlAlphabet` | - | the base64url alphabet is defined in IETF RFC 4648 section 5 | diff (Python base64) |
+| 26.512 | 7.6.4.5 | `FiveGLean.Crypto.sha512`, `sha512K`, `sha512H0` | - | SHA-512 is defined in FIPS 180-4 | diff (Python hashlib) |
+| 26.512 | 10.2 | `FiveGLean.TS26512.fiveGmsIop` | - | the URN is defined in TS 26.247 clause 7.3.11 | spec (TS 26.247 V19.1.0) |
+| 26.512 | 7.5.1 | `FiveGLean.TS26512.iso3166` | - | the locator type identifier is defined in TS 26.510 table B.1-1 | spec (TS 26.510 V19.2.0) |
+| 26.512 | 11.4.3 | `FiveGLean.TS26512.reportContentType` | - | the MIME types are in TS 26.247 clause 10.6.1 and TS 26.510 clause 9.5.3.2; that virtual reality reports (TS 26.118) keep the DASH type is an assumption | spec for DASH QoE and CMCD, unchecked for VR |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
 | 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
 | 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | unchecked |
 | 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
+| 31.102 | 4 (access conditions) | `FiveGLean.TS31102.Card.step` (verify, reset, deactivate, activate) | 3110201 | the commands and the effect of deactivation are those of TS 102 221 and TS 31.101; retry counters and blocking are not modelled | unchecked |
+| 31.102 | 4.2.106 | `FiveGLean.TS31102.usesFromHeader` | none | the coding of the management object value (bit 1 means "use the From header") belongs to TS 24.417 | unchecked |
 | 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
+| 23.040 | 9.1.2.5 | `FiveGLean.TS23040.Address.toaOctet` | - | the Type-of-Address figure is not in the converted text; bit 7 (extension) taken as always 1 | unchecked |
 | 38.331 | 5.5.4.11, 5.5.4.12 | `FiveGLean.TS38331.MeasEvents2.c1Enter`, `c1Leave`, `c2Enter`, `c2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 | spec |
 | 38.331 | 5.5.4.15 | `FiveGLean.TS38331.MeasEvents2.d1Enter`, `d1Leave`, `d2Enter`, `d2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 (D2 takes the form of D1) | spec |
 | 38.214 | 5.1.2.2.2 | `FiveGLean.TS38331.FieldPhy.decodeRiv`, `encodeRiv` | - | TS 38.331 gives only the reference to the resource indicator value; its formula (N = 275) is written from TS 38.214 | unchecked |
+| 38.214 | 5.2.2.2.1 | `w3HighSigns`, `w4HighSigns`, `highInner` (TypeIPrecoder.lean) | 3811 | the rendering shows the tilde of `v~_{l,m}` on the first column only; all columns are read as using it, since a column on `v_{l,m}` would exceed `P_CSI-RS` entries | spec (rendered page 141, with this inference) |
 | 36.413 | 8.12.4.2 | `FiveGLean.TS36413.pwsFailure` | - | the MME behaviour is delegated to TS 23.041; only "record the failed cells" is modelled | unchecked |
 | 36.413 | 8.2.3, 8.3 | `FiveGLean.TS36413.mmeHandleReport` | - | delegated to TS 23.401: usage reports appended to charging data, location and paging information replaced | unchecked |
 | 36.413 | 8.10.2.2, 8.10.4.2 | `FiveGLean.TS36413.TraceControl.mmeOnFailure`, `anonymise` | - | delegated to TS 32.422: a failed trace reference is dropped, the privacy indicator removes the subscriber identity | unchecked |
@@ -199,6 +228,7 @@ conversion leaves blank).
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
+| 36.213 | 4.2.3 | `FiveGLean.TS36213.Sync.ntaOffset` (frame structure type 3) | none | TS 36.211 clause 8.1 gives 0 for type 1 and 624 for type 2 (checked); 624 for type 3 is assumed | unchecked |
 | 29.273 | 5.1.2.1.1, 7.1.2.1.1 | `authorizeAuthenticate`, `authorizeOnly`, `ReauthType.value` (AUTHORIZE_AUTHENTICATE 3, AUTHORIZE_ONLY 2, Re-Auth-Request-Type 0/1) | none | enumerations of IETF RFC 6733 | spec (RFC 6733 text) |
 | 29.273 | 9.1.2.1.1 | `Result.successRelocateHa` code 2009, `noStateMaintained`, `stateMaintained` | none | IETF RFC 5778 and RFC 6733 values | spec (RFC 5778 and RFC 6733 text) |
 | 29.273 | 5.1.2.2.1 | `terminationAdministrative` (Termination-Cause 4) | none | DIAMETER_ADMINISTRATIVE value of RFC 6733, not quoted by the specification | unchecked |
@@ -213,3 +243,7 @@ conversion leaves blank).
 | 31.102 | 4.4.11.11 | `FiveGLean.TS31102.encodeRoutingIndicator` | - | BCD digit order of the routing indicator is that of TS 24.501 | unchecked |
 | 31.102 | 7.1.1.1 | `FiveGLean.TS31102.c3` | - | GSM cipher key conversion function c3 of TS 33.102 | unchecked |
 | 31.102 | B.1 | `FiveGLean.TS31102.pack8` | - | the first raster point is bit 8; the drawing that fixes the order is lost in conversion | unchecked |
+| 33.220 | I.5.2 | `FiveGLean.TS33220.res2g`, `ks2g` | 3322001 | the 2G GBA derivations do not restate FC; `0x01` as in Annex B | unchecked |
+| 33.220 | P.3.3 | `FiveGLean.TS33220.OscoreParams` | - | default OSCORE values (version 1, AEAD 10 = AES-CCM-16-64-128) from RFC 8613 | unchecked |
+| 33.220 | E | `FiveGLean.TS33220.dnsMatch` | - | RFC 2818 clause 3.1 wildcard rule, one label per `*` | unchecked |
+| 33.220 | 4.5.2 | `FiveGLean.TS33220.genAv` | - | AKA vector `AUTN = SQN xor AK, AMF, MAC-A` of TS 33.102 (Milenage checked by its own tests) | unchecked |

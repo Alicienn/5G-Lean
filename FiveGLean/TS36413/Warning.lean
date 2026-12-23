@@ -85,16 +85,23 @@ def inCell (s : List Broadcast) (c : CellId) : List Broadcast := s.filter (·.ce
 def ongoingIn (s : List Broadcast) (c : CellId) (m n : Nat) : Bool :=
   s.any fun b => b.cell == c && b.messageId == m && b.serial == n
 
+/-- Whether the request puts anything on air: a Primary Notification, or a secondary one that
+the number of broadcasts and the repetition period do not suppress. -/
+def WriteReplace.onAir (w : WriteReplace) : Bool :=
+  w.warningType.isSome || decide (plan w ≠ .notBroadcast)
+
 /-- The effect of the request in one cell: nothing new for a message already broadcast there;
-otherwise it is broadcast, replacing the ongoing ones unless the Concurrent Warning Message
-Indicator asks to schedule it in addition. -/
+otherwise it replaces the ongoing ones unless the Concurrent Warning Message Indicator asks to
+schedule it in addition. A message that puts nothing on air is not recorded as broadcast
+(see AMB-3641304). -/
 @[req "REQ-36413-8.12.1.2-002" "REQ-36413-8.12.1.2-003"
   "REQ-36413-8.12.1.2-004" "REQ-36413-8.12.1.2-006"]
 def writeCell (w : WriteReplace) (s : List Broadcast) (c : CellId) : List Broadcast :=
   if ongoingIn s c w.messageId w.serial then s
   else
-    let new : Broadcast := { cell := c, messageId := w.messageId, serial := w.serial }
-    if w.concurrent then s ++ [new] else s.filter (·.cell != c) ++ [new]
+    let new : List Broadcast :=
+      if w.onAir then [{ cell := c, messageId := w.messageId, serial := w.serial }] else []
+    if w.concurrent then s ++ new else s.filter (·.cell != c) ++ new
 
 /-- The request over all cells of the warning area. -/
 def writeReplace (all : List CellId) (w : WriteReplace) (s : List Broadcast) : List Broadcast :=
@@ -106,16 +113,30 @@ theorem ongoing_not_restarted (w : WriteReplace) (s : List Broadcast) (c : CellI
 
 /-- Without the concurrent indicator the new message replaces the previous one in the cell. -/
 theorem replaced_in_cell (w : WriteReplace) (s : List Broadcast) (c : CellId)
-    (hc : w.concurrent = false) (h : ongoingIn s c w.messageId w.serial = false) :
+    (hc : w.concurrent = false) (h : ongoingIn s c w.messageId w.serial = false)
+    (ha : w.onAir = true) :
     inCell (writeCell w s c) c = [{ cell := c, messageId := w.messageId, serial := w.serial }] := by
   have e : writeCell w s c = s.filter (·.cell != c) ++
       [{ cell := c, messageId := w.messageId, serial := w.serial }] := by
-    simp [writeCell, h, hc]
+    simp [writeCell, h, hc, ha]
   have gone : (s.filter (·.cell != c)).filter (·.cell == c) = [] := by
     rw [List.filter_eq_nil_iff]
     intro x hx
     simpa using (List.mem_filter.mp hx).2
   simp [inCell, e, List.filter_append, gone]
+
+/-- A message that puts nothing on air is never listed as broadcast, so that a later KILL does
+not report it as stopped. -/
+theorem silent_not_recorded (w : WriteReplace) (s : List Broadcast) (c : CellId)
+    (h : w.onAir = false) : ∀ b ∈ writeCell w s c, b ∈ s := by
+  intro b hb
+  unfold writeCell at hb
+  split at hb
+  · exact hb
+  · simp only [h, Bool.false_eq_true, ite_false, List.append_nil] at hb
+    split at hb
+    · exact hb
+    · exact (List.mem_filter.mp hb).1
 
 /-- The Primary Notification, broadcast irrespective of the repetition period and number of
 broadcasts, carries the warning type and security information; the secondary notification needs

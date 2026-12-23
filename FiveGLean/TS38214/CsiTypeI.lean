@@ -380,6 +380,7 @@ def mpValid (m : MpPanel) (mode : CodebookMode) (v : Nat) (i1 i2 : List Nat) : B
 @[req "REQ-38214-5.2.2.2.2-010" "REQ-38214-5.2.2.2.2-011"]
 def mpRiRestrictionBits : Nat := 4
 
+@[req "REQ-38214-5.2.2.2.2-001"]
 theorem typeIMpConfigs_ports : typeIMpConfigs.all
     (fun m => m.ports ∈ [8, 16, 32] && (m.ng == 2 || m.ng == 4)) = true := by decide
 
