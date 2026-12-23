@@ -1,8 +1,6 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import Mathlib.Data.List.Basic
-import Mathlib.Data.List.Flatten
 
 /-!
 # Optional parameters of a request
@@ -21,6 +19,30 @@ namespace FiveGLean.Optional
 
 /-! ## Query filters -/
 
+/-- A stronger condition keeps a part of what a weaker one keeps. -/
+theorem filter_mono {α : Type} (l : List α) {p q : α → Bool} (h : ∀ x, p x = true → q x = true) :
+    (l.filter p).Sublist (l.filter q) := by
+  have e : l.filter p = (l.filter q).filter p := by
+    rw [List.filter_filter]
+    refine List.filter_congr fun x _ => ?_
+    cases hp : p x
+    · rfl
+    · rw [h x hp]; rfl
+  rw [e]
+  exact List.filter_sublist
+
+/-- `flatMap` keeps sublists. -/
+theorem sublist_flatMap {α β : Type} (f : α → List β) {l₁ l₂ : List α} (h : l₁.Sublist l₂) :
+    (l₁.flatMap f).Sublist (l₂.flatMap f) := by
+  induction h with
+  | slnil => exact List.Sublist.refl _
+  | cons a _ ih =>
+    rw [List.flatMap_cons]
+    exact ih.trans (List.sublist_append_right _ _)
+  | cons_cons a _ ih =>
+    rw [List.flatMap_cons, List.flatMap_cons]
+    exact (List.Sublist.refl _).append ih
+
 /-- `select` uses its parameter as a filter over `base`. -/
 structure IsFilter {π α : Type} (base : List α) (select : Option π → List α) : Prop where
   /-- Omitting the parameter removes no result. -/
@@ -32,7 +54,7 @@ structure IsFilter {π α : Type} (base : List α) (select : Option π → List 
 theorem IsFilter.subset {π α : Type} {base : List α} {select : Option π → List α}
     (h : IsFilter base select) (p : Option π) : (select p).Sublist base := by
   cases p with
-  | none => rw [h.omitted]
+  | none => rw [h.omitted]; exact List.Sublist.refl _
   | some v => exact h.narrows v
 
 /-- A criterion tested only when its parameter is present, on top of the other conditions. -/

@@ -193,7 +193,7 @@ theorem getSmData_narrows (u : UeData) (nssai : Option Snssai) (dnn : Option Str
           (nssai.all fun q => s.snssai.any (nssaiMatches q ·)) &&
           (dnn.all fun d => s.dnn == some d)).Sublist
         (u.sets.filter fun s => s.name == "sm-data" && s.plmn == queryPlmn u plmnId) := by
-      refine List.monotone_filter_right _ fun s hp => ?_
+      refine FiveGLean.Optional.filter_mono _ fun s hp => ?_
       simp only [Bool.and_eq_true] at hp ⊢
       exact hp.1.1
     split

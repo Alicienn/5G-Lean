@@ -216,7 +216,7 @@ theorem slicesInPlmns_none {P S : Type} [BEq P] (l : List (P × List S)) :
 theorem slicesInPlmns_narrows {P S : Type} [BEq P] (l : List (P × List S)) (t : Option (List P)) :
     (slicesInPlmns l t).Sublist (slicesInPlmns l none) := by
   rw [slicesInPlmns_none]
-  exact List.filter_sublist.flatMap _
+  exact sublist_flatMap _ List.filter_sublist
 
 /-- The NF type specific information keeps the full list of slices. -/
 @[req "REQ-29510-6.2.3.2.3.1-033"]

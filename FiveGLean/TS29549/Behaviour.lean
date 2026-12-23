@@ -195,7 +195,7 @@ theorem queryConfigs_narrows (server : Option String) (ids : List String)
     (store : List ServicesConfig) :
     (queryConfigs server ids store).Sublist (queryConfigs none ids store) ∧
       (queryConfigs server ids store).Sublist (queryConfigs server [] store) := by
-  refine ⟨List.monotone_filter_right _ fun c h => ?_, List.monotone_filter_right _ fun c h => ?_⟩
+  refine ⟨FiveGLean.Optional.filter_mono _ fun c h => ?_, FiveGLean.Optional.filter_mono _ fun c h => ?_⟩
   all_goals simp only [Bool.and_eq_true, Option.all_none, List.isEmpty_nil, Bool.true_or,
     Bool.true_and, Bool.and_true] at h ⊢
   · exact h.2

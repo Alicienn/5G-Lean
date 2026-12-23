@@ -210,7 +210,7 @@ def subsDelete (q : DeleteQuery) (l : List Stored) : List Stored :=
 narrows what it designates. -/
 theorem subsDelete_omit_nfInstanceId (q : DeleteQuery) (l : List Stored) :
     (subsDelete { q with nfInstanceId := none } l).Sublist (subsDelete q l) := by
-  refine List.monotone_filter_right l fun s h => ?_
+  refine FiveGLean.Optional.filter_mono l fun s h => ?_
   simp only [DeleteQuery.designates, Option.all_none, Bool.and_true, Bool.not_eq_true'] at h ⊢
   revert h
   cases s.ueId == q.ueId <;> cases q.nfInstanceId.all (s.nfInstanceId == ·) <;> simp
